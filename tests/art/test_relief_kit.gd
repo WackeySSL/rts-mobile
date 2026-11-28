@@ -66,30 +66,47 @@ func test_every_relief_key_is_listed_and_has_its_piece() -> void:
 	assert_array(kit.variants_of(&"rock", &"wall_top")).has_size(9)  # the stones stay on rock
 
 
+## The lowest opaque row among the texels of the columns `x0` to `x1` (inclusive), -1 for none.
+func _lowest_in_columns(image: Image, x0: int, x1: int) -> int:
+	var found: int = -1
+	for x: int in range(x0, x1 + 1):
+		for y: int in image.get_height():
+			if image.get_pixel(x, y).a > 0.0:
+				found = maxi(found, y)
+	return found
+
+
+## Measured on the baked PNGs, not on the contract's constants: every piece has the size its kind
+## states, and a top or a rim reaches the diamond's side vertex (x = 0 or 127, 64 texels over the
+## ground centre) at the row the origin rule gives, so a wrong crop or origin fails here.
 func test_the_canvas_and_origin_of_every_kind_follow_the_contract() -> void:
-	assert_vector(Vector2(Contract.size_of(&"grass", &"wall_rim", "ne"))).is_equal(Vector2(128, 48))
-	assert_vector(Vector2(Contract.size_of(&"rock", &"wall_rim", "ne"))).is_equal(Vector2(128, 136))
-	assert_vector(Vector2(Contract.origin_of(&"rock", &"ramp", "nw_low_plain"))).is_equal(
-		Vector2(64, 72)
-	)
-	assert_vector(Vector2(Contract.origin_of(&"rock", &"ramp", "nw_high_plain"))).is_equal(
-		Vector2(64, 104)
-	)
-	assert_vector(Vector2(Contract.origin_of(&"sand", &"wall_rim", "n"))).is_equal(Vector2(64, 104))
 	var kit: TerrainKitDef = _kit()
 	for terrain: StringName in Contract.TOPS:
-		for mask: String in RIM:
-			var size: Vector2i = _image(terrain, &"wall_rim", mask).get_size()
-			assert_vector(Vector2(size)).is_equal(Vector2(Contract.CREST_SIZE))
 		for variant: int in kit.variants_of(terrain, &"wall_top"):
-			var size: Vector2i = _image(terrain, &"wall_top", str(variant)).get_size()
-			assert_vector(Vector2(size)).is_equal(Vector2(TerrainKitDef.WALL_CANVAS))
+			var top: Image = _image(terrain, &"wall_top", str(variant))
+			assert_vector(Vector2(top.get_size())).is_equal(Vector2(TerrainKitDef.WALL_CANVAS))
+			var o: int = Contract.origin_of(terrain, &"wall_top", str(variant)).y
+			assert_int(_lowest_in_columns(top, 0, 1)).is_between(o - 64 - 3, o - 64 + 3)
+		for mask: String in RIM:
+			var rim: Image = _image(terrain, &"wall_rim", mask)
+			assert_vector(Vector2(rim.get_size())).is_equal(Vector2(Contract.CREST_SIZE))
+			var o: int = Contract.origin_of(terrain, &"wall_rim", mask).y
+			assert_int(o).is_equal(104)  # top-aligned: the cut leaves the origin where it was
+			if mask != "inner_n":  # the trims run out to the side vertices
+				var side: int = 126 if mask == "ne" else 0
+				var at: int = _lowest_in_columns(rim, side, side + 1)
+				assert_int(at).is_between(o - 64 - 3, o - 64 + 3)
 	for mask: String in FOAM:
 		var size: Vector2i = _image(&"water", &"foam", mask).get_size()
 		assert_vector(Vector2(size)).is_equal(Vector2(TerrainKitDef.TILE))
 	for mask: String in Contract.ramp_masks():
-		var size: Vector2i = _image(&"rock", &"ramp", mask).get_size()
-		assert_vector(Vector2(size)).is_equal(Vector2(Contract.size_of(&"rock", &"ramp", mask)))
+		var ramp: Image = _image(&"rock", &"ramp", mask)
+		assert_vector(Vector2(ramp.get_size())).is_equal(
+			Vector2(Contract.size_of(&"rock", &"ramp", mask))
+		)
+		# The foot-aligned rule: the canvas is the wall canvas cut from its top by 136 - height.
+		var origin: Vector2i = Contract.origin_of(&"rock", &"ramp", mask)
+		assert_int(origin.y).is_equal(ramp.get_height() - 32)
 
 
 ## The topmost row a plain ramp must reach: its highest corner under the origin rule (64, H - 32),

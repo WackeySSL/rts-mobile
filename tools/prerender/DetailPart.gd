@@ -12,7 +12,8 @@ extends Resource
 ##   solid    `planes` (nx, ny, nz, d) outward, `bevel`
 ##   cliff    a wall face: `a` to `b` the foot, `size.z` tall, `radius` the groove depth,
 ##            `radius2` the noise seed (see `BakeShapes.cliff`);
-##            `size.y` above 0 is the height at `b`, `size.x` above 0 turns the face inward
+##            `size.y` above 0 is the height at `b`, below 0 a point there (height 0), `size.x`
+##            above 0 turns the face inward; `size.z`, the height at `a`, must be above 0
 ##   slope    a sloped quad: `a` centre, `b.x` and `b.y` the way up, `b.z` the climb per tile,
 ##            `size.x` and `size.y` across (see `BakeShapes.slope`)
 ##   tongue   the top piece's lip over a face: `a` to `b` the front edge at the top's height,
@@ -59,6 +60,9 @@ const SHAPES: Array[StringName] = [
 ## The highest z the piece reaches, tiles, so a shadow can skip what lies flat on the ground.
 func top() -> float:
 	var above: float = 1.0
+	if shape == &"cliff":  # the crest runs from a.z + size.z to b.z + the height at b
+		var at_b: float = size.z if size.y == 0.0 else maxf(size.y, 0.0)
+		return maxf(a.z + size.z, b.z + at_b)
 	match shape:
 		&"quad":
 			above = 0.0
@@ -70,8 +74,6 @@ func top() -> float:
 			above = radius * (radius2 if radius2 > 0.0 else BakeShapes.DOME_RISE)
 		&"torus":
 			above = radius2
-		&"cliff":
-			above = maxf(size.z, size.y)
 		&"slope":
 			above = maxf(b.z, 0.0) * 0.5
 		&"tongue", &"trim":
@@ -112,7 +114,7 @@ func emit(m: BakeMesh, flip: bool) -> void:
 				size.z,
 				radius,
 				int(radius2),
-				size.y if size.y > 0.0 else -1.0,
+				-1.0 if size.y == 0.0 else maxf(size.y, 0.0),
 				size.x > 0.0
 			)
 		&"slope":

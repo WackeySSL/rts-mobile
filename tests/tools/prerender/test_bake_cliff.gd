@@ -190,6 +190,38 @@ func test_an_inward_wall_looks_at_the_tile_centre() -> void:
 	assert_int(toward).is_greater(4 * away)
 
 
+## The inward cheek stands on a tile edge and looks over the ramp: its crevices reach the edge plane
+## and no vertex lies past it, into the cliff cell beside it (the foot is at x = 0.45 here, the
+## wall block lies at x above it).
+func test_the_carving_of_an_inward_wall_never_leaves_its_cell() -> void:
+	var m: BakeMesh = BakeMesh.new(&"cheek_carve_fixture")
+	BakeShapes.cliff(m, MAT, FOOT_A, FOOT_B, HEIGHT, 0.06, 6, -1.0, true)
+	var deepest: float = 0.0
+	for v: Vector3 in m.batches[MAT].vertices:  # Godot frame: x, height, grid y
+		assert_float(v.x).is_less_equal(FOOT_A.x + 0.0001)
+		deepest = maxf(deepest, v.x)
+	assert_float(deepest).is_greater(FOOT_A.x - 0.06)  # the crevices do reach back to the edge
+
+
+## A sloped foot: the carve depth is the same as on a flat one (the perpendicular is horizontal and
+## unit length) and a wall can end in a point.
+func test_a_sloped_foot_carves_as_deep_as_a_flat_one_and_may_end_in_a_point() -> void:
+	var flat: BakeMesh = BakeMesh.new(&"flat_fixture")
+	BakeShapes.cliff(flat, MAT, FOOT_A, FOOT_B, 0.3, 0.06, 6, 0.0)
+	var tilted: BakeMesh = BakeMesh.new(&"tilted_fixture")
+	var rising: Vector3 = Vector3(FOOT_B.x, FOOT_B.y, 0.4)
+	BakeShapes.cliff(tilted, MAT, FOOT_A, rising, 0.3, 0.06, 6, 0.0)
+	var reach_flat: float = 0.0
+	var reach_tilted: float = 0.0
+	for v: Vector3 in flat.batches[MAT].vertices:
+		reach_flat = maxf(reach_flat, FOOT_A.x - v.x)
+	for v: Vector3 in tilted.batches[MAT].vertices:
+		reach_tilted = maxf(reach_tilted, FOOT_A.x - v.x)
+	assert_float(reach_tilted).is_equal_approx(reach_flat, 0.0005)
+	for normal: Vector3 in tilted.batches[MAT].normals:
+		assert_float(normal.length()).is_equal_approx(1.0, 0.001)  # no degenerate quad
+
+
 func test_a_slope_climbs_along_its_direction_and_faces_up_and_back() -> void:
 	var m: BakeMesh = BakeMesh.new(&"slope_fixture")
 	BakeShapes.slope(m, MAT, Vector3(0, 0, 0.4), Vector2(-1, 0), 0.8, Vector2(1, 1))

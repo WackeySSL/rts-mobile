@@ -224,9 +224,11 @@ static func _noise(seed_value: int) -> FastNoiseLite:
 ## and a flush cap under the crest that ends on the lip line of `crest_drop` (the top piece's
 ## tongue covers the cap). Both ends, the foot and the crest are pinned (no carving), so faces that
 ## meet at a tile edge or a corner match, whatever `seed_value` is. `amp` is the deepest crevice,
-## tiles. `height_b` (0 or more) is the height at `b` when it differs from `height` at `a` (a
-## ramp's side wall). `inward` turns the face to look at the tile centre instead of away from it
-## (a cheek standing on the tile's edge, looking over the ramp).
+## tiles. `height_b` (0 or more) is the height at `b` when it differs from `height` at `a`, which
+## must be above 0 (a ramp's side wall). `inward` turns the face to look at the tile centre instead
+## of away from it (a cheek standing on the tile's edge, looking over the ramp): the whole face
+## then stands `amp` in from the edge, so its crevices reach the edge plane and no vertex lies
+## past it.
 static func cliff(
 	m: BakeMesh,
 	mat: StringName,
@@ -240,11 +242,15 @@ static func cliff(
 ) -> void:
 	const NU: int = 64
 	const NV: int = 48
-	var along: Vector3 = (b - a).normalized()
+	if height <= 0.0:
+		push_error("BakeShapes.cliff: the height at a must be above 0")
+		return
+	var along: Vector3 = Vector3(b.x - a.x, b.y - a.y, 0.0).normalized()  # horizontal, even on a slope
 	var out: Vector3 = _away(Vector3(-along.y, along.x, 0.0), (a + b) * 0.5)
 	out = -out if inward else out
+	var set_in: Vector3 = out * amp if inward else Vector3.ZERO
 	var noise: FastNoiseLite = _noise(seed_value)
-	var length: float = a.distance_to(b)
+	var length: float = Vector2(b.x - a.x, b.y - a.y).length()
 	var face: Array[PackedVector3Array] = []
 	var carve: Array[PackedFloat32Array] = []
 	for i: int in NU + 1:
@@ -281,7 +287,9 @@ static func cliff(
 			var held: float = (
 				pin * smoothstep(0.0, 0.15, v) * (1.0 - smoothstep(cap - 0.04, cap, v))
 			)
-			column.append(a.lerp(b, u) - out * (amp * groove * held) + Vector3(0.0, 0.0, v * tall))
+			column.append(
+				a.lerp(b, u) + set_in - out * (amp * groove * held) + Vector3(0.0, 0.0, v * tall)
+			)
 			depths.append(groove * held)
 		face.append(column)
 		carve.append(depths)
