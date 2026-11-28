@@ -224,14 +224,25 @@ static func _noise(seed_value: int) -> FastNoiseLite:
 ## and a flush cap under the crest that ends on the lip line of `crest_drop` (the top piece's
 ## tongue covers the cap). Both ends, the foot and the crest are pinned (no carving), so faces that
 ## meet at a tile edge or a corner match, whatever `seed_value` is. `amp` is the deepest crevice,
-## tiles.
+## tiles. `height_b` (0 or more) is the height at `b` when it differs from `height` at `a` (a
+## ramp's side wall). `inward` turns the face to look at the tile centre instead of away from it
+## (a cheek standing on the tile's edge, looking over the ramp).
 static func cliff(
-	m: BakeMesh, mat: StringName, a: Vector3, b: Vector3, height: float, amp: float, seed_value: int
+	m: BakeMesh,
+	mat: StringName,
+	a: Vector3,
+	b: Vector3,
+	height: float,
+	amp: float,
+	seed_value: int,
+	height_b: float = -1.0,
+	inward: bool = false
 ) -> void:
 	const NU: int = 64
 	const NV: int = 48
 	var along: Vector3 = (b - a).normalized()
 	var out: Vector3 = _away(Vector3(-along.y, along.x, 0.0), (a + b) * 0.5)
+	out = -out if inward else out
 	var noise: FastNoiseLite = _noise(seed_value)
 	var length: float = a.distance_to(b)
 	var face: Array[PackedVector3Array] = []
@@ -242,6 +253,7 @@ static func cliff(
 		var cap: float = 1.0 - crest_drop(noise, u)
 		var uw: float = u + 0.08 * noise.get_noise_2d(u * 5.0, 3.3)
 		var width: float = 0.6 + 0.4 * (0.5 + 0.5 * noise.get_noise_2d(u * 3.3, 7.7))
+		var tall: float = height if height_b < 0.0 else lerpf(height, height_b, u)
 		var column: PackedVector3Array = PackedVector3Array()
 		var depths: PackedFloat32Array = PackedFloat32Array()
 		for j: int in NV + 1:
@@ -269,9 +281,7 @@ static func cliff(
 			var held: float = (
 				pin * smoothstep(0.0, 0.15, v) * (1.0 - smoothstep(cap - 0.04, cap, v))
 			)
-			column.append(
-				a.lerp(b, u) - out * (amp * groove * held) + Vector3(0.0, 0.0, v * height)
-			)
+			column.append(a.lerp(b, u) - out * (amp * groove * held) + Vector3(0.0, 0.0, v * tall))
 			depths.append(groove * held)
 		face.append(column)
 		carve.append(depths)
@@ -282,6 +292,21 @@ static func cliff(
 				[carve[i][j], carve[i + 1][j], carve[i + 1][j + 1], carve[i][j + 1]]
 			)
 			_tris(m, mat, q, out, e)
+
+
+## A sloped quad over the tile: `centre` is its middle (its z the height there), `rise` the climb
+## per tile along the horizontal direction `up` (a unit vector), `size` across. The ramp's surface.
+static func slope(
+	m: BakeMesh, mat: StringName, centre: Vector3, up: Vector2, rise: float, size: Vector2
+) -> void:
+	var h: Vector2 = size * 0.5
+	var corners: PackedVector3Array = PackedVector3Array()
+	for at: Vector2 in [
+		Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)
+	]:
+		corners.append(centre + Vector3(at.x, at.y, rise * at.dot(up)))
+	var n: Vector3 = Vector3(-up.x * rise, -up.y * rise, 1.0).normalized()
+	m.shell(mat, [corners], PackedVector3Array([n]), 0.0)
 
 
 ## The top piece's tongue on one front edge `a` to `b` at the top's height: the plateau's surface

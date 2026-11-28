@@ -11,7 +11,10 @@ extends Resource
 ##   torus    `a` centre, `b` the axis, `radius` (ring), `radius2` (tube), `segs`, `sides`
 ##   solid    `planes` (nx, ny, nz, d) outward, `bevel`
 ##   cliff    a wall face: `a` to `b` the foot, `size.z` tall, `radius` the groove depth,
-##            `radius2` the noise seed (see `BakeShapes.cliff`)
+##            `radius2` the noise seed (see `BakeShapes.cliff`);
+##            `size.y` above 0 is the height at `b`, `size.x` above 0 turns the face inward
+##   slope    a sloped quad: `a` centre, `b.x` and `b.y` the way up, `b.z` the climb per tile,
+##            `size.x` and `size.y` across (see `BakeShapes.slope`)
 ##   tongue   the top piece's lip over a face: `a` to `b` the front edge at the top's height,
 ##            `radius2` the seed (the face's; see `BakeShapes.tongue`)
 ##   trim     `a` to `b` on a raised top's back edge, `size.z` the most it reaches past the edge,
@@ -22,7 +25,17 @@ extends Resource
 ## `jitter` of a step from the model's variation seed.
 
 const SHAPES: Array[StringName] = [
-	&"box", &"bar", &"cylinder", &"dome", &"torus", &"solid", &"quad", &"cliff", &"trim", &"tongue"
+	&"box",
+	&"bar",
+	&"cylinder",
+	&"dome",
+	&"torus",
+	&"solid",
+	&"quad",
+	&"cliff",
+	&"trim",
+	&"tongue",
+	&"slope"
 ]
 
 @export var part: StringName = &"hull"  ## The sheet part it belongs to: hull, turret or head.
@@ -58,7 +71,9 @@ func top() -> float:
 		&"torus":
 			above = radius2
 		&"cliff":
-			above = size.z
+			above = maxf(size.z, size.y)
+		&"slope":
+			above = maxf(b.z, 0.0) * 0.5
 		&"tongue", &"trim":
 			above = 0.0
 	return a.z + above
@@ -89,7 +104,21 @@ func emit(m: BakeMesh, flip: bool) -> void:
 		&"quad":
 			BakeShapes.quad(m, material, a * s, Vector2(size.x, size.y))
 		&"cliff":
-			BakeShapes.cliff(m, material, a * s, b * s, size.z, radius, int(radius2))
+			BakeShapes.cliff(
+				m,
+				material,
+				a * s,
+				b * s,
+				size.z,
+				radius,
+				int(radius2),
+				size.y if size.y > 0.0 else -1.0,
+				size.x > 0.0
+			)
+		&"slope":
+			BakeShapes.slope(
+				m, material, a * s, Vector2(b.x, b.y * s.y), b.z, Vector2(size.x, size.y)
+			)
 		&"tongue":
 			BakeShapes.tongue(m, material, a * s, b * s, int(radius2))
 		&"trim":

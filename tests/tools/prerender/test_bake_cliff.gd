@@ -162,3 +162,40 @@ func test_no_rim_or_tongue_rises_above_the_top_plane() -> void:
 		checked += 1
 	# 6 rim parts (ne, nw, n x2, inner_n x2) and a tongue pair for each of the 9 plateau variants.
 	assert_int(checked).is_equal(6 + 2 * 9)
+
+
+## P688: a ramp's side wall is a wedge, its crest running from one height to another along the foot.
+func test_a_wall_may_change_its_height_along_the_foot() -> void:
+	var m: BakeMesh = BakeMesh.new(&"wedge_fixture")
+	BakeShapes.cliff(m, MAT, FOOT_A, FOOT_B, 0.6, 0.06, 3, 0.2)
+	var at_a: float = 0.0
+	var at_b: float = 0.0
+	for v: Vector3 in m.batches[MAT].vertices:  # Godot frame: x, height, grid y
+		if absf(v.z - FOOT_A.y) < 0.0001:
+			at_a = maxf(at_a, v.y)
+		if absf(v.z - FOOT_B.y) < 0.0001:
+			at_b = maxf(at_b, v.y)
+	assert_float(at_a).is_equal_approx(0.6, 0.0001)
+	assert_float(at_b).is_equal_approx(0.2, 0.0001)
+
+
+func test_an_inward_wall_looks_at_the_tile_centre() -> void:
+	var m: BakeMesh = BakeMesh.new(&"cheek_fixture")
+	BakeShapes.cliff(m, MAT, FOOT_A, FOOT_B, HEIGHT, 0.06, 5, -1.0, true)
+	var toward: int = 0
+	var away: int = 0
+	for n: Vector3 in m.batches[MAT].normals:
+		toward += 1 if n.x < -0.5 else 0
+		away += 1 if n.x > 0.5 else 0
+	assert_int(toward).is_greater(4 * away)
+
+
+func test_a_slope_climbs_along_its_direction_and_faces_up_and_back() -> void:
+	var m: BakeMesh = BakeMesh.new(&"slope_fixture")
+	BakeShapes.slope(m, MAT, Vector3(0, 0, 0.4), Vector2(-1, 0), 0.8, Vector2(1, 1))
+	var vertices: PackedVector3Array = m.batches[MAT].vertices
+	for v: Vector3 in vertices:  # Godot frame: x, height, grid y; the way up is -x
+		assert_float(v.y).is_equal_approx(0.4 - 0.8 * v.x, 0.0001)
+	for n: Vector3 in m.batches[MAT].normals:
+		assert_float(n.y).is_greater(0.5)  # up
+		assert_float(n.x).is_greater(0.0)  # leaning away from the way up
