@@ -3324,11 +3324,17 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   The faces are the rock `wall_face` pieces under every top terrain.
   **Crest tops** (`grass`, `sand`, `scrub`, `wall_top` 0 and 1) are the terrain's own ground
   colour on the raised level with the rock top's lip tongues on the `se` and `sw` edges, plain (no
-  stones; the rock top keeps its stones); variant 1 has soft tonal patches. **Crest rims**
-  (`wall_rim` `ne`, `nw`, `n`, `inner_n`) are the rock rim's trims in that terrain's colour.
+  stones; the rock top keeps its stones); variant 1 has soft tonal patches. The tone of a crest top is its flat base's: hue within 3 degrees, saturation and value within 0.02
+  (grass 61.4 degrees, 0.26, 0.60; sand 40.7, 0.28, 0.78; scrub 73.5, 0.27, 0.52; `test_a_crest_top_has_the_tone_of_its_flat_base`),
+  so the raised land is the same ground as the flat land. **Crest rims**
+  (`wall_rim` `ne`, `nw`, `n`, `inner_n`) are the rock rim's trims in that terrain's colour at 0.80 of its
+  value, a faint dark outline of the plateau's back edge in place of a different green.
   **Ramps** (`rock/ramp/<dir>_<span>_<col>`, 22 pieces): the surface is a worn earth-and-gravel track
   (hue about 28, saturation 0.4, value 0.55, grain 2.2, pebble domes in a light and a dark tone), plainly a
-  path and not grey rock; the cheeks are the cliff method of the rock faces (same material, same
+  path and not grey rock. It reads as a way up from every side (P688 lens 2): eight tone bands lighten it
+  from 0.86 at the foot to 1.12 at the top (the `low` cell the lower half of that range, `high` the upper),
+  two darker ruts run along the slope (0.09 tile wide at 0.2 tile each side of the middle), and the cells that
+  meet the plateau carry a pale lip along the top edge; texture and light only, the geometry is the same; the cheeks are the cliff method of the rock faces (same material, same
   seeds as the faces they stand for). `dir` is the way up (`ne`, `se`, `sw`, `nw`); `span` is the climb
   of the cell: `low` 0 to 32 texels, `high` 32 to 64, `whole` 0 to 64 (a one-cell ramp); `col` is `cheek`
   for the one outer column that carries a wall and `plain` for every other column. For `low` the
@@ -3344,7 +3350,7 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   that edge (the same-scene sheet shows the lake behind a plateau: no strip of water shows at the
   crest, so no further masks). **Light order** (the same sun): the crest tops are the lightest (0.52
   to 0.78 with their ground), the cheeks facing `sw` 0.43 and those facing `se` 0.38 (the faces' 0.46 and
-  0.36), and a ramp tilted towards the light (`ne`, `se` ways up) 0.55 to 0.60 against 0.46 to 0.52 for
+  0.36), and a ramp tilted towards the light (`ne`, `se` ways up) 0.49 to 0.62 against 0.42 to 0.53 for
   one tilted away. **Band**: the relief band, rock walls included, packs in 560 rows (472 with the pieces
   sorted tallest first) of the 640 the ADR allows, lit and dim.
 - **Seamless.** The ground reaches 0.02 tile (about 1 texel) past each edge, never past a corner,
@@ -3989,3 +3995,4 @@ Renaming a unit or a unit type is a data change, not a reskin.
 | 2026-11-28 | v1.64 (P656d4b, art-director, no rule change): the boulders of grass `base_2` and rock `base_3`, `wall_top_3` are raised stones (lighter, taller, a soft cast shadow beside them) instead of dark ovals |
 | 2026-11-28 | v1.65 (P656d4b, art-director, no rule change): the stone set: grass base 8 variants and rock base and wall_top 9, six stone variants of different count, size, tone and position |
 | 2026-11-28 | v1.66 (P688, art-director, ADR 0055 sections 9 and 10, no rule change; nothing draws it yet): the relief kit, standard look: crest tops and rims for grass, sand and scrub, 22 ramp pieces (earth-and-gravel track, rock cheeks), the water foam foot (4); the canvas and origin contract per kind; `BakeShapes.slope`, wedge and inward `cliff` |
+| 2026-11-28 | v1.67 (P688 lens 2, art-director, no rule change): the ramp track reads as a way up from every side (tone bands, ruts, a pale top lip; texture only) and the crest rims are a darker outline of the plateau; the crest tops' tone is pinned to the flat base's |

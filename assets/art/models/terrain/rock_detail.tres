@@ -2235,6 +2235,175 @@ roughness = 0.95
 kind = 6
 grain = Vector3(0.4, 0.5, 2)
 
+[sub_resource type="Resource" id="m_k_track_rut"]
+script = ExtResource("1_mat")
+id = &"track_rut"
+base = Color(0.4300, 0.3400, 0.2400, 1)
+roughness = 0.95
+kind = 6
+grain = Vector3(0.4, 0.5, 2)
+
+[sub_resource type="Resource" id="m_k_track_lip"]
+script = ExtResource("1_mat")
+id = &"track_lip"
+base = Color(0.7900, 0.6900, 0.5300, 1)
+roughness = 0.9
+kind = 6
+grain = Vector3(0.4, 0.5, 2)
+
+[sub_resource type="Resource" id="m_k_track_g0"]
+script = ExtResource("1_mat")
+id = &"track_g0"
+base = Color(0.5151, 0.4197, 0.3062, 1)
+roughness = 0.95
+kind = 6
+patch = Color(0.92, 0.9, 0.86, 1)
+grain = Vector3(0.5, 0.55, 2.2)
+
+[sub_resource type="Resource" id="m_k_track_g1"]
+script = ExtResource("1_mat")
+id = &"track_g1"
+base = Color(0.5249, 0.4276, 0.3119, 1)
+roughness = 0.95
+kind = 6
+patch = Color(0.92, 0.9, 0.86, 1)
+grain = Vector3(0.5, 0.55, 2.2)
+
+[sub_resource type="Resource" id="m_k_track_g2"]
+script = ExtResource("1_mat")
+id = &"track_g2"
+base = Color(0.5346, 0.4355, 0.3177, 1)
+roughness = 0.95
+kind = 6
+patch = Color(0.92, 0.9, 0.86, 1)
+grain = Vector3(0.5, 0.55, 2.2)
+
+[sub_resource type="Resource" id="m_k_track_g3"]
+script = ExtResource("1_mat")
+id = &"track_g3"
+base = Color(0.5443, 0.4435, 0.3235, 1)
+roughness = 0.95
+kind = 6
+patch = Color(0.92, 0.9, 0.86, 1)
+grain = Vector3(0.5, 0.55, 2.2)
+
+[sub_resource type="Resource" id="m_k_track_g4"]
+script = ExtResource("1_mat")
+id = &"track_g4"
+base = Color(0.5541, 0.4514, 0.3293, 1)
+roughness = 0.95
+kind = 6
+patch = Color(0.92, 0.9, 0.86, 1)
+grain = Vector3(0.5, 0.55, 2.2)
+
+[sub_resource type="Resource" id="m_k_track_g5"]
+script = ExtResource("1_mat")
+id = &"track_g5"
+base = Color(0.5638, 0.4593, 0.3351, 1)
+roughness = 0.95
+kind = 6
+patch = Color(0.92, 0.9, 0.86, 1)
+grain = Vector3(0.5, 0.55, 2.2)
+
+[sub_resource type="Resource" id="m_k_track_g6"]
+script = ExtResource("1_mat")
+id = &"track_g6"
+base = Color(0.5735, 0.4673, 0.3409, 1)
+roughness = 0.95
+kind = 6
+patch = Color(0.92, 0.9, 0.86, 1)
+grain = Vector3(0.5, 0.55, 2.2)
+
+[sub_resource type="Resource" id="m_k_track_g7"]
+script = ExtResource("1_mat")
+id = &"track_g7"
+base = Color(0.5833, 0.4752, 0.3467, 1)
+roughness = 0.95
+kind = 6
+patch = Color(0.92, 0.9, 0.86, 1)
+grain = Vector3(0.5, 0.55, 2.2)
+
+[sub_resource type="Resource" id="m_k_track_g8"]
+script = ExtResource("1_mat")
+id = &"track_g8"
+base = Color(0.5930, 0.4831, 0.3524, 1)
+roughness = 0.95
+kind = 6
+patch = Color(0.92, 0.9, 0.86, 1)
+grain = Vector3(0.5, 0.55, 2.2)
+
+[sub_resource type="Resource" id="m_k_track_g9"]
+script = ExtResource("1_mat")
+id = &"track_g9"
+base = Color(0.6027, 0.4911, 0.3582, 1)
+roughness = 0.95
+kind = 6
+patch = Color(0.92, 0.9, 0.86, 1)
+grain = Vector3(0.5, 0.55, 2.2)
+
+[sub_resource type="Resource" id="m_k_track_g10"]
+script = ExtResource("1_mat")
+id = &"track_g10"
+base = Color(0.6125, 0.4990, 0.3640, 1)
+roughness = 0.95
+kind = 6
+patch = Color(0.92, 0.9, 0.86, 1)
+grain = Vector3(0.5, 0.55, 2.2)
+
+[sub_resource type="Resource" id="m_k_track_g11"]
+script = ExtResource("1_mat")
+id = &"track_g11"
+base = Color(0.6222, 0.5069, 0.3698, 1)
+roughness = 0.95
+kind = 6
+patch = Color(0.92, 0.9, 0.86, 1)
+grain = Vector3(0.5, 0.55, 2.2)
+
+[sub_resource type="Resource" id="m_k_track_g12"]
+script = ExtResource("1_mat")
+id = &"track_g12"
+base = Color(0.6319, 0.5148, 0.3756, 1)
+roughness = 0.95
+kind = 6
+patch = Color(0.92, 0.9, 0.86, 1)
+grain = Vector3(0.5, 0.55, 2.2)
+
+[sub_resource type="Resource" id="m_k_track_g13"]
+script = ExtResource("1_mat")
+id = &"track_g13"
+base = Color(0.6417, 0.5228, 0.3814, 1)
+roughness = 0.95
+kind = 6
+patch = Color(0.92, 0.9, 0.86, 1)
+grain = Vector3(0.5, 0.55, 2.2)
+
+[sub_resource type="Resource" id="m_k_track_g14"]
+script = ExtResource("1_mat")
+id = &"track_g14"
+base = Color(0.6514, 0.5307, 0.3871, 1)
+roughness = 0.95
+kind = 6
+patch = Color(0.92, 0.9, 0.86, 1)
+grain = Vector3(0.5, 0.55, 2.2)
+
+[sub_resource type="Resource" id="m_k_track_g15"]
+script = ExtResource("1_mat")
+id = &"track_g15"
+base = Color(0.6611, 0.5386, 0.3929, 1)
+roughness = 0.95
+kind = 6
+patch = Color(0.92, 0.9, 0.86, 1)
+grain = Vector3(0.5, 0.55, 2.2)
+
+[sub_resource type="Resource" id="m_k_track_g16"]
+script = ExtResource("1_mat")
+id = &"track_g16"
+base = Color(0.6709, 0.5466, 0.3987, 1)
+roughness = 0.95
+kind = 6
+patch = Color(0.92, 0.9, 0.86, 1)
+grain = Vector3(0.5, 0.55, 2.2)
+
 [sub_resource type="Resource" id="m_k_track_light"]
 script = ExtResource("1_mat")
 id = &"track_light"
@@ -2247,24 +2416,105 @@ grain = Vector3(0.4, 0.5, 2)
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_plain"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.2041)
+material = &"track_g0"
+a = Vector3(0.4375, 0, 0.0255)
 b = Vector3(-1, 0, 0.4082)
-size = Vector3(1, 1.02, 0)
+size = Vector3(0.125, 1.02, 0)
 
 [sub_resource type="Resource" id="k1"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_plain"
-shape = &"dome"
-material = &"track_light"
-a = Vector3(-0.31, -0.22, 0.3307)
-b = Vector3(0.378, 0, 0.9258)
-radius = 0.0495
-segs = 8
+shape = &"slope"
+material = &"track_g2"
+a = Vector3(0.3125, 0, 0.0765)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
 
 [sub_resource type="Resource" id="k2"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_plain"
+shape = &"slope"
+material = &"track_g2"
+a = Vector3(0.1875, 0, 0.1276)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k3"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_plain"
+shape = &"slope"
+material = &"track_g4"
+a = Vector3(0.0625, 0, 0.1786)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k4"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_plain"
+shape = &"slope"
+material = &"track_g4"
+a = Vector3(-0.0625, 0, 0.2296)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k5"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_plain"
+shape = &"slope"
+material = &"track_g6"
+a = Vector3(-0.1875, 0, 0.2807)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k6"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_plain"
+shape = &"slope"
+material = &"track_g6"
+a = Vector3(-0.3125, 0, 0.3317)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k7"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_plain"
+shape = &"slope"
+material = &"track_g8"
+a = Vector3(-0.4375, 0, 0.3827)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k8"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, -0.2, 0.2071)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k9"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, 0.2, 0.2071)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k10"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_plain"
+shape = &"dome"
+material = &"track_light"
+a = Vector3(-0.31, -0.22, 0.3307)
+b = Vector3(0.378, 0, 0.9258)
+radius = 0.0495
+segs = 8
+
+[sub_resource type="Resource" id="k11"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_plain"
 shape = &"dome"
 material = &"track_dark"
 a = Vector3(0.18, -0.36, 0.1306)
@@ -2272,7 +2522,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k3"]
+[sub_resource type="Resource" id="k12"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_plain"
 shape = &"dome"
@@ -2282,7 +2532,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k4"]
+[sub_resource type="Resource" id="k13"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_plain"
 shape = &"dome"
@@ -2292,7 +2542,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k5"]
+[sub_resource type="Resource" id="k14"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_plain"
 shape = &"dome"
@@ -2302,7 +2552,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k6"]
+[sub_resource type="Resource" id="k15"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_plain"
 shape = &"dome"
@@ -2312,7 +2562,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k7"]
+[sub_resource type="Resource" id="k16"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_plain"
 shape = &"dome"
@@ -2322,16 +2572,97 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k8"]
+[sub_resource type="Resource" id="k17"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_cheek"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.2041)
+material = &"track_g0"
+a = Vector3(0.4375, 0, 0.0255)
 b = Vector3(-1, 0, 0.4082)
-size = Vector3(1, 1.02, 0)
+size = Vector3(0.125, 1.02, 0)
 
-[sub_resource type="Resource" id="k9"]
+[sub_resource type="Resource" id="k18"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_cheek"
+shape = &"slope"
+material = &"track_g2"
+a = Vector3(0.3125, 0, 0.0765)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k19"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_cheek"
+shape = &"slope"
+material = &"track_g2"
+a = Vector3(0.1875, 0, 0.1276)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k20"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_cheek"
+shape = &"slope"
+material = &"track_g4"
+a = Vector3(0.0625, 0, 0.1786)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k21"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_cheek"
+shape = &"slope"
+material = &"track_g4"
+a = Vector3(-0.0625, 0, 0.2296)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k22"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_cheek"
+shape = &"slope"
+material = &"track_g6"
+a = Vector3(-0.1875, 0, 0.2807)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k23"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_cheek"
+shape = &"slope"
+material = &"track_g6"
+a = Vector3(-0.3125, 0, 0.3317)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k24"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_cheek"
+shape = &"slope"
+material = &"track_g8"
+a = Vector3(-0.4375, 0, 0.3827)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k25"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, -0.2, 0.2071)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k26"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_nw_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, 0.2, 0.2071)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k27"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_cheek"
 shape = &"dome"
@@ -2341,7 +2672,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k10"]
+[sub_resource type="Resource" id="k28"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_cheek"
 shape = &"dome"
@@ -2351,7 +2682,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k11"]
+[sub_resource type="Resource" id="k29"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_cheek"
 shape = &"dome"
@@ -2361,7 +2692,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k12"]
+[sub_resource type="Resource" id="k30"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_cheek"
 shape = &"dome"
@@ -2371,7 +2702,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k13"]
+[sub_resource type="Resource" id="k31"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_cheek"
 shape = &"dome"
@@ -2381,7 +2712,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k14"]
+[sub_resource type="Resource" id="k32"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_cheek"
 shape = &"dome"
@@ -2391,7 +2722,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k15"]
+[sub_resource type="Resource" id="k33"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_cheek"
 shape = &"dome"
@@ -2401,7 +2732,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k16"]
+[sub_resource type="Resource" id="k34"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_cheek"
 shape = &"cliff"
@@ -2412,16 +2743,97 @@ size = Vector3(0, 0.001, 0.4082)
 radius = 0.11
 radius2 = 313055
 
-[sub_resource type="Resource" id="k17"]
+[sub_resource type="Resource" id="k35"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_plain"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.6124)
+material = &"track_g8"
+a = Vector3(0.4375, 0, 0.4338)
 b = Vector3(-1, 0, 0.4082)
-size = Vector3(1, 1.02, 0)
+size = Vector3(0.125, 1.02, 0)
 
-[sub_resource type="Resource" id="k18"]
+[sub_resource type="Resource" id="k36"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_plain"
+shape = &"slope"
+material = &"track_g10"
+a = Vector3(0.3125, 0, 0.4848)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k37"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_plain"
+shape = &"slope"
+material = &"track_g10"
+a = Vector3(0.1875, 0, 0.5358)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k38"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_plain"
+shape = &"slope"
+material = &"track_g12"
+a = Vector3(0.0625, 0, 0.5869)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k39"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_plain"
+shape = &"slope"
+material = &"track_g12"
+a = Vector3(-0.0625, 0, 0.6379)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k40"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_plain"
+shape = &"slope"
+material = &"track_g14"
+a = Vector3(-0.1875, 0, 0.6889)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k41"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_plain"
+shape = &"slope"
+material = &"track_g14"
+a = Vector3(-0.3125, 0, 0.74)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k42"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_plain"
+shape = &"slope"
+material = &"track_g16"
+a = Vector3(-0.4375, 0, 0.791)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k43"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, -0.2, 0.6154)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k44"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, 0.2, 0.6154)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k45"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_plain"
 shape = &"dome"
@@ -2431,7 +2843,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k19"]
+[sub_resource type="Resource" id="k46"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_plain"
 shape = &"dome"
@@ -2441,7 +2853,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k20"]
+[sub_resource type="Resource" id="k47"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_plain"
 shape = &"dome"
@@ -2451,7 +2863,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k21"]
+[sub_resource type="Resource" id="k48"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_plain"
 shape = &"dome"
@@ -2461,7 +2873,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k22"]
+[sub_resource type="Resource" id="k49"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_plain"
 shape = &"dome"
@@ -2471,7 +2883,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k23"]
+[sub_resource type="Resource" id="k50"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_plain"
 shape = &"dome"
@@ -2481,7 +2893,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k24"]
+[sub_resource type="Resource" id="k51"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_plain"
 shape = &"dome"
@@ -2491,16 +2903,106 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k25"]
+[sub_resource type="Resource" id="k52"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_plain"
+shape = &"slope"
+material = &"track_lip"
+a = Vector3(-0.46, 0, 0.8032)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.08, 1, 0)
+
+[sub_resource type="Resource" id="k53"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_cheek"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.6124)
+material = &"track_g8"
+a = Vector3(0.4375, 0, 0.4338)
 b = Vector3(-1, 0, 0.4082)
-size = Vector3(1, 1.02, 0)
+size = Vector3(0.125, 1.02, 0)
 
-[sub_resource type="Resource" id="k26"]
+[sub_resource type="Resource" id="k54"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_cheek"
+shape = &"slope"
+material = &"track_g10"
+a = Vector3(0.3125, 0, 0.4848)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k55"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_cheek"
+shape = &"slope"
+material = &"track_g10"
+a = Vector3(0.1875, 0, 0.5358)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k56"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_cheek"
+shape = &"slope"
+material = &"track_g12"
+a = Vector3(0.0625, 0, 0.5869)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k57"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_cheek"
+shape = &"slope"
+material = &"track_g12"
+a = Vector3(-0.0625, 0, 0.6379)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k58"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_cheek"
+shape = &"slope"
+material = &"track_g14"
+a = Vector3(-0.1875, 0, 0.6889)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k59"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_cheek"
+shape = &"slope"
+material = &"track_g14"
+a = Vector3(-0.3125, 0, 0.74)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k60"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_cheek"
+shape = &"slope"
+material = &"track_g16"
+a = Vector3(-0.4375, 0, 0.791)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k61"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, -0.2, 0.6154)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k62"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, 0.2, 0.6154)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k63"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_cheek"
 shape = &"dome"
@@ -2510,7 +3012,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k27"]
+[sub_resource type="Resource" id="k64"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_cheek"
 shape = &"dome"
@@ -2520,7 +3022,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k28"]
+[sub_resource type="Resource" id="k65"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_cheek"
 shape = &"dome"
@@ -2530,7 +3032,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k29"]
+[sub_resource type="Resource" id="k66"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_cheek"
 shape = &"dome"
@@ -2540,7 +3042,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k30"]
+[sub_resource type="Resource" id="k67"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_cheek"
 shape = &"dome"
@@ -2550,7 +3052,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k31"]
+[sub_resource type="Resource" id="k68"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_cheek"
 shape = &"dome"
@@ -2560,7 +3062,7 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k32"]
+[sub_resource type="Resource" id="k69"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_cheek"
 shape = &"dome"
@@ -2570,7 +3072,16 @@ b = Vector3(0.378, 0, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k33"]
+[sub_resource type="Resource" id="k70"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_nw_cheek"
+shape = &"slope"
+material = &"track_lip"
+a = Vector3(-0.46, 0, 0.8032)
+b = Vector3(-1, 0, 0.4082)
+size = Vector3(0.08, 1, 0)
+
+[sub_resource type="Resource" id="k71"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_cheek"
 shape = &"cliff"
@@ -2581,16 +3092,97 @@ size = Vector3(1, 0.4082, 0.001)
 radius = 0.11
 radius2 = 313055
 
-[sub_resource type="Resource" id="k34"]
+[sub_resource type="Resource" id="k72"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_plain"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.4082)
+material = &"track_g1"
+a = Vector3(0.4375, 0, 0.051)
 b = Vector3(-1, 0, 0.8165)
-size = Vector3(1, 1.02, 0)
+size = Vector3(0.125, 1.02, 0)
 
-[sub_resource type="Resource" id="k35"]
+[sub_resource type="Resource" id="k73"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_plain"
+shape = &"slope"
+material = &"track_g3"
+a = Vector3(0.3125, 0, 0.1531)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k74"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_plain"
+shape = &"slope"
+material = &"track_g5"
+a = Vector3(0.1875, 0, 0.2552)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k75"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_plain"
+shape = &"slope"
+material = &"track_g7"
+a = Vector3(0.0625, 0, 0.3572)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k76"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_plain"
+shape = &"slope"
+material = &"track_g9"
+a = Vector3(-0.0625, 0, 0.4593)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k77"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_plain"
+shape = &"slope"
+material = &"track_g11"
+a = Vector3(-0.1875, 0, 0.5613)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k78"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_plain"
+shape = &"slope"
+material = &"track_g13"
+a = Vector3(-0.3125, 0, 0.6634)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k79"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_plain"
+shape = &"slope"
+material = &"track_g15"
+a = Vector3(-0.4375, 0, 0.7655)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k80"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, -0.2, 0.4112)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k81"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, 0.2, 0.4112)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k82"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_plain"
 shape = &"dome"
@@ -2600,7 +3192,7 @@ b = Vector3(0.6325, 0, 0.7746)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k36"]
+[sub_resource type="Resource" id="k83"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_plain"
 shape = &"dome"
@@ -2610,7 +3202,7 @@ b = Vector3(0.6325, 0, 0.7746)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k37"]
+[sub_resource type="Resource" id="k84"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_plain"
 shape = &"dome"
@@ -2620,7 +3212,7 @@ b = Vector3(0.6325, 0, 0.7746)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k38"]
+[sub_resource type="Resource" id="k85"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_plain"
 shape = &"dome"
@@ -2630,7 +3222,7 @@ b = Vector3(0.6325, 0, 0.7746)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k39"]
+[sub_resource type="Resource" id="k86"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_plain"
 shape = &"dome"
@@ -2640,7 +3232,7 @@ b = Vector3(0.6325, 0, 0.7746)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k40"]
+[sub_resource type="Resource" id="k87"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_plain"
 shape = &"dome"
@@ -2650,7 +3242,7 @@ b = Vector3(0.6325, 0, 0.7746)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k41"]
+[sub_resource type="Resource" id="k88"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_plain"
 shape = &"dome"
@@ -2660,16 +3252,106 @@ b = Vector3(0.6325, 0, 0.7746)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k42"]
+[sub_resource type="Resource" id="k89"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_plain"
+shape = &"slope"
+material = &"track_lip"
+a = Vector3(-0.46, 0, 0.7868)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(0.08, 1, 0)
+
+[sub_resource type="Resource" id="k90"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_cheek"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.4082)
+material = &"track_g1"
+a = Vector3(0.4375, 0, 0.051)
 b = Vector3(-1, 0, 0.8165)
-size = Vector3(1, 1.02, 0)
+size = Vector3(0.125, 1.02, 0)
 
-[sub_resource type="Resource" id="k43"]
+[sub_resource type="Resource" id="k91"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_cheek"
+shape = &"slope"
+material = &"track_g3"
+a = Vector3(0.3125, 0, 0.1531)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k92"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_cheek"
+shape = &"slope"
+material = &"track_g5"
+a = Vector3(0.1875, 0, 0.2552)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k93"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_cheek"
+shape = &"slope"
+material = &"track_g7"
+a = Vector3(0.0625, 0, 0.3572)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k94"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_cheek"
+shape = &"slope"
+material = &"track_g9"
+a = Vector3(-0.0625, 0, 0.4593)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k95"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_cheek"
+shape = &"slope"
+material = &"track_g11"
+a = Vector3(-0.1875, 0, 0.5613)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k96"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_cheek"
+shape = &"slope"
+material = &"track_g13"
+a = Vector3(-0.3125, 0, 0.6634)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k97"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_cheek"
+shape = &"slope"
+material = &"track_g15"
+a = Vector3(-0.4375, 0, 0.7655)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k98"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, -0.2, 0.4112)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k99"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, 0.2, 0.4112)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k100"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_cheek"
 shape = &"dome"
@@ -2679,7 +3361,7 @@ b = Vector3(0.6325, 0, 0.7746)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k44"]
+[sub_resource type="Resource" id="k101"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_cheek"
 shape = &"dome"
@@ -2689,7 +3371,7 @@ b = Vector3(0.6325, 0, 0.7746)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k45"]
+[sub_resource type="Resource" id="k102"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_cheek"
 shape = &"dome"
@@ -2699,7 +3381,7 @@ b = Vector3(0.6325, 0, 0.7746)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k46"]
+[sub_resource type="Resource" id="k103"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_cheek"
 shape = &"dome"
@@ -2709,7 +3391,7 @@ b = Vector3(0.6325, 0, 0.7746)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k47"]
+[sub_resource type="Resource" id="k104"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_cheek"
 shape = &"dome"
@@ -2719,7 +3401,7 @@ b = Vector3(0.6325, 0, 0.7746)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k48"]
+[sub_resource type="Resource" id="k105"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_cheek"
 shape = &"dome"
@@ -2729,7 +3411,7 @@ b = Vector3(0.6325, 0, 0.7746)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k49"]
+[sub_resource type="Resource" id="k106"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_cheek"
 shape = &"dome"
@@ -2739,7 +3421,16 @@ b = Vector3(0.6325, 0, 0.7746)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k50"]
+[sub_resource type="Resource" id="k107"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_nw_cheek"
+shape = &"slope"
+material = &"track_lip"
+a = Vector3(-0.46, 0, 0.7868)
+b = Vector3(-1, 0, 0.8165)
+size = Vector3(0.08, 1, 0)
+
+[sub_resource type="Resource" id="k108"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_cheek"
 shape = &"cliff"
@@ -2750,16 +3441,97 @@ size = Vector3(1, 0.8165, 0.001)
 radius = 0.11
 radius2 = 313055
 
-[sub_resource type="Resource" id="k51"]
+[sub_resource type="Resource" id="k109"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_plain"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.2041)
+material = &"track_g0"
+a = Vector3(-0.4375, 0, 0.0255)
 b = Vector3(1, 0, 0.4082)
-size = Vector3(1, 1.02, 0)
+size = Vector3(0.125, 1.02, 0)
 
-[sub_resource type="Resource" id="k52"]
+[sub_resource type="Resource" id="k110"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_plain"
+shape = &"slope"
+material = &"track_g2"
+a = Vector3(-0.3125, 0, 0.0765)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k111"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_plain"
+shape = &"slope"
+material = &"track_g2"
+a = Vector3(-0.1875, 0, 0.1276)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k112"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_plain"
+shape = &"slope"
+material = &"track_g4"
+a = Vector3(-0.0625, 0, 0.1786)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k113"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_plain"
+shape = &"slope"
+material = &"track_g4"
+a = Vector3(0.0625, 0, 0.2296)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k114"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_plain"
+shape = &"slope"
+material = &"track_g6"
+a = Vector3(0.1875, 0, 0.2807)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k115"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_plain"
+shape = &"slope"
+material = &"track_g6"
+a = Vector3(0.3125, 0, 0.3317)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k116"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_plain"
+shape = &"slope"
+material = &"track_g8"
+a = Vector3(0.4375, 0, 0.3827)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k117"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, -0.2, 0.2071)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k118"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, 0.2, 0.2071)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k119"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_plain"
 shape = &"dome"
@@ -2769,7 +3541,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k53"]
+[sub_resource type="Resource" id="k120"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_plain"
 shape = &"dome"
@@ -2779,7 +3551,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k54"]
+[sub_resource type="Resource" id="k121"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_plain"
 shape = &"dome"
@@ -2789,7 +3561,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k55"]
+[sub_resource type="Resource" id="k122"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_plain"
 shape = &"dome"
@@ -2799,7 +3571,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k56"]
+[sub_resource type="Resource" id="k123"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_plain"
 shape = &"dome"
@@ -2809,7 +3581,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k57"]
+[sub_resource type="Resource" id="k124"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_plain"
 shape = &"dome"
@@ -2819,7 +3591,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k58"]
+[sub_resource type="Resource" id="k125"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_plain"
 shape = &"dome"
@@ -2829,16 +3601,97 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k59"]
+[sub_resource type="Resource" id="k126"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_cheek"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.2041)
+material = &"track_g0"
+a = Vector3(-0.4375, 0, 0.0255)
 b = Vector3(1, 0, 0.4082)
-size = Vector3(1, 1.02, 0)
+size = Vector3(0.125, 1.02, 0)
 
-[sub_resource type="Resource" id="k60"]
+[sub_resource type="Resource" id="k127"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_cheek"
+shape = &"slope"
+material = &"track_g2"
+a = Vector3(-0.3125, 0, 0.0765)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k128"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_cheek"
+shape = &"slope"
+material = &"track_g2"
+a = Vector3(-0.1875, 0, 0.1276)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k129"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_cheek"
+shape = &"slope"
+material = &"track_g4"
+a = Vector3(-0.0625, 0, 0.1786)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k130"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_cheek"
+shape = &"slope"
+material = &"track_g4"
+a = Vector3(0.0625, 0, 0.2296)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k131"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_cheek"
+shape = &"slope"
+material = &"track_g6"
+a = Vector3(0.1875, 0, 0.2807)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k132"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_cheek"
+shape = &"slope"
+material = &"track_g6"
+a = Vector3(0.3125, 0, 0.3317)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k133"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_cheek"
+shape = &"slope"
+material = &"track_g8"
+a = Vector3(0.4375, 0, 0.3827)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k134"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, -0.2, 0.2071)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k135"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_se_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, 0.2, 0.2071)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k136"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_cheek"
 shape = &"dome"
@@ -2848,7 +3701,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k61"]
+[sub_resource type="Resource" id="k137"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_cheek"
 shape = &"dome"
@@ -2858,7 +3711,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k62"]
+[sub_resource type="Resource" id="k138"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_cheek"
 shape = &"dome"
@@ -2868,7 +3721,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k63"]
+[sub_resource type="Resource" id="k139"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_cheek"
 shape = &"dome"
@@ -2878,7 +3731,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k64"]
+[sub_resource type="Resource" id="k140"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_cheek"
 shape = &"dome"
@@ -2888,7 +3741,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k65"]
+[sub_resource type="Resource" id="k141"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_cheek"
 shape = &"dome"
@@ -2898,7 +3751,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k66"]
+[sub_resource type="Resource" id="k142"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_cheek"
 shape = &"dome"
@@ -2908,7 +3761,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k67"]
+[sub_resource type="Resource" id="k143"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_cheek"
 shape = &"cliff"
@@ -2919,16 +3772,97 @@ size = Vector3(0, 0.4082, 0.001)
 radius = 0.11
 radius2 = 313055
 
-[sub_resource type="Resource" id="k68"]
+[sub_resource type="Resource" id="k144"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_plain"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.6124)
+material = &"track_g8"
+a = Vector3(-0.4375, 0, 0.4338)
 b = Vector3(1, 0, 0.4082)
-size = Vector3(1, 1.02, 0)
+size = Vector3(0.125, 1.02, 0)
 
-[sub_resource type="Resource" id="k69"]
+[sub_resource type="Resource" id="k145"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_plain"
+shape = &"slope"
+material = &"track_g10"
+a = Vector3(-0.3125, 0, 0.4848)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k146"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_plain"
+shape = &"slope"
+material = &"track_g10"
+a = Vector3(-0.1875, 0, 0.5358)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k147"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_plain"
+shape = &"slope"
+material = &"track_g12"
+a = Vector3(-0.0625, 0, 0.5869)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k148"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_plain"
+shape = &"slope"
+material = &"track_g12"
+a = Vector3(0.0625, 0, 0.6379)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k149"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_plain"
+shape = &"slope"
+material = &"track_g14"
+a = Vector3(0.1875, 0, 0.6889)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k150"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_plain"
+shape = &"slope"
+material = &"track_g14"
+a = Vector3(0.3125, 0, 0.74)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k151"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_plain"
+shape = &"slope"
+material = &"track_g16"
+a = Vector3(0.4375, 0, 0.791)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k152"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, -0.2, 0.6154)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k153"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, 0.2, 0.6154)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k154"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_plain"
 shape = &"dome"
@@ -2938,7 +3872,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k70"]
+[sub_resource type="Resource" id="k155"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_plain"
 shape = &"dome"
@@ -2948,7 +3882,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k71"]
+[sub_resource type="Resource" id="k156"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_plain"
 shape = &"dome"
@@ -2958,7 +3892,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k72"]
+[sub_resource type="Resource" id="k157"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_plain"
 shape = &"dome"
@@ -2968,7 +3902,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k73"]
+[sub_resource type="Resource" id="k158"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_plain"
 shape = &"dome"
@@ -2978,7 +3912,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k74"]
+[sub_resource type="Resource" id="k159"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_plain"
 shape = &"dome"
@@ -2988,7 +3922,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k75"]
+[sub_resource type="Resource" id="k160"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_plain"
 shape = &"dome"
@@ -2998,16 +3932,106 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k76"]
+[sub_resource type="Resource" id="k161"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_plain"
+shape = &"slope"
+material = &"track_lip"
+a = Vector3(0.46, 0, 0.8032)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.08, 1, 0)
+
+[sub_resource type="Resource" id="k162"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_cheek"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.6124)
+material = &"track_g8"
+a = Vector3(-0.4375, 0, 0.4338)
 b = Vector3(1, 0, 0.4082)
-size = Vector3(1, 1.02, 0)
+size = Vector3(0.125, 1.02, 0)
 
-[sub_resource type="Resource" id="k77"]
+[sub_resource type="Resource" id="k163"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_cheek"
+shape = &"slope"
+material = &"track_g10"
+a = Vector3(-0.3125, 0, 0.4848)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k164"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_cheek"
+shape = &"slope"
+material = &"track_g10"
+a = Vector3(-0.1875, 0, 0.5358)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k165"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_cheek"
+shape = &"slope"
+material = &"track_g12"
+a = Vector3(-0.0625, 0, 0.5869)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k166"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_cheek"
+shape = &"slope"
+material = &"track_g12"
+a = Vector3(0.0625, 0, 0.6379)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k167"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_cheek"
+shape = &"slope"
+material = &"track_g14"
+a = Vector3(0.1875, 0, 0.6889)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k168"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_cheek"
+shape = &"slope"
+material = &"track_g14"
+a = Vector3(0.3125, 0, 0.74)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k169"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_cheek"
+shape = &"slope"
+material = &"track_g16"
+a = Vector3(0.4375, 0, 0.791)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.125, 1.02, 0)
+
+[sub_resource type="Resource" id="k170"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, -0.2, 0.6154)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k171"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0, 0.2, 0.6154)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(1, 0.09, 0)
+
+[sub_resource type="Resource" id="k172"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_cheek"
 shape = &"dome"
@@ -3017,7 +4041,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k78"]
+[sub_resource type="Resource" id="k173"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_cheek"
 shape = &"dome"
@@ -3027,7 +4051,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k79"]
+[sub_resource type="Resource" id="k174"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_cheek"
 shape = &"dome"
@@ -3037,7 +4061,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k80"]
+[sub_resource type="Resource" id="k175"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_cheek"
 shape = &"dome"
@@ -3047,7 +4071,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k81"]
+[sub_resource type="Resource" id="k176"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_cheek"
 shape = &"dome"
@@ -3057,7 +4081,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k82"]
+[sub_resource type="Resource" id="k177"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_cheek"
 shape = &"dome"
@@ -3067,7 +4091,7 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k83"]
+[sub_resource type="Resource" id="k178"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_cheek"
 shape = &"dome"
@@ -3077,7 +4101,16 @@ b = Vector3(-0.378, 0, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k84"]
+[sub_resource type="Resource" id="k179"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_se_cheek"
+shape = &"slope"
+material = &"track_lip"
+a = Vector3(0.46, 0, 0.8032)
+b = Vector3(1, 0, 0.4082)
+size = Vector3(0.08, 1, 0)
+
+[sub_resource type="Resource" id="k180"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_cheek"
 shape = &"cliff"
@@ -3088,7 +4121,7 @@ size = Vector3(1, 0.001, 0.4082)
 radius = 0.11
 radius2 = 313055
 
-[sub_resource type="Resource" id="k85"]
+[sub_resource type="Resource" id="k181"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_se_cheek"
 shape = &"cliff"
@@ -3099,16 +4132,97 @@ size = Vector3(1, 0.001, 0.8165)
 radius = 0.11
 radius2 = 313055
 
-[sub_resource type="Resource" id="k86"]
+[sub_resource type="Resource" id="k182"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_plain"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.2041)
+material = &"track_g0"
+a = Vector3(0, 0.4375, 0.0255)
 b = Vector3(0, -1, 0.4082)
-size = Vector3(1.02, 1, 0)
+size = Vector3(1.02, 0.125, 0)
 
-[sub_resource type="Resource" id="k87"]
+[sub_resource type="Resource" id="k183"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_plain"
+shape = &"slope"
+material = &"track_g2"
+a = Vector3(0, 0.3125, 0.0765)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k184"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_plain"
+shape = &"slope"
+material = &"track_g2"
+a = Vector3(0, 0.1875, 0.1276)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k185"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_plain"
+shape = &"slope"
+material = &"track_g4"
+a = Vector3(0, 0.0625, 0.1786)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k186"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_plain"
+shape = &"slope"
+material = &"track_g4"
+a = Vector3(0, -0.0625, 0.2296)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k187"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_plain"
+shape = &"slope"
+material = &"track_g6"
+a = Vector3(0, -0.1875, 0.2807)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k188"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_plain"
+shape = &"slope"
+material = &"track_g6"
+a = Vector3(0, -0.3125, 0.3317)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k189"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_plain"
+shape = &"slope"
+material = &"track_g8"
+a = Vector3(0, -0.4375, 0.3827)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k190"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(-0.2, 0, 0.2071)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k191"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0.2, 0, 0.2071)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k192"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_plain"
 shape = &"dome"
@@ -3118,7 +4232,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k88"]
+[sub_resource type="Resource" id="k193"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_plain"
 shape = &"dome"
@@ -3128,7 +4242,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k89"]
+[sub_resource type="Resource" id="k194"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_plain"
 shape = &"dome"
@@ -3138,7 +4252,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k90"]
+[sub_resource type="Resource" id="k195"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_plain"
 shape = &"dome"
@@ -3148,7 +4262,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k91"]
+[sub_resource type="Resource" id="k196"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_plain"
 shape = &"dome"
@@ -3158,7 +4272,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k92"]
+[sub_resource type="Resource" id="k197"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_plain"
 shape = &"dome"
@@ -3168,7 +4282,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k93"]
+[sub_resource type="Resource" id="k198"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_plain"
 shape = &"dome"
@@ -3178,16 +4292,97 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k94"]
+[sub_resource type="Resource" id="k199"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_cheek"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.2041)
+material = &"track_g0"
+a = Vector3(0, 0.4375, 0.0255)
 b = Vector3(0, -1, 0.4082)
-size = Vector3(1.02, 1, 0)
+size = Vector3(1.02, 0.125, 0)
 
-[sub_resource type="Resource" id="k95"]
+[sub_resource type="Resource" id="k200"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_cheek"
+shape = &"slope"
+material = &"track_g2"
+a = Vector3(0, 0.3125, 0.0765)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k201"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_cheek"
+shape = &"slope"
+material = &"track_g2"
+a = Vector3(0, 0.1875, 0.1276)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k202"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_cheek"
+shape = &"slope"
+material = &"track_g4"
+a = Vector3(0, 0.0625, 0.1786)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k203"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_cheek"
+shape = &"slope"
+material = &"track_g4"
+a = Vector3(0, -0.0625, 0.2296)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k204"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_cheek"
+shape = &"slope"
+material = &"track_g6"
+a = Vector3(0, -0.1875, 0.2807)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k205"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_cheek"
+shape = &"slope"
+material = &"track_g6"
+a = Vector3(0, -0.3125, 0.3317)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k206"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_cheek"
+shape = &"slope"
+material = &"track_g8"
+a = Vector3(0, -0.4375, 0.3827)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k207"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(-0.2, 0, 0.2071)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k208"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_ne_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0.2, 0, 0.2071)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k209"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_cheek"
 shape = &"dome"
@@ -3197,7 +4392,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k96"]
+[sub_resource type="Resource" id="k210"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_cheek"
 shape = &"dome"
@@ -3207,7 +4402,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k97"]
+[sub_resource type="Resource" id="k211"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_cheek"
 shape = &"dome"
@@ -3217,7 +4412,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k98"]
+[sub_resource type="Resource" id="k212"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_cheek"
 shape = &"dome"
@@ -3227,7 +4422,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k99"]
+[sub_resource type="Resource" id="k213"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_cheek"
 shape = &"dome"
@@ -3237,7 +4432,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k100"]
+[sub_resource type="Resource" id="k214"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_cheek"
 shape = &"dome"
@@ -3247,7 +4442,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k101"]
+[sub_resource type="Resource" id="k215"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_cheek"
 shape = &"dome"
@@ -3257,7 +4452,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k102"]
+[sub_resource type="Resource" id="k216"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_cheek"
 shape = &"cliff"
@@ -3268,16 +4463,97 @@ size = Vector3(0, 0.001, 0.4082)
 radius = 0.11
 radius2 = 386661
 
-[sub_resource type="Resource" id="k103"]
+[sub_resource type="Resource" id="k217"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_plain"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.6124)
+material = &"track_g8"
+a = Vector3(0, 0.4375, 0.4338)
 b = Vector3(0, -1, 0.4082)
-size = Vector3(1.02, 1, 0)
+size = Vector3(1.02, 0.125, 0)
 
-[sub_resource type="Resource" id="k104"]
+[sub_resource type="Resource" id="k218"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_plain"
+shape = &"slope"
+material = &"track_g10"
+a = Vector3(0, 0.3125, 0.4848)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k219"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_plain"
+shape = &"slope"
+material = &"track_g10"
+a = Vector3(0, 0.1875, 0.5358)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k220"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_plain"
+shape = &"slope"
+material = &"track_g12"
+a = Vector3(0, 0.0625, 0.5869)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k221"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_plain"
+shape = &"slope"
+material = &"track_g12"
+a = Vector3(0, -0.0625, 0.6379)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k222"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_plain"
+shape = &"slope"
+material = &"track_g14"
+a = Vector3(0, -0.1875, 0.6889)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k223"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_plain"
+shape = &"slope"
+material = &"track_g14"
+a = Vector3(0, -0.3125, 0.74)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k224"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_plain"
+shape = &"slope"
+material = &"track_g16"
+a = Vector3(0, -0.4375, 0.791)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k225"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(-0.2, 0, 0.6154)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k226"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0.2, 0, 0.6154)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k227"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_plain"
 shape = &"dome"
@@ -3287,7 +4563,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k105"]
+[sub_resource type="Resource" id="k228"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_plain"
 shape = &"dome"
@@ -3297,7 +4573,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k106"]
+[sub_resource type="Resource" id="k229"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_plain"
 shape = &"dome"
@@ -3307,7 +4583,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k107"]
+[sub_resource type="Resource" id="k230"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_plain"
 shape = &"dome"
@@ -3317,7 +4593,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k108"]
+[sub_resource type="Resource" id="k231"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_plain"
 shape = &"dome"
@@ -3327,7 +4603,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k109"]
+[sub_resource type="Resource" id="k232"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_plain"
 shape = &"dome"
@@ -3337,7 +4613,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k110"]
+[sub_resource type="Resource" id="k233"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_plain"
 shape = &"dome"
@@ -3347,16 +4623,106 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k111"]
+[sub_resource type="Resource" id="k234"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_plain"
+shape = &"slope"
+material = &"track_lip"
+a = Vector3(0, -0.46, 0.8032)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1, 0.08, 0)
+
+[sub_resource type="Resource" id="k235"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_cheek"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.6124)
+material = &"track_g8"
+a = Vector3(0, 0.4375, 0.4338)
 b = Vector3(0, -1, 0.4082)
-size = Vector3(1.02, 1, 0)
+size = Vector3(1.02, 0.125, 0)
 
-[sub_resource type="Resource" id="k112"]
+[sub_resource type="Resource" id="k236"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_cheek"
+shape = &"slope"
+material = &"track_g10"
+a = Vector3(0, 0.3125, 0.4848)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k237"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_cheek"
+shape = &"slope"
+material = &"track_g10"
+a = Vector3(0, 0.1875, 0.5358)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k238"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_cheek"
+shape = &"slope"
+material = &"track_g12"
+a = Vector3(0, 0.0625, 0.5869)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k239"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_cheek"
+shape = &"slope"
+material = &"track_g12"
+a = Vector3(0, -0.0625, 0.6379)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k240"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_cheek"
+shape = &"slope"
+material = &"track_g14"
+a = Vector3(0, -0.1875, 0.6889)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k241"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_cheek"
+shape = &"slope"
+material = &"track_g14"
+a = Vector3(0, -0.3125, 0.74)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k242"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_cheek"
+shape = &"slope"
+material = &"track_g16"
+a = Vector3(0, -0.4375, 0.791)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k243"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(-0.2, 0, 0.6154)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k244"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0.2, 0, 0.6154)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k245"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_cheek"
 shape = &"dome"
@@ -3366,7 +4732,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k113"]
+[sub_resource type="Resource" id="k246"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_cheek"
 shape = &"dome"
@@ -3376,7 +4742,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k114"]
+[sub_resource type="Resource" id="k247"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_cheek"
 shape = &"dome"
@@ -3386,7 +4752,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k115"]
+[sub_resource type="Resource" id="k248"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_cheek"
 shape = &"dome"
@@ -3396,7 +4762,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k116"]
+[sub_resource type="Resource" id="k249"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_cheek"
 shape = &"dome"
@@ -3406,7 +4772,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k117"]
+[sub_resource type="Resource" id="k250"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_cheek"
 shape = &"dome"
@@ -3416,7 +4782,7 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k118"]
+[sub_resource type="Resource" id="k251"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_cheek"
 shape = &"dome"
@@ -3426,7 +4792,16 @@ b = Vector3(0, 0.378, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k119"]
+[sub_resource type="Resource" id="k252"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_ne_cheek"
+shape = &"slope"
+material = &"track_lip"
+a = Vector3(0, -0.46, 0.8032)
+b = Vector3(0, -1, 0.4082)
+size = Vector3(1, 0.08, 0)
+
+[sub_resource type="Resource" id="k253"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_cheek"
 shape = &"cliff"
@@ -3437,16 +4812,97 @@ size = Vector3(1, 0.4082, 0.001)
 radius = 0.11
 radius2 = 386661
 
-[sub_resource type="Resource" id="k120"]
+[sub_resource type="Resource" id="k254"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_plain"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.4082)
+material = &"track_g1"
+a = Vector3(0, 0.4375, 0.051)
 b = Vector3(0, -1, 0.8165)
-size = Vector3(1.02, 1, 0)
+size = Vector3(1.02, 0.125, 0)
 
-[sub_resource type="Resource" id="k121"]
+[sub_resource type="Resource" id="k255"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_plain"
+shape = &"slope"
+material = &"track_g3"
+a = Vector3(0, 0.3125, 0.1531)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k256"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_plain"
+shape = &"slope"
+material = &"track_g5"
+a = Vector3(0, 0.1875, 0.2552)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k257"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_plain"
+shape = &"slope"
+material = &"track_g7"
+a = Vector3(0, 0.0625, 0.3572)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k258"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_plain"
+shape = &"slope"
+material = &"track_g9"
+a = Vector3(0, -0.0625, 0.4593)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k259"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_plain"
+shape = &"slope"
+material = &"track_g11"
+a = Vector3(0, -0.1875, 0.5613)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k260"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_plain"
+shape = &"slope"
+material = &"track_g13"
+a = Vector3(0, -0.3125, 0.6634)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k261"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_plain"
+shape = &"slope"
+material = &"track_g15"
+a = Vector3(0, -0.4375, 0.7655)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k262"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(-0.2, 0, 0.4112)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k263"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0.2, 0, 0.4112)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k264"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_plain"
 shape = &"dome"
@@ -3456,7 +4912,7 @@ b = Vector3(0, 0.6325, 0.7746)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k122"]
+[sub_resource type="Resource" id="k265"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_plain"
 shape = &"dome"
@@ -3466,7 +4922,7 @@ b = Vector3(0, 0.6325, 0.7746)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k123"]
+[sub_resource type="Resource" id="k266"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_plain"
 shape = &"dome"
@@ -3476,7 +4932,7 @@ b = Vector3(0, 0.6325, 0.7746)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k124"]
+[sub_resource type="Resource" id="k267"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_plain"
 shape = &"dome"
@@ -3486,7 +4942,7 @@ b = Vector3(0, 0.6325, 0.7746)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k125"]
+[sub_resource type="Resource" id="k268"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_plain"
 shape = &"dome"
@@ -3496,7 +4952,7 @@ b = Vector3(0, 0.6325, 0.7746)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k126"]
+[sub_resource type="Resource" id="k269"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_plain"
 shape = &"dome"
@@ -3506,7 +4962,7 @@ b = Vector3(0, 0.6325, 0.7746)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k127"]
+[sub_resource type="Resource" id="k270"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_plain"
 shape = &"dome"
@@ -3516,16 +4972,106 @@ b = Vector3(0, 0.6325, 0.7746)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k128"]
+[sub_resource type="Resource" id="k271"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_plain"
+shape = &"slope"
+material = &"track_lip"
+a = Vector3(0, -0.46, 0.7868)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(1, 0.08, 0)
+
+[sub_resource type="Resource" id="k272"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_cheek"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.4082)
+material = &"track_g1"
+a = Vector3(0, 0.4375, 0.051)
 b = Vector3(0, -1, 0.8165)
-size = Vector3(1.02, 1, 0)
+size = Vector3(1.02, 0.125, 0)
 
-[sub_resource type="Resource" id="k129"]
+[sub_resource type="Resource" id="k273"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_cheek"
+shape = &"slope"
+material = &"track_g3"
+a = Vector3(0, 0.3125, 0.1531)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k274"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_cheek"
+shape = &"slope"
+material = &"track_g5"
+a = Vector3(0, 0.1875, 0.2552)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k275"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_cheek"
+shape = &"slope"
+material = &"track_g7"
+a = Vector3(0, 0.0625, 0.3572)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k276"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_cheek"
+shape = &"slope"
+material = &"track_g9"
+a = Vector3(0, -0.0625, 0.4593)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k277"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_cheek"
+shape = &"slope"
+material = &"track_g11"
+a = Vector3(0, -0.1875, 0.5613)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k278"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_cheek"
+shape = &"slope"
+material = &"track_g13"
+a = Vector3(0, -0.3125, 0.6634)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k279"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_cheek"
+shape = &"slope"
+material = &"track_g15"
+a = Vector3(0, -0.4375, 0.7655)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k280"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(-0.2, 0, 0.4112)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k281"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0.2, 0, 0.4112)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k282"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_cheek"
 shape = &"dome"
@@ -3535,7 +5081,7 @@ b = Vector3(0, 0.6325, 0.7746)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k130"]
+[sub_resource type="Resource" id="k283"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_cheek"
 shape = &"dome"
@@ -3545,7 +5091,7 @@ b = Vector3(0, 0.6325, 0.7746)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k131"]
+[sub_resource type="Resource" id="k284"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_cheek"
 shape = &"dome"
@@ -3555,7 +5101,7 @@ b = Vector3(0, 0.6325, 0.7746)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k132"]
+[sub_resource type="Resource" id="k285"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_cheek"
 shape = &"dome"
@@ -3565,7 +5111,7 @@ b = Vector3(0, 0.6325, 0.7746)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k133"]
+[sub_resource type="Resource" id="k286"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_cheek"
 shape = &"dome"
@@ -3575,7 +5121,7 @@ b = Vector3(0, 0.6325, 0.7746)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k134"]
+[sub_resource type="Resource" id="k287"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_cheek"
 shape = &"dome"
@@ -3585,7 +5131,7 @@ b = Vector3(0, 0.6325, 0.7746)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k135"]
+[sub_resource type="Resource" id="k288"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_cheek"
 shape = &"dome"
@@ -3595,7 +5141,16 @@ b = Vector3(0, 0.6325, 0.7746)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k136"]
+[sub_resource type="Resource" id="k289"]
+script = ExtResource("2_part")
+part = &"wall_ramp_whole_ne_cheek"
+shape = &"slope"
+material = &"track_lip"
+a = Vector3(0, -0.46, 0.7868)
+b = Vector3(0, -1, 0.8165)
+size = Vector3(1, 0.08, 0)
+
+[sub_resource type="Resource" id="k290"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_cheek"
 shape = &"cliff"
@@ -3606,16 +5161,97 @@ size = Vector3(1, 0.8165, 0.001)
 radius = 0.11
 radius2 = 386661
 
-[sub_resource type="Resource" id="k137"]
+[sub_resource type="Resource" id="k291"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_plain"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.2041)
+material = &"track_g0"
+a = Vector3(0, -0.4375, 0.0255)
 b = Vector3(0, 1, 0.4082)
-size = Vector3(1.02, 1, 0)
+size = Vector3(1.02, 0.125, 0)
 
-[sub_resource type="Resource" id="k138"]
+[sub_resource type="Resource" id="k292"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_plain"
+shape = &"slope"
+material = &"track_g2"
+a = Vector3(0, -0.3125, 0.0765)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k293"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_plain"
+shape = &"slope"
+material = &"track_g2"
+a = Vector3(0, -0.1875, 0.1276)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k294"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_plain"
+shape = &"slope"
+material = &"track_g4"
+a = Vector3(0, -0.0625, 0.1786)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k295"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_plain"
+shape = &"slope"
+material = &"track_g4"
+a = Vector3(0, 0.0625, 0.2296)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k296"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_plain"
+shape = &"slope"
+material = &"track_g6"
+a = Vector3(0, 0.1875, 0.2807)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k297"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_plain"
+shape = &"slope"
+material = &"track_g6"
+a = Vector3(0, 0.3125, 0.3317)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k298"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_plain"
+shape = &"slope"
+material = &"track_g8"
+a = Vector3(0, 0.4375, 0.3827)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k299"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(-0.2, 0, 0.2071)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k300"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0.2, 0, 0.2071)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k301"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_plain"
 shape = &"dome"
@@ -3625,7 +5261,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k139"]
+[sub_resource type="Resource" id="k302"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_plain"
 shape = &"dome"
@@ -3635,7 +5271,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k140"]
+[sub_resource type="Resource" id="k303"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_plain"
 shape = &"dome"
@@ -3645,7 +5281,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k141"]
+[sub_resource type="Resource" id="k304"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_plain"
 shape = &"dome"
@@ -3655,7 +5291,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k142"]
+[sub_resource type="Resource" id="k305"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_plain"
 shape = &"dome"
@@ -3665,7 +5301,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k143"]
+[sub_resource type="Resource" id="k306"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_plain"
 shape = &"dome"
@@ -3675,7 +5311,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k144"]
+[sub_resource type="Resource" id="k307"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_plain"
 shape = &"dome"
@@ -3685,16 +5321,97 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k145"]
+[sub_resource type="Resource" id="k308"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_cheek"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.2041)
+material = &"track_g0"
+a = Vector3(0, -0.4375, 0.0255)
 b = Vector3(0, 1, 0.4082)
-size = Vector3(1.02, 1, 0)
+size = Vector3(1.02, 0.125, 0)
 
-[sub_resource type="Resource" id="k146"]
+[sub_resource type="Resource" id="k309"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_cheek"
+shape = &"slope"
+material = &"track_g2"
+a = Vector3(0, -0.3125, 0.0765)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k310"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_cheek"
+shape = &"slope"
+material = &"track_g2"
+a = Vector3(0, -0.1875, 0.1276)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k311"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_cheek"
+shape = &"slope"
+material = &"track_g4"
+a = Vector3(0, -0.0625, 0.1786)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k312"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_cheek"
+shape = &"slope"
+material = &"track_g4"
+a = Vector3(0, 0.0625, 0.2296)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k313"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_cheek"
+shape = &"slope"
+material = &"track_g6"
+a = Vector3(0, 0.1875, 0.2807)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k314"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_cheek"
+shape = &"slope"
+material = &"track_g6"
+a = Vector3(0, 0.3125, 0.3317)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k315"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_cheek"
+shape = &"slope"
+material = &"track_g8"
+a = Vector3(0, 0.4375, 0.3827)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k316"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(-0.2, 0, 0.2071)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k317"]
+script = ExtResource("2_part")
+part = &"wall_ramp_low_sw_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0.2, 0, 0.2071)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k318"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_cheek"
 shape = &"dome"
@@ -3704,7 +5421,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k147"]
+[sub_resource type="Resource" id="k319"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_cheek"
 shape = &"dome"
@@ -3714,7 +5431,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k148"]
+[sub_resource type="Resource" id="k320"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_cheek"
 shape = &"dome"
@@ -3724,7 +5441,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k149"]
+[sub_resource type="Resource" id="k321"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_cheek"
 shape = &"dome"
@@ -3734,7 +5451,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k150"]
+[sub_resource type="Resource" id="k322"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_cheek"
 shape = &"dome"
@@ -3744,7 +5461,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k151"]
+[sub_resource type="Resource" id="k323"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_cheek"
 shape = &"dome"
@@ -3754,7 +5471,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k152"]
+[sub_resource type="Resource" id="k324"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_cheek"
 shape = &"dome"
@@ -3764,7 +5481,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k153"]
+[sub_resource type="Resource" id="k325"]
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_cheek"
 shape = &"cliff"
@@ -3775,16 +5492,97 @@ size = Vector3(0, 0.4082, 0.001)
 radius = 0.11
 radius2 = 386661
 
-[sub_resource type="Resource" id="k154"]
+[sub_resource type="Resource" id="k326"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_plain"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.6124)
+material = &"track_g8"
+a = Vector3(0, -0.4375, 0.4338)
 b = Vector3(0, 1, 0.4082)
-size = Vector3(1.02, 1, 0)
+size = Vector3(1.02, 0.125, 0)
 
-[sub_resource type="Resource" id="k155"]
+[sub_resource type="Resource" id="k327"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_plain"
+shape = &"slope"
+material = &"track_g10"
+a = Vector3(0, -0.3125, 0.4848)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k328"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_plain"
+shape = &"slope"
+material = &"track_g10"
+a = Vector3(0, -0.1875, 0.5358)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k329"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_plain"
+shape = &"slope"
+material = &"track_g12"
+a = Vector3(0, -0.0625, 0.5869)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k330"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_plain"
+shape = &"slope"
+material = &"track_g12"
+a = Vector3(0, 0.0625, 0.6379)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k331"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_plain"
+shape = &"slope"
+material = &"track_g14"
+a = Vector3(0, 0.1875, 0.6889)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k332"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_plain"
+shape = &"slope"
+material = &"track_g14"
+a = Vector3(0, 0.3125, 0.74)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k333"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_plain"
+shape = &"slope"
+material = &"track_g16"
+a = Vector3(0, 0.4375, 0.791)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k334"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(-0.2, 0, 0.6154)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k335"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_plain"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0.2, 0, 0.6154)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k336"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_plain"
 shape = &"dome"
@@ -3794,7 +5592,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k156"]
+[sub_resource type="Resource" id="k337"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_plain"
 shape = &"dome"
@@ -3804,7 +5602,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k157"]
+[sub_resource type="Resource" id="k338"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_plain"
 shape = &"dome"
@@ -3814,7 +5612,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k158"]
+[sub_resource type="Resource" id="k339"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_plain"
 shape = &"dome"
@@ -3824,7 +5622,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k159"]
+[sub_resource type="Resource" id="k340"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_plain"
 shape = &"dome"
@@ -3834,7 +5632,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k160"]
+[sub_resource type="Resource" id="k341"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_plain"
 shape = &"dome"
@@ -3844,7 +5642,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k161"]
+[sub_resource type="Resource" id="k342"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_plain"
 shape = &"dome"
@@ -3854,16 +5652,106 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k162"]
+[sub_resource type="Resource" id="k343"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_plain"
+shape = &"slope"
+material = &"track_lip"
+a = Vector3(0, 0.46, 0.8032)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1, 0.08, 0)
+
+[sub_resource type="Resource" id="k344"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_cheek"
 shape = &"slope"
-material = &"track"
-a = Vector3(0, 0, 0.6124)
+material = &"track_g8"
+a = Vector3(0, -0.4375, 0.4338)
 b = Vector3(0, 1, 0.4082)
-size = Vector3(1.02, 1, 0)
+size = Vector3(1.02, 0.125, 0)
 
-[sub_resource type="Resource" id="k163"]
+[sub_resource type="Resource" id="k345"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_cheek"
+shape = &"slope"
+material = &"track_g10"
+a = Vector3(0, -0.3125, 0.4848)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k346"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_cheek"
+shape = &"slope"
+material = &"track_g10"
+a = Vector3(0, -0.1875, 0.5358)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k347"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_cheek"
+shape = &"slope"
+material = &"track_g12"
+a = Vector3(0, -0.0625, 0.5869)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k348"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_cheek"
+shape = &"slope"
+material = &"track_g12"
+a = Vector3(0, 0.0625, 0.6379)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k349"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_cheek"
+shape = &"slope"
+material = &"track_g14"
+a = Vector3(0, 0.1875, 0.6889)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k350"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_cheek"
+shape = &"slope"
+material = &"track_g14"
+a = Vector3(0, 0.3125, 0.74)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k351"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_cheek"
+shape = &"slope"
+material = &"track_g16"
+a = Vector3(0, 0.4375, 0.791)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1.02, 0.125, 0)
+
+[sub_resource type="Resource" id="k352"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(-0.2, 0, 0.6154)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k353"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_cheek"
+shape = &"slope"
+material = &"track_rut"
+a = Vector3(0.2, 0, 0.6154)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(0.09, 1, 0)
+
+[sub_resource type="Resource" id="k354"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_cheek"
 shape = &"dome"
@@ -3873,7 +5761,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.0495
 segs = 8
 
-[sub_resource type="Resource" id="k164"]
+[sub_resource type="Resource" id="k355"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_cheek"
 shape = &"dome"
@@ -3883,7 +5771,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k165"]
+[sub_resource type="Resource" id="k356"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_cheek"
 shape = &"dome"
@@ -3893,7 +5781,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.05500000000000001
 segs = 8
 
-[sub_resource type="Resource" id="k166"]
+[sub_resource type="Resource" id="k357"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_cheek"
 shape = &"dome"
@@ -3903,7 +5791,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.044000000000000004
 segs = 8
 
-[sub_resource type="Resource" id="k167"]
+[sub_resource type="Resource" id="k358"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_cheek"
 shape = &"dome"
@@ -3913,7 +5801,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k168"]
+[sub_resource type="Resource" id="k359"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_cheek"
 shape = &"dome"
@@ -3923,7 +5811,7 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.038500000000000006
 segs = 8
 
-[sub_resource type="Resource" id="k169"]
+[sub_resource type="Resource" id="k360"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_cheek"
 shape = &"dome"
@@ -3933,7 +5821,16 @@ b = Vector3(0, -0.378, 0.9258)
 radius = 0.033
 segs = 8
 
-[sub_resource type="Resource" id="k170"]
+[sub_resource type="Resource" id="k361"]
+script = ExtResource("2_part")
+part = &"wall_ramp_high_sw_cheek"
+shape = &"slope"
+material = &"track_lip"
+a = Vector3(0, 0.46, 0.8032)
+b = Vector3(0, 1, 0.4082)
+size = Vector3(1, 0.08, 0)
+
+[sub_resource type="Resource" id="k362"]
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_cheek"
 shape = &"cliff"
@@ -3944,7 +5841,7 @@ size = Vector3(1, 0.001, 0.4082)
 radius = 0.11
 radius2 = 386661
 
-[sub_resource type="Resource" id="k171"]
+[sub_resource type="Resource" id="k363"]
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_sw_cheek"
 shape = &"cliff"
@@ -3960,5 +5857,5 @@ script = ExtResource("3_model")
 art_id = &"rock"
 faction = &"terrain"
 variation_seed = 656
-materials = Array[ExtResource("1_mat")]([SubResource("m_ground"), SubResource("m_r_dark"), SubResource("m_r_light"), SubResource("m_r_face"), SubResource("m_r_face2"), SubResource("m_r_face3"), SubResource("m_r_top"), SubResource("m_g_boulder"), SubResource("m_g_shade"), SubResource("m_r_cliff"), SubResource("m_r_plateau"), SubResource("m_r_wshade0"), SubResource("m_r_wshade1"), SubResource("m_r_wshade2"), SubResource("m_r_gshade0"), SubResource("m_r_gshade1"), SubResource("m_r_gshade2"), SubResource("m_stone_grey"), SubResource("m_stone_beige"), SubResource("m_stone_brown"), SubResource("m_k_track"), SubResource("m_k_track_dark"), SubResource("m_k_track_light")])
-parts = Array[ExtResource("2_part")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p15"), SubResource("p16"), SubResource("p17"), SubResource("p18"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23"), SubResource("p24"), SubResource("p25"), SubResource("p26"), SubResource("p27"), SubResource("p28"), SubResource("p29"), SubResource("p30"), SubResource("p31"), SubResource("p32"), SubResource("p33"), SubResource("p34"), SubResource("p35"), SubResource("p36"), SubResource("p37"), SubResource("p38"), SubResource("p39"), SubResource("p40"), SubResource("p41"), SubResource("p42"), SubResource("p43"), SubResource("p44"), SubResource("p45"), SubResource("p46"), SubResource("p47"), SubResource("p48"), SubResource("p49"), SubResource("p50"), SubResource("p51"), SubResource("p52"), SubResource("p53"), SubResource("p54"), SubResource("p55"), SubResource("p56"), SubResource("p57"), SubResource("p58"), SubResource("p59"), SubResource("p60"), SubResource("p61"), SubResource("p62"), SubResource("p63"), SubResource("p64"), SubResource("p65"), SubResource("p66"), SubResource("p67"), SubResource("p68"), SubResource("p69"), SubResource("p70"), SubResource("p71"), SubResource("p72"), SubResource("p73"), SubResource("p74"), SubResource("p75"), SubResource("p76"), SubResource("p77"), SubResource("p78"), SubResource("p79"), SubResource("p80"), SubResource("p81"), SubResource("p82"), SubResource("p83"), SubResource("p84"), SubResource("p85"), SubResource("p86"), SubResource("p87"), SubResource("p88"), SubResource("p89"), SubResource("p90"), SubResource("p91"), SubResource("p92"), SubResource("p93"), SubResource("p94"), SubResource("p95"), SubResource("p96"), SubResource("p97"), SubResource("p98"), SubResource("p99"), SubResource("p100"), SubResource("p101"), SubResource("p102"), SubResource("p103"), SubResource("p104"), SubResource("p105"), SubResource("p106"), SubResource("p107"), SubResource("p108"), SubResource("p109"), SubResource("p110"), SubResource("p111"), SubResource("p112"), SubResource("p113"), SubResource("p114"), SubResource("p115"), SubResource("p116"), SubResource("p117"), SubResource("p118"), SubResource("p119"), SubResource("p120"), SubResource("p121"), SubResource("p122"), SubResource("p123"), SubResource("p124"), SubResource("p125"), SubResource("p126"), SubResource("p127"), SubResource("p128"), SubResource("p129"), SubResource("p130"), SubResource("p131"), SubResource("p132"), SubResource("p133"), SubResource("p134"), SubResource("p135"), SubResource("p136"), SubResource("p137"), SubResource("p138"), SubResource("p139"), SubResource("p140"), SubResource("p141"), SubResource("p142"), SubResource("p143"), SubResource("p144"), SubResource("p145"), SubResource("p146"), SubResource("p147"), SubResource("p148"), SubResource("p149"), SubResource("p150"), SubResource("p151"), SubResource("p152"), SubResource("p153"), SubResource("p154"), SubResource("p155"), SubResource("p156"), SubResource("p157"), SubResource("p158"), SubResource("p159"), SubResource("p160"), SubResource("p161"), SubResource("p162"), SubResource("p163"), SubResource("p164"), SubResource("p165"), SubResource("p166"), SubResource("p167"), SubResource("p168"), SubResource("p169"), SubResource("p170"), SubResource("p171"), SubResource("p172"), SubResource("p173"), SubResource("p174"), SubResource("p175"), SubResource("p176"), SubResource("p177"), SubResource("p178"), SubResource("p179"), SubResource("p180"), SubResource("p181"), SubResource("p182"), SubResource("p183"), SubResource("p184"), SubResource("p185"), SubResource("p186"), SubResource("p187"), SubResource("p188"), SubResource("p189"), SubResource("p190"), SubResource("p191"), SubResource("p192"), SubResource("p193"), SubResource("p194"), SubResource("p195"), SubResource("p196"), SubResource("p197"), SubResource("p198"), SubResource("p199"), SubResource("p200"), SubResource("p201"), SubResource("p202"), SubResource("p203"), SubResource("p204"), SubResource("p205"), SubResource("p206"), SubResource("p207"), SubResource("p208"), SubResource("p209"), SubResource("p210"), SubResource("p211"), SubResource("p212"), SubResource("p213"), SubResource("k0"), SubResource("k1"), SubResource("k2"), SubResource("k3"), SubResource("k4"), SubResource("k5"), SubResource("k6"), SubResource("k7"), SubResource("k8"), SubResource("k9"), SubResource("k10"), SubResource("k11"), SubResource("k12"), SubResource("k13"), SubResource("k14"), SubResource("k15"), SubResource("k16"), SubResource("k17"), SubResource("k18"), SubResource("k19"), SubResource("k20"), SubResource("k21"), SubResource("k22"), SubResource("k23"), SubResource("k24"), SubResource("k25"), SubResource("k26"), SubResource("k27"), SubResource("k28"), SubResource("k29"), SubResource("k30"), SubResource("k31"), SubResource("k32"), SubResource("k33"), SubResource("k34"), SubResource("k35"), SubResource("k36"), SubResource("k37"), SubResource("k38"), SubResource("k39"), SubResource("k40"), SubResource("k41"), SubResource("k42"), SubResource("k43"), SubResource("k44"), SubResource("k45"), SubResource("k46"), SubResource("k47"), SubResource("k48"), SubResource("k49"), SubResource("k50"), SubResource("k51"), SubResource("k52"), SubResource("k53"), SubResource("k54"), SubResource("k55"), SubResource("k56"), SubResource("k57"), SubResource("k58"), SubResource("k59"), SubResource("k60"), SubResource("k61"), SubResource("k62"), SubResource("k63"), SubResource("k64"), SubResource("k65"), SubResource("k66"), SubResource("k67"), SubResource("k68"), SubResource("k69"), SubResource("k70"), SubResource("k71"), SubResource("k72"), SubResource("k73"), SubResource("k74"), SubResource("k75"), SubResource("k76"), SubResource("k77"), SubResource("k78"), SubResource("k79"), SubResource("k80"), SubResource("k81"), SubResource("k82"), SubResource("k83"), SubResource("k84"), SubResource("k85"), SubResource("k86"), SubResource("k87"), SubResource("k88"), SubResource("k89"), SubResource("k90"), SubResource("k91"), SubResource("k92"), SubResource("k93"), SubResource("k94"), SubResource("k95"), SubResource("k96"), SubResource("k97"), SubResource("k98"), SubResource("k99"), SubResource("k100"), SubResource("k101"), SubResource("k102"), SubResource("k103"), SubResource("k104"), SubResource("k105"), SubResource("k106"), SubResource("k107"), SubResource("k108"), SubResource("k109"), SubResource("k110"), SubResource("k111"), SubResource("k112"), SubResource("k113"), SubResource("k114"), SubResource("k115"), SubResource("k116"), SubResource("k117"), SubResource("k118"), SubResource("k119"), SubResource("k120"), SubResource("k121"), SubResource("k122"), SubResource("k123"), SubResource("k124"), SubResource("k125"), SubResource("k126"), SubResource("k127"), SubResource("k128"), SubResource("k129"), SubResource("k130"), SubResource("k131"), SubResource("k132"), SubResource("k133"), SubResource("k134"), SubResource("k135"), SubResource("k136"), SubResource("k137"), SubResource("k138"), SubResource("k139"), SubResource("k140"), SubResource("k141"), SubResource("k142"), SubResource("k143"), SubResource("k144"), SubResource("k145"), SubResource("k146"), SubResource("k147"), SubResource("k148"), SubResource("k149"), SubResource("k150"), SubResource("k151"), SubResource("k152"), SubResource("k153"), SubResource("k154"), SubResource("k155"), SubResource("k156"), SubResource("k157"), SubResource("k158"), SubResource("k159"), SubResource("k160"), SubResource("k161"), SubResource("k162"), SubResource("k163"), SubResource("k164"), SubResource("k165"), SubResource("k166"), SubResource("k167"), SubResource("k168"), SubResource("k169"), SubResource("k170"), SubResource("k171")])
+materials = Array[ExtResource("1_mat")]([SubResource("m_ground"), SubResource("m_r_dark"), SubResource("m_r_light"), SubResource("m_r_face"), SubResource("m_r_face2"), SubResource("m_r_face3"), SubResource("m_r_top"), SubResource("m_g_boulder"), SubResource("m_g_shade"), SubResource("m_r_cliff"), SubResource("m_r_plateau"), SubResource("m_r_wshade0"), SubResource("m_r_wshade1"), SubResource("m_r_wshade2"), SubResource("m_r_gshade0"), SubResource("m_r_gshade1"), SubResource("m_r_gshade2"), SubResource("m_stone_grey"), SubResource("m_stone_beige"), SubResource("m_stone_brown"), SubResource("m_k_track"), SubResource("m_k_track_dark"), SubResource("m_k_track_rut"), SubResource("m_k_track_lip"), SubResource("m_k_track_g0"), SubResource("m_k_track_g1"), SubResource("m_k_track_g2"), SubResource("m_k_track_g3"), SubResource("m_k_track_g4"), SubResource("m_k_track_g5"), SubResource("m_k_track_g6"), SubResource("m_k_track_g7"), SubResource("m_k_track_g8"), SubResource("m_k_track_g9"), SubResource("m_k_track_g10"), SubResource("m_k_track_g11"), SubResource("m_k_track_g12"), SubResource("m_k_track_g13"), SubResource("m_k_track_g14"), SubResource("m_k_track_g15"), SubResource("m_k_track_g16"), SubResource("m_k_track_light")])
+parts = Array[ExtResource("2_part")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p15"), SubResource("p16"), SubResource("p17"), SubResource("p18"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23"), SubResource("p24"), SubResource("p25"), SubResource("p26"), SubResource("p27"), SubResource("p28"), SubResource("p29"), SubResource("p30"), SubResource("p31"), SubResource("p32"), SubResource("p33"), SubResource("p34"), SubResource("p35"), SubResource("p36"), SubResource("p37"), SubResource("p38"), SubResource("p39"), SubResource("p40"), SubResource("p41"), SubResource("p42"), SubResource("p43"), SubResource("p44"), SubResource("p45"), SubResource("p46"), SubResource("p47"), SubResource("p48"), SubResource("p49"), SubResource("p50"), SubResource("p51"), SubResource("p52"), SubResource("p53"), SubResource("p54"), SubResource("p55"), SubResource("p56"), SubResource("p57"), SubResource("p58"), SubResource("p59"), SubResource("p60"), SubResource("p61"), SubResource("p62"), SubResource("p63"), SubResource("p64"), SubResource("p65"), SubResource("p66"), SubResource("p67"), SubResource("p68"), SubResource("p69"), SubResource("p70"), SubResource("p71"), SubResource("p72"), SubResource("p73"), SubResource("p74"), SubResource("p75"), SubResource("p76"), SubResource("p77"), SubResource("p78"), SubResource("p79"), SubResource("p80"), SubResource("p81"), SubResource("p82"), SubResource("p83"), SubResource("p84"), SubResource("p85"), SubResource("p86"), SubResource("p87"), SubResource("p88"), SubResource("p89"), SubResource("p90"), SubResource("p91"), SubResource("p92"), SubResource("p93"), SubResource("p94"), SubResource("p95"), SubResource("p96"), SubResource("p97"), SubResource("p98"), SubResource("p99"), SubResource("p100"), SubResource("p101"), SubResource("p102"), SubResource("p103"), SubResource("p104"), SubResource("p105"), SubResource("p106"), SubResource("p107"), SubResource("p108"), SubResource("p109"), SubResource("p110"), SubResource("p111"), SubResource("p112"), SubResource("p113"), SubResource("p114"), SubResource("p115"), SubResource("p116"), SubResource("p117"), SubResource("p118"), SubResource("p119"), SubResource("p120"), SubResource("p121"), SubResource("p122"), SubResource("p123"), SubResource("p124"), SubResource("p125"), SubResource("p126"), SubResource("p127"), SubResource("p128"), SubResource("p129"), SubResource("p130"), SubResource("p131"), SubResource("p132"), SubResource("p133"), SubResource("p134"), SubResource("p135"), SubResource("p136"), SubResource("p137"), SubResource("p138"), SubResource("p139"), SubResource("p140"), SubResource("p141"), SubResource("p142"), SubResource("p143"), SubResource("p144"), SubResource("p145"), SubResource("p146"), SubResource("p147"), SubResource("p148"), SubResource("p149"), SubResource("p150"), SubResource("p151"), SubResource("p152"), SubResource("p153"), SubResource("p154"), SubResource("p155"), SubResource("p156"), SubResource("p157"), SubResource("p158"), SubResource("p159"), SubResource("p160"), SubResource("p161"), SubResource("p162"), SubResource("p163"), SubResource("p164"), SubResource("p165"), SubResource("p166"), SubResource("p167"), SubResource("p168"), SubResource("p169"), SubResource("p170"), SubResource("p171"), SubResource("p172"), SubResource("p173"), SubResource("p174"), SubResource("p175"), SubResource("p176"), SubResource("p177"), SubResource("p178"), SubResource("p179"), SubResource("p180"), SubResource("p181"), SubResource("p182"), SubResource("p183"), SubResource("p184"), SubResource("p185"), SubResource("p186"), SubResource("p187"), SubResource("p188"), SubResource("p189"), SubResource("p190"), SubResource("p191"), SubResource("p192"), SubResource("p193"), SubResource("p194"), SubResource("p195"), SubResource("p196"), SubResource("p197"), SubResource("p198"), SubResource("p199"), SubResource("p200"), SubResource("p201"), SubResource("p202"), SubResource("p203"), SubResource("p204"), SubResource("p205"), SubResource("p206"), SubResource("p207"), SubResource("p208"), SubResource("p209"), SubResource("p210"), SubResource("p211"), SubResource("p212"), SubResource("p213"), SubResource("k0"), SubResource("k1"), SubResource("k2"), SubResource("k3"), SubResource("k4"), SubResource("k5"), SubResource("k6"), SubResource("k7"), SubResource("k8"), SubResource("k9"), SubResource("k10"), SubResource("k11"), SubResource("k12"), SubResource("k13"), SubResource("k14"), SubResource("k15"), SubResource("k16"), SubResource("k17"), SubResource("k18"), SubResource("k19"), SubResource("k20"), SubResource("k21"), SubResource("k22"), SubResource("k23"), SubResource("k24"), SubResource("k25"), SubResource("k26"), SubResource("k27"), SubResource("k28"), SubResource("k29"), SubResource("k30"), SubResource("k31"), SubResource("k32"), SubResource("k33"), SubResource("k34"), SubResource("k35"), SubResource("k36"), SubResource("k37"), SubResource("k38"), SubResource("k39"), SubResource("k40"), SubResource("k41"), SubResource("k42"), SubResource("k43"), SubResource("k44"), SubResource("k45"), SubResource("k46"), SubResource("k47"), SubResource("k48"), SubResource("k49"), SubResource("k50"), SubResource("k51"), SubResource("k52"), SubResource("k53"), SubResource("k54"), SubResource("k55"), SubResource("k56"), SubResource("k57"), SubResource("k58"), SubResource("k59"), SubResource("k60"), SubResource("k61"), SubResource("k62"), SubResource("k63"), SubResource("k64"), SubResource("k65"), SubResource("k66"), SubResource("k67"), SubResource("k68"), SubResource("k69"), SubResource("k70"), SubResource("k71"), SubResource("k72"), SubResource("k73"), SubResource("k74"), SubResource("k75"), SubResource("k76"), SubResource("k77"), SubResource("k78"), SubResource("k79"), SubResource("k80"), SubResource("k81"), SubResource("k82"), SubResource("k83"), SubResource("k84"), SubResource("k85"), SubResource("k86"), SubResource("k87"), SubResource("k88"), SubResource("k89"), SubResource("k90"), SubResource("k91"), SubResource("k92"), SubResource("k93"), SubResource("k94"), SubResource("k95"), SubResource("k96"), SubResource("k97"), SubResource("k98"), SubResource("k99"), SubResource("k100"), SubResource("k101"), SubResource("k102"), SubResource("k103"), SubResource("k104"), SubResource("k105"), SubResource("k106"), SubResource("k107"), SubResource("k108"), SubResource("k109"), SubResource("k110"), SubResource("k111"), SubResource("k112"), SubResource("k113"), SubResource("k114"), SubResource("k115"), SubResource("k116"), SubResource("k117"), SubResource("k118"), SubResource("k119"), SubResource("k120"), SubResource("k121"), SubResource("k122"), SubResource("k123"), SubResource("k124"), SubResource("k125"), SubResource("k126"), SubResource("k127"), SubResource("k128"), SubResource("k129"), SubResource("k130"), SubResource("k131"), SubResource("k132"), SubResource("k133"), SubResource("k134"), SubResource("k135"), SubResource("k136"), SubResource("k137"), SubResource("k138"), SubResource("k139"), SubResource("k140"), SubResource("k141"), SubResource("k142"), SubResource("k143"), SubResource("k144"), SubResource("k145"), SubResource("k146"), SubResource("k147"), SubResource("k148"), SubResource("k149"), SubResource("k150"), SubResource("k151"), SubResource("k152"), SubResource("k153"), SubResource("k154"), SubResource("k155"), SubResource("k156"), SubResource("k157"), SubResource("k158"), SubResource("k159"), SubResource("k160"), SubResource("k161"), SubResource("k162"), SubResource("k163"), SubResource("k164"), SubResource("k165"), SubResource("k166"), SubResource("k167"), SubResource("k168"), SubResource("k169"), SubResource("k170"), SubResource("k171"), SubResource("k172"), SubResource("k173"), SubResource("k174"), SubResource("k175"), SubResource("k176"), SubResource("k177"), SubResource("k178"), SubResource("k179"), SubResource("k180"), SubResource("k181"), SubResource("k182"), SubResource("k183"), SubResource("k184"), SubResource("k185"), SubResource("k186"), SubResource("k187"), SubResource("k188"), SubResource("k189"), SubResource("k190"), SubResource("k191"), SubResource("k192"), SubResource("k193"), SubResource("k194"), SubResource("k195"), SubResource("k196"), SubResource("k197"), SubResource("k198"), SubResource("k199"), SubResource("k200"), SubResource("k201"), SubResource("k202"), SubResource("k203"), SubResource("k204"), SubResource("k205"), SubResource("k206"), SubResource("k207"), SubResource("k208"), SubResource("k209"), SubResource("k210"), SubResource("k211"), SubResource("k212"), SubResource("k213"), SubResource("k214"), SubResource("k215"), SubResource("k216"), SubResource("k217"), SubResource("k218"), SubResource("k219"), SubResource("k220"), SubResource("k221"), SubResource("k222"), SubResource("k223"), SubResource("k224"), SubResource("k225"), SubResource("k226"), SubResource("k227"), SubResource("k228"), SubResource("k229"), SubResource("k230"), SubResource("k231"), SubResource("k232"), SubResource("k233"), SubResource("k234"), SubResource("k235"), SubResource("k236"), SubResource("k237"), SubResource("k238"), SubResource("k239"), SubResource("k240"), SubResource("k241"), SubResource("k242"), SubResource("k243"), SubResource("k244"), SubResource("k245"), SubResource("k246"), SubResource("k247"), SubResource("k248"), SubResource("k249"), SubResource("k250"), SubResource("k251"), SubResource("k252"), SubResource("k253"), SubResource("k254"), SubResource("k255"), SubResource("k256"), SubResource("k257"), SubResource("k258"), SubResource("k259"), SubResource("k260"), SubResource("k261"), SubResource("k262"), SubResource("k263"), SubResource("k264"), SubResource("k265"), SubResource("k266"), SubResource("k267"), SubResource("k268"), SubResource("k269"), SubResource("k270"), SubResource("k271"), SubResource("k272"), SubResource("k273"), SubResource("k274"), SubResource("k275"), SubResource("k276"), SubResource("k277"), SubResource("k278"), SubResource("k279"), SubResource("k280"), SubResource("k281"), SubResource("k282"), SubResource("k283"), SubResource("k284"), SubResource("k285"), SubResource("k286"), SubResource("k287"), SubResource("k288"), SubResource("k289"), SubResource("k290"), SubResource("k291"), SubResource("k292"), SubResource("k293"), SubResource("k294"), SubResource("k295"), SubResource("k296"), SubResource("k297"), SubResource("k298"), SubResource("k299"), SubResource("k300"), SubResource("k301"), SubResource("k302"), SubResource("k303"), SubResource("k304"), SubResource("k305"), SubResource("k306"), SubResource("k307"), SubResource("k308"), SubResource("k309"), SubResource("k310"), SubResource("k311"), SubResource("k312"), SubResource("k313"), SubResource("k314"), SubResource("k315"), SubResource("k316"), SubResource("k317"), SubResource("k318"), SubResource("k319"), SubResource("k320"), SubResource("k321"), SubResource("k322"), SubResource("k323"), SubResource("k324"), SubResource("k325"), SubResource("k326"), SubResource("k327"), SubResource("k328"), SubResource("k329"), SubResource("k330"), SubResource("k331"), SubResource("k332"), SubResource("k333"), SubResource("k334"), SubResource("k335"), SubResource("k336"), SubResource("k337"), SubResource("k338"), SubResource("k339"), SubResource("k340"), SubResource("k341"), SubResource("k342"), SubResource("k343"), SubResource("k344"), SubResource("k345"), SubResource("k346"), SubResource("k347"), SubResource("k348"), SubResource("k349"), SubResource("k350"), SubResource("k351"), SubResource("k352"), SubResource("k353"), SubResource("k354"), SubResource("k355"), SubResource("k356"), SubResource("k357"), SubResource("k358"), SubResource("k359"), SubResource("k360"), SubResource("k361"), SubResource("k362"), SubResource("k363")])

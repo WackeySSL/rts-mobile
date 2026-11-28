@@ -227,3 +227,70 @@ func test_the_relief_band_packs_in_at_most_640_rows() -> void:
 	for key: StringName in keys:
 		sorted[key] = band[key]
 	assert_int(IsoAtlas.band_rows(sorted)).is_equal(472)
+
+
+## The mean colour of the opaque texels inside the diamond of `image` (a ground piece, or a wall
+## canvas whose top diamond is centred at (64, 40)), 20 % in from its edge.
+func _tone(image: Image, centre_y: float) -> Color:
+	var total: Vector3 = Vector3.ZERO
+	var angle: Vector2 = Vector2.ZERO
+	var count: int = 0
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			var c: Color = image.get_pixel(x, y)
+			var edge: float = absf(x + 0.5 - 64.0) / 64.0 + absf(y + 0.5 - centre_y) / 32.0
+			if c.a > 0.99 and edge < 0.8:
+				total += Vector3(0.0, c.s, c.v)
+				angle += Vector2.from_angle(c.h * TAU)
+				count += 1
+	return Color.from_hsv(fposmod(angle.angle() / TAU, 1.0), total.y / count, total.z / count)
+
+
+## The raised land is the same ground as the flat land (Michael: not another green): a crest top
+## matches its terrain's flat base in hue (3 degrees), saturation and value (0.02), so the plateau
+## is outlined by its rim and faces, not by a different material.
+func test_a_crest_top_has_the_tone_of_its_flat_base() -> void:
+	for terrain: StringName in Contract.TOPS:
+		var flat: Color = _tone(_image(terrain, &"base", "0"), 32.0)
+		for variant: int in [0, 1]:
+			var top: Color = _tone(_image(terrain, &"wall_top", str(variant)), 40.0)
+			var gap: float = absf(top.h - flat.h) * 360.0
+			(
+				assert_float(minf(gap, 360.0 - gap))
+				. override_failure_message(
+					"%s top %d hue is %.1f from the base" % [terrain, variant, gap]
+				)
+				. is_less_equal(3.0)
+			)
+			assert_float(top.s).is_equal_approx(flat.s, 0.02)
+			assert_float(top.v).is_equal_approx(flat.v, 0.02)
+
+
+func test_a_crest_rim_is_a_darker_outline_of_its_top() -> void:
+	for terrain: StringName in Contract.TOPS:
+		var top: float = _tone(_image(terrain, &"wall_top", "0"), 40.0).v
+		var rim: Image = _image(terrain, &"wall_rim", "n")
+		var total: float = 0.0
+		var count: int = 0
+		for y: int in rim.get_height():
+			for x: int in rim.get_width():
+				if rim.get_pixel(x, y).a > 0.99:
+					total += rim.get_pixel(x, y).v
+					count += 1
+		assert_float(total / maxi(count, 1)).is_less(top - 0.05)
+
+
+## The track reads as a way up: it lightens from the foot to the top, along every direction, and
+## two ruts run along it (dark lines), also on the ramps that rise towards the camera.
+func test_the_track_lightens_up_the_slope_and_has_ruts() -> void:
+	for dir: String in Contract.RAMP_DIRS:
+		var low: float = _mean(_image(&"rock", &"ramp", "%s_low_plain" % dir), 0)
+		var high: float = _mean(_image(&"rock", &"ramp", "%s_high_plain" % dir), 0)
+		assert_float(high).is_greater(low + 0.04)
+		var plain: Image = _image(&"rock", &"ramp", "%s_high_plain" % dir)
+		var dark: int = 0
+		for y: int in plain.get_height():
+			for x: int in plain.get_width():
+				var c: Color = plain.get_pixel(x, y)
+				dark += 1 if c.a > 0.99 and c.v < high - 0.10 else 0
+		assert_int(dark).is_greater(150)  # the ruts, not just pebbles
