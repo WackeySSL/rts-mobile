@@ -21,16 +21,18 @@ const FIELDS: String = " (bases_golden_ticks, bases_golden_hex)"
 const AIR_FIELDS: String = " (air_golden_ticks, air_golden_hex)"
 ## ADR 0023 section 2's draw-call forecast of the base arena, HUD left out: 16 (14 + `GroundFx` +
 ## `AirFx`, note of 2026-11-02, P132), `MineLayer` (P293: 17) and the ground's edge layer (P656d1:
-## 18), about 24 in the worst moment, and
+## 18), 24 in the worst moment before the silhouettes, and
 ## one more while a strike is aimed or in the air (`StrikeMarkerLayer`, note of 2026-10-30; the
 ## 2026-10-31 note adds the ghost, outside this arena).
+## ADR 0053 A10 (P656d3): the silhouettes are one draw call more while a unit stands behind a rock
+## wall: 25 in the worst moment (the ordinary 18 and the strike's 19 do not count them).
 ## Printed beside the measured p95 with no verdict; the gate's ceiling is `draw_calls_max`.
 const CALLS_FORECAST: int = 18
 const CALLS_STRIKE: int = 19
-const CALLS_WORST: int = 24
+const CALLS_WORST: int = 25
 const CALLS_LINE: String = (
-	"draw calls p95 %d | forecast %d, %d while a strike is aimed or in flight, about %d at worst, "
-	+ "plus the HUD (no verdict)"
+	"draw calls p95 %d | forecast %d, %d while a strike is aimed or in flight, about %d at worst "
+	+ "(one is the silhouettes, while a unit stands behind a wall), plus the HUD (no verdict)"
 )
 
 ## The card's AI line (plan P185, ADR 0030 section 4), report-only: the p95 and the dearest think
