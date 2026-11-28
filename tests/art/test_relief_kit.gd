@@ -311,3 +311,41 @@ func test_the_track_lightens_up_the_slope_and_has_ruts() -> void:
 				var c: Color = plain.get_pixel(x, y)
 				dark += 1 if c.a > 0.99 and c.v < high - 0.10 else 0
 		assert_int(dark).is_greater(150)  # the ruts, not just pebbles
+
+
+## No tile-sized light or dark patch on a crest top: the mean value of every 16 x 16 block of its
+## top diamond stays within 0.012 of the others, so the raised land shows no diamonds (the first
+## variant 1 had tonal patches a third of a tile across: block means 0.02 apart on grass).
+func test_a_crest_top_shows_no_tile_sized_patch() -> void:
+	var kit: TerrainKitDef = _kit()
+	for terrain: StringName in Contract.TOPS:
+		for variant: int in kit.variants_of(terrain, &"wall_top"):
+			var top: Image = _image(terrain, &"wall_top", str(variant))
+			var low: float = 1.0
+			var high: float = 0.0
+			for by: int in range(0, top.get_height() - 16, 16):
+				for bx: int in range(0, top.get_width() - 16, 16):
+					var inside: bool = true
+					for corner: Vector2i in [
+						Vector2i(0, 0), Vector2i(15, 0), Vector2i(0, 15), Vector2i(15, 15)
+					]:
+						var at: Vector2i = Vector2i(bx, by) + corner
+						var edge: float = (
+							absf(at.x + 0.5 - 64.0) / 64.0 + absf(at.y + 0.5 - 40.0) / 32.0
+						)
+						inside = inside and edge < 0.8 and top.get_pixel(at.x, at.y).a > 0.99
+					if not inside:
+						continue
+					var total: float = 0.0
+					for y: int in 16:
+						for x: int in 16:
+							total += top.get_pixel(bx + x, by + y).v
+					low = minf(low, total / 256.0)
+					high = maxf(high, total / 256.0)
+			(
+				assert_float(high - low)
+				. override_failure_message(
+					"%s top %d: block means %.3f apart" % [terrain, variant, high - low]
+				)
+				. is_less_equal(0.012)
+			)

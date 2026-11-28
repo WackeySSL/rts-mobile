@@ -3324,17 +3324,22 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   The faces are the rock `wall_face` pieces under every top terrain.
   **Crest tops** (`grass`, `sand`, `scrub`, `wall_top` 0 and 1) are the terrain's own ground
   colour on the raised level with the rock top's lip tongues on the `se` and `sw` edges, plain (no
-  stones; the rock top keeps its stones); variant 1 has soft tonal patches. The tone of a crest top is its flat base's: hue within 3 degrees, saturation and value within 0.02
+  stones; the rock top keeps its stones); the two variants are the same image, as the plain base
+  variants are (a first variant 1 had tonal patches a third of a tile wide, which showed as pale diamonds
+  on the raised land; `test_a_crest_top_shows_no_tile_sized_patch`). The tone of a crest top is its flat base's: hue within 3 degrees, saturation and value within 0.02
   (grass 61.4 degrees, 0.26, 0.60; sand 40.7, 0.28, 0.78; scrub 73.5, 0.27, 0.52; `test_a_crest_top_has_the_tone_of_its_flat_base`),
   so the raised land is the same ground as the flat land. **Crest rims**
   (`wall_rim` `ne`, `nw`, `n`, `inner_n`) are the rock rim's trims in that terrain's colour at 0.80 of its
   value, a faint dark outline of the plateau's back edge in place of a different green.
   **Ramps** (`rock/ramp/<dir>_<span>_<col>`, 22 pieces): the surface is a worn earth-and-gravel track
   (hue about 28, saturation 0.4, value 0.55, grain 2.2, pebble domes in a light and a dark tone), plainly a
-  path and not grey rock. It reads as a way up from every side (P688 lens 2): eight tone bands lighten it
-  from 0.86 at the foot to 1.12 at the top (the `low` cell the lower half of that range, `high` the upper),
-  two darker ruts run along the slope (0.09 tile wide at 0.2 tile each side of the middle), and the cells that
-  meet the plateau carry a pale lip along the top edge; texture and light only, the geometry is the same; the cheeks are the cliff method of the rock faces (same material, same
+  path and not grey rock. It reads as a way up from every side (P688 lens 2): a smooth gradient (32 bands of 0.004 steps, no visible
+  stripe) lightens it from 0.86 at the foot to 1.12 at the top (the `low` cell the lower half of that range,
+  `high` the upper), two darker ruts (0.12 tile wide, 0.2 tile each side of the middle) run along the slope, and
+  the cells that meet the plateau carry a pale lip along the top edge; texture and light only, the geometry is
+  the same. On a ramp that rises towards the camera (`se`, `sw`) the way along the slope is across the screen
+  (a half-wall rise cancels the depth), so there the ruts are broken tread marks, not whole lines, which would
+  read as planks; the cheeks are the cliff method of the rock faces (same material, same
   seeds as the faces they stand for). `dir` is the way up (`ne`, `se`, `sw`, `nw`); `span` is the climb
   of the cell: `low` 0 to 32 texels, `high` 32 to 64, `whole` 0 to 64 (a one-cell ramp); `col` is `cheek`
   for the one outer column that carries a wall and `plain` for every other column. For `low` the
@@ -3996,3 +4001,4 @@ Renaming a unit or a unit type is a data change, not a reskin.
 | 2026-11-28 | v1.65 (P656d4b, art-director, no rule change): the stone set: grass base 8 variants and rock base and wall_top 9, six stone variants of different count, size, tone and position |
 | 2026-11-28 | v1.66 (P688, art-director, ADR 0055 sections 9 and 10, no rule change; nothing draws it yet): the relief kit, standard look: crest tops and rims for grass, sand and scrub, 22 ramp pieces (earth-and-gravel track, rock cheeks), the water foam foot (4); the canvas and origin contract per kind; `BakeShapes.slope`, wedge and inward `cliff` |
 | 2026-11-28 | v1.67 (P688 lens 2, art-director, no rule change): the ramp track reads as a way up from every side (tone bands, ruts, a pale top lip; texture only) and the crest rims are a darker outline of the plateau; the crest tops' tone is pinned to the flat base's |
+| 2026-11-28 | v1.68 (P688 lens 2b, art-director, no rule change): no tonal patches on the crest tops (they showed as pale diamonds on the plateau); the ramp track is a smooth gradient and broken tread marks on the camera-facing ramps |
