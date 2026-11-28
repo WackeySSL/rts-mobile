@@ -20,6 +20,16 @@ const _COST_MAX: int = 40
 ## a terrain at a time (`GroundAtlas`). WorldLoad never reads it, so no hash or digest depends on
 ## it. Empty = the standard tiles.
 @export var ground_look: StringName = &""
+## The height layer (ADR 0055 section 2): one string per tile row like `rows`, one character per
+## tile, `0` low, `1` high, `r` ramp. Empty = every tile is low, so a flat map's file is unchanged.
+## `MapRelief` validates it and derives the cliffs at load.
+@export var heights: PackedStringArray = PackedStringArray()
+## For the view only, like `ground_look` (WorldLoad never reads it): whether the view raises this
+## map's rock and draws its relief.
+@export var relief: bool = false
+## The map's symmetry for two players (ADR 0055 section 8): `MapRelief.SYM_HALF_TURN` (0) or
+## `SYM_TRANSPOSE` (1). Static data; WorldLoad copies it to `World.map_symmetry`, unhashed.
+@export_enum("half_turn", "transpose") var symmetry: int = 0
 
 
 ## Width (the length of the first row) and height in tiles. Zero without rows.
@@ -31,9 +41,13 @@ func size_tiles() -> Vector2i:
 
 ## One text per problem, empty when the map is valid: an empty map, a missing terrain set, a null,
 ## repeated-symbol or wrong-cost-count terrain, a cost outside 0..40, a row of the wrong length,
-## and the first unknown symbol of a row. It runs at load time, so its messages are reviewed
-## allocations (`# alloc-ok`).
-func validate() -> PackedStringArray:
+## and the first unknown symbol of a row; then, when the rows are sound, `MapRelief.problems` (the
+## height layer, ADR 0055 section 2) read with `rules`' ramp numbers (null = RulesDef's defaults)
+## and the cells in `starts` (building footprints, for the ring 1 rule). It runs at load time, so
+## its messages are reviewed allocations (`# alloc-ok`).
+func validate(
+	rules: RulesDef = null, starts: PackedInt32Array = PackedInt32Array()
+) -> PackedStringArray:
 	var problems: PackedStringArray = PackedStringArray()
 	var size: Vector2i = size_tiles()
 	if size.x == 0 or size.y == 0:
@@ -70,4 +84,6 @@ func validate() -> PackedStringArray:
 			if not symbols.has(row[x]):
 				problems.append("row %d column %d: unknown symbol '%s'" % [y, x, row[x]])  # alloc-ok
 				break
+	if problems.is_empty():
+		problems.append_array(MapRelief.problems(self, rules, starts))
 	return problems

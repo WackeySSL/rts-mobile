@@ -128,8 +128,10 @@ func test_one_bake_per_match_and_one_after_set_terrain_however_many_frames_pass(
 
 func test_every_terrain_of_the_data_set_has_a_base_colour_and_a_tile() -> void:
 	var terrains: TerrainSetDef = load(TERRAIN)
-	assert_int(terrains.terrains.size()).is_equal(6)
+	assert_int(terrains.terrains.size()).is_equal(8)
 	for def: TerrainDef in terrains.terrains:
+		if [&"bridge", &"house"].has(def.id):
+			continue  # P681 (ADR 0055 section 7): their colours and tiles come with P690 and P687.
 		assert_bool(_view.colors.has(def.id)).override_failure_message(str(def.id)).is_true()
 		assert_bool(_view.tiles.has(def.id)).override_failure_message(str(def.id)).is_true()
 

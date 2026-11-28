@@ -36,7 +36,7 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 		copy_rules(world, scenario.rules)
 	world.player_count = maxi(scenario.player_count, 0)
 	var map: MapDef = scenario.map
-	if map != null and map.validate().is_empty():
+	if map != null and map.validate(scenario.rules).is_empty():
 		_load_map(world, map)
 	else:
 		world.map_w = scenario.map_size_tiles.x * World.MILLI_PER_TILE
@@ -118,6 +118,7 @@ static func derive_open_grass(world: World) -> void:
 		world.map_rows = 0
 	var cells: int = world.map_cols * world.map_rows
 	world.terrain.resize(cells)
+	world.height.resize(cells)  # All MapRelief.LOW: open grass is flat.
 	world.move_cost.resize(World.MoveClass.size() * cells)
 	world.move_cost.fill(World.GRASS_COST)
 	world.terrain_cost.resize(World.GROUND_CLASSES)
@@ -132,6 +133,8 @@ static func derive_open_grass(world: World) -> void:
 ## Copies a map that validate() accepted: its size, the terrain index of each tile and the cost
 ## per class and the buildable flag of each terrain and tile, and lists the cells of the first
 ## terrain with the id ORE_ID, ascending. The terrain index is the position in the terrain set.
+## The height level of each cell comes from `MapRelief.derive`, and a CLIFF cell costs 0 for every
+## ground class whatever its terrain (ADR 0055 section 1); the AIR plane stays open.
 static func _load_map(world: World, map: MapDef) -> void:
 	var defs: Array[TerrainDef] = map.terrain.terrains
 	var rows: PackedStringArray = map.rows
@@ -157,6 +160,8 @@ static func _load_map(world: World, map: MapDef) -> void:
 	world.map_h = size.y * World.MILLI_PER_TILE
 	var cells: int = size.x * size.y
 	world.terrain.resize(cells)
+	world.height = MapRelief.derive(MapRelief.levels(map), size.x, size.y)
+	world.map_symmetry = map.symmetry
 	world.move_cost.resize(World.MoveClass.size() * cells)
 	world.move_cost.fill(World.GRASS_COST)  # The AIR plane; the ground planes follow below.
 	var kind_at: PackedByteArray = world.terrain
@@ -171,8 +176,11 @@ static func _load_map(world: World, map: MapDef) -> void:
 			kind_at[cell] = kind
 			if kind == ore_index:
 				ore_at.append(cell)
+			var cliff: bool = world.height[cell] == MapRelief.CLIFF
 			for move_class: int in classes:
-				cost_at[move_class * cells + cell] = costs[kind * classes + move_class]
+				cost_at[move_class * cells + cell] = (
+					0 if cliff else costs[kind * classes + move_class]
+				)
 
 
 ## The type index for `unit`'s type_id. A type seen for the first time is copied in, so each
@@ -409,6 +417,10 @@ static func copy_rules(world: World, rules: RulesDef) -> void:
 	world.mine_known_cap = rules.mine_known_cap
 	world.bonus_credits_max = rules.bonus_credits_max
 	world.blackout_sight_cut = rules.blackout_sight_cut
+	world.ramp_clearance_tiles = rules.ramp_clearance_tiles
+	world.ramp_width_min = rules.ramp_width_min
+	world.ramp_width_max = rules.ramp_width_max
+	world.ramp_length_max = rules.ramp_length_max
 
 
 ## Sets `World.income_percent` of `player`, the percent of `credits_per_ore` that player's unloads
@@ -691,7 +703,8 @@ static func reset_projectile_slots(world: World) -> void:
 ## terrain index (one whose `terrain_cost` row is missing) changes nothing. It leaves `ore_cell` as
 ## the load made it. Any other writer of `terrain`, `move_cost`, `terrain_cost`, `terrain_buildable`
 ## or `ore_cell` must bump map_version itself, because the map digest of the hash follows
-## map_version alone (WorldHash.map_digest).
+## map_version alone (WorldHash.map_digest). A CLIFF cell (`World.height`) takes the terrain but
+## keeps cost 0 for every ground class: heights never change during a match (ADR 0055 section 1).
 static func set_terrain(world: World, cell: int, terrain_index: int) -> void:
 	var classes: int = World.GROUND_CLASSES
 	var cells: int = world.map_cols * world.map_rows
@@ -700,9 +713,10 @@ static func set_terrain(world: World, cell: int, terrain_index: int) -> void:
 	if (terrain_index + 1) * classes > world.terrain_cost.size():
 		return
 	world.terrain[cell] = terrain_index
+	var cliff: bool = cell < world.height.size() and world.height[cell] == MapRelief.CLIFF
 	for move_class: int in classes:
-		world.move_cost[move_class * cells + cell] = world.terrain_cost[
-			terrain_index * classes + move_class
-		]
+		world.move_cost[move_class * cells + cell] = (
+			0 if cliff else world.terrain_cost[terrain_index * classes + move_class]
+		)
 	world.map_version += 1
 	world.flow.invalidate(world.map_version)  # Before any acquire() under the new version.

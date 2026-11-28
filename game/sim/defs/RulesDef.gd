@@ -108,3 +108,11 @@ extends Resource
 ## Vision cut (ADR 0047 section 2): 1 = a blacked-out building (`offline_until` above the stamp)
 ## has no sight disc, 0 = it keeps it. The frozen arena's rules leave it at 0.
 @export var blackout_sight_cut: int = 0
+
+## Relief (ADR 0055 sections 2 and 6). A ramp cell and every cell within `ramp_clearance_tiles` of
+## it (steps along the grid axes) is not buildable. A ramp is `ramp_width_min` to `ramp_width_max`
+## cells across and 1 to `ramp_length_max` cells long (MapRelief.validate).
+@export var ramp_clearance_tiles: int = 1
+@export var ramp_width_min: int = 2
+@export var ramp_width_max: int = 4
+@export var ramp_length_max: int = 2

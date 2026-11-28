@@ -13,6 +13,10 @@ var map_rows: int = 0
 var terrain: PackedByteArray = PackedByteArray()
 var terrain_buildable: PackedByteArray = PackedByteArray()
 var move_cost: PackedByteArray = PackedByteArray()
+## The height level per tile (`World.height`, empty = flat) and the ramp clearance in tiles (ADR
+## 0055 section 6): a ramp tile and every tile within that many steps of one is not buildable.
+var height: PackedByteArray = PackedByteArray()
+var ramp_clearance_tiles: int = 0
 ## The fog's `explored` (one block of `fog_cells` bytes per player), its block size and its players.
 var explored: PackedByteArray = PackedByteArray()
 var fog_cells: int = 0
@@ -39,6 +43,8 @@ static func of_world(world: World) -> PlacementInput:
 	input.terrain = world.terrain
 	input.terrain_buildable = world.terrain_buildable
 	input.move_cost = world.move_cost
+	input.height = world.height
+	input.ramp_clearance_tiles = world.ramp_clearance_tiles
 	input.explored = world.fog.explored
 	input.fog_cells = world.fog.cells
 	input.fog_player_count = world.fog.player_count
@@ -63,6 +69,7 @@ static func copy_of_world(world: World) -> PlacementInput:
 	input.terrain = world.terrain.duplicate()
 	input.terrain_buildable = world.terrain_buildable.duplicate()
 	input.move_cost = world.move_cost.duplicate()
+	input.height = world.height.duplicate()
 	input.explored = world.fog.explored.duplicate()
 	input.owner = world.owner.duplicate()
 	input.type_index = world.type_index.duplicate()

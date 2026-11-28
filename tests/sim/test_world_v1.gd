@@ -72,6 +72,10 @@ const RULES: Dictionary[String, int] = {
 	"mine_known_cap": 24,
 	"bonus_credits_max": 0,
 	"blackout_sight_cut": 0,
+	"ramp_clearance_tiles": 1,  # P681: the ramp rules (the rig copies the shipped defaults).
+	"ramp_width_min": 2,
+	"ramp_width_max": 4,
+	"ramp_length_max": 2,
 }
 
 
@@ -110,8 +114,9 @@ func test_the_enums_and_the_event_stride_are_the_contract() -> void:
 	# section 7, exception 10): Phase 3's state joined it. 4 since P109 (ADR 0023 section 10,
 	# exception 10): the strike columns joined it. 5 since P128 (ADR 0026 section 10, exception 10):
 	# the construction column `build_left` joined it. 6 since P232 (ADR 0036 section 3, exception 23):
-	# the air and tech state joined it, and TABS and the move classes grew.
-	assert_array([World.EVENT_STRIDE, World.STATE_FORMAT]).is_equal([8, 7])
+	# the air and tech state joined it, and TABS and the move classes grew. 8 since P681 (ADR 0055
+	# section 15, exception 27): `height` joined the map digest.
+	assert_array([World.EVENT_STRIDE, World.STATE_FORMAT]).is_equal([8, 8])
 
 
 ## A Phase 1-shaped world: the rule ints and the stream exist, player_count follows the owners
@@ -123,7 +128,7 @@ func test_a_hand_built_world_has_the_rule_defaults_and_the_default_stream() -> v
 	for info: Dictionary in defaults.get_property_list():
 		if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
 			fields.append(String(info["name"]))
-	assert_int(fields.size()).is_equal(50)
+	assert_int(fields.size()).is_equal(54)
 	for field: String in fields:
 		assert_that(world.get(field)).override_failure_message(field).is_equal(defaults.get(field))
 	for field: String in RULES:
@@ -339,7 +344,7 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	slots.append_array(["proj_y", "proj_aim_x", "proj_aim_y", "proj_ticks", "proj_free"])
 	assert_array(World.PROJECTILE_ARRAYS).is_equal(slots)
 	var map: Array[String] = ["terrain", "move_cost", "terrain_cost", "terrain_buildable"]
-	assert_array(World.MAP_ARRAYS).is_equal(map + ["ore_cell"])
+	assert_array(World.MAP_ARRAYS).is_equal(map + ["ore_cell", "height"])
 	assert_array(World.SCRATCH_ARRAYS).is_equal(["intent_x", "intent_y", "push_x", "push_y"])
 	assert_array(World.RUNTIME_ARRAYS).is_equal(["events", "stats"])
 	var hashed: Array[String] = ["tick", "next_id", "next_projectile_id", "dropped_commands"]
@@ -351,6 +356,7 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	unhashed.append_array(["flow_cells_per_tick", "native_phases"])  # The mask is never state (P54).
 	unhashed.append_array(["_map_digest", "_map_digest_version"])  # The map digest cache (P31b).
 	unhashed.append("_lists_version")  # The version the derived row lists were rebuilt at (P71).
+	unhashed.append("map_symmetry")  # P681: static map data for PlayerView, never hashed.
 	unhashed.append_array(RULES.keys())
 	assert_array(World.UNHASHED_SCALARS).contains_exactly_in_any_order(unhashed)
 	var array_lists: Array = [World.ROW_ARRAYS, World.TYPE_ARRAYS, World.WEAPON_ARRAYS]
@@ -381,8 +387,8 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 		else:
 			others.append(column)
 	# P285's 152, P246's three mod_*, P276's repair_rows, P286's stance, nine mine arrays, mine_at.
-	assert_int(packed.size()).is_equal(169)  # P512: bonus_credits; P574: type_radar.
-	assert_int(ints.size()).is_equal(73)  # P286, P512 and P573 (blackout_sight_cut) added ints.
+	assert_int(packed.size()).is_equal(170)  # P512: bonus_credits; P574: type_radar; P681: height.
+	assert_int(ints.size()).is_equal(78)  # P286, P512, P573 and P681 (map_symmetry, 4 ramp rules).
 	# Every Packed*Array is an int32 table but the byte map tables and the names. Members that are
 	# neither an int nor a Packed*Array sit in no list: the id tables, the stream, the four helper
 	# objects and the bool `prepared`. The one non-state member, the kernels, is skipped by name, so
@@ -390,7 +396,7 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	assert_array(World.NON_STATE_MEMBERS).is_equal([&"kernels"])
 	assert_array(skipped).is_equal(["kernels"])
 	var byte_tables: Array[String] = ["type_names", "terrain", "move_cost", "terrain_cost"]
-	byte_tables.append("terrain_buildable")
+	byte_tables.append_array(["terrain_buildable", "height"])
 	assert_array(not_int32).contains_exactly_in_any_order(byte_tables)
 	var unlisted: Array[String] = ["type_ids", "weapon_ids", "terrain_ids", "rng", "prepared"]
 	unlisted.append("upgrade_ids")
@@ -598,7 +604,8 @@ func test_the_perf_arena_map_is_loaded_into_the_world() -> void:
 	assert_array(size).is_equal([64, 64, 64000, 64000])
 	assert_array([world.terrain.size(), world.move_cost.size()]).is_equal([4096, 16384])
 	var costs: Array[int] = [10, 10, 10, 10, 10, 10, 10, 0, 0, 0, 0, 0, 0, 0, 0]
-	assert_array(world.terrain_cost).is_equal(costs + [10, 10, 10])  # The sixth terrain is ore.
+	# The sixth terrain is ore, then bridge (10 for every class) and house (blocked; P681).
+	assert_array(world.terrain_cost).is_equal(costs + [10, 10, 10, 10, 10, 10, 0, 0, 0])
 	# x, y (a tile centre), terrain, the classes that can stand there
 	var spots: Array[Array] = [[31500, 500, 3, ""], [32500, 63500, 3, ""], [31500, 27500, 0, "FWT"]]
 	for spot: Array in spots:

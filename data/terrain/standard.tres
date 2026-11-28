@@ -41,6 +41,18 @@ symbol = "o"
 id = &"ore"
 cost = PackedInt32Array(10, 10, 10)
 
+[sub_resource type="Resource" id="Resource_bridge"]
+script = ExtResource("2_terrain")
+symbol = "="
+id = &"bridge"
+cost = PackedInt32Array(10, 10, 10)
+
+[sub_resource type="Resource" id="Resource_house"]
+script = ExtResource("2_terrain")
+symbol = "H"
+id = &"house"
+cost = PackedInt32Array(0, 0, 0)
+
 [resource]
 script = ExtResource("1_set")
-terrains = Array[ExtResource("2_terrain")]([SubResource("Resource_grass"), SubResource("Resource_sand"), SubResource("Resource_scrub"), SubResource("Resource_rock"), SubResource("Resource_water"), SubResource("Resource_ore")])
+terrains = Array[ExtResource("2_terrain")]([SubResource("Resource_grass"), SubResource("Resource_sand"), SubResource("Resource_scrub"), SubResource("Resource_rock"), SubResource("Resource_water"), SubResource("Resource_ore"), SubResource("Resource_bridge"), SubResource("Resource_house")])
