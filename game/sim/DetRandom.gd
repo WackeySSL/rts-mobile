@@ -6,6 +6,8 @@ extends RefCounted
 
 ## The stream of `World` (spawn jitter). AI controllers use STREAM_AI_BASE plus the player id.
 const STREAM_SIM: int = 1
+## The stream of the map generator (ADR 0055 section 12): made from the map seed.
+const STREAM_MAPGEN: int = 2
 const STREAM_AI_BASE: int = 100
 
 const MASK32: int = 0xFFFFFFFF
