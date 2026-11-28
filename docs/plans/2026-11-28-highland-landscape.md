@@ -4,8 +4,9 @@ Date: 2026-11-28. Author: architect. Row P680 is on branch `claude/p680-highland
 `main` at 05c900a4). Rows P680-P699.
 
 Decisions:
-- `docs/adr/0055-highland-landscape.md`, **proposed**. Its 16 questions are below ("Decisions
-  for Michael"); the answers are recorded in the ADR at acceptance, in this PR or a docs follow-up.
+- `docs/adr/0055-highland-landscape.md`, **accepted 2026-11-28**. Michael answered its 16
+  questions (below, "Decisions for Michael") with "Ja til alle": every answer is A, the
+  recommended one. The answers are recorded in the ADR.
 - It amends ADR 0053 §7 (A1, A4, A5, A7-A10 change or are extended; A2, A3, A6, A11 hold), ADR
   0008 §1 (the `heights` layer), ADR 0007 (`STATE_FORMAT` 8), ADR 0042 (the map spec in the
   resume), and, if question 7 is A, ADR 0033 (the facing rule under the transpose). The GDD's
@@ -117,7 +118,7 @@ Production lines exclude tests and fixtures (CLAUDE.md). A row over ~400 splits 
 
 | Row | Owner | Depends | Scope | Tests | HOW_TO_PLAY | Prod lines | Gate |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P680 | architect | none | This plan and ADR 0055 (proposed). Michael's answers go into the ADR at acceptance | none (docs) | none | 0 | 1 docs lens |
+| P680 | architect | none | This plan and ADR 0055, accepted 2026-11-28 (Michael: all A); the ROADMAP row of answer 16 | none (docs) | none | 0 | 1 docs lens |
 | P681 | gameplay-dev | P680 accepted | **Relief in the sim data**: `MapDef.heights`, `relief`, `symmetry`; `MapRelief.gd` (validation, cliff derivation, ramp axes); `World.height` in `MAP_ARRAYS`, `map_symmetry` unhashed, `STATE_FORMAT` 8; `WorldLoad` (height, cliff cost 0 on ground classes, `set_terrain` keeps cliffs); terrains `bridge` and `house`; `ramp_clearance_tiles` and the ramp rule ints; `Placement` ramp clearance; re-pin under **exception 27** | see Test plan, relief data; mutants | none (P698) | ~260 | none |
 | P682 | gameplay-dev | P681 | **The sight rule** (ADR 0055 §4) in `FogGrid.stamp` and `core/fog.cpp` with `kernel_fog.cpp`, `world_access.h`; the per-mask flies byte | see Test plan, vision; lockstep; sanitizer; mutants | none (P698) | ~90 GD + ~70 C++ | none |
 | P683 | ai-dev | P682 | **AI relief awareness**: `PlayerView` relief facts (height copy, ramps, plateau ids, ground distance from the HQ); economy by ground distance; army staging at the ramp foot and the group climb; `AiUnseen` up the ramp; the scout's ramp tops; the no-map-id grep test | AI crafted relief | none | ~320 | none |
@@ -244,6 +245,8 @@ All in **P698** (touch-ux-dev writes them; gameplay-dev checks the rule text):
     take 29 and up, or the two collide.
 
 ## Decisions for Michael
+**Answered 2026-11-28: "Ja til alle", every question A (the recommended answer).**
+
 The same 16 questions as ADR 0055's end, each with the recommended answer first.
 
 | # | Question | Options | Recommended |

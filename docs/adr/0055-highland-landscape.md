@@ -21,7 +21,8 @@
   at the left corner, the other at the right corner (question 7).
 - You decide 16 questions at the end. Every one has a recommended answer.
 
-Status: **proposed, 2026-11-28**, by the architect in row P680 on branch
+Status: **accepted, 2026-11-28** (Michael: "Ja til alle", every question answered with its
+recommended option A; see the end). Written by the architect in row P680 on branch
 `claude/p680-highland-plan` (base `main` at 05c900a4). Plan:
 `docs/plans/2026-11-28-highland-landscape.md`.
 
@@ -511,6 +512,9 @@ size choice, a "New map" button and the code under the preview.
   neutral rows with health, AI rules and runtime terrain changes.
 
 ## Questions for Michael (answers recorded here at acceptance)
+**Answered 2026-11-28 by Michael: "Ja til alle" (yes to all): every question takes option A,
+the recommended one.** The ADR is accepted with these answers.
+
 Each has options; **A is recommended** unless stated otherwise.
 1. **High-ground advantage.** A: sight only (low ground does not see up without a spotter on the
    ramp, on top or in the air). B: A plus 1 tile more range when shooting down. C: A plus less
