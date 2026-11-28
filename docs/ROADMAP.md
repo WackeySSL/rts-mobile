@@ -145,6 +145,14 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   falls back to today's SVG diamond), and a lip rises only over cells no unit can enter. At most
   9 tile writes per changed cell and none per frame, at most 19 draw calls in an ordinary moment,
   and the same-scene ground bands are green. Michael's look check in P659
+- [ ] Natural landscape with playable high ground and a skirmish map generator (ADR 0055, accepted
+  2026-11-28; `docs/plans/2026-11-28-highland-landscape.md`, rows P680-P699): two heights with cliffs and
+  ramps, woods, abandoned houses, bridges and fords; every skirmish map generated from a map seed
+  in three landscape types and three sizes, transpose-symmetric, validated before use; replays,
+  resumes and map codes store only the spec. Numbers: 200 seeds per type and size validate with 0
+  kit fallbacks; generation at most 150 ms typical and 400 ms worst on the reference phone (CI's
+  report); draw calls 18 / 19 / 25; relief at most 2,400 sprites and 640 page rows; the balance
+  sweep's seat split within the balance gate's seat check (ADR 0031). Michael's look checks in P691 and P698
 - [ ] Gate: a new player finishes the tutorial without help, every entry in `docs/HOW_TO_PLAY.md` is
   covered by the tutorial or the How to play screen, and the median match takes 8-10 minutes in
   human-vs-AI playtests (Michael, 2026-11-23: AI-vs-AI Normal at 12-15 minutes is accepted; P556,
