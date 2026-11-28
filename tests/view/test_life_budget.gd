@@ -210,6 +210,12 @@ class Stages:
 
 
 func before() -> void:
+	# The counts below are engine-wide (`Performance.OBJECT_COUNT`). A suite that ran earlier may have
+	# left the music crossfade (a real-time tween on the AudioService autoload) running: it frees its
+	# tween objects when its seconds are up, which would land inside a pass as 2 unexplained objects.
+	# Stopping the music kills it now; the first engine frame of the first pass frees it, long before
+	# WARM_TICKS ends.
+	AudioService.stop_music()
 	_start_watchdog()
 	_life = _fresh_life()
 	_open()
