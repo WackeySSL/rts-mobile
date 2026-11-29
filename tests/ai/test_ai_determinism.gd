@@ -229,6 +229,24 @@ func _assert_same_ai_state(played: Dictionary, reference: Dictionary, label: Str
 			if (int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) == 0:
 				continue
 			var field: String = String(property["name"])
+			if field == "relief":
+				# An object: compared by its facts (ADR 0055 section 11), not by reference.
+				var mine: ReliefFacts = memory.relief
+				var theirs: ReliefFacts = other.relief
+				(
+					assert_bool(
+						(
+							mine.active == theirs.active
+							and mine.ground == theirs.ground
+							and mine.mouth_foot == theirs.mouth_foot
+							and mine.mouth_top == theirs.mouth_top
+							and mine.plateau == theirs.plateau
+						)
+					)
+					. override_failure_message("%s: memory.relief differs" % who)
+					. is_true()
+				)
+				continue
 			(
 				assert_bool(memory.get(field) == other.get(field))
 				. override_failure_message("%s: memory.%s differs" % [who, field])

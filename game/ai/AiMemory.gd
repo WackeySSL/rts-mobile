@@ -150,6 +150,14 @@ var goal_x: PackedInt32Array = PackedInt32Array()
 var goal_y: PackedInt32Array = PackedInt32Array()
 var goal_class: PackedInt32Array = PackedInt32Array()
 var goal_owner: PackedInt32Array = PackedInt32Array()
+## The static relief facts (ADR 0055 section 11, P683), built once from the first view that knows
+## the own Headquarters (`OpponentAi.think`); null until then, and inactive on a flat map, where no
+## manager reads them. Packed arrays and ints only, no World.
+var relief: ReliefFacts = null
+## The wave's climb (`AiArmy`): the mouth it stages at while it gathers at the foot (NONE: it is not
+## staging) and the plateau it has gathered for and climbs (NONE: none). Both NONE at a launch.
+var wave_stage: int = NONE
+var wave_climbed: int = NONE
 ## Economy: where the placement spiral resumes (a slot index) and the staging point of the order it
 ## belongs to ((NONE, NONE): the plain spiral).
 var spiral_resume: int = 0
@@ -202,6 +210,11 @@ static func mirror(
 	if symmetry == MapRelief.SYM_TRANSPOSE and cols == rows:
 		return Vector2i(tile.y, tile.x)
 	return Vector2i(cols - 1 - tile.x, rows - 1 - tile.y)
+
+
+## Whether the map has relief the managers must read (`relief` built and active).
+func relief_on() -> bool:
+	return relief != null and relief.active
 
 
 func has_staging() -> bool:

@@ -3,18 +3,23 @@ extends GdUnitTestSuite
 ## samples, a loop wraps its tails into its first bar without a click, pads are wide and drums and
 ## bass are centred, and the command line exits 4 when the encoder is missing.
 
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 const RATE: int = 8000
 const BAD_FFMPEG: String = "/nonexistent/musgen-ffmpeg"
-const PARAMS_FILE: String = "user://test_musgen_params.tres"
-const CLI_OUT: String = "user://test_musgen_cli"
+
+var _dir: String
+var _params_file: String
+var _cli_out: String
+
+
+func before_test() -> void:
+	_dir = RunDir.make("test_musgen")
+	_params_file = _dir + "/params.tres"
+	_cli_out = _dir + "/cli"
 
 
 func after_test() -> void:
-	for path: String in [PARAMS_FILE, CLI_OUT + "/fixture.ogg"]:
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(path)
-	if DirAccess.dir_exists_absolute(CLI_OUT):
-		DirAccess.remove_absolute(CLI_OUT)
+	RunDir.remove(_dir)
 
 
 func _voice(wave: SfxLayer.Wave, attack: float, release: float, lowpass: float = 0.0) -> SfxLayer:
@@ -134,11 +139,11 @@ func test_a_sting_ends_in_silence_after_its_tail() -> void:
 
 
 func test_a_missing_encoder_exits_4() -> void:
-	assert_int(ResourceSaver.save(_params(), PARAMS_FILE)).is_equal(OK)
-	var result: Array = _cli(["--params", PARAMS_FILE, "--out", CLI_OUT, "--ffmpeg", BAD_FFMPEG])
+	assert_int(ResourceSaver.save(_params(), _params_file)).is_equal(OK)
+	var result: Array = _cli(["--params", _params_file, "--out", _cli_out, "--ffmpeg", BAD_FFMPEG])
 	assert_int(result[0]).is_equal(4)
 	assert_str(result[1]).contains("FFMPEG MISSING")
-	assert_bool(FileAccess.file_exists(CLI_OUT + "/fixture.ogg")).is_false()
+	assert_bool(FileAccess.file_exists(_cli_out + "/fixture.ogg")).is_false()
 
 
 func test_a_wrong_argument_exits_2() -> void:
@@ -149,10 +154,10 @@ func test_the_encoder_writes_an_ogg() -> void:
 	var output: Array = []
 	var status: int = OS.execute("ffmpeg", ["-version"], output)
 	assert_int(status).override_failure_message("ffmpeg is needed to run this suite").is_equal(0)
-	assert_int(ResourceSaver.save(_params(), PARAMS_FILE)).is_equal(OK)
-	var result: Array = _cli(["--params", PARAMS_FILE, "--out", CLI_OUT])
+	assert_int(ResourceSaver.save(_params(), _params_file)).is_equal(OK)
+	var result: Array = _cli(["--params", _params_file, "--out", _cli_out])
 	assert_int(result[0]).is_equal(0)
-	var head: PackedByteArray = FileAccess.get_file_as_bytes(CLI_OUT + "/fixture.ogg")
+	var head: PackedByteArray = FileAccess.get_file_as_bytes(_cli_out + "/fixture.ogg")
 	assert_str(head.slice(0, 4).get_string_from_ascii()).is_equal("OggS")
 
 

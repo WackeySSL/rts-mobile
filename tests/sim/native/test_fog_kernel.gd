@@ -45,6 +45,7 @@ const FOG_NAMES: Array[String] = [
 	"FOG.cells",
 	"FOG.player_count",
 	"FOG.dirty_capacity",
+	"FOG.raised",
 	"FOG.visible",
 	"FOG.explored",
 	"FOG.listed",
@@ -54,7 +55,9 @@ const FOG_NAMES: Array[String] = [
 	"FOG.dirty",
 	"FOG.mask_start",
 	"FOG.mask_radius",
-	"FOG.mask_half"
+	"FOG.mask_half",
+	"FOG.mask_flies",
+	"FOG.height"
 ]
 
 

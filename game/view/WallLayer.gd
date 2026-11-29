@@ -15,6 +15,14 @@ extends Node
 ## sprite of that cell (at most 3), a cell that is no wall costs one byte read, nothing runs per
 ## frame. The walls are rebuilt on a new match and when the set of rock cells changes.
 ## A look without wall pieces (the kit lacks any of them) draws no wall: rock stays flat.
+## Relief (ADR 0055 section 9, plan P686): on a map whose `MapDef.relief` is set the same row nodes
+## also hold the high ground. An interior `HIGH` cell is its ordinary base and blend piece 32 px up
+## (`Relief.LIFT_PX`); a `CLIFF` cell is a crest top of its own terrain with the rock face on each
+## front edge whose neighbour is lower and a crest rim on each back edge (`WallKit`); the foam at a
+## cliff's foot is `GroundLayer`'s. Ramp cells stay flat ground until P686b. A look's relief comes
+## from its kit when the kit has it all, else from the standard kit's (`relief_kit_for`). The mask
+## of the silhouettes follows the fog for every drawn cell, rock and plateau alike. Nothing here
+## runs per frame: the sprites are made on a new match and when the drawn set changes.
 ## `walls_enabled` is off in the main scene (rock stays flat on today's maps; P680 turns it on
 ## per map) and on in the perf arena. With it on, P656d3's silhouettes show the units
 ## hidden behind a wall (plan risk 18); `UnitLayer` and `PlayerController` read this layer.
@@ -24,6 +32,10 @@ enum State { HIDDEN, DIM, LIT }
 const KIT_PATH: String = "res://assets/art/terrain/kit.tres"
 const LOOK_KIT_PATH: String = "res://assets/art/terrain/looks/%s/kit.tres"
 const ROCK: StringName = &"rock"
+## What a drawn cell is (`_drawn`); 0 is nothing.
+const DRAWN_ROCK: int = 1
+const DRAWN_HIGH: int = 2
+const DRAWN_CLIFF: int = 3
 
 @export var runner: MatchRunner
 @export var world_sort: WorldSort
@@ -36,9 +48,15 @@ var loader: Callable = Callable()
 var _serial: int = -1
 var _version: int = -1
 var _cols: int = 0
-var _raised: PackedByteArray = PackedByteArray()  ## A byte per cell, 1 for a wall.
+var _raised: PackedByteArray = PackedByteArray()  ## A byte per cell, 1 for a rock wall.
+## A byte per cell, what is drawn there (`DRAWN_ROCK`, `DRAWN_HIGH`, `DRAWN_CLIFF`); empty for none.
+var _drawn: PackedByteArray = PackedByteArray()
+## A byte per cell, 1 where the faces and rims see a raised neighbour: rock, high, cliff and ramp.
+var _solid: PackedByteArray = PackedByteArray()
+var _terrain: PackedByteArray = PackedByteArray()  ## The snapshot's terrain, by cell.
+var _ids: Array[StringName] = []  ## The snapshot's terrain ids.
 ## The raised mask (`WallCover.cover_bytes`): the walls and the high and cliff cells. It hides
-## units and answers the taps; only `_raised` is drawn.
+## units and answers the taps; only `_drawn` is drawn.
 var _covers: PackedByteArray = PackedByteArray()
 var _height: PackedByteArray = PackedByteArray()  ## The snapshot's height layer.
 var _ramps: PackedInt32Array = PackedInt32Array()  ## `Relief.ramp_list` of it.
@@ -58,6 +76,7 @@ var _rows: Dictionary[int, Node2D] = {}  ## Diagonal -> its row node.
 var _writes: int = 0
 var _atlas: IsoAtlas
 var _kit: TerrainKitDef = null  ## The kit the walls were built from (its stone rule).
+var _relief_kit: TerrainKitDef = null  ## The kit the relief pieces were chosen from.
 
 
 func _enter_tree() -> void:
@@ -81,20 +100,39 @@ func _process(_delta: float) -> void:
 
 ## The wall pieces of `look` from its kit (the look's own `kit.tres` when it has one, else the
 ## standard one): every key of `WallKit.all_keys`, each a `WALL_CANVAS` image. Empty when any is
-## missing or of another size, so a kit without walls (or only some) leaves rock flat.
+## missing or of another size, so a kit without walls (or only some) leaves rock flat. The relief
+## keys (`WallKit.relief_keys` of `relief_kit_for`) follow, each at its own size: pieces vary.
 func load_pieces(look: StringName) -> Dictionary[StringName, Image]:
 	var pieces: Dictionary[StringName, Image] = {}
 	var def: TerrainKitDef = kit_for(look)
 	for key: StringName in WallKit.all_keys(def):
-		var path: String = def.dir.path_join(def.pieces.get(key, "")) if def.pieces.has(key) else ""
-		var image: Image = null
-		if path != "" and ResourceLoader.exists(path):
-			var texture: Texture2D = load(path) as Texture2D
-			image = texture.get_image() if texture != null else null
+		var image: Image = _image_of(def, key)
 		if image == null or Vector2i(image.get_size()) != TerrainKitDef.WALL_CANVAS:
 			return {}
 		pieces[key] = image
+	var relief: TerrainKitDef = relief_kit_for(look)
+	for key: StringName in WallKit.relief_keys(relief):
+		var image: Image = _image_of(relief, key)
+		if image != null:
+			pieces[key] = image
 	return pieces
+
+
+## The kit whose relief pieces `look` draws: its own kit when that has all of them, else the
+## standard kit (ADR 0055 section 9: a relief look never falls back to flat).
+func relief_kit_for(look: StringName) -> TerrainKitDef:
+	var own: TerrainKitDef = kit_for(look)
+	if WallKit.has_relief(own):
+		return own
+	return kit if kit != null else load(KIT_PATH)
+
+
+func _image_of(def: TerrainKitDef, key: StringName) -> Image:
+	var path: String = def.dir.path_join(def.pieces.get(key, "")) if def.pieces.has(key) else ""
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	var texture: Texture2D = load(path) as Texture2D
+	return texture.get_image() if texture != null else null
 
 
 ## The kit of `look`: the look's own `kit.tres` when it has one, else the standard one.
@@ -120,11 +158,21 @@ func write_count() -> int:
 	return _writes
 
 
-## The state cell `cell` shows; HIDDEN for a cell that is no wall.
+## The state cell `cell` shows; HIDDEN for a cell that draws nothing.
 func state_of(cell: int) -> int:
 	return (
-		_state[cell] if cell >= 0 and cell < _state.size() and _raised[cell] != 0 else State.HIDDEN
+		_state[cell] if cell >= 0 and cell < _state.size() and _drawn[cell] != 0 else State.HIDDEN
 	)
+
+
+## What cell `cell` draws: `DRAWN_ROCK`, `DRAWN_HIGH`, `DRAWN_CLIFF`, 0 for nothing.
+func drawn_at(cell: int) -> int:
+	return _drawn[cell] if cell >= 0 and cell < _drawn.size() else 0
+
+
+## The sprites made, all cells: the sandbox's count pin.
+func sprite_count() -> int:
+	return _sprites.size()
 
 
 ## The sprites of cell `cell` in draw order (face, top, rim; a missing piece leaves none).
@@ -162,29 +210,77 @@ func _sync(snap: MatchSnapshot) -> void:
 	_version = snap.map_version
 	world_sort.sync()
 	_atlas = world_sort.atlas
+	var map: MapDef = runner.scenario.map if runner.scenario != null else null
 	var raised: PackedByteArray = PackedByteArray()
 	var rock: int = snap.terrain_ids.find(ROCK)
-	if rock >= 0 and _atlas.wall_band_rows() > 0:
+	var banded: bool = _atlas.wall_band_rows() > 0
+	if rock >= 0 and banded:
 		raised.resize(snap.terrain.size())
 		for cell: int in snap.terrain.size():
 			raised[cell] = 1 if snap.terrain[cell] == rock else 0
+	var relief: bool = (
+		banded
+		and map != null
+		and map.relief
+		and not snap.height.is_empty()
+		and snap.height.size() == snap.terrain.size()
+	)
+	var levels: PackedByteArray = snap.height if relief else PackedByteArray()
+	var drawn: PackedByteArray = _drawn_bytes(raised, levels)
 	var covers: PackedByteArray = WallCover.cover_bytes(
 		snap.terrain, rock if not raised.is_empty() else -1, snap.height
 	)
-	if not serial_new and raised == _raised and covers == _covers and snap.map_cols == _cols:
+	if not serial_new and drawn == _drawn and covers == _covers and snap.map_cols == _cols:
 		return  # A building changed the map version, not the rock.
 	_clear()
-	var map: MapDef = runner.scenario.map if runner.scenario != null else null
-	_kit = kit_for(map.ground_look if map != null else &"")
+	var look: StringName = map.ground_look if map != null else &""
+	_kit = kit_for(look)
+	_relief_kit = relief_kit_for(look)
 	_cols = snap.map_cols
 	_raised = raised
+	_drawn = drawn
+	_terrain = snap.terrain
+	_ids = snap.terrain_ids
+	_solid = _solid_bytes(drawn, levels)
 	_covers = covers
 	_height = snap.height
 	_ramps = Relief.ramp_list(snap.height, snap.map_cols, snap.map_rows)
+	world_sort.set_relief(
+		ReliefField.make(levels, snap.map_cols, snap.map_rows) if relief else ReliefField.new()
+	)
 	_publish_cover(snap.map_rows)
-	if raised.is_empty():
+	if drawn.is_empty():
 		return
 	_build(snap.map_rows)
+
+
+## What each cell draws: rock where `raised`, and with a `height` layer its high and cliff cells.
+## Empty when nothing is drawn.
+func _drawn_bytes(raised: PackedByteArray, height: PackedByteArray) -> PackedByteArray:
+	var drawn: PackedByteArray = PackedByteArray()
+	var size: int = maxi(raised.size(), height.size())
+	for cell: int in size:
+		var kind: int = 0
+		if not raised.is_empty() and raised[cell] != 0:
+			kind = DRAWN_ROCK
+		elif not height.is_empty() and height[cell] == MapRelief.HIGH:
+			kind = DRAWN_HIGH
+		elif not height.is_empty() and height[cell] == MapRelief.CLIFF:
+			kind = DRAWN_CLIFF
+		if kind != 0:
+			if drawn.is_empty():
+				drawn.resize(size)
+			drawn[cell] = kind
+	return drawn
+
+
+## The mask the faces and rims read: the drawn cells and the ramps of `height`.
+func _solid_bytes(drawn: PackedByteArray, height: PackedByteArray) -> PackedByteArray:
+	var solid: PackedByteArray = drawn.duplicate()
+	for cell: int in solid.size():
+		var ramp: bool = not height.is_empty() and height[cell] == MapRelief.RAMP
+		solid[cell] = 1 if drawn[cell] != 0 or ramp else 0
+	return solid
 
 
 ## Makes the near-wall bytes and gives the silhouettes' material the wall mask: one byte per cell,
@@ -238,22 +334,24 @@ func _clear() -> void:
 	_sprites.clear()
 	_keys.clear()
 	_raised = PackedByteArray()
+	_drawn = PackedByteArray()
+	_solid = PackedByteArray()
 	_writes = 0
 
 
 func _build(map_rows: int) -> void:
-	_state.resize(_raised.size())
-	_first.resize(_raised.size())
+	_state.resize(_drawn.size())
+	_first.resize(_drawn.size())
 	_first.fill(-1)
-	_count.resize(_raised.size())
+	_count.resize(_drawn.size())
 	_count.fill(0)
 	for d: int in _cols + map_rows - 1:
 		for col: int in range(maxi(0, d - map_rows + 1), mini(d, _cols - 1) + 1):
 			var cell: int = (d - col) * _cols + col
-			if _raised[cell] != 0:
+			if _drawn[cell] != 0:
 				_add_cell(cell, col, d - col, d)
-	for cell: int in _raised.size():  # The first state: from the fog as it is.
-		if _raised[cell] != 0:
+	for cell: int in _drawn.size():  # The first state: from the fog as it is.
+		if _drawn[cell] != 0:
 			_state[cell] = 255  # Unset, so the first write happens.
 			_set_state(cell, _fog_state(cell))
 	_flush_mask()
@@ -269,20 +367,49 @@ func _add_cell(cell: int, col: int, row: int, d: int) -> void:
 		_rows[d] = node
 	var centre: Vector2 = IsoProjection.cell_centre_px(col, row) - _rows[d].position
 	_first[cell] = _sprites.size()
-	for key: StringName in WallKit.pieces(_raised, _cols, col, row, _kit):
-		if key == &"":
-			continue
+	var lift: int = Relief.LIFT_PX if _drawn[cell] == DRAWN_HIGH else 0
+	for key: StringName in _cell_keys(cell, col, row):
+		var size: Vector2i = _atlas.wall_region(key, false).size if key != &"" else Vector2i.ZERO
+		if size == Vector2i.ZERO:
+			continue  # No piece, or one the band does not hold: nothing is drawn.
 		var sprite: Sprite2D = Sprite2D.new()
 		sprite.texture = _atlas.texture()
 		sprite.region_enabled = true
 		sprite.centered = false
 		sprite.scale = Vector2(WorldSort.ART_SCALE, WorldSort.ART_SCALE)
-		sprite.offset = -Vector2(TerrainKitDef.WALL_ORIGIN)
-		sprite.position = centre
+		sprite.offset = -Vector2(WallKit.origin(key, size))
+		sprite.position = centre - Vector2(0.0, float(lift))
 		_rows[d].add_child(sprite)
 		_sprites.append(sprite)
 		_keys.append(key)
 		_count[cell] += 1
+
+
+## The piece keys of drawn cell `cell` in draw order: face, top, rim for rock and cliff; base then
+## blend for an interior high cell.
+func _cell_keys(cell: int, col: int, row: int) -> Array[StringName]:
+	var kind: int = _drawn[cell]
+	if kind == DRAWN_ROCK:
+		return WallKit.pieces(_solid, _cols, col, row, _kit)
+	var own: StringName = _ids[_terrain[cell]] if _terrain[cell] < _ids.size() else &""
+	if kind == DRAWN_CLIFF:
+		var crest: StringName = WallKit.crest_terrain(_relief_kit, own)
+		return WallKit.pieces(_solid, _cols, col, row, _relief_kit, crest)
+	var edges: Array[StringName] = []
+	var diagonals: Array[StringName] = []
+	for step: Vector2i in TerrainKit.EDGE_STEPS:
+		edges.append(_id_at(col + step.x, row + step.y))
+	for step: Vector2i in TerrainKit.DIAGONAL_STEPS:
+		diagonals.append(_id_at(col + step.x, row + step.y))
+	return WallKit.plateau_pieces(_relief_kit, own, col, row, edges, diagonals)
+
+
+## The terrain id of cell (`col`, `row`), `&""` off the map.
+func _id_at(col: int, row: int) -> StringName:
+	var at: int = row * _cols + col
+	if col < 0 or col >= _cols or row < 0 or at >= _terrain.size() or _terrain[at] >= _ids.size():
+		return &""
+	return _ids[_terrain[at]]
 
 
 func _fog_state(cell: int) -> int:
@@ -310,9 +437,9 @@ func _set_state(cell: int, state: int) -> void:
 
 
 func _on_painted(cells: PackedInt32Array) -> void:
-	if _raised.is_empty():
+	if _drawn.is_empty():
 		return  # The build reads the fog itself.
 	for cell: int in cells:
-		if cell < _raised.size() and _raised[cell] != 0:
+		if cell < _drawn.size() and _drawn[cell] != 0:
 			_set_state(cell, _fog_state(cell))
 	_flush_mask()
