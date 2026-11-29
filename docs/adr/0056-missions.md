@@ -820,6 +820,56 @@ chapter.
   rows; one lane makes it 14. Seven of the twelve maps also wait for ADR 0055's relief look gate
   (P691) and the props (P689b).
 
+### Implementation notes (P701, 2026-11-29)
+Settled while building the mission data; the sections above stand, these make them exact.
+- **Three PRs, not one.** P701 came to about 920 production lines, so it is split as a stack:
+  **P701a** (the six def classes, `ScenarioDef.mission`, `SpawnDef.group`, every World array and
+  int, the section `mission`, `STATE_FORMAT` 9, `defs_hash`, the re-pin under exception 29),
+  **P701b** (`MissionRules.problems` and the `balance.yml` negations) and **P701c**
+  (`MissionLoad`, the copy and the group ids at load). Only P701a moves a golden.
+- **Names.** Every mission member starts with `mission_`: §7's `item_*` are `mission_item_*` and
+  §8's `claim_*` are `mission_claim_*`.
+- **Defs are flat int records.** Each def kind is one table (`mission_areas`, `mission_groups`,
+  `mission_objectives`, `mission_triggers`, `mission_actions`, `mission_spawns`), its fields named
+  by an enum of `MissionLoad` (`Area`, `Group`, `Obj`, `Trig`, `Act`, `Spawn`) whose last entry
+  `STRIDE` is the record size. A reference is an index into its table, -1 for none; site, item and
+  route references stay -1 until P720, P722 and P725 add those defs (their tables `mission_sites`,
+  `mission_items`, `mission_routes`, `mission_route_tiles` exist, empty). VISIT's areas and
+  DELIVER's items sit in the flat `mission_obj_list`. Area records hold the end tile exclusive
+  (x0, y0, x1, y1).
+- **Def ints.** `mission_period` (the check period; 0 = no mission, so P702 needs one comparison)
+  and `mission_player` (the scenario's local player, which a World did not know) are
+  `MISSION_DEF_SCALARS`, fed into `defs_hash` as one block after `MISSION_DEF_ARRAYS` and repeated in
+  `UNHASHED_SCALARS`, like the rule ints. Text keys (messages, objective texts) are not copied: the
+  sim keeps indexes only.
+- **Groups and members.** Each group owns one stretch of the member table (record: owner, flags,
+  first slot, cap). The cap is its spawns' rows plus the units of every SPAWN action naming it, so
+  the table never grows in a tick; the spawns' ids fill it at load in scenario order, and
+  `mission_group_size` (hashed, per group) counts the filled slots, so the live part of a stretch is
+  ascending and a lookup is a binary search over `first .. first + size`. P720 adds the captive
+  sites' counts to the cap.
+- **The message ring** is four (id, tick) slots, oldest first, id -1 empty; a MESSAGE shifts it
+  (P703), so no head index is stored.
+- **`mission_allowed`** is a `PackedByteArray`, entry `player * types + type`, sized and filled with
+  1 in `size_match_state` for every World (a hand-built one too), and zeroed for the forbidden
+  pairs at load.
+- **Where the extra arrays sit.** `mission_area_count` (areas x players, rebuilt per check) is in
+  `DERIVED_ARRAYS`. The claim scratch is in `RUNTIME_ARRAYS`, not `SCRATCH_ARRAYS`: it is
+  variable-length and empty between ticks, like `events`, while `SCRATCH_ARRAYS` are sized to
+  `max_rows` by prepare(). `MatchSnapshot.NOT_COPIED` lists every new array until P705 copies what
+  the HUD reads.
+- **A mission with a problem loads no mission at all** (no tables, no SPAWN types), as a map that
+  fails `validate()` loads as open grass. `MissionRules.problems` holds every rule that needs no
+  path search and no text table; the reachability and text checks of §12 stay with the mission
+  data test (P713). Beyond §12 it also checks that a spawn's group has the spawn's owner, that a
+  SPAWN's arrival order is MOVE or ATTACK_MOVE, and that an ORDER gives STOP, MOVE or ATTACK_MOVE.
+- **Re-pin (exception 29).** Every section but the header and `mission` equals `origin/main` at
+  397f96f9 on seven scenarios after 600 ticks (`tests/sim/mission/test_mission_no_drift.gd`).
+  Moved: `TICK_0_SEED_1`, `perf_gate.tres` `golden_hex`, `bases_golden_hex`, `air_golden_hex`,
+  `test_blackout_rule_zero_hash` `MAIN_HASH`, `test_guide_view_only`'s landscape and portrait
+  hashes (ticks and command words unchanged). The sanitizer reader knows format 9 (no kernel reads
+  the section).
+
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
   sim gains one module in two steps, one hashed section, two removal marks, one event kind and one
