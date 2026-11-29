@@ -10,8 +10,8 @@ const SHADE: int = 140
 const BIGGEST_PEBBLE_PATCH: int = 60  ## Texels; a wheel track is several hundred.
 const RAMP_BELOW_GRASS: float = 0.15  ## the mean value of a ramp piece under the grass's, at least.
 const RAMP_BELOW_TOPS: float = 0.08  ## and under sand and scrub's.
-const KIT_ORDER_ROWS: int = 700
-const TALLEST_FIRST_ROWS: int = 580
+const KIT_ORDER_ROWS: int = 650
+const TALLEST_FIRST_ROWS: int = 551
 const PROPS_ROWS: int = 156  ## P689a, planned: 472 to 628 rows.
 const BAND_WITH_PROPS_MAX: int = 768  ## P689b: the relief band with the props.
 const FOAM: PackedStringArray = ["side_ne", "side_nw", "outer_n", "inner_n"]
@@ -494,7 +494,7 @@ func test_every_corner_canvas_and_origin_follows_the_contract_and_the_surface() 
 		var image: Image = _image(&"rock", &"ramp_corner", mask)
 		var size: Vector2i = Contract.size_of(&"rock", &"ramp_corner", mask)
 		assert_vector(Vector2(image.get_size())).is_equal(Vector2(size))
-		assert_int(size.y).is_equal(136 if mask.ends_with("_inner") else 104)
+		assert_int(size.y).is_equal(Contract.RELIEF_HEIGHT["ramp_corner/" + mask])
 		var origin: Vector2i = Contract.origin_of(&"rock", &"ramp_corner", mask)
 		assert_vector(Vector2(origin)).is_equal(Vector2(64, size.y - 32))
 		var parts: PackedStringArray = mask.split("_", true, 1)
@@ -770,3 +770,26 @@ func test_the_ramp_edges_are_earth_coloured_not_grey_rock() -> void:
 		assert_float(_percentile(high, 0.99)).is_less(
 			_percentile(_image(&"grass", &"base", "0"), 0.05)
 		)
+
+
+## No headroom (P688c): every ramp and corner piece is trimmed from the top to one empty row over
+## its art, so its height is 32 + the rows over the ground centre, per key (`RELIEF_HEIGHT`);
+## with the
+## surface tests above (the first opaque row is where the geometry puts the highest vertex) this
+## pins every key's height. A piece with spare rows over its art fails here.
+func test_every_ramp_piece_is_trimmed_to_one_row_over_its_art() -> void:
+	var pieces: Dictionary[String, Image] = _ramp_pieces()
+	for key: String in pieces:
+		var image: Image = pieces[key]
+		var kind: String = key.split("/")[0]
+		var mask: String = key.split("/")[1]
+		(
+			assert_int(image.get_used_rect().position.y)
+			. override_failure_message(
+				"%s: %d empty rows over the art" % [key, image.get_used_rect().position.y]
+			)
+			. is_equal(1)
+		)
+		assert_int(image.get_height()).is_equal(Contract.RELIEF_HEIGHT["%s/%s" % [kind, mask]])
+		assert_int(image.get_width()).is_equal(128)
+	assert_int(Contract.RELIEF_HEIGHT.size()).is_equal(22 + 16)

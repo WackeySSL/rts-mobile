@@ -1093,6 +1093,35 @@ now); part `outer` (O), `inner` (I) and the two side cells named by the arm they
   may smooth normals. Same-scene sheet: a 2-wide and an 8-wide straight ramp and the corners n, e,
   w and s with units on them, beside P688's; Michael's gate. Own models only.
 
+
+**P688c notes (2026-11-29, art-director).** The corner pieces are built and the band is settled:
+- **Per-key heights.** Every straight ramp piece and every corner piece is trimmed from the top to one
+  empty row over its art; the width stays 128. A piece is `32 + the rows over the ground centre` high and
+  its origin is (64, height - 32) per key, so the R5 table's canvases (128 x 104 and 128 x 136) are the
+  untrimmed sizes and no code may read a fixed height (`WallKit.origin` takes it from the image).
+  Trimmed heights: 66 (the s, w and e outer and side cells that rise least), 84 to 98 (most corner
+  cells), 126 (high and whole se and sw cheeks) and 130 (north-climbing high and whole, `n_inner`).
+  The look is the same: the trimmed PNGs are the untrimmed ones with the empty top rows cut (pixel diff 0).
+- **Band measurement** (`WallLayer.load_pieces`, packed tallest-first, rows; the props are the 6 trees and
+  4 house ruins of P689a):
+
+  | Pieces | Rows |
+  | --- | --- |
+  | walls, crests (no ramps) | 468 |
+  | + 22 straight ramps | 608 |
+  | + 16 corners, untrimmed | 716 |
+  | + 16 corners, trimmed | 710 |
+  | + 22 straight and 16 corners, trimmed | 687 |
+  | with props: no ramps / straight / straight + corners untrimmed | 624 / 764 / 872 |
+  | with props: straight and corners trimmed | **826** |
+
+- **Cap 828.** `IsoAtlas.WALL_BAND_ROWS_MAX` is 828: the page is 3584 rows and the frames use 2756 (pinned),
+  so 2756 + 828 = 3584 and `test_wall_atlas.gd` pins the fit. The relief with the props is 826 rows, so
+  **only 2 rows of headroom remain**. The next band piece needs a fallback: a corner arm reusing the straight
+  piece, props at 0.75 scale, or the 3840-row page exception. That choice goes to Michael.
+- Round 2 (Michael's look check): the track is darker (value 0.34 against 0.60 for the grass of both levels),
+  the cheeks and the top lip are the slope's earth colour, and the back corner `s` is baked (16 corner keys).
+
 ### R6. Drawing (P686b)
 - The piece per ramp cell comes from `ramp_index` and the ramp's shape, `dir` and the cell's place:
   straight as P688 (direction, span by the row along the axis, cheek on P688's cheek columns); a

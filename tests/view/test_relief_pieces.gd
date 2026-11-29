@@ -1,11 +1,11 @@
 extends GdUnitTestSuite
 ## The relief piece tables and the band (ADR 0055 sections 9 and 10, plan P686): the pieces of a
 ## cliff cell, an interior high cell and the foam by terrain and neighbours, the origin rule, and
-## the relief band packed tallest-first within 640 rows. The kit is the standard one (P688).
+## the relief band packed tallest-first within 828 rows. The kit is the standard one (P688).
 
 const KIT: String = "res://assets/art/terrain/kit.tres"
 const SHADE: int = 140
-const BAND_ROWS_MAX: int = 640
+const BAND_ROWS_MAX: int = 828
 
 var _kit: TerrainKitDef
 
@@ -91,7 +91,7 @@ func test_the_relief_keys_are_the_kits_and_the_standard_kit_has_all_of_it() -> v
 # --- The band ---
 
 
-func test_the_band_is_packed_tallest_first_and_stays_within_640_rows() -> void:
+func test_the_band_is_packed_tallest_first_and_stays_within_828_rows() -> void:
 	var pieces: Dictionary[StringName, Image] = _layer_pieces()
 	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces, SHADE)
 	var last_height: int = 1 << 30
@@ -121,10 +121,29 @@ func test_a_band_over_the_cap_is_refused_with_no_band_at_all() -> void:
 		huge[StringName("rock/wall_top/%d" % at)] = Image.create(
 			128, 300, false, Image.FORMAT_RGBA8
 		)
-	# 80 images of 304 rows, 31 to a shelf: well over 640 rows.
+	# 80 images of 304 rows, 31 to a shelf: well over 828 rows.
 	assert_int(IsoAtlas.band_rows(IsoAtlas.wall_band(huge, SHADE))).is_greater(BAND_ROWS_MAX)
 
 
 func _layer_pieces() -> Dictionary[StringName, Image]:
 	var layer: WallLayer = auto_free(WallLayer.new())
 	return layer.load_pieces(&"")
+
+
+## The relief with the sorted props of P689a (6 trees, 4 house ruins), packed tallest-first: 826
+## rows (P688c, ADR 0055), 2 under the cap of 828 (the page's 3584 less the frames' 2756). The next
+## band piece needs a fallback; that choice is Michael's.
+func test_the_relief_and_the_props_fit_the_band_with_two_rows_to_spare() -> void:
+	var pieces: Dictionary[StringName, Image] = _layer_pieces()
+	var kit: TerrainKitDef = load("res://assets/art/terrain/kit.tres") as TerrainKitDef
+	for pair: Array in [[&"scrub", &"tree", 6], [&"house", &"ruin", 4]]:
+		for number: int in pair[2]:
+			var key: StringName = TerrainKitDef.key(pair[0], pair[1], StringName(str(number)))
+			var image: Image = Image.new()
+			image.load_png_from_buffer(
+				FileAccess.get_file_as_bytes(kit.path_of(pair[0], pair[1], StringName(str(number))))
+			)
+			pieces[key] = image
+	var rows: int = IsoAtlas.band_rows(IsoAtlas.wall_band(pieces, SHADE))
+	assert_int(rows).is_equal(826)
+	assert_int(rows).is_less_equal(IsoAtlas.WALL_BAND_ROWS_MAX)

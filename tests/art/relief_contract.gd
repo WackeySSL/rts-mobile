@@ -4,15 +4,14 @@ extends RefCounted
 ##   ground pieces (base, blend, shore, road, foam): 128 x 64, the diamond;
 ##   wall_top, wall_face, wall_rim of rock, wall_top of a top terrain: 128 x 136, origin (64, 104);
 ##   wall_rim of a top terrain (grass, sand, scrub): 128 x 48 cut under the top, origin (64, 104);
-##   rock/ramp: 128 x 104 for span low, 128 x 136 for high and whole, origin (64, height - 32);
-##   rock/ramp_corner (P688c): outer and side 128 x 104, inner 128 x 136, the same origin rule.
+##   rock/ramp and rock/ramp_corner: 128 wide, each key as tall as `RELIEF_HEIGHT` says (trimmed to
+##   one empty row over the art), origin (64, height - 32).
 
 const TOPS: Array[StringName] = [&"grass", &"sand", &"scrub"]
 const WALL_KINDS: Array[StringName] = [
 	&"wall_top", &"wall_face", &"wall_rim", &"ramp", &"ramp_corner"
 ]
 const CREST_SIZE: Vector2i = Vector2i(128, 48)
-const LOW_SIZE: Vector2i = Vector2i(128, 104)
 const RAMP_DIRS: Array[String] = ["ne", "se", "sw", "nw"]
 ## Corner ramps made (all four, n e w s: the back corner s since round 2 of P688c): each climb with
 ## its two arms, in the order of the kit, and the grid vector it climbs.
@@ -21,6 +20,48 @@ const CORNER_ARMS: Dictionary[String, Array] = {
 }
 const CORNER_CLIMB: Dictionary[String, Vector2i] = {
 	"n": Vector2i(-1, -1), "e": Vector2i(1, -1), "w": Vector2i(-1, 1), "s": Vector2i(1, 1)
+}
+## The height of every ramp and corner piece, texels (P688c): trimmed from the top to one empty row
+## over the art, so H = 32 + the rows over the ground centre and the origin is (64, H - 32) per key.
+const RELIEF_HEIGHT: Dictionary[String, int] = {
+	"ramp/ne_high_cheek": 130,
+	"ramp/ne_high_plain": 130,
+	"ramp/ne_low_cheek": 98,
+	"ramp/ne_low_plain": 98,
+	"ramp/ne_whole_cheek": 130,
+	"ramp/ne_whole_plain": 130,
+	"ramp/nw_high_cheek": 130,
+	"ramp/nw_high_plain": 130,
+	"ramp/nw_low_cheek": 98,
+	"ramp/nw_low_plain": 98,
+	"ramp/nw_whole_cheek": 130,
+	"ramp/nw_whole_plain": 130,
+	"ramp/se_high_cheek": 126,
+	"ramp/se_high_plain": 98,
+	"ramp/se_low_cheek": 66,
+	"ramp/se_low_plain": 66,
+	"ramp/se_whole_cheek": 126,
+	"ramp/sw_high_cheek": 126,
+	"ramp/sw_high_plain": 98,
+	"ramp/sw_low_cheek": 66,
+	"ramp/sw_low_plain": 66,
+	"ramp/sw_whole_cheek": 126,
+	"ramp_corner/e_inner": 98,
+	"ramp_corner/e_outer": 66,
+	"ramp_corner/e_side_ne": 85,
+	"ramp_corner/e_side_se": 66,
+	"ramp_corner/n_inner": 130,
+	"ramp_corner/n_outer": 85,
+	"ramp_corner/n_side_ne": 98,
+	"ramp_corner/n_side_nw": 98,
+	"ramp_corner/s_inner": 84,
+	"ramp_corner/s_outer": 66,
+	"ramp_corner/s_side_se": 66,
+	"ramp_corner/s_side_sw": 66,
+	"ramp_corner/w_inner": 98,
+	"ramp_corner/w_outer": 66,
+	"ramp_corner/w_side_nw": 85,
+	"ramp_corner/w_side_sw": 66,
 }
 const RAMP_SPANS: Array[String] = ["low", "high", "whole"]
 ## The props (plan row P689a, ADR 0055 sections 7 and 10), keyed by the cell's terrain: a sorted
@@ -44,10 +85,8 @@ static func size_of(terrain: StringName, kind: StringName, mask: String) -> Vect
 		return prop_size(kind)
 	if kind == &"wall_rim" and terrain in TOPS:
 		return CREST_SIZE
-	if kind == &"ramp_corner":
-		return TerrainKitDef.WALL_CANVAS if mask.ends_with("_inner") else LOW_SIZE
-	if kind == &"ramp":
-		return LOW_SIZE if mask.contains("_low_") else TerrainKitDef.WALL_CANVAS
+	if kind == &"ramp" or kind == &"ramp_corner":
+		return Vector2i(TerrainKitDef.TILE.x, RELIEF_HEIGHT["%s/%s" % [kind, mask]])
 	if is_wall(kind):
 		return TerrainKitDef.WALL_CANVAS
 	return TerrainKitDef.TILE

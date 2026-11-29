@@ -155,8 +155,10 @@ func test_a_wall_piece_stays_inside_the_prism_and_its_rim() -> void:
 			continue
 		var image: Image = _image(item[3])
 		var most: float = -999.0
-		# A piece cut at the top (a low ramp) is foot-aligned: its rows count from the 136 canvas's foot.
-		var shift: int = 136 - image.get_height() if item[1] == &"ramp" else 0
+		# A piece cut at the top (a ramp or corner) is foot-aligned: its rows count from the 136
+		# canvas's foot. A cone overlaps its tile by 0.01, so its foot may pass the prism by a texel.
+		var slack: float = 1.5 if item[1] == &"ramp_corner" else 0.5
+		var shift: int = 136 - image.get_height() if item[1] in [&"ramp", &"ramp_corner"] else 0
 		for y: int in image.get_height():
 			for x: int in image.get_width():
 				if image.get_pixel(x, y).a > 0.0:
@@ -169,7 +171,7 @@ func test_a_wall_piece_stays_inside_the_prism_and_its_rim() -> void:
 						. override_failure_message(
 							"%s: texel (%d, %d) is below the prism" % [item[3], x, y]
 						)
-						. is_less_equal(0.5)
+						. is_less_equal(slack)
 					)
 		(
 			assert_float(most)
