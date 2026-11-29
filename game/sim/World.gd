@@ -531,8 +531,8 @@ var ghost_type: PackedInt32Array = PackedInt32Array()
 var ghost_owner: PackedInt32Array = PackedInt32Array()
 var ghost_cell: PackedInt32Array = PackedInt32Array()
 var ghost_count: PackedInt32Array = PackedInt32Array()
-## The mission (ADR 0056 sections 3 to 10; MissionLoad copies it from P701c, its enums name the
-## def records' fields). Without a mission every table is empty, `mission_period` is 0 and
+## The mission (ADR 0056 sections 3 to 10; MissionLoad copies it, its enums name the def
+## records' fields). Without a mission every table is empty, `mission_period` is 0 and
 ## `mission_allowed` is all 1. Defs (MISSION_DEF_ARRAYS and _SCALARS, in `defs_hash`): the check
 ## period (0 = no mission), the mission's local player, the records of the areas, groups,
 ## objectives (with the flat list of VISIT areas and DELIVER items), triggers, actions and SPAWN

@@ -42,12 +42,15 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 		world.map_w = scenario.map_size_tiles.x * World.MILLI_PER_TILE
 		world.map_h = scenario.map_size_tiles.y * World.MILLI_PER_TILE
 		derive_open_grass(world)
+	var spawn_ids: PackedInt32Array = PackedInt32Array()  # Per spawn its first id and the next.
 	for spawn: SpawnDef in scenario.spawns:
+		spawn_ids.append_array([world.next_id, world.next_id])  # alloc-ok
 		if spawn == null or spawn.unit == null:
 			continue
 		var type: int = _type_for(world, spawn.unit)
 		if spawn.unit is BuildingDef:
 			_place_buildings(world, spawn, type)
+			spawn_ids[-1] = world.next_id
 			continue
 		var move_class: int = world.type_move_class[type]
 		var columns: int = maxi(spawn.columns, 1)
@@ -70,6 +73,7 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 			if column == columns:
 				column = 0
 				row += 1
+		spawn_ids[-1] = world.next_id
 	for unit: UnitDef in scenario.roster:
 		if unit != null:
 			_type_for(world, unit)
@@ -85,7 +89,16 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 		if faction != null:
 			for upgrade: UpgradeDef in faction.upgrades:
 				_upgrade_for(world, upgrade)
+	# A mission's SPAWN types last (ADR 0056 section 5); one with a problem loads no mission at all.
+	var mission: bool = scenario.mission != null and MissionRules.problems(scenario).is_empty()
+	if mission:
+		for trigger: MissionTriggerDef in scenario.mission.triggers:
+			for action: MissionActionDef in trigger.actions:
+				for block: SpawnDef in action.spawns:
+					_type_for(world, block.unit)
 	world.prepare()
+	if mission:
+		MissionLoad.copy(world, scenario, spawn_ids)
 	world.events.clear()
 	return world
 
@@ -543,7 +556,7 @@ static func size_match_state(world: World) -> void:
 	world.reveal_site.resize(players)
 	world.reveal.resize(players)
 	world.upgrades.resize(players)
-	world.mission_allowed.resize(players * world.type_ids.size())  # A mission forbids some (P701c).
+	world.mission_allowed.resize(players * world.type_ids.size())  # MissionLoad forbids some.
 	world.mission_allowed.fill(1)
 	for column_name: StringName in World.PASSENGER_ARRAYS:  # The passenger table: all slots free.
 		var column: PackedInt32Array = world.get(column_name)

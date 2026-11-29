@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 ## section `mission` (each MISSION_ARRAYS array moves it and nothing else), `defs_hash` over
 ## MISSION_DEF_ARRAYS and MISSION_DEF_SCALARS, and a World without a mission: empty tables, period
 ## 0, every type allowed. Numbers are literals, so no layout can agree with itself. The copy of a
-## mission into the tables is P701c's (test_mission_load).
+## mission into the tables is in test_mission_load (P701c).
 
 const SCENARIO_PATH: String = "res://data/scenarios/controls_test.tres"
 
@@ -82,17 +82,6 @@ func test_a_world_without_a_mission_has_empty_tables_and_allows_every_type() -> 
 		for name: StringName in World.RUNTIME_ARRAYS.slice(2):
 			assert_array(world.get(name)).override_failure_message(name).is_empty()
 	assert_int(loaded.mission_allowed.size()).is_greater(0)
-
-
-## A scenario's mission is not read yet (P701c copies it): the World is the one without it.
-func test_a_scenario_mission_changes_nothing_before_the_loader() -> void:
-	var scenario: ScenarioDef = load(SCENARIO_PATH) as ScenarioDef
-	var with_mission: ScenarioDef = scenario.duplicate()
-	with_mission.mission = MissionRulesDef.new()
-	var plain: World = World.from_scenario(scenario, DetRandom.create(1, DetRandom.STREAM_SIM))
-	var other: World = World.from_scenario(with_mission, DetRandom.create(1, DetRandom.STREAM_SIM))
-	assert_int(other.state_hash()).is_equal(plain.state_hash())
-	assert_int(other.defs_hash()).is_equal(plain.defs_hash())
 
 
 ## Each hashed mission array moves the section `mission` and no other one, and not `defs_hash`.
