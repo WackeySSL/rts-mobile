@@ -405,6 +405,50 @@ and never writes the sim.
   neighbourhood inside the set that has an exact piece. The quality suite counts nearest-piece
   fallbacks and requires 0.
 
+### Implementation notes (P694, P694b, 2026-11-29)
+Features and validation of the generator (§12). One PR; woods and hamlets (P694b) are a separate
+commit on the same branch. `MapGen.VERSION` is 4.
+- **Output.** `MapGen.Result` gains `ground` (one terrain symbol per cell), `ore_kind` (1 oil,
+  2 gas), `starts`, `crossings`, `attempts`, `fallback` and `problems`. `MapCheck.map_of` builds
+  the `MapDef`. `Result.water` stays the landform water, without crossings.
+- **Entry.** `generate(spec, preset, rng, terrain = null, rules = null)`. With a terrain set it
+  makes the features, checks them and re-rolls. Without one it stops at the landforms, as in P693.
+- **Starts.** Each start is `start_inset` (3) tiles in from its corner on the anti-diagonal, and
+  the two are partners. The buildable square is 5 x 5 (`build_reach` 2): low, buildable, and no
+  ramp within the ramp clearance. The 3 x 3 Headquarters fits inside it.
+- **Ore.** Fields are 3 x 3 blocks with one free tile all round (so none is in ring 1), placed in
+  mirrored pairs, never on the axis. A safe field is within 260 of its own start by ground
+  distance and nearer it than the other start; a contested one is out to 520. The distance is the
+  tracked class's, the same walk as `ReliefFacts`, from the field's nearest tile. Oil or gas is
+  drawn per pair. Only the safe count is a hard check; contested fields are best effort.
+- **Crossings.** A bridge (`=`) or a ford (sand) is `bridge_width` rows of river turned into deck,
+  from the dry cell before the first wet one to the dry cell after the last, on low ground only.
+  The mirror is written with it (a column under the transpose). Twelve row draws each, `crossing_gap`
+  apart. Only `map_2` asks for crossings (2 bridges, 1 ford). Lakes get none, and there is no
+  gorge stretch.
+- **Woods and hamlets.** Three woods squares (scrub) and two hamlets of 2 to 5 houses, on clear low
+  grass, away from the start squares and the ore margins. Hamlets are not tied to crossings.
+- **Roads: none.** The terrain set has no road symbol (ADR 0053 question 4: decoration).
+- **`MapCheck` order.** Grids symmetric, starts reach each other (foot and tracked), pockets, ore
+  balance, build space, then `MapDef.validate` (relief rules, ring 1).
+- **Pockets.** A passable low cell no start reaches becomes rock, with its mirror. It fails the map
+  if it holds ore or a start. A raised pocket (the inside of a plateau its cliffs cut off) stays,
+  because rock cannot go on high ground and nothing is placed there.
+- **Ore balance.** Every field reachable, the sorted nearest-tile distances of both seats equal,
+  and at least `ore_safe` fields within the safe distance of each seat. Symmetry makes it true;
+  the check proves it.
+- **Re-roll and fallback.** Attempts share one budget. After `attempts_max` (10), or when the budget
+  runs out, the fallback is flat dry ground with starts, ore, woods and hamlets, on a budget of its
+  own. `attempts` and `fallback` are in the result.
+- **Failure rates.** Measured on 120 maps (3 types x both symmetries x 48 and 64 x 10 seeds) on the
+  landforms of P693c: 46 passed on the first attempt (38 %), 2 used the fallback (1.7 %), none
+  failed, 2.7 attempts on average. The worst case was 2.68 M cell visits against the 3 M budget, so
+  there is little headroom left. Starts falling apart is the common failure (raised corners,
+  ridges and plateaus wall them off); it is landform tuning, not a feature fix.
+- **Pins moved.** The digest, `PINNED_VERSION` 4 and the visit pins (56 x 56, seed 42) moved with the
+  merge of P693c's landforms.
+- **Left to P695 and P696.** The setup, map code and runner wiring (P695); the kit-fallback count (P696).
+
 ### 13. Fixed maps, the catalog, trophies and stats
 - **Stay fixed:** `tutorial_basics`, `tutorial_drills`, `controls_test`, `perf_arena`,
   `perf_bases`, the showcase map (a developer route; the first mission maps may start from it),
