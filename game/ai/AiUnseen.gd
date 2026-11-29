@@ -51,7 +51,7 @@ func run(army: AiArmy, view: PlayerView, memory: AiMemory, out: Array[Command], 
 			if was <= hps[at]:
 				continue
 			if not _covered(army, view, memory, view.row_of(id)):
-				refused = not _shift(army, view, memory, out)
+				refused = not _shift(army, view, memory, out, view.row_of(id))
 				break
 	_kept.clear()
 	if refused:
@@ -111,7 +111,9 @@ func _reaches(
 ## whole squad (so no joiner is pending after it). False, nothing changed, when the order was
 ## refused; true when sent or nothing is to be done. Without a Headquarters only the mirror
 ## fallback is lost: a known base estimate still serves.
-func _shift(army: AiArmy, view: PlayerView, memory: AiMemory, out: Array[Command]) -> bool:
+func _shift(
+	army: AiArmy, view: PlayerView, memory: AiMemory, out: Array[Command], hit_row: int
+) -> bool:
 	var goal: Vector2i = Vector2i(
 		memory.squad_goal_x[AiArmy.HOME], memory.squad_goal_y[AiArmy.HOME]
 	)
@@ -127,7 +129,10 @@ func _shift(army: AiArmy, view: PlayerView, memory: AiMemory, out: Array[Command
 	var along: Vector2i = base - goal
 	var length: int = FixedMath.isqrt(along.x * along.x + along.y * along.y)
 	var to: Vector2i = base
-	if length > shift_tiles:
+	var top: Vector2i = _climb(view, memory, hit_row)
+	if top.x >= 0:
+		to = top
+	elif length > shift_tiles:
 		to = goal + _scaled(along, length)
 	var send: PackedInt32Array = army._members(memory, true)
 	if to == goal or send.is_empty():
@@ -141,6 +146,31 @@ func _shift(army: AiArmy, view: PlayerView, memory: AiMemory, out: Array[Command
 	shifted_at = view.tick
 	army.shifts += 1
 	return true
+
+
+## The top tile of the best mouth of the plateau that a unit on low ground at `row` was probably hit
+## from (ADR 0055 amendment R7): the plateau whose raised cell lies nearest the unit within its own
+## weapon range, which a low unit cannot see (the sight rule). (-1, -1) for a unit that stands high
+## or on a ramp, a flat map, no such plateau or one with no way up: the plain shift then applies.
+@warning_ignore("integer_division")
+func _climb(view: PlayerView, memory: AiMemory, row: int) -> Vector2i:
+	var none: Vector2i = Vector2i(-1, -1)
+	if row < 0 or not memory.relief_on():
+		return none
+	var relief: ReliefFacts = memory.relief
+	var at: Vector2i = view.row_pos(row) / PlayerView.MILLI_PER_TILE
+	var cell: int = at.y * view.map_cols + at.x
+	if relief.level_at(cell) != MapRelief.LOW:
+		return none
+	var reach: int = view.type_range[view.row_type(row)]
+	var plateau: int = relief.plateau_near(
+		cell, (reach + PlayerView.MILLI_PER_TILE - 1) / PlayerView.MILLI_PER_TILE
+	)
+	var mouth: int = relief.best_mouth(plateau) if plateau != AiMemory.NONE else AiMemory.NONE
+	if mouth == AiMemory.NONE:
+		return none
+	var top: int = relief.mouth_top[mouth]
+	return Vector2i(top % view.map_cols, top / view.map_cols)
 
 
 ## `along` scaled to `shift_tiles` tiles (`length` is its length), each part rounded to the nearest

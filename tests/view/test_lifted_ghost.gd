@@ -8,8 +8,8 @@ const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const Rig: GDScript = preload("res://tests/input/support/placement_rig.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const SANDBOX: String = "res://data/maps/walls_sandbox.tres"
-const COLS: int = 28
-const ROWS: int = 22
+const COLS: int = 32  # The sandbox as P686b left it (32 x 38).
+const ROWS: int = 38
 const AT: Vector2i = Vector2i(11, 7)
 
 var _window_size_before: Vector2i
