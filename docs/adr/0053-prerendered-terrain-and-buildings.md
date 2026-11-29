@@ -836,7 +836,8 @@ and KRITISK.**
   - `tests/art/test_recolour_real_bakes.gd` holds the twin on real crops (each building's hull and
     `dmg2`, Signal and Kobolt) to section 9's contract, one rule for every building: a mean of 3.5,
     p99 40, at most 2 % over 12, fringe 2 and no clipped sentinel. Worn-paint chips (metallic and
-    grey, so w reads 0) are the twin's remaining misses: at most 0.5 % of a crop, 16/255 at most.
+    grey, so w reads 0) are the twin's remaining misses: at most 0.5 % of a crop, 20/255 at most
+    (16 on P644b's, 19 on P644c's lattices).
   - Measured on the full frames under the building lights (mean / p99 / share over 12; fringe 0 and
     no clipped sentinel everywhere), so that a drift shows as a changed number:
 
@@ -848,6 +849,30 @@ and KRITISK.**
 - **Exposure.** The post's gain stays 1.0: at 1.25 the sentinel clips. The frozen value band
   (0.45 to 0.75) is met by the neutral albedos instead (lighter than the SVG palette's mid tones,
   because the render's light, not a ramp, makes the top faces).
+
+**Implementation note (P644c, 2026-11-29): Michael's approval and the `anim` frames.**
+- **Approved.** Michael approved P644c's same-scene sheet (`claude/p644c-shots`,
+  `docs/proof/p644c/`) on 2026-11-29: `fossil_airfield`, `fossil_space` with its 16 lift frames and
+  `fossil_strike` with its 4 derrick frames, under option A's team area (the gate of P644b's note:
+  airfield 16.3 % against 17.0 %, space 12.7 % against 15.7 %, strike 12.7 % against 16.5 %).
+- **Michael re-approved under neutral light, 2026-11-29** (the building lights of P644b's note;
+  pairs on `claude/p644c-shots`).
+- **The `anim` element** is the `ArtModel`'s own (`frame_prims(&"anim", f)`), one PNG per pose frame
+  (`<id>_anim_f<N>.png`) on the sheet's `anim` canvas, drawn alone as the generator draws it over
+  the body; detail parts do not follow its poses. The shadow casts the body with the element at rest
+  (`shadow_prims`).
+- KRITISK 37.9 / 25.0 / 46.7 %; frames at most 118 KB; 32 px spread on each kit terrain 112 to 132
+  under the building lights (P644b's note), every frozen same-scene band green with no albedo lift.
+- The twin on the real bakes, under the building lights, measured on the full frames (mean / p99 /
+  share over 12; fringe 0 and no clipped sentinel everywhere). The tall lattices put more paint in
+  shade, so p99 and the share over 12 run higher than P644b's, inside section 9's contract. The
+  crops of each frame are in `tests/art/test_recolour_real_bakes.gd`:
+
+  | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
+  | --- | --- | --- | --- | --- |
+  | `fossil_airfield` | 2.91 / 12 / 0.9 % | 2.45 / 9 / 0.2 % | 2.15 / 6 / 0.1 % | 2.25 / 5 / 0 |
+  | `fossil_space` | 2.88 / 13 / 1.1 % | 2.63 / 12 / 0.4 % | 1.56 / 7 / 0 | 1.68 / 8 / 0 |
+  | `fossil_strike` | 3.05 / 11 / 0.5 % | 3.32 / 13 / 1.1 % | 1.79 / 6 / 0 | 1.38 / 5 / 0 |
 
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
