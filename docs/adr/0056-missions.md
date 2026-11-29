@@ -897,6 +897,8 @@ Row P707 (mission meta), monetization-dev, branch `claude/p707-mission-meta`.
   row is a `MenuMapCard` (`On` for NEXT, `Locked`) holding a flat button over the whole row; the
   number, the counts and the tags never wrap. Until P709 a tap on an open row starts the mission
   (`open_mission`, the briefing's seam). The stars use `glyph_star.svg` (P729).
+- **Approved.** Michael approved the Missions screen as shown in the proof shots (branch
+  `claude/p708-proof`, fixture catalog, landscape and portrait at device scale 2) on 2026-11-29.
 
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
