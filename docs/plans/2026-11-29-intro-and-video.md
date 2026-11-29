@@ -29,11 +29,21 @@ lines), which ADR 0058 amends.
    start frames only, made in the web app by Michael),
    with **Figma AI as the fallback** if ElevenLabs cannot deliver good-looking clips ("Ja, prøv
    ElevenLabs-video"). First launch only, with Skip; replay from Settings and Missions.
-4. **A narrator voice** (ElevenLabs), **with captions** as well.
+4. ~~A narrator voice in the intro~~ **Changed at 20:45Z: no narrator in the game.** The narrator
+   (ElevenLabs Voice Design, the 5 approved lines) is only the 45 s promo's voice-over. The intro
+   gets music plus short on-screen text.
 5. **Promo: one 45 s promo and 3 vertical shorts.** It is mostly real gameplay mixed with clearly
    cinematic AI shots ("Reklamevideo må godt være en blanding af spillet og noget mere virkeligt").
    Nothing may be misrepresented. Our own music; the wordmark unmodified. Michael uploads them to
    YouTube himself.
+6. **Key art B (20:45Z):** `ka3b-dawn-centred` (Figma node 24:2) under Cover, with the title moved up
+   into the sky band.
+7. **Music from ElevenLabs Music (20:45Z):** one driving track under the intro that flows seamlessly
+   into the main menu. Heavy industrial and electronic rock, hard punchy drums, a distorted synth
+   bass, a mid-tempo march at about 120 to 135 BPM, a menacing military mood. Michael's reference
+   was another game's music, so **the prompts name no game, studio, composer, track or artist**, and
+   every result is screened for resemblance. It replaces `menu.ogg` later, through MusicDeck. Section
+   6 and ADR 0058 §9 have the details.
 
 ## Goal
 Michael, 2026-11-29: a lane that owns the game's intro and video.
@@ -46,7 +56,8 @@ Michael, 2026-11-29: a lane that owns the game's intro and video.
    til spillet. Den er ikke for god. Måske et full size billede eller en meget kort animationsvideo
    der passer med loading bar?" That is: a full-size picture, or a very short animation that fits
    the loading bar. See section 0.
-4. **A narrator** for the intro (decision 4).
+4. **A narrator for the promo** (decision 4) and **new music** for the intro and the menu
+   (decision 7).
 
 Scope guard (to the lead's follow-up list, not these rows): voiced commanders or mission radio (ADR
 0056 stays "text only"), a mission-briefing cutscene per mission, a composed theme for the video,
@@ -215,12 +226,13 @@ Reduced effects, and it costs about 1 MB more than today.
 ### What the player sees
 On the first launch, once the main menu is loaded and ready behind it, a 30 to 40 s sequence plays:
 five shots of 6 to 8 s, each made by ElevenLabs Image & Video from a **Figma AI start frame**
-(image-to-video), with a narrator, captions, our own music, and an end card drawn by the game.
+(image-to-video), with the new ElevenLabs music (decision 7), short on-screen text, and an end card
+drawn by the game. There is no speaker (decision 4).
 **No © AppCode art goes to ElevenLabs** (Michael, 2026-11-29): the start frames are Figma AI
 pictures in the game's palette and subjects, not game stills. The first one is on the proof branch
 (`docs/proof/s17-intro/video/intro-start-01-figma-1920.png`, with Michael's test recipe).
 
-| # | Start frame (Figma AI, 1920x1080) | Motion (prompt describes motion only) | Narrator line (draft, section 3) |
+| # | Start frame (Figma AI, 1920x1080) | Motion (prompt describes motion only) | On-screen text (from the approved lines) |
 | --- | --- | --- | --- |
 | 1 | Both camps on the plateau at dawn (`intro-start-01`, made) | slow push-in at dawn, mist over the ridge | 1 |
 | 2 | Ironward's camp close up | flare stacks burn, tankers roll out | 2 |
@@ -250,10 +262,11 @@ pictures in the game's palette and subjects, not game stills. The first one is o
   foot. A turn keeps the playback position.
 - **Reduced effects:** the video is the content, so it still plays on a replay; the setting cannot
   be known on the very first launch anyway. With Reduced effects on, the Intro entry offers a still
-  version: the five start frames with the narrator and captions, cut, no motion.
-- **Audio:** the narrator on the `Voice` bus (ADR 0057 §9) and the music (`menu.ogg`, or a short cut
-  of it) on the `Music` bus, as separate streams, so the volume sliders work and the captions are
-  timed against the narration. The video file carries no audio.
+  version: the five start frames with the on-screen text, cut, no motion.
+- **Audio:** music only (decision 7). The intro section of the new track plays on the `Music` bus as
+  a separate stream, so the volume slider works. It flows into the track's loop section when the main
+  menu shows, with no cut. The video file carries no audio, and the on-screen text is timed against
+  the music.
 
 ### How it ships, and what it costs
 - **Format:** Godot's built-in video is Theora (`.ogv`), decoded in software on the CPU. Here that is
@@ -383,7 +396,7 @@ rendered at 1080x1920, not cropped from 16:9.
   sense without sound.
 - No graphic violence; the video reflects the app's actual experience (Metadata policy).
 
-## 3. Narrator and captions (decided: a narrator, with captions)
+## 3. Narrator (decided at 20:45Z: the promo video only, never in the game)
 ### The lines (APPROVED by Michael, 2026-11-29 20:15Z; locked)
 Five lines, about 70 words, about 30 s at a calm pace. They follow ADR 0056's chapter hooks, neither
 side is the villain, and the last line is the tagline. They are original and short, and no line is a
@@ -429,16 +442,18 @@ with tests. "Michael sees" is what the lead shows him before the merge.
 | C1 | Capture director core, `tools/capture/` (from the proof tool): the scenario, seats, SYNC, reveal, HUD off, camera keyframes, still mode (`--out`), the `--shape` switch; a headless test of the script loader | gameplay-dev | C0 | ~300 | Nothing (a tool) |
 | I1 | The intro's five start frames: Figma AI pictures at 1920x1080 (ADR 0051 rules, a CREDITS row each, screened); `intro-start-01` exists on the proof branch | art-director | C0 | PNGs + CREDITS | The five frames |
 | I2 | The five AI clips: Michael makes them in ElevenLabs' web app (Creator; he reads the cost first), image-to-video from I1's frames, sound off, with our prompts; the lane commits them with provenance and CREDITS rows after a resemblance screen. Figma AI fallback per shot | Michael + lead | I1 | clips + CREDITS | Every clip, before it is kept |
-| I3 | The narrator: the Voice Design voice and the five lines through `tools/voicegen/` (ADR 0057 §7), CREDITS rows | lead | the line text approved | data + audio | The 3 voice previews, then every line |
-| I4 | The edit: `scripts/make-intro.sh` (ffmpeg: join the clips, encode Theora 1280x720 with no audio, encode the narration and music as Ogg), `data/intro/intro.tres` (caption keys and times), size report | release-engineer | I2, I3 | ~150 | The cut as an MP4 preview, with the size |
+| M1 | Music: ElevenLabs Music, 3 previews of 60 to 90 s with an intro section and a loopable menu section, after the terms check (ADR 0058 §9). Michael picks one, it is screened, and it gets a CREDITS row | lead | ADR 0058 §9 | audio + CREDITS | The 3 previews, then the final cut |
+| M2 | MusicDeck: the picked track replaces `menu.ogg`. Its intro section plays under the intro film, and its loop section loops in the menu, joined with no gap | touch-ux-dev | M1, I5 | ~150 | The intro flowing into the menu on the web preview |
+| I3 | ~~The narrator in the game~~ **Moved to V4** (decision 4): the promo's voice-over. The voice pick and the 5 lines through `tools/voicegen/` happen when the promo is made | — | — | — | — |
+| I4 | The edit: `scripts/make-intro.sh` (ffmpeg: join the clips, encode Theora 1280x720 with no audio), `data/intro/intro.tres` (on-screen text keys and times against M1's intro section), size report | release-engineer | I2, M1 | ~150 | The cut as an MP4 preview, with the size |
 | I5 | `IntroMovie` screen (`game/ui/intro/`): VideoStreamPlayer, captions, Skip, back, letterbox in portrait, the end card drawn by the game, the still version with reduced effects; the `intro_seen` flag, first-launch push over the ready menu, the Intro entry in Settings and Missions; the `HOW_TO_PLAY.md` entry; checked on web and the gate phone | touch-ux-dev | I4 | ~350 | The first launch on the web preview and the phone, both orientations |
 | V1 | Demo scripts: Commands at ticks, cards and camera keys in `.tres`; the golden-hash test (headless, no render) | gameplay-dev | C1 | ~300 | Nothing (a tool) |
 | V2 | `scripts/capture-video.sh` (xvfb, Movie Maker, fixed fps, shape), `scripts/make-video.sh` (ffmpeg join, music mix, loudness, encodes) and `video.yml` (manual, artifact) | release-engineer | C1 (parallel to V1) | ~250 | A 10-second test render |
 | V3 | Card scene: title, tagline, end card, captions; brand unmodified | art-director | C1 (parallel) | ~200 | The cards as stills |
-| V4 | The cuts: the promo script (45 s, 16:9) and three shorts (9:16) as demo data, plus the AI shots (made like I2: 6 s in the promo and at most 2 s per short, under the 80 % guard); rendered by `video.yml` | art-director + ai-dev (staging the match) | V1, V2, V3 | ~150 data | Every AI shot, then the 4 MP4s |
+| V4 | The cuts: the promo script (45 s, 16:9) and three shorts (9:16) as demo data, plus the promo's narrator voice-over (Michael picks v1, v2 or v3 then; the 5 approved lines through `tools/voicegen/`; he hears every line), plus the AI shots (made like I2: 6 s in the promo and at most 2 s per short, under the 80 % guard); rendered by `video.yml` | art-director + ai-dev (staging the match) | V1, V2, V3 | ~150 data | Every AI shot, then the 4 MP4s |
 | V5 | `docs/store/video.md` (each video's script, commit, AI shots and URL; the YouTube settings) and the Play checklist update with the quoted policy; Michael uploads to YouTube and pastes the URL into Play | lead + Michael | V4 | docs | The upload itself |
 
-Order: C0 first. Then SP1, C1, I1 and I3 (once the text is approved) run in parallel. SP2 follows SP1,
+Order: C0 first. Then SP1, C1, I1 and M1 run in parallel. SP2 follows SP1,
 SP3 follows SP2. After C1: I1, V1, V2 and V3 together. Only ElevenLabs' EEA/UK terms are still open (section 5).
 I5 and the menu backdrop change of SP2 both touch the menu, so one read-only interaction review
 covers them (CLAUDE.md's token budget).
