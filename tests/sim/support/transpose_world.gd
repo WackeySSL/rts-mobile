@@ -69,29 +69,6 @@ static func scenario() -> ScenarioDef:
 	return made
 
 
-## The World of `match_seed` on the fixture, its replay loop and the controllers of `levels`, as
-## `SmokeRun.start` makes them for a scenario file.
-static func start(match_seed: int, levels: Array[String]) -> Dictionary:
-	var made: ScenarioDef = scenario()
-	var world: World = World.from_scenario(made, DetRandom.create(match_seed, DetRandom.STREAM_SIM))
-	SmokeRun.seat_income(world, levels)
-	var controllers: Array[AiController] = []
-	for index: int in levels.size():
-		var player: int = index + 1
-		var rng: DetRandom = DetRandom.create(match_seed, DetRandom.STREAM_AI_BASE + player)
-		var faction: String = String(made.factions[player].id)
-		var level: AiDifficultyDef = (
-			load("res://data/ai/difficulty/%s.tres" % levels[index]) as AiDifficultyDef
-		)
-		var def: AiDef = load(SmokeRun.def_path(faction, levels[index])) as AiDef
-		controllers.append(AiFactory.create(def, level, player, rng))
-	return {
-		"world": world,
-		"loop": MatchLoop.create(null, "", match_seed, world),
-		"controllers": controllers,
-	}
-
-
 ## `grid` with the rectangle at (`column`, `row`), `wide` x `tall`, set to `char`.
 static func _fill(
 	grid: Array[String], column: int, row: int, wide: int, tall: int, char: String

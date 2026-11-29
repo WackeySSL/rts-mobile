@@ -10,6 +10,7 @@ const AiRig: GDScript = preload("res://tests/ai/support/ai_rig.gd")
 const SmokeRun: GDScript = preload("res://tests/smoke/smoke_run.gd")
 const EconomyOnly: GDScript = preload("res://tests/ai/support/economy_only.gd")
 const Transpose: GDScript = preload("res://tests/sim/support/transpose_world.gd")
+const TransposeMatch: GDScript = preload("res://tests/ai/support/transpose_match.gd")
 
 const SIDE: int = 64
 const MATCH_TICKS: int = 3000
@@ -148,7 +149,7 @@ func test_game_ai_names_no_map() -> void:
 ## on the anti-diagonal the starts lie on. A non-square map has no transpose and keeps the mirror.
 func test_the_view_carries_the_map_symmetry_and_the_mirror_follows_it() -> void:
 	var levels: Array[String] = ["normal", "normal"]
-	var made: Dictionary = Transpose.start(1, levels)
+	var made: Dictionary = TransposeMatch.start(1, levels)
 	var world: World = made["world"]
 	var view: PlayerView = PlayerView.of(world, 1)
 	assert_int(view.map_symmetry).is_equal(MapRelief.SYM_TRANSPOSE)
@@ -185,7 +186,7 @@ func _economy_match(ticks: int) -> World:
 ## The transpose fixture, both Normal opponents on the economy alone, played for `ticks` ticks.
 func _transpose_match(ticks: int) -> World:
 	var levels: Array[String] = ["normal", "normal"]
-	var made: Dictionary = Transpose.start(1, levels)
+	var made: Dictionary = TransposeMatch.start(1, levels)
 	var controllers: Array[AiController] = []
 	for real: AiController in made["controllers"]:
 		var alone: Variant = EconomyOnly.new()
