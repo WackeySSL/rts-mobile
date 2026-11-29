@@ -80,6 +80,14 @@ func test_the_unit_voices_row_shows_exactly_when_a_voice_line_is_credited() -> v
 		. is_false()
 	)
 	assert_bool(catalog.has_ai_voices("")).is_false()
+	# Another ElevenLabs row (music) or the voice marking outside assets/audio/voice/ never counts.
+	var music: String = (
+		"| `assets/audio/music/battle_2.ogg` | E | S"
+		+ " | AI-made with ElevenLabs Music, no copyright claimed by AppCode ApS | n |\n"
+	)
+	assert_bool(catalog.has_ai_voices(music)).is_false()
+	var elsewhere: String = "| `assets/audio/sfx/ui/tap.wav` | E | S | %s | n |\n" % mark
+	assert_bool(catalog.has_ai_voices(elsewhere)).is_false()
 
 
 func test_the_engine_texts_are_the_engines_own() -> void:

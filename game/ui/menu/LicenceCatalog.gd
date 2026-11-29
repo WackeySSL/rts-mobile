@@ -27,10 +27,12 @@ const NO_CREDITS: String = "No asset under a Creative Commons Attribution licenc
 ## The licence column of a CREDITS row that asks for a credit line.
 const CC_BY: String = "(?i)CC[ -]BY"
 ## ADR 0057 section 6: the Licences screen says the unit voices are AI-made from the first build
-## that holds a line, that is whenever a CREDITS row carries the ElevenLabs marking.
+## that holds a line, that is whenever a CREDITS row names a file under assets/audio/voice/ with
+## the voice marking (other ElevenLabs rows, such as music, do not count).
 const VOICE_TITLE: String = "Unit voices"
 const VOICE_NOTE: String = "Unit voices are AI-generated with ElevenLabs."
-const VOICE_MARK: String = "AI-made with ElevenLabs"
+const VOICE_DIR: String = "`assets/audio/voice/"
+const VOICE_MARK: String = "AI-made with ElevenLabs (paid plan, commercial licence)"
 
 var android: bool = false
 var kernels: bool = false
@@ -94,11 +96,14 @@ func credit_lines(credits_md: String) -> String:
 	return "\n\n".join(lines) if not lines.is_empty() else tr(NO_CREDITS)
 
 
-## Whether a CREDITS.md table row's licence cell carries the ElevenLabs marking (a voice line).
+## Whether a CREDITS.md table row names a voice line: its file cell is under assets/audio/voice/
+## and its licence cell carries the voice marking.
 func has_ai_voices(credits_md: String) -> bool:
 	for line: String in credits_md.split("\n"):
 		var cells: PackedStringArray = line.split("|")
-		if line.begins_with("|") and cells.size() >= 6:
+		if not line.begins_with("|") or cells.size() < 6:
+			continue
+		if cells[1].strip_edges().begins_with(VOICE_DIR):
 			if cells[4].strip_edges().begins_with(VOICE_MARK):
 				return true
 	return false
