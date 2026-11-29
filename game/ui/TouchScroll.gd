@@ -12,6 +12,13 @@ extends ScrollContainer
 ## - on release a fling carries on and fades out (`FLING_DECAY_PER_S`, frame-rate independent).
 ## Vertical only. A page that fits (nothing to scroll) is left alone, and so is a touch that starts
 ## outside the container or while it is hidden.
+## Only the top screen scrolls: `_input` reaches every container in the tree, so a page under an
+## overlay (the pause menu under Settings) would follow the same finger. A container that has a
+## visible node of group `MODAL_GROUP` after it in the tree, other than its own ancestors, is
+## covered and takes no touch. `MenuStack` and `ModalFrame` join the group.
+
+## The group of the nodes that cover what is before them in the tree while they are visible.
+const MODAL_GROUP: StringName = &"touch_modal"
 
 ## A fling's speed falls by this share each second (`exp(-k * delta)`), and ends below the floor.
 const FLING_DECAY_PER_S: float = 4.0
@@ -63,7 +70,7 @@ func _process(delta: float) -> void:
 func _press(touch: InputEventScreenTouch) -> void:
 	_fling = 0.0
 	set_process(false)
-	if _finger != -1 or not is_visible_in_tree() or not _can_scroll():
+	if _finger != -1 or not is_visible_in_tree() or _is_covered() or not _can_scroll():
 		return
 	if not get_global_rect().has_point(touch.position):
 		return
@@ -72,6 +79,20 @@ func _press(touch: InputEventScreenTouch) -> void:
 	_scrolling = false
 	_velocity = 0.0
 	_carry = 0.0
+
+
+## True while a visible modal node that comes later in the tree (so it is drawn over this one)
+## is not one of this container's ancestors or descendants.
+func _is_covered() -> bool:
+	for node: Node in get_tree().get_nodes_in_group(MODAL_GROUP):
+		var item: CanvasItem = node as CanvasItem
+		if item == null or not item.is_visible_in_tree():
+			continue
+		if item.is_ancestor_of(self) or is_ancestor_of(item) or item == self:
+			continue
+		if item.is_greater_than(self):
+			return true
+	return false
 
 
 func _move(drag: InputEventScreenDrag) -> void:
