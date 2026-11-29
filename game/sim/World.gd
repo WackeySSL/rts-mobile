@@ -75,7 +75,9 @@ const UPGRADES_MAX: int = 30
 ## state joined it (ADR 0036 section 3): the row column `ammo`, three player arrays, and `TABS` 5.
 ## 7: the carriers' state joined it (ADR 0036 sections 3 and 8): `carry_mode`, the passenger table;
 ## then ADR 0037's (P286): `stance`, the mines and their records (still 7: never shipped).
-const STATE_FORMAT: int = 7
+## 8: the height level per cell joined the map digest (ADR 0055 section 1, P681, exception 27), and
+## the standard terrain set grew by `bridge` and `house`.
+const STATE_FORMAT: int = 8
 ## The hash sections that are not a ROW_ARRAYS column: header, map, projectiles, fog, players, ore,
 ## ghosts, passengers and mines.
 const HASH_OTHER_SECTIONS: int = 9
@@ -247,6 +249,12 @@ var mine_known_cap: int = 0
 var bonus_credits_max: int = 0
 ## 1 = a blacked-out building gives no sight (RulesDef.blackout_sight_cut; FogUpdate, ADR 0047).
 var blackout_sight_cut: int = 0
+## Relief rules (ADR 0055 sections 2 and 6; RulesDef): the ramp clearance Placement keeps, and the
+## ramp width and length MapRelief.validate accepts at load.
+var ramp_clearance_tiles: int = 0
+var ramp_width_min: int = 0
+var ramp_width_max: int = 0
+var ramp_length_max: int = 0
 
 ## Per type. The index is the order of first appearance in the scenario's spawns, then its roster.
 ## The ranges named on these tables and the weapon tables hold for data that passes test_defs_data;
@@ -387,6 +395,14 @@ var terrain_cost: PackedByteArray = PackedByteArray()
 ## Entry `terrain`: 1 if a building may stand on that terrain (TerrainDef.buildable), else 0. Only
 ## from_scenario and prepare() write it, so it is constant during a match.
 var terrain_buildable: PackedByteArray = PackedByteArray()
+## Per cell: the height level (ADR 0055 section 1), `MapRelief.LOW`, `RAMP`, `HIGH` or `CLIFF`. All
+## LOW on a flat map. Derived at load from `MapDef.heights` (a high cell with a low cell among its 8
+## neighbours is a CLIFF) and constant during a match; a CLIFF cell has move cost 0 for every ground
+## class, also after `set_terrain`.
+var height: PackedByteArray = PackedByteArray()
+## The map's symmetry (`MapRelief.SYM_HALF_TURN` or `SYM_TRANSPOSE`, ADR 0055 section 8), copied
+## from `MapDef.symmetry` for `PlayerView`. Static map data, not in the state hash.
+var map_symmetry: int = 0
 ## The cells of the ore terrain (`ORE_ID`), ascending, listed at load. `set_terrain` does not touch
 ## it: a cell is an ore cell for the whole match.
 var ore_cell: PackedInt32Array = PackedInt32Array()

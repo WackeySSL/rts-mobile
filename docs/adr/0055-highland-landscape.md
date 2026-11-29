@@ -473,6 +473,30 @@ size choice, a "New map" button and the code under the preview.
   balance job in GitHub Actions (never in a session).
 - **Not headless:** the look (Michael's gates), the frame time (the phone card).
 
+### Implementation notes (P681, 2026-11-28)
+Settled while building the sim data; the sections above stand, these make them exact.
+- **Levels:** `World.height` uses the numbers of §1 (`LOW` 0, `RAMP` 1, `HIGH` 2, `CLIFF` 3); the
+  map file's characters stay `0`, `1`, `r` (§2).
+- **A ramp is cut into its plateau.** With the cliff rule of §1, a ramp flush with a plateau's edge
+  has cliff cells at both ends of its high side, so nothing walkable meets its top. A valid ramp has
+  a walkable `HIGH` cell at its top, and a walkable high group counts as reaching a ramp through any
+  4-neighbour. The generator (P693b) cuts ramps in this way.
+- **A ramp that fits two directions** (for example 2 x 2 with high cells on two sides) is refused:
+  it has no single high side.
+- **Start footprints and ring 1:** `MapDef.validate(rules, starts)` takes the start cells as an
+  optional argument; `WorldLoad` passes none (a map does not know its starts). The scenario and the
+  generator (P693a) pass them. Ring 1 is checked only on a map with relief (`relief` or a non-empty
+  `heights`), so the shipped flat maps' rock and ore are not refused.
+- **Ramp clearance** (§6) counts steps along the grid axes (|dx| + |dy|); at 1 it is "orthogonally
+  next to". A refused site reuses `Placement.Reason.GROUND`. The ghost shows the clearance from
+  P685 on, when the snapshot carries `height`; until then the sim refuses the site and the ghost
+  does not mark it.
+- **The ramp rule ints are World rule scalars** (`ramp_clearance_tiles`, `ramp_width_min`,
+  `ramp_width_max`, `ramp_length_max`), so `defs_hash` moved with P681.
+- **Terrains:** `bridge` (`=`, passable by every ground class, not buildable) and `house` (`H`,
+  blocked) are appended to the standard set. The ground layer counts only the terrains a map uses
+  when it decides whether the kit covers it, so the new ids need no art until a map uses them.
+
 ## Consequences
 - High ground becomes a real tactic (sight, chokes at ramps), with no new number to balance at
   first.

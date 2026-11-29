@@ -18,7 +18,9 @@ func test_from_scenario_copies_the_unit_weapon_and_terrain_tables_of_the_arena()
 	var world: World = World.from_scenario(arena)
 	assert_array(world.type_ids).is_equal([&"light_tank", &"rifle_squad", &"rocket_squad"])
 	assert_array(world.weapon_ids).is_equal([&"tank_cannon", &"rifle", &"rocket"])
-	var terrain_ids: Array[StringName] = [&"grass", &"sand", &"scrub", &"rock", &"water", &"ore"]
+	var terrain_ids: Array[StringName] = [
+		&"grass", &"sand", &"scrub", &"rock", &"water", &"ore", &"bridge", &"house"
+	]
 	assert_array(world.terrain_ids).is_equal(terrain_ids)
 	var expected: Dictionary[StringName, Array] = {
 		&"type_speed": [120, 67, 60],
@@ -98,7 +100,7 @@ func test_from_scenario_copies_the_unit_weapon_and_terrain_tables_of_the_arena()
 
 func test_the_rules_come_from_the_scenario_else_the_defaults_and_size_the_fixed_arrays() -> void:
 	var fields: Array[String] = _rule_fields()
-	assert_int(fields.size()).is_equal(50)
+	assert_int(fields.size()).is_equal(54)
 	var defaults: RulesDef = RulesDef.new()
 	var rules: RulesDef = RulesDef.new()
 	for i: int in fields.size():

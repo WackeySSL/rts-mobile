@@ -21,7 +21,7 @@ const RULES: Dictionary[StringName, int] = {
 
 
 func test_the_layout_version_and_the_new_column_are_the_contract() -> void:
-	assert_array([World.STATE_FORMAT, World.HASH_OTHER_SECTIONS]).is_equal([7, 9])
+	assert_array([World.STATE_FORMAT, World.HASH_OTHER_SECTIONS]).is_equal([8, 9])
 	# `ammo` (P232), `carry_mode` (P262) and `stance` (P286) follow build_left.
 	assert_int(World.ROW_ARRAYS.size()).is_equal(30)
 	assert_array(World.ROW_ARRAYS.slice(-5)).is_equal(

@@ -59,7 +59,8 @@ static func reason(
 	return _reach_and_cap(input, player, origin_col, origin_row, width, height)
 
 
-## Whether a footprint tile is not buildable or costs 0 for foot.
+## Whether a footprint tile is not buildable, costs 0 for foot (a CLIFF does, so a footprint never
+## holds one), or is a ramp tile or within `ramp_clearance_tiles` steps of one (ADR 0055 section 6).
 static func _bad_ground(
 	input: PlacementInput, col: int, line: int, width: int, height: int
 ) -> bool:
@@ -78,7 +79,26 @@ static func _bad_ground(
 			):
 				return true
 			var kind: int = kinds[cell]
-			if kind >= flags.size() or flags[kind] == 0:
+			if kind >= flags.size() or flags[kind] == 0 or _near_ramp(input, x, y):
+				return true
+	return false
+
+
+## Whether a ramp tile lies within `ramp_clearance_tiles` steps (|dx| + |dy|) of tile (x, y), the
+## tile itself included. A map with no height layer has none.
+static func _near_ramp(input: PlacementInput, x: int, y: int) -> bool:
+	var heights: PackedByteArray = input.height
+	if heights.is_empty():
+		return false
+	var reach: int = maxi(input.ramp_clearance_tiles, 0)
+	for ny: int in range(maxi(y - reach, 0), mini(y + reach + 1, input.map_rows)):
+		for nx: int in range(maxi(x - reach, 0), mini(x + reach + 1, input.map_cols)):
+			var cell: int = ny * input.map_cols + nx
+			if (
+				absi(nx - x) + absi(ny - y) <= reach
+				and cell < heights.size()
+				and heights[cell] == MapRelief.RAMP
+			):
 				return true
 	return false
 

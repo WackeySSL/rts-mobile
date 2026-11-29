@@ -39,9 +39,12 @@ func test_the_terrain_ids_are_those_of_the_defs_and_each_has_an_a_and_a_b_of_128
 	var ids: Array[StringName] = []
 	for terrain: TerrainDef in (load(Support.TERRAIN_SET) as TerrainSetDef).terrains:
 		ids.append(terrain.id)
-	assert_array(ids).is_equal(Support.TERRAIN_IDS)
+	# The first six have ground tiles. P681 appended `bridge` and `house` (ADR 0055 section 7); their
+	# pieces come with the relief kit (P687, P688), so they have no tile yet.
+	assert_array(ids.slice(0, 6)).is_equal(Support.TERRAIN_IDS)
+	assert_array(ids.slice(6)).is_equal([&"bridge", &"house"])
 	assert_array(Support.FileScan.list_files(Support.GROUND_DIR, ".svg")).has_size(12)
-	for id: StringName in ids:
+	for id: StringName in Support.TERRAIN_IDS:
 		for variant: String in ["a", "b"]:
 			var path: String = Support.ground_path(id, variant)
 			var head: String = Support.text(path).split("\n")[2]
