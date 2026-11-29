@@ -66,6 +66,11 @@ var wall_loader: Callable = Callable()
 var wall_shade: int = 140
 ## The silhouette look (`WallCover.LOOK_A`, `LOOK_B`): the shader's `look`, for the look gate.
 var silhouette_look: int = WallCover.LOOK_B
+## The relief the layers lift their objects by (ADR 0055 section 9): empty, so lift 0, until
+## `WallLayer` sets one. `relief_version` counts the sets, so a layer that placed static objects
+## places them again.
+var relief: ReliefField = ReliefField.new()
+var relief_version: int = 0
 var _sheets: Dictionary[StringName, IsoSheetDef] = {}  ## The baked art ids.
 var _silhouette: ShaderMaterial = null  ## The one material of every silhouette, made on demand.
 var _arts: Array[IsoPlayerArt] = []  ## Owner n is entry n - 1.
@@ -99,6 +104,12 @@ func silhouette_material() -> ShaderMaterial:
 		_silhouette.set_shader_parameter("hatch_alpha", WallCover.HATCH_ALPHA)
 		_silhouette.set_shader_parameter("hatch_period", WallCover.HATCH_PERIOD)
 	return _silhouette
+
+
+## Gives the layers `field` to lift by (`WallLayer`, on a new match or a rebuilt map).
+func set_relief(field: ReliefField) -> void:
+	relief = field
+	relief_version += 1
 
 
 ## Whether type `type` of `snap` has a footprint: a building, which no unit rig stands for.

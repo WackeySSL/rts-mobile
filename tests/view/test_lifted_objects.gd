@@ -1,0 +1,302 @@
+extends GdUnitTestSuite
+## Objects on relief (ADR 0055 section 9, plan P687): the rigs, buildings, bars and remembered
+## buildings are lifted by `Relief.lift_px` and sort with the pad, and a map without relief stays
+## as it was. On a 32 x 32 map with a plateau of HIGH cells (cols 3-18, rows 10-16, so the enemy
+## buildings of the ghost cases stand on it) and a plateau for the tanks (cols 8-14, rows 2-6).
+
+const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
+const Ghosts: GDScript = preload("res://tests/view/support/ghost_rig.gd")
+const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
+const COLS: int = 32
+const ROWS: int = 32
+const LIFT: int = Relief.LIFT_PX
+const PAD: int = Relief.SORT_PAD_PX
+const SHIFT: float = -float(LIFT + PAD)  ## What a plateau rig's sprites stand off its node by.
+const TANK_HIGH: Vector2i = Vector2i(10, 4)  ## A tile on the tanks' plateau.
+const TANK_LOW: Vector2i = Vector2i(20, 20)
+
+var _runner: MatchRunner
+var _camera: RtsCamera
+var _sort: WorldSort
+var _units: UnitLayer
+var _buildings: BuildingLayer
+var _bars: HealthBarLayer
+var _ghosts: GhostMemoryLayer
+
+
+func before_test() -> void:
+	var spawns: Array[SpawnDef] = [
+		Rig.spawn(1, "light_tank", TANK_HIGH.x, TANK_HIGH.y),
+		Rig.spawn(1, "light_tank", TANK_LOW.x, TANK_LOW.y),
+		Rig.spawn(1, "headquarters", 12, 12),
+		Rig.spawn(1, "defence_turret", 25, 25),
+		Rig.spawn(2, "renew_hq", 4, 12),
+	]
+	_runner = auto_free(Rig.runner(Rig.scenario(spawns)))
+	_camera = auto_free(RtsCamera.new())
+	add_child(_camera)
+	_sort = auto_free(WorldSort.new())
+	_sort.runner = _runner
+	add_child(_sort)
+	_units = auto_free(UnitLayer.new())
+	_units.runner = _runner
+	_units.camera = _camera
+	_units.world_sort = _sort
+	add_child(_units)
+	_buildings = auto_free(BuildingLayer.new())
+	_buildings.runner = _runner
+	_buildings.world_sort = _sort
+	_buildings.reveal_enemies = true
+	add_child(_buildings)
+	_bars = auto_free(HealthBarLayer.new())
+	_bars.runner = _runner
+	_bars.unit_layer = _units
+	_bars.building_layer = _buildings
+	add_child(_bars)
+	_ghosts = auto_free(GhostMemoryLayer.new())
+	_ghosts.runner = _runner
+	_ghosts.world_sort = _sort
+	_ghosts.building_layer = _buildings
+	add_child(_ghosts)
+	for layer: Node in [_units, _buildings, _bars, _ghosts]:
+		layer.set_process(false)
+	_frame()
+
+
+func after_test() -> void:
+	CommandQueue.clear()
+	UiScale.clear_override()
+
+
+## The plateau layer: the tanks' plateau and the one under the enemy buildings and the Headquarters.
+func _field() -> ReliefField:
+	var levels: PackedByteArray = PackedByteArray()
+	levels.resize(COLS * ROWS)
+	for row: int in ROWS:
+		for col: int in COLS:
+			var tanks: bool = col >= 8 and col <= 14 and row >= 2 and row <= 6
+			var base: bool = col >= 3 and col <= 18 and row >= 10 and row <= 16
+			levels[row * COLS + col] = MapRelief.HIGH if tanks or base else MapRelief.LOW
+	return ReliefField.make(levels, COLS, ROWS)
+
+
+func _lift_on() -> void:
+	_sort.set_relief(_field())
+	_frame()
+
+
+func _frame() -> void:
+	_units._process(0.0)
+	_buildings._process(0.0)
+
+
+func _tank(tile: Vector2i) -> int:
+	var snap: MatchSnapshot = _runner.snapshot
+	for row: int in snap.unit_count():
+		if snap.pos_x[row] / 1000 == tile.x and snap.pos_y[row] / 1000 == tile.y:
+			return row
+	return -1
+
+
+func _ground(row: int) -> Vector2:
+	var snap: MatchSnapshot = _runner.snapshot
+	return IsoProjection.ground_to_px(snap.pos_x[row], snap.pos_y[row])
+
+
+func test_a_map_without_relief_places_everything_where_it_was() -> void:
+	var row: int = _tank(TANK_HIGH)
+	var rig: UnitLayer.Rig = _units.rig(row) as UnitLayer.Rig
+	assert_vector(rig.position).is_equal(_ground(row))
+	assert_vector(rig.shift).is_equal(Vector2.ZERO)
+	assert_int(rig.lift).is_equal(0)
+	assert_int(rig.sprites[UnitLayer.SHADOW].z_index).is_equal(
+		WorldSort.Z_SHADOW - WorldSort.Z_SORT
+	)
+	assert_vector(rig.sprites[UnitLayer.HULL].position).is_equal(Vector2.ZERO)
+	var hq: int = _runner.snapshot.index_of(3)
+	assert_vector(_buildings.building(3).position).is_equal(_ground(hq))
+	(
+		assert_array(_units.get_children().filter(func(n: Node) -> bool: return n is Node2D))
+		. is_not_empty()
+	)
+
+
+func test_a_rig_on_a_plateau_stands_at_the_sort_point_with_its_sprites_lifted() -> void:
+	_lift_on()
+	var row: int = _tank(TANK_HIGH)
+	var rig: UnitLayer.Rig = _units.rig(row) as UnitLayer.Rig
+	assert_int(rig.lift).is_equal(LIFT)
+	assert_vector(rig.position).is_equal(_ground(row) + Vector2(0.0, PAD))
+	assert_vector(rig.shift).is_equal(Vector2(0.0, SHIFT))
+	for part: int in [UnitLayer.HULL, UnitLayer.SHADOW]:
+		assert_vector(rig.sprites[part].position).is_equal(Vector2(0.0, SHIFT))
+	if rig.sprites[UnitLayer.TURRET] != null:
+		var mount: Vector2 = rig.sprites[UnitLayer.TURRET].position - rig.shift
+		assert_float(mount.y).is_less(0.0)  # On the hull's mount, not at the ground point.
+	# The rig on low ground is untouched.
+	var low: UnitLayer.Rig = _units.rig(_tank(TANK_LOW)) as UnitLayer.Rig
+	assert_int(low.lift).is_equal(0)
+	assert_vector(low.sprites[UnitLayer.HULL].position).is_equal(Vector2.ZERO)
+
+
+func test_the_shadow_and_ring_of_a_lifted_rig_are_drawn_in_the_sorted_world() -> void:
+	_lift_on()
+	var row: int = _tank(TANK_HIGH)
+	var rig: UnitLayer.Rig = _units.rig(row) as UnitLayer.Rig
+	assert_int(rig.sprites[UnitLayer.SHADOW].z_index).is_equal(0)
+	_units.set_selected(PackedInt32Array([_runner.snapshot.unit_id[row]]))
+	assert_bool(rig.ring.z_as_relative).is_true()
+	assert_int(rig.ring.z_index).is_equal(0)
+	assert_vector(rig.ring.position).is_equal(rig.shift)
+	assert_int(rig.get_children().find(rig.ring)).is_less(
+		rig.get_children().find(rig.sprites[UnitLayer.HULL])
+	)
+	var low: UnitLayer.Rig = _units.rig(_tank(TANK_LOW)) as UnitLayer.Rig
+	_units.set_selected(PackedInt32Array([_runner.snapshot.unit_id[_tank(TANK_LOW)]]))
+	assert_bool(low.ring.z_as_relative).is_false()
+	assert_int(low.ring.z_index).is_equal(WorldSort.Z_RING)
+
+
+func test_a_rig_that_walks_off_the_plateau_comes_back_to_the_ground() -> void:
+	_lift_on()
+	var row: int = _tank(TANK_HIGH)
+	var rig: UnitLayer.Rig = _units.rig(row) as UnitLayer.Rig
+	var snap: MatchSnapshot = _runner.snapshot
+	for x: int in [8300, 7900, 7500]:  # Past the plateau's west edge at col 8.
+		snap.pos_x[row] = x
+		snap.prev_pos_x[row] = x
+		_frame()
+	assert_int(rig.lift).is_equal(0)
+	assert_vector(rig.position).is_equal(_ground(row))
+	assert_vector(rig.sprites[UnitLayer.HULL].position).is_equal(Vector2.ZERO)
+	assert_int(rig.sprites[UnitLayer.SHADOW].z_index).is_equal(
+		WorldSort.Z_SHADOW - WorldSort.Z_SORT
+	)
+
+
+func test_a_tap_and_a_pick_read_the_lifted_picture_of_the_rig() -> void:
+	var row: int = _tank(TANK_HIGH)
+	var id: int = _runner.snapshot.unit_id[row]
+	var flat: Vector2 = _units.tap_point(id)
+	var screen: Vector2 = _units.unit_screen_position(row)
+	_lift_on()
+	assert_vector(_units.tap_point(id)).is_equal(flat - Vector2(0.0, LIFT))
+	assert_vector(UnitPick.row_position(_units, _runner, _units._rigs, row)).is_equal(
+		_ground(row) - Vector2(0.0, LIFT)
+	)
+	assert_vector(_units.unit_screen_position(row)).is_not_equal(screen)
+
+
+func test_a_bar_stands_over_the_lifted_unit_and_building() -> void:
+	UiScale.set_override(UiProfiles.by_name(&"android_6in"))
+	var snap: MatchSnapshot = _runner.snapshot
+	var rows: Array[int] = [_tank(TANK_HIGH), snap.index_of(3)]
+	_units.sync_rows()
+	for row: int in rows:
+		snap.hp[row] -= 1
+	_units._note_hits(snap)
+	var tops: Array[float] = []
+	for lifted: bool in [false, true]:
+		if lifted:
+			_lift_on()
+		_bars._process(0.0)
+		for row: int in rows:
+			tops.append(_bar_top(row))
+	assert_float(tops[0]).is_not_equal(INF)
+	assert_float(tops[2]).is_equal_approx(tops[0] - LIFT, 0.01)
+	assert_float(tops[3]).is_equal_approx(tops[1] - LIFT, 0.01)
+
+
+## The y of the top of the bar of `row`, world px; INF for none.
+func _bar_top(row: int) -> float:
+	for index: int in _bars.bar_count():
+		if _bars.bar_row(index) == row:
+			return _bars.rect_at(_bars.bar_first_rect(index)).position.y
+	return INF
+
+
+func test_a_building_on_a_plateau_sorts_at_its_pad_and_draws_lifted_with_its_shadow() -> void:
+	var hq: int = _runner.snapshot.index_of(3)
+	var node: Node2D = _buildings.building(3)
+	var flat_y: float = node.position.y
+	var box: Rect2 = _buildings.frame_box(hq)
+	_lift_on()
+	assert_float(node.position.y).is_equal(flat_y + PAD)
+	assert_vector(node.get_node("Body").position).is_equal(Vector2(0.0, SHIFT))
+	assert_float(_buildings.frame_box(hq).position.y).is_equal_approx(box.position.y - LIFT, 0.001)
+	var shadow: Sprite2D = node.get_node_or_null("Shadow3") as Sprite2D
+	assert_object(shadow).is_not_null()
+	assert_int(node.get_children().find(shadow)).is_equal(0)
+	assert_vector(shadow.position).is_equal(Vector2(0.0, SHIFT))
+	assert_object(Rig.shadow(_buildings, 3)).is_null()  # No longer in the decal layer.
+	# A building on low ground is as it was.
+	var low: Node2D = _buildings.building(4)
+	assert_vector(low.get_node("Body").position).is_equal(Vector2.ZERO)
+	assert_object(Rig.shadow(_buildings, 4)).is_not_null()
+
+
+func test_a_building_is_lifted_once_the_relief_arrives_and_a_lifted_one_can_go() -> void:
+	_lift_on()
+	var node: Node2D = _buildings.building(3)
+	var y: float = node.position.y
+	_lift_on()  # The same relief again: nothing moves a second time.
+	assert_float(node.position.y).is_equal(y)
+	var snap: MatchSnapshot = _runner.snapshot
+	_buildings._drop(_buildings._entries[3], snap)  # The decal layer's guard: a child shadow frees.
+	assert_object(_buildings.building(3)).is_null()
+
+
+func test_a_remembered_building_is_lifted_with_its_picture_and_children() -> void:
+	var snap: MatchSnapshot = _runner.snapshot
+	var cell: int = Ghosts.centre_cell(snap, Vector2i(4, 12), 3, 3)
+	Ghosts.remember(snap, 1, [Ghosts.record(5, &"renew_hq", 2, cell)])
+	Rig.see(snap, 1, [])
+	_buildings._process(0.0)
+	_ghosts._process(0.0)
+	var ghost: Sprite2D = _ghosts.ghost(5)
+	assert_object(ghost).is_not_null()
+	var flat_position: Vector2 = ghost.position
+	var flat_offset: Vector2 = ghost.offset
+	var anim: Sprite2D = ghost.get_node("Anim") as Sprite2D
+	var redraws: int = _ghosts.redraw_count()
+	_sort.set_relief(_field())
+	_ghosts._process(0.0)
+	assert_int(_ghosts.redraw_count()).is_equal(redraws + 1)
+	ghost = _ghosts.ghost(5)
+	assert_vector(ghost.position).is_equal(flat_position + Vector2(0.0, PAD))
+	assert_vector(ghost.offset).is_equal_approx(
+		flat_offset + Vector2(0.0, SHIFT) / ghost.scale, Vector2.ONE * 0.001
+	)
+	anim = ghost.get_node("Anim") as Sprite2D
+	assert_vector(anim.position).is_equal_approx(
+		Vector2(0.0, SHIFT) / ghost.scale, Vector2.ONE * 0.001
+	)
+	_ghosts._process(0.0)  # A frame with nothing new redraws nothing.
+	assert_int(_ghosts.redraw_count()).is_equal(redraws + 1)
+
+
+func test_a_frame_of_lifted_rigs_makes_no_object() -> void:
+	_lift_on()
+	var snap: MatchSnapshot = _runner.snapshot
+	var row: int = _tank(TANK_HIGH)
+	_frame()
+	var objects: int = roundi(Performance.get_monitor(Performance.OBJECT_COUNT))
+	for step: int in 40:  # Across the plateau's edge and back, so the lift changes too.
+		snap.pos_x[row] = 7000 + step * 100
+		snap.prev_pos_x[row] = snap.pos_x[row]
+		_frame()
+	assert_int(roundi(Performance.get_monitor(Performance.OBJECT_COUNT))).is_equal(objects)
+
+
+func test_the_sorted_world_holds_the_relief_and_counts_each_one_it_is_given() -> void:
+	var sort: WorldSort = auto_free(WorldSort.new())
+	assert_bool(sort.relief.flat()).is_true()
+	assert_int(sort.relief_version).is_equal(0)
+	sort.set_relief(_field())
+	assert_bool(sort.relief.flat()).is_false()
+	assert_int(sort.relief.lift_at(10500, 4500)).is_equal(LIFT)
+	assert_int(sort.relief.lift_at(20500, 20500)).is_equal(0)
+	assert_int(sort.relief.lift_between(7000, 4500, 9000, 4500, 0.4)).is_equal(0)
+	assert_int(sort.relief.lift_between(7000, 4500, 9000, 4500, 0.75)).is_equal(LIFT)
+	assert_int(sort.relief_version).is_equal(1)
+	assert_bool(ReliefField.make(PackedByteArray(), COLS, ROWS).flat()).is_true()
