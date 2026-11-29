@@ -1531,3 +1531,7 @@ them. `MapGen.VERSION` 7. Built as designed, with the numbers below.
   woods cap: 534 cells outside, 71 maps, 960 grown, 752 woods. What is left is mostly rock beside a
   ramp frame or in a pocket whose room is woods past the cap; a landform or placement rule would
   close it, not a larger cap.
+- **Rock O3 over the plan's 100 (the lead, 2026-11-29, option A).** Rock O3 is pinned at 109 per
+  mille as its own constant because of the 2 x 2 blocks' square corners; round blobs only would
+  keep it near 65 but fix only 111 cells (1,039 left on 94 maps). A possible later polish: round
+  the grown 2 x 2 blocks with P694c's corner pass (option C). The 10 % woods cap stays.
