@@ -60,6 +60,8 @@ const REGION_FLASH: int = 2
 
 ## STYLE.md times in ms on the frame clock: the lifetime of each Kind, then the times inside it.
 const LIFETIME_MS: PackedInt32Array = [100, 120, 350, 600, 700]
+## SPIKE (FX1): the lifetimes in the changed look, where a hit's dust and a blast's smoke linger.
+const FX1_LIFETIME_MS: PackedInt32Array = [100, 120, 1600, 2600, 700]
 const FLASH_FULL_MS: int = 40  ## Alpha 1 up to here, then linear to 0 at the lifetime.
 const PUFF_FULL_MS: int = 150
 const PUFF_GROW_MS: int = 150  ## STYLE.md gives the growth no time: the span of full alpha.
@@ -176,6 +178,10 @@ var _line_color: PackedColorArray = PackedColorArray()
 var _quad_rect: PackedFloat32Array = PackedFloat32Array()
 var _quad_region: PackedInt32Array = PackedInt32Array()
 var _quad_alpha: PackedFloat32Array = PackedFloat32Array()
+var _quad_code: PackedByteArray = PackedByteArray()  ## SPIKE (FX1): `FxPaint.Code`, 0 the atlas.
+var _quad_t: PackedFloat32Array = PackedFloat32Array()
+var _quad_seed: PackedFloat32Array = PackedFloat32Array()
+var _paint: FxPaint = null
 var _lines: int = 0
 var _quads: int = 0
 var _drawn_lines: int = 0
@@ -187,6 +193,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	if FxLook.changed():
+		_paint = FxPaint.new(self)
 	get_viewport().size_changed.connect(_read_dp)
 	_read_dp()
 	if runner != null:
@@ -210,7 +218,7 @@ func active_count() -> int:
 		return 0
 	var alive: int = 0
 	for slot: int in _count:
-		if now - _born[slot] < LIFETIME_MS[_kind[slot]]:
+		if now - _born[slot] < _life(_kind[slot]):
 			alive += 1
 	return alive
 
@@ -278,9 +286,12 @@ func _make_ring() -> void:
 	_line_points.resize(_size * 8)  # Two lines of four numbers for each slot.
 	_line_width.resize(_size * 2)
 	_line_color.resize(_size * 2)
-	_quad_rect.resize(_size * 4)
-	_quad_region.resize(_size)
-	_quad_alpha.resize(_size)
+	_quad_rect.resize(_size * 8)  # SPIKE (FX1): two quads a slot in the changed look.
+	_quad_region.resize(_size * 2)
+	_quad_alpha.resize(_size * 2)
+	_quad_code.resize(_size * 2)
+	_quad_t.resize(_size * 2)
+	_quad_seed.resize(_size * 2)
 	_empty()
 
 
@@ -461,6 +472,9 @@ func _add_impact(snap: MatchSnapshot, at: int, now: int) -> void:
 	)
 	var landing: Vector2 = _lifted(Vector2(events[at + 2], events[at + 3]), lift)
 	_push(Kind.PUFF, now, landing, Vector2.ZERO, puff_px.get(weapon_id, PUFF_DEFAULT_PX))
+	if _paint != null and decals != null:  # SPIKE (FX1): the shell leaves a scorch.
+		var ground: Vector2 = _lifted(Vector2(events[at + 2], events[at + 3]), 0.0)
+		decals.add_scorch(ground, 420)
 
 
 ## [DIED, unit id, x, y, type index, owner, DIED flag, 0]: a burst for a vehicle (any armour but
@@ -525,7 +539,7 @@ func _push(kind: int, now: int, from: Vector2, to: Vector2, size: float) -> void
 	_geo[at + 2] = to.x
 	_geo[at + 3] = to.y
 	_geo[at + 4] = size
-	_live_until = maxi(_live_until, now + LIFETIME_MS[kind])
+	_live_until = maxi(_live_until, now + _life(kind))
 
 
 ## Plans the lines and the quads of the frame from the ring, oldest effect first so a newer one
@@ -546,7 +560,7 @@ func _plan() -> void:
 	for _step: int in _count:
 		var kind: int = _kind[slot]
 		var age: int = maxi(now - _born[slot], 0)
-		if age < LIFETIME_MS[kind]:
+		if age < _life(kind):
 			_plan_effect(slot, kind, age, unit)
 		slot += 1
 		if slot == _size:
@@ -569,6 +583,8 @@ func _plan_effect(slot: int, kind: int, age: int, unit: float) -> void:
 	elif kind == Kind.FLASH:
 		var alpha: float = hold_then_fade(age, FLASH_FULL_MS, LIFETIME_MS[Kind.FLASH])
 		_add_quad(REGION_FLASH, x, y, size, alpha)
+	elif _paint != null and (kind == Kind.PUFF or kind == Kind.BURST):
+		_plan_fx1(slot, kind, age, x, y, size)
 	elif kind == Kind.PUFF:
 		var grow: float = FeedbackStyle.ease_out(float(age) / float(PUFF_GROW_MS))
 		var alpha: float = hold_then_fade(age, PUFF_FULL_MS, LIFETIME_MS[Kind.PUFF])
@@ -580,6 +596,31 @@ func _plan_effect(slot: int, kind: int, age: int, unit: float) -> void:
 	else:
 		var left: float = 1.0 - float(age) / float(LIFETIME_MS[Kind.FADE])
 		_add_quad(REGION_PUFF, x, y, size, FADE_ALPHA * left)
+
+
+## SPIKE (FX1): a hit or a blast in the changed look: a fireball over its first part, under a
+## cloud (dust for a shell's hit, dark smoke for a blast) that swells, rises and thins out.
+func _plan_fx1(slot: int, kind: int, age: int, x: float, y: float, size: float) -> void:
+	var t: float = float(age) / float(_life(kind))
+	var seed: float = float((slot * 11) % 32) / 32.0
+	var fire_span: float = 0.22 if kind == Kind.PUFF else 0.3
+	var cloud: int = FxPaint.Code.DUST if kind == Kind.PUFF else FxPaint.Code.SOOT
+	var grow: float = 0.6 + 0.6 * sqrt(t)
+	var rise: float = size * 0.35 * t
+	_add_quad(REGION_PUFF, x, y - rise, size * grow, 0.75 * (1.0 - t) * minf(1.0, t * 12.0 + 0.3))
+	_quad_code[_quads - 1] = cloud
+	_quad_t[_quads - 1] = t
+	_quad_seed[_quads - 1] = seed
+	if t < fire_span:
+		var heat: float = t / fire_span
+		_add_quad(REGION_BURST, x, y, size * (0.6 + 0.35 * heat), pow(1.0 - heat, 1.5))
+		_quad_code[_quads - 1] = FxPaint.Code.BLAST
+		_quad_t[_quads - 1] = heat
+		_quad_seed[_quads - 1] = seed
+
+
+func _life(kind: int) -> int:
+	return FX1_LIFETIME_MS[kind] if _paint != null else LIFETIME_MS[kind]
 
 
 func _add_line(x: float, y: float, end_x: float, end_y: float, width: float, color: Color) -> void:
@@ -602,6 +643,7 @@ func _add_quad(region: int, x: float, y: float, size: float, alpha: float) -> vo
 	_quad_rect[at + 3] = size
 	_quad_region[_quads] = region
 	_quad_alpha[_quads] = alpha
+	_quad_code[_quads] = 0
 	_quads += 1
 
 
@@ -611,7 +653,18 @@ func _draw() -> void:
 	for index: int in _lines:
 		draw_line(line_from(index), line_to(index), line_color(index), line_width(index), true)
 		_drawn_lines += 1
+	if _paint != null:
+		_paint.begin(float(clock.call()))
 	for index: int in _quads:
+		if _quad_code[index] > 0:
+			_paint.quad(
+				_quad_code[index],
+				quad_rect(index),
+				_quad_t[index],
+				_quad_seed[index],
+				_quad_alpha[index]
+			)
+			continue
 		var tint: Color = Color(1.0, 1.0, 1.0, _quad_alpha[index])
 		draw_texture_rect_region(ATLAS, quad_rect(index), quad_region(index), tint)
 		_drawn_quads += 1

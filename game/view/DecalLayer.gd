@@ -17,7 +17,17 @@ const CRATER_ART: String = "res://assets/art/svg/decals/crater.svg"
 ## The radius of the ground circle that the crater art draws, milli-tiles (STYLE.md "Fields").
 const CRATER_ART_RADIUS_MILLI: int = 1500
 
+## SPIKE (FX1): the baked crater and shell scorch of the changed look, and the radius (milli-tiles)
+## at which each picture's ground fades out; the bake's art px are two per world px.
+const FX1_CRATER: String = "res://assets/art/fx1_spike/fx1_crater.png"
+const FX1_SCORCH: String = "res://assets/art/fx1_spike/fx1_scorch.png"
+const FX1_CRATER_EDGE_MILLI: float = 1080.0
+const FX1_SCORCH_EDGE_MILLI: float = 360.0
+const FX1_SCORCH_CAP: int = 48
+
 var crater_texture: Texture2D = null  ## Null: no crater art, so `add_crater` draws nothing.
+var _scorch_texture: Texture2D = null
+var _scorches: Node2D = null
 
 var _shadows: Node2D = Node2D.new()
 var _craters: Node2D = Node2D.new()
@@ -32,6 +42,13 @@ func _init() -> void:
 	add_child(_shadows)
 	add_child(_craters)
 	crater_texture = crater_art()
+	if FxLook.changed():
+		crater_texture = load(FX1_CRATER) as Texture2D
+		_scorch_texture = load(FX1_SCORCH) as Texture2D
+		_scorches = Node2D.new()
+		_scorches.name = "Scorches"
+		add_child(_scorches)
+		move_child(_scorches, _craters.get_index())
 
 
 ## The crater art (`CRATER_ART`), null when it is not in the project. `MineLayer`'s scorch is it.
@@ -69,6 +86,8 @@ func add_crater(at: Vector2, radius_milli: int, lift: int = 0, world: Node2D = n
 	crater.texture = crater_texture
 	crater.position = at
 	crater.scale = Vector2.ONE * (float(radius_milli) / CRATER_ART_RADIUS_MILLI)
+	if _scorch_texture != null:  # SPIKE (FX1): the bake's edge, a little past the given radius.
+		crater.scale = Vector2.ONE * (0.5 * 1.2 * float(radius_milli) / FX1_CRATER_EDGE_MILLI)
 	if lift <= 0 or world == null:
 		_craters.add_child(crater)
 		return true
@@ -81,6 +100,23 @@ func add_crater(at: Vector2, radius_milli: int, lift: int = 0, world: Node2D = n
 	crater.offset.y = -key / crater.scale.y
 	_lifted_holder(world).add_child(crater)
 	return true
+
+
+## SPIKE (FX1): a shell's scorch of ground radius `radius_milli` at the world px `at`; the oldest
+## of `FX1_SCORCH_CAP` is reused. Nothing without the changed look.
+func add_scorch(at: Vector2, radius_milli: int) -> void:
+	if _scorch_texture == null:
+		return
+	var mark: Sprite2D = null
+	if _scorches.get_child_count() >= FX1_SCORCH_CAP:
+		mark = _scorches.get_child(0) as Sprite2D
+		_scorches.move_child(mark, -1)
+	else:
+		mark = Sprite2D.new()
+		mark.texture = _scorch_texture
+		_scorches.add_child(mark)
+	mark.position = at
+	mark.scale = Vector2.ONE * (0.5 * float(radius_milli) / FX1_SCORCH_EDGE_MILLI)
 
 
 ## The y-sorted node in `world` that holds the lifted craters, made on first use.
@@ -114,7 +150,9 @@ func clear() -> void:
 		for child: Node in _lifted.get_children():
 			_lifted.remove_child(child)
 			child.queue_free()
-	for node: Node2D in [_shadows, _craters]:
+	for node: Node2D in [_shadows, _craters, _scorches]:
+		if node == null:
+			continue
 		for child: Node in node.get_children():
 			node.remove_child(child)
 			child.queue_free()

@@ -1,3 +1,4 @@
+# gdlint: disable=max-public-methods
 class_name FxRing
 extends RefCounted
 ## A ring of puffs in packed arrays (ADR 0029 section 6, plan P148): the damage ring of `AirFx`,
@@ -16,6 +17,8 @@ const FLAME: int = 2
 const PASSES: int = 3
 
 static var _draws: int = 0  ## Calls of `draw` so far, over all rings: the order they ran in.
+## SPIKE (FX1): where the kinds with an `FxPaint` code go while `FxLook` changes the look.
+static var painter: FxPaint = null
 
 var _size: int = 0
 var _head: int = 0
@@ -30,6 +33,7 @@ var _frames: PackedInt32Array = PackedInt32Array()
 var _anchors: PackedVector2Array = PackedVector2Array()
 var _mirror: PackedByteArray = PackedByteArray()
 var _pass: PackedByteArray = PackedByteArray()  ## The pass each kind is drawn in.
+var _code: PackedByteArray = PackedByteArray()  ## SPIKE (FX1): each kind's `FxPaint.Code`.
 # The styles: sprite kind, life ms, rise and drift px, growth from and to, alpha, hold ms.
 var _s_kind: PackedInt32Array = PackedInt32Array()
 var _s_life: PackedFloat32Array = PackedFloat32Array()
@@ -51,6 +55,7 @@ var _q_kind: PackedByteArray = PackedByteArray()
 var _q_frame: PackedByteArray = PackedByteArray()
 var _q_flip: PackedByteArray = PackedByteArray()
 var _q_alpha: PackedFloat32Array = PackedFloat32Array()
+var _q_t: PackedFloat32Array = PackedFloat32Array()
 
 
 ## Takes the sprite `kinds` (names of `LifeRegions`) the ring draws and `styles` styles.
@@ -61,6 +66,7 @@ func setup(kinds: Array[StringName], styles: int) -> void:
 		_anchors.append(LifeRegions.ANCHOR[kind])
 		_mirror.append(1 if LifeRegions.mirrorable(kind) else 0)
 		_pass.append(FLAME)
+		_code.append(0)
 		for frame: int in LifeRegions.FRAMES[kind]:
 			_regions.append(Rect2(LifeRegions.region(kind, frame)))
 	_s_life.resize(styles)
@@ -76,6 +82,11 @@ func setup(kinds: Array[StringName], styles: int) -> void:
 ## Kind `kind` (an index of `setup`'s list) is drawn in pass `pass_of`.
 func set_pass(kind: int, pass_of: int) -> void:
 	_pass[kind] = pass_of
+
+
+## SPIKE (FX1): kind `kind` is painted as `FxPaint` code `code` while the look is changed.
+func set_code(kind: int, code: int) -> void:
+	_code[kind] = code
 
 
 ## Style `style` is sprite `kind`; a puff lives `life_ms`, rises `rise` px and drifts east `drift`
@@ -120,6 +131,7 @@ func _resize(slots: int) -> void:
 	_q_frame.resize(slots)
 	_q_flip.resize(slots)
 	_q_alpha.resize(slots)
+	_q_t.resize(slots)
 	clear()
 
 
@@ -206,6 +218,7 @@ func plan(now_ms: float) -> void:
 		if hold > 0.0:
 			fade = clampf((span - age) / maxf(span - hold, 1.0), 0.0, 1.0)
 		_q_alpha[_quads] = _s_alpha[style] * fade
+		_q_t[_quads] = t
 		_quads += 1
 
 
@@ -220,6 +233,11 @@ func draw(item: CanvasItem, atlas: Texture2D, pass_of: int) -> void:
 		if _pass[_q_kind[index]] != pass_of:
 			continue
 		var rect: Rect2 = quad_rect(index)
+		var code: int = _code[_q_kind[index]]
+		if code > 0 and painter != null:
+			var seed: float = float((_q_frame[index] * 7 + index * 13) % 32) / 32.0
+			painter.quad(code, rect, _q_t[index], seed, _q_alpha[index])
+			continue
 		var color: Color = Color(1.0, 1.0, 1.0, _q_alpha[index])
 		var region: Rect2 = _regions[_first[_q_kind[index]] + _q_frame[index]]
 		painted += 1

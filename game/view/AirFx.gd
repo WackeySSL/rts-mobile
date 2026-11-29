@@ -90,6 +90,8 @@ var _hit: HitFx = HitFx.new()
 var _collapse: CollapseFx = CollapseFx.new()
 var _puff: PuffFx = PuffFx.new()
 var _rings: Array[FxRing] = [_dmg.ring, _hit.ring, _collapse.ring, _puff.ring]
+var _paint: FxPaint = null  ## SPIKE (FX1): the changed look's painter, null for today's.
+var _paint_ms: float = 0.0
 var _ring_quads: int = 0  ## Quads of the rings' plans.
 var _size: int = 0  ## Slots in the ring (`life.emitter_slots` when it was made).
 var _head: int = 0
@@ -128,6 +130,19 @@ func _ready() -> void:
 			_regions.append(Rect2(LifeRegions.region(sprite, frame)))
 	_emit_ms.resize(EMITTERS.size())
 	_life_ms.resize(EMITTERS.size())
+	if FxLook.changed():  # SPIKE (FX1)
+		_paint = FxPaint.new(self)
+		var dmg: FxRing = _dmg.ring
+		dmg.set_code(DamageFx.K_SMOKE, FxPaint.Code.SMOKE)
+		dmg.set_code(DamageFx.K_SOOT, FxPaint.Code.SOOT)
+		dmg.set_code(DamageFx.K_FIRE, FxPaint.Code.FIRE)
+		dmg.set_code(DamageFx.K_JET, FxPaint.Code.FIRE)
+		dmg.set_code(DamageFx.K_GLOW, FxPaint.Code.GLOW)
+		dmg.set_code(DamageFx.K_EXHAUST, FxPaint.Code.SMOKE)
+		_collapse.ring.set_code(CollapseFx.K_FIRE, FxPaint.Code.FIRE)
+		_collapse.ring.set_code(CollapseFx.K_DUST, FxPaint.Code.DUST)
+		_puff.ring.set_code(PuffFx.K_PUFF, FxPaint.Code.SMOKE)
+		_puff.ring.set_code(PuffFx.K_EXHAUST, FxPaint.Code.SMOKE)
 	if building_layer != null:  # The layer starts the collapse puffs and the crater smoke here.
 		building_layer.collapse().air = self
 	if runner != null:
@@ -150,6 +165,7 @@ func _process(_delta: float) -> void:
 		_plan(snap)
 	_ring_quads = 0
 	var now_ms: float = LifeClock.ms(snap, minf(runner.alpha(), MAX_PLAN_ALPHA))
+	_paint_ms = now_ms
 	for ring: FxRing in _rings:
 		ring.plan(now_ms)
 		_ring_quads += ring.quad_count()
@@ -159,6 +175,9 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	_drawn_quads = _quads
+	if _paint != null:
+		_paint.begin(_paint_ms)
+		FxRing.painter = _paint
 	for ring: FxRing in _rings:  # The glow pass, under every other quad.
 		ring.draw(self, _atlas, FxRing.GLOW)
 	var mirrored: bool = false
@@ -181,6 +200,7 @@ func _draw() -> void:
 	for pass_of: int in range(FxRing.CLOUD, FxRing.PASSES):  # Clouds, then the flames over them.
 		for ring: FxRing in _rings:
 			ring.draw(self, _atlas, pass_of)
+	FxRing.painter = null
 
 
 ## The damage particles (a test hook); their ring is the first of `_rings`.
