@@ -177,3 +177,41 @@ func test_growth_cuts_no_walkable_cell_off_the_starts_on_generated_maps() -> voi
 		assert_bool(MapSym.is_symmetric(grown.ground, size, size, preset.symmetry)).is_true()
 		checked += 1 if grown.grown > 0 else 0
 	assert_int(checked).is_greater(0)
+
+
+func test_growth_that_would_cut_a_one_wide_way_is_refused() -> void:
+	var preset: MapGenPresetDef = _preset("kestrel_flats", MapRelief.SYM_HALF_TURN)
+	var r: MapGen.Result = _pocket_map(preset)
+	r.ground[9 * 24 + 12] = MapFeatures.GRASS
+	r.ground[11 * 24 + 12] = MapFeatures.GRASS
+	r.ground[14 * 24 + 11] = MapFeatures.GRASS
+	# Houses above row 8, water at row 10: rows 8 and 9 are all the room there is, and the tip
+	# stands at (12, 8), so any block must cover (12, 9), a cell between two walkable neighbours.
+	for y: int in 8:
+		for x: int in 24:
+			MapSym.set_byte(r.ground, 24, 24, preset.symmetry, x, y, MapFeatures.HOUSE)
+	for x: int in 24:
+		MapSym.set_byte(r.ground, 24, 24, preset.symmetry, x, 10, MapFeatures.WATER)
+		MapSym.set_byte(r.water, 24, 24, preset.symmetry, x, 10, 1)
+	MapSym.set_byte(r.ground, 24, 24, preset.symmetry, 12, 8, MapFeatures.ROCK)
+	_repair(r, preset)
+	assert_int(r.grown).is_equal(0)
+	assert_int(r.ground[9 * 24 + 12]).is_equal(MapFeatures.GRASS)
+	assert_int(r.outline_misses).is_greater(0)
+
+
+func test_growth_stops_at_the_most_cells_it_may_add() -> void:
+	var preset: MapGenPresetDef = _preset("kestrel_flats", MapRelief.SYM_HALF_TURN)
+	preset.outline = _def().duplicate()
+	preset.outline.grow_cells_max = 1
+	var r: MapGen.Result = _pocket_map(preset)
+	MapSym.set_byte(r.ground, 24, 24, preset.symmetry, 6, 5, MapFeatures.ROCK)
+	_repair(r, preset)
+	# The first tip grew (at least 4 cells, and its mirror); the second is left a miss.
+	assert_int(r.grown).is_greater_equal(8)
+	assert_int(r.outline_misses).is_greater(0)
+	var free: MapGen.Result = _pocket_map(_preset("kestrel_flats", MapRelief.SYM_HALF_TURN))
+	MapSym.set_byte(free.ground, 24, 24, preset.symmetry, 6, 5, MapFeatures.ROCK)
+	_repair(free, _preset("kestrel_flats", MapRelief.SYM_HALF_TURN))
+	assert_int(free.outline_misses).is_equal(0)
+	assert_int(free.grown).is_greater(r.grown)
