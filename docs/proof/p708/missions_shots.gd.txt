@@ -1,0 +1,75 @@
+extends Node
+## Developer tool (plan row P708, proof only, never on the PR branch): PNG shots of the Missions
+## screen on a FIXTURE catalog of 6 + 6 placeholder missions (titles from text_en.tres), at a
+## phone browser of 915x412 CSS px at device scale 2, landscape and portrait:
+##   xvfb-run -a godot --rendering-driver opengl3 --path . res://scenes/dev/missions_shots.tscn \
+##     -- --out=<dir>
+
+const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
+const SAVE_SCRIPT: String = "res://game/meta/save_service.gd"
+const SERVICE_SCRIPT: String = "res://game/meta/progression_service.gd"
+const FIXTURE: String = "res://tests/meta/support/mission_fixture.gd"
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	print("shots: start")
+	var out: String = "/tmp"
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--out="):
+			out = arg.trim_prefix("--out=")
+	var dir: String = "user://missions_shots"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var save: Node = (load(SAVE_SCRIPT) as GDScript).new()
+	save.call("set_path_override", dir.path_join("save.cfg"))
+	get_tree().root.add_child(save)
+	var progression: Node = (load(SERVICE_SCRIPT) as GDScript).new()
+	get_tree().root.add_child(progression)
+	progression.call("bind", save, null, null, (load(FIXTURE) as GDScript).call("catalog", 6))
+	var book: MissionBook = progression.get("missions")
+	var progress: MissionProgress = book.progress()
+	progress.record_win(&"c1m1", 3, 1000, 0, 0)
+	progress.record_win(&"c1m2", 2, 1000, 0, 0)
+	progress.record_win(&"c2m1", 1, 1000, 0, 0)
+	save.call("set_section", MissionProgress.SECTION, progress.to_section())
+	var shapes: Array = [
+		["landscape", Vector2i(1830, 824)],
+		["portrait", Vector2i(824, 1830)],
+	]
+	for shape: Array in shapes:
+		var size: Vector2i = shape[1]
+		var stretch: float = minf(
+			float(size.x) / (1280.0 if size.x > size.y else 720.0),
+			float(size.y) / (720.0 if size.x > size.y else 1280.0)
+		)
+		UiScale.set_override(UiMetrics.create("Web", 192, 2.0, stretch, size, Rect2i()))
+		get_tree().root.size = size
+		DisplayServer.window_set_size(size)
+		for side: StringName in MissionDef.SIDES:
+			await _frames(4)
+			var menu: Control = (load(MENU_SCENE) as PackedScene).instantiate()
+			get_tree().root.add_child(menu)
+			var stack: MenuStack = menu.get_node("MenuStack") as MenuStack
+			stack.slide_ms = 0
+			stack.push(MainMenu.new())
+			var screen: MissionsScreen = MissionsScreen.new()
+			screen.progression = progression
+			stack.push(screen)
+			screen.pick_side(side)
+			print("shots: pushed ", side)
+			await _frames(12)
+			var image: Image = get_tree().root.get_texture().get_image()
+			var path: String = out.path_join("p708_%s_%s.png" % [shape[0], side])
+			image.save_png(path)
+			print("shot ", path, " ", image.get_size())
+			get_tree().root.remove_child(menu)
+			menu.free()
+	get_tree().quit()
+
+
+func _frames(count: int) -> void:
+	for _i: int in count:
+		await get_tree().process_frame
