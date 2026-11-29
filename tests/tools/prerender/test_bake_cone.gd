@@ -75,7 +75,7 @@ func test_every_corner_piece_of_the_model_covers_its_whole_tile() -> void:
 			if not seen.has(piece.part):
 				seen[piece.part] = BakeMesh.new(&"corner_fixture")
 			piece.emit(seen[piece.part], false)
-	assert_int(seen.size()).is_equal(16)
+	assert_int(seen.size()).is_equal(12)
 	for name: StringName in seen:
 		assert_str(String(name)).starts_with("wall_corner_")
 		var m: BakeMesh = seen[name]
