@@ -324,7 +324,11 @@ static func _unload(world: World, carrier_id: int, percent: int) -> void:
 	var tile_x: int = home % cols
 	var tile_y: int = home / cols
 	var turns: int = Buildings.facing(
-		world.map_cols, world.map_rows, world.pos_x[carrier], world.pos_y[carrier]
+		world.map_cols,
+		world.map_rows,
+		world.pos_x[carrier],
+		world.pos_y[carrier],
+		world.map_symmetry
 	)
 	var lines: int = world.map_rows
 	var reach: int = world.unload_reach_tiles

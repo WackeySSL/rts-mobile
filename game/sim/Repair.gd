@@ -254,7 +254,11 @@ static func _spread(world: World, rows: PackedInt32Array, building: int) -> void
 	var length: int = ProductionSpawn.ring_length(size)
 	var shift: int = (
 		Buildings.facing(
-			world.map_cols, world.map_rows, world.pos_x[building], world.pos_y[building]
+			world.map_cols,
+			world.map_rows,
+			world.pos_x[building],
+			world.pos_y[building],
+			world.map_symmetry
 		)
 		* length
 		/ 4
