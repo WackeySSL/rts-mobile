@@ -103,6 +103,13 @@ static func _png(
 	return BakeCard.resized(image, size)
 
 
+## A pre-rendered card (`item_<id>.png`, 128 px) at the HUD strip's `ART_SCALE`, as the SVG cards.
+static func _icon_png(path: String) -> Image:
+	var image: Image = IsoAtlas.read_png(path)
+	var size: Vector2i = Vector2i((Vector2(image.get_size()) * ART_SCALE).round())
+	return BakeCard.resized(image, size)
+
+
 static func _raster(text: String, scale: float) -> Image:
 	var image: Image = Image.new()
 	image.load_svg_from_string(text, scale)
@@ -378,9 +385,12 @@ static func sheet(b: SameSceneBands) -> Image:
 		paths.append(index.sheet(StringName(id)).icon)
 	paths.append_array(b.glyphs)
 	for at: int in paths.size():
-		hud.append(
-			[_raster(IsoAtlas.read_text(paths[at]), ART_SCALE), Vector2i(at * (64 + GAP), 0)]
+		var icon: Image = (
+			_icon_png(paths[at])
+			if paths[at].ends_with(".png")
+			else _raster(IsoAtlas.read_text(paths[at]), ART_SCALE)
 		)
+		hud.append([icon, Vector2i(at * (64 + GAP), 0)])
 	var strip: Image = _canvas(hud, Color(0.12, 0.13, 0.15))
 	var full: Image = Image.create_empty(
 		maxi(picture.get_width(), strip.get_width()),

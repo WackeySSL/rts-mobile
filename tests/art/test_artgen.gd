@@ -145,17 +145,20 @@ func test_vehicles_have_16_directions_squads_8_and_a_turret_or_head_16() -> void
 		var model: ArtModel = load(path) as ArtModel
 		var expected: Dictionary[StringName, int] = {&"veh": 16, &"inf": 8, &"bld": 1}
 		var frames: int = 0
+		# An id the pre-render owns has PNG frames and no generated SVG (ADR 0053 section 5).
+		var svg: bool = not ArtGen.owned(model.art_id)
 		for dir: int in model.directions(&"hull"):
-			(
-				assert_bool(_fresh.has(ArtGen.frame_path(model, &"hull", dir)))
-				. override_failure_message(path)
-				. is_true()
-			)
-			(
-				assert_bool(_fresh.has(ArtGen.frame_path(model, ArtModel.SHADOW, dir)))
-				. override_failure_message(path + " shadow")
-				. is_true()
-			)
+			if svg:
+				(
+					assert_bool(_fresh.has(ArtGen.frame_path(model, &"hull", dir)))
+					. override_failure_message(path)
+					. is_true()
+				)
+				(
+					assert_bool(_fresh.has(ArtGen.frame_path(model, ArtModel.SHADOW, dir)))
+					. override_failure_message(path + " shadow")
+					. is_true()
+				)
 			frames += 1
 		assert_int(frames).override_failure_message(path).is_equal(expected[model.category])
 		if model.category == &"inf":
@@ -268,6 +271,8 @@ func test_a_part_has_one_canvas_in_every_direction_and_a_building_is_anchored_at
 					var file: String = ArtGen.frame_path(
 						model, part, dir, frame if model.frames(part) > 1 else -1
 					)
+					if ArtGen.owned(model.art_id):
+						continue  # PNG frames, no generated SVG (ADR 0053 section 5)
 					assert_bool(_fresh.has(file)).override_failure_message(file).is_true()
 					var root: String = _fresh[file].split("\n")[1]
 					assert_int(_attribute(root, "width")).override_failure_message(file).is_equal(
@@ -370,6 +375,8 @@ func test_no_colour_but_the_sentinel_triad_is_in_the_key_band() -> void:
 	# Every type has a team zone somewhere in its frames.
 	for path: String in ArtGen.model_paths():
 		var model: ArtModel = load(path) as ArtModel
+		if ArtGen.owned(model.art_id):
+			continue  # Its key is in the PNG frames (ADR 0053 section 5; test_bake_card, the twin).
 		var zone: bool = false
 		for part: StringName in model.parts():
 			for dir: int in model.directions(part):

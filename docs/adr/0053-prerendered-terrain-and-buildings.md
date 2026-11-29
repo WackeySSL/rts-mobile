@@ -874,6 +874,31 @@ and KRITISK.**
   | `fossil_space` | 2.88 / 13 / 1.1 % | 2.63 / 12 / 0.4 % | 1.56 / 7 / 0 | 1.68 / 8 / 0 |
   | `fossil_strike` | 3.05 / 11 / 0.5 % | 3.32 / 13 / 1.1 % | 1.79 / 6 / 0 | 1.38 / 5 / 0 |
 
+**Implementation note (P644d, 2026-11-29): the Ironward 3x3 buildings in the game, and their cards.**
+- **Approved by Michael 2026-11-29**: the six buildings in the game (both players, intact and below
+  a third of health, zoom 1 and 2, both orientations) and the PNG cards beside the SVG cards
+  (shots on `claude/p644d-shots`).
+- `tools/prerender/owned.tres` lists the six ids of P644b and P644c (`headquarters`, `refinery`,
+  `vehicle_factory`, `fossil_airfield`, `fossil_space`, `fossil_strike`). `gen-art.sh` rewrote
+  their sheets only (`png = true`, `.png` frame and card paths). Their frames were published with
+  `prerender.sh --publish` from the merged detail data on the pinned image: byte-identical to the
+  bakes Michael approved. Their SVG frames, cards and imports are deleted;
+  `ArtManifest.svg_leftovers` names any that come back, and the manifest test runs it.
+- The publish step writes a "Keep File" `.import` beside each building frame (frames are read as
+  bytes at match start, as the SVG frames are); kit tiles keep Godot's lossless texture import.
+- **Cards** (`BakeCard.gd`, `prerender.sh --card --sheet RES`; the lead's call, keep today's look):
+  the SVG card's plate, grid and faction corner (`ArtIcon.plate`, one writer of that look) with the
+  posted shadow, hull and anim frame 0 laid at their sheet origins (the moving part at rest, as
+  `ArtIcon.card` draws it), the key recoloured to the faction's fixed colour through the twin,
+  fitted to `ArtIcon.FIT_PX` with Lanczos on premultiplied alpha, centred. CPU only, headless: the
+  sources of its manifest line are the sheet and those frames, and `--check` re-makes it. The twin
+  leaves under 0.1 % of a card in the key band (about one team pixel, on edge texels).
+- The game's card readers (`CommandBar`, `BuildButton`, `BuildSidebar`, `StrikeControls`) take
+  `CommandBar.card_art(type_id)`: the `.png` where one ships, else the SVG. The game does not read
+  `owned.tres` (`tools/` is not exported).
+- `SameScene` reads a pre-rendered sheet's frames as PNG, recoloured to the player's mid through
+  the twin, so the same-scene sheet and audit show the shipped buildings.
+
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
   - The manifest and budgets (§5, §7).

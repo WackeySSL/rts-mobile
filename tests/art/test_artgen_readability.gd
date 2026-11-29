@@ -38,6 +38,8 @@ func before() -> void:
 func test_every_frame_is_a_picture_of_the_size_its_canvas_says() -> void:
 	for path: String in ArtGen.model_paths():
 		var model: ArtModel = load(path) as ArtModel
+		if ArtGen.owned(model.art_id):
+			continue  # PNG frames, sized by test_prerender_manifest (ADR 0053 section 5).
 		var layouts: Dictionary[StringName, ArtGen.Layout] = ArtGen.layouts(model)
 		for part: StringName in layouts:
 			for dir: int in model.directions(part):
@@ -59,6 +61,8 @@ func test_every_frame_is_a_picture_of_the_size_its_canvas_says() -> void:
 func test_the_default_view_of_every_type_has_a_team_share_in_its_band() -> void:
 	for path: String in ArtGen.model_paths():
 		var model: ArtModel = load(path) as ArtModel
+		if ArtGen.owned(model.art_id):
+			continue  # Its TEAM_SHARE is the PNG gate of ADR 0053's P644b note, by `coverage`.
 		var share: float = Pictures.model_share(model, _default_picture(model))
 		var band: Vector2 = Pictures.model_band(model, false, TEAM_SHARE)
 		(
@@ -109,6 +113,8 @@ func test_a_nordvaern_and_a_facet_model_of_one_role_read_apart_by_shape() -> voi
 			)
 			if first.detail < 2 or second.detail < 2:
 				continue
+			if ArtGen.owned(first.art_id) or ArtGen.owned(second.art_id):
+				continue  # No SVG of a pre-rendered building to mask (ADR 0053 section 5).
 			for dir: int in PAIR_DIRS:
 				var overlap: float = Pictures.overlap(
 					Pictures.mask_32(_picture(first, dir)), Pictures.mask_32(_picture(second, dir))
@@ -170,7 +176,10 @@ func _share(picture: Image, hexes: Array) -> float:
 
 func test_the_default_view_of_every_type_is_identifiable_at_32_px_in_greyscale() -> void:
 	for path: String in ArtGen.model_paths():
-		_assert_identifiable(path, _default_picture(load(path) as ArtModel))
+		var model: ArtModel = load(path) as ArtModel
+		if ArtGen.owned(model.art_id):
+			continue  # A PNG building: the same-scene audit's 32 px spread (ADR 0053 section 8).
+		_assert_identifiable(path, _default_picture(model))
 
 
 ## A pose frame is as identifiable as the standing figure (plan row P139): the legs and the head

@@ -164,8 +164,11 @@ func test_the_damage_changes_only_the_patches_the_body_shadow_and_card_are_as_be
 			)
 		)
 		plain.anim_kritisk = &""
-		var with: Dictionary[String, String] = ArtGen.build(model)
-		var without: Dictionary[String, String] = ArtGen.build(plain)
+		# The model's own SVG, also for an id the pre-render owns (ADR 0053 section 5): its bake
+		# builds the same damage primitives.
+		var none: PackedStringArray = PackedStringArray()
+		var with: Dictionary[String, String] = ArtGen.build(model, none)
+		var without: Dictionary[String, String] = ArtGen.build(plain, none)
 		for path: String in [
 			ArtGen.frame_path(model, &"hull", -1),
 			ArtGen.frame_path(model, ArtModel.SHADOW, -1),
