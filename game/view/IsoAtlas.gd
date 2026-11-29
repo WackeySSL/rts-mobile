@@ -46,6 +46,8 @@ const MIN_SCALE: float = 0.25
 ## path and not through the index; the file may not exist yet (row P160), and then there is none.
 const NEUTRAL_SHEET: String = "res://assets/art/svg/damage/damage_sheet.tres"
 const NEUTRAL: StringName = &"neutral"  ## The faction of a sheet every player's atlas carries.
+## The neutral sheet of the selection mark's ticks (UF2, `RingSize`), read like `NEUTRAL_SHEET`.
+const MARK_SHEET: String = "res://assets/art/svg/ui/select/select_sheet.tres"
 ## The pages: the y-sorted world's, and the unsorted layers' (ADR 0036 section 15's page rule).
 const PAGE_SORTED: int = 0
 const PAGE_UNSORTED: int = 1

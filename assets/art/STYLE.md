@@ -2766,20 +2766,19 @@ Conventions:
 scale 1.0, because the ring is drawn at any scale and keeps its 2x raster). The white band is 12 px,
 the outline 4 px each side, the outer radius 82.
 
-**The selection ellipse (P99b, ADR 0023 section 3)** is the ring in the isometric view:
-`ui/selection_ellipse.svg`, 168 x 96 px, import scale 1.0 like the circle, a **2:1 ellipse** (a
-ground circle seen at a 2:1 projection) with centre-line semi-axes 72 and 36 px, the same bands as
-the circle (white 12 px, dark outline 4 px each side, #FFFFFF on #1C2127) and an **even stroke**:
-it is drawn as a stroked `ellipse`, not a circle squashed in the view, so the band is as wide at
-the top and bottom as at the sides (`tests/art` samples it along the normal at 24 places). It
-lies on the ground at the unit's position: `ellipse_px(r)` of ADR 0023 section 1 gives its
-horizontal semi-axis (`r x 32 x sqrt 2 / 1000` px at zoom 1), so the sprite's scale is that over
-`RING_TEX_RX_PX` = 72, and the vertical semi-axis is half of it. The view draws it at z 3 as the
-rig's `Ring` child (P114b). Greyscale check: the same two colours as the circle, white (luminance
-255) on the dark outline (32), so it reads on grass (127) and sand (186) at every zoom; the gallery's
-Iso page shows it round each unit's default view at 0.75, 1 and 1.5. The circle
-`ui/selection_ring.svg` stays for the top-down `UnitLayer` until P114b switches the readers to the
-ellipse; the circle goes with that row.
+**The selection mark (UF2, Michael's option C, 2026-11-29)** replaces the selection ellipse of
+P99b (`ui/selection_ellipse.svg` is gone) and the "Own selection ring" row above: an L-tick at each
+corner of a 2:1 ground diamond round the selected unit, a 2 dp white stroke on a 1 dp dark edge
+(#FFFFFF on #1C2127, square ends, a mitred corner, no fill), lying on the ground at z 3 under the
+sprites. The ticks are hand-written SVG in `ui/select/`, a neutral sheet `ui/select/select_sheet.tres`
+(`IsoAtlas.MARK_SHEET`) baked once for all players on the sorted page, so they batch with the world:
+two parts, `tick_side` (the east corner; the west one is it mirrored) and `tick_end` (the north
+corner; the south one is it mirrored), each with 7 frames of arm 6, 9, 12, 16, 20, 25 and 30 dp
+(2 px of the 2x art a dp), the anchor on the corner. The diamond's horizontal semi-axis is the
+unit's drawn footprint plus 4 dp, at least 12 dp, times 1.12 (`RingSize`); a tick is scaled by the
+world px of a dp, so its stroke is the same at every zoom, and shows the frame whose arm is nearest
+to 0.3 of the diamond's edge on the screen. Greyscale check: white (255) on the dark edge (32)
+reads on grass, sand and the dark oil ground at zoom 0.75 to 1.5 (docs/proof/unit-marker).
 
 Draw order, bottom to top (z, ADR 0012 section 6): ground 0, rings 1, every hull 10-19, every team
 layer 20-99, every turret 100-109, health bars 110, projectiles 120, effects 130, fog 140, then flash
@@ -4002,3 +4001,4 @@ Renaming a unit or a unit type is a data change, not a reskin.
 | 2026-11-28 | v1.66 (P688, art-director, ADR 0055 sections 9 and 10, no rule change; nothing draws it yet): the relief kit, standard look: crest tops and rims for grass, sand and scrub, 22 ramp pieces (earth-and-gravel track, rock cheeks), the water foam foot (4); the canvas and origin contract per kind; `BakeShapes.slope`, wedge and inward `cliff` |
 | 2026-11-28 | v1.67 (P688 lens 2, art-director, no rule change): the ramp track reads as a way up from every side (tone bands, ruts, a pale top lip; texture only) and the crest rims are a darker outline of the plateau; the crest tops' tone is pinned to the flat base's |
 | 2026-11-28 | v1.68 (P688 lens 2b, art-director, no rule change): no tonal patches on the crest tops (they showed as pale diamonds on the plateau); the ramp track is a smooth gradient and broken tread marks on the camera-facing ramps |
+| 2026-11-29 | v1.69 (UF2, touch-ux-dev and art-director, Michael's option C): the selection mark, four L-ticks on a 2:1 ground diamond from the neutral select sheet `ui/select/`, replaces the selection ellipse (`ui/selection_ellipse.svg` removed). |
