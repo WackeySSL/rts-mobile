@@ -31,6 +31,7 @@ var _duck_db: float = 0.0
 ## The index of the player that holds the current track; -1 before the first one.
 var _front: int = -1
 var _current: StringName = &""
+var _stream: AudioStream
 ## A track asked for while muted: the crossfade starts when the sound returns.
 var _waiting: bool = false
 var _paused: bool = false
@@ -68,15 +69,25 @@ func current() -> StringName:
 	return _current
 
 
+## Where the current track's player is (seconds), 0 before the first track.
+func front_position() -> float:
+	return _players[_front].get_playback_position() if _front >= 0 else 0.0
+
+
 ## Crossfades to `id`, or plays it as a sting. False for an unknown id and for the track that is
 ## already current (nothing restarts).
 func play(id: StringName) -> bool:
-	var stream: AudioStream = _settings.music_tracks.get(id)
+	return play_stream(id, _settings.music_tracks.get(id))
+
+
+## `play` with a stream that is not in `music_tracks` (MatchMusic's catalog tracks).
+func play_stream(id: StringName, stream: AudioStream) -> bool:
 	if stream == null or id == _current:
 		return false
 	if _closed:
 		return false
 	_current = id
+	_stream = stream
 	if _service.is_muted():
 		_waiting = true
 		return true
@@ -99,6 +110,7 @@ func _exit_tree() -> void:
 	for player: AudioStreamPlayer in _players:
 		player.stop()
 		player.stream = null
+	_stream = null
 
 
 ## Silences both players at once. A sting cut short still emits `sting_finished`. The duck ends.
@@ -242,10 +254,8 @@ func _on_mute_changed(muted: bool) -> void:
 			_mute_tween.tween_callback(_pause_all.bind(true))
 		return
 	_pause_all(false)
-	if _waiting:
-		var stream: AudioStream = _settings.music_tracks.get(_current)
-		if stream != null:
-			_start(_current, stream)
+	if _waiting and _stream != null:
+		_start(_current, _stream)
 
 
 func _pause_all(paused: bool) -> void:

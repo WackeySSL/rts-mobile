@@ -1,0 +1,105 @@
+[gd_resource type="Resource" script_class="MusicCatalog" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://game/view/audio/MusicCatalog.gd" id="1_catalog"]
+[ext_resource type="Script" path="res://game/view/audio/MusicTrackDef.gd" id="2_track"]
+
+[sub_resource type="Resource" id="Track_t01"]
+script = ExtResource("2_track")
+id = &"t01"
+title = "Cold Derricks"
+path = "res://assets/audio/music/game/t01.ogg"
+bpm = 95
+loop_start_ms = 10104
+
+[sub_resource type="Resource" id="Track_t02"]
+script = ExtResource("2_track")
+id = &"t02"
+title = "Dust Line"
+path = "res://assets/audio/music/game/t02.ogg"
+bpm = 100
+loop_start_ms = 9600
+
+[sub_resource type="Resource" id="Track_t03"]
+script = ExtResource("2_track")
+id = &"t03"
+title = "Iron March"
+path = "res://assets/audio/music/game/t03.ogg"
+bpm = 115
+loop_start_ms = 8348
+
+[sub_resource type="Resource" id="Track_t04"]
+script = ExtResource("2_track")
+id = &"t04"
+title = "Grid Down"
+path = "res://assets/audio/music/game/t04.ogg"
+bpm = 120
+loop_start_ms = 8000
+
+[sub_resource type="Resource" id="Track_t05"]
+script = ExtResource("2_track")
+id = &"t05"
+title = "Ridge Assault"
+path = "res://assets/audio/music/game/t05.ogg"
+bpm = 132
+loop_start_ms = 7272
+
+[sub_resource type="Resource" id="Track_t06"]
+script = ExtResource("2_track")
+id = &"t06"
+title = "Flare Stack"
+path = "res://assets/audio/music/game/t06.ogg"
+bpm = 138
+loop_start_ms = 6956
+
+[sub_resource type="Resource" id="Track_t07"]
+script = ExtResource("2_track")
+id = &"t07"
+title = "Breach Point"
+path = "res://assets/audio/music/game/t07.ogg"
+bpm = 148
+loop_start_ms = 6488
+
+[sub_resource type="Resource" id="Track_t08"]
+script = ExtResource("2_track")
+id = &"t08"
+title = "Overcharge"
+path = "res://assets/audio/music/game/t08.ogg"
+bpm = 152
+loop_start_ms = 6316
+
+[sub_resource type="Resource" id="Track_t09"]
+script = ExtResource("2_track")
+id = &"t09"
+title = "Turbine Pulse"
+path = "res://assets/audio/music/game/t09.ogg"
+bpm = 124
+loop_start_ms = 7740
+
+[sub_resource type="Resource" id="Track_t10"]
+script = ExtResource("2_track")
+id = &"t10"
+title = "Pumpjack Stomp"
+path = "res://assets/audio/music/game/t10.ogg"
+bpm = 105
+loop_start_ms = 9144
+
+[sub_resource type="Resource" id="Track_t11"]
+script = ExtResource("2_track")
+id = &"t11"
+title = "Low Pressure"
+path = "res://assets/audio/music/game/t11.ogg"
+bpm = 90
+loop_start_ms = 10668
+
+[sub_resource type="Resource" id="Track_t12"]
+script = ExtResource("2_track")
+id = &"t12"
+title = "Last Reserve"
+path = "res://assets/audio/music/game/t12.ogg"
+bpm = 140
+loop_start_ms = 6856
+
+[resource]
+script = ExtResource("1_catalog")
+tracks = Array[ExtResource("2_track")]([SubResource("Track_t01"), SubResource("Track_t02"), SubResource("Track_t03"), SubResource("Track_t04"), SubResource("Track_t05"), SubResource("Track_t06"), SubResource("Track_t07"), SubResource("Track_t08"), SubResource("Track_t09"), SubResource("Track_t10"), SubResource("Track_t11"), SubResource("Track_t12")])
+shuffle_loops = 1

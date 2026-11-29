@@ -31,6 +31,10 @@ var sfx_duck_db: float = 0.0:
 		sfx_duck_db = value
 		_apply_volume(BUS_SFX)
 
+## The in-match music (plan row M4): the player's choice (`set_choice`), the shuffle and the
+## picker's preview. Made at `_ready`; `main_view` starts it with the first tick.
+var match_music: MatchMusic
+
 var _pool: VoicePool
 var _music: MusicDeck
 var _steps: Dictionary[StringName, int] = {}
@@ -50,6 +54,10 @@ func _ready() -> void:
 	_music.name = "MusicDeck"
 	add_child(_music)
 	_music.setup(settings, self)
+	match_music = MatchMusic.new()
+	match_music.name = "MatchMusic"
+	add_child(match_music)
+	match_music.setup(_music, settings.match_catalog)
 	lines = LinePlayer.new()
 	lines.name = "LinePlayer"
 	lines.service = self
@@ -172,6 +180,7 @@ func play_ui(
 ## (`victory`, `defeat`) over the fading loop. The same track again is a no-op. Returns whether
 ## the request was taken.
 func play_music(id: StringName) -> bool:
+	match_music.halt()
 	return _music.play(id)
 
 
@@ -181,6 +190,7 @@ func duck_music() -> void:
 
 
 func stop_music() -> void:
+	match_music.halt()
 	_music.stop()
 
 

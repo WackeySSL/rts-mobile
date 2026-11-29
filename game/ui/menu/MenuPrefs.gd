@@ -2,10 +2,11 @@ class_name MenuPrefs
 extends RefCounted
 ## The player's Settings-screen values on the device (plan P526, ADR 0042 section 1): section
 ## `settings` of `SaveService`'s one save file, keys `sound_step`, `music_step`, `voice_step`
-## (ADR 0057) and `reduced`. Vibration is `HudPrefs`' (section `hud`). Static functions only. A
-## missing key, or one of another type, means the default. `MenuFlow` reads `reduced_effects()`
-## into the boot scene's `IntroPlayer`, every `MenuStack` and, at each match start,
-## `LifeSettings`; the volume steps go through `apply_audio` once `AudioService` is up.
+## (ADR 0057), `reduced` and `match_music` (plan row M4). Vibration is `HudPrefs`' (section
+## `hud`). Static functions only. A missing key, or one of another type, means the default.
+## `MenuFlow` reads `reduced_effects()` into the boot scene's `IntroPlayer`, every `MenuStack`
+## and, at each match start, `LifeSettings`; the volume steps and the music choice go through
+## `apply_audio` once `AudioService` is up.
 
 const SECTION: StringName = &"settings"
 const KEY_SOUND: String = "sound_step"
@@ -13,6 +14,7 @@ const KEY_MUSIC: String = "music_step"
 const KEY_VOICE: String = "voice_step"  ## The Voices slider: the unit voice lines (ADR 0057).
 const KEY_REDUCED: String = "reduced"
 const KEY_TIP: String = "deploy_tip"  ## The loading card's next tip (P668).
+const KEY_MATCH_MUSIC: String = "match_music"  ## The in-match track id or `shuffle` (plan row M4).
 
 
 ## The saved step, or `fallback` when none is saved (or it is not an int).
@@ -40,6 +42,16 @@ static func set_voice_step(step: int) -> Error:
 	return _write(KEY_VOICE, step)
 
 
+## The in-match music choice: a track id, or `MatchMusic.SHUFFLE` when none is saved.
+static func match_music() -> StringName:
+	var value: Variant = SaveService.get_section(SECTION).get(KEY_MATCH_MUSIC)
+	return StringName(value) if value is String and not value.is_empty() else MatchMusic.SHUFFLE
+
+
+static func set_match_music(id: StringName) -> Error:
+	return _write(KEY_MATCH_MUSIC, String(id))
+
+
 ## Reduced effects, default off.
 static func reduced_effects() -> bool:
 	var value: Variant = SaveService.get_section(SECTION).get(KEY_REDUCED, false)
@@ -59,7 +71,8 @@ static func take_tip(count: int) -> int:
 	return index
 
 
-## Puts the saved steps on `audio` (the `AudioService`); a step never saved stays as it is.
+## Puts the saved steps on `audio` (the `AudioService`); a step never saved stays as it is. The
+## in-match music choice always goes (Shuffle when none is saved).
 static func apply_audio(audio: Node) -> void:
 	var values: Dictionary = SaveService.get_section(SECTION)
 	if values.get(KEY_SOUND) is int:
@@ -68,6 +81,9 @@ static func apply_audio(audio: Node) -> void:
 		audio.call("set_step", &"Music", values[KEY_MUSIC])
 	if values.get(KEY_VOICE) is int:
 		audio.call("set_voice_step", values[KEY_VOICE])
+	var music: MatchMusic = audio.get("match_music") as MatchMusic
+	if music != null:
+		music.set_choice(match_music())
 
 
 static func _step(key: String, fallback: int) -> int:

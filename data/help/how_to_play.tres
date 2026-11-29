@@ -1006,6 +1006,12 @@ id = &"menus-settings"
 title = "Settings"
 body = "Open Settings on the main menu to set Sound and Music from 0 to 10, and to switch Vibration and Reduced effects ON or OFF. Reduced effects takes hold at the next match. While a sound is switched off on the pause menu, its slider reads OFF; moving it above 0 switches the sound back on. Settings also holds Replay tutorial, How to play and Licences. Tap the back link at the bottom left to return. Your choices are kept on the phone."
 
+[sub_resource type="Resource" id="e155"]
+script = ExtResource("3_ent")
+id = &"menus-battle-music"
+title = "Battle music"
+body = "In Settings, tap Battle music to choose what plays during a match. Shuffle, the first choice, plays the battle tracks in a mixed order, never the same one twice in a row. Pick a track to hear only that one, on a loop. On the main menu a tap lets you hear the track; during a match the music changes at once. Your choice is kept on the phone."
+
 [sub_resource type="Resource" id="e148"]
 script = ExtResource("3_ent")
 id = &"menus-deploy"
@@ -1060,7 +1066,7 @@ body = "When a menu page is longer than the screen, drag it up or down with one 
 script = ExtResource("2_sec")
 id = &"menus"
 title = "Menus"
-entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e153")])
+entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e153")])
 
 [sub_resource type="Resource" id="e150"]
 script = ExtResource("3_ent")
