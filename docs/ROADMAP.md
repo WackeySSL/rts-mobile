@@ -159,15 +159,23 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   `docs/balance/2026-11-23-p556-match-length.md`)
 
 ## Phase 6: Monetization and Android delivery
-- [ ] Poing AdMob plugin for Android, `AdService` with fake mode, caps from data
-- [ ] UMP consent flow and privacy options
-- [ ] Rewarded offers (double XP, starting credits), post-match interstitial, menu banner
+- [x] Poing AdMob plugin for Android, `AdService` with fake mode, caps from data (2026-11-29: P401 #477, P402 #491,
+  P403 #492, P410 #479, P410b #480; with P405 #516, P407 #504 and P410c #481)
+- [x] UMP consent flow and privacy options (2026-11-29: P404 #498, P405 #516 and P405b #517; with P405c #523 and
+  P421b #594)
+- [x] Rewarded offers (double XP, starting credits), post-match interstitial, menu banner (2026-11-29: P430 #501,
+  P431 #503, P432 #549, P433 #580, the interstitial in P403 #492 and P435 #518 for the pause menu's foot; with P430b #515
+  and P409 #562)
 - [ ] Remove ads purchase with restore
+  parked (P400h/i): waits on real Play Billing (P411, P406b); the fake store, rules and rows are merged (P406 #499, P406c #500, P434 #579)
 - [ ] The consent and ad screens (UMP form, rewarded offer, post-match interstitial, menu banner) work in portrait and
   landscape and after a turn, checked on Michael's phone (ADR 0015 §5)
+  parked (P400h/i): waits on Michael's phone check (P422)
 - [ ] `android-internal.yml`: signed AAB on every push to `main`, uploaded to Play internal testing
-- [ ] Privacy policy text and Play Data safety answers drafted in `docs/store/`
+  parked (P400h/i): waits on the workflow, `android-internal.yml` (P412, with P413, P414)
+- [x] Privacy policy text and Play Data safety answers drafted in `docs/store/` (2026-11-29: P440 #473)
 - [ ] Gate: the build is in Play internal testing on Michael's phone, ads show test creatives, and app-ads.txt on appcode.dk covers the app
+  parked (P400h/i): waits on the gate row (P441, after P422, M10 and M11)
 
 ## Phase 7: Release
 - [ ] `release.yml` (workflow_dispatch with a version input) tags `main` and calls the Android and iOS workflows as reusable workflows
