@@ -466,13 +466,15 @@ with tests. "Michael sees" is what the lead shows him before the merge.
   - its import sets `loop=true` and `loop_offset` to the bar-exact loop start;
   - `menu.ogg` (musgen) stays in the repository for `gen-music.sh --check` but is no longer
     referenced.
-- **The 12 in-match tracks (M3):**
-  - `assets/audio/music/match/<slug>.ogg` (q0), each trimmed to a bar-exact loop, with
-    `loop=true` and `loop_offset` in its import;
-  - registered in `data/audio_settings.tres` `music_tracks` under the ids below;
-  - listed in order in a new catalogue, `data/music/match_tracks.tres`
-    (`MatchMusicCatalog`: entries of id, title key, BPM, feel), which M4's picker reads;
-  - the English titles go in the UI string table under the keys below.
+- **The 12 in-match tracks (M3), in s18's shape (2026-11-29, branch `claude/m4-music-picker`):**
+  - `data/music/match_tracks.tres` is a `MusicCatalog` (`game/view/audio/MusicCatalog.gd`:
+    `tracks: Array[MusicTrackDef]`, `shuffle_loops: int = 1`). s18 defines it, with the 12 entries
+    (id, plain English title, path, BPM, `loop_start_ms`).
+  - M3 only drops the q0 files at `assets/audio/music/match/<slug>.ogg`, each trimmed to a measured
+    bar end, and corrects each `loop_start_ms` to the measured value. The loop runs to the end of
+    the file.
+  - The catalog loads by path and sets `loop` and `loop_offset` in code, so there is no
+    `music_tracks` entry, no import loop flag and no title key.
 - **Provenance and the release gate:**
   - `tools/elevenmusic/manifest.json` has one entry per shipped file: file, id, Song-Id, seed, model,
     request JSON, loop points, encoding, date, plan tier, Michael's screen date, and
@@ -481,11 +483,11 @@ with tests. "Michael sees" is what the lead shows him before the merge.
   - `tools/` is outside the export.
 - **CREDITS:** one row per file, marked "AI-made with ElevenLabs Music (paid plan, commercial
   licence), no copyright claimed by AppCode ApS", with the release-gate text of ADR 0058 §9.
-- **M4** (the picker, another lane) reads `MatchMusicCatalog`. It offers "Shuffle" (the default) or
+- **M4** (the picker, lane s18) reads `MusicCatalog`. It offers "Shuffle" (the default) or
   one track id, saves the choice in ADR 0042's `settings` section, and asks MusicDeck for the id in
   matches. Today's in-match `battle` id (musgen) stays as the fallback until M4 lands.
 
-| Track id | Proof file | Asset path | Title key | Title (English) | BPM | Feel |
+| Track id | Proof file | Asset path | (title key, not used) | Title (English) | BPM | Feel |
 | --- | --- | --- | --- | --- | --- | --- |
 | `match_cold_derricks` | t01 | `assets/audio/music/match/cold_derricks.ogg` | `music.track.cold_derricks` | Cold Derricks | 95 | slow tense build |
 | `match_dust_line` | t02 | `assets/audio/music/match/dust_line.ogg` | `music.track.dust_line` | Dust Line | 100 | slow tense, sparse |
