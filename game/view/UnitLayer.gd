@@ -169,6 +169,11 @@ class Rig:
 	var damage: VehicleDamage.Parts = null  ## The Scar and Loose of a vehicle's Hull (P161).
 	var cargo: TankerCargo = null  ## A tanker's cargo bar (P84b).
 	var silhouette: RigSilhouette = null  ## Made with the rig when the walls are on (A7).
+	## The lift (px) the rig stands at on high ground or a ramp, and what its children are offset by
+	## for it: the rig node is at the sort point, `Relief.pad_px` below the ground point, and
+	## the sprites `Relief.sort_px` above it (ADR 0055 section 9). Zero on low ground.
+	var lift: int = 0
+	var shift: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -304,7 +309,7 @@ func tap_point(id: int) -> Vector2:
 		snap.type_armour[type] if type < snap.type_armour.size() else World.Armour.LIGHT
 	)
 	var lift: float = SpriteLift.centre_lift_px(_sheets[row], armour)
-	return _rigs[row].global_position - Vector2(0.0, lift)
+	return _rigs[row].global_position + (_rigs[row] as Rig).shift - Vector2(0.0, lift)
 
 
 ## Rings exactly the units in `ids` at once. Unknown ids are skipped.
@@ -575,6 +580,7 @@ func _new_rig(
 	TankerCargo.clear(rig.cargo)
 	if rig.silhouette != null:
 		rig.silhouette.reset()  # Out of the pool: its cell is read again, the sprites hide.
+	_lift_rig(rig, 0)  # A rig out of the pool may stand on high ground still.
 	rig.turret_kick = Vector2.ZERO  # A rig out of the pool may have been kicked, shaken or turned.
 	rig.hull_kick = Vector2.ZERO
 	rig.idle.reset()
@@ -659,9 +665,43 @@ func _new_ring(row: int) -> Ring:
 		rig.ring.texture = load(RING_ART)
 		rig.ring.z_index = WorldSort.Z_RING
 		rig.ring.z_as_relative = false
+		rig.ring.position = rig.shift
 		rig.add_child(rig.ring)
 		rig.move_child(rig.ring, mini(1, rig.get_child_count() - 1))
+		_ring_z(rig)
 	return rig.ring
+
+
+## Moves rig `rig` to lift `lift`: its sprites, ring and marker keep their place relative to the
+## ground point, and a lifted rig's shadow and ring are drawn in the sorted world (z 0 of the rig),
+## so they lie on the plateau top and not under it. A low rig keeps them at z 2 and 3.
+func _lift_rig(rig: Rig, lift: int) -> void:
+	if rig.lift == lift:
+		return
+	var shift: Vector2 = Vector2(0.0, -float(Relief.sort_px(lift)))
+	var delta: Vector2 = shift - rig.shift
+	var changed: bool = (lift > 0) != (rig.lift > 0)
+	rig.lift = lift
+	rig.shift = shift
+	for sprite: Sprite2D in rig.sprites:
+		if sprite != null:
+			sprite.position += delta
+	if rig.ring != null:
+		rig.ring.position += delta
+	if rig.marker != null:
+		rig.marker.position += delta
+	if changed:
+		if rig.sprites[SHADOW] != null:
+			rig.sprites[SHADOW].z_index = 0 if lift > 0 else WorldSort.Z_SHADOW - WorldSort.Z_SORT
+		_ring_z(rig)
+
+
+## The z of the ring of `rig`: over the ground (3) when low, in the sorted world when lifted.
+func _ring_z(rig: Rig) -> void:
+	if rig.ring == null:
+		return
+	rig.ring.z_as_relative = rig.lift > 0
+	rig.ring.z_index = 0 if rig.lift > 0 else WorldSort.Z_RING
 
 
 func _resize_rings() -> void:  # dp changes with the window.
@@ -723,6 +763,8 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	var armours: PackedInt32Array = snap.type_armour
 	var orders: PackedInt32Array = snap.order
 	var reduced: bool = life.reduced
+	var field: ReliefField = world_sort.relief
+	var lifting: bool = not field.flat()
 	_poses.begin(snap.tick, alpha, idle_ms, _walk, ids, targets)
 	for row: int in rigs.size():
 		if rigs[row] == null:
@@ -730,8 +772,13 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 		var from: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row])
 		var to: Vector2 = IsoProjection.ground_to_px(cur_x[row], cur_y[row])
 		var at: Vector2 = from.lerp(to, alpha)
-		if rigs[row].position != at:
-			rigs[row].position = at
+		var lift: int = 0
+		if lifting:
+			lift = field.lift_between(prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha)
+			_lift_rig(rigs[row] as Rig, lift)
+		var sorted_at: Vector2 = at + Vector2(0.0, Relief.pad_px(lift)) if lift > 0 else at
+		if rigs[row].position != sorted_at:
+			rigs[row].position = sorted_at
 		var shown: bool = true
 		if fogged and owners[row] != player:
 			shown = counts[counts_at + snap.cell_of(cur_x[row], cur_y[row])] > 0
@@ -745,7 +792,7 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 					_rig_life.writes += placed
 				_queue_damage(rigs[row] as Rig)  # A stage that changed meanwhile.
 		if walls != null and (rigs[row] as Rig).silhouette != null:
-			(rigs[row] as Rig).silhouette.step(snap, row, walls, shown)
+			(rigs[row] as Rig).silhouette.step(snap, row, walls, shown and lift == 0)
 		# A unit that stood still last tick keeps its heading. So does one that moved under half a
 		# full step: the step onto its goal is an integer remainder and can point anywhere.
 		var moved_x: int = cur_x[row] - prev_x[row]
@@ -839,7 +886,7 @@ func _show_hull(row: int, owner_id: int) -> void:
 	world_sort.show_frame(_layers[at + SHADOW], sheet, PART_NAMES[SHADOW], dir, owner_id)
 	if _layers[at + TURRET] != null:  # On its mount, off it by the recoil and the shake that run.
 		_layers[at + TURRET].position = (
-			sheet.mount(dir) * WorldSort.ART_SCALE + rig.turret_kick + rig.idle.shake
+			sheet.mount(dir) * WorldSort.ART_SCALE + rig.turret_kick + rig.idle.shake + rig.shift
 		)
 
 
@@ -923,12 +970,12 @@ func _apply_kick(row: int, turret_offset: Vector2, hull_offset: Vector2) -> void
 	var at: int = row * PARTS
 	if hull_offset != rig.hull_kick and _layers[at + HULL] != null:  # A sheet may lack the Hull.
 		rig.hull_kick = hull_offset
-		_layers[at + HULL].position = hull_offset + rig.idle.shake
+		_layers[at + HULL].position = hull_offset + rig.idle.shake + rig.shift
 		_rig_life.writes += 1
 	if turret_offset != rig.turret_kick:
 		rig.turret_kick = turret_offset
 		var mount: Vector2 = _sheets[row].mount(_frames[row * 2]) * WorldSort.ART_SCALE
-		_layers[at + TURRET].position = mount + turret_offset + rig.idle.shake
+		_layers[at + TURRET].position = mount + turret_offset + rig.idle.shake + rig.shift
 		_rig_life.writes += 1
 
 
@@ -939,11 +986,11 @@ func _apply_idle(row: int, changed: int, owner_id: int) -> void:
 	var at: int = row * PARTS
 	if (changed & RigLife.CHANGED_SHAKE) != 0:
 		if _layers[at + HULL] != null:
-			_layers[at + HULL].position = rig.hull_kick + rig.idle.shake
+			_layers[at + HULL].position = rig.hull_kick + rig.idle.shake + rig.shift
 			_rig_life.writes += 1
 		if _layers[at + TURRET] != null:
 			var mount: Vector2 = _sheets[row].mount(_frames[row * 2]) * WorldSort.ART_SCALE
-			_layers[at + TURRET].position = mount + rig.turret_kick + rig.idle.shake
+			_layers[at + TURRET].position = mount + rig.turret_kick + rig.idle.shake + rig.shift
 			_rig_life.writes += 1
 	if (changed & RigLife.CHANGED_LOOK) != 0:
 		_show_turret(row, owner_id)

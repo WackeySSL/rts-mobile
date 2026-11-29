@@ -43,11 +43,17 @@ static func quad(m: BakeMesh, mat: StringName, centre: Vector3, size: Vector2) -
 static func bar(
 	m: BakeMesh, mat: StringName, a: Vector3, b: Vector3, w: float, h: float, bevel: float = 0.0
 ) -> void:
+	box_t(
+		m, mat, Transform3D(bar_basis(a, b), (a + b) * 0.5), Vector3(a.distance_to(b), w, h), bevel
+	)
+
+
+## A bar's frame: x along `a` to `b`, z as near the grid's up as x allows, y across.
+static func bar_basis(a: Vector3, b: Vector3) -> Basis:
 	var x: Vector3 = (b - a).normalized()
 	var up: Vector3 = Vector3.BACK if absf(x.z) < 0.97 else Vector3.UP
 	var z: Vector3 = (up - x * x.dot(up)).normalized()
-	var basis: Basis = Basis(x, z.cross(x), z)
-	box_t(m, mat, Transform3D(basis, (a + b) * 0.5), Vector3(a.distance_to(b), w, h), bevel)
+	return Basis(x, z.cross(x), z)
 
 
 ## A cylinder from `a` to `b`, a cone when `radius2` is at least 0, with `chamfer` ring at both

@@ -36,6 +36,9 @@ const CORNER_SE: int = 6
 const CORNER_SW: int = 7
 const _CORNER_DX: Array[int] = [-1, 1, 1, -1]
 const _CORNER_DY: Array[int] = [-1, -1, 1, 1]
+## The two arms of each corner, as (the arm that climbs N or S, the arm that climbs E or W).
+const _CORNER_NS: Array[int] = [DIR_N, DIR_N, DIR_S, DIR_S]
+const _CORNER_EW: Array[int] = [DIR_W, DIR_E, DIR_E, DIR_W]
 
 ## What a ramp component is: not a ramp shape at all, a rectangle (straight), or an L (corner).
 const SHAPE_NONE: int = 0
@@ -154,6 +157,15 @@ static func ramps(levels_in: PackedByteArray, cols: int, rows: int) -> PackedInt
 		out.append(kind)
 		out.append(depth)
 	return out
+
+
+## The two arm directions of a corner ramp direction (`CORNER_NW` to `CORNER_SW`) as a Vector2i:
+## x is the arm that climbs N or S, y the arm that climbs E or W (`CORNER_NW` -> N and W). Both are
+## DIR_NONE for any other value.
+static func corner_arms(corner: int) -> Vector2i:
+	if corner < CORNER_NW or corner > CORNER_SW:
+		return Vector2i(DIR_NONE, DIR_NONE)
+	return Vector2i(_CORNER_NS[corner - CORNER_NW], _CORNER_EW[corner - CORNER_NW])
 
 
 ## The size (columns, rows) of the notch when the component is its box minus exactly one corner

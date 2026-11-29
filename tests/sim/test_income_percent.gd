@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 const Worlds: GDScript = preload("res://tests/sim/support/harvest_worlds.gd")
 const MatchScript: GDScript = preload("res://tests/sim/support/match_script.gd")
 const Smoke: GDScript = preload("res://tests/smoke/smoke_run.gd")
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 
 const UNLOAD: int = World.HarvestMode.UNLOAD
 const DOCK_AT: Vector2i = Vector2i(3500, 5500)
@@ -154,8 +155,7 @@ func test_a_format_1_replay_is_refused() -> void:
 ## the setup; a dummy seat keeps 100. The shipped files all say 100 until P183b, so the test writes
 ## a level file at 120 into a temporary folder and points the harness at it.
 func test_the_harness_seats_the_income_percent_of_a_level_file() -> void:
-	var dir: String = "user://p173_levels"
-	DirAccess.make_dir_recursive_absolute(dir)
+	var dir: String = RunDir.make("income_percent")
 	var raised: AiDifficultyDef = AiDifficultyDef.new()
 	raised.income_percent = RAISED
 	assert_int(ResourceSaver.save(raised, dir + "/raised.tres")).is_equal(OK)
@@ -165,8 +165,7 @@ func test_the_harness_seats_the_income_percent_of_a_level_file() -> void:
 	assert_array(world.income_percent).is_equal([100, 100, RAISED])
 	var loop: MatchLoop = Smoke.loop_of(world, 1)
 	assert_array(loop.replay.income_percent).is_equal([100, 100, RAISED])
-	DirAccess.remove_absolute(dir + "/raised.tres")
-	DirAccess.remove_absolute(dir)
+	RunDir.remove(dir)
 	# The shipped files keep 100 (P183b changes that), seated as they are read.
 	var easy: AiDifficultyDef = load("res://data/ai/difficulty/easy.tres") as AiDifficultyDef
 	var shipped: World = Smoke.world_of(1)
