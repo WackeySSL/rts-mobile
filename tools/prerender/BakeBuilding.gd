@@ -6,7 +6,8 @@ extends RefCounted
 ## domes for a sphere), and the `_detail.tres` parts are the surface detail laid on them. The
 ## `dmg2` pose is the `ArtModel`'s own (`damage_prims(2)`): its hidden primitives are left out, a
 ## charred one is built in `CHAR`, and a detail part follows its `group`: left out when the stage
-## hides, shifts or turns the group, built in `CHAR` when the stage chars it.
+## hides, shifts or turns the group, built in `CHAR` when the stage chars it. The detail model's
+## `kritisk_char` groups are charred at `dmg2` too.
 
 ## The detail model's material for a charred face (not in the key band).
 const CHAR: StringName = &"char"
@@ -20,11 +21,15 @@ const SPHERE_SEGS: int = 20  ## Around; half as many from pole to pole.
 static func build(art: ArtModel, detail: DetailModel, part: StringName, m: BakeMesh) -> void:
 	var posed: bool = part == &"dmg2"
 	var prims: Array[ArtPrim] = art.damage_prims(2) if posed else art.primitives(&"hull")
-	for prim: ArtPrim in prims:
-		emit(m, prim, CHAR if prim.char_percent >= CHARRED_FROM else prim.material)
 	var moves: Array[ArtMove] = []
 	if posed:
 		moves = art.pose_moves(&"dmg2", 0)
+		for group: String in detail.kritisk_char:
+			moves.append(ArtMove.parse("dmg2 0 %s char 100" % group))
+	for prim: ArtPrim in prims:
+		var charred: bool = prim.char_percent >= CHARRED_FROM
+		charred = charred or (posed and detail.kritisk_char.has(String(prim.group)))
+		emit(m, prim, CHAR if charred else prim.material)
 	detail.build(
 		&"hull", m, -1.0, func(piece: DetailPart) -> StringName: return pose_material(piece, moves)
 	)

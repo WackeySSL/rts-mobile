@@ -10,6 +10,10 @@ extends Resource
 ## A building's `ArtModel` (res path): its primitives are the body the parts lie on, and its poses
 ## are the damage stages (`BakeBuilding`). Empty for a unit or a terrain piece.
 @export var art_model: String = ""
+## A building's: the pose groups its `dmg2` chars beyond the `ArtModel`'s own `char` moves, the
+## primitives and the detail parts alike. The 3D patch shows more of a team face than the SVG did,
+## so KRITISK (ADR 0029 section 5: 20 to 50 % of the intact key coverage) may need more charred.
+@export var kritisk_char: PackedStringArray = PackedStringArray()
 @export var variation_seed: int = 0
 @export var materials: Array[DetailMaterial] = []
 @export var parts: Array[DetailPart] = []

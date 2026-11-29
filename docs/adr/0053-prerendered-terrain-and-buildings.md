@@ -733,6 +733,29 @@ the bands; `same_scene.tres` is untouched.
 Readability on the kit: the lowest spread is `power_plant` on grass, 85; on water the lowest is
 `power_plant`, 100, and Facet's units read 115 (`renew_artillery`) to 184 (`renew_tanker`).
 
+**Implementation note (P644b, 2026-11-29): Michael's approval, the team share of the 3D buildings
+and KRITISK.**
+- **Approved.** Michael approved P644b's same-scene sheet (`claude/p644b-shots`,
+  `docs/proof/p644b/`) on 2026-11-29 and chose option A: the team colour stays where the buildings'
+  `ArtModel`s have it (bands, gantry, rings, lintel), about 10 % of the frame, with no large team
+  panels.
+- **TEAM_SHARE.** These buildings are detail 1, so their share is judged at the detail-1 band of
+  `test_artgen_readability.gd`, 2 to 12 %, not at ADR 0050 A3's 30 to 65 % for detail 2 and up
+  (the units). Measured by coverage (section 4) on the intact frame: `vehicle_factory` 9.2 %,
+  `headquarters` 10.2 %, `refinery` 12.0 %.
+- **KRITISK** (20 to 50 % of the intact key coverage) is measured on the composed stage: the body
+  from the cut row down plus the `dmg2` patch at 1 / `DAMAGE_SCALE`. The 3D patch shows more of a
+  team face than the SVG did, so `vehicle_factory` read 60.3 %; its detail model chars the lintel
+  at `dmg2` (`DetailModel.kritisk_char`, bake only, the `ArtModel` and its SVG unchanged): 30.3 %.
+  `headquarters` 35.0 %, `refinery` 41.8 %.
+- **How a building is built** (`tools/prerender/BakeBuilding.gd`): the `ArtModel`'s primitives are
+  the body (its silhouette, so frames overlay today's canvases), the `_detail.tres` parts lie on
+  them, and `dmg2` is the `ArtModel`'s own pose: hidden primitives left out, a char of 75 % or more
+  built in the detail model's `char` material, and a detail part follows its pose `group`.
+- **Exposure.** The post's gain stays 1.0: at 1.25 the sentinel clips. The frozen value band
+  (0.45 to 0.75) is met by the neutral albedos instead (lighter than the SVG palette's mid tones,
+  because the render's light, not a ramp, makes the top faces).
+
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
   - The manifest and budgets (§5, §7).

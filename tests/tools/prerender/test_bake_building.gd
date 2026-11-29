@@ -105,3 +105,23 @@ func test_a_sphere_is_closed_and_smooth() -> void:
 	for i: int in batch.vertices.size():
 		var radial: Vector3 = BakeMesh.to_godot(Vector3(0, 0, 1))
 		assert_float((batch.vertices[i] - radial).length()).is_equal_approx(0.5, 0.001)
+
+
+## `kritisk_char` (vehicle_factory: the lintel) chars those groups at dmg2 only: the lintel's team
+## faces move from `team` to CHAR, so the stage keeps less of the intact key coverage.
+func test_the_kritisk_char_groups_are_charred_at_dmg2_only() -> void:
+	var detail: DetailModel = DetailModel.read(DETAIL % &"vehicle_factory")
+	assert_array(Array(detail.kritisk_char)).is_equal(["lintel"])
+	var art: ArtModel = load(detail.art_model) as ArtModel
+	var plain: DetailModel = detail.duplicate(true)
+	plain.kritisk_char = PackedStringArray()
+	var with: BakeMesh = BakeMesh.new(&"a")
+	BakeBuilding.build(art, detail, &"dmg2", with)
+	var without: BakeMesh = BakeMesh.new(&"b")
+	BakeBuilding.build(art, plain, &"dmg2", without)
+	var team: Callable = func(m: BakeMesh) -> int:
+		return (
+			(m.batches[&"team"] as BakeMesh.Batch).indices.size() if m.batches.has(&"team") else 0
+		)
+	assert_int(team.call(with)).is_less(team.call(without))
+	assert_int(team.call(_built(&"vehicle_factory", &"hull"))).is_greater(team.call(without))
