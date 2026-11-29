@@ -127,7 +127,7 @@ dock unload (ADR 0060) and oil/lithium fields (ADR 0061), Michael's look check p
 - **Art data:** `dock` emitters in the refineries' ArtModels (bay points; artgen carries them into
   `emitter_points`), and the `door`/`door_e` frame parts.
 - **P820:** the display names Salt Hall and Brine Runner.
-- **MapGen `VERSION` 7** (P815; P694c, #799, took 6).
+- **MapGen `VERSION` 8** (P815; P694c, #799, took 6 and the rock pockets, #807, take 7).
 
 ## Test plan (what is proven headless)
 - **Exit state (P791):**
@@ -252,7 +252,7 @@ kernels" checklist where it touches `native/`.
 | P812 | **Harvest by kind, yields at 200 %:** the kind test in `_scan` and its callers, `apply_harvest` per kind, `ore_mixed_percent`/`ore_regrow_units`, effective values at load; `perf_bases` fields to 4 x 3 | gameplay-dev | P811 | ~180 | `tests/sim/test_harvest_kinds.gd`, `test_ore_yield.gd` (new); determinism, seat swap, mirror unchanged; re-pins under exception 31 (listed); ~10 mutants |
 | P813 | **Input by kind:** `OrderRules.ore_within`/`near_field` and the tankers' HARVEST tap use the selected tankers' kinds | gameplay-dev | P811 | ~60 | `tests/input/` cases against `Harvest._scan`; lead |
 | P814 | **AI site choice by kind:** `AiEconomy._orient` ranks own-kind cells only | ai-dev | P811 | ~40 | `tests/ai/test_ai_economy_kind.gd` (new), mirrored seats; AI-vs-AI in CI only |
-| P815 | **Generator fairness:** presets 4 x 3, `MapCheck` refuses unequal kinds, `MapGen.VERSION` 7 | gameplay-dev | P811 | ~80 | mapgen digest test re-pinned for VERSION 7; fairness on the digest seeds; ~4 mutants |
+| P815 | **Generator fairness:** presets 4 x 3, `MapCheck` refuses unequal kinds, `MapGen.VERSION` 8 | gameplay-dev | P811 | ~80 | mapgen digest test re-pinned for VERSION 8; fairness on the digest seeds; ~4 mutants |
 | P816 | **Brine field art:** `fields/brine_{full,half,dry}.svg` and the brine intake prop (hand SVG); CREDITS rows; STYLE.md "Fields" | art-director | P810 | ~0 + art | `test_field_art.gd` extended; **Gate: Michael** (screenshots) |
 | P817 | **Fields drawn per cell:** `FieldLayer` reads `ore_kind`, FOSSIL cells by `field_kinds`, LITHIUM cells as brine, two props a field; `GroundLayer` takes the effective cap from the snapshot | touch-ux-dev | P811, P816 | ~100 | `tests/view/test_field_layer.gd` cases; **Gate: Michael** (a cross and a mirror match at zoom 1) |
 | P818 | **Salt Hall model** (`renew_refinery.tres`): stepped evaporation pans, salt stacks, battery-cell racks, glass hall, dock mouth kept | art-director | P810 | ~0 + art | team share, KRITISK, same-scene, dock pin, atlas pins; **Gate: Michael** (screenshots) |

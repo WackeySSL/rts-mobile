@@ -33,7 +33,7 @@ It amends, by dated notes in P810 (the accepted texts stay):
   kind and a harvester a kind (§1, §4).
 - ADR 0023 (factions): Facet's economy is lithium brine, not fuel (§9).
 - ADR 0055 §12 (the map generator's ore fields and its VERSION): fields of an even size
-  with exact halves, VERSION 7 (§6; P694c, #799, took 6).
+  with exact halves, VERSION 8 (§6; P694c, #799, took 6 and the rock pockets, #807, take 7).
 - GDD "Economy", "Buildings" and "Maps" (§9).
 
 ## Context
@@ -201,9 +201,9 @@ Every field (8-connected `o` cells) on every map a player sees has an even size.
   - The three presets set `ore_w = 4` and `ore_h = 3` in `data/mapgen/*.tres` (a transposed
     mirror is 3 x 4: still 12 cells and 6/6).
   - `MapCheck` refuses a field whose two kinds differ in count, and the draw is retried.
-  - `MapGen.VERSION` 6 → 7 (`game/sim/mapgen/MapGen.gd:10`; 6 is P694c's, #799), because the generated maps change.
-- **Impact of VERSION 7:**
-  - A MapCode or saved spec of version 6 is refused with `REFUSE_VERSION`, "made with another
+  - `MapGen.VERSION` 7 → 8 (`game/sim/mapgen/MapGen.gd:10`; 6 is P694c's, #799, and 7 the rock pockets', #807), because the generated maps change. If #807 has not merged when P815 lands, P815 takes the next free version and says so in its PR.
+- **Impact of VERSION 8:**
+  - A MapCode or saved spec of an older version is refused with `REFUSE_VERSION`, "made with another
     version of the game" (`MapGen.gd:11`, `:50-54`; `game/core/MapCode.gd:8`).
   - A replay of a generated map carries `map_version` in its header (`Replay.gd:36`) and is
     refused the same way.
@@ -337,7 +337,7 @@ All of the following were found by a search of the repository:
   - About 10 mutants: the kind skip removed, the parity changed to `col`, `ore_mixed` forced to 1
     or 0, the percent applied to one value only, the regrowth left at +1, `apply_harvest` with one
     scan.
-- **P815 (generator):** the version digest test re-pinned for VERSION 7, and the fairness check
+- **P815 (generator):** the version digest test re-pinned for VERSION 8, and the fairness check
   over the digest seeds.
 - **With ADR 0060's drive-out.** Its P791 bumps `STATE_FORMAT` (9, or 10 after ADR 0056's P701; two row columns), and its
   P791 and P796 re-pin under exceptions 10 and 32. P811 and P812 add no hashed state; P812's
