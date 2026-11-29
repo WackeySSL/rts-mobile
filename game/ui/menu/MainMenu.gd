@@ -5,7 +5,8 @@ extends MenuScreen
 ## `SideNameFossil`) top left over the picture's dark side (`top_left`), then the numbered items
 ## as a grid: two columns where the measured width holds them (`TWO_COLUMNS_DP`, never the
 ## orientation), else one. Each item is a number, the word and an arrow: Continue (only while a
-## resume file exists, so the numbers count the items shown), Skirmish, Tutorial, Rank
+## resume file exists, so the numbers count the items shown), Missions (P708, ADR 0056 question 8;
+## only while a chapter has a mission), Skirmish, Tutorial, Rank
 ## (`RankScreen`), How to play and Settings; the first shown is filled amber. The commander is one
 ## thin profile line in the footer bar above the banner (`_profile`; a tap opens the Rank
 ## screen), never a card. Then the version line and, at the foot, the real `AdBannerBand` on the
@@ -48,6 +49,7 @@ var resume_check: Callable = func() -> bool: return ResumeStore.has_file()
 var take_notice: Callable = func() -> StringName: return MenuFlow.take_pending_notice()
 
 var _continue: Button
+var _missions: Button
 var _routed: Dictionary[Button, StringName] = {}
 var _numbers: Dictionary[Button, Label] = {}
 var _arrows: Dictionary[Button, TextureRect] = {}
@@ -69,6 +71,7 @@ func _ready() -> void:
 	_grid.add_theme_constant_override("v_separation", roundi(UiScale.dp(GAP_DP)))
 	column.add_child(_grid)
 	_continue = _route_button(MainMenuText.CONTINUE, MenuRoutes.CONTINUE)  # P515.
+	_missions = _route_button(MainMenuText.MISSIONS, MenuRoutes.MISSIONS)  # P708.
 	_route_button(MainMenuText.SKIRMISH, MenuRoutes.SKIRMISH)  # P525.
 	_route_button(MainMenuText.TUTORIAL, MenuRoutes.TUTORIAL)  # P544.
 	_rank_item = _route_button(MainMenuText.RANK_ITEM, MenuRoutes.RANK)  # P664 (RankScreen).
@@ -122,6 +125,7 @@ func _listen() -> void:
 
 func _refresh() -> void:
 	_continue.visible = resume_check.call()
+	_missions.visible = _has_missions()
 	var shown: int = 0
 	for button: Button in _routed:
 		button.disabled = not routes.has(_routed[button])
@@ -137,6 +141,12 @@ func _refresh() -> void:
 			)
 	_profile.disabled = not routes.has(MenuRoutes.RANK)
 	_refresh_profile()
+
+
+## Whether any chapter has a mission: the shipped catalog is empty until the content rows (P714).
+func _has_missions() -> bool:
+	var book: MissionBook = _progression.missions
+	return book != null and book.catalog != null and not book.catalog.mission_ids().is_empty()
 
 
 ## The profile line "COMMANDER · RANK 1 · 0 / 100 XP", and the title as the Rank item's hint.
