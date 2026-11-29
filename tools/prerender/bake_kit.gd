@@ -52,6 +52,10 @@ func _run() -> void:
 	var made: int = await _pieces(model)
 	_rig.free()
 	BakeMaterials.release()
+	if _save_failed:
+		printerr("bake_kit: %s FAILED, a piece could not be saved" % model.art_id)
+		quit(1)
+		return
 	_write_info()
 	print("bake_model: renderer ", stamp())
 	print("bake_model: %s, %d frames in %s" % [model.art_id, made, _opts.out])
@@ -84,20 +88,17 @@ func _pieces(model: DetailModel) -> int:
 			piece = _cut(_under(raw, await _shadow_of(model, part)))
 		var name: String = "%s_%s.png" % [model.art_id, part]
 		if not save_piece(piece, String(_opts.out).path_join(name)):
+			_save_failed = true
 			return 0
 		made += 1
 		print("bake_kit: %s %d triangles, %s" % [name, mesh.triangles, piece.get_size()])
 	return made
 
 
-## Saves `piece` to `path`; a failed save prints the file and the error and fails the model, so
-## the run never exits 0 with a piece missing.
+## Saves `piece` to `path`; a failed save prints the file and the error and fails the model (no
+## `bake_info.json`, exit 1), so the run never exits 0 with a piece missing.
 static func save_piece(piece: Image, path: String) -> bool:
-	var err: Error = piece.save_png(path)
-	if err != OK:
-		printerr("bake_kit: FAILED to save %s (%s)" % [path, error_string(err)])
-		return false
-	return true
+	return save_frame(piece, path, "bake_kit")
 
 
 ## The wall canvas, or the ground one: the diamond at the foot with `GROUND_HEADROOM` rows above it.

@@ -43,8 +43,9 @@
 # Exit:  0 ok
 #        1 the bake failed: Godot exited with an error or wrote SCRIPT ERROR, ERROR: or Parse
 #          Error, or no frame was written
-#        2 bad usage (no flags, a flag without its value, --kit with --sheet, or --kit with no
-#          terrain model to bake; the message says which)
+#        2 bad usage (no flags, a flag without its value, an --out that resolves to / or to the
+#          project dir or a dir above it, --kit with --sheet, or --kit with no terrain model to
+#          bake; the message says which)
 #        3 a tool is missing; the message names it and what to install
 #        4 the image differs from the pin; one line per package: expected, found
 #        5 --check: the machine's renderer stamp is not the manifest's; nothing is compared
@@ -216,6 +217,16 @@ if [ "$kit" -eq 1 ] && [ -n "$sheet" ]; then
   exit 2
 fi
 if [ "$has_out" -eq 0 ]; then args+=(--out "$out"); fi
+# OUT gets OUT/post removed and rewritten: refuse the filesystem root, the project dir and any
+# dir above it, resolved first so `.`, `..` and `/tmp/..` count too.
+project="$(pwd -P)"
+resolved="$(realpath -m -- "$out")"
+case "$project/" in
+  "${resolved%/}/"*)
+    echo "prerender: --out '$out' resolves to '$resolved', the filesystem root, the project dir or a dir above it; give a dir of its own. Nothing was rendered." >&2
+    exit 2
+    ;;
+esac
 
 # Bakes the one model ARGS says, posts it and, with --publish, copies and lists it.
 bake_one() {

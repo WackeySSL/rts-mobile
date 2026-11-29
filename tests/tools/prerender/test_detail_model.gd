@@ -173,3 +173,41 @@ func test_top_counts_the_highest_copy_of_a_repeat_and_its_jitter() -> void:
 	down.step = Vector3(0.0, 0.0, -0.05)
 	down.jitter = 0.0
 	assert_float(down.top()).is_equal_approx(0.01, 0.0001)
+
+
+func test_top_counts_a_rising_bar_by_its_box_corners() -> void:
+	var rising: DetailPart = DetailPart.new()
+	rising.shape = &"bar"
+	rising.a = Vector3(0.0, 0.0, 0.0)
+	rising.b = Vector3(0.3, 0.1, 0.4)
+	rising.size = Vector3(1.0, 0.06, 0.04)
+	rising.bevel = 0.0
+	assert_float(rising.top()).is_greater(0.4)
+	assert_float(rising.top()).is_equal_approx(_mesh_top(rising), 0.0001)
+	var steep: DetailPart = rising.duplicate()
+	steep.b = Vector3(0.01, 0.0, 0.5)  # the other branch of the bar's frame
+	assert_float(steep.top()).is_equal_approx(_mesh_top(steep), 0.0001)
+	var level: DetailPart = rising.duplicate()
+	level.a = Vector3(0.0, 0.0, 0.1)
+	level.b = Vector3(0.5, 0.2, 0.1)
+	assert_float(level.top()).is_equal_approx(0.12, 0.0001)
+	assert_float(level.top()).is_equal_approx(_mesh_top(level), 0.0001)
+
+
+func test_top_counts_a_dome_facing_sideways_by_its_base_rim() -> void:
+	var side: DetailPart = DetailPart.new()
+	side.shape = &"dome"
+	side.a = Vector3(0.0, 0.0, 0.05)
+	side.b = Vector3(1.0, 0.0, 0.0)
+	side.radius = 0.1
+	side.segs = 64
+	assert_float(side.top()).is_equal_approx(0.15, 0.0001)
+	assert_float(side.top()).is_equal_approx(_mesh_top(side), 0.002)
+	var leaning: DetailPart = side.duplicate()
+	leaning.b = Vector3(1.0, 0.0, 1.0)
+	leaning.radius2 = 1.5
+	assert_float(leaning.top()).is_equal_approx(_mesh_top(leaning), 0.002)
+	var upright: DetailPart = side.duplicate()
+	upright.b = Vector3(0.0, 0.0, 1.0)
+	assert_float(upright.top()).is_equal_approx(0.05 + 0.1 * BakeShapes.DOME_RISE, 0.0001)
+	assert_float(upright.top()).is_equal_approx(_mesh_top(upright), 0.0001)

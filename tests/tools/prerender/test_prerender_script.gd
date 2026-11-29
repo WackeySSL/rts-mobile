@@ -240,3 +240,28 @@ func test_an_empty_terrain_dir_exits_2_and_names_the_directory() -> void:
 	)
 	assert_int(run.code).is_equal(2)
 	assert_str(run.text).contains("no terrain model (*_detail.tres) in '%s'" % empty)
+
+
+func test_an_out_of_the_filesystem_root_is_refused_before_anything_is_written() -> void:
+	for out: String in ["/", "//", "/tmp/..", "/tmp/../."]:
+		for mode: Array in [
+			["--kit"], ["--model", "res://x_detail.tres", "--sheet", "res://y.tres"]
+		]:
+			var args: Array[String] = []
+			args.assign(mode + ["--out", out])
+			var run: Dictionary = _cli(args)
+			assert_int(run.code).is_equal(2)
+			assert_str(run.text).contains("prerender: --out '%s' resolves to '/'" % out)
+			assert_str(run.text).not_contains("bake_").not_contains("FAILED")
+
+
+func test_an_out_of_the_project_dir_or_above_it_is_refused() -> void:
+	var project: String = ProjectSettings.globalize_path("res://").trim_suffix("/")
+	for out: String in [project, project + "/", project + "/tools/..", project.get_base_dir()]:
+		var run: Dictionary = _cli(["--kit", "--out", out] as Array[String])
+		assert_int(run.code).is_equal(2)
+		assert_str(run.text).contains("prerender: --out '%s' resolves to" % out)
+		assert_str(run.text).contains("the project dir").not_contains("bake_")
+	var relative: Dictionary = _cli(["--kit", "--out", "."] as Array[String])
+	assert_int(relative.code).is_equal(2)
+	assert_str(relative.text).contains("resolves to '%s'" % project)

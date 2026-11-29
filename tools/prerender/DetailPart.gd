@@ -73,8 +73,19 @@ func _top_one() -> float:
 	match shape:
 		&"quad":
 			above = 0.0
-		&"box", &"bar":
+		&"box":
 			above = size.z * 0.5
+		&"bar":  # the box's corners: each half extent times its axis's share of z
+			if a.distance_to(b) < 1e-6:
+				return a.z + size.z * 0.5
+			var frame: Basis = BakeShapes.bar_basis(a, b)
+			var half: Vector3 = Vector3(a.distance_to(b), size.y, size.z) * 0.5
+			return (
+				(a.z + b.z) * 0.5
+				+ absf(frame.x.z) * half.x
+				+ absf(frame.y.z) * half.y
+				+ absf(frame.z.z) * half.z
+			)
 		&"cylinder":  # an end disc rises its radius times the axis's lean from the vertical
 			var length: float = a.distance_to(b)
 			var lean: float = (
@@ -82,8 +93,11 @@ func _top_one() -> float:
 			)
 			var end_r: float = radius2 if radius2 >= 0.0 else radius
 			return maxf(a.z + radius * lean, b.z + end_r * lean)
-		&"dome":
-			above = radius * (radius2 if radius2 > 0.0 else BakeShapes.DOME_RISE)
+		&"dome":  # the apex along the facing, or the base disc's rim when it leans
+			var facing: Vector3 = b.normalized()
+			var rise: float = radius2 if radius2 > 0.0 else BakeShapes.DOME_RISE
+			var rim: float = radius * sqrt(maxf(1.0 - facing.z * facing.z, 0.0))
+			above = maxf(facing.z * radius * rise, rim)
 		&"torus":  # the ring rises its radius times the axis's lean, the tube its own radius
 			var axis: Vector3 = b.normalized()
 			above = radius * sqrt(maxf(1.0 - axis.z * axis.z, 0.0)) + radius2
