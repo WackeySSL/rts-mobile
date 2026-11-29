@@ -9,6 +9,9 @@ extends RefCounted
 ## harvester are one thing. Every answer is a guard against a snapshot a test built by hand: a type
 ## or a column that is not there is not a tanker and not a producer.
 
+## Every harvest kind's bit: the `kinds` of a caller that does not ask by kind.
+const ANY_KIND: int = -1
+
 
 ## Whether type `type` is a tanker: it loads oil or gas and takes the harvest order.
 static func is_tanker(snap: MatchSnapshot, type: int) -> bool:
@@ -72,18 +75,48 @@ static func rally_tab(snap: MatchSnapshot, id: int) -> int:
 	return produced_tab(snap, snap.type_index[row]) if row >= 0 else -1
 
 
+## The harvest kinds the tankers among `ids` take (ADR 0061 section 5), as the bits
+## `1 << World.HarvestKind`; 0 when none of them is a tanker. A type the snapshot has no
+## `type_harvest_kind` for takes FOSSIL, the default of `UnitDef.harvest_kind`.
+static func tanker_kinds(snap: MatchSnapshot, ids: PackedInt32Array) -> int:
+	var kinds: int = 0
+	for id: int in ids:
+		var row: int = snap.index_of(id)
+		if row < 0 or not is_tanker(snap, snap.type_index[row]):
+			continue
+		var type: int = snap.type_index[row]
+		var by_type: PackedInt32Array = snap.type_harvest_kind
+		kinds |= 1 << (by_type[type] if type < by_type.size() else World.HarvestKind.FOSSIL)
+	return kinds
+
+
+## Whether ore cell `index` is of one of `kinds` (bits as `tanker_kinds`). Only a mixed match
+## (`ore_mixed` 1) has kinds to tell apart: otherwise, and for a snapshot without `ore_kind` (built
+## by hand), every cell is of every kind, as the sim's `Harvest._scan` reads it.
+static func _of_kinds(snap: MatchSnapshot, index: int, kinds: int) -> bool:
+	if snap.ore_mixed != 1 or index >= snap.ore_kind.size():
+		return true
+	return (kinds >> snap.ore_kind[index]) & 1 != 0
+
+
 ## Whether the world point `world` (px) is on an oil or gas field, or within `reach` px of one: the
-## diamond of any ore cell grown by `reach` along both of its half diagonals. A fingertip needs the
-## room a unit's hit radius gives (48 dp across). Dry cells count: they are still the field; whether
-## the sim would take the order is `ore_within`'s question, asked beside this one.
+## diamond of any ore cell of `kinds` grown by `reach` along both of its half diagonals. A fingertip
+## needs the room a unit's hit radius gives (48 dp across). Dry cells count: they are still the
+## field; whether the sim would take the order is `ore_within`'s question, asked beside this one.
 @warning_ignore("integer_division")
-static func near_field(snap: MatchSnapshot, world: Vector2, reach: float) -> bool:
+static func near_field(
+	snap: MatchSnapshot, world: Vector2, reach: float, kinds: int = ANY_KIND
+) -> bool:
 	var cols: int = snap.map_cols
 	if cols <= 0:
 		return false
 	var across: float = IsoProjection.HALF_W + reach
 	var down: float = IsoProjection.HALF_H + reach
-	for cell: int in snap.ore_cell:
+	var cells: PackedInt32Array = snap.ore_cell
+	for index: int in cells.size():
+		if not _of_kinds(snap, index, kinds):
+			continue
+		var cell: int = cells[index]
 		var centre: Vector2 = IsoProjection.cell_centre_px(cell % cols, cell / cols)
 		if absf(world.x - centre.x) / across + absf(world.y - centre.y) / down <= 1.0:
 			return true
@@ -91,12 +124,15 @@ static func near_field(snap: MatchSnapshot, world: Vector2, reach: float) -> boo
 
 
 ## Whether oil or gas is left for a HARVEST sent to the ground point `at` (milli-tiles): some ore
-## cell with ore in it (`ore_amount` above 0) whose centre is within `pick_milli` of the point,
-## which is the sim's own test (`Harvest._scan`: a box test, then the squared distance, both
-## inclusive). The sim drops a HARVEST for which there is none, and the tankers would stand where
-## they were, so the tap is a move then. `pick_milli` is `harvest_pick_milli` of the match's rules.
+## cell of `kinds` with ore in it (`ore_amount` above 0) whose centre is within `pick_milli` of the
+## point, which is the sim's own test (`Harvest._scan`: a box test, then the squared distance, both
+## inclusive; in a mixed match each tanker takes its own kind, ADR 0061 section 4). The sim drops a
+## HARVEST for which there is none, and the tankers would stand where they were, so the tap is a
+## move then. `pick_milli` is `harvest_pick_milli` of the match's rules.
 @warning_ignore("integer_division")
-static func ore_within(snap: MatchSnapshot, at: Vector2i, pick_milli: int) -> bool:
+static func ore_within(
+	snap: MatchSnapshot, at: Vector2i, pick_milli: int, kinds: int = ANY_KIND
+) -> bool:
 	var cols: int = snap.map_cols
 	var reach: int = maxi(pick_milli, 0)
 	var amounts: PackedInt32Array = snap.ore_amount
@@ -104,7 +140,7 @@ static func ore_within(snap: MatchSnapshot, at: Vector2i, pick_milli: int) -> bo
 	if cols <= 0 or amounts.size() < cells.size():
 		return false
 	for index: int in cells.size():
-		if amounts[index] <= 0:
+		if amounts[index] <= 0 or not _of_kinds(snap, index, kinds):
 			continue
 		var dx: int = cells[index] % cols * World.MILLI_PER_TILE + World.TILE_CENTRE - at.x
 		var dy: int = cells[index] / cols * World.MILLI_PER_TILE + World.TILE_CENTRE - at.y

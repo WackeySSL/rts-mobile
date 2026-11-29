@@ -280,3 +280,43 @@ func _nearest_ore_milli(world: Vector2) -> int:
 		var dy: int = cell / snap.map_cols * World.MILLI_PER_TILE + World.TILE_CENTRE - at.y
 		best = minf(best, sqrt(float(dx * dx + dy * dy)))
 	return roundi(best)
+
+
+## P813 (ADR 0061 section 5): in a mixed match the tap asks for cells of the selected tankers' own
+## kind. The rig's field made all LITHIUM in the published snapshot (the runner is paused, so it
+## stays): the FOSSIL tankers move there, and the same tankers of the LITHIUM kind harvest it.
+@warning_ignore("integer_division")
+func test_in_a_mixed_match_a_tap_harvests_only_a_field_of_the_tankers_kind() -> void:
+	await _show(ScreenSizes.LANDSCAPE[0])
+	var snap: MatchSnapshot = _rig.runner.snapshot
+	var tanker_type: int = snap.type_index[snap.index_of(Rig.TANKER_A)]
+	snap.ore_mixed = 1
+	snap.ore_kind = PackedByteArray()
+	for _cell: int in snap.ore_cell:
+		snap.ore_kind.append(World.HarvestKind.LITHIUM)
+	snap.type_harvest_kind[tanker_type] = World.HarvestKind.FOSSIL
+	_select_tankers()
+	_rig.tap_world(FIELD_CELL)
+	assert_array(_rig.sent).has_size(1)
+	assert_int((_rig.sent[0] as Command).type).is_equal(Command.Type.MOVE)
+	snap.type_harvest_kind[tanker_type] = World.HarvestKind.LITHIUM
+	_rig.sent.clear()
+	_rig.tap_world(FIELD_CELL)
+	assert_array(_rig.sent).has_size(1)
+	assert_int((_rig.sent[0] as Command).type).is_equal(Command.Type.HARVEST)
+	snap.ore_mixed = 0  # One kind in the match: every cell is every tanker's.
+	snap.type_harvest_kind[tanker_type] = World.HarvestKind.FOSSIL
+	_rig.sent.clear()
+	_rig.tap_world(FIELD_CELL)
+	assert_int((_rig.sent[0] as Command).type).is_equal(Command.Type.HARVEST)
+	# The chequer, its FOSSIL cells dry: the tap is on the FOSSIL tankers' own field (near_field),
+	# but none of their kind has ore within reach (ore_within), though LITHIUM beside it does.
+	snap.ore_mixed = 1
+	for index: int in snap.ore_cell.size():
+		var cell: int = snap.ore_cell[index]
+		snap.ore_kind[index] = (cell % snap.map_cols + cell / snap.map_cols) % 2
+		if snap.ore_kind[index] == World.HarvestKind.FOSSIL:
+			snap.ore_amount[index] = 0
+	_rig.sent.clear()
+	_rig.tap_world(FIELD_CELL)  # Tile (16, 16): FOSSIL, dry.
+	assert_int((_rig.sent[0] as Command).type).is_equal(Command.Type.MOVE)
