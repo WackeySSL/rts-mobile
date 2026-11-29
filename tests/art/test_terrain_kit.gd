@@ -34,7 +34,7 @@ func _image(path: String) -> Image:
 
 
 func _is_wall(item: Array) -> bool:
-	return item[1] in WALL_KINDS or item[1] == &"ramp"
+	return item[1] in WALL_KINDS or item[1] in [&"ramp", &"ramp_corner"]
 
 
 ## The variant names of `terrain`'s `kind` (`base` or `wall_top`), from the kit's own lists.
@@ -93,7 +93,7 @@ func test_every_mask_of_the_table_has_a_piece_that_exists() -> void:
 	assert_array(kit.masks[&"wall_face"]).is_equal(PackedStringArray(["se", "sw", "s"]))
 	assert_array(kit.masks[&"wall_rim"]).is_equal(PackedStringArray(["ne", "nw", "n", "inner_n"]))
 	assert_array(kit.kinds[&"rock"]).is_equal(
-		PackedStringArray(["base", "wall_top", "wall_face", "wall_rim", "ramp"])
+		PackedStringArray(["base", "wall_top", "wall_face", "wall_rim", "ramp", "ramp_corner"])
 	)
 	assert_int(kit.masks[&"shore"].size()).is_equal(12)
 	assert_int(count).is_equal(kit.pieces.size())
@@ -122,7 +122,7 @@ func test_ground_pieces_are_128_x_64_and_wall_pieces_the_128_x_136_canvas() -> v
 			. override_failure_message("%s is %s, not %s" % [item[3], size, want])
 			. is_equal(Vector2(want))
 		)
-		if item[1] == &"ramp" or item[1] == &"wall_face":
+		if item[1] in [&"ramp", &"ramp_corner", &"wall_face"]:
 			assert_str(String(item[0])).is_equal("rock")  # the faces and ramps are rock
 		if _is_wall(item) and item[0] != &"rock":
 			assert_bool(item[0] in Contract.TOPS).is_true()  # a crest of a top terrain

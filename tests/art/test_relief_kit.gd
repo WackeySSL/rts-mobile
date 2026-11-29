@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 const Contract: GDScript = preload("res://tests/art/relief_contract.gd")
 const KIT: String = "res://assets/art/terrain/kit.tres"
 const SHADE: int = 140
+const BIGGEST_PEBBLE_PATCH: int = 60  ## Texels; a wheel track is several hundred.
 const BAND_ROWS_MAX: int = 640  ## ADR 0055 section 9: the relief band, walls included.
 const FOAM: PackedStringArray = ["side_ne", "side_nw", "outer_n", "inner_n"]
 const RIM: PackedStringArray = ["ne", "nw", "n", "inner_n"]
@@ -16,6 +17,18 @@ const SPAN_LIFT: Dictionary[String, Vector2] = {
 const ASCENT: Dictionary[String, Vector2] = {
 	"nw": Vector2(-1, 0), "se": Vector2(1, 0), "ne": Vector2(0, -1), "sw": Vector2(0, 1)
 }
+
+const D_MILLI: int = 2000  ## R4: the depth of every corner, milli-tiles.
+const WALL_TEXELS: int = 64  ## the lift of a whole wall (`TerrainKitDef.RISE_MAX`).
+const SEAM_MEAN_MAX: float = 2.5  ## texels: the mean gap on a shared edge (pieces overlap by 0.01).
+const SEAM_ONE_MAX: float = 4.5  ## and the largest one.
+## The screen vertices of a cell's diamond, in tile-local coordinates (x to the se, y to the sw) and
+## as the rows over the origin: n, e, s, w.
+const VERTICES: Array[Array] = [[-0.5, -0.5, -32], [0.5, -0.5, 0], [0.5, 0.5, 32], [-0.5, 0.5, 0]]
+
+const OPPOSITE: Dictionary[String, String] = {"nw": "se", "se": "nw", "ne": "sw", "sw": "ne"}
+## The columns a shared edge's far side sees it at (the neighbour stands half a canvas over).
+const SHIFT: Dictionary[String, int] = {"nw": 64, "ne": -64, "se": -64, "sw": 64}
 
 
 func _kit() -> TerrainKitDef:
@@ -56,6 +69,13 @@ func test_every_relief_key_is_listed_and_has_its_piece() -> void:
 	# No whole_plain towards the camera: that ramp is edge-on, so it has no key.
 	for dir: String in ["se", "sw"]:
 		assert_bool(kit.has_piece(&"rock", &"ramp", StringName(dir + "_whole_plain"))).is_false()
+	assert_array(kit.masks[&"ramp_corner"]).is_equal(Contract.corner_masks())
+	assert_int(kit.masks[&"ramp_corner"].size()).is_equal(12)
+	for mask: String in Contract.corner_masks():
+		assert_bool(kit.has_piece(&"rock", &"ramp_corner", StringName(mask))).is_true()
+	# The back corner s waits for Michael's answer to R2: no key, so a data row is all it needs.
+	for part: String in ["outer", "inner", "side_se", "side_sw"]:
+		assert_bool(kit.has_piece(&"rock", &"ramp_corner", StringName("s_" + part))).is_false()
 	for terrain: StringName in Contract.TOPS:
 		assert_array(kit.variants_of(terrain, &"wall_top")).is_equal(PackedInt32Array([0, 1]))
 		assert_bool(kit.stone_variants.has(StringName("%s/wall_top" % terrain))).is_false()  # plain
@@ -220,7 +240,10 @@ func test_the_foam_foot_lies_towards_its_cliff() -> void:
 
 
 ## The relief band on the sorted page: every wall-kind piece of the kit (the rock walls, the
-## crests, the ramps), each lit and dim, packed by the atlas' own shelf layout.
+## crests, the ramps, the corner ramps), each lit and dim, packed by the atlas' own shelf layout.
+## ADR 0055 R5: the band is packed tallest-first (P686), where it must fit 640 rows. In the kit's
+## order (the walls, crests and ramps first, the corner pieces last) it would be 700, a number that
+## is only pinned so that a change to it is seen.
 func test_the_relief_band_packs_in_at_most_640_rows() -> void:
 	var kit: TerrainKitDef = _kit()
 	var pieces: Dictionary[StringName, Image] = {}
@@ -228,22 +251,24 @@ func test_the_relief_band_packs_in_at_most_640_rows() -> void:
 		var parts: PackedStringArray = String(key).split("/")
 		if parts[1] in Contract.WALL_KINDS:
 			pieces[key] = _image(StringName(parts[0]), StringName(parts[1]), parts[2])
-	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 22)
+	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 22 + 12)
 	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces, SHADE)
-	var rows: int = IsoAtlas.band_rows(band)
-	# In the kit's own order (lit, dim, piece by piece), the worst case a layer can hand over.
-	assert_int(rows).is_between(1, BAND_ROWS_MAX)
-	assert_int(rows).is_equal(560)
-	# Tallest first, as a layer that sorts its pieces would: the short crests share a thin shelf.
+	assert_int(band.size()).is_equal(2 * pieces.size())  # lit and dim
+	assert_int(IsoAtlas.band_rows(band)).is_equal(700)
+	# Tallest first (height descending, then key), as ADR 0055 R5 has the layer pack it.
 	var keys: Array = band.keys()
 	keys.sort_custom(
 		func(a: StringName, b: StringName) -> bool:
-			return band[a].get_height() > band[b].get_height()
+			var ha: int = band[a].get_height()
+			var hb: int = band[b].get_height()
+			return ha > hb or (ha == hb and String(a) < String(b))
 	)
 	var sorted: Dictionary[StringName, Image] = {}
 	for key: StringName in keys:
 		sorted[key] = band[key]
-	assert_int(IsoAtlas.band_rows(sorted)).is_equal(472)
+	var rows: int = IsoAtlas.band_rows(sorted)
+	assert_int(rows).is_between(1, BAND_ROWS_MAX)
+	assert_int(rows).is_equal(580)
 
 
 ## The mean colour of the opaque texels inside the diamond of `image` (a ground piece, or a wall
@@ -297,20 +322,66 @@ func test_a_crest_rim_is_a_darker_outline_of_its_top() -> void:
 		assert_float(total / maxi(count, 1)).is_less(top - 0.05)
 
 
-## The track reads as a way up: it lightens from the foot to the top, along every direction, and
-## two ruts run along it (dark lines), also on the ramps that rise towards the camera.
-func test_the_track_lightens_up_the_slope_and_has_ruts() -> void:
+## The track reads as a way up: it lightens from the foot to the top, along every direction. It has
+## no wheel track (ADR 0055 R1, P688c): a ramp is up to 8 cells wide, and a rut in every cell would
+## show six parallel tracks. A rut is a dark line the whole length of the cell, hundreds of
+## connected dark texels; pebbles and their shadows are a few dozen at most, so the biggest dark
+## patch of every
+## plain and cheek piece must stay small.
+func test_the_track_lightens_up_the_slope_and_has_no_wheel_track() -> void:
 	for dir: String in Contract.RAMP_DIRS:
 		var low: float = _mean(_image(&"rock", &"ramp", "%s_low_plain" % dir), 0)
 		var high: float = _mean(_image(&"rock", &"ramp", "%s_high_plain" % dir), 0)
 		assert_float(high).is_greater(low + 0.04)
-		var plain: Image = _image(&"rock", &"ramp", "%s_high_plain" % dir)
-		var dark: int = 0
-		for y: int in plain.get_height():
-			for x: int in plain.get_width():
-				var c: Color = plain.get_pixel(x, y)
-				dark += 1 if c.a > 0.99 and c.v < high - 0.10 else 0
-		assert_int(dark).is_greater(150)  # the ruts, not just pebbles
+	for mask: String in Contract.ramp_masks():
+		var image: Image = _image(&"rock", &"ramp", mask)
+		var level: float = _mean(image, 0)
+		var biggest: int = _biggest_patch(image, level - 0.10)
+		(
+			assert_int(biggest)
+			. override_failure_message(
+				"%s: a dark patch of %d texels (a wheel track?)" % [mask, biggest]
+			)
+			. is_less(BIGGEST_PEBBLE_PATCH)
+		)
+	for mask: String in Contract.corner_masks():
+		var image: Image = _image(&"rock", &"ramp_corner", mask)
+		assert_int(_biggest_patch(image, _mean(image, 0) - 0.10)).is_less(BIGGEST_PEBBLE_PATCH)
+
+
+## The texel count of the biggest 4-connected patch of opaque texels darker than `below`.
+func _biggest_patch(image: Image, below: float) -> int:
+	var w: int = image.get_width()
+	var seen: PackedByteArray = PackedByteArray()
+	seen.resize(w * image.get_height())
+	var biggest: int = 0
+	for start: int in seen.size():
+		if seen[start] == 1 or not _is_dark(image, start % w, start / w, below):
+			continue
+		var size: int = 0
+		var todo: PackedInt32Array = PackedInt32Array([start])
+		seen[start] = 1
+		while not todo.is_empty():
+			var at: int = todo[todo.size() - 1]
+			todo.remove_at(todo.size() - 1)
+			size += 1
+			for step: Vector2i in [
+				Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)
+			]:
+				var x: int = at % w + step.x
+				var y: int = at / w + step.y
+				if x < 0 or y < 0 or x >= w or y >= image.get_height() or seen[y * w + x] == 1:
+					continue
+				if _is_dark(image, x, y, below):
+					seen[y * w + x] = 1
+					todo.append(y * w + x)
+		biggest = maxi(biggest, size)
+	return biggest
+
+
+func _is_dark(image: Image, x: int, y: int, below: float) -> bool:
+	var c: Color = image.get_pixel(x, y)
+	return c.a > 0.99 and c.s >= 0.16 and c.v < below
 
 
 ## No tile-sized light or dark patch on a crest top: the mean value of every 16 x 16 block of its
@@ -349,3 +420,239 @@ func test_a_crest_top_shows_no_tile_sized_patch() -> void:
 				)
 				. is_less_equal(0.012)
 			)
+
+
+# ----- corner ramps (P688c, ADR 0055 R5) -----
+
+
+## The corner square's cell `part` of a climb as (i, j), counted from the inner cell away from the
+## plateau (R5): the side cell (0, 1) continues the arm that climbs along y (ne for a climb with
+## y = -1), the side cell (1, 0) the one along x.
+func _cell_of(climb: String, part: String) -> Vector2i:
+	var c: Vector2i = Contract.CORNER_CLIMB[climb]
+	var y_arm: String = "ne" if c.y < 0 else "sw"
+	if part == "inner":
+		return Vector2i(0, 0)
+	if part == "outer":
+		return Vector2i(1, 1)
+	if part == "side_" + y_arm:
+		return Vector2i(0, 1)
+	return Vector2i(1, 0)
+
+
+func _isqrt(n: int) -> int:
+	var r: int = int(sqrt(float(n)))
+	while r * r > n:
+		r -= 1
+	while (r + 1) * (r + 1) <= n:
+		r += 1
+	return r
+
+
+## R4 as written, in integers: the lift, in texels, of the corner at the tile-local point (x, y) of
+## cell (i, j). u and v are the offsets from the low edges of the arms that climb along y and x; the
+## corner square is 2 x 2 tiles with the apex (the inner corner point) at its notch-side corner.
+func _lift_texels(climb: String, cell: Vector2i, x: float, y: float) -> float:
+	var c: Vector2i = Contract.CORNER_CLIMB[climb]
+	# Position in the square, milli-tiles from the apex along each axis away from the plateau.
+	var sx: int = roundi((float(cell.x) + 0.5 - float(c.x) * x) * 1000.0)
+	var sy: int = roundi((float(cell.y) + 0.5 - float(c.y) * y) * 1000.0)
+	var u: int = D_MILLI - sy  # from the y arm's low edge: the far side of the square
+	var v: int = D_MILLI - sx
+	var a: int = D_MILLI - mini(u, D_MILLI)
+	var b: int = D_MILLI - mini(v, D_MILLI)
+	var r: int = _isqrt(a * a + b * b)
+	return WALL_TEXELS * float(D_MILLI - mini(r, D_MILLI)) / D_MILLI
+
+
+## Measured on the baked PNGs: every corner piece has its canvas, and its lowest and its highest row
+## are where R4's surface puts the diamond's vertices (the origin rule (64, height - 32)).
+func test_every_corner_canvas_and_origin_follows_the_contract_and_the_surface() -> void:
+	for mask: String in Contract.corner_masks():
+		var image: Image = _image(&"rock", &"ramp_corner", mask)
+		var size: Vector2i = Contract.size_of(&"rock", &"ramp_corner", mask)
+		assert_vector(Vector2(image.get_size())).is_equal(Vector2(size))
+		assert_int(size.y).is_equal(136 if mask.ends_with("_inner") else 104)
+		var origin: Vector2i = Contract.origin_of(&"rock", &"ramp_corner", mask)
+		assert_vector(Vector2(origin)).is_equal(Vector2(64, size.y - 32))
+		var parts: PackedStringArray = mask.split("_", true, 1)
+		var cell: Vector2i = _cell_of(parts[0], parts[1])
+		var low: float = -999.0  # the lowest boundary of the surface over the vertices
+		var high: float = 999.0
+		for v: Array in VERTICES:
+			var row: float = (
+				float(origin.y) + float(v[2]) - _lift_texels(parts[0], cell, v[0], v[1])
+			)
+			low = maxf(low, row)
+			high = minf(high, row)
+		var box: Rect2i = image.get_used_rect()
+		(
+			assert_float(float(box.end.y))
+			. override_failure_message(
+				"%s: the last row ends at %d, R4 says %.1f" % [mask, box.end.y, low]
+			)
+			. is_equal_approx(low, 3.0)
+		)
+		(
+			assert_float(float(box.position.y))
+			. override_failure_message(
+				"%s: the first row is %d, R4 says %.1f" % [mask, box.position.y, high]
+			)
+			. is_equal_approx(high, 4.0)
+		)
+
+
+## The lift, in texels, that `image` shows along its diamond's edge at column `x`: the edge's own
+## row over the surface's. The back edges (nw, ne) show as the first opaque row of the column, the
+## front edges (se, sw) as the last: nothing of the cell lies above a back edge or below a front
+## one.
+func _edge_lift(image: Image, edge: String, x: int) -> float:
+	var origin: float = float(image.get_height() - 32)
+	var at: float = float(x) + 0.5
+	var edge_row: float = origin
+	match edge:
+		"nw":
+			edge_row -= at / 2.0
+		"ne":
+			edge_row += -32.0 + (at - 64.0) / 2.0
+		"se":
+			edge_row += (128.0 - at) / 2.0
+		"sw":
+			edge_row += at / 2.0
+	var back: bool = edge == "nw" or edge == "ne"
+	for step: int in image.get_height():
+		var y: int = step if back else image.get_height() - 1 - step
+		if image.get_pixel(x, y).a > 0.5:
+			return edge_row - (float(y) if back else float(y + 1))
+	return -99.0
+
+
+## The edge of a cell towards the grid step `d`.
+func _edge_towards(d: Vector2i) -> String:
+	if d.x != 0:
+		return "nw" if d.x < 0 else "se"
+	return "ne" if d.y < 0 else "sw"
+
+
+## The seams of every corner piece against what touches it, measured on the PNGs: the lifts the two
+## pieces show along their shared edge agree (a corner's cells with each other, and its side and
+## inner cells with the straight plain pieces of the arms next to them), so no step or gap breaks
+## the
+## slope. A cone that is too high or low at its edge, or tilted the wrong way, fails here.
+func test_a_corner_piece_meets_its_neighbours_at_the_same_height() -> void:
+	var seams: int = 0
+	for climb: String in Contract.CORNER_ARMS:
+		var c: Vector2i = Contract.CORNER_CLIMB[climb]
+		var y_arm: String = "ne" if c.y < 0 else "sw"
+		var x_arm: String = "nw" if c.x < 0 else "se"
+		var cells: Dictionary[String, String] = {
+			"inner": "%s_inner" % climb,
+			"outer": "%s_outer" % climb,
+			"y": "%s_side_%s" % [climb, y_arm],
+			"x": "%s_side_%s" % [climb, x_arm],
+		}
+		var step_i: Vector2i = Vector2i(-c.x, 0)  # one cell on in i (away from the plateau)
+		var step_j: Vector2i = Vector2i(0, -c.y)
+		# [piece, grid step to the neighbour, the neighbour's mask (rock/ramp_corner or rock/ramp)]
+		var pairs: Array = [
+			[cells["inner"], step_j, &"ramp_corner", cells["y"]],
+			[cells["inner"], step_i, &"ramp_corner", cells["x"]],
+			[cells["y"], step_i, &"ramp_corner", cells["outer"]],
+			[cells["x"], step_j, &"ramp_corner", cells["outer"]],
+			[cells["inner"], -step_i, &"ramp", "%s_high_plain" % y_arm],
+			[cells["inner"], -step_j, &"ramp", "%s_high_plain" % x_arm],
+			[cells["y"], -step_i, &"ramp", "%s_low_plain" % y_arm],
+			[cells["x"], -step_j, &"ramp", "%s_low_plain" % x_arm],
+		]
+		for pair: Array in pairs:
+			var here: Image = _image(&"rock", &"ramp_corner", pair[0])
+			var there: Image = _image(&"rock", pair[2], pair[3])
+			var edge: String = _edge_towards(pair[1])
+			var other: String = OPPOSITE[edge]
+			var x0: int = 0 if edge == "nw" or edge == "sw" else 64
+			var total: float = 0.0
+			var worst: float = 0.0
+			var count: int = 0
+			for x: int in range(x0 + 6, x0 + 58, 3):
+				var gap: float = absf(
+					_edge_lift(here, edge, x) - _edge_lift(there, other, x + SHIFT[edge])
+				)
+				total += gap
+				worst = maxf(worst, gap)
+				count += 1
+			(
+				assert_float(total / count)
+				. override_failure_message(
+					(
+						"%s | %s %s: the lifts differ by %.1f texels on average"
+						% [pair[0], edge, pair[3], total / count]
+					)
+				)
+				. is_less_equal(SEAM_MEAN_MAX)
+			)
+			assert_float(worst).is_less_equal(SEAM_ONE_MAX)
+			seams += 1
+	assert_int(seams).is_equal(24)
+
+
+## Beside the square the cone is the arm's own plane, exactly (R4: continuous across every shared
+## edge): the production cone function (`BakeShapes.cone_lift`, what the bake meshes) against P688's
+## straight ramp rule (`SPAN_LIFT` along `ASCENT`) at every point of the arm's two cells next to it.
+func test_the_cone_lift_is_the_arms_plane_in_the_cells_beside_the_square() -> void:
+	for climb: String in Contract.CORNER_ARMS:
+		var c: Vector2i = Contract.CORNER_CLIMB[climb]
+		var y_arm: String = "ne" if c.y < 0 else "sw"
+		var x_arm: String = "nw" if c.x < 0 else "se"
+		for k: int in 2:  # 0 the high cell of the arm, 1 the low cell
+			var span: Vector2 = SPAN_LIFT["high" if k == 0 else "low"]
+			for at: Vector2 in [
+				Vector2(-0.5, -0.5),
+				Vector2(0.5, -0.5),
+				Vector2(0.0, 0.0),
+				Vector2(-0.25, 0.4),
+				Vector2(0.5, 0.5)
+			]:
+				# the y arm's cell at i = -1, j = k: the apex lies at (-0.5 c.x, (k + 0.5) c.y) from its centre
+				var apex_y: Vector2 = Vector2(-0.5 * c.x, (k + 0.5) * c.y)
+				var plane_y: float = span.x + (span.y - span.x) * (0.5 + at.dot(ASCENT[y_arm]))
+				(
+					assert_float(BakeShapes.cone_lift(apex_y, Vector2(c), 2.0, at.x, at.y))
+					. is_equal_approx(plane_y, 1e-5)
+				)
+				var apex_x: Vector2 = Vector2((k + 0.5) * c.x, -0.5 * c.y)
+				var plane_x: float = span.x + (span.y - span.x) * (0.5 + at.dot(ASCENT[x_arm]))
+				(
+					assert_float(BakeShapes.cone_lift(apex_x, Vector2(c), 2.0, at.x, at.y))
+					. is_equal_approx(plane_x, 1e-5)
+				)
+
+
+## The cone is lit like the surface it is: it brightens where it tilts towards the light (the sw and
+## nw, as the straight ramps do), so on a climb n the side cell that continues the arm that climbs
+## ne is brighter than the one that continues nw, and the corner that climbs e (both arms tilt to
+## the
+## light) is brighter than n (one), and n brighter than w (none).
+func test_the_corner_cone_is_lit_from_the_left_like_the_straight_ramps() -> void:
+	var mean: Dictionary[String, float] = {}
+	for mask: String in Contract.corner_masks():
+		mean[mask] = _mean(_image(&"rock", &"ramp_corner", mask), 0)
+	assert_float(mean["n_side_ne"]).is_greater(mean["n_side_nw"] + 0.03)
+	var whole: Dictionary[String, float] = {}
+	for climb: String in Contract.CORNER_ARMS:
+		var total: float = 0.0
+		for part: String in [
+			"outer",
+			"inner",
+			"side_" + Contract.CORNER_ARMS[climb][0],
+			"side_" + Contract.CORNER_ARMS[climb][1]
+		]:
+			total += mean["%s_%s" % [climb, part]] / 4.0
+		whole[climb] = total
+	assert_float(whole["e"]).is_greater(whole["n"] + 0.04)
+	assert_float(whole["n"]).is_greater(whole["w"] + 0.01)
+	# And no tone seam against the straight pieces of the arms: a side cell is about as bright as the
+	# low plain piece it continues.
+	for climb: String in Contract.CORNER_ARMS:
+		for arm: String in Contract.CORNER_ARMS[climb]:
+			var straight: float = _mean(_image(&"rock", &"ramp", "%s_low_plain" % arm), 0)
+			assert_float(mean["%s_side_%s" % [climb, arm]]).is_equal_approx(straight, 0.05)
