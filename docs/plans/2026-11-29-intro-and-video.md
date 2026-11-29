@@ -7,7 +7,8 @@ Date: 2026-11-29. Author: lane s17, on branch `claude/s17-intro-video-plan` (bas
 Status: **decided** (Michael, 2026-11-29, relayed by the lead at about 19:10Z, 19:20Z and 19:30Z).
 The decision record is `docs/adr/0058-splash-intro-and-video.md` (row C0). Two checks are still open
 before any AI generation (section 5): Google's Veo output terms and Google Play's preview-video
-policy text, and the plan question (Pro or the web UI) for ElevenLabs video.
+policy text. (Michael decided at 19:40Z: video is made in ElevenLabs' web app on Creator, and only
+AI-made Figma images are uploaded; no © AppCode art.)
 
 It builds on ADR 0043 (boot intro and menu flow), ADR 0015 (portrait and landscape), ADR 0049 (the
 Treadline restyle), ADR 0051 (Figma AI art), ADR 0052 (menu look v2), ADR 0053 (pre-rendered
@@ -23,7 +24,8 @@ lines), which ADR 0058 amends.
    composed for the centre safe square. Michael picks from 3 variants. The same picture becomes the
    main menu's backdrop, so the open-out into the menu is seamless. ADR 0051's rules apply.
 3. **Story intro: A, an animated sequence**, made with **ElevenLabs Image & Video**
-   (image-to-video from our own game stills, models such as Veo 3.1 and Kling on his Creator plan),
+   (image-to-video, models such as Veo 3.1 and Kling on his Creator plan; at 19:40Z: from Figma AI
+   start frames only, made in the web app by Michael),
    with **Figma AI as the fallback** if ElevenLabs cannot deliver good-looking clips ("Ja, prøv
    ElevenLabs-video"). First launch only, with Skip; replay from Settings and Missions.
 4. **A narrator voice** (ElevenLabs), **with captions** as well.
@@ -208,19 +210,24 @@ Reduced effects, and it costs about 1 MB more than today.
 ## 1. Story intro: an AI-made animated sequence (decided: A)
 ### What the player sees
 On the first launch, once the main menu is loaded and ready behind it, a 30 to 40 s sequence plays:
-five shots of 6 to 8 s, each made by ElevenLabs Image & Video from one of **our own game stills**
+five shots of 6 to 8 s, each made by ElevenLabs Image & Video from a **Figma AI start frame**
 (image-to-video), with a narrator, captions, our own music, and an end card drawn by the game.
+**No © AppCode art goes to ElevenLabs** (Michael, 2026-11-29): the start frames are Figma AI
+pictures in the game's palette and subjects, not game stills. The first one is on the proof branch
+(`docs/proof/s17-intro/video/intro-start-01-figma-1920.png`, with Michael's test recipe).
 
-| # | Start still (our game, 1920x1080) | Motion (prompt describes motion only) | Narrator line (draft, section 3) |
+| # | Start frame (Figma AI, 1920x1080) | Motion (prompt describes motion only) | Narrator line (draft, section 3) |
 | --- | --- | --- | --- |
-| 1 | Both sides from above, the Treadline between (`v-start-mid`) | slow push-in at dawn, mist over the ridge | 1 |
-| 2 | Ironward's base (`v-start-ironward`) | flare stacks burn, tankers roll out | 2 |
-| 3 | Facet's base (`v-start-facet`) | wind turbines turn, a scout column leaves | 3 |
-| 4 | The two forces meeting (a clash still from C1) | dust, the columns close in | 4 |
+| 1 | Both camps on the plateau at dawn (`intro-start-01`, made) | slow push-in at dawn, mist over the ridge | 1 |
+| 2 | Ironward's camp close up | flare stacks burn, tankers roll out | 2 |
+| 3 | Facet's wind park close up | wind turbines turn, a scout column leaves | 3 |
+| 4 | The two columns meeting | dust, the columns close in | 4 |
 | 5 | Wide shot, both sides | slow pull-back; it ends on the in-engine end card: TREADLINE, both emblems, the tagline | 5 |
 
-- **Starting from our stills keeps our look:** our units, our map, the isometric view. The prompt
-  asks the model to keep the image's style and camera, and names no game, film, studio or brand.
+- **Our look through the prompts:** each Figma AI start frame shows the game's subjects (pumpjacks,
+  flare stacks, gas spheres, wind turbines, solar fields, olive carriers with orange panels, white and
+  blue-grey carriers). The video prompt asks the model to keep the image's style and camera. No
+  prompt names a game, film, studio or brand.
 - **No text in AI output.** AI video garbles letters, so the title, the captions and the emblems are
   drawn by the game over the video, never generated.
 - **Fallback (decision 3):** if a shot does not look good after two tries, it is made with Figma AI
@@ -282,8 +289,8 @@ AI shots: 10 s of 45 (22 %). Real gameplay and game-drawn cards: 35 s (78 %).
   the game has: derricks, pumpjacks and flare stacks, wind turbines and sun fields, tanks and
   tankers, the highland. No naval units, no cities, no close-ups of faces, no destruction on a scale
   the game does not have.
-- The AI shots are image-to-video from our own stills where possible, so the units keep their
-  shapes and colours.
+- The AI shots are image-to-video from Figma AI start frames only (never our game art), prompted
+  for the game's subjects and colours: olive with orange panels, white with blue-grey.
 - Each AI shot has a CREDITS-style provenance row (model, prompt, input still, seed, date, credits),
   is screened against other games and films, and Michael approves it before the cut.
 
@@ -401,8 +408,8 @@ with tests. "Michael sees" is what the lead shows him before the merge.
 | SP2 | IntroPlayer v2: Cover layout identical to the boot splash's; title, plain bar and wordmark in the safe square; the 2 % drift and the flare flicker; still with reduced effects; the open-out into the menu over the same picture. Headless tests: the first frame matches the boot PNG's Cover maths at the six sizes, the bar's fill equals `progress()`, and it never ends before the loads | touch-ux-dev | SP1 | ~300 | The splash on the web preview and the internal-testing build, both orientations |
 | SP3 | `project.godot` (`boot_splash/stretch_mode` 4, the new image), the Android 12 system-splash background colour, the web shell's loading picture, a `splash_first_frame_ms` line beside `boot_ms` on the phone card; the icon-layer intro art retires | release-engineer | SP2 | ~100 | The first frame on the Pixel 9a and the low-end phone, with the phone card's numbers |
 | C1 | Capture director core, `tools/capture/` (from the proof tool): the scenario, seats, SYNC, reveal, HUD off, camera keyframes, still mode (`--out`), the `--shape` switch; a headless test of the script loader | gameplay-dev | C0 | ~300 | Nothing (a tool) |
-| I1 | The intro's five start stills at 1920x1080 from C1 (story scripts in `tools/capture/demos/intro/`), committed under `assets/art/intro_src/` (not exported) | art-director | C1 | ~50 + PNGs | The five stills |
-| I2 | The five AI clips: ElevenLabs Image & Video, image-to-video from I1's stills, no sound; `tools/videogen/` if the API is used (Pro plan) or the web UI by Michael (Creator); provenance and CREDITS rows; resemblance screen. Figma AI fallback per shot | lead + art-director | I1, the open checks | data + clips | Every clip, before it is kept |
+| I1 | The intro's five start frames: Figma AI pictures at 1920x1080 (ADR 0051 rules, a CREDITS row each, screened); `intro-start-01` exists on the proof branch | art-director | C0 | PNGs + CREDITS | The five frames |
+| I2 | The five AI clips: Michael makes them in ElevenLabs' web app (Creator; he reads the cost first), image-to-video from I1's frames, sound off, with our prompts; the lane commits them with provenance and CREDITS rows after a resemblance screen. Figma AI fallback per shot | Michael + lead | I1, the open checks (Veo terms) | clips + CREDITS | Every clip, before it is kept |
 | I3 | The narrator: the Voice Design voice and the five lines through `tools/voicegen/` (ADR 0057 §7), CREDITS rows | lead | the line text approved | data + audio | The 3 voice previews, then every line |
 | I4 | The edit: `scripts/make-intro.sh` (ffmpeg: join the clips, encode Theora 1280x720 with no audio, encode the narration and music as Ogg), `data/intro/intro.tres` (caption keys and times), size report | release-engineer | I2, I3 | ~150 | The cut as an MP4 preview, with the size |
 | I5 | `IntroMovie` screen (`game/ui/intro/`): VideoStreamPlayer, captions, Skip, back, letterbox in portrait, the end card drawn by the game, the still version with reduced effects; the `intro_seen` flag, first-launch push over the ready menu, the Intro entry in Settings and Missions; the `HOW_TO_PLAY.md` entry; checked on web and the gate phone | touch-ux-dev | I4 | ~350 | The first launch on the web preview and the phone, both orientations |
@@ -412,7 +419,7 @@ with tests. "Michael sees" is what the lead shows him before the merge.
 | V4 | The cuts: the promo script (45 s, 16:9) and three shorts (9:16) as demo data, plus the AI shots (made like I2, about 10 s per promo and 3 to 5 s per short, under the policy guard); rendered by `video.yml` | art-director + ai-dev (staging the match) | V1, V2, V3, the open checks | ~150 data | Every AI shot, then the 4 MP4s |
 | V5 | `docs/store/video.md` (each video's script, commit, AI shots and URL; the YouTube settings) and the Play checklist update with the quoted policy; Michael uploads to YouTube and pastes the URL into Play | lead + Michael | V4 | docs | The upload itself |
 
-Order: C0 first. Then SP1, C1 and I3 (once the text is approved) run in parallel. SP2 follows SP1,
+Order: C0 first. Then SP1, C1, I1 and I3 (once the text is approved) run in parallel. SP2 follows SP1,
 SP3 follows SP2. After C1: I1, V1, V2 and V3 together. I2 and V4's AI shots wait for the open checks.
 I5 and the menu backdrop change of SP2 both touch the menu, so one read-only interaction review
 covers them (CLAUDE.md's token budget).
@@ -422,18 +429,15 @@ art and a real loading bar", "intro on first launch, skippable, with a replay" a
 linked".
 
 ## 5. Open checks (before any AI generation)
-1. **ElevenLabs video through the API needs the Pro plan.** `GET /v1/flows/video` answers HTTP 402
-   "This endpoint requires a Pro plan or above" on Michael's Creator plan (checked 2026-11-29; the
-   subscription is active, tier `creator`). The API also shows no cost before a generation; the web
-   UI does. Michael chooses: upgrade to Pro (we generate through `tools/videogen/`), or make the
-   clips himself in the web UI with our stills and prompts (we commit them with their provenance).
+1. ~~ElevenLabs video plan~~ **Decided (Michael, 19:40Z):** Creator, no Pro. Michael makes the
+   clips in the web app and reads the cost before each one. The API (`/v1/flows/video`, HTTP 402 on
+   Creator) is not used.
 2. **Google's Veo terms.** ElevenLabs' ElevenCreative Terms §1.3 say a model provider's own terms
    "apply to your use". Google's pages for Veo could not be read from this session (see V5's
    checklist). Until they are quoted in ADR 0058, the Veo models are not used (the lead's rule:
    unclear rights, no model). Kling is not in the API (`model_id` has no Kling entry) and, per
    ElevenLabs' docs, not available in the United States.
 3. **Google Play's preview-video policy**, quoted in ADR 0058 before V4's AI shots are made.
-4. **ElevenLabs' licence to our content.** Terms §4(d) give ElevenLabs a perpetual, irrevocable,
-   sub-licensable licence to Content (Input and Output) "to improve the Services". Uploading our own
-   game stills (© AppCode ApS) as start frames falls under it. This is the same clause the unit
-   voices already live under; Michael should know it before the first upload.
+4. ~~ElevenLabs' licence to our content~~ **Decided (Michael, 19:40Z):** Terms §4(d) are accepted
+   for AI-made inputs only. No © AppCode art (game stills, artgen or prerender output, brand files)
+   is uploaded. Start frames are Figma AI pictures. Narrator text input stays allowed.
