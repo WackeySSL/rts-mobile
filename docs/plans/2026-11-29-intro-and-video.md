@@ -444,7 +444,7 @@ with tests. "Michael sees" is what the lead shows him before the merge.
 | I2 | The five AI clips: Michael makes them in ElevenLabs' web app (Creator; he reads the cost first), image-to-video from I1's frames, sound off, with our prompts; the lane commits them with provenance and CREDITS rows after a resemblance screen. Figma AI fallback per shot | Michael + lead | I1 | clips + CREDITS | Every clip, before it is kept |
 | M1 | Music: 3 ElevenLabs Music previews of 84 s (proof branch `docs/proof/s17-intro/music/`). **Michael picked `music-v1`** (20:55Z): the industrial march at 125 BPM, seed 1251, Song-Id XCipx9qGe3MKF9140KDN. **He screened all three by ear for resemblance to known game music on 2026-11-29, and v1 passed.** Next: the CREDITS row with the release-gate text (ADR 0058 §8 check 6, §9) lands with M2 | lead | ADR 0058 §9 | audio + CREDITS | Done: the pick |
 | R1 | Music release gate (ADR 0058 §8 check 6): a `music_licence` field in the music manifest (`creator-dev` now); a release checklist item in `docs/store/play-console-checklist.md`; a step in the release workflow that refuses a build whose manifest says `creator-dev`; a test that the step exists | release-engineer | M2 | v1 in the game: `assets/audio/music/` as Ogg Vorbis (the musgen encoding: libvorbis, `-q:a 3`, stereo). It plays intro 0 to 20 s under the intro and splash, then Main, then the gapless Loop for the menu, as one stream with `loop_offset` at a bar-exact loop start and the file trimmed to the matching bar end. A test pins the loop offset, the length and the bar grid; the seam is checked by ear. It replaces `menu.ogg` in `AudioSettings.music_tracks` for the menu. CREDITS row (AI-made with ElevenLabs Music, the gate text) and a music manifest with `music_licence: creator-dev` | touch-ux-dev (lane s17) | M1 | ~120 | The intro and menu with the music on the web preview, or a short screen capture |
-| M3 | 12 in-match tracks in v1's style (Michael, 20:55Z: "lav mere musik som dette til inde i selve spillet, lav 12 forskellige numre man kan vælge imellem inde i spillet i forskellige hastigheder og beats som passer til spillet", i.e. 12 different tracks to choose from in the game, at different tempos and beats). ElevenLabs Music under the same rules: the plan guard, no names, instrumental, development use, the release gate. Each is about 2:00, with a 4-bar intro and a loop of whole bars (the loop points are stated). Tempos run from 90 to 152 BPM: a slow tense build, a mid march, driving rock, fast action, an electronic pulse, a heavy stomp and a dark ambient-percussive track. Proof first (`docs/proof/s17-intro/music/game/`), with a README of title, BPM, feel, loop points, LUFS and seed. Size budget about 1 MB per track, reported before anything goes into `assets/` | lead | M1 | audio | Every track, by ear, including the resemblance screen |
+| M3 | **Michael keeps all 12 (21:05Z; heard and screened on 2026-11-29), at Ogg q0.** The asset PR: the 12 q0 Oggs trimmed to bar-exact loops (each seam tested), CREDITS rows with the gate text, the manifest flag, the catalogue (ids and paths in "Agreed music assets" below). Made: 12 in-match tracks in v1's style (Michael, 20:55Z: "lav mere musik som dette til inde i selve spillet, lav 12 forskellige numre man kan vælge imellem inde i spillet i forskellige hastigheder og beats som passer til spillet", i.e. 12 different tracks to choose from in the game, at different tempos and beats). ElevenLabs Music under the same rules: the plan guard, no names, instrumental, development use, the release gate. Each is about 2:00, with a 4-bar intro and a loop of whole bars (the loop points are stated). Tempos run from 90 to 152 BPM: a slow tense build, a mid march, driving rock, fast action, an electronic pulse, a heavy stomp and a dark ambient-percussive track. Proof first (`docs/proof/s17-intro/music/game/`), with a README of title, BPM, feel, loop points, LUFS and seed. Size budget about 1 MB per track, reported before anything goes into `assets/` | lead | M1 | audio | Every track, by ear, including the resemblance screen |
 | M4 | In-match music picker: Settings gets a list of the M3 tracks that Michael approves, with "Shuffle" as the default. The choice is saved in the prefs (ADR 0042 `settings`) and played through MusicDeck in matches. `HOW_TO_PLAY.md` gets an entry, since it is a player-facing setting | touch-ux-dev (another lane) | M2, M3's approved tracks | ~250 | The picker on the web preview, both orientations |
 | M2 | MusicDeck: the picked track replaces `menu.ogg`. Its intro section plays under the intro film, and its loop section loops in the menu, joined with no gap | touch-ux-dev | M1, I5 | ~150 | The intro flowing into the menu on the web preview |
 | I3 | ~~The narrator in the game~~ **Moved to V4** (decision 4): the promo's voice-over. The voice pick and the 5 lines through `tools/voicegen/` happen when the promo is made | — | — | — | — |
@@ -455,6 +455,51 @@ with tests. "Michael sees" is what the lead shows him before the merge.
 | V3 | Card scene: title, tagline, end card, captions; brand unmodified | art-director | C1 (parallel) | ~200 | The cards as stills |
 | V4 | The cuts: the promo script (45 s, 16:9) and three shorts (9:16) as demo data, plus the promo's narrator voice-over (Michael picks v1, v2 or v3 then; the 5 approved lines through `tools/voicegen/`; he hears every line), plus the AI shots (made like I2: 6 s in the promo and at most 2 s per short, under the 80 % guard); rendered by `video.yml` | art-director + ai-dev (staging the match) | V1, V2, V3 | ~150 data | Every AI shot, then the 4 MP4s |
 | V5 | `docs/store/video.md` (each video's script, commit, AI shots and URL; the YouTube settings) and the Play checklist update with the quoted policy; Michael uploads to YouTube and pastes the URL into Play | lead + Michael | V4 | docs | The upload itself |
+
+### Agreed music assets and ids (2026-11-29; M4 builds against these)
+- **Michael's decisions (21:05Z):** he keeps **all 12** in-match tracks (t01 to t12), having heard and
+  screened them for resemblance to known game music on 2026-11-29. Encoding: **Ogg Vorbis `-q:a 0`**
+  for the 12 (about 1 MB each, about 12 MB in all). The menu and intro track v1 stays at **`-q:a 3`**.
+- **The menu and intro track (M2):**
+  - `assets/audio/music/menu_theme.ogg` (v1, q3) under the existing track id `menu` in
+    `data/audio_settings.tres` `music_tracks`;
+  - its import sets `loop=true` and `loop_offset` to the bar-exact loop start;
+  - `menu.ogg` (musgen) stays in the repository for `gen-music.sh --check` but is no longer
+    referenced.
+- **The 12 in-match tracks (M3):**
+  - `assets/audio/music/match/<slug>.ogg` (q0), each trimmed to a bar-exact loop, with
+    `loop=true` and `loop_offset` in its import;
+  - registered in `data/audio_settings.tres` `music_tracks` under the ids below;
+  - listed in order in a new catalogue, `data/music/match_tracks.tres`
+    (`MatchMusicCatalog`: entries of id, title key, BPM, feel), which M4's picker reads;
+  - the English titles go in the UI string table under the keys below.
+- **Provenance and the release gate:**
+  - `tools/elevenmusic/manifest.json` has one entry per shipped file: file, id, Song-Id, seed, model,
+    request JSON, loop points, encoding, date, plan tier, Michael's screen date, and
+    **`music_licence: "creator-dev"`** (row R1's release check refuses it);
+  - the request JSONs sit beside it in `tools/elevenmusic/requests/`;
+  - `tools/` is outside the export.
+- **CREDITS:** one row per file, marked "AI-made with ElevenLabs Music (paid plan, commercial
+  licence), no copyright claimed by AppCode ApS", with the release-gate text of ADR 0058 §9.
+- **M4** (the picker, another lane) reads `MatchMusicCatalog`. It offers "Shuffle" (the default) or
+  one track id, saves the choice in ADR 0042's `settings` section, and asks MusicDeck for the id in
+  matches. Today's in-match `battle` id (musgen) stays as the fallback until M4 lands.
+
+| Track id | Proof file | Asset path | Title key | Title (English) | BPM | Feel |
+| --- | --- | --- | --- | --- | --- | --- |
+| `match_cold_derricks` | t01 | `assets/audio/music/match/cold_derricks.ogg` | `music.track.cold_derricks` | Cold Derricks | 95 | slow tense build |
+| `match_dust_line` | t02 | `assets/audio/music/match/dust_line.ogg` | `music.track.dust_line` | Dust Line | 100 | slow tense, sparse |
+| `match_iron_march` | t03 | `assets/audio/music/match/iron_march.ogg` | `music.track.iron_march` | Iron March | 115 | mid march |
+| `match_grid_down` | t04 | `assets/audio/music/match/grid_down.ogg` | `music.track.grid_down` | Grid Down | 120 | mid march, electronic |
+| `match_ridge_assault` | t05 | `assets/audio/music/match/ridge_assault.ogg` | `music.track.ridge_assault` | Ridge Assault | 132 | driving rock |
+| `match_flare_stack` | t06 | `assets/audio/music/match/flare_stack.ogg` | `music.track.flare_stack` | Flare Stack | 138 | driving rock, industrial |
+| `match_breach_point` | t07 | `assets/audio/music/match/breach_point.ogg` | `music.track.breach_point` | Breach Point | 148 | fast action |
+| `match_overcharge` | t08 | `assets/audio/music/match/overcharge.ogg` | `music.track.overcharge` | Overcharge | 152 | fast action, electronic |
+| `match_turbine_pulse` | t09 | `assets/audio/music/match/turbine_pulse.ogg` | `music.track.turbine_pulse` | Turbine Pulse | 124 | electronic pulse |
+| `match_pumpjack_stomp` | t10 | `assets/audio/music/match/pumpjack_stomp.ogg` | `music.track.pumpjack_stomp` | Pumpjack Stomp | 105 | heavy stomp |
+| `match_low_pressure` | t11 | `assets/audio/music/match/low_pressure.ogg` | `music.track.low_pressure` | Low Pressure | 90 | dark ambient-percussive, quiet phases |
+| `match_last_reserve` | t12 | `assets/audio/music/match/last_reserve.ogg` | `music.track.last_reserve` | Last Reserve | 140 | heavy industrial, climax |
+
 
 Order: C0 first. Then SP1, C1, I1 and M1 run in parallel. SP2 follows SP1,
 SP3 follows SP2. After C1: I1, V1, V2 and V3 together. Only ElevenLabs' EEA/UK terms are still open (section 5).
