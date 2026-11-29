@@ -1,12 +1,12 @@
 class_name MapGen
 extends RefCounted
 ## The map generator's entry (ADR 0055 section 12): noise, blob mask, the symmetric writer, the
-## landforms and the ramps (P693b). P694 adds features and validation. A pure static module, called
-## once on the main thread before `World.from_scenario`, never inside the tick.
+## landforms and the ramps (P693b, P693c). P694 adds features and validation. A pure static module,
+## called once on the main thread before `World.from_scenario`, never inside the tick.
 
 ## Moves with every change to the output: the generator code and the preset data together (the
 ## digest test in tests/sim/mapgen pins both). An app generates only its own version.
-const VERSION: int = 2
+const VERSION: int = 3
 
 const REFUSE_VERSION: String = "made with another version of the game"
 
