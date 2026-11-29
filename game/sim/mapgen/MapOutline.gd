@@ -79,7 +79,6 @@ const _ROUND: Array[Vector2i] = [
 	Vector2i(2, 3)
 ]
 const _SQUARE: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
-const _TRIES: int = 16  # Anchors tried per cell: 12 of the round blob, 4 of the square.
 const _BLOCKS: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i.ZERO]
 
 var size: int = 0
@@ -211,7 +210,7 @@ static func repair_pockets(
 		var rock_before: int = rock.count(1)
 		var woods_before: int = r.ground.count(MapFeatures.WOODS)
 		_grow(r, preset, rock, list, [foot.duplicate(), tracked.duplicate()], budget)
-		r.grown = rock.count(1) - rock_before
+		r.grown += rock.count(1) - rock_before
 		r.grown_woods = woods_before - r.ground.count(MapFeatures.WOODS)
 	for cell: int in list:
 		if rock[cell] == 1 and edge_class(rock, n, cell % n, cell / n) == &"":
@@ -223,7 +222,7 @@ static func repair_pockets(
 ## leaves fewer rock cells outside the patterns near it taken. `walks` are the foot and tracked
 ## walk grids, kept up to date. Stops after `grow_sweeps` sweeps, at `grow_cells_max` cells added,
 ## or when a sweep changes nothing; at most `grow_woods_permille_max` of the map's woods are
-## covered. Charge: `_TRIES` per listed cell and sweep, before it.
+## covered. Charge: one try per anchor of both shapes per listed cell and sweep, before it.
 static func _grow(
 	r: MapGen.Result,
 	preset: MapGenPresetDef,
@@ -233,14 +232,17 @@ static func _grow(
 	budget: MapBudget
 ) -> void:
 	var n: int = r.cols
+	if preset.outline.grow_sweeps == 0:
+		return
 	var keep: PackedByteArray = _keep_clear(r, preset)
+	var tries: int = _ROUND.size() + _SQUARE.size()
 	var added: int = 0
 	var woods: int = r.ground.count(MapFeatures.WOODS)
 	var room: PackedInt32Array = PackedInt32Array(
 		[woods * preset.outline.grow_woods_permille_max / 1000]
 	)  # alloc-ok
 	for _sweep: int in preset.outline.grow_sweeps:
-		if not budget.charge(_TRIES * list.size()):
+		if not budget.charge(tries * list.size()):
 			return
 		var changed: bool = false
 		for index: int in list.size():
@@ -252,7 +254,7 @@ static func _grow(
 				for anchor: Vector2i in shape:
 					if got == 0:
 						got = _grow_block(
-							r, preset, rock, keep, walks, list, room, cell, shape, anchor
+							r, preset, rock, keep, walks, list, room, cell, shape, anchor, added
 						)
 			added += got
 			changed = changed or got > 0
@@ -268,7 +270,7 @@ static func _keep_clear(r: MapGen.Result, preset: MapGenPresetDef) -> PackedByte
 	var n: int = r.cols
 	var out: PackedByteArray = PackedByteArray()
 	out.resize(n * n)
-	var reach: int = preset.outline.grow_clear
+	var reach: int = maxi(preset.outline.grow_clear, preset.build_reach)  # Build squares too.
 	for cell: int in n * n:
 		var held: bool = r.starts.has(cell) or r.ground[cell] == MapFeatures.ORE
 		held = held or (not r.kept.is_empty() and r.kept[cell] == 1)
@@ -287,7 +289,8 @@ static func _keep_clear(r: MapGen.Result, preset: MapGenPresetDef) -> PackedByte
 ## partners) must each be rock already or low, dry, plain grass or woods outside `keep`, and
 ## covering each keeps its walkable 4-neighbours one piece in the ring on both walk grids. Taken
 ## only when it leaves fewer rock cells outside the 37 patterns near its cells. Returns the cells
-## added (0: nothing changed).
+## added (0: nothing changed); `added` cells came before, and the blob must not pass
+## `grow_cells_max` with them.
 static func _grow_block(
 	r: MapGen.Result,
 	preset: MapGenPresetDef,
@@ -298,7 +301,8 @@ static func _grow_block(
 	room: PackedInt32Array,
 	cell: int,
 	shape: Array[Vector2i],
-	anchor: Vector2i
+	anchor: Vector2i,
+	added: int
 ) -> int:
 	var n: int = r.cols
 	var todo: PackedInt32Array = PackedInt32Array()  # alloc-ok
@@ -322,7 +326,7 @@ static func _grow_block(
 	var lost: int = 0
 	for c: int in todo:
 		lost += 1 if r.ground[c] == MapFeatures.WOODS else 0
-	if lost > room[0]:
+	if lost > room[0] or added + todo.size() > preset.outline.grow_cells_max:
 		return 0
 	var near: PackedInt32Array = todo.duplicate()  # alloc-ok
 	near.append(cell)  # alloc-ok
