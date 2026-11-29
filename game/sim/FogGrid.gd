@@ -106,7 +106,7 @@ func configure(
 	height = PackedByteArray()
 	raised = 0
 	if levels.size() == cells:
-		height = levels
+		height = levels.duplicate()  # Packed arrays share on assignment: a copy, not World.height.
 		for level: int in levels:
 			if level >= MapRelief.HIGH:
 				raised += 1

@@ -317,6 +317,12 @@ func test_the_grid_builds_its_flies_bytes_and_height_copy() -> void:
 	assert_array(Array(grid.mask_flies)).is_equal([0, 1, 0])
 	assert_int(grid.raised).is_equal(Maps.count(levels, 2) + Maps.count(levels, 3))
 	assert_int(grid.height.size()).is_equal(COLS * COLS)
+	# The grid keeps its own copy: a packed array shares on assignment, and World.height is in
+	# the map digest of the hash.
+	var before: int = levels[0]
+	grid.height[0] = before + 7
+	assert_int(levels[0]).is_equal(before)
+	grid.height[0] = before
 	var copy: FogGrid = FogGrid.new()
 	grid.copy_into(copy)
 	assert_array(Array(copy.height)).is_equal(Array(grid.height))
