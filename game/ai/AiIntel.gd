@@ -374,6 +374,7 @@ func _steer(
 ## A scout on its trip: hit (home), travelling, or arrived (the next sector). A hit stays
 ## remembered until the move home is sent, and an idle scout that cannot move on lets go of its
 ## goal key.
+@warning_ignore("integer_division")
 func _travel(
 	view: PlayerView,
 	memory: AiMemory,
@@ -395,7 +396,15 @@ func _travel(
 	if not _may_go(memory):
 		_drop_key(memory)
 		return
-	var next: int = _nearest_unexplored(view, memory, rng, _tile(view.row_pos(row)))
+	var here: Vector2i = _tile(view.row_pos(row))
+	var ramp: int = _next_top(view, memory, here)
+	if ramp >= 0:
+		var top: int = memory.relief.ramp_top[ramp]
+		if _go(view, memory, out, memory.scout_id, top % view.map_cols, top / view.map_cols):
+			memory.top_picked[ramp] = view.tick
+			memory.scout_waypoint += 1
+		return
+	var next: int = _nearest_unexplored(view, memory, rng, here)
 	if next < 0:
 		_return(view, memory, out, home)
 		return
@@ -403,6 +412,32 @@ func _travel(
 	if _go(view, memory, out, memory.scout_id, target.x, target.y):
 		memory.scout_picked[next] = view.tick
 		memory.scout_waypoint += 1
+
+
+## The ramp whose top the scout visits next (ADR 0055 amendment R7): the nearest to `at` (tiles)
+## whose top cell the player has not explored and that no leg of this trip was sent to, the lower
+## ramp on a tie; -1 for none, and always on a flat map. A top the scout stands on is explored,
+## because a unit on a ramp or above sees up, so each top is visited once.
+@warning_ignore("integer_division")
+func _next_top(view: PlayerView, memory: AiMemory, at: Vector2i) -> int:
+	if not memory.relief_on():
+		return -1
+	var relief: ReliefFacts = memory.relief
+	if memory.top_picked.size() != relief.ramp_count():
+		memory.top_picked.resize(relief.ramp_count())
+		memory.top_picked.fill(AiMemory.NONE)
+	var best: int = -1
+	var least: int = 0
+	for ramp: int in relief.ramp_count():
+		var top: int = relief.ramp_top[ramp]
+		if memory.top_picked[ramp] >= memory.scout_trip_tick or view.is_explored(top):
+			continue
+		var gap: Vector2i = Vector2i(top % view.map_cols, top / view.map_cols) - at
+		var near: int = gap.x * gap.x + gap.y * gap.y
+		if best < 0 or near < least:
+			best = ramp
+			least = near
+	return best
 
 
 ## Sends the scout home and marks the trip as over once it gets there. True when sent.

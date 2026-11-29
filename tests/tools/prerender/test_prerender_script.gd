@@ -26,12 +26,15 @@ const PINNED: Dictionary = {
 var _dir: String
 var _versions: String
 var _manifest: String
+## How many folders `_private_dir()` has made in this test.
+var _subdirs: int = 0
 
 
 func before_test() -> void:
 	_dir = RunDir.make("test_prerender_script")
 	_versions = _dir + "/versions.txt"
 	_manifest = _dir + "/manifest.tres"
+	_subdirs = 0
 
 
 func after_test() -> void:
@@ -164,3 +167,99 @@ func _check(stamp: String) -> Dictionary:
 		)
 	)
 	return {"code": code, "text": "".join(output)}
+
+
+## Runs the script past the preflight (the pinned fixture listing) with `args`; `env` adds
+## NAME=VALUE pairs. The listing is written to a private temp dir of this run.
+func _cli(args: Array[String], env: Array[String] = []) -> Dictionary:
+	var listing_path: String = _private_dir().path_join("versions.txt")
+	var listing: FileAccess = FileAccess.open(listing_path, FileAccess.WRITE)
+	for name: String in PINNED:
+		listing.store_line("%s %s" % [name, PINNED[name]])
+	listing = null
+	var full: PackedStringArray = [
+		"PRERENDER_VERSIONS_FILE=" + ProjectSettings.globalize_path(listing_path),
+		"PRERENDER_TOOLS=bash",
+		"PRERENDER_SKIP_IMPORT=1",
+	]
+	full.append_array(env)
+	full.append_array(["bash", ProjectSettings.globalize_path(SCRIPT)])
+	full.append_array(args)
+	var output: Array = []
+	var code: int = OS.execute("env", full, output, true)
+	return {"code": code, "text": "".join(output)}
+
+
+## A fresh folder inside this test's RunDir folder, removed with it by `after_test`.
+func _private_dir() -> String:
+	_subdirs += 1
+	var dir: String = _dir.path_join("cli_%d" % _subdirs)
+	DirAccess.make_dir_recursive_absolute(dir)
+	return dir
+
+
+func test_kit_out_without_a_value_is_a_usage_error_and_bakes_nothing() -> void:
+	var cases: Array[Array] = [
+		["--kit", "--out"],
+		["--kit", "--out", ""],
+		["--kit", "--out", "--model", "res://x_detail.tres"],
+	]
+	for case_args: Array in cases:
+		var args: Array[String] = []
+		args.assign(case_args)
+		var run: Dictionary = _cli(args)
+		assert_int(run.code).is_equal(2)
+		assert_str(run.text).contains("prerender: --out needs a value").contains("Nothing")
+		assert_str(run.text).not_contains("bake_").not_contains("FAILED")
+
+
+func test_a_value_flag_at_the_end_is_named_too() -> void:
+	for flag: String in ["--model", "--exposure", "--publish"]:
+		var run: Dictionary = _cli(["--kit", flag] as Array[String])
+		assert_int(run.code).is_equal(2)
+		assert_str(run.text).contains("prerender: %s needs a value" % flag)
+
+
+func test_kit_refuses_a_sheet_because_a_piece_has_only_its_model_as_source() -> void:
+	var out: String = ProjectSettings.globalize_path(_private_dir())
+	var run: Dictionary = _cli(
+		["--kit", "--sheet", "res://some_sheet.tres", "--out", out] as Array[String]
+	)
+	assert_int(run.code).is_equal(2)
+	assert_str(run.text).contains("--sheet does not apply to --kit")
+	assert_str(run.text).not_contains("bake_").not_contains("FAILED")
+
+
+func test_an_empty_terrain_dir_exits_2_and_names_the_directory() -> void:
+	var empty: String = ProjectSettings.globalize_path(_private_dir())
+	var out: String = ProjectSettings.globalize_path(_private_dir())
+	var run: Dictionary = _cli(
+		["--kit", "--out", out] as Array[String], ["PRERENDER_TERRAIN_DIR=" + empty]
+	)
+	assert_int(run.code).is_equal(2)
+	assert_str(run.text).contains("no terrain model (*_detail.tres) in '%s'" % empty)
+
+
+func test_an_out_of_the_filesystem_root_is_refused_before_anything_is_written() -> void:
+	for out: String in ["/", "//", "/tmp/..", "/tmp/../."]:
+		for mode: Array in [
+			["--kit"], ["--model", "res://x_detail.tres", "--sheet", "res://y.tres"]
+		]:
+			var args: Array[String] = []
+			args.assign(mode + ["--out", out])
+			var run: Dictionary = _cli(args)
+			assert_int(run.code).is_equal(2)
+			assert_str(run.text).contains("prerender: --out '%s' resolves to '/'" % out)
+			assert_str(run.text).not_contains("bake_").not_contains("FAILED")
+
+
+func test_an_out_of_the_project_dir_or_above_it_is_refused() -> void:
+	var project: String = ProjectSettings.globalize_path("res://").trim_suffix("/")
+	for out: String in [project, project + "/", project + "/tools/..", project.get_base_dir()]:
+		var run: Dictionary = _cli(["--kit", "--out", out] as Array[String])
+		assert_int(run.code).is_equal(2)
+		assert_str(run.text).contains("prerender: --out '%s' resolves to" % out)
+		assert_str(run.text).contains("the project dir").not_contains("bake_")
+	var relative: Dictionary = _cli(["--kit", "--out", "."] as Array[String])
+	assert_int(relative.code).is_equal(2)
+	assert_str(relative.text).contains("resolves to '%s'" % project)
