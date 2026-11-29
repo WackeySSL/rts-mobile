@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SameSceneGroundBands" format=3]
+
+[ext_resource type="Script" path="res://tools/artgen/SameSceneGroundBands.gd" id="1_ground"]
+
+[resource]
+script = ExtResource("1_ground")
+maps = PackedStringArray("res://data/maps/kestrel_flats.tres", "res://data/maps/curlew_crags.tres", "res://data/maps/heron_fords.tres", "res://data/maps/tutorial_basics.tres", "res://data/maps/tutorial_drills.tres")
+sat_mean_max = 0.3
+triad_share_max = 0.05
+triad_skip = PackedStringArray("water")
+terrains = PackedStringArray("grass", "scrub", "sand", "rock", "ore", "water")
+key_pixels_max = 0
+density_max = 30.0

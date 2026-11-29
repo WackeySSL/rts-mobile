@@ -559,6 +559,10 @@ that P65 will apply; until it merges, the text above describes `main`.
 - The cadence (`Replay.CHECKPOINT_PERIOD` 15) stays: ADR 0016 rejects a longer period, because
   each checkpoint would still hash the same bytes.
 
+Note (2026-11-29, P700, ADR 0056 §9): `STATE_FORMAT` 9 adds the hashed section `mission`
+(`HASH_OTHER_SECTIONS` 10) in P701, with every golden re-pinned once under exception 29. The
+text above is unchanged.
+
 ### 9. Match loop and replays
 - **`game/sim/MatchLoop.gd`** (pure `RefCounted`) is the one tick driver. It owns the sequence
   counter, `ScenarioOrders`, the `Replay`, a reused command list and the 15-tick checkpoints:
