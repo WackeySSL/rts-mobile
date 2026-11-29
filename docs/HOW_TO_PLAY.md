@@ -114,7 +114,6 @@ and never changed; when a row is deleted, add its id to `RETIRED` in
 |---|---|---|---|
 | terrain-basics | Look at the ground | Every tile is a diamond of grass, sand, scrub, rock, water or dark oil-stained earth, drawn in four slightly different arrangements (an odd boulder on one tile in eight) so that a stretch of one kind does not look stamped; where two kinds meet the one blends into the other, and water has a shore; rock is flat ground-level art for now; outside the map's edge the screen is dark grey | |
 | terrain-blocked | Send units across rock, water or scrub | Rock and water block all units, and scrub (the patterned ground) blocks vehicles but not infantry, which walks across it; a unit that cannot cross drives around to the point you tapped | yes |
-| terrain-props | Look at woods, houses and bridges | Trees stand in the woods, one to three a tile and ragged at a wood's edge; small abandoned houses stand in hamlets and block every unit; a bridge of wood or stone carries every unit over the water. Trees and houses stand on high ground too, and the fog hides them as it hides the ground under them | |
 
 ## Economy
 | Id | Action | Result | Teach |

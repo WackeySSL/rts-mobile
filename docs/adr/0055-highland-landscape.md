@@ -745,7 +745,10 @@ Props in the view (sections 7, 9 and 10); `PropKit` holds the piece rules, pure 
   unit). On a `HIGH` or `CLIFF` cell they stand 32 px up; a ramp cell has none (no tree on a slope).
   The three fog states as every relief piece. `prop_count()` counts them.
 - **Gap:** the props draw only where `walls_enabled` is on (the band is loaded only then), so the
-  main scene shows no trees or houses until P691 turns it on; bridges draw everywhere.
+  main scene shows no trees or houses until P691 turns it on; bridges draw everywhere, but no
+  shipped map has a bridge cell yet. So the `terrain-props` help entry ("Woods, houses and
+  bridges") waits for P691 (or the first map with a bridge), and players read only about what they
+  can see (lead, 2026-11-29).
 - **Bridges:** `GroundLayer` has two more kit layers, `Pier` under `Deck`, over `Edge`, on every map
   (empty without a bridge). A bridge cell's ground is water's and its water neighbours read it as
   water, so no shore turns toward the deck. A bridge is a 4-connected run of bridge cells; its axis
