@@ -155,6 +155,11 @@ proof. The estimate's range straddles 15 s, so the phone measurement in P516's f
 PerfCard run, not a session timing) decides it early, before the menu rows depend on Continue's
 feel. Raising the slice further gains under 5 %.
 
+Note (2026-11-29, P700, ADR 0056 §13, Michael's answer 10 B): a mission is never resumed, like
+a lesson: `ResumeStore` writes no file for a setup with a `mission_id` and refuses a file that
+names one. `MatchSetup.VERSION` 2 adds `mission_id`, so `MenuFlow.restart` keeps the mission.
+The save gains a section `missions` (§1), owned by `Progression`.
+
 ### 7. Proof (headless)
 `SaveService`: the write sequence with each step interrupted (a valid temp beside an older main
 file loads the temp; a valid temp with no main file; a temp with a bad hash is ignored; a bad main
