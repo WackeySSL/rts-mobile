@@ -63,6 +63,8 @@ const SHAPES: Array[StringName] = [
 
 ## The highest z the piece reaches, tiles, so a shadow can skip what lies flat on the ground.
 func top() -> float:
+	if shape == &"cone":  # the cone's height is its rise over the tile floor; `a.z` is not used
+		return size.z
 	var above: float = 1.0
 	if shape == &"cliff":  # the crest runs from a.z + size.z to b.z + the height at b
 		var at_b: float = size.z if size.y == 0.0 else maxf(size.y, 0.0)

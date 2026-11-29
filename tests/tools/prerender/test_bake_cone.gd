@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 
 const MAT: StringName = &"track"
 const CLIMB: Vector2 = Vector2(-1.0, -1.0)
+const APEX: Vector2 = Vector2(-0.5, -0.5)  ## the inner cell's own apex: the slope covers the tile.
 const LEVELS: int = 64
 const GRID: int = 32
 const RISE: float = 0.8164966
@@ -31,7 +32,7 @@ func test_the_contours_are_circles_round_the_apex_not_a_mitre() -> void:
 func _cone_mesh(level_from: int, level_to: int) -> BakeMesh:
 	var m: BakeMesh = BakeMesh.new(&"cone_fixture")
 	for level: int in range(level_from, level_to + 1):
-		BakeShapes.cone(m, MAT, Vector2(0.5, 0.5), CLIMB, 2.0, RISE, level, LEVELS, GRID)
+		BakeShapes.cone(m, MAT, APEX, CLIMB, 2.0, RISE, level, LEVELS, GRID)
 	return m
 
 
@@ -44,8 +45,24 @@ func test_every_vertex_stands_on_the_surface_and_the_levels_tile_the_square() ->
 	for v: Vector3 in batch.vertices:  # Godot frame: x, up, z (the model's y)
 		assert_float(absf(v.x)).is_less_equal(0.51 + 1e-5)
 		assert_float(absf(v.z)).is_less_equal(0.51 + 1e-5)
-		var at: float = RISE * BakeShapes.cone_lift(Vector2(0.5, 0.5), CLIMB, 2.0, v.x, v.z)
+		var at: float = RISE * BakeShapes.cone_lift(APEX, CLIMB, 2.0, v.x, v.z)
 		assert_float(v.y).is_equal_approx(at, 1e-5)
+	# Independent pins (R4, D = 2) at the mesh's four corners, 0.51 out: the apex side is the full
+	# rise, the two side corners 1 - 1.01 / 2, the far one 1 - 1.01 sqrt(2) / 2. A wrong sign on the
+	# climb moves them.
+	var pins: Dictionary[Vector2, float] = {
+		Vector2(-0.51, -0.51): 1.0,
+		Vector2(0.51, -0.51): 0.495,
+		Vector2(-0.51, 0.51): 0.495,
+		Vector2(0.51, 0.51): 0.2859,
+	}
+	for corner: Vector2 in pins:
+		var found: bool = false
+		for v: Vector3 in batch.vertices:
+			if absf(v.x - corner.x) < 1e-5 and absf(v.z - corner.y) < 1e-5:
+				found = true
+				assert_float(v.y).is_equal_approx(RISE * pins[corner], 1e-4)
+		assert_bool(found).is_true()
 
 
 ## A level that is left out leaves a hole: the model must list every level its quads reach, so each
