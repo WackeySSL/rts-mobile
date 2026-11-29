@@ -491,6 +491,16 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     kit, and today no look has its own `kit.tres` (P656c2), so heron's and crags' roads show from
     P656c2 on; until then those maps keep their SVG diamonds and no road. P656f is dormant
     infrastructure: the `terrain-roads` help entry and Michael's look check move to P656c2.
+  - *Implementation note (P656c2a, 2026-11-29).* **A look kit** (`looks/<look>/kit.tres`) is the
+    standard kit plus re-baked pieces for the look's own terrains: their bases (at most 4 each),
+    the blends and shores of those terrains, and the grass and sand roads; for crags (P656c2b) also
+    the rock walls (P656d4). Relief crests and props stay the standard art. Heron's kit replaces
+    grass, sand and water: 48 own pieces under `looks/heron/` (`heron_*`), baked from
+    `models/terrain/looks/heron/` (the standard models re-tinted). Its ground page is **204 rows**
+    of 512; the wall band is the standard one (no own wall piece). With it Heron Fords draws its
+    ground from the kit and its roads show; `terrain-roads` is back in the help.
+    `scripts/cloud/install-prerender.sh` installs the bake image's pins in a cloud session, read
+    from `scripts/prerender.sh --pins` (the one copy).
     **Hand-over to P694:** roads also come from code: `GroundLayer.decor` (a `LookDecorDef` built
     in code) stands in for the look's file on any kit-drawn map, a map with no look included. The
     generator hands its road cells and masks to the view (for example as a view-only field of the

@@ -3488,6 +3488,17 @@ Greyscale (32 px, Rec. 601, mean over the diamond; standard in brackets): water 
 and 82.5), sand 185.0 and 185.0 (185.1 and 184.9), grass 126.5 and 126.5 (125.8 and 125.7). Scrub, rock and
 ore are the standard tiles. Light is the one light of "Light": top lit, shadow to the south-east.
 
+**Heron's pre-rendered kit** (P656c2a, ADR 0053 section 7; replaces the SVG diamonds above in the game):
+`assets/art/terrain/looks/heron/kit.tres` is the standard kit with Heron's own grass, sand and water
+pieces (4 bases each, two grass bases with stones; sand blends; shores; foam) and grass and sand roads,
+baked from `models/terrain/looks/heron/`: the standard models' geometry, their ground materials re-tinted
+per channel from the standard ground colour to the look's (grass 0.666, 0.644, 0.477 to 0.56, 0.65,
+0.435; sand 0.821, 0.741, 0.572 to 0.78, 0.745, 0.635; water 0.262, 0.433, 0.496 to 0.215, 0.415,
+0.575); banks, stones and the road surface keep the standard materials. Mean over the diamond, base 0
+(standard in brackets): grass #7E9867, Y 139.0 (#969770, 146.3); sand #BDB69F, 181.4 (#C7B58F, 182.1);
+water #35608A, 88.2 (#3E6479, 91.0). Rock, scrub, ore, walls, relief and props are the standard art.
+Ground page with the look: 204 rows of 512.
+
 **Curlew Crags** (`crags`, `data/maps/curlew_crags.tres`): a rocky highland of plateaus, a central ridge
 with three narrow passes and fields on raised ground. Silhouette in one line: banded cliff rock in flat
 strata, pass floors of baked cracked plates, and thin upland turf with grey stones and thorn heath. It
@@ -4037,3 +4048,4 @@ Renaming a unit or a unit type is a data change, not a reskin.
 | 2026-11-28 | v1.67 (P688 lens 2, art-director, no rule change): the ramp track reads as a way up from every side (tone bands, ruts, a pale top lip; texture only) and the crest rims are a darker outline of the plateau; the crest tops' tone is pinned to the flat base's |
 | 2026-11-28 | v1.68 (P688 lens 2b, art-director, no rule change): no tonal patches on the crest tops (they showed as pale diamonds on the plateau); the ramp track is a smooth gradient and broken tread marks on the camera-facing ramps |
 | 2026-11-29 | v1.69 (P689a, art-director, ADR 0055 sections 7 and 10, no rule change; nothing draws it yet): the props, standard look: 6 trees, 4 abandoned houses, 6 bridge decks and 4 piers (two axes), each in wood and stone; the prop canvas and origin contract (origin y = height - 40); `bake_kit.gd` bakes parts named `prop_*` with their shadow |
+| 2026-11-29 | v1.70 (P656c2a, lane s5, ADR 0053 section 7, no rule change): Heron Fords' pre-rendered look kit: 48 ground pieces (grass, sand, water and its roads) re-tinted from the standard models; the roads of P656f show on Heron Fords |
