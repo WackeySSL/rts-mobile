@@ -101,6 +101,10 @@ Amends by dated notes, written in P673 on acceptance:
 - The first three kinds depend only on saved state. They can be checked at any time, and so
   they can be back-filled. `MATCH` is checked only when a match is awarded.
 
+Note (2026-11-29, P700, ADR 0056 §13, Michael's answer 7 A): `TrophyDef.Kind` appends
+`MISSIONS` (every mission of a chapter won) and `STARS` (at least n stars in total); three
+trophies, "The Treadline", "Still Air" and "Full Marks" (all 36 stars), no reward.
+
 ### 3. What the summary adds
 `MatchSummary` gains, all filled in `from_snapshot` from the last published snapshot and the
 setup. No view or UI reads the sim; the sim is untouched:

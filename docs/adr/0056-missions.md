@@ -1,37 +1,35 @@
 # ADR 0056: Single-player missions on fixed maps
 
 **In short, for Michael:**
-- **Two chapters at launch, one per side.** Ironward plays "The Treadline", Facet plays "Still
-  Air". The two stories run side by side in the same conflict, seen from opposite sides, and the
-  missions are different, not mirrored copies (§19).
+- **Two chapters at launch, one per side, six missions each.** Ironward plays "The Treadline",
+  Facet plays "Still Air". The two stories run side by side in the same conflict, seen from
+  opposite sides, and the missions are different, not mirrored copies (§19).
 - **More kinds of mission.** Besides build, hold and destroy, a mission can ask you to **find and
   free captives** the enemy holds and lead them to a pick-up point, **find a hidden object** in the
   fog, the woods or a house and carry it home, **visit several points**, **set charges** on a
-  target, **stay unseen**, or **claim an abandoned vehicle**. A self-driving **convoy** comes with
-  six missions a side (question 13). Within a chapter no two missions have the same main goal, and
-  each mission teaches one new thing.
-- **My recommendation: 5 missions per side (10 in all).** The rules, screens and art cost the same
-  for any number; what grows with each mission is a hand-built map, a test bot and tuning, and that
-  is the part that waits for the landscape work and sets the launch date. Five a side gives each
-  chapter an opening mission, your two mission types, one more new type and a big final battle. A
-  sixth a side can come in the first update (question 13, §20).
+  target, **stay unseen**, **claim an abandoned vehicle**, or guard a **convoy** that drives itself.
+  Within a chapter no two missions have the same main goal, and each mission teaches one new thing.
 - **Everything is data.** Goals, timers, waves, captives, hidden objects and messages are in each
   mission's data file. The enemy is the computer opponent you know, set up per mission, plus
   scripted waves.
-- **Fair and replayable.** The mission rules run inside the simulation, so a replay, a resumed
-  match and a test bot play a mission the same way. A bot clears every mission in the build's tests,
-  and another test checks that each mission can be lost.
-- **Fixed maps** only for missions (your words of 2026-11-28). Four of the ten maps are flat and
-  can be built first; six use the new high ground, bridges, woods and houses and wait for the
+- **Fair and replayable.** The mission rules run inside the simulation, so a replay, a restart and
+  a test bot play a mission the same way. A bot clears every mission in the build's tests, and
+  another test checks that each mission can be lost. A mission left halfway starts over, like a
+  lesson.
+- **Two named commanders.** Each side's messages are signed by its own commander, proposed as
+  Ada Ferrow (Ironward) and Teo Saarel (Facet); you can pick other names (§15). Text only.
+- **Fixed maps** only for missions (your words of 2026-11-28). Five of the twelve maps are flat and
+  can be built first; seven use the new high ground, bridges, woods and houses and wait for the
   landscape work.
-- **No new ad places.** Missions follow the skirmish rules (question 9).
-- Questions 1 to 3 are decided by your answer of 2026-11-29. Questions 4 to 12 are still open, some
-  changed by the new scope, and 13 to 15 are new. Option A is always the recommended answer.
+- **Ads:** as in a skirmish, plus one rewarded offer after a lost mission, "Retry with +500
+  credits", only when you tap it; that try cannot earn the third star (§16).
+- Accepted 2026-11-29 with all your answers (questions at the end).
 
-Status: **proposed, 2026-11-29, revision 2** (Michael's answer of 2026-11-29 to questions 1 to 3).
+Status: **accepted, 2026-11-29** (revision 3). Michael answered questions 1 to 3 on 2026-11-29
+(revision 2) and questions 4 to 15 the same day ("A til alle, C på 9, B på 10, B på 12, B på 13").
 Written by the architect in row P700 on branch `claude/p700-missions-plan` (base `main` at
-4448848f, merged in). Plan: `docs/plans/2026-11-29-missions.md` (rows P700-P732). Questions at the
-end.
+397f96f9, merged in). Plan: `docs/plans/2026-11-29-missions.md` (rows P700-P733). The answers are
+in "Questions for Michael" at the end.
 
 **Michael's request** (through the lead; quotes translated from Danish unless marked):
 1. 2026-11-29: "Can you start a parallel agent that makes missions for the game that can be
@@ -45,6 +43,8 @@ end.
    map, etc. Missions must be playable by both sides and be different, and missions ship at
    launch." The lead records it as question 1 A, a new answer to question 2 (a chapter per side,
    different missions) and a new answer to question 3 (more creative and more varied goals).
+4. 2026-11-29, his answer to questions 4 to 15 of revision 2, verbatim: "A til alle, C på 9, B på
+   10, B på 12, B på 13". In English: "A to all, C on 9, B on 10, B on 12, B on 13."
 
 **Scope conflict, decided.** `docs/GDD.md` ends with "Not in version 1: Online multiplayer,
 campaign, naval units, map editor." Michael's answer moves missions into version 1 (question 1 A):
@@ -57,7 +57,11 @@ in the plan ("GDD and ROADMAP edits") and are applied in row P700 when this ADR 
 - ADR 0036 §8: a passenger record may belong to a building that holds captives (§6); two more
   removal marks after `Carry.BOARDED`, `Mission.EXTRACTED` and `Mission.CLAIMED` (§6, §8).
 - ADR 0042 §1 and §6: the save gains a section `missions`; `MatchSetup.VERSION` 2 carries the
-  mission id; a mission resumes like a skirmish (§13, question 10).
+  mission id for a restart; a mission is never resumed, like a lesson: `ResumeStore` writes no file
+  for it and refuses one that names it (§13, question 10 B).
+- ADR 0039 §4 and §7 (placements, and where rewards enter): a new rewarded placement
+  `mission_retry`, "Retry with +500 credits" on a lost mission's result, with its pending grant in
+  `AdLedger` like the start-credits bonus (§16, question 9 C).
 - ADR 0044 §1: missions reuse the lesson machinery listed in §1; lessons are unchanged.
 - ADR 0045 §2: a mission award (§13, question 6).
 - ADR 0054 §2: two trophy kinds appended, `MISSIONS` and `STARS` (§13, question 7).
@@ -95,10 +99,10 @@ generator.
   (`TutorialTextDef`, `{type_id}` names). `MenuFlow.finish_lesson` scores a lesson once.
   `TutorialBot` plays every lesson headless.
 - **Why the lesson model is not enough for missions.** A lesson ends when the player finishes its
-  beats; nothing in the sim knows the lesson's goals, so a replay or a resume cannot tell whether
+  beats; nothing in the sim knows the lesson's goals, so a replay cannot tell whether
   the lesson was won. A mission must end in the sim: "the captives reached the pick-up" or "the
   timer ran out" decides the winner, stops all Commands (`match_end_tick`) and must be the same in
-  a replay, a resume and a future multiplayer game. Reinforcements, freed captives and objects that
+  a replay, a restart and a future multiplayer game. Reinforcements, freed captives and objects that
   are picked up are not player actions either: no Command can create units or move a record.
 - **Enemy behaviour today.** `OpponentAi` plays a whole base from an `OpponentDef` and an
   `AiDifficultyDef` (reaction, build tiers, `refineries_max`, `factories_max`, `defences_max`,
@@ -126,8 +130,8 @@ generator.
   copies it into int arrays on the main thread, as it copies the type tables; nothing in the sim
   keeps the Resource (ADR 0012 §2).
 - **The menu part** is a `MissionDef` (`game/meta/`, one file per mission in `data/missions/`):
-  the stable `id` (a save key forever: `c1m1` to `c1m5` for Ironward, `c2m1` to `c2m5` for Facet;
-  nothing is saved yet, so the ids follow the final order once question 13 is answered), the
+  the stable `id` (a save key forever: `c1m1` to `c1m6` for Ironward, `c2m1` to `c2m6` for Facet,
+  in the order of §19), the
   chapter and its place in it, the side (`fossil` or `renew`, the faction ids), the title, hook and
   briefing text keys, the scenario path, the local seat, the opponents and their levels (`AiDef`
   and `AiDifficultyDef` per seat, as `MatchSetup` takes them), the match seed, the par time for the
@@ -160,14 +164,13 @@ Node-side mission director.
   ground to a unit, revealing the map and keeping score are game rules, like production spawning a
   unit at a rally point or a harvester driving itself. Rules belong in the sim. A replay rebuilds
   the World from the scenario path, so the same rules fire on the same ticks with nothing in the
-  command log; a resume (ADR 0042 §6, replaying the log) and a future multiplayer peer get the same
-  result for free.
+  command log; a restart and a future multiplayer peer get the same result for free.
 - **Commands stay the only way humans and AI act.** The mission is neither: it is the scenario.
   No new Command type is added and no player can send a mission action. A unit picks up an object
   or frees captives because the player sent it there with a MOVE; the rule does the rest. The
   mission never orders a unit of the local player, with two bounded exceptions that copy the rally
   point: a row the mission creates (a reinforcement, a freed captive) gets one arrival MOVE when it
-  appears, and a convoy the player cannot command drives its route (§8, only with question 13 B). A
+  appears, and a convoy the player cannot command drives its route (§8). A
   data test checks that no ORDER action names a group of the local player.
 - **Where `remove_step` sits.** In the REMOVE mark, after `Carry.perish` and before
   `world.remove_dead()`, with a second short call right after `remove_dead` for the claims of §8.
@@ -208,7 +211,7 @@ Node-side mission director.
   row nor a record is dead.
 - **Group flags:** `AI_KEEP` (the enemy's `OpponentAi` never takes the group's rows into its
   squads: guards stay at their post, §11) and `LOCKED` (a convoy the player cannot command, §8,
-  question 13 B only).
+  Ford Run).
 - A **named target** ("destroy the Deep Bore") is a group of one building. An **escort** ("the
   three tankers") is a group of units. **Captives** are a group of a captive site (§6).
 
@@ -283,7 +286,7 @@ Actions:
   player credits), `ALLOW` (open or close a building or unit type for a player, §10), `END` (win or
   lose at once).
 - New: `RELEASE` (free a site's captives now, §6: "the guards hand them over"), `ROUTE` (start a
-  convoy on its waypoints, §8, question 13 B only).
+  convoy on its waypoints, §8).
 - **Determinism.** Triggers fire in index order, actions in list order; an action that cannot act
   (a dead group, a full table) does nothing and the trigger still counts as fired. No action reads
   a Resource, a clock or a random number.
@@ -365,8 +368,8 @@ that comes near finds it, picks it up and carries it to an area.
 - **Found.** On a check, a LYING item is found by a player when a living row of that player stands
   within `find_reach` (squared distance, integers). The bit stays set. Only a found item is drawn
   for that player, as a found mine stays marked (ADR 0037 §8); an unfound item is in no snapshot
-  list. The `ITEM` condition fires on the local player's find ("Field Command: the recorder is
-  here"), which is how a chase starts.
+  list. The `ITEM` condition fires on the local player's find ("Ferrow: that's the recorder. Get
+  it out of there."), which is how a chase starts.
 - **Picked up.** On a check, a LYING item that a taker has found is picked up by the lowest-id
   living, complete mobile row of that taker whose move class is in `carrier_classes`, that holds no
   item, and that stands within `pick_reach`. **One item per unit**: a row that is the holder of any
@@ -419,7 +422,7 @@ marks.
   inserted again with the same id as a row of the local player (`World.insert_row`, as `Carry`
   does), order IDLE. Its fog sight starts at its player's next update and the derived lists rebuild
   on `rows_version`, as for an unloaded squad. The member state becomes `CLAIMED`.
-- **Convoy: `ROUTE` and `LOCKED`** (cost: about 250 lines, row P725, only with question 13 B). A
+- **Convoy: `ROUTE` and `LOCKED`** (cost: about 250 lines, row P725; Ford Run, question 13 B). A
   `LOCKED` group of the local player is a convoy the player cannot command: `Sim._apply` drops the
   ids of locked rows from a Command's `unit_ids` before it is applied (a binary search per id, at
   event cadence) and drops a Command left with none, counted. `ROUTE` gives it up to 8 waypoint
@@ -430,7 +433,7 @@ marks.
   is a rule driving a unit, and the player's acts stay Commands.
 - **Not added** (see the alternatives): capturing an enemy player's vehicle or building, recovering
   a downed aircraft as a flying unit, and a hero unit with abilities. A downed aircraft becomes an
-  item instead (its flight recorder, `c1m4`), and a commando mission is a style, not a kind: a
+  item instead (its flight recorder, `c1m5`), and a commando mission is a style, not a kind: a
   mission with no base and a `KEEP_GROUP` on the force (§4).
 
 ### 9. Hashes, formats and goldens
@@ -504,7 +507,7 @@ marks.
     `PlacementSpiral`, as `AiEconomy` places), appended to its enums. That serves mission enemies
     ("build a Rail Battery when the player crosses the river") and the test bot (§17).
 - The enemy never picks up an item or claims a vehicle in version 1 (`takers` and `CLAIM` are the
-  local player's); a race for the rig (`c2m3`) is an enemy salvage team sent by `SPAWN` with an
+  local player's); a race for the rig (`c2m4`) is an enemy salvage team sent by `SPAWN` with an
   `AREA_LOST` FAIL objective: "if they hold the rig for 40 seconds, they tow it away".
 
 ### 12. Maps
@@ -530,8 +533,9 @@ marks.
   later one opens when the one before it in the same chapter is won. The two chapters do not wait
   on each other.
 - **Stars** (question 4): 1 for the win, 1 more when every BONUS objective is DONE, 1 more for a
-  win within `par_ticks`. Stars are worked out Node-side from the end snapshot (objective states
-  and the tick) and the `MissionDef`; they are not sim state. The best result per mission is kept.
+  win within `par_ticks` on a try without the retry bonus. Stars are worked out Node-side from the
+  end snapshot (objective states and the tick) and the `MissionDef`; they are not sim state. The
+  best result per mission is kept.
 - **Save:** a new section `missions`, owned by `Progression` through a `MissionProgress` class
   (the pattern of ADR 0054 §4): `format` 1, `stars` (mission id -> best stars 0-3), `best_ticks`
   (mission id -> fastest win), `paid` (mission ids whose first win paid), `stars_paid` (mission
@@ -540,24 +544,35 @@ marks.
   `missions` and `progress` in the same frame.
 - **XP** (question 6): the first win pays `mission_xp` (120) once, and each star the first time it
   is earned pays `star_xp` (30) once; a loss, a surrender or a replay of a cleared mission pays
-  nothing more. Both numbers in `data/meta/progression.tres`. With 5 + 5 missions, every mission
-  won with every star pays 2,100 XP in all, once. Missions do not count in the skirmish career
+  nothing more. Both numbers in `data/meta/progression.tres`. With 6 + 6 missions, every mission
+  won with every star pays 2,520 XP in all, once. Missions do not count in the skirmish career
   (`finished`, `wins`, the wins grid).
 - **Trophies** (question 7): `TrophyDef.Kind` appends `MISSIONS` (every mission of a chapter won,
   the chapter a field) and `STARS` (at least n stars in total), checked from saved state like the
-  other state kinds (so they can be back-filled). The proposed three: "The Treadline" (Ironward's
-  chapter won), "Still Air" (Facet's chapter won) and "Full Marks" (every star of both chapters, 30
-  with 5 + 5). No XP and no cosmetic (ADR 0054 §6).
+  other state kinds (so they can be back-filled). Three: "The Treadline" (Ironward's chapter won),
+  "Still Air" (Facet's chapter won) and "Full Marks" (all 36 stars of both chapters). No XP and no
+  cosmetic (ADR 0054 §6).
 - **The summary:** `MatchSummary` gains `mission_id`, the objective states, `bonus_done`, and the
   captives rescued and items delivered for the result lines; `Progression.award_match` takes the
   mission branch when `mission_id` is set.
-- **Setup and resume:** `MatchSetup` gains `mission_id` (`VERSION` 2; a version-1 dictionary reads
-  as no mission). A mission resumes like a skirmish (question 10): the log is replayed and the sim
-  rules re-fire the same way. A mission never takes the start-credits bonus.
+- **Setup, restart and no resume** (question 10 B): `MatchSetup` gains `mission_id` (`VERSION` 2;
+  a version-1 dictionary reads as no mission), so `MenuFlow.restart`'s round trip keeps the mission.
+  A mission restart keeps the mission's own seed (a skirmish restart draws a new one), so every try
+  of a mission is the same match until the player acts differently. A mission is never resumed:
+  `ResumeStore.write_from` treats a setup with a `mission_id` as it treats a lesson (no file, an
+  existing file deleted, `ERR_UNAVAILABLE`), and its read refuses a file that names a mission.
+  Leaving a mission from the pause menu asks first ("Leave the mission? It starts over next
+  time.") and ends the try with no award; the Continue item never offers a mission.
+- **Start credits:** a mission never takes the menu's "+500 starting credits next match" bonus
+  (`AdService.take_start_credits_bonus` is not called for it). The only extra credits a mission try
+  gets are the rewarded retry's (§16), through `MatchSetup.bonus_starting_credits` and the existing
+  `bonus_credits` setup array, clamped by `RulesDef.bonus_credits_max` (500), never through a
+  mission rule. A try with `bonus_starting_credits` above 0 earns no third star (§13 Stars): the
+  summary carries `assisted`, set from the setup.
 
 ### 14. The player's screens
 - **The Missions screen** (from the main menu, question 8): two side tabs at the top, IRONWARD and
-  FACET, each at least 48 dp tall with the side's mark, its word and its progress ("2/5"), opening
+  FACET, each at least 48 dp tall with the side's mark, its word and its progress ("2/6"), opening
   on the side played last (the first time: Ironward, the tutorial's side). The tab carries the
   side's accent and its word, never colour alone. Under the tabs: the chapter's title and hook,
   then one big row per mission (at least 64 dp tall, the whole row is the button), with its number,
@@ -578,8 +593,8 @@ marks.
   it folds again after `card_fold_ms` (data, `data/missions/hud_settings.tres`) or a tap on the
   tab. Each line carries its state as a glyph and a word (DONE, FAILED, BONUS), never colour
   alone, and its progress in words ("Rescued 2 of 4", "Charges 1 of 2", "Points 2 of 3"); a timer
-  reads "4:12" and its text changes only when the second does. Messages show on the card's top line
-  with the tutorial's radio chirp. The card body passes touches through (`MOUSE_FILTER_PASS`); only
+  reads "4:12" and its text changes only when the second does. Messages show on the card's top line,
+  signed with the side's commander (§15), with the tutorial's radio chirp. The card body passes touches through (`MOUSE_FILTER_PASS`); only
   the tab takes a tap. Reduced effects: no slide, no blink. The pause menu lists all objectives.
 - **Markers in the world** (fog rules hold everywhere):
   - an active objective's area is outlined on the ground and on the radar (the mission tells the
@@ -595,10 +610,13 @@ marks.
   - while an `UNSEEN` objective is active, every enemy row the player sees shows its sight as a
     faint watch ring (its radius is public type data), so staying unseen is a thing to read, not
     to guess;
-  - a convoy shows its route as a dotted line (question 13 B only).
+  - a convoy shows its route as a dotted line, and its rows cannot be selected (a tap shows the
+    convoy's line on the card instead).
 - **The result screen** for a mission: VICTORY or DEFEAT, the objectives ticked, the stars (a new
   star marked NEW), the XP box as today, and the buttons NEXT MISSION (after a win with a next
-  mission), RETRY and MISSIONS. Trophy lines as ADR 0054 §7.
+  mission), RETRY and MISSIONS. After a loss, and only while the ad is ready, one more button: the
+  rewarded "RETRY WITH +500 CREDITS" with the ad mark and the line "No third star on this try"
+  (§16). Trophy lines as ADR 0054 §7.
 - All of it in portrait and landscape at the six sizes of ADR 0015 §6, inside the safe areas,
   touch targets at least 48 dp.
 
@@ -609,19 +627,57 @@ marks.
   `mission.chapter.<n>.title` and `.hook`. A unit or building is named as `{type_id}`, so a rename
   in `data/units/` reaches the text. The menu words (button labels) use the `MenuText` pattern.
   Translations later add tables per locale, as for the tutorial.
-- Text only, no voice; each side has its own sender line (question 12): "FIELD COMMAND" for
-  Ironward, "GRID CONTROL" for Facet.
+- **Text only, no voice.** ADR 0057 (AI voice lines) covers the units' acknowledgement lines only;
+  voicing mission messages or the commanders would need a new decision under a new ADR.
+- **Two named commanders** (question 12 B), one per side, original characters. The messages are
+  signed with the commander's name (rank, name and the side's mark, e.g. "CMDR. ADA FERROW"), not a
+  "FIELD COMMAND" or "GRID CONTROL" line. The names and the persona lines live in
+  `data/missions/text_en.tres` (`mission.commander.fossil.name`, `.persona`, and the same for
+  `renew`), so a name Michael changes is a data edit. Proposed, for Michael to pick or change:
+  - **Ironward: Commander Ada Ferrow.** A former well-head foreman who has run pump camps on the
+    Treadline for twenty years. Short, dry and practical; counts every tanker and every crew member
+    home.
+  - **Facet: Commander Teo Saarel.** The grid engineer who designed the highland wind parks. Calm and
+    exact, speaks in measurements, and is the first to worry when the ground starts to move.
+- **Screening** (the architect, from what is widely known, 2026-11-29; no web search): neither name
+  matches a character known from Command & Conquer or Red Alert (Kane, Tanya, Yuri, Seth, Sheppard,
+  Solomon, Boyle, Granger, Kilian, Volkov and the rest of those casts), StarCraft (Raynor, Kerrigan,
+  Mengsk, Swann, Stukov, Horner and others), Halo (Keyes, Johnson, Halsey, Lasky, Palmer, Locke and
+  others) or Warhammer (Yarrick, Creed, Gaunt, Cain, Calgar, Thule and others), and neither is the
+  name of a well-known real person. "Ferrow" and "Saarel" are made-up surnames; "Ada" and "Teo" are
+  common first names. Phase 7's trademark screening checks both names with the titles; a name that
+  fails there is replaced in data.
+- The briefing names the commander above the briefing text; no portrait at launch (a portrait would
+  be new art and its own row).
 
-### 16. Ads (question 9 decides)
-Recommended: missions follow the skirmish rules.
+### 16. Ads (question 9 C)
 - No ad on the battle screen, except the approved banner at the foot of the open pause menu.
 - Leaving a finished mission's result (win or loss), the capped post-match interstitial may show
   (`MenuFlow` counts a mission as a match for the caps, as it counts a skirmish); never on the
-  Missions screen, the briefing or a START.
-- No start-credits bonus in a mission (it would change the stars).
-- The existing Double XP offer shows only when the award paid XP.
-- No new rewarded offer at launch. Options B and C (a rewarded hint, a rewarded retry bonus) are
-  in question 9 and would be later rows.
+  Missions screen, the briefing or a START. A mission left halfway is not a finished match.
+- No menu start-credits bonus in a mission (it would change the stars, §13).
+- The existing Double XP offer shows only when the award paid XP, so never after a loss.
+- **The rewarded retry** (`mission_retry`, row P733): after a lost mission, the result screen offers
+  "RETRY WITH +500 CREDITS". It follows CLAUDE.md and the `admob-policy` skill:
+  - Only on explicit player choice: a button the player taps, never shown by itself, never on the
+    battle screen, the pause menu, the Missions screen or the briefing.
+  - At most one rewarded offer per screen: after a loss no Double XP is offered (no XP was paid), so
+    the retry is that screen's only offer.
+  - The offer names the exact reward and its cost ("+500 credits at the start; no third star on this
+    try"). It shows only when `AdService.rewarded_ready(&"mission_retry")`; when the ad is not ready
+    the button is hidden, never a spinner.
+  - The reward is granted only in the SDK's reward callback, by ADR 0039 §7's path: `AdLedger`
+    records one pending retry grant (the mission id and `reward_retry_credits`, 500 in
+    `data/ads_settings.tres`, at most `RulesDef.bonus_credits_max`) in the `ads` save section
+    before the try starts. `MenuFlow.start_mission` takes it (`AdService.take_mission_retry(id)`:
+    the amount once, then 0; another mission's grant is dropped) into
+    `MatchSetup.bonus_starting_credits`, so a grant survives an app kill between the ad and the
+    start. A closed ad with no reward grants nothing and starts nothing.
+  - The credits come only through the setup (§13), never a mission rule. That try earns no third
+    star (`assisted`); the first and second stars and the XP rules are unchanged.
+  - No interstitial follows the rewarded ad on the same result; the next interstitial waits for the
+    caps as usual. With Remove ads the offer stays, because the player chooses it (the skill's rule).
+  - Fake mode in debug builds, tests and the web preview, as every placement.
 
 ### 17. Tests (what is proven headless)
 - **Sim (gdUnit4):** every objective kind and every trigger condition and action on crafted
@@ -644,10 +700,12 @@ Recommended: missions follow the skirmish rules.
   the charge in REMOVE, a destroyed target's ordinary death; `GROUP_SEEN` and `UNSEEN` against
   crafted fog counts; `CLAIM` resets when contested, re-inserts with the same id, DIED flag 5, no
   loss, fog stamped for the new owner at its next update, derived lists equal a rebuild at the
-  next checkpoint; `ROUTE` waypoints, halt and resume, locked ids dropped from Commands.
+  next checkpoint; `ROUTE` waypoints, halt and go on, locked ids dropped from Commands.
 - **Determinism:** each mission played twice with its bot gives equal checkpoints; `Replay.play`
-  of a mission reproduces the final hash with no mission action in the log; a resume halfway
-  reproduces it; both sim implementations (`sim_impls.gd`) give the same hashes.
+  of a mission reproduces the final hash with no mission action in the log; a restart gives the
+  same checkpoints as the first try for the same Commands; both sim implementations
+  (`sim_impls.gd`) give the same hashes. `ResumeStore` writes no file for a mission and refuses one
+  that names a mission.
 - **Each mission:** a **bot clears it** (`tests/missions/test_mission_clears.gd`): the mission's
   seed, SYNC, the bot on seat 1 (a `TutorialScriptDef` in `tests/missions/bots/`, with `PLACE` from
   §11; `OpponentAi` at a fixed level for the base missions), played to the end within a tick cap;
@@ -657,6 +715,9 @@ Recommended: missions follow the skirmish rules.
 - **Data:** the mission data test of §12; the catalog (ids unique, save-safe, one chapter per side,
   chapters in order, no two missions of a chapter with the same main goal kind, every mission's
   scenario, opponents and text present).
+- **Ads (P733):** the retry offer only after a loss and only when the ad is ready; the grant only
+  in the reward callback, saved before the start, consumed once; a closed ad grants nothing; no
+  third star on that try; no interstitial after it; fake mode only in tests.
 - **Meta and UI:** unlock order per chapter, stars, XP once, the save section round trip and
   carry-through; the screens at the six sizes and in both orientations; the side tabs; the card's
   dock, fold and progress words; the markers' fog rules (no unfound item or unseen holding site
@@ -692,82 +753,72 @@ people come from `tools/artgen/`, ADR 0050).
   5. A carried object can be seen over its unit in a group of ten.
   6. The wreck reads as a downed aircraft of ours and looks like nothing from another game.
 
-### 19. The two chapters (questions 2, 3 and 13)
+### 19. The two chapters (questions 2, 3 and 13 B)
 Original stories from the GDD's factions: Ironward, an oil and gas bloc (heavy, robust, slow), and
 Facet, a green-energy alliance (fast, precise, fragile). No names, plots, titles or story beats
 from any other game. Rescues and hidden objects are common ideas in the genre; ours are generic and
 told in our own world. The two chapters tell the same conflict over the Treadline highland from
-opposite sides; neither side is the villain, and each chapter ends in its own side's victory.
+opposite sides; neither side is the villain, and each chapter ends in its own side's victory. Six
+missions a side (question 13 B).
 
-**Chapter 1, Ironward: "The Treadline".** Hook: *A long dry season has emptied Ironward's old
-wells. The deep fields lie beyond the Treadline, the worn strip of highland where Facet has raised
-its wind parks. Field Command sends you to open the way.*
+**Chapter 1, Ironward: "The Treadline".** Commander Ada Ferrow. Hook: *A long dry season has
+emptied Ironward's old wells. The deep fields lie beyond the Treadline, the worn strip of highland
+where Facet has raised its wind parks. Commander Ferrow sends you to open the way.*
 
 | # | Id | Title | Main goal kind | Hook | Goal (one line) | Teaches | Map |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `c1m1` | Cold Start | `BUILD` | An abandoned Ironward pump camp at the edge of the Treadline must run again before the frost. | Build a Turbine Hall and an Oil Works, then collect 1,500 credits. Bonus: lose no unit. | building and harvesting, the objective card; a small Facet scout party at 3:00 | flat, 40 x 40, a lake and woods |
 | 2 | `c1m2` | Night Crew | `RESCUE` | Facet survey teams took the camp's night crew to a holding post somewhere in the woods. | With two Rig Hands squads, a Flarejack and no base: find the post, clear its guards or break its Crew Hall open, and bring at least three of the four crew to the flare at the camp. Bonus: all four home. | searching the fog, freeing captives, leading unarmed people, a mission with no base | flat, 44 x 44, woods and a lake |
 | 3 | `c1m3` | Ridge Watch | `HOLD_AREA` | Facet is moving onto the ridge above the camp; from up there they would see every move. | Take the ridge and hold it for 5 minutes against three waves. Bonus: lose no Redoubt. | high ground, holding an area, timed waves, a fail when the ridge falls | relief: a plateau with two ramps |
-| 4 | `c1m4` | Black Box | `DELIVER` | An Ironward Skyhauler came down in the Facet hills; its flight recorder holds the only chart of the deep fields. | Find the recorder in the hamlet beyond the wreck and bring it to your Signal Mast; Facet hunters come for whoever carries it. Bonus: the recorder is never dropped. | finding a hidden object, carrying it, dropping and taking it up again, a chase | relief: woods, a hamlet of houses on a plateau, the wreck |
-| 5 | `c1m5` | The Treadline | `DESTROY_ALL` | Facet's forward base guards the deep fields; Field Command wants the line held for good. | Destroy every Facet building. Bonus: your Rigworks is never destroyed. | the whole game against a full enemy base | relief: 56 x 56, plateaus, a river, woods, houses |
+| 4 | `c1m4` | Ford Run | `REACH_AREA` | The camp's oil must reach the forward depot across the river, and the bridge is watched. | Three tankers drive the road by themselves and stop when attacked; clear the bridge and the ford ahead of them and get at least two to the depot. Bonus: all three arrive. | escorting a convoy you cannot steer, clearing a road, an ambush | relief: a river, a bridge, a ford, woods |
+| 5 | `c1m5` | Black Box | `DELIVER` | An Ironward Skyhauler came down in the Facet hills; its flight recorder holds the only chart of the deep fields. | Find the recorder in the hamlet beyond the wreck and bring it to your Signal Mast; Facet hunters come for whoever carries it. Bonus: the recorder is never dropped. | finding a hidden object, carrying it, dropping and taking it up again, a chase | relief: woods, a hamlet of houses on a plateau, the wreck |
+| 6 | `c1m6` | The Treadline | `DESTROY_ALL` | Facet's forward base guards the deep fields; Ferrow wants the line held for good. | Destroy every Facet building. Bonus: your Rigworks is never destroyed. | the whole game against a full enemy base | relief: 56 x 56, plateaus, a river, woods, houses |
 
-**Chapter 2, Facet: "Still Air".** Hook: *One night the wind parks on the Treadline stopped
-turning, and the Grid Hub cannot say why. Grid Control sends you up the highland to find the cause
-before Ironward's drills reach the deep fields.*
+**Chapter 2, Facet: "Still Air".** Commander Teo Saarel. Hook: *One night the wind parks on the
+Treadline stopped turning, and the Grid Hub cannot say why. Commander Saarel sends you up the
+highland to find the cause before Ironward's drills reach the deep fields.*
 
 | # | Id | Title | Main goal kind | Hook | Goal (one line) | Teaches | Map |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `c2m1` | Silent Parks | `VISIT` | Three wind parks on the ridge went quiet in one night. | Drive your Swifts to the three silent parks (each visit reveals its valley: cracked footings and Ironward survey stakes), then build a Relay Post to watch the ridge. Bonus: lose no Swift. | Facet's buildings and fast scouts, scouting several points, map reveals | flat, 44 x 44, lakes and woods |
 | 2 | `c2m2` | Open the Yard | `RESCUE` | Ironward took three line engineers who know the fault lines of the Treadline, to guide their bore. | Break open the Bunkhouse at the Ironward outpost before their column arrives in 7 minutes, and get at least two engineers to the pick-up at the map edge; a Linecar carries them faster. Bonus: all three out. | breaching a building, a timer, carrying people in a Linecar | flat, 48 x 48, an outpost by a lake |
-| 3 | `c2m3` | Salvage | `CLAIM` | Ironward left a test bore rig in the woods when the ground gave way under it. | Find the rig and claim it before their salvage team reaches it, then drive it to your Motor Hall. Bonus: destroy the salvage team's Bunk Wagon. | claiming an abandoned vehicle, a race, a fail when the enemy holds the rig | relief: woods, a ridge with a ramp, a ford |
-| 4 | `c2m4` | Quiet Charge | `PLANT` | The rig's logs point to two pump heads that feed the Deep Bore. | With Linemen and Menders and no base, slip past the Redoubts, set charges on both pump heads and get out; if a Signal Mast sees you, the alarm calls out the Bullheads. Bonus: never seen. | sight and stealth, planting charges, a mission with no base | relief: woods corridors, houses, a plateau outpost |
-| 5 | `c2m5` | Still Air | `DESTROY_GROUP` | The Deep Bore at the heart of the Treadline is charging; when it fires, the highland splits. | Destroy the Deep Bore within 12 minutes. Bonus: destroy every Signal Mast. | a race against a superweapon, choosing one target inside a full base | relief: 56 x 56, plateaus, a river, woods |
+| 3 | `c2m3` | Glass Farm | `SURVIVE` | Ironward tanks are coming for the valley's wind parks while the Motor Hall is still being rebuilt. | Keep at least four of the six Wind Parks standing for 8 minutes; the Motor Hall opens at 4:00. Bonus: lose no Wind Park. | defending with what you have, build limits that open during the mission | flat, 44 x 44, a valley with a lake |
+| 4 | `c2m4` | Salvage | `CLAIM` | Ironward left a test bore rig in the woods when the ground gave way under it. | Find the rig and claim it before their salvage team reaches it, then drive it to your Motor Hall. Bonus: destroy the salvage team's Bunk Wagon. | claiming an abandoned vehicle, a race, a fail when the enemy holds the rig | relief: woods, a ridge with a ramp, a ford |
+| 5 | `c2m5` | Quiet Charge | `PLANT` | The rig's logs point to two pump heads that feed the Deep Bore. | With Linemen and Menders and no base, slip past the Redoubts, set charges on both pump heads and get out; if a Signal Mast sees you, the alarm calls out the Bullheads. Bonus: never seen. | sight and stealth, planting charges, a mission with no base | relief: woods corridors, houses, a plateau outpost |
+| 6 | `c2m6` | Still Air | `DESTROY_GROUP` | The Deep Bore at the heart of the Treadline is charging; when it fires, the highland splits. | Destroy the Deep Bore within 12 minutes. Bonus: destroy every Signal Mast. | a race against a superweapon, choosing one target inside a full base | relief: 56 x 56, plateaus, a river, woods |
 
 **Different, not mirrored.** Both chapters rescue someone, but in opposite shapes: Ironward's is a
 search with a small force and no base, freed by clearing the guards, walked home; Facet's is an
 assault on an outpost under a timer, freed by breaching, carried out in a Linecar. The find
 missions differ too: Ironward carries an object home through a chase, Facet claims a vehicle in a
-race. Every other main goal is used once in the two chapters but `RESCUE`.
-
-**With six a side (question 13 B)** each chapter adds one mission, and the ids follow the order:
-- Ironward, after Ridge Watch: **Ford Run** (`REACH_AREA`): the camp's oil must reach the forward
-  depot across the river; three tankers drive the road themselves and stop when attacked, and the
-  player clears the bridge and the ford ahead of them. Get at least two there; bonus: all three.
-  Teaches escorting a convoy you cannot steer and an ambush. Relief: a river, a bridge, a ford,
-  woods. Needs the convoy row P725.
-- Facet, after Open the Yard: **Glass Farm** (`SURVIVE`): keep at least four of the six Wind Parks
-  of the valley standing for 8 minutes against an Ironward tank raid; the Motor Hall opens at 4:00
-  (`ALLOW`). Teaches defending with what you have and build limits. Flat, 44 x 44.
-
-**With four a side (question 13 C)** Ridge Watch and Salvage are dropped (and with Salvage the claim
-row P724).
+race. Ironward guards a convoy on the move; Facet holds a valley in place. Every main goal is used
+once in the two chapters but `RESCUE`.
 
 Par times (the third star) are set from the Actions job's bot lengths in the content rows, rounded
-up, in data. All titles, chapter names and the two senders go on Phase 7's trademark screening list
-with the other names.
+up, in data. All titles, chapter names and the two commanders' names go on Phase 7's trademark
+screening list with the other names.
 
-### 20. Scope and launch cost (question 13)
-The fixed part is the same for any number of missions: the sim rows P701-P706 and P720-P723, the
-meta and screen rows P707-P712, the view and art rows P726-P729, the kit, proof and CI rows P713,
-P717 and P718. What scales with the count is the content: one hand-built map, scenario, words, bot
-and loss test per mission, two missions per content row.
+### 20. Scope and launch cost (question 13 B)
+Michael chose 6 + 6 against the architect's recommendation of 5 + 5 (revision 2). The fixed part:
+the sim rows P701-P706 and P720-P725, the meta and screen rows P707-P712 and P733, the view and art
+rows P726-P729, the kit, proof and CI rows P713, P717 and P718. The content: one hand-built map,
+scenario, words, bot and loss test per mission, two missions per content row, three rows per
+chapter.
 
-| Missions per chapter | Missions | Extra sim rows (beyond P720-P723) | Content rows | Rows after P700 (revision 1: 19) | Rows on the critical path (revision 1: 9), two content lanes / one |
-| --- | --- | --- | --- | --- | --- |
-| 4 + 4 | 8 | none | 4 | 28 | 10 / 12 |
-| **5 + 5 (recommended)** | 10 | P724 (claim) | 6 | 31 | 11 / 14 |
-| 6 + 6 | 12 | P724 (claim), P725 (convoy) | 6 (the last per chapter carries two, a finale among them) | 32 | 11 / 14 |
+| | Revision 1 | 6 + 6 (decided) |
+| --- | --- | --- |
+| Missions | 6 | 12 (5 flat, 7 on relief) |
+| Rows after P700 | 19 | 33 (P701-P733) |
+| Sim rows | P701-P704 | P701-P704, P720-P725 |
+| Content rows | 3 | 6 (P714-P716, P730-P732) |
+| Rows on the critical path, two content lanes / one | 9 | 11 / 14 |
 
-- **Recommendation: 5 + 5.** The fixed cost buys every mechanic; the variable cost is the hand-built
-  maps, bots and tuning, which sit at the end of the longest lane and wait for the landscape look
-  gate. Five a side covers both of Michael's mechanics in each chapter, gives each side one more new
-  kind (the chase for Ironward; scouting, claiming and the charges for Facet) and a full-base finale,
-  with no main goal repeated inside a chapter. A sixth mission a side adds two maps, two bots, two
-  tuning loops and the convoy row for one more goal kind each; it fits the first update better than
-  the launch. Four a side would make each mission teach two new things at once.
+- The cost of the sixth mission a side is two more maps, bots and tuning loops in the last content
+  rows (P715 and P731 each carry a mission that revision 2 did not have) and the convoy row P725,
+  which is off the critical path (it runs beside P720 and P722).
 - **Two content lanes** (one gameplay-dev and ai-dev pair per chapter) keep the critical path at 11
-  rows; one lane makes it 14. Six of the ten maps also wait for ADR 0055's relief look gate (P691)
-  and the props (P689b), as in revision 1.
+  rows; one lane makes it 14. Seven of the twelve maps also wait for ADR 0055's relief look gate
+  (P691) and the props (P689b).
 
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
@@ -780,11 +831,14 @@ and loss test per mission, two missions per content row.
   (ADR 0036 §8) is now also a mission change; `Carry`'s tests gain the captive cases in P720.
 - The AI gains small mission facts in `PlayerView` and a `PLACE` step for `TutorialAi`, which
   also make scripted lessons richer.
-- Six of the ten missions wait for the relief look gate (P691) and the props (P689b); the sim,
-  meta, UI and art rows and the four flat missions do not.
-- About 31 PRs after this one with 5 + 5; ROADMAP gets Phase 5b. Phase 6 and 7 move back by the
+- Seven of the twelve missions wait for the relief look gate (P691) and the props (P689b); the
+  sim, meta, UI and art rows and the five flat missions do not.
+- Missions never resume: a player who leaves one halfway starts it over (question 10 B), so a long
+  mission is played in one sitting; the missions are kept to 6-15 minutes for that reason.
+- One new rewarded placement (`mission_retry`), on explicit choice after a loss only.
+- 33 PRs after this one; ROADMAP gets Phase 5b. Phase 6 and 7 move back by the
   content rows unless they run in parallel (they share only `MenuFlow` and the result screen).
-- The bot runs add test time (ten missions of up to about 9,000 ticks headless, two runs each). If
+- The bot runs add test time (twelve missions of up to about 9,000 ticks headless, two runs each). If
   the suite grows too slow for `verify.sh`, the bot runs move to their own CI job (P718), as the
   balance runs did.
 
@@ -792,7 +846,8 @@ and loss test per mission, two missions per content row.
 - **A Node-side mission director** (like `TutorialDirector`) that reads the snapshot and sends
   Commands. Rejected: it would need privileged Commands that create units, reveal the map and end
   the match, which any client could send in multiplayer; it reads the whole World, against ADR
-  0020; and a replay or resume would depend on the director being rebuilt in the same frame order.
+  0020; and a replay or a restart would depend on the director being rebuilt in the same frame
+  order.
 - **The director as an AI seat with its own `PlayerView`.** Rejected: a player's view cannot judge
   "the captives reached the pick-up" in fog, and it still cannot spawn or end a match.
 - **Mission orders as recorded Commands** (the `ScenarioOrders` path, collected by `MatchLoop`
@@ -803,7 +858,7 @@ and loss test per mission, two missions per content row.
 - **Script files per mission** (GDScript or a small language). Rejected: code per mission, harder
   to validate, and any clock or float would break determinism; CLAUDE.md wants data.
 - **Missions judged only Node-side, as lessons are.** Rejected: the outcome would not be in the
-  replay, the resume or a multiplayer game, and `match_end_tick` would never stop the Commands.
+  replay, a restart or a multiplayer game, and `match_end_tick` would never stop the Commands.
 - **A new probe phase `MISSION`.** Rejected: a new id after MEMORY would run the end test after the
   tick's memory, and an id between PRODUCTION and MEMORY would need a renumbering, which the probe
   rules forbid. Inside PRODUCTION and REMOVE is enough for checks that cost nothing on most ticks.
@@ -813,7 +868,7 @@ and loss test per mission, two missions per content row.
   on the map to be shot and seen while held, and an owner change moves a row's fog stamp, its
   targeting locks and the AI's squads; the passenger records already hide them, and the unload
   path already turns a record into a row with its id.
-- **Captives that follow the rescuer by themselves** (question 14 B). Not recommended: the mission
+- **Captives that follow the rescuer by themselves** (question 14 B, not chosen). The mission
   would re-order the player's own rows every check (a player's tap would be overruled), and each
   new goal re-keys a flow field; leading them by tap is the game's normal control.
 - **An item as a row** (a crate unit). Rejected: a row is targeted, separated, fogged and drawn by
@@ -831,60 +886,64 @@ and loss test per mission, two missions per content row.
 - **Teams and allied AI players** (an enemy base and a separate raider seat). Not now: every other
   player is an enemy today, and alliances touch targeting, fog and the outcome. The scripted waves
   of §5 cover the need.
-- **Per-mission difficulty choice** (question 4, C). Not recommended for version 1: three times the
-  tuning and the bot runs.
+- **Per-mission difficulty choice** (question 4 C, not chosen): three times the tuning and the bot
+  runs.
+- **Resuming a mission** (question 10 A, not chosen). The log replay would work for a mission, but
+  Michael chose the lesson's rule: a mission left halfway starts over.
+- **A rewarded hint** (question 9 B, not chosen) and the generic "+500 starting credits" bonus in
+  missions (it would apply to any mission, unasked, and change the stars).
+- **One sender line per side** ("FIELD COMMAND", "GRID CONTROL"; question 12 A, not chosen):
+  Michael chose a named commander per side.
 
 ## Questions for Michael
-**Decided by Michael's answer of 2026-11-29:**
-1. **Where missions go: A.** Missions ship with the launch, in a new Phase 5b before launch; the GDD
-   lets missions in and keeps a full story campaign beyond the launch chapters out of version 1.
-2. **Chapter side: a chapter per side.** Ironward and Facet each get their own chapter at launch,
-   with different missions, not mirrored copies (§19).
-3. **The missions: more creative and more varied.** Rescue captives and find something on the map
-   are added, with scouting, sabotage, staying unseen and claiming (§6 to §8); no two missions of a
-   chapter share a main goal kind (§1, §19).
+All answered. Michael's words, verbatim: questions 1 to 3 on 2026-11-29 (quoted in full under
+"Michael's request", item 3); questions 4 to 15 on 2026-11-29: "A til alle, C på 9, B på 10, B på
+12, B på 13" ("A to all, C on 9, B on 10, B on 12, B on 13").
 
-**Still open.** Each has options; **A is recommended**.
-
-4. **Difficulty and stars.** A: one tuned difficulty per mission; up to three stars (win, all bonus
-   goals, a fast win). B: A, but only a DONE mark, no stars. C: Easy, Normal and Hard per mission,
-   with stars per level (three times the tuning and bot runs, now for ten missions).
-5. **Unlocking.** A: the first mission of each chapter is open from the start; inside a chapter,
-   each next one opens when the one before is won; the two chapters do not wait on each other. B:
-   Facet's chapter opens when Ironward's is won. C: all open.
-6. **XP.** A: the first win pays 120 XP, each star 30 XP the first time; losses and replays pay
-   nothing (2,100 XP in all with 5 + 5). B: like a skirmish, every time (a loss pays too). C: no
-   XP, stars only.
-7. **Trophies.** A: three new ones, "The Treadline" (Ironward's chapter won), "Still Air" (Facet's
-   chapter won) and "Full Marks" (every star of both chapters), no reward. B: one "All missions"
-   trophy and "Full Marks". C: none.
-8. **Main menu and side choice.** A: a new MISSIONS item right under Continue, as the first item;
-   the Missions screen has two side tabs (IRONWARD, FACET) and opens on the side played last
-   (the first time: Ironward). B: as A, but MISSIONS opens a side choice screen first (two big
-   cards), then the chapter. C: MISSIONS under Skirmish, with the tabs of A.
-9. **Ads in missions.** A: as skirmish: the capped interstitial only after a finished mission,
-   no start-credits bonus, Double XP only when XP was paid, no new rewarded offer. B: A plus a
-   rewarded "Hint" after two losses (the whole map shown on the next try). C: A plus a rewarded
-   "Retry with +500 credits" after a loss (no third star on that try).
-10. **Leaving a mission halfway.** A: it resumes like a skirmish. B: it restarts, like a lesson.
-11. **Map look.** A: the four flat missions (Cold Start, Night Crew, Silent Parks, Open the Yard)
-    come first; the six others use high ground, bridges, woods and houses and wait for the
-    landscape's look gate. B: all ten flat now, relief later (Black Box and Quiet Charge lose their
-    houses, and six maps are redone).
-12. **Who speaks.** A: text only, signed per side, "FIELD COMMAND" for Ironward and "GRID CONTROL"
-    for Facet, with the radio chirp; no named characters. B: one original named commander per side
-    (two names to screen in Phase 7).
-
-**New, raised by the new scope.** Each has options; **A is recommended**.
-
-13. **Missions per chapter.** A: 5 + 5 (10 missions, 31 rows, critical path 11 rows with two
-    content lanes). B: 6 + 6 (adds Ford Run with a self-driving convoy and Glass Farm; 32 rows and
-    the convoy row; the last content rows carry two missions each). C: 4 + 4 (drops Ridge Watch
-    and Salvage; 28 rows, critical path 10).
-14. **Freed captives.** A: they become your own unarmed units: they gather beside the holding post,
-    you lead them by tapping, and they can ride a Linecar or Bunk Wagon. B: they follow your nearest
-    unit by themselves (the mission re-orders them every check and overrules your taps).
-15. **Where a hidden object lies.** A: the same place on every try, set in the mission's data, so
-    the stars and the par time are fair and one bot path proves it. B: each try picks one of two or
-    three marked places (a per-try seed and a mission random stream; the bot must search them all
-    and the par time gets looser).
+1. **Where missions go: A** (2026-11-29). Missions ship with the launch, in a new Phase 5b before
+   launch; the GDD lets missions in and keeps a full story campaign beyond the launch chapters out
+   of version 1.
+2. **Chapter side: a chapter per side** (2026-11-29). Ironward and Facet each get their own chapter
+   at launch, with different missions, not mirrored copies (§19). Not chosen: one side only, or
+   switching sides per mission.
+3. **The missions: more creative and more varied** (2026-11-29). Rescue captives and find
+   something on the map are added, with scouting, sabotage, staying unseen, claiming and the convoy
+   (§6 to §8); no two missions of a chapter share a main goal kind (§1, §19). Not chosen: the six
+   missions of revision 1.
+4. **Difficulty and stars: A** (2026-11-29). One tuned difficulty per mission; up to three stars
+   (win, all bonus goals, a fast win). Not chosen: B, a DONE mark only; C, Easy, Normal and Hard
+   per mission.
+5. **Unlocking: A** (2026-11-29). The first mission of each chapter is open from the start; inside
+   a chapter, each next one opens when the one before is won; the two chapters do not wait on each
+   other. Not chosen: B, Facet's chapter after Ironward's; C, all open.
+6. **XP: A** (2026-11-29). The first win pays 120 XP, each star 30 XP the first time; losses and
+   replays pay nothing (2,520 XP in all with 6 + 6). Not chosen: B, like a skirmish every time; C,
+   no XP.
+7. **Trophies: A** (2026-11-29). Three new ones, "The Treadline" (Ironward's chapter won), "Still
+   Air" (Facet's chapter won) and "Full Marks" (all 36 stars), no reward. Not chosen: B, one "All
+   missions" trophy and "Full Marks"; C, none.
+8. **Main menu and side choice: A** (2026-11-29). A new MISSIONS item right under Continue, as the
+   first item; the Missions screen has two side tabs (IRONWARD, FACET) and opens on the side played
+   last (the first time: Ironward). Not chosen: B, a side choice screen first; C, MISSIONS under
+   Skirmish.
+9. **Ads in missions: C** (2026-11-29). As skirmish (the capped interstitial only after a finished
+   mission, no menu start-credits bonus, Double XP only when XP was paid), plus a rewarded "Retry
+   with +500 credits" after a loss, on explicit choice, with no third star on that try (§16, row
+   P733). Not chosen: A, no new rewarded offer; B, a rewarded hint.
+10. **Leaving a mission halfway: B** (2026-11-29). It restarts, like a lesson; no resume (§13). Not
+    chosen: A, resume like a skirmish.
+11. **Map look: A** (2026-11-29). The flat missions come first (with 6 + 6: Cold Start, Night Crew,
+    Silent Parks, Open the Yard and Glass Farm); the seven others use high ground, bridges, woods
+    and houses and wait for the landscape's look gate. Not chosen: B, all flat now.
+12. **Who speaks: B** (2026-11-29). One original named commander per side; the two names are
+    screened in Phase 7. Proposed: Ada Ferrow (Ironward) and Teo Saarel (Facet), for Michael to pick
+    or change (§15). Text only; a voice needs a new ADR. Not chosen: A, "FIELD COMMAND" and "GRID
+    CONTROL" lines.
+13. **Missions per chapter: B** (2026-11-29). 6 + 6: Ford Run (`REACH_AREA`, the self-driving
+    convoy, row P725) joins Ironward and Glass Farm (`SURVIVE`) joins Facet (§19, §20). Not chosen:
+    A, 5 + 5 (the architect's recommendation); C, 4 + 4.
+14. **Freed captives: A** (2026-11-29). They become the player's own unarmed units: they gather
+    beside the holding post, the player leads them by tapping, and they can ride a Linecar or Bunk
+    Wagon. Not chosen: B, they follow by themselves.
+15. **Where a hidden object lies: A** (2026-11-29). The same place on every try, set in the
+    mission's data. Not chosen: B, one of two or three marked places per try.
