@@ -2,28 +2,23 @@ extends GdUnitTestSuite
 ## The sound synthesiser (plan row P507, ADR 0041 section 7): same parameters give the same bytes,
 ## the WAV header says mono 16-bit at the file's rate, and the envelope and the mix stay in bounds.
 
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 const RATE: int = 22050
-const OUT: String = "user://test_sfxgen_%s.wav"
 const FIXTURE: String = "res://tests/tools/fixtures/sfx_fixture.tres"
-const CLI_OUT: String = "user://test_sfxgen_cli"
-const BAD: String = "user://test_sfxgen_bad.tres"
+
+var _dir: String
+var _cli_out: String
+var _bad: String
+
+
+func before_test() -> void:
+	_dir = RunDir.make("test_sfxgen")
+	_cli_out = _dir + "/cli"
+	_bad = _dir + "/bad.tres"
 
 
 func after_test() -> void:
-	for path: String in [OUT % "header", BAD]:
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(path)
-	_remove_tree(CLI_OUT)
-
-
-func _remove_tree(dir: String) -> void:
-	if not DirAccess.dir_exists_absolute(dir):
-		return
-	for sub: String in DirAccess.get_directories_at(dir):
-		_remove_tree(dir + "/" + sub)
-	for f: String in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir + "/" + f)
-	DirAccess.remove_absolute(dir)
+	RunDir.remove(_dir)
 
 
 ## Runs gen_sfx.gd in a child Godot; returns [exit code, its output].
@@ -79,7 +74,7 @@ func test_noise_seed_changes_the_bytes() -> void:
 
 
 func test_wav_header_is_mono_16_bit_at_the_rate() -> void:
-	var path: String = OUT % "header"
+	var path: String = _dir + "/header.wav"
 	var bytes_out: PackedByteArray = SfxSynth.wav_bytes(_params())
 	assert_int(SfxSynth.write_bytes(bytes_out, path)).is_equal(OK)
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
@@ -155,18 +150,20 @@ func test_the_fixture_loads_with_its_typed_layers_and_renders() -> void:
 
 
 func test_cli_writes_once_then_nothing_and_check_follows() -> void:
-	var first: Array = _cli(["--params", FIXTURE, "--out", CLI_OUT, "--check"])
+	var first: Array = _cli(["--params", FIXTURE, "--out", _cli_out, "--check"])
 	assert_int(first[0]).is_equal(4)
-	assert_bool(FileAccess.file_exists(CLI_OUT + "/test/fixture_chirp.wav")).is_false()
-	var run: Array = _cli(["--params", FIXTURE, "--out", CLI_OUT])
+	assert_bool(FileAccess.file_exists(_cli_out + "/test/fixture_chirp.wav")).is_false()
+	var run: Array = _cli(["--params", FIXTURE, "--out", _cli_out])
 	assert_int(run[0]).is_equal(0)
 	assert_str(run[1]).contains("gen-sfx: wrote")
-	var again: Array = _cli(["--params", FIXTURE, "--out", CLI_OUT])
+	var again: Array = _cli(["--params", FIXTURE, "--out", _cli_out])
 	assert_int(again[0]).is_equal(0)
 	assert_str(again[1]).not_contains("gen-sfx: wrote")
-	assert_int(_cli(["--params", FIXTURE, "--out", CLI_OUT, "--check"])[0]).is_equal(0)
+	assert_int(_cli(["--params", FIXTURE, "--out", _cli_out, "--check"])[0]).is_equal(0)
 	var expected: PackedByteArray = SfxSynth.wav_bytes(load(FIXTURE) as SfxParams)
-	var written: PackedByteArray = FileAccess.get_file_as_bytes(CLI_OUT + "/test/fixture_chirp.wav")
+	var written: PackedByteArray = FileAccess.get_file_as_bytes(
+		_cli_out + "/test/fixture_chirp.wav"
+	)
 	assert_bool(written == expected).is_true()
 
 
@@ -178,8 +175,8 @@ func test_cli_exit_2_for_a_missing_file_or_a_wrong_argument() -> void:
 func test_cli_exit_1_for_an_invalid_parameter_file() -> void:
 	var params: SfxParams = load(FIXTURE).duplicate() as SfxParams
 	params.layers[0].freq = 0.0
-	assert_int(ResourceSaver.save(params, BAD)).is_equal(OK)
-	var result: Array = _cli(["--params", BAD, "--out", CLI_OUT])
+	assert_int(ResourceSaver.save(params, _bad)).is_equal(OK)
+	var result: Array = _cli(["--params", _bad, "--out", _cli_out])
 	assert_int(result[0]).is_equal(1)
 	assert_str(result[1]).contains("freq")
 
