@@ -674,6 +674,56 @@ unchanged.
 - **Left to P687b:** collapse effects and craters on high ground (`BuildingCollapse` places them at
   the node's sort point), projectiles and effects, decal strips, and flyers (`AirLayer`).
 
+### Implementation notes (P687c, 2026-11-29)
+The ring on the sorted page and the pad of 16 (§9, split from P687). The lifted shadows are left to
+**P687d** (below).
+- **The ring.** On a map with `relief` whose walls are baked, `WorldSort.bake` hands `IsoAtlas.build`
+  the ring texture's own image (`UnitLayer.RING_ART`, 168 x 96). `IsoAtlas.with_ring` packs it into the
+  band of `PAGE_SORTED` under `RING_KEY`, tallest first with the pieces, and the band's row cap counts
+  it. It is the imported texture's image and not the SVG, because the SVG is an imported texture
+  that an export does not ship raw, unlike the iso frames. Region px are the texture's px, so the
+  ring's scale (`RingSize.apply`) is the same on either texture. A lifted ring draws from
+  `ring_region` (`WorldSort.show_ring`, called by `UnitLayer._ring_z` whenever the lift crosses 0).
+  A low ring, and every ring on a flat map, keeps its own texture at z 3.
+- **Flat maps are unchanged.** With no relief, `build` gets no ring and `with_ring` returns the band
+  itself, so the sorted page, every region and every golden stay as they were. No atlas or golden
+  hash moved. The relief-map atlas gains the ring in its band. The bake key adds `|ring`.
+- **Page fit at scale 1.0.** The ring takes no row of the standard kit's band: 468 rows with or
+  without it, because it fills a shelf the 136 px pieces leave. The cross-faction page is
+  2756 + 768 = 3524 rows with P689b's 768-row band, inside the 3584 budget. A band that left it no
+  room would give it a shelf of 100 rows (3624), still inside the 4096 page.
+  `tests/view/test_sorted_ring.gd` pins both cases.
+- **The pad.** `SORT_PAD_PX` is 16 (48 px in all on a plateau). The P687 bound of "8 px of feet under
+  its own cell's top" is gone: `test_lifted_sort` asserts that a plateau rig sorts after every top
+  it overlaps. Rig pairs at least 1000 milli of depth apart still sort exactly. A plateau rig and a
+  low rig exactly one cell nearer have equal keys, but they never overlap, because the plateau rig
+  is drawn 32 px up.
+- **The shadows (P687d's starting point).** A lifted rig's shadow is still drawn from
+  `PAGE_UNSORTED` inside the sort, so it breaks the sorted batch. A lifted building's shadow, a
+  child of its node, does too. Shadows have no frame boxes (`IsoSheetDef.has_boxes` excludes them),
+  so a sorted copy is trimmed to its alpha box. The 18 ground sheets have 240 shadow frames: 16
+  directions on vehicles, 8 on squads. Untrimmed, they take 1490 rows packed alone; trimmed, 985.
+  The cross-faction page with the shadows packed among its frames (from a recount of today's frames
+  at 2745 rows, the pin is 2756), plus a 768-row band:
+
+  | Shadow factor | Directions | Frames | With the 768 band |
+  |---|---|---|---|
+  | none (frames today, recount) | - | 2745 | 3513 |
+  | 1.0 | 16 | 3659 | 4427 (over 4096) |
+  | 1.0 | 8 | 3205 | 3973 |
+  | 0.75 | 16 | 3252 | 4020 |
+  | 0.625 | 16 | 3109 | 3877 |
+  | 0.5 | 16 | 2988 | 3756 |
+  | 0.5 | 8 | 2881 | 3649 |
+
+  The mirror pages have about 1200 rows more room and fit in every row of the table.
+  **Recommendation:** relief maps only, part factor 0.5, all 16 directions (3756 rows, under ADR
+  0036 section 15's 3840 page-1 exception, over the 3584 budget). Shadows are soft, and a sprite is
+  sized by its texels as the damage patches are. **Fallbacks:** 0.5 with 8 directions (3649), or
+  one generic blob per size class (about +0 rows). This needs the budget exception, which is a
+  perf call: **P687d: lifted shadows on `PAGE_SORTED`, decided after P692 measures the draw calls
+  on the showcase.**
+
 ### Implementation notes (P681b, 2026-11-29)
 The sim side of the wider and corner ramps (the amendment of 2026-11-29, R1 and R3); `derive`,
 `World.height` and pathfinding are unchanged, so no golden moves (only `defs_hash`, with the new
