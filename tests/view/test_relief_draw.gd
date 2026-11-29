@@ -225,7 +225,7 @@ func test_the_water_cell_at_a_cliffs_foot_gets_foam_on_a_relief_map_only() -> vo
 			assert_that(coords).is_equal(atlas.kit_coords(key))
 	assert_int(ground.foam_write_count()).is_greater(0)
 	var flat: GroundLayer = _ground(false)
-	assert_object(flat.foam_layer().get_parent()).is_null()  # A flat map's layers are as before.
+	assert_object(flat.foam_layer()).is_null()  # A flat map's layers are as before.
 	assert_int(flat.foam_write_count()).is_equal(0)
 
 

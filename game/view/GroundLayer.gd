@@ -41,7 +41,7 @@ var _used_kit: TerrainKitDef = null  ## The kit `_art` was built with.
 var _fields: FieldLayer = FieldLayer.new()
 var _base: TileMapLayer = TileMapLayer.new()
 var _edge: TileMapLayer = TileMapLayer.new()
-var _foam: TileMapLayer = TileMapLayer.new()
+var _foam: TileMapLayer = null  ## Made for a map with relief, freed for a flat one.
 var _height: PackedByteArray = PackedByteArray()  ## The snapshot's height layer, kept with relief.
 var _water: int = -1  ## The index of `water` among the terrain ids.
 var _foam_writes: int = 0
@@ -62,18 +62,11 @@ func _init() -> void:
 	position = IsoProjection.TILE_LAYER_OFFSET
 	_base.name = "Base"
 	_edge.name = "Edge"
-	_foam.name = "Foam"
 	_fields.name = "Fields"
-	_foam.scale = KIT_SCALE  # In the tree only on a map with relief (`_begin`).
 	for layer: TileMapLayer in [_base, _edge]:
 		layer.scale = KIT_SCALE
 		add_child(layer)
 	add_child(_fields)
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _foam != null and _foam.get_parent() == null:
-		_foam.free()  # A flat map keeps it out of the tree; nothing else owns it.
 
 
 func _enter_tree() -> void:
@@ -125,7 +118,8 @@ func edge_layer() -> TileMapLayer:
 	return _edge
 
 
-## The foam layer: one piece per water cell at a cliff's foot of a map with relief.
+## The foam layer: one piece per water cell at a cliff's foot of a map with relief; null for a
+## flat map, which has no such layer.
 func foam_layer() -> TileMapLayer:
 	return _foam
 
@@ -169,18 +163,24 @@ func _begin(snap: MatchSnapshot) -> void:
 	tile_set = _art.tile_set
 	_base.tile_set = _art.kit_tile_set
 	_edge.tile_set = _art.kit_tile_set
-	_foam.tile_set = _art.kit_tile_set
 	clear()
 	_base.clear()
 	_edge.clear()
-	_foam.clear()
 	var relief: bool = map != null and map.relief and snap.height.size() == snap.terrain.size()
 	_height = snap.height if relief else PackedByteArray()
-	if relief and _foam.get_parent() == null:
+	if relief and _foam == null:
+		_foam = TileMapLayer.new()
+		_foam.name = "Foam"
+		_foam.scale = KIT_SCALE
 		add_child(_foam)
 		move_child(_foam, _fields.get_index())
-	elif not relief and _foam.get_parent() != null:
+	elif not relief and _foam != null:
 		remove_child(_foam)
+		_foam.free()
+		_foam = null
+	if _foam != null:
+		_foam.tile_set = _art.kit_tile_set
+		_foam.clear()
 	_water = _ids.find(WallKit.WATER)
 	_seen = PackedByteArray()
 	_cols = snap.map_cols
@@ -235,7 +235,7 @@ func _fill(snap: MatchSnapshot) -> void:
 			var at: Vector2i = Vector2i(cell % _cols, cell / _cols)
 			if _put(_edge, at, _edge_coords(terrain, at)):
 				_edge_writes += 1
-			if not _height.is_empty() and _put(_foam, at, _foam_coords(terrain, at)):
+			if _foam != null and _put(_foam, at, _foam_coords(terrain, at)):
 				_foam_writes += 1
 	_seen = terrain.duplicate()
 
