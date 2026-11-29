@@ -37,6 +37,10 @@ var _out: String = ""
 var _render: Texture2D
 var _jobs: Array[Dictionary] = []
 var _frames: int = 0
+## `--fit=width`: the boot splash's Keep Width (mode 2): the art's width fills the window; in
+## landscape that crops top and bottom like Cover, in portrait the whole width shows, with the
+## splash colour above and below and the art's edges faded into it.
+var _fit_width: bool = false
 
 
 func _ready() -> void:
@@ -44,6 +48,8 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.trim_prefix("--out=")
+		elif arg == "--fit=width":
+			_fit_width = true
 		elif arg.begins_with("--render="):
 			render_path = arg.trim_prefix("--render=")
 	if _out.is_empty():
@@ -134,9 +140,34 @@ func _cover(art: Texture2D, shift: Vector2) -> void:
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	var size: Vector2 = _size() * 1.04
+	if _fit_width and _size().y > _size().x:
+		var side: float = _size().x * 1.04
+		rect.stretch_mode = TextureRect.STRETCH_SCALE
+		size = Vector2(side, side * float(art.get_height()) / float(art.get_width()))
 	rect.position = (_size() - size) * 0.5 + shift
 	rect.size = size
 	add_child(rect)
+	if _fit_width and _size().y > _size().x:
+		_fade(rect.position.y, size.y)
+
+
+## Fades the art's top and bottom edge into the splash colour (portrait with Keep Width).
+func _fade(top: float, height: float) -> void:
+	var band: float = height * 0.18
+	for edge: int in 2:
+		var gradient: Gradient = Gradient.new()
+		gradient.set_color(0, BG if edge == 0 else Color(BG, 0.0))
+		gradient.set_color(1, Color(BG, 0.0) if edge == 0 else BG)
+		var texture: GradientTexture2D = GradientTexture2D.new()
+		texture.gradient = gradient
+		texture.fill_from = Vector2(0, 0)
+		texture.fill_to = Vector2(0, 1)
+		var rect: TextureRect = TextureRect.new()
+		rect.texture = texture
+		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		rect.size = Vector2(_size().x, band)
+		rect.position = Vector2(0, top - 1 if edge == 0 else top + height - band + 1)
+		add_child(rect)
 
 
 ## Darkens the top and the foot so the title and the bar read on any art.
