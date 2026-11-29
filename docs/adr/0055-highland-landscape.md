@@ -1224,8 +1224,8 @@ now); part `outer` (O), `inner` (I) and the two side cells named by the arm they
 - Round 2 (Michael's look check): the track is darker (value 0.34 against 0.60 for the grass of both levels),
   the cheeks and the top lip are the slope's earth colour, and the corners n, e and w are baked (12 corner keys).
 - **The back corner s and the away-facing ramps are not shipped.** The s keys are not in the kit; P686b's
-  fallback draws the arm's plain straight piece (`se` or `sw`) for them. The straight `se` and `sw` pieces
-  are P688's own look, only trimmed (pixel diff 0 against main outside the cropped rows). The plateau's back
+  fallback draws the arm's plain straight piece (`se` or `sw`) for them; the away-facing straights keep the
+  round-2 earth look like the others (the terrace, foot-band and no-stub-cheek variants are parked). The plateau's back
   edge reads flat (faint crest only), so a back-corner ramp can't read as a drop; P688d (plateau back-edge
   crest) owns the fix and brings s and the away-facing ramp art back (the work is parked on the local branch
   `claude/p688c-away-r3b`).

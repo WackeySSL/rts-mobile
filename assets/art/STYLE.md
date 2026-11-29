@@ -3371,7 +3371,7 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   continues `nw`; `test_the_corner_cone_is_lit_from_the_left_like_the_straight_ramps`). The relief band with
   the corner pieces is 580 rows packed tallest-first (700 in kit order); with the props of P689a
   (about 156 rows) 736, within the 768 of P689b.
-    **Darker earth, earth edges** (P688c round 2; the straight `se` and `sw` pieces, which climb towards the camera, keep P688's own look, only trimmed, until P688d; Michael 2026-11-29: the ramp blended into both levels and
+    **Darker earth, earth edges** (P688c round 2; Michael 2026-11-29: the ramp blended into both levels and
   its grey cheeks hid the edge). The whole track is darker (every track colour x 0.66): the mean value of a
   plain or corner piece is 0.34 (0.31 to 0.43 by light) against 0.51 before, and the grass of the low land
   and of the plateau is 0.60, so at zoom 0.75 the ramp is a dark shape on both levels. The edges are the
@@ -4070,4 +4070,4 @@ Renaming a unit or a unit type is a data change, not a reskin.
 | 2026-11-29 | v1.69 (P689a, art-director, ADR 0055 sections 7 and 10, no rule change; nothing draws it yet): the props, standard look: 6 trees, 4 abandoned houses, 6 bridge decks and 4 piers (two axes), each in wood and stone; the prop canvas and origin contract (origin y = height - 40); `bake_kit.gd` bakes parts named `prop_*` with their shadow |
 | 2026-11-29 | v1.70 (P688c, art-director, ADR 0055 R1 and R5, no rule change; nothing draws it yet): the corner ramps (`rock/ramp_corner`, climbs n, e, w, 12 pieces on a rounded cone, `BakeShapes.cone`), and the plain and cheek ramp pieces re-baked without the wheel track so a wide ramp shows no parallel tracks |
 | 2026-11-29 | v1.71 (P688c round 2, art-director, ADR 0055 R5, Michael's look check, no rule change): the ramp track darker (x 0.66) so it stands apart from both levels, the cheeks and the top lip in the slope's earth colour instead of grey rock and pale sand, the corners n, e and w (12 corner pieces) |
-| 2026-11-29 | v1.72 (P688c trim, art-director, ADR 0055 R5, no look change): every straight ramp and corner piece is trimmed from the top to one empty row over its art (per-key heights 66 to 130, origin (64, height - 32)), and the relief band cap is 828 (page 3584 less the frames' 2756); the relief with the props is 826 rows. The back corner `s` is not shipped (P688d owns it); the `se` and `sw` straight pieces keep P688's own look, trimmed |
+| 2026-11-29 | v1.72 (P688c trim, art-director, ADR 0055 R5, no look change): every straight ramp and corner piece is trimmed from the top to one empty row over its art (per-key heights 66 to 130, origin (64, height - 32)), and the relief band cap is 828 (page 3584 less the frames' 2756); the relief with the props is 826 rows. The back corner `s` is not shipped (P688d owns it) |
