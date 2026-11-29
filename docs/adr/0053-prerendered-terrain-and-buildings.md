@@ -291,6 +291,33 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
 - **One copy of the formula ships**: the shader, with the twin as its reference. The Python post
   of §5 does not recolour.
 
+**Implementation note (P644a, 2026-11-29): the recolour pass, its twin and what is not yet proven.**
+- `TeamRecolour.gd` is the CPU twin and reference (`recolour`, `coverage`, `opaque_count`,
+  `key_weight`); `TeamRecolourPass.gd` runs `team_recolour.gdshader` on a viewport built on the
+  `RenderingServer` (no node in the tree), so both the sync `force_draw` path and the awaited path
+  read back. A node-based `SubViewport` read back empty from `force_draw` on Mesa. Nothing wires
+  the pass yet; P644a2 must call it before the first drawn frame and keep the loading card up for
+  `recolour_async`, so no frame shows the sentinel.
+- **Fallbacks:** a failed readback, a strip with a side under `MIN_SIDE` 2 (measured blank on
+  Mesa) and the dummy renderer use the twin (`push_error` on a failed readback, as §4 says);
+  `used_gpu` tells the caller which path ran.
+- **Bounds measured** on synthetic fixtures (`tools/prerender/make_recolour_fixtures.py`: a box
+  with team plates and a dome with a specular lobe, linear light, 8x supersampled): the twin
+  against ground truth has mean 1.0-2.3, p99 2-8, max 3-9, 0 % over 12, 0 fringe; 0 clipped
+  sentinel pixels; the key left after recolour falls from 876 / 763 to at most 7.0 / 2.6. The
+  shader against the twin is 0/255 on Mesa llvmpipe in all 9 cases (bound 1/255); mobile GPUs and
+  the web preview are not measured.
+- **Light chroma matters:** the formula's `E_g = (E_r + E_b) / 2` assumption pushed a warm
+  1 : 0.88 : 0.70 sun with a blue fill to a mean of 3.85 (over 3.5) on hull / Signal; softened
+  lights 1 : 0.93 : 0.82 give 2.31. **P644b's bake rig must keep its light colours at or below that
+  chroma**, and P644b adds real crops of a baked building to the fixtures.
+- `coverage` is a hue share (a sentinel pixel of any brightness counts 1); `opaque_count` (alpha
+  byte 128 or more) is its denominator for TEAM_SHARE.
+- CI: a separate, non-required `render-tests` job runs `scripts/ci/run-render-tests.sh` under
+  `xvfb-run` with Mesa (installed by apt); `tests/render/render_team_recolour.gd` is a plain script
+  that fails if the GPU path did not run. It is not part of verify.sh or the shards.
+
+
 ### 5. Renderer and bake: a tool in a pinned container; committed PNGs; CI checks, never re-renders
 - **The game does not change renderer.** The game stays Compatibility (CLAUDE.md Stack). The bake
   is a developer tool. It runs Godot 4.7.2 (the pinned engine) headless under `xvfb-run`, on
