@@ -509,6 +509,20 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
   not change movement, because the sim has no road terrain. A road that sped units up would be a
   sim and balance change for a later phase (question 4, answered: decoration only). `HOW_TO_PLAY.md` says roads are only
   looks.
+  - *Implementation note (P656f, 2026-11-29).* The decor list is `LookDecorDef`
+    (`looks/<look>/decor.tres`, `roads`: cell -> the road mask, the two edges it leaves by). A
+    road cell's base piece is `TerrainKit.road_key` of its own terrain instead of its hashed base,
+    in the same one write, so the write bound is unchanged; a terrain with no road piece (only
+    grass and sand have them) keeps its base. `GroundAtlas` puts the road pieces on the kit page.
+    `heron` and `crags` lay two roads each, the second the first's half-turn image, on low grass
+    and sand only. **Gap:** `GroundLayer` reads a look's decor only when the look draws from a
+    kit, and today no look has its own `kit.tres` (P656c2), so heron's and crags' roads show from
+    P656c2 on; until then those maps keep their SVG diamonds and no road. P656f is dormant
+    infrastructure: the `terrain-roads` help entry and Michael's look check move to P656c2.
+    **Hand-over to P694:** roads also come from code: `GroundLayer.decor` (a `LookDecorDef` built
+    in code) stands in for the look's file on any kit-drawn map, a map with no look included. The
+    generator hands its road cells and masks to the view (for example as a view-only field of the
+    generated `MapDef`, like `ground_look`) and the match scene sets `decor` before the first fill.
 
 **Amendment (Michael, 2026-11-28, P656d step 0: option C, "real occlusion"): raised rock walls
 in the sorted world, with silhouettes.** Michael chose option C after the step-0 study: raised
@@ -760,6 +774,80 @@ the bands; `same_scene.tres` is untouched.
 
 Readability on the kit: the lowest spread is `power_plant` on grass, 85; on water the lowest is
 `power_plant`, 100, and Facet's units read 115 (`renew_artillery`) to 184 (`renew_tanker`).
+
+**Implementation note (P644b, 2026-11-29): Michael's approval, the team share of the 3D buildings
+and KRITISK.**
+- **Approved.** Michael approved P644b's same-scene sheet (`claude/p644b-shots`,
+  `docs/proof/p644b/`) on 2026-11-29 and chose option A: the team colour stays where the buildings'
+  `ArtModel`s have it (bands, gantry, rings, lintel), about 10 % of the frame, with no large team
+  panels.
+- **Michael re-approved under neutral light, 2026-11-29** (the building lights below; warm and
+  neutral pairs on `claude/p644b-shots`).
+- **TEAM_SHARE, the gate for a detail-1 PNG building:** its coverage (section 4) on the intact
+  hull frame is at most the same model's SVG key-band share plus 2 points, and at least 2 %. So the
+  bake keeps the team area Michael approved (option A), the `ArtModel`'s own. Not ADR 0050 A3's 30
+  to 65 % (detail 2 and up, the units), and not `test_artgen_readability.gd`'s detail-1 band of 2 to
+  12 %, which is set on its exact-tone marker measure and reads lower than coverage or the key band
+  (today's SVGs read up to 15.0 % by key band and pass it).
+
+  | Id | SVG key-band share | Bake coverage | Gate (SVG + 2) |
+  | --- | --- | --- | --- |
+  | `vehicle_factory` | 11.2 % | 9.2 % | 13.2 % |
+  | `headquarters` | 11.5 % | 10.3 % | 13.5 % |
+  | `refinery` | 13.2 % | 11.8 % | 15.2 % |
+  | `fossil_airfield` (P644c) | 15.0 % | 16.3 % | 17.0 % |
+  | `fossil_space` (P644c) | 13.7 % | 12.7 % | 15.7 % |
+  | `fossil_strike` (P644c) | 14.5 % | 12.7 % | 16.5 % |
+
+  The airfield's bake is 1.3 points above its SVG, the one model over: its four flat team pad rings
+  show whole in 3D, where the SVG's edge tones hid part of them. Seen and accepted (the lead,
+  2026-11-29), inside the gate.
+- **KRITISK** (20 to 50 % of the intact key coverage) is measured on the composed stage: the body
+  from the cut row down plus the `dmg2` patch at 1 / `DAMAGE_SCALE`. The 3D patch shows more of a
+  team face than the SVG did, so `vehicle_factory` read 60.3 %; its detail model chars the lintel
+  at `dmg2` (`DetailModel.kritisk_char`, bake only, the `ArtModel` and its SVG unchanged): 30.3 %.
+  `headquarters` 35.0 %, `refinery` 41.8 %.
+- **How a building is built** (`tools/prerender/BakeBuilding.gd`): the `ArtModel`'s primitives are
+  the body (its silhouette, so frames overlay today's canvases), the `_detail.tres` parts lie on
+  them, and `dmg2` is the `ArtModel`'s own pose: hidden primitives left out, a char of 75 % or more
+  built in the detail model's `char` material, and a detail part follows its pose `group`.
+- **Building lights: a neutral sun and fill, the sun at 0.90** (`BakeRig.BUILDING_LIGHT`,
+  `BUILDING_SUN_ENERGY`; the lead, 2026-11-29). P644a's twin, measured on the real bakes against a
+  re-bake with the team paint in the target colour (`RecolourStats`, section 9), failed Signal under
+  the kit's lights: the recolour left too much blue, +5 to +8 in the shades and mid-tones and about
+  0 in sunlit highlights. The formula reads the key's share w from the paint's own chroma; where the
+  blue fill and the sky dominate, w reads under 1 on pure paint, and Signal's large step down in
+  blue is left short (Kobolt hardly moves blue and passed every round). Signal's mean error, bound
+  3.5 (fringe bound 2):
+
+  | Round | Sun | Fill | Sun energy | VF hull / dmg2 | HQ hull / dmg2 | Refinery hull / dmg2 | Fringe | Result |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | The kit's lights | 1 : 0.96 : 0.88 | 0.78 : 0.86 : 1 | 0.95 | 4.68 / 3.90 | 4.50 / 5.14 | 5.12 / 5.35 | up to 18 | fails |
+  | Mild | 1 : 0.98 : 0.95 | 0.92 : 0.95 : 1 | 0.95 | 3.38 / 2.75 | 3.27 / 3.69 | 3.70 / 3.93 | 0 | fails the mean |
+  | Neutral | white | white | 0.95 | 2.84 / 2.31 | refused | refused | 0 | HQ dmg2 clips 2 sentinel pixels |
+  | **Neutral, 0.90** | white | white | 0.90 | 2.81 / 2.24 | 2.73 / 2.98 | 3.00 / 3.21 | 0 | **passes** |
+
+  - Milder warm lights still fail on real bakes, so P644a's synthetic "at or below 1 : 0.93 : 0.82"
+    is not enough for buildings. The sky ambient (procedural: a blue top, a warm horizon) is
+    unchanged in every round and carries the 2.3 to 3.3 that is left.
+  - The kit keeps its own lights and sky, so no kit re-bake. Buildings lose the slight warm sun and
+    cool fill split of the ground; Michael re-approves the look (warm and neutral shots in pairs).
+  - Every frozen same-scene band holds under the neutral lights with no albedo lift.
+  - `tests/art/test_recolour_real_bakes.gd` holds the twin on real crops (each building's hull and
+    `dmg2`, Signal and Kobolt) to section 9's contract, one rule for every building: a mean of 3.5,
+    p99 40, at most 2 % over 12, fringe 2 and no clipped sentinel. Worn-paint chips (metallic and
+    grey, so w reads 0) are the twin's remaining misses: at most 0.5 % of a crop, 16/255 at most.
+  - Measured on the full frames under the building lights (mean / p99 / share over 12; fringe 0 and
+    no clipped sentinel everywhere), so that a drift shows as a changed number:
+
+    | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
+    | --- | --- | --- | --- | --- |
+    | `vehicle_factory` | 2.81 / 10 / 0.1 % | 2.24 / 9 / 0.1 % | 1.37 / 6 / 0 | 1.20 / 5 / 0 |
+    | `headquarters` | 2.73 / 10 / 0.1 % | 2.98 / 11 / 0.1 % | 1.35 / 6 / 0 | 1.46 / 8 / 0 |
+    | `refinery` | 3.00 / 10 / 0.2 % | 3.21 / 11 / 0.4 % | 1.44 / 5 / 0 | 1.67 / 6 / 0 |
+- **Exposure.** The post's gain stays 1.0: at 1.25 the sentinel clips. The frozen value band
+  (0.45 to 0.75) is met by the neutral albedos instead (lighter than the SVG palette's mid tones,
+  because the render's light, not a ramp, makes the top faces).
 
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**

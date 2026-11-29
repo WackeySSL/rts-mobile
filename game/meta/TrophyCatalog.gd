@@ -82,6 +82,12 @@ func _kind_problem(trophy: TrophyDef) -> String:
 				found = "no filter"
 		TrophyDef.Kind.MATCH:
 			pass
+		TrophyDef.Kind.MISSIONS:
+			if trophy.chapter < 1:
+				found = "no chapter"
+		TrophyDef.Kind.STARS:
+			if trophy.count < 1:
+				found = "count below 1"
 		_:
 			found = "unknown kind"
 	return found
