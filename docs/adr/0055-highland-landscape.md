@@ -755,8 +755,10 @@ The menu and setup half of the generated skirmish.
   are unchanged, because relief is not drawn yet (`walls_enabled` off), the AI is not tuned for
   generated maps (P697) and the natural outlines (P694c) are not in. **P698 flips the flag** after
   Michael's phone check, and renames the titles to question 9 A's landscape names ("Open Plains",
-  "River Valley", "Highlands"), the trophy hints ("landscapes") and the help text. Until then the dev
-  menu's "Generated maps" toggle (debug builds only) turns it on for a try on the preview.
+  "River Valley", "Highlands"), the trophy hints ("landscapes") and the help text. No dev-menu toggle:
+  a 15th dev button (grid or level row) breaks the dev menu's no-scroll rule at web_phone_portrait
+  (`test_dev_menu_layout`, about 10 dp of room left), so trying a generated skirmish on the preview
+  needs another route (lead's call).
 - **Preview.** `MapPreview.texture_for_spec(path, spec)` draws the generated map, kept per map code and
   template (the side sets the team colours), at most 12 kept; a refused spec shows the template's
   picture. The code label, the size choice and "New map" are left to P698 (the preview slot has no

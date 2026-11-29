@@ -50,8 +50,6 @@ var _level_index: int = START_LEVEL
 @onready var _ai_button: Button = %PerfAiButton
 @onready var _ai_base_button: Button = %PerfAiBaseButton
 @onready var _air_button: Button = %PerfAirButton
-## Debug only: the main menu's Skirmish plays generated maps (P695b; P698 makes it the default).
-@onready var _generated_button: Button = %GeneratedMapsButton
 
 
 func _notification(what: int) -> void:
@@ -116,9 +114,6 @@ func _ready() -> void:
 	_ai_button.pressed.connect(_on_ai_pressed)
 	_ai_base_button.pressed.connect(_on_ai_base_pressed)
 	_air_button.pressed.connect(_on_air_pressed)
-	_generated_button.set_pressed_no_signal(GeneratedMatch.skirmish_enabled)
-	_show_generated()
-	_generated_button.toggled.connect(_on_generated_toggled)
 	get_viewport().size_changed.connect(_apply_dp)
 	_apply_dp()
 
@@ -202,14 +197,3 @@ func _on_ai_base_pressed() -> void:
 
 func _on_air_pressed() -> void:
 	DevRoutes.open_perf_air(get_tree())
-
-
-func _on_generated_toggled(on: bool) -> void:
-	GeneratedMatch.skirmish_enabled = on
-	_show_generated()
-
-
-func _show_generated() -> void:
-	_generated_button.text = (
-		"Generated maps: %s" % ("ON" if GeneratedMatch.skirmish_enabled else "OFF")
-	)
