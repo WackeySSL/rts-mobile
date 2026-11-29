@@ -1,0 +1,491 @@
+extends GdUnitTestSuite
+## Ramps in the sorted world (ADR 0055 amendment R6, plan P686b): the piece tables of `RampKit`
+## (every direction, span and cheek, every corner part, the arms, the fallbacks) and `WallLayer`'s
+## ramp cells on the sandbox (one piece each, origins, fog states, one page, the fallback count).
+## The corner art (P688c) is not in the kit yet: the kit here is the standard one plus FIXTURE
+## corner pieces at the canvas sizes of R5 (flat colour), so the tests code against the keys only.
+
+const FogRig: GDScript = preload("res://tests/view/support/fog_rig.gd")
+const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
+const KIT: String = "res://assets/art/terrain/kit.tres"
+const SANDBOX: String = "res://data/maps/walls_sandbox.tres"
+const COLS: int = 32
+const ROWS: int = 38
+const N: int = MapRelief.DIR_N
+const E: int = MapRelief.DIR_E
+const S: int = MapRelief.DIR_S
+const W: int = MapRelief.DIR_W
+const STRAIGHT: int = MapRelief.SHAPE_STRAIGHT
+const CORNER: int = MapRelief.SHAPE_CORNER
+## The sandbox's ramp cells: A 3 x 2, B 2 x 3, C 8 x 2 and 2 x 2, D three corners of 12 each.
+const RAMP_CELLS: int = 6 + 6 + 16 + 4 + 36
+const CORNER_SQUARE_CELLS: int = 12
+const BAND_ROWS_MAX: int = 640
+## The fixture corner pieces are tiny, not R5's 128 x 104 and 128 x 136: the band already takes 608
+## rows with the 22 straight ramps, and the real corner sizes take it to 716, past its 640 (the
+## ADR note), which P688c's budget has to settle. Tiny ones fit the tail of the last shelf.
+const FIXTURE_SIZE: Vector2i = Vector2i(16, 16)
+const CORNER_KEYS: Array[String] = [
+	"n_outer",
+	"e_outer",
+	"w_outer",
+	"n_side_ne",
+	"n_side_nw",
+	"e_side_ne",
+	"e_side_se",
+	"w_side_nw",
+	"w_side_sw",
+	"n_inner",
+	"e_inner",
+	"w_inner",
+]
+
+var _kit: TerrainKitDef
+var _runner: MatchRunner
+var _sort: WorldSort
+var _fog: FogLayer
+var _layer: WallLayer
+
+
+func before_test() -> void:
+	MenuRig.begin()
+	_kit = _fixture_kit()
+
+
+func after_test() -> void:
+	MenuRig.end()
+
+
+# --- The piece tables ---
+
+
+## Cell (col, row) -> the key's mask, for the straight ramps in a 3 x 2 (N, S) or 2 x 3 (E, W) box
+## at (4, 4). The spans and cheeks are derived by hand from P688's kit notes.
+func _straight_tables() -> Dictionary[int, Dictionary]:
+	return {
+		N:
+		{
+			Vector2i(4, 4): "ne_high_cheek",
+			Vector2i(5, 4): "ne_high_plain",
+			Vector2i(6, 4): "ne_high_plain",
+			Vector2i(4, 5): "ne_low_plain",
+			Vector2i(5, 5): "ne_low_plain",
+			Vector2i(6, 5): "ne_low_cheek",
+		},
+		E:
+		{
+			Vector2i(4, 4): "se_low_plain",
+			Vector2i(4, 5): "se_low_plain",
+			Vector2i(4, 6): "se_low_cheek",
+			Vector2i(5, 4): "se_high_cheek",
+			Vector2i(5, 5): "se_high_plain",
+			Vector2i(5, 6): "se_high_plain",
+		},
+		S:
+		{
+			Vector2i(4, 4): "sw_low_plain",
+			Vector2i(5, 4): "sw_low_plain",
+			Vector2i(6, 4): "sw_low_cheek",
+			Vector2i(4, 5): "sw_high_cheek",
+			Vector2i(5, 5): "sw_high_plain",
+			Vector2i(6, 5): "sw_high_plain",
+		},
+		W:
+		{
+			Vector2i(5, 4): "nw_low_plain",
+			Vector2i(5, 5): "nw_low_plain",
+			Vector2i(5, 6): "nw_low_cheek",
+			Vector2i(4, 4): "nw_high_cheek",
+			Vector2i(4, 5): "nw_high_plain",
+			Vector2i(4, 6): "nw_high_plain",
+		},
+	}
+
+
+func _ramp(x0: int, y0: int, w: int, h: int, dir: int, shape: int, depth: int) -> PackedInt32Array:
+	return PackedInt32Array([x0, y0, w, h, dir, shape, depth])
+
+
+func _wanted(ramps: PackedInt32Array, cell: Vector2i) -> String:
+	return String(RampKit.wanted(ramps, 0, cell.x, cell.y)).trim_prefix("rock/ramp/")
+
+
+func test_a_straight_ramp_takes_its_direction_span_and_cheek_in_all_four_directions() -> void:
+	var tables: Dictionary[int, Dictionary] = _straight_tables()
+	for dir: int in tables:
+		var vertical: bool = dir == N or dir == S
+		var ramps: PackedInt32Array = _ramp(
+			4, 4, 3 if vertical else 2, 2 if vertical else 3, dir, STRAIGHT, 2
+		)
+		var table: Dictionary = tables[dir]
+		for cell: Vector2i in table:
+			assert_str(_wanted(ramps, cell)).is_equal(table[cell])
+			assert_str(String(RampKit.piece(_kit, ramps, 0, cell.x, cell.y))).is_equal(
+				"rock/ramp/" + String(table[cell])
+			)
+			assert_bool(RampKit.is_fallback(_kit, ramps, 0, cell.x, cell.y)).is_false()
+
+
+func test_cheeks_stand_on_the_two_ends_only_at_any_width() -> void:
+	for width: int in [2, 3, 5, 8]:
+		var ramps: PackedInt32Array = _ramp(4, 4, width, 2, N, STRAIGHT, 2)
+		var cheeks: Array[Vector2i] = []
+		for row: int in [4, 5]:
+			for col: int in range(4, 4 + width):
+				var mask: String = _wanted(ramps, Vector2i(col, row))
+				assert_bool(mask.begins_with("ne_%s_" % ("high" if row == 4 else "low"))).is_true()
+				if mask.ends_with("_cheek"):
+					cheeks.append(Vector2i(col, row))
+		assert_array(cheeks).contains_exactly([Vector2i(4, 4), Vector2i(3 + width, 5)])
+
+
+func test_a_one_cell_ramp_is_whole_and_one_towards_the_camera_is_edge_on_not_a_fallback() -> void:
+	var north: PackedInt32Array = _ramp(4, 4, 3, 1, N, STRAIGHT, 1)
+	assert_str(_wanted(north, Vector2i(4, 4))).is_equal("ne_whole_cheek")
+	assert_str(_wanted(north, Vector2i(5, 4))).is_equal("ne_whole_plain")
+	var east: PackedInt32Array = _ramp(4, 4, 1, 3, E, STRAIGHT, 1)
+	assert_str(_wanted(east, Vector2i(4, 4))).is_equal("se_whole_cheek")
+	assert_str(_wanted(east, Vector2i(4, 5))).is_equal("se_whole_plain")
+	assert_str(String(RampKit.piece(_kit, east, 0, 4, 5))).is_equal("")  # No piece: edge on.
+	assert_bool(RampKit.is_fallback(_kit, east, 0, 4, 5)).is_false()
+	assert_bool(RampKit.is_fallback(_kit, east, 0, 4, 4)).is_false()
+
+
+## The three corners of the canonical 4 x 4 box at (2, 2), two deep, as the amendment's diagram has
+## the n corner. Expected masks are derived by hand: the part of the square cell, the arm's straight
+## key with its span by the row along the arm, a cheek only at the arm's far end.
+func _corner_tables() -> Dictionary[int, Dictionary]:
+	return {
+		MapRelief.CORNER_NW:
+		{
+			Vector2i(5, 5): "n_outer",
+			Vector2i(4, 4): "n_inner",
+			Vector2i(4, 5): "n_side_ne",
+			Vector2i(5, 4): "n_side_nw",
+			Vector2i(2, 4): "ne_high_cheek",
+			Vector2i(3, 4): "ne_high_plain",
+			Vector2i(2, 5): "ne_low_plain",
+			Vector2i(3, 5): "ne_low_plain",
+			Vector2i(4, 2): "nw_high_cheek",
+			Vector2i(4, 3): "nw_high_plain",
+			Vector2i(5, 2): "nw_low_plain",
+			Vector2i(5, 3): "nw_low_plain",
+		},
+		MapRelief.CORNER_NE:
+		{
+			Vector2i(2, 5): "e_outer",
+			Vector2i(3, 4): "e_inner",
+			Vector2i(3, 5): "e_side_ne",
+			Vector2i(2, 4): "e_side_se",
+			Vector2i(4, 4): "ne_high_plain",
+			Vector2i(5, 4): "ne_high_plain",
+			Vector2i(4, 5): "ne_low_plain",
+			Vector2i(5, 5): "ne_low_cheek",
+			Vector2i(2, 2): "se_low_plain",
+			Vector2i(2, 3): "se_low_plain",
+			Vector2i(3, 2): "se_high_cheek",
+			Vector2i(3, 3): "se_high_plain",
+		},
+		MapRelief.CORNER_SW:
+		{
+			Vector2i(5, 2): "w_outer",
+			Vector2i(4, 3): "w_inner",
+			Vector2i(4, 2): "w_side_sw",
+			Vector2i(5, 3): "w_side_nw",
+			Vector2i(2, 2): "sw_low_plain",
+			Vector2i(3, 2): "sw_low_plain",
+			Vector2i(2, 3): "sw_high_cheek",
+			Vector2i(3, 3): "sw_high_plain",
+			Vector2i(4, 4): "nw_high_plain",
+			Vector2i(4, 5): "nw_high_plain",
+			Vector2i(5, 4): "nw_low_plain",
+			Vector2i(5, 5): "nw_low_cheek",
+		},
+	}
+
+
+func test_a_corner_square_takes_its_corner_key_by_part_and_arm_cells_their_arms_straight_key(
+) -> void:
+	var tables: Dictionary[int, Dictionary] = _corner_tables()
+	var seen: Dictionary[String, bool] = {}
+	for corner: int in tables:
+		var ramps: PackedInt32Array = _ramp(2, 2, 4, 4, corner, CORNER, 2)
+		var table: Dictionary = tables[corner]
+		assert_int(table.size()).is_equal(12)
+		for cell: Vector2i in table:
+			var mask: String = String(table[cell])
+			var key: String = (
+				"rock/ramp_corner/"
+				if mask.contains("outer") or mask.contains("inner") or mask.contains("_side_")
+				else "rock/ramp/"
+			)
+			assert_str(String(RampKit.wanted(ramps, 0, cell.x, cell.y))).is_equal(key + mask)
+			assert_str(String(RampKit.piece(_kit, ramps, 0, cell.x, cell.y))).is_equal(key + mask)
+			assert_bool(RampKit.is_fallback(_kit, ramps, 0, cell.x, cell.y)).is_false()
+			seen[mask] = true
+	for part: String in CORNER_KEYS:
+		assert_bool(seen.has(part)).is_true()  # All 12 corner pieces are chosen somewhere.
+
+
+func test_an_s_corner_or_a_depth_other_than_two_falls_back_to_the_arms_plain_piece_and_counts(
+) -> void:
+	var south: PackedInt32Array = _ramp(2, 2, 4, 4, MapRelief.CORNER_SE, CORNER, 2)
+	var squares: Dictionary[Vector2i, String] = {
+		Vector2i(2, 2): "sw_low_plain",
+		Vector2i(3, 2): "sw_low_plain",
+		Vector2i(2, 3): "sw_high_plain",
+		Vector2i(3, 3): "sw_high_plain",
+	}
+	var count: int = 0
+	for row: int in range(2, 6):
+		for col: int in range(2, 6):
+			if col >= 4 and row >= 4:
+				continue  # The notch.
+			var fallback: bool = RampKit.is_fallback(_kit, south, 0, col, row)
+			count += int(fallback)
+			if squares.has(Vector2i(col, row)):
+				assert_bool(fallback).is_true()
+				assert_str(String(RampKit.piece(_kit, south, 0, col, row))).is_equal(
+					"rock/ramp/" + squares[Vector2i(col, row)]
+				)
+	assert_int(count).is_equal(4)  # One per square cell; the arms draw their own pieces.
+	var deep: PackedInt32Array = _ramp(2, 2, 5, 5, MapRelief.CORNER_NW, CORNER, 3)
+	assert_bool(RampKit.is_fallback(_kit, deep, 0, 6, 6)).is_true()
+	assert_str(String(RampKit.piece(_kit, deep, 0, 6, 6))).is_equal("rock/ramp/ne_low_plain")
+	assert_bool(RampKit.is_fallback(_kit, deep, 0, 2, 6)).is_false()  # An arm cell.
+	# A kit without the straight piece draws nothing for the cell and counts it.
+	var bare: TerrainKitDef = _kit.duplicate()
+	bare.pieces = {}
+	assert_str(String(RampKit.piece(bare, south, 0, 2, 2))).is_equal("")
+	assert_bool(RampKit.is_fallback(bare, south, 0, 2, 2)).is_true()
+
+
+func test_the_band_keys_hold_the_straight_and_corner_pieces_the_kit_has() -> void:
+	var keys: Array[StringName] = WallKit.relief_keys(_kit)
+	var corners: int = 0
+	var straights: int = 0
+	for key: StringName in keys:
+		corners += int(String(key).begins_with("rock/ramp_corner/"))
+		straights += int(String(key).begins_with("rock/ramp/"))
+	assert_int(corners).is_equal(12)
+	assert_int(straights).is_equal(22)
+	assert_array(WallKit.relief_keys(load(KIT) as TerrainKitDef)).not_contains(
+		[&"rock/ramp_corner/n_outer"]
+	)
+
+
+# --- The sandbox ---
+
+
+func test_the_sandbox_is_valid_and_every_ramp_cell_draws_one_piece_with_no_fallback() -> void:
+	assert_array(_map().validate()).is_empty()
+	_make()
+	var cells: int = 0
+	for cell: int in COLS * ROWS:
+		if _layer.drawn_at(cell) == WallLayer.DRAWN_RAMP:
+			cells += 1
+			assert_int(_layer.sprites_of(cell).size()).is_equal(1)
+	assert_int(cells).is_equal(RAMP_CELLS)
+	assert_int(_layer.ramp_fallbacks()).is_equal(0)
+	assert_int(_layer.ramp_index().size()).is_equal(COLS * ROWS)
+
+
+func test_a_ramp_piece_stands_at_its_ground_centre_at_its_own_size_on_the_one_page() -> void:
+	_make()
+	var checked: int = 0
+	for cell: int in COLS * ROWS:
+		if _layer.drawn_at(cell) != WallLayer.DRAWN_RAMP:
+			continue
+		var col: int = cell % COLS
+		var row: int = cell / COLS
+		var sprite: Sprite2D = _layer.sprites_of(cell)[0]
+		var key: StringName = _key_of(sprite)
+		assert_str(String(key)).starts_with("rock/ramp")
+		var size: Vector2i = _sort.atlas.wall_region(key, false).size
+		var at: Vector2 = sprite.get_parent().position + sprite.position
+		# No lift: the slope's rise is inside the piece.
+		assert_that(at).is_equal(IsoProjection.cell_centre_px(col, row))
+		assert_that(sprite.offset).is_equal(-Vector2(WallKit.origin(key, size)))
+		assert_object(sprite.get_parent()).is_same(_layer.row_node(col + row))
+		assert_object(sprite.material).is_null()
+		assert_object(sprite.texture).is_same(_sort.atlas.texture(IsoAtlas.PAGE_SORTED))
+		checked += 1
+	assert_int(checked).is_equal(RAMP_CELLS)
+	# R5's corner canvases: outer and side 128 x 104, inner 128 x 136 (origin y = height - 32).
+	assert_that(WallKit.origin(&"rock/ramp_corner/n_outer", Vector2i(128, 104))).is_equal(
+		Vector2i(64, 72)
+	)
+	assert_that(WallKit.origin(&"rock/ramp_corner/n_inner", Vector2i(128, 136))).is_equal(
+		Vector2i(64, 104)
+	)
+
+
+func test_the_band_and_the_sorted_page_still_fit_with_the_ramps_and_corners() -> void:
+	_make()
+	assert_int(_sort.atlas.wall_band_rows()).is_between(1, BAND_ROWS_MAX)
+	assert_int(_sort.atlas.page_px(IsoAtlas.PAGE_SORTED).y).is_less_equal(IsoAtlas.PAGE_MAX_PX)
+	assert_int(_sort.atlas.wall_band_rows() + 2756).is_less_equal(3584)  # The cross-faction page.
+
+
+func test_the_standard_kit_without_corner_art_counts_one_fallback_per_square_cell() -> void:
+	_make(false)
+	assert_int(_layer.ramp_fallbacks()).is_equal(CORNER_SQUARE_CELLS)
+	for cell: int in COLS * ROWS:
+		if _layer.drawn_at(cell) == WallLayer.DRAWN_RAMP:
+			assert_int(_layer.sprites_of(cell).size()).is_equal(1)  # Every cell still draws.
+
+
+func test_a_crafted_s_corner_counts_one_fallback_per_square_cell() -> void:
+	# Plateau A's back corner: box (3, 3)-(6, 6), the notch (5, 5)-(6, 6) high, the square top-left.
+	var map: MapDef = _map().duplicate()
+	var heights: PackedStringArray = map.heights.duplicate()
+	for row: int in range(3, 7):
+		var text: String = heights[row]
+		for col: int in range(3, 7):
+			if col < 5 or row < 5:
+				text = text.substr(0, col) + "r" + text.substr(col + 1)
+		heights[row] = text
+	map.heights = heights
+	assert_array(map.validate()).is_empty()
+	_make(true, true, map)
+	assert_int(_layer.ramp_fallbacks()).is_equal(4)
+	var squares: Array[int] = [3 * COLS + 3, 3 * COLS + 4, 4 * COLS + 3, 4 * COLS + 4]
+	for cell: int in squares:
+		assert_int(_layer.drawn_at(cell)).is_equal(WallLayer.DRAWN_RAMP)
+		assert_int(_layer.sprites_of(cell).size()).is_equal(1)  # The arm's plain piece.
+
+
+# --- Fog ---
+
+
+func test_a_ramp_piece_has_the_three_fog_states_and_the_mask_stays_off_it() -> void:
+	_make(true, false)  # Nothing seen: hidden.
+	var ramp: int = 10 * COLS + 7  # Plateau A's 3-wide ramp, middle column.
+	var corner: int = 34 * COLS + 26  # The n corner's inner cell.
+	for cell: int in [ramp, corner]:
+		assert_int(_layer.state_of(cell)).is_equal(WallLayer.State.HIDDEN)
+		for sprite: Sprite2D in _layer.sprites_of(cell):
+			assert_bool(sprite.visible).is_false()
+	var seen: Array[Vector2i] = [Vector2i(7, 10), Vector2i(26, 34)]
+	FogRig.flip(_runner.snapshot, 1, seen, true)
+	_runner.ticked.emit(_runner.snapshot.tick)
+	for cell: int in [ramp, corner]:
+		assert_int(_layer.state_of(cell)).is_equal(WallLayer.State.LIT)
+		for sprite: Sprite2D in _layer.sprites_of(cell):
+			assert_that(sprite.region_rect).is_equal(
+				Rect2(_sort.atlas.wall_region(_key_of(sprite), false))
+			)
+	FogRig.flip(_runner.snapshot, 1, seen, false)
+	_runner.ticked.emit(_runner.snapshot.tick)
+	for cell: int in [ramp, corner]:
+		assert_int(_layer.state_of(cell)).is_equal(WallLayer.State.DIM)
+		for sprite: Sprite2D in _layer.sprites_of(cell):
+			assert_that(sprite.region_rect).is_equal(
+				Rect2(_sort.atlas.wall_region(_key_of(sprite), true))
+			)
+	assert_int(_layer.cover_byte(ramp)).is_equal(0)  # Ramps are not in the raised mask (A7).
+
+
+func test_the_ramp_index_is_held_once_and_a_frame_with_no_change_rebuilds_nothing() -> void:
+	_make()
+	var index: PackedInt32Array = _layer.ramp_index()
+	var sprites: int = _layer.sprite_count()
+	var writes: int = _layer.write_count()
+	_runner.snapshot.map_version += 1
+	_layer._process(0.0)
+	assert_int(_layer.sprite_count()).is_equal(sprites)
+	assert_int(_layer.write_count()).is_equal(writes)
+	assert_array(_layer.ramp_index()).is_equal(index)
+	assert_int(Relief.ramp_at(_layer._ramps, 7, 10, index, COLS)).is_greater_equal(0)
+
+
+# --- Helpers ---
+
+
+func _map() -> MapDef:
+	return load(SANDBOX) as MapDef
+
+
+## The standard kit plus the 12 corner keys, each pointing at an existing PNG (the images are
+## replaced by `_pieces`): fixture pieces until P688c's art lands.
+func _fixture_kit() -> TerrainKitDef:
+	var kit: TerrainKitDef = (load(KIT) as TerrainKitDef).duplicate()
+	kit.pieces = kit.pieces.duplicate()
+	kit.masks = kit.masks.duplicate()
+	kit.masks[RampKit.CORNER] = PackedStringArray(CORNER_KEYS)
+	for mask: String in CORNER_KEYS:
+		var key: StringName = TerrainKitDef.key(RampKit.TERRAIN, RampKit.CORNER, StringName(mask))
+		kit.pieces[key] = "rock_wall_ramp_low_ne_plain.png"
+	return kit
+
+
+## `load_pieces` of the fixture kit, with each corner piece a flat image of R5's canvas.
+func _pieces(_look: StringName) -> Dictionary[StringName, Image]:
+	var layer: WallLayer = auto_free(WallLayer.new())
+	layer.kit = _kit
+	var pieces: Dictionary[StringName, Image] = layer.load_pieces(&"")
+	for mask: String in CORNER_KEYS:
+		var image: Image = Image.create(FIXTURE_SIZE.x, FIXTURE_SIZE.y, false, Image.FORMAT_RGBA8)
+		image.fill(Color8(120, 100, 80, 255))
+		pieces[TerrainKitDef.key(RampKit.TERRAIN, RampKit.CORNER, StringName(mask))] = image
+	return pieces
+
+
+func _snapshot(seen: bool, map: MapDef) -> MatchSnapshot:
+	var snap: MatchSnapshot = MatchSnapshot.new()
+	snap.match_serial = 1
+	snap.map_cols = COLS
+	snap.map_rows = ROWS
+	var symbols: String = ""
+	for def: TerrainDef in map.terrain.terrains:
+		snap.terrain_ids.append(def.id)
+		symbols += def.symbol
+	snap.terrain.resize(COLS * ROWS)
+	for row: int in ROWS:
+		for col: int in COLS:
+			snap.terrain[row * COLS + col] = symbols.find(map.rows[row][col])
+	snap.height = MapRelief.derive(MapRelief.levels(map), COLS, ROWS)
+	snap.fog.configure(COLS, ROWS, 1)
+	if seen:
+		for cell: int in COLS * ROWS:
+			snap.fog.visible[cell] = 1
+			snap.fog.explored[cell] = 1
+	return snap
+
+
+## The wall layer on the sandbox (or `map`): with the fixture corner pieces, or the standard kit.
+func _make(corners: bool = true, seen: bool = true, map: MapDef = null) -> void:
+	var source: MapDef = map if map != null else _map()
+	_runner = auto_free(MatchRunner.new())
+	_runner.scenario = ScenarioDef.new()
+	_runner.scenario.map = source.duplicate()
+	_runner.scenario.map.relief = true
+	_runner.snapshot = _snapshot(seen, source)
+	_sort = auto_free(WorldSort.new())
+	_sort.runner = _runner
+	add_child(_sort)
+	_fog = auto_free(FogLayer.new())
+	_fog.runner = _runner
+	add_child(_fog)
+	_fog.set_process(false)
+	_layer = auto_free(WallLayer.new())
+	_layer.runner = _runner
+	_layer.world_sort = _sort
+	_layer.fog = _fog
+	_layer.walls_enabled = true
+	if corners:
+		_layer.kit = _kit
+		_layer.loader = _pieces
+	add_child(_layer)
+	_fog._process(0.0)
+	_layer._process(0.0)
+
+
+## The kit key of the piece a sprite shows, found from its region on the lit or dim band.
+func _key_of(sprite: Sprite2D) -> StringName:
+	var keys: Array[StringName] = WallKit.all_keys(_kit) + WallKit.relief_keys(_kit)
+	for key: StringName in keys:
+		for dim: bool in [false, true]:
+			if Rect2(_sort.atlas.wall_region(key, dim)) == sprite.region_rect:
+				return key
+	return &""

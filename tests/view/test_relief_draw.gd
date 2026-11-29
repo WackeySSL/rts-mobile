@@ -9,15 +9,17 @@ const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const KIT: String = "res://assets/art/terrain/kit.tres"
 const SANDBOX: String = "res://data/maps/walls_sandbox.tres"
 const SHADE: int = 140
-const COLS: int = 28
-const ROWS: int = 22
+const COLS: int = 32
+const ROWS: int = 38
 ## The sandbox's pins: what its map draws. Plateau A 9 x 9 (3, 3)-(11, 11) with a ramp at
-## (6, 10)-(8, 11), plateau B 9 x 6 (16, 5)-(24, 10) with a ramp at (23, 7)-(24, 9).
-const HIGH_CELLS: int = 71
-const CLIFF_CELLS: int = 52
+## (6, 10)-(8, 11), plateau B 9 x 6 (16, 5)-(24, 10) with a ramp at (23, 7)-(24, 9), plateau C
+## (2, 24)-(13, 35) with an 8-wide and a 2-wide ramp and plateau D (16, 24)-(27, 35) with three
+## corner ramps (P686b: `test_ramp_draw.gd` pins the ramps). Ramp cells are `DRAWN_RAMP`.
+const HIGH_CELLS: int = 246
+const CLIFF_CELLS: int = 109
 const ROCK_CELLS: int = 5
-const SPRITES: int = 215  ## High cells draw a base and some a blend, cliffs a top, faces and rims.
-const ROW_NODES: int = 30  ## Diagonals d = c + r that hold a drawn cell: 6-34 and 39.
+const SPRITES: int = 574  ## Relief pieces and 68 ramp cells, one piece each.
+const ROW_NODES: int = 57  ## Diagonals d = c + r that hold a drawn cell.
 const BAND_ROWS_MAX: int = 640
 
 var _kit: TerrainKitDef
@@ -45,8 +47,9 @@ func test_the_sandbox_map_is_valid_and_draws_the_pinned_cells_and_sprites() -> v
 	var counts: Dictionary[int, int] = {}
 	for cell: int in COLS * ROWS:
 		counts[_layer.drawn_at(cell)] = counts.get(_layer.drawn_at(cell), 0) + 1
-	# Both plateaus less their ramp cells: 75 + 48 = 123 cells, cliffs and interior together.
-	assert_int(counts[WallLayer.DRAWN_HIGH] + counts[WallLayer.DRAWN_CLIFF]).is_equal(123)
+	assert_int(counts[WallLayer.DRAWN_HIGH] + counts[WallLayer.DRAWN_CLIFF]).is_equal(
+		HIGH_CELLS + CLIFF_CELLS
+	)
 	assert_int(counts[WallLayer.DRAWN_HIGH]).is_equal(HIGH_CELLS)
 	assert_int(counts[WallLayer.DRAWN_CLIFF]).is_equal(CLIFF_CELLS)
 	assert_int(counts[WallLayer.DRAWN_ROCK]).is_equal(ROCK_CELLS)
@@ -107,11 +110,11 @@ func test_a_cliff_gets_a_face_only_on_an_edge_whose_neighbour_is_lower_not_at_a_
 		assert_str(String(_key_of(sprite))).not_contains("wall_")
 
 
-func test_ramp_cells_draw_nothing_yet_and_the_map_still_loads() -> void:
+func test_ramp_cells_draw_one_piece_each_now() -> void:
 	_make(true)
 	for cell: int in [10 * COLS + 6, 11 * COLS + 7, 8 * COLS + 23]:
-		assert_int(_layer.drawn_at(cell)).is_equal(0)
-		assert_array(_layer.sprites_of(cell)).is_empty()
+		assert_int(_layer.drawn_at(cell)).is_equal(WallLayer.DRAWN_RAMP)
+		assert_int(_layer.sprites_of(cell).size()).is_equal(1)
 
 
 # --- Fog ---

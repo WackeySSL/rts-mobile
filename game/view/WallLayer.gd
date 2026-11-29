@@ -19,7 +19,9 @@ extends Node
 ## also hold the high ground. An interior `HIGH` cell is its ordinary base and blend piece 32 px up
 ## (`Relief.LIFT_PX`); a `CLIFF` cell is a crest top of its own terrain with the rock face on each
 ## front edge whose neighbour is lower and a crest rim on each back edge (`WallKit`); the foam at a
-## cliff's foot is `GroundLayer`'s. Ramp cells stay flat ground until P686b. A look's relief comes
+## cliff's foot is `GroundLayer`'s. A ramp cell (P686b, amendment R6) draws one piece of `RampKit`
+## at its ground centre, the slope's rise inside the piece; the ground layer's flat tile lies
+## under it. A look's relief comes
 ## from its kit when the kit has it all, else from the standard kit's (`relief_kit_for`). The mask
 ## of the silhouettes follows the fog for every drawn cell, rock and plateau alike. Nothing here
 ## runs per frame: the sprites are made on a new match and when the drawn set changes.
@@ -36,6 +38,7 @@ const ROCK: StringName = &"rock"
 const DRAWN_ROCK: int = 1
 const DRAWN_HIGH: int = 2
 const DRAWN_CLIFF: int = 3
+const DRAWN_RAMP: int = 4  ## A ramp cell of a ramp the view lifts (`RampKit` picks its piece).
 
 @export var runner: MatchRunner
 @export var world_sort: WorldSort
@@ -60,6 +63,9 @@ var _ids: Array[StringName] = []  ## The snapshot's terrain ids.
 var _covers: PackedByteArray = PackedByteArray()
 var _height: PackedByteArray = PackedByteArray()  ## The snapshot's height layer.
 var _ramps: PackedInt32Array = PackedInt32Array()  ## `Relief.ramp_list` of it.
+## `Relief.ramp_index` of `_ramps`, built once per match: pass it as `by_cell`.
+var _ramp_index: PackedInt32Array = PackedInt32Array()
+var _fallbacks: int = 0  ## Ramp cells that drew a substitute or nothing for a missing piece.
 var _cover: int = 0  ## Counts the near-wall sets made: a rig reads its cell again when it moves.
 var _mask: PackedByteArray = PackedByteArray()  ## The silhouette shader's mask, a byte per cell.
 var _mask_size: Vector2i = Vector2i.ONE
@@ -170,6 +176,17 @@ func drawn_at(cell: int) -> int:
 	return _drawn[cell] if cell >= 0 and cell < _drawn.size() else 0
 
 
+## The ramp cells whose wanted piece the kit lacks (`RampKit.is_fallback`) in the last build: 0 on
+## a generated map and a kit with every piece.
+func ramp_fallbacks() -> int:
+	return _fallbacks
+
+
+## `Relief.ramp_index` of the map's ramps: pass it to `Relief.lift_px` and `ramp_at` as `by_cell`.
+func ramp_index() -> PackedInt32Array:
+	return _ramp_index
+
+
 ## The sprites made, all cells: the sandbox's count pin.
 func sprite_count() -> int:
 	return _sprites.size()
@@ -226,7 +243,12 @@ func _sync(snap: MatchSnapshot) -> void:
 		and snap.height.size() == snap.terrain.size()
 	)
 	var levels: PackedByteArray = snap.height if relief else PackedByteArray()
-	var drawn: PackedByteArray = _drawn_bytes(raised, levels)
+	var ramps: PackedInt32Array = _ramps
+	var by_cell: PackedInt32Array = _ramp_index
+	if serial_new or snap.height != _height or by_cell.size() != snap.terrain.size():
+		ramps = Relief.ramp_list(snap.height, snap.map_cols, snap.map_rows)
+		by_cell = Relief.ramp_index(ramps, snap.map_cols, snap.map_rows)
+	var drawn: PackedByteArray = _drawn_bytes(raised, levels, by_cell)
 	var covers: PackedByteArray = WallCover.cover_bytes(
 		snap.terrain, rock if not raised.is_empty() else -1, snap.height
 	)
@@ -244,16 +266,19 @@ func _sync(snap: MatchSnapshot) -> void:
 	_solid = _solid_bytes(drawn, levels)
 	_covers = covers
 	_height = snap.height
-	_ramps = Relief.ramp_list(snap.height, snap.map_cols, snap.map_rows)
+	_ramps = ramps
+	_ramp_index = by_cell
 	_publish_cover(snap.map_rows)
 	if drawn.is_empty():
 		return
 	_build(snap.map_rows)
 
 
-## What each cell draws: rock where `raised`, and with a `height` layer its high and cliff cells.
-## Empty when nothing is drawn.
-func _drawn_bytes(raised: PackedByteArray, height: PackedByteArray) -> PackedByteArray:
+## What each cell draws: rock where `raised`, and with a `height` layer its high and cliff cells and
+## the cells of the ramps `by_cell` (a `Relief.ramp_index`) names. Empty when nothing is drawn.
+func _drawn_bytes(
+	raised: PackedByteArray, height: PackedByteArray, by_cell: PackedInt32Array
+) -> PackedByteArray:
 	var drawn: PackedByteArray = PackedByteArray()
 	var size: int = maxi(raised.size(), height.size())
 	for cell: int in size:
@@ -264,6 +289,8 @@ func _drawn_bytes(raised: PackedByteArray, height: PackedByteArray) -> PackedByt
 			kind = DRAWN_HIGH
 		elif not height.is_empty() and height[cell] == MapRelief.CLIFF:
 			kind = DRAWN_CLIFF
+		elif not height.is_empty() and height[cell] == MapRelief.RAMP and by_cell[cell] >= 0:
+			kind = DRAWN_RAMP
 		if kind != 0:
 			if drawn.is_empty():
 				drawn.resize(size)
@@ -330,6 +357,7 @@ func _clear() -> void:
 	_rows.clear()
 	_sprites.clear()
 	_keys.clear()
+	_fallbacks = 0
 	_raised = PackedByteArray()
 	_drawn = PackedByteArray()
 	_solid = PackedByteArray()
@@ -383,11 +411,15 @@ func _add_cell(cell: int, col: int, row: int, d: int) -> void:
 
 
 ## The piece keys of drawn cell `cell` in draw order: face, top, rim for rock and cliff; base then
-## blend for an interior high cell.
+## blend for an interior high cell; the one `RampKit` piece for a ramp cell.
 func _cell_keys(cell: int, col: int, row: int) -> Array[StringName]:
 	var kind: int = _drawn[cell]
 	if kind == DRAWN_ROCK:
 		return WallKit.pieces(_solid, _cols, col, row, _kit)
+	if kind == DRAWN_RAMP:
+		var index: int = _ramp_index[cell]
+		_fallbacks += int(RampKit.is_fallback(_relief_kit, _ramps, index, col, row))
+		return [RampKit.piece(_relief_kit, _ramps, index, col, row)]
 	var own: StringName = _ids[_terrain[cell]] if _terrain[cell] < _ids.size() else &""
 	if kind == DRAWN_CLIFF:
 		var crest: StringName = WallKit.crest_terrain(_relief_kit, own)
@@ -423,8 +455,9 @@ func _set_state(cell: int, state: int) -> void:
 	if _state[cell] == state:
 		return
 	_state[cell] = state
-	_mask[cell] = 0 if state == State.HIDDEN else 255
-	_mask_dirty = true
+	if _drawn[cell] != DRAWN_RAMP:  # A ramp hides nothing (A7): it is not in the raised mask.
+		_mask[cell] = 0 if state == State.HIDDEN else 255
+		_mask_dirty = true
 	for at: int in range(_first[cell], _first[cell] + _count[cell]):
 		var sprite: Sprite2D = _sprites[at]
 		sprite.visible = state != State.HIDDEN
