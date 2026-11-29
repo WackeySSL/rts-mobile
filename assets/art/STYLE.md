@@ -3506,8 +3506,8 @@ scrub read as blocked ground** (Michael, 2026-11-29, an exception to the flat-sh
 blocking terrains): each rock base carries 3 to 5 low pale boulders, each scrub base 5 to 7 low dark
 shrubs with a lit top, all flat ground pieces within the 3-texel bleed. Mean over the diamond, base 0
 (standard in brackets): grass #7E9867, Y 139.0 (#969770, 146.3); sand #BDB69F, 181.4 (#C7B58F, 182.1).
-Ore, walls, relief and props are the standard art.
-Ground page with the look: 204 rows of 512.
+Ore, walls, relief and props are the standard art. P656g's shores by neighbour and rock edges come in
+Heron's tones (`heron_water_shore_*`, `heron_rock_edge_*`). Ground page with the look: 340 rows of 512.
 
 **Curlew Crags** (`crags`, `data/maps/curlew_crags.tres`): a rocky highland of plateaus, a central ridge
 with three narrow passes and fields on raised ground. Silhouette in one line: banded cliff rock in flat

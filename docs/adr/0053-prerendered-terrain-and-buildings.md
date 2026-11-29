@@ -510,10 +510,10 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     standard kit plus re-baked pieces for the look's own terrains: their bases (at most 4 each),
     the blends and shores of those terrains, and the grass and sand roads; for crags (P656c2b) also
     the rock walls (P656d4). Relief crests and props stay the standard art. Heron's kit replaces
-    grass, sand and water and has its own rock and scrub bases: 56 own pieces under `looks/heron/`
+    grass, sand and water and has its own rock and scrub bases: 128 own pieces under `looks/heron/`
     (`heron_*`), baked from `models/terrain/looks/heron/` (the standard models re-tinted; the water
-    deeper, with two current lines a base piece that run on from tile to tile). Its ground page is
-    **204 rows** of 512; the wall band is the standard one (no own wall piece). With it Heron Fords
+    deeper, with two current lines a base piece that run on from tile to tile), P656g's shores and
+    rock edges by neighbour in Heron's tones included. Its ground page is **340 rows** of 512; the wall band is the standard one (no own wall piece). With it Heron Fords
     draws its ground from the kit and its roads show; `terrain-roads` is back in the help. **No
     blend or shore is drawn on a cell whose road piece is drawn** (the road piece carries its own
     ground), so a road runs on across a grass and sand edge. **Rock and scrub must read as blocked
