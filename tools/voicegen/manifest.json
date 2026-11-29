@@ -1,7 +1,7 @@
 {
 	"entries": {
 		"fossil/fossil_order_1": {
-			"approved": "Text approved by Michael 2026-11-29",
+			"approved": "Text approved by Michael 2026-11-29; Michael heard and approved the line, 2026-11-29 (no radio edit)",
 			"date": "2026-11-29",
 			"edits": {
 				"fade_in_ms": 2.0,
@@ -40,7 +40,7 @@
 			"voice_type": "generated"
 		},
 		"fossil/fossil_order_2": {
-			"approved": "Text approved by Michael 2026-11-29",
+			"approved": "Text approved by Michael 2026-11-29; Michael heard and approved the line, 2026-11-29 (no radio edit)",
 			"date": "2026-11-29",
 			"edits": {
 				"fade_in_ms": 2.0,
@@ -79,7 +79,7 @@
 			"voice_type": "generated"
 		},
 		"fossil/fossil_order_3": {
-			"approved": "Text approved by Michael 2026-11-29",
+			"approved": "Text approved by Michael 2026-11-29; Michael heard and approved the line, 2026-11-29 (no radio edit)",
 			"date": "2026-11-29",
 			"edits": {
 				"fade_in_ms": 2.0,
@@ -118,7 +118,7 @@
 			"voice_type": "generated"
 		},
 		"fossil/fossil_order_4": {
-			"approved": "Text approved by Michael 2026-11-29",
+			"approved": "Text approved by Michael 2026-11-29; Michael heard and approved the line, 2026-11-29 (no radio edit)",
 			"date": "2026-11-29",
 			"edits": {
 				"fade_in_ms": 2.0,
@@ -157,7 +157,7 @@
 			"voice_type": "generated"
 		},
 		"fossil/fossil_order_5": {
-			"approved": "Text approved by Michael 2026-11-29",
+			"approved": "Text approved by Michael 2026-11-29; Michael heard and approved the line, 2026-11-29 (no radio edit)",
 			"date": "2026-11-29",
 			"edits": {
 				"fade_in_ms": 2.0,
@@ -196,7 +196,7 @@
 			"voice_type": "generated"
 		},
 		"fossil/fossil_select_1": {
-			"approved": "Text approved by Michael 2026-11-29",
+			"approved": "Text approved by Michael 2026-11-29; Michael heard and approved the line, 2026-11-29 (no radio edit)",
 			"date": "2026-11-29",
 			"edits": {
 				"fade_in_ms": 2.0,
@@ -235,7 +235,7 @@
 			"voice_type": "generated"
 		},
 		"fossil/fossil_select_2": {
-			"approved": "Text approved by Michael 2026-11-29",
+			"approved": "Text approved by Michael 2026-11-29; Michael heard and approved the line, 2026-11-29 (no radio edit)",
 			"date": "2026-11-29",
 			"edits": {
 				"fade_in_ms": 2.0,
@@ -274,7 +274,7 @@
 			"voice_type": "generated"
 		},
 		"fossil/fossil_select_3": {
-			"approved": "Text approved by Michael 2026-11-29",
+			"approved": "Text approved by Michael 2026-11-29; Michael heard and approved the line, 2026-11-29 (no radio edit)",
 			"date": "2026-11-29",
 			"edits": {
 				"fade_in_ms": 2.0,
@@ -313,7 +313,7 @@
 			"voice_type": "generated"
 		},
 		"renew/renew_order_1": {
-			"approved": "Text approved by Michael 2026-11-29",
+			"approved": "Text approved by Michael 2026-11-29; Michael heard and approved the line, 2026-11-29 (no radio edit)",
 			"date": "2026-11-29",
 			"edits": {
 				"fade_in_ms": 2.0,
@@ -352,7 +352,7 @@
 			"voice_type": "generated"
 		},
 		"renew/renew_order_2": {
-			"approved": "Text approved by Michael 2026-11-29",
+			"approved": "Text approved by Michael 2026-11-29; Michael heard and approved the line, 2026-11-29 (no radio edit)",
 			"date": "2026-11-29",
 			"edits": {
 				"fade_in_ms": 2.0,
@@ -391,7 +391,7 @@
 			"voice_type": "generated"
 		},
 		"renew/renew_order_3": {
-			"approved": "Text approved by Michael 2026-11-29",
+			"approved": "Text approved by Michael 2026-11-29; Michael heard and approved the line, 2026-11-29 (no radio edit)",
 			"date": "2026-11-29",
 			"edits": {
 				"fade_in_ms": 2.0,
@@ -430,7 +430,7 @@
 			"voice_type": "generated"
 		},
 		"renew/renew_order_4": {
-			"approved": "Text approved by Michael 2026-11-29",
+			"approved": "Text approved by Michael 2026-11-29; Michael heard and approved the line, 2026-11-29 (no radio edit)",
 			"date": "2026-11-29",
 			"edits": {
 				"fade_in_ms": 2.0,
@@ -469,7 +469,7 @@
 			"voice_type": "generated"
 		},
 		"renew/renew_order_5": {
-			"approved": "Text approved by Michael 2026-11-29",
+			"approved": "Text approved by Michael 2026-11-29; Michael heard and approved the line, 2026-11-29 (no radio edit)",
 			"date": "2026-11-29",
 			"edits": {
 				"fade_in_ms": 2.0,
@@ -508,7 +508,7 @@
 			"voice_type": "generated"
 		},
 		"renew/renew_select_1": {
-			"approved": "Text approved by Michael 2026-11-29",
+			"approved": "Text approved by Michael 2026-11-29; Michael heard and approved the line, 2026-11-29 (no radio edit)",
 			"date": "2026-11-29",
 			"edits": {
 				"fade_in_ms": 2.0,
@@ -547,7 +547,7 @@
 			"voice_type": "generated"
 		},
 		"renew/renew_select_2": {
-			"approved": "Text approved by Michael 2026-11-29",
+			"approved": "Text approved by Michael 2026-11-29; Michael heard and approved the line, 2026-11-29 (no radio edit)",
 			"date": "2026-11-29",
 			"edits": {
 				"fade_in_ms": 2.0,
@@ -586,7 +586,7 @@
 			"voice_type": "generated"
 		},
 		"renew/renew_select_3": {
-			"approved": "Text approved by Michael 2026-11-29",
+			"approved": "Text approved by Michael 2026-11-29; Michael heard and approved the line, 2026-11-29 (no radio edit)",
 			"date": "2026-11-29",
 			"edits": {
 				"fade_in_ms": 2.0,
