@@ -3380,7 +3380,13 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   those edges; `ne_sw` runs along gy, `nw_se` along gx): a plank deck (grey-brown timber, ten planks across the
   cell, 0.12 tile of water-side inset on a rail cell with a stone kerb and the deck's side face down to the
   water); `pier` is `<axis>_<edge>`, a stone footing with a foam ring beyond that rail edge, drawn under the
-  deck; no end pieces. **Light order**: the sun side (left) of every tree and of the ruins is brighter than the
+  deck; no end pieces. **Two bridges** (Michael, 2026-11-29; `variant_counts` 2 for `deck` and `pier`): variant 0 is the
+  wood one above, variant 1 the stone one under the same masks with the suffix `_1` (`ne_sw_plain_1`,
+  pier `nw_se_sw_1`): slabs of pale warm-grey rock in a running bond with dark joints, a kerb of blocks of two
+  heights on a rail edge, an ashlar side of two courses, and a pointed (cutwater) stone pier; saturation under
+  0.12, the rock palette, the same sizes and origins. The view takes one variant per whole bridge (P689b), never
+  per cell. Their ground page cost: none over the current 204 rows (73 ground pieces plus the 20 bridge pieces
+  are 93 cells, exactly three rows of 31; the cap is 512). **Light order**: the sun side (left) of every tree and of the ruins is brighter than the
   right, as the units. **Band**: the relief band with the ten props packs in 628 rows tallest first (724 in the
   kit's own order) of the 768 the plan allows (P689b), lit and dim; the bridges are ground pieces and add none.
   Screened for originality: no tree, house or bridge of another game was consulted; the shapes are generic
@@ -4030,4 +4036,4 @@ Renaming a unit or a unit type is a data change, not a reskin.
 | 2026-11-28 | v1.66 (P688, art-director, ADR 0055 sections 9 and 10, no rule change; nothing draws it yet): the relief kit, standard look: crest tops and rims for grass, sand and scrub, 22 ramp pieces (earth-and-gravel track, rock cheeks), the water foam foot (4); the canvas and origin contract per kind; `BakeShapes.slope`, wedge and inward `cliff` |
 | 2026-11-28 | v1.67 (P688 lens 2, art-director, no rule change): the ramp track reads as a way up from every side (tone bands, ruts, a pale top lip; texture only) and the crest rims are a darker outline of the plateau; the crest tops' tone is pinned to the flat base's |
 | 2026-11-28 | v1.68 (P688 lens 2b, art-director, no rule change): no tonal patches on the crest tops (they showed as pale diamonds on the plateau); the ramp track is a smooth gradient and broken tread marks on the camera-facing ramps |
-| 2026-11-29 | v1.69 (P689a, art-director, ADR 0055 sections 7 and 10, no rule change; nothing draws it yet): the props, standard look: 6 trees, 4 abandoned houses, 6 bridge decks and 4 piers (two axes); the prop canvas and origin contract (origin y = height - 40); `bake_kit.gd` bakes parts named `prop_*` with their shadow |
+| 2026-11-29 | v1.69 (P689a, art-director, ADR 0055 sections 7 and 10, no rule change; nothing draws it yet): the props, standard look: 6 trees, 4 abandoned houses, 6 bridge decks and 4 piers (two axes), each in wood and stone; the prop canvas and origin contract (origin y = height - 40); `bake_kit.gd` bakes parts named `prop_*` with their shadow |

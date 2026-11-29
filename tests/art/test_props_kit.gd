@@ -11,6 +11,8 @@ const OPAQUE: float = 0.95  ## A prop's own texels; its baked shadow is about 0.
 const BAND_ROWS_MAX: int = 768  ## ADR 0055 section 9 as raised by P689b.
 const BAND_ROWS_TALLEST_FIRST: int = 628  ## Measured: the relief 472 plus the ten props (156).
 const BAND_ROWS_KIT_ORDER: int = 724  ## The kit's own order (P688 alone: 560).
+const GROUND_ROWS_WITHOUT: int = 204  ## 73 ground pieces: 3 rows of 31 cells of 132 x 68.
+const GROUND_ROWS_WITH: int = 204  ## plus the 20 bridge pieces: 93 cells, the same 3 rows.
 const KIT_BYTES_MAX: int = 5 * 1024 * 1024
 ## The side vertex each lateral edge runs to: the nw and sw edges end at the west vertex (x = 0),
 ## the ne and se edges at the east one (x = 127).
@@ -49,6 +51,8 @@ func test_every_prop_key_is_listed_and_has_its_piece() -> void:
 	var kit: TerrainKitDef = _kit()
 	assert_array(kit.variants_of(&"scrub", &"tree")).is_equal(PackedInt32Array([0, 1, 2, 3, 4, 5]))
 	assert_array(kit.variants_of(&"house", &"ruin")).is_equal(PackedInt32Array([0, 1, 2, 3]))
+	assert_int(kit.variant_counts[&"bridge/deck"]).is_equal(2)
+	assert_int(kit.variant_counts[&"bridge/pier"]).is_equal(2)
 	assert_array(kit.masks[&"deck"]).is_equal(Contract.deck_masks())
 	assert_array(kit.masks[&"pier"]).is_equal(Contract.pier_masks())
 	assert_array(kit.kinds[&"house"]).is_equal(PackedStringArray(["ruin"]))
@@ -68,7 +72,7 @@ func test_every_prop_key_is_listed_and_has_its_piece() -> void:
 			. is_true()
 		)
 		count += 1
-	assert_int(count).is_equal(20)
+	assert_int(count).is_equal(30)
 	# A mask the contract does not name has no piece.
 	assert_bool(kit.has_piece(&"scrub", &"tree", &"6")).is_false()
 	assert_bool(kit.has_piece(&"bridge", &"deck", &"ne_sw_rail_ne")).is_false()
@@ -147,48 +151,60 @@ func _coverage(image: Image) -> float:
 
 func test_a_deck_fills_its_diamond_and_a_rail_cell_is_inset_on_its_edge() -> void:
 	for axis: String in Contract.AXES:
-		var plain: Image = _image(&"bridge", &"deck", axis + "_plain")
-		assert_float(_coverage(plain)).is_greater(0.99)
-		# The plain deck reaches both side vertices; a rail cell stops short of the vertex that its
-		# inset edge runs to (the inset is 0.12 tile: 4 texels), and reaches the other one.
-		assert_int(plain.get_used_rect().position.x).is_equal(0)
-		assert_int(plain.get_used_rect().end.x).is_equal(128)
-		for edge: String in Contract.lateral(axis):
-			var rail: Image = _image(&"bridge", &"deck", "%s_rail_%s" % [axis, edge])
-			assert_float(_coverage(rail)).is_greater(0.9)
-			var box: Rect2i = rail.get_used_rect()
-			if SIDE_VERTEX[edge] == 0:
-				assert_int(box.position.x).is_between(2, 8)
-				assert_int(box.end.x).is_equal(128)
-			else:
-				assert_int(box.end.x).is_between(120, 126)
-				assert_int(box.position.x).is_equal(0)
-		# The run's two ends are the full cell: opaque at the middle of both end edges.
-		var ends: Array[Vector2i] = []
-		ends.append(Vector2i(33, 15) if axis == "nw_se" else Vector2i(95, 15))
-		ends.append(Vector2i(95, 49) if axis == "nw_se" else Vector2i(33, 49))
-		for at: Vector2i in ends:
-			assert_float(plain.get_pixel(at.x, at.y).a).is_greater(0.9)
+		for suffix: String in ["", "_1"]:
+			_check_deck(axis, suffix)
+
+
+func _check_deck(axis: String, suffix: String) -> void:
+	var plain: Image = _image(&"bridge", &"deck", axis + "_plain" + suffix)
+	assert_float(_coverage(plain)).is_greater(0.99)
+	# The plain deck reaches both side vertices; a rail cell stops short of the vertex that its
+	# inset edge runs to (the inset is 0.12 tile: 4 texels), and reaches the other one.
+	assert_int(plain.get_used_rect().position.x).is_equal(0)
+	assert_int(plain.get_used_rect().end.x).is_equal(128)
+	for edge: String in Contract.lateral(axis):
+		var rail: Image = _image(&"bridge", &"deck", "%s_rail_%s%s" % [axis, edge, suffix])
+		assert_float(_coverage(rail)).is_greater(0.9)
+		var box: Rect2i = rail.get_used_rect()
+		if SIDE_VERTEX[edge] == 0:
+			assert_int(box.position.x).is_between(2, 8)
+			assert_int(box.end.x).is_equal(128)
+		else:
+			assert_int(box.end.x).is_between(120, 126)
+			assert_int(box.position.x).is_equal(0)
+	# The run's two ends are the full cell: opaque at the middle of both end edges.
+	var ends: Array[Vector2i] = []
+	ends.append(Vector2i(33, 15) if axis == "nw_se" else Vector2i(95, 15))
+	ends.append(Vector2i(95, 49) if axis == "nw_se" else Vector2i(33, 49))
+	for at: Vector2i in ends:
+		assert_float(plain.get_pixel(at.x, at.y).a).is_greater(0.9)
 
 
 func test_a_pier_lies_on_the_side_it_is_named_for() -> void:
 	for axis: String in Contract.AXES:
 		for edge: String in Contract.lateral(axis):
-			var image: Image = _image(&"bridge", &"pier", "%s_%s" % [axis, edge])
-			var sum: Vector2 = Vector2.ZERO
-			var count: int = 0
-			for y: int in 64:
-				for x: int in 128:
-					if image.get_pixel(x, y).a > 0.5:
-						sum += Vector2(x - 64, y - 32)
-						count += 1
-			assert_int(count).is_greater(300)
-			var mid: Vector2 = sum / count
-			# Cell coordinates of the centroid: the pier is on its edge, near the middle of the run.
-			var u: float = (mid.x / 64.0 + mid.y / 32.0) / 2.0
-			var v: float = (mid.y / 32.0 - mid.x / 64.0) / 2.0
-			var along: float = {"nw": -u, "se": u, "ne": -v, "sw": v}[edge]
-			assert_float(along).is_greater(0.2)
+			for suffix: String in ["", "_1"]:
+				_check_pier(axis, edge, suffix)
+
+
+func _check_pier(axis: String, edge: String, suffix: String) -> void:
+	var image: Image = _image(&"bridge", &"pier", "%s_%s%s" % [axis, edge, suffix])
+	var sum: Vector2 = Vector2.ZERO
+	var count: int = 0
+	for y: int in 64:
+		for x: int in 128:
+			if image.get_pixel(x, y).a > 0.5:
+				sum += Vector2(x - 64, y - 32)
+				count += 1
+
+		# Cell coordinates of the centroid: the pier is on its edge, near the middle of the run.
+	assert_int(count).is_greater(300)
+	var mid: Vector2 = sum / count
+	# Cell coordinates of the centroid: the pier is on its edge, near the middle of the run.
+	var u: float = (mid.x / 64.0 + mid.y / 32.0) / 2.0
+	var v: float = (mid.y / 32.0 - mid.x / 64.0) / 2.0
+	var along: float = {"nw": -u, "se": u, "ne": -v, "sw": v}[edge]
+	assert_float(along).is_greater(0.2)
 
 
 func test_no_prop_pixel_is_in_the_key_band() -> void:
@@ -302,3 +318,94 @@ func test_the_relief_and_props_band_packs_under_the_cap() -> void:
 	assert_int(tallest_first).is_equal(BAND_ROWS_TALLEST_FIRST)
 	assert_int(kit_order).is_equal(BAND_ROWS_KIT_ORDER)
 	assert_int(kit_order).is_less_equal(BAND_ROWS_MAX)
+
+
+## The stone bridge is greyer than the wood one (the rock palette against timber), with the same
+## sizes and origins: measured on the PNGs, so a stone piece swapped for its wood twin fails.
+func test_the_stone_variant_is_the_rock_palette_and_the_wood_one_is_warmer() -> void:
+	for mask: String in Contract.deck_masks():
+		var image: Image = _image(&"bridge", &"deck", mask)
+		var tone: Vector2 = _bridge_tone(image)
+		if mask.ends_with("_1"):
+			assert_float(tone.y).is_less(0.12)
+			assert_float(tone.x).is_between(0.5, 0.85)
+		else:
+			assert_float(tone.y).is_between(0.12, 0.26)  # under the ground band (grass 0.26)
+			assert_float(tone.x).is_between(0.3, 0.6)
+		# The twin of the same mask in the other variant differs in tone, not in outline.
+		var twin: String = mask.trim_suffix("_1") if mask.ends_with("_1") else mask + "_1"
+		var other: Image = _image(&"bridge", &"deck", twin)
+		assert_vector(Vector2(other.get_size())).is_equal(Vector2(image.get_size()))
+		assert_float(absf(_bridge_tone(other).y - tone.y)).is_greater(0.04)
+
+
+## Mean (value, saturation) of the opaque texels.
+func _bridge_tone(image: Image) -> Vector2:
+	var total: Vector2 = Vector2.ZERO
+	var count: int = 0
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			var c: Color = image.get_pixel(x, y)
+			if c.a >= OPAQUE:
+				total += Vector2(c.v, c.s)
+				count += 1
+	return total / maxi(count, 1)
+
+
+## The side face under a rail's front edge (the rows under the deck) is darker than the top, in both
+## variants: the same sun, the faces below the surface.
+func test_a_rail_side_face_is_darker_than_the_deck_top() -> void:
+	for variant: String in ["", "_1"]:
+		for mask: String in ["ne_sw_rail_se", "nw_se_rail_sw"]:
+			var image: Image = _image(&"bridge", &"deck", mask + variant)
+			var top: float = 0.0
+			var top_n: int = 0
+			var face: float = 0.0
+			var face_n: int = 0
+			for y: int in 64:
+				for x: int in 128:
+					var c: Color = image.get_pixel(x, y)
+					if c.a < OPAQUE:
+						continue
+					# Cell coordinates of the texel on the ground plane: the front lateral edge is at 0.4.
+					var u: float = ((x + 0.5 - 64.0) / 64.0 + (y + 0.5 - 32.0) / 32.0) / 2.0
+					var v: float = ((y + 0.5 - 32.0) / 32.0 - (x + 0.5 - 64.0) / 64.0) / 2.0
+					var front: float = u if mask == "ne_sw_rail_se" else v
+					if front > 0.52:
+						face += c.v
+						face_n += 1
+					elif front < 0.3:
+						top += c.v
+						top_n += 1
+			assert_int(face_n).is_greater(30)
+			assert_float(face / face_n).is_less(top / top_n - 0.05)
+
+
+## The ground page: every ground piece of the kit (base, blend, shore, foam) and the bridge
+## pieces on 128 x 64 cells in rows of 4096 px, at most 512 rows (`GroundAtlas`); the bridge
+## pieces add a pinned number of rows.
+func test_the_bridge_pieces_add_a_pinned_cost_to_the_ground_page() -> void:
+	var kit: TerrainKitDef = _kit()
+	var ground: int = 0
+	var bridge: int = 0
+	for key: StringName in kit.pieces:
+		var kind: String = String(key).get_slice("/", 1)
+		if kind in ["base", "blend", "shore", "foam"]:
+			ground += 1
+		elif kind in ["deck", "pier"]:
+			bridge += 1
+	assert_int(bridge).is_equal(20)
+	var cell: Vector2i = RuntimeAtlas.cell_size(TerrainKitDef.TILE)
+	var rows_without: int = _page_rows(ground, cell)
+	var rows_with: int = _page_rows(ground + bridge, cell)
+	assert_int(rows_without).is_equal(GROUND_ROWS_WITHOUT)
+	assert_int(rows_with).is_equal(GROUND_ROWS_WITH)
+	assert_int(rows_with).is_less_equal(512)
+
+
+func _page_rows(count: int, cell: Vector2i) -> int:
+	var cells: Array[Vector2i] = []
+	for _i: int in count:
+		cells.append(cell)
+	var places: Array[Vector2i] = []
+	return RuntimeAtlas.layout(cells, 4096, places).y

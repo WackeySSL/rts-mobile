@@ -49,6 +49,12 @@
 ;                       nw_se. plain: a cell with a bridge cell on both lateral sides. rail_<edge>: that lateral
 ;                       edge (ne_sw: nw, se; nw_se: ne, sw) has no bridge neighbour: the deck is 0.12 tile in
 ;                       from it, a stone kerb on it and its side face down to the water.
+;   bridge variants (Michael, 2026-11-29): `variant_counts` `bridge/deck` and `bridge/pier` are 2. Variant 0 is
+;                       wood and keeps the plain mask names above; variant 1 is stone (slabs in running bond, a block
+;                       kerb, ashlar sides, pointed piers) and is the same mask with the suffix `_1` (`ne_sw_plain_1`,
+;                       `nw_se_rail_sw_1`, pier `ne_sw_nw_1`): the same sizes and origins. `variants_of` does not apply
+;                       (the masks are not numbers): the view takes `mask` for variant 0 and `mask_1` for variant 1, one
+;                       variant per whole bridge. The deck variants of one bridge stay together, piers too.
 ;   bridge/pier <axis>_<edge>   128 x 64: the stone footing and foam ring beyond that rail edge, drawn under the
 ;                       deck on the same cell. There are no end pieces: the deck stops at the cell edge.
 
@@ -63,7 +69,9 @@ variant_counts = Dictionary[StringName, int]({
 &"sand/wall_top": 2,
 &"scrub/wall_top": 2,
 &"scrub/tree": 6,
-&"house/ruin": 4
+&"house/ruin": 4,
+&"bridge/deck": 2,
+&"bridge/pier": 2
 })
 stone_variants = Dictionary[StringName, PackedInt32Array]({
 &"grass/base": PackedInt32Array(2, 3, 4, 5, 6, 7),
@@ -89,8 +97,8 @@ masks = Dictionary[StringName, PackedStringArray]({
 &"road": PackedStringArray("nw_se", "ne_sw", "nw_ne", "ne_se", "se_sw", "sw_nw"),
 &"tree": PackedStringArray("0", "1", "2", "3", "4", "5"),
 &"ruin": PackedStringArray("0", "1", "2", "3"),
-&"deck": PackedStringArray("ne_sw_plain", "ne_sw_rail_nw", "ne_sw_rail_se", "nw_se_plain", "nw_se_rail_ne", "nw_se_rail_sw"),
-&"pier": PackedStringArray("ne_sw_nw", "ne_sw_se", "nw_se_ne", "nw_se_sw")
+&"deck": PackedStringArray("ne_sw_plain", "ne_sw_rail_nw", "ne_sw_rail_se", "nw_se_plain", "nw_se_rail_ne", "nw_se_rail_sw", "ne_sw_plain_1", "ne_sw_rail_nw_1", "ne_sw_rail_se_1", "nw_se_plain_1", "nw_se_rail_ne_1", "nw_se_rail_sw_1"),
+&"pier": PackedStringArray("ne_sw_nw", "ne_sw_se", "nw_se_ne", "nw_se_sw", "ne_sw_nw_1", "ne_sw_se_1", "nw_se_ne_1", "nw_se_sw_1")
 })
 kinds = Dictionary[StringName, PackedStringArray]({
 &"grass": PackedStringArray("base", "road", "wall_top", "wall_rim"),
@@ -263,5 +271,15 @@ pieces = Dictionary[StringName, String]({
 &"bridge/deck/nw_se_rail_ne": "bridge_deck_nw_se_rail_ne.png",
 &"bridge/deck/nw_se_rail_sw": "bridge_deck_nw_se_rail_sw.png",
 &"bridge/pier/nw_se_ne": "bridge_pier_nw_se_ne.png",
-&"bridge/pier/nw_se_sw": "bridge_pier_nw_se_sw.png"
+&"bridge/pier/nw_se_sw": "bridge_pier_nw_se_sw.png",
+&"bridge/deck/ne_sw_plain_1": "bridge_deck_ne_sw_plain_1.png",
+&"bridge/deck/ne_sw_rail_nw_1": "bridge_deck_ne_sw_rail_nw_1.png",
+&"bridge/deck/ne_sw_rail_se_1": "bridge_deck_ne_sw_rail_se_1.png",
+&"bridge/deck/nw_se_plain_1": "bridge_deck_nw_se_plain_1.png",
+&"bridge/deck/nw_se_rail_ne_1": "bridge_deck_nw_se_rail_ne_1.png",
+&"bridge/deck/nw_se_rail_sw_1": "bridge_deck_nw_se_rail_sw_1.png",
+&"bridge/pier/ne_sw_nw_1": "bridge_pier_ne_sw_nw_1.png",
+&"bridge/pier/ne_sw_se_1": "bridge_pier_ne_sw_se_1.png",
+&"bridge/pier/nw_se_ne_1": "bridge_pier_nw_se_ne_1.png",
+&"bridge/pier/nw_se_sw_1": "bridge_pier_nw_se_sw_1.png"
 })

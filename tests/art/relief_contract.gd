@@ -19,6 +19,7 @@ const TREE_SIZE: Vector2i = Vector2i(160, 128)
 const HOUSE_SIZE: Vector2i = Vector2i(176, 160)
 const TREES: int = 6
 const HOUSES: int = 4
+const BRIDGE_VARIANTS: int = 2  ## 0 wood, 1 stone (Michael, 2026-11-29).
 const AXES: Array[String] = ["ne_sw", "nw_se"]
 
 
@@ -80,19 +81,27 @@ static func prop_origin(kind: StringName) -> Vector2i:
 	return Vector2i(size.x / 2, size.y - PROP_FOOT)
 
 
-## The deck masks the kit must list, and the pier masks.
+## The deck masks the kit must list: the wood bridge (variant 0) then the stone one (variant 1,
+## the same masks with the suffix `_1`).
 static func deck_masks() -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
-	for axis: String in AXES:
-		found.append(axis + "_plain")
-		for edge: String in lateral(axis):
-			found.append("%s_rail_%s" % [axis, edge])
+	for variant: int in BRIDGE_VARIANTS:
+		for axis: String in AXES:
+			found.append(_suffixed(axis + "_plain", variant))
+			for edge: String in lateral(axis):
+				found.append(_suffixed("%s_rail_%s" % [axis, edge], variant))
 	return found
 
 
 static func pier_masks() -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
-	for axis: String in AXES:
-		for edge: String in lateral(axis):
-			found.append("%s_%s" % [axis, edge])
+	for variant: int in BRIDGE_VARIANTS:
+		for axis: String in AXES:
+			for edge: String in lateral(axis):
+				found.append(_suffixed("%s_%s" % [axis, edge], variant))
 	return found
+
+
+## Variant 0 is the bare mask, variant n the mask with the suffix `_n`.
+static func _suffixed(mask: String, variant: int) -> String:
+	return mask if variant == 0 else "%s_%d" % [mask, variant]
