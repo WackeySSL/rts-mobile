@@ -279,6 +279,26 @@ func _profile_with_window(size: Vector2i) -> UiMetrics:
 	return null
 
 
+func test_missions_hides_with_an_empty_catalog_and_shows_first_under_continue() -> void:
+	_resume[0] = true
+	_routes.register(MenuRoutes.MISSIONS, MenuScreen.new)
+	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]), false)
+	assert_bool(_main._missions.visible).is_false()  # The shipped catalog has no mission yet.
+	_close()
+	var fixture: GDScript = load("res://tests/meta/support/mission_fixture.gd")
+	_progression.call("bind", _save, null, null, fixture.call("catalog", 1))
+	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]), false)
+	var words: Array[String] = []
+	for item: Button in _main.items():
+		words.append(item.text)
+	assert_array(words.slice(0, 3)).is_equal(["CONTINUE", "MISSIONS", "SKIRMISH"])
+	assert_str(_main._numbers[_main._missions].text).is_equal("02")
+	_resume[0] = false
+	_main._refresh()
+	assert_str(_main._numbers[_main._missions].text).is_equal("01")
+	assert_str(_main._missions.theme_type_variation).is_equal("MenuRowOn")
+
+
 func test_the_rows_are_in_order_and_there_is_no_rank_block() -> void:
 	_resume[0] = true
 	_routes.register(MenuRoutes.RANK, MenuScreen.new)

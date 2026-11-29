@@ -18,7 +18,8 @@ const ROWS: int = 38
 const HIGH_CELLS: int = 241
 const CLIFF_CELLS: int = 102
 const ROCK_CELLS: int = 5
-const SPRITES: int = 567  ## Relief pieces and 80 ramp cells, one piece each.
+## Relief pieces, 80 ramp cells (one piece each) and the woods' 21 trees (P689b).
+const SPRITES: int = 588
 const ROW_NODES: int = 57  ## Diagonals d = c + r that hold a drawn cell.
 const BAND_ROWS_MAX: int = 640
 
@@ -173,7 +174,8 @@ func test_a_frame_with_no_change_rebuilds_nothing_and_writes_nothing() -> void:
 func test_a_map_without_the_relief_flag_draws_no_relief_and_keeps_its_rock() -> void:
 	_make(true, true, false)
 	for cell: int in COLS * ROWS:
-		assert_bool(_layer.drawn_at(cell) in [0, WallLayer.DRAWN_ROCK]).is_true()
+		var drawn: int = _layer.drawn_at(cell)
+		assert_bool(drawn in [0, WallLayer.DRAWN_ROCK, WallLayer.DRAWN_PROP]).is_true()
 	assert_int(_layer.sprite_count()).is_greater(0)  # The rock outcrops stay as today.
 	# Rock does not read the height layer: its pieces are what they were without relief.
 	var rock: int = 17 * COLS + 13

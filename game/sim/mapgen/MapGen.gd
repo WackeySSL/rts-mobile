@@ -6,7 +6,7 @@ extends RefCounted
 
 ## Moves with every change to the output: the generator code and the preset data together (the
 ## digest test in tests/sim/mapgen pins both). An app generates only its own version.
-const VERSION: int = 3
+const VERSION: int = 4
 
 const REFUSE_VERSION: String = "made with another version of the game"
 
@@ -28,6 +28,17 @@ class Result:
 	var ramp_log: PackedInt32Array = PackedInt32Array()
 	## Cell visits charged, a pure function of the spec.
 	var visits: int = 0
+	## The features (P694): the ground symbol of each cell (ASCII of the standard terrain), the ore
+	## kind of each ore cell (1 oil, 2 gas), the two start tiles, the rows a crossing used (the
+	## canonical half and its mirror), the attempts made, whether the fallback recipe was built, and
+	## the problems the last failed check found.
+	var ground: PackedByteArray = PackedByteArray()
+	var ore_kind: PackedByteArray = PackedByteArray()
+	var starts: PackedInt32Array = PackedInt32Array()
+	var crossings: PackedInt32Array = PackedInt32Array()
+	var attempts: int = 0
+	var fallback: bool = false
+	var problems: PackedStringArray = PackedStringArray()
 
 
 ## A spec of this app's version.
@@ -50,15 +61,65 @@ static func problems(spec: MapSpec, preset: MapGenPresetDef) -> PackedStringArra
 	return out
 
 
-## Generates the core grids for `spec` from `rng`, the `DetRng` stream `STREAM_MAPGEN` made from
-## the map seed outside game/sim. The noise is drawn whole and its canonical half mirrored, so
-## everything after it is symmetric by construction.
-static func generate(spec: MapSpec, preset: MapGenPresetDef, rng: DetRandom) -> Result:
+## Generates the map for `spec` from `rng`, the `DetRng` stream `STREAM_MAPGEN` made from the map
+## seed outside game/sim. With a terrain set it makes the features and checks them (`MapCheck`);
+## a failed attempt is rolled again from the same stream, up to `attempts_max`, then the fallback
+## recipe is built. Without one it stops at the landforms (the core). The noise is drawn whole and
+## its canonical half mirrored, so everything after it is symmetric by construction.
+static func generate(
+	spec: MapSpec,
+	preset: MapGenPresetDef,
+	rng: DetRandom,
+	terrain: TerrainSetDef = null,
+	rules: RulesDef = null
+) -> Result:
 	var result: Result = Result.new()
 	if not problems(spec, preset).is_empty():
 		return result
-	var size: int = spec.size
 	var budget: MapBudget = MapBudget.make(preset.visit_budget)
+	if terrain == null:
+		return _landforms(spec, preset, rng, budget)
+	for attempt: int in preset.attempts_max:
+		result = _landforms(spec, preset, rng, budget)
+		if result.ok:
+			MapFeatures.apply(result, preset, rng, terrain, budget)
+			result.problems = MapCheck.run(result, preset, terrain, rules, budget)
+			result.ok = result.problems.is_empty() and not budget.exceeded
+		result.visits = budget.visits
+		result.attempts = attempt + 1
+		if result.ok or budget.exceeded:
+			return result
+	return _fallback(spec, preset, rng, terrain, rules)
+
+
+## The fallback recipe: flat dry ground with the starts, the ore, woods and hamlets.
+## It has no relief and no water for a crossing to span, so the only checks it can fail are its own
+## features'. It runs on a budget of its own, whatever the attempts spent.
+static func _fallback(
+	spec: MapSpec, preset: MapGenPresetDef, rng: DetRandom, terrain: TerrainSetDef, rules: RulesDef
+) -> Result:
+	var result: Result = Result.new()
+	var budget: MapBudget = MapBudget.make(preset.visit_budget)
+	result.cols = spec.size
+	result.rows = spec.size
+	result.levels.resize(spec.size * spec.size)
+	result.water.resize(spec.size * spec.size)
+	result.mask.resize(spec.size * spec.size)
+	MapFeatures.apply(result, preset, rng, terrain, budget)
+	result.problems = MapCheck.run(result, preset, terrain, rules, budget)
+	result.ok = result.problems.is_empty()
+	result.attempts = preset.attempts_max
+	result.fallback = true
+	result.visits = budget.visits
+	return result
+
+
+## The landforms of one attempt: noise, blob mask, plateaus, water and ramps.
+static func _landforms(
+	spec: MapSpec, preset: MapGenPresetDef, rng: DetRandom, budget: MapBudget
+) -> Result:
+	var result: Result = Result.new()
+	var size: int = spec.size
 	result.cols = size
 	result.rows = size
 	result.field = MapNoise.value_field(rng, size, size, preset.noise_step, budget)

@@ -2007,7 +2007,7 @@ of the canvas edge, a two-line header with the shape line. All are white on the 
 tinted by the code where a state needs it; only `glyph_alert` has a tint of its own (the table).
 By the part of the HUD that uses them:
 - **Command bar:** `glyph_deselect`, the Clear button (Michael, 2026-11-02): the flat two-to-one
-  oval ring the game draws under a selected unit (the proportions of `ui/selection_ellipse.svg`),
+  oval ring the game drew under a selected unit before UF2's corner ticks,
   cut across by one slash. It is neither the padlock (a missing requirement) nor `glyph_cross`
   (placement's X, the strike's and ADR 0026's Cancel), nor `glyph_offline`'s slash across a picture,
   and the ring is the game's own, not another game's icon. `glyph_stop`, the Stop order: a square in
@@ -2165,6 +2165,10 @@ keeps the file at 79.5 % cover (the arrow 69 %), under the 82 % bound for an ico
 | `glyph_home.svg` | A house: a wide pitched roof over a boxy body with a dark doorway, a grey right flank on the roof and the wall. |
 | `glyph_map.svg` | A sheet folded in three upright panels in a zigzag, the middle one grey and lifted, one dark route line winding across all three from a small dot to a larger end dot. |
 | `glyph_time.svg` | An upright hourglass: a dark cap bar at the top and the foot, two glass cones meeting at a narrow neck, grey sand heaped in the lower cone. |
+| `glyph_captive.svg` | Two plain people from the chest up side by side, round heads over rounded shoulders, a grey shade on each right half, the right one holding an open hand high (P729, the mission card's captive lines; no bars, chains or cuffs). |
+| `glyph_item.svg` | A rugged case seen from the front, a rounded carry handle on top, a dark band round its middle and a square latch at the centre (P729, the card's item lines). |
+| `glyph_star.svg` | A round white medal disc shaded on its lower right with a dark five-pointed star cut into its face, rounded at the points (P729, a mission's stars; a rating mark, told apart from `glyph_victory`'s free star by its disc). |
+| `glyph_objective.svg` | A map pin standing on the centre of a flat 2:1 diamond outline lying on the ground, the area the mission outlines in the world (P729, the objective card's tab and lines). |
 | `glyph_unload_mark.svg` | Two fat chevrons stacked and pointing straight down, the lower one the point itself, on a dark rounded plate with a white rim. |
 | `glyph_construct.svg` | A tall straight-sided lattice mast of crossed braces on a flat foot, a long level jib across its top with a grey counterweight block at its back end and a hook hanging from the far end, on a dark rounded plate with a white rim. |
 
@@ -2766,20 +2770,19 @@ Conventions:
 scale 1.0, because the ring is drawn at any scale and keeps its 2x raster). The white band is 12 px,
 the outline 4 px each side, the outer radius 82.
 
-**The selection ellipse (P99b, ADR 0023 section 3)** is the ring in the isometric view:
-`ui/selection_ellipse.svg`, 168 x 96 px, import scale 1.0 like the circle, a **2:1 ellipse** (a
-ground circle seen at a 2:1 projection) with centre-line semi-axes 72 and 36 px, the same bands as
-the circle (white 12 px, dark outline 4 px each side, #FFFFFF on #1C2127) and an **even stroke**:
-it is drawn as a stroked `ellipse`, not a circle squashed in the view, so the band is as wide at
-the top and bottom as at the sides (`tests/art` samples it along the normal at 24 places). It
-lies on the ground at the unit's position: `ellipse_px(r)` of ADR 0023 section 1 gives its
-horizontal semi-axis (`r x 32 x sqrt 2 / 1000` px at zoom 1), so the sprite's scale is that over
-`RING_TEX_RX_PX` = 72, and the vertical semi-axis is half of it. The view draws it at z 3 as the
-rig's `Ring` child (P114b). Greyscale check: the same two colours as the circle, white (luminance
-255) on the dark outline (32), so it reads on grass (127) and sand (186) at every zoom; the gallery's
-Iso page shows it round each unit's default view at 0.75, 1 and 1.5. The circle
-`ui/selection_ring.svg` stays for the top-down `UnitLayer` until P114b switches the readers to the
-ellipse; the circle goes with that row.
+**The selection mark (UF2, Michael's option C, 2026-11-29)** replaces the selection ellipse of
+P99b (`ui/selection_ellipse.svg` is gone) and the "Own selection ring" row above: an L-tick at each
+corner of a 2:1 ground diamond round the selected unit, a 2 dp white stroke on a 1 dp dark edge
+(#FFFFFF on #1C2127, square ends, a mitred corner, no fill), lying on the ground at z 3 under the
+sprites. The ticks are hand-written SVG in `ui/select/`, a neutral sheet `ui/select/select_sheet.tres`
+(`IsoAtlas.MARK_SHEET`) baked once for all players on the sorted page, so they batch with the world:
+two parts, `tick_side` (the east corner; the west one is it mirrored) and `tick_end` (the north
+corner; the south one is it mirrored), each with 7 frames of arm 6, 9, 12, 16, 20, 25 and 30 dp
+(2 px of the 2x art a dp), the anchor on the corner. The diamond's horizontal semi-axis is the
+unit's drawn footprint plus 4 dp, at least 12 dp, times 1.12 (`RingSize`); a tick is scaled by the
+world px of a dp, so its stroke is the same at every zoom, and shows the frame whose arm is nearest
+to 0.3 of the diamond's edge on the screen. Greyscale check: white (255) on the dark edge (32)
+reads on grass, sand and the dark oil ground at zoom 0.75 to 1.5 (docs/proof/unit-marker).
 
 Draw order, bottom to top (z, ADR 0012 section 6): ground 0, rings 1, every hull 10-19, every team
 layer 20-99, every turret 100-109, health bars 110, projectiles 120, effects 130, fog 140, then flash
@@ -3799,6 +3802,20 @@ Besides the three places, the same new look also replaces, in the same PR:
 
 Renaming a unit or a unit type is a data change, not a reskin.
 
+## Mission art (P729, ADR 0056 section 18)
+**Objects and markers (P729)** are hand-written SVG in `assets/art/svg/missions/` at 2x, in the
+generator's projection and light (tones of `ArtPalette`, edges a dark shade of their material),
+with no team colour (they are no player's): `recorder.svg` (signal-yellow drum on a dark plate),
+`crate_fossil.svg` (olive steel trunk), `crate_renew.svg` (white ceramic pod), `wreck.svg` (the
+Skyhauler lying flat, a decal with no height), `flare_mark.svg` and `flare_smoke_f0` to `_f3`
+(dashed pick-up pad, signal-green smoke #5CC86E, a hue no team triad wears), `carried.svg` and
+`captive_sign.svg` (tags with a pointer: greys for a tint, and a dark plate with the warning amber
+rim), `ring_charge_<0-8>.svg` (amber, ticks out) and `ring_claim_<0-8>.svg` (white, inner ring),
+eight segments lit from the top clockwise, semi-axes 72 and 36 px like the selection ellipse and
+imported at scale 1.0, `watch_ring.svg` (faint dashed red, drawn at 4 tiles; the view scales it by
+sight / 4) and `route_dot.svg`. Each header names its anchor. The rest import at scale 0.5.
+Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 18); the review sheets are on the branch `claude/p728-p729-proof`, `docs/proof/p729/`.
+
 ## Open points for Michael
 - Approve the **(new)** rules: team-layer greys, elevation reads as lightness, rotating layers carry
   no shadow and no one-sided light, the reading of "1.5 px vs 2 px", the feedback marker spec
@@ -4037,3 +4054,4 @@ Renaming a unit or a unit type is a data change, not a reskin.
 | 2026-11-28 | v1.67 (P688 lens 2, art-director, no rule change): the ramp track reads as a way up from every side (tone bands, ruts, a pale top lip; texture only) and the crest rims are a darker outline of the plateau; the crest tops' tone is pinned to the flat base's |
 | 2026-11-28 | v1.68 (P688 lens 2b, art-director, no rule change): no tonal patches on the crest tops (they showed as pale diamonds on the plateau); the ramp track is a smooth gradient and broken tread marks on the camera-facing ramps |
 | 2026-11-29 | v1.69 (P689a, art-director, ADR 0055 sections 7 and 10, no rule change; nothing draws it yet): the props, standard look: 6 trees, 4 abandoned houses, 6 bridge decks and 4 piers (two axes), each in wood and stone; the prop canvas and origin contract (origin y = height - 40); `bake_kit.gd` bakes parts named `prop_*` with their shadow |
+| 2026-11-29 | v1.70 (UF2, touch-ux-dev and art-director, Michael's option C): the selection mark, four L-ticks on a 2:1 ground diamond from the neutral select sheet `ui/select/`, replaces the selection ellipse (`ui/selection_ellipse.svg` removed). |

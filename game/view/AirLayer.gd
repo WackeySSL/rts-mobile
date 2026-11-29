@@ -382,7 +382,6 @@ func _ring(rig: Rig) -> void:
 	if on and rig.ring == null:
 		rig.ring = UnitLayer.Ring.new()
 		rig.ring.name = "Ring"
-		rig.ring.texture = load(UnitLayer.RING_ART)
 		rig.ring.z_index = Z_SHADOW_WALL if rig.ground > 0 else WorldSort.Z_RING
 		rig.ring.z_as_relative = false
 		rig.add_child(rig.ring)
@@ -396,8 +395,7 @@ func _ring(rig: Rig) -> void:
 func _size_ring(snap: MatchSnapshot, row: int, rig: Rig, unit: float) -> void:
 	var type: int = snap.type_index[row]
 	var sheet: IsoSheetDef = world_sort.sheet(snap.type_ids[type])
-	var semi: float = RingSize.semi_px(snap.type_selection_radius[type], sheet, unit)
-	RingSize.apply(rig.ring, semi, unit)
+	RingSize.apply(rig.ring, RingSize.semi_px(sheet, unit), unit, world_sort, rig.owner_id)
 
 
 ## Puts the shadow of `rig` on the ground (z 2) or, `up`, on a wall top (`rise` px up, z 19; a rig

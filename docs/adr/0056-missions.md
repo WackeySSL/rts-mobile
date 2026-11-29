@@ -871,6 +871,86 @@ Settled while building the mission data; the sections above stand, these make th
   hashes (ticks and command words unchanged). The sanitizer reader knows format 9 (no kernel reads
   the section).
 
+### Implementation notes (P707, 2026-11-29)
+Row P707 (mission meta), monetization-dev, branch `claude/p707-mission-meta`.
+- **Classes** in `game/meta/`: `MissionDef` (id, chapter, place, side, scenario path, seat,
+  opponents and levels, seed, `par_ticks`; `stars_for(summary)`; `text_key(part)` builds
+  `mission.<id>.<part>`, so the keys are not stored), `MissionChapterDef` (number, side, missions;
+  `title_key()` and `hook_key()`), `MissionCatalog` (`find`, `chapter`, `chapter_for_side`,
+  `previous`, `next` for P708's next-mission seam, `mission_ids`, `problem`), `MissionProgress`
+  (the `missions` section, `format` 1) and `MissionBook`.
+- **`MissionBook`** is new: `Progression` already had the 20 public methods gdlint allows, so the
+  read side (stars, best time, won, unlocked, last side) and the one setter (`set_last_side`) live
+  on `Progression.missions`, a `MissionBook` made in `bind`. `bind` takes the catalog as a fourth
+  argument (`mission_catalog`; null loads `data/missions/catalog.tres`). The award stays in
+  `award_match`.
+- **XP lives in `ProgressionDef` only** (`mission_xp` 120, `star_xp` 30), not in `MissionDef`
+  (§1 lists "the XP"): one number for every mission, as question 6 set it. Stars are counted, not
+  named: `stars_paid` is the highest count paid, so a 3-star first win pays 120 + 90 and a later
+  try pays only for a count above it.
+- **The award:** a loss, a draw, a surrender or an abandoned try returns null and writes nothing
+  (as an unwon lesson). A win returns an `XpAward` with `stars` and `new_stars` (above the best
+  before, for the result's NEW). A win that pays XP gets an id like a skirmish award, so the Double
+  XP offer can apply to it; a replay with no new star is an award of 0 XP with the empty id (P712:
+  show the stars, no XP box). `missions` is written before `progress`; when `progress` is refused
+  the old `missions` section is put back. `career` is written with the award (counters unchanged)
+  so the back-fill of ADR 0054 §5 never counts a mission's award id as a skirmish. Missions never
+  reach `CareerStats.record`, and a MATCH trophy is never met by a mission summary.
+- **Trophies:** `TrophyDef.Kind` appends `MISSIONS` (field `chapter`) and `STARS` (field `count`).
+  `TrophyRules.state_met` and `newly_earned` take the progress and the catalog as optional
+  arguments (no mission trophy without them), and `refresh_trophies` back-fills them. A chapter with
+  no missions is never won. `STARS` sums the best stars of the catalog's missions only. Entries
+  `the_treadline` (chapter 1, glyph `emblem_fossil`), `still_air` (chapter 2, `emblem_renew`) and
+  `full_marks` (36, `glyph_victory` until P729's `glyph_star`), no reward; the catalog has 19.
+- **`MatchSummary`** gains `mission_id`, `objective_states`, `bonus_done`, `captives_rescued`,
+  `items_delivered` and `assisted`. `from_snapshot` takes `setup_mission_id` and `setup_assisted`
+  (set only with a mission id); P705 fills the other fields from the snapshot, P733 passes
+  `assisted` from the setup.
+- **Catalog check** (`MissionCatalog.problem`): chapters 1, 2, ... in order, one per side, each
+  mission in place with the id `c<chapter>m<place>`, its chapter's side and `par_ticks` not below
+  0. The main-goal-kind rule and the files a mission names stay with P713's data test.
+  `data/missions/catalog.tres` holds the two chapters, empty.
+- **Save:** no save version bump. A save from before missions has no section and reads as nothing
+  played; a test loads such a file, awards a mission and checks `progress`, `career` and
+  `tutorial` come back unchanged beside the new section.
+- **Commander names approved:** Michael approved the commander names on 2026-11-29: "Commander
+  Ada Ferrow" for Ironward and "Commander Teo Saarel" for Facet. They are no longer proposals: they
+  replace "proposed" in §15 and in the short summary at the top. They still go on Phase 7's
+  trademark screening list with the titles.
+- **Left to other rows:** `data/missions/text_en.tres`, which will hold the two names
+  (`mission.commander.<side>.name`), belongs to P713 (the plan's shared-files list); the `balance.yml` negation for `data/missions/**` is P701's
+  (pinned by `test_ci_balance_workflow.gd`), so until it lands a push that touches
+  `data/missions/` starts a balance run.
+
+### Implementation notes (P708, 2026-11-29)
+- **MatchSetup and resume (P708, not P705; lead, 2026-11-29).** `MatchSetup.mission_id` and
+  `VERSION` 2 landed with the Missions screen, because `start_mission` needs them: a version-1
+  dictionary reads as no mission, a version-2 one must carry the key. `MatchSetup.restarts_only()`
+  (a lesson or a mission) is what `ResumeStore` refuses and what keeps a seed on a restart. P705
+  builds its snapshot and summary work on this, and P695 takes the version after P705.
+- **MenuFlow.** `start_mission(def)` builds the setup from the `MissionDef` (`mission_setup`) and
+  goes through `start_match`: the mission's fixed seed, no menu start-credits bonus (the grant
+  waits for the next skirmish), counted for the ad caps and followed by the post-match
+  interstitial as a skirmish is (§16). `restart()` keeps a mission's seed. `next_mission()` is
+  P712's seam: the next mission of the chapter after a won mission, when it is open. The flow got
+  a `progression` seam (null: the autoload) so the suites score against their own save.
+- **MissionText and `data/missions/text_en.tres`** were started here (lead, 2026-11-29; P713
+  extends them): the chapter titles and hooks, the twelve mission titles of §19 and the two
+  commanders. Michael approved both chapter hooks exactly as written on 2026-11-29: "Ironward's
+  old wells have run dry. The deep fields lie beyond the Treadline, where Facet's wind parks stand.
+  Open the way." and "In one night the wind parks on the Treadline stopped turning. Find out why
+  before Ironward's drills reach the deep fields."
+- **MISSIONS stays hidden** on the main menu while no chapter has a mission (lead, 2026-11-29), so
+  the shipped game never opens an empty screen before P714; its help row is
+  `later-missions-screen` under "Not yet in the game" until then.
+- **The screen as built.** The tabs are `MenuTab` / `MenuTabOn` toggle buttons with the side's
+  emblem and two lines, the word and the progress, so a narrow phone never cuts the progress. A
+  row is a `MenuMapCard` (`On` for NEXT, `Locked`) holding a flat button over the whole row; the
+  number, the counts and the tags never wrap. Until P709 a tap on an open row starts the mission
+  (`open_mission`, the briefing's seam). The stars use `glyph_star.svg` (P729).
+- **Approved.** Michael approved the Missions screen as shown in the proof shots (branch
+  `claude/p708-proof`, fixture catalog, landscape and portrait at device scale 2) on 2026-11-29.
+
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
   sim gains one module in two steps, one hashed section, two removal marks, one event kind and one

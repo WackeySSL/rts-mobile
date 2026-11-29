@@ -113,7 +113,7 @@ func test_a_cell_wider_than_the_atlas_widens_it_and_the_sources_keep_their_order
 
 func test_the_imported_textures_are_copied_whole_at_their_own_size() -> void:
 	var paths: Dictionary[StringName, String] = {
-		&"ellipse": "res://assets/art/svg/ui/selection_ellipse.svg",
+		&"arrow": "res://assets/art/svg/ui/menu_arrow.svg",
 		&"seen": "res://assets/art/svg/ui/ghost_seen.svg",
 		&"hatch": "res://assets/art/svg/ui/ghost_hatch.svg",
 	}

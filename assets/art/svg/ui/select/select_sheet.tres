@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="IsoSheetDef" format=3]
+
+[ext_resource type="Script" path="res://tools/artgen/IsoSheetDef.gd" id="0_script"]
+
+[resource]
+script = ExtResource("0_script")
+art_id = &"select"
+faction = &"neutral"
+category = &"ui"
+parts = PackedStringArray("tick_side", "tick_end")
+counts = PackedInt32Array(1, 1)
+frames = PackedInt32Array(7, 7)
+sizes = PackedInt32Array(75, 73, 123, 41)
+anchors = PackedInt32Array(64, 36, 61, 7)
+root = "res://assets/art/svg/ui/select"

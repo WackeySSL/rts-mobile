@@ -29,11 +29,13 @@ func after_test() -> void:
 func test_the_kit_layers_draw_128_by_64_pieces_at_half_size_before_the_fields() -> void:
 	assert_that(_ground.base_layer().scale).is_equal(Vector2(0.5, 0.5))
 	assert_that(_ground.edge_layer().scale).is_equal(Vector2(0.5, 0.5))
+	assert_that(_ground.pier_layer().scale).is_equal(Vector2(0.5, 0.5))  # P689b's bridges.
+	assert_that(_ground.deck_layer().scale).is_equal(Vector2(0.5, 0.5))
 	assert_that(_ground.base_layer().position).is_equal(Vector2.ZERO)
 	var names: Array[String] = []
 	for child: Node in _ground.get_children():
 		names.append(String(child.name))
-	assert_array(names).is_equal(["Base", "Edge", "Fields"])
+	assert_array(names).is_equal(["Base", "Edge", "Pier", "Deck", "Fields"])
 	var tiles: TileSet = _ground.base_layer().tile_set
 	assert_that(tiles.tile_size).is_equal(TILE)
 	assert_int(tiles.tile_layout).is_equal(TileSet.TILE_LAYOUT_DIAMOND_DOWN)
@@ -138,7 +140,7 @@ func test_the_kit_page_is_at_most_512_rows_of_4096_and_every_piece_is_its_whole_
 		assert_that(art.kit_region(key).size).override_failure_message(str(key)).is_equal(TILE)
 		var source: TileSetAtlasSource = art.kit_tile_set.get_source(0) as TileSetAtlasSource
 		assert_that(source.get_tile_texture_region(coords)).is_equal(art.kit_region(key))
-	assert_int(count).is_greater(50)  # Bases, blends and shores of the six terrains; no lip, no road.
+	assert_int(count).is_greater(50)  # Bases, blends, shores and roads of the six terrains; no lip.
 	assert_that(art.kit_coords(&"rock/lip/side_ne")).is_equal(Vector2i(-1, -1))
 
 

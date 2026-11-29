@@ -15,6 +15,7 @@ const FACE: StringName = &"wall_face"
 const RIM: StringName = &"wall_rim"
 const KINDS: Array[StringName] = [FACE, TOP, RIM]  ## The draw order of a cell's pieces.
 const FOAM: StringName = &"foam"
+const PROP_FOOT: int = 40  ## A sorted prop's origin is this far above its canvas bottom (P689a).
 const WATER: StringName = &"water"
 const FALLBACK_TOP: StringName = &"grass"  ## The crest top of a terrain that has none.
 const KIT_PATH: String = "res://assets/art/terrain/kit.tres"  ## When a caller passes no kit.
@@ -175,12 +176,15 @@ static func has_relief(kit: TerrainKitDef) -> bool:
 
 
 ## Where piece `key` of an image `size` has the cell's ground centre, texels: a rim is cut from the
-## top of the wall canvas (ADR 0055 section 10), so its origin is the wall's; any other piece
-## has x at its middle and y 32 above its bottom.
+## top of the wall canvas (ADR 0055 section 10), so its origin is the wall's; a sorted prop (a tree,
+## a house) has x at its middle and y `PROP_FOOT` above its bottom; any other piece x at its middle
+## and y 32 above its bottom.
 @warning_ignore("integer_division")
 static func origin(key: StringName, size: Vector2i) -> Vector2i:
 	if String(key).contains("/%s/" % RIM):
 		return TerrainKitDef.WALL_ORIGIN
+	if String(key).contains("/%s/" % PropKit.TREE) or String(key).contains("/%s/" % PropKit.RUIN):
+		return Vector2i(size.x / 2, size.y - PROP_FOOT)  # P689a: the trunk's foot, the house's centre.
 	return Vector2i(size.x / 2, size.y - 32)
 
 

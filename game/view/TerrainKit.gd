@@ -15,6 +15,7 @@ const DIAGONALS: Array[StringName] = [&"n", &"e", &"s", &"w"]
 const BASE: StringName = &"base"
 const BLEND: StringName = &"blend"
 const SHORE: StringName = &"shore"
+const ROAD: StringName = &"road"
 ## The cell offset of each edge and each diagonal neighbour, in the order above.
 const EDGE_STEPS: Array[Vector2i] = [
 	Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)
@@ -94,6 +95,12 @@ static func _lattice(gx: int, gy: int) -> int:
 static func base_key(kit: TerrainKitDef, terrain: StringName, x: int, y: int) -> StringName:
 	var number: int = variant(kit, terrain, BASE, x, y)
 	return TerrainKitDef.key(terrain, BASE, StringName(str(number))) if number >= 0 else &""
+
+
+## The key of the road piece of `terrain` with `mask` (P656f, a look's decor), "" when there is no
+## road or the kit has no such piece: the cell then keeps its base piece.
+static func road_key(kit: TerrainKitDef, terrain: StringName, mask: StringName) -> StringName:
+	return _existing(kit, terrain, ROAD, mask)
 
 
 ## The key of the edge piece of a cell of `own` with the neighbours `edges` (ne, se, sw, nw) and

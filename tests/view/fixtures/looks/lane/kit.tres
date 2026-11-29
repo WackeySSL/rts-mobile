@@ -1,0 +1,223 @@
+[gd_resource type="Resource" script_class="TerrainKitDef" format=3]
+
+[ext_resource type="Script" path="res://game/view/TerrainKitDef.gd" id="1_kit"]
+
+; FIXTURE: a verbatim copy of assets/art/terrain/kit.tres for test_ground_roads.gd (P656f).
+; The terrain kit's art mapping (ADR 0053 section 7, plan row P656c): which PNG draws which terrain,
+; kind and mask or variant. Art only, no balance number. The masks are the neighbours that differ
+; (edge neighbours ne, se, sw, nw; diagonal ones n, e, s, w):
+;   blend  side_<edge>: that edge neighbour is a higher-priority terrain; corner_<diag>: only that
+;          diagonal neighbour is. Drawn on the lower terrain's cell, in the higher terrain's look.
+;   shore  (water), on the water cell itself, towards the land: side_<edge> one edge neighbour
+;          differs, outer_<diag> the two edge neighbours at that corner differ, inner_<diag> only
+;          the diagonal neighbour differs.
+;   wall_* (rock, ADR 0053 amendment A3): the raised cell, each piece the 128 x 136 canvas with the
+;          ground centre at (64, 104). wall_top <variant> is the plateau, wall_face se / sw / s the
+;          front faces (the low edge neighbour (c + 1, r), (c, r + 1), or both), wall_rim ne / nw / n
+;          a flat trim carrying the plateau outline raggedly past the back edge where the back neighbour is lower, inner_n at the north vertex.
+;   road   <edge>_<edge>: the road leaves the cell through those two edges; it replaces the base.
+; priority: highest first. A higher terrain's blend is drawn on the cells of a lower one.
+
+; P688, the relief kit (ADR 0055 sections 9 and 10), added beside the wall pieces. Canvas and origin
+; contract, one rule per kind (the ground centre of a piece is its origin; a drawn piece sits there):
+;   <top>/wall_top <v>  grass, sand, scrub: a cliff cell's top, 128 x 136, origin (64, 104), 2 plain variants.
+;   <top>/wall_rim      ne, nw, n, inner_n: the back trim of that top, 128 x 48, TOP-ALIGNED: origin (64, 104)
+;                       although the piece is cut below row 48 (the only exception to origin y = height - 32).
+;   rock/wall_face      se, sw, s: the existing faces, under every top terrain.
+;   rock/ramp <dir>_<span>_<col>  a ramp cell in earth and gravel, its cheeks in rock. dir is the ascent
+;                       (ne, se, sw, nw); span low (the surface rises 0 to half a wall), high (half to a wall) or
+;                       whole (a 1-long ramp, 0 to a wall); col cheek (the outer column on the cheek's edge) or
+;                       plain (every other column). low is 128 x 104 (origin (64, 72)), high and whole 128 x 136
+;                       (origin (64, 104)): origin y = canvas height - 32. se and sw have no whole_plain: a one-cell
+;                       ramp rising towards the camera is edge on and draws nothing (has_piece is false).
+;                       cheek edge: low: the camera-facing lateral edge (sw edge for nw and se, se edge for ne
+;                       and sw), a side wall ground to slope; high and whole: the other lateral edge (ne for
+;                       nw and se, nw for ne and sw), a wall from the slope up to the plateau.
+;   water/foam          side_ne, side_nw, outer_n, inner_n: the foam foot on a water cell whose cliff neighbour
+;                       is at ne, at nw, at both, or only at the north diagonal; 128 x 64 ground pieces.
+
+[resource]
+script = ExtResource("1_kit")
+terrains = PackedStringArray("grass", "sand", "scrub", "rock", "water", "ore")
+variant_counts = Dictionary[StringName, int]({
+&"grass/base": 8,
+&"rock/base": 9,
+&"rock/wall_top": 9,
+&"grass/wall_top": 2,
+&"sand/wall_top": 2,
+&"scrub/wall_top": 2
+})
+stone_variants = Dictionary[StringName, PackedInt32Array]({
+&"grass/base": PackedInt32Array(2, 3, 4, 5, 6, 7),
+&"rock/base": PackedInt32Array(3, 4, 5, 6, 7, 8),
+&"rock/wall_top": PackedInt32Array(3, 4, 5, 6, 7, 8)
+})
+stone_permille = Dictionary[StringName, int]({
+&"grass/base": 150,
+&"rock/base": 240,
+&"rock/wall_top": 240
+})
+stone_cluster_cells = 8
+priority = PackedStringArray("ore", "scrub", "sand", "grass")
+masks = Dictionary[StringName, PackedStringArray]({
+&"base": PackedStringArray("0", "1", "2", "3"),
+&"blend": PackedStringArray("side_ne", "side_se", "side_sw", "side_nw", "corner_n", "corner_e", "corner_s", "corner_w"),
+&"wall_top": PackedStringArray("0", "1", "2", "3"),
+&"wall_face": PackedStringArray("se", "sw", "s"),
+&"wall_rim": PackedStringArray("ne", "nw", "n", "inner_n"),
+&"shore": PackedStringArray("side_ne", "side_se", "side_sw", "side_nw", "outer_n", "outer_e", "outer_s", "outer_w", "inner_n", "inner_e", "inner_s", "inner_w"),
+&"ramp": PackedStringArray("ne_low_cheek", "ne_low_plain", "ne_high_cheek", "ne_high_plain", "ne_whole_cheek", "ne_whole_plain", "se_low_cheek", "se_low_plain", "se_high_cheek", "se_high_plain", "se_whole_cheek", "sw_low_cheek", "sw_low_plain", "sw_high_cheek", "sw_high_plain", "sw_whole_cheek", "nw_low_cheek", "nw_low_plain", "nw_high_cheek", "nw_high_plain", "nw_whole_cheek", "nw_whole_plain"),
+&"foam": PackedStringArray("side_ne", "side_nw", "outer_n", "inner_n"),
+&"road": PackedStringArray("nw_se", "ne_sw", "nw_ne", "ne_se", "se_sw", "sw_nw")
+})
+kinds = Dictionary[StringName, PackedStringArray]({
+&"grass": PackedStringArray("base", "road", "wall_top", "wall_rim"),
+&"sand": PackedStringArray("base", "blend", "road", "wall_top", "wall_rim"),
+&"scrub": PackedStringArray("base", "blend", "wall_top", "wall_rim"),
+&"rock": PackedStringArray("base", "wall_top", "wall_face", "wall_rim", "ramp"),
+&"water": PackedStringArray("base", "shore", "foam"),
+&"ore": PackedStringArray("base", "blend")
+})
+pieces = Dictionary[StringName, String]({
+&"grass/base/0": "grass_base_0.png",
+&"grass/base/1": "grass_base_1.png",
+&"grass/base/2": "grass_base_2.png",
+&"grass/base/3": "grass_base_3.png",
+&"grass/base/4": "grass_base_4.png",
+&"grass/base/5": "grass_base_5.png",
+&"grass/base/6": "grass_base_6.png",
+&"grass/base/7": "grass_base_7.png",
+&"grass/road/nw_se": "road_grass_nw_se.png",
+&"grass/road/ne_sw": "road_grass_ne_sw.png",
+&"grass/road/nw_ne": "road_grass_nw_ne.png",
+&"grass/road/ne_se": "road_grass_ne_se.png",
+&"grass/road/se_sw": "road_grass_se_sw.png",
+&"grass/road/sw_nw": "road_grass_sw_nw.png",
+&"sand/base/0": "sand_base_0.png",
+&"sand/base/1": "sand_base_1.png",
+&"sand/base/2": "sand_base_2.png",
+&"sand/base/3": "sand_base_3.png",
+&"sand/blend/side_ne": "sand_blend_side_ne.png",
+&"sand/blend/side_se": "sand_blend_side_se.png",
+&"sand/blend/side_sw": "sand_blend_side_sw.png",
+&"sand/blend/side_nw": "sand_blend_side_nw.png",
+&"sand/blend/corner_n": "sand_blend_corner_n.png",
+&"sand/blend/corner_e": "sand_blend_corner_e.png",
+&"sand/blend/corner_s": "sand_blend_corner_s.png",
+&"sand/blend/corner_w": "sand_blend_corner_w.png",
+&"sand/road/nw_se": "road_sand_nw_se.png",
+&"sand/road/ne_sw": "road_sand_ne_sw.png",
+&"sand/road/nw_ne": "road_sand_nw_ne.png",
+&"sand/road/ne_se": "road_sand_ne_se.png",
+&"sand/road/se_sw": "road_sand_se_sw.png",
+&"sand/road/sw_nw": "road_sand_sw_nw.png",
+&"scrub/base/0": "scrub_base_0.png",
+&"scrub/base/1": "scrub_base_1.png",
+&"scrub/base/2": "scrub_base_2.png",
+&"scrub/base/3": "scrub_base_3.png",
+&"scrub/blend/side_ne": "scrub_blend_side_ne.png",
+&"scrub/blend/side_se": "scrub_blend_side_se.png",
+&"scrub/blend/side_sw": "scrub_blend_side_sw.png",
+&"scrub/blend/side_nw": "scrub_blend_side_nw.png",
+&"scrub/blend/corner_n": "scrub_blend_corner_n.png",
+&"scrub/blend/corner_e": "scrub_blend_corner_e.png",
+&"scrub/blend/corner_s": "scrub_blend_corner_s.png",
+&"scrub/blend/corner_w": "scrub_blend_corner_w.png",
+&"rock/base/0": "rock_base_0.png",
+&"rock/base/1": "rock_base_1.png",
+&"rock/base/2": "rock_base_2.png",
+&"rock/base/3": "rock_base_3.png",
+&"rock/base/4": "rock_base_4.png",
+&"rock/base/5": "rock_base_5.png",
+&"rock/base/6": "rock_base_6.png",
+&"rock/base/7": "rock_base_7.png",
+&"rock/base/8": "rock_base_8.png",
+&"rock/wall_top/0": "rock_wall_top_0.png",
+&"rock/wall_top/1": "rock_wall_top_1.png",
+&"rock/wall_top/2": "rock_wall_top_2.png",
+&"rock/wall_top/3": "rock_wall_top_3.png",
+&"rock/wall_top/4": "rock_wall_top_4.png",
+&"rock/wall_top/5": "rock_wall_top_5.png",
+&"rock/wall_top/6": "rock_wall_top_6.png",
+&"rock/wall_top/7": "rock_wall_top_7.png",
+&"rock/wall_top/8": "rock_wall_top_8.png",
+&"rock/wall_face/se": "rock_wall_face_se.png",
+&"rock/wall_face/sw": "rock_wall_face_sw.png",
+&"rock/wall_face/s": "rock_wall_face_s.png",
+&"rock/wall_rim/ne": "rock_wall_rim_ne.png",
+&"rock/wall_rim/nw": "rock_wall_rim_nw.png",
+&"rock/wall_rim/n": "rock_wall_rim_n.png",
+&"rock/wall_rim/inner_n": "rock_wall_rim_inner_n.png",
+&"water/base/0": "water_base_0.png",
+&"water/base/1": "water_base_1.png",
+&"water/base/2": "water_base_2.png",
+&"water/base/3": "water_base_3.png",
+&"water/shore/side_ne": "water_shore_side_ne.png",
+&"water/shore/side_se": "water_shore_side_se.png",
+&"water/shore/side_sw": "water_shore_side_sw.png",
+&"water/shore/side_nw": "water_shore_side_nw.png",
+&"water/shore/outer_n": "water_shore_outer_n.png",
+&"water/shore/outer_e": "water_shore_outer_e.png",
+&"water/shore/outer_s": "water_shore_outer_s.png",
+&"water/shore/outer_w": "water_shore_outer_w.png",
+&"water/shore/inner_n": "water_shore_inner_n.png",
+&"water/shore/inner_e": "water_shore_inner_e.png",
+&"water/shore/inner_s": "water_shore_inner_s.png",
+&"water/shore/inner_w": "water_shore_inner_w.png",
+&"ore/base/0": "ore_base_0.png",
+&"ore/base/1": "ore_base_1.png",
+&"ore/base/2": "ore_base_2.png",
+&"ore/base/3": "ore_base_3.png",
+&"ore/blend/side_ne": "ore_blend_side_ne.png",
+&"ore/blend/side_se": "ore_blend_side_se.png",
+&"ore/blend/side_sw": "ore_blend_side_sw.png",
+&"ore/blend/side_nw": "ore_blend_side_nw.png",
+&"ore/blend/corner_n": "ore_blend_corner_n.png",
+&"ore/blend/corner_e": "ore_blend_corner_e.png",
+&"ore/blend/corner_s": "ore_blend_corner_s.png",
+&"ore/blend/corner_w": "ore_blend_corner_w.png",
+&"grass/wall_top/0": "grass_wall_top_0.png",
+&"grass/wall_top/1": "grass_wall_top_1.png",
+&"grass/wall_rim/ne": "grass_wall_crest_ne.png",
+&"grass/wall_rim/nw": "grass_wall_crest_nw.png",
+&"grass/wall_rim/n": "grass_wall_crest_n.png",
+&"grass/wall_rim/inner_n": "grass_wall_crest_inner_n.png",
+&"sand/wall_top/0": "sand_wall_top_0.png",
+&"sand/wall_top/1": "sand_wall_top_1.png",
+&"sand/wall_rim/ne": "sand_wall_crest_ne.png",
+&"sand/wall_rim/nw": "sand_wall_crest_nw.png",
+&"sand/wall_rim/n": "sand_wall_crest_n.png",
+&"sand/wall_rim/inner_n": "sand_wall_crest_inner_n.png",
+&"scrub/wall_top/0": "scrub_wall_top_0.png",
+&"scrub/wall_top/1": "scrub_wall_top_1.png",
+&"scrub/wall_rim/ne": "scrub_wall_crest_ne.png",
+&"scrub/wall_rim/nw": "scrub_wall_crest_nw.png",
+&"scrub/wall_rim/n": "scrub_wall_crest_n.png",
+&"scrub/wall_rim/inner_n": "scrub_wall_crest_inner_n.png",
+&"rock/ramp/ne_low_cheek": "rock_wall_ramp_low_ne_cheek.png",
+&"rock/ramp/ne_low_plain": "rock_wall_ramp_low_ne_plain.png",
+&"rock/ramp/ne_high_cheek": "rock_wall_ramp_high_ne_cheek.png",
+&"rock/ramp/ne_high_plain": "rock_wall_ramp_high_ne_plain.png",
+&"rock/ramp/ne_whole_cheek": "rock_wall_ramp_whole_ne_cheek.png",
+&"rock/ramp/ne_whole_plain": "rock_wall_ramp_whole_ne_plain.png",
+&"rock/ramp/se_low_cheek": "rock_wall_ramp_low_se_cheek.png",
+&"rock/ramp/se_low_plain": "rock_wall_ramp_low_se_plain.png",
+&"rock/ramp/se_high_cheek": "rock_wall_ramp_high_se_cheek.png",
+&"rock/ramp/se_high_plain": "rock_wall_ramp_high_se_plain.png",
+&"rock/ramp/se_whole_cheek": "rock_wall_ramp_whole_se_cheek.png",
+&"rock/ramp/sw_low_cheek": "rock_wall_ramp_low_sw_cheek.png",
+&"rock/ramp/sw_low_plain": "rock_wall_ramp_low_sw_plain.png",
+&"rock/ramp/sw_high_cheek": "rock_wall_ramp_high_sw_cheek.png",
+&"rock/ramp/sw_high_plain": "rock_wall_ramp_high_sw_plain.png",
+&"rock/ramp/sw_whole_cheek": "rock_wall_ramp_whole_sw_cheek.png",
+&"rock/ramp/nw_low_cheek": "rock_wall_ramp_low_nw_cheek.png",
+&"rock/ramp/nw_low_plain": "rock_wall_ramp_low_nw_plain.png",
+&"rock/ramp/nw_high_cheek": "rock_wall_ramp_high_nw_cheek.png",
+&"rock/ramp/nw_high_plain": "rock_wall_ramp_high_nw_plain.png",
+&"rock/ramp/nw_whole_cheek": "rock_wall_ramp_whole_nw_cheek.png",
+&"rock/ramp/nw_whole_plain": "rock_wall_ramp_whole_nw_plain.png",
+&"water/foam/side_ne": "water_foam_side_ne.png",
+&"water/foam/side_nw": "water_foam_side_nw.png",
+&"water/foam/outer_n": "water_foam_outer_n.png",
+&"water/foam/inner_n": "water_foam_inner_n.png"
+})
