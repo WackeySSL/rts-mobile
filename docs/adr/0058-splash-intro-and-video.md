@@ -11,13 +11,14 @@
 - **The store video** is mostly real gameplay, with a few short cinematic AI shots.
 - **Every AI clip and every narrator line** is checked against other games and films, gets its own
   row in `assets/CREDITS.md` marked AI-made, and is heard or seen by you before it is kept.
-- **Not used yet:**
-  - No AI video model is used until Google's terms for it are read and quoted here.
+- **Rules from Google** (quoted in §8): at least 80 % of the store video is real gameplay, and the
+  gameplay starts within its first 10 s. AI clips are always marked AI-made.
+- **How the clips are made:**
   - ElevenLabs' video API needs the Pro plan. You stay on Creator and make the clips yourself in
     the web app, where the cost shows before you generate.
 
 Status: **accepted, 2026-11-29**. Michael's decisions (relayed by the lead at about 19:10Z, 19:20Z
-and 19:30Z) are below. §8 lists the checks that must pass before the first AI generation. Written
+and 19:30Z) are below. §8 lists the checks before the first AI generation; checks 1 to 4 are closed, and check 5 (the EEA/UK terms) is open. Written
 by lane s17 on branch `claude/s17-intro-video-plan` (base `main` at 8a824744). Plan:
 `docs/plans/2026-11-29-intro-and-video.md` (rows C0, SP1-SP3, C1, I1-I5, V1-V5).
 
@@ -54,8 +55,8 @@ Amends by dated notes (the accepted texts stay):
    who reads the cost before each generation. No Pro plan and no API video calls.
 7. **Uploads (19:40Z):** "ElevenLabs Image & Video inputs are AI-made images only (Figma AI); no ©
    AppCode art is uploaded." Michael accepts Terms §4(d) for AI-made inputs only. Narrator text stays
-   allowed as input, under the same terms as the voices. Veo stays "do not use" for anything that
-   ships until Google's Veo output terms and Play's preview-video policy are quoted here (§8). His
+   allowed as input, under the same terms as the voices. Veo stayed "do not use" for anything that
+   ships until Google's texts were quoted (§8, closed the same evening). His
    web test only checks quality and price.
 
 ## Context
@@ -226,13 +227,22 @@ in-match video.
   Michael hears each generated line before it is kept.
 - The captions are the same text, through `tr()`.
 
-### 6. The promo and the shorts: the Play policy guard
-- **At least about 70 %** of each video's runtime is real gameplay captured from the game (or
-  game-drawn cards). AI shots are an opener and short transitions only.
-- **No AI shot shows a feature, unit, building or scene that is not in the game.**
-- The AI shots look clearly cinematic, never like gameplay.
-- **Google Play's own text is quoted here before the first AI shot is made** (§8). If the text is
-  stricter than this guard, the text wins and the lead is told.
+### 6. The promo and the shorts: the Play policy guard (from Google's text, §8)
+- **At least 80 % of each video's runtime is real gameplay** captured from the game. Captions and
+  titles drawn over gameplay still count as gameplay. Logos, the end card and AI shots together are
+  at most 20 %; in the 45 s promo that is at most 9 s.
+- **Real gameplay starts within the first 10 s.** The wordmark lasts 1 s, then gameplay. An AI
+  shot is never the opening; AI shots only support gameplay between gameplay cuts.
+- **No AI shot shows a feature, unit, building or scene that is not in the game.** The AI shots look
+  clearly cinematic, never like gameplay.
+- **No graphic violence** in any shot.
+- **Captions** in every video.
+- **YouTube:** ads off, public or unlisted (never private), not age-restricted, embeddable.
+- **Provenance:** every AI clip has a provenance row marked AI-made: the Figma AI start frame plus
+  the ElevenLabs and Veo motion. Nothing in the listing, the video or its description claims it was
+  made by hand (Google's Generative AI Prohibited Use Policy, below).
+- **The three vertical shorts** follow the same rules: at least 80 % gameplay, gameplay from the
+  first second, at most 2 s of AI per short.
 
 ### 7. CLAUDE.md
 A new Legal sentence, after the ElevenLabs voice bullet:
@@ -245,14 +255,55 @@ for the intro may ship under ADR 0058:
 - a model is used only once its provider's output terms are quoted in ADR 0058;
 - promo videos stay mostly real gameplay."
 
-### 8. Checks before the first AI generation (open on 2026-11-29)
-1. **Google's Veo output terms** (ai.google.dev, policies.google.com, docs.cloud.google.com) are
-   quoted here. On 2026-11-29 the hosts were added to the environment, but this session's fetch
-   tool still could not resolve them, and a direct download was refused. Until then, Veo is not
-   used. Kling is not in the API and is not available in the United States (ElevenLabs' docs).
-   Seedance needs ElevenLabs' approval for API use.
-2. **Google Play's preview-video and metadata policy** (support.google.com) is quoted in §6 before
-   V4's AI shots are made.
+### 8. Checks before the first AI generation (1-4 closed 2026-11-29; 5 open)
+1. **Closed (2026-11-29): the Veo output terms.**
+   - **Lead's reading, not a quote.** The Gemini API terms (ai.google.dev/gemini-api/terms) bind
+     Gemini API customers. We are not one: we use Veo through ElevenLabs. (That page redirects to
+     aistudio.google.com, which this network blocks, so it is not read.) What governs our use is:
+     - ElevenLabs' Creative Terms §1.3 (quoted above): provider terms "apply to your use", and
+       ElevenLabs gives no IP indemnity for provider output;
+     - Google's Generative AI Prohibited Use Policy, which is the provider policy published for its
+       models' output.
+   - **Quoted:** Google, "Generative AI Prohibited Use Policy", last modified December 17, 2024
+     (https://policies.google.com/terms/generative-ai/use-policy, fetched by the lead on
+     2026-11-29): "Do not engage in misinformation, misrepresentation, or misleading activities.
+     This includes: … Misrepresenting the provenance of generated content by claiming it was created
+     solely by a human, in order to deceive." It also has the usual categories: no illegal content,
+     no IP or privacy violations, no incitement to violence, no sexual content.
+   - **Result:** Veo 3.1 may be used under §4 and §6. Every AI clip is marked AI-made and is never
+     presented as hand-made.
+   - **Other models:** Kling is not in the API and not available in the United States
+     (ElevenLabs' docs). Seedance needs ElevenLabs' approval for API use. Neither is used without a
+     new note here.
+2. **Closed (2026-11-29): Google Play's preview-video and metadata policy.** Fetched by the lead on
+   2026-11-29; quoted verbatim.
+   - Play Console Help, "Add preview assets to showcase your app"
+     (https://support.google.com/googleplay/android-developer/answer/9866151), Preview video.
+     Requirements:
+     - "Disable ads for your video to be shown on Google Play."
+     - "Set your video's privacy setting to public or unlisted. Do not set it to private."
+     - "Do not use an age-restricted video."
+     - "Make sure that your video is embeddable on Google Play."
+   - Same page, "Highly recommended":
+     - "Show the actual in-app or in-game experience, focusing on the core features and content as
+       early as possible within the first 10 seconds of the video."
+     - "Aim for at least 80% of the video to be representative of the user experience."
+     - "Limit title screens, logos, cutscenes, or other pre-rendered or promotional content."
+     - "When using pre-rendered footage, cutscenes and graphical assets should be accessory to and
+       supportive of the actual in-game experience."
+     - "Your preview video may autoplay inline with muted audio up to 30 seconds"
+     - "Use captions for preview videos"
+   - Same page, for screenshots: "Use captured footage of the app or game itself."
+   - Play Policy, "Metadata" (https://support.google.com/googleplay/android-developer/answer/9898842):
+     - "We don't allow apps with misleading, improperly formatted, non-descriptive, irrelevant,
+       excessive, or inappropriate metadata, including but not limited to the app's description,
+       developer name, title, icon, screenshots, and promotional images."
+     - Key Considerations, Do: "Provide screenshots and videos that reflect your app's actual
+       experience."
+     - Key Considerations, Don't: "Graphic violence prominently depicted in app icons, promotional
+       images, or videos."
+   - §6 applies these. The text is stricter than the earlier 70 % guard, so the text wins: 80 %
+     gameplay, and gameplay in the first 10 s.
 3. ~~The plan question~~ **Decided (Michael, 2026-11-29):** Creator; Michael makes the clips in the
    web app from our stills and prompts, and sees the cost before each one).
 4. ~~§4(d) licence~~ **Decided (Michael, 2026-11-29):** accepted for AI-made inputs only (§4); no

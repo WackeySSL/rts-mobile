@@ -5,10 +5,10 @@ Date: 2026-11-29. Author: lane s17, on branch `claude/s17-intro-video-plan` (bas
 `claude/s17-intro-proof` (not for merge), folders `docs/proof/s17-intro/`, `splash/` and `video/`.
 
 Status: **decided** (Michael, 2026-11-29, relayed by the lead at about 19:10Z, 19:20Z and 19:30Z).
-The decision record is `docs/adr/0058-splash-intro-and-video.md` (row C0). Two checks are still open
-before any AI generation (section 5): Google's Veo output terms and Google Play's preview-video
-policy text. (Michael decided at 19:40Z: video is made in ElevenLabs' web app on Creator, and only
-AI-made Figma images are uploaded; no © AppCode art.)
+The decision record is `docs/adr/0058-splash-intro-and-video.md` (row C0).
+- The checks before AI generation are closed, except ElevenLabs' EEA/UK terms (section 5).
+- Michael decided at 19:40Z that video is made in ElevenLabs' web app on Creator, and that only
+  AI-made Figma images are uploaded; no © AppCode art.
 
 It builds on ADR 0043 (boot intro and menu flow), ADR 0015 (portrait and landscape), ADR 0049 (the
 Treadline restyle), ADR 0051 (Figma AI art), ADR 0052 (menu look v2), ADR 0053 (pre-rendered
@@ -276,27 +276,38 @@ pictures in the game's palette and subjects, not game stills. The first one is o
 | Short "Facet strikes back" | 9:16 | 15 to 20 s | same |
 | Short "A base in 15 seconds" | 9:16 | 15 s | same (a time-lapse of a base being built) |
 
-**Promo outline (45 s), gameplay mixed with cinematic AI shots (decision 5):**
-1. 0 to 2 s: the AppCode ApS wordmark, unmodified.
-2. 2 to 6 s: **AI shot**, a worn highland at dawn, the title TREADLINE drawn over it by the game.
-3. 6 to 20 s: real gameplay, building and harvesting on both sides (a fast cut, each shot 2 to 3 s).
-4. 20 to 23 s: **AI shot**, oil derricks and flare stacks against a ridge of wind turbines.
-5. 23 to 36 s: real gameplay, the armies meet; a superweapon (Deep Bore or Dusk Array).
-6. 36 to 39 s: **AI shot**, a column of tanks in dust.
-7. 39 to 45 s: the end card (game-drawn) with both emblems, TREADLINE, the tagline and the wordmark.
-AI shots: 10 s of 45 (22 %). Real gameplay and game-drawn cards: 35 s (78 %).
+**Promo outline (45 s): at least 80 % gameplay (Google Play's text, ADR 0058 §6 and §8):**
+1. 0 to 1 s: the AppCode ApS wordmark, unmodified.
+2. 1 to 15 s: real gameplay from the first second, building and harvesting on both sides (a fast
+   cut, each shot 2 to 3 s). The game draws TREADLINE over it from 1 to 4 s.
+3. 15 to 18 s: **AI shot**, oil derricks and flare stacks against a ridge of wind turbines.
+4. 18 to 33 s: real gameplay, the armies meet.
+5. 33 to 36 s: **AI shot**, a column of tracked vehicles moving through dust (no combat).
+6. 36 to 43 s: real gameplay, a superweapon (Deep Bore or Dusk Array). The tagline is drawn over it
+   from 40 s.
+7. 43 to 45 s: the end card (game-drawn): both emblems, TREADLINE and the wordmark.
 
-**The Play policy guard** (the lead's reading, to be checked against Google's text in section 5):
-- At least about 70 % of the runtime of the promo and of each short is real gameplay or game-drawn
-  cards. The AI shots are an opener and short transitions, and they look clearly cinematic.
+| Part | Seconds | Share |
+| --- | --- | --- |
+| Real gameplay, with titles and captions drawn over it | 36 | 80 % |
+| AI shots (never the opening; between gameplay cuts) | 6 | 13 % |
+| Wordmark and end card | 3 | 7 % |
+
+**The Play policy guard** (from Google's text, quoted in ADR 0058 §8):
+- At least 80 % of every video is real gameplay; logos, the end card and AI shots together are at
+  most 20 % (9 s in the promo). Gameplay starts within the first 10 s, and an AI shot is never the
+  opening.
 - No AI shot shows a feature, unit, building or scene that is not in the game. It shows only things
   the game has: derricks, pumpjacks and flare stacks, wind turbines and sun fields, tanks and
   tankers, the highland. No naval units, no cities, no close-ups of faces, no destruction on a scale
-  the game does not have.
+  the game does not have. **No graphic violence** in any shot.
 - The AI shots are image-to-video from Figma AI start frames only (never our game art), prompted
   for the game's subjects and colours: olive with orange panels, white with blue-grey.
-- Each AI shot has a CREDITS-style provenance row (model, prompt, input still, seed, date, credits),
-  is screened against other games and films, and Michael approves it before the cut.
+- Each AI shot has a provenance row marked AI-made: model, prompt, the Figma AI start frame, seed,
+  date and credits. It is screened against other games and films, and Michael approves it before
+  the cut. Nothing claims an AI shot is hand-made.
+- **Shorts (20 s):** gameplay from the first second, at least 16 s of gameplay, at most 2 s of AI
+  and at most 2 s of end card.
 
 Captions are burned in (most phones play social clips muted). The music is `battle.ogg` with the
 `victory.ogg` sting at the end card, and the game's own sound effects are mixed under it.
@@ -363,14 +374,14 @@ rendered at 1080x1920, not cropped from 16:9.
 - Music made in this repo carries no third-party rights, so YouTube's Content ID should have nothing
   to match it against.
 
-### Google Play's promo video rules (checklist for row V5)
-- **Not yet quoted.** Google's pages (support.google.com: "Add preview assets to showcase your app"
-  and the Store Listing and Promotion / Metadata policy) could not be read from this session: the
-  host was added to the environment, but the fetch tool still could not resolve it, and a direct
-  download was refused. Row V5 and the AI shots of V4 wait for the quotes (section 5).
-- From memory, to be confirmed by the quotes: a YouTube URL of a single video, public or unlisted,
-  not age-restricted, with ads turned off on the video; landscape recommended.
-
+### Google Play's promo video rules (checklist for row V5; quoted in ADR 0058 §8)
+- YouTube: ads off ("Disable ads for your video to be shown on Google Play"), public or unlisted
+  (never private), not age-restricted, embeddable on Google Play.
+- At least 80 % "representative of the user experience"; the game within the first 10 s;
+  pre-rendered footage only "accessory to and supportive of the actual in-game experience".
+- Captions ("Use captions for preview videos"); the first 30 s may autoplay muted, so they must make
+  sense without sound.
+- No graphic violence; the video reflects the app's actual experience (Metadata policy).
 
 ## 3. Narrator and captions (decided: a narrator, with captions)
 ### The lines (APPROVED by Michael, 2026-11-29 20:15Z; locked)
@@ -417,18 +428,18 @@ with tests. "Michael sees" is what the lead shows him before the merge.
 | SP3 | `project.godot` (`boot_splash/stretch_mode` 4, the new image), the Android 12 system-splash background colour, the web shell's loading picture, a `splash_first_frame_ms` line beside `boot_ms` on the phone card; the icon-layer intro art retires | release-engineer | SP2 | ~100 | The first frame on the Pixel 9a and the low-end phone, with the phone card's numbers |
 | C1 | Capture director core, `tools/capture/` (from the proof tool): the scenario, seats, SYNC, reveal, HUD off, camera keyframes, still mode (`--out`), the `--shape` switch; a headless test of the script loader | gameplay-dev | C0 | ~300 | Nothing (a tool) |
 | I1 | The intro's five start frames: Figma AI pictures at 1920x1080 (ADR 0051 rules, a CREDITS row each, screened); `intro-start-01` exists on the proof branch | art-director | C0 | PNGs + CREDITS | The five frames |
-| I2 | The five AI clips: Michael makes them in ElevenLabs' web app (Creator; he reads the cost first), image-to-video from I1's frames, sound off, with our prompts; the lane commits them with provenance and CREDITS rows after a resemblance screen. Figma AI fallback per shot | Michael + lead | I1, the open checks (Veo terms) | clips + CREDITS | Every clip, before it is kept |
+| I2 | The five AI clips: Michael makes them in ElevenLabs' web app (Creator; he reads the cost first), image-to-video from I1's frames, sound off, with our prompts; the lane commits them with provenance and CREDITS rows after a resemblance screen. Figma AI fallback per shot | Michael + lead | I1 | clips + CREDITS | Every clip, before it is kept |
 | I3 | The narrator: the Voice Design voice and the five lines through `tools/voicegen/` (ADR 0057 §7), CREDITS rows | lead | the line text approved | data + audio | The 3 voice previews, then every line |
 | I4 | The edit: `scripts/make-intro.sh` (ffmpeg: join the clips, encode Theora 1280x720 with no audio, encode the narration and music as Ogg), `data/intro/intro.tres` (caption keys and times), size report | release-engineer | I2, I3 | ~150 | The cut as an MP4 preview, with the size |
 | I5 | `IntroMovie` screen (`game/ui/intro/`): VideoStreamPlayer, captions, Skip, back, letterbox in portrait, the end card drawn by the game, the still version with reduced effects; the `intro_seen` flag, first-launch push over the ready menu, the Intro entry in Settings and Missions; the `HOW_TO_PLAY.md` entry; checked on web and the gate phone | touch-ux-dev | I4 | ~350 | The first launch on the web preview and the phone, both orientations |
 | V1 | Demo scripts: Commands at ticks, cards and camera keys in `.tres`; the golden-hash test (headless, no render) | gameplay-dev | C1 | ~300 | Nothing (a tool) |
 | V2 | `scripts/capture-video.sh` (xvfb, Movie Maker, fixed fps, shape), `scripts/make-video.sh` (ffmpeg join, music mix, loudness, encodes) and `video.yml` (manual, artifact) | release-engineer | C1 (parallel to V1) | ~250 | A 10-second test render |
 | V3 | Card scene: title, tagline, end card, captions; brand unmodified | art-director | C1 (parallel) | ~200 | The cards as stills |
-| V4 | The cuts: the promo script (45 s, 16:9) and three shorts (9:16) as demo data, plus the AI shots (made like I2, about 10 s per promo and 3 to 5 s per short, under the policy guard); rendered by `video.yml` | art-director + ai-dev (staging the match) | V1, V2, V3, the open checks | ~150 data | Every AI shot, then the 4 MP4s |
+| V4 | The cuts: the promo script (45 s, 16:9) and three shorts (9:16) as demo data, plus the AI shots (made like I2: 6 s in the promo and at most 2 s per short, under the 80 % guard); rendered by `video.yml` | art-director + ai-dev (staging the match) | V1, V2, V3 | ~150 data | Every AI shot, then the 4 MP4s |
 | V5 | `docs/store/video.md` (each video's script, commit, AI shots and URL; the YouTube settings) and the Play checklist update with the quoted policy; Michael uploads to YouTube and pastes the URL into Play | lead + Michael | V4 | docs | The upload itself |
 
 Order: C0 first. Then SP1, C1, I1 and I3 (once the text is approved) run in parallel. SP2 follows SP1,
-SP3 follows SP2. After C1: I1, V1, V2 and V3 together. I2 and V4's AI shots wait for the open checks.
+SP3 follows SP2. After C1: I1, V1, V2 and V3 together. Only ElevenLabs' EEA/UK terms are still open (section 5).
 I5 and the menu backdrop change of SP2 both touch the menu, so one read-only interaction review
 covers them (CLAUDE.md's token budget).
 
@@ -440,12 +451,14 @@ linked".
 1. ~~ElevenLabs video plan~~ **Decided (Michael, 19:40Z):** Creator, no Pro. Michael makes the
    clips in the web app and reads the cost before each one. The API (`/v1/flows/video`, HTTP 402 on
    Creator) is not used.
-2. **Google's Veo terms.** ElevenLabs' ElevenCreative Terms §1.3 say a model provider's own terms
-   "apply to your use". Google's pages for Veo could not be read from this session (see V5's
-   checklist). Until they are quoted in ADR 0058, the Veo models are not used (the lead's rule:
-   unclear rights, no model). Kling is not in the API (`model_id` has no Kling entry) and, per
-   ElevenLabs' docs, not available in the United States.
-3. **Google Play's preview-video policy**, quoted in ADR 0058 before V4's AI shots are made.
+2. ~~Google's Veo terms~~ **Closed (2026-11-29):** quoted in ADR 0058 §8.1. The lead read the
+   Generative AI Prohibited Use Policy. The Gemini API terms bind API customers, which we are not,
+   since we use Veo through ElevenLabs (the lead's reading). Veo 3.1 may be used, and every clip is
+   marked AI-made.
+3. ~~Google Play's preview-video policy~~ **Closed (2026-11-29):** quoted in ADR 0058 §8.2 and applied
+   above: 80 % gameplay, gameplay in the first 10 s, no graphic violence, captions.
 4. ~~ElevenLabs' licence to our content~~ **Decided (Michael, 19:40Z):** Terms §4(d) are accepted
    for AI-made inputs only. No © AppCode art (game stills, artgen or prerender output, brand files)
    is uploaded. Start frames are Figma AI pictures. Narrator text input stays allowed.
+5. **ElevenLabs' EEA/UK terms** (https://elevenlabs.io/terms-of-use-eu): still to be read, since AppCode
+   ApS is Danish (ADR 0058 §8.5).
