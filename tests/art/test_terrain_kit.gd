@@ -49,7 +49,7 @@ func _variant_names(kit: TerrainKitDef, terrain: StringName, kind: StringName) -
 ## come from `_variant_names`.
 func _all(kit: TerrainKitDef) -> Array[Array]:
 	var found: Array[Array] = []
-	for terrain: StringName in kit.terrains:
+	for terrain: StringName in kit.kinds:  # the props' terrains (house, bridge) too (P689a)
 		for kind: StringName in kit.kinds[terrain]:
 			var masks: PackedStringArray = kit.masks[kind]
 			if kind == &"base" or kind == &"wall_top":
