@@ -452,7 +452,7 @@ that fails.
 5. Kestrel, Heron and Curlew show rectangular rock with the new pieces until P698 (O-Q1).
 
 ### Questions
-- **O-Q1 (Michael):** Kestrel, Heron and Curlew until P698. **A (recommended):** left as they are;
+- **O-Q1 (Michael): answered A, 2026-11-29 ("Nej, lad dem være").** Kestrel, Heron and Curlew until P698. **A (recommended):** left as they are;
   they leave the catalog in P698 and stay test fixtures. B: reshaped now in a further sibling row
   (map data only, but it re-pins three `REST` digests, the wall-touch counts, Kestrel's field pins
   and every AI and smoke suite on them, for maps that leave the game in P698).

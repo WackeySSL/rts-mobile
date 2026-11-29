@@ -1380,6 +1380,6 @@ outlines" has the measurements, the pass, the tests and the rows (P694c, P694d).
   recipe, as P694's note already says; the code is fixed to match (a B row before P694c), because
   today it returns no map (Highlands 64, seed 6).
 - **Hand maps:** the tutorial maps are reshaped to the rules (P694d, exception 30). Kestrel Flats,
-  Heron Fords and Curlew Crags stay as they are and leave the catalog in P698 (§13), if Michael
-  answers O-Q1 A. The perf maps, `walls_sandbox` and `controls_test` stay fixtures.
+  Heron Fords and Curlew Crags stay as they are and leave the catalog in P698 (§13): Michael
+  answered O-Q1 A on 2026-11-29. The perf maps, `walls_sandbox` and `controls_test` stay fixtures.
 - No Command, no sim state, no kernel and no World golden change in P694c.
