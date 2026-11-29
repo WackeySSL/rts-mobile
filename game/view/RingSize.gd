@@ -27,7 +27,20 @@ static var _footprints: Dictionary[String, float] = {}
 static func footprint_px(sheet: IsoSheetDef) -> float:
 	if sheet == null:
 		return 0.0
-	var key: String = "%s/%s/%s" % [sheet.faction, sheet.category, sheet.art_id]
+	# The art's identity, not its name alone: a crafted sheet (a test fixture) may carry the name of a
+	# shipped one, and must not hand its footprint to it.
+	var key: String = (
+		"%s/%s/%s/%s/%d/%d/%d"
+		% [
+			sheet.faction,
+			sheet.category,
+			sheet.art_id,
+			sheet.root,
+			hash(sheet.sizes),
+			hash(sheet.anchors),
+			hash(sheet.boxes),
+		]
+	)
 	if _footprints.has(key):
 		return _footprints[key]
 	var widest: float = 0.0
