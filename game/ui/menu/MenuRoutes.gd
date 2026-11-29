@@ -7,6 +7,7 @@ extends RefCounted
 ## A route was registered or the table was cleared: a shown menu looks again.
 signal changed
 
+const MISSIONS: StringName = &"missions"  # P708 (MissionsScreen)
 const SKIRMISH: StringName = &"skirmish"  # P525 (map select)
 const TUTORIAL: StringName = &"tutorial"  # P544 (TutorialScreen)
 const HOW_TO_PLAY: StringName = &"how_to_play"  # P527
