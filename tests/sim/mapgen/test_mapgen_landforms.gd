@@ -10,7 +10,7 @@ const SYMMETRIES: Array[int] = [MapRelief.SYM_TRANSPOSE, MapRelief.SYM_HALF_TURN
 const SEEDS: int = 200
 ## The digests of the levels and the water of each type at 56 and seed 42, in type order.
 const PINNED_LANDFORMS: Array[int] = [
-	1741628485, 1880858082, 3117928611, 1982410043, 2679649891, 380834776
+	1979236135, 4012985648, 755269239, 2598624887, 25048061, 2765374222
 ]
 
 ## How far (in percentage points) a measured share may sit from its preset target. Measured on

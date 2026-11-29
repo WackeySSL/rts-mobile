@@ -115,6 +115,9 @@ const COPIED: Array[StringName] = [
 	&"type_mine_weapon",
 	&"type_move_class",
 	&"pass_carrier",
+	&"ammo",
+	&"type_ammo",
+	&"mod_ammo",
 ]
 ## Every other array of the World's ROW_ARRAYS, TYPE_ARRAYS, WEAPON_ARRAYS, PROJECTILE_ARRAYS,
 ## MAP_ARRAYS, PLAYER_ARRAYS, ORE_ARRAYS, GHOST_ARRAYS, DERIVED_ARRAYS, SETUP_ARRAYS, PAD_ARRAYS,
@@ -130,7 +133,6 @@ const COPIED: Array[StringName] = [
 ## and `harvester_rows` (ADR 0016: row indexes the sim rebuilds when `rows_version` moves; a view
 ## finds buildings by `type_foot_w` and harvesters by `type_harvest`).
 const NOT_COPIED: Array[StringName] = [
-	&"ammo",
 	&"carry_mode",
 	&"stance",
 	&"mine_weapon",
@@ -143,7 +145,6 @@ const NOT_COPIED: Array[StringName] = [
 	&"pass_type",
 	&"pass_hp",
 	&"pass_owner",
-	&"type_ammo",
 	&"type_rearm_ticks",
 	&"type_pad_first",
 	&"type_repair_hp",
@@ -194,7 +195,6 @@ const NOT_COPIED: Array[StringName] = [
 	&"repair_rows",
 	&"mod_dealt",
 	&"mod_taken",
-	&"mod_ammo",
 	&"income_percent",
 	&"bonus_credits",
 ]
@@ -313,6 +313,11 @@ var type_carry_classes: PackedInt32Array = PackedInt32Array()
 var type_mine_weapon: PackedInt32Array = PackedInt32Array()  ## The mine weapon index, -1 for none.
 var type_move_class: PackedInt32Array = PackedInt32Array()
 var pass_carrier: PackedInt32Array = PackedInt32Array()
+## Shots left of each row, the shot cap of each type (0: no limit) and the extra cap per player
+## and type (`Upgrades`), for a selected aircraft's ammo pips (UF1).
+var ammo: PackedInt32Array = PackedInt32Array()
+var type_ammo: PackedInt32Array = PackedInt32Array()
+var mod_ammo: PackedInt32Array = PackedInt32Array()
 var weapon_targets: PackedInt32Array = PackedInt32Array()
 var weapon_ids: Array[StringName] = []
 var faction_ids: Array[StringName] = []
@@ -611,6 +616,9 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	type_carry_classes = world.type_carry_classes.duplicate()
 	type_move_class = world.type_move_class.duplicate()
 	pass_carrier = world.pass_carrier.duplicate()
+	ammo = world.ammo.duplicate()
+	type_ammo = world.type_ammo.duplicate()
+	mod_ammo = world.mod_ammo.duplicate()
 	weapon_targets = world.weapon_targets.duplicate()
 	weapon_projectile_speed = world.weapon_projectile_speed.duplicate()
 	weapon_blast_milli = world.weapon_blast_milli.duplicate()

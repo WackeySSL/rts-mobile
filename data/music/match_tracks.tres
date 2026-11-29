@@ -1,0 +1,105 @@
+[gd_resource type="Resource" script_class="MusicCatalog" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://game/view/audio/MusicCatalog.gd" id="1_catalog"]
+[ext_resource type="Script" path="res://game/view/audio/MusicTrackDef.gd" id="2_track"]
+
+[sub_resource type="Resource" id="Track_cold_derricks"]
+script = ExtResource("2_track")
+id = &"match_cold_derricks"
+title = "Cold Derricks"
+path = "res://assets/audio/music/match/cold_derricks.ogg"
+bpm = 95
+loop_start_ms = 10104
+
+[sub_resource type="Resource" id="Track_dust_line"]
+script = ExtResource("2_track")
+id = &"match_dust_line"
+title = "Dust Line"
+path = "res://assets/audio/music/match/dust_line.ogg"
+bpm = 100
+loop_start_ms = 9600
+
+[sub_resource type="Resource" id="Track_iron_march"]
+script = ExtResource("2_track")
+id = &"match_iron_march"
+title = "Iron March"
+path = "res://assets/audio/music/match/iron_march.ogg"
+bpm = 115
+loop_start_ms = 8348
+
+[sub_resource type="Resource" id="Track_grid_down"]
+script = ExtResource("2_track")
+id = &"match_grid_down"
+title = "Grid Down"
+path = "res://assets/audio/music/match/grid_down.ogg"
+bpm = 120
+loop_start_ms = 8000
+
+[sub_resource type="Resource" id="Track_ridge_assault"]
+script = ExtResource("2_track")
+id = &"match_ridge_assault"
+title = "Ridge Assault"
+path = "res://assets/audio/music/match/ridge_assault.ogg"
+bpm = 132
+loop_start_ms = 7272
+
+[sub_resource type="Resource" id="Track_flare_stack"]
+script = ExtResource("2_track")
+id = &"match_flare_stack"
+title = "Flare Stack"
+path = "res://assets/audio/music/match/flare_stack.ogg"
+bpm = 138
+loop_start_ms = 6956
+
+[sub_resource type="Resource" id="Track_breach_point"]
+script = ExtResource("2_track")
+id = &"match_breach_point"
+title = "Breach Point"
+path = "res://assets/audio/music/match/breach_point.ogg"
+bpm = 148
+loop_start_ms = 6488
+
+[sub_resource type="Resource" id="Track_overcharge"]
+script = ExtResource("2_track")
+id = &"match_overcharge"
+title = "Overcharge"
+path = "res://assets/audio/music/match/overcharge.ogg"
+bpm = 152
+loop_start_ms = 6316
+
+[sub_resource type="Resource" id="Track_turbine_pulse"]
+script = ExtResource("2_track")
+id = &"match_turbine_pulse"
+title = "Turbine Pulse"
+path = "res://assets/audio/music/match/turbine_pulse.ogg"
+bpm = 124
+loop_start_ms = 7740
+
+[sub_resource type="Resource" id="Track_pumpjack_stomp"]
+script = ExtResource("2_track")
+id = &"match_pumpjack_stomp"
+title = "Pumpjack Stomp"
+path = "res://assets/audio/music/match/pumpjack_stomp.ogg"
+bpm = 105
+loop_start_ms = 9144
+
+[sub_resource type="Resource" id="Track_low_pressure"]
+script = ExtResource("2_track")
+id = &"match_low_pressure"
+title = "Low Pressure"
+path = "res://assets/audio/music/match/low_pressure.ogg"
+bpm = 90
+loop_start_ms = 10668
+
+[sub_resource type="Resource" id="Track_last_reserve"]
+script = ExtResource("2_track")
+id = &"match_last_reserve"
+title = "Last Reserve"
+path = "res://assets/audio/music/match/last_reserve.ogg"
+bpm = 140
+loop_start_ms = 6856
+
+[resource]
+script = ExtResource("1_catalog")
+tracks = Array[ExtResource("2_track")]([SubResource("Track_cold_derricks"), SubResource("Track_dust_line"), SubResource("Track_iron_march"), SubResource("Track_grid_down"), SubResource("Track_ridge_assault"), SubResource("Track_flare_stack"), SubResource("Track_breach_point"), SubResource("Track_overcharge"), SubResource("Track_turbine_pulse"), SubResource("Track_pumpjack_stomp"), SubResource("Track_low_pressure"), SubResource("Track_last_reserve")])
+shuffle_loops = 1
