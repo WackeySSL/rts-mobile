@@ -68,6 +68,13 @@ const SHOTS_KEY: Array[Dictionary] = [
 	{"file": "k-keyart-render", "tick": 4800, "aim": "mid", "zoom": 0.9, "kind": "none"},
 ]
 
+## Clean stills (`--shape=clean`, 16:9), no overlay: start frames for image-to-video tests.
+const SHOTS_CLEAN: Array[Dictionary] = [
+	{"file": "v-start-facet", "tick": 2700, "aim": "base2", "zoom": 1.0, "kind": "none"},
+	{"file": "v-start-ironward", "tick": 2700, "aim": "base1", "zoom": 1.0, "kind": "none"},
+	{"file": "v-start-mid", "tick": 4800, "aim": "mid", "zoom": 0.6, "kind": "none"},
+]
+
 var _out: String = ""
 var _shots: Array[Dictionary] = []
 var _main: Node
@@ -92,6 +99,8 @@ func _ready() -> void:
 	_shots = SHOTS_TALL if shape == "tall" else SHOTS_WIDE
 	if shape == "key":
 		_shots = SHOTS_KEY
+	elif shape == "clean":
+		_shots = SHOTS_CLEAN
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	_runner = _main.get_node("MatchRunner") as MatchRunner
 	_runner.scenario = load(SCENARIO)
