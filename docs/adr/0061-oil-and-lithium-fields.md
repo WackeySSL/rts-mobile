@@ -6,18 +6,29 @@ only the salt (lithium brine) cells. So both sides still fight over the same fie
 gets exactly half of every field. Each cell holds twice as much as today, so a side's income from a
 field is what it is today. In a mirror match (Ironward against Ironward, or Facet against Facet) the
 whole field is the shared kind and the numbers are exactly today's. Facet's refinery becomes a
-lithium plant and its tanker a brine collector, under new names you choose. The three maps keep
-their fields: the chequer splits every field of theirs exactly in half.
+lithium plant, the **Salt Hall**, and its tanker a brine collector, the **Brine Runner**. The
+three maps keep their fields: the chequer splits every field of theirs exactly in half.
 
-Status: **proposed**, 2026-11-29. Michael chose the direction on 2026-11-29 ("Same fields,
-lithium", refined the same day: "each resource area mixes oil cells and lithium-brine cells, so
-both factions still fight over the same areas"; relayed by the lead). Written by the architect on
-branch `claude/exit-unload-plan` (base `main` at 23ad621b). Plan:
-`docs/plans/2026-11-29-production-exit-and-unload.md`, part 3 (rows P810-P822). Number check:
-0058 (`claude/s17-intro-video-plan`) and 0059 (`claude/fx-plan`) are taken on open branches, 0060
-is this plan's part 1-2 ADR, and no branch has an 0061.
+Status: **accepted, 2026-11-29**. Michael's answers are below (relayed by the lead). He chose the
+direction the same day ("Same fields, lithium", refined: "each resource area mixes oil cells and
+lithium-brine cells, so both factions still fight over the same areas"). Written by the architect
+on branch `claude/exit-unload-plan` (base `main` at 23ad621b). Plan:
+`docs/plans/2026-11-29-production-exit-and-unload.md`, part 3 (rows P810-P822).
 
-It amends, by dated notes when accepted (the accepted texts stay):
+Number check: 0058 (`claude/s17-intro-video-plan`) and 0059 (`claude/fx-plan`) are taken on open
+branches, 0060 is this plan's part 1-2 ADR, and no branch has an 0061.
+
+## Michael's answers (2026-11-29)
+1. **Names: Salt Hall** (Facet's refinery, today "Fuel Works") and **Brine Runner** (its harvester,
+   today "Fuel Runner"). Name screen: done 2026-11-29 by web search, as ADR 0032 did; no hit.
+   P820 writes them in.
+2. **Mirror matches:** every cell becomes the shared kind at match start, at today's numbers (§2).
+3. **Pattern:** the single-cell chequer (§2).
+4. **Hint:** none at first. P821 stays conditional on the look gate of P817.
+5. **Contested fields:** that a field can no longer be emptied to starve the enemy is OK (§3).
+6. **Lithium look:** as proposed in §7. Michael sees screenshots before each art row merges.
+
+It amends, by dated notes in P810 (the accepted texts stay):
 - ADR 0017 §5 and ADR 0018 §2-§3 (one ore terrain, any harvester takes any cell): a cell has a
   kind and a harvester a kind (§1, §4).
 - ADR 0023 (factions): Facet's economy is lithium brine, not fuel (§9).
@@ -106,7 +117,7 @@ Every field (8-connected `o` cells) on every map a player sees has an even size.
     listed factions' rosters.
   - **Two kinds:** `ore_mixed = 1`. A cell with `(col + row) % 2 == 0` is FOSSIL, the others
     LITHIUM.
-  - **One kind** (a mirror match, question 2's recommendation), or a scenario that lists no faction
+  - **One kind** (a mirror match, answer 2), or a scenario that lists no faction
     (most unit-test Worlds): `ore_mixed = 0`, and every cell holds that kind (FOSSIL when none is
     listed). The sim ignores kinds when `ore_mixed` is 0, so a factionless test World behaves
     exactly as today whatever harvester it spawns.
@@ -117,7 +128,7 @@ Every field (8-connected `o` cells) on every map a player sees has an even size.
   - No `STATE_FORMAT` bump; the map digest does not move.
 - **Determinism.** Decided once at load from data the replay already names (the scenario path and
   `defs_hash`), so a replay and a resume derive the same kinds. No new header field.
-- **The pattern: a chequer** (recommended, question 3): exact halves on every shipped field (the
+- **The pattern: a chequer** (answer 3): exact halves on every shipped field (the
   table), mirror-proof under both symmetries on even maps, and own cells interleaved, so neither
   faction walks farther. On screen it is a diamond chequer of 64 x 32 px cells at zoom 1.
 
@@ -152,7 +163,7 @@ Every field (8-connected `o` cells) on every map a player sees has an even size.
 - **What changes in play: no more denial by mining.** Today a player's tankers in a contested
   field take ore the enemy could have had. With two kinds each side mines only its own half, so
   competition for ore becomes competition for space and safety (raids on tankers and refineries
-  stay). This follows from Michael's choice; question 5 confirms it.
+  stay). This follows from Michael's choice, and he confirmed it (answer 5).
 
 ### 4. Harvesters take only their kind
 - `Harvest._scan` gains a kind argument. With `ore_mixed` 1 it skips cells of another kind; with 0
@@ -240,16 +251,18 @@ Every field (8-connected `o` cells) on every map a player sees has an even size.
   liquid).
 - **Credits** stay the one resource in the HUD, the cargo bar (gold) and the result screen
   ("Credits harvested", `game/ui/ResultText.gd:42`). Nothing in shared UI says "oil" for Facet.
-- **Proposals** (question 1). None is a unit or building name we know from Command & Conquer, Red
-  Alert, StarCraft, Warcraft, Age of Empires, Dune, Supreme Commander, Total Annihilation or Halo
-  Wars; the lead screens the chosen pair as ADR 0032 did:
-  - Refinery: **Salt Hall** (recommended: Facet's "Hall" family beside the Crew Hall and the Motor
-    Hall, short enough for the locked card's sash), **Brine Works** (keeps the Oil Works' and the
-    old Fuel Works' "-Works"), **Cell Works** (battery cells).
-  - Harvester: **Brine Runner** (recommended: the smallest change from Fuel Runner, says what it
-    carries), **Brinecar** (beside the Linecar), **Salt Runner**.
+- **The names, chosen (answer 1).** Name screen: done 2026-11-29 by web search, as ADR 0032 did; no hit.
+  - Refinery: **Salt Hall**. It belongs to Facet's "Hall" family beside the Crew Hall and the
+    Motor Hall, and is short enough for the locked card's sash. ADR 0032's sash width is
+    re-measured in P820.
+  - Harvester: **Brine Runner**. It is the smallest change from Fuel Runner and says what it
+    carries.
+  - Neither is a unit or building name the architect knows from Command & Conquer, Red Alert,
+    StarCraft, Warcraft, Age of Empires, Dune, Supreme Commander, Total Annihilation or Halo Wars.
+    Michael's own screen decides. A hit sends P820 back to him for another name.
+  - The other proposals, Brine Works, Cell Works, Brinecar and Salt Runner, are the fallbacks.
 
-### 9. Texts to change (with Michael's names)
+### 9. Texts to change (to Salt Hall and Brine Runner)
 All of the following were found by a search of the repository:
 - **`docs/GDD.md`:**
   - line 6, "harvest oil and gas";
@@ -268,7 +281,7 @@ All of the following were found by a search of the repository:
   - a new row for the salt pans, and one for "your tankers take only your side's cells".
 - **`data/help/how_to_play.tres`:** lines 382-383, 455, 471-473, 479 and 893.
   - Line 479 says every tanker shows its bar "yours and the enemy's". That is already stale against
-    UF1 (`HOW_TO_PLAY.md:122`, `TankerCargo.gd:13`); fixed in the same row.
+    UF1 (`HOW_TO_PLAY.md:122`, `TankerCargo.gd:13`). P820 rewrites it to match UF1: only your own selected tanker shows its bar (ADR 0060 answer 6).
 - **The tutorial** (`data/tutorial/text_en.tres:95`): "tap the oil field". Basics plays Ironward
   (its scenario spawns `refinery`, `data/scenarios/tutorial_basics.tres:11,29`), so the line stays
   true. Only a Facet lesson would need new words; none exists.
@@ -326,6 +339,10 @@ All of the following were found by a search of the repository:
     scan.
 - **P815 (generator):** the version digest test re-pinned for VERSION 6, and the fairness check
   over the digest seeds.
+- **With ADR 0060's drive-out.** Its P791 moves `STATE_FORMAT` to 9 (two row columns), and its
+  P791 and P796 re-pin under exceptions 10 and 32. P811 and P812 add no hashed state; P812's
+  trajectory re-pin stays exception 31. Whichever of P812 and P796 merges second re-pins on top of
+  the first, with the combined tree verified once before the push.
 
 ## Consequences
 - Both sides keep fighting over the same fields, and every field is fair by construction.
@@ -336,7 +353,7 @@ All of the following were found by a search of the repository:
   hash layout stays; goldens with cross harvesting move once.
 - Facet's identity is consistent: green energy, lithium for batteries.
 - A field reads as a chequer of black and white. A player must learn that their side takes one
-  colour (help text, tutorial line, and question 4's optional hint).
+  colour (help text and tutorial line; P821's hint only if the look gate asks for it, answer 4).
 - Generated map codes of version 5 stop working (none are in players' hands yet).
 
 ## Alternatives considered
@@ -354,24 +371,11 @@ All of the following were found by a search of the repository:
 - **Double `credits_per_ore`:** a tanker would fill in half the time, so income would rise.
   Rejected.
 - **Mirror matches mixed like any other** (half of every field dead): income halves once stock
-  runs low. Rejected (question 2).
+  runs low. Rejected (answer 2).
 - **Mirror matches mixed, with the dead half given to the second player's "other" kind:** unfair
   if both sides are one faction. Rejected.
 - **Hashing `ore_kind`:** a `STATE_FORMAT` bump and every golden moved, for an array that the
   hashed inputs already determine. Rejected.
 
 ## Questions for Michael
-1. **Names:** Facet's refinery: Salt Hall (recommended), Brine Works or Cell Works? Its tanker:
-   Brine Runner (recommended), Brinecar or Salt Runner?
-2. **Mirror matches:** when both players are the same side, every cell is that side's kind and the
-   numbers are today's (recommended; the rule is decided from the match's sides at the start, so
-   replays repeat it)? Or keep the chequer, with half of every field useless?
-3. **Pattern:** a chequer of single cells (recommended: exact on all three maps, equal walking for
-   both sides) or something else?
-4. **Hint:** no extra marking at first (recommended; the black and white cells and the help text
-   say it), or dim the other side's cells while you have tankers selected?
-5. **Contested fields:** each side mines only its own half, so you can no longer starve the enemy
-   by emptying a field first. Is that what you want?
-6. **The look:** salt pans with white crust and pale blue-green brine beside the oil pools; the
-   plant with stepped pans, salt stacks and battery racks; the collector's milky tank. Shown as
-   screenshots before each art row merges.
+All answered on 2026-11-29 (above). The names were screened on 2026-11-29 (web search, no hit; plan, Still open). The look gates remain.
