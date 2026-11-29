@@ -331,8 +331,8 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
   `load_png_from_buffer`), laid on one strip (4096 wide, shelves), recoloured, and cut back into
   that player's slots. Then a frame is resized with `INTERPOLATE_LANCZOS` only below bake 1.0; at
   1.0 it must already be its raster, or it is refused with `push_error`.
-- `WorldSort` owns a `TeamRecolourPass` (not a child: the y-sort's children stay the sprites, and it
-  is freed with the node) and passes `recolour_player`, which runs the **sync** pass with the
+- `WorldSort` owns a `TeamRecolourPass`, now a `RefCounted` (not a node: the y-sort's children
+  stay the sprites, and a node outside the tree is an orphan for as long as the match lives) and passes `recolour_player`, which runs the **sync** pass with the
   player's triad mid inside `bake`. `bake` runs from the first layer's `sync`, inside that
   frame's process step, so the readback is done before that frame is drawn and no frame shows the
   sentinel. `recolour_async` is not wired: the menu's loading card is gone by the time the match

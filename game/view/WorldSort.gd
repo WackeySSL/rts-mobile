@@ -23,9 +23,9 @@ extends Node2D
 ## sheets for every scenario once its file exists: `neutral_sheet` is it (null before), and
 ## `neutral_base` the base of one of its parts for an owner, resolved once per bake.
 ## Pre-rendered frames (ADR 0053 section 4, P644a2) are recoloured to each player's triad mid by
-## the node's `TeamRecolourPass`, synchronously inside `bake`: the readback is done before the
-## frame that called `sync` is drawn, so no frame shows the sentinel. Under the dummy renderer they
-## stay in the sentinel.
+## the node's `TeamRecolourPass` (a RefCounted, not a child), synchronously inside `bake`: the
+## readback is done before the frame that called `sync` is drawn, so no frame shows the sentinel.
+## Under the dummy renderer they stay in the sentinel.
 
 const Z_SORT: int = 10  ## Unit rigs and buildings.
 const Z_SHADOW: int = 2  ## A rig's Shadow, under the rings (3) and the fog (4).
@@ -93,11 +93,6 @@ func _init() -> void:
 	y_sort_enabled = true
 	z_index = Z_SORT
 	z_as_relative = false
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(recolour_pass):
-		recolour_pass.free()
 
 
 ## The material every silhouette sprite shares, so they are one draw call (A7): the shader of

@@ -101,7 +101,7 @@ func test_each_player_has_its_own_keyed_slot_and_the_shadow_is_shared() -> void:
 
 func test_under_the_dummy_renderer_the_keyed_frames_stay_in_the_sentinel() -> void:
 	assert_bool(TeamRecolourPass.available()).is_false()
-	var pass_node: TeamRecolourPass = auto_free(TeamRecolourPass.new())
+	var pass_node: TeamRecolourPass = TeamRecolourPass.new()
 	var recolour: Callable = func(strip: Image, player: int) -> Image:
 		return pass_node.recolour(strip, Color([SIGNAL, KOBOLT][player][1]))
 	var atlas: IsoAtlas = IsoAtlas.build(

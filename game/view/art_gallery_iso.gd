@@ -78,11 +78,6 @@ func _ready() -> void:
 	visibility_changed.connect(_on_visibility_changed)
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(recolour_pass):
-		recolour_pass.free()
-
-
 ## The list, the two buttons and the title, built when the page is first shown, so that a gallery
 ## that never turns to this page holds none of them.
 func _build_ui() -> void:
