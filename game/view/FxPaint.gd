@@ -30,6 +30,8 @@ const SMOKE_START: float = 0.8
 ## Route B's soot stain round a burning point: its width in times the glow's box, and its alpha.
 const STAIN_WIDTH: float = 0.55
 const STAIN_ALPHA: float = 0.5
+## The hybrid's shader flame starts this far up its box: that point sits on the burning point.
+const HYBRID_FOOT: float = 0.12
 
 static var _white: Texture2D = null
 static var _book: Texture2D = null
@@ -42,29 +44,35 @@ var _mix: Node2D = Node2D.new()
 var _add: Node2D = Node2D.new()
 var _mix_rid: RID
 var _add_rid: RID
-var _tex_rid: RID
+var _tex_rid: RID  ## The mix item's texture: white (A) or the book (B, hybrid).
+var _add_tex_rid: RID  ## The add item's: white (A, hybrid) or the book (B).
 var _now: float = 0.0
 
 
 func _init(host: Node2D) -> void:
 	_mix.name = "Fx1Mix"
 	_add.name = "Fx1Add"
-	if FxLook.shaders():
-		_mix.material = _shader(SMOKE_SHADER)
-		_add.material = _shader(FIRE_SHADER)
+	if FxLook.shaders() or FxLook.fire_shader():
 		if _white == null:
 			var image: Image = Image.create(4, 4, false, Image.FORMAT_RGBA8)
 			image.fill(Color.WHITE)
 			_white = ImageTexture.create_from_image(image)
+	if FxLook.baked() and _book == null:
+		_book = load(BOOK) as Texture2D
+		_read_manifest()
+	if FxLook.shaders():
+		_mix.material = _shader(SMOKE_SHADER)
 		_tex_rid = _white.get_rid()
+	elif FxLook.baked():
+		_tex_rid = _book.get_rid()
+	if FxLook.fire_shader():
+		_add.material = _shader(FIRE_SHADER)
+		_add_tex_rid = _white.get_rid()
 	elif FxLook.baked():
 		var adding: CanvasItemMaterial = CanvasItemMaterial.new()
 		adding.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		_add.material = adding
-		if _book == null:
-			_book = load(BOOK) as Texture2D
-			_read_manifest()
-		_tex_rid = _book.get_rid()
+		_add_tex_rid = _book.get_rid()
 	host.add_child(_mix)
 	host.add_child(_add)
 	_mix_rid = _mix.get_canvas_item()
@@ -99,6 +107,7 @@ func begin(now_ms: float) -> void:
 	RenderingServer.canvas_item_clear(_add_rid)
 	if FxLook.shaders():
 		(_mix.material as ShaderMaterial).set_shader_parameter(&"now", _now)
+	if FxLook.fire_shader():
 		(_add.material as ShaderMaterial).set_shader_parameter(&"now", _now)
 
 
@@ -106,7 +115,7 @@ func begin(now_ms: float) -> void:
 static func adds(code: int) -> bool:
 	if code == Code.FIRE or code == Code.GLOW:
 		return true
-	return code == Code.BLAST and FxLook.shaders()
+	return code == Code.BLAST and FxLook.fire_shader()
 
 
 ## Paints a quad of `code` in box `rect` (the old sprite's), `t` of its life old (0 to 1), with a
@@ -114,17 +123,25 @@ static func adds(code: int) -> bool:
 ## fire; route B puts the row's anchor on `spot` (the puff's point: a fire's foot on its burning
 ## point) and scales the cell so that the puff shows `SHOWN` times the old box.
 func quad(code: int, rect: Rect2, t: float, seed: float, alpha: float, spot: Vector2) -> void:
-	var item: RID = _add_rid if adds(code) else _mix_rid
+	var adding: bool = adds(code)
+	var item: RID = _add_rid if adding else _mix_rid
 	quads += 1
-	if FxLook.shaders():
+	if FxLook.shaders() or (adding and FxLook.fire_shader()):
 		var size: Vector2 = rect.size * GROW[code]
 		var at: Vector2 = rect.position + (rect.size - size) * Vector2(0.5, 0.5)
 		if code == Code.FIRE:
 			at.y = rect.end.y - size.y
+			if FxLook.baked():  # The hybrid: the shader flame's foot on the burning point.
+				at = spot - Vector2(size.x * 0.5, size.y * (1.0 - HYBRID_FOOT))
+		elif FxLook.baked():
+			at = spot - size * 0.5
+		if code == Code.GLOW and FxLook.baked():
+			_stain(spot, rect, alpha)
 		var look: Color = Color(
 			float(code) / 8.0, clampf(t, 0.0, 1.0), seed, clampf(alpha, 0.0, 1.0)
 		)
-		RenderingServer.canvas_item_add_texture_rect(item, Rect2(at, size), _tex_rid, false, look)
+		var texture: RID = _add_tex_rid if adding else _tex_rid
+		RenderingServer.canvas_item_add_texture_rect(item, Rect2(at, size), texture, false, look)
 		return
 	var row: int = BOOK_ROW[code]
 	var frame: int = mini(int(t * BOOK_FRAMES), BOOK_FRAMES - 1)
@@ -144,8 +161,16 @@ func quad(code: int, rect: Rect2, t: float, seed: float, alpha: float, spot: Vec
 		tint = Color(1.7, 1.6, 1.5, alpha)
 	elif code == Code.GLOW:  # The fire lights what it stands on, and blackens it.
 		tint = Color(1.6, 1.25, 1.0, alpha)
-		var stain: float = scale * STAIN_WIDTH
-		var dark: Rect2 = Rect2(spot - _anchor[row] * stain, Vector2.ONE * BOOK_CELL * stain)
-		var soot: Color = Color(0.05, 0.04, 0.03, minf(1.0, alpha * 4.0) * STAIN_ALPHA)
-		RenderingServer.canvas_item_add_texture_rect_region(_mix_rid, dark, _tex_rid, region, soot)
-	RenderingServer.canvas_item_add_texture_rect_region(item, box, _tex_rid, region, tint)
+		_stain(spot, rect, alpha)
+	var texture: RID = _add_tex_rid if adding else _tex_rid
+	RenderingServer.canvas_item_add_texture_rect_region(item, box, texture, region, tint)
+
+
+## A small soot stain under a burning point's glow (B, hybrid), in the mix item, under the smoke.
+func _stain(spot: Vector2, rect: Rect2, alpha: float) -> void:
+	var row: int = BOOK_ROW[Code.GLOW]
+	var scale: float = rect.size.x * SHOWN[Code.GLOW] / _shown[row].x * STAIN_WIDTH
+	var dark: Rect2 = Rect2(spot - _anchor[row] * scale, Vector2.ONE * BOOK_CELL * scale)
+	var region: Rect2 = Rect2(0, row * BOOK_CELL, BOOK_CELL, BOOK_CELL)
+	var soot: Color = Color(0.05, 0.04, 0.03, minf(1.0, alpha * 4.0) * STAIN_ALPHA)
+	RenderingServer.canvas_item_add_texture_rect_region(_mix_rid, dark, _tex_rid, region, soot)
