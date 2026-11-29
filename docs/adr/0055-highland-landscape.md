@@ -1113,11 +1113,11 @@ now); part `outer` (O), `inner` (I) and the two side cells named by the arm they
   | + 16 corners, trimmed | 710 |
   | + 22 straight and 16 corners, trimmed | 687 |
   | with props: no ramps / straight / straight + corners untrimmed | 624 / 764 / 872 |
-  | with props: straight and corners trimmed | **826** |
+  | with props: straight and corners trimmed | 826 (798 after round 3 dropped the se and sw stub cheeks) |
 
 - **Cap 828.** `IsoAtlas.WALL_BAND_ROWS_MAX` is 828: the page is 3584 rows and the frames use 2756 (pinned),
-  so 2756 + 828 = 3584 and `test_wall_atlas.gd` pins the fit. The relief with the props is 826 rows, so
-  **only 2 rows of headroom remain**. The next band piece needs a fallback: a corner arm reusing the straight
+  so 2756 + 828 = 3584 and `test_wall_atlas.gd` pins the fit. The relief with the props is 798 rows after round 3 (826 before the se and sw cheeks were dropped), so
+  **30 rows of headroom remain**. The next band piece needs a fallback: a corner arm reusing the straight
   piece, props at 0.75 scale, or the 3840-row page exception. That choice goes to Michael.
 - Round 2 (Michael's look check): the track is darker (value 0.34 against 0.60 for the grass of both levels),
   the cheeks and the top lip are the slope's earth colour, and the back corner `s` is baked (16 corner keys).

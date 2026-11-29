@@ -130,10 +130,10 @@ func _layer_pieces() -> Dictionary[StringName, Image]:
 	return layer.load_pieces(&"")
 
 
-## The relief with the sorted props of P689a (6 trees, 4 house ruins), packed tallest-first: 826
-## rows (P688c, ADR 0055), 2 under the cap of 828 (the page's 3584 less the frames' 2756). The next
+## The relief with the sorted props of P689a (6 trees, 4 house ruins), packed tallest-first: 798
+## rows (P688c, ADR 0055), 30 under the cap of 828 (the page's 3584 less the frames' 2756). The next
 ## band piece needs a fallback; that choice is Michael's.
-func test_the_relief_and_the_props_fit_the_band_with_two_rows_to_spare() -> void:
+func test_the_relief_and_the_props_fit_the_band_with_30_rows_to_spare() -> void:
 	var pieces: Dictionary[StringName, Image] = _layer_pieces()
 	var kit: TerrainKitDef = load("res://assets/art/terrain/kit.tres") as TerrainKitDef
 	for pair: Array in [[&"scrub", &"tree", 6], [&"house", &"ruin", 4]]:
@@ -145,5 +145,5 @@ func test_the_relief_and_the_props_fit_the_band_with_two_rows_to_spare() -> void
 			)
 			pieces[key] = image
 	var rows: int = IsoAtlas.band_rows(IsoAtlas.wall_band(pieces, SHADE))
-	assert_int(rows).is_equal(826)
+	assert_int(rows).is_equal(798)
 	assert_int(rows).is_less_equal(IsoAtlas.WALL_BAND_ROWS_MAX)

@@ -180,12 +180,14 @@ func test_a_crest_rim_is_cut_under_the_top_and_keeps_the_walls_origin() -> void:
 func test_the_light_order_of_the_cheeks_and_the_tops_is_the_faces() -> void:
 	var lit: float = 0.0  # cheeks facing sw: the nw and se ramps
 	var dark: float = 0.0  # facing se: the ne and sw ramps
+	# The ramps that climb towards the camera (se, sw) have no cheek wall beside a ramp of 2 or more
+	# cells (round 3: it only showed as a stub), so only their one-cell `whole` piece has a wall.
 	for dir: String in ["nw", "se"]:
-		for span: String in ["low", "high", "whole"]:
-			lit += _wall_mean(dir, span) / 6.0
+		for span: String in ["low", "high", "whole"] if dir == "nw" else ["whole"]:
+			lit += _wall_mean(dir, span) / 4.0
 	for dir: String in ["ne", "sw"]:
-		for span: String in ["low", "high", "whole"]:
-			dark += _wall_mean(dir, span) / 6.0
+		for span: String in ["low", "high", "whole"] if dir == "ne" else ["whole"]:
+			dark += _wall_mean(dir, span) / 4.0
 	assert_float(lit).is_greater(dark + 0.04)
 	assert_float(lit).is_between(0.26, 0.42)  # earth now, as dark as the slope it bounds
 	assert_float(dark).is_between(0.18, 0.34)
@@ -354,8 +356,9 @@ func test_the_track_lightens_up_the_slope_and_has_no_wheel_track() -> void:
 		var high: float = _mean(_image(&"rock", &"ramp", "%s_high_plain" % dir), 0)
 		assert_float(high).is_greater(low + 0.025)
 	for mask: String in Contract.ramp_masks():
-		if mask.ends_with("_cheek"):
-			continue  # the wall of a cheek has its own dark crevices; the track is the surface
+		if mask.ends_with("_cheek") or mask.begins_with("se_") or mask.begins_with("sw_"):
+			continue  # a cheek wall has dark crevices; the ramps that climb towards the camera have
+			# their deliberate dark terrace lines and foot band (round 3)
 		var image: Image = _image(&"rock", &"ramp", mask)
 		var level: float = _mean(image, 0)
 		var biggest: int = _biggest_patch(image, level - 0.10)
@@ -367,6 +370,8 @@ func test_the_track_lightens_up_the_slope_and_has_no_wheel_track() -> void:
 			. is_less(BIGGEST_PEBBLE_PATCH)
 		)
 	for mask: String in Contract.corner_masks():
+		if mask.begins_with("s_"):
+			continue
 		var image: Image = _image(&"rock", &"ramp_corner", mask)
 		assert_int(_biggest_patch(image, _mean(image, 0) - 0.10)).is_less(BIGGEST_PEBBLE_PATCH)
 	# The ramps that climb towards the camera (se, sw, the back corner s) are seen across the fall
@@ -770,7 +775,7 @@ func test_the_ramp_edges_are_earth_coloured_not_grey_rock() -> void:
 		for y: int in image.get_height():
 			for x: int in image.get_width():
 				var c: Color = image.get_pixel(x, y)
-				if c.a > 0.9:
+				if c.a > 0.9 and c.v >= 0.25:  # near-black (a foot line, a crevice) has no colour to judge
 					count += 1
 					warm += 1 if c.s >= 0.2 and c.h * 360.0 > 15.0 and c.h * 360.0 < 50.0 else 0
 					grey += 1 if c.s < 0.16 else 0
