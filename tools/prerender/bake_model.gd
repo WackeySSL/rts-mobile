@@ -11,6 +11,8 @@ extends SceneTree
 
 var _rig: BakeRig
 var _opts: Dictionary = {"dirs": "all", "scale": "8", "team": ArtPalette.SENTINEL[1]}
+## Set when a frame could not be saved: the run then writes no `bake_info.json` and exits 1.
+var _save_failed: bool = false
 
 
 func _initialize() -> void:
@@ -45,6 +47,10 @@ func _run() -> void:
 	var made: int = await _bake(model, sheet)
 	_rig.free()
 	BakeMaterials.release()
+	if _save_failed:
+		printerr("bake_model: %s FAILED, a frame could not be saved" % model.art_id)
+		quit(1)
+		return
 	_write_info()
 	print("bake_model: renderer ", stamp())
 	print("bake_model: %s, %d frames in %s" % [model.art_id, made, _opts.out])
@@ -191,4 +197,16 @@ func _scale() -> float:
 
 func _save(image: Image, id: StringName, part: StringName, d: int) -> int:
 	var name: String = "%s_%s%s.png" % [id, part, "" if d < 0 else "_d%02d" % d]
-	return 1 if image.save_png(String(_opts.out).path_join(name)) == OK else 0
+	if save_frame(image, String(_opts.out).path_join(name)):
+		return 1
+	_save_failed = true
+	return 0
+
+
+## Saves `image` to `path`; a failed save prints `who`, the file and the error and returns false.
+static func save_frame(image: Image, path: String, who: String = "bake_model") -> bool:
+	var err: Error = image.save_png(path)
+	if err != OK:
+		printerr("%s: FAILED to save %s (%s)" % [who, path, error_string(err)])
+		return false
+	return true
