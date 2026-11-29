@@ -16,6 +16,7 @@ name: CI
 # "native-clang" runs the native suites on a clang library (ADR 0013 section 10) and "determinism-arm64" (P51b) the
 # determinism suites on an arm64 Linux runner. "sanitizer-changes" and
 # "sanitizers" (P57) check the native code under UBSan and AddressSanitizer on pull requests that touch it.
+# "render-tests" (P644a) runs the scripts that need a real renderer, under xvfb-run; it is not a required check.
 on:
   pull_request:
   push:
@@ -560,6 +561,37 @@ jobs:
 
       - name: Dump the arena's states and run the ASan harness over core/
         run: bash scripts/ci/run-sanitizer-harness.sh "$RUNNER_TEMP/sanitizer"
+
+  # ADR 0053 section 9 (P644a): the render tests need a real renderer, so they run under xvfb-run with the
+  # Compatibility renderer on the runner's Mesa. verify.sh cannot draw (gdUnit4 runs on the dummy display
+  # server), so this job is the only place the team recolour's shader is compared with its GDScript twin.
+  # Not a required check. A missing xvfb-run or Mesa is a missing tool and fails the job (exit 3), never a skip.
+  render-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache Godot editor and web export templates
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.local/opt/godot-${{ env.GODOT_VERSION }}
+            ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64-web-${{ hashFiles('scripts/ci/install-godot.sh', 'scripts/ci/remote_zip.py') }}
+
+      - name: Install Godot (editor + web no-threads templates only)
+        run: bash scripts/ci/install-godot.sh
+
+      - name: Install xvfb and Mesa's software GL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libglx-mesa0
+
+      - name: Run the render tests (shader against twin, xvfb-run, Compatibility)
+        run: bash scripts/ci/run-render-tests.sh
 
   # ADR 0005: a debug APK for real-device testing. Not a required check; `verify` stays the only one.
   android-debug-apk:

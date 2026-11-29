@@ -168,7 +168,10 @@ func test_every_sorted_sprite_is_on_the_atlas_texture_in_white_whatever_the_mix(
 			assert_object(sprite.texture).is_same(atlas.texture())
 			assert_that(sprite.modulate).is_equal(Color.WHITE)
 			assert_bool(sprite.visible).is_false()
-		elif sprite.name != &"Ring":  # The ring is a ground mark with its own texture, at z 3.
+		elif sprite.get_parent().name == &"Ring":  # The mark's ticks (UF2): the sorted page too.
+			assert_object(sprite.texture).is_same(atlas.texture())
+			assert_object(sprite.material).is_null()
+		else:
 			sprites.append(sprite)
 	var turrets: int = 0  # A shadow and a hull each, and a turret for the types whose sheet has one.
 	for row: int in _runner.snapshot.unit_count():
@@ -191,21 +194,20 @@ func test_every_sorted_sprite_is_on_the_atlas_texture_in_white_whatever_the_mix(
 		assert_bool(sprite.visible).override_failure_message(why).is_true()
 		assert_bool(sprite.region_rect.has_area()).override_failure_message(why).is_true()
 		assert_bool(sprite.region_enabled).override_failure_message(why).is_true()
-	assert_object(_layer.rig(0).get_node("Ring").texture).is_not_same(atlas.texture())
 
 
 ## P237: a rig that leaves the sort lets go of the match's pages (a pool keeps rigs across matches,
-## and a page is up to 64 MiB of texture); a Ring has its own texture and keeps it.
-func test_releasing_a_rig_drops_its_atlas_textures_and_keeps_a_rings_own() -> void:
+## and a page is up to 64 MiB of texture), the ticks of its Ring too (UF2).
+func test_releasing_a_rig_drops_its_atlas_textures_and_its_rings_ticks() -> void:
 	_open_units(2)
 	_layer.set_selected(PackedInt32Array([1]))
 	var rig: Node2D = _layer.rig(0)
 	var hull: Sprite2D = rig.get_node("Hull")
 	var shadow: Sprite2D = rig.get_node("Shadow")
-	var ring: Sprite2D = rig.get_node("Ring")
+	var tick: Sprite2D = (rig.get_node("Ring") as UnitLayer.Ring).ticks[0]
 	assert_object(hull.texture).is_not_null()
 	assert_object(shadow.texture).is_not_null()
-	assert_object(ring.texture).is_not_null()
+	assert_object(tick.texture).is_not_null()
 	# A new match bakes its atlas before the old rigs are pooled: the textures are not the new
 	# atlas's, and are let go all the same.
 	var key: PackedStringArray = ArtPalette.KEYS[&"fossil"]
@@ -217,7 +219,7 @@ func test_releasing_a_rig_drops_its_atlas_textures_and_keeps_a_rings_own() -> vo
 	assert_object(rig.get_parent()).is_null()
 	assert_object(hull.texture).is_null()
 	assert_object(shadow.texture).is_null()
-	assert_object(ring.texture).is_not_null()
+	assert_object(tick.texture).is_null()
 
 
 func test_players_take_their_factions_from_the_scenario_and_the_triads_by_their_number() -> void:

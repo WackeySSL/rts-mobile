@@ -15,10 +15,6 @@ const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const SCENARIO: String = "res://data/scenarios/controls_test.tres"
 const BASE_SIZE: Vector2i = ScreenSizes.LANDSCAPE[0]
-const RING_ART: String = "res://assets/art/svg/ui/selection_ellipse.svg"
-## The ellipse texture's horizontal centre-line semi-axis in px, typed again from STYLE.md so that a
-## wrong UnitLayer.RING_TEX_RX_PX fails (tests/art pins the texture to the same number).
-const RING_CENTRE_PX: float = 72.0
 const TANK_1: PackedInt32Array = [1]
 const TANK_6: PackedInt32Array = [6]  ## Row 5, the east end of the block's first row.
 const TANK_30: PackedInt32Array = [30]  ## Row 29, the block's south-east corner.
@@ -287,29 +283,27 @@ func test_a_type_without_turret_art_has_hull_and_shadow_only_and_still_turns() -
 	assert_float(_layer.heading(0)).is_equal(0.0)
 
 
-func test_a_ring_is_the_sprite_subclass_with_the_ring_texture_made_at_the_first_selection() -> void:
+func test_a_ring_is_the_node_of_four_ticks_made_at_the_first_selection() -> void:
 	for row: int in 40:
 		assert_array(_names(_rig(row))).is_equal([&"Shadow", &"Hull", &"Turret"])  # No ring yet.
 	_layer.set_selected(TANK_1)
-	var ring: Sprite2D = _rig(0).get_node("Ring")
+	var ring: UnitLayer.Ring = _rig(0).get_node("Ring")
 	assert_int(ring.get_index()).is_equal(1)  # After the Shadow and under the sprites.
 	assert_array(_names(_rig(0))).is_equal([&"Shadow", &"Ring", &"Hull", &"Turret"])
-	assert_str(ring.get_class()).is_equal("Sprite2D")
-	assert_str(ring.get_script().get_instance_base_type()).is_equal("Sprite2D")
-	assert_str(ring.texture.resource_path).is_equal(RING_ART)
+	assert_str(ring.get_class()).is_equal("Node2D")
+	assert_array(_names(ring)).is_equal([&"Tick0", &"Tick1", &"Tick2", &"Tick3"])
 	assert_int(ring.z_index).is_equal(3)
 	assert_bool(ring.z_as_relative).is_false()
 	assert_that(ring.position).is_equal(Vector2.ZERO)
-	assert_bool(ring.centered).is_true()  # The texture's centre is the unit's centre.
-	assert_that(ring.offset).is_equal(Vector2.ZERO)
 	assert_that(ring.modulate).is_equal(Color.WHITE)  # The baked white and dark are not tinted.
-	assert_float(ring.rotation).is_equal(0.0)
 	assert_float(ring.radius).is_greater(0.0)
-	assert_float(UnitLayer.RING_TEX_RX_PX).is_equal(RING_CENTRE_PX)
-	assert_float(ring.scale.x * RING_CENTRE_PX).is_equal_approx(ring.radius, 0.001)
-	assert_float(ring.scale.y).is_equal(ring.scale.x)  # The texture is the 2:1 shape itself.
-	assert_vector(ring.texture.get_size()).is_equal(Vector2(168, 96))
-	assert_float(36.0 * ring.scale.y).is_equal_approx(ring.radius * 0.5, 0.001)  # Half as high.
+	for corner: int in UnitLayer.Ring.CORNERS:  # The diamond's corners: 2:1, on the ground point.
+		var tick: Sprite2D = ring.ticks[corner]
+		assert_bool(tick.visible and tick.region_enabled).is_true()
+		assert_that(tick.modulate).is_equal(Color.WHITE)
+		assert_vector(tick.position).is_equal_approx(
+			RingSize.CORNER_AT[corner] * ring.radius, Vector2.ONE * 0.001
+		)
 	for row: int in range(1, 40):
 		assert_int(_rig(row).get_child_count()).is_equal(3)
 	_layer.set_selected(PackedInt32Array())  # Hidden, and kept for the next selection.
@@ -319,30 +313,24 @@ func test_a_ring_is_the_sprite_subclass_with_the_ring_texture_made_at_the_first_
 	assert_int(_rig(0).get_child_count()).is_equal(4)
 
 
-func test_a_ring_is_sized_for_the_selection_radius_of_its_own_unit_type() -> void:
-	UiScale.set_override(UiProfiles.by_name(&"desktop"))  # 1 dp is 1 px: 18 dp is under both rings.
+func test_a_ring_is_sized_for_the_footprint_of_its_own_unit_type() -> void:
+	UiScale.set_override(UiProfiles.by_name(&"desktop"))  # 1 dp is 1 px.
 	var spawns: Array[SpawnDef] = [_spawn(1, "light_tank", 5, 5), _spawn(1, "rifle_squad", 8, 5)]
 	_start(spawns)
 	_layer.set_selected(PackedInt32Array([1, 2]))
-	# Selection radius 500 and 350 milli, 50 more: the ground ellipse's horizontal semi-axis is
-	# r * 32 * sqrt(2) / 1000 px (24.89 and 18.10), the vertical one half of it.
+	# The diamond follows each type's drawn footprint (P651, UF2): the tank's is the wider.
 	for row: int in [0, 1]:
-		var want: float = _ring_want(row, 1.0)  # Over the radius's ellipse: the art (P651).
-		var ring: Sprite2D = _rig(row).get_node("Ring")
-		assert_float(ring.radius).is_equal_approx(want, 0.001)
-		assert_float(ring.scale.x * RING_CENTRE_PX).is_equal_approx(want, 0.001)
-		assert_float(ring.scale.y).is_equal(ring.scale.x)  # One scale: the texture is 2:1.
-	# A selection reads the dp again, also when no resize came in between: 1.75 px per dp, so both
-	# rings are under the 18 dp minimum (31.5 px) and grow to it, the shape kept (2:1).
+		var ring: UnitLayer.Ring = _rig(row).get_node("Ring")
+		assert_float(ring.radius).is_equal_approx(_ring_want(row, 1.0), 0.001)
+	var tank: UnitLayer.Ring = _rig(0).get_node("Ring")
+	assert_float(tank.radius).is_greater((_rig(1).get_node("Ring") as UnitLayer.Ring).radius)
+	# A selection reads the dp again, also when no resize came in between: 1.75 px per dp.
 	UiScale.set_override(UiProfiles.by_name(&"android_6in"))
 	_layer.set_selected(PackedInt32Array([1, 2]))
 	for row: int in [0, 1]:
-		var want: float = _ring_want(row, 1.75)
-		var ring: Sprite2D = _rig(row).get_node("Ring")
+		var ring: UnitLayer.Ring = _rig(row).get_node("Ring")
 		assert_float(ring.unit).is_equal_approx(1.75, 0.0001)
-		assert_float(ring.radius).is_equal_approx(want, 0.001)
-		assert_float(ring.scale.x * RING_CENTRE_PX).is_equal_approx(want, 0.001)
-		assert_float(ring.scale.y).is_equal(ring.scale.x)  # One scale: the texture is 2:1.
+		assert_float(ring.radius).is_equal_approx(_ring_want(row, 1.75), 0.001)
 
 
 func test_every_child_of_a_rig_draws_at_the_z_of_the_table_for_every_mix_of_types_and_owners(
@@ -485,4 +473,4 @@ func _ring_want(row: int, unit: float) -> float:
 	var snap: MatchSnapshot = _runner.snapshot
 	var type: int = snap.type_index[row]
 	var sheet: IsoSheetDef = _layer.world_sort.sheet(snap.type_ids[type])
-	return RingSize.semi_px(snap.type_selection_radius[type], sheet, unit)
+	return RingSize.semi_px(sheet, unit)

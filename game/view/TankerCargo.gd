@@ -17,7 +17,7 @@ extends Node2D
 const WIDTH_DP: int = 22  ## The track's outer width, as a vehicle's health bar.
 const HEIGHT_DP: int = 5  ## And height, with the edge.
 const EDGE_DP: int = 1
-const GAP_DP: int = 2  ## Between the lower edge of the selection ring and the track.
+const GAP_DP: int = 2  ## Between the selection mark's south corner and the track.
 const STEPS: int = 8  ## The fill's resolution: the interior width in dp is divided into this.
 
 ## The look: exports of this world-space node like `HealthBarLayer`'s, so a new palette edits them
@@ -66,10 +66,7 @@ static func follow_all(
 		if rig != null and rig.cargo != null:
 			var type: int = snap.type_index[row]
 			var sheet: IsoSheetDef = world_sort.sheet(snap.type_ids[type])
-			var ring: float = (
-				RingSize.semi_px(snap.type_selection_radius[type], sheet, unit)
-				* IsoProjection.GROUND_FLATTEN
-			)
+			var ring: float = RingSize.semi_px(sheet, unit) * IsoProjection.GROUND_FLATTEN
 			rig.cargo.follow(
 				snap.cargo[row], snap.type_harvest[type], unit, ring + GAP_DP * unit + rig.shift.y
 			)

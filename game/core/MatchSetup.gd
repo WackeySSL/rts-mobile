@@ -2,12 +2,13 @@ class_name MatchSetup
 extends RefCounted
 ## Everything a menu start decides about a match (plan P513, ADR 0042): the scenario, the seed, the
 ## local seat and side, the computer opponents with their levels, the starting-credits bonus, the
-## map and the lesson. `apply(runner)` writes the fields of a new MatchRunner before it enters the
-## tree (what `DevRoutes.open_main_with` wrote before); `to_dict` and `from_dict` carry it into the
-## resume file. Not sim state: the sim reads none of it, and the seed only reaches it through the
-## runner's `match_seed` (DetRng streams, never randi/randf).
+## map, the lesson and the mission. `apply(runner)` writes the fields of a new MatchRunner before
+## it enters the tree (what `DevRoutes.open_main_with` wrote before); `to_dict` and `from_dict`
+## carry it into the resume file. Not sim state: the sim reads none of it, and the seed only
+## reaches it through the runner's `match_seed` (DetRng streams, never randi/randf).
 
-const VERSION: int = 1
+## 2 added `mission_id` (P708, ADR 0056 section 13); a version-1 dictionary reads as no mission.
+const VERSION: int = 2
 const KEY_VERSION: String = "version"
 const KEY_SCENARIO: String = "scenario"
 const KEY_SEED: String = "seed"
@@ -19,6 +20,7 @@ const KEY_FIRST: String = "first_opponent"
 const KEY_BONUS: String = "bonus_starting_credits"
 const KEY_MAP: String = "map_id"
 const KEY_LESSON: String = "lesson_id"
+const KEY_MISSION: String = "mission_id"
 ## The bound of every saved int: a corrupt file cannot hold a huge value.
 const LIMIT: int = 1000000000
 ## Only project files load from a saved path (a resume file is data, not a way to reach `user://`).
@@ -44,6 +46,9 @@ var first_opponent: int = MatchRunner.FIRST_OPPONENT
 var bonus_starting_credits: int = 0
 var map_id: StringName = &""
 var lesson_id: StringName = &""
+## The `MissionDef` id of a mission start; a mission, like a lesson, is never resumed (ADR 0056
+## question 10 B) and keeps its seed on a restart.
+var mission_id: StringName = &""
 
 var _scenario: ScenarioDef
 
@@ -77,6 +82,11 @@ func apply(runner: MatchRunner) -> Error:
 	return OK
 
 
+## A lesson or a mission: it restarts with its own seed and is never resumed.
+func restarts_only() -> bool:
+	return lesson_id != &"" or mission_id != &""
+
+
 ## Whether a non-null entry of `opponents` plays `seat` (entry i plays `first_opponent` + i).
 func _is_ai_seat(seat: int) -> bool:
 	var index: int = seat - first_opponent
@@ -102,13 +112,15 @@ func to_dict() -> Dictionary:
 		KEY_BONUS: bonus_starting_credits,
 		KEY_MAP: String(map_id),
 		KEY_LESSON: String(lesson_id),
+		KEY_MISSION: String(mission_id),
 	}
 
 
-## The setup of `data`, or null when it is malformed: not a dictionary, another version, a missing
-## or wrongly typed key, an out-of-range int (the seat and the first opponent against the scenario's
-## players), more levels than opponents, or a path that is not a `res://` scenario, AI def or level
-## ("" or null in a list is a null entry). Whole numbers that came back as floats are accepted.
+## The setup of `data`, or null when it is malformed: not a dictionary, an unknown version, a
+## missing or wrongly typed key, an out-of-range int (the seat and the first opponent against the
+## scenario's players), more levels than opponents, or a path that is not a `res://` scenario, AI
+## def or level ("" or null in a list is a null entry). Whole numbers that came back as floats
+## are accepted. Version 1 has no `mission_id` key and reads as no mission.
 static func from_dict(data: Variant) -> MatchSetup:
 	if not (data is Dictionary):
 		return null
@@ -136,7 +148,9 @@ static func from_dict(data: Variant) -> MatchSetup:
 		_int_in(dict[KEY_FIRST], 1, LIMIT),
 		_int_in(dict[KEY_BONUS], 0, LIMIT),
 	]
-	if numbers.has(-1) or numbers[0] != VERSION:
+	if numbers.has(-1) or numbers[0] < 1 or numbers[0] > VERSION:
+		return null
+	if numbers[0] >= 2 and not dict.get(KEY_MISSION) is String:
 		return null
 	for key: String in [KEY_SCENARIO, KEY_MAP, KEY_LESSON]:
 		if not dict[key] is String:
@@ -159,6 +173,7 @@ static func from_dict(data: Variant) -> MatchSetup:
 	setup.bonus_starting_credits = numbers[5]
 	setup.map_id = StringName(dict[KEY_MAP] as String)
 	setup.lesson_id = StringName(dict[KEY_LESSON] as String)
+	setup.mission_id = StringName(dict.get(KEY_MISSION, "") as String)
 	for path: Variant in dict[KEY_OPPONENTS] as Array:
 		var def: Resource = _load_entry(path)
 		if def == null and not _is_empty(path):

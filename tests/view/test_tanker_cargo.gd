@@ -150,10 +150,7 @@ func test_the_bar_stands_under_the_selection_ring_at_every_zoom() -> void:
 		_camera.zoom = Vector2(zoom, zoom)
 		_layer._process(0.0)
 		var unit: float = UiScale.base_px_per_dp() / zoom
-		var ring_low: float = (
-			RingSize.semi_px(snap.type_selection_radius[type], sheet, unit)
-			* IsoProjection.GROUND_FLATTEN
-		)
+		var ring_low: float = RingSize.semi_px(sheet, unit) * IsoProjection.GROUND_FLATTEN
 		var top: float = _bar(row).position.y
 		assert_float(top).is_greater_equal(ring_low + unit)  # Clear of the ring, with a gap.
 		assert_float(top).is_less_equal(ring_low + 3.0 * unit)
