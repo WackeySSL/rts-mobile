@@ -3,7 +3,6 @@ extends GdUnitTestSuite
 ## fills the room under or beside the shorter cells of a row before a new row starts, never taller
 ## than `layout`'s shelves. The frames keep `layout` (their tests are `test_runtime_atlas.gd`).
 
-const SHADE: int = 140
 const BAND_WIDTH: int = IsoAtlas.PAGE_MAX_PX
 const MAIN_SHELF_ROWS: int = 764  ## The relief and props of main on `layout`'s shelves.
 const MAIN_BAND_ROWS: int = 716  ## The same on `band_layout`'s skyline (B9, measured).
@@ -68,7 +67,7 @@ func test_the_packing_is_the_same_each_time_and_never_taller_than_the_shelves() 
 
 
 func test_the_real_band_does_not_grow_and_the_page_places_it_as_measured() -> void:
-	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(_main_pieces(), SHADE)
+	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(_main_pieces())
 	var cells: Array[Vector2i] = []
 	for key: StringName in band:
 		cells.append(RuntimeAtlas.cell_size(band[key].get_size()))

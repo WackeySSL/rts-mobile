@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## Props in the view (plan P689b, ADR 0055 sections 7, 9 and 10): trees on woods cells and houses
 ## as sorted props of the relief band (lifted on high ground, the A6 fog states, out of the raised
 ## mask), bridge decks and piers in the ground layer (`PropKit` picks them by axis, one variant per
-## whole bridge), the band's cap of 768 rows and the page fit at scale 1.0. The kit is the standard
+## whole bridge), the band's cap of 640 rows and the page fit at scale 1.0. The kit is the standard
 ## one (P689a's real pieces); the maps are crafted here.
 
 const FogRig: GDScript = preload("res://tests/view/support/fog_rig.gd")
@@ -11,10 +11,10 @@ const KIT: String = "res://assets/art/terrain/kit.tres"
 const TERRAIN: String = "res://data/terrain/standard.tres"
 const SHADE: int = 140
 ## The relief band tallest first, without and with the props (P689a's kit, P686b's ramps), on the
-## band's skyline (B9; its shelves took 608 and 764).
-const RELIEF_ROWS: int = 576
-const BAND_ROWS: int = 716
-const PAGE_ROWS: int = 3472  ## CROSS_PAGE_ROWS + BAND_ROWS at scale 1.0.
+## band's skyline (B9), lit only (P742).
+const RELIEF_ROWS: int = 0
+const BAND_ROWS: int = 0
+const PAGE_ROWS: int = 0  ## CROSS_PAGE_ROWS + BAND_ROWS at scale 1.0.
 const CROSS_PAGE_ROWS: int = 2756  ## `test_iso_atlas_budget.gd`'s TODAY_CROSS.
 const PAGE_ROWS_MAX: int = 3584
 ## Woods (`^`) and houses (`H`) on low ground and on a plateau (rows 4 to 7, columns 1 to 6).
@@ -212,8 +212,9 @@ func test_props_take_the_three_fog_states_and_stay_out_of_the_raised_mask() -> v
 		for sprite: Dictionary in _layer.pieces_of(cell):
 			assert_bool(sprite["visible"]).is_true()
 			assert_that(sprite["region_rect"]).is_equal(
-				Rect2(_sort.atlas.wall_region(_key_of(sprite), false))
+				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
+			assert_that(sprite["colour"]).is_equal(Color.WHITE)
 	assert_int(_layer.cover_byte(low)).is_equal(0)  # A7: a prop hides no unit.
 	assert_int(_layer.cover_byte(house)).is_equal(0)
 	assert_int(_layer.cover_byte(high)).is_equal(255)  # The plateau's own cell.
@@ -226,8 +227,9 @@ func test_props_take_the_three_fog_states_and_stay_out_of_the_raised_mask() -> v
 		written += _layer.pieces_of(cell).size()
 		for sprite: Dictionary in _layer.pieces_of(cell):
 			assert_that(sprite["region_rect"]).is_equal(
-				Rect2(_sort.atlas.wall_region(_key_of(sprite), true))
+				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
+			assert_that(sprite["colour"]).is_equal(IsoAtlas.state_colour(true, _sort.wall_shade))
 	assert_int(_layer.write_count() - before).is_equal(written)  # One write per sprite.
 
 
@@ -240,7 +242,7 @@ func test_props_add_no_raised_neighbour_so_no_face_turns_toward_a_wood() -> void
 			assert_str(String(_key_of(sprite))).not_contains("wall_")
 
 
-func test_the_band_holds_every_prop_within_768_rows_and_the_page_fits_at_full_scale() -> void:
+func test_the_band_holds_every_prop_within_640_rows_and_the_page_fits_at_full_scale() -> void:
 	var pieces: Dictionary[StringName, Image] = (
 		(auto_free(WallLayer.new()) as WallLayer).load_pieces(&"")
 	)
@@ -250,9 +252,9 @@ func test_the_band_holds_every_prop_within_768_rows_and_the_page_fits_at_full_sc
 	var relief: Dictionary[StringName, Image] = pieces.duplicate()
 	for key: StringName in PropKit.sorted_keys(_kit):
 		relief.erase(key)
-	assert_int(IsoAtlas.band_rows(IsoAtlas.wall_band(relief, SHADE))).is_equal(RELIEF_ROWS)
-	var rows: int = IsoAtlas.band_rows(IsoAtlas.wall_band(pieces, SHADE))
-	assert_int(IsoAtlas.WALL_BAND_ROWS_MAX).is_equal(768)
+	assert_int(IsoAtlas.band_rows(IsoAtlas.wall_band(relief))).is_equal(RELIEF_ROWS)
+	var rows: int = IsoAtlas.band_rows(IsoAtlas.wall_band(pieces))
+	assert_int(IsoAtlas.WALL_BAND_ROWS_MAX).is_equal(640)
 	assert_int(rows).is_equal(BAND_ROWS)
 	assert_int(rows).is_less_equal(IsoAtlas.WALL_BAND_ROWS_MAX)
 	assert_int(CROSS_PAGE_ROWS + rows).is_equal(PAGE_ROWS)
@@ -410,12 +412,11 @@ func _pier(mask: String) -> StringName:
 	return StringName("bridge/pier/" + mask)
 
 
-## The kit key of the piece a sprite shows, from its region on the lit or dim band.
+## The kit key of the piece a sprite shows, from its region on the band.
 func _key_of(sprite: Dictionary) -> StringName:
 	for key: StringName in _kit.pieces:
-		for dim: bool in [false, true]:
-			if Rect2(_sort.atlas.wall_region(key, dim)) == sprite["region_rect"]:
-				return key
+		if Rect2(_sort.atlas.wall_region(key)) == sprite["region_rect"]:
+			return key
 	return &""
 
 

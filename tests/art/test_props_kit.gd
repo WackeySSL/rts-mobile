@@ -8,10 +8,10 @@ const KIT: String = "res://assets/art/terrain/kit.tres"
 const MANIFEST: String = "res://assets/art/prerender/manifest.tres"
 const SHADE: int = 140
 const OPAQUE: float = 0.95  ## A prop's own texels; its baked shadow is about 0.35.
-const BAND_ROWS_MAX: int = 768  ## ADR 0055 section 9 as raised by P689b.
-## Measured on the band's skyline (B9): the relief 440 and the ten props; shelves took 628.
-const BAND_ROWS_TALLEST_FIRST: int = 580
-const BAND_ROWS_KIT_ORDER: int = 724  ## The kit's own order (P688 alone: 560).
+const BAND_ROWS_MAX: int = 640  ## The lit-only band (P742; 768 with the dim copies).
+## Measured on the band's skyline (B9), lit only (P742): the relief and the ten props.
+const BAND_ROWS_TALLEST_FIRST: int = 0
+const BAND_ROWS_KIT_ORDER: int = 0  ## The kit's own order (P688 alone: 560).
 const GROUND_ROWS_WITHOUT: int = 204  ## 73 ground pieces: 3 rows of 31 cells of 132 x 68.
 const GROUND_ROWS_WITH: int = 204  ## plus the 20 bridge pieces: 93 cells, the same 3 rows.
 const KIT_BYTES_MAX: int = 5 * 1024 * 1024
@@ -295,7 +295,7 @@ func test_the_kit_stays_under_five_megabytes() -> void:
 
 
 ## The relief band with the props on the sorted page: every wall-kind piece and every sorted prop of
-## the kit, each lit and dim. `wall_band` packs tallest first; the kit's own order is the larger.
+## the kit, each lit only (P742). `wall_band` packs tallest first; the kit's own order is larger.
 func test_the_relief_and_props_band_packs_under_the_cap() -> void:
 	var kit: TerrainKitDef = _kit()
 	var pieces: Dictionary[StringName, Image] = {}
@@ -307,12 +307,11 @@ func test_the_relief_and_props_band_packs_under_the_cap() -> void:
 		):
 			pieces[key] = _image(StringName(parts[0]), StringName(parts[1]), parts[2])
 	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 22 + 10)
-	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces, SHADE)
+	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces)
 	var tallest_first: int = IsoAtlas.band_rows(band)
 	var cells: Array[Vector2i] = []
 	for key: StringName in pieces:
-		for _copy: int in 2:  # lit, then dim
-			cells.append(RuntimeAtlas.cell_size(pieces[key].get_size()))
+		cells.append(RuntimeAtlas.cell_size(pieces[key].get_size()))
 	var places: Array[Vector2i] = []
 	var kit_order: int = RuntimeAtlas.layout(cells, IsoAtlas.PAGE_MAX_PX, places).y
 	assert_int(tallest_first).is_between(1, BAND_ROWS_MAX)

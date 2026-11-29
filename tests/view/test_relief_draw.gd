@@ -137,8 +137,9 @@ func test_every_relief_piece_has_the_three_fog_states_and_the_mask_follows() -> 
 		assert_int(_layer.cover_byte(cell)).is_equal(255)
 		for sprite: Dictionary in _layer.pieces_of(cell):
 			assert_that(sprite["region_rect"]).is_equal(
-				Rect2(_sort.atlas.wall_region(_key_of(sprite), false))
+				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
+			assert_that(sprite["colour"]).is_equal(Color.WHITE)
 	FogRig.flip(_runner.snapshot, 1, one, false)
 	_runner.ticked.emit(_runner.snapshot.tick)
 	for cell: int in [high, cliff]:
@@ -146,8 +147,9 @@ func test_every_relief_piece_has_the_three_fog_states_and_the_mask_follows() -> 
 		assert_int(_layer.cover_byte(cell)).is_equal(255)
 		for sprite: Dictionary in _layer.pieces_of(cell):
 			assert_that(sprite["region_rect"]).is_equal(
-				Rect2(_sort.atlas.wall_region(_key_of(sprite), true))
+				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
+			assert_that(sprite["colour"]).is_equal(IsoAtlas.state_colour(true, _sort.wall_shade))
 	assert_int(_layer.cover_byte(0)).is_equal(0)  # Open ground.
 
 
@@ -318,11 +320,10 @@ func _keys_of(cell: int) -> String:
 	return ",".join(names)
 
 
-## The kit key of the piece a sprite shows, found from its region on the lit or dim band.
+## The kit key of the piece a sprite shows, found from its region on the band.
 func _key_of(sprite: Dictionary) -> StringName:
 	var keys: Array[StringName] = WallKit.all_keys(_kit) + WallKit.relief_keys(_kit)
 	for key: StringName in keys:
-		for dim: bool in [false, true]:
-			if Rect2(_sort.atlas.wall_region(key, dim)) == sprite["region_rect"]:
-				return key
+		if Rect2(_sort.atlas.wall_region(key)) == sprite["region_rect"]:
+			return key
 	return &""

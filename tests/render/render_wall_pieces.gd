@@ -126,6 +126,7 @@ func _sprites(layer: WallLayer, sort: WorldSort, cells: int) -> Array[Node2D]:
 			sprite.texture = piece["texture"]
 			sprite.region_enabled = true
 			sprite.region_rect = piece["region_rect"]
+			sprite.modulate = piece["colour"]  # What a Sprite2D did for the dim state (P742).
 			sprite.centered = false
 			sprite.scale = piece["scale"]
 			sprite.offset = piece["offset"]

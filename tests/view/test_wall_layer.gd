@@ -109,15 +109,14 @@ func test_the_three_fog_states_are_baked_copies_switched_by_region_writes() -> v
 	_runner.ticked.emit(_runner.snapshot.tick)
 	assert_int(_layer.state_of(18)).is_equal(WallLayer.State.LIT)
 	var lit: Dictionary = _layer.pieces_of(18)[0]
-	assert_that(lit["region_rect"]).is_equal(Rect2(_sort.atlas.wall_region(_key_of(lit), false)))
+	assert_that(lit["region_rect"]).is_equal(Rect2(_sort.atlas.wall_region(_key_of(lit))))
+	assert_that(lit["colour"]).is_equal(Color.WHITE)
 	FogRig.flip(_runner.snapshot, 1, one, false)
 	_runner.ticked.emit(_runner.snapshot.tick)
 	assert_int(_layer.state_of(18)).is_equal(WallLayer.State.DIM)
 	lit = _layer.pieces_of(18)[0]  # A piece is read, not held: read it again.
-	assert_that(lit["region_rect"]).is_equal(Rect2(_sort.atlas.wall_region(_key_of(lit), true)))
-	assert_that(lit["region_rect"]).is_not_equal(
-		Rect2(_sort.atlas.wall_region(_key_of(lit), false))
-	)
+	assert_that(lit["region_rect"]).is_equal(Rect2(_sort.atlas.wall_region(_key_of(lit))))
+	assert_that(lit["colour"]).is_equal(IsoAtlas.state_colour(true, _sort.wall_shade))
 	assert_bool(lit["visible"]).is_true()
 
 
@@ -217,11 +216,8 @@ func _no_pieces(_look: StringName) -> Dictionary[StringName, Image]:
 ## The kit key of the piece a sprite shows, found from its region on the lit band.
 func _key_of(sprite: Dictionary) -> String:
 	for key: StringName in WallKit.all_keys():
-		var region: Rect2i = _sort.atlas.wall_region(key, false)
+		var region: Rect2i = _sort.atlas.wall_region(key)
 		if Rect2(region) == sprite["region_rect"]:
-			return String(key)
-	for key: StringName in WallKit.all_keys():
-		if Rect2(_sort.atlas.wall_region(key, true)) == sprite["region_rect"]:
 			return String(key)
 	return ""
 
