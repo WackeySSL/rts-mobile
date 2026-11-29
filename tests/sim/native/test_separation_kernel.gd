@@ -39,6 +39,7 @@ const SEPARATION_NAMES: Array[String] = [
 	"WORLD.separation_idle_share",
 	"WORLD.separation_push_max",
 	"WORLD.separation_coincident_divisor",
+	"WORLD.map_symmetry",
 	"WORLD.unit_id",
 	"WORLD.type_index",
 	"WORLD.pos_x",

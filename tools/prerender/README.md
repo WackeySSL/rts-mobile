@@ -54,7 +54,7 @@ vertex leave no pinhole). A ground piece is baked on a canvas with `GROUND_HEADR
 that reaches more than `BLEED_MAX` (3) texels above it is refused. A part named `wall_*` is the whole
 128 x 136 canvas of a raised rock cell, origin (64, 104) (`TerrainKitDef.WALL_CANVAS`, `WALL_ORIGIN`),
 with no baked shadow, refused when it touches the canvas's top row; `cliff` (a face), `tongue` (the
-top's lip over it, the same crest line), `trim` (the flat back edge) and `slope` (a ramp's sloped surface) are its shapes; a `cliff` may change its height along the foot and look inward (a ramp's cheek). A `wall_crest_*` part is cut to the top 48 rows and a `wall_ramp_low_*` part to the bottom 104 (P688; `bake_kit.gd`).
+top's lip over it, the same crest line), `trim` (the flat back edge) and `slope` (a ramp's sloped surface) are its shapes; a `cliff` may change its height along the foot and look inward (a ramp's cheek). A part named `prop_*` (P689a) is a sorted prop: the canvas of its art id (`PROP_CANVAS`: `tree` 160 x 128, `house` 176 x 160), origin (width / 2, height - `PROP_FOOT` 40), its shadow baked in with no diamond fade, refused when art or shadow touches the canvas edge. A `wall_crest_*` part is cut to the top 48 rows and a `wall_ramp_low_*` part to the bottom 104 (P688; `bake_kit.gd`).
 A piece's shadow (what reaches 0.02 tile high, flattened along
 +gx by `ArtShadow.REACH` as `bake_model.gd` does) is laid under it at the shadow band's alpha, so a
 shore's shadow falls beside it; the lit render shades the pieces inside themselves. The

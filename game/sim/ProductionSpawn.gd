@@ -106,7 +106,8 @@ static func exit_tile(world: World, producer: int, move_class: int) -> Vector2i:
 
 ## The walk of `exit_tile` from any tile offset `start` of building row `building`'s footprint (the
 ## exit, or a refinery's dock, already turned to the building's facing): the same ring, the same
-## order, the same `EXIT_SCANNED` counts.
+## order, the same `EXIT_SCANNED` counts. A building that `Buildings.walks_back` walks the ring
+## counter-clockwise from `start`.
 static func tile_from(world: World, building: int, move_class: int, start: Vector2i) -> Vector2i:
 	var type: int = world.type_index[building]
 	var size: Vector2i = Vector2i(world.type_foot_w[type], world.type_foot_h[type])
@@ -121,8 +122,10 @@ static func tile_from(world: World, building: int, move_class: int, start: Vecto
 	var cols: int = world.map_cols
 	var lines: int = world.map_rows
 	var stats: PackedInt32Array = world.stats
+	var back: bool = Buildings.walks_back(world, building)
 	for step: int in length:
-		var tile: Vector2i = ring_tile(origin, size, (first + step) % length)
+		var at: int = (first + length - step) % length if back else (first + step) % length
+		var tile: Vector2i = ring_tile(origin, size, at)
 		if tile.x < 0 or tile.y < 0 or tile.x >= cols or tile.y >= lines:
 			continue
 		stats[World.Stat.EXIT_SCANNED] += 1

@@ -674,6 +674,35 @@ Kobolt unit in the shallows keeps a 32 px greyscale spread of 120 (hue gap to th
 degrees) and a Signal unit on the plateau 133 (hue gap 4 degrees), both over `spread_min` 80.
 P656e writes the scene bands into `same_scene_ground.tres` on that basis.
 
+**Implementation note (P656e, 2026-11-29): how the ground bands are measured, and water.**
+`tools/artgen/same_scene_ground.tres` (`SameSceneGroundBands`, measured by `SameSceneGround`) holds
+the bands; `same_scene.tres` is untouched.
+- **A scene is a shipped map** (Kestrel Flats, Curlew Crags, Heron Fords, Tutorial Basics,
+  Tutorial Drills), drawn in the kit as the ground layers draw it: each cell's base piece
+  (`TerrainKit.base_key`) with its edge piece (`edge_key`: a blend or a shore) over it, at zoom
+  1.0 (64 x 32 px a diamond). Walls, field props and decor are not part of it.
+- **The triad share counts land cells only.** The kit's water lies wholly in the blue route band
+  (saturation 0.49, 100 % of its pixels), so Heron Fords reads 5.7 % with water counted, over
+  Michael's 5 % (question 7). The band stays at 5 % (`triad_share_max`, unchanged) over land, the
+  sand and dirt it was written for; water is listed in `triad_skip`.
+- **Water is judged by readability instead**, the real risk being team blue on water blue: every
+  roster sprite, Facet's blue units included, keeps a 32 px greyscale spread of at least
+  `spread_min` (80) standing on each kit terrain, water added (`terrains`). The spread is taken
+  over the sprite's box with the ground showing round it.
+- The key band is 0 pixels on every kit piece; the density ceiling (30 edges per 100 px²) is
+  judged per scene.
+
+| Scene | Mean saturation (max 0.30) | Land in a triad band (max 5 %) | With water counted | Density (max 30) |
+| --- | --- | --- | --- | --- |
+| kestrel_flats | 0.261 | 0.0 % | 1.7 % | 2.57 |
+| curlew_crags | 0.249 | 0.0 % | 0.0 % | 2.52 |
+| heron_fords | 0.274 | 0.0 % | 5.7 % | 3.33 |
+| tutorial_basics | 0.259 | 0.0 % | 0.4 % | 1.62 |
+| tutorial_drills | 0.259 | 0.0 % | 0.2 % | 1.62 |
+
+Readability on the kit: the lowest spread is `power_plant` on grass, 85; on water the lowest is
+`power_plant`, 100, and Facet's units read 115 (`renew_artillery`) to 184 (`renew_tanker`).
+
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
   - The manifest and budgets (§5, §7).

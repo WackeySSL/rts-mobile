@@ -130,6 +130,8 @@ fades into a mist.
   the chokepoints); map 3 a rocky highland of 56x56 (cliffs and narrow passes, smaller for shorter
   matches). Both use today's terrain tiles (Michael, 2026-11-15; plan rows P550-P553). Rank opens
   map 2 and map 3 (Meta progression).
+- Mission maps are fixed and hand-built (Michael, 2026-11-28; ADR 0056 §12) and live beside the
+  tutorial maps.
 
 ## AI difficulty
 - Easy: slow reactions, weak build order, small attack waves.
@@ -155,6 +157,26 @@ Rewarded ads offer double XP after a match and +500 starting credits for the nex
   (lessons, wins per level, side and map, and four skill feats), beside a progress block (wins
   per map and level, lessons, matches, wins, time). A trophy pays no XP and no cosmetic at launch,
   and no ad is tied to one.
+
+## Missions (Phase 5b, before launch)
+Michael asked for missions that can be completed on 2026-11-29, and the same day for more creative
+missions, for both sides, at launch. Decision: ADR 0056, accepted 2026-11-29. Plan:
+`docs/plans/2026-11-29-missions.md`.
+- A mission is a match on a fixed, hand-built map with its own goals and bonus goals, a briefing,
+  the goals on screen and a result that ticks them off.
+- Goals include building, holding an area, destroying a target or a base, finding and freeing
+  captives and leading them to a pick-up point, finding a hidden object and carrying it home,
+  visiting several points, setting charges, staying unseen, claiming an abandoned vehicle and
+  guarding a convoy that drives itself.
+- The enemy is the computer opponent set up per mission, plus scripted waves and alarms.
+- Two chapters of six missions ship, with different missions, from easy to hard: Ironward's "The
+  Treadline" and Facet's "Still Air". Missions unlock in order within a chapter and give up to three
+  stars (win, all bonus goals, a fast win). The first win of a mission pays XP once (ADR 0045).
+- A mission left halfway starts over; it is not resumed.
+- After a lost mission the player may choose a rewarded "Retry with +500 credits"; that try cannot
+  earn the third star.
+- Text only. Each side's messages are signed by its own commander: proposed Ada Ferrow (Ironward)
+  and Teo Saarel (Facet), for Michael to confirm and Phase 7 to screen.
 
 ## Monetization
 Rules in the `admob-policy` skill: no ads in battle but one banner at the foot of the open pause
@@ -342,7 +364,8 @@ band, a mint ring), never a red cross, crescent or crystal. No passenger fires f
 roof, and no small drone rides on a vehicle: those are other games' looks.
 
 ## Not in version 1
-Online multiplayer, campaign, naval units, map editor.
+Online multiplayer, a full story campaign (chapters beyond the two launch chapters,
+cut-scenes, voices, a world map), naval units, map editor.
 
 ## Targets to validate after launch
 Day-1 retention, median session length and the share of players who accept a rewarded offer,
