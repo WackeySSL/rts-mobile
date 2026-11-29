@@ -192,6 +192,14 @@ Mock-ups: `s-c-hybrid-wide-00`, `-30`, `-85` and `s-c-hybrid-tall-*` show the dr
 - **Rows:** SP1, SP2 and SP3 (below).
 
 ### Decided: C with a plain bar
+**Note (SP1's first variants, 2026-11-29):** Figma AI placed the two camps at the image's edges, not
+in its central third. Under Cover, portrait then loses both sides. Godot's **Keep Width** stretch
+(mode 2) fixes this without a new picture:
+- in landscape it crops like Cover;
+- in portrait it shows the whole width, with the splash colour above and below and the art's edges
+  faded into it.
+Mock-ups: `docs/proof/s17-intro/keyart/` on the proof branch. SP2 uses Keep Width unless the chosen
+picture is regenerated with the camps in the centre.
 Michael chose C without the tank (decision 1). It answers his "full size billede" and his "animation
 der passer med loading bar": the picture gives the first impression, the drift and flicker give life,
 and the plain bar shows the real progress. It has no video decoding and no wait, it becomes A with
