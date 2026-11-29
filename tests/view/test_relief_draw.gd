@@ -13,12 +13,12 @@ const COLS: int = 32
 const ROWS: int = 38
 ## The sandbox's pins: what its map draws. Plateau A 9 x 9 (3, 3)-(11, 11) with a ramp at
 ## (6, 10)-(8, 11), plateau B 9 x 6 (16, 5)-(24, 10) with a ramp at (23, 7)-(24, 9), plateau C
-## (2, 24)-(13, 35) with an 8-wide and a 2-wide ramp and plateau D (16, 24)-(27, 35) with three
+## (2, 24)-(13, 35) with an 8-wide and a 2-wide ramp and plateau D (16, 24)-(27, 35) with four
 ## corner ramps (P686b: `test_ramp_draw.gd` pins the ramps). Ramp cells are `DRAWN_RAMP`.
-const HIGH_CELLS: int = 246
-const CLIFF_CELLS: int = 109
+const HIGH_CELLS: int = 241
+const CLIFF_CELLS: int = 102
 const ROCK_CELLS: int = 5
-const SPRITES: int = 574  ## Relief pieces and 68 ramp cells, one piece each.
+const SPRITES: int = 567  ## Relief pieces and 80 ramp cells, one piece each.
 const ROW_NODES: int = 57  ## Diagonals d = c + r that hold a drawn cell.
 const BAND_ROWS_MAX: int = 640
 

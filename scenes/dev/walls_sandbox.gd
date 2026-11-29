@@ -3,8 +3,8 @@ extends Node
 ## FORCED ON here and nowhere else. `data/maps/walls_sandbox.tres` has a plateau with interior high
 ## cells and a ramp, a cliff into a lake, water behind a second plateau and a rock outcrop; since
 ## P686b also ramps in four directions (A climbs N, B climbs W, C an 8-wide S and a 2-wide E) and
-## the corner ramps n, e and w on plateau D. The corner art (P688c) is not in the kit yet, so the
-## corner squares draw the arm's plain piece (12 counted fallbacks, printed with the shots).
+## the corner ramps n, e, w and s on plateau D. The corner art (P688c) is not in the kit yet, so the
+## corner squares draw the arm's plain piece (16 counted fallbacks, printed with the shots).
 ## Not part of the game.
 ##   godot --path . res://scenes/dev/walls_sandbox.tscn -- --play
 ## Shots (the kit's own pieces, the fog off so every piece is lit):
@@ -25,6 +25,7 @@ const SHOTS: Array[Array] = [
 	["corner-n", Vector2i(26, 34), 2.5],
 	["corner-e", Vector2i(18, 34), 2.5],
 	["corner-w", Vector2i(26, 26), 2.5],
+	["corner-s", Vector2i(17, 25), 2.5],
 ]
 const SETTLE_FRAMES: int = 20
 const LOOK_AT: Vector2i = Vector2i(14, 9)

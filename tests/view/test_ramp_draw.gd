@@ -17,9 +17,9 @@ const S: int = MapRelief.DIR_S
 const W: int = MapRelief.DIR_W
 const STRAIGHT: int = MapRelief.SHAPE_STRAIGHT
 const CORNER: int = MapRelief.SHAPE_CORNER
-## The sandbox's ramp cells: A 3 x 2, B 2 x 3, C 8 x 2 and 2 x 2, D three corners of 12 each.
-const RAMP_CELLS: int = 6 + 6 + 16 + 4 + 36
-const CORNER_SQUARE_CELLS: int = 12
+## The sandbox's ramp cells: A 3 x 2, B 2 x 3, C 8 x 2 and 2 x 2, D four corners of 12 each.
+const RAMP_CELLS: int = 6 + 6 + 16 + 4 + 48
+const CORNER_SQUARE_CELLS: int = 16
 const BAND_ROWS_MAX: int = 640
 ## The fixture corner pieces are tiny, not R5's 128 x 104 and 128 x 136: the band already takes 608
 ## rows with the 22 straight ramps, and the real corner sizes take it to 716, past its 640 (the
@@ -29,15 +29,19 @@ const CORNER_KEYS: Array[String] = [
 	"n_outer",
 	"e_outer",
 	"w_outer",
+	"s_outer",
 	"n_side_ne",
 	"n_side_nw",
 	"e_side_ne",
 	"e_side_se",
 	"w_side_nw",
 	"w_side_sw",
+	"s_side_se",
+	"s_side_sw",
 	"n_inner",
 	"e_inner",
 	"w_inner",
+	"s_inner",
 ]
 
 var _kit: TerrainKitDef
@@ -186,6 +190,21 @@ func _corner_tables() -> Dictionary[int, Dictionary]:
 			Vector2i(3, 2): "se_high_cheek",
 			Vector2i(3, 3): "se_high_plain",
 		},
+		MapRelief.CORNER_SE:
+		{
+			Vector2i(2, 2): "s_outer",
+			Vector2i(3, 3): "s_inner",
+			Vector2i(3, 2): "s_side_sw",
+			Vector2i(2, 3): "s_side_se",
+			Vector2i(4, 2): "sw_low_plain",
+			Vector2i(5, 2): "sw_low_cheek",
+			Vector2i(4, 3): "sw_high_plain",
+			Vector2i(5, 3): "sw_high_plain",
+			Vector2i(2, 4): "se_low_plain",
+			Vector2i(2, 5): "se_low_cheek",
+			Vector2i(3, 4): "se_high_plain",
+			Vector2i(3, 5): "se_high_plain",
+		},
 		MapRelief.CORNER_SW:
 		{
 			Vector2i(5, 2): "w_outer",
@@ -224,40 +243,29 @@ func test_a_corner_square_takes_its_corner_key_by_part_and_arm_cells_their_arms_
 			assert_bool(RampKit.is_fallback(_kit, ramps, 0, cell.x, cell.y)).is_false()
 			seen[mask] = true
 	for part: String in CORNER_KEYS:
-		assert_bool(seen.has(part)).is_true()  # All 12 corner pieces are chosen somewhere.
+		assert_bool(seen.has(part)).is_true()  # All 16 corner pieces are chosen somewhere.
 
 
-func test_an_s_corner_or_a_depth_other_than_two_falls_back_to_the_arms_plain_piece_and_counts(
-) -> void:
-	var south: PackedInt32Array = _ramp(2, 2, 4, 4, MapRelief.CORNER_SE, CORNER, 2)
-	var squares: Dictionary[Vector2i, String] = {
-		Vector2i(2, 2): "sw_low_plain",
-		Vector2i(3, 2): "sw_low_plain",
-		Vector2i(2, 3): "sw_high_plain",
-		Vector2i(3, 3): "sw_high_plain",
-	}
+func test_a_corner_of_depth_three_falls_back_to_the_arms_plain_piece_and_counts() -> void:
+	var deep: PackedInt32Array = _ramp(2, 2, 5, 5, MapRelief.CORNER_SE, CORNER, 3)
 	var count: int = 0
-	for row: int in range(2, 6):
-		for col: int in range(2, 6):
-			if col >= 4 and row >= 4:
+	for row: int in range(2, 7):
+		for col: int in range(2, 7):
+			if col >= 5 and row >= 5:
 				continue  # The notch.
-			var fallback: bool = RampKit.is_fallback(_kit, south, 0, col, row)
+			var square: bool = col < 5 and row < 5
+			var fallback: bool = RampKit.is_fallback(_kit, deep, 0, col, row)
 			count += int(fallback)
-			if squares.has(Vector2i(col, row)):
-				assert_bool(fallback).is_true()
-				assert_str(String(RampKit.piece(_kit, south, 0, col, row))).is_equal(
-					"rock/ramp/" + squares[Vector2i(col, row)]
-				)
-	assert_int(count).is_equal(4)  # One per square cell; the arms draw their own pieces.
-	var deep: PackedInt32Array = _ramp(2, 2, 5, 5, MapRelief.CORNER_NW, CORNER, 3)
-	assert_bool(RampKit.is_fallback(_kit, deep, 0, 6, 6)).is_true()
-	assert_str(String(RampKit.piece(_kit, deep, 0, 6, 6))).is_equal("rock/ramp/ne_low_plain")
-	assert_bool(RampKit.is_fallback(_kit, deep, 0, 2, 6)).is_false()  # An arm cell.
+			assert_bool(fallback).is_equal(square)
+	assert_int(count).is_equal(9)  # One per square cell; the arms draw their own pieces.
+	# The square's substitute is the N/S arm's plain piece of the cell's band.
+	assert_str(String(RampKit.piece(_kit, deep, 0, 2, 2))).is_equal("rock/ramp/sw_low_plain")
+	assert_str(String(RampKit.piece(_kit, deep, 0, 4, 4))).is_equal("rock/ramp/sw_high_plain")
 	# A kit without the straight piece draws nothing for the cell and counts it.
 	var bare: TerrainKitDef = _kit.duplicate()
 	bare.pieces = {}
-	assert_str(String(RampKit.piece(bare, south, 0, 2, 2))).is_equal("")
-	assert_bool(RampKit.is_fallback(bare, south, 0, 2, 2)).is_true()
+	assert_str(String(RampKit.piece(bare, deep, 0, 2, 2))).is_equal("")
+	assert_bool(RampKit.is_fallback(bare, deep, 0, 2, 2)).is_true()
 
 
 func test_the_band_keys_hold_the_straight_and_corner_pieces_the_kit_has() -> void:
@@ -267,7 +275,7 @@ func test_the_band_keys_hold_the_straight_and_corner_pieces_the_kit_has() -> voi
 	for key: StringName in keys:
 		corners += int(String(key).begins_with("rock/ramp_corner/"))
 		straights += int(String(key).begins_with("rock/ramp/"))
-	assert_int(corners).is_equal(12)
+	assert_int(corners).is_equal(16)
 	assert_int(straights).is_equal(22)
 	assert_array(WallKit.relief_keys(load(KIT) as TerrainKitDef)).not_contains(
 		[&"rock/ramp_corner/n_outer"]
@@ -335,24 +343,24 @@ func test_the_standard_kit_without_corner_art_counts_one_fallback_per_square_cel
 			assert_int(_layer.sprites_of(cell).size()).is_equal(1)  # Every cell still draws.
 
 
-func test_a_crafted_s_corner_counts_one_fallback_per_square_cell() -> void:
-	# Plateau A's back corner: box (3, 3)-(6, 6), the notch (5, 5)-(6, 6) high, the square top-left.
+func test_a_crafted_corner_of_depth_three_counts_one_fallback_per_square_cell() -> void:
+	# Plateau A's back corner: box (3, 3)-(7, 7), the notch (6, 6)-(7, 7) high, a 3 x 3 square.
 	var map: MapDef = _map().duplicate()
 	var heights: PackedStringArray = map.heights.duplicate()
-	for row: int in range(3, 7):
+	for row: int in range(3, 8):
 		var text: String = heights[row]
-		for col: int in range(3, 7):
-			if col < 5 or row < 5:
+		for col: int in range(3, 8):
+			if col < 6 or row < 6:
 				text = text.substr(0, col) + "r" + text.substr(col + 1)
 		heights[row] = text
 	map.heights = heights
-	assert_array(map.validate()).is_empty()
 	_make(true, true, map)
-	assert_int(_layer.ramp_fallbacks()).is_equal(4)
-	var squares: Array[int] = [3 * COLS + 3, 3 * COLS + 4, 4 * COLS + 3, 4 * COLS + 4]
-	for cell: int in squares:
-		assert_int(_layer.drawn_at(cell)).is_equal(WallLayer.DRAWN_RAMP)
-		assert_int(_layer.sprites_of(cell).size()).is_equal(1)  # The arm's plain piece.
+	assert_int(_layer.ramp_fallbacks()).is_equal(9)
+	for row: int in range(3, 6):
+		for col: int in range(3, 6):
+			var cell: int = row * COLS + col
+			assert_int(_layer.drawn_at(cell)).is_equal(WallLayer.DRAWN_RAMP)
+			assert_int(_layer.sprites_of(cell).size()).is_equal(1)  # The arm's plain piece.
 
 
 # --- Fog ---
@@ -406,7 +414,7 @@ func _map() -> MapDef:
 	return load(SANDBOX) as MapDef
 
 
-## The standard kit plus the 12 corner keys, each pointing at an existing PNG (the images are
+## The standard kit plus the 16 corner keys, each pointing at an existing PNG (the images are
 ## replaced by `_pieces`): fixture pieces until P688c's art lands.
 func _fixture_kit() -> TerrainKitDef:
 	var kit: TerrainKitDef = (load(KIT) as TerrainKitDef).duplicate()

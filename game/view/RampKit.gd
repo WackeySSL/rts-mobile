@@ -8,12 +8,12 @@ extends RefCounted
 ## the one end column that carries a wall: the max side (south or east) for low, the min side
 ## (north or west) for high and whole.
 ## A corner ramp (R2): its D x D square at the outer corner takes `rock/ramp_corner/<climb>_<part>`
-## (climb n, e, w from `CORNER_NW`, `CORNER_NE`, `CORNER_SW`; part outer, inner and the two side
-## cells named by the arm they continue). The other cells are arm cells: the arm's straight piece,
-## its span by the row along the arm, a cheek only on the arm's far end (the box's end column).
-## A piece the kit lacks (an s corner, a depth other than 2) draws the arm's plain straight piece of
-## the cell's band, and `is_fallback` says so. A one-cell ramp towards the camera has no plain piece
-## on purpose (edge on): that is no fallback and draws nothing.
+## (climb n, e, s, w from `CORNER_NW`, `CORNER_NE`, `CORNER_SE`, `CORNER_SW`; part outer, inner and
+## the two side cells named by the arm they continue). The other cells are arm cells: the arm's
+## straight piece, its span by the row along the arm, a cheek only on the arm's far end (the box's
+## end column). A piece the kit lacks (a depth other than 2 on a hand-made map) draws the arm's
+## plain straight piece of the cell's band, and `is_fallback` says so. A one-cell ramp towards the
+## camera has no plain piece on purpose (edge on): that is no fallback and draws nothing.
 
 const TERRAIN: StringName = &"rock"
 const STRAIGHT: StringName = &"ramp"
