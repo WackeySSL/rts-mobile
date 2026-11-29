@@ -231,7 +231,12 @@ func _tile(cell: Vector2i, mark: StringName, tint: Color, margin: int) -> void:
 	if not region.has_area():
 		return
 	last_marks += 1
-	draw_texture_rect_region(_marks.texture(), quad_rect(cell, margin), Rect2(region), tint)
+	var rect: Rect2 = quad_rect(cell, margin)
+	rect.position.y -= _lift_of(
+		cell.x * World.MILLI_PER_TILE + World.TILE_CENTRE,
+		cell.y * World.MILLI_PER_TILE + World.TILE_CENTRE
+	)
+	draw_texture_rect_region(_marks.texture(), rect, Rect2(region), tint)
 
 
 ## The building's body, its moving element at rest (`BuildingAnims`) and, for a defence, its head,
@@ -240,8 +245,7 @@ func _tile(cell: Vector2i, mark: StringName, tint: Color, margin: int) -> void:
 func _sprite() -> void:
 	if not _region.has_area():
 		return
-	var ground: Vector2i = placement.centre_ground()
-	var centre: Vector2 = IsoProjection.ground_to_px(ground.x, ground.y)
+	var centre: Vector2 = _centre()
 	var fade: Color = Color(1.0, 1.0, 1.0, SPRITE_ALPHA)
 	draw_texture_rect_region(
 		_texture, Rect2(centre - _sprite_origin, _sprite_size), Rect2(_region), fade
@@ -264,8 +268,7 @@ func _glyph() -> void:
 		return
 	var zoom: float = get_canvas_transform().get_scale().x
 	var side: float = GLYPH_DP * _dp_px / zoom
-	var ground: Vector2i = placement.centre_ground()
-	var at: Vector2 = IsoProjection.ground_to_px(ground.x, ground.y) - Vector2.ONE * side * 0.5
+	var at: Vector2 = _centre() - Vector2.ONE * side * 0.5
 	draw_texture_rect(_glyph_art, Rect2(at, Vector2.ONE * side), false, DANGER)
 	last_glyph = _glyph_art
 	last_glyph_px = side * zoom
@@ -278,15 +281,28 @@ func _say_word() -> void:
 	var zoom: float = get_canvas_transform().get_scale().x
 	var size: int = roundi(WORD_DP * _dp_px / zoom)
 	var width: float = font.get_string_size(_word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x
-	var ground: Vector2i = placement.centre_ground()
 	var glyph: float = GLYPH_DP * _dp_px / zoom
-	var at: Vector2 = IsoProjection.ground_to_px(ground.x, ground.y)
+	var at: Vector2 = _centre()
 	at += Vector2(-width * 0.5, glyph * 0.5 + font.get_ascent(size))
 	var edge: int = roundi(WORD_EDGE_DP * _dp_px / zoom)
 	draw_string_outline(font, at, _word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, edge, WORD_EDGE)
 	draw_string(font, at, _word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, WORD_INK)
 	last_word = _word
 	last_word_px = size * zoom
+
+
+## The footprint's centre in world px, lifted onto the plateau or ramp it stands on (ADR 0055
+## section 9), so a site on high ground is drawn where it is placed.
+func _centre() -> Vector2:
+	var ground: Vector2i = placement.centre_ground()
+	var centre: Vector2 = IsoProjection.ground_to_px(ground.x, ground.y)
+	centre.y -= _lift_of(ground.x, ground.y)
+	return centre
+
+
+## The lift, px, of the ground point (`x`, `y`) in milli-tiles; 0 without a sorted world.
+func _lift_of(x: int, y: int) -> int:
+	return world_sort.relief.lift_at(x, y) if world_sort != null else 0
 
 
 func _read_dp() -> void:  # dp changes with the window.
