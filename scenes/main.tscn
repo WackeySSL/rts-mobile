@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://game/view/UnitLayer.gd" id="9_units"]
 [ext_resource type="Script" path="res://game/view/audio/BattleSounds.gd" id="96_battle_sounds"]
 [ext_resource type="Script" path="res://game/view/audio/UiSounds.gd" id="97_ui_sounds"]
+[ext_resource type="Script" path="res://game/view/audio/UnitVoices.gd" id="97_unit_voices"]
 [ext_resource type="Script" path="res://game/view/AirLayer.gd" id="93_air"]
 [ext_resource type="Script" path="res://game/input/PlayerController.gd" id="10_player"]
 [ext_resource type="Script" path="res://game/view/MoveMarkerLayer.gd" id="11_markers"]
@@ -57,12 +58,13 @@
 [ext_resource type="Resource" path="res://assets/art/terrain/kit.tres" id="96_kit"]
 [ext_resource type="Script" path="res://game/view/WallLayer.gd" id="96_walls"]
 
-[node name="Main" type="Node2D" node_paths=PackedStringArray("runner", "map_view", "camera", "ui_sounds", "attack_cues", "build_button", "economy_pill")]
+[node name="Main" type="Node2D" node_paths=PackedStringArray("runner", "map_view", "camera", "ui_sounds", "unit_voices", "attack_cues", "build_button", "economy_pill")]
 script = ExtResource("4_main")
 runner = NodePath("MatchRunner")
 map_view = NodePath("MapView")
 camera = NodePath("Camera")
 ui_sounds = NodePath("UiSounds")
+unit_voices = NodePath("UnitVoices")
 attack_cues = NodePath("Hud/AttackCues")
 build_button = NodePath("Hud/BuildButton")
 economy_pill = NodePath("Hud/EconomyPill")
@@ -214,6 +216,12 @@ runner = NodePath("../MatchRunner")
 
 [node name="UiSounds" type="Node" parent="."]
 script = ExtResource("97_ui_sounds")
+
+[node name="UnitVoices" type="Node" parent="." node_paths=PackedStringArray("controller", "runner", "ui_sounds")]
+script = ExtResource("97_unit_voices")
+controller = NodePath("../PlayerController")
+runner = NodePath("../MatchRunner")
+ui_sounds = NodePath("../UiSounds")
 
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("2_cam")
