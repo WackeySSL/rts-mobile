@@ -5,6 +5,10 @@ extends Resource
 ## `scenarios`, an Array of Dictionaries with `path`, `player_side` and `opponent_side` (faction
 ## ids, "fossil" or "renew"): both sides and their mirrors. The mirror rows are listed for a later
 ## mirror choice and cannot be reached from the screen yet. P550 and P552 add their maps here.
+## Since P695b each id is also a landscape type (ADR 0055 section 13: `kestrel_flats`, `map_2`,
+## `map_3` name the presets in `data/mapgen/`), the titles are the landscape names, and the scenario
+## of a pairing is the template a generated map is put into (`GeneratedMatch`). The ids stay the
+## keys of the trophies, the career stats and the rank unlocks.
 
 const KEY_ID: StringName = &"id"
 const KEY_TITLE: StringName = &"title"

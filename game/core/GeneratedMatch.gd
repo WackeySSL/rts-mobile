@@ -29,6 +29,30 @@ static func problems(spec: MapSpec) -> PackedStringArray:
 	return MapGen.problems(spec, preset)
 
 
+## The spec of a new skirmish on landscape `type` from `map_seed`: this app's generator version
+## and the preset's middle size (the medium one of ADR 0055 question 10). Null when the type has no
+## preset or no size.
+@warning_ignore("integer_division")
+static func default_spec(type: StringName, map_seed: int) -> MapSpec:
+	var preset: MapGenPresetDef = preset_of(type)
+	if preset == null or preset.sizes.is_empty():
+		return null
+	return MapGen.spec_for(map_seed, type, preset.sizes[preset.sizes.size() / 2])
+
+
+## Whether two specs name the same map (both null counts: a fixed map).
+static func same_spec(a: MapSpec, b: MapSpec) -> bool:
+	if a == null or b == null:
+		return a == b
+	return (
+		a.version == b.version
+		and a.map_seed == b.map_seed
+		and a.type == b.type
+		and a.size == b.size
+		and a.players == b.players
+	)
+
+
 ## The preset of landscape type `type`, or null. A type from a replay is untrusted, so only plain
 ## names are looked up.
 static func preset_of(type: StringName) -> MapGenPresetDef:

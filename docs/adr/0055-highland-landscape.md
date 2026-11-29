@@ -724,6 +724,33 @@ P695b.
   spec of another version before anything starts, and refuses a world whose symmetry is not the
   recorded one. P695b may add `MatchSetup.map_spec` and then check it against the replay's.
 
+### Implementation notes (P695b, 2026-11-29)
+The menu and setup half of the generated skirmish.
+- **`MatchSetup` VERSION 3** has `map_spec` (null: a fixed map). `to_dict` writes `map_spec` as `{version,
+  seed, type, size, players}`, empty for none. `from_dict` reads 1, 2 and 3: 1 and 2 have no key (no
+  spec); 3 requires it, empty or well formed. Validated in `from_dict`: every field present, seed
+  0 to 2^31 - 1, size and players in `Replay`'s ranges, type a plain name with a preset
+  (`GeneratedMatch.preset_of`). Not validated there: the generator version and the size against the
+  preset, as in `Replay`; the start (`MapSelect`) and the restore (`Restorer`) refuse them through
+  `GeneratedMatch.problems`, so a stale file reads as another build's file, not as garbage.
+  `apply` sets `runner.map_spec`.
+- **Restart** goes through `from_dict(to_dict())`, so the spec is kept and only the match seed is drawn
+  again: the same map is played again with fresh in-match randomness (question 12).
+- **Resume cross-check.** `ResumeStore` drops a file whose setup spec and replay spec differ, and
+  `Restorer.begin` refuses it (ERR_FILE_CORRUPT) before anything starts (`GeneratedMatch.same_spec`).
+  The symmetry check of P695a stays.
+- **Catalog.** The id of each entry is its landscape type; the scenario of a pairing is the template.
+  The spec is `GeneratedMatch.default_spec(id, map_seed)`: this app's generator version and the
+  preset's middle size (`sizes[sizes.size() / 2]`, 56). `MapSelect` draws one map seed when it opens
+  (the flow's `seed_source`, so outside the sim) and uses it for the preview and for START. Titles
+  are question 9 A: "Open Plains", "River Valley", "Highlands" (the presets' own titles). The ids, so
+  `WIN_GRID`, `CareerStats.wins_grid`, the rank unlocks and the summary's `map_id`, are unchanged; a
+  test pins them. The trophy hints say the landscape names and "landscapes".
+- **Preview.** `MapPreview.texture_for_spec(path, spec)` draws the generated map, kept per map code and
+  template (the side sets the team colours), at most 12 kept; a refused spec shows the template's
+  picture. The code label, the size choice and "New map" are left to P698 (the preview slot has no
+  label spot).
+
 ### Implementation notes (P682, 2026-11-29)
 Settled while building the sight rule; §4 stands, these make it exact.
 - **Where the facts live.** `FogGrid` has no map, so it keeps its own copy of the facts the stamp

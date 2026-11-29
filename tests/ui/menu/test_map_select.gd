@@ -174,9 +174,9 @@ func test_locks_follow_the_rank() -> void:
 	assert_str(String(_screen._map_cards[&"kestrel_flats"].theme_type_variation)).is_equal(
 		"MenuMapCard"
 	)
-	assert_str(_screen._choice_labels[&"map"].text).is_equal("HERON FORDS")
+	assert_str(_screen._choice_labels[&"map"].text).is_equal("RIVER VALLEY")
 	assert_str(_screen._choice_labels[&"side"].text).is_equal("FACET")
-	assert_str(_screen._summary.text).is_equal("FACET · HERON FORDS · HARD")
+	assert_str(_screen._summary.text).is_equal("FACET · RIVER VALLEY · HARD")
 
 
 func test_a_locked_start_sends_nothing() -> void:
@@ -310,9 +310,9 @@ func test_a_refused_start_keeps_the_button_live() -> void:
 
 func test_the_catalog_lists_all_maps_and_pins_their_scenario_files() -> void:
 	assert_array(_catalog.map_ids()).is_equal([&"kestrel_flats", &"map_2", &"map_3"])
-	assert_str(_catalog.title(&"kestrel_flats")).is_equal("Kestrel Flats")
-	assert_str(_catalog.title(&"map_2")).is_equal("Heron Fords")
-	assert_str(_catalog.title(&"map_3")).is_equal("Curlew Crags")
+	assert_str(_catalog.title(&"kestrel_flats")).is_equal("Open Plains")
+	assert_str(_catalog.title(&"map_2")).is_equal("River Valley")
+	assert_str(_catalog.title(&"map_3")).is_equal("Highlands")
 	var stems: Array[String] = [
 		"skirmish_kestrel_flats", "skirmish_heron_fords", "skirmish_curlew_crags"
 	]

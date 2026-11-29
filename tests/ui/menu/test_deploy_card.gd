@@ -120,7 +120,7 @@ func test_it_is_hidden_until_the_signal_and_names_the_map() -> void:
 	assert_bool(_card.is_showing()).is_false()
 	_fake.match_loading.emit(_setup())
 	assert_bool(_card.is_showing()).is_true()
-	assert_str(_card.map_name()).is_equal("KESTREL FLATS")
+	assert_str(_card.map_name()).is_equal("OPEN PLAINS")
 
 
 func test_a_setup_without_a_map_shows_the_card_with_no_name() -> void:

@@ -67,7 +67,7 @@ func test_the_content_equals_progressions_numbers() -> void:
 
 func test_the_next_unlock_names_a_map_an_opponent_then_runs_out() -> void:
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
-	assert_str(_screen._unlock_label.text).is_equal("Heron Fords at rank 2")
+	assert_str(_screen._unlock_label.text).is_equal("River Valley at rank 2")
 	_save.call("set_section", &"progress", {"xp": 100})
 	_progression.emit_signal("xp_changed")
 	assert_str(_screen._unlock_label.text).is_equal("Hard opponent at rank 3")

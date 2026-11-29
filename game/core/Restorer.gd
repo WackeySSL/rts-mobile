@@ -53,12 +53,11 @@ func begin(data: ResumeData, scene: Node) -> Error:
 	var applied: Error = setup.apply(runner)
 	if applied != OK:
 		return applied
-	# The match's map is made again from the replay's spec (MatchSetup has none before P695b); a
-	# spec of another generator version is refused here, before anything is held or started.
-	var spec: MapSpec = data.replay.map_spec
-	if spec != null and not GeneratedMatch.problems(spec).is_empty():
+	# The match's map is made again from the spec; the file's two copies (the setup's and the
+	# replay's) must name the same map, and a spec of another generator version is refused here,
+	# before anything is held or started.
+	if not _spec_ok(data):
 		return ERR_FILE_CORRUPT
-	runner.map_spec = data.replay.map_spec
 	_data = data
 	if not _decode_local():
 		return ERR_INVALID_DATA
@@ -70,6 +69,14 @@ func begin(data: ResumeData, scene: Node) -> Error:
 		return ERR_FILE_CORRUPT  # Another build's data: the log would not play the same.
 	_active = true
 	return OK
+
+
+## Whether the file's setup and replay name the same map and this build can make it.
+func _spec_ok(data: ResumeData) -> bool:
+	var spec: MapSpec = data.replay.map_spec
+	if not GeneratedMatch.same_spec(setup.map_spec, spec):
+		return false
+	return spec == null or GeneratedMatch.problems(spec).is_empty()
 
 
 ## Whether the runner's world is the saved match's: the same defs hash, and a generated map of the
