@@ -6,7 +6,8 @@ extends GdUnitTestSuite
 ## the new section `mission` is the digest that the base commit (before the mission tables and
 ## STATE_FORMAT 9) gave. So no row, rule or run moved: the re-pin of every golden is the header (the
 ## format number) and the `mission` section, and nothing else. `BEFORE` was taken on `origin/main`
-## at 397f96f9 (sections 1 to the last there) and the same run on this tree gives the same digests.
+## at 397f96f9 (sections 1 to the last there), again at 64dc19e9 after T108, and the same run on
+## this tree gives the same digests.
 
 const SEED: int = 42
 const TICKS: int = 600
