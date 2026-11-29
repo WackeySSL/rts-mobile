@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## Every menu screen at the six sizes of ADR 0015 section 6 and at every profile's portrait twin
-## (plan P534, P562): the main menu, the map select, Settings, How to play (the list, a real
+## (plan P534, P562): the main menu, the map select, Settings and its Battle music picker (with 12
+## fixture tracks, plan row M4), How to play (the list, a real
 ## section and a long one), Licences (the list and a long text) and the Tutorial screen (pushed
 ## over the main menu, as MenuRoutes.TUTORIAL does). On each one at each size:
 ## - every button and slider is 48 dp or more in both directions;
@@ -36,6 +37,9 @@ const HOW_LONG_SECTION: StringName = &"how_to_play_long_section"
 const LICENCES_LIST: StringName = &"licences_list"
 const LICENCES_TEXT: StringName = &"licences_text"
 const TUTORIAL: StringName = &"tutorial"
+## Plan row M4: the Battle music picker with 12 fixture tracks (the M3 count).
+const MUSIC_PICKER: StringName = &"music_picker"
+const MusicFixtures: GDScript = preload("res://tests/view/audio/support/music_fixtures.gd")
 ## The profile whose safe width is narrower than the side row: its names wrap. P607 re-pin: the
 ## names IRONWARD and FACET are shorter than DERRICK LEAGUE and LUMEN ACCORD, so the row fits at
 ## every size and none wraps. A later longer name sets it again (the wrap branch below stays).
@@ -142,6 +146,7 @@ func test_the_map_select_fits_at_every_size() -> void:
 
 func test_settings_fits_at_every_size() -> void:
 	await _check_every_size(SETTINGS, false)
+	await _check_every_size(MUSIC_PICKER, false)  # Its 13 rows scroll where they do not fit.
 
 
 func test_the_how_to_play_list_fits_at_every_size() -> void:
@@ -298,7 +303,15 @@ func test_a_store_unavailable_at_open_collapses_the_rows_at_every_size() -> void
 
 func test_turning_the_device_keeps_the_stack_on_every_short_screen() -> void:
 	for kind: StringName in [
-		MAIN, RANK, MAP_SELECT, SETTINGS, HOW_LIST, HOW_REAL_SECTION, LICENCES_LIST, TUTORIAL
+		MAIN,
+		RANK,
+		MAP_SELECT,
+		SETTINGS,
+		MUSIC_PICKER,
+		HOW_LIST,
+		HOW_REAL_SECTION,
+		LICENCES_LIST,
+		TUTORIAL
 	]:
 		await _check_turns(kind, false)
 
@@ -693,6 +706,11 @@ func _make_screen(kind: StringName) -> MenuScreen:
 			if _store != null:
 				settings.ad_service = _store
 			return settings
+		MUSIC_PICKER:
+			var picker: MusicPickerScreen = MusicPickerScreen.new()
+			picker.catalog = MusicFixtures.catalog(12)
+			picker.in_match = func() -> bool: return false
+			return picker
 		HOW_LIST, HOW_REAL_SECTION, HOW_LONG_SECTION:
 			var how: HowToPlayScreen = HowToPlayScreen.new()  # No help: the real data.
 			if kind == HOW_LONG_SECTION:

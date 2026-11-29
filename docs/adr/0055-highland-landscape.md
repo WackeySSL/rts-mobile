@@ -439,7 +439,10 @@ commit on the same branch. `MapGen.VERSION` is 4.
   the check proves it.
 - **Re-roll and fallback.** Attempts share one budget. After `attempts_max` (10), or when the budget
   runs out, the fallback is flat dry ground with starts, ore, woods and hamlets, on a budget of its
-  own. `attempts` and `fallback` are in the result.
+  own. `attempts` and `fallback` are in the result. (B8, 2026-11-29: until then a budget-out
+  returned no map; Highlands 64 at seed 6 spent 2,999,032 visits. It now builds the fallback,
+  `attempts` counts the attempts made before it, and `MapGen.VERSION` is 5. The budget's value is
+  unchanged: question O-Q2.)
 - **Failure rates.** Measured on 120 maps (3 types x both symmetries x 48 and 64 x 10 seeds) on the
   landforms of P693c: 46 passed on the first attempt (38 %), 2 used the fallback (1.7 %), none
   failed, 2.7 attempts on average. The worst case was 2.68 M cell visits against the 3 M budget, so
@@ -692,6 +695,74 @@ maps, every golden, hash and `defs_hash` are unchanged.
   costs; `Harvest._choose` breaks equidistant refineries by lowest id.
 - **`World.map_symmetry` is not hashed** but now steers the scan, the ring walk and the kernel:
   every world loader (the generator, P695's map code) must carry it.
+
+### Implementation notes (P695a, 2026-11-29)
+The generated skirmish's core and sim half; the menus, `MatchSetup.map_spec` and the preview are
+P695b.
+- **`MapCode`** (`game/core/`): `H56-0000-0334Y`-shaped codes: the type letter (K `kestrel_flats`,
+  H `map_2`, C `map_3`) and the size, the seed in 7 Crockford symbols (0 to 2^31 - 1), the generator
+  version (one symbol, 0 to 31) and a check symbol (weighted sum mod 32, so one wrong symbol is
+  caught), grouped 3-4-5. `decode` gives null for a bad shape, check, letter, size (the type's
+  preset sizes) or a seed over the cap; a code of another version parses and `MapGen.problems`
+  refuses it.
+- **`GeneratedMatch`** (`game/core/`): `scenario_for(template, spec)` runs the generator with
+  `DetRng.create(map_seed, STREAM_MAPGEN)` and returns a duplicate of the template with the map, its
+  size, the spawns and the camera moved; the cached template is never touched. Owner 1 stands on
+  `starts[0]`, owner 2 on `starts[1]`. A building spawn (the Headquarters) is centred on its start;
+  any other spawn is moved to the row of the start's 5 x 5 buildable square farthest from the map's
+  middle, from the square's left edge, so it is on checked ground and off the 3 x 3 Headquarters.
+  The fixed template's offsets are not kept: they ran off the map on a start 3 tiles from a corner.
+  A unit block of more than one row, or wider than the square, is refused (none is).
+  `world_for(replay)` rebuilds a world from a replay (fixed or generated).
+- **`MatchRunner.map_spec`** (null = the fixed scenario, unchanged): `start()` generates before
+  `World.from_scenario`; `played_scenario` is the copy the world was made from. A spec that is
+  refused leaves the old match whole.
+- **`Replay.FORMAT` 4** holds `map_version`, `map_seed`, `map_type`, `map_size`, `map_players` and
+  `map_symmetry` beside the scenario path (the template's). A fixed map stores an empty spec.
+  `from_bytes` refuses format 3, a half-empty spec and out-of-range fields; another generator
+  version is not malformed. `Replay.play` returns `PLAY_DEFS_DIFFER` for a world whose
+  `map_symmetry` is not the recorded one, which closes the T108 gap (the symmetry is not hashed).
+- **Resume** carries the spec through the replay in the file, not `MatchSetup` (its version and
+  dictionary are P695b's). The Restorer sets `runner.map_spec` from `data.replay.map_spec`, refuses a
+  spec of another version before anything starts, and refuses a world whose symmetry is not the
+  recorded one. P695b may add `MatchSetup.map_spec` and then check it against the replay's.
+
+### Implementation notes (P695b, 2026-11-29)
+The menu and setup half of the generated skirmish.
+- **`MatchSetup` VERSION 3** has `map_spec` (null: a fixed map). `to_dict` writes `map_spec` as `{version,
+  seed, type, size, players}`, empty for none. `from_dict` reads 1, 2 and 3: 1 and 2 have no key (no
+  spec); 3 requires it, empty or well formed. Validated in `from_dict`: every field present, seed
+  0 to 2^31 - 1, size and players in `Replay`'s ranges, type a plain name with a preset
+  (`GeneratedMatch.preset_of`). Not validated there: the generator version and the size against the
+  preset, as in `Replay`; the start (`MapSelect`) and the restore (`Restorer`) refuse them through
+  `GeneratedMatch.problems`, so a stale file reads as another build's file, not as garbage.
+  `apply` sets `runner.map_spec`.
+- **Restart** goes through `from_dict(to_dict())`, so the spec is kept and only the match seed is drawn
+  again: the same map is played again with fresh in-match randomness (question 12).
+- **Resume cross-check.** `ResumeStore` drops a file whose setup spec and replay spec differ, and
+  `Restorer.begin` refuses it (ERR_FILE_CORRUPT) before anything starts (`GeneratedMatch.same_spec`).
+  The symmetry check of P695a stays.
+- **Catalog.** The id of each entry is its landscape type; the scenario of a pairing is the template.
+  The spec is `GeneratedMatch.default_spec(id, map_seed)`: this app's generator version and the
+  preset's middle size (`sizes[sizes.size() / 2]`, 56). `MapSelect` draws one map seed when it opens
+  (the flow's `seed_source`, so outside the sim) and uses it for the preview and for START. The ids,
+  so `WIN_GRID`, `CareerStats.wins_grid`, the rank unlocks and the summary's `map_id`, are unchanged;
+  a test pins them.
+- **Dormant until P698 (lead, 2026-11-29; Michael, O-Q1 A).** The catalog switch is behind one
+  flag, `GeneratedMatch.skirmish_enabled`, off by default: with it off `MapSelect` draws no map seed,
+  shows today's preview and starts the fixed Kestrel, Heron and Curlew scenarios exactly as before
+  (a test pins it). Players see nothing new: the catalog titles, the trophy hints and the help text
+  are unchanged, because relief is not drawn yet (`walls_enabled` off), the AI is not tuned for
+  generated maps (P697) and the natural outlines (P694c) are not in. **P698 flips the flag** after
+  Michael's phone check, and renames the titles to question 9 A's landscape names ("Open Plains",
+  "River Valley", "Highlands"), the trophy hints ("landscapes") and the help text. No dev-menu toggle:
+  a 15th dev button (grid or level row) breaks the dev menu's no-scroll rule at web_phone_portrait
+  (`test_dev_menu_layout`, about 10 dp of room left), so trying a generated skirmish on the preview
+  needs another route (lead's call).
+- **Preview.** `MapPreview.texture_for_spec(path, spec)` draws the generated map, kept per map code and
+  template (the side sets the team colours), at most 12 kept; a refused spec shows the template's
+  picture. The code label, the size choice and "New map" are left to P698 (the preview slot has no
+  label spot).
 
 ### Implementation notes (P682, 2026-11-29)
 Settled while building the sight rule; §4 stands, these make it exact.
@@ -1348,3 +1419,38 @@ Each had options; A was recommended. Answers from Michael, 2026-11-29, through t
   lever). **Answer: B, all four now.** The kit has 16 corner pieces (R5), the presets'
   `ramp_corner_climbs` is 15 with the s corner as class 2 (R8), and P686b draws it (R6). The page
   holds it under the 768-row band cap that P689b sets for the props.
+
+## Amendment (2026-11-29, P694c): natural outlines
+Michael approved P656g's edge pieces (rock edges with rounded corners and uneven sides, shores
+coloured by the neighbouring terrain) on the condition that the map layout uses them properly.
+The generator's 3 x 3 opening and closing, square raised corners, the diagonal river band and the
+leftover pocket rock still make straight and square outlines. The plan's amendment "natural
+outlines" has the measurements, the pass, the tests and the rows (P694c, P694d). Rule changes:
+
+- **§12's shape rules gain O1-O6**, measured on the cell grid for water, rock and raised ground:
+  straight runs of at most 5 edges, staircases of at most 6 cells, square turns at most 100 per
+  mille, at most 1 square turn on a blob of 12 cells or more, at least 300 turns per 1000 outline
+  edges, and every water, rock and raised cell in one of **37 exact neighbourhood patterns**.
+  Edges at ramp frames and crossings are exempt. The numbers live in `data/mapgen/outline.tres`
+  (`MapOutlineDef`), which the presets reference; no number is a literal in code.
+- **§12's "the shape rules keep every neighbourhood inside the set that has an exact piece" is made
+  exact:** the 37 patterns are base, 4 inner, 16 side and 16 outer neighbourhoods (the kit's 13
+  keys); the other 219 count as kit fallbacks in P696 even where `TerrainKit` substitutes a key.
+- **The outline pass** (`MapOutline`, after the ramps, frames kept) uses no new `DetRandom` draw
+  (it reads the symmetric noise field), visits the canonical half only, never disconnects low
+  ground and never splits a plateau top. O1, O2 and O6 hold by construction, O3-O5 by the preset
+  numbers, proven by the quality suite; what the pass cannot fix is counted as a miss and never
+  refuses a map. `MapGen.VERSION` 5.
+- **Raised corners** (P693b's note: "a `corner_raise` square") become a noise-wobbled quarter disc
+  (`corner_wobble`, preset data).
+- **Pockets** (P694's note: "a passable low cell no start reaches becomes rock"): a filled cell
+  outside the 37 patterns becomes water when it touches water; a pocket enclosed by cliffs alone
+  stays rock.
+- **Budget:** the pass costs at most 2 x (size^2 + 3 x `cells_max`) visits an attempt (15,392 at
+  64 x 64); `visit_budget` stays 3 M. When the budget runs out, the generator builds the fallback
+  recipe, as P694's note already says; the code is fixed to match (a B row before P694c), because
+  today it returns no map (Highlands 64, seed 6).
+- **Hand maps:** the tutorial maps are reshaped to the rules (P694d, exception 30). Kestrel Flats,
+  Heron Fords and Curlew Crags stay as they are and leave the catalog in P698 (§13): Michael
+  answered O-Q1 A on 2026-11-29. The perf maps, `walls_sandbox` and `controls_test` stay fixtures.
+- No Command, no sim state, no kernel and no World golden change in P694c.

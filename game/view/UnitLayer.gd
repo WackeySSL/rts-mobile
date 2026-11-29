@@ -22,9 +22,9 @@ extends Node2D
 ## growing once the pool has warmed up), a new match pools all. The pool is a hidden child of the
 ## layer, so a pooled rig is neither sorted nor drawn, and the tree frees it. A row whose type has a
 ## footprint is a building: no rig (a null in every per-row list), no ring, no pick, no unit bar.
-## A selected unit has a Ring after the Shadow, under the sprites: the 2:1 ground ellipse of its
-## selection radius (`ui/selection_ellipse.svg`). The Shadow draws at z 2 and the Ring at 3, the
-## rest in the sort at 10, a tanker's cargo bar at 30 (ADR 0023 section 2), so all batch. The layer
+## A selected unit has a Ring after the Shadow, under the sprites: L-ticks on a ground diamond, of
+## the sorted page (`RingSize`, UF2). The Shadow draws at z 2 and the Ring at 3, the rest in the
+## sort at 10, a tanker's cargo bar at 30 (ADR 0023 section 2), so all batch. The layer
 ## also keeps, per row, the hp it last saw and the frame clock of the last hp drop
 ## (`hit_time_ms`), which the health bars read together with `is_ringed`.
 ## A tap picks a unit round its lifted centre: the ground point raised by its sheet's
@@ -44,7 +44,6 @@ extends Node2D
 ## Squad poses (P142): the walk cycle and idle frames of a squad's Hull are `SquadPoses`'s, fed from
 ## the per-row walk table `_walk`.
 
-const RING_ART: String = "res://assets/art/svg/ui/selection_ellipse.svg"
 ## The per-row sprites of `_layers`, at PARTS * row + part; the turret is null for a type without.
 const HULL: int = 0
 const TURRET: int = 1
@@ -59,11 +58,7 @@ const CARGO_KIND: int = 1 << (PARTS + 2)  ## And this for a tanker's cargo bar (
 const DIRECTIONS: int = 16  ## Steps of a full turn in a hull's frames (a squad has every other).
 const D_EAST: int = 6  ## The frame `d06` faces grid +x, and each step is 22.5 degrees from it.
 const NO_FRAME: int = -1
-const RING_PAD_MILLI: int = 50  ## The ring clears the selection radius by this much.
-const RING_MIN_DP: float = 18.0
-## The ellipse texture's horizontal centre-line semi-axis in its px (STYLE.md): its vertical one is
-## 36, so one scale gives the 2:1 ground ellipse.
-const RING_TEX_RX_PX: float = 72.0
+const RING_MIN_DP: float = 12.0  ## The smallest selection mark, before `RingSize.DIAMOND_GROW`.
 const NEVER_HIT: int = -1  ## What hit_time_ms answers for a unit whose hp has not dropped.
 ## The life numbers when `life` is unset (ADR 0027 section 8).
 const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
@@ -129,15 +124,27 @@ var _follow_writes: int = 0  ## Overlay follow writes since the last `_write_dam
 var _dp_px: float = UiScale.base_px_per_dp()  ## Base px per dp: start, selection, resize.
 
 
-## The ring texture as a 2:1 ground ellipse (the selection radius, `IsoProjection.ellipse_px`):
-## `radius` is its horizontal semi-axis in world px and the vertical one is half of it. The
-## texture's centre line has RING_TEX_RX_PX, and its strokes are baked, so they scale with the
-## ring. `unit` is the world px of one dp.
+## The selection mark (UF2): the ticks Tick0..3 (east, south, west, north) of a 2:1 ground diamond,
+## made with the Ring, kept through the pool and written by `RingSize.apply`, which keeps the
+## atlas, frame, owner and dressed scales here. `radius` is the diamond's horizontal semi-axis.
 class Ring:
-	extends Sprite2D
+	extends Node2D
+
+	const CORNERS: int = 4
 
 	var radius: float = 0.0
-	var unit: float = 1.0
+	var unit: float = 1.0  ## World px of a dp.
+	var ticks: Array[Sprite2D] = []
+	var dress_scale: Array[Vector2] = [Vector2.ONE, Vector2.ONE, Vector2.ONE, Vector2.ONE]
+	var atlas: IsoAtlas = null
+	var frame: int = -1
+	var owner_id: int = -1
+
+	func _init() -> void:
+		for corner: int in CORNERS:
+			ticks.append(Sprite2D.new())
+			ticks[corner].name = "Tick%d" % corner
+			add_child(ticks[corner])
 
 
 ## What stands in for art that is not on the atlas: the unit's ground ellipse in its owner's colour.
@@ -252,9 +259,8 @@ func count_in(view: Rect2) -> int:
 
 ## Brings the rigs, the hp last seen and the hit times up to `runner.snapshot`, the sync that
 ## the frame, `set_selected`, `unit_screen_position` and `fill_pick_snapshot` start with. Call it
-## once before a loop over `hit_time_ms` and `is_ringed`, which do not sync themselves: they
-## answer for the rows as the last entry point left them, and a synced accessor would cost 150
-## syncs a frame for the bars.
+## once before a loop over `hit_time_ms` and `is_ringed`, which do not sync themselves (they
+## answer as the last entry point left them; a synced accessor would cost 150 syncs a frame).
 func sync_rows() -> void:
 	_sync_rigs()
 
@@ -288,8 +294,7 @@ func is_shown(row: int) -> bool:
 	return UnitPick.is_shown(runner, reveal_enemies, row)
 
 
-## Where unit row `index` is on screen, in base px; a building's row answers where its position,
-## the footprint centre, is.
+## Where unit row `index` is on screen, in base px (a building's row: its footprint centre).
 func unit_screen_position(index: int) -> Vector2:
 	_sync_rigs()
 	return camera.world_to_screen(UnitPick.row_position(self, runner, _rigs, index))
@@ -297,8 +302,7 @@ func unit_screen_position(index: int) -> Vector2:
 
 ## The world px point a tap picks unit `id` at: its rig's place raised by the sheet's centre lift,
 ## the point `UnitPick.fill` gives the Picker (ADR 0048 section 13.3). `Vector2.INF` when this layer
-## shows no rig for it: gone, hidden by the fog, a building, or a flyer (`AirLayer.tap_point`).
-## Allocates nothing.
+## shows no rig for it: gone, fogged, a building or a flyer (`AirLayer.tap_point`). No allocation.
 func tap_point(id: int) -> Vector2:
 	var snap: MatchSnapshot = _sync_rigs()
 	var row: int = snap.index_of(id) if snap != null else -1
@@ -317,8 +321,10 @@ func set_selected(ids: PackedInt32Array) -> void:
 	var snap: MatchSnapshot = _sync_rigs()
 	if snap == null:
 		return
+	var player: int = FogLayer.local_player_of(runner)
 	for row: int in _ringed:
 		_rings[row].visible = false
+		TankerCargo.show_bar((_rigs[row] as Rig).cargo, false)
 	_ringed.clear()
 	for id: int in ids:
 		var row: int = snap.index_of(id)
@@ -328,6 +334,7 @@ func set_selected(ids: PackedInt32Array) -> void:
 			_rings[row] = _new_ring(row)
 		_rings[row].visible = true
 		_ringed.append(row)
+		TankerCargo.show_bar((_rigs[row] as Rig).cargo, snap.owner[row] == player)  # Never an enemy's.
 	_dp_px = UiScale.base_px_per_dp()
 	_refresh_rings(snap)
 
@@ -655,14 +662,12 @@ func _make_rig(kind: int) -> Rig:
 	return rig
 
 
-## The Ring of row `row`, its rig's child after the Shadow and under the sprites, at z 3. A rig
-## makes its Ring once and keeps it through the pool.
+## The Ring of row `row`, its rig's child after the Shadow, at z 3, made once and kept when pooled.
 func _new_ring(row: int) -> Ring:
 	var rig: Rig = _rigs[row] as Rig
 	if rig.ring == null:
 		rig.ring = Ring.new()
 		rig.ring.name = "Ring"
-		rig.ring.texture = load(RING_ART)
 		rig.ring.z_index = WorldSort.Z_RING
 		rig.ring.z_as_relative = false
 		rig.ring.position = rig.shift
@@ -718,11 +723,9 @@ func _refresh_rings(snap: MatchSnapshot) -> void:
 	_ring_zoom = camera.zoom.x
 	var unit: float = _dp_px / _ring_zoom
 	var types: PackedInt32Array = snap.type_index
-	var radii: PackedInt32Array = snap.type_selection_radius
 	for row: int in _ringed:
-		var type: int = types[row]
-		var sheet: IsoSheetDef = world_sort.sheet(snap.type_ids[type])
-		RingSize.apply(_rings[row], RingSize.semi_px(radii[type], sheet, unit), unit)
+		var semi: float = RingSize.semi_px(world_sort.sheet(snap.type_ids[types[row]]), unit)
+		RingSize.apply(_rings[row], semi, unit, world_sort, snap.owner[row])
 
 
 ## The frame index (`d<NN>`) of grid angle `angle` among the `counts` frames of a part: `d06` faces

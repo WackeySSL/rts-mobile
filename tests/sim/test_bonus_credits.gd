@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## The starting-credits bonus as a setup value (plan P512, ADR 0042 section 6): `set_bonus_credits`
 ## adds it to a player's start credits clamped to `bonus_credits_max`, 0 changes nothing, and
-## `Replay` FORMAT 3 records it so a replay of a bonus match reproduces its final hash.
+## `Replay` FORMAT 3 (and 4) records it so a replay of a bonus match reproduces its final hash.
 
 const MatchScript: GDScript = preload("res://tests/sim/support/match_script.gd")
 
@@ -153,7 +153,7 @@ func test_a_replay_bonus_above_the_cap_plays_clamped() -> void:
 
 func test_a_format_2_replay_is_refused() -> void:
 	var data: Dictionary = bytes_to_var(Replay.begin("", 0, 0).to_bytes())
-	assert_int(data["format"]).is_equal(3)
+	assert_int(data["format"]).is_equal(4)
 	assert_object(Replay.from_bytes(var_to_bytes(data))).is_not_null()
 	data["format"] = 2
 	data.erase("bonus_credits")

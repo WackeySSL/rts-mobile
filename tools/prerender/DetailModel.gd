@@ -63,6 +63,8 @@ func problems() -> PackedStringArray:
 			found.append("%s part %d: unknown material %s" % [art_id, index, piece.material])
 		if piece.count < 1:
 			found.append("%s part %d: count under 1" % [art_id, index])
+		if piece.jitter < 0.0 or piece.jitter > 1.0:
+			found.append("%s part %d: jitter %s outside 0 to 1" % [art_id, index, piece.jitter])
 	if art_model != "":
 		found.append_array(_art_problems())
 	return found
