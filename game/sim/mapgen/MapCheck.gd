@@ -207,7 +207,7 @@ static func fields(ground: PackedByteArray, size: int) -> Array[PackedInt32Array
 	for first: int in ground.size():
 		if ground[first] != MapFeatures.ORE or seen[first] == 1:
 			continue
-		var group: PackedInt32Array = PackedInt32Array([first])
+		var group: PackedInt32Array = PackedInt32Array([first])  # alloc-ok
 		seen[first] = 1
 		var at: int = 0
 		while at < group.size():
@@ -232,7 +232,8 @@ static func map_of(r: MapGen.Result, preset: MapGenPresetDef, terrain: TerrainSe
 	made.symmetry = preset.symmetry
 	made.relief = true
 	for y: int in r.rows:
-		made.rows.append(r.ground.slice(y * r.cols, (y + 1) * r.cols).get_string_from_ascii())
+		var row: PackedByteArray = r.ground.slice(y * r.cols, (y + 1) * r.cols)  # alloc-ok
+		made.rows.append(row.get_string_from_ascii())
 		var line: String = ""
 		for x: int in r.cols:
 			line += "0r1"[r.levels[y * r.cols + x]]
