@@ -6,9 +6,9 @@ extends RefCounted
 ## frames, the ground (P116) imported textures. Each source sits in a padded cell: the image with a
 ## GUTTER_PX border that repeats its own edge pixels (a transparent edge repeats transparent
 ## pixels), so linear filtering never samples a neighbour. Cells are packed in rows (shelves) in the
-## order given (`layout`); a band's cells also stack under shorter ones on a shelf (`band_layout`).
-## A region is the image inside its gutter, in texels of the atlas. Built on the main thread, once
-## per match; tests read `image()`, never the texture, which reads stale.
+## order given (`layout`); a band's go on a skyline, where short cells fill the room under shorter
+## ones (`band_layout`). A region is the image inside its gutter, in texels of the atlas. Built on
+## the main thread, once per match; tests read `image()`, never the texture, which reads stale.
 
 const GUTTER_PX: int = 2
 const DEFAULT_WIDTH_PX: int = 1024
@@ -125,61 +125,70 @@ static func layout(cells: Array[Vector2i], width_px: int, places: Array[Vector2i
 	return Vector2i(width, y + shelf)
 
 
-## The band's packing (B9): `layout`'s shelves, but a cell first stacks under the cells of a column
-## (the first cell placed at an x on a shelf) when it is no wider than the column and still fits in
-## the shelf's height, then goes beside the last column of a shelf it is no taller than, and only
-## then opens a shelf; the last shelf grows like `layout`'s. Columns and shelves are tried in the
-## order they were opened: first fit, so the same cells give the same places. Never taller than
-## `layout`: when the stacking would be, `layout`'s places are kept. The padded cells never overlap.
+## The band's packing (B9): a skyline, bottom-left. The cells go in the order given (the band's is
+## tallest first), each at the lowest top it can take along the skyline (the bottom edge of what is
+## placed so far, as steps), the leftmost of equal tops, so a short cell fills the space under or
+## beside the shorter cells of a row before it starts a new one. Pure and with no randomness: the
+## same cells give the same places. Never taller than `layout`: when the skyline would be,
+## `layout`'s shelves are kept. `places` and the result as `layout`'s; no two padded cells overlap.
 static func band_layout(cells: Array[Vector2i], width_px: int, places: Array[Vector2i]) -> Vector2i:
 	var shelf_page: Vector2i = layout(cells, width_px, places)
-	var width: int = shelf_page.x
-	var stacked: Array[Vector2i] = []
-	var shelves: Array[Vector3i] = []  # Each shelf: (top y, height, x where its free end starts).
-	var columns: Array[Vector4i] = []  # Each column: (x, next free y, width, index of its shelf).
+	var skyline: Array[Vector3i] = [Vector3i(0, shelf_page.x, 0)]  # Steps: (x, width, top y).
+	var placed: Array[Vector2i] = []
+	var height: int = 0
 	for cell: Vector2i in cells:
-		var at: int = _stack_under(columns, shelves, cell)
-		if at < 0:
-			at = _open_column(columns, shelves, cell, width)
-		var column: Vector4i = columns[at]
-		stacked.append(Vector2i(column.x, column.y))
-		columns[at].y += cell.y
-	var last: Vector3i = shelves.back() if not shelves.is_empty() else Vector3i.ZERO
-	if last.x + last.y > shelf_page.y:
+		var place: Vector2i = _lowest_place(skyline, cell, shelf_page.x)
+		placed.append(place)
+		_raise(skyline, Rect2i(place, cell))
+		height = maxi(height, place.y + cell.y)
+	if height > shelf_page.y:
 		return shelf_page
-	places.assign(stacked)
-	return Vector2i(width, last.x + last.y)
+	places.assign(placed)
+	return Vector2i(shelf_page.x, height)
 
 
-## The first column `cell` fits under, -1 for none.
-static func _stack_under(columns: Array[Vector4i], shelves: Array[Vector3i], cell: Vector2i) -> int:
-	for index: int in columns.size():
-		var column: Vector4i = columns[index]
-		var shelf: Vector3i = shelves[column.w]
-		if cell.x <= column.z and column.y + cell.y <= shelf.x + shelf.y:
-			return index
-	return -1
-
-
-## A new column for `cell` at the free end of the first shelf that holds it, or on a new shelf.
-static func _open_column(
-	columns: Array[Vector4i], shelves: Array[Vector3i], cell: Vector2i, width: int
-) -> int:
-	var found: int = -1
-	for index: int in shelves.size():
-		var shelf: Vector3i = shelves[index]
-		var last: bool = index == shelves.size() - 1
-		if shelf.z + cell.x <= width and (last or cell.y <= shelf.y):
-			found = index
+## The lowest place on `skyline` for `cell` within `width`, at a step's left edge; leftmost of ties.
+static func _lowest_place(skyline: Array[Vector3i], cell: Vector2i, width: int) -> Vector2i:
+	var best: Vector2i = Vector2i(-1, -1)
+	for index: int in skyline.size():
+		var x: int = skyline[index].x
+		if x + cell.x > width:
 			break
-	if found < 0:
-		var top: int = shelves.back().x + shelves.back().y if not shelves.is_empty() else 0
-		shelves.append(Vector3i(top, 0, 0))
-		found = shelves.size() - 1
-	var into: Vector3i = shelves[found]
-	columns.append(Vector4i(into.z, into.x, cell.x, found))
-	shelves[found] = Vector3i(into.x, maxi(into.y, cell.y), into.z + cell.x)
-	return columns.size() - 1
+		var top: int = 0
+		var step: int = index
+		while step < skyline.size() and skyline[step].x < x + cell.x:
+			top = maxi(top, skyline[step].z)
+			step += 1
+		if best.x < 0 or top < best.y:
+			best = Vector2i(x, top)
+	return best
+
+
+## `skyline` with `cell` (a rect that starts at a step's left edge) on it: the steps it covers are
+## cut to its bottom edge, and steps of the same top that touch are merged.
+static func _raise(skyline: Array[Vector3i], cell: Rect2i) -> void:
+	var raised: Array[Vector3i] = []
+	var placed: bool = false
+	for step: Vector3i in skyline:
+		var step_end: int = step.x + step.y
+		if step_end <= cell.position.x or step.x >= cell.end.x:
+			_add_step(raised, step)
+			continue
+		if not placed:
+			_add_step(raised, Vector3i(cell.position.x, cell.size.x, cell.end.y))
+			placed = true
+		if step_end > cell.end.x:
+			_add_step(raised, Vector3i(cell.end.x, step_end - cell.end.x, step.z))
+	skyline.assign(raised)
+
+
+## `step` at the end of `steps`, merged into the last step when it has the same top and touches it.
+static func _add_step(steps: Array[Vector3i], step: Vector3i) -> void:
+	var last: Vector3i = steps.back() if not steps.is_empty() else Vector3i(0, 0, -1)
+	if last.z == step.z and last.x + last.y == step.x:
+		steps[steps.size() - 1] = Vector3i(last.x, last.y + step.y, last.z)
+	else:
+		steps.append(step)
 
 
 ## The one texture every quad of the atlas is drawn from; null for an atlas of no source.
