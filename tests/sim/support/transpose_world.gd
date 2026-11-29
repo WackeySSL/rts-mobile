@@ -34,7 +34,11 @@ static func heights() -> Array[String]:
 
 
 static func rows() -> Array[String]:
-	return _symmetric(_fill(Maps.grass(SIDE, SIDE), 12, 50, 4, 4, "o"), ".")
+	var grid: Array[String] = _fill(Maps.grass(SIDE, SIDE), 13, 50, 4, 4, "o")
+	# One more cell as near the Headquarters' centre as the field's nearest: a tie, which the base's
+	# canonical order must settle the same way for both seats.
+	grid = _fill(grid, 10, 50, 1, 1, "o")
+	return _symmetric(grid, ".")
 
 
 static func map() -> MapDef:

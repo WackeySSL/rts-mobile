@@ -507,8 +507,9 @@ Settled while building the sim data; the sections above stand, these make them e
   diagonals the rule is equivariant under the transpose. On the anti-diagonal, where the starts
   lie, the half turn ties are EAST and WEST, but the transpose of EAST is SOUTH. A refinery on a
   tie at (16, 45) and its transpose earned 6000 and 8000 in 3000 ticks (33 %), and 14000 and 12850
-  at (10, 51). `Buildings.facing` takes the map's symmetry: on a transpose map the second tie,
-  (-, +), is SOUTH, and the same pairs earn 6000 and 6000, and 14000 and 14500. Half turn maps
+  at (10, 51) (the fixture's first ore layout). `Buildings.facing` takes the map's symmetry: on a
+  transpose map the second tie, (-, +), is SOUTH, and the same pairs earn 6000 and 6000, and 14000
+  and 14500. Half turn maps
   keep the rule bit for bit, so no golden moves and no exception number is used. No rule can be
   equivariant under both symmetries on the anti-diagonal (a half turn adds 2, the transpose maps
   SOUTH to EAST and WEST to NORTH), hence the parameter. `Buildings.facing` now reads

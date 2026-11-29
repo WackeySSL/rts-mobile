@@ -240,7 +240,7 @@ func test_a_transpose_map_is_valid_and_its_own_transpose() -> void:
 	assert_int(world.height.count(MapRelief.HIGH)).is_greater(50)
 	assert_int(world.height.count(MapRelief.RAMP)).is_greater(10)
 	var cells: int = size * size
-	assert_int(world.ore_cell.size()).is_equal(32)
+	assert_int(world.ore_cell.size()).is_equal(34)
 	for row: int in size:
 		for column: int in size:
 			var at: int = row * size + column

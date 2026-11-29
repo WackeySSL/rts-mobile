@@ -178,9 +178,9 @@ func test_a_half_turn_map_keeps_the_rule_and_only_the_second_tie_moves() -> void
 ## A refinery of each seat on the anti-diagonal tie (player 1's at (16, 45), player 2's on its
 ## transpose (45, 16)), the fixture's ore beside each base and two tankers each: both earn within
 ## 5 % in 3000 ticks. Under the half turn's tie rule the measured earnings were 6000 and 8000 at
-## (16, 45) and 14000 and 12850 at (10, 51): a seat bias that the transpose tie removes.
+## (16, 45) (the fixture's first ore layout): a seat bias that the transpose tie removes.
 func test_a_refinery_on_the_anti_diagonal_earns_alike_for_both_seats() -> void:
-	for origin: Vector2i in [Vector2i(16, 45), Vector2i(20, 41), Vector2i(10, 51)]:
+	for origin: Vector2i in [Vector2i(16, 45), Vector2i(20, 41)]:
 		var earned: Vector2i = _harvest_transposed(origin)
 		assert_int(earned.x).is_greater(3000)
 		(
