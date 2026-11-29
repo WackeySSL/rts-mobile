@@ -740,6 +740,23 @@ nothing here runs, and AI behaviour is bit for bit as before.
   included, for catalog ids, `data/maps` and `data/mapgen` names, skirmish scenario names and map
   words; one comment in `AiStall` was reworded.
 
+### Implementation notes (P683b, 2026-11-29)
+The AI climbs after an unseen hit from high ground, and its scout visits ramp tops (§11).
+- **Climb (`AiUnseen._climb`):** fires only when the hit unit stands on LOW ground and a raised cell of
+  a plateau lies within the unit's own weapon reach (`plateau_near` with the reach rounded up to
+  tiles); the squad goes to the best mouth's top tile. Units on a ramp or high ground, flat maps and
+  plateaus with no mouth fall through to the plain shift. Only the squad shift climbs, and only the
+  hit unit's row picks the plateau, so with several hit units the first decides.
+- **Scout (`AiIntel._next_top`):** before the sector waypoints, the nearest unexplored ramp top (by
+  squared tile distance from the scout, the lower ramp on a tie). `AiMemory.top_picked[ramp]` keeps
+  the tick of the pick (sized lazily to `ramp_count()`); a ramp is skipped while its pick is at or
+  after `scout_trip_tick`, so each top is picked once a trip. A top counts as visited once
+  `is_explored` (a unit on a ramp or above sees up). A leg `_go` refuses marks nothing and does not
+  advance `scout_waypoint`, so it retries on the next think.
+- Flat maps are unchanged: both paths are guarded by `memory.relief_on()`.
+- Not measured in a session: balance and the `WATCH ai think` p95 (`_next_top` loops over ramps only
+  while the scout picks a waypoint); CI's perf report covers the p95.
+
 ### Implementation notes (P685b, 2026-11-29)
 The view side of corner ramps (amendment R4). Straight ramps draw and lift bit for bit as before.
 - **The index.** `Relief.ramp_index(ramps, cols, rows)` gives the ramp number per cell (-1 none),
