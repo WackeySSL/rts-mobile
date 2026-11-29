@@ -9,6 +9,8 @@ namespace fog {
 namespace {
 
 constexpr int64_t MILLI_PER_TILE = 1000; // World.MILLI_PER_TILE (FogGrid.MILLI_PER_TILE)
+constexpr int64_t HEIGHT_LOW = 0; // MapRelief.LOW
+constexpr int64_t HEIGHT_HIGH = 2; // MapRelief.HIGH (CLIFF, 3, is above it)
 
 // GDScript's clampi: the lower bound is tested first, as in Godot's CLAMP.
 int64_t clamp(int64_t value, int64_t low, int64_t high) {
@@ -69,12 +71,17 @@ void stamp(Grid &grid, int64_t player, int64_t cell, int64_t mask, int64_t delta
 	int64_t used = grid.dirty_count.get(block);
 	bool flipped = false;
 	bool overflowed = false;
+	// FogGrid.stamp's `blind`: a walker on a LOW cell does not see the raised cells.
+	const bool blind = grid.raised > 0 && grid.mask_flies.get(mask) == 0 && grid.height.get(cell) == HEIGHT_LOW;
 	for (int64_t y = larger(centre_y - radius, 0); y <= last_y; y++) {
 		const int64_t reach = grid.mask_half.get(spans + y);
 		const int64_t row_at = y * width;
 		const int64_t last_x = smaller(centre_x + reach, width - 1);
 		for (int64_t x = larger(centre_x - reach, 0); x <= last_x; x++) {
 			const int64_t at = row_at + x;
+			if (blind && grid.height.get(at) >= HEIGHT_HIGH) {
+				continue;
+			}
 			const int64_t before = grid.visible.get(base + at);
 			const int64_t after = before + delta;
 			grid.visible.set(base + at, after);

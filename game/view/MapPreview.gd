@@ -2,8 +2,9 @@ class_name MapPreview
 extends RefCounted
 ## The map select's picture of a map (P666b), built from the scenario's data alone, with no sim: a
 ## top-down image of the map's terrain cells in the minimap's colours (`TerrainPalette`, the table
-## behind `MapView.colors`), and each player's start (its first spawn) marked in the team colour
-## of the scenario's `team_triads`. Presentation only: it reads a `ScenarioDef` and never touches
+## behind `MapView.colors`; high ground lighter and cliffs darker, from the map's `heights`), and
+## each player's start (its first spawn) marked in the team colour of the scenario's
+## `team_triads`. Presentation only: it reads a `ScenarioDef` and never touches
 ## `game/sim` state. Marks differ in shape as well as colour (touch-ui-rules: never colour alone):
 ## player 1 is a square, every other player a plus, both with a one-cell ink outline.
 ## One picture is built per scenario file and kept (`texture_for`), so switching maps is instant.
@@ -65,10 +66,18 @@ static func build(scenario: ScenarioDef) -> Image:
 	var image: Image = Image.create(
 		size.x * PX_PER_CELL, size.y * PX_PER_CELL, false, Image.FORMAT_RGBA8
 	)
+	# No World here: the levels come from the map's data, as the sim derives them (`MapRelief`).
+	var height: PackedByteArray = (
+		MapRelief.derive(MapRelief.levels(map), size.x, size.y)
+		if not map.heights.is_empty()
+		else PackedByteArray()
+	)
 	for y: int in size.y:
 		var row: String = map.rows[y]
 		for x: int in mini(row.length(), size.x):
 			var colour: Color = by_symbol.get(row[x], TerrainPalette.MISSING)
+			if not height.is_empty():
+				colour = TerrainPalette.shade(colour, height[y * size.x + x])
 			image.fill_rect(
 				Rect2i(x * PX_PER_CELL, y * PX_PER_CELL, PX_PER_CELL, PX_PER_CELL), colour
 			)

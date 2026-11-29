@@ -117,6 +117,7 @@ func test_copied_and_not_copied_split_the_world_shape_lists_exactly_once() -> vo
 				&"ramp_width_min",
 				&"ramp_width_max",
 				&"ramp_length_max",
+				&"ramp_corner_depth_min",
 			]
 		)
 	)
@@ -601,6 +602,7 @@ func test_the_height_layer_and_the_ramp_rules_are_copied() -> void:
 				snap.ramp_width_min,
 				snap.ramp_width_max,
 				snap.ramp_length_max,
+				snap.ramp_corner_depth_min,
 			]
 		)
 		. is_equal(
@@ -609,6 +611,7 @@ func test_the_height_layer_and_the_ramp_rules_are_copied() -> void:
 				_world.ramp_width_min,
 				_world.ramp_width_max,
 				_world.ramp_length_max,
+				_world.ramp_corner_depth_min,
 			]
 		)
 	)

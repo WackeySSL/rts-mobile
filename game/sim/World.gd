@@ -255,6 +255,7 @@ var ramp_clearance_tiles: int = 0
 var ramp_width_min: int = 0
 var ramp_width_max: int = 0
 var ramp_length_max: int = 0
+var ramp_corner_depth_min: int = 0
 
 ## Per type. The index is the order of first appearance in the scenario's spawns, then its roster.
 ## The ranges named on these tables and the weapon tables hold for data that passes test_defs_data;
@@ -401,7 +402,8 @@ var terrain_buildable: PackedByteArray = PackedByteArray()
 ## class, also after `set_terrain`.
 var height: PackedByteArray = PackedByteArray()
 ## The map's symmetry (`MapRelief.SYM_HALF_TURN` or `SYM_TRANSPOSE`, ADR 0055 section 8), copied
-## from `MapDef.symmetry` for `PlayerView`. Static map data, not in the state hash.
+## from `MapDef.symmetry` for `PlayerView` and for the second anti-diagonal tie of
+## `Buildings.facing` (P684). Static map data of the scenario, not in the state hash.
 var map_symmetry: int = 0
 ## The cells of the ore terrain (`ORE_ID`), ascending, listed at load. `set_terrain` does not touch
 ## it: a cell is an ore cell for the whole match.

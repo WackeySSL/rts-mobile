@@ -5,7 +5,7 @@
 // World.remove_dead's unstamp and World.prepare's initial stamp stay GDScript. A row that is blacked out while `blackout_sight_cut` is 1 wants cell -1
 // (ADR 0047 section 2). The rules are core/fog.h's, a mirror of
 // FogUpdate.gd and FogGrid.gd; this file borrows the arrays once on entry and adds the count on exit.
-// Twin: game/sim/FogUpdate.gd (run). Tests: tests/sim/test_fog.gd, test_fog_edges.gd and test_fog_grid.gd under both
+// The sight rule (ADR 0055 section 4, P682) reads the FogGrid's `height`, `raised` and `mask_flies`. Twin: game/sim/FogUpdate.gd (run). Tests: tests/sim/test_fog.gd, test_fog_edges.gd and test_fog_grid.gd under both
 // implementations and tests/sim/native/test_fog_kernel.gd; lockstep (P46n2): tests/sim/native/test_fog_lockstep.gd,
 // test_fog_lockstep_cases.gd, test_fog_lockstep_random.gd and test_fog_lockstep_blackout.gd (the vision cut, P573). MIT.
 #include "sim_kernels.h"
@@ -44,6 +44,8 @@ void SimKernels::fog(Object *world) const {
 	const Borrowed<const int32_t> mask_start = access.read_i32(fog_grid, ID_FOG_mask_start);
 	const Borrowed<const int32_t> mask_radius = access.read_i32(fog_grid, ID_FOG_mask_radius);
 	const Borrowed<const int32_t> mask_half = access.read_i32(fog_grid, ID_FOG_mask_half);
+	const Borrowed<const uint8_t> mask_flies = access.read_bytes(fog_grid, ID_FOG_mask_flies);
+	const Borrowed<const uint8_t> height = access.read_bytes(fog_grid, ID_FOG_height);
 	const Borrowed<int32_t> fog_cell = access.write_i32(world, ID_WORLD_fog_cell);
 	Borrowed<int32_t> stats = access.write_i32(world, ID_WORLD_stats);
 	const Borrowed<int32_t> visible = access.write_i32(fog_grid, ID_FOG_visible);
@@ -70,6 +72,9 @@ void SimKernels::fog(Object *world) const {
 	grid.mask_start = mask_start.view;
 	grid.mask_radius = mask_radius.view;
 	grid.mask_half = mask_half.view;
+	grid.mask_flies = mask_flies.view;
+	grid.height = height.view;
+	grid.raised = access.int_in(fog_grid, ID_FOG_raised);
 	fog::Rows rows;
 	rows.count = unit_id.view.size();
 	rows.owner = owner.view;

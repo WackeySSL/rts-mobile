@@ -119,7 +119,9 @@ func _shift(army: AiArmy, view: PlayerView, memory: AiMemory, out: Array[Command
 	if not memory.has_base_estimate():
 		if memory.home_x == AiMemory.NONE:
 			return true
-		base = AiMemory.mirror(Vector2i(memory.home_x, memory.home_y), view.map_cols, view.map_rows)
+		base = AiMemory.mirror(
+			Vector2i(memory.home_x, memory.home_y), view.map_cols, view.map_rows, view.map_symmetry
+		)
 	if goal.x == AiMemory.NONE or shift_tiles == 0:
 		return true
 	var along: Vector2i = base - goal
