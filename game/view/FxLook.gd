@@ -6,6 +6,8 @@ extends RefCounted
 ## fire, glow and blasts with the shaders. View only: the rings, births and timing are unchanged.
 
 static var route: String = "before"
+## Fire on the buildings' broken parts (`FxPoints`) instead of the sheets' damage points.
+static var broken: bool = false
 
 
 static func shaders() -> bool:

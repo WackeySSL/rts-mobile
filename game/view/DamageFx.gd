@@ -291,10 +291,44 @@ func emit(
 		if points > 0:
 			if buildings.is_shown(row):
 				var centre: Vector2 = IsoProjection.ground_to_px(snap.pos_x[row], snap.pos_y[row])
-				_burn(ids[row], centre, first, points, stage, life, view, snap.tick)
+				var moved: PackedVector2Array = FxPoints.points(snap.type_ids[type], stage)
+				if not moved.is_empty():  # SPIKE (FX1): on the broken parts.
+					_burn_broken(ids[row], centre, moved, stage, life, view, snap.tick)
+				else:
+					_burn(ids[row], centre, first, points, stage, life, view, snap.tick)
 		elif units.is_shown(row):
 			_drive(snap, row, type, stage, life, view, world_to_local, units)
 	_craters(snap, life, view, buildings, local)
+
+
+# SPIKE (FX1): a building burning at `moved` (world px from `centre`), its broken parts: a small
+# flame at each, its glow and soot on the host, smoke (SKADET) or soot (KRITISK) from its tip.
+func _burn_broken(
+	id: int,
+	centre: Vector2,
+	moved: PackedVector2Array,
+	stage: int,
+	life: LifeSettings,
+	view: Rect2,
+	tick: int
+) -> void:
+	var tip: Vector2 = Vector2(0.0, FxPaint.smoke_lift(1.0))
+	for k: int in moved.size():
+		var spot: Vector2 = centre + moved[k]
+		if not view.has_point(spot):
+			continue
+		var kinds: int = k * 8
+		_cloud(Style.SMOKE if stage == 1 else Style.SOOT, id, spot - tip, tick, kinds)
+		_flame(
+			Style.FIRE,
+			Style.GLOW_WEAK if stage == 1 else Style.GLOW_STRONG,
+			id,
+			spot,
+			tick,
+			kinds + 1
+		)
+		if stage == 2 and not life.reduced:
+			_cloud(Style.SPARK, id, spot, tick, kinds + 2)
 
 
 # A building: the burning points of its stage.
