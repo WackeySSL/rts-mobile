@@ -55,6 +55,26 @@ extends Resource
 @export var ramp_corner_arm_max: int = 5
 @export var ramp_corner_climbs: int = 7
 
+## Features and validation (P694). Re-rolls before the fallback recipe; the start tile's inset from
+## its corner and the reach of the buildable square round it (`2 * reach + 1` tiles wide).
+@export var attempts_max: int = 10
+@export var start_inset: int = 3
+@export var build_reach: int = 2
+## River crossings: bridges and fords (`bridge_width` rows or columns, `crossing_gap` apart).
+@export var bridge_count: int = 0
+@export var ford_count: int = 0
+@export var bridge_width: int = 3
+@export var crossing_gap: int = 6
+## Ore fields per seat: safe ones within `ore_safe_dist` of its start (ground distance, 10 per
+## tile), contested ones out to `ore_far_dist`; each field is `ore_w` by `ore_h` tiles.
+@export var ore_safe: int = 2
+@export var ore_contested: int = 1
+@export var ore_w: int = 3
+@export var ore_h: int = 3
+@export var ore_safe_dist: int = 260
+@export var ore_far_dist: int = 520
+@export var ore_tries: int = 100
+
 
 ## One text per problem, empty when the preset is usable. Runs at load time (`# alloc-ok`).
 func problems() -> PackedStringArray:
@@ -78,6 +98,7 @@ func problems() -> PackedStringArray:
 		out.append("visit_budget is below 1")
 	out.append_array(_landform_problems())
 	out.append_array(_ramp_problems())
+	out.append_array(_feature_problems())
 	return out
 
 
@@ -123,4 +144,23 @@ func _ramp_problems() -> PackedStringArray:
 		out.append("ramp_corner_arm_max is above the rules' ramp_width_max")
 	if ramp_corner_percent > 0 and ramp_corner_climbs == 0:
 		out.append("corner ramps are wanted but no corner may climb")
+	return out
+
+
+func _feature_problems() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var spans: Dictionary[String, Vector3i] = {
+		"attempts_max": Vector3i(attempts_max, 1, 32),
+		"start_inset": Vector3i(start_inset, build_reach + 1, 8),
+		"build_reach": Vector3i(build_reach, 1, 4),
+		"bridge_width": Vector3i(bridge_width, 2, 4),
+		"ore_w": Vector3i(ore_w, 1, 6),
+		"ore_h": Vector3i(ore_h, 1, 6),
+		"ore_far_dist": Vector3i(ore_far_dist, ore_safe_dist, 4000),
+		"ore_tries": Vector3i(ore_tries, 1, 400),
+	}
+	for key: String in spans:
+		var span: Vector3i = spans[key]
+		if span.x < span.y or span.x > span.z:
+			out.append("%s is outside %d..%d" % [key, span.y, span.z])  # alloc-ok
 	return out

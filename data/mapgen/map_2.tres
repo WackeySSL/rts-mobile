@@ -31,3 +31,5 @@ ramp_corner_percent = 25
 ramp_corner_arm_min = 3
 ramp_corner_arm_max = 6
 ramp_corner_climbs = 7
+bridge_count = 2
+ford_count = 1
