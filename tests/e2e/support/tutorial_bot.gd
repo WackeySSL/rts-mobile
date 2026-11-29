@@ -105,7 +105,9 @@ var _missing: Array[String] = []
 var _ringless: Array[String] = []
 var _contact: int = -1
 var _ring_noted: bool = false
-## The tile step of a selection the bot tapped, to be seen passed on the next look.
+## The tile step of a selection the bot tapped, to be seen passed on the next look: `_step` runs
+## `_director.advance()` before every `_move`, so the director has looked at the tap by then (the
+## selection is set at once by `handle_gesture`).
 var _pending_tile: TutorialLeadInDef = null
 var _unit_tapped: Object = null  ## The beat or lead-in step whose unit was tapped (once).
 var _unit_tick: int = 0

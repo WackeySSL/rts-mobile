@@ -21,6 +21,7 @@ var crater_texture: Texture2D = null  ## Null: no crater art, so `add_crater` dr
 
 var _shadows: Node2D = Node2D.new()
 var _craters: Node2D = Node2D.new()
+var _lifted: Node2D = null  ## The lifted craters' node in the sorted world (`add_crater`).
 
 
 func _init() -> void:
@@ -45,7 +46,8 @@ func add_shadow(shadow: Sprite2D) -> void:
 
 ## Gives `shadow` up and frees it.
 func remove_shadow(shadow: Sprite2D) -> void:
-	_shadows.remove_child(shadow)
+	if shadow.get_parent() == _shadows:  # A lifted building's shadow is its node's child.
+		_shadows.remove_child(shadow)
 	shadow.queue_free()
 
 
@@ -55,8 +57,11 @@ func shadow_count() -> int:
 
 
 ## Leaves a crater of ground radius `radius_milli` at the world px `at`; false, with nothing drawn,
-## when there is no crater texture.
-func add_crater(at: Vector2, radius_milli: int) -> bool:
+## when there is no crater texture. A crater on relief (`lift` px above the flat ground, with the
+## sorted world `world`) lies on the plateau top, in the sorted world (P687b): its picture at `at`,
+## its sort point at the front of its ground circle plus half a diamond and `Relief.pad_px`, so it
+## is drawn after every top it covers and before the low ground in front of the cliff.
+func add_crater(at: Vector2, radius_milli: int, lift: int = 0, world: Node2D = null) -> bool:
 	if crater_texture == null:
 		return false
 	var crater: Sprite2D = Sprite2D.new()
@@ -64,17 +69,51 @@ func add_crater(at: Vector2, radius_milli: int) -> bool:
 	crater.texture = crater_texture
 	crater.position = at
 	crater.scale = Vector2.ONE * (float(radius_milli) / CRATER_ART_RADIUS_MILLI)
-	_craters.add_child(crater)
+	if lift <= 0 or world == null:
+		_craters.add_child(crater)
+		return true
+	var key: float = (
+		float(lift + Relief.pad_px(lift))
+		+ IsoProjection.ellipse_px(radius_milli).y
+		+ IsoProjection.HALF_H
+	)
+	crater.position.y += key
+	crater.offset.y = -key / crater.scale.y
+	_lifted_holder(world).add_child(crater)
 	return true
 
 
-## The craters the layer holds.
+## The y-sorted node in `world` that holds the lifted craters, made on first use.
+func _lifted_holder(world: Node2D) -> Node2D:
+	if _lifted == null or not is_instance_valid(_lifted) or _lifted.get_parent() != world:
+		_lifted = Node2D.new()
+		_lifted.name = "LiftedCraters"
+		_lifted.y_sort_enabled = true
+		world.add_child(_lifted)
+	return _lifted
+
+
+## The craters the layer holds, lifted ones included.
 func crater_count() -> int:
-	return _craters.get_child_count()
+	return _craters.get_child_count() + lifted_crater_count()
+
+
+## The craters on relief, in the sorted world.
+func lifted_crater_count() -> int:
+	return _lifted.get_child_count() if _lifted != null and is_instance_valid(_lifted) else 0
+
+
+## The lifted crater `index` (`lifted_crater_count`).
+func lifted_crater(index: int) -> Sprite2D:
+	return _lifted.get_child(index) as Sprite2D
 
 
 ## Forgets every shadow and crater (a new match).
 func clear() -> void:
+	if _lifted != null and is_instance_valid(_lifted):
+		for child: Node in _lifted.get_children():
+			_lifted.remove_child(child)
+			child.queue_free()
 	for node: Node2D in [_shadows, _craters]:
 		for child: Node in node.get_children():
 			node.remove_child(child)
