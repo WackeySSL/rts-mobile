@@ -38,7 +38,9 @@ Amends by dated notes (the accepted texts stay):
 1. **Splash: C, the hybrid, with a normal loading bar and no tank.** "C: Hybrid, men loading bare
    skal være en normal loading bar, ingen tank" (C, hybrid, but the loading bar must be a normal
    loading bar, no tank).
-2. **Splash picture:** a new Figma AI key art, with three variants to pick from. The same picture
+2. **Splash picture:** a new Figma AI key art, with three variants to pick from; Michael picked
+   **dawn** (ka3, 20:15Z). The portrait fit is Keep Width with ka3, or Cover with one centred
+   regeneration (ka3b); Michael confirms which. The same picture
    becomes the main menu backdrop.
 3. **Intro: A, an animated sequence**, made with ElevenLabs Image & Video ("Ja, prøv
    ElevenLabs-video", yes, try ElevenLabs video). Figma AI is the fallback. It plays on the first
@@ -212,7 +214,16 @@ in-match video.
 - Never a Voice Library voice, a clone, or a sound-alike of an actor, a real person or a game's
   narrator.
 - Michael picks from the Voice Design previews.
-- Five lines (the plan's section 3), approved as text before any generation, then heard one by one.
+- Five lines, **approved by Michael on 2026-11-29 (20:15Z) and locked**; any change needs his yes:
+  1. "High above the valleys runs the Treadline: a worn strip of highland, and under it, the deep
+     fields."
+  2. "Ironward came for the oil and the gas. Their old wells are running dry, and the deep fields
+     are all they have left."
+  3. "Facet came with the wind and the sun. Their turbines turn on every ridge, and the grid lives
+     on them."
+  4. "Now the turbines stand still, the drills come closer, and neither side will turn back."
+  5. "Oil and gas against wind and sun. Choose your side."
+  Michael hears each generated line before it is kept.
 - The captions are the same text, through `tr()`.
 
 ### 6. The promo and the shorts: the Play policy guard

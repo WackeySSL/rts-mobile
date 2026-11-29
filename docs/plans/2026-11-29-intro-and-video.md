@@ -20,7 +20,8 @@ lines), which ADR 0058 amends.
    loading bare skal være en normal loading bar, ingen tank". Key art, a slow drift of about 2 %, a
    flare flicker and a plain bar that fills with the real load progress. With Reduced effects on it
    is the still picture (A).
-2. **Splash picture: a new Figma AI key art** with both sides and the Treadline between them,
+2. **Splash picture: a new Figma AI key art**, **dawn** (variant ka3, picked at 20:15Z), with both
+   sides and the Treadline between them,
    composed for the centre safe square. Michael picks from 3 variants. The same picture becomes the
    main menu's backdrop, so the open-out into the menu is seamless. ADR 0051's rules apply.
 3. **Story intro: A, an animated sequence**, made with **ElevenLabs Image & Video**
@@ -200,8 +201,11 @@ in its central third. Under Cover, portrait then loses both sides. Godot's **Kee
 - in landscape it crops like Cover;
 - in portrait it shows the whole width, with the splash colour above and below and the art's edges
   faded into it.
-Mock-ups: `docs/proof/s17-intro/keyart/` on the proof branch. SP2 uses Keep Width unless the chosen
-picture is regenerated with the camps in the centre.
+Mock-ups: `docs/proof/s17-intro/keyart/` on the proof branch. Michael picked **dawn** (20:15Z).
+`keyart/dawn-options/compare.png` sets two versions side by side:
+- A: ka3 with Keep Width;
+- B: one centred regeneration, ka3b (node 24:2), under Cover.
+The lane's pick is B, which is full-screen in portrait. SP2 builds whichever one Michael confirms.
 Michael chose C without the tank (decision 1). It answers his "full size billede" and his "animation
 der passer med loading bar": the picture gives the first impression, the drift and flicker give life,
 and the plain bar shows the real progress. It has no video decoding and no wait, it becomes A with
@@ -369,7 +373,7 @@ rendered at 1080x1920, not cropped from 16:9.
 
 
 ## 3. Narrator and captions (decided: a narrator, with captions)
-### Draft lines (for Michael to approve before anything is generated)
+### The lines (APPROVED by Michael, 2026-11-29 20:15Z; locked)
 Five lines, about 70 words, about 30 s at a calm pace. They follow ADR 0056's chapter hooks, neither
 side is the villain, and the last line is the tagline. They are original and short, and no line is a
 known line from another game or film (screened from what is widely known; the lead screens again).
@@ -386,6 +390,8 @@ known line from another game or film (screened from what is widely known; the le
 The captions are the same text, as `tr()` keys (`intro.line.1` to `.5`), timed against the
 narration in `data/intro/intro.tres`.
 
+Any change to these words needs Michael's yes again.
+
 ### Voice Design brief (ElevenLabs Voice Design; never the Voice Library, a clone or a sound-alike)
 - **Prompt (for Voice Design):** "A calm, low, middle-aged narrator with a neutral English accent
   that does not place him in any country or region. Measured documentary pace, warm but serious, a
@@ -395,6 +401,8 @@ narration in `data/intro/intro.tres`.
   narrator. The prompt names no person, game, film or studio. Michael hears the 3 Voice Design
   previews and picks one; then he hears every line before merge (ADR 0057 §4 rules, via
   `tools/voicegen/`, never in CI).
+- **The previews exist** (2026-11-29): `docs/proof/s17-intro/narrator/` on the proof branch has three
+  Voice Design voices reading lines 1 and 5 (seed 58). Michael picks one.
 - **The narrator is not a commander.** Ada Ferrow and Teo Saarel stay text (ADR 0056 §15).
 
 ## 4. Rows
