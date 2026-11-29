@@ -2829,9 +2829,9 @@ The colours are baked in, all palette colours and none a team colour: burst #F5A
 puff #7D8893, #A9B4BE with a #F5A524, #FFD84D core; shell #F2B705, #FFD84D; rocket #A9B4BE, #5B6670
 with #F5A524, #FFD84D; outlines #1C2127. A layer turns shell and rocket by the flight direction and
 leaves the others unturned. Sizes are world px (they scale with the zoom). The Effects layer's times
-run on match time (P752, ADR 0059: `LifeClock`, born at the event's tick, so a pause freezes them) and
-its lifetimes are `combat_life_ms` in `data/life_settings.tres`; the Projectiles layer follows the
-interpolated slots. Thin parts (flash points, flame) have a 2 px outline (new), fins 1.5 px, the rest 3 px (at 2x).
+run on match time (P752, ADR 0059: `LifeClock`, born at the event's tick, so a pause freezes them);
+a puff's and a burst's lifetimes are `impact_life_ms` and `blast_life_ms` in
+`data/life_settings.tres`. The Projectiles layer follows the interpolated slots. Thin parts (flash points, flame) have a 2 px outline (new), fins 1.5 px, the rest 3 px (at 2x).
 `PUFF` holds the largest puff (56), so the smaller ones scale it down and none is stretched.
 
 Every rule keys on a snapshot column (ADR 0012 section 3). A weapon is `weapon_ids[i]` for the weapon
@@ -2847,8 +2847,8 @@ index `i` of the event or slot (`tank_cannon`, `rocket`, `rifle`); hitscan is `w
 | Rocket | live slot of the weapon `rocket` | `ROCKET` 84,72,36,12 | 36x12 | As the shell; the quad centre is the body centre, the flame trails behind it | z 120 |
 | Muzzle flash | `SHOT` | `FLASH` 144,0,32,32 | 32 (`tank_cannon`), 24 (`rocket`), 16 (`rifle`) | At the muzzle point: the shooter's position plus 31 px (`tank_cannon`) or 13 px (`rocket`, `rifle`) towards the event's target position. Alpha 1 until 40 ms, then linear to 0 at 100 ms | Effects, z 130 |
 | Tracer | `SHOT` of a hitscan weapon (the rifle) | none, a line | #FFD84D 1.5 dp over #1C2127 3.5 dp (the marker stroke rule) | From the muzzle point to the event's target position. Alpha a from 1 to 0 over 120 ms: outline pass at a squared, colour pass at a (the marker fade rule) | z 130 |
-| Impact puff | `IMPACT` (projectiles only) | `PUFF` 84,0,56,56 | 40 (`tank_cannon`), 56 (`rocket`) | At the event position, 0.6x growing to 1.0x. Alpha 1 until 150 ms, then linear to 0 at 1600 ms (350 before P752) | z 130 |
-| Vehicle death | `DIED` of a type that is not infantry | `BURST` 0,0,80,80 | 80 | At the event position, 0.5x to 1.0x in 150 ms (ease-out). Alpha 1 until 350 ms, then linear to 0 at 2600 ms (600 before P752) | z 130 |
+| Impact puff | `IMPACT` (projectiles only) | `PUFF` 84,0,56,56 | 40 (`tank_cannon`), 56 (`rocket`) | At the event position, 0.6x growing to 1.0x. Alpha 1 until 150 ms, then linear to 0 at 350 ms | z 130 |
+| Vehicle death | `DIED` of a type that is not infantry | `BURST` 0,0,80,80 | 80 | At the event position, 0.5x to 1.0x in 150 ms (ease-out). Alpha 1 until 350 ms, then linear to 0 at 600 ms | z 130 |
 | Infantry death | `DIED` of an infantry type | `PUFF` | 24, no growth | At the event position, alpha 0.7 linear to 0 over 700 ms | z 130 |
 
 The regions have 4 px of clear space between them and no ink outside (the rocket's ends at the

@@ -1,15 +1,16 @@
 extends GdUnitTestSuite
-## P752 (ADR 0059): `EffectsLayer` runs on match time. Its lifetimes are data
-## (`LifeSettings.combat_life_ms`, Michael's 1.6 s hit and 2.6 s blast), the same tick and alpha
-## give the same plan and the same looks (`LifeClock.mix` of the event), a pause freezes every
-## effect over many frames, and the ring never holds more than its capacity however long the
-## effects live. The layers here keep their default clock: the runner's published tick and alpha.
+## P752 (ADR 0059): `EffectsLayer` runs on match time. A puff's and a burst's lifetimes are data
+## (`LifeSettings.impact_life_ms` and `blast_life_ms`, today's 350 and 600 until P765), the same
+## tick and alpha give the same plan and the same looks (`LifeClock.mix` of the event), a pause
+## freezes every effect over many frames, and the ring never holds more than its capacity however
+## long the effects live. The layers here keep their default clock: the runner's published tick and
+## alpha.
 
 const Rig: GDScript = preload("res://tests/view/support/effects_rig.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const PATH: String = "res://data/life_settings.tres"
-## Flash, tracer, puff, burst, fade (`EffectsLayer.Kind`): Michael's lifetimes of 2026-11-29.
-const LIFETIMES: Array[int] = [100, 120, 1600, 2600, 700]
+## Flash, tracer, puff, burst, fade (`EffectsLayer.Kind`): STYLE.md's lifetimes (P765 raises two).
+const LIFETIMES: Array[int] = [100, 120, 350, 600, 700]
 
 var _runners: Array[MatchRunner] = []
 var _layers: Array[EffectsLayer] = []
@@ -27,14 +28,17 @@ func after_test() -> void:
 
 
 func test_the_lifetimes_are_data_and_a_layer_reads_the_settings_it_is_given() -> void:
-	assert_array(Array(LifeSettings.new().combat_life_ms)).is_equal(LIFETIMES)
-	assert_array(Array((load(PATH) as LifeSettings).combat_life_ms)).is_equal(LIFETIMES)
-	assert_str(FileAccess.get_file_as_string(PATH)).contains("\ncombat_life_ms = ")
+	for settings: LifeSettings in [LifeSettings.new(), load(PATH) as LifeSettings]:
+		assert_int(settings.impact_life_ms).is_equal(LIFETIMES[EffectsLayer.Kind.PUFF])
+		assert_int(settings.blast_life_ms).is_equal(LIFETIMES[EffectsLayer.Kind.BURST])
+	var text: String = FileAccess.get_file_as_string(PATH)
+	assert_str(text).contains("\nimpact_life_ms = ")
+	assert_str(text).contains("\nblast_life_ms = ")
 	var layer: EffectsLayer = _make(16)
 	for kind: int in LIFETIMES.size():
 		assert_int(layer.lifetime_ms(kind)).is_equal(LIFETIMES[kind])
 	var tuned: LifeSettings = (load(PATH) as LifeSettings).duplicate()
-	tuned.combat_life_ms[EffectsLayer.Kind.BURST] = 900
+	tuned.blast_life_ms = 900
 	layer.life = tuned
 	_deliver(0, Rig.died(Vector2i(5000, 5000), _type(0, &"light_tank")))
 	_set_time(0, 100 + 13, 0.0)  # 867 ms after the burst's tick.
@@ -74,7 +78,7 @@ func test_a_pause_freezes_a_hit_and_a_blast_over_60_frames() -> void:
 	var layer: EffectsLayer = _make(64)
 	var runner: MatchRunner = _runners[0]
 	_deliver(0, _battle_events(0))
-	_set_time(0, 110, 0.25)
+	_set_time(0, 104, 0.25)  # 283 ms: the puff and the burst are alive, the flashes gone.
 	layer._process(0.0)
 	var count: int = layer.quad_count()
 	var alphas: PackedFloat32Array = _alphas(layer)
@@ -86,8 +90,8 @@ func test_a_pause_freezes_a_hit_and_a_blast_over_60_frames() -> void:
 		layer._process(0.0)
 		assert_int(layer.quad_count()).is_equal(count)
 		assert_array(Array(_alphas(layer))).is_equal(Array(alphas))
-	assert_int(runner.snapshot.tick).is_equal(110)
-	_set_time(0, 100 + 39, 0.0)  # 2600 ms after the tick of the blast: it is gone.
+	assert_int(runner.snapshot.tick).is_equal(104)
+	_set_time(0, 100 + 9, 0.0)  # 600 ms after the tick of the blast: it is gone.
 	layer._process(0.0)
 	assert_int(layer.active_count()).is_equal(0)
 

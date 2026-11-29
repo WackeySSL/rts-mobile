@@ -208,7 +208,8 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"spark_grow",
 		"spark_alpha",
 		# P752: the combat effects' lifetimes (pinned in test_effects_match_time.gd).
-		"combat_life_ms",
+		"impact_life_ms",
+		"blast_life_ms",
 	]
 	for field: StringName in SCALARS:
 		expected.append(String(field))

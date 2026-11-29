@@ -180,7 +180,7 @@ func test_draw_paints_the_plan_and_paints_nothing_once_the_last_effect_is_gone()
 	await await_idle_frame()
 	assert_int(_layer.drawn_lines()).is_equal(0)
 	assert_int(_layer.drawn_quads()).is_equal(1)
-	_now_ms = 1600  # The last one goes (P752's puff): a frame with nothing planned redraws too.
+	_now_ms = 350  # The last one goes: a frame with nothing planned redraws too.
 	_layer._process(0.0)
 	await await_idle_frame()
 	assert_int(_layer.drawn_lines() + _layer.drawn_quads()).is_equal(0)

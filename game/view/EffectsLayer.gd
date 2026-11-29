@@ -10,13 +10,14 @@ extends Node2D
 ## The effects live in a fixed ring of `capacity` slots in packed arrays (ADR 0011 section 3): the
 ## newest overwrites the oldest and an effect costs no object. An effect lives its lifetime on
 ## `clock`, match time in ms (`LifeClock`, P752): it is born at its tick's time
-## (`LifeClock.tick_ms`) and ages with the match, so a pause or the app in the background freezes
-## it and the same tick and alpha give the same plan on every device. The lifetimes are
-## `life.combat_life_ms`. Each effect keeps a look, `LifeClock.mix` of its event's id, tick and
-## kind, for the variants of the flipbooks (P765); today's art has one variant of each kind. It is
-## drawn at the event's own positions, which a SHOT carries for both units, so a tracer shows after
-## either is gone. Shots and impacts are not filtered by owner (an armed neutral, owner 0, shoots
-## like anyone); only the fog filter below exempts an own unit's death.
+## (`LifeClock.tick_ms`) and ages with the match, so a pause or the app in the background freezes it
+## and the same tick and alpha give the same plan on every device. A puff's and a burst's lifetimes
+## are `life.impact_life_ms` and `life.blast_life_ms`, the others LIFETIME_MS's. Each effect keeps a
+## look, `LifeClock.mix` of its event's id, tick and kind, for the variants of the flipbooks (P765);
+## today's art has one variant of each kind. It is drawn at the event's own positions, which a SHOT
+## carries for both units, so a tracer shows after either is gone. Shots and impacts are not
+## filtered by owner (an armed neutral, owner 0, shoots like anyone); only the fog filter below
+## exempts an own unit's death.
 ##
 ## The fog hides an effect as it is born (ADR 0010 section 2), by the tile of the point it is at
 ## (`snapshot.cell_of`) in that tick's fog: an effect on a tile the local player does not see is
@@ -64,7 +65,9 @@ const REGION_FLASH: int = 2
 const KINDS: int = 5  ## Kind's size: the stride of a look's salt.
 const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
 
-## STYLE.md times in ms of match time inside an effect's lifetime (`life.combat_life_ms`).
+## STYLE.md times in ms of match time: the lifetime of each Kind (a puff's and a burst's are read
+## from `life`, `lifetime_ms`), then the times inside it.
+const LIFETIME_MS: PackedInt32Array = [100, 120, 0, 0, 700]
 const FLASH_FULL_MS: int = 40  ## Alpha 1 up to here, then linear to 0 at the lifetime.
 const PUFF_FULL_MS: int = 150
 const PUFF_GROW_MS: int = 150  ## STYLE.md gives the growth no time: the span of full alpha.
@@ -95,7 +98,7 @@ const RUPTURE_LIFT: float = 0.25
 ## The sorted world, whose sheets say how high a muzzle and the middle of a frame stand. Without
 ## one the heights are the defaults of `SpriteLift`.
 @export var world_sort: WorldSort
-## The lifetimes of the kinds (`combat_life_ms`); unset: `data/life_settings.tres`.
+## A puff's and a burst's lifetimes (`impact_life_ms`, `blast_life_ms`); unset: the data file.
 @export var life: LifeSettings
 ## Adds the effects on tiles the fog hides too: the perf arena, and tests that are not about fog.
 @export var reveal_enemies: bool = false
@@ -280,9 +283,15 @@ func quad_look(index: int) -> int:
 	return _quad_look[index]
 
 
-## The lifetime of Kind `kind` in ms of match time, from `life` (the data file when unset).
+## The lifetime of Kind `kind` in ms of match time: a puff's and a burst's from `life` (the data
+## file when unset), the others LIFETIME_MS's.
 func lifetime_ms(kind: int) -> int:
-	return (life if life != null else DEFAULT_LIFE).combat_life_ms[kind]
+	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
+	if kind == Kind.PUFF:
+		return settings.impact_life_ms
+	if kind == Kind.BURST:
+		return settings.blast_life_ms
+	return LIFETIME_MS[kind]
 
 
 ## Match time now, in whole ms: the runner's published tick and alpha; 0 before a snapshot.

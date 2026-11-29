@@ -369,8 +369,8 @@ func test_the_ring_never_grows_past_its_capacity_and_the_oldest_effect_is_overwr
 
 
 func test_effects_expire_after_their_lifetime_in_match_time() -> void:
-	# Lifetimes in ms of match time (`LifeSettings.combat_life_ms`, P752): flash 100, tracer 120,
-	# puff 1600, burst 2600, infantry fade 700. A case is the events of the tick and the kind whose
+	# Lifetimes in ms of match time (`life`, P752): flash 100, tracer 120,
+	# puff 350, burst 600, infantry fade 700. A case is the events of the tick and the kind whose
 	# lifetime ends them.
 	var rifle: int = _weapon(&"rifle")
 	var cases: Array = [
