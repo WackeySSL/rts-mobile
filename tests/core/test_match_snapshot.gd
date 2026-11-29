@@ -113,6 +113,10 @@ func test_copied_and_not_copied_split_the_world_shape_lists_exactly_once() -> vo
 				&"mine_count",
 				&"mine_known_cap",
 				&"mine_cap",
+				&"ramp_clearance_tiles",
+				&"ramp_width_min",
+				&"ramp_width_max",
+				&"ramp_length_max",
 			]
 		)
 	)
@@ -576,3 +580,38 @@ func test_the_sale_percent_is_copied() -> void:
 	_world.sell_refund_percent = 10
 	assert_int(snap.sell_refund_percent).is_equal(50)
 	assert_int(_capture(null, 2).sell_refund_percent).is_equal(10)
+
+
+## ADR 0055 section 9 (P685): the height layer and the ramp rule ints reach the view, and the
+## ghost's PlacementInput carries them, so it judges the ramp clearance like the sim.
+func test_the_height_layer_and_the_ramp_rules_are_copied() -> void:
+	_play(2)
+	assert_bool(MatchSnapshot.COPIED.has(&"height")).is_true()
+	assert_bool(MatchSnapshot.NOT_COPIED.has(&"height")).is_false()
+	_world.height[3] = MapRelief.HIGH
+	var snap: MatchSnapshot = _capture(null, 1)
+	assert_array(snap.height).is_equal(_world.height)
+	assert_int(snap.height[3]).is_equal(MapRelief.HIGH)
+	_world.height[3] = MapRelief.LOW
+	assert_int(snap.height[3]).is_equal(MapRelief.HIGH)
+	(
+		assert_array(
+			[
+				snap.ramp_clearance_tiles,
+				snap.ramp_width_min,
+				snap.ramp_width_max,
+				snap.ramp_length_max,
+			]
+		)
+		. is_equal(
+			[
+				_world.ramp_clearance_tiles,
+				_world.ramp_width_min,
+				_world.ramp_width_max,
+				_world.ramp_length_max,
+			]
+		)
+	)
+	var input: PlacementInput = snap.placement_input()
+	assert_array(input.height).is_equal(snap.height)
+	assert_int(input.ramp_clearance_tiles).is_equal(snap.ramp_clearance_tiles)

@@ -103,11 +103,10 @@ func test_the_strikes_aim_takes_a_wall_top_as_the_walls_cell() -> void:
 	assert_that(aim.point).is_equal(Vector2i(cell.x * 1000 + 500, cell.y * 1000 + 500))
 
 
-func test_placement_keeps_the_flat_projection_and_its_ghost_stays_at_z_60() -> void:
+func test_placement_asks_the_controller_for_the_ground_and_its_ghost_stays_at_z_60() -> void:
 	var source: String = FileAccess.get_file_as_string("res://game/input/PlacementController.gd")
-	assert_str(source).contains("IsoProjection.px_to_ground(world)")
+	assert_str(source).contains("controller.ground_at(world)")
 	assert_str(source).not_contains("WallLayer")
-	assert_str(source).not_contains("ground_at")
 	assert_int((_main.get_node("GhostLayer") as Node2D).z_index).is_equal(60)
 
 
