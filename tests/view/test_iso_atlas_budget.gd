@@ -133,9 +133,8 @@ const BUDGET_PX: int = 3584  ## 7/8 of the 4096 px page.
 ## Sunfall keep their frame sizes, so the aircraft, which take a slot per player on a mirror page,
 ## add 0 (measured before the merge with the old aircraft models in place). Page 1 has left 828 rows
 ## on the cross-faction page, 887 on the Derrick League mirror and 975 on the Lumen Accord mirror;
-## page 2 has left 982, 2106 and 2104.
-## P643b (the same four moved onto the gunmetal and gunsteel materials: colour only, no
-## geometry) left every page where it was, the aircraft's two slots too (0 on all six pages).
+## page 2 has left 982, 2106 and 2104. Its colour follow-up P643b (the same four on the gunmetal
+## and gunsteel materials, no geometry) left every page where it was, the aircraft's slots too.
 ## UF2: 2768 + 12 (the select sheet's 14 tick frames, shared by both players: a shelf's tail);
 ## P643b: 2756 + 0; P643: 2749 + 7; P658: 2748 + 1;
 ## P641: 2744 + 4; P640: 2725 + 19; P639: 2731 - 6; P638: 2730 + 1; P280: 2628 + 102; P279: 2582

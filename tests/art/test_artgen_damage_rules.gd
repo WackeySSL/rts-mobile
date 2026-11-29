@@ -1,11 +1,11 @@
 extends GdUnitTestSuite
-const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 ## The rules behind generator v4's damage patches (plan row P156, ADR 0028 sections 3 and 4): the
 ## cut is sound (a stage never reorders what it leaves alone), a change that does not fit the body
 ## is refused, a `hang` point is on the camera side, the stages a model must have, the sheet
 ## round trip and the char colour's key band. The moves, the patch and `root` are in
 ## test_artgen_damage.gd.
 
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 ## Two damage points on the body's top, which every stage draws (a building with poses has 2).
 const POINTS: Array[String] = ["damage -0.7 -0.3 1.0", "damage -0.6 -0.6 1.0"]
 const BODY: String = "box hull concrete 0 0 0 1.6 1.6 1.0"
