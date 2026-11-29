@@ -1490,4 +1490,12 @@ no World golden.
   when a 4-neighbour is water and the water round it stays in the patterns, on no run over
   `run_max` and on no staircase over `stair_max`; sweeps repeat until none changes (at most 8). One
   that cannot stays rock and is counted as a miss. A preset without an outline skips the pass and
-  the repair.
+  the repair. Most of the 1,150 rock cells outside the 37 patterns (95 of 114 grid maps) are pockets
+  enclosed by woods, houses or cliffs with no water neighbour. Turning such a cell back into its
+  original ground would give 0, but it is rejected (lead, 2026-11-29): it leaves walkable ground no
+  start reaches, where a building could stand that ground units cannot reach and the AI or pathing
+  could pick. P696 counts these cells as fallbacks.
+- **Follow-up row (lead, 2026-11-29): rock pockets to exact shapes.** Grow each pocket to a blob
+  inside the 37 patterns, under the same connectivity guard, as a design job of its own. P698 does
+  not turn generated skirmishes on until that row lands, or until Michael accepts the fallbacks at
+  his phone check.
