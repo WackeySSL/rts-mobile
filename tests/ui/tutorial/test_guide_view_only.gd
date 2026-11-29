@@ -36,10 +36,13 @@ const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const LESSON: String = "res://data/tutorial/basics.tres"
 ## The golden of Basics at the landscape phone: ticks the bot played and the World's state hash.
+## Re-pinned for P681 (named exception 27: STATE_FORMAT 8, ADR 0055 section 15): only the hash moved
+## (the header and the map digest), the ticks and the command words did not. Before:
+## -8777520963123993103 landscape and 6731924923334771205 portrait.
 const GOLDEN_TICKS: int = 1193
-const GOLDEN_HASH: int = -8777520963123993103
+const GOLDEN_HASH: int = -4052599906176438997
 const GOLDEN_TICKS_PORTRAIT: int = 1220
-const GOLDEN_HASH_PORTRAIT: int = 6731924923334771205
+const GOLDEN_HASH_PORTRAIT: int = -7317308030217314540
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

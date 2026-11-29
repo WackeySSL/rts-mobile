@@ -54,3 +54,7 @@ sweep_ticks = 30
 mine_known_cap = 24
 bonus_credits_max = 500
 blackout_sight_cut = 1
+ramp_clearance_tiles = 1
+ramp_width_min = 2
+ramp_width_max = 4
+ramp_length_max = 2

@@ -198,9 +198,10 @@ const DERIVED_ARRAYS: Array[StringName] = [
 ]
 ## The tile grid: the terrain index per cell, the move cost per class and cell, the cost per
 ## terrain and class that set_terrain copies into it, the buildable flag per terrain and the
-## ascending cells of the ore terrain (fixed at load).
+## ascending cells of the ore terrain (fixed at load), and the height level per cell (ADR 0055
+## section 1: LOW, RAMP, HIGH or CLIFF, fixed at load).
 const MAP_ARRAYS: Array[StringName] = [
-	&"terrain", &"move_cost", &"terrain_cost", &"terrain_buildable", &"ore_cell"
+	&"terrain", &"move_cost", &"terrain_cost", &"terrain_buildable", &"ore_cell", &"height"
 ]
 ## Per-row working space, max_rows entries each, rewritten every tick. Not state.
 const SCRATCH_ARRAYS: Array[StringName] = [&"intent_x", &"intent_y", &"push_x", &"push_y"]
@@ -281,6 +282,10 @@ const RULE_SCALARS: Array[StringName] = [
 	&"mine_known_cap",
 	&"bonus_credits_max",
 	&"blackout_sight_cut",
+	&"ramp_clearance_tiles",
+	&"ramp_width_min",
+	&"ramp_width_max",
+	&"ramp_length_max",
 ]
 ## The other int properties, none in the state hash: the map size, the view's rows_version,
 ## native_phases (which implementation runs a phase is never state, ADR 0013 section 3), the map
@@ -296,6 +301,7 @@ const UNHASHED_SCALARS: Array[StringName] = [
 	&"_map_digest",
 	&"_map_digest_version",
 	&"_lists_version",
+	&"map_symmetry",
 	&"retarget_period_ticks",
 	&"fog_period_ticks",
 	&"line_check_period_ticks",
@@ -346,6 +352,10 @@ const UNHASHED_SCALARS: Array[StringName] = [
 	&"mine_known_cap",
 	&"bonus_credits_max",
 	&"blackout_sight_cut",
+	&"ramp_clearance_tiles",
+	&"ramp_width_min",
+	&"ramp_width_max",
+	&"ramp_length_max",
 ]
 ## The members that are not state (ADR 0013 section 3): the coverage test, the state hash and the
 ## reachability walk skip exactly these. `kernels` is the native kernels object, or null.

@@ -39,7 +39,7 @@ func test_the_tabs_and_harvest_modes_are_the_contract() -> void:
 	assert_int(World.TABS).is_equal(World.Tab.size())
 	var modes: Dictionary = {"IDLE": 0, "SEEK": 1, "MINE": 2, "RETURN": 3, "UNLOAD": 4}
 	assert_dict(World.HarvestMode).is_equal(modes)
-	assert_array([World.STATE_FORMAT, World.HASH_OTHER_SECTIONS]).is_equal([7, 9])
+	assert_array([World.STATE_FORMAT, World.HASH_OTHER_SECTIONS]).is_equal([8, 9])
 
 
 ## The lists that Phase 3 declares at once (ADR 0017 section 3), by name and in order. The other
@@ -199,15 +199,15 @@ func test_a_map_lists_its_ore_cells_and_starts_them_at_ore_start() -> void:
 	scenario.rules = rules
 	var world: World = World.from_scenario(scenario)
 	assert_array(world.terrain_ids).is_equal(
-		[&"grass", &"sand", &"scrub", &"rock", &"water", &"ore"]
+		[&"grass", &"sand", &"scrub", &"rock", &"water", &"ore", &"bridge", &"house"]
 	)
 	assert_array(world.ore_cell).is_equal([2, 3, 4, 11])
 	assert_array(world.ore_amount).is_equal([7, 7, 7, 7])
-	assert_array(world.terrain_buildable).is_equal([1, 1, 0, 0, 0, 0])
+	assert_array(world.terrain_buildable).is_equal([1, 1, 0, 0, 0, 0, 0, 0])
 	world.set_terrain(0, 5)
 	world.set_terrain(2, 0)
 	assert_array(world.ore_cell).is_equal([2, 3, 4, 11])
-	assert_array(world.terrain_buildable).is_equal([1, 1, 0, 0, 0, 0])
+	assert_array(world.terrain_buildable).is_equal([1, 1, 0, 0, 0, 0, 0, 0])
 	var plain: World = World.from_scenario(_ore_scenario(["..", ".:"]))
 	assert_array([plain.ore_cell.size(), plain.ore_amount.size()]).is_equal([0, 0])
 
@@ -221,18 +221,18 @@ func test_open_grass_is_buildable_and_has_no_ore() -> void:
 	assert_array(world.terrain_buildable).is_equal([1])
 	assert_array([world.ore_cell.size(), world.ore_amount.size()]).is_equal([0, 0])
 	var arena: World = World.from_scenario(load(ARENA_PATH) as ScenarioDef)
-	assert_array(arena.terrain_buildable).is_equal([1, 1, 0, 0, 0, 0])
+	assert_array(arena.terrain_buildable).is_equal([1, 1, 0, 0, 0, 0, 0, 0])
 	assert_array([arena.ore_cell.size(), arena.ore_amount.size()]).is_equal([0, 0])
 	assert_array(World.from_scenario(null).terrain_buildable).is_equal([1])
 
 
 ## The constants that mirror the data: grass is buildable and the ore terrain has the id ORE_ID,
-## the last of the standard set; no other terrain has it.
+## the sixth of the standard set (bridge and house follow it, P681); no other terrain has it.
 func test_the_world_constants_equal_the_standard_terrain_set() -> void:
 	var terrains: TerrainSetDef = load(TERRAIN_PATH) as TerrainSetDef
 	assert_str(String(terrains.terrains[0].id)).is_equal(String(World.GRASS_ID))
 	assert_int(1 if terrains.terrains[0].buildable else 0).is_equal(World.GRASS_BUILDABLE)
-	assert_str(String(terrains.terrains[-1].id)).is_equal(String(World.ORE_ID))
+	assert_str(String(terrains.terrains[5].id)).is_equal(String(World.ORE_ID))
 	var ore: Array[TerrainDef] = terrains.terrains.filter(
 		func(terrain: TerrainDef) -> bool: return terrain.id == World.ORE_ID
 	)

@@ -28,7 +28,9 @@
 // kernel reads them before P298), so a 7 dump keeps its records and the harness reads it as before. P298 (hold position)
 // adds the record world.stance (an int32 array of one entry per row) to the TARGETING records of format 7, where the harness
 // requires it (formats 1 to 6 have no such column and are read with every stance 0).
-inline constexpr uint32_t KNOWN_FORMATS[] = { 1, 2, 3, 4, 5, 6, 7 };
+// P681 (ADR 0055 section 15, plan exception 27): format 8 adds the hashed array world.height (the cliff and ramp levels) and
+// two terrains; no kernel reads them before P682, so a 8 dump holds the same records as 7.
+inline constexpr uint32_t KNOWN_FORMATS[] = { 1, 2, 3, 4, 5, 6, 7, 8 };
 
 class Dump {
 public:

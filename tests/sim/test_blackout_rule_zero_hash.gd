@@ -11,8 +11,10 @@ extends GdUnitTestSuite
 
 const Strikes: GDScript = preload("res://tests/sim/support/strike_worlds.gd")
 const SimImpls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
-## The state hash of the match at the end, taken on 47d3f7c5 (before P573).
-const MAIN_HASH: String = "2b3574a3487db245"
+## The state hash of the match at the end, taken on 47d3f7c5 (before P573). Re-taken for P681 (named
+## exception 27, STATE_FORMAT 8: `height` joined the map digest and the standard terrain set grew by
+## two terrains) on the commit before P573 plus that change: it was 2b3574a3487db245 before.
+const MAIN_HASH: String = "3a6175ca1465d21d"
 const TICKS: int = 61
 
 

@@ -153,14 +153,26 @@ func _begin(snap: MatchSnapshot) -> void:
 	_tile_of.clear()
 	_on_kit.clear()
 	_covered = not snap.terrain.is_empty()
-	for id: StringName in _ids:
+	# A terrain no cell of the map uses needs no art (P681 appended `bridge` and `house`, whose
+	# pieces come with the relief kit, ADR 0055 section 7): it counts for neither flag below.
+	var in_use: PackedByteArray = PackedByteArray()
+	in_use.resize(_ids.size())
+	for kind: int in snap.terrain:
+		if kind < in_use.size():
+			in_use[kind] = 1
+	var used_kit: bool = false
+	var used_svg: bool = false
+	for index: int in _ids.size():
 		var pair: Array[Vector2i] = []
 		for variant: String in ["a", "b"]:
-			pair.append(_art.coords(StringName("%s_%s" % [id, variant])))
+			pair.append(_art.coords(StringName("%s_%s" % [_ids[index], variant])))
 		_tile_of.append_array(pair)
-		_on_kit.append(_art.kit_covers(id))
-		_covered = _covered and (_on_kit[-1] or not pair.has(NO_COORDS))
-	_mixed = _on_kit.has(true) and _on_kit.has(false)
+		_on_kit.append(_art.kit_covers(_ids[index]))
+		if in_use[index] == 1:
+			_covered = _covered and (_on_kit[-1] or not pair.has(NO_COORDS))
+			used_kit = used_kit or _on_kit[-1]
+			used_svg = used_svg or not _on_kit[-1]
+	_mixed = used_kit and used_svg
 	_fill(snap)
 	var rules: RulesDef = runner.scenario.rules if runner.scenario != null else null
 	_fields.begin(snap, _art, (rules if rules != null else RulesDef.new()).ore_cell_max)

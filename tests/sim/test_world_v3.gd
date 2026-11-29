@@ -25,7 +25,7 @@ const TYPE_COLUMNS: Array[StringName] = [
 
 
 func test_the_layout_version_and_the_new_arrays_are_the_contract() -> void:
-	assert_array([World.STATE_FORMAT, World.HASH_OTHER_SECTIONS]).is_equal([7, 9])
+	assert_array([World.STATE_FORMAT, World.HASH_OTHER_SECTIONS]).is_equal([8, 9])
 	# build_left (P128) and ammo (P232) follow the row columns, reveal_site, reveal and upgrades the
 	# player arrays, and the thirteen air and repair tables (P232) the type tables.
 	for pair: Array in [

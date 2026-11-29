@@ -61,6 +61,8 @@ func _all(kit: TerrainKitDef) -> Array[Array]:
 func test_every_sim_terrain_has_all_its_base_variants() -> void:
 	var kit: TerrainKitDef = _kit()
 	for terrain: TerrainDef in _sim().terrains:
+		if [&"bridge", &"house"].has(terrain.id):
+			continue  # P681 (ADR 0055 section 7): their pieces come with the relief kit (P688).
 		assert_bool(kit.terrains.has(String(terrain.id))).is_true()
 		var names: PackedStringArray = _variant_names(kit, terrain.id, &"base")
 		assert_int(names.size()).is_greater_equal(4)

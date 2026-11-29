@@ -41,7 +41,11 @@ const ARENA_PATH: String = "res://data/scenarios/perf_arena.tres"
 ## "stance", the scalars "next_mine_id" and "mine_count" and the section "mines" joined the hash, so
 ## the header, the new row section and the section after "passengers" changed; the digest changed
 ## from dd094805d77cbf7b (no row, rule or run moved: the column is all zeros, the tables empty).
-const TICK_0_SEED_1: String = "4dfd1c3d7396f979"
+## P681 (ADR 0055 section 15, exception 27): STATE_FORMAT became 8; the map digest gained the array
+## `height` (all LOW on controls_test) and the standard set's `terrain_cost` and `terrain_buildable`
+## grew by `bridge` and `house`, so the header and the "map" section changed and every other section
+## is as it was; the digest changed from 4dfd1c3d7396f979 (no row, rule or run moved).
+const TICK_0_SEED_1: String = "bb34ee5dc25e6048"
 
 
 ## Every int, bool and Packed array member of a helper, private ones too, is in HASHED or UNHASHED
@@ -72,14 +76,14 @@ func test_every_helper_member_is_listed_once() -> void:
 ## 15 of Phase 2, the 18 of Phase 3 (ADR 0018 section 9), the 3 of place-first construction (ADR
 ## 0026 section 12), the 4 of building sale and repair (ADR 0037 sections 3 and 4) and the
 ## passenger table size and the boarding reach (ADR 0036 sections 3 and 8) and the 5 mine
-## rules (ADR 0037 section 8), 47 in all.
+## rules (ADR 0037 section 8) and the 4 relief rules (ADR 0055, P681), 54 in all.
 func test_the_rule_scalars_are_the_rules_def_ints() -> void:
 	var rule_ints: Array[StringName] = []
 	for info: Dictionary in RulesDef.new().get_property_list():
 		if (int(info.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 and info.type == TYPE_INT:
 			rule_ints.append(StringName(info.name))
 	assert_array(World.RULE_SCALARS).contains_exactly_in_any_order(rule_ints)
-	assert_int(rule_ints.size()).is_equal(50)
+	assert_int(rule_ints.size()).is_equal(54)
 
 
 ## A `+` on typed constants gives an untyped Array (Godot 4.7.2), which a typed local or parameter

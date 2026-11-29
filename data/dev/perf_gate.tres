@@ -28,7 +28,12 @@ median_tolerance_pct = 2.0
 refresh_tolerance_pct = 1.0
 ref_iterations = 1000
 ref_burst_ms = 400
-; Re-pinned for P286 (named exception 25: STATE_FORMAT stays 7, ADR 0037 sections 8, 11 and 15): the row column `stance`, the
+; Re-pinned for P681 (named exception 27: STATE_FORMAT 8, ADR 0055 section 15): the array `height` joined the map digest and the
+; standard terrain set grew by `bridge` and `house`, so the header and the map section move and every hash with them, while no
+; row, rule or run changes (every other section is as it was: tests/sim/test_relief_flat_maps.gd). Twin and kernel end on the
+; same hashes.
+; Before: 3d6ee5b68fdf3aaa 83b8672e197796e8 239d8fdc35111c3b 24579b30eff0005c 52d35946449b2e47 73862041b906657b
+; (Re-pin history) Re-pinned for P286 (named exception 25: STATE_FORMAT stays 7, ADR 0037 sections 8, 11 and 15): the row column `stance`, the
 ; scalars `next_mine_id` and `mine_count` and the section `mines` (the mine table and the records) joined the hashed
 ; layout, so every hash moves while no row, rule or run changes. Twin and kernel end on the same hashes.
 ; Before: d7fce97f1f4229d2 ff7c653cbc7be349 e5f3955277e06182 34d0829654960906 ad9eaacdcd957f66 8ffe4168214d0fa4
@@ -44,8 +49,11 @@ ref_burst_ms = 400
 ; the ticks line because the golden-hash test wants the ticks and hex lines adjacent. Twin and kernel end on the same hashes.
 ; Before: 2baccf2e02ff4fe9 ef55b512f8edda8a 577336276303caec fb50cf870d8180eb 9028a733228b6091 7bcb20994df10b28
 golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-golden_hex = PackedStringArray("3d6ee5b68fdf3aaa", "83b8672e197796e8", "239d8fdc35111c3b", "24579b30eff0005c", "52d35946449b2e47", "73862041b906657b")
-; Re-pinned for P286 (named exception 25: STATE_FORMAT stays 7, ADR 0037 sections 8, 11 and 15), the same reason as the arena's above.
+golden_hex = PackedStringArray("2665c0c6deba634e", "b4e17ea3292c67b1", "8e6ab01637afb40c", "fad309942a9d8c5f", "f2b4ba690169af6e", "2346d773d08fd079")
+; Re-pinned for P681 (named exception 27: STATE_FORMAT 8, ADR 0055 section 15), the same reason as the arena's above.
+; Twin and kernel end on the same hashes.
+; Before: b31651bd894038b0 66506a0dc32b4f77 dc36d8f12e83b2c6 f98b22aca3526511 7c8de3ca5dfa2143 e333de062be19dd4
+; (Re-pin history) Re-pinned for P286 (named exception 25: STATE_FORMAT stays 7, ADR 0037 sections 8, 11 and 15), the same reason as the arena's above.
 ; Twin and kernel end on the same hashes.
 ; Before: 7a5eb4891f611f91 349b450ff49039a4 52cd92542829c287 af85350bb23c2fa4 9cb92c90602bf261 57a2fbfa38637bc4
 ; (Re-pin history) Re-pinned for P262 (named exception 24: STATE_FORMAT 7, ADR 0036 sections 3 and 8), the same reason as the arena's above.
@@ -59,9 +67,11 @@ golden_hex = PackedStringArray("3d6ee5b68fdf3aaa", "83b8672e197796e8", "239d8fdc
 ; ticks and hex lines adjacent. Twin and kernel end on the same hashes.
 ; Before: feb5d0302777e816 360f08cb64612295 4fa7bcadcc63d38e ce6037ef45537892 26d040f75b5d0364 4f1b4973efe6377c
 bases_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-bases_golden_hex = PackedStringArray("b31651bd894038b0", "66506a0dc32b4f77", "dc36d8f12e83b2c6", "f98b22aca3526511", "7c8de3ca5dfa2143", "e333de062be19dd4")
+bases_golden_hex = PackedStringArray("7249eb1edff8e4c4", "dd2f39db0ce8fc13", "7dde0b06d16a3d3b", "f98cf59b9313d36a", "a34e19bfb9316c10", "73d05ce82aa1ed8f")
 ; The air arena (plan P253, ADR 0013 section 1): perf_air.tres on its frozen defs. Twin and kernel end on the same hashes.
-; Re-pinned in the same PR (round 1: the air arena's own squads and Burst Stacks, 150 mobile rows, three order waves; round 2: Power Plants and Burst Stacks moved to the middle, so the Stacks fire).
+; Re-pinned for P681 (named exception 27: STATE_FORMAT 8, ADR 0055 section 15), the same reason as the arena's above.
+; Before: 359665b0c150b882 7e4ce641376dac60 845e1ea0371429f7 79d8887ab6fb5878 29a3b90e591b09cd b56fa7d1c3f91459
+; (Re-pin history) Re-pinned in the same PR (round 1: the air arena's own squads and Burst Stacks, 150 mobile rows, three order waves; round 2: Power Plants and Burst Stacks moved to the middle, so the Stacks fire).
 ; Before: 09307d3fd891ff2a bd53cd84f0cda28c 9d4d424f7168fb56 599077ae85e4ecba 9e78aaa8b812d5ed f4dffe12c08cb96e
 air_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-air_golden_hex = PackedStringArray("359665b0c150b882", "7e4ce641376dac60", "845e1ea0371429f7", "79d8887ab6fb5878", "29a3b90e591b09cd", "b56fa7d1c3f91459")
+air_golden_hex = PackedStringArray("9384a578699bf09b", "6b4d812ff8536f20", "8263bd15be20c4f3", "36ce1afc6de691f9", "545fb1f2a72d5cd9", "80d3993aebf24516")
