@@ -864,7 +864,8 @@ Settled while building the mission data; the sections above stand, these make th
   data test (P713). Beyond §12 it also checks that a spawn's group has the spawn's owner, that a
   SPAWN's arrival order is MOVE or ATTACK_MOVE, and that an ORDER gives STOP, MOVE or ATTACK_MOVE.
 - **Re-pin (exception 29).** Every section but the header and `mission` equals `origin/main` at
-  397f96f9 on seven scenarios after 600 ticks (`tests/sim/mission/test_mission_no_drift.gd`).
+  397f96f9 (and at 64dc19e9, after T108) on seven scenarios after 600 ticks
+  (`tests/sim/mission/test_mission_no_drift.gd`).
   Moved: `TICK_0_SEED_1`, `perf_gate.tres` `golden_hex`, `bases_golden_hex`, `air_golden_hex`,
   `test_blackout_rule_zero_hash` `MAIN_HASH`, `test_guide_view_only`'s landscape and portrait
   hashes (ticks and command words unchanged). The sanitizer reader knows format 9 (no kernel reads

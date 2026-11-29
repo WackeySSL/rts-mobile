@@ -138,6 +138,8 @@ class Entry:
 	## by: the node is at the sort point, `Relief.pad_px` below the centre, the sprites `sort_px` up.
 	var lift: int = 0
 	var shift: Vector2 = Vector2.ZERO
+	## A lifted building's crater, milli radius, that `BuildingCollapse` lays as its sequence ends.
+	var crater_milli: int = 0
 
 
 ## What stands in for art that is not on the atlas: the footprint's diamond in the owner's colour.
