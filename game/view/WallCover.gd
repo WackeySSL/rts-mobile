@@ -67,15 +67,56 @@ static func front_cell(raised: PackedByteArray, cols: int, p: Vector2) -> int:
 	return row * cols + col if WallKit.is_raised(raised, cols, col, row) else -1
 
 
-## The ground point, in milli-tiles, that a tap at the world px `p` means: the centre of the
-## front-most raised cell of p's three (a tap on a wall's top or face lands on the wall, not on the
-## ground the wall hides), else the flat ground under `p` as `IsoProjection.px_to_ground` gives it.
+## The raised mask (ADR 0055 section 9): a byte per cell, 1 for a rock cell (`rock_index`, -1 for
+## none, a look without wall pieces) and for every `HIGH` and `CLIFF` cell of `height`. Ramps are
+## not in it. Empty when nothing is raised and no rock index is given, so a flat map has no mask.
+static func cover_bytes(
+	terrain: PackedByteArray, rock_index: int, height: PackedByteArray
+) -> PackedByteArray:
+	var relief: bool = height.size() == terrain.size() and not height.is_empty()
+	var out: PackedByteArray = PackedByteArray()
+	if rock_index >= 0:
+		out.resize(terrain.size())
+	for cell: int in terrain.size():
+		if (
+			(rock_index >= 0 and terrain[cell] == rock_index)
+			or (relief and height[cell] >= MapRelief.HIGH)
+		):
+			if out.is_empty():
+				out.resize(terrain.size())
+			out[cell] = 1
+	return out
+
+
+## The ground point, in milli-tiles, that a tap at the world px `p` means (A8, ADR 0055 section 9).
+## On a walkable top or a ramp it is the exact ground point under the finger (`Relief`); on a cliff
+## or rock, the centre of the front-most raised cell of p's three (the wall, not the ground it
+## hides); else the flat ground under `p` as `IsoProjection.px_to_ground` gives it. `height` and
+## `ramps` (`Relief.ramp_list`) default to none, a flat map. A ramp in front of the raised cell
+## (the larger col + row) wins.
 @warning_ignore("integer_division")
-static func ground_at(raised: PackedByteArray, cols: int, p: Vector2) -> Vector2i:
+static func ground_at(
+	raised: PackedByteArray,
+	cols: int,
+	p: Vector2,
+	height: PackedByteArray = PackedByteArray(),
+	ramps: PackedInt32Array = PackedInt32Array()
+) -> Vector2i:
+	var milli: int = ViewScale.MILLI_PER_TILE
 	var cell: int = front_cell(raised, cols, p) if cols > 0 else -1
+	var relief: bool = cols > 0 and not height.is_empty()
+	if relief and not ramps.is_empty():
+		var on_ramp: Vector2i = Relief.ramp_under(ramps, p)
+		if on_ramp.x >= 0:
+			var depth: int = on_ramp.x / milli + on_ramp.y / milli
+			if cell < 0 or depth > cell % cols + cell / cols:
+				return on_ramp
 	if cell < 0:
 		return IsoProjection.px_to_ground(p)
-	var milli: int = ViewScale.MILLI_PER_TILE
+	if relief and cell < height.size() and height[cell] == MapRelief.HIGH:
+		var top: Vector2i = Relief.top_under(height, cols, p)
+		if top.x >= 0 and top.y / milli * cols + top.x / milli == cell:
+			return top
 	return Vector2i((cell % cols) * milli + milli / 2, (cell / cols) * milli + milli / 2)
 
 
