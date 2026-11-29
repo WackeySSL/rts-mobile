@@ -63,6 +63,11 @@ const SHOTS_TALL: Array[Dictionary] = [
 	{"file": "c2-live-menu-portrait", "tick": 0, "aim": "clash", "zoom": 0.9, "kind": "menu_tall"},
 ]
 
+## The splash key art (`--shape=key`, a square window): both sides, no overlay.
+const SHOTS_KEY: Array[Dictionary] = [
+	{"file": "k-keyart-render", "tick": 4800, "aim": "mid", "zoom": 0.9, "kind": "none"},
+]
+
 var _out: String = ""
 var _shots: Array[Dictionary] = []
 var _main: Node
@@ -85,6 +90,8 @@ func _ready() -> void:
 		set_process(false)
 		return
 	_shots = SHOTS_TALL if shape == "tall" else SHOTS_WIDE
+	if shape == "key":
+		_shots = SHOTS_KEY
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	_runner = _main.get_node("MatchRunner") as MatchRunner
 	_runner.scenario = load(SCENARIO)
@@ -153,6 +160,8 @@ func _aim(world: World, shot: Dictionary) -> void:
 			camera.centre_on(_base_of(world, 1))
 		"base2":
 			camera.centre_on(_base_of(world, 2))
+		"mid":
+			camera.centre_on(_base_of(world, 1).lerp(_base_of(world, 2), 0.5))
 		_:
 			camera.centre_on(_clash_px)
 
@@ -231,7 +240,7 @@ func _build_overlay(kind: String) -> void:
 			_panel_choose(root, size, tall)
 		"menu_wide", "menu_tall":
 			_live_menu(root, size, tall)
-	_skip_chip(root, size, kind.begins_with("menu"))
+	_skip_chip(root, size, kind.begins_with("menu") or kind == "none")
 
 
 func _rect(parent: Control, pos: Vector2, size: Vector2, color: Color) -> ColorRect:
