@@ -1,11 +1,19 @@
 [gd_resource type="Resource" script_class="VoiceSetDef" format=3]
 
 [ext_resource type="Script" path="res://game/view/audio/VoiceSetDef.gd" id="1_set"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/fossil/fossil_select_1.wav" id="fossil_select_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/fossil/fossil_select_2.wav" id="fossil_select_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/fossil/fossil_select_3.wav" id="fossil_select_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/fossil/fossil_order_1.wav" id="fossil_order_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/fossil/fossil_order_2.wav" id="fossil_order_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/fossil/fossil_order_3.wav" id="fossil_order_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/fossil/fossil_order_4.wav" id="fossil_order_4"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/fossil/fossil_order_5.wav" id="fossil_order_5"]
 
 [resource]
 script = ExtResource("1_set")
-select_streams = Array[AudioStream]([])
-order_streams = Array[AudioStream]([])
-attack_streams = Array[AudioStream]([])
+select_streams = Array[AudioStream]([ExtResource("fossil_select_1"), ExtResource("fossil_select_2"), ExtResource("fossil_select_3")])
+order_streams = Array[AudioStream]([ExtResource("fossil_order_1"), ExtResource("fossil_order_2"), ExtResource("fossil_order_3"), ExtResource("fossil_order_4")])
+attack_streams = Array[AudioStream]([ExtResource("fossil_order_5")])
 volume_db = 0.0
 pitch_jitter = 0.0
