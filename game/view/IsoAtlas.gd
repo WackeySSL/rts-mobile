@@ -74,8 +74,10 @@ const DAMAGE_PARTS: Array[StringName] = [&"dmg1", &"dmg2"]
 
 ## The wall band (ADR 0053 A5, plan P656d2): the raised walls' pieces, lit and dim, packed on
 ## shelves of their own under every sheet's frames of `PAGE_SORTED`, after them, so no frame's
-## region moves, and drawn with no material. At most `WALL_BAND_ROWS_MAX` rows.
-const WALL_BAND_ROWS_MAX: int = 288
+## region moves, and drawn with no material. It is the relief band of ADR 0055 section 9 (plan
+## P686) once the relief pieces join it: at most `WALL_BAND_ROWS_MAX` rows, packed tallest piece
+## first (`wall_band`), so the shelves hold the fewest rows.
+const WALL_BAND_ROWS_MAX: int = 640
 const WALL_LIT: String = "lit:"
 const WALL_DIM: String = "dim:"
 
@@ -149,6 +151,10 @@ static func build(
 	var plan: Plan = _collect(sheets, players, reader if reader.is_valid() else read_text)
 	var band: Dictionary[StringName, Image] = wall_band(walls, wall_shade)
 	var rows: int = band_rows(band)
+	if rows > WALL_BAND_ROWS_MAX:
+		push_error("IsoAtlas: the wall band takes %d rows, over %d" % [rows, WALL_BAND_ROWS_MAX])
+		band = {}
+		rows = 0
 	var scale: float = _fit_pages(plan, bake_scale, rows)
 	if scale > 0.0 and (not _packing_order(plan, PAGE_SORTED).is_empty() or rows > 0):
 		atlas._bake(plan, scale, keep_image, band)
@@ -366,18 +372,30 @@ func image(page: int = PAGE_SORTED) -> Image:
 ## The band of `walls` (piece key -> its image): each piece lit and dim. The dim copy is the
 ## fog's black over it: each texel's RGB times `1 - shade / 255` with its alpha kept (native
 ## `Image.adjust_bcs`, not a per-texel loop). A copy is made, the caller's images stay as they are.
+## The entries lie tallest first (height descending, then the band key), the order `RuntimeAtlas`
+## packs them in, whatever size each piece has.
 static func wall_band(
 	walls: Dictionary[StringName, Image], shade: int
 ) -> Dictionary[StringName, Image]:
-	var band: Dictionary[StringName, Image] = {}
+	var made: Dictionary[StringName, Image] = {}
 	for key: StringName in walls:
 		var image: Image = walls[key]
 		if image == null or image.is_empty():
 			continue
-		band[StringName(WALL_LIT + key)] = image
+		made[StringName(WALL_LIT + key)] = image
 		var dim: Image = image.duplicate()
 		dim.adjust_bcs(1.0 - clampf(shade / 255.0, 0.0, 1.0), 1.0, 1.0)
-		band[StringName(WALL_DIM + key)] = dim
+		made[StringName(WALL_DIM + key)] = dim
+	var order: Array[StringName] = made.keys()
+	order.sort_custom(
+		func(a: StringName, b: StringName) -> bool:
+			var ha: int = made[a].get_height()
+			var hb: int = made[b].get_height()
+			return ha > hb or (ha == hb and String(a) < String(b))
+	)
+	var band: Dictionary[StringName, Image] = {}
+	for key: StringName in order:
+		band[key] = made[key]
 	return band
 
 
