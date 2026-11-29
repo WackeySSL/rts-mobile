@@ -10,8 +10,15 @@ const SYMMETRIES: Array[int] = [MapRelief.SYM_TRANSPOSE, MapRelief.SYM_HALF_TURN
 const SEEDS: int = 200
 ## The digests of the levels and the water of each type at 56 and seed 42, in type order.
 const PINNED_LANDFORMS: Array[int] = [
-	2779445059, 1880858082, 2123845665, 1982410043, 1230474677, 380834776
+	1741628485, 1880858082, 3117928611, 1982410043, 2679649891, 380834776
 ]
+
+## How far (in percentage points) a measured share may sit from its preset target. Measured on
+## these 36 maps per type the corner shares fall 1 to 4 points under the targets and the wide
+## shares 10 to 20 under (a wide ramp needs a straight run of width + 2 cells); the bands leave room
+## for a seed set that moves them by a few points and still catch a rule that stops placing a kind.
+const CORNER_TOLERANCE: int = 10
+const WIDE_TOLERANCE: int = 25
 
 
 func _load(type: String) -> MapGenPresetDef:
@@ -105,6 +112,7 @@ func test_ramp_shares_per_type_put_class_zero_above_class_one() -> void:
 	var report: Array[String] = []
 	for type: String in Maps.TYPES:
 		var preset: MapGenPresetDef = _load(type)
+		# ramps, corners, class 0, 1, 2, wide straight, straight
 		var tally: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0, 0])
 		for i: int in 36:
 			var result: MapGen.Result = Maps.run(_load(type), SIZES[i % 3], 3 + i * 101)
@@ -118,10 +126,62 @@ func test_ramp_shares_per_type_put_class_zero_above_class_one() -> void:
 				if shape == MapRelief.SHAPE_STRAIGHT:
 					tally[5] += 1 if width >= preset.ramp_wide_min else 0
 					tally[6] += 1
-		var line: String = "%s: ramps %d, corners %d, class 0 %d, class 1 %d, class 2 %d"
-		report.append(line % [type, tally[0], tally[1], tally[2], tally[3], tally[4]])
-		report.append("  %d of %d straight ramps are wide" % [tally[5], tally[6]])
+		var corner_share: int = tally[1] * 100 / tally[0]
+		var wide_share: int = tally[5] * 100 / tally[6]
+		var line: String = "%s: ramps %d, corners %d (%d%%, target %d), class 0/1/2 %d/%d/%d"
+		report.append(
+			(
+				line
+				% [
+					type,
+					tally[0],
+					tally[1],
+					corner_share,
+					preset.ramp_corner_percent,
+					tally[2],
+					tally[3],
+					tally[4]
+				]
+			)
+		)
+		report.append(
+			(
+				"  wide %d of %d straight (%d%%, target %d)"
+				% [tally[5], tally[6], wide_share, preset.ramp_wide_percent]
+			)
+		)
 		assert_int(tally[0]).is_greater(20)
 		assert_int(tally[2]).is_greater(tally[3])
-		assert_int(tally[4]).is_equal(0)
+		assert_int(absi(corner_share - preset.ramp_corner_percent)).is_less_equal(CORNER_TOLERANCE)
+		assert_int(absi(wide_share - preset.ramp_wide_percent)).is_less_equal(WIDE_TOLERANCE)
 	prints("RAMP SHARES", "\n".join(report))
+
+
+func test_every_corner_is_depth_two_with_arms_in_the_presets_band() -> void:
+	var corners: int = 0
+	for i: int in 18:
+		var type: String = Maps.TYPES[i % 3]
+		var preset: MapGenPresetDef = _load(type)
+		var result: MapGen.Result = _result(type, SIZES[(i / 3) % 3], 9 + i * 313, i % 2)
+		var list: PackedInt32Array = MapRelief.ramps(result.levels, result.cols, result.rows)
+		for r: int in list.size() / MapRelief.RAMP_STRIDE:
+			var at: int = r * MapRelief.RAMP_STRIDE
+			if list[at + 5] != MapRelief.SHAPE_CORNER:
+				continue
+			corners += 1
+			assert_int(list[at + 6]).is_equal(preset.ramp_depth)
+			assert_int(list[at + 2]).is_between(
+				preset.ramp_corner_arm_min, preset.ramp_corner_arm_max
+			)
+			assert_int(list[at + 3]).is_between(
+				preset.ramp_corner_arm_min, preset.ramp_corner_arm_max
+			)
+	assert_int(corners).is_greater(0)
+
+
+func test_generation_stays_inside_the_visit_budget() -> void:
+	for type: String in Maps.TYPES:
+		var preset: MapGenPresetDef = _load(type)
+		var result: MapGen.Result = Maps.run(preset, 64, 7)
+		assert_bool(result.ok).is_true()
+		assert_int(result.visits).is_less(preset.visit_budget)

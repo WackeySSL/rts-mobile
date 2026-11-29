@@ -17,7 +17,7 @@ spacing = 1500
 
 [resource]
 script = ExtResource("1_scn")
-map_size_tiles = Vector2i(28, 22)
+map_size_tiles = Vector2i(32, 38)
 camera_start_tile = Vector2i(14, 10)
 spawns = Array[ExtResource("2_spawn")]([SubResource("Resource_one")])
 rules = ExtResource("4_rules")

@@ -7,6 +7,7 @@ const Smoke: GDScript = preload("res://tests/smoke/smoke_run.gd")
 const Summary: GDScript = preload("res://tests/smoke/balance_summary.gd")
 const SmokeCount: GDScript = preload("res://tests/smoke/smoke_count.gd")
 const StrikeSummary: GDScript = preload("res://tests/smoke/strike_summary.gd")
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 
 
 func test_the_keys_are_summed_per_faction_and_level_with_the_victims_numbers_per_fire() -> void:
@@ -95,7 +96,8 @@ func test_the_block_survives_a_json_round_trip() -> void:
 	var matches: Array[Dictionary] = _matches(1, ["normal", "normal"])
 	_put(matches[0], 0, "strike_fires_rupture", 2)
 	_put(matches[0], 0, "strike_damage_enemy", 1001)
-	var path: String = "user://p571_report.json"
+	var dir: String = RunDir.make("strike_summary")
+	var path: String = dir + "/report.json"
 	assert_bool(Smoke.write_report(path, _report(matches, ["normal", "normal"]))).is_true()
 	var loaded: Dictionary = Summary.load_report(path)
 	assert_bool(loaded.has("error")).is_false()
@@ -105,7 +107,7 @@ func test_the_block_survives_a_json_round_trip() -> void:
 	var group: Dictionary = built["report"]["summary"]["strikes"]["by_faction"]["fossil"]
 	assert_int(group["totals"]["strike_damage_enemy"]).is_equal(1001)
 	assert_int(group["per_fire"]["damage_enemy"]).is_equal(50050)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	RunDir.remove(dir)
 
 
 ## The Dusk radar counts (P577c) are summed per faction and listed in the table; a report without

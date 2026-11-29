@@ -570,6 +570,34 @@ them yet. `MapGen.VERSION` is 2.
   test. Michael's R2 answer (all four corners now) makes the presets' `ramp_corner_climbs` 15 in
   P693c, the s corner as class 2.
 
+### Implementation notes (P693c, 2026-11-29)
+The generator's wide and corner ramps (the amendment of 2026-11-29, R1 and R8); `MapGen.VERSION` 3.
+- **The draw at a site:** corner or straight (`ramp_corner_percent`), then narrow or wide, then the
+  width. The kind is drawn only when both kinds exist in the best class; a corner of a better class
+  than any straight (or a straight of a better class) is taken without a draw, so the realised corner
+  share sits below the percent.
+- **Corners** are depth 2, each arm drawn from `ramp_corner_arm_min` to `ramp_corner_arm_max`; the
+  longer arm shrinks a cell at a time until the frame fits (down to the minimum), and the log's width
+  is the longer arm. n, e, w and s are classes 0, 1, 1 and 2 (`ramp_corner_climbs` 15 in all three
+  presets and the `MapGenPresetDef` default); s is taken only when no class-0 or class-1 site fits.
+  Under half-turn symmetry an n corner's mirror is an s corner, so s shapes appear in mirrors although
+  s is gated by bit 8. The corner frame includes the diagonal cell (D+1, D+1) behind the top cell as
+  HIGH, and that cell is kept.
+- **Straightening** is bounded by `ramp_fix` (default 8, `problems()` checks 0..24), deterministic
+  and charged to the visit budget. R8's risk 2 named corners only; wide straight ramps straighten too
+  (without it the wide shares were 19 / 5 / 3 % against 51 / 25 / 10 %). A narrow-band site still
+  needs a cost-0 frame. A CUT onto a kept cell returns -1 in `_cost`. Small HIGH leftovers from
+  straightening are cleaned by `unpinch` and the flatten pass.
+- **Symmetry:** corners on the axis are refused, as straight ramps were (a frame must be disjoint from
+  its mirror).
+- **`SCAN_COST` 40** visits per plateau cell and scan is a charge estimate (frames of about 40 cells),
+  not a counted visit; the measured maximum is under 270k of the 3M budget.
+- **Measured shares** (36 maps a type, sizes 48/56/64): corners 36 / 24 / 11 % against 40 / 25 / 15;
+  wide of straight 51 / 25 / 10 % against 70 / 45 / 20; class 0/1/2 121/19/7, 146/13/2, 105/32/1.
+  The tests hold corners within 10 points and wide within 25. Wide stays under target because a
+  w-wide ramp needs a straight run of w + 2 cells; a tuning point for the generator, R8's numbers
+  unchanged.
+
 ### Implementation notes (P684, 2026-11-29)
 - **The AI's frame.** `PlayerView.map_symmetry` is the World's. `AiMemory.mirror` takes it: the
   point mirror on a half turn map, (column, row) to (row, column) on a transpose map (a map that is
@@ -646,6 +674,39 @@ Settled while building the sight rule; §4 stands, these make it exact.
   `WALL_BAND_ROWS_MAX` 640; over it `build` reports an error and bakes no band. The standard kit
   takes 468 rows (132 images), the cross-faction page about 3,224 of 3,584.
 - **Fog:** the plateau mask bytes follow the three states like rock's (0 hidden, 255 lit or dim).
+
+### Implementation notes (P686b, 2026-11-29)
+Ramps drawn in the sorted world (§8, the amendment's R5 and R6); `RampKit` holds the piece tables.
+- **Straight cells** take `rock/ramp/<way>_<span>_<col>` (way: N ne, E se, S sw, W nw). The span is
+  low or high by the row along the axis (`k*2 < length` is low), whole for a one-cell ramp. The cheek
+  goes on the max lateral end for low and the min lateral end for high and whole (P688's cheek
+  notes): at most two cheeks a ramp, one per span row.
+- **Corner square:** `rock/ramp_corner/<climb>_<part>` by position, u and v the cells from the outer
+  edge along the N/S and E/W arm (outer u=0,v=0; inner both above 0; side u=0,v>0 named by the N/S
+  arm, ne or sw; side u>0,v=0 by the E/W arm, se or nw). An **arm cell** takes the arm's straight key,
+  its span by k along the arm and the arm's depth across its own axis; a cheek only where its lateral
+  coordinate is the box's far end, never on the corner square's side.
+- **Fallback:** a missing piece draws the arm's plain straight piece of the cell's band (the N/S arm
+  for a square cell) and counts one (`WallLayer.ramp_fallbacks()`); a depth other than 2 wants `&""`
+  and falls back; with no plain piece either the cell draws nothing and still counts. The deliberate
+  se/sw `whole_plain` gap draws nothing and is not counted. The standard kit has no corner art yet,
+  so the sandbox counts 16 (one per corner-square cell) until P688c.
+- **Draw and mask:** ramp cells are `DRAWN_RAMP` 4, drawn at the ground centre with no lift (the rise
+  is inside the piece), with the three fog states; `_set_state` writes no silhouette mask for them
+  (A7: ramps are not in the raised mask). A ramp the view does not lift (`ramp_index` -1) draws
+  nothing. `GroundLayer` still draws each cell's flat tile under ramps and plateaus.
+- **Ramp index:** `_ramp_index` sits beside `_ramps`, rebuilt only on a new match or a changed height
+  layer; `ramp_index()` hands it out as `by_cell`. P687's `ReliefField` is set in the same rebuild.
+- **Band:** `WallKit.relief_keys` adds rock's `ramp` and `ramp_corner` pieces the kit has. The
+  standard band is 468 rows without ramps and 608 with the 22 straight pieces (608 + 2756 = 3364 on
+  the cross-faction page). **R5-sized corner pieces (128x104 and 128x136, 16 keys) make the band 716
+  rows, over today's 640 cap** (R5's estimate of about 612 left out the lifted base and blend pieces
+  already in the band; tallest-first packing is near the area bound). P689b raises the cap to 768
+  with its page-fit test; P688c keeps its corner canvases trimmed, and the props of P689b are
+  measured against the same 768. Test fixtures use 16x16 corner images; `WallKit.origin` for R5's
+  sizes is pinned separately.
+- **Sandbox:** `walls_sandbox` is 32x38: plateau A a 3-wide ramp climbing N, B a 3-across ramp
+  climbing W, C an 8-wide climbing S and a 2-wide climbing E, D corners n, e, w and s.
 
 ### Implementation notes (P687, 2026-11-29)
 Objects on relief in the view (§9). On a map without relief every lift is 0 and every view suite is
@@ -772,6 +833,23 @@ nothing here runs, and AI behaviour is bit for bit as before.
 - **No map ids.** `tests/project/test_ai_no_map_ids.gd` scans every `game/ai/*.gd`, comments
   included, for catalog ids, `data/maps` and `data/mapgen` names, skirmish scenario names and map
   words; one comment in `AiStall` was reworded.
+
+### Implementation notes (P683b, 2026-11-29)
+The AI climbs after an unseen hit from high ground, and its scout visits ramp tops (§11).
+- **Climb (`AiUnseen._climb`):** fires only when the hit unit stands on LOW ground and a raised cell of
+  a plateau lies within the unit's own weapon reach (`plateau_near` with the reach rounded up to
+  tiles); the squad goes to the best mouth's top tile. Units on a ramp or high ground, flat maps and
+  plateaus with no mouth fall through to the plain shift. Only the squad shift climbs, and only the
+  hit unit's row picks the plateau, so with several hit units the first decides.
+- **Scout (`AiIntel._next_top`):** before the sector waypoints, the nearest unexplored ramp top (by
+  squared tile distance from the scout, the lower ramp on a tie). `AiMemory.top_picked[ramp]` keeps
+  the tick of the pick (sized lazily to `ramp_count()`); a ramp is skipped while its pick is at or
+  after `scout_trip_tick`, so each top is picked once a trip. A top counts as visited once
+  `is_explored` (a unit on a ramp or above sees up). A leg `_go` refuses marks nothing and does not
+  advance `scout_waypoint`, so it retries on the next think.
+- Flat maps are unchanged: both paths are guarded by `memory.relief_on()`.
+- Not measured in a session: balance and the `WATCH ai think` p95 (`_next_top` loops over ramps only
+  while the scout picks a waypoint); CI's perf report covers the p95.
 
 ### Implementation notes (P685b, 2026-11-29)
 The view side of corner ramps (amendment R4). Straight ramps draw and lift bit for bit as before.
