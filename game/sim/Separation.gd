@@ -42,8 +42,10 @@ const PAIR_DENOMINATOR: int = 2
 ## coincide, so a pair closer than `C = R / separation_coincident_divisor`
 ## (`d2 * divisor^2 < R*R`) gets the fixed push `min(C, separation_push_max)` instead, on each
 ## axis where dx or dy is not 0, signed away from the other unit. A pair on exactly the same
-## point gets it along x only, the lower id towards -x. At `d = C` the formula takes over, with
-## a larger push.
+## point gets it along x only, the lower id towards -x; on a transpose map (T108) a point below the
+## main diagonal (`y > x`) takes the y axis instead, the lower id towards -y: a transpose maps the
+## one pair onto the other, so the two seats' stacks then split as mirror images. At `d = C` the
+## formula takes over, with a larger push.
 ##
 ## A pair push is split between the two units: each takes its own share of it while it scans
 ## the other. Units in the same state take 50% each; an idle unit next to a moving one takes
@@ -82,6 +84,7 @@ static func run(world: World) -> void:
 	var hit_cap: int = world.separation_neighbours
 	var idle_share: int = clampi(world.separation_idle_share, 0, PERCENT)
 	var divisor: int = maxi(world.separation_coincident_divisor, 1)
+	var transpose: bool = world.map_symmetry == MapRelief.SYM_TRANSPOSE
 	var push_max: int = maxi(world.separation_push_max, 0)
 	var pairs: int = 0
 	push_x.fill(0)
@@ -132,7 +135,13 @@ static func run(world: World) -> void:
 				if d2 * divisor * divisor < reach2:
 					var fixed_push: int = mini(reach / divisor, push_max)
 					if d2 == 0:
-						pair_x = -fixed_push if row < other else fixed_push
+						# On a transpose map a point below the main diagonal splits along y: the
+						# mirror image of the same pair above it (T108).
+						var toward: int = -fixed_push if row < other else fixed_push
+						if transpose and y > x:
+							pair_y = toward
+						else:
+							pair_x = toward
 					else:
 						pair_x = fixed_push * signi(dx)
 						pair_y = fixed_push * signi(dy)

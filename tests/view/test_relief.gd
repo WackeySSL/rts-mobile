@@ -81,11 +81,12 @@ func test_the_axis_is_the_step_up_the_ramp() -> void:
 	assert_that(Relief.axis(PackedInt32Array(), 0)).is_equal(Vector2i.ZERO)
 
 
-func test_the_sort_pad_is_8_on_a_plateau_scales_on_a_ramp_and_is_40_in_all() -> void:
+func test_the_sort_pad_is_16_on_a_plateau_scales_on_a_ramp_and_is_48_in_all() -> void:
+	assert_int(Relief.SORT_PAD_PX).is_equal(16)  # P687c: half a cell of key, ADR 0055 notes.
 	assert_int(Relief.pad_px(0)).is_equal(0)
-	assert_int(Relief.pad_px(16)).is_equal(4)
+	assert_int(Relief.pad_px(16)).is_equal(8)
 	assert_int(Relief.pad_px(32)).is_equal(Relief.SORT_PAD_PX)
-	assert_int(Relief.sort_px(32)).is_equal(40)
+	assert_int(Relief.sort_px(32)).is_equal(48)
 	assert_int(Relief.sort_px(0)).is_equal(0)
 
 
