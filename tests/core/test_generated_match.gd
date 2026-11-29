@@ -37,6 +37,10 @@ func test_a_generated_scenario_has_the_generated_map_and_the_symmetry_of_its_typ
 				[Vector2i(SIZE, SIZE), _symmetry(type)]
 			)
 			assert_bool(scenario.map.relief).is_true()
+			# The map is the one of the map seed's own stream, drawn independently here.
+			var oracle: MapDef = _oracle(type, map_seed)
+			assert_array(scenario.map.rows).is_equal(oracle.rows)
+			assert_array(scenario.map.heights).is_equal(oracle.heights)
 			assert_array(scenario.map.validate(scenario.rules)).is_empty()
 			var world: World = World.from_scenario(scenario)
 			assert_array([world.map_cols, world.map_rows]).is_equal([SIZE, SIZE])
@@ -83,6 +87,10 @@ func test_the_headquarters_stand_on_the_starts_and_every_spawn_is_on_passable_gr
 					var dx: int = absi(cell % SIZE - start % SIZE)
 					var dy: int = absi(cell / SIZE - start / SIZE)
 					assert_bool(dx <= preset.build_reach and dy == preset.build_reach).is_true()
+					# On the side of the square that faces the map's edge, away from the middle.
+					var lower_start: bool = start / SIZE * 2 >= SIZE
+					var lower_cell: bool = cell / SIZE > start / SIZE
+					assert_bool(lower_cell == lower_start).override_failure_message(label).is_true()
 				rows_seen += 1
 			assert_int(rows_seen).is_equal(_template().spawns.size() + 2)
 			assert_array([scenario.camera_start_tile]).is_equal(
@@ -271,6 +279,17 @@ func test_a_malformed_spec_in_the_bytes_is_refused() -> void:
 	three.erase("map_players")
 	three.erase("map_symmetry")
 	assert_object(Replay.from_bytes(var_to_bytes(three))).is_null()
+
+
+## The generator's map for `type` at `map_seed` (SIZE), made without the builder.
+func _oracle(type: StringName, map_seed: int) -> MapDef:
+	var preset: MapGenPresetDef = load("res://data/mapgen/%s.tres" % type) as MapGenPresetDef
+	var terrain: TerrainSetDef = load(GeneratedMatch.TERRAIN_PATH) as TerrainSetDef
+	var rng: DetRandom = DetRandom.create(map_seed, DetRandom.STREAM_MAPGEN)
+	var made: MapGen.Result = MapGen.generate(
+		_spec(type, map_seed), preset, rng, terrain, _template().rules
+	)
+	return MapCheck.map_of(made, preset, terrain)
 
 
 ## The two start cells of the generator for `type` at `map_seed` (SIZE), the oracle for placement.
