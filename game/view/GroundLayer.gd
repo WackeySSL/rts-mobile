@@ -16,6 +16,9 @@ extends TileMapLayer
 ## rock lip is drawn. A terrain the kit lacks (or a map look it has no kit for) keeps this layer's
 ## own SVG diamonds, so `covers_map()` holds. A map change rewrites the cells that changed and the
 ## edge pieces of their 8 neighbours; no frame writes anything.
+## `Foam` (P686, ADR 0055 section 9) is a third kit layer, in the tree only on a map with `relief`
+## (a flat map's layers are as they were): the water cell
+## at a cliff's foot gets the kit's flat foam piece (`WallKit.foam_key`), over its shore piece.
 
 const OFF_MAP_COLOR: Color = Color("16191D")
 const NO_COORDS: Vector2i = Vector2i(-1, -1)  ## What `GroundAtlas.coords` says for no tile.
@@ -38,6 +41,10 @@ var _used_kit: TerrainKitDef = null  ## The kit `_art` was built with.
 var _fields: FieldLayer = FieldLayer.new()
 var _base: TileMapLayer = TileMapLayer.new()
 var _edge: TileMapLayer = TileMapLayer.new()
+var _foam: TileMapLayer = null  ## Made for a map with relief, freed for a flat one.
+var _height: PackedByteArray = PackedByteArray()  ## The snapshot's height layer, kept with relief.
+var _water: int = -1  ## The index of `water` among the terrain ids.
+var _foam_writes: int = 0
 var _serial: int = -1  ## match_serial of the fill.
 var _version: int = -1  ## map_version of the fill.
 var _cols: int = 0
@@ -111,6 +118,17 @@ func edge_layer() -> TileMapLayer:
 	return _edge
 
 
+## The foam layer: one piece per water cell at a cliff's foot of a map with relief; null for a
+## flat map, which has no such layer.
+func foam_layer() -> TileMapLayer:
+	return _foam
+
+
+## Foam pieces written so far.
+func foam_write_count() -> int:
+	return _foam_writes
+
+
 func _sync() -> void:
 	var snap: MatchSnapshot = runner.snapshot if runner != null else null
 	if snap == null:
@@ -148,6 +166,22 @@ func _begin(snap: MatchSnapshot) -> void:
 	clear()
 	_base.clear()
 	_edge.clear()
+	var relief: bool = map != null and map.relief and snap.height.size() == snap.terrain.size()
+	_height = snap.height if relief else PackedByteArray()
+	if relief and _foam == null:
+		_foam = TileMapLayer.new()
+		_foam.name = "Foam"
+		_foam.scale = KIT_SCALE
+		add_child(_foam)
+		move_child(_foam, _fields.get_index())
+	elif not relief and _foam != null:
+		remove_child(_foam)
+		_foam.free()
+		_foam = null
+	if _foam != null:
+		_foam.tile_set = _art.kit_tile_set
+		_foam.clear()
+	_water = _ids.find(WallKit.WATER)
 	_seen = PackedByteArray()
 	_cols = snap.map_cols
 	_tile_of.clear()
@@ -201,6 +235,8 @@ func _fill(snap: MatchSnapshot) -> void:
 			var at: Vector2i = Vector2i(cell % _cols, cell / _cols)
 			if _put(_edge, at, _edge_coords(terrain, at)):
 				_edge_writes += 1
+			if _foam != null and _put(_foam, at, _foam_coords(terrain, at)):
+				_foam_writes += 1
 	_seen = terrain.duplicate()
 
 
@@ -249,6 +285,30 @@ func _edge_coords(terrain: PackedByteArray, at: Vector2i) -> Vector2i:
 	if not differs:
 		return NO_COORDS
 	return _art.kit_coords(TerrainKit.edge_key(_used_kit, _ids[own], edges, diagonals))
+
+
+## The foam piece of a water cell: its ne and nw neighbours and the diagonal n are cliff cells.
+func _foam_coords(terrain: PackedByteArray, at: Vector2i) -> Vector2i:
+	if terrain[at.y * _cols + at.x] != _water:
+		return NO_COORDS
+	var key: StringName = WallKit.foam_key(
+		_used_kit,
+		_is_cliff(at + Vector2i(0, -1)),
+		_is_cliff(at + Vector2i(-1, 0)),
+		_is_cliff(at + Vector2i(-1, -1))
+	)
+	return _art.kit_coords(key) if key != &"" else NO_COORDS
+
+
+func _is_cliff(at: Vector2i) -> bool:
+	var cell: int = at.y * _cols + at.x
+	return (
+		at.x >= 0
+		and at.x < _cols
+		and at.y >= 0
+		and cell < _height.size()
+		and _height[cell] == MapRelief.CLIFF
+	)
 
 
 ## The terrain id on a cell, "" off the map.
