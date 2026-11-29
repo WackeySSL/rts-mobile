@@ -7,9 +7,8 @@ extends GdUnitTestSuite
 ## promise: the sheet's parts and lift, that nothing of a model touches the ground (so its shadow
 ## has neither a pad nor a contact line), the team share at zoom 1 (the rule asks for 8 to 12 % in
 ## the default view at detail 1 and below, 30 to 65 % in the key band at detail 2; the other
-## directions are held to a wider band), a shadow that is one
-## connected mark, and the silhouettes at 32 px in greyscale against each other. That the bytes
-## equal a fresh run is test_artgen.gd.
+## directions are held to a wider band), a shadow that is one connected mark, and the silhouettes
+## at 32 px in greyscale against each other. That the bytes equal a fresh run is test_artgen.gd.
 
 const MODEL: String = "res://assets/art/models/%s/%s.tres"
 const Support: GDScript = preload("res://tests/art/building_picture_support.gd")
@@ -29,13 +28,12 @@ const NAMES: Dictionary[StringName, String] = {
 	&"renew_fighter": "Glint",
 	&"renew_bomber": "Sunfall",
 }
-## The rule's band in the default view of zoom 1, and the band every other direction keeps.
-const SHARE: Vector2 = Vector2(0.08, 0.12)
-const SHARE_WIDE: Vector2 = Vector2(0.05, 0.16)
 # A model at detail 2 (P642) wears the team colour on its large panels: 30 to 65 % of the default
 # view and 25 to 75 % in every direction (ADR 0050 amendment A3, `Support.TEAM_BAND`). P658 lifted
 # the Drillhead's head-on view (23.3 % in P652) into it with a wider body and booms.
-
+## The rule's band in the default view of zoom 1, and the band every other direction keeps.
+const SHARE: Vector2 = Vector2(0.08, 0.12)
+const SHARE_WIDE: Vector2 = Vector2(0.05, 0.16)
 ## The hover a sheet may ask for, world px at zoom 1: high enough to clear the shadow and the ring
 ## under it, low enough that the hull still belongs to them. `AirLayer.DEFAULT_FLY_PX` is 28.
 const FLY_PX: Vector2i = Vector2i(16, 36)

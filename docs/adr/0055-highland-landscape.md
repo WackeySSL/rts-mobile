@@ -627,6 +627,28 @@ The generator's wide and corner ramps (the amendment of 2026-11-29, R1 and R8); 
   order break ties by sector index, a half turn frame, so the search and scout routes of the two
   seats are not exact mirrors either. None of them changes a building's place.
 
+### Implementation notes (T108, 2026-11-29)
+Seat fairness on transpose maps (§8, P684's follow-up). Three tie-breaks were fixed in the world
+frame; a half turn keeps them, a transpose reverses a cross product and a ring, so each picked the
+non-mirrored option. All three changes apply only when `map_symmetry == SYM_TRANSPOSE`; half-turn
+maps, every golden, hash and `defs_hash` are unchanged.
+- **Ore scan:** `Harvest._scan` reads the cross side in the transposed frame for a point with
+  y > x (the 22 anti-diagonal points of 4032 that picked non-transposed cells now all mirror).
+- **Blocked dock or exit:** `Buildings.walks_back` (a building facing EAST or NORTH on a
+  transpose map) makes `ProductionSpawn.tile_from` walk its ring counter-clockwise.
+- **Coincident pair:** a pair on one point at y > x splits along y, lower id toward -y
+  (`Separation.gd` and the native `separation.cpp`, which reads `World.map_symmetry` through the
+  checked table: SEPARATION's list 21 → 22 names, the table 115 → 116; a later port row pinning
+  those counts bumps them too).
+- **Not fixed (seat noise, not bias):** cadences keyed to the row id (`(tick + id) % period` in
+  Harvest retry, ore, unload, resume and Movement's line check: the seats' harvesters differ by 2
+  ids, so mirror tests neutralise those cadences); the flow-field queue serves the lowest request
+  first (seat 2's field lands about a tick later: 9375 vs 9100 at (17,46)); `Repair._spread`,
+  `Carry`'s unload ring, `AiSearch`/`AiIntel` sector ties and Dijkstra neighbour order on equal
+  costs; `Harvest._choose` breaks equidistant refineries by lowest id.
+- **`World.map_symmetry` is not hashed** but now steers the scan, the ring walk and the kernel:
+  every world loader (the generator, P695's map code) must carry it.
+
 ### Implementation notes (P682, 2026-11-29)
 Settled while building the sight rule; §4 stands, these make it exact.
 - **Where the facts live.** `FogGrid` has no map, so it keeps its own copy of the facts the stamp
@@ -809,6 +831,39 @@ rule int).
   reports the plateau's "has no ramp", so a refusal can list more than one problem.
 - **Pins.** The new rule int moves the rule-field count to 55 and the World int-property count to
   79; about seven test files pin them, and every later row that adds a rule int bumps them too.
+
+### Implementation notes (P687b, 2026-11-29)
+Projectiles, effects, craters and flyers on relief (§9). On a map without relief every lift is 0
+and every view suite is unchanged; each layer skips the new code when `WorldSort.relief` is flat.
+- **Projectiles: glided, not launch-to-target.** §9 asks for the lift interpolated between launch
+  and target, but the snapshot carries no aim point (`proj_aim_*` stay in the World). So
+  `ProjectileLayer` lifts a shell by `ReliefField.lift_between` of its interpolated ground point
+  and glides it: from frame to frame the drawn lift moves towards that by at most the screen
+  distance the shell travelled (per slot, in packed arrays that grow with the slots only). On a
+  ramp it follows the ground exactly (the slope is under the travel); over a cliff edge it sinks or
+  climbs at 45 degrees and never jumps. A shell fired up a cliff can cross the face before it is
+  lifted; the impact puff then stands on the top. A slot reused by another id starts at its own
+  ground lift.
+- **Effects** (`EffectsLayer`): every point (flash, both tracer ends, a clipped end, puff, burst,
+  fade, mine blast, rupture) is lifted by the lift of its own ground point, so a tracer from a
+  plateau to the low ground slopes and the flash on it follows.
+- **Craters on high ground** lie in the sorted world: `DecalLayer.add_crater(at, r, lift, world)`
+  puts a lifted one in a y-sorted `LiftedCraters` node under `WorldSort`, drawn at `at` (the top)
+  and sorted at the flat front of its ground circle plus half a diamond and the pad, so it draws
+  after every top it covers. **Deviation from §9's "one strip per diagonal row":** a crater is one
+  sprite, not split per row; it can draw over the feet of a unit standing on its back half. Clipping
+  per row needs a polygon or a shader; left for when the art shows it matters. A building's lifted
+  crater is laid by `BuildingCollapse` when the node is freed (`Entry.crater_milli`), not at the
+  DIED, so it is not drawn over the sinking picture; on low ground it is laid at the DIED as before.
+  The collapse puffs and the crater smoke start at the drawn point (`node.position + shift`).
+- **Decal strips:** the view has no track marks today; the only other ground ring, `GroundFx`'s
+  dust (one `_draw` at z 3), is not lifted: on a plateau it lies under the tops. It needs its own
+  sorted node, with the strips above.
+- **Flyers** (`AirLayer`): the rig node stands at the ground lift under the flyer, so its shadow
+  (y 0, z 19) and its ring (z 19) lie on the plateau top; the hull glides to the new lift by the
+  frame's travel or at least `GLIDE_MIN_PX_PER_S` (64), so it does not jump at a cliff edge and a
+  hovering flyer settles. `tap_point` and `fill_pick_snapshot` read the glided hull. A rock wall
+  cell still lifts the shadow 32 px when the ground lift is 0 (A9).
 
 ### Implementation notes (P683, 2026-11-29)
 The AI's relief awareness (§11, amendment R7), first half. The scout's ramp tops and `AiUnseen`'s
