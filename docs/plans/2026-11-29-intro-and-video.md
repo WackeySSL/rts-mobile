@@ -32,9 +32,6 @@ lines), which ADR 0058 amends.
 4. ~~A narrator voice in the intro~~ **Changed at 20:45Z: no narrator in the game.** The narrator
    (ElevenLabs Voice Design, the 5 approved lines) is only the 45 s promo's voice-over. The intro
    gets music plus short on-screen text.
-8. **No AI video in the game (after his web test clip, 2026-11-29):** the intro becomes stills
-   with pan and zoom under v1; AI video stays a promo-only option on his go for the credits.
-   ElevenLabs credits are frozen until the lead says so.
 5. **Promo: one 45 s promo and 3 vertical shorts.** It is mostly real gameplay mixed with clearly
    cinematic AI shots ("Reklamevideo må godt være en blanding af spillet og noget mere virkeligt").
    Nothing may be misrepresented. Our own music; the wordmark unmodified. Michael uploads them to
@@ -47,6 +44,9 @@ lines), which ADR 0058 amends.
    was another game's music, so **the prompts name no game, studio, composer, track or artist**, and
    every result is screened for resemblance. It replaces `menu.ogg` later, through MusicDeck. Section
    6 and ADR 0058 §9 have the details.
+8. **No AI video in the game (after his web test clip, 2026-11-29):** the intro becomes stills
+   with pan and zoom under v1; AI video stays a promo-only option on his go for the credits.
+   ElevenLabs credits are frozen until the lead says so.
 
 ## Goal
 Michael, 2026-11-29: a lane that owns the game's intro and video.
