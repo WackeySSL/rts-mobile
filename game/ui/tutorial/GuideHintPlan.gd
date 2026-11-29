@@ -163,21 +163,35 @@ func _free_start(unit: GuideUnitAnchor, safe: Rect2, dp: float, settings: GuideS
 	return pick != Vector2.INF
 
 
-## The tip stays; a drag or box that would leave the screen turns round, or is cut short.
+## The tip stays; a drag or box that would leave the screen turns round, or is cut short. The end
+## must keep the press ring on the screen (`safe` less the ring's reach, never less than its middle
+## line where `safe` is that small), or stand no nearer the edge than the tip itself: a tip in that
+## band (a control or tile by the edge) keeps its drag along the edge instead of a cut to nothing.
 func _fit_travel(
 	want: TutorialBeatDef.Gesture, safe: Rect2, dp: float, settings: GuideSettingsDef
 ) -> void:
 	if want != TutorialBeatDef.Gesture.DRAG and want != TutorialBeatDef.Gesture.BOX:
 		return
 	var reach: float = GestureHint.ring_reach_dp(settings.hint_size_dp, 1) * dp
-	var inner: Rect2 = safe.grow(-reach)
-	if inner.has_point(point + vector_dp * dp):
+	var pad: Vector2 = Vector2(minf(reach, safe.size.x * 0.5), minf(reach, safe.size.y * 0.5))
+	var inner: Rect2 = Rect2(safe.position + pad, safe.size - pad * 2.0).expand(point)
+	if _holds(inner, point + vector_dp * dp):
 		return
-	if inner.has_point(point - vector_dp * dp):
+	if _holds(inner, point - vector_dp * dp):
 		vector_dp = -vector_dp
 		return
 	var end: Vector2 = (point + vector_dp * dp).clamp(inner.position, inner.end)
 	vector_dp = (end - point) / dp
+
+
+## `box` holds `at`, its edges included (`Rect2.has_point` leaves out the far ones).
+static func _holds(box: Rect2, at: Vector2) -> bool:
+	return (
+		at.x >= box.position.x
+		and at.y >= box.position.y
+		and at.x <= box.end.x
+		and at.y <= box.end.y
+	)
 
 
 ## The flip of the hand that leaves least of the hint outside `safe`; the box is cut to `safe`.

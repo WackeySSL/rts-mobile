@@ -18,6 +18,7 @@ manifest, P656c the terrain kit. No building data yet (P644b).
 | `post.py` | The post: box filter to 1x, exposure gain, PNG write, the clipped-sentinel refusal. |
 | `bake_kit.gd` | The terrain kit's entry (below): one model, every part a ground piece, no sheet. |
 | `ArtManifest.gd`, `write_manifest.gd` | The manifest resource and its writer. |
+| `make_recolour_fixtures.py` | Writes `tests/art/fixtures/prerender/recolour/` (P644a): two lit, synthetic renders in the sentinel and their ground truth in Signal and Kobolt, for the team recolour's twin and render tests. Not a bake output. |
 | `requirements.txt` | The Python pins, read by `prerender.sh`'s preflight. |
 
 Units are ready: a hull and turret (or head) rig, 16 directions (8 for a squad, from the sheet's
