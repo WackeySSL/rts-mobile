@@ -26,8 +26,9 @@ const SHADOW_FULL: float = 9.0  ## and whole this far in.
 ## What reaches less than this (tiles) lies on the ground and casts no baked shadow.
 const SHADOW_MIN_TOP: float = 0.02
 ## The relief kit's cropped canvases (P688): a `wall_crest_*` piece (a crest's back trim) keeps the
-## top `CREST_ROWS` rows of the wall canvas, a `wall_ramp_low_*` piece (a ramp cell that rises at
-## most half a wall) its bottom `LOW_ROWS`. Every other wall piece is the whole canvas.
+## top `CREST_ROWS` rows of the wall canvas, a `wall_ramp_low_*` or `wall_corner_low_*` piece (a
+## ramp cell that rises at most half a wall) its bottom `LOW_ROWS`. Every other wall piece is the
+## whole canvas.
 const CREST_ROWS: int = 48
 const LOW_ROWS: int = 104
 
@@ -178,7 +179,7 @@ func _crop_wall(raw: Image, part: StringName) -> Image:
 			if box.end.y <= CREST_ROWS * scale
 			else null
 		)
-	if String(part).begins_with("wall_ramp_low_"):
+	if String(part).begins_with("wall_ramp_low_") or String(part).begins_with("wall_corner_low_"):
 		var cut: int = rows - LOW_ROWS * scale
 		return (
 			raw.get_region(Rect2i(0, cut, width, LOW_ROWS * scale))

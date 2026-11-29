@@ -16,6 +16,9 @@ extends Resource
 ##            above 0 turns the face inward; `size.z`, the height at `a`, must be above 0
 ##   slope    a sloped quad: `a` centre, `b.x` and `b.y` the way up, `b.z` the climb per tile,
 ##            `size.x` and `size.y` across (see `BakeShapes.slope`)
+##   cone     a corner ramp's cone surface: `a` the apex (x, y, tile-local), `b.x`, `b.y` the climb
+##            (each -1 or 1), `b.z` the depth in tiles, `size.z` the rise, `radius` the tone level
+##            to emit of `radius2` levels, `segs` the quads per tile side (see `BakeShapes.cone`)
 ##   tongue   the top piece's lip over a face: `a` to `b` the front edge at the top's height,
 ##            `radius2` the seed (the face's; see `BakeShapes.tongue`)
 ##   trim     `a` to `b` on a raised top's back edge, `size.z` the most it reaches past the edge,
@@ -36,7 +39,8 @@ const SHAPES: Array[StringName] = [
 	&"cliff",
 	&"trim",
 	&"tongue",
-	&"slope"
+	&"slope",
+	&"cone"
 ]
 
 @export var part: StringName = &"hull"  ## The sheet part it belongs to: hull, turret or head.
@@ -76,6 +80,8 @@ func top() -> float:
 			above = radius2
 		&"slope":
 			above = maxf(b.z, 0.0) * 0.5
+		&"cone":
+			above = size.z
 		&"tongue", &"trim":
 			above = 0.0
 	return a.z + above
@@ -120,6 +126,18 @@ func emit(m: BakeMesh, flip: bool) -> void:
 		&"slope":
 			BakeShapes.slope(
 				m, material, a * s, Vector2(b.x, b.y * s.y), b.z, Vector2(size.x, size.y)
+			)
+		&"cone":
+			BakeShapes.cone(
+				m,
+				material,
+				Vector2(a.x, a.y * s.y),
+				Vector2(b.x, b.y * s.y),
+				b.z,
+				size.z,
+				int(radius),
+				int(radius2),
+				segs
 			)
 		&"tongue":
 			BakeShapes.tongue(m, material, a * s, b * s, int(radius2))

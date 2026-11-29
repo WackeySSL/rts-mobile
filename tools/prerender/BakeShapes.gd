@@ -317,6 +317,74 @@ static func slope(
 	m.shell(mat, [corners], PackedVector3Array([n]), 0.0)
 
 
+## The surface of a corner ramp's rounded cone over the tile (ADR 0055 R4, R5): the height there is
+## `rise * (1 - r / depth)` (0 below), r the distance from `apex` (tile-local, a vertex of the
+## corner square) counted only away from the plateau: along each axis the way `climb` points the
+## distance is 0, so beside the cone the surface is an arm's own linear slope and the contours in
+## the square are quarter circles round the apex. `n` x `n` quads over the tile and 0.01 past it
+## (as `slope` overlaps), each flat-shaded in the tone `level` of `levels` (the tone follows the
+## height, as the straight track's bands do); only the quads of that level are emitted, so one part
+## is one tone. Heights at the vertices are the exact function, so every edge is continuous with
+## the arm's plane; normals are the analytic gradient (smooth).
+static func cone(
+	m: BakeMesh,
+	mat: StringName,
+	apex: Vector2,
+	climb: Vector2,
+	depth: float,
+	rise: float,
+	level: int,
+	levels: int,
+	n: int
+) -> void:
+	var reach: float = 0.51
+	var step: float = 2.0 * reach / n
+	for j: int in n:
+		for i: int in n:
+			var x0: float = -reach + i * step
+			var y0: float = -reach + j * step
+			var mid: float = cone_lift(apex, climb, depth, x0 + step * 0.5, y0 + step * 0.5)
+			if int(floorf(mid * levels + 0.5)) != level:
+				continue
+			var q: Array[Vector3] = []
+			var nq: Array[Vector3] = []
+			for at: Vector2 in [
+				Vector2(x0, y0),
+				Vector2(x0 + step, y0),
+				Vector2(x0 + step, y0 + step),
+				Vector2(x0, y0 + step)
+			]:
+				q.append(Vector3(at.x, at.y, rise * cone_lift(apex, climb, depth, at.x, at.y)))
+				nq.append(_cone_normal(apex, climb, depth, rise, at))
+			var flat: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
+			m.tri(mat, [q[0], q[1], q[2]], [nq[0], nq[1], nq[2]], flat)
+			m.tri(mat, [q[0], q[2], q[3]], [nq[0], nq[2], nq[3]], flat)
+
+
+## The cone's lift at the tile-local point (x, y), 0 to 1 (see `cone`).
+static func cone_lift(apex: Vector2, climb: Vector2, depth: float, x: float, y: float) -> float:
+	var a: float = maxf(0.0, -climb.y * (y - apex.y))
+	var b: float = maxf(0.0, -climb.x * (x - apex.x))
+	return maxf(0.0, 1.0 - Vector2(a, b).length() / depth)
+
+
+static func _cone_normal(
+	apex: Vector2, climb: Vector2, depth: float, rise: float, at: Vector2
+) -> Vector3:
+	var a: float = maxf(0.0, -climb.y * (at.y - apex.y))
+	var b: float = maxf(0.0, -climb.x * (at.x - apex.x))
+	var r: float = Vector2(a, b).length()
+	if r >= depth:
+		return Vector3(0.0, 0.0, 1.0)
+	if r < 1e-6:  # the apex itself: along the diagonal the cell climbs
+		a = 0.7071
+		b = 0.7071
+		r = 1.0
+	var gx: float = -(b / r) * -climb.x / depth if b > 0.0 else 0.0
+	var gy: float = -(a / r) * -climb.y / depth if a > 0.0 else 0.0
+	return Vector3(-rise * gx, -rise * gy, 1.0).normalized()
+
+
 ## The top piece's tongue on one front edge `a` to `b` at the top's height: the plateau's surface
 ## carried on over the face, a ragged lip whose edge lies exactly where the face's cap ends on
 ## screen. A point of the cap (on the face's plane, `drop` of the height below the crest) and a
