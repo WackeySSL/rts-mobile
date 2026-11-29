@@ -2165,6 +2165,10 @@ keeps the file at 79.5 % cover (the arrow 69 %), under the 82 % bound for an ico
 | `glyph_home.svg` | A house: a wide pitched roof over a boxy body with a dark doorway, a grey right flank on the roof and the wall. |
 | `glyph_map.svg` | A sheet folded in three upright panels in a zigzag, the middle one grey and lifted, one dark route line winding across all three from a small dot to a larger end dot. |
 | `glyph_time.svg` | An upright hourglass: a dark cap bar at the top and the foot, two glass cones meeting at a narrow neck, grey sand heaped in the lower cone. |
+| `glyph_captive.svg` | Two plain people from the chest up side by side, round heads over rounded shoulders, a grey shade on each right half, the right one holding an open hand high (P729, the mission card's captive lines; no bars, chains or cuffs). |
+| `glyph_item.svg` | A rugged case seen from the front, a rounded carry handle on top, a dark band round its middle and a square latch at the centre (P729, the card's item lines). |
+| `glyph_star.svg` | A round white medal disc shaded on its lower right with a dark five-pointed star cut into its face, rounded at the points (P729, a mission's stars; a rating mark, told apart from `glyph_victory`'s free star by its disc). |
+| `glyph_objective.svg` | A map pin standing on the centre of a flat 2:1 diamond outline lying on the ground, the area the mission outlines in the world (P729, the objective card's tab and lines). |
 | `glyph_unload_mark.svg` | Two fat chevrons stacked and pointing straight down, the lower one the point itself, on a dark rounded plate with a white rim. |
 | `glyph_construct.svg` | A tall straight-sided lattice mast of crossed braces on a flat foot, a long level jib across its top with a grey counterweight block at its back end and a hook hanging from the far end, on a dark rounded plate with a white rim. |
 
@@ -3804,6 +3808,20 @@ Besides the three places, the same new look also replaces, in the same PR:
   `tests/art/test_icon_art.gd` and `tests/view/test_feedback.gd`.
 
 Renaming a unit or a unit type is a data change, not a reskin.
+
+## Mission art (P729, ADR 0056 section 18)
+**Objects and markers (P729)** are hand-written SVG in `assets/art/svg/missions/` at 2x, in the
+generator's projection and light (tones of `ArtPalette`, edges a dark shade of their material),
+with no team colour (they are no player's): `recorder.svg` (signal-yellow drum on a dark plate),
+`crate_fossil.svg` (olive steel trunk), `crate_renew.svg` (white ceramic pod), `wreck.svg` (the
+Skyhauler lying flat, a decal with no height), `flare_mark.svg` and `flare_smoke_f0` to `_f3`
+(dashed pick-up pad, signal-green smoke #5CC86E, a hue no team triad wears), `carried.svg` and
+`captive_sign.svg` (tags with a pointer: greys for a tint, and a dark plate with the warning amber
+rim), `ring_charge_<0-8>.svg` (amber, ticks out) and `ring_claim_<0-8>.svg` (white, inner ring),
+eight segments lit from the top clockwise, semi-axes 72 and 36 px like the selection ellipse and
+imported at scale 1.0, `watch_ring.svg` (faint dashed red, drawn at 4 tiles; the view scales it by
+sight / 4) and `route_dot.svg`. Each header names its anchor. The rest import at scale 0.5.
+Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 18); the review sheets are on the branch `claude/p728-p729-proof`, `docs/proof/p729/`.
 
 ## Open points for Michael
 - Approve the **(new)** rules: team-layer greys, elevation reads as lightness, rotating layers carry

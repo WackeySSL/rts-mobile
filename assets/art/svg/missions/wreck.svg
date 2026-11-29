@@ -1,0 +1,34 @@
+<!-- Skyhauler wreck (ADR 0056 section 18): a flat ground decal for Black Box, no height and no team colour; canvas centre = the decal's centre, about 5 x 2.5 tiles, import scale 0.5. -->
+<!-- Silhouette: A long dark-grey transport hull lying flat in a soot stain, broken in two behind its wedge nose with a cracked dark canopy, one swept wing snapped short beside it, the olive tail fin torn off and lying behind, a ploughed furrow behind it and scattered grey and olive chips; no markings. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="352" viewBox="0 0 640 352">
+  <g opacity="0.32">
+  <polygon points="176,64 292,102 408,148 488,204 464,248 368,264 252,226 180,174 140,114" fill="#000000"/>
+  </g>
+  <g opacity="0.28">
+  <polygon points="284,114 408,164 456,212 412,246 332,242 240,192 208,144" fill="#000000"/>
+  <polygon points="154.4,78.8 244,118 214.4,132.8 137.6,91.2" fill="#3A3128"/>
+  </g>
+  <polygon points="272,136 367.2,180.4 334.4,200.8 240,152" fill="#5A5E64" stroke="#26272A" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="381.6,189.2 416.8,211.6 428,230 392,224 350.4,207.2" fill="#53565C" stroke="#26272A" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="264.8,143.6 350.4,184.8 340.8,191.2 255.2,148.4" fill="#89926C"/>
+  <polygon points="373.6,198.8 414.4,220.8 408.8,223.6 365.6,202.8" fill="#7A8260"/>
+  <polygon points="412,214 421.6,226.8 396.8,221.6" fill="#2A3036" stroke="#26272A" stroke-width="1.5"/>
+  <polygon points="367.2,180.4 364,188.4 351.2,190 349.6,197.2 334.4,200.8 337.6,192.8 352.8,188.4 356,182" fill="#24211D"/>
+  <polygon points="381.6,189.2 377.6,196.8 364.8,198.4 362.4,205.2 350.4,207.2 356.8,198.4 371.2,195.2" fill="#24211D"/>
+  <polygon points="320,160 348.8,173.6 384,132 362.4,118.8" fill="#70757C" stroke="#2F3134" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="337.6,156.8 353.6,164 358.4,156.8 344,149.6" fill="#796658"/>
+  <polygon points="284,174 311.2,188.4 272,196 254.4,184.8" fill="#656970" stroke="#2F3134" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="144,124 200,136 205.6,149.2 174.4,152.8 128,144" fill="#98A278" stroke="#404432" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="156,134 184,140 184.8,146 154.4,141.2" fill="#FFFADE"/>
+  <polygon points="216,120 253.6,133.2 244,142 206.4,128.8" fill="#4D5055" stroke="#26272A" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="228,178 236,178.8 234.8,182.6 227.6,181.8" fill="#6B6F76" stroke="#2F3134" stroke-width="1.5"/>
+  <polygon points="314.4,221.2 325.6,222.3 323.9,227.6 313.8,226.5" fill="#56595F" stroke="#26272A" stroke-width="1.5"/>
+  <polygon points="404.8,246.4 419.2,247.8 417,254.7 404.1,253.2" fill="#6B6F76" stroke="#2F3134" stroke-width="1.5"/>
+  <polygon points="468,222 476,222.8 474.8,226.6 467.6,225.8" fill="#919A72" stroke="#404432" stroke-width="1.5"/>
+  <polygon points="430.4,179.2 441.6,180.3 439.9,185.6 429.8,184.5" fill="#6B6F76" stroke="#2F3134" stroke-width="1.5"/>
+  <polygon points="208.8,96.4 223.2,97.8 221,104.7 208.1,103.2" fill="#56595F" stroke="#26272A" stroke-width="1.5"/>
+  <polygon points="268,218 276,218.8 274.8,222.6 267.6,221.8" fill="#7F6C5D" stroke="#383029" stroke-width="1.5"/>
+  <polygon points="286.4,115.2 297.6,116.3 295.9,121.6 285.8,120.5" fill="#6B6F76" stroke="#2F3134" stroke-width="1.5"/>
+  <polygon points="356.8,246.4 371.2,247.8 369,254.7 356.1,253.2" fill="#919A72" stroke="#404432" stroke-width="1.5"/>
+  <polygon points="144,104 152,104.8 150.8,108.6 143.6,107.8" fill="#6B6F76" stroke="#2F3134" stroke-width="1.5"/>
+</svg>

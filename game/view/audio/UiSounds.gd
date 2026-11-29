@@ -18,6 +18,13 @@ extends Node
 ## One sound per action: a click is deferred to the end of the frame and dropped when the local
 ## player's order arrives in that frame, so a button that issues a Command plays the order chirp
 ## only (the order chirp wins).
+##
+## Unit voice lines (ADR 0057 section 9) are `UnitVoices`'; with `unit_voices` set, an order of a
+## `voiced_commands` type whose faction has lines gives no chirp (the line answers it), and every
+## alert, low-power or ready chirp that starts is announced by `alert_played`, so a line gives way.
+
+## An alert, low-power or ready chirp just started; `seconds` is its stream's length.
+signal alert_played(seconds: float)
 
 const DEF_PATH: String = "res://data/audio_ui_sounds.tres"
 const META_NO_CLICK: StringName = &"no_click"
@@ -44,6 +51,8 @@ var def: UiSoundsDef
 ## because the autoloads declare no class_name. Tests set them before the node enters the tree.
 var audio: Node
 var queue: Node
+## The unit voice lines; null means every order chirps (the menu, a test, a scene without it).
+var unit_voices: UnitVoices
 
 var _cues: AttackCues
 var _order_frame: int = -1  ## The process frame of the last local order.
@@ -112,12 +121,12 @@ func _link(source: Signal, target: Callable, on: bool) -> void:
 
 func _on_ready_changed() -> void:
 	if def != null and _build_button != null and _build_button.ready_type >= 0:
-		_play(def.ready_stream, CUE_READY, def.ready_priority, def.ready_db)
+		_alert(def.ready_stream, CUE_READY, def.ready_priority, def.ready_db)
 
 
 func _on_low_power() -> void:
 	if def != null:
-		_play(def.power_stream, CUE_POWER, def.power_priority, def.power_db)
+		_alert(def.power_stream, CUE_POWER, def.power_priority, def.power_db)
 
 
 ## Plays the alert chirp whenever `cues` raises a cue (read-only). One cue source at a time.
@@ -233,6 +242,12 @@ func _on_submitted(command: Command) -> void:
 		)
 		if mend_on and def.mend_stream != null:
 			_play(def.mend_stream, CUE_MEND, def.mend_priority, def.mend_db)
+		elif (
+			def.voiced_commands.has(command.type)
+			and unit_voices != null
+			and unit_voices.speaks(command)
+		):
+			return  # The faction's voice line answers instead of the chirp.
 		elif not def.order_streams.is_empty():
 			var stream: AudioStream = def.order_streams[_orders % def.order_streams.size()]
 			_orders += 1
@@ -244,9 +259,15 @@ func _on_submitted(command: Command) -> void:
 ## silent.
 func _on_cue_changed() -> void:
 	if def != null and _cues != null and _cues.active:
-		_play(def.alert_stream, CUE_ALERT, def.alert_priority, def.alert_db)
+		_alert(def.alert_stream, CUE_ALERT, def.alert_priority, def.alert_db)
 
 
-func _play(stream: AudioStream, cue: StringName, priority: int, volume_db: float) -> void:
+func _play(stream: AudioStream, cue: StringName, priority: int, volume_db: float) -> bool:
 	if def != null and audio != null and stream != null:
-		audio.call(&"play_ui", stream, cue, priority, def.max_voices, volume_db)
+		return audio.call(&"play_ui", stream, cue, priority, def.max_voices, volume_db)
+	return false
+
+
+func _alert(stream: AudioStream, cue: StringName, priority: int, volume_db: float) -> void:
+	if _play(stream, cue, priority, volume_db):
+		alert_played.emit(stream.get_length())

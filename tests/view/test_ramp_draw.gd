@@ -20,10 +20,10 @@ const CORNER: int = MapRelief.SHAPE_CORNER
 ## The sandbox's ramp cells: A 3 x 2, B 2 x 3, C 8 x 2 and 2 x 2, D four corners of 12 each.
 const RAMP_CELLS: int = 6 + 6 + 16 + 4 + 48
 const CORNER_SQUARE_CELLS: int = 16
-const BAND_ROWS_MAX: int = 640
+const BAND_ROWS_MAX: int = 768
 ## The fixture corner pieces are tiny, not R5's 128 x 104 and 128 x 136: the band already takes 608
-## rows with the 22 straight ramps, and the real corner sizes take it to 716, past its 640 (the
-## ADR note), which P688c's budget has to settle. Tiny ones fit the tail of the last shelf.
+## rows with the 22 straight ramps and 764 with P689b's props, so the real corner sizes cannot fit
+## the 768 cap (the ADR note): P688c's budget has to settle it. Tiny ones fit the last shelf's tail.
 const FIXTURE_SIZE: Vector2i = Vector2i(16, 16)
 const CORNER_KEYS: Array[String] = [
 	"n_outer",
