@@ -111,7 +111,6 @@ func test_the_ring_follows_every_chain_to_a_visible_control_in_every_lesson() ->
 
 ## already open and the ring stayed on it. With the tab open the ring goes to the Rig Hands card;
 ## with the drawer shut it starts on BUILD, then the tab, then the card.
-## the drawer shut it starts on BUILD, then the tab, then the card.
 func test_basics_train_with_the_infantry_tab_already_open_the_ring_goes_to_the_card() -> void:
 	var lesson: TutorialLessonDef = load(LESSON_DIR + "basics.tres") as TutorialLessonDef
 	var train: TutorialBeatDef = null
@@ -169,11 +168,13 @@ func test_a_selection_lead_in_points_at_its_anchor_and_then_moves_on() -> void:
 	var profiles: Array[UiMetrics] = _rig.profiles()
 	var found: Array[String] = []
 	var driven: int = 0
+	var leads: int = 0  # The beats with a selection lead-in, from the data.
 	for lesson: TutorialLessonDef in _rig.lessons():
 		for beat: TutorialBeatDef in lesson.beats:
 			var lead: TutorialLeadInDef = _selection_lead_in(beat)
 			if lead == null:
 				continue
+			leads += 1
 			var pair: String = "%s/%s" % [lesson.id, beat.id]
 			for profile: UiMetrics in profiles:
 				var label: String = (
@@ -198,7 +199,12 @@ func test_a_selection_lead_in_points_at_its_anchor_and_then_moves_on() -> void:
 				found.append_array(await _drive_selection(beat, lead, label))
 				driven += 1
 				_rig.close()
-	assert_int(driven).override_failure_message("no selection lead-in was driven").is_greater(40)
+	assert_int(leads).override_failure_message("no beat has a selection lead-in").is_greater(0)
+	(
+		assert_int(driven)
+		. override_failure_message("a selection lead-in was not driven at every size")
+		. is_equal(leads * profiles.size())
+	)
 	for line: String in found:
 		print("SELECTION ", line)
 	assert_array(found).override_failure_message("\n".join(found)).is_empty()
@@ -226,13 +232,18 @@ func _drive_selection(
 		return lines
 	if lead.anchor == TutorialBeatDef.Anchor.TILE:  # The ring is on a unit of the type, as drawn.
 		var runner: MatchRunner = _rig.main.get_node("MatchRunner") as MatchRunner
-		var row: int = runner.snapshot.index_of(ids[0])
-		var at: Vector2 = _rig.mark.camera.world_to_screen(
-			IsoProjection.ground_to_px(runner.snapshot.pos_x[row], runner.snapshot.pos_y[row])
-		)
 		var ring: Rect2 = _rig.mark.ring_rect()
-		if not ring.grow(ring.size.y / 4.0).has_point(at):  # A unit stands off its tile centre.
-			lines.append("%s: the ring %s is not on the %s at %s" % [label, ring, lead.type_id, at])
+		var on_one: bool = false  # Any unit of the type: the tile names none of them.
+		var seen: Array[Vector2] = []
+		for id: int in ids:
+			var row: int = runner.snapshot.index_of(id)
+			var at: Vector2 = _rig.mark.camera.world_to_screen(
+				IsoProjection.ground_to_px(runner.snapshot.pos_x[row], runner.snapshot.pos_y[row])
+			)
+			seen.append(at)
+			on_one = on_one or ring.grow(ring.size.y / 4.0).has_point(at)  # Off its tile centre.
+		if not on_one:
+			lines.append("%s: the ring %s is on no %s (at %s)" % [label, ring, lead.type_id, seen])
 	if not await _rig.satisfy(lead):
 		lines.append("%s: the selection step could not be satisfied" % label)
 		return lines

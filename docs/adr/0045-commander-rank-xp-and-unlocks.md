@@ -54,6 +54,10 @@ Note (2026-11-27, ADR 0054, accepted in row P673): `MatchSummary` gains `faction
 the setup (ADR 0054 §3). `XpAward` gains `trophies`, the trophy ids the award earned. Trophies pay
 no XP; `apply_bonus` and the XP rules above are unchanged.
 
+Note (2026-11-29, P700, ADR 0056 §13, Michael's answer 6 A): a mission's first win pays
+`mission_xp` (120) once and each star `star_xp` (30) the first time it is earned; a loss, a
+surrender or a replay of a cleared mission pays nothing.
+
 ### 3. Ranks
 `rank_xp` (a rising list; a data test checks it rises), `rank_titles` (original words, screened in
 Phase 7's trademark step) and an insignia per rank drawn by art-director (SVG, own work). The rank
