@@ -117,7 +117,8 @@ func test_a_shot_of_a_projectile_weapon_draws_only_a_flash_out_at_its_muzzle() -
 	for weapon_id: StringName in cases:
 		var lift: Vector2 = Vector2(0.0, -MUZZLE_LIFT[weapon_id])
 		var from_px: Vector2 = IsoProjection.ground_to_px(shooter.x, shooter.y) + lift
-		_now_ms += 1000  # The effects before are gone.
+		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+		_now_ms = 0
 		_tick_with(Rig.shot(shooter, target, _weapon(weapon_id)))
 		assert_int(_layer.line_count()).is_equal(2 if weapon_id == &"rifle" else 0)  # Rifle only.
 		assert_int(_layer.quad_count()).is_equal(1)
@@ -141,7 +142,8 @@ func test_a_shot_has_a_tracer_when_its_weapons_projectile_speed_is_0_whatever_it
 	_tick_with(Rig.shot(Vector2i(10000, 20000), Vector2i(14000, 20000), rifle))
 	assert_int(_layer.line_count()).is_equal(0)
 	assert_int(_layer.quad_count()).is_equal(1)  # Its flash only, with the rifle's size.
-	_now_ms += 1000
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
 	_tick_with(Rig.shot(Vector2i(10000, 20000), Vector2i(14000, 20000), cannon))
 	assert_int(_layer.line_count()).is_equal(2)
 	assert_int(_layer.quad_count()).is_equal(1)
@@ -156,7 +158,8 @@ func test_a_target_nearer_than_the_muzzle_leaves_the_muzzle_on_the_target() -> v
 	to_px.y -= MUZZLE_LIFT[&"rifle"]
 	assert_vector(_layer.line_from(1)).is_equal_approx(to_px, TOL)
 	assert_vector(_layer.line_to(1)).is_equal(to_px)
-	_now_ms += 1000
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
 	_tick_with(Rig.shot(shooter, shooter, _weapon(&"tank_cannon")))  # On top of each other.
 	var on_shooter: Vector2 = IsoProjection.ground_to_px(shooter.x, shooter.y)
 	on_shooter.y -= MUZZLE_LIFT[&"tank_cannon"]
@@ -171,7 +174,8 @@ func test_an_impact_draws_a_puff_where_the_shell_came_down() -> void:
 	for case: Array in [[&"tank_cannon", 40.0, 7], [&"rocket", 56.0, 0]]:
 		var landing_px: Vector2 = IsoProjection.ground_to_px(landing.x, landing.y)
 		landing_px.y -= MUZZLE_LIFT[case[0]]
-		_now_ms += 1000
+		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+		_now_ms = 0
 		_tick_with(Rig.impact(landing, _weapon(case[0]), 3, case[2]))
 		assert_int(_layer.line_count()).is_equal(0)
 		assert_int(_layer.quad_count()).is_equal(1)
@@ -196,7 +200,8 @@ func test_a_vehicle_death_bursts_and_an_infantry_death_fades() -> void:
 	assert_that(_layer.quad_region(0)).is_equal(BURST)  # A burst, 80 px, from half of that.
 	assert_vector(_layer.quad_rect(0).get_center()).is_equal_approx(tank_px, TOL)
 	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(40.0, 0.001)
-	_now_ms += 1000
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
 	_tick_with(Rig.died(place, squad))
 	assert_int(_layer.quad_count()).is_equal(1)
 	assert_that(_layer.quad_region(0)).is_equal(PUFF)  # A fade: the puff, 24 px, at 0.7.
@@ -207,14 +212,17 @@ func test_a_vehicle_death_bursts_and_an_infantry_death_fades() -> void:
 	# the tank made INFANTRY fades, the squad made HEAVY bursts, and so does a building.
 	_runner.snapshot.type_armour[tank] = World.Armour.INFANTRY
 	_runner.snapshot.type_armour[squad] = World.Armour.HEAVY
-	_now_ms += 1000
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
 	_tick_with(Rig.died(place, tank))
 	assert_that(_layer.quad_region(0)).is_equal(PUFF)
-	_now_ms += 1000
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
 	_tick_with(Rig.died(place, squad))
 	assert_that(_layer.quad_region(0)).is_equal(BURST)
 	_runner.snapshot.type_armour[squad] = World.Armour.BUILDING
-	_now_ms += 1000
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
 	_tick_with(Rig.died(place, squad))
 	assert_that(_layer.quad_region(0)).is_equal(BURST)
 
@@ -229,7 +237,8 @@ func test_the_death_of_a_cancelled_site_bursts_nothing() -> void:
 	_runner.snapshot.type_armour[squad] = World.Armour.BUILDING
 	_tick_with(cancelled)
 	assert_int(_layer.quad_count()).is_equal(0)
-	_now_ms += 1000
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
 	_tick_with(Rig.died(place, squad))
 	assert_int(_layer.quad_count()).is_equal(1)
 
@@ -247,15 +256,18 @@ func test_the_lift_follows_the_weapon_id_and_the_armour_of_the_snapshots_tables(
 	_tick_with(Rig.shot(shooter, target, rifle))
 	var lifted: Vector2 = IsoProjection.ground_to_px(target.x, target.y) - Vector2(0.0, 17.0)
 	assert_vector(_layer.line_to(1)).is_equal_approx(lifted, TOL)
-	_now_ms += 1000
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
 	_tick_with(Rig.impact(target, rifle))
 	assert_vector(_layer.quad_rect(0).get_center()).is_equal_approx(lifted, TOL)
-	_now_ms += 1000
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
 	_tick_with(Rig.died(target, tank))
 	var vehicle: Vector2 = IsoProjection.ground_to_px(target.x, target.y) - Vector2(0.0, 13.0)
 	assert_vector(_layer.quad_rect(0).get_center()).is_equal_approx(vehicle, TOL)
 	_runner.snapshot.type_armour[tank] = World.Armour.INFANTRY
-	_now_ms += 1000
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
 	_tick_with(Rig.died(target, tank))
 	var figure: Vector2 = IsoProjection.ground_to_px(target.x, target.y) - Vector2(0.0, 12.0)
 	assert_vector(_layer.quad_rect(0).get_center()).is_equal_approx(figure, TOL)
@@ -278,7 +290,8 @@ func test_a_neutral_unit_shoots_and_dies_like_any_other() -> void:
 	assert_int(shots).is_greater(0)
 	_layer._process(0.0)
 	assert_int(_layer.line_count()).is_equal(2 * shots)  # Rifle squads: a tracer for each.
-	_now_ms += 1000
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
 	_tick_with(Rig.died(Vector2i(8000, 5000), _type(&"light_tank"), 4, 0))  # Owner 0.
 	assert_int(_layer.quad_count()).is_equal(1)
 	assert_that(_layer.quad_region(0)).is_equal(BURST)
@@ -294,7 +307,8 @@ func test_a_shell_that_overflowed_the_pool_has_a_shot_and_no_impact_and_shows_a_
 	var overflowed: bool = false
 	for _i: int in 300:
 		var before: int = _runner.world.projectile_overflow
-		_now_ms += 1000  # The effects of the ticks before are gone.
+		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+		_now_ms = 0
 		_runner.run_ticks(1)
 		_layer._process(0.0)
 		if _runner.world.projectile_overflow > before:
@@ -336,7 +350,8 @@ func test_the_ring_never_grows_past_its_capacity_and_the_oldest_effect_is_overwr
 		var expected: Vector2 = _cannon_muzzle(Vector2i(2000 * (index + 2), 1000))
 		assert_vector(_layer.quad_rect(index).get_center()).is_equal_approx(expected, TOL)
 	# A tick with more events than the ring holds keeps the newest ones.
-	_now_ms += 1000
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
 	var many: PackedInt32Array = PackedInt32Array()
 	for index: int in 9:
 		many.append_array(
@@ -353,34 +368,41 @@ func test_the_ring_never_grows_past_its_capacity_and_the_oldest_effect_is_overwr
 	assert_int(_layer.active_count()).is_equal(0)
 
 
-func test_effects_expire_after_their_lifetime_on_the_frame_clock() -> void:
-	# STYLE.md lifetimes in ms: flash 100, tracer 120, puff 350, burst 600, infantry fade 700. A
-	# case is the events of the tick and the ms after which nothing of them is alive.
+func test_effects_expire_after_their_lifetime_in_match_time() -> void:
+	# Lifetimes in ms of match time (`LifeSettings.combat_life_ms`, P752): flash 100, tracer 120,
+	# puff 1600, burst 2600, infantry fade 700. A case is the events of the tick and the kind whose
+	# lifetime ends them.
 	var rifle: int = _weapon(&"rifle")
 	var cases: Array = [
-		[Rig.shot(Vector2i(1000, 1000), Vector2i(1000, 9000), _weapon(&"tank_cannon")), 100],
-		[Rig.shot(Vector2i(1000, 1000), Vector2i(1000, 9000), rifle), 120],  # Flash 100, tracer 120.
-		[Rig.impact(Vector2i(3000, 3000), _weapon(&"tank_cannon")), 350],
-		[Rig.died(Vector2i(3000, 3000), _type(&"light_tank")), 600],
-		[Rig.died(Vector2i(3000, 3000), _type(&"rifle_squad")), 700],
+		[
+			Rig.shot(Vector2i(1000, 1000), Vector2i(1000, 9000), _weapon(&"tank_cannon")),
+			EffectsLayer.Kind.FLASH
+		],
+		[Rig.shot(Vector2i(1000, 1000), Vector2i(1000, 9000), rifle), EffectsLayer.Kind.TRACER],
+		[Rig.impact(Vector2i(3000, 3000), _weapon(&"tank_cannon")), EffectsLayer.Kind.PUFF],
+		[Rig.died(Vector2i(3000, 3000), _type(&"light_tank")), EffectsLayer.Kind.BURST],
+		[Rig.died(Vector2i(3000, 3000), _type(&"rifle_squad")), EffectsLayer.Kind.FADE],
 	]
 	for case: Array in cases:
-		_now_ms = 5000  # Not 0: a lifetime is an age and not a time.
+		_runner.snapshot.tick += 75  # Not at 0: a lifetime is an age and not a time.
+		_now_ms = 0
 		_tick_with(case[0])
 		assert_int(_layer.active_count()).is_greater(0)
-		_now_ms = 5000 + case[1] - 1
+		var lifetime: int = _layer.lifetime_ms(case[1])
+		_now_ms = lifetime - 1
 		_layer._process(0.0)
 		assert_int(_layer.active_count()).is_greater(0)
 		assert_int(_layer.line_count() + _layer.quad_count()).is_greater(0)
-		_now_ms = 5000 + case[1]
+		_now_ms = lifetime
 		_layer._process(0.0)
 		assert_int(_layer.active_count()).is_equal(0)
 		assert_int(_layer.line_count() + _layer.quad_count()).is_equal(0)
 	# The rifle's flash goes at 100 ms and its tracer stays to 120.
-	_now_ms = 9000
+	_runner.snapshot.tick += 75
+	_now_ms = 0
 	_tick_with(Rig.shot(Vector2i(1000, 1000), Vector2i(1000, 9000), rifle))
 	assert_int(_layer.active_count()).is_equal(2)
-	_now_ms = 9100
+	_now_ms = 100
 	_layer._process(0.0)
 	assert_int(_layer.active_count()).is_equal(1)
 	assert_int(_layer.line_count()).is_equal(2)
@@ -447,7 +469,8 @@ func _build(scenario: ScenarioDef) -> void:
 	_layer = auto_free(EffectsLayer.new())
 	_layer.runner = _runner
 	_layer.reveal_enemies = true  # The effects are the subject, not the fog (test_fog_hiding.gd).
-	_layer.clock = func() -> int: return _now_ms
+	# Match time (P752): effects are born at their tick's time; `_now_ms` counts from there.
+	_layer.clock = func() -> int: return int(LifeClock.tick_ms(_runner.snapshot.tick)) + _now_ms
 	add_child(_layer)
 	_layer.set_process(false)
 

@@ -347,3 +347,8 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var air_bob_ms: int = 2400
 @export var air_fall_ms: int = 700
 @export var air_fall_drift_milli: int = 1500
+
+## Combat effects (P752, ADR 0059, `EffectsLayer`): the lifetime in ms of match time of each
+## `EffectsLayer.Kind` (flash, tracer, puff, burst, fade). A hit's puff and a blast's burst linger
+## 1.6 s and 2.6 s (Michael, 2026-11-29; 350 and 600 before); the times inside them are STYLE.md's.
+@export var combat_life_ms: PackedInt32Array = PackedInt32Array([100, 120, 1600, 2600, 700])

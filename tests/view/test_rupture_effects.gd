@@ -171,9 +171,9 @@ func test_a_rupture_still_in_the_air_shows_nothing_and_the_burst_expires_but_the
 	snap.strike_tick[1] = 0
 	_runner.ticked.emit(snap.tick)
 	assert_int(_layer.active_count()).is_equal(1)
-	_at(EffectsLayer.LIFETIME_MS[EffectsLayer.Kind.BURST] - 1)
+	_at(_layer.lifetime_ms(EffectsLayer.Kind.BURST) - 1)
 	assert_int(_layer.active_count()).is_equal(1)
-	_at(EffectsLayer.LIFETIME_MS[EffectsLayer.Kind.BURST])
+	_at(_layer.lifetime_ms(EffectsLayer.Kind.BURST))
 	assert_int(_layer.active_count()).is_equal(0)
 	assert_int(_decals.crater_count()).is_equal(1)
 
@@ -195,7 +195,8 @@ func _make_layer() -> void:
 	_layer = auto_free(EffectsLayer.new())
 	_layer.runner = _runner
 	_layer.decals = _decals
-	_layer.clock = func() -> int: return _now_ms
+	# Match time (P752): effects are born at their tick's time; `_now_ms` counts from there.
+	_layer.clock = func() -> int: return int(LifeClock.tick_ms(_runner.snapshot.tick)) + _now_ms
 	add_child(_layer)
 	_layer.set_process(false)
 

@@ -93,6 +93,7 @@ func test_a_frame_that_plays_four_ticks_gives_the_layer_every_ticks_events_once(
 	# a handler reads is that tick's. The ring is big enough for the match and the clock stands
 	# still, so every effect that is born stays alive: they add up to what the events held.
 	_layer = _make_layer(4096)
+	_layer.clock = func() -> int: return 0  # Before every birth: an age clamps at 0.
 	_runner.ticked.connect(_note_tick)
 	var busy_frames: int = 0
 	var total: int = 0
@@ -114,6 +115,7 @@ func test_a_frame_that_plays_four_ticks_gives_the_layer_every_ticks_events_once(
 
 func test_run_ticks_gives_the_layer_every_ticks_events_once_too() -> void:
 	_layer = _make_layer(4096)
+	_layer.clock = func() -> int: return 0  # Before every birth: an age clamps at 0.
 	_runner.ticked.connect(_note_tick)
 	_runner.run_ticks(160)
 	assert_int(_expected.size()).is_equal(160)
@@ -123,30 +125,42 @@ func test_run_ticks_gives_the_layer_every_ticks_events_once_too() -> void:
 	assert_int(_layer.active_count()).is_equal(_expected.reduce(_sum, 0))
 
 
-func test_each_ticks_effects_are_born_at_the_clock_of_that_ticks_own_emission() -> void:
-	# A frame that plays several ticks emits ticked once per tick, and the clock moves on between
-	# the emissions by the cost of the tick that ran between them: the earlier tick is the older.
+func test_each_ticks_effects_are_born_at_the_match_time_of_their_own_tick() -> void:
+	# P752: a frame that plays several ticks emits ticked once per tick, and each tick's effects are
+	# born at that tick's match time (`LifeClock.tick_ms`), whatever the clock reads then: the
+	# earlier tick is the older by a tick, 66 ms at 15 Hz.
 	var cannon: int = _weapon(&"tank_cannon")
-	_now_ms = 1000
+	_runner.snapshot.tick = 30
+	_now_ms = 500  # Read at no birth.
 	_deliver(Rig.shot(Vector2i(5000, 5000), Vector2i(9000, 5000), cannon))
-	_now_ms = 1060
+	_runner.snapshot.tick = 31
 	_deliver(Rig.shot(Vector2i(5000, 6000), Vector2i(9000, 6000), cannon))
+	assert_int(_layer._born[0]).is_equal(2000)
+	assert_int(_layer._born[1]).is_equal(int(LifeClock.tick_ms(31)))
+	_now_ms = 0
 	_layer._process(0.0)
 	assert_int(_layer.quad_count()).is_equal(2)  # Oldest first.
-	assert_float(_layer.quad_alpha(0)).is_equal_approx(40.0 / 60.0, 0.0001)  # 60 ms into its fade.
-	assert_float(_layer.quad_alpha(1)).is_equal_approx(1.0, 0.0001)  # Born this instant.
+	assert_float(_layer.quad_alpha(0)).is_equal_approx(34.0 / 60.0, 0.0001)  # 66 ms: 26 in its fade.
+	assert_float(_layer.quad_alpha(1)).is_equal_approx(1.0, 0.0001)  # Born this tick.
 
 
-func test_the_default_clock_is_the_engine_clock_in_ms_and_a_flash_expires_by_it() -> void:
+func test_the_default_clock_is_match_time_so_a_pause_freezes_a_flash() -> void:
+	# P752: the layer's own clock is `LifeClock.ms` of the published tick and the runner's alpha,
+	# not the frame clock: frames without ticks (a pause, the app in the background) age nothing.
 	var layer: EffectsLayer = auto_free(EffectsLayer.new())  # Its clock is left at the default.
 	layer.runner = _runner
 	add_child(layer)
 	layer.set_process(false)
-	var before: int = Time.get_ticks_msec()
+	_runner.snapshot.tick = 45
+	_runner._micro_ticks = 0
 	_deliver(Rig.shot(Vector2i(5000, 5000), Vector2i(9000, 5000), _weapon(&"tank_cannon")))
-	var after_tick: int = Time.get_ticks_msec()
-	assert_int(layer._born[0]).is_between(before, after_tick)  # Not usec, not a frame count.
-	OS.delay_msec(150)  # A flash lives 100 ms: a clock that stands still or counts otherwise keeps it.
+	assert_int(layer._born[0]).is_equal(3000)  # The tick's ms, not a frame time or a count.
+	_runner._micro_ticks = MatchRunner.MICRO_TICKS_PER_TICK  # Alpha 1: one tick, 66 ms, on.
+	OS.delay_msec(150)  # The frame clock runs past a flash's 100 ms; match time does not.
+	layer._process(0.0)
+	assert_int(layer.active_count()).is_equal(1)
+	assert_int(layer.quad_count()).is_equal(1)
+	_runner.snapshot.tick = 46  # And then the match moves on: 133 ms.
 	layer._process(0.0)
 	assert_int(layer.active_count()).is_equal(0)
 	assert_int(layer.quad_count()).is_equal(0)
@@ -166,7 +180,7 @@ func test_draw_paints_the_plan_and_paints_nothing_once_the_last_effect_is_gone()
 	await await_idle_frame()
 	assert_int(_layer.drawn_lines()).is_equal(0)
 	assert_int(_layer.drawn_quads()).is_equal(1)
-	_now_ms = 350  # The last one goes: a frame with nothing planned redraws too.
+	_now_ms = 1600  # The last one goes (P752's puff): a frame with nothing planned redraws too.
 	_layer._process(0.0)
 	await await_idle_frame()
 	assert_int(_layer.drawn_lines() + _layer.drawn_quads()).is_equal(0)
@@ -185,12 +199,12 @@ func test_frames_that_make_and_expire_effects_leave_no_objects_behind() -> void:
 		Rig.died(Vector2i(7000, 7000), _type(&"rifle_squad")),
 	]
 	for index: int in 20:  # Warm up: the first frames may make the engine's own objects.
-		_now_ms += 17
+		_runner.snapshot.tick += 1
 		_deliver(events[index % events.size()])
 		_layer._process(0.0)
 	var before: int = roundi(Performance.get_monitor(Performance.OBJECT_COUNT))
 	for index: int in 400:  # More effects than the ring holds, and many of them expire.
-		_now_ms += 17
+		_runner.snapshot.tick += 1
 		_deliver(events[index % events.size()])
 		_layer._process(0.0)
 	var after_frames: int = roundi(Performance.get_monitor(Performance.OBJECT_COUNT))
@@ -233,7 +247,8 @@ func test_records_the_tables_do_not_know_draw_something_sane_and_other_kinds_not
 	var ground: Vector2 = IsoProjection.ground_to_px(at.x, at.y)
 	var shooter: Vector2 = ground - Vector2(0.0, 14.0)
 	for weapon: int in [99, -1]:
-		_now_ms += 1000
+		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+		_now_ms = 0
 		_deliver(Rig.shot(at, Vector2i(9000, 5000), weapon))
 		_layer._process(0.0)
 		assert_int(_layer.line_count()).is_equal(0)
@@ -245,7 +260,8 @@ func test_records_the_tables_do_not_know_draw_something_sane_and_other_kinds_not
 		var towards: Vector2 = IsoProjection.ground_to_px(9000, 5000) - ground
 		var offset: Vector2 = muzzle - shooter
 		assert_vector(offset).is_equal_approx(towards.normalized() * 13.0, Vector2(0.001, 0.001))
-		_now_ms += 1000
+		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+		_now_ms = 0
 		_deliver(Rig.impact(at, weapon))
 		_layer._process(0.0)
 		assert_that(_layer.quad_region(0)).is_equal(PUFF)
@@ -254,14 +270,16 @@ func test_records_the_tables_do_not_know_draw_something_sane_and_other_kinds_not
 			shooter, Vector2(0.001, 0.001)
 		)
 	for type_index: int in [99, -1]:
-		_now_ms += 1000
+		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+		_now_ms = 0
 		_deliver(Rig.died(at, type_index))
 		_layer._process(0.0)
 		assert_that(_layer.quad_region(0)).is_equal(BURST)
 		assert_vector(_layer.quad_rect(0).get_center()).is_equal_approx(
 			ground - Vector2(0.0, 13.0), Vector2(0.001, 0.001)
 		)
-	_now_ms += 1000
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
 	_deliver(
 		PackedInt32Array([World.Event.SPAWNED, 1, 5000, 5000, 0, 1, 0, 0, 0, 1, 2, 3, 0, 0, 0, 0])
 	)
@@ -281,7 +299,8 @@ func test_a_weapon_of_minus_one_is_no_hitscan_weapon_even_when_the_last_one_is()
 	_deliver(Rig.shot(at, Vector2i(9000, 5000), last))
 	_layer._process(0.0)
 	assert_int(_layer.line_count()).is_equal(2)  # The fixture does what it says: a tracer.
-	_now_ms += 1000
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
 	_deliver(Rig.shot(at, Vector2i(9000, 5000), -1))
 	_layer._process(0.0)
 	assert_int(_layer.line_count()).is_equal(0)
@@ -344,7 +363,8 @@ func _make_layer(slots: int) -> EffectsLayer:
 	var layer: EffectsLayer = auto_free(EffectsLayer.new())
 	layer.capacity = slots
 	layer.runner = _runner
-	layer.clock = func() -> int: return _now_ms
+	# Match time (P752): effects are born at their tick's time; `_now_ms` counts from there.
+	layer.clock = func() -> int: return int(LifeClock.tick_ms(_runner.snapshot.tick)) + _now_ms
 	add_child(layer)
 	layer.set_process(false)
 	return layer

@@ -189,3 +189,4 @@ air_bob_px = 1.5
 air_bob_ms = 2400
 air_fall_ms = 700
 air_fall_drift_milli = 1500
+combat_life_ms = PackedInt32Array(100, 120, 1600, 2600, 700)

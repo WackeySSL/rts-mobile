@@ -89,31 +89,32 @@ func test_a_tracer_fades_colour_by_a_and_outline_by_a_squared_over_120_ms() -> v
 	assert_int(_layer.line_count()).is_equal(0)
 
 
-func test_a_puff_grows_then_holds_150_ms_and_fades_by_350_ms() -> void:
+func test_a_puff_grows_then_holds_150_ms_and_fades_by_1600_ms() -> void:
 	_deliver(Rig.impact(Vector2i(5000, 5000), _weapon(&"tank_cannon")))
 	# Eased out over 150 ms (STYLE.md names no time for the growth): 1 - (1 - t)^2 is 0.75 at 75 ms.
-	for case: Array in [[0, 24.0, 1.0], [75, 36.0, 1.0], [150, 40.0, 1.0], [250, 40.0, 0.5]]:
+	# P752: it fades from 150 ms to its lifetime of 1600 (`combat_life_ms`), half way at 875.
+	for case: Array in [[0, 24.0, 1.0], [75, 36.0, 1.0], [150, 40.0, 1.0], [875, 40.0, 0.5]]:
 		_at(case[0])
 		assert_float(_layer.quad_rect(0).size.x).is_equal_approx(case[1], SIZE_TOL)
 		assert_float(_layer.quad_alpha(0)).is_equal_approx(case[2], ALPHA_TOL)
-	_at(349)
-	assert_float(_layer.quad_alpha(0)).is_equal_approx(1.0 / 200.0, ALPHA_TOL)
-	_at(350)
+	_at(1599)
+	assert_float(_layer.quad_alpha(0)).is_equal_approx(1.0 / 1450.0, ALPHA_TOL)
+	_at(1600)
 	assert_int(_layer.quad_count()).is_equal(0)
 
 
-func test_a_burst_grows_then_holds_350_ms_and_fades_by_600_ms() -> void:
+func test_a_burst_grows_then_holds_350_ms_and_fades_by_2600_ms() -> void:
 	_deliver(Rig.died(Vector2i(5000, 5000), _type(&"light_tank")))
 	for case: Array in [[0, 40.0, 1.0], [75, 70.0, 1.0], [150, 80.0, 1.0], [350, 80.0, 1.0]]:
 		_at(case[0])
 		assert_float(_layer.quad_rect(0).size.x).is_equal_approx(case[1], SIZE_TOL)
 		assert_float(_layer.quad_alpha(0)).is_equal_approx(case[2], ALPHA_TOL)
-	_at(475)
+	_at(1475)  # P752: half way from 350 ms to its lifetime of 2600.
 	assert_float(_layer.quad_alpha(0)).is_equal_approx(0.5, ALPHA_TOL)
 	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(80.0, SIZE_TOL)
-	_at(599)
-	assert_float(_layer.quad_alpha(0)).is_equal_approx(1.0 / 250.0, ALPHA_TOL)
-	_at(600)
+	_at(2599)
+	assert_float(_layer.quad_alpha(0)).is_equal_approx(1.0 / 2250.0, ALPHA_TOL)
+	_at(2600)
 	assert_int(_layer.quad_count()).is_equal(0)
 
 
@@ -164,7 +165,8 @@ func test_the_tracer_keeps_its_dp_width_at_every_zoom_on_every_screen() -> void:
 		for zoom: float in ZOOMS:
 			camera.zoom = Vector2(zoom, zoom)
 			await await_idle_frame()
-			_now_ms += 1000
+			_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+			_now_ms = 0
 			_deliver(Rig.shot(Vector2i(5000, 5000), Vector2i(9000, 5000), _weapon(&"rifle")))
 			_layer._process(0.0)
 			var note: String = "%s zoom %s" % [screen[1], zoom]
@@ -193,7 +195,8 @@ func test_one_layer_follows_the_dp_when_the_window_changes_under_it() -> void:
 		UiScale.set_override(UiProfiles.by_name(screen[1]))
 		get_window().size = screen[0]
 		await await_idle_frame()  # size_changed: the layer reads the dp again.
-		_now_ms += 1000
+		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+		_now_ms = 0
 		_deliver(Rig.shot(Vector2i(5000, 5000), Vector2i(9000, 5000), _weapon(&"rifle")))
 		_layer._process(0.0)
 		var note: String = "%s, %s px per dp" % [screen[1], screen[2]]
@@ -233,7 +236,8 @@ func _make_layer() -> void:
 	_now_ms = 0
 	_layer = auto_free(EffectsLayer.new())
 	_layer.runner = _runner
-	_layer.clock = func() -> int: return _now_ms
+	# Match time (P752): effects are born at their tick's time; `_now_ms` counts from there.
+	_layer.clock = func() -> int: return int(LifeClock.tick_ms(_runner.snapshot.tick)) + _now_ms
 	add_child(_layer)
 	_layer.set_process(false)
 
