@@ -580,6 +580,28 @@ Settled while building the sight rule; §4 stands, these make it exact.
 - **Cost.** One byte read per cell walked, only for a low non-flying viewer on a map with a raised
   cell. The snapshot copy adds one byte per cell to each `copy_into`.
 
+### Implementation notes (P686, 2026-11-29)
+- **What draws:** `WallLayer` puts every drawn cell in the A4 row nodes: rock as before; with
+  `MapDef.relief` also each `HIGH` cell (its base and blend piece, 32 px up, no face and no rim: its
+  neighbours are never low) and each `CLIFF` cell (crest top of its own terrain, the rock face on a
+  front edge whose neighbour is not raised, the crest rim on each back edge). Ramps count as raised
+  for the faces and draw nothing until P686b. `_solid` (rock, high, cliff, ramp) feeds the face and
+  rim tables, `_drawn` the states. Rock stays drawn by `walls_enabled` alone; `is_wall` is still rock.
+- **Foam** is `GroundLayer`'s `Foam` layer, in the tree only on a map with `relief`: the water cell
+  whose ne or nw neighbour (or only the diagonal n) is `CLIFF`, over its shore piece. `GroundAtlas`
+  puts the four foam pieces on the kit page.
+- **Pieces vary in size.** The band holds each image at its own size; a sprite's offset is
+  `WallKit.origin(key, size)`: a rim has the wall origin, any other piece x at its middle and y 32
+  above its bottom. A key the band lacks draws nothing.
+- **Relief keys** (`WallKit.relief_keys`): crest tops and rims, and base and blend pieces of the
+  plateau terrains (grass, sand, scrub). A look takes them from its own kit only when that kit has
+  all of them, else from the standard kit's (`WallLayer.relief_kit_for`). A look whose kit lacks
+  the rock wall pieces still draws no wall at all, relief included: a gap until a look ships a kit.
+- **Band:** `IsoAtlas.wall_band` packs tallest first (height descending, then the band key), cap
+  `WALL_BAND_ROWS_MAX` 640; over it `build` reports an error and bakes no band. The standard kit
+  takes 468 rows (132 images), the cross-faction page about 3,224 of 3,584.
+- **Fog:** the plateau mask bytes follow the three states like rock's (0 hidden, 255 lit or dim).
+
 ## Consequences
 - High ground becomes a real tactic (sight, chokes at ramps), with no new number to balance at
   first.

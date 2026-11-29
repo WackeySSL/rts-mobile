@@ -231,19 +231,10 @@ func test_the_relief_band_packs_in_at_most_640_rows() -> void:
 	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 22)
 	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces, SHADE)
 	var rows: int = IsoAtlas.band_rows(band)
-	# In the kit's own order (lit, dim, piece by piece), the worst case a layer can hand over.
+	# `wall_band` packs tallest first (P686, ADR 0055 amendment R5), so the short crests share a
+	# thin shelf: 472 rows, where the kit's own order took 560.
 	assert_int(rows).is_between(1, BAND_ROWS_MAX)
-	assert_int(rows).is_equal(560)
-	# Tallest first, as a layer that sorts its pieces would: the short crests share a thin shelf.
-	var keys: Array = band.keys()
-	keys.sort_custom(
-		func(a: StringName, b: StringName) -> bool:
-			return band[a].get_height() > band[b].get_height()
-	)
-	var sorted: Dictionary[StringName, Image] = {}
-	for key: StringName in keys:
-		sorted[key] = band[key]
-	assert_int(IsoAtlas.band_rows(sorted)).is_equal(472)
+	assert_int(rows).is_equal(472)
 
 
 ## The mean colour of the opaque texels inside the diamond of `image` (a ground piece, or a wall
