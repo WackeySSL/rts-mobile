@@ -317,8 +317,10 @@ func set_selected(ids: PackedInt32Array) -> void:
 	var snap: MatchSnapshot = _sync_rigs()
 	if snap == null:
 		return
+	var player: int = FogLayer.local_player_of(runner)
 	for row: int in _ringed:
 		_rings[row].visible = false
+		TankerCargo.show_bar((_rigs[row] as Rig).cargo, false)
 	_ringed.clear()
 	for id: int in ids:
 		var row: int = snap.index_of(id)
@@ -328,6 +330,7 @@ func set_selected(ids: PackedInt32Array) -> void:
 			_rings[row] = _new_ring(row)
 		_rings[row].visible = true
 		_ringed.append(row)
+		TankerCargo.show_bar((_rigs[row] as Rig).cargo, snap.owner[row] == player)  # Never an enemy's.
 	_dp_px = UiScale.base_px_per_dp()
 	_refresh_rings(snap)
 
