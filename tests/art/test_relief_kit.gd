@@ -369,6 +369,23 @@ func test_the_track_lightens_up_the_slope_and_has_no_wheel_track() -> void:
 	for mask: String in Contract.corner_masks():
 		var image: Image = _image(&"rock", &"ramp_corner", mask)
 		assert_int(_biggest_patch(image, _mean(image, 0) - 0.10)).is_less(BIGGEST_PEBBLE_PATCH)
+	# The ramps that climb towards the camera (se, sw, the back corner s) are seen across the fall
+	# line and fall harder (Michael, 2026-11-29: the s corner read as a flat brown V): the tone
+	# spread of the upper piece (95th minus 5th percentile of value) is wider than the camera-facing
+	# piece's, which has no terrace lines.
+	var facing: float = 0.0
+	for dir: String in ["ne", "nw"]:
+		var image: Image = _image(&"rock", &"ramp", "%s_high_plain" % dir)
+		facing = maxf(facing, _percentile(image, 0.95) - _percentile(image, 0.05))
+	for dir: String in ["se", "sw"]:
+		var image: Image = _image(&"rock", &"ramp", "%s_high_plain" % dir)
+		var spread: float = _percentile(image, 0.95) - _percentile(image, 0.05)
+		assert_float(spread).is_greater(facing + 0.03)
+	var inner: Image = _image(&"rock", &"ramp_corner", "s_inner")
+	var north: Image = _image(&"rock", &"ramp_corner", "n_inner")
+	assert_float(_percentile(inner, 0.95) - _percentile(inner, 0.05)).is_greater(
+		_percentile(north, 0.95) - _percentile(north, 0.05) + 0.03
+	)
 
 
 ## The texel count of the biggest 4-connected patch of opaque texels darker than `below`.
