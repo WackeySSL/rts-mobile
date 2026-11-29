@@ -717,38 +717,44 @@ heights    derived: c cliff, h high, T top cell, r arm, A B O I corner square, .
 
 ### R5. Art (P688c)
 P688's key scheme and contract (origin x = 64, y = H - 32; light order; key band 0; the manifest;
-the kit at most 5 MB). New kind `ramp_corner`, mask `<climb>_<part>`; climb n, e, w (s: question
-R2); part `outer` (O), `inner` (I) and the two side cells named by the arm they continue:
+the kit at most 5 MB). New kind `ramp_corner`, mask `<climb>_<part>`; climb n, e, w and s (question R2: all four
+now); part `outer` (O), `inner` (I) and the two side cells named by the arm they continue:
 
 | Key (`rock/ramp_corner/...`) | Canvas | Origin | Lift span |
 | --- | --- | --- | --- |
-| `n_outer`, `e_outer`, `w_outer` | 128 x 104 | (64, 72) | 0-9 px |
-| `n_side_ne`, `n_side_nw`, `e_side_ne`, `e_side_se`, `w_side_nw`, `w_side_sw` | 128 x 104 | (64, 72) | 0-16 px |
-| `n_inner`, `e_inner`, `w_inner` | 128 x 136 | (64, 104) | 9-32 px |
+| `n_outer`, `e_outer`, `w_outer`, `s_outer` | 128 x 104 | (64, 72) | 0-9 px |
+| `n_side_ne`, `n_side_nw`, `e_side_ne`, `e_side_se`, `w_side_nw`, `w_side_sw`, `s_side_se`, `s_side_sw` | 128 x 104 | (64, 72) | 0-16 px |
+| `n_inner`, `e_inner`, `w_inner`, `s_inner` | 128 x 136 | (64, 104) | 9-32 px |
 
-- **12 pieces, 24 band images** (6 at 140 padded rows, 18 at 108): fewer than the 31 cells of one
-  4096 px shelf, so the band grows by about one shelf of at most 140 rows. Expected about 612 of
-  640 tallest-first; in kit order it would be about 700, so **P686 packs the relief band
-  tallest-first** (height descending, then key). P688c measures `band_rows` and pins it. Over 640:
+- **16 pieces, 32 band images** (8 at 140 padded rows, 24 at 108). P688c measured the first 12
+  at +108 rows tallest-first (472 to 580); **P686 packs the relief band tallest-first** (height
+  descending, then key; in #747). With P689a's sorted props the band is about 736 rows, so P689b
+  raises the band cap from 640 to 768 with a page-fit test (the sorted page at scale 1.0, frames
+  and band under 3584 rows). P688c measures `band_rows` with the s pieces and pins it. Over 768:
   first dim by `self_modulate` (§9's lever, after the lead's one-batch check on the web preview),
-  then drop e and w (the preset's `ramp_corner_climbs` to n only).
+  then the preset's `ramp_corner_climbs` drops s.
+- **Look (Michael, 2026-11-29, on the first sheet):** the ramp must read as a ramp against both
+  levels. Its earth is clearly darker than the low ground and the plateau top, and the edges seen
+  at a ramp (the cheeks at an arm's far end, the lip along the top) take the slope's earth colour,
+  not the cliff's grey rock, so the ramp is one bounded shape with a visible edge. This holds for
+  P688's straight ramp pieces too: P688c re-bakes them (same keys and sizes).
 - **No cheeks in a corner:** the corner square's sides face the foot or arm cells at the same
   lift. Each arm keeps P688's cheek pieces at its far end only; its column at the corner square is
   plain.
 - The model surface is exactly R4's planes and cone, so units stand on what is drawn; the bake
-  may smooth normals. Same-scene sheet: a 2-wide and an 8-wide straight ramp and the corners n, e
-  and w with units on them, beside P688's; Michael's gate. Own models only.
+  may smooth normals. Same-scene sheet: a 2-wide and an 8-wide straight ramp and the corners n, e,
+  w and s with units on them, beside P688's; Michael's gate. Own models only.
 
 ### R6. Drawing (P686b)
 - The piece per ramp cell comes from `ramp_index` and the ramp's shape, `dir` and the cell's place:
   straight as P688 (direction, span by the row along the axis, cheek on P688's cheek columns); a
   corner's square takes its corner key by part; an arm cell takes the arm's straight key (arm
   direction, span), with a cheek only at the arm's far end.
-- A missing piece (an s corner, or depth other than 2, on a hand-made map) draws the arm's plain
+- A missing piece (a depth other than 2 on a hand-made map) draws the arm's plain
   straight piece for the cell's band and counts one fallback. Generated maps never make one, so
   the quality suite's 0-fallback count holds.
 - The cliff-face rule ("a ramp neighbour counts as raised") is unchanged. `walls_sandbox` gets an
-  8-wide ramp and the corners n, e and w.
+  8-wide ramp and the corners n, e, w and s.
 
 ### R7. AI (§11, P683)
 - `PlayerView`'s ramp facts come from `MapRelief.ramps`, shape included, as **mouths** (a foot
@@ -764,7 +770,7 @@ R2); part `outer` (O), `inner` (I) and the two side cells named by the arm they 
 `MapGenPresetDef` gains, checked by `problems()` and by a test against `data/rules.tres`'s bounds:
 `ramp_depth` (2), `ramp_narrow_min`, `ramp_narrow_max`, `ramp_wide_min`, `ramp_wide_max`,
 `ramp_wide_percent`, `ramp_corner_percent`, `ramp_corner_arm_min`, `ramp_corner_arm_max`,
-`ramp_corner_climbs` (bits n 1, e 2, w 4, s 8; 7 = n, e, w).
+`ramp_corner_climbs` (bits n 1, e 2, w 4, s 8; 15 = all four, question R2).
 
 | Type | Narrow | Wide | Wide share | Corner share | Corner arms |
 | --- | --- | --- | --- | --- | --- |
@@ -776,7 +782,8 @@ R2); part `outer` (O), `inner` (I) and the two side cells named by the arm they 
   the plateau's south or east edge, or a corner n), then class 1 (straight se or sw, corners e and
   w); then the route score, then the lower cell index. A class-1 site is taken only when no class-0
   site meets the plateau's need (its ramp count, the route side, reachability, build space). A
-  corner s is class 2 and is off by `ramp_corner_climbs`.
+  corner s (both arms climbing se and sw) is class 2: taken only when no class-0 or class-1 site
+  meets the need, which keeps Michael's ne/nw preference.
 - **Per site**, in this draw order from the mapgen stream: corner or straight
   (`ramp_corner_percent`, only on a convex corner whose two edges each hold an arm), then narrow or
   wide (`ramp_wide_percent`), then the width in that band (uniform). Straight ramps are
@@ -801,12 +808,14 @@ edits to P683, P686, P687, P691, P693b and P696.
 - **Concave corners:** not now (R2).
 
 ### Questions for Michael (answers recorded here)
-Each has options; **A is recommended**.
+Each had options; A was recommended. Answers from Michael, 2026-11-29, through the lead.
 - **R1. Largest ramp width.** A: 8 in the rules; Highlands' wide ramps go up to 6, Open Plains' up
   to 8 (an 8 + 8 corner wraps most of a plateau's front). B: 6 everywhere (fewer open plateaus,
-  more chokes).
+  more chokes). **Answer: A, 8.**
 - **R2. The back corner** (the plateau's top corner on screen, where both arms climb towards the
   camera and read weakest). A: not in this version: the kit has 12 corner pieces, not 16, which
   keeps the page under 640 with margin, and the generator never makes one; it can come later with 4
   pieces and one data bit. B: all four orientations now (the page then probably needs the dim
-  lever).
+  lever). **Answer: B, all four now.** The kit has 16 corner pieces (R5), the presets'
+  `ramp_corner_climbs` is 15 with the s corner as class 2 (R8), and P686b draws it (R6). The page
+  holds it under the 768-row band cap that P689b sets for the props.
