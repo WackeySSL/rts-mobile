@@ -9,6 +9,7 @@ faction = &"renew"
 category = &"inf"
 silhouette = "Line Crew: two tall slim unarmed technicians in flare-green trousers and coat skirts under a pale ceramic vest, bare grey faces under soft dark peaked caps and no helmet, no case, no gear and nothing in their hands; they walk in file, both of them holding both open hands high over their heads."
 detail = 2
+mission_only = true
 prims = PackedStringArray(
 "box hull captive 0.16 -0.08 0 0.06 0.06 0.16 group=a_legl",
 "box hull captive 0.16 0 0 0.06 0.06 0.16 group=a_legr",

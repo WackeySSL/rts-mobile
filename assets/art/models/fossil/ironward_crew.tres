@@ -9,6 +9,7 @@ faction = &"fossil"
 category = &"inf"
 silhouette = "Pump Crew: two stocky unarmed workers in flare-green coveralls (never a team colour) with a wide off-white band across the chest, bare faces under dark knit caps and no helmet, no pack, no gear and nothing in their hands, both of them holding both open hands high over their heads."
 detail = 2
+mission_only = true
 prims = PackedStringArray(
 "box hull captive 0.13 -0.17 0 0.065 0.065 0.15 group=a_legl",
 "box hull captive 0.13 -0.09 0 0.065 0.065 0.15 group=a_legr",

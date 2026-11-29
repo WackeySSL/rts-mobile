@@ -38,8 +38,15 @@ extends RefCounted
 ## when a sprite is dressed or turns; a frame change after it is `frame_region(base, frame)`, a
 ## table read that builds no string (`keys_built` is the test hook that proves it), and
 ## `frame_count_at(base)` is the group's own length, for a caller that wraps its frames.
+## Mission-only sheets (`IsoSheetDef.mission_only`, P728's captives, ADR 0056 section 18): `build`
+## and `planned_page` leave them out unless `include` names their art id, so a skirmish's and the
+## tutorial's pages never carry them. The mission rows fill `include` from the mission scenario; a
+## mission map with relief must fit its included sheets and its band in `PAGE_BUDGET_PX`, or take
+## a smaller band. A build whose sorted page passes the budget, or whose scale had to drop, says so
+## (`over_budget`) and still bakes every frame: nothing is clipped.
 
 const PAGE_MAX_PX: int = 4096
+const PAGE_BUDGET_PX: int = 3584  ## 7/8 of the page: the sorted page's budget (ADR 0027 section 4).
 const SCALE_STEP: float = 0.875  ## A step of 7/8 keeps scale times a canvas exact in a float.
 const MIN_SCALE: float = 0.25
 ## The hand-written neutral sheet of the damage overlays (ADR 0028 section 4), read from this one
@@ -96,6 +103,7 @@ var _spans: PackedInt32Array = PackedInt32Array()  ## Parallel to `_table`: fram
 var _scale: float = 0.0
 var _bake_usec: int = 0
 var _band_rows: int = 0
+var _over_budget: bool = false
 
 
 func _init() -> void:
@@ -139,6 +147,7 @@ static func neutral_problem(sheet: IsoSheetDef, path: String) -> String:
 
 ## The atlas of `players` (index = player slot, see `region`) over `sheets`, requesting
 ## `bake_scale`. `reader` (path -> SVG text) replaces the file read; tests craft frames with it.
+## `include` names the mission-only sheets this build carries (empty: none, see the class comment).
 static func build(
 	sheets: Array[IsoSheetDef],
 	players: Array[IsoPlayerArt],
@@ -146,11 +155,12 @@ static func build(
 	keep_image: bool = false,
 	reader: Callable = Callable(),
 	walls: Dictionary[StringName, Image] = {},
-	wall_shade: int = 0
+	wall_shade: int = 0,
+	include: Array[StringName] = []
 ) -> IsoAtlas:
 	var started: int = Time.get_ticks_usec()
 	var atlas: IsoAtlas = IsoAtlas.new()
-	var plan: Plan = _collect(sheets, players, reader if reader.is_valid() else read_text)
+	var plan: Plan = _collect(sheets, players, reader if reader.is_valid() else read_text, include)
 	var band: Dictionary[StringName, Image] = wall_band(walls, wall_shade)
 	var rows: int = band_rows(band)
 	if rows > WALL_BAND_ROWS_MAX:
@@ -161,6 +171,7 @@ static func build(
 	if scale > 0.0 and (not _packing_order(plan, PAGE_SORTED).is_empty() or rows > 0):
 		atlas._bake(plan, scale, keep_image, band)
 		atlas._band_rows = rows
+		atlas._over_budget = scale < bake_scale or atlas.page_px(PAGE_SORTED).y > PAGE_BUDGET_PX
 	atlas._bake_usec = Time.get_ticks_usec() - started
 	return atlas
 
@@ -174,9 +185,10 @@ static func planned_page(
 	players: Array[IsoPlayerArt],
 	scale: float,
 	reader: Callable = Callable(),
-	page: int = PAGE_SORTED
+	page: int = PAGE_SORTED,
+	include: Array[StringName] = []
 ) -> Vector2i:
-	var plan: Plan = _collect(sheets, players, reader if reader.is_valid() else read_text)
+	var plan: Plan = _collect(sheets, players, reader if reader.is_valid() else read_text, include)
 	var order: Array[StringName] = _packing_order(plan, page)
 	if order.is_empty() and page != PAGE_SORTED:
 		return Vector2i.ZERO
@@ -416,6 +428,11 @@ func wall_region(key: StringName, dim: bool) -> Rect2i:
 	return _pages[PAGE_SORTED].region(StringName((WALL_DIM if dim else WALL_LIT) + key))
 
 
+## Whether the bake passed `PAGE_BUDGET_PX` on the sorted page or had to lower its scale.
+func over_budget() -> bool:
+	return _over_budget
+
+
 ## How many rows the wall band takes on the sorted page, 0 with no walls.
 func wall_band_rows() -> int:
 	return _band_rows
@@ -476,7 +493,10 @@ static func read_text(path: String) -> String:
 
 ## What to rasterise, found before anything is: a slot per distinct baked frame.
 static func _collect(
-	sheets: Array[IsoSheetDef], players: Array[IsoPlayerArt], read: Callable
+	sheets: Array[IsoSheetDef],
+	players: Array[IsoPlayerArt],
+	read: Callable,
+	include: Array[StringName] = []
 ) -> Plan:
 	var plan: Plan = Plan.new()
 	for player: int in players.size():
@@ -485,6 +505,8 @@ static func _collect(
 			push_error("IsoAtlas: player %d has no valid art (a faction and two triads)" % player)
 			continue
 		for sheet: IsoSheetDef in sheets:
+			if sheet.mission_only and sheet.art_id not in include:
+				continue
 			if sheet.faction == art.faction or sheet.faction == NEUTRAL:
 				_collect_sheet(plan, sheet, art, player, read)
 	return plan

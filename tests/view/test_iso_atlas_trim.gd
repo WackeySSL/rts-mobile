@@ -108,8 +108,15 @@ func _assert_box(
 	)
 
 
+## Every committed sheet, the mission-only ones (P728's captives) included, so the trim of their
+## frames is checked too.
 func _bake(scale: float) -> IsoAtlas:
-	return IsoAtlas.build(IsoAtlas.load_sheets(), _players(), scale)
+	var sheets: Array[IsoSheetDef] = IsoAtlas.load_sheets()
+	var include: Array[StringName] = []
+	for sheet: IsoSheetDef in sheets:
+		if sheet.mission_only:
+			include.append(sheet.art_id)
+	return IsoAtlas.build(sheets, _players(), scale, false, Callable(), {}, 0, include)
 
 
 func _players() -> Array[IsoPlayerArt]:

@@ -450,7 +450,7 @@ func _assert_every_frame_has_its_rasterised_size(
 	var frames: int = 0
 	for player: int in factions.size():
 		for sheet: IsoSheetDef in sheets:
-			if sheet.faction != factions[player]:
+			if sheet.faction != factions[player] or sheet.mission_only:
 				continue
 			for part_name: String in sheet.parts:
 				var part: StringName = StringName(part_name)
@@ -488,8 +488,6 @@ func _assert_every_frame_has_its_rasterised_size(
 	# carriers (P291): 16 hull and 16 shadow frames each = 2 x 32 = 64 frames, and the two
 	# minelayers (P292): another 64 frames, and the two repair buildings (P279): hull, 8 anim frames,
 	# KRITISK patch and shadow each = 2 x 11 = 22 frames, and the two medic squads (P280): hull 8,
-	# walk 32, idle 16 and shadow 8 each = 2 x 64 = 128 frames, and the two mission captives (P728):
-	# the same 2 x 64 = 128 frames.
-	assert_int(frames).is_equal(
-		480 + 192 + 54 + 16 + 34 + 38 + 6 + 128 + 6 + 64 + 64 + 22 + 128 + 128
-	)
+	# walk 32, idle 16 and shadow 8 each = 2 x 64 = 128 frames. The mission captives (P728) are
+	# mission-only: a build without `include` has none of their frames.
+	assert_int(frames).is_equal(480 + 192 + 54 + 16 + 34 + 38 + 6 + 128 + 6 + 64 + 64 + 22 + 128)

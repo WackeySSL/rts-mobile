@@ -46,6 +46,10 @@ const ROOT: String = "res://assets/art/iso"
 ## that is not an aircraft's (`flies`): the whole sheet, every part, is then on the unsorted page.
 @export var fly_px: int = 0
 @export var low_fly_px: int = 0
+## Whether only a mission loads this sheet (P728's captives, ADR 0056 section 18): `IsoAtlas.build`
+## and `planned_page` skip it unless their `include` names its art id, so a skirmish's pages and the
+## page budget of ADR 0027 section 4 do not carry it. From the model's `mission_only`.
+@export var mission_only: bool = false
 @export var icon: String = ""  ## The item card, a texture.
 ## A squad's ground travel per walk cycle in milli-tiles (the walk frame advances every quarter of
 ## it, ADR 0027 section 5); 0 without a `walk` part.
