@@ -35,3 +35,25 @@ func test_an_id_that_is_not_owned_is_written_as_before() -> void:
 	assert_str(files[ArtGen.sheet_path(model)]).not_contains("png = ")
 	assert_str(ArtGen.icon_path(model)).ends_with(".svg")
 	assert_array(ArtGen.stale(files)).is_empty()
+
+
+## The caller's list names every path, not the global `owned.tres` (s4's finding): `build` with an
+## empty list writes SVG under `.svg` keys for every id the pre-render owns, too, and an explicit
+## `png` wins over `owned` in `frame_path`, `icon_path` and `ArtSheet.of`.
+func test_the_callers_list_names_the_paths_not_the_global_one() -> void:
+	var models: Array[ArtModel] = [load(MODEL) as ArtModel]
+	for path: String in ArtGen.model_paths():
+		var model: ArtModel = load(path) as ArtModel
+		if ArtGen.owned(model.art_id):
+			models.append(model)
+	for model: ArtModel in models:
+		var files: Dictionary[String, String] = ArtGen.build(model, PackedStringArray())
+		for path: String in files:
+			assert_bool(path.ends_with(".png")).override_failure_message(path).is_false()
+		assert_str(files[ArtGen.sheet_path(model)]).not_contains("png = ")
+	var hq: ArtModel = models[0]
+	assert_str(ArtGen.frame_path(hq, &"hull", -1, -1, true)).ends_with("_hull.png")
+	assert_str(ArtGen.icon_path(hq, true)).ends_with(".png")
+	var sheet: IsoSheetDef = ArtSheet.of(hq, ArtGen.all_shots(hq), true)
+	assert_bool(sheet.png).is_true()
+	assert_str(sheet.icon).ends_with("item_headquarters.png")
