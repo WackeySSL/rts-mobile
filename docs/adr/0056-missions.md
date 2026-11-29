@@ -1,60 +1,90 @@
 # ADR 0056: Single-player missions on fixed maps
 
 **In short, for Michael:**
-- **Missions you can win.** A mission is a match on a hand-built map with its own goals: build
-  something, collect credits, hold a ridge for five minutes, get the tankers across a river,
-  destroy one named building, or wipe out the enemy base. Each mission has a short briefing, its
-  goals on the screen during the battle and a result screen that ticks them off.
-- **Chapter 1 has six missions** for Ironward, from easy to hard, with an original story (below).
-  They unlock one after another. Each mission gives up to three stars: one for winning, one for
-  the bonus goals, one for winning fast.
-- **Everything is data.** Goals, timers, waves, reinforcements and messages are written in the
-  mission's data file, not in code. The enemy is the computer opponent you already know, set up per
-  mission (its level, how much it may build, its starting base), plus scripted waves.
+- **Two chapters at launch, one per side.** Ironward plays "The Treadline", Facet plays "Still
+  Air". The two stories run side by side in the same conflict, seen from opposite sides, and the
+  missions are different, not mirrored copies (§19).
+- **More kinds of mission.** Besides build, hold and destroy, a mission can ask you to **find and
+  free captives** the enemy holds and lead them to a pick-up point, **find a hidden object** in the
+  fog, the woods or a house and carry it home, **visit several points**, **set charges** on a
+  target, **stay unseen**, or **claim an abandoned vehicle**. A self-driving **convoy** comes with
+  six missions a side (question 13). Within a chapter no two missions have the same main goal, and
+  each mission teaches one new thing.
+- **My recommendation: 5 missions per side (10 in all).** The rules, screens and art cost the same
+  for any number; what grows with each mission is a hand-built map, a test bot and tuning, and that
+  is the part that waits for the landscape work and sets the launch date. Five a side gives each
+  chapter an opening mission, your two mission types, one more new type and a big final battle. A
+  sixth a side can come in the first update (question 13, §20).
+- **Everything is data.** Goals, timers, waves, captives, hidden objects and messages are in each
+  mission's data file. The enemy is the computer opponent you know, set up per mission, plus
+  scripted waves.
 - **Fair and replayable.** The mission rules run inside the simulation, so a replay, a resumed
-  match and a test bot all play the mission exactly the same way. A bot clears every mission in
-  the build's tests, and another test makes sure each mission can be lost.
-- **Fixed maps** only for missions (your words of 2026-11-28). Four of the six maps use the new
-  high ground, bridges and woods, so they wait for the landscape work; two are flat and can be
-  built first.
-- **No new ad places.** Missions follow the skirmish rules. You decide the details (question 9).
-- You decide 12 questions at the end. Every one has a recommended answer, always option A.
+  match and a test bot play a mission the same way. A bot clears every mission in the build's tests,
+  and another test checks that each mission can be lost.
+- **Fixed maps** only for missions (your words of 2026-11-28). Four of the ten maps are flat and
+  can be built first; six use the new high ground, bridges, woods and houses and wait for the
+  landscape work.
+- **No new ad places.** Missions follow the skirmish rules (question 9).
+- Questions 1 to 3 are decided by your answer of 2026-11-29. Questions 4 to 12 are still open, some
+  changed by the new scope, and 13 to 15 are new. Option A is always the recommended answer.
 
-Status: **proposed, 2026-11-29.** Written by the architect in row P700 on branch
-`claude/p700-missions-plan` (base `main` at 8fab5b48). Plan: `docs/plans/2026-11-29-missions.md`
-(rows P700-P719). Questions 1 to 12 at the end.
+Status: **proposed, 2026-11-29, revision 2** (Michael's answer of 2026-11-29 to questions 1 to 3).
+Written by the architect in row P700 on branch `claude/p700-missions-plan` (base `main` at
+4448848f, merged in). Plan: `docs/plans/2026-11-29-missions.md` (rows P700-P732). Questions at the
+end.
 
-**Michael's request** (through the lead, translated from Danish):
+**Michael's request** (through the lead; quotes translated from Danish unless marked):
 1. 2026-11-29: "Can you start a parallel agent that makes missions for the game that can be
    completed?"
 2. 2026-11-28: "Fixed maps are only for when we build mission maps." (ADR 0055 §13.)
+3. 2026-11-29, his answer to revision 1, verbatim: "Missioner skal være mere kreativ, det skal også
+   være at man skal finde og rede folk som er taget til fange ved modstander. Man skal finde noget
+   på banen. Osv. Missioner skal kunne spilles af begge hold og skal være forskellige, missioner
+   skal udgives med lancering." In English: "Missions must be more creative. They should also
+   include finding and rescuing people the enemy has taken prisoner, and finding something on the
+   map, etc. Missions must be playable by both sides and be different, and missions ship at
+   launch." The lead records it as question 1 A, a new answer to question 2 (a chapter per side,
+   different missions) and a new answer to question 3 (more creative and more varied goals).
 
-**Scope conflict.** `docs/GDD.md` ends with "Not in version 1: Online multiplayer, campaign, naval
-units, map editor." This request moves missions into version 1. This ADR proposes that a first
-chapter of missions ships with the game, and that a full story campaign (more chapters, cut-scenes,
-voices, a world map) stays out of version 1 (question 1). The GDD edit and the ROADMAP phase are in
-the plan ("GDD and ROADMAP edits") and are applied in row P700 when this ADR is accepted.
+**Scope conflict, decided.** `docs/GDD.md` ends with "Not in version 1: Online multiplayer,
+campaign, naval units, map editor." Michael's answer moves missions into version 1 (question 1 A):
+two chapters, one per side, ship with the game. A full story campaign beyond them (more chapters,
+cut-scenes, voices, a world map) stays out of version 1. The GDD edit and the ROADMAP Phase 5b are
+in the plan ("GDD and ROADMAP edits") and are applied in row P700 when this ADR is accepted.
 
 **Amends** (dated notes placed when this ADR is accepted; no accepted line is rewritten):
-- ADR 0007 §1 and the hash lists: `STATE_FORMAT` 9, a new hashed section `mission` (§6).
+- ADR 0007 §1 and the hash lists: `STATE_FORMAT` 9, a new hashed section `mission` (§9).
+- ADR 0036 §8: a passenger record may belong to a building that holds captives (§6); two more
+  removal marks after `Carry.BOARDED`, `Mission.EXTRACTED` and `Mission.CLAIMED` (§6, §8).
 - ADR 0042 §1 and §6: the save gains a section `missions`; `MatchSetup.VERSION` 2 carries the
-  mission id; a mission resumes like a skirmish (§10, question 10).
+  mission id; a mission resumes like a skirmish (§13, question 10).
 - ADR 0044 §1: missions reuse the lesson machinery listed in §1; lessons are unchanged.
-- ADR 0045 §2: a mission award (§10, question 6).
-- ADR 0054 §2: two trophy kinds appended, `MISSIONS` and `STARS` (§10, question 7).
+- ADR 0045 §2: a mission award (§13, question 6).
+- ADR 0054 §2: two trophy kinds appended, `MISSIONS` and `STARS` (§13, question 7).
 - `docs/GDD.md` "Not in version 1" and a new section "Missions"; `docs/ROADMAP.md` a new Phase 5b.
 
 **Holds unchanged:** the sim/view split, the 15 Hz integer tick, `DetRandom` only, Commands only
 for humans and AI (no new Command type), balance numbers in `data/`, ADR 0020's rule that the AI
-reads the World only through `PlayerView`, ADR 0055 §11 (no map id in `game/ai`), the tutorial and
-its lessons, the skirmish flow and the generator.
+reads the World only through `PlayerView`, ADR 0055 §11 (no map id in `game/ai`), no kernel change
+(no kernel reads a mission table), the tutorial and its lessons, the skirmish flow and the
+generator.
 
 ## Context
 - **What a match can already do.** A `ScenarioDef` holds the map, the spawns (units and complete
-  buildings for any player, neutral rows for owner 0), the rules, the factions and `orders`
-  (`OrderDef`: an order at a fixed tick, turned into an ordinary Command by `ScenarioOrders` and
-  recorded like a player's, ADR 0007 §9). The end of a match is one rule, `Outcome.run`: a player
-  who once had a producer and has none left is defeated; the last one standing wins.
+  buildings for any player, neutral rows for owner 0), the rules, the factions, a `roster` of extra
+  unit types and `orders` (`OrderDef`: an order at a fixed tick, turned into an ordinary Command by
+  `ScenarioOrders` and recorded like a player's, ADR 0007 §9). The end of a match is one rule,
+  `Outcome.run`: a player who once had a producer and has none left is defeated; the last one
+  standing wins.
+- **Carriers (ADR 0036 §8, `Carry.gd`).** A boarded squad is a passenger record (`pass_*`), not a
+  row, so no kernel, grid, fog or targeting sees it. `Carry._unload` puts records back as rows with
+  their own ids on a ring walk round the carrier; `Carry.perish` ejects the squads of a dying
+  carrier with `type_carry_eject_percent` of their hp and kills the ones left. A row that boards is
+  marked `hp` 0 and `build_left` `Carry.BOARDED` (-2), so REMOVE takes it out in the same tick with
+  DIED flag 2 and `Outcome.count_losses` counts it for nobody. `Production.CANCELLED` (-1) and
+  `Production.SOLD` (-3) use the same path.
+- **Hidden things (ADR 0037 §8).** Enemy mines are hidden records until a detector comes near; a
+  found mine stays marked per player. Missions borrow the idea for hidden objects (§7).
 - **What the tutorial built (ADR 0044, ADR 0048).** A lesson is a match of its own scenario on a
   small fixed map with a fixed seed. Its enemy is `TutorialAi`: a scripted `AiController` from
   `TutorialScriptDef` steps (triggers TICK, ENEMY_NEAR, ENEMY_SEEN, OWN_AT_LEAST, OWN_AT_MOST,
@@ -66,10 +96,10 @@ its lessons, the skirmish flow and the generator.
   `TutorialBot` plays every lesson headless.
 - **Why the lesson model is not enough for missions.** A lesson ends when the player finishes its
   beats; nothing in the sim knows the lesson's goals, so a replay or a resume cannot tell whether
-  the lesson was won. A mission must end in the sim: "the convoy arrived" or "the timer ran out"
-  decides the winner, stops all Commands (`match_end_tick`) and must be the same in a replay, a
-  resume and a future multiplayer game. Reinforcements and waves that appear out of nowhere are not
-  a player action either: no Command can create units.
+  the lesson was won. A mission must end in the sim: "the captives reached the pick-up" or "the
+  timer ran out" decides the winner, stops all Commands (`match_end_tick`) and must be the same in
+  a replay, a resume and a future multiplayer game. Reinforcements, freed captives and objects that
+  are picked up are not player actions either: no Command can create units or move a record.
 - **Enemy behaviour today.** `OpponentAi` plays a whole base from an `OpponentDef` and an
   `AiDifficultyDef` (reaction, build tiers, `refineries_max`, `factories_max`, `defences_max`,
   wave timing and strength, all-in tick, strike use, income percent). Its home squad takes every
@@ -78,11 +108,12 @@ its lessons, the skirmish flow and the generator.
   lessons paid, the `career` section and the trophies (ADR 0054). `MatchSummary` is built from the
   last snapshot. Lessons pay `lesson_xp` once. The interstitial counts only skirmishes; lessons
   never touch ads.
-- **Maps.** ADR 0055 gives two heights with cliffs and ramps, woods, houses, bridges and fords,
-  validated by `MapRelief.validate`. In flight: P687/P687b lifted objects, P686b ramps drawn, P689b
-  props, P691 the showcase map with `walls_enabled` on in the main scene, P693c/P694/P695 the
-  generator's features and wiring. Today's straight rock lines and rings must not be used on a
-  new map: once walls are on they show as the man-made rings Michael rejected (ADR 0055 §13).
+- **Maps.** ADR 0055 gives two heights with cliffs and ramps, woods, houses (terrain `house`,
+  blocked, not destructible), bridges and fords, validated by `MapRelief.validate`. In flight:
+  P687/P687b lifted objects, P686b ramps drawn, P689b props, P691 the showcase map with
+  `walls_enabled` on in the main scene, P693c/P694/P695 the generator's features and wiring. Today's
+  straight rock lines and rings must not be used on a new map: once walls are on they show as the
+  man-made rings Michael rejected (ADR 0055 §13).
 - **Budget.** 150 units at 60 fps on the 2021 phone; no allocation in per-row loops; the sim's
   cost per tick is pinned by the perf suites.
 
@@ -91,85 +122,119 @@ its lessons, the skirmish flow and the generator.
 ### 1. A mission is a scenario plus two data files
 - **The sim part** is a new `MissionRulesDef` on the scenario: `ScenarioDef.mission` (null for
   every existing scenario, so nothing else changes). It holds the areas, the groups, the
-  objectives and the triggers of §3 to §5. `World.from_scenario` copies it into int arrays on the
-  main thread, as it copies the type tables; nothing in the sim keeps the Resource (ADR 0012 §2).
+  objectives, the triggers, the captive sites and the items of §3 to §8. `World.from_scenario`
+  copies it into int arrays on the main thread, as it copies the type tables; nothing in the sim
+  keeps the Resource (ADR 0012 §2).
 - **The menu part** is a `MissionDef` (`game/meta/`, one file per mission in `data/missions/`):
-  the stable `id` (a save key forever: `c1m1` to `c1m6`), the chapter and its place in it, the
-  title, hook and briefing text keys, the scenario path, the local seat and side, the opponents
-  and their levels (`AiDef` and `AiDifficultyDef` per seat, as `MatchSetup` takes them), the match
-  seed, the par time for the third star (`par_ticks`) and the XP (question 6). A
-  `MissionCatalog` (`data/missions/catalog.tres`) lists the chapters in order.
+  the stable `id` (a save key forever: `c1m1` to `c1m5` for Ironward, `c2m1` to `c2m5` for Facet;
+  nothing is saved yet, so the ids follow the final order once question 13 is answered), the
+  chapter and its place in it, the side (`fossil` or `renew`, the faction ids), the title, hook and
+  briefing text keys, the scenario path, the local seat, the opponents and their levels (`AiDef`
+  and `AiDifficultyDef` per seat, as `MatchSetup` takes them), the match seed, the par time for the
+  third star (`par_ticks`) and the XP (question 6). A `MissionCatalog`
+  (`data/missions/catalog.tres`) lists the chapters, one per side, in order.
+- **Main goal kind.** A mission's main goal kind is the kind of its first PRIMARY objective (§4).
+  Within a chapter no two missions share it; the catalog data test (P713) fails a chapter that
+  breaks the rule.
 - **Files of a mission `<id>`:** `data/missions/<id>.tres` (MissionDef),
   `data/scenarios/mission_<id>.tres` (the scenario with its `MissionRulesDef` as a sub-resource),
   `data/maps/mission_<id>.tres`, the enemy's defs in `data/missions/ai/` (data copies, no code),
+  the mission-only unit types in `data/missions/units/` (captives, the holding building, an
+  abandoned vehicle; listed in the scenario's `roster`, so no other scenario's `defs_hash` moves),
   the words in `data/missions/text_en.tres`, the test bot in `tests/missions/bots/<id>.tres`.
   `balance.yml` ignores `data/missions/**`, `data/maps/mission_*` and `data/scenarios/mission_*`
   (the pattern of P509 for the tutorial), so a mission edit starts no balance run.
 - **What it reuses from the tutorial:** the scenario format and its fixed seed, `TutorialAi` as a
-  scripted enemy, `GuideDock.place` for the objective card (§11), the words table and its
-  `{type_id}` pattern (§12), the `MapPreview` of the map select, `MenuFlow`'s non-skirmish path,
-  and the bot run (§14). It does not reuse the beats: a mission has no coach marks and no ring in
+  scripted enemy, `GuideDock.place` for the objective card (§14), the words table and its
+  `{type_id}` pattern (§15), the `MapPreview` of the map select, `MenuFlow`'s non-skirmish path,
+  and the bot run (§17). It does not reuse the beats: a mission has no coach marks and no ring in
   version 1. The tutorial teaches the controls; a mission's first messages say what to do.
 
 ### 2. Where the script runs: a trigger table inside the sim
 **Decision: the mission's rules run in `Sim.step`, as a sim module `Mission`
-(`game/sim/Mission.gd`), inside the PRODUCTION phase, after `Production.run` and before
-`Outcome.run`.** Its state is in the state hash. There is no Node-side mission director.
-- **Why.** Ending the match, spawning reinforcements, revealing the map and keeping score are game
-  rules, like production spawning a unit at a rally point. Rules belong in the sim. A replay
-  rebuilds the World from the scenario path, so the same rules fire on the same ticks with nothing
-  in the command log; a resume (ADR 0042 §6, replaying the log) and a future multiplayer peer get
-  the same result for free.
+(`game/sim/Mission.gd`), in two steps: `Mission.run` inside the PRODUCTION phase, after
+`Production.run` and before `Outcome.run`, and `Mission.remove_step` inside the REMOVE phase, for
+the rules that take a row off the map (§6, §8).** Its state is in the state hash. There is no
+Node-side mission director.
+- **Why.** Ending the match, spawning reinforcements, freeing captives, moving an object from the
+  ground to a unit, revealing the map and keeping score are game rules, like production spawning a
+  unit at a rally point or a harvester driving itself. Rules belong in the sim. A replay rebuilds
+  the World from the scenario path, so the same rules fire on the same ticks with nothing in the
+  command log; a resume (ADR 0042 §6, replaying the log) and a future multiplayer peer get the same
+  result for free.
 - **Commands stay the only way humans and AI act.** The mission is neither: it is the scenario.
-  No new Command type is added, no player can send a mission action, and the mission never orders
-  a unit of the local player (a data test checks it; a reinforcement of the player's only gets a
-  MOVE to its arrival tile at spawn, as a produced unit gets its rally point).
-- **No new probe phase.** `Mission.run` sits inside the PRODUCTION mark, as `Strike.run` sits
-  inside FIRE. `SimProbe.Phase` and its `COUNT` are unchanged. No kernel: `Mission` is GDScript
-  only, like `Outcome` and `Production`, and `test_sim_purity` covers it.
+  No new Command type is added and no player can send a mission action. A unit picks up an object
+  or frees captives because the player sent it there with a MOVE; the rule does the rest. The
+  mission never orders a unit of the local player, with two bounded exceptions that copy the rally
+  point: a row the mission creates (a reinforcement, a freed captive) gets one arrival MOVE when it
+  appears, and a convoy the player cannot command drives its route (§8, only with question 13 B). A
+  data test checks that no ORDER action names a group of the local player.
+- **Where `remove_step` sits.** In the REMOVE mark, after `Carry.perish` and before
+  `world.remove_dead()`, with a second short call right after `remove_dead` for the claims of §8.
+  A row the mission takes off (extracted, claimed) or a building a charge destroys therefore leaves
+  in the same tick, as a boarded squad does, and no kernel ever sees a row with `hp` 0.
+- **No new probe phase.** Both steps sit inside existing marks, as `Strike.run` sits inside FIRE.
+  `SimProbe.Phase` and its `COUNT` are unchanged. No kernel: `Mission` is GDScript only, like
+  `Outcome` and `Production`, and `test_sim_purity` covers it.
 - **Cadence.** Conditions are checked every `check_period_ticks` (a field of `MissionRulesDef`,
   default 5, a data test keeps it in 1 to 15) at a fixed offset of the tick, so most ticks cost one
-  comparison. Timers count in ticks and fire on the first check at or after their tick. The field
-  lives in the mission data, not in `data/rules.tres`, so no `RULE_SCALARS` count moves and no
-  balance run starts.
-- **Order inside a check** (all ascending, no randomness): areas counted once (one pass over the
-  rows, see §7), then triggers in index order (each fires its actions in order), then objectives
-  in index order, then the end test: a lose condition first, then the win. A mission end on the
-  same tick as a standard defeat therefore takes precedence (`Outcome.run` returns at once when
-  `match_end_tick` is set).
+  comparison. Both steps use the same check ticks. Timers count in ticks and fire on the first
+  check at or after their tick. The field lives in the mission data, not in `data/rules.tres`, so
+  no `RULE_SCALARS` count moves and no balance run starts.
+- **Order inside a check** (all ascending, no randomness): in REMOVE, extractions, then charges,
+  then claim marks (§6, §8); in PRODUCTION, the one pass over the rows for areas and objects (§7,
+  §10), then triggers in index order (each fires its actions in order), then objectives in index
+  order, then the end test: a lose condition first, then the win. A mission end on the same tick as
+  a standard defeat therefore takes precedence (`Outcome.run` returns at once when `match_end_tick`
+  is set).
 - **Rejected alternatives** are listed at the end: a Node-side director, the director as an AI
   seat, mission orders recorded as Commands, and script files per mission.
 
 ### 3. Areas and groups
-- **An area** is a rectangle of tiles (`MissionAreaDef`: id, origin tile, size). At most 8 per
+- **An area** is a rectangle of tiles (`MissionAreaDef`: id, origin tile, size). At most 12 per
   mission. The data test keeps it inside the map and requires at least one cell a ground unit can
-  reach from the local player's start (a BFS over `move_cost` for TRACKED, at test time only).
-- **A group** is a named set of rows (`MissionGroupDef`: id, owner). Rows join a group in two ways:
-  a scenario spawn names it (`SpawnDef.group: StringName`, new, empty by default, so no shipped
-  spawn changes), or a SPAWN action of §5 creates them. At load, `WorldLoad` writes the ids of the
-  spawned rows into the group table; ids are monotonic and never reused, so an id is the group's
-  handle for the whole match. At most 16 groups and 64 member ids per mission; the table is sized
-  at load from the data (the spawns' counts), never resized in a tick.
-- A **named target** ("destroy the Relay Post") is a group of one building. An **escort** ("the
-  three tankers") is a group of units.
+  reach from the local player's start (a BFS over `move_cost` for TRACKED, at test time only; FOOT
+  for an area only captives or squads must reach).
+- **A group** is a named set of rows (`MissionGroupDef`: id, owner, flags). Rows join a group in
+  three ways: a scenario spawn names it (`SpawnDef.group: StringName`, new, empty by default, so no
+  shipped spawn changes), a SPAWN action of §5 creates them, or a captive site of §6 seeds them. At
+  load, `WorldLoad` writes the ids into the member table; ids are monotonic and never reused, and a
+  captive keeps its id when it leaves a building, so an id is the member's handle for the whole
+  match. The member table is ascending by id (spawns and seeds take ids in order), so a lookup is a
+  binary search. At most 16 groups and 64 member ids per mission; the table is sized at load from
+  the data (the spawns' and sites' counts), never resized in a tick.
+- **A member state** per member id (hashed): `LIVE` (a row, a held record or dead; which one is
+  read from the World), `EXTRACTED` or `CLAIMED`. Death needs no state: a member that is neither a
+  row nor a record is dead.
+- **Group flags:** `AI_KEEP` (the enemy's `OpponentAi` never takes the group's rows into its
+  squads: guards stay at their post, §11) and `LOCKED` (a convoy the player cannot command, §8,
+  question 13 B only).
+- A **named target** ("destroy the Deep Bore") is a group of one building. An **escort** ("the
+  three tankers") is a group of units. **Captives** are a group of a captive site (§6).
 
 ### 4. Objectives (all data, `MissionObjectiveDef`)
 Each objective has an id, a text key, a **role** (`PRIMARY`, `BONUS` or `FAIL`), a kind with its
 parameters, and `starts_hidden` (true: a trigger activates it). Its hashed state is one of HIDDEN,
-ACTIVE, DONE or FAILED plus one progress int. The kinds:
+ACTIVE, DONE or FAILED plus one progress int. The kinds (the first ten from revision 1, six new):
 
 | Kind | Parameters | DONE when | Use |
 | --- | --- | --- | --- |
 | `DESTROY_ALL` | owner, buildings only (bool), area (optional) | no row of the owner (or no building) with hp above 0 is left (in the area) | "destroy every Facet building" |
 | `DESTROY_GROUP` | group | no member of the group is alive | a named target |
-| `SURVIVE` | ticks | the tick reaches the objective's start tick + ticks | "hold out for 5 minutes" |
+| `SURVIVE` | ticks | the tick reaches the objective's start tick + ticks | "hold out for 8 minutes" |
 | `HOLD_AREA` | area, ticks, consecutive (bool) | the local player has a unit in the area and no enemy has one for `ticks` (in a row when `consecutive`; a contested check pauses, an enemy-held one resets) | capture or hold |
 | `REACH_AREA` | group or type, count, area | at least `count` living members (or own rows of the type) stand in the area | escort, move there |
 | `COLLECT` | credits | the player's `stat_harvested` since the start is at least `credits` | "collect 1,500 credits" |
 | `BUILD` | type, count | the player owns at least `count` complete rows of the type (`build_left == 0`) | "build a Turbine Hall" |
-| `KEEP_GROUP` | group, count | (a `FAIL` or `BONUS` kind) FAILED when fewer than `count` members are alive | protect, "lose no tanker" |
-| `TIME_LIMIT` | ticks | (a `FAIL` kind) FAILED when the tick passes start + ticks before the win | "before the Dusk Array charges" |
+| `KEEP_GROUP` | group, count | (a `FAIL` or `BONUS` kind) FAILED when fewer than `count` members are alive (a held captive and an extracted one count as alive, §6) | protect, "lose no tanker" |
+| `TIME_LIMIT` | ticks | (a `FAIL` kind) FAILED when the tick passes start + ticks before the win | "before the Deep Bore fires" |
 | `AREA_LOST` | area, ticks | (a `FAIL` kind) FAILED when an enemy holds the area for `ticks` | "do not let them take the ridge" |
+| `RESCUE` | captive site, count | at least `count` of the site's captives are `EXTRACTED` (§6) | "bring three of the crew home" |
+| `DELIVER` | item list, count | at least `count` of the listed items are `DELIVERED` (§7) | "bring the recorder to the Signal Mast" |
+| `VISIT` | up to 8 areas, group or type (optional) | every listed area has had a qualifying own row in it at a check (progress is a bit mask) | "visit the three silent wind parks" |
+| `PLANT` | target group, planter type, reach, plant ticks, count | charges have gone off on `count` members of the target group (§8) | "set charges on both pump heads" |
+| `UNSEEN` | group, watcher player | (a `FAIL` or `BONUS` kind) FAILED when the watcher sees a living member of the group (§8) | "stay unseen" |
+| `CLAIM` | neutral group, reach, claim ticks, count | at least `count` members of the group are `CLAIMED` by the local player (§8) | "claim the abandoned rig" |
 
 - **Win:** every PRIMARY objective is DONE (a hidden primary must first be activated, so primaries
   can follow one another). **Lose:** any FAIL objective is FAILED, or any PRIMARY is FAILED (a
@@ -178,11 +243,15 @@ ACTIVE, DONE or FAILED plus one progress int. The kinds:
   still loses, and an enemy with no producer left is still beaten (a win even if a primary is
   open; the data test warns when a mission's primaries could be left open that way, and the
   mission's author makes the enemy's producers part of the goal or gives the enemy none).
+- **A mission with no base** (a commando mission): the local player owns no producer, so the
+  producer rule never ends it; the data test requires a `KEEP_GROUP` FAIL objective on the
+  player's force, so it can be lost.
 - **The end.** A mission win writes `winner` = the local player and `match_end_tick` = tick + 1,
   and marks the other players defeated on that tick; a loss writes the enemy (player 2) as the
   winner. From then on every Command is dropped, as today. `MatchSummary` and the result screen
   read the outcome as for a skirmish.
-- **Every number** (ticks, counts, credits) is in the mission's `.tres` (CLAUDE.md rule 5).
+- **Every number** (ticks, counts, credits, reaches) is in the mission's `.tres` (CLAUDE.md rule
+  5).
 
 ### 5. Triggers and scripted events (`MissionTriggerDef`, `MissionActionDef`)
 A trigger is a condition, an optional `after` (another trigger that must have fired) with a delay
@@ -191,165 +260,359 @@ and a list of actions run in order when it fires. Conditions:
 - `TICK` (at least t), `AREA_ENTERED` (at least n rows of an owner, optionally of one type, in an
   area), `GROUP_LOST` (a group has at most n members alive), `OBJECTIVE` (an objective is DONE or
   FAILED), `FLAG` (a mission flag is set), `OWN_COUNT` (a player owns at least n rows of a type).
+- New: `CAPTIVES_FREED` (a site has no captive left inside, §6), `ITEM` (an item is found by the
+  local player, carried or delivered, §7), `GROUP_SEEN` (a player sees a living member of a group,
+  §8).
 
 Actions:
-- `SPAWN`: a list of `SpawnDef` entries (units only in version 1; no jitter, a data test enforces
-  0, so no random number is drawn) appears at an arrival tile, joins a group, and gets an
-  **arrival order**: MOVE (or, for an enemy group, ATTACK_MOVE) to a tile, written the way the
-  unit-group commands write an order (`order`, goal, `group_cell` -1, `Movement.reset_nav`). A
-  full table counts `spawn_refused`, as production does. This is "reinforcements arrive" and "an
-  enemy attack wave".
+- `SPAWN`: a list of `SpawnDef` entries (units only; no jitter, a data test enforces 0, so no
+  random number is drawn) appears at an arrival tile, joins a group, and gets an **arrival order**:
+  MOVE (or, for an enemy group, ATTACK_MOVE) to a tile, written the way the unit-group commands
+  write an order (`order`, goal, `group_cell` -1, `Movement.reset_nav`). A full table counts
+  `spawn_refused`, as production does. This is "reinforcements arrive", "an enemy attack wave" and
+  "the alarm calls out the tanks".
 - `ORDER`: gives a group that is not the local player's a MOVE, ATTACK_MOVE or STOP to a tile, by
   the same helper. "The bridge guards attack."
 - `REVEAL`: marks an area explored for a player (the terrain and the buildings seen from then on;
   no live vision) and flags that player's fog for a full redraw, so the view picks it up through
   the snapshot's dirty lists. "A map reveal."
 - `MESSAGE`: appends a message id to a ring of the last 4 (id, tick) in the hashed state. The view
-  shows it (§11). The sim holds only the int; the text key is in the `MissionRulesDef` the view
+  shows it (§14). The sim holds only the int; the text key is in the `MissionRulesDef` the view
   reads.
 - `SET_FLAG` (one of 16 flags), `OBJECTIVE` (activate, complete or fail one), `CREDITS` (give a
-  player credits), `ALLOW` (open or close a building or unit type for a player, §7), `END` (win or
+  player credits), `ALLOW` (open or close a building or unit type for a player, §10), `END` (win or
   lose at once).
+- New: `RELEASE` (free a site's captives now, §6: "the guards hand them over"), `ROUTE` (start a
+  convoy on its waypoints, §8, question 13 B only).
 - **Determinism.** Triggers fire in index order, actions in list order; an action that cannot act
   (a dead group, a full table) does nothing and the trigger still counts as fired. No action reads
   a Resource, a clock or a random number.
 
-### 6. Hashes, formats and goldens
+### 6. Captives: find them, free them, bring them home
+Michael's first named mechanic. People of the local player's side are held by the enemy at a
+site; the player finds the site in the fog, frees them and leads them to a pick-up point.
+- **Who they are.** A mission-only unit type per side in the scenario's `roster`
+  (`data/missions/units/ironward_crew.tres`, `facet_engineers.tres`): FOOT, no weapon, slow, low
+  hp, infantry armour, short sight, in no build tab. One row is drawn as two people (§18), so a
+  rescue of four rows reads as eight people and costs four rows. Every number is in that data
+  file.
+- **Where they are held.** A `MissionCaptiveDef` (at most 4 sites per mission): the captive type,
+  the count (rows), the holding building (a group of one enemy building), the guard group
+  (optional), the yard area at the building's door, the muster tile, the release rules (bits
+  `GUARDS` and `BREACH`), `breach_percent`, the extraction area and the captive group the ids join.
+  The holding building is a mission copy of the enemy side's barracks (Bunkhouse or Crew Hall, so
+  no new building art) with `type_carry_slots` of at least the count, its own
+  `type_carry_eject_percent`, and no build tab, so it is not a producer and the standard rule never
+  ends the match through it.
+- **Held = passenger records.** At load `WorldLoad` writes one passenger record per captive
+  (`pass_carrier` = the holding building's id, `pass_owner` = the local player, `pass_type` = the
+  captive type, `pass_hp` = its hp, `pass_id` = a fresh id from the counter) and appends the ids to
+  the captive group. Held captives are therefore records, not rows (ADR 0036 §8): no kernel, grid,
+  fog or targeting sees them, so they cannot be shot, seen or ordered while inside. They count
+  toward the player's unit cap, as boarded squads do (`Carry.passengers_of`), and the data test
+  counts them in the unit budget and keeps `passenger_cap` above every record a mission can hold.
+  Neither side can move them by Command: `apply_load` takes only an own carrier and `apply_unload`
+  refuses a carrier with speed 0.
+- **Freed.** On a check, in site order:
+  - `GUARDS`: no member of the guard group is alive and a living row of the local player stands in
+    the yard area. "Clear the guards and walk up to the door."
+  - `BREACH`: the holding building's hp is at most `breach_percent` of its type's hp. "Break the
+    building open." The data test keeps `breach_percent` between 10 and 90, so a hit that takes the
+    building from above it to 0 at once is rare; if it happens, `Carry.perish` ejects the captives
+    in REMOVE with the holding type's `type_carry_eject_percent` of their hp and kills the ones
+    with no free cell, as for any carrier.
+  - `RELEASE`, the action of §5, frees them whatever the rules say.
+  - Freeing calls `Carry.unload_from(world, carrier_id, percent)`, the existing `_unload` ring walk
+    made public (percent 100 for a free): each record becomes a row of the local player with its
+    own id and an `UNLOADED` event, on a free FOOT cell up to `unload_reach_tiles` away (the data
+    test checks the reach clears the holding footprint). A captive with no cell stays inside and
+    comes out on the next check.
+- **Then they are yours** (question 14 A). Each freed captive gets one arrival MOVE to the site's
+  muster tile (the rally exception of §2), and from then on it is an ordinary unarmed row of the
+  local player: the player selects it (a double-tap selects all captives of that type) and leads it
+  with MOVE. A captive can board an own carrier (a Linecar or a Bunk Wagon carries FOOT), which is
+  how the fast extraction of `c2m2` works. Enemies shoot captives like any infantry; the captives
+  never fire.
+- **Extraction.** In `remove_step`, on a check, a living captive row standing in the site's
+  extraction area is extracted: `hp` 0 and `build_left` `Mission.EXTRACTED` (-4), so REMOVE takes it
+  out in the same tick with DIED flag 4 (`Removal.died_flag`) and `Outcome.count_losses` counts it
+  for nobody, like `Carry.BOARDED`. A captive aboard an own carrier that stands in the area is
+  extracted too: its passenger record is dropped. Either way the member state becomes `EXTRACTED`.
+  The view shows a lift-out at the flare (§14), never a death.
+- **Fail.** A dead captive is a member that is neither a row nor a record nor `EXTRACTED`.
+  `KEEP_GROUP` on the captive group counts held, free and extracted members as alive, so "lose no
+  more than one of the crew" is one FAIL objective. The pass over the passenger table is bounded by
+  `passenger_cap` and runs only while such an objective is active.
+- **Hashed state:** the passenger records (already hashed in `passengers`), the member states, and
+  per site its freed tick. Definitions in `MISSION_DEF_ARRAYS`.
+
+### 7. Items: find something on the map and bring it home
+Michael's second named mechanic. An object lies hidden in the fog, in woods or in a house; a unit
+that comes near finds it, picks it up and carries it to an area.
+- **Definition** (`MissionItemDef`, at most 8 per mission): id, look key (`recorder`, `crate`,
+  `core`; the view's art, §18), the cell it lies on, `find_reach` and `pick_reach` (milli-tiles),
+  `carrier_classes` (move class bits; FOOT, WHEELED and TRACKED by default, never AIR),
+  `takers` (player bits; in version 1 the local player only, a data test), the delivery area, and
+  `starts_found` (a crate dropped in the open is found from the start).
+- **Hiding places.** On a woods cell (squads walk onto it, vehicles go round); on a `house` cell
+  (blocked; the reaches count from the cell centre, and the data test keeps `pick_reach` at least
+  1,500 so a unit beside the house can take it); or anywhere in the fog. Woods do not block sight
+  (ADR 0055 question 6 A): the item is hidden because it is drawn only once found, not because the
+  woods hide it.
+- **State** (hashed, `item_*` arrays): `item_state` (LYING, CARRIED or DELIVERED), `item_x` and
+  `item_y` (milli-tiles), `item_holder` (a row id, 0 when none) and `item_found` (a player bit
+  mask).
+- **Found.** On a check, a LYING item is found by a player when a living row of that player stands
+  within `find_reach` (squared distance, integers). The bit stays set. Only a found item is drawn
+  for that player, as a found mine stays marked (ADR 0037 §8); an unfound item is in no snapshot
+  list. The `ITEM` condition fires on the local player's find ("Field Command: the recorder is
+  here"), which is how a chase starts.
+- **Picked up.** On a check, a LYING item that a taker has found is picked up by the lowest-id
+  living, complete mobile row of that taker whose move class is in `carrier_classes`, that holds no
+  item, and that stands within `pick_reach`. **One item per unit**: a row that is the holder of any
+  item is skipped (at most 8 comparisons). Nothing slows the holder (a speed change would touch
+  INTEGRATE's kernel).
+- **Carried.** While CARRIED, each check copies the holder's position into `item_x`, `item_y`.
+- **Dropped.** When the holder is gone (killed, or boarded a carrier: it is no longer a row), the
+  item is LYING again at its last copied position, at most `check_period_ticks` of travel behind
+  the holder's last spot; the found bits stay, so the player sees where it fell. Any eligible unit
+  picks it up again by the same rule. A holder's position is always passable for its class, so the
+  spot is reachable.
+- **Delivered.** A CARRIED item whose holder stands in the delivery area at a check is DELIVERED
+  (holder 0); it leaves the map. `DELIVER` counts delivered items.
+- **Events:** a new event kind `ITEM` (9: item index, new state, x, y, holder) on found, picked
+  up, dropped and delivered, for the view and the sounds; events are not hashed.
+- **Where it runs:** in `Mission.run`'s one pass over the rows (§10), after REMOVE, so a holder
+  killed this tick is already gone.
+- **The item's place** is fixed in the data (question 15 A). Option B draws it per try from two or
+  three marked cells with a mission stream (`DetRandom`, created by the `DetRng` factory beside the
+  match stream and hashed with it) and a per-try seed.
+
+### 8. Scouting, sabotage, staying unseen, claiming, and the convoy
+The other kinds this ADR adds, each with its cost. Each is worth it because it gives a mission a
+different main goal at a small sim cost and reuses the area pass, the member table or the removal
+marks.
+- **Scout several points: `VISIT`** (cost: about 40 lines, no new state beyond the progress int).
+  Each listed area sets its bit when a qualifying own row is in it at a check; DONE at all bits.
+  A trigger on each area (`AREA_ENTERED`) can reveal or message. It makes a mission about the map
+  and the fog rather than about fighting, which suits Facet's fast scouts.
+- **Sabotage: `PLANT`** (cost: about 90 lines; one progress int per target, at most 4 targets).
+  In `remove_step`, on a check, a target member counts up while a living row of the planter type
+  of the local player stands within `reach` of its footprint (the squared distance to the
+  footprint rectangle, integers) and resets when none does. At `plant_ticks` the charge goes off:
+  the target loses `charge_damage` hp (data) at once, in REMOVE, so a target it destroys dies in the
+  same tick as an ordinary death (it counts as the owner's loss and collapses as usual). `PLANT`
+  counts charges, not deaths: a target destroyed by fire first counts nothing, so the mission's
+  force decides whether charges are the only way (a commando of rifle squads).
+- **Stay unseen: `GROUP_SEEN` and `UNSEEN`** (cost: about 60 lines, no new state). On a check, a
+  living member of the group is seen by the watcher when the watcher's `fog.visible` count at the
+  member's cell is above 0, the `Targeting.sees` rule; at most 64 members. Fog updates one player
+  per tick, so "seen" lags at most `fog_period_ticks`, the same for everyone and in every replay.
+  `UNSEEN` is a FAIL or BONUS objective; `GROUP_SEEN` is the alarm trigger (SPAWN the patrol).
+  The view helps the player read it (§14: watch rings).
+- **Claim an abandoned vehicle: `CLAIM`** (cost: about 250 lines, row P724). Only neutral rows
+  (owner 0) of mobile types in a group. In `remove_step`, on a check, a member counts up while a
+  living row of the local player stands within `reach` and no row of any other player does (a
+  contested check resets it). At `claim_ticks` the neutral row is marked `hp` 0 and `build_left`
+  `Mission.CLAIMED` (-5), with DIED flag 5 and no loss; its type, hp and position go into the
+  scratch `claim_*` arrays (empty between ticks, so not state), and right after `remove_dead` it is
+  inserted again with the same id as a row of the local player (`World.insert_row`, as `Carry`
+  does), order IDLE. Its fog sight starts at its player's next update and the derived lists rebuild
+  on `rows_version`, as for an unloaded squad. The member state becomes `CLAIMED`.
+- **Convoy: `ROUTE` and `LOCKED`** (cost: about 250 lines, row P725, only with question 13 B). A
+  `LOCKED` group of the local player is a convoy the player cannot command: `Sim._apply` drops the
+  ids of locked rows from a Command's `unit_ids` before it is applied (a binary search per id, at
+  event cadence) and drops a Command left with none, counted. `ROUTE` gives it up to 8 waypoint
+  tiles: on a check, when the lowest-id living member is within `waypoint_reach` of its waypoint,
+  every living member gets a MOVE to the next one (the order helper of §5); with `halt_reach` set,
+  the convoy STOPs while an enemy row is that close to the lead and goes on when none is. The
+  snapshot lists the locked ids, and the view never selects them. Like a harvester's own loop, it
+  is a rule driving a unit, and the player's acts stay Commands.
+- **Not added** (see the alternatives): capturing an enemy player's vehicle or building, recovering
+  a downed aircraft as a flying unit, and a hero unit with abilities. A downed aircraft becomes an
+  item instead (its flight recorder, `c1m4`), and a commando mission is a style, not a kind: a
+  mission with no base and a `KEEP_GROUP` on the force (§4).
+
+### 9. Hashes, formats and goldens
 - **Hashed state** (`MISSION_ARRAYS`, its own section `mission`, `HASH_OTHER_SECTIONS` 10): the
   objective states and progress, the trigger fire counts and last ticks, the flags, the group
-  member ids, the message ring, the per-player allowed types (§7), the objectives' start ticks.
-- **Definitions** (`MISSION_DEF_ARRAYS`): the copied areas, groups, objectives, triggers and
-  actions, fed into `defs_hash` with the type tables. A replay of another mission version is
-  refused by the existing `defs_hash` check.
-- **Derived** (`UNHASHED`): the per-check area counts, rebuilt each check from the rows.
+  member ids and member states, the message ring, the per-player allowed types (§10), the
+  objectives' start ticks, the captive sites' freed ticks, the `item_*` arrays, the plant and claim
+  progress, and the convoys' waypoint indexes.
+- **Definitions** (`MISSION_DEF_ARRAYS`): the copied areas, groups, objectives, triggers, actions,
+  sites, items and routes, fed into `defs_hash` with the type tables. A replay of another mission
+  version is refused by the existing `defs_hash` check.
+- **Derived** (`UNHASHED`): the per-check area counts, rebuilt each check from the rows. The
+  scratch `claim_*` arrays are empty between ticks and listed with the scratch arrays.
 - **`STATE_FORMAT` 9, one re-pin under named exception 29** (P701). A new section changes the hash
   of every World, also one without a mission, so every golden moves once with no run or rule
   change: `golden_hex`, `bases_golden_hex` and the frozen-scenario and replay hashes, the same list
-  as P681's exception 27. Feeding the section only when a mission exists would keep the goldens
-  but is a special case in the hash walk; ADR 0055 §15 rejected the same idea. Exception 28 stays
-  P692's (ADR 0055); whichever of P692 and P701 merges second re-pins on top of the first. Next
-  free after this ADR: 30.
+  as P681's exception 27. **P701 declares every hashed and definition array of §3 to §8 at size 0**
+  (the captive, item, plant, claim and route arrays too), so the mechanic rows P720-P725 fill
+  arrays that already exist and move no golden and no `defs_hash` of a World without a mission.
+  Feeding the section only when a mission exists would keep the goldens but is a special case in
+  the hash walk; ADR 0055 §15 rejected the same idea. Exception 28 stays P692's (ADR 0055);
+  whichever of P692 and P701 merges second re-pins on top of the first. Next free after this ADR:
+  30.
 - The coverage test fails on an unlisted array, so every new array is in exactly one list.
 - **No new `World.Stat`.** A stat would move `STAT_COUNT` in `native/sim_kernels/bind/
   world_access.h` and make the row a native one. The mission's cost is pinned by a bound test
-  instead (§7).
+  instead (§10).
+- **Removal marks and events:** `Mission.EXTRACTED` (-4) and `Mission.CLAIMED` (-5) join
+  `Production.CANCELLED`, `Carry.BOARDED` and `Production.SOLD` in `Removal.died_flag` (flags 4 and
+  5) and in `Outcome.count_losses`'s skip list; the event kind `ITEM` (9) is appended. None of them
+  is hashed or read by a kernel.
 
-### 7. Cost, build limits and the budget
-- **Per check:** one pass over the rows if any active condition or objective names an area
-  (rows x areas, at most 150 x 8 comparisons, on aliased arrays, no allocation), plus at most 16
-  groups x their ids looked up by id. Every other tick: one comparison. Allocation only at event
-  cadence: a SPAWN's rows and group ids (the group table is pre-sized), a REVEAL's dirty mark.
-- **Units:** a data test keeps the scenario's spawns plus every SPAWN action's units under 110
-  rows per side, so production keeps room inside the 150-unit budget.
-- **Build limits** (the enemy's "build limits" and the player's step-by-step chapter): a per player
+### 10. Cost, build limits and the budget
+- **Per check, `Mission.run`:** one pass over the rows if any active condition or objective names
+  an area or an item can be found or picked up (rows x (areas + items), at most 150 x 20
+  comparisons, on aliased arrays, no allocation), plus at most 16 groups x their ids looked up by
+  id, plus the `UNSEEN` members (at most 64 fog reads).
+- **Per check, `remove_step`:** the captive members against their extraction areas (at most 64),
+  the plant targets and the claim members against the rows (at most (4 + 8) x 150).
+- **Every other tick:** one comparison per step. Allocation only at event cadence: a SPAWN's rows
+  and group ids (the group table is pre-sized), a freed captive's row, a claim's insert, a REVEAL's
+  dirty mark, an `ITEM` event.
+- **Units:** a data test keeps the scenario's spawns plus every SPAWN action's units plus the
+  captives under 110 rows per side, so production keeps room inside the 150-unit budget.
+- **Build limits** (the enemy's "build limits" and a chapter's step-by-step openings): a per player
   per type byte `allowed` (hashed, all 1 without a mission), set from `MissionRulesDef.forbidden`
   at load and changed by `ALLOW`. `Production.apply_queue` and `apply_place` refuse a forbidden
   type (dropped and counted, like any refused Command). `PlayerView` exposes the player's own
   allowed types, so the AI never sends a refused QUEUE. The build drawer shows a forbidden card
   locked, with the word LOCKED, never colour alone.
 
-### 8. The enemy
+### 11. The enemy
 - **The existing controllers, set up per mission, no map-specific code** (ADR 0055 §11 holds; a
   grep test asserts no mission or map id in `game/ai`):
   - `OpponentAi` with a mission's own `AiDifficultyDef` copy (reaction, waves, all-in tick,
     `factories_max`, `defences_max`, `refineries_max`, strike use, income) and its `OpponentDef`;
     its starting base is the scenario's spawns.
   - `TutorialAi` for scripted enemies with no economy (patrols, a guard group that waits).
-  - The scripted waves and ambushes are the sim's `SPAWN` and `ORDER` actions (§5).
+  - The scripted waves, ambushes and alarms are the sim's `SPAWN` and `ORDER` actions (§5).
 - **Changes in `game/ai` (P706, small):**
   - `PlayerView` shows the public mission state: the flags, the objectives' states and the areas
     (the player sees them on the HUD, so the AI may know them), and, for the player's own rows
-    only, whether a row is in a mission group with an arrival or `ORDER` order still running.
-  - `OpponentAi` leaves those rows alone until they are idle; then they join its home squad. So a
-    scripted wave is not called home halfway.
-  - `OpponentAi` skips forbidden types (§7).
+    only, whether a row is in an `AI_KEEP` group or in a mission group with an arrival or `ORDER`
+    order still running. It shows no item and no captive record of another player.
+  - `OpponentAi` leaves `AI_KEEP` rows alone for the whole match (guards stay at the holding post)
+    and other scripted rows until they are idle; then they join its home squad. So a scripted wave
+    is not called home halfway.
+  - `OpponentAi` never sells or mends a building that holds captives (`PlayerView` marks it), and
+    skips forbidden types (§10).
   - `TutorialAi` gains a trigger `FLAG` and `OBJECTIVE` and an action `PLACE` (through
     `PlacementSpiral`, as `AiEconomy` places), appended to its enums. That serves mission enemies
-    ("build a Rail Battery when the player crosses the river") and the test bot (§14).
+    ("build a Rail Battery when the player crosses the river") and the test bot (§17).
+- The enemy never picks up an item or claims a vehicle in version 1 (`takers` and `CLAIM` are the
+  local player's); a race for the rig (`c2m3`) is an enemy salvage team sent by `SPAWN` with an
+  `AREA_LOST` FAIL objective: "if they hold the rig for 40 seconds, they tow it away".
 
-### 9. Maps
+### 12. Maps
 - **Fixed maps per mission** in `data/maps/mission_<id>.tres`, 40 x 40 to 56 x 56 (small enough
   for a phone mission of 6-15 minutes), on the standard terrain set and ADR 0055's relief where it
   helps (question 11): plateaus and ramps for a ridge to hold, a river with a bridge and a ford
-  for an escort, woods and houses for cover and chokes. `MapDef.relief` on for those maps. No
-  straight rock lines or rings (ADR 0055 §13); rock only as relief, water and woods as obstacles
-  on flat maps.
+  for a race, woods and houses as hiding places, cover and chokes. `MapDef.relief` on for those
+  maps. No straight rock lines or rings (ADR 0055 §13); rock only as relief, water and woods as
+  obstacles on flat maps.
 - **Who builds them:** gameplay-dev, by hand in the `rows` and `heights` text, with a written
   workflow (`docs/MISSION_AUTHORING.md`, row P713). An optional start: a developer script freezes a
   generator map (a map code) into a `MapDef` file for hand editing (after P694); the frozen file
   no longer depends on `MapGen.VERSION`.
 - **Validation:** `MapRelief.validate` and the existing map checks, plus the mission data test:
-  every spawn and arrival tile passable for its move class, every area inside the map and
-  reachable, groups' rows on their owner's side, the unit budget of §7, every text key present,
-  no jitter, no ORDER on the local player's group.
+  every spawn, arrival, muster and waypoint tile passable for its move class, every area inside the
+  map and reachable, every item's cell and its pick reach reachable by FOOT, groups' rows on their
+  owner's side, the unit budget of §10, every text key present, no jitter, no ORDER on the local
+  player's group, a `KEEP_GROUP` FAIL in a mission with no base.
 - Missions are not symmetric and are not in the fairness test.
 
-### 10. Progression, save and rewards
-- **Unlock in order:** the first mission of chapter 1 is open from the start (question 5); each
-  later one opens when the one before it is won.
+### 13. Progression, save and rewards
+- **Unlock in order** (question 5): the first mission of each chapter is open from the start; each
+  later one opens when the one before it in the same chapter is won. The two chapters do not wait
+  on each other.
 - **Stars** (question 4): 1 for the win, 1 more when every BONUS objective is DONE, 1 more for a
   win within `par_ticks`. Stars are worked out Node-side from the end snapshot (objective states
   and the tick) and the `MissionDef`; they are not sim state. The best result per mission is kept.
 - **Save:** a new section `missions`, owned by `Progression` through a `MissionProgress` class
   (the pattern of ADR 0054 §4): `format` 1, `stars` (mission id -> best stars 0-3), `best_ticks`
-  (mission id -> fastest win), `paid` (mission ids whose first win paid) and `stars_paid` (mission
-  id -> stars paid). Ints clamped on read, unknown keys carried through, no save version bump, no
-  dates. An award writes `missions` and `progress` in the same frame.
+  (mission id -> fastest win), `paid` (mission ids whose first win paid), `stars_paid` (mission
+  id -> stars paid) and `last_side` (the side the Missions screen opens on, question 8). Ints
+  clamped on read, unknown keys carried through, no save version bump, no dates. An award writes
+  `missions` and `progress` in the same frame.
 - **XP** (question 6): the first win pays `mission_xp` (120) once, and each star the first time it
   is earned pays `star_xp` (30) once; a loss, a surrender or a replay of a cleared mission pays
-  nothing more. Both numbers in `data/meta/progression.tres`. Missions do not count in the
-  skirmish career (`finished`, `wins`, the wins grid).
-- **Trophies** (question 7): `TrophyDef.Kind` appends `MISSIONS` (every listed mission won) and
-  `STARS` (at least n stars in total), checked from saved state like the other state kinds (so
-  they can be back-filled). The proposed two: "Chapter One" (all six won) and "Full Marks" (all 18
-  stars). No XP and no cosmetic (ADR 0054 §6).
-- **The summary:** `MatchSummary` gains `mission_id`, the objective states and `bonus_done`;
-  `Progression.award_match` takes the mission branch when `mission_id` is set.
+  nothing more. Both numbers in `data/meta/progression.tres`. With 5 + 5 missions, every mission
+  won with every star pays 2,100 XP in all, once. Missions do not count in the skirmish career
+  (`finished`, `wins`, the wins grid).
+- **Trophies** (question 7): `TrophyDef.Kind` appends `MISSIONS` (every mission of a chapter won,
+  the chapter a field) and `STARS` (at least n stars in total), checked from saved state like the
+  other state kinds (so they can be back-filled). The proposed three: "The Treadline" (Ironward's
+  chapter won), "Still Air" (Facet's chapter won) and "Full Marks" (every star of both chapters, 30
+  with 5 + 5). No XP and no cosmetic (ADR 0054 §6).
+- **The summary:** `MatchSummary` gains `mission_id`, the objective states, `bonus_done`, and the
+  captives rescued and items delivered for the result lines; `Progression.award_match` takes the
+  mission branch when `mission_id` is set.
 - **Setup and resume:** `MatchSetup` gains `mission_id` (`VERSION` 2; a version-1 dictionary reads
   as no mission). A mission resumes like a skirmish (question 10): the log is replayed and the sim
   rules re-fire the same way. A mission never takes the start-credits bonus.
 
-### 11. The player's screens
-- **The Missions screen** (from the main menu, question 8): one big row per mission (at least 64
-  dp tall, the whole row is the button), with its number, title and stars. One row is marked NEXT
-  and carries a "PLAY ›" tag: the first unwon unlocked mission. A won row shows its stars as
-  glyphs and a number ("2/3"), a locked row shows a lock glyph and "Win mission 2 first" in the row
-  itself, so a tap on it explains and goes nowhere. One column in both orientations; the chapter's
-  title and hook at the top. No other control competes with the rows, which answers the Skirmish
-  screen's "not intuitive" note.
+### 14. The player's screens
+- **The Missions screen** (from the main menu, question 8): two side tabs at the top, IRONWARD and
+  FACET, each at least 48 dp tall with the side's mark, its word and its progress ("2/5"), opening
+  on the side played last (the first time: Ironward, the tutorial's side). The tab carries the
+  side's accent and its word, never colour alone. Under the tabs: the chapter's title and hook,
+  then one big row per mission (at least 64 dp tall, the whole row is the button), with its number,
+  title and stars. One row is marked NEXT and carries a "PLAY ›" tag: the first unwon unlocked
+  mission of that chapter. A won row shows its stars as glyphs and a number ("2/3"), a locked row
+  shows a lock glyph and "Win mission 2 first" in the row itself, so a tap on it explains and goes
+  nowhere. One column in both orientations. No other control competes with the rows, which answers
+  the Skirmish screen's "not intuitive" note.
 - **The briefing** (a tap on an open row): the title, the hook and the briefing text (at most
   about 60 words), the objectives (primary first, then BONUS, each with its word), the map preview
-  (today's `MapPreview` with the starts and the mission's areas outlined), the player's side and
-  the enemy's, and one primary START button at the bottom right of the safe area (upright: full
-  width at the bottom), plus the back link. The best stars and time show when the mission was won.
+  (today's `MapPreview` with the starts and the mission's known areas outlined; never a hidden item
+  or an unfound holding site), the player's side and the enemy's, and one primary START button at
+  the bottom right of the safe area (upright: full width at the bottom), plus the back link. The
+  best stars and time show when the mission was won.
 - **The objective card in battle:** docked where the tutorial's card docks (`GuideDock.place`,
   ADR 0048 §1), so it never covers the corners. It folds to a 48 dp tab showing "1/3" (primaries
   done of all shown) and unfolds on the mission start, a new or changed objective and a message;
   it folds again after `card_fold_ms` (data, `data/missions/hud_settings.tres`) or a tap on the
   tab. Each line carries its state as a glyph and a word (DONE, FAILED, BONUS), never colour
-  alone; a timer reads "4:12" and its text changes only when the second does. Messages show on the
-  card's top line with the tutorial's radio chirp. The card body passes touches through
-  (`MOUSE_FILTER_PASS`); only the tab takes a tap. Reduced effects: no slide, no blink. The pause
-  menu lists all objectives.
-- **Markers in the world:** an active objective's area is outlined on the ground and on the radar
-  (the mission tells the player where); a named target gets a ring only while the player sees it
-  or remembers it (last-seen), so the fog rules hold.
+  alone, and its progress in words ("Rescued 2 of 4", "Charges 1 of 2", "Points 2 of 3"); a timer
+  reads "4:12" and its text changes only when the second does. Messages show on the card's top line
+  with the tutorial's radio chirp. The card body passes touches through (`MOUSE_FILTER_PASS`); only
+  the tab takes a tap. Reduced effects: no slide, no blink. The pause menu lists all objectives.
+- **Markers in the world** (fog rules hold everywhere):
+  - an active objective's area is outlined on the ground and on the radar (the mission tells the
+    player where);
+  - a named target gets a ring only while the player sees it or remembers it (last-seen);
+  - a holding building shows the captive sign (§18) once the player has seen it, and keeps it on
+    its last-seen record;
+  - an item is drawn only once found: lying on the ground (the last spot it fell, while not in
+    sight), or as a small carried icon over its holder;
+  - the extraction area shows the flare (smoke you can see from a distance and a mark on the
+    radar), and an extracted captive lifts out there (DIED flag 4: no explosion, no loss sound);
+  - a charge or a claim in progress shows a ring that fills round the target, in steps per check;
+  - while an `UNSEEN` objective is active, every enemy row the player sees shows its sight as a
+    faint watch ring (its radius is public type data), so staying unseen is a thing to read, not
+    to guess;
+  - a convoy shows its route as a dotted line (question 13 B only).
 - **The result screen** for a mission: VICTORY or DEFEAT, the objectives ticked, the stars (a new
   star marked NEW), the XP box as today, and the buttons NEXT MISSION (after a win with a next
   mission), RETRY and MISSIONS. Trophy lines as ADR 0054 §7.
 - All of it in portrait and landscape at the six sizes of ADR 0015 §6, inside the safe areas,
   touch targets at least 48 dp.
 
-### 12. Words
+### 15. Words
 - English text in `data/missions/text_en.tres` with the `TutorialTextDef` script (keys and words),
   registered by a `MissionText` class (the pattern of `TutorialText`): one string per key, keys
   `mission.<id>.title`, `.hook`, `.brief`, `.obj.<objective id>`, `.msg.<message id>`, and
   `mission.chapter.<n>.title` and `.hook`. A unit or building is named as `{type_id}`, so a rename
   in `data/units/` reaches the text. The menu words (button labels) use the `MenuText` pattern.
   Translations later add tables per locale, as for the tutorial.
-- Text only, no voice; the sender line reads "FIELD COMMAND" (question 12).
+- Text only, no voice; each side has its own sender line (question 12): "FIELD COMMAND" for
+  Ironward, "GRID CONTROL" for Facet.
 
-### 13. Ads (question 9 decides)
+### 16. Ads (question 9 decides)
 Recommended: missions follow the skirmish rules.
 - No ad on the battle screen, except the approved banner at the foot of the open pause menu.
 - Leaving a finished mission's result (win or loss), the capped post-match interstitial may show
@@ -360,63 +623,170 @@ Recommended: missions follow the skirmish rules.
 - No new rewarded offer at launch. Options B and C (a rewarded hint, a rewarded retry bonus) are
   in question 9 and would be later rows.
 
-### 14. Tests (what is proven headless)
+### 17. Tests (what is proven headless)
 - **Sim (gdUnit4):** every objective kind and every trigger condition and action on crafted
-  worlds; the order inside a check (lose before win, triggers before objectives); the cadence; a
-  spawn into a full table; REVEAL's explored cells and dirty flag; build limits refused in QUEUE
-  and PLACE; the hash coverage of every new array; a World without a mission unchanged in
-  behaviour (the re-pinned goldens, no other drift); the bound test of §7 (no allocation per tick,
-  comparisons per check within rows x areas).
+  worlds; the order inside a check (lose before win, triggers before objectives, extractions before
+  charges before claims); the cadence; a spawn into a full table; REVEAL's explored cells and dirty
+  flag; build limits refused in QUEUE and PLACE; the hash coverage of every new array; a World
+  without a mission unchanged in behaviour (the re-pinned goldens, no other drift); the bound test
+  of §10 (no allocation per tick, comparisons per check within the bounds).
+- **Captives (P720, P721):** held records are not targeted, seen or counted as rows; a LOAD or
+  UNLOAD of the holding building is dropped; freed by GUARDS only with the guards dead and a row in
+  the yard; freed by BREACH at the percent and not one hp above; a building destroyed in one hit
+  ejects them through `perish`; a captive with no free cell comes out on the next check; the muster
+  order; extraction of a row and of a record in an own carrier, same tick, DIED flag 4, no loss;
+  `KEEP_GROUP` counts held, free and extracted members; `RESCUE` counts only extracted ones.
+- **Items (P722):** found at `find_reach` and not one milli-tile beyond; never in the snapshot
+  before found; the lowest-id eligible row picks up; a holder of one item takes no second; a row of
+  a class outside `carrier_classes` never picks up; the drop at the last copied position when the
+  holder dies or boards; picked up again; delivered only by a holder in the area; `ITEM` events.
+- **Other kinds (P723-P725):** `VISIT` bits in any order; `PLANT` resets when the planter leaves,
+  the charge in REMOVE, a destroyed target's ordinary death; `GROUP_SEEN` and `UNSEEN` against
+  crafted fog counts; `CLAIM` resets when contested, re-inserts with the same id, DIED flag 5, no
+  loss, fog stamped for the new owner at its next update, derived lists equal a rebuild at the
+  next checkpoint; `ROUTE` waypoints, halt and resume, locked ids dropped from Commands.
 - **Determinism:** each mission played twice with its bot gives equal checkpoints; `Replay.play`
   of a mission reproduces the final hash with no mission action in the log; a resume halfway
   reproduces it; both sim implementations (`sim_impls.gd`) give the same hashes.
 - **Each mission:** a **bot clears it** (`tests/missions/test_mission_clears.gd`): the mission's
   seed, SYNC, the bot on seat 1 (a `TutorialScriptDef` in `tests/missions/bots/`, with `PLACE` from
-  §8; `OpponentAi` at a fixed level for the base missions), played to the end within a tick cap;
+  §11; `OpponentAi` at a fixed level for the base missions), played to the end within a tick cap;
   the winner is player 1 and every primary objective is DONE. A **loss test** per mission: a
-  passive or reckless bot loses by the mission's lose condition (the timer, the lost group, the
-  lost ridge or the lost base) before the cap.
-- **Data:** the mission data test of §9; the catalog (ids unique, save-safe, chapters in order,
-  every mission's scenario, opponents and text present).
-- **Meta and UI:** unlock order, stars, XP once, the save section round trip and carry-through;
-  the screens at the six sizes and in both orientations; the card's dock and fold; the result
-  buttons.
+  passive or reckless bot loses by the mission's lose condition (the timer, the lost captives, the
+  lost ridge, the alarm, the towed rig or the lost base) before the cap.
+- **Data:** the mission data test of §12; the catalog (ids unique, save-safe, one chapter per side,
+  chapters in order, no two missions of a chapter with the same main goal kind, every mission's
+  scenario, opponents and text present).
+- **Meta and UI:** unlock order per chapter, stars, XP once, the save section round trip and
+  carry-through; the screens at the six sizes and in both orientations; the side tabs; the card's
+  dock, fold and progress words; the markers' fog rules (no unfound item or unseen holding site
+  drawn); the result buttons.
 - **Not in a session:** no balance run. The Actions job of the plan (P718) plays each mission's bot
   on a few seeds and reports win and length; the lead reads it.
-- **Not headless:** the look and the feel (Michael's phone gate).
+- **Not headless:** the look and the feel (Michael's phone gate and the art look checks of §18).
 
-### 15. Chapter 1: "The Treadline" (questions 2 and 3)
-Original story, both factions as the GDD describes them; no names, plot beats or titles from any
-other game. Hook of the chapter: *A long dry season has emptied Ironward's old wells. The deep
-fields lie beyond the Treadline, the worn strip of highland where Facet has raised its wind parks.
-Field Command sends you to open the way.*
+### 18. Art for the new mechanics
+All of it our own work under ADR 0046, with `assets/CREDITS.md` rows; no Figma AI here (units and
+people come from `tools/artgen/`, ADR 0050).
+- **Captive figures** (P728, art-director, `tools/artgen/`): two mission-only unit looks, Ironward
+  pump crew (work coveralls in Ironward's olive with the orange side band) and Facet line engineers
+  (pale jackets in Facet's blue-grey with the mint ring mark). No weapon, no helmet of a soldier,
+  hands empty. One row draws two people. Eight directions, idle and walk frames, inside the atlas
+  page budget of ADR 0027.
+- **Objects and markers** (P729, art-director, authored SVG in `assets/art/svg/missions/`): the
+  flight recorder case, a supply crate per side (a steel case in Ironward's palette, a ceramic case
+  in Facet's), the carried icon, the Skyhauler wreck as a flat ground decal (debris and a broken
+  tail, no height, so it needs no prop work), the extraction flare (a ground mark and four frames of
+  smoke), the captive sign over a holding building, the charge and claim progress rings, the watch
+  ring, and the card glyphs `glyph_captive`, `glyph_item`, `glyph_star` and `glyph_objective`.
+- **Look checks for Michael** (on the phone preview, both orientations, at zoom 1.0 and the
+  furthest zoom, on grass, sand and woods):
+  1. Captives read at once as unarmed people of your side, not as a rifle squad, and the two sides'
+     captives are told apart by shape and mark as well as colour.
+  2. Nothing shows chains, cuffs, cages, bars, prison uniforms or any real-world army, police or
+     aid mark (no red cross, crescent or crystal).
+  3. The crates and the recorder are our own shapes in each side's palette; none looks like
+     another game's pick-up crate (no wooden box with a symbol on it).
+  4. The extraction flare is seen from a distance and on the radar, and is never mistaken for a
+     strike marker, a mine or the rally flag.
+  5. A carried object can be seen over its unit in a group of ten.
+  6. The wreck reads as a downed aircraft of ours and looks like nothing from another game.
 
-| # | Id | Title | Hook | Goal (one line) | Teaches | Map |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | `c1m1` | Cold Start | An abandoned Ironward pump camp at the edge of the Treadline must run again before the frost. | Build a Turbine Hall and an Oil Works, then collect 1,500 credits. Bonus: lose no unit. | `BUILD`, `COLLECT`, the objective card; a small Facet scout party at 3:00 | flat, 40 x 40, a lake and woods |
-| 2 | `c1m2` | Ridge Watch | Facet survey teams are heading for the ridge above the camp; from up there they would see every move. | Take the ridge and hold it for 5 minutes against three waves. Bonus: lose no Redoubt. | `HOLD_AREA`, `SURVIVE`, `AREA_LOST`, timed waves, high ground | relief: a plateau with two ramps |
-| 3 | `c1m3` | Ford Run | The camp's oil must reach the forward depot across the river, and the bridge is watched. | Get at least 2 of the 3 tankers to the depot. Bonus: all three arrive. | `REACH_AREA`, `KEEP_GROUP`, an ambush on entering an area, reinforcements | relief: a river, a bridge, a ford, woods |
-| 4 | `c1m4` | Silent Relay | A Facet Relay Post on the far hill guides their Dusk Array. Silence it before the array is charged. | Destroy the Relay Post within 8 minutes. Bonus: destroy both Rail Batteries. | `DESTROY_GROUP`, `TIME_LIMIT`, a map reveal when your scout reaches the watch point | flat, 48 x 48, lakes and woods |
-| 5 | `c1m5` | Wind Gap | The only road through the Treadline runs through a gap held by a Facet wind park. | Capture the gap, then destroy every Facet building in it. Bonus: keep your Heavy Yard standing. | objectives in sequence, a counter-attack on capture, a limited enemy base (`OpponentAi`) | relief: a pass between two plateaus |
-| 6 | `c1m6` | The Treadline | Facet's forward base guards the deep fields; Field Command wants the line held for good. | Destroy every Facet building. Bonus: your Rigworks is never destroyed. | the whole game against a full enemy base | relief: 56 x 56, plateaus, a river, woods, houses |
+### 19. The two chapters (questions 2, 3 and 13)
+Original stories from the GDD's factions: Ironward, an oil and gas bloc (heavy, robust, slow), and
+Facet, a green-energy alliance (fast, precise, fragile). No names, plots, titles or story beats
+from any other game. Rescues and hidden objects are common ideas in the genre; ours are generic and
+told in our own world. The two chapters tell the same conflict over the Treadline highland from
+opposite sides; neither side is the villain, and each chapter ends in its own side's victory.
+
+**Chapter 1, Ironward: "The Treadline".** Hook: *A long dry season has emptied Ironward's old
+wells. The deep fields lie beyond the Treadline, the worn strip of highland where Facet has raised
+its wind parks. Field Command sends you to open the way.*
+
+| # | Id | Title | Main goal kind | Hook | Goal (one line) | Teaches | Map |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `c1m1` | Cold Start | `BUILD` | An abandoned Ironward pump camp at the edge of the Treadline must run again before the frost. | Build a Turbine Hall and an Oil Works, then collect 1,500 credits. Bonus: lose no unit. | building and harvesting, the objective card; a small Facet scout party at 3:00 | flat, 40 x 40, a lake and woods |
+| 2 | `c1m2` | Night Crew | `RESCUE` | Facet survey teams took the camp's night crew to a holding post somewhere in the woods. | With two Rig Hands squads, a Flarejack and no base: find the post, clear its guards or break its Crew Hall open, and bring at least three of the four crew to the flare at the camp. Bonus: all four home. | searching the fog, freeing captives, leading unarmed people, a mission with no base | flat, 44 x 44, woods and a lake |
+| 3 | `c1m3` | Ridge Watch | `HOLD_AREA` | Facet is moving onto the ridge above the camp; from up there they would see every move. | Take the ridge and hold it for 5 minutes against three waves. Bonus: lose no Redoubt. | high ground, holding an area, timed waves, a fail when the ridge falls | relief: a plateau with two ramps |
+| 4 | `c1m4` | Black Box | `DELIVER` | An Ironward Skyhauler came down in the Facet hills; its flight recorder holds the only chart of the deep fields. | Find the recorder in the hamlet beyond the wreck and bring it to your Signal Mast; Facet hunters come for whoever carries it. Bonus: the recorder is never dropped. | finding a hidden object, carrying it, dropping and taking it up again, a chase | relief: woods, a hamlet of houses on a plateau, the wreck |
+| 5 | `c1m5` | The Treadline | `DESTROY_ALL` | Facet's forward base guards the deep fields; Field Command wants the line held for good. | Destroy every Facet building. Bonus: your Rigworks is never destroyed. | the whole game against a full enemy base | relief: 56 x 56, plateaus, a river, woods, houses |
+
+**Chapter 2, Facet: "Still Air".** Hook: *One night the wind parks on the Treadline stopped
+turning, and the Grid Hub cannot say why. Grid Control sends you up the highland to find the cause
+before Ironward's drills reach the deep fields.*
+
+| # | Id | Title | Main goal kind | Hook | Goal (one line) | Teaches | Map |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `c2m1` | Silent Parks | `VISIT` | Three wind parks on the ridge went quiet in one night. | Drive your Swifts to the three silent parks (each visit reveals its valley: cracked footings and Ironward survey stakes), then build a Relay Post to watch the ridge. Bonus: lose no Swift. | Facet's buildings and fast scouts, scouting several points, map reveals | flat, 44 x 44, lakes and woods |
+| 2 | `c2m2` | Open the Yard | `RESCUE` | Ironward took three line engineers who know the fault lines of the Treadline, to guide their bore. | Break open the Bunkhouse at the Ironward outpost before their column arrives in 7 minutes, and get at least two engineers to the pick-up at the map edge; a Linecar carries them faster. Bonus: all three out. | breaching a building, a timer, carrying people in a Linecar | flat, 48 x 48, an outpost by a lake |
+| 3 | `c2m3` | Salvage | `CLAIM` | Ironward left a test bore rig in the woods when the ground gave way under it. | Find the rig and claim it before their salvage team reaches it, then drive it to your Motor Hall. Bonus: destroy the salvage team's Bunk Wagon. | claiming an abandoned vehicle, a race, a fail when the enemy holds the rig | relief: woods, a ridge with a ramp, a ford |
+| 4 | `c2m4` | Quiet Charge | `PLANT` | The rig's logs point to two pump heads that feed the Deep Bore. | With Linemen and Menders and no base, slip past the Redoubts, set charges on both pump heads and get out; if a Signal Mast sees you, the alarm calls out the Bullheads. Bonus: never seen. | sight and stealth, planting charges, a mission with no base | relief: woods corridors, houses, a plateau outpost |
+| 5 | `c2m5` | Still Air | `DESTROY_GROUP` | The Deep Bore at the heart of the Treadline is charging; when it fires, the highland splits. | Destroy the Deep Bore within 12 minutes. Bonus: destroy every Signal Mast. | a race against a superweapon, choosing one target inside a full base | relief: 56 x 56, plateaus, a river, woods |
+
+**Different, not mirrored.** Both chapters rescue someone, but in opposite shapes: Ironward's is a
+search with a small force and no base, freed by clearing the guards, walked home; Facet's is an
+assault on an outpost under a timer, freed by breaching, carried out in a Linecar. The find
+missions differ too: Ironward carries an object home through a chase, Facet claims a vehicle in a
+race. Every other main goal is used once in the two chapters but `RESCUE`.
+
+**With six a side (question 13 B)** each chapter adds one mission, and the ids follow the order:
+- Ironward, after Ridge Watch: **Ford Run** (`REACH_AREA`): the camp's oil must reach the forward
+  depot across the river; three tankers drive the road themselves and stop when attacked, and the
+  player clears the bridge and the ford ahead of them. Get at least two there; bonus: all three.
+  Teaches escorting a convoy you cannot steer and an ambush. Relief: a river, a bridge, a ford,
+  woods. Needs the convoy row P725.
+- Facet, after Open the Yard: **Glass Farm** (`SURVIVE`): keep at least four of the six Wind Parks
+  of the valley standing for 8 minutes against an Ironward tank raid; the Motor Hall opens at 4:00
+  (`ALLOW`). Teaches defending with what you have and build limits. Flat, 44 x 44.
+
+**With four a side (question 13 C)** Ridge Watch and Salvage are dropped (and with Salvage the claim
+row P724).
 
 Par times (the third star) are set from the Actions job's bot lengths in the content rows, rounded
-up, in data. All titles go on Phase 7's trademark screening list with the other names.
+up, in data. All titles, chapter names and the two senders go on Phase 7's trademark screening list
+with the other names.
+
+### 20. Scope and launch cost (question 13)
+The fixed part is the same for any number of missions: the sim rows P701-P706 and P720-P723, the
+meta and screen rows P707-P712, the view and art rows P726-P729, the kit, proof and CI rows P713,
+P717 and P718. What scales with the count is the content: one hand-built map, scenario, words, bot
+and loss test per mission, two missions per content row.
+
+| Missions per chapter | Missions | Extra sim rows (beyond P720-P723) | Content rows | Rows after P700 (revision 1: 19) | Rows on the critical path (revision 1: 9), two content lanes / one |
+| --- | --- | --- | --- | --- | --- |
+| 4 + 4 | 8 | none | 4 | 28 | 10 / 12 |
+| **5 + 5 (recommended)** | 10 | P724 (claim) | 6 | 31 | 11 / 14 |
+| 6 + 6 | 12 | P724 (claim), P725 (convoy) | 6 (the last per chapter carries two, a finale among them) | 32 | 11 / 14 |
+
+- **Recommendation: 5 + 5.** The fixed cost buys every mechanic; the variable cost is the hand-built
+  maps, bots and tuning, which sit at the end of the longest lane and wait for the landscape look
+  gate. Five a side covers both of Michael's mechanics in each chapter, gives each side one more new
+  kind (the chase for Ironward; scouting, claiming and the charges for Facet) and a full-base finale,
+  with no main goal repeated inside a chapter. A sixth mission a side adds two maps, two bots, two
+  tuning loops and the convoy row for one more goal kind each; it fits the first update better than
+  the launch. Four a side would make each mission teach two new things at once.
+- **Two content lanes** (one gameplay-dev and ai-dev pair per chapter) keep the critical path at 11
+  rows; one lane makes it 14. Six of the ten maps also wait for ADR 0055's relief look gate (P691)
+  and the props (P689b), as in revision 1.
 
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
-  sim gains one module, one hashed section and one re-pin (exception 29).
-- Every later mission is data: a map, a scenario with its rules, a menu file, words and a bot.
-  A chapter 2 is content rows only, unless it needs a new objective kind (an append to the enums).
-- The AI gains two small mission facts in `PlayerView` and a `PLACE` step for `TutorialAi`, which
+  sim gains one module in two steps, one hashed section, two removal marks, one event kind and one
+  re-pin (exception 29).
+- Every later mission is data: a map, a scenario with its rules, a menu file, mission-only types,
+  words and a bot. A chapter 3 is content rows only, unless it needs a new objective kind (an append
+  to the enums).
+- Captives reuse the passenger table and `Carry`'s unload and eject paths, so a carrier change
+  (ADR 0036 §8) is now also a mission change; `Carry`'s tests gain the captive cases in P720.
+- The AI gains small mission facts in `PlayerView` and a `PLACE` step for `TutorialAi`, which
   also make scripted lessons richer.
-- Four of the six missions wait for the relief look gate (P691) and the props (P689b); the sim,
-  meta and UI rows and the two flat missions do not.
-- About 19 PRs after this one; ROADMAP gets Phase 5b. Phase 6 and 7 move back by the content
-  rows unless they run in parallel (they share only `MenuFlow` and the result screen).
-- The bot runs add test time (six missions of up to about 9,000 ticks headless). If the suite
-  grows too slow for `verify.sh`, the bot runs move to their own CI job (P718), as the balance runs
-  did.
+- Six of the ten missions wait for the relief look gate (P691) and the props (P689b); the sim,
+  meta, UI and art rows and the four flat missions do not.
+- About 31 PRs after this one with 5 + 5; ROADMAP gets Phase 5b. Phase 6 and 7 move back by the
+  content rows unless they run in parallel (they share only `MenuFlow` and the result screen).
+- The bot runs add test time (ten missions of up to about 9,000 ticks headless, two runs each). If
+  the suite grows too slow for `verify.sh`, the bot runs move to their own CI job (P718), as the
+  balance runs did.
 
 ## Alternatives considered
 - **A Node-side mission director** (like `TutorialDirector`) that reads the snapshot and sends
@@ -424,7 +794,7 @@ up, in data. All titles go on Phase 7's trademark screening list with the other 
   the match, which any client could send in multiplayer; it reads the whole World, against ADR
   0020; and a replay or resume would depend on the director being rebuilt in the same frame order.
 - **The director as an AI seat with its own `PlayerView`.** Rejected: a player's view cannot judge
-  "the convoy arrived" in fog, and it still cannot spawn or end a match.
+  "the captives reached the pick-up" in fog, and it still cannot spawn or end a match.
 - **Mission orders as recorded Commands** (the `ScenarioOrders` path, collected by `MatchLoop`
   from a pending list the sim fills). Rejected: `Replay.play` builds no scenario orders because the
   log holds them, so the pending list must still be emptied by the sim on the same tick in a
@@ -436,11 +806,28 @@ up, in data. All titles go on Phase 7's trademark screening list with the other 
   replay, the resume or a multiplayer game, and `match_end_tick` would never stop the Commands.
 - **A new probe phase `MISSION`.** Rejected: a new id after MEMORY would run the end test after the
   tick's memory, and an id between PRODUCTION and MEMORY would need a renumbering, which the probe
-  rules forbid. Inside PRODUCTION is enough for a check that costs nothing on most ticks.
+  rules forbid. Inside PRODUCTION and REMOVE is enough for checks that cost nothing on most ticks.
 - **A mission tag column on every row** instead of the group table. Rejected: a `ROW_ARRAYS`
   column costs every row and the compaction for a handful of rows per mission.
+- **Captives as neutral rows** (owner 0) that change owner when freed. Rejected: they would stand
+  on the map to be shot and seen while held, and an owner change moves a row's fog stamp, its
+  targeting locks and the AI's squads; the passenger records already hide them, and the unload
+  path already turns a record into a row with its id.
+- **Captives that follow the rescuer by themselves** (question 14 B). Not recommended: the mission
+  would re-order the player's own rows every check (a player's tap would be overruled), and each
+  new goal re-keys a flow field; leading them by tap is the game's normal control.
+- **An item as a row** (a crate unit). Rejected: a row is targeted, separated, fogged and drawn by
+  the unit layer; an item needs none of it.
+- **Capturing an enemy player's vehicle or building.** Not now: an owner change of a player's live
+  row touches its fog stamp, its targeting locks, the production tabs and power of a building,
+  `had_producer`, the last-seen records and the AI's squads. `CLAIM` takes only neutral vehicles,
+  which come back with the same id through the unload path's insert.
+- **Recovering a downed aircraft as a flying unit.** Rejected: a claimed aircraft needs a pad and
+  ammo state (ADR 0036 §5); the flight recorder as an item gives the same story at no cost.
 - **Missions on generated maps.** Rejected: Michael's rule of 2026-11-28; a mission's goals are
   placed on a known map.
+- **Mirrored chapters** (the same missions with the sides swapped). Rejected by Michael's answer:
+  the missions must be different.
 - **Teams and allied AI players** (an enemy base and a separate raider seat). Not now: every other
   player is an enemy today, and alliances touch targeting, fog and the outcome. The scripted waves
   of §5 cover the need.
@@ -448,32 +835,56 @@ up, in data. All titles go on Phase 7's trademark screening list with the other 
   tuning and the bot runs.
 
 ## Questions for Michael
-Each has options; **A is recommended**.
-1. **Where missions go.** A: a new Phase 5b before launch: chapter 1 ships with the game; the GDD
-   lets missions in and keeps "a full story campaign (more chapters, cut-scenes, voices)" out of
-   version 1. B: after launch, as the first update.
-2. **Chapter 1's side.** A: Ironward, the side the tutorial plays; Facet's side comes in a later
-   chapter. B: Facet. C: the missions switch sides.
-3. **Chapter 1's missions.** A: the six of §15 as written (titles and stories). B: four
-   (without Ford Run and Wind Gap). C: eight (two more of your choice).
+**Decided by Michael's answer of 2026-11-29:**
+1. **Where missions go: A.** Missions ship with the launch, in a new Phase 5b before launch; the GDD
+   lets missions in and keeps a full story campaign beyond the launch chapters out of version 1.
+2. **Chapter side: a chapter per side.** Ironward and Facet each get their own chapter at launch,
+   with different missions, not mirrored copies (§19).
+3. **The missions: more creative and more varied.** Rescue captives and find something on the map
+   are added, with scouting, sabotage, staying unseen and claiming (§6 to §8); no two missions of a
+   chapter share a main goal kind (§1, §19).
+
+**Still open.** Each has options; **A is recommended**.
+
 4. **Difficulty and stars.** A: one tuned difficulty per mission; up to three stars (win, all bonus
    goals, a fast win). B: A, but only a DONE mark, no stars. C: Easy, Normal and Hard per mission,
-   with stars per level.
-5. **Unlocking.** A: mission 1 is open from the start; each next one opens when the one before is
-   won. B: mission 1 opens after the Basics lesson. C: all open.
+   with stars per level (three times the tuning and bot runs, now for ten missions).
+5. **Unlocking.** A: the first mission of each chapter is open from the start; inside a chapter,
+   each next one opens when the one before is won; the two chapters do not wait on each other. B:
+   Facet's chapter opens when Ironward's is won. C: all open.
 6. **XP.** A: the first win pays 120 XP, each star 30 XP the first time; losses and replays pay
-   nothing. B: like a skirmish, every time (a loss pays too). C: no XP, stars only.
-7. **Trophies.** A: two new ones, "Chapter One" (all six missions won) and "Full Marks" (all 18
-   stars), no reward. B: none.
-8. **Main menu.** A: a new MISSIONS item right under Continue, as the first item. B: under
-   Skirmish. C: inside the Tutorial screen.
+   nothing (2,100 XP in all with 5 + 5). B: like a skirmish, every time (a loss pays too). C: no
+   XP, stars only.
+7. **Trophies.** A: three new ones, "The Treadline" (Ironward's chapter won), "Still Air" (Facet's
+   chapter won) and "Full Marks" (every star of both chapters), no reward. B: one "All missions"
+   trophy and "Full Marks". C: none.
+8. **Main menu and side choice.** A: a new MISSIONS item right under Continue, as the first item;
+   the Missions screen has two side tabs (IRONWARD, FACET) and opens on the side played last
+   (the first time: Ironward). B: as A, but MISSIONS opens a side choice screen first (two big
+   cards), then the chapter. C: MISSIONS under Skirmish, with the tabs of A.
 9. **Ads in missions.** A: as skirmish: the capped interstitial only after a finished mission,
    no start-credits bonus, Double XP only when XP was paid, no new rewarded offer. B: A plus a
    rewarded "Hint" after two losses (the whole map shown on the next try). C: A plus a rewarded
    "Retry with +500 credits" after a loss (no third star on that try).
 10. **Leaving a mission halfway.** A: it resumes like a skirmish. B: it restarts, like a lesson.
-11. **Map look.** A: missions 2, 3, 5 and 6 use high ground, bridges and woods and wait for the
-    landscape's look gate; missions 1 and 4 are flat and come first. B: all six flat now, relief
-    later.
-12. **Who speaks.** A: text only, signed "FIELD COMMAND", with the radio chirp; no named
-    characters. B: one original named commander (a name to screen in Phase 7).
+11. **Map look.** A: the four flat missions (Cold Start, Night Crew, Silent Parks, Open the Yard)
+    come first; the six others use high ground, bridges, woods and houses and wait for the
+    landscape's look gate. B: all ten flat now, relief later (Black Box and Quiet Charge lose their
+    houses, and six maps are redone).
+12. **Who speaks.** A: text only, signed per side, "FIELD COMMAND" for Ironward and "GRID CONTROL"
+    for Facet, with the radio chirp; no named characters. B: one original named commander per side
+    (two names to screen in Phase 7).
+
+**New, raised by the new scope.** Each has options; **A is recommended**.
+
+13. **Missions per chapter.** A: 5 + 5 (10 missions, 31 rows, critical path 11 rows with two
+    content lanes). B: 6 + 6 (adds Ford Run with a self-driving convoy and Glass Farm; 32 rows and
+    the convoy row; the last content rows carry two missions each). C: 4 + 4 (drops Ridge Watch
+    and Salvage; 28 rows, critical path 10).
+14. **Freed captives.** A: they become your own unarmed units: they gather beside the holding post,
+    you lead them by tapping, and they can ride a Linecar or Bunk Wagon. B: they follow your nearest
+    unit by themselves (the mission re-orders them every check and overrules your taps).
+15. **Where a hidden object lies.** A: the same place on every try, set in the mission's data, so
+    the stars and the par time are fair and one bot path proves it. B: each try picks one of two or
+    three marked places (a per-try seed and a mission random stream; the bot must search them all
+    and the par time gets looser).
