@@ -38,15 +38,12 @@ extends Control
 
 const RING_LINE_DP: float = 3.0
 const RING_GROW_DP: float = GuideRing.RING_GROW_DP
-const MIN_TARGET_DP: float = GuideRing.MIN_TARGET_DP
 const REDUCED_LINE_DP: float = 1.0  ## Reduced effects: a steady frame, this much thicker.
 const PILL_STEP_DP: float = 8.0  ## The pill width is read in steps of this.
 const FIND_EVERY: int = GuideLookup.FIND_EVERY
 const CARD_VARIATION: StringName = &"PauseCard"
 const THROUGH_VARIATION: StringName = &"GuideCardThrough"
 const THEME_PATH: String = "res://game/ui/theme.tres"
-const CHEVRON_PATH: String = "res://assets/art/svg/icons/glyph_chevron.svg"
-const CHEVRON_DP: Vector2 = Vector2(14.0, 10.0)
 const THROUGH_BAND_DP: float = GuideUnitAnchor.THROUGH_BAND_DP  ## A ring clears the card by this.
 ## Drawn above every other control of the layer, the pause menu included, whatever order the mark
 ## was added in: the card that asks for Resume must be seen over the open menu.
@@ -85,8 +82,6 @@ var _field: GuideFieldCache = GuideFieldCache.new()
 var _field_of: Callable = _field_point
 var _fit: GuideCardFit = GuideCardFit.new()
 var _card: PanelContainer
-var _counter: Label
-var _chevron: TextureRect
 var _number: int = 0  ## The beat on show (1-based; in a gap the next one) and the lesson's count.
 var _total: int = 0
 var _open: bool = true  ## The card is unfolded (the player's choice within a beat, never saved).
@@ -113,6 +108,9 @@ var _points: PackedVector2Array = PackedVector2Array()  ## The tile ring, about 
 var _points_for: Vector2 = Vector2.ZERO
 var _dirty: bool = true
 var _again: int = 0  ## Layouts still to make for the change in hand.
+## The hand's box moved once during this change's layouts and added its own; a box that keeps
+## alternating with the card's foot adds no more, so the layouts end.
+var _hand_rearmed: bool = false
 var _card_box: Rect2 = Rect2()  ## The card as last laid out, global px (empty: not shown).
 var _through_now: bool = false  ## The card is see-through: the ring meets it.
 var _modal_now: bool = false  ## The target is in a modal: the card's body takes no touch.
@@ -127,7 +125,7 @@ var _pill: EconomyPill = null
 var _next_hud: int = 0
 var _lookup: GuideLookup = GuideLookup.new()
 var _unit: GuideUnitAnchor = GuideUnitAnchor.new()
-var _tab: Button
+var _tab: GuideTab
 var _buttons: Array[Rect2] = []  ## Reused: the visible card buttons' rects, for the unit anchor.
 var _button_nodes: Array[Control] = []  ## Next, Skip and the tab, filled once.
 
@@ -142,7 +140,9 @@ func _ready() -> void:
 	add_child(_card)
 	_fit.next.pressed.connect(_on_next)
 	_fit.skip.pressed.connect(_on_skip)
-	_build_tab()
+	_tab = GuideTab.new()
+	_tab.pressed.connect(_on_tab)
+	add_child(_tab)
 	_ring = Control.new()  # Drawn above the card, so a see-through card shows it (section 3).
 	_ring.name = "Ring"
 	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -199,7 +199,7 @@ func show_beat(beat: TutorialBeatDef) -> void:
 	_number = director.progress().x + 1 if director != null else 1
 	_total = director.progress().y if director != null else 1
 	_fit.title.text = tr(String(director.lesson.title_key)) if _lesson_known() else ""
-	_counter.text = "%d/%d" % [_number, _total]
+	_tab.counter.text = "%d/%d" % [_number, _total]
 	_fit.prompt.text = tr(String(beat.prompt_key))
 	if _fit.scroll.scroll_vertical != 0:
 		_fit.scroll.scroll_vertical = 0
@@ -231,7 +231,7 @@ func _show_gap() -> void:
 	_gap = true
 	_number = director.progress().x + 1
 	_total = director.progress().y
-	_counter.text = "%d/%d" % [_number, _total]
+	_tab.counter.text = "%d/%d" % [_number, _total]
 	_stop_blink()
 	_ring.queue_redraw()
 	_dirty = true
@@ -247,7 +247,7 @@ func _lesson_known() -> bool:
 
 ## The counter on the tab: "n/N" (an empty string: no tab text yet).
 func counter_text() -> String:
-	return _counter.text
+	return _tab.counter.text
 
 
 ## Whether the card is unfolded (false: only the tab shows, or nothing in a covered state).
@@ -501,6 +501,7 @@ func _update() -> void:
 		return
 	if reshaped:
 		_again = 2  # A label shapes its wrapped text a frame after its width changes: look twice.
+		_hand_rearmed = false
 	_dirty = false
 	_ring_now = ring
 	_stalled_now = stalled
@@ -517,7 +518,8 @@ func _update() -> void:
 	var hand: Rect2 = _gesture_box
 	_layout_card(ring)
 	_update_gesture(ring)  # Again: the card's box stands now.
-	if _gesture_box != hand:
+	if _gesture_box != hand and not _hand_rearmed:
+		_hand_rearmed = true
 		_again = 3
 	_again -= 1
 
@@ -574,8 +576,8 @@ func _layout_card(ring: Rect2) -> void:
 		_arm_open = false
 		_open = roomy  # A new beat or a stall opens the card; with no room only the tab shows.
 	_tab.visible = roomy or slotted
-	_place_tab(roomy)
-	_chevron.rotation = 0.0 if _open else PI
+	_tab.place(roomy, _dock, _tab_slot, mirror, _dp)
+	_tab.show_open(_open)
 	var shown: bool = not _gap and (_open or not _tab.visible)
 	_card.visible = shown
 	if not shown:
@@ -597,7 +599,7 @@ func _layout_card(ring: Rect2) -> void:
 	if _modal_now and _fit.next.visible and _touches_modal(_modal_of(_target)):
 		_fit.next.visible = false  # Next shows over a modal only where it clears every button of it.
 	if not roomy:
-		_place_tab(false)
+		_tab.place(false, _dock, _tab_slot, mirror, _dp)
 
 
 ## The card's look and touch for see-through or not: the variation and the mouse filters only.
@@ -609,18 +611,6 @@ func _set_through(through: bool) -> void:
 	)
 	_card.mouse_filter = filter
 	_fit.scroll.mouse_filter = filter
-
-
-## The tab at the dock's scope-side corner (right; mirrored, left), or in its own slot where the
-## dock has no room. The same place whether the card is open or folded.
-func _place_tab(roomy: bool) -> void:
-	var size_px: Vector2 = Vector2(MIN_TARGET_DP, MIN_TARGET_DP) * _dp
-	_tab.size = size_px
-	if roomy:
-		var left: float = _dock.position.x if mirror else _dock.end.x - size_px.x
-		_tab.global_position = Vector2(left, _dock.position.y)
-	else:
-		_tab.global_position = _tab_slot.position
 
 
 ## Skip shows only on a lesson's first card (ADR 0048 section 2, answer 4).
@@ -657,6 +647,8 @@ func _update_gesture(ring: Rect2) -> void:
 	_gesture.visible = shown
 	if not shown:
 		return
+	# Every beat has its own step object (`TutorialChain.final_step`), so a new beat with no
+	# anchor and the same gesture still restarts the loop.
 	var again: bool = plan.kind != _gesture.kind or _aim != _gesture_aim
 	_gesture_aim = _aim
 	if _gesture.settings != settings:
@@ -774,36 +766,6 @@ func _stop_blink() -> void:
 	_blink_alpha = 1.0
 
 
-## The tab: one button with the counter over a chevron, 48 dp square (it fits the folded slot).
-func _build_tab() -> void:
-	_tab = Button.new()
-	_tab.name = "Tab"
-	_tab.theme_type_variation = &"PauseButton"
-	_tab.focus_mode = Control.FOCUS_NONE
-	_tab.visible = false
-	_tab.pressed.connect(_on_tab)
-	var stack: VBoxContainer = VBoxContainer.new()
-	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack.alignment = BoxContainer.ALIGNMENT_CENTER
-	stack.add_theme_constant_override("separation", 0)
-	stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_counter = Label.new()
-	_counter.name = "Counter"
-	_counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_chevron = TextureRect.new()
-	_chevron.name = "Chevron"
-	_chevron.texture = load(CHEVRON_PATH)
-	_chevron.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_chevron.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_chevron.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_chevron.resized.connect(func() -> void: _chevron.pivot_offset = _chevron.size / 2.0)
-	stack.add_child(_counter)
-	stack.add_child(_chevron)
-	_tab.add_child(stack)
-	add_child(_tab)
-
-
 ## Reads the dp, the screen and the safe rect: a resize does it, never a frame.
 func _measure() -> void:
 	_dp = UiScale.base_px_per_dp()
@@ -822,8 +784,7 @@ func _apply_metrics() -> void:
 		theme = HudTheme.scaled(load(THEME_PATH), _dp)
 		_own_theme = true
 	_fit.apply_metrics(_dp)
-	_tab.custom_minimum_size = Vector2(MIN_TARGET_DP, MIN_TARGET_DP) * _dp
-	_chevron.custom_minimum_size = CHEVRON_DP * _dp
+	_tab.apply_metrics(_dp)
 	_dock_key = -1  # A resize or turn: the dock is stood again at the next look.
 	_dirty = true
 

@@ -261,8 +261,8 @@ func _read_main(main: Node) -> Dictionary:
 	var sidebar: BuildSidebar = main.get_node("Hud/BuildSidebar")
 	var rings: Array[Array] = []
 	for row: int in [1, 39]:
-		var ring: Sprite2D = main.get_node("UnitLayer").rig(row).get_node("Ring")
-		rings.append([ring.unit, ring.radius, ring.scale])
+		var ring: UnitLayer.Ring = main.get_node("UnitLayer").rig(row).get_node("Ring")
+		rings.append([ring.unit, ring.radius, ring.ticks[0].scale])
 	var menu: Control = main.get_node("Hud/EconomyPill").find_child("Menu", true, false)
 	var button_sizes: Array[Vector2] = [menu.custom_minimum_size, column.size]
 	return {
