@@ -307,14 +307,12 @@ func test_a_shadow_lies_under_every_rig_and_a_units_default_view_has_its_ellipse
 					assert_bool(node.has_node("Ring")).override_failure_message(node.name).is_equal(
 						ringed
 					)
-					if ringed:
-						var ring: Sprite2D = node.get_node("Ring") as Sprite2D
-						assert_str(ring.texture.resource_path).ends_with("ui/selection_ellipse.svg")
+					if ringed:  # The selection mark's four ticks (UF2) on the ground diamond.
+						var ring: Node2D = node.get_node("Ring") as Node2D
 						assert_int(ring.z_index).is_between(shadow.z_index + 1, hull.z_index - 1)
-						# A 600 milli radius: 600 x 32 x sqrt 2 / 1000 px along its long axis.
-						assert_float(ring.scale.x * 72.0).is_equal_approx(
-							0.6 * 32.0 * sqrt(2.0) * zoom, 1e-3
-						)
+						assert_int(ring.get_child_count()).is_equal(4)
+						var east: Sprite2D = ring.get_child(0) as Sprite2D
+						assert_float(east.position.x).is_equal_approx(27.0 * zoom, 1e-3)
 		page.get_node("Next").pressed.emit()
 		await await_idle_frame()
 
@@ -339,7 +337,8 @@ func test_no_export_preset_leaves_out_what_the_iso_page_reads() -> void:
 		"assets/art/iso/fossil/bld/headquarters_sheet.tres",
 		"assets/art/iso/index.tres",
 		"assets/art/iso/icons/item_headquarters.svg",
-		"assets/art/svg/ui/selection_ellipse.svg",
+		"assets/art/svg/ui/select/select_sheet.tres",
+		"assets/art/svg/ui/select/select_tick_side_f0.svg",
 		"assets/art/svg/damage/damage_sheet.tres",
 		"assets/art/svg/damage/damage_scar1_f0.svg",
 		"assets/art/svg/damage/damage_loose_f3.svg",

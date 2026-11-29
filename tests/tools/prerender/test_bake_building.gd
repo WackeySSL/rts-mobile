@@ -3,7 +3,14 @@ extends GdUnitTestSuite
 ## primitives with the `_detail.tres` parts on them, and the `dmg2` pose of the `ArtModel`, which
 ## hides, moves and chars primitives and the detail parts of their groups alike.
 
-const IDS: Array[StringName] = [&"headquarters", &"refinery", &"vehicle_factory"]
+const IDS: Array[StringName] = [
+	&"headquarters",
+	&"refinery",
+	&"vehicle_factory",
+	&"fossil_airfield",
+	&"fossil_space",
+	&"fossil_strike"
+]
 const DETAIL: String = "res://assets/art/models/fossil/%s_detail.tres"
 
 
@@ -149,3 +156,24 @@ func test_a_building_bakes_under_neutral_lights() -> void:
 		assert_object(light.light_color).is_equal(Color.WHITE)
 	assert_float(lights[0].light_energy).is_equal_approx(0.90, 0.0001)
 	rig.free()
+
+
+## P644c: a building with an `anim` element builds each pose frame of it alone, the element moves
+## between frames, and its shadow casts the element at rest with the body.
+func test_an_anim_element_builds_per_frame_and_casts_its_shadow_at_rest() -> void:
+	var detail: DetailModel = DetailModel.read(DETAIL % &"fossil_space")
+	var art: ArtModel = load(detail.art_model) as ArtModel
+	assert_int(art.frames(&"anim")).is_equal(16)
+	var first: BakeMesh = BakeMesh.new(&"a")
+	BakeBuilding.build(art, detail, &"anim", first, 0)
+	var later: BakeMesh = BakeMesh.new(&"b")
+	BakeBuilding.build(art, detail, &"anim", later, 8)
+	assert_int(first.triangles).is_equal(later.triangles)
+	var a: BakeMesh.Batch = first.batches[&"olive"]
+	var b: BakeMesh.Batch = later.batches[&"olive"]
+	assert_bool(a.vertices == b.vertices).is_false()
+	var body: BakeMesh = BakeMesh.new(&"c")
+	BakeBuilding.build(art, detail, &"hull", body)
+	var shadow: BakeMesh = BakeMesh.new(&"d")
+	BakeBuilding.build(art, detail, &"shadow", shadow)
+	assert_int(shadow.triangles).is_equal(body.triangles + first.triangles)

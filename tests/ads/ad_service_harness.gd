@@ -7,12 +7,14 @@ extends RefCounted
 const SCRIPT_PATH: String = "res://game/ads/AdService.gd"
 const SaveServiceScript: GDScript = preload("res://game/meta/save_service.gd")
 const SAVE_SUFFIXES: Array[String] = ["", ".tmp", ".bak", ".bad", ".bak.bad"]
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 
 var clock_ms: int = 0
 var events: Array[String] = []
 
 var _save_service: SaveServiceScript = null
-var _save_path: String = "user://test_ads_save_%d.cfg" % OS.get_process_id()
+## A `RunDir` folder of this harness, made on first use; `dispose` removes it.
+var _dir: String = ""
 
 
 ## The harness's own SaveService on a temp file, made on first use. The `/root/SaveService`
@@ -21,13 +23,15 @@ func save_service() -> SaveServiceScript:
 	if _save_service == null:
 		_remove_files()
 		_save_service = SaveServiceScript.new()
-		_save_service.set_path_override(_save_path)
+		_save_service.set_path_override(save_path())
 	return _save_service
 
 
 ## The temp file's path, for a second SaveService that reads what is on disk.
 func save_path() -> String:
-	return _save_path
+	if _dir == "":
+		_dir = RunDir.make("test_ads")
+	return _dir.path_join("save.cfg")
 
 
 ## Puts the `ads` section in the temp save before a service is made, as an earlier run left it.
@@ -41,13 +45,17 @@ func dispose() -> void:
 		_save_service.flush()
 		_save_service.free()
 		_save_service = null
-	_remove_files()
+	if _dir != "":
+		RunDir.remove(_dir)  # The temp files with their folder.
+		_dir = ""
 
 
 func _remove_files() -> void:
+	if _dir == "":
+		return
 	for suffix: String in SAVE_SUFFIXES:
-		if FileAccess.file_exists(_save_path + suffix):
-			DirAccess.remove_absolute(_save_path + suffix)
+		if FileAccess.file_exists(save_path() + suffix):
+			DirAccess.remove_absolute(save_path() + suffix)
 
 
 ## A new service with the harness's SaveService injected. Auto close is on, so a suite run from

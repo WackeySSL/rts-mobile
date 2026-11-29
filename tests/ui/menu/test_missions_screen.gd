@@ -1,0 +1,248 @@
+extends GdUnitTestSuite
+## The Missions screen (plan P708, ADR 0056 section 14) on a crafted 6 + 6 catalog: the tabs open
+## on `last_side` and save a pick, each tab reads its word and progress, NEXT is the first unwon
+## open mission, DONE and LOCKED rows carry their word and glyph, a locked tap starts nothing, an
+## open tap starts its mission once, and at the six sizes upright and sideways the rows stay
+## inside the column with tabs of 48 dp and rows of 64 dp and no label clipped.
+
+const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
+const SAVE_SCRIPT: String = "res://game/meta/save_service.gd"
+const SERVICE_SCRIPT: String = "res://game/meta/progression_service.gd"
+const Fixture: GDScript = preload("res://tests/meta/support/mission_fixture.gd")
+const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
+const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
+const TOLERANCE_PX: float = 0.5
+
+
+class FakeFlow:
+	extends Node
+	var started: Array[StringName] = []
+
+	func start_mission(def: MissionDef) -> Error:
+		started.append(def.id)
+		await get_tree().process_frame
+		return OK
+
+
+var _window_size_before: Vector2i
+var _dir: String = ""
+var _menu: Control
+var _stack: MenuStack
+var _screen: MissionsScreen
+var _save: Node
+var _progression: Node
+var _flow: FakeFlow
+
+
+func before() -> void:
+	_window_size_before = get_window().size
+
+
+func after() -> void:
+	get_window().size = _window_size_before
+
+
+func before_test() -> void:
+	_dir = "user://test_missions_screen_%d" % Time.get_ticks_usec()
+	DirAccess.make_dir_recursive_absolute(_dir)
+	_save = (load(SAVE_SCRIPT) as GDScript).new()
+	_save.call("set_path_override", _dir.path_join("save.cfg"))
+	_progression = (load(SERVICE_SCRIPT) as GDScript).new()
+	_progression.call("bind", _save, null, null, Fixture.catalog(6))
+	_flow = FakeFlow.new()
+	add_child(_flow)
+
+
+func after_test() -> void:
+	UiScale.clear_override()
+	_close()
+	for node: Node in [_save, _progression, _flow]:
+		if is_instance_valid(node):
+			node.free()
+	for file_name: String in DirAccess.get_files_at(_dir):
+		DirAccess.remove_absolute(_dir.path_join(file_name))
+	DirAccess.remove_absolute(_dir)
+
+
+## Saves wins: `stars` per mission id.
+func _won(stars: Dictionary) -> void:
+	var progress: MissionProgress = (_progression.get("missions") as MissionBook).progress()
+	for id: StringName in stars:
+		progress.record_win(id, int(stars[id]), 1000, 0, 0)
+	_save.call("set_section", MissionProgress.SECTION, progress.to_section())
+
+
+func test_it_opens_on_ironward_the_first_time_and_on_the_saved_side_after() -> void:
+	await _open(_profile_with_window(ScreenSizes.PORTRAIT[0]))
+	assert_str(String(_screen.side())).is_equal("fossil")
+	assert_str(_text(&"c1m1", &"Title")).is_equal("COLD START")
+	_screen.pick_side(&"renew")
+	assert_str(_text(&"c2m1", &"Title")).is_equal("SILENT PARKS")
+	assert_object(_screen.row(&"c1m1")).is_null()
+	_close()
+	await _open(_profile_with_window(ScreenSizes.PORTRAIT[0]))
+	assert_str(String(_screen.side())).is_equal("renew")
+	assert_bool(_tab(&"renew").button_pressed).is_true()
+	assert_str(_tab(&"renew").theme_type_variation).is_equal("MenuTabOn")
+	assert_bool(_tab(&"fossil").button_pressed).is_false()
+
+
+func test_tabs_read_their_word_and_progress() -> void:
+	_won({&"c1m1": 3, &"c1m2": 1})
+	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
+	assert_str(_tab(&"fossil").text).is_equal("IRONWARD\n2/6")
+	assert_str(_tab(&"renew").text).is_equal("FACET\n0/6")
+	assert_object(_tab(&"fossil").icon).is_not_null()
+	assert_str(_heading_texts()[1]).is_equal("THE TREADLINE")
+
+
+func test_next_done_and_locked_rows() -> void:
+	_won({&"c1m1": 2})
+	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
+	assert_str(_text(&"c1m1", &"State")).is_equal("DONE")
+	assert_str(_text(&"c1m1", &"Stars")).is_equal("2/3")
+	assert_str(_text(&"c1m2", &"State")).is_equal("NEXT")
+	assert_str(_text(&"c1m2", &"Play")).is_equal("PLAY ›")
+	assert_str(_text(&"c1m3", &"State")).is_equal("LOCKED · Win mission 2 first")
+	assert_object(_end(&"c1m3").get_node_or_null("Lock")).is_not_null()
+	assert_bool(_screen.row(&"c1m3").disabled).is_true()
+	var chapter: MissionChapterDef = Fixture.catalog(6).chapter(1)
+	var book: MissionBook = _progression.get("missions")
+	assert_str(String(MissionsScreen.next_mission_id(chapter, book))).is_equal("c1m2")
+
+
+func test_a_locked_tap_starts_nothing_and_an_open_tap_starts_once() -> void:
+	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
+	var book: MissionBook = _progression.get("missions")
+	_screen.open_mission(book.catalog.find(&"c1m4"))
+	await await_idle_frame()
+	assert_array(_flow.started).is_empty()
+	_screen.row(&"c1m1").pressed.emit()
+	_screen.row(&"c1m1").pressed.emit()  # A second tap while it starts does nothing.
+	await await_idle_frame()
+	assert_array(_flow.started).is_equal([&"c1m1"])
+
+
+func test_rows_fit_the_column_with_48_dp_tabs_and_64_dp_rows_at_the_six_sizes() -> void:
+	_won({&"c1m1": 3, &"c1m2": 2, &"c1m3": 1})
+	for size: Vector2i in ScreenSizes.ALL:
+		await _open(_profile_with_window(size))
+		var column: Rect2 = _screen.column.get_global_rect().grow(TOLERANCE_PX)
+		for side: StringName in MissionDef.SIDES:
+			var tab_font: Font = _tab(side).get_theme_font("font")
+			var tab_size: int = _tab(side).get_theme_font_size("font_size")
+			for line: String in _tab(side).text.split("\n"):
+				(
+					assert_float(_tab(side).size.x)
+					. override_failure_message("%s tab %s cut" % [size, line])
+					. is_greater(
+						tab_font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tab_size).x
+					)
+				)
+			(
+				assert_float(_tab(side).get_global_rect().size.y)
+				. override_failure_message("%s tab" % size)
+				. is_greater_equal(UiScale.dp(48.0) - TOLERANCE_PX)
+			)
+			assert_bool(column.encloses(_tab(side).get_global_rect())).is_true()
+		for id: StringName in Fixture.catalog(6).chapter(1).missions.map(
+			func(def: MissionDef) -> StringName: return def.id
+		):
+			var rect: Rect2 = _screen.row(id).get_global_rect()
+			(
+				assert_bool(column.encloses(rect))
+				. override_failure_message("%s %s outside" % [size, id])
+				. is_true()
+			)
+			assert_float(rect.size.y).is_greater_equal(UiScale.dp(64.0) - TOLERANCE_PX)
+		for label: Label in _labels(_screen.column):
+			if label.autowrap_mode == TextServer.AUTOWRAP_OFF:
+				var font: Font = label.get_theme_font("font")
+				var width: float = (
+					font
+					. get_string_size(
+						label.text,
+						HORIZONTAL_ALIGNMENT_LEFT,
+						-1.0,
+						label.get_theme_font_size("font_size")
+					)
+					. x
+				)
+				(
+					assert_float(label.size.x)
+					. override_failure_message("%s %s squeezed" % [size, label.text])
+					. is_greater_equal(width - TOLERANCE_PX)
+				)
+			(
+				assert_float(label.size.y)
+				. override_failure_message("%s %s clipped" % [size, label.text])
+				. is_greater_equal(label.get_minimum_size().y - TOLERANCE_PX)
+			)
+		_close()
+		UiScale.clear_override()
+
+
+func _open(profile: UiMetrics) -> void:
+	assert_object(profile).is_not_null()
+	UiScale.set_override(profile)
+	get_window().size = profile.window_size
+	await await_idle_frame()
+	_menu = (load(MENU_SCENE) as PackedScene).instantiate()
+	add_child(_menu)
+	_stack = _menu.get_node("MenuStack") as MenuStack
+	_stack.slide_ms = 0
+	_stack.push(MenuScreen.new())
+	_screen = MissionsScreen.new()
+	_screen.progression = _progression
+	_screen.flow = _flow
+	_stack.push(_screen)
+	for _frame: int in range(3):
+		await await_idle_frame()
+
+
+func _close() -> void:
+	if _menu != null:
+		remove_child(_menu)
+		_menu.free()
+		_menu = null
+
+
+func _tab(side: StringName) -> Button:
+	return _screen.find_child(String(side), true, false) as Button
+
+
+func _end(id: StringName) -> Node:
+	return _screen.row(id).get_parent().get_child(1).get_node("End")
+
+
+## The text of label `part` in the row of mission `id` (Title and State sit in the words box).
+func _text(id: StringName, part: StringName) -> String:
+	var content: Node = _screen.row(id).get_parent().get_child(1)
+	var found: Node = content.find_child(String(part), true, false)
+	return (found as Label).text if found is Label else ""
+
+
+func _heading_texts() -> Array[String]:
+	var texts: Array[String] = []
+	for child: Node in _screen.column.get_children():
+		if child is Label:
+			texts.append((child as Label).text)
+	return texts
+
+
+func _labels(node: Node) -> Array[Label]:
+	var found: Array[Label] = []
+	if node is Label and (node as Label).is_visible_in_tree():
+		found.append(node as Label)
+	for child: Node in node.get_children():
+		found.append_array(_labels(child))
+	return found
+
+
+func _profile_with_window(size: Vector2i) -> UiMetrics:
+	for profiles: Dictionary[StringName, UiMetrics] in [UiProfiles.all(), UiProfiles.portrait()]:
+		for profile_name: StringName in profiles:
+			if profiles[profile_name].window_size == size:
+				return profiles[profile_name]
+	fail("no profile for %s" % size)
+	return null

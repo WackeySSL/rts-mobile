@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://2qpbgjsfmcv4"
-path="res://.godot/imported/selection_ellipse.svg-7506e015ca8367f7a90b486d24a5ee2a.ctex"
+uid="uid://d3b6a6k778jhg"
+path="res://.godot/imported/src_fossil_airfield_dmg2.png-db6edb500cafe7a7d946b80f8715e135.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/svg/ui/selection_ellipse.svg"
-dest_files=["res://.godot/imported/selection_ellipse.svg-7506e015ca8367f7a90b486d24a5ee2a.ctex"]
+source_file="res://tests/art/fixtures/prerender/recolour/src_fossil_airfield_dmg2.png"
+dest_files=["res://.godot/imported/src_fossil_airfield_dmg2.png-db6edb500cafe7a7d946b80f8715e135.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

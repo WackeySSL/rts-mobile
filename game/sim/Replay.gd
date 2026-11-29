@@ -8,8 +8,9 @@ extends RefCounted
 ## before `play`: the income percents are match setup, not in the scenario, so a world left at 100
 ## replays a match recorded at another value as PLAY_DEFS_DIFFER.
 
-## 3 since P512: the header also holds `bonus_credits`. A format 1 or 2 file is refused.
-const FORMAT: int = 3
+## 4 since P695a: the header also holds the map spec and the map symmetry (ADR 0055 section 12). 3
+## since P512 added `bonus_credits`. A file of another format is refused.
+const FORMAT: int = 4
 ## Ticks between two checkpoints; MatchLoop adds one when `tick % CHECKPOINT_PERIOD == 0`.
 const CHECKPOINT_PERIOD: int = 15
 
@@ -31,6 +32,12 @@ const KINDS: Dictionary[String, int] = {
 	"defs_hash": TYPE_INT,
 	"income_percent": TYPE_PACKED_INT32_ARRAY,
 	"bonus_credits": TYPE_PACKED_INT32_ARRAY,
+	"map_version": TYPE_INT,
+	"map_seed": TYPE_INT,
+	"map_type": TYPE_STRING,
+	"map_size": TYPE_INT,
+	"map_players": TYPE_INT,
+	"map_symmetry": TYPE_INT,
 	"commands": TYPE_PACKED_INT32_ARRAY,
 	"checkpoint_ticks": TYPE_PACKED_INT32_ARRAY,
 	"checkpoint_hashes": TYPE_PACKED_INT64_ARRAY,
@@ -40,6 +47,11 @@ const KINDS: Dictionary[String, int] = {
 ## The wire header (core/io/marshalls.cpp, Godot 4.7.2) of an int that needs 64 bits: the type with
 ## bit 16 set. The other kinds a replay holds are their plain type.
 const WIRE_INT_64: int = TYPE_INT | (1 << 16)
+## What a stored spec may hold: a seed from 0 to 2^31 - 1, a size and a player count in these spans.
+const MAP_SEED_MAX: int = 0x7FFFFFFF
+const MAP_SIZE_MIN: int = 8
+const MAP_SIZE_MAX: int = 128
+const MAP_PLAYERS_MAX: int = 8
 
 var scenario_path: String = ""
 ## The match seed. It is a whole int (not int32) and is stored as one.
@@ -52,6 +64,11 @@ var income_percent: PackedInt32Array = PackedInt32Array()
 ## World.bonus_credits of the world that recorded, per player (index 0 neutral); `apply_setup`
 ## puts it back (clamped to the world's cap, so a replay above it plays as another match).
 var bonus_credits: PackedInt32Array = PackedInt32Array()
+## The spec of the generated map the match was played on, null for a fixed-map scenario (stored as
+## an empty spec), and that map's symmetry (`World.map_symmetry`, which the state hash leaves out
+## but which steers the sim): `play` refuses a world whose symmetry is another one.
+var map_spec: MapSpec = null
+var map_symmetry: int = 0
 ## Every command, back to back in Command.encode's layout (int32 each), in the order it was
 ## recorded: the order Sim.step saw them, with the stamps MatchLoop gave them.
 var commands: PackedInt32Array = PackedInt32Array()
@@ -90,6 +107,12 @@ func apply_setup(world: World) -> void:
 		WorldLoad.set_income(world, player, income_percent[player])
 	for player: int in range(1, bonus_credits.size()):
 		WorldLoad.set_bonus_credits(world, player, bonus_credits[player])
+
+
+## Records the generated map the match was made on: its spec and the symmetry of the world.
+func set_map(spec: MapSpec, symmetry: int) -> void:
+	map_spec = spec
+	map_symmetry = symmetry
 
 
 ## Appends `command`, not null, as Command.encode writes it. MatchLoop calls it after stamping and
@@ -131,6 +154,9 @@ func finish(world: World) -> void:
 static func play(replay: Replay, world: World, until_tick: int) -> int:
 	world.prepare()
 	if replay.defs_hash != world.defs_hash():
+		return PLAY_DEFS_DIFFER
+	# The symmetry is not in the state hash, yet the sim reads it: a world of another one is refused.
+	if replay.map_spec != null and replay.map_symmetry != world.map_symmetry:
 		return PLAY_DEFS_DIFFER
 	var checkpoint_ticks: PackedInt32Array = replay.checkpoint_ticks
 	var checkpoint_hashes: PackedInt64Array = replay.checkpoint_hashes
@@ -184,6 +210,12 @@ func to_bytes() -> PackedByteArray:
 		"defs_hash": defs_hash,
 		"income_percent": income_percent,
 		"bonus_credits": bonus_credits,
+		"map_version": 0 if map_spec == null else map_spec.version,
+		"map_seed": 0 if map_spec == null else map_spec.map_seed,
+		"map_type": "" if map_spec == null else String(map_spec.type),
+		"map_size": 0 if map_spec == null else map_spec.size,
+		"map_players": 0 if map_spec == null else map_spec.players,
+		"map_symmetry": map_symmetry,
 		"commands": commands,
 		"checkpoint_ticks": checkpoint_ticks,
 		"checkpoint_hashes": checkpoint_hashes,
@@ -222,6 +254,8 @@ static func from_bytes(bytes: PackedByteArray) -> Replay:
 	replay.defs_hash = data["defs_hash"]
 	replay.income_percent = data["income_percent"]
 	replay.bonus_credits = data["bonus_credits"]
+	if not _read_map(replay, data):
+		return null
 	replay.commands = data["commands"]
 	replay.checkpoint_ticks = data["checkpoint_ticks"]
 	replay.checkpoint_hashes = data["checkpoint_hashes"]
@@ -232,6 +266,30 @@ static func from_bytes(bytes: PackedByteArray) -> Replay:
 	if not _log_decodes(replay.commands):
 		return null
 	return replay
+
+
+## Reads the map fields of `data` into `replay`: an empty spec (all zero, no type) is a fixed map,
+## else the spec must have a seed, a size and a player count in range and a type name. False when
+## the fields are neither, or the symmetry is not 0 or 1. Another generator version is not
+## malformed: the caller refuses it (MapGen.REFUSE_VERSION).
+static func _read_map(replay: Replay, data: Dictionary) -> bool:
+	var version: int = data["map_version"]
+	var map_seed: int = data["map_seed"]
+	var type: String = data["map_type"]
+	var size: int = data["map_size"]
+	var players: int = data["map_players"]
+	replay.map_symmetry = data["map_symmetry"]
+	if replay.map_symmetry < 0 or replay.map_symmetry > 1:
+		return false
+	if version == 0 and map_seed == 0 and type == "" and size == 0 and players == 0:
+		return true
+	if version < 1 or map_seed < 0 or map_seed > MAP_SEED_MAX or type == "":
+		return false
+	if size < MAP_SIZE_MIN or size > MAP_SIZE_MAX or players < 1 or players > MAP_PLAYERS_MAX:
+		return false
+	replay.map_spec = MapSpec.make(version, map_seed, StringName(type), size)
+	replay.map_spec.players = players
+	return true
 
 
 ## True when Command.decode reads `ints`, a command log, record after record from 0 and ends exactly
