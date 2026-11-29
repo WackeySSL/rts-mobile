@@ -1,6 +1,6 @@
 <!-- Selection mark tick_end, arm 16 dp: one L-tick of the own-unit selection mark (UF2, Michael 2026-11-29, option C), neutral, 123x41 at 2x, anchor 61,7 -->
 <!-- Silhouette: the top corner of the 2:1 ground diamond: two arms run down its edges, left and right. The bottom corner is this frame mirrored. A 2 dp white stroke on a 1 dp dark edge, square ends, a mitred corner, no fill. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="123" height="41" viewBox="0 0 123 41">
-<polyline points="32.38,21.31 61,7 89.62,21.31" fill="none" stroke="#1C2127" stroke-width="8" stroke-linecap="square" stroke-linejoin="miter"/>
-<polyline points="32.38,21.31 61,7 89.62,21.31" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polyline points="32.4,21.3 61,7 89.6,21.3" fill="none" stroke="#1C2127" stroke-width="8" stroke-linecap="square" stroke-linejoin="miter"/>
+<polyline points="32.4,21.3 61,7 89.6,21.3" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
 </svg>

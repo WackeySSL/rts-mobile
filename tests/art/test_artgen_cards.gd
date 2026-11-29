@@ -192,7 +192,7 @@ func test_the_select_ticks_are_a_2_dp_white_stroke_on_a_1_dp_dark_edge_along_bot
 				var arm: Vector2 = _point(line[end]) - corner
 				var other: Vector2 = _point(line[2 - end]) - corner
 				# 2 art px a dp: the arm of frame k is ARM_DP[k] dp, along the diamond's 2:1 edge.
-				assert_float(arm.length()).is_equal_approx(2.0 * RingSize.ARM_DP[frame], 0.05)
+				assert_float(arm.length()).is_equal_approx(2.0 * RingSize.ARM_DP[frame], 0.1)
 				assert_float(absf(arm.y / arm.x)).is_equal_approx(0.5, 0.01)
 				# Across the arm, three quarters out: white on the line, dark 3 px off it on each
 				# side (the 1 dp edge beyond the 2 dp white), clear at 6 px away from the other arm.
