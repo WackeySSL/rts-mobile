@@ -3272,6 +3272,10 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
 | `wall_top` | rock, raised | variant 0 to 3 (the rock base look, boulder on 3) | 4 | 128 x 136 |
 | `wall_face` | rock, raised | `se`, `sw`, `s` (both) | 3 | 128 x 136 |
 | `wall_rim` | rock, raised | `ne`, `nw`, `n` (both), `inner_n` | 4 | 128 x 136 |
+| `wall_top` | grass, sand, scrub (a cliff cell's top, P688) | variant 0 and 1 (plain, no stones) | 6 | 128 x 136 |
+| `wall_rim` | grass, sand, scrub (the back trim of that top, P688) | `ne`, `nw`, `n`, `inner_n` | 12 | 128 x 48 (cut under the top) |
+| `ramp` | rock (P688) | `<dir>_<span>_<col>`: dir `ne`/`se`/`sw`/`nw`, span `low`/`high`/`whole`, col `cheek`/`plain` | 22 | 128 x 104 (low) or 128 x 136 |
+| `foam` | water, beside a cliff (P688) | `side_ne`, `side_nw`, `outer_n`, `inner_n` | 4 | 128 x 64 |
 
 - **Masks** name the neighbours that differ. Edge neighbours are `ne` (grid y - 1), `se` (x + 1),
   `sw` (y + 1) and `nw` (x - 1); diagonal ones `n` (x - 1, y - 1), `e` (x + 1, y - 1), `s` (x + 1,
@@ -3308,6 +3312,52 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   brightest (0.56), then the `sw` face (0.46) and the `se` face the darkest (0.36), so the left faces
   read brighter than the right (the same sun as the sprites). Face saturation 0.09 to 0.13 (P653's
   cliff 0.10).
+- **Relief kit** (P688, ADR 0055 sections 9 and 10; the standard look; nothing draws it until P686).
+  Plateau interiors are the ordinary base and blend pieces drawn 64 texels up. The pieces below are
+  the cliff cells' and the ramps'. **Canvas and origin contract, one rule per kind** (pinned by
+  `tests/art/test_relief_kit.gd` and `tests/art/relief_contract.gd`; `kit.tres` states it in its
+  header): a piece's origin is the cell's ground centre. Ground pieces (`foam` too) are the 128 x 64
+  diamond. Every wall-canvas piece is origin (64, height - 32): `wall_top` of a top terrain 128 x 136,
+  origin (64, 104); `ramp` `low` 128 x 104, origin (64, 72); `ramp` `high` and `whole` 128 x 136, origin
+  (64, 104). **The one exception**: a crest `wall_rim` is 128 x 48, cut under the top, and TOP-ALIGNED,
+  its origin stays (64, 104) as on the rock wall. A cell's pieces are drawn in the order face, top, rim.
+  The faces are the rock `wall_face` pieces under every top terrain.
+  **Crest tops** (`grass`, `sand`, `scrub`, `wall_top` 0 and 1) are the terrain's own ground
+  colour on the raised level with the rock top's lip tongues on the `se` and `sw` edges, plain (no
+  stones; the rock top keeps its stones); the two variants are the same image, as the plain base
+  variants are (a first variant 1 had tonal patches a third of a tile wide, which showed as pale diamonds
+  on the raised land; `test_a_crest_top_shows_no_tile_sized_patch`). The tone of a crest top is its flat base's: hue within 3 degrees, saturation and value within 0.02
+  (grass 61.4 degrees, 0.26, 0.60; sand 40.7, 0.28, 0.78; scrub 73.5, 0.27, 0.52; `test_a_crest_top_has_the_tone_of_its_flat_base`),
+  so the raised land is the same ground as the flat land. **Crest rims**
+  (`wall_rim` `ne`, `nw`, `n`, `inner_n`) are the rock rim's trims in that terrain's colour at 0.80 of its
+  value, a faint dark outline of the plateau's back edge in place of a different green.
+  **Ramps** (`rock/ramp/<dir>_<span>_<col>`, 22 pieces): the surface is a worn earth-and-gravel track
+  (hue about 28, saturation 0.4, value 0.55, grain 2.2, pebble domes in a light and a dark tone), plainly a
+  path and not grey rock. It reads as a way up from every side (P688 lens 2): a smooth gradient (32 bands of 0.004 steps, no visible
+  stripe) lightens it from 0.86 at the foot to 1.12 at the top (the `low` cell the lower half of that range,
+  `high` the upper), two darker ruts (0.12 tile wide, 0.2 tile each side of the middle) run along the slope, and
+  the cells that meet the plateau carry a pale lip along the top edge; texture and light only, the geometry is
+  the same. On a ramp that rises towards the camera (`se`, `sw`) the way along the slope is across the screen
+  (a half-wall rise cancels the depth), so there the ruts are broken tread marks, not whole lines, which would
+  read as planks; the cheeks are the cliff method of the rock faces (same material, same
+  seeds as the faces they stand for). `dir` is the way up (`ne`, `se`, `sw`, `nw`); `span` is the climb
+  of the cell: `low` 0 to 32 texels, `high` 32 to 64, `whole` 0 to 64 (a one-cell ramp); `col` is `cheek`
+  for the one outer column that carries a wall and `plain` for every other column. For `low` the
+  cheek is the wedge's side wall on the camera-facing lateral edge (the `sw` edge of an `nw` or `se` ramp,
+  the `se` edge of an `ne` or `sw` ramp), ground to slope. For `high` and `whole` it is the wall over the
+  slope up to the plateau on the other lateral edge (`ne` for `nw`/`se` ramps, `nw` for `ne`/`sw`), the
+  cliff face that the cell beside the ramp does not draw. A one-cell ramp towards the camera
+  (`se_whole_plain`, `sw_whole_plain`) is exactly edge on (a 64-texel rise over one diamond height
+  hides the surface), so it has no piece (`has_piece` is false) and its cheek stands alone.
+  **Foam foot** (`water/foam`): P656c's calm shore foam without the bank, on the water cell whose
+  `ne` or `nw` neighbour is a cliff (`side_ne`, `side_nw`), both (`outer_n`) or only the north
+  diagonal (`inner_n`); a cliff to the `se` or `sw` of water stands in front of it and its top hides
+  that edge (the same-scene sheet shows the lake behind a plateau: no strip of water shows at the
+  crest, so no further masks). **Light order** (the same sun): the crest tops are the lightest (0.52
+  to 0.78 with their ground), the cheeks facing `sw` 0.43 and those facing `se` 0.38 (the faces' 0.46 and
+  0.36), and a ramp tilted towards the light (`ne`, `se` ways up) 0.49 to 0.62 against 0.42 to 0.53 for
+  one tilted away. **Band**: the relief band, rock walls included, packs in 560 rows (472 with the pieces
+  sorted tallest first) of the 640 the ADR allows, lit and dim.
 - **Seamless.** The ground reaches 0.02 tile (about 1 texel) past each edge, never past a corner,
   so two tiles overlap and no hairline shows; its mottling repeats a whole number of times per tile
   and so runs on across the seam. A stone's or a shore's shadow is baked (the bake's sun, along +gx,
@@ -3949,3 +3999,6 @@ Renaming a unit or a unit type is a data change, not a reskin.
 | 2026-11-28 | v1.63 (P656d4, art-director, ADR 0053 amendment A1 to A4, no rule change; nothing draws the walls yet): the Terrain kit's wall part, flat-topped (no kerb, Michael 2026-11-28): the 12 rock lips are gone, 11 wall pieces (`wall_top` 0 to 3, `wall_face` se, sw, s, `wall_rim` ne, nw, n, inner_n) on the 128 x 136 canvas with origin (64, 104), a raised cell 64 texels, baked by the P653 cliff method; the two water shore pieces that rose 1 and 2 texels are cut to their diamond |
 | 2026-11-28 | v1.64 (P656d4b, art-director, no rule change): the boulders of grass `base_2` and rock `base_3`, `wall_top_3` are raised stones (lighter, taller, a soft cast shadow beside them) instead of dark ovals |
 | 2026-11-28 | v1.65 (P656d4b, art-director, no rule change): the stone set: grass base 8 variants and rock base and wall_top 9, six stone variants of different count, size, tone and position |
+| 2026-11-28 | v1.66 (P688, art-director, ADR 0055 sections 9 and 10, no rule change; nothing draws it yet): the relief kit, standard look: crest tops and rims for grass, sand and scrub, 22 ramp pieces (earth-and-gravel track, rock cheeks), the water foam foot (4); the canvas and origin contract per kind; `BakeShapes.slope`, wedge and inward `cliff` |
+| 2026-11-28 | v1.67 (P688 lens 2, art-director, no rule change): the ramp track reads as a way up from every side (tone bands, ruts, a pale top lip; texture only) and the crest rims are a darker outline of the plateau; the crest tops' tone is pinned to the flat base's |
+| 2026-11-28 | v1.68 (P688 lens 2b, art-director, no rule change): no tonal patches on the crest tops (they showed as pale diamonds on the plateau); the ramp track is a smooth gradient and broken tread marks on the camera-facing ramps |

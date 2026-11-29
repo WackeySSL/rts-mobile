@@ -497,6 +497,34 @@ Settled while building the sim data; the sections above stand, these make them e
   blocked) are appended to the standard set. The ground layer counts only the terrains a map uses
   when it decides whether the kit covers it, so the new ids need no art until a map uses them.
 
+### Implementation notes (P685, 2026-11-29)
+- **Ramp taps are solved exactly**, per ramp in closed form (`ground_to_px(g) - lift(g) = p`,
+  float math in the view, rounded to milli-tiles), not by two fixed-point steps: those only halve
+  the error each time.
+- **A one-cell ramp that climbs towards the camera (south or east) is a fold**: a line of ground
+  points projects to one pixel. Its tap returns the point at half the rise (16 px). The generator's
+  2-long ramps avoid it (question 2).
+- **A ramp in front of a raised cell wins the tap** (the larger col + row). A tap on a `HIGH`
+  cell's face falls back to the cell centre.
+- **The raised mask** (`WallCover.cover_bytes`: rock, `HIGH`, `CLIFF`; not ramps) is built even
+  for a look without wall pieces, so plateaus always hide low units; rock then does not. Its bytes
+  are 255 for plateau cells until P686 gives them fog states.
+- `Relief.ramp_list` is built once per match (`WallLayer._sync`); P686 and P687 reuse it. A lifted
+  rig is one with `Relief.lift_px > 0` (P687 hides its silhouette and lifts the ghost).
+### Implementation notes (P693a, 2026-11-29)
+- **Opening and closing use a 3 x 3 kernel**, so a landform left after opening is at least 3 cells
+  thick and closing fills gaps up to 2 wide. That is stricter than "at least 2 cells" in §12; the
+  shape-rule tests of P694 assert at least 3.
+- **Start placement belongs to P694** (features): it places the starts (opposite corners under the
+  transpose) and passes them to `MapDef.validate(rules, starts)`.
+- **Two players only** for now: `MapGen.problems` refuses any other count; §12 does not yet say
+  which symmetry a 3- or 4-player map would use.
+- **The transpose partner (x, y) -> (y, x) needs a square map.** Every size is square (48, 56, 64).
+- **The map seed is 31 bits:** `DetRng.create(map_seed, DetRandom.STREAM_MAPGEN)` masks it, so
+  `MapCode` (P695) caps the seed at 2^31 - 1 rather than let two codes collide.
+- **`MapGen.VERSION` covers code and preset data:** a digest test hashes the comment-free text of
+  `game/sim/mapgen/*.gd`, `MapGenPresetDef.gd` and `data/mapgen/*.tres`; any change fails until
+  the version and its pin move together.
 ### Implementation notes (P684, 2026-11-29)
 - **The AI's frame.** `PlayerView.map_symmetry` is the World's. `AiMemory.mirror` takes it: the
   point mirror on a half turn map, (column, row) to (row, column) on a transpose map (a map that is

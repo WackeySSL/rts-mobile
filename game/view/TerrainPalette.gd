@@ -21,9 +21,31 @@ const COLORS: Dictionary[StringName, Color] = {
 	&"water": Color("2E5E7E"),
 	&"water_b": Color("3C7396"),
 	&"ore": Color("8A6F4D"),
+	&"bridge": Color("9C7A4B"),
+	&"house": Color("B0644A"),
 }
+
+## Relief tones (ADR 0055 section 9): a HIGH cell is its terrain's colour toward white, a CLIFF cell
+## toward black, by these percents. LOW and RAMP keep the colour, so a flat map's picture is the
+## same as before.
+const HIGH_LIGHTEN_PERCENT: int = 22
+const CLIFF_DARKEN_PERCENT: int = 40
 
 
 ## The colour of terrain `id`, `MISSING` when the table has none.
 static func colour(id: StringName) -> Color:
 	return COLORS.get(id, MISSING)
+
+
+## The colour of terrain `id` on a cell of height level `level` (`MapRelief.LOW` to `CLIFF`).
+static func tone(id: StringName, level: int) -> Color:
+	return shade(colour(id), level)
+
+
+## `base` at height level `level`: lighter on HIGH ground, darker on a CLIFF, else unchanged.
+static func shade(base: Color, level: int) -> Color:
+	if level == MapRelief.HIGH:
+		return base.lerp(Color.WHITE, HIGH_LIGHTEN_PERCENT / 100.0)
+	if level == MapRelief.CLIFF:
+		return base.lerp(Color.BLACK, CLIFF_DARKEN_PERCENT / 100.0)
+	return base
