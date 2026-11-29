@@ -1348,3 +1348,38 @@ Each had options; A was recommended. Answers from Michael, 2026-11-29, through t
   lever). **Answer: B, all four now.** The kit has 16 corner pieces (R5), the presets'
   `ramp_corner_climbs` is 15 with the s corner as class 2 (R8), and P686b draws it (R6). The page
   holds it under the 768-row band cap that P689b sets for the props.
+
+## Amendment (2026-11-29, P694c): natural outlines
+Michael approved P656g's edge pieces (rock edges with rounded corners and uneven sides, shores
+coloured by the neighbouring terrain) on the condition that the map layout uses them properly.
+The generator's 3 x 3 opening and closing, square raised corners, the diagonal river band and the
+leftover pocket rock still make straight and square outlines. The plan's amendment "natural
+outlines" has the measurements, the pass, the tests and the rows (P694c, P694d). Rule changes:
+
+- **§12's shape rules gain O1-O6**, measured on the cell grid for water, rock and raised ground:
+  straight runs of at most 5 edges, staircases of at most 6 cells, square turns at most 100 per
+  mille, at most 1 square turn on a blob of 12 cells or more, at least 300 turns per 1000 outline
+  edges, and every water, rock and raised cell in one of **37 exact neighbourhood patterns**.
+  Edges at ramp frames and crossings are exempt. The numbers live in `data/mapgen/outline.tres`
+  (`MapOutlineDef`), which the presets reference; no number is a literal in code.
+- **§12's "the shape rules keep every neighbourhood inside the set that has an exact piece" is made
+  exact:** the 37 patterns are base, 4 inner, 16 side and 16 outer neighbourhoods (the kit's 13
+  keys); the other 219 count as kit fallbacks in P696 even where `TerrainKit` substitutes a key.
+- **The outline pass** (`MapOutline`, after the ramps, frames kept) uses no new `DetRandom` draw
+  (it reads the symmetric noise field), visits the canonical half only, never disconnects low
+  ground and never splits a plateau top. O1, O2 and O6 hold by construction, O3-O5 by the preset
+  numbers, proven by the quality suite; what the pass cannot fix is counted as a miss and never
+  refuses a map. `MapGen.VERSION` 5.
+- **Raised corners** (P693b's note: "a `corner_raise` square") become a noise-wobbled quarter disc
+  (`corner_wobble`, preset data).
+- **Pockets** (P694's note: "a passable low cell no start reaches becomes rock"): a filled cell
+  outside the 37 patterns becomes water when it touches water; a pocket enclosed by cliffs alone
+  stays rock.
+- **Budget:** the pass costs at most 2 x (size^2 + 3 x `cells_max`) visits an attempt (15,392 at
+  64 x 64); `visit_budget` stays 3 M. When the budget runs out, the generator builds the fallback
+  recipe, as P694's note already says; the code is fixed to match (a B row before P694c), because
+  today it returns no map (Highlands 64, seed 6).
+- **Hand maps:** the tutorial maps are reshaped to the rules (P694d, exception 30). Kestrel Flats,
+  Heron Fords and Curlew Crags stay as they are and leave the catalog in P698 (§13), if Michael
+  answers O-Q1 A. The perf maps, `walls_sandbox` and `controls_test` stay fixtures.
+- No Command, no sim state, no kernel and no World golden change in P694c.
