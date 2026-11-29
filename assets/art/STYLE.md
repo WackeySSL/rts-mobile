@@ -3397,7 +3397,7 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   colour times 0.86, the wet line times 0.68), the dark waterline stays. A rock patch has ragged sides
   and rounded outer corners (`rock_edge_<land>_<mask>`): the land's own ground material laid inside the
   rock cell, 0.04 to 0.18 tile deep and 0.08 at the cell's corners, the outer corner cut by a circle of
-  radius 0.8 tile; never more than 40 % of the cell, so rock still reads as blocked ground.
+  radius 0.8 tile; never more than 35 % of the cell, so rock still reads as blocked ground.
 - **Seamless.** The ground reaches 0.02 tile (about 1 texel) past each edge, never past a corner,
   so two tiles overlap and no hairline shows; its mottling repeats a whole number of times per tile
   and so runs on across the seam. A stone's or a shore's shadow is baked (the bake's sun, along +gx,

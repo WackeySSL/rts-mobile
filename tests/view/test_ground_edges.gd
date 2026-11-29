@@ -25,7 +25,7 @@ const MASKS: Array[String] = [
 const PAGE_ROWS_MAX: int = 512
 const PAGE_ROWS: int = 408  ## Measured: the standard kit's ground page with the 72 new pieces.
 ## A rock edge piece covers at most this share of its diamond (blocked must read blocked).
-const ROCK_EDGE_COVER_MAX: float = 0.4
+const ROCK_EDGE_COVER_MAX: float = 0.35  ## So at least 65 % stays rock; the worst is 29 %.
 
 var _kit: TerrainKitDef
 

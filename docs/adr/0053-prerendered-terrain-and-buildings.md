@@ -486,7 +486,7 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     waterline kept. A rock edge lies on the rock cell itself, with the shore masks: the neighbour's
     ground as a band whose depth wanders between 0.04 and 0.18 tile along the side (0.08 at the
     cell's corners, so bands of neighbouring cells meet) and an outer corner rounded by a circle of
-    radius 0.8 tile; at most 40 % of the cell is covered (tested), so a rock cell still reads as
+    radius 0.8 tile; at most 35 % of the cell is covered (tested; the worst piece 29 %), so a rock cell still reads as
     blocked and the band never reaches over the passable neighbour. A rock edge toward water, ore or
     another terrain without pieces is none. The standard kit's 72 pieces (`water_shore_*`,
     `rock_edge_*`) come from `models/terrain/water_shore_detail.tres` and `rock_edge_detail.tres`;
