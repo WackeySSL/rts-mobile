@@ -13,17 +13,28 @@ enum Code { NONE, SMOKE, SOOT, DUST, FIRE, GLOW, BLAST, STEAM }
 const SMOKE_SHADER: String = "res://game/view/fx1_smoke.gdshader"
 const FIRE_SHADER: String = "res://game/view/fx1_fire.gdshader"
 const BOOK: String = "res://assets/art/fx1_spike/fx1_book.png"
+## The book's manifest: per row the anchor (cell px) a puff is placed by, a fire's at the foot of
+## its flame, and the size of what the row shows (`tools/prerender/bake_fx1.gd`).
+const BOOK_MANIFEST: String = "res://assets/art/fx1_spike/fx1_book.json"
 const BOOK_CELL: int = 64
 const BOOK_FRAMES: int = 16
 ## The flipbook row of each code (-1: none).
 const BOOK_ROW: PackedInt32Array = [-1, 0, 1, 2, 3, 4, 5, 0]
 ## How much larger than the old sprite's box a code is drawn: soft edges need room.
 const GROW: PackedFloat32Array = [1.0, 1.7, 1.7, 1.6, 1.25, 1.0, 1.6, 1.6]
-## Route B's flipbook cells hold more air round a puff, so they are drawn larger still.
-const BOOK_GROW: PackedFloat32Array = [1.0, 1.25, 1.25, 1.2, 1.6, 1.3, 1.25, 1.25]
+## Route B: what a puff shows, in times the old sprite's box: the width of a cloud, the height of
+## a flame (its foot on the burning point), the width of a glow and of a blast.
+const SHOWN: PackedFloat32Array = [1.0, 1.35, 1.4, 1.35, 1.15, 1.1, 1.3, 1.35]
+## Smoke over a fire is born this far up the flame (route B), so fire and smoke join with no gap.
+const SMOKE_START: float = 0.8
+## Route B's soot stain round a burning point: its width in times the glow's box, and its alpha.
+const STAIN_WIDTH: float = 0.55
+const STAIN_ALPHA: float = 0.5
 
 static var _white: Texture2D = null
 static var _book: Texture2D = null
+static var _anchor: PackedVector2Array = PackedVector2Array()
+static var _shown: PackedVector2Array = PackedVector2Array()
 
 var quads: int = 0  ## Quads painted since the last `begin`.
 
@@ -52,11 +63,26 @@ func _init(host: Node2D) -> void:
 		_add.material = adding
 		if _book == null:
 			_book = load(BOOK) as Texture2D
+			_read_manifest()
 		_tex_rid = _book.get_rid()
 	host.add_child(_mix)
 	host.add_child(_add)
 	_mix_rid = _mix.get_canvas_item()
 	_add_rid = _add.get_canvas_item()
+
+
+static func _read_manifest() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BOOK_MANIFEST))
+	for row: Dictionary in data["rows"]:
+		_anchor.append(Vector2(row["anchor"][0], row["anchor"][1]))
+		_shown.append(Vector2(row["shown"][0], row["shown"][1]))
+
+
+## How far over its burning point smoke is born above a fire of `scale` (route B; 0 otherwise).
+static func smoke_lift(scale: float) -> float:
+	if not FxLook.baked():
+		return 0.0
+	return float(LifeRegions.FIRST[&"fire"].size.y) * scale * SHOWN[Code.FIRE] * SMOKE_START
 
 
 static func _shader(path: String) -> ShaderMaterial:
@@ -84,21 +110,21 @@ static func adds(code: int) -> bool:
 
 
 ## Paints a quad of `code` in box `rect` (the old sprite's), `t` of its life old (0 to 1), with a
-## look `seed` (0 to 1) and `alpha`. The box grows about its centre, or its foot for a fire.
-func quad(code: int, rect: Rect2, t: float, seed: float, alpha: float) -> void:
-	var grow: float = GROW[code] * (BOOK_GROW[code] if FxLook.baked() else 1.0)
-	var size: Vector2 = rect.size * grow
-	var at: Vector2 = rect.position + (rect.size - size) * Vector2(0.5, 0.5)
-	if code == Code.FIRE:
-		at.y = rect.end.y - size.y
-	var box: Rect2 = Rect2(at, size)
+## look `seed` (0 to 1) and `alpha`. Route A grows the box about its centre, or its foot for a
+## fire; route B puts the row's anchor on `spot` (the puff's point: a fire's foot on its burning
+## point) and scales the cell so that the puff shows `SHOWN` times the old box.
+func quad(code: int, rect: Rect2, t: float, seed: float, alpha: float, spot: Vector2) -> void:
 	var item: RID = _add_rid if adds(code) else _mix_rid
 	quads += 1
 	if FxLook.shaders():
+		var size: Vector2 = rect.size * GROW[code]
+		var at: Vector2 = rect.position + (rect.size - size) * Vector2(0.5, 0.5)
+		if code == Code.FIRE:
+			at.y = rect.end.y - size.y
 		var look: Color = Color(
 			float(code) / 8.0, clampf(t, 0.0, 1.0), seed, clampf(alpha, 0.0, 1.0)
 		)
-		RenderingServer.canvas_item_add_texture_rect(item, box, _tex_rid, false, look)
+		RenderingServer.canvas_item_add_texture_rect(item, Rect2(at, size), _tex_rid, false, look)
 		return
 	var row: int = BOOK_ROW[code]
 	var frame: int = mini(int(t * BOOK_FRAMES), BOOK_FRAMES - 1)
@@ -106,10 +132,20 @@ func quad(code: int, rect: Rect2, t: float, seed: float, alpha: float) -> void:
 		frame = (int(_now * 20.0) + int(seed * BOOK_FRAMES)) % BOOK_FRAMES
 	elif code == Code.GLOW:
 		frame = 0
+	var scale: float = rect.size.x * SHOWN[code] / _shown[row].x
+	if code == Code.FIRE:
+		scale = rect.size.y * SHOWN[code] / _shown[row].y
+	var box: Rect2 = Rect2(spot - _anchor[row] * scale, Vector2.ONE * BOOK_CELL * scale)
 	var region: Rect2 = Rect2(frame * BOOK_CELL, row * BOOK_CELL, BOOK_CELL, BOOK_CELL)
 	var tint: Color = Color(1.0, 1.0, 1.0, alpha)
 	if code == Code.STEAM:
 		tint = Color(1.25, 1.25, 1.3, alpha * 0.8)
 	elif code == Code.FIRE:
 		tint = Color(1.7, 1.6, 1.5, alpha)
+	elif code == Code.GLOW:  # The fire lights what it stands on, and blackens it.
+		tint = Color(1.6, 1.25, 1.0, alpha)
+		var stain: float = scale * STAIN_WIDTH
+		var dark: Rect2 = Rect2(spot - _anchor[row] * stain, Vector2.ONE * BOOK_CELL * stain)
+		var soot: Color = Color(0.05, 0.04, 0.03, minf(1.0, alpha * 4.0) * STAIN_ALPHA)
+		RenderingServer.canvas_item_add_texture_rect_region(_mix_rid, dark, _tex_rid, region, soot)
 	RenderingServer.canvas_item_add_texture_rect_region(item, box, _tex_rid, region, tint)

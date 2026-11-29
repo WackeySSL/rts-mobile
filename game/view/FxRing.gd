@@ -56,6 +56,7 @@ var _q_frame: PackedByteArray = PackedByteArray()
 var _q_flip: PackedByteArray = PackedByteArray()
 var _q_alpha: PackedFloat32Array = PackedFloat32Array()
 var _q_t: PackedFloat32Array = PackedFloat32Array()
+var _q_spot: PackedVector2Array = PackedVector2Array()  ## SPIKE (FX1): the puff's spot.
 
 
 ## Takes the sprite `kinds` (names of `LifeRegions`) the ring draws and `styles` styles.
@@ -132,6 +133,7 @@ func _resize(slots: int) -> void:
 	_q_flip.resize(slots)
 	_q_alpha.resize(slots)
 	_q_t.resize(slots)
+	_q_spot.resize(slots)
 	clear()
 
 
@@ -219,6 +221,7 @@ func plan(now_ms: float) -> void:
 			fade = clampf((span - age) / maxf(span - hold, 1.0), 0.0, 1.0)
 		_q_alpha[_quads] = _s_alpha[style] * fade
 		_q_t[_quads] = t
+		_q_spot[_quads] = at
 		_quads += 1
 
 
@@ -236,7 +239,7 @@ func draw(item: CanvasItem, atlas: Texture2D, pass_of: int) -> void:
 		var code: int = _code[_q_kind[index]]
 		if code > 0 and painter != null:
 			var seed: float = float((_q_frame[index] * 7 + index * 13) % 32) / 32.0
-			painter.quad(code, rect, _q_t[index], seed, _q_alpha[index])
+			painter.quad(code, rect, _q_t[index], seed, _q_alpha[index], _q_spot[index])
 			continue
 		var color: Color = Color(1.0, 1.0, 1.0, _q_alpha[index])
 		var region: Rect2 = _regions[_first[_q_kind[index]] + _q_frame[index]]

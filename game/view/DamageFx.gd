@@ -318,8 +318,9 @@ func _burn(
 			continue
 		var code: int = _p_type[first + point]
 		var kinds: int = point * 8
+		var tip: Vector2 = Vector2(0.0, 0.0 if code == SPARKS else FxPaint.smoke_lift(1.0))
 		if stage == 1:
-			_cloud(Style.SMOKE, id, spot, tick, kinds)
+			_cloud(Style.SMOKE, id, spot - tip, tick, kinds)
 			if code == GAS:
 				var side: int = 1 if _p_at[first + point].x < 0.0 else 0  # Points away from the wall.
 				if _on_grid(Style.GLOW_JET, id, tick, kinds + 1):
@@ -328,7 +329,9 @@ func _burn(
 			elif code != SPARKS:
 				_flame(Style.FIRE, Style.GLOW_WEAK, id, spot, tick, kinds + 1)
 		else:
-			_cloud(Style.SOOT, id, spot, tick, kinds)
+			if code != SPARKS:
+				tip.y = FxPaint.smoke_lift(life.damage_fire_scale)
+			_cloud(Style.SOOT, id, spot - tip, tick, kinds)
 			if code != SPARKS:
 				_flame(Style.FIRE_BIG, Style.GLOW_STRONG, id, spot, tick, kinds + 1)
 		if (stage == 2 or code == SPARKS) and not reduced:
@@ -359,7 +362,8 @@ func _drive(
 	if stage == 1:
 		_cloud(Style.TRAIL, id, spot, snap.tick, 0)
 		return
-	_cloud(Style.SOOT, id, spot, snap.tick, 0)
+	var tip: Vector2 = Vector2(0.0, FxPaint.smoke_lift(life.damage_vehicle_fire_scale))
+	_cloud(Style.SOOT, id, spot - tip, snap.tick, 0)
 	if _due(Style.FIRE, id, 1, snap.tick):
 		_birth(Style.FIRE_CAR, spot, snap.tick, id, -1)
 	if not life.reduced:

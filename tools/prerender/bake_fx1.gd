@@ -14,6 +14,7 @@ const ROWS: int = 6
 const SCALE: float = 3.0  ## Texels per atlas px while rendering; box-filtered down after.
 const FIRE: int = 3
 const GLOW: int = 4
+const FIRE_FOOT: float = 0.06  ## How far up the fire volume its heat starts (0 to 1).
 const CRATER_PX: Vector2i = Vector2i(192, 112)
 const SCORCH_PX: Vector2i = Vector2i(64, 40)
 
@@ -74,7 +75,7 @@ func _book() -> void:
 	var units: float = float(CELL) / BakeRig.px_per_unit()
 	var atlas: Image = Image.create(CELL * FRAMES, CELL * ROWS, false, Image.FORMAT_RGBA8)
 	for row: int in ROWS:
-		var stretch: Vector3 = Vector3.ONE * units * 0.42
+		var stretch: Vector3 = Vector3.ONE * units * 0.38  # Room for the puff to grow.
 		if row == FIRE:
 			stretch = Vector3(units * 0.3, units * 0.48, units * 0.3)
 		elif row == GLOW:
@@ -93,8 +94,46 @@ func _book() -> void:
 			atlas.blit_rect(image, Rect2i(0, 0, CELL, CELL), Vector2i(frame * CELL, row * CELL))
 		print("bake_fx1: row %d done" % row)
 	atlas.save_png(_out.path_join("fx1_book.png"))
+	_write_anchors(atlas)
 	_rig.clear()
 	cube.free()
+
+
+## The book's manifest, `fx1_book.json`: per row, the anchor (cell px) a puff is placed by and
+## the size of what any frame of it shows. A fire's anchor is the bottom of its visible flame (its
+## foot sits on the burning point), every other row's the centre of mass of its alpha.
+func _write_anchors(atlas: Image) -> void:
+	var rows: Array = []
+	for row: int in ROWS:
+		var low: Vector2i = Vector2i(CELL, CELL)
+		var high: Vector2i = Vector2i(-1, -1)
+		var mass: float = 0.0
+		var centre: Vector2 = Vector2.ZERO
+		for frame: int in FRAMES:
+			for y: int in CELL:
+				for x: int in CELL:
+					var a: float = atlas.get_pixel(frame * CELL + x, row * CELL + y).a
+					if a < 0.06:
+						continue
+					low = Vector2i(mini(low.x, x), mini(low.y, y))
+					high = Vector2i(maxi(high.x, x), maxi(high.y, y))
+					mass += a
+					centre += Vector2(x + 0.5, y + 0.5) * a
+		centre /= maxf(mass, 0.0001)
+		var anchor: Vector2 = centre
+		var shown: Vector2 = Vector2(high - low + Vector2i.ONE)
+		if row == FIRE:  # The foot: the volume's bottom centre, where the heat starts, on screen.
+			var units: float = float(CELL) / BakeRig.px_per_unit()
+			var foot: Vector3 = Vector3(0.0, -units * 0.48 * (1.0 - 2.0 * FIRE_FOOT), 0.0)
+			var up: Vector3 = BakeRig.screen_axes()[1]
+			anchor = Vector2(CELL * 0.5, CELL * 0.5 - foot.dot(up) * BakeRig.px_per_unit())
+			shown.y = anchor.y - float(low.y)
+		rows.append({"anchor": [anchor.x, anchor.y], "shown": [shown.x, shown.y]})
+		print("bake_fx1: row %d anchor %s shown %s" % [row, anchor, shown])
+	var data: Dictionary = {"cell": CELL, "frames": FRAMES, "rows": rows}
+	var file: FileAccess = FileAccess.open(_out.path_join("fx1_book.json"), FileAccess.WRITE)
+	file.store_string(JSON.stringify(data, "\t"))
+	file.close()
 
 
 ## A crater (or, `small`, a shell's scorch): a heightfield bowl with a raised rim of thrown earth,

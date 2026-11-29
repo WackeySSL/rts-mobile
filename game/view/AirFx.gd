@@ -183,6 +183,13 @@ func _draw() -> void:
 	var mirrored: bool = false
 	for index: int in _quads:
 		var rect: Rect2 = quad_rect(index)
+		if _paint != null and FxLook.baked() and _quad_kind[index] != FLAME:
+			# SPIKE (FX1): the stacks' smoke and steam in the baked look too, so they match.
+			var code: int = FxPaint.Code.SMOKE if _quad_kind[index] == 0 else FxPaint.Code.STEAM
+			var age: float = 1.0 - _quad_alpha[index] / maxf(life.emit_alpha, 0.001)
+			var look: float = float(_quad_frame[index] % 8) / 8.0
+			_paint.quad(code, rect, age, look, _quad_alpha[index], rect.get_center())
+			continue
 		var color: Color = Color(1.0, 1.0, 1.0, _quad_alpha[index])
 		var region: Rect2 = _regions[_first_region[_quad_kind[index]] + _quad_frame[index]]
 		if _quad_flip[index] == 1:

@@ -662,7 +662,8 @@ func _draw() -> void:
 				quad_rect(index),
 				_quad_t[index],
 				_quad_seed[index],
-				_quad_alpha[index]
+				_quad_alpha[index],
+				quad_rect(index).get_center()
 			)
 			continue
 		var tint: Color = Color(1.0, 1.0, 1.0, _quad_alpha[index])

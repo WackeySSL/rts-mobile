@@ -36,6 +36,8 @@ func _process(_delta: float) -> void:
 				size = Vector2(52.0, 68.0)
 			var centre: Vector2 = Vector2(80.0 + col * CELL * 0.6, 50.0 + row * 96.0)
 			var alpha: float = 1.0 if CODES[row] >= 4 else 0.9 * (1.0 - t * 0.6)
-			_paint.quad(CODES[row], Rect2(centre - size * 0.5, size), t, float(col) / 7.0, alpha)
+			_paint.quad(
+				CODES[row], Rect2(centre - size * 0.5, size), t, float(col) / 7.0, alpha, centre
+			)
 	if _frame > 12:
 		get_tree().quit()
