@@ -21,7 +21,7 @@
 - You decide 12 questions at the end. Every one has a recommended answer, always option A.
 
 Status: **proposed, 2026-11-29.** Written by the architect in row P700 on branch
-`claude/p700-missions-plan` (base `main` at 6f5d8c34). Plan: `docs/plans/2026-11-29-missions.md`
+`claude/p700-missions-plan` (base `main` at 8fab5b48). Plan: `docs/plans/2026-11-29-missions.md`
 (rows P700-P719). Questions 1 to 12 at the end.
 
 **Michael's request** (through the lead, translated from Danish):
