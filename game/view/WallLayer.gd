@@ -245,6 +245,9 @@ func _sync(snap: MatchSnapshot) -> void:
 	_covers = covers
 	_height = snap.height
 	_ramps = Relief.ramp_list(snap.height, snap.map_cols, snap.map_rows)
+	world_sort.set_relief(
+		ReliefField.make(levels, snap.map_cols, snap.map_rows) if relief else ReliefField.new()
+	)
 	_publish_cover(snap.map_rows)
 	if drawn.is_empty():
 		return
