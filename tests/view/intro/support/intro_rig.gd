@@ -42,6 +42,10 @@ func teardown(suite: GdUnitTestSuite) -> void:
 	UiScale.clear_override()
 	suite.get_tree().quit_on_go_back = _quit_on_back
 	consent.release.emit()  # A pending fake consent never outlives its test.
+	# The hand-over's main menu starts music: a real-time crossfade tween on the AudioService
+	# autoload, which would outlive the suite and free its Tween objects some real seconds later,
+	# in whatever suite runs then (B7). Same as MenuRig.end().
+	AudioService.stop_music()
 
 
 func instant_consent() -> bool:

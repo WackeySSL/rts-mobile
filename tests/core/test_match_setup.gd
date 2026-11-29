@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## MatchSetup (plan P513, ADR 0042): the dictionary round trip, the refusal of malformed input, and
 ## `apply` giving the runner the state the old `DevRoutes.open_main_with` field writes gave it. The
-## bonus reaches the human seat through the runner (plan P512).
+## bonus reaches the human seat through the runner (plan P512). Version 2 carries `mission_id`
+## (P708); a version-1 dictionary still loads, as no mission.
 
 const SCENARIO: String = DevRoutes.SKIRMISH_DERRICK
 const SEED: int = 4242
@@ -41,6 +42,34 @@ func test_round_trip_keeps_every_field() -> void:
 	assert_str(String(back.map_id)).is_equal("kestrel_flats")
 	assert_str(String(back.lesson_id)).is_equal("lesson_1")
 	assert_dict(back.to_dict()).is_equal(_setup().to_dict())
+
+
+func test_a_mission_id_survives_the_round_trip() -> void:
+	var setup: MatchSetup = _setup()
+	setup.lesson_id = &""
+	setup.mission_id = &"c2m4"
+	var back: MatchSetup = MatchSetup.from_dict(setup.to_dict())
+	assert_str(String(back.mission_id)).is_equal("c2m4")
+	assert_int(int(setup.to_dict()[MatchSetup.KEY_VERSION])).is_equal(2)
+	assert_bool(back.restarts_only()).is_true()
+	assert_bool(MatchSetup.new().restarts_only()).is_false()
+
+
+func test_a_version_1_dictionary_loads_as_no_mission() -> void:
+	var old: Dictionary = _setup().to_dict()
+	old[MatchSetup.KEY_VERSION] = 1
+	old.erase(MatchSetup.KEY_MISSION)
+	var back: MatchSetup = MatchSetup.from_dict(old)
+	assert_object(back).is_not_null()
+	assert_str(String(back.mission_id)).is_empty()
+	assert_str(String(back.lesson_id)).is_equal("lesson_1")
+	var wrong: Dictionary = _setup().to_dict()
+	wrong.erase(MatchSetup.KEY_MISSION)
+	assert_object(MatchSetup.from_dict(wrong)).is_null()
+	wrong[MatchSetup.KEY_MISSION] = 3
+	assert_object(MatchSetup.from_dict(wrong)).is_null()
+	old[MatchSetup.KEY_VERSION] = 0
+	assert_object(MatchSetup.from_dict(old)).is_null()
 
 
 func test_whole_floats_are_accepted_as_ints() -> void:

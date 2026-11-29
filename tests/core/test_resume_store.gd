@@ -116,6 +116,15 @@ func test_a_lesson_is_never_written_and_deletes_an_old_file() -> void:
 	assert_bool(_pointer().is_empty()).is_true()
 
 
+func test_a_mission_is_never_written_and_deletes_an_old_file() -> void:
+	var pair: Array = _written()
+	var mission: MatchSetup = _setup()
+	mission.mission_id = &"c1m1"
+	assert_int(ResumeStore.write_from(pair[1], mission)).is_equal(ERR_UNAVAILABLE)
+	assert_bool(FileAccess.file_exists(ResumeStore.path())).is_false()
+	assert_bool(_pointer().is_empty()).is_true()
+
+
 func test_an_ended_match_is_not_written_and_deletes_the_file() -> void:
 	var pair: Array = _written()
 	var runner: MatchRunner = pair[1]

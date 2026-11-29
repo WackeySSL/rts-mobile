@@ -46,6 +46,8 @@ const MIN_SCALE: float = 0.25
 ## path and not through the index; the file may not exist yet (row P160), and then there is none.
 const NEUTRAL_SHEET: String = "res://assets/art/svg/damage/damage_sheet.tres"
 const NEUTRAL: StringName = &"neutral"  ## The faction of a sheet every player's atlas carries.
+## The neutral sheet of the selection mark's ticks (UF2, `RingSize`), read like `NEUTRAL_SHEET`.
+const MARK_SHEET: String = "res://assets/art/svg/ui/select/select_sheet.tres"
 ## The pages: the y-sorted world's, and the unsorted layers' (ADR 0036 section 15's page rule).
 const PAGE_SORTED: int = 0
 const PAGE_UNSORTED: int = 1
@@ -77,7 +79,7 @@ const DAMAGE_PARTS: Array[StringName] = [&"dmg1", &"dmg2"]
 ## region moves, and drawn with no material. It is the relief band of ADR 0055 section 9 (plan
 ## P686) once the relief pieces join it: at most `WALL_BAND_ROWS_MAX` rows, packed tallest piece
 ## first (`wall_band`), so the shelves hold the fewest rows.
-const WALL_BAND_ROWS_MAX: int = 640
+const WALL_BAND_ROWS_MAX: int = 768
 const WALL_LIT: String = "lit:"
 const WALL_DIM: String = "dim:"
 
