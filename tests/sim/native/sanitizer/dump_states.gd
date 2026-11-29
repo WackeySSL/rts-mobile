@@ -68,7 +68,7 @@ extends SceneTree
 ##   world.fog_period_ticks, world.blackout_sight_cut (P573), fog.cols, fog.rows, fog.cells,
 ##   fog.player_count and fog.dirty_capacity (S); world.offline_until (P573), world.fog_cell,
 ##   world.type_sight, fog.visible, fog.version, fog.dirty, fog.dirty_count, fog.dirty_full,
-##   fog.mask_start, fog.mask_radius and fog.mask_half (I);
+##   fog.mask_start, fog.mask_radius and fog.mask_half (I); fog.height and fog.mask_flies (B);
 ##   fog.explored and fog.listed (B). The dump is the state the next FOG phase finds: the rows of
 ##   the player whose turn comes have moved since their last stamp.
 ##
@@ -139,7 +139,7 @@ const TARGETING_COLUMNS: Array[StringName] = [
 ## The FogGrid members that the FOG kernel reads or writes: its sizes, and its Packed int32 arrays
 ## (the visible counts, the version, the dirty lists and the masks).
 const FOG_SCALARS: Array[StringName] = [
-	&"cols", &"rows", &"cells", &"player_count", &"dirty_capacity"
+	&"cols", &"rows", &"cells", &"player_count", &"dirty_capacity", &"raised"
 ]
 const FOG_ARRAYS: Array[StringName] = [
 	&"visible",
@@ -377,6 +377,8 @@ func _write_fog(file: FileAccess, world: World) -> void:
 		_ints(file, "fog.%s" % member, fog.get(member))
 	_bytes(file, "fog.explored", fog.explored)
 	_bytes(file, "fog.listed", fog.listed)
+	_bytes(file, "fog.height", fog.height)
+	_bytes(file, "fog.mask_flies", fog.mask_flies)
 
 
 func _head(file: FileAccess, kind: String, record: String, count: int) -> void:

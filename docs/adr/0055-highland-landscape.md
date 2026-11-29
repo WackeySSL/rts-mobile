@@ -554,6 +554,32 @@ Settled while building the sim data; the sections above stand, these make them e
   order break ties by sector index, a half turn frame, so the search and scout routes of the two
   seats are not exact mirrors either. None of them changes a building's place.
 
+### Implementation notes (P682, 2026-11-29)
+Settled while building the sight rule; §4 stands, these make it exact.
+- **Where the facts live.** `FogGrid` has no map, so it keeps its own copy of the facts the stamp
+  reads: `height` (the level per cell, from `World.height`), `raised` (the count of `HIGH` and
+  `CLIFF` cells; 0 takes the old path) and `mask_flies` (one byte per mask). `configure` takes the
+  levels as an optional fourth argument (`WorldLoad` passes `world.height`; one that is not
+  `cols * rows` long is a flat map). The flies byte is appended by `add_mask(sight, flies)`, not
+  built in `configure`: the masks are added after it, by `WorldLoad.stamp_fog`, one per type from
+  `type_move_class == AIR`; the pad mask never flies. The kernel reads the three from the FOG
+  helper (`FOG.raised`, `FOG.mask_flies`, `FOG.height` in the checked table), not from the World,
+  so a grid under test carries its own relief. `copy_into` duplicates them for the snapshot.
+- **The rule in one line.** A stamp or unstamp from a viewer cell of height `LOW` whose mask does
+  not fly skips every `HIGH` and `CLIFF` cell of its disc: no count, no `explored` byte, no flip,
+  no dirty entry. The walk and `stats[FOG_CELLS]` (`_covered`, the kernel's `covered`) still count
+  the skipped cells, so the stat is the same on a flat and a relief map (asserted).
+- **Symmetry.** The viewer's cell is the one passed to the stamp, so a restamp (new cell stamped,
+  old cell unstamped) and a death (`Removal`, the stamped cell) each use the cell and mask they
+  stamped with; heights and `mask_flies` never change in a match.
+- **Reveals.** `FogGrid.reveal` (the satellite sweep) adds to every cell, so it already reveals
+  every height; no strike code stamps the fog, so nothing else needed a change.
+- **View (for P685 on).** `FogLayer` and the minimap read `fog.visible`, so a plateau cell that no
+  spotter sees draws as fog to a player on low ground, also next to its own units; the view
+  decides how that looks.
+- **Cost.** One byte read per cell walked, only for a low non-flying viewer on a map with a raised
+  cell. The snapshot copy adds one byte per cell to each `copy_into`.
+
 ## Consequences
 - High ground becomes a real tactic (sight, chokes at ramps), with no new number to balance at
   first.
