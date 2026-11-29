@@ -821,6 +821,17 @@ and KRITISK.**
   (0.45 to 0.75) is met by the neutral albedos instead (lighter than the SVG palette's mid tones,
   because the render's light, not a ramp, makes the top faces).
 
+**Implementation note (P644c, 2026-11-29): Michael's approval and the `anim` frames.**
+- **Approved.** Michael approved P644c's same-scene sheet (`claude/p644c-shots`,
+  `docs/proof/p644c/`) on 2026-11-29: `fossil_airfield`, `fossil_space` with its 16 lift frames and
+  `fossil_strike` with its 4 derrick frames, under option A's team area (the gate of P644b's note:
+  airfield 16.3 % against 17.0 %, space 12.7 % against 15.7 %, strike 12.7 % against 16.5 %).
+- **The `anim` element** is the `ArtModel`'s own (`frame_prims(&"anim", f)`), one PNG per pose frame
+  (`<id>_anim_f<N>.png`) on the sheet's `anim` canvas, drawn alone as the generator draws it over
+  the body; detail parts do not follow its poses. The shadow casts the body with the element at rest
+  (`shadow_prims`).
+- KRITISK 37.9 / 25.0 / 46.7 %; frames at most 118 KB; 32 px spread on each kit terrain 109 to 130.
+
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
   - The manifest and budgets (§5, §7).
