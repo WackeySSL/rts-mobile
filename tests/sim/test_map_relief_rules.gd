@@ -76,25 +76,37 @@ func test_those_terrains_are_fine_on_low_cells_and_woods_and_houses_on_high_grou
 	assert_array(_problems(Maps.put(Maps.grass(), 2, 2, "^"), Maps.plateau())).is_empty()
 
 
-func test_a_ramp_must_be_two_to_four_across() -> void:
+func test_a_ramp_must_be_two_to_eight_across() -> void:
 	var narrow: Array[String] = Maps.plateau()
 	narrow[6] = "11111r111111"
 	narrow[7] = "11111r111111"
 	assert_array(_problems(Maps.grass(), narrow)).is_equal(
-		["ramp at column 5 row 6 is 1 across, expected 2 to 4"]
+		["ramp at column 5 row 6 is 1 across, expected 2 to 8"]
 	)
-	var wide: Array[String] = Maps.plateau()
-	wide[6] = "1111rrrrr111"
-	wide[7] = "1111rrrrr111"
-	assert_array(_problems(Maps.grass(), wide)).is_equal(
-		["ramp at column 4 row 6 is 5 across, expected 2 to 4"]
+	var wide: Array[String] = _wide(9)
+	assert_array(_problems(Maps.grass(14, 12), wide)).is_equal(
+		["ramp at column 2 row 6 is 9 across, expected 2 to 8"]
 	)
-	for across: int in [2, 4]:
-		var fine: Array[String] = Maps.plateau()
-		var line: String = "1111" + "r".repeat(across) + "1".repeat(8 - across)
-		fine[6] = line
-		fine[7] = line
-		assert_array(_problems(Maps.grass(), fine)).override_failure_message(str(across)).is_empty()
+	for across: int in [2, 4, 5, 6, 7, 8]:
+		var fine: Array[String] = _wide(across)
+		(
+			assert_array(_problems(Maps.grass(14, 12), fine))
+			. override_failure_message(str(across))
+			. is_empty()
+		)
+
+
+## The plateau of 14 columns with a ramp `across` wide in its south edge, from column 2.
+func _wide(across: int) -> Array[String]:
+	var out: Array[String] = []
+	var line: String = "11" + "r".repeat(across) + "1".repeat(12 - across)
+	for _y: int in 6:
+		out.append("1".repeat(14))
+	out.append(line)
+	out.append(line)
+	for _y: int in 4:
+		out.append("0".repeat(14))
+	return out
 
 
 func test_a_ramp_must_be_one_or_two_long() -> void:
@@ -114,7 +126,10 @@ func test_a_ramp_along_the_x_axis_is_judged_by_its_rows_across_and_columns_long(
 	var wide: Array[String] = Maps.plateau()
 	wide[6] = "1111rrrrr111"
 	wide[7] = "1111rrrrr111"
-	assert_array(_problems(Maps.grass(), Maps.transpose(wide))).is_equal(
+	var rules: RulesDef = RulesDef.new()
+	rules.ramp_width_max = 4
+	var sideways: MapDef = Maps.map(Maps.grass(), Maps.transpose(wide))
+	assert_array(sideways.validate(rules)).is_equal(
 		["ramp at column 6 row 4 is 5 across, expected 2 to 4"]
 	)
 	var long: Array[String] = Maps.plateau()
@@ -134,7 +149,7 @@ func test_the_ramp_numbers_come_from_the_rules() -> void:
 	rules = RulesDef.new()
 	rules.ramp_width_min = 4
 	assert_array(map.validate(rules)).is_equal(
-		["ramp at column 5 row 6 is 3 across, expected 4 to 4"]
+		["ramp at column 5 row 6 is 3 across, expected 4 to 8"]
 	)
 	rules = RulesDef.new()
 	rules.ramp_length_max = 1
@@ -146,7 +161,7 @@ func test_the_ramp_numbers_come_from_the_rules() -> void:
 
 func test_a_ramp_must_fill_its_rectangle() -> void:
 	var bent: Array[String] = Maps.plateau()
-	bent[7] = "11111rr11111"
+	bent[7] = "111111r11111"
 	assert_array(_problems(Maps.grass(), bent)).is_equal(
 		["ramp at column 5 row 6 is not a filled rectangle"]
 	)

@@ -114,5 +114,8 @@ extends Resource
 ## cells across and 1 to `ramp_length_max` cells long (MapRelief.validate).
 @export var ramp_clearance_tiles: int = 1
 @export var ramp_width_min: int = 2
-@export var ramp_width_max: int = 4
+@export var ramp_width_max: int = 8
 @export var ramp_length_max: int = 2
+## A corner ramp (ADR 0055 amendment R2) is `ramp_corner_depth_min` to `ramp_length_max` cells deep;
+## each of its arms is `maxi(ramp_width_min, depth + 1)` to `ramp_width_max` long.
+@export var ramp_corner_depth_min: int = 2

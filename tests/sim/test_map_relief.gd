@@ -98,11 +98,13 @@ func test_a_ramp_climbs_towards_its_high_side_in_all_four_directions() -> void:
 	]
 	for case: Array in cases:
 		var list: PackedInt32Array = _ramps_of(case[0])
-		assert_int(list.size()).override_failure_message(str(case[1])).is_equal(6)
+		assert_int(list.size()).override_failure_message(str(case[1])).is_equal(
+			MapRelief.RAMP_STRIDE
+		)
 		var box: Array[int] = [list[0], list[1], list[2], list[3]]
 		assert_array(box).override_failure_message(str(case[1])).is_equal(case[2])
-		assert_array([list[4], list[5]]).override_failure_message(str(case[1])).is_equal(
-			[case[1], 1]
+		assert_array([list[4], list[5], list[6]]).override_failure_message(str(case[1])).is_equal(
+			[case[1], MapRelief.SHAPE_STRAIGHT, 2]
 		)
 
 
@@ -110,12 +112,21 @@ func test_a_ramp_with_two_readings_has_no_direction_and_ramps_come_in_row_order(
 	# A 2 x 2 ramp with a high north side over a low south side, and a high east side over a low
 	# west side: both readings fit, so the direction is none.
 	var list: PackedInt32Array = _ramps_of(["0110", "0rr1", "0rr1", "0000"])
-	assert_array([list[2], list[3], list[4], list[5]]).is_equal([2, 2, MapRelief.DIR_NONE, 1])
+	assert_array([list[2], list[3], list[4], list[5], list[6]]).is_equal(
+		[2, 2, MapRelief.DIR_NONE, MapRelief.SHAPE_STRAIGHT, 0]
+	)
 	var pair: PackedInt32Array = _ramps_of(["11111111", "1r11111r", "1r11111r", "00000000"])
-	assert_int(pair.size()).is_equal(12)
-	assert_array([pair[0], pair[1], pair[6], pair[7]]).is_equal([1, 1, 7, 1])
+	assert_int(pair.size()).is_equal(2 * MapRelief.RAMP_STRIDE)
+	assert_array([pair[0], pair[1], pair[7], pair[8]]).is_equal([1, 1, 7, 1])
 
 
 func test_a_ramp_that_is_not_a_filled_rectangle_has_no_direction() -> void:
-	var list: PackedInt32Array = _ramps_of(["11111", "1rr11", "1r111", "00000"])
-	assert_array([list[2], list[3], list[4], list[5]]).is_equal([2, 2, MapRelief.DIR_NONE, 0])
+	var list: PackedInt32Array = _ramps_of(["11111", "1rr11", "11rr1", "00000"])
+	assert_array([list[2], list[3], list[4], list[5], list[6]]).is_equal(
+		[3, 2, MapRelief.DIR_NONE, MapRelief.SHAPE_NONE, 0]
+	)
+	# A box minus one corner is a corner, even where its notch is not cut into a plateau.
+	var bent: PackedInt32Array = _ramps_of(["11111", "1rr11", "1r111", "00000"])
+	assert_array([bent[2], bent[3], bent[4], bent[5], bent[6]]).is_equal(
+		[2, 2, MapRelief.DIR_NONE, MapRelief.SHAPE_CORNER, 1]
+	)

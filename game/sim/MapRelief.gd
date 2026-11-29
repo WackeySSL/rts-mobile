@@ -28,10 +28,27 @@ const DIR_S: int = 2
 const DIR_W: int = 3
 const _DX: Array[int] = [0, 1, 0, -1]
 const _DY: Array[int] = [-1, 0, 1, 0]
+## A corner ramp's direction (ADR 0055 amendment R2): the way its corner square climbs, towards the
+## notch, as the diagonal step (-1, -1), (+1, -1), (+1, +1) and (-1, +1). `dir` 4 to 7.
+const CORNER_NW: int = 4
+const CORNER_NE: int = 5
+const CORNER_SE: int = 6
+const CORNER_SW: int = 7
+const _CORNER_DX: Array[int] = [-1, 1, 1, -1]
+const _CORNER_DY: Array[int] = [-1, -1, 1, 1]
+## The two arms of each corner, as (the arm that climbs N or S, the arm that climbs E or W).
+const _CORNER_NS: Array[int] = [DIR_N, DIR_N, DIR_S, DIR_S]
+const _CORNER_EW: Array[int] = [DIR_W, DIR_E, DIR_E, DIR_W]
+
+## What a ramp component is: not a ramp shape at all, a rectangle (straight), or an L (corner).
+const SHAPE_NONE: int = 0
+const SHAPE_STRAIGHT: int = 1
+const SHAPE_CORNER: int = 2
 
 ## The ints per ramp in `ramps()`: column and row of the top-left cell, width and height of the
-## bounding box, the direction, and 1 when the component fills its box.
-const RAMP_STRIDE: int = 6
+## bounding box, the direction, the shape and the depth (the cells climbed: a straight ramp's
+## length, a corner's equal band thickness D; 0 when there is none).
+const RAMP_STRIDE: int = 7
 
 ## The terrains that may stand only on a LOW cell (ADR 0055 section 2), by id.
 const LOW_ONLY: Array[StringName] = [&"rock", &"water", &"ore", &"bridge"]
@@ -74,9 +91,12 @@ static func derive(levels_in: PackedByteArray, cols: int, rows: int) -> PackedBy
 
 
 ## Every 4-connected group of RAMP cells in `levels_in`, in row-major order of its first cell, as
-## `RAMP_STRIDE` ints each (see there). The direction is the side of the bounding box whose
-## neighbours are all HIGH while the opposite side's are all LOW; DIR_NONE for a component that is
-## not a filled rectangle or has no such single side (a 2 x 2 ramp with two readings, say).
+## `RAMP_STRIDE` ints each (see there). A rectangle is SHAPE_STRAIGHT; its direction is the side of
+## the box whose neighbours are all HIGH while the opposite side's are all LOW, DIR_NONE when no
+## single side fits (a 2 x 2 ramp with two readings, say). A box minus one corner rectangle (the
+## notch) is SHAPE_CORNER; its direction is CORNER_NW to CORNER_SW when the notch is all HIGH and
+## the cells beyond its two outer sides and the outer corner are LOW, DIR_NONE otherwise; its depth
+## is the thickness of its two bands when they are equal, else 0. Any other group is SHAPE_NONE.
 @warning_ignore("integer_division")
 static func ramps(levels_in: PackedByteArray, cols: int, rows: int) -> PackedInt32Array:
 	var out: PackedInt32Array = PackedInt32Array()
@@ -114,16 +134,120 @@ static func ramps(levels_in: PackedByteArray, cols: int, rows: int) -> PackedInt
 					stack.append(next)
 		var width: int = max_x - min_x + 1
 		var height: int = max_y - min_y + 1
-		var filled: bool = width * height == count
+		var kind: int = SHAPE_NONE
+		var dir: int = DIR_NONE
+		var depth: int = 0
+		if width * height == count:
+			kind = SHAPE_STRAIGHT
+			dir = _direction(levels_in, cols, rows, min_x, min_y, width, height)
+			if dir != DIR_NONE:
+				depth = height if dir % 2 == 0 else width
+		else:
+			var notch: Vector2i = _notch(levels_in, cols, min_x, min_y, width, height, count)
+			if notch.x > 0:
+				kind = SHAPE_CORNER
+				dir = _corner_direction(levels_in, cols, rows, min_x, min_y, width, height, notch)
+				if width - notch.x == height - notch.y:
+					depth = width - notch.x
 		out.append(min_x)
 		out.append(min_y)
 		out.append(width)
 		out.append(height)
-		out.append(
-			_direction(levels_in, cols, rows, min_x, min_y, width, height) if filled else DIR_NONE
-		)
-		out.append(1 if filled else 0)
+		out.append(dir)
+		out.append(kind)
+		out.append(depth)
 	return out
+
+
+## The two arm directions of a corner ramp direction (`CORNER_NW` to `CORNER_SW`) as a Vector2i:
+## x is the arm that climbs N or S, y the arm that climbs E or W (`CORNER_NW` -> N and W). Both are
+## DIR_NONE for any other value.
+static func corner_arms(corner: int) -> Vector2i:
+	if corner < CORNER_NW or corner > CORNER_SW:
+		return Vector2i(DIR_NONE, DIR_NONE)
+	return Vector2i(_CORNER_NS[corner - CORNER_NW], _CORNER_EW[corner - CORNER_NW])
+
+
+## The size (columns, rows) of the notch when the component is its box minus exactly one corner
+## rectangle, else (0, 0). The box's corners say which: one is not RAMP, the other three are.
+static func _notch(
+	levels_in: PackedByteArray, cols: int, x0: int, y0: int, w: int, h: int, count: int
+) -> Vector2i:
+	var found: int = -1
+	for corner: int in 4:
+		var x: int = x0 if _CORNER_DX[corner] < 0 else x0 + w - 1
+		var y: int = y0 if _CORNER_DY[corner] < 0 else y0 + h - 1
+		if levels_in[y * cols + x] != RAMP:
+			if found != -1:
+				return Vector2i.ZERO
+			found = corner
+	if found == -1:
+		return Vector2i.ZERO
+	var step_x: int = 1 if _CORNER_DX[found] < 0 else -1
+	var step_y: int = 1 if _CORNER_DY[found] < 0 else -1
+	var from_x: int = x0 if step_x > 0 else x0 + w - 1
+	var from_y: int = y0 if step_y > 0 else y0 + h - 1
+	var nw: int = 0
+	while nw < w and levels_in[from_y * cols + from_x + nw * step_x] != RAMP:
+		nw += 1
+	var nh: int = 0
+	while nh < h and levels_in[(from_y + nh * step_y) * cols + from_x] != RAMP:
+		nh += 1
+	if nw >= w or nh >= h or count != w * h - nw * nh:
+		return Vector2i.ZERO
+	# Every cell of the box is RAMP outside the notch and not inside it.
+	for dy: int in h:
+		for dx: int in w:
+			var inside: bool = absi(x0 + dx - from_x) < nw and absi(y0 + dy - from_y) < nh
+			if (levels_in[(y0 + dy) * cols + x0 + dx] == RAMP) == inside:
+				return Vector2i.ZERO
+	return Vector2i(nw, nh)
+
+
+## The corner direction of an L component, DIR_NONE unless its notch is all HIGH and the cells just
+## beyond the box on its two outer sides and the cell diagonally beyond the outer corner are inside
+## the map and LOW (ADR 0055 amendment R3 check 2).
+static func _corner_direction(
+	levels_in: PackedByteArray,
+	cols: int,
+	rows: int,
+	x0: int,
+	y0: int,
+	w: int,
+	h: int,
+	notch: Vector2i
+) -> int:
+	var found: int = DIR_NONE
+	for corner: int in 4:
+		var sx: int = _CORNER_DX[corner]
+		var sy: int = _CORNER_DY[corner]
+		var x: int = x0 if sx < 0 else x0 + w - 1
+		var y: int = y0 if sy < 0 else y0 + h - 1
+		if levels_in[y * cols + x] == RAMP:
+			continue
+		found = CORNER_NW + corner
+		for dy: int in notch.y:
+			for dx: int in notch.x:
+				if levels_in[(y - dy * sy) * cols + x - dx * sx] != HIGH:
+					return DIR_NONE
+		# The outer sides: the column just beyond the box on the notch's opposite side, and the row.
+		var out_x: int = x0 + w if sx < 0 else x0 - 1
+		var out_y: int = y0 + h if sy < 0 else y0 - 1
+		for i: int in h:
+			if not _is_level(levels_in, cols, rows, out_x, y0 + i, LOW):
+				return DIR_NONE
+		for i: int in w:
+			if not _is_level(levels_in, cols, rows, x0 + i, out_y, LOW):
+				return DIR_NONE
+		if not _is_level(levels_in, cols, rows, out_x, out_y, LOW):
+			return DIR_NONE
+	return found
+
+
+static func _is_level(
+	levels_in: PackedByteArray, cols: int, rows: int, x: int, y: int, level: int
+) -> bool:
+	return x >= 0 and y >= 0 and x < cols and y < rows and levels_in[y * cols + x] == level
 
 
 ## The one direction whose high side (the cells beyond the box, across its width) is all HIGH and
@@ -170,9 +294,11 @@ static func _side_is(
 ## caller (`MapDef.validate`) has checked the rows and the terrain set. `rules` gives the ramp
 ## width and length (null = RulesDef's defaults); `starts` are the cells of building footprints for
 ## the ring 1 rule. In order: the symmetry; the layer's size and characters (any of these ends the
-## list); a LOW-only terrain on a raised cell; each ramp (rectangle, one high and one low side, 2 to
-## 4 across, at most 2 long, on open ground, with walkable high ground at its top); a walkable high
-## component with no ramp; a diagonal pinch; an ore or start cell in ring 1 behind a raised cell.
+## list); a LOW-only terrain on a raised cell; each ramp (a rectangle with one high and one low
+## side, 2 to 8 across and at most 2 long, or a corner L cut into a plateau, equally deep within the
+## rules with arms 3 to 8 long; on open ground, with walkable high ground at its top); a walkable
+## high component with no ramp; a diagonal pinch; an ore or start cell in ring 1 behind a raised
+## cell.
 static func problems(map: MapDef, rules: RulesDef, starts: PackedInt32Array) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	if map.symmetry != SYM_HALF_TURN and map.symmetry != SYM_TRANSPOSE:
@@ -258,34 +384,66 @@ static func _ramp_problems(
 		var w: int = list[i * RAMP_STRIDE + 2]
 		var h: int = list[i * RAMP_STRIDE + 3]
 		var dir: int = list[i * RAMP_STRIDE + 4]
+		var kind: int = list[i * RAMP_STRIDE + 5]
+		var depth: int = list[i * RAMP_STRIDE + 6]
 		var tag: String = "ramp at column %d row %d" % [x0, y0]  # alloc-ok
-		if list[i * RAMP_STRIDE + 5] == 0:
+		if kind == SHAPE_NONE:
 			out.append("%s is not a filled rectangle" % tag)  # alloc-ok
 			continue
 		if dir == DIR_NONE:
-			out.append("%s has no single high side opposite a low side" % tag)  # alloc-ok
+			if kind == SHAPE_CORNER:
+				out.append("%s is a corner that is not cut into a plateau" % tag)  # alloc-ok
+			else:
+				out.append("%s has no single high side opposite a low side" % tag)  # alloc-ok
 			continue
-		var across: int = w if dir % 2 == 0 else h
-		var length: int = h if dir % 2 == 0 else w
-		if across < rule.ramp_width_min or across > rule.ramp_width_max:
-			var span: String = "%d to %d" % [rule.ramp_width_min, rule.ramp_width_max]  # alloc-ok
-			out.append("%s is %d across, expected %s" % [tag, across, span])  # alloc-ok
-		if length > rule.ramp_length_max:
-			var limit: int = rule.ramp_length_max
-			out.append("%s is %d long, expected at most %d" % [tag, length, limit])  # alloc-ok
-		if _ramp_blocked(at, size, x0, y0, w, h):
+		if kind == SHAPE_CORNER:
+			var corner: PackedStringArray = _corner_problems(tag, w, h, depth, rule)
+			out.append_array(corner)
+			if depth == 0:
+				continue
+		else:
+			var across: int = w if dir % 2 == 0 else h
+			if across < rule.ramp_width_min or across > rule.ramp_width_max:
+				var span: String = "%d to %d" % [rule.ramp_width_min, rule.ramp_width_max]  # alloc-ok
+				out.append("%s is %d across, expected %s" % [tag, across, span])  # alloc-ok
+			if depth > rule.ramp_length_max:
+				var limit: int = rule.ramp_length_max
+				out.append("%s is %d long, expected at most %d" % [tag, depth, limit])  # alloc-ok
+		if _ramp_blocked(low, at, size, x0, y0, w, h):
 			out.append("%s is on blocked ground" % tag)  # alloc-ok
-		elif not _top_is_walkable(top, at, size, x0, y0, w, h, dir):
+		elif not _top_is_walkable(top, at, size, x0, y0, w, h, dir, depth):
 			out.append("%s has no walkable high ground at its top" % tag)  # alloc-ok
 	return out
 
 
-## Whether any cell of the box costs 0 for any ground class.
+## The depth and arm length problems of a corner (ADR 0055 amendment R3 check 3). `depth` is 0
+## when the two bands differ. The arms are the box's width and height, the corner square included.
+static func _corner_problems(
+	tag: String, w: int, h: int, depth: int, rule: RulesDef
+) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	if depth == 0:
+		out.append("%s is a corner whose two bands differ in depth" % tag)  # alloc-ok
+		return out
+	if depth < rule.ramp_corner_depth_min or depth > rule.ramp_length_max:
+		var span: String = "%d to %d" % [rule.ramp_corner_depth_min, rule.ramp_length_max]  # alloc-ok
+		out.append("%s is a corner %d deep, expected %s" % [tag, depth, span])  # alloc-ok
+	var shortest: int = maxi(rule.ramp_width_min, depth + 1)
+	for arm: int in [w, h]:
+		if arm < shortest or arm > rule.ramp_width_max:
+			var span: String = "%d to %d" % [shortest, rule.ramp_width_max]  # alloc-ok
+			out.append("%s has a corner arm %d long, expected %s" % [tag, arm, span])  # alloc-ok
+	return out
+
+
+## Whether any RAMP cell of the box costs 0 for any ground class (a corner's notch is a plateau).
 static func _ramp_blocked(
-	at: Array[TerrainDef], size: Vector2i, x0: int, y0: int, w: int, h: int
+	low: PackedByteArray, at: Array[TerrainDef], size: Vector2i, x0: int, y0: int, w: int, h: int
 ) -> bool:
 	for y: int in range(y0, y0 + h):
 		for x: int in range(x0, x0 + w):
+			if low[y * size.x + x] != RAMP:
+				continue
 			for cost: int in at[y * size.x + x].cost:
 				if cost == 0:
 					return true
@@ -293,6 +451,7 @@ static func _ramp_blocked(
 
 
 ## Whether a cell just beyond the high side of the box is HIGH (not CLIFF) and walkable on foot.
+## A corner's top is the one notch cell diagonally next to its inner corner (ADR 0055 amendment R3).
 static func _top_is_walkable(
 	top: PackedByteArray,
 	at: Array[TerrainDef],
@@ -301,8 +460,11 @@ static func _top_is_walkable(
 	y0: int,
 	w: int,
 	h: int,
-	dir: int
+	dir: int,
+	depth: int
 ) -> bool:
+	if dir >= CORNER_NW:
+		return _corner_top_is_walkable(top, at, size, x0, y0, w, h, dir, depth)
 	var vertical: bool = dir % 2 == 0
 	for i: int in w if vertical else h:
 		var x: int = x0 + (i if vertical else (w if dir == DIR_E else -1))
@@ -311,6 +473,26 @@ static func _top_is_walkable(
 		if top[cell] == HIGH and at[cell].cost[_FOOT] > 0:
 			return true
 	return false
+
+
+## The top cell T of a corner of depth `depth`: the notch cell next to the corner square's inner
+## cell, HIGH (not CLIFF) after `derive` and walkable on foot (ADR 0055 amendment R3 check 4).
+static func _corner_top_is_walkable(
+	top: PackedByteArray,
+	at: Array[TerrainDef],
+	size: Vector2i,
+	x0: int,
+	y0: int,
+	w: int,
+	h: int,
+	dir: int,
+	depth: int
+) -> bool:
+	var corner: int = dir - CORNER_NW
+	var x: int = x0 + w - depth - 1 if _CORNER_DX[corner] < 0 else x0 + depth
+	var y: int = y0 + h - depth - 1 if _CORNER_DY[corner] < 0 else y0 + depth
+	var cell: int = y * size.x + x
+	return top[cell] == HIGH and at[cell].cost[_FOOT] > 0
 
 
 ## Every group of walkable HIGH cells (4-connected, not CLIFF, foot cost above 0) must have a cell

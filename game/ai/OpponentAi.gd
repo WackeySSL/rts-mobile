@@ -89,6 +89,7 @@ func think(view: PlayerView, out: Array[Command]) -> void:
 	work = 1
 	memory.commands_left = commands_per_think_max
 	memory.unit_cap = view.unit_cap
+	_take_relief(view)
 	last_slot = slot_of(view.tick)
 	slot_thinks[last_slot] += 1
 	match last_slot:
@@ -107,6 +108,21 @@ func think(view: PlayerView, out: Array[Command]) -> void:
 		sent = commands_per_think_max
 	commands += sent
 	work_max = maxi(work_max, work)
+
+
+## Once, at the first think that sees an own Headquarters: the static relief facts of the map, with
+## the ground distance from the lowest-id Headquarters' centre tile (ADR 0055 section 11). A flat
+## map gets inactive facts, which no manager reads.
+func _take_relief(view: PlayerView) -> void:
+	if memory.relief != null or intel == null:
+		return
+	var hq: int = view.type_index_of(intel.hq_type)
+	for row: int in view.own_rows:
+		if view.row_type(row) != hq:
+			continue
+		var at: Vector2i = view.row_pos(row) / PlayerView.MILLI_PER_TILE
+		memory.relief = view.relief_facts(at.y * view.map_cols + at.x)
+		return
 
 
 ## Slot 0: P176 adds `AiEconomy`, P178 `AiProduction`, then the economy's mend (P274).
