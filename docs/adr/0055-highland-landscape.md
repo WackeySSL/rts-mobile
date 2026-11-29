@@ -647,6 +647,39 @@ Settled while building the sight rule; §4 stands, these make it exact.
   takes 468 rows (132 images), the cross-faction page about 3,224 of 3,584.
 - **Fog:** the plateau mask bytes follow the three states like rock's (0 hidden, 255 lit or dim).
 
+### Implementation notes (P686b, 2026-11-29)
+Ramps drawn in the sorted world (§8, the amendment's R5 and R6); `RampKit` holds the piece tables.
+- **Straight cells** take `rock/ramp/<way>_<span>_<col>` (way: N ne, E se, S sw, W nw). The span is
+  low or high by the row along the axis (`k*2 < length` is low), whole for a one-cell ramp. The cheek
+  goes on the max lateral end for low and the min lateral end for high and whole (P688's cheek
+  notes): at most two cheeks a ramp, one per span row.
+- **Corner square:** `rock/ramp_corner/<climb>_<part>` by position, u and v the cells from the outer
+  edge along the N/S and E/W arm (outer u=0,v=0; inner both above 0; side u=0,v>0 named by the N/S
+  arm, ne or sw; side u>0,v=0 by the E/W arm, se or nw). An **arm cell** takes the arm's straight key,
+  its span by k along the arm and the arm's depth across its own axis; a cheek only where its lateral
+  coordinate is the box's far end, never on the corner square's side.
+- **Fallback:** a missing piece draws the arm's plain straight piece of the cell's band (the N/S arm
+  for a square cell) and counts one (`WallLayer.ramp_fallbacks()`); a depth other than 2 wants `&""`
+  and falls back; with no plain piece either the cell draws nothing and still counts. The deliberate
+  se/sw `whole_plain` gap draws nothing and is not counted. The standard kit has no corner art yet,
+  so the sandbox counts 16 (one per corner-square cell) until P688c.
+- **Draw and mask:** ramp cells are `DRAWN_RAMP` 4, drawn at the ground centre with no lift (the rise
+  is inside the piece), with the three fog states; `_set_state` writes no silhouette mask for them
+  (A7: ramps are not in the raised mask). A ramp the view does not lift (`ramp_index` -1) draws
+  nothing. `GroundLayer` still draws each cell's flat tile under ramps and plateaus.
+- **Ramp index:** `_ramp_index` sits beside `_ramps`, rebuilt only on a new match or a changed height
+  layer; `ramp_index()` hands it out as `by_cell`. P687's `ReliefField` is set in the same rebuild.
+- **Band:** `WallKit.relief_keys` adds rock's `ramp` and `ramp_corner` pieces the kit has. The
+  standard band is 468 rows without ramps and 608 with the 22 straight pieces (608 + 2756 = 3364 on
+  the cross-faction page). **R5-sized corner pieces (128x104 and 128x136, 16 keys) make the band 716
+  rows, over today's 640 cap** (R5's estimate of about 612 left out the lifted base and blend pieces
+  already in the band; tallest-first packing is near the area bound). P689b raises the cap to 768
+  with its page-fit test; P688c keeps its corner canvases trimmed, and the props of P689b are
+  measured against the same 768. Test fixtures use 16x16 corner images; `WallKit.origin` for R5's
+  sizes is pinned separately.
+- **Sandbox:** `walls_sandbox` is 32x38: plateau A a 3-wide ramp climbing N, B a 3-across ramp
+  climbing W, C an 8-wide climbing S and a 2-wide climbing E, D corners n, e, w and s.
+
 ### Implementation notes (P687, 2026-11-29)
 Objects on relief in the view (§9). On a map without relief every lift is 0 and every view suite is
 unchanged.
