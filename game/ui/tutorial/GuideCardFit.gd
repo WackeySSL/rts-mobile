@@ -3,6 +3,8 @@ extends RefCounted
 ## The coach mark's card: its node tree and how it is sized (ADR 0048 sections 1 and 2). `build`
 ## makes the tree once; `fit` gives it a width and the height its wrapped text needs, on each
 ## layout. `CoachMark` keeps what changes (the dock, the tab, the modal); the parts stand here.
+## Its own texts go through `TranslationServer.translate`: this is a RefCounted, not a Control, so
+## the text is set already translated and the measure (`CoachButtonWidth`) reads the shown words.
 
 const BUTTON_GAP_DP: float = 12.0  ## Between Skip and Next: a slip must not end the lesson.
 const TAB_CLEAR_DP: float = 8.0  ## The least between the tab's rect and a card button's.
@@ -41,7 +43,9 @@ func build(variation: StringName) -> void:
 	hint = Label.new()
 	hint.name = "Hint"
 	hint.theme_type_variation = &"PauseMuted"
-	hint.text = tr("Stuck? Try what the card says, or leave from the menu.")
+	hint.text = TranslationServer.translate(
+		"Stuck? Try what the card says, or leave from the menu."
+	)
 	head = HBoxContainer.new()
 	head.name = "Head"
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -58,7 +62,9 @@ func build(variation: StringName) -> void:
 	main = BoxContainer.new()
 	main.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(main)
-	scroll = TouchScroll.new()
+	var prompt_scroll: TouchScroll = TouchScroll.new()
+	prompt_scroll.above_modals = true  # The card is drawn above every modal, whatever the tree order.
+	scroll = prompt_scroll
 	scroll.name = "PromptScroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER  # A drag scrolls.
@@ -107,7 +113,7 @@ func _pad(node_name: String) -> Control:
 func _button(node_name: String, text: String, variation: StringName) -> Button:
 	var button: Button = Button.new()
 	button.name = node_name
-	button.text = tr(text)
+	button.text = TranslationServer.translate(text)
 	button.theme_type_variation = variation
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_filter = Control.MOUSE_FILTER_STOP

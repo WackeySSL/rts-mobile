@@ -137,15 +137,15 @@ func _make_tile_set(keys: Array, cell: Vector2i) -> void:
 
 
 ## The kit pieces of the terrains in `ids` (base variants, the blends of the terrains that have
-## them, the shores, the foam of a cliff's foot), as one page of 128 x 64 tiles. A piece that does
-## not load or is not 128 wide is left out, and a terrain missing a base variant is left to the SVG
-## diamonds.
+## them, the shores, the foam of a cliff's foot, the roads a look's decor lays), as one page of
+## 128 x 64 tiles. A piece that does not load or is not 128 wide is left out, and a terrain
+## missing a base variant is left to the SVG diamonds.
 func _build_kit(kit: TerrainKitDef, ids: Array[StringName]) -> void:
 	var images: Dictionary[StringName, Image] = {}
 	for id: StringName in ids:
 		for kind: StringName in kit.kinds.get(id, PackedStringArray()):
 			var listed_kinds: Array[StringName] = [
-				TerrainKit.BASE, TerrainKit.BLEND, TerrainKit.SHORE, WallKit.FOAM
+				TerrainKit.BASE, TerrainKit.BLEND, TerrainKit.SHORE, WallKit.FOAM, TerrainKit.ROAD
 			]
 			if not listed_kinds.has(kind):
 				continue

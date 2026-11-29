@@ -38,6 +38,7 @@ var _finish: Callable = Callable()
 
 
 func _ready() -> void:
+	add_to_group(TouchScroll.MODAL_GROUP)
 	MenuText.register()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_blocker = Control.new()
