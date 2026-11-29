@@ -24,6 +24,10 @@ extends RefCounted
 ## `_covered` or `FogGrid.stamp` edits both and passes the kernel's tests. `begin`, the unstamp of
 ## World.remove_dead and the initial stamp of World.prepare stay GDScript and call `FogGrid.stamp`
 ## themselves, which is why that function stays the reference.
+##
+## Sight rule (ADR 0055 section 4, P682): `FogGrid.stamp` skips the HIGH and CLIFF cells of a disc
+## whose viewer stands on low ground and does not fly. The count of cells this phase adds to
+## stats[FOG_CELLS] is the cells the stamps walk, skipped ones included, so `_covered` is unchanged.
 
 
 ## Empties the dirty list of every player whose turn it is this tick. Sim.step calls it before
@@ -112,7 +116,8 @@ static func run(world: World) -> void:
 
 
 ## The cells of a mask centred on `cell` that lie in the map: what FogGrid.stamp walks. `radius` is
-## the mask's, `first` its `mask_start` plus the radius, and `half` is `FogGrid.mask_half`.
+## the mask's, `first` its `mask_start` plus the radius, and `half` is
+## `FogGrid.mask_half`. The sight rule's skipped cells count here: they are walked.
 @warning_ignore("integer_division")
 static func _covered(
 	cell: int, width: int, map_rows: int, radius: int, first: int, half: PackedInt32Array

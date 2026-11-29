@@ -31,7 +31,7 @@ func target(view: PlayerView, memory: AiMemory, home: Vector2i, intel: AiIntel) 
 	var side: int = intel.sector_side
 	if hold_ticks <= 0 or home.x < 0 or side < 1:
 		return Vector2i(-1, -1)
-	var mirror: Vector2i = AiMemory.mirror(home, view.map_cols, view.map_rows)
+	var mirror: Vector2i = AiMemory.mirror(home, view.map_cols, view.map_rows, view.map_symmetry)
 	if not view.is_explored(mirror.y * view.map_cols + mirror.x):
 		return Vector2i(-1, -1)
 	var marching: bool = (

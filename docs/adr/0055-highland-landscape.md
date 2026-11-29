@@ -497,6 +497,111 @@ Settled while building the sim data; the sections above stand, these make them e
   blocked) are appended to the standard set. The ground layer counts only the terrains a map uses
   when it decides whether the kit covers it, so the new ids need no art until a map uses them.
 
+### Implementation notes (P685, 2026-11-29)
+- **Ramp taps are solved exactly**, per ramp in closed form (`ground_to_px(g) - lift(g) = p`,
+  float math in the view, rounded to milli-tiles), not by two fixed-point steps: those only halve
+  the error each time.
+- **A one-cell ramp that climbs towards the camera (south or east) is a fold**: a line of ground
+  points projects to one pixel. Its tap returns the point at half the rise (16 px). The generator's
+  2-long ramps avoid it (question 2).
+- **A ramp in front of a raised cell wins the tap** (the larger col + row). A tap on a `HIGH`
+  cell's face falls back to the cell centre.
+- **The raised mask** (`WallCover.cover_bytes`: rock, `HIGH`, `CLIFF`; not ramps) is built even
+  for a look without wall pieces, so plateaus always hide low units; rock then does not. Its bytes
+  are 255 for plateau cells until P686 gives them fog states.
+- `Relief.ramp_list` is built once per match (`WallLayer._sync`); P686 and P687 reuse it. A lifted
+  rig is one with `Relief.lift_px > 0` (P687 hides its silhouette and lifts the ghost).
+### Implementation notes (P693a, 2026-11-29)
+- **Opening and closing use a 3 x 3 kernel**, so a landform left after opening is at least 3 cells
+  thick and closing fills gaps up to 2 wide. That is stricter than "at least 2 cells" in §12; the
+  shape-rule tests of P694 assert at least 3.
+- **Start placement belongs to P694** (features): it places the starts (opposite corners under the
+  transpose) and passes them to `MapDef.validate(rules, starts)`.
+- **Two players only** for now: `MapGen.problems` refuses any other count; §12 does not yet say
+  which symmetry a 3- or 4-player map would use.
+- **The transpose partner (x, y) -> (y, x) needs a square map.** Every size is square (48, 56, 64).
+- **The map seed is 31 bits:** `DetRng.create(map_seed, DetRandom.STREAM_MAPGEN)` masks it, so
+  `MapCode` (P695) caps the seed at 2^31 - 1 rather than let two codes collide.
+- **`MapGen.VERSION` covers code and preset data:** a digest test hashes the comment-free text of
+  `game/sim/mapgen/*.gd`, `MapGenPresetDef.gd` and `data/mapgen/*.tres`; any change fails until
+  the version and its pin move together.
+### Implementation notes (P684, 2026-11-29)
+- **The AI's frame.** `PlayerView.map_symmetry` is the World's. `AiMemory.mirror` takes it: the
+  point mirror on a half turn map, (column, row) to (row, column) on a transpose map (a map that is
+  not square has no transpose and keeps the point mirror). `AiEconomy` gets a reflected frame for
+  the seat whose enemy lies to the west: its canonical offset is transposed and then turned by the
+  inverse turns of its partner (`T R^k = R^-k T`), so the two bases are exact mirror images.
+- **ADR 0033's facing tie rule showed a seat bias and changed** (for transpose maps only). Off the
+  diagonals the rule is equivariant under the transpose. On the anti-diagonal, where the starts
+  lie, the half turn ties are EAST and WEST, but the transpose of EAST is SOUTH. A refinery on a
+  tie at (16, 45) and its transpose earned 6000 and 8000 in 3000 ticks (33 %), and 14000 and 12850
+  at (10, 51) (the fixture's first ore layout). `Buildings.facing` takes the map's symmetry: on a
+  transpose map the second tie, (-, +), is SOUTH, and the same pairs earn 6000 and 6000, and 14000
+  and 14500. Half turn maps
+  keep the rule bit for bit, so no golden moves and no exception number is used. No rule can be
+  equivariant under both symmetries on the anti-diagonal (a half turn adds 2, the transpose maps
+  SOUTH to EAST and WEST to NORTH), hence the parameter. `Buildings.facing` now reads
+  `World.map_symmetry`, which the state hash does not cover: two Worlds that differ only in their
+  symmetry hash equal and can diverge. The symmetry comes with the map, which the scenario and the
+  replay fix, so a replay is unaffected; the generator (P693a) and the map code (P695) must carry
+  it.
+- **Not mirrored by the transpose:** `Repair._spread` and `Carry`'s unload scan shift a ring by the
+  facing in quarter turns, which is exact for a rotation; a transpose reverses the ring's order,
+  so those two orders are not mirror images on a transpose map. Flow-field and separation
+  tie-breaks are fixed in the world frame, so single runs on a transpose map are noisy by seat
+  (the harvest of a refinery off the diagonal differed 6000 to 1500 at (15, 44) with equal
+  facings); the seed sweep (P696) averages it. `AiSearch`'s sector picks and `AiIntel`'s scout
+  order break ties by sector index, a half turn frame, so the search and scout routes of the two
+  seats are not exact mirrors either. None of them changes a building's place.
+
+### Implementation notes (P682, 2026-11-29)
+Settled while building the sight rule; §4 stands, these make it exact.
+- **Where the facts live.** `FogGrid` has no map, so it keeps its own copy of the facts the stamp
+  reads: `height` (the level per cell, from `World.height`), `raised` (the count of `HIGH` and
+  `CLIFF` cells; 0 takes the old path) and `mask_flies` (one byte per mask). `configure` takes the
+  levels as an optional fourth argument (`WorldLoad` passes `world.height`; one that is not
+  `cols * rows` long is a flat map). The flies byte is appended by `add_mask(sight, flies)`, not
+  built in `configure`: the masks are added after it, by `WorldLoad.stamp_fog`, one per type from
+  `type_move_class == AIR`; the pad mask never flies. The kernel reads the three from the FOG
+  helper (`FOG.raised`, `FOG.mask_flies`, `FOG.height` in the checked table), not from the World,
+  so a grid under test carries its own relief. `copy_into` duplicates them for the snapshot.
+- **The rule in one line.** A stamp or unstamp from a viewer cell of height `LOW` whose mask does
+  not fly skips every `HIGH` and `CLIFF` cell of its disc: no count, no `explored` byte, no flip,
+  no dirty entry. The walk and `stats[FOG_CELLS]` (`_covered`, the kernel's `covered`) still count
+  the skipped cells, so the stat is the same on a flat and a relief map (asserted).
+- **Symmetry.** The viewer's cell is the one passed to the stamp, so a restamp (new cell stamped,
+  old cell unstamped) and a death (`Removal`, the stamped cell) each use the cell and mask they
+  stamped with; heights and `mask_flies` never change in a match.
+- **Reveals.** `FogGrid.reveal` (the satellite sweep) adds to every cell, so it already reveals
+  every height; no strike code stamps the fog, so nothing else needed a change.
+- **View (for P685 on).** `FogLayer` and the minimap read `fog.visible`, so a plateau cell that no
+  spotter sees draws as fog to a player on low ground, also next to its own units; the view
+  decides how that looks.
+- **Cost.** One byte read per cell walked, only for a low non-flying viewer on a map with a raised
+  cell. The snapshot copy adds one byte per cell to each `copy_into`.
+
+### Implementation notes (P686, 2026-11-29)
+- **What draws:** `WallLayer` puts every drawn cell in the A4 row nodes: rock as before; with
+  `MapDef.relief` also each `HIGH` cell (its base and blend piece, 32 px up, no face and no rim: its
+  neighbours are never low) and each `CLIFF` cell (crest top of its own terrain, the rock face on a
+  front edge whose neighbour is not raised, the crest rim on each back edge). Ramps count as raised
+  for the faces and draw nothing until P686b. `_solid` (rock, high, cliff, ramp) feeds the face and
+  rim tables, `_drawn` the states. Rock stays drawn by `walls_enabled` alone; `is_wall` is still rock.
+- **Foam** is `GroundLayer`'s `Foam` layer, in the tree only on a map with `relief`: the water cell
+  whose ne or nw neighbour (or only the diagonal n) is `CLIFF`, over its shore piece. `GroundAtlas`
+  puts the four foam pieces on the kit page.
+- **Pieces vary in size.** The band holds each image at its own size; a sprite's offset is
+  `WallKit.origin(key, size)`: a rim has the wall origin, any other piece x at its middle and y 32
+  above its bottom. A key the band lacks draws nothing.
+- **Relief keys** (`WallKit.relief_keys`): crest tops and rims, and base and blend pieces of the
+  plateau terrains (grass, sand, scrub). A look takes them from its own kit only when that kit has
+  all of them, else from the standard kit's (`WallLayer.relief_kit_for`). A look whose kit lacks
+  the rock wall pieces still draws no wall at all, relief included: a gap until a look ships a kit.
+- **Band:** `IsoAtlas.wall_band` packs tallest first (height descending, then the band key), cap
+  `WALL_BAND_ROWS_MAX` 640; over it `build` reports an error and bakes no band. The standard kit
+  takes 468 rows (132 images), the cross-faction page about 3,224 of 3,584.
+- **Fog:** the plateau mask bytes follow the three states like rock's (0 hidden, 255 lit or dim).
+
 ## Consequences
 - High ground becomes a real tactic (sight, chokes at ramps), with no new number to balance at
   first.

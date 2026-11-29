@@ -34,6 +34,45 @@ static func arena(rules: RulesDef = null, members: Dictionary = {}) -> World:
 	return world
 
 
+## The seed-42 perf arena on a relief map (P682, ADR 0055 section 4): the 64 x 64 map cut into
+## blocks of 8 x 8 tiles, those with (block column + block row) % 3 == 1 high, each with a 2 tile
+## ramp cut into the south edge, the cliffs derived as MapRelief.derive does (a cliff costs 0 for
+## every ground class), and the type with index 1 (the rocket squad) a flier, so that the three
+## kinds of viewer (walkers on low ground, walkers on high ground and ramps, fliers) are all there.
+## `rules` as in arena(); `members` are set on the World last.
+@warning_ignore("integer_division")
+static func relief(rules: RulesDef = null, members: Dictionary = {}) -> World:
+	var world: World = arena(rules)
+	var cols: int = world.map_cols
+	var rows: int = world.map_rows
+	var levels: PackedByteArray = PackedByteArray()
+	levels.resize(cols * rows)
+	for y: int in rows:
+		for x: int in cols:
+			var raised: bool = (x / 8 + y / 8) % 3 == 1
+			var ramp: bool = y % 8 == 7 and x % 8 >= 3 and x % 8 <= 4
+			levels[y * cols + x] = (
+				MapRelief.RAMP if raised and ramp else (MapRelief.HIGH if raised else MapRelief.LOW)
+			)
+	world.height = MapRelief.derive(levels, cols, rows)
+	var cells: int = cols * rows
+	for cell: int in cells:
+		if world.height[cell] == MapRelief.CLIFF:
+			for move_class: int in World.GROUND_CLASSES:
+				world.move_cost[move_class * cells + cell] = 0
+	world.type_move_class[1] = World.MoveClass.AIR
+	# arena() returned a prepared World: its fog was sized for a flat map and has its masks, so it is
+	# made again from the new heights and flier, and the rows are stamped into it.
+	world.fog = FogGrid.new()
+	world.fog.configure(cols, rows, world.player_count, world.height)
+	world.fog_cell.fill(-1)
+	WorldLoad.stamp_fog(world)
+	world._map_digest_version = -1
+	for member: StringName in members:
+		world.set(member, members[member])
+	return world
+
+
 ## The controls_test scenario (30 blue tanks and 10 red ones on 48 x 48 tiles) with `match_seed`.
 static func controls(match_seed: int) -> World:
 	var scenario: ScenarioDef = load(CONTROLS_PATH) as ScenarioDef

@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 ## pixel, the byte budget, the page budget and the manifest. The look is Michael's (P659), not
 ## tested.
 
+const Contract: GDScript = preload("res://tests/art/relief_contract.gd")
 const KIT: String = "res://assets/art/terrain/kit.tres"
 const TERRAINS: String = "res://data/terrain/standard.tres"
 const PAGE_WIDTH: int = 4096  ## ADR 0053 section 7: the ground page is at most 512 rows of 4096 px.
@@ -33,7 +34,7 @@ func _image(path: String) -> Image:
 
 
 func _is_wall(item: Array) -> bool:
-	return item[1] in WALL_KINDS
+	return item[1] in WALL_KINDS or item[1] == &"ramp"
 
 
 ## The variant names of `terrain`'s `kind` (`base` or `wall_top`), from the kit's own lists.
@@ -92,7 +93,7 @@ func test_every_mask_of_the_table_has_a_piece_that_exists() -> void:
 	assert_array(kit.masks[&"wall_face"]).is_equal(PackedStringArray(["se", "sw", "s"]))
 	assert_array(kit.masks[&"wall_rim"]).is_equal(PackedStringArray(["ne", "nw", "n", "inner_n"]))
 	assert_array(kit.kinds[&"rock"]).is_equal(
-		PackedStringArray(["base", "wall_top", "wall_face", "wall_rim"])
+		PackedStringArray(["base", "wall_top", "wall_face", "wall_rim", "ramp"])
 	)
 	assert_int(kit.masks[&"shore"].size()).is_equal(12)
 	assert_int(count).is_equal(kit.pieces.size())
@@ -115,14 +116,16 @@ func test_no_png_in_the_kit_folder_is_unlisted() -> void:
 func test_ground_pieces_are_128_x_64_and_wall_pieces_the_128_x_136_canvas() -> void:
 	for item: Array in _all(_kit()):
 		var size: Vector2i = _image(item[3]).get_size()
-		var want: Vector2i = TerrainKitDef.WALL_CANVAS if _is_wall(item) else TerrainKitDef.TILE
+		var want: Vector2i = Contract.size_of(item[0], item[1], String(item[2]))
 		(
 			assert_vector(Vector2(size))
 			. override_failure_message("%s is %s, not %s" % [item[3], size, want])
 			. is_equal(Vector2(want))
 		)
-		if _is_wall(item):
-			assert_str(String(item[0])).is_equal("rock")  # only rock rises: it blocks every move class
+		if item[1] == &"ramp" or item[1] == &"wall_face":
+			assert_str(String(item[0])).is_equal("rock")  # the faces and ramps are rock
+		if _is_wall(item) and item[0] != &"rock":
+			assert_bool(item[0] in Contract.TOPS).is_true()  # a crest of a top terrain
 
 
 func test_the_wall_canvas_is_the_diamond_the_rise_and_the_rim() -> void:
@@ -152,11 +155,15 @@ func test_a_wall_piece_stays_inside_the_prism_and_its_rim() -> void:
 			continue
 		var image: Image = _image(item[3])
 		var most: float = -999.0
+		# A piece cut at the top (a low ramp) is foot-aligned: its rows count from the 136 canvas's foot.
+		var shift: int = 136 - image.get_height() if item[1] == &"ramp" else 0
 		for y: int in image.get_height():
 			for x: int in image.get_width():
 				if image.get_pixel(x, y).a > 0.0:
-					most = maxf(most, _over_prism(x, y))
-					var below: float = float(y) + 0.5 - (136.0 - absf(float(x) + 0.5 - 64.0) * 0.5)
+					most = maxf(most, _over_prism(x, y + shift))
+					var below: float = (
+						float(y + shift) + 0.5 - (136.0 - absf(float(x) + 0.5 - 64.0) * 0.5)
+					)
 					(
 						assert_float(below)
 						. override_failure_message(

@@ -75,6 +75,7 @@ const COPIED: Array[StringName] = [
 	&"terrain",
 	&"move_cost",
 	&"terrain_buildable",
+	&"height",
 	&"ore_cell",
 	&"credits",
 	&"defeated_tick",
@@ -129,7 +130,6 @@ const COPIED: Array[StringName] = [
 ## and `harvester_rows` (ADR 0016: row indexes the sim rebuilds when `rows_version` moves; a view
 ## finds buildings by `type_foot_w` and harvesters by `type_harvest`).
 const NOT_COPIED: Array[StringName] = [
-	&"height",  # P681: the view reads it from P685 on (MatchSnapshot.height).
 	&"ammo",
 	&"carry_mode",
 	&"stance",
@@ -214,6 +214,10 @@ const COPIED_SCALARS: Array[StringName] = [
 	&"mine_count",
 	&"mine_known_cap",
 	&"mine_cap",
+	&"ramp_clearance_tiles",
+	&"ramp_width_min",
+	&"ramp_width_max",
+	&"ramp_length_max",
 ]
 ## The World's Array[StringName] id lists, in no World shape list (ADR 0012's amendment). Each is
 ## copied by duplicate(): a shallow copy of a few immutable StringNames.
@@ -335,6 +339,8 @@ var terrain: PackedByteArray = PackedByteArray()
 var terrain_ids: Array[StringName] = []
 var move_cost: PackedByteArray = PackedByteArray()
 var terrain_buildable: PackedByteArray = PackedByteArray()
+## The height level per cell (ADR 0055 section 1; `MapRelief.LOW` to `CLIFF`), static per match.
+var height: PackedByteArray = PackedByteArray()
 var ore_cell: PackedInt32Array = PackedInt32Array()
 ## An independent copy of the World's fog; it answers every FogGrid read method.
 var fog: FogGrid = FogGrid.new()
@@ -390,6 +396,12 @@ var reveal: PackedInt32Array = PackedInt32Array()
 ## The rule ints Placement.reason reads (RulesDef).
 var build_reach_tiles: int = 0
 var building_cap: int = 0
+## The ramp rule ints (ADR 0055 section 6, RulesDef): the clearance the ghost marks, the widths and
+## the length a ramp has.
+var ramp_clearance_tiles: int = 0
+var ramp_width_min: int = 0
+var ramp_width_max: int = 0
+var ramp_length_max: int = 0
 ## The rule ints the construction UI reads (RulesDef): the refund share of a cancel, in percent, and
 ## how many sites a player builds at once.
 var construct_refund_percent: int = 0
@@ -460,6 +472,8 @@ func placement_input() -> PlacementInput:
 	input.map_rows = map_rows
 	input.terrain = terrain
 	input.terrain_buildable = terrain_buildable
+	input.height = height
+	input.ramp_clearance_tiles = ramp_clearance_tiles
 	input.move_cost = move_cost
 	input.explored = fog.explored
 	input.fog_cells = fog.cells
@@ -532,6 +546,10 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	winner = world.winner
 	build_reach_tiles = world.build_reach_tiles
 	building_cap = world.building_cap
+	ramp_clearance_tiles = world.ramp_clearance_tiles
+	ramp_width_min = world.ramp_width_min
+	ramp_width_max = world.ramp_width_max
+	ramp_length_max = world.ramp_length_max
 	construct_refund_percent = world.construct_refund_percent
 	construction_sites_max = world.construction_sites_max
 	sell_refund_percent = world.sell_refund_percent
@@ -601,6 +619,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	terrain = world.terrain.duplicate()
 	move_cost = world.move_cost.duplicate()
 	terrain_buildable = world.terrain_buildable.duplicate()
+	height = world.height.duplicate()
 	ore_cell = world.ore_cell.duplicate()
 	_capture_players(world)
 	_capture_radar(world)

@@ -11,7 +11,11 @@ extends Resource
 ##   torus    `a` centre, `b` the axis, `radius` (ring), `radius2` (tube), `segs`, `sides`
 ##   solid    `planes` (nx, ny, nz, d) outward, `bevel`
 ##   cliff    a wall face: `a` to `b` the foot, `size.z` tall, `radius` the groove depth,
-##            `radius2` the noise seed (see `BakeShapes.cliff`)
+##            `radius2` the noise seed (see `BakeShapes.cliff`);
+##            `size.y` above 0 is the height at `b`, below 0 a point there (height 0), `size.x`
+##            above 0 turns the face inward; `size.z`, the height at `a`, must be above 0
+##   slope    a sloped quad: `a` centre, `b.x` and `b.y` the way up, `b.z` the climb per tile,
+##            `size.x` and `size.y` across (see `BakeShapes.slope`)
 ##   tongue   the top piece's lip over a face: `a` to `b` the front edge at the top's height,
 ##            `radius2` the seed (the face's; see `BakeShapes.tongue`)
 ##   trim     `a` to `b` on a raised top's back edge, `size.z` the most it reaches past the edge,
@@ -22,7 +26,17 @@ extends Resource
 ## `jitter` of a step from the model's variation seed.
 
 const SHAPES: Array[StringName] = [
-	&"box", &"bar", &"cylinder", &"dome", &"torus", &"solid", &"quad", &"cliff", &"trim", &"tongue"
+	&"box",
+	&"bar",
+	&"cylinder",
+	&"dome",
+	&"torus",
+	&"solid",
+	&"quad",
+	&"cliff",
+	&"trim",
+	&"tongue",
+	&"slope"
 ]
 
 @export var part: StringName = &"hull"  ## The sheet part it belongs to: hull, turret or head.
@@ -46,6 +60,9 @@ const SHAPES: Array[StringName] = [
 ## The highest z the piece reaches, tiles, so a shadow can skip what lies flat on the ground.
 func top() -> float:
 	var above: float = 1.0
+	if shape == &"cliff":  # the crest runs from a.z + size.z to b.z + the height at b
+		var at_b: float = size.z if size.y == 0.0 else maxf(size.y, 0.0)
+		return maxf(a.z + size.z, b.z + at_b)
 	match shape:
 		&"quad":
 			above = 0.0
@@ -57,8 +74,8 @@ func top() -> float:
 			above = radius * (radius2 if radius2 > 0.0 else BakeShapes.DOME_RISE)
 		&"torus":
 			above = radius2
-		&"cliff":
-			above = size.z
+		&"slope":
+			above = maxf(b.z, 0.0) * 0.5
 		&"tongue", &"trim":
 			above = 0.0
 	return a.z + above
@@ -89,7 +106,21 @@ func emit(m: BakeMesh, flip: bool) -> void:
 		&"quad":
 			BakeShapes.quad(m, material, a * s, Vector2(size.x, size.y))
 		&"cliff":
-			BakeShapes.cliff(m, material, a * s, b * s, size.z, radius, int(radius2))
+			BakeShapes.cliff(
+				m,
+				material,
+				a * s,
+				b * s,
+				size.z,
+				radius,
+				int(radius2),
+				-1.0 if size.y == 0.0 else maxf(size.y, 0.0),
+				size.x > 0.0
+			)
+		&"slope":
+			BakeShapes.slope(
+				m, material, a * s, Vector2(b.x, b.y * s.y), b.z, Vector2(size.x, size.y)
+			)
 		&"tongue":
 			BakeShapes.tongue(m, material, a * s, b * s, int(radius2))
 		&"trim":

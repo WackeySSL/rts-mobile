@@ -64,7 +64,8 @@ const NAMES: Array[StringName] = [
 	&"deaths",
 	&"deaths_stamped",
 	&"death_on_turn",
-	&"cuts"
+	&"cuts",
+	&"hidden"
 ]
 const TILE: int = World.MILLI_PER_TILE
 const FOG_CELLS: int = World.Stat.FOG_CELLS
@@ -210,7 +211,7 @@ func _move_rows(rows: int, players: int) -> void:
 		if cell < 0:
 			tally[&"cuts"] += 1
 			tally[&"unstamps"] += 1
-			_stamp(player, old, sight, -1)
+			_stamp(player, old, sight, -1, _sees_up(old, type))
 			_fog_cells[row] = -1
 			continue
 		tally[&"first_stamps" if old < 0 else &"restamps"] += 1
@@ -225,9 +226,9 @@ func _move_rows(rows: int, players: int) -> void:
 				or world.pos_y[row] >= fog.rows * TILE
 			)
 		)
-		_stamp(player, cell, sight, 1)
+		_stamp(player, cell, sight, 1, _sees_up(cell, type))
 		if old >= 0:
-			_stamp(player, old, sight, -1)
+			_stamp(player, old, sight, -1, _sees_up(old, type))
 		_fog_cells[row] = cell
 
 
@@ -236,10 +237,21 @@ func _has_turn(player: int) -> bool:
 	return (world.tick - player + 1) % maxi(world.fog_period_ticks, 1) == 0
 
 
+## Whether a row of `type` standing on `cell` stamps the HIGH and CLIFF cells (ADR 0055 section 4,
+## P682): its cell is not LOW, or its type flies. Worked out from World.height and type_move_class.
+func _sees_up(cell: int, type: int) -> bool:
+	if cell >= world.height.size() or world.height[cell] != MapRelief.LOW:
+		return true
+	return (
+		type < world.type_move_class.size() and world.type_move_class[type] == World.MoveClass.AIR
+	)
+
+
 ## One stamp (delta +1) or unstamp (-1) of the disc of `sight` milli at `cell`, in the probe's copy:
-## every tile of the square around the cell that lies in the map and within the sight.
+## every tile of the square around the cell that lies in the map and within the sight. A viewer
+## that does not `sees_up` counts the tile as covered but leaves a HIGH or CLIFF tile alone.
 @warning_ignore("integer_division")
-func _stamp(player: int, cell: int, sight: int, delta: int) -> void:
+func _stamp(player: int, cell: int, sight: int, delta: int, sees_up: bool = true) -> void:
 	var fog: FogGrid = world.fog
 	var cols: int = fog.cols
 	var block: int = player - 1
@@ -264,6 +276,9 @@ func _stamp(player: int, cell: int, sight: int, delta: int) -> void:
 				continue
 			covered += 1
 			var at: int = y * cols + x
+			if not sees_up and world.height[at] >= MapRelief.HIGH:
+				tally[&"hidden"] += 1
+				continue
 			var before: int = _visible[base + at]
 			var after: int = before + delta
 			_visible[base + at] = after

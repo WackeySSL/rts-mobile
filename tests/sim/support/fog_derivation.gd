@@ -14,6 +14,9 @@ extends RefCounted
 ## disc. A grid whose sides do not make its cells has no fog (the phase does nothing there), so a
 ## caller keeps this out of such a World. A player whose `reveal` is 1 (a map sweep that is on, ADR
 ## 0036 section 11, P233) adds 1 to every cell of its block, a paused or ended sweep adds nothing.
+## The sight rule (ADR 0055 section 4, P682), written from `World.height` and `type_move_class` and
+## not from FogGrid: a row on a LOW cell whose type does not fly (move class AIR) adds nothing on a
+## cell of height HIGH or CLIFF, whatever else is in range; any other row adds 1 there too.
 ## Pure: it reads the World and writes nothing. Not a test
 ## suite.
 
@@ -38,6 +41,14 @@ static func rebuild(world: World) -> PackedInt32Array:
 		var kind: int = world.type_index[row]
 		var sight: int = sights[kind] if kind < sights.size() else World.TYPE_PAD_SIGHT
 		var squared: int = sight * sight
+		var blind: bool = (
+			stamped < world.height.size()
+			and world.height[stamped] == MapRelief.LOW
+			and not (
+				kind < world.type_move_class.size()
+				and world.type_move_class[kind] == World.MoveClass.AIR
+			)
+		)
 		var reach: int = sight / TILE
 		var centre_x: int = stamped % cols
 		var centre_y: int = stamped / cols
@@ -46,6 +57,8 @@ static func rebuild(world: World) -> PackedInt32Array:
 			var dy: int = (y - centre_y) * TILE
 			for x: int in range(maxi(centre_x - reach, 0), mini(centre_x + reach, cols - 1) + 1):
 				var dx: int = (x - centre_x) * TILE
+				if blind and world.height[y * cols + x] >= MapRelief.HIGH:
+					continue
 				if dx * dx + dy * dy <= squared:
 					counts[base + y * cols + x] += 1
 	for player: int in range(1, mini(world.reveal.size(), fog.player_count + 1)):

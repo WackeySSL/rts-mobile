@@ -65,6 +65,11 @@ var _spiral: PackedInt32Array = PackedInt32Array()
 ## clockwise on the screen) of the spiral, so that its first slots lie behind the base as seen from
 ## the enemy (-1: not yet), and the nearest ore cell to the Headquarters as a tile (-1: no ore).
 var _turns: int = -1
+## True on a transpose map for the seat whose enemy lies to the west (ADR 0055 section 8): its
+## layout is the reflected one, the canonical offset transposed before the quarter turns, so that
+## the two bases are exact mirror images of each other (a quarter turn is no reflection). Always
+## false on a half turn map, where `_orient` leaves the frame as it was.
+var _reflect: bool = false
 var _ore: Vector2i = Vector2i(-1, -1)
 ## The slot order of a refinery head of type `_ore_head` (-1: not made yet), kept once made: it
 ## depends only on the head's footprint, `_ore` and `_turns`, which do not change.
@@ -343,10 +348,12 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 ## The top-left tile of the footprint of `head` on spiral slot `slot`: the base's origin plus the
 ## cell times the stride, turned by `_turns` quarter turns about the Headquarters' centre. The
 ## footprint's centre is what turns (in half tiles), the footprint itself keeps its shape; a half
-## turn of two footprints is then exactly their mirror image about that centre.
+## turn of two footprints is then exactly their mirror image about that centre. On a transpose map
+## the right seat's offset is transposed first (`_reflect`), and then two footprints are mirror
+## images across the map's main diagonal.
 func _slot_tile(view: PlayerView, head: int, slot: int) -> Vector2i:
 	var cell: Vector2i = Vector2i(_spiral[slot * 2], _spiral[slot * 2 + 1]) * _stride
-	if _turns <= 0:
+	if _turns <= 0 and not _reflect:
 		return _anchor + cell
 	var wide: int = view.type_foot_w[head]
 	var tall: int = view.type_foot_h[head]
@@ -354,6 +361,8 @@ func _slot_tile(view: PlayerView, head: int, slot: int) -> Vector2i:
 	var down: int = view.type_foot_h[_hq_type] if _hq_type != _NONE else tall
 	# Footprints are square today, so a quarter turn is exact; for others `>> 1` floors it.
 	var off: Vector2i = Vector2i(cell.x * 2 + wide - across, cell.y * 2 + tall - down)
+	if _reflect:
+		off = Vector2i(off.y, off.x)
 	off = _turned(off, _turns)
 	return Vector2i(
 		(_anchor.x * 2 + across + off.x - wide) >> 1, (_anchor.y * 2 + down + off.y - tall) >> 1
@@ -376,7 +385,10 @@ static func _turned(off: Vector2i, turns: int) -> Vector2i:
 ## spiral starts at its top-left corner, which is behind a base whose enemy lies south-east; a tie
 ## keeps that corner) and the ore cell nearest the Headquarters, which is static terrain. The enemy
 ## is where `AiMemory` estimates its base, else at the Headquarters' point mirror (as `AiIntel`
-## starts its estimate).
+## starts its estimate). On a transpose map the enemy is at the transposed tile, and the seat whose
+## enemy lies to the west takes the reflected frame: the turns are those of its partner (the
+## seat to the east, whose enemy offset is this one's transposed) conjugated by the transpose,
+## `T R^k = R^-k T`, so the first slots stay behind the base and the layouts are exact mirrors.
 func _orient(view: PlayerView, memory: AiMemory) -> void:
 	if _turns >= 0:
 		return
@@ -384,11 +396,20 @@ func _orient(view: PlayerView, memory: AiMemory) -> void:
 	var tall: int = view.type_foot_h[_hq_type] if _hq_type != _NONE else 1
 	var centre: Vector2i = Vector2i(_anchor.x * 2 + wide, _anchor.y * 2 + tall)
 	var enemy: Vector2i = Vector2i(view.map_cols * 2 - centre.x, view.map_rows * 2 - centre.y)
+	var transpose: bool = view.map_symmetry == MapRelief.SYM_TRANSPOSE
+	if transpose and view.map_cols == view.map_rows:
+		enemy = Vector2i(centre.y, centre.x)
 	if memory.has_base_estimate():
 		enemy = Vector2i(memory.base_x * 2 + 1, memory.base_y * 2 + 1)
-	var west: bool = enemy.x < centre.x
-	var north: bool = enemy.y < centre.y
+	var way: Vector2i = enemy - centre
+	_reflect = transpose and way.x < 0
+	if _reflect:
+		way = Vector2i(way.y, way.x)
+	var west: bool = way.x < 0
+	var north: bool = way.y < 0
 	_turns = (2 if north else 1) if west else (3 if north else 0)
+	if _reflect:
+		_turns = (4 - _turns) % 4
 	# The nearest ore cell, a tie going to the one that comes first (row, then column) in the base's
 	# own frame, turned back: two mirrored bases then pick mirrored cells.
 	var least: int = 1 << 40
@@ -401,6 +422,8 @@ func _orient(view: PlayerView, memory: AiMemory) -> void:
 		)
 		var gap: int = off.x * off.x + off.y * off.y
 		var canon: Vector2i = _turned(off, 4 - _turns)
+		if _reflect:
+			canon = Vector2i(canon.y, canon.x)
 		if (
 			gap < least
 			or (gap == least and (canon.y < first.y or (canon.y == first.y and canon.x < first.x)))
