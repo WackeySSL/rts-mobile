@@ -53,8 +53,9 @@ class ScreenMaker:
 class FakeAudio:
 	extends Node
 	var settings: AudioSettings = AudioSettings.new()
-	var steps: Dictionary = {&"Music": 7, &"Sfx": 10}
+	var steps: Dictionary = {&"Music": 7, &"Sfx": 10, &"Voice": 10}
 	var sound_sets: Array[int] = []
+	var voice_sets: Array[int] = []
 
 	func get_step(bus: StringName) -> int:
 		return steps.get(bus, 0)
@@ -65,6 +66,10 @@ class FakeAudio:
 	func set_sound_step(step: int) -> void:
 		sound_sets.append(step)
 		steps[&"Sfx"] = step
+
+	func set_voice_step(step: int) -> void:
+		voice_sets.append(step)
+		steps[&"Voice"] = step
 
 
 var _window_size_before: Vector2i
@@ -143,7 +148,7 @@ func test_rows_and_slot_hold_at_the_six_sizes() -> void:
 				. is_greater_equal(floor_px)
 			)
 		assert_int(rows).override_failure_message(label).is_greater_equal(5)
-		for slider: HSlider in [_screen.sound_slider, _screen.music_slider]:
+		for slider: HSlider in [_screen.sound_slider, _screen.music_slider, _screen.voice_slider]:
 			(
 				assert_float(slider.get_global_rect().size.y)
 				. override_failure_message(label)
@@ -182,32 +187,46 @@ func test_a_hosted_band_lines_up_at_the_safe_bottom_at_the_six_sizes() -> void:
 		UiScale.clear_override()
 
 
+## Voices (ADR 0057 section 9) starts at the sound default and saves under `settings/voice_step`.
 func test_sliders_save_apply_and_reload() -> void:
 	await _open(_profile_with_window(ScreenSizes.PORTRAIT[0]))
 	assert_int(int(_screen.music_slider.value)).is_equal(7)  # Nothing saved: the service's step.
 	assert_int(int(_screen.sound_slider.value)).is_equal(10)
+	assert_int(int(_screen.voice_slider.value)).is_equal(10)
 	assert_float(_screen.sound_slider.max_value).is_equal(10.0)
+	assert_float(_screen.voice_slider.max_value).is_equal(10.0)
 	_screen.sound_slider.value = 3.0
 	_screen.music_slider.value = 0.0
+	_screen.voice_slider.value = 4.0
 	assert_array(_audio.sound_sets).is_equal([3])
+	assert_array(_audio.voice_sets).is_equal([4])
 	assert_int(_audio.steps[&"Music"]).is_equal(0)
+	assert_str(_value_text(_screen.voice_slider)).is_equal("4")
 	_flush()
 	assert_int(_saved_on_disk("settings", "sound_step")).is_equal(3)
 	assert_int(_saved_on_disk("settings", "music_step")).is_equal(0)
+	assert_int(_saved_on_disk("settings", "voice_step")).is_equal(4)
 	_close()
 	await _open(_profile_with_window(ScreenSizes.PORTRAIT[0]))
 	assert_int(int(_screen.sound_slider.value)).is_equal(3)
 	assert_int(int(_screen.music_slider.value)).is_equal(0)
+	assert_int(int(_screen.voice_slider.value)).is_equal(4)
 	var other: FakeAudio = auto_free(FakeAudio.new())
 	MenuPrefs.apply_audio(other)
 	assert_array(other.sound_sets).is_equal([3])
+	assert_array(other.voice_sets).is_equal([4])
 	assert_int(other.steps[&"Music"]).is_equal(0)
 	_close()  # A launch: the save goes on a fresh service, and Settings reads that.
-	_audio.steps = {&"Music": 7, &"Sfx": 10}
+	_audio.steps = {&"Music": 7, &"Sfx": 10, &"Voice": 10}
 	MenuPrefs.apply_audio(_audio)
-	await _open(_profile_with_window(ScreenSizes.PORTRAIT[0]))
+	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
 	assert_int(int(_screen.sound_slider.value)).is_equal(3)
 	assert_int(int(_screen.music_slider.value)).is_equal(0)
+	assert_int(int(_screen.voice_slider.value)).is_equal(4)
+
+
+func _value_text(slider: HSlider) -> String:
+	return (slider.get_parent().get_node("Value") as Label).text
 
 
 func test_vibration_and_reduced_effects_save_and_reload() -> void:
@@ -431,16 +450,20 @@ func test_menu_flow_applies_the_saved_steps_to_the_audio_service() -> void:
 	var audio: Node = get_tree().root.get_node("AudioService")
 	var music_before: int = audio.call("get_step", &"Music")
 	var sound_before: int = audio.call("get_step", &"Sfx")
+	var voice_before: int = audio.call("get_step", &"Voice")
 	MenuPrefs.set_music_step(3)
 	MenuPrefs.set_sound_step(4)
+	MenuPrefs.set_voice_step(2)
 	var flow: Node = (load("res://game/ui/menu/menu_flow_service.gd") as GDScript).new()
 	add_child(flow)  # Its _ready is the boot path.
 	assert_int(audio.call("get_step", &"Music")).is_equal(3)
 	assert_int(audio.call("get_step", &"Sfx")).is_equal(4)
+	assert_int(audio.call("get_step", &"Voice")).is_equal(2)
 	remove_child(flow)
 	flow.free()
 	audio.call("set_step", &"Music", music_before)
 	audio.call("set_sound_step", sound_before)
+	audio.call("set_voice_step", voice_before)
 
 
 func test_in_a_match_neither_the_privacy_row_nor_the_purchase_slot_is_built() -> void:
