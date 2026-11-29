@@ -9,7 +9,8 @@ The developer is AppCode ApS, Denmark ("we"). Contact: `<contact email>`.
 
 ## What the game itself collects
 Nothing. Treadline has no account, no sign-in, no analytics of our own and no server of ours. Your progress
-(rank, unlocks, settings and the Remove ads entitlement) is saved on your device only and is removed when you uninstall the game.
+(rank, unlocks, trophies, match statistics, tutorial progress, settings, a match in progress, the counters that
+space out ads, and the Remove ads entitlement) is saved on your device only and is removed when you uninstall the game.
 
 ## Third-party services
 The game uses these Google services. They process data under Google's own policies, not ours.
@@ -20,6 +21,8 @@ The game uses these Google services. They process data under Google's own polici
   you allow, where the law requires consent.
 - **Google Play Billing** (purchase). If you buy "Remove ads", Google Play handles the payment and purchase record.
   We do not receive your payment details.
+  (To confirm: the Play Billing plugin is not in the build yet, the real purchase waits on rows P411 and P406b;
+  keep this text for the Play build.)
 
 How Google uses data from apps that use its services: https://policies.google.com/technologies/partner-sites
 
