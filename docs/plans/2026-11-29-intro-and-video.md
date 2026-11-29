@@ -1,8 +1,8 @@
-# Plan: Story intro and video
+# Plan: Splash, story intro and video
 
 Date: 2026-11-29. Author: lane s17, on branch `claude/s17-intro-video-plan` (base `main` at
-8a824744). Storyboard stills: branch `claude/s17-intro-proof` (not for merge), folder
-`docs/proof/s17-intro/`.
+8a824744). Storyboard stills and splash mock-ups: branch `claude/s17-intro-proof` (not for merge), folders
+`docs/proof/s17-intro/` and `docs/proof/s17-intro/splash/`.
 
 Status: **proposed**. No production code starts until Michael has answered the questions at the end.
 His answers become ADR 0058 (row C0).
@@ -18,6 +18,10 @@ Michael, 2026-11-29: a lane that owns the game's intro and video.
    and gas) and Facet (wind and sun) after the boot intro. It never makes the player wait.
 2. **Video for the store and social media.** A Google Play promo video (a YouTube link, 30 to 60 s)
    and short vertical clips, made from real gameplay that we capture ourselves.
+3. **A better splash** (Michael, 2026-11-29, about 18:40Z): "Der skal også kigges på splash screen
+   til spillet. Den er ikke for god. Måske et full size billede eller en meget kort animationsvideo
+   der passer med loading bar?" That is: a full-size picture, or a very short animation that fits
+   the loading bar. See section 0.
 
 Scope guard (to the lead's follow-up list, not these rows): a narrator or voiced commanders (needs a
 new decision, see "Narration"), a mission-briefing cutscene per mission, a composed theme for the
@@ -48,6 +52,132 @@ these videos.
   frames and a WAV under xvfb. ffmpeg turned them into an H.264 MP4. Capture speed on llvmpipe was
   about 16 frames per second for a light scene. Movie Maker fixes the frame delta, so a slow render
   does not change the result.
+
+## 0. Splash: three options
+Mock-ups: branch `claude/s17-intro-proof`, folder `docs/proof/s17-intro/splash/`. They are rendered
+by `scenes/dev/splash_mockups.gd` in 1280x720 and 720x1280; the contact sheets put them side by side.
+
+### How the splash works today, and what binds every option
+- **Three stages.**
+  1. On Android 12+, the system splash shows the launcher icon on a background colour first. We
+     cannot replace it; we only choose its colour.
+  2. Then Godot's **boot splash** shows: one static PNG (`application/boot_splash/image`, PNG only),
+     drawn before any script runs.
+  3. Then `scenes/boot.tscn` with `IntroPlayer` (ADR 0043 §2) starts the loads and animates.
+  On the web, the same PNG is the HTML shell's loading picture, shown while the `.wasm` and `.pck`
+  download.
+- **No visible jump.** The boot PNG and IntroPlayer's first frame must be the same picture at the
+  same place. Today that is the app icon with the wordmark, under stretch mode Keep. Every option
+  below keeps this rule: its boot PNG is its first frame with the bar empty.
+- **The stretch mode.** Godot 4.7.2's `boot_splash/stretch_mode` offers Disabled, Keep, Keep Width,
+  Keep Height, **Cover** and Ignore (read from the engine on 2026-11-29). A full-bleed picture uses
+  Cover (4), and IntroPlayer lays its art out with the same Cover rule (`TextureRect`
+  `STRETCH_KEEP_ASPECT_COVERED`, scaled the same way).
+- **Cropping.** A square key art under Cover keeps only its middle 45 % on the long side of a 20:9
+  phone, in either orientation (`s-crop-safety.png`). So:
+  - the title, the bar and the wordmark sit in the **centre safe square**, the window's short side;
+  - the art's subject must also be inside that square, or it is cut off in landscape. The game
+    render shows the problem: the two bases sit at its top and bottom, and a 16:9 or 20:9 landscape
+    loses both.
+- **Timing.** ADR 0043 still holds: the splash lasts as long as loading takes, at least `min_ms`
+  (600), and never adds a wait. After `max_ms` (3,000) the motion settles. Any motion has to read in
+  under a second, and the bar follows the real progress (`IntroPlayer.progress()`, the threaded
+  load status). The tap skip and the open-out into the main menu stay.
+- **Measuring.** No timing runs in a session (CLAUDE.md). The first-frame and `boot_ms` numbers come
+  from the phone card. The figures below are file sizes measured here, plus estimates that row SP3
+  checks on the Pixel 9a and the low-end gate phone.
+
+### Option A: full-size key art (a still picture with a loading bar)
+One full-bleed picture of the Treadline with both sides. TREADLINE and a short tagline are in the
+safe square, the AppCode ApS wordmark small at the foot, and a thin bar fills with the progress, from
+Ironward orange to Facet cyan. Mock-ups:
+- `s-a1-keyart-render-wide` and `-tall`: our own game render;
+- `s-a2-keyart-figma-wide` and `-tall`: today's Figma AI menu backdrop, as a stand-in for new key art.
+
+Where the art comes from (question 2a):
+- **Figma's own AI under ADR 0051** (recommended). A picture composed for the splash: Ironward's
+  flare stacks on one side, Facet's wind park on the other, and the Treadline ridge between them,
+  all inside the safe square. It gets a CREDITS row marked AI-made, a prompt that names no game,
+  studio or brand, and screening against C&C, Red Alert and other games. It reads as cinematic, like
+  the menu backdrop.
+- **Our own render.** Either the game view itself (`s-a1`), or a staged diorama of our own 3D models
+  baked by `tools/prerender` (ADR 0053) with dramatic light. It has no AI screening and shows exactly
+  the game. The game view reads as a screenshot rather than a poster, and it crops badly. A diorama
+  needs a new bake scene, about one row more.
+
+Costs:
+- **Size.** The boot splash must be a PNG, so for a square of 1,024, 1,280 or 1,536 px:
+  - full colour: about 0.9, 1.3 or 1.7 MB;
+  - 256 colours with dither: about 0.6, 0.9 or 1.2 MB, with some banding in a night sky.
+  These were measured on today's backdrop. Today's `boot_splash.png` is 244 KB. Recommended:
+  1,280 px at about 0.9 to 1.3 MB.
+  - **APK:** the same.
+  - **Web:** the same file is the loading picture, so it downloads before anything shows. The shell's
+    background colour covers that moment.
+- **First frame:** the engine draws it before any script, as today. Decoding a 1,280 px PNG is
+  estimated at tens of milliseconds on a low-end phone, a little later than today's 1,024 px icon
+  PNG. SP3 measures it.
+- **Reduced effects:** nothing moves anyway. The bar fills.
+- **Rows:** SP1 (the art) and SP2 (the IntroPlayer layout and bar). The old icon-layer intro retires.
+
+### Option B: a short animation synced to loading (in the engine, no picture)
+On the splash colour, the app icon's own layered tank (today's `assets/art/svg/intro/` layers) drives
+along a track that is the loading bar. **Its position is the load progress**, so it can never run
+ahead of loading or make the player wait. Above it are TREADLINE and the wordmark. Mock-ups:
+`s-b-anim-wide-15`, `-55`, `-95` and `s-b-anim-tall-*`.
+- **Size:** about zero; the layers already ship. The boot PNG is the first frame, with the tank at
+  the bar's start (about 30 to 60 KB).
+- **First frame:** the same as today's or faster (a small PNG).
+- **Reduced effects:** the tank stands still at the start and only the bar fills.
+- **Rows:** SP2 only (a new layout for IntroPlayer). It is the cheapest option, but it still looks
+  like today's splash, the thing Michael finds "not good enough".
+
+**An actual video file instead (Theora `.ogv`).** Godot's only built-in video format is Theora,
+decoded in software on the CPU on every platform, including the web build. Compared with B:
+- **Size:** a 3-second clip at 720p is roughly 0.5 to 1 MB, and at 1080p roughly 1 to 2 MB
+  (estimates at typical bitrates). It needs two files for the two orientations, or a square file
+  cropped with Cover. That is more than A's picture and far more than B.
+- **Decoding cost:** CPU decoding runs on the same cores as the threaded load it is supposed to
+  cover, so on a low-end phone and on the web it slows the very loading it waits for, and it can
+  drop frames.
+- **Sync with the bar:** a video has a fixed length. It cannot follow the real progress: it loops,
+  freezes on its last frame or ends early. Seeking per frame to fake progress is not practical with
+  Theora's keyframe-based seeking.
+- **First frame:** the decoder starts after the scene does, so the boot PNG has to be the video's
+  first frame exactly, and there is a visible start-up step on slow phones.
+- **Verdict:** not recommended. B, or C below, gives the same "short animation" feel with exact sync
+  and no decoding cost.
+
+### Option C: hybrid, key art with light motion (recommended)
+It is A's picture with motion that costs little:
+- the picture drifts about 2 % sideways over the load (a slow parallax; with a separate foreground
+  cut-out, two layers);
+- a flare flickers;
+- an artgen tank in the side's real colours drives along the bar. **The tank stands where the load
+  is**, so the motion and the progress are the same thing.
+Mock-ups: `s-c-hybrid-wide-00`, `-30`, `-85` and `s-c-hybrid-tall-*`. The tank in the mock-up is the
+hull only, with the team colour set to Ironward orange; the real one has its turret.
+- **Size:**
+  - A's PNG (about 0.9 to 1.3 MB);
+  - a foreground layer if parallax is wanted (about 0.2 to 0.4 MB as an imported WebP; the scene's
+    copy of the art can be WebP, measured at about 30 to 40 KB at 80 % quality);
+  - the tank, from SVGs that already ship.
+- **First frame:** the same as A. The boot PNG is the first frame with the drift at 0 and the tank
+  at the bar's start.
+- **Hand-over to the menu:** if the key art also becomes the main menu's backdrop (question 2b), the
+  open-out is seamless: the title moves to the menu's logo spot and the bar fades. Otherwise the
+  art cross-fades into the backdrop in `open_ms` (400).
+- **Reduced effects:** no drift, no flicker, and the tank stands still; it looks exactly like A.
+- **Rows:** SP1, SP2 and SP3 (below).
+
+### Recommendation: C
+- It answers Michael's "full size billede" and his "animation der passer med loading bar" in one.
+  The picture gives the first impression, and the tank along the bar is the animation, driven by the
+  real progress.
+- It has no video decoding and no wait. It degrades to A with reduced effects, and it costs about
+  1 MB more than today.
+- Use a new Figma AI key art, composed for the safe square with both sides, that also becomes the
+  menu backdrop (question 2).
 
 ## 1. Story intro: three options
 Rules for all three:
@@ -103,7 +233,7 @@ missions ship, it closes to the main menu, and so does Skip.
   pictures cut.
 - **Assets:** 4 pictures in two shapes (16:9 and 9:16), 8 PNGs in all, captured from the real game by
   a committed tool (row I2). The storyboard stills prove the tool works. The pictures would be a new
-  kind of PNG asset, so this needs Michael's yes (question 2). The alternative is Figma AI paintings,
+  kind of PNG asset, so this needs Michael's yes (question 4). The alternative is Figma AI paintings,
   which ADR 0051 already allows.
 - **Cost on the phone:** one picture is loaded at a time (threaded; the next one is preloaded during
   the current panel). There is no sim, no bake and no AI. The PNGs are imported as lossy WebP at
@@ -239,7 +369,10 @@ with tests. "Michael sees" is what the lead shows him before the merge.
 
 | Row | What | Owner | Depends on | Size | Michael sees before merge |
 | --- | --- | --- | --- | --- | --- |
-| C0 | ADR 0058 "Story intro and promo video": Michael's answers; a CLAUDE.md Legal line for captured PNGs if question 2 is A; ADR 0043 §4 back-button row | architect | Michael's answers | docs | The ADR's "In short" |
+| C0 | ADR 0058 "Splash, story intro and promo video": Michael's answers; amends ADR 0043 §1 and §2 (the splash), §4 (back in the story) and ADR 0052 §3 if the key art becomes the menu backdrop; a CLAUDE.md Legal line for captured PNGs if question 4 is A | architect | Michael's answers | docs | The ADR's "In short" |
+| SP1 | Splash key art: three Figma AI variants on a square 2,048 px source composed for the safe square, both sides, no text. Michael picks one; it is screened, gets CREDITS rows, and is exported as `boot_splash.png` (1,280 px), the scene's WebP copy, an optional foreground layer and, if question 2b is yes, the menu backdrops | art-director | C0 | ~50 + PNGs | The three variants, then the chosen one under the crop check at the six sizes |
+| SP2 | IntroPlayer v2: Cover layout identical to the boot splash's; title, bar and wordmark in the safe square; the progress-driven tank on the bar, the drift and flicker; static with reduced effects; open-out into the menu. Headless tests: the first frame matches the boot PNG's Cover maths at the six sizes, the tank's place equals `progress()`, and it never ends before the loads | touch-ux-dev | SP1 | ~300 | The splash on the web preview and the internal-testing build, both orientations |
+| SP3 | `project.godot` (`boot_splash/stretch_mode` 4, the new image), the Android 12 system-splash background colour, the web shell's loading picture, a `splash_first_frame_ms` line beside `boot_ms` on the phone card; the old icon-layer intro art retires unless B is chosen | release-engineer | SP2 | ~100 | The first frame on the Pixel 9a and the low-end phone, with the phone card's numbers |
 | C1 | Capture director core, `tools/capture/` (from the proof tool): the scenario, seats, SYNC, reveal, HUD off, camera keyframes, still mode (`--out`), the `--shape` switch; a headless test of the script loader | gameplay-dev | C0 | ~300 | Nothing (a tool) |
 | I1 | `StoryScreen` (`game/ui/story/`), a `MenuScreen` with 4 panels from `data/story/story.tres` (picture paths, title and text keys, side accent), tap and back, Skip, dots, the pan and cross-fade with reduced-effects cuts, layout at the six sizes; fixture pictures in tests | touch-ux-dev | C0 (parallel to C1) | ~350 | Nothing yet (it ships with I2's pictures) |
 | I2 | The 8 panel pictures (4 x 16:9 and 9:16) captured by C1 from story scripts, imported as lossy WebP, in `assets/art/story/`, with CREDITS rows and `scripts/gen-story.sh` | art-director | C1 | ~150 + PNGs | The 8 pictures and the panel texts |
@@ -250,7 +383,9 @@ with tests. "Michael sees" is what the lead shows him before the merge.
 | V4 | The cuts: the promo script (45 s, 16:9) and three shorts (9:16) as demo data; rendered by `video.yml` | art-director + ai-dev (staging the match) | V1, V2, V3 | ~150 data | The 4 MP4s from the workflow's artifact |
 | V5 | `docs/store/video.md` (each video's script, commit and URL; the YouTube settings) and the Play checklist update; Michael uploads to YouTube and pastes the URL into Play | lead + Michael | V4 | docs | The upload itself |
 
-Lanes that can run in parallel once C0 is merged: C1 with I1. After C1: I2, V1, V2 and V3 together.
+Lanes that can run in parallel once C0 is merged: SP1, C1 and I1. SP2 follows SP1, and SP3 follows
+SP2; the splash rows touch only `game/view/intro/`, `project.godot` and assets, so they run beside
+the story and video rows. After C1: I2, V1, V2 and V3 together.
 Then I3 and V4 together, then V5. I1 and I3 touch the menu stack, and I3 and V1 do not overlap, so
 one read-only interaction review covers I1 and I3 (CLAUDE.md's token budget).
 
@@ -258,24 +393,34 @@ ROADMAP: no box today. C0 adds two acceptance criteria to Phase 7 (store): "stor
 launch, skippable, with a replay" and "Play promo video linked".
 
 ## 5. Questions for Michael
-1. **Which story intro?** A (an animated sequence in the engine), B (story panels you tap through)
-   or C (a live battle behind the main menu). **Recommended: B.** It is the most robust on weak
-   phones and the web, it is read at the player's pace, and it is the cheapest to build and keep. A
-   can come later as an extra, using the video's tool.
-2. **Where do the panel pictures come from?** A: captured from our own game by a tool in the repo,
-   as PNG. That is a new kind of asset and needs a line in CLAUDE.md's Legal section. B: Figma AI
-   paintings (already allowed by ADR 0051, but each one must be screened, and they look less like
-   the real game). **Recommended: A.** The store and the intro then show exactly the game the
-   player gets.
-3. **When does the story play?** **Recommended: on the first launch only**, over the main menu once
-   it is ready, with Skip, and a "Story" button in Settings and in the Missions screen to see it
-   again. The alternative is to show it only when the player first opens Missions.
-4. **Narration?** **Recommended: no voice, captions only.** A narrator would need an amendment to
-   ADR 0057 (which allows AI voices for unit acknowledgements only) and your ear on every line.
-5. **YouTube:** the Play promo video must be a YouTube link. **Recommended:** a public video on an
-   AppCode ApS YouTube channel, ads turned off on the video. You upload it (we never hold YouTube
-   access) and paste the link into Play Console.
-6. **The promo's content:** **Recommended:** 45 s of real gameplay only. It opens with the AppCode
-   ApS wordmark, unmodified, and ends with both emblems, TREADLINE and the tagline. The music is our
-   own battle track. There are no "free", price or rank claims. Plus three 15 to 20 s vertical
-   shorts for YouTube Shorts, Reels and TikTok.
+1. **Which splash?** A (a full-size still picture with a loading bar), B (a short in-engine animation
+   on a plain background) or C (the picture with light motion: a slow drift, a flickering flare, and
+   a tank that drives along the loading bar exactly as far as loading has come). **Recommended: C.**
+   It gives both the full-size picture and the animation that fits the bar, never adds a wait, and
+   costs about 1 MB. A real video file (Theora) is not recommended: it cannot follow the real
+   loading, and decoding it slows the loading down on weak phones and on the web.
+2. **The splash picture:**
+   - (a) Where does it come from? **Recommended:** a new picture made with Figma's own AI (ADR 0051),
+     with both sides and the Treadline between them, composed so it crops safely on every phone. It
+     is screened against other games, and you pick from three variants. The alternative is a render
+     of our own game or of our own 3D models.
+   - (b) Should the same picture also become the main menu's backdrop? **Recommended: yes.** The
+     splash then opens into the menu without a jump, and the game has one look from the first
+     second.
+3. **The story intro:** **Recommended:** B, four story panels the player taps through, shown on the
+   first launch only, over the ready main menu, with Skip. "Story" in Settings and in the Missions
+   screen shows it again. The alternatives are A (an animated sequence in the engine; it can come
+   later as an extra) and C (a live battle behind the menu).
+4. **Where do the story panels' pictures come from?** **Recommended:** captured from our own game by
+   a tool in the repo, as PNG, so the intro and the store show the game the player gets. That is a
+   new kind of asset and needs a line in CLAUDE.md's Legal section. The alternative is Figma AI
+   paintings (already allowed, each one screened).
+5. **Narration?** **Recommended: no voice, captions only.** A narrator would need an amendment to
+   ADR 0057 (AI voices for unit acknowledgements only) and your ear on every line.
+6. **The videos:** **Recommended:**
+   - a 45 s promo of real gameplay only, opening with the AppCode ApS wordmark unmodified and ending
+     with both emblems, TREADLINE and the tagline;
+   - our own battle music, and no "free", price or rank claims;
+   - three 15 to 20 s vertical shorts;
+   - published as a public video on an AppCode ApS YouTube channel, with ads turned off on the
+     video. You upload it (we never hold YouTube access) and paste the link into Play Console.
