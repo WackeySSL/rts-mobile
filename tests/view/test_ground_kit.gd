@@ -138,7 +138,7 @@ func test_the_kit_page_is_at_most_512_rows_of_4096_and_every_piece_is_its_whole_
 		assert_that(art.kit_region(key).size).override_failure_message(str(key)).is_equal(TILE)
 		var source: TileSetAtlasSource = art.kit_tile_set.get_source(0) as TileSetAtlasSource
 		assert_that(source.get_tile_texture_region(coords)).is_equal(art.kit_region(key))
-	assert_int(count).is_greater(50)  # Bases, blends and shores of the six terrains; no lip, no road.
+	assert_int(count).is_greater(50)  # Bases, blends, shores and roads of the six terrains; no lip.
 	assert_that(art.kit_coords(&"rock/lip/side_ne")).is_equal(Vector2i(-1, -1))
 
 

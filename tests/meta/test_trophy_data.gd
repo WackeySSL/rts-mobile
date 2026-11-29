@@ -41,12 +41,13 @@ func _broken(def: TrophyDef) -> String:
 	return catalog.problem()
 
 
-func test_catalog_loads_sound_with_sixteen_in_order() -> void:
+func test_catalog_loads_sound_with_nineteen_in_order() -> void:
 	var catalog: TrophyCatalog = _catalog()
 	assert_str(catalog.problem()).is_empty()
-	assert_int(catalog.trophies.size()).is_equal(16)
+	assert_int(catalog.trophies.size()).is_equal(19)
 	assert_str(String(catalog.ids()[0])).is_equal("briefed")
 	assert_str(String(catalog.ids()[15])).is_equal("long_haul")
+	assert_str(String(catalog.ids()[18])).is_equal("full_marks")
 	assert_object(catalog.find(&"short_work")).is_not_null()
 	assert_object(catalog.find(&"nope")).is_null()
 
@@ -84,6 +85,24 @@ func test_each_kind_has_its_fields() -> void:
 	assert_int(kinds[TrophyDef.Kind.COUNT]).is_equal(6)
 	assert_int(kinds[TrophyDef.Kind.WIN_GRID]).is_equal(5)
 	assert_int(kinds[TrophyDef.Kind.MATCH]).is_equal(3)
+	assert_int(kinds[TrophyDef.Kind.MISSIONS]).is_equal(2)
+	assert_int(kinds[TrophyDef.Kind.STARS]).is_equal(1)
+
+
+func test_mission_trophies_name_the_two_chapters_and_every_star() -> void:
+	var catalog: TrophyCatalog = _catalog()
+	var missions: MissionCatalog = MissionCatalog.load_default()
+	var treadline: TrophyDef = catalog.find(&"the_treadline")
+	var still_air: TrophyDef = catalog.find(&"still_air")
+	assert_str(String(missions.chapter(treadline.chapter).side)).is_equal("fossil")
+	assert_str(String(missions.chapter(still_air.chapter).side)).is_equal("renew")
+	# ADR 0056 section 13: 6 + 6 missions of up to 3 stars each.
+	assert_int(catalog.find(&"full_marks").count).is_equal(12 * MissionDef.MAX_STARS)
+	var no_chapter: TrophyDef = _def(TrophyDef.Kind.MISSIONS, &"m")
+	assert_str(_broken(no_chapter)).is_not_empty()
+	no_chapter.chapter = 1
+	assert_str(_broken(no_chapter)).is_empty()
+	assert_str(_broken(_def(TrophyDef.Kind.STARS, &"s"))).is_not_empty()  # count 0
 
 
 func test_lessons_maps_levels_and_factions_resolve() -> void:

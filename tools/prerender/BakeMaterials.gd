@@ -22,6 +22,7 @@ static func for_model(model: DetailModel, team: Color) -> Dictionary:
 		m.set_shader_parameter("kind", int(def.kind))
 		m.set_shader_parameter("patch", def.patch)
 		m.set_shader_parameter("grain", def.grain)
+		m.set_shader_parameter("dirt_amount", def.dirt)
 		m.set_shader_parameter("nz", noise())
 		found[def.id] = m
 	return found
