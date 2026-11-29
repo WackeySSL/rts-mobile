@@ -439,7 +439,10 @@ commit on the same branch. `MapGen.VERSION` is 4.
   the check proves it.
 - **Re-roll and fallback.** Attempts share one budget. After `attempts_max` (10), or when the budget
   runs out, the fallback is flat dry ground with starts, ore, woods and hamlets, on a budget of its
-  own. `attempts` and `fallback` are in the result.
+  own. `attempts` and `fallback` are in the result. (B8, 2026-11-29: until then a budget-out
+  returned no map; Highlands 64 at seed 6 spent 2,999,032 visits. It now builds the fallback,
+  `attempts` counts the attempts made before it, and `MapGen.VERSION` is 5. The budget's value is
+  unchanged: question O-Q2.)
 - **Failure rates.** Measured on 120 maps (3 types x both symmetries x 48 and 64 x 10 seeds) on the
   landforms of P693c: 46 passed on the first attempt (38 %), 2 used the fallback (1.7 %), none
   failed, 2.7 attempts on average. The worst case was 2.68 M cell visits against the 3 M budget, so

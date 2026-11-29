@@ -6,7 +6,7 @@ extends RefCounted
 
 ## Moves with every change to the output: the generator code and the preset data together (the
 ## digest test in tests/sim/mapgen pins both). An app generates only its own version.
-const VERSION: int = 4
+const VERSION: int = 5
 
 const REFUSE_VERSION: String = "made with another version of the game"
 
@@ -63,9 +63,10 @@ static func problems(spec: MapSpec, preset: MapGenPresetDef) -> PackedStringArra
 
 ## Generates the map for `spec` from `rng`, the `DetRng` stream `STREAM_MAPGEN` made from the map
 ## seed outside game/sim. With a terrain set it makes the features and checks them (`MapCheck`);
-## a failed attempt is rolled again from the same stream, up to `attempts_max`, then the fallback
-## recipe is built. Without one it stops at the landforms (the core). The noise is drawn whole and
-## its canonical half mirrored, so everything after it is symmetric by construction.
+## a failed attempt is rolled again from the same stream, up to `attempts_max`; then, or as soon
+## as the attempts' shared visit budget runs out, the fallback recipe is built (ADR 0055, P694).
+## Without one it stops at the landforms (the core). The noise is drawn whole and its canonical
+## half mirrored, so everything after it is symmetric by construction.
 static func generate(
 	spec: MapSpec,
 	preset: MapGenPresetDef,
@@ -79,24 +80,32 @@ static func generate(
 	var budget: MapBudget = MapBudget.make(preset.visit_budget)
 	if terrain == null:
 		return _landforms(spec, preset, rng, budget)
-	for attempt: int in preset.attempts_max:
+	var attempts: int = 0
+	while attempts < preset.attempts_max and not budget.exceeded:
 		result = _landforms(spec, preset, rng, budget)
 		if result.ok:
 			MapFeatures.apply(result, preset, rng, terrain, budget)
 			result.problems = MapCheck.run(result, preset, terrain, rules, budget)
 			result.ok = result.problems.is_empty() and not budget.exceeded
 		result.visits = budget.visits
-		result.attempts = attempt + 1
-		if result.ok or budget.exceeded:
+		attempts += 1
+		result.attempts = attempts
+		if result.ok:
 			return result
-	return _fallback(spec, preset, rng, terrain, rules)
+	return _fallback(spec, preset, rng, terrain, rules, attempts)
 
 
 ## The fallback recipe: flat dry ground with the starts, the ore, woods and hamlets.
 ## It has no relief and no water for a crossing to span, so the only checks it can fail are its own
-## features'. It runs on a budget of its own, whatever the attempts spent.
+## features'. It runs on a budget of its own, whatever the attempts spent. `attempts` is how many
+## were made before it (`attempts_max`, or fewer when the budget ran out).
 static func _fallback(
-	spec: MapSpec, preset: MapGenPresetDef, rng: DetRandom, terrain: TerrainSetDef, rules: RulesDef
+	spec: MapSpec,
+	preset: MapGenPresetDef,
+	rng: DetRandom,
+	terrain: TerrainSetDef,
+	rules: RulesDef,
+	attempts: int = -1
 ) -> Result:
 	var result: Result = Result.new()
 	var budget: MapBudget = MapBudget.make(preset.visit_budget)
@@ -108,7 +117,7 @@ static func _fallback(
 	MapFeatures.apply(result, preset, rng, terrain, budget)
 	result.problems = MapCheck.run(result, preset, terrain, rules, budget)
 	result.ok = result.problems.is_empty()
-	result.attempts = preset.attempts_max
+	result.attempts = preset.attempts_max if attempts < 0 else attempts
 	result.fallback = true
 	result.visits = budget.visits
 	return result
