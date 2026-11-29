@@ -713,6 +713,33 @@ nothing here runs, and AI behaviour is bit for bit as before.
   included, for catalog ids, `data/maps` and `data/mapgen` names, skirmish scenario names and map
   words; one comment in `AiStall` was reworded.
 
+### Implementation notes (P685b, 2026-11-29)
+The view side of corner ramps (amendment R4). Straight ramps draw and lift bit for bit as before.
+- **The index.** `Relief.ramp_index(ramps, cols, rows)` gives the ramp number per cell (-1 none),
+  built once per match beside `ramp_list`. `ramp_at` and `lift_px` take it as optional trailing
+  arguments (`by_cell`, and `cols` on `ramp_at`); without it they test the boxes and leave each
+  corner's notch out. `WallLayer` and `WallCover` are not edited: they call only `ramp_list` and
+  `ramp_under`, and `ramp_under` handles corners itself. P686b and P687 hold the index beside the
+  ramp list and pass it, so `lift_px` is O(1) per rig.
+- **Which ramps lift.** A straight ramp with a direction, and a corner with `dir` 4 to 7 and a
+  depth above 0. Anything else, a depth-0 corner included, is flat: index -1, lift 0, no tap.
+- **`MapRelief.corner_arms(corner)`** returns `Vector2i(the N or S arm, the E or W arm)`
+  (`CORNER_NW` gives N and W), and both `DIR_NONE` outside 4 to 7.
+- **The lift** is R4's formula with the existing integer square root `FixedMath.isqrt` (game/sim)
+  at whole milli-tiles, so the pins 0, 6, 20 and 32 at D = 2000 are exact. Continuity across a
+  shared edge is tested as lift one milli-tile inside against on the edge differing by at most 1 px,
+  since `lift_px` floors to whole px. For the NE, SE and SW corners the inner corner point lies on
+  the notch rim, a HIGH cell, so it reads 32 by the plateau rule; the cone itself reaches 32 there
+  and the NW case pins it exactly.
+- **Taps.** An arm's own cells use P685's closed form with that arm's direction and length D
+  (`_solve` became `_solve_axis(dir, length, reference, p)`); a result is accepted when it lies
+  within 2 milli-tiles of the arm (under 0.03 px at the seam). The corner square bisects the cone
+  on the constant-screen-x line: 12 steps over x + y, clipped to the square, evaluating the lift at
+  1/64 milli-tile. At whole milli-tiles the tap error reached about 3 milli-tiles, because screen y
+  moves only about 0.0047 px per milli-tile there; at 1/64 it is about 0.05. The solver inverts the
+  continuous surface, not the floored `lift_px`. The front-most ramp still wins.
+- **All four corners** (n, e, w and s) lift, index and tap; the tests cover each.
+
 ## Consequences
 - High ground becomes a real tactic (sight, chokes at ramps), with no new number to balance at
   first.
