@@ -1,0 +1,629 @@
+class_name MapOutline
+extends RefCounted
+## Natural outlines (ADR 0055 amendment P694c, rules O1-O6): water and raised ground lose their
+## straight runs, long staircases and square corners, and every cell ends in one of the 37 exact
+## edge patterns (base, 4 inner, 16 side, 16 outer: the kit's 13 keys). Integers only and no new
+## draw: the choices read the symmetric noise field the core already drew. Only the canonical half
+## is visited and every change is written with its partner, so both halves stay exact images. A
+## change is taken only when its cells may change (not a ramp frame or the cell beside one, water
+## only on dry low ground), it keeps low ground and plateau tops whole, and it adds no cell outside
+## the 37 patterns to its 3 x 3 windows. What it cannot fix is counted in `misses`, never refused.
+
+## Neighbour bits as `TerrainKit`: edges ne, se, sw, nw (bits 0-3), diagonals n, e, s, w (4-7).
+const EDGE_NAMES: Array[String] = ["ne", "se", "sw", "nw"]
+const DIAG_NAMES: Array[String] = ["n", "e", "s", "w"]
+const _EDGE: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
+const _DIAG: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1)]
+## The two edges that meet at each diagonal.
+const _CORNER: Array[Vector2i] = [Vector2i(3, 0), Vector2i(0, 1), Vector2i(1, 2), Vector2i(2, 3)]
+## The 8 cells round a cell, in order, and the 16 cells two steps off it.
+const _RING: Array[Vector2i] = [
+	Vector2i(0, -1),
+	Vector2i(1, -1),
+	Vector2i(1, 0),
+	Vector2i(1, 1),
+	Vector2i(0, 1),
+	Vector2i(-1, 1),
+	Vector2i(-1, 0),
+	Vector2i(-1, -1)
+]
+const _FAR: Array[Vector2i] = [
+	Vector2i(-2, -2),
+	Vector2i(-1, -2),
+	Vector2i(0, -2),
+	Vector2i(1, -2),
+	Vector2i(2, -2),
+	Vector2i(2, -1),
+	Vector2i(2, 0),
+	Vector2i(2, 1),
+	Vector2i(2, 2),
+	Vector2i(1, 2),
+	Vector2i(0, 2),
+	Vector2i(-1, 2),
+	Vector2i(-2, 2),
+	Vector2i(-2, 1),
+	Vector2i(-2, 0),
+	Vector2i(-2, -1)
+]
+
+## The shifts from the middle of a staircase that a break tries, the 3 x 3 window and the four 2 x 2
+## blocks that hold a cell.
+const _SHIFTS: Array[int] = [0, 1, -1, 2, -2]
+const _WINDOW: Array[Vector2i] = [
+	Vector2i(0, -1),
+	Vector2i(1, -1),
+	Vector2i(1, 0),
+	Vector2i(1, 1),
+	Vector2i(0, 1),
+	Vector2i(-1, 1),
+	Vector2i(-1, 0),
+	Vector2i(-1, -1),
+	Vector2i.ZERO
+]
+const _BLOCKS: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i.ZERO]
+
+var size: int = 0
+var levels: PackedByteArray = PackedByteArray()
+var water: PackedByteArray = PackedByteArray()
+## Defects the pass could not fix: a run or staircase with no legal break, a cell outside the 37
+## patterns with no legal cut, and boundary cells past `cells_max`.
+var misses: int = 0
+var _def: MapOutlineDef
+var _preset: MapGenPresetDef
+var _budget: MapBudget
+var _field: PackedInt32Array = PackedInt32Array()
+var _fixed: PackedByteArray = PackedByteArray()
+var _grid: PackedByteArray = PackedByteArray()
+var _exact: PackedByteArray = PackedByteArray()
+var _list: PackedInt32Array = PackedInt32Array()
+var _stamp: PackedByteArray = PackedByteArray()
+var _lost: PackedByteArray = PackedByteArray()
+var _raised: bool = false
+
+
+## The key of the exact pattern of neighbourhood `n` (see `around`): `base`, `inner_<d>`,
+## `side_<e>` or `outer_<d>`, `&""` for the 219 neighbourhoods that have no exact piece.
+static func exact_key(n: int) -> StringName:
+	var edges: int = n & 15
+	var diags: int = n >> 4
+	var open: int = _count(edges)
+	if open == 0:
+		if diags == 0:
+			return &"base"
+		return StringName("inner_" + DIAG_NAMES[_low(diags)]) if _count(diags) == 1 else &""
+	if open == 1:
+		var edge: int = _low(edges)
+		if diags & ((1 << ((edge + 2) % 4)) | (1 << ((edge + 3) % 4))) != 0:
+			return &""
+		return StringName("side_" + EDGE_NAMES[edge])
+	for k: int in 4:
+		var mine: int = (1 << _CORNER[k].x) | (1 << _CORNER[k].y)
+		if open == 2 and edges == mine:
+			var shut: int = 1 << ((k + 2) % 4)
+			if diags & (1 << k) == 0 or diags & shut != 0:
+				return &""
+			return StringName("outer_" + DIAG_NAMES[k])
+	return &""
+
+
+## The neighbourhood bits of (x, y) in `grid` (1 = in the class): a bit is set where the
+## neighbour is in the map and differs from the cell. Off the map counts as the cell's own class.
+static func around(grid: PackedByteArray, size_in: int, x: int, y: int) -> int:
+	var own: int = grid[y * size_in + x]
+	var bits: int = 0
+	for i: int in 8:
+		var step: Vector2i = _EDGE[i] if i < 4 else _DIAG[i - 4]
+		var nx: int = x + step.x
+		var ny: int = y + step.y
+		if nx >= 0 and ny >= 0 and nx < size_in and ny < size_in:
+			if grid[ny * size_in + nx] != own:
+				bits |= 1 << i
+	return bits
+
+
+## `exact_key` of the cell at (x, y), the cell's edge class.
+static func edge_class(grid: PackedByteArray, size_in: int, x: int, y: int) -> StringName:
+	return exact_key(around(grid, size_in, x, y))
+
+
+static func _count(bits: int) -> int:
+	return (bits & 1) + ((bits >> 1) & 1) + ((bits >> 2) & 1) + ((bits >> 3) & 1)
+
+
+static func _low(bits: int) -> int:
+	var at: int = 0
+	while bits & (1 << at) == 0:
+		at += 1
+	return at
+
+
+## A pass over `levels_in` and `water_in` (a `size_in` square map; `kept` marks the ramp frames the
+## pass leaves as they are, `field` is the symmetric noise). `run()` then fills `levels` and `water`
+## and `misses`; the budget is charged as it goes.
+static func make(
+	preset: MapGenPresetDef,
+	field: PackedInt32Array,
+	levels_in: PackedByteArray,
+	water_in: PackedByteArray,
+	kept: PackedByteArray,
+	size_in: int,
+	budget: MapBudget
+) -> MapOutline:
+	var out: MapOutline = MapOutline.new()
+	out.size = size_in
+	out._def = preset.outline
+	out._preset = preset
+	out._budget = budget
+	out._field = field
+	out.levels = levels_in
+	out.water = water_in
+	out._fixed.resize(size_in * size_in)
+	for cell: int in size_in * size_in:
+		if kept[cell] == 1:
+			out._fixed[cell] = 1
+			for e: int in 4:
+				var x: int = cell % size_in + _EDGE[e].x
+				var y: int = cell / size_in + _EDGE[e].y
+				if x >= 0 and y >= 0 and x < size_in and y < size_in:
+					out._fixed[y * size_in + x] = 1
+	out._exact.resize(256)
+	for n: int in 256:
+		out._exact[n] = 1 if exact_key(n) != &"" else 0
+	return out
+
+
+## The water pass, then the raised pass. Stops when the budget runs out (the attempt then fails).
+func run() -> void:
+	for raised: bool in [false, true]:
+		if not _pass(raised):
+			return
+
+
+func _pass(raised: bool) -> bool:
+	_raised = raised
+	_grid = water.duplicate()
+	if raised:
+		for cell: int in size * size:
+			_grid[cell] = 0 if levels[cell] == MapRelief.LOW else 1
+	if not _budget.charge(size * size):
+		return false
+	_list = PackedInt32Array()
+	_stamp = PackedByteArray()
+	_stamp.resize(size * size)
+	_lost = _stamp.duplicate()
+	for cell: int in size * size:
+		var x: int = cell % size
+		var y: int = cell / size
+		if MapSym.partner(cell, size, size, _preset.symmetry) < cell:
+			continue
+		for e: int in 4:
+			var other: int = _cell(x + _EDGE[e].x, y + _EDGE[e].y)
+			if other >= 0 and _grid[other] != _grid[cell]:
+				_add(cell)
+				break
+	for _sweep: int in _def.passes:
+		if not _budget.charge(_list.size()):
+			return false
+		for index: int in _list.size():
+			_shape(_list[index])
+	var queued: int = 0
+	while queued < _list.size():
+		if not _budget.charge(1):
+			return false
+		_fix(_list[queued])
+		queued += 1
+	if not _budget.charge(_list.size()):
+		return false
+	for cell: int in _list:
+		_audit(cell)
+	return true
+
+
+## The index of (x, y), -1 off the map.
+func _cell(x: int, y: int) -> int:
+	return y * size + x if x >= 0 and y >= 0 and x < size and y < size else -1
+
+
+func _add(cell: int) -> void:
+	cell = mini(cell, MapSym.partner(cell, size, size, _preset.symmetry))
+	if _stamp[cell] != 0:
+		return
+	if _list.size() < _def.cells_max:
+		_stamp[cell] = 1
+		_list.append(cell)  # alloc-ok
+	else:
+		_stamp[cell] = 2
+		misses += 1
+
+
+func _note(key: int) -> void:
+	if _lost[key] == 0:
+		_lost[key] = 1
+		misses += 1
+
+
+## Whether the cell is outside the 37 patterns and not exempt (a kept frame or its neighbour).
+func _bad(cell: int) -> bool:
+	return (
+		_grid[cell] == 1
+		and _fixed[cell] == 0
+		and _exact[around(_grid, size, cell % size, cell / size)] == 0
+	)
+
+
+func _bad_around(cells: PackedInt32Array) -> int:
+	var total: int = 0
+	for cell: int in cells:
+		for step: Vector2i in _RING:
+			var near: int = _cell(cell % size + step.x, cell / size + step.y)
+			total += 1 if near >= 0 and _bad(near) else 0
+		total += 1 if _bad(cell) else 0
+	return total
+
+
+## The repair sweep: a window cell still outside the 37 patterns is cut when that is legal and
+## leaves fewer cells outside them.
+func _fix(cell: int) -> void:
+	for step: Vector2i in _RING:
+		var near: int = _cell(cell % size + step.x, cell / size + step.y)
+		if near >= 0 and _bad(near):
+			_try(PackedInt32Array([near]), 0, true)  # alloc-ok
+	if _bad(cell):
+		_try(PackedInt32Array([cell]), 0, true)  # alloc-ok
+
+
+func _shape(cell: int) -> void:
+	var x: int = cell % size
+	var y: int = cell / size
+	if _fixed[cell] == 1:
+		return
+	if _grid[cell] == 0:
+		_concave(x, y)
+		return
+	var n: int = around(_grid, size, x, y)
+	var k: int = _corner_of(n)
+	if k >= 0:
+		_convex(x, y, n & 15, k)
+		return
+	for e: int in 4:
+		if n & (1 << e) != 0:
+			var chain: PackedInt32Array = _chain(x, y, _EDGE[(e + 1) % 4], false, 1 << e)
+			if chain.size() > _def.run_max:
+				_break_run(chain, e)
+				return
+
+
+## The diagonal of the outer corner neighbourhood `n` makes (two adjacent edges and the diagonal
+## between them open), -1 when it is none.
+static func _corner_of(n: int) -> int:
+	for i: int in 4:
+		var mine: int = (1 << _CORNER[i].x) | (1 << _CORNER[i].y)
+		if n & 15 == mine and n & (1 << (4 + i)) != 0:
+			return i
+	return -1
+
+
+## Notes what is still outside the rules at `cell`: a cell of its window outside the 37 patterns,
+## a straight run or a staircase through it that is too long.
+func _audit(cell: int) -> void:
+	for step: Vector2i in _RING:
+		var near: int = _cell(cell % size + step.x, cell / size + step.y)
+		if near >= 0 and _bad(near):
+			_note(near)
+	if _fixed[cell] == 1 or _grid[cell] == 0:
+		return
+	var x: int = cell % size
+	var y: int = cell / size
+	var n: int = around(_grid, size, x, y)
+	for e: int in 4:
+		var run: PackedInt32Array = PackedInt32Array()  # alloc-ok
+		if n & (1 << e) != 0:
+			run = _chain(x, y, _EDGE[(e + 1) % 4], false, 1 << e)
+		if run.size() > _def.run_max:
+			_note(run[0])
+	var k: int = _corner_of(n)
+	if k >= 0:
+		var along: Vector2i = Vector2i(-_DIAG[k].y, _DIAG[k].x)
+		var stair: PackedInt32Array = _chain(x, y, along, true, n & 15)
+		if stair.size() > _def.stair_max:
+			_note(stair[0])
+
+
+## A convex corner: rounded when both legs are long, else the staircase it is on may be broken.
+func _convex(x: int, y: int, edges: int, k: int) -> void:
+	var s1: Vector2i = _EDGE[_CORNER[k].x]
+	var s2: Vector2i = _EDGE[_CORNER[k].y]
+	if _leg(x, y, -s2, s1, 1) >= _def.square_leg and _leg(x, y, -s1, s2, 1) >= _def.square_leg:
+		_round_corner(x, y, s1, s2, 0)
+		return
+	var along: Vector2i = Vector2i(-_DIAG[k].y, _DIAG[k].x)
+	var chain: PackedInt32Array = _chain(x, y, along, true, edges)
+	if chain.size() > _def.stair_max:
+		_break_stair(chain, s1, s2)
+
+
+## A concave corner at the non-class cell (x, y): filled the same way when both legs are long.
+func _concave(x: int, y: int) -> void:
+	for k: int in 4:
+		var s1: Vector2i = _EDGE[_CORNER[k].x]
+		var s2: Vector2i = _EDGE[_CORNER[k].y]
+		var inside: bool = _at(x + s1.x, y + s1.y) == 1 and _at(x + s2.x, y + s2.y) == 1
+		if not inside or _at(x + s1.x + s2.x, y + s1.y + s2.y) != 1:
+			continue
+		var long1: bool = _leg(x, y, -s2, s1, 0) >= _def.square_leg
+		if long1 and _leg(x, y, -s1, s2, 0) >= _def.square_leg:
+			if _round_corner(x, y, s1, s2, 1):
+				return
+
+
+## Cuts (value 0) or fills (value 1) the corner at (x, y) `round` deep, shallower where that does
+## not fit (a blob three cells wide cannot lose two cells at both ends of a side).
+func _round_corner(x: int, y: int, s1: Vector2i, s2: Vector2i, value: int) -> bool:
+	for depth: int in range(_def.round, 0, -1):
+		var cells: PackedInt32Array = PackedInt32Array()  # alloc-ok
+		for i: int in depth:
+			for j: int in depth - i:
+				cells.append(_cell(x - i * s2.x - j * s1.x, y - i * s2.y - j * s1.y))  # alloc-ok
+		if _try(cells, value, false):
+			return true
+	return false
+
+
+func _at(x: int, y: int) -> int:
+	return _grid[_cell(x, y)] if _cell(x, y) >= 0 else -1
+
+
+## How many cells from (x, y) along `along` (at most `square_leg`) are `own` with the cell
+## `side` away of the other class: the length of an outline leg.
+func _leg(x: int, y: int, along: Vector2i, side: Vector2i, own: int) -> int:
+	var length: int = 0
+	while length < _def.square_leg:
+		var px: int = x + length * along.x
+		var py: int = y + length * along.y
+		if _at(px, py) != own or _at(px + side.x, py + side.y) != 1 - own:
+			break
+		length += 1
+	return length
+
+
+func _member(x: int, y: int, stair: bool, want: int) -> bool:
+	var cell: int = _cell(x, y)
+	if cell < 0 or _grid[cell] == 0 or _fixed[cell] == 1:
+		return false
+	var edges: int = around(_grid, size, x, y) & 15
+	return edges == want if stair else edges & want != 0
+
+
+## The cells in a line through (x, y) that are all runs' edge `want` open (or all staircase cells
+## with the edge set `want`), from one end to the other.
+func _chain(x: int, y: int, step: Vector2i, stair: bool, want: int) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array([y * size + x])
+	for sign: int in [-1, 1]:
+		var cx: int = x + sign * step.x
+		var cy: int = y + sign * step.y
+		while _member(cx, cy, stair, want):
+			if sign < 0:
+				out.insert(0, cy * size + cx)  # alloc-ok
+			else:
+				out.append(cy * size + cx)  # alloc-ok
+			cx += sign * step.x
+			cy += sign * step.y
+	return out
+
+
+## Breaks a straight run longer than `run_max` with 2-cell notches or bumps one cell deep, at the
+## cell of least noise (ties: the lower index) where both parts stay short, the rest again.
+func _break_run(chain: PackedInt32Array, edge: int) -> void:
+	var out: int = _EDGE[edge].y * size + _EDGE[edge].x
+	var from: int = 0
+	while chain.size() - from > _def.run_max:
+		var left: int = chain.size() - from
+		var last: int = mini(_def.run_max, left - 3)
+		var first: int = maxi(1, mini(left - 2 - _def.run_max, last))
+		var tried: int = 0
+		var done: bool = false
+		for _round: int in last - first + 1:
+			var at: int = -1
+			for q: int in range(first, last + 1):
+				var less: bool = at < 0 or _field[chain[from + q]] < _field[chain[from + at]]
+				if tried & (1 << q) == 0 and less:
+					at = q
+			tried |= 1 << at
+			var a: int = chain[from + at]
+			var bump: bool = _field[a] % 1000 < _def.bump_permille
+			for flip: int in 2:
+				var up: bool = bump != (flip == 1)
+				var pair: PackedInt32Array = PackedInt32Array([a, chain[from + at + 1]])  # alloc-ok
+				if up:
+					pair = PackedInt32Array([a + out, pair[1] + out])  # alloc-ok
+				if _try(pair, 1 if up else 0, false):
+					done = true
+					break
+			if done:
+				from += at + 2
+				break
+		if not done:
+			_note(chain[0])
+			return
+
+
+## Breaks a staircase longer than `stair_max` at its middle, and each part again: a bump adds the
+## two cells the middle cell's open edges face (the diagonal between them stays a dent), a notch
+## removes it and the next staircase cell. Both leave every cell in the 37 patterns.
+@warning_ignore("integer_division")
+func _break_stair(chain: PackedInt32Array, s1: Vector2i, s2: Vector2i) -> void:
+	var parts: PackedInt32Array = PackedInt32Array([0, chain.size()])
+	while not parts.is_empty():
+		var to: int = parts[parts.size() - 1]
+		var from: int = parts[parts.size() - 2]
+		parts.resize(parts.size() - 2)
+		if to - from <= _def.stair_max:
+			continue
+		var done: bool = false
+		for shift: int in _SHIFTS:
+			var at: int = from + (to - from) / 2 + shift
+			if at <= from or at + 1 >= to or done:
+				continue
+			var mid: int = chain[at]
+			var bump: bool = _field[mid] % 1000 < _def.bump_permille
+			for flip: int in 2:
+				var up: bool = bump != (flip == 1)
+				var cells: PackedInt32Array = PackedInt32Array([mid, chain[at + 1]])  # alloc-ok
+				if up:
+					var x: int = mid % size
+					var y: int = mid / size
+					cells = PackedInt32Array([_cell(x + s1.x, y + s1.y), _cell(x + s2.x, y + s2.y)])  # alloc-ok
+				if _try(cells, 1 if up else 0, false):
+					done = true
+					parts.append_array(PackedInt32Array([from, at, at + 2, to]))  # alloc-ok
+					break
+		if not done:
+			_note(chain[from])
+
+
+## Tries to set every cell (and its partner) to `value`. Taken only when each may change, the
+## connectivity guard holds and the windows round the cells hold no more cells outside the 37
+## patterns than before (`strict`: fewer). Otherwise nothing is changed.
+func _try(cells: PackedInt32Array, value: int, strict: bool) -> bool:
+	var todo: PackedInt32Array = PackedInt32Array()
+	for cell: int in cells:
+		if cell < 0:
+			return false
+		todo.append(cell)  # alloc-ok
+		var other: int = MapSym.partner(cell, size, size, _preset.symmetry)
+		if other != cell:
+			todo.append(other)  # alloc-ok
+	var before: int = _bad_around(todo)
+	var tops: int = _tops_around(todo)
+	var done: PackedInt32Array = PackedInt32Array()
+	var ok: bool = true
+	for cell: int in todo:
+		if _grid[cell] == value:
+			ok = ok and done.has(cell)
+		elif _can(cell, value):
+			_put(cell, value)
+			done.append(cell)  # alloc-ok
+		else:
+			ok = false
+		if not ok:
+			break
+	if ok:
+		var after: int = _bad_around(todo)
+		ok = after < before if strict else after <= before
+		# Raised ground gets no new plateau top (it would have no ramp) and no corner touch.
+		ok = (
+			ok
+			and (not _raised or (_tops_around(todo) <= tops or value == 0) and not _pinched(todo))
+		)
+	if not ok:
+		for cell: int in done:
+			_put(cell, 1 - value)
+		return false
+	for cell: int in todo:
+		for step: Vector2i in _RING:
+			var near: int = _cell(cell % size + step.x, cell / size + step.y)
+			if near >= 0:
+				_add(near)
+		_add(cell)
+	return true
+
+
+func _put(cell: int, value: int) -> void:
+	_grid[cell] = value
+	if _raised:
+		levels[cell] = MapRelief.HIGH if value == 1 else MapRelief.LOW
+	else:
+		water[cell] = value
+
+
+## Whether `cell` may become `value`: not exempt, the class's ground rules, and the guard.
+func _can(cell: int, value: int) -> bool:
+	if _fixed[cell] == 1:
+		return false
+	var x: int = cell % size
+	var y: int = cell / size
+	if value == 1:
+		var open: bool = levels[cell] == MapRelief.LOW and water[cell] == 0
+		return open and not MapLandforms.in_clear(_preset, x, y, size) and _low_joined(x, y)
+	# A cut joins low ground: the new low cell must touch some already.
+	var joins: bool = false
+	for step: Vector2i in _EDGE:
+		joins = joins or _low_dry(x + step.x, y + step.y)
+	if _raised:
+		return joins and levels[cell] == MapRelief.HIGH and _tops_joined(x, y)
+	return joins
+
+
+func _low_dry(x: int, y: int) -> bool:
+	var cell: int = _cell(x, y)
+	return cell >= 0 and levels[cell] == MapRelief.LOW and water[cell] == 0
+
+
+## A fill never disconnects low ground: the cell's low 4-neighbours stay one piece in its ring.
+func _low_joined(x: int, y: int) -> bool:
+	var evens: int = 0
+	var links: int = 0
+	for i: int in range(0, 8, 2):
+		var here: bool = _low_dry(x + _RING[i].x, y + _RING[i].y)
+		var next: Vector2i = _RING[(i + 2) % 8]
+		var between: Vector2i = _RING[i + 1]
+		evens += 1 if here else 0
+		if here and _low_dry(x + between.x, y + between.y) and _low_dry(x + next.x, y + next.y):
+			links += 1
+	return evens - links <= 1 or evens == 4 and links == 4
+
+
+func _top(x: int, y: int) -> bool:
+	if _at_level(x, y) != MapRelief.HIGH:
+		return false
+	for step: Vector2i in _RING:
+		if _at_level(x + step.x, y + step.y) == MapRelief.LOW:
+			return false
+	return true
+
+
+func _at_level(x: int, y: int) -> int:
+	var cell: int = _cell(x, y)
+	return levels[cell] if cell >= 0 else -1
+
+
+## A cut never splits a plateau top: cutting the cell takes the tops in its 3 x 3 block, and the
+## tops left on the ring two steps off must form one arc of it.
+func _tops_joined(x: int, y: int) -> bool:
+	var arcs: int = 0
+	var all: bool = true
+	var before: bool = _top(x + _FAR[15].x, y + _FAR[15].y)
+	for step: Vector2i in _FAR:
+		var here: bool = _top(x + step.x, y + step.y)
+		arcs += 1 if here and not before else 0
+		all = all and here
+		before = here
+	return arcs <= 1 or all
+
+
+## The plateau top cells (HIGH with no LOW round it) in the 3 x 3 windows of `cells`.
+func _tops_around(cells: PackedInt32Array) -> int:
+	var total: int = 0
+	for cell: int in cells:
+		for step: Vector2i in _WINDOW:
+			total += 1 if _top(cell % size + step.x, cell / size + step.y) else 0
+	return total
+
+
+## Whether two HIGH cells meet only at a corner (the other two of their 2 x 2 LOW) near `cells`.
+func _pinched(cells: PackedInt32Array) -> bool:
+	for cell: int in cells:
+		for corner: Vector2i in _BLOCKS:
+			var x: int = cell % size + corner.x
+			var y: int = cell / size + corner.y
+			var a: int = _at_level(x, y)
+			var b: int = _at_level(x + 1, y)
+			var c: int = _at_level(x, y + 1)
+			var d: int = _at_level(x + 1, y + 1)
+			var high: int = MapRelief.HIGH
+			if (
+				(a == high and d == high and b == 0 and c == 0)
+				or (b == high and c == high and a == 0 and d == 0)
+			):
+				return true
+	return false

@@ -1,0 +1,572 @@
+extends GdUnitTestSuite
+## The natural-outline pass (ADR 0055 amendment P694c, rules O1-O6): the 37 exact edge patterns,
+## `MapOutline` on crafted grids (rounded corners, broken runs and staircases, the guards, the
+## kept frames), the corner disc, and on the quality grid every map valid,
+## symmetric, with low ground and plateau tops never split and the outline rules held or counted.
+
+const M: GDScript = preload("res://tests/sim/support/outline_measure.gd")
+const SIZES: Array[int] = [48, 56, 64]
+const SYMMETRIES: Array[int] = [MapRelief.SYM_TRANSPOSE, MapRelief.SYM_HALF_TURN]
+const TYPES: Array[String] = ["kestrel_flats", "map_2", "map_3"]
+const SEEDS_PER_CELL: int = 3
+const EXTRA_SEEDS: int = 20
+## The grid's maps whose outline pass left a miss (a look defect), at most, out of 114.
+const MISSED_MAPS_MAX: int = 70
+## The blobs of 12 cells or more that may still have a second square turn, and that may be too
+## straight (O5), per cent, over the grid. O4 and O5 are held by the numbers and counted, not
+## guaranteed: ridges two cells wide and blobs cut by ramp frames cannot be rounded.
+const O4_BLOBS_PERCENT_MAX: int = 30
+const O5_BLOBS_PERCENT_MAX: int = 8
+
+var _cache: Dictionary[String, MapGen.Result] = {}
+
+
+func _def() -> MapOutlineDef:
+	return load("res://data/mapgen/outline.tres")
+
+
+func _terrain() -> TerrainSetDef:
+	return load("res://data/terrain/standard.tres")
+
+
+func _rules() -> RulesDef:
+	return load("res://data/rules.tres")
+
+
+func _preset(type: String, symmetry: int = -1) -> MapGenPresetDef:
+	var preset: MapGenPresetDef = load("res://data/mapgen/%s.tres" % type).duplicate()
+	if symmetry >= 0:
+		preset.symmetry = symmetry
+	return preset
+
+
+func _make(preset: MapGenPresetDef, size: int, map_seed: int, full: bool = true) -> MapGen.Result:
+	var spec: MapSpec = MapGen.spec_for(map_seed, preset.id, size)
+	var rng: DetRandom = DetRandom.create(map_seed, DetRandom.STREAM_MAPGEN)
+	if not full:
+		return MapGen.generate(spec, preset, rng)
+	return MapGen.generate(spec, preset, rng, _terrain(), _rules())
+
+
+## The quality grid: P694's 54 maps (3 types x both symmetries x 3 sizes x 3 seeds) and 20 more
+## seeds per type at 64. Each entry is [type, symmetry, size, seed].
+func _grid() -> Array[Array]:
+	var out: Array[Array] = []
+	for type: String in TYPES:
+		for symmetry: int in SYMMETRIES:
+			for size: int in SIZES:
+				for n: int in SEEDS_PER_CELL:
+					out.append([type, symmetry, size, 31 + n * 7919 + size * 13 + symmetry * 101])
+		for n: int in EXTRA_SEEDS:
+			out.append([type, -1, 64, 5000 + n * 31])
+	return out
+
+
+func _grid_result(entry: Array) -> MapGen.Result:
+	var key: String = str(entry)
+	if not _cache.has(key):
+		_cache[key] = _make(_preset(entry[0], entry[1]), entry[2], entry[3])
+	return _cache[key]
+
+
+func _label(entry: Array) -> String:
+	return "%s sym %d size %d seed %d" % entry
+
+
+# -- The 37 exact patterns ----------------------------------------------------------------------
+
+
+func test_exactly_37_of_the_256_neighbourhoods_have_a_piece_and_each_has_its_name() -> void:
+	var names: Dictionary[StringName, int] = {}
+	for n: int in 256:
+		var key: StringName = MapOutline.exact_key(n)
+		if key != &"":
+			names[key] = names.get(key, 0) + 1
+	assert_int(names.size()).is_equal(13)
+	assert_int(names[&"base"]).is_equal(1)
+	for diagonal: String in MapOutline.DIAG_NAMES:
+		assert_int(names[StringName("inner_" + diagonal)]).is_equal(1)
+		assert_int(names[StringName("outer_" + diagonal)]).is_equal(4)
+	for edge: String in MapOutline.EDGE_NAMES:
+		assert_int(names[StringName("side_" + edge)]).is_equal(4)
+	var total: int = 0
+	for key: StringName in names:
+		total += names[key]
+	assert_int(total).is_equal(37)
+
+
+func test_the_neighbourhoods_with_no_piece_are_the_pinches_lines_tips_and_pairs() -> void:
+	# Bits: edges ne 1, se 2, sw 4, nw 8; diagonals n 16, e 32, s 64, w 128.
+	assert_that(MapOutline.exact_key(0)).is_equal(&"base")
+	assert_that(MapOutline.exact_key(16)).is_equal(&"inner_n")
+	assert_that(MapOutline.exact_key(16 | 64)).is_equal(&"")  # Two opposite inner corners.
+	assert_that(MapOutline.exact_key(1)).is_equal(&"side_ne")
+	assert_that(MapOutline.exact_key(1 | 16 | 32)).is_equal(&"side_ne")  # Beside it: free.
+	assert_that(MapOutline.exact_key(1 | 64)).is_equal(&"")  # A diagonal away from the edge.
+	assert_that(MapOutline.exact_key(1 | 4)).is_equal(&"")  # Two opposite edges: a 1-wide line.
+	assert_that(MapOutline.exact_key(1 | 2 | 4)).is_equal(&"")  # Three edges: a tip.
+	assert_that(MapOutline.exact_key(15)).is_equal(&"")  # Four: an island.
+	assert_that(MapOutline.exact_key(1 | 8 | 16)).is_equal(&"outer_n")
+	assert_that(MapOutline.exact_key(1 | 8)).is_equal(&"")  # Its own diagonal is in the class.
+	assert_that(MapOutline.exact_key(1 | 8 | 16 | 64)).is_equal(&"")  # The opposite one is open.
+	assert_that(MapOutline.exact_key(1 | 8 | 16 | 32 | 128)).is_equal(&"outer_n")
+
+
+# -- Crafted grids ------------------------------------------------------------------------------
+
+
+## Runs the pass on a 32 x 32 half-turn map with `rows` ('#' = in the class) at (ox, oy) in the
+## upper half, as raised ground (levels HIGH) or as water. `kept` marks cells as ramp frames.
+func _craft(
+	rows: PackedStringArray, ox: int, oy: int, raised: bool, kept_cells: Array[int] = []
+) -> MapOutline:
+	var preset: MapGenPresetDef = _preset("map_3", MapRelief.SYM_HALF_TURN)
+	preset.start_clear = 0
+	var size: int = 32
+	var field: PackedInt32Array = PackedInt32Array()
+	field.resize(size * size)
+	for i: int in size * size:
+		field[i] = (i * 37) % 1000
+	MapSym.mirror_ints(field, size, size, preset.symmetry)
+	var levels: PackedByteArray = PackedByteArray()
+	levels.resize(size * size)
+	var water: PackedByteArray = levels.duplicate()
+	for y: int in rows.size():
+		for x: int in rows[y].length():
+			if rows[y][x] == "#":
+				if raised:
+					levels[(oy + y) * size + ox + x] = MapRelief.HIGH
+				else:
+					water[(oy + y) * size + ox + x] = 1
+	MapSym.mirror_bytes(levels, size, size, preset.symmetry)
+	MapSym.mirror_bytes(water, size, size, preset.symmetry)
+	var kept: PackedByteArray = levels.duplicate()
+	kept.fill(0)
+	for cell: int in kept_cells:
+		kept[cell] = 1
+		kept[MapSym.partner(cell, size, size, preset.symmetry)] = 1
+	var budget: MapBudget = MapBudget.make(1000000)
+	var shape: MapOutline = MapOutline.make(preset, field, levels, water, kept, size, budget)
+	shape.run()
+	return shape
+
+
+func _grid_of(shape: MapOutline, raised: bool) -> PackedByteArray:
+	var out: PackedByteArray = PackedByteArray()
+	out.resize(shape.size * shape.size)
+	for cell: int in out.size():
+		if raised:
+			out[cell] = 0 if shape.levels[cell] == MapRelief.LOW else 1
+		else:
+			out[cell] = shape.water[cell]
+	return out
+
+
+func _no_fixed(size: int) -> PackedByteArray:
+	var out: PackedByteArray = PackedByteArray()
+	out.resize(size * size)
+	return out
+
+
+func _rect(w: int, h: int) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for _y: int in h:
+		out.append("#".repeat(w))
+	return out
+
+
+## The cells of the class in the upper half (the other half is its mirror).
+func _half_count(grid: PackedByteArray, size: int) -> int:
+	var total: int = 0
+	for cell: int in size * size:
+		if grid[cell] == 1 and cell <= MapSym.partner(cell, size, size, MapRelief.SYM_HALF_TURN):
+			total += 1
+	return total
+
+
+func test_a_rectangle_loses_its_square_corners_and_keeps_its_area_water_and_raised() -> void:
+	for raised: bool in [false, true]:
+		var shape: MapOutline = _craft(_rect(10, 6), 8, 4, raised)
+		var grid: PackedByteArray = _grid_of(shape, raised)
+		var fixed: PackedByteArray = _no_fixed(32)
+		for blob: Dictionary in M.blobs(grid, fixed, 32, 2):
+			assert_int(blob["square"]).is_equal(0)
+		assert_int(M.longest_run(grid, fixed, 32)).is_less_equal(5)
+		assert_int(M.outside(grid, fixed, 32)).is_equal(0)
+		assert_int(shape.misses).is_equal(0)
+		assert_int(_half_count(grid, 32)).is_between(51, 69)  # 60 cells, within 15 %.
+
+
+## An octagon: a straight top and bottom of `top` cells, rounded corners already, 5 rows high.
+func _octagon(top: int) -> PackedStringArray:
+	var rows: PackedStringArray = PackedStringArray()
+	var wide: String = "#".repeat(top + 2)
+	rows.append("." + "#".repeat(top) + ".")
+	rows.append(wide)
+	rows.append(wide)
+	rows.append(wide)
+	rows.append("." + "#".repeat(top) + ".")
+	return rows
+
+
+func test_a_run_of_exactly_5_is_left_alone_and_a_run_of_6_is_broken() -> void:
+	for raised: bool in [false, true]:
+		var five: MapOutline = _craft(_octagon(5), 8, 4, raised)
+		var before: MapOutline = _craft(_octagon(5), 8, 4, raised)
+		assert_array(five.water).is_equal(before.water)
+		var grid5: PackedByteArray = _grid_of(five, raised)
+		var plain: PackedByteArray = PackedByteArray()
+		plain.resize(32 * 32)
+		for y: int in 5:
+			for x: int in 7:
+				plain[(4 + y) * 32 + 8 + x] = 0 if _octagon(5)[y][x] == "." else 1
+		MapSym.mirror_bytes(plain, 32, 32, MapRelief.SYM_HALF_TURN)
+		assert_array(grid5).is_equal(plain)
+		assert_int(five.misses).is_equal(0)
+		var six: MapOutline = _craft(_octagon(6), 8, 4, raised)
+		var grid6: PackedByteArray = _grid_of(six, raised)
+		assert_int(M.longest_run(grid6, _no_fixed(32), 32)).is_less_equal(5)
+		assert_int(M.outside(grid6, _no_fixed(32), 32)).is_equal(0)
+		assert_int(six.misses).is_equal(0)
+
+
+func test_a_staircase_of_7_is_broken() -> void:
+	for raised: bool in [false, true]:
+		var rows: PackedStringArray = PackedStringArray()
+		for y: int in 12:
+			rows.append("#".repeat(y + 3 + (3 if y < 2 else 0)))
+		var shape: MapOutline = _craft(rows, 4, 2, raised)
+		var grid: PackedByteArray = _grid_of(shape, raised)
+		(
+			assert_int(
+				M.longest_stair(_grid_of(_craft(rows, 4, 2, raised), raised), _no_fixed(32), 32)
+			)
+			. is_less_equal(6)
+		)
+		assert_int(M.longest_run(grid, _no_fixed(32), 32)).is_less_equal(5)
+		assert_int(M.outside(grid, _no_fixed(32), 32)).is_equal(0)
+
+
+func test_a_one_wide_gap_between_a_lake_and_a_plateau_is_never_closed() -> void:
+	var preset: MapGenPresetDef = _preset("map_3", MapRelief.SYM_HALF_TURN)
+	preset.start_clear = 0
+	var size: int = 32
+	var field: PackedInt32Array = PackedInt32Array()
+	field.resize(size * size)
+	field.fill(0)
+	var levels: PackedByteArray = PackedByteArray()
+	levels.resize(size * size)
+	var water: PackedByteArray = levels.duplicate()
+	for y: int in range(3, 13):
+		for x: int in range(3, 10):
+			water[y * size + x] = 1
+		for x: int in range(11, 20):
+			levels[y * size + x] = MapRelief.HIGH
+	MapSym.mirror_bytes(levels, size, size, preset.symmetry)
+	MapSym.mirror_bytes(water, size, size, preset.symmetry)
+	var budget: MapBudget = MapBudget.make(1000000)
+	var kept: PackedByteArray = levels.duplicate()
+	kept.fill(0)
+	var shape: MapOutline = MapOutline.make(preset, field, levels, water, kept, size, budget)
+	shape.run()
+	for y: int in range(3, 13):
+		assert_int(shape.water[y * size + 10]).is_equal(0)
+		assert_int(shape.levels[y * size + 10]).is_equal(MapRelief.LOW)
+
+
+func test_a_tip_and_a_pinch_are_cut_and_nothing_is_left_outside_the_37() -> void:
+	for raised: bool in [false, true]:
+		var rows: PackedStringArray = _rect(8, 5)
+		rows[2] += "#"  # A 1-cell tip on the east side.
+		var shape: MapOutline = _craft(rows, 6, 4, raised)
+		var grid: PackedByteArray = _grid_of(shape, raised)
+		assert_int(M.outside(grid, _no_fixed(32), 32)).is_equal(0)
+		assert_int(shape.misses).is_equal(0)
+		# Two cells that meet only at a corner (a pinch) cannot stay.
+		var pinch: MapOutline = _craft(
+			PackedStringArray(["##.", "##.", "..#", "..#"]), 6, 4, raised
+		)
+		assert_int(M.outside(_grid_of(pinch, raised), _no_fixed(32), 32)).is_equal(0)
+
+
+func test_a_kept_ramp_frame_and_its_neighbours_stay_byte_equal() -> void:
+	var rows: PackedStringArray = _rect(12, 8)
+	var kept_cells: Array[int] = []
+	for y: int in range(4, 8):
+		for x: int in range(14, 20):
+			kept_cells.append(y * 32 + x)
+	var plain: MapOutline = _craft(rows, 8, 4, true)
+	var framed: MapOutline = _craft(rows, 8, 4, true, kept_cells)
+	var changed_in_frame: int = 0
+	var exempt: PackedByteArray = PackedByteArray()
+	exempt.resize(32 * 32)
+	for cell: int in kept_cells:
+		exempt[cell] = 1
+		for step: Vector2i in M.EDGES:
+			exempt[cell + step.y * 32 + step.x] = 1
+	var untouched: PackedByteArray = _craft(rows, 8, 4, true, kept_cells).levels
+	var source: PackedByteArray = PackedByteArray()
+	source.resize(32 * 32)
+	for y: int in 8:
+		for x: int in 12:
+			source[(4 + y) * 32 + 8 + x] = MapRelief.HIGH
+	MapSym.mirror_bytes(source, 32, 32, MapRelief.SYM_HALF_TURN)
+	for cell: int in 32 * 32:
+		if exempt[cell] == 1 and untouched[cell] != source[cell]:
+			changed_in_frame += 1
+	assert_int(changed_in_frame).is_equal(0)
+	assert_bool(plain.levels == framed.levels).is_false()  # The rest is still shaped.
+
+
+# -- The corner disc ----------------------------------------------------------------------------
+
+
+func test_a_raised_corner_is_a_quarter_disc_of_its_radius() -> void:
+	var preset: MapGenPresetDef = _preset("map_3")
+	preset.corner_wobble = 0
+	preset.ridge_count = 0
+	preset.lake_level = 0
+	var size: int = 48
+	var field: PackedInt32Array = PackedInt32Array()
+	field.resize(size * size)
+	field.fill(999)
+	var mask: PackedByteArray = PackedByteArray()
+	mask.resize(size * size)
+	var rng: DetRandom = DetRandom.create(3, DetRandom.STREAM_MAPGEN)
+	var ramps: MapRamps = MapLandforms.build(
+		preset, rng, field, mask, size, MapBudget.make(9999999)
+	)
+	var inside: int = 0
+	var expected: int = 0
+	for y: int in 14:
+		for x: int in 14:
+			expected += 1 if x * x + y * y < 100 else 0
+			if x < 14 and y < 14 and not MapLandforms.in_clear(preset, x, y, size):
+				inside += 1 if ramps.levels[y * size + x] == MapRelief.HIGH else 0
+	# The start clear (Manhattan 12 from the south-west corner) is far from this corner.
+	assert_int(inside).is_equal(expected)
+	assert_int(expected).is_equal(86)  # With `<=` it would be 90.
+	# With the noise at its top the radius grows by `corner_wobble` cells at most.
+	preset.corner_wobble = 3
+	var wobbled: MapRamps = MapLandforms.build(
+		preset,
+		DetRandom.create(3, DetRandom.STREAM_MAPGEN),
+		field,
+		mask,
+		size,
+		MapBudget.make(9999999)
+	)
+	var wide: int = 0
+	for y: int in 14:
+		for x: int in 14:
+			wide += 1 if wobbled.levels[y * size + x] == MapRelief.HIGH else 0
+	assert_int(wide).is_greater(inside)
+	assert_bool(MapSym.is_symmetric(wobbled.levels, size, size, preset.symmetry)).is_true()
+
+
+# -- The definition -----------------------------------------------------------------------------
+
+
+func test_the_outline_numbers_are_usable_and_every_field_is_checked() -> void:
+	var def: MapOutlineDef = _def()
+	assert_array(def.problems()).is_empty()
+	for key: String in [
+		"passes",
+		"round",
+		"bump_permille",
+		"cells_max",
+		"run_max",
+		"stair_max",
+		"square_leg",
+		"square_permille_max",
+		"square_per_blob_max",
+		"blob_cells",
+		"turn_permille_min"
+	]:
+		var bad: MapOutlineDef = def.duplicate()
+		bad.set(key, -1)
+		assert_int(bad.problems().size()).is_greater_equal(1)
+	for type: String in TYPES:
+		assert_object(_preset(type).outline).is_not_null()
+		assert_array(_preset(type).problems()).is_empty()
+
+
+func test_the_pass_charges_at_most_its_bound() -> void:
+	var def: MapOutlineDef = _def()
+	for type: String in TYPES:
+		var preset: MapGenPresetDef = _preset(type)
+		var size: int = 64
+		var on: MapGen.Result = _make(preset, size, 6, false)
+		var off_preset: MapGenPresetDef = _preset(type)
+		off_preset.outline = null
+		var off: MapGen.Result = _make(off_preset, size, 6, false)
+		var charged: int = on.visits - off.visits
+		assert_int(charged).is_greater(0)
+		assert_int(charged).is_less_equal(2 * (size * size + (def.passes + 2) * def.cells_max))
+
+
+# -- The quality grid ---------------------------------------------------------------------------
+
+
+## The number of before-groups whose cells still in `after` fall into more than one group of it.
+func _split(before: PackedByteArray, after: PackedByteArray, size: int) -> int:
+	var then: PackedInt32Array = _label_of(before, size)
+	var now: PackedInt32Array = _label_of(after, size)
+	var seen: Dictionary[int, int] = {}
+	var split: Dictionary[int, bool] = {}
+	for cell: int in size * size:
+		if then[cell] < 0 or now[cell] < 0:
+			continue
+		if seen.has(then[cell]) and seen[then[cell]] != now[cell]:
+			split[then[cell]] = true
+		seen[then[cell]] = now[cell]
+	return split.size()
+
+
+func _label_of(mask: PackedByteArray, size: int) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	out.resize(size * size)
+	out.fill(-1)
+	var groups: int = 0
+	for first: int in size * size:
+		if mask[first] == 0 or out[first] >= 0:
+			continue
+		var stack: PackedInt32Array = PackedInt32Array([first])
+		out[first] = groups
+		while not stack.is_empty():
+			var cell: int = stack[stack.size() - 1]
+			stack.remove_at(stack.size() - 1)
+			for step: Vector2i in M.EDGES:
+				var nx: int = cell % size + step.x
+				var ny: int = cell / size + step.y
+				if M.at(mask, size, nx, ny) == 1 and out[ny * size + nx] < 0:
+					out[ny * size + nx] = groups
+					stack.append(ny * size + nx)
+		groups += 1
+	return out
+
+
+func _low_dry(r: MapGen.Result) -> PackedByteArray:
+	var out: PackedByteArray = PackedByteArray()
+	out.resize(r.cols * r.cols)
+	for cell: int in out.size():
+		out[cell] = 1 if r.levels[cell] == MapRelief.LOW and r.water[cell] == 0 else 0
+	return out
+
+
+func _tops(r: MapGen.Result) -> PackedByteArray:
+	var top: PackedByteArray = MapRelief.derive(r.levels, r.cols, r.cols)
+	var out: PackedByteArray = PackedByteArray()
+	out.resize(r.cols * r.cols)
+	for cell: int in out.size():
+		out[cell] = 1 if top[cell] == MapRelief.HIGH else 0
+	return out
+
+
+func test_the_grid_maps_are_valid_symmetric_and_keep_frames_low_ground_and_plateau_tops() -> void:
+	var failed: Array[String] = []
+	for entry: Array in _grid():
+		var label: String = _label(entry)
+		var preset: MapGenPresetDef = _preset(entry[0], entry[1])
+		var result: MapGen.Result = _grid_result(entry)
+		var size: int = result.cols
+		if not result.ok:
+			failed.append(label + ": not ok " + str(result.problems))
+			continue
+		for grid: PackedByteArray in [result.levels, result.water, result.ground, result.ore_kind]:
+			if not MapSym.is_symmetric(grid, size, size, preset.symmetry):
+				failed.append(label + ": a grid is not symmetric")
+		var map: MapDef = MapCheck.map_of(result, preset, _terrain())
+		if not map.validate(_rules(), result.starts).is_empty():
+			failed.append(label + ": the map does not validate")
+		# The landform stage with and without the pass, from the same draws.
+		var off_preset: MapGenPresetDef = _preset(entry[0], entry[1])
+		off_preset.outline = null
+		var on: MapGen.Result = _make(preset, size, entry[3], false)
+		var off: MapGen.Result = _make(off_preset, size, entry[3], false)
+		if on.ramp_log != off.ramp_log or on.kept != off.kept:
+			failed.append(label + ": the ramps moved")
+		for cell: int in size * size:
+			if (
+				on.kept[cell] == 1
+				and (on.levels[cell] != off.levels[cell] or on.water[cell] != off.water[cell])
+			):
+				failed.append(label + ": a ramp frame cell changed")
+				break
+		if _split(_low_dry(off), _low_dry(on), size) > 0:
+			failed.append(label + ": low ground was split")
+		if _split(_tops(off), _tops(on), size) > 0:
+			failed.append(label + ": a plateau top was split")
+	assert_array(failed).is_empty()
+
+
+func test_the_grid_outline_rules_hold_or_are_counted_as_misses() -> void:
+	var def: MapOutlineDef = _def()
+	var failed: Array[String] = []
+	var missed: int = 0
+	var squares: Dictionary[String, int] = {}
+	var turns: Dictionary[String, int] = {}
+	var blobs_all: Dictionary[String, int] = {}
+	var blobs_square: Dictionary[String, int] = {}
+	var blobs_flat: Dictionary[String, int] = {}
+	for entry: Array in _grid():
+		var result: MapGen.Result = _grid_result(entry)
+		if result.fallback:
+			continue
+		var size: int = result.cols
+		var fixed: PackedByteArray = M.exempt(result)
+		var violated: bool = false
+		for kind: String in ["water", "raised", "rock"]:
+			var grid: PackedByteArray = M.class_grid(kind, result)
+			var outside: int = M.outside(grid, fixed, size)
+			if kind != "rock":
+				violated = violated or outside > 0
+				violated = violated or M.longest_run(grid, fixed, size) > def.run_max
+				violated = violated or M.longest_stair(grid, fixed, size) > def.stair_max
+			for blob: Dictionary in M.blobs(grid, fixed, size, def.square_leg):
+				squares[kind] = squares.get(kind, 0) + blob["square"]
+				turns[kind] = turns.get(kind, 0) + blob["turns"]
+				if blob["cells"] >= def.blob_cells:
+					blobs_all[kind] = blobs_all.get(kind, 0) + 1
+					blobs_square[kind] = (
+						blobs_square.get(kind, 0)
+						+ (1 if blob["square"] > def.square_per_blob_max else 0)
+					)
+					blobs_flat[kind] = (
+						blobs_flat.get(kind, 0)
+						+ (1 if blob["turns"] * 1000 < def.turn_permille_min * blob["edges"] else 0)
+					)
+		if violated and result.outline_misses == 0:
+			var what: String = ""
+			for kind: String in ["water", "raised"]:
+				var grid: PackedByteArray = M.class_grid(kind, result)
+				what += (
+					" %s run %d stair %d out %d"
+					% [
+						kind,
+						M.longest_run(grid, fixed, size),
+						M.longest_stair(grid, fixed, size),
+						M.outside(grid, fixed, size)
+					]
+				)
+			failed.append(_label(entry) + ": a rule is broken and no miss is counted" + what)
+		missed += 1 if result.outline_misses > 0 else 0
+	for kind: String in ["water", "raised", "rock"]:
+		var pct: int = 100 * blobs_square.get(kind, 0) / maxi(blobs_all.get(kind, 0), 1)
+		var flat: int = 100 * blobs_flat.get(kind, 0) / maxi(blobs_all.get(kind, 0), 1)
+		# O3: the square share of a class's turns over the grid.
+		var permille: int = 1000 * squares.get(kind, 0) / maxi(turns.get(kind, 0), 1)
+		print(
+			(
+				"OUTLINE %s: O3 %d permille, O4 %d %% of blobs, O5 %d %% of blobs"
+				% [kind, permille, pct, flat]
+			)
+		)
+		if permille > def.square_permille_max:
+			failed.append("%s: %d permille of the turns are square" % [kind, permille])
+		if kind != "rock" and pct > O4_BLOBS_PERCENT_MAX:
+			failed.append("%s: %d %% of the blobs have more than one square turn" % [kind, pct])
+		if kind != "rock" and flat > O5_BLOBS_PERCENT_MAX:
+			failed.append("%s: %d %% of the blobs are too straight" % [kind, flat])
+	assert_array(failed).is_empty()
+	assert_int(missed).is_less_equal(MISSED_MAPS_MAX)
