@@ -268,6 +268,9 @@ func _sync(snap: MatchSnapshot) -> void:
 	_height = snap.height
 	_ramps = ramps
 	_ramp_index = by_cell
+	world_sort.set_relief(
+		ReliefField.make(levels, snap.map_cols, snap.map_rows) if relief else ReliefField.new()
+	)
 	_publish_cover(snap.map_rows)
 	if drawn.is_empty():
 		return

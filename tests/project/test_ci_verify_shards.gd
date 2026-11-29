@@ -70,7 +70,7 @@ func test_every_shard_installs_the_prerender_python_pins_when_the_file_exists() 
 	var guard: String = "      - if: hashFiles('tools/prerender/requirements.txt') != ''\n"
 	var setup: String = (
 		guard
-		+ "        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0\n"
+		+ "        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0\n"
 		+ "        with:\n"
 		+ '          python-version: "3.13"\n'
 	)

@@ -414,6 +414,7 @@ func _orient(view: PlayerView, memory: AiMemory) -> void:
 	# own frame, turned back: two mirrored bases then pick mirrored cells.
 	var least: int = 1 << 40
 	var first: Vector2i = Vector2i.ZERO
+	var by_ground: bool = memory.relief_on() and not memory.relief.ground.is_empty()
 	for cell: int in view.ore_cells:
 		if not view.is_explored(cell):
 			continue  # Ore the player has not seen is not known to it (GDD pillar 4).
@@ -421,6 +422,12 @@ func _orient(view: PlayerView, memory: AiMemory) -> void:
 			cell % view.map_cols * 2 + 1 - centre.x, cell / view.map_cols * 2 + 1 - centre.y
 		)
 		var gap: int = off.x * off.x + off.y * off.y
+		if by_ground:
+			# On relief the ore is ranked by the way a unit walks (ADR 0055 section 11): a field
+			# across a cliff is far, one no ramp leads to is not an option.
+			gap = memory.relief.ground_at(cell)
+			if gap < 0:
+				continue
 		var canon: Vector2i = _turned(off, 4 - _turns)
 		if _reflect:
 			canon = Vector2i(canon.y, canon.x)
