@@ -14,6 +14,9 @@ const TOP: StringName = &"wall_top"
 const FACE: StringName = &"wall_face"
 const RIM: StringName = &"wall_rim"
 const KINDS: Array[StringName] = [FACE, TOP, RIM]  ## The draw order of a cell's pieces.
+const FOAM: StringName = &"foam"
+const WATER: StringName = &"water"
+const FALLBACK_TOP: StringName = &"grass"  ## The crest top of a terrain that has none.
 const KIT_PATH: String = "res://assets/art/terrain/kit.tres"  ## When a caller passes no kit.
 ## Front mask (0 to 3) -> the face's mask name, "" for none (both neighbours are raised).
 const FACE_OF: PackedStringArray = ["", "se", "sw", "s"]
@@ -55,28 +58,125 @@ static func face_key(mask: int) -> StringName:
 ## The kit key of the top of cell (`col`, `row`): `TerrainKit.variant`, the one hash and stone rule
 ## of the flat ground, over the kit's `rock/wall_top` variants (`&""` when it has none). No kit: the
 ## standard one.
-static func top_key(col: int, row: int, kit: TerrainKitDef = null) -> StringName:
+static func top_key(
+	col: int, row: int, kit: TerrainKitDef = null, terrain: StringName = TERRAIN
+) -> StringName:
 	var def: TerrainKitDef = kit if kit != null else load(KIT_PATH)
-	var number: int = TerrainKit.variant(def, TERRAIN, TOP, col, row)
-	return TerrainKitDef.key(TERRAIN, TOP, StringName(str(number))) if number >= 0 else &""
+	var number: int = TerrainKit.variant(def, terrain, TOP, col, row)
+	return TerrainKitDef.key(terrain, TOP, StringName(str(number))) if number >= 0 else &""
 
 
 ## The kit key of the rim for back mask `mask`, `&""` for none.
-static func rim_key(mask: int) -> StringName:
+static func rim_key(mask: int, terrain: StringName = TERRAIN) -> StringName:
 	var name: String = RIM_OF[mask]
-	return TerrainKitDef.key(TERRAIN, RIM, StringName(name)) if name != "" else &""
+	return TerrainKitDef.key(terrain, RIM, StringName(name)) if name != "" else &""
 
 
 ## The keys of the pieces of raised cell (`col`, `row`) in draw order (face, top, rim), a slot
 ## `&""` when that piece is not drawn: always three entries, so a layer indexes by kind.
 static func pieces(
-	raised: PackedByteArray, cols: int, col: int, row: int, kit: TerrainKitDef = null
+	raised: PackedByteArray,
+	cols: int,
+	col: int,
+	row: int,
+	kit: TerrainKitDef = null,
+	terrain: StringName = TERRAIN
 ) -> Array[StringName]:
 	return [
 		face_key(front_mask(raised, cols, col, row)),
-		top_key(col, row, kit),
-		rim_key(back_mask(raised, cols, col, row)),
+		top_key(col, row, kit, terrain),
+		rim_key(back_mask(raised, cols, col, row), terrain),
 	]
+
+
+## The terrain whose crest top and rims a cliff cell of `terrain` draws: its own when the kit has
+## crest tops for it, else `FALLBACK_TOP`.
+static func crest_terrain(kit: TerrainKitDef, terrain: StringName) -> StringName:
+	return terrain if not kit.variants_of(terrain, TOP).is_empty() else FALLBACK_TOP
+
+
+## The pieces of an interior high cell of `terrain` at (`col`, `row`), drawn lifted: its base
+## piece and then its blend (`&""` for none). `edges` and `diagonals` are the neighbours' terrain
+## ids as `TerrainKit.edge_key` takes them.
+static func plateau_pieces(
+	kit: TerrainKitDef,
+	terrain: StringName,
+	col: int,
+	row: int,
+	edges: Array[StringName],
+	diagonals: Array[StringName]
+) -> Array[StringName]:
+	return [
+		TerrainKit.base_key(kit, terrain, col, row),
+		TerrainKit.edge_key(kit, terrain, edges, diagonals),
+	]
+
+
+## The foam piece of a water cell whose cliff neighbours are, as flags, `ne`, `nw` and the
+## diagonal `n`: both edges `outer_n`, one `side_ne` or `side_nw`, only the diagonal `inner_n`.
+## `&""` for none, and for a kit without the piece.
+static func foam_key(kit: TerrainKitDef, ne: bool, nw: bool, diagonal: bool) -> StringName:
+	var mask: String = ""
+	if ne and nw:
+		mask = "outer_n"
+	elif ne:
+		mask = "side_ne"
+	elif nw:
+		mask = "side_nw"
+	elif diagonal:
+		mask = "inner_n"
+	if mask == "" or not kit.has_piece(WATER, FOAM, StringName(mask)):
+		return &""
+	return TerrainKitDef.key(WATER, FOAM, StringName(mask))
+
+
+## The terrains that can stand on high ground: the kit's, less those only low ground takes.
+static func plateau_terrains(kit: TerrainKitDef) -> Array[StringName]:
+	var found: Array[StringName] = []
+	for name: String in kit.terrains:
+		if not MapRelief.LOW_ONLY.has(StringName(name)):
+			found.append(StringName(name))
+	return found
+
+
+## Every key a relief map's band adds to `all_keys`: the crest tops and rims of each plateau
+## terrain, and its base and blend pieces (drawn lifted). Only the keys the kit has.
+static func relief_keys(kit: TerrainKitDef) -> Array[StringName]:
+	var keys: Array[StringName] = []
+	for terrain: StringName in plateau_terrains(kit):
+		for kind: StringName in [TOP, TerrainKit.BASE]:  # Variants: any count.
+			for number: int in kit.variants_of(terrain, kind):
+				keys.append(TerrainKitDef.key(terrain, kind, StringName(str(number))))
+		for kind: StringName in [RIM, TerrainKit.BLEND]:
+			for mask: String in kit.masks.get(kind, PackedStringArray()):
+				if kit.has_piece(terrain, kind, StringName(mask)):
+					keys.append(TerrainKitDef.key(terrain, kind, StringName(mask)))
+	return keys
+
+
+## Whether `kit` has a crest top, every rim and a base piece for each plateau terrain, so a map
+## can draw its relief from it (else the standard kit's relief is used).
+static func has_relief(kit: TerrainKitDef) -> bool:
+	for terrain: StringName in plateau_terrains(kit):
+		if (
+			kit.variants_of(terrain, TOP).is_empty()
+			or kit.variants_of(terrain, TerrainKit.BASE).is_empty()
+		):
+			return false
+		for mask: String in ["ne", "nw", "n", "inner_n"]:
+			if not kit.has_piece(terrain, RIM, StringName(mask)):
+				return false
+	return not plateau_terrains(kit).is_empty()
+
+
+## Where piece `key` of an image `size` has the cell's ground centre, texels: a rim is cut from the
+## top of the wall canvas (ADR 0055 section 10), so its origin is the wall's; any other piece
+## has x at its middle and y 32 above its bottom.
+@warning_ignore("integer_division")
+static func origin(key: StringName, size: Vector2i) -> Vector2i:
+	if String(key).contains("/%s/" % RIM):
+		return TerrainKitDef.WALL_ORIGIN
+	return Vector2i(size.x / 2, size.y - 32)
 
 
 ## Every key the choice can return, for the atlas to pack: 3 faces, the kit's wall tops, 4 rims.

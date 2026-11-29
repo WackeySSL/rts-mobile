@@ -66,5 +66,5 @@ func test_a_page_that_leaves_no_room_for_the_band_lowers_the_scale() -> void:
 func test_the_cross_faction_page_and_the_band_stay_inside_the_budget() -> void:
 	var cross: int = 2756  # `test_iso_atlas_budget.gd`'s TODAY_CROSS.
 	assert_int(cross + IsoAtlas.WALL_BAND_ROWS_MAX).is_less_equal(3584)
-	# 2756 + the cap of 288 is 3044; the stone set's real band is 280 rows, so 3036.
-	assert_int(cross + IsoAtlas.WALL_BAND_ROWS_MAX).is_equal(3044)
+	# 2756 + the relief band's cap of 640 (ADR 0055 section 9, P686) is 3396.
+	assert_int(cross + IsoAtlas.WALL_BAND_ROWS_MAX).is_equal(3396)
