@@ -37,6 +37,11 @@ var _serial: int = -1
 var _version: int = -1
 var _cols: int = 0
 var _raised: PackedByteArray = PackedByteArray()  ## A byte per cell, 1 for a wall.
+## The raised mask (`WallCover.cover_bytes`): the walls and the high and cliff cells. It hides
+## units and answers the taps; only `_raised` is drawn.
+var _covers: PackedByteArray = PackedByteArray()
+var _height: PackedByteArray = PackedByteArray()  ## The snapshot's height layer.
+var _ramps: PackedInt32Array = PackedInt32Array()  ## `Relief.ramp_list` of it.
 var _cover: int = 0  ## Counts the near-wall sets made: a rig reads its cell again when it moves.
 var _mask: PackedByteArray = PackedByteArray()  ## The silhouette shader's mask, a byte per cell.
 var _mask_size: Vector2i = Vector2i.ONE
@@ -143,7 +148,7 @@ func is_near(cell: int) -> bool:
 ## The ground point, in milli-tiles, that a tap at the world px `p` means (A8): a wall's cell
 ## centre where `p` is on a wall's top or face, else the flat ground (`WallCover.ground_at`).
 func ground_at(p: Vector2) -> Vector2i:
-	return WallCover.ground_at(_raised, _cols, p)
+	return WallCover.ground_at(_covers, _cols, p, _height, _ramps)
 
 
 ## Whether cell `cell` is a wall.
@@ -163,13 +168,19 @@ func _sync(snap: MatchSnapshot) -> void:
 		raised.resize(snap.terrain.size())
 		for cell: int in snap.terrain.size():
 			raised[cell] = 1 if snap.terrain[cell] == rock else 0
-	if not serial_new and raised == _raised and snap.map_cols == _cols:
+	var covers: PackedByteArray = WallCover.cover_bytes(
+		snap.terrain, rock if not raised.is_empty() else -1, snap.height
+	)
+	if not serial_new and raised == _raised and covers == _covers and snap.map_cols == _cols:
 		return  # A building changed the map version, not the rock.
 	_clear()
 	var map: MapDef = runner.scenario.map if runner.scenario != null else null
 	_kit = kit_for(map.ground_look if map != null else &"")
 	_cols = snap.map_cols
 	_raised = raised
+	_covers = covers
+	_height = snap.height
+	_ramps = Relief.ramp_list(snap.height, snap.map_cols, snap.map_rows)
 	_publish_cover(snap.map_rows)
 	if raised.is_empty():
 		return
@@ -180,11 +191,11 @@ func _sync(snap: MatchSnapshot) -> void:
 ## 255 for a wall (a 1 x 1 empty mask when there is none, so the shader covers nothing).
 func _publish_cover(map_rows: int) -> void:
 	_cover += 1
-	_near = WallCover.near_bytes(_raised, _cols)
-	_mask_size = Vector2i(_cols, map_rows) if not _raised.is_empty() else Vector2i.ONE
+	_near = WallCover.near_bytes(_covers, _cols)
+	_mask_size = Vector2i(_cols, map_rows) if not _covers.is_empty() else Vector2i.ONE
 	_mask = PackedByteArray([0])
-	if not _raised.is_empty():
-		_mask = _raised.duplicate()
+	if not _covers.is_empty():
+		_mask = _covers.duplicate()
 		for at: int in _mask.size():
 			_mask[at] = 255 if _mask[at] != 0 else 0
 	_mask_tex = ImageTexture.create_from_image(
@@ -205,7 +216,7 @@ func mask_uploads() -> int:
 ## The cover mask byte of cell `cell`: 255 for a wall that shows (lit or dim), 0 for open ground and
 ## for a wall the local player has never explored, which draws nothing and so hides nothing.
 func cover_byte(cell: int) -> int:
-	return _mask[cell] if cell >= 0 and cell < _mask.size() and _raised.size() > 0 else 0
+	return _mask[cell] if cell >= 0 and cell < _mask.size() and _covers.size() > 0 else 0
 
 
 ## Writes the mask to its texture once, when a state change touched it: once per batch of painted

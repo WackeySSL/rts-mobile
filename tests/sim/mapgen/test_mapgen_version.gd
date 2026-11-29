@@ -1,0 +1,54 @@
+extends GdUnitTestSuite
+## MapGen.VERSION covers the generator code and the preset data together (ADR 0055 section 12).
+## The digest below is over the comment-free, blank-free text of every generator script, the
+## preset Resource script and the preset files. A change to any of them fails this test until
+## VERSION is bumped and both pins here are updated in the same PR. Comment and blank-line edits
+## do not move it.
+
+const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
+
+const PINNED_VERSION: int = 1
+const PINNED_DIGEST: String = "850198ce81781c15"
+const SOURCES: Array[String] = ["res://game/sim/mapgen", "res://data/mapgen"]
+const BUMP_NOTE: String = (
+	"The generator code or a preset changed: bump MapGen.VERSION, then update"
+	+ " PINNED_VERSION and PINNED_DIGEST here."
+)
+const EXTRA: Array[String] = ["res://game/sim/defs/MapGenPresetDef.gd"]
+
+
+func _digest() -> String:
+	var files: Array[String] = []
+	for dir: String in SOURCES:
+		files.append_array(FileScan.list_files(dir, ".gd"))
+		files.append_array(FileScan.list_files(dir, ".tres"))
+	files.append_array(EXTRA)
+	files.sort()
+	var text: String = ""
+	for path: String in files:
+		text += "## " + path + "\n"
+		var source: String = FileAccess.get_file_as_string(path)
+		for line: String in FileScan.code_lines(source):
+			var code: String = line.strip_edges()
+			if code != "" and not code.begins_with("##"):
+				text += code + "\n"
+	return text.sha256_text().substr(0, 16)
+
+
+func test_the_digest_covers_every_generator_file() -> void:
+	var seen: Array[String] = []
+	for path: String in FileScan.list_files("res://game/sim/mapgen", ".gd"):
+		seen.append(path.get_file())
+	for needed: String in ["MapGen.gd", "MapNoise.gd", "MapSym.gd", "MapBudget.gd", "MapSpec.gd"]:
+		assert_array(seen).contains([needed])
+	assert_int(FileScan.list_files("res://data/mapgen", ".tres").size()).is_equal(3)
+
+
+func test_a_change_to_the_generator_or_its_presets_bumps_the_version() -> void:
+	assert_int(MapGen.VERSION).is_equal(PINNED_VERSION)
+	var digest: String = _digest()
+	(
+		assert_bool(digest == PINNED_DIGEST)
+		. override_failure_message(BUMP_NOTE + " Digest now: " + digest)
+		. is_true()
+	)

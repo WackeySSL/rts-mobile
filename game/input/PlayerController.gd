@@ -102,7 +102,7 @@ func _ready() -> void:
 func handle_gesture(e: GestureEvent) -> void:
 	if strike_aim != null and strike_aim.active:
 		if e.kind == GestureEvent.Kind.TAP or e.kind == GestureEvent.Kind.DOUBLE_TAP:
-			strike_aim.place(_ground_at(camera.screen_to_world(e.position)))
+			strike_aim.place(ground_at(camera.screen_to_world(e.position)))
 		return
 	if carry_aim != null and carry_aim.is_active():
 		if e.kind == GestureEvent.Kind.TAP or e.kind == GestureEvent.Kind.DOUBLE_TAP:
@@ -250,8 +250,9 @@ func _tap(pos: Vector2) -> void:
 
 
 ## The ground point a tap at world px `world` means: a wall's cell where it is on a wall's top or
-## face (`WallLayer.ground_at`), else the flat inverse projection. Placement keeps the flat one.
-func _ground_at(world: Vector2) -> Vector2i:
+## face, the exact point on a plateau top or a ramp (`WallLayer.ground_at`), else the flat inverse
+## projection. The placement ghost asks it too (ADR 0055 section 9).
+func ground_at(world: Vector2) -> Vector2i:
 	return walls.ground_at(world) if walls != null else IsoProjection.px_to_ground(world)
 
 
@@ -259,7 +260,7 @@ func _ground_at(world: Vector2) -> Vector2i:
 ## ore the sim would take, HARVEST there; everything else moves.
 func _ground_tap(pos: Vector2) -> void:
 	var world: Vector2 = camera.screen_to_world(pos)
-	var ground: Vector2i = _ground_at(world)
+	var ground: Vector2i = ground_at(world)
 	var snap: MatchSnapshot = runner.snapshot
 	var reach: float = UiScale.dp(settings.hit_radius_dp) / camera.zoom.x
 	if (
@@ -282,7 +283,7 @@ func _building_ground_tap(pos: Vector2) -> void:
 	if building == 0:
 		selection.clear()
 		return
-	var ground: Vector2i = _ground_at(camera.screen_to_world(pos))
+	var ground: Vector2i = ground_at(camera.screen_to_world(pos))
 	command_sink.call(Command.rally(_local_player(), building, ground.x, ground.y))
 	rally_ordered.emit(OrderRules.rally_tab(runner.snapshot, building), ground.x, ground.y)
 	_buzz()
@@ -431,7 +432,7 @@ func _carry_tap(pos: Vector2) -> void:
 	if own:
 		carry_aim.refuse()
 	else:
-		carry_aim.place(_ground_at(camera.screen_to_world(pos)))
+		carry_aim.place(ground_at(camera.screen_to_world(pos)))
 
 
 ## Move to a point in milli-tiles, with the chevrons. The units stop attacking and drive there in

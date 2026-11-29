@@ -285,7 +285,9 @@ func _near(at: Vector2, margin: float) -> bool:
 
 ## The tile that holds the ground point under the world px `world`.
 func _tile_at(world: Vector2) -> Vector2i:
-	var ground: Vector2i = IsoProjection.px_to_ground(world)
+	var ground: Vector2i = (
+		controller.ground_at(world) if controller != null else IsoProjection.px_to_ground(world)
+	)
 	return Vector2i(
 		floori(float(ground.x) / World.MILLI_PER_TILE),
 		floori(float(ground.y) / World.MILLI_PER_TILE)
