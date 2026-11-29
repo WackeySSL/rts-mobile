@@ -231,6 +231,10 @@ func test_a_mission_with_no_base_must_be_losable() -> void:
 	assert_array(MissionRules.problems(commando)).is_empty()  # The FAIL watches `force`.
 	commando.mission.objectives[2].group = &"guards"
 	_assert_one(commando, line)
+	var headquarters: ScenarioDef = Rig.scenario()  # A STRUCTURES producer (tab 0) is a base too.
+	headquarters.spawns[0].unit = load("res://data/units/headquarters.tres") as UnitDef
+	headquarters.mission.objectives[2].role = MissionObjectiveDef.Role.BONUS
+	assert_array(MissionRules.problems(headquarters)).is_empty()
 	var no_count: ScenarioDef = Rig.scenario()
 	no_count.spawns[0].count = 0
 	no_count.mission.objectives[2].role = MissionObjectiveDef.Role.BONUS
