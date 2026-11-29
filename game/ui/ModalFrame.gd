@@ -15,6 +15,7 @@ var panel: PanelContainer  ## The plate that holds `column`.
 
 func _ready() -> void:
 	visible = false
+	add_to_group(TouchScroll.MODAL_GROUP)
 	mouse_force_pass_scroll_events = false  # The wheel is the modal's too, not the map's.
 	column = VBoxContainer.new()
 	var scrim: PanelContainer = PanelContainer.new()
