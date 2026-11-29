@@ -64,7 +64,7 @@ static func ramp_masks() -> PackedStringArray:
 	return found
 
 
-## The 12 corner masks `<climb>_<part>`, in the kit's order: outer, the side cell of each arm, inner.
+## The 12 corner masks `<climb>_<part>`, in the kit's order: outer, each arm's side cell, inner.
 static func corner_masks() -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	for climb: String in CORNER_ARMS:
