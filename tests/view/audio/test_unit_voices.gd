@@ -12,6 +12,7 @@ const QUEUE_SCRIPT: String = "res://game/core/command_queue_service.gd"
 const AUDIO_SETTINGS: String = "res://data/audio_settings.tres"
 const VOICE_SETTINGS: String = "res://data/audio_voice_settings.tres"
 const LOCAL: int = 1
+const SpyLines: GDScript = preload("res://tests/support/spy_lines.gd")
 const ENEMY: int = 2
 ## Units: 1 and 2 are own type 0 (fossil), 3 is own type 1 (renew), 4 is an own building (type 2),
 ## 10 is the enemy's type 0.
@@ -19,26 +20,9 @@ const OWN_FOSSIL: PackedInt32Array = [1, 2]
 const OWN_MIXED: PackedInt32Array = [1, 2, 3]
 
 
-## Counts the lines it is asked for and plays none: the engine makes a playback object per
-## `play()`, so the object guard watches UnitVoices' own work only (as test_battle_sounds' spy).
-class SpyLines:
-	extends LinePlayer
-	var plays: int = 0
-
-	func play_line(
-		_stream: AudioStream,
-		_volume: float = 0.0,
-		_pitch: float = 1.0,
-		_duck_db: float = 0.0,
-		_release_ms: int = 0
-	) -> bool:
-		plays += 1
-		return true
-
-
 class SpyAudio:
 	extends Node
-	var lines: SpyLines = SpyLines.new()
+	var lines: LinePlayer = SpyLines.new()
 
 	func _init() -> void:
 		add_child(lines)
@@ -356,4 +340,4 @@ func test_many_orders_grow_no_objects() -> void:
 	await get_tree().process_frame  # A replaced duck's tween is freed at the frame's end.
 	await get_tree().process_frame
 	assert_float(Performance.get_monitor(Performance.OBJECT_COUNT)).is_less_equal(before)
-	assert_int(spy.lines.plays).is_greater(100)
+	assert_int(spy.lines.get(&"plays") as int).is_greater(100)
