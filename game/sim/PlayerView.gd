@@ -1,3 +1,4 @@
+# gdlint: ignore=max-public-methods
 class_name PlayerView
 extends RefCounted
 ## One player's legal view of a World (ADR 0020 section 1, plan row P78): what that player may know
@@ -294,6 +295,8 @@ var _dock_x: PackedInt32Array = PackedInt32Array()
 var _dock_y: PackedInt32Array = PackedInt32Array()
 ## What `Placement.reason` and `is_explored` read: its arrays are copies too; it keeps no World.
 var _input: PlacementInput = null
+## The World's terrain cost table, a copy: the static passability `relief_facts` walks.
+var _terrain_cost: PackedByteArray = PackedByteArray()
 
 
 ## The view of `player` on `world` as it stands. One pass over the rows (`_take_rows`) and a few
@@ -307,6 +310,7 @@ static func of(world: World, player: int) -> PlayerView:
 	view.map_rows = world.map_rows
 	view.map_symmetry = world.map_symmetry
 	view._input = PlacementInput.copy_of_world(world)
+	view._terrain_cost = world.terrain_cost.duplicate()
 	view._take_tables(world)
 	view._take_player(world)
 	view._take_ghosts(world)
@@ -436,6 +440,16 @@ func is_explored(cell: int) -> bool:
 ## (`COMMAND_LAG_TICKS` for a Command sent from this view), so OK holds when the PLACE lands later.
 func placement(type_index: int, col: int, row: int, lag_ticks: int = 0) -> int:
 	return Placement.reason(_input, player, type_index, col, row, lag_ticks)
+
+
+## The static relief facts of the map (ADR 0055 section 11, `ReliefFacts`) with the ground distance
+## from `home_cell` (a cell, MISSING for none): the height copy, the plateaus, the ramps as mouths.
+## Inactive and empty on a map with no high cell. A view lives one think, so the AI keeps the answer
+## in its memory and asks once per match.
+func relief_facts(home_cell: int) -> ReliefFacts:
+	return ReliefFacts.build(
+		_input.height, _input.terrain, _terrain_cost, map_cols, map_rows, home_cell
+	)
 
 
 ## The type index of the type id `id` (`&"refinery"`), MISSING when the roster has none.
