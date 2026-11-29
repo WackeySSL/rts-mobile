@@ -84,3 +84,37 @@ fetches per px), but then it loses part of what makes it look good.
 GLES3 / WebGL2: both A shaders compile and ran on the Compatibility renderer (opengl3) in every
 recording. They use `uint` arithmetic, which GLSL ES 3.00 has (highp is required in fragment
 shaders on ES 3.0). B needs no shader in the game.
+
+## Recommendation: a hybrid. B for smoke, dust and craters; A for fire and fireballs.
+
+- **Smoke, soot, dust (B).** The baked volumes get real self-shadowing from the same sun, colour
+  and camera as the pre-rendered buildings (ADR 0053), so they sit in the same world. A's
+  fake-normal smoke reads well but flatter. B is also the cheapest per pixel (one fetch), and
+  smoke is where the overdraw is: about 70 % of the covered px at KRITISK x 8. The bake is the
+  existing pipeline, deterministic and reviewable as PNGs.
+- **Fire, glow and fireballs (A).** A's fire flickers continuously, on match time, with no visible
+  loop; B's 16-frame fire repeats every 0.8 s. B's blast fireball comes out as a dull dark ball
+  (scenes 4 and 5); A's swells and cools from white to red. Fire is few, small quads (about 0.2 M
+  device px at the worst case, about a fifth of the smoke's), so A's ALU cost stays affordable
+  there. Keep the octaves at 4 for fire only.
+- **Craters and shell scorches: the baked 3D decals (both routes use them today).** They replace
+  crater.svg. Shells leaving a scorch is new: decide whether to keep it, and its cap (48 here).
+
+## What the spike does not settle, and known flaws
+
+- To look real, a hit's dust and a blast's smoke must linger. In the changed look, EffectsLayer's
+  PUFF and BURST live 1.6 s and 2.6 s (today 350 and 600 ms). That is a timing change to
+  EffectsLayer's frame-clock ring, not to the LifeClock rings, and it needs a decision. The ring
+  then holds more effects at once (capacity 128); the quad arrays are doubled.
+- There is no burning wreck: a dead vehicle is removed by the sim. Scene 2 shows a vehicle at
+  KRITISK instead. A real wreck would need a sim or view decision of its own.
+- The crater is laid at the landing, under the blast (as today). Laying it as the fireball ends
+  would read better.
+- B's smoke cells are 64 px and a large puff can touch the cell edge (a flat bottom on the bomb's
+  smoke in scene 4). The fix is 96 px cells: 3.4 MiB raw, about 0.9 MiB as ASTC.
+- B flipbooks step: a 2 s puff over 16 frames shows each frame for 125 ms. Crossfading two frames
+  would hide that at the cost of a second quad.
+- Not converted: the buildings' chimney smoke and steam (AirFx ambient), HitFx flashes and chips,
+  sparks and embers, the vehicle muzzle flash. They still use the SVG atlas.
+- The crater mesh has faint radial creases in the pit, a polar-mesh artifact. A grid mesh fixes it.
+- The cost is counted, not timed (CLAUDE.md). A device check is needed before any choice is final.
