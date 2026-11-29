@@ -554,6 +554,54 @@ Settled while building the sim data; the sections above stand, these make them e
   order break ties by sector index, a half turn frame, so the search and scout routes of the two
   seats are not exact mirrors either. None of them changes a building's place.
 
+### Implementation notes (P682, 2026-11-29)
+Settled while building the sight rule; §4 stands, these make it exact.
+- **Where the facts live.** `FogGrid` has no map, so it keeps its own copy of the facts the stamp
+  reads: `height` (the level per cell, from `World.height`), `raised` (the count of `HIGH` and
+  `CLIFF` cells; 0 takes the old path) and `mask_flies` (one byte per mask). `configure` takes the
+  levels as an optional fourth argument (`WorldLoad` passes `world.height`; one that is not
+  `cols * rows` long is a flat map). The flies byte is appended by `add_mask(sight, flies)`, not
+  built in `configure`: the masks are added after it, by `WorldLoad.stamp_fog`, one per type from
+  `type_move_class == AIR`; the pad mask never flies. The kernel reads the three from the FOG
+  helper (`FOG.raised`, `FOG.mask_flies`, `FOG.height` in the checked table), not from the World,
+  so a grid under test carries its own relief. `copy_into` duplicates them for the snapshot.
+- **The rule in one line.** A stamp or unstamp from a viewer cell of height `LOW` whose mask does
+  not fly skips every `HIGH` and `CLIFF` cell of its disc: no count, no `explored` byte, no flip,
+  no dirty entry. The walk and `stats[FOG_CELLS]` (`_covered`, the kernel's `covered`) still count
+  the skipped cells, so the stat is the same on a flat and a relief map (asserted).
+- **Symmetry.** The viewer's cell is the one passed to the stamp, so a restamp (new cell stamped,
+  old cell unstamped) and a death (`Removal`, the stamped cell) each use the cell and mask they
+  stamped with; heights and `mask_flies` never change in a match.
+- **Reveals.** `FogGrid.reveal` (the satellite sweep) adds to every cell, so it already reveals
+  every height; no strike code stamps the fog, so nothing else needed a change.
+- **View (for P685 on).** `FogLayer` and the minimap read `fog.visible`, so a plateau cell that no
+  spotter sees draws as fog to a player on low ground, also next to its own units; the view
+  decides how that looks.
+- **Cost.** One byte read per cell walked, only for a low non-flying viewer on a map with a raised
+  cell. The snapshot copy adds one byte per cell to each `copy_into`.
+
+### Implementation notes (P686, 2026-11-29)
+- **What draws:** `WallLayer` puts every drawn cell in the A4 row nodes: rock as before; with
+  `MapDef.relief` also each `HIGH` cell (its base and blend piece, 32 px up, no face and no rim: its
+  neighbours are never low) and each `CLIFF` cell (crest top of its own terrain, the rock face on a
+  front edge whose neighbour is not raised, the crest rim on each back edge). Ramps count as raised
+  for the faces and draw nothing until P686b. `_solid` (rock, high, cliff, ramp) feeds the face and
+  rim tables, `_drawn` the states. Rock stays drawn by `walls_enabled` alone; `is_wall` is still rock.
+- **Foam** is `GroundLayer`'s `Foam` layer, in the tree only on a map with `relief`: the water cell
+  whose ne or nw neighbour (or only the diagonal n) is `CLIFF`, over its shore piece. `GroundAtlas`
+  puts the four foam pieces on the kit page.
+- **Pieces vary in size.** The band holds each image at its own size; a sprite's offset is
+  `WallKit.origin(key, size)`: a rim has the wall origin, any other piece x at its middle and y 32
+  above its bottom. A key the band lacks draws nothing.
+- **Relief keys** (`WallKit.relief_keys`): crest tops and rims, and base and blend pieces of the
+  plateau terrains (grass, sand, scrub). A look takes them from its own kit only when that kit has
+  all of them, else from the standard kit's (`WallLayer.relief_kit_for`). A look whose kit lacks
+  the rock wall pieces still draws no wall at all, relief included: a gap until a look ships a kit.
+- **Band:** `IsoAtlas.wall_band` packs tallest first (height descending, then the band key), cap
+  `WALL_BAND_ROWS_MAX` 640; over it `build` reports an error and bakes no band. The standard kit
+  takes 468 rows (132 images), the cross-faction page about 3,224 of 3,584.
+- **Fog:** the plateau mask bytes follow the three states like rock's (0 hidden, 255 lit or dim).
+
 ### Implementation notes (P681b, 2026-11-29)
 The sim side of the wider and corner ramps (the amendment of 2026-11-29, R1 and R3); `derive`,
 `World.height` and pathfinding are unchanged, so no golden moves (only `defs_hash`, with the new

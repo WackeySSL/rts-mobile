@@ -141,10 +141,12 @@ func test_a_look_without_wall_pieces_draws_no_wall() -> void:
 
 func test_the_standard_kit_has_every_wall_piece_so_the_loader_gives_all() -> void:
 	_make(false)
-	# P656d4 baked the standard kit's wall pieces: every key loads at the full wall canvas.
+	# P656d4 baked the standard kit's wall pieces: every key loads at the full wall canvas; P688's
+	# relief keys follow, each at its own size.
 	var pieces: Dictionary[StringName, Image] = _layer.load_pieces(&"")
-	assert_int(pieces.size()).is_equal(WallKit.all_keys().size())
-	for key: StringName in WallKit.all_keys():
+	var relief: Array[StringName] = WallKit.relief_keys(_layer.relief_kit_for(&""))
+	assert_int(pieces.size()).is_equal(WallKit.all_keys().size() + relief.size())
+	for key: StringName in WallKit.all_keys() + relief:
 		assert_object(pieces.get(key)).override_failure_message(String(key)).is_not_null()
 
 

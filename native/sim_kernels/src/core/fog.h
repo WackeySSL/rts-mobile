@@ -36,6 +36,10 @@ namespace fog {
 // and one half-width in tiles per row, from dy = -radius down.
 struct Grid {
 	int64_t cols = 0, rows = 0, cells = 0, player_count = 0, dirty_capacity = 0;
+	// `raised`: how many cells are HIGH or CLIFF (0 = a flat map, the old walk). `height`: the level per cell, `mask_flies`: 1 per
+	// mask of a flying type (ADR 0055 section 4, P682; FogGrid.height, mask_flies and raised).
+	int64_t raised = 0;
+	ArrayView<const uint8_t> height, mask_flies;
 	ArrayView<int32_t> visible, dirty, dirty_count, dirty_full, version;
 	ArrayView<uint8_t> explored, listed;
 	ArrayView<const int32_t> mask_start, mask_radius, mask_half;
@@ -61,6 +65,9 @@ struct Rules {
 // FogGrid.stamp: `delta` (+1 stamps, -1 unstamps) to the visible count of every cell of the mask's disc centred on `cell`,
 // clipped to the map, in `player`'s block. `cell` must be in the map, `player` in 1..player_count and `mask` a mask of the
 // grid; an index outside an array reads 0 and writes nothing (ArrayView), so a call that breaks this corrupts nothing.
+// Sight rule (ADR 0055 section 4, P682): with `raised` above 0, a viewer on a LOW cell whose mask does not fly leaves every
+// HIGH and CLIFF cell of the disc alone (no count, no explored byte, no flip); any other viewer stamps all of it. The walk is
+// the same, so `covered` does not change.
 void stamp(Grid &grid, int64_t player, int64_t cell, int64_t mask, int64_t delta);
 
 // FogUpdate.run: the rows of the players whose turn it is move their disc from `fog_cell` to the cell of their position

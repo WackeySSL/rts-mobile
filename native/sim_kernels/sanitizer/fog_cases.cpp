@@ -27,10 +27,10 @@ constexpr int64_t TICK_TOP = int64_t(1) << 61; // a tick near the top of the ran
 // The World members and the FogGrid that SimKernels::fog reads and writes.
 struct State {
 	fog::Rules rules;
-	int64_t cols = 0, rows = 0, cells = 0, player_count = 0, dirty_capacity = 0;
+	int64_t cols = 0, rows = 0, cells = 0, player_count = 0, dirty_capacity = 0, raised = 0;
 	std::vector<int32_t> unit_id, owner, type_index, pos_x, pos_y, offline_until, fog_cell;
 	std::vector<int32_t> visible, version, dirty, dirty_count, dirty_full, mask_start, mask_radius, mask_half;
-	std::vector<uint8_t> explored, listed;
+	std::vector<uint8_t> explored, listed, height, mask_flies;
 };
 
 int64_t units_of(const State &state) {
@@ -55,6 +55,9 @@ fog::Grid grid_of(State &state) {
 	grid.mask_start = cview(state.mask_start);
 	grid.mask_radius = cview(state.mask_radius);
 	grid.mask_half = cview(state.mask_half);
+	grid.raised = state.raised;
+	grid.height = cview(state.height);
+	grid.mask_flies = cview(state.mask_flies);
 	return grid;
 }
 
@@ -139,6 +142,9 @@ State from_dump(const Dump &dump) {
 	}
 	state.explored = dump.bytes("fog.explored");
 	state.listed = dump.bytes("fog.listed");
+	state.height = dump.bytes("fog.height");
+	state.mask_flies = dump.bytes("fog.mask_flies");
+	state.raised = dump.scalar("fog.raised");
 	state.rules.tick = dump.scalar("world.tick");
 	state.rules.fog_period_ticks = dump.scalar("world.fog_period_ticks");
 	state.rules.blackout_sight_cut = dump.scalar("world.blackout_sight_cut");
@@ -176,6 +182,15 @@ void fill_all(std::vector<int32_t> &table, int32_t value) {
 	std::fill(table.begin(), table.end(), value);
 }
 
+// FogGrid.configure's `levels`: the height of each cell, and the count of the HIGH and CLIFF ones.
+void set_heights(State &state, const std::vector<uint8_t> &levels) {
+	state.height = levels;
+	state.raised = 0;
+	for (const uint8_t level : levels) {
+		state.raised += level >= 2 ? 1 : 0;
+	}
+}
+
 // Each dump gets the update as dumped, at every residue of the ticks (the turn of a player is `(tick - player + 1) % period`)
 // and at a tick near the top of the range, with the cadence across its guards, every row of each owner in turn, every row stamped
 // nowhere, on a cell or off the map, every row at the ends of the position range and of each type, every block full, every
@@ -190,6 +205,27 @@ void on_dump(const Dump &dump, Tally &tally) {
 		State state = base;
 		state.rules.tick = tick;
 		play(state, tally, "tick");
+	}
+	// The dumps are flat maps: lay relief over the arena (bands of the four levels, three widths) with the flier mask on every
+	// other type, run every row stamped nowhere, and then moved.
+	for (const int64_t stride : { int64_t(2), int64_t(3), int64_t(7) }) {
+		State state = base;
+		std::vector<uint8_t> levels(static_cast<size_t>(base.cells), 0);
+		for (size_t at = 0; at < levels.size(); at++) {
+			levels[at] = static_cast<uint8_t>((static_cast<int64_t>(at) / stride) % 4);
+		}
+		set_heights(state, levels);
+		state.mask_flies.assign(state.mask_start.size(), 0);
+		for (size_t mask = 0; mask < state.mask_flies.size(); mask += 2) {
+			state.mask_flies[mask] = 1;
+		}
+		state.rules.fog_period_ticks = 1;
+		fill_all(state.fog_cell, -1);
+		play(state, tally, "relief over the arena");
+		for (size_t row = 0; row < state.pos_x.size(); row++) {
+			state.pos_x[row] = static_cast<int32_t>(state.pos_x[row] / 2 + 1500);
+		}
+		play(state, tally, "relief over the arena, moved");
 	}
 	for (const int64_t tick : { int64_t(1) << 40, TICK_TOP, TICK_TOP + 1 }) {
 		State state = base;
@@ -319,10 +355,14 @@ void configure(State &state, int64_t cols, int64_t rows, int64_t players) {
 	state.mask_start.clear();
 	state.mask_radius.clear();
 	state.mask_half.clear();
+	state.mask_flies.clear();
+	state.height.clear();
+	state.raised = 0;
 }
 
-// FogGrid.add_mask: the disc of `sight` milli-tiles, a half-width in tiles per row from dy = -radius down.
-void add_mask(State &state, int64_t sight) {
+// FogGrid.add_mask: the disc of `sight` milli-tiles, a half-width in tiles per row from dy = -radius down; `flies` is 1 for a flier.
+void add_mask(State &state, int64_t sight, uint8_t flies = 0) {
+	state.mask_flies.push_back(flies);
 	const int64_t radius = sight / TILE;
 	state.mask_start.push_back(static_cast<int32_t>(state.mask_half.size()));
 	state.mask_radius.push_back(static_cast<int32_t>(radius));
@@ -345,7 +385,7 @@ void add_row(State &state, int32_t owner, int32_t type, int64_t x, int64_t y, in
 // The masks of the scenes: a dot, a plus, the shipped sights 6000 and 7000 and a dot again for the pad (the last one).
 void add_masks(State &state) {
 	for (const int64_t sight : { int64_t(0), int64_t(1000), int64_t(1414), int64_t(6000), int64_t(6500), int64_t(7000), int64_t(0) }) {
-		add_mask(state, sight);
+		add_mask(state, sight, sight == 6500 ? 1 : 0);
 	}
 	state.rules.pad_mask = static_cast<int64_t>(state.mask_start.size()) - 1;
 }
@@ -548,7 +588,92 @@ void blackout_scenes(Tally &tally) {
 	}
 }
 
+// The sight rule (ADR 0055 section 4, P682) on maps with relief: every level pattern (a plateau, a ramp cut into it, cliffs, noise,
+// all high, all low, bytes the map never holds), every type of viewer (a walker, a flier, the pad) on every corner, edge and the
+// centre, moved across the heights and off the map, a height table that is too short or empty while `raised` says there are raised
+// cells, a mask table with no flies bytes, and `raised` at the ends of int64. The kernel must read nothing past either table.
+void relief_scenes(Tally &tally) {
+	const int64_t shapes[][2] = { { 12, 12 }, { 1, 1 }, { 1, 9 }, { 9, 1 }, { 30, 20 } };
+	for (const auto &shape : shapes) {
+		const int64_t cols = shape[0], rows = shape[1];
+		for (int pattern = 0; pattern < 7; pattern++) {
+			State state;
+			configure(state, cols, rows, 2);
+			add_masks(state);
+			std::vector<uint8_t> levels(static_cast<size_t>(cols * rows), 0);
+			for (int64_t y = 0; y < rows; y++) {
+				for (int64_t x = 0; x < cols; x++) {
+					uint8_t level = 0;
+					switch (pattern) {
+						case 0:
+							level = y < rows / 2 ? 2 : 0;
+							break; // a plateau
+						case 1:
+							level = y == rows / 2 ? 1 : (y < rows / 2 ? 2 : 0);
+							break; // a ramp row below it
+						case 2:
+							level = (x + y) % 5 == 0 ? 3 : ((x + y) % 5 == 1 ? 2 : 0);
+							break; // cliffs and highs
+						case 3:
+							level = static_cast<uint8_t>((x * 7 + y * 13) % 4);
+							break; // noise over all four levels
+						case 4:
+							level = 2;
+							break; // all high
+						case 5:
+							level = 0;
+							break; // all low: raised stays 0
+						default:
+							level = static_cast<uint8_t>((x * 31 + y * 17) % 256);
+							break; // bytes the map never holds
+					}
+					levels[static_cast<size_t>(y * cols + x)] = level;
+				}
+			}
+			set_heights(state, levels);
+			state.rules.fog_period_ticks = 1;
+			for (int32_t type = 0; type < 8; type++) {
+				for (const int64_t x : { int64_t(0), cols / 2, cols - 1 }) {
+					for (const int64_t y : { int64_t(0), rows / 2, rows - 1 }) {
+						add_row(state, 1 + type % 2, type, x, y, -1);
+					}
+				}
+			}
+			play(state, tally, "relief stamped");
+			for (size_t row = 0; row < state.pos_x.size(); row++) {
+				state.pos_x[row] = static_cast<int32_t>((cols - 1 - state.pos_x[row] / TILE) * TILE + TILE / 2);
+				state.pos_y[row] = static_cast<int32_t>((rows - 1 - state.pos_y[row] / TILE) * TILE + TILE / 2);
+			}
+			play(state, tally, "relief moved across");
+			for (size_t row = 0; row < state.pos_x.size(); row++) {
+				state.pos_x[row] = static_cast<int32_t>(cols * TILE + 7);
+				state.pos_y[row] = -3;
+			}
+			play(state, tally, "relief off the map");
+			State short_heights = state;
+			short_heights.height.resize(short_heights.height.size() / 2);
+			fill_all(short_heights.fog_cell, -1);
+			play(short_heights, tally, "heights cut short");
+			State no_heights = state;
+			no_heights.height.clear();
+			fill_all(no_heights.fog_cell, -1);
+			play(no_heights, tally, "no heights, raised above 0");
+			State no_flies = state;
+			no_flies.mask_flies.clear();
+			fill_all(no_flies.fog_cell, -1);
+			play(no_flies, tally, "no flies bytes");
+			State counts = state;
+			for (const int64_t raised : { int64_t(-1), int64_t(1), INT64_MAX, INT64_MIN }) {
+				counts.raised = raised;
+				fill_all(counts.fog_cell, -1);
+				play(counts, tally, "raised");
+			}
+		}
+	}
+}
+
 void crafted(Tally &tally) {
+	relief_scenes(tally);
 	blackout_scenes(tally);
 	edge_scenes(tally);
 	full_blocks(tally);

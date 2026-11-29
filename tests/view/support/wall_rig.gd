@@ -16,17 +16,30 @@ const MAP: Array[String] = [
 ]
 
 
-## One 128 x 136 placeholder image per key of `WallKit.all_keys`, filled with a colour of its key.
-static func pieces() -> Dictionary[StringName, Image]:
+## One 128 x 136 placeholder image per key of `WallKit.all_keys`, filled with a colour of its key;
+## with `relief` also one per relief key of the standard kit, each in its own size (a rim 128 x 48,
+## a base or blend 128 x 64, a crest top 128 x 136).
+static func pieces(relief: bool = false) -> Dictionary[StringName, Image]:
 	var found: Dictionary[StringName, Image] = {}
 	for key: StringName in WallKit.all_keys():
-		var image: Image = Image.create(
-			TerrainKitDef.WALL_CANVAS.x, TerrainKitDef.WALL_CANVAS.y, false, Image.FORMAT_RGBA8
-		)
-		var h: int = hash(String(key))
-		image.fill(Color8(40 + h % 200, 40 + (h >> 8) % 200, 40 + (h >> 16) % 200, 255))
-		found[key] = image
+		found[key] = _image(key, TerrainKitDef.WALL_CANVAS)
+	if relief:
+		for key: StringName in WallKit.relief_keys(load(WallKit.KIT_PATH)):
+			var parts: PackedStringArray = String(key).split("/")
+			var size: Vector2i = TerrainKitDef.WALL_CANVAS
+			if parts[1] == "wall_rim":
+				size = Vector2i(TerrainKitDef.WALL_CANVAS.x, 48)
+			elif parts[1] != "wall_top":
+				size = TerrainKitDef.TILE
+			found[key] = _image(key, size)
 	return found
+
+
+static func _image(key: StringName, size: Vector2i) -> Image:
+	var image: Image = Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	var h: int = hash(String(key))
+	image.fill(Color8(40 + h % 200, 40 + (h >> 8) % 200, 40 + (h >> 16) % 200, 255))
+	return image
 
 
 ## A snapshot of `MAP` with a fog for one player who sees every cell (`seen`) or none; rock is
