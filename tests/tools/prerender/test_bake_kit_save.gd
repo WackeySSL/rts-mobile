@@ -1,23 +1,21 @@
 extends GdUnitTestSuite
 ## `bake_kit.gd`'s and `bake_model.gd`'s save (P656c review): a piece or frame that cannot be
 ## saved fails the model with a message naming the file, so `prerender.sh` never exits 0 with a
-## PNG missing. Run in a
-## child Godot (tests/tools/fixtures/prerender/save_piece_probe.gd), in a private temp dir.
+## PNG missing. Run in a child Godot (tests/tools/fixtures/prerender/save_piece_probe.gd), in a
+## RunDir folder of this run.
 
 const PROBE: String = "res://tests/tools/fixtures/prerender/save_piece_probe.gd"
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 
 var _dir: String = ""
 
 
 func before_test() -> void:
-	_dir = "user://bake_kit_save_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
-	DirAccess.make_dir_recursive_absolute(_dir)
+	_dir = RunDir.make("test_bake_kit_save")
 
 
 func after_test() -> void:
-	for file: String in DirAccess.get_files_at(_dir):
-		DirAccess.remove_absolute(_dir.path_join(file))
-	DirAccess.remove_absolute(_dir)
+	RunDir.remove(_dir)
 
 
 func _probe(path: String, entry: String = "kit") -> Dictionary:
