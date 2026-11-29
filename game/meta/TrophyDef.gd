@@ -10,6 +10,8 @@ enum Kind {
 	COUNT,  ## The career counter `counter` (with `key` for wins_faction) is at least `count`.
 	WIN_GRID,  ## Every pair of `map_ids` x `levels` has a win; an empty list means any.
 	MATCH,  ## This match is a win and meets every set filter below.
+	MISSIONS,  ## Every mission of mission chapter `chapter` is won (ADR 0056 section 13).
+	STARS,  ## The best stars of all missions add up to at least `count`.
 }
 
 @export var id: StringName = &""
@@ -36,3 +38,5 @@ enum Kind {
 @export var hq_standing: bool = false
 ## -1 = any.
 @export var max_buildings_lost: int = -1
+## The mission chapter number of a MISSIONS trophy.
+@export var chapter: int = 0

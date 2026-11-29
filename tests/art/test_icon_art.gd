@@ -69,6 +69,10 @@ const HUD_GLYPHS: Array[String] = [
 	"glyph_hold",
 	"glyph_map",
 	"glyph_time",
+	"glyph_captive",
+	"glyph_item",
+	"glyph_star",
+	"glyph_objective",
 ]
 ## A glyph for each `Placement.Reason` but OK, by the reason's name in lower case, and the two
 ## glyphs of the map that are no reason.
@@ -175,7 +179,7 @@ func test_the_icon_folder_holds_exactly_the_files_the_style_guide_lists() -> voi
 		found.append(path.get_file().get_basename())
 	expected.sort()
 	assert_array(found).is_equal(expected)
-	assert_int(found.size()).is_equal(64)
+	assert_int(found.size()).is_equal(68)
 
 
 func test_every_icon_is_a_128_px_canvas_imported_at_scale_one_and_every_flag_layer_at_half(
@@ -234,7 +238,7 @@ func test_every_new_svg_names_its_shape_in_one_line_and_item_icons_and_flags_use
 			if not PALETTE.has(found.get_string().to_upper()):
 				problems.append("%s uses %s" % [path, found.get_string()])
 	assert_array(problems).is_empty()
-	assert_int(paths.size()).is_equal(66)
+	assert_int(paths.size()).is_equal(70)
 
 
 ## The outer 2 px of the 128 px canvas (1 px of a 64 px raster) hold no ink, so an icon never

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="MissionCatalog" format=3]
+
+[ext_resource type="Script" path="res://game/meta/MissionCatalog.gd" id="1_cat"]
+[ext_resource type="Script" path="res://game/meta/MissionChapterDef.gd" id="2_chapter"]
+[ext_resource type="Script" path="res://game/meta/MissionDef.gd" id="3_mission"]
+
+[sub_resource type="Resource" id="Chapter_1"]
+script = ExtResource("2_chapter")
+number = 1
+side = &"fossil"
+missions = Array[ExtResource("3_mission")]([])
+
+[sub_resource type="Resource" id="Chapter_2"]
+script = ExtResource("2_chapter")
+number = 2
+side = &"renew"
+missions = Array[ExtResource("3_mission")]([])
+
+[resource]
+script = ExtResource("1_cat")
+chapters = Array[ExtResource("2_chapter")]([SubResource("Chapter_1"), SubResource("Chapter_2")])
