@@ -25,6 +25,11 @@ const SHADOW_CLEAR: float = 4.0  ## The shadow is gone this close to the edge, t
 const SHADOW_FULL: float = 9.0  ## and whole this far in.
 ## What reaches less than this (tiles) lies on the ground and casts no baked shadow.
 const SHADOW_MIN_TOP: float = 0.02
+## The relief kit's cropped canvases (P688): a `wall_crest_*` piece (a crest's back trim) keeps the
+## top `CREST_ROWS` rows of the wall canvas, a `wall_ramp_low_*` piece (a ramp cell that rises at
+## most half a wall) its bottom `LOW_ROWS`. Every other wall piece is the whole canvas.
+const CREST_ROWS: int = 48
+const LOW_ROWS: int = 104
 
 
 func _run() -> void:
@@ -70,7 +75,12 @@ func _pieces(model: DetailModel) -> int:
 			push_error("bake_kit: %s_%s rises over its limit" % [model.art_id, part])
 			return 0
 		var piece: Image = raw
-		if not wall:
+		if wall:
+			piece = _crop_wall(raw, part)
+			if piece == null:
+				push_error("bake_kit: %s_%s does not fit its cropped canvas" % [model.art_id, part])
+				return 0
+		else:
 			piece = _cut(_under(raw, await _shadow_of(model, part)))
 		var name: String = "%s_%s.png" % [model.art_id, part]
 		made += 1 if piece.save_png(String(_opts.out).path_join(name)) == OK else 0
@@ -154,3 +164,25 @@ func _fits(raw: Image, wall: bool) -> bool:
 func _cut(raw: Image) -> Image:
 	var scale: int = int(_scale())
 	return raw.get_region(Rect2i(0, GROUND_HEADROOM * scale, DIAMOND.x * scale, DIAMOND.y * scale))
+
+
+## The wall canvas `raw` cut to its part's rows (see `CREST_ROWS`), null when the art lies outside.
+func _crop_wall(raw: Image, part: StringName) -> Image:
+	var scale: int = int(_scale())
+	var width: int = KitDef.WALL_CANVAS.x * scale
+	var rows: int = KitDef.WALL_CANVAS.y * scale
+	var box: Rect2i = raw.get_used_rect()
+	if String(part).begins_with("wall_crest_"):
+		return (
+			raw.get_region(Rect2i(0, 0, width, CREST_ROWS * scale))
+			if box.end.y <= CREST_ROWS * scale
+			else null
+		)
+	if String(part).begins_with("wall_ramp_low_"):
+		var cut: int = rows - LOW_ROWS * scale
+		return (
+			raw.get_region(Rect2i(0, cut, width, LOW_ROWS * scale))
+			if box.position.y > cut
+			else null
+		)
+	return raw

@@ -121,7 +121,12 @@ func test_the_explored_fog_alpha_is_the_style_value_in_the_fog_layer_and_the_gal
 ## pinned to STYLE.md and to every texel by tests/art.
 func test_map_view_colors_and_tiles_equal_the_gallerys_terrain_colors_and_tiles() -> void:
 	for view: MapView in _map_views():
-		assert_array(view.colors.keys()).is_equal(ArtGallery.TERRAIN_COLORS.keys())
+		# `bridge` and `house` (P681, P690) have palette colours but no tile, STYLE.md row or gallery
+		# key until the relief props (P687).
+		var keys: Array = view.colors.keys().filter(
+			func(key: StringName) -> bool: return not [&"bridge", &"house"].has(key)
+		)
+		assert_array(keys).is_equal(ArtGallery.TERRAIN_COLORS.keys())
 		for key: StringName in ArtGallery.TERRAIN_COLORS:
 			assert_that(view.colors[key]).override_failure_message(key).is_equal(
 				ArtGallery.TERRAIN_COLORS[key]
@@ -140,14 +145,15 @@ func test_every_terrain_id_in_the_data_has_a_base_colour_and_a_tile_in_both_map_
 	for path: String in FileScan.list_files(TERRAIN_DIR, ".tres"):
 		var kinds: TerrainSetDef = load(path) as TerrainSetDef
 		for terrain: TerrainDef in kinds.terrains:
-			# P681 (ADR 0055 section 7): `bridge` and `house` get their colours and tiles with the
-			# map views' relief rows (P690, P687); no map uses them before that.
-			if not [&"bridge", &"house"].has(terrain.id):
-				ids.append(terrain.id)
+			ids.append(terrain.id)
 	assert_array(ids).is_not_empty()
 	for view: MapView in _map_views():
 		for id: StringName in ids:
 			assert_bool(view.colors.has(id)).override_failure_message("colour " + id).is_true()
+			# P681 (ADR 0055 section 7): `bridge` and `house` have colours (P690); their tiles
+			# come with the relief props (P687).
+			if [&"bridge", &"house"].has(id):
+				continue
 			assert_bool(view.tiles.has(id)).override_failure_message("tile " + id).is_true()
 		for id: StringName in view.tiles:
 			for rect: String in view.tiles[id].split(" "):

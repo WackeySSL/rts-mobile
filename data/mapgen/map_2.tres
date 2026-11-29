@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MapGenPresetDef" format=3]
+
+[ext_resource type="Script" path="res://game/sim/defs/MapGenPresetDef.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+id = &"map_2"
+title = "River Valley"
+sizes = PackedInt32Array(48, 56, 64)
+symmetry = 1
+noise_step = 6
+threshold = 500
+smooth_passes = 2
+visit_budget = 3000000
