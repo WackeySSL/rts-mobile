@@ -12,6 +12,14 @@ const CREST_SIZE: Vector2i = Vector2i(128, 48)
 const LOW_SIZE: Vector2i = Vector2i(128, 104)
 const RAMP_DIRS: Array[String] = ["ne", "se", "sw", "nw"]
 const RAMP_SPANS: Array[String] = ["low", "high", "whole"]
+## The props (plan row P689a, ADR 0055 sections 7 and 10), keyed by the cell's terrain: a sorted
+## prop is a sprite whose origin is (width / 2, height - PROP_FOOT); a bridge piece is a diamond.
+const PROP_FOOT: int = 40
+const TREE_SIZE: Vector2i = Vector2i(160, 128)
+const HOUSE_SIZE: Vector2i = Vector2i(176, 160)
+const TREES: int = 6
+const HOUSES: int = 4
+const AXES: Array[String] = ["ne_sw", "nw_se"]
 
 
 static func is_wall(kind: StringName) -> bool:
@@ -20,6 +28,8 @@ static func is_wall(kind: StringName) -> bool:
 
 ## The canvas of the piece `terrain/kind/mask`.
 static func size_of(terrain: StringName, kind: StringName, mask: String) -> Vector2i:
+	if is_prop(terrain, kind):
+		return prop_size(kind)
 	if kind == &"wall_rim" and terrain in TOPS:
 		return CREST_SIZE
 	if kind == &"ramp":
@@ -48,4 +58,41 @@ static func ramp_masks() -> PackedStringArray:
 				if span == "whole" and col == "plain" and dir in ["se", "sw"]:
 					continue
 				found.append("%s_%s_%s" % [dir, span, col])
+	return found
+
+
+## The lateral edges of an axis (the edges the run does not leave through).
+static func lateral(axis: String) -> PackedStringArray:
+	return PackedStringArray(["nw", "se"]) if axis == "ne_sw" else PackedStringArray(["ne", "sw"])
+
+
+## Whether `kind` of `terrain` is a sorted prop.
+static func is_prop(terrain: StringName, kind: StringName) -> bool:
+	return (terrain == &"scrub" and kind == &"tree") or (terrain == &"house" and kind == &"ruin")
+
+
+static func prop_size(kind: StringName) -> Vector2i:
+	return TREE_SIZE if kind == &"tree" else HOUSE_SIZE
+
+
+static func prop_origin(kind: StringName) -> Vector2i:
+	var size: Vector2i = prop_size(kind)
+	return Vector2i(size.x / 2, size.y - PROP_FOOT)
+
+
+## The deck masks the kit must list, and the pier masks.
+static func deck_masks() -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	for axis: String in AXES:
+		found.append(axis + "_plain")
+		for edge: String in lateral(axis):
+			found.append("%s_rail_%s" % [axis, edge])
+	return found
+
+
+static func pier_masks() -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	for axis: String in AXES:
+		for edge: String in lateral(axis):
+			found.append("%s_%s" % [axis, edge])
 	return found
