@@ -547,6 +547,12 @@ accepted text.
   have had a producer); the table closes up in order. (2026-11-13, P289: `carry_eject_percent` is read here, ADR 0037 section 7: a dead carrier ejects first and writes its `UNLOADED` records in REMOVE, before that tick's DIED records.)
 - **Pins.** No golden moved: the frozen arenas have `passenger_cap` 0. `World.gd` gained two lines.
 
+Note (2026-11-29, P700, ADR 0056 §6 and §8): a passenger record may belong to an enemy building
+with carry slots that holds a mission's captives (`pass_owner` the local player, written at
+load); `Carry.unload_from`, the public name of `_unload`, frees them. Two removal marks follow
+`Carry.BOARDED`: `Mission.EXTRACTED` (-4, DIED flag 4) and `Mission.CLAIMED` (-5, DIED flag 5),
+both counted for nobody.
+
 ### 9. Drone squads (release 1.2 recommended)
 - **A drone squad is an air unit.** It is not ground infantry that hops. A hop needs a new movement
   mode with terrain checks inside the INTEGRATE kernel. The AIR class with `low_flying` costs no

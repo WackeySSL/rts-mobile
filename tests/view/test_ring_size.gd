@@ -43,6 +43,22 @@ func test_every_unit_art_has_a_ring_wider_than_its_hull_plus_the_margin_at_every
 				)
 
 
+func test_two_sheets_with_one_name_and_different_art_get_their_own_footprint() -> void:
+	# A crafted sheet (the air fixtures') carries the id of the shipped one: the footprint is cached
+	# per art, so measuring the small one first must not shrink the ring of the other.
+	var small: IsoSheetDef = Air.sheet(Air.FIGHTER, &"fossil", true)
+	var big: IsoSheetDef = small.duplicate() as IsoSheetDef
+	big.sizes = PackedInt32Array([256, 160, 256, 160])
+	big.anchors = PackedInt32Array([128, 120, 128, 120])
+	var first: float = RingSize.footprint_px(small)
+	var second: float = RingSize.footprint_px(big)
+	assert_float(first).is_greater(0.0)
+	assert_float(second).is_greater(first * 2.0)
+	# The shipped sheet of the same id is measured from its own boxes, whatever ran before.
+	var shipped: IsoSheetDef = load("res://assets/art/iso/fossil/veh/fossil_fighter_sheet.tres")
+	assert_float(RingSize.footprint_px(shipped)).is_greater(first)
+
+
 func test_the_ring_band_shows_clear_of_the_hull() -> void:
 	for sheet: IsoSheetDef in _unit_sheets():
 		var unit: float = UiScale.base_px_per_dp() / 2.0
