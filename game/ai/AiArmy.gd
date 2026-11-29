@@ -505,6 +505,8 @@ func _fight(view: PlayerView, memory: AiMemory, out: Array[Command], all_in: boo
 	var focused: bool = focus_fire and _focus(view, memory, out, WAVE)
 	var goal: Vector2i = Vector2i(memory.squad_goal_x[WAVE], memory.squad_goal_y[WAVE])
 	var target: Vector2i = Vector2i(memory.base_x, memory.base_y)
+	if memory.has_base_estimate():
+		target = _aim(view, memory, target)
 	var wave: PackedInt32Array = _members(memory, true, WAVE)
 	if (
 		not focused
@@ -611,7 +613,9 @@ func _launch(
 	var value: int = _home_value if all_in else _ready_value
 	if ids.is_empty() or (not all_in and value < _strength(memory.wave_count)):
 		return
-	var goal: Vector2i = Vector2i(memory.base_x, memory.base_y)
+	memory.wave_stage = AiMemory.NONE
+	memory.wave_climbed = AiMemory.NONE
+	var goal: Vector2i = _aim(view, memory, Vector2i(memory.base_x, memory.base_y))
 	if not _order(view, memory, out, ids, goal, AiMemory.Owner.ARMY, _at(goal)):
 		return
 	_join_wave(memory, all_in)
@@ -624,6 +628,36 @@ func _launch(
 	memory.squad_focus[WAVE] = AiMemory.NONE
 	memory.wave_count += 1
 	waves += 1
+
+
+## Where the wave goes to reach `target` (tiles): the target itself, or, while it stands on a
+## plateau the Headquarters is not on, the foot of the plateau's best mouth (ADR 0055 amendment R7)
+## until the wave has gathered there, every unit idle at the foot; then the target again, ordered
+## to the whole wave at once so it climbs as one group. A flat map, a target on low ground and a
+## plateau with no way up give the target. The memory keeps the mouth being staged at and the
+## plateau climbed.
+@warning_ignore("integer_division")
+func _aim(view: PlayerView, memory: AiMemory, target: Vector2i) -> Vector2i:
+	if not memory.relief_on() or target.x < 0 or target.x >= view.map_cols:
+		return target
+	var relief: ReliefFacts = memory.relief
+	var plateau: int = relief.plateau_at(target.y * view.map_cols + target.x)
+	if plateau == AiMemory.NONE or plateau == relief.home_plateau or plateau == memory.wave_climbed:
+		memory.wave_stage = AiMemory.NONE
+		return target
+	var mouth: int = relief.best_mouth(plateau)
+	if mouth == AiMemory.NONE:
+		memory.wave_stage = AiMemory.NONE
+		return target
+	var foot: int = relief.mouth_foot[mouth]
+	var stage: Vector2i = Vector2i(foot % view.map_cols, foot / view.map_cols)
+	var sent: bool = memory.squad_goal_x[WAVE] == stage.x and memory.squad_goal_y[WAVE] == stage.y
+	if memory.wave_stage == mouth and sent and _wave_units > 0 and _wave_idle >= _wave_units:
+		memory.wave_climbed = plateau
+		memory.wave_stage = AiMemory.NONE
+		return target
+	memory.wave_stage = mouth
+	return stage
 
 
 ## The home squad went into the wave, but for a withdrawn unit unless it is the all-in (the units
@@ -669,6 +703,8 @@ func _disband(memory: AiMemory) -> void:
 	memory.squad_goal_x[WAVE] = AiMemory.NONE
 	memory.squad_goal_y[WAVE] = AiMemory.NONE
 	memory.squad_focus[WAVE] = AiMemory.NONE
+	memory.wave_stage = AiMemory.NONE
+	memory.wave_climbed = AiMemory.NONE
 	memory.wave_start_tick = AiMemory.NONE
 	if held:
 		memory.release_owner(AiMemory.Owner.ARMY)
