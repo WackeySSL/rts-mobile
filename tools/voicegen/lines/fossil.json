@@ -1,15 +1,4 @@
 {
-	"faction": "fossil",
-	"model_id": "",
-	"output_format": "pcm_22050",
-	"voices": {},
-	"settings": {
-		"similarity_boost": 0.75,
-		"speed": 1.0,
-		"stability": 0.5,
-		"style": 0.0,
-		"use_speaker_boost": true
-	},
 	"edits": {
 		"fade_in_ms": 2,
 		"fade_out_ms": 30,
@@ -20,5 +9,87 @@
 		"trim_pad_ms": 10,
 		"trim_threshold_dbfs": -45
 	},
-	"lines": []
+	"faction": "fossil",
+	"lines": [
+		{
+			"approved": "Text approved by Michael 2026-11-29",
+			"id": "fossil_select_1",
+			"kind": "select",
+			"screen": "s9, web search 2026-11-29 (exact phrase with RTS, C&C, Red Alert, StarCraft, Warcraft, Age of Empires, Company of Heroes, Dune), checked by the lead: no hits",
+			"text": "Ironward here.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-29",
+			"id": "fossil_select_2",
+			"kind": "select",
+			"screen": "s9, web search 2026-11-29 (exact phrase with RTS, C&C, Red Alert, StarCraft, Warcraft, Age of Empires, Company of Heroes, Dune), checked by the lead: no hits",
+			"text": "Crew's ready.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-29",
+			"id": "fossil_select_3",
+			"kind": "select",
+			"screen": "s9, web search 2026-11-29 (exact phrase with RTS, C&C, Red Alert, StarCraft, Warcraft, Age of Empires, Company of Heroes, Dune), checked by the lead: no hits",
+			"text": "What's the job?",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-29",
+			"id": "fossil_order_1",
+			"kind": "order",
+			"screen": "s9, web search 2026-11-29 (exact phrase with RTS, C&C, Red Alert, StarCraft, Warcraft, Age of Empires, Company of Heroes, Dune), checked by the lead: no hit in listed series; only a generic CC0 sci-fi pack on OpenGameArt (not a game); plain radio phrase Michael asked for",
+			"text": "Yes, commander.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-29",
+			"id": "fossil_order_2",
+			"kind": "order",
+			"screen": "s9, web search 2026-11-29 (exact phrase with RTS, C&C, Red Alert, StarCraft, Warcraft, Age of Empires, Company of Heroes, Dune), checked by the lead: no hits",
+			"text": "Moving the iron.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-29",
+			"id": "fossil_order_3",
+			"kind": "order",
+			"screen": "s9, web search 2026-11-29 (exact phrase with RTS, C&C, Red Alert, StarCraft, Warcraft, Age of Empires, Company of Heroes, Dune), checked by the lead: no hits",
+			"text": "Heading over.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-29",
+			"id": "fossil_order_4",
+			"kind": "order",
+			"screen": "s9, web search 2026-11-29 (exact phrase with RTS, C&C, Red Alert, StarCraft, Warcraft, Age of Empires, Company of Heroes, Dune), checked by the lead: no hits",
+			"text": "Hauling out.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-29",
+			"id": "fossil_order_5",
+			"kind": "order",
+			"screen": "s9, web search 2026-11-29 (exact phrase with RTS, C&C, Red Alert, StarCraft, Warcraft, Age of Empires, Company of Heroes, Dune), checked by the lead: no hits",
+			"text": "Bring it down.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		}
+	],
+	"model_id": "eleven_multilingual_v2",
+	"output_format": "pcm_22050",
+	"settings": {
+		"similarity_boost": 0.75,
+		"speed": 1.0,
+		"stability": 0.5,
+		"style": 0.0,
+		"use_speaker_boost": true
+	},
+	"voices": {
+		"TN9sF9Eeyzd6JEvwAD96": {
+			"description": "A low, steady, unhurried, slightly gruff adult voice, speaking briefly and calmly as if on a field radio.",
+			"name": "Treadline Ironward radio",
+			"type": "generated"
+		}
+	}
 }
