@@ -53,17 +53,34 @@ func begin(data: ResumeData, scene: Node) -> Error:
 	var applied: Error = setup.apply(runner)
 	if applied != OK:
 		return applied
+	# The match's map is made again from the replay's spec (MatchSetup has none before P695b); a
+	# spec of another generator version is refused here, before anything is held or started.
+	var spec: MapSpec = data.replay.map_spec
+	if spec != null and not GeneratedMatch.problems(spec).is_empty():
+		return ERR_FILE_CORRUPT
+	runner.map_spec = data.replay.map_spec
 	_data = data
 	if not _decode_local():
 		return ERR_INVALID_DATA
 	_hold()
 	runner.restored = true
 	runner.start()
-	if runner.world == null or runner.world.defs_hash() != data.defs_hash:
+	if not _built(data):
 		_release()
 		return ERR_FILE_CORRUPT  # Another build's data: the log would not play the same.
 	_active = true
 	return OK
+
+
+## Whether the runner's world is the saved match's: the same defs hash, and a generated map of the
+## recorded symmetry (it is not in the state hash, yet the sim reads it).
+func _built(data: ResumeData) -> bool:
+	var world: World = runner.world
+	return (
+		world != null
+		and world.defs_hash() == data.defs_hash
+		and GeneratedMatch.symmetry_ok(data.replay, world)
+	)
 
 
 func _process(_delta: float) -> void:
