@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="TutorialTextDef" format=3]
+
+; The missions' English words (ADR 0056 section 15; MissionText). P708 made this skeleton; P713
+; adds briefings, objectives and messages. The chapter titles, the commanders' names (Michael,
+; 2026-11-29) and both chapter hooks are approved: Michael approved the hooks exactly as written,
+; 2026-11-29. The mission titles are ADR 0056 section 19's.
+
+[ext_resource type="Script" path="res://game/ui/tutorial/TutorialTextDef.gd" id="1_text"]
+
+[resource]
+script = ExtResource("1_text")
+keys = PackedStringArray(
+"mission.chapter.1.title",
+"mission.chapter.1.hook",
+"mission.chapter.2.title",
+"mission.chapter.2.hook",
+"mission.commander.fossil.name",
+"mission.commander.fossil.persona",
+"mission.commander.renew.name",
+"mission.commander.renew.persona",
+"mission.c1m1.title",
+"mission.c1m2.title",
+"mission.c1m3.title",
+"mission.c1m4.title",
+"mission.c1m5.title",
+"mission.c1m6.title",
+"mission.c2m1.title",
+"mission.c2m2.title",
+"mission.c2m3.title",
+"mission.c2m4.title",
+"mission.c2m5.title",
+"mission.c2m6.title"
+)
+words = PackedStringArray(
+"The Treadline",
+"Ironward's old wells have run dry. The deep fields lie beyond the Treadline, where Facet's wind parks stand. Open the way.",
+"Still Air",
+"In one night the wind parks on the Treadline stopped turning. Find out why before Ironward's drills reach the deep fields.",
+"Commander Ada Ferrow",
+"A former well-head foreman who has run pump camps on the Treadline for twenty years. Short, dry and practical; counts every tanker and every crew member home.",
+"Commander Teo Saarel",
+"The grid engineer who designed the highland wind parks. Calm and exact, speaks in measurements, and is the first to worry when the ground starts to move.",
+"Cold Start",
+"Night Crew",
+"Ridge Watch",
+"Ford Run",
+"Black Box",
+"The Treadline",
+"Silent Parks",
+"Open the Yard",
+"Glass Farm",
+"Salvage",
+"Quiet Charge",
+"Still Air"
+)
