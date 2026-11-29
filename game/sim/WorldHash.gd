@@ -42,12 +42,13 @@ static func hash_parts(world: World) -> PackedInt64Array:
 ## STATE_FORMAT 2; the name stays. "players" feeds one block per PLAYER_ARRAYS array, "ore" one per
 ## ORE_ARRAYS array and "ghosts" two (_feed_ghosts); they come after "fog" since STATE_FORMAT 3.
 ## "passengers" (STATE_FORMAT 7) is one block, the live records of the passenger table
-## (_feed_passengers); "mines" is last: the live mine table and the records (_feed_mines).
+## (_feed_passengers); "mines" the live mine table and the records (_feed_mines). "mission" is
+## last (STATE_FORMAT 9): one block per MISSION_ARRAYS array, whole (ADR 0056 section 9).
 static func hash_section_names() -> PackedStringArray:
 	var names: PackedStringArray = PackedStringArray(["header", "map"])
 	names.append_array(PackedStringArray(World.ROW_ARRAYS))
 	names.append_array(PackedStringArray(["projectiles", "fog", "players", "ore", "ghosts"]))
-	names.append_array(PackedStringArray(["passengers", "mines"]))
+	names.append_array(PackedStringArray(["passengers", "mines", "mission"]))
 	return names
 
 
@@ -60,8 +61,9 @@ static func hash_hex(h: int) -> String:
 
 
 ## The hash of the type, pad offset, upgrade and weapon tables, their ids (the upgrade ids too), the
-## faction ids, the rule ints and the SETUP_ARRAYS: what a replay needs to see that it runs on other
-## data. Call it on a prepared world, because prepare() pads the type tables.
+## faction ids, the rule ints, the SETUP_ARRAYS and the mission's copied defs (MISSION_DEF_ARRAYS,
+## then MISSION_DEF_SCALARS as one block): what a replay needs to see that it runs on other data.
+## Call it on a prepared world, because prepare() pads the type tables.
 static func defs_hash(world: World) -> int:
 	var ctx: HashingContext = _start_hash()
 	var tag: int = 0
@@ -81,6 +83,13 @@ static func defs_hash(world: World) -> int:
 	for setup_name: StringName in World.SETUP_ARRAYS:
 		tag += 1
 		_feed(ctx, tag + 4, _bytes_of(world.get(setup_name)))
+	for def_name: StringName in World.MISSION_DEF_ARRAYS:
+		tag += 1
+		_feed(ctx, tag + 4, _bytes_of(world.get(def_name)))
+	var mission: PackedInt64Array = PackedInt64Array()
+	for scalar_name: StringName in World.MISSION_DEF_SCALARS:
+		mission.append(world.get(scalar_name))
+	_feed(ctx, tag + 5, mission.to_byte_array())
 	return ctx.finish().decode_s64(0)
 
 
@@ -125,8 +134,11 @@ static func _feed_section(ctx: HashingContext, world: World, section: int) -> vo
 		_feed_ghosts(ctx, world, section)
 	elif section == rows_end + 5:
 		_feed_passengers(ctx, world, section)
-	else:
+	elif section == rows_end + 6:
 		_feed_mines(ctx, world, section)
+	else:
+		for array_name: StringName in World.MISSION_ARRAYS:
+			_feed(ctx, section, _bytes_of(world.get(array_name)))
 
 
 ## The live slots (index, then the fields in PROJECTILE_ARRAYS order), then the used free stack.

@@ -21,14 +21,14 @@ const RULES: Dictionary[StringName, int] = {
 
 
 func test_the_layout_version_and_the_new_column_are_the_contract() -> void:
-	assert_array([World.STATE_FORMAT, World.HASH_OTHER_SECTIONS]).is_equal([8, 9])
+	assert_array([World.STATE_FORMAT, World.HASH_OTHER_SECTIONS]).is_equal([9, 10])  # P701
 	# `ammo` (P232), `carry_mode` (P262) and `stance` (P286) follow build_left.
 	assert_int(World.ROW_ARRAYS.size()).is_equal(30)
 	assert_array(World.ROW_ARRAYS.slice(-5)).is_equal(
 		[&"offline_until", &"build_left", &"ammo", &"carry_mode", &"stance"]
 	)
 	var names: PackedStringArray = World.hash_section_names()
-	assert_array(names.slice(-8)).is_equal(
+	assert_array(names.slice(-9, -1)).is_equal(
 		["stance", "projectiles", "fog", "players", "ore", "ghosts", "passengers", "mines"]
 	)
 	assert_int(names.size()).is_equal(World.ROW_ARRAYS.size() + World.HASH_OTHER_SECTIONS)
@@ -39,6 +39,7 @@ func test_the_layout_version_and_the_new_column_are_the_contract() -> void:
 	lists.append_array([World.GHOST_ARRAYS, World.DERIVED_ARRAYS, World.SETUP_ARRAYS])
 	lists.append_array([World.PAD_ARRAYS, World.UPGRADE_ARRAYS, World.PASSENGER_ARRAYS])
 	lists.append_array([World.MINE_ARRAYS, World.MINE_SEEN_ARRAYS])
+	lists.append_array([World.MISSION_ARRAYS, World.MISSION_DEF_ARRAYS])
 	var found: int = 0
 	for list: Array in lists:
 		if list.has(&"build_left"):
