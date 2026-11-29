@@ -26,7 +26,8 @@ extends Node
 ##   again, so it is not a second grant;
 ## - a lesson restart calls no ad method and keeps the lesson's seed;
 ## - a mission restart counts and shows ads as a skirmish's does, but keeps the mission's seed;
-## - a skirmish restart draws a fresh seed.
+## - a skirmish restart draws a fresh match seed and keeps the map spec (ADR 0055 section 12: the
+##   map seed is separate, so the same generated map is played again).
 ## A mission (`start_mission`, ADR 0056 section 16) plays as a skirmish for the ad caps and the
 ## interstitial, but keeps its own seed, takes no menu start-credits bonus and is never resumed.
 ## A tutorial lesson (a setup with a lesson id) touches none of `take_start_credits_bonus`,
