@@ -1,8 +1,8 @@
 class_name AiStall
 extends RefCounted
 ## The wave's stall answer (plan row P555b). A wave whose units stand idle and get no closer to
-## their target over a window is stalled: the target is cut off (a walled crossing on Heron Fords
-## or Curlew Crags; the sim steers a unit with no route straight at its goal, and it stops at the
+## their target over a window is stalled: the target is cut off (a walled crossing on a river
+## or crag map; the sim steers a unit with no route straight at its goal, and it stops at the
 ## first ridge or wall). The answer is Commands from the view alone: first an `ATTACK` on the
 ## nearest enemy building the view shows (a wall is a building in the way), then, once that is
 ## done and the units stand idle again, the old `ATTACK_MOVE` to the target, in turn. With no
