@@ -19,6 +19,8 @@ const O4_BLOBS_PERCENT_MAX: int = 30
 const O5_BLOBS_PERCENT_MAX: int = 8
 
 var _cache: Dictionary[String, MapGen.Result] = {}
+## The cell visits the last `_craft` charged.
+var _visits: int = 0
 
 
 func _def() -> MapOutlineDef:
@@ -118,10 +120,18 @@ func test_the_neighbourhoods_with_no_piece_are_the_pinches_lines_tips_and_pairs(
 ## Runs the pass on a 32 x 32 half-turn map with `rows` ('#' = in the class) at (ox, oy) in the
 ## upper half, as raised ground (levels HIGH) or as water. `kept` marks cells as ramp frames.
 func _craft(
-	rows: PackedStringArray, ox: int, oy: int, raised: bool, kept_cells: Array[int] = []
+	rows: PackedStringArray,
+	ox: int,
+	oy: int,
+	raised: bool,
+	kept_cells: Array[int] = [],
+	cells_max: int = 0
 ) -> MapOutline:
 	var preset: MapGenPresetDef = _preset("map_3", MapRelief.SYM_HALF_TURN)
 	preset.start_clear = 0
+	if cells_max > 0:
+		preset.outline = _def().duplicate()
+		preset.outline.cells_max = cells_max
 	var size: int = 32
 	var field: PackedInt32Array = PackedInt32Array()
 	field.resize(size * size)
@@ -148,6 +158,7 @@ func _craft(
 	var budget: MapBudget = MapBudget.make(1000000)
 	var shape: MapOutline = MapOutline.make(preset, field, levels, water, kept, size, budget)
 	shape.run()
+	_visits = budget.visits
 	return shape
 
 
@@ -245,6 +256,15 @@ func test_a_staircase_of_7_is_broken() -> void:
 		)
 		assert_int(M.longest_run(grid, _no_fixed(32), 32)).is_less_equal(5)
 		assert_int(M.outside(grid, _no_fixed(32), 32)).is_equal(0)
+
+
+func test_the_boundary_list_cap_bounds_the_charge_and_what_is_left_is_counted() -> void:
+	for raised: bool in [false, true]:
+		var shape: MapOutline = _craft(_rect(10, 6), 8, 4, raised, [], 6)
+		# 2 classes, each: the grid, then (passes + 2) sweeps of at most 6 cells.
+		var bound: int = 2 * (32 * 32 + (_def().passes + 2) * 6)
+		assert_int(_visits).is_less_equal(bound)
+		assert_int(shape.misses).is_greater(0)
 
 
 func test_a_one_wide_gap_between_a_lake_and_a_plateau_is_never_closed() -> void:
