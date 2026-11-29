@@ -253,6 +253,29 @@ func test_when_the_attempts_run_out_the_fallback_recipe_is_built_and_valid() -> 
 	assert_int(tried).is_equal(3)
 
 
+## Highlands 64 at seed 6 spends the attempts' whole visit budget (2,999,032 visits before B8)
+## before an attempt passes: the fallback recipe comes back, valid, not an empty result (ADR 0055,
+## P694).
+func test_when_the_budget_runs_out_the_fallback_recipe_is_built_and_valid() -> void:
+	var preset: MapGenPresetDef = _preset("map_3")
+	var result: MapGen.Result = _make(preset, 64, 6)
+	assert_bool(result.fallback).is_true()
+	assert_bool(result.ok).is_true()
+	assert_array(result.problems).is_empty()
+	assert_int(result.cols).is_equal(64)
+	assert_int(result.attempts).is_between(1, preset.attempts_max - 1)  # Cut short by the budget.
+	assert_int(result.visits).is_less_equal(preset.visit_budget)
+	assert_array(_check(result, preset)).is_empty()
+	var map: MapDef = MapCheck.map_of(result, preset, _terrain())
+	assert_array(map.validate(_rules(), result.starts)).is_empty()
+	assert_int(result.levels.count(MapRelief.HIGH)).is_equal(0)
+	assert_array(_shape_faults(result, preset, "map_3")).is_empty()
+	var again: MapGen.Result = _make(preset, 64, 6)
+	assert_array(again.ground).is_equal(result.ground)
+	assert_array(again.starts).is_equal(result.starts)
+	assert_int(again.attempts).is_equal(result.attempts)
+
+
 func test_the_fallback_recipe_is_valid_for_every_type_size_and_symmetry() -> void:
 	for type: String in TYPES:
 		for symmetry: int in SYMMETRIES:

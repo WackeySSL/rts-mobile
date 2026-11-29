@@ -16,11 +16,21 @@ const ROD_SEGS: int = 6
 const SPHERE_SEGS: int = 20  ## Around; half as many from pole to pole.
 
 
-## The building's primitives of sheet part `part` (`hull`, `dmg2` or `shadow`, which is the intact
-## body) and the detail parts that go with them, into `m`.
-static func build(art: ArtModel, detail: DetailModel, part: StringName, m: BakeMesh) -> void:
+## The building's primitives of sheet part `part` and the detail parts that go with them, into
+## `m`: `hull` the intact body, `dmg2` its KRITISK pose, `shadow` the body with the `anim` element
+## at rest (`ArtModel.shadow_prims`), `anim` the element alone in pose `frame`.
+static func build(
+	art: ArtModel, detail: DetailModel, part: StringName, m: BakeMesh, frame: int = 0
+) -> void:
 	var posed: bool = part == &"dmg2"
-	var prims: Array[ArtPrim] = art.damage_prims(2) if posed else art.primitives(&"hull")
+	var prims: Array[ArtPrim] = art.primitives(&"hull")
+	match part:
+		&"dmg2":
+			prims = art.damage_prims(2)
+		&"shadow":
+			prims = art.shadow_prims()
+		&"anim":
+			prims = art.frame_prims(&"anim", frame)
 	var moves: Array[ArtMove] = []
 	if posed:
 		moves = art.pose_moves(&"dmg2", 0)
@@ -30,6 +40,8 @@ static func build(art: ArtModel, detail: DetailModel, part: StringName, m: BakeM
 		var charred: bool = prim.char_percent >= CHARRED_FROM
 		charred = charred or (posed and detail.kritisk_char.has(String(prim.group)))
 		emit(m, prim, CHAR if charred else prim.material)
+	if part == &"anim":
+		return  # the element is the ArtModel's alone: a detail part does not follow its poses
 	detail.build(
 		&"hull", m, -1.0, func(piece: DetailPart) -> StringName: return pose_material(piece, moves)
 	)
