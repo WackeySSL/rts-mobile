@@ -96,7 +96,12 @@ int64_t run(const Rows &rows, const Types &types, const Grid &grid, const Rules 
 					const int64_t quotient = reach / divisor;
 					const int64_t fixed_push = quotient < push_max ? quotient : push_max;
 					if (d2 == 0) {
-						pair_x = row < other ? -fixed_push : fixed_push;
+						const int64_t toward = row < other ? -fixed_push : fixed_push;
+						if (rules.transpose && y > x) {
+							pair_y = toward;
+						} else {
+							pair_x = toward;
+						}
 					} else {
 						pair_x = fixed_push * sign(dx);
 						pair_y = fixed_push * sign(dy);

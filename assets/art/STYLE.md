@@ -3362,6 +3362,40 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   0.36), and a ramp tilted towards the light (`ne`, `se` ways up) 0.49 to 0.62 against 0.42 to 0.53 for
   one tilted away. **Band**: the relief band, rock walls included, packs in 560 rows (472 with the pieces
   sorted tallest first) of the 640 the ADR allows, lit and dim.
+- **Props** (P689a, ADR 0055 sections 7 and 10; the standard look; nothing draws them until P689b). Our own
+  models in `tree_detail.tres`, `house_detail.tres` and `bridge_detail.tres`, keyed by the terrain of the cell
+  (`scrub/tree`, `house/ruin`, `bridge/deck`, `bridge/pier`); `house` and `bridge` are in `kit.kinds` and
+  `kit.masks` but not in `kit.terrains` (no base piece). **Canvas and origin contract** (pinned by
+  `tests/art/test_props_kit.gd` and `relief_contract.gd`, stated in `kit.tres`): a sorted prop's origin is
+  (width / 2, height - 40), the diamond's south vertex is 32 below it and the baked shadow falls past that
+  (`bake_kit.gd`, `PROP_CANVAS`, a part named `prop_*`, refused if art or shadow touches the canvas edge): tree
+  160 x 128, origin (80, 88), the trunk's foot; house 176 x 160, origin (88, 120), the cell's ground centre.
+  Bridge pieces are 128 x 64 ground diamonds, origin (64, 32), flat. **Trees** (`scrub/tree/0` to `5`): faceted
+  low-poly crowns of two to four domes on a slim trunk, 0.5 to 1.1 tile tall: round (0, 1), tall oval (2),
+  three-tier conifer (3), narrow column (4), low wide (5); foliage olive to blue-green, value 0.27 to 0.39,
+  saturation 0.20 to 0.24 (the grass base is 0.26), so a wood is darker than the ground and reads as woods at
+  zoom 0.75; crowns are at most 0.3 tile wide, so a unit behind one stays seen. The view puts one to three per
+  woods cell at hash offsets. **Houses** (`house/ruin/0` to `3`): abandoned and worn, never grim: low broken
+  walls with window gaps and one gable or a chimney left standing, a few rafters and a fallen roof slab, rubble
+  and a dark earth floor; plaster and stone in warm grey (saturation 0.06 to 0.09), roof tile and timber muted
+  brown: 0 a gabled cottage, 1 an L with half a roof, 2 a chimney house, 3 a long low shed with posts. One per
+  cell, inside the cell (within 0.48 tile of the centre). **Bridges**: `deck` is `<axis>_plain` or
+  `<axis>_rail_<edge>` for the axes `ne_sw` and `nw_se` (named like the road masks: the run leaves through
+  those edges; `ne_sw` runs along gy, `nw_se` along gx): a plank deck (grey-brown timber, ten planks across the
+  cell, 0.12 tile of water-side inset on a rail cell with a stone kerb and the deck's side face down to the
+  water); `pier` is `<axis>_<edge>`, a stone footing with a foam ring beyond that rail edge, drawn under the
+  deck; no end pieces. **Two bridges** (Michael, 2026-11-29; `variant_counts` 2 for `deck` and `pier`): variant 0 is the
+  wood one above, variant 1 the stone one under the same masks with the suffix `_1` (`ne_sw_plain_1`,
+  pier `nw_se_sw_1`): slabs of pale warm-grey rock in a running bond with dark joints, a kerb of blocks of two
+  heights on a rail edge, an ashlar side of two courses, and a pointed (cutwater) stone pier; saturation under
+  0.12, the rock palette, the same sizes and origins. The view takes one variant per whole bridge (P689b), never
+  per cell. Their ground page cost: none over the current 204 rows (73 ground pieces plus the 20 bridge pieces
+  are 93 cells, exactly three rows of 31; the cap is 512). **Light order**: the sun side (left) of every tree and of the ruins is brighter than the
+  right, as the units. **Band**: the relief band with the ten props packs in 628 rows tallest first (724 in the
+  kit's own order) of the 768 the plan allows (P689b), lit and dim; the bridges are ground pieces and add none.
+  Screened for originality: no tree, house or bridge of another game was consulted; the shapes are generic
+  (faceted domes and cones, boxes, planks) built from nothing but `BakeShapes` primitives, and the sheet shows
+  them beside Ironward and Facet units.
 - **Seamless.** The ground reaches 0.02 tile (about 1 texel) past each edge, never past a corner,
   so two tiles overlap and no hairline shows; its mottling repeats a whole number of times per tile
   and so runs on across the seam. A stone's or a shore's shadow is baked (the bake's sun, along +gx,
@@ -4030,3 +4064,4 @@ Review sheets: `docs/proof/p728/`, `docs/proof/p729/`.
 | 2026-11-28 | v1.66 (P688, art-director, ADR 0055 sections 9 and 10, no rule change; nothing draws it yet): the relief kit, standard look: crest tops and rims for grass, sand and scrub, 22 ramp pieces (earth-and-gravel track, rock cheeks), the water foam foot (4); the canvas and origin contract per kind; `BakeShapes.slope`, wedge and inward `cliff` |
 | 2026-11-28 | v1.67 (P688 lens 2, art-director, no rule change): the ramp track reads as a way up from every side (tone bands, ruts, a pale top lip; texture only) and the crest rims are a darker outline of the plateau; the crest tops' tone is pinned to the flat base's |
 | 2026-11-28 | v1.68 (P688 lens 2b, art-director, no rule change): no tonal patches on the crest tops (they showed as pale diamonds on the plateau); the ramp track is a smooth gradient and broken tread marks on the camera-facing ramps |
+| 2026-11-29 | v1.69 (P689a, art-director, ADR 0055 sections 7 and 10, no rule change; nothing draws it yet): the props, standard look: 6 trees, 4 abandoned houses, 6 bridge decks and 4 piers (two axes), each in wood and stone; the prop canvas and origin contract (origin y = height - 40); `bake_kit.gd` bakes parts named `prop_*` with their shadow |
