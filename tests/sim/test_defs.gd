@@ -82,8 +82,9 @@ func test_rules_def_has_exactly_the_starting_ints() -> void:
 		"blackout_sight_cut": 0,  # P573: a blacked-out building keeps its sight.
 		"ramp_clearance_tiles": 1,  # P681 (ADR 0055 sections 2 and 6): the ramp rules.
 		"ramp_width_min": 2,
-		"ramp_width_max": 4,
+		"ramp_width_max": 8,
 		"ramp_length_max": 2,
+		"ramp_corner_depth_min": 2,
 	}
 	var rules: RulesDef = RulesDef.new()
 	var fields: Array[String] = []
@@ -91,7 +92,7 @@ func test_rules_def_has_exactly_the_starting_ints() -> void:
 		if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
 			fields.append(String(info["name"]))
 			assert_int(int(info["type"])).is_equal(TYPE_INT)
-	assert_int(fields.size()).is_equal(54)
+	assert_int(fields.size()).is_equal(55)
 	assert_array(fields).contains_exactly_in_any_order(expected.keys())
 	for field: String in expected:
 		assert_that(rules.get(field)).override_failure_message(field).is_equal(expected[field])

@@ -421,6 +421,7 @@ static func copy_rules(world: World, rules: RulesDef) -> void:
 	world.ramp_width_min = rules.ramp_width_min
 	world.ramp_width_max = rules.ramp_width_max
 	world.ramp_length_max = rules.ramp_length_max
+	world.ramp_corner_depth_min = rules.ramp_corner_depth_min
 
 
 ## Sets `World.income_percent` of `player`, the percent of `credits_per_ore` that player's unloads
