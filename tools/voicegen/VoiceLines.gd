@@ -5,9 +5,9 @@ extends RefCounted
 
 ## The voice types ADR 0057 section 3 allows: ElevenLabs' stock voices ("premade") and Voice
 ## Design voices ("generated"). Checked live on 2026-11-29 (GET /v1/voices): the account lists
-## "premade" and "professional" voices; "professional" (and any clone) is refused. "generated"
-## appears only once a designed voice is saved; the first saved one confirms it. The fetch script
-## also checks each voice's live category against its type here.
+## "premade" and "professional" voices, and the two Voice Design voices saved that day read
+## "generated"; "professional" (and any clone) is refused. The fetch script also checks each
+## voice's live category against its type here.
 const ALLOWED_VOICE_TYPES: Array[String] = ["premade", "generated"]
 const KINDS: Array[String] = ["select", "order"]
 ## The rates a shipped WAV may have (tests/project/test_audio_assets.gd).
@@ -86,8 +86,9 @@ static func problems(file: Dictionary, stem: String) -> Array[String]:
 		if names.search(id) == null or seen.has(id):
 			found.append("line id '%s' is empty, not [a-z0-9_]+ or repeated" % id)
 		seen[id] = true
-		if str(line.get("text", "")).strip_edges() == "":
-			found.append("line %s: no text" % id)
+		for key: String in ["text", "approved", "screen"]:
+			if str(line.get(key, "")).strip_edges() == "":
+				found.append("line %s: no %s (ADR 0057 sections 4 and 7)" % [id, key])
 		if not KINDS.has(str(line.get("kind", ""))):
 			found.append("line %s: kind must be select or order" % id)
 		if not file["voices"].has(str(line.get("voice_id", ""))):
@@ -118,6 +119,8 @@ static func config(file: Dictionary, line: Dictionary) -> Dictionary:
 		"line": str(line["id"]),
 		"text": str(line["text"]),
 		"kind": str(line["kind"]),
+		"approved": str(line["approved"]),
+		"screen": str(line["screen"]),
 		"voice_id": voice_id,
 		"voice_name": str(voice["name"]),
 		"voice_type": str(voice["type"]),
