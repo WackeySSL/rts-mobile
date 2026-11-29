@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 ## gdlint's 20 public methods.
 
 const WORKFLOWS: String = "res://.github/workflows/"
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 ## P190 (ADR 0031 section 5): balance.yml and its shard table (scripts/ci/balance-plan.sh).
 const BALANCE: String = "balance.yml"
 const BALANCE_PLAN: String = "res://scripts/ci/balance-plan.sh"
@@ -394,7 +395,8 @@ func _assert_plan_step_fails_on_bad_input(plan: Array) -> void:
 ## The step's commands go to a file: OS.execute mangles `$` in an argument (the same reason as
 ## test_run_sim_smoke_script.gd's launcher file).
 func _run_plan_step(script: String, assignments: String) -> Array:
-	var path: String = "user://balance_plan_step.sh"
+	var dir: String = RunDir.make("balance_plan_step")
+	var path: String = dir + "/step.sh"
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	assert_object(file).is_not_null()
 	file.store_string("export " + assignments + "\n" + script + "\n")
@@ -404,7 +406,7 @@ func _run_plan_step(script: String, assignments: String) -> Array:
 	arguments.append_array(["-eo", "pipefail", ProjectSettings.globalize_path(path)])
 	var out: Array = []
 	var code: int = OS.execute("env", arguments, out)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	RunDir.remove(dir)
 	return [code, out]
 
 
@@ -412,9 +414,10 @@ func _run_plan_step(script: String, assignments: String) -> Array:
 ## so a stray quote in an echo fails here and not in the run. A file per block, as the plan test.
 func test_every_run_block_of_the_two_workflows_is_valid_bash() -> void:
 	var checked: int = 0
+	var dir: String = RunDir.make("run_block")
 	for file_name: String in [BALANCE, "ci.yml"]:
 		for block: String in _run_blocks(_lines(file_name)):
-			var path: String = "user://run_block.sh"
+			var path: String = dir + "/run_block.sh"
 			var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 			file.store_string(block + "\n")
 			file.close()
@@ -428,7 +431,7 @@ func test_every_run_block_of_the_two_workflows_is_valid_bash() -> void:
 				. is_equal(0)
 			)
 			checked += 1
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://run_block.sh"))
+	RunDir.remove(dir)
 	assert_int(checked).is_greater(40)
 
 

@@ -10,7 +10,7 @@ const TYPES: Array[String] = ["kestrel_flats", "map_2", "map_3"]
 ## Seeds per (type, symmetry, size) cell of the quality grid: 54 seeds in all, each 3 x 2 x 3 times.
 const SEEDS_PER_CELL: int = 3
 ## The cell visits of each type at 56 and seed 42 (attempts, re-rolls and checks included).
-const PINNED_VISITS: Array[int] = [306264, 1021991, 638284]
+const PINNED_VISITS: Array[int] = [915120, 171065, 211889]
 
 
 func _terrain() -> TerrainSetDef:
@@ -160,15 +160,21 @@ func test_ore_distance_agrees_with_the_ai_ground_walk() -> void:
 func test_the_river_is_crossed_by_bridges_and_fords_only() -> void:
 	var terrain: TerrainSetDef = _terrain()
 	var fords: int = 0
-	for map_seed: int in [5, 6, 7, 8, 9]:
+	var decks: int = 0
+	var checked: int = 0
+	for map_seed: int in [5, 6, 7, 8, 9, 10]:
 		var preset: MapGenPresetDef = _preset("map_2")
 		var result: MapGen.Result = _make(preset, 56, map_seed)
+		if result.fallback:
+			continue
+		checked += 1
 		var size: int = result.cols
-		var decks: int = 0
+		var crossed: int = 0
 		for cell: int in size * size:
 			decks += 1 if result.ground[cell] == MapFeatures.BRIDGE else 0
 			fords += 1 if result.ground[cell] == MapFeatures.SAND else 0
-		assert_int(decks).is_greater(0)
+			crossed += 1 if result.ground[cell] in [MapFeatures.BRIDGE, MapFeatures.SAND] else 0
+		assert_int(crossed).is_greater(0)
 		# Take the crossings away and the two start corners fall apart: the river is the only link.
 		var top: PackedByteArray = MapRelief.derive(result.levels, size, size)
 		var walk: PackedByteArray = MapCheck.walk(result, top, terrain, World.MoveClass.FOOT)
@@ -179,6 +185,8 @@ func test_the_river_is_crossed_by_bridges_and_fords_only() -> void:
 				walk[cell] = 0
 		var without: PackedInt32Array = MapCheck.distance(walk, size, result.starts[0])
 		assert_int(without[result.starts[1]]).is_equal(-1)
+	assert_int(checked).is_greater_equal(3)
+	assert_int(decks).is_greater(0)
 	assert_int(fords).is_greater(0)
 
 

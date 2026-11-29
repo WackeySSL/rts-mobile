@@ -82,6 +82,7 @@ var _serial: int = -1  ## match_serial the entries were made for.
 var _rows_version: int = -1  ## rows_version they follow.
 var _fog_version: int = -1  ## The local player's fog version their visibility was written for.
 var _redraws: int = 0
+var _relief_version: int = 0  ## The `WorldSort.relief_version` the entries are lifted for.
 var _rig_life: RigLife = RigLife.new()  ## The kicks that run now (P136).
 var _shot_check: Callable = _shot_seen  ## What `note_shots` asks, made once.
 var _anims: Array[Entry] = []  ## The buildings that have an `Anim`, for the frame.
@@ -133,6 +134,12 @@ class Entry:
 	var stage_shown: int = 0  ## The picture stage its sprites show.
 	var queued: bool = false
 	var anim_off: bool = false  ## The `Anim` is hidden by the stage.
+	## The lift (px) of its footprint centre and what its children (and a lifted shadow) are offset
+	## by: the node is at the sort point, `Relief.pad_px` below the centre, the sprites `sort_px` up.
+	var lift: int = 0
+	var shift: Vector2 = Vector2.ZERO
+	## A lifted building's crater, milli radius, that `BuildingCollapse` lays as its sequence ends.
+	var crater_milli: int = 0
 
 
 ## What stands in for art that is not on the atlas: the footprint's diamond in the owner's colour.
@@ -291,7 +298,7 @@ func frame_box(row: int) -> Rect2:
 	if entry == null:
 		return Rect2()
 	var half: Vector2 = Vector2(IsoProjection.HALF_W, IsoProjection.HALF_H) * entry.foot
-	var at: Vector2 = entry.node.position
+	var at: Vector2 = entry.node.position + entry.shift
 	return Rect2(at.x - half.x, at.y - entry.rise, 2.0 * half.x, entry.rise + half.y)
 
 
@@ -327,7 +334,7 @@ func fill_pick_snapshot(out: PickSnapshot, view_camera: RtsCamera) -> void:
 		var row: int = entry.row
 		out.building_ids.append(entry.id)
 		out.building_owners.append(owners[row])
-		out.building_centres.append(view_camera.world_to_screen(entry.node.position))
+		out.building_centres.append(view_camera.world_to_screen(entry.node.position + entry.shift))
 		out.building_half.append(
 			Vector2(IsoProjection.HALF_W, IsoProjection.HALF_H) * (entry.foot * zoom)
 		)
@@ -406,6 +413,10 @@ func _sync() -> MatchSnapshot:
 		_merge(snap)
 	elif _fog_version != _version_of(snap):
 		_refresh_shown(snap)
+	if _relief_version != world_sort.relief_version:  # The relief of the match arrived.
+		_relief_version = world_sort.relief_version
+		for entry: Entry in _entries.values():
+			_lift_entry(entry, snap.pos_x[entry.row], snap.pos_y[entry.row])
 	return snap
 
 
@@ -494,8 +505,32 @@ func _make(snap: MatchSnapshot, row: int) -> Entry:
 		marker.colour = world_sort.mid_colour(owner_id)
 		marker.foot = entry.foot
 		entry.node.add_child(marker)
+	_lift_entry(entry, snap.pos_x[row], snap.pos_y[row])
 	world_sort.add_child(entry.node)
 	return entry
+
+
+## Stands `entry` at the lift of its footprint centre (`x`, `y`): the node at the sort point and
+## its children `Relief.sort_px` up from it, so the building sorts as one `pad_px` in front of the
+## ground it stands on and draws on the plateau. A lifted shadow is the node's first child, in the
+## sorted world, not in the decal layer under the plateau top.
+func _lift_entry(entry: Entry, x: int, y: int) -> void:
+	var lift: int = world_sort.relief.lift_at(x, y)
+	if lift == entry.lift:
+		return
+	var shift: Vector2 = Vector2(0.0, -float(Relief.sort_px(lift)))
+	entry.node.position.y += Relief.pad_px(lift) - Relief.pad_px(entry.lift)
+	for child: Node in entry.node.get_children():
+		(child as Node2D).position += shift - entry.shift
+	entry.head_rest += shift - entry.shift
+	entry.lift = lift
+	entry.shift = shift
+	if entry.shadow != null and lift > 0:
+		if entry.shadow.get_parent() != entry.node:
+			entry.shadow.get_parent().remove_child(entry.shadow)
+			entry.node.add_child(entry.shadow)
+			entry.node.move_child(entry.shadow, 0)
+		entry.shadow.position = shift
 
 
 ## Gives the entry its `Damage` sibling, hidden, when the sheet has a patch (after the body, before

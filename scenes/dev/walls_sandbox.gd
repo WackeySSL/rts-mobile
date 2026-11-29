@@ -1,19 +1,32 @@
 extends Node
 ## Developer sandbox (plan row P686): the relief of ADR 0055 on a small map, with the walls flag
 ## FORCED ON here and nowhere else. `data/maps/walls_sandbox.tres` has a plateau with interior high
-## cells and a ramp, a cliff into a lake, water behind a second plateau and a rock outcrop. Ramp
-## cells show flat ground until P686b. Not part of the game.
+## cells and a ramp, a cliff into a lake, water behind a second plateau and a rock outcrop; since
+## P686b also ramps in four directions (A climbs N, B climbs W, C an 8-wide S and a 2-wide E) and
+## the corner ramps n, e, w and s on plateau D. The corner art (P688c) is not in the kit yet, so the
+## corner squares draw the arm's plain piece (16 counted fallbacks, printed with the shots).
+## Not part of the game.
 ##   godot --path . res://scenes/dev/walls_sandbox.tscn -- --play
 ## Shots (the kit's own pieces, the fog off so every piece is lit):
 ##   xvfb-run -a godot --rendering-driver opengl3 --path . res://scenes/dev/walls_sandbox.tscn \
 ##     -- --out=<dir>
-## Writes `sandbox-<zoom>.png` at zoom 0.75 and 2.0 (landscape 1280 x 720).
+## Writes `sandbox-<name>-<zoom>.png` for each of `SHOTS` (landscape 1280 x 720).
 
 const MAIN_SCENE: String = "res://scenes/main.tscn"
 const SCENARIO: String = "res://data/scenarios/walls_sandbox.tres"
 const OUT_ARG: String = "--out="
 const PLAY_ARG: String = "--play"
-const ZOOMS: Array[float] = [0.75, 2.0]
+## Name, cell looked at, zoom: the first plateaus, then C's ramps and D's corners.
+const SHOTS: Array[Array] = [
+	["ab", Vector2i(14, 9), 0.75],
+	["ab", Vector2i(14, 9), 2.0],
+	["c", Vector2i(8, 30), 1.25],
+	["d", Vector2i(22, 30), 1.25],
+	["corner-n", Vector2i(26, 34), 2.5],
+	["corner-e", Vector2i(18, 34), 2.5],
+	["corner-w", Vector2i(26, 26), 2.5],
+	["corner-s", Vector2i(17, 25), 2.5],
+]
 const SETTLE_FRAMES: int = 20
 const LOOK_AT: Vector2i = Vector2i(14, 9)
 
@@ -52,14 +65,22 @@ func _process(_delta: float) -> void:
 	if _frames < SETTLE_FRAMES:
 		return
 	var camera: RtsCamera = _main.get_node("Camera") as RtsCamera
-	var zoom: float = ZOOMS[_step]
+	var shot: Array = SHOTS[_step]
+	var at: Vector2i = shot[1]
+	var zoom: float = shot[2]
 	camera.zoom = Vector2(zoom, zoom)
-	camera.centre_on(IsoProjection.cell_centre_px(LOOK_AT.x, LOOK_AT.y))
+	camera.centre_on(IsoProjection.cell_centre_px(at.x, at.y))
 	if _frames < SETTLE_FRAMES + 4 * (_step + 1):
 		return
-	get_viewport().get_texture().get_image().save_png(_out.path_join("sandbox-%s.png" % zoom))
+	var file: String = "sandbox-%s-%s.png" % [shot[0], zoom]
+	get_viewport().get_texture().get_image().save_png(_out.path_join(file))
 	var walls: WallLayer = _main.get_node("WallLayer") as WallLayer
-	print("walls_sandbox: rows %d sprites %d" % [walls.row_count(), walls.sprite_count()])
+	print(
+		(
+			"walls_sandbox: %s rows %d sprites %d ramp fallbacks %d"
+			% [file, walls.row_count(), walls.sprite_count(), walls.ramp_fallbacks()]
+		)
+	)
 	_step += 1
-	if _step >= ZOOMS.size():
+	if _step >= SHOTS.size():
 		get_tree().quit()

@@ -7,8 +7,10 @@ extends RefCounted
 ## moves them down and cuts as many rows off the bottom) to `collapse_sink_percent` of the picture's
 ## rise; at `collapse_hide_ms` the node is hidden and the cast shadow removed; at `collapse_end_ms`
 ## the node is freed. The crater is laid at the DIED, scaled by `crater_scale_milli` of the
-## building's type, and stays; the smoke and embers over it (P148's crater source) start at the end,
-## unless the building was a site. The puffs are `CollapseFx`'s, in `AirFx`. The DIED flag
+## building's type, and stays (a building on relief lays it in the sorted world on the plateau top
+## as its node is freed, so the crater is not drawn over the sinking picture: P687b); the smoke
+## and embers over it (P148's crater source) start at the end, unless the building was a site.
+## The puffs are `CollapseFx`'s, in `AirFx`. The DIED flag
 ## (`Removal.died_flag`, ADR 0037 section 3) says which: a cancelled site (1) plays nothing and
 ## leaves no crater, and so does a boarding (2, until P265 decides); a sold building (3) packs up,
 ## the sink and the dust with no flash, no fire, no debris, no crater and no crater smoke; any
@@ -71,12 +73,20 @@ func adopt(entry: BuildingLayer.Entry, died_tick: int, was_site: bool, flag: int
 		return
 	var type_scale: int = life.crater_scale_milli.get(entry.type_id, 1000)
 	var radius: int = entry.foot * BuildingLayer.CRATER_MILLI_PER_TILE * type_scale / 1000
-	_decals.add_crater(entry.node.position, radius)
+	if entry.lift > 0:  # On relief: laid in the sorted world as the sequence ends (`_free`).
+		entry.crater_milli = radius
+	else:
+		_decals.add_crater(entry.node.position, radius)
 	if air != null and not was_site:
 		var ticks: int = (life.collapse_end_ms * Sim.TICK_RATE + 999) / 1000
 		var from: int = died_tick + ticks
 		air.add_crater_source(
-			entry.id, entry.node.position, entry.type, entry.tiles, entry.owner_id, from
+			entry.id,
+			entry.node.position + entry.shift,
+			entry.type,
+			entry.tiles,
+			entry.owner_id,
+			from
 		)
 	_begin(entry, died_tick, false)
 
@@ -110,7 +120,7 @@ func _begin(entry: BuildingLayer.Entry, died_tick: int, quiet: bool) -> void:
 		_patch_room[slot] = maxf(body_foot - _drawn_bottom(entry.patch), 0.0)
 	if air != null:
 		air.collapses().start(
-			entry.id, entry.node.position, entry.rise, entry.foot, died_tick, quiet
+			entry.id, entry.node.position + entry.shift, entry.rise, entry.foot, died_tick, quiet
 		)
 
 
@@ -297,6 +307,9 @@ func _end(slot: int) -> void:
 # Frees an entry that never collapses: its shadow and its node.
 func _free(entry: BuildingLayer.Entry) -> void:
 	_remove_shadow(entry)
+	if entry.crater_milli > 0:  # A lifted crater, on the plateau top where the building stood.
+		_decals.add_crater(entry.node.position + entry.shift, entry.crater_milli, entry.lift, _sort)
+		entry.crater_milli = 0
 	_sort.remove_child(entry.node)
 	entry.node.queue_free()
 

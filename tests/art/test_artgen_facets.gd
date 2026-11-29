@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## frame changed); `tests/art/fixtures/facets/facet_hall.tres` is the test model of the form.
 
 const HALL: String = "res://tests/art/fixtures/facets/facet_hall.tres"
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 const BUILDING_3X3_BYTES: int = 128 * 1024
 const BUILDING_3X3_POLYGONS: int = 1500
 
@@ -122,14 +123,15 @@ func _hall_sprite(bands: SameSceneBands) -> SameScene.Sprite:
 	for path: String in files:
 		if path.ends_with("_sheet.tres") and "/facet_hall_fixture" in path:
 			sheet_text = files[path]
-	DirAccess.make_dir_recursive_absolute("user://facet_hall")
-	var file: FileAccess = FileAccess.open("user://facet_hall/sheet.tres", FileAccess.WRITE)
+	var dir: String = RunDir.make("facet_hall")
+	var file: FileAccess = FileAccess.open(dir + "/sheet.tres", FileAccess.WRITE)
 	file.store_string(sheet_text)
 	file.close()
 	var sheet: IsoSheetDef = (
-		ResourceLoader.load("user://facet_hall/sheet.tres", "", ResourceLoader.CACHE_MODE_IGNORE)
+		ResourceLoader.load(dir + "/sheet.tres", "", ResourceLoader.CACHE_MODE_IGNORE)
 		as IsoSheetDef
 	)
+	RunDir.remove(dir)
 	assert_object(sheet).is_not_null()
 	var scale: float = SameScene.ART_SCALE
 	var union: Rect2 = Rect2()

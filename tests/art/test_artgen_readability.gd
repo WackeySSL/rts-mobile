@@ -12,8 +12,8 @@ extends GdUnitTestSuite
 const SCALE: float = 0.5  ## 2x art at zoom 1: one tile is 64 px.
 const SIDE_PX: int = 32
 ## The marker's share of a sprite's opaque pixels below detail 2: 2 to 12 % in the exact tones of
-## the key (ADR 0050 section 3, today's whole-team areas are valid markers). At detail 2 and up the
-## share is `Pictures.TEAM_BAND`, in the key band (amendment A3).
+## the key (ADR 0050 section 3, today's whole-team areas are valid markers).
+## At detail 2 and up the share is `Pictures.TEAM_BAND`, in the key band (amendment A3).
 const TEAM_SHARE: Vector2 = Vector2(0.02, 0.12)
 ## Two silhouettes of one role (a Nordvaern and a Facet model) overlap less than this at 32 px
 ## (amendment A4, the repo's `MAX_OVERLAP`), in each of these directions.

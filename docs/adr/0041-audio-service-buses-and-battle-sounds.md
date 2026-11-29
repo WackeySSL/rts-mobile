@@ -19,6 +19,12 @@ Amends by dated notes (written in P500b; the accepted texts stay): ADR 0025 §11
 menu's Sound and Music chips come from P531), ADR 0027 §8 (no change of `reduced`; sounds are not
 "life" effects).
 
+Status note, 2026-11-29 (ADR 0057, Michael's decision of that day): unit voice lines made with
+ElevenLabs on a paid plan are allowed as an exception to §7's "AI audio from outside tools", for
+select and order acknowledgements only. They play on a fifth bus, `Voice` (§2), set by a Voices
+step in Settings, and replace §4's order chirp for a side once that side has lines; until then the
+chirp stays. Everything else here stands.
+
 ## Michael's answers (2026-11-15)
 - **Question 1, music mood:** menu calm synth pads with a slow pulse (about 90 BPM); battle driving
   percussion and a bass figure (110-120 BPM), no lead melody; victory and defeat as two short

@@ -14,6 +14,11 @@ marks "AI-made with Figma AI, no copyright claimed by AppCode ApS", are outside 
 "all rights reserved"; `assets/LICENSE.md` will name the exclusion (row P623). Everything else
 here stands.
 
+Status note, 2026-11-29 (ADR 0057): voice lines made with ElevenLabs, which `assets/CREDITS.md`
+marks "AI-made with ElevenLabs (paid plan, commercial licence), no copyright claimed by AppCode
+ApS", are outside item 2's "all rights reserved" in the same way; `assets/LICENSE.md` will name
+them with the first files (plan `docs/plans/2026-11-29-unit-voices.md`, row V2).
+
 Supersedes:
 - README "Licence": "Assets: SVG drawn in this repository is MIT like the code", and the matching
   header line of `assets/CREDITS.md` ("SVG drawn as code in this repository is MIT like the rest
