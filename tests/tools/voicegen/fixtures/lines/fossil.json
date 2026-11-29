@@ -1,0 +1,43 @@
+{
+	"faction": "fossil",
+	"model_id": "fixture_model",
+	"output_format": "pcm_22050",
+	"voices": {
+		"fixture_voice": {
+			"description": "a calm, low, steady adult voice",
+			"name": "Fixture voice",
+			"type": "generated"
+		}
+	},
+	"settings": {
+		"similarity_boost": 0.75,
+		"stability": 0.5
+	},
+	"edits": {
+		"fade_in_ms": 2,
+		"fade_out_ms": 30,
+		"max_seconds": 1.5,
+		"out_rate": 22050,
+		"peak_dbfs": -1.0,
+		"radio": null,
+		"trim_pad_ms": 10,
+		"trim_threshold_dbfs": -45
+	},
+	"lines": [
+		{
+			"id": "fixture_ack",
+			"kind": "order",
+			"text": "Fixture line",
+			"voice_id": "fixture_voice"
+		},
+		{
+			"edits": {
+				"radio": {"drive": 1.5, "high_cut_hz": 3400, "low_cut_hz": 300}
+			},
+			"id": "fixture_radio",
+			"kind": "select",
+			"text": "Fixture radio",
+			"voice_id": "fixture_voice"
+		}
+	]
+}
