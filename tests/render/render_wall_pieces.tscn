@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/render/render_wall_pieces.gd" id="1"]
+
+[node name="RenderWallPieces" type="Node"]
+script = ExtResource("1")
