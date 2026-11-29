@@ -84,7 +84,7 @@ dock unload (ADR 0060) and oil/lithium fields (ADR 0061), Michael's look check p
 ## Affected modules
 | Area | Files | Rows |
 | --- | --- | --- |
-| Exit state | `game/sim/World.gd` (`STATE_FORMAT` 9), `WorldShape.gd` (`ROW_ARRAYS`), `WorldRows.gd`, `game/core/MatchSnapshot.gd` (COPIED), `native/sim_kernels/sanitizer/dump.h` (`KNOWN_FORMATS`) | P791 |
+| Exit state | `game/sim/World.gd` (`STATE_FORMAT`), `WorldShape.gd` (`ROW_ARRAYS`), `WorldRows.gd`, `game/core/MatchSnapshot.gd` (COPIED), `native/sim_kernels/sanitizer/dump.h` (`KNOWN_FORMATS`); the format number is the next free one (9, or 10 after ADR 0056's P701) | P791 |
 | Exit spawn | `game/sim/ProductionSpawn.gd`, `Production.gd` (door timer, hold), `game/sim/defs/BuildingDef.gd` (`door_depth_milli`), `RulesDef` (`exit_wait_ticks`, `exit_max_ticks`), `Carry.gd`, `Mines.gd`, `Repair.gd` (skip leaving rows) | P792 |
 | Exit movement | `game/sim/Movement.gd` (`run`: exit intents; `integrate`: the twin), `native/sim_kernels/src/core/integrate.cpp`, `src/bind/kernel_integrate.cpp`, `src/bind/world_access.h`, `sanitizer/integrate_cases.cpp` | P793 |
 | Exit combat | `game/sim/Targeting.gd` (the twin), `native/sim_kernels/src/core/targeting.cpp`, `src/bind/kernel_targeting.cpp`, `sanitizer/targeting_cases.cpp` | P794 |
@@ -108,7 +108,7 @@ dock unload (ADR 0060) and oil/lithium fields (ADR 0061), Michael's look check p
 - **The input layer and the AI need no change.** Tap, box select and double-tap include leaving
   units.
 - **State (P791):** row columns `exit_left` and `exit_dir`, hashed, snapshot-copied.
-  `STATE_FORMAT` 9; `KNOWN_FORMATS` gains 9.
+  `STATE_FORMAT` + 1 (9, or 10 if ADR 0056's P701 takes 9 first); `KNOWN_FORMATS` gains it.
 - **Sim data:**
   - P792/P796: `BuildingDef.door_depth_milli`: Heavy Yard 1140, Motor Hall 1000, all others 0.
   - P792/P796: `rules.tres` `exit_wait_ticks` 4 and `exit_max_ticks` 30.
@@ -127,13 +127,13 @@ dock unload (ADR 0060) and oil/lithium fields (ADR 0061), Michael's look check p
 - **Art data:** `dock` emitters in the refineries' ArtModels (bay points; artgen carries them into
   `emitter_points`), and the `door`/`door_e` frame parts.
 - **P820:** the display names Salt Hall and Brine Runner.
-- **MapGen `VERSION` 6** (P815).
+- **MapGen `VERSION` 7** (P815; P694c, #799, took 6).
 
 ## Test plan (what is proven headless)
 - **Exit state (P791):**
   - the columns are in `ROW_ARRAYS` and the hash, default 0, compacted with the rows, copied into
     the snapshot;
-  - `STATE_FORMAT` 9 and `KNOWN_FORMATS`.
+  - `STATE_FORMAT` + 1 (9, or 10 if ADR 0056's P701 takes 9 first) and `KNOWN_FORMATS`.
 - **Exit spawn (P792, on fixture data with a depth):**
   - the gate wait, then the birth at `n x speed` behind the exit tile with `exit_left = n` and
     `exit_dir` turned for all four facings;
@@ -228,7 +228,7 @@ kernels" checklist where it touches `native/`.
 | Id | Row | Owner | Depends | ~Lines | Tests / mutants / acceptance |
 | --- | --- | --- | --- | --- | --- |
 | P790 | *Retired 2026-11-29 (answer 1: A). The view-only design's `SPAWNED` producer id is not needed: the gate reads `exit_left`* | - | - | 0 | - |
-| P791 | **Exit state:** row columns `exit_left` and `exit_dir` (always 0 for now), `ROW_ARRAYS`, compaction, snapshot COPIED, `STATE_FORMAT` 9, `KNOWN_FORMATS` 9; ADR 0012 §3 note | gameplay-dev | P810 | ~70 | `tests/sim/test_exit_state.gd` (new); re-pins under exceptions 10 and 32 (listed in the PR); ~3 mutants (column not hashed, not copied, non-zero default) |
+| P791 | **Exit state:** row columns `exit_left` and `exit_dir` (always 0 for now), `ROW_ARRAYS`, compaction, snapshot COPIED, the next `STATE_FORMAT` (9, or 10 after P701) and `KNOWN_FORMATS`; ADR 0012 §3 note | gameplay-dev | P810 | ~70 | `tests/sim/test_exit_state.gd` (new); re-pins under exceptions 10 and 32 (listed in the PR); ~3 mutants (column not hashed, not copied, non-zero default) |
 | P792 | **Exit spawn, door timer, hold and deferral:** `door_depth_milli` (data, all 0), `exit_wait_ticks`/`exit_max_ticks` (rules), the producer's gate timer, the birth at `n x speed`, the hold, the closed-door fallback, `Carry`/`Mines.lay`/`Repair` skips; dormant with depth 0 | gameplay-dev | P791, P793 | ~230 | `tests/sim/test_exit_spawn.gd` (new, fixture depths): facings, queue of three, fallback, deferred MOVE/STOP/ATTACK/rally/SEEK, skips; data test for `exit_max_ticks`; no golden moves; ~8 mutants (ADR 0060 §7) |
 | P793 | **Exit movement, INTENTS + INTEGRATE kernel and twin:** `Movement.run` exit intents and the decrement; `Movement.integrate` and `integrate.cpp` skip the push, the destination test, arrival and field upkeep while `exit_left > 0`; `world_access.h` borrows `exit_left`; sanitizer cases | gameplay-dev | P791 | ~200 (C++ ~130) | `tests/sim/test_exit_movement.gd` (new, hand-set `exit_left`); lockstep in `tests/sim/native/`; sanitizer `integrate_cases.cpp` (CI); no golden moves; ~8 mutants in twin and kernel |
 | P794 | **Exit combat, TARGETING kernel and twin:** leaving rows are no shooters (no acquisition, no ATTACK lock, no HOLD/CHASE writes) and stay targets | gameplay-dev | P791 (beside P793) | ~110 (C++ ~70) | `tests/sim/test_exit_targeting.gd` (new); lockstep; sanitizer `targeting_cases.cpp`; no golden moves; ~4 mutants |
@@ -247,12 +247,12 @@ kernels" checklist where it touches `native/`.
 | P807 | **East bays (answer 5)** for the Oil Works and the Salt Hall (`door_e` arms, second bay on the +x wall) | art-director (+ touch-ux-dev: facing pick in `DockView`, ~20) | P802, P803 | ~20 + art | pins on both walls; atlas pins; **Gate: Michael** |
 | P808 | **Heavy Yard shutter baked:** `bake_model.gd`'s `anim` path widened to door parts (`<id>_door_f<N>.png`); detail parts with a door `group` follow its poses; manifest; recolour crops | art-director | P799; P644a2 and the Ironward PNGs shipped | ~120 tools | manifest, `test_recolour_real_bakes.gd` crops, `prerender.sh --check` on the pinned image; **Gate: Michael** |
 | P809 | **East gates (answer 5):** `door_e` on both factories (the second door on the +x wall at the EAST exit cell, hull regenerated); the view picks by `Buildings.facing` | art-director (+ touch-ux-dev ~30) | P798, P799 | ~30 + art | door and depth pins on both walls; EAST case in `test_building_doors.gd`; atlas pins; **Gate: Michael** |
-| P810 | **ADRs 0060 and 0061 accepted** (done 2026-11-29, this revision): the dated notes in the amended ADRs (0008 §4, 0012 §3, 0013, 0017 §2, 0018 §5, 0023, 0027 §1, 0033 §3, 0055 §7/§12), the lead's ROADMAP row, the missions-plan note (even fields) | architect + lead | - | 0 | 1 docs lens |
+| P810 | **ADRs 0060 and 0061 accepted** (done 2026-11-29, this revision): the dated notes in the amended ADRs (0008 §4, 0012 §3, 0013 §5, 0017 §2 and §5, 0018 §2-§5, 0023 §11, 0027 §1, 0033 §3, 0055 §12), the lead's ROADMAP row, the missions-plan note (even fields) | architect + lead | - | 0 | 1 docs lens |
 | P811 | **Kinds derived, no behaviour:** `UnitDef.harvest_kind`, `type_harvest_kind`, `ore_kind`/`ore_mixed` at load (chequer; mirror and factionless rules), not hashed, `WorldShape` listing, snapshot and `PlayerView` copies | gameplay-dev | P810 | ~150 | `tests/sim/test_ore_kinds.gd` (new); no state golden moves; `defs_hash` pins named; ~5 mutants |
 | P812 | **Harvest by kind, yields at 200 %:** the kind test in `_scan` and its callers, `apply_harvest` per kind, `ore_mixed_percent`/`ore_regrow_units`, effective values at load; `perf_bases` fields to 4 x 3 | gameplay-dev | P811 | ~180 | `tests/sim/test_harvest_kinds.gd`, `test_ore_yield.gd` (new); determinism, seat swap, mirror unchanged; re-pins under exception 31 (listed); ~10 mutants |
 | P813 | **Input by kind:** `OrderRules.ore_within`/`near_field` and the tankers' HARVEST tap use the selected tankers' kinds | gameplay-dev | P811 | ~60 | `tests/input/` cases against `Harvest._scan`; lead |
 | P814 | **AI site choice by kind:** `AiEconomy._orient` ranks own-kind cells only | ai-dev | P811 | ~40 | `tests/ai/test_ai_economy_kind.gd` (new), mirrored seats; AI-vs-AI in CI only |
-| P815 | **Generator fairness:** presets 4 x 3, `MapCheck` refuses unequal kinds, `MapGen.VERSION` 6 | gameplay-dev | P811 | ~80 | mapgen digest test re-pinned for VERSION 6; fairness on the digest seeds; ~4 mutants |
+| P815 | **Generator fairness:** presets 4 x 3, `MapCheck` refuses unequal kinds, `MapGen.VERSION` 7 | gameplay-dev | P811 | ~80 | mapgen digest test re-pinned for VERSION 7; fairness on the digest seeds; ~4 mutants |
 | P816 | **Brine field art:** `fields/brine_{full,half,dry}.svg` and the brine intake prop (hand SVG); CREDITS rows; STYLE.md "Fields" | art-director | P810 | ~0 + art | `test_field_art.gd` extended; **Gate: Michael** (screenshots) |
 | P817 | **Fields drawn per cell:** `FieldLayer` reads `ore_kind`, FOSSIL cells by `field_kinds`, LITHIUM cells as brine, two props a field; `GroundLayer` takes the effective cap from the snapshot | touch-ux-dev | P811, P816 | ~100 | `tests/view/test_field_layer.gd` cases; **Gate: Michael** (a cross and a mirror match at zoom 1) |
 | P818 | **Salt Hall model** (`renew_refinery.tres`): stepped evaporation pans, salt stacks, battery-cell racks, glass hall, dock mouth kept | art-director | P810 | ~0 + art | team share, KRITISK, same-scene, dock pin, atlas pins; **Gate: Michael** (screenshots) |
@@ -338,7 +338,7 @@ format row lands, while the sim lane builds the drive-out behind `door_depth_mil
 - **Lithium:**
   - cross-match goldens with harvesting move (P812);
   - the AI's nightly numbers shift;
-  - generated map codes of VERSION 5 stop working (none in players' hands; P698 has not shipped).
+  - generated map codes of VERSION 6 stop working (none in players' hands; P698 has not shipped).
 - **Readability of the chequer:** if it reads as noise at zoom 0.75, P821's hint (answer 11) or a
   block pattern (a new ADR note) is the fallback.
 - **Pitfalls:**

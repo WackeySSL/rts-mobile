@@ -174,7 +174,7 @@ should also be an animation that makes it more realistic."
   have no door depth (§2).
 
 ### 2. State and data
-- **Two hashed row columns** (`ROW_ARRAYS`, so `STATE_FORMAT` 9, `KNOWN_FORMATS` gains 9; copied
+- **Two hashed row columns** (`ROW_ARRAYS`, so `STATE_FORMAT` + 1 (9, or 10 if ADR 0056's P701 takes 9 first), `KNOWN_FORMATS` gains it; copied
   into the snapshot for the view):
   - `exit_left`:
     - on a **unit** row, the drive-out steps left, 0 for a free unit;
@@ -309,7 +309,7 @@ should also be an animation that makes it more realistic."
     GitHub Actions only.
   - Exception 3's arena pins do not move: `perf_arena` has no producer. If they move, the row stops
     and asks.
-- **P791 (columns, format 9):** exception 10 (its four pins) plus exception 32 (the layout moves
+- **P791 (columns, the next format):** exception 10 (its four pins) plus exception 32 (the layout moves
   every state hash once).
 - **P796 (turned on):** exception 32 again, for the trajectories.
 - **Mutants per sim row** (CLAUDE.md, at most about 10 chosen):
@@ -456,7 +456,7 @@ should also be an animation that makes it more realistic."
   given meanwhile waits.
 - **Cost:**
   - six sim rows of about 60-280 production lines each, about 760 in all, about 200 of them C++;
-  - two kernel twins, `STATE_FORMAT` 9, a placement rule, exception 32;
+  - two kernel twins, a `STATE_FORMAT` bump, a placement rule, exception 32;
   - every golden re-pinned twice;
   - a fresh AI baseline;
   - the view's door rows on top. Option B would have been about 4 rows and about 450 lines, with

@@ -196,6 +196,11 @@ refinery's dock, the factory's exit) are turned into cases that pin the symmetry
   `tests/art`'s pin to both walls. Runtime cost: none (same frames, regions and draw calls).
 - Rejected: A2 (two lights in one scene) and A3 (about 72 frames on a full page).
 
+Note (2026-11-29, P810, ADR 0060 §9; the text above stays as accepted): Michael's yes to A4 of
+2026-11-09 is built now (his answer of 2026-11-29): both factories get a gate and both refineries a
+bay on the east wall too, so a factory or refinery turned to any seat shows its door. Rows P807
+and P809.
+
 ### 4. Explored rule: dropped (E1), unless Michael picks E2 (question 2)
 - P195c-3 removes `Placement._unexplored` and the `UNEXPLORED` member of `Placement.Reason`; the
   other members keep their numbers (`TOO_FAR` 5, `CAP` 6). `PlacementInput` keeps its fog fields
