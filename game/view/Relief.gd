@@ -18,7 +18,7 @@ const _ROW: int = 1
 const _WIDTH: int = 2
 const _HEIGHT: int = 3
 const _DIR: int = 4
-const _FILLED: int = 5
+const _SHAPE: int = 5
 
 
 ## The ramps of a height layer, `MapRelief.ramps` of it with the cliffs read as high cells.
@@ -33,13 +33,14 @@ static func ramp_list(height: PackedByteArray, cols: int, rows: int) -> PackedIn
 
 
 ## The index (in ramps, not ints) of the ramp that holds cell (`col`, `row`), or -1. Only a ramp
-## that fills its box and climbs one way counts; any other is flat.
+## that fills its box and climbs one way counts; any other, a corner ramp included (flat until
+## P685b), is flat.
 @warning_ignore("integer_division")
 static func ramp_at(ramps: PackedInt32Array, col: int, row: int) -> int:
 	for i: int in ramps.size() / MapRelief.RAMP_STRIDE:
 		var at: int = i * MapRelief.RAMP_STRIDE
 		if (
-			ramps[at + _FILLED] == 1
+			ramps[at + _SHAPE] == MapRelief.SHAPE_STRAIGHT
 			and ramps[at + _DIR] != MapRelief.DIR_NONE
 			and col >= ramps[at + _COL]
 			and col < ramps[at + _COL] + ramps[at + _WIDTH]

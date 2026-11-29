@@ -255,6 +255,7 @@ var ramp_clearance_tiles: int = 0
 var ramp_width_min: int = 0
 var ramp_width_max: int = 0
 var ramp_length_max: int = 0
+var ramp_corner_depth_min: int = 0
 
 ## Per type. The index is the order of first appearance in the scenario's spawns, then its roster.
 ## The ranges named on these tables and the weapon tables hold for data that passes test_defs_data;
