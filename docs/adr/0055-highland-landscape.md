@@ -1501,27 +1501,33 @@ no World golden.
   his phone check.
 
 ### Rock pockets (follow-up b, 2026-11-29)
-Design of the row that grows each pocket rock cell left outside the 37 patterns into a blob
-inside them. `MapGen.VERSION` 7.
+Rock growth: each rock cell the water rule leaves outside the 37 patterns grows into a blob inside
+them. `MapGen.VERSION` 7. Built as designed, with the numbers below.
 
-- **Where rock may grow.** A cell of a 2 x 2 block that holds a bad rock cell, and only if it is
-  low (`LOW`), dry, plain grass or woods (a house, ore, a bridge or ford, a ramp cell or a cell of
-  a ramp frame or beside one, and any cell within 2 of a start or of an ore cell are never covered;
-  the 2 keeps the start's build square and ore's ring 1 behind raised ground clear). Woods may be
-  covered: they are scatter, a rock outcrop standing in a copse reads fine; houses are the hamlets'
-  and stay. Rock never grows onto raised ground, so no cliff changes.
-- **Shape and order.** A 2 x 2 block is the smallest blob all of whose cells are exact (four outer
-  corners). For each bad rock cell, in ascending index over the canonical half, its four 2 x 2
-  blocks are tried in a fixed order; the first that is legal and leaves fewer cells outside the 37
-  patterns in the windows of its cells is taken, each cell written with its partner. No
-  `DetRandom` draw. Water still wins where it can: the water rule of P694c runs first.
-- **The guard.** Covering a cell must keep the cell's walkable 4-neighbours one piece in its ring,
-  for foot and for tracked, on the walk grids of `MapCheck` (so no walkable cell loses its way to
-  the starts, and a cell no start reaches is never made walkable). Nothing is ever reverted to
-  walkable ground.
-- **Stop rule.** Sweeps of the bad-cell list stop when a sweep changes nothing, after
-  `grow_sweeps` sweeps, or when `grow_cells_max` cells have been added (both in `outline.tres`). A
-  cell still outside the 37 patterns stays rock and is a miss.
-- **Cost bound, charged before the work.** The grid once, then per sweep one visit per listed cell
-  times `grow_tries` (the four blocks), at most `grow_sweeps x grow_tries x (canonical rock cells)`;
-  each visit reads a few dozen cells (a constant factor, as for the pass).
+- **Where rock may grow.** Only over low, dry, plain grass or woods. Never over houses, ore, a
+  bridge or ford, a ramp cell, a ramp frame cell or a cell beside one, or any cell within
+  `grow_clear` (2) of a start or an ore cell (keeps the build square and ore's ring 1 clear). Woods
+  may be covered (the lead, 2026-11-29: scatter, a rock outcrop in a copse reads fine) up to
+  `grow_woods_permille_max` (100) of a map's woods: without the cap one grid map lost 4 of its 6
+  woods, with it no map loses more than 10 per cent. Rock never grows onto raised ground.
+- **Shape and order.** A 4 x 4 square without its corners (12 cells, no square turn), else a 2 x 2
+  block (its corners are square turns). For each bad rock cell, in ascending index over the
+  canonical half, each anchor of the round shape and then of the square is tried in order; the
+  first blob that is legal and leaves fewer rock cells outside the patterns in its windows is taken,
+  every cell written with its partner. No `DetRandom` draw. Water still wins where it can (the
+  P694c water rule runs first).
+- **The guard.** Covering a cell keeps its walkable 4-neighbours one piece in its ring, on both the
+  foot and the tracked walk grids of `MapCheck`, which are kept up to date; nothing is ever made
+  walkable. `MapCheck` measures the ore distances again after the growth.
+- **Stop rule.** Sweeps stop when one changes nothing, after `grow_sweeps` (4), or at
+  `grow_cells_max` (400) cells added per map. A cell still outside the 37 stays rock and is a miss.
+- **Cost bound, charged before the work.** The grid once, then per sweep 16 anchor tries per listed
+  cell (the list grows by the cells added), at most `grow_sweeps` x 16 x (canonical rock cells +
+  added); each try reads a few dozen cells (a constant factor, as for the pass).
+- **Measured on the 114-map grid** (P694c to this row): rock cells outside the 37 1,150 to 871, maps
+  with a rock defect 95 to 88, rock O4 65 to 72, rock O3 64 to 109 per mille (the 2 x 2 blocks'
+  corners are square turns, so rock O3 is pinned apart from the plan's 100), O5 3 to 3; water and
+  raised unchanged; 282 attempts, no fallback; 345 cells grown, 277 of them woods. Without the
+  woods cap: 534 cells outside, 71 maps, 960 grown, 752 woods. What is left is mostly rock beside a
+  ramp frame or in a pocket whose room is woods past the cap; a landform or placement rule would
+  close it, not a larger cap.
