@@ -23,6 +23,10 @@ extends TileMapLayer
 ## cell grass's (`PropKit.ground_of`; their neighbours read them so too). Two more kit layers over
 ## the edge layer hold each bridge cell's pier and deck (`PropKit.bridge_pieces`: the axis and one
 ## variant per whole bridge); they are rewritten only where a map change touches a bridge.
+## Roads (P656f, ADR 0053 question 4) are a look's decoration, `<look>/decor.tres` beside its kit:
+## a road cell's base piece is the road piece of its terrain instead (`TerrainKit.road_key`), the
+## same one write; a cell whose terrain has no road piece keeps its base. Only the look; the sim has
+## no road.
 
 const OFF_MAP_COLOR: Color = Color("16191D")
 const NO_COORDS: Vector2i = Vector2i(-1, -1)  ## What `GroundAtlas.coords` says for no tile.
@@ -37,11 +41,15 @@ const KIT_LOOK_ROOT: String = "res://assets/art/terrain/looks"  ## `<look>/kit.t
 @export var kit: TerrainKitDef
 ## Where a map look's own kit lies (`<look>/kit.tres`); a look without one uses the SVG diamonds.
 @export var kit_look_root: String = KIT_LOOK_ROOT
+## Roads from code (a generated map's, plan P694): when set, they stand in for the look's
+## `decor.tres` on every map the kit draws, a map with no look included. Read at a new match.
+var decor: LookDecorDef = null
 
 var _art: GroundAtlas
 var _ids: Array[StringName] = []  ## The terrain ids `_art` was built for.
 var _look: StringName = &""  ## The map's ground look `_art` was built for.
 var _used_kit: TerrainKitDef = null  ## The kit `_art` was built with.
+var _decor: LookDecorDef = null  ## The map look's decor: its roads. Null for none.
 var _fields: FieldLayer = FieldLayer.new()
 var _base: TileMapLayer = TileMapLayer.new()
 var _edge: TileMapLayer = TileMapLayer.new()
@@ -175,6 +183,19 @@ func _kit_for(look: StringName) -> TerrainKitDef:
 	return load(path) as TerrainKitDef if ResourceLoader.exists(path) else null
 
 
+## The decor of a map the kit draws: `decor` when code set one, else the look's
+## `<look>/decor.tres`, else none.
+func _decor_for(look: StringName, chosen: TerrainKitDef) -> LookDecorDef:
+	if chosen == null:
+		return null
+	if decor != null:
+		return decor
+	if look == &"":
+		return null
+	var path: String = "%s/%s/decor.tres" % [kit_look_root, look]
+	return load(path) as LookDecorDef if ResourceLoader.exists(path) else null
+
+
 ## A new match: the page for its terrains (kept while they are the same), an empty layer, a full
 ## fill and its fields.
 func _begin(snap: MatchSnapshot) -> void:
@@ -187,6 +208,7 @@ func _begin(snap: MatchSnapshot) -> void:
 		_look = look
 		_used_kit = chosen
 		_art = GroundAtlas.build(_ids, look, look_root, chosen)
+	_decor = _decor_for(look, chosen)
 	tile_set = _art.tile_set
 	for layer: TileMapLayer in [_base, _edge, _pier, _deck]:
 		layer.tile_set = _art.kit_tile_set
@@ -313,11 +335,16 @@ func _around(at: Vector2i, rows: int) -> Array[Vector2i]:
 	return found
 
 
-## The ground tile of a cell: the kit's hashed base piece, or its SVG diamond.
+## The ground tile of a cell: the decor's road piece, the kit's hashed base piece, or its SVG
+## diamond.
 func _put_base(terrain: PackedByteArray, at: Vector2i) -> void:
 	var index: int = terrain[at.y * _cols + at.x]
 	if _on_kit[index]:
-		var key: StringName = TerrainKit.base_key(_used_kit, _ids[_ground[index]], at.x, at.y)
+		var key: StringName = &""
+		if _decor != null:
+			key = TerrainKit.road_key(_used_kit, _ids[_ground[index]], _decor.road_at(at))
+		if key == &"" or _art.kit_coords(key) == NO_COORDS:
+			key = TerrainKit.base_key(_used_kit, _ids[_ground[index]], at.x, at.y)
 		if _put(_base, at, _art.kit_coords(key)):
 			_writes += 1
 		if _mixed:

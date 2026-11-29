@@ -451,6 +451,19 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
   not change movement, because the sim has no road terrain. A road that sped units up would be a
   sim and balance change for a later phase (question 4, answered: decoration only). `HOW_TO_PLAY.md` says roads are only
   looks.
+  - *Implementation note (P656f, 2026-11-29).* The decor list is `LookDecorDef`
+    (`looks/<look>/decor.tres`, `roads`: cell -> the road mask, the two edges it leaves by). A
+    road cell's base piece is `TerrainKit.road_key` of its own terrain instead of its hashed base,
+    in the same one write, so the write bound is unchanged; a terrain with no road piece (only
+    grass and sand have them) keeps its base. `GroundAtlas` puts the road pieces on the kit page.
+    `heron` and `crags` lay two roads each, the second the first's half-turn image, on low grass
+    and sand only. **Gap:** `GroundLayer` reads a look's decor only when the look draws from a
+    kit, and today no look has its own `kit.tres` (P656c2), so heron's and crags' roads show from
+    P656c2 on; until then those maps keep their SVG diamonds and no road.
+    **Hand-over to P694:** roads also come from code: `GroundLayer.decor` (a `LookDecorDef` built
+    in code) stands in for the look's file on any kit-drawn map, a map with no look included. The
+    generator hands its road cells and masks to the view (for example as a view-only field of the
+    generated `MapDef`, like `ground_look`) and the match scene sets `decor` before the first fill.
 
 **Amendment (Michael, 2026-11-28, P656d step 0: option C, "real occlusion"): raised rock walls
 in the sorted world, with silhouettes.** Michael chose option C after the step-0 study: raised
