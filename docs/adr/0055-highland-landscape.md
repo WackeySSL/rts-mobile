@@ -630,6 +630,44 @@ rule int).
 - **Pins.** The new rule int moves the rule-field count to 55 and the World int-property count to
   79; about seven test files pin them, and every later row that adds a rule int bumps them too.
 
+### Implementation notes (P683, 2026-11-29)
+The AI's relief awareness (§11, amendment R7), first half. The scout's ramp tops and `AiUnseen`'s
+climb follow as P683b (split to keep the row under its size cap). On a map with no `HIGH` cell
+nothing here runs, and AI behaviour is bit for bit as before.
+- **Where the facts live.** A `PlayerView` lives one think, so it cannot hold a once-computed walk.
+  `ReliefFacts` (game/sim: packed arrays and ints, no World) is built by
+  `PlayerView.relief_facts(home_cell)` from the view's own copies (the height and terrain of its
+  placement input and a new `_terrain_cost` copy). `OpponentAi.think` builds it once, at the first
+  think that sees an own Headquarters, from the lowest-id Headquarters' centre tile, into
+  `AiMemory.relief`; every manager asks `memory.relief_on()` first. `test_ai_determinism` compares
+  the facts by their arrays.
+- **Ground distance.** Dijkstra over the tracked move class, 8 neighbours, 10 per straight step and
+  14 per diagonal that does not cut a blocked corner. A cell is walkable when its tracked terrain
+  cost is above 0 and it is not `CLIFF`; buildings are ignored.
+- **Plateaus** are 4-connected groups of `HIGH` and `CLIFF` cells; the ramp list reads cliffs as
+  high, as `Relief.ramp_list` does.
+- **Mouths** (R7). A straight ramp's top is the walkable `HIGH` cell nearest the middle of its high
+  side, searched outward, lower index first. A corner's arm foot is the low cell beyond its outer
+  side at the middle of the arm's own cells, with the top on the notch side; the nose's top is T,
+  and the nose mouth is dropped when T is not walkable `HIGH`. A ramp with no direction, a corner of
+  depth 0 or a mouth whose foot is unreachable gets no mouth.
+- **Tie rule** (beyond R7): ground distance, then the squared straight distance from the
+  Headquarters, then the lower foot cell. R7's "lower foot cell" alone would add a seat bias under
+  either symmetry (cell order is not mirror-invariant); a test checks that transposed homes pick
+  transposed mouths.
+- **Army staging.** A wave whose target stands on a plateau other than the Headquarters' own goes
+  to the foot of that plateau's best mouth, and climbs, ordered as one group, once every wave unit
+  is idle and the wave's goal is that foot. No radius or timeout is added (no new number);
+  `AiStall` still forces the climb after its window. With no mouth, or on the home plateau, the
+  wave goes straight to the target. `AiMemory.wave_stage` and `wave_climbed` reset at a launch and
+  a disband; a target that moves to another plateau stages again at that plateau's mouth.
+- **Economy.** The only ranking found is `_orient`'s nearest-ore pick: on relief it uses the ground
+  distance, skips unreachable ore and keeps the canonical-frame tie-break. There is no expansion
+  code to change.
+- **No map ids.** `tests/project/test_ai_no_map_ids.gd` scans every `game/ai/*.gd`, comments
+  included, for catalog ids, `data/maps` and `data/mapgen` names, skirmish scenario names and map
+  words; one comment in `AiStall` was reworded.
+
 ### Implementation notes (P685b, 2026-11-29)
 The view side of corner ramps (amendment R4). Straight ramps draw and lift bit for bit as before.
 - **The index.** `Relief.ramp_index(ramps, cols, rows)` gives the ramp number per cell (-1 none),
