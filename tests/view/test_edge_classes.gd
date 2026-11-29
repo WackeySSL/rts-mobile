@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## exactly its own piece (or none, for the base), each of the other 219 gets a substitute, and the
 ## class of every water cell of 20 generated maps agrees with the key the kit picks for it.
 ##
+## P656g adds the rock and coloured half.
 ## Not covered yet: rock edges and shores coloured by the neighbouring land terrain (P656g's keys)
 ## have no `TerrainKit` rule on this base, so the coloured-key half of the coverage test lands with
 ## whichever of P656g and P696 is later (plan, "How the edge pieces cover every generated outline").

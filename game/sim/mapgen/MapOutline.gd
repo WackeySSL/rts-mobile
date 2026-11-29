@@ -9,6 +9,8 @@ extends RefCounted
 ## only on dry low ground), it keeps low ground and plateau tops whole, and it adds no cell outside
 ## the 37 patterns to its 3 x 3 windows. What it cannot fix is counted in `misses`, never refused.
 
+@warning_ignore_start("integer_division")
+
 ## Neighbour bits as `TerrainKit`: edges ne, se, sw, nw (bits 0-3), diagonals n, e, s, w (4-7).
 const EDGE_NAMES: Array[String] = ["ne", "se", "sw", "nw"]
 const DIAG_NAMES: Array[String] = ["n", "e", "s", "w"]
@@ -137,52 +139,53 @@ static func _low(bits: int) -> int:
 	return at
 
 
-## After the pocket fill (`before` is the ground as it was): a rock cell outside the 37 patterns
-## becomes water when a 4-neighbour is water, else is not filled after all (the pocket cell stays
-## the ground it was, unreachable as before), sweep after sweep until none is left. A pocket the
-## cliffs enclose keeps the rock cells that are exact.
-static func repair_pockets(
-	r: MapGen.Result, preset: MapGenPresetDef, budget: MapBudget, before: PackedByteArray
-) -> void:
-	var cells: int = r.cols * r.cols
-	var rock: PackedByteArray = PackedByteArray()
-	rock.resize(cells)
-	for cell: int in cells:
-		rock[cell] = 1 if r.ground[cell] == MapFeatures.ROCK else 0
-	if not budget.charge(2 * rock.count(1)):
+## After the pocket fill: a rock cell outside the 37 patterns becomes water when a 4-neighbour is
+## water and the water round it stays in the patterns, on no run over `run_max` and on no staircase
+## over `stair_max`, sweep after sweep until none changes (at most 8). One that cannot stays rock
+## and is a miss (a pocket the cliffs or trees enclose). Charge: the grid once, then the canonical
+## rock cells per sweep. Without an outline (`preset.outline` null) nothing is done.
+static func repair_pockets(r: MapGen.Result, preset: MapGenPresetDef, budget: MapBudget) -> void:
+	var def: MapOutlineDef = preset.outline
+	var n: int = r.cols
+	if def == null or not budget.charge(n * n):
 		return
-	var def: MapOutlineDef = preset.outline if preset.outline != null else MapOutlineDef.new()
+	var rock: PackedByteArray = PackedByteArray()
+	rock.resize(n * n)
+	var list: PackedInt32Array = PackedInt32Array()
+	for cell: int in n * n:
+		rock[cell] = 1 if r.ground[cell] == MapFeatures.ROCK else 0
+		if rock[cell] == 1 and MapSym.partner(cell, n, n, preset.symmetry) >= cell:
+			list.append(cell)  # alloc-ok
 	var changed: bool = true
 	for _sweep: int in 8:
-		if not changed:
+		if not changed or not budget.charge(list.size()):
 			break
 		changed = false
-		for cell: int in cells:
-			var other: int = MapSym.partner(cell, r.cols, r.cols, preset.symmetry)
-			if rock[cell] == 0 or other < cell or r.levels[cell] != MapRelief.LOW:
+		for cell: int in list:
+			var other: int = MapSym.partner(cell, n, n, preset.symmetry)
+			if rock[cell] == 0 or r.levels[cell] != MapRelief.LOW:
 				continue
-			if edge_class(rock, r.cols, cell % r.cols, cell / r.cols) != &"":
+			if edge_class(rock, n, cell % n, cell / n) != &"":
 				continue
 			var wet: bool = false
 			for e: int in 4:
-				var x: int = cell % r.cols + _EDGE[e].x
-				var y: int = cell / r.cols + _EDGE[e].y
-				if x >= 0 and y >= 0 and x < r.cols and y < r.cols:
-					wet = wet or r.water[y * r.cols + x] == 1
-			changed = true
+				var x: int = cell % n + _EDGE[e].x
+				var y: int = cell / n + _EDGE[e].y
+				wet = wet or (x >= 0 and y >= 0 and x < n and y < n and r.water[y * n + x] == 1)
 			r.water[cell] = 1 if wet else 0
-			r.water[other] = 1 if wet else 0
-			rock[cell] = 0
-			rock[other] = 0
-			if (
-				wet
-				and not (_clean(r.water, r.cols, cell, def) and _clean(r.water, r.cols, other, def))
-			):
-				wet = false
+			r.water[other] = r.water[cell]
+			if wet and _clean(r.water, n, cell, def) and _clean(r.water, n, other, def):
+				r.ground[cell] = MapFeatures.WATER
+				r.ground[other] = MapFeatures.WATER
+				rock[cell] = 0
+				rock[other] = 0
+				changed = true
+			else:
 				r.water[cell] = 0
 				r.water[other] = 0
-			r.ground[cell] = MapFeatures.WATER if wet else before[cell]
-			r.ground[other] = MapFeatures.WATER if wet else before[other]
+	for cell: int in list:
+		if rock[cell] == 1 and edge_class(rock, n, cell % n, cell / n) == &"":
+			r.outline_misses += 1
 
 
 ## Whether every class cell in the 3 x 3 window of `cell` is in the 37 patterns and on no run
@@ -197,44 +200,61 @@ static func _clean(grid: PackedByteArray, n: int, cell: int, def: MapOutlineDef)
 		if exact_key(bits) == &"":
 			return false
 		for e: int in 4:
-			if bits & (1 << e) != 0 and _run(grid, n, x, y, e) > def.run_max:
+			if bits & (1 << e) == 0:
+				continue
+			var run: PackedInt32Array = _line(
+				grid, n, x, y, _EDGE[(e + 1) % 4], false, 1 << e, PackedByteArray()  # alloc-ok
+			)
+			if run.size() > def.run_max:
 				return false
-		if _corner_of(bits) >= 0 and _stair(grid, n, x, y, bits) > def.stair_max:
-			return false
+		var k: int = _corner_of(bits)
+		if k >= 0:
+			var along: Vector2i = Vector2i(-_DIAG[k].y, _DIAG[k].x)
+			var stair: PackedInt32Array = _line(
+				grid, n, x, y, along, true, bits & 15, PackedByteArray()  # alloc-ok
+			)
+			if stair.size() > def.stair_max:
+				return false
 	return true
 
 
-## The length of the staircase of cells with the same two open edges through (x, y).
-static func _stair(grid: PackedByteArray, n: int, x: int, y: int, bits: int) -> int:
-	var k: int = _corner_of(bits)
-	var along: Vector2i = Vector2i(-_DIAG[k].y, _DIAG[k].x)
-	var length: int = 1
+## The cells of one straight run or staircase through (x, y), from one end to the other: cells in
+## the class whose open edges include `want` (a run facing that edge) or equal it (`stair`: the
+## same two adjacent open edges), stepping along `step`; `fixed` cells (1) end it. The one
+## measure of both the pass and the pocket repair's checks.
+static func _line(
+	grid: PackedByteArray,
+	n: int,
+	x: int,
+	y: int,
+	step: Vector2i,
+	stair: bool,
+	want: int,
+	fixed: PackedByteArray
+) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array([y * n + x])  # alloc-ok
 	for sign: int in [-1, 1]:
-		var cx: int = x + sign * along.x
-		var cy: int = y + sign * along.y
-		while cx >= 0 and cy >= 0 and cx < n and cy < n and grid[cy * n + cx] == 1:
-			if around(grid, n, cx, cy) & 15 != bits & 15:
-				break
-			length += 1
-			cx += sign * along.x
-			cy += sign * along.y
-	return length
+		var cx: int = x + sign * step.x
+		var cy: int = y + sign * step.y
+		while _on_line(grid, n, cx, cy, stair, want, fixed):
+			if sign < 0:
+				out.insert(0, cy * n + cx)  # alloc-ok
+			else:
+				out.append(cy * n + cx)  # alloc-ok
+			cx += sign * step.x
+			cy += sign * step.y
+	return out
 
 
-## The length of the run of cells facing `e` open through (x, y).
-static func _run(grid: PackedByteArray, n: int, x: int, y: int, e: int) -> int:
-	var along: Vector2i = _EDGE[(e + 1) % 4]
-	var length: int = 1
-	for sign: int in [-1, 1]:
-		var cx: int = x + sign * along.x
-		var cy: int = y + sign * along.y
-		while cx >= 0 and cy >= 0 and cx < n and cy < n and grid[cy * n + cx] == 1:
-			if around(grid, n, cx, cy) & (1 << e) == 0:
-				break
-			length += 1
-			cx += sign * along.x
-			cy += sign * along.y
-	return length
+static func _on_line(
+	grid: PackedByteArray, n: int, x: int, y: int, stair: bool, want: int, fixed: PackedByteArray
+) -> bool:
+	if x < 0 or y < 0 or x >= n or y >= n or grid[y * n + x] == 0:
+		return false
+	if not fixed.is_empty() and fixed[y * n + x] == 1:
+		return false
+	var edges: int = around(grid, n, x, y) & 15
+	return edges == want if stair else edges & want != 0
 
 
 ## A pass over `levels_in` and `water_in` (a `size_in` square map; `kept` marks the ramp frames the
@@ -486,29 +506,9 @@ func _leg(x: int, y: int, along: Vector2i, side: Vector2i, own: int) -> int:
 	return length
 
 
-func _member(x: int, y: int, stair: bool, want: int) -> bool:
-	var cell: int = _cell(x, y)
-	if cell < 0 or _grid[cell] == 0 or _fixed[cell] == 1:
-		return false
-	var edges: int = around(_grid, size, x, y) & 15
-	return edges == want if stair else edges & want != 0
-
-
-## The cells in a line through (x, y) that are all runs' edge `want` open (or all staircase cells
-## with the edge set `want`), from one end to the other.
+## `_line` through (x, y) of the pass's grid, the ramp frames ending it.
 func _chain(x: int, y: int, step: Vector2i, stair: bool, want: int) -> PackedInt32Array:
-	var out: PackedInt32Array = PackedInt32Array([y * size + x])
-	for sign: int in [-1, 1]:
-		var cx: int = x + sign * step.x
-		var cy: int = y + sign * step.y
-		while _member(cx, cy, stair, want):
-			if sign < 0:
-				out.insert(0, cy * size + cx)  # alloc-ok
-			else:
-				out.append(cy * size + cx)  # alloc-ok
-			cx += sign * step.x
-			cy += sign * step.y
-	return out
+	return _line(_grid, size, x, y, step, stair, want, _fixed)
 
 
 ## Breaks a straight run longer than `run_max` with 2-cell notches or bumps one cell deep, at the
@@ -518,6 +518,8 @@ func _break_run(chain: PackedInt32Array, edge: int) -> void:
 	var from: int = 0
 	while chain.size() - from > _def.run_max:
 		var left: int = chain.size() - from
+		# The notch takes cells `at` and `at + 1`, so `at` is at most run_max (the part before it stays
+		# short) and at most left - 3 (a cell remains after it); not at 0 (that only moves the end).
 		var last: int = mini(_def.run_max, left - 3)
 		var first: int = maxi(1, mini(left - 2 - _def.run_max, last))
 		var tried: int = 0
@@ -550,7 +552,6 @@ func _break_run(chain: PackedInt32Array, edge: int) -> void:
 ## Breaks a staircase longer than `stair_max` at its middle, and each part again: a bump adds the
 ## two cells the middle cell's open edges face (the diagonal between them stays a dent), a notch
 ## removes it and the next staircase cell. Both leave every cell in the 37 patterns.
-@warning_ignore("integer_division")
 func _break_stair(chain: PackedInt32Array, s1: Vector2i, s2: Vector2i) -> void:
 	var parts: PackedInt32Array = PackedInt32Array([0, chain.size()])
 	while not parts.is_empty():
@@ -585,7 +586,7 @@ func _break_stair(chain: PackedInt32Array, s1: Vector2i, s2: Vector2i) -> void:
 ## connectivity guard holds and the windows round the cells hold no more cells outside the 37
 ## patterns than before (`strict`: fewer). Otherwise nothing is changed.
 func _try(cells: PackedInt32Array, value: int, strict: bool) -> bool:
-	var todo: PackedInt32Array = PackedInt32Array()
+	var todo: PackedInt32Array = PackedInt32Array()  # alloc-ok
 	for cell: int in cells:
 		if cell < 0:
 			return false
@@ -595,7 +596,7 @@ func _try(cells: PackedInt32Array, value: int, strict: bool) -> bool:
 			todo.append(other)  # alloc-ok
 	var before: int = _bad_around(todo)
 	var tops: int = _tops_around(todo)
-	var done: PackedInt32Array = PackedInt32Array()
+	var done: PackedInt32Array = PackedInt32Array()  # alloc-ok
 	var ok: bool = true
 	for cell: int in todo:
 		if _grid[cell] == value:
@@ -611,10 +612,9 @@ func _try(cells: PackedInt32Array, value: int, strict: bool) -> bool:
 		var after: int = _bad_around(todo)
 		ok = after < before if strict else after <= before
 		# Raised ground gets no new plateau top (it would have no ramp) and no corner touch.
-		ok = (
-			ok
-			and (not _raised or (_tops_around(todo) <= tops or value == 0) and not _pinched(todo))
-		)
+		if _raised:
+			var no_new_top: bool = value == 0 or _tops_around(todo) <= tops
+			ok = ok and no_new_top and not _pinched(todo)  # A cut can pinch too.
 	if not ok:
 		for cell: int in done:
 			_put(cell, 1 - value)

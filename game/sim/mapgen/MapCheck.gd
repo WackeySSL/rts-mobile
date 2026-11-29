@@ -33,7 +33,6 @@ static func run(
 		out.append("the starts are not partners")
 	var top: PackedByteArray = MapRelief.derive(r.levels, size, size)
 	var reached: PackedInt32Array = PackedInt32Array()
-	var before: PackedByteArray = r.ground.duplicate()
 	for move: int in [World.MoveClass.FOOT, World.MoveClass.TRACKED]:
 		var open: PackedByteArray = walk(r, top, terrain, move)
 		reached = distance(open, size, r.starts[0])
@@ -43,7 +42,7 @@ static func run(
 		for cell: int in size * size:
 			if open[cell] == 1 and reached[cell] < 0:
 				_fill(r, preset, cell, out)
-	MapOutline.repair_pockets(r, preset, budget, before)
+	MapOutline.repair_pockets(r, preset, budget)
 	var tracked: PackedByteArray = walk(r, top, terrain, World.MoveClass.TRACKED)
 	out.append_array(_ore_problems(r, preset, reached, distance(tracked, size, r.starts[1])))
 	out.append_array(_build_problems(r, preset, terrain, rules))
