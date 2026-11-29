@@ -86,3 +86,32 @@ func test_for_lesson_without_a_snapshot_keeps_zeros() -> void:
 	assert_str(summary.faction).is_equal("")
 	assert_int(summary.built).is_equal(0)
 	assert_array(summary.standing_types).is_empty()
+
+
+func test_a_summary_without_a_mission_has_empty_mission_fields() -> void:
+	var summary: MatchSummary = _summary()
+	assert_str(String(summary.mission_id)).is_empty()
+	assert_bool(summary.assisted).is_false()
+	assert_bool(summary.bonus_done).is_false()
+	assert_int(summary.objective_states.size()).is_equal(0)
+	assert_str(summary.outcome).is_equal(MatchSummary.OUTCOME_WIN)
+
+
+func test_a_summary_with_a_mission_carries_its_id_and_assisted() -> void:
+	var summary: MatchSummary = MatchSummary.from_snapshot(
+		_snapshot(), &"normal", &"mission_c1m1", 1, false, &"", &"fossil", &"c1m1", true
+	)
+	assert_str(String(summary.mission_id)).is_equal("c1m1")
+	assert_bool(summary.assisted).is_true()
+	assert_str(summary.outcome).is_equal(MatchSummary.OUTCOME_WIN)
+	assert_int(summary.built).is_equal(7)
+	var lost: MatchSummary = MatchSummary.from_snapshot(
+		_snapshot(), &"normal", &"mission_c1m1", 2, false, &"", &"renew", &"c1m1"
+	)
+	assert_str(lost.outcome).is_equal(MatchSummary.OUTCOME_LOSS)
+	assert_bool(lost.assisted).is_false()
+	# `assisted` is a mission flag: a skirmish with bonus credits is not assisted.
+	var skirmish: MatchSummary = MatchSummary.from_snapshot(
+		_snapshot(), &"normal", &"kestrel_flats", 1, false, &"", &"fossil", &"", true
+	)
+	assert_bool(skirmish.assisted).is_false()
