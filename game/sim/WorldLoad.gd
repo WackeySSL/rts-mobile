@@ -495,7 +495,7 @@ static func prepare_world(world: World) -> void:
 	if world.map_cols == 0:
 		derive_open_grass(world)
 	size_match_state(world)
-	world.fog.configure(world.map_cols, world.map_rows, world.player_count)
+	world.fog.configure(world.map_cols, world.map_rows, world.player_count, world.height)
 	stamp_fog(world)
 	world.flow.configure(
 		world.map_cols, world.map_rows, World.MoveClass.size(), world.flow_cache_size
@@ -655,8 +655,10 @@ static func _pad(table: PackedInt32Array, size: int, value: int) -> void:
 ## `revealed` flag anyway, so a call on a reused fog stays correct.
 static func stamp_fog(world: World) -> void:
 	var fog: FogGrid = world.fog
-	for sight: int in world.type_sight:
-		fog.add_mask(sight)
+	var classes: PackedInt32Array = world.type_move_class
+	for kind: int in world.type_sight.size():
+		var flies: bool = kind < classes.size() and classes[kind] == World.MoveClass.AIR
+		fog.add_mask(world.type_sight[kind], int(flies))
 	fog.add_mask(World.TYPE_PAD_SIGHT)
 	if fog.cells == 0:
 		return
