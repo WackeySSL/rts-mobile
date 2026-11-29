@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://2qpbgjsfmcv4"
-path="res://.godot/imported/selection_ellipse.svg-7506e015ca8367f7a90b486d24a5ee2a.ctex"
+uid="uid://dcxtulpfpwleu"
+path="res://.godot/imported/ring_claim_5.svg-0a7aff7910c83c87a11ba1329f204b15.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/svg/ui/selection_ellipse.svg"
-dest_files=["res://.godot/imported/selection_ellipse.svg-7506e015ca8367f7a90b486d24a5ee2a.ctex"]
+source_file="res://assets/art/svg/missions/ring_claim_5.svg"
+dest_files=["res://.godot/imported/ring_claim_5.svg-0a7aff7910c83c87a11ba1329f204b15.ctex"]
 
 [params]
 

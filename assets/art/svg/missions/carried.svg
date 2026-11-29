@@ -1,0 +1,10 @@
+<!-- Carried icon (ADR 0056 section 14): drawn over a unit that holds a mission item; white and greys only, tinted at run time; the tip of the pointer is the anchor (40, 80), import scale 0.5. -->
+<!-- Shape: A dark rounded tag with a white rim and a short pointer at the foot, holding a white case with a carry handle; reads as 'this one carries it' over a crowd. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="84" viewBox="0 0 80 84">
+  <path d="M8 8 H64 Q72 8 72 16 V52 Q72 60 64 60 H48 L36 76 L24 60 H8 Q0 60 0 52 V16 Q0 8 8 8 Z" transform="translate(4 2)" fill="#4D4D4D"/>
+  <path d="M12 12 H64 Q68 12 68 16 V52 Q68 56 64 56 H46 L36 70 L26 56 H12 Q8 56 8 52 V16 Q8 12 12 12 Z" transform="translate(4 2)" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="22" y="30" width="36" height="22" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="2"/>
+  <rect x="24" y="44" width="32" height="6" rx="2" fill="#BFBFBF"/>
+  <path d="M32 30 V25 Q32 22 35 22 H45 Q48 22 48 25 V30" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  <rect x="37" y="34" width="6" height="12" rx="2" fill="#4D4D4D"/>
+</svg>

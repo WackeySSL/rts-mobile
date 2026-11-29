@@ -25,14 +25,17 @@ extends Node
 ##   unchanged: it was paid for with a rewarded ad and `take_start_credits_bonus` is not called
 ##   again, so it is not a second grant;
 ## - a lesson restart calls no ad method and keeps the lesson's seed;
+## - a mission restart counts and shows ads as a skirmish's does, but keeps the mission's seed;
 ## - a skirmish restart draws a fresh seed.
+## A mission (`start_mission`, ADR 0056 section 16) plays as a skirmish for the ad caps and the
+## interstitial, but keeps its own seed, takes no menu start-credits bonus and is never resumed.
 ## A tutorial lesson (a setup with a lesson id) touches none of `take_start_credits_bonus`,
 ## `note_match_completed` and `maybe_show_interstitial`, so lessons never count toward Phase 6's
 ## new-player ad grace or its caps.
 ## The seams of other rows, which never edit this file: `current_runner()`, `current_setup()`,
 ## `match_loading`, `mark_surrendered()`, `last_award()`, `take_pending_screen()`,
-## `take_pending_notice()`, `cancel_restore()`; `continue_match()` is P515's. No game rule and no
-## number lives here, and no Command is sent.
+## `take_pending_notice()`, `cancel_restore()`, `next_mission()`; `continue_match()` is P515's.
+## No game rule and no number lives here, and no Command is sent.
 
 ## Emitted after the bonus and the seed are written and before the main scene is built; two frames
 ## are awaited after it, so a loading card is drawn.
@@ -69,6 +72,9 @@ var switch_to_menu: Callable = _switch_to_menu
 var loading_frame: Callable = _next_frame
 ## Builds the main scene a restore plays into; tests give a light one.
 var make_main: Callable = _instantiate_main
+## The service that scores a match and holds the missions; null means the Progression autoload
+## (tests inject one bound to their own save).
+var progression: Node = null
 
 ## Held here so the cached resource the views share stays alive (a const's field is read-only).
 var _life: LifeSettings = LIFE
@@ -145,7 +151,8 @@ func take_pending_screen() -> StringName:
 
 ## Starts a match from `setup`. A skirmish gets a fresh seed and the pending start-credits bonus
 ## (taken after the fullscreen settle, so a late rewarded ad that pays meanwhile counts);
-## a lesson keeps its own seed and takes no bonus (the grant stays for the next skirmish). Nothing
+## a lesson or a mission keeps its own seed and takes no bonus (the grant stays for the next
+## skirmish). Nothing
 ## changes and the error comes back (the caller reports it) when the setup is refused (see
 ## `MatchSetup.apply`; the bonus is taken only after the setup passed), or ERR_BUSY.
 func start_match(setup: MatchSetup) -> Error:
@@ -155,11 +162,47 @@ func start_match(setup: MatchSetup) -> Error:
 	if refused != OK:
 		return refused
 	_busy = true
-	if setup.lesson_id == &"":
+	if not setup.restarts_only():
 		setup.match_seed = int(seed_source.call()) & DetRandom.SEED_MASK
-	var error: Error = await _begin(setup, setup.lesson_id == &"")
+	var error: Error = await _begin(setup, not setup.restarts_only())
 	_busy = false
 	return error
+
+
+## Starts mission `def` (ADR 0056 section 13): its scenario, seat, opponents, levels and fixed
+## seed. Always `await` it.
+func start_mission(def: MissionDef) -> Error:
+	var setup: MatchSetup = mission_setup(def)
+	if setup == null:
+		return ERR_INVALID_PARAMETER
+	return await start_match(setup)
+
+
+## The setup of mission `def`, or null when `def` is null or has no id.
+static func mission_setup(def: MissionDef) -> MatchSetup:
+	if def == null or def.id == &"":
+		return null
+	var setup: MatchSetup = MatchSetup.new()
+	setup.scenario_path = def.scenario_path
+	setup.match_seed = def.match_seed & DetRandom.SEED_MASK
+	setup.local_seat = def.local_seat
+	setup.opponents = def.opponents.duplicate()
+	setup.opponent_levels = def.opponent_levels.duplicate()
+	setup.mission_id = def.id
+	return setup
+
+
+## The mission after the one that has just ended, for the result's NEXT MISSION (P712): null
+## unless the current match is a mission that is won, has a next one in its chapter and that one
+## is open.
+func next_mission() -> MissionDef:
+	if _setup == null or _setup.mission_id == &"" or _summary == null:
+		return null
+	var book: MissionBook = _progression().get(&"missions") as MissionBook
+	if _summary.outcome != MatchSummary.OUTCOME_WIN or book == null:
+		return null
+	var next: MissionDef = book.catalog.next(_setup.mission_id) if book.catalog != null else null
+	return next if next != null and book.is_unlocked(next.id) else null
 
 
 ## Plays `_setup` again; the rules are in the header comment.
@@ -177,7 +220,8 @@ func restart() -> Error:
 	_busy = true
 	var serial: int = _serial
 	if again.lesson_id == &"":
-		again.match_seed = int(seed_source.call()) & DetRandom.SEED_MASK
+		if again.mission_id == &"":
+			again.match_seed = int(seed_source.call()) & DetRandom.SEED_MASK
 		if _scored:
 			await _count_end()
 			again.bonus_starting_credits = 0
@@ -305,7 +349,7 @@ func finish_lesson(screen: StringName = &"") -> void:
 			_faction_id(),
 			_runner.snapshot
 		)
-		_award = Progression.award_match(_summary)
+		_award = _progression().call(&"award_match", _summary) as XpAward
 		match_scored.emit(_summary, _award)
 	await leave_match(screen)
 
@@ -398,10 +442,15 @@ func _on_match_ended(_winner: int) -> void:
 		_local_seat(),
 		_surrendered,
 		_setup.lesson_id,
-		_faction_id()
+		_faction_id(),
+		_setup.mission_id
 	)
-	_award = Progression.award_match(_summary)
+	_award = _progression().call(&"award_match", _summary) as XpAward
 	match_scored.emit(_summary, _award)
+
+
+func _progression() -> Node:
+	return progression if progression != null else Progression
 
 
 func _level_id() -> StringName:

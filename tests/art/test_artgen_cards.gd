@@ -1,15 +1,14 @@
 extends GdUnitTestSuite
-## The item cards the generator writes and the selection ellipse (plan row P99b, ADR 0023 sections
-## 3 and 5, STYLE.md "Generated art" and "Feedback markers"): a card is a 128 px dark plate with a
-## faint 2:1 grid, a corner in the faction's key colour and the type's default view with its cast
-## shadow, in polygons only; the ellipse is a 2:1 ring whose stroke is as wide on the short axis as
-## on the long one.
+## The item cards the generator writes and the selection mark's ticks (plan row P99b, UF2, ADR 0023
+## sections 3 and 5, STYLE.md "Generated art" and "Feedback markers"): a card is a 128 px dark plate
+## with a faint 2:1 grid, a corner in the faction's key colour and the type's default view with its
+## cast shadow, in polygons only; a tick is two arms along the 2:1 diamond's edges, a 2 dp white
+## stroke on a 1 dp dark edge.
 
 const CARD_PX: int = 128
 const PLATE: Color = Color("1C2127")
 const RIM: Color = Color("2F363D")
 const GRID: Color = Color("2A3036")
-const ELLIPSE: String = "res://assets/art/svg/ui/selection_ellipse.svg"
 const ALLOWED_TAGS: Array[String] = ["svg", "defs", "linearGradient", "stop", "g", "polygon"]
 const EDGE_PX: int = 5  ## The band along the card's edge that only the plate may touch.
 const PICTURE_SHARE: Vector2 = Vector2(0.05, 0.6)  ## Of the inner plate, covered by the picture.
@@ -172,51 +171,57 @@ func test_a_card_is_identifiable_at_32_px_in_greyscale() -> void:
 		)
 
 
-func test_the_selection_ellipse_is_a_2_to_1_ring_with_the_same_stroke_all_the_way_round() -> void:
-	var texture: Texture2D = load(ELLIPSE)
-	assert_vector(texture.get_size()).is_equal(Vector2(168, 96))
-	var image: Image = texture.get_image()
-	var drawn: String = FileAccess.get_file_as_string(ELLIPSE)
-	assert_str(drawn).contains('rx="72" ry="36"')
-	assert_str(drawn).contains('stroke-width="20"').contains('stroke-width="12"')
-	# From the centre line outwards and inwards, along its normal, at 24 places round: the white
-	# band 12 px wide (within 4 px of the line), the dark outline from 6 to 10 px, then clear. A
-	# circle squashed to half its height would have a band half as wide at the top and bottom.
-	for step: int in 24:
-		var t: float = (step + 0.5) * TAU / 24.0
-		var at: Vector2 = Vector2(84.0 + 72.0 * cos(t), 48.0 + 36.0 * sin(t))
-		var normal: Vector2 = Vector2(cos(t) / 72.0, sin(t) / 36.0).normalized()
-		for offset: int in range(-11, 12):
-			var found: String = _ink(image.get_pixelv(Vector2i(at + normal * float(offset))))
-			var want: String = ""
-			if absi(offset) <= 4:
-				want = "W"
-			elif absi(offset) >= 7 and absi(offset) <= 8:
-				want = "D"
-			elif absi(offset) == 11:
-				want = "."
-			if want != "":
-				(
-					assert_str(found)
-					. override_failure_message("step %d offset %d" % [step, offset])
-					. is_equal(want)
-				)
+func test_the_select_ticks_are_a_2_dp_white_stroke_on_a_1_dp_dark_edge_along_both_arms() -> void:
+	var sheet: IsoSheetDef = IsoAtlas.load_neutral_sheet(IsoAtlas.MARK_SHEET)
+	assert_object(sheet).is_not_null()
+	var points: RegEx = RegEx.create_from_string('points="([^"]+)"')
+	for part: StringName in [RingSize.SIDE, RingSize.END]:
+		assert_int(sheet.frame_count(part)).is_equal(RingSize.ARM_DP.size())
+		for frame: int in sheet.frame_count(part):
+			var path: String = sheet.path(part, -1, frame)
+			var drawn: String = FileAccess.get_file_as_string(path)
+			assert_str(drawn).contains('stroke="#1C2127" stroke-width="8"')
+			assert_str(drawn).contains('stroke="#FFFFFF" stroke-width="4"')
+			var image: Image = Image.new()
+			assert_int(image.load_svg_from_string(drawn, 1.0)).is_equal(OK)
+			assert_vector(Vector2(image.get_size())).is_equal(Vector2(sheet.frame_size(part)))
+			var line: PackedStringArray = points.search(drawn).get_string(1).split(" ")
+			var corner: Vector2 = _point(line[1])
+			assert_vector(corner).is_equal(Vector2(sheet.anchor(part)))  # The anchor is the corner.
+			for end: int in [0, 2]:
+				var arm: Vector2 = _point(line[end]) - corner
+				var other: Vector2 = _point(line[2 - end]) - corner
+				# 2 art px a dp: the arm of frame k is ARM_DP[k] dp, along the diamond's 2:1 edge.
+				assert_float(arm.length()).is_equal_approx(2.0 * RingSize.ARM_DP[frame], 0.1)
+				assert_float(absf(arm.y / arm.x)).is_equal_approx(0.5, 0.01)
+				# Across the arm, three quarters out: white on the line, dark 3 px off it on each
+				# side (the 1 dp edge beyond the 2 dp white), clear at 6 px away from the other arm.
+				var at: Vector2 = corner + arm * 0.75
+				var normal: Vector2 = arm.orthogonal().normalized()
+				var away: float = signf(normal.dot(arm * 0.75 - other))
+				var why: String = "%s arm %d" % [path, end]
+				for want: Array in [[0.0, "W"], [3.0, "D"], [-3.0, "D"], [6.0 * away, "."]]:
+					var pixel: Vector2i = Vector2i((at + normal * want[0]).round())
+					(
+						assert_str(_ink(image.get_pixelv(pixel)))
+						. override_failure_message(why)
+						. is_equal(want[1])
+					)
 
 
-func test_the_gallery_scales_the_ellipse_by_the_semi_axis_the_texture_has() -> void:
+func test_the_gallery_shows_the_select_ticks() -> void:
 	var gallery: GDScript = load("res://game/view/art_gallery_iso.gd")
 	var constants: Dictionary = gallery.get_script_constant_map()
-	assert_float(constants["RING_TEX_RX_PX"]).is_equal(72.0)
-	assert_str(constants["RING_ART"]).is_equal(ELLIPSE)
+	assert_bool(constants.has("RING_ART")).is_false()
+	assert_int(constants["RING_FRAME"]).is_between(0, RingSize.ARM_DP.size() - 1)
 
 
-func test_the_style_guide_states_the_ellipse_and_the_card() -> void:
+func test_the_style_guide_states_the_select_ticks_and_the_card() -> void:
 	var guide: String = FileAccess.get_file_as_string("res://assets/art/STYLE.md")
 	guide = RegEx.create_from_string("\\s+").sub(guide, " ", true)
 	for words: String in [
-		"168 x 96 px",
-		"centre-line semi-axes 72 and 36 px",
-		"`RING_TEX_RX_PX` = 72",
+		"`ui/select/select_sheet.tres`",
+		"a 2 dp white stroke on a 1 dp dark edge",
 		"128 x 128 px, a dark plate (#%s" % PLATE.to_html(false).to_upper(),
 		"`d06`, `d10` for the Lumen Accord",
 	]:
@@ -266,7 +271,12 @@ func _of_card(pixel: Color) -> bool:
 	)
 
 
-## One character for a pixel of the ellipse: clear, white or dark.
+## One character for a pixel of a tick: clear, white or dark.
+func _point(text: String) -> Vector2:
+	var xy: PackedStringArray = text.split(",")
+	return Vector2(xy[0].to_float(), xy[1].to_float())
+
+
 func _ink(pixel: Color) -> String:
 	if pixel.a < 0.3:
 		return "."
