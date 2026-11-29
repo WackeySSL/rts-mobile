@@ -827,6 +827,8 @@ and KRITISK.**
   `docs/proof/p644c/`) on 2026-11-29: `fossil_airfield`, `fossil_space` with its 16 lift frames and
   `fossil_strike` with its 4 derrick frames, under option A's team area (the gate of P644b's note:
   airfield 16.3 % against 17.0 %, space 12.7 % against 15.7 %, strike 12.7 % against 16.5 %).
+- **Michael re-approved under neutral light, 2026-11-29** (the building lights of P644b's note;
+  pairs on `claude/p644c-shots`).
 - **The `anim` element** is the `ArtModel`'s own (`frame_prims(&"anim", f)`), one PNG per pose frame
   (`<id>_anim_f<N>.png`) on the sheet's `anim` canvas, drawn alone as the generator draws it over
   the body; detail parts do not follow its poses. The shadow casts the body with the element at rest
