@@ -13,13 +13,13 @@ const WALL_KINDS: Array[StringName] = [
 ]
 const CREST_SIZE: Vector2i = Vector2i(128, 48)
 const RAMP_DIRS: Array[String] = ["ne", "se", "sw", "nw"]
-## Corner ramps made (all four, n e w s: the back corner s since round 2 of P688c): each climb with
+## Corner ramps made (n, e, w; the back corner s waits for P688d, ADR 0055): each climb with
 ## its two arms, in the order of the kit, and the grid vector it climbs.
 const CORNER_ARMS: Dictionary[String, Array] = {
-	"n": ["ne", "nw"], "e": ["ne", "se"], "w": ["nw", "sw"], "s": ["se", "sw"]
+	"n": ["ne", "nw"], "e": ["ne", "se"], "w": ["nw", "sw"]
 }
 const CORNER_CLIMB: Dictionary[String, Vector2i] = {
-	"n": Vector2i(-1, -1), "e": Vector2i(1, -1), "w": Vector2i(-1, 1), "s": Vector2i(1, 1)
+	"n": Vector2i(-1, -1), "e": Vector2i(1, -1), "w": Vector2i(-1, 1)
 }
 ## The height of every ramp and corner piece, texels (P688c): trimmed from the top to one empty row
 ## over the art, so H = 32 + the rows over the ground centre and the origin is (64, H - 32) per key.
@@ -36,12 +36,12 @@ const RELIEF_HEIGHT: Dictionary[String, int] = {
 	"ramp/nw_low_plain": 98,
 	"ramp/nw_whole_cheek": 130,
 	"ramp/nw_whole_plain": 130,
-	"ramp/se_high_cheek": 98,
+	"ramp/se_high_cheek": 126,
 	"ramp/se_high_plain": 98,
 	"ramp/se_low_cheek": 66,
 	"ramp/se_low_plain": 66,
 	"ramp/se_whole_cheek": 126,
-	"ramp/sw_high_cheek": 98,
+	"ramp/sw_high_cheek": 126,
 	"ramp/sw_high_plain": 98,
 	"ramp/sw_low_cheek": 66,
 	"ramp/sw_low_plain": 66,
@@ -54,10 +54,6 @@ const RELIEF_HEIGHT: Dictionary[String, int] = {
 	"ramp_corner/n_outer": 85,
 	"ramp_corner/n_side_ne": 98,
 	"ramp_corner/n_side_nw": 98,
-	"ramp_corner/s_inner": 84,
-	"ramp_corner/s_outer": 66,
-	"ramp_corner/s_side_se": 66,
-	"ramp_corner/s_side_sw": 66,
 	"ramp_corner/w_inner": 98,
 	"ramp_corner/w_outer": 66,
 	"ramp_corner/w_side_nw": 85,

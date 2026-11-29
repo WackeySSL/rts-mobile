@@ -1113,14 +1113,20 @@ now); part `outer` (O), `inner` (I) and the two side cells named by the arm they
   | + 16 corners, trimmed | 710 |
   | + 22 straight and 16 corners, trimmed | 687 |
   | with props: no ramps / straight / straight + corners untrimmed | 624 / 764 / 872 |
-  | with props: straight and corners trimmed | 826 (798 after round 3 dropped the se and sw stub cheeks) |
+  | with props: straight and corners trimmed (n, e, w: 12 keys) | **826** |
 
 - **Cap 828.** `IsoAtlas.WALL_BAND_ROWS_MAX` is 828: the page is 3584 rows and the frames use 2756 (pinned),
-  so 2756 + 828 = 3584 and `test_wall_atlas.gd` pins the fit. The relief with the props is 798 rows after round 3 (826 before the se and sw cheeks were dropped), so
-  **30 rows of headroom remain**. The next band piece needs a fallback: a corner arm reusing the straight
+  so 2756 + 828 = 3584 and `test_wall_atlas.gd` pins the fit. The relief with the props is 826 rows (relief alone 687), so
+  **only 2 rows of headroom remain**. The next band piece needs a fallback: a corner arm reusing the straight
   piece, props at 0.75 scale, or the 3840-row page exception. That choice goes to Michael.
 - Round 2 (Michael's look check): the track is darker (value 0.34 against 0.60 for the grass of both levels),
-  the cheeks and the top lip are the slope's earth colour, and the back corner `s` is baked (16 corner keys).
+  the cheeks and the top lip are the slope's earth colour, and the corners n, e and w are baked (12 corner keys).
+- **The back corner s and the away-facing ramps are not shipped.** The s keys are not in the kit; P686b's
+  fallback draws the arm's plain straight piece (`se` or `sw`) for them. The straight `se` and `sw` pieces
+  are P688's own look, only trimmed (pixel diff 0 against main outside the cropped rows). The plateau's back
+  edge reads flat (faint crest only), so a back-corner ramp can't read as a drop; P688d (plateau back-edge
+  crest) owns the fix and brings s and the away-facing ramp art back (the work is parked on the local branch
+  `claude/p688c-away-r3b`).
 
 ### R6. Drawing (P686b)
 - The piece per ramp cell comes from `ramp_index` and the ramp's shape, `dir` and the cell's place:

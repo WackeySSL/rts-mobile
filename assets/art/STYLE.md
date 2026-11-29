@@ -3275,7 +3275,7 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
 | `wall_top` | grass, sand, scrub (a cliff cell's top, P688) | variant 0 and 1 (plain, no stones) | 6 | 128 x 136 |
 | `wall_rim` | grass, sand, scrub (the back trim of that top, P688) | `ne`, `nw`, `n`, `inner_n` | 12 | 128 x 48 (cut under the top) |
 | `ramp` | rock (P688) | `<dir>_<span>_<col>`: dir `ne`/`se`/`sw`/`nw`, span `low`/`high`/`whole`, col `cheek`/`plain` | 22 | 128 x 104 (low) or 128 x 136 |
-| `ramp_corner` | rock (P688c) | `<climb>_<part>`: climb `n`/`e`/`w`/`s`, part `outer`, `side_<arm>` (two) or `inner` | 16 | 128 x 104 (outer, side) or 128 x 136 (inner) |
+| `ramp_corner` | rock (P688c) | `<climb>_<part>`: climb `n`/`e`/`w`, part `outer`, `side_<arm>` (two) or `inner` | 12 | 128 x 104 (outer, side) or 128 x 136 (inner) |
 | `foam` | water, beside a cliff (P688) | `side_ne`, `side_nw`, `outer_n`, `inner_n` | 4 | 128 x 64 |
 
 - **Masks** name the neighbours that differ. Edge neighbours are `ne` (grid y - 1), `se` (x + 1),
@@ -3351,8 +3351,8 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   cliff face that the cell beside the ramp does not draw. A one-cell ramp towards the camera
   (`se_whole_plain`, `sw_whole_plain`) is exactly edge on (a 64-texel rise over one diamond height
   hides the surface), so it has no piece (`has_piece` is false) and its cheek stands alone.
-  **Corner ramps** (P688c, ADR 0055 R5; `rock/ramp_corner/<climb>_<part>`, 16 pieces; climbs `n`, `e`, `w` and the
-  back corner `s`, whose sides continue `se` and `sw`). Silhouette:
+  **Corner ramps** (P688c, ADR 0055 R5; `rock/ramp_corner/<climb>_<part>`, 12 pieces; climbs `n`, `e` and `w`; the
+  back corner `s` is not made yet, P688d). Silhouette:
   one earth-and-gravel slope that wraps a plateau's convex corner like the foot of a hill, a quarter cone
   with its tip at the plateau's inner corner and its foot a round arc two tiles out, the two straight
   ramps' planes running into it on both sides. The surface is R4's exactly: lift = height x (1 - r / 2) with r the
@@ -3371,7 +3371,7 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   continues `nw`; `test_the_corner_cone_is_lit_from_the_left_like_the_straight_ramps`). The relief band with
   the corner pieces is 580 rows packed tallest-first (700 in kit order); with the props of P689a
   (about 156 rows) 736, within the 768 of P689b.
-    **Darker earth, earth edges** (P688c round 2, Michael 2026-11-29: the ramp blended into both levels and
+    **Darker earth, earth edges** (P688c round 2; the straight `se` and `sw` pieces, which climb towards the camera, keep P688's own look, only trimmed, until P688d; Michael 2026-11-29: the ramp blended into both levels and
   its grey cheeks hid the edge). The whole track is darker (every track colour x 0.66): the mean value of a
   plain or corner piece is 0.34 (0.31 to 0.43 by light) against 0.51 before, and the grass of the low land
   and of the plateau is 0.60, so at zoom 0.75 the ramp is a dark shape on both levels. The edges are the
@@ -4069,7 +4069,5 @@ Renaming a unit or a unit type is a data change, not a reskin.
 | 2026-11-28 | v1.68 (P688 lens 2b, art-director, no rule change): no tonal patches on the crest tops (they showed as pale diamonds on the plateau); the ramp track is a smooth gradient and broken tread marks on the camera-facing ramps |
 | 2026-11-29 | v1.69 (P689a, art-director, ADR 0055 sections 7 and 10, no rule change; nothing draws it yet): the props, standard look: 6 trees, 4 abandoned houses, 6 bridge decks and 4 piers (two axes), each in wood and stone; the prop canvas and origin contract (origin y = height - 40); `bake_kit.gd` bakes parts named `prop_*` with their shadow |
 | 2026-11-29 | v1.70 (P688c, art-director, ADR 0055 R1 and R5, no rule change; nothing draws it yet): the corner ramps (`rock/ramp_corner`, climbs n, e, w, 12 pieces on a rounded cone, `BakeShapes.cone`), and the plain and cheek ramp pieces re-baked without the wheel track so a wide ramp shows no parallel tracks |
-| 2026-11-29 | v1.71 (P688c round 2, art-director, ADR 0055 R5, Michael's look check, no rule change): the ramp track darker (x 0.66) so it stands apart from both levels, the cheeks and the top lip in the slope's earth colour instead of grey rock and pale sand, the back corner `s` (16 corner pieces) |
-| 2026-11-29 | v1.72 (P688c trim, art-director, ADR 0055 R5, no look change): every straight ramp and corner piece is trimmed from the top to one empty row over its art (per-key heights 66 to 130, origin (64, height - 32)), and the relief band cap is 828 (page 3584 less the frames' 2756); the relief with the props is 826 rows |
-| 2026-11-29 | v1.73 (P688c round 3, art-director, ADR 0055 R5, Michael's look check of the back corner, no rule change): the ramps that climb towards the camera (`se`, `sw` straight pieces and the `s` corner) fall harder (tone 0.62 at the foot to 1.14 at the top, a lighter lip), carry terrace lines every quarter of the climb and a dark contact line at the foot, so they read as a slope that drops away; the `n`, `e`, `w`, `ne`, `nw` pieces are byte-identical |
-| 2026-11-29 | v1.74 (P688c round 3b, art-director, ADR 0055 R5, no rule change): the ramps that climb towards the camera lose their stub cheeks (the plain art is used, the one-cell `whole` pieces keep their wall), get a dark foot band and stronger terraces (a dark riser and a light tread per step); the relief with the props is 798 rows |
+| 2026-11-29 | v1.71 (P688c round 2, art-director, ADR 0055 R5, Michael's look check, no rule change): the ramp track darker (x 0.66) so it stands apart from both levels, the cheeks and the top lip in the slope's earth colour instead of grey rock and pale sand, the corners n, e and w (12 corner pieces) |
+| 2026-11-29 | v1.72 (P688c trim, art-director, ADR 0055 R5, no look change): every straight ramp and corner piece is trimmed from the top to one empty row over its art (per-key heights 66 to 130, origin (64, height - 32)), and the relief band cap is 828 (page 3584 less the frames' 2756); the relief with the props is 826 rows. The back corner `s` is not shipped (P688d owns it); the `se` and `sw` straight pieces keep P688's own look, trimmed |

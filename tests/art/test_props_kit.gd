@@ -9,8 +9,8 @@ const MANIFEST: String = "res://assets/art/prerender/manifest.tres"
 const SHADE: int = 140
 const OPAQUE: float = 0.95  ## A prop's own texels; its baked shadow is about 0.35.
 const BAND_ROWS_MAX: int = 828  ## ADR 0055 section 9: 768 (P689b), 828 (P688c).
-const BAND_ROWS_TALLEST_FIRST: int = 662  ## Measured: walls, ramps, corners, props.
-const BAND_ROWS_KIT_ORDER: int = 844  ## The kit's own order (never packed so).
+const BAND_ROWS_TALLEST_FIRST: int = 690  ## Measured: walls, ramps, corners, props.
+const BAND_ROWS_KIT_ORDER: int = 876  ## The kit's own order (never packed so).
 const GROUND_ROWS_WITHOUT: int = 204  ## 73 ground pieces: 3 rows of 31 cells of 132 x 68.
 const GROUND_ROWS_WITH: int = 204  ## plus the 20 bridge pieces: 93 cells, the same 3 rows.
 const KIT_BYTES_MAX: int = 5 * 1024 * 1024
@@ -305,7 +305,7 @@ func test_the_relief_and_props_band_packs_under_the_cap() -> void:
 			or Contract.is_prop(StringName(parts[0]), StringName(parts[1]))
 		):
 			pieces[key] = _image(StringName(parts[0]), StringName(parts[1]), parts[2])
-	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 22 + 16 + 10)
+	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 22 + 12 + 10)
 	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces, SHADE)
 	var tallest_first: int = IsoAtlas.band_rows(band)
 	var cells: Array[Vector2i] = []
