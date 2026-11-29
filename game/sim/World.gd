@@ -31,9 +31,9 @@ enum NavMode { NONE = 0, DIRECT = 1, FIELD = 2, HOLD = 3, CHASE = 4 }
 ## The production tabs (ADR 0017 section 3, ADR 0036 section 2): a queue, a rally point and a
 ## buildable type's `tab`. FLIGHT is the airfield's and RESEARCH the engineering centre's.
 enum Tab { STRUCTURES = 0, INFANTRY = 1, VEHICLES = 2, FLIGHT = 3, RESEARCH = 4 }
-## What a harvester is doing (ADR 0018 section 3); IDLE is under the player's control.
 ## What a harvester takes and what an ore cell holds (ADR 0061 section 1).
 enum HarvestKind { FOSSIL = 0, LITHIUM = 1 }
+## What a harvester is doing (ADR 0018 section 3); IDLE is under the player's control.
 enum HarvestMode { IDLE = 0, SEEK = 1, MINE = 2, RETURN = 3, UNLOAD = 4 }
 ## The indexes of `stats`: flow cells settled, line checks, separation pairs tested, targeting
 ## candidates tested, fog cells stamped, projectile steps, rows moved by a compaction, ore cells
