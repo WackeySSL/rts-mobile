@@ -820,6 +820,54 @@ chapter.
   rows; one lane makes it 14. Seven of the twelve maps also wait for ADR 0055's relief look gate
   (P691) and the props (P689b).
 
+### Implementation notes (P707, 2026-11-29)
+Row P707 (mission meta), monetization-dev, branch `claude/p707-mission-meta`.
+- **Classes** in `game/meta/`: `MissionDef` (id, chapter, place, side, scenario path, seat,
+  opponents and levels, seed, `par_ticks`; `stars_for(summary)`; `text_key(part)` builds
+  `mission.<id>.<part>`, so the keys are not stored), `MissionChapterDef` (number, side, missions;
+  `title_key()` and `hook_key()`), `MissionCatalog` (`find`, `chapter`, `chapter_for_side`,
+  `previous`, `next` for P708's next-mission seam, `mission_ids`, `problem`), `MissionProgress`
+  (the `missions` section, `format` 1) and `MissionBook`.
+- **`MissionBook`** is new: `Progression` already had the 20 public methods gdlint allows, so the
+  read side (stars, best time, won, unlocked, last side) and the one setter (`set_last_side`) live
+  on `Progression.missions`, a `MissionBook` made in `bind`. `bind` takes the catalog as a fourth
+  argument (`mission_catalog`; null loads `data/missions/catalog.tres`). The award stays in
+  `award_match`.
+- **XP lives in `ProgressionDef` only** (`mission_xp` 120, `star_xp` 30), not in `MissionDef`
+  (§1 lists "the XP"): one number for every mission, as question 6 set it. Stars are counted, not
+  named: `stars_paid` is the highest count paid, so a 3-star first win pays 120 + 90 and a later
+  try pays only for a count above it.
+- **The award:** a loss, a draw, a surrender or an abandoned try returns null and writes nothing
+  (as an unwon lesson). A win returns an `XpAward` with `stars` and `new_stars` (above the best
+  before, for the result's NEW). A win that pays XP gets an id like a skirmish award, so the Double
+  XP offer can apply to it; a replay with no new star is an award of 0 XP with the empty id (P712:
+  show the stars, no XP box). `missions` is written before `progress`; when `progress` is refused
+  the old `missions` section is put back. `career` is written with the award (counters unchanged)
+  so the back-fill of ADR 0054 §5 never counts a mission's award id as a skirmish. Missions never
+  reach `CareerStats.record`, and a MATCH trophy is never met by a mission summary.
+- **Trophies:** `TrophyDef.Kind` appends `MISSIONS` (field `chapter`) and `STARS` (field `count`).
+  `TrophyRules.state_met` and `newly_earned` take the progress and the catalog as optional
+  arguments (no mission trophy without them), and `refresh_trophies` back-fills them. A chapter with
+  no missions is never won. `STARS` sums the best stars of the catalog's missions only. Entries
+  `the_treadline` (chapter 1, glyph `emblem_fossil`), `still_air` (chapter 2, `emblem_renew`) and
+  `full_marks` (36, `glyph_victory` until P729's `glyph_star`), no reward; the catalog has 19.
+- **`MatchSummary`** gains `mission_id`, `objective_states`, `bonus_done`, `captives_rescued`,
+  `items_delivered` and `assisted`. `from_snapshot` takes `setup_mission_id` and `setup_assisted`
+  (set only with a mission id); P705 fills the other fields from the snapshot, P733 passes
+  `assisted` from the setup.
+- **Catalog check** (`MissionCatalog.problem`): chapters 1, 2, ... in order, one per side, each
+  mission in place with the id `c<chapter>m<place>`, its chapter's side and `par_ticks` not below
+  0. The main-goal-kind rule and the files a mission names stay with P713's data test.
+  `data/missions/catalog.tres` holds the two chapters, empty.
+- **Save:** no save version bump. A save from before missions has no section and reads as nothing
+  played; a test loads such a file, awards a mission and checks `progress`, `career` and
+  `tutorial` come back unchanged beside the new section.
+- **Left to other rows:** `data/missions/text_en.tres` with the commanders' names (Michael approved
+  "Commander Ada Ferrow" for Ironward and "Commander Teo Saarel" for Facet on 2026-11-29) is P713's
+  (the plan's shared-files list); the `balance.yml` negation for `data/missions/**` is P701's
+  (pinned by `test_ci_balance_workflow.gd`), so until it lands a push that touches
+  `data/missions/` starts a balance run.
+
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
   sim gains one module in two steps, one hashed section, two removal marks, one event kind and one

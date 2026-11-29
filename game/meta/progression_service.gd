@@ -1,8 +1,10 @@
 extends Node
 ## Commander rank and XP (ADR 0045). XP is meta state, saved in `SaveService` section `progress`:
 ## `xp`, `next_award_id`, the last `awards_kept` awards, the lessons paid. The rank is derived
-## from XP, never stored. Nothing is cached: every call reads the section and every change writes
-## it back whole, so a SaveService reload or path switch never leaves a stale copy. When the save
+## from XP, never stored. Missions (ADR 0056 section 13) keep their stars, times and what paid in
+## section `missions` (`MissionProgress`, read through `missions`), written in the same frame as
+## `progress`. Nothing is cached: every call reads the section and every change writes it back
+## whole, so a SaveService reload or path switch never leaves a stale copy. When the save
 ## cannot take the write (read-only, refused) nothing changes and no signal fires. Phase 6 calls
 ## `apply_bonus` only from its reward callback. Integer arithmetic only. No class_name: this is an
 ## autoload (tests/project/test_autoloads.gd). Nothing here needs an ad: the bonus only speeds up
@@ -21,11 +23,14 @@ const SECONDS_PER_MINUTE: int = 60
 
 ## A test seam like SaveService's: where errors go instead of push_error.
 var error_sink: Callable = Callable()
+## The missions' stars, unlocks and last side (ADR 0056 section 13); null until `bind` succeeds.
+var missions: MissionBook = null
 
 var _def: ProgressionDef = null
 var _save: SaveServiceScript = null
 var _live: Dictionary = {}  # String id -> WeakRef of the XpAward handed out
 var _catalog: TrophyCatalog = null
+var _missions: MissionCatalog = null
 
 
 func _ready() -> void:
@@ -33,10 +38,15 @@ func _ready() -> void:
 
 
 ## Uses `save` (the autoload by default; a test's own instance), the tuning from `def` (null:
-## `DEF_PATH`) and the trophies from `catalog` (null: the shipped one). False, with an error and no
-## change, when the tuning is unusable. An unusable catalog is reported and leaves trophies off;
-## it never blocks an award.
-func bind(save: SaveServiceScript, def: ProgressionDef, catalog: TrophyCatalog = null) -> bool:
+## `DEF_PATH`), the trophies from `catalog` and the missions from `mission_catalog` (null: the
+## shipped ones). False, with an error and no change, when the tuning is unusable. An unusable
+## catalog is reported and leaves trophies (or missions) off; it never blocks a skirmish award.
+func bind(
+	save: SaveServiceScript,
+	def: ProgressionDef,
+	catalog: TrophyCatalog = null,
+	mission_catalog: MissionCatalog = null
+) -> bool:
 	var candidate: ProgressionDef = def if def != null else (load(DEF_PATH) as ProgressionDef)
 	var problem: String = _def_problem(candidate)
 	if problem != "":
@@ -50,6 +60,12 @@ func bind(save: SaveServiceScript, def: ProgressionDef, catalog: TrophyCatalog =
 	if catalog_problem != "":
 		_report_error("Progression: unusable TrophyCatalog: %s; no trophies" % catalog_problem)
 		_catalog = null
+	_missions = mission_catalog if mission_catalog != null else MissionCatalog.load_default()
+	var missions_problem: String = "not loadable" if _missions == null else _missions.problem()
+	if missions_problem != "":
+		_report_error("Progression: unusable MissionCatalog: %s; no missions" % missions_problem)
+		_missions = null
+	missions = MissionBook.new(save, _missions, _report_warning)
 	return true
 
 
@@ -135,15 +151,18 @@ func get_award(award_id: StringName) -> XpAward:
 	return null
 
 
-## Adds the XP of a finished match, or of a lesson the player won (once per lesson). Null for no
-## award: an abandoned match, an unknown outcome or level, a lesson that was not won or is
-## already paid, or a save that cannot take the write (then nothing changes).
+## Adds the XP of a finished match, of a lesson the player won (once per lesson) or of a mission
+## win (`_award_mission`). Null for no award: an abandoned match, an unknown outcome or level, a
+## lesson that was not won or is already paid, a mission that was not won or is unknown, or a save
+## that cannot take the write (then nothing changes).
 func award_match(summary: MatchSummary) -> XpAward:
 	if _def == null or not _writable():
 		return null
 	var section: Dictionary = _read()
 	var career: CareerStats = _read_career(section["next_award_id"])
 	var award: XpAward = XpAward.new()
+	if summary.mission_id != &"":
+		return _award_mission(summary, section, career)
 	if summary.lesson_id != &"":
 		# ADR 0045 is silent on a lost lesson: a lesson pays on completion (a win) only.
 		var lessons: Array = section["lessons"]
@@ -152,28 +171,10 @@ func award_match(summary: MatchSummary) -> XpAward:
 		lessons.append(String(summary.lesson_id))
 		award.base_xp = _def.lesson_xp
 	else:
-		var outcome: StringName = summary.outcome
-		if outcome == MatchSummary.OUTCOME_SURRENDER:
-			outcome = MatchSummary.OUTCOME_LOSS
-		if not _def.outcome_xp.has(outcome):
+		award.base_xp = _skirmish_xp(summary)
+		if award.base_xp < 0:
 			return null
-		if not _def.level_percent.has(summary.level):
-			_report_error("Progression: unknown level '%s', no award" % summary.level)
-			return null
-		var ticks_per_minute: int = Sim.TICK_RATE * SECONDS_PER_MINUTE
-		@warning_ignore("integer_division")
-		var minutes: int = maxi(0, summary.ticks) / ticks_per_minute
-		var bonus: int = mini(minutes * _def.xp_per_minute, _def.minute_cap)
-		@warning_ignore("integer_division")
-		award.base_xp = (
-			_def.outcome_xp[outcome] * _def.level_percent[summary.level] / PERCENT + bonus
-		)
-		award.id = StringName("a%d" % section["next_award_id"])
-		section["next_award_id"] += 1
-		var awards: Array = section["awards"]
-		awards.append({"id": String(award.id), "base_xp": award.base_xp, "bonus_applied": false})
-		while awards.size() > _def.awards_kept:
-			awards.pop_front()
+		_open_award(section, award)
 		career.record(summary, _report_warning)
 	section["xp"] += award.base_xp
 	# Progress first: a refused write leaves nothing half changed. Both sections flush together.
@@ -195,7 +196,9 @@ func refresh_trophies() -> Array[StringName]:
 	if _def == null or _catalog == null or not _writable():
 		return none
 	var career: CareerStats = _read_career(_read()["next_award_id"])
-	var found: Array[StringName] = TrophyRules.newly_earned(_catalog, career, _lessons_done(), null)
+	var found: Array[StringName] = TrophyRules.newly_earned(
+		_catalog, career, _lessons_done(), null, _read_missions(), _missions
+	)
 	if found.is_empty() or not _stamp(career, found):
 		return none
 	return found
@@ -275,6 +278,77 @@ func _read() -> Dictionary:
 	return section
 
 
+## The XP of a finished skirmish, or -1 for an unknown outcome or level.
+func _skirmish_xp(summary: MatchSummary) -> int:
+	var outcome: StringName = summary.outcome
+	if outcome == MatchSummary.OUTCOME_SURRENDER:
+		outcome = MatchSummary.OUTCOME_LOSS
+	if not _def.outcome_xp.has(outcome):
+		return -1
+	if not _def.level_percent.has(summary.level):
+		_report_error("Progression: unknown level '%s', no award" % summary.level)
+		return -1
+	var ticks_per_minute: int = Sim.TICK_RATE * SECONDS_PER_MINUTE
+	@warning_ignore("integer_division")
+	var minutes: int = maxi(0, summary.ticks) / ticks_per_minute
+	var bonus: int = mini(minutes * _def.xp_per_minute, _def.minute_cap)
+	@warning_ignore("integer_division")
+	return _def.outcome_xp[outcome] * _def.level_percent[summary.level] / PERCENT + bonus
+
+
+## Gives `award` the next id and keeps it among the last `awards_kept` (open to `apply_bonus`).
+func _open_award(section: Dictionary, award: XpAward) -> void:
+	award.id = StringName("a%d" % section["next_award_id"])
+	section["next_award_id"] += 1
+	var awards: Array = section["awards"]
+	awards.append({"id": String(award.id), "base_xp": award.base_xp, "bonus_applied": false})
+	while awards.size() > _def.awards_kept:
+		awards.pop_front()
+
+
+func _read_missions() -> MissionProgress:
+	return MissionProgress.read(_save.get_section(MissionProgress.SECTION), _report_warning)
+
+
+## A mission try (ADR 0056 section 13). A loss, a draw or a surrender pays nothing and changes
+## nothing (null). A win records the stars and the time in `missions` and pays the first win and
+## each new star once; a replay with no new star is an award of 0 XP with the empty id (no Double
+## XP). An award that pays gets an id like a skirmish's, so the Double XP offer can apply. Both
+## sections are written in this frame; when `progress` is refused, `missions` is put back.
+func _award_mission(summary: MatchSummary, section: Dictionary, career: CareerStats) -> XpAward:
+	var mission: MissionDef = _missions.find(summary.mission_id) if _missions != null else null
+	if mission == null:
+		_report_error("Progression: unknown mission '%s', no award" % summary.mission_id)
+		return null
+	if summary.outcome != MatchSummary.OUTCOME_WIN:
+		return null
+	var before: Dictionary = _save.get_section(MissionProgress.SECTION)
+	var progress: MissionProgress = MissionProgress.read(before, _report_warning)
+	var award: XpAward = XpAward.new()
+	award.stars = mission.stars_for(summary)
+	award.new_stars = maxi(0, award.stars - progress.stars_of(mission.id))
+	award.base_xp = progress.record_win(
+		mission.id, award.stars, summary.ticks, _def.mission_xp, _def.star_xp
+	)
+	if award.base_xp > 0:
+		_open_award(section, award)
+	section["xp"] += award.base_xp
+	if not _save.set_section(MissionProgress.SECTION, progress.to_section()):
+		_report_error("Progression: the save refused section 'missions'; no change made")
+		return null
+	if not _write(section):
+		_save.set_section(MissionProgress.SECTION, before)
+		return null
+	# `career` is written too (unchanged counters): it freezes the back-fill before an award id
+	# that was no skirmish could count as one.
+	_record_trophies(career, award, summary, progress)
+	if award.id != &"":
+		_live[String(award.id)] = weakref(award)
+	if award.base_xp > 0:
+		xp_changed.emit()
+	return award
+
+
 func _read_career(next_award_id: int) -> CareerStats:
 	return CareerStats.read(_save.get_section(CareerStats.SECTION), next_award_id, _report_warning)
 
@@ -290,10 +364,19 @@ func _lessons_done() -> PackedStringArray:
 ## After the XP is written: checks the trophies, saves `career` when a skirmish was recorded or a
 ## trophy is new, and puts the new ids on `award`. A refused `career` write costs the trophies,
 ## never the XP.
-func _record_trophies(career: CareerStats, award: XpAward, summary: MatchSummary) -> void:
+func _record_trophies(
+	career: CareerStats, award: XpAward, summary: MatchSummary, progress: MissionProgress = null
+) -> void:
 	var found: Array[StringName] = []
 	if _catalog != null:
-		found = TrophyRules.newly_earned(_catalog, career, _lessons_done(), summary)
+		found = TrophyRules.newly_earned(
+			_catalog,
+			career,
+			_lessons_done(),
+			summary,
+			progress if progress != null else _read_missions(),
+			_missions
+		)
 	var changed: bool = (
 		summary.lesson_id == &"" and summary.outcome != MatchSummary.OUTCOME_ABANDONED
 	)
@@ -349,7 +432,12 @@ func _def_problem(def: ProgressionDef) -> String:
 	if def == null:
 		return "not loadable"
 	var problem: String = _ranks_problem(def)
-	if problem == "" and (def.xp_per_minute < 0 or def.minute_cap < 0 or def.lesson_xp < 0):
+	if (
+		problem == ""
+		and mini(mini(def.xp_per_minute, def.minute_cap), mini(def.lesson_xp, def.mission_xp)) < 0
+	):
+		problem = "XP values must not be negative"
+	if problem == "" and def.star_xp < 0:
 		problem = "XP values must not be negative"
 	if problem == "" and (def.awards_kept < 1 or def.min_bonus_multiplier < 2):
 		problem = "awards_kept must be at least 1 and min_bonus_multiplier at least 2"

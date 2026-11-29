@@ -162,7 +162,35 @@ kind = 1
 counter = &"finished"
 count = 25
 
+[sub_resource type="Resource" id="Trophy_the_treadline"]
+script = ExtResource("2_def")
+id = &"the_treadline"
+name = "The Treadline"
+hint = "Win every Ironward mission"
+glyph = &"emblem_fossil"
+kind = 4
+chapter = 1
+
+[sub_resource type="Resource" id="Trophy_still_air"]
+script = ExtResource("2_def")
+id = &"still_air"
+name = "Still Air"
+hint = "Win every Facet mission"
+glyph = &"emblem_renew"
+kind = 4
+chapter = 2
+
+[sub_resource type="Resource" id="Trophy_full_marks"]
+script = ExtResource("2_def")
+id = &"full_marks"
+name = "Full Marks"
+hint = "Earn all 36 mission stars"
+glyph = &"glyph_victory"
+pips = 3
+kind = 5
+count = 36
+
 [resource]
 script = ExtResource("1_cat")
-trophies = Array[ExtResource("2_def")]([SubResource("Trophy_briefed"), SubResource("Trophy_fully_drilled"), SubResource("Trophy_first_sortie"), SubResource("Trophy_ground_won"), SubResource("Trophy_warm_up"), SubResource("Trophy_even_footing"), SubResource("Trophy_iron_nerve"), SubResource("Trophy_ironward_honours"), SubResource("Trophy_facet_honours"), SubResource("Trophy_flats_fords_crags"), SubResource("Trophy_no_easy_ground"), SubResource("Trophy_short_work"), SubResource("Trophy_unbroken"), SubResource("Trophy_clean_sheet"), SubResource("Trophy_seasoned"), SubResource("Trophy_long_haul")])
+trophies = Array[ExtResource("2_def")]([SubResource("Trophy_briefed"), SubResource("Trophy_fully_drilled"), SubResource("Trophy_first_sortie"), SubResource("Trophy_ground_won"), SubResource("Trophy_warm_up"), SubResource("Trophy_even_footing"), SubResource("Trophy_iron_nerve"), SubResource("Trophy_ironward_honours"), SubResource("Trophy_facet_honours"), SubResource("Trophy_flats_fords_crags"), SubResource("Trophy_no_easy_ground"), SubResource("Trophy_short_work"), SubResource("Trophy_unbroken"), SubResource("Trophy_clean_sheet"), SubResource("Trophy_seasoned"), SubResource("Trophy_long_haul"), SubResource("Trophy_the_treadline"), SubResource("Trophy_still_air"), SubResource("Trophy_full_marks")])
 hq_type_ids = Array[StringName]([&"headquarters", &"renew_hq"])

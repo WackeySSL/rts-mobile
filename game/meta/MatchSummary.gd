@@ -1,7 +1,8 @@
 class_name MatchSummary
 extends RefCounted
-## What a finished match or lesson tells `Progression` (ADR 0045 section 2). Plain data, built by
-## `MenuFlow` from the last published snapshot and the `MatchSetup`. An abandoned match (Exit to
+## What a finished match, lesson or mission tells `Progression` (ADR 0045 section 2, ADR 0056
+## section 13). Plain data, built by `MenuFlow` from the last published snapshot and the
+## `MatchSetup`. An abandoned match (Exit to
 ## menu, a failed restore) never gets an award: `Progression.award_match` returns null for it.
 
 const OUTCOME_WIN: StringName = &"win"
@@ -28,6 +29,18 @@ var lost_buildings: int = 0
 var harvested: int = 0
 ## The distinct type ids of the local side's rows with hit points above 0 at the end.
 var standing_types: Array[StringName] = []
+## The mission id (ADR 0056 section 13), or empty for a skirmish or a lesson. The fields below are
+## read only for a mission; P705 fills them from the snapshot's mission state.
+var mission_id: StringName = &""
+## Each objective's end state, in the mission's objective order.
+var objective_states: PackedInt32Array = PackedInt32Array()
+## True when every bonus objective was done (the second star).
+var bonus_done: bool = false
+var captives_rescued: int = 0
+var items_delivered: int = 0
+## True when the try started with bonus credits (the rewarded retry, ADR 0056 section 16): no
+## third star. Set from the setup.
+var assisted: bool = false
 
 
 ## The outcome from the snapshot's `winner` and `match_end_tick`; `surrendered` is the local
@@ -40,7 +53,9 @@ static func from_snapshot(
 	side: int,
 	surrendered: bool,
 	setup_lesson_id: StringName = &"",
-	setup_faction: StringName = &""
+	setup_faction: StringName = &"",
+	setup_mission_id: StringName = &"",
+	setup_assisted: bool = false
 ) -> MatchSummary:
 	var summary: MatchSummary = MatchSummary.new()
 	summary.level = setup_level
@@ -49,6 +64,8 @@ static func from_snapshot(
 	summary.local_side = side
 	summary.lesson_id = setup_lesson_id
 	summary.faction = setup_faction
+	summary.mission_id = setup_mission_id
+	summary.assisted = setup_assisted and setup_mission_id != &""
 	summary._copy_facts(snapshot)
 	# The sim decides first: no end is abandoned even after a Surrender command, and a win stays
 	# a win.

@@ -1,9 +1,11 @@
 extends GdUnitTestSuite
-## TrophyRules (ADR 0054 sections 2 and 6, plan P673c): each of the 16 data trophies, one case that
-## earns it and one that just misses, on summaries built the way MatchSummary builds them. Every
-## threshold is read from the catalog, never typed here.
+## TrophyRules (ADR 0054 sections 2 and 6, plan P673c; the mission kinds of ADR 0056 section 13,
+## P707): each of the 19 data trophies, one case that earns it and one that just misses, on
+## summaries built the way MatchSummary builds them. Every threshold is read from the catalog,
+## never typed here.
 
 const MAPS: Array[StringName] = [&"kestrel_flats", &"map_2", &"map_3"]
+const Fixture: GDScript = preload("res://tests/meta/support/mission_fixture.gd")
 
 var _catalog: TrophyCatalog = TrophyCatalog.load_default()
 var _checked: Array[StringName] = []
@@ -152,11 +154,66 @@ func test_match_trophies() -> void:
 	)
 
 
+## Mission progress with `stars` best stars on each of the first `won` missions of `catalog`.
+func _progress(catalog: MissionCatalog, won: int, stars: int) -> MissionProgress:
+	var progress: MissionProgress = MissionProgress.read({}, _noop)
+	var ids: Array[StringName] = catalog.mission_ids()
+	for index: int in won:
+		progress.record_win(ids[index], stars, 100, 0, 0)
+	return progress
+
+
+func _mission_met(id: StringName, progress: MissionProgress, catalog: MissionCatalog) -> bool:
+	var career: CareerStats = CareerStats.read({}, 1, _noop)
+	return TrophyRules.state_met(_catalog.find(id), career, PackedStringArray(), progress, catalog)
+
+
+func test_mission_trophies() -> void:
+	var catalog: MissionCatalog = Fixture.catalog(6)
+	var per_chapter: int = catalog.chapter(1).missions.size()
+	for id: StringName in [&"the_treadline", &"still_air", &"full_marks"]:
+		_checked.append(id)
+	# Chapter 1 all won, chapter 2 one short.
+	var progress: MissionProgress = _progress(catalog, per_chapter * 2 - 1, 1)
+	assert_bool(_mission_met(&"the_treadline", progress, catalog)).is_true()
+	assert_bool(_mission_met(&"still_air", progress, catalog)).is_false()
+	(
+		assert_bool(_mission_met(&"the_treadline", _progress(catalog, per_chapter - 1, 3), catalog))
+		. is_false()
+	)
+	var all_won: MissionProgress = _progress(catalog, per_chapter * 2, 1)
+	assert_bool(_mission_met(&"still_air", all_won, catalog)).is_true()
+	var stars: int = _catalog.find(&"full_marks").count
+	assert_bool(_mission_met(&"full_marks", all_won, catalog)).is_false()
+	var full: MissionProgress = _progress(catalog, per_chapter * 2, MissionDef.MAX_STARS)
+	assert_int(full.total_stars(catalog.mission_ids())).is_equal(stars)
+	assert_bool(_mission_met(&"full_marks", full, catalog)).is_true()
+	full.stars[String(catalog.mission_ids()[0])] = MissionDef.MAX_STARS - 1
+	assert_bool(_mission_met(&"full_marks", full, catalog)).is_false()
+
+
+func test_mission_trophies_need_missions_and_a_catalog() -> void:
+	var catalog: MissionCatalog = Fixture.catalog(6)
+	var full: MissionProgress = _progress(catalog, 12, MissionDef.MAX_STARS)
+	assert_bool(_mission_met(&"the_treadline", full, null)).is_false()
+	assert_bool(_mission_met(&"full_marks", null, catalog)).is_false()
+	# The shipped catalog has no missions yet: an empty chapter is never won.
+	assert_bool(_mission_met(&"the_treadline", full, MissionCatalog.load_default())).is_false()
+
+
+func test_a_mission_win_never_earns_a_match_trophy() -> void:
+	var mission: MatchSummary = _sum(&"win", &"hard", MAPS[0], &"fossil", 10, 0)
+	mission.mission_id = &"c1m1"
+	var def: TrophyDef = _catalog.find(&"clean_sheet")
+	assert_bool(TrophyRules.match_met(def, mission, _catalog.hq_type_ids)).is_false()
+
+
 func test_every_data_trophy_was_checked() -> void:
 	test_lesson_trophies()
 	test_count_trophies()
 	test_win_grid_trophies()
 	test_match_trophies()
+	test_mission_trophies()
 	assert_array(_checked).contains_exactly_in_any_order(_catalog.ids())
 
 
