@@ -1,0 +1,17 @@
+<!-- Extraction flare, ground mark (ADR 0056 section 14): the pick-up point; canvas centre = the area's centre, import scale 0.5; the smoke frames stand on the same point. -->
+<!-- Silhouette: A square pick-up pad lying flat on the ground, a dark see-through floor inside a dashed white edge on a dark outline, round a small green ground ring with a short dark signal canister and its green cap at the centre; no pole, no cloth, no cross-hair. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="160" viewBox="0 0 288 160">
+  <polygon points="265.6,80 144,140.8 22.4,80 144,19.2" fill="#1C2127" opacity="0.35"/>
+  <polygon points="265.6,80 144,140.8 22.4,80 144,19.2" fill="none" stroke="#1C2127" stroke-width="14" stroke-linejoin="round" stroke-dasharray="28.1 17.2"/>
+  <polygon points="265.6,80 144,140.8 22.4,80 144,19.2" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="round" stroke-dasharray="28.1 17.2"/>
+  <ellipse cx="144" cy="80" rx="40" ry="20" fill="none" stroke="#1C2127" stroke-width="12"/>
+  <ellipse cx="144" cy="80" rx="40" ry="20" fill="none" stroke="#5CC86E" stroke-width="6"/>
+  <polygon points="146.1,82.5 141.9,82.5 141.9,71.5 146.1,71.5" fill="#26282C" stroke="#16181A" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="141.9,82.5 139,81 139,70.1 141.9,71.5" fill="#2B2E32" stroke="#16181A" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="149,81 146.1,82.5 146.1,71.5 149,70.1" fill="#1D1F22" stroke="#16181A" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="146.1,71.5 141.9,71.5 139,70.1 139,68 141.9,66.5 146.1,66.5 149,68 149,70.1" fill="#34383D" stroke="#16181A" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="146.3,71.7 141.7,71.7 141.7,68.6 146.3,68.6" fill="#439250" stroke="#27552F" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="141.7,71.7 138.6,70.2 138.6,67 141.7,68.6" fill="#4CA65B" stroke="#27552F" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="149.4,70.2 146.3,71.7 146.3,68.6 149.4,67" fill="#336F3D" stroke="#27552F" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="146.3,68.6 141.7,68.6 138.6,67 138.6,64.8 141.7,63.2 146.3,63.2 149.4,64.8 149.4,67" fill="#5DCA6F" stroke="#27552F" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>
