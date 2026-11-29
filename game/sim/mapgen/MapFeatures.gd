@@ -1,15 +1,17 @@
 class_name MapFeatures
 extends RefCounted
 ## The features of the map generator (ADR 0055 sections 7 and 12): the two starts, bridges and fords
-## over the river and ore fields (safe and contested, equal by ground distance). Woods and hamlets
-## come with P694b. They are written into the ground grid (one ASCII symbol of the standard terrain
+## over the river, ore fields (safe and contested, equal by ground distance), woods and hamlets.
+## They are written into the ground grid (one ASCII symbol of the standard terrain
 ## per cell) through `MapSym`, so both halves stay exact images. Roads are decoration the terrain
 ## set has no symbol for, so none are made.
 
 const GRASS: int = 46  # "."
 const SAND: int = 58  # ":"
+const WOODS: int = 94  # "^"
 const ROCK: int = 35  # "#"
 const WATER: int = 126  # "~"
+const HOUSE: int = 72  # "H"
 const ORE: int = 111  # "o"
 const BRIDGE: int = 61  # "="
 ## Free tiles kept round the buildable square of a start, and round an ore field.
@@ -40,6 +42,10 @@ static func apply(
 	var from_b: PackedInt32Array = MapCheck.distance(walk, size, r.starts[1])
 	for n: int in preset.ore_safe + preset.ore_contested:
 		_ore(r, preset, rng, from_a, from_b, n < preset.ore_safe)
+	for _wood: int in preset.wood_clusters:
+		_scatter(r, preset, rng, preset.wood_reach, preset.wood_draws, 1, WOODS)
+	for _hamlet: int in preset.hamlet_count:
+		_scatter(r, preset, rng, 2, preset.hamlet_max, preset.hamlet_min, HOUSE)
 
 
 ## The two start tiles: `start_inset` from a corner of the anti-diagonal, partners of each other.
@@ -142,6 +148,34 @@ static func _free(
 				if other / size <= y + h:
 					return false
 	return true
+
+
+## Scatters up to `draws` cells of `symbol` over a square of `reach` each way round a random tile;
+## kept (with their mirrors) when at least `least` found clear ground.
+static func _scatter(
+	r: MapGen.Result,
+	preset: MapGenPresetDef,
+	rng: DetRandom,
+	reach: int,
+	draws: int,
+	least: int,
+	symbol: int
+) -> void:
+	var size: int = r.cols
+	var cx: int = rng.next_int(size)
+	var cy: int = rng.next_int(size)
+	var cells: PackedInt32Array = PackedInt32Array()
+	for _draw: int in draws:
+		var x: int = cx + rng.next_int(2 * reach + 1) - reach
+		var y: int = cy + rng.next_int(2 * reach + 1) - reach
+		if x >= 0 and y >= 0 and x < size and y < size and clear(r, preset, x, y):
+			if cells.find(y * size + x) < 0:
+				cells.append(y * size + x)
+	if len(cells) < least:
+		return
+	for cell: int in cells:
+		r.ground[cell] = symbol
+		r.ground[MapSym.partner(cell, size, size, preset.symmetry)] = symbol
 
 
 ## Whether (x, y) is plain low grass outside the buildable squares of both starts and their keep.

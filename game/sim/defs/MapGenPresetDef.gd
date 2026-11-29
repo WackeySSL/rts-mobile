@@ -74,6 +74,14 @@ extends Resource
 @export var ore_safe_dist: int = 260
 @export var ore_far_dist: int = 520
 @export var ore_tries: int = 100
+## Woods clusters (a square of `wood_reach` each way, `wood_draws` cells tried) and hamlets (2 to
+## 5 houses by default).
+@export var wood_clusters: int = 3
+@export var wood_reach: int = 3
+@export var wood_draws: int = 28
+@export var hamlet_count: int = 2
+@export var hamlet_min: int = 2
+@export var hamlet_max: int = 5
 
 
 ## One text per problem, empty when the preset is usable. Runs at load time (`# alloc-ok`).
@@ -158,6 +166,9 @@ func _feature_problems() -> PackedStringArray:
 		"ore_h": Vector3i(ore_h, 1, 6),
 		"ore_far_dist": Vector3i(ore_far_dist, ore_safe_dist, 4000),
 		"ore_tries": Vector3i(ore_tries, 1, 400),
+		"wood_reach": Vector3i(wood_reach, 1, 8),
+		"hamlet_min": Vector3i(hamlet_min, 2, 5),
+		"hamlet_max": Vector3i(hamlet_max, hamlet_min, 5),
 	}
 	for key: String in spans:
 		var span: Vector3i = spans[key]

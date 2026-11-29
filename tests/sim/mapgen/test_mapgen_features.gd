@@ -10,7 +10,7 @@ const TYPES: Array[String] = ["kestrel_flats", "map_2", "map_3"]
 ## Seeds per (type, symmetry, size) cell of the quality grid: 54 seeds in all, each 3 x 2 x 3 times.
 const SEEDS_PER_CELL: int = 3
 ## The cell visits of each type at 56 and seed 42 (attempts, re-rolls and checks included).
-const PINNED_VISITS: Array[int] = [298576, 292514, 820517]
+const PINNED_VISITS: Array[int] = [306264, 1021991, 638284]
 
 
 func _terrain() -> TerrainSetDef:

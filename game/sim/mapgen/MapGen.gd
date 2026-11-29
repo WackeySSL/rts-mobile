@@ -92,7 +92,7 @@ static func generate(
 	return _fallback(spec, preset, rng, terrain, rules)
 
 
-## The fallback recipe: flat dry ground with the starts and the ore (and, from P694b, the decor).
+## The fallback recipe: flat dry ground with the starts, the ore, woods and hamlets.
 ## It has no relief and no water for a crossing to span, so the only checks it can fail are its own
 ## features'. It runs on a budget of its own, whatever the attempts spent.
 static func _fallback(
