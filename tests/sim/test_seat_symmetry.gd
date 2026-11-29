@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 ## factory's exit (they face the map centre). These cases pin it.
 
 const SmokeRun: GDScript = preload("res://tests/smoke/smoke_run.gd")
+const Transpose: GDScript = preload("res://tests/sim/support/transpose_world.gd")
 
 const MAP_PATH: String = "res://data/maps/kestrel_flats.tres"
 const SIDE: int = 64
@@ -136,6 +137,59 @@ func test_mirrored_bases_make_the_same_number_of_units() -> void:
 	assert_int(counts[1]).is_equal(counts[2])
 
 
+## P684 (ADR 0055 section 8, ADR 0033): the transpose of a map swaps SOUTH with EAST and NORTH with
+## WEST, so a building's mirror image must face the mirrored side. Off the diagonals the rule is
+## geometric and holds as it is. On the anti-diagonal, where the starts lie, the rule's half turn
+## ties ((+, -) EAST, (-, +) WEST) are not the transpose's (EAST and SOUTH), so a transpose map
+## takes SOUTH for the second tie: every tile of the 64 x 64 map but the main diagonal (a tile that
+## is its own transpose) then faces as the mirror image of its transpose.
+func test_the_facing_rule_is_equivariant_under_the_transpose() -> void:
+	var checked: int = 0
+	for row: int in SIDE:
+		for column: int in SIDE:
+			if column == row:
+				continue
+			var here: int = _facing_at(column, row, MapRelief.SYM_TRANSPOSE)
+			var there: int = _facing_at(row, column, MapRelief.SYM_TRANSPOSE)
+			assert_int(there).override_failure_message("(%d, %d)" % [column, row]).is_equal(
+				_transposed_side(here)
+			)
+			checked += 1
+	assert_int(checked).is_equal(SIDE * SIDE - SIDE)
+
+
+## A half turn map keeps ADR 0033's rule exactly: the same tile on the anti-diagonal faces EAST or
+## WEST by its half, whatever the other arguments, and the transpose argument changes no tile that
+## is not the second anti-diagonal tie.
+func test_a_half_turn_map_keeps_the_rule_and_only_the_second_tie_moves() -> void:
+	var moved: int = 0
+	for row: int in SIDE:
+		for column: int in SIDE:
+			var half: int = _facing_at(column, row, MapRelief.SYM_HALF_TURN)
+			var turned: int = _facing_at(SIDE - 1 - column, SIDE - 1 - row, MapRelief.SYM_HALF_TURN)
+			assert_int(turned).is_equal((half + 2) % 4)
+			if _facing_at(column, row, MapRelief.SYM_TRANSPOSE) != half:
+				moved += 1
+				assert_int(column + row).is_equal(SIDE - 1)
+				assert_int(half).is_equal(Buildings.Facing.WEST)
+	assert_int(moved).is_equal(SIDE >> 1)
+
+
+## A refinery of each seat on the anti-diagonal tie (player 1's at (16, 45), player 2's on its
+## transpose (45, 16)), the fixture's ore beside each base and two tankers each: both earn within
+## 5 % in 3000 ticks. Under the half turn's tie rule the measured earnings were 6000 and 8000 at
+## (16, 45) and 14000 and 12850 at (10, 51): a seat bias that the transpose tie removes.
+func test_a_refinery_on_the_anti_diagonal_earns_alike_for_both_seats() -> void:
+	for origin: Vector2i in [Vector2i(16, 45), Vector2i(20, 41), Vector2i(10, 51)]:
+		var earned: Vector2i = _harvest_transposed(origin)
+		assert_int(earned.x).is_greater(3000)
+		(
+			assert_int(absi(earned.x - earned.y))
+			. override_failure_message("%s: %s" % [origin, earned])
+			. is_less_equal(earned.x / 20)
+		)
+
+
 ## The centres of player `player`'s rows at the start, in milli-tiles, sorted.
 func _centres(world: World, player: int) -> Array[Vector2i]:
 	var found: Array[Vector2i] = []
@@ -264,3 +318,32 @@ func _exit_walk(origin: Vector2i) -> Vector2i:
 				if dx * dx + dy * dy < 1500 * 1500:
 					walked[player] = tick - born[player]
 	return Vector2i(walked[1], walked[2])
+
+
+## The side the transpose gives `side` (a `Buildings.Facing`): SOUTH and EAST swap, WEST and NORTH.
+func _transposed_side(side: int) -> int:
+	return [
+		Buildings.Facing.EAST, Buildings.Facing.NORTH, Buildings.Facing.WEST, Buildings.Facing.SOUTH
+	][side]
+
+
+## The credits harvested after 3000 ticks by (player 1, player 2) on the transpose fixture with a
+## finished refinery and its free tanker twice: player 1's at `origin`, player 2's on the transpose.
+func _harvest_transposed(origin: Vector2i) -> Vector2i:
+	var world: World = World.from_scenario(
+		Transpose.scenario(), DetRandom.create(1, DetRandom.STREAM_SIM)
+	)
+	var type: int = PlayerView.of(world, 1).type_index_of(&"refinery")
+	var first: int = world.index_of(world.add_building(1, type, origin.x, origin.y))
+	var second: int = world.index_of(world.add_building(2, type, origin.y, origin.x))
+	for row: int in [first, first, second, second]:
+		assert_bool(ProductionSpawn.spawn_free(world, row)).is_true()
+	var none: Array[Command] = []
+	for _tick: int in 3000:
+		Sim.step(world, none)
+	return Vector2i(world.stat_harvested[1], world.stat_harvested[2])
+
+
+## `Buildings.facing` of the centre of tile (`column`, `row`) on the 64 x 64 map.
+func _facing_at(column: int, row: int, symmetry: int) -> int:
+	return Buildings.facing(SIDE, SIDE, column * 1000 + 500, row * 1000 + 500, symmetry)

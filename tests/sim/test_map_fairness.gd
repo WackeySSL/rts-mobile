@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 ## passes): the band is passable only at them, and both bases reach each other.
 
 const Rig: GDScript = preload("res://tests/sim/support/kestrel_rig.gd")
+const Transpose: GDScript = preload("res://tests/sim/support/transpose_world.gd")
 const SCENARIO_SUFFIXES: Array[String] = ["", "_mirrored", "_fossil_mirror", "_renew_mirror"]
 ## Per map: the `map` path, the `stem` of its four scenario files (`<stem><suffix>.tres`) and
 ## `band_rows`, the first and last row of a river or ridge across the map (empty = none) with the
@@ -221,6 +222,73 @@ func _paths(spec: Dictionary) -> Array[String]:
 
 static func _before(a: Vector2i, b: Vector2i) -> bool:
 	return a.x < b.x or (a.x == b.x and a.y < b.y)
+
+
+## P684 (ADR 0055 section 8): a map is fair under its own symmetry. The crafted transpose map is
+## valid, square, its rows and heights are their own transpose and the World's height and move
+## costs are too, so both seats get the same ground, ore, plateaus and ramps.
+func test_a_transpose_map_is_valid_and_its_own_transpose() -> void:
+	var map: MapDef = Transpose.map()
+	assert_array(map.validate()).is_empty()
+	assert_int(map.symmetry).is_equal(MapRelief.SYM_TRANSPOSE)
+	assert_that(map.size_tiles()).is_equal(Vector2i(Transpose.SIDE, Transpose.SIDE))
+	assert_array(Array(map.rows)).is_equal(Array(_transposed(map.rows)))
+	assert_array(Array(map.heights)).is_equal(Array(_transposed(map.heights)))
+	var world: World = World.from_scenario(Transpose.scenario())
+	var size: int = Transpose.SIDE
+	assert_int(world.map_symmetry).is_equal(MapRelief.SYM_TRANSPOSE)
+	assert_int(world.height.count(MapRelief.HIGH)).is_greater(50)
+	assert_int(world.height.count(MapRelief.RAMP)).is_greater(10)
+	var cells: int = size * size
+	assert_int(world.ore_cell.size()).is_equal(32)
+	for row: int in size:
+		for column: int in size:
+			var at: int = row * size + column
+			var partner: int = column * size + row
+			assert_int(world.height[at]).is_equal(world.height[partner])
+			assert_bool(world.ore_cell.has(at) == world.ore_cell.has(partner)).is_true()
+			for move_class: int in Rig.CLASSES:
+				assert_int(world.move_cost[move_class * cells + at]).is_equal(
+					world.move_cost[move_class * cells + partner]
+				)
+
+
+## Every unit and building of player 2 starts on the transpose of one of player 1's, and the ground
+## distance (by class) from each seat's start to the ore field is the same, also over the ramps.
+func test_the_transpose_bases_are_mirror_images_and_equally_far_from_the_ore() -> void:
+	var world: World = World.from_scenario(Transpose.scenario())
+	var size: int = Transpose.SIDE
+	var first: Array[Vector2i] = _centres(world, 1)
+	var second: Array[Vector2i] = _centres(world, 2)
+	assert_int(first.size()).is_greater(0)
+	assert_int(first.size()).is_equal(second.size())
+	for centre: Vector2i in first:
+		assert_bool(second.has(Vector2i(centre.y, centre.x))).is_true()
+	var ore: Vector2i = Vector2i(13, 51)
+	for move_class: int in Rig.CLASSES:
+		var one_field: FlowField = Rig.field(world, ore, move_class)
+		var two_field: FlowField = Rig.field(world, Vector2i(ore.y, ore.x), move_class)
+		var one: Vector2i = _first_tile(world, 1)
+		var two: Vector2i = _first_tile(world, 2)
+		assert_int(_cost(one_field, size, one)).is_less(FlowField.UNREACHED)
+		assert_int(_cost(one_field, size, one)).is_equal(_cost(two_field, size, two))
+		assert_int(_cost(one_field, size, two)).is_equal(_cost(two_field, size, one))
+		# The two bases reach each other, over the central plateau's ramps, at one distance.
+		var there: FlowField = Rig.field(world, two, move_class)
+		var back: FlowField = Rig.field(world, one, move_class)
+		assert_int(_cost(there, size, one)).is_less(FlowField.UNREACHED)
+		assert_int(_cost(back, size, two)).is_equal(_cost(there, size, one))
+
+
+## `lines` transposed (column x of the input is line x of the output).
+func _transposed(lines: PackedStringArray) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for x: int in len(lines[0]):
+		var column: String = ""
+		for line: String in lines:
+			column += line[x]
+		out.append(column)
+	return out
 
 
 ## The positions in milli-tiles of the mobile units of `player`, sorted.

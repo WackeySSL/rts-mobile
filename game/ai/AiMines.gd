@@ -198,7 +198,7 @@ func _route(view: PlayerView, memory: AiMemory) -> bool:
 	if memory.home_x == AiMemory.NONE or memory.home_y == AiMemory.NONE:
 		return false
 	var home: Vector2i = Vector2i(memory.home_x, memory.home_y)
-	var base: Vector2i = AiMemory.mirror(home, view.map_cols, view.map_rows)
+	var base: Vector2i = AiMemory.mirror(home, view.map_cols, view.map_rows, view.map_symmetry)
 	if memory.has_base_estimate():
 		base = Vector2i(memory.base_x, memory.base_y)
 	_hx = home.x

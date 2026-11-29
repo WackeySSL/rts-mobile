@@ -192,8 +192,15 @@ static func class_of(view: PlayerView, type: int) -> int:
 	return TRACKED if tab == PlayerView.Tab.VEHICLES else FOOT
 
 
-## The point mirror of `tile` on a map of `cols` x `rows` tiles.
-static func mirror(tile: Vector2i, cols: int, rows: int) -> Vector2i:
+## The partner of `tile` under the map's own symmetry (`PlayerView.map_symmetry`) on a map of `cols`
+## x `rows` tiles: the point mirror for a half turn, (column, row) to (row, column) for a transpose
+## (ADR 0055 section 8; a map that is not square has no transpose, so it keeps the point mirror).
+## On the anti-diagonal, where the starts lie, the two agree.
+static func mirror(
+	tile: Vector2i, cols: int, rows: int, symmetry: int = MapRelief.SYM_HALF_TURN
+) -> Vector2i:
+	if symmetry == MapRelief.SYM_TRANSPOSE and cols == rows:
+		return Vector2i(tile.y, tile.x)
 	return Vector2i(cols - 1 - tile.x, rows - 1 - tile.y)
 
 

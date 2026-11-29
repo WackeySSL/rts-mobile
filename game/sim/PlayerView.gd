@@ -133,6 +133,9 @@ var player: int = 0
 var tick: int = 0
 var map_cols: int = 0
 var map_rows: int = 0
+## The map's own symmetry (`MapRelief.SYM_HALF_TURN` or `SYM_TRANSPOSE`, ADR 0055 section 8): static
+## map data, so the AI knows where the mirror of a tile lies without naming a map.
+var map_symmetry: int = 0
 ## The map's ore cells as `tile_row * map_cols + tile_col`: their places are static terrain, whether
 ## the player has seen them is not (the AI keeps to `is_explored` cells); the ore left is not here.
 var ore_cells: PackedInt32Array = PackedInt32Array()
@@ -302,6 +305,7 @@ static func of(world: World, player: int) -> PlayerView:
 	view.map_cols = world.map_cols
 	view.ore_cells = world.ore_cell.duplicate()
 	view.map_rows = world.map_rows
+	view.map_symmetry = world.map_symmetry
 	view._input = PlacementInput.copy_of_world(world)
 	view._take_tables(world)
 	view._take_player(world)
