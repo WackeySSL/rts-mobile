@@ -489,7 +489,8 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     `heron` and `crags` lay two roads each, the second the first's half-turn image, on low grass
     and sand only. **Gap:** `GroundLayer` reads a look's decor only when the look draws from a
     kit, and today no look has its own `kit.tres` (P656c2), so heron's and crags' roads show from
-    P656c2 on; until then those maps keep their SVG diamonds and no road.
+    P656c2 on; until then those maps keep their SVG diamonds and no road. P656f is dormant
+    infrastructure: the `terrain-roads` help entry and Michael's look check move to P656c2.
     **Hand-over to P694:** roads also come from code: `GroundLayer.decor` (a `LookDecorDef` built
     in code) stands in for the look's file on any kit-drawn map, a map with no look included. The
     generator hands its road cells and masks to the view (for example as a view-only field of the
