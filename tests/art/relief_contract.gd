@@ -23,6 +23,15 @@ const CORNER_CLIMB: Dictionary[String, Vector2i] = {
 	"n": Vector2i(-1, -1), "e": Vector2i(1, -1), "w": Vector2i(-1, 1), "s": Vector2i(1, 1)
 }
 const RAMP_SPANS: Array[String] = ["low", "high", "whole"]
+## The props (plan row P689a, ADR 0055 sections 7 and 10), keyed by the cell's terrain: a sorted
+## prop is a sprite whose origin is (width / 2, height - PROP_FOOT); a bridge piece is a diamond.
+const PROP_FOOT: int = 40
+const TREE_SIZE: Vector2i = Vector2i(160, 128)
+const HOUSE_SIZE: Vector2i = Vector2i(176, 160)
+const TREES: int = 6
+const HOUSES: int = 4
+const BRIDGE_VARIANTS: int = 2  ## 0 wood, 1 stone (Michael, 2026-11-29).
+const AXES: Array[String] = ["ne_sw", "nw_se"]
 
 
 static func is_wall(kind: StringName) -> bool:
@@ -31,6 +40,8 @@ static func is_wall(kind: StringName) -> bool:
 
 ## The canvas of the piece `terrain/kind/mask`.
 static func size_of(terrain: StringName, kind: StringName, mask: String) -> Vector2i:
+	if is_prop(terrain, kind):
+		return prop_size(kind)
 	if kind == &"wall_rim" and terrain in TOPS:
 		return CREST_SIZE
 	if kind == &"ramp_corner":
@@ -73,3 +84,48 @@ static func corner_masks() -> PackedStringArray:
 			found.append("%s_side_%s" % [climb, arm])
 		found.append(climb + "_inner")
 	return found
+
+
+## The lateral edges of an axis (the edges the run does not leave through).
+static func lateral(axis: String) -> PackedStringArray:
+	return PackedStringArray(["nw", "se"]) if axis == "ne_sw" else PackedStringArray(["ne", "sw"])
+
+
+## Whether `kind` of `terrain` is a sorted prop.
+static func is_prop(terrain: StringName, kind: StringName) -> bool:
+	return (terrain == &"scrub" and kind == &"tree") or (terrain == &"house" and kind == &"ruin")
+
+
+static func prop_size(kind: StringName) -> Vector2i:
+	return TREE_SIZE if kind == &"tree" else HOUSE_SIZE
+
+
+static func prop_origin(kind: StringName) -> Vector2i:
+	var size: Vector2i = prop_size(kind)
+	return Vector2i(size.x / 2, size.y - PROP_FOOT)
+
+
+## The deck masks the kit must list: the wood bridge (variant 0) then the stone one (variant 1,
+## the same masks with the suffix `_1`).
+static func deck_masks() -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	for variant: int in BRIDGE_VARIANTS:
+		for axis: String in AXES:
+			found.append(_suffixed(axis + "_plain", variant))
+			for edge: String in lateral(axis):
+				found.append(_suffixed("%s_rail_%s" % [axis, edge], variant))
+	return found
+
+
+static func pier_masks() -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	for variant: int in BRIDGE_VARIANTS:
+		for axis: String in AXES:
+			for edge: String in lateral(axis):
+				found.append(_suffixed("%s_%s" % [axis, edge], variant))
+	return found
+
+
+## Variant 0 is the bare mask, variant n the mask with the suffix `_n`.
+static func _suffixed(mask: String, variant: int) -> String:
+	return mask if variant == 0 else "%s_%d" % [mask, variant]

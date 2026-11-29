@@ -31,6 +31,14 @@ const SHADOW_MIN_TOP: float = 0.02
 ## whole canvas.
 const CREST_ROWS: int = 48
 const LOW_ROWS: int = 104
+## A prop (P689a, a part named `prop_*`) is a sorted sprite: the canvas of its art id, texels, with
+## the origin at (width / 2, height - PROP_FOOT): the diamond's south vertex is 32 below it and the
+## shadow falls past that, so the foot keeps 8 more texels. Its shadow is baked in, with no diamond
+## fade; a piece whose art (the shadow too) touches the canvas's edge is refused.
+const PROP_FOOT: int = 40
+const PROP_CANVAS: Dictionary[StringName, Vector2i] = {
+	&"tree": Vector2i(160, 128), &"house": Vector2i(176, 160)
+}
 
 
 func _run() -> void:
@@ -53,6 +61,10 @@ func _run() -> void:
 	var made: int = await _pieces(model)
 	_rig.free()
 	BakeMaterials.release()
+	if _save_failed:
+		printerr("bake_kit: %s FAILED, a piece could not be saved" % model.art_id)
+		quit(1)
+		return
 	_write_info()
 	print("bake_model: renderer ", stamp())
 	print("bake_model: %s, %d frames in %s" % [model.art_id, made, _opts.out])
@@ -70,13 +82,24 @@ func _pieces(model: DetailModel) -> int:
 			push_error("bake_kit refuses " + mesh.cap_error())
 			return 0
 		var wall: bool = String(part).begins_with("wall_")
-		var raw: Image = await _render(node, wall)
+		var prop: bool = String(part).begins_with("prop_")
+		var raw: Image = await _render(node, wall, model.art_id if prop else &"")
 		node.free()
-		if not _fits(raw, wall):
+		if not _fits(raw, wall or prop):
 			push_error("bake_kit: %s_%s rises over its limit" % [model.art_id, part])
 			return 0
 		var piece: Image = raw
-		if wall:
+		if prop:
+			piece = _under(raw, await _shadow_of(model, part, model.art_id), false)
+			if not _inside(piece):
+				push_error(
+					(
+						"bake_kit: %s_%s touches its canvas edge %s of %s"
+						% [model.art_id, part, piece.get_used_rect(), piece.get_size()]
+					)
+				)
+				return 0
+		elif wall:
 			piece = _crop_wall(raw, part)
 			if piece == null:
 				push_error("bake_kit: %s_%s does not fit its cropped canvas" % [model.art_id, part])
@@ -84,15 +107,27 @@ func _pieces(model: DetailModel) -> int:
 		else:
 			piece = _cut(_under(raw, await _shadow_of(model, part)))
 		var name: String = "%s_%s.png" % [model.art_id, part]
-		made += 1 if piece.save_png(String(_opts.out).path_join(name)) == OK else 0
+		if not save_piece(piece, String(_opts.out).path_join(name)):
+			_save_failed = true
+			return 0
+		made += 1
 		print("bake_kit: %s %d triangles, %s" % [name, mesh.triangles, piece.get_size()])
 	return made
 
 
+## Saves `piece` to `path`; a failed save prints the file and the error and fails the model (no
+## `bake_info.json`, exit 1), so the run never exits 0 with a piece missing.
+static func save_piece(piece: Image, path: String) -> bool:
+	return save_frame(piece, path, "bake_kit")
+
+
 ## The wall canvas, or the ground one: the diamond at the foot with `GROUND_HEADROOM` rows above it.
 ## The canvas's point (ax, ay) is the model's origin.
-func _render(node: Node3D, wall: bool = false) -> Image:
+func _render(node: Node3D, wall: bool = false, prop: StringName = &"") -> Image:
 	_rig.set_node(node)
+	if prop != &"":
+		var size: Vector2i = PROP_CANVAS[prop]
+		return await _rig.render(size.x, size.y, size.x / 2, size.y - PROP_FOOT, _scale())
 	if wall:
 		var o: Vector2i = KitDef.WALL_ORIGIN
 		return await _rig.render(KitDef.WALL_CANVAS.x, KitDef.WALL_CANVAS.y, o.x, o.y, _scale())
@@ -102,7 +137,7 @@ func _render(node: Node3D, wall: bool = false) -> Image:
 
 ## The part's solids flattened along +gx by `ArtShadow.REACH`, unlit black and opaque, as
 ## `bake_model.gd`'s shadow frame; null when nothing in it reaches `SHADOW_MIN_TOP`.
-func _shadow_of(model: DetailModel, part: StringName) -> Image:
+func _shadow_of(model: DetailModel, part: StringName, prop: StringName = &"") -> Image:
 	var flat: BakeMesh = BakeMesh.new(model.art_id)
 	flat.reach = ArtShadow.REACH
 	model.build(part, flat, SHADOW_MIN_TOP)
@@ -116,14 +151,14 @@ func _shadow_of(model: DetailModel, part: StringName) -> Image:
 	var node: Node3D = flat.to_node(materials, false)
 	if node == null:
 		return null
-	var image: Image = await _render(node)
+	var image: Image = await _render(node, false, prop)
 	node.free()
 	return image
 
 
 ## The piece over its shadow at the same-scene band's alpha (`bake_info.json`'s), where the
 ## geometry leaves the ground bare, so a lip's shadow lands on the rock beside it.
-func _under(piece: Image, shade: Image) -> Image:
+func _under(piece: Image, shade: Image, fade: bool = true) -> Image:
 	if shade == null or shade.is_invisible():
 		return piece
 	var alpha: float = _shadow_alpha()
@@ -131,8 +166,8 @@ func _under(piece: Image, shade: Image) -> Image:
 	for y: int in range(box.position.y, box.end.y):
 		for x: int in range(box.position.x, box.end.x):
 			if shade.get_pixel(x, y).a > 0.0:
-				var fade: float = _edge_fade(x, y, shade.get_size())
-				shade.set_pixel(x, y, Color(0.0, 0.0, 0.0, alpha * shade.get_pixel(x, y).a * fade))
+				var keep: float = _edge_fade(x, y, shade.get_size()) if fade else 1.0
+				shade.set_pixel(x, y, Color(0.0, 0.0, 0.0, alpha * shade.get_pixel(x, y).a * keep))
 	shade.blend_rect(piece, Rect2i(Vector2i.ZERO, piece.get_size()), Vector2i.ZERO)
 	return shade
 
@@ -159,6 +194,17 @@ func _fits(raw: Image, wall: bool) -> bool:
 	var top: int = raw.get_used_rect().position.y
 	var limit: int = 1 if wall else (GROUND_HEADROOM - BLEED_MAX) * int(_scale())
 	return top >= limit
+
+
+## Whether the art keeps a texel's margin from every edge of the canvas.
+func _inside(piece: Image) -> bool:
+	var box: Rect2i = piece.get_used_rect()
+	return (
+		box.position.x > 0
+		and box.position.y > 0
+		and box.end.x < piece.get_width()
+		and box.end.y < piece.get_height()
+	)
 
 
 ## The piece's diamond: the canvas without its headroom rows.

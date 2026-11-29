@@ -4,9 +4,11 @@ extends GdUnitTestSuite
 ## the work.
 
 const TYPES: Array[String] = ["kestrel_flats", "map_2", "map_3"]
-## The pinned cell visits per size: a pure function of the size and the preset's passes.
-const VISITS_FLATS: Dictionary[int, int] = {48: 20785, 56: 28288, 64: 36945}
-const VISITS_HIGHLANDS: Dictionary[int, int] = {48: 23076, 56: 31409, 64: 41024}
+## The pinned cell visits per size and seed: a pure function of the spec (the ramp scans follow the
+## plateaus, so the count depends on the seed as well as the size and the preset's passes).
+const VISITS_FLATS: Dictionary[int, int] = {48: 63249, 56: 122456, 64: 154169}
+const VISITS_HIGHLANDS: Dictionary[int, int] = {48: 153884, 56: 136625, 64: 260552}
+const VISITS_HIGHLANDS_5: Dictionary[int, int] = {48: 161620, 56: 228385, 64: 231720}
 
 
 func _preset(type: String) -> MapGenPresetDef:
@@ -74,14 +76,13 @@ func test_cell_visits_are_pinned_per_size_and_far_under_the_budget() -> void:
 	for size: int in [48, 56, 64]:
 		assert_int(_run("kestrel_flats", size, 7).visits).is_equal(VISITS_FLATS[size])
 		assert_int(_run("map_3", size, 42).visits).is_equal(VISITS_HIGHLANDS[size])
-		# Independent of the seed: the passes visit the whole grid each time.
-		assert_int(_run("map_3", size, 99).visits).is_equal(VISITS_HIGHLANDS[size])
-		assert_int(_run("map_3", size, 99).visits).is_less(_preset("map_3").visit_budget)
+		assert_int(_run("map_3", size, 5).visits).is_equal(VISITS_HIGHLANDS_5[size])
+		assert_int(_run("map_3", size, 5).visits).is_less(_preset("map_3").visit_budget)
 
 
 func test_a_tight_budget_stops_the_work_and_is_never_passed() -> void:
 	var preset: MapGenPresetDef = _preset("map_3")
-	for limit: int in [1, 3000, 12000, 23075]:
+	for limit: int in [1, 3000, 12000, 23075, 40000, 70000]:
 		preset.visit_budget = limit
 		var spec: MapSpec = MapGen.spec_for(5, &"map_3", 48)
 		var result: MapGen.Result = MapGen.generate(spec, preset, DetRandom.create(5, 2))

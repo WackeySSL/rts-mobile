@@ -1,12 +1,12 @@
 class_name MapGen
 extends RefCounted
-## The map generator's entry (ADR 0055 section 12), core only: noise, blob mask and the symmetric
-## writer. P693b adds landforms and heights, P694 features and validation. A pure static module,
+## The map generator's entry (ADR 0055 section 12): noise, blob mask, the symmetric writer, the
+## landforms and the ramps (P693b, P693c). P694 adds features and validation. A pure static module,
 ## called once on the main thread before `World.from_scenario`, never inside the tick.
 
 ## Moves with every change to the output: the generator code and the preset data together (the
 ## digest test in tests/sim/mapgen pins both). An app generates only its own version.
-const VERSION: int = 1
+const VERSION: int = 3
 
 const REFUSE_VERSION: String = "made with another version of the game"
 
@@ -20,6 +20,12 @@ class Result:
 	## The symmetric noise field (0..1000) and the blob mask built from it (0 or 1).
 	var field: PackedInt32Array = PackedInt32Array()
 	var mask: PackedByteArray = PackedByteArray()
+	## The authored levels (`MapRelief.LOW`, `RAMP`, `HIGH`; the cliffs are derived at load) and the
+	## water mask (1 on a LOW cell), one byte per cell.
+	var levels: PackedByteArray = PackedByteArray()
+	var water: PackedByteArray = PackedByteArray()
+	## The ramps placed in the canonical half, `MapRamps.LOG_STRIDE` ints each: shape, class, width.
+	var ramp_log: PackedInt32Array = PackedInt32Array()
 	## Cell visits charged, a pure function of the spec.
 	var visits: int = 0
 
@@ -67,6 +73,11 @@ static func generate(spec: MapSpec, preset: MapGenPresetDef, rng: DetRandom) -> 
 	mask = MapNoise.open(mask, size, size, budget)
 	mask = MapNoise.close(mask, size, size, budget)
 	result.mask = mask
+	var land: MapRamps = MapLandforms.build(preset, rng, result.field, mask, size, budget)
+	var ramped: bool = not budget.exceeded and land.run()
+	result.levels = land.levels
+	result.water = land.water
+	result.ramp_log = land.ramp_log
 	result.visits = budget.visits
-	result.ok = not budget.exceeded
+	result.ok = ramped and not budget.exceeded
 	return result

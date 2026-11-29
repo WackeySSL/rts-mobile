@@ -1,8 +1,8 @@
 class_name MapGenPresetDef
 extends Resource
 ## One landscape type's numbers for the map generator (ADR 0055 section 12): sizes, symmetry, the
-## noise and the cell-visit budget. Loaded by the caller and passed in; the generator holds no
-## number of its own. P693b and P694 add the landform and feature fields.
+## noise, the landforms, the ramp mix (amendment R8) and the cell-visit budget. Loaded by the caller
+## and passed in; the generator holds no number of its own. P694 adds the feature fields.
 
 ## The landscape type's id, the catalog id it keeps (`kestrel_flats`, `map_2`, `map_3`), and its
 ## title for the menus.
@@ -21,6 +21,40 @@ extends Resource
 ## The most cell visits one generation may make (ADR 0055 section 12: 3 M on 64 x 64, re-rolls
 ## included).
 @export var visit_budget: int = 3000000
+## Lakes: a cell whose noise is below this is water (0 = no lakes).
+@export var lake_level: int = 0
+## The river along the symmetry axis: its half width in diagonal steps, and how much the noise
+## may add (0 = no river).
+@export var river_half: int = 0
+@export var river_wobble: int = 0
+## Raised corners: a square plateau of this many tiles at each axis corner (0 = none).
+@export var corner_raise: int = 0
+## Ridges: how many, and how many steps each walks (a strip two cells wide).
+@export var ridge_count: int = 0
+@export var ridge_length: int = 0
+## The two start corners keep this many tiles of low dry ground.
+@export var start_clear: int = 12
+## A plateau of at least this many cells gets two ramps, else one; the least Manhattan distance
+## between two ramps of a plateau.
+@export var ramp_two_cells: int = 120
+@export var ramp_spacing: int = 8
+## The most cells of an edge the generator straightens at a chosen corner wrap (R8, plan risk 2).
+@export var ramp_fix: int = 8
+## The ramp mix (ADR 0055 amendment R8). Cells climbed by every ramp and corner.
+@export var ramp_depth: int = 2
+## The narrow and the wide band of a straight ramp's width, in cells.
+@export var ramp_narrow_min: int = 2
+@export var ramp_narrow_max: int = 3
+@export var ramp_wide_min: int = 5
+@export var ramp_wide_max: int = 6
+## Percent of straight ramps drawn from the wide band, and of sites that become corner wraps.
+@export var ramp_wide_percent: int = 20
+@export var ramp_corner_percent: int = 15
+## A corner's arm length (the corner square included), and which corners may be made: bit 1 n,
+## 2 e, 4 w, 8 s.
+@export var ramp_corner_arm_min: int = 3
+@export var ramp_corner_arm_max: int = 5
+@export var ramp_corner_climbs: int = 15
 
 
 ## One text per problem, empty when the preset is usable. Runs at load time (`# alloc-ok`).
@@ -43,4 +77,52 @@ func problems() -> PackedStringArray:
 		out.append("smooth_passes is outside 0..8")
 	if visit_budget < 1:
 		out.append("visit_budget is below 1")
+	out.append_array(_landform_problems())
+	out.append_array(_ramp_problems())
+	return out
+
+
+func _landform_problems() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var spans: Dictionary[String, Vector3i] = {
+		"lake_level": Vector3i(lake_level, 0, 400),
+		"river_half": Vector3i(river_half, 0, 6),
+		"river_wobble": Vector3i(river_wobble, 0, 6),
+		"corner_raise": Vector3i(corner_raise, 0, 24),
+		"ridge_count": Vector3i(ridge_count, 0, 8),
+		"ridge_length": Vector3i(ridge_length, 0, 48),
+		"start_clear": Vector3i(start_clear, 0, 24),
+		"ramp_two_cells": Vector3i(ramp_two_cells, 1, 4096),
+		"ramp_spacing": Vector3i(ramp_spacing, 0, 32),
+		"ramp_fix": Vector3i(ramp_fix, 0, 24),
+		"ramp_wide_percent": Vector3i(ramp_wide_percent, 0, 100),
+		"ramp_corner_percent": Vector3i(ramp_corner_percent, 0, 100),
+		"ramp_corner_climbs": Vector3i(ramp_corner_climbs, 0, 15),
+	}
+	for key: String in spans:
+		var span: Vector3i = spans[key]
+		if span.x < span.y or span.x > span.z:
+			out.append("%s is outside %d..%d" % [key, span.y, span.z])  # alloc-ok
+	return out
+
+
+## The ramp mix against the rules' bounds (RulesDef's defaults equal data/rules.tres).
+func _ramp_problems() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var rule: RulesDef = RulesDef.new()
+	if ramp_depth < rule.ramp_corner_depth_min or ramp_depth > rule.ramp_length_max:
+		out.append("ramp_depth is outside the rules' corner depth and length")
+	if ramp_narrow_min < rule.ramp_width_min or ramp_narrow_min > ramp_narrow_max:
+		out.append("the narrow band is not within the rules' width bounds")
+	if ramp_wide_min <= ramp_narrow_max or ramp_wide_min > ramp_wide_max:
+		out.append("the wide band does not follow the narrow band")
+	if ramp_wide_max > rule.ramp_width_max:
+		out.append("ramp_wide_max is above the rules' ramp_width_max")
+	var arm_least: int = maxi(rule.ramp_width_min, ramp_depth + 1)
+	if ramp_corner_arm_min < arm_least or ramp_corner_arm_min > ramp_corner_arm_max:
+		out.append("the corner arm band starts below the least arm")
+	if ramp_corner_arm_max > rule.ramp_width_max:
+		out.append("ramp_corner_arm_max is above the rules' ramp_width_max")
+	if ramp_corner_percent > 0 and ramp_corner_climbs == 0:
+		out.append("corner ramps are wanted but no corner may climb")
 	return out

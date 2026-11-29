@@ -140,7 +140,8 @@ static func plateau_terrains(kit: TerrainKitDef) -> Array[StringName]:
 
 
 ## Every key a relief map's band adds to `all_keys`: the crest tops and rims of each plateau
-## terrain, and its base and blend pieces (drawn lifted). Only the keys the kit has.
+## terrain, its base and blend pieces (drawn lifted), and the ramp and corner ramp pieces of rock.
+## Only the keys the kit has.
 static func relief_keys(kit: TerrainKitDef) -> Array[StringName]:
 	var keys: Array[StringName] = []
 	for terrain: StringName in plateau_terrains(kit):
@@ -151,6 +152,10 @@ static func relief_keys(kit: TerrainKitDef) -> Array[StringName]:
 			for mask: String in kit.masks.get(kind, PackedStringArray()):
 				if kit.has_piece(terrain, kind, StringName(mask)):
 					keys.append(TerrainKitDef.key(terrain, kind, StringName(mask)))
+	for kind: StringName in [RampKit.STRAIGHT, RampKit.CORNER]:  # The ramps (P686b), rock's.
+		for mask: String in kit.masks.get(kind, PackedStringArray()):
+			if kit.has_piece(RampKit.TERRAIN, kind, StringName(mask)):
+				keys.append(TerrainKitDef.key(RampKit.TERRAIN, kind, StringName(mask)))
 	return keys
 
 

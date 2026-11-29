@@ -41,6 +41,29 @@
 ;   water/foam          side_ne, side_nw, outer_n, inner_n: the foam foot on a water cell whose cliff neighbour
 ;                       is at ne, at nw, at both, or only at the north diagonal; 128 x 64 ground pieces.
 
+; P689a, the props (ADR 0055 sections 7 and 10), keyed by the terrain of the cell they belong to. `house` and
+; `bridge` are listed in `kinds` and `masks` but NOT in `terrains`: they have no base piece, the ground under
+; a house is its surroundings' and the water under a bridge is the water piece. Canvas and origin contract:
+;   scrub/tree <0..5>   tree_prop_N.png, 160 x 128, origin (80, 88) = the trunk's foot; a sorted sprite, shadow
+;                       baked in (falls along +gx, se). The view puts 1 to 3 per woods cell.
+;   house/ruin <0..3>   house_prop_N.png, 176 x 160, origin (88, 120) = the cell's ground centre; the ruin stays
+;                       inside the cell (within 0.4 tile of the centre), shadow baked in.
+;   Props: origin y = canvas height - 40 (the diamond's south vertex is 32 below the origin, and the shadow
+;   falls past it); x is the middle. The band: lit and dim on PAGE_SORTED.
+;   bridge/deck <axis>_plain | <axis>_rail_<edge>   128 x 64, the ground diamond, origin (64, 32). axis is the
+;                       run, named like the road masks: ne_sw (the deck leaves through the ne and sw edges) or
+;                       nw_se. plain: a cell with a bridge cell on both lateral sides. rail_<edge>: that lateral
+;                       edge (ne_sw: nw, se; nw_se: ne, sw) has no bridge neighbour: the deck is 0.12 tile in
+;                       from it, a stone kerb on it and its side face down to the water.
+;   bridge variants (Michael, 2026-11-29): `variant_counts` `bridge/deck` and `bridge/pier` are 2. Variant 0 is
+;                       wood and keeps the plain mask names above; variant 1 is stone (slabs in running bond, a block
+;                       kerb, ashlar sides, pointed piers) and is the same mask with the suffix `_1` (`ne_sw_plain_1`,
+;                       `nw_se_rail_sw_1`, pier `ne_sw_nw_1`): the same sizes and origins. `variants_of` does not apply
+;                       (the masks are not numbers): the view takes `mask` for variant 0 and `mask_1` for variant 1, one
+;                       variant per whole bridge. The deck variants of one bridge stay together, piers too.
+;   bridge/pier <axis>_<edge>   128 x 64: the stone footing and foam ring beyond that rail edge, drawn under the
+;                       deck on the same cell. There are no end pieces: the deck stops at the cell edge.
+
 [resource]
 script = ExtResource("1_kit")
 terrains = PackedStringArray("grass", "sand", "scrub", "rock", "water", "ore")
@@ -50,7 +73,11 @@ variant_counts = Dictionary[StringName, int]({
 &"rock/wall_top": 9,
 &"grass/wall_top": 2,
 &"sand/wall_top": 2,
-&"scrub/wall_top": 2
+&"scrub/wall_top": 2,
+&"scrub/tree": 6,
+&"house/ruin": 4,
+&"bridge/deck": 2,
+&"bridge/pier": 2
 })
 stone_variants = Dictionary[StringName, PackedInt32Array]({
 &"grass/base": PackedInt32Array(2, 3, 4, 5, 6, 7),
@@ -74,15 +101,21 @@ masks = Dictionary[StringName, PackedStringArray]({
 &"ramp": PackedStringArray("ne_low_cheek", "ne_low_plain", "ne_high_cheek", "ne_high_plain", "ne_whole_cheek", "ne_whole_plain", "se_low_cheek", "se_low_plain", "se_high_cheek", "se_high_plain", "se_whole_cheek", "sw_low_cheek", "sw_low_plain", "sw_high_cheek", "sw_high_plain", "sw_whole_cheek", "nw_low_cheek", "nw_low_plain", "nw_high_cheek", "nw_high_plain", "nw_whole_cheek", "nw_whole_plain"),
 &"ramp_corner": PackedStringArray("n_outer", "n_side_ne", "n_side_nw", "n_inner", "e_outer", "e_side_ne", "e_side_se", "e_inner", "w_outer", "w_side_nw", "w_side_sw", "w_inner", "s_outer", "s_side_se", "s_side_sw", "s_inner"),
 &"foam": PackedStringArray("side_ne", "side_nw", "outer_n", "inner_n"),
-&"road": PackedStringArray("nw_se", "ne_sw", "nw_ne", "ne_se", "se_sw", "sw_nw")
+&"road": PackedStringArray("nw_se", "ne_sw", "nw_ne", "ne_se", "se_sw", "sw_nw"),
+&"tree": PackedStringArray("0", "1", "2", "3", "4", "5"),
+&"ruin": PackedStringArray("0", "1", "2", "3"),
+&"deck": PackedStringArray("ne_sw_plain", "ne_sw_rail_nw", "ne_sw_rail_se", "nw_se_plain", "nw_se_rail_ne", "nw_se_rail_sw", "ne_sw_plain_1", "ne_sw_rail_nw_1", "ne_sw_rail_se_1", "nw_se_plain_1", "nw_se_rail_ne_1", "nw_se_rail_sw_1"),
+&"pier": PackedStringArray("ne_sw_nw", "ne_sw_se", "nw_se_ne", "nw_se_sw", "ne_sw_nw_1", "ne_sw_se_1", "nw_se_ne_1", "nw_se_sw_1")
 })
 kinds = Dictionary[StringName, PackedStringArray]({
 &"grass": PackedStringArray("base", "road", "wall_top", "wall_rim"),
 &"sand": PackedStringArray("base", "blend", "road", "wall_top", "wall_rim"),
-&"scrub": PackedStringArray("base", "blend", "wall_top", "wall_rim"),
+&"scrub": PackedStringArray("base", "blend", "wall_top", "wall_rim", "tree"),
 &"rock": PackedStringArray("base", "wall_top", "wall_face", "wall_rim", "ramp", "ramp_corner"),
 &"water": PackedStringArray("base", "shore", "foam"),
-&"ore": PackedStringArray("base", "blend")
+&"ore": PackedStringArray("base", "blend"),
+&"house": PackedStringArray("ruin"),
+&"bridge": PackedStringArray("deck", "pier")
 })
 pieces = Dictionary[StringName, String]({
 &"grass/base/0": "grass_base_0.png",
@@ -241,5 +274,35 @@ pieces = Dictionary[StringName, String]({
 &"water/foam/side_ne": "water_foam_side_ne.png",
 &"water/foam/side_nw": "water_foam_side_nw.png",
 &"water/foam/outer_n": "water_foam_outer_n.png",
-&"water/foam/inner_n": "water_foam_inner_n.png"
+&"water/foam/inner_n": "water_foam_inner_n.png",
+&"scrub/tree/0": "tree_prop_0.png",
+&"scrub/tree/1": "tree_prop_1.png",
+&"scrub/tree/2": "tree_prop_2.png",
+&"scrub/tree/3": "tree_prop_3.png",
+&"scrub/tree/4": "tree_prop_4.png",
+&"scrub/tree/5": "tree_prop_5.png",
+&"house/ruin/0": "house_prop_0.png",
+&"house/ruin/1": "house_prop_1.png",
+&"house/ruin/2": "house_prop_2.png",
+&"house/ruin/3": "house_prop_3.png",
+&"bridge/deck/ne_sw_plain": "bridge_deck_ne_sw_plain.png",
+&"bridge/deck/ne_sw_rail_nw": "bridge_deck_ne_sw_rail_nw.png",
+&"bridge/deck/ne_sw_rail_se": "bridge_deck_ne_sw_rail_se.png",
+&"bridge/pier/ne_sw_nw": "bridge_pier_ne_sw_nw.png",
+&"bridge/pier/ne_sw_se": "bridge_pier_ne_sw_se.png",
+&"bridge/deck/nw_se_plain": "bridge_deck_nw_se_plain.png",
+&"bridge/deck/nw_se_rail_ne": "bridge_deck_nw_se_rail_ne.png",
+&"bridge/deck/nw_se_rail_sw": "bridge_deck_nw_se_rail_sw.png",
+&"bridge/pier/nw_se_ne": "bridge_pier_nw_se_ne.png",
+&"bridge/pier/nw_se_sw": "bridge_pier_nw_se_sw.png",
+&"bridge/deck/ne_sw_plain_1": "bridge_deck_ne_sw_plain_1.png",
+&"bridge/deck/ne_sw_rail_nw_1": "bridge_deck_ne_sw_rail_nw_1.png",
+&"bridge/deck/ne_sw_rail_se_1": "bridge_deck_ne_sw_rail_se_1.png",
+&"bridge/deck/nw_se_plain_1": "bridge_deck_nw_se_plain_1.png",
+&"bridge/deck/nw_se_rail_ne_1": "bridge_deck_nw_se_rail_ne_1.png",
+&"bridge/deck/nw_se_rail_sw_1": "bridge_deck_nw_se_rail_sw_1.png",
+&"bridge/pier/ne_sw_nw_1": "bridge_pier_ne_sw_nw_1.png",
+&"bridge/pier/ne_sw_se_1": "bridge_pier_ne_sw_se_1.png",
+&"bridge/pier/nw_se_ne_1": "bridge_pier_nw_se_ne_1.png",
+&"bridge/pier/nw_se_sw_1": "bridge_pier_nw_se_sw_1.png"
 })

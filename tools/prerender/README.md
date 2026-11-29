@@ -45,14 +45,16 @@ bash scripts/prerender.sh --kit --out /tmp/prerender-kit --publish res://assets/
 ```
 
 `--kit` bakes every `assets/art/models/terrain/<id>_detail.tres` (or the one `--model`) with
-`bake_kit.gd`, one PNG per part, named `<id>_<part>.png`. There is no sheet: a piece is framed on
+`bake_kit.gd`, one PNG per part, named `<id>_<part>.png`; `--sheet` is refused (exit 2), as is a
+flag with no value, an `--out` that resolves to `/` or to the project dir or above it, or a terrain
+dir with no model, and a piece that cannot be saved fails the run (exit 1, no `bake_info.json`). There is no sheet: a piece is framed on
 its 128 x 64 ground diamond (`quad` parts are flat, sideless faces; the ground carries strips 0.02 tile
 wide just outside each edge, each 0.02 longer than the edge at both ends, so four tiles meeting at a
 vertex leave no pinhole). A ground piece is baked on a canvas with `GROUND_HEADROOM` (36) rows above the diamond and cut to the diamond; one
 that reaches more than `BLEED_MAX` (3) texels above it is refused. A part named `wall_*` is the whole
 128 x 136 canvas of a raised rock cell, origin (64, 104) (`TerrainKitDef.WALL_CANVAS`, `WALL_ORIGIN`),
 with no baked shadow, refused when it touches the canvas's top row; `cliff` (a face), `tongue` (the
-top's lip over it, the same crest line), `trim` (the flat back edge) `slope` (a ramp's sloped surface) and `cone` (a corner ramp's rounded cone, one tone level per part; P688c) are its shapes; a `cliff` may change its height along the foot and look inward (a ramp's cheek). A `wall_crest_*` part is cut to the top 48 rows and a `wall_ramp_low_*` or `wall_corner_low_*` part to the bottom 104 (P688, P688c; `bake_kit.gd`).
+top's lip over it, the same crest line), `trim` (the flat back edge) `slope` (a ramp's sloped surface) and `cone` (a corner ramp's rounded cone, one tone level per part; P688c) are its shapes; a `cliff` may change its height along the foot and look inward (a ramp's cheek). A part named `prop_*` (P689a) is a sorted prop: the canvas of its art id (`PROP_CANVAS`: `tree` 160 x 128, `house` 176 x 160), origin (width / 2, height - `PROP_FOOT` 40), its shadow baked in with no diamond fade, refused when art or shadow touches the canvas edge. A `wall_crest_*` part is cut to the top 48 rows and a `wall_ramp_low_*` or `wall_corner_low_*` part to the bottom 104 (P688, P688c; `bake_kit.gd`).
 A piece's shadow (what reaches 0.02 tile high, flattened along
 +gx by `ArtShadow.REACH` as `bake_model.gd` does) is laid under it at the shadow band's alpha, so a
 shore's shadow falls beside it; the lit render shades the pieces inside themselves. The
