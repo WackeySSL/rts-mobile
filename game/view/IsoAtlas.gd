@@ -80,10 +80,6 @@ const DAMAGE_PARTS: Array[StringName] = [&"dmg1", &"dmg2"]
 const WALL_BAND_ROWS_MAX: int = 640
 const WALL_LIT: String = "lit:"
 const WALL_DIM: String = "dim:"
-## The selection ring's key in the band (ADR 0055 section 9, plan P687c): `build` packs the ring's
-## image there only when it is given one (a relief map), so a lifted rig's ring batches with the
-## sorted world. Its region is `ring_region`, at the texels of the image it was given.
-const RING_KEY: StringName = &"ring"
 
 static var _keys_built: int = 0
 
@@ -148,13 +144,12 @@ static func build(
 	keep_image: bool = false,
 	reader: Callable = Callable(),
 	walls: Dictionary[StringName, Image] = {},
-	wall_shade: int = 0,
-	ring: Image = null
+	wall_shade: int = 0
 ) -> IsoAtlas:
 	var started: int = Time.get_ticks_usec()
 	var atlas: IsoAtlas = IsoAtlas.new()
 	var plan: Plan = _collect(sheets, players, reader if reader.is_valid() else read_text)
-	var band: Dictionary[StringName, Image] = with_ring(wall_band(walls, wall_shade), ring)
+	var band: Dictionary[StringName, Image] = wall_band(walls, wall_shade)
 	var rows: int = band_rows(band)
 	if rows > WALL_BAND_ROWS_MAX:
 		push_error("IsoAtlas: the wall band takes %d rows, over %d" % [rows, WALL_BAND_ROWS_MAX])
@@ -404,28 +399,6 @@ static func wall_band(
 	return band
 
 
-## `band` with `ring` (null or empty for none) under `RING_KEY`, tallest first again, as
-## `wall_band` orders it: the ring shares the band's shelves. The band itself is not changed.
-static func with_ring(
-	band: Dictionary[StringName, Image], ring: Image
-) -> Dictionary[StringName, Image]:
-	if ring == null or ring.is_empty():
-		return band
-	var order: Array[StringName] = band.keys()
-	order.append(RING_KEY)
-	var sizes: Dictionary[StringName, int] = {RING_KEY: ring.get_height()}
-	for key: StringName in band:
-		sizes[key] = band[key].get_height()
-	order.sort_custom(
-		func(a: StringName, b: StringName) -> bool:
-			return sizes[a] > sizes[b] or (sizes[a] == sizes[b] and String(a) < String(b))
-	)
-	var made: Dictionary[StringName, Image] = {}
-	for key: StringName in order:
-		made[key] = ring if key == RING_KEY else band[key]
-	return made
-
-
 ## The rows a band takes under the sheets' frames (its shelves, gutters included).
 static func band_rows(band: Dictionary[StringName, Image]) -> int:
 	var cells: Array[Vector2i] = []
@@ -439,12 +412,6 @@ static func band_rows(band: Dictionary[StringName, Image]) -> int:
 ## piece the band does not hold.
 func wall_region(key: StringName, dim: bool) -> Rect2i:
 	return _pages[PAGE_SORTED].region(StringName((WALL_DIM if dim else WALL_LIT) + key))
-
-
-## The region of the selection ring on `PAGE_SORTED`, in the texels of the image `build` got;
-## empty when it got none.
-func ring_region() -> Rect2i:
-	return _pages[PAGE_SORTED].region(RING_KEY)
 
 
 ## How many rows the wall band takes on the sorted page, 0 with no walls.

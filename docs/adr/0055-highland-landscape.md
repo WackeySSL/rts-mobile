@@ -675,24 +675,20 @@ unchanged.
   the node's sort point), projectiles and effects, decal strips, and flyers (`AirLayer`).
 
 ### Implementation notes (P687c, 2026-11-29)
-The ring on the sorted page and the pad of 16 (§9, split from P687). The lifted shadows are left to
+The pad of 16 (§9, split from P687). The ring stays as P687 left it, and the shadows wait for
 **P687d** (below).
-- **The ring.** On a map with `relief` whose walls are baked, `WorldSort.bake` hands `IsoAtlas.build`
-  the ring texture's own image (`UnitLayer.RING_ART`, 168 x 96). `IsoAtlas.with_ring` packs it into the
-  band of `PAGE_SORTED` under `RING_KEY`, tallest first with the pieces, and the band's row cap counts
-  it. It is the imported texture's image and not the SVG, because the SVG is an imported texture
-  that an export does not ship raw, unlike the iso frames. Region px are the texture's px, so the
-  ring's scale (`RingSize.apply`) is the same on either texture. A lifted ring draws from
-  `ring_region` (`WorldSort.show_ring`, called by `UnitLayer._ring_z` whenever the lift crosses 0).
-  A low ring, and every ring on a flat map, keeps its own texture at z 3.
-- **Flat maps are unchanged.** With no relief, `build` gets no ring and `with_ring` returns the band
-  itself, so the sorted page, every region and every golden stay as they were. No atlas or golden
-  hash moved. The relief-map atlas gains the ring in its band. The bake key adds `|ring`.
-- **Page fit at scale 1.0.** The ring takes no row of the standard kit's band: 468 rows with or
-  without it, because it fills a shelf the 136 px pieces leave. The cross-faction page is
-  2756 + 768 = 3524 rows with P689b's 768-row band, inside the 3584 budget. A band that left it no
-  room would give it a shelf of 100 rows (3624), still inside the 4096 page.
-  `tests/view/test_sorted_ring.gd` pins both cases.
+- **The selection marker's batch fix moves to the marker row.** Michael wants a new unit marker in
+  place of the selection ring (his idea: the buildings' brackets). Whichever marker he picks is
+  packed on `PAGE_SORTED` in its own row, so P687c packs no ring. Until then a lifted rig's ring
+  still draws from its own texture in the sort and breaks the batch, as the P687 notes say. A
+  measurement for the marker row: the ring (168 x 96) costs +1 row packed as a frame slot among the
+  sheets' frames, and 0 rows packed into the standard kit's band (468 rows either way, because it
+  fills a shelf the 136 px pieces leave). Its SVG is an imported texture that an export does not
+  ship raw, so a bake takes the texture's image, not the SVG text.
+- **Page fit at scale 1.0.** The cross-faction page's frames are 2756 rows (`planned_page`, the
+  committed sheets and the neutral one, the budget suite's `TODAY_CROSS`). With P689b's 768-row band
+  that is 3524, inside the 3584 budget. `tests/view/test_sorted_page_fit.gd` pins it. Nothing on
+  the page changed, and no atlas or golden hash moved.
 - **The pad.** `SORT_PAD_PX` is 16 (48 px in all on a plateau). The P687 bound of "8 px of feet under
   its own cell's top" is gone: `test_lifted_sort` asserts that a plateau rig sorts after every top
   it overlaps. Rig pairs at least 1000 milli of depth apart still sort exactly. A plateau rig and a
@@ -703,8 +699,9 @@ The ring on the sorted page and the pad of 16 (§9, split from P687). The lifted
   child of its node, does too. Shadows have no frame boxes (`IsoSheetDef.has_boxes` excludes them),
   so a sorted copy is trimmed to its alpha box. The 18 ground sheets have 240 shadow frames: 16
   directions on vehicles, 8 on squads. Untrimmed, they take 1490 rows packed alone; trimmed, 985.
-  The cross-faction page with the shadows packed among its frames (from a recount of today's frames
-  at 2745 rows, the pin is 2756), plus a 768-row band:
+  The cross-faction page with the shadows packed among its frames, plus a 768-row band. The
+  figures are a recount that puts today's frames at 2745 rows, against `planned_page`'s 2756, so
+  read them as about 11 rows low:
 
   | Shadow factor | Directions | Frames | With the 768 band |
   |---|---|---|---|

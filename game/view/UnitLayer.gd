@@ -696,14 +696,12 @@ func _lift_rig(rig: Rig, lift: int) -> void:
 		_ring_z(rig)
 
 
-## The z of the ring of `rig`: over the ground (3) when low, in the sorted world when lifted, where
-## it draws from the sorted page (`WorldSort.show_ring`, P687c).
+## The z of the ring of `rig`: over the ground (3) when low, in the sorted world when lifted.
 func _ring_z(rig: Rig) -> void:
 	if rig.ring == null:
 		return
 	rig.ring.z_as_relative = rig.lift > 0
 	rig.ring.z_index = 0 if rig.lift > 0 else WorldSort.Z_RING
-	world_sort.show_ring(rig.ring, rig.lift > 0)
 
 
 func _resize_rings() -> void:  # dp changes with the window.

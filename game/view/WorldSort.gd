@@ -79,7 +79,6 @@ var _neutral: IsoSheetDef  ## The neutral sheet of this bake, null when there is
 ## Part -> the base of that part of the neutral sheet for each player slot (one view per part).
 var _neutral_bases: Dictionary[StringName, PackedInt32Array] = {}
 var _key: String = ""  ## The art and players the atlas holds.
-var _ring_art: Texture2D = null  ## `UnitLayer.RING_ART`, loaded once (`show_ring`).
 var _serial: int = -1  ## match_serial last synced.
 
 
@@ -170,11 +169,8 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 	var neutral: IsoSheetDef = IsoAtlas.load_neutral_sheet(neutral_path)
 	var key: String = "%s|%s|%s" % [ids.keys(), arts.map(_describe), _neutral_key(neutral)]
 	var walls: Dictionary[StringName, Image] = _wall_pieces(scenario)
-	var ring: Image = _ring_image(scenario, walls)
 	if not walls.is_empty():
 		key += "|walls %s %d %d" % [_look_of(scenario), walls.size(), wall_shade]
-	if ring != null:
-		key += "|ring"
 	if key != _key:
 		_key = key
 		_arts = arts
@@ -186,7 +182,7 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 			baked.append(neutral)
 			if neutral_clash(ids, neutral):
 				push_error("WorldSort: a type has the neutral sheet's art id %s" % neutral.art_id)
-		atlas = IsoAtlas.build(baked, arts, bake_scale, false, Callable(), walls, wall_shade, ring)
+		atlas = IsoAtlas.build(baked, arts, bake_scale, false, Callable(), walls, wall_shade)
 		_resolve_neutral(neutral)
 		print(atlas.report())  # `atlas_bake_ms` for the log of CI and the web preview's console.
 	return atlas
@@ -194,16 +190,6 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 
 static func _look_of(scenario: ScenarioDef) -> StringName:
 	return scenario.map.ground_look if scenario != null and scenario.map != null else &""
-
-
-## The selection ring's image for the sorted page (ADR 0055 section 9, plan P687c): only on a map
-## with `relief` whose walls are baked, where rigs can stand lifted; null on every other map, so a
-## flat map's atlas is what it was. The image is the ring texture's own (`UnitLayer.RING_ART`).
-static func _ring_image(scenario: ScenarioDef, walls: Dictionary[StringName, Image]) -> Image:
-	if walls.is_empty() or scenario == null or scenario.map == null or not scenario.map.relief:
-		return null
-	var texture: Texture2D = load(UnitLayer.RING_ART) as Texture2D
-	return texture.get_image() if texture != null else null
 
 
 ## The wall pieces of the scenario's look, empty without a loader (the flag off).
@@ -321,8 +307,8 @@ func frame_count_at(base_index: int) -> int:
 
 ## Takes `node` out of the sort and lets go of the match's pages: every descendant sprite that shows
 ## a region (the atlas's, whichever bake it is from; Scar and Loose under a Hull too) loses its
-## texture, so a pooled rig holds no old page. A low Ring has no region and keeps its own texture;
-## a lifted one shows the sorted page's region and loses it too. A take dresses the rig again.
+## texture, so a pooled rig holds no old page. A Ring has no region and keeps its own texture; a
+## take dresses the rig again.
 func release(node: Node2D) -> void:
 	remove_child(node)
 	var stack: Array[Node] = node.get_children()
@@ -332,22 +318,6 @@ func release(node: Node2D) -> void:
 		if sprite != null and sprite.region_enabled:
 			sprite.texture = null
 		stack.append_array(at.get_children())
-
-
-## Dresses a selection ring (`UnitLayer.Ring`, whose scale `RingSize` sets): a `lifted` one draws
-## from the sorted page's ring (`IsoAtlas.ring_region`, baked on a relief map) so its rig keeps the
-## sorted batch (P687c); a low one, or any without that region, from its own texture. The region
-## is the texture's own image, so the ring's scale is the same either way.
-func show_ring(ring: Sprite2D, lifted: bool) -> void:
-	var region: Rect2i = atlas.ring_region() if lifted else Rect2i()
-	ring.region_enabled = region.has_area()
-	if region.has_area():
-		ring.texture = atlas.texture(IsoAtlas.PAGE_SORTED)
-		ring.region_rect = Rect2(region)
-	else:
-		if _ring_art == null:
-			_ring_art = load(UnitLayer.RING_ART) as Texture2D
-		ring.texture = _ring_art
 
 
 ## Shows frame `frame` of the group at `base_index` (`base_of`) on `sprite`: a table read, so a
