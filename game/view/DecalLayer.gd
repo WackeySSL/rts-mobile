@@ -45,7 +45,8 @@ func add_shadow(shadow: Sprite2D) -> void:
 
 ## Gives `shadow` up and frees it.
 func remove_shadow(shadow: Sprite2D) -> void:
-	_shadows.remove_child(shadow)
+	if shadow.get_parent() == _shadows:  # A lifted building's shadow is its node's child.
+		_shadows.remove_child(shadow)
 	shadow.queue_free()
 
 
