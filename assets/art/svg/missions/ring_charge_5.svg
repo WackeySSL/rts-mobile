@@ -1,0 +1,25 @@
+<!-- Progress ring, charge, step 5 of 8 (ADR 0056 section 14): round the target of a charge being set; centre-line semi-axes 72 and 36 px like ui/selection_ellipse.svg, scaled by the view; import scale 1.0. -->
+<!-- Shape: An amber 2:1 ground ellipse of eight segments with 5 lit from the top clockwise and the rest dark, and four short amber ticks pointing out at its quarters. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="96" viewBox="0 0 168 96">
+  <path d="M92.8 12.3 A72 36 0 0 1 128.3 19.6" fill="none" stroke="#1C2127" stroke-width="20" stroke-linecap="butt"/>
+  <path d="M92.8 12.3 A72 36 0 0 1 128.3 19.6" fill="none" stroke="#F5A524" stroke-width="12" stroke-linecap="butt"/>
+  <path d="M140.7 25.8 A72 36 0 0 1 155.5 43.6" fill="none" stroke="#1C2127" stroke-width="20" stroke-linecap="butt"/>
+  <path d="M140.7 25.8 A72 36 0 0 1 155.5 43.6" fill="none" stroke="#F5A524" stroke-width="12" stroke-linecap="butt"/>
+  <path d="M155.5 52.4 A72 36 0 0 1 140.7 70.2" fill="none" stroke="#1C2127" stroke-width="20" stroke-linecap="butt"/>
+  <path d="M155.5 52.4 A72 36 0 0 1 140.7 70.2" fill="none" stroke="#F5A524" stroke-width="12" stroke-linecap="butt"/>
+  <path d="M128.3 76.4 A72 36 0 0 1 92.8 83.7" fill="none" stroke="#1C2127" stroke-width="20" stroke-linecap="butt"/>
+  <path d="M128.3 76.4 A72 36 0 0 1 92.8 83.7" fill="none" stroke="#F5A524" stroke-width="12" stroke-linecap="butt"/>
+  <path d="M75.2 83.7 A72 36 0 0 1 39.7 76.4" fill="none" stroke="#1C2127" stroke-width="20" stroke-linecap="butt"/>
+  <path d="M75.2 83.7 A72 36 0 0 1 39.7 76.4" fill="none" stroke="#F5A524" stroke-width="12" stroke-linecap="butt"/>
+  <path d="M27.3 70.2 A72 36 0 0 1 12.5 52.4" fill="none" stroke="#1C2127" stroke-width="12" stroke-linecap="butt" opacity="0.55"/>
+  <path d="M12.5 43.6 A72 36 0 0 1 27.3 25.8" fill="none" stroke="#1C2127" stroke-width="12" stroke-linecap="butt" opacity="0.55"/>
+  <path d="M39.7 19.6 A72 36 0 0 1 75.2 12.3" fill="none" stroke="#1C2127" stroke-width="12" stroke-linecap="butt" opacity="0.55"/>
+  <line x1="84" y1="10" x2="84" y2="6" stroke="#1C2127" stroke-width="9" stroke-linecap="round"/>
+  <line x1="84" y1="10" x2="84" y2="6" stroke="#F5A524" stroke-width="4" stroke-linecap="round"/>
+  <line x1="158" y1="48" x2="166" y2="48" stroke="#1C2127" stroke-width="9" stroke-linecap="round"/>
+  <line x1="158" y1="48" x2="166" y2="48" stroke="#F5A524" stroke-width="4" stroke-linecap="round"/>
+  <line x1="84" y1="86" x2="84" y2="90" stroke="#1C2127" stroke-width="9" stroke-linecap="round"/>
+  <line x1="84" y1="86" x2="84" y2="90" stroke="#F5A524" stroke-width="4" stroke-linecap="round"/>
+  <line x1="10" y1="48" x2="2" y2="48" stroke="#1C2127" stroke-width="9" stroke-linecap="round"/>
+  <line x1="10" y1="48" x2="2" y2="48" stroke="#F5A524" stroke-width="4" stroke-linecap="round"/>
+</svg>

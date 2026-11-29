@@ -139,7 +139,7 @@ func test_a_rig_on_a_plateau_stands_at_the_sort_point_with_its_sprites_lifted() 
 	assert_vector(low.sprites[UnitLayer.HULL].position).is_equal(Vector2.ZERO)
 
 
-func test_the_shadow_and_ring_of_a_lifted_rig_are_drawn_in_the_sorted_world() -> void:
+func test_the_shadow_and_mark_of_a_lifted_rig_are_drawn_in_the_sorted_world() -> void:
 	_lift_on()
 	var row: int = _tank(TANK_HIGH)
 	var rig: UnitLayer.Rig = _units.rig(row) as UnitLayer.Rig
@@ -151,6 +151,14 @@ func test_the_shadow_and_ring_of_a_lifted_rig_are_drawn_in_the_sorted_world() ->
 	assert_int(rig.get_children().find(rig.ring)).is_less(
 		rig.get_children().find(rig.sprites[UnitLayer.HULL])
 	)
+	# The mark's ticks (UF2) are regions of the sorted page: in the sort they batch with the hulls.
+	var page: Texture2D = _units.world_sort.atlas.texture(IsoAtlas.PAGE_SORTED)
+	for tick: Sprite2D in rig.ring.ticks:
+		assert_bool(tick.visible).is_true()
+		assert_object(tick.texture).is_same(page)
+		assert_object(tick.texture).is_same(rig.sprites[UnitLayer.HULL].texture)
+		assert_bool(tick.z_as_relative).is_true()
+		assert_int(tick.z_index).is_equal(0)
 	var low: UnitLayer.Rig = _units.rig(_tank(TANK_LOW)) as UnitLayer.Rig
 	_units.set_selected(PackedInt32Array([_runner.snapshot.unit_id[_tank(TANK_LOW)]]))
 	assert_bool(low.ring.z_as_relative).is_false()

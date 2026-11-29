@@ -328,12 +328,12 @@ func test_a_resize_between_a_death_and_the_next_frame_sizes_the_rings_of_the_new
 	assert_int(_layer.rig_count()).is_equal(39)
 	assert_array(_layer._ringed).is_equal(PackedInt32Array([0, 38]))
 	for row: int in [0, 38]:
-		var ring: Sprite2D = _rig(row).get_node("Ring")
+		var ring: UnitLayer.Ring = _rig(row).get_node("Ring")
 		assert_float(ring.unit).is_equal_approx(1.75, 0.0001)
 		var snap: MatchSnapshot = _runner.snapshot
 		var type: int = snap.type_index[row]
 		var sheet: IsoSheetDef = _layer.world_sort.sheet(snap.type_ids[type])
-		var want: float = RingSize.semi_px(snap.type_selection_radius[type], sheet, 1.75)
+		var want: float = RingSize.semi_px(sheet, 1.75)
 		assert_float(ring.radius).is_equal_approx(want, 0.001)  # The hull's footprint (P651).
 	assert_array(_ringed_ids()).is_equal([2, 40])
 
@@ -388,15 +388,14 @@ func test_deaths_spawns_rings_and_restarts_leave_no_objects_behind() -> void:
 	var base: int = counts[0]
 	# A spawn adds a rig, its Shadow, Hull and Turret, a vehicle's Scar, Loose and their record
 	# (`VehicleDamage.Parts`, P161), its idle record (`RigLife.Idle`, P140) and its
-	# pose record (`RigLife.Pose`, P142; the tick's snapshot replaced the last one). The first Ring
-	# also loads the ring texture, `loaded` objects that every later ring shares, so the second adds
-	# one. A death frees nothing: the rig and its ring wait in the pool (P114b), and the restart
-	# pools the 40 old rigs, which the 40 rows of the new match take: nothing is made or freed, so a
-	# rig is never made twice for want of the pool.
-	var loaded: int = counts[2] - counts[1] - 1
-	assert_int(loaded).is_greater_equal(0)
-	var expected: Array[int] = [base, base + 9, base + 10 + loaded, base + 11 + loaded]
-	expected.append_array([base + 11 + loaded, base + 11 + loaded])
+	# pose record (`RigLife.Pose`, P142; the tick's snapshot replaced the last one). A Ring is five
+	# objects, its node and its four ticks (UF2), and loads nothing: the ticks are atlas regions. A
+	# death frees nothing: the rig and its ring wait in the pool (P114b), and the restart pools the
+	# 40 old rigs, which the 40 rows of the new match take: nothing is made or freed, so a rig is
+	# never made twice for want of the pool.
+	var ring: int = 1 + UnitLayer.Ring.CORNERS
+	var expected: Array[int] = [base, base + 9, base + 9 + ring, base + 9 + 2 * ring]
+	expected.append_array([base + 9 + 2 * ring, base + 9 + 2 * ring])
 	assert_array(counts).is_equal(expected)
 	assert_int(_layer.rigs_made()).is_equal(41)
 

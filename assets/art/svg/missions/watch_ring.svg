@@ -1,0 +1,8 @@
+<!-- Watch ring (ADR 0056 section 14): an enemy's sight while an UNSEEN objective is active; drawn at a reference radius of 4 tiles (semi-axes 362 and 181 px), the view scales it by sight / 4 tiles; import scale 0.5. -->
+<!-- Shape: A faint dashed red 2:1 ellipse lying on the ground, forty-eight even dashes on a dark outline, no fill. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="744" height="380" viewBox="0 0 744 380">
+  <g opacity="0.6">
+  <ellipse cx="372" cy="190" rx="362" ry="181" fill="none" stroke="#1C2127" stroke-width="10" stroke-dasharray="21.9 14.6"/>
+  <ellipse cx="372" cy="190" rx="362" ry="181" fill="none" stroke="#E5484D" stroke-width="5" stroke-dasharray="21.9 14.6"/>
+  </g>
+</svg>

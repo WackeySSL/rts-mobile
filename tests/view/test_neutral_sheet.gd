@@ -53,6 +53,7 @@ func test_while_the_file_is_absent_the_bake_is_mains_bake() -> void:
 	var scenario: ScenarioDef = _scenario(true)
 	var sort: WorldSort = auto_free(WorldSort.new())
 	sort.neutral_path = _missing
+	sort.mark_path = _missing  # The select sheet (UF2) is a second neutral sheet: off too.
 	var atlas: IsoAtlas = sort.bake(scenario)
 	assert_object(sort.neutral_sheet()).is_null()
 	assert_object(IsoAtlas.load_neutral_sheet(_missing)).is_null()
