@@ -862,9 +862,12 @@ Row P707 (mission meta), monetization-dev, branch `claude/p707-mission-meta`.
 - **Save:** no save version bump. A save from before missions has no section and reads as nothing
   played; a test loads such a file, awards a mission and checks `progress`, `career` and
   `tutorial` come back unchanged beside the new section.
-- **Left to other rows:** `data/missions/text_en.tres` with the commanders' names (Michael approved
-  "Commander Ada Ferrow" for Ironward and "Commander Teo Saarel" for Facet on 2026-11-29) is P713's
-  (the plan's shared-files list); the `balance.yml` negation for `data/missions/**` is P701's
+- **Commander names approved:** Michael approved the commander names on 2026-11-29: "Commander
+  Ada Ferrow" for Ironward and "Commander Teo Saarel" for Facet. They are no longer proposals: they
+  replace "proposed" in §15 and in the short summary at the top. They still go on Phase 7's
+  trademark screening list with the titles.
+- **Left to other rows:** `data/missions/text_en.tres`, which will hold the two names
+  (`mission.commander.<side>.name`), belongs to P713 (the plan's shared-files list); the `balance.yml` negation for `data/missions/**` is P701's
   (pinned by `test_ci_balance_workflow.gd`), so until it lands a push that touches
   `data/missions/` starts a balance run.
 
