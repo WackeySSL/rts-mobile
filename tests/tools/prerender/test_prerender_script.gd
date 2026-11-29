@@ -23,11 +23,19 @@ const PINNED: Dictionary = {
 	"xvfb": "2:21.1.12-1ubuntu1.9",
 }
 
+## The private temp dirs made by `_private_dir()`, removed after each test.
+var _dirs: PackedStringArray = PackedStringArray()
+
 
 func after_test() -> void:
 	for file: String in [VERSIONS, "user://prerender_manifest.tres"]:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(file)
+	for dir: String in _dirs:
+		for file: String in DirAccess.get_files_at(dir):
+			DirAccess.remove_absolute(dir.path_join(file))
+		DirAccess.remove_absolute(dir)
+	_dirs.clear()
 
 
 ## Runs `--preflight` against `listing` (name -> version); `tools` is PRERENDER_TOOLS.
@@ -159,3 +167,76 @@ func _check(stamp: String) -> Dictionary:
 		)
 	)
 	return {"code": code, "text": "".join(output)}
+
+
+## Runs the script past the preflight (the pinned fixture listing) with `args`; `env` adds
+## NAME=VALUE pairs. The listing is written to a private temp dir of this run.
+func _cli(args: Array[String], env: Array[String] = []) -> Dictionary:
+	var listing_path: String = _private_dir().path_join("versions.txt")
+	var listing: FileAccess = FileAccess.open(listing_path, FileAccess.WRITE)
+	for name: String in PINNED:
+		listing.store_line("%s %s" % [name, PINNED[name]])
+	listing = null
+	var full: PackedStringArray = [
+		"PRERENDER_VERSIONS_FILE=" + ProjectSettings.globalize_path(listing_path),
+		"PRERENDER_TOOLS=bash",
+		"PRERENDER_SKIP_IMPORT=1",
+	]
+	full.append_array(env)
+	full.append_array(["bash", ProjectSettings.globalize_path(SCRIPT)])
+	full.append_array(args)
+	var output: Array = []
+	var code: int = OS.execute("env", full, output, true)
+	return {"code": code, "text": "".join(output)}
+
+
+## A fresh directory under user:// for this run only, removed after the test.
+func _private_dir() -> String:
+	var dir: String = (
+		"user://prerender_cli_%d_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec(), _dirs.size()]
+	)
+	DirAccess.make_dir_recursive_absolute(dir)
+	_dirs.append(dir)
+	return dir
+
+
+func test_kit_out_without_a_value_is_a_usage_error_and_bakes_nothing() -> void:
+	var cases: Array[Array] = [
+		["--kit", "--out"],
+		["--kit", "--out", ""],
+		["--kit", "--out", "--model", "res://x_detail.tres"],
+	]
+	for case_args: Array in cases:
+		var args: Array[String] = []
+		args.assign(case_args)
+		var run: Dictionary = _cli(args)
+		assert_int(run.code).is_equal(2)
+		assert_str(run.text).contains("prerender: --out needs a value").contains("Nothing")
+		assert_str(run.text).not_contains("bake_").not_contains("FAILED")
+
+
+func test_a_value_flag_at_the_end_is_named_too() -> void:
+	for flag: String in ["--model", "--exposure", "--publish"]:
+		var run: Dictionary = _cli(["--kit", flag] as Array[String])
+		assert_int(run.code).is_equal(2)
+		assert_str(run.text).contains("prerender: %s needs a value" % flag)
+
+
+func test_kit_refuses_a_sheet_because_a_piece_has_only_its_model_as_source() -> void:
+	var out: String = ProjectSettings.globalize_path(_private_dir())
+	var run: Dictionary = _cli(
+		["--kit", "--sheet", "res://some_sheet.tres", "--out", out] as Array[String]
+	)
+	assert_int(run.code).is_equal(2)
+	assert_str(run.text).contains("--sheet does not apply to --kit")
+	assert_str(run.text).not_contains("bake_").not_contains("FAILED")
+
+
+func test_an_empty_terrain_dir_exits_2_and_names_the_directory() -> void:
+	var empty: String = ProjectSettings.globalize_path(_private_dir())
+	var out: String = ProjectSettings.globalize_path(_private_dir())
+	var run: Dictionary = _cli(
+		["--kit", "--out", out] as Array[String], ["PRERENDER_TERRAIN_DIR=" + empty]
+	)
+	assert_int(run.code).is_equal(2)
+	assert_str(run.text).contains("no terrain model (*_detail.tres) in '%s'" % empty)

@@ -104,3 +104,72 @@ func test_a_minimum_top_leaves_out_what_lies_on_the_ground() -> void:
 	model.build(&"flat", tall, 0.02)
 	assert_int(all.triangles).is_greater(tall.triangles)
 	assert_int(tall.triangles).is_equal(all.triangles - 2)
+
+
+## The highest vertex z of `piece` as `build` emits it, every copy included (the batches hold
+## Godot's frame, `BakeMesh.to_godot`: the grid's z is their y).
+func _mesh_top(piece: DetailPart) -> float:
+	var model: DetailModel = _quad_model()
+	piece.part = &"probe"
+	piece.material = &"steel"
+	model.parts = [piece]
+	var mesh: BakeMesh = BakeMesh.new(&"top_probe")
+	model.build(&"probe", mesh)
+	var high: float = -INF
+	for v: Vector3 in mesh.batches[&"steel"].vertices:
+		high = maxf(high, v.y)
+	return high
+
+
+func test_top_counts_a_tilted_cylinder_and_cone_by_their_end_discs() -> void:
+	var lying: DetailPart = DetailPart.new()
+	lying.shape = &"cylinder"
+	lying.a = Vector3(0.0, 0.0, 0.01)
+	lying.b = Vector3(0.5, 0.0, 0.01)
+	lying.radius = 0.05
+	lying.bevel = 0.0
+	assert_float(lying.top()).is_equal_approx(0.06, 0.0001)
+	assert_float(lying.top()).is_greater_equal(_mesh_top(lying) - 0.0001)
+	var tilted: DetailPart = lying.duplicate()
+	tilted.b = Vector3(0.3, 0.1, 0.4)
+	tilted.radius2 = 0.02
+	tilted.segs = 64
+	assert_float(tilted.top()).is_equal_approx(_mesh_top(tilted), 0.002)
+	var upright: DetailPart = lying.duplicate()
+	upright.b = Vector3(0.0, 0.0, 0.2)
+	assert_float(upright.top()).is_equal_approx(0.2, 0.0001)
+
+
+func test_top_counts_a_tilted_torus_by_its_ring() -> void:
+	var ring: DetailPart = DetailPart.new()
+	ring.shape = &"torus"
+	ring.a = Vector3(0.0, 0.0, 0.0)
+	ring.b = Vector3(1.0, 0.0, 0.0)  # standing on edge
+	ring.radius = 0.2
+	ring.radius2 = 0.03
+	ring.segs = 64
+	ring.sides = 16
+	assert_float(ring.top()).is_equal_approx(0.23, 0.0001)
+	assert_float(ring.top()).is_equal_approx(_mesh_top(ring), 0.002)
+	var flat: DetailPart = ring.duplicate()
+	flat.b = Vector3(0.0, 0.0, 1.0)
+	assert_float(flat.top()).is_equal_approx(0.03, 0.0001)
+
+
+func test_top_counts_the_highest_copy_of_a_repeat_and_its_jitter() -> void:
+	var stack: DetailPart = DetailPart.new()
+	stack.shape = &"box"
+	stack.a = Vector3(0.0, 0.0, 0.0)
+	stack.size = Vector3(0.1, 0.1, 0.02)
+	stack.bevel = 0.0
+	stack.count = 4
+	stack.step = Vector3(0.0, 0.0, 0.05)
+	assert_float(stack.top()).is_equal_approx(0.01 + 0.15, 0.0001)
+	assert_float(stack.top()).is_equal_approx(_mesh_top(stack), 0.0001)
+	stack.jitter = 0.4
+	assert_float(stack.top()).is_equal_approx(0.16 + 0.01, 0.0001)
+	assert_float(stack.top()).is_greater_equal(_mesh_top(stack) - 0.0001)
+	var down: DetailPart = stack.duplicate()
+	down.step = Vector3(0.0, 0.0, -0.05)
+	down.jitter = 0.0
+	assert_float(down.top()).is_equal_approx(0.01, 0.0001)

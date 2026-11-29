@@ -57,8 +57,15 @@ const SHAPES: Array[StringName] = [
 @export_range(0.0, 1.0) var jitter: float = 0.0
 
 
-## The highest z the piece reaches, tiles, so a shadow can skip what lies flat on the ground.
+## The highest z the piece reaches, tiles, so a shadow can skip what lies flat on the ground. With
+## `count` above 1 it is the highest copy's (`step.z` per copy, plus the most `jitter` moves one).
 func top() -> float:
+	var copies: float = maxf(step.z, 0.0) * float(count - 1) + absf(step.z) * jitter * 0.5
+	return _top_one() + maxf(copies, 0.0)
+
+
+## The top of one copy at `a`.
+func _top_one() -> float:
 	var above: float = 1.0
 	if shape == &"cliff":  # the crest runs from a.z + size.z to b.z + the height at b
 		var at_b: float = size.z if size.y == 0.0 else maxf(size.y, 0.0)
@@ -68,12 +75,18 @@ func top() -> float:
 			above = 0.0
 		&"box", &"bar":
 			above = size.z * 0.5
-		&"cylinder":
-			above = maxf(b.z - a.z, 0.0)
+		&"cylinder":  # an end disc rises its radius times the axis's lean from the vertical
+			var length: float = a.distance_to(b)
+			var lean: float = (
+				0.0 if length < 1e-6 else sqrt(maxf(1.0 - pow((b.z - a.z) / length, 2), 0.0))
+			)
+			var end_r: float = radius2 if radius2 >= 0.0 else radius
+			return maxf(a.z + radius * lean, b.z + end_r * lean)
 		&"dome":
 			above = radius * (radius2 if radius2 > 0.0 else BakeShapes.DOME_RISE)
-		&"torus":
-			above = radius2
+		&"torus":  # the ring rises its radius times the axis's lean, the tube its own radius
+			var axis: Vector3 = b.normalized()
+			above = radius * sqrt(maxf(1.0 - axis.z * axis.z, 0.0)) + radius2
 		&"slope":
 			above = maxf(b.z, 0.0) * 0.5
 		&"tongue", &"trim":
