@@ -511,6 +511,20 @@ Settled while building the sim data; the sections above stand, these make them e
   are 255 for plateau cells until P686 gives them fog states.
 - `Relief.ramp_list` is built once per match (`WallLayer._sync`); P686 and P687 reuse it. A lifted
   rig is one with `Relief.lift_px > 0` (P687 hides its silhouette and lifts the ghost).
+### Implementation notes (P693a, 2026-11-29)
+- **Opening and closing use a 3 x 3 kernel**, so a landform left after opening is at least 3 cells
+  thick and closing fills gaps up to 2 wide. That is stricter than "at least 2 cells" in §12; the
+  shape-rule tests of P694 assert at least 3.
+- **Start placement belongs to P694** (features): it places the starts (opposite corners under the
+  transpose) and passes them to `MapDef.validate(rules, starts)`.
+- **Two players only** for now: `MapGen.problems` refuses any other count; §12 does not yet say
+  which symmetry a 3- or 4-player map would use.
+- **The transpose partner (x, y) -> (y, x) needs a square map.** Every size is square (48, 56, 64).
+- **The map seed is 31 bits:** `DetRng.create(map_seed, DetRandom.STREAM_MAPGEN)` masks it, so
+  `MapCode` (P695) caps the seed at 2^31 - 1 rather than let two codes collide.
+- **`MapGen.VERSION` covers code and preset data:** a digest test hashes the comment-free text of
+  `game/sim/mapgen/*.gd`, `MapGenPresetDef.gd` and `data/mapgen/*.tres`; any change fails until
+  the version and its pin move together.
 
 ## Consequences
 - High ground becomes a real tactic (sight, chokes at ramps), with no new number to balance at
