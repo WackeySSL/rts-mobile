@@ -309,8 +309,11 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
   the web preview are not measured.
 - **Light chroma matters:** the formula's `E_g = (E_r + E_b) / 2` assumption pushed a warm
   1 : 0.88 : 0.70 sun with a blue fill to a mean of 3.85 (over 3.5) on hull / Signal; softened
-  lights 1 : 0.93 : 0.82 give 2.31. **P644b's bake rig must keep its light colours at or below that
-  chroma**, and P644b adds real crops of a baked building to the fixtures.
+  lights 1 : 0.93 : 0.82 give 2.31 on these synthetic fixtures. Real bakes are harsher: the sky
+  ambient adds chroma too, and a milder warm sun with a blue fill still failed on them (P644b,
+  measured by s4). **Building bakes therefore use a white sun and fill at energy 0.90**, with the
+  kit's lights unchanged; P644b records the light rounds and adds real crops of baked buildings to
+  the fixtures.
 - `coverage` is a hue share (a sentinel pixel of any brightness counts 1); `opaque_count` (alpha
   byte 128 or more) is its denominator for TEAM_SHARE.
 - CI: a separate, non-required `render-tests` job runs `scripts/ci/run-render-tests.sh` under

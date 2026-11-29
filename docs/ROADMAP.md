@@ -158,6 +158,22 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   human-vs-AI playtests (Michael, 2026-11-23: AI-vs-AI Normal at 12-15 minutes is accepted; P556,
   `docs/balance/2026-11-23-p556-match-length.md`)
 
+## Phase 5b: Missions (before launch)
+Michael, 2026-11-29: ADR 0056, accepted 2026-11-29. Plan: `docs/plans/2026-11-29-missions.md`
+(rows P700-P733). It runs beside Phase 6 and ends before Phase 7.
+- [ ] Mission rules in the sim: objectives, triggers, scripted events, captives, hidden objects,
+  charges, claims, staying unseen and the convoy as data, in the state hash; a replay and a restart
+  of every mission reproduce its checkpoints under both sim implementations; no mission is resumed
+- [ ] The Missions screen with a tab per side, the briefing, the objectives in battle and the
+  mission result with the rewarded retry, in portrait and landscape at the six sizes of ADR 0015
+  §6; missions unlock in order within a chapter; stars, best times and the XP paid are saved
+- [ ] Two chapters on fixed maps, Ironward's "The Treadline" and Facet's "Still Air", six missions
+  each, no two missions of a chapter with the same main goal; each mission is cleared headless by
+  its bot and lost by its loss test; the Actions report shows every mission won by its bot on each
+  seed it runs
+- [ ] Gate: Michael plays both chapters through on his phone, upright and sideways, without help,
+  finds what to tap on the Missions screen at once, and passes the art look checks of ADR 0056 §18
+
 ## Phase 6: Monetization and Android delivery
 - [x] Poing AdMob plugin for Android, `AdService` with fake mode, caps from data (2026-11-29: P401 #477, P402 #491,
   P403 #492, P410 #479, P410b #480; with P405 #516, P407 #504 and P410c #481)

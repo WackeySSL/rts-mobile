@@ -627,6 +627,28 @@ The generator's wide and corner ramps (the amendment of 2026-11-29, R1 and R8); 
   order break ties by sector index, a half turn frame, so the search and scout routes of the two
   seats are not exact mirrors either. None of them changes a building's place.
 
+### Implementation notes (T108, 2026-11-29)
+Seat fairness on transpose maps (§8, P684's follow-up). Three tie-breaks were fixed in the world
+frame; a half turn keeps them, a transpose reverses a cross product and a ring, so each picked the
+non-mirrored option. All three changes apply only when `map_symmetry == SYM_TRANSPOSE`; half-turn
+maps, every golden, hash and `defs_hash` are unchanged.
+- **Ore scan:** `Harvest._scan` reads the cross side in the transposed frame for a point with
+  y > x (the 22 anti-diagonal points of 4032 that picked non-transposed cells now all mirror).
+- **Blocked dock or exit:** `Buildings.walks_back` (a building facing EAST or NORTH on a
+  transpose map) makes `ProductionSpawn.tile_from` walk its ring counter-clockwise.
+- **Coincident pair:** a pair on one point at y > x splits along y, lower id toward -y
+  (`Separation.gd` and the native `separation.cpp`, which reads `World.map_symmetry` through the
+  checked table: SEPARATION's list 21 → 22 names, the table 115 → 116; a later port row pinning
+  those counts bumps them too).
+- **Not fixed (seat noise, not bias):** cadences keyed to the row id (`(tick + id) % period` in
+  Harvest retry, ore, unload, resume and Movement's line check: the seats' harvesters differ by 2
+  ids, so mirror tests neutralise those cadences); the flow-field queue serves the lowest request
+  first (seat 2's field lands about a tick later: 9375 vs 9100 at (17,46)); `Repair._spread`,
+  `Carry`'s unload ring, `AiSearch`/`AiIntel` sector ties and Dijkstra neighbour order on equal
+  costs; `Harvest._choose` breaks equidistant refineries by lowest id.
+- **`World.map_symmetry` is not hashed** but now steers the scan, the ring walk and the kernel:
+  every world loader (the generator, P695's map code) must carry it.
+
 ### Implementation notes (P682, 2026-11-29)
 Settled while building the sight rule; §4 stands, these make it exact.
 - **Where the facts live.** `FogGrid` has no map, so it keeps its own copy of the facts the stamp
@@ -734,6 +756,53 @@ unchanged.
   relief is set once per match, so a building never goes from lifted to flat within one.
 - **Left to P687b:** collapse effects and craters on high ground (`BuildingCollapse` places them at
   the node's sort point), projectiles and effects, decal strips, and flyers (`AirLayer`).
+
+### Implementation notes (P687c, 2026-11-29)
+The pad of 16 (§9, split from P687). The ring stays as P687 left it, and the shadows wait for
+**P687d** (below).
+- **The selection marker's batch fix moves to the marker row.** Michael wants a new unit marker in
+  place of the selection ring (his idea: the buildings' brackets). Whichever marker he picks is
+  packed on `PAGE_SORTED` in its own row, so P687c packs no ring. Until then a lifted rig's ring
+  still draws from its own texture in the sort and breaks the batch, as the P687 notes say. A
+  measurement for the marker row: the ring (168 x 96) costs +1 row packed as a frame slot among the
+  sheets' frames, and 0 rows packed into the standard kit's band (468 rows either way, because it
+  fills a shelf the 136 px pieces leave). Its SVG is an imported texture that an export does not
+  ship raw, so a bake takes the texture's image, not the SVG text.
+- **Page fit at scale 1.0.** The cross-faction page's frames are 2756 rows (`planned_page`, the
+  committed sheets and the neutral one, the budget suite's `TODAY_CROSS`). With P689b's 768-row band
+  that is 3524, inside the 3584 budget. `tests/view/test_sorted_page_fit.gd` pins it. Nothing on
+  the page changed, and no atlas or golden hash moved.
+- **The pad.** `SORT_PAD_PX` is 16 (48 px in all on a plateau). The P687 bound of "8 px of feet under
+  its own cell's top" is gone: `test_lifted_sort` asserts that a plateau rig sorts after every top
+  it overlaps. Rig pairs at least 1000 milli of depth apart still sort exactly. A plateau rig and a
+  low rig exactly one cell nearer have equal keys, but they never overlap, because the plateau rig
+  is drawn 32 px up.
+- **The shadows (P687d's starting point).** A lifted rig's shadow is still drawn from
+  `PAGE_UNSORTED` inside the sort, so it breaks the sorted batch. A lifted building's shadow, a
+  child of its node, does too. Shadows have no frame boxes (`IsoSheetDef.has_boxes` excludes them),
+  so a sorted copy is trimmed to its alpha box. The 18 ground sheets have 240 shadow frames: 16
+  directions on vehicles, 8 on squads. Untrimmed, they take 1490 rows packed alone; trimmed, 985.
+  The cross-faction page with the shadows packed among its frames, plus a 768-row band. The
+  figures are a recount that puts today's frames at 2745 rows, against `planned_page`'s 2756, so
+  read them as about 11 rows low:
+
+  | Shadow factor | Directions | Frames | With the 768 band |
+  |---|---|---|---|
+  | none (frames today, recount) | - | 2745 | 3513 |
+  | 1.0 | 16 | 3659 | 4427 (over 4096) |
+  | 1.0 | 8 | 3205 | 3973 |
+  | 0.75 | 16 | 3252 | 4020 |
+  | 0.625 | 16 | 3109 | 3877 |
+  | 0.5 | 16 | 2988 | 3756 |
+  | 0.5 | 8 | 2881 | 3649 |
+
+  The mirror pages have about 1200 rows more room and fit in every row of the table.
+  **Recommendation:** relief maps only, part factor 0.5, all 16 directions (3756 rows, under ADR
+  0036 section 15's 3840 page-1 exception, over the 3584 budget). Shadows are soft, and a sprite is
+  sized by its texels as the damage patches are. **Fallbacks:** 0.5 with 8 directions (3649), or
+  one generic blob per size class (about +0 rows). This needs the budget exception, which is a
+  perf call: **P687d: lifted shadows on `PAGE_SORTED`, decided after P692 measures the draw calls
+  on the showcase.**
 
 ### Implementation notes (P681b, 2026-11-29)
 The sim side of the wider and corner ramps (the amendment of 2026-11-29, R1 and R3); `derive`,
