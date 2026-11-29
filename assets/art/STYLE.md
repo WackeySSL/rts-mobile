@@ -3392,6 +3392,12 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   Screened for originality: no tree, house or bridge of another game was consulted; the shapes are generic
   (faceted domes and cones, boxes, planks) built from nothing but `BakeShapes` primitives, and the sheet shows
   them beside Ironward and Facet units.
+- **Edges by neighbour** (P656g, ADR 0053; Michael, 2026-11-29). A shore's bank band takes the tone
+  of the land it meets (`water_shore_<land>_<mask>`, land grass, sand or scrub: the land's ground
+  colour times 0.86, the wet line times 0.68), the dark waterline stays. A rock patch has ragged sides
+  and rounded outer corners (`rock_edge_<land>_<mask>`): the land's own ground material laid inside the
+  rock cell, 0.04 to 0.18 tile deep and 0.08 at the cell's corners, the outer corner cut by a circle of
+  radius 0.8 tile; never more than 40 % of the cell, so rock still reads as blocked ground.
 - **Seamless.** The ground reaches 0.02 tile (about 1 texel) past each edge, never past a corner,
   so two tiles overlap and no hairline shows; its mottling repeats a whole number of times per tile
   and so runs on across the seam. A stone's or a shore's shadow is baked (the bake's sun, along +gx,
@@ -4037,3 +4043,4 @@ Renaming a unit or a unit type is a data change, not a reskin.
 | 2026-11-28 | v1.67 (P688 lens 2, art-director, no rule change): the ramp track reads as a way up from every side (tone bands, ruts, a pale top lip; texture only) and the crest rims are a darker outline of the plateau; the crest tops' tone is pinned to the flat base's |
 | 2026-11-28 | v1.68 (P688 lens 2b, art-director, no rule change): no tonal patches on the crest tops (they showed as pale diamonds on the plateau); the ramp track is a smooth gradient and broken tread marks on the camera-facing ramps |
 | 2026-11-29 | v1.69 (P689a, art-director, ADR 0055 sections 7 and 10, no rule change; nothing draws it yet): the props, standard look: 6 trees, 4 abandoned houses, 6 bridge decks and 4 piers (two axes), each in wood and stone; the prop canvas and origin contract (origin y = height - 40); `bake_kit.gd` bakes parts named `prop_*` with their shadow |
+| 2026-11-29 | v1.70g (P656g, lane s5, ADR 0053, no rule change): edges by neighbour: shores in the tone of the land they meet, rock patches with ragged sides and rounded corners (72 standard pieces) |

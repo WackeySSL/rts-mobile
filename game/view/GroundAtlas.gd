@@ -145,7 +145,12 @@ func _build_kit(kit: TerrainKitDef, ids: Array[StringName]) -> void:
 	for id: StringName in ids:
 		for kind: StringName in kit.kinds.get(id, PackedStringArray()):
 			var listed_kinds: Array[StringName] = [
-				TerrainKit.BASE, TerrainKit.BLEND, TerrainKit.SHORE, WallKit.FOAM, TerrainKit.ROAD
+				TerrainKit.BASE,
+				TerrainKit.BLEND,
+				TerrainKit.SHORE,
+				WallKit.FOAM,
+				TerrainKit.ROAD,
+				TerrainKit.EDGE
 			]
 			if not listed_kinds.has(kind):
 				continue
