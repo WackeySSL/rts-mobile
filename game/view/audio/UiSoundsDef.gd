@@ -37,5 +37,8 @@ extends Resource
 ## Command types that have a sound of their own (a building placed, a building sold), so they give
 ## no order chirp. `Command.Type` values.
 @export var silent_commands: PackedInt32Array = PackedInt32Array()
+## Command types whose order chirp gives way to a unit voice line once the order's faction has
+## lines (ADR 0057 section 9; `UnitVoices.speaks`). Until then they chirp as before.
+@export var voiced_commands: PackedInt32Array = PackedInt32Array()
 ## Voices one cue may hold at once on the Ui bus; a new one replaces its own oldest.
 @export var max_voices: int = 1

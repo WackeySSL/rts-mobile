@@ -1,8 +1,9 @@
 class_name SettingsScreen
 extends MenuScreen
-## The Settings screen (plan P526, ADR 0043 section 5): Sound and Music steps (saved, and put on
-## `AudioService` at once), Vibration (`HudPrefs`), Reduced effects (saved in `MenuPrefs`; a match
-## reads it at its start, never during one), Privacy options (only when the consent service says
+## The Settings screen (plan P526, ADR 0043 section 5): Sound, Music and Voices steps (saved, and
+## put on `AudioService` at once; Voices is the unit voice lines' bus, ADR 0057 section 9),
+## Vibration (`HudPrefs`), Reduced effects (saved in `MenuPrefs`; a match reads it at its start,
+## never during one), Privacy options (only when the consent service says
 ## they are required; the tap awaits its form), the empty `PurchaseSlot` (Phase 6's Remove ads /
 ## Restore; a VBoxContainer, not a plain Container, so it takes its child's size, and it is hidden
 ## and 0 tall while no child shows),
@@ -22,6 +23,7 @@ const LABEL_DP: Vector2 = Vector2(96.0, 0.0)
 const TITLE: String = "SETTINGS"
 const SOUND: String = "SOUND"
 const MUSIC: String = "MUSIC"
+const VOICES: String = "VOICES"
 const VIBRATION: String = "VIBRATION"
 const REDUCED: String = "REDUCED EFFECTS"
 const PRIVACY: String = "PRIVACY OPTIONS"
@@ -47,6 +49,7 @@ var purchase_slot: VBoxContainer
 var remove_rows: RemoveAdsRows
 var sound_slider: HSlider
 var music_slider: HSlider
+var voice_slider: HSlider
 var vibration_toggle: Button
 var reduced_toggle: Button
 var privacy_button: Button
@@ -69,6 +72,10 @@ func _ready() -> void:
 	)
 	music_slider = _slider(
 		MUSIC, top, music, _on_music, _chip_muted(&"Music", music, MenuPrefs.music_step)
+	)
+	var voice: int = _initial(&"Voice", MenuPrefs.voice_step)
+	voice_slider = _slider(
+		VOICES, top, voice, _on_voice, _chip_muted(&"Voice", voice, MenuPrefs.voice_step)
 	)
 	vibration_toggle = _toggle(VIBRATION, HudPrefs.haptics_enabled(), _on_vibration)
 	reduced_toggle = _toggle(REDUCED, MenuPrefs.reduced_effects(), _on_reduced)
@@ -160,7 +167,9 @@ func _default_step(bus: StringName) -> int:
 	var settings: AudioSettings = audio.get("settings") as AudioSettings if audio != null else null
 	if settings == null:
 		return _top_step()
-	return settings.default_music_step if bus == &"Music" else settings.default_sfx_step
+	if bus == &"Music":
+		return settings.default_music_step
+	return settings.default_voice_step if bus == &"Voice" else settings.default_sfx_step
 
 
 func _on_sound(value: float) -> void:
@@ -175,6 +184,13 @@ func _on_music(value: float) -> void:
 	MenuPrefs.set_music_step(int(value))
 	if audio != null:
 		audio.call("set_step", &"Music", int(value))
+
+
+func _on_voice(value: float) -> void:
+	_set_label(voice_slider, value)
+	MenuPrefs.set_voice_step(int(value))
+	if audio != null:
+		audio.call("set_voice_step", int(value))
 
 
 func _on_vibration(on: bool) -> void:
