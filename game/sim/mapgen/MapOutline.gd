@@ -62,6 +62,24 @@ const _WINDOW: Array[Vector2i] = [
 	Vector2i(-1, -1),
 	Vector2i.ZERO
 ]
+## The blobs rock growth lays, every cell of each in the 37 patterns: a 4 x 4 square without its
+## corners (no square turn), then a 2 x 2 block (the fallback; its corners are square turns).
+const _ROUND: Array[Vector2i] = [
+	Vector2i(1, 0),
+	Vector2i(2, 0),
+	Vector2i(0, 1),
+	Vector2i(1, 1),
+	Vector2i(2, 1),
+	Vector2i(3, 1),
+	Vector2i(0, 2),
+	Vector2i(1, 2),
+	Vector2i(2, 2),
+	Vector2i(3, 2),
+	Vector2i(1, 3),
+	Vector2i(2, 3)
+]
+const _SQUARE: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
+const _TRIES: int = 16  # Anchors tried per cell: 12 of the round blob, 4 of the square.
 const _BLOCKS: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i.ZERO]
 
 var size: int = 0
@@ -144,7 +162,13 @@ static func _low(bits: int) -> int:
 ## over `stair_max`, sweep after sweep until none changes (at most 8). One that cannot stays rock
 ## and is a miss (a pocket the cliffs or trees enclose). Charge: the grid once, then the canonical
 ## rock cells per sweep. Without an outline (`preset.outline` null) nothing is done.
-static func repair_pockets(r: MapGen.Result, preset: MapGenPresetDef, budget: MapBudget) -> void:
+static func repair_pockets(
+	r: MapGen.Result,
+	preset: MapGenPresetDef,
+	budget: MapBudget,
+	foot: PackedByteArray = PackedByteArray(),
+	tracked: PackedByteArray = PackedByteArray()
+) -> void:
 	var def: MapOutlineDef = preset.outline
 	var n: int = r.cols
 	if def == null or not budget.charge(n * n):
@@ -183,9 +207,186 @@ static func repair_pockets(r: MapGen.Result, preset: MapGenPresetDef, budget: Ma
 			else:
 				r.water[cell] = 0
 				r.water[other] = 0
+	if not foot.is_empty():
+		var rock_before: int = rock.count(1)
+		var woods_before: int = r.ground.count(MapFeatures.WOODS)
+		_grow(r, preset, rock, list, [foot.duplicate(), tracked.duplicate()], budget)
+		r.grown = rock.count(1) - rock_before
+		r.grown_woods = woods_before - r.ground.count(MapFeatures.WOODS)
 	for cell: int in list:
 		if rock[cell] == 1 and edge_class(rock, n, cell % n, cell / n) == &"":
 			r.outline_misses += 1
+
+
+## Grows each rock cell still outside the 37 patterns into a blob of rock, every cell of it exact
+## (`_ROUND`, else `_SQUARE`), each anchor of the shape tried in order, the first legal blob that
+## leaves fewer rock cells outside the patterns near it taken. `walks` are the foot and tracked
+## walk grids, kept up to date. Stops after `grow_sweeps` sweeps, at `grow_cells_max` cells added,
+## or when a sweep changes nothing; at most `grow_woods_permille_max` of the map's woods are
+## covered. Charge: `_TRIES` per listed cell and sweep, before it.
+static func _grow(
+	r: MapGen.Result,
+	preset: MapGenPresetDef,
+	rock: PackedByteArray,
+	list: PackedInt32Array,
+	walks: Array,
+	budget: MapBudget
+) -> void:
+	var n: int = r.cols
+	var keep: PackedByteArray = _keep_clear(r, preset)
+	var added: int = 0
+	var woods: int = r.ground.count(MapFeatures.WOODS)
+	var room: PackedInt32Array = PackedInt32Array(
+		[woods * preset.outline.grow_woods_permille_max / 1000]
+	)  # alloc-ok
+	for _sweep: int in preset.outline.grow_sweeps:
+		if not budget.charge(_TRIES * list.size()):
+			return
+		var changed: bool = false
+		for index: int in list.size():
+			var cell: int = list[index]
+			if rock[cell] == 0 or edge_class(rock, n, cell % n, cell / n) != &"":
+				continue
+			var got: int = 0
+			for shape: Array[Vector2i] in [_ROUND, _SQUARE]:  # alloc-ok
+				for anchor: Vector2i in shape:
+					if got == 0:
+						got = _grow_block(
+							r, preset, rock, keep, walks, list, room, cell, shape, anchor
+						)
+			added += got
+			changed = changed or got > 0
+			if added >= preset.outline.grow_cells_max:
+				return
+		if not changed:
+			return
+
+
+## The cells rock may not cover: within `grow_clear` of a start or an ore cell, a ramp frame cell
+## and the 4-neighbours of one (`Result.kept`).
+static func _keep_clear(r: MapGen.Result, preset: MapGenPresetDef) -> PackedByteArray:
+	var n: int = r.cols
+	var out: PackedByteArray = PackedByteArray()
+	out.resize(n * n)
+	var reach: int = preset.outline.grow_clear
+	for cell: int in n * n:
+		var held: bool = r.starts.has(cell) or r.ground[cell] == MapFeatures.ORE
+		held = held or (not r.kept.is_empty() and r.kept[cell] == 1)
+		if not held:
+			continue
+		for dy: int in range(-reach, reach + 1):
+			for dx: int in range(-reach, reach + 1):
+				var x: int = cell % n + dx
+				var y: int = cell / n + dy
+				if x >= 0 and y >= 0 and x < n and y < n:
+					out[y * n + x] = 1
+	return out
+
+
+## Tries the blob `shape` placed so that its `anchor` cell is `cell`: its cells (and their
+## partners) must each be rock already or low, dry, plain grass or woods outside `keep`, and
+## covering each keeps its walkable 4-neighbours one piece in the ring on both walk grids. Taken
+## only when it leaves fewer rock cells outside the 37 patterns near its cells. Returns the cells
+## added (0: nothing changed).
+static func _grow_block(
+	r: MapGen.Result,
+	preset: MapGenPresetDef,
+	rock: PackedByteArray,
+	keep: PackedByteArray,
+	walks: Array,
+	list: PackedInt32Array,
+	room: PackedInt32Array,
+	cell: int,
+	shape: Array[Vector2i],
+	anchor: Vector2i
+) -> int:
+	var n: int = r.cols
+	var todo: PackedInt32Array = PackedInt32Array()  # alloc-ok
+	for step: Vector2i in shape:
+		var x: int = cell % n + step.x - anchor.x
+		var y: int = cell / n + step.y - anchor.y
+		if x < 0 or y < 0 or x >= n or y >= n:
+			return 0
+		var c: int = y * n + x
+		for each: int in [c, MapSym.partner(c, n, n, preset.symmetry)]:  # alloc-ok
+			var plain: bool = r.ground[each] == MapFeatures.GRASS
+			plain = plain or r.ground[each] == MapFeatures.WOODS
+			if rock[each] == 0 and not todo.has(each):
+				if keep[each] == 1 or r.levels[each] != MapRelief.LOW or r.water[each] == 1:
+					return 0
+				if not plain:
+					return 0
+				todo.append(each)  # alloc-ok
+	if todo.is_empty():
+		return 0
+	var lost: int = 0
+	for c: int in todo:
+		lost += 1 if r.ground[c] == MapFeatures.WOODS else 0
+	if lost > room[0]:
+		return 0
+	var near: PackedInt32Array = todo.duplicate()  # alloc-ok
+	near.append(cell)  # alloc-ok
+	var before: int = _bad_rock(rock, n, near)
+	var was: PackedByteArray = PackedByteArray()  # alloc-ok
+	var done: int = 0
+	for c: int in todo:
+		var ok: bool = true
+		for grid: PackedByteArray in walks:
+			ok = ok and (grid[c] == 0 or _simple(grid, n, c % n, c / n))
+		if not ok:
+			break
+		was.append(r.ground[c])  # alloc-ok
+		r.ground[c] = MapFeatures.ROCK
+		rock[c] = 1
+		var saved: int = 0
+		for k: int in walks.size():
+			saved |= walks[k][c] << k
+			walks[k][c] = 0
+		was.append(saved)  # alloc-ok
+		done += 1
+	if done == todo.size() and _bad_rock(rock, n, near) < before:
+		for c: int in todo:
+			if c <= MapSym.partner(c, n, n, preset.symmetry):
+				list.append(c)  # alloc-ok
+		room[0] -= lost
+		return todo.size()
+	for i: int in done:
+		var back: int = todo[i]
+		r.ground[back] = was[2 * i]
+		rock[back] = 0
+		for k: int in walks.size():
+			walks[k][back] = (was[2 * i + 1] >> k) & 1
+	return 0
+
+
+## Rock cells in the 3 x 3 windows of `cells` that are outside the 37 patterns.
+static func _bad_rock(rock: PackedByteArray, n: int, cells: PackedInt32Array) -> int:
+	var total: int = 0
+	for cell: int in cells:
+		for step: Vector2i in _WINDOW:
+			var x: int = cell % n + step.x
+			var y: int = cell / n + step.y
+			if x >= 0 and y >= 0 and x < n and y < n and rock[y * n + x] == 1:
+				total += 1 if edge_class(rock, n, x, y) == &"" else 0
+	return total
+
+
+## Whether the walkable 4-neighbours of (x, y) stay one piece in its ring without it.
+static func _simple(grid: PackedByteArray, n: int, x: int, y: int) -> bool:
+	var evens: int = 0
+	var links: int = 0
+	for i: int in range(0, 8, 2):
+		var here: bool = _walks(grid, n, x + _RING[i].x, y + _RING[i].y)
+		var next: Vector2i = _RING[(i + 2) % 8]
+		var between: Vector2i = _RING[i + 1]
+		evens += 1 if here else 0
+		if here and _walks(grid, n, x + between.x, y + between.y):
+			links += 1 if _walks(grid, n, x + next.x, y + next.y) else 0
+	return evens - links <= 1 or evens == 4 and links == 4
+
+
+static func _walks(grid: PackedByteArray, n: int, x: int, y: int) -> bool:
+	return x >= 0 and y >= 0 and x < n and y < n and grid[y * n + x] == 1
 
 
 ## Whether every class cell in the 3 x 3 window of `cell` is in the 37 patterns and on no run

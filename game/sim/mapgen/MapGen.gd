@@ -7,7 +7,7 @@ extends RefCounted
 
 ## Moves with every change to the output: the generator code and the preset data together (the
 ## digest test in tests/sim/mapgen pins both). An app generates only its own version.
-const VERSION: int = 6
+const VERSION: int = 7
 
 const REFUSE_VERSION: String = "made with another version of the game"
 
@@ -31,6 +31,9 @@ class Result:
 	## the outline defects it could not fix (a look defect, never a refusal).
 	var kept: PackedByteArray = PackedByteArray()
 	var outline_misses: int = 0
+	## Rock pocket growth (follow-up b): cells of rock added, and the woods cells among them.
+	var grown: int = 0
+	var grown_woods: int = 0
 	## Cell visits charged, a pure function of the spec.
 	var visits: int = 0
 	## The features (P694): the ground symbol of each cell (ASCII of the standard terrain), the ore
