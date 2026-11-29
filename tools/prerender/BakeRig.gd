@@ -12,6 +12,17 @@ extends Node
 const SUN_LEAN: float = 0.25
 const FILL_DIRECTION: Vector3 = Vector3(0.1, 1.0, 0.45)  ## Grid frame, towards the fill.
 const CAMERA_DISTANCE: float = 30.0
+## The lights of the terrain kit and the units: a warm sun and a cool fill.
+const SUN_COLOUR: Color = Color(1.0, 0.96, 0.88)
+const FILL_COLOUR: Color = Color(0.78, 0.86, 1.0)
+const SUN_ENERGY: float = 0.95
+## A building's lights (plan row P644b): a neutral sun and fill, the sun at 0.90. The team recolour
+## (ADR 0053 section 4) reads the key's share from the paint's own chroma, so tinted light leaves
+## Signal under-shifted in the shades: on the real bakes the warm pair gave a mean error of 3.9 to
+## 5.4 against the bound of 3.5, the neutral pair 2.3 to 3.3 (ADR 0053's P644b note). The lower
+## energy keeps a lit sentinel face below clipping under the whiter sun. Do not warm them back up.
+const BUILDING_LIGHT: Color = Color.WHITE
+const BUILDING_SUN_ENERGY: float = 0.90
 
 var viewport: SubViewport
 var camera: Camera3D
@@ -63,7 +74,14 @@ static func seat(px: Vector2) -> Vector3:
 	return Vector3(across, -px.y / ArtRender.Z_PX, -across)
 
 
-func setup(ssao: bool = true, sun_energy: float = 0.95) -> void:
+## Builds the viewport, the lights and the camera. A building passes `BUILDING_LIGHT` for both
+## lights and `BUILDING_SUN_ENERGY`; the kit and the units keep the defaults.
+func setup(
+	ssao: bool = true,
+	sun_energy: float = SUN_ENERGY,
+	sun_colour: Color = SUN_COLOUR,
+	fill_colour: Color = FILL_COLOUR
+) -> void:
 	viewport = SubViewport.new()
 	viewport.own_world_3d = true
 	viewport.transparent_bg = true
@@ -73,15 +91,13 @@ func setup(ssao: bool = true, sun_energy: float = 0.95) -> void:
 	var world: WorldEnvironment = WorldEnvironment.new()
 	world.environment = _environment(ssao)
 	viewport.add_child(world)
-	var sun: DirectionalLight3D = _light(
-		BakeMesh.to_godot(sun_grid()), sun_energy, Color(1.0, 0.96, 0.88)
-	)
+	var sun: DirectionalLight3D = _light(BakeMesh.to_godot(sun_grid()), sun_energy, sun_colour)
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.02
 	sun.shadow_normal_bias = 1.0
 	sun.directional_shadow_max_distance = 40.0
 	sun.light_angular_distance = 1.2
-	_light(BakeMesh.to_godot(FILL_DIRECTION.normalized()), 0.35, Color(0.78, 0.86, 1.0))
+	_light(BakeMesh.to_godot(FILL_DIRECTION.normalized()), 0.35, fill_colour)
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.near = 0.05
