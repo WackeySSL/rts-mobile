@@ -93,9 +93,9 @@ static func _read_counts(value: Variant, warn: Callable) -> Dictionary:
 	return counts
 
 
-## Counts a finished skirmish. An abandoned, unknown or lesson summary changes nothing; a draw or
-## surrender is finished, not won. An empty id (unknown) skips its grid or faction cell silently, a
-## refused one with a warning; the counters still count.
+## Counts a finished skirmish. An abandoned, unknown, lesson or mission summary changes nothing; a
+## draw or surrender is finished, not won. An empty id (unknown) skips its grid or faction cell
+## silently, a refused one with a warning; the counters still count.
 func record(summary: MatchSummary, warn: Callable) -> void:
 	var counted: Array[StringName] = [
 		MatchSummary.OUTCOME_WIN,
@@ -103,7 +103,8 @@ func record(summary: MatchSummary, warn: Callable) -> void:
 		MatchSummary.OUTCOME_DRAW,
 		MatchSummary.OUTCOME_SURRENDER
 	]
-	if summary.lesson_id != &"" or not counted.has(summary.outcome):
+	var other: bool = summary.lesson_id != &"" or summary.mission_id != &""
+	if other or not counted.has(summary.outcome):
 		return
 	var ticks: int = clampi(summary.ticks, 0, MatchSetup.LIMIT)
 	finished = mini(finished + 1, MatchSetup.LIMIT)
