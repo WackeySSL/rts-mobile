@@ -62,7 +62,9 @@ func build(variation: StringName) -> void:
 	main = BoxContainer.new()
 	main.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(main)
-	scroll = TouchScroll.new()
+	var prompt_scroll: TouchScroll = TouchScroll.new()
+	prompt_scroll.above_modals = true  # The card is drawn above every modal, whatever the tree order.
+	scroll = prompt_scroll
 	scroll.name = "PromptScroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER  # A drag scrolls.
