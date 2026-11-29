@@ -299,6 +299,7 @@ func _plan() -> void:
 	var cur_y: PackedInt32Array = snap.pos_y
 	var geometry: PackedFloat32Array = _geometry
 	var colors: PackedColorArray = _colors
+	var field: ReliefField = unit_layer.world_sort.relief  # A bar rides its unit up a plateau.
 	for row: int in count:
 		var hit: int = unit_layer.hit_time_ms(row)
 		var selected: bool = (
@@ -332,6 +333,8 @@ func _plan() -> void:
 			IsoProjection.ground_to_px(cur_x[row], cur_y[row]), alpha
 		)
 		var left: float = place.x - 0.5 * width * unit
+		if not field.flat() and not WorldSort.is_flyer(snap, type):
+			place.y -= field.lift_between(prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha)
 		var lift: float = (
 			building_layer.bar_lift_px(row)
 			if building
@@ -459,6 +462,7 @@ func _put_glyph(snap: MatchSnapshot, row: int, rise: float, stack: bool = false)
 	if _glyph_at.size() < _glyphs * 2 + 2:
 		_glyph_at.resize(_glyph_at.size() + 16)
 	var place: Vector2 = IsoProjection.ground_to_px(snap.pos_x[row], snap.pos_y[row])
+	place.y -= unit_layer.world_sort.relief.lift_at(snap.pos_x[row], snap.pos_y[row])
 	var left: float = place.x - 0.5 * _glyph_side
 	var top: float = place.y - building_layer.bar_lift_px(row) - rise
 	if stack and _marked[row] == 1:  # Another glyph of this very building stands there.
