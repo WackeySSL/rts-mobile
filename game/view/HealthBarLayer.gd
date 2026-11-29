@@ -37,6 +37,14 @@ extends Node2D
 ## at the same place, one glyph higher where another glyph holds it. Only the local player's: an
 ## enemy building's switch is never read, so it shows no wrench.
 ##
+## An own selected aircraft whose type has a shot cap (`type_ammo` above 0, a bomber) wears its
+## ammo pips (UF1) in a row over its bar: one PIP_DP square for each shot of its cap (`type_ammo`
+## plus the owner's `mod_ammo`, as `Air` counts it), a filled one for each shot left and a bare
+## track for each one used, so a bomber that rearms on its pad fills them up one by one. An
+## enemy's are never shown, and neither are the pips of a fighter (no cap). The pips are planned
+## after the frames, two rects each (the dark edge, then the inside) from `pip_first_rect()` on;
+## `pip_count`, `pip_rect` and `pip_full` read them.
+##
 ## A bar is sized in dp, so it looks the same at every zoom: world px per dp is the base px per dp
 ## over the camera zoom. It is centred on its unit's projected ground point (`IsoProjection`, ADR
 ## 0023 section 1), and its bottom edge is l x zoom + 1 dp above that point on the screen, l the
@@ -71,6 +79,9 @@ const LOW_GLYPH: Texture2D = preload("res://assets/art/svg/icons/glyph_low_power
 const MEND_GLYPH: Texture2D = preload("res://assets/art/svg/icons/glyph_repair_map.svg")
 const GLYPH_DP: int = 32
 const GLYPH_GAP_DP: int = 1
+const PIP_DP: int = 5  ## An ammo pip's outer side, with the edge (UF1).
+const PIP_GAP_DP: int = 2  ## Between two pips, and between the pips' row and the bar.
+const MAX_PIPS: int = 8  ## A cap above this shows this many pips, so the row stays near the bar.
 
 @export var runner: MatchRunner
 @export var air_layer: AirLayer  ## Gives a selected flyer's ring and the height of its bar.
@@ -87,6 +98,8 @@ const GLYPH_GAP_DP: int = 1
 ## The low-power map glyph's tint (STYLE.md's tint table; the gallery's `GLYPH_TINTS` has it too).
 @export var low_power_color: Color = Color("FF8A1F")
 @export var mend_color: Color = Color("30A46C")  ## The wrench's tint (the gallery's table too).
+@export var pip_color: Color = Color("FFFFFF")  ## A shot left: neither health's nor cargo's colour.
+@export var pip_track_color: Color = Color("3A434D")  ## A shot used: the cargo bar's bare track.
 
 var _dp_px: float = 1.0  ## Base px per dp, read when the window changes.
 ## Rect `i` of the frame: x, y, width and height in world px at 4i, and its colour. `_bars` holds
@@ -109,6 +122,11 @@ var _marked: PackedByteArray = PackedByteArray()  ## 1 for a row that holds a gl
 var _power_glyphs: int = 0  ## The glyphs before the wrenches, which come last.
 var _glyph_side: float = 0.0  ## World px, the same for every glyph of the frame.
 var _drawn_glyphs: int = 0
+var _pip_at: PackedFloat32Array = PackedFloat32Array()  ## Top-left x, y of pip `i` at 2i.
+var _pip_full: PackedByteArray = PackedByteArray()  ## 1 for a shot left.
+var _pips: int = 0
+var _pip_side: float = 0.0  ## World px, the same for every pip of the frame.
+var _pip_first: int = 0  ## The first rect of the pips, which follow the frames' last.
 ## The shapes, own and enemy for each class (index class + enemy x CLASS_WIDTH_DP.size()), made
 ## once: their rects (SHAPE_STRIDE ints each), the rect count and the width in dp.
 var _shapes: Array[PackedInt32Array] = []
@@ -133,7 +151,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var had_rects: bool = _rects > 0 or _glyphs > 0
 	_plan()
-	if had_rects or _rects > 0 or _glyphs > 0:
+	if had_rects or _rects > 0 or _glyphs > 0:  # Pips come only with a bar.
 		queue_redraw()
 
 
@@ -190,6 +208,34 @@ func glyph_tint(index: int) -> Color:
 
 func glyph_rect(index: int) -> Rect2:
 	return Rect2(_glyph_at[index * 2], _glyph_at[index * 2 + 1], _glyph_side, _glyph_side)
+
+
+## The ammo pips planned for the last frame (UF1), the plan's index of their first rect, pip
+## `index`'s square in world px and whether it is a shot left.
+func pip_count() -> int:
+	return _pips
+
+
+func pip_first_rect() -> int:
+	return _pip_first
+
+
+func pip_rect(index: int) -> Rect2:
+	return Rect2(_pip_at[index * 2], _pip_at[index * 2 + 1], _pip_side, _pip_side)
+
+
+func pip_full(index: int) -> bool:
+	return _pip_full[index] == 1
+
+
+## The shot cap of row `row` of `snap`: its type's `type_ammo` plus the owner's `mod_ammo` (as
+## `Air` counts it), 0 for a type without a cap.
+static func ammo_cap(snap: MatchSnapshot, row: int) -> int:
+	var type: int = snap.type_index[row]
+	var cap: int = snap.type_ammo[type] if type < snap.type_ammo.size() else 0
+	if cap <= 0:
+		return 0
+	return cap + Upgrades.pick(snap.mod_ammo, snap.type_ids.size(), snap.owner[row], type, 0)
 
 
 func bar_count() -> int:
@@ -266,6 +312,7 @@ func _plan() -> void:
 	_bar_count = 0
 	_frames = 0
 	_glyphs = 0
+	_pips = 0
 	var snap: MatchSnapshot = runner.snapshot if runner != null else null
 	if snap == null or unit_layer == null or unit_layer.camera == null:
 		return
@@ -345,6 +392,9 @@ func _plan() -> void:
 			)
 		)
 		var top: float = place.y - lift - (GAP_DP + HEIGHT_DP) * unit
+		if owners[row] == local_player and air_layer != null:
+			if air_layer.is_ringed(snap.unit_id[row]):
+				_plan_pips(snap, row, place.x, top, unit)
 		_bars[_bar_count] = row
 		_bar_first[_bar_count] = _rects
 		_bar_count += 1
@@ -366,7 +416,45 @@ func _plan() -> void:
 			_rects += 1
 	_bar_first[_bar_count] = _rects
 	_plan_frames(snap, chosen, unit, local_player)
+	_put_pips(unit)
 	_plan_glyphs(snap, unit, local_player)
+
+
+## Plans the ammo pips of selected aircraft row `row` of `snap`, centred on `centre_x` in a row
+## whose bottom edge stands PIP_GAP_DP over `bar_top`. None for a type without a cap.
+@warning_ignore("integer_division")
+func _plan_pips(
+	snap: MatchSnapshot, row: int, centre_x: float, bar_top: float, unit: float
+) -> void:
+	var cap: int = mini(ammo_cap(snap, row), MAX_PIPS)
+	if cap <= 0:
+		return
+	var left: int = clampi(snap.ammo[row] if row < snap.ammo.size() else 0, 0, cap)
+	if _pip_full.size() < _pips + cap:
+		_pip_full.resize(_pips + cap + MAX_PIPS)
+		_pip_at.resize(_pip_full.size() * 2)
+	_pip_side = PIP_DP * unit
+	var width: int = cap * PIP_DP + (cap - 1) * PIP_GAP_DP
+	var x: float = centre_x - 0.5 * width * unit
+	var y: float = bar_top - (PIP_GAP_DP + PIP_DP) * unit
+	for shot: int in cap:
+		_pip_at[_pips * 2] = x + shot * (PIP_DP + PIP_GAP_DP) * unit
+		_pip_at[_pips * 2 + 1] = y
+		_pip_full[_pips] = 1 if shot < left else 0
+		_pips += 1
+
+
+## Appends the rects of the pips `_plan_pips` placed to the plan, after the frames: each pip's dark
+## edge, then its inside, white for a shot left and the bare track for a used one.
+func _put_pips(unit: float) -> void:
+	_pip_first = _rects
+	if _colors.size() < _rects + 2 * _pips:
+		_colors.resize(_rects + 2 * _pips)
+		_geometry.resize(_colors.size() * 4)
+	for index: int in _pips:
+		var pip: Rect2 = pip_rect(index)
+		_put(pip, edge_color)
+		_put(pip.grow(-EDGE_DP * unit), pip_color if pip_full(index) else pip_track_color)
 
 
 ## Plans the glyphs: the power glyphs (`_plan_power_glyphs`), then the wrenches. `_marked` is
