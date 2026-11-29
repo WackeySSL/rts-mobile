@@ -328,3 +328,16 @@ func test_the_reduced_key_poses_arrows_lie_inside_the_hands_box() -> void:
 				. is_true()
 			)
 		_close()
+
+
+func test_a_second_no_anchor_beat_of_the_same_kind_starts_the_hand_again() -> void:
+	await _open(_profile(ScreenSizes.LANDSCAPE[0]), Lesson.beat("pan", PAN), true)
+	assert_int(_plan().kind).is_equal(TutorialBeatDef.Gesture.DRAG)
+	_hand().advance(700.0)
+	var started: int = _hand()._loop_ms
+	_mark.show_beat(Lesson.beat("pan_again", PAN))
+	await _settle()
+	assert_int(_plan().kind).is_equal(TutorialBeatDef.Gesture.DRAG)
+	# Each beat has its own step object, so the new beat's loop starts at its top (N3 (a)).
+	assert_int(_hand()._loop_ms).is_greater(started)
+	_close()
