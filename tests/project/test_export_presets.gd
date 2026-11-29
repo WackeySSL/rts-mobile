@@ -7,11 +7,13 @@ extends GdUnitTestSuite
 ## The pre-render bake inputs (ADR 0053 section 5): model data, the manifest and the bake tool.
 ## Nothing loads them at runtime, and loading the terrain models (P656c) or a building's detail
 ## model (P644b, which names tools/prerender's scripts) during an export leaks at exit.
+## ADR 0057 section 7: the voice tool (fetch inputs, raw responses, manifest) never ships either.
 const BAKE_INPUTS: String = (
 	", assets/art/models/terrain/*"
 	+ ", assets/art/prerender/*"
 	+ ", tools/prerender/*"
 	+ ", assets/art/models/*_detail.tres"
+	+ ", tools/voicegen/*"
 )
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 

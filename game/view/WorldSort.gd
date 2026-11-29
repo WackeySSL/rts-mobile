@@ -21,7 +21,9 @@ extends Node2D
 ## its spawns whose type has a sheet (the Derrick League when none has).
 ## The neutral damage sheet (ADR 0028 section 4, `IsoAtlas.NEUTRAL_SHEET`) is baked after the type
 ## sheets for every scenario once its file exists: `neutral_sheet` is it (null before), and
-## `neutral_base` the base of one of its parts for an owner, resolved once per bake.
+## `neutral_base` the base of one of its parts for an owner, resolved once per bake. The select
+## sheet of the selection mark's ticks (`IsoAtlas.MARK_SHEET`, UF2) is a second neutral sheet,
+## baked after it the same way: `mark_sheet` is it, and `neutral_base` answers for its parts too.
 ## Pre-rendered frames (ADR 0053 section 4, P644a2) are recoloured to each player's triad mid by
 ## the node's `TeamRecolourPass` (a RefCounted, not a child), synchronously inside `bake`: the
 ## readback is done before the frame that called `sync` is drawn, so no frame shows the sentinel.
@@ -63,6 +65,8 @@ var atlas: IsoAtlas = IsoAtlas.new()  ## Empty until the first `bake`.
 var recolour_pass: TeamRecolourPass = TeamRecolourPass.new()
 ## Where the neutral sheet is read from; a test points it at a crafted sheet.
 var neutral_path: String = IsoAtlas.NEUTRAL_SHEET
+## Where the select sheet is read from; a test points it elsewhere.
+var mark_path: String = IsoAtlas.MARK_SHEET
 ## Sheets baked beside the index's (a test's crafted art, as `neutral_path`); the id filter applies,
 ## and one replaces the index's sheet of its art id (P245: the shipped Torchjet has art now).
 var extra_sheets: Array[IsoSheetDef] = []
@@ -83,6 +87,7 @@ var _silhouette: ShaderMaterial = null  ## The one material of every silhouette,
 var _arts: Array[IsoPlayerArt] = []  ## Owner n is entry n - 1.
 var _muzzles: PackedFloat32Array = PackedFloat32Array()  ## Per weapon index of the match, px.
 var _neutral: IsoSheetDef  ## The neutral sheet of this bake, null when there is none.
+var _mark: IsoSheetDef  ## The select sheet of this bake, null when there is none.
 ## Part -> the base of that part of the neutral sheet for each player slot (one view per part).
 var _neutral_bases: Dictionary[StringName, PackedInt32Array] = {}
 var _key: String = ""  ## The art and players the atlas holds.
@@ -174,7 +179,10 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 	var arts: Array[IsoPlayerArt] = _player_arts(scenario, sheets)
 	# After the art-id filter and after `_player_arts`, whose faction lookup reads the type sheets.
 	var neutral: IsoSheetDef = IsoAtlas.load_neutral_sheet(neutral_path)
-	var key: String = "%s|%s|%s" % [ids.keys(), arts.map(_describe), _neutral_key(neutral)]
+	var mark: IsoSheetDef = IsoAtlas.load_neutral_sheet(mark_path)
+	var key: String = (
+		"%s|%s|%s|%s" % [ids.keys(), arts.map(_describe), _neutral_key(neutral), _neutral_key(mark)]
+	)
 	var walls: Dictionary[StringName, Image] = _wall_pieces(scenario)
 	if not walls.is_empty():
 		key += "|walls %s %d %d" % [_look_of(scenario), walls.size(), wall_shade]
@@ -189,16 +197,20 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 			baked.append(neutral)
 			if neutral_clash(ids, neutral):
 				push_error("WorldSort: a type has the neutral sheet's art id %s" % neutral.art_id)
+		if mark != null:
+			baked.append(mark)
 		atlas = IsoAtlas.build(
-			baked, arts, bake_scale, false, Callable(), walls, wall_shade, recolour_player
+			baked, arts, bake_scale, false, Callable(), walls, wall_shade, _recolour_player
 		)
-		_resolve_neutral(neutral)
+		_neutral_bases.clear()
+		_neutral = _resolve_neutral(neutral)
+		_mark = _resolve_neutral(mark)
 		print(atlas.report())  # `atlas_bake_ms` for the log of CI and the web preview's console.
 	return atlas
 
 
 ## `strip` (player `player`'s keyed PNG frames, `IsoAtlas`) in the player's triad mid.
-func recolour_player(strip: Image, player: int) -> Image:
+func _recolour_player(strip: Image, player: int) -> Image:
 	return recolour_pass.recolour(strip, Color(_arts[player].triad[1]))
 
 
@@ -225,6 +237,11 @@ func neutral_base(part: StringName, owner_id: int) -> int:
 ## The neutral sheet of this bake, null while its file does not exist (P160).
 func neutral_sheet() -> IsoSheetDef:
 	return _neutral
+
+
+## The select sheet of this bake (the selection mark's ticks, UF2), null while it is not baked.
+func mark_sheet() -> IsoSheetDef:
+	return _mark
 
 
 ## The sheet of art id `art_id` in the atlas, null for a type without one.
@@ -350,11 +367,9 @@ func show_base(sprite: Sprite2D, base_index: int, frame: int) -> void:
 
 ## Resolves every base of the neutral sheet for every player slot (the only place it builds keys),
 ## and reports a frame that cannot work: one with a key colour (it would not be shared).
-func _resolve_neutral(neutral: IsoSheetDef) -> void:
-	_neutral = neutral
-	_neutral_bases.clear()
+func _resolve_neutral(neutral: IsoSheetDef) -> IsoSheetDef:
 	if neutral == null or _arts.is_empty():
-		return
+		return neutral
 	for part_name: String in neutral.parts:
 		var part: StringName = StringName(part_name)
 		var bases: PackedInt32Array = PackedInt32Array()
@@ -367,6 +382,7 @@ func _resolve_neutral(neutral: IsoSheetDef) -> void:
 			)
 			if has_key_colour(text, _arts):
 				push_error("WorldSort: a key colour in a neutral frame of %s" % part)
+	return neutral
 
 
 ## Whether a registered type has the art id of `neutral`, which the sheet could not tell apart.

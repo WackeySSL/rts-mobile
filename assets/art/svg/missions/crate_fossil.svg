@@ -1,0 +1,38 @@
+<!-- Ironward supply crate (ADR 0056 section 18): a mission item, lying on the ground at five quarters of its true size; the ground point is (80, 92), import scale 0.5. -->
+<!-- Silhouette: A low olive steel trunk on two dark skids, its upright edges chamfered, a wider grey steel rim round the lid, two flat grey ribs across the lid, a dark lifting bar on the front end and one small warm lamp; plain metal, no symbol and no planks. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="128" viewBox="0 0 160 128">
+  <g opacity="0.35">
+  <polygon points="75.2,77.6 125.4,102.7 101.4,114.7 51.2,89.6" fill="#000000"/>
+  <polygon points="75.2,75.2 113.6,94.4 84.8,108.8 46.4,89.6" fill="#000000" opacity="0.5"/>
+  </g>
+  <polygon points="83.6,81.8 59.6,93.8 59.6,90.9 83.6,78.9" fill="#2D302B" stroke="#1E201D" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="59.6,93.8 55.6,91.8 55.6,88.9 59.6,90.9" fill="#3B3F39" stroke="#1E201D" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="83.6,78.9 59.6,90.9 55.6,88.9 79.6,76.9" fill="#484D46" stroke="#1E201D" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="85.6,61.2 66.4,70.8 66.4,68.8 85.6,59.2" fill="#51574D" stroke="#373B34" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="66.4,70.8 63.2,69.2 63.2,67.2 66.4,68.8" fill="#6B7366" stroke="#373B34" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="85.6,59.2 66.4,68.8 63.2,67.2 82.4,57.6" fill="#828C7C" stroke="#373B34" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="104.4,92.9 87.6,101.3 87.6,86.6 104.4,78.2" fill="#5F654A" stroke="#404432" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="87.6,101.3 82,101.3 82,86.6 87.6,86.6" fill="#6E7556" stroke="#404432" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="82,101.3 55.6,88.1 55.6,73.4 82,86.6" fill="#7D8562" stroke="#404432" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="104.4,78.2 87.6,86.6 82,86.6 55.6,73.4 55.6,70.6 72.4,62.2 78,62.2 104.4,75.4" fill="#98A278" stroke="#404432" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="105.6,78.4 88,87.2 88,83.7 105.6,74.9" fill="#51574D" stroke="#373B34" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="88,87.2 81.6,87.2 81.6,83.7 88,83.7" fill="#5E655A" stroke="#373B34" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="81.6,87.2 54.4,73.6 54.4,70.1 81.6,83.7" fill="#6B7366" stroke="#373B34" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="105.6,74.9 88,83.7 81.6,83.7 54.4,70.1 54.4,66.9 72,58.1 78.4,58.1 105.6,71.7" fill="#828C7C" stroke="#373B34" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="101.6,74.5 87.2,81.7 87.2,78.8 101.6,71.6" fill="#5F654A" stroke="#404432" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="87.2,81.7 82.4,81.7 82.4,78.8 87.2,78.8" fill="#6E7556" stroke="#404432" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="82.4,81.7 58.4,69.7 58.4,66.8 82.4,78.8" fill="#7D8562" stroke="#404432" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="101.6,71.6 87.2,78.8 82.4,78.8 58.4,66.8 58.4,64.4 72.8,57.2 77.6,57.2 101.6,69.2" fill="#98A278" stroke="#404432" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="96.8,66.8 77.6,76.4 77.6,74.4 96.8,64.8" fill="#51574D" stroke="#373B34" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="77.6,76.4 74.4,74.8 74.4,72.8 77.6,74.4" fill="#6B7366" stroke="#373B34" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="96.8,64.8 77.6,74.4 74.4,72.8 93.6,63.2" fill="#828C7C" stroke="#373B34" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="104.4,92.2 80.4,104.2 80.4,101.3 104.4,89.3" fill="#2D302B" stroke="#1E201D" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="80.4,104.2 76.4,102.2 76.4,99.3 80.4,101.3" fill="#3B3F39" stroke="#1E201D" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="104.4,89.3 80.4,101.3 76.4,99.3 100.4,87.3" fill="#484D46" stroke="#1E201D" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="103.2,89 93.6,93.8 93.6,90.9 103.2,86.1" fill="#2D302B" stroke="#1E201D" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="93.6,93.8 91.2,92.6 91.2,89.7 93.6,90.9" fill="#3B3F39" stroke="#1E201D" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="103.2,86.1 93.6,90.9 91.2,89.7 100.8,84.9" fill="#484D46" stroke="#1E201D" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="92.8,87.1 88.8,89.1 88.8,87.2 92.8,85.2" fill="#C1B6A2" stroke="#837B6E" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="88.8,89.1 87.2,88.3 87.2,86.4 88.8,87.2" fill="#FFF1D6" stroke="#837B6E" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="92.8,85.2 88.8,87.2 87.2,86.4 91.2,84.4" fill="#FFFFFF" stroke="#837B6E" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

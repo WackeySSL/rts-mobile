@@ -1,11 +1,12 @@
 extends GdUnitTestSuite
 ## The relief piece tables and the band (ADR 0055 sections 9 and 10, plan P686): the pieces of a
 ## cliff cell, an interior high cell and the foam by terrain and neighbours, the origin rule, and
-## the relief band packed tallest-first within 640 rows. The kit is the standard one (P688).
+## the relief band, the props included (P689b), packed tallest-first within 768 rows. The kit is
+## the standard one (P688).
 
 const KIT: String = "res://assets/art/terrain/kit.tres"
 const SHADE: int = 140
-const BAND_ROWS_MAX: int = 640
+const BAND_ROWS_MAX: int = 768
 
 var _kit: TerrainKitDef
 
@@ -91,7 +92,7 @@ func test_the_relief_keys_are_the_kits_and_the_standard_kit_has_all_of_it() -> v
 # --- The band ---
 
 
-func test_the_band_is_packed_tallest_first_and_stays_within_640_rows() -> void:
+func test_the_band_is_packed_tallest_first_and_stays_within_768_rows() -> void:
 	var pieces: Dictionary[StringName, Image] = _layer_pieces()
 	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces, SHADE)
 	var last_height: int = 1 << 30
@@ -121,7 +122,7 @@ func test_a_band_over_the_cap_is_refused_with_no_band_at_all() -> void:
 		huge[StringName("rock/wall_top/%d" % at)] = Image.create(
 			128, 300, false, Image.FORMAT_RGBA8
 		)
-	# 80 images of 304 rows, 31 to a shelf: well over 640 rows.
+	# 80 images of 304 rows, 31 to a shelf: well over 768 rows.
 	assert_int(IsoAtlas.band_rows(IsoAtlas.wall_band(huge, SHADE))).is_greater(BAND_ROWS_MAX)
 
 
