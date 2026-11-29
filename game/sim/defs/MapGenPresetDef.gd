@@ -38,8 +38,9 @@ extends Resource
 ## between two ramps of a plateau.
 @export var ramp_two_cells: int = 120
 @export var ramp_spacing: int = 8
-## The ramp mix (ADR 0055 amendment R8). Cells climbed by every ramp and corner. P693b places the
-## narrow band; the wide band and the corner fields are used from P693c.
+## The most cells of an edge the generator straightens at a chosen corner wrap (R8, plan risk 2).
+@export var ramp_fix: int = 8
+## The ramp mix (ADR 0055 amendment R8). Cells climbed by every ramp and corner.
 @export var ramp_depth: int = 2
 ## The narrow and the wide band of a straight ramp's width, in cells.
 @export var ramp_narrow_min: int = 2
@@ -53,7 +54,7 @@ extends Resource
 ## 2 e, 4 w, 8 s.
 @export var ramp_corner_arm_min: int = 3
 @export var ramp_corner_arm_max: int = 5
-@export var ramp_corner_climbs: int = 7
+@export var ramp_corner_climbs: int = 15
 
 
 ## One text per problem, empty when the preset is usable. Runs at load time (`# alloc-ok`).
@@ -93,6 +94,7 @@ func _landform_problems() -> PackedStringArray:
 		"start_clear": Vector3i(start_clear, 0, 24),
 		"ramp_two_cells": Vector3i(ramp_two_cells, 1, 4096),
 		"ramp_spacing": Vector3i(ramp_spacing, 0, 32),
+		"ramp_fix": Vector3i(ramp_fix, 0, 24),
 		"ramp_wide_percent": Vector3i(ramp_wide_percent, 0, 100),
 		"ramp_corner_percent": Vector3i(ramp_corner_percent, 0, 100),
 		"ramp_corner_climbs": Vector3i(ramp_corner_climbs, 0, 15),
