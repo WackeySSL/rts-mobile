@@ -509,6 +509,10 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     *P656f2 (2026-11-29):* the road is 0.70 tile of asphalt on a 0.84 tile shoulder (it was 0.36
     and 0.46), the most a road can take inside its own cell; a tank (footprint radius 0.40 to 0.45
     tile) now has most of its hull on it. Michael chose this over two-cell roads. Art only.
+    **Hand-over to P694:** roads also come from code: `GroundLayer.decor` (a `LookDecorDef` built
+    in code) stands in for the look's file on any kit-drawn map, a map with no look included. The
+    generator hands its road cells and masks to the view (for example as a view-only field of the
+    generated `MapDef`, like `ground_look`) and the match scene sets `decor` before the first fill.
   - *Implementation note (P656c2a, 2026-11-29).* **A look kit** (`looks/<look>/kit.tres`) is the
     standard kit plus re-baked pieces for the look's own terrains: their bases (at most 4 each),
     the blends and shores of those terrains, and the grass and sand roads; for crags (P656c2b) also
@@ -526,10 +530,6 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     blocking terrains. The standard kit's rock and scrub are still flat sheets on every kit map
     (Kestrel Flats included) until P656c2s. `scripts/cloud/install-prerender.sh` installs the bake
     image's pins in a cloud session, read from `scripts/prerender.sh --pins` (the one copy).
-    **Hand-over to P694:** roads also come from code: `GroundLayer.decor` (a `LookDecorDef` built
-    in code) stands in for the look's file on any kit-drawn map, a map with no look included. The
-    generator hands its road cells and masks to the view (for example as a view-only field of the
-    generated `MapDef`, like `ground_look`) and the match scene sets `decor` before the first fill.
 
 **Amendment (Michael, 2026-11-28, P656d step 0: option C, "real occlusion"): raised rock walls
 in the sorted world, with silhouettes.** Michael chose option C after the step-0 study: raised
