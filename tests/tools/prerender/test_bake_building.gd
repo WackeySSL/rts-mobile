@@ -125,3 +125,27 @@ func test_the_kritisk_char_groups_are_charred_at_dmg2_only() -> void:
 		)
 	assert_int(team.call(with)).is_less(team.call(without))
 	assert_int(team.call(_built(&"vehicle_factory", &"hull"))).is_greater(team.call(without))
+
+
+## A building bakes under a neutral sun and fill, the sun at 0.90 (ADR 0053's P644b note). The team
+## recolour (section 4, P644a) reads the key's share from the paint's own chroma: under the warm sun
+## and the cool fill of the kit, Signal was left under-shifted in the shades, a mean error of 3.9 to
+## 5.4 against the bound of 3.5. Do not warm these lights back up; the kit keeps its own.
+func test_a_building_bakes_under_neutral_lights() -> void:
+	assert_object(BakeRig.BUILDING_LIGHT).is_equal(Color.WHITE)
+	assert_float(BakeRig.BUILDING_SUN_ENERGY).is_equal_approx(0.90, 0.0001)
+	assert_object(BakeRig.SUN_COLOUR).is_equal(Color(1.0, 0.96, 0.88))  # the kit's, unchanged
+	var source: String = FileAccess.get_file_as_string("res://tools/prerender/bake_model.gd")
+	assert_str(source).contains("BakeRig.BUILDING_SUN_ENERGY")
+	assert_int(source.count("BakeRig.BUILDING_LIGHT")).is_equal(2)
+	var rig: BakeRig = BakeRig.new()
+	rig.setup(false, BakeRig.BUILDING_SUN_ENERGY, BakeRig.BUILDING_LIGHT, BakeRig.BUILDING_LIGHT)
+	var lights: Array[DirectionalLight3D] = []
+	for child: Node in rig.viewport.get_children():
+		if child is DirectionalLight3D:
+			lights.append(child)
+	assert_int(lights.size()).is_equal(2)
+	for light: DirectionalLight3D in lights:
+		assert_object(light.light_color).is_equal(Color.WHITE)
+	assert_float(lights[0].light_energy).is_equal_approx(0.90, 0.0001)
+	rig.free()

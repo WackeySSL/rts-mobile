@@ -767,6 +767,32 @@ and KRITISK.**
   the body (its silhouette, so frames overlay today's canvases), the `_detail.tres` parts lie on
   them, and `dmg2` is the `ArtModel`'s own pose: hidden primitives left out, a char of 75 % or more
   built in the detail model's `char` material, and a detail part follows its pose `group`.
+- **Building lights: a neutral sun and fill, the sun at 0.90** (`BakeRig.BUILDING_LIGHT`,
+  `BUILDING_SUN_ENERGY`; the lead, 2026-11-29). P644a's twin, measured on the real bakes against a
+  re-bake with the team paint in the target colour (`RecolourStats`, section 9), failed Signal under
+  the kit's lights: the recolour left too much blue, +5 to +8 in the shades and mid-tones and about
+  0 in sunlit highlights. The formula reads the key's share w from the paint's own chroma; where the
+  blue fill and the sky dominate, w reads under 1 on pure paint, and Signal's large step down in
+  blue is left short (Kobolt hardly moves blue and passed every round). Signal's mean error, bound
+  3.5 (fringe bound 2):
+
+  | Round | Sun | Fill | Sun energy | VF hull / dmg2 | HQ hull / dmg2 | Refinery hull / dmg2 | Fringe | Result |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | The kit's lights | 1 : 0.96 : 0.88 | 0.78 : 0.86 : 1 | 0.95 | 4.68 / 3.90 | 4.50 / 5.14 | 5.12 / 5.35 | up to 18 | fails |
+  | Mild | 1 : 0.98 : 0.95 | 0.92 : 0.95 : 1 | 0.95 | 3.38 / 2.75 | 3.27 / 3.69 | 3.70 / 3.93 | 0 | fails the mean |
+  | Neutral | white | white | 0.95 | 2.84 / 2.31 | refused | refused | 0 | HQ dmg2 clips 2 sentinel pixels |
+  | **Neutral, 0.90** | white | white | 0.90 | 2.81 / 2.24 | 2.73 / 2.98 | 3.00 / 3.21 | 0 | **passes** |
+
+  - Milder warm lights still fail on real bakes, so P644a's synthetic "at or below 1 : 0.93 : 0.82"
+    is not enough for buildings. The sky ambient (procedural: a blue top, a warm horizon) is
+    unchanged in every round and carries the 2.3 to 3.3 that is left.
+  - The kit keeps its own lights and sky, so no kit re-bake. Buildings lose the slight warm sun and
+    cool fill split of the ground; Michael re-approves the look (warm and neutral shots in pairs).
+  - Every frozen same-scene band holds under the neutral lights with no albedo lift.
+  - `tests/art/test_recolour_real_bakes.gd` holds the twin on real crops (the three buildings, hull
+    and `dmg2`, Signal and Kobolt) to a mean of 3.5, p99 12, at most 0.5 % over 12, fringe 2 and no
+    clipped sentinel, tighter than section 9's p99 40 and 2 %. Worn-paint chips (metallic and grey,
+    so w reads 0) are the twin's remaining misses: at most 0.5 % of a crop, 16/255 at most.
 - **Exposure.** The post's gain stays 1.0: at 1.25 the sentinel clips. The frozen value band
   (0.45 to 0.75) is met by the neutral albedos instead (lighter than the SVG palette's mid tones,
   because the render's light, not a ramp, makes the top faces).

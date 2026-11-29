@@ -43,7 +43,15 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(_opts.out)
 	_rig = BakeRig.new()
 	root.add_child(_rig)
-	_rig.setup(not _opts.has("no-ssao"))
+	if model.art_model != "":
+		_rig.setup(
+			not _opts.has("no-ssao"),
+			BakeRig.BUILDING_SUN_ENERGY,
+			BakeRig.BUILDING_LIGHT,
+			BakeRig.BUILDING_LIGHT
+		)
+	else:
+		_rig.setup(not _opts.has("no-ssao"))
 	var made: int = await _bake(model, sheet)
 	_rig.free()
 	BakeMaterials.release()
