@@ -15,7 +15,9 @@ extends ScrollContainer
 ## Only the top screen scrolls: `_input` reaches every container in the tree, so a page under an
 ## overlay (the pause menu under Settings) would follow the same finger. A container that has a
 ## visible node of group `MODAL_GROUP` after it in the tree, other than its own ancestors, is
-## covered and takes no touch. `MenuStack` and `ModalFrame` join the group.
+## covered and takes no touch. `MenuStack` and `ModalFrame` join the group. The check runs at press
+## time only, and a container with `above_modals` set skips it (the coach card, which is drawn
+## above every modal whatever the tree order is).
 
 ## The group of the nodes that cover what is before them in the tree while they are visible.
 const MODAL_GROUP: StringName = &"touch_modal"
@@ -28,6 +30,8 @@ const FLING_START_PX_PER_S: float = 200.0
 
 ## The thresholds: `tap_slop_dp` is the drag slop (data/input_settings.tres).
 var settings: InputSettings = preload("res://data/input_settings.tres")
+## True for a container drawn above the modals (z_index), which no modal covers.
+var above_modals: bool = false
 
 var _finger: int = -1  ## The touch index being followed, -1 for none.
 var _from: Vector2
@@ -70,7 +74,12 @@ func _process(delta: float) -> void:
 func _press(touch: InputEventScreenTouch) -> void:
 	_fling = 0.0
 	set_process(false)
-	if _finger != -1 or not is_visible_in_tree() or _is_covered() or not _can_scroll():
+	if (
+		_finger != -1
+		or not is_visible_in_tree()
+		or (not above_modals and _is_covered())
+		or not _can_scroll()
+	):
 		return
 	if not get_global_rect().has_point(touch.position):
 		return

@@ -19,6 +19,7 @@ var _main: Node
 var _menu: PauseMenu
 var _state: HudState
 var _rows: int = LONG_ROWS
+var _stack: MenuStack
 
 
 func before() -> void:
@@ -84,6 +85,94 @@ func test_the_pause_frame_scrolls_on_its_own_and_again_after_settings_closes() -
 		await _swipe(under.get_global_rect().get_center())
 		assert_int(under.scroll_vertical).override_failure_message(why).is_greater(0)
 		_close_main()
+
+
+## A plain menu screen, no modal open: it scrolls (a cover check that always said yes fails here).
+func test_a_plain_menu_screen_scrolls_when_no_modal_is_open() -> void:
+	for size: Vector2i in ScreenSizes.ALL:
+		var screen: MenuScreen = await _open_stack(size)
+		await _swipe(screen.scroll.get_global_rect().get_center())
+		assert_int(screen.scroll.scroll_vertical).override_failure_message(str(size)).is_greater(0)
+		_close_stack()
+
+
+## The pause page under its open Restart question: the question covers it, so it does not scroll.
+func test_the_pause_page_does_not_scroll_under_its_confirm_dialog() -> void:
+	for size: Vector2i in ScreenSizes.ALL:
+		await _open_pause(size)
+		(_menu.find_child("RestartButton", true, false) as Button).pressed.emit()
+		await await_idle_frame()
+		await await_idle_frame()
+		var under: ScrollContainer = _pause_scroll()
+		await _swipe(under.get_global_rect().get_center())
+		assert_int(under.scroll_vertical).override_failure_message(str(size)).is_equal(0)
+		_close_main()
+
+
+## A screen under the stack's own quit question (Back at the root) does not scroll.
+func test_a_screen_does_not_scroll_under_the_stack_quit_question() -> void:
+	for size: Vector2i in ScreenSizes.ALL:
+		var screen: MenuScreen = await _open_stack(size)
+		_stack.back()
+		await await_idle_frame()
+		await await_idle_frame()
+		await _swipe(screen.scroll.get_global_rect().get_center())
+		assert_int(screen.scroll.scroll_vertical).override_failure_message(str(size)).is_equal(0)
+		_close_stack()
+
+
+## The coach card is drawn above the modals and opts out: its prompt still scrolls with a
+## ModalFrame visible that was added after it (tree order says the modal is on top).
+func test_the_coach_card_scrolls_under_a_modal_added_after_it() -> void:
+	for size: Vector2i in ScreenSizes.ALL:
+		get_window().size = size
+		await await_idle_frame()
+		var host: Control = Control.new()
+		add_child(host)
+		host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var fit: GuideCardFit = GuideCardFit.new()
+		fit.build(&"PauseCard")
+		host.add_child(fit.card)
+		fit.card.position = Vector2(40.0, 40.0)
+		fit.card.size = Vector2(360.0, 160.0)
+		fit.prompt.text = "LINE\n".repeat(80)
+		var modal: ModalFrame = ModalFrame.new()
+		host.add_child(modal)
+		modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		await await_idle_frame()
+		modal.visible = true
+		await await_idle_frame()
+		await await_idle_frame()
+		var card_scroll: ScrollContainer = fit.scroll
+		await _swipe(card_scroll.get_global_rect().get_center())
+		assert_int(card_scroll.scroll_vertical).override_failure_message(str(size)).is_greater(0)
+		remove_child(host)
+		host.free()
+		UiScale.clear_override()
+
+
+func _open_stack(size: Vector2i) -> MenuScreen:
+	get_window().size = size
+	await await_idle_frame()
+	_stack = MenuStack.new()
+	add_child(_stack)
+	_stack.slide_ms = 0
+	var screen: MenuScreen = MenuScreen.new()
+	_stack.push(screen)
+	await await_idle_frame()
+	for row: int in LONG_ROWS:
+		screen.add_button("ROW %d" % row, func() -> void: pass)
+	await await_idle_frame()
+	await await_idle_frame()
+	return screen
+
+
+func _close_stack() -> void:
+	if _stack != null and is_instance_valid(_stack):
+		remove_child(_stack)
+		_stack.free()
+		_stack = null
+	UiScale.clear_override()
 
 
 func _open_pause(size: Vector2i) -> void:
