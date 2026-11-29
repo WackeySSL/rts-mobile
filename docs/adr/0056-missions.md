@@ -871,6 +871,35 @@ Row P707 (mission meta), monetization-dev, branch `claude/p707-mission-meta`.
   (pinned by `test_ci_balance_workflow.gd`), so until it lands a push that touches
   `data/missions/` starts a balance run.
 
+### Implementation notes (P708, 2026-11-29)
+- **MatchSetup and resume (P708, not P705; lead, 2026-11-29).** `MatchSetup.mission_id` and
+  `VERSION` 2 landed with the Missions screen, because `start_mission` needs them: a version-1
+  dictionary reads as no mission, a version-2 one must carry the key. `MatchSetup.restarts_only()`
+  (a lesson or a mission) is what `ResumeStore` refuses and what keeps a seed on a restart. P705
+  builds its snapshot and summary work on this, and P695 takes the version after P705.
+- **MenuFlow.** `start_mission(def)` builds the setup from the `MissionDef` (`mission_setup`) and
+  goes through `start_match`: the mission's fixed seed, no menu start-credits bonus (the grant
+  waits for the next skirmish), counted for the ad caps and followed by the post-match
+  interstitial as a skirmish is (§16). `restart()` keeps a mission's seed. `next_mission()` is
+  P712's seam: the next mission of the chapter after a won mission, when it is open. The flow got
+  a `progression` seam (null: the autoload) so the suites score against their own save.
+- **MissionText and `data/missions/text_en.tres`** were started here (lead, 2026-11-29; P713
+  extends them): the chapter titles and hooks, the twelve mission titles of §19 and the two
+  commanders. Michael approved both chapter hooks exactly as written on 2026-11-29: "Ironward's
+  old wells have run dry. The deep fields lie beyond the Treadline, where Facet's wind parks stand.
+  Open the way." and "In one night the wind parks on the Treadline stopped turning. Find out why
+  before Ironward's drills reach the deep fields."
+- **MISSIONS stays hidden** on the main menu while no chapter has a mission (lead, 2026-11-29), so
+  the shipped game never opens an empty screen before P714; its help row is
+  `later-missions-screen` under "Not yet in the game" until then.
+- **The screen as built.** The tabs are `MenuTab` / `MenuTabOn` toggle buttons with the side's
+  emblem and two lines, the word and the progress, so a narrow phone never cuts the progress. A
+  row is a `MenuMapCard` (`On` for NEXT, `Locked`) holding a flat button over the whole row; the
+  number, the counts and the tags never wrap. Until P709 a tap on an open row starts the mission
+  (`open_mission`, the briefing's seam). The stars use `glyph_star.svg` (P729).
+- **Approved.** Michael approved the Missions screen as shown in the proof shots (branch
+  `claude/p708-proof`, fixture catalog, landscape and portrait at device scale 2) on 2026-11-29.
+
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
   sim gains one module in two steps, one hashed section, two removal marks, one event kind and one

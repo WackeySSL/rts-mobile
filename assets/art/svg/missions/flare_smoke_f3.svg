@@ -1,0 +1,55 @@
+<!-- Extraction flare, smoke frame 3 of 4 (ADR 0056 section 14): plays in a loop over flare_mark.svg; the canister top is the anchor (88, 328), import scale 0.5. -->
+<!-- Silhouette: A tall column of signal-green smoke puffs rising from a thin jet, each puff lit on its upper left and shaded on its lower right, the column leaning a little east and thinning out at the top; no flame, no flash. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="352" viewBox="0 0 176 352">
+  <path d="M83 328 L93 328 L90 302 Z" fill="#7FD08B" opacity="0.85"/>
+  <g opacity="0.12">
+  <circle cx="122.7" cy="62.5" r="55.9" fill="#3F9E52"/>
+  <circle cx="120.7" cy="60.5" r="55.9" fill="#5CC86E"/>
+  <circle cx="110.7" cy="49.3" r="43.6" fill="#7FD08B"/>
+  </g>
+  <g opacity="0.35">
+  <circle cx="122.1" cy="88.5" r="43.8" fill="#3F9E52"/>
+  <circle cx="120.1" cy="86.5" r="43.8" fill="#5CC86E"/>
+  <circle cx="112.2" cy="77.7" r="34.2" fill="#7FD08B"/>
+  </g>
+  <g opacity="0.59">
+  <circle cx="115.5" cy="114.5" r="40.4" fill="#3F9E52"/>
+  <circle cx="113.5" cy="112.5" r="40.4" fill="#5CC86E"/>
+  <circle cx="106.2" cy="104.4" r="31.5" fill="#7FD08B"/>
+  </g>
+  <g opacity="0.83">
+  <circle cx="104.4" cy="140.5" r="42.8" fill="#3F9E52"/>
+  <circle cx="102.4" cy="138.5" r="42.8" fill="#5CC86E"/>
+  <circle cx="94.7" cy="129.9" r="33.4" fill="#7FD08B"/>
+  </g>
+  <g opacity="0.92">
+  <circle cx="102" cy="166.5" r="30.9" fill="#3F9E52"/>
+  <circle cx="100" cy="164.5" r="30.9" fill="#5CC86E"/>
+  <circle cx="94.4" cy="158.3" r="24.1" fill="#7FD08B"/>
+  </g>
+  <g opacity="0.92">
+  <circle cx="103.4" cy="192.5" r="31.4" fill="#3F9E52"/>
+  <circle cx="101.4" cy="190.5" r="31.4" fill="#5CC86E"/>
+  <circle cx="95.7" cy="184.2" r="24.5" fill="#7FD08B"/>
+  </g>
+  <g opacity="0.92">
+  <circle cx="96.6" cy="218.5" r="28.6" fill="#3F9E52"/>
+  <circle cx="94.6" cy="216.5" r="28.6" fill="#5CC86E"/>
+  <circle cx="89.4" cy="210.8" r="22.3" fill="#7FD08B"/>
+  </g>
+  <g opacity="0.92">
+  <circle cx="89.7" cy="244.5" r="20.1" fill="#3F9E52"/>
+  <circle cx="87.7" cy="242.5" r="20.1" fill="#5CC86E"/>
+  <circle cx="84" cy="238.5" r="15.7" fill="#7FD08B"/>
+  </g>
+  <g opacity="0.92">
+  <circle cx="92.4" cy="270.5" r="20.6" fill="#3F9E52"/>
+  <circle cx="90.4" cy="268.5" r="20.6" fill="#5CC86E"/>
+  <circle cx="86.7" cy="264.4" r="16.1" fill="#7FD08B"/>
+  </g>
+  <g opacity="0.92">
+  <circle cx="94.4" cy="296.5" r="15" fill="#3F9E52"/>
+  <circle cx="92.4" cy="294.5" r="15" fill="#5CC86E"/>
+  <circle cx="89.7" cy="291.5" r="11.7" fill="#7FD08B"/>
+  </g>
+</svg>

@@ -1,0 +1,8 @@
+<!-- Star glyph: white and grey only, tinted at run time (a mission's stars on the Missions screen, the briefing and the result). -->
+<!-- Shape: A round white medal disc shaded on its lower right with a dark five-pointed star cut into its face, rounded at the points. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <circle cx="64" cy="64" r="56" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="4"/>
+  <path d="M104 32 A56 56 0 0 1 32 104 A48 48 0 0 0 104 32 Z" fill="#BFBFBF"/>
+  <circle cx="64" cy="64" r="56" fill="none" stroke="#4D4D4D" stroke-width="4"/>
+  <polygon points="64,29 73.4,54.1 100.1,55.3 79.2,71.9 86.3,97.7 64,83 41.7,97.7 48.8,71.9 27.9,55.3 54.6,54.1" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="6" stroke-linejoin="round"/>
+</svg>

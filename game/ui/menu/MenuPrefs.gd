@@ -1,15 +1,16 @@
 class_name MenuPrefs
 extends RefCounted
 ## The player's Settings-screen values on the device (plan P526, ADR 0042 section 1): section
-## `settings` of `SaveService`'s one save file, keys `sound_step`, `music_step` and `reduced`.
-## Vibration is `HudPrefs`' (section `hud`). Static functions only. A missing key, or one of
-## another type, means the default. `MenuFlow` reads `reduced_effects()` into the boot
-## scene's `IntroPlayer`, every `MenuStack` and, at each match start, `LifeSettings`; the volume
-## steps go through `apply_audio` once `AudioService` is up.
+## `settings` of `SaveService`'s one save file, keys `sound_step`, `music_step`, `voice_step`
+## (ADR 0057) and `reduced`. Vibration is `HudPrefs`' (section `hud`). Static functions only. A
+## missing key, or one of another type, means the default. `MenuFlow` reads `reduced_effects()`
+## into the boot scene's `IntroPlayer`, every `MenuStack` and, at each match start,
+## `LifeSettings`; the volume steps go through `apply_audio` once `AudioService` is up.
 
 const SECTION: StringName = &"settings"
 const KEY_SOUND: String = "sound_step"
 const KEY_MUSIC: String = "music_step"
+const KEY_VOICE: String = "voice_step"  ## The Voices slider: the unit voice lines (ADR 0057).
 const KEY_REDUCED: String = "reduced"
 const KEY_TIP: String = "deploy_tip"  ## The loading card's next tip (P668).
 
@@ -23,12 +24,20 @@ static func music_step(fallback: int) -> int:
 	return _step(KEY_MUSIC, fallback)
 
 
+static func voice_step(fallback: int) -> int:
+	return _step(KEY_VOICE, fallback)
+
+
 static func set_sound_step(step: int) -> Error:
 	return _write(KEY_SOUND, step)
 
 
 static func set_music_step(step: int) -> Error:
 	return _write(KEY_MUSIC, step)
+
+
+static func set_voice_step(step: int) -> Error:
+	return _write(KEY_VOICE, step)
 
 
 ## Reduced effects, default off.
@@ -57,6 +66,8 @@ static func apply_audio(audio: Node) -> void:
 		audio.call("set_sound_step", values[KEY_SOUND])
 	if values.get(KEY_MUSIC) is int:
 		audio.call("set_step", &"Music", values[KEY_MUSIC])
+	if values.get(KEY_VOICE) is int:
+		audio.call("set_voice_step", values[KEY_VOICE])
 
 
 static func _step(key: String, fallback: int) -> int:

@@ -136,6 +136,7 @@ const BUDGET_PX: int = 3584  ## 7/8 of the 4096 px page.
 ## page 2 has left 982, 2106 and 2104.
 ## P643b (the same four moved onto the gunmetal and gunsteel materials: colour only, no
 ## geometry) left every page where it was, the aircraft's two slots too (0 on all six pages).
+## UF2: 2768 + 12 (the select sheet's 14 tick frames, shared by both players: a shelf's tail);
 ## P643b: 2756 + 0; P643: 2749 + 7; P658: 2748 + 1;
 ## P641: 2744 + 4; P640: 2725 + 19; P639: 2731 - 6; P638: 2730 + 1; P280: 2628 + 102; P279: 2582
 ## + 46;
@@ -143,7 +144,8 @@ const BUDGET_PX: int = 3584  ## 7/8 of the 4096 px page.
 ## 105;
 ## P249: 2314 + 53
 ## (P245b: 2252 + 62; P239b: 2167 + 85; P306: -685).
-const TODAY_CROSS: int = 2756
+const TODAY_CROSS: int = 2768
+## UF2: 2697 + 5;
 ## P643b: 2697 + 0; P643: 2697 + 0; P658: 2697 + 0;
 ## P652: 2615 + 82; P641: 2615 + 0; P640: 2582 + 33; P639: 2582 + 0; P638: 2657 - 75;
 ## P280: 2552 + 105; P279: 2526 + 26;
@@ -151,14 +153,15 @@ const TODAY_CROSS: int = 2756
 ## + 128;
 ## P249: 2258 + 21
 ## (P245b: 2172 + 86; P239b: 2127 + 45).
-const TODAY_MIRROR_DERRICK: int = 2697
+const TODAY_MIRROR_DERRICK: int = 2702
+## UF2: 2609 + 12;
 ## P643b: 2609 + 0; P643: 2598 + 11; P658: 2596 + 2;
 ## P652: 2536 + 60; P641: 2525 + 11; P640: 2525 + 0; P639: 2598 - 73; P280: 2502 + 96;
 ## P279: 2435 + 67; P292: 2341 + 94;
 ## P291: 2266 + 75; P249: 2238 +
 ## 28
 ## (P245b: 2167 + 71; P239b: 2068 + 99).
-const TODAY_MIRROR_LUMEN: int = 2609
+const TODAY_MIRROR_LUMEN: int = 2621
 ## Page 2 (the shadows and the flyers): until P204 puts a key colour in a unit's shadow a shadow is
 ## one slot for both players. The packer fills shelves tallest first and never goes back to an
 ## earlier shelf, so a shadow added pushes shorter cells on and the trailing shelves grow. An
@@ -306,11 +309,13 @@ func test_a_set_of_frames_past_the_budget_is_seen() -> void:
 
 func test_the_pages_of_the_budget_include_the_neutral_sheet() -> void:
 	var sheets: Array[IsoSheetDef] = _page_sheets()
-	assert_int(sheets.size()).is_equal(IsoAtlas.load_sheets().size() + 1)
+	assert_int(sheets.size()).is_equal(IsoAtlas.load_sheets().size() + 2)
+	assert_str(sheets[-2].faction).is_equal(String(IsoAtlas.NEUTRAL))
 	assert_str(sheets[-1].faction).is_equal(String(IsoAtlas.NEUTRAL))
+	assert_str(sheets[-1].art_id).is_equal("select")
 	var frames: int = 0
-	for part: String in sheets[-1].parts:
-		frames += sheets[-1].frame_count(StringName(part))
+	for part: String in sheets[-2].parts:
+		frames += sheets[-2].frame_count(StringName(part))
 	assert_int(frames).is_greater_equal(8)  # scar1 x2, scar2 x2, loose x4 at least (ADR 0028).
 
 
@@ -362,11 +367,13 @@ func _page(players: Array[IsoPlayerArt], page: int = IsoAtlas.PAGE_SORTED) -> Ve
 	return IsoAtlas.planned_page(sheets, players, 1.0, reader, page)
 
 
-## The committed sheets and, last, the neutral one (the committed one, else the crafted one).
+## The committed sheets, the neutral one (the committed one, else the crafted one) and, last, the
+## select sheet of the selection mark's ticks (UF2), as `WorldSort.bake` bakes them.
 func _page_sheets() -> Array[IsoSheetDef]:
 	var sheets: Array[IsoSheetDef] = IsoAtlas.load_sheets()
 	var neutral: IsoSheetDef = IsoAtlas.load_neutral_sheet(IsoAtlas.NEUTRAL_SHEET)
 	sheets.append(neutral if neutral != null else _crafted_neutral())
+	sheets.append(IsoAtlas.load_neutral_sheet(IsoAtlas.MARK_SHEET))
 	return sheets
 
 
