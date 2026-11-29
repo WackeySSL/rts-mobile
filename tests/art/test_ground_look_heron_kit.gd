@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## The Heron Fords look's kit (plan row P656c2a, ADR 0053 section 7): `looks/heron/kit.tres` is the
-## standard kit with Heron's own grass, sand and water ground pieces (bases, blends, shores, foam)
-## and grass and sand roads, baked by `tools/prerender` from `models/terrain/looks/heron/`. Every
+## standard kit with Heron's own grass, sand and water ground pieces (bases, blends, shores, foam),
+## grass and sand roads, and rock and scrub bases with boulders and shrubs (Michael, 2026-11-29),
+## baked by `tools/prerender` from `models/terrain/looks/heron/`. Every
 ## other piece is the standard art. Its ground page stays within 512 rows, and Heron Fords draws
 ## its ground and its roads from it in the game.
 
@@ -14,8 +15,8 @@ const OWN: String = "looks/heron/heron_"
 const PAGE_ROWS: int = 512
 const GRASS_BASES: int = 4  ## ADR 0053: at most 4 variants of a terrain a look replaces.
 ## Heron's own pieces: 4 grass, 4 sand and 4 water bases, 8 sand blends, 12 shores, 4 foam pieces
-## and 6 roads each on grass and sand.
-const OWN_PIECES: int = 4 + 4 + 4 + 8 + 12 + 4 + 12
+## 6 roads each on grass and sand, and 4 rock and 4 scrub bases.
+const OWN_PIECES: int = 4 + 4 + 4 + 8 + 12 + 4 + 12 + 4 + 4
 
 
 func after_test() -> void:
@@ -35,8 +36,11 @@ func test_the_look_kit_is_the_standard_one_with_herons_own_ground_and_roads() ->
 		)
 		var parts: PackedStringArray = String(key).split("/")
 		var replaced: bool = (
-			parts[0] in ["grass", "sand", "water"]
-			and parts[1] in ["base", "blend", "shore", "foam", "road"]
+			(
+				parts[0] in ["grass", "sand", "water"]
+				and parts[1] in ["base", "blend", "shore", "foam", "road"]
+			)
+			or parts[0] in ["rock", "scrub"] and parts[1] == "base"
 		)
 		if replaced:
 			own += 1
@@ -46,10 +50,12 @@ func test_the_look_kit_is_the_standard_one_with_herons_own_ground_and_roads() ->
 			assert_str(file).override_failure_message(key).is_equal(standard.pieces[key])
 	assert_int(own).is_equal(OWN_PIECES)
 	for key: StringName in standard.pieces:
-		if not String(key).begins_with("grass/base/"):
+		if not (String(key).begins_with("grass/base/") or String(key).begins_with("rock/base/")):
 			assert_bool(look.pieces.has(key)).override_failure_message(key).is_true()
 	assert_int(look.variants_of(&"grass", &"base").size()).is_equal(GRASS_BASES)
 	assert_array(Array(look.stone_variants[&"grass/base"])).is_equal([2, 3])
+	assert_int(look.variants_of(&"rock", &"base").size()).is_equal(4)
+	assert_bool(look.stone_variants.has(&"rock/base")).is_false()  # Every rock base has boulders.
 
 
 func test_every_own_piece_is_a_flat_diamond_and_herons_tones_differ_from_the_standard() -> void:
@@ -131,3 +137,35 @@ func _mean(kit: TerrainKitDef, key: StringName) -> Color:
 				count += 1
 	sum /= maxf(1.0, float(count))
 	return Color(sum.x, sum.y, sum.z)
+
+
+## Rock and scrub read as blocked ground (Michael, 2026-11-29): every Heron rock and scrub base has
+## raised detail (boulders, shrubs) that the flat standard base has not, seen as more texels far
+## from the base's own mean tone; the water's current lines likewise.
+func test_rock_and_scrub_bases_carry_boulders_and_shrubs_and_water_its_current_lines() -> void:
+	var standard: TerrainKitDef = load(KIT) as TerrainKitDef
+	var look: TerrainKitDef = load(LOOK_KIT) as TerrainKitDef
+	for terrain: String in ["rock", "scrub", "water"]:
+		for number: int in 4:
+			var key: StringName = StringName("%s/base/%d" % [terrain, number])
+			var own: float = _detail(look, key)
+			assert_float(own).override_failure_message(key).is_greater(0.04)
+			var flat: StringName = StringName("%s/base/0" % terrain)  # A plain standard base.
+			assert_float(own).override_failure_message(key).is_greater(
+				_detail(standard, flat) * 2.0
+			)
+
+
+## The share of opaque texels more than 0.12 away (summed RGB) from the piece's mean.
+func _detail(kit: TerrainKitDef, key: StringName) -> float:
+	var image: Image = (load(kit.dir.path_join(kit.pieces[key])) as Texture2D).get_image()
+	var mean: Color = _mean(kit, key)
+	var far: int = 0
+	var count: int = 0
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			var c: Color = image.get_pixel(x, y)
+			if c.a > 0.9:
+				count += 1
+				far += int(absf(c.r - mean.r) + absf(c.g - mean.g) + absf(c.b - mean.b) > 0.12)
+	return float(far) / maxf(1.0, float(count))

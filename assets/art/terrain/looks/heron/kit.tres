@@ -1,8 +1,9 @@
 [gd_resource type="Resource" script_class="TerrainKitDef" format=3]
 
 ; The Heron Fords look's kit (P656c2a, ADR 0053 section 7): the standard kit with Heron's own grass,
-; sand and water ground pieces (bases, blends, shores, foam) and grass and sand roads under
-; looks/heron/; four grass bases (two plain, two with stones). Everything else is the standard art.
+; sand and water ground pieces (bases, blends, shores, foam), grass and sand roads, and rock and
+; scrub bases with boulders and shrubs (Michael, 2026-11-29) under looks/heron/; four bases a
+; terrain (grass: two plain, two with stones). Everything else is the standard art.
 [ext_resource type="Script" path="res://game/view/TerrainKitDef.gd" id="1_kit"]
 
 ; The terrain kit's art mapping (ADR 0053 section 7, plan row P656c): which PNG draws which terrain,
@@ -66,7 +67,7 @@ script = ExtResource("1_kit")
 terrains = PackedStringArray("grass", "sand", "scrub", "rock", "water", "ore")
 variant_counts = Dictionary[StringName, int]({
 &"grass/base": 4,
-&"rock/base": 9,
+&"rock/base": 4,
 &"rock/wall_top": 9,
 &"grass/wall_top": 2,
 &"sand/wall_top": 2,
@@ -78,12 +79,10 @@ variant_counts = Dictionary[StringName, int]({
 })
 stone_variants = Dictionary[StringName, PackedInt32Array]({
 &"grass/base": PackedInt32Array(2, 3),
-&"rock/base": PackedInt32Array(3, 4, 5, 6, 7, 8),
 &"rock/wall_top": PackedInt32Array(3, 4, 5, 6, 7, 8)
 })
 stone_permille = Dictionary[StringName, int]({
 &"grass/base": 150,
-&"rock/base": 240,
 &"rock/wall_top": 240
 })
 stone_cluster_cells = 8
@@ -142,10 +141,10 @@ pieces = Dictionary[StringName, String]({
 &"sand/road/ne_se": "looks/heron/heron_road_sand_ne_se.png",
 &"sand/road/se_sw": "looks/heron/heron_road_sand_se_sw.png",
 &"sand/road/sw_nw": "looks/heron/heron_road_sand_sw_nw.png",
-&"scrub/base/0": "scrub_base_0.png",
-&"scrub/base/1": "scrub_base_1.png",
-&"scrub/base/2": "scrub_base_2.png",
-&"scrub/base/3": "scrub_base_3.png",
+&"scrub/base/0": "looks/heron/heron_scrub_base_0.png",
+&"scrub/base/1": "looks/heron/heron_scrub_base_1.png",
+&"scrub/base/2": "looks/heron/heron_scrub_base_2.png",
+&"scrub/base/3": "looks/heron/heron_scrub_base_3.png",
 &"scrub/blend/side_ne": "scrub_blend_side_ne.png",
 &"scrub/blend/side_se": "scrub_blend_side_se.png",
 &"scrub/blend/side_sw": "scrub_blend_side_sw.png",
@@ -154,15 +153,10 @@ pieces = Dictionary[StringName, String]({
 &"scrub/blend/corner_e": "scrub_blend_corner_e.png",
 &"scrub/blend/corner_s": "scrub_blend_corner_s.png",
 &"scrub/blend/corner_w": "scrub_blend_corner_w.png",
-&"rock/base/0": "rock_base_0.png",
-&"rock/base/1": "rock_base_1.png",
-&"rock/base/2": "rock_base_2.png",
-&"rock/base/3": "rock_base_3.png",
-&"rock/base/4": "rock_base_4.png",
-&"rock/base/5": "rock_base_5.png",
-&"rock/base/6": "rock_base_6.png",
-&"rock/base/7": "rock_base_7.png",
-&"rock/base/8": "rock_base_8.png",
+&"rock/base/0": "looks/heron/heron_rock_base_0.png",
+&"rock/base/1": "looks/heron/heron_rock_base_1.png",
+&"rock/base/2": "looks/heron/heron_rock_base_2.png",
+&"rock/base/3": "looks/heron/heron_rock_base_3.png",
 &"rock/wall_top/0": "rock_wall_top_0.png",
 &"rock/wall_top/1": "rock_wall_top_1.png",
 &"rock/wall_top/2": "rock_wall_top_2.png",
