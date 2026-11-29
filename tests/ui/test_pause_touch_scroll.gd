@@ -12,6 +12,7 @@ const SWIPE_DP: float = 120.0
 const SWIPE_STEPS: int = 8
 const LONG_ROWS: int = 40
 const TALL_PX: float = 4000.0
+const STRIP_MIN_PX: float = 8.0
 
 var _window_size_before: Vector2i
 var _quit_on_go_back_before: bool = true
@@ -19,6 +20,7 @@ var _main: Node
 var _menu: PauseMenu
 var _state: HudState
 var _rows: int = LONG_ROWS
+var _real_settings: bool = false
 var _stack: MenuStack
 
 
@@ -34,6 +36,7 @@ func before_test() -> void:
 	MenuRig.begin()
 	_quit_on_go_back_before = get_tree().quit_on_go_back
 	_rows = LONG_ROWS
+	_real_settings = false
 
 
 func after_test() -> void:
@@ -85,6 +88,43 @@ func test_the_pause_frame_scrolls_on_its_own_and_again_after_settings_closes() -
 		await _swipe(under.get_global_rect().get_center())
 		assert_int(under.scroll_vertical).override_failure_message(why).is_greater(0)
 		_close_main()
+
+
+## The case a phone hits: upright, the pause page lies a little lower than the Settings page, so a
+## finger that starts in that strip is outside the Settings scroll and inside the pause scroll. It
+## must not move the pause page behind the overlay (it is seen after Back).
+func test_a_drag_in_the_strip_below_the_settings_page_leaves_the_pause_page_alone() -> void:
+	_real_settings = true
+	var tried: int = 0
+	for size: Vector2i in ScreenSizes.PORTRAIT:
+		await _open_pause(size)
+		await _open_settings()
+		var under: ScrollContainer = _pause_scroll()
+		var top_rect: Rect2 = _overlay_scroll().get_global_rect()
+		var under_rect: Rect2 = under.get_global_rect()
+		var strip: float = under_rect.end.y - top_rect.end.y
+		if (
+			strip < STRIP_MIN_PX
+			or not under_rect.has_point(
+				Vector2(under_rect.get_center().x, top_rect.end.y + strip / 2.0)
+			)
+		):
+			_close_main()
+			continue
+		var bar: VScrollBar = under.get_v_scroll_bar()
+		var parked: int = int((bar.max_value - bar.page) / 2.0)
+		if parked < 1:
+			_close_main()
+			continue
+		under.scroll_vertical = parked
+		tried += 1
+		await await_idle_frame()
+		assert_int(under.scroll_vertical).override_failure_message(str(size)).is_equal(parked)
+		await _swipe(Vector2(under_rect.get_center().x, top_rect.end.y + strip / 2.0))
+		await _close_settings()
+		assert_int(under.scroll_vertical).override_failure_message(str(size)).is_equal(parked)
+		_close_main()
+	assert_int(tried).override_failure_message("a portrait size with the strip").is_greater(0)
 
 
 ## A plain menu screen, no modal open: it scrolls (a cover check that always said yes fails here).
@@ -182,8 +222,11 @@ func _open_pause(size: Vector2i) -> void:
 	_menu = _main.get_node("Hud/PauseMenu")
 	_state = (_main.get_node("Hud/HudStateFeed") as HudStateFeed).state
 	_menu.routes = MenuRoutes.new()
-	_menu.routes.register(MenuRoutes.SETTINGS, _make_settings)
-	var filler: Control = Control.new()  # The pause page is tall enough to scroll at every size.
+	_menu.routes.register(
+		MenuRoutes.SETTINGS, SettingsScreen.new if _real_settings else _make_settings
+	)
+	var filler: Control = Control.new()
+	# The pause page is tall enough to scroll at every size.
 	filler.custom_minimum_size = Vector2(0.0, TALL_PX)
 	_menu.column.add_child(filler)
 	_state.open(HudState.Unfold.PAUSE)
