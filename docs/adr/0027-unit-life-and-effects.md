@@ -592,3 +592,18 @@ none, so it keeps its 816 rows.
 - Up to 2,400 relief `Sprite2D` nodes become canvas items. This is ADR 0055 §9's CPU lever,
   taken here for free.
 - Missions carry a content rule: register only what the mission can show.
+
+### Implementation notes (P742, 2026-11-29)
+- `IsoAtlas.wall_band(walls)` bakes the lit pieces only: the page has no `dim:` key, and
+  `wall_region(key)` has no `dim` argument. `IsoAtlas.build` lost its `wall_shade` argument too,
+  and `WorldSort`'s cache key no longer holds the shade (the atlas does not depend on it).
+- The dim state is `IsoAtlas.state_colour(dim, shade)`: white lit; dim is `(k, k, k, 1)` with
+  `k = 1 - shade / 255`, the factor `Image.adjust_bcs` applied to RGB with alpha kept. The item
+  stays untinted with no material; `WallPieces.show_region(piece, region, colour)` writes one
+  command set when the region or the colour changes and none otherwise. Nothing runs per frame.
+- `WALL_BAND_ROWS_MAX` is 640. Measured on this tree (no P688c): the relief and props band is 424
+  rows (was 764), the walls-and-ramps relief alone 280 (was 472), the kit's own order 444 (was 724),
+  and the cross-faction page 2756 + 424 = 3180 (was 3520). The plan's 454 includes P688c's pieces.
+- `tests/render/render_wall_dim.gd` draws kit pieces (and a synthetic piece with every alpha) with
+  the dim colour and with the `adjust_bcs` copy at shades 70, 140 and 200: the worst channel
+  difference is 1/255, so the filter path is not premultiplied and P742 does not stop.

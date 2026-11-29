@@ -79,9 +79,8 @@ const DAMAGE_PARTS: Array[StringName] = [&"dmg1", &"dmg2"]
 ## region moves, and drawn with no material. It is the relief band of ADR 0055 section 9 (plan
 ## P686) once the relief pieces join it: at most `WALL_BAND_ROWS_MAX` rows, packed tallest piece
 ## first (`wall_band`), so the shelves hold the fewest rows.
-const WALL_BAND_ROWS_MAX: int = 768
+const WALL_BAND_ROWS_MAX: int = 640
 const WALL_LIT: String = "lit:"
-const WALL_DIM: String = "dim:"
 
 static var _keys_built: int = 0
 
@@ -145,13 +144,12 @@ static func build(
 	bake_scale: float,
 	keep_image: bool = false,
 	reader: Callable = Callable(),
-	walls: Dictionary[StringName, Image] = {},
-	wall_shade: int = 0
+	walls: Dictionary[StringName, Image] = {}
 ) -> IsoAtlas:
 	var started: int = Time.get_ticks_usec()
 	var atlas: IsoAtlas = IsoAtlas.new()
 	var plan: Plan = _collect(sheets, players, reader if reader.is_valid() else read_text)
-	var band: Dictionary[StringName, Image] = wall_band(walls, wall_shade)
+	var band: Dictionary[StringName, Image] = wall_band(walls)
 	var rows: int = band_rows(band)
 	if rows > WALL_BAND_ROWS_MAX:
 		push_error("IsoAtlas: the wall band takes %d rows, over %d" % [rows, WALL_BAND_ROWS_MAX])
@@ -371,23 +369,18 @@ func image(page: int = PAGE_SORTED) -> Image:
 	return _pages[page].image()
 
 
-## The band of `walls` (piece key -> its image): each piece lit and dim. The dim copy is the
-## fog's black over it: each texel's RGB times `1 - shade / 255` with its alpha kept (native
-## `Image.adjust_bcs`, not a per-texel loop). A copy is made, the caller's images stay as they are.
+## The band of `walls` (piece key -> its image): each piece lit only (P742). The dim state is not
+## on the page: it is the piece's draw colour, `IsoAtlas.state_colour`, the fog's
+## black over the texel.
 ## The entries lie tallest first (height descending, then the band key), the order `RuntimeAtlas`
 ## packs them in, whatever size each piece has.
-static func wall_band(
-	walls: Dictionary[StringName, Image], shade: int
-) -> Dictionary[StringName, Image]:
+static func wall_band(walls: Dictionary[StringName, Image]) -> Dictionary[StringName, Image]:
 	var made: Dictionary[StringName, Image] = {}
 	for key: StringName in walls:
 		var image: Image = walls[key]
 		if image == null or image.is_empty():
 			continue
 		made[StringName(WALL_LIT + key)] = image
-		var dim: Image = image.duplicate()
-		dim.adjust_bcs(1.0 - clampf(shade / 255.0, 0.0, 1.0), 1.0, 1.0)
-		made[StringName(WALL_DIM + key)] = dim
 	var order: Array[StringName] = made.keys()
 	order.sort_custom(
 		func(a: StringName, b: StringName) -> bool:
@@ -410,10 +403,20 @@ static func band_rows(band: Dictionary[StringName, Image]) -> int:
 	return RuntimeAtlas.layout(cells, PAGE_MAX_PX, places).y if not cells.is_empty() else 0
 
 
-## The region of wall piece `key` (`TerrainKitDef.key`) on `PAGE_SORTED`, lit or dim; empty for a
-## piece the band does not hold.
-func wall_region(key: StringName, dim: bool) -> Rect2i:
-	return _pages[PAGE_SORTED].region(StringName((WALL_DIM if dim else WALL_LIT) + key))
+## The region of wall piece `key` (`TerrainKitDef.key`) on `PAGE_SORTED`; empty for a piece the
+## band does not hold. Lit and dim share it (the dim state is a draw colour).
+func wall_region(key: StringName) -> Rect2i:
+	return _pages[PAGE_SORTED].region(StringName(WALL_LIT + key))
+
+
+## The draw colour of a piece under the fog's explored alpha `shade` (P742): white lit; dim is
+## `(k, k, k, 1)` with `k = 1 - shade / 255`, the factor of the dim copy the band used to hold
+## (`Image.adjust_bcs`: RGB times k, alpha kept), so the filter's product matches it.
+static func state_colour(dim: bool, shade: int) -> Color:
+	if not dim:
+		return Color.WHITE
+	var k: float = 1.0 - clampf(shade / 255.0, 0.0, 1.0)
+	return Color(k, k, k, 1.0)
 
 
 ## How many rows the wall band takes on the sorted page, 0 with no walls.

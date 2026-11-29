@@ -65,7 +65,8 @@ var mark_path: String = IsoAtlas.MARK_SHEET
 var extra_sheets: Array[IsoSheetDef] = []
 ## Raised walls (ADR 0053 A5, `WallLayer`): look -> the look's wall pieces (piece key -> image), set
 ## by `WallLayer` only while its `walls_enabled` is on. Unset, no band is baked and the atlas is
-## what it was. `wall_shade` is the fog's explored alpha, which the dim copies are made with.
+## what it was. `wall_shade` is the fog's explored alpha, which the dim colour of a piece is
+## made with (P742).
 var wall_loader: Callable = Callable()
 var wall_shade: int = 140
 ## The silhouette look (`WallCover.LOOK_A`, `LOOK_B`): the shader's `look`, for the look gate.
@@ -178,7 +179,7 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 	)
 	var walls: Dictionary[StringName, Image] = _wall_pieces(scenario)
 	if not walls.is_empty():
-		key += "|walls %s %d %d" % [_look_of(scenario), walls.size(), wall_shade]
+		key += "|walls %s %d" % [_look_of(scenario), walls.size()]
 	if key != _key:
 		_key = key
 		_arts = arts
@@ -192,7 +193,7 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 				push_error("WorldSort: a type has the neutral sheet's art id %s" % neutral.art_id)
 		if mark != null:
 			baked.append(mark)
-		atlas = IsoAtlas.build(baked, arts, bake_scale, false, Callable(), walls, wall_shade)
+		atlas = IsoAtlas.build(baked, arts, bake_scale, false, Callable(), walls)
 		_neutral_bases.clear()
 		_neutral = _resolve_neutral(neutral)
 		_mark = _resolve_neutral(mark)
