@@ -56,11 +56,42 @@ func _pocket_map(preset: MapGenPresetDef) -> MapGen.Result:
 	return r
 
 
+## A `size` square map of low grass with one rock tip at (x, y) and the starts far off.
+func _blank(preset: MapGenPresetDef, size: int, x: int, y: int) -> MapGen.Result:
+	var r: MapGen.Result = MapGen.Result.new()
+	r.cols = size
+	r.rows = size
+	r.ground.resize(size * size)
+	r.ground.fill(MapFeatures.GRASS)
+	r.levels.resize(size * size)
+	r.water.resize(size * size)
+	r.starts = PackedInt32Array([(size - 2) * size + 1, size + size - 2])
+	MapSym.set_byte(r.ground, size, size, preset.symmetry, x, y, MapFeatures.ROCK)
+	return r
+
+
+## Houses everywhere except the 2 x 2 block at (11, 8) on a 24 map (and its mirror), whose cells
+## (12, 8), (11, 9) and (12, 9) are `grass` or `woods`; the tip stands at (11, 8). The only blob
+## that fits is that block.
+func _room(preset: MapGenPresetDef, woods_at: Array[Vector2i]) -> MapGen.Result:
+	var r: MapGen.Result = _blank(preset, 24, 11, 8)
+	for cell: int in 24 * 24:
+		r.ground[cell] = MapFeatures.HOUSE
+	for step: Vector2i in [Vector2i(11, 8), Vector2i(12, 8), Vector2i(11, 9), Vector2i(12, 9)]:
+		var symbol: int = MapFeatures.WOODS if woods_at.has(step) else MapFeatures.GRASS
+		if step == Vector2i(11, 8):
+			symbol = MapFeatures.ROCK
+		MapSym.set_byte(r.ground, 24, 24, preset.symmetry, step.x, step.y, symbol)
+	return r
+
+
 func _walk_of(r: MapGen.Result) -> PackedByteArray:
 	var out: PackedByteArray = PackedByteArray()
 	out.resize(r.cols * r.cols)
 	for cell: int in out.size():
-		var shut: bool = r.ground[cell] == MapFeatures.ROCK or r.ground[cell] == MapFeatures.WATER
+		var shut: bool = false
+		for symbol: int in [MapFeatures.ROCK, MapFeatures.WATER, MapFeatures.HOUSE]:
+			shut = shut or r.ground[cell] == symbol
 		out[cell] = 0 if shut else 1
 	return out
 
@@ -81,10 +112,24 @@ func test_a_lone_pocket_cell_grows_into_a_blob_inside_the_37_and_stays_symmetric
 	assert_int(r.grown).is_greater(0)
 	assert_int(r.ground[9 * 24 + 12]).is_equal(MapFeatures.ROCK)
 	assert_bool(MapSym.is_symmetric(r.ground, 24, 24, preset.symmetry)).is_true()
-	# Charge: the grid, 8 water sweeps of the rock list, grow sweeps of 16 tries per listed cell.
+	# Charge: the grid, at most 8 water sweeps of the rock list, then grow sweeps of one try per
+	# anchor (16) per listed cell, the list being the tip and the canonical cells added.
 	var def: MapOutlineDef = _def()
-	var listed: int = 1 + r.grown
-	assert_int(budget.visits).is_less_equal(24 * 24 + 8 * listed + def.grow_sweeps * 16 * listed)
+	var added: int = 0
+	for cell: int in 24 * 24:
+		var other: int = MapSym.partner(cell, 24, 24, preset.symmetry)
+		added += (
+			1
+			if (
+				r.ground[cell] == MapFeatures.ROCK
+				and cell != 9 * 24 + 12
+				and cell != 14 * 24 + 11
+				and cell <= other
+			)
+			else 0
+		)
+	var listed: int = 1 + added
+	assert_int(budget.visits).is_less_equal(24 * 24 + 8 * 1 + def.grow_sweeps * 16 * listed)
 
 
 func test_growth_never_covers_houses_ore_starts_or_the_clear_ring_round_them() -> void:
@@ -200,18 +245,101 @@ func test_growth_that_would_cut_a_one_wide_way_is_refused() -> void:
 	assert_int(r.outline_misses).is_greater(0)
 
 
-func test_growth_stops_at_the_most_cells_it_may_add() -> void:
+func test_growth_stops_before_the_most_cells_not_after() -> void:
 	var preset: MapGenPresetDef = _preset("kestrel_flats", MapRelief.SYM_HALF_TURN)
 	preset.outline = _def().duplicate()
+	# The 2 x 2 block adds 3 cells and 3 mirror cells: it fits a cap of 6 and not a cap of 5.
+	for cap: int in [5, 6]:
+		preset.outline.grow_cells_max = cap
+		var r: MapGen.Result = _room(preset, [])
+		_repair(r, preset)
+		assert_int(r.grown).is_less_equal(cap)
+		assert_int(r.grown).is_equal(6 if cap == 6 else 0)
 	preset.outline.grow_cells_max = 1
+	var two: MapGen.Result = _pocket_map(preset)
+	MapSym.set_byte(two.ground, 24, 24, preset.symmetry, 6, 5, MapFeatures.ROCK)
+	_repair(two, preset)
+	assert_int(two.grown).is_less_equal(1)
+
+
+func test_the_woods_cap_boundary_equal_taken_one_less_refused_and_the_floor() -> void:
+	var preset: MapGenPresetDef = _preset("kestrel_flats", MapRelief.SYM_HALF_TURN)
+	preset.outline = _def().duplicate()
+	var two_woods: Array[Vector2i] = [Vector2i(12, 8), Vector2i(11, 9)]
+	# 4 woods cells (two and their mirrors), all covered by the block: lost 4.
+	preset.outline.grow_woods_permille_max = 1000  # Room 4: equal, taken.
+	var taken: MapGen.Result = _room(preset, two_woods)
+	_repair(taken, preset)
+	assert_int(taken.grown_woods).is_equal(4)
+	assert_int(taken.grown).is_equal(6)
+	preset.outline.grow_woods_permille_max = 999  # Room 3 (4 x 999 / 1000): refused.
+	var refused: MapGen.Result = _room(preset, two_woods)
+	_repair(refused, preset)
+	assert_int(refused.grown).is_equal(0)
+	# Under 10 woods at 100 per mille the room floors to 0: a blob over any wood is refused.
+	preset.outline.grow_woods_permille_max = 100
+	var floor_case: MapGen.Result = _room(preset, [Vector2i(12, 8)])
+	_repair(floor_case, preset)
+	assert_int(floor_case.grown).is_equal(0)
+
+
+func test_a_blob_may_straddle_the_axis_or_the_diagonal_and_stays_symmetric() -> void:
+	var half: MapGenPresetDef = _preset("kestrel_flats", MapRelief.SYM_HALF_TURN)
+	var centre: MapGen.Result = _blank(half, 25, 12, 12)  # Its own partner.
+	_repair(centre, half)
+	assert_int(centre.grown).is_greater(0)
+	assert_int(centre.outline_misses).is_equal(0)
+	assert_bool(MapSym.is_symmetric(centre.ground, 25, 25, half.symmetry)).is_true()
+	assert_int(M.outside(M.class_grid("rock", centre), _no_fixed(25), 25)).is_equal(0)
+	var transpose: MapGenPresetDef = _preset("kestrel_flats", MapRelief.SYM_TRANSPOSE)
+	var diagonal: MapGen.Result = _blank(transpose, 24, 9, 9)  # On the diagonal.
+	_repair(diagonal, transpose)
+	assert_int(diagonal.grown).is_greater(0)
+	assert_int(diagonal.outline_misses).is_equal(0)
+	assert_bool(MapSym.is_symmetric(diagonal.ground, 24, 24, transpose.symmetry)).is_true()
+	assert_int(M.outside(M.class_grid("rock", diagonal), _no_fixed(24), 24)).is_equal(0)
+
+
+func test_a_pocket_beside_a_start_grows_as_long_as_it_stays_out_of_its_clear_zone() -> void:
+	var preset: MapGenPresetDef = _preset("kestrel_flats", MapRelief.SYM_HALF_TURN)
 	var r: MapGen.Result = _pocket_map(preset)
-	MapSym.set_byte(r.ground, 24, 24, preset.symmetry, 6, 5, MapFeatures.ROCK)
+	var start: int = 9 * 24 + 16  # Clear zone: x 14 to 18 (build_reach 2 and grow_clear 2).
+	r.starts = PackedInt32Array([start, MapSym.partner(start, 24, 24, preset.symmetry)])
 	_repair(r, preset)
-	# The first tip grew (at least 4 cells, and its mirror); the second is left a miss.
-	assert_int(r.grown).is_greater_equal(8)
-	assert_int(r.outline_misses).is_greater(0)
-	var free: MapGen.Result = _pocket_map(_preset("kestrel_flats", MapRelief.SYM_HALF_TURN))
-	MapSym.set_byte(free.ground, 24, 24, preset.symmetry, 6, 5, MapFeatures.ROCK)
-	_repair(free, _preset("kestrel_flats", MapRelief.SYM_HALF_TURN))
-	assert_int(free.outline_misses).is_equal(0)
-	assert_int(free.grown).is_greater(r.grown)
+	assert_int(r.grown).is_greater(0)
+	for cell: int in 24 * 24:
+		if r.ground[cell] == MapFeatures.ROCK:
+			for held: int in r.starts:
+				var apart: int = maxi(absi(cell % 24 - held % 24), absi(cell / 24 - held / 24))
+				assert_int(apart).is_greater(2)
+
+
+func test_the_one_wide_way_control_grows_when_the_way_is_not_one_wide() -> void:
+	var preset: MapGenPresetDef = _preset("kestrel_flats", MapRelief.SYM_HALF_TURN)
+	var r: MapGen.Result = _blank(preset, 24, 12, 8)
+	for y: int in 8:
+		for x: int in 24:
+			MapSym.set_byte(r.ground, 24, 24, preset.symmetry, x, y, MapFeatures.HOUSE)
+	MapSym.set_byte(r.ground, 24, 24, preset.symmetry, 12, 8, MapFeatures.ROCK)
+	_repair(r, preset)
+	assert_int(r.grown).is_greater(0)
+
+
+func test_wheeled_and_tracked_cost_the_same_on_every_terrain_so_two_grids_are_enough() -> void:
+	for def: TerrainDef in _terrain().terrains:
+		assert_int(def.cost[World.MoveClass.WHEELED]).is_equal(def.cost[World.MoveClass.TRACKED])
+
+
+func test_growth_charges_before_it_works() -> void:
+	var preset: MapGenPresetDef = _preset("kestrel_flats", MapRelief.SYM_HALF_TURN)
+	var probe: MapGen.Result = _pocket_map(preset)
+	var full: MapBudget = _repair(probe, preset)
+	assert_int(probe.grown).is_greater(0)
+	# Just under what the first growth sweep needs: it returns and the ground is unchanged.
+	var r: MapGen.Result = _pocket_map(preset)
+	var before: PackedByteArray = r.ground.duplicate()
+	var budget: MapBudget = MapBudget.make(24 * 24 + 1 + 16 * 1 - 1)
+	MapOutline.repair_pockets(r, preset, budget, _walk_of(r), _walk_of(r))
+	assert_array(r.ground).is_equal(before)
+	assert_int(r.grown).is_equal(0)
+	assert_int(full.visits).is_greater(budget.limit)

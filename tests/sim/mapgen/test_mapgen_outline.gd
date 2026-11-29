@@ -441,22 +441,34 @@ func test_a_raised_corner_is_a_quarter_disc_of_its_radius() -> void:
 func test_the_outline_numbers_are_usable_and_every_field_is_checked() -> void:
 	var def: MapOutlineDef = _def()
 	assert_array(def.problems()).is_empty()
-	for key: String in [
-		"passes",
-		"round",
-		"bump_permille",
-		"cells_max",
-		"run_max",
-		"stair_max",
-		"square_leg",
-		"square_permille_max",
-		"square_per_blob_max",
-		"blob_cells",
-		"turn_permille_min"
-	]:
-		var bad: MapOutlineDef = def.duplicate()
-		bad.set(key, -1)
-		assert_int(bad.problems().size()).is_greater_equal(1)
+	var tops: Dictionary[String, int] = {
+		"passes": 6,
+		"round": 3,
+		"bump_permille": 1000,
+		"cells_max": 4000,
+		"run_max": 12,
+		"stair_max": 12,
+		"square_leg": 6,
+		"square_permille_max": 1000,
+		"square_per_blob_max": 4,
+		"blob_cells": 400,
+		"turn_permille_min": 1000,
+		"grow_sweeps": 8,
+		"grow_cells_max": 4000,
+		"grow_clear": 6,
+		"grow_woods_permille_max": 1000
+	}
+	for key: String in tops:
+		var low: MapOutlineDef = def.duplicate()
+		low.set(key, -1)
+		assert_int(low.problems().size()).is_greater_equal(1)
+		var high: MapOutlineDef = def.duplicate()
+		high.set(key, tops[key] + 1)
+		assert_int(high.problems().size()).is_greater_equal(1)
+		if key != "round":  # square_leg must stay above it
+			var edge: MapOutlineDef = def.duplicate()
+			edge.set(key, tops[key])
+			assert_array(edge.problems()).is_empty()
 	for type: String in TYPES:
 		assert_object(_preset(type).outline).is_not_null()
 		assert_array(_preset(type).problems()).is_empty()
@@ -656,7 +668,6 @@ func test_the_grid_outline_rules_hold_or_are_counted_as_misses() -> void:
 		var squares: int = sums.get(kind + " squares", 0)
 		var permille: int = 1000 * squares / maxi(sums.get(kind + " turns", 0), 1)
 		var limit: int = ROCK_O3_PERMILLE if kind == "rock" else def.square_permille_max
-		print("OUTLINE O3 ", kind, " ", permille)
 		if permille > limit:
 			failed.append("%s: %d permille of the turns are square" % [kind, permille])
 		var got: Dictionary[String, int] = {

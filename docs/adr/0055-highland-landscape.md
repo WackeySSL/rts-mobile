@@ -1535,3 +1535,4 @@ them. `MapGen.VERSION` 7. Built as designed, with the numbers below.
   mille as its own constant because of the 2 x 2 blocks' square corners; round blobs only would
   keep it near 65 but fix only 111 cells (1,039 left on 94 maps). A possible later polish: round
   the grown 2 x 2 blocks with P694c's corner pass (option C). The 10 % woods cap stays.
+- Look approved by Michael 2026-11-29 (relayed by the lead; the 3-map proof sheet on claude/rock-pockets-proof).
