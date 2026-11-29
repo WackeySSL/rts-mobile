@@ -2221,7 +2221,7 @@ segs = 16
 [sub_resource type="Resource" id="m_k_track"]
 script = ExtResource("1_mat")
 id = &"track"
-base = Color(0.5990, 0.4880, 0.3560, 1)
+base = Color(0.3953, 0.3221, 0.2350, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2230,7 +2230,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_dark"]
 script = ExtResource("1_mat")
 id = &"track_dark"
-base = Color(0.5300, 0.4250, 0.3050, 1)
+base = Color(0.2973, 0.2384, 0.1711, 1)
 roughness = 0.95
 kind = 6
 grain = Vector3(0.4, 0.5, 2)
@@ -2246,15 +2246,22 @@ grain = Vector3(0.4, 0.5, 2)
 [sub_resource type="Resource" id="m_k_track_lip"]
 script = ExtResource("1_mat")
 id = &"track_lip"
-base = Color(0.7900, 0.6900, 0.5300, 1)
+base = Color(0.4349, 0.3543, 0.2585, 1)
 roughness = 0.9
 kind = 6
 grain = Vector3(0.4, 0.5, 2)
 
+[sub_resource type="Resource" id="m_k_track_wall"]
+script = ExtResource("1_mat")
+id = &"track_wall"
+base = Color(0.6888, 0.5612, 0.4094, 1)
+roughness = 0.95
+kind = 7
+
 [sub_resource type="Resource" id="m_k_track_g0"]
 script = ExtResource("1_mat")
 id = &"track_g0"
-base = Color(0.5151, 0.4197, 0.3062, 1)
+base = Color(0.3400, 0.2770, 0.2021, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2263,7 +2270,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g1"]
 script = ExtResource("1_mat")
 id = &"track_g1"
-base = Color(0.5176, 0.4217, 0.3076, 1)
+base = Color(0.3416, 0.2783, 0.2030, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2272,7 +2279,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g2"]
 script = ExtResource("1_mat")
 id = &"track_g2"
-base = Color(0.5200, 0.4236, 0.3091, 1)
+base = Color(0.3432, 0.2796, 0.2040, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2281,7 +2288,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g3"]
 script = ExtResource("1_mat")
 id = &"track_g3"
-base = Color(0.5224, 0.4256, 0.3105, 1)
+base = Color(0.3448, 0.2809, 0.2049, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2290,7 +2297,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g4"]
 script = ExtResource("1_mat")
 id = &"track_g4"
-base = Color(0.5249, 0.4276, 0.3119, 1)
+base = Color(0.3464, 0.2822, 0.2059, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2299,7 +2306,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g5"]
 script = ExtResource("1_mat")
 id = &"track_g5"
-base = Color(0.5273, 0.4296, 0.3134, 1)
+base = Color(0.3480, 0.2835, 0.2068, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2308,7 +2315,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g6"]
 script = ExtResource("1_mat")
 id = &"track_g6"
-base = Color(0.5297, 0.4316, 0.3148, 1)
+base = Color(0.3496, 0.2848, 0.2078, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2317,7 +2324,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g7"]
 script = ExtResource("1_mat")
 id = &"track_g7"
-base = Color(0.5322, 0.4336, 0.3163, 1)
+base = Color(0.3512, 0.2861, 0.2087, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2326,7 +2333,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g8"]
 script = ExtResource("1_mat")
 id = &"track_g8"
-base = Color(0.5346, 0.4355, 0.3177, 1)
+base = Color(0.3528, 0.2875, 0.2097, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2335,7 +2342,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g9"]
 script = ExtResource("1_mat")
 id = &"track_g9"
-base = Color(0.5370, 0.4375, 0.3192, 1)
+base = Color(0.3544, 0.2888, 0.2107, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2344,7 +2351,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g10"]
 script = ExtResource("1_mat")
 id = &"track_g10"
-base = Color(0.5395, 0.4395, 0.3206, 1)
+base = Color(0.3561, 0.2901, 0.2116, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2353,7 +2360,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g11"]
 script = ExtResource("1_mat")
 id = &"track_g11"
-base = Color(0.5419, 0.4415, 0.3221, 1)
+base = Color(0.3577, 0.2914, 0.2126, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2362,7 +2369,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g12"]
 script = ExtResource("1_mat")
 id = &"track_g12"
-base = Color(0.5443, 0.4435, 0.3235, 1)
+base = Color(0.3593, 0.2927, 0.2135, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2371,7 +2378,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g13"]
 script = ExtResource("1_mat")
 id = &"track_g13"
-base = Color(0.5468, 0.4455, 0.3250, 1)
+base = Color(0.3609, 0.2940, 0.2145, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2380,7 +2387,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g14"]
 script = ExtResource("1_mat")
 id = &"track_g14"
-base = Color(0.5492, 0.4474, 0.3264, 1)
+base = Color(0.3625, 0.2953, 0.2154, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2389,7 +2396,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g15"]
 script = ExtResource("1_mat")
 id = &"track_g15"
-base = Color(0.5516, 0.4494, 0.3279, 1)
+base = Color(0.3641, 0.2966, 0.2164, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2398,7 +2405,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g16"]
 script = ExtResource("1_mat")
 id = &"track_g16"
-base = Color(0.5541, 0.4514, 0.3293, 1)
+base = Color(0.3657, 0.2979, 0.2173, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2407,7 +2414,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g17"]
 script = ExtResource("1_mat")
 id = &"track_g17"
-base = Color(0.5565, 0.4534, 0.3307, 1)
+base = Color(0.3673, 0.2992, 0.2183, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2416,7 +2423,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g18"]
 script = ExtResource("1_mat")
 id = &"track_g18"
-base = Color(0.5589, 0.4554, 0.3322, 1)
+base = Color(0.3689, 0.3005, 0.2192, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2425,7 +2432,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g19"]
 script = ExtResource("1_mat")
 id = &"track_g19"
-base = Color(0.5614, 0.4573, 0.3336, 1)
+base = Color(0.3705, 0.3018, 0.2202, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2434,7 +2441,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g20"]
 script = ExtResource("1_mat")
 id = &"track_g20"
-base = Color(0.5638, 0.4593, 0.3351, 1)
+base = Color(0.3721, 0.3032, 0.2212, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2443,7 +2450,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g21"]
 script = ExtResource("1_mat")
 id = &"track_g21"
-base = Color(0.5662, 0.4613, 0.3365, 1)
+base = Color(0.3737, 0.3045, 0.2221, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2452,7 +2459,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g22"]
 script = ExtResource("1_mat")
 id = &"track_g22"
-base = Color(0.5687, 0.4633, 0.3380, 1)
+base = Color(0.3753, 0.3058, 0.2231, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2461,7 +2468,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g23"]
 script = ExtResource("1_mat")
 id = &"track_g23"
-base = Color(0.5711, 0.4653, 0.3394, 1)
+base = Color(0.3769, 0.3071, 0.2240, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2470,7 +2477,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g24"]
 script = ExtResource("1_mat")
 id = &"track_g24"
-base = Color(0.5735, 0.4673, 0.3409, 1)
+base = Color(0.3785, 0.3084, 0.2250, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2479,7 +2486,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g25"]
 script = ExtResource("1_mat")
 id = &"track_g25"
-base = Color(0.5760, 0.4692, 0.3423, 1)
+base = Color(0.3801, 0.3097, 0.2259, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2488,7 +2495,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g26"]
 script = ExtResource("1_mat")
 id = &"track_g26"
-base = Color(0.5784, 0.4712, 0.3438, 1)
+base = Color(0.3818, 0.3110, 0.2269, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2497,7 +2504,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g27"]
 script = ExtResource("1_mat")
 id = &"track_g27"
-base = Color(0.5808, 0.4732, 0.3452, 1)
+base = Color(0.3834, 0.3123, 0.2278, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2506,7 +2513,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g28"]
 script = ExtResource("1_mat")
 id = &"track_g28"
-base = Color(0.5833, 0.4752, 0.3467, 1)
+base = Color(0.3850, 0.3136, 0.2288, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2515,7 +2522,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g29"]
 script = ExtResource("1_mat")
 id = &"track_g29"
-base = Color(0.5857, 0.4772, 0.3481, 1)
+base = Color(0.3866, 0.3149, 0.2297, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2524,7 +2531,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g30"]
 script = ExtResource("1_mat")
 id = &"track_g30"
-base = Color(0.5881, 0.4792, 0.3495, 1)
+base = Color(0.3882, 0.3162, 0.2307, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2533,7 +2540,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g31"]
 script = ExtResource("1_mat")
 id = &"track_g31"
-base = Color(0.5906, 0.4811, 0.3510, 1)
+base = Color(0.3898, 0.3176, 0.2317, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2542,7 +2549,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g32"]
 script = ExtResource("1_mat")
 id = &"track_g32"
-base = Color(0.5930, 0.4831, 0.3524, 1)
+base = Color(0.3914, 0.3189, 0.2326, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2551,7 +2558,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g33"]
 script = ExtResource("1_mat")
 id = &"track_g33"
-base = Color(0.5954, 0.4851, 0.3539, 1)
+base = Color(0.3930, 0.3202, 0.2336, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2560,7 +2567,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g34"]
 script = ExtResource("1_mat")
 id = &"track_g34"
-base = Color(0.5979, 0.4871, 0.3553, 1)
+base = Color(0.3946, 0.3215, 0.2345, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2569,7 +2576,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g35"]
 script = ExtResource("1_mat")
 id = &"track_g35"
-base = Color(0.6003, 0.4891, 0.3568, 1)
+base = Color(0.3962, 0.3228, 0.2355, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2578,7 +2585,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g36"]
 script = ExtResource("1_mat")
 id = &"track_g36"
-base = Color(0.6027, 0.4911, 0.3582, 1)
+base = Color(0.3978, 0.3241, 0.2364, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2587,7 +2594,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g37"]
 script = ExtResource("1_mat")
 id = &"track_g37"
-base = Color(0.6052, 0.4930, 0.3597, 1)
+base = Color(0.3994, 0.3254, 0.2374, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2596,7 +2603,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g38"]
 script = ExtResource("1_mat")
 id = &"track_g38"
-base = Color(0.6076, 0.4950, 0.3611, 1)
+base = Color(0.4010, 0.3267, 0.2383, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2605,7 +2612,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g39"]
 script = ExtResource("1_mat")
 id = &"track_g39"
-base = Color(0.6100, 0.4970, 0.3626, 1)
+base = Color(0.4026, 0.3280, 0.2393, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2614,7 +2621,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g40"]
 script = ExtResource("1_mat")
 id = &"track_g40"
-base = Color(0.6125, 0.4990, 0.3640, 1)
+base = Color(0.4042, 0.3293, 0.2402, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2623,7 +2630,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g41"]
 script = ExtResource("1_mat")
 id = &"track_g41"
-base = Color(0.6149, 0.5010, 0.3655, 1)
+base = Color(0.4058, 0.3306, 0.2412, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2632,7 +2639,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g42"]
 script = ExtResource("1_mat")
 id = &"track_g42"
-base = Color(0.6173, 0.5029, 0.3669, 1)
+base = Color(0.4074, 0.3319, 0.2422, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2641,7 +2648,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g43"]
 script = ExtResource("1_mat")
 id = &"track_g43"
-base = Color(0.6198, 0.5049, 0.3683, 1)
+base = Color(0.4091, 0.3333, 0.2431, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2650,7 +2657,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g44"]
 script = ExtResource("1_mat")
 id = &"track_g44"
-base = Color(0.6222, 0.5069, 0.3698, 1)
+base = Color(0.4107, 0.3346, 0.2441, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2659,7 +2666,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g45"]
 script = ExtResource("1_mat")
 id = &"track_g45"
-base = Color(0.6246, 0.5089, 0.3712, 1)
+base = Color(0.4123, 0.3359, 0.2450, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2668,7 +2675,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g46"]
 script = ExtResource("1_mat")
 id = &"track_g46"
-base = Color(0.6271, 0.5109, 0.3727, 1)
+base = Color(0.4139, 0.3372, 0.2460, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2677,7 +2684,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g47"]
 script = ExtResource("1_mat")
 id = &"track_g47"
-base = Color(0.6295, 0.5129, 0.3741, 1)
+base = Color(0.4155, 0.3385, 0.2469, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2686,7 +2693,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g48"]
 script = ExtResource("1_mat")
 id = &"track_g48"
-base = Color(0.6319, 0.5148, 0.3756, 1)
+base = Color(0.4171, 0.3398, 0.2479, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2695,7 +2702,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g49"]
 script = ExtResource("1_mat")
 id = &"track_g49"
-base = Color(0.6344, 0.5168, 0.3770, 1)
+base = Color(0.4187, 0.3411, 0.2488, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2704,7 +2711,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g50"]
 script = ExtResource("1_mat")
 id = &"track_g50"
-base = Color(0.6368, 0.5188, 0.3785, 1)
+base = Color(0.4203, 0.3424, 0.2498, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2713,7 +2720,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g51"]
 script = ExtResource("1_mat")
 id = &"track_g51"
-base = Color(0.6392, 0.5208, 0.3799, 1)
+base = Color(0.4219, 0.3437, 0.2507, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2722,7 +2729,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g52"]
 script = ExtResource("1_mat")
 id = &"track_g52"
-base = Color(0.6417, 0.5228, 0.3814, 1)
+base = Color(0.4235, 0.3450, 0.2517, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2731,7 +2738,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g53"]
 script = ExtResource("1_mat")
 id = &"track_g53"
-base = Color(0.6441, 0.5248, 0.3828, 1)
+base = Color(0.4251, 0.3463, 0.2527, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2740,7 +2747,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g54"]
 script = ExtResource("1_mat")
 id = &"track_g54"
-base = Color(0.6465, 0.5267, 0.3843, 1)
+base = Color(0.4267, 0.3476, 0.2536, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2749,7 +2756,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g55"]
 script = ExtResource("1_mat")
 id = &"track_g55"
-base = Color(0.6490, 0.5287, 0.3857, 1)
+base = Color(0.4283, 0.3490, 0.2546, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2758,7 +2765,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g56"]
 script = ExtResource("1_mat")
 id = &"track_g56"
-base = Color(0.6514, 0.5307, 0.3871, 1)
+base = Color(0.4299, 0.3503, 0.2555, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2767,7 +2774,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g57"]
 script = ExtResource("1_mat")
 id = &"track_g57"
-base = Color(0.6538, 0.5327, 0.3886, 1)
+base = Color(0.4315, 0.3516, 0.2565, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2776,7 +2783,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g58"]
 script = ExtResource("1_mat")
 id = &"track_g58"
-base = Color(0.6563, 0.5347, 0.3900, 1)
+base = Color(0.4331, 0.3529, 0.2574, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2785,7 +2792,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g59"]
 script = ExtResource("1_mat")
 id = &"track_g59"
-base = Color(0.6587, 0.5366, 0.3915, 1)
+base = Color(0.4348, 0.3542, 0.2584, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2794,7 +2801,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g60"]
 script = ExtResource("1_mat")
 id = &"track_g60"
-base = Color(0.6611, 0.5386, 0.3929, 1)
+base = Color(0.4364, 0.3555, 0.2593, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2803,7 +2810,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g61"]
 script = ExtResource("1_mat")
 id = &"track_g61"
-base = Color(0.6636, 0.5406, 0.3944, 1)
+base = Color(0.4380, 0.3568, 0.2603, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2812,7 +2819,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g62"]
 script = ExtResource("1_mat")
 id = &"track_g62"
-base = Color(0.6660, 0.5426, 0.3958, 1)
+base = Color(0.4396, 0.3581, 0.2612, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2821,7 +2828,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g63"]
 script = ExtResource("1_mat")
 id = &"track_g63"
-base = Color(0.6684, 0.5446, 0.3973, 1)
+base = Color(0.4412, 0.3594, 0.2622, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2830,7 +2837,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_g64"]
 script = ExtResource("1_mat")
 id = &"track_g64"
-base = Color(0.6709, 0.5466, 0.3987, 1)
+base = Color(0.4428, 0.3607, 0.2632, 1)
 roughness = 0.95
 kind = 6
 patch = Color(0.92, 0.9, 0.86, 1)
@@ -2839,7 +2846,7 @@ grain = Vector3(0.5, 0.55, 2.2)
 [sub_resource type="Resource" id="m_k_track_light"]
 script = ExtResource("1_mat")
 id = &"track_light"
-base = Color(0.7000, 0.6050, 0.4700, 1)
+base = Color(0.5775, 0.4991, 0.3877, 1)
 roughness = 0.9
 kind = 6
 grain = Vector3(0.4, 0.5, 2)
@@ -3564,7 +3571,7 @@ segs = 8
 script = ExtResource("2_part")
 part = &"wall_ramp_low_nw_cheek"
 shape = &"cliff"
-material = &"r_cliff"
+material = &"track_wall"
 a = Vector3(-0.5, 0.5, 0)
 b = Vector3(0.5, 0.5, 0)
 size = Vector3(0, -1, 0.4082)
@@ -4309,7 +4316,7 @@ size = Vector3(0.08, 1, 0)
 script = ExtResource("2_part")
 part = &"wall_ramp_high_nw_cheek"
 shape = &"cliff"
-material = &"r_cliff"
+material = &"track_wall"
 a = Vector3(0.5, -0.5, 0.4082)
 b = Vector3(-0.5, -0.5, 0.8165)
 size = Vector3(1, -1, 0.4082)
@@ -5054,7 +5061,7 @@ size = Vector3(0.08, 1, 0)
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_nw_cheek"
 shape = &"cliff"
-material = &"r_cliff"
+material = &"track_wall"
 a = Vector3(0.5, -0.5, 0)
 b = Vector3(-0.5, -0.5, 0.8165)
 size = Vector3(1, -1, 0.8165)
@@ -5781,7 +5788,7 @@ segs = 8
 script = ExtResource("2_part")
 part = &"wall_ramp_low_se_cheek"
 shape = &"cliff"
-material = &"r_cliff"
+material = &"track_wall"
 a = Vector3(0.5, 0.5, 0)
 b = Vector3(-0.5, 0.5, 0)
 size = Vector3(0, -1, 0.4082)
@@ -6526,7 +6533,7 @@ size = Vector3(0.08, 1, 0)
 script = ExtResource("2_part")
 part = &"wall_ramp_high_se_cheek"
 shape = &"cliff"
-material = &"r_cliff"
+material = &"track_wall"
 a = Vector3(-0.5, -0.5, 0.4082)
 b = Vector3(0.5, -0.5, 0.8165)
 size = Vector3(1, -1, 0.4082)
@@ -6537,7 +6544,7 @@ radius2 = 313055
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_se_cheek"
 shape = &"cliff"
-material = &"r_cliff"
+material = &"track_wall"
 a = Vector3(-0.5, -0.5, 0)
 b = Vector3(0.5, -0.5, 0.8165)
 size = Vector3(1, -1, 0.8165)
@@ -7264,7 +7271,7 @@ segs = 8
 script = ExtResource("2_part")
 part = &"wall_ramp_low_ne_cheek"
 shape = &"cliff"
-material = &"r_cliff"
+material = &"track_wall"
 a = Vector3(0.5, -0.5, 0)
 b = Vector3(0.5, 0.5, 0)
 size = Vector3(0, -1, 0.4082)
@@ -8009,7 +8016,7 @@ size = Vector3(1, 0.08, 0)
 script = ExtResource("2_part")
 part = &"wall_ramp_high_ne_cheek"
 shape = &"cliff"
-material = &"r_cliff"
+material = &"track_wall"
 a = Vector3(-0.5, 0.5, 0.4082)
 b = Vector3(-0.5, -0.5, 0.8165)
 size = Vector3(1, -1, 0.4082)
@@ -8754,7 +8761,7 @@ size = Vector3(1, 0.08, 0)
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_ne_cheek"
 shape = &"cliff"
-material = &"r_cliff"
+material = &"track_wall"
 a = Vector3(-0.5, 0.5, 0)
 b = Vector3(-0.5, -0.5, 0.8165)
 size = Vector3(1, -1, 0.8165)
@@ -9481,7 +9488,7 @@ segs = 8
 script = ExtResource("2_part")
 part = &"wall_ramp_low_sw_cheek"
 shape = &"cliff"
-material = &"r_cliff"
+material = &"track_wall"
 a = Vector3(0.5, 0.5, 0)
 b = Vector3(0.5, -0.5, 0)
 size = Vector3(0, -1, 0.4082)
@@ -10226,7 +10233,7 @@ size = Vector3(1, 0.08, 0)
 script = ExtResource("2_part")
 part = &"wall_ramp_high_sw_cheek"
 shape = &"cliff"
-material = &"r_cliff"
+material = &"track_wall"
 a = Vector3(-0.5, -0.5, 0.4082)
 b = Vector3(-0.5, 0.5, 0.8165)
 size = Vector3(1, -1, 0.4082)
@@ -10237,7 +10244,7 @@ radius2 = 386661
 script = ExtResource("2_part")
 part = &"wall_ramp_whole_sw_cheek"
 shape = &"cliff"
-material = &"r_cliff"
+material = &"track_wall"
 a = Vector3(-0.5, -0.5, 0)
 b = Vector3(-0.5, 0.5, 0.8165)
 size = Vector3(1, -1, 0.8165)
@@ -15944,10 +15951,1910 @@ b = Vector3(0, 0, 1)
 radius = 0.033
 segs = 8
 
+[sub_resource type="Resource" id="k1293"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g18"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 18
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1294"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g19"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 19
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1295"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g20"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 20
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1296"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g21"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 21
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1297"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g22"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 22
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1298"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g23"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 23
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1299"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g24"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 24
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1300"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g25"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 25
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1301"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g26"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 26
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1302"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g27"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 27
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1303"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g28"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 28
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1304"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g29"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 29
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1305"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g30"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 30
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1306"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g31"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 31
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1307"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g32"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 32
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1308"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g33"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 33
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1309"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g34"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 34
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1310"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g35"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 35
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1311"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g36"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 36
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1312"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g37"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 37
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1313"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g38"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 38
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1314"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g39"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 39
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1315"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g40"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 40
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1316"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g41"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 41
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1317"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g42"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 42
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1318"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g43"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 43
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1319"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g44"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 44
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1320"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g45"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 45
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1321"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g46"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 46
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1322"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g47"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 47
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1323"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g48"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 48
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1324"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g49"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 49
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1325"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g50"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 50
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1326"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g51"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 51
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1327"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g52"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 52
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1328"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g53"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 53
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1329"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g54"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 54
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1330"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g55"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 55
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1331"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g56"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 56
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1332"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g57"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 57
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1333"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g58"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 58
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1334"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g59"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 59
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1335"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g60"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 60
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1336"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g61"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 61
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1337"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g62"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 62
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1338"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g63"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 63
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1339"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"cone"
+material = &"track_g64"
+a = Vector3(0.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 64
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1340"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"dome"
+material = &"track_light"
+a = Vector3(-0.31, -0.22, 0.3741)
+b = Vector3(-0.2825, -0.2511, 0.9258)
+radius = 0.0495
+segs = 8
+
+[sub_resource type="Resource" id="k1341"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"dome"
+material = &"track_dark"
+a = Vector3(0.18, -0.36, 0.4419)
+b = Vector3(-0.1318, -0.3542, 0.9258)
+radius = 0.038500000000000006
+segs = 8
+
+[sub_resource type="Resource" id="k1342"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"dome"
+material = &"track_light"
+a = Vector3(0.34, 0.1, 0.6406)
+b = Vector3(-0.1404, -0.3509, 0.9258)
+radius = 0.05500000000000001
+segs = 8
+
+[sub_resource type="Resource" id="k1343"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"dome"
+material = &"track_dark"
+a = Vector3(-0.12, 0.27, 0.5465)
+b = Vector3(-0.3544, -0.1315, 0.9258)
+radius = 0.044000000000000004
+segs = 8
+
+[sub_resource type="Resource" id="k1344"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"dome"
+material = &"track_light"
+a = Vector3(0.02, -0.05, 0.5185)
+b = Vector3(-0.2485, -0.2848, 0.9258)
+radius = 0.033
+segs = 8
+
+[sub_resource type="Resource" id="k1345"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"dome"
+material = &"track_dark"
+a = Vector3(-0.4, 0.12, 0.4177)
+b = Vector3(-0.3482, -0.147, 0.9258)
+radius = 0.038500000000000006
+segs = 8
+
+[sub_resource type="Resource" id="k1346"]
+script = ExtResource("2_part")
+part = &"wall_corner_high_s_inner"
+shape = &"dome"
+material = &"track_light"
+a = Vector3(0.27, 0.34, 0.7021)
+b = Vector3(-0.3103, -0.2158, 0.9258)
+radius = 0.033
+segs = 8
+
+[sub_resource type="Resource" id="k1347"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g0"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 0
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1348"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g1"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 1
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1349"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g2"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 2
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1350"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g3"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 3
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1351"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g4"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 4
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1352"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g5"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 5
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1353"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g6"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 6
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1354"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g7"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 7
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1355"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g8"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 8
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1356"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g9"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 9
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1357"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g10"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 10
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1358"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g11"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 11
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1359"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g12"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 12
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1360"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g13"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 13
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1361"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g14"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 14
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1362"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g15"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 15
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1363"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g16"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 16
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1364"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g17"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 17
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1365"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g18"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 18
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1366"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g19"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 19
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1367"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g20"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 20
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1368"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g21"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 21
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1369"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g22"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 22
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1370"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g23"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 23
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1371"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g24"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 24
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1372"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g25"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 25
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1373"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g26"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 26
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1374"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g27"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 27
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1375"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g28"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 28
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1376"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g29"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 29
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1377"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g30"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 30
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1378"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g31"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 31
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1379"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g32"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 32
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1380"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"cone"
+material = &"track_g33"
+a = Vector3(0.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 33
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1381"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"dome"
+material = &"track_light"
+a = Vector3(-0.31, -0.22, 0.0403)
+b = Vector3(-0.161, -0.3419, 0.9258)
+radius = 0.0495
+segs = 8
+
+[sub_resource type="Resource" id="k1382"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"dome"
+material = &"track_dark"
+a = Vector3(0.18, -0.36, 0.046)
+b = Vector3(-0.0641, -0.3725, 0.9258)
+radius = 0.038500000000000006
+segs = 8
+
+[sub_resource type="Resource" id="k1383"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"dome"
+material = &"track_light"
+a = Vector3(0.34, 0.1, 0.2412)
+b = Vector3(-0.0429, -0.3755, 0.9258)
+radius = 0.05500000000000001
+segs = 8
+
+[sub_resource type="Resource" id="k1384"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"dome"
+material = &"track_dark"
+a = Vector3(-0.12, 0.27, 0.2542)
+b = Vector3(-0.1701, -0.3375, 0.9258)
+radius = 0.044000000000000004
+segs = 8
+
+[sub_resource type="Resource" id="k1385"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"dome"
+material = &"track_light"
+a = Vector3(0.02, -0.05, 0.1541)
+b = Vector3(-0.1118, -0.361, 0.9258)
+radius = 0.033
+segs = 8
+
+[sub_resource type="Resource" id="k1386"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"dome"
+material = &"track_dark"
+a = Vector3(-0.4, 0.12, 0.1439)
+b = Vector3(-0.2065, -0.3166, 0.9258)
+radius = 0.038500000000000006
+segs = 8
+
+[sub_resource type="Resource" id="k1387"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_sw"
+shape = &"dome"
+material = &"track_light"
+a = Vector3(0.27, 0.34, 0.3337)
+b = Vector3(-0.0735, -0.3707, 0.9258)
+radius = 0.033
+segs = 8
+
+[sub_resource type="Resource" id="k1388"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g0"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 0
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1389"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g1"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 1
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1390"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g2"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 2
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1391"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g3"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 3
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1392"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g4"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 4
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1393"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g5"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 5
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1394"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g6"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 6
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1395"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g7"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 7
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1396"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g8"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 8
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1397"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g9"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 9
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1398"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g10"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 10
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1399"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g11"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 11
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1400"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g12"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 12
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1401"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g13"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 13
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1402"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g14"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 14
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1403"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g15"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 15
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1404"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g16"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 16
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1405"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g17"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 17
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1406"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g18"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 18
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1407"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g19"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 19
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1408"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g20"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 20
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1409"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g21"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 21
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1410"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g22"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 22
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1411"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g23"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 23
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1412"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g24"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 24
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1413"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g25"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 25
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1414"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g26"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 26
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1415"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g27"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 27
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1416"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g28"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 28
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1417"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g29"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 29
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1418"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g30"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 30
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1419"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g31"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 31
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1420"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g32"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 32
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1421"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"cone"
+material = &"track_g33"
+a = Vector3(1.5, 0.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 33
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1422"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"dome"
+material = &"track_light"
+a = Vector3(-0.31, -0.22, 0.0213)
+b = Vector3(-0.3512, -0.1397, 0.9258)
+radius = 0.0495
+segs = 8
+
+[sub_resource type="Resource" id="k1423"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"dome"
+material = &"track_dark"
+a = Vector3(0.18, -0.36, 0.1733)
+b = Vector3(-0.3167, -0.2063, 0.9258)
+radius = 0.038500000000000006
+segs = 8
+
+[sub_resource type="Resource" id="k1424"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"dome"
+material = &"track_light"
+a = Vector3(0.34, 0.1, 0.3156)
+b = Vector3(-0.3573, -0.1232, 0.9258)
+radius = 0.05500000000000001
+segs = 8
+
+[sub_resource type="Resource" id="k1425"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"dome"
+material = &"track_dark"
+a = Vector3(-0.12, 0.27, 0.1485)
+b = Vector3(-0.3742, -0.0531, 0.9258)
+radius = 0.044000000000000004
+segs = 8
+
+[sub_resource type="Resource" id="k1426"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"dome"
+material = &"track_light"
+a = Vector3(0.02, -0.05, 0.1719)
+b = Vector3(-0.3543, -0.1317, 0.9258)
+radius = 0.033
+segs = 8
+
+[sub_resource type="Resource" id="k1427"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"dome"
+material = &"track_dark"
+a = Vector3(-0.4, 0.12, 0.0255)
+b = Vector3(-0.3706, -0.0741, 0.9258)
+radius = 0.038500000000000006
+segs = 8
+
+[sub_resource type="Resource" id="k1428"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_side_se"
+shape = &"dome"
+material = &"track_light"
+a = Vector3(0.27, 0.34, 0.3101)
+b = Vector3(-0.3748, -0.0488, 0.9258)
+radius = 0.033
+segs = 8
+
+[sub_resource type="Resource" id="k1429"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g0"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 0
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1430"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g1"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 1
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1431"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g2"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 2
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1432"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g3"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 3
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1433"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g4"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 4
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1434"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g5"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 5
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1435"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g6"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 6
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1436"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g7"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 7
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1437"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g8"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 8
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1438"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g9"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 9
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1439"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g10"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 10
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1440"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g11"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 11
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1441"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g12"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 12
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1442"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g13"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 13
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1443"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g14"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 14
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1444"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g15"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 15
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1445"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g16"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 16
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1446"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g17"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 17
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1447"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g18"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 18
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1448"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"cone"
+material = &"track_g19"
+a = Vector3(1.5, 1.5, 0)
+b = Vector3(1, 1, 2)
+size = Vector3(0, 0, 0.8165)
+radius = 19
+radius2 = 64
+segs = 32
+
+[sub_resource type="Resource" id="k1449"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"dome"
+material = &"track_light"
+a = Vector3(-0.31, -0.22, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0495
+segs = 8
+
+[sub_resource type="Resource" id="k1450"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"dome"
+material = &"track_dark"
+a = Vector3(0.18, -0.36, 0)
+b = Vector3(0, 0, 1)
+radius = 0.038500000000000006
+segs = 8
+
+[sub_resource type="Resource" id="k1451"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"dome"
+material = &"track_light"
+a = Vector3(0.34, 0.1, 0.0742)
+b = Vector3(-0.2411, -0.291, 0.9258)
+radius = 0.05500000000000001
+segs = 8
+
+[sub_resource type="Resource" id="k1452"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"dome"
+material = &"track_dark"
+a = Vector3(-0.12, 0.27, 0)
+b = Vector3(0, 0, 1)
+radius = 0.044000000000000004
+segs = 8
+
+[sub_resource type="Resource" id="k1453"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"dome"
+material = &"track_light"
+a = Vector3(0.02, -0.05, 0)
+b = Vector3(0, 0, 1)
+radius = 0.033
+segs = 8
+
+[sub_resource type="Resource" id="k1454"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"dome"
+material = &"track_dark"
+a = Vector3(-0.4, 0.12, 0)
+b = Vector3(0, 0, 1)
+radius = 0.038500000000000006
+segs = 8
+
+[sub_resource type="Resource" id="k1455"]
+script = ExtResource("2_part")
+part = &"wall_corner_low_s_outer"
+shape = &"dome"
+material = &"track_light"
+a = Vector3(0.27, 0.34, 0.1263)
+b = Vector3(-0.275, -0.2593, 0.9258)
+radius = 0.033
+segs = 8
+
 [resource]
 script = ExtResource("3_model")
 art_id = &"rock"
 faction = &"terrain"
 variation_seed = 656
-materials = Array[ExtResource("1_mat")]([SubResource("m_ground"), SubResource("m_r_dark"), SubResource("m_r_light"), SubResource("m_r_face"), SubResource("m_r_face2"), SubResource("m_r_face3"), SubResource("m_r_top"), SubResource("m_g_boulder"), SubResource("m_g_shade"), SubResource("m_r_cliff"), SubResource("m_r_plateau"), SubResource("m_r_wshade0"), SubResource("m_r_wshade1"), SubResource("m_r_wshade2"), SubResource("m_r_gshade0"), SubResource("m_r_gshade1"), SubResource("m_r_gshade2"), SubResource("m_stone_grey"), SubResource("m_stone_beige"), SubResource("m_stone_brown"), SubResource("m_k_track"), SubResource("m_k_track_dark"), SubResource("m_k_track_rut"), SubResource("m_k_track_lip"), SubResource("m_k_track_g0"), SubResource("m_k_track_g1"), SubResource("m_k_track_g2"), SubResource("m_k_track_g3"), SubResource("m_k_track_g4"), SubResource("m_k_track_g5"), SubResource("m_k_track_g6"), SubResource("m_k_track_g7"), SubResource("m_k_track_g8"), SubResource("m_k_track_g9"), SubResource("m_k_track_g10"), SubResource("m_k_track_g11"), SubResource("m_k_track_g12"), SubResource("m_k_track_g13"), SubResource("m_k_track_g14"), SubResource("m_k_track_g15"), SubResource("m_k_track_g16"), SubResource("m_k_track_g17"), SubResource("m_k_track_g18"), SubResource("m_k_track_g19"), SubResource("m_k_track_g20"), SubResource("m_k_track_g21"), SubResource("m_k_track_g22"), SubResource("m_k_track_g23"), SubResource("m_k_track_g24"), SubResource("m_k_track_g25"), SubResource("m_k_track_g26"), SubResource("m_k_track_g27"), SubResource("m_k_track_g28"), SubResource("m_k_track_g29"), SubResource("m_k_track_g30"), SubResource("m_k_track_g31"), SubResource("m_k_track_g32"), SubResource("m_k_track_g33"), SubResource("m_k_track_g34"), SubResource("m_k_track_g35"), SubResource("m_k_track_g36"), SubResource("m_k_track_g37"), SubResource("m_k_track_g38"), SubResource("m_k_track_g39"), SubResource("m_k_track_g40"), SubResource("m_k_track_g41"), SubResource("m_k_track_g42"), SubResource("m_k_track_g43"), SubResource("m_k_track_g44"), SubResource("m_k_track_g45"), SubResource("m_k_track_g46"), SubResource("m_k_track_g47"), SubResource("m_k_track_g48"), SubResource("m_k_track_g49"), SubResource("m_k_track_g50"), SubResource("m_k_track_g51"), SubResource("m_k_track_g52"), SubResource("m_k_track_g53"), SubResource("m_k_track_g54"), SubResource("m_k_track_g55"), SubResource("m_k_track_g56"), SubResource("m_k_track_g57"), SubResource("m_k_track_g58"), SubResource("m_k_track_g59"), SubResource("m_k_track_g60"), SubResource("m_k_track_g61"), SubResource("m_k_track_g62"), SubResource("m_k_track_g63"), SubResource("m_k_track_g64"), SubResource("m_k_track_light")])
-parts = Array[ExtResource("2_part")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p15"), SubResource("p16"), SubResource("p17"), SubResource("p18"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23"), SubResource("p24"), SubResource("p25"), SubResource("p26"), SubResource("p27"), SubResource("p28"), SubResource("p29"), SubResource("p30"), SubResource("p31"), SubResource("p32"), SubResource("p33"), SubResource("p34"), SubResource("p35"), SubResource("p36"), SubResource("p37"), SubResource("p38"), SubResource("p39"), SubResource("p40"), SubResource("p41"), SubResource("p42"), SubResource("p43"), SubResource("p44"), SubResource("p45"), SubResource("p46"), SubResource("p47"), SubResource("p48"), SubResource("p49"), SubResource("p50"), SubResource("p51"), SubResource("p52"), SubResource("p53"), SubResource("p54"), SubResource("p55"), SubResource("p56"), SubResource("p57"), SubResource("p58"), SubResource("p59"), SubResource("p60"), SubResource("p61"), SubResource("p62"), SubResource("p63"), SubResource("p64"), SubResource("p65"), SubResource("p66"), SubResource("p67"), SubResource("p68"), SubResource("p69"), SubResource("p70"), SubResource("p71"), SubResource("p72"), SubResource("p73"), SubResource("p74"), SubResource("p75"), SubResource("p76"), SubResource("p77"), SubResource("p78"), SubResource("p79"), SubResource("p80"), SubResource("p81"), SubResource("p82"), SubResource("p83"), SubResource("p84"), SubResource("p85"), SubResource("p86"), SubResource("p87"), SubResource("p88"), SubResource("p89"), SubResource("p90"), SubResource("p91"), SubResource("p92"), SubResource("p93"), SubResource("p94"), SubResource("p95"), SubResource("p96"), SubResource("p97"), SubResource("p98"), SubResource("p99"), SubResource("p100"), SubResource("p101"), SubResource("p102"), SubResource("p103"), SubResource("p104"), SubResource("p105"), SubResource("p106"), SubResource("p107"), SubResource("p108"), SubResource("p109"), SubResource("p110"), SubResource("p111"), SubResource("p112"), SubResource("p113"), SubResource("p114"), SubResource("p115"), SubResource("p116"), SubResource("p117"), SubResource("p118"), SubResource("p119"), SubResource("p120"), SubResource("p121"), SubResource("p122"), SubResource("p123"), SubResource("p124"), SubResource("p125"), SubResource("p126"), SubResource("p127"), SubResource("p128"), SubResource("p129"), SubResource("p130"), SubResource("p131"), SubResource("p132"), SubResource("p133"), SubResource("p134"), SubResource("p135"), SubResource("p136"), SubResource("p137"), SubResource("p138"), SubResource("p139"), SubResource("p140"), SubResource("p141"), SubResource("p142"), SubResource("p143"), SubResource("p144"), SubResource("p145"), SubResource("p146"), SubResource("p147"), SubResource("p148"), SubResource("p149"), SubResource("p150"), SubResource("p151"), SubResource("p152"), SubResource("p153"), SubResource("p154"), SubResource("p155"), SubResource("p156"), SubResource("p157"), SubResource("p158"), SubResource("p159"), SubResource("p160"), SubResource("p161"), SubResource("p162"), SubResource("p163"), SubResource("p164"), SubResource("p165"), SubResource("p166"), SubResource("p167"), SubResource("p168"), SubResource("p169"), SubResource("p170"), SubResource("p171"), SubResource("p172"), SubResource("p173"), SubResource("p174"), SubResource("p175"), SubResource("p176"), SubResource("p177"), SubResource("p178"), SubResource("p179"), SubResource("p180"), SubResource("p181"), SubResource("p182"), SubResource("p183"), SubResource("p184"), SubResource("p185"), SubResource("p186"), SubResource("p187"), SubResource("p188"), SubResource("p189"), SubResource("p190"), SubResource("p191"), SubResource("p192"), SubResource("p193"), SubResource("p194"), SubResource("p195"), SubResource("p196"), SubResource("p197"), SubResource("p198"), SubResource("p199"), SubResource("p200"), SubResource("p201"), SubResource("p202"), SubResource("p203"), SubResource("p204"), SubResource("p205"), SubResource("p206"), SubResource("p207"), SubResource("p208"), SubResource("p209"), SubResource("p210"), SubResource("p211"), SubResource("p212"), SubResource("p213"), SubResource("k0"), SubResource("k1"), SubResource("k2"), SubResource("k3"), SubResource("k4"), SubResource("k5"), SubResource("k6"), SubResource("k7"), SubResource("k8"), SubResource("k9"), SubResource("k10"), SubResource("k11"), SubResource("k12"), SubResource("k13"), SubResource("k14"), SubResource("k15"), SubResource("k16"), SubResource("k17"), SubResource("k18"), SubResource("k19"), SubResource("k20"), SubResource("k21"), SubResource("k22"), SubResource("k23"), SubResource("k24"), SubResource("k25"), SubResource("k26"), SubResource("k27"), SubResource("k28"), SubResource("k29"), SubResource("k30"), SubResource("k31"), SubResource("k32"), SubResource("k33"), SubResource("k34"), SubResource("k35"), SubResource("k36"), SubResource("k37"), SubResource("k38"), SubResource("k39"), SubResource("k40"), SubResource("k41"), SubResource("k42"), SubResource("k43"), SubResource("k44"), SubResource("k45"), SubResource("k46"), SubResource("k47"), SubResource("k48"), SubResource("k49"), SubResource("k50"), SubResource("k51"), SubResource("k52"), SubResource("k53"), SubResource("k54"), SubResource("k55"), SubResource("k56"), SubResource("k57"), SubResource("k58"), SubResource("k59"), SubResource("k60"), SubResource("k61"), SubResource("k62"), SubResource("k63"), SubResource("k64"), SubResource("k65"), SubResource("k66"), SubResource("k67"), SubResource("k68"), SubResource("k69"), SubResource("k70"), SubResource("k71"), SubResource("k72"), SubResource("k73"), SubResource("k74"), SubResource("k75"), SubResource("k76"), SubResource("k77"), SubResource("k78"), SubResource("k79"), SubResource("k80"), SubResource("k81"), SubResource("k82"), SubResource("k83"), SubResource("k84"), SubResource("k85"), SubResource("k86"), SubResource("k87"), SubResource("k88"), SubResource("k89"), SubResource("k90"), SubResource("k91"), SubResource("k92"), SubResource("k93"), SubResource("k94"), SubResource("k95"), SubResource("k96"), SubResource("k97"), SubResource("k98"), SubResource("k99"), SubResource("k100"), SubResource("k101"), SubResource("k102"), SubResource("k103"), SubResource("k104"), SubResource("k105"), SubResource("k106"), SubResource("k107"), SubResource("k108"), SubResource("k109"), SubResource("k110"), SubResource("k111"), SubResource("k112"), SubResource("k113"), SubResource("k114"), SubResource("k115"), SubResource("k116"), SubResource("k117"), SubResource("k118"), SubResource("k119"), SubResource("k120"), SubResource("k121"), SubResource("k122"), SubResource("k123"), SubResource("k124"), SubResource("k125"), SubResource("k126"), SubResource("k127"), SubResource("k128"), SubResource("k129"), SubResource("k130"), SubResource("k131"), SubResource("k132"), SubResource("k133"), SubResource("k134"), SubResource("k135"), SubResource("k136"), SubResource("k137"), SubResource("k138"), SubResource("k139"), SubResource("k140"), SubResource("k141"), SubResource("k142"), SubResource("k143"), SubResource("k144"), SubResource("k145"), SubResource("k146"), SubResource("k147"), SubResource("k148"), SubResource("k149"), SubResource("k150"), SubResource("k151"), SubResource("k152"), SubResource("k153"), SubResource("k154"), SubResource("k155"), SubResource("k156"), SubResource("k157"), SubResource("k158"), SubResource("k159"), SubResource("k160"), SubResource("k161"), SubResource("k162"), SubResource("k163"), SubResource("k164"), SubResource("k165"), SubResource("k166"), SubResource("k167"), SubResource("k168"), SubResource("k169"), SubResource("k170"), SubResource("k171"), SubResource("k172"), SubResource("k173"), SubResource("k174"), SubResource("k175"), SubResource("k176"), SubResource("k177"), SubResource("k178"), SubResource("k179"), SubResource("k180"), SubResource("k181"), SubResource("k182"), SubResource("k183"), SubResource("k184"), SubResource("k185"), SubResource("k186"), SubResource("k187"), SubResource("k188"), SubResource("k189"), SubResource("k190"), SubResource("k191"), SubResource("k192"), SubResource("k193"), SubResource("k194"), SubResource("k195"), SubResource("k196"), SubResource("k197"), SubResource("k198"), SubResource("k199"), SubResource("k200"), SubResource("k201"), SubResource("k202"), SubResource("k203"), SubResource("k204"), SubResource("k205"), SubResource("k206"), SubResource("k207"), SubResource("k208"), SubResource("k209"), SubResource("k210"), SubResource("k211"), SubResource("k212"), SubResource("k213"), SubResource("k214"), SubResource("k215"), SubResource("k216"), SubResource("k217"), SubResource("k218"), SubResource("k219"), SubResource("k220"), SubResource("k221"), SubResource("k222"), SubResource("k223"), SubResource("k224"), SubResource("k225"), SubResource("k226"), SubResource("k227"), SubResource("k228"), SubResource("k229"), SubResource("k230"), SubResource("k231"), SubResource("k232"), SubResource("k233"), SubResource("k234"), SubResource("k235"), SubResource("k236"), SubResource("k237"), SubResource("k238"), SubResource("k239"), SubResource("k240"), SubResource("k241"), SubResource("k242"), SubResource("k243"), SubResource("k244"), SubResource("k245"), SubResource("k246"), SubResource("k247"), SubResource("k248"), SubResource("k249"), SubResource("k250"), SubResource("k251"), SubResource("k252"), SubResource("k253"), SubResource("k254"), SubResource("k255"), SubResource("k256"), SubResource("k257"), SubResource("k258"), SubResource("k259"), SubResource("k260"), SubResource("k261"), SubResource("k262"), SubResource("k263"), SubResource("k264"), SubResource("k265"), SubResource("k266"), SubResource("k267"), SubResource("k268"), SubResource("k269"), SubResource("k270"), SubResource("k271"), SubResource("k272"), SubResource("k273"), SubResource("k274"), SubResource("k275"), SubResource("k276"), SubResource("k277"), SubResource("k278"), SubResource("k279"), SubResource("k280"), SubResource("k281"), SubResource("k282"), SubResource("k283"), SubResource("k284"), SubResource("k285"), SubResource("k286"), SubResource("k287"), SubResource("k288"), SubResource("k289"), SubResource("k290"), SubResource("k291"), SubResource("k292"), SubResource("k293"), SubResource("k294"), SubResource("k295"), SubResource("k296"), SubResource("k297"), SubResource("k298"), SubResource("k299"), SubResource("k300"), SubResource("k301"), SubResource("k302"), SubResource("k303"), SubResource("k304"), SubResource("k305"), SubResource("k306"), SubResource("k307"), SubResource("k308"), SubResource("k309"), SubResource("k310"), SubResource("k311"), SubResource("k312"), SubResource("k313"), SubResource("k314"), SubResource("k315"), SubResource("k316"), SubResource("k317"), SubResource("k318"), SubResource("k319"), SubResource("k320"), SubResource("k321"), SubResource("k322"), SubResource("k323"), SubResource("k324"), SubResource("k325"), SubResource("k326"), SubResource("k327"), SubResource("k328"), SubResource("k329"), SubResource("k330"), SubResource("k331"), SubResource("k332"), SubResource("k333"), SubResource("k334"), SubResource("k335"), SubResource("k336"), SubResource("k337"), SubResource("k338"), SubResource("k339"), SubResource("k340"), SubResource("k341"), SubResource("k342"), SubResource("k343"), SubResource("k344"), SubResource("k345"), SubResource("k346"), SubResource("k347"), SubResource("k348"), SubResource("k349"), SubResource("k350"), SubResource("k351"), SubResource("k352"), SubResource("k353"), SubResource("k354"), SubResource("k355"), SubResource("k356"), SubResource("k357"), SubResource("k358"), SubResource("k359"), SubResource("k360"), SubResource("k361"), SubResource("k362"), SubResource("k363"), SubResource("k364"), SubResource("k365"), SubResource("k366"), SubResource("k367"), SubResource("k368"), SubResource("k369"), SubResource("k370"), SubResource("k371"), SubResource("k372"), SubResource("k373"), SubResource("k374"), SubResource("k375"), SubResource("k376"), SubResource("k377"), SubResource("k378"), SubResource("k379"), SubResource("k380"), SubResource("k381"), SubResource("k382"), SubResource("k383"), SubResource("k384"), SubResource("k385"), SubResource("k386"), SubResource("k387"), SubResource("k388"), SubResource("k389"), SubResource("k390"), SubResource("k391"), SubResource("k392"), SubResource("k393"), SubResource("k394"), SubResource("k395"), SubResource("k396"), SubResource("k397"), SubResource("k398"), SubResource("k399"), SubResource("k400"), SubResource("k401"), SubResource("k402"), SubResource("k403"), SubResource("k404"), SubResource("k405"), SubResource("k406"), SubResource("k407"), SubResource("k408"), SubResource("k409"), SubResource("k410"), SubResource("k411"), SubResource("k412"), SubResource("k413"), SubResource("k414"), SubResource("k415"), SubResource("k416"), SubResource("k417"), SubResource("k418"), SubResource("k419"), SubResource("k420"), SubResource("k421"), SubResource("k422"), SubResource("k423"), SubResource("k424"), SubResource("k425"), SubResource("k426"), SubResource("k427"), SubResource("k428"), SubResource("k429"), SubResource("k430"), SubResource("k431"), SubResource("k432"), SubResource("k433"), SubResource("k434"), SubResource("k435"), SubResource("k436"), SubResource("k437"), SubResource("k438"), SubResource("k439"), SubResource("k440"), SubResource("k441"), SubResource("k442"), SubResource("k443"), SubResource("k444"), SubResource("k445"), SubResource("k446"), SubResource("k447"), SubResource("k448"), SubResource("k449"), SubResource("k450"), SubResource("k451"), SubResource("k452"), SubResource("k453"), SubResource("k454"), SubResource("k455"), SubResource("k456"), SubResource("k457"), SubResource("k458"), SubResource("k459"), SubResource("k460"), SubResource("k461"), SubResource("k462"), SubResource("k463"), SubResource("k464"), SubResource("k465"), SubResource("k466"), SubResource("k467"), SubResource("k468"), SubResource("k469"), SubResource("k470"), SubResource("k471"), SubResource("k472"), SubResource("k473"), SubResource("k474"), SubResource("k475"), SubResource("k476"), SubResource("k477"), SubResource("k478"), SubResource("k479"), SubResource("k480"), SubResource("k481"), SubResource("k482"), SubResource("k483"), SubResource("k484"), SubResource("k485"), SubResource("k486"), SubResource("k487"), SubResource("k488"), SubResource("k489"), SubResource("k490"), SubResource("k491"), SubResource("k492"), SubResource("k493"), SubResource("k494"), SubResource("k495"), SubResource("k496"), SubResource("k497"), SubResource("k498"), SubResource("k499"), SubResource("k500"), SubResource("k501"), SubResource("k502"), SubResource("k503"), SubResource("k504"), SubResource("k505"), SubResource("k506"), SubResource("k507"), SubResource("k508"), SubResource("k509"), SubResource("k510"), SubResource("k511"), SubResource("k512"), SubResource("k513"), SubResource("k514"), SubResource("k515"), SubResource("k516"), SubResource("k517"), SubResource("k518"), SubResource("k519"), SubResource("k520"), SubResource("k521"), SubResource("k522"), SubResource("k523"), SubResource("k524"), SubResource("k525"), SubResource("k526"), SubResource("k527"), SubResource("k528"), SubResource("k529"), SubResource("k530"), SubResource("k531"), SubResource("k532"), SubResource("k533"), SubResource("k534"), SubResource("k535"), SubResource("k536"), SubResource("k537"), SubResource("k538"), SubResource("k539"), SubResource("k540"), SubResource("k541"), SubResource("k542"), SubResource("k543"), SubResource("k544"), SubResource("k545"), SubResource("k546"), SubResource("k547"), SubResource("k548"), SubResource("k549"), SubResource("k550"), SubResource("k551"), SubResource("k552"), SubResource("k553"), SubResource("k554"), SubResource("k555"), SubResource("k556"), SubResource("k557"), SubResource("k558"), SubResource("k559"), SubResource("k560"), SubResource("k561"), SubResource("k562"), SubResource("k563"), SubResource("k564"), SubResource("k565"), SubResource("k566"), SubResource("k567"), SubResource("k568"), SubResource("k569"), SubResource("k570"), SubResource("k571"), SubResource("k572"), SubResource("k573"), SubResource("k574"), SubResource("k575"), SubResource("k576"), SubResource("k577"), SubResource("k578"), SubResource("k579"), SubResource("k580"), SubResource("k581"), SubResource("k582"), SubResource("k583"), SubResource("k584"), SubResource("k585"), SubResource("k586"), SubResource("k587"), SubResource("k588"), SubResource("k589"), SubResource("k590"), SubResource("k591"), SubResource("k592"), SubResource("k593"), SubResource("k594"), SubResource("k595"), SubResource("k596"), SubResource("k597"), SubResource("k598"), SubResource("k599"), SubResource("k600"), SubResource("k601"), SubResource("k602"), SubResource("k603"), SubResource("k604"), SubResource("k605"), SubResource("k606"), SubResource("k607"), SubResource("k608"), SubResource("k609"), SubResource("k610"), SubResource("k611"), SubResource("k612"), SubResource("k613"), SubResource("k614"), SubResource("k615"), SubResource("k616"), SubResource("k617"), SubResource("k618"), SubResource("k619"), SubResource("k620"), SubResource("k621"), SubResource("k622"), SubResource("k623"), SubResource("k624"), SubResource("k625"), SubResource("k626"), SubResource("k627"), SubResource("k628"), SubResource("k629"), SubResource("k630"), SubResource("k631"), SubResource("k632"), SubResource("k633"), SubResource("k634"), SubResource("k635"), SubResource("k636"), SubResource("k637"), SubResource("k638"), SubResource("k639"), SubResource("k640"), SubResource("k641"), SubResource("k642"), SubResource("k643"), SubResource("k644"), SubResource("k645"), SubResource("k646"), SubResource("k647"), SubResource("k648"), SubResource("k649"), SubResource("k650"), SubResource("k651"), SubResource("k652"), SubResource("k653"), SubResource("k654"), SubResource("k655"), SubResource("k656"), SubResource("k657"), SubResource("k658"), SubResource("k659"), SubResource("k660"), SubResource("k661"), SubResource("k662"), SubResource("k663"), SubResource("k664"), SubResource("k665"), SubResource("k666"), SubResource("k667"), SubResource("k668"), SubResource("k669"), SubResource("k670"), SubResource("k671"), SubResource("k672"), SubResource("k673"), SubResource("k674"), SubResource("k675"), SubResource("k676"), SubResource("k677"), SubResource("k678"), SubResource("k679"), SubResource("k680"), SubResource("k681"), SubResource("k682"), SubResource("k683"), SubResource("k684"), SubResource("k685"), SubResource("k686"), SubResource("k687"), SubResource("k688"), SubResource("k689"), SubResource("k690"), SubResource("k691"), SubResource("k692"), SubResource("k693"), SubResource("k694"), SubResource("k695"), SubResource("k696"), SubResource("k697"), SubResource("k698"), SubResource("k699"), SubResource("k700"), SubResource("k701"), SubResource("k702"), SubResource("k703"), SubResource("k704"), SubResource("k705"), SubResource("k706"), SubResource("k707"), SubResource("k708"), SubResource("k709"), SubResource("k710"), SubResource("k711"), SubResource("k712"), SubResource("k713"), SubResource("k714"), SubResource("k715"), SubResource("k716"), SubResource("k717"), SubResource("k718"), SubResource("k719"), SubResource("k720"), SubResource("k721"), SubResource("k722"), SubResource("k723"), SubResource("k724"), SubResource("k725"), SubResource("k726"), SubResource("k727"), SubResource("k728"), SubResource("k729"), SubResource("k730"), SubResource("k731"), SubResource("k732"), SubResource("k733"), SubResource("k734"), SubResource("k735"), SubResource("k736"), SubResource("k737"), SubResource("k738"), SubResource("k739"), SubResource("k740"), SubResource("k741"), SubResource("k742"), SubResource("k743"), SubResource("k744"), SubResource("k745"), SubResource("k746"), SubResource("k747"), SubResource("k748"), SubResource("k749"), SubResource("k750"), SubResource("k751"), SubResource("k752"), SubResource("k753"), SubResource("k754"), SubResource("k755"), SubResource("k756"), SubResource("k757"), SubResource("k758"), SubResource("k759"), SubResource("k760"), SubResource("k761"), SubResource("k762"), SubResource("k763"), SubResource("k764"), SubResource("k765"), SubResource("k766"), SubResource("k767"), SubResource("k768"), SubResource("k769"), SubResource("k770"), SubResource("k771"), SubResource("k772"), SubResource("k773"), SubResource("k774"), SubResource("k775"), SubResource("k776"), SubResource("k777"), SubResource("k778"), SubResource("k779"), SubResource("k780"), SubResource("k781"), SubResource("k782"), SubResource("k783"), SubResource("k784"), SubResource("k785"), SubResource("k786"), SubResource("k787"), SubResource("k788"), SubResource("k789"), SubResource("k790"), SubResource("k791"), SubResource("k792"), SubResource("k793"), SubResource("k794"), SubResource("k795"), SubResource("k796"), SubResource("k797"), SubResource("k798"), SubResource("k799"), SubResource("k800"), SubResource("k801"), SubResource("k802"), SubResource("k803"), SubResource("k804"), SubResource("k805"), SubResource("k806"), SubResource("k807"), SubResource("k808"), SubResource("k809"), SubResource("k810"), SubResource("k811"), SubResource("k812"), SubResource("k813"), SubResource("k814"), SubResource("k815"), SubResource("k816"), SubResource("k817"), SubResource("k818"), SubResource("k819"), SubResource("k820"), SubResource("k821"), SubResource("k822"), SubResource("k823"), SubResource("k824"), SubResource("k825"), SubResource("k826"), SubResource("k827"), SubResource("k828"), SubResource("k829"), SubResource("k830"), SubResource("k831"), SubResource("k832"), SubResource("k833"), SubResource("k834"), SubResource("k835"), SubResource("k836"), SubResource("k837"), SubResource("k838"), SubResource("k839"), SubResource("k840"), SubResource("k841"), SubResource("k842"), SubResource("k843"), SubResource("k844"), SubResource("k845"), SubResource("k846"), SubResource("k847"), SubResource("k848"), SubResource("k849"), SubResource("k850"), SubResource("k851"), SubResource("k852"), SubResource("k853"), SubResource("k854"), SubResource("k855"), SubResource("k856"), SubResource("k857"), SubResource("k858"), SubResource("k859"), SubResource("k860"), SubResource("k861"), SubResource("k862"), SubResource("k863"), SubResource("k864"), SubResource("k865"), SubResource("k866"), SubResource("k867"), SubResource("k868"), SubResource("k869"), SubResource("k870"), SubResource("k871"), SubResource("k872"), SubResource("k873"), SubResource("k874"), SubResource("k875"), SubResource("k876"), SubResource("k877"), SubResource("k878"), SubResource("k879"), SubResource("k880"), SubResource("k881"), SubResource("k882"), SubResource("k883"), SubResource("k884"), SubResource("k885"), SubResource("k886"), SubResource("k887"), SubResource("k888"), SubResource("k889"), SubResource("k890"), SubResource("k891"), SubResource("k892"), SubResource("k893"), SubResource("k894"), SubResource("k895"), SubResource("k896"), SubResource("k897"), SubResource("k898"), SubResource("k899"), SubResource("k900"), SubResource("k901"), SubResource("k902"), SubResource("k903"), SubResource("k904"), SubResource("k905"), SubResource("k906"), SubResource("k907"), SubResource("k908"), SubResource("k909"), SubResource("k910"), SubResource("k911"), SubResource("k912"), SubResource("k913"), SubResource("k914"), SubResource("k915"), SubResource("k916"), SubResource("k917"), SubResource("k918"), SubResource("k919"), SubResource("k920"), SubResource("k921"), SubResource("k922"), SubResource("k923"), SubResource("k924"), SubResource("k925"), SubResource("k926"), SubResource("k927"), SubResource("k928"), SubResource("k929"), SubResource("k930"), SubResource("k931"), SubResource("k932"), SubResource("k933"), SubResource("k934"), SubResource("k935"), SubResource("k936"), SubResource("k937"), SubResource("k938"), SubResource("k939"), SubResource("k940"), SubResource("k941"), SubResource("k942"), SubResource("k943"), SubResource("k944"), SubResource("k945"), SubResource("k946"), SubResource("k947"), SubResource("k948"), SubResource("k949"), SubResource("k950"), SubResource("k951"), SubResource("k952"), SubResource("k953"), SubResource("k954"), SubResource("k955"), SubResource("k956"), SubResource("k957"), SubResource("k958"), SubResource("k959"), SubResource("k960"), SubResource("k961"), SubResource("k962"), SubResource("k963"), SubResource("k964"), SubResource("k965"), SubResource("k966"), SubResource("k967"), SubResource("k968"), SubResource("k969"), SubResource("k970"), SubResource("k971"), SubResource("k972"), SubResource("k973"), SubResource("k974"), SubResource("k975"), SubResource("k976"), SubResource("k977"), SubResource("k978"), SubResource("k979"), SubResource("k980"), SubResource("k981"), SubResource("k982"), SubResource("k983"), SubResource("k984"), SubResource("k985"), SubResource("k986"), SubResource("k987"), SubResource("k988"), SubResource("k989"), SubResource("k990"), SubResource("k991"), SubResource("k992"), SubResource("k993"), SubResource("k994"), SubResource("k995"), SubResource("k996"), SubResource("k997"), SubResource("k998"), SubResource("k999"), SubResource("k1000"), SubResource("k1001"), SubResource("k1002"), SubResource("k1003"), SubResource("k1004"), SubResource("k1005"), SubResource("k1006"), SubResource("k1007"), SubResource("k1008"), SubResource("k1009"), SubResource("k1010"), SubResource("k1011"), SubResource("k1012"), SubResource("k1013"), SubResource("k1014"), SubResource("k1015"), SubResource("k1016"), SubResource("k1017"), SubResource("k1018"), SubResource("k1019"), SubResource("k1020"), SubResource("k1021"), SubResource("k1022"), SubResource("k1023"), SubResource("k1024"), SubResource("k1025"), SubResource("k1026"), SubResource("k1027"), SubResource("k1028"), SubResource("k1029"), SubResource("k1030"), SubResource("k1031"), SubResource("k1032"), SubResource("k1033"), SubResource("k1034"), SubResource("k1035"), SubResource("k1036"), SubResource("k1037"), SubResource("k1038"), SubResource("k1039"), SubResource("k1040"), SubResource("k1041"), SubResource("k1042"), SubResource("k1043"), SubResource("k1044"), SubResource("k1045"), SubResource("k1046"), SubResource("k1047"), SubResource("k1048"), SubResource("k1049"), SubResource("k1050"), SubResource("k1051"), SubResource("k1052"), SubResource("k1053"), SubResource("k1054"), SubResource("k1055"), SubResource("k1056"), SubResource("k1057"), SubResource("k1058"), SubResource("k1059"), SubResource("k1060"), SubResource("k1061"), SubResource("k1062"), SubResource("k1063"), SubResource("k1064"), SubResource("k1065"), SubResource("k1066"), SubResource("k1067"), SubResource("k1068"), SubResource("k1069"), SubResource("k1070"), SubResource("k1071"), SubResource("k1072"), SubResource("k1073"), SubResource("k1074"), SubResource("k1075"), SubResource("k1076"), SubResource("k1077"), SubResource("k1078"), SubResource("k1079"), SubResource("k1080"), SubResource("k1081"), SubResource("k1082"), SubResource("k1083"), SubResource("k1084"), SubResource("k1085"), SubResource("k1086"), SubResource("k1087"), SubResource("k1088"), SubResource("k1089"), SubResource("k1090"), SubResource("k1091"), SubResource("k1092"), SubResource("k1093"), SubResource("k1094"), SubResource("k1095"), SubResource("k1096"), SubResource("k1097"), SubResource("k1098"), SubResource("k1099"), SubResource("k1100"), SubResource("k1101"), SubResource("k1102"), SubResource("k1103"), SubResource("k1104"), SubResource("k1105"), SubResource("k1106"), SubResource("k1107"), SubResource("k1108"), SubResource("k1109"), SubResource("k1110"), SubResource("k1111"), SubResource("k1112"), SubResource("k1113"), SubResource("k1114"), SubResource("k1115"), SubResource("k1116"), SubResource("k1117"), SubResource("k1118"), SubResource("k1119"), SubResource("k1120"), SubResource("k1121"), SubResource("k1122"), SubResource("k1123"), SubResource("k1124"), SubResource("k1125"), SubResource("k1126"), SubResource("k1127"), SubResource("k1128"), SubResource("k1129"), SubResource("k1130"), SubResource("k1131"), SubResource("k1132"), SubResource("k1133"), SubResource("k1134"), SubResource("k1135"), SubResource("k1136"), SubResource("k1137"), SubResource("k1138"), SubResource("k1139"), SubResource("k1140"), SubResource("k1141"), SubResource("k1142"), SubResource("k1143"), SubResource("k1144"), SubResource("k1145"), SubResource("k1146"), SubResource("k1147"), SubResource("k1148"), SubResource("k1149"), SubResource("k1150"), SubResource("k1151"), SubResource("k1152"), SubResource("k1153"), SubResource("k1154"), SubResource("k1155"), SubResource("k1156"), SubResource("k1157"), SubResource("k1158"), SubResource("k1159"), SubResource("k1160"), SubResource("k1161"), SubResource("k1162"), SubResource("k1163"), SubResource("k1164"), SubResource("k1165"), SubResource("k1166"), SubResource("k1167"), SubResource("k1168"), SubResource("k1169"), SubResource("k1170"), SubResource("k1171"), SubResource("k1172"), SubResource("k1173"), SubResource("k1174"), SubResource("k1175"), SubResource("k1176"), SubResource("k1177"), SubResource("k1178"), SubResource("k1179"), SubResource("k1180"), SubResource("k1181"), SubResource("k1182"), SubResource("k1183"), SubResource("k1184"), SubResource("k1185"), SubResource("k1186"), SubResource("k1187"), SubResource("k1188"), SubResource("k1189"), SubResource("k1190"), SubResource("k1191"), SubResource("k1192"), SubResource("k1193"), SubResource("k1194"), SubResource("k1195"), SubResource("k1196"), SubResource("k1197"), SubResource("k1198"), SubResource("k1199"), SubResource("k1200"), SubResource("k1201"), SubResource("k1202"), SubResource("k1203"), SubResource("k1204"), SubResource("k1205"), SubResource("k1206"), SubResource("k1207"), SubResource("k1208"), SubResource("k1209"), SubResource("k1210"), SubResource("k1211"), SubResource("k1212"), SubResource("k1213"), SubResource("k1214"), SubResource("k1215"), SubResource("k1216"), SubResource("k1217"), SubResource("k1218"), SubResource("k1219"), SubResource("k1220"), SubResource("k1221"), SubResource("k1222"), SubResource("k1223"), SubResource("k1224"), SubResource("k1225"), SubResource("k1226"), SubResource("k1227"), SubResource("k1228"), SubResource("k1229"), SubResource("k1230"), SubResource("k1231"), SubResource("k1232"), SubResource("k1233"), SubResource("k1234"), SubResource("k1235"), SubResource("k1236"), SubResource("k1237"), SubResource("k1238"), SubResource("k1239"), SubResource("k1240"), SubResource("k1241"), SubResource("k1242"), SubResource("k1243"), SubResource("k1244"), SubResource("k1245"), SubResource("k1246"), SubResource("k1247"), SubResource("k1248"), SubResource("k1249"), SubResource("k1250"), SubResource("k1251"), SubResource("k1252"), SubResource("k1253"), SubResource("k1254"), SubResource("k1255"), SubResource("k1256"), SubResource("k1257"), SubResource("k1258"), SubResource("k1259"), SubResource("k1260"), SubResource("k1261"), SubResource("k1262"), SubResource("k1263"), SubResource("k1264"), SubResource("k1265"), SubResource("k1266"), SubResource("k1267"), SubResource("k1268"), SubResource("k1269"), SubResource("k1270"), SubResource("k1271"), SubResource("k1272"), SubResource("k1273"), SubResource("k1274"), SubResource("k1275"), SubResource("k1276"), SubResource("k1277"), SubResource("k1278"), SubResource("k1279"), SubResource("k1280"), SubResource("k1281"), SubResource("k1282"), SubResource("k1283"), SubResource("k1284"), SubResource("k1285"), SubResource("k1286"), SubResource("k1287"), SubResource("k1288"), SubResource("k1289"), SubResource("k1290"), SubResource("k1291"), SubResource("k1292")])
+materials = Array[ExtResource("1_mat")]([SubResource("m_ground"), SubResource("m_r_dark"), SubResource("m_r_light"), SubResource("m_r_face"), SubResource("m_r_face2"), SubResource("m_r_face3"), SubResource("m_r_top"), SubResource("m_g_boulder"), SubResource("m_g_shade"), SubResource("m_r_cliff"), SubResource("m_r_plateau"), SubResource("m_r_wshade0"), SubResource("m_r_wshade1"), SubResource("m_r_wshade2"), SubResource("m_r_gshade0"), SubResource("m_r_gshade1"), SubResource("m_r_gshade2"), SubResource("m_stone_grey"), SubResource("m_stone_beige"), SubResource("m_stone_brown"), SubResource("m_k_track"), SubResource("m_k_track_dark"), SubResource("m_k_track_rut"), SubResource("m_k_track_lip"), SubResource("m_k_track_wall"), SubResource("m_k_track_g0"), SubResource("m_k_track_g1"), SubResource("m_k_track_g2"), SubResource("m_k_track_g3"), SubResource("m_k_track_g4"), SubResource("m_k_track_g5"), SubResource("m_k_track_g6"), SubResource("m_k_track_g7"), SubResource("m_k_track_g8"), SubResource("m_k_track_g9"), SubResource("m_k_track_g10"), SubResource("m_k_track_g11"), SubResource("m_k_track_g12"), SubResource("m_k_track_g13"), SubResource("m_k_track_g14"), SubResource("m_k_track_g15"), SubResource("m_k_track_g16"), SubResource("m_k_track_g17"), SubResource("m_k_track_g18"), SubResource("m_k_track_g19"), SubResource("m_k_track_g20"), SubResource("m_k_track_g21"), SubResource("m_k_track_g22"), SubResource("m_k_track_g23"), SubResource("m_k_track_g24"), SubResource("m_k_track_g25"), SubResource("m_k_track_g26"), SubResource("m_k_track_g27"), SubResource("m_k_track_g28"), SubResource("m_k_track_g29"), SubResource("m_k_track_g30"), SubResource("m_k_track_g31"), SubResource("m_k_track_g32"), SubResource("m_k_track_g33"), SubResource("m_k_track_g34"), SubResource("m_k_track_g35"), SubResource("m_k_track_g36"), SubResource("m_k_track_g37"), SubResource("m_k_track_g38"), SubResource("m_k_track_g39"), SubResource("m_k_track_g40"), SubResource("m_k_track_g41"), SubResource("m_k_track_g42"), SubResource("m_k_track_g43"), SubResource("m_k_track_g44"), SubResource("m_k_track_g45"), SubResource("m_k_track_g46"), SubResource("m_k_track_g47"), SubResource("m_k_track_g48"), SubResource("m_k_track_g49"), SubResource("m_k_track_g50"), SubResource("m_k_track_g51"), SubResource("m_k_track_g52"), SubResource("m_k_track_g53"), SubResource("m_k_track_g54"), SubResource("m_k_track_g55"), SubResource("m_k_track_g56"), SubResource("m_k_track_g57"), SubResource("m_k_track_g58"), SubResource("m_k_track_g59"), SubResource("m_k_track_g60"), SubResource("m_k_track_g61"), SubResource("m_k_track_g62"), SubResource("m_k_track_g63"), SubResource("m_k_track_g64"), SubResource("m_k_track_light")])
+parts = Array[ExtResource("2_part")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p15"), SubResource("p16"), SubResource("p17"), SubResource("p18"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23"), SubResource("p24"), SubResource("p25"), SubResource("p26"), SubResource("p27"), SubResource("p28"), SubResource("p29"), SubResource("p30"), SubResource("p31"), SubResource("p32"), SubResource("p33"), SubResource("p34"), SubResource("p35"), SubResource("p36"), SubResource("p37"), SubResource("p38"), SubResource("p39"), SubResource("p40"), SubResource("p41"), SubResource("p42"), SubResource("p43"), SubResource("p44"), SubResource("p45"), SubResource("p46"), SubResource("p47"), SubResource("p48"), SubResource("p49"), SubResource("p50"), SubResource("p51"), SubResource("p52"), SubResource("p53"), SubResource("p54"), SubResource("p55"), SubResource("p56"), SubResource("p57"), SubResource("p58"), SubResource("p59"), SubResource("p60"), SubResource("p61"), SubResource("p62"), SubResource("p63"), SubResource("p64"), SubResource("p65"), SubResource("p66"), SubResource("p67"), SubResource("p68"), SubResource("p69"), SubResource("p70"), SubResource("p71"), SubResource("p72"), SubResource("p73"), SubResource("p74"), SubResource("p75"), SubResource("p76"), SubResource("p77"), SubResource("p78"), SubResource("p79"), SubResource("p80"), SubResource("p81"), SubResource("p82"), SubResource("p83"), SubResource("p84"), SubResource("p85"), SubResource("p86"), SubResource("p87"), SubResource("p88"), SubResource("p89"), SubResource("p90"), SubResource("p91"), SubResource("p92"), SubResource("p93"), SubResource("p94"), SubResource("p95"), SubResource("p96"), SubResource("p97"), SubResource("p98"), SubResource("p99"), SubResource("p100"), SubResource("p101"), SubResource("p102"), SubResource("p103"), SubResource("p104"), SubResource("p105"), SubResource("p106"), SubResource("p107"), SubResource("p108"), SubResource("p109"), SubResource("p110"), SubResource("p111"), SubResource("p112"), SubResource("p113"), SubResource("p114"), SubResource("p115"), SubResource("p116"), SubResource("p117"), SubResource("p118"), SubResource("p119"), SubResource("p120"), SubResource("p121"), SubResource("p122"), SubResource("p123"), SubResource("p124"), SubResource("p125"), SubResource("p126"), SubResource("p127"), SubResource("p128"), SubResource("p129"), SubResource("p130"), SubResource("p131"), SubResource("p132"), SubResource("p133"), SubResource("p134"), SubResource("p135"), SubResource("p136"), SubResource("p137"), SubResource("p138"), SubResource("p139"), SubResource("p140"), SubResource("p141"), SubResource("p142"), SubResource("p143"), SubResource("p144"), SubResource("p145"), SubResource("p146"), SubResource("p147"), SubResource("p148"), SubResource("p149"), SubResource("p150"), SubResource("p151"), SubResource("p152"), SubResource("p153"), SubResource("p154"), SubResource("p155"), SubResource("p156"), SubResource("p157"), SubResource("p158"), SubResource("p159"), SubResource("p160"), SubResource("p161"), SubResource("p162"), SubResource("p163"), SubResource("p164"), SubResource("p165"), SubResource("p166"), SubResource("p167"), SubResource("p168"), SubResource("p169"), SubResource("p170"), SubResource("p171"), SubResource("p172"), SubResource("p173"), SubResource("p174"), SubResource("p175"), SubResource("p176"), SubResource("p177"), SubResource("p178"), SubResource("p179"), SubResource("p180"), SubResource("p181"), SubResource("p182"), SubResource("p183"), SubResource("p184"), SubResource("p185"), SubResource("p186"), SubResource("p187"), SubResource("p188"), SubResource("p189"), SubResource("p190"), SubResource("p191"), SubResource("p192"), SubResource("p193"), SubResource("p194"), SubResource("p195"), SubResource("p196"), SubResource("p197"), SubResource("p198"), SubResource("p199"), SubResource("p200"), SubResource("p201"), SubResource("p202"), SubResource("p203"), SubResource("p204"), SubResource("p205"), SubResource("p206"), SubResource("p207"), SubResource("p208"), SubResource("p209"), SubResource("p210"), SubResource("p211"), SubResource("p212"), SubResource("p213"), SubResource("k0"), SubResource("k1"), SubResource("k2"), SubResource("k3"), SubResource("k4"), SubResource("k5"), SubResource("k6"), SubResource("k7"), SubResource("k8"), SubResource("k9"), SubResource("k10"), SubResource("k11"), SubResource("k12"), SubResource("k13"), SubResource("k14"), SubResource("k15"), SubResource("k16"), SubResource("k17"), SubResource("k18"), SubResource("k19"), SubResource("k20"), SubResource("k21"), SubResource("k22"), SubResource("k23"), SubResource("k24"), SubResource("k25"), SubResource("k26"), SubResource("k27"), SubResource("k28"), SubResource("k29"), SubResource("k30"), SubResource("k31"), SubResource("k32"), SubResource("k33"), SubResource("k34"), SubResource("k35"), SubResource("k36"), SubResource("k37"), SubResource("k38"), SubResource("k39"), SubResource("k40"), SubResource("k41"), SubResource("k42"), SubResource("k43"), SubResource("k44"), SubResource("k45"), SubResource("k46"), SubResource("k47"), SubResource("k48"), SubResource("k49"), SubResource("k50"), SubResource("k51"), SubResource("k52"), SubResource("k53"), SubResource("k54"), SubResource("k55"), SubResource("k56"), SubResource("k57"), SubResource("k58"), SubResource("k59"), SubResource("k60"), SubResource("k61"), SubResource("k62"), SubResource("k63"), SubResource("k64"), SubResource("k65"), SubResource("k66"), SubResource("k67"), SubResource("k68"), SubResource("k69"), SubResource("k70"), SubResource("k71"), SubResource("k72"), SubResource("k73"), SubResource("k74"), SubResource("k75"), SubResource("k76"), SubResource("k77"), SubResource("k78"), SubResource("k79"), SubResource("k80"), SubResource("k81"), SubResource("k82"), SubResource("k83"), SubResource("k84"), SubResource("k85"), SubResource("k86"), SubResource("k87"), SubResource("k88"), SubResource("k89"), SubResource("k90"), SubResource("k91"), SubResource("k92"), SubResource("k93"), SubResource("k94"), SubResource("k95"), SubResource("k96"), SubResource("k97"), SubResource("k98"), SubResource("k99"), SubResource("k100"), SubResource("k101"), SubResource("k102"), SubResource("k103"), SubResource("k104"), SubResource("k105"), SubResource("k106"), SubResource("k107"), SubResource("k108"), SubResource("k109"), SubResource("k110"), SubResource("k111"), SubResource("k112"), SubResource("k113"), SubResource("k114"), SubResource("k115"), SubResource("k116"), SubResource("k117"), SubResource("k118"), SubResource("k119"), SubResource("k120"), SubResource("k121"), SubResource("k122"), SubResource("k123"), SubResource("k124"), SubResource("k125"), SubResource("k126"), SubResource("k127"), SubResource("k128"), SubResource("k129"), SubResource("k130"), SubResource("k131"), SubResource("k132"), SubResource("k133"), SubResource("k134"), SubResource("k135"), SubResource("k136"), SubResource("k137"), SubResource("k138"), SubResource("k139"), SubResource("k140"), SubResource("k141"), SubResource("k142"), SubResource("k143"), SubResource("k144"), SubResource("k145"), SubResource("k146"), SubResource("k147"), SubResource("k148"), SubResource("k149"), SubResource("k150"), SubResource("k151"), SubResource("k152"), SubResource("k153"), SubResource("k154"), SubResource("k155"), SubResource("k156"), SubResource("k157"), SubResource("k158"), SubResource("k159"), SubResource("k160"), SubResource("k161"), SubResource("k162"), SubResource("k163"), SubResource("k164"), SubResource("k165"), SubResource("k166"), SubResource("k167"), SubResource("k168"), SubResource("k169"), SubResource("k170"), SubResource("k171"), SubResource("k172"), SubResource("k173"), SubResource("k174"), SubResource("k175"), SubResource("k176"), SubResource("k177"), SubResource("k178"), SubResource("k179"), SubResource("k180"), SubResource("k181"), SubResource("k182"), SubResource("k183"), SubResource("k184"), SubResource("k185"), SubResource("k186"), SubResource("k187"), SubResource("k188"), SubResource("k189"), SubResource("k190"), SubResource("k191"), SubResource("k192"), SubResource("k193"), SubResource("k194"), SubResource("k195"), SubResource("k196"), SubResource("k197"), SubResource("k198"), SubResource("k199"), SubResource("k200"), SubResource("k201"), SubResource("k202"), SubResource("k203"), SubResource("k204"), SubResource("k205"), SubResource("k206"), SubResource("k207"), SubResource("k208"), SubResource("k209"), SubResource("k210"), SubResource("k211"), SubResource("k212"), SubResource("k213"), SubResource("k214"), SubResource("k215"), SubResource("k216"), SubResource("k217"), SubResource("k218"), SubResource("k219"), SubResource("k220"), SubResource("k221"), SubResource("k222"), SubResource("k223"), SubResource("k224"), SubResource("k225"), SubResource("k226"), SubResource("k227"), SubResource("k228"), SubResource("k229"), SubResource("k230"), SubResource("k231"), SubResource("k232"), SubResource("k233"), SubResource("k234"), SubResource("k235"), SubResource("k236"), SubResource("k237"), SubResource("k238"), SubResource("k239"), SubResource("k240"), SubResource("k241"), SubResource("k242"), SubResource("k243"), SubResource("k244"), SubResource("k245"), SubResource("k246"), SubResource("k247"), SubResource("k248"), SubResource("k249"), SubResource("k250"), SubResource("k251"), SubResource("k252"), SubResource("k253"), SubResource("k254"), SubResource("k255"), SubResource("k256"), SubResource("k257"), SubResource("k258"), SubResource("k259"), SubResource("k260"), SubResource("k261"), SubResource("k262"), SubResource("k263"), SubResource("k264"), SubResource("k265"), SubResource("k266"), SubResource("k267"), SubResource("k268"), SubResource("k269"), SubResource("k270"), SubResource("k271"), SubResource("k272"), SubResource("k273"), SubResource("k274"), SubResource("k275"), SubResource("k276"), SubResource("k277"), SubResource("k278"), SubResource("k279"), SubResource("k280"), SubResource("k281"), SubResource("k282"), SubResource("k283"), SubResource("k284"), SubResource("k285"), SubResource("k286"), SubResource("k287"), SubResource("k288"), SubResource("k289"), SubResource("k290"), SubResource("k291"), SubResource("k292"), SubResource("k293"), SubResource("k294"), SubResource("k295"), SubResource("k296"), SubResource("k297"), SubResource("k298"), SubResource("k299"), SubResource("k300"), SubResource("k301"), SubResource("k302"), SubResource("k303"), SubResource("k304"), SubResource("k305"), SubResource("k306"), SubResource("k307"), SubResource("k308"), SubResource("k309"), SubResource("k310"), SubResource("k311"), SubResource("k312"), SubResource("k313"), SubResource("k314"), SubResource("k315"), SubResource("k316"), SubResource("k317"), SubResource("k318"), SubResource("k319"), SubResource("k320"), SubResource("k321"), SubResource("k322"), SubResource("k323"), SubResource("k324"), SubResource("k325"), SubResource("k326"), SubResource("k327"), SubResource("k328"), SubResource("k329"), SubResource("k330"), SubResource("k331"), SubResource("k332"), SubResource("k333"), SubResource("k334"), SubResource("k335"), SubResource("k336"), SubResource("k337"), SubResource("k338"), SubResource("k339"), SubResource("k340"), SubResource("k341"), SubResource("k342"), SubResource("k343"), SubResource("k344"), SubResource("k345"), SubResource("k346"), SubResource("k347"), SubResource("k348"), SubResource("k349"), SubResource("k350"), SubResource("k351"), SubResource("k352"), SubResource("k353"), SubResource("k354"), SubResource("k355"), SubResource("k356"), SubResource("k357"), SubResource("k358"), SubResource("k359"), SubResource("k360"), SubResource("k361"), SubResource("k362"), SubResource("k363"), SubResource("k364"), SubResource("k365"), SubResource("k366"), SubResource("k367"), SubResource("k368"), SubResource("k369"), SubResource("k370"), SubResource("k371"), SubResource("k372"), SubResource("k373"), SubResource("k374"), SubResource("k375"), SubResource("k376"), SubResource("k377"), SubResource("k378"), SubResource("k379"), SubResource("k380"), SubResource("k381"), SubResource("k382"), SubResource("k383"), SubResource("k384"), SubResource("k385"), SubResource("k386"), SubResource("k387"), SubResource("k388"), SubResource("k389"), SubResource("k390"), SubResource("k391"), SubResource("k392"), SubResource("k393"), SubResource("k394"), SubResource("k395"), SubResource("k396"), SubResource("k397"), SubResource("k398"), SubResource("k399"), SubResource("k400"), SubResource("k401"), SubResource("k402"), SubResource("k403"), SubResource("k404"), SubResource("k405"), SubResource("k406"), SubResource("k407"), SubResource("k408"), SubResource("k409"), SubResource("k410"), SubResource("k411"), SubResource("k412"), SubResource("k413"), SubResource("k414"), SubResource("k415"), SubResource("k416"), SubResource("k417"), SubResource("k418"), SubResource("k419"), SubResource("k420"), SubResource("k421"), SubResource("k422"), SubResource("k423"), SubResource("k424"), SubResource("k425"), SubResource("k426"), SubResource("k427"), SubResource("k428"), SubResource("k429"), SubResource("k430"), SubResource("k431"), SubResource("k432"), SubResource("k433"), SubResource("k434"), SubResource("k435"), SubResource("k436"), SubResource("k437"), SubResource("k438"), SubResource("k439"), SubResource("k440"), SubResource("k441"), SubResource("k442"), SubResource("k443"), SubResource("k444"), SubResource("k445"), SubResource("k446"), SubResource("k447"), SubResource("k448"), SubResource("k449"), SubResource("k450"), SubResource("k451"), SubResource("k452"), SubResource("k453"), SubResource("k454"), SubResource("k455"), SubResource("k456"), SubResource("k457"), SubResource("k458"), SubResource("k459"), SubResource("k460"), SubResource("k461"), SubResource("k462"), SubResource("k463"), SubResource("k464"), SubResource("k465"), SubResource("k466"), SubResource("k467"), SubResource("k468"), SubResource("k469"), SubResource("k470"), SubResource("k471"), SubResource("k472"), SubResource("k473"), SubResource("k474"), SubResource("k475"), SubResource("k476"), SubResource("k477"), SubResource("k478"), SubResource("k479"), SubResource("k480"), SubResource("k481"), SubResource("k482"), SubResource("k483"), SubResource("k484"), SubResource("k485"), SubResource("k486"), SubResource("k487"), SubResource("k488"), SubResource("k489"), SubResource("k490"), SubResource("k491"), SubResource("k492"), SubResource("k493"), SubResource("k494"), SubResource("k495"), SubResource("k496"), SubResource("k497"), SubResource("k498"), SubResource("k499"), SubResource("k500"), SubResource("k501"), SubResource("k502"), SubResource("k503"), SubResource("k504"), SubResource("k505"), SubResource("k506"), SubResource("k507"), SubResource("k508"), SubResource("k509"), SubResource("k510"), SubResource("k511"), SubResource("k512"), SubResource("k513"), SubResource("k514"), SubResource("k515"), SubResource("k516"), SubResource("k517"), SubResource("k518"), SubResource("k519"), SubResource("k520"), SubResource("k521"), SubResource("k522"), SubResource("k523"), SubResource("k524"), SubResource("k525"), SubResource("k526"), SubResource("k527"), SubResource("k528"), SubResource("k529"), SubResource("k530"), SubResource("k531"), SubResource("k532"), SubResource("k533"), SubResource("k534"), SubResource("k535"), SubResource("k536"), SubResource("k537"), SubResource("k538"), SubResource("k539"), SubResource("k540"), SubResource("k541"), SubResource("k542"), SubResource("k543"), SubResource("k544"), SubResource("k545"), SubResource("k546"), SubResource("k547"), SubResource("k548"), SubResource("k549"), SubResource("k550"), SubResource("k551"), SubResource("k552"), SubResource("k553"), SubResource("k554"), SubResource("k555"), SubResource("k556"), SubResource("k557"), SubResource("k558"), SubResource("k559"), SubResource("k560"), SubResource("k561"), SubResource("k562"), SubResource("k563"), SubResource("k564"), SubResource("k565"), SubResource("k566"), SubResource("k567"), SubResource("k568"), SubResource("k569"), SubResource("k570"), SubResource("k571"), SubResource("k572"), SubResource("k573"), SubResource("k574"), SubResource("k575"), SubResource("k576"), SubResource("k577"), SubResource("k578"), SubResource("k579"), SubResource("k580"), SubResource("k581"), SubResource("k582"), SubResource("k583"), SubResource("k584"), SubResource("k585"), SubResource("k586"), SubResource("k587"), SubResource("k588"), SubResource("k589"), SubResource("k590"), SubResource("k591"), SubResource("k592"), SubResource("k593"), SubResource("k594"), SubResource("k595"), SubResource("k596"), SubResource("k597"), SubResource("k598"), SubResource("k599"), SubResource("k600"), SubResource("k601"), SubResource("k602"), SubResource("k603"), SubResource("k604"), SubResource("k605"), SubResource("k606"), SubResource("k607"), SubResource("k608"), SubResource("k609"), SubResource("k610"), SubResource("k611"), SubResource("k612"), SubResource("k613"), SubResource("k614"), SubResource("k615"), SubResource("k616"), SubResource("k617"), SubResource("k618"), SubResource("k619"), SubResource("k620"), SubResource("k621"), SubResource("k622"), SubResource("k623"), SubResource("k624"), SubResource("k625"), SubResource("k626"), SubResource("k627"), SubResource("k628"), SubResource("k629"), SubResource("k630"), SubResource("k631"), SubResource("k632"), SubResource("k633"), SubResource("k634"), SubResource("k635"), SubResource("k636"), SubResource("k637"), SubResource("k638"), SubResource("k639"), SubResource("k640"), SubResource("k641"), SubResource("k642"), SubResource("k643"), SubResource("k644"), SubResource("k645"), SubResource("k646"), SubResource("k647"), SubResource("k648"), SubResource("k649"), SubResource("k650"), SubResource("k651"), SubResource("k652"), SubResource("k653"), SubResource("k654"), SubResource("k655"), SubResource("k656"), SubResource("k657"), SubResource("k658"), SubResource("k659"), SubResource("k660"), SubResource("k661"), SubResource("k662"), SubResource("k663"), SubResource("k664"), SubResource("k665"), SubResource("k666"), SubResource("k667"), SubResource("k668"), SubResource("k669"), SubResource("k670"), SubResource("k671"), SubResource("k672"), SubResource("k673"), SubResource("k674"), SubResource("k675"), SubResource("k676"), SubResource("k677"), SubResource("k678"), SubResource("k679"), SubResource("k680"), SubResource("k681"), SubResource("k682"), SubResource("k683"), SubResource("k684"), SubResource("k685"), SubResource("k686"), SubResource("k687"), SubResource("k688"), SubResource("k689"), SubResource("k690"), SubResource("k691"), SubResource("k692"), SubResource("k693"), SubResource("k694"), SubResource("k695"), SubResource("k696"), SubResource("k697"), SubResource("k698"), SubResource("k699"), SubResource("k700"), SubResource("k701"), SubResource("k702"), SubResource("k703"), SubResource("k704"), SubResource("k705"), SubResource("k706"), SubResource("k707"), SubResource("k708"), SubResource("k709"), SubResource("k710"), SubResource("k711"), SubResource("k712"), SubResource("k713"), SubResource("k714"), SubResource("k715"), SubResource("k716"), SubResource("k717"), SubResource("k718"), SubResource("k719"), SubResource("k720"), SubResource("k721"), SubResource("k722"), SubResource("k723"), SubResource("k724"), SubResource("k725"), SubResource("k726"), SubResource("k727"), SubResource("k728"), SubResource("k729"), SubResource("k730"), SubResource("k731"), SubResource("k732"), SubResource("k733"), SubResource("k734"), SubResource("k735"), SubResource("k736"), SubResource("k737"), SubResource("k738"), SubResource("k739"), SubResource("k740"), SubResource("k741"), SubResource("k742"), SubResource("k743"), SubResource("k744"), SubResource("k745"), SubResource("k746"), SubResource("k747"), SubResource("k748"), SubResource("k749"), SubResource("k750"), SubResource("k751"), SubResource("k752"), SubResource("k753"), SubResource("k754"), SubResource("k755"), SubResource("k756"), SubResource("k757"), SubResource("k758"), SubResource("k759"), SubResource("k760"), SubResource("k761"), SubResource("k762"), SubResource("k763"), SubResource("k764"), SubResource("k765"), SubResource("k766"), SubResource("k767"), SubResource("k768"), SubResource("k769"), SubResource("k770"), SubResource("k771"), SubResource("k772"), SubResource("k773"), SubResource("k774"), SubResource("k775"), SubResource("k776"), SubResource("k777"), SubResource("k778"), SubResource("k779"), SubResource("k780"), SubResource("k781"), SubResource("k782"), SubResource("k783"), SubResource("k784"), SubResource("k785"), SubResource("k786"), SubResource("k787"), SubResource("k788"), SubResource("k789"), SubResource("k790"), SubResource("k791"), SubResource("k792"), SubResource("k793"), SubResource("k794"), SubResource("k795"), SubResource("k796"), SubResource("k797"), SubResource("k798"), SubResource("k799"), SubResource("k800"), SubResource("k801"), SubResource("k802"), SubResource("k803"), SubResource("k804"), SubResource("k805"), SubResource("k806"), SubResource("k807"), SubResource("k808"), SubResource("k809"), SubResource("k810"), SubResource("k811"), SubResource("k812"), SubResource("k813"), SubResource("k814"), SubResource("k815"), SubResource("k816"), SubResource("k817"), SubResource("k818"), SubResource("k819"), SubResource("k820"), SubResource("k821"), SubResource("k822"), SubResource("k823"), SubResource("k824"), SubResource("k825"), SubResource("k826"), SubResource("k827"), SubResource("k828"), SubResource("k829"), SubResource("k830"), SubResource("k831"), SubResource("k832"), SubResource("k833"), SubResource("k834"), SubResource("k835"), SubResource("k836"), SubResource("k837"), SubResource("k838"), SubResource("k839"), SubResource("k840"), SubResource("k841"), SubResource("k842"), SubResource("k843"), SubResource("k844"), SubResource("k845"), SubResource("k846"), SubResource("k847"), SubResource("k848"), SubResource("k849"), SubResource("k850"), SubResource("k851"), SubResource("k852"), SubResource("k853"), SubResource("k854"), SubResource("k855"), SubResource("k856"), SubResource("k857"), SubResource("k858"), SubResource("k859"), SubResource("k860"), SubResource("k861"), SubResource("k862"), SubResource("k863"), SubResource("k864"), SubResource("k865"), SubResource("k866"), SubResource("k867"), SubResource("k868"), SubResource("k869"), SubResource("k870"), SubResource("k871"), SubResource("k872"), SubResource("k873"), SubResource("k874"), SubResource("k875"), SubResource("k876"), SubResource("k877"), SubResource("k878"), SubResource("k879"), SubResource("k880"), SubResource("k881"), SubResource("k882"), SubResource("k883"), SubResource("k884"), SubResource("k885"), SubResource("k886"), SubResource("k887"), SubResource("k888"), SubResource("k889"), SubResource("k890"), SubResource("k891"), SubResource("k892"), SubResource("k893"), SubResource("k894"), SubResource("k895"), SubResource("k896"), SubResource("k897"), SubResource("k898"), SubResource("k899"), SubResource("k900"), SubResource("k901"), SubResource("k902"), SubResource("k903"), SubResource("k904"), SubResource("k905"), SubResource("k906"), SubResource("k907"), SubResource("k908"), SubResource("k909"), SubResource("k910"), SubResource("k911"), SubResource("k912"), SubResource("k913"), SubResource("k914"), SubResource("k915"), SubResource("k916"), SubResource("k917"), SubResource("k918"), SubResource("k919"), SubResource("k920"), SubResource("k921"), SubResource("k922"), SubResource("k923"), SubResource("k924"), SubResource("k925"), SubResource("k926"), SubResource("k927"), SubResource("k928"), SubResource("k929"), SubResource("k930"), SubResource("k931"), SubResource("k932"), SubResource("k933"), SubResource("k934"), SubResource("k935"), SubResource("k936"), SubResource("k937"), SubResource("k938"), SubResource("k939"), SubResource("k940"), SubResource("k941"), SubResource("k942"), SubResource("k943"), SubResource("k944"), SubResource("k945"), SubResource("k946"), SubResource("k947"), SubResource("k948"), SubResource("k949"), SubResource("k950"), SubResource("k951"), SubResource("k952"), SubResource("k953"), SubResource("k954"), SubResource("k955"), SubResource("k956"), SubResource("k957"), SubResource("k958"), SubResource("k959"), SubResource("k960"), SubResource("k961"), SubResource("k962"), SubResource("k963"), SubResource("k964"), SubResource("k965"), SubResource("k966"), SubResource("k967"), SubResource("k968"), SubResource("k969"), SubResource("k970"), SubResource("k971"), SubResource("k972"), SubResource("k973"), SubResource("k974"), SubResource("k975"), SubResource("k976"), SubResource("k977"), SubResource("k978"), SubResource("k979"), SubResource("k980"), SubResource("k981"), SubResource("k982"), SubResource("k983"), SubResource("k984"), SubResource("k985"), SubResource("k986"), SubResource("k987"), SubResource("k988"), SubResource("k989"), SubResource("k990"), SubResource("k991"), SubResource("k992"), SubResource("k993"), SubResource("k994"), SubResource("k995"), SubResource("k996"), SubResource("k997"), SubResource("k998"), SubResource("k999"), SubResource("k1000"), SubResource("k1001"), SubResource("k1002"), SubResource("k1003"), SubResource("k1004"), SubResource("k1005"), SubResource("k1006"), SubResource("k1007"), SubResource("k1008"), SubResource("k1009"), SubResource("k1010"), SubResource("k1011"), SubResource("k1012"), SubResource("k1013"), SubResource("k1014"), SubResource("k1015"), SubResource("k1016"), SubResource("k1017"), SubResource("k1018"), SubResource("k1019"), SubResource("k1020"), SubResource("k1021"), SubResource("k1022"), SubResource("k1023"), SubResource("k1024"), SubResource("k1025"), SubResource("k1026"), SubResource("k1027"), SubResource("k1028"), SubResource("k1029"), SubResource("k1030"), SubResource("k1031"), SubResource("k1032"), SubResource("k1033"), SubResource("k1034"), SubResource("k1035"), SubResource("k1036"), SubResource("k1037"), SubResource("k1038"), SubResource("k1039"), SubResource("k1040"), SubResource("k1041"), SubResource("k1042"), SubResource("k1043"), SubResource("k1044"), SubResource("k1045"), SubResource("k1046"), SubResource("k1047"), SubResource("k1048"), SubResource("k1049"), SubResource("k1050"), SubResource("k1051"), SubResource("k1052"), SubResource("k1053"), SubResource("k1054"), SubResource("k1055"), SubResource("k1056"), SubResource("k1057"), SubResource("k1058"), SubResource("k1059"), SubResource("k1060"), SubResource("k1061"), SubResource("k1062"), SubResource("k1063"), SubResource("k1064"), SubResource("k1065"), SubResource("k1066"), SubResource("k1067"), SubResource("k1068"), SubResource("k1069"), SubResource("k1070"), SubResource("k1071"), SubResource("k1072"), SubResource("k1073"), SubResource("k1074"), SubResource("k1075"), SubResource("k1076"), SubResource("k1077"), SubResource("k1078"), SubResource("k1079"), SubResource("k1080"), SubResource("k1081"), SubResource("k1082"), SubResource("k1083"), SubResource("k1084"), SubResource("k1085"), SubResource("k1086"), SubResource("k1087"), SubResource("k1088"), SubResource("k1089"), SubResource("k1090"), SubResource("k1091"), SubResource("k1092"), SubResource("k1093"), SubResource("k1094"), SubResource("k1095"), SubResource("k1096"), SubResource("k1097"), SubResource("k1098"), SubResource("k1099"), SubResource("k1100"), SubResource("k1101"), SubResource("k1102"), SubResource("k1103"), SubResource("k1104"), SubResource("k1105"), SubResource("k1106"), SubResource("k1107"), SubResource("k1108"), SubResource("k1109"), SubResource("k1110"), SubResource("k1111"), SubResource("k1112"), SubResource("k1113"), SubResource("k1114"), SubResource("k1115"), SubResource("k1116"), SubResource("k1117"), SubResource("k1118"), SubResource("k1119"), SubResource("k1120"), SubResource("k1121"), SubResource("k1122"), SubResource("k1123"), SubResource("k1124"), SubResource("k1125"), SubResource("k1126"), SubResource("k1127"), SubResource("k1128"), SubResource("k1129"), SubResource("k1130"), SubResource("k1131"), SubResource("k1132"), SubResource("k1133"), SubResource("k1134"), SubResource("k1135"), SubResource("k1136"), SubResource("k1137"), SubResource("k1138"), SubResource("k1139"), SubResource("k1140"), SubResource("k1141"), SubResource("k1142"), SubResource("k1143"), SubResource("k1144"), SubResource("k1145"), SubResource("k1146"), SubResource("k1147"), SubResource("k1148"), SubResource("k1149"), SubResource("k1150"), SubResource("k1151"), SubResource("k1152"), SubResource("k1153"), SubResource("k1154"), SubResource("k1155"), SubResource("k1156"), SubResource("k1157"), SubResource("k1158"), SubResource("k1159"), SubResource("k1160"), SubResource("k1161"), SubResource("k1162"), SubResource("k1163"), SubResource("k1164"), SubResource("k1165"), SubResource("k1166"), SubResource("k1167"), SubResource("k1168"), SubResource("k1169"), SubResource("k1170"), SubResource("k1171"), SubResource("k1172"), SubResource("k1173"), SubResource("k1174"), SubResource("k1175"), SubResource("k1176"), SubResource("k1177"), SubResource("k1178"), SubResource("k1179"), SubResource("k1180"), SubResource("k1181"), SubResource("k1182"), SubResource("k1183"), SubResource("k1184"), SubResource("k1185"), SubResource("k1186"), SubResource("k1187"), SubResource("k1188"), SubResource("k1189"), SubResource("k1190"), SubResource("k1191"), SubResource("k1192"), SubResource("k1193"), SubResource("k1194"), SubResource("k1195"), SubResource("k1196"), SubResource("k1197"), SubResource("k1198"), SubResource("k1199"), SubResource("k1200"), SubResource("k1201"), SubResource("k1202"), SubResource("k1203"), SubResource("k1204"), SubResource("k1205"), SubResource("k1206"), SubResource("k1207"), SubResource("k1208"), SubResource("k1209"), SubResource("k1210"), SubResource("k1211"), SubResource("k1212"), SubResource("k1213"), SubResource("k1214"), SubResource("k1215"), SubResource("k1216"), SubResource("k1217"), SubResource("k1218"), SubResource("k1219"), SubResource("k1220"), SubResource("k1221"), SubResource("k1222"), SubResource("k1223"), SubResource("k1224"), SubResource("k1225"), SubResource("k1226"), SubResource("k1227"), SubResource("k1228"), SubResource("k1229"), SubResource("k1230"), SubResource("k1231"), SubResource("k1232"), SubResource("k1233"), SubResource("k1234"), SubResource("k1235"), SubResource("k1236"), SubResource("k1237"), SubResource("k1238"), SubResource("k1239"), SubResource("k1240"), SubResource("k1241"), SubResource("k1242"), SubResource("k1243"), SubResource("k1244"), SubResource("k1245"), SubResource("k1246"), SubResource("k1247"), SubResource("k1248"), SubResource("k1249"), SubResource("k1250"), SubResource("k1251"), SubResource("k1252"), SubResource("k1253"), SubResource("k1254"), SubResource("k1255"), SubResource("k1256"), SubResource("k1257"), SubResource("k1258"), SubResource("k1259"), SubResource("k1260"), SubResource("k1261"), SubResource("k1262"), SubResource("k1263"), SubResource("k1264"), SubResource("k1265"), SubResource("k1266"), SubResource("k1267"), SubResource("k1268"), SubResource("k1269"), SubResource("k1270"), SubResource("k1271"), SubResource("k1272"), SubResource("k1273"), SubResource("k1274"), SubResource("k1275"), SubResource("k1276"), SubResource("k1277"), SubResource("k1278"), SubResource("k1279"), SubResource("k1280"), SubResource("k1281"), SubResource("k1282"), SubResource("k1283"), SubResource("k1284"), SubResource("k1285"), SubResource("k1286"), SubResource("k1287"), SubResource("k1288"), SubResource("k1289"), SubResource("k1290"), SubResource("k1291"), SubResource("k1292"), SubResource("k1293"), SubResource("k1294"), SubResource("k1295"), SubResource("k1296"), SubResource("k1297"), SubResource("k1298"), SubResource("k1299"), SubResource("k1300"), SubResource("k1301"), SubResource("k1302"), SubResource("k1303"), SubResource("k1304"), SubResource("k1305"), SubResource("k1306"), SubResource("k1307"), SubResource("k1308"), SubResource("k1309"), SubResource("k1310"), SubResource("k1311"), SubResource("k1312"), SubResource("k1313"), SubResource("k1314"), SubResource("k1315"), SubResource("k1316"), SubResource("k1317"), SubResource("k1318"), SubResource("k1319"), SubResource("k1320"), SubResource("k1321"), SubResource("k1322"), SubResource("k1323"), SubResource("k1324"), SubResource("k1325"), SubResource("k1326"), SubResource("k1327"), SubResource("k1328"), SubResource("k1329"), SubResource("k1330"), SubResource("k1331"), SubResource("k1332"), SubResource("k1333"), SubResource("k1334"), SubResource("k1335"), SubResource("k1336"), SubResource("k1337"), SubResource("k1338"), SubResource("k1339"), SubResource("k1340"), SubResource("k1341"), SubResource("k1342"), SubResource("k1343"), SubResource("k1344"), SubResource("k1345"), SubResource("k1346"), SubResource("k1347"), SubResource("k1348"), SubResource("k1349"), SubResource("k1350"), SubResource("k1351"), SubResource("k1352"), SubResource("k1353"), SubResource("k1354"), SubResource("k1355"), SubResource("k1356"), SubResource("k1357"), SubResource("k1358"), SubResource("k1359"), SubResource("k1360"), SubResource("k1361"), SubResource("k1362"), SubResource("k1363"), SubResource("k1364"), SubResource("k1365"), SubResource("k1366"), SubResource("k1367"), SubResource("k1368"), SubResource("k1369"), SubResource("k1370"), SubResource("k1371"), SubResource("k1372"), SubResource("k1373"), SubResource("k1374"), SubResource("k1375"), SubResource("k1376"), SubResource("k1377"), SubResource("k1378"), SubResource("k1379"), SubResource("k1380"), SubResource("k1381"), SubResource("k1382"), SubResource("k1383"), SubResource("k1384"), SubResource("k1385"), SubResource("k1386"), SubResource("k1387"), SubResource("k1388"), SubResource("k1389"), SubResource("k1390"), SubResource("k1391"), SubResource("k1392"), SubResource("k1393"), SubResource("k1394"), SubResource("k1395"), SubResource("k1396"), SubResource("k1397"), SubResource("k1398"), SubResource("k1399"), SubResource("k1400"), SubResource("k1401"), SubResource("k1402"), SubResource("k1403"), SubResource("k1404"), SubResource("k1405"), SubResource("k1406"), SubResource("k1407"), SubResource("k1408"), SubResource("k1409"), SubResource("k1410"), SubResource("k1411"), SubResource("k1412"), SubResource("k1413"), SubResource("k1414"), SubResource("k1415"), SubResource("k1416"), SubResource("k1417"), SubResource("k1418"), SubResource("k1419"), SubResource("k1420"), SubResource("k1421"), SubResource("k1422"), SubResource("k1423"), SubResource("k1424"), SubResource("k1425"), SubResource("k1426"), SubResource("k1427"), SubResource("k1428"), SubResource("k1429"), SubResource("k1430"), SubResource("k1431"), SubResource("k1432"), SubResource("k1433"), SubResource("k1434"), SubResource("k1435"), SubResource("k1436"), SubResource("k1437"), SubResource("k1438"), SubResource("k1439"), SubResource("k1440"), SubResource("k1441"), SubResource("k1442"), SubResource("k1443"), SubResource("k1444"), SubResource("k1445"), SubResource("k1446"), SubResource("k1447"), SubResource("k1448"), SubResource("k1449"), SubResource("k1450"), SubResource("k1451"), SubResource("k1452"), SubResource("k1453"), SubResource("k1454"), SubResource("k1455")])

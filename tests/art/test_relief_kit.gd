@@ -8,7 +8,12 @@ const Contract: GDScript = preload("res://tests/art/relief_contract.gd")
 const KIT: String = "res://assets/art/terrain/kit.tres"
 const SHADE: int = 140
 const BIGGEST_PEBBLE_PATCH: int = 60  ## Texels; a wheel track is several hundred.
-const BAND_ROWS_MAX: int = 640  ## ADR 0055 section 9: the relief band, walls included.
+const RAMP_BELOW_GRASS: float = 0.15  ## the mean value of a ramp piece under the grass's, at least.
+const RAMP_BELOW_TOPS: float = 0.08  ## and under sand and scrub's.
+const KIT_ORDER_ROWS: int = 700
+const TALLEST_FIRST_ROWS: int = 580
+const PROPS_ROWS: int = 156  ## P689a, planned: 472 to 628 rows.
+const BAND_WITH_PROPS_MAX: int = 768  ## P689b: the relief band with the props.
 const FOAM: PackedStringArray = ["side_ne", "side_nw", "outer_n", "inner_n"]
 const RIM: PackedStringArray = ["ne", "nw", "n", "inner_n"]
 const SPAN_LIFT: Dictionary[String, Vector2] = {
@@ -70,12 +75,10 @@ func test_every_relief_key_is_listed_and_has_its_piece() -> void:
 	for dir: String in ["se", "sw"]:
 		assert_bool(kit.has_piece(&"rock", &"ramp", StringName(dir + "_whole_plain"))).is_false()
 	assert_array(kit.masks[&"ramp_corner"]).is_equal(Contract.corner_masks())
-	assert_int(kit.masks[&"ramp_corner"].size()).is_equal(12)
+	assert_int(kit.masks[&"ramp_corner"].size()).is_equal(16)
 	for mask: String in Contract.corner_masks():
 		assert_bool(kit.has_piece(&"rock", &"ramp_corner", StringName(mask))).is_true()
-	# The back corner s waits for Michael's answer to R2: no key, so a data row is all it needs.
-	for part: String in ["outer", "inner", "side_se", "side_sw"]:
-		assert_bool(kit.has_piece(&"rock", &"ramp_corner", StringName("s_" + part))).is_false()
+	assert_int(Contract.CORNER_ARMS.size()).is_equal(4)  # n, e, w and the back corner s
 	for terrain: StringName in Contract.TOPS:
 		assert_array(kit.variants_of(terrain, &"wall_top")).is_equal(PackedInt32Array([0, 1]))
 		assert_bool(kit.stone_variants.has(StringName("%s/wall_top" % terrain))).is_false()  # plain
@@ -179,16 +182,39 @@ func test_the_light_order_of_the_cheeks_and_the_tops_is_the_faces() -> void:
 	var dark: float = 0.0  # facing se: the ne and sw ramps
 	for dir: String in ["nw", "se"]:
 		for span: String in ["low", "high", "whole"]:
-			lit += _mean(_image(&"rock", &"ramp", "%s_%s_cheek" % [dir, span]), 1) / 6.0
+			lit += _wall_mean(dir, span) / 6.0
 	for dir: String in ["ne", "sw"]:
 		for span: String in ["low", "high", "whole"]:
-			dark += _mean(_image(&"rock", &"ramp", "%s_%s_cheek" % [dir, span]), 1) / 6.0
+			dark += _wall_mean(dir, span) / 6.0
 	assert_float(lit).is_greater(dark + 0.04)
-	assert_float(lit).is_between(0.36, 0.52)  # the faces' sw band, P653: 0.40 to 0.52
-	assert_float(dark).is_between(0.28, 0.42)  # and se
+	assert_float(lit).is_between(0.26, 0.42)  # earth now, as dark as the slope it bounds
+	assert_float(dark).is_between(0.18, 0.34)
 	for terrain: StringName in Contract.TOPS:
 		var top: float = _mean(_image(terrain, &"wall_top", "0"), -1)
-		assert_float(top).is_greater(lit + 0.04)
+		assert_float(top).is_greater(lit + 0.15)
+
+
+## The mean value of the wall a cheek piece adds: the texels that differ from the plain piece of the
+## same direction and span (all of them where there is no plain piece: a one-cell ramp towards the
+## camera draws only its wall).
+func _wall_mean(dir: String, span: String) -> float:
+	var cheek: Image = _image(&"rock", &"ramp", "%s_%s_cheek" % [dir, span])
+	var plain: Image = null
+	if _kit().has_piece(&"rock", &"ramp", StringName("%s_%s_plain" % [dir, span])):
+		plain = _image(&"rock", &"ramp", "%s_%s_plain" % [dir, span])
+	var total: float = 0.0
+	var count: int = 0
+	for y: int in cheek.get_height():
+		for x: int in cheek.get_width():
+			var c: Color = cheek.get_pixel(x, y)
+			if c.a < 0.9:
+				continue
+			var p: Color = plain.get_pixel(x, y) if plain != null else Color(0, 0, 0, 0)
+			if p.a < 0.9 or absf(p.v - c.v) > 0.02 or absf(p.h - c.h) > 0.02:
+				total += c.v
+				count += 1
+	assert_int(count).is_greater(100)
+	return total / count
 
 
 func test_a_ramp_tilted_towards_the_light_is_brighter_than_one_tilted_away() -> void:
@@ -241,34 +267,28 @@ func test_the_foam_foot_lies_towards_its_cliff() -> void:
 
 ## The relief band on the sorted page: every wall-kind piece of the kit (the rock walls, the
 ## crests, the ramps, the corner ramps), each lit and dim, packed by the atlas' own shelf layout.
-## ADR 0055 R5: the band is packed tallest-first (P686), where it must fit 640 rows. In the kit's
-## order (the walls, crests and ramps first, the corner pieces last) it would be 700, a number that
-## is only pinned so that a change to it is seen.
-func test_the_relief_band_packs_in_at_most_640_rows() -> void:
+## `IsoAtlas.wall_band` packs tallest piece first (P686, ADR 0055 R5), which is the figure that
+## counts: with the props of P689a (about `PROPS_ROWS` more) it must stay within the 768 rows that
+## P689b allows. The kit's own order (walls, crests, ramps, corner pieces last) is pinned only so
+## that a change to it is seen; the atlas never packs in that order.
+func test_the_relief_band_packs_in_at_most_the_budget() -> void:
 	var kit: TerrainKitDef = _kit()
 	var pieces: Dictionary[StringName, Image] = {}
 	for key: StringName in kit.pieces:
 		var parts: PackedStringArray = String(key).split("/")
 		if parts[1] in Contract.WALL_KINDS:
 			pieces[key] = _image(StringName(parts[0]), StringName(parts[1]), parts[2])
-	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 22 + 12)
+	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 22 + 16)
 	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces, SHADE)
 	assert_int(band.size()).is_equal(2 * pieces.size())  # lit and dim
-	assert_int(IsoAtlas.band_rows(band)).is_equal(700)
-	# Tallest first (height descending, then key), as ADR 0055 R5 has the layer pack it.
-	var keys: Array = band.keys()
-	keys.sort_custom(
-		func(a: StringName, b: StringName) -> bool:
-			var ha: int = band[a].get_height()
-			var hb: int = band[b].get_height()
-			return ha > hb or (ha == hb and String(a) < String(b))
-	)
-	var sorted: Dictionary[StringName, Image] = {}
-	for key: StringName in keys:
-		sorted[key] = band[key]
-	var rows: int = IsoAtlas.band_rows(sorted)
-	assert_int(rows).is_between(1, BAND_ROWS_MAX)
-	assert_int(rows).is_equal(580)
+	var in_kit_order: Dictionary[StringName, Image] = {}
+	for key: StringName in pieces:
+		in_kit_order[StringName("lit:" + key)] = pieces[key]
+		in_kit_order[StringName("dim:" + key)] = pieces[key]
+	assert_int(IsoAtlas.band_rows(in_kit_order)).is_equal(KIT_ORDER_ROWS)
+	var rows: int = IsoAtlas.band_rows(band)
+	assert_int(rows).is_equal(TALLEST_FIRST_ROWS)
+	assert_int(rows + PROPS_ROWS).is_less_equal(BAND_WITH_PROPS_MAX)
 
 
 ## The mean colour of the opaque texels inside the diamond of `image` (a ground piece, or a wall
@@ -332,8 +352,10 @@ func test_the_track_lightens_up_the_slope_and_has_no_wheel_track() -> void:
 	for dir: String in Contract.RAMP_DIRS:
 		var low: float = _mean(_image(&"rock", &"ramp", "%s_low_plain" % dir), 0)
 		var high: float = _mean(_image(&"rock", &"ramp", "%s_high_plain" % dir), 0)
-		assert_float(high).is_greater(low + 0.04)
+		assert_float(high).is_greater(low + 0.025)
 	for mask: String in Contract.ramp_masks():
+		if mask.ends_with("_cheek"):
+			continue  # the wall of a cheek has its own dark crevices; the track is the surface
 		var image: Image = _image(&"rock", &"ramp", mask)
 		var level: float = _mean(image, 0)
 		var biggest: int = _biggest_patch(image, level - 0.10)
@@ -592,7 +614,7 @@ func test_a_corner_piece_meets_its_neighbours_at_the_same_height() -> void:
 			)
 			assert_float(worst).is_less_equal(SEAM_ONE_MAX)
 			seams += 1
-	assert_int(seams).is_equal(24)
+	assert_int(seams).is_equal(32)
 
 
 ## Beside the square the cone is the arm's own plane, exactly (R4: continuous across every shared
@@ -636,7 +658,7 @@ func test_the_corner_cone_is_lit_from_the_left_like_the_straight_ramps() -> void
 	var mean: Dictionary[String, float] = {}
 	for mask: String in Contract.corner_masks():
 		mean[mask] = _mean(_image(&"rock", &"ramp_corner", mask), 0)
-	assert_float(mean["n_side_ne"]).is_greater(mean["n_side_nw"] + 0.03)
+	assert_float(mean["n_side_ne"]).is_greater(mean["n_side_nw"] + 0.02)
 	var whole: Dictionary[String, float] = {}
 	for climb: String in Contract.CORNER_ARMS:
 		var total: float = 0.0
@@ -650,9 +672,101 @@ func test_the_corner_cone_is_lit_from_the_left_like_the_straight_ramps() -> void
 		whole[climb] = total
 	assert_float(whole["e"]).is_greater(whole["n"] + 0.04)
 	assert_float(whole["n"]).is_greater(whole["w"] + 0.01)
+	assert_float(mean["s_side_se"]).is_greater(mean["s_side_sw"] + 0.02)  # se tilts to the light
 	# And no tone seam against the straight pieces of the arms: a side cell is about as bright as the
 	# low plain piece it continues.
 	for climb: String in Contract.CORNER_ARMS:
 		for arm: String in Contract.CORNER_ARMS[climb]:
 			var straight: float = _mean(_image(&"rock", &"ramp", "%s_low_plain" % arm), 0)
 			assert_float(mean["%s_side_%s" % [climb, arm]]).is_equal_approx(straight, 0.05)
+
+
+# ----- round 2 (P688c): a darker earth, earth-coloured edges -----
+
+
+## Every ramp piece of the kit, straight and corner, cheeks included.
+func _ramp_pieces() -> Dictionary[String, Image]:
+	var found: Dictionary[String, Image] = {}
+	for mask: String in Contract.ramp_masks():
+		found["ramp/" + mask] = _image(&"rock", &"ramp", mask)
+	for mask: String in Contract.corner_masks():
+		found["ramp_corner/" + mask] = _image(&"rock", &"ramp_corner", mask)
+	return found
+
+
+## Michael's look check (2026-11-29): the ramp must stand apart from BOTH levels, so it is clearly
+## darker than the grass of the low land and of the plateau (the crest top). At the game's zoom 0.75
+## only value tells them apart: the mean of every piece is at least 0.15 under the grass's mean, and
+## its brightest texels (the 95th percentile) are under the grass's darkest (5th percentile).
+## Sand and scrub, lighter and darker than grass, keep a gap of 0.08.
+func test_a_ramp_is_clearly_darker_than_the_grass_of_both_levels() -> void:
+	var grass_low: Image = _image(&"grass", &"base", "0")
+	var grass_top: Image = _image(&"grass", &"wall_top", "0")
+	var floor_grass: float = minf(_percentile(grass_low, 0.05), _percentile(grass_top, 0.05))
+	var mean_grass: float = minf(_mean(grass_low, -1), _mean(grass_top, -1))
+	var mean_tops: float = minf(
+		_mean(_image(&"sand", &"base", "0"), -1), _mean(_image(&"scrub", &"base", "0"), -1)
+	)
+	var pieces: Dictionary[String, Image] = _ramp_pieces()
+	assert_int(pieces.size()).is_equal(22 + 16)
+	for key: String in pieces:
+		var mean: float = _mean(pieces[key], -1)
+		(
+			assert_float(mean)
+			. override_failure_message("%s: mean value %.3f, grass %.3f" % [key, mean, mean_grass])
+			. is_less_equal(mean_grass - RAMP_BELOW_GRASS)
+		)
+		assert_float(mean).is_less_equal(mean_tops - RAMP_BELOW_TOPS)
+		var top: float = _percentile(pieces[key], 0.95)
+		(
+			assert_float(top)
+			. override_failure_message(
+				"%s: its 95th percentile %.3f reaches the grass's %.3f" % [key, top, floor_grass]
+			)
+			. is_less(floor_grass)
+		)
+
+
+## The value at fraction `at` (0 to 1) of the opaque texels, sorted dark to light.
+func _percentile(image: Image, at: float) -> float:
+	var values: PackedFloat32Array = PackedFloat32Array()
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			var c: Color = image.get_pixel(x, y)
+			if c.a > 0.9:
+				values.append(c.v)
+	values.sort()
+	return values[int(float(values.size() - 1) * at)]
+
+
+## The edges are the slope's earth, not grey rock (Michael, 2026-11-29): the cheeks at an arm's far
+## end and the top lip, so the ramp is one bounded earth shape. Every opaque texel of every ramp
+## piece, cheeks included, is warm (hue 15 to 50, saturation at least 0.2) except the darkest
+## crevices of a wall, so a grey rock cheek (saturation under 0.16) fails at once.
+func test_the_ramp_edges_are_earth_coloured_not_grey_rock() -> void:
+	var pieces: Dictionary[String, Image] = _ramp_pieces()
+	for key: String in pieces:
+		var image: Image = pieces[key]
+		var warm: int = 0
+		var count: int = 0
+		var grey: int = 0
+		for y: int in image.get_height():
+			for x: int in image.get_width():
+				var c: Color = image.get_pixel(x, y)
+				if c.a > 0.9:
+					count += 1
+					warm += 1 if c.s >= 0.2 and c.h * 360.0 > 15.0 and c.h * 360.0 < 50.0 else 0
+					grey += 1 if c.s < 0.16 else 0
+		(
+			assert_float(float(warm) / maxi(count, 1))
+			. override_failure_message("%s: only %d of %d texels are earth" % [key, warm, count])
+			. is_greater(0.9)
+		)
+		assert_float(float(grey) / maxi(count, 1)).is_less(0.03)
+	# The top lip: the plateau end of a high plain piece is earth too, and its 99th percentile is
+	# under the grass's darkest texel: a pale or grey line would read as rock.
+	for dir: String in Contract.RAMP_DIRS:
+		var high: Image = _image(&"rock", &"ramp", "%s_high_plain" % dir)
+		assert_float(_percentile(high, 0.99)).is_less(
+			_percentile(_image(&"grass", &"base", "0"), 0.05)
+		)

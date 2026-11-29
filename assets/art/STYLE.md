@@ -3275,7 +3275,7 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
 | `wall_top` | grass, sand, scrub (a cliff cell's top, P688) | variant 0 and 1 (plain, no stones) | 6 | 128 x 136 |
 | `wall_rim` | grass, sand, scrub (the back trim of that top, P688) | `ne`, `nw`, `n`, `inner_n` | 12 | 128 x 48 (cut under the top) |
 | `ramp` | rock (P688) | `<dir>_<span>_<col>`: dir `ne`/`se`/`sw`/`nw`, span `low`/`high`/`whole`, col `cheek`/`plain` | 22 | 128 x 104 (low) or 128 x 136 |
-| `ramp_corner` | rock (P688c) | `<climb>_<part>`: climb `n`/`e`/`w` (`s` later, ADR 0055 question R2), part `outer`, `side_<arm>` (two) or `inner` | 12 | 128 x 104 (outer, side) or 128 x 136 (inner) |
+| `ramp_corner` | rock (P688c) | `<climb>_<part>`: climb `n`/`e`/`w`/`s`, part `outer`, `side_<arm>` (two) or `inner` | 16 | 128 x 104 (outer, side) or 128 x 136 (inner) |
 | `foam` | water, beside a cliff (P688) | `side_ne`, `side_nw`, `outer_n`, `inner_n` | 4 | 128 x 64 |
 
 - **Masks** name the neighbours that differ. Edge neighbours are `ne` (grid y - 1), `se` (x + 1),
@@ -3351,8 +3351,8 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   cliff face that the cell beside the ramp does not draw. A one-cell ramp towards the camera
   (`se_whole_plain`, `sw_whole_plain`) is exactly edge on (a 64-texel rise over one diamond height
   hides the surface), so it has no piece (`has_piece` is false) and its cheek stands alone.
-  **Corner ramps** (P688c, ADR 0055 R5; `rock/ramp_corner/<climb>_<part>`, 12 pieces; climbs `n`, `e`, `w`
-  now, the back corner `s` is only new data in `tools/prerender` when Michael answers question R2). Silhouette:
+  **Corner ramps** (P688c, ADR 0055 R5; `rock/ramp_corner/<climb>_<part>`, 16 pieces; climbs `n`, `e`, `w` and the
+  back corner `s`, whose sides continue `se` and `sw`). Silhouette:
   one earth-and-gravel slope that wraps a plateau's convex corner like the foot of a hill, a quarter cone
   with its tip at the plateau's inner corner and its foot a round arc two tiles out, the two straight
   ramps' planes running into it on both sides. The surface is R4's exactly: lift = height x (1 - r / 2) with r the
@@ -3369,8 +3369,17 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   straight ramps' foot. Light: the cone brightens where it tilts to the left, as the straight ramps do
   (`e` brighter than `n` brighter than `w`; on `n` the side that continues `ne` brighter than the one that
   continues `nw`; `test_the_corner_cone_is_lit_from_the_left_like_the_straight_ramps`). The relief band with
-  the corner pieces is 580 rows packed tallest-first (700 in kit order); ADR 0055 R5 has the layer pack
-  it tallest-first.
+  the corner pieces is 580 rows packed tallest-first (700 in kit order); with the props of P689a
+  (about 156 rows) 736, within the 768 of P689b.
+    **Darker earth, earth edges** (P688c round 2, Michael 2026-11-29: the ramp blended into both levels and
+  its grey cheeks hid the edge). The whole track is darker (every track colour x 0.66): the mean value of a
+  plain or corner piece is 0.34 (0.31 to 0.43 by light) against 0.51 before, and the grass of the low land
+  and of the plateau is 0.60, so at zoom 0.75 the ramp is a dark shape on both levels. The edges are the
+  slope's earth: the cheek walls (the cliff method, now in earth colour) and the top lip (the slope's top
+  tone, a little lighter, no longer pale sand) are warm earth, never grey rock. The gradient, the pebbles
+  and the light order are the same, relative to each other. Pinned by
+  `test_a_ramp_is_clearly_darker_than_the_grass_of_both_levels` and
+  `test_the_ramp_edges_are_earth_coloured_not_grey_rock`.
   **Foam foot** (`water/foam`): P656c's calm shore foam without the bank, on the water cell whose
   `ne` or `nw` neighbour is a cliff (`side_ne`, `side_nw`), both (`outer_n`) or only the north
   diagonal (`inner_n`); a cliff to the `se` or `sw` of water stands in front of it and its top hides
@@ -4025,3 +4034,4 @@ Renaming a unit or a unit type is a data change, not a reskin.
 | 2026-11-28 | v1.67 (P688 lens 2, art-director, no rule change): the ramp track reads as a way up from every side (tone bands, ruts, a pale top lip; texture only) and the crest rims are a darker outline of the plateau; the crest tops' tone is pinned to the flat base's |
 | 2026-11-28 | v1.68 (P688 lens 2b, art-director, no rule change): no tonal patches on the crest tops (they showed as pale diamonds on the plateau); the ramp track is a smooth gradient and broken tread marks on the camera-facing ramps |
 | 2026-11-29 | v1.69 (P688c, art-director, ADR 0055 R1 and R5, no rule change; nothing draws it yet): the corner ramps (`rock/ramp_corner`, climbs n, e, w, 12 pieces on a rounded cone, `BakeShapes.cone`), and the plain and cheek ramp pieces re-baked without the wheel track so a wide ramp shows no parallel tracks |
+| 2026-11-29 | v1.70 (P688c round 2, art-director, ADR 0055 R5, Michael's look check, no rule change): the ramp track darker (x 0.66) so it stands apart from both levels, the cheeks and the top lip in the slope's earth colour instead of grey rock and pale sand, the back corner `s` (16 corner pieces) |
