@@ -15,4 +15,7 @@ enum Kind { BODY, TEAM, GEAR, GLASS, LAMP, CLOTH, GROUND, CLIFF }
 @export var kind: Kind = Kind.BODY
 
 @export var patch: Color = Color.WHITE  ## Ground: the tint of its low-frequency darker patches.
+## Dust, mud and streaks (the shader's `dirt_amount`): 1.5 for running gear and hulls; a building
+## stands on its own clean pad, so its materials take less.
+@export_range(0.0, 2.0) var dirt: float = 1.5
 @export var grain: Vector3 = Vector3(0.75, 0.6, 0.4)  ## Ground: soft, mid, fine grain weights.
