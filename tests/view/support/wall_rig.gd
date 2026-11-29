@@ -28,9 +28,9 @@ static func pieces(relief: bool = false) -> Dictionary[StringName, Image]:
 			var parts: PackedStringArray = String(key).split("/")
 			var size: Vector2i = TerrainKitDef.WALL_CANVAS
 			if parts[1] == "wall_rim":
-				size = Vector2i(128, 48)
+				size = Vector2i(TerrainKitDef.WALL_CANVAS.x, 48)
 			elif parts[1] != "wall_top":
-				size = Vector2i(128, 64)
+				size = TerrainKitDef.TILE
 			found[key] = _image(key, size)
 	return found
 

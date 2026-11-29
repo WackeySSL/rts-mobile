@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://game/sim/defs/ScenarioDef.gd" id="1_scn"]
 [ext_resource type="Script" path="res://game/sim/defs/SpawnDef.gd" id="2_spawn"]
 [ext_resource type="Resource" path="res://data/dev/arena/units/light_tank.tres" id="3_tank"]
-[ext_resource type="Resource" path="res://data/dev/arena/rules.tres" id="4_rules"]
+[ext_resource type="Resource" path="res://data/rules.tres" id="4_rules"]
 [ext_resource type="Resource" path="res://data/maps/walls_sandbox.tres" id="5_map"]
 
 [sub_resource type="Resource" id="Resource_one"]
