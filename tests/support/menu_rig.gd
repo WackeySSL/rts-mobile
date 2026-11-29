@@ -11,6 +11,10 @@ extends RefCounted
 ##   own under `user://` (ADR 0024 section 7, ADR 0042), so no suite touches the machine's
 ##   `user://save.cfg` or `settings.cfg` and a Vibration switch left off by one suite never
 ##   silences another's haptic.
+## - the music the main scene starts (`main_view.gd` asks AudioService for the battle loop) is
+##   stopped by `end()`: its crossfade is a real-time tween on the AudioService autoload, which
+##   outlives the suite and frees its tween objects some real seconds later, in whatever suite runs
+##   then. That moved the engine-wide object count in `test_life_budget.gd`'s flat-count window.
 ## `tests/project/test_menu_rig_scan.gd` fails on a suite that loads the main scene without calling
 ## it.
 
@@ -33,3 +37,4 @@ static func end() -> void:
 	(Engine.get_main_loop() as SceneTree).quit_on_go_back = _quit_on_go_back_before
 	BuildSidebar.clear_slide_ms_override()
 	PrefsRig.end()
+	AudioService.stop_music()  # Kills the crossfade and duck tweens; the next frame frees them.
