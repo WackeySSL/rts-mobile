@@ -142,3 +142,48 @@ func test_rewriting_the_same_inputs_gives_the_same_bytes() -> void:
 	assert_str(FileAccess.get_sha256(_dir + "/one.tres")).is_equal(
 		FileAccess.get_sha256(_dir + "/two.tres")
 	)
+
+
+## A flipbook strip of `cells` cells of `cell` texels under `dir`, a disc in each (P760).
+func _strip_png(dir: String, cells: int, cell: int, inked: bool = false) -> String:
+	var image: Image = Image.create(cells * cell, cell, false, Image.FORMAT_RGBA8)
+	for k: int in cells:
+		for y: int in range(cell / 4, cell * 3 / 4):
+			for x: int in range(cell / 4, cell * 3 / 4):
+				image.set_pixel(k * cell + x, y, Color(0.5, 0.5, 0.5, 0.7))
+	if inked:
+		image.set_pixel(cell + cell / 2, 0, Color(0.5, 0.5, 0.5, 0.2))  # Cell 1's top edge.
+	DirAccess.make_dir_recursive_absolute(dir)
+	var path: String = dir.path_join("puff.png")
+	image.save_png(path)
+	return path
+
+
+func test_a_flipbook_strip_inside_its_budget_passes() -> void:
+	var m: ArtManifest = ArtManifest.new()
+	m.fx_dir = _dir.path_join("fx")
+	m.add(_strip_png(m.fx_dir, 16, 96), PackedStringArray([MODEL]), 1.0)
+	assert_array(m.problems([], _load_sheet)).is_empty()
+
+
+func test_ink_on_a_flipbook_cell_edge_is_named() -> void:
+	var m: ArtManifest = ArtManifest.new()
+	m.fx_dir = _dir.path_join("fx")
+	var png: String = _strip_png(m.fx_dir, 4, 32, true)
+	m.add(png, PackedStringArray([MODEL]), 1.0)
+	assert_array(m.problems([], _load_sheet)).contains(
+		["%s: cell 1 has ink on its edge (1 texels)" % png]
+	)
+
+
+func test_flipbooks_over_their_budget_are_named() -> void:
+	var m: ArtManifest = ArtManifest.new()
+	m.fx_dir = _dir.path_join("fx")
+	var path: String = m.fx_dir.path_join("noise.png")
+	DirAccess.make_dir_recursive_absolute(m.fx_dir)
+	FileAccess.open(path, FileAccess.WRITE).store_buffer(_noise_png(1000, 1000))
+	m.add(path, PackedStringArray([MODEL]), 1.0)
+	var found: String = "\n".join(m.problems([], _load_sheet))
+	assert_str(found).contains("the flipbooks are 4000000 bytes raw").contains(
+		"over 3565158 and 1500000"
+	)

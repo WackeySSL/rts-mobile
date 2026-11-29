@@ -6,7 +6,13 @@ extends Resource
 ## A line is `path|sha256|bytes|WxH|source=sha256;source=sha256|exposure`.
 
 const PATH: String = "res://assets/art/prerender/manifest.tres"
-const OWNED: PackedStringArray = ["res://assets/art/iso", "res://assets/art/terrain"]
+const OWNED: PackedStringArray = [
+	"res://assets/art/iso", "res://assets/art/terrain", "res://assets/art/fx"
+]
+## The effect flipbooks (ADR 0059 section 4): at most 3.4 MiB raw (RGBA8, no mipmaps) and 1.5 MB of
+## PNG in all; each strip is square cells of its height, with no ink on a cell's edge.
+const FX_RAW_MAX: int = 3565158
+const FX_PNG_MAX: int = 1500000
 ## ADR 0050 section 1, by footprint: 3x3, 2x2, 1x1.
 const FRAME_BYTES: Dictionary[int, int] = {3: 128 * 1024, 2: 80 * 1024, 1: 48 * 1024}
 
@@ -14,6 +20,7 @@ const FRAME_BYTES: Dictionary[int, int] = {3: 128 * 1024, 2: 80 * 1024, 1: 48 * 
 @export var entries: PackedStringArray = PackedStringArray()
 var kit_dir: String = "res://assets/art/terrain"  ## The kit's folder; its files total at most
 var kit_bytes_max: int = 5 * 1024 * 1024  ## 5 MB (ADR 0053 section 7).
+var fx_dir: String = "res://assets/art/fx"  ## The flipbooks' folder (`FX_RAW_MAX`, `FX_PNG_MAX`).
 
 
 static func read(path: String = PATH) -> ArtManifest:
@@ -65,11 +72,14 @@ func save(path: String = PATH) -> void:
 
 ## What is wrong, one line each: a PNG or a source that differs from its line, a PNG under
 ## `OWNED` that no line lists, a frame over its byte budget or off its sheet's canvas, a kit over
-## its total. `sheets` maps a `*_sheet.tres` path to an `IsoSheetDef`.
+## its total, a flipbook strip with ink on a cell edge, the flipbooks over their budgets. `sheets`
+## maps a `*_sheet.tres` path to an `IsoSheetDef`.
 func problems(owned: PackedStringArray, sheets: Callable) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	var listed: PackedStringArray = PackedStringArray()
 	var kit_bytes: int = 0
+	var fx_raw: int = 0
+	var fx_png: int = 0
 	for line: String in entries:
 		var f: PackedStringArray = line.split("|")
 		var path: String = f[0]
@@ -86,6 +96,10 @@ func problems(owned: PackedStringArray, sheets: Callable) -> PackedStringArray:
 			found.append("%s: size differs from the manifest" % path)
 		if path.begins_with(kit_dir):
 			kit_bytes += bytes.size()
+		if path.begins_with(fx_dir):
+			fx_raw += image.get_width() * image.get_height() * 4
+			fx_png += bytes.size()
+			found.append_array(strip_problems(path, image))
 		var sheet: IsoSheetDef = null
 		for item: String in f[4].split(";", false):
 			var source: PackedStringArray = item.split("=")
@@ -98,10 +112,39 @@ func problems(owned: PackedStringArray, sheets: Callable) -> PackedStringArray:
 			found.append_array(_frame_problems(path, bytes.size(), image.get_size(), sheet))
 	if kit_bytes > kit_bytes_max:
 		found.append("the kit is %d bytes, over %d" % [kit_bytes, kit_bytes_max])
+	if fx_raw > FX_RAW_MAX or fx_png > FX_PNG_MAX:
+		found.append(
+			(
+				"the flipbooks are %d bytes raw and %d of PNG, over %d and %d"
+				% [fx_raw, fx_png, FX_RAW_MAX, FX_PNG_MAX]
+			)
+		)
 	for dir: String in owned:
 		for path: String in _pngs(dir):
 			if path not in listed:
 				found.append("%s: not in the manifest" % path)
+	return found
+
+
+## A flipbook strip's faults: not a row of square cells of its height, or ink (alpha above 0) on a
+## cell's edge texels, which bleeds into the next cell and clips the puff.
+static func strip_problems(path: String, image: Image) -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	var cell: int = image.get_height()
+	if cell == 0 or image.get_width() % cell != 0:
+		return PackedStringArray(["%s: not a row of square cells" % path])
+	for index: int in image.get_width() / cell:
+		var inked: int = 0
+		for k: int in cell:
+			for at: Vector2i in [
+				Vector2i(index * cell + k, 0),
+				Vector2i(index * cell + k, cell - 1),
+				Vector2i(index * cell, k),
+				Vector2i(index * cell + cell - 1, k),
+			]:
+				inked += 1 if image.get_pixelv(at).a > 0.0 else 0
+		if inked > 0:
+			found.append("%s: cell %d has ink on its edge (%d texels)" % [path, index, inked])
 	return found
 
 
