@@ -120,23 +120,27 @@ Production lines exclude tests and fixtures (CLAUDE.md). A row over ~400 splits 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | P680 | architect | none | This plan and ADR 0055, accepted 2026-11-28 (Michael: all A); the ROADMAP row of answer 16 | none (docs) | none | 0 | 1 docs lens |
 | P681 | gameplay-dev | P680 accepted | **Relief in the sim data**: `MapDef.heights`, `relief`, `symmetry`; `MapRelief.gd` (validation, cliff derivation, ramp axes); `World.height` in `MAP_ARRAYS`, `map_symmetry` unhashed, `STATE_FORMAT` 8; `WorldLoad` (height, cliff cost 0 on ground classes, `set_terrain` keeps cliffs); terrains `bridge` and `house`; `ramp_clearance_tiles` and the ramp rule ints; `Placement` ramp clearance; re-pin under **exception 27** | see Test plan, relief data; mutants | none (P698) | ~260 | none |
+| P681b | gameplay-dev | P681 (merged) | **Wide and corner ramps in the sim rules** (ADR 0055 amendment R1-R3): `MapRelief.ramps` classifies straight and corner (L) components, `RAMP_STRIDE` 7 (`shape`, `depth`), `CORNER_NW`..`CORNER_SW` 4-7 and the arm helper; the five corner checks in `_ramp_problems`; `ramp_width_max` 8 and the new `ramp_corner_depth_min` 2 (`RulesDef`, `data/rules.tres`, World rule scalar, `RULE_SCALARS`; `defs_hash` moves, no golden) | each orientation accepted; every refusal (concave notch, unequal depth, a bare 2 x 2, a T, a 1-deep corner, a cliff at T, an arm of 2 or 9); the cliff bytes round a corner; 8 wide accepted, 9 refused; a unit through a corner ramp under both implementations (`sim_impls.gd`); clearance round a corner; goldens unchanged; about 10 mutants | none (P698) | ~120 | none |
 | P682 | gameplay-dev | P681 | **The sight rule** (ADR 0055 §4) in `FogGrid.stamp` and `core/fog.cpp` with `kernel_fog.cpp`, `world_access.h`; the per-mask flies byte | see Test plan, vision; lockstep; sanitizer; mutants | none (P698) | ~90 GD + ~70 C++ | none |
-| P683 | ai-dev | P682 | **AI relief awareness**: `PlayerView` relief facts (height copy, ramps, plateau ids, ground distance from the HQ); economy by ground distance; army staging at the ramp foot and the group climb; `AiUnseen` up the ramp; the scout's ramp tops; the no-map-id grep test | AI crafted relief | none | ~320 | none |
+| P683 | ai-dev | P682, P681b | **AI relief awareness**: `PlayerView` relief facts (height copy, ramps as mouths: one per straight ramp, three per corner, ADR 0055 amendment R7; plateau ids, ground distance from the HQ); economy by ground distance; army staging at the nearest mouth and the group climb; `AiUnseen` up the ramp; the scout's ramp tops; the no-map-id grep test | AI crafted relief (with an 8-wide and a corner ramp) | none | ~320 | none |
 | P684 | ai-dev + gameplay-dev | P681 (beside P683); only if question 7 is A | **Transpose symmetry**: `AiMemory.mirror` and `AiEconomy`'s frame by `PlayerView.map_symmetry` (a reflected frame); `test_map_fairness`, `test_seat_symmetry`, `test_seat_placement` check each map's own symmetry; ADR 0033's facing tie rule checked on transpose maps (changed only if a test shows bias; a golden move is a named re-pin) | AI transpose tests; existing half-turn tests unchanged | none | ~150 | none |
 | P685 | gameplay-dev | P681, P656d3 merged | **View relief model**: `Relief.gd` (lift, sort pad, ramp axes from the snapshot), `MatchSnapshot.height`, `WallCover.ground_at` for tops, ramps and cliffs, the raised mask (rock, high, cliff) | lift, `ground_at`, mask | none | ~200 | none |
-| P686 | gameplay-dev | P685, P688 (fixture pieces until it lands) | **Relief pieces in the sorted world**: `WallLayer`/`WallKit` draw tops, cliff faces and crests, ramps and outcrops in the A4 row nodes; A6 states for all; `IsoAtlas` relief band; `MapDef.relief` opt-in; the standard look's relief as every look's fallback; `walls_sandbox` gets a plateau, ramps in four directions and a cliff into water. **Split** if over ~400: ramps become P686b | piece tables, row nodes, fog states, page pin, sprite count | none | ~380 | lead (sandbox) |
-| P687 | gameplay-dev | P686 | **Lifted objects**: `UnitLayer`, `BuildingLayer`, bars, `GhostMemoryLayer` and `GhostLayer` lift and sort pad; shadows and rings of lifted rigs in the sorted world (ring art on `PAGE_SORTED`); silhouettes off for lifted rigs; `PlayerController` taps and placement through `ground_at`, the ghost lifted. **P687b** (split taken now): projectiles and effects (interpolated lift), decal strips, `AirLayer` shadows on high ground | the sort brute force, taps, ghost, no allocation per frame | none | ~300 + P687b ~200 | lead (sandbox) |
+| P685b | gameplay-dev | P685, P681b | **View lift and taps on corner ramps** (amendment R4): `Relief.ramp_index` (per cell, once per match) behind `ramp_at`; the corner lift with an integer `isqrt`; corner taps (the arms' closed form, the cone on the constant-screen-x line); `MapRelief.RAMP_STRIDE` 7 read through | lift pins (0 / 6 / 20 / 32 at D = 2000) for n, e, s, w; equal lift on both sides of every shared edge (9 points each); screen y strictly increasing on constant-x lines; tap round trip within 1 milli-tile on every corner cell; 8-wide lift and taps | none | ~150 | none |
+| P686 | gameplay-dev | P685, P688 (fixture pieces until it lands) | **Relief pieces in the sorted world**: `WallLayer`/`WallKit` draw tops, cliff faces and crests and outcrops in the A4 row nodes; A6 states for all; `IsoAtlas` relief band, **packed tallest-first** (height descending, then key; amendment R5); `MapDef.relief` opt-in; the standard look's relief as every look's fallback; `walls_sandbox` gets a plateau and a cliff into water. Ramps are P686b (split taken now) | piece tables, row nodes, fog states, page pin, sprite count | none | ~300 | lead (sandbox) |
+| P686b | gameplay-dev | P686, P685b, P688c (fixture pieces until it lands) | **Ramps in the sorted world** (amendment R6): straight ramps in four directions at any width (P688's keys, cheeks at the ends), corner pieces by part, arm cells by their arm, the counted fallback for a missing piece; `walls_sandbox` gets ramps in four directions, a 2-wide and an 8-wide ramp and the corners n, e and w | ramp piece tables (every direction, span, cheek; every corner part), fallback count 0 on the sandbox and 1 per cell on a crafted s corner, fog states, page pin | none | ~200 | lead (sandbox) |
+| P687 | gameplay-dev | P686 | **Lifted objects**: `UnitLayer`, `BuildingLayer`, bars, `GhostMemoryLayer` and `GhostLayer` lift and sort pad; shadows and rings of lifted rigs in the sorted world (ring art on `PAGE_SORTED`); silhouettes off for lifted rigs; `PlayerController` taps and placement through `ground_at`, the ghost lifted. **P687b** (split taken now): projectiles and effects (interpolated lift), decal strips, `AirLayer` shadows on high ground | the sort brute force (its crafted relief with a corner and an 8-wide ramp), taps, ghost, no allocation per frame | none | ~300 + P687b ~200 | lead (sandbox) |
 | P688 | art-director | P680 accepted (beside P681-P687) | **The relief kit**: crests per top terrain, faces (P656d4's rock), foam foot, ramps in four directions with cheeks, for the standard look (heron and crags in P688b, which may follow P698 since the standard look is the fallback); `kit.tres`; CREDITS; STYLE.md; same-scene sheet with units on and below a plateau | kit completeness, sizes, key band 0, light order, the manifest, the kit at most 5 MB | none | ~150 tools + art | **Michael** (sheet next to P653's) |
+| P688c | art-director | P688 (beside P681b, P685b) | **Corner ramp art** (amendment R5): `rock/ramp_corner/<climb>_<part>` for n, e, w (outer, inner, two sides; 12 pieces) on R4's exact surface; the plain ramp pieces re-baked trackless if they carry a wheel track; kit, CREDITS, STYLE.md; sheet with a 2-wide and an 8-wide ramp and the three corners with units | as P688, plus every corner key, the canvas and origin pins, `band_rows` tallest-first pinned at most 640 | none | ~60 tools + art | **Michael** (sheet next to P688's) |
 | P689a | art-director | P688 | **Props art**: trees (4-6), abandoned houses (4), bridge decks and piers per axis, through `tools/prerender` | as P688 | none | ~100 tools + art | **Michael** (sheet) |
 | P689b | gameplay-dev | P686, P689a | **Props in the view**: trees on woods cells and houses as sorted props (lifted on high ground, A6 states), bridge decks in the ground layer (`TerrainKit` piece choice by axis), foam on water at a cliff foot | piece choice, props per cell by hash, write bounds | none (P698) | ~250 | lead (sandbox) |
 | P690 | gameplay-dev | P681 (beside P685) | **Minimap and preview**: `TerrainPalette` tones for high ground, cliffs, bridges and houses; `MinimapImage`, `MapView`, `MapPreview` read `height` | image pins on a crafted relief map | none | ~100 | none |
-| P691 | gameplay-dev + art-director | P682, P687b, P689b, P690 (P684 if transpose) | **The showcase map**: `data/maps/highland_showcase.tres` (about 56 x 56, the chosen symmetry, every feature: a raised corner, a central plateau with two ramps, a ridge, a cliff into a lake, a river with mirrored bridges and a ford, woods, two hamlets), its cross and mirrored scenarios, a dev route; the fairness test entry; **`walls_enabled` on in `scenes/main.tscn`** (relief only where `MapDef.relief` is on) | map validity, symmetry, reachability, fairness; walls on and relief only on opt-in maps | none (P698) | ~60 + map data | **Michael** (phone, both orientations, zoom 0.75-2.0) |
+| P691 | gameplay-dev + art-director | P682, P686b, P687b, P689b, P690 (P684 if transpose) | **The showcase map**: `data/maps/highland_showcase.tres` (about 56 x 56, the chosen symmetry, every feature: a raised corner, a central plateau with two ramps (one a corner n, one 8 wide), a ridge, a cliff into a lake, a river with mirrored bridges and a ford, woods, two hamlets), its cross and mirrored scenarios, a dev route; the fairness test entry; **`walls_enabled` on in `scenes/main.tscn`** (relief only where `MapDef.relief` is on) | map validity, symmetry, reachability, fairness; walls on and relief only on opt-in maps | none (P698) | ~60 + map data | **Michael** (phone, both orientations, zoom 0.75-2.0) |
 | P692 | gameplay-dev | P687b, P688 | **Perf on relief**: `perf_bases` gets a plateau, a ramp and woods (`relief` on), re-pin `bases_golden_hex` under **exception 28**; `PerfBases` constants re-checked (expected unchanged, 18 / 19 / 25); `mapgen_ms` and the relief sprite count in the perf report | `test_perf_bases.gd`, the pin | none | ~80 | **Michael** (phone perf card on the showcase and perf scene) |
 | P693a | gameplay-dev | P681 (beside P682-P692) | **Generator core**: `MapSpec` (version, map seed, type, size, players), `MapGen.VERSION`, `MapGenPresetDef` and the three preset files, `MapNoise` (integer value noise, smoothing, opening and closing), the symmetric writer for both symmetries, the cell-visit counter; no features yet | noise digests, symmetry, budget | none | ~300 | none |
-| P693b | gameplay-dev | P693a | **Landforms**: plateaus and raised corners, ridges, lakes and coasts with cliffs into water, rivers along the axis; heights and ramps placed by the relief rules | landform digests, `MapRelief.validate` green on 200 seeds | none | ~380 | none |
+| P693b | gameplay-dev | P693a, P681b | **Landforms**: plateaus and raised corners, ridges, lakes and coasts with cliffs into water, rivers along the axis; heights and ramps placed by the relief rules, with the ramp mix of amendment R8 (the preset fields, narrow and wide bands, corner wraps, the class-0-first site order). If over ~400, the ramp placement becomes P693c | landform digests, `MapRelief.validate` green on 200 seeds; preset ramp bounds inside the rules; ramp shares per type with class 0 above class 1 | none | ~380 | none |
 | P694 | gameplay-dev | P693b, P682 | **Features and validation**: starts with build space, ore fields (safe and contested, equal by ground distance), bridges and fords, woods clusters, hamlets, road decor; `MapCheck` (reachability, pockets filled or failed, ore balance, build space, ring 1, symmetry); deterministic re-roll and the fallback recipe | the quality suite (first half: validity, symmetry, shape rules) | none | ~380 | none |
 | P695 | gameplay-dev | P694 | **Generated skirmish wiring**: `MatchSetup.map_spec` and its dictionary; the runner generates before `from_scenario` (the `DetRng` stream, the template scenarios); `Replay.FORMAT` 4; the resume; `MapCode`; the catalog's three ids as landscape types; `MapPreview` by map code | replay and resume of a generated match, code round-trip, catalog and trophy keys unchanged | none | ~350 | none |
-| P696 | qa-engineer + release-engineer | P695, P689b | **Quality suite and CI**: the quality suite's second half (0 kit fallbacks: needs P686 and P689b), per-version digests; `run-sim-smoke.sh` keeps `--map kestrel/heron/curlew/all` as the landscape types, the map seed from the match seed; `balance.yml` seed sweep (types x sizes x seeds, both seats) | `test_smoke_map.gd`, `test_ci_balance_maps.gd`, the suite | none | ~150 (scripts) | none; then the **balance run in Actions** |
+| P696 | qa-engineer + release-engineer | P695, P686b, P689b | **Quality suite and CI**: the quality suite's second half (0 kit fallbacks: needs P686, P686b and P689b), per-version digests; `run-sim-smoke.sh` keeps `--map kestrel/heron/curlew/all` as the landscape types, the map seed from the match seed; `balance.yml` seed sweep (types x sizes x seeds, both seats) | `test_smoke_map.gd`, `test_ci_balance_maps.gd`, the suite | none | ~150 (scripts) | none; then the **balance run in Actions** |
 | P697 | ai-dev | P683, P695 | **AI on generated maps**: the 30-seed suites per type; fixes they find (no map-specific code) | AI generated-seed suites | none | ~200 | none |
 | P698 | touch-ux-dev | P691 (Michael's yes), P695, P697, P688 | **Players get it**: today's map select shows the three landscape types (new titles), a size choice, "New map" and the map code under the preview; the deploy card shows the type and the code; the catalog no longer lists the three fixed maps | menu suites at the six sizes | new `terrain-high-ground`, `terrain-ramps`, `terrain-woods`, `terrain-houses`, `terrain-bridges`, `buildings-ramp-clear`, `menus-new-map`, `menus-map-code`; `terrain-basics` and `terrain-blocked` updated | ~250 | **Michael** (phone: each type at two seeds, both orientations) |
 | P699 | architect + lead | P698, the balance run | **Close-out**: GDD "Maps" rewritten; ROADMAP row ticked; ADR 0053 and ADR 0033 notes; which tests of the three fixed maps the generator suites now cover (retire those, keep the rest as fixtures); ADR 0055 status | docs | none | 0 | 1 docs lens |
@@ -148,36 +152,47 @@ them there early would only retire ids later.
 ### Order, lanes and the critical path
 - **Before anything:** P680 accepted. The in-flight P656d rows finish first or beside it (see
   below); P685 needs P656d3 merged.
-- **Lane S (sim, gameplay-dev):** P681 → P682 → P694 (after P693b).
-- **Lane G (generator, gameplay-dev):** P693a (after P681) → P693b → (P694 in lane S or here)
-  → P695.
+- **Lane S (sim, gameplay-dev):** P681 → P681b (now, beside P682) and P682 → P694 (after P693b).
+- **Lane G (generator, gameplay-dev):** P693a (after P681) → P693b (after P681b) → (P694 in lane
+  S or here) → P695.
 - **Lane V (view, gameplay-dev):** P685 and P690 (after P681, in parallel) → P686 → P687 →
-  P687b → P689b.
-- **Lane P (art-director):** P688 → P689a, from acceptance on, beside every gameplay lane.
-- **Lane A (ai-dev):** P684 (after P681, if transpose) and P683 (after P682) → P697 (after P695).
+  P687b → P689b. Beside it: P685b (after P685 and P681b, beside P686) and P686b (after P686 and
+  P685b, beside P687 and P687b, merged before P689b).
+- **Lane P (art-director):** P688 → P688c → P689a, from acceptance on, beside every gameplay
+  lane.
+- **Lane A (ai-dev):** P684 (after P681, if transpose) and P683 (after P682 and P681b) → P697
+  (after P695).
 - **Then:** P691 (joins S, V, P and P684) → Michael's gate → P692 beside it; P696 after P695;
   P698 after P691's yes, P695 and P697; the balance run; P699.
 - **Critical path:** P681 → P685 → P686 → P687 → P687b → P689b → P691 (gate) → P698. The
   generator lane (P693a → P695, five rows) runs beside it and should be ready by P691's gate.
+  The amendment's rows stay off it: P681b and P685b are small and start now; P686b runs beside
+  P687 and P687b and must merge before P689b (both edit `WallLayer.gd`); P688c runs beside the
+  view lane, with fixture pieces in P686b until it lands. P681b gates P693b and P683, so it is the
+  first of the four to start.
 - **Shared files** (verify the combined tree before the second of a pair merges; one read-only
-  interaction review when both touch the same system): `MapDef.gd` (P681, P693a), `WallLayer.gd`
-  (P686, P689b), `UnitLayer.gd` (P687, P687b), `PlayerView.gd` (P683, P684), `AiEconomy.gd`
-  (P683, P684), `MatchSetup.gd` (P695, P698), `scenes/main.tscn` (P691, P698), `IsoAtlas.gd`
-  (P686, P687), `data/rules.tres` (P681 only), `test_map_fairness.gd` (P684, P691).
+  interaction review when both touch the same system): `MapDef.gd` (P681, P693a), `MapRelief.gd`
+  (P681b, P693b reads it), `Relief.gd` (P685, P685b), `WallLayer.gd` (P686, P686b, P689b),
+  `UnitLayer.gd` (P687, P687b), `PlayerView.gd` (P683, P684), `AiEconomy.gd` (P683, P684),
+  `MatchSetup.gd` (P695, P698), `scenes/main.tscn` (P691, P698), `IsoAtlas.gd` (P686, P687),
+  `data/rules.tres` (P681, P681b), `test_map_fairness.gd` (P684, P691).
 
 ### Look gates
-- **Michael:** P688 (relief kit sheet), P689a (props sheet), P691 (the showcase on the phone:
+- **Michael:** P688 (relief kit sheet), P688c (corner and wide ramp sheet), P689a (props sheet),
+  P691 (the showcase on the phone:
   plateaus, ramps, a cliff into water, bridges, woods, houses, silhouettes behind cliffs, fog on
   plateaus, both orientations, zoom 0.75-2.0), P692 (the phone perf card), P698 (generated maps of
   each type). No merge before his yes on P691 and P698.
-- **Lead:** P686, P687, P689b in `walls_sandbox`.
+- **Lead:** P686, P686b, P687, P689b in `walls_sandbox`.
 
 ### Owners of HOW_TO_PLAY rows
 All in **P698** (touch-ux-dev writes them; gameplay-dev checks the rule text):
 - `terrain-high-ground`: "Units on high ground see the ground below. Units below cannot see up
   until one of your units stands on a ramp or on top, or an aircraft flies over; then all your
   units can shoot up." Teach.
-- `terrain-ramps`: "Ramps are the only ways up. Cliffs block everyone except aircraft." Teach.
+- `terrain-ramps`: "Ramps are the only ways up. Narrow ramps make chokes; wide ramps and ramps
+  that wrap round a corner let a whole army climb at once. Cliffs block everyone except
+  aircraft." Teach. (Amendment 2026-11-29.)
 - `buildings-ramp-clear`: "You cannot build on a ramp or right next to one."
 - `terrain-woods` (and `terrain-blocked` reworded from scrub to woods): "Soldiers walk through
   woods; vehicles drive round."
@@ -187,6 +202,30 @@ All in **P698** (touch-ux-dev writes them; gameplay-dev checks the rule text):
 - `menus-new-map`, `menus-map-code`.
 - The tutorial (ADR 0044) gets a high-ground drill in a later row, from the Teach marks; not in
   this plan.
+
+## Amendment (2026-11-29): wider and corner ramps
+Row P680b (branch `claude/p680b-ramp-shapes`, base `main` at bd0ebabd). Decisions: ADR 0055's
+"Amendment (2026-11-29)" (R1-R8), from Michael's yes to wider ramps and to corner ramps, and his
+yes to the ne/nw preference (all 2026-11-29, through the lead). The rows P681b, P685b, P686b and
+P688c are in the table above; P683, P686, P687, P691, P693b and P696 were edited for them.
+- **Data:** `data/rules.tres` `ramp_width_max` 4 -> 8 and the new `ramp_corner_depth_min` 2
+  (P681b; `defs_hash` moves, no golden, no exception number). `MapGenPresetDef` gains R8's ten
+  ramp fields, in the three preset files (P693b; with its `MapGen.VERSION`).
+- **`MapRelief.RAMP_STRIDE`** 6 -> 7 (`shape` replaces `filled` with the same 1 for straight
+  ramps, then `depth`), so P685's code reads straight ramps as before and shows corners flat
+  until P685b. P681b may land before or after P685.
+- **No Command, no kernel, no movement code, no new height level.**
+- **Risks:** (1) the page: the corner band is an estimate (about 612 of 640 tallest-first, about
+  700 in kit order); P688c pins it, and the levers are the dim by `self_modulate`, then corners n
+  only. (2) Corner sites: organic plateau edges may rarely hold two straight runs of 3 or more
+  cells at a corner, so the corner share may fall below the preset's; lever: P693b straightens
+  the edge cells at a chosen corner before it cuts the ramp (deterministic, inside the visit
+  budget). (3) Wheel tracks tiled across an 8-wide ramp (P688c re-bakes the plain pieces
+  trackless). (4) `data/rules.tres` starts a `balance.yml` run on P681b's PR; the lead accepts or
+  cancels it.
+- **Questions for Michael** (ADR 0055 amendment, A recommended): R1, the largest width (A: 8 in
+  the rules, Highlands up to 6, Open Plains up to 8); R2, the back corner (A: not in this
+  version; 12 corner pieces instead of 16).
 
 ## The in-flight P656d work (question 15)
 - **#733 (P656d1, ground wiring and the stone rule): merges as planned.** Nothing in it conflicts.
