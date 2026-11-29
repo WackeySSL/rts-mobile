@@ -95,6 +95,7 @@ const TYPE_ARRAYS: Array[StringName] = [
 	&"type_mine_aware",
 	&"type_detect_milli",
 	&"type_radar",
+	&"type_harvest_kind",
 ]
 ## The landing pad offsets (ADR 0036 section 3, a pad_offsets table beside `type_pads`): entries
 ## `type_pad_first[type]` to `+ type_pads[type]` of both lists are the tile offsets, from the
@@ -183,7 +184,8 @@ const GHOST_ARRAYS: Array[StringName] = [
 ]
 ## State that follows from the hashed state (ADR 0016), rebuilt when `rows_version` moves and in
 ## no hash section: the power totals per player and the ascending rows of buildings, harvesters and
-## aircraft.
+## aircraft; and, from ADR 0061 section 2, `ore_kind`: derived once at load from `ore_cell`, the
+## registered factions and `type_harvest_kind`, all of them already in a hash.
 const DERIVED_ARRAYS: Array[StringName] = [
 	&"power_made",
 	&"power_used",
@@ -195,6 +197,7 @@ const DERIVED_ARRAYS: Array[StringName] = [
 	&"mod_taken",
 	&"mod_ammo",
 	&"mine_at",
+	&"ore_kind",
 ]
 ## The tile grid: the terrain index per cell, the move cost per class and cell, the cost per
 ## terrain and class that set_terrain copies into it, the buildable flag per terrain and the
@@ -303,6 +306,7 @@ const UNHASHED_SCALARS: Array[StringName] = [
 	&"_map_digest_version",
 	&"_lists_version",
 	&"map_symmetry",
+	&"ore_mixed",  # Derived at load with `ore_kind` (ADR 0061 section 2).
 	&"retarget_period_ticks",
 	&"fog_period_ticks",
 	&"line_check_period_ticks",

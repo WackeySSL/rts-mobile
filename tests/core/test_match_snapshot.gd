@@ -118,6 +118,8 @@ func test_copied_and_not_copied_split_the_world_shape_lists_exactly_once() -> vo
 				&"ramp_width_max",
 				&"ramp_length_max",
 				&"ramp_corner_depth_min",
+				&"ore_mixed",  # P811.
+				&"ore_cell_max",
 			]
 		)
 	)

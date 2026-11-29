@@ -85,9 +85,39 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 		if faction != null:
 			for upgrade: UpgradeDef in faction.upgrades:
 				_upgrade_for(world, upgrade)
+	derive_ore_kinds(world, scenario.factions)
 	world.prepare()
 	world.events.clear()
 	return world
+
+
+## Writes `ore_kind` and `ore_mixed` (ADR 0061 section 2) from the harvester types of the listed
+## factions' rosters. Two kinds among them (a cross match) mix the field: a cell of an even
+## `col + row` is FOSSIL, an odd one LITHIUM, so every field of an even size splits in exact
+## halves and a half turn or a transpose of an even map keeps each cell's kind. One kind (a mirror
+## match) gives every cell that kind, and no kind (no faction listed, or none with a harvester)
+## gives every cell FOSSIL, both with `ore_mixed` 0. The kinds are in no hash: they follow from
+## `ore_cell` (map digest), `map_cols`, the rosters and `type_harvest_kind` (`defs_hash`). Needs the
+## rosters registered, so it runs after them and before prepare().
+@warning_ignore("integer_division")
+static func derive_ore_kinds(world: World, factions: Array[FactionDef]) -> void:
+	var seen: int = 0
+	for faction: FactionDef in factions:
+		if faction == null:
+			continue
+		for unit: UnitDef in faction.roster:
+			if unit != null and unit.harvest_capacity > 0:
+				seen |= 1 << world.type_harvest_kind[_type_for(world, unit)]
+	var fossil: int = 1 << World.HarvestKind.FOSSIL
+	var lithium: int = 1 << World.HarvestKind.LITHIUM
+	world.ore_mixed = 1 if seen & fossil != 0 and seen & lithium != 0 else 0
+	var shared: int = World.HarvestKind.LITHIUM if seen == lithium else World.HarvestKind.FOSSIL
+	var cells: PackedInt32Array = world.ore_cell
+	world.ore_kind.resize(cells.size())
+	for index: int in cells.size():
+		var cell: int = cells[index]
+		var parity: int = (cell % world.map_cols + cell / world.map_cols) % 2
+		world.ore_kind[index] = parity if world.ore_mixed != 0 else shared
 
 
 ## The buildings of a spawn whose unit is a BuildingDef (ADR 0017 section 1): `count` of them
@@ -128,6 +158,7 @@ static func derive_open_grass(world: World) -> void:
 	world.terrain_buildable.resize(1)
 	world.terrain_buildable[0] = World.GRASS_BUILDABLE
 	world.ore_cell.clear()
+	world.ore_kind.clear()
 
 
 ## Copies a map that validate() accepted: its size, the terrain index of each tile and the cost
@@ -210,6 +241,7 @@ static func _type_for(world: World, unit: UnitDef) -> int:
 	world.type_tab.append(unit.tab)
 	world.type_requires.append(World.TYPE_PAD_NONE)
 	world.type_harvest.append(unit.harvest_capacity)
+	world.type_harvest_kind.append(unit.harvest_kind)
 	world.type_faction.append(_faction_for(world, unit.faction))
 	var building: BuildingDef = unit as BuildingDef
 	world.type_foot_w.append(building.footprint.x if building != null else World.TYPE_PAD_V0)
@@ -586,6 +618,7 @@ static func pad_types(world: World, types: int) -> void:
 		world.type_build_ticks,
 		world.type_power,
 		world.type_harvest,
+		world.type_harvest_kind,
 		world.type_dock_x,
 		world.type_dock_y,
 		world.type_exit_x,

@@ -458,7 +458,7 @@ func test_the_oracle_and_the_table_lists_cover_the_phase_3_lists() -> void:
 	)
 	for member: StringName in phase_3:
 		var other: World = _arena()
-		var column: PackedInt32Array = other.get(member)
+		var column: Variant = other.get(member)  # ore_kind is a PackedByteArray.
 		column.append(7)
 		other.set(member, column)
 		assert_str(StateDiff.first(_arena(), other)).override_failure_message(member).is_equal(

@@ -32,6 +32,8 @@ enum NavMode { NONE = 0, DIRECT = 1, FIELD = 2, HOLD = 3, CHASE = 4 }
 ## buildable type's `tab`. FLIGHT is the airfield's and RESEARCH the engineering centre's.
 enum Tab { STRUCTURES = 0, INFANTRY = 1, VEHICLES = 2, FLIGHT = 3, RESEARCH = 4 }
 ## What a harvester is doing (ADR 0018 section 3); IDLE is under the player's control.
+## What a harvester takes and what an ore cell holds (ADR 0061 section 1).
+enum HarvestKind { FOSSIL = 0, LITHIUM = 1 }
 enum HarvestMode { IDLE = 0, SEEK = 1, MINE = 2, RETURN = 3, UNLOAD = 4 }
 ## The indexes of `stats`: flow cells settled, line checks, separation pairs tested, targeting
 ## candidates tested, fog cells stamped, projectile steps, rows moved by a compaction, ore cells
@@ -295,6 +297,8 @@ var type_produces: PackedInt32Array = PackedInt32Array()
 var type_power: PackedInt32Array = PackedInt32Array()
 ## A harvester's cargo capacity in credits, 0 = not a harvester.
 var type_harvest: PackedInt32Array = PackedInt32Array()
+## The `HarvestKind` a type takes (`UnitDef.harvest_kind`; 0 for a type that does not harvest).
+var type_harvest_kind: PackedInt32Array = PackedInt32Array()
 ## The type index of the unit that comes with a placed building, -1 = none.
 var type_free_unit: PackedInt32Array = PackedInt32Array()
 ## Tile offsets from a building's origin tile: where a harvester unloads and where a unit appears.
@@ -408,6 +412,13 @@ var map_symmetry: int = 0
 ## The cells of the ore terrain (`ORE_ID`), ascending, listed at load. `set_terrain` does not touch
 ## it: a cell is an ore cell for the whole match.
 var ore_cell: PackedInt32Array = PackedInt32Array()
+## The `HarvestKind` of each `ore_cell` entry, derived at load by `WorldLoad.derive_ore_kinds` (ADR
+## 0061 section 2). A pure function of the map, the registered factions and `type_harvest_kind`,
+## so it is in no hash.
+var ore_kind: PackedByteArray = PackedByteArray()
+## 1 when the match holds two harvest kinds (a cross match), else 0 (a mirror match, or a scenario
+## that lists no faction). With 0 the sim ignores `ore_kind`. Derived with it, in no hash.
+var ore_mixed: int = 0
 
 ## Per unit, ascending by id.
 var unit_id: PackedInt32Array = PackedInt32Array()

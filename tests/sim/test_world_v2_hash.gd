@@ -91,7 +91,7 @@ func test_the_derived_arrays_and_the_type_tables_are_out_of_the_state_hash() -> 
 	var defs: int = base.defs_hash()
 	for array_name: StringName in World.DERIVED_ARRAYS:
 		var world: World = _arena()
-		var column: PackedInt32Array = world.get(array_name)
+		var column: Variant = world.get(array_name)  # ore_kind is a PackedByteArray.
 		column.append(1)
 		_assert_sections(base, world, [], array_name)
 		assert_int(world.defs_hash()).override_failure_message(array_name).is_equal(defs)

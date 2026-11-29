@@ -226,6 +226,7 @@ func test_prepare_pads_every_type_table_to_the_type_count_and_keeps_entries() ->
 		&"type_mine_aware": [0, 0, 0],
 		&"type_detect_milli": [0, 0, 0],
 		&"type_radar": [0, 0, 0],
+		&"type_harvest_kind": [0, 0, 0],
 	}
 	assert_array(World.TYPE_ARRAYS).is_equal(expected.keys())
 	for _pass: int in 2:
@@ -358,6 +359,7 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	unhashed.append_array(["_map_digest", "_map_digest_version"])  # The map digest cache (P31b).
 	unhashed.append("_lists_version")  # The version the derived row lists were rebuilt at (P71).
 	unhashed.append("map_symmetry")  # P681: static map data for PlayerView, never hashed.
+	unhashed.append("ore_mixed")  # P811: derived at load with ore_kind (ADR 0061 section 2).
 	unhashed.append_array(RULES.keys())
 	assert_array(World.UNHASHED_SCALARS).contains_exactly_in_any_order(unhashed)
 	var array_lists: Array = [World.ROW_ARRAYS, World.TYPE_ARRAYS, World.WEAPON_ARRAYS]
@@ -388,8 +390,8 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 		else:
 			others.append(column)
 	# P285's 152, P246's three mod_*, P276's repair_rows, P286's stance, nine mine arrays, mine_at.
-	assert_int(packed.size()).is_equal(170)  # P512: bonus_credits; P574: type_radar; P681: height.
-	assert_int(ints.size()).is_equal(79)  # P286, P512, P573, P681 (map_symmetry, 4 ramp rules); P681b.
+	assert_int(packed.size()).is_equal(172)  # P512, P574, P681; P811: type_harvest_kind, ore_kind.
+	assert_int(ints.size()).is_equal(80)  # P286, P512, P573, P681 (map_symmetry, 4 ramp rules); P811.
 	# Every Packed*Array is an int32 table but the byte map tables and the names. Members that are
 	# neither an int nor a Packed*Array sit in no list: the id tables, the stream, the four helper
 	# objects and the bool `prepared`. The one non-state member, the kernels, is skipped by name, so
@@ -397,7 +399,7 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	assert_array(World.NON_STATE_MEMBERS).is_equal([&"kernels"])
 	assert_array(skipped).is_equal(["kernels"])
 	var byte_tables: Array[String] = ["type_names", "terrain", "move_cost", "terrain_cost"]
-	byte_tables.append_array(["terrain_buildable", "height"])
+	byte_tables.append_array(["terrain_buildable", "height", "ore_kind"])
 	assert_array(not_int32).contains_exactly_in_any_order(byte_tables)
 	var unlisted: Array[String] = ["type_ids", "weapon_ids", "terrain_ids", "rng", "prepared"]
 	unlisted.append("upgrade_ids")
