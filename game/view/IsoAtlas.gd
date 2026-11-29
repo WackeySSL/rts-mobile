@@ -77,7 +77,7 @@ const DAMAGE_PARTS: Array[StringName] = [&"dmg1", &"dmg2"]
 ## region moves, and drawn with no material. It is the relief band of ADR 0055 section 9 (plan
 ## P686) once the relief pieces join it: at most `WALL_BAND_ROWS_MAX` rows, packed tallest piece
 ## first (`wall_band`), so the shelves hold the fewest rows.
-const WALL_BAND_ROWS_MAX: int = 640
+const WALL_BAND_ROWS_MAX: int = 768
 const WALL_LIT: String = "lit:"
 const WALL_DIM: String = "dim:"
 

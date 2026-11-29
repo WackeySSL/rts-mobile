@@ -708,6 +708,38 @@ Ramps drawn in the sorted world (§8, the amendment's R5 and R6); `RampKit` hold
 - **Sandbox:** `walls_sandbox` is 32x38: plateau A a 3-wide ramp climbing N, B a 3-across ramp
   climbing W, C an 8-wide climbing S and a 2-wide climbing E, D corners n, e, w and s.
 
+### Implementation notes (P689b, 2026-11-29)
+Props in the view (sections 7, 9 and 10); `PropKit` holds the piece rules, pure and hashed.
+- **Trees:** a woods (`scrub`) cell has 1 to 3 trees (`scrub/tree/<n>`), each at a hashed offset of
+  at most 0.3 tile per axis (`TREE_SPREAD`); a tree of an edge cell that leans toward a neighbour
+  that is not woods leans up to 0.25 tile further (`TREE_SPILL`), so a wood's edge is ragged. Drawn
+  back to front. The ADR's "some cells undergrowth only" is left out: every woods cell has a tree.
+- **Houses:** one hashed `house/ruin/<n>` per house cell, at its centre. A house cell's ground is
+  grass's (base and blends, flat and lifted), and its neighbours read it as grass
+  (`PropKit.ground_of`).
+- **Sorted props** are sprites of the relief band in `WallLayer`'s row nodes, after the cell's own
+  pieces, origin (w / 2, h - 40) (`WallKit.PROP_FOOT`). A low woods or house cell is `DRAWN_PROP`
+  5: props only, not solid for the faces and rims, and outside the raised mask (A7: a prop hides no
+  unit). On a `HIGH` or `CLIFF` cell they stand 32 px up; a ramp cell has none (no tree on a slope).
+  The three fog states as every relief piece. `prop_count()` counts them.
+- **Gap:** the props draw only where `walls_enabled` is on (the band is loaded only then), so the
+  main scene shows no trees or houses until P691 turns it on; bridges draw everywhere.
+- **Bridges:** `GroundLayer` has two more kit layers, `Pier` under `Deck`, over `Edge`, on every map
+  (empty without a bridge). A bridge cell's ground is water's and its water neighbours read it as
+  water, so no shore turns toward the deck. A bridge is a 4-connected run of bridge cells; its axis
+  is the one whose sides meet more water outside it (`ne_sw` on a tie); a cell on a side takes that
+  side's rail and, with water beyond, that side's pier (no end pieces). A 1-wide run takes the first
+  side's rail only. One variant per whole bridge by the hash of its first cell (lowest index): bare
+  mask wood, `_1` stone; a missing `_1` key takes the bare one. Write bound: each bridge cell's deck
+  and pier once per match, then only when a changed cell is a bridge or next to one.
+- **Band:** `WALL_BAND_ROWS_MAX` is 768. The standard band packs tallest first in **608 rows** for
+  the 88 relief pieces and **764 rows** with the 10 props, lit and dim; with the cross-faction page's 2,756 frame rows that
+  is 3,520 of 3,584 at scale 1.0 (`test_props.gd` pins both). The band includes the plateau
+  terrains' base and blend pieces (drawn lifted), so P689a's 628, which counted only the wall-kind
+  pieces, undercounts it.
+  **So P688c's corner pieces do not fit:** 4 rows are left, and the 16 corner keys need a trim,
+  a smaller prop set or a new page lever before they land.
+
 ### Implementation notes (P687, 2026-11-29)
 Objects on relief in the view (§9). On a map without relief every lift is 0 and every view suite is
 unchanged.
