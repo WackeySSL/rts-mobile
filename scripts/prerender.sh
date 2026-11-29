@@ -12,7 +12,8 @@
 #   --kit         the terrain kit (ADR 0053 section 7, tools/prerender/bake_kit.gd): bakes every
 #                 assets/art/models/terrain/*_detail.tres (or the one --model) into OUT/<id>/,
 #                 one PNG per piece, then posts and publishes as below; the sources of a piece
-#                 are its model file only. The other flags of a bake do not apply.
+#                 are its model file only, so --sheet is refused (exit 2). The other flags of a
+#                 bake do not apply.
 #   --preflight   check the image and stop (exit 0 when it is the pinned one)
 #   otherwise     check the image, then bake; --out defaults to ${TMPDIR:-/tmp}/prerender. The
 #                 flags after the first one are bake_model.gd's (see its header), except
@@ -37,10 +38,14 @@
 #        PRERENDER_STAMP=TEXT, PRERENDER_MANIFEST=FILE  --check takes this machine's stamp and the
 #                 manifest from here (the tests); the stamp is otherwise asked of Godot.
 #        PRERENDER_SKIP_IMPORT=1  skip the import step when the caller just ran it.
+#        PRERENDER_TERRAIN_DIR=DIR  --kit without --model bakes DIR/*_detail.tres instead of
+#                 assets/art/models/terrain/ (the tests).
 # Exit:  0 ok
 #        1 the bake failed: Godot exited with an error or wrote SCRIPT ERROR, ERROR: or Parse
 #          Error, or no frame was written
-#        2 bad usage (no flags, or a flag the bake entry lacks values for)
+#        2 bad usage (no flags, a flag without its value, an --out that resolves to / or to the
+#          project dir or a dir above it, --kit with --sheet, or --kit with no terrain model to
+#          bake; the message says which)
 #        3 a tool is missing; the message names it and what to install
 #        4 the image differs from the pin; one line per package: expected, found
 #        5 --check: the machine's renderer stamp is not the manifest's; nothing is compared
@@ -176,10 +181,20 @@ if [ "$1" = "--kit" ]; then kit=1; shift; fi
 args=()
 exposure=1.0
 publish=""
+# A flag that takes a value must have one: an empty value or the next flag is a usage error, so
+# `--out` with nothing after it can never turn into `/<id>` at the filesystem root.
+need_value() {
+  case "${2:-}" in
+    "" | --*)
+      echo "prerender: $1 needs a value (got '${2:-}'). Nothing was rendered." >&2
+      exit 2
+      ;;
+  esac
+}
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    --exposure) exposure="${2:-}"; shift 2 || exit 2 ;;
-    --publish) publish="${2:-}"; shift 2 || exit 2 ;;
+    --exposure) need_value "$1" "${2:-}"; exposure="$2"; shift 2 ;;
+    --publish) need_value "$1" "${2:-}"; publish="$2"; shift 2 ;;
     *) args+=("$1"); shift ;;
   esac
 done
@@ -188,11 +203,30 @@ out="${TMPDIR:-/tmp}/prerender"
 model=""
 sheet=""
 for i in "${!args[@]}"; do
-  if [ "${args[$i]}" = "--out" ]; then has_out=1; out="${args[$((i + 1))]:-}"; fi
-  if [ "${args[$i]}" = "--model" ]; then model="${args[$((i + 1))]:-}"; fi
-  if [ "${args[$i]}" = "--sheet" ]; then sheet="${args[$((i + 1))]:-}"; fi
+  case "${args[$i]}" in
+    --out | --model | --sheet) need_value "${args[$i]}" "${args[$((i + 1))]:-}" ;;
+  esac
+  if [ "${args[$i]}" = "--out" ]; then has_out=1; out="${args[$((i + 1))]}"; fi
+  if [ "${args[$i]}" = "--model" ]; then model="${args[$((i + 1))]}"; fi
+  if [ "${args[$i]}" = "--sheet" ]; then sheet="${args[$((i + 1))]}"; fi
 done
+# A kit piece's only source is its model file (ADR 0053 section 7): a sheet is refused, not
+# listed as a source.
+if [ "$kit" -eq 1 ] && [ -n "$sheet" ]; then
+  echo "prerender: --sheet does not apply to --kit (a kit piece has no sheet; its only source is its model file). Nothing was rendered." >&2
+  exit 2
+fi
 if [ "$has_out" -eq 0 ]; then args+=(--out "$out"); fi
+# OUT gets OUT/post removed and rewritten: refuse the filesystem root, the project dir and any
+# dir above it, resolved first so `.`, `..` and `/tmp/..` count too.
+project="$(pwd -P)"
+resolved="$(realpath -m -- "$out")"
+case "$project/" in
+  "${resolved%/}/"*)
+    echo "prerender: --out '$out' resolves to '$resolved', the filesystem root, the project dir or a dir above it; give a dir of its own. Nothing was rendered." >&2
+    exit 2
+    ;;
+esac
 
 # Bakes the one model ARGS says, posts it and, with --publish, copies and lists it.
 bake_one() {
@@ -226,7 +260,16 @@ if [ "$kit" -eq 1 ]; then
   base_out="$out"
   models="$model"
   if [ -z "$models" ]; then
-    models="$(ls assets/art/models/terrain/*_detail.tres | sed 's|^|res://|')"
+    terrain="${PRERENDER_TERRAIN_DIR:-assets/art/models/terrain}"
+    prefix="res://"
+    case "$terrain" in /*) prefix="" ;; esac
+    for f in "$terrain"/*_detail.tres; do
+      if [ -f "$f" ]; then models="$models $prefix$f"; fi
+    done
+    if [ -z "$models" ]; then
+      echo "prerender: no terrain model (*_detail.tres) in '$terrain'. Nothing was rendered." >&2
+      exit 2
+    fi
   fi
   for model in $models; do
     id="$(basename "$model" _detail.tres)"

@@ -70,6 +70,7 @@ var _serial: int = -1  ## match_serial last drawn for.
 var _fog_version: int = -3  ## The local player's fog version it was drawn for (-2: no fog for it).
 var _remembered: int = -1  ## The local player's record count it was drawn for.
 var _redraws: int = 0
+var _relief_version: int = 0  ## The `WorldSort.relief_version` it was drawn for.
 
 
 func _init() -> void:
@@ -127,8 +128,14 @@ func _sync() -> void:
 	var version: int = snap.fog.version_of(player) if FogLayer.covers(snap.fog, player) else -2
 	var counts: PackedInt32Array = snap.ghost_count
 	var remembered: int = counts[player] if player >= 0 and player < counts.size() else 0
-	if snap.match_serial == _serial and version == _fog_version and remembered == _remembered:
+	if (
+		snap.match_serial == _serial
+		and version == _fog_version
+		and remembered == _remembered
+		and world_sort.relief_version == _relief_version
+	):
 		return
+	_relief_version = world_sort.relief_version
 	_serial = snap.match_serial
 	_fog_version = version
 	_remembered = remembered
@@ -163,6 +170,7 @@ func _place(snap: MatchSnapshot, player: int) -> int:
 	var foot_w: PackedInt32Array = snap.type_foot_w
 	var foot_h: PackedInt32Array = snap.type_foot_h
 	var first: int = player * cap
+	var field: ReliefField = world_sort.relief
 	var drawn: int = 0
 	for entry: int in range(first, first + mini(counts[player], cap)):
 		var type: int = types[entry]
@@ -185,6 +193,8 @@ func _place(snap: MatchSnapshot, player: int) -> int:
 		BuildingDamage.dress_ghost(sprite, world_sort, sheet, owners[entry], stage)
 		BuildingAnims.dress_ghost(sprite, world_sort, sheet, owners[entry])
 		BuildingDamage.ghost_anim(sprite, sheet, stage)
+		if not field.flat():
+			_lift(sprite, field.lift_at(x, y))
 		if sprite.visible:  # A frame the owner's faction has not hides it, and its slot is reused.
 			_ids.append(ids[entry])
 			drawn += 1
@@ -199,3 +209,14 @@ func _slot(slot: int) -> Sprite2D:
 		_sprites.append(sprite)
 		add_child(sprite)
 	return _sprites[slot]
+
+
+## Stands `sprite` at lift `lift` (ADR 0055 section 9): the sprite is the sorted item, so its node
+## moves down by the pad and its picture, body (`offset`) and children (`position`), up by the lift
+## and the pad, in the sprite's own scaled units.
+func _lift(sprite: Sprite2D, lift: int) -> void:
+	var local: Vector2 = Vector2(0.0, -float(Relief.sort_px(lift))) / sprite.scale
+	sprite.position.y += Relief.pad_px(lift)
+	sprite.offset += local
+	for child: Node in sprite.get_children():  # alloc-ok: a redraw, not a frame.
+		(child as Node2D).position = local

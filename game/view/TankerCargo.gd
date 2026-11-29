@@ -66,7 +66,9 @@ static func follow_all(
 				RingSize.semi_px(snap.type_selection_radius[type], sheet, unit)
 				* IsoProjection.GROUND_FLATTEN
 			)
-			rig.cargo.follow(snap.cargo[row], snap.type_harvest[type], unit, ring + GAP_DP * unit)
+			rig.cargo.follow(
+				snap.cargo[row], snap.type_harvest[type], unit, ring + GAP_DP * unit + rig.shift.y
+			)
 
 
 ## Shows `cargo` of `capacity` at `unit` world px a dp. Writes only what changed.
