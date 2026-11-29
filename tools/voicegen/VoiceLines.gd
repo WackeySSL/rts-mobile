@@ -4,8 +4,10 @@ extends RefCounted
 ## edits and the line list. Every number the processing uses comes from these files.
 
 ## The voice types ADR 0057 section 3 allows: ElevenLabs' stock voices ("premade") and Voice
-## Design voices ("generated"). V2b confirms the values against the live voice object; the fetch
-## script also checks each voice's live category against its type here.
+## Design voices ("generated"). Checked live on 2026-11-29 (GET /v1/voices): the account lists
+## "premade" and "professional" voices; "professional" (and any clone) is refused. "generated"
+## appears only once a designed voice is saved; the first saved one confirms it. The fetch script
+## also checks each voice's live category against its type here.
 const ALLOWED_VOICE_TYPES: Array[String] = ["premade", "generated"]
 const KINDS: Array[String] = ["select", "order"]
 ## The rates a shipped WAV may have (tests/project/test_audio_assets.gd).
