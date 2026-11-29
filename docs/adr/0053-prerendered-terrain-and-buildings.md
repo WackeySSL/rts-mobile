@@ -739,10 +739,25 @@ and KRITISK.**
   `docs/proof/p644b/`) on 2026-11-29 and chose option A: the team colour stays where the buildings'
   `ArtModel`s have it (bands, gantry, rings, lintel), about 10 % of the frame, with no large team
   panels.
-- **TEAM_SHARE.** These buildings are detail 1, so their share is judged at the detail-1 band of
-  `test_artgen_readability.gd`, 2 to 12 %, not at ADR 0050 A3's 30 to 65 % for detail 2 and up
-  (the units). Measured by coverage (section 4) on the intact frame: `vehicle_factory` 9.2 %,
-  `headquarters` 10.2 %, `refinery` 12.0 %.
+- **TEAM_SHARE, the gate for a detail-1 PNG building:** its coverage (section 4) on the intact
+  hull frame is at most the same model's SVG key-band share plus 2 points, and at least 2 %. So the
+  bake keeps the team area Michael approved (option A), the `ArtModel`'s own. Not ADR 0050 A3's 30
+  to 65 % (detail 2 and up, the units), and not `test_artgen_readability.gd`'s detail-1 band of 2 to
+  12 %, which is set on its exact-tone marker measure and reads lower than coverage or the key band
+  (today's SVGs read up to 15.0 % by key band and pass it).
+
+  | Id | SVG key-band share | Bake coverage | Gate (SVG + 2) |
+  | --- | --- | --- | --- |
+  | `vehicle_factory` | 11.2 % | 9.2 % | 13.2 % |
+  | `headquarters` | 11.5 % | 10.3 % | 13.5 % |
+  | `refinery` | 13.2 % | 11.8 % | 15.2 % |
+  | `fossil_airfield` (P644c) | 15.0 % | 16.3 % | 17.0 % |
+  | `fossil_space` (P644c) | 13.7 % | 12.7 % | 15.7 % |
+  | `fossil_strike` (P644c) | 14.5 % | 12.7 % | 16.5 % |
+
+  The airfield's bake is 1.3 points above its SVG, the one model over: its four flat team pad rings
+  show whole in 3D, where the SVG's edge tones hid part of them. Seen and accepted (the lead,
+  2026-11-29), inside the gate.
 - **KRITISK** (20 to 50 % of the intact key coverage) is measured on the composed stage: the body
   from the cut row down plus the `dmg2` patch at 1 / `DAMAGE_SCALE`. The 3D patch shows more of a
   team face than the SVG did, so `vehicle_factory` read 60.3 %; its detail model chars the lintel
