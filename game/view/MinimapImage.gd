@@ -63,6 +63,8 @@ var _lit: PackedByteArray = PackedByteArray()  ## RGB per terrain index, in full
 var _dim: PackedByteArray = PackedByteArray()  ## The same, under the explored shade.
 var _team: PackedByteArray = PackedByteArray()  ## RGB per owner slot and tone.
 var _terrain: PackedByteArray = PackedByteArray()  ## The snapshot's terrain index per cell.
+var _tone: PackedByteArray = PackedByteArray()  ## Per cell: 0 plain, 1 high, 2 cliff (relief).
+var _kinds: int = 0  ## Terrain count: the stride between the tones of `_lit` and `_dim`.
 var _ground: PackedByteArray = PackedByteArray()  ## RGBA of the terrain under the fog, per cell.
 var _bytes: PackedByteArray = PackedByteArray()  ## `_ground` with the rows on it: what is shown.
 var _counts: PackedInt32Array = PackedInt32Array()  ## The snapshot's visible counts, all players.
@@ -163,10 +165,18 @@ func _begin(snap: MatchSnapshot, player: int) -> bool:
 	var keep: int = ALPHA_MAX - clampi(explored_alpha, 0, ALPHA_MAX)
 	_lit.clear()
 	_dim.clear()
-	for id: StringName in snap.terrain_ids:
-		var colour: Color = terrain_colours.get(id, MISSING)
-		_add_rgb(_lit, colour, ALPHA_MAX)
-		_add_rgb(_dim, colour, keep)
+	_kinds = snap.terrain_ids.size()
+	for level: int in [MapRelief.LOW, MapRelief.HIGH, MapRelief.CLIFF]:  # Tone 0, 1 and 2.
+		for id: StringName in snap.terrain_ids:
+			var colour: Color = TerrainPalette.shade(terrain_colours.get(id, MISSING), level)
+			_add_rgb(_lit, colour, ALPHA_MAX)
+			_add_rgb(_dim, colour, keep)
+	_tone = PackedByteArray()
+	_tone.resize(_cols * _rows)  # All plain on a map with no height layer.
+	if snap.height.size() == _tone.size():
+		for cell: int in _tone.size():
+			var level: int = snap.height[cell]
+			_tone[cell] = 1 if level == MapRelief.HIGH else (2 if level == MapRelief.CLIFF else 0)
 	_team.clear()
 	for triad: Array in WorldSort.TRIADS:
 		_add_rgb(_team, Color(triad[0]), ALPHA_MAX)  # LIGHT
@@ -195,12 +205,14 @@ func _shade(cells: PackedInt32Array) -> void:
 	var counts: PackedInt32Array = _counts
 	var seen: PackedByteArray = _explored
 	var terrain: PackedByteArray = _terrain
+	var tone: PackedByteArray = _tone
+	var kinds: int = _kinds
 	var ground: PackedByteArray = _ground
 	var lit: PackedByteArray = _lit
 	var dim: PackedByteArray = _dim
 	for cell: int in cells:
 		var at: int = cell * BYTES_PER_TEXEL
-		var kind: int = terrain[cell] * 3
+		var kind: int = (tone[cell] * kinds + terrain[cell]) * 3
 		if _all_seen or counts[_from + cell] > 0:
 			ground[at] = lit[kind]
 			ground[at + 1] = lit[kind + 1]
