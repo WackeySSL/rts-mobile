@@ -5,9 +5,6 @@ text to speech. **It never runs in CI**: no workflow names it (a test in
 `tests/tools/voicegen/test_voicegen_guards.gd` fails if one does), and every export preset leaves
 `tools/voicegen/*` out of the build.
 
-Row V2a-1 ships the fetch step and the line files; the process step (`scripts/process-voices.sh`,
-`manifest.json`, the WAVs) lands in row V2a-2.
-
 ## Files
 - `lines/<faction>.json`: one line file per faction (`fossil`, `renew`). It holds the model id,
   the output format (`pcm_<rate>`: raw 16-bit mono PCM), the voices (id, name, type `premade` or
