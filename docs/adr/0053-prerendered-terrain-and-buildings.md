@@ -789,10 +789,18 @@ and KRITISK.**
   - The kit keeps its own lights and sky, so no kit re-bake. Buildings lose the slight warm sun and
     cool fill split of the ground; Michael re-approves the look (warm and neutral shots in pairs).
   - Every frozen same-scene band holds under the neutral lights with no albedo lift.
-  - `tests/art/test_recolour_real_bakes.gd` holds the twin on real crops (the three buildings, hull
-    and `dmg2`, Signal and Kobolt) to a mean of 3.5, p99 12, at most 0.5 % over 12, fringe 2 and no
-    clipped sentinel, tighter than section 9's p99 40 and 2 %. Worn-paint chips (metallic and grey,
-    so w reads 0) are the twin's remaining misses: at most 0.5 % of a crop, 16/255 at most.
+  - `tests/art/test_recolour_real_bakes.gd` holds the twin on real crops (each building's hull and
+    `dmg2`, Signal and Kobolt) to section 9's contract, one rule for every building: a mean of 3.5,
+    p99 40, at most 2 % over 12, fringe 2 and no clipped sentinel. Worn-paint chips (metallic and
+    grey, so w reads 0) are the twin's remaining misses: at most 0.5 % of a crop, 16/255 at most.
+  - Measured on the full frames under the building lights (mean / p99 / share over 12; fringe 0 and
+    no clipped sentinel everywhere), so that a drift shows as a changed number:
+
+    | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
+    | --- | --- | --- | --- | --- |
+    | `vehicle_factory` | 2.81 / 10 / 0.1 % | 2.24 / 9 / 0.1 % | 1.37 / 6 / 0 | 1.20 / 5 / 0 |
+    | `headquarters` | 2.73 / 10 / 0.1 % | 2.98 / 11 / 0.1 % | 1.35 / 6 / 0 | 1.46 / 8 / 0 |
+    | `refinery` | 3.00 / 10 / 0.2 % | 3.21 / 11 / 0.4 % | 1.44 / 5 / 0 | 1.67 / 6 / 0 |
 - **Exposure.** The post's gain stays 1.0: at 1.25 the sentinel clips. The frozen value band
   (0.45 to 0.75) is met by the neutral albedos instead (lighter than the SVG palette's mid tones,
   because the render's light, not a ramp, makes the top faces).

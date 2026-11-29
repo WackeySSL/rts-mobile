@@ -3,12 +3,12 @@ extends GdUnitTestSuite
 ## headquarters, refinery and vehicle factory frames (`hull` and the `dmg2` patch) in the sentinel,
 ## against a re-bake of the same frame with the team paint in Signal and in Kobolt, under the
 ## building lights (`BakeRig.BUILDING_LIGHT`). P644a's own fixtures are synthetic; these hold the
-## formula to what the bake really gives. The bounds are tighter than section 9's (p99 40, 2 %):
-## what the neutral lights reach with room to spare.
+## formula to what the bake really gives, with section 9's bounds (one rule for every building; the
+## measured numbers are in ADR 0053's P644b and P644c notes, so a drift shows there too).
 
 const MEAN_MAX: float = 3.5
-const P99_MAX: float = 12.0
-const OVER12_MAX: float = 0.005
+const P99_MAX: float = 40.0
+const OVER12_MAX: float = 0.02
 const FRINGE_MAX: float = 2.0
 const CROPS: Array[String] = [
 	"headquarters_hull",
