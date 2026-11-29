@@ -255,15 +255,28 @@ static func audit(b: SameSceneBands) -> PackedStringArray:
 	return out
 
 
+## A `PATCH` x `PATCH` diamond of `terrain` at `zoom`: the kit's base pieces as the ground layer
+## chooses them per cell (P656e), or the SVG diamond where the kit has no base for the terrain.
 static func _patch(terrain: String, zoom: float) -> Image:
-	var tile: Image = _raster(
-		IsoAtlas.read_text(GroundAtlas.GROUND_PATH % [terrain, "a"]), zoom * ART_SCALE
+	var on_kit: bool = SameSceneGround.tile(StringName(terrain), 0, 0, zoom) != null
+	var svg: Image = (
+		null
+		if on_kit
+		else _raster(IsoAtlas.read_text(GroundAtlas.GROUND_PATH % [terrain, "a"]), zoom * ART_SCALE)
 	)
-	var tw: int = tile.get_width()
-	var th: int = tile.get_height()
+	var size: Vector2i = (
+		SameSceneGround.tile(StringName(terrain), 0, 0, zoom).get_size()
+		if on_kit
+		else svg.get_size()
+	)
+	var tw: int = size.x
+	var th: int = size.y
 	var patch: Image = Image.create_empty(PATCH * tw, PATCH * th, false, Image.FORMAT_RGBA8)
 	for i: int in PATCH:
 		for j: int in PATCH:
+			var tile: Image = (
+				SameSceneGround.tile(StringName(terrain), i, j, zoom) if on_kit else svg
+			)
 			patch.blend_rect(
 				tile,
 				Rect2i(Vector2i.ZERO, tile.get_size()),

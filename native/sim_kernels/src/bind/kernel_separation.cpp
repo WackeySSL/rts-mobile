@@ -18,6 +18,7 @@ using namespace world_access;
 namespace {
 
 constexpr int64_t STAT_SEP_PAIRS = 2; // World.Stat.SEP_PAIRS
+constexpr int64_t SYM_TRANSPOSE = 1; // MapRelief.SYM_TRANSPOSE
 
 } // namespace
 
@@ -69,6 +70,7 @@ void SimKernels::separation(Object *world) const {
 	rules.idle_share = access.int_in(world, ID_WORLD_separation_idle_share);
 	rules.push_max = access.int_in(world, ID_WORLD_separation_push_max);
 	rules.coincident_divisor = access.int_in(world, ID_WORLD_separation_coincident_divisor);
+	rules.transpose = access.int_in(world, ID_WORLD_map_symmetry) == SYM_TRANSPOSE;
 
 	const int64_t pairs = separation::run(rows, types, cells, rules);
 	stats.view.set(STAT_SEP_PAIRS, stats.view.get(STAT_SEP_PAIRS) + pairs);
