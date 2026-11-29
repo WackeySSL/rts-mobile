@@ -506,6 +506,9 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     kit, and today no look has its own `kit.tres` (P656c2), so heron's and crags' roads show from
     P656c2 on; until then those maps keep their SVG diamonds and no road. P656f is dormant
     infrastructure: the `terrain-roads` help entry and Michael's look check move to P656c2.
+    *P656f2 (2026-11-29):* the road is 0.70 tile of asphalt on a 0.84 tile shoulder (it was 0.36
+    and 0.46), the most a road can take inside its own cell; a tank (footprint radius 0.40 to 0.45
+    tile) now has most of its hull on it. Michael chose this over two-cell roads. Art only.
   - *Implementation note (P656c2a, 2026-11-29).* **A look kit** (`looks/<look>/kit.tres`) is the
     standard kit plus re-baked pieces for the look's own terrains: their bases (at most 4 each),
     the blends and shores of those terrains, and the grass and sand roads; for crags (P656c2b) also
