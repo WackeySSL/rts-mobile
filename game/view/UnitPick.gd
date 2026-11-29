@@ -103,6 +103,6 @@ static func row_position(
 	layer: UnitLayer, runner: MatchRunner, rigs: Array[Node2D], row: int
 ) -> Vector2:
 	if rigs[row] != null:
-		return rigs[row].global_position
+		return rigs[row].global_position + (rigs[row] as UnitLayer.Rig).shift
 	var snap: MatchSnapshot = runner.snapshot
 	return layer.to_global(IsoProjection.ground_to_px(snap.pos_x[row], snap.pos_y[row]))

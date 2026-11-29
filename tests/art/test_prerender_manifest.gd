@@ -4,21 +4,23 @@ extends GdUnitTestSuite
 ## in code over a tiny fixture frame (a shaded box, made by tools/prerender/post.py from a
 ## code-built shape, not art) and copies of it under user://.
 
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 const FIXTURE: String = "res://tests/art/fixtures/prerender/fixture_box_hull.png"
 const MODEL: String = "res://tests/tools/fixtures/prerender/fixture_box_detail.tres"
-const DIR: String = "user://prerender_manifest"
-const SHEET: String = DIR + "/fixture_box_sheet.tres"
+
+var _dir: String
+var _sheet_path: String
 
 
 func before_test() -> void:
-	DirAccess.make_dir_recursive_absolute(DIR)
+	_dir = RunDir.make("prerender_manifest")
+	_sheet_path = _dir + "/fixture_box_sheet.tres"
 	var sheet: IsoSheetDef = _sheet(Vector2i(24, 16), 1)
-	ResourceSaver.save(sheet, SHEET)
+	ResourceSaver.save(sheet, _sheet_path)
 
 
 func after_test() -> void:
-	for file: String in DirAccess.get_files_at(DIR):
-		DirAccess.remove_absolute(DIR.path_join(file))
+	RunDir.remove(_dir)
 
 
 func _sheet(canvas: Vector2i, footprint: int) -> IsoSheetDef:
@@ -36,15 +38,15 @@ func _load_sheet(path: String) -> IsoSheetDef:
 
 
 func _copy(name: String, bytes: PackedByteArray = PackedByteArray()) -> String:
-	var path: String = DIR.path_join(name)
+	var path: String = _dir.path_join(name)
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	file.store_buffer(bytes if not bytes.is_empty() else FileAccess.get_file_as_bytes(FIXTURE))
 	return path
 
 
-func _manifest(png: String, sources: PackedStringArray = [SHEET, MODEL]) -> ArtManifest:
+func _manifest(png: String, sources: PackedStringArray = PackedStringArray()) -> ArtManifest:
 	var m: ArtManifest = ArtManifest.new()
-	m.add(png, sources, 1.0)
+	m.add(png, sources if not sources.is_empty() else PackedStringArray([_sheet_path, MODEL]), 1.0)
 	return m
 
 
@@ -82,13 +84,13 @@ func test_a_changed_png_fails_on_hash_and_bytes() -> void:
 func test_a_png_under_an_owned_folder_that_is_not_listed_fails() -> void:
 	var m: ArtManifest = _manifest(_copy("fixture_box_hull.png"))
 	var extra: String = _copy("extra.png")
-	assert_array(m.problems([DIR], _load_sheet)).contains(["%s: not in the manifest" % extra])
+	assert_array(m.problems([_dir], _load_sheet)).contains(["%s: not in the manifest" % extra])
 
 
 func test_a_model_whose_hash_moved_fails_and_names_the_id() -> void:
-	var source: String = DIR + "/fixture_box_detail.tres"
+	var source: String = _dir + "/fixture_box_detail.tres"
 	_copy("fixture_box_detail.tres", FileAccess.get_file_as_bytes(MODEL))
-	var m: ArtManifest = _manifest(_copy("fixture_box_hull.png"), [SHEET, source])
+	var m: ArtManifest = _manifest(_copy("fixture_box_hull.png"), [_sheet_path, source])
 	assert_array(m.problems([], _load_sheet)).is_empty()
 	var file: FileAccess = FileAccess.open(source, FileAccess.READ_WRITE)
 	file.seek_end()
@@ -101,7 +103,7 @@ func test_a_model_whose_hash_moved_fails_and_names_the_id() -> void:
 
 func test_a_frame_off_its_sheets_canvas_at_its_factor_fails() -> void:
 	var m: ArtManifest = _manifest(_copy("fixture_box_hull.png"))
-	ResourceSaver.save(_sheet(Vector2i(25, 16), 1), SHEET)
+	ResourceSaver.save(_sheet(Vector2i(25, 16), 1), _sheet_path)
 	var found: PackedStringArray = m.problems([], func(p: String) -> IsoSheetDef: return load(p))
 	assert_str("".join(found)).contains("the sheet's hull canvas at its factor is (25, 16)")
 
@@ -109,7 +111,7 @@ func test_a_frame_off_its_sheets_canvas_at_its_factor_fails() -> void:
 func test_a_frame_over_its_footprints_byte_budget_fails() -> void:
 	for pair: Array in [[3, 128 * 1024], [2, 80 * 1024], [1, 48 * 1024]]:
 		var png: String = _copy("fixture_box_hull.png", _noise_png(200, 200))
-		ResourceSaver.save(_sheet(Vector2i(200, 200), pair[0]), SHEET)
+		ResourceSaver.save(_sheet(Vector2i(200, 200), pair[0]), _sheet_path)
 		var m: ArtManifest = _manifest(png)
 		var over: bool = FileAccess.get_file_as_bytes(png).size() > pair[1]
 		var found: PackedStringArray = m.problems(
@@ -122,7 +124,7 @@ func test_a_frame_over_its_footprints_byte_budget_fails() -> void:
 func test_a_kit_over_five_megabytes_fails_and_a_smaller_one_passes() -> void:
 	var png: String = _copy("kit_a.png", _noise_png(1500, 1000))
 	var m: ArtManifest = ArtManifest.new()
-	m.kit_dir = DIR
+	m.kit_dir = _dir
 	m.add(png, [], 1.0)
 	assert_int(FileAccess.get_file_as_bytes(png).size()).is_greater(5 * 1024 * 1024)
 	assert_str("".join(m.problems([], _load_sheet))).contains("the kit is")
@@ -134,9 +136,9 @@ func test_rewriting_the_same_inputs_gives_the_same_bytes() -> void:
 	var png: String = _copy("fixture_box_hull.png")
 	var m: ArtManifest = _manifest(png)
 	m.stamp = "stamp"
-	m.save(DIR + "/one.tres")
-	m.add(png, [SHEET, MODEL], 1.0)
-	m.save(DIR + "/two.tres")
-	assert_str(FileAccess.get_sha256(DIR + "/one.tres")).is_equal(
-		FileAccess.get_sha256(DIR + "/two.tres")
+	m.save(_dir + "/one.tres")
+	m.add(png, [_sheet_path, MODEL], 1.0)
+	m.save(_dir + "/two.tres")
+	assert_str(FileAccess.get_sha256(_dir + "/one.tres")).is_equal(
+		FileAccess.get_sha256(_dir + "/two.tres")
 	)

@@ -647,6 +647,33 @@ Settled while building the sight rule; §4 stands, these make it exact.
   takes 468 rows (132 images), the cross-faction page about 3,224 of 3,584.
 - **Fog:** the plateau mask bytes follow the three states like rock's (0 hidden, 255 lit or dim).
 
+### Implementation notes (P687, 2026-11-29)
+Objects on relief in the view (§9). On a map without relief every lift is 0 and every view suite is
+unchanged.
+- **Where the relief lives.** `ReliefField` (height, cols, the ramp list and P685b's per-cell
+  `ramp_index`) is built once per match by `WallLayer._sync` and handed to `WorldSort.relief`; it is
+  empty when `walls_enabled` is off or the map has no relief. Lookups go through
+  `Relief.lift_px(..., by_cell)`, O(1) and free of allocation.
+- **The sort key.** §9's "ground y plus lift plus pad" is read as the offset from the drawn point to
+  the sort point: a lifted rig's node sits at the ground point plus `pad_px(lift)`, and its sprites,
+  ring and marker sit `sort_px(lift)` above the node (applied as a delta when the lift changes).
+  Buildings, bars (`HealthBarLayer`), remembered buildings (`GhostMemoryLayer`) and the placement
+  ghost (`GhostLayer`) follow the same rule; taps and placement go through `ground_at` (P685).
+- **Shadow and ring of a lifted rig** are drawn in the sorted world (z 0 of the rig) with their own
+  textures, so they lie on the plateau top. **The ADR's "the shadow frame is already on
+  `PAGE_SORTED`" does not hold in code**: the shadow is on `PAGE_UNSORTED` (`UNSORTED_PARTS`) and the
+  ring is its own texture, so a lifted rig breaks the sorted batch until **P687c** packs both on
+  `PAGE_SORTED` (IsoAtlas, `WorldSort.bake`, `RingSize`).
+- **The pad.** With `SORT_PAD_PX` 8, a rig in the back of its cell (more than 8 px behind the cell
+  centre) can have at most 8 px of its feet drawn under its own cell's top; `test_lifted_sort`
+  asserts that bound. A pad of 16 removes it and still sorts a plateau rig before low objects one
+  cell or more nearer; P687c takes it with the batch fix. Rig-against-rig order is exact for pairs at
+  least 1000 milli of depth apart; closer overlapping pairs may swap by the pad.
+- **A lifted building's shadow** is a child of its node (not the decal layer) and stays there; the
+  relief is set once per match, so a building never goes from lifted to flat within one.
+- **Left to P687b:** collapse effects and craters on high ground (`BuildingCollapse` places them at
+  the node's sort point), projectiles and effects, decal strips, and flyers (`AirLayer`).
+
 ### Implementation notes (P681b, 2026-11-29)
 The sim side of the wider and corner ramps (the amendment of 2026-11-29, R1 and R3); `derive`,
 `World.height` and pathfinding are unchanged, so no golden moves (only `defs_hash`, with the new
@@ -712,6 +739,23 @@ nothing here runs, and AI behaviour is bit for bit as before.
 - **No map ids.** `tests/project/test_ai_no_map_ids.gd` scans every `game/ai/*.gd`, comments
   included, for catalog ids, `data/maps` and `data/mapgen` names, skirmish scenario names and map
   words; one comment in `AiStall` was reworded.
+
+### Implementation notes (P683b, 2026-11-29)
+The AI climbs after an unseen hit from high ground, and its scout visits ramp tops (§11).
+- **Climb (`AiUnseen._climb`):** fires only when the hit unit stands on LOW ground and a raised cell of
+  a plateau lies within the unit's own weapon reach (`plateau_near` with the reach rounded up to
+  tiles); the squad goes to the best mouth's top tile. Units on a ramp or high ground, flat maps and
+  plateaus with no mouth fall through to the plain shift. Only the squad shift climbs, and only the
+  hit unit's row picks the plateau, so with several hit units the first decides.
+- **Scout (`AiIntel._next_top`):** before the sector waypoints, the nearest unexplored ramp top (by
+  squared tile distance from the scout, the lower ramp on a tie). `AiMemory.top_picked[ramp]` keeps
+  the tick of the pick (sized lazily to `ramp_count()`); a ramp is skipped while its pick is at or
+  after `scout_trip_tick`, so each top is picked once a trip. A top counts as visited once
+  `is_explored` (a unit on a ramp or above sees up). A leg `_go` refuses marks nothing and does not
+  advance `scout_waypoint`, so it retries on the next think.
+- Flat maps are unchanged: both paths are guarded by `memory.relief_on()`.
+- Not measured in a session: balance and the `WATCH ai think` p95 (`_next_top` loops over ramps only
+  while the scout picks a waypoint); CI's perf report covers the p95.
 
 ### Implementation notes (P685b, 2026-11-29)
 The view side of corner ramps (amendment R4). Straight ramps draw and lift bit for bit as before.
