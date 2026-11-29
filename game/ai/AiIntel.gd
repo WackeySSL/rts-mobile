@@ -212,7 +212,9 @@ func run(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Command]
 		memory.base_x = found.x
 		memory.base_y = found.y
 	elif home.x >= 0:
-		var mirror: Vector2i = AiMemory.mirror(home, view.map_cols, view.map_rows)
+		var mirror: Vector2i = AiMemory.mirror(
+			home, view.map_cols, view.map_rows, view.map_symmetry
+		)
 		# `_stage`, `_shift` and `_launch` follow base_x/y, so the staging point moves toward each
 		# search goal as well (intended, P250c).
 		var goal: Vector2i = search.target(view, memory, home, self)
@@ -334,7 +336,7 @@ func _start(
 	scout_rows: int,
 	id: int
 ) -> void:
-	var target: Vector2i = AiMemory.mirror(home, view.map_cols, view.map_rows)
+	var target: Vector2i = AiMemory.mirror(home, view.map_cols, view.map_rows, view.map_symmetry)
 	var move_class: int = AiMemory.class_of(view, scout)
 	if not _allowed(memory, target.x, target.y, move_class):
 		return

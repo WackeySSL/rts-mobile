@@ -30,6 +30,9 @@ const UNHASHED: Array[StringName] = [
 	&"mask_start",
 	&"mask_radius",
 	&"mask_half",
+	&"mask_flies",
+	&"height",
+	&"raised",
 ]
 
 var cols: int = 0
@@ -68,11 +71,24 @@ var revealed: PackedInt32Array = PackedInt32Array()
 var mask_start: PackedInt32Array = PackedInt32Array()
 var mask_radius: PackedInt32Array = PackedInt32Array()
 var mask_half: PackedInt32Array = PackedInt32Array()
+## Per mask, 1 if the type of the mask flies (move class AIR), else 0: a flying viewer sees up
+## (ADR 0055 section 4). `add_mask` appends it; the pad mask is 0.
+var mask_flies: PackedByteArray = PackedByteArray()
+## Per cell, the height level of the map (`MapRelief.LOW` to `CLIFF`), copied from `World.height` by
+## `configure`. Empty when the map has none; static during a match, so a stamp and its unstamp read
+## the same byte (ADR 0055 section 4).
+var height: PackedByteArray = PackedByteArray()
+## How many cells are `HIGH` or `CLIFF`: 0 on a flat map, which then takes the old stamp path.
+var raised: int = 0
 
 ## Sizes every grid for `cols` x `rows` cells and `player_count` players and clears them. The
-## masks are kept. The parameters keep the contract's names, so they shadow the members.
+## masks are kept. `levels` is the map's height level per cell (`World.height`); one that is not
+## `cols * rows` long counts as a flat map. The parameters keep the contract's names, so they shadow
+## the members.
 @warning_ignore("shadowed_variable", "integer_division")
-func configure(cols: int, rows: int, player_count: int) -> void:
+func configure(
+	cols: int, rows: int, player_count: int, levels: PackedByteArray = PackedByteArray()
+) -> void:
 	self.cols = cols
 	self.rows = rows
 	self.player_count = player_count
@@ -87,15 +103,24 @@ func configure(cols: int, rows: int, player_count: int) -> void:
 	dirty = _zeros(player_count * dirty_capacity)
 	dirty_count = _zeros(player_count)
 	dirty_full = _zeros(player_count)
+	height = PackedByteArray()
+	raised = 0
+	if levels.size() == cells:
+		height = levels.duplicate()  # Packed arrays share on assignment: a copy, not World.height.
+		for level: int in levels:
+			if level >= MapRelief.HIGH:
+				raised += 1
 
 
 ## Adds the sight disc of `sight_milli` (>= 0) and returns its id, 0, 1, 2 in call order. The
 ## disc covers the tiles with (dx * 1000)^2 + (dy * 1000)^2 <= sight_milli^2, centre to centre.
+## `flies` is 1 for the mask of a flying type, which sees up (see `stamp`).
 @warning_ignore("integer_division")
-func add_mask(sight_milli: int) -> int:
+func add_mask(sight_milli: int, flies: int = 0) -> int:
 	var radius: int = sight_milli / MILLI_PER_TILE
 	mask_start.append(mask_half.size())
 	mask_radius.append(radius)
+	mask_flies.append(flies)
 	var squared: int = sight_milli * sight_milli
 	for dy: int in range(-radius, radius + 1):
 		var left: int = squared - dy * dy * MILLI_PER_TILE * MILLI_PER_TILE
@@ -110,8 +135,13 @@ func add_mask(sight_milli: int) -> int:
 ## re-stamp lists the cells of both discs when the old one is unstamped first, and only the
 ## cells that change when the new one is stamped first); a cell that finds the block full sets
 ## its flag instead. The version grows by one if any cell flipped. `reveal` repeats this flip and
-## list rule over the whole block; a change to it here edits `reveal` too. `cell` must be in the
-## map, `player` and `mask` valid. It allocates nothing.
+## list rule over the whole block; a change to it here edits `reveal` too.
+## Sight rule (ADR 0055 section 4, P682): on a map with a `HIGH` or `CLIFF` cell, a viewer on a
+## `LOW` cell whose mask is not a flier's leaves those cells alone (no count, no explored byte, no
+## flip); a viewer on a `RAMP`, `HIGH` or `CLIFF` cell, or a flier, stamps them as every other cell.
+## The viewer's cell and mask are static facts, so a stamp and its unstamp skip the same cells. The
+## walk is the same, so FogUpdate's cell count does not change. `cell` must be in the map, `player`
+## and `mask` valid. It allocates nothing.
 @warning_ignore("integer_division")
 func stamp(player: int, cell: int, mask: int, delta: int) -> void:
 	var block: int = player - 1
@@ -131,11 +161,15 @@ func stamp(player: int, cell: int, mask: int, delta: int) -> void:
 	var used: int = dirty_count[block]
 	var flipped: bool = false
 	var overflowed: bool = false
+	var levels: PackedByteArray = height
+	var blind: bool = raised > 0 and mask_flies[mask] == 0 and levels[cell] == MapRelief.LOW
 	for y: int in range(maxi(centre_y - radius, 0), mini(centre_y + radius, rows - 1) + 1):
 		var reach: int = half[spans + y]
 		var row_at: int = y * width
 		for x: int in range(maxi(centre_x - reach, 0), mini(centre_x + reach, width - 1) + 1):
 			var at: int = row_at + x
+			if blind and levels[at] >= MapRelief.HIGH:
+				continue
 			var before: int = counts[base + at]
 			var after: int = before + delta
 			counts[base + at] = after
@@ -262,6 +296,9 @@ func copy_into(dst: FogGrid) -> void:
 	dst.mask_start = mask_start.duplicate()
 	dst.mask_radius = mask_radius.duplicate()
 	dst.mask_half = mask_half.duplicate()
+	dst.mask_flies = mask_flies.duplicate()
+	dst.height = height.duplicate()
+	dst.raised = raised
 
 
 static func _zeros(count: int) -> PackedInt32Array:

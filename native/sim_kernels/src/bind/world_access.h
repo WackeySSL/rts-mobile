@@ -213,6 +213,7 @@ struct Entry {
 	X(FOG, cells, INT, NONE, PH_T | PH_G) \
 	X(FOG, player_count, INT, NONE, PH_T | PH_G) \
 	X(FOG, dirty_capacity, INT, NONE, PH_G) \
+	X(FOG, raised, INT, NONE, PH_G) \
 	X(FOG, visible, I32, FOG_CELLS, PH_T | PH_G) \
 	X(FOG, explored, BYTES, FOG_CELLS, PH_G) \
 	X(FOG, listed, BYTES, FOG_CELLS, PH_G) \
@@ -222,7 +223,9 @@ struct Entry {
 	X(FOG, dirty, I32, FOG_DIRTY, PH_G) \
 	X(FOG, mask_start, I32, ANY, PH_G) \
 	X(FOG, mask_radius, I32, ANY, PH_G) \
-	X(FOG, mask_half, I32, ANY, PH_G)
+	X(FOG, mask_half, I32, ANY, PH_G) \
+	X(FOG, mask_flies, BYTES, ANY, PH_G) \
+	X(FOG, height, BYTES, ANY, PH_G)
 
 #define SIM_ID(owner, name, kind, size, phases) ID_##owner##_##name,
 enum Id : int64_t {
