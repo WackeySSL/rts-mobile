@@ -739,6 +739,8 @@ and KRITISK.**
   `docs/proof/p644b/`) on 2026-11-29 and chose option A: the team colour stays where the buildings'
   `ArtModel`s have it (bands, gantry, rings, lintel), about 10 % of the frame, with no large team
   panels.
+- **Michael re-approved under neutral light, 2026-11-29** (the building lights below; warm and
+  neutral pairs on `claude/p644b-shots`).
 - **TEAM_SHARE, the gate for a detail-1 PNG building:** its coverage (section 4) on the intact
   hull frame is at most the same model's SVG key-band share plus 2 points, and at least 2 %. So the
   bake keeps the team area Michael approved (option A), the `ArtModel`'s own. Not ADR 0050 A3's 30
