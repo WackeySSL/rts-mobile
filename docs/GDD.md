@@ -173,6 +173,10 @@ Audio: short radio chirps and mechanical sounds instead of voice acting, CC0 or 
   pieces: a calm menu loop, a driving battle loop without a lead melody, and short victory and
   defeat stings; a composed theme later. You hear only what you can see. The tutorial is text with
   a radio chirp, no narrator.
+- Unit voice lines (Michael, 2026-11-29; ADR 0057): units answer the local player's selections
+  and orders with short spoken lines such as "Yes, commander" (6 to 8 per side; Ironward heavy and
+  industrial, Facet fast and precise), made with ElevenLabs' AI voices on a paid plan and marked
+  AI-made. Until the lines exist, an order keeps its chirp. Nothing else is voiced.
 
 ## Air, anti-air, engineering centre, space centre (Phase 4b, before launch)
 Michael asked for this on 2026-11-09: an airfield and aircraft, air defence, more buildings, an
