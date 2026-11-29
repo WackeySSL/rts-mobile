@@ -147,6 +147,7 @@ func test_the_shipped_and_fixture_line_files_are_valid() -> void:
 func test_a_bad_line_file_is_refused() -> void:
 	var cases: Dictionary = {
 		"cloned voice": ["voices", "fixture_voice", "type", "cloned"],
+		"professional voice": ["voices", "fixture_voice", "type", "professional"],
 		"full scale": ["edits", "peak_dbfs", 0.0],
 		"mp3 format": ["output_format", "mp3_44100_128"],
 		"odd rate": ["edits", "out_rate", 16000],
