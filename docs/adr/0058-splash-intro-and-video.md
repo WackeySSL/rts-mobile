@@ -267,7 +267,7 @@ for the intro may ship under ADR 0058:
 - a model is used only once its provider's output terms are quoted in ADR 0058;
 - promo videos stay mostly real gameplay."
 
-### 8. Checks before the first AI generation (1-4 closed 2026-11-29; 5 and 6 open)
+### 8. Checks before the first AI generation (1-4 and 6 closed 2026-11-29, 6 with a release gate; 5 open)
 1. **Closed (2026-11-29): the Veo output terms.**
    - **Lead's reading, not a quote.** The Gemini API terms (ai.google.dev/gemini-api/terms) bind
      Gemini API customers. We are not one: we use Veo through ElevenLabs. (That page redirects to
@@ -321,8 +321,26 @@ for the intro may ship under ADR 0058:
 4. ~~§4(d) licence~~ **Decided (Michael, 2026-11-29):** accepted for AI-made inputs only (§4); no
    © AppCode art is uploaded.
 5. **The EEA/UK version of ElevenLabs' terms** is read, since AppCode ApS is Danish.
-6. **Music plan eligibility** (§9, point 1): Creator is "For Individual Use Only". Michael decides
-   which plan the company's music is made on before the first music generation.
+6. **Closed for development, with a release gate (2026-11-29):** music plan eligibility (§9,
+   point 1).
+   - Michael, 20:50Z: "lige nu er spillet kun til individual use så det er okay" (right now the game
+     is for individual use only, so it's okay).
+   - **Decision: "development use under Creator, Michael 2026-11-29".**
+   - **HARD RELEASE GATE.** Before any public or commercial distribution of a build or a video that
+     contains ElevenLabs Music output, one of these must be true:
+     - the account is on a plan whose Music Terms cover company use (Scale, for "entities or
+       organizations with fewer than 10 employees", Exhibit A); or
+     - ElevenLabs has confirmed in writing that the current plan covers it.
+   - Public or commercial distribution means: Play open or closed testing beyond the team,
+     production, the web build shared beyond the team, or the store promo video and shorts.
+   - **Indie Game watch:** the use also stays within the Indie Game condition (game revenue under
+     $500,000 since first release, studio revenue under $1,000,000 a year). Above it, Enterprise
+     within 60 days (§4.7), or the music is replaced.
+   - **Enforcement:**
+     - every music file's CREDITS row carries the gate (§9);
+     - the music manifest carries `music_licence: creator-dev` until the gate is met;
+     - row R1 adds the release checklist item, and a release-workflow check refuses a build whose
+       manifest still says `creator-dev`.
 
 ### 9. Music from ElevenLabs Music (decision 9, 2026-11-29 20:45Z)
 **The brief:**
@@ -397,7 +415,11 @@ Pro / Scale / Business / Enterprise Lite / Enterprise:
   claimed by AppCode ApS", with the model, the prompt or composition plan, the seed, the date, the
   plan tier and the Indie Game note.
 
-**Status:** generation waits for Michael's answer on point 1.
+**Status:** three development previews exist (proof branch, `docs/proof/s17-intro/music/`). They
+are under the release gate of §8 check 6. The CREDITS row of the picked track adds: "Development use
+under the Creator plan (Michael, 2026-11-29); not for public or commercial distribution until the
+release gate in ADR 0058 §8 is met (plan covering company use, or ElevenLabs' written
+confirmation); Indie Game condition watched."
 
 ## Consequences
 - **Size:**

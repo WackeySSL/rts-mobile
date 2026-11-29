@@ -140,8 +140,10 @@ release workflow (Michael, 2026-11-17). UMP consent before any ad request. Detai
   - Michael picks every track;
   - a CREDITS row marked "AI-made with ElevenLabs Music (paid plan, commercial licence), no copyright
     claimed by AppCode ApS".
-  The game counts as an Indie Game under the Music Terms. Above their revenue limits, the music
-  needs an Enterprise plan within 60 days, or it is replaced.
+  ElevenLabs Music: development use until the release gate in ADR 0058 §8 is met (a plan that
+  covers company use, or ElevenLabs' written confirmation, before any public or commercial
+  distribution). The game counts as an Indie Game under the Music Terms. Above their revenue
+  limits, the music needs an Enterprise plan within 60 days, or it is replaced.
 - Never read, print or commit secrets: keystores, `.godot/export_credentials.cfg`, `.env`, API keys.
 
 ## Workflow
