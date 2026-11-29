@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## Resume of a generated match (ADR 0055 section 12, plan P695a): the file carries the map spec and
-## the map symmetry in its replay (Replay FORMAT 4; MatchSetup has no spec before P695b), the
+## the map symmetry in its replay (Replay FORMAT 4) and the spec in its setup (P695b), the
 ## Restorer makes the map again from it and plays on to the stored tick, and the match ends on the
 ## uninterrupted match's hash. A file whose spec is of another generator version, or whose recorded
 ## symmetry is not the regenerated map's, is refused.
@@ -66,6 +66,7 @@ func _setup() -> MatchSetup:
 	setup.match_seed = SEED
 	setup.opponents = [load(DevRoutes.OPPONENT_RENEW) as AiDef]
 	setup.opponent_levels = [load(DevRoutes.LEVEL_HARD) as AiDifficultyDef]
+	setup.map_spec = MapGen.spec_for(_spec.map_seed, _spec.type, _spec.size)
 	return setup
 
 
@@ -178,8 +179,54 @@ func test_a_recorded_symmetry_that_the_map_does_not_have_is_refused() -> void:
 func test_a_changed_map_seed_fails_the_restore() -> void:
 	var data: ResumeData = _data()
 	data.replay.map_spec.map_seed = 32
+	data.setup.map_spec.map_seed = 32  # Both copies agree, so only the replay check can fail.
 	var restorer: Restorer = _restorer()
 	var begun: Error = restorer.begin(data, _scene(SYNC))
 	if begun == OK:
 		assert_int(_run(restorer)).is_not_equal(OK)
 	restorer.abandon()
+
+
+func test_a_setup_spec_that_differs_from_the_replays_is_refused() -> void:
+	for change: int in 4:
+		var data: ResumeData = _data()
+		match change:
+			0:
+				data.setup.map_spec.map_seed += 1
+			1:
+				data.setup.map_spec.size = 56
+			2:
+				data.setup.map_spec.type = &"map_3"
+			_:
+				data.setup.map_spec = null
+		var restorer: Restorer = _restorer()
+		assert_int(restorer.begin(data, _scene(SYNC))).is_equal(ERR_FILE_CORRUPT)
+		assert_bool(ResumeWatcher.restoring).is_false()
+
+
+func test_a_fixed_setup_with_a_generated_replay_is_refused() -> void:
+	var data: ResumeData = _data()
+	data.replay.map_spec = null
+	var restorer: Restorer = _restorer()
+	assert_int(restorer.begin(data, _scene(SYNC))).is_equal(ERR_FILE_CORRUPT)
+
+
+func test_the_store_drops_a_file_whose_two_specs_differ() -> void:
+	var data: ResumeData = _data()
+	var other: MatchSetup = _setup()
+	other.map_spec.map_seed = 32
+	var bytes: PackedByteArray = ResumeStore.encode(
+		other, data.replay, data.tick, data.defs_hash, ResumeStore.app_version(), data.end_hash
+	)
+	assert_bool(bytes.is_empty()).is_false()
+	var warned: Array[String] = []
+	ResumeStore.warning_sink = func(text: String) -> void: warned.append(text)
+	assert_object(ResumeStore.decode(bytes, ResumeStore.app_version(), data.defs_hash)).is_null()
+	(
+		assert_object(
+			ResumeStore.decode(_bytes, ResumeStore.app_version(), ResumeStore.ANY_DEFS_HASH)
+		)
+		. is_not_null()
+	)
+	ResumeStore.warning_sink = Callable()
+	assert_int(warned.size()).is_equal(1)

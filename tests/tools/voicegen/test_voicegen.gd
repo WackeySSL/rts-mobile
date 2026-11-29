@@ -1,12 +1,16 @@
 extends GdUnitTestSuite
-## The voice tool's line files and requests (plan row V2a-1, ADR 0057 section 7): the shipped and
-## fixture line files are valid, a bad one is refused, and the command line writes one request
-## body per line and refuses an unknown line. No network call anywhere.
+## The voice tool's processing (plan row V2a, ADR 0057 sections 5 and 7), on fixture audio: the
+## same raw response and edits give the same WAV, which is mono 16-bit at the line's rate, trimmed,
+## faded and peak-normalised to the line's peak; the line files are validated; the command line
+## writes the WAVs and the manifest, and `process --check` catches a changed file, a stray WAV and
+## a changed manifest. No network call anywhere.
 
 const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 const VoiceLines: GDScript = preload("res://tools/voicegen/VoiceLines.gd")
+const VoiceProcess: GDScript = preload("res://tools/voicegen/VoiceProcess.gd")
 const FIXTURE_LINES: String = "res://tests/tools/voicegen/fixtures/lines"
 const SHIPPED_LINES: String = "res://tools/voicegen/lines"
+const RATE: int = 22050
 
 var _dir: String
 
@@ -19,8 +23,24 @@ func after_test() -> void:
 	RunDir.remove(_dir)
 
 
+## 0.2 s of silence, 0.4 s of a 440 Hz tone at half scale, 0.2 s of silence, as s16le at `rate`.
+static func _raw(rate: int = RATE) -> PackedByteArray:
+	var silence: int = rate / 5
+	var tone: int = rate * 2 / 5
+	var out: PackedByteArray = PackedByteArray()
+	out.resize((silence * 2 + tone) * 2)
+	for i: int in tone:
+		out.encode_s16((silence + i) * 2, int(16000.0 * sin(TAU * 440.0 * i / rate)))
+	return out
+
+
 func _fixture_file() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(FIXTURE_LINES + "/fossil.json"))
+
+
+func _edits(line_index: int = 0) -> Dictionary:
+	var file: Dictionary = _fixture_file()
+	return VoiceLines.config(file, file["lines"][line_index])["edits"]
 
 
 ## Runs voicegen.gd in a child Godot; returns [exit code, its output].
@@ -37,6 +57,79 @@ func _cli(args: Array[String]) -> Array:
 	var output: Array = []
 	var code: int = OS.execute(OS.get_executable_path(), full, output, true)
 	return [code, "".join(output)]
+
+
+func _write(path: String, bytes: PackedByteArray) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
+
+
+## A raw folder holding both fixture lines, as gen-voices.sh would leave it.
+func _raw_dir() -> String:
+	var raw: String = _dir + "/raw"
+	var meta: String = JSON.stringify(
+		{"date": "2026-11-29", "plan": "starter", "request_id": "r1", "history_item_id": "h1"}
+	)
+	for line: String in ["fixture_ack", "fixture_radio"]:
+		_write(raw + "/fossil/" + line + ".pcm", _raw())
+		_write(raw + "/fossil/" + line + ".meta.json", meta.to_utf8_buffer())
+	return raw
+
+
+func _process_args(check: bool) -> Array[String]:
+	var args: Array[String] = ["process", "--lines", FIXTURE_LINES, "--raw", _dir + "/raw"]
+	args.append_array(["--out", _dir + "/out", "--manifest", _dir + "/manifest.json"])
+	if check:
+		args.append("--check")
+	return args
+
+
+func test_the_same_raw_response_gives_byte_identical_wavs() -> void:
+	var a: Dictionary = VoiceProcess.process(_raw(), RATE, _edits())
+	var b: Dictionary = VoiceProcess.process(_raw(), RATE, _edits())
+	assert_bool(a.has("wav")).is_true()
+	assert_bool(a["wav"] == b["wav"]).is_true()
+	var radio: Dictionary = VoiceProcess.process(_raw(), RATE, _edits(1))
+	assert_bool(radio["wav"] == a["wav"]).override_failure_message("radio edit ignored").is_false()
+
+
+func test_the_wav_is_mono_16_bit_trimmed_faded_and_at_the_peak() -> void:
+	var edits: Dictionary = _edits()
+	var wav: PackedByteArray = VoiceProcess.process(_raw(), RATE, edits)["wav"]
+	assert_str(wav.slice(0, 4).get_string_from_ascii()).is_equal("RIFF")
+	assert_int(wav.decode_u16(22)).is_equal(1)  # mono
+	assert_int(wav.decode_u32(24)).is_equal(int(edits["out_rate"]))
+	assert_int(wav.decode_u16(34)).is_equal(16)
+	var count: int = wav.decode_u32(40) / 2
+	assert_int(wav.size()).is_equal(44 + count * 2)
+	# The tone is 0.4 s; the trim keeps it plus the pad on each side, and drops the silence.
+	var pad: int = int(float(edits["trim_pad_ms"]) * RATE / 1000.0)
+	assert_int(count).is_between(RATE * 2 / 5 - 2, RATE * 2 / 5 + 2 * pad + 2)
+	var peak: int = 0
+	for i: int in count:
+		peak = maxi(peak, absi(wav.decode_s16(44 + i * 2)))
+	var target: int = roundi(db_to_linear(float(edits["peak_dbfs"])) * 32767.0)
+	assert_int(peak).is_between(target - 1, target)
+	assert_int(wav.decode_s16(44)).is_equal(0)  # fade in starts at silence
+	assert_int(absi(wav.decode_s16(44 + (count - 1) * 2))).is_less(target / 20)  # fade out
+
+
+func test_a_raw_response_at_another_rate_is_resampled() -> void:
+	var from_44k: Dictionary = VoiceProcess.process(_raw(44100), 44100, _edits())
+	var wav: PackedByteArray = from_44k["wav"]
+	assert_int(wav.decode_u32(24)).is_equal(RATE)
+	assert_int(wav.decode_u32(40) / 2).is_less(RATE)
+
+
+func test_silence_and_a_too_long_line_are_refused() -> void:
+	var silent: PackedByteArray = PackedByteArray()
+	silent.resize(RATE * 2)
+	assert_bool(VoiceProcess.process(silent, RATE, _edits()).has("error")).is_true()
+	var edits: Dictionary = _edits()
+	edits["max_seconds"] = 0.1
+	assert_bool(VoiceProcess.process(_raw(), RATE, edits).has("error")).is_true()
 
 
 func test_the_shipped_and_fixture_line_files_are_valid() -> void:
@@ -91,3 +184,40 @@ func test_requests_write_one_body_per_line_and_refuse_an_unknown_line() -> void:
 		["requests", "--lines", FIXTURE_LINES, "--body-dir", bodies, "--line", "nope"]
 	)
 	assert_int(unknown[0]).is_equal(2)
+
+
+func test_process_writes_the_wavs_and_the_manifest_and_check_finds_changes() -> void:
+	_raw_dir()
+	var first: Array = _cli(_process_args(false))
+	assert_int(first[0]).override_failure_message(first[1]).is_equal(0)
+	var wav_path: String = _dir + "/out/fossil/fixture_ack.wav"
+	var wav: PackedByteArray = FileAccess.get_file_as_bytes(wav_path)
+	assert_bool(wav == VoiceProcess.process(_raw(), RATE, _edits())["wav"]).is_true()
+	var manifest: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string(_dir + "/manifest.json")
+	)
+	var entry: Dictionary = manifest["entries"]["fossil/fixture_ack"]
+	for key: String in ["text", "voice_id", "voice_name", "voice_type", "model_id", "settings"]:
+		assert_bool(entry.has(key)).override_failure_message(key).is_true()
+	assert_str(entry["plan"]).is_equal("starter")
+	assert_str(entry["date"]).is_equal("2026-11-29")
+	assert_str(entry["request_id"]).is_equal("r1")
+	assert_str(entry["raw_sha256"]).is_equal(VoiceProcess.sha256(_raw()))
+	assert_str(entry["shipped_sha256"]).is_equal(VoiceProcess.sha256(wav))
+	assert_int(_cli(_process_args(true))[0]).is_equal(0)
+	# A changed WAV.
+	wav[50] = wav[50] ^ 1
+	_write(wav_path, wav)
+	var changed: Array = _cli(_process_args(true))
+	assert_int(changed[0]).is_equal(4)
+	assert_str(changed[1]).contains("differs: " + wav_path)
+	assert_int(_cli(_process_args(false))[0]).is_equal(0)  # restores it
+	# A WAV no line or raw response explains.
+	_write(_dir + "/out/fossil/stray.wav", wav)
+	assert_int(_cli(_process_args(true))[0]).is_equal(4)
+	DirAccess.remove_absolute(_dir + "/out/fossil/stray.wav")
+	# A changed manifest.
+	_write(_dir + "/manifest.json", "{}".to_utf8_buffer())
+	var manifest_changed: Array = _cli(_process_args(true))
+	assert_int(manifest_changed[0]).is_equal(4)
+	assert_str(manifest_changed[1]).contains("manifest.json")
