@@ -24,6 +24,10 @@ const UNITS: Array = [
 
 var _out: String = ""
 var _svg: bool = false
+var _zooms: Array[float] = ZOOMS.duplicate()
+var _centre: Vector2i = CENTRE
+var _scenario: String = SCENARIO
+var _tag: String = "heron"
 var _main: Node
 var _frames: int = 0
 var _step: int = 0
@@ -34,13 +38,21 @@ func _ready() -> void:
 		if arg.begins_with(OUT_ARG):
 			_out = arg.trim_prefix(OUT_ARG)
 		_svg = _svg or arg == "--svg"
+		if arg.begins_with("--zoom="):
+			_zooms = [float(arg.trim_prefix("--zoom="))]
+		if arg.begins_with("--centre="):
+			var at: PackedStringArray = arg.trim_prefix("--centre=").split(",")
+			_centre = Vector2i(int(at[0]), int(at[1]))
+		if arg.begins_with("--scenario="):
+			_scenario = "res://data/scenarios/%s.tres" % arg.trim_prefix("--scenario=")
+			_tag = arg.trim_prefix("--scenario=")
 	if _out.is_empty():
 		print("roads_capture: pass --out=<dir> after -- to save the shots")
 		set_process(false)
 		return
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	var runner: MatchRunner = _main.get_node("MatchRunner") as MatchRunner
-	runner.scenario = load(SCENARIO)
+	runner.scenario = load(_scenario)
 	if _svg:
 		(_main.get_node("GroundLayer") as GroundLayer).kit_look_root = "res://no_look_kits"
 	add_child(_main)
@@ -59,17 +71,15 @@ func _process(_delta: float) -> void:
 	if _frames < SETTLE_FRAMES:
 		return
 	var camera: RtsCamera = _main.get_node("Camera") as RtsCamera
-	var zoom: float = ZOOMS[_step]
+	var zoom: float = _zooms[_step]
 	camera.zoom = Vector2(zoom, zoom)
-	camera.centre_on(IsoProjection.cell_centre_px(CENTRE.x, CENTRE.y))
+	camera.centre_on(IsoProjection.cell_centre_px(_centre.x, _centre.y))
 	if _frames < SETTLE_FRAMES + 6 * (_step + 1):
 		return
 	var image: Image = get_viewport().get_texture().get_image()
-	var name: String = (
-		"heron-%s-zoom-%s.png" % ["svg" if _svg else "roads", "1" if zoom == 1.0 else "0.75"]
-	)
+	var name: String = "%s-%s-zoom-%s.png" % [_tag, "svg" if _svg else "roads", str(zoom)]
 	image.save_png(_out.path_join(name))
 	print("roads_capture: %s %s" % [name, image.get_size()])
 	_step += 1
-	if _step >= ZOOMS.size():
+	if _step >= _zooms.size():
 		get_tree().quit()
