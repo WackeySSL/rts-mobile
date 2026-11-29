@@ -14,6 +14,10 @@ extends Resource
 @export var minute_cap: int = 40
 ## One-time XP of each tutorial lesson.
 @export var lesson_xp: int = 40
+## A mission's first win pays `mission_xp` once, and each star the first time it is earned pays
+## `star_xp` once (ADR 0056 section 13). Losses and replays pay nothing.
+@export var mission_xp: int = 120
+@export var star_xp: int = 30
 ## How many of the latest awards stay open to `apply_bonus`.
 @export var awards_kept: int = 8
 ## The smallest multiplier `apply_bonus` accepts (1 would grant nothing).
