@@ -477,6 +477,21 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     `covers_map()` holds and no map shows a hole.
   - The fog, the minimap, `MapView`'s bake and `MinimapImage` are unchanged. They read the sim's
     terrain.
+- **Edge pieces by neighbour** (P656g, 2026-11-29; Michael, 2026-11-29: "lav bløde hjørner og
+  ujævne sider" for rock, and the water's edge in the colour of the land it meets).
+  - *Implementation note (P656g).* `TerrainKit.edge_key` gives a shore, and the new `rock/edge`
+    kind, the piece `<own>/<kind>/<neighbour>_<mask>` when the kit has it, else the plain mask;
+    the neighbour is the terrain on the mask's (first) edge, the diagonal one for an inner corner.
+    Shores come per land (grass, sand, scrub), the bank band in that land's tone with the thin dark
+    waterline kept. A rock edge lies on the rock cell itself, with the shore masks: the neighbour's
+    ground as a band whose depth wanders between 0.04 and 0.18 tile along the side (0.08 at the
+    cell's corners, so bands of neighbouring cells meet) and an outer corner rounded by a circle of
+    radius 0.8 tile; at most 40 % of the cell is covered (tested), so a rock cell still reads as
+    blocked and the band never reaches over the passable neighbour. A rock edge toward water, ore or
+    another terrain without pieces is none. The standard kit's 72 pieces (`water_shore_*`,
+    `rock_edge_*`) come from `models/terrain/water_shore_detail.tres` and `rock_edge_detail.tres`;
+    the ground page is **408 rows** of 512. P656h (a hashed choice among edge variants, so a long
+    straight edge does not repeat) is still open.
 - **Roads are decoration** in a map look's decor list, under `assets/art/terrain/looks/`. They do
   not change movement, because the sim has no road terrain. A road that sped units up would be a
   sim and balance change for a later phase (question 4, answered: decoration only). `HOW_TO_PLAY.md` says roads are only

@@ -69,10 +69,12 @@ func test_every_cell_has_its_hashed_base_piece_and_the_svg_layer_is_empty() -> v
 func test_the_edge_layer_draws_blends_and_shores_and_none_on_rock() -> void:
 	var edge: TileMapLayer = _ground.edge_layer()
 	# Row 0 is `.:^#~...`: grass (0, 0) has sand on its se edge; water (4, 0) has rock on its nw edge,
-	# grass on its sw and se edges: three open edges take the first outer corner, outer_s.
+	# grass on its sw and se edges: three open edges take the first outer corner, outer_s, in the
+	# look of the land it meets there (P656g): grass.
 	assert_that(_edge_key(0, 0)).is_equal(&"sand/blend/side_se")
-	assert_that(_edge_key(4, 0)).is_equal(&"water/shore/outer_s")
-	assert_that(_edge_key(3, 0)).is_equal(&"")  # Rock: flat, no lip.
+	assert_that(_edge_key(4, 0)).is_equal(&"water/shore/grass_outer_s")
+	# Rock (3, 0): its outer corner s meets water, which has no rock edge piece: no lip, no edge.
+	assert_that(_edge_key(3, 0)).is_equal(&"")
 	assert_that(_edge_key(7, 3)).is_equal(&"")  # Grass inside grass.
 	for cell: Vector2i in edge.get_used_cells():
 		var key: StringName = _key_of(edge.get_cell_atlas_coords(cell))
@@ -120,7 +122,8 @@ func test_a_change_at_a_corner_touches_only_the_cells_on_the_map() -> void:
 	_runner.run_ticks(1)
 	await await_idle_frame()
 	assert_int(_ground.edge_write_count() - edges).is_between(0, 4)
-	assert_that(_edge_key(0, 0)).is_equal(&"")
+	# The new rock corner gets its own edge toward the sand beside it (P656g).
+	assert_that(_edge_key(0, 0)).is_equal(&"rock/edge/sand_outer_s")
 
 
 func test_the_kit_page_is_at_most_512_rows_of_4096_and_every_piece_is_its_whole_diamond() -> void:
