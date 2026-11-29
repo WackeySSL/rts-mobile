@@ -1,10 +1,10 @@
 extends GdUnitTestSuite
-## The Battle music picker of plan row M4: the prefs round trip (Shuffle when nothing or junk is
-## saved), the Settings entry only while an in-match track is in the build and reading the choice,
-## the picker's rows (Shuffle first, one per track, exactly one ON, 48 dp), a tap that saves and
-## reaches `MatchMusic`, the menu preview that hands back to the menu music, and the live change
-## in a match. No orphan node and no running tween after a case. The six sizes are in
-## test_menu_six_sizes.gd.
+## The Battle music playlist of plan row M4: the prefs round trip of the OFF list (all ON when
+## nothing or junk is saved), the Settings entry only while an in-match track is in the build and
+## reading "n OF m ON", the rows (one per track, PLAY and ON/OFF, 48 dp), multi-select that saves
+## and reaches `MatchMusic`, the last-ON guard and its note, PLAY/STOP/switch in the menu (the menu
+## music returns on STOP and on close) and in a match. No orphan node and no running tween after
+## a case. The six sizes are in test_menu_six_sizes.gd.
 
 const Fixtures: GDScript = preload("res://tests/view/audio/support/music_fixtures.gd")
 const PrefsRig: GDScript = preload("res://tests/support/prefs_rig.gd")
@@ -70,97 +70,136 @@ func _picker() -> MusicPickerScreen:
 	return picker
 
 
-func _on_count(picker: MusicPickerScreen) -> int:
-	var on: int = 0
-	for id: StringName in picker.options:
-		on += 1 if picker.options[id].button_pressed else 0
-	return on
+func _toggle(picker: MusicPickerScreen, id: StringName) -> void:
+	var button: Button = picker.toggles[id]
+	button.button_pressed = not button.button_pressed  # Emits `toggled`, as a tap does.
 
 
-func test_the_choice_round_trips_through_the_prefs() -> void:
-	assert_str(String(MenuPrefs.match_music())).is_equal(String(MatchMusic.SHUFFLE))
-	assert_int(MenuPrefs.set_match_music(&"t07")).is_equal(OK)
-	assert_str(String(MenuPrefs.match_music())).is_equal("t07")
-	SaveService.set_section(MenuPrefs.SECTION, {MenuPrefs.KEY_MATCH_MUSIC: 5})
-	assert_str(String(MenuPrefs.match_music())).is_equal(String(MatchMusic.SHUFFLE))
-	MenuPrefs.set_match_music(&"t02")
+func _plays_text(picker: MusicPickerScreen) -> Dictionary:
+	var out: Dictionary = {}
+	for id: StringName in picker.plays:
+		out[id] = picker.plays[id].text
+	return out
+
+
+func test_the_off_list_round_trips_through_the_prefs() -> void:
+	assert_array(MenuPrefs.match_music_off()).is_empty()
+	assert_int(MenuPrefs.set_match_music_off([&"t02", &"t05"])).is_equal(OK)
+	assert_array(MenuPrefs.match_music_off()).contains_exactly([&"t02", &"t05"])
+	SaveService.set_section(MenuPrefs.SECTION, {MenuPrefs.KEY_MUSIC_OFF: 5})
+	assert_array(MenuPrefs.match_music_off()).is_empty()
+	SaveService.set_section(MenuPrefs.SECTION, {MenuPrefs.KEY_MUSIC_OFF: ["t01", 3, "t01"]})
+	assert_array(MenuPrefs.match_music_off()).contains_exactly([&"t01"])
+	MenuPrefs.set_match_music_off([&"t02"])
 	_boot(3)
 	MenuPrefs.apply_audio(_service)
-	assert_str(String(_music.choice)).is_equal("t02")
+	assert_bool(_music.is_on(&"t02")).is_false()
+	assert_bool(_music.is_on(&"t01")).is_true()
 
 
-func test_settings_shows_the_entry_with_the_choice_only_while_a_track_is_in_the_build() -> void:
+func test_settings_shows_the_entry_only_while_a_track_is_in_the_build() -> void:
 	_boot(0)
 	var bare: SettingsScreen = _settings()
 	await await_idle_frame()
 	assert_object(bare.match_music_button).is_null()
 	_stack.free()
 	_service.free()
+	MenuPrefs.set_match_music_off([&"t99"])  # Unknown: ignored in the count.
 	_boot(3)
 	var screen: SettingsScreen = _settings()
 	await await_idle_frame()
-	assert_str(screen.match_music_button.text).is_equal("BATTLE MUSIC: SHUFFLE")
+	assert_str(screen.match_music_button.text).is_equal("BATTLE MUSIC: 3 OF 3 ON")
 	screen.match_music_button.pressed.emit()
 	await await_idle_frame()
 	var picker: MusicPickerScreen = _stack.current() as MusicPickerScreen
 	assert_object(picker).is_not_null()
-	picker.options[&"t02"].pressed.emit()
+	_toggle(picker, &"t02")
 	_stack.back()
 	await await_idle_frame()
-	assert_str(screen.match_music_button.text).is_equal("BATTLE MUSIC: FIXTURE TRACK 02")
+	assert_str(screen.match_music_button.text).is_equal("BATTLE MUSIC: 2 OF 3 ON")
 
 
-func test_the_picker_lists_shuffle_and_every_track_with_one_on_at_48_dp() -> void:
-	MenuPrefs.set_match_music(&"t03")
+func test_the_rows_show_play_and_on_off_at_48_dp_with_all_on_by_default() -> void:
 	_boot(12)
 	var picker: MusicPickerScreen = _picker()
 	await await_idle_frame()
-	assert_array(picker.options.keys()).has_size(13)
-	assert_str(String(picker.options.keys()[0])).is_equal(String(MatchMusic.SHUFFLE))
-	assert_bool(picker.options[&"t03"].button_pressed).is_true()
-	assert_int(_on_count(picker)).is_equal(1)
+	assert_int(picker.toggles.size()).is_equal(12)
+	assert_int(picker.plays.size()).is_equal(12)
 	var floor_px: float = UiScale.dp(TOUCH_DP) - 0.5
-	for id: StringName in picker.options:
-		var size: Vector2 = picker.options[id].size
-		(
-			assert_bool(size.x >= floor_px and size.y >= floor_px)
-			. override_failure_message(str(id, size))
-			. is_true()
-		)
-		var label: Label = (
-			picker.options[id].get_parent().find_children("*", "Label", false, false)[0]
-		)
-		assert_str(label.text).is_equal(label.text.to_upper())
+	for id: StringName in picker.toggles:
+		assert_bool(picker.toggles[id].button_pressed).is_true()
+		assert_str(picker.toggles[id].text).is_equal("ON")
+		assert_str(picker.plays[id].text).is_equal(MusicPickerScreen.PLAY)
+		for button: Button in [picker.toggles[id], picker.plays[id]]:
+			var size: Vector2 = button.size
+			(
+				assert_bool(size.x >= floor_px and size.y >= floor_px)
+				. override_failure_message(str(id, size))
+				. is_true()
+			)
+	assert_bool(picker.note.visible).is_false()
 
 
-func test_a_tap_saves_reaches_the_music_and_previews_until_the_screen_closes() -> void:
+func test_multi_select_saves_reaches_the_music_and_keeps_one_track_on() -> void:
+	_boot(3)
+	var picker: MusicPickerScreen = _picker()
+	await await_idle_frame()
+	_toggle(picker, &"t01")
+	_toggle(picker, &"t03")
+	assert_array(MenuPrefs.match_music_off()).contains_exactly_in_any_order([&"t01", &"t03"])
+	assert_bool(_music.is_on(&"t01")).is_false()
+	assert_bool(_music.is_on(&"t02")).is_true()
+	assert_str(picker.toggles[&"t01"].text).is_equal("OFF")
+	_toggle(picker, &"t02")  # The last ON one: refused, with the note.
+	assert_bool(picker.toggles[&"t02"].button_pressed).is_true()
+	assert_str(picker.toggles[&"t02"].text).is_equal("ON")
+	assert_bool(picker.note.visible).is_true()
+	assert_bool(_music.is_on(&"t02")).is_true()
+	assert_array(MenuPrefs.match_music_off()).contains_exactly_in_any_order([&"t01", &"t03"])
+	_toggle(picker, &"t01")  # Back ON: the note goes.
+	assert_bool(picker.note.visible).is_false()
+	assert_array(MenuPrefs.match_music_off()).contains_exactly([&"t03"])
+
+
+func test_play_previews_stop_and_switch_in_the_menu_and_close_hands_back() -> void:
 	_boot(3)
 	_service.call(&"play_music", &"menu")
 	var picker: MusicPickerScreen = _picker()
 	await await_idle_frame()
-	picker.options[&"t02"].pressed.emit()
-	assert_str(String(MenuPrefs.match_music())).is_equal("t02")
-	assert_str(String(_music.choice)).is_equal("t02")
+	picker.plays[&"t02"].pressed.emit()
 	assert_str(String(_deck.current())).is_equal("t02")
 	assert_bool(_music.is_running()).is_false()
-	assert_int(_on_count(picker)).is_equal(1)
-	picker.options[MatchMusic.SHUFFLE].pressed.emit()
+	assert_str(picker.plays[&"t02"].text).is_equal(MusicPickerScreen.STOP)
+	assert_str(picker.plays[&"t01"].text).is_equal(MusicPickerScreen.PLAY)
+	picker.plays[&"t03"].pressed.emit()  # Switch.
+	assert_str(String(_deck.current())).is_equal("t03")
+	assert_str(picker.plays[&"t02"].text).is_equal(MusicPickerScreen.PLAY)
+	assert_str(picker.plays[&"t03"].text).is_equal(MusicPickerScreen.STOP)
+	picker.plays[&"t03"].pressed.emit()  # Stop.
 	assert_str(String(_deck.current())).is_equal("menu")
-	picker.options[&"t01"].pressed.emit()
+	assert_str(picker.plays[&"t03"].text).is_equal(MusicPickerScreen.PLAY)
+	picker.plays[&"t01"].pressed.emit()
 	_stack.back()
 	await await_idle_frame()
 	assert_str(String(_deck.current())).is_equal("menu")
 
 
-func test_in_a_match_a_tap_changes_the_running_music_at_once() -> void:
+func test_in_a_match_play_plays_now_and_stop_moves_on() -> void:
 	_boot(3)
 	_match_running = true
 	_music.start()
 	var picker: MusicPickerScreen = _picker()
 	await await_idle_frame()
-	picker.options[&"t03"].pressed.emit()
-	assert_str(String(_deck.current())).is_equal("t03")
+	var playing: StringName = _deck.current()
+	assert_str(picker.plays[playing].text).is_equal(MusicPickerScreen.STOP)
+	var target: StringName = &"t02" if playing != &"t02" else &"t03"
+	picker.plays[target].pressed.emit()
+	assert_str(String(_deck.current())).is_equal(String(target))
+	assert_bool(_music.is_running()).is_true()
+	assert_str(picker.plays[target].text).is_equal(MusicPickerScreen.STOP)
+	picker.plays[target].pressed.emit()  # STOP: the next ON track.
+	assert_str(String(_deck.current())).is_not_equal(String(target))
 	assert_bool(_music.is_running()).is_true()
 	_stack.back()
 	await await_idle_frame()
-	assert_str(String(_deck.current())).is_equal("t03")
+	assert_bool(_music.is_running()).is_true()

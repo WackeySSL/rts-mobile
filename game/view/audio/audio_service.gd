@@ -31,8 +31,8 @@ var sfx_duck_db: float = 0.0:
 		sfx_duck_db = value
 		_apply_volume(BUS_SFX)
 
-## The in-match music (plan row M4): the player's choice (`set_choice`), the shuffle and the
-## picker's preview. Made at `_ready`; `main_view` starts it with the first tick.
+## The in-match music (plan row M4): the playlist's OFF tracks (`set_off`), the shuffle and the
+## picker's PLAY. Made at `_ready`; `main_view` starts it with the first tick.
 var match_music: MatchMusic
 
 var _pool: VoicePool

@@ -2,8 +2,8 @@ class_name SettingsScreen
 extends MenuScreen
 ## The Settings screen (plan P526, ADR 0043 section 5): Sound, Music and Voices steps (saved, and
 ## put on `AudioService` at once; Voices is the unit voice lines' bus, ADR 0057 section 9),
-## Battle music (plan row M4: opens `MusicPickerScreen`; only while an in-match track is in the
-## build),
+## Battle music (plan row M4: opens the `MusicPickerScreen` playlist; only while an in-match
+## track is in the build),
 ## Vibration (`HudPrefs`), Reduced effects (saved in `MenuPrefs`; a match reads it at its start,
 ## never during one), Privacy options (only when the consent service says
 ## they are required; the tap awaits its form), the empty `PurchaseSlot` (Phase 6's Remove ads /
@@ -135,7 +135,9 @@ func _listen() -> void:
 
 func _refresh() -> void:
 	if match_music_button != null:
-		match_music_button.text = "%s: %s" % [tr(BATTLE_MUSIC), _choice_text()]
+		match_music_button.text = (
+			"%s: %s" % [tr(BATTLE_MUSIC), MusicPickerScreen.summary(_match_catalog())]
+		)
 	for button: Button in _routed:
 		button.disabled = not routes.has(_routed[button])
 	if privacy_button != null:
@@ -219,12 +221,6 @@ func _on_reduced(on: bool) -> void:
 func _match_catalog() -> MusicCatalog:
 	var settings: AudioSettings = audio.get("settings") as AudioSettings if audio != null else null
 	return settings.match_catalog if settings != null else null
-
-
-func _choice_text() -> String:
-	var tracks: MusicCatalog = _match_catalog()
-	var track: MusicTrackDef = tracks.find(MusicPickerScreen.chosen_id(tracks)) if tracks else null
-	return track.title.to_upper() if track != null else tr(MusicPickerScreen.SHUFFLE_TEXT)
 
 
 func _open_music() -> void:

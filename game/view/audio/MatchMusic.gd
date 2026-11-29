@@ -1,22 +1,22 @@
 class_name MatchMusic
 extends Node
-## The in-match music of plan row M4, a child of AudioService that drives its MusicDeck. The
-## player's choice is one catalog track, played looped, or `SHUFFLE` (the default): a shuffled
-## order of every available track, moving on after `MusicCatalog.shuffle_loops` loops (or when a
-## track that does not loop ends), never the same track twice in a row. With no track in the
-## build the match plays `battle`, as before M4. Presentation only: the shuffle draws from its own
-## `RandomNumberGenerator`, never from the sim's `DetRandom` streams, and nothing here reads or
-## writes sim state.
+## The in-match music of plan row M4, a child of AudioService that drives its MusicDeck: a
+## playlist. Every available catalog track is ON unless the player switched it OFF (`set_off`);
+## a match plays the ON tracks in a shuffled order, moving on after `MusicCatalog.shuffle_loops`
+## loops (or when a track that does not loop ends), never the same track twice in a row. With
+## every track OFF it plays all of them; with none in the build, `battle` as before M4. `play_now`
+## is the picker's PLAY: in a match that track plays now and the rotation goes on from it; outside
+## one it is a preview with no rotation. Presentation only: the shuffle draws from its own
+## `RandomNumberGenerator`, never from the sim's streams, and nothing here reads or writes sim
+## state.
 
-const SHUFFLE: StringName = &"shuffle"
 const FALLBACK: StringName = &"battle"
 ## A playback position this far behind the last one is a loop wrap (seconds).
 const WRAP_S: float = 0.5
 
-var choice: StringName = SHUFFLE
-
 var _deck: MusicDeck
 var _catalog: MusicCatalog
+var _off: Dictionary[StringName, bool] = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _bag: Array[StringName] = []
 var _last: StringName = &""
@@ -46,10 +46,23 @@ func playing() -> StringName:
 	return _playing
 
 
-## Starts the music of a match: the chosen track, else the next one of the shuffle.
+## The tracks switched OFF (unknown ids are kept but match nothing). In a match, a track that
+## goes OFF while it plays gives way to the next ON one.
+func set_off(ids: Array[StringName]) -> void:
+	_off.clear()
+	for id: StringName in ids:
+		_off[id] = true
+	if is_running() and _off.has(_playing) and not _on_ids().is_empty():
+		_next()
+
+
+func is_on(id: StringName) -> bool:
+	return not _off.has(id)
+
+
+## Starts the music of a match with the next ON track of the shuffle.
 func start() -> bool:
-	var fixed: StringName = _fixed()
-	return _play(fixed) if not fixed.is_empty() else _next()
+	return _next()
 
 
 ## Another track or a stop took the deck (the menu, a sting): the rotation ends.
@@ -57,22 +70,11 @@ func halt() -> void:
 	_playing = &""
 
 
-## A new choice. In a match it is heard at once; Shuffle keeps the current track and goes on
-## from it.
-func set_choice(id: StringName) -> void:
-	choice = id
-	if not is_running():
-		return
-	var fixed: StringName = _fixed()
-	if not fixed.is_empty():
-		_play(fixed)
-	else:
-		_loops = 0
-
-
-## A track heard on its own (the picker's preview in the menu): no rotation.
-func preview(id: StringName) -> bool:
-	halt()
+## The picker's PLAY: in a match the track plays now and the rotation goes on from it; outside a
+## match it plays alone (a preview), with no rotation.
+func play_now(id: StringName) -> bool:
+	if is_running():
+		return _play(id)
 	var stream: AudioStream = _catalog.stream_for(id) if _catalog != null else null
 	return stream != null and _deck.play_stream(id, stream)
 
@@ -93,31 +95,34 @@ func step() -> void:
 	var pos: float = _deck.front_position()
 	if pos + WRAP_S < _last_pos:
 		_loops += 1
-		if _fixed().is_empty() and _loops >= maxi(_catalog.shuffle_loops, 1):
+		if _loops >= maxi(_catalog.shuffle_loops, 1):
 			_next()
 			return
 	_last_pos = pos
 
 
-## The chosen track when it is in the build, else empty (Shuffle).
-func _fixed() -> StringName:
-	if choice == SHUFFLE or _catalog == null or _catalog.find(choice) == null:
-		return &""
-	return choice
+## The available tracks that are ON, in catalog order; all of them when every one is OFF.
+func _on_ids() -> Array[StringName]:
+	var all: Array[StringName] = []
+	var on: Array[StringName] = []
+	if _catalog != null:
+		for track: MusicTrackDef in _catalog.available():
+			all.append(track.id)
+			if not _off.has(track.id):
+				on.append(track.id)
+	return on if not on.is_empty() else all
 
 
 func _next() -> bool:
-	var ids: Array[StringName] = []
-	if _catalog != null:
-		for track: MusicTrackDef in _catalog.available():
-			ids.append(track.id)
+	var ids: Array[StringName] = _on_ids()
 	if ids.is_empty():
 		var took: bool = _deck.play(FALLBACK)
 		_playing = FALLBACK if _deck.current() == FALLBACK else &""
 		return took
+	_bag = _bag.filter(func(id: StringName) -> bool: return ids.has(id))
 	if _bag.is_empty():
 		_bag = _shuffled(ids)
-	if _bag[0] == _last:  # A fixed track or a changed catalog left the round's head on it.
+	if _bag[0] == _last:  # A PLAY or a changed list left the round's head on it.
 		if _bag.size() > 1:
 			_bag.push_back(_bag.pop_front())
 		else:
@@ -140,7 +145,7 @@ func _shuffled(ids: Array[StringName]) -> Array[StringName]:
 
 
 func _play(id: StringName) -> bool:
-	var stream: AudioStream = _catalog.stream_for(id)
+	var stream: AudioStream = _catalog.stream_for(id) if _catalog != null else null
 	if stream == null:
 		return false
 	var took: bool = _deck.play_stream(id, stream) or _deck.current() == id

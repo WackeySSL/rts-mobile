@@ -1010,7 +1010,7 @@ body = "Open Settings on the main menu to set Sound and Music from 0 to 10, and 
 script = ExtResource("3_ent")
 id = &"menus-battle-music"
 title = "Battle music"
-body = "In Settings, tap Battle music to choose what plays during a match. Shuffle, the first choice, plays the battle tracks in a mixed order, never the same one twice in a row. Pick a track to hear only that one, on a loop. On the main menu a tap lets you hear the track; during a match the music changes at once. Your choice is kept on the phone."
+body = "In Settings, tap Battle music to choose what plays during a match. Each track has PLAY, so you can hear it first (tap STOP to end), and ON or OFF. A match plays the ON tracks in a mixed order, never the same one twice in a row. At least one track stays on. During a match PLAY changes the music at once. Your choice is kept on the phone."
 
 [sub_resource type="Resource" id="e148"]
 script = ExtResource("3_ent")

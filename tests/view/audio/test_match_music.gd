@@ -1,9 +1,10 @@
 extends GdUnitTestSuite
-## The in-match music of plan row M4 (MatchMusic through AudioService and its MusicDeck): Shuffle
-## never plays one track twice in a row and reaches every track, a fixed choice loops, a new choice
-## is heard at once in a match, the menu or a sting ends the rotation, no track in the build means
-## `battle`, the shipped catalog lists the 12 M3 tracks and skips files not in the build, and the
-## music code names nothing of the sim. Leaves no orphan node and no running tween.
+## The in-match music of plan row M4 (MatchMusic through AudioService and its MusicDeck): the
+## rotation plays only ON tracks, never one twice in a row, and reaches every ON track; it moves on
+## after the catalog's loop count; all ON by default; switching off the playing track moves on; PLAY
+## in a match plays now, outside one it previews; the menu or a sting ends the rotation; no track
+## in the build means `battle`; the shipped catalog lists the 12 M3 tracks and skips files not in
+## the build; the music code names nothing of the sim. Leaves no orphan node and no running tween.
 
 const Fixtures: GDScript = preload("res://tests/view/audio/support/music_fixtures.gd")
 const PositionDeck: GDScript = preload("res://tests/view/audio/support/position_deck.gd")
@@ -57,25 +58,34 @@ func _end_track() -> void:
 	_music.step()
 
 
-func test_shuffle_never_repeats_a_track_back_to_back_and_reaches_every_track() -> void:
+func test_the_rotation_never_repeats_a_track_back_to_back_and_reaches_every_on_track() -> void:
 	for count: int in [2, 3, 12]:
-		_boot(Fixtures.catalog(count))
-		assert_bool(_music.start()).is_true()
-		var heard: Array[StringName] = [_deck.current()]
-		for i: int in 8 * count:
-			_end_track()
-			heard.append(_deck.current())
-		for i: int in range(1, heard.size()):
-			assert_str(String(heard[i])).override_failure_message(str(count, heard)).is_not_equal(
-				String(heard[i - 1])
-			)
-		for track: MusicTrackDef in _music._catalog.tracks:
-			assert_array(heard).contains([track.id])
-		_service.call(&"stop_music")
-		_service.free()
+		for off_count: int in [0, count / 2]:
+			if count - off_count < 2:
+				continue  # One ON track repeats by design (the next test).
+			_boot(Fixtures.catalog(count))
+			var off: Array[StringName] = []
+			for i: int in off_count:
+				off.append(StringName("t%02d" % (i + 1)))
+			_music.set_off(off)
+			assert_bool(_music.start()).is_true()
+			var heard: Array[StringName] = [_deck.current()]
+			for i: int in 8 * count:
+				_end_track()
+				heard.append(_deck.current())
+			var label: String = str(count, " off ", off, heard)
+			for i: int in range(1, heard.size()):
+				assert_str(String(heard[i])).override_failure_message(label).is_not_equal(
+					String(heard[i - 1])
+				)
+			for i: int in count:
+				var id: StringName = StringName("t%02d" % (i + 1))
+				assert_bool(heard.has(id)).override_failure_message(label).is_equal(not off.has(id))
+			_service.call(&"stop_music")
+			_service.free()
 
 
-func test_shuffle_moves_on_after_the_catalog_s_loop_count_and_a_fixed_track_stays() -> void:
+func test_the_rotation_moves_on_after_the_catalog_s_loop_count() -> void:
 	for loops: int in [1, 2]:
 		var tracks: MusicCatalog = Fixtures.catalog(3)
 		tracks.shuffle_loops = loops
@@ -93,53 +103,57 @@ func test_shuffle_moves_on_after_the_catalog_s_loop_count_and_a_fixed_track_stay
 		assert_str(String(deck.current())).override_failure_message(str(loops)).is_not_equal(
 			String(first)
 		)
-		music.set_choice(deck.current())
-		var fixed: StringName = deck.current()
-		for at: float in [40.0, 90.0, 1.0, 40.0, 90.0, 1.0]:
-			deck.set(&"pos", at)
-			music.step()
-		assert_str(String(deck.current())).is_equal(String(fixed))
 		music.free()
 		deck.free()
 
 
-func test_shuffle_is_the_default_choice() -> void:
+func test_every_track_is_on_by_default_and_unknown_off_ids_are_ignored() -> void:
 	_boot(Fixtures.catalog(3))
-	assert_str(String(_music.choice)).is_equal(String(MatchMusic.SHUFFLE))
-
-
-func test_a_fixed_choice_plays_that_track_again_and_again() -> void:
-	_boot(Fixtures.catalog(4))
-	_music.set_choice(&"t03")
+	for id: StringName in [&"t01", &"t02", &"t03"]:
+		assert_bool(_music.is_on(id)).is_true()
+	_music.set_off([&"t99", &"t01", &"t02"])
 	assert_bool(_music.start()).is_true()
-	for i: int in 5:
-		assert_str(String(_deck.current())).is_equal("t03")
+	for i: int in 4:
+		assert_str(String(_deck.current())).is_equal("t03")  # The one ON track, again and again.
 		_end_track()
-	assert_bool(_music.is_running()).is_true()
 
 
-func test_a_new_choice_is_heard_at_once_in_a_match_and_shuffle_keeps_the_track() -> void:
-	_boot(Fixtures.catalog(4))
-	_music.start()
-	_music.set_choice(&"t02")
-	assert_str(String(_deck.current())).is_equal("t02")
-	_music.set_choice(MatchMusic.SHUFFLE)
-	assert_str(String(_deck.current())).is_equal("t02")
-	_end_track()
-	assert_str(String(_deck.current())).is_not_equal("t02")
-
-
-func test_a_choice_outside_a_match_starts_nothing() -> void:
-	_boot(Fixtures.catalog(4))
-	_music.set_choice(&"t02")
-	assert_str(String(_deck.current())).is_empty()
-
-
-func test_an_unknown_saved_choice_falls_back_to_the_shuffle() -> void:
+func test_with_every_track_off_the_rotation_plays_them_all() -> void:
 	_boot(Fixtures.catalog(3))
-	_music.set_choice(&"t99")
+	_music.set_off([&"t01", &"t02", &"t03"])
 	assert_bool(_music.start()).is_true()
 	assert_bool(String(_deck.current()).begins_with("t0")).is_true()
+
+
+func test_switching_off_the_playing_track_in_a_match_moves_on_at_once() -> void:
+	_boot(Fixtures.catalog(4))
+	_music.start()
+	var was: StringName = _deck.current()
+	_music.set_off([was])
+	assert_str(String(_deck.current())).is_not_equal(String(was))
+	assert_bool(_music.is_running()).is_true()
+	_music.set_off([&"t04"])  # Another track: the playing one stays.
+	var now: StringName = _deck.current()
+	if now != &"t04":
+		assert_str(String(_deck.current())).is_equal(String(now))
+
+
+func test_play_now_in_a_match_plays_that_track_and_the_rotation_goes_on() -> void:
+	_boot(Fixtures.catalog(4))
+	_music.start()
+	var target: StringName = &"t02" if _deck.current() != &"t02" else &"t03"
+	assert_bool(_music.play_now(target)).is_true()
+	assert_str(String(_deck.current())).is_equal(String(target))
+	assert_bool(_music.is_running()).is_true()
+	_end_track()
+	assert_str(String(_deck.current())).is_not_equal(String(target))
+
+
+func test_play_now_outside_a_match_is_a_preview_without_a_rotation() -> void:
+	_boot(Fixtures.catalog(3))
+	assert_bool(_music.play_now(&"t02")).is_true()
+	assert_str(String(_deck.current())).is_equal("t02")
+	assert_bool(_music.is_running()).is_false()
 
 
 func test_the_menu_music_or_a_sting_ends_the_rotation() -> void:
@@ -158,13 +172,6 @@ func test_with_no_track_in_the_build_a_match_plays_battle() -> void:
 	_boot(MusicCatalog.new())
 	assert_bool(_music.start()).is_true()
 	assert_str(String(_deck.current())).is_equal("battle")
-
-
-func test_the_preview_plays_one_track_without_a_rotation() -> void:
-	_boot(Fixtures.catalog(3))
-	assert_bool(_music.preview(&"t02")).is_true()
-	assert_str(String(_deck.current())).is_equal("t02")
-	assert_bool(_music.is_running()).is_false()
 
 
 func test_the_shipped_catalog_lists_the_twelve_tracks_and_skips_missing_files() -> void:
