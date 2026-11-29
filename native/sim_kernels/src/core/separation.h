@@ -57,6 +57,8 @@ struct Grid {
 // guards (a divisor below 1 is 1, a push cap below 0 is 0, the idle share is clamped to 0..100).
 struct Rules {
 	int64_t neighbours = 0, scan = 0, idle_share = 0, push_max = 0, coincident_divisor = 0;
+	// World.map_symmetry == MapRelief.SYM_TRANSPOSE (1): a pair on one point below the main diagonal splits along y (T108).
+	bool transpose = false;
 };
 
 // Separation.run: writes push_x and push_y of every row (0 for a unit with no neighbour in reach, and for all rows on a grid

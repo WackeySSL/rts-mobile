@@ -33,6 +33,9 @@ const SALT_BOB: int = 0x41
 ## stays at `WorldSort.Z_SHADOW`.
 const SHADOW_WALL_LIFT_PX: float = TerrainKitDef.RISE_MAX / 2.0
 const Z_SHADOW_WALL: int = 19
+## On relief (ADR 0055 section 9, P687b) the hull glides to the ground lift by at least this many
+## world px a second, or by the distance the flyer travelled in the frame when that is more.
+const GLIDE_MIN_PX_PER_S: float = 64.0
 ## What stands in for a sheet's `fly_px` and `low_fly_px`: a type with no art, or a sheet of 0.
 const DEFAULT_FLY_PX: float = 28.0
 const DEFAULT_LOW_FLY_PX: float = 12.0
@@ -84,6 +87,12 @@ class Rig:
 	var origin: Vector2 = Vector2.ZERO  ## Where the fall began.
 	var ring: UnitLayer.Ring = null  ## The selection ring on the ground, made when first selected.
 	var shadow_up: bool = false  ## The shadow is lifted onto a wall top.
+	## On relief: the ground lift (px) the rig node stands at, so its shadow and ring lie on the
+	## plateau top; the lift the hull is drawn at (it glides over a cliff edge); the flat ground
+	## point of the last frame (INF for a new rig).
+	var ground: int = 0
+	var glide: float = 0.0
+	var flat: Vector2 = Vector2.INF
 
 
 func _init() -> void:
@@ -187,7 +196,7 @@ func tap_point(id: int) -> Vector2:
 	var rig: Rig = _by_id.get(id)
 	if rig == null or not rig.visible or rig.born_ms >= 0.0:
 		return Vector2.INF
-	return rig.global_position - Vector2(0.0, rig.lift)
+	return rig.global_position - Vector2(0.0, rig.lift + rig.glide - float(rig.ground))
 
 
 ## How high above its ground point the hull of type `type` of `snap` hovers, world px at zoom 1:
@@ -224,7 +233,9 @@ func fill_pick_snapshot(out: PickSnapshot, view_camera: RtsCamera, min_radius_px
 		var art_px: float = (
 			IsoProjection.ellipse_px(snap.type_selection_radius[snap.type_index[row]]).x * zoom
 		)
-		var at_hull: Vector2 = rig.global_position - Vector2(0.0, rig.lift)
+		var at_hull: Vector2 = (
+			rig.global_position - Vector2(0.0, rig.lift + rig.glide - float(rig.ground))
+		)
 		out.screen_pos[row] = view_camera.world_to_screen(at_hull)
 		out.lift_px[row] = rig.lift * zoom
 		out.radius_px[row] = maxf(min_radius_px, art_px)
@@ -303,6 +314,9 @@ func _new_rig(snap: MatchSnapshot, row: int) -> Rig:
 	rig.aim = 0.0
 	rig.born_ms = -1.0
 	rig.frame = NO_FRAME
+	rig.ground = 0
+	rig.glide = 0.0
+	rig.flat = Vector2.INF
 	_shadow_to(rig, false)
 	rig.hull.visible = art
 	rig.shadow.visible = art
@@ -368,7 +382,7 @@ func _ring(rig: Rig) -> void:
 	if on and rig.ring == null:
 		rig.ring = UnitLayer.Ring.new()
 		rig.ring.name = "Ring"
-		rig.ring.z_index = WorldSort.Z_RING
+		rig.ring.z_index = Z_SHADOW_WALL if rig.ground > 0 else WorldSort.Z_RING
 		rig.ring.z_as_relative = false
 		rig.add_child(rig.ring)
 		rig.move_child(rig.ring, 1)  # After the shadow, under the hull.
@@ -384,24 +398,29 @@ func _size_ring(snap: MatchSnapshot, row: int, rig: Rig, unit: float) -> void:
 	RingSize.apply(rig.ring, RingSize.semi_px(sheet, unit), unit, world_sort, rig.owner_id)
 
 
-## Puts the shadow of `rig` on the ground (z 2) or, `up`, on a wall top (32 px up, z 19). Writes
-## only when the state changes.
-func _shadow_to(rig: Rig, up: bool) -> void:
-	if up == rig.shadow_up and rig.shadow.z_index == _shadow_z(up):
+## Puts the shadow of `rig` on the ground (z 2) or, `up`, on a wall top (`rise` px up, z 19; a rig
+## on relief stands at its ground lift already, so its shadow rises 0). Writes only on a change.
+func _shadow_to(rig: Rig, up: bool, rise: float = SHADOW_WALL_LIFT_PX) -> void:
+	var y: float = -rise if up else 0.0
+	if up == rig.shadow_up and rig.shadow.position.y == y and rig.shadow.z_index == _shadow_z(up):
 		return
 	rig.shadow_up = up
-	rig.shadow.position.y = -SHADOW_WALL_LIFT_PX if up else 0.0
+	rig.shadow.position.y = y
 	rig.shadow.z_index = _shadow_z(up)
+	if rig.ring != null:  # A selected flyer's ring lies where its shadow does.
+		rig.ring.z_index = Z_SHADOW_WALL if up and rise == 0.0 else WorldSort.Z_RING
 
 
 func _shadow_z(up: bool) -> int:
 	return (Z_SHADOW_WALL if up else WorldSort.Z_SHADOW) - Z_AIR
 
 
-## Raises the hull, or the marker, `px` above the rig's ground point; the shadow stays on it.
+## Raises the hull, or the marker, `px` above the rig's ground point; the shadow stays on it. On
+## relief the hull stands at its glided lift, not at the node's ground lift.
 func _lift(rig: Rig, px: float) -> void:
-	rig.hull.position.y = -px
-	rig.marker.position.y = -px
+	var y: float = -(px + rig.glide - float(rig.ground))
+	rig.hull.position.y = y
+	rig.marker.position.y = y
 
 
 ## Places the flyers' rigs at the point the sim interpolates to, hides an enemy on a tile the local
@@ -417,6 +436,8 @@ func _place(snap: MatchSnapshot, now_ms: float, delta: float) -> void:
 	var zoom: float = get_canvas_transform().get_scale().x
 	var resize: bool = zoom != _ring_zoom
 	_ring_zoom = zoom
+	var field: ReliefField = world_sort.relief
+	var lifting: bool = not field.flat()
 	for at: int in _rows.size():
 		var row: int = _rows[at]
 		var rig: Rig = _rigs[at]
@@ -429,14 +450,19 @@ func _place(snap: MatchSnapshot, now_ms: float, delta: float) -> void:
 		var from: Vector2 = IsoProjection.ground_to_px(snap.prev_pos_x[row], snap.prev_pos_y[row])
 		var to: Vector2 = IsoProjection.ground_to_px(snap.pos_x[row], snap.pos_y[row])
 		rig.position = from.lerp(to, alpha)
-		if walls != null:  # The cell of the drawn ground point: a byte lookup.
+		if walls != null or lifting:  # The cell of the drawn ground point: a byte lookup.
 			var x: int = (
 				snap.prev_pos_x[row] + int(float(snap.pos_x[row] - snap.prev_pos_x[row]) * alpha)
 			)
 			var y: int = (
 				snap.prev_pos_y[row] + int(float(snap.pos_y[row] - snap.prev_pos_y[row]) * alpha)
 			)
-			_shadow_to(rig, walls.is_wall(snap.cell_of(x, y)))
+			if lifting:
+				_stand_on_relief(rig, field.lift_at(x, y), delta)
+			if rig.ground > 0:
+				_shadow_to(rig, true, 0.0)
+			else:
+				_shadow_to(rig, walls != null and walls.is_wall(snap.cell_of(x, y)))
 		if rig.ring != null and rig.ring.visible and resize:
 			_size_ring(snap, row, rig, UiScale.base_px_per_dp() / zoom)
 		# As `UnitLayer`: a flyer that moved under half a step in the tick keeps its heading.
@@ -455,6 +481,18 @@ func _place(snap: MatchSnapshot, now_ms: float, delta: float) -> void:
 		_lift(rig, rig.lift + sway)
 
 
+## Stands `rig`, whose node is at its flat ground point, at the ground lift `ground` (px): the node,
+## so the shadow and the ring lie on the plateau top, and the hull's lift glides towards it by the
+## distance travelled in the frame, at least `GLIDE_MIN_PX_PER_S`, so it does not jump at a cliff.
+func _stand_on_relief(rig: Rig, ground: int, delta: float) -> void:
+	var flat: Vector2 = rig.position
+	var step: float = maxf(flat.distance_to(rig.flat), GLIDE_MIN_PX_PER_S * delta)
+	rig.glide = move_toward(rig.glide, float(ground), step)
+	rig.flat = flat
+	rig.ground = ground
+	rig.position = flat - Vector2(0.0, float(ground))
+
+
 ## Advances the falls on match time and pools a rig whose fall is over.
 func _fall(now_ms: float) -> void:
 	var at: int = 0
@@ -468,7 +506,7 @@ func _fall(now_ms: float) -> void:
 			_pool_rig(rig)
 			continue
 		rig.position = rig.origin + rig.drift * t
-		if walls != null and runner.snapshot != null:
+		if walls != null and runner.snapshot != null and rig.ground == 0:
 			var at_milli: Vector2i = IsoProjection.px_to_ground(rig.position)
 			_shadow_to(rig, walls.is_wall(runner.snapshot.cell_of(at_milli.x, at_milli.y)))
 		_lift(rig, rig.lift * (1.0 - t * t))

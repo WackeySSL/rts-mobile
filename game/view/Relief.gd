@@ -12,7 +12,7 @@ extends RefCounted
 ## layer that holds a map builds it once per match; nothing here allocates per call.
 
 const LIFT_PX: int = 32  ## The rise of a plateau, one diamond height (`TerrainKitDef.RISE_MAX`).
-const SORT_PAD_PX: int = 8  ## The sort pad of an object on a plateau, on top of its lift.
+const SORT_PAD_PX: int = 16  ## The sort pad of an object on a plateau, on top of its lift (P687c).
 const _MILLI: int = ViewScale.MILLI_PER_TILE
 const _COL: int = 0
 const _ROW: int = 1
@@ -172,7 +172,7 @@ static func pad_px(lift: int) -> int:
 	return SORT_PAD_PX * clampi(lift, 0, LIFT_PX) / LIFT_PX
 
 
-## The lift plus its pad: how far a lifted object's sort key moves (40 px on a plateau).
+## The lift plus its pad: how far a lifted object's sort key moves (48 px on a plateau).
 static func sort_px(lift: int) -> int:
 	return lift + pad_px(lift)
 

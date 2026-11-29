@@ -36,7 +36,7 @@ const CORNER_FLIP: Array[Vector2] = [
 ## an building's `anim`.
 const BODY_PARTS: Array[StringName] = [&"hull", &"walk", &"idle"]
 
-static var _footprints: Dictionary[String, float] = {}
+static var _footprints: Dictionary[int, float] = {}
 
 
 ## The half width, world px at zoom 1, of the widest drawn body frame of `sheet` over every heading
@@ -45,7 +45,10 @@ static var _footprints: Dictionary[String, float] = {}
 static func footprint_px(sheet: IsoSheetDef) -> float:
 	if sheet == null:
 		return 0.0
-	var key: String = "%s/%s/%s" % [sheet.faction, sheet.category, sheet.art_id]
+	# Per sheet instance, not per art name: a crafted sheet (a test fixture) may carry the name of a
+	# shipped one, and must not hand its footprint to it. Object ids are not reused within a run
+	# (a reused slot gets a new validator), so a freed fixture leaves no entry that could match.
+	var key: int = sheet.get_instance_id()
 	if _footprints.has(key):
 		return _footprints[key]
 	var widest: float = 0.0

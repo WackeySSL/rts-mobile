@@ -236,10 +236,11 @@ static func _pick(world: World, row: int, skip: int) -> void:
 ## The index of the ore cell with ore nearest to the milli point (x, y): the smallest squared
 ## distance to the cell's centre; on an equal distance the cell further toward the map centre, then
 ## the one on the larger cross side (_toward_centre: the same after a half turn of the map, which a
-## lowest-index rule is not). `skip` is an index to pass over (-1 none)
-## and `reach` the greatest distance that counts (-1: any, for a point on the map). -1 when no cell
-## qualifies. Every cell of the list is looked at and counted in `Stat.ORE_SCANNED`. A point far
-## off the map is cut by the box test before anything is squared.
+## lowest-index rule is not; on a transpose map a point below the main diagonal takes the smaller
+## cross side, since a transpose reverses it: ADR 0055 section 8, T108). `skip` is an index to pass
+## over (-1 none) and `reach` the greatest distance that counts (-1: any, for a point on the map).
+## -1 when no cell qualifies. Every cell of the list is looked at and counted in
+## `Stat.ORE_SCANNED`. A point far off the map is cut by the box test before anything is squared.
 static func _scan(world: World, x: int, y: int, skip: int, reach: int) -> int:
 	var cells: PackedInt32Array = world.ore_cell
 	var amounts: PackedInt32Array = world.ore_amount
@@ -248,6 +249,9 @@ static func _scan(world: World, x: int, y: int, skip: int, reach: int) -> int:
 	var best_d2: int = 0
 	var way_x: int = world.map_w - 2 * x
 	var way_y: int = world.map_h - 2 * y
+	# A transpose reverses the sign of a cross product, so on a transpose map a point below the main
+	# diagonal reads its cross side in the transposed frame, the mirror image of its partner's.
+	var side: int = -1 if world.map_symmetry == MapRelief.SYM_TRANSPOSE and y > x else 1
 	for index: int in cells.size():
 		if amounts[index] <= 0 or index == skip:
 			continue
@@ -263,7 +267,8 @@ static func _scan(world: World, x: int, y: int, skip: int, reach: int) -> int:
 			best = index
 			best_d2 = d2
 		elif (
-			d2 == best_d2 and _toward_centre(x, y, way_x, way_y, centre, _centre(cells[best], cols))
+			d2 == best_d2
+			and _toward_centre(x, y, way_x, way_y, side, centre, _centre(cells[best], cols))
 		):
 			best = index
 	world.stats[World.Stat.ORE_SCANNED] += cells.size()
@@ -372,7 +377,7 @@ static func _order(world: World, row: int, goal: Vector2i) -> void:
 ## caller) to the map centre, then the one on the larger cross side. Both tests keep
 ## their value when the whole map is turned half a turn, which a lowest-index rule does not.
 static func _toward_centre(
-	x: int, y: int, way_x: int, way_y: int, candidate: Vector2i, held: Vector2i
+	x: int, y: int, way_x: int, way_y: int, side: int, candidate: Vector2i, held: Vector2i
 ) -> bool:
 	var along_a: int = (candidate.x - x) * way_x + (candidate.y - y) * way_y
 	var along_b: int = (held.x - x) * way_x + (held.y - y) * way_y
@@ -380,4 +385,4 @@ static func _toward_centre(
 		return along_a > along_b
 	var across_a: int = (candidate.x - x) * way_y - (candidate.y - y) * way_x
 	var across_b: int = (held.x - x) * way_y - (held.y - y) * way_x
-	return across_a > across_b
+	return across_a * side > across_b * side
