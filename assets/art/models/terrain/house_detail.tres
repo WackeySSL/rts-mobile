@@ -1,0 +1,1057 @@
+[gd_resource type="Resource" script_class="DetailModel" format=3]
+
+[ext_resource type="Script" path="res://tools/prerender/DetailMaterial.gd" id="1_mat"]
+[ext_resource type="Script" path="res://tools/prerender/DetailPart.gd" id="2_part"]
+[ext_resource type="Script" path="res://tools/prerender/DetailModel.gd" id="3_model"]
+
+[sub_resource type="Resource" id="m_plaster"]
+script = ExtResource("1_mat")
+id = &"plaster"
+base = Color(0.9800, 0.9300, 0.8200, 1)
+roughness = 0.95
+kind = 7
+
+[sub_resource type="Resource" id="m_plaster_d"]
+script = ExtResource("1_mat")
+id = &"plaster_d"
+base = Color(0.8600, 0.8100, 0.7200, 1)
+roughness = 0.95
+kind = 7
+
+[sub_resource type="Resource" id="m_stone"]
+script = ExtResource("1_mat")
+id = &"stone"
+base = Color(0.7800, 0.7500, 0.6900, 1)
+roughness = 0.95
+kind = 7
+
+[sub_resource type="Resource" id="m_tile"]
+script = ExtResource("1_mat")
+id = &"tile"
+base = Color(0.6000, 0.4900, 0.4200, 1)
+roughness = 0.9
+kind = 6
+grain = Vector3(0.3, 0.4, 0.5)
+
+[sub_resource type="Resource" id="m_beam"]
+script = ExtResource("1_mat")
+id = &"beam"
+base = Color(0.4200, 0.3700, 0.3200, 1)
+roughness = 0.95
+kind = 6
+
+[sub_resource type="Resource" id="m_floor"]
+script = ExtResource("1_mat")
+id = &"floor"
+base = Color(0.3000, 0.2700, 0.2300, 1)
+roughness = 1.0
+kind = 6
+
+[sub_resource type="Resource" id="m_rubble"]
+script = ExtResource("1_mat")
+id = &"rubble"
+base = Color(0.5600, 0.5200, 0.4600, 1)
+roughness = 0.95
+kind = 6
+
+[sub_resource type="Resource" id="m_rubble_d"]
+script = ExtResource("1_mat")
+id = &"rubble_d"
+base = Color(0.4500, 0.4200, 0.3700, 1)
+roughness = 0.95
+kind = 6
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"quad"
+material = &"floor"
+a = Vector3(0.0000, 0.0000, 0.0044)
+size = Vector3(0.7920, 0.6000, 0.0000)
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.3960, -0.1740, 0.3074)
+size = Vector3(0.0840, 0.2520, 0.6148)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.3960, 0.0360, 0.1100)
+size = Vector3(0.0840, 0.1680, 0.2200)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.3960, 0.0360, 0.5450)
+size = Vector3(0.0840, 0.1680, 0.1660)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p4"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.3960, 0.2100, 0.3363)
+size = Vector3(0.0840, 0.1800, 0.6727)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p5"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.2772, -0.3000, 0.2548)
+size = Vector3(0.2376, 0.0840, 0.5095)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p6"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.0792, -0.3000, 0.1100)
+size = Vector3(0.1584, 0.0840, 0.2200)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p7"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.0792, -0.3000, 0.4346)
+size = Vector3(0.1584, 0.0840, 0.0331)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p8"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"box"
+material = &"plaster"
+a = Vector3(0.1980, -0.3000, 0.1846)
+size = Vector3(0.3960, 0.0840, 0.3691)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p9"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"box"
+material = &"plaster_d"
+a = Vector3(0.3960, -0.1350, 0.1143)
+size = Vector3(0.0840, 0.3300, 0.2285)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p10"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"box"
+material = &"plaster_d"
+a = Vector3(0.3960, 0.2250, 0.1065)
+size = Vector3(0.0840, 0.1500, 0.2130)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p11"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"box"
+material = &"plaster_d"
+a = Vector3(-0.3168, 0.3000, 0.2457)
+size = Vector3(0.1584, 0.0840, 0.4914)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p12"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"box"
+material = &"plaster_d"
+a = Vector3(-0.1584, 0.3000, 0.1100)
+size = Vector3(0.1584, 0.0840, 0.2200)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p13"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"box"
+material = &"plaster_d"
+a = Vector3(0.1584, 0.3000, 0.1193)
+size = Vector3(0.4752, 0.0840, 0.2386)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p14"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"solid"
+material = &"plaster"
+planes = PackedVector4Array(-1.00000, 0.00000, 0.00000, 0.43800, 1.00000, 0.00000, 0.00000, -0.35400, 0.00000, 0.00000, -1.00000, -0.55000, 0.00000, -0.87790, 0.47885, 0.52674, 0.00000, 0.87790, 0.47885, 0.52674)
+bevel = 0.0060
+
+[sub_resource type="Resource" id="p15"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"bar"
+material = &"beam"
+a = Vector3(-0.3960, 0.0000, 1.0780)
+b = Vector3(-0.0600, 0.2880, 0.5720)
+size = Vector3(0.0000, 0.0360, 0.0440)
+bevel = 0.0060
+
+[sub_resource type="Resource" id="p16"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"bar"
+material = &"beam"
+a = Vector3(-0.3960, 0.0000, 1.0780)
+b = Vector3(-0.1440, -0.2880, 0.7260)
+size = Vector3(0.0000, 0.0360, 0.0440)
+bevel = 0.0060
+
+[sub_resource type="Resource" id="p17"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"solid"
+material = &"tile"
+planes = PackedVector4Array(0.96267, 0.00000, 0.27067, 0.39682, -0.96267, 0.00000, -0.27067, 0.07955, 0.00000, 1.00000, 0.00000, 0.26400, 0.00000, -1.00000, 0.00000, -0.02400, -0.22992, 0.00000, 0.97321, 0.31785, 0.22992, 0.00000, -0.97321, -0.29136)
+bevel = 0.0060
+
+[sub_resource type="Resource" id="p18"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"dome"
+material = &"rubble"
+a = Vector3(-0.0765, 0.1726, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0693
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p19"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"dome"
+material = &"rubble_d"
+a = Vector3(-0.0999, 0.2555, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0823
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p20"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"dome"
+material = &"rubble"
+a = Vector3(0.1939, 0.0795, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0436
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p21"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"dome"
+material = &"rubble_d"
+a = Vector3(-0.1128, 0.0376, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0389
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p22"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"dome"
+material = &"rubble"
+a = Vector3(-0.0287, -0.0999, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0374
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p23"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"dome"
+material = &"rubble_d"
+a = Vector3(0.1027, -0.0045, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0764
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p24"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"dome"
+material = &"rubble"
+a = Vector3(0.1292, 0.0913, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0600
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p25"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"dome"
+material = &"rubble"
+a = Vector3(0.4950, 0.0498, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0494
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p26"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"dome"
+material = &"rubble_d"
+a = Vector3(0.5754, 0.1790, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0763
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p27"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"dome"
+material = &"rubble"
+a = Vector3(0.5059, 0.0157, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0470
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p28"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"dome"
+material = &"rubble_d"
+a = Vector3(0.4054, -0.0431, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0728
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p29"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"quad"
+material = &"floor"
+a = Vector3(-0.0600, 0.0000, 0.0044)
+size = Vector3(0.7200, 0.9120, 0.0000)
+
+[sub_resource type="Resource" id="p30"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.2400, -0.4200, 0.2515)
+size = Vector3(0.3600, 0.0840, 0.5030)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p31"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"box"
+material = &"plaster"
+a = Vector3(0.0120, -0.4200, 0.0990)
+size = Vector3(0.1440, 0.0840, 0.1980)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p32"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"box"
+material = &"plaster"
+a = Vector3(0.0120, -0.4200, 0.4478)
+size = Vector3(0.1440, 0.0840, 0.1036)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p33"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"box"
+material = &"plaster"
+a = Vector3(0.1920, -0.4200, 0.2425)
+size = Vector3(0.2160, 0.0840, 0.4849)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p34"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.4200, -0.2940, 0.2228)
+size = Vector3(0.0840, 0.2520, 0.4456)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p35"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.4200, -0.0840, 0.1100)
+size = Vector3(0.0840, 0.1680, 0.2200)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p36"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.4200, 0.2100, 0.1928)
+size = Vector3(0.0840, 0.4200, 0.3856)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p37"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"box"
+material = &"plaster_d"
+a = Vector3(0.3000, -0.2100, 0.1243)
+size = Vector3(0.0840, 0.4200, 0.2486)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p38"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"box"
+material = &"plaster_d"
+a = Vector3(0.1500, 0.0000, 0.1328)
+size = Vector3(0.3000, 0.0840, 0.2656)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p39"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"box"
+material = &"plaster_d"
+a = Vector3(-0.2940, 0.4200, 0.1257)
+size = Vector3(0.2520, 0.0840, 0.2514)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p40"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"box"
+material = &"plaster_d"
+a = Vector3(-0.0315, 0.4200, 0.1668)
+size = Vector3(0.0630, 0.0840, 0.3336)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p41"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"box"
+material = &"plaster_d"
+a = Vector3(0.0000, 0.2100, 0.1549)
+size = Vector3(0.0840, 0.4200, 0.3099)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p42"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"solid"
+material = &"tile"
+planes = PackedVector4Array(1.00000, 0.00000, 0.00000, 0.33600, -1.00000, 0.00000, 0.00000, 0.45600, 0.00000, 0.88235, 0.47059, 0.35624, 0.00000, -0.88235, -0.47059, 0.13788, 0.00000, -0.40896, 0.91255, 0.73613, 0.00000, 0.40896, -0.91255, -0.70490)
+bevel = 0.0060
+
+[sub_resource type="Resource" id="p43"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"bar"
+material = &"beam"
+a = Vector3(-0.4080, 0.1200, 0.7260)
+b = Vector3(0.2640, 0.1200, 0.7260)
+size = Vector3(0.0000, 0.0600, 0.0550)
+bevel = 0.0060
+
+[sub_resource type="Resource" id="p44"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"box"
+material = &"stone"
+a = Vector3(-0.2640, 0.1440, 0.3960)
+size = Vector3(0.1200, 0.1200, 0.7920)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p45"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"dome"
+material = &"rubble"
+a = Vector3(-0.0077, 0.2184, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0438
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p46"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"dome"
+material = &"rubble_d"
+a = Vector3(0.2662, 0.0812, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0753
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p47"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"dome"
+material = &"rubble"
+a = Vector3(-0.0331, 0.3073, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0522
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p48"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"dome"
+material = &"rubble_d"
+a = Vector3(0.0857, 0.3633, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0369
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p49"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"dome"
+material = &"rubble"
+a = Vector3(-0.0381, 0.3894, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0604
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p50"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"dome"
+material = &"rubble_d"
+a = Vector3(-0.0272, 0.4154, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0814
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p51"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"quad"
+material = &"floor"
+a = Vector3(0.0000, 0.0000, 0.0044)
+size = Vector3(0.6000, 0.6000, 0.0000)
+
+[sub_resource type="Resource" id="p52"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.3000, -0.2250, 0.4254)
+size = Vector3(0.0840, 0.1500, 0.8508)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p53"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.3000, -0.0750, 0.1925)
+size = Vector3(0.0840, 0.1500, 0.3850)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p54"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.3000, -0.0750, 0.7645)
+size = Vector3(0.0840, 0.1500, 0.2091)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p55"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.3000, 0.0300, 0.4145)
+size = Vector3(0.0840, 0.0600, 0.8289)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p56"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.3000, 0.1200, 0.5749)
+size = Vector3(0.0840, 0.1200, 0.4897)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p57"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.3000, 0.2400, 0.3389)
+size = Vector3(0.0840, 0.1200, 0.6778)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p58"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"box"
+material = &"plaster"
+a = Vector3(-0.1500, -0.3000, 0.3791)
+size = Vector3(0.3000, 0.0840, 0.7581)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p59"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"box"
+material = &"plaster"
+a = Vector3(0.0750, -0.3000, 0.1650)
+size = Vector3(0.1500, 0.0840, 0.3300)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p60"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"box"
+material = &"plaster"
+a = Vector3(0.2250, -0.3000, 0.2603)
+size = Vector3(0.1500, 0.0840, 0.5206)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p61"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"box"
+material = &"plaster_d"
+a = Vector3(0.3000, -0.1800, 0.1697)
+size = Vector3(0.0840, 0.2400, 0.3393)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p62"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"box"
+material = &"plaster_d"
+a = Vector3(0.3000, 0.1860, 0.1386)
+size = Vector3(0.0840, 0.2280, 0.2772)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p63"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"box"
+material = &"plaster_d"
+a = Vector3(-0.1500, 0.3000, 0.2503)
+size = Vector3(0.3000, 0.0840, 0.5005)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p64"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"box"
+material = &"plaster_d"
+a = Vector3(0.2250, 0.3000, 0.1506)
+size = Vector3(0.1500, 0.0840, 0.3012)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p65"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"box"
+material = &"stone"
+a = Vector3(-0.2160, -0.2160, 0.5500)
+size = Vector3(0.1680, 0.1680, 1.1000)
+bevel = 0.0120
+
+[sub_resource type="Resource" id="p66"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"box"
+material = &"stone"
+a = Vector3(-0.2160, -0.2160, 1.1220)
+size = Vector3(0.2040, 0.2040, 0.0440)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p67"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"solid"
+material = &"tile"
+planes = PackedVector4Array(0.88235, 0.00000, 0.47059, 0.36329, -0.88235, 0.00000, -0.47059, -0.01035, 0.00000, 1.00000, 0.00000, 0.26400, 0.00000, -1.00000, 0.00000, 0.12000, -0.40896, 0.00000, 0.91255, 0.32479, 0.40896, 0.00000, -0.91255, -0.29802)
+bevel = 0.0060
+
+[sub_resource type="Resource" id="p68"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"bar"
+material = &"beam"
+a = Vector3(-0.3000, 0.0000, 0.8580)
+b = Vector3(0.3000, 0.0000, 0.5500)
+size = Vector3(0.0000, 0.0480, 0.0550)
+bevel = 0.0060
+
+[sub_resource type="Resource" id="p69"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"dome"
+material = &"rubble"
+a = Vector3(0.3775, 0.2524, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0367
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p70"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"dome"
+material = &"rubble_d"
+a = Vector3(0.1887, 0.0973, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0778
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p71"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"dome"
+material = &"rubble"
+a = Vector3(0.3681, 0.3188, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0757
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p72"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"dome"
+material = &"rubble_d"
+a = Vector3(0.3462, 0.3670, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0741
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p73"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"dome"
+material = &"rubble"
+a = Vector3(0.1823, 0.3336, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0594
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p74"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"dome"
+material = &"rubble_d"
+a = Vector3(0.3497, 0.2376, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0566
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p75"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"dome"
+material = &"rubble"
+a = Vector3(0.2184, 0.1924, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0511
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p76"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"dome"
+material = &"rubble_d"
+a = Vector3(0.1354, 0.3234, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0743
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p77"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"quad"
+material = &"floor"
+a = Vector3(0.0000, 0.0000, 0.0044)
+size = Vector3(0.7920, 0.5520, 0.0000)
+
+[sub_resource type="Resource" id="p78"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"box"
+material = &"beam"
+a = Vector3(-0.3600, -0.2400, 0.2271)
+size = Vector3(0.0600, 0.0600, 0.4513)
+bevel = 0.0080
+
+[sub_resource type="Resource" id="p79"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"box"
+material = &"beam"
+a = Vector3(-0.3600, 0.2400, 0.2630)
+size = Vector3(0.0600, 0.0600, 0.4774)
+bevel = 0.0080
+
+[sub_resource type="Resource" id="p80"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"box"
+material = &"beam"
+a = Vector3(-0.1200, -0.2400, 0.2379)
+size = Vector3(0.0600, 0.0600, 0.4021)
+bevel = 0.0080
+
+[sub_resource type="Resource" id="p81"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"box"
+material = &"beam"
+a = Vector3(-0.1200, 0.2400, 0.2684)
+size = Vector3(0.0600, 0.0600, 0.4464)
+bevel = 0.0080
+
+[sub_resource type="Resource" id="p82"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"box"
+material = &"beam"
+a = Vector3(0.1200, -0.2400, 0.2400)
+size = Vector3(0.0600, 0.0600, 0.4493)
+bevel = 0.0080
+
+[sub_resource type="Resource" id="p83"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"box"
+material = &"beam"
+a = Vector3(0.1200, 0.2400, 0.2462)
+size = Vector3(0.0600, 0.0600, 0.4595)
+bevel = 0.0080
+
+[sub_resource type="Resource" id="p84"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"box"
+material = &"beam"
+a = Vector3(0.3600, -0.2400, 0.2278)
+size = Vector3(0.0600, 0.0600, 0.3986)
+bevel = 0.0080
+
+[sub_resource type="Resource" id="p85"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"box"
+material = &"beam"
+a = Vector3(0.3600, 0.2400, 0.2795)
+size = Vector3(0.0600, 0.0600, 0.4134)
+bevel = 0.0080
+
+[sub_resource type="Resource" id="p86"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"box"
+material = &"plaster_d"
+a = Vector3(-0.3840, -0.1560, 0.1526)
+size = Vector3(0.0840, 0.1680, 0.3051)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p87"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"box"
+material = &"plaster_d"
+a = Vector3(-0.3840, 0.1560, 0.1643)
+size = Vector3(0.0840, 0.1680, 0.3287)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p88"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"box"
+material = &"plaster"
+a = Vector3(0.0000, -0.2400, 0.1258)
+size = Vector3(0.7680, 0.0840, 0.2515)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p89"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"box"
+material = &"plaster_d"
+a = Vector3(-0.1920, 0.2400, 0.1163)
+size = Vector3(0.3840, 0.0840, 0.2326)
+bevel = 0.0100
+
+[sub_resource type="Resource" id="p90"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"solid"
+material = &"plaster"
+planes = PackedVector4Array(-1.00000, 0.00000, 0.00000, 0.43200, 1.00000, 0.00000, 0.00000, -0.34200, 0.00000, 0.00000, -1.00000, -0.33000, 0.00000, -0.34425, 0.93888, 0.47507, 0.00000, 0.34425, 0.93888, 0.47507)
+bevel = 0.0060
+
+[sub_resource type="Resource" id="p91"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"bar"
+material = &"beam"
+a = Vector3(-0.3600, 0.0000, 0.5060)
+b = Vector3(-0.3600, -0.2880, 0.3300)
+size = Vector3(0.0000, 0.0420, 0.0550)
+bevel = 0.0060
+
+[sub_resource type="Resource" id="p92"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"bar"
+material = &"beam"
+a = Vector3(-0.1200, 0.0000, 0.5060)
+b = Vector3(-0.1200, -0.2880, 0.3300)
+size = Vector3(0.0000, 0.0420, 0.0550)
+bevel = 0.0060
+
+[sub_resource type="Resource" id="p93"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"bar"
+material = &"beam"
+a = Vector3(0.1200, 0.0000, 0.5060)
+b = Vector3(0.1200, -0.2880, 0.3300)
+size = Vector3(0.0000, 0.0420, 0.0550)
+bevel = 0.0060
+
+[sub_resource type="Resource" id="p94"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"solid"
+material = &"tile"
+planes = PackedVector4Array(1.00000, 0.00000, 0.00000, 0.16800, -1.00000, 0.00000, 0.00000, 0.45600, 0.00000, 0.67050, 0.74191, 0.40230, 0.00000, -0.67050, -0.74191, -0.05747, 0.00000, -0.68092, 0.73236, 0.43410, 0.00000, 0.68092, -0.73236, -0.40648)
+bevel = 0.0060
+
+[sub_resource type="Resource" id="p95"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"solid"
+material = &"tile"
+planes = PackedVector4Array(0.95601, 0.00000, 0.29332, 0.47777, -0.95601, 0.00000, -0.29332, 0.00024, 0.00000, 1.00000, 0.00000, 0.28800, 0.00000, -1.00000, 0.00000, 0.04800, -0.24965, 0.00000, 0.96834, 0.06591, 0.24965, 0.00000, -0.96834, -0.03928)
+bevel = 0.0060
+
+[sub_resource type="Resource" id="p96"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"dome"
+material = &"rubble"
+a = Vector3(0.3427, -0.1008, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0673
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p97"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"dome"
+material = &"rubble_d"
+a = Vector3(0.0831, -0.0182, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0400
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p98"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"dome"
+material = &"rubble"
+a = Vector3(0.1221, 0.2894, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0554
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p99"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"dome"
+material = &"rubble_d"
+a = Vector3(0.4994, 0.0306, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0652
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p100"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"dome"
+material = &"rubble"
+a = Vector3(0.4428, 0.1497, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0414
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p101"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"dome"
+material = &"rubble_d"
+a = Vector3(0.3068, 0.1242, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0447
+segs = 6
+radius2 = 0.8000
+
+[sub_resource type="Resource" id="p102"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"dome"
+material = &"rubble"
+a = Vector3(0.0694, 0.2399, 0.0000)
+b = Vector3(0.0000, 0.0000, 1.0000)
+radius = 0.0607
+segs = 6
+radius2 = 0.8000
+
+[resource]
+script = ExtResource("3_model")
+art_id = &"house"
+faction = &"terrain"
+variation_seed = 6891
+materials = Array[ExtResource("1_mat")]([SubResource("m_plaster"), SubResource("m_plaster_d"), SubResource("m_stone"), SubResource("m_tile"), SubResource("m_beam"), SubResource("m_floor"), SubResource("m_rubble"), SubResource("m_rubble_d")])
+parts = Array[ExtResource("2_part")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p15"), SubResource("p16"), SubResource("p17"), SubResource("p18"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23"), SubResource("p24"), SubResource("p25"), SubResource("p26"), SubResource("p27"), SubResource("p28"), SubResource("p29"), SubResource("p30"), SubResource("p31"), SubResource("p32"), SubResource("p33"), SubResource("p34"), SubResource("p35"), SubResource("p36"), SubResource("p37"), SubResource("p38"), SubResource("p39"), SubResource("p40"), SubResource("p41"), SubResource("p42"), SubResource("p43"), SubResource("p44"), SubResource("p45"), SubResource("p46"), SubResource("p47"), SubResource("p48"), SubResource("p49"), SubResource("p50"), SubResource("p51"), SubResource("p52"), SubResource("p53"), SubResource("p54"), SubResource("p55"), SubResource("p56"), SubResource("p57"), SubResource("p58"), SubResource("p59"), SubResource("p60"), SubResource("p61"), SubResource("p62"), SubResource("p63"), SubResource("p64"), SubResource("p65"), SubResource("p66"), SubResource("p67"), SubResource("p68"), SubResource("p69"), SubResource("p70"), SubResource("p71"), SubResource("p72"), SubResource("p73"), SubResource("p74"), SubResource("p75"), SubResource("p76"), SubResource("p77"), SubResource("p78"), SubResource("p79"), SubResource("p80"), SubResource("p81"), SubResource("p82"), SubResource("p83"), SubResource("p84"), SubResource("p85"), SubResource("p86"), SubResource("p87"), SubResource("p88"), SubResource("p89"), SubResource("p90"), SubResource("p91"), SubResource("p92"), SubResource("p93"), SubResource("p94"), SubResource("p95"), SubResource("p96"), SubResource("p97"), SubResource("p98"), SubResource("p99"), SubResource("p100"), SubResource("p101"), SubResource("p102")])

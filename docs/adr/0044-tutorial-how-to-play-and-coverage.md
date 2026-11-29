@@ -48,6 +48,10 @@ the plan are this ADR's.
   `data/maps/tutorial_*.tres`) with a fixed seed, the local player and `TutorialAi`. It is never
   resumed after a kill (ADR 0042 §6); it restarts.
 
+Note (2026-11-29, P700, ADR 0056 §1): missions reuse the scenario format and its fixed seed,
+`TutorialAi` (with `FLAG`, `OBJECTIVE` and `PLACE` appended), `GuideDock.place`, the words
+table and the bot run. Lessons are unchanged.
+
 ### 2. Runtime
 - **`TutorialDirector`** (`game/ui/tutorial/`, Node-side) plays the lesson's beats
   (`data/tutorial/<lesson>.tres`, `TutorialBeatDef`: id, prompt text key, anchor (a HUD control by
