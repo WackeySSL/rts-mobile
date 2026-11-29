@@ -22,6 +22,10 @@ extends Node2D
 ## The neutral damage sheet (ADR 0028 section 4, `IsoAtlas.NEUTRAL_SHEET`) is baked after the type
 ## sheets for every scenario once its file exists: `neutral_sheet` is it (null before), and
 ## `neutral_base` the base of one of its parts for an owner, resolved once per bake.
+## Pre-rendered frames (ADR 0053 section 4, P644a2) are recoloured to each player's triad mid by
+## the node's `TeamRecolourPass`, synchronously inside `bake`: the readback is done before the
+## frame that called `sync` is drawn, so no frame shows the sentinel. Under the dummy renderer they
+## stay in the sentinel.
 
 const Z_SORT: int = 10  ## Unit rigs and buildings.
 const Z_SHADOW: int = 2  ## A rig's Shadow, under the rings (3) and the fog (4).
@@ -54,6 +58,9 @@ const TRIADS: Array[Array] = [
 @export var bake_scale: float = 1.0
 
 var atlas: IsoAtlas = IsoAtlas.new()  ## Empty until the first `bake`.
+## The team recolour of PNG frames: owned, not a child (it draws on the server, and the y-sort's
+## children stay the sprites), freed with the node.
+var recolour_pass: TeamRecolourPass = TeamRecolourPass.new()
 ## Where the neutral sheet is read from; a test points it at a crafted sheet.
 var neutral_path: String = IsoAtlas.NEUTRAL_SHEET
 ## Sheets baked beside the index's (a test's crafted art, as `neutral_path`); the id filter applies,
@@ -86,6 +93,11 @@ func _init() -> void:
 	y_sort_enabled = true
 	z_index = Z_SORT
 	z_as_relative = false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(recolour_pass):
+		recolour_pass.free()
 
 
 ## The material every silhouette sprite shares, so they are one draw call (A7): the shader of
@@ -182,10 +194,17 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 			baked.append(neutral)
 			if neutral_clash(ids, neutral):
 				push_error("WorldSort: a type has the neutral sheet's art id %s" % neutral.art_id)
-		atlas = IsoAtlas.build(baked, arts, bake_scale, false, Callable(), walls, wall_shade)
+		atlas = IsoAtlas.build(
+			baked, arts, bake_scale, false, Callable(), walls, wall_shade, recolour_player
+		)
 		_resolve_neutral(neutral)
 		print(atlas.report())  # `atlas_bake_ms` for the log of CI and the web preview's console.
 	return atlas
+
+
+## `strip` (player `player`'s keyed PNG frames, `IsoAtlas`) in the player's triad mid.
+func recolour_player(strip: Image, player: int) -> Image:
+	return recolour_pass.recolour(strip, Color(_arts[player].triad[1]))
 
 
 static func _look_of(scenario: ScenarioDef) -> StringName:

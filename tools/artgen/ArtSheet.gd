@@ -42,7 +42,8 @@ const LIFE_FIELDS: Array[StringName] = [
 	&"anim_kritisk",
 	&"fly_px",
 	&"low_fly_px",
-	&"root"
+	&"root",
+	&"png"
 ]
 ## The exports written by hand to one decimal, as a `PackedVector2Array`.
 const POINT_FIELDS: Array[StringName] = [&"mounts", &"emitter_points"]
@@ -56,6 +57,7 @@ static func of(model: ArtModel, shots: Dictionary[StringName, ArtGen.Shot]) -> I
 	sheet.category = model.category
 	sheet.footprint = model.footprint
 	sheet.icon = ArtGen.icon_path(model)
+	sheet.png = ArtGen.owned(model.art_id)
 	for part: StringName in shots:
 		var layout: ArtGen.Layout = shots[part].layout
 		sheet.parts.append(String(part))

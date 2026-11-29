@@ -68,10 +68,18 @@ static func yaw(dir: int) -> float:
 	return (dir - 6) * 22.5
 
 
-## `res://assets/art/iso/<faction>/<category>/<id>_<part>[_d<NN>][_f<K>].svg`; `dir` -1 and `frame`
-## -1 have no suffix.
+## `res://assets/art/iso/<faction>/<category>/<id>_<part>[_d<NN>][_f<K>].svg`, `.png` for an id
+## the pre-render owns (`owned`); `dir` -1 and `frame` -1 have no suffix.
 static func frame_path(model: ArtModel, part: StringName, dir: int, frame: int = -1) -> String:
-	return IsoSheetDef.frame_path(model.faction, model.category, model.art_id, part, dir, frame)
+	var ext: String = "png" if owned(model.art_id) else "svg"
+	return IsoSheetDef.frame_path(
+		model.faction, model.category, model.art_id, part, dir, frame, ext
+	)
+
+
+## Whether the pre-render owns `art_id` (`tools/prerender/owned.tres`, ADR 0053 section 5).
+static func owned(art_id: StringName, ids: PackedStringArray = OwnedIds.read()) -> bool:
+	return String(art_id) in ids
 
 
 ## The model's sheet, beside its frames.
@@ -80,16 +88,25 @@ static func sheet_path(model: ArtModel) -> String:
 
 
 ## The model's item card: one folder for both factions, so a build tile finds it by type id.
-static func icon_path(model: ArtModel) -> String:
-	return ICON_DIR.path_join("item_%s.svg" % model.art_id)
+static func icon_path(model: ArtModel, png: bool = owned(model.art_id)) -> String:
+	return ICON_DIR.path_join("item_%s.%s" % [model.art_id, "png" if png else "svg"])
 
 
 ## Every file of the model: its frames (the parts, then the shadow) and their "Keep File" imports,
-## its sheet and its item card (a texture import, which Godot writes the `.import` of).
-static func build(model: ArtModel) -> Dictionary[String, String]:
+## its sheet and its item card (a texture import, which Godot writes the `.import` of). For an id
+## in `owned_ids` only the sheet, with `.png` frame and card paths: `tools/prerender` writes those.
+static func build(
+	model: ArtModel, owned_ids: PackedStringArray = OwnedIds.read()
+) -> Dictionary[String, String]:
 	var files: Dictionary[String, String] = {}
 	var source: String = "assets/art/models/%s/%s.tres" % [model.faction, model.art_id]
 	var shots: Dictionary[StringName, Shot] = all_shots(model)
+	if owned(model.art_id, owned_ids):
+		var sheet: IsoSheetDef = ArtSheet.of(model, shots)
+		sheet.png = true
+		sheet.icon = icon_path(model, true)
+		files[sheet_path(model)] = ArtSheet.text(sheet)
+		return files
 	for part: StringName in shots:
 		var shot: Shot = shots[part]
 		for i: int in shot.dirs.size() * shot.frames:
