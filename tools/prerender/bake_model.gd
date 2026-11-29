@@ -76,9 +76,9 @@ static func stamp() -> String:
 func _bake(model: DetailModel, sheet: IsoSheetDef) -> int:
 	var materials: Dictionary = BakeMaterials.for_model(model, Color(_opts.team))
 	var nodes: Dictionary = {}
-	for part: StringName in model.part_names():
+	for part: StringName in _parts(model, sheet):
 		var mesh: BakeMesh = BakeMesh.new(model.art_id)
-		model.build(part, mesh)
+		_build(model, part, mesh)
 		nodes[part] = mesh.to_node(materials)
 		if nodes[part] == null:
 			push_error("bake_model refuses " + mesh.cap_error())
@@ -118,13 +118,13 @@ func _shadow_alpha() -> float:
 ## `ArtShadow.REACH` per tile of height, unlit black and opaque; the post sets its alpha. Done in
 ## the bake because the geometry is only here.
 func _shadow(model: DetailModel, sheet: IsoSheetDef) -> int:
-	if not sheet.has_part(&"shadow") or model.part_names().has(&"shadow"):
+	if not sheet.has_part(&"shadow") or _parts(model, sheet).has(&"shadow"):
 		return 0
 	var flat: BakeMesh = BakeMesh.new(model.art_id)
 	flat.reach = ArtShadow.REACH
-	for part: StringName in model.part_names():
+	for part: StringName in _parts(model, sheet):
 		if part not in [&"dmg2", &"anim"]:
-			model.build(part, flat)
+			_build(model, part, flat)
 	var black: StandardMaterial3D = StandardMaterial3D.new()
 	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	black.albedo_color = Color.BLACK
@@ -140,6 +140,25 @@ func _shadow(model: DetailModel, sheet: IsoSheetDef) -> int:
 	return made
 
 
+## The parts the model is built in: a building's (`art_model` set) are its sheet's body and damage
+## parts, from its `ArtModel` with the detail on it; any other model's are its pieces' parts.
+func _parts(model: DetailModel, sheet: IsoSheetDef) -> Array[StringName]:
+	if model.art_model == "":
+		return model.part_names()
+	var found: Array[StringName] = []
+	for part: StringName in [&"hull", &"dmg2"]:
+		if sheet.has_part(part):
+			found.append(part)
+	return found
+
+
+func _build(model: DetailModel, part: StringName, mesh: BakeMesh) -> void:
+	if model.art_model == "":
+		model.build(part, mesh)
+	else:
+		BakeBuilding.build(load(model.art_model) as ArtModel, model, part, mesh)
+
+
 func _dirs(sheet: IsoSheetDef, part: StringName) -> Array[int]:
 	var wanted: PackedStringArray = String(_opts.dirs).split(",")
 	var found: Array[int] = []
@@ -149,10 +168,15 @@ func _dirs(sheet: IsoSheetDef, part: StringName) -> Array[int]:
 	return found
 
 
+## A part's frames on its sheet canvas. A damage patch is drawn at `IsoAtlas.part_factor` of it
+## (ADR 0053 section 7): the model and the canvas scaled alike, so the posted frame is the canvas
+## at that factor, as the atlas rasterises an SVG patch.
 func _frames(id: StringName, sheet: IsoSheetDef, part: StringName, node: Node3D) -> int:
-	var size: Vector2i = sheet.frame_size(part)
-	var origin: Vector2i = sheet.origin(part)
+	var factor: float = IsoAtlas.part_factor(part)
+	var size: Vector2i = Vector2i((Vector2(sheet.frame_size(part)) * factor).round())
+	var origin: Vector2 = Vector2(sheet.origin(part)) * factor
 	var made: int = 0
+	node.scale = Vector3.ONE * factor
 	_rig.set_node(node)
 	for d: int in _dirs(sheet, part):
 		node.rotation.y = -deg_to_rad(ArtGen.yaw(6 if d < 0 else d))

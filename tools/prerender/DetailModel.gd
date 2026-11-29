@@ -7,6 +7,9 @@ extends Resource
 
 @export var art_id: StringName = &""
 @export var faction: StringName = &""
+## A building's `ArtModel` (res path): its primitives are the body the parts lie on, and its poses
+## are the damage stages (`BakeBuilding`). Empty for a unit or a terrain piece.
+@export var art_model: String = ""
 @export var variation_seed: int = 0
 @export var materials: Array[DetailMaterial] = []
 @export var parts: Array[DetailPart] = []
@@ -56,20 +59,45 @@ func problems() -> PackedStringArray:
 			found.append("%s part %d: unknown material %s" % [art_id, index, piece.material])
 		if piece.count < 1:
 			found.append("%s part %d: count under 1" % [art_id, index])
+	if art_model != "":
+		found.append_array(_art_problems())
+	return found
+
+
+## A building's: its `ArtModel` loads, and every material its primitives use, and `CHAR`, is one
+## of the model's materials.
+func _art_problems() -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	var art: ArtModel = load(art_model) as ArtModel if ResourceLoader.exists(art_model) else null
+	if art == null:
+		return PackedStringArray(["%s: art_model %s is not an ArtModel" % [art_id, art_model]])
+	var names: Array[StringName] = [BakeBuilding.CHAR]
+	for prim: ArtPrim in art.primitives(&"hull") + art.damage_prims(2):
+		if prim.material not in names:
+			names.append(prim.material)
+	for name: StringName in names:
+		if material_named(name) == null:
+			found.append("%s: no material %s for its ArtModel" % [art_id, name])
 	return found
 
 
 ## Builds the pieces of sheet part `part` into `m`, leaving out those that reach less than `min_top`
-## tiles high (the terrain kit's shadow skips the flat ground).
-func build(part: StringName, m: BakeMesh, min_top: float = -1.0) -> void:
+## tiles high (the terrain kit's shadow skips the flat ground). `material_of`, when given, maps a
+## piece to the material it is built in, &"" to leave it out (a building's damage pose).
+func build(
+	part: StringName, m: BakeMesh, min_top: float = -1.0, material_of: Callable = Callable()
+) -> void:
 	for index: int in parts.size():
 		var piece: DetailPart = parts[index]
 		if piece.part != part or piece.top() < min_top:
+			continue
+		var mat: StringName = material_of.call(piece) if material_of.is_valid() else piece.material
+		if mat == &"":
 			continue
 		for side: int in 2 if piece.mirror else 1:
 			for copy: int in piece.count:
 				var h: float = hash01(variation_seed, index, copy * 2 + side)
 				var shift: Vector3 = piece.step * (float(copy) + piece.jitter * (h - 0.5))
 				m.offset = shift * Vector3(1.0, -1.0 if side == 1 else 1.0, 1.0)
-				piece.emit(m, side == 1)
+				piece.emit(m, side == 1, mat)
 	m.offset = Vector3.ZERO

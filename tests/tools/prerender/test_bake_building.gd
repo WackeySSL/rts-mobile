@@ -1,0 +1,107 @@
+extends GdUnitTestSuite
+## A building's bake geometry (plan row P644b, ADR 0053 sections 5 and 7): its `ArtModel`'s
+## primitives with the `_detail.tres` parts on them, and the `dmg2` pose of the `ArtModel`, which
+## hides, moves and chars primitives and the detail parts of their groups alike.
+
+const IDS: Array[StringName] = [&"headquarters", &"refinery", &"vehicle_factory"]
+const DETAIL: String = "res://assets/art/models/fossil/%s_detail.tres"
+
+
+func _built(id: StringName, part: StringName) -> BakeMesh:
+	var detail: DetailModel = DetailModel.read(DETAIL % id)
+	var m: BakeMesh = BakeMesh.new(id)
+	BakeBuilding.build(load(detail.art_model) as ArtModel, detail, part, m)
+	return m
+
+
+func _move(line: String) -> ArtMove:
+	return ArtMove.parse(line)
+
+
+func test_every_building_reads_sound_and_names_its_art_model() -> void:
+	for id: StringName in IDS:
+		var detail: DetailModel = DetailModel.read(DETAIL % id)
+		assert_array(detail.problems()).override_failure_message(String(id)).is_empty()
+		assert_str(detail.art_model).is_equal("res://assets/art/models/fossil/%s.tres" % id)
+		assert_str(String(detail.art_id)).is_equal(String(id))
+
+
+func test_the_body_and_the_kritisk_pose_stay_under_the_triangle_cap() -> void:
+	for id: StringName in IDS:
+		for part: StringName in [&"hull", &"dmg2"]:
+			var m: BakeMesh = _built(id, part)
+			assert_str(m.cap_error()).override_failure_message("%s %s" % [id, part]).is_empty()
+			assert_int(m.triangles).is_greater(2000)
+
+
+## The pose: the hall of the vehicle factory is hidden at dmg2, so its steel pilasters go with it,
+## and the stage's charred team faces are built in CHAR (headquarters: `gbeam char 100`).
+func test_the_kritisk_pose_hides_and_chars_the_detail_with_its_group() -> void:
+	var intact: BakeMesh = _built(&"vehicle_factory", &"hull")
+	var hurt: BakeMesh = _built(&"vehicle_factory", &"dmg2")
+	var steel: int = (intact.batches[&"steel"] as BakeMesh.Batch).indices.size()
+	assert_int((hurt.batches[&"steel"] as BakeMesh.Batch).indices.size()).is_less(steel)
+	assert_bool(intact.batches.has(BakeBuilding.CHAR)).is_false()
+	assert_bool(_built(&"headquarters", &"dmg2").batches.has(BakeBuilding.CHAR)).is_true()
+
+
+func test_a_part_follows_its_groups_move() -> void:
+	var piece: DetailPart = DetailPart.new()
+	piece.material = &"steel"
+	piece.group = &"hall"
+	var none: Array[ArtMove] = []
+	assert_str(String(BakeBuilding.pose_material(piece, none))).is_equal("steel")
+	for line: String in ["dmg2 0 hall hide", "dmg2 0 hall shift 0 0 -0.3"]:
+		var moves: Array[ArtMove] = [_move(line)]
+		(
+			assert_str(String(BakeBuilding.pose_material(piece, moves)))
+			. override_failure_message(line)
+			. is_empty()
+		)
+	var charred: Array[ArtMove] = [_move("dmg2 0 hall char 100")]
+	assert_str(String(BakeBuilding.pose_material(piece, charred))).is_equal("char")
+	var singed: Array[ArtMove] = [_move("dmg2 0 hall char 55")]
+	assert_str(String(BakeBuilding.pose_material(piece, singed))).is_equal("steel")
+	var other: Array[ArtMove] = [_move("dmg2 0 ctrl hide")]
+	assert_str(String(BakeBuilding.pose_material(piece, other))).is_equal("steel")
+	piece.group = &""
+	assert_str(String(BakeBuilding.pose_material(piece, charred))).is_equal("steel")
+
+
+func test_a_building_missing_a_material_of_its_art_model_is_named() -> void:
+	var detail: DetailModel = DetailModel.read(DETAIL % &"refinery").duplicate(true)
+	var kept: Array[DetailMaterial] = []
+	for m: DetailMaterial in detail.materials:
+		if m.id not in [&"rust", BakeBuilding.CHAR]:
+			kept.append(m)
+	detail.materials = kept
+	var text: String = "\n".join(detail.problems())
+	assert_str(text).contains("no material rust")
+	assert_str(text).contains("no material char")
+	detail.art_model = "res://nowhere.tres"
+	assert_str("\n".join(detail.problems())).contains("is not an ArtModel")
+
+
+## No material but `team` lies in the key band (ADR 0053 section 4), so the recolour finds only
+## the team paint; `team` is the sentinel's mid exactly.
+func test_only_the_team_material_is_in_the_key_band() -> void:
+	for id: StringName in IDS:
+		for m: DetailMaterial in DetailModel.read(DETAIL % id).materials:
+			var keyed: bool = ArtPalette.in_key_band(&"fossil", "#" + m.base.to_html(false))
+			assert_bool(keyed).override_failure_message("%s %s" % [id, m.id]).is_equal(
+				m.id == &"team"
+			)
+			if m.id == &"team":
+				assert_str(m.base.to_html(false).to_upper()).is_equal("D234D2")
+				assert_int(m.kind).is_equal(DetailMaterial.Kind.TEAM)
+
+
+func test_a_sphere_is_closed_and_smooth() -> void:
+	var m: BakeMesh = BakeMesh.new(&"s")
+	BakeBuilding.sphere(m, &"steel", Vector3(0, 0, 1), 0.5)
+	var rows: int = BakeBuilding.SPHERE_SEGS >> 1
+	assert_int(m.triangles).is_equal(BakeBuilding.SPHERE_SEGS * (2 * rows - 2))
+	var batch: BakeMesh.Batch = m.batches[&"steel"]
+	for i: int in batch.vertices.size():
+		var radial: Vector3 = BakeMesh.to_godot(Vector3(0, 0, 1))
+		assert_float((batch.vertices[i] - radial).length()).is_equal_approx(0.5, 0.001)
