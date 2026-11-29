@@ -136,7 +136,7 @@ const BUDGET_PX: int = 3584  ## 7/8 of the 4096 px page.
 ## page 2 has left 982, 2106 and 2104.
 ## P643b (the same four moved onto the gunmetal and gunsteel materials: colour only, no
 ## geometry) left every page where it was, the aircraft's two slots too (0 on all six pages).
-## P728: 2756 + 79 (the two mission captives, a slot per player);
+## P728: 2756 + 91 (the two mission captives, hands up, a slot per player);
 ## P643b: 2756 + 0; P643: 2749 + 7; P658: 2748 + 1;
 ## P641: 2744 + 4; P640: 2725 + 19; P639: 2731 - 6; P638: 2730 + 1; P280: 2628 + 102; P279: 2582
 ## + 46;
@@ -144,8 +144,8 @@ const BUDGET_PX: int = 3584  ## 7/8 of the 4096 px page.
 ## 105;
 ## P249: 2314 + 53
 ## (P245b: 2252 + 62; P239b: 2167 + 85; P306: -685).
-const TODAY_CROSS: int = 2835
-## P728: 2697 + 68 (the Pump Crew in both triads);
+const TODAY_CROSS: int = 2847
+## P728: 2697 + 75 (the Pump Crew in both triads);
 ## P643b: 2697 + 0; P643: 2697 + 0; P658: 2697 + 0;
 ## P652: 2615 + 82; P641: 2615 + 0; P640: 2582 + 33; P639: 2582 + 0; P638: 2657 - 75;
 ## P280: 2552 + 105; P279: 2526 + 26;
@@ -153,15 +153,15 @@ const TODAY_CROSS: int = 2835
 ## + 128;
 ## P249: 2258 + 21
 ## (P245b: 2172 + 86; P239b: 2127 + 45).
-const TODAY_MIRROR_DERRICK: int = 2765
-## P728: 2609 + 74 (the Line Crew in both triads);
+const TODAY_MIRROR_DERRICK: int = 2772
+## P728: 2609 + 92 (the Line Crew in both triads);
 ## P643b: 2609 + 0; P643: 2598 + 11; P658: 2596 + 2;
 ## P652: 2536 + 60; P641: 2525 + 11; P640: 2525 + 0; P639: 2598 - 73; P280: 2502 + 96;
 ## P279: 2435 + 67; P292: 2341 + 94;
 ## P291: 2266 + 75; P249: 2238 +
 ## 28
 ## (P245b: 2167 + 71; P239b: 2068 + 99).
-const TODAY_MIRROR_LUMEN: int = 2683
+const TODAY_MIRROR_LUMEN: int = 2701
 ## Page 2 (the shadows and the flyers): until P204 puts a key colour in a unit's shadow a shadow is
 ## one slot for both players. The packer fills shelves tallest first and never goes back to an
 ## earlier shelf, so a shadow added pushes shorter cells on and the trailing shelves grow. An

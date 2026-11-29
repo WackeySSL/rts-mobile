@@ -3806,11 +3806,14 @@ Renaming a unit or a unit type is a data change, not a reskin.
 ## Mission art (P728, P729, ADR 0056 section 18)
 **Captives (P728)** are two-figure squads made by the generator like the medic squads (the same
 walk, idle, stride and pose rules, `docs/art/treadline-batches.json` row P728): `ironward_crew`
-(Pump Crew: stocky, team-coloured coverall tops over olive trousers, bare faces under dark knit
-caps) and `facet_engineers` (Line Crew: tall, long team-coloured coats with a pale ceramic yoke,
-six-sided pale hoods, a small mint ring on the back). No weapon, soldier's helmet, pack or kit;
-hands empty; one figure of each pair holds an open hand high, so they read as freed people waving
-the rescuers in. No chains, cuffs, bars, prison clothes or aid marks. The art ids are the type ids
+(Pump Crew: stocky, team-coloured coveralls with a wide off-white band (`lamp`) across the chest,
+bare faces under dark knit caps) and `facet_engineers` (Line Crew: tall, team-coloured trousers and
+coat skirt under a pale ceramic vest, bare faces under soft dark peaked caps). Both figures of each
+pair hold both empty hands above the head in every frame (Michael's look check, 2026-11-29: at zoom
+1 and 0.75 the first version, arms down, read too much like a rifle squad), so they read as people
+held prisoner and now freed. The team colour shows on the legs and shoulders; the light torso is
+the second cue. No weapon, helmet, pack, kit or other gear; no chains, cuffs, bars, prison clothes
+or aid marks. The art ids are the type ids
 the mission units in `data/missions/units/` must use. Every faction sheet carries them, so a
 skirmish atlas page grows by about 70 to 80 rows (`tests/view/test_iso_atlas_budget.gd`).
 
