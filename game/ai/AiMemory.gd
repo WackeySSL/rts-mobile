@@ -158,6 +158,9 @@ var relief: ReliefFacts = null
 ## staging) and the plateau it has gathered for and climbs (NONE: none). Both NONE at a launch.
 var wave_stage: int = NONE
 var wave_climbed: int = NONE
+## Per ramp of `relief`, the tick the scout was last sent to its top (NONE: never), sized on first
+## use (`AiIntel`).
+var top_picked: PackedInt32Array = PackedInt32Array()
 ## Economy: where the placement spiral resumes (a slot index) and the staging point of the order it
 ## belongs to ((NONE, NONE): the plain spiral).
 var spiral_resume: int = 0

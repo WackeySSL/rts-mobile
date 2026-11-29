@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 ## counts, v4 models that stay as they were, and the key-share raster test.
 
 const Support = preload("res://tests/art/artgen_v5_support.gd")
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 ## A mast that dmg2 raises high above the body, and a stack that dmg2 hides, for the ink tests.
 const MAST: String = "box hull iron 0.0 -0.6 1.0 0.1 0.1 1.2 group=mast damage=2"
 const TALL_STACK: String = "box hull rust 0.5 -0.2 1.0 0.2 0.2 1.4 group=tall"
@@ -134,13 +135,14 @@ func test_emitter_quiet_is_the_first_stage_that_moves_or_hides_the_group() -> vo
 	assert_int(calm_sheet.emitter_quiet.size()).is_equal(0)
 	assert_str(ArtSheet.text(calm_sheet)).not_contains("emitter_quiet")
 	# And the new fields survive a loaded sheet.
-	var path: String = "user://p163_roundtrip_sheet.tres"
+	var dir: String = RunDir.make("artgen_v5_points")
+	var path: String = dir + "/roundtrip_sheet.tres"
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(ArtSheet.text(sheet))
 	file.close()
 	var loaded: IsoSheetDef = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
 	assert_array(Array(loaded.emitter_quiet)).is_equal([0, 0, 2, 2, 0, 0])
-	DirAccess.remove_absolute(path)
+	RunDir.remove(dir)
 
 
 func test_anim_kritisk_run_is_written_and_refused_without_ink_under_the_anim() -> void:
