@@ -121,6 +121,16 @@ release workflow (Michael, 2026-11-17). UMP consent before any ad request. Detai
   with ElevenLabs (paid plan, commercial licence), no copyright claimed by AppCode ApS", and
   Michael hears every line before merge. The API key lives only in the environment's network
   secrets; `tools/voicegen/` never runs in CI.
+- ElevenLabs Image & Video output (intro clips, promo shots) and an ElevenLabs Voice Design
+  narrator for the intro may ship too (Michael, 2026-11-29; ADR 0058), under the same safeguards:
+  - a paid plan;
+  - our own files as inputs only;
+  - no prompt naming a game, studio, film, faction, unit or brand;
+  - screening against other games;
+  - Michael approves every clip and line;
+  - an AI-made CREDITS row per file, with the model, prompt, input and date.
+  A model is used only once its provider's output terms are quoted in ADR 0058. Promo videos stay
+  mostly real gameplay. `tools/videogen/` never runs in CI.
 - Never read, print or commit secrets: keystores, `.godot/export_credentials.cfg`, `.env`, API keys.
 
 ## Workflow

@@ -1,31 +1,53 @@
 # Plan: Splash, story intro and video
 
 Date: 2026-11-29. Author: lane s17, on branch `claude/s17-intro-video-plan` (base `main` at
-8a824744). Storyboard stills and splash mock-ups: branch `claude/s17-intro-proof` (not for merge), folders
-`docs/proof/s17-intro/` and `docs/proof/s17-intro/splash/`.
+8a824744). Storyboard stills, splash mock-ups and start frames for AI video: branch
+`claude/s17-intro-proof` (not for merge), folders `docs/proof/s17-intro/`, `splash/` and `video/`.
 
-Status: **proposed**. No production code starts until Michael has answered the questions at the end.
-His answers become ADR 0058 (row C0).
+Status: **decided** (Michael, 2026-11-29, relayed by the lead at about 19:10Z, 19:20Z and 19:30Z).
+The decision record is `docs/adr/0058-splash-intro-and-video.md` (row C0). Two checks are still open
+before any AI generation (section 5): Google's Veo output terms and Google Play's preview-video
+policy text, and the plan question (Pro or the web UI) for ElevenLabs video.
 
 It builds on ADR 0043 (boot intro and menu flow), ADR 0015 (portrait and landscape), ADR 0049 (the
 Treadline restyle), ADR 0051 (Figma AI art), ADR 0052 (menu look v2), ADR 0053 (pre-rendered
 terrain and buildings), ADR 0056 (missions: chapters, commanders, hooks) and ADR 0057 (AI voice
-lines for unit acknowledgements only).
+lines), which ADR 0058 amends.
+
+## Michael's decisions (2026-11-29)
+1. **Splash: C, the hybrid, with a normal loading bar and no tank.** His words: "C: Hybrid, men
+   loading bare skal være en normal loading bar, ingen tank". Key art, a slow drift of about 2 %, a
+   flare flicker and a plain bar that fills with the real load progress. With Reduced effects on it
+   is the still picture (A).
+2. **Splash picture: a new Figma AI key art** with both sides and the Treadline between them,
+   composed for the centre safe square. Michael picks from 3 variants. The same picture becomes the
+   main menu's backdrop, so the open-out into the menu is seamless. ADR 0051's rules apply.
+3. **Story intro: A, an animated sequence**, made with **ElevenLabs Image & Video**
+   (image-to-video from our own game stills, models such as Veo 3.1 and Kling on his Creator plan),
+   with **Figma AI as the fallback** if ElevenLabs cannot deliver good-looking clips ("Ja, prøv
+   ElevenLabs-video"). First launch only, with Skip; replay from Settings and Missions.
+4. **A narrator voice** (ElevenLabs), **with captions** as well.
+5. **Promo: one 45 s promo and 3 vertical shorts.** It is mostly real gameplay mixed with clearly
+   cinematic AI shots ("Reklamevideo må godt være en blanding af spillet og noget mere virkeligt").
+   Nothing may be misrepresented. Our own music; the wordmark unmodified. Michael uploads them to
+   YouTube himself.
 
 ## Goal
 Michael, 2026-11-29: a lane that owns the game's intro and video.
 1. **A story intro in the game.** A short opening that sets up the conflict between Ironward (oil
    and gas) and Facet (wind and sun) after the boot intro. It never makes the player wait.
 2. **Video for the store and social media.** A Google Play promo video (a YouTube link, 30 to 60 s)
-   and short vertical clips, made from real gameplay that we capture ourselves.
+   and short vertical clips, made mostly from real gameplay that we capture ourselves, with short
+   cinematic AI shots (decision 5).
 3. **A better splash** (Michael, 2026-11-29, about 18:40Z): "Der skal også kigges på splash screen
    til spillet. Den er ikke for god. Måske et full size billede eller en meget kort animationsvideo
    der passer med loading bar?" That is: a full-size picture, or a very short animation that fits
    the loading bar. See section 0.
+4. **A narrator** for the intro (decision 4).
 
-Scope guard (to the lead's follow-up list, not these rows): a narrator or voiced commanders (needs a
-new decision, see "Narration"), a mission-briefing cutscene per mission, a composed theme for the
-video, translated video captions, an App Store preview video (iOS comes later), paid ads made from
+Scope guard (to the lead's follow-up list, not these rows): voiced commanders or mission radio (ADR
+0056 stays "text only"), a mission-briefing cutscene per mission, a composed theme for the video,
+translated captions and narration, an App Store preview video (iOS comes later), paid ads made from
 these videos.
 
 ## What exists today
@@ -94,8 +116,8 @@ Ironward orange to Facet cyan. Mock-ups:
 - `s-a1-keyart-render-wide` and `-tall`: our own game render;
 - `s-a2-keyart-figma-wide` and `-tall`: today's Figma AI menu backdrop, as a stand-in for new key art.
 
-Where the art comes from (question 2a):
-- **Figma's own AI under ADR 0051** (recommended). A picture composed for the splash: Ironward's
+Where the art comes from (decided: Figma AI, decision 2):
+- **Figma's own AI under ADR 0051** (decided). A picture composed for the splash: Ironward's
   flare stacks on one side, Facet's wind park on the other, and the Treadline ridge between them,
   all inside the safe square. It gets a CREDITS row marked AI-made, a prompt that names no game,
   studio or brand, and screening against C&C, Red Alert and other games. It reads as cinematic, like
@@ -148,124 +170,83 @@ decoded in software on the CPU on every platform, including the web build. Compa
 - **Verdict:** not recommended. B, or C below, gives the same "short animation" feel with exact sync
   and no decoding cost.
 
-### Option C: hybrid, key art with light motion (recommended)
-It is A's picture with motion that costs little:
+
+### Option C: hybrid, key art with light motion — DECIDED (with a plain bar, no tank)
+It is A's picture with motion that costs little. The tank of the mock-ups is **dropped** (Michael:
+"ingen tank"):
 - the picture drifts about 2 % sideways over the load (a slow parallax; with a separate foreground
   cut-out, two layers);
 - a flare flickers;
-- an artgen tank in the side's real colours drives along the bar. **The tank stands where the load
-  is**, so the motion and the progress are the same thing.
-Mock-ups: `s-c-hybrid-wide-00`, `-30`, `-85` and `s-c-hybrid-tall-*`. The tank in the mock-up is the
-hull only, with the team colour set to Ironward orange; the real one has its turret.
+- a **plain loading bar** in the safe square fills with the real load progress (from Ironward orange
+  to Facet cyan, as in the A mock-ups).
+Mock-ups: `s-c-hybrid-wide-00`, `-30`, `-85` and `s-c-hybrid-tall-*` show the drift; ignore their tank.
 - **Size:**
   - A's PNG (about 0.9 to 1.3 MB);
   - a foreground layer if parallax is wanted (about 0.2 to 0.4 MB as an imported WebP; the scene's
-    copy of the art can be WebP, measured at about 30 to 40 KB at 80 % quality);
-  - the tank, from SVGs that already ship.
-- **First frame:** the same as A. The boot PNG is the first frame with the drift at 0 and the tank
-  at the bar's start.
-- **Hand-over to the menu:** if the key art also becomes the main menu's backdrop (question 2b), the
-  open-out is seamless: the title moves to the menu's logo spot and the bar fades. Otherwise the
-  art cross-fades into the backdrop in `open_ms` (400).
-- **Reduced effects:** no drift, no flicker, and the tank stands still; it looks exactly like A.
+    copy of the art can be WebP, measured at about 30 to 40 KB at 80 % quality).
+- **First frame:** the same as A. The boot PNG is the first frame with the drift at 0 and an empty
+  bar.
+- **Hand-over to the menu:** the key art is also the main menu's backdrop (decision 2), so the
+  open-out is seamless: the title moves to the menu's logo spot and the bar fades.
+- **Reduced effects:** no drift and no flicker; it looks exactly like A.
 - **Rows:** SP1, SP2 and SP3 (below).
 
-### Recommendation: C
-- It answers Michael's "full size billede" and his "animation der passer med loading bar" in one.
-  The picture gives the first impression, and the tank along the bar is the animation, driven by the
-  real progress.
-- It has no video decoding and no wait. It degrades to A with reduced effects, and it costs about
-  1 MB more than today.
-- Use a new Figma AI key art, composed for the safe square with both sides, that also becomes the
-  menu backdrop (question 2).
+### Decided: C with a plain bar
+Michael chose C without the tank (decision 1). It answers his "full size billede" and his "animation
+der passer med loading bar": the picture gives the first impression, the drift and flicker give life,
+and the plain bar shows the real progress. It has no video decoding and no wait, it becomes A with
+Reduced effects, and it costs about 1 MB more than today.
 
-## 1. Story intro: three options
-Rules for all three:
-- **Never blocks.** The boot intro of ADR 0043 stays as it is and adds no time. The story starts
-  only once the main menu is loaded and ready behind it.
-- **Skippable everywhere.** A Skip chip (48 dp) sits in the safe area's top end. Android's back
-  button skips the story the way Skip does (ADR 0043 §4 gets a row for it).
-- **Plays once.** It plays on the first launch only, and a save flag `story_seen` (ADR 0042's
-  `progress` section) records that it has played. A **Story** entry replays it: in Settings, and in
-  the Missions screen's header once missions ship.
-- **No ads.** The story screen has no banner, interstitial or rewarded ad (CLAUDE.md's
-  monetization rules allow a banner in menus, but this screen is the first impression).
-- **Text and layout.** All text goes through `tr()` keys in the English table. It follows ADR 0015 at
-  the six sizes: one column on the short side, with the picture above the text in portrait and
-  beside it in landscape.
-- **Reduced effects** (the saved switch): no camera move, pan or particles. Pictures change with a
-  cut instead of a cross-fade.
+## 1. Story intro: an AI-made animated sequence (decided: A)
+### What the player sees
+On the first launch, once the main menu is loaded and ready behind it, a 30 to 40 s sequence plays:
+five shots of 6 to 8 s, each made by ElevenLabs Image & Video from one of **our own game stills**
+(image-to-video), with a narrator, captions, our own music, and an end card drawn by the game.
 
-### Option A: an animated sequence in the engine (25 to 35 s)
-A scripted camera flies over a live Treadline map while the computer plays both sides. Three or four
-text cards are laid over it: the place, Ironward, Facet, and the tagline with both emblems.
-Storyboard stills: `a1-highland`, `a2-ironward`, `a3-clash`, `a4-clash-portrait`.
-- **Length:** 25 to 35 s, at a fixed pace.
-- **Assets:** everything exists (map, units, buildings, emblems, fonts, music). What is new is a
-  director: camera keyframes, cards on a timeline, and scripted Commands for the key moments.
-- **Cost on the phone:** it starts a real match, which means the match-start atlas bake (1.0 to
-  1.4 s on the Pixel 9a, `atlas_bake_ms`) plus the scenario load. That wait comes after the menu is
-  ready: the "deploying" card would show before the story. Then the sim, the AI and the view run at
-  full match load. That is the heaviest case for web and for low-end Android, and the first launch
-  is when the phone also imports and caches.
-- **Reduced effects:** it falls back to still frames, which turns it into option B.
-- **Production:** about 4 rows (the director, the sequence data, the first-launch hook, the cards).
-  The risk is tuning: a computer-played match has to look good at fixed seconds. The director is the
-  same one the video needs (rows V1 to V3), so A can be added later at little extra cost.
-
-### Option B: story panels the player taps through (about 20 to 30 s, at the player's pace) — recommended
-Four panels. Each has a picture from the real game in a frame, a title in the side's accent, and up
-to 30 words. A tap moves to the next panel; page dots and "Tap to continue" show where you are.
-Storyboard stills: `b1-panel-ironward` (landscape), `b2-panel-facet-portrait`, `b3-panel-choose`.
-
-| # | Picture | Title | Text (draft, for Michael) |
+| # | Start still (our game, 1920x1080) | Motion (prompt describes motion only) | Narrator line (draft, section 3) |
 | --- | --- | --- | --- |
-| 1 | The highland from above: both bases, the fields between them | THE TREADLINE | High on a worn strip of highland lie the deep fields: oil and gas no one has reached yet. |
-| 2 | Ironward's base: pumpjacks, flare stacks, tankers | IRONWARD | A long dry season has emptied Ironward's old wells. The deep fields lie beyond the Treadline, where Facet has raised its wind parks. |
-| 3 | Facet's base: wind parks, sun fields, Swifts | FACET | One night the wind parks on the Treadline stopped turning. Facet sends its fastest crews up the highland to find out why. |
-| 4 | The two forces meet, dimmed | THE TREADLINE IS WAITING | Oil and gas against wind and sun. Choose your side. Two buttons: IRONWARD and FACET. |
+| 1 | Both sides from above, the Treadline between (`v-start-mid`) | slow push-in at dawn, mist over the ridge | 1 |
+| 2 | Ironward's base (`v-start-ironward`) | flare stacks burn, tankers roll out | 2 |
+| 3 | Facet's base (`v-start-facet`) | wind turbines turn, a scout column leaves | 3 |
+| 4 | The two forces meeting (a clash still from C1) | dust, the columns close in | 4 |
+| 5 | Wide shot, both sides | slow pull-back; it ends on the in-engine end card: TREADLINE, both emblems, the tagline | 5 |
 
-Panels 2 and 3 are shortened from ADR 0056's chapter hooks, so the story and the missions tell the
-same thing. On panel 4, a side button opens the Missions screen on that side's chapter. Before
-missions ship, it closes to the main menu, and so does Skip.
-- **Motion:** in normal effects each picture pans and zooms slowly (about 3 % over 6 s) and pictures
-  cross-fade in 250 ms (`fade_ms`, the boot intro's value). In reduced effects nothing moves and
-  pictures cut.
-- **Assets:** 4 pictures in two shapes (16:9 and 9:16), 8 PNGs in all, captured from the real game by
-  a committed tool (row I2). The storyboard stills prove the tool works. The pictures would be a new
-  kind of PNG asset, so this needs Michael's yes (question 4). The alternative is Figma AI paintings,
-  which ADR 0051 already allows.
-- **Cost on the phone:** one picture is loaded at a time (threaded; the next one is preloaded during
-  the current panel). There is no sim, no bake and no AI. The PNGs are imported as lossy WebP at
-  about 150 to 250 KB each, about 1.5 MB for all 8, which fits the web build and low-end Android.
-- **Production:** 4 rows (C1, I1, I2, I3 below). The panel screen is an ordinary `MenuScreen` on
-  ADR 0043's stack, so the back button, a phone turn and the safe area work as they do on every
-  other menu screen.
+- **Starting from our stills keeps our look:** our units, our map, the isometric view. The prompt
+  asks the model to keep the image's style and camera, and names no game, film, studio or brand.
+- **No text in AI output.** AI video garbles letters, so the title, the captions and the emblems are
+  drawn by the game over the video, never generated.
+- **Fallback (decision 3):** if a shot does not look good after two tries, it is made with Figma AI
+  instead: a still from Figma AI, moved with a slow pan in the engine.
 
-### Option C: a live battle behind the main menu (no extra time)
-The main menu's backdrop becomes a live, computer-played match on the Treadline, dimmed behind the
-menu column. Three story captions cycle at the foot of the screen. No separate screen, nothing to
-skip. Storyboard stills: `c1-live-menu`, `c2-live-menu-portrait`.
-- **Length:** endless, as long as the menu is open.
-- **Assets:** everything exists. It replaces ADR 0052's Figma AI backdrop and needs a change to that
-  decision.
-- **Cost on the phone:** a real match runs whenever the menu is open, including the atlas bake on
-  each return from a match. It costs battery and heat on low-end phones, and it would compete with
-  the menu banner for the frame budget. This is the costliest option to run.
-- **Story:** captions only, which are easy to miss. It tells the conflict less clearly than A or B.
-- **Production:** 3 rows, plus a fallback to the still backdrop with reduced effects and on weak
-  devices.
+### Rules
+- **Never blocks.** ADR 0043's boot intro and splash add no time; the sequence starts only when the
+  main menu is ready, and it is pushed over the menu as a screen on ADR 0043's stack.
+- **Skippable everywhere.** A Skip chip (48 dp) in the safe area's top end; Android's back button
+  skips (ADR 0043 §4 gets a row).
+- **Plays once.** The save flag `intro_seen` (ADR 0042's `progress` section). An **Intro** entry
+  replays it in Settings, and in the Missions screen's header once missions ship.
+- **No ads** on this screen.
+- **Portrait and landscape (ADR 0015):** the video is 16:9. In portrait it is letterboxed in the
+  middle, and the captions sit in the band under it; in landscape the captions sit on a scrim at the
+  foot. A turn keeps the playback position.
+- **Reduced effects:** the video is the content, so it still plays on a replay; the setting cannot
+  be known on the very first launch anyway. With Reduced effects on, the Intro entry offers a still
+  version: the five start frames with the narrator and captions, cut, no motion.
+- **Audio:** the narrator on the `Voice` bus (ADR 0057 §9) and the music (`menu.ogg`, or a short cut
+  of it) on the `Music` bus, as separate streams, so the volume sliders work and the captions are
+  timed against the narration. The video file carries no audio.
 
-### Recommendation: B
-- **Michael's priorities:** B is the most robust and the easiest to use. It cannot lag or crash on a
-  weak phone, it is read at the player's own pace, and it looks finished in both orientations.
-- **Cost:** it is cheap to build and to keep. When a unit's or building's look changes, its pictures
-  can be captured again with one command.
-- **Shared tool:** row C1's capture tool also serves the video.
-- **A later:** A can be added once the video rows exist and the first-launch numbers from the phone
-  card are known. It would be "Watch the story" as an extra, not a replacement.
-- **C:** C is not recommended, because of its battery and frame cost on the screen where players
-  spend the most time.
+### How it ships, and what it costs
+- **Format:** Godot's built-in video is Theora (`.ogv`), decoded in software on the CPU. Here that is
+  fine: the menu is already loaded, so no loading competes with it. The master is encoded once by
+  ffmpeg (`libtheora` is in this image) at 1280x720, 24 or 30 fps.
+- **Size (estimate, row I4 measures it):** at about 1.5 to 2 Mbit/s, 36 s is about 7 to 9 MB, plus
+  the narration as Ogg Vorbis (about 0.3 MB). That is the biggest single cost of this plan, both in
+  the APK and in the web download. If it is too much, 960x540 at about 1.2 Mbit/s is about 5 MB.
+- **Web:** row I5 checks that the web export plays Theora smoothly on a phone. If it does not, the
+  web preview shows the still version.
+- **Low-end Android:** 720p Theora on the gate phone is checked in I5 (the phone card); 540p is the
+  fallback.
 
 ## 2. Video for the store and social media
 ### What we make
@@ -276,12 +257,27 @@ skip. Storyboard stills: `c1-live-menu`, `c2-live-menu-portrait`.
 | Short "Facet strikes back" | 9:16 | 15 to 20 s | same |
 | Short "A base in 15 seconds" | 9:16 | 15 s | same (a time-lapse of a base being built) |
 
-**Promo outline (45 s):**
-1. 0 to 3 s: the AppCode ApS wordmark, unmodified, then the title TREADLINE.
-2. 3 to 10 s: the highland, then the tagline card.
-3. 10 to 25 s: building and harvesting on both sides (a fast cut, each shot 2 to 3 s).
-4. 25 to 38 s: the armies meet; a superweapon (Deep Bore or Dusk Array).
-5. 38 to 45 s: the end card with both emblems, TREADLINE, the tagline and the AppCode ApS wordmark.
+**Promo outline (45 s), gameplay mixed with cinematic AI shots (decision 5):**
+1. 0 to 2 s: the AppCode ApS wordmark, unmodified.
+2. 2 to 6 s: **AI shot**, a worn highland at dawn, the title TREADLINE drawn over it by the game.
+3. 6 to 20 s: real gameplay, building and harvesting on both sides (a fast cut, each shot 2 to 3 s).
+4. 20 to 23 s: **AI shot**, oil derricks and flare stacks against a ridge of wind turbines.
+5. 23 to 36 s: real gameplay, the armies meet; a superweapon (Deep Bore or Dusk Array).
+6. 36 to 39 s: **AI shot**, a column of tanks in dust.
+7. 39 to 45 s: the end card (game-drawn) with both emblems, TREADLINE, the tagline and the wordmark.
+AI shots: 10 s of 45 (22 %). Real gameplay and game-drawn cards: 35 s (78 %).
+
+**The Play policy guard** (the lead's reading, to be checked against Google's text in section 5):
+- At least about 70 % of the runtime of the promo and of each short is real gameplay or game-drawn
+  cards. The AI shots are an opener and short transitions, and they look clearly cinematic.
+- No AI shot shows a feature, unit, building or scene that is not in the game. It shows only things
+  the game has: derricks, pumpjacks and flare stacks, wind turbines and sun fields, tanks and
+  tankers, the highland. No naval units, no cities, no close-ups of faces, no destruction on a scale
+  the game does not have.
+- The AI shots are image-to-video from our own stills where possible, so the units keep their
+  shapes and colours.
+- Each AI shot has a CREDITS-style provenance row (model, prompt, input still, seed, date, credits),
+  is screened against other games and films, and Michael approves it before the cut.
 
 Captions are burned in (most phones play social clips muted). The music is `battle.ogg` with the
 `victory.ogg` sting at the end card, and the game's own sound effects are mixed under it.
@@ -338,8 +334,9 @@ rendered at 1080x1920, not cropped from 16:9.
   and no Google Play badge (its brand rules are a separate matter).
 
 ### Only original content
-- Every frame comes from our own game, our own cards and our own fonts. Every sound is from
-  `tools/musgen`, `tools/sfxgen` or CC0/CC-BY files that are already credited.
+- Every frame comes from our own game, our own cards and fonts, or an approved AI shot under ADR
+  0058. Every sound is from `tools/musgen`, `tools/sfxgen` or CC0/CC-BY files that are already
+  credited; the AI shots are generated without sound.
 - The unit voice lines (ADR 0057) may be heard where a unit answers an order in the clip. They are
   part of the game and are already marked AI-made.
 - Nothing from another game, no stock footage, no third-party music. Before a video is uploaded,
@@ -348,20 +345,42 @@ rendered at 1080x1920, not cropped from 16:9.
   to match it against.
 
 ### Google Play's promo video rules (checklist for row V5)
-- A YouTube URL of a single video, public or unlisted, not age-restricted, with ads turned off on
-  the video (YouTube monetisation off).
-- Landscape recommended; the first seconds show the game, not a logo wall.
+- **Not yet quoted.** Google's pages (support.google.com: "Add preview assets to showcase your app"
+  and the Store Listing and Promotion / Metadata policy) could not be read from this session: the
+  host was added to the environment, but the fetch tool still could not resolve it, and a direct
+  download was refused. Row V5 and the AI shots of V4 wait for the quotes (section 5).
+- From memory, to be confirmed by the quotes: a YouTube URL of a single video, public or unlisted,
+  not age-restricted, with ads turned off on the video; landscape recommended.
 
-## 3. Narration or voice?
-| Choice | What it means | Cost and risk |
-| --- | --- | --- |
-| **No voice, captions only** (recommended) | Story panels and video cards are text. Music and the game's own sound carry the mood. | None beyond the text. Text translates through `tr()`. Works muted, which is how most people watch phone video. |
-| Captions plus a narrator | An AI narrator (ElevenLabs) reads the panels and the promo. | Needs an amendment to ADR 0057 (today: unit acknowledgements only) and Michael's yes. Every language needs new lines. The screening for sound-alike voices gets harder for a long narration. Michael hears every line. |
-| A narrator only, no captions | Voice without text. | Fails for muted players and for accessibility. Not considered. |
 
-**Recommendation: captions only.** It fits ADR 0056's "text only" for missions and ADR 0057's narrow
-scope. The commanders stay text, as in the missions. A narrator can be added later with its own
-ADR, once the text has proved itself.
+## 3. Narrator and captions (decided: a narrator, with captions)
+### Draft lines (for Michael to approve before anything is generated)
+Five lines, about 70 words, about 30 s at a calm pace. They follow ADR 0056's chapter hooks, neither
+side is the villain, and the last line is the tagline. They are original and short, and no line is a
+known line from another game or film (screened from what is widely known; the lead screens again).
+
+1. "High above the valleys runs the Treadline: a worn strip of highland, and under it, the deep
+   fields."
+2. "Ironward came for the oil and the gas. Their old wells are running dry, and the deep fields are
+   all they have left."
+3. "Facet came with the wind and the sun. Their turbines turn on every ridge, and the grid lives on
+   them."
+4. "Now the turbines stand still, the drills come closer, and neither side will turn back."
+5. "Oil and gas against wind and sun. Choose your side."
+
+The captions are the same text, as `tr()` keys (`intro.line.1` to `.5`), timed against the
+narration in `data/intro/intro.tres`.
+
+### Voice Design brief (ElevenLabs Voice Design; never the Voice Library, a clone or a sound-alike)
+- **Prompt (for Voice Design):** "A calm, low, middle-aged narrator with a neutral English accent
+  that does not place him in any country or region. Measured documentary pace, warm but serious, a
+  little gravel in the voice, very clear diction. Understated, not a movie-trailer voice. Studio
+  quality, no background noise."
+- **Rules:** no accent of a real region, no actor, no imitation of a real person or of any game's
+  narrator. The prompt names no person, game, film or studio. Michael hears the 3 Voice Design
+  previews and picks one; then he hears every line before merge (ADR 0057 §4 rules, via
+  `tools/voicegen/`, never in CI).
+- **The narrator is not a commander.** Ada Ferrow and Teo Saarel stay text (ADR 0056 §15).
 
 ## 4. Rows
 Each row is one PR of under about 400 lines of production code (tests and fixtures do not count),
@@ -369,58 +388,44 @@ with tests. "Michael sees" is what the lead shows him before the merge.
 
 | Row | What | Owner | Depends on | Size | Michael sees before merge |
 | --- | --- | --- | --- | --- | --- |
-| C0 | ADR 0058 "Splash, story intro and promo video": Michael's answers; amends ADR 0043 §1 and §2 (the splash), §4 (back in the story) and ADR 0052 §3 if the key art becomes the menu backdrop; a CLAUDE.md Legal line for captured PNGs if question 4 is A | architect | Michael's answers | docs | The ADR's "In short" |
-| SP1 | Splash key art: three Figma AI variants on a square 2,048 px source composed for the safe square, both sides, no text. Michael picks one; it is screened, gets CREDITS rows, and is exported as `boot_splash.png` (1,280 px), the scene's WebP copy, an optional foreground layer and, if question 2b is yes, the menu backdrops | art-director | C0 | ~50 + PNGs | The three variants, then the chosen one under the crop check at the six sizes |
-| SP2 | IntroPlayer v2: Cover layout identical to the boot splash's; title, bar and wordmark in the safe square; the progress-driven tank on the bar, the drift and flicker; static with reduced effects; open-out into the menu. Headless tests: the first frame matches the boot PNG's Cover maths at the six sizes, the tank's place equals `progress()`, and it never ends before the loads | touch-ux-dev | SP1 | ~300 | The splash on the web preview and the internal-testing build, both orientations |
-| SP3 | `project.godot` (`boot_splash/stretch_mode` 4, the new image), the Android 12 system-splash background colour, the web shell's loading picture, a `splash_first_frame_ms` line beside `boot_ms` on the phone card; the old icon-layer intro art retires unless B is chosen | release-engineer | SP2 | ~100 | The first frame on the Pixel 9a and the low-end phone, with the phone card's numbers |
+| C0 | ADR 0058 (this branch): Michael's decisions; amends ADR 0057 (narrator, ElevenLabs Image & Video), ADR 0043 §1, §2 and §4, ADR 0052 §3 (the key art becomes the backdrop); the CLAUDE.md Legal sentence | lead (architect) | decisions | docs | The ADR's "In short" |
+| SP1 | Splash key art: three Figma AI variants on a square source composed for the safe square, both sides, no text. Michael picks one; it is screened and gets CREDITS rows, and it is exported as `boot_splash.png` (1,280 px), the scene's WebP copy, an optional foreground layer and the menu backdrops (wide and tall) | art-director | C0 | ~50 + PNGs | The three variants, then the chosen one under the crop check at the six sizes |
+| SP2 | IntroPlayer v2: Cover layout identical to the boot splash's; title, plain bar and wordmark in the safe square; the 2 % drift and the flare flicker; still with reduced effects; the open-out into the menu over the same picture. Headless tests: the first frame matches the boot PNG's Cover maths at the six sizes, the bar's fill equals `progress()`, and it never ends before the loads | touch-ux-dev | SP1 | ~300 | The splash on the web preview and the internal-testing build, both orientations |
+| SP3 | `project.godot` (`boot_splash/stretch_mode` 4, the new image), the Android 12 system-splash background colour, the web shell's loading picture, a `splash_first_frame_ms` line beside `boot_ms` on the phone card; the icon-layer intro art retires | release-engineer | SP2 | ~100 | The first frame on the Pixel 9a and the low-end phone, with the phone card's numbers |
 | C1 | Capture director core, `tools/capture/` (from the proof tool): the scenario, seats, SYNC, reveal, HUD off, camera keyframes, still mode (`--out`), the `--shape` switch; a headless test of the script loader | gameplay-dev | C0 | ~300 | Nothing (a tool) |
-| I1 | `StoryScreen` (`game/ui/story/`), a `MenuScreen` with 4 panels from `data/story/story.tres` (picture paths, title and text keys, side accent), tap and back, Skip, dots, the pan and cross-fade with reduced-effects cuts, layout at the six sizes; fixture pictures in tests | touch-ux-dev | C0 (parallel to C1) | ~350 | Nothing yet (it ships with I2's pictures) |
-| I2 | The 8 panel pictures (4 x 16:9 and 9:16) captured by C1 from story scripts, imported as lossy WebP, in `assets/art/story/`, with CREDITS rows and `scripts/gen-story.sh` | art-director | C1 | ~150 + PNGs | The 8 pictures and the panel texts |
-| I3 | First launch and replay: the `story_seen` save flag, `MenuFlow` pushes the story over the ready main menu on first launch, "Story" in Settings (and in the Missions header when it exists), panel 4's side buttons, the `HOW_TO_PLAY.md` entry | touch-ux-dev | I1, I2 | ~150 | The first launch on the web preview, both orientations |
+| I1 | The intro's five start stills at 1920x1080 from C1 (story scripts in `tools/capture/demos/intro/`), committed under `assets/art/intro_src/` (not exported) | art-director | C1 | ~50 + PNGs | The five stills |
+| I2 | The five AI clips: ElevenLabs Image & Video, image-to-video from I1's stills, no sound; `tools/videogen/` if the API is used (Pro plan) or the web UI by Michael (Creator); provenance and CREDITS rows; resemblance screen. Figma AI fallback per shot | lead + art-director | I1, the open checks | data + clips | Every clip, before it is kept |
+| I3 | The narrator: the Voice Design voice and the five lines through `tools/voicegen/` (ADR 0057 §7), CREDITS rows | lead | the line text approved | data + audio | The 3 voice previews, then every line |
+| I4 | The edit: `scripts/make-intro.sh` (ffmpeg: join the clips, encode Theora 1280x720 with no audio, encode the narration and music as Ogg), `data/intro/intro.tres` (caption keys and times), size report | release-engineer | I2, I3 | ~150 | The cut as an MP4 preview, with the size |
+| I5 | `IntroMovie` screen (`game/ui/intro/`): VideoStreamPlayer, captions, Skip, back, letterbox in portrait, the end card drawn by the game, the still version with reduced effects; the `intro_seen` flag, first-launch push over the ready menu, the Intro entry in Settings and Missions; the `HOW_TO_PLAY.md` entry; checked on web and the gate phone | touch-ux-dev | I4 | ~350 | The first launch on the web preview and the phone, both orientations |
 | V1 | Demo scripts: Commands at ticks, cards and camera keys in `.tres`; the golden-hash test (headless, no render) | gameplay-dev | C1 | ~300 | Nothing (a tool) |
 | V2 | `scripts/capture-video.sh` (xvfb, Movie Maker, fixed fps, shape), `scripts/make-video.sh` (ffmpeg join, music mix, loudness, encodes) and `video.yml` (manual, artifact) | release-engineer | C1 (parallel to V1) | ~250 | A 10-second test render |
 | V3 | Card scene: title, tagline, end card, captions; brand unmodified | art-director | C1 (parallel) | ~200 | The cards as stills |
-| V4 | The cuts: the promo script (45 s, 16:9) and three shorts (9:16) as demo data; rendered by `video.yml` | art-director + ai-dev (staging the match) | V1, V2, V3 | ~150 data | The 4 MP4s from the workflow's artifact |
-| V5 | `docs/store/video.md` (each video's script, commit and URL; the YouTube settings) and the Play checklist update; Michael uploads to YouTube and pastes the URL into Play | lead + Michael | V4 | docs | The upload itself |
+| V4 | The cuts: the promo script (45 s, 16:9) and three shorts (9:16) as demo data, plus the AI shots (made like I2, about 10 s per promo and 3 to 5 s per short, under the policy guard); rendered by `video.yml` | art-director + ai-dev (staging the match) | V1, V2, V3, the open checks | ~150 data | Every AI shot, then the 4 MP4s |
+| V5 | `docs/store/video.md` (each video's script, commit, AI shots and URL; the YouTube settings) and the Play checklist update with the quoted policy; Michael uploads to YouTube and pastes the URL into Play | lead + Michael | V4 | docs | The upload itself |
 
-Lanes that can run in parallel once C0 is merged: SP1, C1 and I1. SP2 follows SP1, and SP3 follows
-SP2; the splash rows touch only `game/view/intro/`, `project.godot` and assets, so they run beside
-the story and video rows. After C1: I2, V1, V2 and V3 together.
-Then I3 and V4 together, then V5. I1 and I3 touch the menu stack, and I3 and V1 do not overlap, so
-one read-only interaction review covers I1 and I3 (CLAUDE.md's token budget).
+Order: C0 first. Then SP1, C1 and I3 (once the text is approved) run in parallel. SP2 follows SP1,
+SP3 follows SP2. After C1: I1, V1, V2 and V3 together. I2 and V4's AI shots wait for the open checks.
+I5 and the menu backdrop change of SP2 both touch the menu, so one read-only interaction review
+covers them (CLAUDE.md's token budget).
 
-ROADMAP: no box today. C0 adds two acceptance criteria to Phase 7 (store): "story intro on first
-launch, skippable, with a replay" and "Play promo video linked".
+ROADMAP: no box today. C0 adds three acceptance criteria to Phase 7 (store): "new splash with key
+art and a real loading bar", "intro on first launch, skippable, with a replay" and "Play promo video
+linked".
 
-## 5. Questions for Michael
-1. **Which splash?** A (a full-size still picture with a loading bar), B (a short in-engine animation
-   on a plain background) or C (the picture with light motion: a slow drift, a flickering flare, and
-   a tank that drives along the loading bar exactly as far as loading has come). **Recommended: C.**
-   It gives both the full-size picture and the animation that fits the bar, never adds a wait, and
-   costs about 1 MB. A real video file (Theora) is not recommended: it cannot follow the real
-   loading, and decoding it slows the loading down on weak phones and on the web.
-2. **The splash picture:**
-   - (a) Where does it come from? **Recommended:** a new picture made with Figma's own AI (ADR 0051),
-     with both sides and the Treadline between them, composed so it crops safely on every phone. It
-     is screened against other games, and you pick from three variants. The alternative is a render
-     of our own game or of our own 3D models.
-   - (b) Should the same picture also become the main menu's backdrop? **Recommended: yes.** The
-     splash then opens into the menu without a jump, and the game has one look from the first
-     second.
-3. **The story intro:** **Recommended:** B, four story panels the player taps through, shown on the
-   first launch only, over the ready main menu, with Skip. "Story" in Settings and in the Missions
-   screen shows it again. The alternatives are A (an animated sequence in the engine; it can come
-   later as an extra) and C (a live battle behind the menu).
-4. **Where do the story panels' pictures come from?** **Recommended:** captured from our own game by
-   a tool in the repo, as PNG, so the intro and the store show the game the player gets. That is a
-   new kind of asset and needs a line in CLAUDE.md's Legal section. The alternative is Figma AI
-   paintings (already allowed, each one screened).
-5. **Narration?** **Recommended: no voice, captions only.** A narrator would need an amendment to
-   ADR 0057 (AI voices for unit acknowledgements only) and your ear on every line.
-6. **The videos:** **Recommended:**
-   - a 45 s promo of real gameplay only, opening with the AppCode ApS wordmark unmodified and ending
-     with both emblems, TREADLINE and the tagline;
-   - our own battle music, and no "free", price or rank claims;
-   - three 15 to 20 s vertical shorts;
-   - published as a public video on an AppCode ApS YouTube channel, with ads turned off on the
-     video. You upload it (we never hold YouTube access) and paste the link into Play Console.
+## 5. Open checks (before any AI generation)
+1. **ElevenLabs video through the API needs the Pro plan.** `GET /v1/flows/video` answers HTTP 402
+   "This endpoint requires a Pro plan or above" on Michael's Creator plan (checked 2026-11-29; the
+   subscription is active, tier `creator`). The API also shows no cost before a generation; the web
+   UI does. Michael chooses: upgrade to Pro (we generate through `tools/videogen/`), or make the
+   clips himself in the web UI with our stills and prompts (we commit them with their provenance).
+2. **Google's Veo terms.** ElevenLabs' ElevenCreative Terms §1.3 say a model provider's own terms
+   "apply to your use". Google's pages for Veo could not be read from this session (see V5's
+   checklist). Until they are quoted in ADR 0058, the Veo models are not used (the lead's rule:
+   unclear rights, no model). Kling is not in the API (`model_id` has no Kling entry) and, per
+   ElevenLabs' docs, not available in the United States.
+3. **Google Play's preview-video policy**, quoted in ADR 0058 before V4's AI shots are made.
+4. **ElevenLabs' licence to our content.** Terms §4(d) give ElevenLabs a perpetual, irrevocable,
+   sub-licensable licence to Content (Input and Output) "to improve the Services". Uploading our own
+   game stills (© AppCode ApS) as start frames falls under it. This is the same clause the unit
+   voices already live under; Michael should know it before the first upload.

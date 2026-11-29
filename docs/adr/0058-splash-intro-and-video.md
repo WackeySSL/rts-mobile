@@ -1,0 +1,260 @@
+# ADR 0058: Splash, intro and video (AI video and a narrator from ElevenLabs)
+
+**In short, for Michael:**
+- **The splash** becomes a full-size picture made with Figma's AI, with both sides and the
+  Treadline between them. It drifts slowly while a normal loading bar fills, with no tank. The same
+  picture is the main menu's backdrop, so the splash flows straight into the menu.
+- **The intro** is a short film of about 35 s on the first launch. Its shots are made by ElevenLabs
+  Image & Video from our own game pictures. A narrator reads five short lines, the captions show the
+  same text, and the game draws the title at the end. You can skip it, and watch it again from
+  Settings.
+- **The store video** is mostly real gameplay, with a few short cinematic AI shots.
+- **Every AI clip and every narrator line** is checked against other games and films, gets its own
+  row in `assets/CREDITS.md` marked AI-made, and is heard or seen by you before it is kept.
+- **Not used yet:**
+  - No AI video model is used until Google's terms for it are read and quoted here.
+  - ElevenLabs' video API needs the Pro plan; on your Creator plan the clips are made in the web
+    app.
+
+Status: **accepted, 2026-11-29**. Michael's decisions (relayed by the lead at about 19:10Z, 19:20Z
+and 19:30Z) are below. §8 lists the checks that must pass before the first AI generation. Written
+by lane s17 on branch `claude/s17-intro-video-plan` (base `main` at 8a824744). Plan:
+`docs/plans/2026-11-29-intro-and-video.md` (rows C0, SP1-SP3, C1, I1-I5, V1-V5).
+
+Amends by dated notes (the accepted texts stay):
+- **ADR 0057 §1 (scope: unit acknowledgements only).** ElevenLabs may also make (i) a narrator voice
+  for the intro and (ii) Image & Video output for the intro and the promo videos, under §4 to §6
+  here.
+- **ADR 0043 §1 and §2 (the splash and the intro).** The boot splash becomes the key art under the
+  Cover stretch. IntroPlayer shows the same picture with a drift, a flare flicker and a plain bar,
+  and the icon-layer tank intro retires (§2 here). **§4 (back):** a row for the intro film (back
+  skips it).
+- **ADR 0052 §3 (the menu backdrop).** The splash key art becomes the menu backdrop (§2 here).
+- **ADR 0051 (Figma AI art)** is the pattern and is not changed. The key art is made under it.
+- **ADR 0056 §15 (missions: text only)** is not changed. The narrator is not a commander.
+- **CLAUDE.md, Legal:** a new sentence (this PR).
+
+## Michael's decisions (2026-11-29)
+1. **Splash: C, the hybrid, with a normal loading bar and no tank.** "C: Hybrid, men loading bare
+   skal være en normal loading bar, ingen tank" (C, hybrid, but the loading bar must be a normal
+   loading bar, no tank).
+2. **Splash picture:** a new Figma AI key art, with three variants to pick from. The same picture
+   becomes the main menu backdrop.
+3. **Intro: A, an animated sequence**, made with ElevenLabs Image & Video ("Ja, prøv
+   ElevenLabs-video", yes, try ElevenLabs video). Figma AI is the fallback. It plays on the first
+   launch only, with Skip, and can be replayed.
+4. **A narrator voice**, with captions.
+5. **Promo:** one 45 s promo and three vertical shorts. "Reklamevideo må godt være en blanding af
+   spillet og noget mere virkeligt" (the promo video may mix the game with something more real).
+   Mostly real gameplay, clearly cinematic AI shots, nothing misrepresented. Our own music and the
+   wordmark unmodified. Michael uploads them to YouTube himself.
+
+## Context
+- ADR 0043 gives the boot: Godot's static boot splash (one PNG), then IntroPlayer, which animates
+  while the menu loads (at least 0.6 s, at most 3 s) and opens out into the menu. On Android 12+,
+  the system splash (the launcher icon) comes first.
+- Godot 4.7.2's `application/boot_splash/stretch_mode` offers "Disabled, Keep, Keep Width, Keep
+  Height, Cover, Ignore", and the image must be `*.png`. Both were read from the engine's project
+  settings on 2026-11-29.
+- ADR 0057 allows ElevenLabs only for unit acknowledgements, with a paid plan, premade or Voice
+  Design voices, original screened lines, AI-made CREDITS rows, and Michael's ear on every line. The
+  key lives only in the environment's network secrets.
+- **The account** (checked 2026-11-29 through `GET /v1/user/subscription`; the key was never read
+  or printed): tier `creator`, status `active`.
+- **ElevenLabs' API for Image & Video** (`https://api.elevenlabs.io/openapi.json`, 2026-11-29):
+  - `POST /v1/flows/video`, "Start a video generation with the selected model". Its `model_id` is
+    one of `veo-3.1-generate-001`, `veo-3.1-fast-generate-001`, the `bytedance-seedance-v2*` models
+    and `creatify-aurora*`. There is no Kling model.
+  - A Veo request takes `prompt`, `negative_prompt`, `seed`, `duration_secs` (4, 6 or 8),
+    `aspect_ratio` (16:9 or 9:16), `resolution` (720p, 1080p or 4K), `generate_audio` and
+    `start_frame` (an image as the first frame, inline base64 up to 25 MB, or an uploaded asset).
+  - The result comes back by polling `GET /v1/flows/video/{generation_id}`; a completed generation
+    gives a signed `content_url` that expires "about an hour" later.
+  - On this account, `GET /v1/flows/video` answers **HTTP 402**: "This endpoint requires a Pro plan
+    or above." ElevenLabs' pricing FAQ says the same: "API use needs Pro or above."
+  - The API has no cost estimate. The pricing FAQ: "Cost varies by model, resolution, and length
+    and is shown before you generate", which is in the web app.
+
+## ElevenLabs' terms, quoted (fetched 2026-11-29)
+From https://elevenlabs.io/terms-of-use ("ElevenLabs Terms of Service (Non-EEA)", last updated
+09 October 2026):
+- §1(c): "if you access or use our Services through a paid subscription plan (such a user, a “Paid
+  User”), you may use the Services for commercial purposes", "but in either case, your access and
+  use of the Services and any Output must still comply with the Prohibited Use Policy."
+- §4(c)(ii): "Except as expressly set forth herein, as between you and ElevenLabs, you retain all
+  rights in and to your Output."
+- §4(d): "You hereby grant to ElevenLabs a license to use, reproduce, modify, adapt, publish,
+  translate, create derivative works from," ... "to improve the Services, and to develop new
+  services and products." The licence is "perpetual and irrevocable (which means this license
+  cannot be withdrawn)," and "sub-licensable, through multiple tiers".
+- §10: "Two different parties may receive the same or similar Output after submitting their
+  respective Inputs."
+
+From https://elevenlabs.io/creative-terms ("ElevenCreative Terms", last updated 09 October 2026):
+- §1.3: "Certain ElevenCreative offerings, including Studio and Image & Video, are powered in whole
+  or in part by third-party AI model providers".
+- §1.3: "Where an AI Model Provider publishes its own terms or policies for its models or the
+  resulting Output", "they apply to your use, and you are responsible for reviewing and complying
+  with them."
+- §1.3: "ElevenLabs’ indemnity for third-party intellectual property infringement does not extend
+  to" "any AI Model Provider or its models, to Output generated using them".
+- §3: "Rights in Output remain subject to the Underlying ElevenLabs Agreement" and "any applicable
+  plan, Exhibit, or component or model terms under that agreement."
+
+From https://elevenlabs.io/pricing and the Image & Video docs:
+- "Image & Video is included from Starter upward and uses shared credits."
+- "Video generation requires a paid plan."
+- "Kling 3.0 is not available in the United States."
+- "For API requests, ByteDance models are disabled by default and require explicit approval before
+  use."
+
+**Not found** on the pages read: any watermark statement for Image & Video output, and any
+provider's own terms (Veo, Kling, Seedance). The EEA/UK version of the terms
+(https://elevenlabs.io/terms-of-use-eu), which may apply to a Danish company, was not read.
+
+**What this means:**
+- Commercial use is allowed on the paid plan.
+- The output is ours as between us and ElevenLabs, with no copyright claimed by AppCode ApS.
+- **Each model's provider terms apply on top**, and ElevenLabs does not indemnify provider output.
+  So a model is used only once its provider's output terms are quoted here (§8).
+- ElevenLabs holds a broad licence to what we upload and generate. That includes our own game
+  stills used as start frames.
+
+## Decision
+### 1. Scope
+ElevenLabs may make, under ADR 0057 and the rules below:
+- unit acknowledgements (ADR 0057, unchanged);
+- **the intro narrator:** one Voice Design voice and its lines;
+- **Image & Video output for the intro:** about five clips of 6 to 8 s, image-to-video from our own
+  game stills;
+- **Image & Video output for the promo and the shorts:** short cinematic shots under §6.
+Nothing else is generated by ElevenLabs: no music, no sound effects, no commander voices, no
+in-match video.
+
+### 2. The splash (amends ADR 0043 §1 and §2, ADR 0052 §3)
+- **Key art:**
+  - a Figma AI picture (ADR 0051 rules) on a square source, with both sides and the Treadline
+    between them, composed so the subject, the title, the bar and the wordmark sit in the centre
+    square every phone aspect keeps under Cover;
+  - Michael picks one of three variants;
+  - it is the boot splash (`boot_splash.png`, 1,280 px, `stretch_mode` 4 Cover) and the main menu's
+    backdrop.
+- **IntroPlayer:**
+  - It shows the same picture with the same Cover maths, so the first frame equals the boot splash.
+  - It adds a drift of about 2 % over the load, a flare flicker, and a **plain loading bar** that
+    fills with `progress()`.
+  - It ends with the open-out into the menu over the same picture.
+  - Timing, skip and `min_ms`/`max_ms` stay as in ADR 0043.
+  - With Reduced effects, nothing moves.
+- **The icon-layer tank intro retires.** The icon itself stays as the launcher icon.
+
+### 3. The intro film
+- About five shots, each image-to-video from one of our own 1920x1080 game stills. The prompt
+  describes **motion only** and asks the model to keep the image's style, colours and camera.
+- No sound from the model (`generate_audio` off).
+- No text in any AI output: the title, the captions and the emblems are drawn by the game.
+- It plays on the first launch, over the ready main menu, and never before it.
+  - Skip and back skip it.
+  - The `intro_seen` flag records it.
+  - An Intro entry in Settings (and in the Missions header) replays it.
+  - With Reduced effects, the Intro entry offers a still version.
+- It ships as Theora `.ogv` (1280x720, with no audio track). The narration and the music are
+  separate streams on the `Voice` and `Music` buses. The size is reported in row I4.
+- **Fallback:** a shot that does not look good after two tries is made from a Figma AI still with a
+  slow pan in the engine.
+
+### 4. Safeguards for every ElevenLabs Image & Video file and every narrator line
+- **A paid plan.** The plan guard checks `tier` and `status` before any generation, as
+  `gen-voices` does.
+- **Prompts:**
+  - original, describing motion and scenery only;
+  - **no prompt names another game, studio, film, faction, unit, brand, real person or real
+    place**;
+  - a negative prompt excludes text, logos and faces.
+- **Inputs:** only our own files: game stills, our models' renders, or approved Figma AI pictures.
+- **Screening:** every clip and every line is screened against other games and films (C&C, Red
+  Alert and other RTS games first) before it is kept, by the art-director for pictures and by the
+  lead for lines. A clip with a resemblance is discarded, not edited.
+- **Michael approves every clip and every narrator line** before it is committed.
+- **CREDITS:** one `assets/CREDITS.md` row per file, giving:
+  - the service and model (for example "ElevenLabs Image & Video, Veo 3.1");
+  - the prompt and negative prompt, the input image path, the seed, the duration and resolution;
+  - the date and the credits used;
+  - the hand edits (cut, trim, encode);
+  - the screening note;
+  - the marking **"AI-made with ElevenLabs (paid plan, commercial licence), no copyright claimed by
+    AppCode ApS"**.
+  Such files are outside ADR 0046's "all rights reserved", as in ADR 0051 and ADR 0057.
+- **Promo and shorts files** are not committed; their rows go in `docs/store/video.md`.
+- **Transparency:** the Licences screen says the intro's video and narration and the unit voices
+  are AI-generated.
+- **Secrets:** the key stays in the environment's network secrets. `tools/videogen/` never runs in
+  CI and never prints the key, as `tools/voicegen/` (ADR 0057 §8).
+
+### 5. The narrator
+- One voice made with ElevenLabs Voice Design from a text description: a neutral English accent
+  that places it in no region, calm and measured, not a trailer voice.
+- Never a Voice Library voice, a clone, or a sound-alike of an actor, a real person or a game's
+  narrator.
+- Michael picks from the Voice Design previews.
+- Five lines (the plan's section 3), approved as text before any generation, then heard one by one.
+- The captions are the same text, through `tr()`.
+
+### 6. The promo and the shorts: the Play policy guard
+- **At least about 70 %** of each video's runtime is real gameplay captured from the game (or
+  game-drawn cards). AI shots are an opener and short transitions only.
+- **No AI shot shows a feature, unit, building or scene that is not in the game.**
+- The AI shots look clearly cinematic, never like gameplay.
+- **Google Play's own text is quoted here before the first AI shot is made** (§8). If the text is
+  stricter than this guard, the text wins and the lead is told.
+
+### 7. CLAUDE.md
+A new Legal sentence, after the ElevenLabs voice bullet:
+"ElevenLabs Image & Video output (intro clips, promo shots) and an ElevenLabs Voice Design narrator
+for the intro may ship under ADR 0058:
+- the same safeguards as the voice lines (paid plan, our own inputs only, no prompt naming a game,
+  studio, film, faction, unit or brand, screening, Michael approves every clip and line, a CREDITS
+  row per file marked AI-made with no copyright claimed);
+- a model is used only once its provider's output terms are quoted in ADR 0058;
+- promo videos stay mostly real gameplay."
+
+### 8. Checks before the first AI generation (open on 2026-11-29)
+1. **Google's Veo output terms** (ai.google.dev, policies.google.com, docs.cloud.google.com) are
+   quoted here. On 2026-11-29 the hosts were added to the environment, but this session's fetch
+   tool still could not resolve them, and a direct download was refused. Until then, Veo is not
+   used. Kling is not in the API and is not available in the United States (ElevenLabs' docs).
+   Seedance needs ElevenLabs' approval for API use.
+2. **Google Play's preview-video and metadata policy** (support.google.com) is quoted in §6 before
+   V4's AI shots are made.
+3. **The plan question:** Pro (API, `tools/videogen/`) or Creator (Michael makes the clips in the
+   web app from our stills and prompts, and sees the cost before each one).
+4. **Michael has seen ElevenLabs' §4(d) licence** to uploaded inputs, which covers our own game
+   stills.
+5. **The EEA/UK version of ElevenLabs' terms** is read, since AppCode ApS is Danish.
+
+## Consequences
+- **Size:**
+  - the splash adds about 1 MB (the key-art PNG);
+  - the intro adds about 7 to 9 MB at 720p (5 MB at 540p) to the APK and to the web download.
+  The intro is the biggest single asset of the game.
+- **Rights:**
+  - The game ships AI-generated video whose rights rest on ElevenLabs' and the model provider's
+    terms.
+  - There is no IP indemnity for provider output (Creative Terms §1.3), so screening matters more.
+- **Cost:** every generation spends shared credits. The cost is seen in the web app, or measured as
+  the credit count before and after when the API is used.
+- **Re-runs:** a rule change does not break the AI clips (they are files), but a unit's new look
+  makes a clip outdated. The intro's stills come from the capture tool, so new clips can be made from
+  new stills.
+
+## Alternatives considered
+- **Intro in the engine only** (a director over a live match): no AI, but heavy on the first launch,
+  with a match bake. Not chosen (Michael, decision 3).
+- **Tap-through story panels:** cheap and robust, but not chosen.
+- **Captions only, no narrator:** not chosen (decision 4).
+- **A Theora video for the splash:** it cannot follow the real load and costs CPU during loading.
+  Rejected in the plan's section 0.
+
+## Open points (for the lead)
+- The five checks of §8.
+- Whether the web preview ships the intro film, or the still version (row I5 measures).
