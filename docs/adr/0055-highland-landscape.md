@@ -570,6 +570,34 @@ them yet. `MapGen.VERSION` is 2.
   test. Michael's R2 answer (all four corners now) makes the presets' `ramp_corner_climbs` 15 in
   P693c, the s corner as class 2.
 
+### Implementation notes (P693c, 2026-11-29)
+The generator's wide and corner ramps (the amendment of 2026-11-29, R1 and R8); `MapGen.VERSION` 3.
+- **The draw at a site:** corner or straight (`ramp_corner_percent`), then narrow or wide, then the
+  width. The kind is drawn only when both kinds exist in the best class; a corner of a better class
+  than any straight (or a straight of a better class) is taken without a draw, so the realised corner
+  share sits below the percent.
+- **Corners** are depth 2, each arm drawn from `ramp_corner_arm_min` to `ramp_corner_arm_max`; the
+  longer arm shrinks a cell at a time until the frame fits (down to the minimum), and the log's width
+  is the longer arm. n, e, w and s are classes 0, 1, 1 and 2 (`ramp_corner_climbs` 15 in all three
+  presets and the `MapGenPresetDef` default); s is taken only when no class-0 or class-1 site fits.
+  Under half-turn symmetry an n corner's mirror is an s corner, so s shapes appear in mirrors although
+  s is gated by bit 8. The corner frame includes the diagonal cell (D+1, D+1) behind the top cell as
+  HIGH, and that cell is kept.
+- **Straightening** is bounded by `ramp_fix` (default 8, `problems()` checks 0..24), deterministic
+  and charged to the visit budget. R8's risk 2 named corners only; wide straight ramps straighten too
+  (without it the wide shares were 19 / 5 / 3 % against 51 / 25 / 10 %). A narrow-band site still
+  needs a cost-0 frame. A CUT onto a kept cell returns -1 in `_cost`. Small HIGH leftovers from
+  straightening are cleaned by `unpinch` and the flatten pass.
+- **Symmetry:** corners on the axis are refused, as straight ramps were (a frame must be disjoint from
+  its mirror).
+- **`SCAN_COST` 40** visits per plateau cell and scan is a charge estimate (frames of about 40 cells),
+  not a counted visit; the measured maximum is under 270k of the 3M budget.
+- **Measured shares** (36 maps a type, sizes 48/56/64): corners 36 / 24 / 11 % against 40 / 25 / 15;
+  wide of straight 51 / 25 / 10 % against 70 / 45 / 20; class 0/1/2 121/19/7, 146/13/2, 105/32/1.
+  The tests hold corners within 10 points and wide within 25. Wide stays under target because a
+  w-wide ramp needs a straight run of w + 2 cells; a tuning point for the generator, R8's numbers
+  unchanged.
+
 ### Implementation notes (P684, 2026-11-29)
 - **The AI's frame.** `PlayerView.map_symmetry` is the World's. `AiMemory.mirror` takes it: the
   point mirror on a half turn map, (column, row) to (row, column) on a transpose map (a map that is
