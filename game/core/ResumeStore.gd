@@ -81,8 +81,8 @@ static func has_file() -> bool:
 ## Writes the file for `runner`'s running match, after the AI and the tick job are idle
 ## (`wait_idle`, at most `PAUSE_WAIT_MSEC` for each). Nothing is written, and an existing file
 ## stays, when the runner or the setup is null or has no match (ERR_UNCONFIGURED) or a job does not
-## finish (ERR_TIMEOUT). A match that has ended, a lesson or a mission is not resumable: the file is deleted
-## and ERR_UNAVAILABLE comes back.
+## finish (ERR_TIMEOUT). A match that has ended, a lesson or a mission is not resumable: the file
+## is deleted and ERR_UNAVAILABLE comes back.
 static func write_from(runner: MatchRunner, setup: MatchSetup) -> Error:
 	if runner == null or setup == null:
 		return ERR_UNCONFIGURED
@@ -195,8 +195,8 @@ static func seal(header_text: PackedByteArray, body: PackedByteArray) -> PackedB
 
 ## The valid file's content, or null. Any refusal (a cut or damaged file, another format, another
 ## build, a defs_hash other than `defs_hash` when that is not `ANY_DEFS_HASH`, a malformed setup or
-## log, a log that is not the setup's match, a lesson or a mission) deletes the file and its pointer and logs
-## one warning line. Null without a deletion when there is no file.
+## log, a log that is not the setup's match, a lesson or a mission) deletes the file and its
+## pointer and logs one warning line. Null without a deletion when there is no file.
 static func read(defs_hash: int = ANY_DEFS_HASH) -> ResumeData:
 	if not FileAccess.file_exists(path()):
 		return null
