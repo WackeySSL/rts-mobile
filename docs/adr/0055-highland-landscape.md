@@ -1499,3 +1499,29 @@ no World golden.
   inside the 37 patterns, under the same connectivity guard, as a design job of its own. P698 does
   not turn generated skirmishes on until that row lands, or until Michael accepts the fallbacks at
   his phone check.
+
+### Rock pockets (follow-up b, 2026-11-29)
+Design of the row that grows each pocket rock cell left outside the 37 patterns into a blob
+inside them. `MapGen.VERSION` 7.
+
+- **Where rock may grow.** A cell of a 2 x 2 block that holds a bad rock cell, and only if it is
+  low (`LOW`), dry, plain grass or woods (a house, ore, a bridge or ford, a ramp cell or a cell of
+  a ramp frame or beside one, and any cell within 2 of a start or of an ore cell are never covered;
+  the 2 keeps the start's build square and ore's ring 1 behind raised ground clear). Woods may be
+  covered: they are scatter, a rock outcrop standing in a copse reads fine; houses are the hamlets'
+  and stay. Rock never grows onto raised ground, so no cliff changes.
+- **Shape and order.** A 2 x 2 block is the smallest blob all of whose cells are exact (four outer
+  corners). For each bad rock cell, in ascending index over the canonical half, its four 2 x 2
+  blocks are tried in a fixed order; the first that is legal and leaves fewer cells outside the 37
+  patterns in the windows of its cells is taken, each cell written with its partner. No
+  `DetRandom` draw. Water still wins where it can: the water rule of P694c runs first.
+- **The guard.** Covering a cell must keep the cell's walkable 4-neighbours one piece in its ring,
+  for foot and for tracked, on the walk grids of `MapCheck` (so no walkable cell loses its way to
+  the starts, and a cell no start reaches is never made walkable). Nothing is ever reverted to
+  walkable ground.
+- **Stop rule.** Sweeps of the bad-cell list stop when a sweep changes nothing, after
+  `grow_sweeps` sweeps, or when `grow_cells_max` cells have been added (both in `outline.tres`). A
+  cell still outside the 37 patterns stays rock and is a miss.
+- **Cost bound, charged before the work.** The grid once, then per sweep one visit per listed cell
+  times `grow_tries` (the four blocks), at most `grow_sweeps x grow_tries x (canonical rock cells)`;
+  each visit reads a few dozen cells (a constant factor, as for the pass).
