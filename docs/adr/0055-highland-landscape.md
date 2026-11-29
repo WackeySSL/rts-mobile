@@ -554,6 +554,34 @@ Settled while building the sim data; the sections above stand, these make them e
   order break ties by sector index, a half turn frame, so the search and scout routes of the two
   seats are not exact mirrors either. None of them changes a building's place.
 
+### Implementation notes (P681b, 2026-11-29)
+The sim side of the wider and corner ramps (the amendment of 2026-11-29, R1 and R3); `derive`,
+`World.height` and pathfinding are unchanged, so no golden moves (only `defs_hash`, with the new
+rule int).
+- **The ramp list.** `MapRelief.RAMP_STRIDE` is 7: column, row, width, height, `dir`, `shape` and
+  `depth`. `shape` is `SHAPE_NONE` 0, `SHAPE_STRAIGHT` 1 (a filled rectangle) or `SHAPE_CORNER` 2
+  (its box minus exactly one corner rectangle, the notch). A straight ramp's `depth` is its length;
+  a corner's is the thickness of its two bands, or 0 when they differ (a reader takes 0 as "no
+  valid corner"). A corner's `dir` (`CORNER_NW` 4 to `CORNER_SW` 7) is set only when the notch is
+  all `HIGH` and the cells beyond the two outer sides and the outer diagonal are inside the map and
+  `LOW`; otherwise `DIR_NONE`. `Relief.ramp_at` counts straight ramps only, so a corner draws flat
+  until P685b.
+- **Rules.** `ramp_width_max` is 8 (R1's recommended answer; 6 is a one-line data change) and the
+  new `ramp_corner_depth_min` is 2. A corner is `ramp_corner_depth_min` to `ramp_length_max` deep
+  and each arm `maxi(ramp_width_min, depth + 1)` to `ramp_width_max` long. The `depth + 1` side
+  never binds (an arm is the depth plus the notch); only a raised `ramp_width_min` does.
+- **Blocked ground** is checked on the RAMP cells only: a corner's notch is plateau, so a house on
+  a notch cell does not refuse the ramp. Straight ramps are unchanged (every box cell is RAMP).
+- **The corner's top** is the notch cell diagonally next to the corner square's inner cell; it must
+  be `HIGH` after `derive` (not `CLIFF`) and walkable on foot.
+- **Messages.** A box minus one corner that fails a corner check (an uncut notch, unequal bands, a
+  bare 3-cell L) is a corner and gets a corner message, not "not a filled rectangle": "is a corner
+  that is not cut into a plateau", "is a corner whose two bands differ in depth", "is a corner N
+  deep, expected A to B", "has a corner arm N long, expected A to B". A concave or hook notch also
+  reports the plateau's "has no ramp", so a refusal can list more than one problem.
+- **Pins.** The new rule int moves the rule-field count to 55 and the World int-property count to
+  79; about seven test files pin them, and every later row that adds a rule int bumps them too.
+
 ## Consequences
 - High ground becomes a real tactic (sight, chokes at ramps), with no new number to balance at
   first.
