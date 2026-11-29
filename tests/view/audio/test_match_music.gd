@@ -177,23 +177,23 @@ func test_the_shipped_catalog_lists_the_twelve_tracks_and_skips_missing_files() 
 		assert_str(track.title).is_not_empty()
 		assert_int(track.bpm).is_between(90, 152)
 		assert_int(track.loop_start_ms).is_greater(0)
-		assert_bool(track.path.begins_with("res://assets/audio/music/game/")).is_true()
+		assert_bool(track.path.begins_with("res://assets/audio/music/match/")).is_true()
 		var listed: bool = catalog.find(track.id) != null
 		assert_bool(listed).is_equal(ResourceLoader.exists(track.path))
 	assert_array(ids).contains_exactly(
 		[
-			&"t01",
-			&"t02",
-			&"t03",
-			&"t04",
-			&"t05",
-			&"t06",
-			&"t07",
-			&"t08",
-			&"t09",
-			&"t10",
-			&"t11",
-			&"t12"
+			&"match_cold_derricks",
+			&"match_dust_line",
+			&"match_iron_march",
+			&"match_grid_down",
+			&"match_ridge_assault",
+			&"match_flare_stack",
+			&"match_breach_point",
+			&"match_overcharge",
+			&"match_turbine_pulse",
+			&"match_pumpjack_stomp",
+			&"match_low_pressure",
+			&"match_last_reserve"
 		]
 	)
 	var settings: AudioSettings = load("res://data/audio_settings.tres") as AudioSettings
