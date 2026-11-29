@@ -2,7 +2,8 @@ extends GdUnitTestSuite
 ## The sort of lifted objects (ADR 0055 section 9, plan P687): a brute force on a crafted relief
 ## that holds a plateau with an 8-wide straight ramp and a plateau with a corner ramp. A rig is
 ## drawn at its ground point minus its lift and sorts at its ground y plus its pad
-## (`Relief.pad_px`); a top piece of a high cell sorts at its row node, `(c + r + 1) * 16`.
+## (`Relief.pad_px`, 16 on a plateau since P687c); a top piece of a high cell sorts at its row
+## node, `(c + r + 1) * 16`.
 ## Pure arithmetic over `Relief`: the engine's sort is its y, which is all a test can see.
 
 const COLS: int = 32
@@ -13,8 +14,8 @@ const BODY_H: float = 40.0
 const LOW: int = MapRelief.LOW
 const HIGH: int = MapRelief.HIGH
 const RAMP: int = MapRelief.RAMP
-## The sort distance of one tile of depth in px, and the largest pad: pairs closer than the pad's
-## reach (in milli-tiles of x + y) may swap, as the pad moves a key by up to this much.
+## Pairs closer than twice this (in milli-tiles of x + y) may swap: the pad (16 px, one tile of
+## x + y depth) moves a key by up to that much. Pairs 1000 milli or more apart sort exactly.
 const PAD_REACH: int = 500
 
 
@@ -105,14 +106,13 @@ func test_every_overlapping_pair_of_rigs_sorts_by_depth() -> void:
 	assert_int(checked).is_greater(1000)
 
 
-## A rig on a plateau is drawn after the top of every cell its body overlaps, except in the back
-## corner of a cell: there the pad (8 px) is short of the half cell the key differs by, and the
-## cell's own top covers the rig's lowest px, never more than the pad (a gap noted in ADR 0055).
-## A rig in front of the cliff, two cells nearer, still sorts after the rig on top.
+## A rig on a plateau is drawn after the top of every cell its body overlaps, in the back corner
+## of its cell too: the pad (16 px) is the half cell the key can be short by (P687c), so no top of
+## its own level covers any of its feet (with the pad of 8, up to 8 px were, ADR 0055's P687 notes).
 func test_a_rig_on_a_plateau_sorts_after_the_tops_it_overlaps() -> void:
+	assert_int(Relief.SORT_PAD_PX).is_equal(16)
 	var field: ReliefField = _field()
 	var checked: int = 0
-	var covered: int = 0
 	for a: Vector3i in _samples(field):
 		if a.z != Relief.LIFT_PX:
 			continue
@@ -128,20 +128,18 @@ func test_a_rig_on_a_plateau_sorts_after_the_tops_it_overlaps() -> void:
 				if not _overlaps(box, top):
 					continue
 				checked += 1
-				if _key(a.x, a.y, a.z) > float((col + row + 1) * 16):
-					continue
-				covered += 1
-				var edge: float = (
-					top.y
-					- IsoProjection.HALF_H * (1.0 - absf(feet.x - top.x) / IsoProjection.HALF_W)
+				var after: bool = _key(a.x, a.y, a.z) > float((col + row + 1) * 16)
+				(
+					assert_bool(after)
+					. override_failure_message("%s is under the top of (%d, %d)" % [a, col, row])
+					. is_true()
 				)
-				assert_float(feet.y - edge).is_less_equal(float(Relief.SORT_PAD_PX))
 	assert_int(checked).is_greater(500)
-	assert_int(covered).is_less(checked / 2)
 
 
 ## A rig on a plateau sorts before a rig on the low ground in front of the cliff, one cell or more
-## nearer (the pad is under a cell), and after one behind it.
+## nearer (the pad is one cell of depth: a low rig exactly one cell nearer ties, and the two never
+## overlap, for the plateau rig is drawn 32 px up), and after one behind it.
 func test_a_rig_in_front_of_the_cliff_is_drawn_after_the_rig_on_top() -> void:
 	var field: ReliefField = _field()
 	var top: Vector3i = Vector3i(8250, 5250, field.lift_at(8250, 5250))

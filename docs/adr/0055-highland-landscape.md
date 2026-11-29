@@ -735,6 +735,53 @@ unchanged.
 - **Left to P687b:** collapse effects and craters on high ground (`BuildingCollapse` places them at
   the node's sort point), projectiles and effects, decal strips, and flyers (`AirLayer`).
 
+### Implementation notes (P687c, 2026-11-29)
+The pad of 16 (§9, split from P687). The ring stays as P687 left it, and the shadows wait for
+**P687d** (below).
+- **The selection marker's batch fix moves to the marker row.** Michael wants a new unit marker in
+  place of the selection ring (his idea: the buildings' brackets). Whichever marker he picks is
+  packed on `PAGE_SORTED` in its own row, so P687c packs no ring. Until then a lifted rig's ring
+  still draws from its own texture in the sort and breaks the batch, as the P687 notes say. A
+  measurement for the marker row: the ring (168 x 96) costs +1 row packed as a frame slot among the
+  sheets' frames, and 0 rows packed into the standard kit's band (468 rows either way, because it
+  fills a shelf the 136 px pieces leave). Its SVG is an imported texture that an export does not
+  ship raw, so a bake takes the texture's image, not the SVG text.
+- **Page fit at scale 1.0.** The cross-faction page's frames are 2756 rows (`planned_page`, the
+  committed sheets and the neutral one, the budget suite's `TODAY_CROSS`). With P689b's 768-row band
+  that is 3524, inside the 3584 budget. `tests/view/test_sorted_page_fit.gd` pins it. Nothing on
+  the page changed, and no atlas or golden hash moved.
+- **The pad.** `SORT_PAD_PX` is 16 (48 px in all on a plateau). The P687 bound of "8 px of feet under
+  its own cell's top" is gone: `test_lifted_sort` asserts that a plateau rig sorts after every top
+  it overlaps. Rig pairs at least 1000 milli of depth apart still sort exactly. A plateau rig and a
+  low rig exactly one cell nearer have equal keys, but they never overlap, because the plateau rig
+  is drawn 32 px up.
+- **The shadows (P687d's starting point).** A lifted rig's shadow is still drawn from
+  `PAGE_UNSORTED` inside the sort, so it breaks the sorted batch. A lifted building's shadow, a
+  child of its node, does too. Shadows have no frame boxes (`IsoSheetDef.has_boxes` excludes them),
+  so a sorted copy is trimmed to its alpha box. The 18 ground sheets have 240 shadow frames: 16
+  directions on vehicles, 8 on squads. Untrimmed, they take 1490 rows packed alone; trimmed, 985.
+  The cross-faction page with the shadows packed among its frames, plus a 768-row band. The
+  figures are a recount that puts today's frames at 2745 rows, against `planned_page`'s 2756, so
+  read them as about 11 rows low:
+
+  | Shadow factor | Directions | Frames | With the 768 band |
+  |---|---|---|---|
+  | none (frames today, recount) | - | 2745 | 3513 |
+  | 1.0 | 16 | 3659 | 4427 (over 4096) |
+  | 1.0 | 8 | 3205 | 3973 |
+  | 0.75 | 16 | 3252 | 4020 |
+  | 0.625 | 16 | 3109 | 3877 |
+  | 0.5 | 16 | 2988 | 3756 |
+  | 0.5 | 8 | 2881 | 3649 |
+
+  The mirror pages have about 1200 rows more room and fit in every row of the table.
+  **Recommendation:** relief maps only, part factor 0.5, all 16 directions (3756 rows, under ADR
+  0036 section 15's 3840 page-1 exception, over the 3584 budget). Shadows are soft, and a sprite is
+  sized by its texels as the damage patches are. **Fallbacks:** 0.5 with 8 directions (3649), or
+  one generic blob per size class (about +0 rows). This needs the budget exception, which is a
+  perf call: **P687d: lifted shadows on `PAGE_SORTED`, decided after P692 measures the draw calls
+  on the showcase.**
+
 ### Implementation notes (P681b, 2026-11-29)
 The sim side of the wider and corner ramps (the amendment of 2026-11-29, R1 and R3); `derive`,
 `World.height` and pathfinding are unchanged, so no golden moves (only `defs_hash`, with the new
