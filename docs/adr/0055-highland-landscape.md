@@ -696,6 +696,37 @@ maps, every golden, hash and `defs_hash` are unchanged.
 - **`World.map_symmetry` is not hashed** but now steers the scan, the ring walk and the kernel:
   every world loader (the generator, P695's map code) must carry it.
 
+### Implementation notes (P695a, 2026-11-29)
+The generated skirmish's core and sim half; the menus, `MatchSetup.map_spec` and the preview are
+P695b.
+- **`MapCode`** (`game/core/`): `H56-0000-0334Y`-shaped codes: the type letter (K `kestrel_flats`,
+  H `map_2`, C `map_3`) and the size, the seed in 7 Crockford symbols (0 to 2^31 - 1), the generator
+  version (one symbol, 0 to 31) and a check symbol (weighted sum mod 32, so one wrong symbol is
+  caught), grouped 3-4-5. `decode` gives null for a bad shape, check, letter, size (the type's
+  preset sizes) or a seed over the cap; a code of another version parses and `MapGen.problems`
+  refuses it.
+- **`GeneratedMatch`** (`game/core/`): `scenario_for(template, spec)` runs the generator with
+  `DetRng.create(map_seed, STREAM_MAPGEN)` and returns a duplicate of the template with the map, its
+  size, the spawns and the camera moved; the cached template is never touched. Owner 1 stands on
+  `starts[0]`, owner 2 on `starts[1]`. A building spawn (the Headquarters) is centred on its start;
+  any other spawn is moved to the row of the start's 5 x 5 buildable square farthest from the map's
+  middle, from the square's left edge, so it is on checked ground and off the 3 x 3 Headquarters.
+  The fixed template's offsets are not kept: they ran off the map on a start 3 tiles from a corner.
+  A unit block of more than one row, or wider than the square, is refused (none is).
+  `world_for(replay)` rebuilds a world from a replay (fixed or generated).
+- **`MatchRunner.map_spec`** (null = the fixed scenario, unchanged): `start()` generates before
+  `World.from_scenario`; `played_scenario` is the copy the world was made from. A spec that is
+  refused leaves the old match whole.
+- **`Replay.FORMAT` 4** holds `map_version`, `map_seed`, `map_type`, `map_size`, `map_players` and
+  `map_symmetry` beside the scenario path (the template's). A fixed map stores an empty spec.
+  `from_bytes` refuses format 3, a half-empty spec and out-of-range fields; another generator
+  version is not malformed. `Replay.play` returns `PLAY_DEFS_DIFFER` for a world whose
+  `map_symmetry` is not the recorded one, which closes the T108 gap (the symmetry is not hashed).
+- **Resume** carries the spec through the replay in the file, not `MatchSetup` (its version and
+  dictionary are P695b's). The Restorer sets `runner.map_spec` from `data.replay.map_spec`, refuses a
+  spec of another version before anything starts, and refuses a world whose symmetry is not the
+  recorded one. P695b may add `MatchSetup.map_spec` and then check it against the replay's.
+
 ### Implementation notes (P682, 2026-11-29)
 Settled while building the sight rule; §4 stands, these make it exact.
 - **Where the facts live.** `FogGrid` has no map, so it keeps its own copy of the facts the stamp
