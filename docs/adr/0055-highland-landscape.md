@@ -1417,3 +1417,40 @@ outlines" has the measurements, the pass, the tests and the rows (P694c, P694d).
   Heron Fords and Curlew Crags stay as they are and leave the catalog in P698 (§13): Michael
   answered O-Q1 A on 2026-11-29. The perf maps, `walls_sandbox` and `controls_test` stay fixtures.
 - No Command, no sim state, no kernel and no World golden change in P694c.
+
+### Implementation notes (P694c, 2026-11-29)
+`MapGen.VERSION` is 6 (B8 took 5). `MapOutline` is `game/sim/mapgen/MapOutline.gd`; its numbers are
+`data/mapgen/outline.tres` (`MapOutlineDef`), referenced by the three presets. No `DetRandom` draw,
+no World golden.
+
+- **"0 misses" is not met.** On the 114-map quality grid (P694's 54 maps and 20 seeds per type at
+  64) 22 maps have a water defect, 61 a raised-ground defect and 95 a rock defect left as a counted
+  miss (`Result.outline_misses`). The water and raised defects are mostly a river beside a plateau
+  (neither a notch nor a bump fits between them) and ridge strips two cells wide. Closing them needs
+  a landform rule (the bank line or the placement), not more search in the pass. A defect is never
+  silent: the suite checks that a broken O1, O2 or O6 rule on water or raised ground comes with a
+  miss.
+- **Ratchets, exact.** The suite pins the measured counts per class and fails if one goes up:
+  maps with a defect (water 22, raised 61, rock 95), rock cells outside the 37 patterns (1,150, both
+  halves), O4 blobs (water 55, raised 161, rock 65), O5 blobs (water 4, raised 34, rock 3). O3 holds
+  under 100 per mille in every class (water 33, raised 44, rock 64).
+- **Four raised-ground guards beyond the plan** (a fill creates no plateau top; no HIGH/LOW corner
+  pinch; a cut keeps the tops of its plateau joined, checked on the ring two cells off; a cut
+  touches low ground). Without them MapRelief rejected a third of the attempts (no ramp for a new
+  top, corner touches): 480 attempts on the grid against 302 with the pass off; with them 282.
+- **Staircase break.** The plan's 2 x 2 notch or bump leaves cells outside the 37 patterns. A bump
+  adds the two cells the middle cell's open edges face (the diagonal between them stays a dent); a
+  notch removes the middle cell and the next one. A staircase is split at its middle and each part
+  again (shifts 0, +-1, +-2). **Corner rounding** falls back to depth 1 where `round` does not fit
+  (a blob three cells wide).
+- **Cost bound as built.** Per class: the grid once, `passes` sweeps, the repair queue and a final
+  audit sweep, each of at most `cells_max` list cells: 2 x (size^2 + (`passes` + 2) x `cells_max`)
+  = 17,792 at 64 x 64. The charge counts one visit per queued cell; each reads up to about 100 cells
+  (windows, rings), a constant factor not charged. The pocket repair charges the grid once and the
+  canonical rock cells per sweep (at most 8). Highlands 64 seed 6 needs 7 attempts and 2,465,346
+  visits, so it no longer runs out of the 3 M budget; the budget-out test cuts the budget to 1 M.
+- **Pocket rule as built.** After the pocket fill, a rock cell outside the 37 patterns becomes water
+  when a 4-neighbour is water and the water round it stays in the patterns, on no run over
+  `run_max` and on no staircase over `stair_max`; sweeps repeat until none changes (at most 8). One
+  that cannot stays rock and is counted as a miss. A preset without an outline skips the pass and
+  the repair.
