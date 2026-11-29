@@ -1,0 +1,10 @@
+<!-- Objective glyph: white and grey only, tinted at run time (the objective card's tab and its lines, the briefing). -->
+<!-- Shape: A map pin standing on the centre of a flat 2:1 diamond outline lying on the ground: the area to reach, as the mission outlines it in the world. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <polygon points="64,66 114,91 64,116 14,91" fill="none" stroke="#4D4D4D" stroke-width="16" stroke-linejoin="round"/>
+  <polygon points="64,66 114,91 64,116 14,91" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M64 92 L40 56 A28 28 0 1 1 88 56 Z" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M64 92 L88 56 A28 28 0 0 0 90 30 A26 26 0 0 1 72 70 Z" fill="#BFBFBF"/>
+  <path d="M64 92 L40 56 A28 28 0 1 1 88 56 Z" fill="none" stroke="#4D4D4D" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="64" cy="40" r="10" fill="#4D4D4D"/>
+</svg>

@@ -29,11 +29,13 @@ func after_test() -> void:
 func test_the_kit_layers_draw_128_by_64_pieces_at_half_size_before_the_fields() -> void:
 	assert_that(_ground.base_layer().scale).is_equal(Vector2(0.5, 0.5))
 	assert_that(_ground.edge_layer().scale).is_equal(Vector2(0.5, 0.5))
+	assert_that(_ground.pier_layer().scale).is_equal(Vector2(0.5, 0.5))  # P689b's bridges.
+	assert_that(_ground.deck_layer().scale).is_equal(Vector2(0.5, 0.5))
 	assert_that(_ground.base_layer().position).is_equal(Vector2.ZERO)
 	var names: Array[String] = []
 	for child: Node in _ground.get_children():
 		names.append(String(child.name))
-	assert_array(names).is_equal(["Base", "Edge", "Fields"])
+	assert_array(names).is_equal(["Base", "Edge", "Pier", "Deck", "Fields"])
 	var tiles: TileSet = _ground.base_layer().tile_set
 	assert_that(tiles.tile_size).is_equal(TILE)
 	assert_int(tiles.tile_layout).is_equal(TileSet.TILE_LAYOUT_DIAMOND_DOWN)

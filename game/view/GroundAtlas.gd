@@ -149,6 +149,8 @@ func _build_kit(kit: TerrainKitDef, ids: Array[StringName]) -> void:
 				TerrainKit.BLEND,
 				TerrainKit.SHORE,
 				WallKit.FOAM,
+				PropKit.DECK,
+				PropKit.PIER,
 				TerrainKit.ROAD,
 				TerrainKit.EDGE
 			]

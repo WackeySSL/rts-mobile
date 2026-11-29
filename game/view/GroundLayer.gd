@@ -19,6 +19,10 @@ extends TileMapLayer
 ## `Foam` (P686, ADR 0055 section 9) is a third kit layer, in the tree only on a map with `relief`
 ## (a flat map's layers are as they were): the water cell
 ## at a cliff's foot gets the kit's flat foam piece (`WallKit.foam_key`), over its shore piece.
+## Bridges and houses (P689b, ADR 0055 section 9): a bridge cell draws water's ground and a house
+## cell grass's (`PropKit.ground_of`; their neighbours read them so too). Two more kit layers over
+## the edge layer hold each bridge cell's pier and deck (`PropKit.bridge_pieces`: the axis and one
+## variant per whole bridge); they are rewritten only where a map change touches a bridge.
 ## Roads (P656f, ADR 0053 question 4) are a look's decoration, `<look>/decor.tres` beside its kit:
 ## a road cell's base piece is the road piece of its terrain instead (`TerrainKit.road_key`), the
 ## same one write; a cell whose terrain has no road piece keeps its base. Only the look; the sim has
@@ -50,6 +54,12 @@ var _fields: FieldLayer = FieldLayer.new()
 var _base: TileMapLayer = TileMapLayer.new()
 var _edge: TileMapLayer = TileMapLayer.new()
 var _foam: TileMapLayer = null  ## Made for a map with relief, freed for a flat one.
+var _pier: TileMapLayer = TileMapLayer.new()
+var _deck: TileMapLayer = TileMapLayer.new()
+var _ground: PackedInt32Array = PackedInt32Array()  ## Per terrain index, the index it draws.
+var _bridge: int = -1  ## The index of `bridge` among the terrain ids.
+var _bridges: Dictionary[int, Array] = {}  ## The bridge cells drawn: cell -> [deck, pier].
+var _bridge_writes: int = 0
 var _height: PackedByteArray = PackedByteArray()  ## The snapshot's height layer, kept with relief.
 var _water: int = -1  ## The index of `water` among the terrain ids.
 var _foam_writes: int = 0
@@ -71,7 +81,9 @@ func _init() -> void:
 	_base.name = "Base"
 	_edge.name = "Edge"
 	_fields.name = "Fields"
-	for layer: TileMapLayer in [_base, _edge]:
+	_pier.name = "Pier"
+	_deck.name = "Deck"
+	for layer: TileMapLayer in [_base, _edge, _pier, _deck]:
 		layer.scale = KIT_SCALE
 		add_child(layer)
 	add_child(_fields)
@@ -132,6 +144,21 @@ func foam_layer() -> TileMapLayer:
 	return _foam
 
 
+## The bridge layers: each bridge cell's pier (under) and deck (over).
+func pier_layer() -> TileMapLayer:
+	return _pier
+
+
+func deck_layer() -> TileMapLayer:
+	return _deck
+
+
+## Bridge pieces (decks and piers) written so far: each bridge cell's once per match, then only
+## the bridges a map change touched.
+func bridge_write_count() -> int:
+	return _bridge_writes
+
+
 ## Foam pieces written so far.
 func foam_write_count() -> int:
 	return _foam_writes
@@ -183,11 +210,11 @@ func _begin(snap: MatchSnapshot) -> void:
 		_art = GroundAtlas.build(_ids, look, look_root, chosen)
 	_decor = _decor_for(look, chosen)
 	tile_set = _art.tile_set
-	_base.tile_set = _art.kit_tile_set
-	_edge.tile_set = _art.kit_tile_set
+	for layer: TileMapLayer in [_base, _edge, _pier, _deck]:
+		layer.tile_set = _art.kit_tile_set
+		layer.clear()
 	clear()
-	_base.clear()
-	_edge.clear()
+	_bridges.clear()
 	var relief: bool = map != null and map.relief and snap.height.size() == snap.terrain.size()
 	_height = snap.height if relief else PackedByteArray()
 	if relief and _foam == null:
@@ -204,6 +231,11 @@ func _begin(snap: MatchSnapshot) -> void:
 		_foam.tile_set = _art.kit_tile_set
 		_foam.clear()
 	_water = _ids.find(WallKit.WATER)
+	_bridge = _ids.find(PropKit.BRIDGE)
+	_ground.clear()
+	for id: StringName in _ids:
+		var drawn: int = _ids.find(PropKit.ground_of(id))
+		_ground.append(drawn if drawn >= 0 else _ground.size())
 	_seen = PackedByteArray()
 	_cols = snap.map_cols
 	_tile_of.clear()
@@ -223,7 +255,7 @@ func _begin(snap: MatchSnapshot) -> void:
 		for variant: String in ["a", "b"]:
 			pair.append(_art.coords(StringName("%s_%s" % [_ids[index], variant])))
 		_tile_of.append_array(pair)
-		_on_kit.append(_art.kit_covers(_ids[index]))
+		_on_kit.append(_art.kit_covers(_ids[_ground[index]]))
 		if in_use[index] == 1:
 			_covered = _covered and (_on_kit[-1] or not pair.has(NO_COORDS))
 			used_kit = used_kit or _on_kit[-1]
@@ -242,10 +274,12 @@ func _fill(snap: MatchSnapshot) -> void:
 	var terrain: PackedByteArray = snap.terrain
 	var first: bool = _seen.size() != terrain.size()
 	var touched: Array[int] = []
+	var bridged: bool = first and _bridge >= 0
 	for cell: int in terrain.size():
 		if first or terrain[cell] != _seen[cell]:
 			touched.append(cell)
 			_put_base(terrain, Vector2i(cell % _cols, cell / _cols))
+			bridged = bridged or terrain[cell] == _bridge or (not first and _seen[cell] == _bridge)
 	if _used_kit != null and _cols > 0:  # A snapshot with no map (tests, menus) has no columns.
 		var rows: int = terrain.size() / _cols
 		var near: Dictionary[int, bool] = {}
@@ -259,7 +293,35 @@ func _fill(snap: MatchSnapshot) -> void:
 				_edge_writes += 1
 			if _foam != null and _put(_foam, at, _foam_coords(terrain, at)):
 				_foam_writes += 1
+			bridged = bridged or terrain[cell] == _bridge
+		if bridged:
+			_put_bridges(terrain)
 	_seen = terrain.duplicate()
+
+
+## Rewrites the pier and deck of every bridge cell whose pieces changed, and clears the cells that
+## are no bridge any more.
+func _put_bridges(terrain: PackedByteArray) -> void:
+	var now: Dictionary[int, Array] = PropKit.bridge_pieces(
+		_used_kit, terrain, _cols, _bridge, _water
+	)
+	for cell: int in _bridges:
+		if not now.has(cell):
+			now[cell] = [&"", &""]
+	for cell: int in now:
+		if _bridges.get(cell, []) == now[cell]:
+			continue
+		var at: Vector2i = Vector2i(cell % _cols, cell / _cols)
+		var pieces: Array = now[cell]
+		for at_layer: int in 2:
+			var key: StringName = pieces[1 - at_layer]
+			var layer: TileMapLayer = _pier if at_layer == 0 else _deck
+			if _put(layer, at, _art.kit_coords(key) if key != &"" else NO_COORDS):
+				_bridge_writes += 1
+	_bridges.clear()
+	for cell: int in now:
+		if now[cell][0] != &"" or now[cell][1] != &"":
+			_bridges[cell] = now[cell]
 
 
 ## The cell and its 8 neighbours that lie on a map of `rows` rows.
@@ -280,7 +342,9 @@ func _put_base(terrain: PackedByteArray, at: Vector2i) -> void:
 	if _on_kit[index]:
 		var coords: Vector2i = _road_coords(index, at)
 		if coords == NO_COORDS:
-			coords = _art.kit_coords(TerrainKit.base_key(_used_kit, _ids[index], at.x, at.y))
+			coords = _art.kit_coords(
+				TerrainKit.base_key(_used_kit, _ids[_ground[index]], at.x, at.y)
+			)
 		if _put(_base, at, coords):
 			_writes += 1
 		if _mixed:
@@ -297,15 +361,16 @@ func _put_base(terrain: PackedByteArray, at: Vector2i) -> void:
 func _road_coords(index: int, at: Vector2i) -> Vector2i:
 	if _decor == null or not _on_kit[index]:
 		return NO_COORDS
-	var key: StringName = TerrainKit.road_key(_used_kit, _ids[index], _decor.road_at(at))
+	var key: StringName = TerrainKit.road_key(_used_kit, _ids[_ground[index]], _decor.road_at(at))
 	return _art.kit_coords(key) if key != &"" else NO_COORDS
 
 
 ## The edge piece of a cell: a blend or a shore, NO_COORDS for none. A cell whose eight neighbours
 ## are its own terrain has none, so the common cell is a few byte compares.
 func _edge_coords(terrain: PackedByteArray, at: Vector2i) -> Vector2i:
-	var own: int = terrain[at.y * _cols + at.x]
-	if not _on_kit[own] or _road_coords(own, at) != NO_COORDS:
+	var cell: int = terrain[at.y * _cols + at.x]
+	var own: int = _ground[cell]
+	if not _on_kit[own] or _road_coords(cell, at) != NO_COORDS:
 		return NO_COORDS  # A road piece carries its own ground: no blend may cover the road.
 	var edges: Array[StringName] = []
 	var diagonals: Array[StringName] = []
@@ -349,7 +414,7 @@ func _is_cliff(at: Vector2i) -> bool:
 func _id_at(terrain: PackedByteArray, at: Vector2i) -> StringName:
 	if at.x < 0 or at.x >= _cols or at.y < 0 or at.y * _cols >= terrain.size():
 		return &""
-	return _ids[terrain[at.y * _cols + at.x]]
+	return _ids[_ground[terrain[at.y * _cols + at.x]]]
 
 
 ## Sets `at` of `layer` to the tile `coords` (NO_COORDS erases); false when it already was.

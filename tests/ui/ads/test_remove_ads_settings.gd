@@ -71,6 +71,9 @@ func test_the_rows_are_48_dp_and_nothing_below_the_slot_moves_at_the_six_sizes()
 		var slot: VBoxContainer = _screen.purchase_slot
 		var rows: RemoveAdsRows = slot.get_child(0) as RemoveAdsRows
 		assert_bool(slot.visible).override_failure_message(label).is_true()
+		# A short window scrolls the column (MenuScreen): bring the slot into view first.
+		_screen.scroll.ensure_control_visible(slot)
+		await AdServiceHarness.frames(2)
 		var floor_px: float = UiScale.dp(48.0) - TOLERANCE_PX
 		var safe: Rect2 = UiScale.safe_rect_base().grow(TOLERANCE_PX)
 		for button: Button in [rows.remove_button, rows.restore_button]:
