@@ -137,6 +137,106 @@ static func _low(bits: int) -> int:
 	return at
 
 
+## After the pocket fill (`before` is the ground as it was): a rock cell outside the 37 patterns
+## becomes water when a 4-neighbour is water, else is not filled after all (the pocket cell stays
+## the ground it was, unreachable as before), sweep after sweep until none is left. A pocket the
+## cliffs enclose keeps the rock cells that are exact.
+static func repair_pockets(
+	r: MapGen.Result, preset: MapGenPresetDef, budget: MapBudget, before: PackedByteArray
+) -> void:
+	var cells: int = r.cols * r.cols
+	var rock: PackedByteArray = PackedByteArray()
+	rock.resize(cells)
+	for cell: int in cells:
+		rock[cell] = 1 if r.ground[cell] == MapFeatures.ROCK else 0
+	if not budget.charge(2 * rock.count(1)):
+		return
+	var def: MapOutlineDef = preset.outline if preset.outline != null else MapOutlineDef.new()
+	var changed: bool = true
+	for _sweep: int in 8:
+		if not changed:
+			break
+		changed = false
+		for cell: int in cells:
+			var other: int = MapSym.partner(cell, r.cols, r.cols, preset.symmetry)
+			if rock[cell] == 0 or other < cell or r.levels[cell] != MapRelief.LOW:
+				continue
+			if edge_class(rock, r.cols, cell % r.cols, cell / r.cols) != &"":
+				continue
+			var wet: bool = false
+			for e: int in 4:
+				var x: int = cell % r.cols + _EDGE[e].x
+				var y: int = cell / r.cols + _EDGE[e].y
+				if x >= 0 and y >= 0 and x < r.cols and y < r.cols:
+					wet = wet or r.water[y * r.cols + x] == 1
+			changed = true
+			r.water[cell] = 1 if wet else 0
+			r.water[other] = 1 if wet else 0
+			rock[cell] = 0
+			rock[other] = 0
+			if (
+				wet
+				and not (_clean(r.water, r.cols, cell, def) and _clean(r.water, r.cols, other, def))
+			):
+				wet = false
+				r.water[cell] = 0
+				r.water[other] = 0
+			r.ground[cell] = MapFeatures.WATER if wet else before[cell]
+			r.ground[other] = MapFeatures.WATER if wet else before[other]
+
+
+## Whether every class cell in the 3 x 3 window of `cell` is in the 37 patterns and on no run
+## longer than `run_max`.
+static func _clean(grid: PackedByteArray, n: int, cell: int, def: MapOutlineDef) -> bool:
+	for step: Vector2i in _WINDOW:
+		var x: int = cell % n + step.x
+		var y: int = cell / n + step.y
+		if x < 0 or y < 0 or x >= n or y >= n or grid[y * n + x] == 0:
+			continue
+		var bits: int = around(grid, n, x, y)
+		if exact_key(bits) == &"":
+			return false
+		for e: int in 4:
+			if bits & (1 << e) != 0 and _run(grid, n, x, y, e) > def.run_max:
+				return false
+		if _corner_of(bits) >= 0 and _stair(grid, n, x, y, bits) > def.stair_max:
+			return false
+	return true
+
+
+## The length of the staircase of cells with the same two open edges through (x, y).
+static func _stair(grid: PackedByteArray, n: int, x: int, y: int, bits: int) -> int:
+	var k: int = _corner_of(bits)
+	var along: Vector2i = Vector2i(-_DIAG[k].y, _DIAG[k].x)
+	var length: int = 1
+	for sign: int in [-1, 1]:
+		var cx: int = x + sign * along.x
+		var cy: int = y + sign * along.y
+		while cx >= 0 and cy >= 0 and cx < n and cy < n and grid[cy * n + cx] == 1:
+			if around(grid, n, cx, cy) & 15 != bits & 15:
+				break
+			length += 1
+			cx += sign * along.x
+			cy += sign * along.y
+	return length
+
+
+## The length of the run of cells facing `e` open through (x, y).
+static func _run(grid: PackedByteArray, n: int, x: int, y: int, e: int) -> int:
+	var along: Vector2i = _EDGE[(e + 1) % 4]
+	var length: int = 1
+	for sign: int in [-1, 1]:
+		var cx: int = x + sign * along.x
+		var cy: int = y + sign * along.y
+		while cx >= 0 and cy >= 0 and cx < n and cy < n and grid[cy * n + cx] == 1:
+			if around(grid, n, cx, cy) & (1 << e) == 0:
+				break
+			length += 1
+			cx += sign * along.x
+			cy += sign * along.y
+	return length
+
+
 ## A pass over `levels_in` and `water_in` (a `size_in` square map; `kept` marks the ramp frames the
 ## pass leaves as they are, `field` is the symmetric noise). `run()` then fills `levels` and `water`
 ## and `misses`; the budget is charged as it goes.

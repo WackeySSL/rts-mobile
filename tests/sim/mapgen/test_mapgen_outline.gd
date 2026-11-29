@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## The natural-outline pass (ADR 0055 amendment P694c, rules O1-O6): the 37 exact edge patterns,
 ## `MapOutline` on crafted grids (rounded corners, broken runs and staircases, the guards, the
-## kept frames), the corner disc, and on the quality grid every map valid,
+## kept frames), the pocket repair, the corner disc, and on the quality grid every map valid,
 ## symmetric, with low ground and plateau tops never split and the outline rules held or counted.
 
 const M: GDScript = preload("res://tests/sim/support/outline_measure.gd")
@@ -318,6 +318,41 @@ func test_a_kept_ramp_frame_and_its_neighbours_stay_byte_equal() -> void:
 	assert_bool(plain.levels == framed.levels).is_false()  # The rest is still shaped.
 
 
+func test_a_pocket_by_water_becomes_water_and_one_the_cliffs_enclose_keeps_its_exact_rock() -> void:
+	var preset: MapGenPresetDef = _preset("kestrel_flats", MapRelief.SYM_HALF_TURN)
+	var size: int = 24
+	var r: MapGen.Result = MapGen.Result.new()
+	r.cols = size
+	r.rows = size
+	r.ground.resize(size * size)
+	r.ground.fill(MapFeatures.GRASS)
+	r.levels.resize(size * size)
+	r.water.resize(size * size)
+	var grass: PackedByteArray = r.ground.duplicate()
+	# A lake with a nook at (6, 4): a lone rock cell stands in the nook (an island, no piece).
+	for y: int in range(1, 4):
+		for x: int in range(4, 10):
+			MapSym.set_byte(r.water, size, size, preset.symmetry, x, y, 1)
+			MapSym.set_byte(r.ground, size, size, preset.symmetry, x, y, MapFeatures.WATER)
+	for x: int in range(4, 6):
+		MapSym.set_byte(r.water, size, size, preset.symmetry, x, 4, 1)
+		MapSym.set_byte(r.ground, size, size, preset.symmetry, x, 4, MapFeatures.WATER)
+	MapSym.set_byte(r.ground, size, size, preset.symmetry, 6, 4, MapFeatures.ROCK)
+	for y: int in range(8, 11):
+		for x: int in range(4, 7):
+			MapSym.set_byte(r.ground, size, size, preset.symmetry, x, y, MapFeatures.ROCK)
+	MapSym.set_byte(r.ground, size, size, preset.symmetry, 12, 9, MapFeatures.ROCK)
+	var budget: MapBudget = MapBudget.make(1000000)
+	MapOutline.repair_pockets(r, preset, budget, grass)
+	assert_int(r.ground[4 * size + 6]).is_equal(MapFeatures.WATER)  # By the water: water.
+	assert_int(r.water[4 * size + 6]).is_equal(1)
+	assert_int(r.ground[9 * size + 5]).is_equal(MapFeatures.ROCK)  # An exact block stays rock.
+	assert_int(r.ground[9 * size + 12]).is_equal(MapFeatures.GRASS)  # A lone tip is not filled.
+	assert_int(r.ground[MapSym.partner(4 * size + 6, size, size, preset.symmetry)]).is_equal(
+		MapFeatures.WATER
+	)
+
+
 # -- The corner disc ----------------------------------------------------------------------------
 
 
@@ -519,6 +554,8 @@ func test_the_grid_outline_rules_hold_or_are_counted_as_misses() -> void:
 		for kind: String in ["water", "raised", "rock"]:
 			var grid: PackedByteArray = M.class_grid(kind, result)
 			var outside: int = M.outside(grid, fixed, size)
+			if kind == "rock" and outside > 0:
+				failed.append(_label(entry) + ": rock outside the 37 patterns")
 			if kind != "rock":
 				violated = violated or outside > 0
 				violated = violated or M.longest_run(grid, fixed, size) > def.run_max
