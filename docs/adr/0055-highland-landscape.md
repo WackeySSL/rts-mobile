@@ -627,6 +627,28 @@ The generator's wide and corner ramps (the amendment of 2026-11-29, R1 and R8); 
   order break ties by sector index, a half turn frame, so the search and scout routes of the two
   seats are not exact mirrors either. None of them changes a building's place.
 
+### Implementation notes (T108, 2026-11-29)
+Seat fairness on transpose maps (§8, P684's follow-up). Three tie-breaks were fixed in the world
+frame; a half turn keeps them, a transpose reverses a cross product and a ring, so each picked the
+non-mirrored option. All three changes apply only when `map_symmetry == SYM_TRANSPOSE`; half-turn
+maps, every golden, hash and `defs_hash` are unchanged.
+- **Ore scan:** `Harvest._scan` reads the cross side in the transposed frame for a point with
+  y > x (the 22 anti-diagonal points of 4032 that picked non-transposed cells now all mirror).
+- **Blocked dock or exit:** `Buildings.walks_back` (a building facing EAST or NORTH on a
+  transpose map) makes `ProductionSpawn.tile_from` walk its ring counter-clockwise.
+- **Coincident pair:** a pair on one point at y > x splits along y, lower id toward -y
+  (`Separation.gd` and the native `separation.cpp`, which reads `World.map_symmetry` through the
+  checked table: SEPARATION's list 21 → 22 names, the table 115 → 116; a later port row pinning
+  those counts bumps them too).
+- **Not fixed (seat noise, not bias):** cadences keyed to the row id (`(tick + id) % period` in
+  Harvest retry, ore, unload, resume and Movement's line check: the seats' harvesters differ by 2
+  ids, so mirror tests neutralise those cadences); the flow-field queue serves the lowest request
+  first (seat 2's field lands about a tick later: 9375 vs 9100 at (17,46)); `Repair._spread`,
+  `Carry`'s unload ring, `AiSearch`/`AiIntel` sector ties and Dijkstra neighbour order on equal
+  costs; `Harvest._choose` breaks equidistant refineries by lowest id.
+- **`World.map_symmetry` is not hashed** but now steers the scan, the ring walk and the kernel:
+  every world loader (the generator, P695's map code) must carry it.
+
 ### Implementation notes (P682, 2026-11-29)
 Settled while building the sight rule; §4 stands, these make it exact.
 - **Where the facts live.** `FogGrid` has no map, so it keeps its own copy of the facts the stamp
