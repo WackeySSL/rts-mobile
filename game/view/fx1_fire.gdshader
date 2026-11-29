@@ -63,7 +63,9 @@ void fragment() {
 		float width = 0.95 * (1.0 - up * 0.75);
 		float body = 1.0 - smoothstep(0.0, width, abs(uv.x + (warp.x - 0.5) * 0.5 * up));
 		float heat = body * (1.2 - up * 1.4) + (n - 0.5) * 0.9 * (1.0 - up * 0.5);
-		heat *= smoothstep(0.0, 0.12, up); // a soft foot
+		// A soft, round foot: the base is an ellipse seen from above, lowest in the middle.
+		float base = 0.02 + 0.16 * uv.x * uv.x;
+		heat *= smoothstep(base, base + 0.12, up);
 		col = blackbody(clamp(heat, 0.0, 1.0)) * smoothstep(0.08, 0.3, heat);
 	} else if (code == 5) { // glow on the ground and walls
 		float r = length(uv * vec2(1.0, 1.6));
