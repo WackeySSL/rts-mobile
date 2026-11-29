@@ -14,7 +14,7 @@ const BANNED: String = (
 
 func test_generator_scripts_name_no_node_float_clock_or_global_random() -> void:
 	var files: Array[String] = FileScan.list_files("res://game/sim/mapgen", ".gd")
-	assert_int(files.size()).is_greater_equal(5)
+	assert_int(files.size()).is_greater_equal(7)
 	var banned: RegEx = RegEx.create_from_string(BANNED)
 	var strip: RegEx = RegEx.create_from_string(r'"(?:[^"\\]|\\.)*"')
 	for path: String in files:
