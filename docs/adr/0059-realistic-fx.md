@@ -1,162 +1,172 @@
 # ADR 0059: Realistic fire, smoke, explosions and craters
 
-**In short, for Michael:** fire, smoke, explosions and craters stop looking like cartoons. You pick
-how from the look spike: **A**, effects drawn by small GPU programs (shaders) with no new pictures;
-**B**, effects rendered once on the developer machine by the same 3D tool that renders the
-buildings, so they share the buildings' sunlight; or a **mix**. The recommendation is the mix:
-pre-rendered smoke, explosions and craters, and shader flames. It adds about 1.0-1.4 MB to the
-download and no draw calls, and the game logic is not touched. You approve the look of each step
-on the phone preview before it is merged.
+**In short, for Michael:** fire, smoke, explosions and craters stop looking like cartoons. Smoke,
+soot and dust are rendered once by the same 3D tool and sun as the buildings (route B). Flames,
+glow, the gas jet and fireballs are drawn live by small GPU programs (route A). Craters and shell
+scorch marks are baked 3D decals. Bombs get a blast and a crater. Every flame and smoke column
+stands on the building or vehicle it comes from. The game logic is not touched. The download grows
+by about 0.6-0.9 MB, and the draw calls go from 18 / 19 / 25 to at most 20 / 21 / 27. You approve
+the look of each step on the phone preview before it is merged.
 
-Status: **proposed (draft, waits for Michael's route pick)**, 2026-11-29. Written by the
-architect on branch `claude/fx-plan` (base `main` at e6b2c8b9). Plan:
-`docs/plans/2026-11-29-realistic-fx.md` (rows P750-P781). The look spike (branch
-`claude/fx1-spike`, throwaway) shows both routes; rows marked "settle after spike" in the plan are
-fixed when Michael answers.
+Status: **accepted, 2026-11-29** (Michael's answers below, after the FX1 spike clips on
+`claude/fx1-spike-proof` at 5445d8b3, relayed by the lead in P750). Written by the architect on
+branch `claude/fx-plan`. Plan: `docs/plans/2026-11-29-realistic-fx.md` (rows P750-P781).
 
-On acceptance it amends, by dated notes (the accepted texts stay):
-- ADR 0053 §1, §2 and §6 (route B or the mix): scope widened from terrain and buildings to effect
-  flipbooks and crater/scorch decals. The CLAUDE.md Legal and Layout lines change too (§7 here).
-- ADR 0027 §4, "Colours" (flames hue at least 46°), if question 2 is A.
-- ADR 0029 §6 (additive rejected) only for the emissive core of §3 here, at 0 extra calls.
-- STYLE.md "Combat effects" (the frame clock, outlines) and "Life effects".
+It amends, by dated notes in P781 (the accepted texts stay):
+- ADR 0053 §1, §2 and §6: the scope widens from terrain and buildings to effect flipbooks (smoke,
+  soot, dust) and crater/scorch decals. The CLAUDE.md Legal and Layout edit is the lead's, in the
+  P750 PR (§7).
+- ADR 0027 §4, "Colours": flames may be realistic orange (answer 2).
+- ADR 0029 §6 (additive rejected): additive is allowed for the A item of §2, at +1 call per host.
+- STYLE.md "Combat effects" (the frame clock, the outlines, the 350 / 600 ms lifetimes) and "Life
+  effects".
+
+## Michael's answers (2026-11-29)
+1. **Route: the mix.**
+   - B (baked flipbooks) for smoke, soot and dust, including explosion smoke and collapse dust.
+   - A (shaders) for flames, glow, the gas jet and fireballs: "B's baked fireball reads as a dull
+     dark ball".
+   - The baked 3D crater and shell scorch replace `decals/crater.svg`.
+2. **Flame colour: realistic orange.** The outer flame is orange-red and the core yellow-white. At
+   most 25 % of a flame's opaque texels fall in the 1.6-45.3° hue band (sat at least 0.30). This
+   amends ADR 0027 §4's rule of at least 46° for flames.
+3. **Bombs: yes.** A bomb draws a blast and leaves a crater at its target. Shells leave scorch
+   marks, at most 48, and the oldest fades.
+4. **Stack smoke** uses the new smoke (the architect's recommendation). Michael sees it at the
+   look gate.
+5. **Also decided:**
+   - `EffectsLayer`'s hit and blast lifetimes go to about 1.6 s and 2.6 s (from 0.35 and 0.6 s).
+   - B flipbook cells are 96 px (64 clips the scene-4 puff).
+   - No burning wreck (the sim removes dead vehicles); vehicles burn at KRITISK only, as today.
+6. **Scene-1 note:** "B looks best, but it looks like it floats above the building". So every
+   flame and smoke source is anchored at its base on the damage point or roof, with its glow and
+   soot on the host (an acceptance criterion of P753, P764 and P771).
 
 ## Context
-Michael (2026-11-29, relayed by the lead): fire and smoke look too cartoonish when something
-burns, and so do impact sites and craters after bombs. The causes, from the code and art:
-- **Flat outlined sprites, no light.** `fx/effects_atlas.svg` (burst 80², puff 56², flash 32²
-  texels) has 2-3 px `#1C2127` outlines (STYLE.md "Combat effects"); `fx/life_atlas.svg` smoke
-  42x38 (3 frames), fire 26x34 (3) are variants picked at birth (`FxRing.add`: `look % frames`),
-  so a puff only grows, rises and fades. Terrain and buildings are lit bakes now (ADR 0053).
-- **Bombs have no impact.** `drillhead_bombs`/`sunfall_bombs` have `projectile_speed = 0`, so
-  `EffectsLayer._add_shot` draws a hitscan **tracer line** and a muzzle flash: no puff, burst or
-  crater (only `HitFx` on a building). Craters come from collapses (`BuildingCollapse` →
-  `DecalLayer.add_crater`), ruptures (`EffectsLayer._add_ruptures`) and mines (`MineLayer`).
-- **Two clocks.** The life rings in `AirFx` run on `LifeClock` and vary by `LifeClock.mix`;
-  `EffectsLayer` runs on `Time.get_ticks_msec` (a burst fades on in a pause) and never varies.
-- **Budgets.** FX textures are their own, not on the iso page; the sorted page has about 48 rows
-  left under 3584 (PR #790), so they stay off it. Draw calls are pinned at 18 / 19 / 25
-  (`PerfBases`); GLES3/WebGL2 only guarantee 2048 px textures (PR #790).
+Michael asked on 2026-11-29: fire, smoke, impacts and craters after bombs look too cartoonish.
+The causes, from the code and the art:
+- **Flat outlined sprites, no light.**
+  - `fx/effects_atlas.svg` (burst 80², puff 56², flash 32²) has 2-3 px `#1C2127` outlines.
+  - In `fx/life_atlas.svg`, smoke (42x38, 3 frames) and fire (26x34, 3 frames) are variants picked
+    at birth (`FxRing.add`), so a puff only grows, rises and fades.
+  - Terrain and buildings are lit bakes now (ADR 0053).
+- **Bombs have no impact.** `drillhead_bombs` and `sunfall_bombs` have `projectile_speed = 0`, so
+  `EffectsLayer._add_shot` draws a hitscan tracer line and a muzzle flash, and no crater.
+- **Two clocks.**
+  - The rings in `AirFx` run on `LifeClock` and vary by `LifeClock.mix`.
+  - `EffectsLayer` runs on `Time.get_ticks_msec` and never varies.
+- **Budgets.**
+  - The effect textures are not on the iso page, whose sorted page has about 48 rows left under
+    3584 (PR #790).
+  - The draw calls are pinned at 18 / 19 / 25 (`PerfBases`).
+  - GLES3/WebGL2 guarantee only 2048 px textures.
 
 ## Decision
 ### 1. View and art only
 - No change in `game/sim`, `native/`, Commands, `STATE_FORMAT`, hashes or balance data.
-- `FxRing` pools, ring sizes (`data/life_settings.tres`), `LifeClock` timing and
-  `LifeClock.mix`/`pick` variation stay; no `randi`/`randf`/`Time` in life files
-  (`test_life_purity.gd`). Only the look and the frame per quad change: `FxRing` gains animated
-  kinds, frame = f(age on match time), a loop's phase from `LifeClock.pick`.
-- `EffectsLayer` moves to match time (`LifeClock`) and picks variants by `LifeClock.mix(event)`,
-  so pause freezes every effect and a tick draws the same plan on every device.
-- Every layer keeps drawing from **one texture** in one `_draw` (ADR 0027 §9).
+- `FxRing` pools, ring sizes, `LifeClock` timing and `LifeClock.mix`/`pick` variation stay. No
+  `randi`, `randf` or `Time` in life files. `FxRing` gains animated kinds: the frame follows the
+  age on match time, and a loop takes its phase from `LifeClock.pick`.
+- `EffectsLayer` moves to `LifeClock` and picks its variants by `LifeClock.mix(event)`, so a pause
+  freezes every effect. Its lifetimes move into `data/life_settings.tres`: today's values in P752,
+  then 1.6 s and 2.6 s with the new look in P765.
+- **Anchoring (answer 6):**
+  - A flame's or a puff's anchor is its base, born on the damage point, roof emitter or ground
+    point, not the cell centre.
+  - Glow and soot are born on the host. A blast's fireball and smoke rise from the ground point.
 
-### 2. Route A: code-only canvas shaders
-- One **uber material per layer** (`AirFx`, `EffectsLayer`). Per-effect materials would need a
-  canvas item each, +4 to +5 calls. One per layer costs **+0 calls**: `AirFx` and `EffectsLayer`
-  are already one item each, and a material only costs a call where it splits a batch.
-- Per-quad mode, age and seed ride in the vertex colour (canvas shaders have no instance
-  uniforms). A passthrough branch reproduces today's `texture x modulate` exactly (sparks,
-  chips, tracers).
-- **No `TIME`.** One uniform per layer per frame carries `LifeClock.ms`. There is no
-  `hint_screen_texture`, and no `sin`-hash noise, which breaks at mediump. Noise comes from a
-  128x128 RGBA texture made at load from `LifeClock.mix` (no file), and loops are fixed length
-  (GLSL ES 3.00 / WebGL2).
-- Fire: two scrolling noise taps, a teardrop mask and a blackbody ramp. Smoke: noise density plus
-  a normal from its gradient, lit by the bake sun (`BakeRig.sun_grid()`'s formula, held equal by
-  a test). Explosion: a growing noise ball on the fire ramp, then smoke.
-- Craters: no credible code-only crater. A **lifted** crater sits in the sorted world, where ADR
-  0053 forbids a runtime material. Route A therefore repaints `decals/crater.svg` (no outline,
-  more tonal steps).
-- Both materials are warmed under the loading card (Compatibility compiles at first draw).
-  `reduced` removes the material, so today's sprites are drawn: a cheap path and a fallback.
+### 2. A: one additive shader item per host (flames, glow, jet, fireballs)
+- `AirFx` and `EffectsLayer` each get one child canvas item with `fx_fire.gdshader`
+  (`blend_add`). It draws the flames, glow and jet in `AirFx`, and the fireballs of bursts,
+  ruptures, mine blasts, flyer crashes and bombs in `EffectsLayer`.
+- Everything else stays in the host's one-texture batch. That is **+1 call per host, +2 in all**:
+  18 / 19 / 25 → 20 / 21 / 27, pinned by P770 in `PerfBases`. The spike's two items per host
+  (+4) are avoided by the FX page (§3).
+- Per-quad mode, age, seed and alpha ride in the vertex colour (the spike's method).
+- The noise is domain-warped uint-hash value noise, `highp`, with 4 octaves for flames and
+  fireballs only, as the spike compiled and ran on opengl3. The glow is a radial ramp with no
+  noise. The shader reads no texture.
+- **No `TIME`:** one uniform per frame carries `LifeClock.ms`. No `hint_screen_texture`, fixed
+  loops, GLSL ES 3.00.
+- The blackbody ramp runs white-yellow core → orange → deep red → gone. A fireball swells and
+  cools white → red, and its smoke is B's.
+- The material is warmed under the loading card. `reduced` removes it, and today's SVG fire, glow
+  and burst sprites (kept on the FX page) are drawn instead.
 
-### 3. Route B: flipbooks baked by `tools/prerender`
-- **Bake.** A bake scene in `tools/prerender` (Forward+, pinned lavapipe, ADR 0053 §5) renders
-  our own raymarched density volumes. They are driven by Godot built-in noise with our parameters
-  and lit by `BakeRig`'s sun and fill. The bake writes strips for smoke (soot = smoke x dark
-  modulate), fire, jet, explosion, impact and collapse dust, plus an in-repo crater model
-  (`assets/art/models/fx/crater_detail.tres`, 3 variants) and scorches. The PNGs are straight
-  alpha, listed in the manifest, and CI never re-renders them.
-- **FX page.** At load (once per app run), `RuntimeAtlas` packs the flipbooks with the kinds
+### 3. B: flipbooks and decals baked by `tools/prerender`
+- **The bake:**
+  - The spike's method, rewritten: a raymarched noise volume with a shadow march to the sun, on
+    the buildings' rig (orthographic iso camera, sun direction, colour, energy; Forward+ on the
+    pinned lavapipe, ADR 0053 §5).
+  - 16 frames a kind, in 96 px cells: smoke, soot, dust and explosion smoke.
+  - The PNGs are straight alpha and in the manifest; CI never re-renders them.
+- **Decals:** a heightfield crater (bowl, thrown rim, scorched pit, debris) on a grid mesh (the
+  spike's polar mesh creased) and a shell scorch, both lit by the rig. They replace
+  `decals/crater.svg`, including `MineLayer`'s scorch, on one crater sheet.
+- **The FX page:** at load (once per app run), `RuntimeAtlas` packs the flipbooks with the kinds
   still drawn from `life_atlas.svg` and `effects_atlas.svg` into one page of at most 2048 x 1024.
-  `AirFx`, `EffectsLayer` and `ProjectileLayer` each still draw one texture: **+0 calls**, no
-  material. The SVG stays the source of the small sprites. Craters are one crater sheet: still
-  one call.
-- Emissive cores (settle after spike): a premultiplied page with one `CanvasItemMaterial`
-  (premultiplied blend) per layer gives fire and flashes an additive core. It costs 0 extra
-  calls, which removes ADR 0029 §6's reason for rejecting additive.
+  The host batch stays one texture (+0), and the SVG stays the source of the small sprites.
 
-### 4. Recommended: the mix
-B for smoke, soot, impacts, explosions, collapse dust, craters and scorches; A for flames only
-(damage, collapse and vehicle fire, the gas jet), in `AirFx`'s uber material with passthrough for
-everything else. If the spike's baked fire reads as well at zoom 1.0-2.0, go **all-B** instead
-(no shader, no new render test).
+### 4. Budgets (counted, not timed; timings come from CI and the phone card only)
+| | Today | The mix |
+| --- | --- | --- |
+| Flipbooks (VRAM) | — | 4 kinds x 16 x 96² = 2.25 MiB raw; budget **3.4 MiB raw** (about 0.9 MiB as ASTC 4x4, a lever only), lossless import, no mipmaps |
+| Decals | `crater.svg` 144x72 | crater 192x112 (86 KB raw) per variant, scorch 64x40 (10 KB) |
+| PNG on disk / web + APK delta | SVG 38 KB | about +0.6-0.9 MB (the spike's 1.5 MiB raw → 387 KB ratio), cap +1.5 MB |
+| Draw calls | 18 / 19 / 25 | at most 20 / 21 / 27 |
+| Fill, worst (8 KRITISK, zoom 1; spike counts) | 0.48 M device px, 1 fetch each | soot about 0.8 M px at 1 fetch; flames about 0.2 M px at about 700 ALU (about 8 G ops/s at 60 fps, roughly 2-6 % of a 2021 mid-range GPU); glow 0.17 M px, a radial ramp with no noise |
+| Iso atlas page (3584) | untouched | untouched (own page) |
 
-### 5. Budgets (estimates; RGBA8, lossless import, no mipmaps; timings come from CI and the phone card only)
-| | Today | A | B | Mix |
-| --- | --- | --- | --- | --- |
-| FX texels (VRAM) | life 276x268, effects 176x84, crater 144x72 (~0.4 MB) | + noise 64 KB | ~0.99 M texels (~4.0 MB) in a 2048x1024 page (8 MB allocated) | ~0.94 M, same page |
-| PNG on disk / web + APK delta | SVG 38 KB | ~+10 KB | ~+1.0-1.6 MB (cap +2 MB, outside ADR 0053's +10 MB) | ~+1.0-1.4 MB |
-| Draw calls (18 / 19 / 25) | — | +0 (uber); per-effect materials +4-5 | +0 | +0 |
-| Distinct materials | 0 in FX | 2 (AirFx, EffectsLayer) | 0 (or 1 premult per layer) | 1 (AirFx) |
-| Fragment work, worst | ~0.7 M base px in AirFx (~1.6 M on a 2400x1080 phone), 1 tap | + 30-60 ALU and 2-4 taps on fire and smoke | 1 tap, as today | + ~30 ALU on flames only (~0.35 M fragments) |
-| Iso atlas page (3584) | untouched | untouched | untouched (own page) | untouched |
+### 5. Reduced effects, Compatibility, WebGL2
+- `reduced` keeps ADR 0027's meaning and also removes A's material (§2).
+- Everything runs on Compatibility (GLES3, WebGL2): no texture over 2048 px, no screen reads, no
+  compute.
 
-Flipbook sizes (settle after spike): smoke 3 x 16 x 64x64, fire 2 x 16 x 32x48, jet 8 x 48x24,
-explosion 2 x 16 x 96x96, impact 2 x 12 x 64x64, dust 2 x 12 x 96x64, crater 3 x 288x144, scorch
-3 x 128x64.
-
-### 6. Reduced effects, Compatibility, WebGL2
-- `reduced` (`MenuPrefs.reduced_effects()` → `LifeSettings.reduced` at match start) keeps ADR
-  0027's meaning (ambient dropped; damage smoke, fire and collapse kept). Route A also drops the
-  materials; route B needs nothing (a flipbook frame costs what a still costs).
-- Compatibility only (GLES3, WebGL2): no texture over 2048 px, no screen reads, no compute.
+### 6. Bombs and scorches (answer 3)
+- A SHOT of a weapon with an `impact_px` row (bombs) draws a blast (A fireball + B smoke) and lays
+  a crater at the target, under the fog rules of an IMPACT. It draws no tracer.
+- A shell's IMPACT leaves a scorch in a `DecalLayer` ring of `scorch_slots` 48 pooled sprites. The
+  oldest fades by modulate alpha over `scorch_fade_ms`.
 
 ### 7. Legal
-- Shaders, bake scenes and builders are our code (MIT), written here. No code is copied from
-  Shadertoy (default licence CC BY-NC-SA), tutorials or any game. The fbm noise and the Planck
-  ramp are textbook maths.
-- The flipbook PNGs and the crater model are ours, all rights reserved (ADR 0046). There is one
-  CREDITS row per group ("rendered by tools/prerender from ..."). No look from other games: no
-  mushroom cloud, no signature explosion shapes.
-- Route B or the mix needs **Michael's yes and a lead edit of CLAUDE.md** (agents cannot edit it).
-  - Legal: "PNG for terrain and buildings" → "PNG for terrain, buildings, effect flipbooks and
-    crater/scorch decals pre-rendered by `tools/prerender/` from our own in-repo 3D models and
-    Godot built-in noise (ADR 0053, ADR 0059)".
+- Shaders, bake scenes and builders are our code (MIT). Nothing is copied from Shadertoy (CC
+  BY-NC-SA by default), tutorials or any game. Value noise and the Planck ramp are textbook maths.
+- Flipbook PNGs and the crater model data are ours, all rights reserved (ADR 0046). One CREDITS
+  row per group. No look from other games: no mushroom cloud, no signature explosion shapes.
+- **The lead's CLAUDE.md edit, in the P750 PR** (agents do not edit CLAUDE.md):
+  - Legal: "PNG for terrain and buildings" → "PNG for terrain, buildings, effect flipbooks (smoke,
+    soot, dust) and crater/scorch decals pre-rendered by `tools/prerender/` from our own in-repo
+    3D models and Godot built-in noise (ADR 0053, ADR 0059)".
   - Layout: `tools/prerender/` also bakes the effects.
-  - This must land before any FX PNG merges.
 
 ### 8. Tests
 - **Headless (gdUnit4):**
-  - flipbook frame-by-age (one-shot clamps, loops wrap, phase by `pick`);
-  - ring bounds and no allocation per frame (the existing scans);
-  - one texture per layer;
+  - frame-by-age (one-shot clamps, loops wrap, phase by `pick`);
+  - ring and scorch bounds; no allocation per frame;
+  - one texture per host batch;
   - `EffectsLayer` frozen in a pause;
-  - B: the manifest (hash, bytes, size), the page fit at most 2048x1024, PNG at most 2 MB, and
-    each FX page region equal to its source pixels;
-  - the flame colour rule of question 2.
-- **CI render test** (A or mix, ADR 0053 §9's model), in `run-render-tests.sh`:
-  - passthrough against no material, 0/255;
-  - the shader against its GDScript twin `FxShade.gd` on fixtures with nearest-sampled noise, at
-    most 1/255.
-- **Not headless:** the look (Michael, every look row), the phone frame time (the phone card),
-  the first-use shader hitch (the phone).
+  - the manifest, the page fit and the byte budget;
+  - FX page regions equal to their sources;
+  - the flame colour rule (answer 2);
+  - **anchoring:** at birth a quad's anchor is within 1 px of its source point;
+  - a source scan of the shader (no `TIME`, no screen texture).
+- **CI render test** (ADR 0053 §9's model, `run-render-tests.sh`): `fx_fire.gdshader` against its
+  GDScript twin `FxShade.gd` (the same uint hash, exact in integers), at most 1/255 a channel on
+  Mesa.
+- **Not headless:** the look (Michael, every look row), the phone frame time and the first-use
+  hitch (the phone card).
 
 ## Consequences
-- Effects share the buildings' light (B) or gain continuous motion (A); pause freezes them all.
-- B adds a third bake class, about 1-1.6 MB, and FX re-bakes on a Mesa move. A adds a shader/twin
-  pair, a CI-only proof and an unmeasured device-GPU cost. The mix pays a little of each.
+- Smoke and decals share the buildings' light. Fire and fireballs move continuously, with no loop.
+  Pause freezes all of it.
+- There are two pipelines to keep: a third bake class (a Mesa move re-bakes the FX too) and one
+  shader/twin pair with a CI-only proof.
+- Two more draw calls. A burning base costs about a fifth of route A's smoke ALU.
 
 ## Alternatives considered
-- **`GPUParticles2D`/`CPUParticles2D`:** nodes and calls per emitter; break ADR 0027 §3's
-  pooled one-ring layers. **Per-effect materials:** +4-5 calls. **FX on the iso page:** 48 rows
-  left. **Figma AI or hand-SVG flipbooks:** no shared sun, many frames by hand. All rejected.
-- **VRAM compression (ETC2/ASTC):** bands soft alpha, the web needs other formats; a lever only.
-
-## Questions for Michael
-1. **Route:** A, B, or the mix (recommended: mix; all-B if the spike's baked fire holds up).
-2. **Flame colour:** A, allow realistic orange-red in the outer flame, with at most 25 % of a
-   flame's opaque texels in the 1.6-45.3° band and yellow-white cores (recommended), or B, keep
-   ADR 0027 §4's hue of at least 46°. The computer's default team colour, Karmin, is red.
-3. **Bombs:** a bomb's SHOT draws an explosion at the target instead of the tracer, plus a
-   pooled scorch decal (cap 48)? Recommended yes (plan row P753).
-4. **Ambient stack smoke** uses the new smoke too (recommended yes, it is the same kind).
+- **All-A:** fake-normal smoke reads flatter and costs 10-30 % of the GPU at the worst case
+  (spike).
+- **All-B:** the fire loops every 0.8 s and the fireball is a dark ball (answer 1).
+- **Particles nodes, per-effect materials, FX on the iso page, Figma AI flipbooks:** rejected as
+  in the draft (calls, pooling, 48 rows left, no shared sun).
+- **VRAM compression:** a lever only, if memory runs short.
