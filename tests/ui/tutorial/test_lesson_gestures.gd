@@ -7,13 +7,15 @@ extends GdUnitTestSuite
 ## - the box surrounds the squads;
 ## - every beat that asks for a map action has a hint.
 
+const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const LESSON_DIR: String = "res://data/tutorial/"
+const INPUT_SETTINGS: String = "res://data/input_settings.tres"
 const LESSONS: Array[StringName] = [&"basics", &"strikes", &"air", &"support"]
 const GESTURE = TutorialBeatDef.Gesture
 ## Lesson, beat, gesture, diagonal in dp. Every other beat stays `AUTO` with no vector.
 const TABLE: Array[Array] = [
-	[&"basics", &"pan", GESTURE.DRAG, Vector2i(-160, 0)],
-	[&"basics", &"box", GESTURE.BOX, Vector2i(140, 100)],
+	[&"basics", &"pan", GESTURE.DRAG, Vector2i(GestureHint.DEFAULT_DRAG_DP)],
+	[&"basics", &"box", GESTURE.BOX, Vector2i(200, 150)],
 	[&"basics", &"double", GESTURE.DOUBLE_TAP, Vector2i.ZERO],
 	[&"basics", &"move", GESTURE.TAP, Vector2i.ZERO],
 	[&"basics", &"across", GESTURE.TAP, Vector2i.ZERO],
@@ -90,21 +92,44 @@ func test_a_gesture_fits_its_kind_and_its_anchor() -> void:
 
 ## The box starts left of and above the four squads (tiles 9 to 10.5 by 5 to 6.5, spawned at
 ## origin (9, 5), 2 columns, 1500 spacing) and its diagonal reaches past them lower right, in the
-## screen px of `IsoProjection` (dp about equals base px at zoom 1).
+## world px of `IsoProjection`. The hand draws the diagonal in dp on the screen, so its reach on the
+## ground is `dp / zoom`: the box is judged at every profile's dp and every zoom level (the zoom
+## beat before it leaves the camera at the closest level, where the box is smallest).
 func test_the_box_surrounds_the_squads() -> void:
 	var box: TutorialBeatDef = null
 	for beat: TutorialBeatDef in _lesson(&"basics").beats:
 		if beat.id == &"box":
 			box = beat
 	assert_object(box).is_not_null()
+	var levels: PackedFloat32Array = (load(INPUT_SETTINGS) as InputSettings).zoom_levels
 	var from: Vector2 = IsoProjection.cell_centre_px(box.anchor_tile.x, box.anchor_tile.y)
-	var end: Vector2 = from + Vector2(box.gesture_vector_dp)
-	for at: Vector2 in [Vector2(9, 5), Vector2(10.5, 5), Vector2(9, 6.5), Vector2(10.5, 6.5)]:
-		var px: Vector2 = Vector2(
-			(at.x - at.y) * IsoProjection.HALF_W, (at.x + at.y + 1.0) * IsoProjection.HALF_H
-		)
-		assert_bool(px.x > from.x and px.y > from.y).override_failure_message(str(at)).is_true()
-		assert_bool(px.x < end.x and px.y < end.y).override_failure_message(str(at)).is_true()
+	var judged: int = 0
+	for profiles: Dictionary[StringName, UiMetrics] in [UiProfiles.all(), UiProfiles.portrait()]:
+		for profile_name: StringName in profiles:
+			var dp: float = UiScale.base_px_per_dp_for(profiles[profile_name])
+			for zoom: float in levels:
+				var end: Vector2 = from + Vector2(box.gesture_vector_dp) * dp / zoom
+				var label: String = "%s zoom %s" % [profile_name, zoom]
+				judged += 1
+				for at: Vector2 in [
+					Vector2(9, 5), Vector2(10.5, 5), Vector2(9, 6.5), Vector2(10.5, 6.5)
+				]:
+					var px: Vector2 = Vector2(
+						(at.x - at.y) * IsoProjection.HALF_W,
+						(at.x + at.y + 1.0) * IsoProjection.HALF_H
+					)
+					var where: String = "%s: squad at %s, box %s to %s" % [label, at, from, end]
+					(
+						assert_bool(px.x > from.x and px.y > from.y)
+						. override_failure_message(where)
+						. is_true()
+					)
+					(
+						assert_bool(px.x < end.x and px.y < end.y)
+						. override_failure_message(where)
+						. is_true()
+					)
+	assert_int(judged).is_greater(levels.size())
 
 
 ## Every beat that asks for something on the map (a condition other than NEXT, on a tile, a unit or
