@@ -27,6 +27,13 @@ extends Node2D
 ## paints the same arrays, so a frame creates no object. Tests read the plan through `active_count`
 ## and the accessors `quad_slot`, `quad_position`, `quad_angle` and `quad_region`, and what was
 ## painted through `drawn_count`. Only atlas quads are painted, in one `_draw()`.
+##
+## On relief (ADR 0055 section 9, plan P687b) a quad is lifted too, by the lift of its ground point
+## (`ReliefField.lift_between`), glided: from frame to frame the drawn lift moves towards the ground
+## lift by at most the screen distance the quad travelled, so a shell crossing a cliff edge sinks
+## or climbs at 45 degrees instead of jumping, and one on a ramp follows the ramp exactly. The
+## glide is the one thing kept between frames, per slot, in packed arrays. With no relief nothing
+## of it runs.
 
 const ATLAS_ART: String = "res://assets/art/svg/fx/effects_atlas.svg"
 ## Regions of the atlas in the px of the imported texture (STYLE.md: SHELL 84,60,16,8 and ROCKET
@@ -58,6 +65,10 @@ var _kinds: PackedByteArray = PackedByteArray()
 var _geometry: PackedFloat32Array = PackedFloat32Array()
 var _quads: int = 0
 var _drawn: int = 0  ## Quads the last _draw painted.
+## Per slot, on relief: the projectile id its glide is for, its drawn lift (px) and its last place.
+var _glide_id: PackedInt32Array = PackedInt32Array()
+var _glide_lift: PackedFloat32Array = PackedFloat32Array()
+var _glide_at: PackedVector2Array = PackedVector2Array()
 
 
 func _process(_delta: float) -> void:
@@ -110,6 +121,11 @@ func _plan() -> void:
 		_slots.resize(slots)
 		_kinds.resize(slots)
 		_geometry.resize(slots * FLOATS_PER_QUAD)
+		_glide_id.resize(slots)
+		_glide_lift.resize(slots)
+		_glide_at.resize(slots)
+	var field: ReliefField = world_sort.relief if world_sort != null else null
+	var lifting: bool = field != null and not field.flat()
 	var weapons: PackedInt32Array = snap.proj_weapon
 	var prev_x: PackedInt32Array = snap.prev_proj_x
 	var prev_y: PackedInt32Array = snap.prev_proj_y
@@ -150,11 +166,27 @@ func _plan() -> void:
 		geometry[out] = place.x
 		var weapon: int = weapons[slot]
 		var sheet_px: float = world_sort.muzzle_px(weapon) if world_sort != null else 0.0
-		geometry[out + 1] = place.y - SpriteLift.muzzle_lift_px(weapon_ids, weapon, sheet_px)
+		var y: float = place.y - SpriteLift.muzzle_lift_px(weapon_ids, weapon, sheet_px)
+		if lifting:
+			y -= _glided(slot, id, place, field.lift_between(from_x, from_y, to_x, to_y, alpha))
+		geometry[out + 1] = y
 		geometry[out + 2] = IsoProjection.screen_angle(float(to_x - from_x), float(to_y - from_y))
 		_slots[_quads] = slot
 		_kinds[_quads] = KIND_ROCKET if weapon == rocket or weapon == breaker else KIND_SHELL
 		_quads += 1
+
+
+## The lift (px) slot `slot`, projectile `id` at the world px `place`, is drawn at this frame: the
+## ground lift `ground` for a projectile the slot did not hold last frame, else its last lift moved
+## towards `ground` by at most the distance it travelled since. Allocates nothing.
+func _glided(slot: int, id: int, place: Vector2, ground: int) -> float:
+	var lift: float = float(ground)
+	if _glide_id[slot] == id:
+		lift = move_toward(_glide_lift[slot], lift, place.distance_to(_glide_at[slot]))
+	_glide_id[slot] = id
+	_glide_lift[slot] = lift
+	_glide_at[slot] = place
+	return lift
 
 
 func _draw() -> void:

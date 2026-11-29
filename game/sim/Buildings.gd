@@ -62,6 +62,21 @@ static func turned_at(world: World, row: int, offset: Vector2i) -> Vector2i:
 	return turned(offset, world.type_foot_w[world.type_index[row]], side)
 
 
+## Whether a walk around building row `row`'s footprint goes counter-clockwise: only on a transpose
+## map, and only for a building facing EAST or NORTH. A transpose reverses the sense of a ring, and
+## it swaps SOUTH with EAST and WEST with NORTH, so the two seats' walks (an exit blocked by a
+## cliff, say) then take mirror-image tiles: the clockwise walk of a SOUTH or WEST building and the
+## counter-clockwise walk of its EAST or NORTH partner (ADR 0055 section 8, T108). A half turn
+## keeps the sense of a ring, so a half turn map walks clockwise as ever.
+static func walks_back(world: World, row: int) -> bool:
+	if world.map_symmetry != MapRelief.SYM_TRANSPOSE:
+		return false
+	var side: int = facing(
+		world.map_cols, world.map_rows, world.pos_x[row], world.pos_y[row], world.map_symmetry
+	)
+	return side == Facing.EAST or side == Facing.NORTH
+
+
 ## Appends a building of `type` for `owner` with its top-left tile at (col, line) and returns its
 ## id, or 0 when it is refused: a type with no footprint or one that is not wholly on the map (both
 ## counted in `spawn_refused`), or add_unit's own refusals. The row comes through add_unit (the

@@ -33,7 +33,9 @@ extends Node2D
 ## flash, a tracer and a puff by the muzzle height of the shot's weapon (a shell flies level, so a
 ## tracer's two ends and the puff where it lands stand at that height), a burst and a fade at the
 ## middle of the frame of the unit that died. The heights are the sheets' (`world_sort`, the sorted
-## world's); a layer without one lifts by the defaults of `SpriteLift`.
+## world's); a layer without one lifts by the defaults of `SpriteLift`. On relief every point is
+## lifted by its own ground lift too (`WorldSort.relief`, ADR 0055 section 9): a tracer from a
+## plateau to the low ground slopes, and its muzzle flash, on the line, follows (P687b).
 ##
 ## `_process` plans the frame's lines and quads into reused packed arrays and `_draw` paints that
 ## plan: tracers as straight lines (butt caps: draw_line has no round ones, which STYLE.md asks
@@ -342,10 +344,11 @@ func _add_ruptures(snap: MatchSnapshot, now: int) -> void:
 		var at: Vector2i = _landings.point(index)
 		if not (_landings.was_seen(index) or _seen(snap, at.x, at.y)):
 			continue
-		var ground: Vector2 = IsoProjection.ground_to_px(at.x, at.y)
+		var relief: int = _relief_px(at.x, at.y)
+		var ground: Vector2 = IsoProjection.ground_to_px(at.x, at.y) - Vector2(0.0, relief)
 		_push(Kind.BURST, now, ground - Vector2(0.0, side * RUPTURE_LIFT), Vector2.ZERO, side)
 		if decals != null:
-			decals.add_crater(ground, radius)
+			decals.add_crater(ground, radius, relief, world_sort)
 
 
 ## `[MINE_BLAST, mine id, x, y, weapon, owner, 0, 0]` (P293): a burst as wide as the weapon's
@@ -366,7 +369,10 @@ func _add_mine_blast(snap: MatchSnapshot, at: int, now: int) -> void:
 	if not (died or _seen(snap, events[at + 2], events[at + 3])):
 		return
 	var side: float = IsoProjection.ellipse_px(radius).x
-	var ground: Vector2 = IsoProjection.ground_to_px(events[at + 2], events[at + 3])
+	var ground: Vector2 = (
+		IsoProjection.ground_to_px(events[at + 2], events[at + 3])
+		- Vector2(0.0, _relief_px(events[at + 2], events[at + 3]))
+	)
 	_push(Kind.BURST, now, ground - Vector2(0.0, side * RUPTURE_LIFT), Vector2.ZERO, side)
 
 
@@ -412,9 +418,17 @@ func _add_shot(snap: MatchSnapshot, at: int, now: int) -> void:
 		_push(Kind.FLASH, now, muzzle, Vector2.ZERO, flash_px.get(weapon_id, FLASH_DEFAULT_PX))
 
 
-## The world px of the ground point `at` (milli-tiles, rounded to the milli) lifted `lift` px.
-static func _lifted(at: Vector2, lift: float) -> Vector2:
-	return IsoProjection.ground_to_px(roundi(at.x), roundi(at.y)) - Vector2(0.0, lift)
+## The world px of the ground point `at` (milli-tiles, rounded to the milli) lifted `lift` px, and
+## by the relief's lift there (ADR 0055 section 9, P687b; 0 on a map without relief).
+func _lifted(at: Vector2, lift: float) -> Vector2:
+	var x: int = roundi(at.x)
+	var y: int = roundi(at.y)
+	return IsoProjection.ground_to_px(x, y) - Vector2(0.0, lift + _relief_px(x, y))
+
+
+## The relief's lift (px) of the ground point (`x`, `y`), 0 without a sorted world or relief.
+func _relief_px(x: int, y: int) -> int:
+	return world_sort.relief.lift_at(x, y) if world_sort != null else 0
 
 
 ## The last point on the ground line from `seen_end` towards `far_end` (milli-tiles) whose tile the
