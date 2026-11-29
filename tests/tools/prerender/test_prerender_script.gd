@@ -4,9 +4,9 @@ extends GdUnitTestSuite
 ## needed. Exit 0 the image is the pin, 3 a tool is missing, 4 a version differs (one line per
 ## package, expected and found), 2 no arguments. Nothing is rendered or installed.
 
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 const SCRIPT: String = "res://scripts/prerender.sh"
 const ADR: String = "res://docs/adr/0053-prerendered-terrain-and-buildings.md"
-const VERSIONS: String = "user://prerender_versions.txt"
 const MESA: String = "25.2.8-0ubuntu0.24.04.5"
 const PINNED: Dictionary = {
 	"os": "Ubuntu 24.04.5 LTS",
@@ -23,19 +23,22 @@ const PINNED: Dictionary = {
 	"xvfb": "2:21.1.12-1ubuntu1.9",
 }
 
-## The private temp dirs made by `_private_dir()`, removed after each test.
-var _dirs: PackedStringArray = PackedStringArray()
+var _dir: String
+var _versions: String
+var _manifest: String
+## How many folders `_private_dir()` has made in this test.
+var _subdirs: int = 0
+
+
+func before_test() -> void:
+	_dir = RunDir.make("test_prerender_script")
+	_versions = _dir + "/versions.txt"
+	_manifest = _dir + "/manifest.tres"
+	_subdirs = 0
 
 
 func after_test() -> void:
-	for file: String in [VERSIONS, "user://prerender_manifest.tres"]:
-		if FileAccess.file_exists(file):
-			DirAccess.remove_absolute(file)
-	for dir: String in _dirs:
-		for file: String in DirAccess.get_files_at(dir):
-			DirAccess.remove_absolute(dir.path_join(file))
-		DirAccess.remove_absolute(dir)
-	_dirs.clear()
+	RunDir.remove(_dir)
 
 
 ## Runs `--preflight` against `listing` (name -> version); `tools` is PRERENDER_TOOLS.
@@ -43,7 +46,7 @@ func _preflight(listing: Dictionary, tools: String = "bash") -> Dictionary:
 	var lines: PackedStringArray = PackedStringArray()
 	for name: String in listing:
 		lines.append("%s %s" % [name, listing[name]])
-	var file: FileAccess = FileAccess.open(VERSIONS, FileAccess.WRITE)
+	var file: FileAccess = FileAccess.open(_versions, FileAccess.WRITE)
 	file.store_string("\n".join(lines) + "\n")
 	file.close()
 	var output: Array = []
@@ -52,7 +55,7 @@ func _preflight(listing: Dictionary, tools: String = "bash") -> Dictionary:
 		. execute(
 			"env",
 			[
-				"PRERENDER_VERSIONS_FILE=" + ProjectSettings.globalize_path(VERSIONS),
+				"PRERENDER_VERSIONS_FILE=" + ProjectSettings.globalize_path(_versions),
 				"PRERENDER_TOOLS=" + tools,
 				"bash",
 				ProjectSettings.globalize_path(SCRIPT),
@@ -130,7 +133,7 @@ func test_the_pins_in_the_script_are_the_ones_the_adr_names() -> void:
 
 
 func test_check_refuses_another_stamp_with_exit_5_and_compares_nothing() -> void:
-	var manifest: FileAccess = FileAccess.open("user://prerender_manifest.tres", FileAccess.WRITE)
+	var manifest: FileAccess = FileAccess.open(_manifest, FileAccess.WRITE)
 	manifest.store_string('[resource]\nstamp = "Vulkan 1.4.318 - Forward+ - llvmpipe / Mesa 1"\n')
 	manifest = null
 	var run: Dictionary = _check("Vulkan 1.3 - Forward+ - a real GPU / Mesa 2")
@@ -140,7 +143,7 @@ func test_check_refuses_another_stamp_with_exit_5_and_compares_nothing() -> void
 
 
 func _check(stamp: String) -> Dictionary:
-	var listing: FileAccess = FileAccess.open(VERSIONS, FileAccess.WRITE)
+	var listing: FileAccess = FileAccess.open(_versions, FileAccess.WRITE)
 	for name: String in PINNED:
 		listing.store_line("%s %s" % [name, PINNED[name]])
 	listing = null
@@ -150,14 +153,11 @@ func _check(stamp: String) -> Dictionary:
 		. execute(
 			"env",
 			[
-				"PRERENDER_VERSIONS_FILE=" + ProjectSettings.globalize_path(VERSIONS),
+				"PRERENDER_VERSIONS_FILE=" + ProjectSettings.globalize_path(_versions),
 				"PRERENDER_TOOLS=bash",
 				"PRERENDER_STAMP=" + stamp,
 				"PRERENDER_SKIP_IMPORT=1",
-				(
-					"PRERENDER_MANIFEST="
-					+ ProjectSettings.globalize_path("user://prerender_manifest.tres")
-				),
+				"PRERENDER_MANIFEST=" + ProjectSettings.globalize_path(_manifest),
 				"bash",
 				ProjectSettings.globalize_path(SCRIPT),
 				"--check",
@@ -190,13 +190,11 @@ func _cli(args: Array[String], env: Array[String] = []) -> Dictionary:
 	return {"code": code, "text": "".join(output)}
 
 
-## A fresh directory under user:// for this run only, removed after the test.
+## A fresh folder inside this test's RunDir folder, removed with it by `after_test`.
 func _private_dir() -> String:
-	var dir: String = (
-		"user://prerender_cli_%d_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec(), _dirs.size()]
-	)
+	_subdirs += 1
+	var dir: String = _dir.path_join("cli_%d" % _subdirs)
 	DirAccess.make_dir_recursive_absolute(dir)
-	_dirs.append(dir)
 	return dir
 
 
