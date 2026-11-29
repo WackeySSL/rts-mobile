@@ -21,7 +21,13 @@ enum Facing { SOUTH = 0, WEST = 1, NORTH = 2, EAST = 3 }
 ## a diagonal tie picks the side one quarter turn clockwise from the diagonal, (+, +) SOUTH,
 ## (-, +) WEST, (-, -) NORTH, (+, -) EAST (y grows downwards). A quarter turn of a square map or a
 ## half turn of any map turns the facing by the same number of quarter turns, ties included.
-static func facing(map_cols: int, map_rows: int, x: int, y: int) -> int:
+## `symmetry` is the map's own (`World.map_symmetry`). The transpose swaps SOUTH with EAST and NORTH
+## with WEST, so on a transpose map the tie of the second seat, (-, +) on the anti-diagonal where
+## the starts lie, is SOUTH (the transpose of (+, -)'s EAST), not the half turn's WEST: the two
+## seats' buildings then face as mirror images (ADR 0055 section 8, P684). No other input differs.
+static func facing(
+	map_cols: int, map_rows: int, x: int, y: int, symmetry: int = MapRelief.SYM_HALF_TURN
+) -> int:
 	var dx: int = map_cols * World.MILLI_PER_TILE - 2 * x
 	var dy: int = map_rows * World.MILLI_PER_TILE - 2 * y
 	if absi(dy) > absi(dx):
@@ -32,7 +38,9 @@ static func facing(map_cols: int, map_rows: int, x: int, y: int) -> int:
 		return Facing.SOUTH  # Both 0: the exact centre.
 	if dx > 0:
 		return Facing.SOUTH if dy > 0 else Facing.EAST
-	return Facing.WEST if dy > 0 else Facing.NORTH
+	if dy > 0:
+		return Facing.SOUTH if symmetry == MapRelief.SYM_TRANSPOSE else Facing.WEST
+	return Facing.NORTH
 
 
 ## `offset`, a tile offset from the origin of an `n` x `n` footprint authored for the SOUTH side,
@@ -48,7 +56,9 @@ static func turned(offset: Vector2i, n: int, facing: int) -> Vector2i:
 ## `offset` (a dock or an exit of row `row`'s type, authored for the south side) turned to the
 ## facing of the building's position on this map. Footprints with a dock or an exit are square.
 static func turned_at(world: World, row: int, offset: Vector2i) -> Vector2i:
-	var side: int = facing(world.map_cols, world.map_rows, world.pos_x[row], world.pos_y[row])
+	var side: int = facing(
+		world.map_cols, world.map_rows, world.pos_x[row], world.pos_y[row], world.map_symmetry
+	)
 	return turned(offset, world.type_foot_w[world.type_index[row]], side)
 
 

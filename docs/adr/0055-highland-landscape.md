@@ -511,6 +511,48 @@ Settled while building the sim data; the sections above stand, these make them e
   are 255 for plateau cells until P686 gives them fog states.
 - `Relief.ramp_list` is built once per match (`WallLayer._sync`); P686 and P687 reuse it. A lifted
   rig is one with `Relief.lift_px > 0` (P687 hides its silhouette and lifts the ghost).
+### Implementation notes (P693a, 2026-11-29)
+- **Opening and closing use a 3 x 3 kernel**, so a landform left after opening is at least 3 cells
+  thick and closing fills gaps up to 2 wide. That is stricter than "at least 2 cells" in §12; the
+  shape-rule tests of P694 assert at least 3.
+- **Start placement belongs to P694** (features): it places the starts (opposite corners under the
+  transpose) and passes them to `MapDef.validate(rules, starts)`.
+- **Two players only** for now: `MapGen.problems` refuses any other count; §12 does not yet say
+  which symmetry a 3- or 4-player map would use.
+- **The transpose partner (x, y) -> (y, x) needs a square map.** Every size is square (48, 56, 64).
+- **The map seed is 31 bits:** `DetRng.create(map_seed, DetRandom.STREAM_MAPGEN)` masks it, so
+  `MapCode` (P695) caps the seed at 2^31 - 1 rather than let two codes collide.
+- **`MapGen.VERSION` covers code and preset data:** a digest test hashes the comment-free text of
+  `game/sim/mapgen/*.gd`, `MapGenPresetDef.gd` and `data/mapgen/*.tres`; any change fails until
+  the version and its pin move together.
+### Implementation notes (P684, 2026-11-29)
+- **The AI's frame.** `PlayerView.map_symmetry` is the World's. `AiMemory.mirror` takes it: the
+  point mirror on a half turn map, (column, row) to (row, column) on a transpose map (a map that is
+  not square has no transpose and keeps the point mirror). `AiEconomy` gets a reflected frame for
+  the seat whose enemy lies to the west: its canonical offset is transposed and then turned by the
+  inverse turns of its partner (`T R^k = R^-k T`), so the two bases are exact mirror images.
+- **ADR 0033's facing tie rule showed a seat bias and changed** (for transpose maps only). Off the
+  diagonals the rule is equivariant under the transpose. On the anti-diagonal, where the starts
+  lie, the half turn ties are EAST and WEST, but the transpose of EAST is SOUTH. A refinery on a
+  tie at (16, 45) and its transpose earned 6000 and 8000 in 3000 ticks (33 %), and 14000 and 12850
+  at (10, 51) (the fixture's first ore layout). `Buildings.facing` takes the map's symmetry: on a
+  transpose map the second tie, (-, +), is SOUTH, and the same pairs earn 6000 and 6000, and 14000
+  and 14500. Half turn maps
+  keep the rule bit for bit, so no golden moves and no exception number is used. No rule can be
+  equivariant under both symmetries on the anti-diagonal (a half turn adds 2, the transpose maps
+  SOUTH to EAST and WEST to NORTH), hence the parameter. `Buildings.facing` now reads
+  `World.map_symmetry`, which the state hash does not cover: two Worlds that differ only in their
+  symmetry hash equal and can diverge. The symmetry comes with the map, which the scenario and the
+  replay fix, so a replay is unaffected; the generator (P693a) and the map code (P695) must carry
+  it.
+- **Not mirrored by the transpose:** `Repair._spread` and `Carry`'s unload scan shift a ring by the
+  facing in quarter turns, which is exact for a rotation; a transpose reverses the ring's order,
+  so those two orders are not mirror images on a transpose map. Flow-field and separation
+  tie-breaks are fixed in the world frame, so single runs on a transpose map are noisy by seat
+  (the harvest of a refinery off the diagonal differed 6000 to 1500 at (15, 44) with equal
+  facings); the seed sweep (P696) averages it. `AiSearch`'s sector picks and `AiIntel`'s scout
+  order break ties by sector index, a half turn frame, so the search and scout routes of the two
+  seats are not exact mirrors either. None of them changes a building's place.
 
 ## Consequences
 - High ground becomes a real tactic (sight, chokes at ramps), with no new number to balance at

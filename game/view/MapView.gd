@@ -145,13 +145,22 @@ func _bake(snap: MatchSnapshot) -> void:
 		kinds.append(_tile(odd, px) if tiles.has(odd) else kinds[-1])
 	var image: Image = Image.create(cols * px, rows * px, false, Image.FORMAT_RGBA8)
 	var terrain: PackedByteArray = snap.terrain
+	var height: PackedByteArray = snap.height
+	var relief: bool = height.size() == terrain.size()
+	var raised: Dictionary[int, Image] = {}  # Tiles of high ground and cliffs, made when needed.
 	var tile_rect: Rect2i = Rect2i(0, 0, px, px)
 	var cell: int = 0
 	for y: int in rows:
 		for x: int in cols:
-			image.blit_rect(
-				kinds[terrain[cell] * 2 + ((x + y) & 1)], tile_rect, Vector2i(x, y) * px
-			)
+			var kind: int = terrain[cell] * 2 + ((x + y) & 1)
+			var level: int = height[cell] if relief else MapRelief.LOW
+			var tile: Image = kinds[kind]
+			if level == MapRelief.HIGH or level == MapRelief.CLIFF:
+				var key: int = level * kinds.size() + kind
+				if not raised.has(key):
+					raised[key] = _tinted(tile, level)
+				tile = raised[key]
+			image.blit_rect(tile, tile_rect, Vector2i(x, y) * px)
 			cell += 1
 	_image = image
 	if _texture != null and _texture.get_size() == Vector2(image.get_size()):
@@ -159,6 +168,15 @@ func _bake(snap: MatchSnapshot) -> void:
 	else:
 		_texture = ImageTexture.create_from_image(image)
 	queue_redraw()
+
+
+## A copy of `tile` in the tone of height `level` (`TerrainPalette.shade`).
+static func _tinted(tile: Image, level: int) -> Image:
+	var out: Image = tile.duplicate()
+	for y: int in out.get_height():
+		for x: int in out.get_width():
+			out.set_pixel(x, y, TerrainPalette.shade(out.get_pixel(x, y), level))
+	return out
 
 
 ## One tile: the rects of `tiles[key]` in drawing order on the 8 x 8 grid, scaled to `px` texels.
