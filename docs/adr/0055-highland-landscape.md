@@ -742,10 +742,18 @@ The menu and setup half of the generated skirmish.
 - **Catalog.** The id of each entry is its landscape type; the scenario of a pairing is the template.
   The spec is `GeneratedMatch.default_spec(id, map_seed)`: this app's generator version and the
   preset's middle size (`sizes[sizes.size() / 2]`, 56). `MapSelect` draws one map seed when it opens
-  (the flow's `seed_source`, so outside the sim) and uses it for the preview and for START. Titles
-  are question 9 A: "Open Plains", "River Valley", "Highlands" (the presets' own titles). The ids, so
-  `WIN_GRID`, `CareerStats.wins_grid`, the rank unlocks and the summary's `map_id`, are unchanged; a
-  test pins them. The trophy hints say the landscape names and "landscapes".
+  (the flow's `seed_source`, so outside the sim) and uses it for the preview and for START. The ids,
+  so `WIN_GRID`, `CareerStats.wins_grid`, the rank unlocks and the summary's `map_id`, are unchanged;
+  a test pins them.
+- **Dormant until P698 (lead, 2026-11-29; Michael, O-Q1 A).** The catalog switch is behind one
+  flag, `GeneratedMatch.skirmish_enabled`, off by default: with it off `MapSelect` draws no map seed,
+  shows today's preview and starts the fixed Kestrel, Heron and Curlew scenarios exactly as before
+  (a test pins it). Players see nothing new: the catalog titles, the trophy hints and the help text
+  are unchanged, because relief is not drawn yet (`walls_enabled` off), the AI is not tuned for
+  generated maps (P697) and the natural outlines (P694c) are not in. **P698 flips the flag** after
+  Michael's phone check, and renames the titles to question 9 A's landscape names ("Open Plains",
+  "River Valley", "Highlands"), the trophy hints ("landscapes") and the help text. Until then the dev
+  menu's "Generated maps" toggle (debug builds only) turns it on for a try on the preview.
 - **Preview.** `MapPreview.texture_for_spec(path, spec)` draws the generated map, kept per map code and
   template (the side sets the team colours), at most 12 kept; a refused spec shows the template's
   picture. The code label, the size choice and "New map" are left to P698 (the preview slot has no

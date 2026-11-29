@@ -16,7 +16,8 @@ extends MenuScreen
 ## side's start in its team colour, built from the scenario's data and kept per file), in a
 ## frame that hugs it; a map above the player's rank is dimmed by a theme token. It is a menu: no
 ## Command, no sim.
-## Each map row is a landscape type (ADR 0055 section 13, P695b): the screen draws one map seed when
+## Each map row is a landscape type (ADR 0055 section 13, P695b), while
+## `GeneratedMatch.skirmish_enabled` is on (off until P698): the screen draws one map seed when
 ## it opens (from the flow's `seed_source`, outside the sim), the picture shows the map of that seed
 ## for the chosen landscape (`MapPreview.texture_for_spec`), and START plays that same map (the spec
 ## goes into the `MatchSetup`; the match seed is drawn by `MenuFlow.start_match`). A landscape with
@@ -106,7 +107,8 @@ func _ready() -> void:
 	MapSelectText.register()
 	_progression = progression if progression != null else (Progression as ProgressionScript)
 	_flow = flow if flow != null else (MenuFlow as FlowScript)
-	_map_seed = int(_flow.seed_source.call()) & MapCode.SEED_MAX
+	if GeneratedMatch.skirmish_enabled:
+		_map_seed = int(_flow.seed_source.call()) & MapCode.SEED_MAX
 	if catalog == null:
 		catalog = load(MapCatalog.DEFAULT_PATH) as MapCatalog
 	_label(column, tr(MapSelectText.CRUMB), &"MenuEyebrow")
@@ -167,9 +169,12 @@ func build_setup() -> MatchSetup:
 	return setup
 
 
-## The generated map of the chosen landscape (the preset's middle size), or null when the choice
-## has no preset or the spec is refused: the fixed scenario is played then.
+## The generated map of the chosen landscape (the preset's middle size), or null while generated
+## skirmishes are off, or when the choice has no preset or the spec is refused: the fixed scenario
+## is played then.
 func map_spec() -> MapSpec:
+	if not GeneratedMatch.skirmish_enabled:
+		return null
 	var spec: MapSpec = GeneratedMatch.default_spec(map_id, _map_seed)
 	return spec if spec != null and GeneratedMatch.problems(spec).is_empty() else null
 

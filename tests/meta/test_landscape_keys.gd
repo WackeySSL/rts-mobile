@@ -6,15 +6,23 @@ const IDS: Array[StringName] = [&"kestrel_flats", &"map_2", &"map_3"]
 const NAMES: Array[String] = ["Open Plains", "River Valley", "Highlands"]
 
 
+func before_test() -> void:
+	GeneratedMatch.skirmish_enabled = true  # The P695b wiring; off in the app until P698.
+
+
+func after_test() -> void:
+	GeneratedMatch.skirmish_enabled = false
+
+
 func _catalog() -> MapCatalog:
 	return load(MapCatalog.DEFAULT_PATH) as MapCatalog
 
 
-func test_the_catalog_ids_are_the_landscape_types_with_the_landscape_names() -> void:
+func test_the_catalog_ids_are_the_landscape_types() -> void:
 	var catalog: MapCatalog = _catalog()
 	assert_array(catalog.map_ids()).is_equal(IDS)
 	for index: int in IDS.size():
-		assert_str(catalog.title(IDS[index])).is_equal(NAMES[index])
+		# The catalog keeps today's titles until P698 renames them to the landscape names.
 		var preset: MapGenPresetDef = GeneratedMatch.preset_of(IDS[index])
 		assert_object(preset).is_not_null()
 		assert_str(preset.title).is_equal(NAMES[index])
@@ -34,8 +42,6 @@ func test_the_trophy_grid_uses_the_same_three_ids() -> void:
 			continue
 		by_map.append(trophy.id)
 		assert_array(trophy.map_ids).is_equal(IDS)
-		assert_str(trophy.hint).not_contains("Kestrel")
-		assert_str(trophy.hint).not_contains("maps")
 	assert_array(by_map).is_equal([&"flats_fords_crags", &"no_easy_ground"])
 
 

@@ -23,7 +23,7 @@ entries = Array[Dictionary]([{
 &"path": "res://data/scenarios/skirmish_kestrel_flats_renew_mirror.tres",
 &"player_side": &"renew"
 }],
-&"title": "Open Plains"
+&"title": "Kestrel Flats"
 }, {
 &"id": &"map_2",
 &"scenarios": [{
@@ -43,7 +43,7 @@ entries = Array[Dictionary]([{
 &"path": "res://data/scenarios/skirmish_heron_fords_renew_mirror.tres",
 &"player_side": &"renew"
 }],
-&"title": "River Valley"
+&"title": "Heron Fords"
 }, {
 &"id": &"map_3",
 &"scenarios": [{
@@ -63,5 +63,5 @@ entries = Array[Dictionary]([{
 &"path": "res://data/scenarios/skirmish_curlew_crags_renew_mirror.tres",
 &"player_side": &"renew"
 }],
-&"title": "Highlands"
+&"title": "Curlew Crags"
 }])

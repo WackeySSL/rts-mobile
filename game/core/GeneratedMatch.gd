@@ -17,6 +17,11 @@ extends RefCounted
 const TERRAIN_PATH: String = "res://data/terrain/standard.tres"
 const PRESET_PATH: String = "res://data/mapgen/%s.tres"
 
+## Whether the skirmish screen plays generated maps (ADR 0055 section 13). Off: the catalog starts
+## the fixed Kestrel, Heron and Curlew scenarios as before (Michael, O-Q1 A, 2026-11-29). P698
+## turns the default on after Michael's phone check; the dev menu's toggle and the tests set it.
+static var skirmish_enabled: bool = false
+
 
 ## The reasons `spec` cannot be made: the generator's own (`MapGen.problems`) and an unreadable
 ## preset. Empty when it can.

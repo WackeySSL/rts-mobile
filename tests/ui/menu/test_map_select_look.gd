@@ -125,7 +125,7 @@ func test_the_header_and_the_cards_carry_the_copy_and_the_emblems() -> void:
 		"CHOOSE DIFFICULTY",
 		"IRONWARD",
 		"FACET",
-		"OPEN PLAINS",
+		"KESTREL FLATS",
 		"EASY",
 		"NORMAL",
 		"HARD",
@@ -145,14 +145,14 @@ func test_the_header_and_the_cards_carry_the_copy_and_the_emblems() -> void:
 func test_each_step_shows_its_choice_and_the_summary_follows_it() -> void:
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
 	assert_str(_screen._choice_labels[&"side"].text).is_equal("IRONWARD")
-	assert_str(_screen._choice_labels[&"map"].text).is_equal("OPEN PLAINS")
+	assert_str(_screen._choice_labels[&"map"].text).is_equal("KESTREL FLATS")
 	assert_str(_screen._choice_labels[&"level"].text).is_equal("NORMAL")
-	assert_str(_screen._summary.text).is_equal("IRONWARD · OPEN PLAINS · NORMAL")
+	assert_str(_screen._summary.text).is_equal("IRONWARD · KESTREL FLATS · NORMAL")
 	_screen._sides[&"renew"].pressed.emit()
 	_screen._levels[&"easy"].pressed.emit()
 	assert_str(_screen._choice_labels[&"side"].text).is_equal("FACET")
 	assert_str(_screen._choice_labels[&"level"].text).is_equal("EASY")
-	assert_str(_screen._summary.text).is_equal("FACET · OPEN PLAINS · EASY")
+	assert_str(_screen._summary.text).is_equal("FACET · KESTREL FLATS · EASY")
 	# One chosen item per step: exactly one amber card among the sides, maps and levels each.
 	for cards: Dictionary in [_screen._side_cards, _screen._map_cards, _screen._level_cards]:
 		var on: int = 0

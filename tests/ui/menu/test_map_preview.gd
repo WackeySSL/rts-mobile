@@ -29,11 +29,13 @@ func after() -> void:
 
 
 func before_test() -> void:
+	GeneratedMatch.skirmish_enabled = true  # The P695b wiring; off in the app until P698.
 	_progression = FakeRank.new()
 	_flow = FakeFlow.new()
 
 
 func after_test() -> void:
+	GeneratedMatch.skirmish_enabled = false
 	UiScale.clear_override()
 	if _menu != null:
 		remove_child(_menu)
@@ -283,3 +285,20 @@ func test_a_choice_with_no_preset_starts_the_fixed_scenario() -> void:
 	assert_object(_screen.map_spec()).is_null()
 	_screen.map_id = &"kestrel_flats"
 	assert_object(_screen.map_spec()).is_not_null()
+
+
+func test_with_generated_skirmishes_off_start_and_preview_are_todays() -> void:
+	GeneratedMatch.skirmish_enabled = false
+	var drawn: Array[int] = [0]
+	_flow.seed_source = func() -> int:
+		drawn[0] += 1
+		return 7
+	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
+	assert_int(drawn[0]).is_equal(0)  # No map seed is drawn.
+	assert_object(_screen.map_spec()).is_null()
+	assert_object(_screen._preview.texture).is_same(MapPreview.texture_for(KESTREL))
+	_screen._start.pressed.emit()
+	await await_idle_frame()
+	var setup: MatchSetup = _flow.started[0]
+	assert_object(setup.map_spec).is_null()
+	assert_str(setup.scenario_path).is_equal("res://data/scenarios/skirmish_kestrel_flats.tres")
