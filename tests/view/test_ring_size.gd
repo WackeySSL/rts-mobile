@@ -56,7 +56,7 @@ func test_two_sheets_with_one_name_and_different_art_get_their_own_footprint() -
 	assert_float(second).is_greater(first * 2.0)
 	# The shipped sheet of the same id is measured from its own boxes, whatever ran before.
 	var shipped: IsoSheetDef = load("res://assets/art/iso/fossil/veh/fossil_fighter_sheet.tres")
-	assert_float(RingSize.footprint_px(shipped)).is_greater(0.0)
+	assert_float(RingSize.footprint_px(shipped)).is_greater(first)
 
 
 func test_the_ring_band_shows_clear_of_the_hull() -> void:
