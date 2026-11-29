@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 
 const SCENARIO: String = DevRoutes.SKIRMISH_DERRICK
 const SEED: int = 4242
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 
 
 func _setup() -> MatchSetup:
@@ -187,11 +188,13 @@ func test_only_res_paths_of_the_right_type_load() -> void:
 	var keys: Array[String] = [
 		MatchSetup.KEY_SCENARIO, MatchSetup.KEY_OPPONENTS, MatchSetup.KEY_LEVELS
 	]
-	var user_path: String = "user://resume_probe.tres"
+	var dir: String = RunDir.make("match_setup")
+	var user_path: String = dir + "/resume_probe.tres"
 	for key: String in keys:
 		var data: Dictionary = _setup().to_dict()
 		data[key] = user_path if key == MatchSetup.KEY_SCENARIO else [user_path]
 		assert_object(MatchSetup.from_dict(data)).is_null()
+	RunDir.remove(dir)
 	var wrong: Dictionary = _setup().to_dict()
 	wrong[MatchSetup.KEY_OPPONENTS] = [SCENARIO]
 	assert_object(MatchSetup.from_dict(wrong)).is_null()

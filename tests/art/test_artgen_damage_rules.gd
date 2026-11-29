@@ -1,4 +1,5 @@
 extends GdUnitTestSuite
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 ## The rules behind generator v4's damage patches (plan row P156, ADR 0028 sections 3 and 4): the
 ## cut is sound (a stage never reorders what it leaves alone), a change that does not fit the body
 ## is refused, a `hang` point is on the camera side, the stages a model must have, the sheet
@@ -346,7 +347,8 @@ func test_the_cuts_and_the_patch_anchors_survive_a_loaded_sheet() -> void:
 		[BODY, "box hull iron 0 0 1 0.3 0.3 0.1 group=g"], ["dmg2 0 g char 80"]
 	)
 	var sheet: IsoSheetDef = ArtSheet.of(model, ArtGen.all_shots(model))
-	var path: String = "user://p156_roundtrip_sheet.tres"
+	var dir: String = RunDir.make("artgen_damage_rules")
+	var path: String = dir + "/roundtrip_sheet.tres"
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(ArtSheet.text(sheet))
 	file.close()
@@ -358,7 +360,7 @@ func test_the_cuts_and_the_patch_anchors_survive_a_loaded_sheet() -> void:
 		assert_vector(Vector2(loaded.anchor(part))).is_equal(Vector2(sheet.anchor(part)))
 		assert_vector(Vector2(loaded.frame_size(part))).is_equal(Vector2(sheet.frame_size(part)))
 		assert_vector(Vector2(loaded.origin(part))).is_equal(Vector2(sheet.origin(part)))
-	DirAccess.remove_absolute(path)
+	RunDir.remove(dir)
 
 
 func test_char_never_enters_a_key_band() -> void:

@@ -305,6 +305,13 @@ adaptive size before the load, so the pause foot's first fit check is real in Ad
   live World: a "grant credits" Command would let any Command source mint credits, and it would be
   a cheat path for multiplayer. Computer players, the smoke and the harness never get it.
 
+Note (2026-11-29, P700, ADR 0056 §16, Michael's answer 9 C): a new rewarded placement
+`mission_retry`, "Retry with +500 credits", only on a lost mission's result and only on the
+player's tap. Its grant is one pending `AdLedger` record for that mission (`reward_retry_credits`
+500, at most `start_credits_bonus_max`), saved in the reward callback and taken by
+`MenuFlow.start_mission` into `MatchSetup.bonus_starting_credits`; that try earns no third
+star. Row P733.
+
 ### 8. Remove ads
 - One non-consumable product (`remove_ads_product_id`) at **29 kr** (Michael's answer 3 A; set in
   Play Console, and the game shows Play's localised price text, never a literal). Purchase: query

@@ -4,8 +4,10 @@ extends GdUnitTestSuite
 ## It runs `python3 -I` with the pins of tools/prerender/requirements.txt; a missing numpy or
 ## Pillow fails every test (CI installs them in its setup-python step, verify.sh checks them).
 
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 const POST: String = "res://tools/prerender/post.py"
-const DIR: String = "user://prerender_post"
+
+var _root: String
 
 
 func _require_python() -> void:
@@ -21,30 +23,29 @@ func _require_python() -> void:
 
 
 func _raw(name: String, colour: Color, scale: int = 4) -> void:
-	DirAccess.make_dir_recursive_absolute(DIR)
+	DirAccess.make_dir_recursive_absolute(_root)
 	var image: Image = Image.create(3 * scale, 2 * scale, false, Image.FORMAT_RGBA8)
 	image.fill(colour)
-	image.save_png(DIR.path_join(name))
-	var info: FileAccess = FileAccess.open(DIR.path_join("bake_info.json"), FileAccess.WRITE)
+	image.save_png(_root.path_join(name))
+	var info: FileAccess = FileAccess.open(_root.path_join("bake_info.json"), FileAccess.WRITE)
 	info.store_string('{"scale": %d, "shadow_alpha": 0.35}' % scale)
 
 
 func _post() -> Dictionary:
 	var output: Array = []
-	var dir: String = ProjectSettings.globalize_path(DIR)
+	var dir: String = ProjectSettings.globalize_path(_root)
 	var code: int = OS.execute(
 		"python3", ["-I", ProjectSettings.globalize_path(POST), dir], output, true
 	)
 	return {"code": code, "text": "".join(output)}
 
 
+func before_test() -> void:
+	_root = RunDir.make("test_prerender_post")
+
+
 func after_test() -> void:
-	for file: String in DirAccess.get_files_at(DIR):
-		DirAccess.remove_absolute(DIR.path_join(file))
-	if DirAccess.dir_exists_absolute(DIR.path_join("post")):
-		for file: String in DirAccess.get_files_at(DIR.path_join("post")):
-			DirAccess.remove_absolute(DIR.path_join("post").path_join(file))
-		DirAccess.remove_absolute(DIR.path_join("post"))
+	RunDir.remove(_root)
 
 
 func _chunks(path: String) -> PackedStringArray:
@@ -65,7 +66,7 @@ func test_the_output_has_no_time_gamma_icc_or_text_chunk_and_is_1x() -> void:
 	_require_python()
 	_raw("a_hull.png", Color8(200, 40, 200))
 	assert_int(_post().code).is_equal(0)
-	var out: String = DIR + "/post/a_hull.png"
+	var out: String = _root + "/post/a_hull.png"
 	assert_array(_chunks(out)).is_equal(["IHDR", "IDAT", "IEND"])
 	var image: Image = Image.load_from_file(out)
 	assert_vector(image.get_size()).is_equal(Vector2i(3, 2))
@@ -78,7 +79,7 @@ func test_a_clipped_sentinel_pixel_is_refused_naming_the_frame_and_the_count() -
 	var run: Dictionary = _post()
 	assert_int(run.code).is_equal(6)
 	assert_str(run.text).contains("bad_hull.png: 6 clipped sentinel pixels")
-	assert_bool(DirAccess.dir_exists_absolute(DIR + "/post")).is_false()
+	assert_bool(DirAccess.dir_exists_absolute(_root + "/post")).is_false()
 
 
 func test_a_saturated_colour_outside_the_key_band_is_not_refused() -> void:
@@ -91,6 +92,6 @@ func test_the_shadow_frame_is_black_at_the_bands_alpha() -> void:
 	_require_python()
 	_raw("a_shadow.png", Color8(0, 0, 0, 255))
 	assert_int(_post().code).is_equal(0)
-	var pixel: Color = Image.load_from_file(DIR + "/post/a_shadow.png").get_pixel(1, 1)
+	var pixel: Color = Image.load_from_file(_root + "/post/a_shadow.png").get_pixel(1, 1)
 	assert_int(pixel.a8).is_equal(89)
 	assert_int(pixel.r8 + pixel.g8 + pixel.b8).is_equal(0)

@@ -15,7 +15,7 @@ Disclosures to check (URLs to confirm, they move):
 | Approximate location (from IP) | Yes, by AdMob | Yes, with Google | to confirm | Advertising | to confirm against AdMob disclosure |
 | App interactions (ad interactions) | Yes, by AdMob | Yes, with Google | to confirm | Advertising, analytics | to confirm against AdMob disclosure |
 | Diagnostics (crash, performance) | Yes, by AdMob | Yes, with Google | to confirm | Fraud prevention, security, and compliance | to confirm against AdMob disclosure |
-| Purchase history | Handled by Google Play Billing; the app caches only the `remove_ads` entitlement on the device (ADR 0039 §10), and Billing's answer depends on that | to confirm | to confirm | App functionality | to confirm against Billing disclosure |
+| Purchase history | Handled by Google Play Billing (the Play Billing plugin is not in the build yet, rows P411 and P406b are parked; answer this row for the Play build); the app caches only the `remove_ads` entitlement on the device (ADR 0039 §10), and Billing's answer depends on that | to confirm | to confirm | App functionality | to confirm against Billing disclosure |
 | Consent choice | Stored by UMP | to confirm | to confirm | Compliance | to confirm against UMP disclosure |
 | Personal info, contacts, files, photos, audio | No | No | n/a | n/a | we collect none |
 
