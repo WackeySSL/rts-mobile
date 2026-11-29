@@ -16,13 +16,15 @@ var _deck: MusicDeck
 var _stack: MenuStack
 var _match_running: bool = false
 var _orphans_before: int = 0
-var _tweens_before: int = 0
+## The tweens already running before a case (another suite's may still be fading out): a case may
+## start none that outlives it, whether or not those earlier ones finish during it.
+var _tweens_before: Array[Tween] = []
 
 
 func before_test() -> void:
 	PrefsRig.begin()
 	_orphans_before = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
-	_tweens_before = get_tree().get_processed_tweens().size()
+	_tweens_before = get_tree().get_processed_tweens()
 	_match_running = false
 
 
@@ -33,7 +35,11 @@ func after_test() -> void:
 		_service.call(&"stop_music")  # Kills the crossfade tweens (IntroRig.teardown's rule).
 		_service.free()
 	await await_idle_frame()
-	assert_int(get_tree().get_processed_tweens().size()).is_equal(_tweens_before)
+	var started: int = 0
+	for tween: Tween in get_tree().get_processed_tweens():
+		if not _tweens_before.has(tween):
+			started += 1
+	assert_int(started).override_failure_message("a tween outlives the case").is_equal(0)
 	assert_int(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))).is_equal(
 		_orphans_before
 	)
