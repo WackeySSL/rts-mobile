@@ -34,6 +34,16 @@ extends Resource
 ## Ridges: how many, and how many steps each walks (a strip two cells wide).
 @export var ridge_count: int = 0
 @export var ridge_length: int = 0
+## A ridge's width in cells (P125a: 2 before) and whether it bends by 45 degrees (8 headings)
+## instead of 90; both are the walk's shape only, the walk takes the same draws either way.
+@export var ridge_width: int = 2
+@export var ridge_bend_45: bool = false
+## A ridge lays no cell within this many cells (8-neighbourhood) of water (P125a; 0 = off).
+@export var ridge_shore_gap: int = 0
+## The bank line (P125a): a raised cell that faces a low strip one cell wide between it and water
+## is lowered, so the plateau meets the water as a cliff or keeps this many low cells to it (0 =
+## off).
+@export var bank_gap: int = 0
 ## The two start corners keep this many tiles of low dry ground.
 @export var start_clear: int = 12
 ## A plateau of at least this many cells gets two ramps, else one; the least Manhattan distance

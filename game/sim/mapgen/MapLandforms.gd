@@ -7,6 +7,9 @@ extends RefCounted
 
 const _DX: Array[int] = [0, 1, 0, -1]
 const _DY: Array[int] = [-1, 0, 1, 0]
+## The 8 headings of a ridge that bends by 45 degrees, clockwise from north.
+const _DX8: Array[int] = [0, 1, 1, 1, 0, -1, -1, -1]
+const _DY8: Array[int] = [-1, -1, 0, 1, 1, 1, 0, -1]
 
 ## Builds the level grid and the water mask of a `size` by `size` map. `field` and `mask` are the
 ## symmetric noise and blob mask of the core. The result's `run()` has not been called: `MapGen`
@@ -57,6 +60,8 @@ static func build(
 			high[cell] = 1
 	for _ridge: int in preset.ridge_count:
 		_ridge_walk(preset, rng, high, water, size)
+	if preset.bank_gap > 0 and budget.charge(cells * 18):
+		high = _bank_line(high, water, size)
 	var levels: PackedByteArray = PackedByteArray()
 	levels.resize(cells)
 	for cell: int in cells:
@@ -87,14 +92,54 @@ static func _ridge_walk(
 	var x: int = rng.next_int(size)
 	var y: int = rng.next_int(size)
 	var heading: int = rng.next_int(4)
+	var eight: bool = preset.ridge_bend_45
+	if eight:
+		heading *= 2  # The same draw, on the 8 headings.
+	var width: int = preset.ridge_width
 	for step: int in preset.ridge_length:
-		for dy: int in 2:
-			for dx: int in 2:
+		for dy: int in width:
+			for dx: int in width:
 				var rx: int = x + dx
 				var ry: int = y + dy
 				if rx < size and ry < size and _open(preset, water, rx, ry, size):
+					if preset.ridge_shore_gap > 0 and _wet_beside(water, rx, ry, size):
+						continue  # No ridge cell next to water (P125a).
 					MapSym.set_byte(high, size, size, preset.symmetry, rx, ry, 1)
 		if step % 4 == 3:
-			heading = (heading + 3 + rng.next_int(3)) % 4
-		x = clampi(x + _DX[heading], 0, size - 1)
-		y = clampi(y + _DY[heading], 0, size - 1)
+			var turn: int = rng.next_int(3)  # -1, 0 or +1 heading: a quarter turn, or 45 degrees.
+			heading = (heading + (7 if eight else 3) + turn) % (8 if eight else 4)
+		var sx: int = _DX8[heading] if eight else _DX[heading]
+		var sy: int = _DY8[heading] if eight else _DY[heading]
+		x = clampi(x + sx, 0, size - 1)
+		y = clampi(y + sy, 0, size - 1)
+
+
+## The bank line (P125a): a raised cell next to a dry low cell that touches water would leave a low
+## strip one cell wide between the cliff and the water, too narrow for the outline pass to shape;
+## such a cell is lowered. Read from the grid before the pass, so the result stays symmetric.
+@warning_ignore("integer_division")
+static func _bank_line(high: PackedByteArray, water: PackedByteArray, size: int) -> PackedByteArray:
+	var out: PackedByteArray = high.duplicate()
+	for cell: int in size * size:
+		var x: int = cell % size
+		var y: int = cell / size
+		if high[cell] != 1 or _wet_beside(water, x, y, size):
+			continue  # A cliff straight into the water stays.
+		var faces: bool = false
+		for ny: int in range(maxi(y - 1, 0), mini(y + 2, size)):
+			for nx: int in range(maxi(x - 1, 0), mini(x + 2, size)):
+				var next: int = ny * size + nx
+				if high[next] == 0 and water[next] == 0 and _wet_beside(water, nx, ny, size):
+					faces = true
+		if faces:
+			out[cell] = 0
+	return out
+
+
+## Whether a cell has water among its 8 neighbours.
+static func _wet_beside(water: PackedByteArray, x: int, y: int, size: int) -> bool:
+	for ny: int in range(maxi(y - 1, 0), mini(y + 2, size)):
+		for nx: int in range(maxi(x - 1, 0), mini(x + 2, size)):
+			if water[ny * size + nx] == 1:
+				return true
+	return false
