@@ -61,6 +61,8 @@ var ground_layer: UnitLayer
 var air_layer: AirLayer
 ## The placement buttons' node (the card keeps clear of it); found under the HUD when not set.
 var ghost: Control = null  ## A `GhostControls`: anything with `button_rects(out)`.
+## The Board, Unload and Mine buttons' node, kept clear of the same way; found when not set.
+var carry: Control = null  ## A `CarryControls`: anything with `button_rects(out)`.
 ## The left-handed layout (ADR 0025 section 14): the dock flips with the HUD. Not wired in the game
 ## yet, as with the command bar's own flag.
 var mirror: bool = false
@@ -431,17 +433,21 @@ func _find_hud() -> void:
 	_pill = _first(EconomyPill) as EconomyPill
 
 
-## The placement buttons' rects now; a change lays the card out again (the card folds or moves off
-## them, and Skip is judged anew).
+## The placement and carry buttons' rects now; a change lays the card out again (the card folds or
+## moves off them, and Skip is judged anew).
 func _read_placement() -> void:
-	if not is_instance_valid(ghost) and hud_root != null:
+	if (not is_instance_valid(ghost) or not is_instance_valid(carry)) and hud_root != null:
 		var frame: int = Engine.get_process_frames()
 		if frame >= _next_ghost:
 			_next_ghost = frame + FIND_EVERY
-			ghost = _first(GhostControls) as Control
+			if not is_instance_valid(ghost):
+				ghost = _first(GhostControls) as Control
+			if not is_instance_valid(carry):
+				carry = _first(CarryControls) as Control
 	_avoid.clear()
-	if is_instance_valid(ghost):
-		ghost.call(&"button_rects", _avoid)
+	for buttons: Variant in [ghost, carry]:  # Untyped: a freed node must not be cast.
+		if is_instance_valid(buttons):
+			(buttons as Object).call(&"button_rects", _avoid)
 	if _avoid != _avoid_seen:
 		_avoid_seen.assign(_avoid)
 		_skip_near = false
@@ -701,6 +707,7 @@ func _update_gesture(ring: Rect2) -> void:
 			for node: Node in _target.find_children("*", "Label", true, false):
 				_word_labels.append(node as Control)
 		_words_of(_target, _word_labels, _keep_clear)
+		_clip_words(_keep_clear, ring.grow(-GuideRing.RING_GROW_DP * _dp))
 	plan.keep_clear = _keep_clear
 	plan.resolve(_beat, _aim, lead, ring, camera, _field_of, _safe_rect, _dp, settings, _unit)
 	_gesture_box = plan.bounds
@@ -743,6 +750,17 @@ static func _words_of(target: Control, labels: Array[Control], out: Array[Rect2]
 		var share: float = BUTTON_WORD_SHARE
 		var foot: Vector2 = Vector2(0.0, box.size.y * (1.0 - share))
 		out.append(Rect2(box.position + foot, box.size * Vector2(1.0, share)))
+
+
+## Cuts `words` to `shown`, the part of the target the player sees (a card partly scrolled out
+## of its list), and drops a word wholly out of it: only words that show are kept readable.
+static func _clip_words(words: Array[Rect2], shown: Rect2) -> void:
+	for index: int in range(words.size() - 1, -1, -1):
+		var part: Rect2 = words[index].intersection(shown)
+		if part.has_area():
+			words[index] = part
+		else:
+			words.remove_at(index)
 
 
 ## The free field's point, made again only when the dock or the card's foot changed.
