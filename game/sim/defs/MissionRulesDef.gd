@@ -1,7 +1,7 @@
 class_name MissionRulesDef
 extends Resource
 ## The sim part of a mission (ADR 0056 section 1), `ScenarioDef.mission`. WorldLoad copies it into
-## the World's int tables at load (P701c) when MissionRules.problems (P701b) finds nothing; the sim
+## the World's int tables at load (MissionLoad) when MissionRules.problems finds nothing; the sim
 ## never keeps the Resource. The captive sites, items and routes join it with P720, P722 and P725.
 
 ## Structural bounds of ADR 0056 sections 3, 5 and 10 (MissionRules checks them), not balance.
