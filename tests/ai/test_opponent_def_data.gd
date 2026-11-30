@@ -64,7 +64,7 @@ const _LEVEL_FIELDS: Array[String] = [
 ]
 const _LEVELS: Dictionary[String, Array] = {
 	"easy":
-	[0, 90, 1, 1, 1, 1, 0, 0, 6300, 2000, 10, 450, 12600, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 100],
+	[0, 90, 1, 1, 1, 1, 0, 0, 6300, 2000, 10, 450, 9900, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 100],
 	"normal":
 	[
 		1,
@@ -109,9 +109,9 @@ const _LEVELS: Dictionary[String, Array] = {
 		30,
 		150,
 		7200,  # AI1: the all-in 3 min earlier (was 9900).
-		50,
+		25,  # AI1c: Hard holds out (was 50).
 		300,
-		30,
+		0,  # AI1c: no unit leaves a fight at low hp (was 30).
 		1,
 		60,
 		1,
@@ -119,7 +119,7 @@ const _LEVELS: Dictionary[String, Array] = {
 		250,
 		50,
 		3,
-		1,
+		0,  # AI1c: a damaged wave is not called home to repair (was 1).
 		12,
 		100
 	],
