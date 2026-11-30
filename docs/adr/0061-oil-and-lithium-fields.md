@@ -354,6 +354,21 @@ not hashed, determinism) is unchanged. The accepted text follows below as a supe
     code yet.
 - **The look-only `field_kinds`** (oil or gas) stay. They choose how a field's FOSSIL cells are
   drawn; LITHIUM cells are always brine.
+- **As built (P815, 2026-11-30).** `MapGen.VERSION` 8 (B11 and B13 ride 7, the rock pockets').
+  The presets are 4 x 3; `MapCheck.kinds_balanced` counts a field's kinds through
+  `WorldLoad.cell_kind` with `rules.ore_square_cells`, so the generator and the load use one rule;
+  a field's 4-long side starts on an odd tile (`MapFeatures._ore`), mirror-safe under both
+  symmetries (a test).
+  - **Distance sums (the lead, 2026-11-30):** `D` is 0 for every start outside the span of a
+    field's long side, as §2 proves. A start inside that span gives `D` = +-2 on 80 start-field
+    pairs of the quality grid (57 4-wide fields with the start inside its columns, 23 3-wide with
+    the start inside its rows): at most 0.17 tile per own cell, inside §2's bound of 4. Accepted;
+    the test asserts 0 outside the span and `|D| <= 2` inside it.
+  - **Outline ratchets (ADR 0055):** 4 x 3 fields on odd tiles fail the ore checks more often, so
+    more seeds re-roll onto other landforms. Up against the rock pockets and B13: raised maps 61 to
+    62, raised O4 161 to 185, raised O5 34 to 36, rock O4 72 to 79, rock O5 3 to 7, rock O3 109 to
+    118 per mille. Accepted for now (the lead); they go on the follow-up that brings raised O4
+    back under 161 with the outline-miss landform rule.
 
 ### 7. Art
 - **Fields:** distinct cells of one field: dark oil pools (or gas crust, per `field_kinds`) beside
