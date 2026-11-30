@@ -117,8 +117,9 @@ func test_the_enums_and_the_event_stride_are_the_contract() -> void:
 	# the construction column `build_left` joined it. 6 since P232 (ADR 0036 section 3, exception 23):
 	# the air and tech state joined it, and TABS and the move classes grew. 8 since P681 (ADR 0055
 	# section 15, exception 27): `height` joined the map digest. 9 since P791 (ADR 0060 section 2,
-	# exceptions 10 and 32): the drive-out columns `exit_left` and `exit_dir` joined it.
-	assert_array([World.EVENT_STRIDE, World.STATE_FORMAT]).is_equal([8, 9])
+	# exceptions 10 and 32): the drive-out columns `exit_left` and `exit_dir` joined it. 10 since
+	# P701 (ADR 0056 section 9, exceptions 10 and 29): the section `mission`.
+	assert_array([World.EVENT_STRIDE, World.STATE_FORMAT]).is_equal([8, 10])
 
 
 ## A Phase 1-shaped world: the rule ints and the stream exist, player_count follows the owners
@@ -350,7 +351,9 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	var map: Array[String] = ["terrain", "move_cost", "terrain_cost", "terrain_buildable"]
 	assert_array(World.MAP_ARRAYS).is_equal(map + ["ore_cell", "height"])
 	assert_array(World.SCRATCH_ARRAYS).is_equal(["intent_x", "intent_y", "push_x", "push_y"])
-	assert_array(World.RUNTIME_ARRAYS).is_equal(["events", "stats"])
+	var runtime: Array[String] = ["events", "stats", "mission_claim_id", "mission_claim_type"]
+	runtime.append_array(["mission_claim_hp", "mission_claim_x", "mission_claim_y"])  # P701.
+	assert_array(World.RUNTIME_ARRAYS).is_equal(runtime)
 	var hashed: Array[String] = ["tick", "next_id", "next_projectile_id", "dropped_commands"]
 	hashed.append_array(["projectile_overflow", "spawn_refused", "player_count", "proj_free_top"])
 	hashed.append_array(["map_version", "match_end_tick", "winner", "pass_count"])
@@ -361,6 +364,7 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	unhashed.append_array(["_map_digest", "_map_digest_version"])  # The map digest cache (P31b).
 	unhashed.append("_lists_version")  # The version the derived row lists were rebuilt at (P71).
 	unhashed.append("map_symmetry")  # P681: static map data for PlayerView, never hashed.
+	unhashed.append_array(["mission_period", "mission_player"])  # P701: in defs_hash.
 	unhashed.append_array(RULES.keys())
 	assert_array(World.UNHASHED_SCALARS).contains_exactly_in_any_order(unhashed)
 	var array_lists: Array = [World.ROW_ARRAYS, World.TYPE_ARRAYS, World.WEAPON_ARRAYS]
@@ -369,6 +373,7 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	array_lists.append_array([World.GHOST_ARRAYS, World.DERIVED_ARRAYS, World.SETUP_ARRAYS])
 	array_lists.append_array([World.PAD_ARRAYS, World.UPGRADE_ARRAYS, World.PASSENGER_ARRAYS])
 	array_lists.append_array([World.MINE_ARRAYS, World.MINE_SEEN_ARRAYS])
+	array_lists.append_array([World.MISSION_ARRAYS, World.MISSION_DEF_ARRAYS])
 	var scalar_lists: Array = [World.HASHED_SCALARS, World.UNHASHED_SCALARS]
 	var packed: Array[String] = []
 	var ints: Array[String] = []
@@ -391,8 +396,8 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 		else:
 			others.append(column)
 	# P285's 152, P246's three mod_*, P276's repair_rows, P286's stance, nine mine arrays, mine_at.
-	assert_int(packed.size()).is_equal(172)  # P512, P574: type_radar; P681: height; P791: exit pair.
-	assert_int(ints.size()).is_equal(79)  # P286, P512, P573, P681 (map_symmetry, 4 ramp rules); P681b.
+	assert_int(packed.size()).is_equal(211)  # P574: type_radar; P681: height; P791: 2; P701: 39.
+	assert_int(ints.size()).is_equal(81)  # P286, P512, P573, P681, P681b; P701: the two mission ints.
 	# Every Packed*Array is an int32 table but the byte map tables and the names. Members that are
 	# neither an int nor a Packed*Array sit in no list: the id tables, the stream, the four helper
 	# objects and the bool `prepared`. The one non-state member, the kernels, is skipped by name, so
@@ -400,7 +405,7 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	assert_array(World.NON_STATE_MEMBERS).is_equal([&"kernels"])
 	assert_array(skipped).is_equal(["kernels"])
 	var byte_tables: Array[String] = ["type_names", "terrain", "move_cost", "terrain_cost"]
-	byte_tables.append_array(["terrain_buildable", "height"])
+	byte_tables.append_array(["terrain_buildable", "height", "mission_allowed"])
 	assert_array(not_int32).contains_exactly_in_any_order(byte_tables)
 	var unlisted: Array[String] = ["type_ids", "weapon_ids", "terrain_ids", "rng", "prepared"]
 	unlisted.append("upgrade_ids")

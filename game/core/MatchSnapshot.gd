@@ -123,9 +123,11 @@ const COPIED: Array[StringName] = [
 ]
 ## Every other array of the World's ROW_ARRAYS, TYPE_ARRAYS, WEAPON_ARRAYS, PROJECTILE_ARRAYS,
 ## MAP_ARRAYS, PLAYER_ARRAYS, ORE_ARRAYS, GHOST_ARRAYS, DERIVED_ARRAYS, SETUP_ARRAYS, PAD_ARRAYS,
-## UPGRADE_ARRAYS, PASSENGER_ARRAYS, MINE_ARRAYS and MINE_SEEN_ARRAYS: the sim's working state,
-## which no view reads (P290 copies the mines the local player knows). With COPIED it covers those
-## fifteen lists exactly once (a coverage test), so a new World array fails until it is classified.
+## UPGRADE_ARRAYS, PASSENGER_ARRAYS, MINE_ARRAYS, MINE_SEEN_ARRAYS, MISSION_ARRAYS and
+## MISSION_DEF_ARRAYS (P701; P705 copies what the HUD reads): the sim's working state, which no
+## view reads (P290 copies the mines the local player knows). With COPIED it covers those
+## seventeen lists exactly once (a coverage test), so a new World array fails until it is
+## classified.
 ## The air and tech arrays of P232 (ADR 0036 section 3) sit here except `type_layer_bit`,
 ## `weapon_targets`, `reveal_site`, `reveal`, `type_upgrade`, `upgrades`, `type_pads` and
 ## `type_repair_classes` (the command bar's Repair, P282) and `type_mine_weapon` (the Mine order,
@@ -199,6 +201,40 @@ const NOT_COPIED: Array[StringName] = [
 	&"mod_taken",
 	&"income_percent",
 	&"bonus_credits",
+	&"mission_obj_state",
+	&"mission_obj_progress",
+	&"mission_obj_start",
+	&"mission_trig_fires",
+	&"mission_trig_last",
+	&"mission_flags",
+	&"mission_group_size",
+	&"mission_member_id",
+	&"mission_member_state",
+	&"mission_msg_id",
+	&"mission_msg_tick",
+	&"mission_allowed",
+	&"mission_site_freed",
+	&"mission_item_state",
+	&"mission_item_x",
+	&"mission_item_y",
+	&"mission_item_holder",
+	&"mission_item_found",
+	&"mission_plant_progress",
+	&"mission_claim_progress",
+	&"mission_route_index",
+	&"mission_areas",
+	&"mission_groups",
+	&"mission_objectives",
+	&"mission_obj_list",
+	&"mission_triggers",
+	&"mission_actions",
+	&"mission_spawns",
+	&"mission_forbidden",
+	&"mission_sites",
+	&"mission_items",
+	&"mission_routes",
+	&"mission_route_tiles",
+	&"mission_area_count",
 ]
 ## The World ints the snapshot carries besides its header (`mine_cap` is the Mine order's "n/cap"):
 ## the end of the match (ADR 0018 section
