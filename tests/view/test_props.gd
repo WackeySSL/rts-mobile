@@ -14,8 +14,8 @@ const SHADE: int = 140
 ## band's skyline (B9), lit only (P742).
 const RELIEF_ROWS: int = 300
 const BAND_ROWS: int = 368
-const PAGE_ROWS: int = 3225  ## CROSS_PAGE_ROWS + BAND_ROWS at scale 1.0.
-const CROSS_PAGE_ROWS: int = 2857  ## `test_sorted_page_fit.gd`'s CROSS_FRAMES.
+const PAGE_ROWS: int = 3184  ## CROSS_PAGE_ROWS + BAND_ROWS at scale 1.0.
+const CROSS_PAGE_ROWS: int = 2816  ## `test_sorted_page_fit.gd`'s CROSS_FRAMES.
 const PAGE_ROWS_MAX: int = 3584
 ## Woods (`^`) and houses (`H`) on low ground and on a plateau (rows 4 to 7, columns 1 to 6).
 const PROP_ROWS: PackedStringArray = [

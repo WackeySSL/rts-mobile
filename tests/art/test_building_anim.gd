@@ -97,6 +97,7 @@ const VEHICLES: Dictionary[StringName, StringName] = {
 	&"renew_linecar": &"wheels",
 	&"fossil_shot_truck": &"wheels",
 	&"renew_seeder": &"wheels",
+	&"fossil_hq_vehicle": &"tracks",
 }
 
 var _index: IsoIndex = null

@@ -70,8 +70,8 @@ func test_a_page_that_leaves_no_room_for_the_band_lowers_the_scale() -> void:
 
 
 func test_the_cross_faction_page_and_the_band_stay_inside_the_budget() -> void:
-	var cross: int = 2865  # `test_iso_atlas_budget.gd`'s TODAY_CROSS (UF2's ticks, P857's Spudder).
+	var cross: int = 2861  # `test_iso_atlas_budget.gd`'s TODAY_CROSS (UF2's ticks, P857's Spudder).
 	assert_int(cross + IsoAtlas.WALL_BAND_ROWS_MAX).is_less_equal(3584)
-	# 2865 + the lit-only band's cap of 640 (P742; 768 before) is 3505.
+	# 2861 + the lit-only band's cap of 640 (P742; 768 before) is 3501.
 	assert_int(IsoAtlas.WALL_BAND_ROWS_MAX).is_equal(640)
-	assert_int(cross + IsoAtlas.WALL_BAND_ROWS_MAX).is_equal(3505)
+	assert_int(cross + IsoAtlas.WALL_BAND_ROWS_MAX).is_equal(3501)
