@@ -111,12 +111,14 @@ func test_the_flag_mapping_is_1_2_3_and_0_for_anything_else() -> void:
 				Removal.died_flag(Production.SOLD),
 				Removal.died_flag(0),
 				Removal.died_flag(100),
-				Removal.died_flag(-4),
+				Removal.died_flag(-7),
+				Removal.died_flag(Mission.EXTRACTED),  # P721 (ADR 0056 section 6).
 			]
 		)
-		. is_equal([1, 2, 3, 0, 0, 0])
+		. is_equal([1, 2, 3, 0, 0, 0, 4])
 	)
 	assert_array([Production.CANCELLED, Carry.BOARDED, Production.SOLD]).is_equal([-1, -2, -3])
+	assert_int(Mission.EXTRACTED).is_equal(-4)
 	# A cancelled site still gives 1 through the real REMOVE.
 	var made: World = Rig.world()
 	Rig.step(made, [Command.cancel_build(1, Rig.OWN_SITE)])
