@@ -310,7 +310,8 @@ bound.
 Note (2026-11-29, P810, ADR 0061 §1 and §4; the text above stays as accepted): the ore terrain
 stays one terrain, but each cell has a kind, oil or lithium brine, derived at load from a chequer
 `(col + row) % 2` (not hashed, like a building's facing). A mirror match makes every cell the shared
-kind. Rows P811 and P812.
+kind. Rows P811 and P812. Amended 2026-11-30 (ADR 0061 §2): the chequer is of 2 x 2 squares,
+`(col / 2 + row / 2) % 2`, the 2 from `rules.tres` `ore_square_cells`.
 
 ### 6. The snapshot
 P70 lists every new `ROW_ARRAYS`, `TYPE_ARRAYS` and `MAP_ARRAYS` name in `MatchSnapshot.NOT_COPIED`

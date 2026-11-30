@@ -29,7 +29,9 @@ Michael's requests (2026-11-29, translated; relayed by the lead):
 6. **Cargo bar: unchanged** (UF1); `how_to_play.tres:479` is fixed to match.
 7. **Names: Salt Hall and Brine Runner.** Name screen: done 2026-11-29 by web search, as ADR 0032 did; no hit. See Still open.
 8. **Mirror matches:** every cell is the shared kind.
-9. **Pattern:** the single-cell chequer.
+9. **Pattern:** the single-cell chequer. *Amended 2026-11-30 (Michael: "larger clumps instead",
+   then "the chessboard is fine, just bigger"): a block chequer of 2 x 2 squares on the map's grid
+   (ADR 0061 §2, as amended).*
 10. **Contested fields:** that they cannot be emptied to starve the enemy is OK.
 11. **Hint:** none at first (P821 conditional).
 12. **Lithium look:** screenshots before each art row.
@@ -42,7 +44,8 @@ Michael's requests (2026-11-29, translated; relayed by the lead):
    the load is pumped (a working light, a pulse in the hose, the flare or vapour), and the arm lifts
    as it drives off, all inside today's 20 or 18 UNLOAD ticks. Ironward pumps oil; Facet pumps brine
    into the Salt Hall's pans.
-3. **Lithium.** Every field mixes oil cells and lithium-brine cells in a chequer. Each side's
+3. **Lithium.** Every field mixes oil cells and lithium-brine cells in a chequer (of 2 x 2
+   squares since 2026-11-30). Each side's
    tankers take only their kind, and income per field equals today's. Facet's refinery and tanker
    become the Salt Hall and the Brine Runner, with a lithium look.
 
@@ -114,6 +117,8 @@ dock unload (ADR 0060) and oil/lithium fields (ADR 0061), Michael's look check p
   - P792/P796: `rules.tres` `exit_wait_ticks` 4 and `exit_max_ticks` 30.
   - P811/P812: `UnitDef.harvest_kind`; `rules.tres` `ore_mixed_percent` 200 and `ore_regrow_units`
     1.
+  - P811 (amended 2026-11-30): `rules.tres` `ore_square_cells` 2 (`RULE_SCALARS`), the block
+    chequer's square side (name: *lead to confirm*).
   - P815: `data/mapgen/*.tres` `ore_w` 4, `ore_h` 3.
 - **Derived, not hashed (P811):** `ore_kind` and `ore_mixed`. The snapshot carries them and the
   effective `ore_cell_max`.
@@ -248,13 +253,13 @@ kernels" checklist where it touches `native/`.
 | P808 | **Heavy Yard shutter baked:** `bake_model.gd`'s `anim` path widened to door parts (`<id>_door_f<N>.png`); detail parts with a door `group` follow its poses; manifest; recolour crops | art-director | P799; P644a2 and the Ironward PNGs shipped | ~120 tools | manifest, `test_recolour_real_bakes.gd` crops, `prerender.sh --check` on the pinned image; **Gate: Michael** |
 | P809 | **East gates (answer 5):** `door_e` on both factories (the second door on the +x wall at the EAST exit cell, hull regenerated); the view picks by `Buildings.facing` | art-director (+ touch-ux-dev ~30) | P798, P799 | ~30 + art | door and depth pins on both walls; EAST case in `test_building_doors.gd`; atlas pins; **Gate: Michael** |
 | P810 | **ADRs 0060 and 0061 accepted** (done 2026-11-29, this revision): the dated notes in the amended ADRs (0008 §4, 0012 §3, 0013 §5, 0017 §2 and §5, 0018 §2-§5, 0023 §11, 0027 §1, 0033 §3, 0055 §12), the lead's ROADMAP row, the missions-plan note (even fields) | architect + lead | - | 0 | 1 docs lens |
-| P811 | **Kinds derived, no behaviour:** `UnitDef.harvest_kind`, `type_harvest_kind`, `ore_kind`/`ore_mixed` at load (chequer; mirror and factionless rules), not hashed, `WorldShape` listing, snapshot and `PlayerView` copies | gameplay-dev | P810 | ~150 | `tests/sim/test_ore_kinds.gd` (new); no state golden moves; `defs_hash` pins named; ~5 mutants |
-| P812 | **Harvest by kind, yields at 200 %:** the kind test in `_scan` and its callers, `apply_harvest` per kind, `ore_mixed_percent`/`ore_regrow_units`, effective values at load; `perf_bases` fields to 4 x 3 | gameplay-dev | P811 | ~180 | `tests/sim/test_harvest_kinds.gd`, `test_ore_yield.gd` (new); determinism, seat swap, mirror unchanged; re-pins under exception 31 (listed); ~10 mutants |
+| P811 | **Kinds derived, no behaviour:** `UnitDef.harvest_kind`, `type_harvest_kind`, `ore_kind`/`ore_mixed` at load (block chequer `(col / S + row / S) % 2`, `S` = `rules.tres` `ore_square_cells` 2, ADR 0061 §2 as amended 2026-11-30; mirror and factionless rules unchanged), not hashed, `WorldShape` listing, snapshot and `PlayerView` copies. PR #810 (69e528fb, the chequer) takes the amendment as one more commit: the rule scalar and one expression in `derive_ore_kinds` | gameplay-dev | P810 | ~160 | `tests/sim/test_ore_kinds.gd` (new): each cell's kind is the block parity; every field of the five player maps splits exactly (field sizes as today); every map meets its symmetry's size condition (`W % S`, `H % S`, `W/S + H/S` even; transpose any size) and 0 mirrored cells change kind; every field has a square edge inside it; mirror and factionless rules; `defs_hash` pins named (moved by `harvest_kind` and `ore_square_cells`); no state golden moves; ~6 mutants (`S` forced to 1, the division on `col` only, the sense flipped, `ore_mixed` forced) |
+| P812 | **Harvest by kind, yields at 200 %:** the kind test in `_scan` and its callers, `apply_harvest` per kind, `ore_mixed_percent`/`ore_regrow_units`, effective values at load; `perf_bases` fields to 4 x 3 at columns 2-5, 8-11, 42-45 and 48-51 (6/6 each under the block chequer; kinds kept under the map's left-right mirror, 27 squares across) | gameplay-dev | P811 | ~180 | `tests/sim/test_harvest_kinds.gd`, `test_ore_yield.gd` (new); the "both kinds within one tile" spot is a square edge (a 4 x 3 field at an even start column: between its 2nd and 3rd columns); per-field own stock equals today's whole-field stock (exact halves per field, never per map only); determinism, seat swap, mirror unchanged; re-pins under exception 31 (listed): the cross-match goldens move to the block chequer's trajectories, so any pins prepared under the chequer are recomputed; mirror-match goldens do not move; ~10 mutants |
 | P813 | **Input by kind:** `OrderRules.ore_within`/`near_field` and the tankers' HARVEST tap use the selected tankers' kinds | gameplay-dev | P811 | ~60 | `tests/input/` cases against `Harvest._scan`; lead |
 | P814 | **AI site choice by kind:** `AiEconomy._orient` ranks own-kind cells only | ai-dev | P811 | ~40 | `tests/ai/test_ai_economy_kind.gd` (new), mirrored seats; AI-vs-AI in CI only |
-| P815 | **Generator fairness:** presets 4 x 3, `MapCheck` refuses unequal kinds, `MapGen.VERSION` 8 | gameplay-dev | P811 | ~80 | mapgen digest test re-pinned for VERSION 8; fairness on the digest seeds; ~4 mutants |
+| P815 | **Generator fairness:** presets 4 x 3 (a side of 4 splits exactly at any position under the block chequer, so no other field change), `MapCheck` refuses unequal kinds (a guard), `MapGen.VERSION` 8; optional, *lead/Michael to confirm*: snap a field's 4-long side to an odd start tile (`D = 0`, a different draw) | gameplay-dev | P811 | ~80 | mapgen digest test re-pinned for VERSION 8; on the digest seeds: exact halves per field and `|D| <= 4` per field from each start (ADR 0061 §2's metric); data tests: `ore_w` or `ore_h` a multiple of `2 x ore_square_cells`, sizes 48/56/64 meet the symmetry condition; ~4 mutants |
 | P816 | **Brine field art:** `fields/brine_{full,half,dry}.svg` and the brine intake prop (hand SVG); CREDITS rows; STYLE.md "Fields" | art-director | P810 | ~0 + art | `test_field_art.gd` extended; **Gate: Michael** (screenshots) |
-| P817 | **Fields drawn per cell:** `FieldLayer` reads `ore_kind`, FOSSIL cells by `field_kinds`, LITHIUM cells as brine, two props a field; `GroundLayer` takes the effective cap from the snapshot | touch-ux-dev | P811, P816 | ~100 | `tests/view/test_field_layer.gd` cases; **Gate: Michael** (a cross and a mirror match at zoom 1) |
+| P817 | **Fields drawn per cell:** `FieldLayer` reads `ore_kind`, FOSSIL cells by `field_kinds`, LITHIUM cells as brine, two props a field (the wellhead on the FOSSIL cell and the intake on the LITHIUM cell nearest the field's centre, ties to the lowest index); `GroundLayer` takes the effective cap from the snapshot. Unchanged by the block chequer: the squares come from `ore_kind` | touch-ux-dev | P811, P816 | ~100 | `tests/view/test_field_layer.gd` cases (a 4 x 3 field draws `OOLL / OOLL / LLOO` at an even start); **Gate: Michael** (a cross and a mirror match at zoom 0.75 and 1: 2 x 2 squares, 128 x 64 px at zoom 1) |
 | P818 | **Salt Hall model** (`renew_refinery.tres`): stepped evaporation pans, salt stacks, battery-cell racks, glass hall, dock mouth kept | art-director | P810 | ~0 + art | team share, KRITISK, same-scene, dock pin, atlas pins; **Gate: Michael** (screenshots) |
 | P819 | **Brine Runner look** (`renew_tanker.tres`): milky brine in the glass tank, 16 directions | art-director | P810 | ~0 + art | readability and key-band gates (`test_unit_models.gd`, carrier art); **Gate: Michael** (screenshots) |
 | P820 | **Names and texts:** "Salt Hall" and "Brine Runner" in `data/units/renew_refinery.tres:10`, `renew_tanker.tres:8` and the dev-arena copies (names screened 2026-11-29, no hit); the test pins; ADR 0032's sash width; GDD, HOW_TO_PLAY, `how_to_play.tres` (line 479 rewritten to UF1: only your own selected tanker shows its bar), STYLE.md tables | gameplay-dev + lead | P810; P812 (numbers) | ~20 + docs | data and name tests; 1 docs lens |
@@ -299,6 +304,7 @@ format row lands, while the sim lane builds the drive-out behind `door_depth_mil
 - **Orientation:** world-space only, no UI. Nothing depends on the screen's shape. Help rows only.
 - **Zoom:** the drive-out is about 40 px at zoom 1 and 80 px at zoom 2. Door frames soften at zoom 2
   like all buildings. The fields' chequer is 64 x 32 px a cell at zoom 1, 48 x 24 at 0.75.
+  *Amended 2026-11-30:* a 2 x 2 square is 128 x 64 px at zoom 1, 96 x 48 at 0.75.
 - **Reduced effects** removes the dock snap and turn and the pumping boost. Doors, arms and field
   art stay. The drive-out is the sim's, so it is the same with reduced effects.
 
@@ -339,7 +345,9 @@ format row lands, while the sim lane builds the drive-out behind `door_depth_mil
   - cross-match goldens with harvesting move (P812);
   - the AI's nightly numbers shift;
   - generated map codes of VERSION 6 stop working (none in players' hands; P698 has not shipped).
-- **Readability of the chequer:** if it reads as noise at zoom 0.75, P821's hint (answer 11) or a
+- **Readability of the chequer:** *amended 2026-11-30: the block chequer is that fallback, taken.
+  The remaining risk is that a side's own squares are not read as its own; P821 stays conditional.*
+  If it reads as noise at zoom 0.75, P821's hint (answer 11) or a
   block pattern (a new ADR note) is the fallback.
 - **Pitfalls:**
   - every `data/**` merge starts `balance.yml`;
@@ -348,6 +356,9 @@ format row lands, while the sim lane builds the drive-out behind `door_depth_mil
   - `how_to_play.tres:479` contradicts UF1 (P820).
 
 ## Still open
+- **The block chequer's open choices** (ADR 0061, Questions, 2026-11-30; *lead/Michael to
+  confirm*): the residual `|D| <= 4` per field without a map edit, the generator's optional odd
+  snap, the name `ore_square_cells`, the look at P817's gate.
 - **Name screen of Salt Hall and Brine Runner** (answer 7): done 2026-11-29 by web search, as
   ADR 0032 did. No game, unit or building of either name was found (nearest: "Salt Baths of
   Stormfall" in Wolcen, the AirMech unit "Runner", the RTS "Salt the Earth"), and neither is a
