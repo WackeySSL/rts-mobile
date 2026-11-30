@@ -67,9 +67,14 @@ const ROSTER: Dictionary[String, PackedStringArray] = {
 		"renew_seeder veh 0 hull",
 	],
 }
-## The item cards of the four upgrades, drawn by hand beside the generated ones (P249).
+## The item cards of the six upgrades, drawn by hand beside the generated ones (P249).
 const HAND_CARDS: Array[String] = [
-	"item_heavy_bombs", "item_plated_hull", "item_focus_bombs", "item_glaze_hull"
+	"item_heavy_bombs",
+	"item_plated_hull",
+	"item_focus_bombs",
+	"item_glaze_hull",
+	"item_survey_eye",
+	"item_sunward",
 ]
 const MAX_FILE_BYTES: int = 28 * 1024  ## STYLE.md "Technical rules".
 ## A generated frame of a model at detail 2 or more: up to 64 KB, and `linearGradient` in `defs` for

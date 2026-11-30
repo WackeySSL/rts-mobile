@@ -1794,6 +1794,11 @@ open the Research tab of the build drawer.
   slim white bomb standing nose down inside two team focus rings (Focus Bombs) and a hexagonal white shield with a
   glass hexagon and a team band (Glaze Hull). `tests/art/test_artgen.gd` leaves them out of its generated-file checks
   (`HAND_CARDS`) and `test_engineering_art.gd` pins the rules of a hand-written file for them.
+- **Satellite research cards (P847, ADR 0062 section 5).** `item_survey_eye` (Ironward: a riveted steel octagon bezel round a
+  warm-white lens with an orange pupil, under an orange orbit arc with a small olive satellite) and `item_sunward` (Facet: a
+  ceramic block with a glass lens and a blue band, a glass sun vane to each side and a tilted blue orbit ring), written by hand
+  by the Research cards rule; no dish, no dome, no scope sweep (they would echo other games' radar art). Pending Michael's
+  gate on the Research tab.
 - **Gallery.** The Build page and the Iso page list the two buildings by themselves and show their generated cards. The
   four research cards are not on the gallery yet: `art_gallery.gd` is at the 1,000 lines gdlint allows, so they follow
   in a split of the gallery (art-director's follow-up, as for `tab_research.svg`).
