@@ -285,6 +285,10 @@ and `Combat.fire` phase 10. As merged:
 - **The count.** `stats[PROJ_STEPS]` adds the live slots stepped in the pass.
 - **The arena** (seed 42, 900 ticks): `proj_peak` 35 of the 512 slots and `projectile_overflow` 0.
 
+Note (2026-11-30, ECO1s1, ADR 0064 accepted; the text above stays as accepted): splash damage is
+settled by ADR 0064. An artillery shell also hurts enemy units within its weapon's `blast_milli` of
+where it lands, at `splash_percent` of the hit (rows ECO1s2-ECO1s3).
+
 ### 5. Proof
 `tests/sim` proves:
 - acquisition order (percent, distance, id), staggering and stickiness;
