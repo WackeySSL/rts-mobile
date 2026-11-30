@@ -10,7 +10,7 @@ const DECALS_DIR: String = "res://assets/art/svg/decals"
 const TERRAIN_SET: String = "res://data/terrain/standard.tres"
 ## The six terrain ids of `data/terrain/standard.tres`, in its order.
 const TERRAIN_IDS: Array[StringName] = [&"grass", &"sand", &"scrub", &"rock", &"water", &"ore"]
-const KINDS: Array[String] = ["oil", "gas"]
+const KINDS: Array[String] = ["oil", "gas", "brine"]
 const STAGES: Array[String] = ["full", "half", "dry"]
 const TILE: Vector2i = Vector2i(128, 64)  ## A cell at 2x.
 const GREY_SCALE: float = 0.25  ## 32 px for a 128 px canvas.

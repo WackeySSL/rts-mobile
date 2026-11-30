@@ -36,7 +36,7 @@ func test_the_tile_set_is_a_64_by_32_isometric_diamond_layout_on_the_one_page() 
 	assert_that(source.texture_region_size).is_equal(Vector2i(64, 32))
 	assert_that(source.margins).is_equal(Vector2i(2, 2))
 	assert_that(source.separation).is_equal(Vector2i(4, 4))
-	assert_int(source.get_tiles_count()).is_equal(18)  # Twelve ground tiles and six field stages.
+	assert_int(source.get_tiles_count()).is_equal(21)  # Twelve ground tiles and nine field stages.
 	for key: StringName in Rig.tile_keys():
 		var at: Vector2i = _ground.atlas().coords(key)
 		var rect: Rect2i = source.get_tile_texture_region(at)
@@ -58,6 +58,9 @@ func test_every_tile_on_the_page_is_its_whole_imported_picture_with_nothing_trim
 	# The props are bigger than a tile and sit after the tiles, on a shelf of their own.
 	assert_that(_ground.atlas().region(GroundAtlas.WELLHEAD).size).is_equal(Vector2i(56, 58))
 	assert_that(_ground.atlas().region(GroundAtlas.WELLHEAD_SHADOW).size).is_equal(Vector2i(70, 36))
+	# The brine intake is drawn on the wellhead's canvases (ADR 0061 section 7).
+	assert_that(_ground.atlas().region(GroundAtlas.INTAKE).size).is_equal(Vector2i(56, 58))
+	assert_that(_ground.atlas().region(GroundAtlas.INTAKE_SHADOW).size).is_equal(Vector2i(70, 36))
 	assert_int(_ground.atlas().region(GroundAtlas.WELLHEAD).position.y).is_greater(
 		_ground.atlas().region(&"grass_a").position.y
 	)
@@ -213,9 +216,8 @@ func _add_ground(runner: MatchRunner) -> GroundLayer:
 
 ## The imported picture of a tile key: ground/<id>_<a|b>.svg or fields/<kind>_<stage>.svg.
 func _path_of(key: StringName) -> String:
-	var folder: String = (
-		"fields" if String(key).begins_with("oil") or String(key).begins_with("gas") else "ground"
-	)
+	var kind: String = String(key).get_slice("_", 0)
+	var folder: String = "fields" if StringName(kind) in GroundAtlas.KINDS else "ground"
 	return "res://assets/art/svg/%s/%s.svg" % [folder, key]
 
 
