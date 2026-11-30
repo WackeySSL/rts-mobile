@@ -30,6 +30,14 @@ var type_speed: PackedInt32Array = PackedInt32Array()
 var type_radius: PackedInt32Array = PackedInt32Array()
 var type_foot_w: PackedInt32Array = PackedInt32Array()
 var type_foot_h: PackedInt32Array = PackedInt32Array()
+## Each type's exit and dock offsets (authored for the SOUTH side, (0, 0) = none) and the map's
+## symmetry, which turn them to a building's facing (Buildings.facing): no footprint may cover a
+## building's exit or dock tile (ADR 0060 section 6).
+var type_exit_x: PackedInt32Array = PackedInt32Array()
+var type_exit_y: PackedInt32Array = PackedInt32Array()
+var type_dock_x: PackedInt32Array = PackedInt32Array()
+var type_dock_y: PackedInt32Array = PackedInt32Array()
+var map_symmetry: int = 0
 ## The rule ints (RulesDef): the reach from an own building, and the cap of buildings.
 var build_reach_tiles: int = 0
 var building_cap: int = 0
@@ -56,6 +64,11 @@ static func of_world(world: World) -> PlacementInput:
 	input.type_radius = world.type_radius
 	input.type_foot_w = world.type_foot_w
 	input.type_foot_h = world.type_foot_h
+	input.type_exit_x = world.type_exit_x
+	input.type_exit_y = world.type_exit_y
+	input.type_dock_x = world.type_dock_x
+	input.type_dock_y = world.type_dock_y
+	input.map_symmetry = world.map_symmetry
 	input.build_reach_tiles = world.build_reach_tiles
 	input.building_cap = world.building_cap
 	return input
@@ -79,4 +92,8 @@ static func copy_of_world(world: World) -> PlacementInput:
 	input.type_radius = world.type_radius.duplicate()
 	input.type_foot_w = world.type_foot_w.duplicate()
 	input.type_foot_h = world.type_foot_h.duplicate()
+	input.type_exit_x = world.type_exit_x.duplicate()
+	input.type_exit_y = world.type_exit_y.duplicate()
+	input.type_dock_x = world.type_dock_x.duplicate()
+	input.type_dock_y = world.type_dock_y.duplicate()
 	return input

@@ -2,17 +2,18 @@ class_name WallLayer
 extends Node
 ## The raised rock walls in the sorted world (ADR 0053 section 7, amendment A1 to A6, plan P656d2).
 ## With `walls_enabled` and a look whose kit has every wall piece, each rock cell is a raised prism:
-## up to three sprites (face, top, rim: `WallKit`) of the wall band of `IsoAtlas` on `PAGE_SORTED`,
+## up to three pieces (face, top, rim: `WallKit`) of the wall band of `IsoAtlas` on `PAGE_SORTED`,
 ## drawn with no material, so they batch with the units and the buildings. One `Node2D` per diagonal
 ## row d = c + r that holds a wall is a child of `WorldSort`, at y = (d + 1) * 16, the centre y of
-## every cell on the row; it does not sort its children, which lie in the order face, top, rim.
+## every cell on the row. Its pieces are `RenderingServer` canvas items under its canvas item
+## (`WallPieces`, P741), not nodes, at draw indices in the order face, top, rim.
 ## So a wall cell sorts as a 1 x 1 footprint does (the centre key, ADR 0023 section 2) and the
 ## engine sorts at most cols + rows - 1 more items. A cell's pieces stand at its ground centre; the
 ## prism's rise is inside the piece (`TerrainKitDef.WALL_ORIGIN`).
 ## Fog (A6): the fog lies under the sorted world, so a wall shows one of three states from the
 ## local player's fog at its cell: lit, dim (a copy of the pieces baked with the fog's black) or
-## hidden. `FogLayer.painted` hands over each cell it paints; a state change is a region write per
-## sprite of that cell (at most 3), a cell that is no wall costs one byte read, nothing runs per
+## hidden. `FogLayer.painted` hands over each cell it paints; a state change is a command set per
+## piece of that cell (at most 3), a cell that is no wall costs one byte read, nothing runs per
 ## frame. The walls are rebuilt on a new match and when the set of rock cells changes.
 ## A look without wall pieces (the kit lacks any of them) draws no wall: rock stays flat.
 ## Relief (ADR 0055 section 9, plan P686): on a map whose `MapDef.relief` is set the same row nodes
@@ -24,7 +25,7 @@ extends Node
 ## under it. A look's relief comes
 ## from its kit when the kit has it all, else from the standard kit's (`relief_kit_for`). The mask
 ## of the silhouettes follows the fog for every drawn cell, rock and plateau alike. Nothing here
-## runs per frame: the sprites are made on a new match and when the drawn set changes.
+## runs per frame: the pieces are made on a new match and when the drawn set changes.
 ## `walls_enabled` is off in the main scene (rock stays flat on today's maps; P680 turns it on
 ## per map) and on in the perf arena. With it on, P656d3's silhouettes show the units
 ## hidden behind a wall (plan risk 18); `UnitLayer` and `PlayerController` read this layer.
@@ -75,10 +76,10 @@ var _mask_dirty: bool = false
 var _uploads: int = 0  ## Mask texture writes since the last build.
 var _near: PackedByteArray = PackedByteArray()  ## A byte per cell, 1 near a wall.
 var _state: PackedByteArray = PackedByteArray()  ## The State each wall cell shows.
-var _first: PackedInt32Array = PackedInt32Array()  ## Cell -> its first sprite in `_sprites`.
-var _count: PackedByteArray = PackedByteArray()  ## Cell -> how many sprites it has.
-var _sprites: Array[Sprite2D] = []
-var _keys: Array[StringName] = []  ## Parallel to `_sprites`: the piece each shows.
+var _first: PackedInt32Array = PackedInt32Array()  ## Cell -> its first piece in `_pieces`.
+var _count: PackedByteArray = PackedByteArray()  ## Cell -> how many pieces it has.
+## The pieces as canvas items under their row nodes (P741), not `Sprite2D` nodes.
+var _pieces: WallPieces = WallPieces.new()
 var _rows: Dictionary[int, Node2D] = {}  ## Diagonal -> its row node.
 var _writes: int = 0
 var _atlas: IsoAtlas
@@ -99,6 +100,11 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	if fog != null:
 		fog.painted.connect(_on_painted)
+
+
+## Canvas items are not nodes: they are freed here, or the engine reports them leaked at exit.
+func _exit_tree() -> void:
+	_pieces.clear()
 
 
 func _process(_delta: float) -> void:
@@ -177,7 +183,7 @@ func row_node(d: int) -> Node2D:
 	return _rows.get(d)
 
 
-## Sprites written (a state change of a cell) since the last `rebuild`: the write bound's reading.
+## Pieces written (a state change of a cell) since the last `rebuild`: the write bound's reading.
 func write_count() -> int:
 	return _writes
 
@@ -210,16 +216,18 @@ func prop_count() -> int:
 	return _prop_count
 
 
-## The sprites made, all cells: the sandbox's count pin.
-func sprite_count() -> int:
-	return _sprites.size()
+## The pieces made (canvas items), all cells: the sandbox's count pin.
+func piece_count() -> int:
+	return _pieces.count()
 
 
-## The sprites of cell `cell` in draw order (face, top, rim; a missing piece leaves none).
-func sprites_of(cell: int) -> Array[Sprite2D]:
-	var found: Array[Sprite2D] = []
+## The pieces of cell `cell` in draw order (face, top, rim; a missing piece leaves none), each as
+## `WallPieces.describe` gives it. Tests and the sandbox; it allocates.
+func pieces_of(cell: int) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
 	if cell >= 0 and cell < _first.size() and _first[cell] >= 0:
-		found.assign(_sprites.slice(_first[cell], _first[cell] + _count[cell]))
+		for at: int in range(_first[cell], _first[cell] + _count[cell]):
+			found.append(_pieces.describe(at))
 	return found
 
 
@@ -409,12 +417,11 @@ func _flush_mask() -> void:
 
 
 func _clear() -> void:
+	_pieces.clear()  # Before the rows: each item hangs from a row's canvas item.
 	for row: Node2D in _rows.values():
 		row.get_parent().remove_child(row)
 		row.queue_free()
 	_rows.clear()
-	_sprites.clear()
-	_keys.clear()
 	_fallbacks = 0
 	_prop_count = 0
 	_props = PackedByteArray()
@@ -425,6 +432,7 @@ func _clear() -> void:
 
 
 func _build(map_rows: int) -> void:
+	_pieces.use_texture(_atlas.texture())
 	_state.resize(_drawn.size())
 	_first.resize(_drawn.size())
 	_first.fill(-1)
@@ -451,18 +459,18 @@ func _add_cell(cell: int, col: int, row: int, d: int) -> void:
 		world_sort.add_child(node)
 		_rows[d] = node
 	var centre: Vector2 = IsoProjection.cell_centre_px(col, row) - _rows[d].position
-	_first[cell] = _sprites.size()
+	_first[cell] = _pieces.count()
 	var lift: int = Relief.LIFT_PX if _drawn[cell] == DRAWN_HIGH else 0
 	if _drawn[cell] != DRAWN_PROP:
 		for key: StringName in _cell_keys(cell, col, row):
-			_add_sprite(cell, d, key, centre - Vector2(0.0, float(lift)))
+			_add_piece(cell, d, key, centre - Vector2(0.0, float(lift)))
 	if _props.is_empty() or _props[cell] == 0 or _drawn[cell] == DRAWN_RAMP:
 		return  # No props on a ramp's slope.
 	var top: Vector2 = (
 		centre - Vector2(0.0, float(0 if _drawn[cell] == DRAWN_PROP else Relief.LIFT_PX))
 	)
 	if _props[cell] == 2:
-		_prop_count += int(_add_sprite(cell, d, PropKit.house_key(_prop_kit, col, row), top))
+		_prop_count += int(_add_piece(cell, d, PropKit.house_key(_prop_kit, col, row), top))
 		return
 	var open: Array[Vector2i] = []
 	for step: Vector2i in TerrainKit.EDGE_STEPS:
@@ -474,26 +482,17 @@ func _add_cell(cell: int, col: int, row: int, d: int) -> void:
 			PropKit.WOODS, PropKit.TREE, StringName(str(tree.x))
 		)
 		_prop_count += int(
-			_add_sprite(cell, d, key, top + IsoProjection.ground_to_px(tree.y, tree.z))
+			_add_piece(cell, d, key, top + IsoProjection.ground_to_px(tree.y, tree.z))
 		)
 
 
-## Adds the sprite of piece `key` to row `d` for cell `cell` at `at` (row-local px); false when the
-## band does not hold the piece, which draws nothing.
-func _add_sprite(cell: int, d: int, key: StringName, at: Vector2) -> bool:
+## Adds piece `key` to row `d` for cell `cell` at `at` (row-local px), hidden until its first
+## state; false when the band does not hold the piece, which draws nothing.
+func _add_piece(cell: int, d: int, key: StringName, at: Vector2) -> bool:
 	var size: Vector2i = _atlas.wall_region(key, false).size if key != &"" else Vector2i.ZERO
 	if size == Vector2i.ZERO:
 		return false
-	var sprite: Sprite2D = Sprite2D.new()
-	sprite.texture = _atlas.texture()
-	sprite.region_enabled = true
-	sprite.centered = false
-	sprite.scale = Vector2(WorldSort.ART_SCALE, WorldSort.ART_SCALE)
-	sprite.offset = -Vector2(WallKit.origin(key, size))
-	sprite.position = at
-	_rows[d].add_child(sprite)
-	_sprites.append(sprite)
-	_keys.append(key)
+	_pieces.add(_rows[d], key, at, -Vector2(WallKit.origin(key, size)))
 	_count[cell] += 1
 	return true
 
@@ -543,7 +542,7 @@ func _fog_state(cell: int) -> int:
 	return State.HIDDEN if alpha >= FogLayer.UNEXPLORED_ALPHA else State.DIM
 
 
-## Shows `state` on the sprites of `cell`: a region write each, none when it already shows it.
+## Shows `state` on the pieces of `cell`: one command set each, none when it already shows it.
 func _set_state(cell: int, state: int) -> void:
 	if _state[cell] == state:
 		return
@@ -552,10 +551,10 @@ func _set_state(cell: int, state: int) -> void:
 		_mask[cell] = 0 if state == State.HIDDEN else 255
 		_mask_dirty = true
 	for at: int in range(_first[cell], _first[cell] + _count[cell]):
-		var sprite: Sprite2D = _sprites[at]
-		sprite.visible = state != State.HIDDEN
-		if state != State.HIDDEN:
-			sprite.region_rect = Rect2(_atlas.wall_region(_keys[at], state == State.DIM))
+		if state == State.HIDDEN:
+			_pieces.hide(at)
+		else:
+			_pieces.show_region(at, Rect2(_atlas.wall_region(_pieces.key(at), state == State.DIM)))
 		_writes += 1
 
 

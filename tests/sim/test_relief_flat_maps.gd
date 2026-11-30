@@ -6,20 +6,38 @@ extends GdUnitTestSuite
 ## that the base commit (before `height`, the two terrains and STATE_FORMAT 8) gave. So no row, rule
 ## or run moved: the re-pin of every golden is the header (the format number) and the map digest
 ## (the `height` array and the two longer terrain tables) and nothing else. `REST` was taken on
-## `origin/main` at 7c33895d and the same run on this tree gives the same digests.
+## `origin/main` at 7c33895d and the same run on this tree gives the same digests. Re-taken for
+## P791 (ADR 0060 section 2, exceptions 10 and 32): the two drive-out row sections joined, and every
+## section after the rows is fed under an index two higher, so `REST` moved; it was taken on this
+## tree. That P791 moved no run is `ROWS`: the parts of the 30 row sections before it (indexes 2 to
+## 31, which kept their index) are equal on `origin/main` at c0cb64e8 and on this tree, and the two
+## new columns are all zeros.
 
 const SEED: int = 42
+## The row sections P791 added: all zeros on these maps.
+const EXIT_COLUMNS: Array[StringName] = [&"exit_left", &"exit_dir"]
 const TICKS: int = 600
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 2 to the last (every
 ## section after the header and the map), as 16 hex digits, on the base commit.
 const REST: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "34634c45655357f0",
-	"res://data/scenarios/perf_bases.tres": "09ed90b88450de94",
-	"res://data/scenarios/perf_air.tres": "d83eb8e3ed515133",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "c1d47149a0e8545d",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "046da23a25af4977",
-	"res://data/scenarios/skirmish_heron_fords.tres": "97f1e441d8d84cb5",
-	"res://data/scenarios/tutorial_basics.tres": "4a910ca68d475133",
+	"res://data/scenarios/perf_arena.tres": "10244caf5d504167",
+	"res://data/scenarios/perf_bases.tres": "07aaa87d7de2110e",
+	"res://data/scenarios/perf_air.tres": "d344ffa199ab5478",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "816c77bbd8e99a33",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "9b5e4dc879a9d638",
+	"res://data/scenarios/skirmish_heron_fords.tres": "545f4cfd64ff332b",
+	"res://data/scenarios/tutorial_basics.tres": "a0ab4069b9a5dead",
+}
+## path -> the same digest of the parts of sections 2 to 31 only (the row columns before P791),
+## equal on `origin/main` at c0cb64e8 and on P791's tree.
+const ROWS: Dictionary[String, String] = {
+	"res://data/scenarios/perf_arena.tres": "11a963df99c68803",
+	"res://data/scenarios/perf_bases.tres": "ff1a590e56ccd783",
+	"res://data/scenarios/perf_air.tres": "9d66cbcf826b225b",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "f1d43a3a58137470",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "89ceaf78a58b1656",
+	"res://data/scenarios/skirmish_heron_fords.tres": "5a668344a0c115ff",
+	"res://data/scenarios/tutorial_basics.tres": "ac841b6063e3f5e6",
 }
 
 
@@ -28,13 +46,17 @@ func test_every_section_but_the_header_and_the_map_is_what_the_base_commit_gave(
 		var world: World = _play(path)
 		assert_int(world.tick).override_failure_message(path).is_equal(TICKS)
 		assert_str(_rest(world)).override_failure_message(path).is_equal(REST[path])
+		assert_str(_digest(world, 2, 32)).override_failure_message(path).is_equal(ROWS[path])
+		for column: StringName in EXIT_COLUMNS:
+			var values: PackedInt32Array = world.get(column)
+			assert_int(values.count(0)).override_failure_message(path).is_equal(values.size())
 
 
 func test_the_header_and_the_map_part_moved_with_the_format_and_the_height_array() -> void:
 	# What the re-pin changes: STATE_FORMAT is in the header, `height` and the terrain tables are
 	# in the map digest. A flat map's height is all zeros, but the array is hashed all the same.
 	var world: World = _play("res://data/scenarios/perf_arena.tres")
-	assert_int(World.STATE_FORMAT).is_equal(8)
+	assert_int(World.STATE_FORMAT).is_equal(9)
 	assert_array(World.MAP_ARRAYS.slice(-1)).is_equal([&"height"])
 	assert_int(world.height.size()).is_equal(world.map_cols * world.map_rows)
 	for level: int in world.height:
@@ -44,9 +66,14 @@ func test_the_header_and_the_map_part_moved_with_the_format_and_the_height_array
 
 ## The sha-256 digest of the parts of sections 2 on, first 16 hex digits.
 func _rest(world: World) -> String:
+	return _digest(world, 2, World.hash_section_names().size())
+
+
+## The sha-256 digest of the parts of sections `from` to `to` - 1, first 16 hex digits.
+func _digest(world: World, from: int, to: int) -> String:
 	var ctx: HashingContext = HashingContext.new()
 	ctx.start(HashingContext.HASH_SHA256)
-	ctx.update(world.hash_parts().slice(2).to_byte_array())
+	ctx.update(world.hash_parts().slice(from, to).to_byte_array())
 	return ctx.finish().hex_encode().left(16)
 
 
