@@ -105,7 +105,11 @@ func _write_info() -> void:
 	var info: Dictionary = {
 		"scale": int(_opts.scale), "shadow_alpha": 0.0, "renderer": BakeModel.stamp()
 	}
-	var file: FileAccess = FileAccess.open(
-		String(_opts.out).path_join("bake_info.json"), FileAccess.WRITE
-	)
+	var path: String = String(_opts.out).path_join("bake_info.json")
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error(
+			"bake_fx: cannot write %s (%s)" % [path, error_string(FileAccess.get_open_error())]
+		)
+		return
 	file.store_string(JSON.stringify(info, "\t", true) + "\n")

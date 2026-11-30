@@ -2927,6 +2927,12 @@ camera zoom 1 are world px, and the SVG is twice as large.
   the repair drone and its shadow (`drone`, `drone_shadow`) of the Drone Dock's repairs.
 - `fx/strike_atlas.svg`, 480 x 472 at 2x (240 x 236 px, about 10 KB): the sprites of `StrikeFx` (z 55), the
   two superweapon looks.
+- `assets/art/fx/<kind>.png` (ADR 0059 section 3, plan rows P760 and P762): baked flipbooks, one strip of
+  16 square cells of 96 px per kind, rendered by `scripts/prerender.sh --fx` from
+  `assets/art/models/fx/<kind>_fx.tres`; the base anchor of a cell (`FxRegions.ANCHORS`) is the ground
+  point the game puts on the source. `explosion_smoke` (P762e): the smoke of a blast, warm dark grey
+  (about #2D2520 over its opaque texels), dense at birth, growing from about a third to two thirds of
+  its cell and thinning as it rises; smoke only, the hot core is P773's fireball shader.
 
 A layer draws a frame as a quad of its region, with `modulate` Color(1, 1, 1, alpha) and no other
 tint (the colours are baked in), growing and fading as its own rows say (the numbers are in
@@ -4240,3 +4246,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-29 | v1.80 (P688c trim, art-director, ADR 0055 R5, no look change): every straight ramp and corner piece is trimmed from the top to one empty row over its art (per-key heights 66 to 130, origin (64, height - 32)), and the relief band stays under main's lit-only cap of 640 (P742): with the 34 ramp pieces and the props it is 402 rows. The back corner `s` is not shipped (P688d owns it) |
 | 2026-11-30 | v1.81 (P688c slope light, art-director, Michael 2026-11-30 "with the slope light back"): `track_g0..g64` x (1.15 + 0.75 i / 64) on the round-2 colours, `track_lip` pale again, no rut stripes; straights and corners checked to the same hue and height tone; relief band rows unchanged (pixels only) |
 | 2026-11-30 | v1.82 (P858, art-director, ADR 0063 section 9, approved by Michael 2026-11-30; v1.77 to v1.81 are P830's and #868's): Facet's HQ vehicle, the Hubcar, a low six-wheeled team-colour flatbed carrying a tall folded hexagonal glass hub under a white cap with its solar petals stacked flat (section "The HQ vehicles"). |
+| 2026-11-30 | v1.83 (P762e, art-director, ADR 0059 section 3): the first baked flipbook, `fx/explosion_smoke.png` (16 x 96 px, warm dark grey smoke of a blast, no fire), and its line in "Life effects". Michael's gate pending |
