@@ -1,0 +1,103 @@
+{
+ "model_id": "music_v2_5",
+ "seed": 3012,
+ "composition_plan": {
+  "chunks": [
+   {
+    "text": "[Intro] {instrumental, short build into the groove}",
+    "duration_ms": 6856,
+    "positive_styles": [
+     "instrumental",
+     "gritty",
+     "industrial",
+     "war video game background music",
+     "no melody hook that dominates",
+     "140 BPM",
+     "4/4",
+     "heavy industrial rock",
+     "epic but gritty",
+     "pounding drums",
+     "distorted guitars and synth bass",
+     "march snare fills",
+     "climactic",
+     "build-up"
+    ],
+    "negative_styles": [
+     "vocals",
+     "singing",
+     "choir",
+     "spoken words",
+     "lyrics",
+     "orchestral film score",
+     "acoustic folk",
+     "lo-fi",
+     "jazz",
+     "pop"
+    ]
+   },
+   {
+    "text": "[Loop A] {instrumental, main groove}",
+    "duration_ms": 56562,
+    "positive_styles": [
+     "instrumental",
+     "gritty",
+     "industrial",
+     "war video game background music",
+     "no melody hook that dominates",
+     "140 BPM",
+     "4/4",
+     "heavy industrial rock",
+     "epic but gritty",
+     "pounding drums",
+     "distorted guitars and synth bass",
+     "march snare fills",
+     "climactic"
+    ],
+    "negative_styles": [
+     "vocals",
+     "singing",
+     "choir",
+     "spoken words",
+     "lyrics",
+     "orchestral film score",
+     "acoustic folk",
+     "lo-fi",
+     "jazz",
+     "pop"
+    ]
+   },
+   {
+    "text": "[Loop B] {instrumental, variation of the main groove that returns to it and ends on the downbeat so it loops back to Loop A}",
+    "duration_ms": 56562,
+    "positive_styles": [
+     "instrumental",
+     "gritty",
+     "industrial",
+     "war video game background music",
+     "no melody hook that dominates",
+     "140 BPM",
+     "4/4",
+     "heavy industrial rock",
+     "epic but gritty",
+     "pounding drums",
+     "distorted guitars and synth bass",
+     "march snare fills",
+     "climactic"
+    ],
+    "negative_styles": [
+     "vocals",
+     "singing",
+     "choir",
+     "spoken words",
+     "lyrics",
+     "orchestral film score",
+     "acoustic folk",
+     "lo-fi",
+     "jazz",
+     "pop"
+    ],
+    "context_adherence": "high"
+   }
+  ]
+ }
+}

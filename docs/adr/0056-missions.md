@@ -963,6 +963,38 @@ Row P707 (mission meta), monetization-dev, branch `claude/p707-mission-meta`.
 - **Approved.** Michael approved the Missions screen as shown in the proof shots (branch
   `claude/p708-proof`, fixture catalog, landscape and portrait at device scale 2) on 2026-11-29.
 
+### Implementation notes (P702, 2026-11-30)
+`Mission.run` and `Mission.check` (`game/sim/Mission.gd`), stacked on P701c (it reads the tables
+`MissionLoad` fills). Settled while building it; §2 and §4 stand, these make them exact.
+- **Cadence.** A check runs on every tick that is a multiple of `check_period_ticks`, tick 0
+  included (the "fixed offset" of §2 is 0). Without a mission and after the end, `run` is one
+  comparison.
+- **The row pass** runs only when an active objective needs it: HOLD_AREA and AREA_LOST read
+  `mission_area_count` (the units of each player per area), and the counting kinds (DESTROY_ALL,
+  BUILD, REACH_AREA by type) are counted straight into their progress. A **unit** is a row whose
+  type has no footprint; an **enemy** is any player but the local one and neutral 0. Area tests
+  use milli-tiles against the area's tile bounds, the end exclusive.
+- **Progress per kind** (what P705's HUD reads): the rows left (DESTROY_ALL), the members alive
+  (DESTROY_GROUP, KEEP_GROUP), the ticks since the start, capped at `ticks` (SURVIVE,
+  TIME_LIMIT), the ticks held (HOLD_AREA, AREA_LOST), the rows in the area (REACH_AREA), the
+  credits harvested since the start (COLLECT) and the complete rows (BUILD).
+- **COLLECT's start** is the local player's `stat_harvested` total when it becomes active, kept in
+  `mission_obj_start` (the start tick for every other kind), so no array is added.
+- **HOLD_AREA and AREA_LOST.** A held check adds `check_period_ticks`. With `consecutive`,
+  HOLD_AREA pauses on a contested check and goes back to 0 on any other one (the enemy's alone or
+  nobody's). Without it, only the held checks count. AREA_LOST always counts in a row.
+- **Alive:** a member that is EXTRACTED or CLAIMED, or LIVE with a row whose hp is above 0.
+  REACH_AREA by group counts only LIVE rows in the area.
+- **The end.** A loss makes player 2 the winner, or player 1 when the local player is 2. A win
+  marks every other player still playing defeated on the same stamp.
+- **`Mission.activate`** is the seam for P703's OBJECTIVE action: HIDDEN becomes ACTIVE from that
+  tick, with progress 0.
+- **The bound seam** is `Mission.check`'s return value: the comparisons over rows and members (one
+  per row and area, one per row and counting objective, one per filled member slot), no
+  `World.Stat`.
+- **No golden moves:** no golden scenario has a mission, and Mission.run without one is one
+  comparison (`test_mission_no_drift` stays green).
+
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
   sim gains one module in two steps, one hashed section, two removal marks, one event kind and one

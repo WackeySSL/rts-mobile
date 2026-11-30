@@ -82,6 +82,18 @@ open-out; it adds no time. Its CREDITS rows, and the splash PNG's, say "All righ
 (AppCode ApS)" (ADR 0046 item 7).
 
 ### 2. The intro: the tank drives while loading
+Note (2026-11-30, plan row SP2b; ADR 0058 §2; the text below stays as accepted):
+- The boot splash is the key-art PNG under stretch mode Cover (4). IntroPlayer shows that PNG with
+  the same Cover maths, so the first frame equals the splash.
+- While loading, the picture drifts up to 2 % of its side, along the axis Cover leaves room on, so
+  no edge shows. Two flares flicker. A plain bar over the baked track fills with `progress()`,
+  orange to cyan.
+- Skip and settling stop the motion where it is, with no snap back. With Reduced effects nothing
+  moves, but the bar still fills.
+- The open-out grows the picture to `open_zoom` while the menu, whose backdrop is the same art,
+  fades in over it.
+- `min_ms`, `max_ms`, `open_ms` and `fade_ms` keep their values. The icon-layer tank no longer
+  plays; SP3 retires its art.
 - `scenes/boot.tscn` (the main scene from P533) with `IntroPlayer` (`game/view/intro/`, outside the
   theme scan because it animates modulate; its numbers in `data/intro_settings.tres`). Its first
   frame shows the splash's picture at the splash's place (a layout test headless; the look on the
