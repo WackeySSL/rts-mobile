@@ -16,6 +16,7 @@ const ChainRig: GDScript = preload("res://tests/ui/tutorial/support/chain_rig.gd
 const MidPlay: GDScript = preload("res://tests/ui/tutorial/support/midplay_fixture.gd")
 const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
+const AtlasCache: GDScript = preload("res://tests/ui/support/atlas_cache.gd")
 const LESSON_DIR: String = "res://data/tutorial/"
 const GROUPS: int = 3
 ## The beats with a UNIT step (a beat's own or a lead-in), each touch-proved at every size.
@@ -31,10 +32,12 @@ var _rig: RefCounted  ## The chain rig (support/chain_rig.gd): the main scene, d
 
 func before() -> void:
 	_window_size_before = get_window().size
+	AtlasCache.begin()
 
 
 func after() -> void:
 	get_window().size = _window_size_before
+	AtlasCache.end(self, 12)
 
 
 func before_test() -> void:
