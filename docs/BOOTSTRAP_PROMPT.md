@@ -20,8 +20,9 @@ Work through these steps in order. If a step fails, stop and tell me exactly wha
    release and every third-party GitHub Action to a commit SHA.
 4. Run `bash scripts/verify.sh` until it prints `RESULT: GREEN`.
 5. Open a PR, follow CI and the preview workflow with `gh run watch`, and fix until both are
-   green and the preview link loads. If GitHub Pages is not enabled yet, try to enable it from
-   the gh-pages branch with `gh api`; if that fails, tell me the exact setting to change.
+   green and the preview link loads. If GitHub Pages is not enabled yet, try to enable it with
+   source GitHub Actions (`pages-deploy.yml` deploys the gh-pages branch, B19) with `gh api`;
+   if that fails, tell me the exact setting to change.
 6. Squash-merge only after I write "merge".
 7. Finish with a short checklist, in Danish, of what I must do by hand: run
    /install-github-app, run the "Mirror Godot toolchain" workflow with 4.7.2, create the cloud

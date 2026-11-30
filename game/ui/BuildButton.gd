@@ -206,7 +206,7 @@ func _show_ready(snap: MatchSnapshot, type: int) -> void:
 		ready_changed.emit()
 	if type >= 0 and type != _chip_type:
 		_chip_type = type
-		_chip.icon = CommandBar.card_art(snap.type_ids[type])
+		_chip.icon = CardArt.of(snap.type_ids[type])
 
 
 ## The strike building was gained or lost (`StrikeAim.changed` also fires on every charge tick).

@@ -205,17 +205,26 @@ Rules in the `svg-art-style` skill: an isometric 2:1 view (ADR 0023) in a flat-s
 look with one light from the north-west. Units, turrets and most buildings are simple 3D models that
 the in-repo generator (`tools/artgen/`) draws as SVG in every direction; team colour shows as bands
 in the player's colour.
-Audio: short radio chirps and mechanical sounds instead of voice acting, CC0 or generated.
+Audio: mechanical sounds and short spoken lines (units and a commander per side), CC0, generated
+or AI-made under ADR 0057.
 - At launch (Michael, 2026-11-15; ADR 0041): sound effects and music only under CC0 or CC-BY (each
   file with an `assets/CREDITS.md` row; CC-BY credits shown in the Licences screen) or made in this
   repository (`tools/sfxgen/`); no asset-store packs and no AI audio from outside tools. Three music
   pieces: a calm menu loop, a driving battle loop without a lead melody, and short victory and
-  defeat stings; a composed theme later. You hear only what you can see. The tutorial is text with
-  a radio chirp, no narrator.
+  defeat stings; a composed theme later. You hear only what you can see. The tutorial is text
+  only, with no sound of its own and no narrator.
 - Unit voice lines (Michael, 2026-11-29; ADR 0057): units answer the local player's selections
   and orders with short spoken lines such as "Yes, commander" (6 to 8 per side; Ironward heavy and
   industrial, Facet fast and precise), made with ElevenLabs' AI voices on a paid plan and marked
-  AI-made. Until the lines exist, an order keeps its chirp. Nothing else is voiced.
+  AI-made. Until the lines exist, an order keeps its chirp.
+- Commander voice (Michael, 2026-11-30; ADR 0057 Amendment 1): the beeps of the battle screen go.
+  An officer of your side speaks short original English lines, in that side's existing unit voice,
+  when you order a building, a unit or research, when a building is ready to place and when it is
+  placed, when units come out, when you cannot pay, when power runs low, when something of yours
+  is hit, when a building is lost, when research is done and when your strike is ready. One line at
+  a time; the music and effects dip under it. A Settings switch turns it off (then these events
+  are silent; the HUD still shows them) and a slider sets its volume. Menu clicks stay. Nothing
+  else is voiced.
 
 ## Air, anti-air, engineering centre, space centre (Phase 4b, before launch)
 Michael asked for this on 2026-11-09: an airfield and aircraft, air defence, more buildings, an

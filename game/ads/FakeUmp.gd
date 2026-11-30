@@ -80,6 +80,7 @@ func form_state() -> Step:
 
 
 func show_form() -> void:
+	show_failed = false
 	_show(false)
 
 
@@ -145,6 +146,7 @@ func _show(with_close: bool) -> void:
 func _open(with_close: bool) -> void:
 	forms_shown += 1
 	if show_fails:
+		show_failed = true
 		form_dismissed.emit()
 		return
 	_is_open = true

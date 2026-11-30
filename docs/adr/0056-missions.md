@@ -1047,6 +1047,60 @@ version.
 - **Resume:** a file that names a mission is refused on read and deleted (a new test; the write
   refusal was P708's).
 
+### Implementation notes (P720, 2026-11-30)
+`MissionCaptiveDef` (`MissionRulesDef.captives`, at most `SITES_MAX` 4) and the `MissionLoad.Site`
+record in `mission_sites`; the site pass is in `Mission.check`, after the row pass and before the
+triggers, so a CAPTIVES_FREED trigger sees a site freed on the same check.
+- **Load:** after the groups, one passenger record per captive in the holding building (the first
+  member of its group), owner the local player, the type's full hp, a fresh id from `next_id`
+  (after every scenario spawn), appended to the captive group. `mission_site_freed` is sized per
+  site at -1. A captive group's stretch is sized for its sites' counts.
+- **Freeing:** `mission_site_freed` is stamped with the tick the first time GUARDS (no guard alive
+  and a unit of the local player in the yard, from `mission_area_count`; a held GUARDS site makes
+  the row pass run), BREACH (hp at most `breach_percent` of the type's max) or a RELEASE action
+  holds. A freed site unloads what is still aboard on every check through the new
+  `Carry.unload_from` (the `_unload` ring walk at 100 %, then `Buildings.rebuild_lists`), and the
+  new rows (found by their `UNLOADED` events) get one MOVE to the muster tile through
+  `MissionActions.point_order`. A captive with no cell stays and comes out on a later check, even
+  if the building has been mended. A building that dies first ejects them in REMOVE through
+  `Carry.perish` at its eject percent (no muster MOVE, the site's tick stays -1); LOAD and UNLOAD
+  of it are refused by `Carry` as for any building (speed 0).
+- **Alive:** `Mission.alive_members` counts a LIVE member with no row as alive when its id is a
+  passenger record (held, or aboard a carrier): a pass over the live records, no allocation. This
+  also changes P702's count for a member squad aboard an own carrier, which was counted dead.
+- **Data rules** (`MissionRules`): a known captive type and a count of 1 or more; the captive
+  group is the local player's; the holding group is filled by exactly one enemy building spawn of
+  count 1 in no build tab, with `carry_slots` of at least the count and `2 * unload_reach_tiles`
+  at least its longer side; release bits within GUARDS | BREACH and a yard for GUARDS;
+  `breach_percent` 10..90 with BREACH; the muster tile inside the map; all captives within
+  `passenger_cap`; a RELEASE action and a CAPTIVES_FREED trigger name a site; an objective's site
+  is known. The unit budget with the captives stays the data test's (P713).
+- **No native change, no golden moves, no `STATE_FORMAT` step:** `mission_site_freed` was hashed
+  since P701 and is sized only in a mission world; both implementations step a release to the same
+  hash.
+
+### Implementation notes (P721, 2026-11-30)
+Stacked on P720.
+- **`Mission.remove_step`** runs in REMOVE, after `Carry.perish` and before `World.remove_dead`
+  (the `Sim.gd` line), and only on a check tick of a world with a site before the end. For each
+  site's captive group, a LIVE member is EXTRACTED when its living, complete row stands in the
+  extraction area (hp 0, `build_left` `Mission.EXTRACTED` -4, so it leaves in the same REMOVE with
+  DIED flag `Removal.FLAG_EXTRACTED` 4 and `Outcome.count_losses` skips it), or when its passenger
+  record rides a living carrier of the local player standing in the area (the record is dropped
+  through the new narrow seam `Carry.drop_extracted`; the carrier stays). A record in an enemy's
+  building is never extracted. No allocation: the group's member slots, and the passenger table
+  for a member with no row.
+- **Order:** REMOVE comes before PRODUCTION in a step, so RESCUE sees an extraction on the same
+  tick it happens.
+- **RESCUE:** progress is the site's captive members that are EXTRACTED, DONE at `count`.
+  MissionRules: RESCUE names a known site with `count` 1..the site's count, and a site's extraction
+  area is now required.
+- **The view, until P727's lift-out:** `EffectsLayer` plays no death burst for flag 4 (as for a
+  boarding), and `BattleSounds` has no cue for it; both are tested.
+- `Carry.unload_from` rebuilds the building lists only when `_unload` took a record out.
+- **No native change, no golden moves, no `STATE_FORMAT` step;** the P701 rig (a mission with no
+  site) replays to the same hash.
+
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
   sim gains one module in two steps, one hashed section, two removal marks, one event kind and one

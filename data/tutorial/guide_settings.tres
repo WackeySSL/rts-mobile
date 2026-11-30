@@ -19,3 +19,4 @@ hint_hold_extra_ms = 400
 hint_size_dp = 72.0
 hint_margin_dp = 8.0
 hint_drag_max_dp = 240.0
+recentre_ms = 400

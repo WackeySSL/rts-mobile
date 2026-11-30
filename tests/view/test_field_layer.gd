@@ -6,7 +6,7 @@ extends GdUnitTestSuite
 ## one lookup that says oil until the map data names it, and one prop with its shadow on each
 ## field, drawn from the ground's one page: a pumpjack on an oil field (P830, its nod in
 ## `test_pumpjack.gd`), the wellhead on a gas field. The fixture map is
-## tests/view/support/ground_rig.gd's.
+## tests/view/support/ground_rig.gd's. The kinds of a cell (P817) are test_field_kinds.gd's.
 
 const Rig: GDScript = preload("res://tests/view/support/ground_rig.gd")
 
