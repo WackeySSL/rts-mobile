@@ -1,6 +1,7 @@
 extends "res://tests/view/support/damage_fx_suite.gd"
-## The particles of damaged buildings (plan P148, ADR 0029 section 6): the burning points that
-## `LifeClock.pick` names, what each stage and each type of point emits, the jet's side, who emits
+## The particles of damaged buildings (plan P148, ADR 0029 section 6; P754): the burning points
+## that `LifeClock.pick` names, what each stage and each type of point emits (SKADET only smokes,
+## KRITISK falls back to the damage points on a sheet with no `burn2`), who emits
 ## (a site, a hidden enemy, a source out of view do not; a blackout does not stop it), the ring.
 ## Fixture: support/damage_fx_suite.gd (Barracks 1 to 4 on a crafted sheet). The kinds of puff in
 ## the ring and its draw order are in test_damage_fx_kinds.gd.
@@ -32,15 +33,9 @@ func test_the_burning_point_is_the_pick_of_the_id_and_three_buildings_burn_the_p
 		assert_bool(PINNED.has(point)).is_true()
 
 
-func test_at_skadet_one_point_burns_with_smoke_and_the_fire_of_its_type() -> void:
-	# `damage`: smoke, a small fire and a weak glow. `dmg_gas`: smoke, a jet and its glow.
-	# `dmg_spark`: smoke and sparks, no fire.
-	var want: Dictionary = {
-		1: ["fire", "glow_weak", "smoke"],
-		2: ["glow_jet", "jet", "smoke"],
-		3: ["glow_jet", "jet", "smoke"],
-		4: ["smoke", "spark"],
-	}
+func test_at_skadet_one_point_only_smokes_whatever_its_type() -> void:
+	# P754 (Michael, 2026-11-29): SKADET is grey smoke only, no fire, glow, jet or sparks.
+	var want: Dictionary = {1: ["smoke"], 2: ["smoke"], 3: ["smoke"], 4: ["smoke"]}
 	for id: int in IDS:
 		_air.damage().clear()
 		_only(id)
@@ -92,31 +87,17 @@ func test_at_kritisk_up_to_three_points_burn_from_the_first_with_soot_a_big_fire
 			assert_bool(styles.has("smoke")).is_false()
 
 
-func test_a_jet_is_mirrored_when_its_point_lies_left_of_the_footprint_centre() -> void:
-	# The jet points away from its building: the point on the right is drawn as it is, the point on
-	# the left mirrored. Four buildings burn both gas points between them.
-	var seen: Dictionary = {false: 0, true: 0}
+func test_skadet_spawns_no_flame_glow_jet_or_spark_at_any_point() -> void:
 	for id: int in IDS:
 		_air.damage().clear()
 		_only(id)
 		_hp(id, 60)
 		_only(id)
 		_run(START, START + 60)
-		var burning: int = _first_point(id)
-		if POINT_NAMES[burning] != "dmg_gas":
-			continue
-		var left: bool = POINT_AT[burning].x < 0.0
-		_frame(START + 20, 0.0)
-		var ring: FxRing = _air.damage().ring
-		var jets: int = 0
-		for index: int in ring.quad_count():
-			if ring.quad_kind(index) == DamageFx.K_JET:
-				jets += 1
-				assert_bool(ring.quad_flipped(index)).is_equal(left)
-		assert_int(jets).is_greater(0)
-		seen[left] += jets
-	assert_int(seen[true]).is_greater(0)
-	assert_int(seen[false]).is_greater(0)
+		for puff: Array in _puffs():
+			assert_int(puff[0]).override_failure_message("id %d" % id).is_equal(
+				DamageFx.Style.SMOKE
+			)
 
 
 func test_an_intact_building_a_site_and_a_hidden_enemy_emit_nothing() -> void:
@@ -322,30 +303,23 @@ func test_when_burning_stops_no_glow_outlives_its_flame() -> void:
 	assert_int(_air.damage().ring.count()).is_equal(0)
 
 
-func test_a_gas_point_changing_from_skadet_to_kritisk_never_holds_two_glows_or_none() -> void:
-	# Building 1 burns the gas point 2 first: a jet with a weak glow, then a fire with a strong one.
+func test_a_gas_point_from_skadet_to_kritisk_goes_from_no_glow_to_one_strong_glow() -> void:
+	# Building 1 picks the gas point 2 first: smoke only at SKADET (P754), then a fire with a strong
+	# glow at KRITISK, and never two glows at once.
 	_only(1)
 	_hp(1, 60)
 	_only(1)
 	var spot: Vector2 = _spot(1, 2)
 	_run(START, START + 40)
-	assert_int(_at(spot, ["glow_jet"])).is_equal(1)
+	assert_int(_at(spot, GLOWS)).is_equal(0)
 	_live_hp(1, 10)
 	var strong: bool = false
 	for tick: int in range(START + 40, START + 120):
 		Rig.deliver(_runner, PackedInt32Array(), tick)
-		var note: String = "tick %d" % tick
-		assert_int(_at(spot, GLOWS)).override_failure_message(note).is_equal(1)
-		for alpha: float in ALPHAS:  # And in every frame of the tick, not only at its end.
-			_frame(tick, alpha)
-			(
-				assert_float(_glow_at(spot))
-				. override_failure_message("%s alpha %s" % [note, alpha])
-				. is_greater(0.1)
-			)
+		assert_int(_at(spot, GLOWS)).override_failure_message("tick %d" % tick).is_less_equal(1)
 		strong = strong or _at(spot, ["glow_strong"]) > 0
 	assert_bool(strong).is_true()
-	assert_int(_at(spot, ["glow_jet"])).is_equal(0)
+	assert_int(_at(spot, ["glow_jet", "glow_weak"])).is_equal(0)
 
 
 func test_no_burning_building_has_more_than_15_live_smoke_puffs_with_the_default_numbers() -> void:
@@ -382,22 +356,20 @@ func test_a_new_match_and_the_same_run_twice() -> void:
 	assert_int(_air.slot_count()).is_equal(0)
 
 
-func test_the_kritisk_fire_and_glow_are_larger_and_stronger_than_the_skadet_ones() -> void:
-	# Building 8 burns its `damage` point first: a small fire and a weak glow at SKADET, a big fire
-	# (`damage_fire_scale`) and a strong glow (`glow_strong_alpha`, the same scale) at KRITISK. At the
-	# tick of the newest fire's birth that puff is the widest and the most opaque of its kind.
+func test_a_sheet_without_burn_points_burns_a_big_fire_at_kritisk_and_none_at_skadet() -> void:
+	# Building 8 picks its `damage` point first. The crafted sheet has no `burn2` point, so KRITISK
+	# falls back to the damage points: a big fire (`damage_fire_scale`) and a strong glow. SKADET has
+	# no fire and no glow (P754). At the tick of the newest fire's birth that puff is the widest.
 	_camera.position = _centre(8)
 	var weak: Array = _peak_fire(8, 60)
 	var strong: Array = _peak_fire(8, 10)
-	assert_float(weak[0]).is_equal_approx(
-		float(LifeRegions.region(&"fire").size.x) * _life.emit_flame_from, 0.01
+	assert_float(weak[0]).is_equal(0.0)
+	assert_float(weak[1]).is_equal(0.0)
+	assert_float(strong[0]).is_equal_approx(
+		float(LifeRegions.region(&"fire").size.x) * _life.emit_flame_from * _life.damage_fire_scale,
+		0.01
 	)
-	assert_float(strong[0] / weak[0]).is_equal_approx(_life.damage_fire_scale, 0.001)
-	assert_float(weak[1]).is_equal_approx(_life.glow_weak_alpha, 0.0001)
 	assert_float(strong[1]).is_equal_approx(_life.glow_strong_alpha, 0.0001)
-	assert_float(strong[2] / weak[2]).is_equal_approx(_life.damage_fire_scale, 0.001)
-	assert_float(_life.damage_fire_scale).is_greater(1.0)
-	assert_float(_life.glow_strong_alpha).is_greater(_life.glow_weak_alpha)
 
 
 func test_the_pinned_ids_1_2_3_at_kritisk_keep_every_soot_puff_and_four_lose_the_oldest() -> void:

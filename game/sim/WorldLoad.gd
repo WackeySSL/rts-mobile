@@ -264,6 +264,9 @@ static func _air_for(world: World, unit: UnitDef, building: BuildingDef) -> void
 	world.type_mine_aware.append(1 if unit.mine_aware else 0)
 	world.type_detect_milli.append(unit.detect_milli)
 	world.type_radar.append(1 if building != null and building.radar else 0)
+	world.type_door_depth.append(
+		building.door_depth_milli if building != null else World.TYPE_PAD_V0
+	)
 
 
 ## Appends an upgrade (ADR 0036 sections 2 and 3) once per id, up to World.UPGRADES_MAX: its stat
@@ -422,6 +425,8 @@ static func copy_rules(world: World, rules: RulesDef) -> void:
 	world.ramp_width_max = rules.ramp_width_max
 	world.ramp_length_max = rules.ramp_length_max
 	world.ramp_corner_depth_min = rules.ramp_corner_depth_min
+	world.exit_wait_ticks = rules.exit_wait_ticks
+	world.exit_max_ticks = rules.exit_max_ticks
 
 
 ## Sets `World.income_percent` of `player`, the percent of `credits_per_ore` that player's unloads
@@ -543,6 +548,8 @@ static func size_match_state(world: World) -> void:
 	world.reveal_site.resize(players)
 	world.reveal.resize(players)
 	world.upgrades.resize(players)
+	world.mission_allowed.resize(players * world.type_ids.size())  # A mission forbids some (P701c).
+	world.mission_allowed.fill(1)
 	for column_name: StringName in World.PASSENGER_ARRAYS:  # The passenger table: all slots free.
 		var column: PackedInt32Array = world.get(column_name)
 		column.resize(world.passenger_cap)
@@ -612,6 +619,7 @@ static func pad_types(world: World, types: int) -> void:
 		world.type_mine_aware,
 		world.type_detect_milli,
 		world.type_radar,
+		world.type_door_depth,
 	]:
 		_pad(table, types, World.TYPE_PAD_V0)
 	_pad(world.type_max_hp, types, World.TYPE_PAD_MAX_HP)

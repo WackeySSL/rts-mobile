@@ -56,6 +56,8 @@ const LOOSE_SCALE: float = VehicleDamage.LOOSE_SCALE
 
 var grass_color: Color = Color("6F8F57")
 var sand_color: Color = Color("CDB98F")
+## A pre-rendered frame's team recolour (ADR 0053 section 4), as a match's `WorldSort` has it.
+var recolour_pass: TeamRecolourPass = TeamRecolourPass.new()
 var _paths: Array[String] = []
 var _index: int = 0
 var _title: Label = null
@@ -480,11 +482,14 @@ func _sprite(
 	var path: String = ArtGen.frame_path(model, part, dir, frame)
 	var key: String = "%s %d %d %s" % [path, dir, triad, zoom]
 	if not _textures.has(key):
-		var text: String = FileAccess.get_file_as_string(path)
-		for tone: int in 3:
-			text = text.replace(ArtPalette.KEYS[model.faction][tone], TRIADS[triad][tone])
 		var image: Image = Image.new()
-		image.load_svg_from_string(text, scale_px)
+		if path.ends_with(".png"):
+			image = _png_frame(path, Vector2(layout.size) * scale_px, triad)
+		else:
+			var text: String = FileAccess.get_file_as_string(path)
+			for tone: int in 3:
+				text = text.replace(ArtPalette.KEYS[model.faction][tone], TRIADS[triad][tone])
+			image.load_svg_from_string(text, scale_px)
 		_textures[key] = ImageTexture.create_from_image(image)
 	var sprite: Sprite2D = Sprite2D.new()
 	sprite.name = String(part).capitalize()
@@ -493,6 +498,16 @@ func _sprite(
 	sprite.offset = -Vector2(layout.origin) * scale_px
 	sprite.z_index = Z_SHADOW if part == ArtModel.SHADOW else Z_BODY
 	return sprite
+
+
+## A pre-rendered frame (ADR 0053) in triad `triad`'s mid, resized to `size` px with Lanczos.
+func _png_frame(path: String, size: Vector2, triad: int) -> Image:
+	var image: Image = IsoAtlas.read_png(path)
+	if image == null:
+		return Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
+	image = recolour_pass.recolour(image, Color(TRIADS[triad][1]))
+	image.resize(maxi(1, roundi(size.x)), maxi(1, roundi(size.y)), Image.INTERPOLATE_LANCZOS)
+	return image
 
 
 ## The selection ellipse on the ground round the rig's origin: its horizontal semi-axis is the

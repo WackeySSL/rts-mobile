@@ -2,8 +2,8 @@ extends RefCounted
 ## The bytes that World.state_hash() feeds its digest at one checkpoint (plan P65q, ADR 0016): the
 ## stream is rebuilt here from the shape lists (World.hash_section_names(), HASHED_SCALARS,
 ## PROJECTILE_ARRAYS, MAP_ARRAYS, FogGrid.HASHED, PLAYER_ARRAYS, ORE_ARRAYS, the ghost records
-## of GHOST_ARRAYS, the passenger records of PASSENGER_ARRAYS and the mines of MINE_ARRAYS and
-## MINE_SEEN_ARRAYS) and not by calling the World's
+## of GHOST_ARRAYS, the passenger records of PASSENGER_ARRAYS, the mines of MINE_ARRAYS and
+## MINE_SEEN_ARRAYS, and MISSION_ARRAYS, P701) and not by calling the World's
 ## feed code, so a test can feed it to its own SHA-256 and compare the result with state_hash():
 ## the count is exact exactly when the two values are equal. Each block is a 16-byte header (the
 ## section's index and the byte count, two little-endian int64) and its bytes, in the order of the
@@ -50,6 +50,9 @@ static func stream(world: World) -> PackedByteArray:
 				_append(out, tag, _live_mines(world))
 				_append(out, tag, bytes_of(world.mine_seen_count))
 				_append(out, tag, _live_seen_mines(world))
+			"mission":
+				for array_name: StringName in World.MISSION_ARRAYS:
+					_append(out, tag, bytes_of(world.get(array_name)))
 			_:
 				_append(out, tag, bytes_of(world.get(StringName(names[tag]))))
 	return out

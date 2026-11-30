@@ -21,6 +21,9 @@
 // lock breaks (the target is gone, unseen or on a layer the weapon cannot hit), goes IDLE where it stands (the goal is its
 // position, the navigation state NONE, `order_target` and `target` 0) instead of attack-moving on. Any other stance value
 // counts as normal. `stance` is read in acquisition (the fallback and the reach) and in engagement (the chase test) only.
+// Leaving rows (P794, ADR 0060 section 5): a row whose `exit_left` is above 0 is no shooter. Acquisition writes its `target` 0
+// and moves on (no lock, no scan, no fall-back) and engagement skips it (no HOLD or CHASE, no reset_row); it stays a candidate
+// of every other row's scan. Its order, `order_target`, goal and navigation columns are left as they are.
 // Twin: game/sim/Targeting.gd (run, sees, _engage) and game/sim/Movement.gd (reset_row), in the twin's row order, so that the
 // full state matches after every call. Tests: tests/sim/test_targeting*.gd and test_engagement*.gd under both implementations,
 // tests/sim/test_fog_rules.gd (the vision rule), tests/sim/native/test_targeting_kernel.gd (the names, the in-place writes, the
@@ -54,7 +57,7 @@ namespace targeting {
 // The per-row columns of the World that the pass reads or writes (World.ROW_ARRAYS). A row is an index in ascending id
 // order, and every column has one entry per row.
 struct Rows {
-	ArrayView<const int32_t> unit_id, owner, type_index, pos_x, pos_y, stance;
+	ArrayView<const int32_t> unit_id, owner, type_index, pos_x, pos_y, stance, exit_left;
 	ArrayView<int32_t> goal_x, goal_y, order, order_target, target, nav_mode, nav_cell, field, nav_next, best_dist, stall;
 };
 

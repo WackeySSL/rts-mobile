@@ -1,3 +1,4 @@
+# gdlint: ignore=max-public-methods
 class_name FxRing
 extends RefCounted
 ## A ring of puffs in packed arrays (ADR 0029 section 6, plan P148): the damage ring of `AirFx`,
@@ -9,11 +10,19 @@ extends RefCounted
 ## `compact`s the puffs that have lived out away, so a full ring loses its oldest live puff only
 ## when it holds nothing else. `draw` has three passes (the glow under all, then the clouds, then
 ## the flames and sparks), each kind of sprite in one of them (`set_pass`). View only.
+## A kind may be a flipbook (plan P751, ADR 0059): each look (variant) has `frames` frames, shown
+## by the puff's age, once over its life or looped at a frame time from a phase that
+## `LifeClock.pick` takes from the puff's look (`set_animation`). Every kind starts with one frame,
+## so a kind nobody animates looks as before. Each quad also gives its age fraction and its seed
+## (`quad_age`, `quad_seed`), which a shader may read from the vertex colour (P770). The ring's
+## API is its pooled arrays' accessors, so it passes gdlint's 20 public methods (the first line).
 
 const GLOW: int = 0  ## The passes of `draw`.
 const CLOUD: int = 1
 const FLAME: int = 2
 const PASSES: int = 3
+## The salt of a looping flipbook's start frame: `LifeClock.pick(look, PHASE_SALT, frames)`.
+const PHASE_SALT: int = 0x79
 
 static var _draws: int = 0  ## Calls of `draw` so far, over all rings: the order they ran in.
 
@@ -30,6 +39,10 @@ var _frames: PackedInt32Array = PackedInt32Array()
 var _anchors: PackedVector2Array = PackedVector2Array()
 var _mirror: PackedByteArray = PackedByteArray()
 var _pass: PackedByteArray = PackedByteArray()  ## The pass each kind is drawn in.
+# The flipbook of each kind: frames per look, frame ms (0: once over the life), and loop or not.
+var _anim: PackedInt32Array = PackedInt32Array()
+var _anim_ms: PackedFloat32Array = PackedFloat32Array()
+var _loop: PackedByteArray = PackedByteArray()
 # The styles: sprite kind, life ms, rise and drift px, growth from and to, alpha, hold ms.
 var _s_kind: PackedInt32Array = PackedInt32Array()
 var _s_life: PackedFloat32Array = PackedFloat32Array()
@@ -45,12 +58,15 @@ var _at: PackedVector2Array = PackedVector2Array()
 var _style: PackedByteArray = PackedByteArray()
 var _frame: PackedByteArray = PackedByteArray()
 var _flip: PackedByteArray = PackedByteArray()
+var _seed: PackedInt32Array = PackedInt32Array()  ## The look `add` was given.
 # The plan.
 var _q_rect: PackedFloat32Array = PackedFloat32Array()
 var _q_kind: PackedByteArray = PackedByteArray()
-var _q_frame: PackedByteArray = PackedByteArray()
+var _q_frame: PackedInt32Array = PackedInt32Array()  ## The region after the kind's first.
 var _q_flip: PackedByteArray = PackedByteArray()
 var _q_alpha: PackedFloat32Array = PackedFloat32Array()
+var _q_age: PackedFloat32Array = PackedFloat32Array()
+var _q_seed: PackedInt32Array = PackedInt32Array()
 
 
 ## Takes the sprite `kinds` (names of `LifeRegions`) the ring draws and `styles` styles.
@@ -61,6 +77,9 @@ func setup(kinds: Array[StringName], styles: int) -> void:
 		_anchors.append(LifeRegions.ANCHOR[kind])
 		_mirror.append(1 if LifeRegions.mirrorable(kind) else 0)
 		_pass.append(FLAME)
+		_anim.append(1)
+		_anim_ms.append(0.0)
+		_loop.append(0)
 		for frame: int in LifeRegions.FRAMES[kind]:
 			_regions.append(Rect2(LifeRegions.region(kind, frame)))
 	_s_life.resize(styles)
@@ -76,6 +95,23 @@ func setup(kinds: Array[StringName], styles: int) -> void:
 ## Kind `kind` (an index of `setup`'s list) is drawn in pass `pass_of`.
 func set_pass(kind: int, pass_of: int) -> void:
 	_pass[kind] = pass_of
+
+
+## Kind `kind` becomes a flipbook of `frames` frames per look. `regions` holds them look by look
+## (look 0's frames, then look 1's, ...), so its size is a multiple of `frames`, and replaces the
+## kind's regions. With `loop` false the frames play once over a puff's life; with `loop` true each
+## lasts `frame_ms` and the puff starts at the frame `LifeClock.pick(look, PHASE_SALT, frames)`.
+## Setup only: it may allocate.
+func set_animation(
+	kind: int, regions: Array[Rect2], frames: int, frame_ms: float, loop: bool
+) -> void:
+	assert(frames >= 1 and regions.size() >= frames and regions.size() % frames == 0)
+	_first[kind] = _regions.size()
+	_regions.append_array(regions)
+	_frames[kind] = regions.size() / frames
+	_anim[kind] = frames
+	_anim_ms[kind] = maxf(frame_ms, 0.0)
+	_loop[kind] = 1 if loop else 0
 
 
 ## Style `style` is sprite `kind`; a puff lives `life_ms`, rises `rise` px and drifts east `drift`
@@ -115,11 +151,14 @@ func _resize(slots: int) -> void:
 	_style.resize(slots)
 	_frame.resize(slots)
 	_flip.resize(slots)
+	_seed.resize(slots)
 	_q_rect.resize(slots * 4)
 	_q_kind.resize(slots)
 	_q_frame.resize(slots)
 	_q_flip.resize(slots)
 	_q_alpha.resize(slots)
+	_q_age.resize(slots)
+	_q_seed.resize(slots)
 	clear()
 
 
@@ -130,8 +169,9 @@ func clear() -> void:
 
 
 ## A puff of `style` born at `born_ms` of match time at `spot` (world px, the sprite's anchor).
-## `look` picks the frame, and the mirroring when `flip` is -1 and the sprite may be mirrored; a
-## `flip` of 0 or 1 sets it (for a sprite that may be mirrored). The newest puff takes the next
+## `look` picks the look (variant), a flipbook's start phase, and the mirroring when `flip` is -1
+## and the sprite may be mirrored; a `flip` of 0 or 1 sets it (for a sprite that may be mirrored).
+## It is kept as the puff's seed. The newest puff takes the next
 ## slot, which holds the oldest once the ring is full.
 func add(style: int, spot: Vector2, born_ms: float, look: int, flip: int = -1) -> void:
 	if _size == 0:
@@ -142,6 +182,7 @@ func add(style: int, spot: Vector2, born_ms: float, look: int, flip: int = -1) -
 	_style[_head] = style
 	_frame[_head] = look % _frames[kind]
 	_flip[_head] = ((look >> 16) if flip < 0 else flip) & _mirror[kind] & 1
+	_seed[_head] = look & LifeClock.MASK31
 	_head = (_head + 1) % _size
 	_count = mini(_count + 1, _size)
 
@@ -170,6 +211,7 @@ func compact(now_ms: float, kind: int = -1) -> void:
 			_style[to] = style
 			_frame[to] = _frame[from]
 			_flip[to] = _flip[from]
+			_seed[to] = _seed[from]
 		kept += 1
 	_count = kept
 	_head = (oldest + kept) % _size
@@ -199,14 +241,27 @@ func plan(now_ms: float) -> void:
 		_q_rect[out + 2] = size.x
 		_q_rect[out + 3] = size.y
 		_q_kind[_quads] = kind
-		_q_frame[_quads] = _frame[slot]
+		_q_frame[_quads] = _frame[slot] * _anim[kind] + _anim_frame(kind, age, t, _seed[slot])
 		_q_flip[_quads] = _flip[slot]
+		_q_age[_quads] = t
+		_q_seed[_quads] = _seed[slot]
 		var hold: float = _s_hold[style]
 		var fade: float = 1.0 - t
 		if hold > 0.0:
 			fade = clampf((span - age) / maxf(span - hold, 1.0), 0.0, 1.0)
 		_q_alpha[_quads] = _s_alpha[style] * fade
 		_quads += 1
+
+
+## The flipbook frame of a puff of `kind` at `age` ms, `t` of its life, with seed `look`: 0 for a
+## kind of one frame; once over the life, clamped at the last frame; or looped from its phase.
+func _anim_frame(kind: int, age: float, t: float, look: int) -> int:
+	var frames: int = _anim[kind]
+	if frames <= 1:
+		return 0
+	if _loop[kind] == 0 or _anim_ms[kind] <= 0.0:
+		return mini(floori(t * frames), frames - 1)
+	return (floori(age / _anim_ms[kind]) + LifeClock.pick(look, PHASE_SALT, frames)) % frames
 
 
 ## Paints the quads of the plan whose sprite is drawn in pass `pass_of` into `item` from `atlas`,
@@ -273,6 +328,21 @@ func quad_flipped(index: int) -> bool:
 
 func quad_alpha(index: int) -> float:
 	return _q_alpha[index]
+
+
+## The frame of quad `index`: its region after the kind's first (look x frames + flipbook frame).
+func quad_frame(index: int) -> int:
+	return _q_frame[index]
+
+
+## How far through its life quad `index` is (0 to 1), and the seed (the look) its puff was given:
+## for a shader's vertex colour (P770).
+func quad_age(index: int) -> float:
+	return _q_age[index]
+
+
+func quad_seed(index: int) -> int:
+	return _q_seed[index]
 
 
 ## Puff number `index`, oldest first: where and when it was born (match ms) and its style.
