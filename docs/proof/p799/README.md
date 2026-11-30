@@ -30,3 +30,14 @@ The recipe (ArtModel lines, door on the +y wall, 6 slats with a pitch of 0.1 fro
 Resemblance screen: a sectional roller shutter under a drum is generic industrial building, and the
 hall keeps the approved sawtooth hangar and team lintel. I found no likeness to C&C, Red Alert or
 any other game.
+
+## Shipped frames (P799 build, branch `claude/p799-heavy-yard-shutter` @ cbb6fb1d)
+These are rendered from the committed `vehicle_factory_hull.svg` and `vehicle_factory_door_f0..f2.svg`,
+with each door frame laid over the hull at the sheet's origins, as `BuildingDoors` draws it. Four
+pictures, left to right: shut (the hull), f0, f1, f2.
+- `p799-shutter-shipped-zoom1.png`: zoom 1.0.
+- `p799-shutter-shipped-door-zoom1-x3.png`: the door crop at zoom 1.0, scaled 3x (nearest).
+
+The building sprite is the same on a landscape and a portrait screen: the view turns the screen,
+not the art. A live capture in both orientations, with the gate opening while a tank leaves, needs
+P796's drive-out. Until then the gate never opens in a match.
