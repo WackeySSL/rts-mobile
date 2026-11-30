@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="ArtModel" format=3]
+
+[ext_resource type="Script" path="res://tools/artgen/ArtModel.gd" id="1_model"]
+
+[resource]
+script = ExtResource("1_model")
+art_id = &"renew_hq_vehicle"
+faction = &"renew"
+category = &"veh"
+silhouette = "Hubcar: a low, long six-wheeled white flatbed with faceted corners, its lower body and sloped nose in team-colour panels, a low glass canopy set into the nose with a team plate behind it and a mint light strip below it, and on its team-colour deck, between two white rails, a tall folded hexagonal glass hub, belted in team colour, on a team-colour ring under a white cap, its solar petals stacked flat on top, team colour and blue-grey in turn, round a small mint core, with four folded dark pads at the deck's corners and a team plate at the tail."
+detail = 2
+prims = PackedStringArray(
+"prism hull gunmetal 0.48 -0.31 0 0.26 0.1 0.26 axis=y sides=10",
+"prism hull gunsteel 0.48 -0.37 0.07 0.12 0.02 0.12 axis=y sides=8",
+"prism hull gunmetal 0.48 0.31 0 0.26 0.1 0.26 axis=y sides=10",
+"prism hull gunsteel 0.48 0.37 0.07 0.12 0.02 0.12 axis=y sides=8",
+"prism hull gunmetal 0 -0.31 0 0.26 0.1 0.26 axis=y sides=10",
+"prism hull gunsteel 0 -0.37 0.07 0.12 0.02 0.12 axis=y sides=8",
+"prism hull gunmetal 0 0.31 0 0.26 0.1 0.26 axis=y sides=10",
+"prism hull gunsteel 0 0.37 0.07 0.12 0.02 0.12 axis=y sides=8",
+"prism hull gunmetal -0.48 -0.31 0 0.26 0.1 0.26 axis=y sides=10",
+"prism hull gunsteel -0.48 -0.37 0.07 0.12 0.02 0.12 axis=y sides=8",
+"prism hull gunmetal -0.48 0.31 0 0.26 0.1 0.26 axis=y sides=10",
+"prism hull gunsteel -0.48 0.37 0.07 0.12 0.02 0.12 axis=y sides=8",
+"box hull gunmetal 0 0 0.06 1.4 0.44 0.07 chamfer=0.04",
+"box hull team -0.06 0 0.1 1.22 0.62 0.14 chamfer=0.08 detail=1",
+"wedge hull team 0.67 0 0.12 0.26 0.62 0.12 slope=0.8 chamfer=0.07 detail=1",
+"box hull gunmetal -0.14 0 0.24 1.04 0.6 0.02 chamfer=0.08",
+"box hull team -0.14 0 0.26 1.0 0.56 0.02 chamfer=0.07 detail=1",
+"box hull ceramic -0.14 -0.29 0.28 1.0 0.02 0.02",
+"box hull ceramic -0.14 0.29 0.28 1.0 0.02 0.02",
+"box hull ceramic -0.14 -0.31 0.16 0.9 0.012 0.03",
+"box hull ceramic -0.14 0.31 0.16 0.9 0.012 0.03",
+"wedge hull ceramic 0.5 0 0.24 0.3 0.52 0.1 slope=0.9 chamfer=0.08",
+"wedge hull glass 0.52 0 0.3 0.22 0.42 0.07 slope=1 chamfer=0.06",
+"box hull team 0.41 0 0.34 0.1 0.4 0.015 chamfer=0.03 detail=1",
+"box hull mint 0.795 0 0.17 0.02 0.36 0.025",
+"box hull gunmetal 0.81 0 0.08 0.04 0.52 0.07",
+"box hull gunmetal -0.72 0 0.08 0.04 0.52 0.07",
+"box hull team -0.69 0 0.14 0.03 0.5 0.1",
+"box hull graphite 0.26 -0.31 0.13 0.08 0.04 0.13",
+"box hull graphite 0.26 0.31 0.13 0.08 0.04 0.13",
+"box hull graphite -0.58 -0.31 0.13 0.08 0.04 0.13",
+"box hull graphite -0.58 0.31 0.13 0.08 0.04 0.13",
+"prism hull team -0.2 0 0.28 0.62 0.62 0.04 sides=6 turn=30 detail=1",
+"prism hull glass -0.2 0 0.32 0.56 0.56 0.2 sides=6 turn=30",
+"prism hull team -0.2 0 0.4 0.58 0.58 0.04 sides=6 turn=30 detail=1",
+"prism hull ceramic -0.2 0 0.52 0.6 0.6 0.03 sides=6 turn=30",
+"prism hull team -0.2 0 0.55 0.54 0.54 0.02 sides=6 detail=1",
+"prism hull team -0.2 0 0.57 0.48 0.48 0.02 sides=6 turn=30 detail=1",
+"prism hull bluegrey -0.2 0 0.59 0.4 0.4 0.02 sides=6",
+"prism hull mint -0.2 0 0.61 0.12 0.12 0.03 sides=6 turn=30"
+)
+emitters = PackedStringArray(
+"exhaust -0.74 0.15 0.14",
+"damage -0.2 0 0.58",
+"hang 0.48 0.3 0.26",
+"burn2 -0.2 0 0.58"
+)
+marks = &"wheels"
+scar_milli = 500
