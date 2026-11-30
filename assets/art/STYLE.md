@@ -3341,7 +3341,7 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
 | `wall_face` | rock, raised | `se`, `sw`, `s` (both) | 3 | 128 x 136 |
 | `wall_rim` | rock, raised | `ne`, `nw`, `n` (both), `inner_n` | 4 | 128 x 136 |
 | `wall_top` | grass, sand, scrub (a cliff cell's top, P688) | variant 0 and 1 (plain, no stones) | 6 | 128 x 136 |
-| `wall_rim` | grass, sand, scrub (the back trim of that top, P688) | `ne`, `nw`, `n`, `inner_n` | 12 | 128 x 48 (cut under the top) |
+| `wall_rim` | grass, sand, scrub (the back trim of that top, P688) | `ne`, `nw`, `n`, `inner_n` | 12 | 128 x 56 (cut under the top: 48 rows and 8 of head) |
 | `ramp` | rock (P688) | `<dir>_<span>_<col>`: dir `ne`/`se`/`sw`/`nw`, span `low`/`high`/`whole`, col `cheek`/`plain` | 22 | 128 x 104 (low) or 128 x 136 |
 | `ramp_corner` | rock (P688c) | `<climb>_<part>`: climb `n`/`e`/`w`, part `outer`, `side_<arm>` (two) or `inner` | 12 | 128 x 104 (outer, side) or 128 x 136 (inner) |
 | `foam` | water, beside a cliff (P688) | `side_ne`, `side_nw`, `outer_n`, `inner_n` | 4 | 128 x 64 |
@@ -3388,8 +3388,8 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   header): a piece's origin is the cell's ground centre. Ground pieces (`foam` too) are the 128 x 64
   diamond. Every wall-canvas piece is origin (64, height - 32): `wall_top` of a top terrain 128 x 136,
   origin (64, 104); `ramp` `low` 128 x 104, origin (64, 72); `ramp` `high` and `whole` 128 x 136, origin
-  (64, 104). **The one exception**: a crest `wall_rim` is 128 x 48, cut under the top, and TOP-ALIGNED,
-  its origin stays (64, 104) as on the rock wall. A cell's pieces are drawn in the order face, top, rim.
+  (64, 104). **The one exception**: a crest `wall_rim` is 128 x 56 (P688d round 2: 48 rows cut under
+  the top and 8 rows of head for its soft shadow), TOP-ALIGNED, its origin (64, 112): the wall's (64, 104) and the head. A cell's pieces are drawn in the order face, top, rim.
   The faces are the rock `wall_face` pieces under every top terrain.
   **Crest tops** (`grass`, `sand`, `scrub`, `wall_top` 0 and 1) are the terrain's own ground
   colour on the raised level with the rock top's lip tongues on the `se` and `sw` edges, plain (no
@@ -3398,8 +3398,23 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   on the raised land; `test_a_crest_top_shows_no_tile_sized_patch`). The tone of a crest top is its flat base's: hue within 3 degrees, saturation and value within 0.02
   (grass 61.4 degrees, 0.26, 0.60; sand 40.7, 0.28, 0.78; scrub 73.5, 0.27, 0.52; `test_a_crest_top_has_the_tone_of_its_flat_base`),
   so the raised land is the same ground as the flat land. **Crest rims**
-  (`wall_rim` `ne`, `nw`, `n`, `inner_n`) are the rock rim's trims in that terrain's colour at 0.80 of its
-  value, a faint dark outline of the plateau's back edge in place of a different green.
+  (`wall_rim` `ne`, `nw`, `n`, `inner_n`) read as a cliff edge (P688d, round 2 after Michael's look at round 1;
+  ADR 0055 R5), three layers: a **lip** on the top along the back edge (two quads, ground colour x 1.14 and a
+  thinner x 1.30 on the very edge, 0.08 tile wide, so the edge has a bevel); a **drop line** right beyond it
+  (0.03 tile, the ground colour x 0.30, opaque: the cliff's dark side seen edge on); and a **soft cast shadow**
+  on the lower ground that fades out: black at alpha 0.58 next to the edge, `(1 - d / 0.21) ^ 1.7` of that at the
+  distance `d` (tiles) beyond it, none from 0.21 (about 13 texels). The drop line and the shadow are painted by
+  `bake_kit.gd` (`_crest_shade`) as functions of `d` alone, the lip is model geometry (the models hold only the lip
+  quads). **No break at a joint** (round 1 showed a dashed line): a band belongs to the cell by SCREEN COLUMN, the
+  `ne` edge to the right half of the canvas and the `nw` edge to the left, so the sheared end of a band never
+  leaves the canvas (round 1's strips ended along the grid and the end triangle fell outside the 128 columns and
+  was cut); neighbours meet column to column. The shadow's reach needs room over the top's apex (at the apex a
+  texel of reach costs 64 per tile of `d`), so a crest canvas is **128 x 56**, origin (64, 112): `RIM_MAX` stays 8
+  for the rock rim and the walls, the crest has its own 8 rows of head (`CREST_HEAD`). The `inner_n` piece tapers
+  each half to nothing over 0.3 tile. The end beside a ramp is still a square cut (a fade there needs end pieces,
+  new kit keys: left to the ADR's open item). Pinned by
+  `test_a_crest_rim_has_a_light_lip_a_drop_line_and_a_soft_fading_shadow` and
+  `test_neighbouring_crest_cells_join_without_a_break`.
   **Ramps** (`rock/ramp/<dir>_<span>_<col>`, 22 pieces): the surface is a worn earth-and-gravel track
   (hue about 28, saturation 0.4, value 0.55, grain 2.2, pebble domes in a light and a dark tone), plainly a
   path and not grey rock. It reads as a way up from every side (P688 lens 2): a smooth gradient (32 bands of 0.004 steps, no visible
@@ -3419,8 +3434,8 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   cliff face that the cell beside the ramp does not draw. A one-cell ramp towards the camera
   (`se_whole_plain`, `sw_whole_plain`) is exactly edge on (a 64-texel rise over one diamond height
   hides the surface), so it has no piece (`has_piece` is false) and its cheek stands alone.
-  **Corner ramps** (P688c, ADR 0055 R5; `rock/ramp_corner/<climb>_<part>`, 12 pieces; climbs `n`, `e` and `w`; the
-  back corner `s` is not made yet, P688d). Silhouette:
+  **Corner ramps** (P688c, P688d, ADR 0055 R5; `rock/ramp_corner/<climb>_<part>`, 16 pieces; climbs `n`, `e`, `w` and,
+  since P688d, the back corner `s`, the point reflection of `n`: `s_outer`, `s_side_se`, `s_side_sw`, `s_inner`). Silhouette:
   one earth-and-gravel slope that wraps a plateau's convex corner like the foot of a hill, a quarter cone
   with its tip at the plateau's inner corner and its foot a round arc two tiles out, the two straight
   ramps' planes running into it on both sides. The surface is R4's exactly: lift = height x (1 - r / 2) with r the
@@ -3439,6 +3454,18 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   continues `nw`; `test_the_corner_cone_is_lit_from_the_left_like_the_straight_ramps`). The relief band with
   the corner pieces is 580 rows packed tallest-first (700 in kit order); with the props of P689a
   (about 156 rows) 736, within the 768 of P689b.
+    **Ramps that climb towards the camera** (P688d, ADR 0055 R5; the `se` and `sw` straight pieces and the back corner
+  `s`; the cues were first tried on the parked branch `claude/p688c-away-r3b` and are ported here onto the slope-light
+  colours). They are seen across the fall line, so they carry three drop cues, every one a function of the tone step
+  `i` (0 at the foot to 64 at the top, the same index as the slope light) and never of the piece: the slope colour
+  `track_g<i>` becomes `track_t<i>` = `track_g<i>` x f(i), with f a dark **foot band** (0.60 at i 0 up to 1 at i 5), and
+  a **terrace line** every 16 steps (a dark riser of two steps, x 0.60, then a lit tread edge of two steps, x 1.12, at
+  i 16, 32 and 48). The hue is the `ne` and `nw` pieces' (a multiple of the same colour, pinned within 3 degrees), so
+  no colour seam shows against the other pieces or at a low-to-high joint. They have **no stub cheeks**: the cheek
+  pieces of `se` and `sw` low and high are the plain art (their cliff part is gone, the kit keys stay), only the
+  one-cell `whole` piece keeps its wall. `ne`, `nw` and the corners `n`, `e`, `w` are byte-identical to P688c.
+  Pinned by `test_the_ramps_that_climb_towards_the_camera_carry_terrace_lines_and_a_foot_band`. **Band**: the relief
+  band with the props and 16 corner pieces is 404 rows (402 before), 236 under the cap of 640.
     **Slope light back** (P688c, Michael 2026-11-30, after the round 2 look check below flattened the
   ramp). Round 2 had made the whole track darker (every track colour x 0.66), grey cheeks into earth and
   the top lip into the ground colour, and the climb lost its light. Now each gradient step `track_g<i>`
@@ -4270,3 +4297,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-30 | v1.82 (P858, art-director, ADR 0063 section 9, approved by Michael 2026-11-30; v1.77 to v1.81 are P830's and #868's): Facet's HQ vehicle, the Hubcar, a low six-wheeled team-colour flatbed carrying a tall folded hexagonal glass hub under a white cap with its solar petals stacked flat (section "The HQ vehicles"). |
 | 2026-11-30 | v1.84 (P816, art-director, ADR 0061): the brine field (`fields/brine_{full,half,dry}.svg`, a pale salt flat with brine pans, above sand in greyscale) and the brine intake prop with its shadow. |
 | 2026-11-30 | v1.85 (P656c2s, lane s5, ADR 0053 section 7, no rule change): the standard kit's rock bases 0-2 carry 3 to 5 low boulders and its scrub bases 5 to 7 low shrubs (blocked ground reads blocked on every kit map); no dark seam line along a blend's or shore's full side (`post.py --ground`); every standard and Heron ground piece re-baked |
+| 2026-11-30 | v1.88 (P688d, art-director, ADR 0055 R5, no rule change; Michael's answers on round 1: the s corner and the terraced se/sw ramps are kept, the crest gets another round): the plateau back-edge crest is a cliff edge: a bevelled lip, a dark drop line and a soft cast shadow that fades out (about 13 texels), joined with no break at cell joints (bands owned by screen column); crest canvases are 128 x 56 with origin (64, 112) (8 rows of head); the back corner `s` (4 pieces, the kit's 16) in the standard kit and Heron's; the `se`/`sw` ramps and `s` corner get terrace lines, a dark foot band and no stub cheeks as functions of the tone step; relief band with props 404 rows (402), cap 640 |
