@@ -231,8 +231,12 @@ plan's "Interim places" say where each part stands meanwhile.
   scroll. No Attack button. Later orders join the list with a glyph and a HOW_TO_PLAY line.
 - The groups: "All army" on top, the saved groups, "+" while units are selected and a group is free;
   56 dp buttons, more columns where one does not fit.
-- The full map closes after `radar_close_ms` without a touch unless pinned; the scope is never
-  offline.
+- The full map closes after `radar_close_ms` without a touch unless pinned. The scope and the
+  full map work only while the player owns a finished radar building (Signal Mast, Relay Post)
+  that is not switched off, and is not on low power (ADR 0062). Otherwise the scope keeps its
+  place and size and shows a dark face with a sign for the reason (no radar building, low power,
+  switched off; a draining ring while a blackout has an end); a tap nudges it and opens nothing,
+  and an open full map folds (its pin stays). Never hide the scope or move a corner part for it.
 - Under attack: a toast at the top (tap to jump), a marker on the scope's rim and a ping on the
   full map; while the full map is open only the ping.
 

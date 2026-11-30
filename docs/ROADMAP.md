@@ -77,11 +77,12 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   squads (ADR 0036 §4-§5)
 - [ ] Airfield and aircraft with repair: a fighter and a bomber per faction, the pad cap, ammo, the
   return and reload, repair on the pad for credits, and the Home button
-- [ ] Satellite: the space centre's sweep lifts the fog until that space centre is destroyed, pauses
-  while it is blacked out or its owner is on low power, and the enemy sees the warning and an
-  indicator while it lasts
-- [ ] Engineering centre research: heavier bombs and a tougher hull per faction, each once per
-  match, from the Research tab
+- [ ] Satellite: researched on the Research tab, needing a space centre (ADR 0062, 2026-11-30); the
+  space centre then charges, and its sweep lifts the fog until that space centre is destroyed,
+  pauses while it is blacked out or its owner is on low power, and the enemy sees the warning and
+  an indicator while it lasts
+- [ ] Engineering centre research: heavier bombs, a tougher hull and the satellite per faction, each
+  once per match, from the Research tab
 - [ ] Transports and drone squads: Board and Unload, passengers in the unit cap and lost with a
   downed transport; drone squads cross cliffs and water
 - [ ] Sale and mend: two-tap Sell with the question card for the last producer; the paid Mend switch
