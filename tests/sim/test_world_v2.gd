@@ -64,6 +64,7 @@ func test_the_new_arrays_are_listed_by_name_in_their_lists() -> void:
 	var derived: Array[String] = ["power_made", "power_used", "building_rows", "harvester_rows"]
 	derived.append_array(["air_rows", "repair_rows"])  # P241, P276.
 	derived.append_array(["mod_dealt", "mod_taken", "mod_ammo", "mine_at"])  # P246, P286.
+	derived.append("ore_kind")  # P811: derived at load (ADR 0061 section 2).
 	derived.append("mission_area_count")  # P701.
 	assert_array(World.DERIVED_ARRAYS).is_equal(derived)
 	assert_array(World.HASHED_SCALARS.slice(-5)).is_equal(
