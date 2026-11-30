@@ -1,0 +1,172 @@
+extends SceneTree
+## The render test of the FX uber material (ADR 0059 section 8, plan row P770): `fx_uber.gdshader`
+## on a real renderer. CI only, through scripts/ci/run-render-tests.sh, under xvfb-run with the
+## Compatibility renderer (`--rendering-driver opengl3`) on the runner's Mesa.
+##
+## Run: xvfb-run -a godot --path . --rendering-driver opengl3 \
+##        --rendering-method gl_compatibility -s res://tests/render/render_fx_passthrough.gd
+## Two kinds of case, all drawn over an opaque backdrop into a 16 x 16 viewport:
+##  - passthrough (`use_code` off): the material must give exactly the plain draw (no material), 0
+##    of 255 in every channel, for modulates with several alphas. This is the proof that wiring the
+##    material in changes no pixel.
+##  - coded modes: the GPU must equal `FxShade` (the twin) blended over the backdrop, at most 1/255
+##    a channel.
+## Prints one `render_fx_passthrough:` line per case and a last line
+## `render_fx_passthrough: OK <n> cases` or `FAIL`; the exit code is 0 only on OK.
+## A plain script and no GdUnitTestSuite on purpose, like render_team_recolour.gd.
+
+const SIDE: int = 16
+const BACKDROP: Color = Color8(77, 128, 179)
+const PASS_MODULATES: Array[Color] = [
+	Color(1.0, 1.0, 1.0, 1.0),
+	Color(0.5, 0.8, 0.3, 0.6),
+	Color(1.0, 1.0, 1.0, 0.25),
+	Color(0.2, 0.4, 1.0, 1.0),
+]
+## Mode, age byte-exact as 0..1, seed byte, alpha, match ms.
+const CODED: Array[Array] = [
+	[0, 0.0, 0, 1.0, 0.0],
+	[1, 0.0, 0, 0.5, 0.0],
+	[2, 0.0, 0, 0.7, 0.0],
+	[3, 0.0, 40, 1.0, 0.0],
+	[3, 64.0 / 255.0, 77, 0.8, 1337.0],
+]
+const MAX_CODED_DIFF: int = 1
+
+var _cases: int = 0
+var _failed: int = 0
+var _texture: ImageTexture = null
+var _image: Image = null
+
+
+## A Node2D that draws the 16 x 16 texture in one colour (which becomes the vertex colour).
+class Quad:
+	extends Node2D
+	var texture: Texture2D
+	var tint: Color
+
+	func _draw() -> void:
+		draw_texture_rect(texture, Rect2(0, 0, 16, 16), false, tint)
+
+
+func _initialize() -> void:
+	await process_frame
+	if DisplayServer.get_name() == "headless":
+		_fail("no renderer: the display server is headless (run under xvfb-run)")
+		_finish()
+		return
+	print(
+		(
+			"render_fx_passthrough: renderer %s, %s"
+			% [
+				RenderingServer.get_current_rendering_driver_name(),
+				RenderingServer.get_video_adapter_name()
+			]
+		)
+	)
+	_make_texture()
+	for modulate: Color in PASS_MODULATES:
+		var plain: Image = await _render(modulate, null)
+		var pass_material: ShaderMaterial = FxUber.make_material()
+		pass_material.set_shader_parameter(&"use_code", false)
+		var uber: Image = await _render(modulate, pass_material)
+		_compare("passthrough %s" % modulate.to_html(), uber, plain, 0)
+	for row: Array in CODED:
+		var code: Color = FxShade.encode(row[0], row[1], row[2], row[3])
+		var material: ShaderMaterial = FxUber.make_material()
+		material.set_shader_parameter(&"now_ms", row[4])
+		var got: Image = await _render(code, material)
+		_compare("mode %d seed %d" % [row[0], row[2]], got, _twin(code, row[4]), MAX_CODED_DIFF)
+	_finish()
+
+
+func _make_texture() -> void:
+	_image = Image.create(SIDE, SIDE, false, Image.FORMAT_RGBA8)
+	for y: int in SIDE:
+		for x: int in SIDE:
+			_image.set_pixel(x, y, Color8(x * 16, y * 16, 128, 40 + (x + y) * 7))
+	_texture = ImageTexture.create_from_image(_image)
+
+
+## One render of the quad in `tint` over the backdrop, with `material` or none.
+func _render(tint: Color, material: Material) -> Image:
+	var port: SubViewport = SubViewport.new()
+	port.size = Vector2i(SIDE, SIDE)
+	port.transparent_bg = false
+	port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(port)
+	var back: ColorRect = ColorRect.new()
+	back.color = BACKDROP
+	back.size = Vector2(SIDE, SIDE)
+	port.add_child(back)
+	var quad: Quad = Quad.new()
+	quad.texture = _texture
+	quad.tint = tint
+	quad.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	quad.material = material
+	port.add_child(quad)
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var image: Image = port.get_texture().get_image()
+	port.queue_free()
+	image.convert(Image.FORMAT_RGBA8)
+	return image
+
+
+## What the twin says the render must be: its premultiplied colour over the backdrop.
+func _twin(code: Color, now_ms: float) -> Image:
+	var image: Image = Image.create(SIDE, SIDE, false, Image.FORMAT_RGBA8)
+	for y: int in SIDE:
+		for x: int in SIDE:
+			var uv: Vector2 = Vector2((x + 0.5) / SIDE, (y + 0.5) / SIDE)
+			var src: Color = FxShade.shade(code, _image.get_pixel(x, y), uv, now_ms)
+			var keep: float = 1.0 - src.a
+			image.set_pixel(
+				x,
+				y,
+				Color(
+					src.r + BACKDROP.r * keep,
+					src.g + BACKDROP.g * keep,
+					src.b + BACKDROP.b * keep,
+					1.0
+				)
+			)
+	return image
+
+
+func _compare(label: String, got: Image, want: Image, allowed: int) -> void:
+	_cases += 1
+	if got == null or got.get_size() != want.get_size():
+		_fail("%s: wrong size" % label)
+		return
+	var a: PackedByteArray = got.get_data()
+	var b: PackedByteArray = want.get_data()
+	var worst: int = 0
+	var over: int = 0
+	for i: int in len(a):
+		var diff: int = absi(a[i] - b[i])
+		worst = maxi(worst, diff)
+		if diff > allowed:
+			over += 1
+	print(
+		(
+			"render_fx_passthrough: %s: max channel diff %d/255, %d bytes over %d"
+			% [label, worst, over, allowed]
+		)
+	)
+	if over > 0:
+		_fail("%s: differs by %d/255 (allowed %d)" % [label, worst, allowed])
+
+
+func _fail(message: String) -> void:
+	_failed += 1
+	printerr("render_fx_passthrough: FAIL ", message)
+
+
+func _finish() -> void:
+	if _failed == 0:
+		print("render_fx_passthrough: OK %d cases" % _cases)
+	else:
+		print("render_fx_passthrough: FAIL %d of %d cases" % [_failed, _cases])
+	quit(0 if _failed == 0 else 1)

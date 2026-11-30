@@ -319,6 +319,9 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
 - CI: a separate, non-required `render-tests` job runs `scripts/ci/run-render-tests.sh` under
   `xvfb-run` with Mesa (installed by apt); `tests/render/render_team_recolour.gd` is a plain script
   that fails if the GPU path did not run. It is not part of verify.sh or the shards.
+- P769 (2026-11-29): the runner runs every `tests/render/render_*.gd` in name order, one Godot each,
+  and holds each to its `OK <n> cases` line and a floor of cases (the recolour's 9, else 1);
+  `scripts/ci/test-run-render-tests.sh` tests it offline against a stub Godot in the verify job.
 
 
 ### 5. Renderer and bake: a tool in a pinned container; committed PNGs; CI checks, never re-renders

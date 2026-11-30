@@ -26,10 +26,12 @@ const AIR_FIELDS: String = " (air_golden_ticks, air_golden_hex)"
 ## 2026-10-31 note adds the ghost, outside this arena).
 ## ADR 0053 A10 (P656d3): the silhouettes are one draw call more while a unit stands behind a rock
 ## wall: 25 in the worst moment (the ordinary 18 and the strike's 19 do not count them).
+## ADR 0059 §2 (P770): `AirFx` and `EffectsLayer` each own one more canvas item (the FX uber
+## material, premultiplied alpha, so flames add and smoke mixes in one call): +2, so 20, 21 and 27.
 ## Printed beside the measured p95 with no verdict; the gate's ceiling is `draw_calls_max`.
-const CALLS_FORECAST: int = 18
-const CALLS_STRIKE: int = 19
-const CALLS_WORST: int = 25
+const CALLS_FORECAST: int = 20
+const CALLS_STRIKE: int = 21
+const CALLS_WORST: int = 27
 const CALLS_LINE: String = (
 	"draw calls p95 %d | forecast %d, %d while a strike is aimed or in flight, about %d at worst "
 	+ "(one is the silhouettes, while a unit stands behind a wall), plus the HUD (no verdict)"
