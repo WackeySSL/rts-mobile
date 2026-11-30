@@ -201,7 +201,7 @@ func test_a_run_is_judged_by_every_bound_and_a_move_over_one_gives_one_line() ->
 
 
 ## The base arena (plan P93) bounds the three Phase 3 counters, each at its measured maximum over
-## the 900 ticks of the seed-42 run plus the margin, rounded up: ore cells scanned 72 (bound 90),
+## the 900 ticks of the seed-42 run plus the margin, rounded up: ore cells scanned 96 (bound 120; 72 and 90 before P812),
 ## exit cells scanned 6 (bound 8; it was 3 before the exits faced the map centre, ADR 0033) and
 ## last-seen checks 28 (bound 35). They are a set of their own:
 ## the perf arena's bounds do not hold them (it has no harvester, producer or last-seen building),
@@ -211,10 +211,10 @@ func test_the_base_arena_bounds_the_three_phase_3_counters_at_their_maxima_plus_
 	assert_array(bounds.keys()).contains_exactly_in_any_order(
 		[World.Stat.ORE_SCANNED, World.Stat.EXIT_SCANNED, World.Stat.MEMORY_CHECKS]
 	)
-	assert_int(bounds[World.Stat.ORE_SCANNED]).is_equal(90)
+	assert_int(bounds[World.Stat.ORE_SCANNED]).is_equal(120)
 	assert_int(bounds[World.Stat.EXIT_SCANNED]).is_equal(8)
 	assert_int(bounds[World.Stat.MEMORY_CHECKS]).is_equal(35)
-	assert_int(PerfBounds.MEASURED_ORE_SCANNED).is_equal(72)
+	assert_int(PerfBounds.MEASURED_ORE_SCANNED).is_equal(96)
 	assert_int(PerfBounds.MEASURED_EXIT_SCANNED).is_equal(6)
 	assert_int(PerfBounds.MEASURED_MEMORY_CHECKS).is_equal(28)
 	var perf: Dictionary[int, int] = PerfBounds.cost_bounds(512, 16, 150)
