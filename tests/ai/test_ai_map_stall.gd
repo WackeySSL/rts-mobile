@@ -11,11 +11,14 @@ const SUFFIXES: Array[String] = ["", "_mirrored", "_fossil_mirror", "_renew_mirr
 const START: Vector2i = Vector2i(24, 24)
 const BLIND: Vector2i = Vector2i(18, 23)
 ## The scenarios where player 1 is the fossil side and the wave stays blind. In the cross scenario
-## ""
-## it no longer is (P812, exception 31: with kind-filtered harvest the match plays out differently
-## and
-## the wave gets through without scouts, as the renew wave does); the fossil mirror, whose ore is
-## unchanged, is still blind.
+## "" it no longer is (P812, exception 31). Probe (P812 tests pass, no scouts): in "" the AI sends
+## the wave at about tick 3680 and the first of its 6 tanks reaches (22, 25), one tile north of
+## the wall row 26, so the walls fall (14 -> 8 by tick 4738) from the tanks' own sight and fire; in
+## the fossil mirror, whose ore is unchanged, no tank leaves the (24, 24) corner in 6000 ticks and
+## 14 of 14 walls stand. So the cause is the wave's launch timing, i.e. the economy (kind-filtered
+## harvest, 40 a cell, ADR 0061 sections 3 and 4) funds the wave earlier in the cross match; the
+## wave's make-up is much the same (9 rifle squads, 6 heavy tanks, plus a rocket squad in "").
+## Which ore step moves the launch tick was not isolated.
 const BLIND_SUFFIXES: Array[String] = ["_fossil_mirror"]
 
 
