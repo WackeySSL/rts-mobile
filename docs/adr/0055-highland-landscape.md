@@ -1353,6 +1353,37 @@ now); part `outer` (O), `inner` (I) and the two side cells named by the arm they
   may smooth normals. Same-scene sheet: a 2-wide and an 8-wide straight ramp and the corners n, e,
   w and s with units on them, beside P688's; Michael's gate. Own models only.
 
+
+**P688c notes (2026-11-29, art-director).** The corner pieces are built and the band is settled:
+- **Per-key heights.** Every straight ramp piece and every corner piece is trimmed from the top to one
+  empty row over its art; the width stays 128. A piece is `32 + the rows over the ground centre` high and
+  its origin is (64, height - 32) per key, so the R5 table's canvases (128 x 104 and 128 x 136) are the
+  untrimmed sizes and no code may read a fixed height (`WallKit.origin` takes it from the image).
+  Trimmed heights: 66 (the s, w and e outer and side cells that rise least), 84 to 98 (most corner
+  cells), 126 (high and whole se and sw cheeks) and 130 (north-climbing high and whole, `n_inner`).
+  The look is the same: the trimmed PNGs are the untrimmed ones with the empty top rows cut (pixel diff 0).
+- **Band measurement** (after the merge with P742's lit-only band and B9's skyline packer;
+  `WallLayer.load_pieces`, `IsoAtlas.wall_band`, rows; the props are the 6 trees and 4 house ruins of P689a):
+
+  | Pieces | Rows |
+  | --- | --- |
+  | walls, crests (no ramps, no props) | 208 |
+  | + 22 straight ramps | 288 |
+  | + 12 corners (n, e, w), no props | 330 |
+  | + props, no corners | 362 |
+  | + 22 straight, 12 corners and the props (110 images) | **402** |
+
+- **Cap 640, unchanged.** `IsoAtlas.WALL_BAND_ROWS_MAX` stays at main's 640 (P742); the corner ramps raise
+  no cap. The band is 402 rows, 238 under it. The 34 ramp pieces alone are 134 rows (22 straight 134, 12 corner 134).
+- Round 2 (Michael's look check): the track is darker (value 0.34 against 0.60 for the grass of both levels),
+  the cheeks and the top lip are the slope's earth colour, and the corners n, e and w are baked (12 corner keys).
+- **The back corner s and the away-facing ramps are not shipped.** The s keys are not in the kit; P686b's
+  fallback draws the arm's plain straight piece (`se` or `sw`) for them; the away-facing straights keep the
+  round-2 earth look like the others (the terrace, foot-band and no-stub-cheek variants are parked). The plateau's back
+  edge reads flat (faint crest only), so a back-corner ramp can't read as a drop; P688d (plateau back-edge
+  crest) owns the fix and brings s and the away-facing ramp art back (the work is parked on the local branch
+  `claude/p688c-away-r3b`).
+
 ### R6. Drawing (P686b)
 - The piece per ramp cell comes from `ramp_index` and the ramp's shape, `dir` and the cell's place:
   straight as P688 (direction, span by the row along the axis, cheek on P688's cheek columns); a
