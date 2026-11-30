@@ -70,6 +70,7 @@ const INTEGRATE_NAMES: Array[String] = [
 	"FLOW.ref_count",
 	"FLOW.requested",
 	"FLOW.status",
+	"FLOW.again",
 	"FLOW.fields",
 	"SLOT.goal_cell",
 	"SLOT.grid_cols",

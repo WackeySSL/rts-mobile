@@ -127,7 +127,7 @@ void recount(ArrayView<int32_t> ref_count, const ArrayView<const int32_t> &field
 	}
 }
 
-Run run(const Call &call, int64_t budget, Turns &turns) {
+Run run(Call &call, int64_t budget, Turns &turns) {
 	recount(call.ref_count, call.field, call.units);
 	ArrayView<int32_t> status = call.status;
 	const auto pending_of = [&turns](int64_t slot) { return turns.pending_of(slot); };
@@ -145,6 +145,13 @@ Run run(const Call &call, int64_t budget, Turns &turns) {
 		}
 		const int64_t advanced = advance(slot, budget - result.settled);
 		result.settled += advanced;
+		// FlowCache.advance: an integration that finished under a map since changed is requested again, at the back.
+		if (slot.pending == 0 && call.again.get(pick) != 0) {
+			call.requests += 1;
+			call.requested.set(pick, call.requests);
+			status.set(pick, WAITING);
+			call.again.set(pick, 0);
+		}
 		turns.store();
 		if (!starts && advanced == 0) {
 			result.stuck = true;
@@ -243,6 +250,7 @@ Acquired acquire(Keys &keys, int64_t goal_cell, int64_t move_class, int64_t map_
 	keys.requests += 1;
 	keys.requested.set(pick, keys.requests);
 	keys.status.set(pick, WAITING);
+	keys.again.set(pick, 0);
 	Acquired fresh;
 	fresh.slot = pick;
 	fresh.recycled = true;

@@ -102,7 +102,7 @@ int64_t call(FlowState &state, int64_t budget) {
 	args.ref_count = view(state.ref_count);
 	args.status = view(state.status);
 	args.field = cview(state.field);
-	args.requested = cview(state.requested);
+	args.requested = view(state.requested);
 	args.key_goal = cview(state.key_goal);
 	args.key_class = cview(state.key_class);
 	args.costs = cview(state.move_cost);
