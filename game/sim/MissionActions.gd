@@ -18,7 +18,8 @@ extends RefCounted
 ## - SET_FLAG: the flag takes the value. OBJECTIVE: activate (Mission.activate), complete or fail
 ##   an objective that is not DONE or FAILED. CREDITS: the player gains the amount (never below 0).
 ##   ALLOW: the player's type opens (1) or closes (0). END: the mission ends now, won (1) or lost.
-## - RELEASE and ROUTE do nothing until P720 and P725.
+## - RELEASE: the site's captives are freed now, whatever its rules say (Mission.free_site, P720).
+##   ROUTE does nothing until P725.
 
 const ACT: int = MissionLoad.Act.STRIDE
 const SPAWN: int = MissionLoad.Spawn.STRIDE
@@ -56,6 +57,8 @@ static func run(world: World, action: int) -> void:
 				world.mission_allowed[entry] = 1 if value != 0 else 0
 		MissionActionDef.Kind.END:
 			Mission.end_match(world, value != 0)
+		MissionActionDef.Kind.RELEASE:
+			Mission.free_site(world, record[at + MissionLoad.Act.SITE])
 
 
 ## MOVE and ATTACK_MOVE (a formation slot round the point), or IDLE (STOP: stand where they are),

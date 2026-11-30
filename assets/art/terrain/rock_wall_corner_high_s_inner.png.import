@@ -2,12 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cuojecxmm7g7e"
-valid=false
+uid="uid://bar7jwe6p8612"
+path="res://.godot/imported/rock_wall_corner_high_s_inner.png-f2b924b9ec958ab1dc56717cb36b9895.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://assets/art/terrain/rock_wall_corner_high_s_inner.png"
+dest_files=["res://.godot/imported/rock_wall_corner_high_s_inner.png-f2b924b9ec958ab1dc56717cb36b9895.ctex"]
 
 [params]
 
