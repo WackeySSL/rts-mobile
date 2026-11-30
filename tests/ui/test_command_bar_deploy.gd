@@ -79,7 +79,7 @@ func test_deploy_shows_for_an_own_deployer_that_is_not_setting_up_at_every_size(
 
 func test_deploy_acts_on_the_lowest_id_deployer_only() -> void:
 	await _open(ScreenSizes.LANDSCAPE[0])
-	_set_up(VEHICLE, 20)  # The lowest id is setting up, the second one is not: the order hides.
+	_set_up(VEHICLE, NOW + 20)  # The lowest id is setting up, the second one is not: the order hides.
 	await _select([SECOND, VEHICLE])
 	assert_bool(_deploy().visible).is_false()
 	assert_int(DeployOrder.target(_snap(), PackedInt32Array([SECOND, VEHICLE]), 1)).is_equal(
@@ -97,7 +97,7 @@ func test_deploy_hides_in_the_set_up_and_the_chip_shows_the_ring_at_every_size()
 		var ring: DeployRing = _chip_ring()
 		assert_bool(_deploy().visible).override_failure_message(why).is_true()
 		assert_bool(ring.visible).override_failure_message(why).is_false()
-		_set_up(VEHICLE, 27)  # 18 of 45 ticks gone: 40 percent.
+		_set_up(VEHICLE, NOW + 27)  # 18 of 45 ticks gone: 40 percent.
 		await _select([])
 		await _select([VEHICLE])
 		assert_bool(_deploy().visible).override_failure_message(why).is_false()
@@ -109,7 +109,7 @@ func test_deploy_hides_in_the_set_up_and_the_chip_shows_the_ring_at_every_size()
 		_bar._fill(PackedInt32Array([VEHICLE]))
 		assert_int(ring.percent).override_failure_message(why).is_equal(60)
 		_snap().ready_tick[_snap().index_of(VEHICLE)] = 0  # The swap: not setting up any more.
-		_snap().deploy_cell[_snap().index_of(VEHICLE)] = 0
+		_snap().carry_mode[_snap().index_of(VEHICLE)] = 0
 		_bar._fill(PackedInt32Array([VEHICLE]))
 		assert_bool(ring.visible).override_failure_message(why).is_false()
 		assert_bool(_deploy().visible).override_failure_message(why).is_true()
@@ -127,11 +127,38 @@ func test_the_ring_follows_the_set_up_rule() -> void:
 	assert_int(DeployOrder.progress(snap, own, 1)).is_equal(100)
 	snap.ready_tick[own] = NOW - 5  # Past it: held at 100.
 	assert_int(DeployOrder.progress(snap, own, 1)).is_equal(100)
-	snap.deploy_cell[own] = 0  # Driving (a spot, no ready_tick) or no spot: no ring.
+	snap.carry_mode[own] = 0  # A cancelled set-up keeps a stale ready_tick: no ring.
 	assert_int(DeployOrder.progress(snap, own, 1)).is_equal(-1)
-	snap.deploy_cell[other] = 1
+	snap.carry_mode[own] = Deploy.DEPLOYING
+	snap.ready_tick[own] = 0  # Still driving to its spot: no ring.
+	assert_int(DeployOrder.progress(snap, own, 1)).is_equal(-1)
+	snap.carry_mode[other] = Deploy.DEPLOYING
 	snap.ready_tick[other] = NOW + 5
 	assert_int(DeployOrder.progress(snap, other, 1)).is_equal(-1)  # Only the player's own.
+
+
+func test_no_ring_without_set_up_ticks_and_no_order_for_a_dead_deployer() -> void:
+	await _open(ScreenSizes.LANDSCAPE[0])
+	var snap: MatchSnapshot = _snap()
+	var own: int = snap.index_of(VEHICLE)
+	_set_up(VEHICLE, NOW + 10)
+	snap.type_deploy_ticks[snap.type_index[own]] = 0  # No division by zero: no ring.
+	assert_int(DeployOrder.progress(snap, own, 1)).is_equal(-1)
+	snap.carry_mode[own] = 0
+	snap.hp[own] = 0  # A dead deployer is no target.
+	assert_int(DeployOrder.target(snap, PackedInt32Array([VEHICLE]), 1)).is_equal(-1)
+	assert_bool(DeployOrder.shows(snap, PackedInt32Array([VEHICLE]), 1)).is_false()
+
+
+func test_a_reused_chip_drops_the_ring() -> void:
+	await _open(ScreenSizes.LANDSCAPE[0])
+	_set_up(VEHICLE, NOW + 27)
+	await _select([VEHICLE])
+	var ring: DeployRing = _chip_ring()
+	assert_bool(ring.visible).is_true()
+	await _select([TANK])  # The first chip now shows the tank: no ring on it.
+	assert_bool(_chip_ring().visible).is_false()
+	assert_bool(ring.visible).is_false()
 
 
 func test_deploy_is_at_least_56_by_48_dp_and_inside_the_bar_at_every_size() -> void:
@@ -204,14 +231,15 @@ func _deployer() -> UnitDef:
 	return def
 
 
-## Puts the vehicle `id` in set-up in the published snapshot: a spot and a `ready_tick` that lies
-## `until` ticks after NOW (the snapshot's tick is NOW).
-func _set_up(id: int, until: int) -> void:
+## Puts the vehicle `id` in set-up in the published snapshot (the snapshot's tick is NOW): the
+## DEPLOYING mode, a spot and `ready_at` as its `ready_tick`.
+func _set_up(id: int, ready_at: int) -> void:
 	var snap: MatchSnapshot = _snap()
 	var row: int = snap.index_of(id)
 	snap.tick = NOW
+	snap.carry_mode[row] = Deploy.DEPLOYING
 	snap.deploy_cell[row] = 1
-	snap.ready_tick[row] = NOW + until if until < SET_UP_TICKS else until
+	snap.ready_tick[row] = ready_at
 
 
 func _assert_inside(button: Button, why: String) -> void:

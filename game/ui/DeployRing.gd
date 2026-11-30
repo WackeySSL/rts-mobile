@@ -32,6 +32,8 @@ func show_percent(value: int) -> void:
 func _draw() -> void:
 	var width: float = UiScale.dp(RING_DP)
 	var reach: float = minf(size.x, size.y) * 0.5 - width * 0.5
+	if reach <= 0.0:
+		return  # Not laid out yet.
 	var middle: Vector2 = size * 0.5
 	draw_arc(middle, reach, 0.0, TAU, POINTS, get_theme_color(TRACK, THEME), width, true)
 	if percent > 0:

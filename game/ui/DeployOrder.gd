@@ -29,7 +29,7 @@ static func target(snap: MatchSnapshot, ids: PackedInt32Array, player: int) -> i
 
 ## Whether the vehicle in `row` stands on its spot and counts down.
 static func is_setting_up(snap: MatchSnapshot, row: int) -> bool:
-	return snap.deploy_cell[row] > 0 and snap.ready_tick[row] > 0
+	return snap.carry_mode[row] == Deploy.DEPLOYING and snap.ready_tick[row] > 0
 
 
 ## Whether the DEPLOY button shows for the selection `ids`: an own deployer that is not setting up.
