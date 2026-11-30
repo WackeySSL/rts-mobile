@@ -32,7 +32,11 @@ const MORE: Array = [
 const TANK_A: int = 3
 ## A match where player 1 owns a Deep Bore: the strike button stands above BUILD.
 const STRIKE_SPAWNS: Array[Array] = [
-	[1, "fossil_strike", 6, 6], [1, "light_tank", 14, 14], [2, "renew_hq", 20, 20]
+	[1, "fossil_strike", 6, 6],
+	[1, "light_tank", 14, 14],
+	[2, "renew_hq", 20, 20],
+	[1, "fossil_radar", 2, 12],  # P842: the full map opens only while a radar works.
+	[1, "power_plant", 2, 15],
 ]
 const HOME: Vector2i = Vector2i(11, 7)
 const BORE: int = 1  ## The Deep Bore of STRIKE_SPAWNS.

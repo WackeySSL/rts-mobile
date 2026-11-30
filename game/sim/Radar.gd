@@ -6,9 +6,9 @@ extends RefCounted
 ## or below the stamp) and no low power (`Power.is_low`, the totals the last step left); else the
 ## reason is, in this order, NONE, LOW_POWER, BLACKOUT. A World whose types hold no radar type
 ## (`required` false: the frozen arenas, `controls_test`, hand-built worlds) keeps the radar ON.
-## `MatchSnapshot` captures it as `radar_state`; no reader uses it before P842.
+## `MatchSnapshot` captures it as `radar_state`, which the scope and the attack cue read (P842).
 ##
-## The older dark rule (ADR 0047 section 3), read by the scope until P842 retires `radar_dark`:
+## The older dark rule (ADR 0047 section 3), whose `dark_until` the scope's ring still drains to:
 ## player p's radar is dark at a stamp when p owns a complete radar building with `offline_until`
 ## above the stamp and no complete radar building with `offline_until` at or below it. No radar
 ## building means never dark, low power and a site change nothing, and a radar that is sold or lost
