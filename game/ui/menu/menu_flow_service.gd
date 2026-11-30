@@ -120,10 +120,11 @@ func apply_reduced() -> void:
 	_life.reduced = MenuPrefs.reduced_effects()
 
 
-## True while a match is loading or on screen: from the start of `_begin` until the match is
-## forgotten. AdService's consent retry reads it so no form opens over a match.
+## True while a match is loading, being restored or on screen: from the start of `_begin` (or of
+## `continue_match`'s restore) until the match is forgotten. AdService's consent retry reads it so
+## no form opens over a match.
 func match_on_screen() -> bool:
-	return _loading or current_runner() != null
+	return _loading or _restorer != null or current_runner() != null
 
 
 ## The running match's runner, or null outside a match.

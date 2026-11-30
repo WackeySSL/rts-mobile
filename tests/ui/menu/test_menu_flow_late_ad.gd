@@ -281,3 +281,12 @@ func test_match_on_screen_is_true_from_match_loading_until_the_match_is_left() -
 	assert_bool(_flow.match_on_screen()).is_true()
 	await _flow.return_to_menu()
 	assert_bool(_flow.match_on_screen()).is_false()
+
+
+func test_match_on_screen_is_true_while_a_saved_match_is_restored() -> void:
+	assert_bool(_flow.match_on_screen()).is_false()
+	_flow._restorer = Restorer.new()  # `continue_match` holds one from its start to the hand-over.
+	assert_bool(_flow.match_on_screen()).is_true()
+	_flow._restorer.free()
+	_flow._restorer = null
+	assert_bool(_flow.match_on_screen()).is_false()
