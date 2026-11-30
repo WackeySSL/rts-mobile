@@ -2,24 +2,26 @@ class_name DamageFx
 extends RefCounted
 ## The damage particles of `AirFx` (ADR 0029 section 6, ADR 0028 section 6, plan P148): which
 ## damaged building or vehicle puffs what, into the `FxRing` of 80 slots (`life.damage_slots`). A
-## shown, complete building at SKADET burns the one of its damage points that `LifeClock.pick`
-## names, with grey `smoke` and by the point's type a small `fire` and a weak `glow` (`damage`), a
-## `jet` and a weak `glow` (`dmg_gas`) or sparks and no fire (`dmg_spark`); at KRITISK it burns that
-## point and the next ones, up to `damage_burning_points[1]`, with black `soot`, a large `fire` and
-## a strong `glow` (`damage`, `dmg_gas`; a `jet` only ever at SKADET) and sparks at every one of
-## them. A shown vehicle trails `exhaust` from its hull frame's `damage` point at stage 1, at stage
-## 2 `soot`, a small `fire` and sparks, born where its rig is drawn and left in the world. A crater
-## (`add_crater`, called by the collapse) smokes and glows with embers where the building stood. A
-## puff is born when the cycle of its kind turns over, from a phase of its own per building, point
-## and kind (`LifeClock.pick`), so a run is the same on every device. Sites, squads and sources
-## outside the view rect grown by a tile emit nothing; a blackout does not stop a fire. `reduced`
-## keeps smoke, fire and glow and drops sparks, embers and the crater's smoke. A glow is steady: one
-## per burning point, and the flame it lights is born with it: a point has a grid of `span` ticks
-## (`ceil(damage_emit_ms[fire] x 15 / 1000)`, 8) with a phase of its own, and on every grid tick the
-## fire (or the jet, at a gas point: it takes the fire's cycle at both stages, so the SKADET and the
-## KRITISK glow follow each other with no gap and no overlap) and its glow are born together; a glow
-## lives exactly `span` ticks and a flame holds its alpha as long. A crater's embers ride the grid
-## of the ember's rate with the faint glow.
+## shown, complete building at SKADET only smokes: grey `smoke` from the one of its damage points
+## that `LifeClock.pick` names, no fire, glow, jet or sparks (Michael, 2026-11-29, P754). At KRITISK
+## the fire comes from the broken parts: every `burn2` point of its sheet (P754, up to
+## `damage_burning_points[1]`) burns with black `soot`, a small `fire`, a strong `glow` and sparks,
+## and its `dmg_spark` points spark. A sheet with no `burn2` point burns the picked damage point and
+## the next ones as before: `soot`, a large `fire` and a strong `glow` (`damage`, `dmg_gas`) and
+## sparks. A shown vehicle trails `exhaust` from its hull frame's `damage` point at stage 1, at
+## stage 2 `soot`, a small `fire` and sparks from its `burn2` point (its `damage` point without
+## one), born where its rig is drawn and left in the world. A crater (`add_crater`, called by the
+## collapse) smokes and glows with embers where the building stood. A puff is born when the cycle of
+## its kind turns over, from a phase of its own per building, point and kind (`LifeClock.pick`), so
+## a run is the same on every device. Sites, squads and sources outside the view rect grown by a
+## tile emit nothing; a blackout does not stop a fire. `reduced` keeps smoke, fire and glow and
+## drops sparks, embers and the crater's smoke. A glow is steady: one per burning point, and the
+## flame it lights is born with it: a point has a grid of `span` ticks (`ceil(damage_emit_ms[fire] x
+## 15 / 1000)`, 8) with a phase of its own, and on every grid tick the fire (or the jet, at a gas
+## point: it takes the fire's cycle at both stages, so the SKADET and the KRITISK glow follow each
+## other with no gap and no overlap) and its glow are born together; a glow lives exactly `span`
+## ticks and a flame holds its alpha as long. A crater's embers ride the grid of the ember's rate
+## with the faint glow.
 
 ## The styles of the ring's puffs (a sprite and how it lives), and the sprite kinds.
 enum Style {
@@ -55,6 +57,7 @@ const GAS: int = 1
 const SPARKS: int = 2
 const MAX_POINTS: int = 4  ## Damage points of a building (the generator allows 2 to 4).
 const VEHICLE_POINT: StringName = &"damage"
+const BURN_POINT: StringName = &"burn2"  ## Where a KRITISK fire burns (P754).
 ## Salts of `LifeClock`: the burning point, a puff's phase and its look; far
 ## from the other life layers' (RigLife 0x1.. to 0x3.., dust 0x4.., animations 0x5.., AirFx 0x6..).
 const SALT_BURN: int = 0x70000000
@@ -66,6 +69,9 @@ var _first: PackedInt32Array = PackedInt32Array()  ## Per type: its points are _
 var _p_type: PackedByteArray = PackedByteArray()
 var _p_at: PackedVector2Array = PackedVector2Array()  ## World px from the footprint centre.
 var _veh: PackedInt32Array = PackedInt32Array()  ## Per type: a vehicle's point (emitter index).
+var _veh_burn: PackedInt32Array = PackedInt32Array()  ## Per type: its burn2 emitter, else `_veh`.
+var _b_first: PackedInt32Array = PackedInt32Array()  ## Per type: its burn points, as `_first`.
+var _b_at: PackedVector2Array = PackedVector2Array()  ## World px from the footprint centre.
 var _sheets: Array[IsoSheetDef] = []
 var _every: PackedInt32Array = PackedInt32Array()  ## Per Style: the ms between births.
 var _emit_ms: Dictionary[StringName, int] = {}
@@ -111,10 +117,15 @@ func build(snap: MatchSnapshot, sort: WorldSort) -> void:
 	_p_type.clear()
 	_p_at.clear()
 	_veh.clear()
+	_veh_burn.clear()
+	_b_first.clear()
+	_b_at.clear()
 	_sheets.clear()
 	for type: int in snap.type_ids.size():
 		_first.append(_p_type.size())
+		_b_first.append(_b_at.size())
 		_veh.append(-1)
+		_veh_burn.append(-1)
 		var sheet: IsoSheetDef = sort.sheet(snap.type_ids[type])
 		_sheets.append(sheet)
 		if sheet == null:
@@ -124,13 +135,18 @@ func build(snap: MatchSnapshot, sort: WorldSort) -> void:
 				continue  # No smoke at the ground point of a flyer.
 			if not sheet.counts.is_empty() and sheet.counts[0] == UnitLayer.DIRECTIONS:
 				_veh[type] = sheet.emitters.find(String(VEHICLE_POINT))  # Not a squad.
+				var burn: int = sheet.emitters.find(String(BURN_POINT))
+				_veh_burn[type] = burn if burn >= 0 else _veh[type]
 			continue
 		for index: int in sheet.emitters.size():
 			var code: int = POINTS.find(StringName(sheet.emitters[index]))
 			if code >= 0 and _p_type.size() - _first[type] < MAX_POINTS:
 				_p_type.append(code)
 				_p_at.append(sheet.emitter_point(index, -1) * WorldSort.ART_SCALE)
+			elif sheet.emitters[index] == String(BURN_POINT):
+				_b_at.append(sheet.emitter_point(index, -1) * WorldSort.ART_SCALE)
 	_first.append(_p_type.size())
+	_b_first.append(_b_at.size())
 
 
 ## Starts a crater source of building `id` at `centre` (world px) from tick `tick`, over the
@@ -291,7 +307,10 @@ func emit(
 		if points > 0:
 			if buildings.is_shown(row):
 				var centre: Vector2 = IsoProjection.ground_to_px(snap.pos_x[row], snap.pos_y[row])
-				_burn(ids[row], centre, first, points, stage, life, view, snap.tick)
+				if stage == 2 and _b_first[type + 1] > _b_first[type]:
+					_burn_broken(ids[row], centre, type, first, points, life, view, snap.tick)
+				else:
+					_burn(ids[row], centre, first, points, stage, life, view, snap.tick)
 		elif units.is_shown(row):
 			_drive(snap, row, type, stage, life, view, world_to_local, units)
 	_craters(snap, life, view, buildings, local)
@@ -318,21 +337,42 @@ func _burn(
 			continue
 		var code: int = _p_type[first + point]
 		var kinds: int = point * 8
-		if stage == 1:
+		if stage == 1:  # SKADET only smokes (P754): no fire, glow, jet or sparks.
 			_cloud(Style.SMOKE, id, spot, tick, kinds)
-			if code == GAS:
-				var side: int = 1 if _p_at[first + point].x < 0.0 else 0  # Points away from the wall.
-				if _on_grid(Style.GLOW_JET, id, tick, kinds + 1):
-					_birth(Style.JET, spot, tick, id, side)
-					_birth(Style.GLOW_JET, spot, tick, id, 0)
-			elif code != SPARKS:
-				_flame(Style.FIRE, Style.GLOW_WEAK, id, spot, tick, kinds + 1)
-		else:
-			_cloud(Style.SOOT, id, spot, tick, kinds)
-			if code != SPARKS:
-				_flame(Style.FIRE_BIG, Style.GLOW_STRONG, id, spot, tick, kinds + 1)
-		if (stage == 2 or code == SPARKS) and not reduced:
+			continue
+		_cloud(Style.SOOT, id, spot, tick, kinds)
+		if code != SPARKS:
+			_flame(Style.FIRE_BIG, Style.GLOW_STRONG, id, spot, tick, kinds + 1)
+		if not reduced:
 			_cloud(Style.SPARK, id, spot, tick, kinds + 2)
+
+
+# A building at KRITISK with burn points (P754): fire from every broken part, up to
+# `damage_burning_points[1]` of them, and sparks at its `dmg_spark` points.
+func _burn_broken(
+	id: int,
+	centre: Vector2,
+	type: int,
+	first: int,
+	points: int,
+	life: LifeSettings,
+	view: Rect2,
+	tick: int
+) -> void:
+	var count: int = mini(_b_first[type + 1] - _b_first[type], life.damage_burning_points[1])
+	for k: int in count:
+		var spot: Vector2 = centre + _b_at[_b_first[type] + k]
+		if not view.has_point(spot):
+			continue
+		var kinds: int = (MAX_POINTS + k) * 8  # Phases of their own, apart from the damage points.
+		_cloud(Style.SOOT, id, spot, tick, kinds)
+		_flame(Style.FIRE, Style.GLOW_STRONG, id, spot, tick, kinds + 1)
+		if not life.reduced:
+			_cloud(Style.SPARK, id, spot, tick, kinds + 2)
+	for point: int in points:
+		var at: Vector2 = centre + _p_at[first + point]
+		if _p_type[first + point] == SPARKS and not life.reduced and view.has_point(at):
+			_cloud(Style.SPARK, id, at, tick, point * 8 + 2)
 
 
 # A vehicle: its hull frame's damage point, at the rig's drawn place.
@@ -352,7 +392,8 @@ func _drive(
 	if rig != null:
 		base = world_to_local * rig.global_position
 	var dir: int = UnitLayer.frame_of(units.heading(row), sheet.counts[0])
-	var spot: Vector2 = base + sheet.emitter_point(_veh[type], dir) * WorldSort.ART_SCALE
+	var at: int = _veh[type] if stage == 1 else _veh_burn[type]
+	var spot: Vector2 = base + sheet.emitter_point(at, dir) * WorldSort.ART_SCALE
 	if not view.has_point(spot):
 		return
 	var id: int = snap.unit_id[row]

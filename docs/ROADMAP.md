@@ -153,6 +153,10 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   kit fallbacks; generation at most 150 ms typical and 400 ms worst on the reference phone (CI's
   report); draw calls 18 / 19 / 25; relief at most 2,400 sprites and 640 page rows; the balance
   sweep's seat split within the balance gate's seat check (ADR 0031). Michael's look checks in P691 and P698
+- [ ] Factory gate, real drive-out, dock unload (ADR 0060) and oil/lithium fields (ADR 0061), both
+  accepted 2026-11-29; `docs/plans/2026-11-29-production-exit-and-unload.md`, rows P791-P823.
+  Michael's look check per row
+
 - [ ] Gate: a new player finishes the tutorial without help, every entry in `docs/HOW_TO_PLAY.md` is
   covered by the tutorial or the How to play screen, and the median match takes 8-10 minutes in
   human-vs-AI playtests (Michael, 2026-11-23: AI-vs-AI Normal at 12-15 minutes is accepted; P556,

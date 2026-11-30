@@ -48,17 +48,17 @@ prims = PackedStringArray(
 "box anim graphite 0.86 0.86 1.01 0.14 0.14 0.04",
 "box anim mint 0.86 0.86 1.05 0.26 0.06 0.06 group=beacon",
 "broken hull ceramic 0.1 0.65 1.08 0.3 0.2 0.14 teeth=3 low=0.3 group=deb damage=1",
-"box hull interior -0.4 -0.35 0.98 0.78 0.78 0.03 damage=2",
-"broken hull ceramic -0.7 -0.5 0.98 0.14 0.7 0.5 teeth=5 low=0.3 damage=2",
-"broken hull ceramic -0.45 -0.72 0.98 0.7 0.14 0.6 teeth=4 low=0.2 damage=2",
-"box hull interior 0.35 0.15 1.01 0.9 0.5 0.03 damage=2",
-"broken hull ceramic 0.8 0.2 1.01 0.14 0.5 0.4 teeth=4 low=0.3 damage=2",
+"box hull interior -0.4 -0.35 0.98 0.78 0.78 0.03 damage=2 group=k2",
+"broken hull ceramic -0.7 -0.5 0.98 0.14 0.7 0.5 teeth=5 low=0.3 damage=2 group=k2",
+"broken hull ceramic -0.45 -0.72 0.98 0.7 0.14 0.6 teeth=4 low=0.2 damage=2 group=k2",
+"box hull interior 0.35 0.15 1.01 0.9 0.5 0.03 damage=2 group=k2",
+"broken hull ceramic 0.8 0.2 1.01 0.14 0.5 0.4 teeth=4 low=0.3 damage=2 group=k2",
 "box hull slab -0.1 0.5 1.01 0.4 0.3 0.07 group=chunk damage=2",
 "broken hull interior -0.25 0.8 0.7 0.9 0.04 0.2 teeth=5 low=0.4 damage=1",
-"broken hull interior -0.05 0.8 0.5 1.7 0.04 0.42 teeth=7 low=0.4 damage=2",
-"rod hull rebar -0.6 -0.45 1.4 -0.5 -0.4 1.75 3 bend=35 damage=2",
-"rod hull rebar 0.8 0.1 1.4 0.8 0.2 1.7 3 bend=-30 damage=2",
-"broken hull interior 0.945 0.3 0.52 0.04 0.9 0.4 teeth=4 low=0.4 damage=2"
+"broken hull interior -0.05 0.8 0.5 1.7 0.04 0.42 teeth=7 low=0.4 damage=2 group=k2",
+"rod hull rebar -0.6 -0.45 1.4 -0.5 -0.4 1.75 3 bend=35 damage=2 group=k2",
+"rod hull rebar 0.8 0.1 1.4 0.8 0.2 1.7 3 bend=-30 damage=2 group=k2",
+"broken hull interior 0.945 0.3 0.52 0.04 0.9 0.4 teeth=4 low=0.4 damage=2 group=k2"
 )
 poses = PackedStringArray(
 "anim 2",
@@ -82,6 +82,9 @@ poses = PackedStringArray(
 anim_ms = 600
 emitters = PackedStringArray(
 "damage -0.4 -0.35 0.98",
-"dmg_spark 0.35 0.15 1.01"
+"dmg_spark 0.35 0.15 1.01",
+"burn2 0.94 0.3 0.68 group=k2",
+"burn2 -0.7 -0.5 1.13 group=k2",
+"burn2 -0.05 0.8 0.67 group=k2"
 )
 anim_kritisk = &"run"
