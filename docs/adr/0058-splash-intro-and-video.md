@@ -175,6 +175,11 @@ narration, no in-match video.
   - Timing, skip and `min_ms`/`max_ms` stay as in ADR 0043.
   - With Reduced effects, nothing moves.
 - **The icon-layer tank intro retires.** The icon itself stays as the launcher icon.
+- **Approved (Michael, 2026-11-30):**
+  - The splash look (row SP2a), from `contact-first-frames.png` and `boot_splash_keyart.png` on
+    `claude/s17-intro-proof` @ 4a7c14fa.
+  - The title, the wordmark and the empty bar track are baked into the PNG, so the engine's splash
+    and IntroPlayer v2's first frame are one picture.
 
 ### 3. The intro: stills with pan and zoom (decision 10; the AI-film text below is superseded)
 - **No AI video in the game** (Michael, 2026-11-29, decision 10). The intro is about five still
