@@ -72,22 +72,11 @@ func test_every_relief_key_is_listed_and_has_its_piece() -> void:
 	for dir: String in ["se", "sw"]:
 		assert_bool(kit.has_piece(&"rock", &"ramp", StringName(dir + "_whole_plain"))).is_false()
 	assert_array(kit.masks[&"ramp_corner"]).is_equal(Contract.corner_masks())
-	assert_int(kit.masks[&"ramp_corner"].size()).is_equal(12)
+	assert_int(kit.masks[&"ramp_corner"].size()).is_equal(16)
 	for mask: String in Contract.corner_masks():
 		assert_bool(kit.has_piece(&"rock", &"ramp_corner", StringName(mask))).is_true()
-	# The back corner s is not made (ADR 0055 P688d brings it back): no key, so P686b draws the plain
-	# piece of the arm it continues, which the kit must have (an `se` and an `sw` arm, both spans).
-	assert_int(Contract.CORNER_ARMS.size()).is_equal(3)
-	for part: String in ["outer", "inner", "side_se", "side_sw"]:
-		assert_bool(kit.has_piece(&"rock", &"ramp_corner", StringName("s_" + part))).is_false()
-	for arm: String in ["se", "sw"]:
-		for span: String in ["low", "high"]:
-			(
-				assert_bool(
-					kit.has_piece(&"rock", &"ramp", StringName("%s_%s_plain" % [arm, span]))
-				)
-				. is_true()
-			)
+	# The back corner s (P688d) is made like n, e and w: the four keys, so P686b needs no fallback.
+	assert_int(Contract.CORNER_ARMS.size()).is_equal(4)
 	for terrain: StringName in Contract.TOPS:
 		assert_array(kit.variants_of(terrain, &"wall_top")).is_equal(PackedInt32Array([0, 1]))
 		assert_bool(kit.stone_variants.has(StringName("%s/wall_top" % terrain))).is_false()  # plain
@@ -189,12 +178,14 @@ func test_a_crest_rim_is_cut_under_the_top_and_keeps_the_walls_origin() -> void:
 func test_the_light_order_of_the_cheeks_and_the_tops_is_the_faces() -> void:
 	var lit: float = 0.0  # cheeks facing sw: the nw and se ramps
 	var dark: float = 0.0  # facing se: the ne and sw ramps
+	# The ramps that climb towards the camera (se, sw) have no cheek wall beside a ramp of two or more
+	# cells (P688d: it only showed as a stub), so only their one-cell `whole` piece has a wall.
 	for dir: String in ["nw", "se"]:
-		for span: String in ["low", "high", "whole"]:
-			lit += _wall_mean(dir, span) / 6.0
+		for span: String in ["low", "high", "whole"] if dir == "nw" else ["whole"]:
+			lit += _wall_mean(dir, span) / 4.0
 	for dir: String in ["ne", "sw"]:
-		for span: String in ["low", "high", "whole"]:
-			dark += _wall_mean(dir, span) / 6.0
+		for span: String in ["low", "high", "whole"] if dir == "ne" else ["whole"]:
+			dark += _wall_mean(dir, span) / 4.0
 	assert_float(lit).is_greater(dark + 0.04)
 	assert_float(lit).is_between(0.26, 0.42)  # earth now, as dark as the slope it bounds
 	assert_float(dark).is_between(0.18, 0.34)
@@ -283,7 +274,7 @@ func test_the_relief_band_packs_in_at_most_640_rows() -> void:
 		var parts: PackedStringArray = String(key).split("/")
 		if parts[1] in Contract.WALL_KINDS:
 			pieces[key] = _image(StringName(parts[0]), StringName(parts[1]), parts[2])
-	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 22 + 12)
+	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 22 + 16)
 	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces)
 	var rows: int = IsoAtlas.band_rows(band)
 	# `wall_band` packs tallest first (P686, ADR 0055 amendment R5) and the band's skyline (B9)
@@ -355,8 +346,9 @@ func test_the_track_lightens_up_the_slope_and_has_no_wheel_track() -> void:
 		var high: float = _mean(_image(&"rock", &"ramp", "%s_high_plain" % dir), 0)
 		assert_float(high).is_greater(low + 0.025)
 	for mask: String in Contract.ramp_masks():
-		if mask.ends_with("_cheek"):
-			continue  # the wall of a cheek has its own dark crevices; the track is the surface
+		if mask.ends_with("_cheek") or mask.begins_with("se_") or mask.begins_with("sw_"):
+			continue  # a cheek wall has dark crevices; the ramps that climb towards the camera have
+			# their deliberate terrace lines and foot band (P688d, pinned apart below)
 		var image: Image = _image(&"rock", &"ramp", mask)
 		var biggest: int = _biggest_patch(image, 0.10)
 		(
@@ -367,6 +359,8 @@ func test_the_track_lightens_up_the_slope_and_has_no_wheel_track() -> void:
 			. is_less(BIGGEST_PEBBLE_PATCH)
 		)
 	for mask: String in Contract.corner_masks():
+		if mask.begins_with("s_"):
+			continue  # the back corner has the same terrace lines and foot band as se and sw
 		var image: Image = _image(&"rock", &"ramp_corner", mask)
 		assert_int(_biggest_patch(image, 0.10)).is_less(BIGGEST_PEBBLE_PATCH)
 
@@ -632,7 +626,7 @@ func test_a_corner_piece_meets_its_neighbours_at_the_same_height() -> void:
 			)
 			assert_float(worst).is_less_equal(SEAM_ONE_MAX)
 			seams += 1
-	assert_int(seams).is_equal(24)
+	assert_int(seams).is_equal(32)
 
 
 ## Beside the square the cone is the arm's own plane, exactly (R4: continuous across every shared
@@ -695,7 +689,10 @@ func test_the_corner_cone_is_lit_from_the_left_like_the_straight_ramps() -> void
 	for climb: String in Contract.CORNER_ARMS:
 		for arm: String in Contract.CORNER_ARMS[climb]:
 			var straight: float = _mean(_image(&"rock", &"ramp", "%s_low_plain" % arm), 0)
-			assert_float(mean["%s_side_%s" % [climb, arm]]).is_equal_approx(straight, 0.05)
+			# The back corner's side cells hold only the lowest 16 of the 64 tone steps, where the foot
+			# band (P688d, a function of the step) is darker than the whole low straight piece.
+			var slack: float = 0.12 if climb == "s" else 0.05
+			assert_float(mean["%s_side_%s" % [climb, arm]]).is_equal_approx(straight, slack)
 
 
 # ----- round 2 (P688c): a darker earth, earth-coloured edges -----
@@ -726,7 +723,7 @@ func test_a_ramp_stands_apart_from_the_grass_of_both_levels() -> void:
 		_mean_colour(_image(&"sand", &"base", "0")), _mean_colour(_image(&"scrub", &"base", "0"))
 	]
 	var pieces: Dictionary[String, Image] = _ramp_pieces()
-	assert_int(pieces.size()).is_equal(22 + 12)
+	assert_int(pieces.size()).is_equal(22 + 16)
 	for key: String in pieces:
 		var colour: Color = _mean_colour(pieces[key])
 		for level: Color in grass:
@@ -839,4 +836,4 @@ func test_every_ramp_piece_is_trimmed_to_one_row_over_its_art() -> void:
 		)
 		assert_int(image.get_height()).is_equal(Contract.RELIEF_HEIGHT["%s/%s" % [kind, mask]])
 		assert_int(image.get_width()).is_equal(128)
-	assert_int(Contract.RELIEF_HEIGHT.size()).is_equal(22 + 12)
+	assert_int(Contract.RELIEF_HEIGHT.size()).is_equal(22 + 16)

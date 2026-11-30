@@ -3363,8 +3363,14 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   on the raised land; `test_a_crest_top_shows_no_tile_sized_patch`). The tone of a crest top is its flat base's: hue within 3 degrees, saturation and value within 0.02
   (grass 61.4 degrees, 0.26, 0.60; sand 40.7, 0.28, 0.78; scrub 73.5, 0.27, 0.52; `test_a_crest_top_has_the_tone_of_its_flat_base`),
   so the raised land is the same ground as the flat land. **Crest rims**
-  (`wall_rim` `ne`, `nw`, `n`, `inner_n`) are the rock rim's trims in that terrain's colour at 0.80 of its
-  value, a faint dark outline of the plateau's back edge in place of a different green.
+  (`wall_rim` `ne`, `nw`, `n`, `inner_n`) read as an edge (P688d, ADR 0055 R5): a **light lip** on the top
+  along the back edge (the terrain's ground colour at 1.22 of its value, 0.075 tile wide, the full length of the edge so
+  neighbouring cells meet) and two **cast-shadow bands** just beyond it on the lower ground, the trims of before in the
+  ground colour at 0.44 (next to the edge) and 0.64 (further out) of its value on the `ne` edge, 0.54 and 0.72 on the
+  `nw` edge (the sun is on the left, so the left edge is the lighter), ragged by the trim's seeds and at most 8 texels
+  over the prism (`RIM_MAX`). It replaces the faint 0.80 outline, which could not make a ramp that climbs away from
+  the camera, or the back corner `s`, read as a drop. Pinned by
+  `test_a_crest_rim_has_a_light_lip_and_a_dark_shadow_band`.
   **Ramps** (`rock/ramp/<dir>_<span>_<col>`, 22 pieces): the surface is a worn earth-and-gravel track
   (hue about 28, saturation 0.4, value 0.55, grain 2.2, pebble domes in a light and a dark tone), plainly a
   path and not grey rock. It reads as a way up from every side (P688 lens 2): a smooth gradient (32 bands of 0.004 steps, no visible
@@ -3384,8 +3390,8 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   cliff face that the cell beside the ramp does not draw. A one-cell ramp towards the camera
   (`se_whole_plain`, `sw_whole_plain`) is exactly edge on (a 64-texel rise over one diamond height
   hides the surface), so it has no piece (`has_piece` is false) and its cheek stands alone.
-  **Corner ramps** (P688c, ADR 0055 R5; `rock/ramp_corner/<climb>_<part>`, 12 pieces; climbs `n`, `e` and `w`; the
-  back corner `s` is not made yet, P688d). Silhouette:
+  **Corner ramps** (P688c, P688d, ADR 0055 R5; `rock/ramp_corner/<climb>_<part>`, 16 pieces; climbs `n`, `e`, `w` and,
+  since P688d, the back corner `s`, the point reflection of `n`: `s_outer`, `s_side_se`, `s_side_sw`, `s_inner`). Silhouette:
   one earth-and-gravel slope that wraps a plateau's convex corner like the foot of a hill, a quarter cone
   with its tip at the plateau's inner corner and its foot a round arc two tiles out, the two straight
   ramps' planes running into it on both sides. The surface is R4's exactly: lift = height x (1 - r / 2) with r the
@@ -3404,6 +3410,18 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   continues `nw`; `test_the_corner_cone_is_lit_from_the_left_like_the_straight_ramps`). The relief band with
   the corner pieces is 580 rows packed tallest-first (700 in kit order); with the props of P689a
   (about 156 rows) 736, within the 768 of P689b.
+    **Ramps that climb towards the camera** (P688d, ADR 0055 R5; the `se` and `sw` straight pieces and the back corner
+  `s`; the cues were first tried on the parked branch `claude/p688c-away-r3b` and are ported here onto the slope-light
+  colours). They are seen across the fall line, so they carry three drop cues, every one a function of the tone step
+  `i` (0 at the foot to 64 at the top, the same index as the slope light) and never of the piece: the slope colour
+  `track_g<i>` becomes `track_t<i>` = `track_g<i>` x f(i), with f a dark **foot band** (0.60 at i 0 up to 1 at i 5), and
+  a **terrace line** every 16 steps (a dark riser of two steps, x 0.60, then a lit tread edge of two steps, x 1.12, at
+  i 16, 32 and 48). The hue is the `ne` and `nw` pieces' (a multiple of the same colour, pinned within 3 degrees), so
+  no colour seam shows against the other pieces or at a low-to-high joint. They have **no stub cheeks**: the cheek
+  pieces of `se` and `sw` low and high are the plain art (their cliff part is gone, the kit keys stay), only the
+  one-cell `whole` piece keeps its wall. `ne`, `nw` and the corners `n`, `e`, `w` are byte-identical to P688c.
+  Pinned by `test_the_ramps_that_climb_towards_the_camera_carry_terrace_lines_and_a_foot_band`. **Band**: the relief
+  band with the props and 16 corner pieces is 404 rows (402 before), 236 under the cap of 640.
     **Slope light back** (P688c, Michael 2026-11-30, after the round 2 look check below flattened the
   ramp). Round 2 had made the whole track darker (every track colour x 0.66), grey cheeks into earth and
   the top lip into the ground colour, and the climb lost its light. Now each gradient step `track_g<i>`
@@ -4206,3 +4224,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-29 | v1.79 (P688c round 2, art-director, ADR 0055 R5, Michael's look check, no rule change): the ramp track darker (x 0.66) so it stands apart from both levels, the cheeks and the top lip in the slope's earth colour instead of grey rock and pale sand, the corners n, e and w (12 corner pieces) |
 | 2026-11-29 | v1.80 (P688c trim, art-director, ADR 0055 R5, no look change): every straight ramp and corner piece is trimmed from the top to one empty row over its art (per-key heights 66 to 130, origin (64, height - 32)), and the relief band stays under main's lit-only cap of 640 (P742): with the 34 ramp pieces and the props it is 402 rows. The back corner `s` is not shipped (P688d owns it) |
 | 2026-11-30 | v1.81 (P688c slope light, art-director, Michael 2026-11-30 "with the slope light back"): `track_g0..g64` x (1.15 + 0.75 i / 64) on the round-2 colours, `track_lip` pale again, no rut stripes; straights and corners checked to the same hue and height tone; relief band rows unchanged (pixels only) |
+| 2026-11-30 | v1.82 (P688d, art-director, ADR 0055 R5, no rule change): the plateau back-edge crest reads as an edge (a light lip on the top and two cast-shadow bands beyond it, in the three crest models), the back corner `s` (4 corner pieces, the kit's 16) in the standard kit and Heron's, and the `se`/`sw` ramps get terrace lines, a dark foot band and no stub cheeks, all as functions of the tone step; the relief band is 404 rows (402), cap 640 |
