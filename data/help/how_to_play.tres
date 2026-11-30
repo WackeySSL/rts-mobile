@@ -88,6 +88,12 @@ id = &"units-drive-fight"
 title = "Units on the move"
 body = "Units turn to face where they drive. A tank's turret turns on its own toward its target. Infantry swing their legs as they walk and shift their weight when they stand still. A vehicle under half its health is sooty, and under a quarter it is scorched and smoking, so you can see which ones need repair. A unit lower on the screen is drawn in front of one above it."
 
+[sub_resource type="Resource" id="e_units_exit"]
+script = ExtResource("3_ent")
+id = &"units-exit"
+title = "Vehicles leave the factory"
+body = "A finished vehicle rolls out of its factory's gate before it starts its work or drives to the rally flag. You can select it and give it an order while it rolls out: the order runs as soon as it is out. It can be shot while it leaves but does not fire until it is out. If a building blocks the gate, the vehicle appears beside the factory at once."
+
 [sub_resource type="Resource" id="e13"]
 script = ExtResource("3_ent")
 id = &"units-build-aircraft"
@@ -140,7 +146,7 @@ body = "A medic squad is two figures. The Patchers wear dark gunmetal coveralls 
 script = ExtResource("2_sec")
 id = &"units"
 title = "Units"
-entries = Array[ExtResource("3_ent")]([SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19"), SubResource("e20")])
+entries = Array[ExtResource("3_ent")]([SubResource("e11"), SubResource("e12"), SubResource("e_units_exit"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19"), SubResource("e20")])
 
 [sub_resource type="Resource" id="e21"]
 script = ExtResource("3_ent")
@@ -484,11 +490,17 @@ id = &"economy-credits"
 title = "Tankers carry credits"
 body = "Every tanker has a small bar under it, yours and the enemy's. It is empty at first and fills with gold as the tanker loads. When it is full, the tanker drives to the refinery and unloads. Then the bar is empty again. Credits are what you spend on buildings and units. The credits and the power you have are shown in the pill at the top left."
 
+[sub_resource type="Resource" id="e156"]
+script = ExtResource("3_ent")
+id = &"economy-unload"
+title = "Tankers unload at the bay"
+body = "A tanker that reaches its refinery pulls in beside the loading bay and turns side-on along the wall while it unloads. When it is empty it rolls away to the field again. With Reduced effects on, it unloads where it stopped."
+
 [sub_resource type="Resource" id="s8"]
 script = ExtResource("2_sec")
 id = &"economy"
 title = "Economy"
-entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e71")])
+entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e71"), SubResource("e156")])
 
 [sub_resource type="Resource" id="e72"]
 script = ExtResource("3_ent")

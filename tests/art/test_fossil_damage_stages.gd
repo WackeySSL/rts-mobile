@@ -23,7 +23,7 @@ const KRITISK_FOOT_ROWS: int = 4  ## The overlap a patch needs above the foot of
 const QUIET: Dictionary[StringName, Array] = {
 	&"headquarters": [2, 0, 0, 0, 0, 0, 0],
 	&"power_plant": [2, 0, 0, 0, 0, 0, 0, 0],
-	&"refinery": [2, 2, 0, 0, 0, 0, 0],
+	&"refinery": [2, 2, 0, 0, 0, 0, 0, 0],  # The last is the dock (P800), never quiet.
 }
 ## Which buildings with an `anim` keep it running in KRITISK (ADR 0029 section 3): the Turbine
 ## Hall's fans stand on their platform, the Signal Mast and the Deep Bore have fallen.
@@ -135,7 +135,8 @@ func test_the_ambient_emitters_of_a_chimney_a_flare_and_a_stack_name_their_group
 	var groups: Array[String] = []
 	for emitter: Array in model.emitter_list():
 		groups.append(String(emitter[2]))
-	assert_array(groups).is_equal(["coltop", "flare", "", "", "", "k2", "k2"])  # P754's burn2 last.
+	# P754's burn2 points, then the dock (P800).
+	assert_array(groups).is_equal(["coltop", "flare", "", "", "", "k2", "k2", ""])
 
 
 func test_the_key_share_of_each_stage_is_in_its_band() -> void:
