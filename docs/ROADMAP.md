@@ -77,6 +77,11 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   squads (ADR 0036 §4-§5)
 - [ ] Airfield and aircraft with repair: a fighter and a bomber per faction, the pad cap, ammo, the
   return and reload, repair on the pad for credits, and the Home button
+- [ ] Radar needs a powered mast: the scope and the full map work only while the player owns a
+  finished radar building that is not blacked out and is not on low power (ADR 0062, 2026-11-30);
+  otherwise the scope stays in its corner as a dark disc with a sign that says why (no radar
+  building, low power, blacked out), a tap on it gives a nudge only, and a match starts dark until
+  the first radar building stands
 - [ ] Satellite: researched on the Research tab, needing a space centre (ADR 0062, 2026-11-30); the
   space centre then charges, and its sweep lifts the fog until that space centre is destroyed,
   pauses while it is blacked out or its owner is on low power, and the enemy sees the warning and
@@ -180,8 +185,11 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
       attack-move (Michael, 2026-11-30); its `HOW_TO_PLAY` row and `touch-ui-rules` table row
   - [ ] CI1: docs-only PRs skip the test shards, branches are deleted on merge, a nightly full run
       on `main`, the preview history pruned. Michael turns on branch protection for `main`
-  - [ ] PERF1: a frame cap of 60 in a match and 30 in menus, and a cache for the SVG pages baked at
-      match start
+  - [x] PERF1: a frame cap of 60 in a match and 30 in menus, and a cache for the SVG pages baked at
+      match start. The frame cap is done (`FrameCap`, set by MenuFlow on every scene change). The
+      SVG page cache was dropped on CI's numbers: `atlas_bake_ms` is about 1.2 s now against about
+      1.0 s at ADR 0050's budget, 1.2x of the 2x allowed. In-memory reuse across a restart and a
+      rematch is the first step if it is ever needed (Michael told, 2026-11-30)
   - [ ] ECO1, after P812: economy and unit roles from balance runs (regrowth, splash, the
       dead-weight units)
   - PR previews on GitHub Pages may carry the `creator-dev` music while their links stay within the

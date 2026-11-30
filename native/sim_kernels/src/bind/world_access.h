@@ -177,7 +177,7 @@ struct Entry {
 	X(FLOW, cols, INT, NONE, PH_F | PH_I) \
 	X(FLOW, rows, INT, NONE, PH_F | PH_I) \
 	X(FLOW, classes, INT, NONE, PH_I) \
-	X(FLOW, requests, INT, NONE, PH_I) \
+	X(FLOW, requests, INT, NONE, PH_F | PH_I) \
 	X(FLOW, key_goal, I32, SLOTS, PH_F | PH_I) \
 	X(FLOW, key_class, I32, SLOTS, PH_F | PH_I) \
 	X(FLOW, key_version, I32, SLOTS, PH_I) \
@@ -185,6 +185,7 @@ struct Entry {
 	X(FLOW, ref_count, I32, SLOTS, PH_F | PH_I) \
 	X(FLOW, requested, I32, SLOTS, PH_F | PH_I) \
 	X(FLOW, status, I32, SLOTS, PH_F | PH_I) \
+	X(FLOW, again, I32, SLOTS, PH_F | PH_I) \
 	X(FLOW, fields, ARRAY, SLOTS, PH_F | PH_I) \
 	X(SLOT, goal_cell, INT, NONE, PH_F | PH_I) \
 	X(SLOT, move_class, INT, NONE, PH_F) \
