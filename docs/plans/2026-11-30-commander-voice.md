@@ -1,8 +1,9 @@
 # Plan: Commander voice (spoken base reports instead of beeps)
 
 Date: 2026-11-30. Author: architect, row CV1, on branch `claude/cv1-commander-voice-plan` (base
-`main` at 9c5190e3). Status: **draft**, waiting for Michael's answers (end of this file) and the
-acceptance of the amendment to ADR 0057 drafted at the end (row CV2).
+`main` at 9c5190e3). Status: **accepted, 2026-11-30** (Michael, relayed by the lead at about 20:50Z: "1a 2a 3a 4a
+ja"): his answers are recorded under "Questions for Michael", and the amendment at the end is
+appended to ADR 0057 as Amendment 1 (row CV2).
 
 Michael (2026-11-30, relayed by the lead): "all beep sounds go; you should hear when you order a new
 building or unit, when it's ready, etc.; it should be commander speech, like the unit
@@ -255,14 +256,17 @@ purchase.
 - **Naming:** a "voice" in `VoicePool` is a player; new code says "lines" (ADR 0057 §9).
 
 ## Questions for Michael
+Answered 2026-11-30 (about 20:50Z, relayed by the lead): **"1a 2a 3a 4a ja"**, the recommended
+option each time, and "ja" accepts the amendment to ADR 0057 with the CLAUDE.md Legal bullet.
 1. With Commander voice OFF: silence (the HUD still shows everything; recommended, and the beep
-   files are deleted), or the old beeps back?
+   files are deleted), or the old beeps back? **Answer 1a: silence; the beep files are deleted.**
 2. The menu clicks (tap, back, confirm, refuse) and the repair ratchet stay (recommended: they are
-   button feedback, not event beeps), or go too?
+   button feedback, not event beeps), or go too? **Answer 2a: they stay.**
 3. "Placed" line: keep (the thud plus a short line; recommended as lowest priority), or drop (you
-   just placed it yourself)?
+   just placed it yourself)? **Answer 3a: kept, at the lowest priority.**
 4. Two variants per event (about 25 lines per side, about 19 of the 20 MiB audio budget;
-   recommended), or one (about 13 per side)?
+   recommended), or one (about 13 per side)? **Answer 4a: two variants, about 25 lines per
+   side.**
 
 ## Draft amendment to ADR 0057
 *(To be appended to `docs/adr/0057-ai-voice-lines-elevenlabs.md` in CV2 as a dated section after
@@ -272,8 +276,12 @@ becomes a new ADR that amends ADR 0057.)*
 ### Amendment 1 (2026-11-30): commander event lines
 **Michael's decision (2026-11-30, relayed by the lead):** "all beep sounds go; you should hear when
 you order a new building or unit, when it's ready, etc.; it should be commander speech, like the
-unit acknowledgements when you tap units and order them to move". Answers to the plan's questions:
-*(recorded here in CV2)*.
+unit acknowledgements when you tap units and order them to move". Answers to the plan's questions
+(2026-11-30, about 20:50Z, relayed by the lead): **"1a 2a 3a 4a ja"**: (1) with the commander
+voice off the battle is silent for these events and the beep files are deleted; (2) the menu
+clicks and the repair ratchet stay; (3) the "placed" line stays, at the lowest priority; (4) two
+variants per event, about 25 lines per side; "ja" accepts this amendment and the CLAUDE.md Legal
+bullet.
 
 Amends by dated notes: ADR 0057 §1, §3, §4, §5, §6, §7 and §9 (below); ADR 0058 §1 ("no commander
 voices": now allowed under this amendment); ADR 0041 §2 (a sixth bus) and §4 (the chirps go); GDD
