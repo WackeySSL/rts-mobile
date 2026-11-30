@@ -4,6 +4,8 @@ extends "res://game/meta/progression_service.gd"
 ## read).
 
 var rank_now: int = 1
+## True for a player with no finished skirmish (the real one reads the save).
+var new_player: bool = false
 
 
 func _init() -> void:
@@ -12,3 +14,7 @@ func _init() -> void:
 
 func rank() -> int:
 	return rank_now
+
+
+func career() -> Dictionary:
+	return {"format": 1, "finished": 0 if new_player else 1}
