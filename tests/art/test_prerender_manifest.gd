@@ -142,3 +142,51 @@ func test_rewriting_the_same_inputs_gives_the_same_bytes() -> void:
 	assert_str(FileAccess.get_sha256(_dir + "/one.tres")).is_equal(
 		FileAccess.get_sha256(_dir + "/two.tres")
 	)
+
+
+## Plan row P644d: the six Ironward 3x3 buildings are owned, each frame of their sheets and their
+## card is a listed PNG, and none of them keeps an SVG frame or card (ADR 0053 section 5).
+func test_the_owned_buildings_ship_only_listed_pngs() -> void:
+	var owned: PackedStringArray = OwnedIds.read()
+	assert_array(Array(owned)).contains_exactly(
+		[
+			"headquarters",
+			"refinery",
+			"vehicle_factory",
+			"fossil_airfield",
+			"fossil_space",
+			"fossil_strike"
+		]
+	)
+	assert_array(ArtManifest.svg_leftovers(owned)).is_empty()
+	var listed: PackedStringArray = PackedStringArray()
+	for line: String in ArtManifest.read().entries:
+		listed.append(line.get_slice("|", 0))
+	var index: IsoIndex = load(IsoIndex.PATH) as IsoIndex
+	for id: String in owned:
+		var sheet: IsoSheetDef = index.sheet(StringName(id))
+		assert_bool(sheet.png).override_failure_message(id).is_true()
+		var want: PackedStringArray = PackedStringArray([sheet.icon])
+		for part: String in sheet.parts:
+			for f: int in sheet.frame_count(StringName(part)):
+				want.append(sheet.path(StringName(part), -1, f))
+		for path: String in want:
+			(
+				assert_bool(path.ends_with(".png") and path in listed)
+				. override_failure_message("%s: %s is not a listed PNG" % [id, path])
+				. is_true()
+			)
+
+
+func test_a_leftover_svg_of_an_owned_id_is_named() -> void:
+	var leftovers: Array[String] = [
+		_dir.path_join("fossil/bld/headquarters_hull.svg"),
+		_dir.path_join("icons/item_refinery.svg")
+	]
+	for path: String in leftovers + [_dir.path_join("fossil/bld/renew_refinery_hull.svg")]:
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		FileAccess.open(path, FileAccess.WRITE).store_string("<svg/>")
+	var found: PackedStringArray = ArtManifest.svg_leftovers(
+		PackedStringArray(["headquarters", "refinery"]), _dir
+	)
+	assert_array(Array(found)).contains_exactly_in_any_order(leftovers)

@@ -47,7 +47,7 @@ void recount(ArrayView<int32_t> ref_count, const ArrayView<const int32_t> &field
 // FlowCache._oldest_request: the slot with an integration to start or finish and the lowest request number, or -1.
 // `pending_of(slot)` reads the `pending` of an ACTIVE slot's field.
 template <typename PendingOf>
-int64_t oldest_request(const ArrayView<int32_t> &status, const ArrayView<const int32_t> &requested, PendingOf pending_of) {
+int64_t oldest_request(const ArrayView<int32_t> &status, const ArrayView<int32_t> &requested, PendingOf pending_of) {
 	int64_t best = -1;
 	for (int64_t slot = 0; slot < status.size(); slot++) {
 		bool work = status.get(slot) == WAITING;
@@ -62,12 +62,12 @@ int64_t oldest_request(const ArrayView<int32_t> &status, const ArrayView<const i
 }
 
 // What one FLOW call works over: the World's `field` column and `move_cost`, and FlowCache's columns and map size.
-// `status` and `ref_count` are written, the rest is read.
+// `status`, `ref_count`, `requested` and `again` are written (`requests` is stored back by the kernel), the rest is read.
 struct Call {
-	ArrayView<int32_t> ref_count, status;
-	ArrayView<const int32_t> field, requested, key_goal, key_class;
+	ArrayView<int32_t> ref_count, status, requested, again;
+	ArrayView<const int32_t> field, key_goal, key_class;
 	ArrayView<const uint8_t> costs;
-	int64_t units = 0, cols = 0, rows = 0;
+	int64_t units = 0, cols = 0, rows = 0, requests = 0;
 };
 
 // The slots as run() reaches them, one turn at a time: bind/kernel_flow.cpp over the slot objects, the sanitizer
@@ -92,9 +92,10 @@ struct Run {
 };
 
 // FlowCache.run without its stats line (the kernel adds `settled`): the recount of the references, then FlowCache.advance
-// with `budget` cells: the oldest request, begin() on a WAITING slot, advance() until the budget is spent. Every pick
-// begins a field or settles a cell, so the loop ends; `stuck` stops it if one did neither, and the harness reports it.
-Run run(const Call &call, int64_t budget, Turns &turns);
+// with `budget` cells: the oldest request, begin() on a WAITING slot, advance() until the budget is spent; a slot that
+// completes with `again` set is requested again (the next number, `Call::requests`). Every pick begins a field or settles
+// a cell, so the loop ends; `stuck` stops it if one did neither, and the harness reports it.
+Run run(Call &call, int64_t budget, Turns &turns);
 
 // The part of a FlowField that units read: its served `cost` and what indexes it. `complete` is the flag of the slot.
 struct Served {
@@ -114,7 +115,7 @@ int64_t best_neighbour(const Served &field, int64_t cell);
 // FlowCache's slot columns and counters as acquire() reads and writes them (the `requests` counter is stored back by
 // the kernel after the call).
 struct Keys {
-	ArrayView<int32_t> key_goal, key_class, key_version, last_used, ref_count, requested, status;
+	ArrayView<int32_t> key_goal, key_class, key_version, last_used, ref_count, requested, status, again;
 	int64_t cols = 0, rows = 0, classes = 0, requests = 0;
 };
 
