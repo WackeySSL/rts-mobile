@@ -114,7 +114,7 @@ func _folded() -> String:
 ## The economy card on low power: its two lines (production, defences and radar).
 func _card() -> String:
 	_face(Radar.State.LOW_POWER, 0)
-	_snap().power_made[1] = 0
+	_snap().power_used[1] = _snap().power_made[1] + 30  # Used above made: low power.
 	_hud_state().open(HudState.Unfold.ECONOMY)
 	return "card"
 
