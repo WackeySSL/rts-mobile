@@ -15,6 +15,10 @@ const DIAGONALS: Array[StringName] = [&"n", &"e", &"s", &"w"]
 const BASE: StringName = &"base"
 const BLEND: StringName = &"blend"
 const SHORE: StringName = &"shore"
+const ROAD: StringName = &"road"
+## A blocking terrain's own edge toward the ground beside it (P656g): drawn on its own cell, with
+## the shore's masks, so a rock patch gets ragged sides and rounded outer corners.
+const EDGE: StringName = &"edge"
 ## The cell offset of each edge and each diagonal neighbour, in the order above.
 const EDGE_STEPS: Array[Vector2i] = [
 	Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)
@@ -96,16 +100,31 @@ static func base_key(kit: TerrainKitDef, terrain: StringName, x: int, y: int) ->
 	return TerrainKitDef.key(terrain, BASE, StringName(str(number))) if number >= 0 else &""
 
 
+## The key of the road piece of `terrain` with `mask` (P656f, a look's decor), "" when there is no
+## road or the kit has no such piece: the cell then keeps its base piece.
+static func road_key(kit: TerrainKitDef, terrain: StringName, mask: StringName) -> StringName:
+	return _existing(kit, terrain, ROAD, mask)
+
+
 ## The key of the edge piece of a cell of `own` with the neighbours `edges` (ne, se, sw, nw) and
-## `diagonals` (n, e, s, w), "" for none. Water gets a shore on its own cell; a land terrain in
-## `kit.priority` gets the blend of the highest-priority terrain next to it (ore > scrub > sand >
-## grass); rock and the rest get none (flat, A2). A mask the kit has no piece for takes the nearest.
+## `diagonals` (n, e, s, w), "" for none. Water gets a shore on its own cell and a terrain with an
+## `edge` kind (rock, P656g) its edge, both by the shore masks and in the look of the ground they
+## meet (`<neighbour>_<mask>`, else the plain mask); a land terrain in `kit.priority` gets the
+## blend of the highest-priority terrain next to it (ore > scrub > sand > grass); the rest get none
+## (flat, A2). A mask the kit has no piece for takes the nearest.
 static func edge_key(
 	kit: TerrainKitDef, own: StringName, edges: Array[StringName], diagonals: Array[StringName]
 ) -> StringName:
-	if _has_kind(kit, own, SHORE):
-		var mask: StringName = _shore_mask(_differs(own, edges), _differs(own, diagonals))
-		return _existing(kit, own, SHORE, mask)
+	for kind: StringName in [SHORE, EDGE]:
+		if _has_kind(kit, own, kind):
+			var mask: StringName = _shore_mask(_differs(own, edges), _differs(own, diagonals))
+			var next: StringName = _neighbour(mask, edges, diagonals)
+			var key: StringName = (
+				_existing(kit, own, kind, StringName("%s_%s" % [next, mask]))
+				if next != &""
+				else &""
+			)
+			return key if key != &"" else _existing(kit, own, kind, mask)
 	var rank: int = kit.priority.find(own)
 	if rank < 0:
 		return &""
@@ -118,6 +137,20 @@ static func edge_key(
 		if key != &"":
 			return key
 	return &""
+
+
+## The terrain a shore or edge `mask` meets: the edge neighbour it is named by (an outer corner's
+## first edge), the diagonal one for an inner corner; `&""` for no mask.
+static func _neighbour(
+	mask: StringName, edges: Array[StringName], diagonals: Array[StringName]
+) -> StringName:
+	var parts: PackedStringArray = String(mask).split("_")
+	if parts.size() != 2:
+		return &""
+	if parts[0] == "side":
+		return edges[EDGES.find(StringName(parts[1]))]
+	var corner: int = DIAGONALS.find(StringName(parts[1]))
+	return edges[_CORNER_EDGES[corner].x] if parts[0] == "outer" else diagonals[corner]
 
 
 static func _has_kind(kit: TerrainKitDef, terrain: StringName, kind: StringName) -> bool:

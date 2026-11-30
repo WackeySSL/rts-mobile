@@ -278,3 +278,20 @@ func _profile_with_window(size: Vector2i) -> UiMetrics:
 			if profiles[profile_name].window_size == size:
 				return profiles[profile_name]
 	return null
+
+
+## The hand-over opens the real main menu, which asks AudioService for its music: a 1.5 s
+## crossfade on the autoload, in real time. `IntroRig.teardown` stops it, so it does not outlive
+## the suite and free its Tween objects in whatever suite runs next (B7: that moved the object
+## count in test_building_collapse's flat-count window).
+func test_teardown_leaves_no_music_tween_running_on_the_autoload() -> void:
+	var player: IntroPlayer = _rig.make(self, _size)
+	_rig.at(player, 0)
+	player.skip()
+	_rig.loader.finish()
+	_rig.at(player, 200)
+	assert_int(player.phase).is_equal(IntroPlayer.Phase.OPEN)
+	_rig.teardown(self)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_int(get_tree().get_processed_tweens().size()).is_equal(0)

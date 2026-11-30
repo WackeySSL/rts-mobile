@@ -1,10 +1,11 @@
 [gd_resource type="Resource" script_class="AudioSettings" format=3]
 
 [ext_resource type="Script" path="res://game/view/audio/AudioSettings.gd" id="1_audio"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/menu.ogg" id="2_menu"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/menu_theme.ogg" id="2_menu"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/battle.ogg" id="3_battle"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/victory.ogg" id="4_victory"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/defeat.ogg" id="5_defeat"]
+[ext_resource type="Resource" path="res://data/music/match_tracks.tres" id="6_match"]
 
 [resource]
 script = ExtResource("1_audio")
@@ -12,6 +13,7 @@ steps = 10
 default_music_step = 7
 default_sfx_step = 10
 default_ui_step = 10
+default_voice_step = 10
 world_voices = 16
 ui_voices = 4
 voices_per_tick = 6
@@ -31,5 +33,6 @@ music_tracks = Dictionary[StringName, AudioStream]({
 &"defeat": ExtResource("5_defeat")
 })
 sting_ids = Array[StringName]([&"victory", &"defeat"])
+match_catalog = ExtResource("6_match")
 fade_ms = 150
 mute_floor_db = -80.0

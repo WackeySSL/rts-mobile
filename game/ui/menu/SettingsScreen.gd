@@ -1,8 +1,11 @@
 class_name SettingsScreen
 extends MenuScreen
-## The Settings screen (plan P526, ADR 0043 section 5): Sound and Music steps (saved, and put on
-## `AudioService` at once), Vibration (`HudPrefs`), Reduced effects (saved in `MenuPrefs`; a match
-## reads it at its start, never during one), Privacy options (only when the consent service says
+## The Settings screen (plan P526, ADR 0043 section 5): Sound, Music and Voices steps (saved, and
+## put on `AudioService` at once; Voices is the unit voice lines' bus, ADR 0057 section 9),
+## Battle music (plan row M4: opens the `MusicPickerScreen` playlist; only while an in-match
+## track is in the build),
+## Vibration (`HudPrefs`), Reduced effects (saved in `MenuPrefs`; a match reads it at its start,
+## never during one), Privacy options (only when the consent service says
 ## they are required; the tap awaits its form), the empty `PurchaseSlot` (Phase 6's Remove ads /
 ## Restore; a VBoxContainer, not a plain Container, so it takes its child's size, and it is hidden
 ## and 0 tall while no child shows),
@@ -22,6 +25,8 @@ const LABEL_DP: Vector2 = Vector2(96.0, 0.0)
 const TITLE: String = "SETTINGS"
 const SOUND: String = "SOUND"
 const MUSIC: String = "MUSIC"
+const VOICES: String = "VOICES"
+const BATTLE_MUSIC: String = "BATTLE MUSIC"
 const VIBRATION: String = "VIBRATION"
 const REDUCED: String = "REDUCED EFFECTS"
 const PRIVACY: String = "PRIVACY OPTIONS"
@@ -47,6 +52,9 @@ var purchase_slot: VBoxContainer
 var remove_rows: RemoveAdsRows
 var sound_slider: HSlider
 var music_slider: HSlider
+var voice_slider: HSlider
+## Opens the Battle music picker (plan row M4); null while no in-match track is in the build.
+var match_music_button: Button
 var vibration_toggle: Button
 var reduced_toggle: Button
 var privacy_button: Button
@@ -70,6 +78,13 @@ func _ready() -> void:
 	music_slider = _slider(
 		MUSIC, top, music, _on_music, _chip_muted(&"Music", music, MenuPrefs.music_step)
 	)
+	var voice: int = _initial(&"Voice", MenuPrefs.voice_step)
+	voice_slider = _slider(
+		VOICES, top, voice, _on_voice, _chip_muted(&"Voice", voice, MenuPrefs.voice_step)
+	)
+	var tracks: MusicCatalog = _match_catalog()
+	if tracks != null and not tracks.available().is_empty():
+		match_music_button = add_button("", _open_music)
 	vibration_toggle = _toggle(VIBRATION, HudPrefs.haptics_enabled(), _on_vibration)
 	reduced_toggle = _toggle(REDUCED, MenuPrefs.reduced_effects(), _on_reduced)
 	if not in_match.call():  # In battle neither node exists, so no widget can land there.
@@ -119,6 +134,10 @@ func _listen() -> void:
 
 
 func _refresh() -> void:
+	if match_music_button != null:
+		match_music_button.text = (
+			"%s: %s" % [tr(BATTLE_MUSIC), MusicPickerScreen.summary(_match_catalog())]
+		)
 	for button: Button in _routed:
 		button.disabled = not routes.has(_routed[button])
 	if privacy_button != null:
@@ -160,7 +179,9 @@ func _default_step(bus: StringName) -> int:
 	var settings: AudioSettings = audio.get("settings") as AudioSettings if audio != null else null
 	if settings == null:
 		return _top_step()
-	return settings.default_music_step if bus == &"Music" else settings.default_sfx_step
+	if bus == &"Music":
+		return settings.default_music_step
+	return settings.default_voice_step if bus == &"Voice" else settings.default_sfx_step
 
 
 func _on_sound(value: float) -> void:
@@ -177,6 +198,13 @@ func _on_music(value: float) -> void:
 		audio.call("set_step", &"Music", int(value))
 
 
+func _on_voice(value: float) -> void:
+	_set_label(voice_slider, value)
+	MenuPrefs.set_voice_step(int(value))
+	if audio != null:
+		audio.call("set_voice_step", int(value))
+
+
 func _on_vibration(on: bool) -> void:
 	HudPrefs.set_haptics_enabled(on)
 	_show_state(vibration_toggle)
@@ -188,6 +216,21 @@ func _on_reduced(on: bool) -> void:
 	var stack: MenuStack = get_parent() as MenuStack
 	if stack != null:  # The open stack follows at once; a match reads it at its next start.
 		stack.reduced = on
+
+
+func _match_catalog() -> MusicCatalog:
+	var settings: AudioSettings = audio.get("settings") as AudioSettings if audio != null else null
+	return settings.match_catalog if settings != null else null
+
+
+func _open_music() -> void:
+	var stack: MenuStack = get_parent() as MenuStack
+	if stack == null:
+		return
+	var picker: MusicPickerScreen = MusicPickerScreen.new()
+	picker.audio = audio
+	picker.in_match = in_match
+	stack.push(picker)
 
 
 func _open(route: StringName) -> void:

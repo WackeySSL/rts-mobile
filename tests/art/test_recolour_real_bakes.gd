@@ -1,0 +1,80 @@
+extends GdUnitTestSuite
+## The team recolour twin on real bakes (plan row P644b, ADR 0053 sections 4 and 9): crops of the
+## Ironward 3x3 buildings' frames (P644b and P644c; `hull` and the `dmg2` patch) in the sentinel,
+## against a re-bake of the same frame with the team paint in Signal and in Kobolt, under the
+## building lights (`BakeRig.BUILDING_LIGHT`). P644a's own fixtures are synthetic; these hold the
+## formula to what the bake really gives, with section 9's bounds (one rule for every building; the
+## measured numbers are in ADR 0053's P644b and P644c notes, so a drift shows there too).
+
+const MEAN_MAX: float = 3.5
+const P99_MAX: float = 40.0
+const OVER12_MAX: float = 0.02
+const FRINGE_MAX: float = 2.0
+const CROPS: Array[String] = [
+	"headquarters_hull",
+	"headquarters_dmg2",
+	"refinery_hull",
+	"refinery_dmg2",
+	"vehicle_factory_hull",
+	"vehicle_factory_dmg2",
+	"fossil_airfield_hull",
+	"fossil_airfield_dmg2",
+	"fossil_space_hull",
+	"fossil_space_dmg2",
+	"fossil_strike_hull",
+	"fossil_strike_dmg2"
+]
+const TARGETS: Dictionary[String, Color] = {"signal": Color("#E8681F"), "kobolt": Color("#3F6FE0")}
+
+
+func test_the_twin_holds_its_bounds_on_every_real_crop() -> void:
+	for crop: String in CROPS:
+		var src: Image = RecolourStats.load_fixture("src_%s.png" % crop)
+		assert_int(RecolourStats.clipped_sentinel(src)).override_failure_message(crop).is_equal(0)
+		for name: String in TARGETS:
+			var truth: Image = RecolourStats.load_fixture("truth_%s_%s.png" % [name, crop])
+			var stats: Dictionary[String, float] = RecolourStats.measure(
+				src, truth, TeamRecolour.recolour(src, TARGETS[name])
+			)
+			var label: String = "%s %s %s" % [crop, name, stats]
+			assert_float(stats["team_px"]).override_failure_message(label).is_greater(300.0)
+			assert_float(stats["mean"]).override_failure_message(label).is_less_equal(MEAN_MAX)
+			assert_float(stats["p99"]).override_failure_message(label).is_less_equal(P99_MAX)
+			assert_float(stats["over12_share"]).override_failure_message(label).is_less_equal(
+				OVER12_MAX
+			)
+			assert_float(stats["fringe"]).override_failure_message(label).is_less_equal(FRINGE_MAX)
+
+
+## The crops are what they say: the same size, and the truth moves only the team paint. A source
+## pixel with no key stays within 3/255 in the re-bake, but for a few worn-paint chips (metallic and
+## grey, so the key reads 0 there: a miss of the twin, counted in the bounds above): at most 0.5 %
+## of the opaque pixels, none moved more than 20/255.
+func test_each_truth_differs_from_its_source_only_on_the_team_paint() -> void:
+	var source: Vector3 = TeamRecolour.albedo(TeamRecolour.SENTINEL_MID)
+	for crop: String in CROPS:
+		var src: Image = RecolourStats.load_fixture("src_%s.png" % crop)
+		for name: String in TARGETS:
+			var truth: Image = RecolourStats.load_fixture("truth_%s_%s.png" % [name, crop])
+			assert_vector(Vector2(truth.get_size())).is_equal(Vector2(src.get_size()))
+			var stray: int = 0
+			var opaque: int = 0
+			for y: int in src.get_height():
+				for x: int in src.get_width():
+					var s: Color = src.get_pixel(x, y)
+					var t: Color = truth.get_pixel(x, y)
+					var lin: Vector3 = Vector3(
+						TeamRecolour.to_linear(s.r),
+						TeamRecolour.to_linear(s.g),
+						TeamRecolour.to_linear(s.b)
+					)
+					var keyed: bool = TeamRecolour.key_weight(lin.x, lin.y, lin.z, source) > 0.0
+					opaque += 1 if s.a >= 0.5 else 0
+					if s.a >= 0.5 and not keyed:
+						var gap: float = maxf(
+							absf(s.r - t.r), maxf(absf(s.g - t.g), absf(s.b - t.b))
+						)
+						stray += 1 if gap > 3.5 / 255.0 else 0
+						assert_float(gap).is_less_equal(20.5 / 255.0)
+			var share: float = float(stray) / maxi(opaque, 1)
+			assert_float(share).override_failure_message("%s %s" % [crop, name]).is_less(0.005)

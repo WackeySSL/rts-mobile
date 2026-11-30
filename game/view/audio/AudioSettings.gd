@@ -6,11 +6,14 @@ extends Resource
 ## wants another value calls `duplicate()` first.
 
 ## Volume steps per bus (ADR 0041 section 2): a step is an int from 0 to `steps`, step 0 mutes the
-## bus and `steps` is full volume. The player's Sound setting sets Sfx and Ui together.
+## bus and `steps` is full volume. The player's Sound setting sets Sfx and Ui together; Voices
+## sets Voice.
 @export var steps: int = 10
 @export var default_music_step: int = 7
 @export var default_sfx_step: int = 10
 @export var default_ui_step: int = 10
+## The unit voice lines' bus (ADR 0057 section 9), the Voices slider; the same default as Sound.
+@export var default_voice_step: int = 10
 
 ## The pool (section 3): made once at the autoload's `_ready`, never grown.
 @export var world_voices: int = 16
@@ -38,6 +41,8 @@ extends Resource
 ## import, the ids in `sting_ids` play once over a faded-out loop.
 @export var music_tracks: Dictionary[StringName, AudioStream] = {}
 @export var sting_ids: Array[StringName] = [&"victory", &"defeat"]
+## The in-match tracks of the Settings picker (plan row M4); null: a match plays `battle`.
+@export var match_catalog: MusicCatalog
 
 ## The Master fade in and out when a mute reason is added or cleared, and the level it fades to.
 @export var fade_ms: int = 150

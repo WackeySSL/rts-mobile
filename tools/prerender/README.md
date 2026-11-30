@@ -48,7 +48,8 @@ bash scripts/prerender.sh --kit --out /tmp/prerender-kit --publish res://assets/
 `--kit` bakes every `assets/art/models/terrain/<id>_detail.tres` (or the one `--model`) with
 `bake_kit.gd`, one PNG per part, named `<id>_<part>.png`; `--sheet` is refused (exit 2), as is a
 flag with no value, an `--out` that resolves to `/` or to the project dir or above it, or a terrain
-dir with no model, and a piece that cannot be saved fails the run (exit 1, no `bake_info.json`). There is no sheet: a piece is framed on
+dir with no model, and a piece that cannot be saved fails the run (exit 1, no `bake_info.json`).
+There is no sheet: a piece is framed on
 its 128 x 64 ground diamond (`quad` parts are flat, sideless faces; the ground carries strips 0.02 tile
 wide just outside each edge, each 0.02 longer than the edge at both ends, so four tiles meeting at a
 vertex leave no pinhole). A ground piece is baked on a canvas with `GROUND_HEADROOM` (36) rows above the diamond and cut to the diamond; one

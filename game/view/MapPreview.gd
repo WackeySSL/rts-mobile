@@ -8,6 +8,9 @@ extends RefCounted
 ## `game/sim` state. Marks differ in shape as well as colour (touch-ui-rules: never colour alone):
 ## player 1 is a square, every other player a plus, both with a one-cell ink outline.
 ## One picture is built per scenario file and kept (`texture_for`), so switching maps is instant.
+## A generated map (ADR 0055 section 13, P695b) is drawn from the map `GeneratedMatch` makes for its
+## spec, kept per map code and template (`texture_for_spec`): the same code again costs nothing.
+## A spec that is refused or makes no map shows the template's own picture.
 ## It lives in game/view beside `MinimapImage`: it draws a picture of the map, whose colours are
 ## the map's and the teams' (not the menu theme's), so `game/ui`'s theme-only rule does not apply.
 
@@ -17,8 +20,13 @@ const OUTLINE: int = 1  ## Cells of ink round a mark.
 const INK: Color = Color("0B0D10")
 const FIRST_PLAYER: int = 1
 
+## The generated pictures kept at most (the oldest goes first): each "New map" is a new code.
+const SPEC_KEPT_MAX: int = 12
+
 static var _images: Dictionary[String, Image] = {}
 static var _textures: Dictionary[String, ImageTexture] = {}
+## Keys of the generated pictures in `_textures`, oldest first.
+static var _spec_keys: Array[String] = []
 
 
 ## The kept image of the scenario file at `path` (built on first ask), null when the file has no
@@ -45,10 +53,40 @@ static func texture_for(path: String) -> ImageTexture:
 	return _textures[path]
 
 
+## The kept texture of the map `spec` makes in the template at `path` (the side pairing sets the
+## team colours), built on first ask. Null for a null spec or a template with no map; the
+## template's own picture (`texture_for`) when the spec cannot be written as a code, is refused or
+## makes no map.
+static func texture_for_spec(path: String, spec: MapSpec) -> ImageTexture:
+	var code: String = MapCode.encode(spec) if spec != null else ""
+	if code.is_empty():
+		return texture_for(path)
+	var key: String = "%s@%s" % [code, path]
+	if not _textures.has(key):
+		var image: Image = _spec_image(path, spec)
+		if image == null:
+			return texture_for(path)
+		while _spec_keys.size() >= SPEC_KEPT_MAX:
+			var oldest: String = _spec_keys.pop_front()
+			_textures.erase(oldest)
+		_spec_keys.append(key)
+		_textures[key] = ImageTexture.create_from_image(image)
+	return _textures[key]
+
+
 ## Drops the kept pictures (tests).
 static func forget() -> void:
 	_images.clear()
 	_textures.clear()
+	_spec_keys.clear()
+
+
+static func _spec_image(path: String, spec: MapSpec) -> Image:
+	if not ResourceLoader.exists(path):
+		return null
+	var template: ScenarioDef = load(path) as ScenarioDef
+	var played: ScenarioDef = GeneratedMatch.scenario_for(template, spec)
+	return build(played) if played != null else null
 
 
 ## The picture of `scenario`: PX_PER_CELL texels per cell, null for a scenario with no map rows or

@@ -186,6 +186,11 @@ view (the ghost's tint, ADR 0019) alike, so both judge by the same code:
 - Its cost is bounded: at most 9 footprint cells, `max_rows` rows and `building_cap` buildings per
   call. The sim calls it once per `PLACE`; it is never in a per-tick loop.
 
+Note (2026-11-29, P810, ADR 0060 §6; the text above stays as accepted): no footprint may cover any
+building's turned exit or dock tile, whoever owns either building. Placement answers OCCUPIED (no
+new reason or glyph). This also ends the old livelock where a building on a dock tile left a
+tanker unable to unload. Row P795.
+
 ### 3. World v2: new state, each array in exactly one list
 Declared at once by one PR (P70), sized at `prepare()` and set to its start values there, so
 later rows fill rules without moving any arena hash again (§7):
@@ -301,6 +306,11 @@ The `ghosts` section of the state hash holds no record (only its counts) at ever
 checkpoint of both arenas, so no golden hash exercises a `LastSeen` record yet. A later scenario row
 may let a side see or lose an enemy building and re-pin under exception 3; P93b re-measures the
 bound.
+
+Note (2026-11-29, P810, ADR 0061 §1 and §4; the text above stays as accepted): the ore terrain
+stays one terrain, but each cell has a kind, oil or lithium brine, derived at load from a chequer
+`(col + row) % 2` (not hashed, like a building's facing). A mirror match makes every cell the shared
+kind. Rows P811 and P812.
 
 ### 6. The snapshot
 P70 lists every new `ROW_ARRAYS`, `TYPE_ARRAYS` and `MAP_ARRAYS` name in `MatchSnapshot.NOT_COPIED`

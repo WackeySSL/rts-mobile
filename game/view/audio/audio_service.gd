@@ -1,5 +1,6 @@
-# AudioService autoload (ADR 0041). Owns the buses' volume steps, the mute reasons and the voice
-# pool. Presentation only: nothing in game/sim knows it exists. No class_name (an autoload script
+# AudioService autoload (ADR 0041). Owns the buses' volume steps, the mute reasons, the voice
+# pool and `lines`, the player of the unit voice lines on Voice (ADR 0057 section 9).
+# Presentation only: nothing in game/sim knows it exists. No class_name (an autoload script
 # declares none, tests/project/test_autoloads.gd).
 extends Node
 
@@ -11,6 +12,7 @@ const BUS_MASTER: StringName = &"Master"
 const BUS_MUSIC: StringName = &"Music"
 const BUS_SFX: StringName = &"Sfx"
 const BUS_UI: StringName = &"Ui"
+const BUS_VOICE: StringName = &"Voice"
 ## The mute reasons of ADR 0041 section 5. Any other id works too; each is a set member.
 const REASON_BACKGROUND: StringName = &"background"
 const REASON_AD: StringName = &"ad"
@@ -21,6 +23,17 @@ var settings: AudioSettings
 ## Set it before the service enters the tree; tests use another name, so a real AdService is
 ## left alone.
 var ad_service_name: StringName = &"AdService"
+## The unit voice lines' player (`UnitVoices` plays through it), made at `_ready`.
+var lines: LinePlayer
+## How far a playing line holds Sfx under its step (`LinePlayer` sets and releases it).
+var sfx_duck_db: float = 0.0:
+	set(value):
+		sfx_duck_db = value
+		_apply_volume(BUS_SFX)
+
+## The in-match music (plan row M4): the playlist's OFF tracks (`set_off`), the shuffle and the
+## picker's PLAY. Made at `_ready`; `main_view` starts it with the first tick.
+var match_music: MatchMusic
 
 var _pool: VoicePool
 var _music: MusicDeck
@@ -41,9 +54,18 @@ func _ready() -> void:
 	_music.name = "MusicDeck"
 	add_child(_music)
 	_music.setup(settings, self)
+	match_music = MatchMusic.new()
+	match_music.name = "MatchMusic"
+	add_child(match_music)
+	match_music.setup(_music, settings.match_catalog)
+	lines = LinePlayer.new()
+	lines.name = "LinePlayer"
+	lines.service = self
+	add_child(lines)
 	set_step(BUS_MUSIC, settings.default_music_step)
 	set_step(BUS_SFX, settings.default_sfx_step)
 	set_step(BUS_UI, settings.default_ui_step)
+	set_step(BUS_VOICE, settings.default_voice_step)
 	# AdService is Phase 6's autoload; hook it now if it is already in the tree, else when it
 	# appears, so the autoload order does not matter.
 	var ads: Node = get_tree().root.get_node_or_null(NodePath(ad_service_name))
@@ -61,7 +83,7 @@ func _notification(what: int) -> void:
 			clear_mute_reason(REASON_BACKGROUND)
 
 
-## Sets the volume step of Music, Sfx or Ui (clamped to 0..steps); step 0 mutes that bus.
+## Sets the volume step of Music, Sfx, Ui or Voice (clamped to 0..steps); step 0 mutes that bus.
 func set_step(bus: StringName, step: int) -> void:
 	var index: int = AudioServer.get_bus_index(bus)
 	if index < 0 or bus == BUS_MASTER:
@@ -70,9 +92,10 @@ func set_step(bus: StringName, step: int) -> void:
 	_steps[bus] = clamped
 	if clamped == 0:
 		_pool.stop_voices(bus)
+		if bus == BUS_VOICE and lines != null:
+			lines.stop_line()
 	AudioServer.set_bus_mute(index, clamped == 0)
-	if clamped > 0:
-		AudioServer.set_bus_volume_db(index, linear_to_db(float(clamped) / settings.steps))
+	_apply_volume(bus)
 
 
 func get_step(bus: StringName) -> int:
@@ -83,6 +106,21 @@ func get_step(bus: StringName) -> int:
 func set_sound_step(step: int) -> void:
 	set_step(BUS_SFX, step)
 	set_step(BUS_UI, step)
+
+
+## The player's Voices setting: the unit voice lines (ADR 0057 section 9).
+func set_voice_step(step: int) -> void:
+	set_step(BUS_VOICE, step)
+
+
+## The bus volume for its step, Sfx minus the line duck.
+func _apply_volume(bus: StringName) -> void:
+	var index: int = AudioServer.get_bus_index(bus)
+	var step: int = _steps.get(bus, 0)
+	if index < 0 or step <= 0:
+		return
+	var duck: float = sfx_duck_db if bus == BUS_SFX else 0.0
+	AudioServer.set_bus_volume_db(index, linear_to_db(float(step) / settings.steps) - duck)
 
 
 ## Adds a reason to mute everything. Idempotent; the Master bus fades out unless the reason is
@@ -142,6 +180,7 @@ func play_ui(
 ## (`victory`, `defeat`) over the fading loop. The same track again is a no-op. Returns whether
 ## the request was taken.
 func play_music(id: StringName) -> bool:
+	match_music.halt()
 	return _music.play(id)
 
 
@@ -151,6 +190,7 @@ func duck_music() -> void:
 
 
 func stop_music() -> void:
+	match_music.halt()
 	_music.stop()
 
 
@@ -218,6 +258,7 @@ func _set_reason(reason: StringName, on: bool) -> void:
 		return
 	if muted and not was_muted:
 		_pool.stop_all()
+		lines.stop_line()
 	_fade_master(muted, not instant)
 	if muted != was_muted:
 		mute_changed.emit(muted)

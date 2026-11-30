@@ -405,6 +405,58 @@ and never writes the sim.
   neighbourhood inside the set that has an exact piece. The quality suite counts nearest-piece
   fallbacks and requires 0.
 
+Note (2026-11-29, P810, ADR 0061 §6; the text above stays as accepted): §7 sets no field rule;
+this note amends §12. Every field the generator makes has an even size, so the chequer splits it
+into equal oil and lithium halves; the presets' default field becomes 4 x 3 and `MapCheck` refuses
+unequal kinds. `MapGen.VERSION` goes to 8 (P694c, #799, took 6 and the rock pockets, #807, take 7). Row P815.
+
+### Implementation notes (P694, P694b, 2026-11-29)
+Features and validation of the generator (§12). One PR; woods and hamlets (P694b) are a separate
+commit on the same branch. `MapGen.VERSION` is 4.
+- **Output.** `MapGen.Result` gains `ground` (one terrain symbol per cell), `ore_kind` (1 oil,
+  2 gas), `starts`, `crossings`, `attempts`, `fallback` and `problems`. `MapCheck.map_of` builds
+  the `MapDef`. `Result.water` stays the landform water, without crossings.
+- **Entry.** `generate(spec, preset, rng, terrain = null, rules = null)`. With a terrain set it
+  makes the features, checks them and re-rolls. Without one it stops at the landforms, as in P693.
+- **Starts.** Each start is `start_inset` (3) tiles in from its corner on the anti-diagonal, and
+  the two are partners. The buildable square is 5 x 5 (`build_reach` 2): low, buildable, and no
+  ramp within the ramp clearance. The 3 x 3 Headquarters fits inside it.
+- **Ore.** Fields are 3 x 3 blocks with one free tile all round (so none is in ring 1), placed in
+  mirrored pairs, never on the axis. A safe field is within 260 of its own start by ground
+  distance and nearer it than the other start; a contested one is out to 520. The distance is the
+  tracked class's, the same walk as `ReliefFacts`, from the field's nearest tile. Oil or gas is
+  drawn per pair. Only the safe count is a hard check; contested fields are best effort.
+- **Crossings.** A bridge (`=`) or a ford (sand) is `bridge_width` rows of river turned into deck,
+  from the dry cell before the first wet one to the dry cell after the last, on low ground only.
+  The mirror is written with it (a column under the transpose). Twelve row draws each, `crossing_gap`
+  apart. Only `map_2` asks for crossings (2 bridges, 1 ford). Lakes get none, and there is no
+  gorge stretch.
+- **Woods and hamlets.** Three woods squares (scrub) and two hamlets of 2 to 5 houses, on clear low
+  grass, away from the start squares and the ore margins. Hamlets are not tied to crossings.
+- **Roads: none.** The terrain set has no road symbol (ADR 0053 question 4: decoration).
+- **`MapCheck` order.** Grids symmetric, starts reach each other (foot and tracked), pockets, ore
+  balance, build space, then `MapDef.validate` (relief rules, ring 1).
+- **Pockets.** A passable low cell no start reaches becomes rock, with its mirror. It fails the map
+  if it holds ore or a start. A raised pocket (the inside of a plateau its cliffs cut off) stays,
+  because rock cannot go on high ground and nothing is placed there.
+- **Ore balance.** Every field reachable, the sorted nearest-tile distances of both seats equal,
+  and at least `ore_safe` fields within the safe distance of each seat. Symmetry makes it true;
+  the check proves it.
+- **Re-roll and fallback.** Attempts share one budget. After `attempts_max` (10), or when the budget
+  runs out, the fallback is flat dry ground with starts, ore, woods and hamlets, on a budget of its
+  own. `attempts` and `fallback` are in the result. (B8, 2026-11-29: until then a budget-out
+  returned no map; Highlands 64 at seed 6 spent 2,999,032 visits. It now builds the fallback,
+  `attempts` counts the attempts made before it, and `MapGen.VERSION` is 5. The budget's value is
+  unchanged: question O-Q2.)
+- **Failure rates.** Measured on 120 maps (3 types x both symmetries x 48 and 64 x 10 seeds) on the
+  landforms of P693c: 46 passed on the first attempt (38 %), 2 used the fallback (1.7 %), none
+  failed, 2.7 attempts on average. The worst case was 2.68 M cell visits against the 3 M budget, so
+  there is little headroom left. Starts falling apart is the common failure (raised corners,
+  ridges and plateaus wall them off); it is landform tuning, not a feature fix.
+- **Pins moved.** The digest, `PINNED_VERSION` 4 and the visit pins (56 x 56, seed 42) moved with the
+  merge of P693c's landforms.
+- **Left to P695 and P696.** The setup, map code and runner wiring (P695); the kit-fallback count (P696).
+
 ### 13. Fixed maps, the catalog, trophies and stats
 - **Stay fixed:** `tutorial_basics`, `tutorial_drills`, `controls_test`, `perf_arena`,
   `perf_bases`, the showcase map (a developer route; the first mission maps may start from it),
@@ -649,6 +701,74 @@ maps, every golden, hash and `defs_hash` are unchanged.
 - **`World.map_symmetry` is not hashed** but now steers the scan, the ring walk and the kernel:
   every world loader (the generator, P695's map code) must carry it.
 
+### Implementation notes (P695a, 2026-11-29)
+The generated skirmish's core and sim half; the menus, `MatchSetup.map_spec` and the preview are
+P695b.
+- **`MapCode`** (`game/core/`): `H56-0000-0334Y`-shaped codes: the type letter (K `kestrel_flats`,
+  H `map_2`, C `map_3`) and the size, the seed in 7 Crockford symbols (0 to 2^31 - 1), the generator
+  version (one symbol, 0 to 31) and a check symbol (weighted sum mod 32, so one wrong symbol is
+  caught), grouped 3-4-5. `decode` gives null for a bad shape, check, letter, size (the type's
+  preset sizes) or a seed over the cap; a code of another version parses and `MapGen.problems`
+  refuses it.
+- **`GeneratedMatch`** (`game/core/`): `scenario_for(template, spec)` runs the generator with
+  `DetRng.create(map_seed, STREAM_MAPGEN)` and returns a duplicate of the template with the map, its
+  size, the spawns and the camera moved; the cached template is never touched. Owner 1 stands on
+  `starts[0]`, owner 2 on `starts[1]`. A building spawn (the Headquarters) is centred on its start;
+  any other spawn is moved to the row of the start's 5 x 5 buildable square farthest from the map's
+  middle, from the square's left edge, so it is on checked ground and off the 3 x 3 Headquarters.
+  The fixed template's offsets are not kept: they ran off the map on a start 3 tiles from a corner.
+  A unit block of more than one row, or wider than the square, is refused (none is).
+  `world_for(replay)` rebuilds a world from a replay (fixed or generated).
+- **`MatchRunner.map_spec`** (null = the fixed scenario, unchanged): `start()` generates before
+  `World.from_scenario`; `played_scenario` is the copy the world was made from. A spec that is
+  refused leaves the old match whole.
+- **`Replay.FORMAT` 4** holds `map_version`, `map_seed`, `map_type`, `map_size`, `map_players` and
+  `map_symmetry` beside the scenario path (the template's). A fixed map stores an empty spec.
+  `from_bytes` refuses format 3, a half-empty spec and out-of-range fields; another generator
+  version is not malformed. `Replay.play` returns `PLAY_DEFS_DIFFER` for a world whose
+  `map_symmetry` is not the recorded one, which closes the T108 gap (the symmetry is not hashed).
+- **Resume** carries the spec through the replay in the file, not `MatchSetup` (its version and
+  dictionary are P695b's). The Restorer sets `runner.map_spec` from `data.replay.map_spec`, refuses a
+  spec of another version before anything starts, and refuses a world whose symmetry is not the
+  recorded one. P695b may add `MatchSetup.map_spec` and then check it against the replay's.
+
+### Implementation notes (P695b, 2026-11-29)
+The menu and setup half of the generated skirmish.
+- **`MatchSetup` VERSION 3** has `map_spec` (null: a fixed map). `to_dict` writes `map_spec` as `{version,
+  seed, type, size, players}`, empty for none. `from_dict` reads 1, 2 and 3: 1 and 2 have no key (no
+  spec); 3 requires it, empty or well formed. Validated in `from_dict`: every field present, seed
+  0 to 2^31 - 1, size and players in `Replay`'s ranges, type a plain name with a preset
+  (`GeneratedMatch.preset_of`). Not validated there: the generator version and the size against the
+  preset, as in `Replay`; the start (`MapSelect`) and the restore (`Restorer`) refuse them through
+  `GeneratedMatch.problems`, so a stale file reads as another build's file, not as garbage.
+  `apply` sets `runner.map_spec`.
+- **Restart** goes through `from_dict(to_dict())`, so the spec is kept and only the match seed is drawn
+  again: the same map is played again with fresh in-match randomness (question 12).
+- **Resume cross-check.** `ResumeStore` drops a file whose setup spec and replay spec differ, and
+  `Restorer.begin` refuses it (ERR_FILE_CORRUPT) before anything starts (`GeneratedMatch.same_spec`).
+  The symmetry check of P695a stays.
+- **Catalog.** The id of each entry is its landscape type; the scenario of a pairing is the template.
+  The spec is `GeneratedMatch.default_spec(id, map_seed)`: this app's generator version and the
+  preset's middle size (`sizes[sizes.size() / 2]`, 56). `MapSelect` draws one map seed when it opens
+  (the flow's `seed_source`, so outside the sim) and uses it for the preview and for START. The ids,
+  so `WIN_GRID`, `CareerStats.wins_grid`, the rank unlocks and the summary's `map_id`, are unchanged;
+  a test pins them.
+- **Dormant until P698 (lead, 2026-11-29; Michael, O-Q1 A).** The catalog switch is behind one
+  flag, `GeneratedMatch.skirmish_enabled`, off by default: with it off `MapSelect` draws no map seed,
+  shows today's preview and starts the fixed Kestrel, Heron and Curlew scenarios exactly as before
+  (a test pins it). Players see nothing new: the catalog titles, the trophy hints and the help text
+  are unchanged, because relief is not drawn yet (`walls_enabled` off), the AI is not tuned for
+  generated maps (P697) and the natural outlines (P694c) are not in. **P698 flips the flag** after
+  Michael's phone check, and renames the titles to question 9 A's landscape names ("Open Plains",
+  "River Valley", "Highlands"), the trophy hints ("landscapes") and the help text. No dev-menu toggle:
+  a 15th dev button (grid or level row) breaks the dev menu's no-scroll rule at web_phone_portrait
+  (`test_dev_menu_layout`, about 10 dp of room left), so trying a generated skirmish on the preview
+  needs another route (lead's call).
+- **Preview.** `MapPreview.texture_for_spec(path, spec)` draws the generated map, kept per map code and
+  template (the side sets the team colours), at most 12 kept; a refused spec shows the template's
+  picture. The code label, the size choice and "New map" are left to P698 (the preview slot has no
+  label spot).
+
 ### Implementation notes (P682, 2026-11-29)
 Settled while building the sight rule; §4 stands, these make it exact.
 - **Where the facts live.** `FogGrid` has no map, so it keeps its own copy of the facts the stamp
@@ -729,6 +849,41 @@ Ramps drawn in the sorted world (§8, the amendment's R5 and R6); `RampKit` hold
   sizes is pinned separately.
 - **Sandbox:** `walls_sandbox` is 32x38: plateau A a 3-wide ramp climbing N, B a 3-across ramp
   climbing W, C an 8-wide climbing S and a 2-wide climbing E, D corners n, e, w and s.
+
+### Implementation notes (P689b, 2026-11-29)
+Props in the view (sections 7, 9 and 10); `PropKit` holds the piece rules, pure and hashed.
+- **Trees:** a woods (`scrub`) cell has 1 to 3 trees (`scrub/tree/<n>`), each at a hashed offset of
+  at most 0.3 tile per axis (`TREE_SPREAD`); a tree of an edge cell that leans toward a neighbour
+  that is not woods leans up to 0.25 tile further (`TREE_SPILL`), so a wood's edge is ragged. Drawn
+  back to front. The ADR's "some cells undergrowth only" is left out: every woods cell has a tree.
+- **Houses:** one hashed `house/ruin/<n>` per house cell, at its centre. A house cell's ground is
+  grass's (base and blends, flat and lifted), and its neighbours read it as grass
+  (`PropKit.ground_of`).
+- **Sorted props** are sprites of the relief band in `WallLayer`'s row nodes, after the cell's own
+  pieces, origin (w / 2, h - 40) (`WallKit.PROP_FOOT`). A low woods or house cell is `DRAWN_PROP`
+  5: props only, not solid for the faces and rims, and outside the raised mask (A7: a prop hides no
+  unit). On a `HIGH` or `CLIFF` cell they stand 32 px up; a ramp cell has none (no tree on a slope).
+  The three fog states as every relief piece. `prop_count()` counts them.
+- **Gap:** the props draw only where `walls_enabled` is on (the band is loaded only then), so the
+  main scene shows no trees or houses until P691 turns it on; bridges draw everywhere, but no
+  shipped map has a bridge cell yet. So the `terrain-props` help entry ("Woods, houses and
+  bridges") waits for P691 (or the first map with a bridge), and players read only about what they
+  can see (lead, 2026-11-29).
+- **Bridges:** `GroundLayer` has two more kit layers, `Pier` under `Deck`, over `Edge`, on every map
+  (empty without a bridge). A bridge cell's ground is water's and its water neighbours read it as
+  water, so no shore turns toward the deck. A bridge is a 4-connected run of bridge cells; its axis
+  is the one whose sides meet more water outside it (`ne_sw` on a tie); a cell on a side takes that
+  side's rail and, with water beyond, that side's pier (no end pieces). A 1-wide run takes the first
+  side's rail only. One variant per whole bridge by the hash of its first cell (lowest index): bare
+  mask wood, `_1` stone; a missing `_1` key takes the bare one. Write bound: each bridge cell's deck
+  and pier once per match, then only when a changed cell is a bridge or next to one.
+- **Band:** `WALL_BAND_ROWS_MAX` is 768. The standard band packs tallest first in **608 rows** for
+  the 88 relief pieces and **764 rows** with the 10 props, lit and dim; with the cross-faction page's 2,756 frame rows that
+  is 3,520 of 3,584 at scale 1.0 (`test_props.gd` pins both). The band includes the plateau
+  terrains' base and blend pieces (drawn lifted), so P689a's 628, which counted only the wall-kind
+  pieces, undercounts it.
+  **So P688c's corner pieces do not fit:** 4 rows are left, and the 16 corner keys need a trim,
+  a smaller prop set or a new page lever before they land.
 
 ### Implementation notes (P687, 2026-11-29)
 Objects on relief in the view (§9). On a map without relief every lift is 0 and every view suite is
@@ -1204,23 +1359,19 @@ now); part `outer` (O), `inner` (I) and the two side cells named by the arm they
   Trimmed heights: 66 (the s, w and e outer and side cells that rise least), 84 to 98 (most corner
   cells), 126 (high and whole se and sw cheeks) and 130 (north-climbing high and whole, `n_inner`).
   The look is the same: the trimmed PNGs are the untrimmed ones with the empty top rows cut (pixel diff 0).
-- **Band measurement** (`WallLayer.load_pieces`, packed tallest-first, rows; the props are the 6 trees and
-  4 house ruins of P689a):
+- **Band measurement** (after the merge with P742's lit-only band and B9's skyline packer;
+  `WallLayer.load_pieces`, `IsoAtlas.wall_band`, rows; the props are the 6 trees and 4 house ruins of P689a):
 
   | Pieces | Rows |
   | --- | --- |
-  | walls, crests (no ramps) | 468 |
-  | + 22 straight ramps | 608 |
-  | + 16 corners, untrimmed | 716 |
-  | + 16 corners, trimmed | 710 |
-  | + 22 straight and 16 corners, trimmed | 687 |
-  | with props: no ramps / straight / straight + corners untrimmed | 624 / 764 / 872 |
-  | with props: straight and corners trimmed (n, e, w: 12 keys) | **826** |
+  | walls, crests (no ramps, no props) | 208 |
+  | + 22 straight ramps | 288 |
+  | + 12 corners (n, e, w), no props | 330 |
+  | + props, no corners | 362 |
+  | + 22 straight, 12 corners and the props (110 images) | **402** |
 
-- **Cap 828.** `IsoAtlas.WALL_BAND_ROWS_MAX` is 828: the page is 3584 rows and the frames use 2756 (pinned),
-  so 2756 + 828 = 3584 and `test_wall_atlas.gd` pins the fit. The relief with the props is 826 rows (relief alone 687), so
-  **only 2 rows of headroom remain**. The next band piece needs a fallback: a corner arm reusing the straight
-  piece, props at 0.75 scale, or the 3840-row page exception. That choice goes to Michael.
+- **Cap 640, unchanged.** `IsoAtlas.WALL_BAND_ROWS_MAX` stays at main's 640 (P742); the corner ramps raise
+  no cap. The band is 402 rows, 238 under it. The 34 ramp pieces alone are 134 rows (22 straight 134, 12 corner 134).
 - Round 2 (Michael's look check): the track is darker (value 0.34 against 0.60 for the grass of both levels),
   the cheeks and the top lip are the slope's earth colour, and the corners n, e and w are baked (12 corner keys).
 - **The back corner s and the away-facing ramps are not shipped.** The s keys are not in the kit; P686b's
@@ -1304,3 +1455,120 @@ Each had options; A was recommended. Answers from Michael, 2026-11-29, through t
   lever). **Answer: B, all four now.** The kit has 16 corner pieces (R5), the presets'
   `ramp_corner_climbs` is 15 with the s corner as class 2 (R8), and P686b draws it (R6). The page
   holds it under the 768-row band cap that P689b sets for the props.
+
+## Amendment (2026-11-29, P694c): natural outlines
+Michael approved P656g's edge pieces (rock edges with rounded corners and uneven sides, shores
+coloured by the neighbouring terrain) on the condition that the map layout uses them properly.
+The generator's 3 x 3 opening and closing, square raised corners, the diagonal river band and the
+leftover pocket rock still make straight and square outlines. The plan's amendment "natural
+outlines" has the measurements, the pass, the tests and the rows (P694c, P694d). Rule changes:
+
+- **§12's shape rules gain O1-O6**, measured on the cell grid for water, rock and raised ground:
+  straight runs of at most 5 edges, staircases of at most 6 cells, square turns at most 100 per
+  mille, at most 1 square turn on a blob of 12 cells or more, at least 300 turns per 1000 outline
+  edges, and every water, rock and raised cell in one of **37 exact neighbourhood patterns**.
+  Edges at ramp frames and crossings are exempt. The numbers live in `data/mapgen/outline.tres`
+  (`MapOutlineDef`), which the presets reference; no number is a literal in code.
+- **§12's "the shape rules keep every neighbourhood inside the set that has an exact piece" is made
+  exact:** the 37 patterns are base, 4 inner, 16 side and 16 outer neighbourhoods (the kit's 13
+  keys); the other 219 count as kit fallbacks in P696 even where `TerrainKit` substitutes a key.
+- **The outline pass** (`MapOutline`, after the ramps, frames kept) uses no new `DetRandom` draw
+  (it reads the symmetric noise field), visits the canonical half only, never disconnects low
+  ground and never splits a plateau top. O1, O2 and O6 hold by construction, O3-O5 by the preset
+  numbers, proven by the quality suite; what the pass cannot fix is counted as a miss and never
+  refuses a map. `MapGen.VERSION` 5.
+- **Raised corners** (P693b's note: "a `corner_raise` square") become a noise-wobbled quarter disc
+  (`corner_wobble`, preset data).
+- **Pockets** (P694's note: "a passable low cell no start reaches becomes rock"): a filled cell
+  outside the 37 patterns becomes water when it touches water; a pocket enclosed by cliffs alone
+  stays rock.
+- **Budget:** the pass costs at most 2 x (size^2 + 3 x `cells_max`) visits an attempt (15,392 at
+  64 x 64); `visit_budget` stays 3 M. When the budget runs out, the generator builds the fallback
+  recipe, as P694's note already says; the code is fixed to match (a B row before P694c), because
+  today it returns no map (Highlands 64, seed 6).
+- **Hand maps:** the tutorial maps are reshaped to the rules (P694d, exception 30). Kestrel Flats,
+  Heron Fords and Curlew Crags stay as they are and leave the catalog in P698 (§13): Michael
+  answered O-Q1 A on 2026-11-29. The perf maps, `walls_sandbox` and `controls_test` stay fixtures.
+- No Command, no sim state, no kernel and no World golden change in P694c.
+
+### Implementation notes (P694c, 2026-11-29)
+`MapGen.VERSION` is 6 (B8 took 5). `MapOutline` is `game/sim/mapgen/MapOutline.gd`; its numbers are
+`data/mapgen/outline.tres` (`MapOutlineDef`), referenced by the three presets. No `DetRandom` draw,
+no World golden.
+
+- **"0 misses" is not met.** On the 114-map quality grid (P694's 54 maps and 20 seeds per type at
+  64) 22 maps have a water defect, 61 a raised-ground defect and 95 a rock defect left as a counted
+  miss (`Result.outline_misses`). The water and raised defects are mostly a river beside a plateau
+  (neither a notch nor a bump fits between them) and ridge strips two cells wide. Closing them needs
+  a landform rule (the bank line or the placement), not more search in the pass. A defect is never
+  silent: the suite checks that a broken O1, O2 or O6 rule on water or raised ground comes with a
+  miss.
+- **Ratchets, exact.** The suite pins the measured counts per class and fails if one goes up:
+  maps with a defect (water 22, raised 61, rock 95), rock cells outside the 37 patterns (1,150, both
+  halves), O4 blobs (water 55, raised 161, rock 65), O5 blobs (water 4, raised 34, rock 3). O3 holds
+  under 100 per mille in every class (water 33, raised 44, rock 64).
+- **Four raised-ground guards beyond the plan** (a fill creates no plateau top; no HIGH/LOW corner
+  pinch; a cut keeps the tops of its plateau joined, checked on the ring two cells off; a cut
+  touches low ground). Without them MapRelief rejected a third of the attempts (no ramp for a new
+  top, corner touches): 480 attempts on the grid against 302 with the pass off; with them 282.
+- **Staircase break.** The plan's 2 x 2 notch or bump leaves cells outside the 37 patterns. A bump
+  adds the two cells the middle cell's open edges face (the diagonal between them stays a dent); a
+  notch removes the middle cell and the next one. A staircase is split at its middle and each part
+  again (shifts 0, +-1, +-2). **Corner rounding** falls back to depth 1 where `round` does not fit
+  (a blob three cells wide).
+- **Cost bound as built.** Per class: the grid once, `passes` sweeps, the repair queue and a final
+  audit sweep, each of at most `cells_max` list cells: 2 x (size^2 + (`passes` + 2) x `cells_max`)
+  = 17,792 at 64 x 64. The charge counts one visit per queued cell; each reads up to about 100 cells
+  (windows, rings), a constant factor not charged. The pocket repair charges the grid once and the
+  canonical rock cells per sweep (at most 8). Highlands 64 seed 6 needs 7 attempts and 2,465,346
+  visits, so it no longer runs out of the 3 M budget; the budget-out test cuts the budget to 1 M.
+- **Pocket rule as built.** After the pocket fill, a rock cell outside the 37 patterns becomes water
+  when a 4-neighbour is water and the water round it stays in the patterns, on no run over
+  `run_max` and on no staircase over `stair_max`; sweeps repeat until none changes (at most 8). One
+  that cannot stays rock and is counted as a miss. A preset without an outline skips the pass and
+  the repair. Most of the 1,150 rock cells outside the 37 patterns (95 of 114 grid maps) are pockets
+  enclosed by woods, houses or cliffs with no water neighbour. Turning such a cell back into its
+  original ground would give 0, but it is rejected (lead, 2026-11-29): it leaves walkable ground no
+  start reaches, where a building could stand that ground units cannot reach and the AI or pathing
+  could pick. P696 counts these cells as fallbacks.
+- **Follow-up row (lead, 2026-11-29): rock pockets to exact shapes.** Grow each pocket to a blob
+  inside the 37 patterns, under the same connectivity guard, as a design job of its own. P698 does
+  not turn generated skirmishes on until that row lands, or until Michael accepts the fallbacks at
+  his phone check.
+
+### Rock pockets (follow-up b, 2026-11-29)
+Rock growth: each rock cell the water rule leaves outside the 37 patterns grows into a blob inside
+them. `MapGen.VERSION` 7. Built as designed, with the numbers below.
+
+- **Where rock may grow.** Only over low, dry, plain grass or woods. Never over houses, ore, a
+  bridge or ford, a ramp cell, a ramp frame cell or a cell beside one, or any cell within
+  `grow_clear` (2) of a start or an ore cell (keeps the build square and ore's ring 1 clear). Woods
+  may be covered (the lead, 2026-11-29: scatter, a rock outcrop in a copse reads fine) up to
+  `grow_woods_permille_max` (100) of a map's woods: without the cap one grid map lost 4 of its 6
+  woods, with it no map loses more than 10 per cent. Rock never grows onto raised ground.
+- **Shape and order.** A 4 x 4 square without its corners (12 cells, no square turn), else a 2 x 2
+  block (its corners are square turns). For each bad rock cell, in ascending index over the
+  canonical half, each anchor of the round shape and then of the square is tried in order; the
+  first blob that is legal and leaves fewer rock cells outside the patterns in its windows is taken,
+  every cell written with its partner. No `DetRandom` draw. Water still wins where it can (the
+  P694c water rule runs first).
+- **The guard.** Covering a cell keeps its walkable 4-neighbours one piece in its ring, on both the
+  foot and the tracked walk grids of `MapCheck`, which are kept up to date; nothing is ever made
+  walkable. `MapCheck` measures the ore distances again after the growth.
+- **Stop rule.** Sweeps stop when one changes nothing, after `grow_sweeps` (4), or at
+  `grow_cells_max` (400) cells added per map. A cell still outside the 37 stays rock and is a miss.
+- **Cost bound, charged before the work.** The grid once, then per sweep 16 anchor tries per listed
+  cell (the list grows by the cells added), at most `grow_sweeps` x 16 x (canonical rock cells +
+  added); each try reads a few dozen cells (a constant factor, as for the pass).
+- **Measured on the 114-map grid** (P694c to this row): rock cells outside the 37 1,150 to 871, maps
+  with a rock defect 95 to 88, rock O4 65 to 72, rock O3 64 to 109 per mille (the 2 x 2 blocks'
+  corners are square turns, so rock O3 is pinned apart from the plan's 100), O5 3 to 3; water and
+  raised unchanged; 282 attempts, no fallback; 345 cells grown, 277 of them woods. Without the
+  woods cap: 534 cells outside, 71 maps, 960 grown, 752 woods. What is left is mostly rock beside a
+  ramp frame or in a pocket whose room is woods past the cap; a landform or placement rule would
+  close it, not a larger cap.
+- **Rock O3 over the plan's 100 (the lead, 2026-11-29, option A).** Rock O3 is pinned at 109 per
+  mille as its own constant because of the 2 x 2 blocks' square corners; round blobs only would
+  keep it near 65 but fix only 111 cells (1,039 left on 94 maps). A possible later polish: round
+  the grown 2 x 2 blocks with P694c's corner pass (option C). The 10 % woods cap stays.
+- Look approved by Michael 2026-11-29 (relayed by the lead; the 3-map proof sheet on claude/rock-pockets-proof).

@@ -10,6 +10,8 @@ extends Node2D
 @export var map_view: MapView
 @export var camera: RtsCamera
 @export var ui_sounds: UiSounds
+## The unit voice lines (ADR 0057): it gets the local player, and UiSounds asks it before a chirp.
+@export var unit_voices: UnitVoices
 @export var attack_cues: AttackCues
 @export var build_button: BuildButton
 @export var economy_pill: EconomyPill
@@ -26,6 +28,9 @@ func _ready() -> void:
 		IsoProjection.cell_centre_px(scenario.camera_start_tile.x, scenario.camera_start_tile.y)
 	)
 	ui_sounds.local_player = scenario.local_player
+	if unit_voices != null:
+		unit_voices.local_player = scenario.local_player
+		ui_sounds.unit_voices = unit_voices
 	ui_sounds.connect_attack_cues(attack_cues)
 	if runner.snapshot != null and runner.snapshot.tick > 0:
 		_on_first_tick(runner.snapshot.tick)  # A restored match enters paused at its stored tick.
@@ -36,8 +41,11 @@ func _ready() -> void:
 	TutorialHost.attach(self)  # Only a lesson's match gets a director (P544).
 
 
-## The battle music starts with the first published tick (ADR 0041 section 5), once.
+## The match music starts with the first published tick (ADR 0041 section 5), once.
 func _on_first_tick(_tick: int) -> void:
 	audio = audio if audio != null else get_node_or_null("/root/AudioService")
-	if audio != null:
+	var music: MatchMusic = audio.get(&"match_music") as MatchMusic if audio != null else null
+	if music != null:
+		music.start()  # The player's pick or the shuffle (plan row M4).
+	elif audio != null:
 		audio.call(&"play_music", &"battle")

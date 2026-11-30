@@ -6,14 +6,10 @@ extends GdUnitTestSuite
 
 const Contract: GDScript = preload("res://tests/art/relief_contract.gd")
 const KIT: String = "res://assets/art/terrain/kit.tres"
-const SHADE: int = 140
 const BIGGEST_PEBBLE_PATCH: int = 60  ## Texels; a wheel track is several hundred.
 const RAMP_BELOW_GRASS: float = 0.15  ## the mean value of a ramp piece under the grass's, at least.
 const RAMP_BELOW_TOPS: float = 0.08  ## and under sand and scrub's.
-const KIT_ORDER_ROWS: int = 650
-const TALLEST_FIRST_ROWS: int = 551
-const PROPS_ROWS: int = 156  ## P689a, planned: 472 to 628 rows.
-const BAND_WITH_PROPS_MAX: int = 768  ## P689b: the relief band with the props.
+const BAND_ROWS_MAX: int = 640  ## ADR 0055 section 9: the relief band, walls included.
 const FOAM: PackedStringArray = ["side_ne", "side_nw", "outer_n", "inner_n"]
 const RIM: PackedStringArray = ["ne", "nw", "n", "inner_n"]
 const SPAN_LIFT: Dictionary[String, Vector2] = {
@@ -278,12 +274,8 @@ func test_the_foam_foot_lies_towards_its_cliff() -> void:
 
 
 ## The relief band on the sorted page: every wall-kind piece of the kit (the rock walls, the
-## crests, the ramps, the corner ramps), each lit and dim, packed by the atlas' own shelf layout.
-## `IsoAtlas.wall_band` packs tallest piece first (P686, ADR 0055 R5), which is the figure that
-## counts: with the props of P689a (about `PROPS_ROWS` more) it must stay within the 768 rows that
-## P689b allows. The kit's own order (walls, crests, ramps, corner pieces last) is pinned only so
-## that a change to it is seen; the atlas never packs in that order.
-func test_the_relief_band_packs_in_at_most_the_budget() -> void:
+## crests, the ramps), each lit only (P742), packed by the atlas' own band layout.
+func test_the_relief_band_packs_in_at_most_640_rows() -> void:
 	var kit: TerrainKitDef = _kit()
 	var pieces: Dictionary[StringName, Image] = {}
 	for key: StringName in kit.pieces:
@@ -291,16 +283,12 @@ func test_the_relief_band_packs_in_at_most_the_budget() -> void:
 		if parts[1] in Contract.WALL_KINDS:
 			pieces[key] = _image(StringName(parts[0]), StringName(parts[1]), parts[2])
 	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 22 + 12)
-	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces, SHADE)
-	assert_int(band.size()).is_equal(2 * pieces.size())  # lit and dim
-	var in_kit_order: Dictionary[StringName, Image] = {}
-	for key: StringName in pieces:
-		in_kit_order[StringName("lit:" + key)] = pieces[key]
-		in_kit_order[StringName("dim:" + key)] = pieces[key]
-	assert_int(IsoAtlas.band_rows(in_kit_order)).is_equal(KIT_ORDER_ROWS)
+	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces)
 	var rows: int = IsoAtlas.band_rows(band)
-	assert_int(rows).is_equal(TALLEST_FIRST_ROWS)
-	assert_int(rows + PROPS_ROWS).is_less_equal(BAND_WITH_PROPS_MAX)
+	# `wall_band` packs tallest first (P686, ADR 0055 amendment R5) and the band's skyline (B9)
+	# fills the room under the shorter pieces: lit only (P742), 264 rows with the 12 corner pieces.
+	assert_int(rows).is_between(1, BAND_ROWS_MAX)
+	assert_int(rows).is_equal(264)
 
 
 ## The mean colour of the opaque texels inside the diamond of `image` (a ground piece, or a wall

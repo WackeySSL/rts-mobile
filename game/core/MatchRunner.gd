@@ -157,6 +157,12 @@ var bonus_seat: int = 0
 ## Set by the Restorer (plan P515) on a runner it has started and played to the saved tick, off the
 ## tree: `_ready` then does not start a second match over it.
 var restored: bool = false
+## The generated map of the match (P695a): null plays `scenario` as it is; a spec makes the map
+## before the world (GeneratedMatch) and `scenario` is then the template. The replay records it.
+var map_spec: MapSpec = null
+## The scenario the world was made from: `scenario`, or its copy on the generated map (the camera
+## start and the spawns of that copy are the match's). Set by start().
+var played_scenario: ScenarioDef = null
 
 ## The World, `loop`, `replay` and `probe` belong to the worker while a job runs (ADR 0012
 ## section 1): read or swap them in SYNC mode, inside `ticked` or after wait_idle(). Each is a
@@ -279,6 +285,12 @@ func _ready() -> void:
 ## waited for and dropped first, and so is the AI batch the old match left pending (ADR 0038
 ## section 1); if that wait reaches its cap, start() logs it and returns with the old match.
 func start() -> void:
+	var played: ScenarioDef = scenario
+	if scenario != null and map_spec != null:
+		played = GeneratedMatch.scenario_for(scenario, map_spec)
+		if played == null:
+			push_error("MatchRunner: the map spec was refused or made no map")
+			return
 	var step: Vector2i = hand_off(_state, HandOffEvent.START)
 	if step.y & HandOffStep.WAIT and not _take_done(_start_cap_msec):
 		return
@@ -296,14 +308,17 @@ func start() -> void:
 		_mode = TickMode.SYNC
 	_job.controllers = _opponent_controllers()
 	_start_ai_thread()
-	_world = World.from_scenario(scenario, DetRng.create(match_seed, DetRandom.STREAM_SIM))
+	played_scenario = played
+	_world = World.from_scenario(played, DetRng.create(match_seed, DetRandom.STREAM_SIM))
 	var kernels: Object = null if sim_impl == SimImpl.GDSCRIPT else NativeKernels.create()
 	_use_impl(_world, kernels, OS.get_name())
 	_seat_income(_world)
 	WorldLoad.set_bonus_credits(_world, bonus_seat, bonus_credits)
 	var scenario_path: String = scenario.resource_path if scenario != null else ""
-	_loop = MatchLoop.create(scenario, scenario_path, match_seed, _world)
+	_loop = MatchLoop.create(played, scenario_path, match_seed, _world)
 	_replay = _loop.replay
+	if map_spec != null:
+		_replay.set_map(map_spec, _world.map_symmetry)
 	match_serial += 1
 	var first: MatchSnapshot = MatchSnapshot.new()
 	first.match_serial = match_serial

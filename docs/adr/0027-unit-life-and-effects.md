@@ -42,6 +42,11 @@ bake scale 1.0) is unchanged by the detail levels, because the canvases keep the
 KB). The fourth zoom level (2.0) is baked at today's scale and is soft past 1.5 by choice (ADR
 0050 §6). No accepted text changed.
 
+Status note (2026-11-29, P740, architect): an amendment to §4 is **proposed** at the end of this
+ADR ("Amendment (2026-11-29, P740)"): the 3584 rule per match class with the relief band in it, and
+the band baked lit only. Until it is accepted, §4 and its notes hold as written. No accepted text
+changed.
+
 ## Michael's answers (2026-11-02)
 1. **Now:** the life lanes run beside HUD v2; where the lead must choose, HUD and the Phase 3 gate
    rows go first.
@@ -118,6 +123,11 @@ KB). The fourth zoom level (2.0) is baked at today's scale and is soft past 1.5 
   y-sort key, the pick centre, the bar anchor) stays the projected sim position. Recoil, rock and idle
   shake move child sprites (`Hull`, `Turret`, `Head`) by an offset; poses change regions. Idle life
   never changes the facing the hull shows by more than its own frames, so nothing reads as an order.
+
+Note (2026-11-29, P810, ADR 0060 §10; the text above stays as accepted): a docked tanker's rig is
+drawn at its refinery's bay point, at most `dock_view_milli` (600) from its sim position, side-on,
+and blends back as it drives off. This is the one exception to "life never moves a rig's node".
+Row P800.
 
 ### 2. The life clock and variation
 - `LifeClock.ms(snap, alpha)` = `(snap.tick + alpha) x 1000 / Sim.TICK_RATE`, a view float. An
@@ -300,6 +310,8 @@ as accepted):
   3584 is the lead's and Michael's choice. Chosen the same day: the damage patches alone are baked
   at `IsoAtlas.DAMAGE_SCALE` (0.75) of the bake scale, ADR 0028 §3's second amendment; this
   amends the "before any bake scale drops" rule for those parts only.)
+  (Note of 2026-11-29, P728: mission-only sheets, the captives, are off this page unless a
+  mission's build names them; the budget and its pins count the skirmish page. See ADR 0056 §18.)
 
 ### 5. Walking without sliding feet
 - A squad shows `walk` while it moved in the last tick by at least half its type's step (the hull's
@@ -493,3 +505,113 @@ first moves those loops into `RigLife`.
 ## Questions for Michael (answered 2026-11-02)
 The six questions and their recommendations are in the plan's questions section; Michael took every
 recommendation (answers above).
+
+## Amendment (2026-11-29, P740): the budget per match class and a lit-only relief band
+Status: **proposed** (architect, branch `claude/atlas-budget-plan`, base `main` at de2a2026).
+Plan: `docs/plans/2026-11-29-atlas-budget.md` (rows P740-P745). This section changes no accepted
+line above. Once it is accepted, it wins where it differs from §4, ADR 0036 §15's P237 note, ADR
+0053 A5 and A6 (the dim copies) and ADR 0055 §9 (the band's cap and its `self_modulate` lever).
+The acceptance row writes their dated notes.
+
+**In short, for Michael:** the y-sorted page is nearly full on relief maps. Each relief piece is
+stored twice, once lit and once darkened for the fog. We keep one copy and darken it while it is
+drawn. The result looks the same, costs nothing per frame, still draws in one call, and frees
+about 340 of the page's rows. Tests then check every kind of match the game can start (flat
+skirmish, relief skirmish, each mission) instead of one sum. Your 3840 allowance stays unused.
+
+**Context (measured, plan's tables).**
+- The cross-faction frames take 2768 rows. The relief band takes 764 on `main` and 798 with
+  P688c's corner pieces, so the page is 3566 of 3584.
+- Lit only, the same band is 454 rows.
+- In a y-sorted parent, alternating `modulate` or `self_modulate` costs one draw call per switch
+  (150 of 150), as do two alternating textures. A colour on the draw command (a `_draw()` call or
+  a `RenderingServer` canvas item's rect) keeps one call.
+
+### A1. The rule is per match class
+The 3584 rows (7/8 of 4096) hold for the **whole** sorted page of every match the game can start:
+the frames of the sheets that match can show plus the relief band its map draws, for the
+cross-faction pair and both mirrors, at bake scale 1.0.
+- **Flat skirmish:** the sheets of the faction rosters, the neutral sheet and the select sheet.
+  No band.
+- **Relief skirmish:** the same frames, plus the band `WallLayer.load_pieces` builds for each
+  look that ships a kit (the standard kit included). Relief-only frames, such as P687d's lifted
+  shadows, count here only.
+- **Mission:** each scenario of the mission catalog, with its own art ids (`WorldSort.art_ids`:
+  spawns, roster, faction rosters), plus the band when its map has relief. Until the first
+  mission scenario exists: every sheet, `mission_only` included, plus the band.
+- The tests compute each class from the committed files (no raster) and pin it. A row that passes
+  a class's budget stops there, as §4 says for frames.
+- What a match shows is what its scenario registers. A `mission_only` sheet's type is in no
+  faction roster, so no skirmish bakes it. A mission registers only the types it can show,
+  including the types it unlocks later.
+
+### A2. The relief band only where the map has relief
+The band is baked only for a map whose `MapDef.relief` is set (P691's opt-in). A flat match bakes
+none, so it keeps its 816 rows.
+
+### A3. The band is lit only; the dim state is a draw colour
+- Each relief and wall piece is baked once, lit.
+- A cell's pieces are canvas items under the row node of ADR 0053 A4, in today's draw order.
+  - The dim state is the colour `(k, k, k, 1)` on the draw command, with `k = 1 - wall_shade / 255`:
+    the multiply `Image.adjust_bcs` bakes today.
+  - Hidden is not visible.
+  - The item modulate stays white, there is no material, and `clip_uv` is off, as a `Sprite2D`
+    has by default.
+- This supersedes A5 and A6's "a copy baked with the fog's black". It also withdraws ADR 0055 §9's
+  "dim by `self_modulate`", which breaks the batch.
+- The band's run-time cap (`WALL_BAND_ROWS_MAX`) becomes **640 lit rows**. A1's class sums are
+  the budget; the cap is only the bake's sanity bound.
+- The pixels match the baked copy within 1/255 per channel. The CI render job proves it, and that
+  the sorted world stays one draw call with units between the rows.
+
+### A4. What stays and what is rejected
+- **Holds:** one sorted page (ADR 0023 §2, ADR 0036 §15's page rule), bake scale 1.0, no runtime
+  material in the sorted world, page 2's own 3584 budget, the `TODAY_*` re-pin rule.
+- **The reserve:** Michael's 3840 "only if necessary" (2026-11-11) stays the reserve for the
+  sorted page. It is spent only when a row cannot be absorbed by a measured lever. The next
+  lever after it is one layout for frames and band (P744). After that, any look trade goes to
+  Michael.
+- **Rejected:** a second sorted page (+1 call per page switch in the sort, about +90 to +210 on
+  relief maps). A budget of the full 4096 (the run-time fit drops the whole match to bake 0.875
+  past it, and other triads move the page by up to 40 rows). A 4096 x 8192 page (GLES 3.0 and
+  WebGL2 guarantee 2048, and there is no device check or fallback).
+
+### A5. Memory
+- 16 KiB per row (RGBA8, no mipmaps, the page as tall as its shelves).
+- A3 saves 344 rows (about 5.4 MiB) on a relief match.
+- At the 3584 cap the sorted page is 56 MiB, and 60 MiB at the 3840 reserve.
+- With page 2 (2602 rows, 40.7 MiB today) and the ground page (at most 8 MiB), that is about
+  99 MiB of textures on a relief match after A3. The bake holds about one page of CPU image on top
+  while it uploads.
+
+### A6. Tests that guard it
+- `tests/view/test_page_classes.gd` (P743): A1's classes, pinned, with one budget constant.
+- The data test of `mission_only` against the faction rosters.
+- `test_iso_atlas_budget.gd`'s frame pins, as today.
+- The band pins (P742), the canvas-item checks (P741: texture, white, no material, at most one
+  command per piece on a fog change, owned RIDs back to 0).
+- The CI render test (A3).
+
+### Consequences
+- P688c fits now. After P742 the relief skirmish page is 3222 rows, and P688d and P687d fit
+  without the reserve. The first unit pair after a 16-direction P687d is the first row that needs
+  it (forecast in the plan).
+- Up to 2,400 relief `Sprite2D` nodes become canvas items. This is ADR 0055 §9's CPU lever,
+  taken here for free.
+- Missions carry a content rule: register only what the mission can show.
+
+### Implementation notes (P742, 2026-11-29)
+- `IsoAtlas.wall_band(walls)` bakes the lit pieces only: the page has no `dim:` key, and
+  `wall_region(key)` has no `dim` argument. `IsoAtlas.build` lost its `wall_shade` argument too,
+  and `WorldSort`'s cache key no longer holds the shade (the atlas does not depend on it).
+- The dim state is `IsoAtlas.state_colour(dim, shade)`: white lit; dim is `(k, k, k, 1)` with
+  `k = 1 - shade / 255`, the factor `Image.adjust_bcs` applied to RGB with alpha kept. The item
+  stays untinted with no material; `WallPieces.show_region(piece, region, colour)` writes one
+  command set when the region or the colour changes and none otherwise. Nothing runs per frame.
+- `WALL_BAND_ROWS_MAX` is 640. Measured on this tree (B9's skyline, no P688c): the relief and props band is 368
+  rows (716 with the dim copies; 424 on shelves), the walls-and-ramps relief alone 300 (576) and 280 in
+  the kit's own pieces (440), the kit's own order 444 (724), and the cross-faction page
+  2756 + 368 = 3124 (3472). The plan's 454 includes P688c's pieces.
+- `tests/render/render_wall_dim.gd` draws kit pieces (and a synthetic piece with every alpha) with
+  the dim colour and with the `adjust_bcs` copy at shades 70, 140 and 200: the worst channel
+  difference is 1/255, so the filter path is not premultiplied and P742 does not stop.

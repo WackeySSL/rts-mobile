@@ -5,10 +5,17 @@ extends GdUnitTestSuite
 ## CI; this test catches the edit before that.
 
 ## The pre-render bake inputs (ADR 0053 section 5): model data, the manifest and the bake tool.
-## Nothing loads them at runtime, and loading the terrain models during an export leaks at exit
-## (P656c).
+## Nothing loads them at runtime, and loading the terrain models (P656c) or a building's detail
+## model (P644b, which names tools/prerender's scripts) during an export leaks at exit.
+## ADR 0057 section 7: the voice tool (fetch inputs, raw responses, manifest) never ships either,
+## nor the music provenance (ADR 0058 section 9: requests and the manifest of `tools/elevenmusic/`).
 const BAKE_INPUTS: String = (
-	", assets/art/models/terrain/*" + ", assets/art/prerender/*" + ", tools/prerender/*"
+	", assets/art/models/terrain/*"
+	+ ", assets/art/prerender/*"
+	+ ", tools/prerender/*"
+	+ ", assets/art/models/*_detail.tres"
+	+ ", tools/voicegen/*"
+	+ ", tools/elevenmusic/*"
 )
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 
@@ -323,12 +330,14 @@ func test_no_preset_packs_the_bake_inputs() -> void:
 	var config: ConfigFile = _config()
 	var out: Array[String] = [
 		"res://assets/art/models/terrain/grass_detail.tres",
+		"res://assets/art/models/fossil/headquarters_detail.tres",
 		"res://assets/art/prerender/manifest.tres",
 		"res://tools/prerender/DetailModel.gd",
 	]
 	var kept: Array[String] = [
 		"res://assets/art/terrain/kit.tres",
 		"res://assets/art/terrain/grass_base_0.png",
+		"res://assets/art/models/fossil/headquarters.tres",
 		"res://game/view/TerrainKitDef.gd",
 		"res://tools/artgen/ArtGen.gd",
 	]

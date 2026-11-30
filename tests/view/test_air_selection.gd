@@ -51,7 +51,11 @@ func test_a_selected_flyer_wears_a_ring_on_the_ground_that_goes_with_the_selecti
 	assert_bool(ring.z_as_relative).is_false()
 	var unit: float = UiScale.base_px_per_dp() / _layer.get_canvas_transform().get_scale().x
 	assert_float(ring.radius).is_greater_equal(UnitLayer.RING_MIN_DP * unit - 0.01)
-	assert_float(ring.scale.x * UnitLayer.RING_TEX_RX_PX).is_equal_approx(ring.radius, 0.01)
+	for corner: int in UnitLayer.Ring.CORNERS:  # The ticks on the ground diamond (UF2).
+		assert_bool(ring.ticks[corner].visible).is_true()
+		assert_vector(ring.ticks[corner].position).is_equal_approx(
+			RingSize.CORNER_AT[corner] * ring.radius, Vector2(0.01, 0.01)
+		)
 	_layer.set_selected(PackedInt32Array())
 	assert_bool(_layer.is_ringed(Air.FIGHTER_ID)).is_false()
 

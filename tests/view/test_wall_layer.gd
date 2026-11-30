@@ -49,24 +49,29 @@ func test_one_row_node_per_diagonal_at_its_centre_y_under_the_sorted_world() -> 
 		assert_object(row.get_parent()).is_same(_sort)
 		assert_float(row.position.y).is_equal((d + 1) * 16.0)
 		assert_bool(row.y_sort_enabled).is_false()
-	assert_int(_layer.row_node(3).get_child_count()).is_equal(6)
+	assert_int(_layer.row_node(3).get_child_count()).is_equal(0)  # The pieces are items (P741).
+	var in_row: int = 0
+	for cell: int in 8 * 6:
+		for piece: Dictionary in _layer.pieces_of(cell):
+			in_row += 1 if piece["row"] == _layer.row_node(3) else 0
+	assert_int(in_row).is_equal(6)
 	assert_object(_layer.row_node(5)).is_null()
 
 
 func test_a_cells_pieces_stand_at_its_centre_in_the_order_face_top_rim() -> void:
 	_make(true)
-	var inner: Array[Sprite2D] = _layer.sprites_of(9)  # (1, 1): no face, a top, the rim `n`.
+	var inner: Array[Dictionary] = _layer.pieces_of(9)  # (1, 1): no face, a top, the rim `n`.
 	assert_int(inner.size()).is_equal(2)
 	assert_str(_key_of(inner[0])).contains("wall_top")
 	assert_str(_key_of(inner[1])).is_equal("rock/wall_rim/n")
-	var front: Array[Sprite2D] = _layer.sprites_of(18)  # (2, 2): the face `s`, a top, no rim.
+	var front: Array[Dictionary] = _layer.pieces_of(18)  # (2, 2): the face `s`, a top, no rim.
 	assert_int(front.size()).is_equal(2)
 	assert_str(_key_of(front[0])).is_equal("rock/wall_face/s")
-	for sprite: Sprite2D in front:
-		var centre: Vector2 = sprite.get_parent().position + sprite.position
+	for sprite: Dictionary in front:
+		var centre: Vector2 = sprite["row"].position + sprite["position"]
 		assert_that(centre).is_equal(IsoProjection.cell_centre_px(2, 2))
-		assert_that(sprite.offset).is_equal(-Vector2(TerrainKitDef.WALL_ORIGIN))
-		assert_that(sprite.scale).is_equal(Vector2(0.5, 0.5))
+		assert_that(sprite["offset"]).is_equal(-Vector2(TerrainKitDef.WALL_ORIGIN))
+		assert_that(sprite["scale"]).is_equal(Vector2(0.5, 0.5))
 
 
 func test_a_wall_row_sorts_like_a_one_by_one_building_and_a_unit_at_the_same_key() -> void:
@@ -86,12 +91,10 @@ func test_every_wall_sprite_shows_a_region_of_the_sorted_page_and_has_no_materia
 	_make(true)
 	var atlas: IsoAtlas = _sort.atlas
 	for cell: int in BLOCK + [32, 36]:
-		for sprite: Sprite2D in _layer.sprites_of(cell):
-			assert_object(sprite.texture).is_same(atlas.texture(IsoAtlas.PAGE_SORTED))
-			assert_object(sprite.material).is_null()
-			assert_bool(sprite.region_enabled).is_true()
-			assert_bool(sprite.region_rect.has_area()).is_true()
-			assert_bool(sprite.visible).is_true()  # The fog sees every cell: all lit.
+		for sprite: Dictionary in _layer.pieces_of(cell):
+			assert_object(sprite["texture"]).is_same(atlas.texture(IsoAtlas.PAGE_SORTED))
+			assert_bool(sprite["region_rect"].has_area()).is_true()
+			assert_bool(sprite["visible"]).is_true()  # The fog sees every cell: all lit.
 
 
 func test_the_three_fog_states_are_baked_copies_switched_by_region_writes() -> void:
@@ -99,20 +102,22 @@ func test_the_three_fog_states_are_baked_copies_switched_by_region_writes() -> v
 	_make(true)  # The fog layer rebuilt: nothing seen, so every wall is hidden.
 	for cell: int in BLOCK:
 		assert_int(_layer.state_of(cell)).is_equal(WallLayer.State.HIDDEN)
-		for sprite: Sprite2D in _layer.sprites_of(cell):
-			assert_bool(sprite.visible).is_false()
+		for sprite: Dictionary in _layer.pieces_of(cell):
+			assert_bool(sprite["visible"]).is_false()
 	var one: Array[Vector2i] = [Vector2i(2, 2)]
 	FogRig.flip(_runner.snapshot, 1, one, true)
 	_runner.ticked.emit(_runner.snapshot.tick)
 	assert_int(_layer.state_of(18)).is_equal(WallLayer.State.LIT)
-	var lit: Sprite2D = _layer.sprites_of(18)[0]
-	assert_that(lit.region_rect).is_equal(Rect2(_sort.atlas.wall_region(_key_of(lit), false)))
+	var lit: Dictionary = _layer.pieces_of(18)[0]
+	assert_that(lit["region_rect"]).is_equal(Rect2(_sort.atlas.wall_region(_key_of(lit))))
+	assert_that(lit["colour"]).is_equal(Color.WHITE)
 	FogRig.flip(_runner.snapshot, 1, one, false)
 	_runner.ticked.emit(_runner.snapshot.tick)
 	assert_int(_layer.state_of(18)).is_equal(WallLayer.State.DIM)
-	assert_that(lit.region_rect).is_equal(Rect2(_sort.atlas.wall_region(_key_of(lit), true)))
-	assert_that(lit.region_rect).is_not_equal(Rect2(_sort.atlas.wall_region(_key_of(lit), false)))
-	assert_bool(lit.visible).is_true()
+	lit = _layer.pieces_of(18)[0]  # A piece is read, not held: read it again.
+	assert_that(lit["region_rect"]).is_equal(Rect2(_sort.atlas.wall_region(_key_of(lit))))
+	assert_that(lit["colour"]).is_equal(IsoAtlas.state_colour(true, _sort.wall_shade))
+	assert_bool(lit["visible"]).is_true()
 
 
 func test_a_patch_of_k_wall_cells_writes_at_most_three_k_sprites() -> void:
@@ -142,11 +147,12 @@ func test_a_look_without_wall_pieces_draws_no_wall() -> void:
 func test_the_standard_kit_has_every_wall_piece_so_the_loader_gives_all() -> void:
 	_make(false)
 	# P656d4 baked the standard kit's wall pieces: every key loads at the full wall canvas; P688's
-	# relief keys follow, each at its own size.
+	# relief keys follow, each at its own size, then P689b's sorted props.
 	var pieces: Dictionary[StringName, Image] = _layer.load_pieces(&"")
 	var relief: Array[StringName] = WallKit.relief_keys(_layer.relief_kit_for(&""))
-	assert_int(pieces.size()).is_equal(WallKit.all_keys().size() + relief.size())
-	for key: StringName in WallKit.all_keys() + relief:
+	var props: Array[StringName] = PropKit.sorted_keys(_layer.prop_kit_for(&""))
+	assert_int(pieces.size()).is_equal(WallKit.all_keys().size() + relief.size() + props.size())
+	for key: StringName in WallKit.all_keys() + relief + props:
 		assert_object(pieces.get(key)).override_failure_message(String(key)).is_not_null()
 
 
@@ -208,13 +214,10 @@ func _no_pieces(_look: StringName) -> Dictionary[StringName, Image]:
 
 
 ## The kit key of the piece a sprite shows, found from its region on the lit band.
-func _key_of(sprite: Sprite2D) -> String:
+func _key_of(sprite: Dictionary) -> String:
 	for key: StringName in WallKit.all_keys():
-		var region: Rect2i = _sort.atlas.wall_region(key, false)
-		if Rect2(region) == sprite.region_rect:
-			return String(key)
-	for key: StringName in WallKit.all_keys():
-		if Rect2(_sort.atlas.wall_region(key, true)) == sprite.region_rect:
+		var region: Rect2i = _sort.atlas.wall_region(key)
+		if Rect2(region) == sprite["region_rect"]:
 			return String(key)
 	return ""
 

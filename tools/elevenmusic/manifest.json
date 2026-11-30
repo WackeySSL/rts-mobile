@@ -1,0 +1,31 @@
+{
+  "note": "Provenance of every ElevenLabs Music file that ships (ADR 0058 section 9). music_licence 'creator-dev' blocks public or commercial distribution until the release gate of ADR 0058 section 8 check 6 is met (row R1 refuses it). Written by hand from the generation records; never edit a number without regenerating or re-trimming the file.",
+  "files": [
+    {
+      "file": "assets/audio/music/menu_theme.ogg",
+      "id": "menu",
+      "source_preview": "docs/proof/s17-intro/music/music-v1.mp3 (branch claude/s17-intro-proof)",
+      "service": "ElevenLabs Music",
+      "endpoint": "POST /v1/music",
+      "model": "music_v2_5",
+      "request": "tools/elevenmusic/requests/menu_theme.json",
+      "song_id": "XCipx9qGe3MKF9140KDN",
+      "seed": 1251,
+      "generated": "2026-11-29",
+      "plan_tier": "creator",
+      "output_format": "mp3_44100_128",
+      "screened_by": "Michael, 2026-11-29 (by ear, resemblance to known game music)",
+      "picked_by": "Michael, 2026-11-29 20:55Z",
+      "tempo_bpm_measured": 124.82,
+      "bar_ms_measured": 1922.82,
+      "loop_start_sample": 1866153,
+      "loop_end_sample": 3562076,
+      "sample_rate": 44100,
+      "loop_start_s": 42.316395,
+      "loop_end_s": 80.772698,
+      "loop_bars": 20,
+      "edits": "decoded to 44.1 kHz stereo, trimmed at the loop end sample (bar line), encoded libvorbis -q:a 3",
+      "music_licence": "creator-dev"
+    }
+  ]
+}

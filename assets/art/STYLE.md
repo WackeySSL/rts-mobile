@@ -265,7 +265,8 @@ generator is GDScript in `tools/artgen/` and runs in the pinned Godot headless.
   the ground point (an `anim` at the footprint centre); the bar lift clears the `anim` element in
   its highest frame. Model fields `stride_milli` (needs `walk`), `anim_ms` (needs `anim`),
   `emitters` (`<kind> <x> <y> <z>` in tiles; `smoke`, `steam`, `flame`, `exhaust`, `launch`,
-  `damage`, `dmg_gas`, `dmg_spark` and `hang`, an ambient one with `group=<name>`; see "Damage
+  `damage`, `dmg_gas`, `dmg_spark`, `burn2` and `hang`, an ambient one or a `burn2` with
+  `group=<name>`; see "Damage
   poses") and
   `marks` (`tracks` or `wheels`, vehicles). The sheet gains `frames` (`frame_count(part)` says 1
   when absent), `stride_milli`, `anim_ms`, `emitters` with `emitter_points` (px of the 2x art, per
@@ -334,8 +335,14 @@ generator is GDScript in `tools/artgen/` and runs in the pinned Godot headless.
     jet, a fire at the torn opening) and `dmg_spark` (sparks, no fire); a vehicle has
     one `damage` and one `hang`, infantry none. A building with damage poses has **2 to 4** typed
     points together. A building without damage poses keeps the v4 limit of two points, and only
-    `damage` ones (`dmg_gas` and `dmg_spark` are refused there). The ink tests below run only for a
-    building with damage poses. The ink test is geometric, no
+    `damage` ones (`dmg_gas` and `dmg_spark` are refused there). **Burn points** (P754, Michael
+    2026-11-29: the fire comes from the broken parts, at KRITISK only; SKADET only smokes): 1 to 4
+    `burn2 x y z group=<g>` on a building, where `g` holds primitives that stage 2 adds and draws
+    (the point sits on the broken part, at the height of the break), one `burn2 x y z` with no group
+    on a vehicle's hull damage. A building model with no `burn2` line gets one per `broken`
+    primitive of stage 2, at the centre of its foot and the height of its lowest tooth
+    (`ArtDamage.burn_defaults`). A burn point lies inside a drawn face of stage 2. The ink tests
+    below run only for a building with damage poses. The ink test is geometric, no
     raster: a damage point lies inside a drawn face of stage 1 (the intact picture plus any
     `damage=1` primitive when there is no `dmg1`) and of stage 2, and above `dmg1`'s cut row. The
     tests wait for a sound cut.
@@ -467,9 +474,14 @@ canvas fall in a key band and were replaced: rust #8E5A38 by **#6E5D50**, lamp a
 The detail-2 units wear the gunmetal family instead of iron, steel and olive (P658, "Gunmetal
 bodies"); the older models and the buildings keep the three above.
 
-| Lumen Accord | ceramic | graphite | titanium | glass | bluegrey | mint |
-| --- | --- | --- | --- | --- | --- | --- |
-| mid tone | #D5DBDC | #414A51 | #8A9398 | #B4C8CF | #7D8B96 | #A8F5B0 |
+| Lumen Accord | ceramic | graphite | titanium | glass | bluegrey | mint | brine |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| mid tone | #D5DBDC | #414A51 | #8A9398 | #B4C8CF | #7D8B96 | #A8F5B0 | #BFF2DA |
+
+`brine` (P819, ADR 0061 section 7) is the milky, mint-white lithium brine in the Fuel Runner's glass
+tank: lighter and more saturated than `glass`, so the cargo reads as a liquid and not as a clear pane.
+A dark graphite sight band runs along the top of each tank section, and thin ceramic salt-crust lines
+sit at the middle seam.
 
 Derrick League look: poured concrete, riveted steel, rust, olive drab vehicles, gas spheres, flare
 stacks, open drilling derricks, warning stripes and warm lamps; wedges and trapezoids. Lumen Accord look:
@@ -834,7 +846,7 @@ page is one role.
 | `renew_scout` | Swift | 116 x 90 | A low white ceramic wedge on four wide-set dark wheels: a pointed nose with a mint light bar, a hexagonal glass canopy, dark roof patches, a team stripe along each flank, a team-coloured shark fin at the tail with a mint tip, and over the nose a hexagonal gun pod on a team ring with one thin titanium rail. |
 | `renew_tank` | Torque | 162 x 96 | A long low blue-grey hull with a sloping nose on one long continuous dark track a side, round at both ends, with a row of six titanium road wheels on its outer face; white side skirts over the tracks under a team stripe, dark roof patches, a team stripe across the nose, and a hexagonal white turret on a team ring with a white shroud and one long dark graphite rail barrel with a thicker block at its muzzle. |
 | `renew_artillery` | Arcline | 162 x 106 | A long white four-wheeled carrier: a low cab with a team band and a glass front, a blue-grey bed with white side panels and team stripes, two dark stabiliser feet at the tail and, on a hexagonal turntable between two white cheek plates, one slim titanium rail raised in four steps towards the front. |
-| `renew_tanker` | Fuel Runner | 174 x 130 | A quick white four-wheeled tanker: a glass-fronted cab with a team band and a mint light bar on the nose, flank stripes along a narrow dark frame, and a long round (ten-sided) glass tank, wider than the frame, in white cradle ribs with two team rings and white hexagonal end caps, a dark catwalk with a mint beacon and a dark hatch dome with a white cap on top. |
+| `renew_tanker` | Fuel Runner | 174 x 130 | A quick white four-wheeled tanker: a glass-fronted cab with a team band and a mint light bar on the nose, flank stripes along a narrow dark frame, and a long round (ten-sided) glass tank of milky mint-white brine with a dark sight band along its top, wider than the frame, in white cradle ribs with two team rings and white hexagonal end caps, a dark catwalk with a mint beacon and a dark hatch dome with a white cap on top. |
 
 - **Size** (see "Scale"): a figure is 0.44 tile tall, a squad about 0.8 tile across; with its gun
   straight ahead the Swift is 1.2 tiles long, the Arcline 1.5, the Torque 1.8 (its hull 1.4) and
@@ -2007,7 +2019,7 @@ of the canvas edge, a two-line header with the shape line. All are white on the 
 tinted by the code where a state needs it; only `glyph_alert` has a tint of its own (the table).
 By the part of the HUD that uses them:
 - **Command bar:** `glyph_deselect`, the Clear button (Michael, 2026-11-02): the flat two-to-one
-  oval ring the game draws under a selected unit (the proportions of `ui/selection_ellipse.svg`),
+  oval ring the game drew under a selected unit before UF2's corner ticks,
   cut across by one slash. It is neither the padlock (a missing requirement) nor `glyph_cross`
   (placement's X, the strike's and ADR 0026's Cancel), nor `glyph_offline`'s slash across a picture,
   and the ring is the game's own, not another game's icon. `glyph_stop`, the Stop order: a square in
@@ -2165,6 +2177,10 @@ keeps the file at 79.5 % cover (the arrow 69 %), under the 82 % bound for an ico
 | `glyph_home.svg` | A house: a wide pitched roof over a boxy body with a dark doorway, a grey right flank on the roof and the wall. |
 | `glyph_map.svg` | A sheet folded in three upright panels in a zigzag, the middle one grey and lifted, one dark route line winding across all three from a small dot to a larger end dot. |
 | `glyph_time.svg` | An upright hourglass: a dark cap bar at the top and the foot, two glass cones meeting at a narrow neck, grey sand heaped in the lower cone. |
+| `glyph_captive.svg` | Two plain people from the chest up side by side, round heads over rounded shoulders, a grey shade on each right half, the right one holding an open hand high (P729, the mission card's captive lines; no bars, chains or cuffs). |
+| `glyph_item.svg` | A rugged case seen from the front, a rounded carry handle on top, a dark band round its middle and a square latch at the centre (P729, the card's item lines). |
+| `glyph_star.svg` | A round white medal disc shaded on its lower right with a dark five-pointed star cut into its face, rounded at the points (P729, a mission's stars; a rating mark, told apart from `glyph_victory`'s free star by its disc). |
+| `glyph_objective.svg` | A map pin standing on the centre of a flat 2:1 diamond outline lying on the ground, the area the mission outlines in the world (P729, the objective card's tab and lines). |
 | `glyph_unload_mark.svg` | Two fat chevrons stacked and pointing straight down, the lower one the point itself, on a dark rounded plate with a white rim. |
 | `glyph_construct.svg` | A tall straight-sided lattice mast of crossed braces on a flat foot, a long level jib across its top with a grey counterweight block at its back end and a hook hanging from the far end, on a dark rounded plate with a white rim. |
 
@@ -2584,7 +2600,7 @@ in doubt, choose a plainer real-world form.
 | Swift (`renew_scout`) | A low white ceramic wedge on four wide-set dark wheels with a pointed nose, a hexagonal glass canopy, a team stripe on each flank, a team-coloured shark fin with a mint tip at the tail and a hexagonal gun pod over the nose with one thin rail. | `iso/renew/veh/renew_scout_{hull,turret}_d<NN>.svg`, 16 + 16 frames, 116x90 |
 | Torque (`renew_tank`) | A long low blue-grey hull with a sloping nose on one long continuous dark track a side with a row of titanium road wheels, white side skirts over the tracks under a team stripe, dark roof patches and a hexagonal turret on a team ring carrying one long dark rail barrel with a block at its muzzle. | `iso/renew/veh/renew_tank_{hull,turret}_d<NN>.svg`, 16 + 16 frames, 162x96 |
 | Arcline (`renew_artillery`) | A long white four-wheeled carrier with a short glass-fronted cab and a team band, two stabiliser feet at the tail and, on a hexagonal turntable between two white cheek plates, a slim rail raised in four steps towards the front. | `iso/renew/veh/renew_artillery_{hull,turret}_d<NN>.svg`, 16 + 16 frames, 162x106 |
-| Fuel Runner (`renew_tanker`) | A quick white four-wheeled tanker with a glass-fronted cab and a team band, a mint light bar on the nose and a long round glass tank in white cradle ribs with two team rings, white hexagonal end caps and a dark hatch dome on top. | `iso/renew/veh/renew_tanker_hull_d<NN>.svg`, 16 frames, 174x130, no turret |
+| Fuel Runner (`renew_tanker`) | A quick white four-wheeled tanker with a glass-fronted cab and a team band, a mint light bar on the nose and a long round glass tank of milky mint-white brine with a dark sight band, in white cradle ribs with two team rings, white hexagonal end caps and a dark hatch dome on top. | `iso/renew/veh/renew_tanker_hull_d<NN>.svg`, 16 frames, 174x130, no turret |
 | Torchjet (`fossil_fighter`) | A stubby delta of steel and orange stepped slabs, a fat orange body down its middle with one big intake, a dark open mouth in a steel lip at the nose, a dark canopy slab on top, a single tall orange wedge tail fin with a team stripe, a team band on each wing tip and a short iron flare stack with a warm lamp at the tail. | `iso/fossil/veh/fossil_fighter_{hull,shadow}_d<NN>.svg`, 16 frames, 114x92, hovers `fly_px` 26 |
 | Drillhead (`fossil_bomber`) | A fat orange lifting body with a stepped steel and iron drill-bit nose, a short broad concrete wing, two long orange booms either side that each carry an iron drum engine at the front and end in an orange wedge fin, one steel tail plane across the booms and a team band on each wing tip. | `iso/fossil/veh/fossil_bomber_{hull,shadow}_d<NN>.svg`, 16 frames, 162x106, hovers `fly_px` 22 |
 | Glint (`renew_fighter`) | A slim gunsteel hexagonal-section body with a white dorsal strip, a team-colour panel on top and a glass bubble canopy, a thin gunsteel rail barrel ahead, a team-colour wing on each side stepped forward towards its tip so that the tips lead, two small upright tail fins with mint lamps and a dark gunmetal nozzle at the rear. | `iso/renew/veh/renew_fighter_{hull,shadow}_d<NN>.svg`, 16 frames, 124x76, hovers `fly_px` 26 |
@@ -2766,20 +2782,19 @@ Conventions:
 scale 1.0, because the ring is drawn at any scale and keeps its 2x raster). The white band is 12 px,
 the outline 4 px each side, the outer radius 82.
 
-**The selection ellipse (P99b, ADR 0023 section 3)** is the ring in the isometric view:
-`ui/selection_ellipse.svg`, 168 x 96 px, import scale 1.0 like the circle, a **2:1 ellipse** (a
-ground circle seen at a 2:1 projection) with centre-line semi-axes 72 and 36 px, the same bands as
-the circle (white 12 px, dark outline 4 px each side, #FFFFFF on #1C2127) and an **even stroke**:
-it is drawn as a stroked `ellipse`, not a circle squashed in the view, so the band is as wide at
-the top and bottom as at the sides (`tests/art` samples it along the normal at 24 places). It
-lies on the ground at the unit's position: `ellipse_px(r)` of ADR 0023 section 1 gives its
-horizontal semi-axis (`r x 32 x sqrt 2 / 1000` px at zoom 1), so the sprite's scale is that over
-`RING_TEX_RX_PX` = 72, and the vertical semi-axis is half of it. The view draws it at z 3 as the
-rig's `Ring` child (P114b). Greyscale check: the same two colours as the circle, white (luminance
-255) on the dark outline (32), so it reads on grass (127) and sand (186) at every zoom; the gallery's
-Iso page shows it round each unit's default view at 0.75, 1 and 1.5. The circle
-`ui/selection_ring.svg` stays for the top-down `UnitLayer` until P114b switches the readers to the
-ellipse; the circle goes with that row.
+**The selection mark (UF2, Michael's option C, 2026-11-29)** replaces the selection ellipse of
+P99b (`ui/selection_ellipse.svg` is gone) and the "Own selection ring" row above: an L-tick at each
+corner of a 2:1 ground diamond round the selected unit, a 2 dp white stroke on a 1 dp dark edge
+(#FFFFFF on #1C2127, square ends, a mitred corner, no fill), lying on the ground at z 3 under the
+sprites. The ticks are hand-written SVG in `ui/select/`, a neutral sheet `ui/select/select_sheet.tres`
+(`IsoAtlas.MARK_SHEET`) baked once for all players on the sorted page, so they batch with the world:
+two parts, `tick_side` (the east corner; the west one is it mirrored) and `tick_end` (the north
+corner; the south one is it mirrored), each with 7 frames of arm 6, 9, 12, 16, 20, 25 and 30 dp
+(2 px of the 2x art a dp), the anchor on the corner. The diamond's horizontal semi-axis is the
+unit's drawn footprint plus 4 dp, at least 12 dp, times 1.12 (`RingSize`); a tick is scaled by the
+world px of a dp, so its stroke is the same at every zoom, and shows the frame whose arm is nearest
+to 0.3 of the diamond's edge on the screen. Greyscale check: white (255) on the dark edge (32)
+reads on grass, sand and the dark oil ground at zoom 0.75 to 1.5 (docs/proof/unit-marker).
 
 Draw order, bottom to top (z, ADR 0012 section 6): ground 0, rings 1, every hull 10-19, every team
 layer 20-99, every turret 100-109, health bars 110, projectiles 120, effects 130, fog 140, then flash
@@ -2825,8 +2840,10 @@ texture), each sprite at the centre of its region, facing east, with `modulate` 
 The colours are baked in, all palette colours and none a team colour: burst #F5A524, #FFD84D, #FFFFFF;
 puff #7D8893, #A9B4BE with a #F5A524, #FFD84D core; shell #F2B705, #FFD84D; rocket #A9B4BE, #5B6670
 with #F5A524, #FFD84D; outlines #1C2127. A layer turns shell and rocket by the flight direction and
-leaves the others unturned. Sizes are world px (they scale with the zoom), times run on the frame
-clock. Thin parts (flash points, flame) have a 2 px outline (new), fins 1.5 px, the rest 3 px (at 2x).
+leaves the others unturned. Sizes are world px (they scale with the zoom). The Effects layer's times
+run on match time (P752, ADR 0059: `LifeClock`, born at the event's tick, so a pause freezes them);
+a puff's and a burst's lifetimes are `impact_life_ms` and `blast_life_ms` in
+`data/life_settings.tres`. The Projectiles layer follows the interpolated slots. Thin parts (flash points, flame) have a 2 px outline (new), fins 1.5 px, the rest 3 px (at 2x).
 `PUFF` holds the largest puff (56), so the smaller ones scale it down and none is stretched.
 
 Every rule keys on a snapshot column (ADR 0012 section 3). A weapon is `weapon_ids[i]` for the weapon
@@ -3423,6 +3440,12 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   Screened for originality: no tree, house or bridge of another game was consulted; the shapes are generic
   (faceted domes and cones, boxes, planks) built from nothing but `BakeShapes` primitives, and the sheet shows
   them beside Ironward and Facet units.
+- **Edges by neighbour** (P656g, ADR 0053; Michael, 2026-11-29). A shore's bank band takes the tone
+  of the land it meets (`water_shore_<land>_<mask>`, land grass, sand or scrub: the land's ground
+  colour times 0.86, the wet line times 0.68), the dark waterline stays. A rock patch has ragged sides
+  and rounded outer corners (`rock_edge_<land>_<mask>`): the land's own ground material laid inside the
+  rock cell, 0.04 to 0.18 tile deep and 0.08 at the cell's corners, the outer corner cut by a circle of
+  radius 0.8 tile; never more than 35 % of the cell, so rock still reads as blocked ground.
 - **Seamless.** The ground reaches 0.02 tile (about 1 texel) past each edge, never past a corner,
   so two tiles overlap and no hairline shows; its mottling repeats a whole number of times per tile
   and so runs on across the seam. A stone's or a shore's shadow is baked (the bake's sun, along +gx,
@@ -3830,6 +3853,41 @@ Besides the three places, the same new look also replaces, in the same PR:
 
 Renaming a unit or a unit type is a data change, not a reskin.
 
+## Mission art (P728, P729, ADR 0056 section 18)
+**Captives (P728)** are two-figure squads made by the generator like the medic squads (the same
+walk, idle, stride and pose rules, `docs/art/treadline-batches.json` row P728): `ironward_crew`
+(Pump Crew: stocky, flare-green coveralls with a wide off-white band (`lamp`) across the chest,
+bare faces under dark knit caps) and `facet_engineers` (Line Crew: tall, flare-green trousers and
+coat skirt under a pale ceramic vest, bare faces under soft dark peaked caps). Both figures of each
+pair hold both empty hands above the head in every frame (Michael's look check, 2026-11-29: at zoom
+1 and 0.75 the first version, arms down, read too much like a rifle squad), so they read as people
+held prisoner and now freed. No weapon, helmet, pack, kit or other gear; no chains, cuffs, bars,
+prison clothes or aid marks.
+**Captives never carry a team colour** (Michael, 2026-11-29): flare green #39BF5D (material
+`captive`, both factions), no team colour anywhere, the ground pad included. Of every hue outside
+the key band, only greens stay far from all eight player triads; #39BF5D is 54 degrees of hue from
+the nearest (Arktisk) and at least 57.4 (CIE dE76) from every one of the 24 triad tones in all three
+of its tones. It sits near the extraction smoke's green (#5CC86E) on purpose: green people walk to
+the green smoke. The faction reads from the cap and the band or vest. When P204 adds the owner's
+key-triad pad to unit shadows, the captives keep a neutral shadow;
+`test_no_captive_frame_holds_a_key_band_colour` holds every captive frame, shadow and card
+included, out of the key band. The art ids are the type ids
+the mission units in `data/missions/units/` must use. Every faction sheet carries them, so a
+skirmish atlas page grows (`tests/view/test_iso_atlas_budget.gd` pins it).
+
+**Objects and markers (P729)** are hand-written SVG in `assets/art/svg/missions/` at 2x, in the
+generator's projection and light (tones of `ArtPalette`, edges a dark shade of their material),
+with no team colour (they are no player's): `recorder.svg` (signal-yellow drum on a dark plate),
+`crate_fossil.svg` (olive steel trunk), `crate_renew.svg` (white ceramic pod), `wreck.svg` (the
+Skyhauler lying flat, a decal with no height), `flare_mark.svg` and `flare_smoke_f0` to `_f3`
+(dashed pick-up pad, signal-green smoke #5CC86E, a hue no team triad wears), `carried.svg` and
+`captive_sign.svg` (tags with a pointer: greys for a tint, and a dark plate with the warning amber
+rim), `ring_charge_<0-8>.svg` (amber, ticks out) and `ring_claim_<0-8>.svg` (white, inner ring),
+eight segments lit from the top clockwise, semi-axes 72 and 36 px like the selection ellipse and
+imported at scale 1.0, `watch_ring.svg` (faint dashed red, drawn at 4 tiles; the view scales it by
+sight / 4) and `route_dot.svg`. Each header names its anchor. The rest import at scale 0.5.
+Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 18); the review sheets are on the branch `claude/p728-p729-proof`, `docs/proof/p729/`.
+
 ## Open points for Michael
 - Approve the **(new)** rules: team-layer greys, elevation reads as lightness, rotating layers carry
   no shadow and no one-sided light, the reading of "1.5 px vs 2 px", the feedback marker spec
@@ -4068,6 +4126,11 @@ Renaming a unit or a unit type is a data change, not a reskin.
 | 2026-11-28 | v1.67 (P688 lens 2, art-director, no rule change): the ramp track reads as a way up from every side (tone bands, ruts, a pale top lip; texture only) and the crest rims are a darker outline of the plateau; the crest tops' tone is pinned to the flat base's |
 | 2026-11-28 | v1.68 (P688 lens 2b, art-director, no rule change): no tonal patches on the crest tops (they showed as pale diamonds on the plateau); the ramp track is a smooth gradient and broken tread marks on the camera-facing ramps |
 | 2026-11-29 | v1.69 (P689a, art-director, ADR 0055 sections 7 and 10, no rule change; nothing draws it yet): the props, standard look: 6 trees, 4 abandoned houses, 6 bridge decks and 4 piers (two axes), each in wood and stone; the prop canvas and origin contract (origin y = height - 40); `bake_kit.gd` bakes parts named `prop_*` with their shadow |
-| 2026-11-29 | v1.70 (P688c, art-director, ADR 0055 R1 and R5, no rule change; nothing draws it yet): the corner ramps (`rock/ramp_corner`, climbs n, e, w, 12 pieces on a rounded cone, `BakeShapes.cone`), and the plain and cheek ramp pieces re-baked without the wheel track so a wide ramp shows no parallel tracks |
-| 2026-11-29 | v1.71 (P688c round 2, art-director, ADR 0055 R5, Michael's look check, no rule change): the ramp track darker (x 0.66) so it stands apart from both levels, the cheeks and the top lip in the slope's earth colour instead of grey rock and pale sand, the corners n, e and w (12 corner pieces) |
-| 2026-11-29 | v1.72 (P688c trim, art-director, ADR 0055 R5, no look change): every straight ramp and corner piece is trimmed from the top to one empty row over its art (per-key heights 66 to 130, origin (64, height - 32)), and the relief band cap is 828 (page 3584 less the frames' 2756); the relief with the props is 826 rows. The back corner `s` is not shipped (P688d owns it) |
+| 2026-11-29 | v1.70 (UF2, touch-ux-dev and art-director, Michael's option C): the selection mark, four L-ticks on a 2:1 ground diamond from the neutral select sheet `ui/select/`, replaces the selection ellipse (`ui/selection_ellipse.svg` removed). |
+| 2026-11-29 | v1.71 (P754, art-director and touch-ux-dev): burn points: the emitter `burn2` on the broken parts of stage 2 (a group of its damage geometry) and on a vehicle's hull damage, with defaults from the `broken` primitives; every building and vehicle with a damage stage has them; SKADET only smokes, KRITISK burns from them. The Facet buildings' ungrouped stage-2 primitives are grouped `k2` (no picture changes). |
+| 2026-11-29 | v1.72 (P656f2, lane s5, ADR 0053, no rule change): roads wider to scale (Michael): asphalt 0.70 tile on a 0.84 tile shoulder (was 0.36 and 0.46), the standard road pieces re-baked |
+| 2026-11-29 | v1.73 (P656g, lane s5, ADR 0053, no rule change): edges by neighbour: shores in the tone of the land they meet, rock patches with ragged sides and rounded corners (72 standard pieces) |
+| 2026-11-30 | v1.74 (P819, art-director, ADR 0061 section 7, Michael's variant B): the Fuel Runner's glass tank holds milky mint-white brine (new Facet material `brine` #BFF2DA), with a dark graphite sight band along the top of each tank section and thin ceramic salt-crust rings at the middle seam; silhouette unchanged. |
+| 2026-11-29 | v1.75 (P688c, art-director, ADR 0055 R1 and R5, no rule change; nothing draws it yet): the corner ramps (`rock/ramp_corner`, climbs n, e, w, 12 pieces on a rounded cone, `BakeShapes.cone`), and the plain and cheek ramp pieces re-baked without the wheel track so a wide ramp shows no parallel tracks |
+| 2026-11-29 | v1.76 (P688c round 2, art-director, ADR 0055 R5, Michael's look check, no rule change): the ramp track darker (x 0.66) so it stands apart from both levels, the cheeks and the top lip in the slope's earth colour instead of grey rock and pale sand, the corners n, e and w (12 corner pieces) |
+| 2026-11-29 | v1.77 (P688c trim, art-director, ADR 0055 R5, no look change): every straight ramp and corner piece is trimmed from the top to one empty row over its art (per-key heights 66 to 130, origin (64, height - 32)), and the relief band stays under main's lit-only cap of 640 (P742): with the 34 ramp pieces and the props it is 402 rows. The back corner `s` is not shipped (P688d owns it) |

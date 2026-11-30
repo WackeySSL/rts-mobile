@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="MapGenPresetDef" format=3]
 
 [ext_resource type="Script" path="res://game/sim/defs/MapGenPresetDef.gd" id="1_preset"]
+[ext_resource type="Resource" path="res://data/mapgen/outline.tres" id="2_outline"]
 
 [resource]
 script = ExtResource("1_preset")
@@ -16,6 +17,7 @@ lake_level = 0
 river_half = 2
 river_wobble = 2
 corner_raise = 0
+corner_wobble = 0
 ridge_count = 2
 ridge_length = 12
 start_clear = 12
@@ -32,3 +34,6 @@ ramp_corner_percent = 25
 ramp_corner_arm_min = 3
 ramp_corner_arm_max = 6
 ramp_corner_climbs = 15
+bridge_count = 2
+ford_count = 1
+outline = ExtResource("2_outline")

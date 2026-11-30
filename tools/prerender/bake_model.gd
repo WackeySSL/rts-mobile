@@ -43,7 +43,15 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(_opts.out)
 	_rig = BakeRig.new()
 	root.add_child(_rig)
-	_rig.setup(not _opts.has("no-ssao"))
+	if model.art_model != "":
+		_rig.setup(
+			not _opts.has("no-ssao"),
+			BakeRig.BUILDING_SUN_ENERGY,
+			BakeRig.BUILDING_LIGHT,
+			BakeRig.BUILDING_LIGHT
+		)
+	else:
+		_rig.setup(not _opts.has("no-ssao"))
 	var made: int = await _bake(model, sheet)
 	_rig.free()
 	BakeMaterials.release()
@@ -76,9 +84,9 @@ static func stamp() -> String:
 func _bake(model: DetailModel, sheet: IsoSheetDef) -> int:
 	var materials: Dictionary = BakeMaterials.for_model(model, Color(_opts.team))
 	var nodes: Dictionary = {}
-	for part: StringName in model.part_names():
+	for part: StringName in _parts(model, sheet):
 		var mesh: BakeMesh = BakeMesh.new(model.art_id)
-		model.build(part, mesh)
+		_build(model, part, mesh)
 		nodes[part] = mesh.to_node(materials)
 		if nodes[part] == null:
 			push_error("bake_model refuses " + mesh.cap_error())
@@ -89,6 +97,8 @@ func _bake(model: DetailModel, sheet: IsoSheetDef) -> int:
 	for part: StringName in nodes:
 		if sheet.has_part(part):
 			made += await _frames(model.art_id, sheet, part, nodes[part])
+	if model.art_model != "" and sheet.has_part(&"anim"):
+		made += await _anim(model, sheet, materials)
 	if _opts.has("composite") and nodes.has(&"hull") and nodes.has(seat):
 		made += await _composite(model.art_id, sheet, nodes[&"hull"], nodes[seat], seat)
 	for node: Node3D in nodes.values():
@@ -118,13 +128,16 @@ func _shadow_alpha() -> float:
 ## `ArtShadow.REACH` per tile of height, unlit black and opaque; the post sets its alpha. Done in
 ## the bake because the geometry is only here.
 func _shadow(model: DetailModel, sheet: IsoSheetDef) -> int:
-	if not sheet.has_part(&"shadow") or model.part_names().has(&"shadow"):
+	if not sheet.has_part(&"shadow") or _parts(model, sheet).has(&"shadow"):
 		return 0
 	var flat: BakeMesh = BakeMesh.new(model.art_id)
 	flat.reach = ArtShadow.REACH
-	for part: StringName in model.part_names():
-		if part not in [&"dmg2", &"anim"]:
-			model.build(part, flat)
+	if model.art_model != "":
+		BakeBuilding.build(load(model.art_model) as ArtModel, model, &"shadow", flat)
+	else:
+		for part: StringName in model.part_names():
+			if part not in [&"dmg2", &"anim"]:
+				model.build(part, flat)
 	var black: StandardMaterial3D = StandardMaterial3D.new()
 	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	black.albedo_color = Color.BLACK
@@ -140,6 +153,49 @@ func _shadow(model: DetailModel, sheet: IsoSheetDef) -> int:
 	return made
 
 
+## The parts the model is built in: a building's (`art_model` set) are its sheet's body and damage
+## parts, from its `ArtModel` with the detail on it; any other model's are its pieces' parts.
+func _parts(model: DetailModel, sheet: IsoSheetDef) -> Array[StringName]:
+	if model.art_model == "":
+		return model.part_names()
+	var found: Array[StringName] = []
+	for part: StringName in [&"hull", &"dmg2"]:
+		if sheet.has_part(part):
+			found.append(part)
+	return found
+
+
+func _build(model: DetailModel, part: StringName, mesh: BakeMesh) -> void:
+	if model.art_model == "":
+		model.build(part, mesh)
+	else:
+		BakeBuilding.build(load(model.art_model) as ArtModel, model, part, mesh)
+
+
+## A building's `anim` element, one frame per pose frame of its `ArtModel` (`<id>_anim_f<N>`), on
+## the sheet's `anim` canvas: the element alone, as the generator draws it over the body.
+func _anim(model: DetailModel, sheet: IsoSheetDef, materials: Dictionary) -> int:
+	var art: ArtModel = load(model.art_model) as ArtModel
+	var size: Vector2i = sheet.frame_size(&"anim")
+	var origin: Vector2i = sheet.origin(&"anim")
+	var made: int = 0
+	for frame: int in art.frames(&"anim"):
+		var mesh: BakeMesh = BakeMesh.new(model.art_id)
+		BakeBuilding.build(art, model, &"anim", mesh, frame)
+		var node: Node3D = mesh.to_node(materials)
+		if node == null:
+			push_error("bake_model refuses " + mesh.cap_error())
+			return made
+		node.rotation.y = -deg_to_rad(ArtGen.yaw(6))
+		_rig.set_node(node)
+		var image: Image = await _rig.render(size.x, size.y, origin.x, origin.y, _scale())
+		var name: String = "%s_anim_f%d.png" % [model.art_id, frame]
+		made += 1 if image.save_png(String(_opts.out).path_join(name)) == OK else 0
+		_rig.clear()
+		node.free()
+	return made
+
+
 func _dirs(sheet: IsoSheetDef, part: StringName) -> Array[int]:
 	var wanted: PackedStringArray = String(_opts.dirs).split(",")
 	var found: Array[int] = []
@@ -149,10 +205,15 @@ func _dirs(sheet: IsoSheetDef, part: StringName) -> Array[int]:
 	return found
 
 
+## A part's frames on its sheet canvas. A damage patch is drawn at `IsoAtlas.part_factor` of it
+## (ADR 0053 section 7): the model and the canvas scaled alike, so the posted frame is the canvas
+## at that factor, as the atlas rasterises an SVG patch.
 func _frames(id: StringName, sheet: IsoSheetDef, part: StringName, node: Node3D) -> int:
-	var size: Vector2i = sheet.frame_size(part)
-	var origin: Vector2i = sheet.origin(part)
+	var factor: float = IsoAtlas.part_factor(part)
+	var size: Vector2i = Vector2i((Vector2(sheet.frame_size(part)) * factor).round())
+	var origin: Vector2 = Vector2(sheet.origin(part)) * factor
 	var made: int = 0
+	node.scale = Vector3.ONE * factor
 	_rig.set_node(node)
 	for d: int in _dirs(sheet, part):
 		node.rotation.y = -deg_to_rad(ArtGen.yaw(6 if d < 0 else d))

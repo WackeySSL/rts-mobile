@@ -93,9 +93,12 @@ func test_every_mask_of_the_table_has_a_piece_that_exists() -> void:
 	assert_array(kit.masks[&"wall_face"]).is_equal(PackedStringArray(["se", "sw", "s"]))
 	assert_array(kit.masks[&"wall_rim"]).is_equal(PackedStringArray(["ne", "nw", "n", "inner_n"]))
 	assert_array(kit.kinds[&"rock"]).is_equal(
-		PackedStringArray(["base", "wall_top", "wall_face", "wall_rim", "ramp", "ramp_corner"])
+		PackedStringArray(
+			["base", "wall_top", "wall_face", "wall_rim", "ramp", "ramp_corner", "edge"]
+		)
 	)
-	assert_int(kit.masks[&"shore"].size()).is_equal(12)
+	assert_int(kit.masks[&"shore"].size()).is_equal(12 + 36)  # P656g: 12 more for each of 3 lands.
+	assert_int(kit.masks[&"edge"].size()).is_equal(36)
 	assert_int(count).is_equal(kit.pieces.size())
 
 
@@ -232,7 +235,9 @@ func test_the_kit_files_total_at_most_five_megabytes() -> void:
 func test_the_kit_packs_into_at_most_512_rows_of_4096_px() -> void:
 	var sizes: Array[Vector2i] = []
 	for item: Array in _all(_kit()):
-		if not _is_wall(item):  # the wall pieces are packed on the sorted page (P656d2)
+		# The wall pieces (P656d2) and the sorted props (P689a: trees, houses) are packed on the
+		# sorted page, not on this one.
+		if not _is_wall(item) and not item[1] in [&"tree", &"ruin"]:
 			sizes.append(_image(item[3]).get_size() + Vector2i(GUTTER, GUTTER))
 	sizes.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y > b.y)
 	var rows: int = 0

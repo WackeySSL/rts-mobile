@@ -21,6 +21,10 @@ var produces: int = -1
 ## A dock of (0, 0) means none and is never turned.
 @export var dock: Vector2i = Vector2i.ZERO
 @export var exit: Vector2i = Vector2i.ZERO
+## How far behind the exit tile's centre the door plane lies, in milli-tiles (ADR 0060 section 2):
+## above 0 a unit of this producer is born inside the doorway and drives out. 0: it appears on the
+## exit tile as ever.
+@export var door_depth_milli: int = 0
 
 ## The superweapon of a strike building (ADR 0023 section 10), all 0 and no weapon for every other
 ## building: the kind (0 none, 1 rupture, 2 blackout, 3 reveal), the ticks from completion (and

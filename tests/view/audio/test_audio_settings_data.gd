@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## `data/audio_settings.tres` and the bus layout (ADR 0041 sections 2, 3, 5 and 6): the numbers of
-## the ADR are in the data file, and the layout has the four buses with a hard limiter on Master.
+## the ADR are in the data file, and the layout has the five buses (Voice: ADR 0057) with a hard
+## limiter on Master.
 
 const SETTINGS_PATH: String = "res://data/audio_settings.tres"
 const LAYOUT_PATH: String = "res://default_bus_layout.tres"
@@ -24,13 +25,20 @@ func test_data_file_holds_the_adr_numbers() -> void:
 
 func test_default_steps_are_inside_the_scale() -> void:
 	var s: AudioSettings = load(SETTINGS_PATH)
-	for step: int in [s.default_music_step, s.default_sfx_step, s.default_ui_step]:
+	for step: int in [
+		s.default_music_step, s.default_sfx_step, s.default_ui_step, s.default_voice_step
+	]:
 		assert_bool(step >= 0 and step <= s.steps).is_true()
 
 
-func test_layout_has_four_buses_sent_to_master() -> void:
+func test_the_voices_default_is_the_sound_default() -> void:
+	var s: AudioSettings = load(SETTINGS_PATH)
+	assert_int(s.default_voice_step).is_equal(s.default_sfx_step)
+
+
+func test_layout_has_five_buses_sent_to_master() -> void:
 	assert_object(load(LAYOUT_PATH)).is_instanceof(AudioBusLayout)
-	for bus: StringName in [&"Music", &"Sfx", &"Ui"]:
+	for bus: StringName in [&"Music", &"Sfx", &"Ui", &"Voice"]:
 		var index: int = AudioServer.get_bus_index(bus)
 		assert_int(index).is_greater(0)
 		assert_str(String(AudioServer.get_bus_send(index))).is_equal("Master")

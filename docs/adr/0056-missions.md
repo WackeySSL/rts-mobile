@@ -730,10 +730,21 @@ marks.
 All of it our own work under ADR 0046, with `assets/CREDITS.md` rows; no Figma AI here (units and
 people come from `tools/artgen/`, ADR 0050).
 - **Captive figures** (P728, art-director, `tools/artgen/`): two mission-only unit looks, Ironward
-  pump crew (work coveralls in Ironward's olive with the orange side band) and Facet line engineers
-  (pale jackets in Facet's blue-grey with the mint ring mark). No weapon, no helmet of a soldier,
-  hands empty. One row draws two people. Eight directions, idle and walk frames, inside the atlas
-  page budget of ADR 0027.
+  pump crew (flare-green coveralls, an off-white band across the chest, a knit cap) and Facet line
+  engineers (flare-green trousers and coat skirt under a ceramic vest, a peaked cap). No weapon, no
+  helmet, no gear, hands empty and raised over the head in every frame. One row draws two people.
+  Eight directions, idle and walk frames. Flare green #39BF5D, no team colour anywhere, the ground
+  pad included (Michael, 2026-11-29); it sits near the extraction smoke's green on purpose.
+  (Note of 2026-11-29, P728, amends ADR 0027 §4's page budget for these sheets: they carry
+  `mission_only` (`ArtModel`, `IsoSheetDef`), and `IsoAtlas.build` and `planned_page` leave them
+  off a page unless their `include` names the art id. `include` is empty everywhere today; the
+  mission rows (P705, P709) fill it from the mission scenario. A skirmish's and the tutorial's
+  pages are as before. The captives add 91 rows to the cross-faction sorted page (2847 frames).
+  With main's relief band after B9 (716 rows) a mission page with the captives is 3563 rows, 21
+  under 3584, at bake scale 1.0; a band at the 768-row cap would be 3615, 31 over. So a mission map
+  with relief must keep captives plus its band inside 3584; the mission rows own that. A build past the budget or
+  at a lowered scale reports it (`IsoAtlas.over_budget`) and clips nothing.
+  `tests/view/test_mission_only_sheets.gd` pins all of this.)
 - **Objects and markers** (P729, art-director, authored SVG in `assets/art/svg/missions/`): the
   flight recorder case, a supply crate per side (a steel case in Ironward's palette, a ceramic case
   in Facet's), the carried icon, the Skyhauler wreck as a flat ground decal (debris and a broken
@@ -819,6 +830,138 @@ chapter.
 - **Two content lanes** (one gameplay-dev and ai-dev pair per chapter) keep the critical path at 11
   rows; one lane makes it 14. Seven of the twelve maps also wait for ADR 0055's relief look gate
   (P691) and the props (P689b).
+
+### Implementation notes (P701, 2026-11-29)
+Settled while building the mission data; the sections above stand, these make them exact.
+- **Three PRs, not one.** P701 came to about 920 production lines, so it is split as a stack:
+  **P701a** (the six def classes, `ScenarioDef.mission`, `SpawnDef.group`, every World array and
+  int, the section `mission`, `STATE_FORMAT` 10, `defs_hash`, the re-pin under exceptions 10 and 29),
+  **P701b** (`MissionRules.problems` and the `balance.yml` negations) and **P701c**
+  (`MissionLoad`, the copy and the group ids at load). Only P701a moves a golden.
+- **Names.** Every mission member starts with `mission_`: §7's `item_*` are `mission_item_*` and
+  §8's `claim_*` are `mission_claim_*`.
+- **Defs are flat int records.** Each def kind is one table (`mission_areas`, `mission_groups`,
+  `mission_objectives`, `mission_triggers`, `mission_actions`, `mission_spawns`), its fields named
+  by an enum of `MissionLoad` (`Area`, `Group`, `Obj`, `Trig`, `Act`, `Spawn`) whose last entry
+  `STRIDE` is the record size. A reference is an index into its table, -1 for none; site, item and
+  route references stay -1 until P720, P722 and P725 add those defs (their tables `mission_sites`,
+  `mission_items`, `mission_routes`, `mission_route_tiles` exist, empty). VISIT's areas and
+  DELIVER's items sit in the flat `mission_obj_list`. Area records hold the end tile exclusive
+  (x0, y0, x1, y1).
+- **Def ints.** `mission_period` (the check period; 0 = no mission, so P702 needs one comparison)
+  and `mission_player` (the scenario's local player, which a World did not know) are
+  `MISSION_DEF_SCALARS`, fed into `defs_hash` as one block after `MISSION_DEF_ARRAYS` and repeated in
+  `UNHASHED_SCALARS`, like the rule ints. Text keys (messages, objective texts) are not copied: the
+  sim keeps indexes only.
+- **Groups and members.** Each group owns one stretch of the member table (record: owner, flags,
+  first slot, cap). The cap is its spawns' rows plus the units of every SPAWN action naming it, so
+  the table never grows in a tick; the spawns' ids fill it at load in scenario order, and
+  `mission_group_size` (hashed, per group) counts the filled slots, so the live part of a stretch is
+  ascending and a lookup is a binary search over `first .. first + size`. P720 adds the captive
+  sites' counts to the cap.
+- **The message ring** is four (id, tick) slots, oldest first, id -1 empty; a MESSAGE shifts it
+  (P703), so no head index is stored.
+- **`mission_allowed`** is a `PackedByteArray`, entry `player * types + type`, sized and filled with
+  1 in `size_match_state` for every World (a hand-built one too), and zeroed for the forbidden
+  pairs at load.
+- **Where the extra arrays sit.** `mission_area_count` (areas x players, rebuilt per check) is in
+  `DERIVED_ARRAYS`. The claim scratch is in `RUNTIME_ARRAYS`, not `SCRATCH_ARRAYS`: it is
+  variable-length and empty between ticks, like `events`, while `SCRATCH_ARRAYS` are sized to
+  `max_rows` by prepare(). `MatchSnapshot.NOT_COPIED` lists every new array until P705 copies what
+  the HUD reads.
+- **A mission with a problem loads no mission at all** (no tables, no SPAWN types), as a map that
+  fails `validate()` loads as open grass. `MissionRules.problems` holds every rule that needs no
+  path search and no text table; the reachability and text checks of §12 stay with the mission
+  data test (P713). Beyond §12 it also checks that a spawn's group has the spawn's owner, that a
+  SPAWN's arrival order is MOVE or ATTACK_MOVE, and that an ORDER gives STOP, MOVE or ATTACK_MOVE.
+- **`STATE_FORMAT` 10, not 9.** P791 (#817, ADR 0060 section 2) merged first and took 9 for the
+  drive-out's row columns, so P701 is 10 (lead, 2026-11-30); §3 and §9's "9" read 10.
+- **Re-pin (exceptions 10 and 29).** Every section but the header and `mission` equals `origin/main`
+  at 7e9afeba on seven scenarios after 600 ticks (`tests/sim/mission/test_mission_no_drift.gd`).
+  Moved: `TICK_0_SEED_1`, `perf_gate.tres` `golden_hex`, `bases_golden_hex`, `air_golden_hex`,
+  `test_blackout_rule_zero_hash` `MAIN_HASH`, `test_guide_view_only`'s landscape and portrait
+  hashes (ticks and command words unchanged). The sanitizer reader knows format 10 (no kernel reads
+  the section).
+
+### Implementation notes (P707, 2026-11-29)
+Row P707 (mission meta), monetization-dev, branch `claude/p707-mission-meta`.
+- **Classes** in `game/meta/`: `MissionDef` (id, chapter, place, side, scenario path, seat,
+  opponents and levels, seed, `par_ticks`; `stars_for(summary)`; `text_key(part)` builds
+  `mission.<id>.<part>`, so the keys are not stored), `MissionChapterDef` (number, side, missions;
+  `title_key()` and `hook_key()`), `MissionCatalog` (`find`, `chapter`, `chapter_for_side`,
+  `previous`, `next` for P708's next-mission seam, `mission_ids`, `problem`), `MissionProgress`
+  (the `missions` section, `format` 1) and `MissionBook`.
+- **`MissionBook`** is new: `Progression` already had the 20 public methods gdlint allows, so the
+  read side (stars, best time, won, unlocked, last side) and the one setter (`set_last_side`) live
+  on `Progression.missions`, a `MissionBook` made in `bind`. `bind` takes the catalog as a fourth
+  argument (`mission_catalog`; null loads `data/missions/catalog.tres`). The award stays in
+  `award_match`.
+- **XP lives in `ProgressionDef` only** (`mission_xp` 120, `star_xp` 30), not in `MissionDef`
+  (§1 lists "the XP"): one number for every mission, as question 6 set it. Stars are counted, not
+  named: `stars_paid` is the highest count paid, so a 3-star first win pays 120 + 90 and a later
+  try pays only for a count above it.
+- **The award:** a loss, a draw, a surrender or an abandoned try returns null and writes nothing
+  (as an unwon lesson). A win returns an `XpAward` with `stars` and `new_stars` (above the best
+  before, for the result's NEW). A win that pays XP gets an id like a skirmish award, so the Double
+  XP offer can apply to it; a replay with no new star is an award of 0 XP with the empty id (P712:
+  show the stars, no XP box). `missions` is written before `progress`; when `progress` is refused
+  the old `missions` section is put back. `career` is written with the award (counters unchanged)
+  so the back-fill of ADR 0054 §5 never counts a mission's award id as a skirmish. Missions never
+  reach `CareerStats.record`, and a MATCH trophy is never met by a mission summary.
+- **Trophies:** `TrophyDef.Kind` appends `MISSIONS` (field `chapter`) and `STARS` (field `count`).
+  `TrophyRules.state_met` and `newly_earned` take the progress and the catalog as optional
+  arguments (no mission trophy without them), and `refresh_trophies` back-fills them. A chapter with
+  no missions is never won. `STARS` sums the best stars of the catalog's missions only. Entries
+  `the_treadline` (chapter 1, glyph `emblem_fossil`), `still_air` (chapter 2, `emblem_renew`) and
+  `full_marks` (36, `glyph_victory` until P729's `glyph_star`), no reward; the catalog has 19.
+- **`MatchSummary`** gains `mission_id`, `objective_states`, `bonus_done`, `captives_rescued`,
+  `items_delivered` and `assisted`. `from_snapshot` takes `setup_mission_id` and `setup_assisted`
+  (set only with a mission id); P705 fills the other fields from the snapshot, P733 passes
+  `assisted` from the setup.
+- **Catalog check** (`MissionCatalog.problem`): chapters 1, 2, ... in order, one per side, each
+  mission in place with the id `c<chapter>m<place>`, its chapter's side and `par_ticks` not below
+  0. The main-goal-kind rule and the files a mission names stay with P713's data test.
+  `data/missions/catalog.tres` holds the two chapters, empty.
+- **Save:** no save version bump. A save from before missions has no section and reads as nothing
+  played; a test loads such a file, awards a mission and checks `progress`, `career` and
+  `tutorial` come back unchanged beside the new section.
+- **Commander names approved:** Michael approved the commander names on 2026-11-29: "Commander
+  Ada Ferrow" for Ironward and "Commander Teo Saarel" for Facet. They are no longer proposals: they
+  replace "proposed" in §15 and in the short summary at the top. They still go on Phase 7's
+  trademark screening list with the titles.
+- **Left to other rows:** `data/missions/text_en.tres`, which will hold the two names
+  (`mission.commander.<side>.name`), belongs to P713 (the plan's shared-files list); the `balance.yml` negation for `data/missions/**` is P701's
+  (pinned by `test_ci_balance_workflow.gd`), so until it lands a push that touches
+  `data/missions/` starts a balance run.
+
+### Implementation notes (P708, 2026-11-29)
+- **MatchSetup and resume (P708, not P705; lead, 2026-11-29).** `MatchSetup.mission_id` and
+  `VERSION` 2 landed with the Missions screen, because `start_mission` needs them: a version-1
+  dictionary reads as no mission, a version-2 one must carry the key. `MatchSetup.restarts_only()`
+  (a lesson or a mission) is what `ResumeStore` refuses and what keeps a seed on a restart. P705
+  builds its snapshot and summary work on this, and P695 takes the version after P705.
+- **MenuFlow.** `start_mission(def)` builds the setup from the `MissionDef` (`mission_setup`) and
+  goes through `start_match`: the mission's fixed seed, no menu start-credits bonus (the grant
+  waits for the next skirmish), counted for the ad caps and followed by the post-match
+  interstitial as a skirmish is (§16). `restart()` keeps a mission's seed. `next_mission()` is
+  P712's seam: the next mission of the chapter after a won mission, when it is open. The flow got
+  a `progression` seam (null: the autoload) so the suites score against their own save.
+- **MissionText and `data/missions/text_en.tres`** were started here (lead, 2026-11-29; P713
+  extends them): the chapter titles and hooks, the twelve mission titles of §19 and the two
+  commanders. Michael approved both chapter hooks exactly as written on 2026-11-29: "Ironward's
+  old wells have run dry. The deep fields lie beyond the Treadline, where Facet's wind parks stand.
+  Open the way." and "In one night the wind parks on the Treadline stopped turning. Find out why
+  before Ironward's drills reach the deep fields."
+- **MISSIONS stays hidden** on the main menu while no chapter has a mission (lead, 2026-11-29), so
+  the shipped game never opens an empty screen before P714; its help row is
+  `later-missions-screen` under "Not yet in the game" until then.
+- **The screen as built.** The tabs are `MenuTab` / `MenuTabOn` toggle buttons with the side's
+  emblem and two lines, the word and the progress, so a narrow phone never cuts the progress. A
+  row is a `MenuMapCard` (`On` for NEXT, `Locked`) holding a flat button over the whole row; the
+  number, the counts and the tags never wrap. Until P709 a tap on an open row starts the mission
+  (`open_mission`, the briefing's seam). The stars use `glyph_star.svg` (P729).
+- **Approved.** Michael approved the Missions screen as shown in the proof shots (branch
+  `claude/p708-proof`, fixture catalog, landscape and portrait at device scale 2) on 2026-11-29.
 
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the

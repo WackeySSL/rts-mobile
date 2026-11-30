@@ -29,6 +29,8 @@ const LIFE_FILES: Array[String] = [
 	"res://game/view/BuildingDamage.gd",
 	"res://game/view/BuildingCollapse.gd",
 	"res://game/view/VehicleDamage.gd",
+	"res://game/view/EffectsLayer.gd",  # P752: the combat effects on match time.
+	"res://game/view/BuildingDoors.gd",  # P797: the doors on match time.
 ]
 ## The life functions of the layers, by file.
 const LIFE_FUNCTIONS: Dictionary[String, Array] = {

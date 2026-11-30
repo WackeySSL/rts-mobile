@@ -25,8 +25,10 @@ extends Resource
 ##            tiles, `radius` and `size.x` its reach at `a` and at `b` (shares; a ragged bump
 ##            between when equal, a ramp when not), `radius2` the seed: flat, at the top's height
 ##   quad     `a` centre, `size.x` and `size.y` across: one flat face facing up, no sides (ground)
-## `mirror` adds the copy across y = 0; `count` repeats along `step`, each copy moved by up to
-## `jitter` of a step from the model's variation seed.
+## `group` ties a building's part to its `ArtModel` pose group, so a damage stage that hides, moves
+## or chars the group does the same to the part (`BakeBuilding`). `mirror` adds the copy across
+## y = 0; `count` repeats along `step`, each copy moved by up to `jitter` of a step from the model's
+## variation seed.
 
 const SHAPES: Array[StringName] = [
 	&"box",
@@ -46,6 +48,7 @@ const SHAPES: Array[StringName] = [
 @export var part: StringName = &"hull"  ## The sheet part it belongs to: hull, turret or head.
 @export var shape: StringName = &"box"
 @export var material: StringName = &""
+@export var group: StringName = &""
 @export var a: Vector3 = Vector3.ZERO
 @export var b: Vector3 = Vector3.ZERO
 @export var size: Vector3 = Vector3.ONE
@@ -62,10 +65,12 @@ const SHAPES: Array[StringName] = [
 
 
 ## The highest z the piece reaches, tiles, so a shadow can skip what lies flat on the ground. With
-## `count` above 1 it is the highest copy's (`step.z` per copy, plus the most `jitter` moves one).
+## `count` above 1 it is the highest copy's (`step.z` per copy, plus the most `jitter` moves one:
+## half a step either way). `DetailModel.problems` refuses a `count` under 1 and a `jitter` outside
+## 0 to 1, so every term is at least 0.
 func top() -> float:
-	var copies: float = maxf(step.z, 0.0) * float(count - 1) + absf(step.z) * jitter * 0.5
-	return _top_one() + maxf(copies, 0.0)
+	var copies: float = maxf(step.z, 0.0) * float(count - 1) + absf(step.z * jitter) * 0.5
+	return _top_one() + copies
 
 
 ## The top of one copy at `a`.
@@ -116,20 +121,21 @@ func _top_one() -> float:
 	return a.z + above
 
 
-## Adds the piece to `m`; `flip` is the mirrored copy.
-func emit(m: BakeMesh, flip: bool) -> void:
+## Adds the piece to `m`; `flip` is the mirrored copy, `mat` the material when not its own.
+func emit(m: BakeMesh, flip: bool, mat: StringName = &"") -> void:
 	var s: Vector3 = Vector3(1.0, -1.0 if flip else 1.0, 1.0)
+	var used: StringName = mat if mat != &"" else material
 	match shape:
 		&"box":
-			BakeShapes.box(m, material, a * s, size, bevel)
+			BakeShapes.box(m, used, a * s, size, bevel)
 		&"bar":
-			BakeShapes.bar(m, material, a * s, b * s, size.y, size.z, bevel)
+			BakeShapes.bar(m, used, a * s, b * s, size.y, size.z, bevel)
 		&"cylinder":
-			BakeShapes.cylinder(m, material, a * s, b * s, radius, segs, bevel, radius2)
+			BakeShapes.cylinder(m, used, a * s, b * s, radius, segs, bevel, radius2)
 		&"dome":
 			BakeShapes.dome(
 				m,
-				material,
+				used,
 				a * s,
 				b * s,
 				radius,
@@ -137,13 +143,13 @@ func emit(m: BakeMesh, flip: bool) -> void:
 				radius2 if radius2 > 0.0 else BakeShapes.DOME_RISE
 			)
 		&"torus":
-			BakeShapes.torus(m, material, a * s, b * s, radius, radius2, segs, sides)
+			BakeShapes.torus(m, used, a * s, b * s, radius, radius2, segs, sides)
 		&"quad":
-			BakeShapes.quad(m, material, a * s, Vector2(size.x, size.y))
+			BakeShapes.quad(m, used, a * s, Vector2(size.x, size.y))
 		&"cliff":
 			BakeShapes.cliff(
 				m,
-				material,
+				used,
 				a * s,
 				b * s,
 				size.z,
@@ -153,13 +159,11 @@ func emit(m: BakeMesh, flip: bool) -> void:
 				size.x > 0.0
 			)
 		&"slope":
-			BakeShapes.slope(
-				m, material, a * s, Vector2(b.x, b.y * s.y), b.z, Vector2(size.x, size.y)
-			)
+			BakeShapes.slope(m, used, a * s, Vector2(b.x, b.y * s.y), b.z, Vector2(size.x, size.y))
 		&"cone":
 			BakeShapes.cone(
 				m,
-				material,
+				used,
 				Vector2(a.x, a.y * s.y),
 				Vector2(b.x, b.y * s.y),
 				b.z,
@@ -169,11 +173,11 @@ func emit(m: BakeMesh, flip: bool) -> void:
 				segs
 			)
 		&"tongue":
-			BakeShapes.tongue(m, material, a * s, b * s, int(radius2))
+			BakeShapes.tongue(m, used, a * s, b * s, int(radius2))
 		&"trim":
-			BakeShapes.trim(m, material, a * s, b * s, size.z, radius, size.x, int(radius2))
+			BakeShapes.trim(m, used, a * s, b * s, size.z, radius, size.x, int(radius2))
 		&"solid":
 			var found: Array[Plane] = []
 			for v: Vector4 in planes:
 				found.append(Plane(Vector3(v.x, v.y, v.z) * s, v.w))
-			m.solid(material, found, bevel)
+			m.solid(used, found, bevel)

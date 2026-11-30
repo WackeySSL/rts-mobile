@@ -319,6 +319,41 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
 - CI: a separate, non-required `render-tests` job runs `scripts/ci/run-render-tests.sh` under
   `xvfb-run` with Mesa (installed by apt); `tests/render/render_team_recolour.gd` is a plain script
   that fails if the GPU path did not run. It is not part of verify.sh or the shards.
+- P769 (2026-11-29): the runner runs every `tests/render/render_*.gd` in name order, one Godot each,
+  and holds each to its `OK <n> cases` line and a floor of cases (the recolour's 9, else 1);
+  `scripts/ci/test-run-render-tests.sh` tests it offline against a stub Godot in the verify job.
+
+**Implementation note (P644a2, 2026-11-29): the PNG path in the atlas.**
+- `IsoSheetDef.png` (written by `tools/artgen` only when true, so no SVG sheet's bytes move) makes
+  `path` end in `.png`. `IsoSheetDef.keyed(part)` is every part but `shadow`: a keyed part is one
+  slot per player, the shadow one per faction, named as an SVG frame's slot would be. So a PNG sheet
+  packs to an SVG sheet's page, regions and offsets of the same canvases (tested at bake 1.0 and
+  0.875, with `planned_page`).
+- `IsoAtlas.build` takes a `recolour` Callable (strip, player -> image). Each player's keyed PNG
+  frames are decoded once per file (`read_png`: `FileAccess.get_file_as_bytes` and
+  `load_png_from_buffer`), laid on one strip (4096 wide, shelves), recoloured, and cut back into
+  that player's slots. Then a frame is resized with `INTERPOLATE_LANCZOS` only below bake 1.0; at
+  1.0 it must already be its raster, or it is refused with `push_error`.
+- `WorldSort` owns a `TeamRecolourPass`, now a `RefCounted` (not a node: the y-sort's children
+  stay the sprites, and a node outside the tree is an orphan for as long as the match lives), and
+  passes `_recolour_player`, which runs the **sync** pass with the
+  player's triad mid inside `bake`. `bake` runs from the first layer's `sync`, inside that
+  frame's process step, so the readback is done before that frame is drawn and no frame shows the
+  sentinel. `recolour_async` is not wired: the menu's loading card is gone by the time the match
+  scene's layers bake. If the sync path fails on a device, the next step is to move the bake into
+  the loading flow; that is a row of its own.
+- `tools/artgen/owned.tres` (`OwnedIds`, one list) lives beside `ArtGen`, not in `tools/prerender/`:
+  every export preset excludes that folder, and `ArtGen` ships (the dev galleries load it), so a
+  class it names must ship too; `test_prerender_isolation` fails if code outside the folder names
+  one of its classes or paths. The list is empty, so the shipped game, the golden
+  hashes and the page pins do not change. For an owned id `ArtGen.build` writes only the sheet (with
+  `png = true` and an `item_<id>.png` card path), and no SVG frame or card. P644b deletes the old SVG.
+- The galleries: the Buildings page bakes through the same Callable with a pass of its own, and the
+  Iso page recolours a PNG frame through its pass and resizes it to the zoom with Lanczos. Headless,
+  both stay in the sentinel.
+- Fixture building: `tests/art/fixtures/png_building/` (hull, `dmg2` at 0.75 and shadow; `keep`
+  imports). Not proven headless: the sync readback inside a process frame on Android and on the web
+  preview, and its time (`atlas_bake_ms`, CI and P659's phone card).
 
 
 ### 5. Renderer and bake: a tool in a pinned container; committed PNGs; CI checks, never re-renders
@@ -353,7 +388,7 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     production the art is data, all rights reserved, and the builder is code, MIT.
 - **One writer per file:**
   - `tools/artgen` still writes every sheet (`IsoSheetDef`: sizes, anchors, cuts, parts,
-    frames). For an id the pre-render owns (`tools/prerender/owned.tres`, one list), it writes the
+    frames). For an id the pre-render owns (`tools/artgen/owned.tres`, one list), it writes the
     `.png` frame and card paths, and it writes no SVG frame or SVG card.
   - `tools/prerender` writes only that id's PNG frames, its card and the manifest.
   - `gen-art.sh --check` stays byte-stable over the sheets.
@@ -477,10 +512,42 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     `covers_map()` holds and no map shows a hole.
   - The fog, the minimap, `MapView`'s bake and `MinimapImage` are unchanged. They read the sim's
     terrain.
+- **Edge pieces by neighbour** (P656g, 2026-11-29; Michael, 2026-11-29: "lav bløde hjørner og
+  ujævne sider" for rock, and the water's edge in the colour of the land it meets).
+  - *Implementation note (P656g).* `TerrainKit.edge_key` gives a shore, and the new `rock/edge`
+    kind, the piece `<own>/<kind>/<neighbour>_<mask>` when the kit has it, else the plain mask;
+    the neighbour is the terrain on the mask's (first) edge, the diagonal one for an inner corner.
+    Shores come per land (grass, sand, scrub), the bank band in that land's tone with the thin dark
+    waterline kept. A rock edge lies on the rock cell itself, with the shore masks: the neighbour's
+    ground as a band whose depth wanders between 0.04 and 0.18 tile along the side (0.08 at the
+    cell's corners, so bands of neighbouring cells meet) and an outer corner rounded by a circle of
+    radius 0.8 tile; at most 35 % of the cell is covered (tested; the worst piece 29 %), so a rock cell still reads as
+    blocked and the band never reaches over the passable neighbour. A rock edge toward water, ore or
+    another terrain without pieces is none. The standard kit's 72 pieces (`water_shore_*`,
+    `rock_edge_*`) come from `models/terrain/water_shore_detail.tres` and `rock_edge_detail.tres`;
+    the ground page is **408 rows** of 512. P656h (a hashed choice among edge variants, so a long
+    straight edge does not repeat) is still open.
 - **Roads are decoration** in a map look's decor list, under `assets/art/terrain/looks/`. They do
   not change movement, because the sim has no road terrain. A road that sped units up would be a
   sim and balance change for a later phase (question 4, answered: decoration only). `HOW_TO_PLAY.md` says roads are only
   looks.
+  - *Implementation note (P656f, 2026-11-29).* The decor list is `LookDecorDef`
+    (`looks/<look>/decor.tres`, `roads`: cell -> the road mask, the two edges it leaves by). A
+    road cell's base piece is `TerrainKit.road_key` of its own terrain instead of its hashed base,
+    in the same one write, so the write bound is unchanged; a terrain with no road piece (only
+    grass and sand have them) keeps its base. `GroundAtlas` puts the road pieces on the kit page.
+    `heron` and `crags` lay two roads each, the second the first's half-turn image, on low grass
+    and sand only. **Gap:** `GroundLayer` reads a look's decor only when the look draws from a
+    kit, and today no look has its own `kit.tres` (P656c2), so heron's and crags' roads show from
+    P656c2 on; until then those maps keep their SVG diamonds and no road. P656f is dormant
+    infrastructure: the `terrain-roads` help entry and Michael's look check move to P656c2.
+    *P656f2 (2026-11-29):* the road is 0.70 tile of asphalt on a 0.84 tile shoulder (it was 0.36
+    and 0.46), the most a road can take inside its own cell; a tank (footprint radius 0.40 to 0.45
+    tile) now has most of its hull on it. Michael chose this over two-cell roads. Art only.
+    **Hand-over to P694:** roads also come from code: `GroundLayer.decor` (a `LookDecorDef` built
+    in code) stands in for the look's file on any kit-drawn map, a map with no look included. The
+    generator hands its road cells and masks to the view (for example as a view-only field of the
+    generated `MapDef`, like `ground_look`) and the match scene sets `decor` before the first fill.
 
 **Amendment (Michael, 2026-11-28, P656d step 0: option C, "real occlusion"): raised rock walls
 in the sorted world, with silhouettes.** Michael chose option C after the step-0 study: raised
@@ -732,6 +799,105 @@ the bands; `same_scene.tres` is untouched.
 
 Readability on the kit: the lowest spread is `power_plant` on grass, 85; on water the lowest is
 `power_plant`, 100, and Facet's units read 115 (`renew_artillery`) to 184 (`renew_tanker`).
+
+**Implementation note (P644b, 2026-11-29): Michael's approval, the team share of the 3D buildings
+and KRITISK.**
+- **Approved.** Michael approved P644b's same-scene sheet (`claude/p644b-shots`,
+  `docs/proof/p644b/`) on 2026-11-29 and chose option A: the team colour stays where the buildings'
+  `ArtModel`s have it (bands, gantry, rings, lintel), about 10 % of the frame, with no large team
+  panels.
+- **Michael re-approved under neutral light, 2026-11-29** (the building lights below; warm and
+  neutral pairs on `claude/p644b-shots`).
+- **TEAM_SHARE, the gate for a detail-1 PNG building:** its coverage (section 4) on the intact
+  hull frame is at most the same model's SVG key-band share plus 2 points, and at least 2 %. So the
+  bake keeps the team area Michael approved (option A), the `ArtModel`'s own. Not ADR 0050 A3's 30
+  to 65 % (detail 2 and up, the units), and not `test_artgen_readability.gd`'s detail-1 band of 2 to
+  12 %, which is set on its exact-tone marker measure and reads lower than coverage or the key band
+  (today's SVGs read up to 15.0 % by key band and pass it).
+
+  | Id | SVG key-band share | Bake coverage | Gate (SVG + 2) |
+  | --- | --- | --- | --- |
+  | `vehicle_factory` | 11.2 % | 9.2 % | 13.2 % |
+  | `headquarters` | 11.5 % | 10.3 % | 13.5 % |
+  | `refinery` | 13.2 % | 11.8 % | 15.2 % |
+  | `fossil_airfield` (P644c) | 15.0 % | 16.3 % | 17.0 % |
+  | `fossil_space` (P644c) | 13.7 % | 12.7 % | 15.7 % |
+  | `fossil_strike` (P644c) | 14.5 % | 12.7 % | 16.5 % |
+
+  The airfield's bake is 1.3 points above its SVG, the one model over: its four flat team pad rings
+  show whole in 3D, where the SVG's edge tones hid part of them. Seen and accepted (the lead,
+  2026-11-29), inside the gate.
+- **KRITISK** (20 to 50 % of the intact key coverage) is measured on the composed stage: the body
+  from the cut row down plus the `dmg2` patch at 1 / `DAMAGE_SCALE`. The 3D patch shows more of a
+  team face than the SVG did, so `vehicle_factory` read 60.3 %; its detail model chars the lintel
+  at `dmg2` (`DetailModel.kritisk_char`, bake only, the `ArtModel` and its SVG unchanged): 30.3 %.
+  `headquarters` 35.0 %, `refinery` 41.8 %.
+- **How a building is built** (`tools/prerender/BakeBuilding.gd`): the `ArtModel`'s primitives are
+  the body (its silhouette, so frames overlay today's canvases), the `_detail.tres` parts lie on
+  them, and `dmg2` is the `ArtModel`'s own pose: hidden primitives left out, a char of 75 % or more
+  built in the detail model's `char` material, and a detail part follows its pose `group`.
+- **Building lights: a neutral sun and fill, the sun at 0.90** (`BakeRig.BUILDING_LIGHT`,
+  `BUILDING_SUN_ENERGY`; the lead, 2026-11-29). P644a's twin, measured on the real bakes against a
+  re-bake with the team paint in the target colour (`RecolourStats`, section 9), failed Signal under
+  the kit's lights: the recolour left too much blue, +5 to +8 in the shades and mid-tones and about
+  0 in sunlit highlights. The formula reads the key's share w from the paint's own chroma; where the
+  blue fill and the sky dominate, w reads under 1 on pure paint, and Signal's large step down in
+  blue is left short (Kobolt hardly moves blue and passed every round). Signal's mean error, bound
+  3.5 (fringe bound 2):
+
+  | Round | Sun | Fill | Sun energy | VF hull / dmg2 | HQ hull / dmg2 | Refinery hull / dmg2 | Fringe | Result |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | The kit's lights | 1 : 0.96 : 0.88 | 0.78 : 0.86 : 1 | 0.95 | 4.68 / 3.90 | 4.50 / 5.14 | 5.12 / 5.35 | up to 18 | fails |
+  | Mild | 1 : 0.98 : 0.95 | 0.92 : 0.95 : 1 | 0.95 | 3.38 / 2.75 | 3.27 / 3.69 | 3.70 / 3.93 | 0 | fails the mean |
+  | Neutral | white | white | 0.95 | 2.84 / 2.31 | refused | refused | 0 | HQ dmg2 clips 2 sentinel pixels |
+  | **Neutral, 0.90** | white | white | 0.90 | 2.81 / 2.24 | 2.73 / 2.98 | 3.00 / 3.21 | 0 | **passes** |
+
+  - Milder warm lights still fail on real bakes, so P644a's synthetic "at or below 1 : 0.93 : 0.82"
+    is not enough for buildings. The sky ambient (procedural: a blue top, a warm horizon) is
+    unchanged in every round and carries the 2.3 to 3.3 that is left.
+  - The kit keeps its own lights and sky, so no kit re-bake. Buildings lose the slight warm sun and
+    cool fill split of the ground; Michael re-approves the look (warm and neutral shots in pairs).
+  - Every frozen same-scene band holds under the neutral lights with no albedo lift.
+  - `tests/art/test_recolour_real_bakes.gd` holds the twin on real crops (each building's hull and
+    `dmg2`, Signal and Kobolt) to section 9's contract, one rule for every building: a mean of 3.5,
+    p99 40, at most 2 % over 12, fringe 2 and no clipped sentinel. Worn-paint chips (metallic and
+    grey, so w reads 0) are the twin's remaining misses: at most 0.5 % of a crop, 20/255 at most
+    (16 on P644b's, 19 on P644c's lattices).
+  - Measured on the full frames under the building lights (mean / p99 / share over 12; fringe 0 and
+    no clipped sentinel everywhere), so that a drift shows as a changed number:
+
+    | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
+    | --- | --- | --- | --- | --- |
+    | `vehicle_factory` | 2.81 / 10 / 0.1 % | 2.24 / 9 / 0.1 % | 1.37 / 6 / 0 | 1.20 / 5 / 0 |
+    | `headquarters` | 2.73 / 10 / 0.1 % | 2.98 / 11 / 0.1 % | 1.35 / 6 / 0 | 1.46 / 8 / 0 |
+    | `refinery` | 3.00 / 10 / 0.2 % | 3.21 / 11 / 0.4 % | 1.44 / 5 / 0 | 1.67 / 6 / 0 |
+- **Exposure.** The post's gain stays 1.0: at 1.25 the sentinel clips. The frozen value band
+  (0.45 to 0.75) is met by the neutral albedos instead (lighter than the SVG palette's mid tones,
+  because the render's light, not a ramp, makes the top faces).
+
+**Implementation note (P644c, 2026-11-29): Michael's approval and the `anim` frames.**
+- **Approved.** Michael approved P644c's same-scene sheet (`claude/p644c-shots`,
+  `docs/proof/p644c/`) on 2026-11-29: `fossil_airfield`, `fossil_space` with its 16 lift frames and
+  `fossil_strike` with its 4 derrick frames, under option A's team area (the gate of P644b's note:
+  airfield 16.3 % against 17.0 %, space 12.7 % against 15.7 %, strike 12.7 % against 16.5 %).
+- **Michael re-approved under neutral light, 2026-11-29** (the building lights of P644b's note;
+  pairs on `claude/p644c-shots`).
+- **The `anim` element** is the `ArtModel`'s own (`frame_prims(&"anim", f)`), one PNG per pose frame
+  (`<id>_anim_f<N>.png`) on the sheet's `anim` canvas, drawn alone as the generator draws it over
+  the body; detail parts do not follow its poses. The shadow casts the body with the element at rest
+  (`shadow_prims`).
+- KRITISK 37.9 / 25.0 / 46.7 %; frames at most 118 KB; 32 px spread on each kit terrain 112 to 132
+  under the building lights (P644b's note), every frozen same-scene band green with no albedo lift.
+- The twin on the real bakes, under the building lights, measured on the full frames (mean / p99 /
+  share over 12; fringe 0 and no clipped sentinel everywhere). The tall lattices put more paint in
+  shade, so p99 and the share over 12 run higher than P644b's, inside section 9's contract. The
+  crops of each frame are in `tests/art/test_recolour_real_bakes.gd`:
+
+  | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
+  | --- | --- | --- | --- | --- |
+  | `fossil_airfield` | 2.91 / 12 / 0.9 % | 2.45 / 9 / 0.2 % | 2.15 / 6 / 0.1 % | 2.25 / 5 / 0 |
+  | `fossil_space` | 2.88 / 13 / 1.1 % | 2.63 / 12 / 0.4 % | 1.56 / 7 / 0 | 1.68 / 8 / 0 |
+  | `fossil_strike` | 3.05 / 11 / 0.5 % | 3.32 / 13 / 1.1 % | 1.79 / 6 / 0 | 1.38 / 5 / 0 |
 
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**

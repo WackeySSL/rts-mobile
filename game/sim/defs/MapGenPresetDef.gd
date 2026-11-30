@@ -27,8 +27,10 @@ extends Resource
 ## may add (0 = no river).
 @export var river_half: int = 0
 @export var river_wobble: int = 0
-## Raised corners: a square plateau of this many tiles at each axis corner (0 = none).
+## Raised corners: a quarter disc of this radius in tiles at each axis corner (0 = none), its
+## radius wobbling by the noise up to `corner_wobble` more tiles (P694c).
 @export var corner_raise: int = 0
+@export var corner_wobble: int = 0
 ## Ridges: how many, and how many steps each walks (a strip two cells wide).
 @export var ridge_count: int = 0
 @export var ridge_length: int = 0
@@ -56,6 +58,36 @@ extends Resource
 @export var ramp_corner_arm_max: int = 5
 @export var ramp_corner_climbs: int = 15
 
+## Features and validation (P694). Re-rolls before the fallback recipe; the start tile's inset from
+## its corner and the reach of the buildable square round it (`2 * reach + 1` tiles wide).
+@export var attempts_max: int = 10
+## The natural-outline numbers (P694c), `data/mapgen/outline.tres`; none = no outline pass.
+@export var outline: MapOutlineDef = null
+@export var start_inset: int = 3
+@export var build_reach: int = 2
+## River crossings: bridges and fords (`bridge_width` rows or columns, `crossing_gap` apart).
+@export var bridge_count: int = 0
+@export var ford_count: int = 0
+@export var bridge_width: int = 3
+@export var crossing_gap: int = 6
+## Ore fields per seat: safe ones within `ore_safe_dist` of its start (ground distance, 10 per
+## tile), contested ones out to `ore_far_dist`; each field is `ore_w` by `ore_h` tiles.
+@export var ore_safe: int = 2
+@export var ore_contested: int = 1
+@export var ore_w: int = 3
+@export var ore_h: int = 3
+@export var ore_safe_dist: int = 260
+@export var ore_far_dist: int = 520
+@export var ore_tries: int = 100
+## Woods clusters (a square of `wood_reach` each way, `wood_draws` cells tried) and hamlets (2 to
+## 5 houses by default).
+@export var wood_clusters: int = 3
+@export var wood_reach: int = 3
+@export var wood_draws: int = 28
+@export var hamlet_count: int = 2
+@export var hamlet_min: int = 2
+@export var hamlet_max: int = 5
+
 
 ## One text per problem, empty when the preset is usable. Runs at load time (`# alloc-ok`).
 func problems() -> PackedStringArray:
@@ -79,6 +111,9 @@ func problems() -> PackedStringArray:
 		out.append("visit_budget is below 1")
 	out.append_array(_landform_problems())
 	out.append_array(_ramp_problems())
+	out.append_array(_feature_problems())
+	if outline != null:
+		out.append_array(outline.problems())
 	return out
 
 
@@ -89,6 +124,7 @@ func _landform_problems() -> PackedStringArray:
 		"river_half": Vector3i(river_half, 0, 6),
 		"river_wobble": Vector3i(river_wobble, 0, 6),
 		"corner_raise": Vector3i(corner_raise, 0, 24),
+		"corner_wobble": Vector3i(corner_wobble, 0, 8),
 		"ridge_count": Vector3i(ridge_count, 0, 8),
 		"ridge_length": Vector3i(ridge_length, 0, 48),
 		"start_clear": Vector3i(start_clear, 0, 24),
@@ -125,4 +161,26 @@ func _ramp_problems() -> PackedStringArray:
 		out.append("ramp_corner_arm_max is above the rules' ramp_width_max")
 	if ramp_corner_percent > 0 and ramp_corner_climbs == 0:
 		out.append("corner ramps are wanted but no corner may climb")
+	return out
+
+
+func _feature_problems() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var spans: Dictionary[String, Vector3i] = {
+		"attempts_max": Vector3i(attempts_max, 1, 32),
+		"start_inset": Vector3i(start_inset, build_reach + 1, 8),
+		"build_reach": Vector3i(build_reach, 1, 4),
+		"bridge_width": Vector3i(bridge_width, 2, 4),
+		"ore_w": Vector3i(ore_w, 1, 6),
+		"ore_h": Vector3i(ore_h, 1, 6),
+		"ore_far_dist": Vector3i(ore_far_dist, ore_safe_dist, 4000),
+		"ore_tries": Vector3i(ore_tries, 1, 400),
+		"wood_reach": Vector3i(wood_reach, 1, 8),
+		"hamlet_min": Vector3i(hamlet_min, 2, 5),
+		"hamlet_max": Vector3i(hamlet_max, hamlet_min, 5),
+	}
+	for key: String in spans:
+		var span: Vector3i = spans[key]
+		if span.x < span.y or span.x > span.z:
+			out.append("%s is outside %d..%d" % [key, span.y, span.z])  # alloc-ok
 	return out

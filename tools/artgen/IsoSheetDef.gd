@@ -46,6 +46,10 @@ const ROOT: String = "res://assets/art/iso"
 ## that is not an aircraft's (`flies`): the whole sheet, every part, is then on the unsorted page.
 @export var fly_px: int = 0
 @export var low_fly_px: int = 0
+## Whether only a mission loads this sheet (P728's captives, ADR 0056 section 18): `IsoAtlas.build`
+## and `planned_page` skip it unless their `include` names its art id, so a skirmish's pages and the
+## page budget of ADR 0027 section 4 do not carry it. From the model's `mission_only`.
+@export var mission_only: bool = false
 @export var icon: String = ""  ## The item card, a texture.
 ## A squad's ground travel per walk cycle in milli-tiles (the walk frame advances every quarter of
 ## it, ADR 0027 section 5); 0 without a `walk` part.
@@ -98,9 +102,12 @@ const ROOT: String = "res://assets/art/iso"
 ## The folder the frames are in. Empty is `ROOT/<faction>/<category>/`, which every generated sheet
 ## has; a hand-written sheet (the neutral damage overlays, ADR 0028 section 4) sets it.
 @export var root: String = ""
+## Whether the frames are pre-rendered `.png` (ADR 0053 section 5: an id in
+## `tools/artgen/owned.tres`), read with `Image.load_png_from_buffer`; false for SVG frames.
+@export var png: bool = false
 
 
-## `res://assets/art/iso/<faction>/<category>/<art_id>_<part>[_d<NN>][_f<K>].svg`; `dir` -1 and
+## `res://assets/art/iso/<faction>/<category>/<art_id>_<part>[_d<NN>][_f<K>].<ext>`; `dir` -1 and
 ## `frame` -1 have no suffix.
 static func frame_path(
 	faction_id: StringName,
@@ -108,19 +115,33 @@ static func frame_path(
 	id: StringName,
 	part: StringName,
 	dir: int,
-	frame: int = -1
+	frame: int = -1,
+	ext: String = "svg"
 ) -> String:
 	var suffix: String = ("" if dir < 0 else "_d%02d" % dir) + ("" if frame < 0 else "_f%d" % frame)
-	var name: String = "%s_%s%s.svg" % [id, part, suffix]
+	var name: String = "%s_%s%s.%s" % [id, part, suffix, ext]
 	return ROOT.path_join(String(faction_id)).path_join(String(category_id)).path_join(name)
 
 
 ## The file of frame `frame` of a part in direction `dir`; a part with one frame has no `_f<K>`.
 func path(part: StringName, dir: int, frame: int = 0) -> String:
 	var found: String = frame_path(
-		faction, category, art_id, part, dir, frame if frame_count(part) > 1 else -1
+		faction,
+		category,
+		art_id,
+		part,
+		dir,
+		frame if frame_count(part) > 1 else -1,
+		"png" if png else "svg"
 	)
 	return found if root == "" else root.path_join(found.get_file())
+
+
+## Whether a pre-rendered frame of `part` carries the sentinel key and is recoloured per player
+## (ADR 0053 section 4): every part but the cast shadow, which a faction's players share. An SVG
+## frame is keyed by its text instead (`IsoAtlas`).
+func keyed(part: StringName) -> bool:
+	return part != &"shadow"
 
 
 ## The frames per direction of a part: 1, also for a sheet that has no `frames`.

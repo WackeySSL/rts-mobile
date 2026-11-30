@@ -36,9 +36,10 @@ const BUTTON_PX: float = 120.0
 const BUTTON_FONT_PX: int = 40
 const TITLE_LEFT_PX: float = 432.0
 const ICON_PX: float = 96.0  ## The item card, in the top right corner.
-const RING_ART: String = "res://assets/art/svg/ui/selection_ellipse.svg"
-const RING_TEX_RX_PX: float = 72.0  ## The texture's centre-line horizontal semi-axis (STYLE.md).
-const RING_RADIUS_MILLI: int = 600  ## A selection radius for the rings shown here.
+## The selection mark shown here (UF2): a diamond of this horizontal semi-axis, world px at zoom 1,
+## with the ticks of the select sheet's middle arm, 1 dp a world px at every zoom of the page.
+const RING_SEMI_PX: float = 27.0
+const RING_FRAME: int = 2
 const Z_SHADOW: int = 1  ## Shadows, then rings, then the hulls and what sits on them.
 const Z_RING: int = 2
 const Z_BODY: int = 3
@@ -55,6 +56,8 @@ const LOOSE_SCALE: float = VehicleDamage.LOOSE_SCALE
 
 var grass_color: Color = Color("6F8F57")
 var sand_color: Color = Color("CDB98F")
+## A pre-rendered frame's team recolour (ADR 0053 section 4), as a match's `WorldSort` has it.
+var recolour_pass: TeamRecolourPass = TeamRecolourPass.new()
 var _paths: Array[String] = []
 var _index: int = 0
 var _title: Label = null
@@ -479,11 +482,14 @@ func _sprite(
 	var path: String = ArtGen.frame_path(model, part, dir, frame)
 	var key: String = "%s %d %d %s" % [path, dir, triad, zoom]
 	if not _textures.has(key):
-		var text: String = FileAccess.get_file_as_string(path)
-		for tone: int in 3:
-			text = text.replace(ArtPalette.KEYS[model.faction][tone], TRIADS[triad][tone])
 		var image: Image = Image.new()
-		image.load_svg_from_string(text, scale_px)
+		if path.ends_with(".png"):
+			image = _png_frame(path, Vector2(layout.size) * scale_px, triad)
+		else:
+			var text: String = FileAccess.get_file_as_string(path)
+			for tone: int in 3:
+				text = text.replace(ArtPalette.KEYS[model.faction][tone], TRIADS[triad][tone])
+			image.load_svg_from_string(text, scale_px)
 		_textures[key] = ImageTexture.create_from_image(image)
 	var sprite: Sprite2D = Sprite2D.new()
 	sprite.name = String(part).capitalize()
@@ -494,15 +500,39 @@ func _sprite(
 	return sprite
 
 
+## A pre-rendered frame (ADR 0053) in triad `triad`'s mid, resized to `size` px with Lanczos.
+func _png_frame(path: String, size: Vector2, triad: int) -> Image:
+	var image: Image = IsoAtlas.read_png(path)
+	if image == null:
+		return Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
+	image = recolour_pass.recolour(image, Color(TRIADS[triad][1]))
+	image.resize(maxi(1, roundi(size.x)), maxi(1, roundi(size.y)), Image.INTERPOLATE_LANCZOS)
+	return image
+
+
 ## The selection ellipse on the ground round the rig's origin: its horizontal semi-axis is the
 ## radius x 32 x sqrt 2 px at zoom 1 (ADR 0023 section 1), the texture's 72 px at scale 1.
-func _ring(zoom: float) -> Sprite2D:
-	var ring: Sprite2D = Sprite2D.new()
+func _ring(zoom: float) -> Node2D:
+	var ring: Node2D = Node2D.new()
 	ring.name = "Ring"
-	ring.texture = load(RING_ART) as Texture2D
-	var semi_axis: float = RING_RADIUS_MILLI * 32.0 * sqrt(2.0) / 1000.0 * zoom
-	ring.scale = Vector2.ONE * semi_axis / RING_TEX_RX_PX
 	ring.z_index = Z_RING
+	var sheet: IsoSheetDef = IsoAtlas.load_neutral_sheet(IsoAtlas.MARK_SHEET)
+	if sheet == null:
+		return ring
+	for corner: int in RingSize.CORNER_AT.size():
+		var part: StringName = RingSize.CORNER_PART[corner]
+		var path: String = sheet.path(part, -1, RING_FRAME)
+		if not _textures.has(path):
+			var image: Image = Image.new()
+			image.load_svg_from_string(FileAccess.get_file_as_string(path), BASE_SCALE)
+			_textures[path] = ImageTexture.create_from_image(image)
+		var tick: Sprite2D = Sprite2D.new()
+		tick.texture = _textures[path]
+		tick.centered = false
+		tick.offset = -Vector2(sheet.anchor(part)) * BASE_SCALE
+		tick.scale = RingSize.CORNER_FLIP[corner]
+		tick.position = RingSize.CORNER_AT[corner] * RING_SEMI_PX * zoom
+		ring.add_child(tick)
 	return ring
 
 

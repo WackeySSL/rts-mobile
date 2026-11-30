@@ -8,6 +8,8 @@ var loader: FakeIntroLoader
 var consent: FakeConsent
 var host: Control
 var logs: Array[String] = []
+## How many times the player asked for the menu track (ADR 0058 section 9).
+var music_starts: int = 0
 var presses: int = 0
 
 var _quit_on_back: bool = false
@@ -29,6 +31,7 @@ func setup(suite: GdUnitTestSuite, menu: PackedScene, size: Vector2) -> void:
 	now = 0
 	presses = 0
 	logs.clear()
+	music_starts = 0
 	loader = FakeIntroLoader.new()
 	loader.scene = menu
 	consent = FakeConsent.new()
@@ -42,6 +45,10 @@ func teardown(suite: GdUnitTestSuite) -> void:
 	UiScale.clear_override()
 	suite.get_tree().quit_on_go_back = _quit_on_back
 	consent.release.emit()  # A pending fake consent never outlives its test.
+	# The hand-over's main menu starts music: a real-time crossfade tween on the AudioService
+	# autoload, which would outlive the suite and free its Tween objects some real seconds later,
+	# in whatever suite runs then (B7). Same as MenuRig.end().
+	AudioService.stop_music()
 
 
 func instant_consent() -> bool:
@@ -62,6 +69,7 @@ func make(
 	player.reduced = reduced
 	player.host = host
 	player.log_line = func(text: String) -> void: logs.append(text)
+	player.start_music = func() -> void: music_starts += 1
 	player.consent = instant_consent
 	if wait_consent:
 		player.consent = consent.wait

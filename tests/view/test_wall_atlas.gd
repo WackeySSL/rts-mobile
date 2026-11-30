@@ -1,38 +1,43 @@
 extends GdUnitTestSuite
 ## The wall band of the sorted page (ADR 0053 amendment A5 and A6, plan P656d2): the pieces packed
-## lit and dim under every sheet's frames, within the row cap, with the placeholder pieces of
-## `wall_rig.gd` (the real art is P656d4's).
+## lit only (P742: dim is a draw colour) under every sheet's frames, within the row cap, with the
+## placeholder pieces of `wall_rig.gd` (the real art is P656d4's).
 
 const Rig: GDScript = preload("res://tests/view/support/wall_rig.gd")
-const SHADE: int = 140
 
 
-func test_the_band_holds_every_piece_lit_and_dim_within_the_row_cap() -> void:
-	var atlas: IsoAtlas = IsoAtlas.build([], [], 1.0, true, Callable(), Rig.pieces(), SHADE)
+func test_the_band_holds_every_piece_lit_only_within_the_row_cap() -> void:
+	var atlas: IsoAtlas = IsoAtlas.build([], [], 1.0, true, Callable(), Rig.pieces())
 	assert_int(atlas.wall_band_rows()).is_between(1, IsoAtlas.WALL_BAND_ROWS_MAX)
 	assert_int(atlas.image().get_height()).is_equal(atlas.wall_band_rows())
 	for key: StringName in WallKit.all_keys():
-		for dim: bool in [false, true]:
-			var region: Rect2i = atlas.wall_region(key, dim)
-			assert_that(region.size).is_equal(TerrainKitDef.WALL_CANVAS)
-			assert_bool(Rect2i(Vector2i.ZERO, atlas.image().get_size()).encloses(region)).is_true()
-	assert_bool(atlas.wall_region(&"rock/wall_top/9", false).has_area()).is_false()
+		var region: Rect2i = atlas.wall_region(key)
+		assert_that(region.size).is_equal(TerrainKitDef.WALL_CANVAS)
+		assert_bool(Rect2i(Vector2i.ZERO, atlas.image().get_size()).encloses(region)).is_true()
+	assert_bool(atlas.wall_region(&"rock/wall_top/9").has_area()).is_false()
 
 
-func test_a_lit_region_is_the_piece_and_a_dim_one_has_the_fogs_black_over_it() -> void:
+func test_a_lit_region_is_the_piece_and_the_page_holds_no_dim_key() -> void:
 	var pieces: Dictionary[StringName, Image] = Rig.pieces()
 	var key: StringName = WallKit.all_keys()[4]
 	var want: Color = pieces[key].get_pixel(10, 10)
-	var atlas: IsoAtlas = IsoAtlas.build([], [], 1.0, true, Callable(), pieces, SHADE)
-	var lit: Rect2i = atlas.wall_region(key, false)
-	var dim: Rect2i = atlas.wall_region(key, true)
+	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces)
+	assert_int(band.size()).is_equal(pieces.size())
+	for name: StringName in band:
+		assert_bool(String(name).begins_with("dim:")).override_failure_message(name).is_false()
+		assert_bool(String(name).begins_with(IsoAtlas.WALL_LIT)).is_true()
+	var atlas: IsoAtlas = IsoAtlas.build([], [], 1.0, true, Callable(), pieces)
+	var lit: Rect2i = atlas.wall_region(key)
 	assert_that(atlas.image().get_pixel(lit.position.x + 10, lit.position.y + 10)).is_equal(want)
-	var got: Color = atlas.image().get_pixel(dim.position.x + 10, dim.position.y + 10)
-	var factor: float = 1.0 - SHADE / 255.0
-	assert_float(float(got.r8)).is_equal_approx(float(want.r8) * factor, 2.0)
-	assert_float(float(got.g8)).is_equal_approx(float(want.g8) * factor, 2.0)
-	assert_float(float(got.b8)).is_equal_approx(float(want.b8) * factor, 2.0)
-	assert_int(got.a8).is_equal(255)
+
+
+func test_the_dim_colour_is_the_fogs_factor_on_red_green_and_blue_and_white_when_lit() -> void:
+	for shade: int in [0, 1, 70, 140, 200, 255]:
+		var k: float = 1.0 - shade / 255.0
+		var dim: Color = IsoAtlas.state_colour(true, shade)
+		assert_that(dim).is_equal(Color(k, k, k, 1.0))
+		assert_that(IsoAtlas.state_colour(false, shade)).is_equal(Color.WHITE)
+	assert_that(IsoAtlas.state_colour(true, 255)).is_equal(Color(0, 0, 0, 1))
 
 
 func test_the_band_sits_under_the_sources_and_moves_none_of_their_regions() -> void:
@@ -42,7 +47,7 @@ func test_the_band_sits_under_the_sources_and_moves_none_of_their_regions() -> v
 			300, 90 + name.unicode_at(0), false, Image.FORMAT_RGBA8
 		)
 	var plain: RuntimeAtlas = RuntimeAtlas.build_images(sources.duplicate(), 4096, true)
-	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(Rig.pieces(), SHADE)
+	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(Rig.pieces())
 	var banded: RuntimeAtlas = RuntimeAtlas.build_images(sources.duplicate(), 4096, true, band)
 	var below: int = plain.image().get_height()
 	for key: StringName in sources:
@@ -64,8 +69,8 @@ func test_a_page_that_leaves_no_room_for_the_band_lowers_the_scale() -> void:
 
 
 func test_the_cross_faction_page_and_the_band_stay_inside_the_budget() -> void:
-	var cross: int = 2756  # `test_iso_atlas_budget.gd`'s TODAY_CROSS.
+	var cross: int = 2768  # `test_iso_atlas_budget.gd`'s TODAY_CROSS (UF2's ticks in it).
 	assert_int(cross + IsoAtlas.WALL_BAND_ROWS_MAX).is_less_equal(3584)
-	# 2756 + the relief band's cap of 828 (ADR 0055 section 9, P688c) is the whole 3584.
-	assert_int(IsoAtlas.WALL_BAND_ROWS_MAX).is_equal(828)
-	assert_int(cross + IsoAtlas.WALL_BAND_ROWS_MAX).is_equal(3584)
+	# 2768 + the lit-only band's cap of 640 (P742; 768 before) is 3408.
+	assert_int(IsoAtlas.WALL_BAND_ROWS_MAX).is_equal(640)
+	assert_int(cross + IsoAtlas.WALL_BAND_ROWS_MAX).is_equal(3408)

@@ -18,7 +18,8 @@ const ROWS: int = 38
 const HIGH_CELLS: int = 241
 const CLIFF_CELLS: int = 102
 const ROCK_CELLS: int = 5
-const SPRITES: int = 567  ## Relief pieces and 80 ramp cells, one piece each.
+## Relief pieces, 80 ramp cells (one piece each) and the woods' 21 trees (P689b).
+const SPRITES: int = 588
 const ROW_NODES: int = 57  ## Diagonals d = c + r that hold a drawn cell.
 const BAND_ROWS_MAX: int = 640
 
@@ -53,14 +54,14 @@ func test_the_sandbox_map_is_valid_and_draws_the_pinned_cells_and_sprites() -> v
 	assert_int(counts[WallLayer.DRAWN_HIGH]).is_equal(HIGH_CELLS)
 	assert_int(counts[WallLayer.DRAWN_CLIFF]).is_equal(CLIFF_CELLS)
 	assert_int(counts[WallLayer.DRAWN_ROCK]).is_equal(ROCK_CELLS)
-	assert_int(_layer.sprite_count()).is_equal(SPRITES)
+	assert_int(_layer.piece_count()).is_equal(SPRITES)
 	assert_int(_layer.row_count()).is_equal(ROW_NODES)
 
 
 func test_every_drawn_cell_is_a_child_of_its_diagonals_row_node_at_the_centre_y() -> void:
 	_make(true)
 	for cell: int in COLS * ROWS:
-		var sprites: Array[Sprite2D] = _layer.sprites_of(cell)
+		var sprites: Array[Dictionary] = _layer.pieces_of(cell)
 		if _layer.drawn_at(cell) == 0:
 			assert_array(sprites).is_empty()
 			continue
@@ -69,10 +70,9 @@ func test_every_drawn_cell_is_a_child_of_its_diagonals_row_node_at_the_centre_y(
 		assert_object(row).is_not_null()
 		assert_float(row.position.y).is_equal((d + 1) * 16.0)
 		assert_bool(row.y_sort_enabled).is_false()
-		for sprite: Sprite2D in sprites:
-			assert_object(sprite.get_parent()).is_same(row)
-			assert_object(sprite.material).is_null()
-			assert_object(sprite.texture).is_same(_sort.atlas.texture(IsoAtlas.PAGE_SORTED))
+		for sprite: Dictionary in sprites:
+			assert_object(sprite["row"]).is_same(row)
+			assert_object(sprite["texture"]).is_same(_sort.atlas.texture(IsoAtlas.PAGE_SORTED))
 
 
 func test_a_high_cell_lies_32_px_up_and_a_cliff_cell_on_its_ground_centre() -> void:
@@ -81,15 +81,15 @@ func test_a_high_cell_lies_32_px_up_and_a_cliff_cell_on_its_ground_centre() -> v
 	var cliff: int = 3 * COLS + 3  # (3, 3), A's back corner.
 	assert_int(_layer.drawn_at(high)).is_equal(WallLayer.DRAWN_HIGH)
 	assert_int(_layer.drawn_at(cliff)).is_equal(WallLayer.DRAWN_CLIFF)
-	for sprite: Sprite2D in _layer.sprites_of(high):
-		var at: Vector2 = sprite.get_parent().position + sprite.position
+	for sprite: Dictionary in _layer.pieces_of(high):
+		var at: Vector2 = sprite["row"].position + sprite["position"]
 		assert_that(at).is_equal(IsoProjection.cell_centre_px(5, 6) - Vector2(0.0, 32.0))
-		assert_that(sprite.offset).is_equal(-Vector2(64.0, 32.0))  # A 128 x 64 diamond's centre.
-	for sprite: Sprite2D in _layer.sprites_of(cliff):
-		var at: Vector2 = sprite.get_parent().position + sprite.position
+		assert_that(sprite["offset"]).is_equal(-Vector2(64.0, 32.0))  # A 128 x 64 diamond's centre.
+	for sprite: Dictionary in _layer.pieces_of(cliff):
+		var at: Vector2 = sprite["row"].position + sprite["position"]
 		assert_that(at).is_equal(IsoProjection.cell_centre_px(3, 3))
 	var kinds: Array[String] = []
-	for sprite: Sprite2D in _layer.sprites_of(cliff):
+	for sprite: Dictionary in _layer.pieces_of(cliff):
 		kinds.append(String(_key_of(sprite)).get_slice("/", 1))
 	assert_array(kinds).contains(["wall_top"])
 	# The back corner has the rim `n` of its terrain and no face (both front neighbours are high).
@@ -106,7 +106,7 @@ func test_a_cliff_gets_a_face_only_on_an_edge_whose_neighbour_is_lower_not_at_a_
 	assert_array(_keys_of(11 * COLS + 5).split(",")).contains(["rock/wall_face/sw"])
 	assert_array(_keys_of(11 * COLS + 5).split(",")).not_contains(["rock/wall_face/s"])
 	# An interior high cell has neither a face nor a rim.
-	for sprite: Sprite2D in _layer.sprites_of(6 * COLS + 5):
+	for sprite: Dictionary in _layer.pieces_of(6 * COLS + 5):
 		assert_str(String(_key_of(sprite))).not_contains("wall_")
 
 
@@ -114,7 +114,7 @@ func test_ramp_cells_draw_one_piece_each_now() -> void:
 	_make(true)
 	for cell: int in [10 * COLS + 6, 11 * COLS + 7, 8 * COLS + 23]:
 		assert_int(_layer.drawn_at(cell)).is_equal(WallLayer.DRAWN_RAMP)
-		assert_int(_layer.sprites_of(cell).size()).is_equal(1)
+		assert_int(_layer.pieces_of(cell).size()).is_equal(1)
 
 
 # --- Fog ---
@@ -127,27 +127,29 @@ func test_every_relief_piece_has_the_three_fog_states_and_the_mask_follows() -> 
 	for cell: int in [high, cliff]:
 		assert_int(_layer.state_of(cell)).is_equal(WallLayer.State.HIDDEN)
 		assert_int(_layer.cover_byte(cell)).is_equal(0)  # Not the 255 P685 left there.
-		for sprite: Sprite2D in _layer.sprites_of(cell):
-			assert_bool(sprite.visible).is_false()
+		for sprite: Dictionary in _layer.pieces_of(cell):
+			assert_bool(sprite["visible"]).is_false()
 	var one: Array[Vector2i] = [Vector2i(5, 6), Vector2i(3, 3)]
 	FogRig.flip(_runner.snapshot, 1, one, true)
 	_runner.ticked.emit(_runner.snapshot.tick)
 	for cell: int in [high, cliff]:
 		assert_int(_layer.state_of(cell)).is_equal(WallLayer.State.LIT)
 		assert_int(_layer.cover_byte(cell)).is_equal(255)
-		for sprite: Sprite2D in _layer.sprites_of(cell):
-			assert_that(sprite.region_rect).is_equal(
-				Rect2(_sort.atlas.wall_region(_key_of(sprite), false))
+		for sprite: Dictionary in _layer.pieces_of(cell):
+			assert_that(sprite["region_rect"]).is_equal(
+				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
+			assert_that(sprite["colour"]).is_equal(Color.WHITE)
 	FogRig.flip(_runner.snapshot, 1, one, false)
 	_runner.ticked.emit(_runner.snapshot.tick)
 	for cell: int in [high, cliff]:
 		assert_int(_layer.state_of(cell)).is_equal(WallLayer.State.DIM)
 		assert_int(_layer.cover_byte(cell)).is_equal(255)
-		for sprite: Sprite2D in _layer.sprites_of(cell):
-			assert_that(sprite.region_rect).is_equal(
-				Rect2(_sort.atlas.wall_region(_key_of(sprite), true))
+		for sprite: Dictionary in _layer.pieces_of(cell):
+			assert_that(sprite["region_rect"]).is_equal(
+				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
+			assert_that(sprite["colour"]).is_equal(IsoAtlas.state_colour(true, _sort.wall_shade))
 	assert_int(_layer.cover_byte(0)).is_equal(0)  # Open ground.
 
 
@@ -157,7 +159,7 @@ func test_every_relief_piece_has_the_three_fog_states_and_the_mask_follows() -> 
 func test_a_frame_with_no_change_rebuilds_nothing_and_writes_nothing() -> void:
 	_make(true)
 	var row: Node2D = _layer.row_node(8)
-	var sprites: int = _layer.sprite_count()
+	var sprites: int = _layer.piece_count()
 	var writes: int = _layer.write_count()
 	var children: int = _sort.get_child_count()
 	for frame: int in 5:
@@ -165,7 +167,7 @@ func test_a_frame_with_no_change_rebuilds_nothing_and_writes_nothing() -> void:
 	_runner.snapshot.map_version += 1  # A building: the map version moves, the relief does not.
 	_layer._process(0.0)
 	assert_object(_layer.row_node(8)).is_same(row)
-	assert_int(_layer.sprite_count()).is_equal(sprites)
+	assert_int(_layer.piece_count()).is_equal(sprites)
 	assert_int(_layer.write_count()).is_equal(writes)
 	assert_int(_sort.get_child_count()).is_equal(children)
 
@@ -173,8 +175,9 @@ func test_a_frame_with_no_change_rebuilds_nothing_and_writes_nothing() -> void:
 func test_a_map_without_the_relief_flag_draws_no_relief_and_keeps_its_rock() -> void:
 	_make(true, true, false)
 	for cell: int in COLS * ROWS:
-		assert_bool(_layer.drawn_at(cell) in [0, WallLayer.DRAWN_ROCK]).is_true()
-	assert_int(_layer.sprite_count()).is_greater(0)  # The rock outcrops stay as today.
+		var drawn: int = _layer.drawn_at(cell)
+		assert_bool(drawn in [0, WallLayer.DRAWN_ROCK, WallLayer.DRAWN_PROP]).is_true()
+	assert_int(_layer.piece_count()).is_greater(0)  # The rock outcrops stay as today.
 	# Rock does not read the height layer: its pieces are what they were without relief.
 	var rock: int = 17 * COLS + 13
 	assert_str(_keys_of(rock)).contains("rock/wall_top/")
@@ -184,7 +187,7 @@ func test_a_map_without_the_relief_flag_draws_no_relief_and_keeps_its_rock() -> 
 func test_the_flag_off_draws_neither_rock_nor_relief_and_main_keeps_it_off() -> void:
 	_make(false)
 	assert_int(_layer.row_count()).is_equal(0)
-	assert_int(_layer.sprite_count()).is_equal(0)
+	assert_int(_layer.piece_count()).is_equal(0)
 	var main: Node = auto_free((load("res://scenes/main.tscn") as PackedScene).instantiate())
 	assert_bool((main.get_node("WallLayer") as WallLayer).walls_enabled).is_false()
 
@@ -193,10 +196,8 @@ func test_the_sandbox_adds_no_draw_call_one_page_and_no_material() -> void:
 	_make(true)
 	var textures: Dictionary[Texture2D, bool] = {}
 	for cell: int in COLS * ROWS:
-		for sprite: Sprite2D in _layer.sprites_of(cell):
-			textures[sprite.texture] = true
-			assert_object(sprite.material).is_null()
-			assert_bool(sprite.use_parent_material).is_false()
+		for sprite: Dictionary in _layer.pieces_of(cell):
+			textures[sprite["texture"]] = true
 	assert_int(textures.size()).is_equal(1)  # The sorted page: one texture, one batch.
 
 
@@ -314,16 +315,15 @@ func _ground(relief: bool) -> GroundLayer:
 ## The keys of the sprites of `cell`, joined, for a contains check.
 func _keys_of(cell: int) -> String:
 	var names: Array[String] = []
-	for sprite: Sprite2D in _layer.sprites_of(cell):
+	for sprite: Dictionary in _layer.pieces_of(cell):
 		names.append(String(_key_of(sprite)))
 	return ",".join(names)
 
 
-## The kit key of the piece a sprite shows, found from its region on the lit or dim band.
-func _key_of(sprite: Sprite2D) -> StringName:
+## The kit key of the piece a sprite shows, found from its region on the band.
+func _key_of(sprite: Dictionary) -> StringName:
 	var keys: Array[StringName] = WallKit.all_keys(_kit) + WallKit.relief_keys(_kit)
 	for key: StringName in keys:
-		for dim: bool in [false, true]:
-			if Rect2(_sort.atlas.wall_region(key, dim)) == sprite.region_rect:
-				return key
+		if Rect2(_sort.atlas.wall_region(key)) == sprite["region_rect"]:
+			return key
 	return &""
