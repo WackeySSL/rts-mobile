@@ -56,6 +56,7 @@ const TARGETING_NAMES: Array[String] = [
 	"WORLD.goal_y",
 	"WORLD.order",
 	"WORLD.stance",
+	"WORLD.exit_left",
 	"WORLD.order_target",
 	"WORLD.target",
 	"WORLD.nav_mode",

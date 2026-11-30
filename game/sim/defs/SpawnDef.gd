@@ -25,3 +25,5 @@ extends Resource
 ## charge a PLACE gets. Data keeps it at 0 or more, and above 0 only on a strike building
 ## (test_defs_data).
 @export var charge_elapsed_ticks: int = 0
+## The MissionGroupDef id the rows join (ADR 0056 section 3); empty = none.
+@export var group: StringName = &""

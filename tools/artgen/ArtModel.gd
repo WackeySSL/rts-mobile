@@ -95,6 +95,9 @@ const MARKS: Array[StringName] = [&"tracks", &"wheels"]
 ## fly.
 @export var fly_px: int = 0
 @export var low_fly_px: int = 0
+## Art that only a mission's scenario loads (P728's captives, ADR 0056 section 18): its sheet says
+## so (`IsoSheetDef.mission_only`) and `IsoAtlas` leaves it off a page unless the build names it.
+@export var mission_only: bool = false
 
 
 ## Whether this is an aircraft's model: it has a lift (mirrors `IsoSheetDef.flies`).
