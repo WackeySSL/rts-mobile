@@ -98,6 +98,11 @@ jobs:
       - name: Offline test of the AAB export and its checks
         run: bash scripts/ci/test-aab.sh
 
+      # The music release gate (ADR 0058 section 8 check 6, R1): its exits against fixture manifests. The gate itself
+      # runs in every release workflow (Phase 7), never here: CI builds stay with the team.
+      - name: Offline test of the music release gate
+        run: bash scripts/ci/test-check-music-licence.sh
+
       # The web load guard's own test (P451b): usage errors and verdicts against a stub playwright module.
       - name: Offline test of the web load guard
         run: bash scripts/ci/test-check-web-load.sh
