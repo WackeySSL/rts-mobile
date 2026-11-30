@@ -270,6 +270,9 @@ var ramp_length_max: int = 0
 var ramp_corner_depth_min: int = 0
 ## Side of the ore kind chequer's squares, in cells (RulesDef.ore_square_cells).
 var ore_square_cells: int = 0
+## ADR 0060 section 2 (P792): the gate wait of a factory with a door, and the bound of a drive-out.
+var exit_wait_ticks: int = 0
+var exit_max_ticks: int = 0
 
 ## Per type. The index is the order of first appearance in the scenario's spawns, then its roster.
 ## The ranges named on these tables and the weapon tables hold for data that passes test_defs_data;
@@ -363,6 +366,9 @@ var type_mine_aware: PackedInt32Array = PackedInt32Array()
 var type_detect_milli: PackedInt32Array = PackedInt32Array()
 ## 1 for a radar building (`BuildingDef.radar`, ADR 0047 section 3), else 0. Read by `Radar`.
 var type_radar: PackedInt32Array = PackedInt32Array()
+## How far behind the exit tile's centre a building's door plane lies, in milli-tiles
+## (`BuildingDef.door_depth_milli`, ADR 0060 section 2); 0 = no drive-out. Used by ProductionSpawn.
+var type_door_depth: PackedInt32Array = PackedInt32Array()
 var pad_offset_x: PackedInt32Array = PackedInt32Array()
 var pad_offset_y: PackedInt32Array = PackedInt32Array()
 ## Per upgrade, in the order of the listed factions' `upgrades` (at most UPGRADES_MAX): the id, the

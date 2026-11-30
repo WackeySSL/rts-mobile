@@ -32,6 +32,9 @@ extends Node2D
 ## while it is short of power; an enemy's never depend on its owner's power). A site, a blackout
 ## and a building not shown or not in the view rect (grown by a tile) are not written; a held loop
 ## shows frame 0. A region is written only when the frame changes. `reduced` keeps them.
+## Doors (P797, `BuildingDoors`): a building whose sheet has the door part of its side gets one
+## `Door` child, hidden at rest, that opens with its `exit_left`, holds while a unit leaves and
+## closes on match time.
 ## A tap picks a building on its silhouette (P115b, ADR 0023 section 3): `fill_pick_snapshot` lists
 ## the shown buildings with the footprint's diamond and the height of the picture above it (the
 ## top of the Body sprite, so the atlas region and its bake scale), for the `Picker`. A selection
@@ -86,6 +89,7 @@ var _relief_version: int = 0  ## The `WorldSort.relief_version` the entries are 
 var _rig_life: RigLife = RigLife.new()  ## The kicks that run now (P136).
 var _shot_check: Callable = _shot_seen  ## What `note_shots` asks, made once.
 var _anims: Array[Entry] = []  ## The buildings that have an `Anim`, for the frame.
+var _doors: BuildingDoors = BuildingDoors.new()  ## The buildings that have a `Door` (P797).
 var _anim_now: float = -1.0  ## The idle clock the animation clocks were last brought to; -1 none.
 var _anim_all_ms: float = 0.0  ## The clock of the loops of every building that is not the local
 ## player's, at full rate.
@@ -134,6 +138,7 @@ class Entry:
 	var stage_shown: int = 0  ## The picture stage its sprites show.
 	var queued: bool = false
 	var anim_off: bool = false  ## The `Anim` is hidden by the stage.
+	var door: BuildingDoors.Door = null  ## Its door (P797); null for a building with none.
 	## The lift (px) of its footprint centre and what its children (and a lifted shadow) are offset
 	## by: the node is at the sort point, `Relief.pad_px` below the centre, the sprites `sort_px` up.
 	var lift: int = 0
@@ -189,6 +194,8 @@ func _process(delta: float) -> void:
 	_kick_heads(snap)  # Also with no head left: the kicks of the heads that died end.
 	if not _anims.is_empty():
 		_play_anims(snap)
+	if not _doors.doors.is_empty():
+		_doors.play(world_sort, snap, runner.alpha(), life)
 	if _collapse.running() or not _stage_queue.is_empty():
 		_write_stages(snap)
 
@@ -208,7 +215,7 @@ func redraw_count() -> int:
 ## each `Anim` region a new frame set (ADR 0027 section 9) and the writes of each damage stage
 ## change (`BuildingDamage.cost`: 5, 5 and 4, one more when the `Anim` is shown or hidden).
 func life_writes() -> int:
-	return _rig_life.writes
+	return _rig_life.writes + _doors.writes
 
 
 ## The kicks that run now, the heads that are off their mount (a test hook). No sync.
@@ -428,6 +435,7 @@ func _clear() -> void:
 	_selected.clear()
 	_heads.clear()
 	_anims.clear()
+	_doors.clear()
 	_stage_queue.clear()
 	_last_seen.clear()
 	_collapse.clear()  # Before the decals, which hold the shadows it removes.
@@ -489,6 +497,7 @@ func _make(snap: MatchSnapshot, row: int) -> Entry:
 			entry.rise = maxf(entry.rise, -body.get_rect().position.y * body.scale.y)
 			_dress_patch(entry, sheet)
 			_dress_anim(entry, sheet, owner_id)
+			_doors.dress(world_sort, entry, snap, row)
 		entry.shadow = _sprite(null, sheet, SHADOW, NO_FRAME, owner_id)
 		entry.shadow.name = "Shadow%d" % entry.id
 		entry.shadow.position = entry.node.position
@@ -593,6 +602,7 @@ func _sprite(
 func _drop(entry: Entry, snap: MatchSnapshot) -> void:
 	_heads.erase(entry)
 	_anims.erase(entry)
+	_doors.drop(entry)
 	_stage_queue.erase(entry)
 	var chosen: int = _selected.find(entry.id)
 	if chosen >= 0:

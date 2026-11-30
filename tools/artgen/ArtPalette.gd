@@ -30,6 +30,8 @@ const FACTION: StringName = &"faction"
 ## purpose.
 ## ADR 0023 section 6 as changed by the key band: rust #6E5D50, lamp #FFF1D6 (warm white), glass
 ## #B4C8CF and mint #A8F5B0 replace the canvas colours that fell in a key colour's hue band.
+## Facet's `brine` (ADR 0061 section 7, P819) is the milky, mint-white lithium brine seen through
+## the tanker's glass tank: lighter and more saturated than `glass`, so the cargo reads as a liquid.
 const MATERIALS: Dictionary[StringName, Dictionary] = {
 	&"fossil":
 	{
@@ -55,6 +57,7 @@ const MATERIALS: Dictionary[StringName, Dictionary] = {
 		&"gunmetal": "#2B2E32",
 		&"gunsteel": "#5C6066",
 		&"mint": "#A8F5B0",
+		&"brine": "#BFF2DA",
 		&"faction": "#40A3FF",
 		&"captive": "#39BF5D",
 	},
