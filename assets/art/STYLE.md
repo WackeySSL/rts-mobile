@@ -3404,6 +3404,12 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   Screened for originality: no tree, house or bridge of another game was consulted; the shapes are generic
   (faceted domes and cones, boxes, planks) built from nothing but `BakeShapes` primitives, and the sheet shows
   them beside Ironward and Facet units.
+- **Edges by neighbour** (P656g, ADR 0053; Michael, 2026-11-29). A shore's bank band takes the tone
+  of the land it meets (`water_shore_<land>_<mask>`, land grass, sand or scrub: the land's ground
+  colour times 0.86, the wet line times 0.68), the dark waterline stays. A rock patch has ragged sides
+  and rounded outer corners (`rock_edge_<land>_<mask>`): the land's own ground material laid inside the
+  rock cell, 0.04 to 0.18 tile deep and 0.08 at the cell's corners, the outer corner cut by a circle of
+  radius 0.8 tile; never more than 35 % of the cell, so rock still reads as blocked ground.
 - **Seamless.** The ground reaches 0.02 tile (about 1 texel) past each edge, never past a corner,
   so two tiles overlap and no hairline shows; its mottling repeats a whole number of times per tile
   and so runs on across the seam. A stone's or a shore's shadow is baked (the bake's sun, along +gx,
@@ -4066,3 +4072,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-29 | v1.70 (UF2, touch-ux-dev and art-director, Michael's option C): the selection mark, four L-ticks on a 2:1 ground diamond from the neutral select sheet `ui/select/`, replaces the selection ellipse (`ui/selection_ellipse.svg` removed). |
 | 2026-11-29 | v1.71 (P754, art-director and touch-ux-dev): burn points: the emitter `burn2` on the broken parts of stage 2 (a group of its damage geometry) and on a vehicle's hull damage, with defaults from the `broken` primitives; every building and vehicle with a damage stage has them; SKADET only smokes, KRITISK burns from them. The Facet buildings' ungrouped stage-2 primitives are grouped `k2` (no picture changes). |
 | 2026-11-29 | v1.72 (P656f2, lane s5, ADR 0053, no rule change): roads wider to scale (Michael): asphalt 0.70 tile on a 0.84 tile shoulder (was 0.36 and 0.46), the standard road pieces re-baked |
+| 2026-11-29 | v1.73 (P656g, lane s5, ADR 0053, no rule change): edges by neighbour: shores in the tone of the land they meet, rock patches with ragged sides and rounded corners (72 standard pieces) |

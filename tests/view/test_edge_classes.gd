@@ -4,14 +4,15 @@ extends GdUnitTestSuite
 ## exactly its own piece (or none, for the base), each of the other 219 gets a substitute, and the
 ## class of every water cell of 20 generated maps agrees with the key the kit picks for it.
 ##
-## P656g adds the rock and coloured half.
-## Not covered yet: rock edges and shores coloured by the neighbouring land terrain (P656g's keys)
-## have no `TerrainKit` rule on this base, so the coloured-key half of the coverage test lands with
-## whichever of P656g and P696 is later (plan, "How the edge pieces cover every generated outline").
+## The rock and coloured half (P656g): a shore takes the piece of the land it meets
+## (`water/shore/<land>_<mask>`, land grass, sand or scrub; the plain mask for any other land),
+## and a rock cell its own edge toward the land beside it (`rock/edge/<land>_<mask>`, none toward
+## water or ore), each of the 37 patterns with its own piece and the other 219 with a substitute.
 
 const KIT: String = "res://assets/art/terrain/kit.tres"
 const WATER: StringName = &"water"
 const LAND: StringName = &"grass"
+const ROCK: StringName = &"rock"
 const TYPES: Array[String] = ["kestrel_flats", "map_2", "map_3"]
 
 
@@ -51,7 +52,7 @@ func test_each_of_the_37_patterns_gets_its_own_shore_piece_and_the_other_219_a_s
 			assert_that(key).is_equal(&"")
 			exact += 1
 		elif name != &"":
-			assert_that(key).is_equal(StringName("water/shore/" + name))
+			assert_that(key).is_equal(StringName("water/shore/grass_" + name))  # P656g: by land.
 			exact += 1
 		else:
 			# No exact piece: the kit substitutes one that exists, never the empty key.
@@ -93,7 +94,64 @@ func test_the_edge_class_of_every_generated_water_cell_agrees_with_the_kit() -> 
 			elif name == &"base":
 				assert_that(key).is_equal(&"")
 			else:
-				assert_that(key).is_equal(StringName("water/shore/" + name))
+				assert_that(key).is_equal(StringName("water/shore/grass_" + name))  # P656g
 			cells += 1
 	assert_int(maps).is_greater_equal(15)
 	assert_int(cells).is_greater(200)
+
+
+# --- The rock and coloured half (P656g) ---
+
+
+func test_each_pattern_gets_the_shore_of_the_land_it_meets_or_the_plain_one() -> void:
+	var kit: TerrainKitDef = load(KIT)
+	for n: int in 256:
+		var name: StringName = MapOutline.exact_key(n)
+		if name == &"" or name == &"base":
+			continue
+		for land: StringName in [&"grass", &"sand", &"scrub"]:
+			var key: StringName = TerrainKit.edge_key(
+				kit, WATER, _ring(n, 0, land, WATER), _ring(n, 4, land, WATER)
+			)
+			assert_that(key).is_equal(StringName("water/shore/%s_%s" % [land, name]))
+		for land: StringName in [&"ore", &"rock"]:  # No shore of their own: the plain one.
+			var plain: StringName = TerrainKit.edge_key(
+				kit, WATER, _ring(n, 0, land, WATER), _ring(n, 4, land, WATER)
+			)
+			assert_that(plain).is_equal(StringName("water/shore/" + name))
+
+
+func test_each_pattern_gets_its_own_rock_edge_toward_land_and_none_toward_water() -> void:
+	var kit: TerrainKitDef = load(KIT)
+	var exact: int = 0
+	var substituted: int = 0
+	for n: int in 256:
+		var name: StringName = MapOutline.exact_key(n)
+		for land: StringName in [&"grass", &"sand", &"scrub"]:
+			var key: StringName = TerrainKit.edge_key(
+				kit, ROCK, _ring(n, 0, land, ROCK), _ring(n, 4, land, ROCK)
+			)
+			if name == &"base":
+				assert_that(key).is_equal(&"")
+			elif name != &"":
+				assert_that(key).is_equal(StringName("rock/edge/%s_%s" % [land, name]))
+			else:
+				assert_bool(kit.pieces.has(key)).override_failure_message(str(n)).is_true()
+			if land == &"grass":
+				exact += int(name != &"")
+				substituted += int(name == &"")
+		var wet: StringName = TerrainKit.edge_key(
+			kit, ROCK, _ring(n, 0, WATER, ROCK), _ring(n, 4, WATER, ROCK)
+		)
+		# Toward water a rock cell has no edge (the shore is water's).
+		assert_that(wet).is_equal(&"")
+	assert_int(exact).is_equal(37)
+	assert_int(substituted).is_equal(219)
+
+
+## The four neighbours from bit `from` of `n`: `land` where the bit is set, else `own`.
+func _ring(n: int, from: int, land: StringName, own: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for i: int in 4:
+		out.append(land if n & (1 << (from + i)) != 0 else own)
+	return out
