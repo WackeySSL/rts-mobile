@@ -498,8 +498,9 @@ func _last_seen_point(snap: MatchSnapshot, seen_end: Vector2, far_end: Vector2) 
 	return last
 
 
-## [IMPACT, projectile id, x, y, target id or 0, weapon, 0, 0]: a puff where the shell came down,
-## at the height it flew.
+## [IMPACT, projectile id, x, y, target id or 0, weapon, owner, splash radius or 0]: a puff where
+## the shell came down, at the height it flew, and for a splash radius above 0 a burst as wide as
+## it on the ground there (ADR 0064 section 8; reduced effects keep it, like the mine burst).
 func _add_impact(snap: MatchSnapshot, at: int, now: int) -> void:
 	var events: PackedInt32Array = snap.events
 	if not _seen(snap, events[at + 2], events[at + 3]):
@@ -510,6 +511,14 @@ func _add_impact(snap: MatchSnapshot, at: int, now: int) -> void:
 	)
 	var landing: Vector2 = _lifted(Vector2(events[at + 2], events[at + 3]), lift)
 	_push(Kind.PUFF, now, landing, Vector2.ZERO, puff_px.get(weapon_id, PUFF_DEFAULT_PX))
+	var radius: int = events[at + 7]
+	if radius > 0:
+		var side: float = IsoProjection.ellipse_px(radius).x
+		var ground: Vector2 = (
+			IsoProjection.ground_to_px(events[at + 2], events[at + 3])
+			- Vector2(0.0, _relief_px(events[at + 2], events[at + 3]))
+		)
+		_push(Kind.BURST, now, ground - Vector2(0.0, side * RUPTURE_LIFT), Vector2.ZERO, side)
 
 
 ## [DIED, unit id, x, y, type index, owner, DIED flag, 0]: a burst for a vehicle (any armour but

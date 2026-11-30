@@ -513,6 +513,42 @@ func test_a_mine_blast_bursts_at_its_cell_only_where_the_player_sees_it() -> voi
 	assert_int(_layer.quad_count()).is_equal(0)
 
 
+func test_a_splash_impact_adds_a_burst_as_wide_as_its_radius_beside_the_puff() -> void:
+	# ADR 0064 section 8: field +7 above 0 adds a BURST at the landing point, on the ground, one
+	# ring slot; radius 0 (splash dormant) adds nothing; fog hides it with the puff; reduced
+	# effects keep it.
+	var landing: Vector2i = Vector2i(12500, 9500)
+	var cannon: int = _weapon(&"tank_cannon")
+	var snap: MatchSnapshot = _runner.snapshot
+	_tick_with(Rig.impact(landing, cannon, 3, 7, 0))
+	assert_int(_layer.quad_count()).is_equal(1)  # The puff alone.
+	assert_int(_bursts()).is_equal(0)
+	for radius: int in [1000, 1500]:
+		_layer._empty()
+		_tick_with(Rig.impact(landing, cannon, 3, 7, radius))
+		assert_int(_layer.quad_count()).is_equal(2)  # The puff and the burst.
+		assert_int(_count_regions(PUFF)).is_equal(1)
+		assert_int(_bursts()).is_equal(1)
+		var side: float = IsoProjection.ellipse_px(radius).x
+		for index: int in _layer.quad_count():
+			if _layer.quad_region(index) == BURST:
+				assert_float(_layer.quad_rect(index).size.x).is_equal_approx(side * 0.5, 0.01)
+				var ground: Vector2 = IsoProjection.ground_to_px(landing.x, landing.y)
+				assert_float(_layer.quad_rect(index).get_center().x).is_equal_approx(ground.x, 0.01)
+	_layer._empty()
+	_layer.reveal_enemies = false
+	snap.fog.visible.fill(0)
+	_tick_with(Rig.impact(landing, cannon, 3, 7, 1000))
+	assert_int(_layer.quad_count()).is_equal(0)  # Dark: no puff, no burst.
+	snap.fog.visible[snap.cell_of(landing.x, landing.y)] = 1
+	_layer.reveal_enemies = true
+	_layer._empty()
+	_layer.life = _layer.life.duplicate() as LifeSettings
+	_layer.life.reduced = true
+	_tick_with(Rig.impact(landing, cannon, 3, 7, 1000))
+	assert_int(_bursts()).is_equal(1)
+
+
 ## The quads of the plan that are bursts (a death adds a fade of its own).
 func _bursts() -> int:
 	var bursts: int = 0
