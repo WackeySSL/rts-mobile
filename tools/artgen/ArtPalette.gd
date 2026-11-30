@@ -25,6 +25,9 @@ const FACTION: StringName = &"faction"
 ## shows (guns, rims, wheel hubs). They sit apart from `iron`, `steel` and `olive`, which the
 ## buildings and the older models still use. Facet has the first and the last (graphite and
 ## titanium darkened).
+## `captive` (P728, Michael 2026-11-29): flare green, the coveralls of the mission captives, who
+## never carry a team colour; far from all eight player triads, near the extraction smoke on
+## purpose.
 ## ADR 0023 section 6 as changed by the key band: rust #6E5D50, lamp #FFF1D6 (warm white), glass
 ## #B4C8CF and mint #A8F5B0 replace the canvas colours that fell in a key colour's hue band.
 const MATERIALS: Dictionary[StringName, Dictionary] = {
@@ -40,6 +43,7 @@ const MATERIALS: Dictionary[StringName, Dictionary] = {
 		&"gunsteel": "#5C6066",
 		&"gunbody": "#4A4D52",
 		&"faction": "#FF6E1F",
+		&"captive": "#39BF5D",
 	},
 	&"renew":
 	{
@@ -52,6 +56,7 @@ const MATERIALS: Dictionary[StringName, Dictionary] = {
 		&"gunsteel": "#5C6066",
 		&"mint": "#A8F5B0",
 		&"faction": "#40A3FF",
+		&"captive": "#39BF5D",
 	},
 }
 ## The materials of the damage stages (ADR 0029 section 5), the same in both factions and outside

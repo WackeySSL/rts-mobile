@@ -124,6 +124,11 @@ changed.
   shake move child sprites (`Hull`, `Turret`, `Head`) by an offset; poses change regions. Idle life
   never changes the facing the hull shows by more than its own frames, so nothing reads as an order.
 
+Note (2026-11-29, P810, ADR 0060 §10; the text above stays as accepted): a docked tanker's rig is
+drawn at its refinery's bay point, at most `dock_view_milli` (600) from its sim position, side-on,
+and blends back as it drives off. This is the one exception to "life never moves a rig's node".
+Row P800.
+
 ### 2. The life clock and variation
 - `LifeClock.ms(snap, alpha)` = `(snap.tick + alpha) x 1000 / Sim.TICK_RATE`, a view float. An
   event of tick `t` is born at `t x 1000 / 15`; its age is the clock minus that, **clamped at 0**. In
@@ -305,6 +310,8 @@ as accepted):
   3584 is the lead's and Michael's choice. Chosen the same day: the damage patches alone are baked
   at `IsoAtlas.DAMAGE_SCALE` (0.75) of the bake scale, ADR 0028 §3's second amendment; this
   amends the "before any bake scale drops" rule for those parts only.)
+  (Note of 2026-11-29, P728: mission-only sheets, the captives, are off this page unless a
+  mission's build names them; the budget and its pins count the skirmish page. See ADR 0056 §18.)
 
 ### 5. Walking without sliding feet
 - A squad shows `walk` while it moved in the last tick by at least half its type's step (the hull's

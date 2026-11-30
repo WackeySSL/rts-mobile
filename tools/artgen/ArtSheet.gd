@@ -42,6 +42,7 @@ const LIFE_FIELDS: Array[StringName] = [
 	&"anim_kritisk",
 	&"fly_px",
 	&"low_fly_px",
+	&"mission_only",
 	&"root",
 	&"png"
 ]
@@ -83,11 +84,16 @@ static func of(
 	sheet.scar_milli = model.scar_milli
 	sheet.fly_px = model.fly_px
 	sheet.low_fly_px = model.low_fly_px
+	sheet.mission_only = model.mission_only
 	if not model.damage_parts().is_empty():
 		for part: StringName in ArtModel.DAMAGE_PARTS:
 			sheet.cuts.append(shots[part].cut if shots.has(part) else 0)
 	var quiet: PackedInt32Array = PackedInt32Array()
-	for emitter: Array in model.emitter_list():
+	var emitters: Array[Array] = model.emitter_list()
+	if not emitters.any(func(e: Array) -> bool: return e[0] == ArtModel.BURN):
+		for at: Vector3 in ArtDamage.burn_defaults(model):  # P754: a building's default burns.
+			emitters.append([ArtModel.BURN, at, &""])
+	for emitter: Array in emitters:
 		quiet.append(ArtDamage.quiet(model, emitter[2]))
 		sheet.emitters.append(String(emitter[0]))
 		for dir: int in model.directions(&"hull"):
