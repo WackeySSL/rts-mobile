@@ -79,7 +79,8 @@ When unsure, load the vendored skill `gdscript-patterns` before writing code.
 Touch targets >= 48 dp. Landscape and portrait (ADR 0015; the Android build follows the phone's
 sensor, the web preview turns with the phone; UI code never assumes width > height),
 respect safe areas. One finger drag = pan, pinch = zoom,
-tap = select, tap ground = move (stops an attack), long-press + drag = box select, double-tap = all of that type.
+tap = select, tap ground = move (stops an attack), long-press + drag = box select, double-tap = all of that type,
+double-tap ground with units selected = attack-move (Michael, 2026-11-30; row CTRL1).
 Details: skill `touch-ui-rules`.
 
 ## Monetization rules

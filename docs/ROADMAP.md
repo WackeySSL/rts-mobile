@@ -161,6 +161,31 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   HQ, a living HQ vehicle keeps you in the match, the AI copes and rebuilds; Michael's name and look
   checks
 
+- [ ] Review fixes (Michael, 2026-11-30: an external review of `main` 73a3d04a; he approved this
+  order). Each row is checked against current `main` before it starts; numbers are measured in
+  GitHub Actions, never in a session:
+  - [ ] AI1, the AI finishes matches: the retreat rules of Normal and Hard, no airfield, engineering
+      or space centre in the AI build orders until P251/P252/P295b use them, smaller early Easy
+      waves, and a check of `FlowCache.invalidate` (units pressing on walls). Done when a 100-seed
+      balance run ends at least 80 % of Normal-vs-Normal matches before the 15-minute cap and
+      Easy < Normal < Hard holds
+  - [ ] TUT1, the first ten minutes: the Basics text on a ground tap (`text_en.tres` line 85), the
+      hand and card never cover a price, the progress bar or the confirm and cancel buttons, LOW
+      POWER shown only after power is taught, the camera back on the lesson's subject, a "Play your
+      first match (Easy)" step after Basics and Easy as the first skirmish's default
+  - [ ] ADS1: consent asked again from the menu when the first try failed or the start was offline,
+      and a release guard that fails a Play build on fake billing or Google's test ad units
+  - [ ] CTRL1: long press 300 → 400 ms, and a double-tap on ground with units selected sends an
+      attack-move (Michael, 2026-11-30); its `HOW_TO_PLAY` row and `touch-ui-rules` table row
+  - [ ] CI1: docs-only PRs skip the test shards, branches are deleted on merge, a nightly full run
+      on `main`, the preview history pruned. Michael turns on branch protection for `main`
+  - [ ] PERF1: a frame cap of 60 in a match and 30 in menus, and a cache for the SVG pages baked at
+      match start
+  - [ ] ECO1, after P812: economy and unit roles from balance runs (regrowth, splash, the
+      dead-weight units)
+  - PR previews on GitHub Pages may carry the `creator-dev` music while their links stay within the
+    team (Michael, 2026-11-30); the release build is gated by R1
+
 - [ ] Gate: a new player finishes the tutorial without help, every entry in `docs/HOW_TO_PLAY.md` is
   covered by the tutorial or the How to play screen, and the median match takes 8-10 minutes in
   human-vs-AI playtests (Michael, 2026-11-23: AI-vs-AI Normal at 12-15 minutes is accepted; P556,
