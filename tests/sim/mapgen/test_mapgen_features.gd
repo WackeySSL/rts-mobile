@@ -10,7 +10,7 @@ const TYPES: Array[String] = ["kestrel_flats", "map_2", "map_3"]
 ## Seeds per (type, symmetry, size) cell of the quality grid: 54 seeds in all, each 3 x 2 x 3 times.
 const SEEDS_PER_CELL: int = 3
 ## The cell visits of each type at 56 and seed 42 (attempts, re-rolls and checks included).
-const PINNED_VISITS: Array[int] = [915120, 171065, 211889]
+const PINNED_VISITS: Array[int] = [952559, 183100, 222610]
 
 
 func _terrain() -> TerrainSetDef:
@@ -251,6 +251,31 @@ func test_when_the_attempts_run_out_the_fallback_recipe_is_built_and_valid() -> 
 			tried += 1
 			break
 	assert_int(tried).is_equal(3)
+
+
+## Highlands 64 at seed 6 spent the attempts' whole 3 M visit budget (2,999,032 visits before B8)
+## before an attempt passed. With the outline pass (P694c) it needs 7 attempts and 2,465,346 visits
+## and no longer runs out, so the preset's budget is cut to 1 M here: the attempts run out again
+## and the fallback recipe comes back, valid, not an empty result (ADR 0055, P694).
+func test_when_the_budget_runs_out_the_fallback_recipe_is_built_and_valid() -> void:
+	var preset: MapGenPresetDef = _preset("map_3")
+	preset.visit_budget = 1000000
+	var result: MapGen.Result = _make(preset, 64, 6)
+	assert_bool(result.fallback).is_true()
+	assert_bool(result.ok).is_true()
+	assert_array(result.problems).is_empty()
+	assert_int(result.cols).is_equal(64)
+	assert_int(result.attempts).is_between(1, preset.attempts_max - 1)  # Cut short by the budget.
+	assert_int(result.visits).is_less_equal(preset.visit_budget)
+	assert_array(_check(result, preset)).is_empty()
+	var map: MapDef = MapCheck.map_of(result, preset, _terrain())
+	assert_array(map.validate(_rules(), result.starts)).is_empty()
+	assert_int(result.levels.count(MapRelief.HIGH)).is_equal(0)
+	assert_array(_shape_faults(result, preset, "map_3")).is_empty()
+	var again: MapGen.Result = _make(preset, 64, 6)
+	assert_array(again.ground).is_equal(result.ground)
+	assert_array(again.starts).is_equal(result.starts)
+	assert_int(again.attempts).is_equal(result.attempts)
 
 
 func test_the_fallback_recipe_is_valid_for_every_type_size_and_symmetry() -> void:

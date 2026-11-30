@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## The mission's World layout (plan row P701a, ADR 0056 sections 3 to 10 and 9's exception 29):
+## The mission's World layout (plan row P701a, ADR 0056 sections 3 to 10, exceptions 10 and 29):
 ## the def classes' enums and bounds, every mission array and int declared and listed once, the
 ## section `mission` (each MISSION_ARRAYS array moves it and nothing else), `defs_hash` over
 ## MISSION_DEF_ARRAYS and MISSION_DEF_SCALARS, and a World without a mission: empty tables, period

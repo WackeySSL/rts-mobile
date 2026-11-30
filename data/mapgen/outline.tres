@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MapOutlineDef" format=3]
+
+[ext_resource type="Script" path="res://game/sim/defs/MapOutlineDef.gd" id="1_outline"]
+
+[resource]
+script = ExtResource("1_outline")
+passes = 2
+round = 2
+bump_permille = 400
+cells_max = 1200
+run_max = 5
+stair_max = 6
+square_leg = 2
+square_permille_max = 100
+square_per_blob_max = 1
+blob_cells = 12
+turn_permille_min = 300

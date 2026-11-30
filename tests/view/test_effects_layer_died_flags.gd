@@ -22,7 +22,8 @@ func before_test() -> void:
 	_layer = auto_free(EffectsLayer.new())
 	_layer.runner = _runner
 	_layer.reveal_enemies = true
-	_layer.clock = func() -> int: return _now_ms
+	# Match time (P752): effects are born at their tick's time; `_now_ms` counts from there.
+	_layer.clock = func() -> int: return int(LifeClock.tick_ms(_runner.snapshot.tick)) + _now_ms
 	add_child(_layer)
 	_layer.set_process(false)
 	_building = _runner.snapshot.type_ids.find(&"rifle_squad")
@@ -40,7 +41,8 @@ func _died(flag: int) -> void:
 	_runner.snapshot.events = events
 	_runner.ticked.emit(_runner.snapshot.tick)
 	_layer._process(0.0)
-	_now_ms += 1000
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
 
 
 func test_a_cancelled_a_boarded_and_a_sold_building_burst_nothing() -> void:

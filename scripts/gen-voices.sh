@@ -14,7 +14,7 @@
 #        made on a free plan never ships (ADR 0057 section 2). Each voice's live category must
 #        equal the type its line file names (ADR 0057 section 3).
 # Output: tools/voicegen/raw/<faction>/<line>.pcm (the untouched response) and <line>.meta.json
-#         (date, plan, request and history ids). Then run scripts/process-voices.sh (row V2a-2).
+#         (date, plan, request and history ids). Then run scripts/process-voices.sh.
 # Env:   GODOT=<binary> (default: godot).
 # Exit:  0 done, 1 a line file is invalid or a request failed, 2 wrong argument or unknown line,
 #        3 a tool is missing, 5 the key is missing or refused, 6 the plan guard stopped it.

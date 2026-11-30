@@ -61,6 +61,35 @@ func test_the_play_billing_row_shows_only_once_its_text_file_exists() -> void:
 	assert_bool(shown).is_equal(FileAccess.file_exists(file))
 
 
+## ADR 0057 section 6, plan row V3: the "Unit voices" row shows exactly when CREDITS.md lists an
+## ElevenLabs voice line, and says the voices are AI-generated.
+func test_the_unit_voices_row_shows_exactly_when_a_voice_line_is_credited() -> void:
+	var catalog: LicenceCatalog = _catalog(false, false)
+	var credits: String = FileAccess.get_file_as_string(LicenceCatalog.CREDITS)
+	var shown: bool = _titles(catalog).has("Unit voices")
+	assert_bool(shown).is_equal(catalog.has_ai_voices(credits))
+	if shown:
+		assert_str(_row(catalog.build(), "Unit voices").text).is_equal(
+			"Unit voices are AI-generated with ElevenLabs."
+		)
+	var mark: String = "AI-made with ElevenLabs (paid plan, commercial licence)"
+	var row: String = "| `assets/audio/voice/fossil/a.wav` | E | S | %s | n |\n" % mark
+	assert_bool(catalog.has_ai_voices(row)).is_true()
+	(
+		assert_bool(catalog.has_ai_voices("| `a.wav` | A | S | CC0 1.0 | ElevenLabs in notes |\n"))
+		. is_false()
+	)
+	assert_bool(catalog.has_ai_voices("")).is_false()
+	# Another ElevenLabs row (music) or the voice marking outside assets/audio/voice/ never counts.
+	var music: String = (
+		"| `assets/audio/music/battle_2.ogg` | E | S"
+		+ " | AI-made with ElevenLabs Music, no copyright claimed by AppCode ApS | n |\n"
+	)
+	assert_bool(catalog.has_ai_voices(music)).is_false()
+	var elsewhere: String = "| `assets/audio/sfx/ui/tap.wav` | E | S | %s | n |\n" % mark
+	assert_bool(catalog.has_ai_voices(elsewhere)).is_false()
+
+
 func test_the_engine_texts_are_the_engines_own() -> void:
 	var rows: Array[LicenceEntry] = _catalog(false, false).build()
 	assert_str(_row(rows, "Godot Engine").text).is_equal(Engine.get_license_text())

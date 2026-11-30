@@ -16,10 +16,13 @@ const ROW_TITLE: String = "Asset credits (CC BY)"
 const COLUMNS: int = 5
 ## The closed set of Licence cells, optionally followed by a parenthetical. CC BY-SA, NC and ND are
 ## absent on purpose, and so is MIT: no asset may be MIT, only code is (CLAUDE.md Legal, ADR 0046).
-## The AI-made marking of ADR 0051 is allowed whole (its rows are checked by test_credits_ai_rows).
+## The AI-made markings of ADR 0051 and ADR 0057 are allowed whole (their rows are checked by
+## test_credits_ai_rows; the ElevenLabs one only under assets/audio/voice/, by test_audio_assets).
 const ALLOWED: String = (
 	"^(CC0 1\\.0|CC[ -]BY [34]\\.0|SIL OFL 1\\.1|All rights reserved"
-	+ "|AI-made with Figma AI, no copyright claimed by AppCode ApS)( \\(.*\\))?$"
+	+ "|AI-made with Figma AI, no copyright claimed by AppCode ApS"
+	+ "|AI-made with ElevenLabs \\(paid plan, commercial licence\\),"
+	+ " no copyright claimed by AppCode ApS)( \\(.*\\))?$"
 )
 ## Any Creative Commons mention in the Licence or Source cell (the Notes may discuss rules).
 const CC_MENTION: String = (
@@ -113,6 +116,9 @@ func test_the_licence_check_rejects_the_forbidden_and_unknown_licences() -> void
 		# No asset may be MIT; only code is (ADR 0046): own art is "All rights reserved (AppCode ApS)".
 		"MIT",
 		"Royalty free",
+		# ADR 0057 section 2: only the paid-plan marking, whole.
+		"AI-made with ElevenLabs (free plan), no copyright claimed by AppCode ApS",
+		"AI-made with ElevenLabs",
 		"",
 	]:
 		var table: String = head + "| `a.wav` | Ann | https://x | %s | n |\n" % licence

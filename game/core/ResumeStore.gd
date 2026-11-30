@@ -342,6 +342,8 @@ static func _body_data(header: Dictionary, body: PackedByteArray) -> ResumeData:
 		last_checkpoint = replay.checkpoint_ticks[replay.checkpoint_ticks.size() - 1]
 	if replay.scenario_path != setup.scenario_path or replay.seed != setup.match_seed:
 		return null
+	if not GeneratedMatch.same_spec(setup.map_spec, replay.map_spec):
+		return null
 	if replay.defs_hash != defs or int(header[K_PLAYER]) != _seat_of(setup):
 		return null
 	if tick < last_checkpoint or tick >= last_checkpoint + Replay.CHECKPOINT_PERIOD:

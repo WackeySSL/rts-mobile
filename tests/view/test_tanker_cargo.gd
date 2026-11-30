@@ -176,6 +176,85 @@ func test_the_bar_leaves_the_sim_alone() -> void:
 	assert_int(_runner.world.state_hash()).is_equal(before)
 
 
+func test_the_bar_shows_only_while_the_own_tanker_is_selected() -> void:
+	var row: int = _spawn(FOSSIL, 8000)
+	_carry(row, _capacity(FOSSIL) / 2)
+	var bar: TankerCargo = _bar(row)
+	assert_bool(bar.visible).is_false()  # Not selected: hidden, loaded or not.
+	var id: int = _runner.snapshot.unit_id[row]
+	_layer.set_selected(PackedInt32Array([id]))
+	assert_bool(bar.visible).is_true()
+	assert_int(bar.steps).is_between(1, TankerCargo.STEPS - 1)  # It followed the load while hidden.
+	_layer.set_selected(PackedInt32Array())
+	assert_bool(bar.visible).is_false()
+
+
+func test_an_enemy_tanker_never_shows_its_bar() -> void:
+	var row: int = _spawn_for(2, RENEW, 8000)
+	_carry(row, _capacity(RENEW))
+	_layer.set_selected(PackedInt32Array([_runner.snapshot.unit_id[row]]))
+	assert_bool(_layer.is_ringed(row)).is_true()
+	assert_bool(_bar(row).visible).is_false()
+
+
+func test_a_pooled_rig_of_a_selected_tanker_comes_back_hidden() -> void:
+	var row: int = _spawn(FOSSIL, 8000)
+	var rig: Node2D = _layer.rig(row)
+	_layer.set_selected(PackedInt32Array([_runner.snapshot.unit_id[row]]))
+	assert_bool(_bar(row).visible).is_true()
+	_lose(row)
+	var next: int = _spawn(FOSSIL, 11000)
+	assert_object(_layer.rig(next)).is_same(rig)
+	assert_bool(_bar(next).visible).is_false()
+
+
+func test_toggling_the_selection_makes_no_object() -> void:
+	var row: int = _spawn(FOSSIL, 8000)
+	var one: PackedInt32Array = PackedInt32Array([_runner.snapshot.unit_id[row]])
+	var none: PackedInt32Array = PackedInt32Array()
+	_layer.set_selected(one)  # The ring is made once, at the first selection.
+	_layer.set_selected(none)
+	var before: int = int(Performance.get_monitor(Performance.OBJECT_COUNT))
+	for _turn: int in 20:
+		_layer.set_selected(one)
+		_layer._process(0.0)
+		_layer.set_selected(none)
+		_layer._process(0.0)
+	assert_int(int(Performance.get_monitor(Performance.OBJECT_COUNT))).is_equal(before)
+	assert_bool(_bar(row).visible).is_false()
+
+
+func test_the_bar_shows_and_hides_with_the_selection_on_a_plateau() -> void:
+	var row: int = _spawn(FOSSIL, 8000)
+	var flat_y: float = _bar(row).position.y
+	var cols: int = _runner.world.map_cols
+	var rows: int = _runner.world.map_rows
+	var levels: PackedByteArray = PackedByteArray()
+	levels.resize(cols * rows)
+	levels.fill(MapRelief.HIGH)
+	_layer.world_sort.set_relief(ReliefField.make(levels, cols, rows))
+	_carry(row, _capacity(FOSSIL))
+	var rig: UnitLayer.Rig = _layer.rig(row) as UnitLayer.Rig
+	assert_int(rig.lift).is_greater(0)
+	var bar: TankerCargo = _bar(row)
+	assert_bool(bar.visible).is_false()
+	_layer.set_selected(PackedInt32Array([_runner.snapshot.unit_id[row]]))
+	assert_bool(bar.visible).is_true()
+	assert_int(bar.steps).is_equal(TankerCargo.STEPS)
+	# Lifted with the rig's sprites (P687).
+	assert_float(bar.position.y).is_equal_approx(flat_y + rig.shift.y, 0.01)
+	_layer.set_selected(PackedInt32Array())
+	assert_bool(bar.visible).is_false()
+
+
+## A tanker of `player` at x, y 12000, published.
+func _spawn_for(player: int, type_id: StringName, x: int) -> int:
+	_runner.world.add_unit(player, _runner.world.type_ids.find(type_id), x, 12000)
+	_runner.run_ticks(1)
+	_layer._process(0.0)
+	return _runner.snapshot.unit_count() - 1
+
+
 ## A tanker of player 1 at x, y 12000, published.
 func _spawn(type_id: StringName, x: int) -> int:
 	_add(type_id, x)

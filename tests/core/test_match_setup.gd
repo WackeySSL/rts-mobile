@@ -50,7 +50,7 @@ func test_a_mission_id_survives_the_round_trip() -> void:
 	setup.mission_id = &"c2m4"
 	var back: MatchSetup = MatchSetup.from_dict(setup.to_dict())
 	assert_str(String(back.mission_id)).is_equal("c2m4")
-	assert_int(int(setup.to_dict()[MatchSetup.KEY_VERSION])).is_equal(2)
+	assert_int(int(setup.to_dict()[MatchSetup.KEY_VERSION])).is_equal(MatchSetup.VERSION)
 	assert_bool(back.restarts_only()).is_true()
 	assert_bool(MatchSetup.new().restarts_only()).is_false()
 
@@ -70,6 +70,97 @@ func test_a_version_1_dictionary_loads_as_no_mission() -> void:
 	assert_object(MatchSetup.from_dict(wrong)).is_null()
 	old[MatchSetup.KEY_VERSION] = 0
 	assert_object(MatchSetup.from_dict(old)).is_null()
+
+
+func _spec_setup() -> MatchSetup:
+	var setup: MatchSetup = _setup()
+	setup.lesson_id = &""
+	setup.map_spec = MapGen.spec_for(31, &"map_2", 56)
+	return setup
+
+
+func test_a_map_spec_survives_the_round_trip() -> void:
+	var setup: MatchSetup = _spec_setup()
+	var dict: Dictionary = setup.to_dict()
+	assert_int(int(dict[MatchSetup.KEY_VERSION])).is_equal(3)
+	var back: MatchSetup = MatchSetup.from_dict(dict)
+	assert_object(back).is_not_null()
+	assert_bool(GeneratedMatch.same_spec(back.map_spec, setup.map_spec)).is_true()
+	assert_int(back.map_spec.map_seed).is_equal(31)
+	assert_str(String(back.map_spec.type)).is_equal("map_2")
+	assert_int(back.map_spec.size).is_equal(56)
+	assert_dict(back.to_dict()).is_equal(dict)
+	# A fixed map writes an empty spec and reads back as none.
+	var fixed: Dictionary = _setup().to_dict()
+	assert_dict(fixed[MatchSetup.KEY_MAP_SPEC] as Dictionary).is_empty()
+	assert_object(MatchSetup.from_dict(fixed).map_spec).is_null()
+
+
+func test_versions_1_and_2_load_as_a_fixed_map() -> void:
+	for version: int in [1, 2]:
+		var old: Dictionary = _setup().to_dict()
+		old[MatchSetup.KEY_VERSION] = version
+		old.erase(MatchSetup.KEY_MAP_SPEC)
+		if version == 1:
+			old.erase(MatchSetup.KEY_MISSION)
+		var back: MatchSetup = MatchSetup.from_dict(old)
+		assert_object(back).is_not_null()
+		assert_object(back.map_spec).is_null()
+	var wrong: Dictionary = _setup().to_dict()
+	wrong.erase(MatchSetup.KEY_MAP_SPEC)
+	assert_object(MatchSetup.from_dict(wrong)).is_null()  # Version 3 requires the key.
+	wrong[MatchSetup.KEY_MAP_SPEC] = 5
+	assert_object(MatchSetup.from_dict(wrong)).is_null()
+
+
+func test_a_malformed_map_spec_is_refused() -> void:
+	var changes: Array[Dictionary] = [
+		{MatchSetup.SPEC_SEED: -1},
+		{MatchSetup.SPEC_SEED: 0x80000000},
+		{MatchSetup.SPEC_SEED: 1.5},
+		{MatchSetup.SPEC_SEED: "7"},
+		{MatchSetup.SPEC_TYPE: "no_such_type"},
+		{MatchSetup.SPEC_TYPE: "../map_2"},
+		{MatchSetup.SPEC_TYPE: ""},
+		{MatchSetup.SPEC_TYPE: 4},
+		{MatchSetup.SPEC_SIZE: 0},
+		{MatchSetup.SPEC_SIZE: 1000},
+		{MatchSetup.SPEC_PLAYERS: 0},
+		{MatchSetup.SPEC_PLAYERS: 99},
+		{MatchSetup.SPEC_VERSION: 0},
+	]
+	for change: Dictionary in changes:
+		var data: Dictionary = _spec_setup().to_dict()
+		(data[MatchSetup.KEY_MAP_SPEC] as Dictionary).merge(change, true)
+		assert_object(MatchSetup.from_dict(data)).is_null()
+	for key: String in [
+		MatchSetup.SPEC_VERSION,
+		MatchSetup.SPEC_SEED,
+		MatchSetup.SPEC_TYPE,
+		MatchSetup.SPEC_SIZE,
+		MatchSetup.SPEC_PLAYERS
+	]:
+		var data: Dictionary = _spec_setup().to_dict()
+		(data[MatchSetup.KEY_MAP_SPEC] as Dictionary).erase(key)
+		assert_object(MatchSetup.from_dict(data)).is_null()
+
+
+func test_another_generator_version_is_well_formed_but_refused_by_the_problems() -> void:
+	var data: Dictionary = _spec_setup().to_dict()
+	(data[MatchSetup.KEY_MAP_SPEC] as Dictionary)[MatchSetup.SPEC_VERSION] = MapGen.VERSION + 1
+	var back: MatchSetup = MatchSetup.from_dict(data)
+	assert_object(back).is_not_null()
+	assert_bool(GeneratedMatch.problems(back.map_spec).is_empty()).is_false()
+
+
+func test_apply_hands_the_spec_to_the_runner() -> void:
+	var setup: MatchSetup = _spec_setup()
+	var runner: MatchRunner = _runner()
+	assert_int(setup.apply(runner)).is_equal(OK)
+	assert_bool(GeneratedMatch.same_spec(runner.map_spec, setup.map_spec)).is_true()
+	runner.map_spec = MapGen.spec_for(1, &"map_3", 48)
+	assert_int(_setup().apply(runner)).is_equal(OK)
+	assert_object(runner.map_spec).is_null()
 
 
 func test_whole_floats_are_accepted_as_ints() -> void:
