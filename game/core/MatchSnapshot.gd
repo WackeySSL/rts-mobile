@@ -33,6 +33,8 @@ const COPIED: Array[StringName] = [
 	&"ready_tick",
 	&"offline_until",
 	&"build_left",
+	&"exit_left",
+	&"exit_dir",
 	&"type_speed",
 	&"type_radius",
 	&"type_selection_radius",
@@ -256,6 +258,10 @@ var ready_tick: PackedInt32Array = PackedInt32Array()
 var offline_until: PackedInt32Array = PackedInt32Array()
 ## The construction work left in hundredths of a tick: 0 = complete, above 0 = a site (ADR 0026).
 var build_left: PackedInt32Array = PackedInt32Array()
+## The drive-out (ADR 0060 section 2): a unit's steps left in its producer's door, a producer's
+## gate ticks left (0 = free, a shut door); `exit_dir` the leaving direction while it is above 0.
+var exit_left: PackedInt32Array = PackedInt32Array()
+var exit_dir: PackedInt32Array = PackedInt32Array()
 ## The row of `target` in this snapshot, -1 for no target (0) or one that is gone.
 var target_row: PackedInt32Array = PackedInt32Array()
 ## The positions one tick before, aligned to these rows (a new row starts at its position).
@@ -591,6 +597,8 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	ready_tick = world.ready_tick.duplicate()
 	offline_until = world.offline_until.duplicate()
 	build_left = world.build_left.duplicate()
+	exit_left = world.exit_left.duplicate()
+	exit_dir = world.exit_dir.duplicate()
 	type_speed = world.type_speed.duplicate()
 	type_radius = world.type_radius.duplicate()
 	type_selection_radius = world.type_selection_radius.duplicate()
