@@ -30,8 +30,8 @@ const SEATED_GROUP: StringName = &"mount"
 const MIN_FRAMES: int = 2
 const MAX_FRAMES: int = 16
 ## What an emitter is (a smoke, steam, flame, exhaust or launch point; `damage`, where a scar sits
-## and damage smoke starts; `hang`, a vehicle's bracket, on the camera side) and what a vehicle
-## leaves on the ground.
+## and damage smoke starts; `hang`, a vehicle's bracket, on the camera side; `dock`, the ground
+## point a docked tanker stands at, ADR 0060 section 10) and what a vehicle leaves on the ground.
 const EMITTER_KINDS: Array[StringName] = [
 	&"smoke",
 	&"steam",
@@ -42,6 +42,7 @@ const EMITTER_KINDS: Array[StringName] = [
 	&"hang",
 	&"dmg_gas",
 	&"dmg_spark",
+	&"dock",
 ]
 ## The typed damage points of a building (ADR 0029 section 5): fire and smoke, a gas jet, sparks.
 const DAMAGE_POINTS: Array[StringName] = [&"damage", &"dmg_gas", &"dmg_spark"]
@@ -477,6 +478,11 @@ func _pose_problems() -> PackedStringArray:
 		kinds.append(emitter[0])
 	if category != &"inf" and kinds.count(&"hang") > (1 if category == &"veh" else 0):
 		found.append("%s: hang is a vehicle's, one at most" % art_id)
+	for emitter: Array in emitter_list():
+		if emitter[0] == &"dock" and (category != &"bld" or emitter[1].z != 0.0):
+			found.append("%s: a dock is a building's ground point (z 0)" % art_id)
+	if kinds.count(&"dock") > 1:
+		found.append("%s: one dock at most" % art_id)
 	found.append_array(_point_problems(kinds))
 	var hull_groups: PackedStringArray = PackedStringArray()
 	for prim: ArtPrim in _hull_prims():

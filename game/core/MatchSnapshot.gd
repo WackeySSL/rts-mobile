@@ -409,6 +409,8 @@ var ramp_width_min: int = 0
 var ramp_width_max: int = 0
 var ramp_length_max: int = 0
 var ramp_corner_depth_min: int = 0
+## The map's symmetry (`World.map_symmetry`): `DockView` turns a bay with `Buildings.facing`.
+var map_symmetry: int = 0
 ## The rule ints the construction UI reads (RulesDef): the refund share of a cancel, in percent, and
 ## how many sites a player builds at once.
 var construct_refund_percent: int = 0
@@ -558,6 +560,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	ramp_width_max = world.ramp_width_max
 	ramp_length_max = world.ramp_length_max
 	ramp_corner_depth_min = world.ramp_corner_depth_min
+	map_symmetry = world.map_symmetry
 	construct_refund_percent = world.construct_refund_percent
 	construction_sites_max = world.construction_sites_max
 	sell_refund_percent = world.sell_refund_percent

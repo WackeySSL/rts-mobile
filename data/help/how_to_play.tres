@@ -478,11 +478,17 @@ id = &"economy-credits"
 title = "Tankers carry credits"
 body = "Every tanker has a small bar under it, yours and the enemy's. It is empty at first and fills with gold as the tanker loads. When it is full, the tanker drives to the refinery and unloads. Then the bar is empty again. Credits are what you spend on buildings and units. The credits and the power you have are shown in the pill at the top left."
 
+[sub_resource type="Resource" id="e156"]
+script = ExtResource("3_ent")
+id = &"economy-unload"
+title = "Tankers unload at the bay"
+body = "A tanker that reaches its refinery pulls in beside the loading bay and turns side-on along the wall while it unloads. When it is empty it rolls away to the field again. With Reduced effects on, it unloads where it stopped."
+
 [sub_resource type="Resource" id="s8"]
 script = ExtResource("2_sec")
 id = &"economy"
 title = "Economy"
-entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e71")])
+entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e71"), SubResource("e156")])
 
 [sub_resource type="Resource" id="e72"]
 script = ExtResource("3_ent")

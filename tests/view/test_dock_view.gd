@@ -1,0 +1,251 @@
+extends GdUnitTestSuite
+## The tanker at its bay (ADR 0060 section 10, plan P800): the bay point of both refineries turned
+## with the four facings next to the sim's dock tile, the docked rule (the own tanker by its UNLOAD
+## and `home`, any other only standing still near a bay of its own owner), the snap bound, the
+## side-on heading, the blend in and out on match time, `reduced`, the rig and its cargo bar in
+## the unit layer, and a frame path that allocates nothing. View only: the tests write the
+## published snapshot as the sim would have left it and never step a rule.
+
+const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
+const SourceScan: GDScript = preload("res://tests/view/support/source_scan.gd")
+const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
+const SCRIPT_PATH: String = "res://game/view/DockView.gd"
+const SHEETS: Array[String] = [
+	"res://assets/art/iso/fossil/bld/refinery_sheet.tres",
+	"res://assets/art/iso/renew/bld/renew_refinery_sheet.tres",
+]
+const MODEL: ArtModel = preload("res://assets/art/models/fossil/refinery.tres")
+const DOCK: Vector2i = Vector2i(1, 3)  ## `data/units/refinery.tres`' dock, south side.
+const FRAME_PATH: Array[String] = ["begin", "offset_px", "heading", "_bay_of", "is_docked"]
+const ALLOCATING: Array[String] = [
+	"Array(",
+	".new(",
+	".append",
+	".push_back(",
+	".resize(",
+	".duplicate(",
+	"func(",
+	"{",
+	"[]",
+	"= [",
+	": Array",
+]
+
+var _runner: MatchRunner
+var _sort: WorldSort
+var _life: LifeSettings
+var _docks: DockView
+
+
+func before_test() -> void:
+	UiScale.set_override(UiProfiles.by_name(&"android_6in"))
+	var spawns: Array[SpawnDef] = [Rig.spawn(1, "refinery", 4, 4)]
+	spawns.append(Rig.spawn(2, "renew_refinery", 20, 4))
+	spawns.append(Rig.spawn(1, "harvester", 4, 20))
+	spawns.append(Rig.spawn(2, "renew_tanker", 20, 20))
+	_runner = auto_free(Rig.runner(Rig.scenario(spawns)))
+	_sort = auto_free(WorldSort.new())
+	_sort.runner = _runner
+	add_child(_sort)
+	_sort.sync()
+	_life = (load("res://data/life_settings.tres") as LifeSettings).duplicate()
+	_docks = DockView.new()
+
+
+func after_test() -> void:
+	UiScale.clear_override()
+	CommandQueue.clear()
+
+
+func test_the_bay_of_both_refineries_lies_by_the_sims_dock_tile_for_every_facing() -> void:
+	for path: String in SHEETS:
+		var sheet: IsoSheetDef = load(path) as IsoSheetDef
+		assert_bool(sheet.emitters.has(DockView.BAY_KIND)).is_true()
+		var centre: Vector2i = Vector2i(5500, 5500)
+		for facing: int in 4:
+			var bay: Vector2i = DockView.bay_of(sheet, centre, facing)
+			var tile: Vector2i = Buildings.turned(DOCK, 3, facing) + Vector2i(4, 4)
+			var dock: Vector2i = tile * 1000 + Vector2i(500, 500)
+			var note: String = "%s facing %d: bay %s, dock %s" % [path, facing, bay, dock]
+			var off: Vector2 = Vector2(bay - dock)
+			assert_float(off.length()).override_failure_message(note).is_less_equal(600.0)
+			var out: Vector2i = (bay - centre).abs()
+			assert_int(maxi(out.x, out.y)).override_failure_message(note).is_greater(1500)
+
+
+func test_the_own_tanker_in_unload_at_its_home_docks_and_turns_side_on() -> void:
+	var snap: MatchSnapshot = _runner.snapshot
+	var tanker: int = Rig.row_of(snap, &"harvester")
+	var refinery: int = Rig.row_of(snap, &"refinery")
+	assert_int(_docks_after(snap, 0.0)).is_equal(2)
+	var bay: Vector2i = _docks.bay_point(0)
+	_stand(snap, tanker, bay + Vector2i(0, 300))
+	snap.harvest_mode[tanker] = World.HarvestMode.UNLOAD
+	snap.home[tanker] = snap.unit_id[refinery]
+	_docks.begin(snap, _sort, 1, 1000.0, _life)
+	assert_bool(_docks.is_docked(tanker)).is_true()
+	assert_float(_docks.heading(tanker, 0.3)).is_equal_approx(0.0, 1e-6)
+	assert_float(_docks.heading(tanker, 2.9)).is_equal_approx(PI, 1e-6)
+	snap.harvest_mode[tanker] = World.HarvestMode.RETURN
+	_docks.begin(snap, _sort, 1, 1100.0, _life)
+	assert_bool(_docks.is_docked(tanker)).is_false()
+	assert_float(_docks.heading(tanker, 0.3)).is_equal(0.3)
+	snap.harvest_mode[tanker] = World.HarvestMode.UNLOAD
+	snap.home[tanker] = snap.unit_id[Rig.row_of(snap, &"renew_refinery")]
+	_docks.begin(snap, _sort, 1, 1200.0, _life)
+	assert_bool(_docks.is_docked(tanker)).is_false()  # Not its home.
+
+
+func test_the_snap_is_bounded_and_blends_in_and_out_over_the_settle_time() -> void:
+	var snap: MatchSnapshot = _runner.snapshot
+	var tanker: int = Rig.row_of(snap, &"harvester")
+	_docks_after(snap, 1000.0)
+	var bay: Vector2i = _docks.bay_point(0)
+	_stand(snap, tanker, bay + Vector2i(1500, 0))
+	snap.harvest_mode[tanker] = World.HarvestMode.UNLOAD
+	snap.home[tanker] = snap.unit_id[Rig.row_of(snap, &"refinery")]
+	var at: Vector2 = IsoProjection.ground_to_px(bay.x + 1500, bay.y)
+	var settle: float = float(_life.dock_settle_ms)
+	_docks.begin(snap, _sort, 1, 1000.0 + settle * 0.5, _life)
+	var half: Vector2 = _docks.offset_px(tanker, at)
+	assert_float(_milli(half)).is_equal_approx(300.0, 0.5)
+	_docks.begin(snap, _sort, 1, 1000.0 + settle * 3.0, _life)
+	var full: Vector2 = _docks.offset_px(tanker, at)
+	assert_float(_milli(full)).is_equal_approx(float(_life.dock_view_milli), 0.5)
+	assert_float(full.x).is_less(0.0)  # Toward the bay, west on the grid: left and up on screen.
+	snap.harvest_mode[tanker] = World.HarvestMode.SEEK  # It leaves: the offset blends out.
+	_docks.begin(snap, _sort, 1, 1000.0 + settle * 3.5, _life)
+	assert_float(_milli(_docks.offset_px(tanker, at))).is_equal_approx(300.0, 0.5)
+	_docks.begin(snap, _sort, 1, 1000.0 + settle * 5.0, _life)
+	assert_that(_docks.offset_px(tanker, at)).is_equal(Vector2.ZERO)
+
+
+func test_a_tanker_that_is_not_the_players_docks_only_on_public_facts() -> void:
+	var snap: MatchSnapshot = _runner.snapshot
+	var tanker: int = Rig.row_of(snap, &"renew_tanker")
+	_docks_after(snap, 0.0)
+	var own_bay: Vector2i = _docks.bay_point(1)  # Player 2's refinery.
+	var other_bay: Vector2i = _docks.bay_point(0)
+	snap.harvest_mode[tanker] = World.HarvestMode.IDLE  # Its mode is not read.
+	_stand(snap, tanker, own_bay + Vector2i(0, 400))
+	_docks.begin(snap, _sort, 1, 100.0, _life)
+	assert_bool(_docks.is_docked(tanker)).is_true()
+	snap.prev_pos_y[tanker] -= 100  # It moved in the last tick.
+	_docks.begin(snap, _sort, 1, 200.0, _life)
+	assert_bool(_docks.is_docked(tanker)).is_false()
+	_stand(snap, tanker, own_bay + Vector2i(0, 700))  # Too far.
+	_docks.begin(snap, _sort, 1, 300.0, _life)
+	assert_bool(_docks.is_docked(tanker)).is_false()
+	_stand(snap, tanker, other_bay)  # Player 1's bay.
+	snap.harvest_mode[tanker] = World.HarvestMode.UNLOAD
+	_docks.begin(snap, _sort, 1, 400.0, _life)
+	assert_bool(_docks.is_docked(tanker)).is_false()
+
+
+func test_reduced_keeps_the_sims_place_and_heading() -> void:
+	var snap: MatchSnapshot = _runner.snapshot
+	var tanker: int = Rig.row_of(snap, &"harvester")
+	_docks_after(snap, 0.0)
+	var bay: Vector2i = _docks.bay_point(0)
+	_stand(snap, tanker, bay + Vector2i(0, 400))
+	snap.harvest_mode[tanker] = World.HarvestMode.UNLOAD
+	snap.home[tanker] = snap.unit_id[Rig.row_of(snap, &"refinery")]
+	_life.reduced = true
+	for frame: int in 5:
+		_docks.begin(snap, _sort, 1, 1000.0 + frame * 100.0, _life)
+	assert_bool(_docks.is_docked(tanker)).is_false()
+	var at: Vector2 = IsoProjection.ground_to_px(bay.x, bay.y + 400)
+	assert_that(_docks.offset_px(tanker, at)).is_equal(Vector2.ZERO)
+	assert_float(_docks.heading(tanker, 1.0)).is_equal(1.0)
+
+
+func test_the_unit_layer_draws_the_docked_rig_at_the_bay_with_its_cargo_bar_unchanged() -> void:
+	var layer: UnitLayer = auto_free(UnitLayer.new())
+	var camera: RtsCamera = auto_free(RtsCamera.new())
+	add_child(camera)
+	layer.runner = _runner
+	layer.camera = camera
+	layer.world_sort = _sort
+	add_child(layer)
+	layer.set_process(false)
+	var world: World = _runner.world
+	var tanker: int = Rig.row_of(_runner.snapshot, &"harvester")
+	layer._process(0.0)
+	var bay: Vector2i = layer.docks.bay_point(0)
+	var bar: TankerCargo = (layer.rig(tanker) as UnitLayer.Rig).cargo
+	var bar_at: Vector2 = bar.position
+	world.pos_x[tanker] = bay.x
+	world.pos_y[tanker] = bay.y + 400
+	world.cargo[tanker] = world.type_harvest[world.type_index[tanker]]
+	world.harvest_mode[tanker] = World.HarvestMode.UNLOAD
+	world.home[tanker] = world.unit_id[Rig.row_of(_runner.snapshot, &"refinery")]
+	for _frame: int in 6:  # 400 ms of match time, twice the settle time, inside the unload.
+		_runner.run_ticks(1)
+		layer._process(0.1)
+	var snap: MatchSnapshot = _runner.snapshot
+	assert_int(snap.harvest_mode[tanker]).is_equal(World.HarvestMode.UNLOAD)
+	var sim_px: Vector2 = IsoProjection.ground_to_px(snap.pos_x[tanker], snap.pos_y[tanker])
+	var drawn: Vector2 = layer.rig(tanker).position
+	var want: Vector2 = IsoProjection.ground_to_px(bay.x, bay.y)
+	assert_bool(layer.docks.is_docked(tanker)).is_true()
+	assert_float(drawn.distance_to(want)).is_less(0.5)
+	assert_float(drawn.distance_to(sim_px)).is_greater(1.0)
+	assert_float(absf(angle_difference(layer.heading(tanker), 0.0))).is_less(0.01)
+	assert_that(bar.position).is_equal(bar_at)
+	var capacity: int = snap.type_harvest[snap.type_index[tanker]]
+	assert_int(bar.steps).is_equal(TankerCargo.steps_of(snap.cargo[tanker], capacity))
+	assert_int(snap.pos_y[tanker]).is_equal(bay.y + 400)  # The sim's place is its own.
+
+
+func test_the_frame_path_allocates_nothing() -> void:
+	for name: String in FRAME_PATH:
+		var code: String = SourceScan.function(SCRIPT_PATH, name)
+		assert_int(code.count("\n")).is_greater(2)
+		for token: String in ALLOCATING:
+			var note: String = "%s makes an array or grows one with %s" % [name, token]
+			assert_bool(code.contains(token)).override_failure_message(note).is_false()
+	var snap: MatchSnapshot = _runner.snapshot
+	var tanker: int = Rig.row_of(snap, &"harvester")
+	_docks_after(snap, 0.0)
+	_stand(snap, tanker, _docks.bay_point(0))
+	snap.harvest_mode[tanker] = World.HarvestMode.UNLOAD
+	snap.home[tanker] = snap.unit_id[Rig.row_of(snap, &"refinery")]
+	var at: Vector2 = IsoProjection.ground_to_px(snap.pos_x[tanker], snap.pos_y[tanker])
+	for frame: int in 20:
+		_docks.begin(snap, _sort, 1, frame * 16.0, _life)
+	var before: int = roundi(Performance.get_monitor(Performance.OBJECT_COUNT))
+	for frame: int in 200:
+		_docks.begin(snap, _sort, 1, 400.0 + frame * 16.0, _life)
+		_docks.offset_px(tanker, at)
+		_docks.heading(tanker, 0.0)
+	assert_int(roundi(Performance.get_monitor(Performance.OBJECT_COUNT))).is_equal(before)
+
+
+func test_a_dock_point_is_a_buildings_one_on_the_ground() -> void:
+	var model: ArtModel = MODEL.duplicate()
+	assert_array(Array(model.problems())).is_empty()
+	model.emitters.append("dock 0 1.9 0")
+	assert_str(", ".join(model.problems())).contains("one dock at most")
+	model = MODEL.duplicate()
+	model.emitters[model.emitters.size() - 1] = "dock 0 1.9 0.2"
+	assert_str(", ".join(model.problems())).contains("ground point")
+
+
+## Makes the bays of `snap` at match time `now_ms` and returns how many there are.
+func _docks_after(snap: MatchSnapshot, now_ms: float) -> int:
+	_docks.begin(snap, _sort, 1, now_ms, _life)
+	return _docks.bay_count()
+
+
+## Puts row `row` at `at`, standing still since the last tick.
+func _stand(snap: MatchSnapshot, row: int, at: Vector2i) -> void:
+	snap.pos_x[row] = at.x
+	snap.pos_y[row] = at.y
+	snap.prev_pos_x[row] = at.x
+	snap.prev_pos_y[row] = at.y
+
+
+## The ground length of world px `px`, milli-tiles.
+func _milli(px: Vector2) -> float:
+	var tiles: Vector2 = IsoProjection.px_to_tiles(px)
+	return tiles.length() * 1000.0
