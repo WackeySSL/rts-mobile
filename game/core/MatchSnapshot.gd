@@ -201,7 +201,8 @@ const NOT_COPIED: Array[StringName] = [
 ## The World ints the snapshot carries besides its header (`mine_cap` is the Mine order's "n/cap"):
 ## the end of the match (ADR 0018 section
 ## 7; 0 while it runs), the two rule ints Placement.reason reads (PlacementInput) and the two the
-## construction UI reads (ADR 0026 section 10: the Cancel button's refund, the cards' busy state).
+## construction UI reads (ADR 0026 section 10: the Cancel button's refund, the cards' busy state),
+## and the map's symmetry that turns a building's exit and dock for Placement (ADR 0060 section 6).
 const COPIED_SCALARS: Array[StringName] = [
 	&"match_end_tick",
 	&"winner",
@@ -342,8 +343,8 @@ var prev_proj_y: PackedInt32Array = PackedInt32Array()
 ## cells, ascending.
 var map_cols: int = 0
 var map_rows: int = 0
-## The map's symmetry (`MapRelief.SYM_*`), which `Buildings.facing` needs to turn a building's
-## door to its side in the view (P797, ADR 0060 section 9).
+## The map's symmetry (`World.map_symmetry`, static map data): Placement turns each building's exit
+## and dock by its facing, which reads it (ADR 0060 section 6).
 var map_symmetry: int = 0
 var terrain: PackedByteArray = PackedByteArray()
 var terrain_ids: Array[StringName] = []
@@ -497,6 +498,11 @@ func placement_input() -> PlacementInput:
 	input.type_radius = type_radius
 	input.type_foot_w = type_foot_w
 	input.type_foot_h = type_foot_h
+	input.type_exit_x = type_exit_x
+	input.type_exit_y = type_exit_y
+	input.type_dock_x = type_dock_x
+	input.type_dock_y = type_dock_y
+	input.map_symmetry = map_symmetry
 	input.build_reach_tiles = build_reach_tiles
 	input.building_cap = building_cap
 	return input

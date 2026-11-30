@@ -1,8 +1,9 @@
 class_name TeamRecolourPass
-extends Node
+extends RefCounted
 ## The GPU team recolour (ADR 0053 section 4, plan row P644a): one strip image in, one recoloured
-## image out, per player, once at match start. `WorldSort` will own one of these and give each
-## result to `IsoAtlas` (P644a2); nothing in the game calls it yet. The strip goes through
+## image out, per player, once at match start. `WorldSort` owns one and gives each result to
+## `IsoAtlas` (P644a2). It is a RefCounted, not a node: it draws through the RenderingServer, and a
+## node held outside the tree would be an orphan for the whole match. The strip goes through
 ## `team_recolour.gdshader` into a transparent, nearest-filtered viewport that is updated once,
 ## and is read back with `texture_2d_get`. The sorted world keeps no material afterwards.
 ##
