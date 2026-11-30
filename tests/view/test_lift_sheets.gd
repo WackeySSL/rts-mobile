@@ -226,7 +226,8 @@ func _effects(sort: WorldSort) -> EffectsLayer:
 	layer.runner = _runner
 	layer.world_sort = sort
 	layer.reveal_enemies = true
-	layer.clock = func() -> int: return _now_ms
+	# Match time (P752): effects are born at their tick's time; `_now_ms` counts from there.
+	layer.clock = func() -> int: return int(LifeClock.tick_ms(_runner.snapshot.tick)) + _now_ms
 	add_child(layer)
 	layer.set_process(false)
 	return layer
@@ -235,7 +236,8 @@ func _effects(sort: WorldSort) -> EffectsLayer:
 ## Delivers `events` as the events of a tick to `layer`, a second apart from the last, and plans a
 ## frame.
 func _deliver(layer: EffectsLayer, events: PackedInt32Array) -> void:
-	_now_ms += 1000
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
 	_runner.snapshot.events = events
 	_runner.ticked.emit(_runner.snapshot.tick)
 	layer._process(0.0)

@@ -179,7 +179,10 @@ func _fill() -> void:
 				PackedStringArray(TRIADS[triad])
 			)
 		)
-	atlas = IsoAtlas.build([building, tank], arts, BAKE_SCALE)
+	# Pre-rendered frames in each triad's mid, through the pass a match uses (ADR 0053 section 4).
+	var recolour: Callable = func(strip: Image, player: int) -> Image:
+		return recolour_pass.recolour(strip, Color(TRIADS[player][1]))
+	atlas = IsoAtlas.build([building, tank], arts, BAKE_SCALE, false, Callable(), {}, 0, recolour)
 	var grounds: Array[ColorRect] = [_ground("Grass", grass_color), _ground("Sand", sand_color)]
 	var top: float = FIRST_TOP_PX
 	for zoom: float in BUILD_ZOOMS:

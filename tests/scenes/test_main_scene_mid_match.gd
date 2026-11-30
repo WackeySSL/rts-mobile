@@ -130,6 +130,7 @@ func _watched(tick: int, peak: Array[int]) -> Node:
 	add_child(main)
 	await await_idle_frame()
 	var effects: EffectsLayer = main.get_node("EffectsLayer")
+	effects.set_process(false)  # No frame empties the ring: it keeps what the ticks left (P752).
 	CommandQueue.submit(_order())
 	while runner.snapshot.tick < tick:
 		runner.run_ticks(1)
@@ -190,10 +191,16 @@ func test_the_view_starts_at_tick_n_with_the_watched_views_rigs_and_none_of_the_
 	# the zeros below can fail), the restored one shows none.
 	var effects: EffectsLayer = main.get_node("EffectsLayer")
 	var seen: EffectsLayer = watched.get_node("EffectsLayer")
+	# Effects age on match time (P752): a clock of 0 shows every effect a layer holds, at age 0.
+	for layer: EffectsLayer in [effects, seen]:
+		layer.clock = func() -> int: return 0
+		layer._process(0.0)
 	assert_int(seen.active_count()).is_greater(0)
 	assert_int(seen.line_count() + seen.quad_count()).is_greater(0)
 	assert_int(effects.active_count()).is_equal(0)
 	assert_int(effects.line_count() + effects.quad_count()).is_equal(0)
+	for layer: EffectsLayer in [effects, seen]:
+		layer.clock = layer._match_ms  # Back on the match.
 	assert_bool(AudioService.has_mute_reason(AudioService.REASON_RESTORING)).is_false()
 	# Both views play on: the same rigs and the same World.
 	for _i: int in MORE:

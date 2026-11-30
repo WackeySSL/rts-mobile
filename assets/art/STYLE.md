@@ -2828,8 +2828,10 @@ texture), each sprite at the centre of its region, facing east, with `modulate` 
 The colours are baked in, all palette colours and none a team colour: burst #F5A524, #FFD84D, #FFFFFF;
 puff #7D8893, #A9B4BE with a #F5A524, #FFD84D core; shell #F2B705, #FFD84D; rocket #A9B4BE, #5B6670
 with #F5A524, #FFD84D; outlines #1C2127. A layer turns shell and rocket by the flight direction and
-leaves the others unturned. Sizes are world px (they scale with the zoom), times run on the frame
-clock. Thin parts (flash points, flame) have a 2 px outline (new), fins 1.5 px, the rest 3 px (at 2x).
+leaves the others unturned. Sizes are world px (they scale with the zoom). The Effects layer's times
+run on match time (P752, ADR 0059: `LifeClock`, born at the event's tick, so a pause freezes them);
+a puff's and a burst's lifetimes are `impact_life_ms` and `blast_life_ms` in
+`data/life_settings.tres`. The Projectiles layer follows the interpolated slots. Thin parts (flash points, flame) have a 2 px outline (new), fins 1.5 px, the rest 3 px (at 2x).
 `PUFF` holds the largest puff (56), so the smaller ones scale it down and none is stretched.
 
 Every rule keys on a snapshot column (ADR 0012 section 3). A weapon is `weapon_ids[i]` for the weapon
