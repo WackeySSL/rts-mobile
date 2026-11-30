@@ -352,6 +352,12 @@ id = &"orders-move"
 title = "Move"
 body = "With units selected, tap the ground. They drive there without stopping to fight, even out of a fight. When they arrive they fire at enemies in range. Chevrons on the ground close in on the spot."
 
+[sub_resource type="Resource" id="e_attack_move_double_tap"]
+script = ExtResource("3_ent")
+id = &"orders-attack-move-double-tap"
+title = "Attack-move"
+body = "With units selected, double-tap the ground. They march there and fight anything they meet on the way, instead of driving past it. A single tap still just moves them and stops an attack. Double-tapping one of your own units selects all of its kind on the screen instead."
+
 [sub_resource type="Resource" id="e53"]
 script = ExtResource("3_ent")
 id = &"orders-sweep-mine"
@@ -410,7 +416,7 @@ body = "Select minelayers and tap MINE. Tap the ground, and a mark and a ring sh
 script = ExtResource("2_sec")
 id = &"orders"
 title = "Orders"
-entries = Array[ExtResource("3_ent")]([SubResource("e48"), SubResource("e49"), SubResource("e50"), SubResource("e51"), SubResource("e52"), SubResource("e53"), SubResource("e54"), SubResource("e55"), SubResource("e56"), SubResource("e57"), SubResource("e58"), SubResource("e59"), SubResource("e60"), SubResource("e61")])
+entries = Array[ExtResource("3_ent")]([SubResource("e48"), SubResource("e49"), SubResource("e50"), SubResource("e51"), SubResource("e52"), SubResource("e_attack_move_double_tap"), SubResource("e53"), SubResource("e54"), SubResource("e55"), SubResource("e56"), SubResource("e57"), SubResource("e58"), SubResource("e59"), SubResource("e60"), SubResource("e61")])
 
 [sub_resource type="Resource" id="e62"]
 script = ExtResource("3_ent")
@@ -490,11 +496,17 @@ id = &"economy-credits"
 title = "Tankers carry credits"
 body = "Every tanker has a small bar under it, yours and the enemy's. It is empty at first and fills with gold as the tanker loads. When it is full, the tanker drives to the refinery and unloads. Then the bar is empty again. Credits are what you spend on buildings and units. The credits and the power you have are shown in the pill at the top left."
 
+[sub_resource type="Resource" id="e156"]
+script = ExtResource("3_ent")
+id = &"economy-unload"
+title = "Tankers unload at the bay"
+body = "A tanker that reaches its refinery pulls in beside the loading bay and turns side-on along the wall while it unloads. When it is empty it rolls away to the field again. With Reduced effects on, it unloads where it stopped."
+
 [sub_resource type="Resource" id="s8"]
 script = ExtResource("2_sec")
 id = &"economy"
 title = "Economy"
-entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e71")])
+entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e71"), SubResource("e156")])
 
 [sub_resource type="Resource" id="e72"]
 script = ExtResource("3_ent")

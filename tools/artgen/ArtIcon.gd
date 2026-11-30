@@ -42,9 +42,7 @@ static func card(model: ArtModel) -> String:
 	var box: Rect2 = ArtRender.bounds(shadow + body)
 	var scale: float = minf(minf(FIT_PX.x / box.size.x, FIT_PX.y / box.size.y), MAX_SCALE)
 	var origin: Vector2 = Vector2.ONE * SIZE / 2.0 - box.get_center() * scale
-	var lines: PackedStringArray = ArtSvg.group('stroke-width="2"', [_plate()])
-	lines.append_array(ArtSvg.group("", _grid()))
-	lines.append_array(ArtSvg.group("", [_corner(model.faction)]))
+	var lines: PackedStringArray = _ground(model.faction)
 	var defs: PackedStringArray = ArtDetail.defs(ids)
 	lines.append_array(ArtSvg.group('opacity="%s"' % ArtShadow.OPACITY, shadow, origin, scale))
 	lines.append_array(
@@ -56,6 +54,21 @@ static func card(model: ArtModel) -> String:
 		"%s item card: %s from assets/art/models, do not edit" % [model.art_id, ArtGen.MARKER]
 	)
 	return ArtSvg.document(comment, Vector2i(SIZE, SIZE), defs + lines)
+
+
+## The SVG text of the card's ground with no picture: the plate, the grid and the faction corner.
+## A pre-rendered building's card (`tools/prerender/BakeCard.gd`, ADR 0053 section 5) draws its
+## picture on this, so the two kinds of card share one look and one writer of it.
+static func plate(faction: StringName) -> String:
+	var comment: String = "%s card plate: %s, do not edit" % [faction, ArtGen.MARKER]
+	return ArtSvg.document(comment, Vector2i(SIZE, SIZE), _ground(faction))
+
+
+static func _ground(faction: StringName) -> PackedStringArray:
+	var lines: PackedStringArray = ArtSvg.group('stroke-width="2"', [_plate()])
+	lines.append_array(ArtSvg.group("", _grid()))
+	lines.append_array(ArtSvg.group("", [_corner(faction)]))
+	return lines
 
 
 ## The plate, a square with its corners cut.
