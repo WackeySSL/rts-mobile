@@ -10,7 +10,8 @@ extends GdUnitTestSuite
 const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const Sw: GDScript = preload("res://tests/ui/support/sidebar_world.gd")
-const CARDS: String = "res://assets/art/iso/icons/item_%s.svg"
+## The item cards: `.png` for a building the pre-render owns (ADR 0053 section 5), else `.svg`.
+const CARDS: String = "res://assets/art/iso/icons/item_%s.%s"
 const SKIRMISH: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
 const AVAILABLE: int = ItemTile.State.AVAILABLE
 const LOCKED: int = ItemTile.State.LOCKED
@@ -62,7 +63,7 @@ func test_the_open_tab_shows_its_types_in_table_order_with_the_icon_by_name_and_
 	for id: String in STRUCTURES + INFANTRY + VEHICLES:
 		var tile: ItemTile = _tile(id)
 		var icon: TextureRect = tile.find_child("Icon", true, false)
-		assert_str(icon.texture.resource_path).is_equal(CARDS % id)
+		assert_str(icon.texture.resource_path).is_equal(_card(id))
 		var cost: int = world.type_cost[Sw.type_of(world, id)]
 		assert_str((tile.find_child("Cost", true, false) as Label).text).is_equal(str(cost))
 		assert_int(tile.tab).is_equal(world.type_tab[Sw.type_of(world, id)])
@@ -92,7 +93,7 @@ func test_every_buildable_type_of_both_factions_has_a_tile_with_its_generated_it
 		assert_object(tile).override_failure_message("no tile for " + id).is_not_null()
 		var icon: TextureRect = tile.find_child("Icon", true, false)
 		assert_object(icon.texture).override_failure_message("no card for " + id).is_not_null()
-		assert_str(icon.texture.resource_path).is_equal(CARDS % id)
+		assert_str(icon.texture.resource_path).is_equal(_card(id))
 	assert_array(_all_ids()).has_size(buildable)
 	assert_int(buildable).is_greater(Sw.IDS.size())  # More than the twelve types of P72.
 	assert_bool(factions.has(0) and factions.has(1)).is_true()  # Fossil and Renew both.
@@ -394,3 +395,7 @@ func _open() -> void:
 		command: Command
 	) -> void:
 		_sent.append(command))
+
+
+func _card(id: String) -> String:
+	return CARDS % [id, "png" if ArtGen.owned(StringName(id)) else "svg"]

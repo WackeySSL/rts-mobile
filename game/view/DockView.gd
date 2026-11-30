@@ -1,0 +1,203 @@
+class_name DockView
+extends RefCounted
+## The tanker at its refinery's bay (ADR 0060 section 10, plan P800): while a tanker is docked its
+## rig is drawn at the bay point, at most `dock_view_milli` from where the sim has it, blended in
+## and out over `dock_settle_ms` of match time (`LifeClock`), and its hull turns side-on to the
+## wall. This is the one bounded case where life moves a rig's node (it amends ADR 0027 section 1).
+## `reduced` keeps the sim's place and heading. View only: the sim's position, the cargo bar and
+## the unload's ticks are untouched.
+##
+## Docked: the local player's own tanker in UNLOAD whose `home` is the refinery; any other tanker
+## only on public facts, standing still (`prev == cur`) within `dock_view_milli` of the bay of a
+## refinery of its own owner. The bay point is the sheet's `dock` emitter (a ground point, z 0, on
+## the art's south wall), turned with the building's facing like the sim's dock tile
+## (`Buildings.turned`). The bays are cached per `rows_version`; a frame reads them and allocates
+## nothing.
+
+const BAY_KIND: String = "dock"
+const NO_BAY: int = -1
+
+var dock_view_milli: int = 600
+var dock_settle_ms: int = 200
+
+var _serial: int = -1
+var _rows_version: int = -1
+## The bays, one per refinery row with a `dock` emitter: the building's id and owner, the bay's
+## ground point in milli-tiles, and the side-on grid angle (0 or a quarter turn; plus PI is the same
+## side-on).
+var _bay_id: PackedInt32Array = PackedInt32Array()
+var _bay_owner: PackedInt32Array = PackedInt32Array()
+var _bay_x: PackedInt32Array = PackedInt32Array()
+var _bay_y: PackedInt32Array = PackedInt32Array()
+var _bay_angle: PackedFloat64Array = PackedFloat64Array()
+## Per unit row: its unit id, the bay it is (or was last) docked at (NO_BAY: never), and how far it
+## is blended in, 0 to 1. Carried by unit id when the rows change.
+var _ids: PackedInt32Array = PackedInt32Array()
+var _at: PackedInt32Array = PackedInt32Array()
+var _weight: PackedFloat64Array = PackedFloat64Array()
+var _docked: PackedByteArray = PackedByteArray()
+var _clock_ms: float = 0.0
+var _step: float = 0.0  ## The weight one frame may move by.
+
+
+## Brings the bays and the rows up to `snap` and decides, for each tanker row, whether it is docked
+## this frame, for `player` (the local player) at match time `now_ms`, with `settings`' numbers and
+## its `reduced` flag.
+func begin(
+	snap: MatchSnapshot, sheets: WorldSort, player: int, now_ms: float, settings: LifeSettings
+) -> void:
+	dock_view_milli = settings.dock_view_milli
+	dock_settle_ms = settings.dock_settle_ms
+	var reduced: bool = settings.reduced
+	if snap.match_serial != _serial or snap.rows_version != _rows_version:
+		_follow(snap, sheets)
+	var elapsed: float = maxf(now_ms - _clock_ms, 0.0)
+	_clock_ms = now_ms
+	_step = 1.0 if dock_settle_ms <= 0 else elapsed / dock_settle_ms
+	var harvest: PackedInt32Array = snap.type_harvest
+	for row: int in _ids.size():
+		var bay: int = NO_BAY
+		if not reduced and harvest[snap.type_index[row]] > 0 and not _bay_id.is_empty():
+			bay = _bay_of(snap, row, player)
+		_docked[row] = 1 if bay != NO_BAY else 0
+		if bay != NO_BAY:
+			_at[row] = bay
+		var want: float = 1.0 if bay != NO_BAY else 0.0
+		if reduced:
+			_weight[row] = 0.0
+		elif _weight[row] != want:
+			_weight[row] = move_toward(_weight[row], want, _step)
+
+
+## The world px row `row`'s rig moves by from `at` (its ground point as drawn now, world px):
+## toward its bay, at most `dock_view_milli`, times its blend. Zero for a row that is not docked
+## and not blending out.
+func offset_px(row: int, at: Vector2) -> Vector2:
+	if row >= _weight.size() or _weight[row] <= 0.0 or _at[row] == NO_BAY:
+		return Vector2.ZERO
+	var bay: int = _at[row]
+	var here: Vector2 = IsoProjection.px_to_tiles(at) * ViewScale.MILLI_PER_TILE
+	var reach: Vector2 = Vector2(_bay_x[bay], _bay_y[bay]) - here
+	return _ground_px(reach.limit_length(dock_view_milli) * _weight[row])
+
+
+## The grid angle row `row`'s hull turns to while docked: side-on to its bay's wall, the one of the
+## two side-on angles nearer `heading`. `heading` itself when the row is not docked.
+func heading(row: int, heading_now: float) -> float:
+	if row >= _docked.size() or _docked[row] == 0:
+		return heading_now
+	var side: float = _bay_angle[_at[row]]
+	if absf(angle_difference(heading_now, side)) > PI * 0.5:
+		side += PI
+	return side
+
+
+## Whether row `row` is docked this frame (a test hook and the bars' question).
+func is_docked(row: int) -> bool:
+	return row < _docked.size() and _docked[row] == 1
+
+
+## The bay count (a test hook).
+func bay_count() -> int:
+	return _bay_id.size()
+
+
+## The bay ground point of bay `index`, milli-tiles (a test hook).
+func bay_point(index: int) -> Vector2i:
+	return Vector2i(_bay_x[index], _bay_y[index])
+
+
+## The ground point of a refinery's bay in milli-tiles: the footprint centre (`centre`) plus the
+## sheet's `dock` emitter as a ground offset, turned with the facing `facing` (quarter turns
+## clockwise from SOUTH, as `Buildings.turned` turns the dock tile). (0, 0) offset for no emitter.
+static func bay_of(sheet: IsoSheetDef, centre: Vector2i, facing: int) -> Vector2i:
+	var index: int = sheet.emitters.find(BAY_KIND) if sheet != null else -1
+	if index < 0:
+		return centre
+	var offset: Vector2i = IsoProjection.px_to_ground(
+		sheet.emitter_point(index, -1) * WorldSort.ART_SCALE
+	)
+	for _turn: int in facing % 4:
+		offset = Vector2i(-offset.y, offset.x)
+	return centre + offset
+
+
+## The bay this tanker row is docked at, or NO_BAY.
+func _bay_of(snap: MatchSnapshot, row: int, player: int) -> int:
+	var owner_id: int = snap.owner[row]
+	if owner_id == player:
+		if snap.harvest_mode[row] != World.HarvestMode.UNLOAD:
+			return NO_BAY
+		var home: int = _bay_id.find(snap.home[row])
+		return home if home != NO_BAY and _bay_owner[home] == owner_id else NO_BAY
+	var x: int = snap.pos_x[row]
+	var y: int = snap.pos_y[row]
+	if x != snap.prev_pos_x[row] or y != snap.prev_pos_y[row]:
+		return NO_BAY
+	var best: int = NO_BAY
+	var best_d2: int = dock_view_milli * dock_view_milli
+	for bay: int in _bay_id.size():
+		if _bay_owner[bay] != owner_id:
+			continue
+		var dx: int = _bay_x[bay] - x
+		var dy: int = _bay_y[bay] - y
+		if dx * dx + dy * dy <= best_d2:
+			best = bay
+			best_d2 = dx * dx + dy * dy
+	return best
+
+
+## Remakes the bays and carries the rows' dock state by unit id (rows compact on a death).
+func _follow(snap: MatchSnapshot, sheets: WorldSort) -> void:
+	var same: bool = snap.match_serial == _serial
+	_serial = snap.match_serial
+	_rows_version = snap.rows_version
+	var old_bay_ids: PackedInt32Array = _bay_id.duplicate()
+	_bay_id.clear()
+	_bay_owner.clear()
+	_bay_x.clear()
+	_bay_y.clear()
+	_bay_angle.clear()
+	for row: int in snap.unit_id.size():
+		var type: int = snap.type_index[row]
+		if not WorldSort.is_building(snap, type) or snap.hp[row] <= 0:
+			continue
+		var sheet: IsoSheetDef = sheets.sheet(snap.type_ids[type]) if sheets != null else null
+		if sheet == null or not sheet.emitters.has(BAY_KIND):
+			continue
+		var facing: int = Buildings.facing(
+			snap.map_cols, snap.map_rows, snap.pos_x[row], snap.pos_y[row], snap.map_symmetry
+		)
+		var bay: Vector2i = bay_of(sheet, Vector2i(snap.pos_x[row], snap.pos_y[row]), facing)
+		_bay_id.append(snap.unit_id[row])
+		_bay_owner.append(snap.owner[row])
+		_bay_x.append(bay.x)
+		_bay_y.append(bay.y)
+		_bay_angle.append(0.0 if facing % 2 == 0 else PI * 0.5)
+	var old_ids: PackedInt32Array = _ids
+	var old_at: PackedInt32Array = _at
+	var old_weight: PackedFloat64Array = _weight
+	_ids = snap.unit_id.duplicate()
+	_at = PackedInt32Array()
+	_at.resize(_ids.size())
+	_at.fill(NO_BAY)
+	_weight = PackedFloat64Array()
+	_weight.resize(_ids.size())
+	_docked = PackedByteArray()
+	_docked.resize(_ids.size())
+	if not same:
+		return
+	for row: int in _ids.size():
+		var was: int = old_ids.find(_ids[row])
+		if was < 0 or old_at[was] == NO_BAY:
+			continue
+		_at[row] = _bay_id.find(old_bay_ids[old_at[was]])  # NO_BAY when the refinery is gone.
+		_weight[row] = old_weight[was] if _at[row] != NO_BAY else 0.0
+
+
+## The world px of a ground offset `milli` in milli-tiles (fractions kept).
+static func _ground_px(milli: Vector2) -> Vector2:
+	return Vector2(
+		(milli.x - milli.y) * IsoProjection.HALF_W / ViewScale.MILLI_PER_TILE,
+		(milli.x + milli.y) * IsoProjection.HALF_H / ViewScale.MILLI_PER_TILE
+	)

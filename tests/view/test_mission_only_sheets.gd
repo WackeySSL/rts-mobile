@@ -7,7 +7,9 @@ extends GdUnitTestSuite
 ## 640) a band at the cap fits it too, the build keeping its scale and every frame.
 
 const CAPTIVES: Array[StringName] = [&"ironward_crew", &"facet_engineers"]
-const CROSS_FRAMES: int = 2756  ## `test_sorted_page_fit.gd`'s CROSS_FRAMES: main's, no captive.
+## The cross page of the index and the neutral sheet, no captive and no select sheet (the whole
+## match class, select sheet included, is `test_page_classes.gd`'s FLAT_CROSS).
+const CROSS_FRAMES: int = 2756
 const FLARE_GREEN: String = "#39BF5D"
 const BAND_ROWS: int = 640  ## `IsoAtlas.WALL_BAND_ROWS_MAX` (lit only, P742).
 const MAIN_BAND_ROWS: int = 368  ## Main's lit-only relief band on B9's skyline (P742).

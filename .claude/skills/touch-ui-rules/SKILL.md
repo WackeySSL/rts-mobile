@@ -21,6 +21,7 @@ with the phone; no UI code assumes width > height.
 | Tap own unit | Select it, replacing the selection |
 | Tap own building | Select it; a production building opens its build tab. The hit area is its silhouette, the footprint diamond plus its walls up to the sprite's top (ADR 0023 §3); a unit at the same point wins |
 | Tap ground with units selected | Move there (stops an attack) |
+| Double-tap ground with units selected | Attack-move there (`ATTACK_MOVE`): tap 1 is the MOVE, sent at once; tap 2 (inside `double_tap_ms` and `double_tap_slop_dp`, same selection, ground again) sends the ATTACK_MOVE to its point, which replaces the move. Never two MOVEs; a double-tap on an enemy, a building or an own unit keeps its own rule |
 | Tap ground with an own barracks or vehicle factory selected | Set that tab's rally point (`RALLY`) and show its flag |
 | Tap ground with another own building selected | Clear the selection |
 | Tap an oil or gas field with tankers selected | Load there (`HARVEST`) |
@@ -28,7 +29,7 @@ with the phone; no UI code assumes width > height.
 | Tap a shown enemy building with nothing selected | Select it for its info only (frame and panel; it takes no order) |
 | Tap an enemy unit with nothing selected | Nothing yet (its info card is out of Phase 3 scope) |
 | Double-tap own unit | Select all own units of that type on screen |
-| Long-press 300 ms on ground, then drag | Selection box, selects on release |
+| Long-press 400 ms (`long_press_ms`) on ground, then drag | Selection box, selects on release |
 | One-finger drag beyond 12 dp | Pan the camera |
 | Two-finger pinch | Zoom between 3 levels, smoothly |
 | Two-finger drag | Pan, always |

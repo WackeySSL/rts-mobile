@@ -285,6 +285,8 @@ func test_each_type_is_as_tall_as_spec_05_says() -> void:
 
 func test_the_team_share_of_each_default_view_is_about_a_tenth() -> void:
 	for id: StringName in IDS:
+		if ArtGen.owned(id):
+			continue  # Exact SVG key tones; a PNG's share is the coverage gate (ADR 0053, P644b).
 		var model: ArtModel = load(MODEL % id) as ArtModel
 		var picture: Image = _default_picture(model)
 		var keys: Array[Color] = []
@@ -509,6 +511,9 @@ func _distinct(sheet: IsoSheetDef, part: StringName) -> Array[String]:
 
 ## "width height" of the SVG in `path`, from its root element.
 func _svg_size(path: String) -> String:
+	if path.ends_with(".png"):  # A pre-rendered frame (ADR 0053 section 5): its texels.
+		var png: Image = IsoAtlas.read_png(path)
+		return "%d %d" % [png.get_width(), png.get_height()] if png != null else ""
 	var root: RegEx = RegEx.create_from_string('<svg[^>]* width="(\\d+)" height="(\\d+)"')
 	var found: RegExMatch = root.search(FileAccess.get_file_as_string(path))
 	return "%s %s" % [found.get_string(1), found.get_string(2)] if found != null else ""
@@ -519,23 +524,21 @@ func _svg_size(path: String) -> String:
 func _default_picture(model: ArtModel) -> Image:
 	var sheet: IsoSheetDef = _index.sheet(model.art_id)
 	var picture: Image = Image.create_empty(PAGE.x, PAGE.y, false, Image.FORMAT_RGBA8)
-	var body: Image = _raster(FileAccess.get_file_as_string(sheet.path(&"hull", -1)), SCALE)
+	var body: Image = _frame(sheet.path(&"hull", -1), SCALE)
 	picture.blend_rect(
 		body,
 		Rect2i(Vector2i.ZERO, body.get_size()),
 		GROUND_POINT - Vector2i(Vector2(sheet.origin(&"hull")) * SCALE)
 	)
 	if sheet.has_part(&"anim"):
-		var moving: Image = _raster(
-			FileAccess.get_file_as_string(sheet.path(&"anim", -1, 0)), SCALE
-		)
+		var moving: Image = _frame(sheet.path(&"anim", -1, 0), SCALE)
 		picture.blend_rect(
 			moving,
 			Rect2i(Vector2i.ZERO, moving.get_size()),
 			GROUND_POINT - Vector2i(Vector2(sheet.origin(&"anim")) * SCALE)
 		)
 	if sheet.has_part(&"head"):
-		var head: Image = _raster(FileAccess.get_file_as_string(sheet.path(&"head", 6)), SCALE)
+		var head: Image = _frame(sheet.path(&"head", 6), SCALE)
 		var at: Vector2 = sheet.mount(0) - Vector2(sheet.origin(&"head"))
 		picture.blend_rect(
 			head, Rect2i(Vector2i.ZERO, head.get_size()), GROUND_POINT + Vector2i(at * SCALE)
@@ -605,6 +608,17 @@ func _pieces(image: Image) -> int:
 						seen[next] = 1
 						stack.append(next)
 	return count
+
+
+## A frame at `scale`: an SVG frame rasterised, a pre-rendered PNG frame (ADR 0053 section 5) read
+## as the atlas reads it and shrunk with Lanczos. The key of a PNG stays the sentinel.
+func _frame(path: String, scale: float) -> Image:
+	if not path.ends_with(".png"):
+		return _raster(FileAccess.get_file_as_string(path), scale)
+	var image: Image = IsoAtlas.read_png(path)
+	var size: Vector2i = Vector2i((Vector2(image.get_size()) * scale).round())
+	image.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
+	return image
 
 
 func _raster(text: String, scale: float) -> Image:
