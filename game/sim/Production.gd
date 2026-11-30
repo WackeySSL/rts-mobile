@@ -112,7 +112,8 @@ static func run(world: World) -> void:
 ## faction may queue it (`_faction_allows`) and a row of the type's requirement (if it has one), the
 ## queue room and at least the type's cost in credits; a FLIGHT item also needs room under the
 ## pad cap (`Air.cap_room`, ADR 0036 section 6), and a research item needs its upgrade unresearched
-## and not queued (`Upgrades.queue_refused`, section 10).
+## and not queued (`Upgrades.queue_refused`, section 10). A type the mission forbids the player
+## (`allowed`, ADR 0056 section 10) is refused.
 static func apply_queue(world: World, command: Command) -> bool:
 	if command.payload.size() != 1:
 		return false
@@ -121,6 +122,8 @@ static func apply_queue(world: World, command: Command) -> bool:
 		return false
 	var tab: int = world.type_tab[type]
 	var player: int = command.player_id
+	if not allowed(world, player, type):
+		return false
 	if tab < 0 or tab >= World.TABS:
 		return false
 	var producer: int = producer_row(world, player, tab)
@@ -143,6 +146,16 @@ static func apply_queue(world: World, command: Command) -> bool:
 	return true
 
 
+## Whether the mission lets `player` build type `type` (ADR 0056 section 10): its byte in
+## `mission_allowed` (`player * types + type`), all 1 without a mission and changed by `ALLOW`. An
+## entry past the array (a hand-built World before `size_match_state`) is allowed.
+static func allowed(world: World, player: int, type: int) -> bool:
+	var at: int = player * world.type_ids.size() + type
+	if player < 0 or type < 0 or at >= world.mission_allowed.size():
+		return true
+	return world.mission_allowed[at] == 1
+
+
 ## CANCEL `[tab, slot]`: true when the item in that slot of the player's queue left it and its
 ## whole cost came back. The later items move up; cancelling the head starts the next one at 0.
 static func apply_cancel(world: World, command: Command) -> bool:
@@ -159,6 +172,10 @@ static func apply_cancel(world: World, command: Command) -> bool:
 	var type: int = world.queue_type[queue * world.queue_slots + slot]
 	world.credits[player] += world.type_cost[type]
 	remove_item(world, queue, slot)
+	if slot == 0:
+		var producer: int = producer_row(world, player, tab)
+		if producer >= 0:
+			world.exit_left[producer] = 0  # The gate of a cancelled head closes (ADR 0060).
 	return true
 
 
@@ -170,8 +187,9 @@ static func apply_cancel(world: World, command: Command) -> bool:
 ## drops the command and leaves the head ready. Then the building comes complete
 ## (`World.add_building`, which a full row table refuses), the head leaves the queue, `stat_built`
 ## counts it and a refinery gets its free harvester (ProductionSpawn.spawn_free). The cost was paid
-## when the item was queued, so the credits do not move. Event cadence: one `PlacementInput` per
-## call.
+## when the item was queued, so the credits do not move. A head the mission forbids now (an `ALLOW`
+## closed it after it was queued) is not placed and stays ready. Event cadence: one
+## `PlacementInput` per call.
 @warning_ignore("integer_division")
 static func apply_place(world: World, command: Command) -> bool:
 	if command.payload.size() == 1:
@@ -184,6 +202,8 @@ static func apply_place(world: World, command: Command) -> bool:
 		return false
 	var head: int = world.queue_type[queue * world.queue_slots]
 	if world.queue_progress[queue] < world.type_build_ticks[head] * PROGRESS_PER_TICK:
+		return false
+	if not allowed(world, player, head):
 		return false
 	# A negative point is outside the map; `/` would truncate it to tile 0.
 	var col: int = command.target_x / World.MILLI_PER_TILE if command.target_x >= 0 else -1
@@ -204,16 +224,17 @@ static func apply_place(world: World, command: Command) -> bool:
 ## Valid when the type is a STRUCTURES type with a build time of at least 1; the player owns a
 ## complete STRUCTURES producer that is not blacked out and whose faction allows the type; the
 ## type's requirement is owned complete; the credits cover the price; the player has fewer than
-## `construction_sites_max` sites; and `Placement.reason` says OK for the tile that holds the point
-## and `Buildings.add` accepts the row. Then the whole price is paid, `build_left` is the type's
-## build time in hundredths of a tick and the hit points are the starting share. Event cadence.
+## `construction_sites_max` sites; the mission allows the type (`allowed`); and `Placement.reason`
+## says OK for the tile that holds the point and `Buildings.add` accepts the row. Then the whole
+## price is paid, `build_left` is the type's build time in hundredths of a tick and the hit points
+## are the starting share. Event cadence.
 @warning_ignore("integer_division")
 static func _place_site(world: World, command: Command) -> bool:
 	var type: int = command.payload[0]
 	var player: int = command.player_id
 	if type < 0 or type >= world.type_tab.size() or world.type_build_ticks[type] < 1:
 		return false
-	if world.type_tab[type] != World.Tab.STRUCTURES:
+	if world.type_tab[type] != World.Tab.STRUCTURES or not allowed(world, player, type):
 		return false
 	var producer: int = producer_row(world, player, World.Tab.STRUCTURES)
 	if producer < 0 or world.offline_until[producer] > world.tick + 1:

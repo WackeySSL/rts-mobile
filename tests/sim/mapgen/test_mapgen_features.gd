@@ -10,7 +10,7 @@ const TYPES: Array[String] = ["kestrel_flats", "map_2", "map_3"]
 ## Seeds per (type, symmetry, size) cell of the quality grid: 54 seeds in all, each 3 x 2 x 3 times.
 const SEEDS_PER_CELL: int = 3
 ## The cell visits of each type at 56 and seed 42 (attempts, re-rolls and checks included).
-const PINNED_VISITS: Array[int] = [956463, 186044, 223970]
+const PINNED_VISITS: Array[int] = [1006639, 211132, 261705]
 
 
 func _terrain() -> TerrainSetDef:
@@ -354,7 +354,17 @@ func test_mapcheck_fills_a_pocket_with_rock_and_fails_one_that_holds_ore() -> vo
 			var symbol: int = MapFeatures.ROCK if edge else MapFeatures.ORE
 			MapSym.set_byte(walled.ground, 48, 48, preset.symmetry, 24 + dx, 8 + dy, symbol)
 			MapSym.set_byte(walled.ore_kind, 48, 48, preset.symmetry, 24 + dx, 8 + dy, 1)
-	assert_bool(_has(_check(walled, preset), "holds ore")).is_true()
+	# A grass pocket beside it fills, so the fill takes a second round; the ore pocket's cells are
+	# still named once each (B13).
+	for dy: int in range(-1, 2):
+		for dx: int in range(-1, 2):
+			if dx != 0 or dy != 0:
+				MapSym.set_byte(walled.ground, 48, 48, preset.symmetry, 34 + dx, 30 + dy, 35)
+	var named: PackedStringArray = _check(walled, preset)
+	assert_bool(_has(named, "holds ore")).is_true()
+	for text: String in named:
+		if "pocket" in text:
+			assert_int(named.count(text)).override_failure_message(text).is_equal(1)
 
 
 func test_mapcheck_refuses_unequal_ore_and_too_few_safe_fields() -> void:
