@@ -11,6 +11,8 @@ const _DY8: Array[int] = [-1, 0, 1, 0, -1, 1, 1, -1]
 const _STEP: int = 10
 const _DIAGONAL: int = 14
 const _KINDS: Array[String] = ["", "oil", "gas"]
+## The move classes the pocket fill walks for.
+const _CLASSES: Array[int] = [World.MoveClass.FOOT, World.MoveClass.TRACKED]
 
 ## Every problem found, empty when the map may be used.
 @warning_ignore("integer_division")
@@ -76,7 +78,7 @@ static func _fill_pockets(
 			out.append("the cell budget ran out")
 			return false
 		charged = true
-		for move: int in [World.MoveClass.FOOT, World.MoveClass.TRACKED]:
+		for move: int in _CLASSES:
 			var open: PackedByteArray = walk(r, top, terrain, move)
 			var reached: PackedInt32Array = distance(open, size, r.starts[0])
 			if reached[r.starts[1]] < 0:
