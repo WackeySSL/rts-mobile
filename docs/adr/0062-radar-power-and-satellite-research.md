@@ -10,7 +10,7 @@ the Skyrig or the Zenith: you buy it on the Research tab of your Draft Shop or L
 the bomber upgrades, and only while you own a finished space centre. When the research is done,
 the space centre starts its 3-minute charge, and then the satellite works exactly as today. The
 research is yours for the rest of the match: if the space centre falls, the map closes again, and
-a new space centre charges and can fire again without a second research. Proposed price: 1 500
+a new space centre charges and can fire again without a second research. Starting price: 1 500
 credits and 60 seconds of research. The computer on Normal and Hard researches and fires it too;
 Easy never builds a space centre. You chose the details on 2026-11-30: yes to every
 recommendation (Michael's answers, below).
@@ -320,8 +320,9 @@ Equal for both factions, as the upgrades are a pair of equals (GDD:273-274). `ch
   77169ab8 after the missions and exit rows); `KNOWN_FORMATS` unchanged.
 - **Radar (P841, P842):** derived; no state or `defs_hash` change.
 - **Basics (P843):** a new row in the lesson's scenario moves its state, so the basics run golden
-  (`tests/ui/tutorial/test_guide_view_only.gd:42-46`) and its `REST` digest
-  (`tests/sim/test_relief_flat_maps.gd:22`) re-pin under exception 33 (plan).
+  (`tests/ui/tutorial/test_guide_view_only.gd:47-51`) and its `REST` and `ROWS` digests
+  (`tests/sim/test_relief_flat_maps.gd:29` and `:40`; ROWS came with P791) re-pin under exception
+  33 (plan).
 - **Satellite code (P845):** dormant until data uses SATELLITE; no golden moves.
 - **Satellite data (P846):** two upgrade ids and two research types join the real factions'
   tables, so `defs_hash` moves for every match on real data. Saves and replays from an older build
@@ -360,6 +361,7 @@ Equal for both factions, as the upgrades are a pair of equals (GDD:273-274). `ch
 Each new row gets its help text in `data/help/how_to_play.tres` in the same PR.
 
 ### 12. GDD edits (P840, applied on acceptance)
+The GDD line numbers below are those of the tree before the edits (main 77169ab8).
 - Economy (GDD:41): low power also darkens the radar.
 - Buildings (GDD:58): the radar's purpose becomes "the radar map, artillery and the superweapon".
 - Superweapons (GDD:116-119): the blackout sentence becomes one case of the radar rule.
