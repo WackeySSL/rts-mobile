@@ -28,6 +28,7 @@ const TURN_ROUNDING: float = 0.001
 var _diamond: PackedVector2Array = PackedVector2Array()  ## The map's corners, world px.
 var _anchor: Vector2 = Vector2.ZERO  ## Screen point of the last pinch or step, kept for the snap.
 var _snap: Tween = null
+var _ease: Tween = null  ## `ease_to`'s move in flight; a pan or a jump ends it.
 var _snap_level: int = -1  ## Level the snap in flight heads for, else -1.
 var _portrait: bool = false  ## The window's orientation at the last size_changed.
 var _bppd: float = 1.0  ## `UiScale.base_px_per_dp()` at the last size_changed.
@@ -55,6 +56,7 @@ func set_map_rect(diamond: PackedVector2Array) -> void:
 
 ## The world follows the fingers, so the camera moves by -delta / zoom.
 func pan_by_screen(delta: Vector2) -> void:
+	_stop_ease()
 	position -= delta / zoom
 	_clamp_to_map()
 
@@ -107,8 +109,33 @@ func world_to_screen(p: Vector2) -> Vector2:
 
 
 func centre_on(world_px: Vector2) -> void:
+	_stop_ease()
 	position = world_px
 	_clamp_to_map()
+
+
+## Eases the centre to `world_px` over `ms` (clamped into the map like any move); 0 jumps. The
+## player's next pan ends it where it stands, so a guide never fights a finger.
+func ease_to(world_px: Vector2, ms: int) -> void:
+	_stop_ease()
+	if ms <= 0 or not is_inside_tree():
+		centre_on(world_px)
+		return
+	var goal: Vector2 = IsoProjection.clamp_to_diamond(world_px, _diamond)
+	_ease = create_tween()
+	_ease.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_ease.tween_property(self, "position", goal, ms / 1000.0)
+
+
+## Whether an `ease_to` move is in flight.
+func easing() -> bool:
+	return _ease != null and _ease.is_valid()
+
+
+func _stop_ease() -> void:
+	if _ease != null:
+		_ease.kill()
+		_ease = null
 
 
 func _view_size() -> Vector2:

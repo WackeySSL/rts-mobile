@@ -57,6 +57,8 @@ var hud_root: Node
 var runner: MatchRunner
 var ground_layer: UnitLayer
 var air_layer: AirLayer
+## The placement buttons' node (the card keeps clear of it); found under the HUD when not set.
+var ghost: GhostControls = null
 ## The left-handed layout (ADR 0025 section 14): the dock flips with the HUD. Not wired in the game
 ## yet, as with the command bar's own flag.
 var mirror: bool = false
@@ -77,6 +79,7 @@ var _gesture: GestureHint  ## The hand (ADR 0048 section 6), drawn above the car
 var _gesture_plan: GuideHintPlan = GuideHintPlan.new()
 var _gesture_box: Rect2 = Rect2()  ## What the hand draws, with its margin (see-through test).
 var _gesture_aim: TutorialLeadInDef = null
+var _keep_clear: Array[Rect2] = []  ## Reused: the pointed item card's words the hand leaves be.
 var _dock_rects: Dictionary[StringName, Rect2] = {}
 var _field: GuideFieldCache = GuideFieldCache.new()
 var _field_of: Callable = _field_point
@@ -124,6 +127,11 @@ var _build: BuildButton = null
 var _pill: EconomyPill = null
 var _next_hud: int = 0
 var _lookup: GuideLookup = GuideLookup.new()
+var _next_ghost: int = 0
+var _avoid: Array[Rect2] = []  ## The placement buttons that show now.
+var _avoid_seen: Array[Rect2] = []  ## What the last layout was made for.
+var _recentre: bool = false  ## A beat began: the next look eases the camera to a subject.
+var _skip_near: bool = false  ## Skip stood too near a placement button: hidden meanwhile.
 var _unit: GuideUnitAnchor = GuideUnitAnchor.new()
 var _tab: GuideTab
 var _buttons: Array[Rect2] = []  ## Reused: the visible card buttons' rects, for the unit anchor.
@@ -189,6 +197,7 @@ func show_beat(beat: TutorialBeatDef) -> void:
 	_fallback = TutorialChain.final_step(beat)
 	_aim = null
 	_sync_aim()
+	_recentre = true
 	if _ring == null:
 		return
 	_lookup.rescan()
@@ -418,6 +427,23 @@ func _find_hud() -> void:
 	_pill = _first(EconomyPill) as EconomyPill
 
 
+## The placement buttons' rects now; a change lays the card out again (the card folds or moves off
+## them, and Skip is judged anew).
+func _read_placement() -> void:
+	if not is_instance_valid(ghost) and hud_root != null:
+		var frame: int = Engine.get_process_frames()
+		if frame >= _next_ghost:
+			_next_ghost = frame + FIND_EVERY
+			ghost = _first(GhostControls) as GhostControls
+	_avoid.clear()
+	if is_instance_valid(ghost):
+		ghost.button_rects(_avoid)
+	if _avoid != _avoid_seen:
+		_avoid_seen.assign(_avoid)
+		_skip_near = false
+		_dirty = true
+
+
 func _first(type: Script) -> Node:
 	for node: Node in hud_root.find_children("*", type.get_global_name(), true, false):
 		return node
@@ -469,6 +495,7 @@ func _update() -> void:
 	if covered:
 		return
 	var docked: bool = _refresh_dock()
+	_read_placement()
 	_buttons.clear()
 	if _button_nodes.is_empty():
 		_button_nodes.assign([_fit.next, _fit.skip, _tab])
@@ -480,6 +507,7 @@ func _update() -> void:
 	_unit.update(
 		_aim, runner, camera, ground_layer, air_layer, _safe_rect, _dp, _dock_rects, _buttons
 	)
+	_recentre_at_start()
 	var ring: Rect2 = _ring_box()
 	_update_gesture(ring)
 	var stalled: bool = director != null and director.stalled() and not director.can_next()
@@ -591,10 +619,25 @@ func _layout_card(ring: Rect2) -> void:
 			_room.position + Vector2((_room.size.x - width) * 0.5, 0.0),
 			Vector2(width, _room.size.y)
 		)
-	_fit.skip.visible = _first_card() and not _modal_now  # The pause menu has Leave tutorial.
+	_fit.skip.visible = _first_card() and not _modal_now and not _skip_near  # The menu has Leave.
 	_fit.fit(stand.size.x, stand.size.y, _dp, mirror, settings)
-	_card.global_position = stand.position
-	_card_box = Rect2(stand.position, _card.size)
+	var spot: Rect2 = GuideCardClear.place(_card.size, stand, _avoid, _dp, mirror)
+	if not spot.has_area() and _tab.visible:  # No place clear of the buttons: only the tab shows.
+		_card.visible = false
+		_card_box = Rect2()
+		_through_now = false
+		return
+	var at: Vector2 = spot.position if spot.has_area() else stand.position
+	_card.global_position = at
+	_card_box = Rect2(at, _card.size)
+	if (
+		_fit.skip.visible
+		and not _avoid.is_empty()
+		and GuideCardClear.skip_too_near(_skip_box(), _avoid, _dp)
+	):
+		_skip_near = true  # A tap on the check mark must never reach Skip: hide it.
+		_fit.skip.visible = false
+		_dirty = true
 	_set_through(_meets(ring))
 	if _modal_now and _fit.next.visible and _touches_modal(_modal_of(_target)):
 		_fit.next.visible = false  # Next shows over a modal only where it clears every button of it.
@@ -616,6 +659,11 @@ func _set_through(through: bool) -> void:
 ## Skip shows only on a lesson's first card (ADR 0048 section 2, answer 4).
 func _first_card() -> bool:
 	return director != null and not _gap and director.progress().x == 0
+
+
+## Skip's rect where the layout in hand puts it (the card at `_card.global_position`).
+func _skip_box() -> Rect2:
+	return Rect2(_fit.skip.global_position, _fit.skip.size)
 
 
 ## Whether the card's visible Next is under 8 dp from a visible button of `modal`.
@@ -641,6 +689,11 @@ func _update_gesture(ring: Rect2) -> void:
 		return
 	var lead: bool = _beat != null and _beat.lead_in.has(_aim)
 	var plan: GuideHintPlan = _gesture_plan
+	_keep_clear.clear()
+	var tile: ItemTile = _target as ItemTile
+	if tile != null and is_instance_valid(tile) and _aim != null:
+		tile.readable_rects(_keep_clear)
+	plan.keep_clear = _keep_clear
 	plan.resolve(_beat, _aim, lead, ring, camera, _field_of, _safe_rect, _dp, settings, _unit)
 	_gesture_box = plan.bounds
 	var shown: bool = plan.kind != TutorialBeatDef.Gesture.NONE
@@ -682,6 +735,18 @@ func _clear_gesture() -> void:
 ## The hand's plan for the frame (kind, point, bounds).
 func gesture_plan() -> GuideHintPlan:
 	return _gesture_plan
+
+
+## At a beat's start only: ease the camera to the step's tile or unit when it is off the screen
+## (`GuideRecentre`). Never again during the beat, so a pan of the player's own is not fought.
+func _recentre_at_start() -> void:
+	if not _recentre:
+		return
+	_recentre = false
+	var world: Vector2 = GuideRecentre.target(_beat, _aim, camera, _unit, _safe_rect)
+	if world == Vector2.INF:
+		return
+	camera.ease_to(world, 0 if reduced else settings.recentre_ms)
 
 
 ## The ring's box for the active step (`GuideRing.box`). Pure: it reads `_target`, never looks.
