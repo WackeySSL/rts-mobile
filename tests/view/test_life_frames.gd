@@ -203,6 +203,9 @@ const FRAME_PATH: Dictionary[String, Array] = {
 	"res://game/view/VehicleDamage.gd":
 	["follow", "_place_loose", "_point", "apply", "cost", "stage_of"],
 	"res://game/view/BuildingAnims.gd": ["phase_ms", "frame_at", "low_power"],
+	# P797: the doors' frame. `dress` and `drop` run on a merge, not every frame.
+	"res://game/view/BuildingDoors.gd":
+	["exit_column", "open_frame", "play", "_after_open", "_leaving_inside", "_rest", "_show"],
 	"res://game/view/BuildingLayer.gd":
 	[
 		"_on_ticked",

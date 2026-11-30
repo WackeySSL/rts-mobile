@@ -122,3 +122,7 @@ extends Resource
 ## Mixed ore fields (ADR 0061 section 2): the block chequer that gives an ore cell its harvest kind
 ## has squares of `ore_square_cells` x `ore_square_cells` cells (>= 1; 1 is the one-cell chequer).
 @export var ore_square_cells: int = 2
+## The gate of a factory with a door (ADR 0060 section 2): ticks the gate takes to open before the
+## waiting unit is born, and the most drive-out steps any building and unit pair may need.
+@export var exit_wait_ticks: int = 4
+@export var exit_max_ticks: int = 30
