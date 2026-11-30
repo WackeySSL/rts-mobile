@@ -69,9 +69,15 @@ const LESSON: String = "res://data/tutorial/basics.tres"
 ## 1193 and 1220 and the words unchanged. Before: 5528922457717748032 landscape and
 ## -3292726739676181576 portrait.
 const GOLDEN_TICKS: int = 1193
+## Re-pinned for TUT1 on the merged tree: the guide eases the camera to an off-screen subject at a
+## beat's start, and upright a Basics beat starts with its subject off the screen, so the portrait
+## ticks and hash moved; the command words and the landscape run did not. Before: 1220 ticks and
+## -3292726739676181576 portrait.
+## Re-pinned for P812 (exception 31, ADR 0061) on the tree with TUT1. Before: 5528922457717748032
+## landscape and -2294002721948605386 portrait.
 const GOLDEN_HASH: int = -4725311659423414140
-const GOLDEN_TICKS_PORTRAIT: int = 1220
-const GOLDEN_HASH_PORTRAIT: int = 2758464452558292689
+const GOLDEN_TICKS_PORTRAIT: int = 1195
+const GOLDEN_HASH_PORTRAIT: int = 7151447639945696213
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i
