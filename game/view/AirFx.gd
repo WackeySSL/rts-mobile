@@ -107,6 +107,7 @@ var _quad_flip: PackedByteArray = PackedByteArray()
 var _quad_alpha: PackedFloat32Array = PackedFloat32Array()
 var _quads: int = 0
 var _drawn_quads: int = 0
+var _fx: FxUber = null  ## The uber material's item (ADR 0059; P771 draws the flames in it).
 
 
 func _init() -> void:
@@ -126,6 +127,7 @@ func _ready() -> void:
 		_mirror.append(1 if LifeRegions.mirrorable(sprite) else 0)
 		for frame: int in LifeRegions.FRAMES[sprite]:
 			_regions.append(Rect2(LifeRegions.region(sprite, frame)))
+	_fx = FxUber.attach(self)
 	_emit_ms.resize(EMITTERS.size())
 	_life_ms.resize(EMITTERS.size())
 	if building_layer != null:  # The layer starts the collapse puffs and the crater smoke here.
@@ -150,6 +152,7 @@ func _process(_delta: float) -> void:
 		_plan(snap)
 	_ring_quads = 0
 	var now_ms: float = LifeClock.ms(snap, minf(runner.alpha(), MAX_PLAN_ALPHA))
+	_fx.follow(now_ms, life.reduced)
 	for ring: FxRing in _rings:
 		ring.plan(now_ms)
 		_ring_quads += ring.quad_count()
