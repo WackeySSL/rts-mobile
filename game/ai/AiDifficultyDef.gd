@@ -28,13 +28,16 @@ extends Resource
 @export var wave_first_tick: int = 4050
 @export var wave_first_strength: int = 4000
 @export var wave_growth_percent: int = 25
+## The most army value (credits, scaled by hp) one wave takes from the home squad; the rest stays
+## home for the next wave. 0 = no cap (the whole ready squad marches). Not applied in the all-in.
+@export var wave_max_value: int = 0
 @export var wave_jitter_ticks: int = 300
 ## From this tick every combat unit joins the waves (it ends stalemates).
-@export var all_in_tick: int = 10800
+@export var all_in_tick: int = 8100
 ## A group pulls back below this percent of its launch value, or when the enemy value near it passes
 ## this percent of its own. 0 = never.
-@export var retreat_percent: int = 40
-@export var retreat_ratio_percent: int = 200
+@export var retreat_percent: int = 25
+@export var retreat_ratio_percent: int = 350
 ## Unit control: a unit under this percent of its hp steps back (0 = never), and groups focus the
 ## weakest seen enemy in reach (0 or 1).
 @export var unit_retreat_hp_percent: int = 0
