@@ -40,6 +40,8 @@ func execute() -> bool:
 			incomplete = true
 			return false
 		await _show(_backend.show_form)
+		if _backend.show_failed:
+			incomplete = true  # The form broke or did not show: the player answered nothing.
 	return _backend.can_request_ads()
 
 

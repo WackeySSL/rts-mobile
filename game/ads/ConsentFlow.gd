@@ -16,8 +16,9 @@ signal ended
 var needs_recheck: bool = false
 
 ## The latest consent run ended without UMP's answer (an error, offline or the timeout). A "no"
-## UMP gave is not this. A run that finishes with the answer, or a privacy options form that
-## closes, clears it. False before any run: `AdService._consent_retry_due` covers that case.
+## UMP gave is not this. Only a full consent run sets or clears it (a privacy options form
+## does not).
+## False before any run: `retry_due` takes the service's `_consent_known` for that case.
 var last_incomplete: bool = false
 
 var backend: ConsentBackend
@@ -29,6 +30,12 @@ var _last_allowed: bool = false
 func _init(consent_backend: ConsentBackend, is_debug_build: Callable) -> void:
 	backend = consent_backend
 	_is_debug_build = is_debug_build
+
+
+## Whether the main menu should ask once more: consent never answered (`known` false) or the
+## latest run ended without UMP's answer. False after a success and after a "no" UMP gave.
+func retry_due(known: bool) -> bool:
+	return not known or last_incomplete
 
 
 ## Awaitable; always finishes. `debug_eea` is honoured only in a debug build.
@@ -61,7 +68,6 @@ func run_privacy_options(now_ms: Callable, timeout_ms: int) -> void:
 		return
 	_busy = true
 	if await ConsentGate.new(backend, now_ms, timeout_ms, false).run_privacy_options():
-		last_incomplete = false
 		_finish(backend.can_request_ads())
 		return
 	# Cut: fail closed. No `settled`, so the cached answer neither rises nor falls.
