@@ -691,7 +691,11 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# [4, 4, 724], [2, 2, 689] and [0, 0, 434]. Seed 2 has one stale drop that is not expired.
 	# Re-pinned for P812 (exception 31, ADR 0061) on the tree with ECO1s2 and V1. Before: [1, 1, 570],
 	# [1, 1, 555] and [0, 0, 405]. Seeds 1 and 2 each have one stale drop that is not expired.
-	var cases: Array = [[1, hard, [1, 0, 652]], [2, hard, [1, 0, 621]], [1, NORMAL, [0, 0, 497]]]
+	# SEAT1 (every seat keeps one think-slot order, a tick apart) moved [1, 1, 570], [1, 1, 555] and
+	# [0, 0, 405]; seed 1 at Hard now has one stale drop that is not expired, inside the limit.
+	# Re-pinned for P812 (exception 31, ADR 0061) on the tree with SEAT1. Before: [3, 2, 612],
+	# [0, 0, 599] and [0, 0, 491]. Every drop is expired.
+	var cases: Array = [[1, hard, [3, 3, 638]], [2, hard, [6, 6, 680]], [1, NORMAL, [0, 0, 373]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

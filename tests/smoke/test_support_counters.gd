@@ -2,10 +2,10 @@ extends GdUnitTestSuite
 ## The support counters of the AI-vs-AI report (plan row ECO1a, ADR 0031 section 1): SmokeCount's
 ## `healed` (hp gained, by the repairer's type, from REPAIRED records) and `mine_kills` (kills
 ## credited to a mine layer's type from MINE_BLAST records), the kill order (a shot in the dying
-## tick, a rupture, a blast, the last shooter), and the two summary columns. Crafted Worlds as in
-## test_strike_counters.gd: the six rows of the Kestrel Flats scenario get new owners, types and
-## places, each step is made by hand (the records the sim would write, then `after_step`), and
-## nothing here runs a match except the one short hash check.
+## tick, a rupture, a blast, a splash, the last shooter), and the two summary columns. Crafted
+## Worlds as in test_strike_counters.gd: the six rows of the Kestrel Flats scenario get new owners,
+## types and places, each step is made by hand (the records the sim would write, then
+## `after_step`), and nothing here runs a match except the one short hash check.
 
 const Smoke: GDScript = preload("res://tests/smoke/smoke_run.gd")
 const SmokeCount: GDScript = preload("res://tests/smoke/smoke_count.gd")
@@ -233,6 +233,60 @@ func test_an_older_report_without_the_keys_counts_zero() -> void:
 	assert_int(Smoke.SCHEMA).is_equal(2)
 
 
+## The credit order when a splash (ECO1s2, ADR 0064 section 7) shares the dying tick with a rupture
+## or a mine blast: a rupture, then a blast, then a splash. The counter reads the records through
+## the same `after_step` the live path uses, so the cases below also hold with the splash IMPACT
+## written before or after the MINE_BLAST. (The sim side needs no such case: damage only subtracts
+## from hp, and `Sim.step` runs PROJECTILES (`Combat.advance_projectiles`, the splash) and then the
+## rupture's landing (`Strike.run`, inside FIRE) in fixed phases, each over rows in ascending order;
+## test_combat_splash's `test_the_same_match_twice_gives_the_same_hashes_with_splash_on` and
+## `test_the_gdscript_and_native_runs_end_on_the_same_hash` prove the runs agree.)
+func test_a_rupture_beats_a_splash_in_its_landing_tick() -> void:
+	var striker: int = _world.type_ids.find(&"fossil_strike")
+	_put(MEDIC, 1, striker, FAR, FAR)
+	var counter: SmokeCount = SmokeCount.new(2)
+	counter.start(_world)
+	var landing: int = _world.tick + 2
+	var strike: PackedInt32Array = PackedInt32Array(
+		[
+			World.Event.STRIKE,
+			_world.unit_id[MEDIC],
+			POINT,
+			POINT,
+			Strike.Kind.RUPTURE,
+			1,
+			landing,
+			0
+		]
+	)
+	_step(counter, [strike])
+	_step(counter, [_splash(1, POINT, POINT), _died(VICTIM, POINT, POINT)])
+	assert_dict(counter.kills[1]).is_equal({"fossil_strike": 1})
+	# The same splash with no rupture in reach credits the gun: the splash rule is live here.
+	_put(OTHER, 2, _rifle, FAR, FAR)
+	_step(counter, [_splash(1, FAR, FAR), _died(OTHER, FAR, FAR)])
+	assert_dict(counter.kills[1]).is_equal({"fossil_strike": 1, String(_gun_type()): 1})
+
+
+func test_a_mine_blast_beats_a_splash_whichever_record_comes_first() -> void:
+	for splash_first: bool in [false, true]:
+		before_test()
+		var counter: SmokeCount = SmokeCount.new(2)
+		counter.start(_world)
+		var records: Array[PackedInt32Array] = [_blast(1, POINT, POINT), _splash(1, POINT, POINT)]
+		if splash_first:
+			records.reverse()
+		records.append(_died(VICTIM, POINT, POINT))
+		_step(counter, records)
+		var label: String = "splash first" if splash_first else "blast first"
+		assert_dict(counter.kills[1]).override_failure_message(label).is_equal(
+			{"fossil_shot_truck": 1}
+		)
+		assert_dict(counter.mine_kills[1]).override_failure_message(label).is_equal(
+			{"fossil_shot_truck": 1}
+		)
+
+
 # --- helpers ---------------------------------------------------------------------------------
 
 
@@ -356,3 +410,16 @@ func _report(matches: Array[Dictionary]) -> Dictionary:
 		"scenarios": "cross",
 		"matches": matches.duplicate(true),
 	}
+
+
+## The id of the type that fires the shipped artillery gun (the one type a splash credits).
+func _gun_type() -> StringName:
+	var gun: int = _world.type_ids.find(&"artillery")
+	assert_int(gun).is_greater_equal(0)
+	return _world.type_ids[gun]
+
+
+## A splash `[IMPACT, shell, x, y, 0, weapon, owner, radius 1000]` of the artillery gun.
+func _splash(owner: int, x: int, y: int) -> PackedInt32Array:
+	var weapon: int = _world.type_weapon[_world.type_ids.find(&"artillery")]
+	return PackedInt32Array([World.Event.IMPACT, 2, x, y, 0, weapon, owner, 1000])

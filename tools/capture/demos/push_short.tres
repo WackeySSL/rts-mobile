@@ -59,4 +59,5 @@ camera_keys = Array[Resource]([SubResource("Key_start"), SubResource("Key_push")
 commands = Array[Resource]([SubResource("Order_push")])
 cards = Array[Resource]([SubResource("Card_place"), SubResource("Card_ironward")])
 ; Re-pinned for P812 (exception 31, ADR 0061) on the tree with ECO1s2 and V1. Before: -6188540360643437839
-golden_hash = 5193611874237967936
+; Re-pinned for P812 (exception 31, ADR 0061) on the tree with SEAT1. Before: 8251559552712378568
+golden_hash = 7296016272582345791
