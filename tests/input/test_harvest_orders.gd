@@ -296,7 +296,7 @@ func test_in_a_mixed_match_a_tap_harvests_only_a_field_of_the_tankers_kind() -> 
 		snap.ore_kind.append(World.HarvestKind.LITHIUM)
 	snap.type_harvest_kind[tanker_type] = World.HarvestKind.FOSSIL
 	_select_tankers()
-	_rig.tap_world(FIELD_CELL)
+	_rig.tap_world(FIELD_CELL)  # No FOSSIL cell at all: both checks say no (each has its own suite).
 	assert_array(_rig.sent).has_size(1)
 	assert_int((_rig.sent[0] as Command).type).is_equal(Command.Type.MOVE)
 	snap.type_harvest_kind[tanker_type] = World.HarvestKind.LITHIUM
@@ -308,9 +308,11 @@ func test_in_a_mixed_match_a_tap_harvests_only_a_field_of_the_tankers_kind() -> 
 	snap.type_harvest_kind[tanker_type] = World.HarvestKind.FOSSIL
 	_rig.sent.clear()
 	_rig.tap_world(FIELD_CELL)
+	assert_array(_rig.sent).has_size(1)
 	assert_int((_rig.sent[0] as Command).type).is_equal(Command.Type.HARVEST)
-	# The chequer, its FOSSIL cells dry: the tap is on the FOSSIL tankers' own field (near_field),
-	# but none of their kind has ore within reach (ore_within), though LITHIUM beside it does.
+	# The chequer, its FOSSIL cells dry: the tap is on the FOSSIL tankers' own field (near_field,
+	# where dry cells count), but none of their kind has ore within reach (ore_within), though
+	# LITHIUM beside it does: without the kind filter this would be a HARVEST.
 	snap.ore_mixed = 1
 	for index: int in snap.ore_cell.size():
 		var cell: int = snap.ore_cell[index]
@@ -319,4 +321,5 @@ func test_in_a_mixed_match_a_tap_harvests_only_a_field_of_the_tankers_kind() -> 
 			snap.ore_amount[index] = 0
 	_rig.sent.clear()
 	_rig.tap_world(FIELD_CELL)  # Tile (16, 16): FOSSIL, dry.
+	assert_array(_rig.sent).has_size(1)
 	assert_int((_rig.sent[0] as Command).type).is_equal(Command.Type.MOVE)

@@ -87,7 +87,8 @@ func test_a_match_of_one_kind_or_a_snapshot_without_kinds_counts_every_cell() ->
 	assert_bool(OrderRules.ore_within(_snap, on_10, 0, FOSSIL)).is_true()
 	assert_bool(OrderRules.near_field(_snap, px_10, 0.0, FOSSIL)).is_true()
 	_snap.ore_kind = PackedByteArray([1, 0])  # Shorter than the cells: the rest are not indexed.
-	assert_bool(OrderRules.ore_within(_snap, Vector2i(3500, 2500), 0, LITHIUM)).is_true()
+	# Cell 19 is LITHIUM in the chequer, but unindexed it is of every kind, so FOSSIL finds it.
+	assert_bool(OrderRules.ore_within(_snap, Vector2i(3500, 2500), 0, FOSSIL)).is_true()
 
 
 ## In a cross match on Kestrel Flats the input says HARVEST at exactly the points where the sim
