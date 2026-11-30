@@ -29,7 +29,7 @@ static func card(sheet: IsoSheetDef) -> Image:
 	var fit: Vector2 = ArtIcon.FIT_PX / Vector2(box.size)
 	var scale: float = minf(minf(fit.x, fit.y), ArtIcon.MAX_SCALE)
 	var size: Vector2i = Vector2i((Vector2(box.size) * scale).round()).maxi(1)
-	var cut: Image = resized(picture.get_region(box), size)
+	var cut: Image = ArtResize.lanczos(picture.get_region(box), size)
 	var at: Vector2i = Vector2i((Vector2.ONE * ArtIcon.SIZE / 2.0 - Vector2(size) / 2.0).round())
 	ground.blend_rect(cut, Rect2i(Vector2i.ZERO, size), at)
 	return ground
@@ -57,20 +57,3 @@ static func picture(sheet: IsoSheetDef) -> Image:
 		var rect: Rect2i = Rect2i(Vector2i.ZERO, frames[i].get_size())
 		canvas.blend_rect(frames[i], rect, spots[i].position - union.position)
 	return canvas
-
-
-## `image` at `size` with Lanczos on premultiplied alpha, so no dark rim comes in from the clear
-## texels around the building; unchanged at its own size.
-static func resized(image: Image, size: Vector2i) -> Image:
-	if image.get_size() == size:
-		return image
-	var copy: Image = image.duplicate()
-	copy.premultiply_alpha()
-	copy.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
-	var data: PackedByteArray = copy.get_data()
-	for at: int in range(0, data.size(), 4):
-		var a: int = data[at + 3]
-		for c: int in 3:
-			data[at + c] = 0 if a == 0 else mini(255, int(round(data[at + c] * 255.0 / a)))
-	copy.set_data(size.x, size.y, false, Image.FORMAT_RGBA8, data)
-	return copy

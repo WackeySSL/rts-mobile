@@ -100,14 +100,14 @@ static func _png(
 	if sheet.keyed(part):
 		image = TeamRecolour.recolour(image, Color(triad[1]))
 	var size: Vector2i = Vector2i((Vector2(image.get_size()) * scale).round()).maxi(1)
-	return BakeCard.resized(image, size)
+	return ArtResize.lanczos(image, size)
 
 
 ## A pre-rendered card (`item_<id>.png`, 128 px) at the HUD strip's `ART_SCALE`, as the SVG cards.
 static func _icon_png(path: String) -> Image:
 	var image: Image = IsoAtlas.read_png(path)
 	var size: Vector2i = Vector2i((Vector2(image.get_size()) * ART_SCALE).round())
-	return BakeCard.resized(image, size)
+	return ArtResize.lanczos(image, size)
 
 
 static func _raster(text: String, scale: float) -> Image:
