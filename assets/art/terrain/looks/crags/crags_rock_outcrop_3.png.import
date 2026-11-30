@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://1x2t3xl6kwb4"
-path="res://.godot/imported/crags_rock_base_3.png-1cfea5036fa3a5e53ab7922bcb3bf5f7.ctex"
+uid="uid://ctgahgwrq5xny"
+path="res://.godot/imported/crags_rock_outcrop_3.png-536f5265a67b7067d62240d923a0b1c7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/terrain/looks/crags/crags_rock_base_3.png"
-dest_files=["res://.godot/imported/crags_rock_base_3.png-1cfea5036fa3a5e53ab7922bcb3bf5f7.ctex"]
+source_file="res://assets/art/terrain/looks/crags/crags_rock_outcrop_3.png"
+dest_files=["res://.godot/imported/crags_rock_outcrop_3.png-536f5265a67b7067d62240d923a0b1c7.ctex"]
 
 [params]
 

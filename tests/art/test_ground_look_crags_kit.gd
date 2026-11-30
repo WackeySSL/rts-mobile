@@ -16,9 +16,12 @@ const MAP: String = "res://data/maps/curlew_crags.tres"
 const OWN: String = "looks/crags/crags_"
 const PAGE_ROWS: int = 512
 const BASES: int = 4  ## ADR 0053: at most 4 variants of a terrain a look replaces.
-## Crags' own pieces: 4 bases each of grass, sand, scrub and rock, 8 blends each of sand and scrub,
-## 6 roads each on grass and sand, and the 36 rock edges by neighbour.
-const OWN_PIECES: int = 4 * 4 + 8 + 8 + 6 + 6 + 36
+const ROCK_BASES: int = 1  ## Round 4: one plain rock base; the outcrops are scattered over it.
+## `rock/outcrop/<n>`, placed by `RockScatter` (`test_rock_scatter.gd`).
+const OUTCROPS: int = 6
+## Crags' own pieces: 4 bases each of grass, sand and scrub, 1 rock base, 6 outcrops, 8 blends each
+## of sand and scrub, 6 roads each on grass and sand, and the 36 rock edges by neighbour.
+const OWN_PIECES: int = 4 * 3 + ROCK_BASES + OUTCROPS + 8 + 8 + 6 + 6 + 36
 ## Two looks differ in a terrain when their base 0 means are this far apart (summed RGB).
 const DIFFER: float = 0.05
 
@@ -43,7 +46,10 @@ func test_the_look_kit_is_the_standard_one_with_crags_own_ground_and_roads() -> 
 			parts[0] in ["grass", "sand", "scrub"] and parts[1] in ["base", "blend", "road"]
 			or parts[0] == "rock" and parts[1] in ["base", "edge"]
 		)
-		if replaced:
+		if parts[0] == "rock" and parts[1] == String(RockScatter.OUTCROP):
+			own += 1
+			assert_str(file).is_equal("%srock_outcrop_%s.png" % [OWN, parts[2]])
+		elif replaced:
 			own += 1
 			assert_str(file).is_equal(OWN + standard.pieces[key])
 		else:
@@ -52,10 +58,12 @@ func test_the_look_kit_is_the_standard_one_with_crags_own_ground_and_roads() -> 
 	for key: StringName in standard.pieces:
 		if not (String(key).begins_with("grass/base/") or String(key).begins_with("rock/base/")):
 			assert_bool(look.pieces.has(key)).override_failure_message(key).is_true()
-	for terrain: StringName in [&"grass", &"sand", &"scrub", &"rock"]:
+	for terrain: StringName in [&"grass", &"sand", &"scrub"]:
 		assert_int(look.variants_of(terrain, &"base").size()).is_equal(BASES)
-	assert_array(Array(look.stone_variants[&"grass/base"])).is_equal([2, 3])
-	assert_bool(look.stone_variants.has(&"rock/base")).is_false()  # Every rock base has boulders.
+	assert_int(look.variants_of(&"rock", &"base").size()).is_equal(ROCK_BASES)
+	# No loose stones on the open ground (Michael, 2026-11-30): no stone variant anywhere.
+	assert_bool(look.stone_variants.has(&"grass/base")).is_false()
+	assert_bool(look.stone_variants.has(&"rock/base")).is_false()
 
 
 func test_every_own_piece_is_a_flat_diamond_and_crags_tones_differ_from_the_others() -> void:
@@ -132,14 +140,21 @@ func test_curlew_crags_draws_its_looks_ground_and_its_roads_in_the_game() -> voi
 	assert_int(drawn).is_equal(decor.roads.size())
 
 
-## Rock and scrub read as blocked ground (P656c2s): every Crags rock and scrub base has raised
-## detail (boulders and strata, thorn bushes), seen as texels far from the base's own mean tone.
-func test_rock_and_scrub_bases_carry_boulders_and_thorn_bushes() -> void:
+## Scrub reads as blocked ground (P656c2s): every Crags scrub base carries thorn bushes, seen as
+## texels far from the base's own mean tone. Rock reads as blocked by its scattered outcrops
+## (`test_rock_scatter.gd`); each outcrop piece is a heap of rock and its shadow, and nothing else.
+func test_scrub_bases_carry_thorn_bushes_and_every_outcrop_is_a_heap_of_rock() -> void:
 	var look: TerrainKitDef = load(LOOK_KIT) as TerrainKitDef
-	for terrain: String in ["rock", "scrub"]:
-		for number: int in BASES:
-			var key: StringName = StringName("%s/base/%d" % [terrain, number])
-			assert_float(_detail(look, key)).override_failure_message(key).is_greater(0.04)
+	for number: int in BASES:
+		var key: StringName = StringName("scrub/base/%d" % number)
+		assert_float(_detail(look, key)).override_failure_message(key).is_greater(0.04)
+	for number: int in OUTCROPS:
+		var key: StringName = StringName("rock/outcrop/%d" % number)
+		var image: Image = (load(look.dir.path_join(look.pieces[key])) as Texture2D).get_image()
+		var used: Rect2i = image.get_used_rect()
+		assert_int(used.size.x).override_failure_message(key).is_greater(20)
+		# It stays well inside its diamond: RockScatter.REACH is 0.36 tile, 23 texels of 64 a side.
+		assert_bool(Rect2i(Vector2i(8, 4), Vector2i(112, 56)).encloses(used)).is_true()
 
 
 func _mean(kit: TerrainKitDef, key: StringName) -> Color:

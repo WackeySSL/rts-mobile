@@ -35,7 +35,8 @@ func test_the_kit_layers_draw_128_by_64_pieces_at_half_size_before_the_fields() 
 	var names: Array[String] = []
 	for child: Node in _ground.get_children():
 		names.append(String(child.name))
-	assert_array(names).is_equal(["Base", "Edge", "Pier", "Deck", "Fields"])
+	# Rocks: a look's scattered outcrops over its rock (P656c2b round 4), under the bridges.
+	assert_array(names).is_equal(["Base", "Edge", "Rocks", "Pier", "Deck", "Fields"])
 	var tiles: TileSet = _ground.base_layer().tile_set
 	assert_that(tiles.tile_size).is_equal(TILE)
 	assert_int(tiles.tile_layout).is_equal(TileSet.TILE_LAYOUT_DIAMOND_DOWN)

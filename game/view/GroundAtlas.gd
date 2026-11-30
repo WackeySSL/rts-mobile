@@ -120,6 +120,11 @@ func kit_image() -> Image:
 	return _kit_page.image()
 
 
+## The kit page's texture, for a layer that draws regions of it itself (`RockLayer`).
+func kit_texture() -> ImageTexture:
+	return _kit_page.texture()
+
+
 ## The region of the kit piece `key` on the kit page in texels, gutter left out.
 func kit_region(key: StringName) -> Rect2i:
 	return _kit_page.region(key)
@@ -171,7 +176,8 @@ func _build_kit(kit: TerrainKitDef, ids: Array[StringName]) -> void:
 				PropKit.DECK,
 				PropKit.PIER,
 				TerrainKit.ROAD,
-				TerrainKit.EDGE
+				TerrainKit.EDGE,
+				RockScatter.OUTCROP
 			]
 			if not listed_kinds.has(kind):
 				continue

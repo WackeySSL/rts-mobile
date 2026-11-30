@@ -51,6 +51,7 @@ var _look: StringName = &""  ## The map's ground look `_art` was built for.
 var _used_kit: TerrainKitDef = null  ## The kit `_art` was built with.
 var _decor: LookDecorDef = null  ## The map look's decor: its roads. Null for none.
 var _fields: FieldLayer = FieldLayer.new()
+var _rocks: RockLayer = RockLayer.new()  ## A look's outcrops over its rock (P656c2b round 4).
 var _base: TileMapLayer = TileMapLayer.new()
 var _edge: TileMapLayer = TileMapLayer.new()
 var _foam: TileMapLayer = null  ## Made for a map with relief, freed for a flat one.
@@ -81,11 +82,14 @@ func _init() -> void:
 	_base.name = "Base"
 	_edge.name = "Edge"
 	_fields.name = "Fields"
+	_rocks.name = "Rocks"
 	_pier.name = "Pier"
 	_deck.name = "Deck"
 	for layer: TileMapLayer in [_base, _edge, _pier, _deck]:
 		layer.scale = KIT_SCALE
 		add_child(layer)
+		if layer == _edge:
+			add_child(_rocks)  # Over the rock ground and its edges, under the bridges and fields.
 	add_child(_fields)
 
 
@@ -132,6 +136,10 @@ func atlas() -> GroundAtlas:
 ## The kit's two layers: the flat base pieces, and the blends and shores over them.
 func base_layer() -> TileMapLayer:
 	return _base
+
+
+func rock_layer() -> RockLayer:
+	return _rocks
 
 
 func edge_layer() -> TileMapLayer:
@@ -297,7 +305,21 @@ func _fill(snap: MatchSnapshot) -> void:
 			bridged = bridged or terrain[cell] == _bridge
 		if bridged:
 			_put_bridges(terrain)
+	if first or _rock_touched(terrain, touched):
+		var rock: int = _ids.find(RockScatter.ROCK)
+		var rows_now: int = terrain.size() / _cols if _cols > 0 else 0
+		var kit_now: TerrainKitDef = _used_kit if _cols > 0 else null
+		_rocks.build(_art, kit_now, terrain, _cols, rows_now, rock, snap.map_symmetry)
 	_seen = terrain.duplicate()
+
+
+## Whether a written cell is rock now or was before, so the outcrops are placed again.
+func _rock_touched(terrain: PackedByteArray, touched: Array[int]) -> bool:
+	var rock: int = _ids.find(RockScatter.ROCK)
+	for cell: int in touched:
+		if terrain[cell] == rock or (cell < _seen.size() and _seen[cell] == rock):
+			return true
+	return false
 
 
 ## Rewrites the pier and deck of every bridge cell whose pieces changed, and clears the cells that

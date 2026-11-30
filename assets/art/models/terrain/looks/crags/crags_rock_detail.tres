@@ -27,6 +27,20 @@ roughness = 0.9
 kind = 6
 grain = Vector3(0.3, 0.35, 0.9)
 
+[sub_resource type="Resource" id="m_r_shade"]
+script = ExtResource("1_mat")
+id = &"r_shade"
+base = Color(0.34, 0.335, 0.32, 1)
+roughness = 0.95
+kind = 6
+
+[sub_resource type="Resource" id="m_r_shade_soft"]
+script = ExtResource("1_mat")
+id = &"r_shade_soft"
+base = Color(0.4, 0.39, 0.37, 1)
+roughness = 0.95
+kind = 6
+
 [sub_resource type="Resource" id="p1"]
 script = ExtResource("2_part")
 part = &"base_0"
@@ -69,535 +83,590 @@ size = Vector3(1.04, 0.02, 0)
 
 [sub_resource type="Resource" id="p6"]
 script = ExtResource("2_part")
-part = &"base_0"
-shape = &"dome"
-material = &"r_boulder"
-a = Vector3(0.0505, -0.0512, 0)
-b = Vector3(0, 0, 1)
-radius = 0.1855
-segs = 5
-radius2 = 0.9372
+part = &"outcrop_0"
+shape = &"cylinder"
+material = &"r_shade_soft"
+a = Vector3(0.099, 0, 0)
+b = Vector3(0.099, 0, 0.001)
+radius = 0.275
+segs = 10
 
 [sub_resource type="Resource" id="p7"]
 script = ExtResource("2_part")
-part = &"base_0"
-shape = &"dome"
-material = &"r_boulder"
-a = Vector3(0.0187, -0.2203, 0)
-b = Vector3(0, 0, 1)
-radius = 0.0975
-segs = 6
-radius2 = 0.5344
+part = &"outcrop_0"
+shape = &"cylinder"
+material = &"r_shade"
+a = Vector3(0.099, 0, 0)
+b = Vector3(0.099, 0, 0.001)
+radius = 0.209
+segs = 10
 
 [sub_resource type="Resource" id="p8"]
 script = ExtResource("2_part")
-part = &"base_0"
+part = &"outcrop_0"
 shape = &"dome"
 material = &"r_boulder_dark"
-a = Vector3(0.1647, 0.0782, 0)
+a = Vector3(0, 0, 0)
 b = Vector3(0, 0, 1)
-radius = 0.1554
+radius = 0.1894
 segs = 5
-radius2 = 0.4577
+radius2 = 0.8852
 
 [sub_resource type="Resource" id="p9"]
 script = ExtResource("2_part")
-part = &"base_0"
+part = &"outcrop_0"
 shape = &"dome"
-material = &"r_boulder"
-a = Vector3(-0.0202, -0.123, 0)
+material = &"r_boulder_dark"
+a = Vector3(0.1796, 0.0091, 0)
 b = Vector3(0, 0, 1)
-radius = 0.1199
+radius = 0.1346
 segs = 6
-radius2 = 0.5184
+radius2 = 0.4416
 
 [sub_resource type="Resource" id="p10"]
 script = ExtResource("2_part")
-part = &"base_0"
+part = &"outcrop_0"
 shape = &"dome"
 material = &"r_boulder"
-a = Vector3(0.1085, 0.1039, 0)
+a = Vector3(-0.1045, 0.085, 0)
 b = Vector3(0, 0, 1)
-radius = 0.1572
+radius = 0.1082
 segs = 5
-radius2 = 0.446
+radius2 = 0.4395
 
 [sub_resource type="Resource" id="p11"]
 script = ExtResource("2_part")
-part = &"base_0"
+part = &"outcrop_0"
 shape = &"dome"
-material = &"r_boulder_dark"
-a = Vector3(-0.0527, -0.1969, 0)
+material = &"r_boulder"
+a = Vector3(0.131, -0.0267, 0)
 b = Vector3(0, 0, 1)
-radius = 0.1189
+radius = 0.1258
 segs = 6
-radius2 = 0.469
+radius2 = 0.5094
 
 [sub_resource type="Resource" id="p12"]
 script = ExtResource("2_part")
-part = &"base_0"
+part = &"outcrop_0"
 shape = &"dome"
-material = &"r_boulder"
-a = Vector3(0.1643, 0.0459, 0)
+material = &"r_boulder_dark"
+a = Vector3(-0.1329, -0.0081, 0)
 b = Vector3(0, 0, 1)
-radius = 0.1544
+radius = 0.1176
 segs = 5
-radius2 = 0.479
+radius2 = 0.5176
 
 [sub_resource type="Resource" id="p13"]
 script = ExtResource("2_part")
-part = &"base_1"
-shape = &"quad"
-material = &"ground"
-a = Vector3(0, 0, 0)
-size = Vector3(1, 1, 0)
+part = &"outcrop_0"
+shape = &"dome"
+material = &"r_boulder_dark"
+a = Vector3(0.1006, -0.0475, 0)
+b = Vector3(0, 0, 1)
+radius = 0.1503
+segs = 6
+radius2 = 0.5367
 
 [sub_resource type="Resource" id="p14"]
 script = ExtResource("2_part")
-part = &"base_1"
-shape = &"quad"
-material = &"ground"
-a = Vector3(-0.51, 0, 0)
-size = Vector3(0.02, 1.04, 0)
+part = &"outcrop_0"
+shape = &"dome"
+material = &"r_boulder_dark"
+a = Vector3(-0.1545, -0.0434, 0)
+b = Vector3(0, 0, 1)
+radius = 0.1384
+segs = 5
+radius2 = 0.5347
 
 [sub_resource type="Resource" id="p15"]
 script = ExtResource("2_part")
-part = &"base_1"
-shape = &"quad"
-material = &"ground"
-a = Vector3(0, -0.51, 0)
-size = Vector3(1.04, 0.02, 0)
+part = &"outcrop_0"
+shape = &"dome"
+material = &"r_boulder"
+a = Vector3(0.1355, -0.0328, 0)
+b = Vector3(0, 0, 1)
+radius = 0.1537
+segs = 6
+radius2 = 0.4121
 
 [sub_resource type="Resource" id="p16"]
 script = ExtResource("2_part")
-part = &"base_1"
-shape = &"quad"
-material = &"ground"
-a = Vector3(0.51, 0, 0)
-size = Vector3(0.02, 1.04, 0)
+part = &"outcrop_0"
+shape = &"dome"
+material = &"r_boulder"
+a = Vector3(-0.1045, 0.0976, 0)
+b = Vector3(0, 0, 1)
+radius = 0.1267
+segs = 5
+radius2 = 0.3662
 
 [sub_resource type="Resource" id="p17"]
 script = ExtResource("2_part")
-part = &"base_1"
-shape = &"quad"
-material = &"ground"
-a = Vector3(0, 0.51, 0)
-size = Vector3(1.04, 0.02, 0)
+part = &"outcrop_1"
+shape = &"cylinder"
+material = &"r_shade_soft"
+a = Vector3(0.0855, 0, 0)
+b = Vector3(0.0855, 0, 0.001)
+radius = 0.2375
+segs = 10
 
 [sub_resource type="Resource" id="p18"]
 script = ExtResource("2_part")
-part = &"base_1"
-shape = &"dome"
-material = &"r_boulder_dark"
-a = Vector3(-0.1252, 0.0457, 0)
-b = Vector3(0, 0, 1)
-radius = 0.1317
-segs = 5
-radius2 = 0.9262
+part = &"outcrop_1"
+shape = &"cylinder"
+material = &"r_shade"
+a = Vector3(0.0855, 0, 0)
+b = Vector3(0.0855, 0, 0.001)
+radius = 0.1805
+segs = 10
 
 [sub_resource type="Resource" id="p19"]
 script = ExtResource("2_part")
-part = &"base_1"
+part = &"outcrop_1"
 shape = &"dome"
 material = &"r_boulder_dark"
-a = Vector3(-0.163, -0.0083, 0)
+a = Vector3(0, 0, 0)
 b = Vector3(0, 0, 1)
-radius = 0.0748
-segs = 6
-radius2 = 0.6118
+radius = 0.1619
+segs = 5
+radius2 = 0.9354
 
 [sub_resource type="Resource" id="p20"]
 script = ExtResource("2_part")
-part = &"base_1"
+part = &"outcrop_1"
 shape = &"dome"
 material = &"r_boulder_dark"
-a = Vector3(-0.0541, 0.1253, 0)
+a = Vector3(-0.1032, -0.0837, 0)
 b = Vector3(0, 0, 1)
-radius = 0.102
-segs = 5
-radius2 = 0.5191
+radius = 0.1265
+segs = 6
+radius2 = 0.4047
 
 [sub_resource type="Resource" id="p21"]
 script = ExtResource("2_part")
-part = &"base_1"
+part = &"outcrop_1"
 shape = &"dome"
-material = &"r_boulder"
-a = Vector3(-0.1942, -0.002, 0)
+material = &"r_boulder_dark"
+a = Vector3(0.0701, 0.076, 0)
 b = Vector3(0, 0, 1)
-radius = 0.0715
-segs = 6
-radius2 = 0.6494
+radius = 0.1004
+segs = 5
+radius2 = 0.4263
 
 [sub_resource type="Resource" id="p22"]
 script = ExtResource("2_part")
-part = &"base_1"
+part = &"outcrop_1"
 shape = &"dome"
 material = &"r_boulder"
-a = Vector3(-0.0913, 0.1043, 0)
+a = Vector3(-0.0466, -0.0925, 0)
 b = Vector3(0, 0, 1)
-radius = 0.0685
-segs = 5
-radius2 = 0.5184
+radius = 0.0952
+segs = 6
+radius2 = 0.4115
 
 [sub_resource type="Resource" id="p23"]
 script = ExtResource("2_part")
-part = &"base_1"
+part = &"outcrop_1"
 shape = &"dome"
 material = &"r_boulder_dark"
-a = Vector3(-0.1733, -0.0426, 0)
+a = Vector3(0.1108, 0.0446, 0)
 b = Vector3(0, 0, 1)
-radius = 0.085
-segs = 6
-radius2 = 0.4063
+radius = 0.0944
+segs = 5
+radius2 = 0.5556
 
 [sub_resource type="Resource" id="p24"]
 script = ExtResource("2_part")
-part = &"base_1"
+part = &"outcrop_1"
 shape = &"dome"
-material = &"r_boulder"
-a = Vector3(0.1352, -0.0486, 0)
+material = &"r_boulder_dark"
+a = Vector3(-0.0849, -0.1369, 0)
 b = Vector3(0, 0, 1)
-radius = 0.1321
-segs = 5
-radius2 = 0.9449
+radius = 0.0929
+segs = 6
+radius2 = 0.3999
 
 [sub_resource type="Resource" id="p25"]
 script = ExtResource("2_part")
-part = &"base_1"
+part = &"outcrop_1"
 shape = &"dome"
 material = &"r_boulder"
-a = Vector3(0.1373, -0.1168, 0)
+a = Vector3(0.0574, 0.1011, 0)
 b = Vector3(0, 0, 1)
-radius = 0.079
-segs = 6
-radius2 = 0.3748
+radius = 0.1055
+segs = 5
+radius2 = 0.683
 
 [sub_resource type="Resource" id="p26"]
 script = ExtResource("2_part")
-part = &"base_1"
+part = &"outcrop_1"
 shape = &"dome"
-material = &"r_boulder"
-a = Vector3(0.1137, 0.0669, 0)
+material = &"r_boulder_dark"
+a = Vector3(-0.1369, -0.0847, 0)
 b = Vector3(0, 0, 1)
-radius = 0.1033
-segs = 5
-radius2 = 0.5152
+radius = 0.1319
+segs = 6
+radius2 = 0.4634
 
 [sub_resource type="Resource" id="p27"]
 script = ExtResource("2_part")
-part = &"base_1"
-shape = &"dome"
-material = &"r_boulder"
-a = Vector3(0.1079, -0.1428, 0)
-b = Vector3(0, 0, 1)
-radius = 0.097
-segs = 6
-radius2 = 0.6504
+part = &"outcrop_2"
+shape = &"cylinder"
+material = &"r_shade_soft"
+a = Vector3(0.072, 0, 0)
+b = Vector3(0.072, 0, 0.001)
+radius = 0.2
+segs = 10
 
 [sub_resource type="Resource" id="p28"]
 script = ExtResource("2_part")
-part = &"base_1"
-shape = &"dome"
-material = &"r_boulder"
-a = Vector3(0.1961, 0.0468, 0)
-b = Vector3(0, 0, 1)
-radius = 0.0672
-segs = 5
-radius2 = 0.6985
+part = &"outcrop_2"
+shape = &"cylinder"
+material = &"r_shade"
+a = Vector3(0.072, 0, 0)
+b = Vector3(0.072, 0, 0.001)
+radius = 0.152
+segs = 10
 
 [sub_resource type="Resource" id="p29"]
 script = ExtResource("2_part")
-part = &"base_1"
+part = &"outcrop_2"
 shape = &"dome"
 material = &"r_boulder_dark"
-a = Vector3(0.1302, -0.1351, 0)
+a = Vector3(0, 0, 0)
 b = Vector3(0, 0, 1)
-radius = 0.0914
-segs = 6
-radius2 = 0.6147
+radius = 0.1578
+segs = 5
+radius2 = 0.8966
 
 [sub_resource type="Resource" id="p30"]
 script = ExtResource("2_part")
-part = &"base_2"
-shape = &"quad"
-material = &"ground"
-a = Vector3(0, 0, 0)
-size = Vector3(1, 1, 0)
+part = &"outcrop_2"
+shape = &"dome"
+material = &"r_boulder_dark"
+a = Vector3(0.1192, 0.0163, 0)
+b = Vector3(0, 0, 1)
+radius = 0.1093
+segs = 6
+radius2 = 0.6604
 
 [sub_resource type="Resource" id="p31"]
 script = ExtResource("2_part")
-part = &"base_2"
-shape = &"quad"
-material = &"ground"
-a = Vector3(-0.51, 0, 0)
-size = Vector3(0.02, 1.04, 0)
+part = &"outcrop_2"
+shape = &"dome"
+material = &"r_boulder_dark"
+a = Vector3(-0.0845, 0.0626, 0)
+b = Vector3(0, 0, 1)
+radius = 0.098
+segs = 5
+radius2 = 0.4547
 
 [sub_resource type="Resource" id="p32"]
 script = ExtResource("2_part")
-part = &"base_2"
-shape = &"quad"
-material = &"ground"
-a = Vector3(0, -0.51, 0)
-size = Vector3(1.04, 0.02, 0)
+part = &"outcrop_2"
+shape = &"dome"
+material = &"r_boulder"
+a = Vector3(0.071, -0.1039, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0905
+segs = 6
+radius2 = 0.5757
 
 [sub_resource type="Resource" id="p33"]
 script = ExtResource("2_part")
-part = &"base_2"
-shape = &"quad"
-material = &"ground"
-a = Vector3(0.51, 0, 0)
-size = Vector3(0.02, 1.04, 0)
+part = &"outcrop_2"
+shape = &"dome"
+material = &"r_boulder"
+a = Vector3(-0.0883, 0.0696, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0738
+segs = 5
+radius2 = 0.5655
 
 [sub_resource type="Resource" id="p34"]
 script = ExtResource("2_part")
-part = &"base_2"
-shape = &"quad"
-material = &"ground"
-a = Vector3(0, 0.51, 0)
-size = Vector3(1.04, 0.02, 0)
+part = &"outcrop_2"
+shape = &"dome"
+material = &"r_boulder"
+a = Vector3(0.1147, -0.0057, 0)
+b = Vector3(0, 0, 1)
+radius = 0.1175
+segs = 6
+radius2 = 0.4798
 
 [sub_resource type="Resource" id="p35"]
 script = ExtResource("2_part")
-part = &"base_2"
-shape = &"dome"
-material = &"r_boulder_dark"
-a = Vector3(0.0064, -0.0478, 0)
-b = Vector3(0, 0, 1)
-radius = 0.1996
-segs = 5
-radius2 = 0.9923
+part = &"outcrop_3"
+shape = &"cylinder"
+material = &"r_shade_soft"
+a = Vector3(0.09, 0, 0)
+b = Vector3(0.09, 0, 0.001)
+radius = 0.25
+segs = 10
 
 [sub_resource type="Resource" id="p36"]
 script = ExtResource("2_part")
-part = &"base_2"
-shape = &"dome"
-material = &"r_boulder"
-a = Vector3(0.0685, -0.1215, 0)
-b = Vector3(0, 0, 1)
-radius = 0.1062
-segs = 6
-radius2 = 0.5085
+part = &"outcrop_3"
+shape = &"cylinder"
+material = &"r_shade"
+a = Vector3(0.09, 0, 0)
+b = Vector3(0.09, 0, 0.001)
+radius = 0.19
+segs = 10
 
 [sub_resource type="Resource" id="p37"]
 script = ExtResource("2_part")
-part = &"base_2"
+part = &"outcrop_3"
 shape = &"dome"
-material = &"r_boulder"
-a = Vector3(-0.0917, 0.0446, 0)
+material = &"r_boulder_dark"
+a = Vector3(0, 0, 0)
 b = Vector3(0, 0, 1)
-radius = 0.1539
+radius = 0.1756
 segs = 5
-radius2 = 0.6927
+radius2 = 0.9179
 
 [sub_resource type="Resource" id="p38"]
 script = ExtResource("2_part")
-part = &"base_2"
+part = &"outcrop_3"
 shape = &"dome"
 material = &"r_boulder"
-a = Vector3(0.1159, -0.078, 0)
+a = Vector3(-0.1283, -0.0037, 0)
 b = Vector3(0, 0, 1)
-radius = 0.1341
+radius = 0.1466
 segs = 6
-radius2 = 0.4872
+radius2 = 0.6927
 
 [sub_resource type="Resource" id="p39"]
 script = ExtResource("2_part")
-part = &"base_2"
+part = &"outcrop_3"
 shape = &"dome"
 material = &"r_boulder"
-a = Vector3(-0.0852, 0.0863, 0)
+a = Vector3(0.0942, 0.0533, 0)
 b = Vector3(0, 0, 1)
-radius = 0.1136
+radius = 0.1277
 segs = 5
-radius2 = 0.4967
+radius2 = 0.4872
 
 [sub_resource type="Resource" id="p40"]
 script = ExtResource("2_part")
-part = &"base_2"
+part = &"outcrop_3"
 shape = &"dome"
-material = &"r_boulder"
-a = Vector3(0.0908, -0.1488, 0)
+material = &"r_boulder_dark"
+a = Vector3(-0.152, 0.0289, 0)
 b = Vector3(0, 0, 1)
-radius = 0.1103
+radius = 0.1082
 segs = 6
-radius2 = 0.686
+radius2 = 0.4967
 
 [sub_resource type="Resource" id="p41"]
 script = ExtResource("2_part")
-part = &"base_2"
+part = &"outcrop_3"
 shape = &"dome"
-material = &"r_boulder_dark"
-a = Vector3(-0.0629, 0.0808, 0)
+material = &"r_boulder"
+a = Vector3(0.1248, -0.0114, 0)
 b = Vector3(0, 0, 1)
-radius = 0.1396
+radius = 0.1051
 segs = 5
-radius2 = 0.6053
+radius2 = 0.686
 
 [sub_resource type="Resource" id="p42"]
 script = ExtResource("2_part")
-part = &"base_3"
-shape = &"quad"
-material = &"ground"
-a = Vector3(0, 0, 0)
-size = Vector3(1, 1, 0)
+part = &"outcrop_3"
+shape = &"dome"
+material = &"r_boulder"
+a = Vector3(-0.1332, 0.04, 0)
+b = Vector3(0, 0, 1)
+radius = 0.133
+segs = 6
+radius2 = 0.6053
 
 [sub_resource type="Resource" id="p43"]
 script = ExtResource("2_part")
-part = &"base_3"
-shape = &"quad"
-material = &"ground"
-a = Vector3(-0.51, 0, 0)
-size = Vector3(0.02, 1.04, 0)
+part = &"outcrop_3"
+shape = &"dome"
+material = &"r_boulder"
+a = Vector3(0.1439, 0.0047, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0939
+segs = 5
+radius2 = 0.6186
 
 [sub_resource type="Resource" id="p44"]
 script = ExtResource("2_part")
-part = &"base_3"
-shape = &"quad"
-material = &"ground"
-a = Vector3(0, -0.51, 0)
-size = Vector3(1.04, 0.02, 0)
+part = &"outcrop_4"
+shape = &"cylinder"
+material = &"r_shade_soft"
+a = Vector3(0.063, 0, 0)
+b = Vector3(0.063, 0, 0.001)
+radius = 0.175
+segs = 10
 
 [sub_resource type="Resource" id="p45"]
 script = ExtResource("2_part")
-part = &"base_3"
-shape = &"quad"
-material = &"ground"
-a = Vector3(0.51, 0, 0)
-size = Vector3(0.02, 1.04, 0)
+part = &"outcrop_4"
+shape = &"cylinder"
+material = &"r_shade"
+a = Vector3(0.063, 0, 0)
+b = Vector3(0.063, 0, 0.001)
+radius = 0.133
+segs = 10
 
 [sub_resource type="Resource" id="p46"]
 script = ExtResource("2_part")
-part = &"base_3"
-shape = &"quad"
-material = &"ground"
-a = Vector3(0, 0.51, 0)
-size = Vector3(1.04, 0.02, 0)
+part = &"outcrop_4"
+shape = &"dome"
+material = &"r_boulder_dark"
+a = Vector3(0, 0, 0)
+b = Vector3(0, 0, 1)
+radius = 0.1379
+segs = 5
+radius2 = 0.963
 
 [sub_resource type="Resource" id="p47"]
 script = ExtResource("2_part")
-part = &"base_3"
+part = &"outcrop_4"
 shape = &"dome"
 material = &"r_boulder"
-a = Vector3(0.0253, 0.1332, 0)
+a = Vector3(-0.0638, -0.1003, 0)
 b = Vector3(0, 0, 1)
-radius = 0.1307
-segs = 5
-radius2 = 0.8831
+radius = 0.0933
+segs = 6
+radius2 = 0.6684
 
 [sub_resource type="Resource" id="p48"]
 script = ExtResource("2_part")
-part = &"base_3"
+part = &"outcrop_4"
 shape = &"dome"
-material = &"r_boulder_dark"
-a = Vector3(0.1131, 0.1253, 0)
+material = &"r_boulder"
+a = Vector3(0.0569, 0.0974, 0)
 b = Vector3(0, 0, 1)
-radius = 0.0944
-segs = 6
-radius2 = 0.6937
+radius = 0.0917
+segs = 5
+radius2 = 0.4493
 
 [sub_resource type="Resource" id="p49"]
 script = ExtResource("2_part")
-part = &"base_3"
+part = &"outcrop_4"
 shape = &"dome"
 material = &"r_boulder"
-a = Vector3(-0.0149, 0.19, 0)
+a = Vector3(-0.075, -0.0701, 0)
 b = Vector3(0, 0, 1)
-radius = 0.1007
-segs = 5
-radius2 = 0.3596
+radius = 0.0849
+segs = 6
+radius2 = 0.6469
 
 [sub_resource type="Resource" id="p50"]
 script = ExtResource("2_part")
-part = &"base_3"
+part = &"outcrop_4"
 shape = &"dome"
 material = &"r_boulder"
-a = Vector3(0.0886, 0.0541, 0)
+a = Vector3(0.0094, 0.0694, 0)
 b = Vector3(0, 0, 1)
-radius = 0.0942
-segs = 6
-radius2 = 0.4635
+radius = 0.0912
+segs = 5
+radius2 = 0.5061
 
 [sub_resource type="Resource" id="p51"]
 script = ExtResource("2_part")
-part = &"base_3"
-shape = &"dome"
-material = &"r_boulder"
-a = Vector3(-0.0562, 0.1679, 0)
-b = Vector3(0, 0, 1)
-radius = 0.0851
-segs = 5
-radius2 = 0.5425
+part = &"outcrop_5"
+shape = &"cylinder"
+material = &"r_shade_soft"
+a = Vector3(0.081, 0, 0)
+b = Vector3(0.081, 0, 0.001)
+radius = 0.225
+segs = 10
 
 [sub_resource type="Resource" id="p52"]
 script = ExtResource("2_part")
-part = &"base_3"
-shape = &"dome"
-material = &"r_boulder"
-a = Vector3(0.0856, 0.0962, 0)
-b = Vector3(0, 0, 1)
-radius = 0.0878
-segs = 6
-radius2 = 0.3672
+part = &"outcrop_5"
+shape = &"cylinder"
+material = &"r_shade"
+a = Vector3(0.081, 0, 0)
+b = Vector3(0.081, 0, 0.001)
+radius = 0.171
+segs = 10
 
 [sub_resource type="Resource" id="p53"]
 script = ExtResource("2_part")
-part = &"base_3"
+part = &"outcrop_5"
 shape = &"dome"
-material = &"r_boulder"
-a = Vector3(-0.0179, -0.1747, 0)
+material = &"r_boulder_dark"
+a = Vector3(0, 0, 0)
 b = Vector3(0, 0, 1)
-radius = 0.1309
+radius = 0.1781
 segs = 5
-radius2 = 0.9298
+radius2 = 0.8631
 
 [sub_resource type="Resource" id="p54"]
 script = ExtResource("2_part")
-part = &"base_3"
+part = &"outcrop_5"
 shape = &"dome"
-material = &"r_boulder"
-a = Vector3(-0.0209, -0.2788, 0)
+material = &"r_boulder_dark"
+a = Vector3(0.027, -0.1053, 0)
 b = Vector3(0, 0, 1)
-radius = 0.085
+radius = 0.1152
 segs = 6
-radius2 = 0.5254
+radius2 = 0.6684
 
 [sub_resource type="Resource" id="p55"]
 script = ExtResource("2_part")
-part = &"base_3"
+part = &"outcrop_5"
 shape = &"dome"
 material = &"r_boulder"
-a = Vector3(-0.0465, -0.0943, 0)
+a = Vector3(0.0211, 0.1199, 0)
 b = Vector3(0, 0, 1)
-radius = 0.0784
+radius = 0.1097
 segs = 5
-radius2 = 0.3885
+radius2 = 0.4172
 
 [sub_resource type="Resource" id="p56"]
 script = ExtResource("2_part")
-part = &"base_3"
+part = &"outcrop_5"
 shape = &"dome"
 material = &"r_boulder_dark"
-a = Vector3(0.0305, -0.248, 0)
+a = Vector3(-0.0027, -0.1187, 0)
 b = Vector3(0, 0, 1)
-radius = 0.0656
+radius = 0.1081
 segs = 6
-radius2 = 0.5585
+radius2 = 0.5252
 
 [sub_resource type="Resource" id="p57"]
 script = ExtResource("2_part")
-part = &"base_3"
+part = &"outcrop_5"
 shape = &"dome"
 material = &"r_boulder"
-a = Vector3(-0.0627, -0.0839, 0)
+a = Vector3(0.0442, 0.0978, 0)
 b = Vector3(0, 0, 1)
-radius = 0.0997
+radius = 0.0869
 segs = 5
-radius2 = 0.6418
+radius2 = 0.5957
+
+[sub_resource type="Resource" id="p58"]
+script = ExtResource("2_part")
+part = &"outcrop_5"
+shape = &"dome"
+material = &"r_boulder"
+a = Vector3(-0.031, -0.0797, 0)
+b = Vector3(0, 0, 1)
+radius = 0.1132
+segs = 6
+radius2 = 0.5593
+
+[sub_resource type="Resource" id="p59"]
+script = ExtResource("2_part")
+part = &"outcrop_5"
+shape = &"dome"
+material = &"r_boulder"
+a = Vector3(0.0123, 0.1433, 0)
+b = Vector3(0, 0, 1)
+radius = 0.126
+segs = 5
+radius2 = 0.3754
 
 [resource]
 script = ExtResource("3_model")
 art_id = &"crags_rock"
 faction = &"terrain"
 variation_seed = 656
-materials = Array[ExtResource("1_mat")]([SubResource("m_ground"), SubResource("m_r_boulder"), SubResource("m_r_boulder_dark")])
-parts = Array[ExtResource("2_part")]([SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p15"), SubResource("p16"), SubResource("p17"), SubResource("p18"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23"), SubResource("p24"), SubResource("p25"), SubResource("p26"), SubResource("p27"), SubResource("p28"), SubResource("p29"), SubResource("p30"), SubResource("p31"), SubResource("p32"), SubResource("p33"), SubResource("p34"), SubResource("p35"), SubResource("p36"), SubResource("p37"), SubResource("p38"), SubResource("p39"), SubResource("p40"), SubResource("p41"), SubResource("p42"), SubResource("p43"), SubResource("p44"), SubResource("p45"), SubResource("p46"), SubResource("p47"), SubResource("p48"), SubResource("p49"), SubResource("p50"), SubResource("p51"), SubResource("p52"), SubResource("p53"), SubResource("p54"), SubResource("p55"), SubResource("p56"), SubResource("p57")])
+materials = Array[ExtResource("1_mat")]([SubResource("m_ground"), SubResource("m_r_boulder"), SubResource("m_r_boulder_dark"), SubResource("m_r_shade"), SubResource("m_r_shade_soft")])
+parts = Array[ExtResource("2_part")]([SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p15"), SubResource("p16"), SubResource("p17"), SubResource("p18"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23"), SubResource("p24"), SubResource("p25"), SubResource("p26"), SubResource("p27"), SubResource("p28"), SubResource("p29"), SubResource("p30"), SubResource("p31"), SubResource("p32"), SubResource("p33"), SubResource("p34"), SubResource("p35"), SubResource("p36"), SubResource("p37"), SubResource("p38"), SubResource("p39"), SubResource("p40"), SubResource("p41"), SubResource("p42"), SubResource("p43"), SubResource("p44"), SubResource("p45"), SubResource("p46"), SubResource("p47"), SubResource("p48"), SubResource("p49"), SubResource("p50"), SubResource("p51"), SubResource("p52"), SubResource("p53"), SubResource("p54"), SubResource("p55"), SubResource("p56"), SubResource("p57"), SubResource("p58"), SubResource("p59")])
