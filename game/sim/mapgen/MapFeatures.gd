@@ -1,8 +1,8 @@
 class_name MapFeatures
 extends RefCounted
 ## The features of the map generator (ADR 0055 sections 7 and 12): the two starts, bridges and fords
-## over the river, woods and hamlets, then ore fields (safe and contested, equal by ground distance).
-## They are written into the ground grid (one ASCII symbol of the standard terrain
+## over the river, woods and hamlets, then ore fields (safe and contested, equal by ground
+## distance). They are written into the ground grid (one ASCII symbol of the standard terrain
 ## per cell) through `MapSym`, so both halves stay exact images. Roads are decoration the terrain
 ## set has no symbol for, so none are made.
 

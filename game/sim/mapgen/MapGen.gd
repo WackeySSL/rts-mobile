@@ -111,8 +111,8 @@ static func generate(
 ## features'. It runs on a budget of its own, whatever the attempts spent. Ore is placed after the
 ## woods and hamlets (B11b), so they no longer push a safe field past its distance; when the checks
 ## still fail (a tree or a house walls a cell into ring 1), it is built again bare, with the starts
-## and the ore only, so the generator never returns no map: a stopgap, now rare. `attempts` is how many were made before it
-## (`attempts_max`, or fewer when the budget ran out).
+## and the ore only, so the generator never returns no map: a stopgap, now rare. `attempts` is
+## how many were made before it (`attempts_max`, or fewer when the budget ran out).
 static func _fallback(
 	spec: MapSpec,
 	preset: MapGenPresetDef,
