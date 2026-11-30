@@ -113,12 +113,13 @@ const RUPTURE_LIFT: float = 0.25
 ## a shipped `data/units` file fires has a row, a hitscan one no puff (it lands no IMPACT) (P117d).
 ## The Phase 3 faction weapons take the row of the old weapon of the same kind of shooter, as
 ## `SpriteLift.MUZZLE_PX` does: `breaker_rocket` the rocket's, `redoubt_gun` the turret's and
-## `arcline_gun` the artillery's. The heavy cannon, turret and artillery rows are the defaults
-## those weapons always had, written out.
+## `arcline_gun` the artillery's, `facet_rifle` (ECO2a) the rifle's. The heavy cannon, turret and
+## artillery rows are the defaults those weapons always had, written out.
 @export var flash_px: Dictionary[StringName, float] = {
 	&"tank_cannon": 32.0,
 	&"rocket": 24.0,
 	&"rifle": 16.0,
+	&"facet_rifle": 16.0,
 	&"hoist_crew_gun": 16.0,
 	&"kite_crew_gun": 16.0,
 	&"heavy_cannon": 24.0,
@@ -138,6 +139,7 @@ const RUPTURE_LIFT: float = 0.25
 	&"tank_cannon": 31.0,
 	&"rocket": 13.0,
 	&"rifle": 13.0,
+	&"facet_rifle": 13.0,
 	&"hoist_crew_gun": 13.0,
 	&"kite_crew_gun": 13.0,
 	&"heavy_cannon": 13.0,
