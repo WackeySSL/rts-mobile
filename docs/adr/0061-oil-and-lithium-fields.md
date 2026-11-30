@@ -141,7 +141,7 @@ not hashed, determinism) is unchanged. The accepted text follows below as a supe
     `ore_mixed = 0` and every cell holds that kind (FOSSIL when none is listed).
 - **The data.** `RulesDef.ore_square_cells = 2` in `data/rules.tres`, a `RULE_SCALARS` entry, so in
   `defs_hash`. It is a rule number, not a look number: it decides which cells a side may mine.
-  *The name is the lead's to confirm.*
+  The name is confirmed (the lead, 2026-11-30).
 - **Why squares of 2, not 3** (measured on every fixed map with a throwaway script, P811 pins it):
   - A field is 3 or 4 cells on a side. A 3 x 3 square fills most of a 12-cell field, so it splits
     9/3 or 7/5 (two of kestrel's 12-cell fields 9/3, one 4 x 4 field 6/10, curlew's 4 x 2
@@ -218,8 +218,8 @@ not hashed, determinism) is unchanged. The accepted text follows below as a supe
 
     A seat's home fields are its nearest ones: on `kestrel_flats` oil is nearer by 4 on both
     seats' two home fields (Ironward's own nearer, Facet's farther, whichever seat), on
-    `curlew_crags` on one home field of each seat. *Accepting this residual (at most 0.67 tile per
-    own cell) instead of a one-tile map edit is the lead's and Michael's to confirm* (Alternatives).
+    `curlew_crags` on one home field of each seat. This residual (at most 0.67 tile per
+    own cell) is accepted for now instead of a one-tile map edit (the lead, 2026-11-30; Questions).
 - **A square edge in every field.** Any run of 3 cells along a row or column crosses a square
   edge, so every field with a side of 3 or more has side-by-side cells of both kinds inside it
   (each fixed field has 6 to 10 such pairs). On a 4 x 3 field at an even start column and row the
@@ -338,8 +338,8 @@ not hashed, determinism) is unchanged. The accepted text follows below as a supe
     position, so the presets need no other change and `MapCheck`'s refusal is a guard that a 4 x 3
     rectangle never trips. A preset data test requires `ore_w` or `ore_h` to be a multiple of
     `2 x ore_square_cells` (4); a 3 x 3 or 4 x 2 field could split unevenly or lean. The sizes 48,
-    56 and 64 meet §2's symmetry condition under both symmetries (a data test). Snapping the 4-long
-    side to an odd start tile for `D = 0` is optional (*lead/Michael to confirm*).
+    56 and 64 meet §2's symmetry condition under both symmetries (a data test). The generator snaps the 4-long
+    side to an odd start tile, so `D = 0` (the lead, 2026-11-30).
   - `MapGen.VERSION` 7 → 8 (`game/sim/mapgen/MapGen.gd:10`; 6 is P694c's, #799, and 7 the rock pockets', #807), because the generated maps change. If #807 has not merged when P815 lands, P815 takes the next free version and says so in its PR.
 - **Impact of VERSION 8:**
   - A MapCode or saved spec of an older version is refused with `REFUSE_VERSION`, "made with another
@@ -539,19 +539,20 @@ All of the following were found by a search of the repository:
     field gives `D = 0`: kestrel's 4 fields at (16, 4), (4, 16), (57, 44), (44, 57), curlew's 4 at
     (38, 6), (2, 12), (50, 41), (14, 47), and three of the four tutorial fields. It moves those maps' digests and
     every golden on them, mirror matches included, to remove at most 0.67 tile per own cell. Not
-    taken; *lead/Michael to confirm.*
+    taken for now (the lead, 2026-11-30): P822's income proof decides whether it becomes a row.
   - **A per-map grid offset** (squares anchored at `(1, 1)`): keeps the symmetry, but no single
     offset zeroes every field of curlew (its fields start on odd and even columns). Not taken.
 
 ## Questions for Michael
 All answered on 2026-11-29 (above). The names were screened on 2026-11-29 (web search, no hit; plan, Still open). The look gates remain.
 
-Open with the 2026-11-30 amendment (*lead/Michael to confirm*):
+Decided with the 2026-11-30 amendment (the lead, 2026-11-30):
 1. **The residual distance difference** of at most 4 tiles per 12-cell field (§2's table) is
-   accepted, and no fixed map is edited (Alternatives, the one-tile shift).
-2. **The generator** keeps 4 x 3 fields at any column (`|D| <= 4`), or snaps a field's 4-long
-   side to an odd start tile for `D = 0` (P815, a few lines; a different draw).
+   accepted for now; no fixed map is edited. P822's income proof in Actions measures it; if a
+   cross-match income gap shows, a map edit (Alternatives, the one-tile shift) becomes its own row.
+2. **The generator snaps:** a generated field's 4-long side snaps to an odd start tile, so
+   `D = 0` (P815, under `MapGen.VERSION` 8).
 3. **The rule's name and home:** `ore_square_cells = 2` in `data/rules.tres` (`RULE_SCALARS`,
-   `defs_hash`), not a code constant.
+   `defs_hash`), not a code constant. Confirmed.
 4. **The look:** Michael sees the 2 x 2 squares at P817's gate (a cross and a mirror match at
-   zoom 0.75 and 1).
+   zoom 0.75 and 1), and a proof picture before #810 merges.
