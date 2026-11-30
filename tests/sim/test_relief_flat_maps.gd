@@ -11,7 +11,9 @@ extends GdUnitTestSuite
 ## section after the rows is fed under an index two higher, so `REST` moved; it was taken on this
 ## tree. That P791 moved no run is `ROWS`: the parts of the 30 row sections before it (indexes 2 to
 ## 31, which kept their index) are equal on `origin/main` at c0cb64e8 and on this tree, and the two
-## new columns are all zeros.
+## new columns are all zeros. P843 (exception 33 (a)) gave Basics player 1 a Signal Mast, a new
+## row, so the Basics entries of `REST` and `ROWS` were re-taken on P843's tree (parent 018eae4e
+## plus the mast; before: a0ab4069b9a5dead and ac841b6063e3f5e6); every other entry is unchanged.
 
 const SEED: int = 42
 ## The row sections P791 added: all zeros on these maps.
@@ -26,7 +28,7 @@ const REST: Dictionary[String, String] = {
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "816c77bbd8e99a33",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "9b5e4dc879a9d638",
 	"res://data/scenarios/skirmish_heron_fords.tres": "545f4cfd64ff332b",
-	"res://data/scenarios/tutorial_basics.tres": "a0ab4069b9a5dead",
+	"res://data/scenarios/tutorial_basics.tres": "dad59b5dcc457489",
 }
 ## path -> the same digest of the parts of sections 2 to 31 only (the row columns before P791),
 ## equal on `origin/main` at c0cb64e8 and on P791's tree.
@@ -37,7 +39,7 @@ const ROWS: Dictionary[String, String] = {
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "f1d43a3a58137470",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "89ceaf78a58b1656",
 	"res://data/scenarios/skirmish_heron_fords.tres": "5a668344a0c115ff",
-	"res://data/scenarios/tutorial_basics.tres": "ac841b6063e3f5e6",
+	"res://data/scenarios/tutorial_basics.tres": "692ad504a9b1b61d",
 }
 
 
