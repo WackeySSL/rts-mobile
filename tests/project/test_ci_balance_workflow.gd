@@ -16,6 +16,7 @@ const BALANCE_PATHS: Array[String] = [
 	'      - "game/sim/**"',
 	'      - "native/**"',
 	'      - "!data/audio_*.tres"',
+	'      - "!data/audio/**"',
 	'      - "!data/ads_settings.tres"',
 	'      - "!data/intro_settings.tres"',
 	'      - "!data/help/**"',
