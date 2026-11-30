@@ -20,7 +20,7 @@ const PHASES: Array[int] = [1, 3, 5, 6, 10]
 ## The slots of the flow cache (flow_cache_size).
 const SLOTS: int = 8
 ## The names in each list, 117 in the table (a port adds names here, so a dropped or added name
-## shows in a diff). INTEGRATE's 50 are the names kernel_integrate.cpp gets or sets (P37n) and
+## shows in a diff). INTEGRATE's 51 are the names kernel_integrate.cpp gets or sets (P37n) and
 ## SEPARATION's 20 those of kernel_separation.cpp (P39n; it was 28, with the eight that Separation
 ## does not read: max_rows, map_cols, map_rows, map_w, map_h, move_cost, type_speed and
 ## type_move_class). TARGETING's 35 are the names kernel_targeting.cpp gets or sets (P41n; it was
@@ -34,9 +34,10 @@ const SLOTS: int = 8
 ## TARGETING, which TARGETING reads since P238 and SEPARATION reads (`type_layer_bit`) from P240:
 ## TARGETING's list is 45 since P794 (`exit_left`, ADR 0060 section 5; 44 with
 ## P298's `stance`) and SEPARATION's 22 (T108: `map_symmetry`).
+## INTEGRATE's list is 51 since P793 (`exit_left`, ADR 0060 section 3).
 ## FOG's list is 30 (P573: `blackout_sight_cut` and `offline_until`, ADR 0047 section 2, made
 ## it 27; P682: `raised`, `mask_flies` and `height`, ADR 0055 section 4).
-const LIST_SIZES: Dictionary[int, int] = {1: 26, 3: 45, 5: 22, 6: 50, 10: 30}
+const LIST_SIZES: Dictionary[int, int] = {1: 26, 3: 45, 5: 22, 6: 51, 10: 30}
 ## A status is the table index of the first bad name times FAULT_COUNT, plus its fault.
 const FAULT_PHASE: int = 1
 const FAULT_OWNER: int = 2
@@ -127,7 +128,7 @@ const PHASES_OF: Dictionary[String, Array] = {
 	"WORLD.type_move_class": [3, 6],
 	"WORLD.type_layer_bit": [3, 5],
 	"WORLD.stance": [3],
-	"WORLD.exit_left": [3],
+	"WORLD.exit_left": [3, 6],
 	"WORLD.weapon_targets": [3],
 	"FLOW.requests": [6],
 	"FLOW.last_used": [6],

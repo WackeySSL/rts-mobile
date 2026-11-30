@@ -170,25 +170,25 @@ func test_props_stand_on_their_cells_lifted_on_high_ground_and_count_by_hash() -
 		var low: bool = snap.height[cell] == MapRelief.LOW
 		var lift: float = 0.0 if low else 32.0
 		var centre: Vector2 = IsoProjection.cell_centre_px(at.x, at.y) - Vector2(0.0, lift)
-		var sprites: Array[Sprite2D] = _layer.sprites_of(cell)
+		var sprites: Array[Dictionary] = _layer.pieces_of(cell)
 		if id == &"house":
 			expected += 1
-			var house: Sprite2D = sprites[-1]
+			var house: Dictionary = sprites[-1]
 			assert_that(_key_of(house)).is_equal(PropKit.house_key(_kit, at.x, at.y))
-			assert_that(house.get_parent().position + house.position).is_equal(centre)
-			assert_that(house.offset).is_equal(-Vector2(88.0, 120.0))
+			assert_that(house["row"].position + house["position"]).is_equal(centre)
+			assert_that(house["offset"]).is_equal(-Vector2(88.0, 120.0))
 		elif id == &"scrub":
 			var trees: Array[Vector3i] = PropKit.trees(_kit, at.x, at.y, _open(snap, at))
 			expected += trees.size()
-			var tail: Array[Sprite2D] = sprites.slice(sprites.size() - trees.size())
+			var tail: Array[Dictionary] = sprites.slice(sprites.size() - trees.size())
 			for at_tree: int in trees.size():
 				var tree: Vector3i = trees[at_tree]
-				var sprite: Sprite2D = tail[at_tree]
+				var sprite: Dictionary = tail[at_tree]
 				assert_that(_key_of(sprite)).is_equal(StringName("scrub/tree/%d" % tree.x))
-				assert_vector(sprite.get_parent().position + sprite.position).is_equal_approx(
+				assert_vector(sprite["row"].position + sprite["position"]).is_equal_approx(
 					centre + IsoProjection.ground_to_px(tree.y, tree.z), Vector2(0.01, 0.01)
 				)
-				assert_that(sprite.offset).is_equal(-Vector2(80.0, 88.0))
+				assert_that(sprite["offset"]).is_equal(-Vector2(80.0, 88.0))
 			if low:
 				assert_int(_layer.drawn_at(cell)).is_equal(WallLayer.DRAWN_PROP)
 				assert_int(sprites.size()).is_equal(trees.size())
@@ -202,16 +202,16 @@ func test_props_take_the_three_fog_states_and_stay_out_of_the_raised_mask() -> v
 	var high: int = 5 * 10 + 3  # (3, 5), woods on the plateau.
 	for cell: int in [low, house, high]:
 		assert_int(_layer.state_of(cell)).is_equal(WallLayer.State.HIDDEN)
-		for sprite: Sprite2D in _layer.sprites_of(cell):
-			assert_bool(sprite.visible).is_false()
+		for sprite: Dictionary in _layer.pieces_of(cell):
+			assert_bool(sprite["visible"]).is_false()
 	var cells: Array[Vector2i] = [Vector2i(1, 1), Vector2i(7, 1), Vector2i(3, 5)]
 	FogRig.flip(_runner.snapshot, 1, cells, true)
 	_runner.ticked.emit(_runner.snapshot.tick)
 	for cell: int in [low, house, high]:
 		assert_int(_layer.state_of(cell)).is_equal(WallLayer.State.LIT)
-		for sprite: Sprite2D in _layer.sprites_of(cell):
-			assert_bool(sprite.visible).is_true()
-			assert_that(sprite.region_rect).is_equal(
+		for sprite: Dictionary in _layer.pieces_of(cell):
+			assert_bool(sprite["visible"]).is_true()
+			assert_that(sprite["region_rect"]).is_equal(
 				Rect2(_sort.atlas.wall_region(_key_of(sprite), false))
 			)
 	assert_int(_layer.cover_byte(low)).is_equal(0)  # A7: a prop hides no unit.
@@ -223,9 +223,9 @@ func test_props_take_the_three_fog_states_and_stay_out_of_the_raised_mask() -> v
 	var written: int = 0
 	for cell: int in [low, house, high]:
 		assert_int(_layer.state_of(cell)).is_equal(WallLayer.State.DIM)
-		written += _layer.sprites_of(cell).size()
-		for sprite: Sprite2D in _layer.sprites_of(cell):
-			assert_that(sprite.region_rect).is_equal(
+		written += _layer.pieces_of(cell).size()
+		for sprite: Dictionary in _layer.pieces_of(cell):
+			assert_that(sprite["region_rect"]).is_equal(
 				Rect2(_sort.atlas.wall_region(_key_of(sprite), true))
 			)
 	assert_int(_layer.write_count() - before).is_equal(written)  # One write per sprite.
@@ -236,7 +236,7 @@ func test_props_add_no_raised_neighbour_so_no_face_turns_toward_a_wood() -> void
 	# (1, 3) is low ground in front of the low woods: nothing is drawn there and no prop is solid.
 	assert_int(_layer.drawn_at(3 * 10 + 1)).is_equal(0)
 	for cell: int in 40:
-		for sprite: Sprite2D in _layer.sprites_of(cell):
+		for sprite: Dictionary in _layer.pieces_of(cell):
 			assert_str(String(_key_of(sprite))).not_contains("wall_")
 
 
@@ -411,10 +411,10 @@ func _pier(mask: String) -> StringName:
 
 
 ## The kit key of the piece a sprite shows, from its region on the lit or dim band.
-func _key_of(sprite: Sprite2D) -> StringName:
+func _key_of(sprite: Dictionary) -> StringName:
 	for key: StringName in _kit.pieces:
 		for dim: bool in [false, true]:
-			if Rect2(_sort.atlas.wall_region(key, dim)) == sprite.region_rect:
+			if Rect2(_sort.atlas.wall_region(key, dim)) == sprite["region_rect"]:
 				return key
 	return &""
 
