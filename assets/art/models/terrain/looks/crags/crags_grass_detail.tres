@@ -7,7 +7,7 @@
 [sub_resource type="Resource" id="m_ground"]
 script = ExtResource("1_mat")
 id = &"ground"
-base = Color(0.54, 0.62, 0.45, 1)
+base = Color(0.44, 0.53, 0.36, 1)
 roughness = 0.92
 kind = 6
 patch = Color(0.88, 0.93, 0.88, 1)
@@ -15,21 +15,21 @@ patch = Color(0.88, 0.93, 0.88, 1)
 [sub_resource type="Resource" id="m_g_dark"]
 script = ExtResource("1_mat")
 id = &"g_dark"
-base = Color(0.5076, 0.5829, 0.423, 1)
+base = Color(0.4136, 0.4982, 0.3384, 1)
 roughness = 0.9
 kind = 6
 
 [sub_resource type="Resource" id="m_g_light"]
 script = ExtResource("1_mat")
 id = &"g_light"
-base = Color(0.5724, 0.6572, 0.477, 1)
+base = Color(0.4664, 0.5618, 0.3816, 1)
 roughness = 0.9
 kind = 6
 
 [sub_resource type="Resource" id="m_g_shade"]
 script = ExtResource("1_mat")
 id = &"g_shade"
-base = Color(0.486, 0.558, 0.405, 1)
+base = Color(0.396, 0.477, 0.324, 1)
 roughness = 0.9
 kind = 6
 
@@ -43,21 +43,21 @@ kind = 6
 [sub_resource type="Resource" id="m_g_cast0"]
 script = ExtResource("1_mat")
 id = &"g_cast0"
-base = Color(0.4968, 0.5704, 0.414, 1)
+base = Color(0.4048, 0.4876, 0.3312, 1)
 roughness = 0.9
 kind = 6
 
 [sub_resource type="Resource" id="m_g_cast1"]
 script = ExtResource("1_mat")
 id = &"g_cast1"
-base = Color(0.4428, 0.5084, 0.369, 1)
+base = Color(0.3608, 0.4346, 0.2952, 1)
 roughness = 0.9
 kind = 6
 
 [sub_resource type="Resource" id="m_g_cast2"]
 script = ExtResource("1_mat")
 id = &"g_cast2"
-base = Color(0.3888, 0.4464, 0.324, 1)
+base = Color(0.3168, 0.3816, 0.2592, 1)
 roughness = 0.9
 kind = 6
 

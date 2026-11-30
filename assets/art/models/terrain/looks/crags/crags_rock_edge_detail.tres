@@ -14,7 +14,7 @@ kind = 6
 [sub_resource type="Resource" id="m_e_grass"]
 script = ExtResource("1_mat")
 id = &"e_grass"
-base = Color(0.54, 0.62, 0.45, 1)
+base = Color(0.44, 0.53, 0.36, 1)
 roughness = 0.92
 kind = 6
 patch = Color(0.88, 0.93, 0.88, 1)

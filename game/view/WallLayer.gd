@@ -55,6 +55,7 @@ var _version: int = -1
 var _cols: int = 0
 var _symmetry: int = 0  ## The map's symmetry, for a ridge look's mirror-safe piece choice.
 var _walls_base: bool = false  ## The scene's own `walls_enabled`, before a ridge look turns it on.
+var _ridge: PackedByteArray = PackedByteArray()  ## A ridge look's levels (`WallKit.ridge_levels`).
 var _raised: PackedByteArray = PackedByteArray()  ## A byte per cell, 1 for a rock wall.
 ## A byte per cell, what is drawn there (`DRAWN_ROCK`, `DRAWN_HIGH`, `DRAWN_CLIFF`); empty for none.
 var _drawn: PackedByteArray = PackedByteArray()
@@ -128,19 +129,20 @@ func _process(_delta: float) -> void:
 ## keys (`WallKit.relief_keys` of `relief_kit_for`) follow, each at its own size: pieces vary.
 func load_pieces(look: StringName) -> Dictionary[StringName, Image]:
 	var pieces: Dictionary[StringName, Image] = {}
-	if not _raises(look):
-		return pieces  # The flag off and no ridge look: rock stays flat, as before.
+	if runner != null and not _raises(look):
+		return pieces  # In a match, the flag off and no ridge look: rock stays flat, as before.
 	var def: TerrainKitDef = kit_for(look)
 	for key: StringName in WallKit.all_keys(def):
 		var image: Image = _image_of(def, key)
 		if image == null or Vector2i(image.get_size()) != TerrainKitDef.WALL_CANVAS:
 			return {}
 		pieces[key] = image
-	var relief: TerrainKitDef = relief_kit_for(look)
-	for key: StringName in WallKit.relief_keys(relief):
-		var image: Image = _image_of(relief, key)
-		if image != null:
-			pieces[key] = image
+	if _map_has_relief():  # A map without relief needs no ramp or crest (the band's room, P656c2b).
+		var relief: TerrainKitDef = relief_kit_for(look)
+		for key: StringName in WallKit.relief_keys(relief):
+			var image: Image = _image_of(relief, key)
+			if image != null:
+				pieces[key] = image
 	var props: TerrainKitDef = prop_kit_for(look)
 	for key: StringName in PropKit.sorted_keys(props):
 		var image: Image = _image_of(props, key)
@@ -186,6 +188,15 @@ func kit_for(look: StringName) -> TerrainKitDef:
 ## (`TerrainKitDef.raised_walls`, P656c2b).
 func _raises(look: StringName) -> bool:
 	return _walls_base or kit_for(look).raised_walls
+
+
+## Whether the match's map has relief (`MapDef.relief`); true without a runner (tests and tools
+## load every piece, as before).
+func _map_has_relief() -> bool:
+	var scenario: ScenarioDef = runner.scenario if runner != null else null
+	if scenario == null or scenario.map == null:
+		return true
+	return scenario.map.relief
 
 
 func _look_of_runner() -> StringName:
@@ -321,6 +332,9 @@ func _sync(snap: MatchSnapshot) -> void:
 	_terrain = snap.terrain
 	_ids = snap.terrain_ids
 	_solid = _solid_bytes(drawn, levels)
+	_ridge = PackedByteArray()
+	if _kit != null and _kit.raised_walls and _cols > 0:
+		_ridge = WallKit.ridge_levels(_solid, _cols, _solid.size() / _cols, _symmetry)
 	_covers = covers
 	_height = snap.height
 	_ramps = ramps
@@ -534,8 +548,9 @@ func _ridge_hash(cell: int) -> int:
 func _cell_keys(cell: int, col: int, row: int) -> Array[StringName]:
 	var kind: int = _drawn[cell]
 	if kind == DRAWN_ROCK:
-		var ridge: int = _ridge_hash(cell)
-		return WallKit.pieces(_solid, _cols, col, row, _kit, WallKit.TERRAIN, ridge)
+		if not _ridge.is_empty():
+			return WallKit.ridge_pieces(_ridge, _cols, col, row, _kit, _ridge_hash(cell))
+		return WallKit.pieces(_solid, _cols, col, row, _kit)
 	if kind == DRAWN_RAMP:
 		var index: int = _ramp_index[cell]
 		_fallbacks += int(RampKit.is_fallback(_relief_kit, _ramps, index, col, row))

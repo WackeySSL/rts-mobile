@@ -121,12 +121,20 @@ static func save_piece(piece: Image, path: String) -> bool:
 	return save_frame(piece, path, "bake_kit")
 
 
+## The canvas of prop `art_id`: its own entry, else that of the name after a look's prefix (a look's
+## own trees, `crags_tree`, P656c2b, take the trees' canvas).
+static func prop_canvas(art_id: StringName) -> Vector2i:
+	if PROP_CANVAS.has(art_id):
+		return PROP_CANVAS[art_id]
+	return PROP_CANVAS[StringName(String(art_id).get_slice("_", String(art_id).count("_")))]
+
+
 ## The wall canvas, or the ground one: the diamond at the foot with `GROUND_HEADROOM` rows above it.
 ## The canvas's point (ax, ay) is the model's origin.
 func _render(node: Node3D, wall: bool = false, prop: StringName = &"") -> Image:
 	_rig.set_node(node)
 	if prop != &"":
-		var size: Vector2i = PROP_CANVAS[prop]
+		var size: Vector2i = prop_canvas(prop)
 		return await _rig.render(size.x, size.y, size.x / 2, size.y - PROP_FOOT, _scale())
 	if wall:
 		var o: Vector2i = KitDef.WALL_ORIGIN
