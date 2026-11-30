@@ -392,8 +392,17 @@ static func _add_flag_row(row: Control) -> void:
 
 
 ## The hull frame of building `art_id` of `faction` in the triad of player `triad`, its key triad
-## replaced as the match-start bake does it, at the scale of zoom 1.
+## replaced as the match-start bake does it, at the scale of zoom 1. A pre-rendered hull (ADR 0053)
+## is recoloured to the triad's mid through the twin and resized with Lanczos, as the atlas does.
 static func building_texture(faction: StringName, art_id: StringName, triad: int) -> ImageTexture:
+	var png: String = IsoSheetDef.frame_path(faction, &"bld", art_id, &"hull", -1, -1, "png")
+	if FileAccess.file_exists(png):
+		var frame: Image = TeamRecolour.recolour(
+			IsoAtlas.read_png(png), Color(WorldSort.TRIADS[triad][1])
+		)
+		var size: Vector2i = Vector2i((Vector2(frame.get_size()) * BUILDING_SCALE).round())
+		frame.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
+		return ImageTexture.create_from_image(frame)
 	var path: String = IsoSheetDef.frame_path(faction, &"bld", art_id, &"hull", -1)
 	var art: IsoPlayerArt = IsoPlayerArt.make(
 		faction,
