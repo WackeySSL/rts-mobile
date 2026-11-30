@@ -114,6 +114,7 @@ and never changed; when a row is deleted, add its id to `RETIRED` in
 |---|---|---|---|
 | terrain-basics | Look at the ground | Every tile is a diamond of grass, sand, scrub, rock, water or dark oil-stained earth, drawn in four slightly different arrangements (an odd boulder on one tile in eight) so that a stretch of one kind does not look stamped; where two kinds meet the one blends into the other, and water has a shore; rock is flat ground-level art for now; outside the map's edge the screen is dark grey | |
 | terrain-blocked | Send units across rock, water or scrub | Rock and water block all units, and scrub (the patterned ground) blocks vehicles but not infantry, which walks across it; a unit that cannot cross drives around to the point you tapped | yes |
+| terrain-roads | Look at a road | On Heron Fords paved roads with a yellow centre line wind across the grass and sand and through the fords. A road is only its look: units go no faster on it than beside it, and it blocks nothing | |
 
 ## Economy
 | Id | Action | Result | Teach |

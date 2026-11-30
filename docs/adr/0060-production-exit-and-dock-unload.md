@@ -285,6 +285,12 @@ should also be an animation that makes it more realistic."
 - **Low power or a blackout:** production already waits, and a unit already leaving finishes.
 - **Fog:** a leaving unit sees and is seen from its position, as any row.
 
+Note (2026-11-30, P851, ADR 0063 §4 and §6; the text above stays as accepted): "No new building
+may close it" covers a deploy footprint too. An HQ vehicle's set-up is refused (OCCUPIED) over any
+building's turned exit or dock tile, any owner, because the deploy form runs inside
+`Placement.reason`; `Placement.known_reason` tests the exit and dock tiles of the buildings the
+player knows. Rows P853 and P854.
+
 ### 6. What the view does
 - **The rig is drawn at the unit's real, interpolated position.** No slide and no offset; pick,
   ring and bars are as for any unit.
