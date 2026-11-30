@@ -1,4 +1,4 @@
-# ADR 0062: The HQ vehicle and extra Headquarters
+# ADR 0063: The HQ vehicle and extra Headquarters
 
 **In short, for Michael:** each side gets one new vehicle, built at the vehicle factory once you
 have the radar. You select it, tap DEPLOY, and drag a ghost of the Headquarters to a free spot (the
@@ -9,20 +9,20 @@ coming if the first one falls. While you own a living HQ vehicle you have not lo
 one vehicle at a time and no cap on Headquarters. The names, the look, the limit and the victory
 rule are your choices (questions at the end); nothing is built before your answers.
 
-Status: **proposed, 2026-11-30.** Written by the architect in row P830 on branch
+Status: **proposed, 2026-11-30.** Written by the architect in row P850 on branch
 `claude/plan-hq-vehicle` (base `main` at d44c07ca). Plan: `docs/plans/2026-11-30-hq-vehicle.md`
-(rows P830-P848).
+(rows P850-P868).
 
 **Number.** 0058 (splash intro, `claude/s17-intro-video-plan`), 0060 and 0061 (factory exit and
-fields, `claude/exit-unload-plan`) are taken on other branches; 0062 is the next free number on
-every remote branch.
+fields, `claude/exit-unload-plan`) and 0062 (radar and satellite, V2a) are taken on other branches;
+the lead assigned this ADR 0063, rows P850-P868 and exception 34 (2026-11-30).
 
 **Michael's decision** (2026-11-30, relayed by the lead): "A vehicle that builds a new
 Headquarters elsewhere. It is built at the vehicle factory, drives out, and deploys into an extra
 HQ: Ironward's Rigworks or Facet's Grid Hub, 3x3. More than one HQ is allowed, and each new one
 extends the build reach."
 
-**Supersedes in part** (dated notes placed on acceptance, P831; no accepted line is rewritten):
+**Supersedes in part** (dated notes placed on acceptance, P851; no accepted line is rewritten):
 - **ADR 0023 §8**, the row "A mobile base that unfolds into an HQ: dropped (C&C's MCV)"; **§13**,
   the rows "Forge, Forge Rig", "Nexus, Nexus Carrier" (their "no mobile base" decision only; the
   names stay rejected) and "Mobile base unfolding into the HQ"; and **decisions row 15**'s "no
@@ -68,7 +68,7 @@ Facts on `main` at d44c07ca unless a branch is named.
   4).
 - **Formats and exceptions.** `STATE_FORMAT` 8 on `main` (`World.gd:80`), `KNOWN_FORMATS` 1-8
   (`native/sim_kernels/sanitizer/dump.h:33`). ADR 0056's P701 takes 9; ADR 0060's P791 the next.
-  Exception 30 is the last on `main`; 31 and 32 are the exit plan's; **33 is claimed here**. Event
+  Exception 30 is the last on `main`; 31 and 32 are the exit plan's; 33 is the radar plan's; **34 is claimed here**. Event
   kinds 1-8 on `main`, 9 (`ITEM`) is ADR 0056's. No new `World.Stat` (it moves `STAT_COUNT` in the
   kernels' `world_access.h`).
 - **Types and hashes.** Types come from the spawns, the scenario roster, then each listed faction's
@@ -300,19 +300,19 @@ Avoided on purpose: MCV, Construction Yard, Outpost (Dune II, KKND), Surveyor, E
 Explorer (C&C 3's outpost vehicles), Crawler (C&C 4), Prospector, Sputnik and Nanocore (Red Alert
 3), Dozer and Worker (Generals), Constructor, Builder, Nomad, Caravan, Forge Rig and Nexus Carrier
 (ADR 0023 §13), Roughneck (Starship Troopers, ADR 0032 §6). All six fit the locked card's one-line
-sash (ADR 0032; P839 runs `test_display_name_fit.gd`). Display names are in `defs_hash`, so the
+sash (ADR 0032; P859 runs `test_display_name_fit.gd`). Display names are in `defs_hash`, so the
 names are picked before the data row merges. The lead adds the chosen two to the Phase 7 trademark
 list.
 
 ### 11. AI
-- **Cope (this plan, all levels, P846):** the enemy's extra HQs are already targets (`AiIntel`
+- **Cope (this plan, all levels, P866):** the enemy's extra HQs are already targets (`AiIntel`
   offers every seen or remembered producer). New: a seen enemy HQ vehicle is offered as a target
   too, first when no enemy producer is known. `AiSearch` (P250c's close-out search) walks only
   sectors the AI has never explored; with the enemy alive and nothing known it now goes first to
   the point where an enemy HQ vehicle was last seen (`AiMemory`, an id and a tile, ints), then
   sweeps the enemy half's sectors again, explored ones too, in its mirrored order. Victory needs
   nothing else: the AI wins by the same `Outcome` rule.
-- **Rebuild (this plan, Normal and Hard, P847; question 6 A):** with no Headquarters left but a
+- **Rebuild (this plan, Normal and Hard, P867; question 6 A):** with no Headquarters left but a
   vehicle factory and the radar, the AI queues one vehicle and deploys it at its old base anchor or
   the first spiral slot `known_reason` accepts. Without it the comeback would belong to the human
   only.
@@ -326,16 +326,16 @@ list.
   edit: the native checklist and clang-format apply). `carry_mode` and `ready_tick` are reused.
 - **Commands and replays:** type 21, the generic encoding; `Replay.FORMAT` stays 4. A replay or
   resume file of an earlier build is refused by its `defs_hash`, as for every data change.
-- **defs_hash:** three type tables and, in P839, two types with their display names.
+- **defs_hash:** three type tables and, in P859, two types with their display names.
 - **Events** 10 and 11 are runtime (`events` is not hashed); removal mark -6 and DIED flag 6.
-- **Goldens:** P832 (the column) re-pins exception 10's list (`golden_hex` in
+- **Goldens:** P852 (the column) re-pins exception 10's list (`golden_hex` in
   `data/dev/perf_gate.tres`, `TICK_0_SEED_1`, the `STATE_FORMAT` pins, `KNOWN_FORMATS`) and, under
-  **exception 33**, every other state-hash pin (`bases_golden_hex`, `air_golden_hex`, the guide's
-  `GOLDEN_HASH`/`GOLDEN_TICKS`, the smoke-run pins, the replay and resume fixtures). P839 (the
-  types in the rosters) re-pins under exception 33 every pin of a scenario that loads
-  `data/factions/*.tres`; the frozen arenas do not move (if one does, the row stops and asks). P847
-  (AI rebuild) re-pins AI-vs-AI trajectories under exception 33 and re-baselines in Actions. The
-  rows P833-P836 move no golden (no scenario has the type yet).
+  **exception 34**, every other state-hash pin (`bases_golden_hex`, `air_golden_hex`, the guide's
+  `GOLDEN_HASH`/`GOLDEN_TICKS`, the smoke-run pins, the replay and resume fixtures). P859 (the
+  types in the rosters) re-pins under exception 34 every pin of a scenario that loads
+  `data/factions/*.tres`; the frozen arenas do not move (if one does, the row stops and asks). P867
+  (AI rebuild) re-pins AI-vs-AI trajectories under exception 34 and re-baselines in Actions. The
+  rows P853-P856 move no golden (no scenario has the type yet).
 
 ### 13. Determinism and budget
 - 15 Hz, integers only (milli-tiles, ticks, hp); no randomness (the AI's own draws stay in its
@@ -352,8 +352,8 @@ list.
 
 ## Consequences
 - Matches gain a comeback and an expansion move; a match can last longer when a base falls, and
-  the balance run's match length (Michael's 12-15 minutes AI-vs-AI band) is re-checked (P848).
-- Every golden moves twice (P832 layout, P839 types) and AI trajectories once more (P847), each
+  the balance run's match length (Michael's 12-15 minutes AI-vs-AI band) is re-checked (P868).
+- Every golden moves twice (P852 layout, P859 types) and AI trajectories once more (P867), each
   listed in its PR.
 - The sim gains one module (`Deploy.gd`), one column, one Command, two events and a mark; no kernel.
 - The `svg-art-style` ban and three ADR 0023 rows are superseded; the look rules of §9 replace them.
