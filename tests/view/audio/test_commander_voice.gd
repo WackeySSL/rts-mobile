@@ -253,6 +253,25 @@ func test_the_cards_cues_and_strike_button_offer_their_events() -> void:
 	assert_int(_voice.lines_played).is_equal(3)
 
 
+## The watch's counts become offers per tick (row CV4): an upgrade bit that turns on between two
+## ticks of the match is research done; the same tick read again offers nothing.
+func test_the_watch_offers_what_a_tick_holds() -> void:
+	var snap: MatchSnapshot = _snapshot()
+	snap.upgrades = PackedInt32Array([0, 0, 0])
+	snap.tick = 10
+	_voice.snapshot = snap
+	_voice._on_ticked(10)
+	_step()
+	assert_int(_voice.lines_played).is_equal(0)
+	snap.upgrades = PackedInt32Array([0, 1, 0])
+	snap.tick = 11
+	_voice._on_ticked(11)
+	_voice._on_ticked(11)
+	_step()
+	assert_int(_voice.lines_played).is_equal(1)
+	assert_object(_commander_player().stream).is_same(_streams[E.RESEARCH_DONE])
+
+
 func test_a_side_without_lines_plays_nothing() -> void:
 	_units.free()
 	_voice.free()
