@@ -41,34 +41,91 @@ func _percentile(image: Image, at: float) -> float:
 	return values[int(float(values.size() - 1) * at)]
 
 
-## The back-edge crest reads as an edge (P688d): a light lip on the plateau's edge (texels lighter
-## than the top) and two dark cast-shadow bands just beyond it on the lower ground (texels much
-## darker than the top), both in the terrain's own hue; the shadow bands are darker than the old
-## 0.80 outline.
-func test_a_crest_rim_has_a_light_lip_and_a_dark_shadow_band() -> void:
+## The back-edge crest reads as a cliff edge (P688d round 2): a light lip on the plateau's edge
+## (texels lighter than the top), a dark drop line right beyond it (opaque, much darker than the
+## top) and a soft cast shadow on the lower ground that FADES OUT: darkest next to the edge, then
+## falling smoothly, at least 6 texels wide, never a hard band.
+func test_a_crest_rim_has_a_light_lip_a_drop_line_and_a_soft_fading_shadow() -> void:
 	for terrain: StringName in TOPS:
 		var top: Color = _tone(_image(terrain, &"wall_top", "0"), 40.0)
 		for mask: String in ["n", "ne", "nw"]:
 			var rim: Image = _image(terrain, &"wall_rim", mask)
 			var lip: int = 0
-			var dark: int = 0
+			var drop: int = 0
 			for y: int in rim.get_height():
 				for x: int in rim.get_width():
 					var c: Color = rim.get_pixel(x, y)
-					if c.a < 0.99:
-						continue
-					lip += int(c.v > top.v + 0.05)
-					dark += int(c.v < top.v - 0.20)
+					lip += int(c.a > 0.99 and c.v > top.v + 0.05)
+					drop += int(c.a > 0.8 and c.v < top.v - 0.25)
 			(
 				assert_int(lip)
-				. override_failure_message("%s rim %s: %d lip texels" % [terrain, mask, lip])
+				. override_failure_message("%s %s lip %d" % [terrain, mask, lip])
 				. is_greater(150 if mask == "n" else 70)
 			)
 			(
-				assert_int(dark)
-				. override_failure_message("%s rim %s: %d shadow texels" % [terrain, mask, dark])
-				. is_greater(150 if mask == "n" else 70)
+				assert_int(drop)
+				. override_failure_message("%s %s drop %d" % [terrain, mask, drop])
+				. is_greater(100 if mask == "n" else 50)
 			)
+			for east: bool in [true, false] if mask == "n" else [mask == "ne"]:
+				_assert_fading_shadow(rim, east, "%s %s" % [terrain, mask])
+
+
+## The alpha of a column above the edge, from the drop line out: strong first, then falling
+## (never rising by more than 3 %), reaching nothing at least 6 texels out.
+func _assert_fading_shadow(rim: Image, east: bool, label: String) -> void:
+	var x: int = 96 if east else 32
+	var u: float = (float(x) + 0.5 - 64.0) / 64.0
+	var edge: int = int(48.0 + 32.0 * ((u - 1.0) if east else (-1.0 - u)))
+	var alphas: Array[float] = []
+	for y: int in range(edge - 2, 0, -1):
+		var a: float = rim.get_pixel(x, y).a
+		if a <= 0.0:
+			break
+		alphas.append(a)
+	(
+		assert_int(alphas.size())
+		. override_failure_message("%s: shadow %s" % [label, alphas])
+		. is_greater(5)
+	)
+	assert_float(alphas[0]).is_greater(0.3)
+	assert_float(alphas[-1]).is_less(0.12)
+	for i: int in range(1, alphas.size()):
+		assert_float(alphas[i]).override_failure_message("%s: shadow %s" % [label, alphas]).is_less(
+			alphas[i - 1] + 0.03
+		)
+
+
+## Neighbouring crest cells join with no break (round 1 showed a dashed line: the bands' sheared
+## ends were cut at the canvas side). The `ne` piece's last column and the next cell's first
+## column (a cell to the se is 64 texels over and 32 down) carry the same alpha within 0.25, and
+## the same for the `nw` piece against the cell to the sw.
+func test_neighbouring_crest_cells_join_without_a_break() -> void:
+	for terrain: StringName in TOPS:
+		var ne: Image = _image(terrain, &"wall_rim", "ne")
+		var nw: Image = _image(terrain, &"wall_rim", "nw")
+		var checked: int = 0
+		for y: int in range(32, 45):
+			var here: float = ne.get_pixel(127, y).a
+			var next: float = ne.get_pixel(64, y - 32).a
+			(
+				assert_float(absf(here - next))
+				. override_failure_message(
+					"%s ne joint row %d: %.2f against %.2f" % [terrain, y, here, next]
+				)
+				. is_less(0.25)
+			)
+			var west: float = nw.get_pixel(0, y).a
+			var next_west: float = nw.get_pixel(63, y - 32).a
+			(
+				assert_float(absf(west - next_west))
+				. override_failure_message(
+					"%s nw joint row %d: %.2f against %.2f" % [terrain, y, west, next_west]
+				)
+				. is_less(0.25)
+			)
+			checked += int(here > 0.02 or west > 0.02)
+		assert_int(checked).is_greater(8)
 
 
 ## The ramps that climb towards the camera (se, sw, the back corner s) are seen across the fall line

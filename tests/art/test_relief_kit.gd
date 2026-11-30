@@ -112,7 +112,7 @@ func test_the_canvas_and_origin_of_every_kind_follow_the_contract() -> void:
 			var rim: Image = _image(terrain, &"wall_rim", mask)
 			assert_vector(Vector2(rim.get_size())).is_equal(Vector2(Contract.CREST_SIZE))
 			var o: int = Contract.origin_of(terrain, &"wall_rim", mask).y
-			assert_int(o).is_equal(104)  # top-aligned: the cut leaves the origin where it was
+			assert_int(o).is_equal(112)  # top-aligned: the wall's origin and the 8 rows of head
 			if mask != "inner_n":  # the trims run out to the side vertices
 				var side: int = 126 if mask == "ne" else 0
 				var at: int = _lowest_in_columns(rim, side, side + 1)
@@ -169,8 +169,8 @@ func test_a_crest_rim_is_cut_under_the_top_and_keeps_the_walls_origin() -> void:
 	for terrain: StringName in Contract.TOPS:
 		for mask: String in RIM:
 			var box: Rect2i = _image(terrain, &"wall_rim", mask).get_used_rect()
-			assert_int(box.end.y).is_between(12, 44)  # content stays above the cut at 48
-			assert_int(box.position.y).is_less_equal(8)  # rises over the top's apex (64, 8)
+			assert_int(box.end.y).is_between(20, 52)  # content stays above the cut at 48 + 8 of head
+			assert_int(box.position.y).is_less_equal(16)  # rises over the top's apex (64, 16)
 		var n: Rect2i = _image(terrain, &"wall_rim", "n").get_used_rect()
 		assert_int(n.size.x).is_greater_equal(120)  # both back edges, to the side corners
 
@@ -278,9 +278,9 @@ func test_the_relief_band_packs_in_at_most_640_rows() -> void:
 	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces)
 	var rows: int = IsoAtlas.band_rows(band)
 	# `wall_band` packs tallest first (P686, ADR 0055 amendment R5) and the band's skyline (B9)
-	# fills the room under the shorter pieces: lit only (P742), 264 rows with the 12 corner pieces.
+	# fills the room under the shorter pieces: lit only (P742), 270 rows with the 16 corner pieces.
 	assert_int(rows).is_between(1, BAND_ROWS_MAX)
-	assert_int(rows).is_equal(264)
+	assert_int(rows).is_equal(270)
 
 
 ## The mean colour of the opaque texels inside the diamond of `image` (a ground piece, or a wall
@@ -320,18 +320,16 @@ func test_a_crest_top_has_the_tone_of_its_flat_base() -> void:
 			assert_float(top.v).is_equal_approx(flat.v, 0.02)
 
 
-func test_a_crest_rim_is_a_darker_outline_of_its_top() -> void:
+func test_a_crest_rim_has_a_darker_underside_than_its_top() -> void:
 	for terrain: StringName in Contract.TOPS:
 		var top: float = _tone(_image(terrain, &"wall_top", "0"), 40.0).v
 		var rim: Image = _image(terrain, &"wall_rim", "n")
-		var total: float = 0.0
-		var count: int = 0
+		var darkest: float = 1.0
 		for y: int in rim.get_height():
 			for x: int in rim.get_width():
-				if rim.get_pixel(x, y).a > 0.99:
-					total += rim.get_pixel(x, y).v
-					count += 1
-		assert_float(total / maxi(count, 1)).is_less(top - 0.05)
+				if rim.get_pixel(x, y).a > 0.8:
+					darkest = minf(darkest, rim.get_pixel(x, y).v)
+		assert_float(darkest).is_less(top - 0.25)
 
 
 ## The track reads as a way up: it lightens from the foot to the top, along every direction. It has

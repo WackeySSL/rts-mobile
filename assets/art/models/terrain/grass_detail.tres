@@ -1063,215 +1063,110 @@ kind = 6
 [sub_resource type="Resource" id="c1"]
 script = ExtResource("2_part")
 part = &"wall_crest_ne"
-shape = &"trim"
-material = &"crest_sh2_ne"
-a = Vector3(-0.5, -0.5, 0.8165)
-b = Vector3(0.5, -0.5, 0.8165)
-size = Vector3(0.8, 0, 0.13)
-radius = 0.8
-radius2 = 515158
+shape = &"quad"
+material = &"crest_lip"
+a = Vector3(0.0, -0.46, 0.8205)
+size = Vector3(1.0, 0.08, 0)
 
 [sub_resource type="Resource" id="c2"]
 script = ExtResource("2_part")
 part = &"wall_crest_ne"
-shape = &"trim"
-material = &"crest_sh1_ne"
-a = Vector3(-0.5, -0.5, 0.8185)
-b = Vector3(0.5, -0.5, 0.8185)
-size = Vector3(0.6, 0, 0.1)
-radius = 0.6
-radius2 = 515151
+shape = &"quad"
+material = &"crest_lip_hi"
+a = Vector3(0.0, -0.4825, 0.8225)
+size = Vector3(1.0, 0.035, 0)
 
 [sub_resource type="Resource" id="c3"]
 script = ExtResource("2_part")
-part = &"wall_crest_ne"
+part = &"wall_crest_nw"
 shape = &"quad"
 material = &"crest_lip"
-a = Vector3(0.0, -0.4625, 0.8205)
-size = Vector3(1.0, 0.075, 0)
+a = Vector3(-0.46, 0.0, 0.8205)
+size = Vector3(0.08, 1.0, 0)
 
 [sub_resource type="Resource" id="c4"]
 script = ExtResource("2_part")
 part = &"wall_crest_nw"
-shape = &"trim"
-material = &"crest_sh2_nw"
-a = Vector3(-0.5, -0.5, 0.8165)
-b = Vector3(-0.5, 0.5, 0.8165)
-size = Vector3(0.8, 0, 0.13)
-radius = 0.8
-radius2 = 616168
+shape = &"quad"
+material = &"crest_lip_hi"
+a = Vector3(-0.4825, 0.0, 0.8225)
+size = Vector3(0.035, 1.0, 0)
 
 [sub_resource type="Resource" id="c5"]
 script = ExtResource("2_part")
-part = &"wall_crest_nw"
-shape = &"trim"
-material = &"crest_sh1_nw"
-a = Vector3(-0.5, -0.5, 0.8185)
-b = Vector3(-0.5, 0.5, 0.8185)
-size = Vector3(0.6, 0, 0.1)
-radius = 0.6
-radius2 = 616161
+part = &"wall_crest_n"
+shape = &"quad"
+material = &"crest_lip"
+a = Vector3(0.0, -0.46, 0.8205)
+size = Vector3(1.0, 0.08, 0)
 
 [sub_resource type="Resource" id="c6"]
 script = ExtResource("2_part")
-part = &"wall_crest_nw"
+part = &"wall_crest_n"
 shape = &"quad"
-material = &"crest_lip"
-a = Vector3(-0.4625, 0.0, 0.8205)
-size = Vector3(0.075, 1.0, 0)
+material = &"crest_lip_hi"
+a = Vector3(0.0, -0.4825, 0.8225)
+size = Vector3(1.0, 0.035, 0)
 
 [sub_resource type="Resource" id="c7"]
 script = ExtResource("2_part")
 part = &"wall_crest_n"
-shape = &"trim"
-material = &"crest_sh2_ne"
-a = Vector3(-0.5, -0.5, 0.8165)
-b = Vector3(0.5, -0.5, 0.8165)
-size = Vector3(0.8, 0, 0.13)
-radius = 0.8
-radius2 = 515158
+shape = &"quad"
+material = &"crest_lip"
+a = Vector3(-0.46, 0.0, 0.8205)
+size = Vector3(0.08, 1.0, 0)
 
 [sub_resource type="Resource" id="c8"]
 script = ExtResource("2_part")
 part = &"wall_crest_n"
-shape = &"trim"
-material = &"crest_sh1_ne"
-a = Vector3(-0.5, -0.5, 0.8185)
-b = Vector3(0.5, -0.5, 0.8185)
-size = Vector3(0.6, 0, 0.1)
-radius = 0.6
-radius2 = 515151
+shape = &"quad"
+material = &"crest_lip_hi"
+a = Vector3(-0.4825, 0.0, 0.8225)
+size = Vector3(0.035, 1.0, 0)
 
 [sub_resource type="Resource" id="c9"]
 script = ExtResource("2_part")
-part = &"wall_crest_n"
+part = &"wall_crest_inner_n"
 shape = &"quad"
 material = &"crest_lip"
-a = Vector3(0.0, -0.4625, 0.8205)
-size = Vector3(1.0, 0.075, 0)
+a = Vector3(-0.35, -0.46, 0.8205)
+size = Vector3(0.3, 0.08, 0)
 
 [sub_resource type="Resource" id="c10"]
 script = ExtResource("2_part")
-part = &"wall_crest_n"
-shape = &"trim"
-material = &"crest_sh2_nw"
-a = Vector3(-0.5, -0.5, 0.8165)
-b = Vector3(-0.5, 0.5, 0.8165)
-size = Vector3(0.8, 0, 0.13)
-radius = 0.8
-radius2 = 616168
+part = &"wall_crest_inner_n"
+shape = &"quad"
+material = &"crest_lip_hi"
+a = Vector3(-0.35, -0.4825, 0.8225)
+size = Vector3(0.3, 0.035, 0)
 
 [sub_resource type="Resource" id="c11"]
 script = ExtResource("2_part")
-part = &"wall_crest_n"
-shape = &"trim"
-material = &"crest_sh1_nw"
-a = Vector3(-0.5, -0.5, 0.8185)
-b = Vector3(-0.5, 0.5, 0.8185)
-size = Vector3(0.6, 0, 0.1)
-radius = 0.6
-radius2 = 616161
+part = &"wall_crest_inner_n"
+shape = &"quad"
+material = &"crest_lip"
+a = Vector3(-0.46, -0.35, 0.8205)
+size = Vector3(0.08, 0.3, 0)
 
 [sub_resource type="Resource" id="c12"]
 script = ExtResource("2_part")
-part = &"wall_crest_n"
-shape = &"quad"
-material = &"crest_lip"
-a = Vector3(-0.4625, 0.0, 0.8205)
-size = Vector3(0.075, 1.0, 0)
-
-[sub_resource type="Resource" id="c13"]
-script = ExtResource("2_part")
-part = &"wall_crest_inner_n"
-shape = &"trim"
-material = &"crest_sh2_ne"
-a = Vector3(-0.5, -0.5, 0.8165)
-b = Vector3(-0.2, -0.5, 0.8165)
-size = Vector3(0, 0, 0.13)
-radius = 0.8
-radius2 = 717178
-
-[sub_resource type="Resource" id="c14"]
-script = ExtResource("2_part")
-part = &"wall_crest_inner_n"
-shape = &"trim"
-material = &"crest_sh1_ne"
-a = Vector3(-0.5, -0.5, 0.8185)
-b = Vector3(-0.2, -0.5, 0.8185)
-size = Vector3(0.0, 0, 0.1)
-radius = 0.6
-radius2 = 717171
-
-[sub_resource type="Resource" id="c15"]
-script = ExtResource("2_part")
 part = &"wall_crest_inner_n"
 shape = &"quad"
-material = &"crest_lip"
-a = Vector3(-0.35, -0.4625, 0.8205)
-size = Vector3(0.3, 0.075, 0)
-
-[sub_resource type="Resource" id="c16"]
-script = ExtResource("2_part")
-part = &"wall_crest_inner_n"
-shape = &"trim"
-material = &"crest_sh2_nw"
-a = Vector3(-0.5, -0.5, 0.8165)
-b = Vector3(-0.5, -0.2, 0.8165)
-size = Vector3(0, 0, 0.13)
-radius = 0.8
-radius2 = 818188
-
-[sub_resource type="Resource" id="c17"]
-script = ExtResource("2_part")
-part = &"wall_crest_inner_n"
-shape = &"trim"
-material = &"crest_sh1_nw"
-a = Vector3(-0.5, -0.5, 0.8185)
-b = Vector3(-0.5, -0.2, 0.8185)
-size = Vector3(0.0, 0, 0.1)
-radius = 0.6
-radius2 = 818181
-
-[sub_resource type="Resource" id="c18"]
-script = ExtResource("2_part")
-part = &"wall_crest_inner_n"
-shape = &"quad"
-material = &"crest_lip"
-a = Vector3(-0.4625, -0.35, 0.8205)
-size = Vector3(0.075, 0.3, 0)
+material = &"crest_lip_hi"
+a = Vector3(-0.4825, -0.35, 0.8225)
+size = Vector3(0.035, 0.3, 0)
 
 [sub_resource type="Resource" id="m_k_crest_lip"]
 script = ExtResource("1_mat")
 id = &"crest_lip"
-base = Color(0.8124, 0.7859, 0.5821, 1)
+base = Color(0.7591, 0.7344, 0.5439, 1)
 roughness = 0.92
 kind = 6
 
-[sub_resource type="Resource" id="m_k_crest_sh1_ne"]
+[sub_resource type="Resource" id="m_k_crest_lip_hi"]
 script = ExtResource("1_mat")
-id = &"crest_sh1_ne"
-base = Color(0.2930, 0.2834, 0.2099, 1)
-roughness = 0.92
-kind = 6
-
-[sub_resource type="Resource" id="m_k_crest_sh1_nw"]
-script = ExtResource("1_mat")
-id = &"crest_sh1_nw"
-base = Color(0.3596, 0.3479, 0.2576, 1)
-roughness = 0.92
-kind = 6
-
-[sub_resource type="Resource" id="m_k_crest_sh2_ne"]
-script = ExtResource("1_mat")
-id = &"crest_sh2_ne"
-base = Color(0.4262, 0.4123, 0.3053, 1)
-roughness = 0.92
-kind = 6
-
-[sub_resource type="Resource" id="m_k_crest_sh2_nw"]
-script = ExtResource("1_mat")
-id = &"crest_sh2_nw"
-base = Color(0.4794, 0.4638, 0.3435, 1)
+id = &"crest_lip_hi"
+base = Color(0.8657, 0.8375, 0.6202, 1)
 roughness = 0.92
 kind = 6
 
@@ -1280,5 +1175,5 @@ script = ExtResource("3_model")
 art_id = &"grass"
 faction = &"terrain"
 variation_seed = 656
-materials = Array[ExtResource("1_mat")]([SubResource("m_ground"), SubResource("m_g_dark"), SubResource("m_g_light"), SubResource("m_g_shade"), SubResource("m_g_boulder"), SubResource("m_g_cast0"), SubResource("m_g_cast1"), SubResource("m_g_cast2"), SubResource("m_stone_grey"), SubResource("m_stone_beige"), SubResource("m_stone_brown"), SubResource("m_k_crest_dark"), SubResource("m_k_crest_lip"), SubResource("m_k_crest_sh1_ne"), SubResource("m_k_crest_sh1_nw"), SubResource("m_k_crest_sh2_ne"), SubResource("m_k_crest_sh2_nw")])
-parts = Array[ExtResource("2_part")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p15"), SubResource("p16"), SubResource("p17"), SubResource("p18"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23"), SubResource("p24"), SubResource("p25"), SubResource("p26"), SubResource("p27"), SubResource("p28"), SubResource("p29"), SubResource("p30"), SubResource("p31"), SubResource("p32"), SubResource("p33"), SubResource("p34"), SubResource("p35"), SubResource("p36"), SubResource("p37"), SubResource("p38"), SubResource("p39"), SubResource("p40"), SubResource("p41"), SubResource("p42"), SubResource("p43"), SubResource("p44"), SubResource("p45"), SubResource("p46"), SubResource("p47"), SubResource("p48"), SubResource("p49"), SubResource("p50"), SubResource("p51"), SubResource("p52"), SubResource("p53"), SubResource("p54"), SubResource("p55"), SubResource("p56"), SubResource("p57"), SubResource("p58"), SubResource("p59"), SubResource("p60"), SubResource("p61"), SubResource("p62"), SubResource("p63"), SubResource("p64"), SubResource("p65"), SubResource("p66"), SubResource("p67"), SubResource("p68"), SubResource("p69"), SubResource("p70"), SubResource("p71"), SubResource("p72"), SubResource("p73"), SubResource("p74"), SubResource("p75"), SubResource("p76"), SubResource("p77"), SubResource("p78"), SubResource("p79"), SubResource("p80"), SubResource("p81"), SubResource("p82"), SubResource("p83"), SubResource("p84"), SubResource("p85"), SubResource("p86"), SubResource("p87"), SubResource("k0"), SubResource("k1"), SubResource("k2"), SubResource("k3"), SubResource("k4"), SubResource("k5"), SubResource("k6"), SubResource("k7"), SubResource("k8"), SubResource("k9"), SubResource("k10"), SubResource("k11"), SubResource("k12"), SubResource("k13"), SubResource("c1"), SubResource("c2"), SubResource("c3"), SubResource("c4"), SubResource("c5"), SubResource("c6"), SubResource("c7"), SubResource("c8"), SubResource("c9"), SubResource("c10"), SubResource("c11"), SubResource("c12"), SubResource("c13"), SubResource("c14"), SubResource("c15"), SubResource("c16"), SubResource("c17"), SubResource("c18")])
+materials = Array[ExtResource("1_mat")]([SubResource("m_ground"), SubResource("m_g_dark"), SubResource("m_g_light"), SubResource("m_g_shade"), SubResource("m_g_boulder"), SubResource("m_g_cast0"), SubResource("m_g_cast1"), SubResource("m_g_cast2"), SubResource("m_stone_grey"), SubResource("m_stone_beige"), SubResource("m_stone_brown"), SubResource("m_k_crest_dark"), SubResource("m_k_crest_lip"), SubResource("m_k_crest_lip_hi")])
+parts = Array[ExtResource("2_part")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p15"), SubResource("p16"), SubResource("p17"), SubResource("p18"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23"), SubResource("p24"), SubResource("p25"), SubResource("p26"), SubResource("p27"), SubResource("p28"), SubResource("p29"), SubResource("p30"), SubResource("p31"), SubResource("p32"), SubResource("p33"), SubResource("p34"), SubResource("p35"), SubResource("p36"), SubResource("p37"), SubResource("p38"), SubResource("p39"), SubResource("p40"), SubResource("p41"), SubResource("p42"), SubResource("p43"), SubResource("p44"), SubResource("p45"), SubResource("p46"), SubResource("p47"), SubResource("p48"), SubResource("p49"), SubResource("p50"), SubResource("p51"), SubResource("p52"), SubResource("p53"), SubResource("p54"), SubResource("p55"), SubResource("p56"), SubResource("p57"), SubResource("p58"), SubResource("p59"), SubResource("p60"), SubResource("p61"), SubResource("p62"), SubResource("p63"), SubResource("p64"), SubResource("p65"), SubResource("p66"), SubResource("p67"), SubResource("p68"), SubResource("p69"), SubResource("p70"), SubResource("p71"), SubResource("p72"), SubResource("p73"), SubResource("p74"), SubResource("p75"), SubResource("p76"), SubResource("p77"), SubResource("p78"), SubResource("p79"), SubResource("p80"), SubResource("p81"), SubResource("p82"), SubResource("p83"), SubResource("p84"), SubResource("p85"), SubResource("p86"), SubResource("p87"), SubResource("k0"), SubResource("k1"), SubResource("k2"), SubResource("k3"), SubResource("k4"), SubResource("k5"), SubResource("k6"), SubResource("k7"), SubResource("k8"), SubResource("k9"), SubResource("k10"), SubResource("k11"), SubResource("k12"), SubResource("k13"), SubResource("c1"), SubResource("c2"), SubResource("c3"), SubResource("c4"), SubResource("c5"), SubResource("c6"), SubResource("c7"), SubResource("c8"), SubResource("c9"), SubResource("c10"), SubResource("c11"), SubResource("c12")])
