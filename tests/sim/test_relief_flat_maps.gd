@@ -63,7 +63,7 @@ func test_the_header_and_the_map_part_moved_with_the_format_and_the_height_array
 	# What the re-pin changes: STATE_FORMAT is in the header, `height` and the terrain tables are
 	# in the map digest. A flat map's height is all zeros, but the array is hashed all the same.
 	var world: World = _play("res://data/scenarios/perf_arena.tres")
-	assert_int(World.STATE_FORMAT).is_equal(9)
+	assert_int(World.STATE_FORMAT).is_equal(10)  # 8 at P681, 9 at P791; 10 since P701 (`mission`).
 	assert_array(World.MAP_ARRAYS.slice(-1)).is_equal([&"height"])
 	assert_int(world.height.size()).is_equal(world.map_cols * world.map_rows)
 	for level: int in world.height:
@@ -71,9 +71,10 @@ func test_the_header_and_the_map_part_moved_with_the_format_and_the_height_array
 	assert_int(world.terrain_ids.size()).is_equal(8)
 
 
-## The sha-256 digest of the parts of sections 2 on, first 16 hex digits.
+## The sha-256 digest of the parts of sections 2 to the one before "mission" (P701 appended it;
+## test_mission_no_drift pins it), first 16 hex digits.
 func _rest(world: World) -> String:
-	return _digest(world, 2, World.hash_section_names().size())
+	return _digest(world, 2, World.hash_section_names().size() - 1)
 
 
 ## The sha-256 digest of the parts of sections `from` to `to` - 1, first 16 hex digits.

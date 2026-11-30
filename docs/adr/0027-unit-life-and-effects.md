@@ -310,6 +310,8 @@ as accepted):
   3584 is the lead's and Michael's choice. Chosen the same day: the damage patches alone are baked
   at `IsoAtlas.DAMAGE_SCALE` (0.75) of the bake scale, ADR 0028 §3's second amendment; this
   amends the "before any bake scale drops" rule for those parts only.)
+  (Note of 2026-11-29, P728: mission-only sheets, the captives, are off this page unless a
+  mission's build names them; the budget and its pins count the skirmish page. See ADR 0056 §18.)
 
 ### 5. Walking without sliding feet
 - A squad shows `walk` while it moved in the last tick by at least half its type's step (the hull's

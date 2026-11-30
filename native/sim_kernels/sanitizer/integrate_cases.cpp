@@ -45,6 +45,7 @@ struct SlotData {
 struct State {
 	integrate::Rules rules;
 	std::vector<int32_t> unit_id, type_index, push_x, push_y, pos_x, pos_y, goal_x, goal_y, group_cell, order, nav_mode, nav_cell, field, nav_next, best_dist, stall, intent_x, intent_y;
+	std::vector<int32_t> exit_left; // the drive-out steps left per row (P793, format 9); INTENTS counts it down, so play() does
 	std::vector<int32_t> type_speed, type_spacing, type_move_class;
 	std::vector<uint8_t> move_cost;
 	std::vector<int32_t> key_goal, key_class, key_version, last_used, ref_count, requested, status;
@@ -122,6 +123,7 @@ void call(State &state) {
 	rows.type_index = cview(state.type_index);
 	rows.push_x = cview(state.push_x);
 	rows.push_y = cview(state.push_y);
+	rows.exit_left = cview(state.exit_left);
 	rows.pos_x = view(state.pos_x);
 	rows.pos_y = view(state.pos_y);
 	rows.goal_x = view(state.goal_x);
@@ -162,6 +164,10 @@ void play(State &state, int64_t passes, Tally &tally) {
 	for (int64_t pass = 0; pass < passes; pass++) {
 		const Mark before = mark_of(state);
 		call(state);
+		// INTENTS (GDScript only) counts a leaving row down before the next INTEGRATE.
+		for (int32_t &left : state.exit_left) {
+			left = left > 0 ? left - 1 : 0;
+		}
 		state.rules.tick += 1;
 		tally.runs += 1;
 		tally.work += changed(before, state);
@@ -209,6 +215,8 @@ State from_dump(const Dump &dump) {
 	for (const auto &column : columns) {
 		(state.*column.column) = dump.ints(column.name);
 	}
+	// The drive-out column (P793, ADR 0060 section 3) is a record of format 9 on; older dumps hold no leaving row.
+	state.exit_left = dump.format >= 9 ? dump.ints("world.exit_left") : std::vector<int32_t>(state.unit_id.size(), 0);
 	state.move_cost = dump.bytes("world.move_cost");
 	integrate::Rules &rules = state.rules;
 	rules.map_cols = dump.scalar("world.map_cols");
@@ -228,7 +236,7 @@ State from_dump(const Dump &dump) {
 	const int64_t units = dump.scalar("world.unit_count");
 	const int64_t slots = dump.scalar("flow.slots");
 	const int64_t padded = (state.cols + flow::PAD) * (state.rows + flow::PAD);
-	for (const std::vector<int32_t> *column : { &state.unit_id, &state.type_index, &state.pos_x, &state.pos_y, &state.goal_x, &state.goal_y, &state.group_cell, &state.order, &state.nav_mode, &state.nav_cell, &state.field, &state.nav_next, &state.best_dist, &state.stall }) {
+	for (const std::vector<int32_t> *column : { &state.unit_id, &state.type_index, &state.pos_x, &state.pos_y, &state.goal_x, &state.goal_y, &state.group_cell, &state.order, &state.nav_mode, &state.nav_cell, &state.field, &state.nav_next, &state.best_dist, &state.stall, &state.exit_left }) {
 		if (static_cast<int64_t>(column->size()) != units) {
 			throw std::runtime_error("a row column of the dump does not have one entry per unit");
 		}
@@ -311,6 +319,18 @@ void on_dump(const Dump &dump, Tally &tally) {
 		follow_fields(state);
 		push_everyone(state);
 		play(state, 60, tally);
+	}
+	{
+		// Every third row drives out for 1 to 7 steps, pushed, with its dumped order and nav state: the leaving steps skip
+		// the push, the test and the field upkeep, and the last step runs under the normal rules (P793).
+		State state = base;
+		push_everyone(state);
+		for (size_t row = 0; row < state.exit_left.size(); row++) {
+			state.exit_left[row] = row % 3 == 0 ? static_cast<int32_t>(1 + row % 7) : 0;
+			state.intent_x[row] = row % 2 == 0 ? 120 : -120;
+			state.intent_y[row] = row % 4 < 2 ? 0 : 61;
+		}
+		play(state, 20, tally);
 	}
 }
 
@@ -408,6 +428,7 @@ State make_scene(Stream &stream, int64_t cols, int64_t rows, int64_t slots, int6
 		state.nav_next.push_back(static_cast<int32_t>(stream.next(4) == 0 ? -1 : stream.next(cells + 2) - 2));
 		state.best_dist.push_back(static_cast<int32_t>(stream.next(2) == 0 ? flow::UNREACHED : stream.next(3000)));
 		state.stall.push_back(static_cast<int32_t>(stream.next(6)));
+		state.exit_left.push_back(static_cast<int32_t>(row % 6 == 5 ? 1 + row % 4 : 0)); // every sixth row is driving out (P793)
 		state.intent_x[static_cast<size_t>(row)] = static_cast<int32_t>(stream.next(241) - 120);
 		state.intent_y[static_cast<size_t>(row)] = static_cast<int32_t>(stream.next(241) - 120);
 	}

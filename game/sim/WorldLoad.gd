@@ -602,6 +602,8 @@ static func size_match_state(world: World) -> void:
 	world.reveal_site.resize(players)
 	world.reveal.resize(players)
 	world.upgrades.resize(players)
+	world.mission_allowed.resize(players * world.type_ids.size())  # A mission forbids some (P701c).
+	world.mission_allowed.fill(1)
 	for column_name: StringName in World.PASSENGER_ARRAYS:  # The passenger table: all slots free.
 		var column: PackedInt32Array = world.get(column_name)
 		column.resize(world.passenger_cap)

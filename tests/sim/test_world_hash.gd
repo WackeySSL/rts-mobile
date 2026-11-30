@@ -48,7 +48,11 @@ const ARENA_PATH: String = "res://data/scenarios/perf_arena.tres"
 ## P791 (ADR 0060 section 2, exceptions 10 and 32): STATE_FORMAT became 9; the row columns
 ## "exit_left" and "exit_dir" joined the hash after "stance", so the header and two new row sections
 ## changed; the digest changed from bb34ee5dc25e6048 (no row, rule or run moved: both are all 0).
-const TICK_0_SEED_1: String = "7ba34a58b81dc8d6"
+## P701 (ADR 0056 section 9, exceptions 10 and 29): STATE_FORMAT became 10 and the section
+## "mission" joined the hash (empty arrays and `mission_allowed`, all 1, without a mission), so the
+## header and the new section changed and every other section is as it was; the digest changed
+## from 7ba34a58b81dc8d6 (no row, rule or run moved).
+const TICK_0_SEED_1: String = "3277dc57d63c79af"
 
 
 ## Every int, bool and Packed array member of a helper, private ones too, is in HASHED or UNHASHED
@@ -105,7 +109,7 @@ func test_every_shape_scalar_and_hashed_list_is_a_typed_string_name_array() -> v
 				var typed: bool = list.is_typed() and list.get_typed_builtin() == TYPE_STRING_NAME
 				assert_bool(typed).override_failure_message(label).is_true()
 				checked += 1
-	assert_int(checked).is_equal(30)  # PAD_, UPGRADE_ (P232), PASSENGER_ (P262), MINE_ and MINE_SEEN_.
+	assert_int(checked).is_equal(33)  # PAD_, UPGRADE_, PASSENGER_, MINE_, MINE_SEEN_; P701's three.
 
 
 ## The literal UNHASHED lists repeat the names of STATE_ARRAYS and RULE_SCALARS; this keeps the
@@ -115,6 +119,7 @@ func test_the_unhashed_lists_repeat_the_state_arrays_and_the_rule_scalars() -> v
 		[FlowCache.STATE_ARRAYS, FlowCache.UNHASHED],
 		[FlowField.STATE_ARRAYS, FlowField.UNHASHED],
 		[World.RULE_SCALARS, World.UNHASHED_SCALARS],
+		[World.MISSION_DEF_SCALARS, World.UNHASHED_SCALARS],
 	]:
 		for member: StringName in pair[0]:
 			assert_array(pair[1]).contains([member])
@@ -196,7 +201,7 @@ func test_changing_an_unhashed_member_leaves_the_hash_unchanged() -> void:
 	var unhashed: Array = World.UNHASHED_SCALARS + World.TYPE_ARRAYS + World.WEAPON_ARRAYS
 	unhashed.append_array(World.PAD_ARRAYS + World.UPGRADE_ARRAYS)
 	unhashed.append_array(World.SCRATCH_ARRAYS + World.RUNTIME_ARRAYS + World.DERIVED_ARRAYS)
-	unhashed.append_array(World.SETUP_ARRAYS)
+	unhashed.append_array(World.SETUP_ARRAYS + World.MISSION_DEF_ARRAYS)
 	var targets: Array[Array] = _helpers(world)
 	targets.append([world, "world", [], unhashed])
 	for target: Array in targets:
@@ -265,7 +270,7 @@ func test_the_sections_are_named_in_hash_order() -> void:
 	var tail: Array[String] = ["home", "ready_tick", "offline_until", "build_left", "ammo"]
 	tail.append_array(["carry_mode", "stance", "exit_left", "exit_dir", "projectiles", "fog"])
 	tail.append_array(["players", "ore", "ghosts"])
-	tail.append_array(["passengers", "mines"])
+	tail.append_array(["passengers", "mines", "mission"])
 	assert_array(names.slice(25)).is_equal(tail)
 	assert_array(names.slice(2, 34)).is_equal(World.ROW_ARRAYS)
 	assert_int(_world().hash_parts().size()).is_equal(names.size())

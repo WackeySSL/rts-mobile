@@ -28,3 +28,5 @@ extends Resource
 ## ADR 0050's amendment (A6, 2026-11-26): each side wears its own, and the large panels of a unit
 ## wear it.
 @export var team_triads: PackedInt32Array = PackedInt32Array()
+## The mission's rules (ADR 0056 section 1); null in every scenario that is not a mission.
+@export var mission: MissionRulesDef
