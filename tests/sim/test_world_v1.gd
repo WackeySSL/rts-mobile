@@ -138,7 +138,7 @@ func test_a_hand_built_world_has_the_rule_defaults_and_the_default_stream() -> v
 	for info: Dictionary in defaults.get_property_list():
 		if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
 			fields.append(String(info["name"]))
-	assert_int(fields.size()).is_equal(60)  # P792: 2 exit rules; P811: ore_square_cells; P812: 2 yields.
+	assert_int(fields.size()).is_equal(60)  # P792: 2 exit; P811: ore_square_cells; P812: 2 yield.
 	for field: String in fields:
 		assert_that(world.get(field)).override_failure_message(field).is_equal(defaults.get(field))
 	for field: String in RULES:
