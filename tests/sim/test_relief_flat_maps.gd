@@ -11,7 +11,11 @@ extends GdUnitTestSuite
 ## section after the rows is fed under an index two higher, so `REST` moved; it was taken on this
 ## tree. That P791 moved no run is `ROWS`: the parts of the 30 row sections before it (indexes 2 to
 ## 31, which kept their index) are equal on `origin/main` at c0cb64e8 and on this tree, and the two
-## new columns are all zeros.
+## new columns are all zeros. Re-taken for P812 (ADR 0061, exception 31): a mixed match starts its ore
+## at 40 and harvests by kind, so `REST` of the five mixed scenarios moved (the ore section), and the
+## rows of `perf_bases` (its fields are 4 x 3) and `tutorial_basics` (its harvesters work other cells)
+## moved with it; `ROWS` of the three skirmish maps and both mirror-free arenas (`perf_arena`,
+## `perf_air`: one kind, `ore_mixed` 0) are as before.
 
 const SEED: int = 42
 ## The row sections P791 added: all zeros on these maps.
@@ -21,23 +25,23 @@ const TICKS: int = 600
 ## section after the header and the map), as 16 hex digits, on the base commit.
 const REST: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "10244caf5d504167",
-	"res://data/scenarios/perf_bases.tres": "07aaa87d7de2110e",
+	"res://data/scenarios/perf_bases.tres": "7d64ef2f53c686d1",
 	"res://data/scenarios/perf_air.tres": "d344ffa199ab5478",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "816c77bbd8e99a33",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "9b5e4dc879a9d638",
-	"res://data/scenarios/skirmish_heron_fords.tres": "545f4cfd64ff332b",
-	"res://data/scenarios/tutorial_basics.tres": "a0ab4069b9a5dead",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "6a3faa5412392c5b",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "82108be008ca226b",
+	"res://data/scenarios/skirmish_heron_fords.tres": "6b5740642d731f45",
+	"res://data/scenarios/tutorial_basics.tres": "86751f90ae8be2d0",
 }
 ## path -> the same digest of the parts of sections 2 to 31 only (the row columns before P791),
 ## equal on `origin/main` at c0cb64e8 and on P791's tree.
 const ROWS: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "11a963df99c68803",
-	"res://data/scenarios/perf_bases.tres": "ff1a590e56ccd783",
+	"res://data/scenarios/perf_bases.tres": "0bfc92e4f0936377",
 	"res://data/scenarios/perf_air.tres": "9d66cbcf826b225b",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "f1d43a3a58137470",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "89ceaf78a58b1656",
 	"res://data/scenarios/skirmish_heron_fords.tres": "5a668344a0c115ff",
-	"res://data/scenarios/tutorial_basics.tres": "ac841b6063e3f5e6",
+	"res://data/scenarios/tutorial_basics.tres": "a35c5fcc8fdd53ba",
 }
 
 

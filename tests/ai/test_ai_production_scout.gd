@@ -14,7 +14,8 @@ const NoArmy: GDScript = preload("res://tests/ai/support/no_army.gd")
 ## 2500-credit strike building, the reserve frees earlier (4420 -> 3745), and the second scout
 ## (one interval later, about tick 6445) would now fall inside 6500 ticks, so the match is cut to
 ## 6000 to keep "scouts once".
-const SCOUT_MOVE_TICK: int = 3745
+## P812 (exception 31, kind-filtered harvest in a cross match) moved it from 3745.
+const SCOUT_MOVE_TICK: int = 3895
 const MATCH_TICKS: int = 6000
 
 # --- The scout ---------------------------------------------------------------------------------

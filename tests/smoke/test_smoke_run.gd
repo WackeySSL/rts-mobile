@@ -668,7 +668,9 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# P580 (a PLACE slot a unit can reach in the lag tick is left for the next think) took the PLACE
 	# drop out and moved the matches on: [4, 3, 631], [3, 3, 565] and [0, 0, 445] before. Every
 	# drop left is expired (a unit or an ATTACK target that died in the lag tick).
-	var cases: Array = [[1, hard, [5, 5, 661]], [2, hard, [3, 3, 629]], [1, NORMAL, [0, 0, 408]]]
+	# P812 (exception 31, mixed harvest: each tanker takes only its own kind, ore at 40) moved them
+	# from [5, 5, 661], [3, 3, 629] and [0, 0, 408].
+	var cases: Array = [[1, hard, [2, 1, 628]], [2, hard, [5, 5, 528]], [1, NORMAL, [1, 0, 444]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

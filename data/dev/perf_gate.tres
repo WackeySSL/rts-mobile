@@ -74,8 +74,12 @@ golden_hex = PackedStringArray("66faadb10dac3f7f", "b5b856ce8d60ce89", "579446fe
 ; (docks and exits face the map centre). The comment sits above the ticks line because the golden-hash test wants the
 ; ticks and hex lines adjacent. Twin and kernel end on the same hashes.
 ; Before: feb5d0302777e816 360f08cb64612295 4fa7bcadcc63d38e ce6037ef45537892 26d040f75b5d0364 4f1b4973efe6377c
+; Re-pinned for P812 (plan exception 31, ADR 0061 sections 3 and 4): the base arena is a cross match (Ironward against Facet),
+; so its ore is at 40 a cell and each tanker takes only its own kind; its fields are 4 x 3. The arena and the air arena
+; (one kind, `ore_mixed` 0) do not move. Twin and kernel end on the same hashes.
+; Before: 49a775310b33b5d0 945301c9e929f706 80cd026fa8276f18 e9d1be6f9baa52fb 1c527cab0f3b2d71 079f91fa7ac494cc
 bases_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-bases_golden_hex = PackedStringArray("49a775310b33b5d0", "945301c9e929f706", "80cd026fa8276f18", "e9d1be6f9baa52fb", "1c527cab0f3b2d71", "079f91fa7ac494cc")
+bases_golden_hex = PackedStringArray("65c17d6656dab484", "5d01981ed78eb0c6", "d70ec2fe17195375", "9aa3122235a03279", "8504c8fb7bdd399a", "2928e0db68560375")
 ; The air arena (plan P253, ADR 0013 section 1): perf_air.tres on its frozen defs. Twin and kernel end on the same hashes.
 ; Re-pinned for P791 (plan exceptions 10 and 32: STATE_FORMAT 9, ADR 0060 section 2), the same reason as the arena's above.
 ; Before: 9384a578699bf09b 6b4d812ff8536f20 8263bd15be20c4f3 36ce1afc6de691f9 545fb1f2a72d5cd9 80d3993aebf24516

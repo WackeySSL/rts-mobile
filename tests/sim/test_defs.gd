@@ -49,6 +49,8 @@ func test_rules_def_has_exactly_the_starting_ints() -> void:
 		"ore_start": 20,
 		"ore_cell_max": 20,
 		"ore_regrow_ticks": 150,
+		"ore_mixed_percent": 200,
+		"ore_regrow_units": 1,
 		"credits_per_ore": 25,
 		"harvest_ticks_per_ore": 3,
 		"unload_ticks_per_ore": 1,
@@ -93,7 +95,7 @@ func test_rules_def_has_exactly_the_starting_ints() -> void:
 		if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
 			fields.append(String(info["name"]))
 			assert_int(int(info["type"])).is_equal(TYPE_INT)
-	assert_int(fields.size()).is_equal(56)
+	assert_int(fields.size()).is_equal(58)
 	assert_array(fields).contains_exactly_in_any_order(expected.keys())
 	for field: String in expected:
 		assert_that(rules.get(field)).override_failure_message(field).is_equal(expected[field])
