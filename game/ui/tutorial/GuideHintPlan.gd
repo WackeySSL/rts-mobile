@@ -17,6 +17,12 @@ extends RefCounted
 ## a unit outside the field (off the screen or under the HUD) gets that same drag, on a lead-in
 ## too, since a tap on its pinned ring selects nothing; with no unit there is no hand.
 ##
+## Keeping a card's words readable: a press on a control that has `keep_clear` rects (an item card's
+## price, Ready banner, name, count and progress fill, `ItemTile.readable_rects`) is aimed from the
+## side that leaves them uncovered: the tip stays on the card (its middle, its icon area, its foot
+## edge or its top edge) and the hand takes the flip that overlaps them least (`_aim_clear`), so a
+## hand "from below" points up at a card from under its foot.
+##
 ## Fitting the safe rect: the fingertip is never moved off a control or a tile. The hand hangs off
 ## the tip flipped (`flip_x`, `flip_y`) to the side that fits, a drag that would leave the screen
 ## turns round or is cut short, and the press ring's overshoot past the edge is cut from `bounds`.
@@ -25,6 +31,10 @@ extends RefCounted
 ## part: its start moves to the nearest free point, and with none there is no hand (`_free_start`).
 
 const START_GAP_DP: float = 1.0  ## A free start lies this far past a blocked rect's grown edge.
+## The tips a press on a card may take, as shares of the ring's height down from its top, in the
+## order they are preferred: the middle, the icon area, the foot edge (the hand hangs under the
+## card) and the top edge (it hangs over it).
+const CLEAR_TIPS: Array[float] = [0.5, 0.3, 1.0, 0.0]
 
 var kind: TutorialBeatDef.Gesture = TutorialBeatDef.Gesture.NONE
 var point: Vector2 = Vector2.ZERO  ## Where the fingertip starts.
@@ -33,6 +43,10 @@ var bounds: Rect2 = Rect2()  ## Everything the hint draws, with its margin (empt
 var off_screen: bool = false  ## A drag toward a tile outside the screen.
 var flip_x: bool = false  ## The hand hangs left of the tip.
 var flip_y: bool = false  ## The hand hangs above the tip.
+
+## The rects the hand must leave readable (an item card's words, `ItemTile.readable_rects`), set by
+## the caller before `resolve`. Empty: no such rects.
+var keep_clear: Array[Rect2] = []
 
 var _edges: Array[Rect2] = []  ## Reused: the rects a drag's start looks along for a free point.
 
@@ -110,9 +124,62 @@ func resolve(
 		var shift: Vector2 = _inside(bounds, safe)
 		point += shift
 		bounds.position += shift
-	else:
+	elif anchor != TutorialBeatDef.Anchor.CONTROL or not _aim_clear(want, ring, safe, dp, settings):
 		_fit_travel(want, safe, dp, settings)
 		_fit_hand(want, safe, dp, settings)
+
+
+## Aims a press at `ring` so the hand's box meets none of `keep_clear` (global px) where some tip
+## and flip allow it, else where it meets least of them. The tip never leaves the control (the ring
+## stands `GuideRing.RING_GROW_DP` outside it). Sets `point`, the flips and `bounds`; false for a
+## gesture that is not a press (a drag's hand moves; it keeps `_fit_hand`).
+func _aim_clear(
+	want: TutorialBeatDef.Gesture, ring: Rect2, safe: Rect2, dp: float, settings: GuideSettingsDef
+) -> bool:
+	if (
+		want != TutorialBeatDef.Gesture.TAP
+		and want != TutorialBeatDef.Gesture.DOUBLE_TAP
+		and want != TutorialBeatDef.Gesture.LONG_PRESS
+	):
+		return false
+	var inset: float = GuideRing.RING_GROW_DP * dp
+	var control: Rect2 = (
+		ring.grow(-inset) if ring.size.x > inset * 2.0 and ring.size.y > inset * 2.0 else ring
+	)
+	var side: float = settings.hint_size_dp * dp
+	var best: float = INF
+	var order: int = 0
+	for share: float in CLEAR_TIPS:
+		var tip: Vector2 = Vector2(
+			control.get_center().x, control.position.y + control.size.y * share
+		)
+		for turn: int in 4:
+			order += 1
+			var across: bool = turn & 1 == 1
+			var down: bool = turn & 2 == 2
+			var hand: Rect2 = hand_box(tip, side, across, down)
+			var over: float = 0.0
+			for part: Rect2 in keep_clear:
+				over += hand.intersection(part).get_area()
+			var outside: float = hand.get_area() - hand.intersection(safe).get_area()
+			var score: float = over * 1000.0 + outside + float(order) * 0.001
+			if score < best:
+				best = score
+				point = tip
+				flip_x = across
+				flip_y = down
+	bounds = _bounds(want, dp, settings, flip_x, flip_y).intersection(safe)
+	return true
+
+
+## The hand glyph's box about `tip`, flipped as the hand is drawn.
+static func hand_box(tip: Vector2, side: float, across: bool, down: bool) -> Rect2:
+	var share: Vector2 = GestureHint.POINT_TIP
+	if across:
+		share.x = 1.0 - share.x
+	if down:
+		share.y = 1.0 - share.y
+	return Rect2(tip - share * side, Vector2(side, side))
 
 
 ## Moves the drag's start (`point`) to the nearest free point of the field, keeping the vector: the
