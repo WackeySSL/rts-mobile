@@ -58,6 +58,9 @@ const GATE_RUN: String = (
 )
 const GATE_CHECK_RUN: String = CHECK_RUN + " --require test_golden_hashes"
 ## P51b: the determinism job on arm64 Linux (ADR 0013 section 10).
+const HEAVY_NEEDS: String = "    needs: changes"
+const HEAVY_IF: String = "    if: needs.changes.outputs.heavy == 'true'"
+const VERIFY_HEAVY_IF: String = "    if: needs.verify.outputs.heavy == 'true'"
 const ARM64_JOB: String = "  determinism-arm64:"
 const ARM64_RUNNER: String = "    runs-on: ubuntu-24.04-arm"
 ## --arch arm64 is the host's architecture, which build-native.sh refuses to build on any other.
@@ -429,7 +432,7 @@ func test_native_clang_job_builds_with_clang_at_speed_and_gates_gdunit4_on_disco
 func test_arm64_job_builds_a_clang_library_and_runs_the_determinism_suites() -> void:
 	var lines: PackedStringArray = _lines("ci.yml")
 	var job: PackedStringArray = _job(lines, ARM64_JOB)
-	assert_str(job[0]).is_equal(ARM64_RUNNER)
+	assert_array(Array(job.slice(0, 3))).is_equal([HEAVY_NEEDS, HEAVY_IF, ARM64_RUNNER])
 	var cache: Array = Array(_step(job, ARM64_CACHE_STEP))
 	assert_array(cache).has_size(7)
 	assert_str(cache[1]).starts_with("uses: actions/cache@")
@@ -634,7 +637,10 @@ func test_sanitizer_job_builds_the_ubsan_library_then_runs_the_suites_and_the_ha
 		. is_equal(
 			[
 				"    needs: sanitizer-changes",
-				"    if: needs.sanitizer-changes.outputs.relevant == 'true'",
+				(
+					"    if: ${{ !cancelled() && (github.event_name == 'schedule' || "
+					+ "needs.sanitizer-changes.outputs.relevant == 'true') }}"
+				),
 				"    runs-on: ubuntu-24.04",
 			]
 		)
@@ -733,7 +739,9 @@ func _assert_order(job: PackedStringArray, step_names: Array) -> void:
 ## Job-level keys sit at four spaces: no `if:` switches the job off and no failure is tolerated.
 func _assert_job_always_runs(job: PackedStringArray) -> void:
 	for line: String in job:
-		assert_bool(line.begins_with("    if:")).is_false()
+		# CI1: the heavy-job gate of the "changes" job is the one `if:` a job may have here.
+		if line != HEAVY_IF and line != VERIFY_HEAVY_IF:
+			assert_bool(line.begins_with("    if:")).is_false()
 		assert_bool(line.begins_with("    continue-on-error:")).is_false()
 
 
