@@ -11,20 +11,6 @@ base = Color(0.47, 0.46, 0.44, 1)
 roughness = 0.9
 kind = 6
 
-[sub_resource type="Resource" id="m_r_lip"]
-script = ExtResource("1_mat")
-id = &"r_lip"
-base = Color(0.57, 0.555, 0.53, 1)
-roughness = 0.85
-kind = 6
-
-[sub_resource type="Resource" id="m_r_foot"]
-script = ExtResource("1_mat")
-id = &"r_foot"
-base = Color(0.36, 0.35, 0.335, 1)
-roughness = 0.9
-kind = 6
-
 [sub_resource type="Resource" id="m_r_boulder"]
 script = ExtResource("1_mat")
 id = &"r_boulder"
@@ -84,54 +70,6 @@ size = Vector3(1.04, 0.02, 0)
 [sub_resource type="Resource" id="p6"]
 script = ExtResource("2_part")
 part = &"base_0"
-shape = &"quad"
-material = &"r_lip"
-a = Vector3(0, -0.27, 0.002)
-size = Vector3(1.04, 0.016, 0)
-
-[sub_resource type="Resource" id="p7"]
-script = ExtResource("2_part")
-part = &"base_0"
-shape = &"quad"
-material = &"r_foot"
-a = Vector3(0, -0.24, 0.002)
-size = Vector3(1.04, 0.03, 0)
-
-[sub_resource type="Resource" id="p8"]
-script = ExtResource("2_part")
-part = &"base_0"
-shape = &"quad"
-material = &"r_lip"
-a = Vector3(0, 0.03, 0.002)
-size = Vector3(1.04, 0.016, 0)
-
-[sub_resource type="Resource" id="p9"]
-script = ExtResource("2_part")
-part = &"base_0"
-shape = &"quad"
-material = &"r_foot"
-a = Vector3(0, 0.06, 0.002)
-size = Vector3(1.04, 0.03, 0)
-
-[sub_resource type="Resource" id="p10"]
-script = ExtResource("2_part")
-part = &"base_0"
-shape = &"quad"
-material = &"r_lip"
-a = Vector3(0, 0.3, 0.002)
-size = Vector3(1.04, 0.016, 0)
-
-[sub_resource type="Resource" id="p11"]
-script = ExtResource("2_part")
-part = &"base_0"
-shape = &"quad"
-material = &"r_foot"
-a = Vector3(0, 0.33, 0.002)
-size = Vector3(1.04, 0.03, 0)
-
-[sub_resource type="Resource" id="p12"]
-script = ExtResource("2_part")
-part = &"base_0"
 shape = &"dome"
 material = &"r_boulder"
 a = Vector3(-0.1601, -0.1712, 0)
@@ -140,7 +78,7 @@ radius = 0.1253
 segs = 12
 radius2 = 0.9008
 
-[sub_resource type="Resource" id="p13"]
+[sub_resource type="Resource" id="p7"]
 script = ExtResource("2_part")
 part = &"base_0"
 shape = &"dome"
@@ -151,7 +89,7 @@ radius = 0.1168
 segs = 12
 radius2 = 0.8154
 
-[sub_resource type="Resource" id="p14"]
+[sub_resource type="Resource" id="p8"]
 script = ExtResource("2_part")
 part = &"base_0"
 shape = &"dome"
@@ -162,7 +100,7 @@ radius = 0.1106
 segs = 12
 radius2 = 0.881
 
-[sub_resource type="Resource" id="p15"]
+[sub_resource type="Resource" id="p9"]
 script = ExtResource("2_part")
 part = &"base_1"
 shape = &"quad"
@@ -170,7 +108,7 @@ material = &"ground"
 a = Vector3(0, 0, 0)
 size = Vector3(1, 1, 0)
 
-[sub_resource type="Resource" id="p16"]
+[sub_resource type="Resource" id="p10"]
 script = ExtResource("2_part")
 part = &"base_1"
 shape = &"quad"
@@ -178,7 +116,7 @@ material = &"ground"
 a = Vector3(-0.51, 0, 0)
 size = Vector3(0.02, 1.04, 0)
 
-[sub_resource type="Resource" id="p17"]
+[sub_resource type="Resource" id="p11"]
 script = ExtResource("2_part")
 part = &"base_1"
 shape = &"quad"
@@ -186,7 +124,7 @@ material = &"ground"
 a = Vector3(0, -0.51, 0)
 size = Vector3(1.04, 0.02, 0)
 
-[sub_resource type="Resource" id="p18"]
+[sub_resource type="Resource" id="p12"]
 script = ExtResource("2_part")
 part = &"base_1"
 shape = &"quad"
@@ -194,7 +132,7 @@ material = &"ground"
 a = Vector3(0.51, 0, 0)
 size = Vector3(0.02, 1.04, 0)
 
-[sub_resource type="Resource" id="p19"]
+[sub_resource type="Resource" id="p13"]
 script = ExtResource("2_part")
 part = &"base_1"
 shape = &"quad"
@@ -202,55 +140,7 @@ material = &"ground"
 a = Vector3(0, 0.51, 0)
 size = Vector3(1.04, 0.02, 0)
 
-[sub_resource type="Resource" id="p20"]
-script = ExtResource("2_part")
-part = &"base_1"
-shape = &"quad"
-material = &"r_lip"
-a = Vector3(0, -0.27, 0.002)
-size = Vector3(1.04, 0.016, 0)
-
-[sub_resource type="Resource" id="p21"]
-script = ExtResource("2_part")
-part = &"base_1"
-shape = &"quad"
-material = &"r_foot"
-a = Vector3(0, -0.24, 0.002)
-size = Vector3(1.04, 0.03, 0)
-
-[sub_resource type="Resource" id="p22"]
-script = ExtResource("2_part")
-part = &"base_1"
-shape = &"quad"
-material = &"r_lip"
-a = Vector3(0, 0.03, 0.002)
-size = Vector3(1.04, 0.016, 0)
-
-[sub_resource type="Resource" id="p23"]
-script = ExtResource("2_part")
-part = &"base_1"
-shape = &"quad"
-material = &"r_foot"
-a = Vector3(0, 0.06, 0.002)
-size = Vector3(1.04, 0.03, 0)
-
-[sub_resource type="Resource" id="p24"]
-script = ExtResource("2_part")
-part = &"base_1"
-shape = &"quad"
-material = &"r_lip"
-a = Vector3(0, 0.3, 0.002)
-size = Vector3(1.04, 0.016, 0)
-
-[sub_resource type="Resource" id="p25"]
-script = ExtResource("2_part")
-part = &"base_1"
-shape = &"quad"
-material = &"r_foot"
-a = Vector3(0, 0.33, 0.002)
-size = Vector3(1.04, 0.03, 0)
-
-[sub_resource type="Resource" id="p26"]
+[sub_resource type="Resource" id="p14"]
 script = ExtResource("2_part")
 part = &"base_1"
 shape = &"dome"
@@ -261,7 +151,7 @@ radius = 0.0986
 segs = 12
 radius2 = 0.8657
 
-[sub_resource type="Resource" id="p27"]
+[sub_resource type="Resource" id="p15"]
 script = ExtResource("2_part")
 part = &"base_1"
 shape = &"dome"
@@ -272,7 +162,7 @@ radius = 0.1295
 segs = 12
 radius2 = 0.8581
 
-[sub_resource type="Resource" id="p28"]
+[sub_resource type="Resource" id="p16"]
 script = ExtResource("2_part")
 part = &"base_1"
 shape = &"dome"
@@ -283,7 +173,7 @@ radius = 0.0896
 segs = 12
 radius2 = 0.8859
 
-[sub_resource type="Resource" id="p29"]
+[sub_resource type="Resource" id="p17"]
 script = ExtResource("2_part")
 part = &"base_1"
 shape = &"dome"
@@ -294,7 +184,7 @@ radius = 0.1019
 segs = 12
 radius2 = 0.7551
 
-[sub_resource type="Resource" id="p30"]
+[sub_resource type="Resource" id="p18"]
 script = ExtResource("2_part")
 part = &"base_2"
 shape = &"quad"
@@ -302,7 +192,7 @@ material = &"ground"
 a = Vector3(0, 0, 0)
 size = Vector3(1, 1, 0)
 
-[sub_resource type="Resource" id="p31"]
+[sub_resource type="Resource" id="p19"]
 script = ExtResource("2_part")
 part = &"base_2"
 shape = &"quad"
@@ -310,7 +200,7 @@ material = &"ground"
 a = Vector3(-0.51, 0, 0)
 size = Vector3(0.02, 1.04, 0)
 
-[sub_resource type="Resource" id="p32"]
+[sub_resource type="Resource" id="p20"]
 script = ExtResource("2_part")
 part = &"base_2"
 shape = &"quad"
@@ -318,7 +208,7 @@ material = &"ground"
 a = Vector3(0, -0.51, 0)
 size = Vector3(1.04, 0.02, 0)
 
-[sub_resource type="Resource" id="p33"]
+[sub_resource type="Resource" id="p21"]
 script = ExtResource("2_part")
 part = &"base_2"
 shape = &"quad"
@@ -326,7 +216,7 @@ material = &"ground"
 a = Vector3(0.51, 0, 0)
 size = Vector3(0.02, 1.04, 0)
 
-[sub_resource type="Resource" id="p34"]
+[sub_resource type="Resource" id="p22"]
 script = ExtResource("2_part")
 part = &"base_2"
 shape = &"quad"
@@ -334,55 +224,7 @@ material = &"ground"
 a = Vector3(0, 0.51, 0)
 size = Vector3(1.04, 0.02, 0)
 
-[sub_resource type="Resource" id="p35"]
-script = ExtResource("2_part")
-part = &"base_2"
-shape = &"quad"
-material = &"r_lip"
-a = Vector3(0, -0.27, 0.002)
-size = Vector3(1.04, 0.016, 0)
-
-[sub_resource type="Resource" id="p36"]
-script = ExtResource("2_part")
-part = &"base_2"
-shape = &"quad"
-material = &"r_foot"
-a = Vector3(0, -0.24, 0.002)
-size = Vector3(1.04, 0.03, 0)
-
-[sub_resource type="Resource" id="p37"]
-script = ExtResource("2_part")
-part = &"base_2"
-shape = &"quad"
-material = &"r_lip"
-a = Vector3(0, 0.03, 0.002)
-size = Vector3(1.04, 0.016, 0)
-
-[sub_resource type="Resource" id="p38"]
-script = ExtResource("2_part")
-part = &"base_2"
-shape = &"quad"
-material = &"r_foot"
-a = Vector3(0, 0.06, 0.002)
-size = Vector3(1.04, 0.03, 0)
-
-[sub_resource type="Resource" id="p39"]
-script = ExtResource("2_part")
-part = &"base_2"
-shape = &"quad"
-material = &"r_lip"
-a = Vector3(0, 0.3, 0.002)
-size = Vector3(1.04, 0.016, 0)
-
-[sub_resource type="Resource" id="p40"]
-script = ExtResource("2_part")
-part = &"base_2"
-shape = &"quad"
-material = &"r_foot"
-a = Vector3(0, 0.33, 0.002)
-size = Vector3(1.04, 0.03, 0)
-
-[sub_resource type="Resource" id="p41"]
+[sub_resource type="Resource" id="p23"]
 script = ExtResource("2_part")
 part = &"base_2"
 shape = &"dome"
@@ -393,7 +235,7 @@ radius = 0.1027
 segs = 12
 radius2 = 0.7781
 
-[sub_resource type="Resource" id="p42"]
+[sub_resource type="Resource" id="p24"]
 script = ExtResource("2_part")
 part = &"base_2"
 shape = &"dome"
@@ -404,7 +246,7 @@ radius = 0.1057
 segs = 12
 radius2 = 0.7647
 
-[sub_resource type="Resource" id="p43"]
+[sub_resource type="Resource" id="p25"]
 script = ExtResource("2_part")
 part = &"base_2"
 shape = &"dome"
@@ -415,7 +257,7 @@ radius = 0.1133
 segs = 12
 radius2 = 0.7781
 
-[sub_resource type="Resource" id="p44"]
+[sub_resource type="Resource" id="p26"]
 script = ExtResource("2_part")
 part = &"base_2"
 shape = &"dome"
@@ -426,7 +268,7 @@ radius = 0.1258
 segs = 12
 radius2 = 0.9123
 
-[sub_resource type="Resource" id="p45"]
+[sub_resource type="Resource" id="p27"]
 script = ExtResource("2_part")
 part = &"base_2"
 shape = &"dome"
@@ -437,7 +279,7 @@ radius = 0.0857
 segs = 12
 radius2 = 0.8898
 
-[sub_resource type="Resource" id="p46"]
+[sub_resource type="Resource" id="p28"]
 script = ExtResource("2_part")
 part = &"base_3"
 shape = &"quad"
@@ -445,7 +287,7 @@ material = &"ground"
 a = Vector3(0, 0, 0)
 size = Vector3(1, 1, 0)
 
-[sub_resource type="Resource" id="p47"]
+[sub_resource type="Resource" id="p29"]
 script = ExtResource("2_part")
 part = &"base_3"
 shape = &"quad"
@@ -453,7 +295,7 @@ material = &"ground"
 a = Vector3(-0.51, 0, 0)
 size = Vector3(0.02, 1.04, 0)
 
-[sub_resource type="Resource" id="p48"]
+[sub_resource type="Resource" id="p30"]
 script = ExtResource("2_part")
 part = &"base_3"
 shape = &"quad"
@@ -461,7 +303,7 @@ material = &"ground"
 a = Vector3(0, -0.51, 0)
 size = Vector3(1.04, 0.02, 0)
 
-[sub_resource type="Resource" id="p49"]
+[sub_resource type="Resource" id="p31"]
 script = ExtResource("2_part")
 part = &"base_3"
 shape = &"quad"
@@ -469,7 +311,7 @@ material = &"ground"
 a = Vector3(0.51, 0, 0)
 size = Vector3(0.02, 1.04, 0)
 
-[sub_resource type="Resource" id="p50"]
+[sub_resource type="Resource" id="p32"]
 script = ExtResource("2_part")
 part = &"base_3"
 shape = &"quad"
@@ -477,55 +319,7 @@ material = &"ground"
 a = Vector3(0, 0.51, 0)
 size = Vector3(1.04, 0.02, 0)
 
-[sub_resource type="Resource" id="p51"]
-script = ExtResource("2_part")
-part = &"base_3"
-shape = &"quad"
-material = &"r_lip"
-a = Vector3(0, -0.27, 0.002)
-size = Vector3(1.04, 0.016, 0)
-
-[sub_resource type="Resource" id="p52"]
-script = ExtResource("2_part")
-part = &"base_3"
-shape = &"quad"
-material = &"r_foot"
-a = Vector3(0, -0.24, 0.002)
-size = Vector3(1.04, 0.03, 0)
-
-[sub_resource type="Resource" id="p53"]
-script = ExtResource("2_part")
-part = &"base_3"
-shape = &"quad"
-material = &"r_lip"
-a = Vector3(0, 0.03, 0.002)
-size = Vector3(1.04, 0.016, 0)
-
-[sub_resource type="Resource" id="p54"]
-script = ExtResource("2_part")
-part = &"base_3"
-shape = &"quad"
-material = &"r_foot"
-a = Vector3(0, 0.06, 0.002)
-size = Vector3(1.04, 0.03, 0)
-
-[sub_resource type="Resource" id="p55"]
-script = ExtResource("2_part")
-part = &"base_3"
-shape = &"quad"
-material = &"r_lip"
-a = Vector3(0, 0.3, 0.002)
-size = Vector3(1.04, 0.016, 0)
-
-[sub_resource type="Resource" id="p56"]
-script = ExtResource("2_part")
-part = &"base_3"
-shape = &"quad"
-material = &"r_foot"
-a = Vector3(0, 0.33, 0.002)
-size = Vector3(1.04, 0.03, 0)
-
-[sub_resource type="Resource" id="p57"]
+[sub_resource type="Resource" id="p33"]
 script = ExtResource("2_part")
 part = &"base_3"
 shape = &"dome"
@@ -536,7 +330,7 @@ radius = 0.1062
 segs = 12
 radius2 = 0.891
 
-[sub_resource type="Resource" id="p58"]
+[sub_resource type="Resource" id="p34"]
 script = ExtResource("2_part")
 part = &"base_3"
 shape = &"dome"
@@ -547,7 +341,7 @@ radius = 0.0919
 segs = 12
 radius2 = 0.9431
 
-[sub_resource type="Resource" id="p59"]
+[sub_resource type="Resource" id="p35"]
 script = ExtResource("2_part")
 part = &"base_3"
 shape = &"dome"
@@ -563,5 +357,5 @@ script = ExtResource("3_model")
 art_id = &"crags_rock"
 faction = &"terrain"
 variation_seed = 656
-materials = Array[ExtResource("1_mat")]([SubResource("m_ground"), SubResource("m_r_lip"), SubResource("m_r_foot"), SubResource("m_r_boulder"), SubResource("m_r_boulder_dark")])
-parts = Array[ExtResource("2_part")]([SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p15"), SubResource("p16"), SubResource("p17"), SubResource("p18"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23"), SubResource("p24"), SubResource("p25"), SubResource("p26"), SubResource("p27"), SubResource("p28"), SubResource("p29"), SubResource("p30"), SubResource("p31"), SubResource("p32"), SubResource("p33"), SubResource("p34"), SubResource("p35"), SubResource("p36"), SubResource("p37"), SubResource("p38"), SubResource("p39"), SubResource("p40"), SubResource("p41"), SubResource("p42"), SubResource("p43"), SubResource("p44"), SubResource("p45"), SubResource("p46"), SubResource("p47"), SubResource("p48"), SubResource("p49"), SubResource("p50"), SubResource("p51"), SubResource("p52"), SubResource("p53"), SubResource("p54"), SubResource("p55"), SubResource("p56"), SubResource("p57"), SubResource("p58"), SubResource("p59")])
+materials = Array[ExtResource("1_mat")]([SubResource("m_ground"), SubResource("m_r_boulder"), SubResource("m_r_boulder_dark")])
+parts = Array[ExtResource("2_part")]([SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p15"), SubResource("p16"), SubResource("p17"), SubResource("p18"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23"), SubResource("p24"), SubResource("p25"), SubResource("p26"), SubResource("p27"), SubResource("p28"), SubResource("p29"), SubResource("p30"), SubResource("p31"), SubResource("p32"), SubResource("p33"), SubResource("p34"), SubResource("p35")])

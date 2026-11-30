@@ -1,10 +1,10 @@
 [gd_resource type="Resource" script_class="TerrainKitDef" format=3]
 
 ; The Curlew Crags look's kit (P656c2b, ADR 0053 section 7): the standard kit with Crags' own grass,
-; sand, scrub and rock ground pieces under looks/crags/: upland turf with grey stones, pass floors
-; with cracks and plates, thorn heath, banded grey cliff rock with low boulders, the grass and sand
-; roads and the rock edges by neighbour; four bases a terrain (grass: two plain, two with stones).
-; Everything else (water, ore, walls, crests, ramps, props) is the standard art.
+; sand, scrub and rock ground pieces under looks/crags/: upland turf, a plain pass floor, thorn
+; heath and grey rock with low boulders on the rock cells (no loose stones on the open ground,
+; Michael, 2026-11-30), the grass and sand roads and the rock edges by neighbour; four plain
+; bases a terrain. Everything else (water, ore, walls, crests, ramps, props) is the standard art.
 [ext_resource type="Script" path="res://game/view/TerrainKitDef.gd" id="1_kit"]
 
 ; The terrain kit's art mapping (ADR 0053 section 7, plan row P656c): which PNG draws which terrain,
@@ -87,11 +87,9 @@ variant_counts = Dictionary[StringName, int]({
 &"bridge/pier": 2
 })
 stone_variants = Dictionary[StringName, PackedInt32Array]({
-&"grass/base": PackedInt32Array(2, 3),
 &"rock/wall_top": PackedInt32Array(3, 4, 5, 6, 7, 8)
 })
 stone_permille = Dictionary[StringName, int]({
-&"grass/base": 150,
 &"rock/wall_top": 240
 })
 stone_cluster_cells = 8
