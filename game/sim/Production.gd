@@ -159,6 +159,10 @@ static func apply_cancel(world: World, command: Command) -> bool:
 	var type: int = world.queue_type[queue * world.queue_slots + slot]
 	world.credits[player] += world.type_cost[type]
 	remove_item(world, queue, slot)
+	if slot == 0:
+		var producer: int = producer_row(world, player, tab)
+		if producer >= 0:
+			world.exit_left[producer] = 0  # The gate of a cancelled head closes (ADR 0060).
 	return true
 
 
