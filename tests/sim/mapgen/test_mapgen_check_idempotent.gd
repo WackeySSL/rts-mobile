@@ -1,0 +1,88 @@
+extends GdUnitTestSuite
+## MapCheck.run is idempotent (B13): a second run on a checked result changes nothing. Before B13 a
+## second run grew more pocket rock (the growth started again with fresh sweeps and caps) and filled
+## pockets the first run left: rock filled or grown for one move class can close a diagonal step and
+## leave a walkable cell no start reaches. The pocket fill now runs until a round fills nothing,
+## before and after the repair, and the repair runs once per result (`Result.repaired`).
+
+const CLASSES: Array[int] = [World.MoveClass.FOOT, World.MoveClass.TRACKED]
+
+
+func _terrain() -> TerrainSetDef:
+	return load("res://data/terrain/standard.tres")
+
+
+func _rules() -> RulesDef:
+	return load("res://data/rules.tres")
+
+
+func _preset(type: String, symmetry: int) -> MapGenPresetDef:
+	var preset: MapGenPresetDef = load("res://data/mapgen/%s.tres" % type).duplicate()
+	if symmetry >= 0:
+		preset.symmetry = symmetry
+	return preset
+
+
+func _make(preset: MapGenPresetDef, size: int, map_seed: int) -> MapGen.Result:
+	var spec: MapSpec = MapGen.spec_for(map_seed, preset.id, size)
+	var rng: DetRandom = DetRandom.create(map_seed, DetRandom.STREAM_MAPGEN)
+	return MapGen.generate(spec, preset, rng, _terrain(), _rules())
+
+
+func test_a_second_run_on_a_checked_result_changes_nothing() -> void:
+	var preset: MapGenPresetDef = _preset("map_3", -1)
+	var result: MapGen.Result = _make(preset, 64, 6)
+	assert_bool(result.ok).is_true()
+	assert_bool(result.repaired).is_true()
+	var ground: PackedByteArray = result.ground.duplicate()
+	var water: PackedByteArray = result.water.duplicate()
+	var levels: PackedByteArray = result.levels.duplicate()
+	var grown: int = result.grown
+	var budget: MapBudget = MapBudget.make(preset.visit_budget)
+	var problems: PackedStringArray = MapCheck.run(result, preset, _terrain(), _rules(), budget)
+	assert_array(problems).is_empty()
+	assert_array(result.ground).is_equal(ground)
+	assert_array(result.water).is_equal(water)
+	assert_array(result.levels).is_equal(levels)
+	assert_int(result.grown).is_equal(grown)
+
+
+## Transpose maps that went wrong before B13: the first three kept walkable foot cells no start
+## reached (38, 41 and 48 cells: the tracked fill had shut a diagonal), the rest changed on a second
+## run (regrowth). Every walkable cell is now reached from start 0 by both classes after the check,
+## and a second run changes nothing.
+func test_no_walkable_cell_is_left_unreached_after_the_check() -> void:
+	var failed: Array[String] = []
+	var cases: Array[Array] = [
+		["kestrel_flats", 48, 4],
+		["kestrel_flats", 56, 11],
+		["kestrel_flats", 64, 3],
+		["kestrel_flats", 48, 11],
+		["kestrel_flats", 64, 1],
+		["kestrel_flats", 64, 6],
+		["kestrel_flats", 64, 7],
+		["kestrel_flats", 64, 9],
+		["map_2", 48, 8],
+		["map_2", 48, 11],
+	]
+	for case: Array in cases:
+		var preset: MapGenPresetDef = _preset(case[0], MapRelief.SYM_TRANSPOSE)
+		var result: MapGen.Result = _make(preset, case[1], case[2])
+		var label: String = "%s %d seed %d" % [case[0], case[1], case[2]]
+		if not result.ok:
+			failed.append(label + ": not ok")
+			continue
+		var top: PackedByteArray = MapRelief.derive(result.levels, result.cols, result.rows)
+		for move: int in CLASSES:
+			var open: PackedByteArray = MapCheck.walk(result, top, _terrain(), move)
+			var reached: PackedInt32Array = MapCheck.distance(open, result.cols, result.starts[0])
+			for cell: int in open.size():
+				if open[cell] == 1 and reached[cell] < 0 and result.levels[cell] == MapRelief.LOW:
+					failed.append("%s: cell %d unreached (class %d)" % [label, cell, move])
+					break
+		var ground: PackedByteArray = result.ground.duplicate()
+		var budget: MapBudget = MapBudget.make(preset.visit_budget)
+		MapCheck.run(result, preset, _terrain(), _rules(), budget)
+		if result.ground != ground:
+			failed.append(label + ": a second run changed the ground")
+	assert_array(failed).is_empty()
