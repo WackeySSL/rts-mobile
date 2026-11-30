@@ -3607,20 +3607,23 @@ adds: Heron is water and flowers, Crags is stone and thorn.
 
 **Crags' pre-rendered kit** (P656c2b, ADR 0053 section 7; replaces the SVG diamonds above in the game):
 `assets/art/terrain/looks/crags/kit.tres` is the standard kit with Crags' own grass, sand, scrub and rock
-pieces (4 bases each, two grass bases with grey stones; the sand and scrub blends; the grass and sand
-roads; P656g's rock edges by neighbour in Crags' tones), baked from `models/terrain/looks/crags/`: the
-standard models' geometry with their ground materials re-tinted per channel from the standard ground
-colour to the look's (grass 0.666, 0.644, 0.477 to 0.54, 0.62, 0.45, a cooler upland turf; sand 0.821,
-0.741, 0.572 to 0.80, 0.70, 0.56, a baked pass floor; scrub 0.517, 0.544, 0.378 to 0.44, 0.48, 0.33, a
-darker heath), the grass stones grey. Each pass-floor base adds two cracks (two jogged segments each,
-inside the diamond), a lit and a shaded plate and three chips; the heath's shrubs are seven-pointed and
-darker; the rock is the look's own grey ground (0.47, 0.46, 0.44) with three strata along +gx (a lit lip
-and a dark foot at gy -0.27, 0.03 and 0.3 on every base, so they run on from tile to tile) and 3 to 5 low
-grey boulders (blocked reads blocked, P656c2s). Mean over the diamond, base 0 (standard in brackets):
-grass #7A916B, Y 133.9 (#969770, 146.3); sand #C0AA8B, 173.0 (#C7B58F, 182.1); scrub #667152, 105.8
-(#767F5C, 120.2); rock #71706F, 112.1 (#756C62, 109.4). Water, ore, the d4 walls, crests, ramps and props
-are the standard art (with walls on, the walls' warm tops stand next to the grey rock). Ground page with
-the look: 408 rows of 512.
+pieces (4 plain bases each of grass, sand and scrub, 1 plain rock base; the sand and scrub blends; the
+grass and sand roads; P656g's rock edges by neighbour in Crags' tones; 5 large and 2 small rock
+outcrops), baked from `models/terrain/looks/crags/`: the standard models' geometry with their ground
+materials re-tinted per channel from the standard ground colour to the look's (grass 0.666, 0.644, 0.477
+to 0.54, 0.62, 0.45, a cooler upland turf; sand 0.821, 0.741, 0.572 to 0.80, 0.70, 0.56, a plain baked
+pass floor; scrub 0.517, 0.544, 0.378 to 0.44, 0.48, 0.33, a darker heath with seven-pointed shrubs) and a
+grey rock ground (0.47, 0.46, 0.44). **As natural as possible**: no loose stones on the open turf, no
+cracks, plates or chips on the pass floor, no straight strata. **Rock reads as blocked by scattered
+outcrops**, not a pattern a cell: `RockScatter` (game/view) lays heaps of faceted grey rock (lit 0.62,
+dark 0.42, a soft shadow along +gx) across the rock ground from the cell hash and a low-frequency noise,
+groups and gaps and on cell borders too, each kept only when it and 0.2 tile round it lie on rock, and
+mirrored into the other half; a one-cell rock line gets small ones, a rock in every thin cell or beside
+it. Mean over the diamond, base 0 (standard in brackets): grass #7A916B, Y 133.9 (#969770, 146.3); sand
+#C2AB8C, 174.2 (#C7B58F, 182.1); scrub #667152, 105.8 (#767F5C, 120.2); rock #737270, 113.7 (#756C62,
+109.4). Water, ore, the d4 walls, crests, ramps and props are the standard art (with walls on, the walls'
+warm tops stand next to the grey rock; grey Crags walls are a later row). Ground page with the look: 408
+rows of 512.
 
 **Gallery**: the Terrain page ends with one block for each look (`art_gallery_ground.gd`, `LOOKS`; `test_art_gallery_ground.gd` pins them), each a cut of
 the real map drawn in its look: "Heron Fords: the map's own ground, river and ford" (14 x 12, columns 8 to 21, rows 24 to 35: the bank, the river and
@@ -4224,4 +4227,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-29 | v1.80 (P688c trim, art-director, ADR 0055 R5, no look change): every straight ramp and corner piece is trimmed from the top to one empty row over its art (per-key heights 66 to 130, origin (64, height - 32)), and the relief band stays under main's lit-only cap of 640 (P742): with the 34 ramp pieces and the props it is 402 rows. The back corner `s` is not shipped (P688d owns it) |
 | 2026-11-30 | v1.81 (P688c slope light, art-director, Michael 2026-11-30 "with the slope light back"): `track_g0..g64` x (1.15 + 0.75 i / 64) on the round-2 colours, `track_lip` pale again, no rut stripes; straights and corners checked to the same hue and height tone; relief band rows unchanged (pixels only) |
 | 2026-11-30 | v1.85 (P656c2s, lane s5, ADR 0053 section 7, no rule change): the standard kit's rock bases 0-2 carry 3 to 5 low boulders and its scrub bases 5 to 7 low shrubs (blocked ground reads blocked on every kit map); no dark seam line along a blend's or shore's full side (`post.py --ground`); every standard and Heron ground piece re-baked |
-| 2026-11-30 | v1.86 (P656c2b, lane s5, ADR 0053 section 7, no rule change): Curlew Crags' own pre-rendered kit, "Crags' pre-rendered kit" under "Map looks": upland turf, pass floors with cracks and plates, thorn heath and grey banded cliff rock with low boulders, the grass and sand roads and the rock edges by neighbour in Crags' tones; the walls stay the standard d4 pieces. |
+| 2026-11-30 | v1.90 (P656c2b, lane s5, ADR 0053 section 7, no rule change): Curlew Crags' own pre-rendered kit, "Crags' pre-rendered kit" under "Map looks": upland turf, a plain pass floor, thorn heath and grey rock whose outcrops are scattered across it (`RockScatter`), the grass and sand roads and the rock edges by neighbour in Crags' tones; the walls stay the standard d4 pieces. |

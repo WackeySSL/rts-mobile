@@ -177,7 +177,8 @@ func _build_kit(kit: TerrainKitDef, ids: Array[StringName]) -> void:
 				PropKit.PIER,
 				TerrainKit.ROAD,
 				TerrainKit.EDGE,
-				RockScatter.OUTCROP
+				RockScatter.OUTCROP,
+				RockScatter.OUTCROP_SMALL
 			]
 			if not listed_kinds.has(kind):
 				continue

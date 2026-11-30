@@ -1,14 +1,18 @@
 extends GdUnitTestSuite
 ## The rock outcrops of a map look (plan row P656c2b round 4, `RockScatter`, `RockLayer`): placed
 ## by the static map cells alone, mirror images in both halves, never on or within 0.2 tile of
-## ground a unit may cross, spread across the rock with groups and gaps instead of one a cell, and
-## drawn only for a kit with outcrop pieces (Curlew Crags).
+## ground a unit may cross, spread across the rock with groups and gaps instead of one a cell, small
+## ones on one-cell rock lines (round 4b), and drawn only for a kit with outcrop pieces (Curlew
+## Crags).
 
 const Rig: GDScript = preload("res://tests/view/support/ground_rig.gd")
 const KIT: String = "res://assets/art/terrain/kit.tres"
 const CRAGS_KIT: String = "res://assets/art/terrain/looks/crags/kit.tres"
 const MAPS: Array[String] = ["curlew_crags", "kestrel_flats", "heron_fords"]
-const VARIANTS: int = 6
+const VARIANTS: int = 5  ## Large outcrops.
+const SMALL: int = 2  ## Small ones, where a large one does not fit (round 4b).
+## A rock line one cell wide has a rock in each cell or in a neighbour along it (one every 3 cells).
+const THIN_NEAR: int = 1
 ## Measured on Curlew Crags: its outcrops, and the bounds the test holds them to.
 const CRAGS_MIN: int = 60
 const CRAGS_MAX: int = 900
@@ -44,7 +48,7 @@ func _grid(map_name: String) -> Dictionary:
 
 
 func _places(g: Dictionary) -> Array[Vector3i]:
-	return RockScatter.places(g.terrain, g.cols, g.rows, g.rock, g.symmetry, VARIANTS)
+	return RockScatter.places(g.terrain, g.cols, g.rows, g.rock, g.symmetry, VARIANTS, SMALL)
 
 
 func test_the_outcrops_of_one_half_are_the_mirror_images_of_the_other() -> void:
@@ -73,7 +77,7 @@ func test_the_outcrops_of_one_half_are_the_mirror_images_of_the_other() -> void:
 			bent[cell] = 0
 	var cols: int = g.cols
 	var places: Array[Vector3i] = RockScatter.places(
-		bent, cols, g.rows, g.rock, g.symmetry, VARIANTS
+		bent, cols, g.rows, g.rock, g.symmetry, VARIANTS, SMALL
 	)
 	var keys: Dictionary[Vector3i, bool] = {}
 	for place: Vector3i in places:
@@ -88,10 +92,13 @@ func test_the_outcrops_of_one_half_are_the_mirror_images_of_the_other() -> void:
 
 
 func test_no_outcrop_lies_on_or_within_its_clearance_of_ground_a_unit_may_cross() -> void:
-	var reach: int = RockScatter.REACH + RockScatter.CLEAR
 	for map_name: String in MAPS:
 		var g: Dictionary = _grid(map_name)
 		for place: Vector3i in _places(g):
+			var reach: int = (
+				(RockScatter.REACH if place.z < VARIANTS else RockScatter.SMALL_REACH)
+				+ RockScatter.CLEAR
+			)
 			for dy: int in [-reach, 0, reach]:
 				for dx: int in [-reach, 0, reach]:
 					var col: int = floori(float(place.x + dx) / 1000.0)
@@ -130,12 +137,13 @@ func test_the_rocks_spread_with_groups_and_gaps_not_one_a_cell() -> void:
 			open_rock += 1
 	assert_int(open_rock).is_greater(0)
 	assert_float(float(off_centre) / places.size()).is_greater(OFF_CENTRE_SHARE_MIN)
-	assert_int(variants.size()).is_equal(VARIANTS)
+	assert_int(variants.size()).is_equal(VARIANTS + SMALL)
 
 
 func test_only_a_kit_with_outcrop_pieces_draws_them_and_they_are_on_its_page() -> void:
 	var crags: TerrainKitDef = load(CRAGS_KIT) as TerrainKitDef
 	assert_int(crags.masks[RockScatter.OUTCROP].size()).is_equal(VARIANTS)
+	assert_int(crags.masks[RockScatter.OUTCROP_SMALL].size()).is_equal(SMALL)
 	# Kestrel Flats draws the standard kit, which has rock but no outcrop pieces: none.
 	for map_name: String in ["curlew_crags", "kestrel_flats"]:
 		var scenario: ScenarioDef = ScenarioDef.new()
@@ -150,13 +158,80 @@ func test_only_a_kit_with_outcrop_pieces_draws_them_and_they_are_on_its_page() -
 		var count: int = ground.rock_layer().count()
 		if map_name == "curlew_crags":
 			assert_int(count).is_equal(_places(_grid(map_name)).size())
-			for mask: String in crags.masks[RockScatter.OUTCROP]:
-				var key: StringName = TerrainKitDef.key(&"rock", RockScatter.OUTCROP, mask)
-				assert_that(ground.atlas().kit_coords(key)).is_not_equal(Vector2i(-1, -1))
+			for kind: StringName in [RockScatter.OUTCROP, RockScatter.OUTCROP_SMALL]:
+				for mask: String in crags.masks[kind]:
+					var key: StringName = TerrainKitDef.key(&"rock", kind, mask)
+					assert_that(ground.atlas().kit_coords(key)).is_not_equal(Vector2i(-1, -1))
 		else:
 			assert_int(_places(_grid(map_name)).size()).is_greater(0)  # It has open rock.
 			assert_int(count).is_equal(0)
 		remove_child(ground)
+
+
+## Round 4b (Michael, 2026-11-30): a rock line one cell wide gets small rocks, at least one every
+## 3 cells; a small rock stands only where a large one would not fit.
+func test_a_one_cell_rock_line_has_a_rock_every_few_cells_and_small_ones_only_where_needed(
+) -> void:
+	var g: Dictionary = _grid("curlew_crags")
+	var places: Array[Vector3i] = _places(g)
+	var holding: Dictionary[int, bool] = {}
+	var small: int = 0
+	for place: Vector3i in places:
+		holding[(place.y / 1000) * g.cols + place.x / 1000] = true
+		if place.z >= VARIANTS:
+			small += 1
+			var room: bool = _fits(g, place.x, place.y, RockScatter.REACH)
+			assert_bool(room).override_failure_message("small at %s" % place).is_false()
+	assert_int(small).is_greater(0)
+	var thin: int = 0
+	for cell: int in g.terrain.size():
+		if g.terrain[cell] != g.rock or not _thin(g, cell % g.cols, cell / g.cols):
+			continue
+		thin += 1
+		var col: int = cell % g.cols
+		var row: int = cell / g.cols
+		var near: bool = false
+		for step: Vector2i in [
+			Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)
+		]:
+			var c: int = col + step.x * THIN_NEAR
+			var r: int = row + step.y * THIN_NEAR
+			if c >= 0 and r >= 0 and c < g.cols and r < g.rows:
+				near = near or holding.has(r * g.cols + c)
+		(
+			assert_bool(near)
+			. override_failure_message("thin rock (%d, %d) has no rock" % [col, row])
+			. is_true()
+		)
+	print("curlew_crags thin rock cells: %d, small rocks: %d" % [thin, small])
+	assert_int(thin).is_greater(0)
+
+
+func _thin(g: Dictionary, col: int, row: int) -> bool:
+	return (
+		not _rock_at(g, col - 1, row) and not _rock_at(g, col + 1, row)
+		or not _rock_at(g, col, row - 1) and not _rock_at(g, col, row + 1)
+	)
+
+
+func _rock_at(g: Dictionary, col: int, row: int) -> bool:
+	return (
+		col >= 0
+		and row >= 0
+		and col < g.cols
+		and row < g.rows
+		and g.terrain[row * g.cols + col] == g.rock
+	)
+
+
+## Whether an outcrop of `reach` at (x, y), with the clearance, lies on rock alone.
+func _fits(g: Dictionary, x: int, y: int, reach: int) -> bool:
+	var r: int = reach + RockScatter.CLEAR
+	for row: int in range(floori(float(y - r) / 1000.0), floori(float(y + r) / 1000.0) + 1):
+		for col: int in range(floori(float(x - r) / 1000.0), floori(float(x + r) / 1000.0) + 1):
+			if not _rock_at(g, col, row):
+				return false
+	return true
 
 
 func _all_rock_around(g: Dictionary, cell: int) -> bool:

@@ -2,8 +2,8 @@ extends GdUnitTestSuite
 ## The Curlew Crags look's kit (plan row P656c2b, ADR 0053 section 7): `looks/crags/kit.tres` is the
 ## standard kit with Crags' own grass, sand, scrub and rock ground pieces (bases, blends, the grass
 ## and sand roads, the rock edges by neighbour), baked by `tools/prerender` from
-## `models/terrain/looks/crags/`: upland turf with grey stones, pass floors with cracks and plates,
-## thorn heath, banded grey cliff rock with low boulders. Every other piece (water, ore, the d4
+## `models/terrain/looks/crags/`: plain upland turf, a plain pass floor, thorn heath and grey rock,
+## and the rock outcrops `RockScatter` scatters over it. Every other piece (water, ore, the d4
 ## walls, crests, ramps, props) is the standard art. Its ground page stays within 512 rows, and
 ## Curlew Crags draws its ground and its roads from it in the game.
 
@@ -17,11 +17,12 @@ const OWN: String = "looks/crags/crags_"
 const PAGE_ROWS: int = 512
 const BASES: int = 4  ## ADR 0053: at most 4 variants of a terrain a look replaces.
 const ROCK_BASES: int = 1  ## Round 4: one plain rock base; the outcrops are scattered over it.
-## `rock/outcrop/<n>`, placed by `RockScatter` (`test_rock_scatter.gd`).
-const OUTCROPS: int = 6
-## Crags' own pieces: 4 bases each of grass, sand and scrub, 1 rock base, 6 outcrops, 8 blends each
-## of sand and scrub, 6 roads each on grass and sand, and the 36 rock edges by neighbour.
-const OWN_PIECES: int = 4 * 3 + ROCK_BASES + OUTCROPS + 8 + 8 + 6 + 6 + 36
+## `rock/outcrop/<n>` and `rock/outcrop_small/<n>`, placed by `RockScatter`.
+const OUTCROPS: int = 5
+const SMALL_OUTCROPS: int = 2
+## Crags' own pieces: 4 bases each of grass, sand and scrub, 1 rock base, 5 + 2 outcrops, 8 blends
+## each of sand and scrub, 6 roads each on grass and sand, and the 36 rock edges by neighbour.
+const OWN_PIECES: int = 4 * 3 + ROCK_BASES + OUTCROPS + SMALL_OUTCROPS + 8 + 8 + 6 + 6 + 36
 ## Two looks differ in a terrain when their base 0 means are this far apart (summed RGB).
 const DIFFER: float = 0.05
 
@@ -49,6 +50,9 @@ func test_the_look_kit_is_the_standard_one_with_crags_own_ground_and_roads() -> 
 		if parts[0] == "rock" and parts[1] == String(RockScatter.OUTCROP):
 			own += 1
 			assert_str(file).is_equal("%srock_outcrop_%s.png" % [OWN, parts[2]])
+		elif parts[0] == "rock" and parts[1] == String(RockScatter.OUTCROP_SMALL):
+			own += 1
+			assert_str(file).is_equal("%srock_outcrop_small_%s.png" % [OWN, parts[2]])
 		elif replaced:
 			own += 1
 			assert_str(file).is_equal(OWN + standard.pieces[key])
@@ -148,8 +152,12 @@ func test_scrub_bases_carry_thorn_bushes_and_every_outcrop_is_a_heap_of_rock() -
 	for number: int in BASES:
 		var key: StringName = StringName("scrub/base/%d" % number)
 		assert_float(_detail(look, key)).override_failure_message(key).is_greater(0.04)
+	var keys: Array[StringName] = []
 	for number: int in OUTCROPS:
-		var key: StringName = StringName("rock/outcrop/%d" % number)
+		keys.append(StringName("rock/outcrop/%d" % number))
+	for number: int in SMALL_OUTCROPS:
+		keys.append(StringName("rock/outcrop_small/%d" % number))
+	for key: StringName in keys:
 		var image: Image = (load(look.dir.path_join(look.pieces[key])) as Texture2D).get_image()
 		var used: Rect2i = image.get_used_rect()
 		assert_int(used.size.x).override_failure_message(key).is_greater(20)

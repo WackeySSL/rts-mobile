@@ -607,15 +607,21 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     before and after: 408 each (Heron's is 408 since its own shores and rock edges by neighbour, not
     the 340 noted for P656c2a above).
   - *Implementation note (P656c2b, 2026-11-30).* **Curlew Crags' kit** (`looks/crags/kit.tres`)
-    replaces grass, sand, scrub and rock: 80 own pieces under `looks/crags/` (`crags_*`), baked from
-    `models/terrain/looks/crags/`: 4 bases each (grass two plain and two with grey stones), the sand
-    and scrub blends, the grass and sand roads and P656g's 36 rock edges by neighbour in Crags'
-    tones. Upland turf, a pass floor with cracks and plates, darker thorn heath and grey banded
-    cliff rock with low boulders (blocked reads blocked, as in P656c2s); the strata run along +gx at
-    the same offsets on every base, so they run on from tile to tile. The rock walls stay the
-    standard d4 pieces (the lead, 2026-11-30, in place of the own walls noted for P656c2b above);
-    water (the map has none), ore, crests, ramps and props are the standard art. Its ground page is
-    **408 rows** of 512 (before: none, the SVG diamonds drew).
+    replaces grass, sand, scrub and rock under `looks/crags/` (`crags_*`), baked from
+    `models/terrain/looks/crags/`: 4 plain bases each of grass, sand and scrub and 1 plain rock base,
+    the sand and scrub blends, the grass and sand roads and P656g's 36 rock edges by neighbour in
+    Crags' tones; upland turf, a plain pass floor, a darker heath and grey rock, as natural as
+    possible (no loose stones on the open ground, no cracks or straight strata). **Rock reads as
+    blocked by scattered outcrops** (`rock/outcrop/<n>`, 5 large, and `rock/outcrop_small/<n>`, 2
+    small): `RockScatter` (game/view, pure, the static map cells only) places them from the cell hash
+    and `TerrainKit.cluster_noise`, 0 to 2 a rock cell of the canonical half at any point of the cell,
+    each kept only when it and 0.2 tile round it lie on rock (so none touches ground a unit may cross)
+    and with its mirror image placed by the map's symmetry; a spot too tight for a large one takes a
+    small one, and a one-cell rock line has a small one in every thin cell or beside it. `RockLayer`
+    draws them in one static canvas item, a `GroundLayer` sublayer after `Edge` (no per-frame cost).
+    Curlew Crags gets 318 outcrops. The rock walls stay the standard d4 pieces (grey Crags walls are a
+    later row); water (the map has none), ore, crests, ramps and props are the standard art. Its
+    ground page is **408 rows** of 512 (before: none, the SVG diamonds drew).
 
 **Amendment (Michael, 2026-11-28, P656d step 0: option C, "real occlusion"): raised rock walls
 in the sorted world, with silhouettes.** Michael chose option C after the step-0 study: raised
