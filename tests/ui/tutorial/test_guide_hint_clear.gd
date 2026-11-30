@@ -11,6 +11,7 @@ const Lesson: GDScript = preload("res://tests/ui/tutorial/support/lesson_rig.gd"
 var _window_before: Vector2i
 var _root: Control
 var _tile: ItemTile
+var _button: Button
 var _plan: GuideHintPlan = GuideHintPlan.new()
 var _settings: GuideSettingsDef = preload("res://data/tutorial/guide_settings.tres")
 
@@ -155,3 +156,79 @@ func test_a_control_with_no_words_keeps_the_hand_on_its_centre() -> void:
 		_settings
 	)
 	assert_vector(_plan.point).is_equal_approx(ring.get_center(), Vector2.ONE)
+
+
+func test_the_hand_leaves_the_word_of_an_icon_over_word_button() -> void:
+	for profile: UiMetrics in _profiles():
+		await _open_button(profile, false)
+		_expect_button_clear("chip %s" % profile.window_size)
+		_root.free()
+
+
+func test_the_hand_leaves_the_labels_inside_a_button() -> void:
+	for profile: UiMetrics in _profiles():
+		await _open_button(profile, true)
+		_expect_button_clear("strike %s" % profile.window_size)
+		_root.free()
+
+
+## A button of the Ready chip's kind (own text and icon) or the strike button's (labels inside).
+func _open_button(profile: UiMetrics, with_label: bool) -> void:
+	UiScale.set_override(profile)
+	get_window().size = profile.window_size
+	await await_idle_frame()
+	var dp: float = UiScale.base_px_per_dp()
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	_root = Control.new()
+	add_child(_root)
+	_button = Button.new()
+	_button.size = Vector2(72.0, 72.0) * dp
+	_button.position = Vector2(view.x - _button.size.x - 16.0 * dp, view.y * 0.45)
+	if with_label:
+		var label: Label = Label.new()
+		label.text = "Ready"
+		label.size = Vector2(_button.size.x, 16.0 * dp)
+		label.position = Vector2(0.0, _button.size.y - label.size.y)
+		_button.add_child(label)
+	else:
+		_button.text = "Ready"
+		_button.icon = preload("res://assets/art/svg/icons/glyph_check.svg")
+	_root.add_child(_button)
+	await await_idle_frame()
+
+
+func _expect_button_clear(label: String) -> void:
+	var dp: float = UiScale.base_px_per_dp()
+	var labels: Array[Control] = []
+	for node: Node in _button.find_children("*", "Label", true, false):
+		labels.append(node as Control)
+	var words: Array[Rect2] = []
+	CoachMark._words_of(_button, labels, words)
+	assert_bool(words.is_empty()).override_failure_message(label + ": no words").is_false()
+	var safe: Rect2 = SafeAreaMargin.rect_inside(
+		get_viewport().get_visible_rect(), SafeAreaMargin.DEFAULT_MARGIN_DP
+	)
+	var beat: TutorialBeatDef = Lesson.beat("tap", TutorialConditions.Kind.NEXT, {})
+	beat.gesture = TutorialBeatDef.Gesture.TAP
+	var aim: TutorialLeadInDef = Lesson.lead_in("Chip", TutorialConditions.Kind.NEXT)
+	_plan.keep_clear = words
+	_plan.resolve(
+		beat,
+		aim,
+		false,
+		_button.get_global_rect().grow(GuideRing.RING_GROW_DP * dp),
+		null,
+		func() -> Vector2: return safe.get_center(),
+		safe,
+		dp,
+		_settings
+	)
+	var hand: Rect2 = GuideHintPlan.hand_box(
+		_plan.point, _settings.hint_size_dp * dp, _plan.flip_x, _plan.flip_y
+	)
+	for word: Rect2 in words:
+		(
+			assert_bool(hand.intersects(word, false))
+			. override_failure_message("%s: hand %s covers %s" % [label, hand, word])
+			. is_false()
+		)

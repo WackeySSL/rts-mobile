@@ -36,6 +36,8 @@ extends Control
 ## Looks come from `theme.tres`: PauseCard (GuideCardThrough while see-through), PauseButton,
 ## PausePrimary and PauseMuted for the card, GuideTokens for the ring. No colour literal.
 
+## The foot of an icon-over-word button that holds its word (the hand leaves it uncovered).
+const BUTTON_WORD_SHARE: float = 0.4
 const RING_LINE_DP: float = 3.0
 const RING_GROW_DP: float = GuideRing.RING_GROW_DP
 const REDUCED_LINE_DP: float = 1.0  ## Reduced effects: a steady frame, this much thicker.
@@ -79,6 +81,8 @@ var _gesture: GestureHint  ## The hand (ADR 0048 section 6), drawn above the car
 var _gesture_plan: GuideHintPlan = GuideHintPlan.new()
 var _gesture_box: Rect2 = Rect2()  ## What the hand draws, with its margin (see-through test).
 var _gesture_aim: TutorialLeadInDef = null
+var _words_target: Control = null  ## The target `_word_labels` were listed for.
+var _word_labels: Array[Control] = []
 var _keep_clear: Array[Rect2] = []  ## Reused: the pointed item card's words the hand leaves be.
 var _dock_rects: Dictionary[StringName, Rect2] = {}
 var _field: GuideFieldCache = GuideFieldCache.new()
@@ -690,9 +694,13 @@ func _update_gesture(ring: Rect2) -> void:
 	var lead: bool = _beat != null and _beat.lead_in.has(_aim)
 	var plan: GuideHintPlan = _gesture_plan
 	_keep_clear.clear()
-	var tile: ItemTile = _target as ItemTile
-	if tile != null and is_instance_valid(tile) and _aim != null:
-		tile.readable_rects(_keep_clear)
+	if _aim != null and is_instance_valid(_target):
+		if _target != _words_target:
+			_words_target = _target
+			_word_labels.clear()
+			for node: Node in _target.find_children("*", "Label", true, false):
+				_word_labels.append(node as Control)
+		_words_of(_target, _word_labels, _keep_clear)
 	plan.keep_clear = _keep_clear
 	plan.resolve(_beat, _aim, lead, ring, camera, _field_of, _safe_rect, _dp, settings, _unit)
 	_gesture_box = plan.bounds
@@ -715,6 +723,26 @@ func _update_gesture(ring: Rect2) -> void:
 	_gesture.global_position = plan.point - _gesture.size * 0.5
 	if again:
 		_gesture.restart()
+
+
+## What the hand leaves readable on `target`, appended to `out` (global px): an item card's words
+## (`ItemTile.readable_rects`), else every label that shows inside it (the strike button's time or
+## "Ready") and the lower share of a button that shows an icon over its own word (the Ready chip).
+## `labels` is `target`'s label list, made once per target.
+static func _words_of(target: Control, labels: Array[Control], out: Array[Rect2]) -> void:
+	var tile: ItemTile = target as ItemTile
+	if tile != null:
+		tile.readable_rects(out)
+		return
+	for label: Control in labels:
+		if is_instance_valid(label) and label.is_visible_in_tree():
+			out.append(label.get_global_rect())
+	var button: Button = target as Button
+	if button != null and button.icon != null and not button.text.is_empty():
+		var box: Rect2 = button.get_global_rect()
+		var share: float = BUTTON_WORD_SHARE
+		var foot: Vector2 = Vector2(0.0, box.size.y * (1.0 - share))
+		out.append(Rect2(box.position + foot, box.size * Vector2(1.0, share)))
 
 
 ## The free field's point, made again only when the dock or the card's foot changed.
