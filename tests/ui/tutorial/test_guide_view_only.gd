@@ -41,11 +41,13 @@ const LESSON: String = "res://data/tutorial/basics.tres"
 ## -8777520963123993103 landscape and 6731924923334771205 portrait. Re-pinned for P791 (plan
 ## exceptions 10 and 32: STATE_FORMAT 9, ADR 0060 section 2): only the hash moved (two zero row
 ## columns joined the layout), the ticks and the command words did not. Before:
-## -4052599906176438997 landscape and -7317308030217314540 portrait.
+## -4052599906176438997 landscape and -7317308030217314540 portrait. Re-pinned for P701 (plan
+## exceptions 10 and 29: STATE_FORMAT 10, the section `mission`, ADR 0056 section 9): only the hash
+## moved. Before: -832006166046830157 landscape and -2671086398058696811 portrait.
 const GOLDEN_TICKS: int = 1193
-const GOLDEN_HASH: int = -832006166046830157
+const GOLDEN_HASH: int = 5144847473567052914
 const GOLDEN_TICKS_PORTRAIT: int = 1220
-const GOLDEN_HASH_PORTRAIT: int = -2671086398058696811
+const GOLDEN_HASH_PORTRAIT: int = 4436394419696598424
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

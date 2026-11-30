@@ -3817,7 +3817,28 @@ Besides the three places, the same new look also replaces, in the same PR:
 
 Renaming a unit or a unit type is a data change, not a reskin.
 
-## Mission art (P729, ADR 0056 section 18)
+## Mission art (P728, P729, ADR 0056 section 18)
+**Captives (P728)** are two-figure squads made by the generator like the medic squads (the same
+walk, idle, stride and pose rules, `docs/art/treadline-batches.json` row P728): `ironward_crew`
+(Pump Crew: stocky, flare-green coveralls with a wide off-white band (`lamp`) across the chest,
+bare faces under dark knit caps) and `facet_engineers` (Line Crew: tall, flare-green trousers and
+coat skirt under a pale ceramic vest, bare faces under soft dark peaked caps). Both figures of each
+pair hold both empty hands above the head in every frame (Michael's look check, 2026-11-29: at zoom
+1 and 0.75 the first version, arms down, read too much like a rifle squad), so they read as people
+held prisoner and now freed. No weapon, helmet, pack, kit or other gear; no chains, cuffs, bars,
+prison clothes or aid marks.
+**Captives never carry a team colour** (Michael, 2026-11-29): flare green #39BF5D (material
+`captive`, both factions), no team colour anywhere, the ground pad included. Of every hue outside
+the key band, only greens stay far from all eight player triads; #39BF5D is 54 degrees of hue from
+the nearest (Arktisk) and at least 57.4 (CIE dE76) from every one of the 24 triad tones in all three
+of its tones. It sits near the extraction smoke's green (#5CC86E) on purpose: green people walk to
+the green smoke. The faction reads from the cap and the band or vest. When P204 adds the owner's
+key-triad pad to unit shadows, the captives keep a neutral shadow;
+`test_no_captive_frame_holds_a_key_band_colour` holds every captive frame, shadow and card
+included, out of the key band. The art ids are the type ids
+the mission units in `data/missions/units/` must use. Every faction sheet carries them, so a
+skirmish atlas page grows (`tests/view/test_iso_atlas_budget.gd` pins it).
+
 **Objects and markers (P729)** are hand-written SVG in `assets/art/svg/missions/` at 2x, in the
 generator's projection and light (tones of `ArtPalette`, edges a dark shade of their material),
 with no team colour (they are no player's): `recorder.svg` (signal-yellow drum on a dark plate),
