@@ -11,6 +11,15 @@ const CI: String = "res://.github/workflows/ci.yml"
 const SQUASH: String = "res://.github/workflows/preview-squash.yml"
 const SQUASH_SCRIPT: String = "res://scripts/ci/pages-squash.sh"
 const DOCS_SCRIPT: String = "res://scripts/ci/docs-only.sh"
+const PREVIEW: String = "res://.github/workflows/preview.yml"
+## The steps of preview.yml's deploy job that a docs-only PR skips (the build and the push).
+const PREVIEW_HEAVY_STEPS: Array[String] = [
+	"- name: Cache Godot editor and web export templates",
+	"- name: Install Godot",
+	"- name: Export web build",
+	"- name: Publish to gh-pages/pr-<n>/",
+	"- name: Comment, wait until live",
+]
 const HEAVY_IF: String = "    if: needs.changes.outputs.heavy == 'true'"
 ## Jobs that the filter switches off for a docs-only pull request, and jobs that it must never
 ## touch.
@@ -66,6 +75,34 @@ func test_the_ci_and_preview_workflows_have_no_paths_filter() -> void:
 		for line: String in _lines("res://.github/workflows/" + file):
 			var code: String = line.strip_edges()
 			assert_bool(code.begins_with("paths-ignore:") or code.begins_with("paths:")).is_false()
+
+
+## The web preview (preview.yml) asks the same script on the PR's file list: a docs-only PR builds
+## and pushes nothing and only gets the sticky comment (`pages-publish.sh skip`); a list it cannot
+## read is never docs only. The closed-PR cleanup is not gated.
+func test_the_preview_skips_the_build_and_push_for_a_docs_only_pr() -> void:
+	var lines: PackedStringArray = _lines(PREVIEW)
+	var deploy: PackedStringArray = _job(lines, "  deploy:")
+	var text: String = "\n".join(deploy)
+	assert_bool(text.contains("id: docs")).is_true()
+	assert_bool(text.contains("bash scripts/ci/docs-only.sh")).is_true()
+	assert_bool(text.contains("pulls/$PR/files")).is_true()
+	assert_bool(text.contains("docs=false")).is_true()  # The default: build.
+	var gate: String = "if: steps.docs.outputs.docs != 'true'"
+	for step: String in PREVIEW_HEAVY_STEPS:
+		var at: int = -1
+		for index: int in deploy.size():
+			if deploy[index].contains(step):
+				at = index
+		assert_int(at).override_failure_message(step).is_greater(-1)
+		assert_str(deploy[at + 1].strip_edges()).override_failure_message(step).is_equal(gate)
+	var skip: int = -1
+	for index: int in deploy.size():
+		if deploy[index].contains("pages-publish.sh skip"):
+			skip = index
+	assert_int(skip).is_greater(-1)
+	assert_bool("\n".join(deploy.slice(skip - 4, skip)).contains("docs == 'true'")).is_true()
+	assert_bool("\n".join(_job(lines, "  cleanup:")).contains("steps.docs")).is_false()
 
 
 func test_the_docs_only_script_judges_fixture_lists() -> void:
