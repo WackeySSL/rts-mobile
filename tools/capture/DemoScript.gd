@@ -36,7 +36,7 @@ const SIZES: Dictionary[StringName, Vector2i] = {
 ## Lower-third cards (row V1).
 @export var cards: Array[DemoCard] = []
 ## The runner's last hash at `end_tick`, played headless (tests/tools/test_demo_golden.gd); 0 = no
-## golden yet. A rule change breaks it on purpose: check the script again, then update it.
+## golden yet. A sim PR that moves it re-pins it headless (the test's failure message names how).
 @export var golden_hash: int = 0
 
 

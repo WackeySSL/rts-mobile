@@ -3,10 +3,15 @@ extends GdUnitTestSuite
 ## `tools/capture/demos/` is played headless with no render, its orders through a DemoPlayer and the
 ## computer on both seats, to its end tick, and the runner's last hash must equal the script's
 ## `golden_hash`. So a script always makes the same match, and the video shows what the script says.
-## A rule change breaks a golden on purpose: watch the script's stills again, then update the hash.
 ## The pixels are never compared (Mesa versions differ); the match is.
+## Re-pinning follows the smoke triples' rule: a sim PR that moves these goldens on purpose re-pins
+## them headless in the same PR (the failure message names the command and the new hash; build the
+## native library first, the main scene runs it). The capture lane watches a script's stills again
+## before each recording, not on every re-pin.
 
 const DEMOS: String = "res://tools/capture/demos/"
+## The one command that prints every demo's new hash (after `bash scripts/build-native.sh`).
+const REPIN: String = "bash scripts/run-tests.sh -a res://tests/tools/test_demo_golden.gd"
 const Director: GDScript = preload("res://tools/capture/capture_director.gd")
 
 
@@ -40,13 +45,12 @@ func test_every_demo_plays_to_its_golden_hash() -> void:
 		var hash: int = player.play_to_end()
 		assert_int(runner.world.tick).override_failure_message(file_name).is_equal(demo.end_tick)
 		assert_int(player.skipped).override_failure_message(file_name).is_equal(0)
-		(
-			assert_int(hash)
-			. override_failure_message(
-				"%s: hash %d, golden %d" % [file_name, hash, demo.golden_hash]
-			)
-			. is_equal(demo.golden_hash)
+		var repin: String = (
+			"%s: hash %d, golden %d. A sim change moves it on purpose: set golden_hash = %d in %s"
+			% [file_name, hash, demo.golden_hash, hash, DEMOS + file_name]
 		)
+		repin += " (run `bash scripts/build-native.sh` first, then `%s`)" % REPIN
+		assert_int(hash).override_failure_message(repin).is_equal(demo.golden_hash)
 		main.queue_free()
 		await get_tree().process_frame
 
