@@ -124,6 +124,11 @@ changed.
   shake move child sprites (`Hull`, `Turret`, `Head`) by an offset; poses change regions. Idle life
   never changes the facing the hull shows by more than its own frames, so nothing reads as an order.
 
+Note (2026-11-29, P810, ADR 0060 §10; the text above stays as accepted): a docked tanker's rig is
+drawn at its refinery's bay point, at most `dock_view_milli` (600) from its sim position, side-on,
+and blends back as it drives off. This is the one exception to "life never moves a rig's node".
+Row P800.
+
 ### 2. The life clock and variation
 - `LifeClock.ms(snap, alpha)` = `(snap.tick + alpha) x 1000 / Sim.TICK_RATE`, a view float. An
   event of tick `t` is born at `t x 1000 / 15`; its age is the clock minus that, **clamped at 0**. In

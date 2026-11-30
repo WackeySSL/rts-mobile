@@ -405,6 +405,11 @@ and never writes the sim.
   neighbourhood inside the set that has an exact piece. The quality suite counts nearest-piece
   fallbacks and requires 0.
 
+Note (2026-11-29, P810, ADR 0061 §6; the text above stays as accepted): §7 sets no field rule;
+this note amends §12. Every field the generator makes has an even size, so the chequer splits it
+into equal oil and lithium halves; the presets' default field becomes 4 x 3 and `MapCheck` refuses
+unequal kinds. `MapGen.VERSION` goes to 8 (P694c, #799, took 6 and the rock pockets, #807, take 7). Row P815.
+
 ### Implementation notes (P694, P694b, 2026-11-29)
 Features and validation of the generator (§12). One PR; woods and hamlets (P694b) are a separate
 commit on the same branch. `MapGen.VERSION` is 4.
