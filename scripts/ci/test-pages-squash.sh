@@ -24,7 +24,7 @@ cat >"$root/bin/gh" <<'SH'
 case "$*" in
   *pulls/1*) echo open ;;
   *pulls/2*) echo closed ;;
-  *pages/builds*) exit 0 ;;
+  *pages-deploy.yml/dispatches*) exit 0 ;;
   *) exit 1 ;;
 esac
 SH

@@ -46,6 +46,7 @@ static func problems(scenario: ScenarioDef) -> PackedStringArray:
 	var groups: Array[StringName] = _ids(mission.groups, mission.GROUPS_MAX, "group", out)
 	var objectives: Array[StringName] = _ids(mission.objectives, 0, "objective", out)
 	var triggers: Array[StringName] = _ids(mission.triggers, 0, "trigger", out)
+	var sites: Array[StringName] = _ids(mission.captives, mission.SITES_MAX, "site", out)
 	var items: Array[StringName] = _ids(mission.items, mission.ITEMS_MAX, "item", out)
 	var types: Array[StringName] = _types(scenario)
 	var size: Vector2i = (
@@ -68,12 +69,22 @@ static func problems(scenario: ScenarioDef) -> PackedStringArray:
 			var at: int = groups.find(spawn.group)
 			if at < 0 or mission.groups[at].owner != spawn.owner:
 				out.append("a spawn names group %s of another owner or none" % spawn.group)
+	var held: int = 0
+	for site: MissionCaptiveDef in mission.captives:
+		_check_site(scenario, site, [areas, groups, types], out)  # alloc-ok
+		members += site.count if site != null else 0
+		held += site.count if site != null else 0
+	var cap: int = scenario.rules.passenger_cap if scenario.rules != null else 0
+	if held > cap:
+		out.append("%d captives, more than passenger_cap %d" % [held, cap])
 	for item: MissionItemDef in mission.items:
 		_check_item(scenario, item, areas, out)
 	for trigger: MissionTriggerDef in mission.triggers:
-		_check_trigger(trigger, [areas, groups, objectives, triggers, types, items], out)  # alloc-ok
+		var trigger_ids: Array = [areas, groups, objectives, triggers, types, sites, items]  # alloc-ok
+		_check_trigger(trigger, trigger_ids, out)
 		for action: MissionActionDef in trigger.actions:
-			_check_action(scenario, players, action, [areas, groups, objectives, types], out)  # alloc-ok
+			var ids: Array = [areas, groups, objectives, types, sites]  # alloc-ok
+			_check_action(scenario, players, action, ids, out)
 			if action != null and action.kind == MissionActionDef.Kind.SPAWN:
 				for block: SpawnDef in action.spawns:
 					members += block.count if block != null else 0
@@ -81,6 +92,8 @@ static func problems(scenario: ScenarioDef) -> PackedStringArray:
 		out.append("%d group members, more than 64" % members)
 	for objective: MissionObjectiveDef in mission.objectives:
 		_check_objective(objective, [areas, groups, types], out)  # alloc-ok
+		if objective != null and not _known(sites, objective.site):
+			out.append("objective %s names an unknown site" % objective.id)
 		if objective != null and objective.kind == MissionObjectiveDef.Kind.DELIVER:
 			var listed: int = objective.items.size()
 			if objective.count < 1 or objective.count > listed:
@@ -144,7 +157,7 @@ static func _check_objective(
 		out.append(label + " has a negative number")
 
 
-## `ids`: areas, groups, objectives, triggers, types and items.
+## `ids`: areas, groups, objectives, triggers, types, sites and items.
 static func _check_trigger(trigger: MissionTriggerDef, ids: Array, out: PackedStringArray) -> void:
 	if trigger == null:
 		return
@@ -155,15 +168,18 @@ static func _check_trigger(trigger: MissionTriggerDef, ids: Array, out: PackedSt
 		out.append(label + " names an unknown area, group, objective, type or trigger")
 	if trigger.flag < 0 or trigger.flag >= MissionRulesDef.FLAGS_MAX:
 		out.append(label + " names a flag outside 0..15")
+	var freed: bool = trigger.condition == MissionTriggerDef.Condition.CAPTIVES_FREED
+	if not _known(ids[5], trigger.site) or (freed and not ids[5].has(trigger.site)):
+		out.append(label + " names no site or an unknown one")
 	if trigger.condition == MissionTriggerDef.Condition.ITEM:
 		var state: int = trigger.item_state
-		if not ids[5].has(trigger.item) or state < MissionItemDef.State.CARRIED or state > 3:
+		if not ids[6].has(trigger.item) or state < MissionItemDef.State.CARRIED or state > 3:
 			out.append(label + " watches no item, or no state of CARRIED, DELIVERED or FOUND")
 	if trigger.delay_ticks < 0 or trigger.repeat < 0 or trigger.max_fires < 1:
 		out.append(label + " has a negative delay or repeat, or no fire")
 
 
-## `ids`: areas, groups, objectives and types.
+## `ids`: areas, groups, objectives, types and sites.
 static func _check_action(
 	scenario: ScenarioDef,
 	players: int,
@@ -203,6 +219,9 @@ static func _check_action(
 		MissionActionDef.Kind.MESSAGE:
 			if action.index < 0 or action.index >= mission.messages.size():
 				out.append(label + " names no message")
+		MissionActionDef.Kind.RELEASE:
+			if not ids[4].has(action.site):
+				out.append(label + " releases no site")
 		MissionActionDef.Kind.SET_FLAG:
 			if action.index < 0 or action.index >= MissionRulesDef.FLAGS_MAX:
 				out.append(label + " names a flag outside 0..15")
@@ -218,6 +237,63 @@ static func _check_action(
 			)
 			if action.player < 1 or action.player > players or bad_area or bad_type:
 				out.append(label + " names no player, area or type")
+
+
+## A captive site (ADR 0056 section 6); `ids`: areas, groups and types. The holding group is one
+## enemy building spawn, in no build tab, with slots for the captives and an unload reach that
+## clears its footprint; the captive group is the local player's. The unit budget with the captives
+## is the mission data test's (P713).
+static func _check_site(
+	scenario: ScenarioDef, site: MissionCaptiveDef, ids: Array, out: PackedStringArray
+) -> void:
+	if site == null:
+		return
+	var label: String = "site %s" % site.id
+	var groups: Array[StringName] = ids[1]
+	var captive: int = groups.find(site.group)
+	var holding: int = groups.find(site.holding_group)
+	var local: int = scenario.local_player
+	var mission: MissionRulesDef = scenario.mission
+	if not ids[2].has(site.unit_type) or site.count < 1:
+		out.append(label + " holds no rows or an unknown type")
+	if captive < 0 or mission.groups[captive].owner != local:
+		out.append(label + " frees into no group of the local player")
+	if not _known(groups, site.guard_group) or not _known(ids[0], site.extraction):
+		out.append(label + " names an unknown guard group or extraction area")
+	var guards: bool = site.release & MissionCaptiveDef.Release.GUARDS != 0
+	if (site.release & ~3) != 0 or (guards and not ids[0].has(site.yard)):
+		out.append(label + " has bad release bits or no yard")
+	var breach: bool = site.release & MissionCaptiveDef.Release.BREACH != 0
+	if breach and (site.breach_percent < 10 or site.breach_percent > 90):
+		out.append(label + " breaches outside 10..90 percent")
+	var size: Vector2i = (
+		scenario.map.size_tiles() if scenario.map != null else scenario.map_size_tiles
+	)
+	var muster: Vector2i = site.muster_tile
+	if muster.x < 0 or muster.y < 0 or muster.x >= size.x or muster.y >= size.y:
+		out.append(label + " musters outside the map")
+	var building: BuildingDef = _holding(scenario, site.holding_group)
+	var reach: int = scenario.rules.unload_reach_tiles if scenario.rules != null else 0
+	if (
+		holding < 0
+		or mission.groups[holding].owner == local
+		or building == null
+		or building.produces >= 0
+		or building.carry_slots < site.count
+		or 2 * reach < maxi(building.footprint.x, building.footprint.y)
+	):
+		out.append(label + " is held by no enemy building with slots, no tab and a reach")
+
+
+## The building of the one spawn of count 1 that fills group `id`, or null.
+static func _holding(scenario: ScenarioDef, id: StringName) -> BuildingDef:
+	var found: BuildingDef = null
+	var spawns: int = 0
+	for spawn: SpawnDef in scenario.spawns:
+		if spawn != null and spawn.group == id and id != &"":
+			spawns += 1
+			found = spawn.unit as BuildingDef if spawn.count == 1 else null
+	return found if spawns == 1 else null
 
 
 ## An item (ADR 0056 section 7): on the map, reaches of 0 or more, ground carriers only, taken by

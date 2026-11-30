@@ -7,13 +7,13 @@ extends AiController
 ## Commands of a think. A manager row adds its call to its slot's function below and nothing else.
 ##
 ## A think happens every `think_period` (5) ticks and runs one of three slots, chosen from the tick
-## alone: `((tick + think_offset) / think_period) % SLOTS`. Slot ECONOMY runs economy, then
-## production, then the economy's mend (P274), slot ARMY the intel refresh then the army, slot
-## INTEL intel then strikes, so every manager runs once a second and a think carries a third of the
-## AI. The offset puts player `p` on `tick % 5 == (p + 4) % 5`, never on 4: a
-## checkpoint hashes in the step that starts at `tick % 15 == 14` and no think falls there (players
-## 1 to 4). Like every controller it reads the match only through the view, uses no clock, and
-## draws only from `rng`.
+## alone: the count of this player's thinks before it, `% SLOTS` (`slot_of`). Slot ECONOMY runs
+## economy, then production, then the economy's mend (P274), slot ARMY the intel refresh then the
+## army, slot INTEL intel then strikes, so every manager runs once a second and a think carries a
+## third of the AI. The offset puts player `p` on `tick % 5 == (p + 4) % 5`, never on 4, every
+## player with the same slot order one tick after the one before (SEAT1): a checkpoint hashes in
+## the step that starts at `tick % 15 == 14` and no think falls there (players 1 to 4). Like every
+## controller it reads the match only through the view, uses no clock, and draws only from `rng`.
 
 enum Slot { ECONOMY, ARMY, INTEL }
 const SLOTS: int = 3
@@ -78,10 +78,14 @@ static func create(
 	return ai
 
 
-## The slot of a think at `tick`.
+## The slot of a think at `tick`: how many thinks this player has had before it, round the three
+## slots, so every player's first think is ECONOMY and the players keep one slot order, each only
+## its stagger tick after the one before (SEAT1; the shifted phase gave player 2 its ARMY slot
+## first and so a four-tick lead in every slot).
 @warning_ignore("integer_division")
 func slot_of(tick: int) -> int:
-	return ((tick + think_offset) / think_period) % SLOTS
+	var first: int = posmod(-think_offset, think_period)  # The tick of this player's first think.
+	return (maxi(tick - first, 0) / think_period) % SLOTS
 
 
 func think(view: PlayerView, out: Array[Command]) -> void:
