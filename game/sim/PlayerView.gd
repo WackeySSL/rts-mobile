@@ -232,6 +232,7 @@ var type_repair_slots: PackedInt32Array = PackedInt32Array()
 ## the types it changes (`upgrade_types` from `upgrade_type_first`, `upgrade_type_count` entries).
 var type_pads: PackedInt32Array = PackedInt32Array()
 var type_upgrade: PackedInt32Array = PackedInt32Array()
+var upgrade_stat: PackedInt32Array = PackedInt32Array()  ## Per upgrade, `UpgradeDef.Stat`.
 var upgrade_type_first: PackedInt32Array = PackedInt32Array()
 var upgrade_type_count: PackedInt32Array = PackedInt32Array()
 var upgrade_types: PackedInt32Array = PackedInt32Array()
@@ -534,6 +535,7 @@ func _take_tables(world: World) -> void:
 	type_repair_slots = world.type_repair_slots.duplicate()
 	type_pads = world.type_pads.duplicate()
 	type_upgrade = world.type_upgrade.duplicate()
+	upgrade_stat = world.upgrade_stat.duplicate()
 	upgrade_type_first = world.upgrade_type_first.duplicate()
 	upgrade_type_count = world.upgrade_type_count.duplicate()
 	upgrade_types = world.upgrade_types.duplicate()

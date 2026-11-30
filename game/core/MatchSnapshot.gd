@@ -352,6 +352,9 @@ var type_repair_classes: PackedInt32Array = PackedInt32Array()
 ## (P248; it reads only its own entry).
 var type_upgrade: PackedInt32Array = PackedInt32Array()
 var upgrades: PackedInt32Array = PackedInt32Array()
+## Per type, `Upgrades.satellite_mask` (0: no satellite upgrade gates it). Derived at capture, not
+## a World column: StrikeAim locks a REVEAL building with `Upgrades.locked(mask, upgrades[player])`.
+var type_satellite_mask: PackedInt32Array = PackedInt32Array()
 ## The carrier tables, the move class and the passenger carrier column (Board and Unload).
 var type_carry_slots: PackedInt32Array = PackedInt32Array()
 var type_carry_classes: PackedInt32Array = PackedInt32Array()
@@ -690,6 +693,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	ore_cell = world.ore_cell.duplicate()
 	_capture_players(world)
 	_capture_radar(world)
+	_capture_satellite(world)
 	type_ids = world.type_ids.duplicate()
 	faction_ids = world.faction_ids.duplicate()
 	weapon_ids = world.weapon_ids.duplicate()
@@ -725,6 +729,21 @@ func _capture_radar(world: World) -> void:
 	for player: int in range(1, size):
 		radar_dark[player] = 1 if Radar.dark(world, player, tick) else 0
 		radar_dark_until[player] = Radar.dark_until(world, player, tick)
+
+
+## `type_satellite_mask` for every type, sized on the first capture and then written in place.
+func _capture_satellite(world: World) -> void:
+	var types: int = world.type_ids.size()
+	if type_satellite_mask.size() != types:
+		type_satellite_mask.resize(types)
+	for type: int in types:
+		type_satellite_mask[type] = Upgrades.satellite_mask(
+			world.upgrade_stat,
+			world.upgrade_type_first,
+			world.upgrade_type_count,
+			world.upgrade_types,
+			type
+		)
 
 
 ## The player, ore and ghost arrays and the power totals (ADR 0017 section 6), by duplicate().

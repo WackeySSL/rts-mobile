@@ -86,8 +86,23 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 			for upgrade: UpgradeDef in faction.upgrades:
 				_upgrade_for(world, upgrade)
 	world.prepare()
+	_grant_research(world, scenario.researched)
 	world.events.clear()
 	return world
+
+
+## Sets the bit of each grant (ADR 0062 section 5) and rebuilds the tables. A grant with no player
+## in the match or an upgrade the match does not hold is skipped; no charge starts.
+static func _grant_research(world: World, grants: Array[ResearchGrantDef]) -> void:
+	if grants.is_empty():
+		return
+	for grant: ResearchGrantDef in grants:
+		if grant == null or grant.upgrade == null:
+			continue
+		var up: int = world.upgrade_ids.find(grant.upgrade.id)
+		if up >= 0 and grant.player >= 1 and grant.player < world.upgrades.size():
+			world.upgrades[grant.player] |= 1 << up
+	Upgrades.rebuild(world)
 
 
 ## The buildings of a spawn whose unit is a BuildingDef (ADR 0017 section 1): `count` of them
