@@ -1356,7 +1356,7 @@ in wedges and trapezoids (ADR 0023 section 6). Each is placed from primitives in
 | `power_plant` | Turbine Hall | 2x2 | A long concrete turbine hall under a gabled steel roof with a team band round its walls and a team cap along its ridge, a bank of three fan housings with team rings along its right wall and two banded round steel stacks behind it. |
 | `refinery` | Oil Works | 3x3 | Two steel gas spheres on legs with team ring girders and a tall twice-banded reaction column behind a low banded concrete process shed, with an open dock hopper on its front wall, a pipe run between them and a thin flare stack carrying a warm lamp. |
 | `barracks` | Bunkhouse | 2x2 | A long low concrete bunkhouse under a gabled rust-coloured roof with a team stripe round its eaves and a team cap along its ridge, a row of lit windows along its right wall, a dark door beside a lamp on its front and a sandbag wall before it. |
-| `vehicle_factory` | Heavy Yard | 3x3 | A wide concrete hangar under a sawtooth steel roof with glazed risers, a dark vehicle door under a team lintel on its front wall, hazard stripes before it and a banded rust chimney behind. |
+| `vehicle_factory` | Heavy Yard | 3x3 | A wide concrete hangar under a sawtooth steel roof with glazed risers, a segmented roller shutter under a steel drum and a team lintel on its front wall, hazard stripes before it and a banded rust chimney behind. |
 | `fossil_radar` | Signal Mast | 2x2 | A squat concrete control bunker beside an open steel lattice mast on four stepped legs with team girders, carrying a slatted antenna panel and a thin whip. |
 | `defence_turret` | Redoubt | 1x1 | A squat poured-concrete bunker with a team band and a short whip aerial, carrying an octagonal gun head with a team ring and one short thick barrel in a vented sleeve with a muzzle brake. |
 | `fossil_strike` | Deep Bore | 3x3 | An open steel drilling derrick of four stepped lattice tiers on four concrete footings, a heavy drill string through a crown block over a dark well, a doghouse before it and a team band round its platform. |
@@ -1392,10 +1392,23 @@ in wedges and trapezoids (ADR 0023 section 6). Each is placed from primitives in
   cells south of the footprint, in the +y direction: (1, 3) for the 3x3 buildings, (1, 2) for the
   barracks. On the screen that wall is the left-front one. The art draws each there, in the cell's
   columns: the Oil Works' open hopper (a dark mouth between two rails over a team band) at the
-  middle of its front wall, the Heavy Yard's dark vehicle door under a team lintel at the middle of its
-  front wall, the Bunkhouse's door in its east column. Hazard stripes (iron and warm white: the amber
-  of the warning accent is in the Derrick League's key band) cross the apron before the hopper, the
-  door and the Rigworks' bay. `tests/art` pins the mark to the cell against the data.
+  middle of its front wall, the Heavy Yard's roller shutter (six concrete slats on iron seams under a
+  steel drum) under a team lintel at the middle of its front wall, the Bunkhouse's door in its east
+  column. Hazard stripes (iron and warm white: the amber of the warning accent is in the Derrick
+  League's key band) cross the apron before the hopper, the door and the Rigworks' bay. `tests/art`
+  pins the mark to the cell against the data.
+- **Doors (ADR 0060 section 8, P799).** A gate that opens is a pose part: `door` on the +y wall,
+  `door_e` on the +x wall, written `<shape> door ...` with `group=<row>`, and `door <frames>` in
+  `poses`. The hull draws the shut door; frame 0 is the first opening step, and each frame `hide`s
+  the rows of the opening not open yet (`hide` is a door's and a damage pose's move, never an
+  `anim`'s). The door casts no shadow and stays off the card. Frames are `<id>_door_f<K>.svg`
+  (`<id>_door_e_f<K>.svg`), cropped to the door, and the view's `BuildingDoors` shows them over the
+  body while a unit leaves. Draw no box behind another inside a door or a shutter: the painter's
+  order of the generator would put a backing over the rows in front of it.
+  - **Heavy Yard (`vehicle_factory`, Michael's look of 2026-11-30):** the shutter rolls up into the
+    drum a third at a time over 3 frames (rows 2, 4 and 6 of 6 open), a warm lit strip along the
+    floor first, then the dark hall behind. The door plane lies 1.14 tiles behind the exit cell's
+    centre (`door_depth_milli` 1140, P792), pinned in `tests/art/test_artgen_doors.gd`.
 - **Team colour** is about 8 to 12 % of a default view (ADR 0023 section 5; the pin is 7 to 13 %):
   a band between two wall segments (halls, the shed, the bunkers, the hopper, the stacks, the column's
   two bands), a stripe down a long wall or across a lintel, a cap along a ridge, a ring round a fan
@@ -2604,7 +2617,7 @@ in doubt, choose a plainer real-world form.
 | Turbine Hall | A long concrete turbine hall under a gabled steel roof with a team band round its walls and a team cap along its ridge, a bank of three fan housings with team rings along its right wall and two banded round steel stacks behind it. | `iso/fossil/bld/power_plant_{hull,shadow}.svg`, 256 wide |
 | Oil Works | Two steel gas spheres on legs with team ring girders and a tall twice-banded reaction column behind a low banded concrete process shed, with an open dock hopper on its front wall, a pipe run between them and a thin flare stack carrying a warm lamp. | `iso/fossil/bld/refinery_{hull,shadow}.svg`, 384 wide |
 | Bunkhouse | A long low concrete bunkhouse under a gabled rust-coloured roof with a team stripe round its eaves and a team cap along its ridge, a row of lit windows along its right wall, a dark door beside a lamp on its front and a sandbag wall before it. | `iso/fossil/bld/barracks_{hull,shadow}.svg`, 256 wide |
-| Heavy Yard | A wide concrete hangar under a sawtooth steel roof with glazed risers, a dark vehicle door under a team lintel on its front wall, hazard stripes before it and a banded rust chimney behind. | `iso/fossil/bld/vehicle_factory_{hull,shadow}.svg`, 384 wide |
+| Heavy Yard | A wide concrete hangar under a sawtooth steel roof with glazed risers, a segmented roller shutter under a steel drum and a team lintel on its front wall, hazard stripes before it and a banded rust chimney behind. | `iso/fossil/bld/vehicle_factory_{hull,shadow}.svg`, 384 wide |
 | Signal Mast | A squat concrete control bunker beside an open steel lattice mast on four stepped legs with team girders, carrying a slatted antenna panel and a thin whip. | `iso/fossil/bld/fossil_radar_{hull,shadow}.svg`, 256 wide |
 | Redoubt | A squat poured-concrete bunker with a team band and a short whip aerial, carrying an octagonal gun head with a team ring and one short thick barrel in a vented sleeve with a muzzle brake. | `iso/fossil/bld/defence_turret_{hull,shadow}.svg`, `defence_turret_head_d00..d15.svg`, 128 wide |
 | Deep Bore | An open steel drilling derrick of four stepped lattice tiers on four concrete footings, a heavy drill string through a crown block over a dark well, a doghouse before it and a team band round its platform. | `iso/fossil/bld/fossil_strike_{hull,shadow}.svg`, 384 wide |
@@ -4055,3 +4068,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-28 | v1.68 (P688 lens 2b, art-director, no rule change): no tonal patches on the crest tops (they showed as pale diamonds on the plateau); the ramp track is a smooth gradient and broken tread marks on the camera-facing ramps |
 | 2026-11-29 | v1.69 (P689a, art-director, ADR 0055 sections 7 and 10, no rule change; nothing draws it yet): the props, standard look: 6 trees, 4 abandoned houses, 6 bridge decks and 4 piers (two axes), each in wood and stone; the prop canvas and origin contract (origin y = height - 40); `bake_kit.gd` bakes parts named `prop_*` with their shadow |
 | 2026-11-29 | v1.70 (UF2, touch-ux-dev and art-director, Michael's option C): the selection mark, four L-ticks on a 2:1 ground diamond from the neutral select sheet `ui/select/`, replaces the selection ellipse (`ui/selection_ellipse.svg` removed). |
+| 2026-11-30 | v1.71 (P799, art-director, ADR 0060 section 8, Michael's look of 2026-11-30): the generator's door parts (`door`, `door_e`: pose parts of a building, `hide` moves, no shadow, `_door_f<K>` files) and the Heavy Yard's roller shutter, a shut shutter of six slats under a steel drum in the hull and a `door` of 3 opening frames ("Doors" under "Buildings"). |

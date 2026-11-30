@@ -1,0 +1,132 @@
+extends GdUnitTestSuite
+## The door parts of the generator (ADR 0060 section 8, plan row P799): `door` (the +y wall) and
+## `door_e` (the +x wall) are pose parts of a building, drawn only in their opening frames over the
+## hull, which keeps the shut door; a frame `hide`s the rows of the opening not open yet. And the
+## Heavy Yard's roller shutter (Michael, 2026-11-30, from `docs/proof/p799/` on
+## `claude/p799-shutter-proof`): a shut shutter of slats under a drum in the hull, and a `door` of
+## three frames that opens it a third at a time, lying in the wall plane at the exit's depth.
+
+const YARD: String = "res://assets/art/models/fossil/vehicle_factory.tres"
+const YARD_DEF: String = "res://data/units/vehicle_factory.tres"
+const DOOR_FRAMES: int = 3
+## The depth of the Heavy Yard's door plane behind its exit cell's centre (plan P792/P796:
+## `BuildingDef.door_depth_milli` 1140). Read from the data once that field lands.
+const YARD_DOOR_DEPTH_MILLI: int = 1140
+const PLANE_TOLERANCE: float = 0.02  ## Tiles: the door's boxes are 0.02 deep.
+## Tiles a door may reach past its exit column into each jamb (the shutter is 1.1 wide).
+const JAMB: float = 0.06
+const BASE: Array[String] = ["box hull concrete 0 0 0 1 1 0.5"]
+
+
+func test_a_door_pose_is_a_buildings_and_goes_with_door_primitives() -> void:
+	var good: ArtModel = _model(&"bld", ["box door interior 0 0.5 0 0.4 0.02 0.3 group=a"])
+	good.poses = PackedStringArray(["door 2", "door 0 a hide"])
+	assert_array(Array(good.problems())).is_empty()
+	var vehicle: ArtModel = _model(&"veh", ["box door interior 0 0.5 0 0.4 0.02 0.3 group=a"])
+	vehicle.poses = PackedStringArray(["door 2"])
+	assert_str("\n".join(vehicle.problems())).contains("a door pose is a building's")
+	var bare: ArtModel = _model(&"bld", ["box door interior 0 0.5 0 0.4 0.02 0.3 group=a"])
+	assert_str("\n".join(bare.problems())).contains("door primitives and a door pose")
+	var east: ArtModel = _model(&"bld", [])
+	east.poses = PackedStringArray(["door_e 2"])
+	assert_str("\n".join(east.problems())).contains("door_e primitives and a door_e pose")
+
+
+func test_hide_is_a_door_move_and_still_not_an_anim_move() -> void:
+	assert_object(ArtMove.parse("door 0 a hide")).is_not_null()
+	assert_object(ArtMove.parse("door_e 1 a hide")).is_not_null()
+	assert_object(ArtMove.parse("anim 0 a hide")).is_null()
+	assert_object(ArtMove.parse("walk 0 a hide")).is_null()
+	assert_object(ArtMove.parse("door 0 a char 50")).is_null()
+
+
+func test_a_frame_leaves_out_its_hidden_rows_and_the_shadow_has_no_door() -> void:
+	var model: ArtModel = _model(
+		&"bld",
+		[
+			"box door interior 0 0.5 0 0.4 0.02 0.1 group=a",
+			"box door interior 0 0.5 0.1 0.4 0.02 0.1 group=b",
+		]
+	)
+	model.poses = PackedStringArray(["door 2", "door 0 b hide"])
+	assert_int(model.frame_prims(ArtPrim.DOOR, 0).size()).is_equal(1)
+	assert_int(model.frame_prims(ArtPrim.DOOR, 1).size()).is_equal(2)
+	assert_array(model.frame_parts()).is_equal([&"hull", &"door", &"shadow"])
+	assert_array(model.directions(ArtPrim.DOOR)).is_equal([-1])
+	for prim: ArtPrim in model.shadow_prims():
+		assert_str(prim.part).is_equal("hull")
+
+
+## The shipped sheet has the part the view reads (P797's `BuildingDoors`: `door`, frames `_f<K>`),
+## three frames, each file on disk.
+func test_the_heavy_yard_sheet_has_a_door_of_three_frames() -> void:
+	var sheet: IsoSheetDef = (load(IsoIndex.PATH) as IsoIndex).sheet(&"vehicle_factory")
+	assert_bool(sheet.has_part(ArtPrim.DOOR)).is_true()
+	assert_bool(sheet.has_part(ArtPrim.DOOR_E)).is_false()
+	assert_int(sheet.frame_count(ArtPrim.DOOR)).is_equal(DOOR_FRAMES)
+	for frame: int in DOOR_FRAMES:
+		var path: String = sheet.path(ArtPrim.DOOR, -1, frame)
+		assert_str(path).ends_with("vehicle_factory_door_f%d.svg" % frame)
+		assert_bool(FileAccess.file_exists(path)).override_failure_message(path).is_true()
+
+
+## Each frame opens more of the shutter from the floor up, the last all of it: the lit strip first,
+## then the dark hall, and never a row above one that is still shut.
+func test_the_heavy_yard_shutter_opens_from_the_floor_a_third_at_a_time() -> void:
+	var model: ArtModel = load(YARD) as ArtModel
+	assert_int(model.pose_frames(ArtPrim.DOOR)).is_equal(DOOR_FRAMES)
+	var all: Array[ArtPrim] = model.primitives(ArtPrim.DOOR)
+	var top: float = 0.0
+	var bottom: float = INF
+	for prim: ArtPrim in all:
+		top = maxf(top, prim.aabb().end.z)
+		bottom = minf(bottom, prim.z0)
+	var reach: Array[float] = []
+	for frame: int in DOOR_FRAMES:
+		var shown: Array[ArtPrim] = model.frame_prims(ArtPrim.DOOR, frame)
+		var low: float = INF
+		var high: float = 0.0
+		var lit: bool = false
+		for prim: ArtPrim in shown:
+			low = minf(low, prim.z0)
+			high = maxf(high, prim.aabb().end.z)
+			lit = lit or prim.material == &"lamp"
+		assert_float(low).override_failure_message("f%d" % frame).is_equal_approx(bottom, 0.001)
+		assert_bool(lit).override_failure_message("f%d has no lit strip" % frame).is_true()
+		reach.append((high - bottom) / (top - bottom))
+	assert_float(reach[0]).is_between(0.25, 0.4)
+	assert_float(reach[1]).is_between(0.6, 0.75)
+	assert_float(reach[2]).is_equal_approx(1.0, 0.001)
+
+
+## The door lies in the +y wall in the exit cell's column, at the exit's depth: the exit cell's
+## centre is `door_depth_milli` in front of the door plane, so a tank born in the doorway drives
+## out of the gate the art draws.
+func test_the_heavy_yard_door_lies_in_its_wall_at_the_exit_depth() -> void:
+	var def: BuildingDef = load(YARD_DEF) as BuildingDef
+	var n: int = def.footprint.x
+	var depth: Variant = def.get(&"door_depth_milli")
+	var want: float = (depth if depth is int else YARD_DOOR_DEPTH_MILLI) / 1000.0
+	var exit_y: float = def.exit.y + 0.5 - n / 2.0
+	var from_x: float = def.exit.x - n / 2.0
+	for prim: ArtPrim in (load(YARD) as ArtModel).primitives(ArtPrim.DOOR):
+		var box: AABB = prim.aabb()
+		var label: String = prim.line
+		assert_float(exit_y - box.get_center().y).override_failure_message(label).is_equal_approx(
+			want, PLANE_TOLERANCE
+		)
+		(
+			assert_bool(box.position.x >= from_x - JAMB and box.end.x <= from_x + 1.0 + JAMB)
+			. override_failure_message(label)
+			. is_true()
+		)
+
+
+func _model(category: StringName, extra: Array) -> ArtModel:
+	var model: ArtModel = ArtModel.new()
+	model.art_id = &"door_probe"
+	model.faction = &"fossil"
+	model.category = category
+	model.footprint = 1 if category == &"bld" else 0
+	model.prims = PackedStringArray(BASE + extra)
+	return model
