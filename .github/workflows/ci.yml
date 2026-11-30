@@ -139,6 +139,11 @@ jobs:
       - name: Offline test of the AAB export and its checks
         run: bash scripts/ci/test-aab.sh
 
+      # The music release gate (ADR 0058 section 8 check 6, R1): its exits against fixture manifests. The gate itself
+      # runs in every release workflow (Phase 7), never here: CI builds stay with the team.
+      - name: Offline test of the music release gate
+        run: bash scripts/ci/test-check-music-licence.sh
+
       # The web load guard's own test (P451b): usage errors and verdicts against a stub playwright module.
       - name: Offline test of the web load guard
         run: bash scripts/ci/test-check-web-load.sh
@@ -159,6 +164,11 @@ jobs:
       # stub Godot (the render job itself runs the real scripts under xvfb).
       - name: Offline test of the render test runner
         run: bash scripts/ci/test-run-render-tests.sh
+
+      # The ad release guard (ADS1): its exits against fixture sources and units. The guard itself runs in the Play
+      # release workflow (Phase 7) with --channel release, never here: CI and internal builds keep test units.
+      - name: Offline test of the ad release guard
+        run: bash scripts/ci/test-check-ad-release.sh
 
       # The test sharding (follow-up #87): the split rule, the union check and the usage errors, offline, on a
       # fixture tree; then the split of this tree for the 4 shards of the "tests" job (every suite file in
