@@ -478,6 +478,12 @@ id = &"economy-oil-field"
 title = "Oil fields"
 body = "An oil field is a patch of dark ground with a wellhead. A full field is one black pool. As tankers take oil, the pool shrinks, then turns into a cracked stain when it is dry. A field slowly fills up again."
 
+[sub_resource type="Resource" id="e70b"]
+script = ExtResource("3_ent")
+id = &"economy-brine-field"
+title = "Brine fields"
+body = "When Ironward plays Facet, each field is a chessboard of squares, two tiles by two. Dark oil (or a gas crust) is for Ironward, a pale salt flat with blue-green brine pans is for Facet. A wellhead stands on an oil square and a white brine intake on a brine square. Brine dries like oil, in three steps. When both sides are Ironward the fields are all oil or gas; when both are Facet they are all brine."
+
 [sub_resource type="Resource" id="e71"]
 script = ExtResource("3_ent")
 id = &"economy-credits"
@@ -488,7 +494,7 @@ body = "Every tanker has a small bar under it, yours and the enemy's. It is empt
 script = ExtResource("2_sec")
 id = &"economy"
 title = "Economy"
-entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e71")])
+entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e70b"), SubResource("e71")])
 
 [sub_resource type="Resource" id="e72"]
 script = ExtResource("3_ent")
