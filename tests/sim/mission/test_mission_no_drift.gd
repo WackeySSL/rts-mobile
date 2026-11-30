@@ -9,6 +9,11 @@ extends GdUnitTestSuite
 ## `origin/main` at 7e9afeba (sections 1 to the last there, after P791's exit columns, STATE_FORMAT
 ## 9), and the same run on this tree gives the same digests (first taken at 397f96f9 and 64dc19e9,
 ## before P791).
+## Re-pinned for P812 (plan exception 31, ADR 0061 sections 3 and 4): the five cross-match scenarios
+## (perf_bases, the three skirmish maps and tutorial_basics) have their ore at 40 a cell and each
+## tanker takes only its own kind, so their economy and the digest moved; the perf arena and the
+## air arena (one kind) did not. Before: perf_bases 06e4fdeeb10dbf84, kestrel 0cc94f9e1eb440ff,
+## curlew 011f6a044e978af8, heron f6049753519e5bd6, tutorial_basics cbdaf54f79b7a1cc.
 
 const SEED: int = 42
 const TICKS: int = 600
@@ -16,12 +21,12 @@ const TICKS: int = 600
 ## as 16 hex digits, on the base commit.
 const BEFORE: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "7da472a42d9713a6",
-	"res://data/scenarios/perf_bases.tres": "06e4fdeeb10dbf84",
+	"res://data/scenarios/perf_bases.tres": "0211183dd7f8c01b",
 	"res://data/scenarios/perf_air.tres": "1d8ed5da30b81ec2",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "0cc94f9e1eb440ff",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "011f6a044e978af8",
-	"res://data/scenarios/skirmish_heron_fords.tres": "f6049753519e5bd6",
-	"res://data/scenarios/tutorial_basics.tres": "cbdaf54f79b7a1cc",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "1daf4a2f8643e906",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "3600c302ebf207e5",
+	"res://data/scenarios/skirmish_heron_fords.tres": "7d03f5defee06ec6",
+	"res://data/scenarios/tutorial_basics.tres": "b1b807e95076d217",
 }
 
 

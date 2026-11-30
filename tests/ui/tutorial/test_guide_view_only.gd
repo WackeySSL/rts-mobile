@@ -47,10 +47,13 @@ const LESSON: String = "res://data/tutorial/basics.tres"
 ## P812 (exception 31, ADR 0061): Basics is a cross match, so its ore and its harvesting changed;
 ## the ticks and the command words did not. Before: 5144847473567052914 landscape and
 ## 4436394419696598424 portrait.
+## Re-pinned again for P812 on the tree that holds the P701 merge and the AI mine-reserve fix
+## (exception 31, ADR 0061): ticks 1193 and 1220 and the words unchanged. Before:
+## 5144847473567052914 landscape and 4436394419696598424 portrait.
 const GOLDEN_TICKS: int = 1193
-const GOLDEN_HASH: int = 5144847473567052914
+const GOLDEN_HASH: int = 4424204360925938855
 const GOLDEN_TICKS_PORTRAIT: int = 1220
-const GOLDEN_HASH_PORTRAIT: int = 4436394419696598424
+const GOLDEN_HASH_PORTRAIT: int = -7654724518576546051
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

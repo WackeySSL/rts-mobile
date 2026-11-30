@@ -671,7 +671,12 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# drop left is expired (a unit or an ATTACK target that died in the lag tick).
 	# P812 (exception 31, mixed harvest: each tanker takes only its own kind, ore at 40) moved them
 	# from [5, 5, 661], [3, 3, 629] and [0, 0, 408].
-	var cases: Array = [[1, hard, [2, 1, 628]], [2, hard, [5, 5, 528]], [1, NORMAL, [1, 0, 444]]]
+	# Re-pinned again for P812 (exception 31) on the tree with the P701 merge and the AI mine-reserve
+	# fix. Before: [2, 1, 628], [5, 5, 528] and [1, 0, 444]. Seed 2 keeps 2 stale drops that are not
+	# expired, both the lag tick's doing: an ATTACK on a unit that left the player's sight
+	# (Sim._enemy_target, tick 9182) and a MEND on a building that is gone (Mend.apply_mend, tick
+	# 10771; MEND is no unit order, so it is not counted as expired).
+	var cases: Array = [[1, hard, [2, 2, 652]], [2, hard, [7, 5, 671]], [1, NORMAL, [0, 0, 447]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

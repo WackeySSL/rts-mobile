@@ -86,8 +86,11 @@ golden_hex = PackedStringArray("08b1705249afa135", "b4386a1a8249b84e", "c8f4fc0f
 ; so its ore is at 40 a cell and each tanker takes only its own kind; its fields are 4 x 3. The arena and the air arena
 ; (one kind, `ore_mixed` 0) do not move. Twin and kernel end on the same hashes.
 ; Before: b40a03a1f1c07b45 d1044c23b6542004 073566742876a2cf a20af3291772a1aa 621f26e0e43273ef f6d2f0607da83d7b
+; Re-pinned again for P812 (plan exception 31, ADR 0061) on the tree with the P701 merge and the AI mine-reserve fix (the
+; AI keeps the price of its mines out of the QUEUE budget). Twin and kernel end on the same hashes.
+; Before: b40a03a1f1c07b45 d1044c23b6542004 073566742876a2cf a20af3291772a1aa 621f26e0e43273ef f6d2f0607da83d7b
 bases_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-bases_golden_hex = PackedStringArray("b40a03a1f1c07b45", "d1044c23b6542004", "073566742876a2cf", "a20af3291772a1aa", "621f26e0e43273ef", "f6d2f0607da83d7b")
+bases_golden_hex = PackedStringArray("c64d15a198db1b3d", "c688ec11f53e7382", "634ca1ee75435875", "9104a3ec069df977", "a44110fa8244f037", "4c36c2629c0c1824")
 ; The air arena (plan P253, ADR 0013 section 1): perf_air.tres on its frozen defs. Twin and kernel end on the same hashes.
 ; Re-pinned for P701 (plan exceptions 10 and 29: STATE_FORMAT 10, ADR 0056 section 9), the same reason as the arena's above.
 ; Before: 00ee95e78f238609 e051b72c563f2ebd 2ceb97322b580bba b6994ba8742f5da2 0418807c0f20b734 9407ca520d9884ac
