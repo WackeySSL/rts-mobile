@@ -161,3 +161,15 @@ func test_the_distance_sum_is_zero_per_field_and_start() -> void:
 						"%s start %d field %d: D %d" % [entry["label"], start, field[0], sum]
 					)
 	assert_array(off).is_empty()
+
+
+func test_mapcheck_reads_the_square_size_from_the_rules() -> void:
+	var preset: MapGenPresetDef = _preset("kestrel_flats")
+	var spec: MapSpec = MapGen.spec_for(7, preset.id, 48)
+	var rng: DetRandom = DetRandom.create(7, DetRandom.STREAM_MAPGEN)
+	var result: MapGen.Result = MapGen._fallback(spec, preset, rng, _terrain(), _rules())
+	var rules: RulesDef = _rules().duplicate()
+	rules.ore_square_cells = 5
+	var budget: MapBudget = MapBudget.make(preset.visit_budget)
+	var found: PackedStringArray = MapCheck.run(result, preset, _terrain(), rules, budget)
+	assert_array(found).contains(["an ore field does not split its two kinds evenly"])
