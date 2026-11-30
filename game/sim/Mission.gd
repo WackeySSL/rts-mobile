@@ -3,17 +3,19 @@ extends RefCounted
 ## The mission's rules in the sim (ADR 0056 sections 2 and 4, plan row P702): the objectives and
 ## the end. `Sim.step` calls `run` inside PRODUCTION, after `Production.run` and before
 ## `Outcome.run`. Pure static functions over the World's mission tables (MissionLoad's records);
-## GDScript only, no kernel. Triggers and actions are P703's, the captives', items' and the other
-## mechanics' kinds P720 on; an objective of a kind this file does not know stays as it is.
+## GDScript only, no kernel. Triggers and actions are in MissionTriggers and MissionActions
+## (P703); the captives', items' and the other mechanics' kinds come from P720 on, and an
+## objective of a kind this file does not know stays as it is.
 ##
 ## Cadence. Without a mission (`mission_period` 0) and after the end, `run` is one comparison. With
 ## one, a check runs on every tick that is a multiple of `mission_period`, tick 0 included, so a
 ## timer fires on the first check at or after its tick.
 ##
 ## A check, in this order (ADR 0056 section 2): the one pass over the rows, when an active
-## objective needs it (`mission_area_count`, the units of each player in each area; and the rows
-## the counting kinds count, written straight into their progress); then the objectives in index
-## order; then the end test, a loss first, then the win.
+## objective or a trigger that can still fire needs it (`mission_area_count`, the units of each
+## player in each area; and the rows the counting kinds count, written straight into their
+## progress); then the triggers (MissionTriggers, P703), which stop the check when one ends the
+## match; then the objectives in index order; then the end test, a loss first, then the win.
 ##
 ## The kinds of revision 1 and their progress (the HUD reads it, P705):
 ## - DESTROY_ALL: the owner's rows with hp above 0 that are left (buildings only, in the area when
@@ -59,8 +61,11 @@ static func run(world: World) -> void:
 ## bound test reads (ADR 0056 section 10). No allocation.
 static func check(world: World) -> int:
 	var cost: int = 0
-	if _needs_pass(world):
+	if _needs_pass(world) or MissionTriggers.need_areas(world):
 		cost += _row_pass(world)
+	cost += MissionTriggers.run(world)
+	if world.match_end_tick > 0:
+		return cost  # An END action.
 	var states: PackedInt32Array = world.mission_obj_state
 	for objective: int in states.size():
 		if states[objective] == MissionObjectiveDef.State.ACTIVE:
@@ -123,7 +128,7 @@ static func _row_pass(world: World) -> int:
 		var inside: int = 0  # One bit per area.
 		for area: int in area_count:
 			cost += 1
-			if _in_area(areas, area, xs[row], ys[row]):
+			if in_area(areas, area, xs[row], ys[row]):
 				inside |= 1 << area
 				if unit and owner < players:
 					counts[area * players + owner] += 1
@@ -156,7 +161,7 @@ static func _check_objective(world: World, objective: int) -> int:
 			done = progress[objective] == 0
 		MissionObjectiveDef.Kind.DESTROY_GROUP:
 			cost = _group_size(world, group)
-			progress[objective] = _alive_members(world, group, -1)
+			progress[objective] = alive_members(world, group, -1)
 			done = progress[objective] == 0
 		MissionObjectiveDef.Kind.SURVIVE:
 			progress[objective] = mini(world.tick - start, ticks)
@@ -168,7 +173,7 @@ static func _check_objective(world: World, objective: int) -> int:
 			if group >= 0:
 				cost = _group_size(world, group)
 				var area: int = record[at + MissionLoad.Obj.AREA]
-				progress[objective] = _alive_members(world, group, area)
+				progress[objective] = alive_members(world, group, area)
 			done = progress[objective] >= count
 		MissionObjectiveDef.Kind.COLLECT:
 			progress[objective] = _harvested(world) - start
@@ -177,7 +182,7 @@ static func _check_objective(world: World, objective: int) -> int:
 			done = progress[objective] >= count
 		MissionObjectiveDef.Kind.KEEP_GROUP:
 			cost = _group_size(world, group)
-			progress[objective] = _alive_members(world, group, -1)
+			progress[objective] = alive_members(world, group, -1)
 			failed = progress[objective] < count
 		MissionObjectiveDef.Kind.TIME_LIMIT:
 			progress[objective] = mini(world.tick - start, ticks)
@@ -230,12 +235,12 @@ static func _end_test(world: World) -> void:
 			if states[objective] == MissionObjectiveDef.State.DONE:
 				primaries_done += 1
 	if lost:
-		_end(world, false)
+		end_match(world, false)
 	elif primaries > 0 and primaries_done == primaries:
-		_end(world, true)
+		end_match(world, true)
 
 
-static func _end(world: World, won: bool) -> void:
+static func end_match(world: World, won: bool) -> void:
 	var stamp: int = world.tick + 1
 	var local: int = world.mission_player
 	var defeated: PackedInt32Array = world.defeated_tick
@@ -253,7 +258,7 @@ static func _end(world: World, won: bool) -> void:
 
 ## The members of `group` that are alive (see the header); with `area` at 0 or above, only the LIVE
 ## members whose row stands in it.
-static func _alive_members(world: World, group: int, area: int) -> int:
+static func alive_members(world: World, group: int, area: int) -> int:
 	if group < 0:
 		return 0
 	var first: int = world.mission_groups[group * GROUP + MissionLoad.Group.FIRST]
@@ -267,7 +272,7 @@ static func _alive_members(world: World, group: int, area: int) -> int:
 		var row: int = world.index_of(ids[slot])
 		if row < 0 or world.hp[row] <= 0:
 			continue
-		if area < 0 or _in_area(world.mission_areas, area, world.pos_x[row], world.pos_y[row]):
+		if area < 0 or in_area(world.mission_areas, area, world.pos_x[row], world.pos_y[row]):
 			alive += 1
 	return alive
 
@@ -277,7 +282,7 @@ static func _group_size(world: World, group: int) -> int:
 
 
 ## Whether the point (x, y) in milli-tiles lies in `area` (its end tiles are exclusive).
-static func _in_area(areas: PackedInt32Array, area: int, x: int, y: int) -> bool:
+static func in_area(areas: PackedInt32Array, area: int, x: int, y: int) -> bool:
 	var at: int = area * AREA
 	var milli: int = World.MILLI_PER_TILE
 	return (
