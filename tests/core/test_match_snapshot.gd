@@ -90,11 +90,12 @@ func test_copied_and_not_copied_split_the_world_shape_lists_exactly_once() -> vo
 	assert_array(wrong).is_empty()
 	var copied: Array[StringName] = [&"type_armour", &"weapon_projectile_speed", &"terrain"]
 	copied.append_array([&"move_cost", &"type_radius", &"power_made", &"power_used"])
+	copied.append(&"terrain_cost")  # The deploy ghost's known ground (P861).
 	var misplaced: Array[StringName] = []
 	for name: StringName in copied:
 		if not MatchSnapshot.COPIED.has(name):
 			misplaced.append(name)
-	for name: StringName in [&"terrain_cost", &"building_rows", &"harvester_rows"]:
+	for name: StringName in [&"building_rows", &"harvester_rows"]:
 		if not MatchSnapshot.NOT_COPIED.has(name):
 			misplaced.append(name)
 	assert_array(misplaced).is_empty()
