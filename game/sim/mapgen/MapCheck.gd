@@ -42,6 +42,7 @@ static func run(
 		for cell: int in size * size:
 			if open[cell] == 1 and reached[cell] < 0:
 				_fill(r, preset, cell, out)
+	MapOutline.repair_pockets(r, preset, budget)
 	var tracked: PackedByteArray = walk(r, top, terrain, World.MoveClass.TRACKED)
 	out.append_array(_ore_problems(r, preset, reached, distance(tracked, size, r.starts[1])))
 	out.append_array(_build_problems(r, preset, terrain, rules))

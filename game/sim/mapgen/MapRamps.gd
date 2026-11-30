@@ -102,6 +102,11 @@ func unpinch() -> int:
 	return stuck
 
 
+## The cells the placed ramps' frames keep, 1 each (and their mirrors).
+func kept() -> PackedByteArray:
+	return _keep
+
+
 ## Whether a placed ramp's frame needs the cell as it is (the frame and its mirror, kept).
 func _kept(cell: int) -> bool:
 	return _keep[cell] == 1

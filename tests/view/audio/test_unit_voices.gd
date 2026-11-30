@@ -83,6 +83,11 @@ func _voice_settings(filled: bool) -> UnitVoiceSettings:
 			&"fossil": _line_set(_select, _order, _attack),
 			&"renew": _line_set(_renew_select, [] as Array[AudioStream], [] as Array[AudioStream]),
 		}
+	else:
+		var none: Array[AudioStream] = []
+		settings.sets = {
+			&"fossil": _line_set(none, none, none), &"renew": _line_set(none, none, none)
+		}
 	return settings
 
 
@@ -286,12 +291,26 @@ func test_rally_and_other_orders_keep_their_sound_and_speak_no_line() -> void:
 
 
 func test_an_empty_set_keeps_the_order_chirp_and_speaks_nothing() -> void:
-	_remake(false)  # The shipped data: both sets empty.
+	_remake(false)  # Both sets empty, as before a faction's lines exist.
 	_select_ids(OWN_FOSSIL)
 	_move()
 	assert_int(_voices.lines_played).is_equal(0)
 	assert_bool(_voices.speaks(Command.move(LOCAL, OWN_FOSSIL, 0, 0))).is_false()
 	assert_int(_chirps()).is_equal(1)
+
+
+## Plan row V2b: the shipped sets hold each side's 3 select, 4 order and 1 attack lines.
+func test_the_shipped_sets_hold_the_generated_lines() -> void:
+	var settings: UnitVoiceSettings = load(VOICE_SETTINGS) as UnitVoiceSettings
+	for faction: StringName in [&"fossil", &"renew"]:
+		var lines: VoiceSetDef = settings.sets[faction]
+		assert_int(lines.select_streams.size()).is_equal(3)
+		assert_int(lines.order_streams.size()).is_equal(4)
+		assert_int(lines.attack_streams.size()).is_equal(1)
+		for stream: AudioStream in (
+			lines.select_streams + lines.order_streams + lines.attack_streams
+		):
+			assert_str(stream.resource_path).starts_with("res://assets/audio/voice/%s/" % faction)
 
 
 func test_a_filled_set_replaces_the_chirp() -> void:
