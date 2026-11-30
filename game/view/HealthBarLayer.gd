@@ -379,6 +379,8 @@ func _plan() -> void:
 		var place: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row]).lerp(
 			IsoProjection.ground_to_px(cur_x[row], cur_y[row]), alpha
 		)
+		if not building and not WorldSort.is_flyer(snap, type):
+			place += unit_layer.docks.offset_px(row, place)  # A docked tanker's rig (P800).
 		var left: float = place.x - 0.5 * width * unit
 		if not field.flat() and not WorldSort.is_flyer(snap, type):
 			place.y -= field.lift_between(prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha)

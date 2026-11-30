@@ -278,20 +278,22 @@ func test_the_wordmark_is_white_and_30_percent_of_the_icons_width_under_it() -> 
 	assert_int(other).is_less(white * 2)
 
 
-func test_the_boot_splash_settings_for_p533_are_godots_keep_mode_and_the_splash_colour() -> void:
-	# `Keep` is index 1 of the property's own enum hint in Godot 4.7.2.
+func test_the_boot_splash_settings_are_godots_cover_mode_and_the_splash_colour() -> void:
+	# `Keep` is index 1 and `Cover` index 4 of the property's own enum hint in Godot 4.7.2; since
+	# SP2b the key-art splash uses Cover (ADR 0058 section 2).
 	var found: bool = false
 	for info: Dictionary in ProjectSettings.get_property_list():
 		if info["name"] == "application/boot_splash/stretch_mode":
 			found = true
 			var modes: PackedStringArray = String(info["hint_string"]).split(",")
 			assert_str(modes[ArtIntro.BOOT_SPLASH_STRETCH_KEEP]).is_equal("Keep")
+			assert_str(modes[ArtIntro.BOOT_SPLASH_STRETCH_COVER]).is_equal("Cover")
 	assert_bool(found).is_true()
 	assert_str(ArtIntro.BOOT_SPLASH_SETTINGS["application/boot_splash/bg_color"]).is_equal(
 		ArtIntro.SPLASH_BG
 	)
 	assert_str(ArtIntro.BOOT_SPLASH_SETTINGS["application/boot_splash/image"]).is_equal(
-		ArtIntro.SPLASH_PATH
+		(load("res://data/intro_settings.tres") as IntroSettings).keyart_splash_path
 	)
 
 

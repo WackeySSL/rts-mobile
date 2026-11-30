@@ -10,7 +10,7 @@ extends RefCounted
 ## The first rule that fails, in this order: a tile outside the map (or a type with no footprint);
 ## a tile that is not buildable or costs 0 for foot (rock, water, another building); a mobile row
 ## whose disc touches the footprint, or a footprint over any building's exit or dock tile (ADR 0060
-## section 6: whoever owns either building, so no new building closes a gate or a dock); no own
+## section 5: whoever owns either building, so no new building closes a gate or a dock); no own
 ## building within `build_reach_tiles`; `building_cap`
 ## buildings already. The explored map is not read (ADR 0033 section 4): ground the player never
 ## saw may be built on, near their own buildings. Number 4 stays unused so the others keep theirs.

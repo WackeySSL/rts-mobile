@@ -25,7 +25,7 @@ It amends, by dated notes in P810 (the accepted texts stay):
   out (§2-§4).
 - ADR 0008 §4 (INTEGRATE tests only the destination tile): a leaving unit's steps inside its
   producer's footprint are not tested, and it takes no push (§3).
-- ADR 0017 §2 (placement rules): no footprint may cover a building's exit or dock tile (§6).
+- ADR 0017 §2 (placement rules): no footprint may cover a building's exit or dock tile (§5).
 - ADR 0013 §2 and the twin rule: the INTEGRATE and TARGETING kernels and their GDScript twins
   change in one PR each (§3, §5).
 - ADR 0012 §3 (the snapshot's COPIED columns): `exit_left` and `exit_dir` (§2).

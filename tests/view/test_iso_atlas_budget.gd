@@ -8,7 +8,7 @@ extends GdUnitTestSuite
 ## The pages of today are pinned too (`TODAY_*`): an art row that adds frames moves them, and
 ## updates them in the PR that changes them, so that the PR shows how much of the budget it spent.
 
-const BUDGET_PX: int = 3584  ## 7/8 of the 4096 px page.
+const BUDGET_PX: int = PageBudget.ROWS  ## 7/8 of the 4096 px page.
 ## The pages of the committed sheets, px tall (4096 wide), with the squads' walk and idle frames
 ## (P139; before them the pages were 2682, 2206 and 2226) and the buildings' `anim` frames (P143;
 ## before them 3066, 2524 and 2624) and the damage patches at 75 % of both factions (P158a and
@@ -144,7 +144,7 @@ const BUDGET_PX: int = 3584  ## 7/8 of the 4096 px page.
 ## P249: 2314 + 53
 ## (P245b: 2252 + 62; P239b: 2167 + 85; P306: -685).
 const TODAY_CROSS: int = 2768
-## UF2: 2697 + 5;
+## P644d: 2702 + 20 (the PNG 3x3s); UF2: 2697 + 5;
 ## P643b: 2697 + 0; P643: 2697 + 0; P658: 2697 + 0;
 ## P652: 2615 + 82; P641: 2615 + 0; P640: 2582 + 33; P639: 2582 + 0; P638: 2657 - 75;
 ## P280: 2552 + 105; P279: 2526 + 26;
@@ -152,7 +152,7 @@ const TODAY_CROSS: int = 2768
 ## + 128;
 ## P249: 2258 + 21
 ## (P245b: 2172 + 86; P239b: 2127 + 45).
-const TODAY_MIRROR_DERRICK: int = 2702
+const TODAY_MIRROR_DERRICK: int = 2722
 ## UF2: 2609 + 12;
 ## P643b: 2609 + 0; P643: 2598 + 11; P658: 2596 + 2;
 ## P652: 2536 + 60; P641: 2525 + 11; P640: 2525 + 0; P639: 2598 - 73; P280: 2502 + 96;
@@ -186,7 +186,8 @@ const TODAY2_MIRROR_DERRICK: int = 1478
 ## 46
 ## (P245: 814 + 384; P203: 634 + 180).
 const TODAY2_MIRROR_LUMEN: int = 1480
-const OTHER_TRIADS_PX: int = 40  ## How far another pair of triads may move the page.
+## How far another pair of triads may move the page.
+const OTHER_TRIADS_PX: int = PageBudget.OTHER_TRIADS_ROWS
 const CRAFTED: String = (
 	'<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">'
 	+ '<polygon points="0,0 8,0 8,4" fill="#D234D2"/></svg>'

@@ -16,7 +16,7 @@ const RELIEF_ROWS: int = 300
 const BAND_ROWS: int = 368
 const PAGE_ROWS: int = 3124  ## CROSS_PAGE_ROWS + BAND_ROWS at scale 1.0.
 const CROSS_PAGE_ROWS: int = 2756  ## `test_iso_atlas_budget.gd`'s TODAY_CROSS.
-const PAGE_ROWS_MAX: int = 3584
+const PAGE_ROWS_MAX: int = PageBudget.ROWS
 ## Woods (`^`) and houses (`H`) on low ground and on a plateau (rows 4 to 7, columns 1 to 6).
 const PROP_ROWS: PackedStringArray = [
 	"^^^^......",
