@@ -43,20 +43,27 @@ const LIFE_FIELDS: Array[StringName] = [
 	&"fly_px",
 	&"low_fly_px",
 	&"mission_only",
-	&"root"
+	&"root",
+	&"png"
 ]
 ## The exports written by hand to one decimal, as a `PackedVector2Array`.
 const POINT_FIELDS: Array[StringName] = [&"mounts", &"emitter_points"]
 
 
 ## The sheet of `model`, from the shots of all its frame parts. The lifts are world px at zoom 1.
-static func of(model: ArtModel, shots: Dictionary[StringName, ArtGen.Shot]) -> IsoSheetDef:
+## `png`: whether its frames and card are the pre-render's (by default `ArtGen.owned`).
+static func of(
+	model: ArtModel,
+	shots: Dictionary[StringName, ArtGen.Shot],
+	png: bool = ArtGen.owned(model.art_id)
+) -> IsoSheetDef:
 	var sheet: IsoSheetDef = IsoSheetDef.new()
 	sheet.art_id = model.art_id
 	sheet.faction = model.faction
 	sheet.category = model.category
 	sheet.footprint = model.footprint
-	sheet.icon = ArtGen.icon_path(model)
+	sheet.icon = ArtGen.icon_path(model, png)
+	sheet.png = png
 	for part: StringName in shots:
 		var layout: ArtGen.Layout = shots[part].layout
 		sheet.parts.append(String(part))

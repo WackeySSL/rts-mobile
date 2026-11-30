@@ -111,6 +111,10 @@ Settings, How to play, Licences, Tutorial and Restore take the menu frame's look
     Asks for them go to the lead's follow-up list.
 
 ### 3. The look per screen (Michael's answers 1 to 5, all A)
+Note (2026-11-29, plan row SP1; ADR 0058 decision 2; the text below stays as accepted): the menu
+backdrop picture is now the splash key art, `keyart_dawn.png` (Figma AI, node 24:2, the dawn
+plateau with both camps). `menu_wide.png` (1024 x 576) and `menu_tall.png` (576 x 1024) are its
+crops. `MenuBackdrop`, the scrim and the Cover fit are unchanged.
 - **Main menu (P664).**
   - The file's pattern for each item: a number, the word, an arrow. The word carries the
     meaning. The number is decoration in `text_mute` and counts the items shown. The arrow is

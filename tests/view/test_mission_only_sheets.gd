@@ -40,7 +40,7 @@ func test_an_included_captive_packs_every_direction_and_frame_in_one_slot_for_al
 		var sheet: IsoSheetDef = _sheet(id)
 		var players: Array[IsoPlayerArt] = [_player(sheet.faction, 0), _player(sheet.faction, 5)]
 		var atlas: IsoAtlas = IsoAtlas.build(
-			[sheet], players, 1.0, false, Callable(), {}, 0, [id] as Array[StringName]
+			[sheet], players, 1.0, false, Callable(), {}, 0, Callable(), [id] as Array[StringName]
 		)
 		assert_bool(atlas.is_empty()).is_false()
 		for part_name: String in sheet.parts:
@@ -88,7 +88,7 @@ func test_a_mission_page_with_the_captives_and_a_full_band_is_over_budget_and_sa
 	}
 	assert_int(IsoAtlas.band_rows(IsoAtlas.wall_band(walls, 0))).is_equal(BAND_ROWS)
 	var atlas: IsoAtlas = IsoAtlas.build(
-		sheets, players, 1.0, false, Callable(), walls, 0, CAPTIVES
+		sheets, players, 1.0, false, Callable(), walls, 0, Callable(), CAPTIVES
 	)
 	assert_bool(atlas.over_budget()).is_true()
 	# Reported, not clipped: the bake keeps its scale and the band, and every captive frame is on
@@ -146,7 +146,7 @@ func test_a_mission_page_with_the_captives_and_mains_band_fits_the_budget() -> v
 	var walls: Dictionary[StringName, Image] = layer.load_pieces(&"")
 	var rows: int = IsoAtlas.band_rows(IsoAtlas.wall_band(walls, 0))
 	var atlas: IsoAtlas = IsoAtlas.build(
-		sheets, players, 1.0, false, Callable(), walls, 0, CAPTIVES
+		sheets, players, 1.0, false, Callable(), walls, 0, Callable(), CAPTIVES
 	)
 	print("P728 mission page: band %d, page %d" % [rows, atlas.page_px().y])
 	assert_int(rows).is_equal(MAIN_BAND_ROWS)

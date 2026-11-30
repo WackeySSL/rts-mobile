@@ -116,7 +116,7 @@ func _bake(scale: float) -> IsoAtlas:
 	for sheet: IsoSheetDef in sheets:
 		if sheet.mission_only:
 			include.append(sheet.art_id)
-	return IsoAtlas.build(sheets, _players(), scale, false, Callable(), {}, 0, include)
+	return IsoAtlas.build(sheets, _players(), scale, false, Callable(), {}, 0, Callable(), include)
 
 
 func _players() -> Array[IsoPlayerArt]:
