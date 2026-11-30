@@ -201,6 +201,14 @@ void Pass::run() {
 		const int64_t order = rows_.order.get(row);
 		int64_t step_x = rows_.intent_x.get(row) + rows_.push_x.get(row);
 		int64_t step_y = rows_.intent_y.get(row) + rows_.push_y.get(row);
+		if (rows_.exit_left.get(row) > 0) {
+			// A drive-out step that is not the last (Movement.integrate; ADR 0060 section 3; INTENTS, the twin only, already
+			// counted exit_left down): the intent alone, no push, no arrival, no field upkeep, no stall, no passability test
+			// or slide. Only the map clamp stays.
+			rows_.pos_x.set(row, clamp(rows_.pos_x.get(row) + rows_.intent_x.get(row), 0, max_x));
+			rows_.pos_y.set(row, clamp(rows_.pos_y.get(row) + rows_.intent_y.get(row), 0, max_y));
+			continue;
+		}
 		if (order == ORDER_IDLE && step_x == 0 && step_y == 0) {
 			continue;
 		}
