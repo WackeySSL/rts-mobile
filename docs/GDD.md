@@ -31,7 +31,7 @@ funded by optional rewarded ads and capped post-match interstitials.
   is also its HUD's accent: Ironward orange, Facet cyan; in a mirror match player 2
   takes the other one (ADR 0025, Michael's answer 7 of 2026-11-02).
 - Start: one Headquarters, 2 000 credits and 2 rifle squads of the player's faction.
-- Victory: the enemy has neither a Headquarters nor a production building left.
+- Victory: the enemy has no Headquarters, no production building and no HQ vehicle left.
 - Target: median match length 8-10 minutes, checked by the balance harness.
 
 ## Economy
@@ -59,9 +59,13 @@ cancel) is in the sim but not used (Michael, 2026-11-05).
 | Defence | Redoubt | Rail Battery | 1x1 | 600 | -20 | Barracks | Redoubt against infantry, Rail Battery against vehicles |
 | Superweapon | Deep Bore | Dusk Array | 3x3 | 2 500 | -60 | Radar | See "Superweapons" |
 
+More than one Headquarters is allowed: an HQ vehicle, built at the vehicle factory, deploys into an
+extra Rigworks or Grid Hub on any free spot, with no build reach needed. Every Headquarters extends
+the build reach (ADR 0063).
+
 ## Units (MVP)
 Starting points for balance runs; the real numbers live in `data/*.tres`. Phase 4b adds seven
-more per faction (13 in all) in the two sections named above.
+more per faction (13 in all) in the two sections named above, and ADR 0063 the HQ vehicle (14).
 
 | Role | Ironward | Facet | Cost | HP | Speed (tiles/s) | Range (tiles) | Strong against | Weak against |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -71,11 +75,13 @@ more per faction (13 in all) in the two sections named above.
 | Tank | Bullhead | Torque | 1 000 | 650 | 1.1 | 5 | Vehicles | Massed rocket squads |
 | Artillery | Mortar Rig | Arcline | 900 | 200 | 1.0 | 9 (minimum 3) | Buildings, groups | Anything close |
 | Tanker | Tanker | Fuel Runner | 1 200 | 800 | 1.1 | - | - | Everything |
+| HQ vehicle | Spudder | Hubcar | 2 500 | 1 500 | 0.7 | - | - | Everything |
 
 The numbers are Ironward's: heavy, robust, slow. Facet is fast, precise and
 fragile: Linemen 1.1 tiles/s and 70 HP, Breakers range 5.5, Swift 2.2 tiles/s and 220 HP, Torque
-1.4 tiles/s and 520 HP, Arcline range 10 and 160 HP, Fuel Runner 1.4 tiles/s carrying 450. Squads
-show three figures. Artillery needs a radar.
+1.4 tiles/s and 520 HP, Arcline range 10 and 160 HP, Fuel Runner 1.4 tiles/s carrying 450, Hubcar
+1.0 tiles/s and 1 100 HP. Squads show three figures. Artillery needs a radar. The HQ vehicle
+(unarmed) needs the radar too; one at a time per player, queued ones counted (ADR 0063).
 
 Armour classes: infantry, light, heavy, building. Weapons deal a percentage of damage per class;
 the table lives in `data/`.
@@ -142,6 +148,8 @@ fades into a mist.
 - Building repair: Normal and Hard mend damaged buildings; Easy never does (ADR 0037).
 - The satellite: Normal and Hard build the space centre and fire the sweep by the same rules as
   the player, as soon as it is charged; Easy builds none (ADR 0036, Michael's answer 4 A).
+- Normal and Hard rebuild a lost Headquarters with their own HQ vehicle; Easy does not (ADR 0063,
+  Michael's answer 6 A).
 
 ## Meta progression
 Commander rank from XP (win, loss, difficulty bonus). Unlocks: maps, Hard difficulty, cosmetic

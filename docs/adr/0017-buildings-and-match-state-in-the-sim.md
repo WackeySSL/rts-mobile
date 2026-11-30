@@ -191,6 +191,13 @@ building's turned exit or dock tile, whoever owns either building. Placement ans
 new reason or glyph). This also ends the old livelock where a building on a dock tile left a
 tanker unable to unload. Row P795.
 
+Note (2026-11-30, P851, ADR 0063 §4 and §6; the text above stays as accepted): `Placement.reason`
+gains a last parameter, `deployer_row` (default -1, so no caller changes). For a deploy, TOO_FAR is
+skipped and the deployer's own disc does not count for OCCUPIED; every other rule holds, P795's
+exit and dock tiles included. A second pure function, `Placement.known_reason`, judges a spot by
+what the player knows (own rows and footprints, seen enemy ones, last-seen records) for the deploy
+ghost and the AI; the sim's check on arrival stays the truth. Row P853.
+
 ### 3. World v2: new state, each array in exactly one list
 Declared at once by one PR (P70), sized at `prepare()` and set to its start values there, so
 later rows fill rules without moving any arena hash again (§7):
