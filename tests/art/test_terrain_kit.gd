@@ -34,7 +34,7 @@ func _image(path: String) -> Image:
 
 
 func _is_wall(item: Array) -> bool:
-	return item[1] in WALL_KINDS or item[1] == &"ramp"
+	return item[1] in WALL_KINDS or item[1] in [&"ramp", &"ramp_corner"]
 
 
 ## The variant names of `terrain`'s `kind` (`base` or `wall_top`), from the kit's own lists.
@@ -93,7 +93,9 @@ func test_every_mask_of_the_table_has_a_piece_that_exists() -> void:
 	assert_array(kit.masks[&"wall_face"]).is_equal(PackedStringArray(["se", "sw", "s"]))
 	assert_array(kit.masks[&"wall_rim"]).is_equal(PackedStringArray(["ne", "nw", "n", "inner_n"]))
 	assert_array(kit.kinds[&"rock"]).is_equal(
-		PackedStringArray(["base", "wall_top", "wall_face", "wall_rim", "ramp", "edge"])
+		PackedStringArray(
+			["base", "wall_top", "wall_face", "wall_rim", "ramp", "ramp_corner", "edge"]
+		)
 	)
 	assert_int(kit.masks[&"shore"].size()).is_equal(12 + 36 + 12)  # P656g: 12 for each of 3 lands.
 	assert_int(kit.masks[&"edge"].size()).is_equal(36 + 12)  # P656h: 4 side variants a land.
@@ -123,7 +125,7 @@ func test_ground_pieces_are_128_x_64_and_wall_pieces_the_128_x_136_canvas() -> v
 			. override_failure_message("%s is %s, not %s" % [item[3], size, want])
 			. is_equal(Vector2(want))
 		)
-		if item[1] == &"ramp" or item[1] == &"wall_face":
+		if item[1] in [&"ramp", &"ramp_corner", &"wall_face"]:
 			assert_str(String(item[0])).is_equal("rock")  # the faces and ramps are rock
 		if _is_wall(item) and item[0] != &"rock":
 			assert_bool(item[0] in Contract.TOPS).is_true()  # a crest of a top terrain
@@ -156,8 +158,10 @@ func test_a_wall_piece_stays_inside_the_prism_and_its_rim() -> void:
 			continue
 		var image: Image = _image(item[3])
 		var most: float = -999.0
-		# A piece cut at the top (a low ramp) is foot-aligned: its rows count from the 136 canvas's foot.
-		var shift: int = 136 - image.get_height() if item[1] == &"ramp" else 0
+		# A piece cut at the top (a ramp or corner) is foot-aligned: its rows count from the 136
+		# canvas's foot. A cone overlaps its tile by 0.01, so its foot may pass the prism by a texel.
+		var slack: float = 1.5 if item[1] == &"ramp_corner" else 0.5
+		var shift: int = 136 - image.get_height() if item[1] in [&"ramp", &"ramp_corner"] else 0
 		for y: int in image.get_height():
 			for x: int in image.get_width():
 				if image.get_pixel(x, y).a > 0.0:
@@ -170,7 +174,7 @@ func test_a_wall_piece_stays_inside_the_prism_and_its_rim() -> void:
 						. override_failure_message(
 							"%s: texel (%d, %d) is below the prism" % [item[3], x, y]
 						)
-						. is_less_equal(0.5)
+						. is_less_equal(slack)
 					)
 		(
 			assert_float(most)

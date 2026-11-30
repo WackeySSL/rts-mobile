@@ -223,9 +223,13 @@ func test_without_a_kit_the_layers_are_empty_and_the_ground_is_the_svg_diamonds(
 
 func test_a_map_look_with_no_kit_of_its_own_uses_the_svg_diamonds() -> void:
 	var scenario: ScenarioDef = Rig.scenario()
-	scenario.map.ground_look = &"crags"  # No kit of its own until P656c2b.
+	scenario.map.ground_look = &"crags"  # It has SVG diamonds; the fixture looks have no crags kit.
 	var runner: MatchRunner = auto_free(Rig.runner(scenario))
-	var ground: GroundLayer = _add_ground(runner, load(KIT) as TerrainKitDef)
+	var ground: GroundLayer = auto_free(GroundLayer.new())
+	ground.runner = runner
+	ground.kit = load(KIT) as TerrainKitDef
+	ground.kit_look_root = "res://tests/view/fixtures/looks"
+	add_child(ground)
 	assert_int(ground.get_used_cells().size()).is_equal(48)
 	assert_int(ground.base_layer().get_used_cells().size()).is_equal(0)
 	assert_bool(ground.covers_map()).is_true()

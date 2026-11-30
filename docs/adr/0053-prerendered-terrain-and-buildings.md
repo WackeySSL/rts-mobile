@@ -606,6 +606,16 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     ground piece of the standard and Heron kits was re-baked; the pages keep their rows, measured
     before and after: 408 each (Heron's is 408 since its own shores and rock edges by neighbour, not
     the 340 noted for P656c2a above).
+  - *Implementation note (P656c2b, 2026-11-30).* **Curlew Crags' kit** (`looks/crags/kit.tres`)
+    replaces grass, sand, scrub and rock: 80 own pieces under `looks/crags/` (`crags_*`), baked from
+    `models/terrain/looks/crags/`: 4 bases each (grass two plain and two with grey stones), the sand
+    and scrub blends, the grass and sand roads and P656g's 36 rock edges by neighbour in Crags'
+    tones. Upland turf, a pass floor with cracks and plates, darker thorn heath and grey banded
+    cliff rock with low boulders (blocked reads blocked, as in P656c2s); the strata run along +gx at
+    the same offsets on every base, so they run on from tile to tile. The rock walls stay the
+    standard d4 pieces (the lead, 2026-11-30, in place of the own walls noted for P656c2b above);
+    water (the map has none), ore, crests, ramps and props are the standard art. Its ground page is
+    **408 rows** of 512 (before: none, the SVG diamonds drew).
   - *Implementation note (P656h, 2026-11-30).* **Edge variants by hash.** A blend side, and a shore
     or rock edge side towards grass, sand or scrub, has a second piece `<mask>_1`: the same band
     mirrored along its edge (baked from the model's `..side_<edge>_1` parts), so it meets the next

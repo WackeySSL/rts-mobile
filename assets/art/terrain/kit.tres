@@ -38,6 +38,12 @@
 ;                       cheek edge: low: the camera-facing lateral edge (sw edge for nw and se, se edge for ne
 ;                       and sw), a side wall ground to slope; high and whole: the other lateral edge (ne for
 ;                       nw and se, nw for ne and sw), a wall from the slope up to the plateau.
+;   rock/ramp_corner <climb>_<part>  a corner ramp's cell (P688c, ADR 0055 R5): the rounded cone that wraps a plateau's convex
+;                       corner, climb n, e or w (the back corner s is not made: see ADR 0055 P688d), part outer (the foot cell), side_<arm>
+;                       (the cell that continues the arm named, ne/nw for n, ne/se for e, nw/sw for w) or inner (the
+;                       cell at the apex). outer and side are 128 x 104 (origin (64, 72), lift 0 to 9 and 0 to 16 px),
+;                       inner 128 x 136 (origin (64, 104), lift 9 to 32 px). No cheeks: a corner's sides face cells
+;                       of the same lift.
 ;   water/foam          side_ne, side_nw, outer_n, inner_n: the foam foot on a water cell whose cliff neighbour
 ;                       is at ne, at nw, at both, or only at the north diagonal; 128 x 64 ground pieces.
 
@@ -100,6 +106,7 @@ masks = Dictionary[StringName, PackedStringArray]({
 &"shore": PackedStringArray("side_ne", "side_se", "side_sw", "side_nw", "outer_n", "outer_e", "outer_s", "outer_w", "inner_n", "inner_e", "inner_s", "inner_w", "grass_side_ne", "grass_side_se", "grass_side_sw", "grass_side_nw", "grass_outer_n", "grass_outer_e", "grass_outer_s", "grass_outer_w", "grass_inner_n", "grass_inner_e", "grass_inner_s", "grass_inner_w", "sand_side_ne", "sand_side_se", "sand_side_sw", "sand_side_nw", "sand_outer_n", "sand_outer_e", "sand_outer_s", "sand_outer_w", "sand_inner_n", "sand_inner_e", "sand_inner_s", "sand_inner_w", "scrub_side_ne", "scrub_side_se", "scrub_side_sw", "scrub_side_nw", "scrub_outer_n", "scrub_outer_e", "scrub_outer_s", "scrub_outer_w", "scrub_inner_n", "scrub_inner_e", "scrub_inner_s", "scrub_inner_w", "grass_side_ne_1", "grass_side_se_1", "grass_side_sw_1", "grass_side_nw_1", "sand_side_ne_1", "sand_side_se_1", "sand_side_sw_1", "sand_side_nw_1", "scrub_side_ne_1", "scrub_side_se_1", "scrub_side_sw_1", "scrub_side_nw_1"),
 &"edge": PackedStringArray("grass_side_ne", "grass_side_se", "grass_side_sw", "grass_side_nw", "grass_outer_n", "grass_outer_e", "grass_outer_s", "grass_outer_w", "grass_inner_n", "grass_inner_e", "grass_inner_s", "grass_inner_w", "sand_side_ne", "sand_side_se", "sand_side_sw", "sand_side_nw", "sand_outer_n", "sand_outer_e", "sand_outer_s", "sand_outer_w", "sand_inner_n", "sand_inner_e", "sand_inner_s", "sand_inner_w", "scrub_side_ne", "scrub_side_se", "scrub_side_sw", "scrub_side_nw", "scrub_outer_n", "scrub_outer_e", "scrub_outer_s", "scrub_outer_w", "scrub_inner_n", "scrub_inner_e", "scrub_inner_s", "scrub_inner_w", "grass_side_ne_1", "grass_side_se_1", "grass_side_sw_1", "grass_side_nw_1", "sand_side_ne_1", "sand_side_se_1", "sand_side_sw_1", "sand_side_nw_1", "scrub_side_ne_1", "scrub_side_se_1", "scrub_side_sw_1", "scrub_side_nw_1"),
 &"ramp": PackedStringArray("ne_low_cheek", "ne_low_plain", "ne_high_cheek", "ne_high_plain", "ne_whole_cheek", "ne_whole_plain", "se_low_cheek", "se_low_plain", "se_high_cheek", "se_high_plain", "se_whole_cheek", "sw_low_cheek", "sw_low_plain", "sw_high_cheek", "sw_high_plain", "sw_whole_cheek", "nw_low_cheek", "nw_low_plain", "nw_high_cheek", "nw_high_plain", "nw_whole_cheek", "nw_whole_plain"),
+&"ramp_corner": PackedStringArray("n_outer", "n_side_ne", "n_side_nw", "n_inner", "e_outer", "e_side_ne", "e_side_se", "e_inner", "w_outer", "w_side_nw", "w_side_sw", "w_inner"),
 &"foam": PackedStringArray("side_ne", "side_nw", "outer_n", "inner_n"),
 &"road": PackedStringArray("nw_se", "ne_sw", "nw_ne", "ne_se", "se_sw", "sw_nw"),
 &"tree": PackedStringArray("0", "1", "2", "3", "4", "5"),
@@ -111,7 +118,7 @@ kinds = Dictionary[StringName, PackedStringArray]({
 &"grass": PackedStringArray("base", "road", "wall_top", "wall_rim"),
 &"sand": PackedStringArray("base", "blend", "road", "wall_top", "wall_rim"),
 &"scrub": PackedStringArray("base", "blend", "wall_top", "wall_rim", "tree"),
-&"rock": PackedStringArray("base", "wall_top", "wall_face", "wall_rim", "ramp", "edge"),
+&"rock": PackedStringArray("base", "wall_top", "wall_face", "wall_rim", "ramp", "ramp_corner", "edge"),
 &"water": PackedStringArray("base", "shore", "foam"),
 &"ore": PackedStringArray("base", "blend"),
 &"house": PackedStringArray("ruin"),
@@ -267,6 +274,18 @@ pieces = Dictionary[StringName, String]({
 &"rock/ramp/nw_high_plain": "rock_wall_ramp_high_nw_plain.png",
 &"rock/ramp/nw_whole_cheek": "rock_wall_ramp_whole_nw_cheek.png",
 &"rock/ramp/nw_whole_plain": "rock_wall_ramp_whole_nw_plain.png",
+&"rock/ramp_corner/n_outer": "rock_wall_corner_low_n_outer.png",
+&"rock/ramp_corner/n_side_ne": "rock_wall_corner_low_n_side_ne.png",
+&"rock/ramp_corner/n_side_nw": "rock_wall_corner_low_n_side_nw.png",
+&"rock/ramp_corner/n_inner": "rock_wall_corner_high_n_inner.png",
+&"rock/ramp_corner/e_outer": "rock_wall_corner_low_e_outer.png",
+&"rock/ramp_corner/e_side_ne": "rock_wall_corner_low_e_side_ne.png",
+&"rock/ramp_corner/e_side_se": "rock_wall_corner_low_e_side_se.png",
+&"rock/ramp_corner/e_inner": "rock_wall_corner_high_e_inner.png",
+&"rock/ramp_corner/w_outer": "rock_wall_corner_low_w_outer.png",
+&"rock/ramp_corner/w_side_nw": "rock_wall_corner_low_w_side_nw.png",
+&"rock/ramp_corner/w_side_sw": "rock_wall_corner_low_w_side_sw.png",
+&"rock/ramp_corner/w_inner": "rock_wall_corner_high_w_inner.png",
 &"water/foam/side_ne": "water_foam_side_ne.png",
 &"water/foam/side_nw": "water_foam_side_nw.png",
 &"water/foam/outer_n": "water_foam_outer_n.png",
