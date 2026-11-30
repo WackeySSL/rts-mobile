@@ -995,6 +995,24 @@ Row P707 (mission meta), monetization-dev, branch `claude/p707-mission-meta`.
 - **No golden moves:** no golden scenario has a mission, and Mission.run without one is one
   comparison (`test_mission_no_drift` stays green).
 
+### Implementation notes (P705, 2026-11-30)
+Stacked on P702. P708 had already added `MatchSetup.mission_id`, the version bump and
+`ResumeStore`'s refusal, and P695b has since taken `MatchSetup` `VERSION` 3, so P705 adds no
+version.
+- **The snapshot** copies, under their World names: `mission_areas` and `mission_objectives` (the
+  def records, static in a match, for the markers and the card's words), `mission_obj_state`,
+  `mission_obj_progress` and `mission_obj_start` (the card and its timer), `mission_msg_id` and
+  `mission_msg_tick` (the message line), and `mission_allowed` (the build drawer's LOCKED card,
+  P711). It also copies the scalars `mission_period` (0: no mission) and `mission_player`. The
+  captives', items' and other mechanics' arrays stay in `NOT_COPIED` until P726. Every field
+  goes through the one `capture()`, so SYNC and WORKER agree; the WORKER lockstep compares every
+  copied field.
+- **`MatchSummary.from_snapshot`**, for a mission only, copies `objective_states`. `bonus_done` is
+  true when the mission has at least one BONUS and all of them are DONE: a mission with no BONUS
+  gets no second star. `captives_rescued` and `items_delivered` stay 0 until P720 and P722.
+- **Resume:** a file that names a mission is refused on read and deleted (a new test; the write
+  refusal was P708's).
+
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
   sim gains one module in two steps, one hashed section, two removal marks, one event kind and one

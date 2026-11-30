@@ -120,11 +120,20 @@ const COPIED: Array[StringName] = [
 	&"ammo",
 	&"type_ammo",
 	&"mod_ammo",
+	&"mission_areas",
+	&"mission_objectives",
+	&"mission_obj_state",
+	&"mission_obj_progress",
+	&"mission_obj_start",
+	&"mission_msg_id",
+	&"mission_msg_tick",
+	&"mission_allowed",
 ]
 ## Every other array of the World's ROW_ARRAYS, TYPE_ARRAYS, WEAPON_ARRAYS, PROJECTILE_ARRAYS,
 ## MAP_ARRAYS, PLAYER_ARRAYS, ORE_ARRAYS, GHOST_ARRAYS, DERIVED_ARRAYS, SETUP_ARRAYS, PAD_ARRAYS,
 ## UPGRADE_ARRAYS, PASSENGER_ARRAYS, MINE_ARRAYS, MINE_SEEN_ARRAYS, MISSION_ARRAYS and
-## MISSION_DEF_ARRAYS (P701; P705 copies what the HUD reads): the sim's working state, which no
+## MISSION_DEF_ARRAYS (P705 copies what the HUD, the markers and the build drawer read, see
+## `mission_areas`): the sim's working state, which no
 ## view reads (P290 copies the mines the local player knows). With COPIED it covers those
 ## seventeen lists exactly once (a coverage test), so a new World array fails until it is
 ## classified.
@@ -201,18 +210,12 @@ const NOT_COPIED: Array[StringName] = [
 	&"mod_taken",
 	&"income_percent",
 	&"bonus_credits",
-	&"mission_obj_state",
-	&"mission_obj_progress",
-	&"mission_obj_start",
 	&"mission_trig_fires",
 	&"mission_trig_last",
 	&"mission_flags",
 	&"mission_group_size",
 	&"mission_member_id",
 	&"mission_member_state",
-	&"mission_msg_id",
-	&"mission_msg_tick",
-	&"mission_allowed",
 	&"mission_site_freed",
 	&"mission_item_state",
 	&"mission_item_x",
@@ -222,9 +225,7 @@ const NOT_COPIED: Array[StringName] = [
 	&"mission_plant_progress",
 	&"mission_claim_progress",
 	&"mission_route_index",
-	&"mission_areas",
 	&"mission_groups",
-	&"mission_objectives",
 	&"mission_obj_list",
 	&"mission_triggers",
 	&"mission_actions",
@@ -241,7 +242,11 @@ const NOT_COPIED: Array[StringName] = [
 ## 7; 0 while it runs), the two rule ints Placement.reason reads (PlacementInput) and the two the
 ## construction UI reads (ADR 0026 section 10: the Cancel button's refund, the cards' busy state),
 ## and the map's symmetry that turns a building's exit and dock for Placement (ADR 0060 section 6).
+## The mission's two def ints come first (P705): its check period, 0 without a mission, and its
+## local player.
 const COPIED_SCALARS: Array[StringName] = [
+	&"mission_period",
+	&"mission_player",
 	&"match_end_tick",
 	&"winner",
 	&"build_reach_tiles",
@@ -362,6 +367,23 @@ var pass_carrier: PackedInt32Array = PackedInt32Array()
 var ammo: PackedInt32Array = PackedInt32Array()
 var type_ammo: PackedInt32Array = PackedInt32Array()
 var mod_ammo: PackedInt32Array = PackedInt32Array()
+## The mission (ADR 0056 section 14, plan P705), copied for the objective card, the markers and the
+## result: the area and objective records (MissionLoad.Area and Obj, static for the match), each
+## objective's state, progress and start, the message ring (ids and ticks, oldest first) and
+## `mission_allowed` (per player and type, 1 open, for the build drawer's LOCKED card, P711). All
+## empty, and `mission_allowed` all 1, without a mission. The captives', items' and the other
+## mechanics' arrays stay in NOT_COPIED until P726.
+var mission_areas: PackedInt32Array = PackedInt32Array()
+var mission_objectives: PackedInt32Array = PackedInt32Array()
+var mission_obj_state: PackedInt32Array = PackedInt32Array()
+var mission_obj_progress: PackedInt32Array = PackedInt32Array()
+var mission_obj_start: PackedInt32Array = PackedInt32Array()
+var mission_msg_id: PackedInt32Array = PackedInt32Array()
+var mission_msg_tick: PackedInt32Array = PackedInt32Array()
+var mission_allowed: PackedByteArray = PackedByteArray()
+## The mission's check period (0: no mission) and its local player.
+var mission_period: int = 0
+var mission_player: int = 0
 var weapon_targets: PackedInt32Array = PackedInt32Array()
 var weapon_ids: Array[StringName] = []
 var faction_ids: Array[StringName] = []
@@ -603,6 +625,8 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	map_rows = world.map_rows
 	map_symmetry = world.map_symmetry
 	match_end_tick = world.match_end_tick
+	mission_period = world.mission_period
+	mission_player = world.mission_player
 	winner = world.winner
 	build_reach_tiles = world.build_reach_tiles
 	building_cap = world.building_cap
@@ -674,6 +698,14 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	ammo = world.ammo.duplicate()
 	type_ammo = world.type_ammo.duplicate()
 	mod_ammo = world.mod_ammo.duplicate()
+	mission_areas = world.mission_areas.duplicate()
+	mission_objectives = world.mission_objectives.duplicate()
+	mission_obj_state = world.mission_obj_state.duplicate()
+	mission_obj_progress = world.mission_obj_progress.duplicate()
+	mission_obj_start = world.mission_obj_start.duplicate()
+	mission_msg_id = world.mission_msg_id.duplicate()
+	mission_msg_tick = world.mission_msg_tick.duplicate()
+	mission_allowed = world.mission_allowed.duplicate()
 	weapon_targets = world.weapon_targets.duplicate()
 	weapon_projectile_speed = world.weapon_projectile_speed.duplicate()
 	weapon_blast_milli = world.weapon_blast_milli.duplicate()
