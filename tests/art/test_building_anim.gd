@@ -69,9 +69,9 @@ const EMITTERS: Dictionary[StringName, Array] = {
 	&"fossil_space": [&"damage", &"dmg_gas", &"dmg_spark", &"launch"],
 	&"headquarters": [&"smoke", &"damage", &"damage", &"dmg_spark"],
 	&"power_plant": [&"smoke", &"smoke", &"damage", &"damage", &"dmg_spark"],
-	&"refinery": [&"steam", &"flame", &"dmg_gas", &"dmg_gas", &"damage"],
+	&"refinery": [&"steam", &"flame", &"dmg_gas", &"dmg_gas", &"damage", &"dock"],
 	&"vehicle_factory": [&"damage", &"dmg_spark"],
-	&"renew_refinery": [&"steam", &"steam", &"damage", &"dmg_gas"],
+	&"renew_refinery": [&"steam", &"steam", &"damage", &"dmg_gas", &"dock"],
 	&"renew_strike": [&"launch", &"damage", &"dmg_spark"],
 	&"renew_space": [&"damage", &"dmg_spark", &"dmg_gas", &"launch"],
 	# P158b: the Lumen Accord's damage points (ADR 0029 section 5).
