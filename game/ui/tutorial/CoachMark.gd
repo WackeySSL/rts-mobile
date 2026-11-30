@@ -60,7 +60,11 @@ var runner: MatchRunner
 var ground_layer: UnitLayer
 var air_layer: AirLayer
 ## The placement buttons' node (the card keeps clear of it); found under the HUD when not set.
-var ghost: Control = null  ## A `GhostControls`: anything with `button_rects(out)`.
+var ghost: Control = null
+## PROOF BRANCH ONLY (claude/tut1-coach-proof), never for a code branch: the page's query switches
+## the TUT1 behaviour off, so the same build shows main's behaviour for a before shot.
+static var proof_no_recentre: bool = false
+static var proof_no_clear: bool = false  ## A `GhostControls`: anything with `button_rects(out)`.
 ## The left-handed layout (ADR 0025 section 14): the dock flips with the HUD. Not wired in the game
 ## yet, as with the command bar's own flag.
 var mirror: bool = false
@@ -442,6 +446,8 @@ func _read_placement() -> void:
 	_avoid.clear()
 	if is_instance_valid(ghost):
 		ghost.call(&"button_rects", _avoid)
+	if proof_no_clear:
+		_avoid.clear()
 	if _avoid != _avoid_seen:
 		_avoid_seen.assign(_avoid)
 		_skip_near = false
@@ -771,6 +777,8 @@ func _recentre_at_start() -> void:
 	if not _recentre:
 		return
 	_recentre = false
+	if proof_no_recentre:
+		return
 	var world: Vector2 = GuideRecentre.target(_beat, _aim, camera, _unit, _safe_rect)
 	if world == Vector2.INF:
 		return

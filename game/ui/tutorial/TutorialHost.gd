@@ -66,6 +66,7 @@ func begin(id: StringName) -> void:
 	director.lesson_done.connect(_finish)
 	director.lesson_skipped.connect(_leave)
 	director.start(def)
+	_proof_hook()
 
 
 ## The first node under `root` whose script class is `type_name`.
@@ -84,3 +85,31 @@ func _leave(id: StringName) -> void:
 	TutorialStart.note_left(id)  # Only Skip reaches here for an unfinished lesson (done is saved).
 	if flow != null and flow.has_method(&"return_to_menu"):
 		flow.call_deferred(&"return_to_menu", TutorialStart.RETURN_SCREEN)
+
+
+## PROOF BRANCH ONLY (claude/tut1-coach-proof): a look-gate hook that must never reach a code
+## branch. On the web it reads the page's query: `tut_beat=<id>` starts the lesson at that beat,
+## `tut_cam=<dx>,<dy>` moves the camera by that many world px first, `tut_norecentre=1` and
+## `tut_noclear=1` switch the TUT1 re-centre and the card's keep-clear off (main's behaviour).
+func _proof_hook() -> void:
+	if not OS.has_feature("web"):
+		return
+	var query: String = str(JavaScriptBridge.eval("window.location.search"))
+	var args: Dictionary = {}
+	for pair: String in query.trim_prefix("?").split("&"):
+		var kv: PackedStringArray = pair.split("=")
+		if kv.size() == 2:
+			args[kv[0]] = kv[1]
+	CoachMark.proof_no_recentre = args.get("tut_norecentre", "") == "1"
+	CoachMark.proof_no_clear = args.get("tut_noclear", "") == "1"
+	if args.has("tut_cam") and director.camera != null:
+		var xy: PackedStringArray = str(args["tut_cam"]).split(",")
+		if xy.size() == 2:
+			director.camera.centre_on(
+				director.camera.position + Vector2(float(xy[0]), float(xy[1]))
+			)
+	if args.has("tut_beat"):
+		for index: int in director.lesson.beats.size():
+			if str(director.lesson.beats[index].id) == str(args["tut_beat"]):
+				director._index = index
+				director._enter_gap()
