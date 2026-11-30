@@ -60,13 +60,14 @@ func _process(_delta: float) -> void:
 	var runner: MatchRunner = _main.get_node("MatchRunner") as MatchRunner
 	if _frames == SETTLE_FRAMES:
 		runner.paused = true
-	var snap: MatchSnapshot = runner.snapshot
-	snap.radar_state[1] = _state
-	snap.radar_dark_until[1] = _until
 	if _wait == 0:
 		var shot: String = _steps[_step].call()
 		set_meta(&"shot", shot)
 		_wait = SHOT_FRAMES
+	var snap: MatchSnapshot = runner.snapshot  # After the step: the HUD reads this frame's face.
+	snap.radar_state[1] = _state
+	snap.radar_dark_until[1] = _until
+	if _wait == SHOT_FRAMES:
 		return
 	_wait -= 1
 	if _wait > 0:
