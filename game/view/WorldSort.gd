@@ -55,6 +55,10 @@ const TRIADS: Array[Array] = [
 	["#6E737A", "#44494F", "#26292D"],
 ]
 
+## Tests only; production leaves it empty. Set, a bake whose `_cache_key` is not empty goes through
+## it: `bake_through.call(_cache_key, build)` returns the atlas (`build` makes a new one).
+static var bake_through: Callable = Callable()
+
 @export var runner: MatchRunner
 ## The scale asked of the atlas; the bake lowers it until one page holds the frames.
 @export var bake_scale: float = 1.0
@@ -200,14 +204,39 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 				push_error("WorldSort: a type has the neutral sheet's art id %s" % neutral.art_id)
 		if mark != null:
 			baked.append(mark)
-		atlas = IsoAtlas.build(
-			baked, arts, bake_scale, false, Callable(), walls, wall_shade, _recolour_player
+		var build: Callable = func() -> IsoAtlas:
+			var made: IsoAtlas = IsoAtlas.build(
+				baked, arts, bake_scale, false, Callable(), walls, wall_shade, _recolour_player
+			)
+			print(made.report())  # `atlas_bake_ms` for the log of CI and the web preview's console.
+			return made
+		var shared: String = _cache_key()
+		atlas = (
+			bake_through.call(shared, build)
+			if bake_through.is_valid() and shared != ""
+			else build.call()
 		)
 		_neutral_bases.clear()
 		_neutral = _resolve_neutral(neutral)
 		_mark = _resolve_neutral(mark)
-		print(atlas.report())  # `atlas_bake_ms` for the log of CI and the web preview's console.
 	return atlas
+
+
+## What the atlas of this bake is made of, for `bake_through`: "" when a test's crafted sheets,
+## neutral or select sheet or wall loader feed it, which a key cannot name.
+func _cache_key() -> String:
+	var shipped_walls: bool = (
+		not wall_loader.is_valid()
+		or (wall_loader.get_object() is WallLayer and wall_loader.get_method() == &"load_pieces")
+	)
+	var shipped_sheets: bool = (
+		extra_sheets.is_empty()
+		and neutral_path == IsoAtlas.NEUTRAL_SHEET
+		and mark_path == IsoAtlas.MARK_SHEET
+	)
+	if not shipped_sheets or not shipped_walls:
+		return ""
+	return "%s|%s|%d|%s" % [_key, bake_scale, wall_shade, recolour_pass.get_script().resource_path]
 
 
 ## `strip` (player `player`'s keyed PNG frames, `IsoAtlas`) in the player's triad mid.

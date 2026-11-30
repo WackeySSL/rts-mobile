@@ -132,6 +132,7 @@ func test_rules_file_holds_the_starting_ints_and_the_defaults_equal_the_frozen_f
 		"ore_square_cells": 2,  # P811 (ADR 0061 section 2).
 		"exit_wait_ticks": 4,
 		"exit_max_ticks": 30,
+		"splash_percent": 0,  # ECO1s2 (ADR 0064 section 2): splash off.
 	}
 	var rules: RulesDef = load(RULES_PATH)
 	var defaults: RulesDef = RulesDef.new()

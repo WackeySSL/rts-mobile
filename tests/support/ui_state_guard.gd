@@ -31,6 +31,8 @@ static func leaks(tree: SceneTree) -> Array[String]:
 		)
 	if DisplayServer.get_name() == "headless" and ScreenSizes.ALL.has(root.size):
 		found.append("the window is still %s, a size a suite set" % [root.size])
+	if WorldSort.bake_through.is_valid():
+		found.append("WorldSort.bake_through is still set (a suite without AtlasCache.end)")
 	if tree.current_scene != null:
 		found.append("current_scene is %s" % [tree.current_scene.name])
 	return found

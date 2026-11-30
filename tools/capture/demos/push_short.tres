@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="DemoScript" format=3]
+
+[ext_resource type="Script" path="res://tools/capture/DemoScript.gd" id="1_demo"]
+[ext_resource type="Script" path="res://tools/capture/CameraKey.gd" id="2_key"]
+[ext_resource type="Resource" path="res://data/scenarios/skirmish_curlew_crags.tres" id="3_scenario"]
+[ext_resource type="Resource" path="res://data/ai/opponent_fossil.tres" id="4_fossil"]
+[ext_resource type="Resource" path="res://data/ai/opponent_renew.tres" id="5_renew"]
+[ext_resource type="Resource" path="res://data/ai/difficulty/hard.tres" id="6_hard"]
+[ext_resource type="Script" path="res://tools/capture/DemoCommand.gd" id="7_command"]
+[ext_resource type="Script" path="res://tools/capture/DemoCard.gd" id="8_card"]
+
+[sub_resource type="Resource" id="Key_start"]
+script = ExtResource("2_key")
+tick = 0
+cell = Vector2i(9, 9)
+zoom = 1.0
+zoom_tall = 0.8
+
+[sub_resource type="Resource" id="Key_push"]
+script = ExtResource("2_key")
+tick = 900
+cell = Vector2i(24, 24)
+zoom = 0.8
+zoom_tall = 0.6
+
+[sub_resource type="Resource" id="Order_push"]
+script = ExtResource("7_command")
+tick = 600
+player = 1
+kind = &"attack_move"
+cell = Vector2i(40, 40)
+
+[sub_resource type="Resource" id="Card_place"]
+script = ExtResource("8_card")
+from_tick = 0
+to_tick = 90
+title = "THE TREADLINE"
+line = "A worn strip of highland between two worlds."
+accent = Color(0.9411765, 0.93333334, 0.9098039, 1)
+
+[sub_resource type="Resource" id="Card_ironward"]
+script = ExtResource("8_card")
+from_tick = 600
+to_tick = 690
+title = "IRONWARD"
+line = "Oil and gas. Heavy steel, deep wells."
+accent = Color(0.9098039, 0.5176471, 0.20392157, 1)
+
+[resource]
+script = ExtResource("1_demo")
+title = "Ironward's first push on Curlew Crags (60 s)"
+scenario = ExtResource("3_scenario")
+match_seed = 7
+seats = Array[Resource]([ExtResource("4_fossil"), ExtResource("5_renew")])
+level = ExtResource("6_hard")
+end_tick = 900
+stills = PackedInt32Array(0, 600, 900)
+camera_keys = Array[Resource]([SubResource("Key_start"), SubResource("Key_push")])
+commands = Array[Resource]([SubResource("Order_push")])
+cards = Array[Resource]([SubResource("Card_place"), SubResource("Card_ironward")])
+; Re-pinned for P812 (exception 31, ADR 0061) on the tree with ECO1s2 and V1. Before: -6188540360643437839
+golden_hash = 5193611874237967936

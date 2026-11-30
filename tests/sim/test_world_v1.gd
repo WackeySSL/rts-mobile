@@ -82,6 +82,7 @@ const RULES: Dictionary[String, int] = {
 	"ore_square_cells": 2,  # P811 (ADR 0061 section 2).
 	"exit_wait_ticks": 4,
 	"exit_max_ticks": 30,
+	"splash_percent": 0,  # ECO1s2 (ADR 0064 section 2): splash off.
 }
 
 
@@ -91,6 +92,7 @@ func test_the_enums_and_the_event_stride_are_the_contract() -> void:
 	stat.merge({"ORE_SCANNED": 7, "EXIT_SCANNED": 8, "MEMORY_CHECKS": 9})
 	stat["REPAIR_CHECKS"] = 10
 	stat.merge({"MINE_CHECKS": 11, "MINES_REFUSED": 12})  # P287.
+	stat["SPLASH_CHECKS"] = 13  # ECO1s2 (ADR 0064).
 	assert_dict(World.Stat).is_equal(stat)
 	assert_dict(World.Order).is_equal({"IDLE": 0, "ATTACK_MOVE": 1, "MOVE": 2, "ATTACK": 3})
 	assert_dict(World.Armour).is_equal({"INFANTRY": 0, "LIGHT": 1, "HEAVY": 2, "BUILDING": 3})
@@ -142,7 +144,8 @@ func test_a_hand_built_world_has_the_rule_defaults_and_the_default_stream() -> v
 	for info: Dictionary in defaults.get_property_list():
 		if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
 			fields.append(String(info["name"]))
-	assert_int(fields.size()).is_equal(60)  # P792: 2 exit; P811: ore_square_cells; P812: 2 yield.
+	# P792: 2 exit; P811: ore_square_cells; P812: 2 yield; ECO1s2: splash_percent.
+	assert_int(fields.size()).is_equal(61)
 	for field: String in fields:
 		assert_that(world.get(field)).override_failure_message(field).is_equal(defaults.get(field))
 	for field: String in RULES:
@@ -417,8 +420,8 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	# packed: P574 type_radar, P681 height, P791 2, P792 type_door_depth, P701 39; P811 2; P852 4.
 	assert_int(packed.size()).is_equal(218)
 	# ints: P286, P512, P573, P681, P681b; P792 the two exit rules; P701 the two mission ints;
-	# P811 ore_square_cells; P812 the two yield rules.
-	assert_int(ints.size()).is_equal(87)
+	# P811 ore_square_cells; P812 the two yield rules; ECO1s2 splash_percent.
+	assert_int(ints.size()).is_equal(88)
 	# Every Packed*Array is an int32 table but the byte map tables and the names. Members that are
 	# neither an int nor a Packed*Array sit in no list: the id tables, the stream, the four helper
 	# objects and the bool `prepared`. The one non-state member, the kernels, is skipped by name, so
@@ -444,7 +447,7 @@ func test_prepare_sizes_the_fixed_capacity_arrays_and_a_second_call_keeps_them()
 	for column: StringName in World.SCRATCH_ARRAYS:
 		assert_int(world.get(column).size()).is_equal(0)
 	world.prepare()
-	assert_int(world.stats.size()).is_equal(13)
+	assert_int(world.stats.size()).is_equal(14)
 	for column: StringName in World.SCRATCH_ARRAYS:
 		assert_int(world.get(column).size()).override_failure_message(column).is_equal(256)
 	for column: StringName in World.PROJECTILE_ARRAYS:
@@ -482,7 +485,7 @@ func test_prepare_sizes_the_fixed_capacity_arrays_and_a_second_call_keeps_them()
 		var column: PackedInt32Array = small.get(column_name)
 		var wanted: int = sentinels[column_name]
 		assert_int(column[2]).override_failure_message(column_name).is_equal(wanted)
-	assert_array([small.stats[5], small.stats.size()]).is_equal([9, 13])
+	assert_array([small.stats[5], small.stats.size()]).is_equal([9, 14])
 	for column_name: StringName in World.SCRATCH_ARRAYS:
 		assert_int(small.get(column_name).size()).override_failure_message(column_name).is_equal(6)
 	for column_name: StringName in World.PROJECTILE_ARRAYS:

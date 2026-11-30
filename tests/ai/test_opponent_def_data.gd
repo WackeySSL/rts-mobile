@@ -79,9 +79,9 @@ const _LEVELS: Dictionary[String, Array] = {
 		4000,
 		25,
 		300,
-		10800,
-		40,
-		200,
+		8100,  # AI1: the all-in 3 min earlier (was 10800).
+		25,
+		350,
 		0,
 		0,
 		30,
@@ -108,9 +108,9 @@ const _LEVELS: Dictionary[String, Array] = {
 		5000,
 		30,
 		150,
-		9900,
+		7200,  # AI1: the all-in 3 min earlier (was 9900).
 		50,
-		150,
+		300,
 		30,
 		1,
 		60,
@@ -471,3 +471,15 @@ func _ids_of(faction: FactionDef) -> Array[StringName]:
 	for unit: UnitDef in faction.roster:
 		ids.append(unit.type_id)
 	return ids
+
+
+func test_only_easy_caps_the_value_of_a_wave() -> void:
+	assert_int(AiDifficultyDef.new().wave_max_value).is_equal(0)
+	(
+		assert_array(
+			["easy", "normal", "hard"].map(
+				func(l: String) -> int: return Rig.level_of(l).wave_max_value
+			)
+		)
+		. is_equal([5000, 0, 0])
+	)

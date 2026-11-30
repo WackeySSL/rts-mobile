@@ -19,14 +19,16 @@ extends RefCounted
 ## - `kills`: a DIED credits the player and type of the last shooter of that row (a SHOT record
 ##   names shooter and target). A row that dies in the tick a rupture lands, with no SHOT at it in
 ##   that tick and inside the rupture radius of the STRIKE record's point (`type_strike_radius` of
-##   `Strike.rupture_type`), is credited to the strike building's type and player. The order is: a
-##   shot at the row in its dying tick, then such a rupture, then the row's last shooter. A death
-##   with none of them is credited to nobody. A mine blast (ECO1a) sits between the rupture and the
-##   last shooter: the order is a shot in the dying tick, a rupture, a MINE_BLAST of that tick whose
-##   point is within `weapon_blast_milli` of the dead row (a ground row of a player other than the
-##   mine's owner, as `Mines._blast` hurts), then the last shooter. The record names the mine's
-##   owner and weapon but not the layer, so the layer's type is the one type whose
-##   `type_mine_weapon` is that weapon; a weapon shared by two types credits no blast.
+##   `Strike.rupture_type`), is credited to the strike building's type and player. A mine blast
+##   (ECO1a) is a MINE_BLAST of that tick whose point is within `weapon_blast_milli` of the dead row
+##   (a ground row of a player other than the mine's owner, as `Mines._blast` hurts). The record
+##   names the mine's owner and weapon but not the layer, so the layer's type is the one type whose
+##   `type_mine_weapon` is that weapon; a weapon shared by two types credits no blast. A splash
+##   IMPACT of the dying tick (radius at +7 above 0, owner at +6, ADR 0064 section 7) whose owner is
+##   not the row's and whose radius covers the DIED point credits that owner and the one type that
+##   fires the record's weapon. The order is: a shot at the row in its dying tick, then such a
+##   rupture, then such a mine blast, then such a splash, then the row's last shooter. A death with
+##   none of them is credited to nobody.
 ## - `mine_kills` (ECO1a): the kills credited by that blast rule, by the mine layer's type id (they
 ##   are in `kills` too). Absent means 0.
 ## - `healed` (ECO1a): hp gained by repaired rows, by the type id of the repairer, summed from the
@@ -118,6 +120,11 @@ var _strike_by: Array[int] = []
 var _strike_x: Array[int] = []
 var _strike_y: Array[int] = []
 var _strike_radius: Array[int] = []
+## The splash IMPACTs of the step being read (ADR 0064): packed (owner, firing type), point, radius.
+var _splash_by: Array[int] = []
+var _splash_x: Array[int] = []
+var _splash_y: Array[int] = []
+var _splash_radius: Array[int] = []
 ## The rows' hp and the fog counts as they stood before the step (`before_step`), empty when the
 ## step has no strike to read.
 var _pre: Dictionary = {}
@@ -197,6 +204,10 @@ func after_step(world: World) -> void:
 	_owed.clear()
 	_died_now.clear()
 	_blackouts_now.clear()
+	_splash_by.clear()
+	_splash_x.clear()
+	_splash_y.clear()
+	_splash_radius.clear()
 	_blasts_now.clear()
 	var events: PackedInt32Array = world.events
 	var tick: int = world.tick
@@ -209,6 +220,8 @@ func after_step(world: World) -> void:
 				if by >= 0:
 					_shooter[events[at + 4]] = by
 					_shot_tick[events[at + 4]] = tick
+			World.Event.IMPACT:
+				_splashed(world, events, at)
 			World.Event.STRIKE:
 				_fired(world, events, at)
 				if events[at + 4] == Strike.Kind.REVEAL and events[at + 5] < reveals.size():
@@ -316,6 +329,8 @@ func _died(world: World, events: PackedInt32Array, at: int) -> void:
 				credit = _blast_at(world, player, type, events[at + 2], events[at + 3])
 				by_mine = credit >= 0
 			if credit < 0:
+				credit = _splasher_at(player, events[at + 2], events[at + 3])
+			if credit < 0:
 				credit = _shooter.get(id, -1)
 			if by_mine and credit >> META_BITS < mine_kills.size():
 				_bump(mine_kills[credit >> META_BITS], String(world.type_ids[credit & (META - 1)]))
@@ -327,6 +342,33 @@ func _died(world: World, events: PackedInt32Array, at: int) -> void:
 	_meta.erase(id)
 	_shooter.erase(id)
 	_shot_tick.erase(id)
+
+
+## Keeps the splash IMPACT at `at` (a radius above 0 at +7) for the DIED records of the step: its
+## owner and the one unit type whose weapon it names (-1 when none: the record is then not kept).
+func _splashed(world: World, events: PackedInt32Array, at: int) -> void:
+	if events[at + 7] <= 0:
+		return
+	var type: int = world.type_weapon.find(events[at + 5])
+	if type < 0:
+		return
+	_splash_by.append(events[at + 6] * META + type)
+	_splash_x.append(events[at + 2])
+	_splash_y.append(events[at + 3])
+	_splash_radius.append(events[at + 7])
+
+
+## The packed (owner, type) of the first splash IMPACT of this step whose owner is not `victim` and
+## whose radius covers (`x`, `y`), -1 when none does.
+func _splasher_at(victim: int, x: int, y: int) -> int:
+	for index: int in _splash_by.size():
+		if _splash_by[index] >> META_BITS == victim:
+			continue
+		var dx: int = x - _splash_x[index]
+		var dy: int = y - _splash_y[index]
+		if dx * dx + dy * dy <= _splash_radius[index] * _splash_radius[index]:
+			return _splash_by[index]
+	return -1
 
 
 ## Keeps the MINE_BLAST record at `at` (`[7, mine id, x, y, weapon, owner, 0, 0]`) for the deaths

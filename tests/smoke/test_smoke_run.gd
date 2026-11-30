@@ -676,7 +676,8 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# exception 32: vehicles roll out of their gate, 11-20 ticks later) moved the matches on from
 	# [5, 5, 661], [3, 3, 629] and [0, 0, 408]; every drop is still expired. AI1 (FlowCache
 	# invalidate keeps its queue and finishes the integration in progress, so units get fresh fields
-	# sooner) moved P796's [2, 2, 648], [6, 6, 659] and [0, 0, 453].
+	# sooner) moved P796's [2, 2, 648], [6, 6, 659] and [0, 0, 453]. AI1a (retreats, wave cap, no air
+	# or space tech, the all-in 3 min earlier) moved AI1b's [4, 4, 724], [2, 2, 689], [0, 0, 434].
 	# P812 (exception 31, mixed harvest: each tanker takes only its own kind, ore at 40) moved them
 	# from [5, 5, 661], [3, 3, 629] and [0, 0, 408].
 	# Re-pinned again for P812 (exception 31) on the tree with the P701 merge and the AI mine-reserve
@@ -688,7 +689,9 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# [6, 6, 659] and [0, 0, 453]. Every drop is expired again (seed 2 has no non-expired one now).
 	# Re-pinned for P812 (exception 31, ADR 0061) on the tree with AI1's FlowCache. Before:
 	# [4, 4, 724], [2, 2, 689] and [0, 0, 434]. Seed 2 has one stale drop that is not expired.
-	var cases: Array = [[1, hard, [6, 6, 700]], [2, hard, [4, 3, 625]], [1, NORMAL, [0, 0, 462]]]
+	# Re-pinned for P812 (exception 31, ADR 0061) on the tree with ECO1s2 and V1. Before: [1, 1, 570],
+	# [1, 1, 555] and [0, 0, 405]. Seeds 1 and 2 each have one stale drop that is not expired.
+	var cases: Array = [[1, hard, [1, 0, 652]], [2, hard, [1, 0, 621]], [1, NORMAL, [0, 0, 497]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

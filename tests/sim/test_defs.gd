@@ -90,6 +90,7 @@ func test_rules_def_has_exactly_the_starting_ints() -> void:
 		"ore_square_cells": 2,  # P811 (ADR 0061 section 2).
 		"exit_wait_ticks": 4,
 		"exit_max_ticks": 30,
+		"splash_percent": 0,  # ECO1s2 (ADR 0064 section 2): splash off.
 	}
 	var rules: RulesDef = RulesDef.new()
 	var fields: Array[String] = []
@@ -97,7 +98,8 @@ func test_rules_def_has_exactly_the_starting_ints() -> void:
 		if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
 			fields.append(String(info["name"]))
 			assert_int(int(info["type"])).is_equal(TYPE_INT)
-	assert_int(fields.size()).is_equal(60)  # P792: 2 exit; P811: ore_square_cells; P812: 2 yield.
+	# P792: 2 exit; P811: ore_square_cells; P812: 2 yield; ECO1s2: splash_percent.
+	assert_int(fields.size()).is_equal(61)
 	assert_array(fields).contains_exactly_in_any_order(expected.keys())
 	for field: String in expected:
 		assert_that(rules.get(field)).override_failure_message(field).is_equal(expected[field])

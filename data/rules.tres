@@ -64,3 +64,4 @@ ramp_corner_depth_min = 2
 ore_square_cells = 2
 exit_wait_ticks = 4
 exit_max_ticks = 30
+splash_percent = 0

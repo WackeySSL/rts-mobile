@@ -96,6 +96,63 @@ static func finish(world: World, player: int, type: int) -> void:
 	if up >= 0:
 		world.upgrades[player] |= 1 << up
 		rebuild(world)
+		if world.upgrade_stat[up] == UpgradeDef.Stat.SATELLITE:
+			_start_listed_charges(world, player, up)
+
+
+## The satellite gate (ADR 0062 section 5), one pure rule on arrays so the sim, the snapshot and
+## the input share it. The mask of `type`: the bits of every SATELLITE upgrade that lists it, 0
+## when none does (a type that no satellite gates, and every type of a World without one).
+static func satellite_mask(
+	stats: PackedInt32Array,
+	firsts: PackedInt32Array,
+	counts: PackedInt32Array,
+	listed: PackedInt32Array,
+	type: int
+) -> int:
+	var mask: int = 0
+	for up: int in mini(stats.size(), mini(firsts.size(), counts.size())):
+		if stats[up] != UpgradeDef.Stat.SATELLITE:
+			continue
+		for at: int in range(firsts[up], firsts[up] + counts[up]):
+			if listed[at] == type:
+				mask |= 1 << up
+	return mask
+
+
+## Whether a building whose `satellite_mask` is `mask` is locked for a player holding the upgrade
+## bits `owned`: some satellite upgrade lists it and the player has none of them.
+static func locked(mask: int, owned: int) -> bool:
+	return mask != 0 and owned & mask == 0
+
+
+## The gate for `player` and the type `type` of a World (false when no table covers either).
+static func reveal_locked(world: World, player: int, type: int) -> bool:
+	if player < 0 or player >= world.upgrades.size():
+		return false
+	var mask: int = satellite_mask(
+		world.upgrade_stat,
+		world.upgrade_type_first,
+		world.upgrade_type_count,
+		world.upgrade_types,
+		type
+	)
+	return locked(mask, world.upgrades[player])
+
+
+## Restarts the charge of each complete row of `player` whose type the satellite upgrade `up`
+## lists (one pass over `building_rows`; a site, -1 or not, and any other player's row are left).
+static func _start_listed_charges(world: World, player: int, up: int) -> void:
+	Buildings.rebuild_lists(world)
+	var first: int = world.upgrade_type_first[up]
+	var last: int = first + world.upgrade_type_count[up]
+	for row: int in world.building_rows:
+		if world.owner[row] != player or world.build_left[row] != 0:
+			continue
+		for at: int in range(first, last):
+			if world.upgrade_types[at] == world.type_index[row]:
+				Strike.start_charge(world, row)
+				break
 
 
 ## The entry `index` of a per-player table of `stride` entries per player, or `none` when the
