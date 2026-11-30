@@ -203,7 +203,8 @@ not hashed, determinism) is unchanged. The accepted text follows below as a supe
       0 for a 4 x 4 field, and 0 or up to 8 for a 4 x 2 field (0 when it starts on an odd row, as
       curlew's two do).
     - For a 12-cell field that is at most 0.67 tile per own cell. A 4 x 3 field at an odd start
-      column (3 x 4 at an odd start row) gives exactly 0 from a start outside its columns and rows.
+      column (3 x 4 at an odd start row) gives exactly 0 from a start whose centre lies outside its
+      4 columns (4 rows for 3 x 4); the other axis cancels. From a centre inside them, `|D| <= 2`.
   - The superseded chequer gave 0 or 2 per field on the same maps; the field grid gave up to 32 per
     map (curlew).
   - Measured (Chebyshev distances in brackets where they differ):
@@ -338,9 +339,10 @@ not hashed, determinism) is unchanged. The accepted text follows below as a supe
   - *Amended 2026-11-30 (§2's block chequer):* 4 x 3 stays. A side of 4 splits exactly at any
     position, so the presets need no other change and `MapCheck`'s refusal is a guard that a 4 x 3
     rectangle never trips. A preset data test requires `ore_w` or `ore_h` to be a multiple of
-    `2 x ore_square_cells` (4); a 3 x 3 or 4 x 2 field could split unevenly or lean. The sizes 48,
+    `2 x ore_square_cells` (4); a 3 x 3 field could split unevenly, and a 4 x 2 one leans without the odd snap. The sizes 48,
     56 and 64 meet §2's symmetry condition under both symmetries (a data test). The generator snaps the 4-long
-    side to an odd start tile, so `D = 0` (the lead, 2026-11-30).
+    side to an odd start tile, so `D = 0` from a start whose centre lies outside the field's 4-long
+    span and `|D| <= 2` from one inside it (§2; the lead, 2026-11-30).
   - `MapGen.VERSION` 7 → 8 (`game/sim/mapgen/MapGen.gd:10`; 6 is P694c's, #799, and 7 the rock pockets', #807), because the generated maps change. If #807 has not merged when P815 lands, P815 takes the next free version and says so in its PR.
 - **Impact of VERSION 8:**
   - A MapCode or saved spec of an older version is refused with `REFUSE_VERSION`, "made with another
@@ -459,9 +461,9 @@ All of the following were found by a search of the repository:
     square edge inside it; `ore_square_cells` moves `defs_hash` (named);
   - mirror and factionless rules;
   - `ore_kind` is in no hash list (scrambling it leaves `state_hash` equal);
-  - `defs_hash` moves only through `harvest_kind`;
+  - `defs_hash` moves only through `harvest_kind` and `ore_square_cells`;
   - no state golden moves;
-  - about 5 mutants.
+  - about 6 mutants.
 - **P812 (behaviour), the goldens that move under the next free exception (31 on `main`):**
   - **What it proves:**
     - a harvester never takes another kind's cell in SEEK, resume, HARVEST or a rescan;
@@ -486,7 +488,8 @@ All of the following were found by a search of the repository:
     scan.
 - **P815 (generator):** the version digest test re-pinned for VERSION 8, and the fairness check
   over the digest seeds. *Amended 2026-11-30:* the fairness check is exact halves per field and
-  `|D| <= 4` per field from each start (§2's metric), plus the preset and size data tests (§6).
+  per field from each start `D = 0` when the start's centre lies outside the field's 4-long span
+  and `|D| <= 2` when inside (§2's metric, with the odd snap), plus the preset and size data tests (§6).
 - **With ADR 0060's drive-out.** Its P791 bumps `STATE_FORMAT` (9, or 10 after ADR 0056's P701; two row columns), and its
   P791 and P796 re-pin under exceptions 10 and 32. P811 and P812 add no hashed state; P812's
   trajectory re-pin stays exception 31. Whichever of P812 and P796 merges second re-pins on top of
@@ -497,13 +500,14 @@ All of the following were found by a search of the repository:
 - Income per side per field is today's, in cross and mirror matches alike. The balance harness
   confirms it in CI.
 - Contested fields change character: no denial by mining. Raids remain.
-- The sim gains one data field, one derived array, two rule ints and a kind test in one scan. The
+- The sim gains one data field, one derived array, three rule ints (`ore_square_cells`, `ore_mixed_percent`,
+  `ore_regrow_units`) and a kind test in one scan. The
   hash layout stays; goldens with cross harvesting move once.
 - Facet's identity is consistent: green energy, lithium for batteries.
 - *Amended 2026-11-30:* a field reads as a few oil squares and a few salt squares of 2 x 2 cells.
   Each side's cells come in patches, at the price of a residual distance difference of at most 4
   tiles per 12-cell field (§2), against at most 2 for the chequer.
-- A field reads as a chequer of black and white. A player must learn that their side takes one
+- A field reads as a block chequer of black and white 2 x 2 squares. A player must learn that their side takes one
   colour (help text and tutorial line; P821's hint only if the look gate asks for it, answer 4).
 - Generated map codes of version 5 stop working (none are in players' hands yet).
 
@@ -552,7 +556,8 @@ Decided with the 2026-11-30 amendment (the lead, 2026-11-30):
    accepted for now; no fixed map is edited. P822's income proof in Actions measures it; if a
    cross-match income gap shows, a map edit (Alternatives, the one-tile shift) becomes its own row.
 2. **The generator snaps:** a generated field's 4-long side snaps to an odd start tile, so
-   `D = 0` (P815, under `MapGen.VERSION` 8).
+   `D = 0` from a start outside the field's 4-long span and `|D| <= 2` from one inside it (P815,
+   under `MapGen.VERSION` 8).
 3. **The rule's name and home:** `ore_square_cells = 2` in `data/rules.tres` (`RULE_SCALARS`,
    `defs_hash`), not a code constant. Confirmed.
 4. **The look:** Michael sees the 2 x 2 squares at P817's gate (a cross and a mirror match at
