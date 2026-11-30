@@ -58,7 +58,9 @@ func test_each_side_fires_its_strike_building_once_and_it_starts_charging_again(
 		# (P195d-2) the ties of targeting, formation and the flow field go by the half-turn rules, the
 		# fights on the way differ from the old scan-order ones, and a squad of the army can fall
 		# before it arrives: the script then trains and sends a replacement, so the staging comes
-		# later than the charge and `possible` is the later of the two.
+		# later than the charge and `possible` is the later of the two. `stage_tick` is the last time
+		# the army came to stand there (P796: a squad can fall after it first arrived, while the
+		# strike charges, and the strike waits for its replacement).
 		assert_int(played.player.stage_tick).override_failure_message(faction).is_greater_equal(0)
 		var possible: int = maxi(ready, played.player.stage_tick + 1)
 		assert_int(tick + 1 - possible).override_failure_message(faction).is_less(15)

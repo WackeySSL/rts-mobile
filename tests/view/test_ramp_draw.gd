@@ -332,7 +332,8 @@ func test_the_band_and_the_sorted_page_still_fit_with_the_ramps_and_corners() ->
 	_make()
 	assert_int(_sort.atlas.wall_band_rows()).is_between(1, BAND_ROWS_MAX)
 	assert_int(_sort.atlas.page_px(IsoAtlas.PAGE_SORTED).y).is_less_equal(IsoAtlas.PAGE_MAX_PX)
-	assert_int(_sort.atlas.wall_band_rows() + 2816).is_less_equal(3584)  # The cross-faction page.
+	# The cross-faction page.
+	assert_int(_sort.atlas.wall_band_rows() + 2816).is_less_equal(PageBudget.ROWS)
 
 
 func test_the_standard_kit_without_corner_art_counts_one_fallback_per_square_cell() -> void:

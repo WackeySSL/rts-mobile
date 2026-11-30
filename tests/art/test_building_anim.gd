@@ -53,7 +53,8 @@ const SHARE_MAX_ID: Dictionary[StringName, float] = {&"renew_radar": 0.105}
 const MIN_FACING: float = 0.12  ## A face seen at a sliver is not judged (as in test_artgen_poses).
 ## Where each model's emitters are (kinds, in file order); the vehicles' is one `exhaust`. The
 ## Derrick League's buildings carry their typed damage points (P158a, ADR 0029). P754: a building's
-## `burn2` points (the KRITISK fire on the broken parts) come last and lie inside the picture too.
+## `burn2` points (the KRITISK fire on the broken parts) come last but for a refinery's `dock`
+## (P800), and lie inside the picture too.
 const EMITTERS: Dictionary[StringName, Array] = {
 	&"barracks": [&"damage", &"dmg_spark", &"damage", &"burn2", &"burn2", &"burn2"],
 	&"defence_turret": [&"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
@@ -71,9 +72,11 @@ const EMITTERS: Dictionary[StringName, Array] = {
 	&"headquarters": [&"smoke", &"damage", &"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
 	&"power_plant":
 	[&"smoke", &"smoke", &"damage", &"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
-	&"refinery": [&"steam", &"flame", &"dmg_gas", &"dmg_gas", &"damage", &"burn2", &"burn2"],
+	&"refinery":
+	[&"steam", &"flame", &"dmg_gas", &"dmg_gas", &"damage", &"burn2", &"burn2", &"dock"],
 	&"vehicle_factory": [&"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
-	&"renew_refinery": [&"steam", &"steam", &"damage", &"dmg_gas", &"burn2", &"burn2", &"burn2"],
+	&"renew_refinery":
+	[&"steam", &"steam", &"damage", &"dmg_gas", &"burn2", &"burn2", &"burn2", &"dock"],
 	&"renew_strike": [&"launch", &"damage", &"dmg_spark", &"burn2", &"burn2"],
 	&"renew_space": [&"damage", &"dmg_spark", &"dmg_gas", &"launch", &"burn2"],
 	# P158b: the Lumen Accord's damage points (ADR 0029 section 5).
