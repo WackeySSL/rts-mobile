@@ -296,6 +296,11 @@ Heavy tank, artillery and harvester join `data/units/` with the GDD's costs, hp,
 ranges; artillery's weapon has `min_range` 3 tiles. Artillery has no splash damage in Phase 3
 (question 4); Phase 4's balance runs decide whether it needs one.
 
+Note (2026-11-30, ECO1s1, ADR 0064 accepted; the text above stays as accepted), and question 4): the balance
+runs decided that artillery needs splash; ADR 0064 is the rule (one shared `splash_percent`, the
+radius per gun in `weapon_blast_milli`, enemy units only, no buildings). It lands dormant in ECO1s2
+and is switched on by ECO1s3's round.
+
 ### 9. Data
 - `RulesDef` (and `data/rules.tres`) gains, as rule ints that `World` copies under the same names:
   `start_credits` 2000, `ore_start` 20, `ore_cell_max` 20, `ore_regrow_ticks` 150,
