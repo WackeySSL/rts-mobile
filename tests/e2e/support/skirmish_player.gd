@@ -87,7 +87,9 @@ var strike_effect_tick: int = -1
 ## The tick the dark buildings of a blackout come back, -1 for a rupture or before the strike. Until
 ## then the rockets leave the dark armed buildings alone (see `_pick_target`).
 var blackout_end_tick: int = -1
-## The tick of the first think at which the army stood at the staging point, -1 until then.
+## The tick of the think at which the army last came to stand at the staging point (the first one
+## after a think it did not, as when a squad fell and its replacement walked there), -1 until then.
+## The strike waits for that, so it is the earliest tick the army allowed it.
 var stage_tick: int = -1
 ## The id of the strike building that was fired.
 var strike_id: int = 0
@@ -97,6 +99,7 @@ var _list: Array[StringName] = []
 var _next: int = 0
 var _spiral: PackedInt32Array = PlacementSpiral.cells(PLACE_TRIES)
 var _staged: bool = false
+var _was_at_stage: bool = false  ## The army stood at the staging point at the last think.
 ## The squads that were sent to the staging point, by id.
 var _marched: Dictionary[int, bool] = {}
 var _foe: int = 0
@@ -240,10 +243,14 @@ func _march(view: PlayerView, out: Array[Command]) -> void:
 ## Fires the strike building once, when it has charged and the army is at the staging point.
 func _strike(world: World, view: PlayerView, out: Array[Command]) -> void:
 	var row: int = strike_row(world)
-	if strike_tick >= 0 or row < 0 or not _staged or not _army_at_stage(view):
+	if strike_tick >= 0 or row < 0:
 		return
-	if stage_tick < 0:
+	var at_stage: bool = _staged and _army_at_stage(view)
+	if at_stage and not _was_at_stage:
 		stage_tick = world.tick
+	_was_at_stage = at_stage
+	if not at_stage:
+		return
 	var type: int = world.type_index[row]
 	if world.tick + 1 < world.ready_tick[row] or world.offline_until[row] > world.tick + 1:
 		return

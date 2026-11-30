@@ -1,0 +1,100 @@
+{
+ "model_id": "music_v2_5",
+ "seed": 3003,
+ "composition_plan": {
+  "chunks": [
+   {
+    "text": "[Intro] {instrumental, short build into the groove}",
+    "duration_ms": 8348,
+    "positive_styles": [
+     "instrumental",
+     "gritty",
+     "industrial",
+     "war video game background music",
+     "no melody hook that dominates",
+     "115 BPM",
+     "4/4",
+     "heavy industrial rock",
+     "marching snare",
+     "hard punchy drums",
+     "distorted synth bass",
+     "menacing military mood",
+     "build-up"
+    ],
+    "negative_styles": [
+     "vocals",
+     "singing",
+     "choir",
+     "spoken words",
+     "lyrics",
+     "orchestral film score",
+     "acoustic folk",
+     "lo-fi",
+     "jazz",
+     "pop"
+    ]
+   },
+   {
+    "text": "[Loop A] {instrumental, main groove}",
+    "duration_ms": 54262,
+    "positive_styles": [
+     "instrumental",
+     "gritty",
+     "industrial",
+     "war video game background music",
+     "no melody hook that dominates",
+     "115 BPM",
+     "4/4",
+     "heavy industrial rock",
+     "marching snare",
+     "hard punchy drums",
+     "distorted synth bass",
+     "menacing military mood"
+    ],
+    "negative_styles": [
+     "vocals",
+     "singing",
+     "choir",
+     "spoken words",
+     "lyrics",
+     "orchestral film score",
+     "acoustic folk",
+     "lo-fi",
+     "jazz",
+     "pop"
+    ]
+   },
+   {
+    "text": "[Loop B] {instrumental, variation of the main groove that returns to it and ends on the downbeat so it loops back to Loop A}",
+    "duration_ms": 56349,
+    "positive_styles": [
+     "instrumental",
+     "gritty",
+     "industrial",
+     "war video game background music",
+     "no melody hook that dominates",
+     "115 BPM",
+     "4/4",
+     "heavy industrial rock",
+     "marching snare",
+     "hard punchy drums",
+     "distorted synth bass",
+     "menacing military mood"
+    ],
+    "negative_styles": [
+     "vocals",
+     "singing",
+     "choir",
+     "spoken words",
+     "lyrics",
+     "orchestral film score",
+     "acoustic folk",
+     "lo-fi",
+     "jazz",
+     "pop"
+    ],
+    "context_adherence": "high"
+   }
+  ]
+ }
+}

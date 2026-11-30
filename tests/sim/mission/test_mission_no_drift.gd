@@ -8,12 +8,17 @@ extends GdUnitTestSuite
 ## header (the format number) and the `mission` section, and nothing else. `BEFORE` was taken on
 ## `origin/main` at 7e9afeba (sections 1 to the last there, after P791's exit columns, STATE_FORMAT
 ## 9), and the same run on this tree gives the same digests (first taken at 397f96f9 and 64dc19e9,
-## before P791).
+## before P791). P843 (plan 2026-11-30-radar-and-satellite, exception 33 (a)) gave Basics player 1
+## a Signal Mast, a new row, so the Basics entry was re-taken on P843's tree (parent 018eae4e plus
+## the mast; before: cbdaf54f79b7a1cc); every other entry is unchanged.
 ## Re-pinned for P812 (plan exception 31, ADR 0061 sections 3 and 4): the five cross-match scenarios
 ## (perf_bases, the three skirmish maps and tutorial_basics) have their ore at 40 a cell and each
 ## tanker takes only its own kind, so their economy and the digest moved; the perf arena and the
 ## air arena (one kind) did not. Before: perf_bases 06e4fdeeb10dbf84, kestrel 0cc94f9e1eb440ff,
 ## curlew 011f6a044e978af8, heron f6049753519e5bd6, tutorial_basics cbdaf54f79b7a1cc.
+## Re-pinned for P812 (exception 31, ADR 0061) on the tree with P796 and P843. Before:
+## perf_bases 06e4fdeeb10dbf84, kestrel 0cc94f9e1eb440ff, curlew 011f6a044e978af8, heron
+## f6049753519e5bd6, tutorial_basics 2f1cbbaebf17fc34.
 
 const SEED: int = 42
 const TICKS: int = 600
@@ -26,7 +31,7 @@ const BEFORE: Dictionary[String, String] = {
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "1daf4a2f8643e906",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "3600c302ebf207e5",
 	"res://data/scenarios/skirmish_heron_fords.tres": "7d03f5defee06ec6",
-	"res://data/scenarios/tutorial_basics.tres": "b1b807e95076d217",
+	"res://data/scenarios/tutorial_basics.tres": "f3365592457d3655",
 }
 
 

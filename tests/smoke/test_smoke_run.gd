@@ -668,7 +668,9 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# alone ([4, 3, 604], [2, 2, 580], [0, 0, 454]) and the two together (the lead, wave 21).
 	# P580 (a PLACE slot a unit can reach in the lag tick is left for the next think) took the PLACE
 	# drop out and moved the matches on: [4, 3, 631], [3, 3, 565] and [0, 0, 445] before. Every
-	# drop left is expired (a unit or an ATTACK target that died in the lag tick).
+	# drop left is expired (a unit or an ATTACK target that died in the lag tick). P796 (plan
+	# exception 32: vehicles roll out of their gate, 11-20 ticks later) moved the matches on from
+	# [5, 5, 661], [3, 3, 629] and [0, 0, 408]; every drop is still expired.
 	# P812 (exception 31, mixed harvest: each tanker takes only its own kind, ore at 40) moved them
 	# from [5, 5, 661], [3, 3, 629] and [0, 0, 408].
 	# Re-pinned again for P812 (exception 31) on the tree with the P701 merge and the AI mine-reserve
@@ -676,7 +678,9 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# expired, both the lag tick's doing: an ATTACK on a unit that left the player's sight
 	# (Sim._enemy_target, tick 9182) and a MEND on a building that is gone (Mend.apply_mend, tick
 	# 10771; MEND is no unit order, so it is not counted as expired).
-	var cases: Array = [[1, hard, [2, 2, 652]], [2, hard, [7, 5, 671]], [1, NORMAL, [0, 0, 447]]]
+	# Re-pinned for P812 (exception 31, ADR 0061) on the tree with P796 and P843. Before: [2, 2, 648],
+	# [6, 6, 659] and [0, 0, 453]. Every drop is expired again (seed 2 has no non-expired one now).
+	var cases: Array = [[1, hard, [2, 2, 452]], [2, hard, [5, 5, 706]], [1, NORMAL, [0, 0, 457]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

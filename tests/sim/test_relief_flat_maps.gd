@@ -10,15 +10,17 @@ extends GdUnitTestSuite
 ## P791 (ADR 0060 section 2, exceptions 10 and 32): the two drive-out row sections joined, and every
 ## section after the rows is fed under an index two higher, so `REST` moved; it was taken on this
 ## tree. That P791 moved no run is `ROWS`: the parts of the 30 row sections before it (indexes 2 to
-## 31, which kept their index) are equal on `origin/main` at c0cb64e8 and on this tree, and the two
 ## new columns are all zeros. Re-taken for P812 (ADR 0061, exception 31): a mixed match starts its
-## ore
-## at 40 and harvests by kind, so `REST` of the five mixed scenarios moved (the ore section), and
-## the
-## rows of `perf_bases` (its fields are 4 x 3) and `tutorial_basics` (its harvesters work other
-## cells)
-## moved with it; `ROWS` of the three skirmish maps and both mirror-free arenas (`perf_arena`,
-## `perf_air`: one kind, `ore_mixed` 0) are as before.
+## ore at 40 and harvests by kind, so `REST` of the five mixed scenarios moved (the ore section),
+## and the rows of `perf_bases` (its fields are 4 x 3) and `tutorial_basics` (its harvesters work
+## other cells) moved with it; `ROWS` of the three skirmish maps and both mirror-free arenas
+## (`perf_arena`, `perf_air`: one kind, `ore_mixed` 0) are as before. P843 (exception 33 (a)) gave
+## Basics player 1 a Signal Mast, a new row, so the Basics entries of `REST` and `ROWS` were
+## re-taken on P843's tree (parent 018eae4e plus the mast; before: a0ab4069b9a5dead and
+## ac841b6063e3f5e6); every other entry is unchanged.
+## Re-pinned for P812 (exception 31, ADR 0061) on the tree with P796 and P843. Before: REST
+## tutorial_basics dad59b5dcc457489 and ROWS tutorial_basics 692ad504a9b1b61d; the skirmish REST
+## were 816c77bbd8e99a33, 9b5e4dc879a9d638 and 545f4cfd64ff332b (main's), now the P812 values above.
 
 const SEED: int = 42
 ## The row sections P791 added: all zeros on these maps.
@@ -33,7 +35,7 @@ const REST: Dictionary[String, String] = {
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "6a3faa5412392c5b",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "82108be008ca226b",
 	"res://data/scenarios/skirmish_heron_fords.tres": "6b5740642d731f45",
-	"res://data/scenarios/tutorial_basics.tres": "86751f90ae8be2d0",
+	"res://data/scenarios/tutorial_basics.tres": "b48ec3ab27087d6c",
 }
 ## path -> the same digest of the parts of sections 2 to 31 only (the row columns before P791),
 ## equal on `origin/main` at c0cb64e8 and on P791's tree.
@@ -44,7 +46,7 @@ const ROWS: Dictionary[String, String] = {
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "f1d43a3a58137470",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "89ceaf78a58b1656",
 	"res://data/scenarios/skirmish_heron_fords.tres": "5a668344a0c115ff",
-	"res://data/scenarios/tutorial_basics.tres": "a35c5fcc8fdd53ba",
+	"res://data/scenarios/tutorial_basics.tres": "30324b43e3f8b21c",
 }
 
 
