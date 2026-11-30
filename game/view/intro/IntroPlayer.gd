@@ -305,6 +305,9 @@ func _begin_exit(now: int) -> void:
 	_find_stacks(_menu)
 	for stack: MenuStack in _stacks:
 		stack.back_enabled = false
+	# No banner over the splash (B15, admob-policy: banners only in menus): the menu's bands ask for
+	# theirs once the menu is fully shown.
+	AdBannerBand.hold(_menu)
 	var parent: Node = host if host != null else get_tree().root
 	parent.add_child(_menu)
 	# The faded menu must not take a touch before it is shown: a blocker stands above it.
@@ -351,6 +354,7 @@ func _finish(now: int) -> void:
 			stack.back_enabled = true
 	_held.clear()
 	_menu.modulate.a = 1.0
+	AdBannerBand.release(_menu)
 	log_line.call("boot_ms=%d" % (now - _t0))
 	finished.emit(_menu)
 	if host == null:

@@ -12,12 +12,15 @@
 #            Every BUILD_REQUEST_AFTER s of waiting it asks for a Pages build, but only when none
 #            is running and none covers the current gh-pages head: a new Pages build cancels the
 #            one in progress, so blind requests from several waiting PRs kept restarting it.
+#   skip     a documentation-only PR (preview.yml asks scripts/ci/docs-only.sh): create or update
+#            the sticky comment to say no preview is built and main's preview applies; never
+#            touches gh-pages and starts no Pages build (CI1)
 #   remove   delete gh-pages:pr-<n>/ and update the comment
 #   sweep    remove every pr-<n>/ on gh-pages whose PR is closed (one commit) and update their
 #            comments; reconciles runs of `remove` that never started (a PR closed with a merge
 #            conflict starts no pull_request run) or failed. Needs no PR. A folder whose PR state
 #            cannot be read is kept and the sweep exits 1 after doing the rest.
-# Env: PR, HEAD_SHA (publish and comment), GH_TOKEN, GITHUB_REPOSITORY. Untrusted event data must
+# Env: PR, HEAD_SHA (publish, comment and skip), GH_TOKEN, GITHUB_REPOSITORY. Untrusted event data must
 # reach this script only through env, never through ${{ }} inside run:.
 # Optional env: BUILD_DIR (build/web), MARKER, PAGES_URL, REMOTE_URL, LIVE_TIMEOUT (900 s),
 #   LIVE_TIMEOUT_MAX (2700 s; preview.yml's deploy timeout of 65 min leaves room for the export),
@@ -26,7 +29,7 @@
 # Exit: 0 ok; 1 failed (push, build dir, PR state lookup or preview not live); 2 bad usage or env.
 set -euo pipefail
 
-cmd="${1:?usage: pages-publish.sh publish|comment|remove|sweep}"
+cmd="${1:?usage: pages-publish.sh publish|comment|skip|remove|sweep}"
 if [ "$cmd" = sweep ]; then
   PR=0 # the sweep covers every PR; it sets PR for each sticky comment
   DRY_RUN="${DRY_RUN:-false}"
@@ -311,6 +314,11 @@ case "$cmd" in
       echo "::warning::could not post the timeout comment"
     echo "::error::preview not live after ${waited} s: ${PAGES_URL}build.txt never returned $HEAD_SHA"
     exit 1
+    ;;
+  skip)
+    require_head_sha
+    upsert_comment "No web preview for \`${HEAD_SHA:0:7}\`: this pull request changes documentation only, so no build is made; main's preview applies." ||
+      echo "::warning::could not post the docs-only comment"
     ;;
   remove)
     prepare_site
