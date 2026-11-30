@@ -70,12 +70,14 @@ const PLAYER_KEYS: Array[String] = [
 	"faction",
 	"free",
 	"harvested",
+	"healed",
 	"kills",
 	"kills_by_layer",
 	"level",
 	"lost",
 	"lost_buildings",
 	"lost_units",
+	"mine_kills",
 	"player",
 	"produced",
 	"radar_dark_ticks",
@@ -373,6 +375,8 @@ func test_the_counting_reads_spawns_and_free_units_from_events() -> void:
 					"kills_by_layer",
 					"reveals",
 					"research",
+					"mine_kills",
+					"healed",
 				]
 				+ SmokeCount.STRIKE_KEYS
 			)
@@ -670,7 +674,9 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# drop out and moved the matches on: [4, 3, 631], [3, 3, 565] and [0, 0, 445] before. Every
 	# drop left is expired (a unit or an ATTACK target that died in the lag tick). P796 (plan
 	# exception 32: vehicles roll out of their gate, 11-20 ticks later) moved the matches on from
-	# [5, 5, 661], [3, 3, 629] and [0, 0, 408]; every drop is still expired.
+	# [5, 5, 661], [3, 3, 629] and [0, 0, 408]; every drop is still expired. AI1 (FlowCache
+	# invalidate keeps its queue and finishes the integration in progress, so units get fresh fields
+	# sooner) moved P796's [2, 2, 648], [6, 6, 659] and [0, 0, 453].
 	# P812 (exception 31, mixed harvest: each tanker takes only its own kind, ore at 40) moved them
 	# from [5, 5, 661], [3, 3, 629] and [0, 0, 408].
 	# Re-pinned again for P812 (exception 31) on the tree with the P701 merge and the AI mine-reserve
@@ -680,7 +686,9 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# 10771; MEND is no unit order, so it is not counted as expired).
 	# Re-pinned for P812 (exception 31, ADR 0061) on the tree with P796 and P843. Before: [2, 2, 648],
 	# [6, 6, 659] and [0, 0, 453]. Every drop is expired again (seed 2 has no non-expired one now).
-	var cases: Array = [[1, hard, [2, 2, 452]], [2, hard, [5, 5, 706]], [1, NORMAL, [0, 0, 457]]]
+	# Re-pinned for P812 (exception 31, ADR 0061) on the tree with AI1's FlowCache. Before:
+	# [4, 4, 724], [2, 2, 689] and [0, 0, 434]. Seed 2 has one stale drop that is not expired.
+	var cases: Array = [[1, hard, [6, 6, 700]], [2, hard, [4, 3, 625]], [1, NORMAL, [0, 0, 462]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

@@ -35,9 +35,9 @@ extends SceneTree
 ## records in a function of its own here and its case in native/sim_kernels/sanitizer/.
 ##   world.unit_count, world.flow_cells_per_tick (S), world.field, world.move_cost (I, B)
 ##   flow.cols, flow.rows, flow.slots (S), flow.key_goal, flow.key_class, flow.requested,
-##   flow.ref_count, flow.status (I), and per slot i: flow.slot.<i>.cost, .next, .bucket_head,
-##   .link_next, .link_prev (I), .pad_cost (B), .goal_cell, .move_class, .grid_cols, .cell_count,
-##   .stride, .level, .pending, .complete (S).
+##   flow.again, flow.ref_count, flow.status (I), and per slot i: flow.slot.<i>.cost, .next,
+##   .bucket_head, .link_next, .link_prev (I), .pad_cost (B), .goal_cell, .move_class, .grid_cols,
+##   .cell_count, .stride, .level, .pending, .complete (S).
 ## The INTEGRATE kernel (P37n) reads those too (world.field, world.move_cost, flow.cols, flow.rows,
 ## the five key columns and the cost, grid_cols, cell_count, stride and complete of each slot) and
 ## adds, in _write_integrate:
@@ -300,6 +300,7 @@ func _write_flow(file: FileAccess, world: World) -> void:
 	_ints(file, "flow.key_goal", flow.key_goal)
 	_ints(file, "flow.key_class", flow.key_class)
 	_ints(file, "flow.requested", flow.requested)
+	_ints(file, "flow.again", flow.again)
 	_ints(file, "flow.ref_count", flow.ref_count)
 	_ints(file, "flow.status", flow.status)
 	for slot: int in flow.fields.size():

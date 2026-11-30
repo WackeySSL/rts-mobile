@@ -180,8 +180,10 @@ func test_a_box_and_a_drag_run_past_the_cycle_without_wrapping() -> void:
 	assert_int(_timing.period_ms(BOX)).is_equal(box_period)
 	assert_int(box_period).is_greater(_guide.hint_cycle_ms)
 	_timing.vector_dp = Vector2(120.0, 80.0)
-	var rest: GestureHint.Pose = _hint.pose(BOX, _guide.hint_cycle_ms + 10, _timing)
-	assert_bool(rest.pressed).is_false()  # Past its 1600 ms of gesture, resting at the end.
+	var gesture_ms: int = _timing.hold_ms + _guide.hint_drag_ms  # The press, then the drag.
+	assert_int(gesture_ms).is_greater(_guide.hint_cycle_ms)
+	var rest: GestureHint.Pose = _hint.pose(BOX, gesture_ms + 10, _timing)
+	assert_bool(rest.pressed).is_false()  # Past the gesture, resting at the end.
 	assert_vector(rest.finger_a).is_equal(Vector2(120.0, 80.0))
 	assert_bool(_hint.pose(BOX, _guide.hint_cycle_ms - 10, _timing).pressed).is_true()
 	assert_bool(_hint.pose(BOX, box_period + 10, _timing).pressed).is_true()  # Wrapped here.
