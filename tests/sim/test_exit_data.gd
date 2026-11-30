@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 const WAIT: int = 4
+const RULES_PATH: String = "res://data/rules.tres"
 
 
 ## The data rule: no producer and unit pair may need more drive-out steps than `exit_max_ticks`.
@@ -57,9 +58,33 @@ func test_every_shipped_producer_and_unit_pair_fits_the_exit_bound() -> void:
 			buildings.append(def as BuildingDef)
 		else:
 			units.append(def)
-	var rules: RulesDef = load("res://data/rules.tres") as RulesDef
+	var rules: RulesDef = load(RULES_PATH) as RulesDef
 	assert_int(rules.exit_wait_ticks).is_equal(WAIT)
 	assert_int(rules.exit_max_ticks).is_equal(30)
 	assert_array(Array(_deep_pairs(buildings, units, rules.exit_max_ticks))).is_empty()
+	# P796 turned the depths on: the two vehicle factories, every other building 0 (ADR 0060 s. 2).
+	var depths: Dictionary[String, int] = {"Heavy Yard": 1140, "Motor Hall": 1000}
 	for building: BuildingDef in buildings:
-		assert_int(building.door_depth_milli).is_equal(0)  # P796 turns the depths on.
+		var want: int = depths.get(building.display_name, 0)
+		(
+			assert_int(building.door_depth_milli)
+			. override_failure_message(building.display_name)
+			. is_equal(want)
+		)
+
+
+## ADR 0060 section 3's totals: ticks from done to orderable = the wait + ceil(depth / speed).
+func test_the_shipped_drive_outs_take_the_adrs_ticks() -> void:
+	var rules: RulesDef = load(RULES_PATH) as RulesDef
+	var cases: Array[Array] = [
+		["vehicle_factory", "heavy_tank", 16, 20],
+		["vehicle_factory", "light_tank", 10, 14],
+		["renew_factory", "renew_tank", 11, 15],
+		["renew_factory", "renew_scout", 7, 11],
+	]
+	for row: Array in cases:
+		var yard: BuildingDef = load("res://data/units/%s.tres" % row[0]) as BuildingDef
+		var unit: UnitDef = load("res://data/units/%s.tres" % row[1]) as UnitDef
+		var steps: int = ceili(float(yard.door_depth_milli) / float(unit.speed))
+		assert_int(steps).override_failure_message(row[1]).is_equal(row[2])
+		assert_int(rules.exit_wait_ticks + steps).override_failure_message(row[1]).is_equal(row[3])

@@ -1,0 +1,103 @@
+{
+ "model_id": "music_v2_5",
+ "seed": 3004,
+ "composition_plan": {
+  "chunks": [
+   {
+    "text": "[Intro] {instrumental, short build into the groove}",
+    "duration_ms": 8000,
+    "positive_styles": [
+     "instrumental",
+     "gritty",
+     "industrial",
+     "war video game background music",
+     "no melody hook that dominates",
+     "120 BPM",
+     "4/4",
+     "industrial electronic",
+     "march feel",
+     "hard punchy drums",
+     "sequenced synth bass",
+     "cold metallic textures",
+     "menacing",
+     "build-up"
+    ],
+    "negative_styles": [
+     "vocals",
+     "singing",
+     "choir",
+     "spoken words",
+     "lyrics",
+     "orchestral film score",
+     "acoustic folk",
+     "lo-fi",
+     "jazz",
+     "pop"
+    ]
+   },
+   {
+    "text": "[Loop A] {instrumental, main groove}",
+    "duration_ms": 56000,
+    "positive_styles": [
+     "instrumental",
+     "gritty",
+     "industrial",
+     "war video game background music",
+     "no melody hook that dominates",
+     "120 BPM",
+     "4/4",
+     "industrial electronic",
+     "march feel",
+     "hard punchy drums",
+     "sequenced synth bass",
+     "cold metallic textures",
+     "menacing"
+    ],
+    "negative_styles": [
+     "vocals",
+     "singing",
+     "choir",
+     "spoken words",
+     "lyrics",
+     "orchestral film score",
+     "acoustic folk",
+     "lo-fi",
+     "jazz",
+     "pop"
+    ]
+   },
+   {
+    "text": "[Loop B] {instrumental, variation of the main groove that returns to it and ends on the downbeat so it loops back to Loop A}",
+    "duration_ms": 56000,
+    "positive_styles": [
+     "instrumental",
+     "gritty",
+     "industrial",
+     "war video game background music",
+     "no melody hook that dominates",
+     "120 BPM",
+     "4/4",
+     "industrial electronic",
+     "march feel",
+     "hard punchy drums",
+     "sequenced synth bass",
+     "cold metallic textures",
+     "menacing"
+    ],
+    "negative_styles": [
+     "vocals",
+     "singing",
+     "choir",
+     "spoken words",
+     "lyrics",
+     "orchestral film score",
+     "acoustic folk",
+     "lo-fi",
+     "jazz",
+     "pop"
+    ],
+    "context_adherence": "high"
+   }
+  ]
+ }
+}

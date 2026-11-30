@@ -607,6 +607,17 @@ Note (2026-11-13, P246): as built. It changes no accepted text except the bullet
   type) and rejects an unarmed type; `rebuild` also counts an upgrade once per weapon.
 - **Not here.** No building or item card ships, so HOW_TO_PLAY gets no entry (P247).
 
+Note (2026-11-30, P840, ADR 0062 §5 and §6; the text above stays as accepted): a new kind of
+research item joins the **Research** bullet (line 573). `UpgradeDef.Stat.SATELLITE` (3) changes no
+stat; it unlocks the sweep of the space centre types it lists. Survey Eye (Ironward) and Sunward
+(Facet) have `requires` and `applies_to` = the faction's space centre and start at 1 500 credits
+and 900 ticks (data, P846). QUEUE needs a complete engineering centre and a complete space centre,
+checked at QUEUE only, as for every item. Like every upgrade it is kept for the match: a lost space
+centre does not take it, and a rebuilt one charges and fires with no second research. The lock is
+read in COMMANDS (`Strike.apply_superweapon`) and by `StrikeAim`; `Upgrades.rebuild` leaves the
+`mod_*` tables at 100 for it. "The rule for later upgrades" (line 587) holds: no kernel reads it.
+Rows P845, P846.
+
 ### 11. Space centre and the satellite (map reveal)
 Rewritten at acceptance (P230, 2026-11-09) for Michael's answer 3 B: the sweep lasts until the
 space centre is destroyed. The draft's timed sweep and its recharge are gone; question 3 keeps the
@@ -751,6 +762,17 @@ Note (2026-11-13, P235): as built. It changes no accepted rule.
   another player and a new explored alpha.
 - **The look.** The sweep's look is the fade plus the HUD; `StrikeFx` plays nothing for kind 3, and
   the models' `launch` emitter is not wired (§16: no rocket launch).
+
+Note (2026-11-30, P840, ADR 0062 §5 and §8; the text above stays as accepted): the first bullet's
+"`charge_ticks` from completion" (line 626) now holds only once the owner has researched the
+satellite (§10's note of this date). An unresearched space centre is locked: a SUPERWEAPON on it is
+dropped, and the strike button does not bind it (ADR 0062 question 3 A). When the research
+completes, each of the owner's complete space centres starts its charge again from that tick
+(question 2 A). One finished after the research charges from its completion as before, and so
+does a rebuilt one ("A new space centre charges from its completion", line 658). The firing
+checks, the sweep, its pause, the warning and the indicator are unchanged. "The AI" bullet: Normal
+and Hard research the satellite through `AiProduction._queue_research` and fire it through a new
+`AiStrikes` branch (row P848, which takes the first clause of the air plan's P252).
 
 ### 12. Commands and touch, per unit (touch-ui-rules: 48 dp, portrait and landscape)
 | Unit | Gestures | New HUD |
