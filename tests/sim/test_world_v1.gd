@@ -399,8 +399,10 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 		else:
 			others.append(column)
 	# P285's 152, P246's three mod_*, P276's repair_rows, P286's stance, nine mine arrays, mine_at.
-	assert_int(packed.size()).is_equal(212)  # P574: type_radar; P681: height; P791: 2; P792: 1; P701: 39.
-	assert_int(ints.size()).is_equal(83)  # P286, P512, P573, P681, P681b; P792: two exit rules; P701: two mission ints.
+	# packed: P574 type_radar, P681 height, P791 2, P792 type_door_depth, P701 39.
+	assert_int(packed.size()).is_equal(212)
+	# ints: P286, P512, P573, P681, P681b; P792 the two exit rules; P701 the two mission ints.
+	assert_int(ints.size()).is_equal(83)
 	# Every Packed*Array is an int32 table but the byte map tables and the names. Members that are
 	# neither an int nor a Packed*Array sit in no list: the id tables, the stream, the four helper
 	# objects and the bool `prepared`. The one non-state member, the kernels, is skipped by name, so
