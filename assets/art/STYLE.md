@@ -2828,8 +2828,10 @@ texture), each sprite at the centre of its region, facing east, with `modulate` 
 The colours are baked in, all palette colours and none a team colour: burst #F5A524, #FFD84D, #FFFFFF;
 puff #7D8893, #A9B4BE with a #F5A524, #FFD84D core; shell #F2B705, #FFD84D; rocket #A9B4BE, #5B6670
 with #F5A524, #FFD84D; outlines #1C2127. A layer turns shell and rocket by the flight direction and
-leaves the others unturned. Sizes are world px (they scale with the zoom), times run on the frame
-clock. Thin parts (flash points, flame) have a 2 px outline (new), fins 1.5 px, the rest 3 px (at 2x).
+leaves the others unturned. Sizes are world px (they scale with the zoom). The Effects layer's times
+run on match time (P752, ADR 0059: `LifeClock`, born at the event's tick, so a pause freezes them);
+a puff's and a burst's lifetimes are `impact_life_ms` and `blast_life_ms` in
+`data/life_settings.tres`. The Projectiles layer follows the interpolated slots. Thin parts (flash points, flame) have a 2 px outline (new), fins 1.5 px, the rest 3 px (at 2x).
 `PUFF` holds the largest puff (56), so the smaller ones scale it down and none is stretched.
 
 Every rule keys on a snapshot column (ADR 0012 section 3). A weapon is `weapon_ids[i]` for the weapon
@@ -4055,3 +4057,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-28 | v1.68 (P688 lens 2b, art-director, no rule change): no tonal patches on the crest tops (they showed as pale diamonds on the plateau); the ramp track is a smooth gradient and broken tread marks on the camera-facing ramps |
 | 2026-11-29 | v1.69 (P689a, art-director, ADR 0055 sections 7 and 10, no rule change; nothing draws it yet): the props, standard look: 6 trees, 4 abandoned houses, 6 bridge decks and 4 piers (two axes), each in wood and stone; the prop canvas and origin contract (origin y = height - 40); `bake_kit.gd` bakes parts named `prop_*` with their shadow |
 | 2026-11-29 | v1.70 (UF2, touch-ux-dev and art-director, Michael's option C): the selection mark, four L-ticks on a 2:1 ground diamond from the neutral select sheet `ui/select/`, replaces the selection ellipse (`ui/selection_ellipse.svg` removed). |
+| 2026-11-29 | v1.72 (P656f2, lane s5, ADR 0053, no rule change): roads wider to scale (Michael): asphalt 0.70 tile on a 0.84 tile shoulder (was 0.36 and 0.46), the standard road pieces re-baked |

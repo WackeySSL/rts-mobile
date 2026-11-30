@@ -68,6 +68,7 @@ const FRAME_PATH: Dictionary[String, Array] = {
 		"add",
 		"compact",
 		"plan",
+		"_anim_frame",
 		"draw",
 		"quad_rect",
 	],

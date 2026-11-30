@@ -824,7 +824,7 @@ chapter.
 Settled while building the mission data; the sections above stand, these make them exact.
 - **Three PRs, not one.** P701 came to about 920 production lines, so it is split as a stack:
   **P701a** (the six def classes, `ScenarioDef.mission`, `SpawnDef.group`, every World array and
-  int, the section `mission`, `STATE_FORMAT` 9, `defs_hash`, the re-pin under exception 29),
+  int, the section `mission`, `STATE_FORMAT` 10, `defs_hash`, the re-pin under exceptions 10 and 29),
   **P701b** (`MissionRules.problems` and the `balance.yml` negations) and **P701c**
   (`MissionLoad`, the copy and the group ids at load). Only P701a moves a golden.
 - **Names.** Every mission member starts with `mission_`: §7's `item_*` are `mission_item_*` and
@@ -863,12 +863,13 @@ Settled while building the mission data; the sections above stand, these make th
   path search and no text table; the reachability and text checks of §12 stay with the mission
   data test (P713). Beyond §12 it also checks that a spawn's group has the spawn's owner, that a
   SPAWN's arrival order is MOVE or ATTACK_MOVE, and that an ORDER gives STOP, MOVE or ATTACK_MOVE.
-- **Re-pin (exception 29).** Every section but the header and `mission` equals `origin/main` at
-  397f96f9 (and at 64dc19e9, after T108) on seven scenarios after 600 ticks
-  (`tests/sim/mission/test_mission_no_drift.gd`).
+- **`STATE_FORMAT` 10, not 9.** P791 (#817, ADR 0060 section 2) merged first and took 9 for the
+  drive-out's row columns, so P701 is 10 (lead, 2026-11-30); §3 and §9's "9" read 10.
+- **Re-pin (exceptions 10 and 29).** Every section but the header and `mission` equals `origin/main`
+  at 7e9afeba on seven scenarios after 600 ticks (`tests/sim/mission/test_mission_no_drift.gd`).
   Moved: `TICK_0_SEED_1`, `perf_gate.tres` `golden_hex`, `bases_golden_hex`, `air_golden_hex`,
   `test_blackout_rule_zero_hash` `MAIN_HASH`, `test_guide_view_only`'s landscape and portrait
-  hashes (ticks and command words unchanged). The sanitizer reader knows format 9 (no kernel reads
+  hashes (ticks and command words unchanged). The sanitizer reader knows format 10 (no kernel reads
   the section).
 
 ### Implementation notes (P707, 2026-11-29)

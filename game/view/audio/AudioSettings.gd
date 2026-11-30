@@ -41,6 +41,8 @@ extends Resource
 ## import, the ids in `sting_ids` play once over a faded-out loop.
 @export var music_tracks: Dictionary[StringName, AudioStream] = {}
 @export var sting_ids: Array[StringName] = [&"victory", &"defeat"]
+## The in-match tracks of the Settings picker (plan row M4); null: a match plays `battle`.
+@export var match_catalog: MusicCatalog
 
 ## The Master fade in and out when a mute reason is added or cleared, and the level it fades to.
 @export var fade_ms: int = 150

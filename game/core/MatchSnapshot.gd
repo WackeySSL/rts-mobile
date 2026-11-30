@@ -33,6 +33,8 @@ const COPIED: Array[StringName] = [
 	&"ready_tick",
 	&"offline_until",
 	&"build_left",
+	&"exit_left",
+	&"exit_dir",
 	&"type_speed",
 	&"type_radius",
 	&"type_selection_radius",
@@ -115,6 +117,9 @@ const COPIED: Array[StringName] = [
 	&"type_mine_weapon",
 	&"type_move_class",
 	&"pass_carrier",
+	&"ammo",
+	&"type_ammo",
+	&"mod_ammo",
 ]
 ## Every other array of the World's ROW_ARRAYS, TYPE_ARRAYS, WEAPON_ARRAYS, PROJECTILE_ARRAYS,
 ## MAP_ARRAYS, PLAYER_ARRAYS, ORE_ARRAYS, GHOST_ARRAYS, DERIVED_ARRAYS, SETUP_ARRAYS, PAD_ARRAYS,
@@ -132,7 +137,6 @@ const COPIED: Array[StringName] = [
 ## and `harvester_rows` (ADR 0016: row indexes the sim rebuilds when `rows_version` moves; a view
 ## finds buildings by `type_foot_w` and harvesters by `type_harvest`).
 const NOT_COPIED: Array[StringName] = [
-	&"ammo",
 	&"carry_mode",
 	&"stance",
 	&"mine_weapon",
@@ -145,7 +149,6 @@ const NOT_COPIED: Array[StringName] = [
 	&"pass_type",
 	&"pass_hp",
 	&"pass_owner",
-	&"type_ammo",
 	&"type_rearm_ticks",
 	&"type_pad_first",
 	&"type_repair_hp",
@@ -196,7 +199,6 @@ const NOT_COPIED: Array[StringName] = [
 	&"repair_rows",
 	&"mod_dealt",
 	&"mod_taken",
-	&"mod_ammo",
 	&"income_percent",
 	&"bonus_credits",
 	&"mission_obj_state",
@@ -237,7 +239,8 @@ const NOT_COPIED: Array[StringName] = [
 ## The World ints the snapshot carries besides its header (`mine_cap` is the Mine order's "n/cap"):
 ## the end of the match (ADR 0018 section
 ## 7; 0 while it runs), the two rule ints Placement.reason reads (PlacementInput) and the two the
-## construction UI reads (ADR 0026 section 10: the Cancel button's refund, the cards' busy state).
+## construction UI reads (ADR 0026 section 10: the Cancel button's refund, the cards' busy state),
+## and the map's symmetry that turns a building's exit and dock for Placement (ADR 0060 section 6).
 const COPIED_SCALARS: Array[StringName] = [
 	&"match_end_tick",
 	&"winner",
@@ -255,6 +258,7 @@ const COPIED_SCALARS: Array[StringName] = [
 	&"ramp_width_max",
 	&"ramp_length_max",
 	&"ramp_corner_depth_min",
+	&"map_symmetry",
 ]
 ## The World's Array[StringName] id lists, in no World shape list (ADR 0012's amendment). Each is
 ## copied by duplicate(): a shallow copy of a few immutable StringNames.
@@ -290,6 +294,10 @@ var ready_tick: PackedInt32Array = PackedInt32Array()
 var offline_until: PackedInt32Array = PackedInt32Array()
 ## The construction work left in hundredths of a tick: 0 = complete, above 0 = a site (ADR 0026).
 var build_left: PackedInt32Array = PackedInt32Array()
+## The drive-out (ADR 0060 section 2): a unit's steps left in its producer's door, a producer's
+## gate ticks left (0 = free, a shut door); `exit_dir` the leaving direction while it is above 0.
+var exit_left: PackedInt32Array = PackedInt32Array()
+var exit_dir: PackedInt32Array = PackedInt32Array()
 ## The row of `target` in this snapshot, -1 for no target (0) or one that is gone.
 var target_row: PackedInt32Array = PackedInt32Array()
 ## The positions one tick before, aligned to these rows (a new row starts at its position).
@@ -349,6 +357,11 @@ var type_carry_classes: PackedInt32Array = PackedInt32Array()
 var type_mine_weapon: PackedInt32Array = PackedInt32Array()  ## The mine weapon index, -1 for none.
 var type_move_class: PackedInt32Array = PackedInt32Array()
 var pass_carrier: PackedInt32Array = PackedInt32Array()
+## Shots left of each row, the shot cap of each type (0: no limit) and the extra cap per player
+## and type (`Upgrades`), for a selected aircraft's ammo pips (UF1).
+var ammo: PackedInt32Array = PackedInt32Array()
+var type_ammo: PackedInt32Array = PackedInt32Array()
+var mod_ammo: PackedInt32Array = PackedInt32Array()
 var weapon_targets: PackedInt32Array = PackedInt32Array()
 var weapon_ids: Array[StringName] = []
 var faction_ids: Array[StringName] = []
@@ -372,6 +385,9 @@ var prev_proj_y: PackedInt32Array = PackedInt32Array()
 ## cells, ascending.
 var map_cols: int = 0
 var map_rows: int = 0
+## The map's symmetry (`World.map_symmetry`, static map data): Placement turns each building's exit
+## and dock by its facing, which reads it (ADR 0060 section 6).
+var map_symmetry: int = 0
 var terrain: PackedByteArray = PackedByteArray()
 var terrain_ids: Array[StringName] = []
 var move_cost: PackedByteArray = PackedByteArray()
@@ -524,6 +540,11 @@ func placement_input() -> PlacementInput:
 	input.type_radius = type_radius
 	input.type_foot_w = type_foot_w
 	input.type_foot_h = type_foot_h
+	input.type_exit_x = type_exit_x
+	input.type_exit_y = type_exit_y
+	input.type_dock_x = type_dock_x
+	input.type_dock_y = type_dock_y
+	input.map_symmetry = map_symmetry
 	input.build_reach_tiles = build_reach_tiles
 	input.building_cap = building_cap
 	return input
@@ -580,6 +601,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	map_version = world.map_version
 	map_cols = world.map_cols
 	map_rows = world.map_rows
+	map_symmetry = world.map_symmetry
 	match_end_tick = world.match_end_tick
 	winner = world.winner
 	build_reach_tiles = world.build_reach_tiles
@@ -611,6 +633,8 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	ready_tick = world.ready_tick.duplicate()
 	offline_until = world.offline_until.duplicate()
 	build_left = world.build_left.duplicate()
+	exit_left = world.exit_left.duplicate()
+	exit_dir = world.exit_dir.duplicate()
 	type_speed = world.type_speed.duplicate()
 	type_radius = world.type_radius.duplicate()
 	type_selection_radius = world.type_selection_radius.duplicate()
@@ -647,6 +671,9 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	type_carry_classes = world.type_carry_classes.duplicate()
 	type_move_class = world.type_move_class.duplicate()
 	pass_carrier = world.pass_carrier.duplicate()
+	ammo = world.ammo.duplicate()
+	type_ammo = world.type_ammo.duplicate()
+	mod_ammo = world.mod_ammo.duplicate()
 	weapon_targets = world.weapon_targets.duplicate()
 	weapon_projectile_speed = world.weapon_projectile_speed.duplicate()
 	weapon_blast_milli = world.weapon_blast_milli.duplicate()

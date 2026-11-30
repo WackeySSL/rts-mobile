@@ -8,13 +8,12 @@ extends GdUnitTestSuite
 ## From now on it pins the card's lines and the summary of those runs. A row that changes the card
 ## or the summary on purpose re-makes the fixture and says why in its PR; P185 (the `ai_think_*`
 ## keys) and P66b (its card keys) are expected to. Re-making it is one step: on a mismatch this
-## suite writes what it got to `user://perf_card_pin.txt`, and the failure prints that file's path
-## and the copy command. Check the diff of the fixture, then run the command.
+## suite writes what it got to `perf_card_pin.txt` in a `RunDir` folder, and the failure prints that
+## file's path and the copy command. Check the diff of the fixture, then run the command.
 
 const Cases: GDScript = preload("res://tests/ui/support/perf_card_cases.gd")
 const FIXTURE: String = "res://tests/ui/fixtures/perf_card_pin.txt"
-## Per process, so two worktrees that fail the pin at once do not overwrite each other's output.
-var _remade: String = "user://perf_card_pin_%d.txt" % OS.get_process_id()
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 
 
 func test_every_case_renders_as_pinned() -> void:
@@ -25,15 +24,17 @@ func test_every_case_renders_as_pinned() -> void:
 	assert_int(want.length()).is_greater(0)
 	var message: String = first_difference(want, got)
 	if message != "":
-		var file: FileAccess = FileAccess.open(_remade, FileAccess.WRITE)
+		# A folder of this run, made only on a mismatch and kept for the copy command.
+		var remade: String = RunDir.make("perf_card_pin").path_join("perf_card_pin.txt")
+		var file: FileAccess = FileAccess.open(remade, FileAccess.WRITE)
 		if file == null:
-			message += "\n(could not write %s to re-make the fixture)" % _remade
+			message += "\n(could not write %s to re-make the fixture)" % remade
 		else:
 			file.store_string(got)
 			file.close()
 			message += (
 				"\nAn intended change of the card or the summary: cp '%s' %s"
-				% [ProjectSettings.globalize_path(_remade), FIXTURE.trim_prefix("res://")]
+				% [ProjectSettings.globalize_path(remade), FIXTURE.trim_prefix("res://")]
 			)
 	assert_str(message).is_empty()
 

@@ -9,7 +9,9 @@ extends RefCounted
 
 ## The first rule that fails, in this order: a tile outside the map (or a type with no footprint);
 ## a tile that is not buildable or costs 0 for foot (rock, water, another building); a mobile row
-## whose disc touches the footprint; no own building within `build_reach_tiles`; `building_cap`
+## whose disc touches the footprint, or a footprint over any building's exit or dock tile (ADR 0060
+## section 6: whoever owns either building, so no new building closes a gate or a dock); no own
+## building within `build_reach_tiles`; `building_cap`
 ## buildings already. The explored map is not read (ADR 0033 section 4): ground the player never
 ## saw may be built on, near their own buildings. Number 4 stays unused so the others keep theirs.
 enum Reason {
@@ -54,7 +56,10 @@ static func reason(
 		return Reason.OUTSIDE
 	if _bad_ground(input, origin_col, origin_row, width, height):
 		return Reason.GROUND
-	if _occupied(input, origin_col, origin_row, width, height, lag_ticks):
+	if (
+		_occupied(input, origin_col, origin_row, width, height, lag_ticks)
+		or _covers_gate(input, origin_col, origin_row, width, height)
+	):
 		return Reason.OCCUPIED
 	return _reach_and_cap(input, player, origin_col, origin_row, width, height)
 
@@ -129,6 +134,47 @@ static func _occupied(
 		if dx * dx + dy * dy <= radius * radius:
 			return true
 	return false
+
+
+## Whether the footprint covers a building row's exit or dock tile: the building's footprint origin
+## plus the type's offset turned to its facing (Buildings.facing on this map, as ProductionSpawn and
+## Harvest turn them). An offset of (0, 0) means none. One pass over the rows, two tiles a building.
+@warning_ignore("integer_division")
+static func _covers_gate(
+	input: PlacementInput, col: int, line: int, width: int, height: int
+) -> bool:
+	var types: PackedInt32Array = input.type_index
+	var pos_x: PackedInt32Array = input.pos_x
+	var pos_y: PackedInt32Array = input.pos_y
+	var rect: Rect2i = Rect2i(col, line, width, height)
+	for row: int in mini(types.size(), mini(pos_x.size(), pos_y.size())):
+		var type: int = types[row]
+		var wide: int = _entry(input.type_foot_w, type)
+		var tall: int = _entry(input.type_foot_h, type)
+		if wide <= 0 or tall <= 0:
+			continue
+		var side: int = Buildings.facing(
+			input.map_cols, input.map_rows, pos_x[row], pos_y[row], input.map_symmetry
+		)
+		var origin: Vector2i = Vector2i(
+			(pos_x[row] - wide * World.TILE_CENTRE) / World.MILLI_PER_TILE,
+			(pos_y[row] - tall * World.TILE_CENTRE) / World.MILLI_PER_TILE
+		)
+		var exit: Vector2i = Vector2i(
+			_entry(input.type_exit_x, type), _entry(input.type_exit_y, type)
+		)
+		var dock: Vector2i = Vector2i(
+			_entry(input.type_dock_x, type), _entry(input.type_dock_y, type)
+		)
+		if _covers(rect, origin, exit, wide, side) or _covers(rect, origin, dock, wide, side):
+			return true
+	return false
+
+
+## Whether `rect` holds the tile `origin` plus `offset` turned to `side` on an `n` x `n` footprint;
+## an offset of (0, 0) is none.
+static func _covers(rect: Rect2i, origin: Vector2i, offset: Vector2i, n: int, side: int) -> bool:
+	return offset != Vector2i.ZERO and rect.has_point(origin + Buildings.turned(offset, n, side))
 
 
 ## TOO_FAR when no own building is within `build_reach_tiles` of the footprint (the Chebyshev gap:

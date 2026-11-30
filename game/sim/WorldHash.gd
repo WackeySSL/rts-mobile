@@ -43,7 +43,7 @@ static func hash_parts(world: World) -> PackedInt64Array:
 ## ORE_ARRAYS array and "ghosts" two (_feed_ghosts); they come after "fog" since STATE_FORMAT 3.
 ## "passengers" (STATE_FORMAT 7) is one block, the live records of the passenger table
 ## (_feed_passengers); "mines" the live mine table and the records (_feed_mines). "mission" is
-## last (STATE_FORMAT 9): one block per MISSION_ARRAYS array, whole (ADR 0056 section 9).
+## last (STATE_FORMAT 10): one block per MISSION_ARRAYS array, whole (ADR 0056 section 9).
 static func hash_section_names() -> PackedStringArray:
 	var names: PackedStringArray = PackedStringArray(["header", "map"])
 	names.append_array(PackedStringArray(World.ROW_ARRAYS))

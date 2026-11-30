@@ -41,8 +41,11 @@ func _ready() -> void:
 	TutorialHost.attach(self)  # Only a lesson's match gets a director (P544).
 
 
-## The battle music starts with the first published tick (ADR 0041 section 5), once.
+## The match music starts with the first published tick (ADR 0041 section 5), once.
 func _on_first_tick(_tick: int) -> void:
 	audio = audio if audio != null else get_node_or_null("/root/AudioService")
-	if audio != null:
+	var music: MatchMusic = audio.get(&"match_music") as MatchMusic if audio != null else null
+	if music != null:
+		music.start()  # The player's pick or the shuffle (plan row M4).
+	elif audio != null:
 		audio.call(&"play_music", &"battle")
