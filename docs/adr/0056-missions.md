@@ -751,6 +751,11 @@ people come from `tools/artgen/`, ADR 0050).
   main's band is 3215 (2847 frames + 368), 369 under 3584. P857's Spudder, once merged, makes them
   2816 frames and 3303 (2935 + 368). Captives plus a band at the 640-row cap still fit: 3487 on
   main, 3575 with the Spudder. The same test pins the current numbers.)
+  (Note of 2026-11-30, P857 on top of P858's Hubcar and P688c's 402-row band; the notes above
+  stay as written. With both HQ vehicles in the index a mission page with the captives and main's
+  band is 3369 (2967 frames + 402), and a band at the 640-row cap would be 3607, 23 over 3584. Per
+  P743's plan the real band of each kit decides, not the cap (`test_page_classes.gd`: mission room
+  533 rows against the trigger of 466); the cap case is over budget and says so, clipping nothing.)
 - **Objects and markers** (P729, art-director, authored SVG in `assets/art/svg/missions/`): the
   flight recorder case, a supply crate per side (a steel case in Ironward's palette, a ceramic case
   in Facet's), the carried icon, the Skyhauler wreck as a flat ground decal (debris and a broken
