@@ -40,6 +40,22 @@ expect 1 "a similar ADR number" docs/adr/0053-x.md
 expect 1 "a root file that is not md" project.godot
 expect 1 "a path that merely contains docs/" game/docs/readme.md
 
+# The run-time scan: a res:// path in any file under tests/ protects that file, a folder path everything
+# below it, and a tests/ that cannot be read protects everything (fixture folders, not the real tests/).
+fixture="$(mktemp -d)"
+trap 'rm -rf "$fixture"' EXIT
+mkdir -p "$fixture/tests/a"
+printf '%s\n' 'const P: String = "res://docs/store/new-checklist.md"' >"$fixture/tests/a/t.gd"
+printf '%s\n' '# reads res://docs/proof/' >"$fixture/tests/a/notes.txt"
+scan() { DOCS_ONLY_TESTS_DIR="$fixture/tests" expect "$@"; }
+scan 1 "a docs file a fixture test opens" docs/store/new-checklist.md
+scan 0 "its neighbour" docs/store/other.md
+scan 0 "a longer name with the same start" docs/store/new-checklist.md.bak
+scan 1 "a file below a folder a fixture test reads" docs/proof/a/b.png
+scan 0 "a folder with the same start" docs/proofs/b.png
+scan 1 "the hand list still holds" docs/GDD.md
+DOCS_ONLY_TESTS_DIR="$fixture/missing" expect 1 "no tests/ to read" docs/adr/0099-new.md
+
 # Every docs file a test opens is not documentation. Paths are read from the tests as res://<path>.
 mapfile -t opened < <(grep -rhoE 'res://(docs/[A-Za-z0-9_./+-]+|README\.md)' "$repo/tests" | sed 's|^res://||' | sort -u)
 [ "${#opened[@]}" -gt 0 ] || { echo "FAIL: found no docs path in tests/ (the grep is stale)"; fails=$((fails + 1)); }
