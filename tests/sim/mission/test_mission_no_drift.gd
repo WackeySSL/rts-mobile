@@ -1,26 +1,27 @@
 extends GdUnitTestSuite
 ## A World without a mission behaves exactly as before P701 (plan row P701, ADR 0056 section 9,
-## exception 29): the seven existing scenarios are played for 600 ticks (the three perf arenas on
-## their own orders, the three skirmish maps and the first tutorial with every mobile row of both
-## players sent to the map centre at tick 0), and every section of the state hash but the header and
-## the new section `mission` is the digest that the base commit (before the mission tables and
-## STATE_FORMAT 9) gave. So no row, rule or run moved: the re-pin of every golden is the header (the
-## format number) and the `mission` section, and nothing else. `BEFORE` was taken on `origin/main`
-## at 397f96f9 (sections 1 to the last there), again at 64dc19e9 after T108, and the same run on
-## this tree gives the same digests.
+## exceptions 10 and 29): the seven existing scenarios are played for 600 ticks (the three perf
+## arenas on their own orders, the three skirmish maps and the first tutorial with every mobile row
+## of both players sent to the map centre at tick 0), and every section of the state hash but the
+## header and the new section `mission` is the digest that the base commit (before the mission
+## tables and STATE_FORMAT 10) gave. So no row, rule or run moved: the re-pin of every golden is the
+## header (the format number) and the `mission` section, and nothing else. `BEFORE` was taken on
+## `origin/main` at 7e9afeba (sections 1 to the last there, after P791's exit columns, STATE_FORMAT
+## 9), and the same run on this tree gives the same digests (first taken at 397f96f9 and 64dc19e9,
+## before P791).
 
 const SEED: int = 42
 const TICKS: int = 600
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 1 (the map) to "mines",
 ## as 16 hex digits, on the base commit.
 const BEFORE: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "631fcf805bc39e86",
-	"res://data/scenarios/perf_bases.tres": "e5f8faf5e589bad4",
-	"res://data/scenarios/perf_air.tres": "4ee7c127a6974f5a",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "7d9f7ac773a9ece8",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "d60c22a897b95fb6",
-	"res://data/scenarios/skirmish_heron_fords.tres": "3abc3334052ff9ce",
-	"res://data/scenarios/tutorial_basics.tres": "16d7d17f6b00140b",
+	"res://data/scenarios/perf_arena.tres": "7da472a42d9713a6",
+	"res://data/scenarios/perf_bases.tres": "06e4fdeeb10dbf84",
+	"res://data/scenarios/perf_air.tres": "1d8ed5da30b81ec2",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "0cc94f9e1eb440ff",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "011f6a044e978af8",
+	"res://data/scenarios/skirmish_heron_fords.tres": "f6049753519e5bd6",
+	"res://data/scenarios/tutorial_basics.tres": "cbdaf54f79b7a1cc",
 }
 
 
@@ -35,7 +36,7 @@ func test_every_section_but_the_header_and_the_mission_is_what_the_base_commit_g
 ## What the re-pin changes: STATE_FORMAT is in the header, and "mission" is the one new section,
 ## last, after "mines"; without a mission it holds empty blocks and `mission_allowed`, all 1.
 func test_the_header_and_the_mission_section_are_what_moved() -> void:
-	assert_int(World.STATE_FORMAT).is_equal(9)
+	assert_int(World.STATE_FORMAT).is_equal(10)
 	assert_int(World.HASH_OTHER_SECTIONS).is_equal(10)
 	var names: PackedStringArray = World.hash_section_names()
 	assert_array(names.slice(-2)).is_equal(["mines", "mission"])

@@ -68,10 +68,20 @@ static func yaw(dir: int) -> float:
 	return (dir - 6) * 22.5
 
 
-## `res://assets/art/iso/<faction>/<category>/<id>_<part>[_d<NN>][_f<K>].svg`; `dir` -1 and `frame`
-## -1 have no suffix.
-static func frame_path(model: ArtModel, part: StringName, dir: int, frame: int = -1) -> String:
-	return IsoSheetDef.frame_path(model.faction, model.category, model.art_id, part, dir, frame)
+## `res://assets/art/iso/<faction>/<category>/<id>_<part>[_d<NN>][_f<K>].svg`, `.png` for an id
+## the pre-render owns (`png`, by default `owned`); `dir` -1 and `frame` -1 have no suffix.
+static func frame_path(
+	model: ArtModel, part: StringName, dir: int, frame: int = -1, png: bool = owned(model.art_id)
+) -> String:
+	var ext: String = "png" if png else "svg"
+	return IsoSheetDef.frame_path(
+		model.faction, model.category, model.art_id, part, dir, frame, ext
+	)
+
+
+## Whether the pre-render owns `art_id` (`tools/artgen/owned.tres`, ADR 0053 section 5).
+static func owned(art_id: StringName, ids: PackedStringArray = OwnedIds.read()) -> bool:
+	return String(art_id) in ids
 
 
 ## The model's sheet, beside its frames.
@@ -80,22 +90,29 @@ static func sheet_path(model: ArtModel) -> String:
 
 
 ## The model's item card: one folder for both factions, so a build tile finds it by type id.
-static func icon_path(model: ArtModel) -> String:
-	return ICON_DIR.path_join("item_%s.svg" % model.art_id)
+static func icon_path(model: ArtModel, png: bool = owned(model.art_id)) -> String:
+	return ICON_DIR.path_join("item_%s.%s" % [model.art_id, "png" if png else "svg"])
 
 
 ## Every file of the model: its frames (the parts, then the shadow) and their "Keep File" imports,
-## its sheet and its item card (a texture import, which Godot writes the `.import` of).
-static func build(model: ArtModel) -> Dictionary[String, String]:
+## its sheet and its item card (a texture import, which Godot writes the `.import` of). For an id
+## in `owned_ids` only the sheet, with `.png` frame and card paths: `tools/prerender` writes those.
+static func build(
+	model: ArtModel, owned_ids: PackedStringArray = OwnedIds.read()
+) -> Dictionary[String, String]:
 	var files: Dictionary[String, String] = {}
 	var source: String = "assets/art/models/%s/%s.tres" % [model.faction, model.art_id]
 	var shots: Dictionary[StringName, Shot] = all_shots(model)
+	# Every path below is named from `owned_ids`, not the global list (a caller's list wins).
+	if owned(model.art_id, owned_ids):
+		files[sheet_path(model)] = ArtSheet.text(ArtSheet.of(model, shots, true))
+		return files
 	for part: StringName in shots:
 		var shot: Shot = shots[part]
 		for i: int in shot.dirs.size() * shot.frames:
 			var dir: int = shot.dirs[i / shot.frames]
 			var frame: int = i % shot.frames if shot.frames > 1 else -1
-			var path: String = frame_path(model, part, dir, frame)
+			var path: String = frame_path(model, part, dir, frame, false)
 			var what: String = "%s %s" % [model.art_id, part]
 			if dir >= 0:
 				what += " d%02d" % dir
@@ -109,8 +126,8 @@ static func build(model: ArtModel) -> Dictionary[String, String]:
 			else:
 				files[path] = ArtSvg.frame(comment, shot.layout.size, shot.layout.origin, polys)
 			files[path + ".import"] = IMPORT_TEXT
-	files[sheet_path(model)] = ArtSheet.text(ArtSheet.of(model, shots))
-	files[icon_path(model)] = ArtIcon.card(model)
+	files[sheet_path(model)] = ArtSheet.text(ArtSheet.of(model, shots, false))
+	files[icon_path(model, false)] = ArtIcon.card(model)
 	return files
 
 

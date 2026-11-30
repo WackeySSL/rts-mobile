@@ -319,6 +319,41 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
 - CI: a separate, non-required `render-tests` job runs `scripts/ci/run-render-tests.sh` under
   `xvfb-run` with Mesa (installed by apt); `tests/render/render_team_recolour.gd` is a plain script
   that fails if the GPU path did not run. It is not part of verify.sh or the shards.
+- P769 (2026-11-29): the runner runs every `tests/render/render_*.gd` in name order, one Godot each,
+  and holds each to its `OK <n> cases` line and a floor of cases (the recolour's 9, else 1);
+  `scripts/ci/test-run-render-tests.sh` tests it offline against a stub Godot in the verify job.
+
+**Implementation note (P644a2, 2026-11-29): the PNG path in the atlas.**
+- `IsoSheetDef.png` (written by `tools/artgen` only when true, so no SVG sheet's bytes move) makes
+  `path` end in `.png`. `IsoSheetDef.keyed(part)` is every part but `shadow`: a keyed part is one
+  slot per player, the shadow one per faction, named as an SVG frame's slot would be. So a PNG sheet
+  packs to an SVG sheet's page, regions and offsets of the same canvases (tested at bake 1.0 and
+  0.875, with `planned_page`).
+- `IsoAtlas.build` takes a `recolour` Callable (strip, player -> image). Each player's keyed PNG
+  frames are decoded once per file (`read_png`: `FileAccess.get_file_as_bytes` and
+  `load_png_from_buffer`), laid on one strip (4096 wide, shelves), recoloured, and cut back into
+  that player's slots. Then a frame is resized with `INTERPOLATE_LANCZOS` only below bake 1.0; at
+  1.0 it must already be its raster, or it is refused with `push_error`.
+- `WorldSort` owns a `TeamRecolourPass`, now a `RefCounted` (not a node: the y-sort's children
+  stay the sprites, and a node outside the tree is an orphan for as long as the match lives), and
+  passes `_recolour_player`, which runs the **sync** pass with the
+  player's triad mid inside `bake`. `bake` runs from the first layer's `sync`, inside that
+  frame's process step, so the readback is done before that frame is drawn and no frame shows the
+  sentinel. `recolour_async` is not wired: the menu's loading card is gone by the time the match
+  scene's layers bake. If the sync path fails on a device, the next step is to move the bake into
+  the loading flow; that is a row of its own.
+- `tools/artgen/owned.tres` (`OwnedIds`, one list) lives beside `ArtGen`, not in `tools/prerender/`:
+  every export preset excludes that folder, and `ArtGen` ships (the dev galleries load it), so a
+  class it names must ship too; `test_prerender_isolation` fails if code outside the folder names
+  one of its classes or paths. The list is empty, so the shipped game, the golden
+  hashes and the page pins do not change. For an owned id `ArtGen.build` writes only the sheet (with
+  `png = true` and an `item_<id>.png` card path), and no SVG frame or card. P644b deletes the old SVG.
+- The galleries: the Buildings page bakes through the same Callable with a pass of its own, and the
+  Iso page recolours a PNG frame through its pass and resizes it to the zoom with Lanczos. Headless,
+  both stay in the sentinel.
+- Fixture building: `tests/art/fixtures/png_building/` (hull, `dmg2` at 0.75 and shadow; `keep`
+  imports). Not proven headless: the sync readback inside a process frame on Android and on the web
+  preview, and its time (`atlas_bake_ms`, CI and P659's phone card).
 
 
 ### 5. Renderer and bake: a tool in a pinned container; committed PNGs; CI checks, never re-renders
@@ -353,7 +388,7 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     production the art is data, all rights reserved, and the builder is code, MIT.
 - **One writer per file:**
   - `tools/artgen` still writes every sheet (`IsoSheetDef`: sizes, anchors, cuts, parts,
-    frames). For an id the pre-render owns (`tools/prerender/owned.tres`, one list), it writes the
+    frames). For an id the pre-render owns (`tools/artgen/owned.tres`, one list), it writes the
     `.png` frame and card paths, and it writes no SVG frame or SVG card.
   - `tools/prerender` writes only that id's PNG frames, its card and the manifest.
   - `gen-art.sh --check` stays byte-stable over the sheets.
@@ -491,6 +526,9 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     kit, and today no look has its own `kit.tres` (P656c2), so heron's and crags' roads show from
     P656c2 on; until then those maps keep their SVG diamonds and no road. P656f is dormant
     infrastructure: the `terrain-roads` help entry and Michael's look check move to P656c2.
+    *P656f2 (2026-11-29):* the road is 0.70 tile of asphalt on a 0.84 tile shoulder (it was 0.36
+    and 0.46), the most a road can take inside its own cell; a tank (footprint radius 0.40 to 0.45
+    tile) now has most of its hull on it. Michael chose this over two-cell roads. Art only.
     **Hand-over to P694:** roads also come from code: `GroundLayer.decor` (a `LookDecorDef` built
     in code) stands in for the look's file on any kit-drawn map, a map with no look included. The
     generator hands its road cells and masks to the view (for example as a view-only field of the
@@ -808,7 +846,8 @@ and KRITISK.**
   - `tests/art/test_recolour_real_bakes.gd` holds the twin on real crops (each building's hull and
     `dmg2`, Signal and Kobolt) to section 9's contract, one rule for every building: a mean of 3.5,
     p99 40, at most 2 % over 12, fringe 2 and no clipped sentinel. Worn-paint chips (metallic and
-    grey, so w reads 0) are the twin's remaining misses: at most 0.5 % of a crop, 16/255 at most.
+    grey, so w reads 0) are the twin's remaining misses: at most 0.5 % of a crop, 20/255 at most
+    (16 on P644b's, 19 on P644c's lattices).
   - Measured on the full frames under the building lights (mean / p99 / share over 12; fringe 0 and
     no clipped sentinel everywhere), so that a drift shows as a changed number:
 
@@ -820,6 +859,30 @@ and KRITISK.**
 - **Exposure.** The post's gain stays 1.0: at 1.25 the sentinel clips. The frozen value band
   (0.45 to 0.75) is met by the neutral albedos instead (lighter than the SVG palette's mid tones,
   because the render's light, not a ramp, makes the top faces).
+
+**Implementation note (P644c, 2026-11-29): Michael's approval and the `anim` frames.**
+- **Approved.** Michael approved P644c's same-scene sheet (`claude/p644c-shots`,
+  `docs/proof/p644c/`) on 2026-11-29: `fossil_airfield`, `fossil_space` with its 16 lift frames and
+  `fossil_strike` with its 4 derrick frames, under option A's team area (the gate of P644b's note:
+  airfield 16.3 % against 17.0 %, space 12.7 % against 15.7 %, strike 12.7 % against 16.5 %).
+- **Michael re-approved under neutral light, 2026-11-29** (the building lights of P644b's note;
+  pairs on `claude/p644c-shots`).
+- **The `anim` element** is the `ArtModel`'s own (`frame_prims(&"anim", f)`), one PNG per pose frame
+  (`<id>_anim_f<N>.png`) on the sheet's `anim` canvas, drawn alone as the generator draws it over
+  the body; detail parts do not follow its poses. The shadow casts the body with the element at rest
+  (`shadow_prims`).
+- KRITISK 37.9 / 25.0 / 46.7 %; frames at most 118 KB; 32 px spread on each kit terrain 112 to 132
+  under the building lights (P644b's note), every frozen same-scene band green with no albedo lift.
+- The twin on the real bakes, under the building lights, measured on the full frames (mean / p99 /
+  share over 12; fringe 0 and no clipped sentinel everywhere). The tall lattices put more paint in
+  shade, so p99 and the share over 12 run higher than P644b's, inside section 9's contract. The
+  crops of each frame are in `tests/art/test_recolour_real_bakes.gd`:
+
+  | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
+  | --- | --- | --- | --- | --- |
+  | `fossil_airfield` | 2.91 / 12 / 0.9 % | 2.45 / 9 / 0.2 % | 2.15 / 6 / 0.1 % | 2.25 / 5 / 0 |
+  | `fossil_space` | 2.88 / 13 / 1.1 % | 2.63 / 12 / 0.4 % | 1.56 / 7 / 0 | 1.68 / 8 / 0 |
+  | `fossil_strike` | 3.05 / 11 / 0.5 % | 3.32 / 13 / 1.1 % | 1.79 / 6 / 0 | 1.38 / 5 / 0 |
 
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**

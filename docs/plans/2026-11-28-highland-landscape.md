@@ -135,15 +135,17 @@ Production lines exclude tests and fixtures (CLAUDE.md). A row over ~400 splits 
 | P689a | art-director | P688 | **Props art**: trees (4-6), abandoned houses (4), bridge decks and piers per axis, through `tools/prerender` | as P688 | none | ~100 tools + art | **Michael** (sheet) |
 | P689b | gameplay-dev | P686, P689a | **Props in the view**: trees on woods cells and houses as sorted props (lifted on high ground, A6 states), bridge decks in the ground layer (`TerrainKit` piece choice by axis), foam on water at a cliff foot | piece choice, props per cell by hash, write bounds | none (P698) | ~250 | lead (sandbox) |
 | P690 | gameplay-dev | P681 (beside P685) | **Minimap and preview**: `TerrainPalette` tones for high ground, cliffs, bridges and houses; `MinimapImage`, `MapView`, `MapPreview` read `height` | image pins on a crafted relief map | none | ~100 | none |
-| P691 | gameplay-dev + art-director | P682, P686b, P687b, P689b, P690 (P684 if transpose) | **The showcase map**: `data/maps/highland_showcase.tres` (about 56 x 56, the chosen symmetry, every feature: a raised corner, a central plateau with two ramps (one a corner n, one 8 wide), a ridge, a cliff into a lake, a river with mirrored bridges and a ford, woods, two hamlets), its cross and mirrored scenarios, a dev route; the fairness test entry; **`walls_enabled` on in `scenes/main.tscn`** (relief only where `MapDef.relief` is on) | map validity, symmetry, reachability, fairness; walls on and relief only on opt-in maps | none (P698) | ~60 + map data | **Michael** (phone, both orientations, zoom 0.75-2.0) |
+| P691 | gameplay-dev + art-director | P682, P686b, P687b, P689b, P690 (P684 if transpose) | **The showcase map**: `data/maps/highland_showcase.tres` (about 56 x 56, the chosen symmetry, every feature: a raised corner, a central plateau with two ramps (one a corner n, one 8 wide), a ridge, a cliff into a lake, a river with mirrored bridges and a ford, woods, two hamlets), its cross and mirrored scenarios, a dev route; the fairness test entry; authored to P694c's outline rules (its entry in P694d's `test_map_outlines.gd`, added by whichever of the two merges second); **`walls_enabled` on in `scenes/main.tscn`** (relief only where `MapDef.relief` is on) | map validity, symmetry, reachability, fairness; walls on and relief only on opt-in maps | none (P698) | ~60 + map data | **Michael** (phone, both orientations, zoom 0.75-2.0) |
 | P692 | gameplay-dev | P687b, P688 | **Perf on relief**: `perf_bases` gets a plateau, a ramp and woods (`relief` on), re-pin `bases_golden_hex` under **exception 28**; `PerfBases` constants re-checked (expected unchanged, 18 / 19 / 25); `mapgen_ms` and the relief sprite count in the perf report | `test_perf_bases.gd`, the pin | none | ~80 | **Michael** (phone perf card on the showcase and perf scene) |
 | P693a | gameplay-dev | P681 (beside P682-P692) | **Generator core**: `MapSpec` (version, map seed, type, size, players), `MapGen.VERSION`, `MapGenPresetDef` and the three preset files, `MapNoise` (integer value noise, smoothing, opening and closing), the symmetric writer for both symmetries, the cell-visit counter; no features yet | noise digests, symmetry, budget | none | ~300 | none |
 | P693b | gameplay-dev | P693a, P681b | **Landforms**: plateaus and raised corners, ridges, lakes and coasts with cliffs into water, rivers along the axis; heights and ramps placed by the relief rules, with the ramp mix of amendment R8 (the preset fields, narrow and wide bands, corner wraps, the class-0-first site order). If over ~400, the ramp placement becomes P693c | landform digests, `MapRelief.validate` green on 200 seeds; preset ramp bounds inside the rules; ramp shares per type with class 0 above class 1 | none | ~380 | none |
 | P694 | gameplay-dev | P693b, P682 | **Features and validation**: starts with build space, ore fields (safe and contested, equal by ground distance), bridges and fords, woods clusters, hamlets, road decor; `MapCheck` (reachability, pockets filled or failed, ore balance, build space, ring 1, symmetry); deterministic re-roll and the fallback recipe | the quality suite (first half: validity, symmetry, shape rules) | none | ~380 | none |
-| P695 | gameplay-dev | P694 | **Generated skirmish wiring**: `MatchSetup.map_spec` and its dictionary; the runner generates before `from_scenario` (the `DetRng` stream, the template scenarios); `Replay.FORMAT` 4; the resume; `MapCode`; the catalog's three ids as landscape types; `MapPreview` by map code | replay and resume of a generated match, code round-trip, catalog and trophy keys unchanged | none | ~350 | none |
-| P696 | qa-engineer + release-engineer | P695, P686b, P689b | **Quality suite and CI**: the quality suite's second half (0 kit fallbacks: needs P686, P686b and P689b), per-version digests; `run-sim-smoke.sh` keeps `--map kestrel/heron/curlew/all` as the landscape types, the map seed from the match seed; `balance.yml` seed sweep (types x sizes x seeds, both seats) | `test_smoke_map.gd`, `test_ci_balance_maps.gd`, the suite | none | ~150 (scripts) | none; then the **balance run in Actions** |
+| P694c | gameplay-dev | P694 (merged), the budget-out fix (amendment below, "Cost") | **Natural outlines** (ADR 0055 amendment "natural outlines", O1-O6): new `game/sim/mapgen/MapOutline.gd` (the 37-pattern edge class, the boundary list, corner rounding, straight-run and staircase breaks as 2-cell notches and bumps chosen by the noise field, the connectivity guard, repair, misses), run on water and on raised ground after the ramps with the ramp frames kept; a rock pocket cell outside the 37 patterns becomes water when it touches water; `corner_raise` becomes a noise-wobbled quarter disc (`corner_wobble`); new `MapOutlineDef` with `data/mapgen/outline.tres` (11 numbers), referenced by the three presets; `Result.kept` and `Result.outline_misses`; `MapGen.VERSION` 5. If over ~400, the pocket repair becomes P694c2 | `tests/sim/mapgen/test_mapgen_outline.gd` and `tests/view/test_edge_classes.gd` (amendment below, "Tests"); version, digest and visit re-pins (no World golden); about 10 mutants | none | ~380 | none (Michael judges it in P698) |
+| P694d | gameplay-dev | P694c | **Player-facing fixed maps to the outline rules**: `tutorial_basics` and `tutorial_drills` reshaped (natural rock outcrops and ponds; ore fields stay blocks), every tutorial anchor and target tile still valid; `tests/sim/test_map_outlines.gd` checks each fixed map players see against `outline.tres` (the showcase once P691 lands, mission maps as they land) and lists the exempt fixtures with their reason; re-pin under **exception 30**: `test_guide_view_only.gd` (`GOLDEN_HASH`, `GOLDEN_TICKS`, both orientations, and `GOLDEN_COMMAND_WORDS` if it moves) and the `tutorial_basics` entry of `test_relief_flat_maps.gd`'s `REST`; `test_wall_maps.gd` counts | the outline test; the tutorial suites; the re-pins named in the PR | none (no rule or control changes) | ~0 + map data | lead (phone preview: Basics and the Air drill, both orientations) |
+| P695 | gameplay-dev | P694 | **Generated skirmish wiring**: `MatchSetup.map_spec` and its dictionary (`MatchSetup.VERSION` 3: P708, #781, takes 2); the runner generates before `from_scenario` (the `DetRng` stream, the template scenarios); `Replay.FORMAT` 4; the resume; `MapCode`; the catalog's three ids as landscape types; `MapPreview` by map code | replay and resume of a generated match, code round-trip, catalog and trophy keys unchanged | none | ~350 | none |
+| P696 | qa-engineer + release-engineer | P695, P686b, P689b, P694c, P656g | **Quality suite and CI**: the quality suite's second half (0 kit fallbacks: needs P686, P686b and P689b; the ground edges count by P694c's 37 patterns, so a nearest-piece substitute counts as well as a missing key), per-version digests; `run-sim-smoke.sh` keeps `--map kestrel/heron/curlew/all` as the landscape types, the map seed from the match seed; `balance.yml` seed sweep (types x sizes x seeds, both seats) | `test_smoke_map.gd`, `test_ci_balance_maps.gd`, the suite | none | ~150 (scripts) | none; then the **balance run in Actions** |
 | P697 | ai-dev | P683, P695 | **AI on generated maps**: the 30-seed suites per type; fixes they find (no map-specific code) | AI generated-seed suites | none | ~200 | none |
-| P698 | touch-ux-dev | P691 (Michael's yes), P695, P697, P688 | **Players get it**: today's map select shows the three landscape types (new titles), a size choice, "New map" and the map code under the preview; the deploy card shows the type and the code; the catalog no longer lists the three fixed maps | menu suites at the six sizes | new `terrain-high-ground`, `terrain-ramps`, `terrain-woods`, `terrain-houses`, `terrain-bridges`, `buildings-ramp-clear`, `menus-new-map`, `menus-map-code`; `terrain-basics` and `terrain-blocked` updated | ~250 | **Michael** (phone: each type at two seeds, both orientations) |
+| P698 | touch-ux-dev | P691 (Michael's yes), P695, P697, P688, P694c | **Players get it**: today's map select shows the three landscape types (new titles), a size choice, "New map" and the map code under the preview; the deploy card shows the type and the code; the catalog no longer lists the three fixed maps | menu suites at the six sizes | new `terrain-high-ground`, `terrain-ramps`, `terrain-woods`, `terrain-houses`, `terrain-bridges`, `buildings-ramp-clear`, `menus-new-map`, `menus-map-code`; `terrain-basics` and `terrain-blocked` updated | ~250 | **Michael** (phone: each type at two seeds, both orientations) |
 | P699 | architect + lead | P698, the balance run | **Close-out**: GDD "Maps" rewritten; ROADMAP row ticked; ADR 0053 and ADR 0033 notes; which tests of the three fixed maps the generator suites now cover (retire those, keep the rest as fixtures); ADR 0055 status | docs | none | 0 | 1 docs lens |
 
 HOW_TO_PLAY: every relief and generator row lands in P698, the PR in which players first see the
@@ -155,7 +157,8 @@ them there early would only retire ids later.
   below); P685 needs P656d3 merged.
 - **Lane S (sim, gameplay-dev):** P681 → P681b (now, beside P682) and P682 → P694 (after P693b).
 - **Lane G (generator, gameplay-dev):** P693a (after P681) → P693b (after P681b) → (P694 in lane
-  S or here) → P695.
+  S or here) → P695. P694c (after the budget-out fix) runs beside P695 and merges before P696 and
+  P698; P694d follows P694c.
 - **Lane V (view, gameplay-dev):** P685 and P690 (after P681, in parallel) → P686 → P687 →
   P687b → P689b. Beside it: P685b (after P685 and P681b, beside P686) and P686b (after P686 and
   P685b, beside P687 and P687b, merged before P689b).
@@ -176,7 +179,10 @@ them there early would only retire ids later.
   (P681b, P693b reads it), `Relief.gd` (P685, P685b), `WallLayer.gd` (P686, P686b, P689b),
   `UnitLayer.gd` (P687, P687b), `PlayerView.gd` (P683, P684), `AiEconomy.gd` (P683, P684),
   `MatchSetup.gd` (P695, P698), `scenes/main.tscn` (P691, P698), `IsoAtlas.gd` (P686, P687),
-  `data/rules.tres` (P681, P681b), `test_map_fairness.gd` (P684, P691).
+  `data/rules.tres` (P681, P681b), `test_map_fairness.gd` (P684, P691), `MapGen.VERSION` and the
+  generator pins (P694c, P695: the second to merge re-pins), `data/maps/tutorial_*.tres` and
+  `test_guide_view_only.gd` (P694d and any tutorial row in flight), `test_map_outlines.gd`
+  (P694d, P691).
 
 ### Look gates
 - **Michael:** P688 (relief kit sheet), P688c (corner and wide ramp sheet), P689a (props sheet),
@@ -228,6 +234,235 @@ P688c are in the table above; P683, P686, P687, P691, P693b and P696 were edited
   to 6, Open Plains up to 8); R2 B, all four corners now (16 corner pieces, `ramp_corner_climbs` 15,
   s as class 2). His look note on the first P688c sheet: ramps darker than both levels, and the
   edges at a ramp in the slope's earth colour (R5).
+
+## Amendment (2026-11-29): natural outlines (P694c, P694d)
+Row P694c (branch `claude/p694c-outlines-plan`, base `main` at 0754784f). Michael approved the
+pre-rendered edge pieces of P656g (rock edges with rounded corners and uneven sides, shores
+coloured by the neighbouring terrain, standard and heron kits) on one condition: "they must be
+used properly in map layout". Today the generator and the hand maps still make straight,
+rectangular rock and water, which look man-made even with soft pieces. Decisions: ADR 0055's
+"Amendment (2026-11-29, P694c)". No Command, no sim state, no kernel, no World golden in P694c.
+
+### What makes the straight and square shapes today
+- **Opening and closing with a 3 x 3 square** (`MapNoise.open`, `close`): every result is a union
+  of 3 x 3 squares, so each blob's extreme points become flat 3-cell sides with square corners.
+- **Raised corners** are `corner_raise` squares (`MapLandforms.build`): straight sides of 10 on
+  Highlands. **Ridges** walk straight for 4 steps and may keep the heading.
+- **The river** is the band |x - y| <= half: a perfect grid diagonal, which is a straight screen
+  vertical; the noise wobble only shifts it by whole steps. **The start zones** are Manhattan
+  diamonds, so a plateau or lake cut by one gets a 45-degree staircase up to `start_clear` long.
+- **Rock** in generated maps is only the pocket fill (`MapCheck._fill`): whatever shape the
+  unreachable pocket had, about 8 blobs a map, many 1 cell wide.
+- **Woods** are `_scatter` speckles: up to 28 random cells in a 7 x 7 square, ragged by design
+  (P689b's tree spill). **Ore** fields are 3 x 3 blocks (balance and the blend kit, below).
+
+Measured on 72 maps (3 types x sizes 48 and 64 x seeds 1-12, `main` 0754784f, a script outside the
+repo; not a pinned test):
+
+| Class | Type | Longest straight run, median / max | Longest staircase, median / max | Square convex corners | Rectangular blobs (4+ cells) | Cells outside the 37 patterns |
+| --- | --- | --- | --- | --- | --- | --- |
+| water | Open Plains | 9 / 14 | 2 / 7 | 42 % | 42 of 106 | 0 |
+| water | River Valley | 4 / 4 | 12 / 24 (the river) | 7 % | 6 of 82 | 0 |
+| water | Highlands | 6 / 15 | 2 / 5 | 45 % | 35 of 75 | 1 |
+| rock (pockets) | all three | 5-9 / 15 | 2-5 / 11 | 7-13 % | 21 of 539 | 884 |
+| raised | all three | 9-11 / 22 | 5-8 / 16 | 13-21 % | 33 of 447 | (relief kit is total) |
+
+### The outline rules (measured on the cell grid)
+Bits as `TerrainKit`: edges ne (0, -1), se (1, 0), sw (0, 1), nw (-1, 0); diagonals n (-1, -1),
+e (1, -1), s (1, 1), w (-1, 1); off the map counts as the cell's own class. Outlined classes:
+**water** (`~`, with bridge `=` read as water, as P689b's view reads it), **rock** (`#`) and
+**raised** (`levels` not `LOW`). An outline edge is an in-map side between a cell of the class
+and one outside it. Exempt: edges that touch a kept cell (`MapRamps`' ramp frames, exported as
+`Result.kept`) or a 4-neighbour of one, and edges whose outer cell is a crossing (bridge or ford).
+Every number below is a field of `MapOutlineDef` in `data/mapgen/outline.tres`; the presets
+reference that file, and the tests read it.
+
+| Rule | Definition | Value | Held by |
+| --- | --- | --- | --- |
+| O1 straight run | the longest run of collinear outline edges facing the same way | <= `run_max` 5 | the pass (a run it cannot break is a miss) |
+| O2 staircase | the longest chain of cells along a diagonal with the same two adjacent open edges (a straight screen horizontal or vertical) | <= `stair_max` 6 | the pass |
+| O3 square turns | a turn of the outline (convex or concave) is square when both legs are at least `square_leg` 2 edges; square turns per map and class | <= `square_permille_max` 100 per mille | the suite |
+| O4 square per blob | square turns of a blob of at least `blob_cells` 12 cells (a rectangle has 4) | <= `square_per_blob_max` 1 | the suite |
+| O5 notches | turns x 1000 / outline edges, per blob of at least `blob_cells` | >= `turn_permille_min` 300 | the suite |
+| O6 edge class | every water and rock cell, and every raised cell outside the kept frames, is one of the 37 exact patterns (below) | 0 cells outside | the pass (repair; misses counted) |
+
+Not used: an area/perimeter bound. The 4-connected perimeter of any orthogonally convex blob equals
+its bounding box's, so a disc and a square of the same width score the same; the bounding-box fill
+does not separate them either (Kestrel's rounded lakes fill 904 per mille). O3 and O4 do that job.
+The rest of `outline.tres`: `passes` 2 (sweeps), `round` 2 (corner cut depth: 1 cuts the corner
+cell, 2 a 3-cell staircase), `bump_permille` 400 (share of breaks that bump out rather than notch
+in), `cells_max` 1,200 (the boundary list cap, the cost bound). Starting values; P694c tunes them
+on the quality grid, data before code.
+
+**The 37 exact patterns** (a cell of class K; "open" = a neighbour outside K): base (no edge, no
+diagonal open: 1); inner `<d>` (no edge open, exactly diagonal d open: 4); side `<e>` (exactly edge
+e open, the two diagonals away from e in K, the two beside it free: 16); outer `<d>` (the two
+edges at diagonal d open, d open, the opposite diagonal in K, the other two free: 16). The other
+219 of the 256 neighbourhoods have no exact piece: two opposite edges (a 1-wide line), three or
+four (a tip, an island), an edge with a diagonal away from it, an outer corner whose own diagonal
+is in K (a diagonal pinch) or whose opposite diagonal is open, and no edge with two or more
+diagonals open. O6 for raised ground also means no 1-cell line, no tip and no diagonal pinch.
+
+### The pass (`MapOutline`, pure, integer, no new draw)
+- **Order:** landforms and ramps as today, then the water pass, then the raised pass, both with
+  the ramp frames kept (so P693c's ramp shares do not move); then features; then `MapCheck`,
+  whose pocket fill is followed by the rock repair.
+- **Steps per class:** (1) the boundary list: cells of the canonical half (index not above its
+  partner's) with a 4-neighbour of the other side, row-major; (2) `passes` sweeps: a square
+  convex corner is cut `round` deep, a square concave corner filled the same way, a run longer
+  than `run_max` gets a 2-cell notch or bump one cell deep, a staircase longer than `stair_max` a
+  2 x 2 notch or bump at its middle; the position is the run cell of least noise (ties: the lower
+  index), notch or bump by `field % 1000 < bump_permille`; (3) a repair sweep: a cell still
+  outside the 37 patterns is cut if the guard allows, else it is a miss. Each change writes the
+  cell and its partner (`MapSym.set_byte`) and adds its 3 x 3 window to the list.
+- **A change is taken only when:** the cell is not kept (frames, their 4-neighbours, crossings);
+  a fill obeys the class's ground rules (water only on dry `LOW`, raised only dry and outside the
+  start zones); the connectivity guard holds (a fill never disconnects low ground: its walkable
+  4-neighbours stay one arc in its 8-ring; a cut never splits a plateau top); and every cell of its
+  3 x 3 window stays in the 37 patterns, for the class and, where the other side is outlined too
+  (water against raised ground), for that side. So the pass can only join low ground, never cut it:
+  P694's commonest failure (starts cut apart) cannot get more frequent through it.
+- **Determinism and symmetry:** no `DetRandom` draw is added (the choices read the symmetric noise
+  field the core already drew), the order is fixed, and only the canonical half is visited, so
+  both halves stay exact images. `MapGen.VERSION` 5.
+- **Raised corners** become the quarter disc x^2 + y^2 < r^2 (integers) round each axis corner, with
+  r = `corner_raise` + field x `corner_wobble` / 1000 per cell (new preset field, Highlands 3).
+- **Rock pockets:** after the fill, a rock cell outside the 37 patterns becomes water when a
+  4-neighbour is water (two sweeps); one left is a miss. A pocket enclosed by cliffs alone stays
+  rock. This changes P694's note "a pocket becomes rock" for those cells only.
+- **Outline rules never refuse a map:** O1-O6 are held by construction and O3-O5 by the preset
+  numbers, proven by the quality suite; `Result.outline_misses` counts what the pass could not
+  fix. A miss is a look defect, not a reason to re-roll, so the re-roll rate and its cost do not
+  rise.
+
+### Cost
+- **Bound:** per attempt at most 2 x (size^2 + (`passes` + 1) x `cells_max`) visits (one visit per
+  cell and window, `MapNoise`'s convention), plus 2 per filled pocket cell. At 64 x 64: 2 x (4,096 +
+  3 x 1,200) = **15,392 per attempt**, 153,920 over 10 attempts. The canonical boundary lists
+  measured today are at most 552 cells (raised, River Valley, 64), so `cells_max` has 2x margin;
+  past it the pass stops and counts the rest as misses, so the bound is hard.
+- **Fit:** P694 measured a worst of 2.68 M on 120 maps. Measured again on 40 seeds per type at 64
+  (`main` 0754784f): worst 1.62 M / 2.04 M / 3.00 M; the worst attempt costs 335k / 253k / 390k
+  (Open Plains / River Valley / Highlands). So 3 M already holds only 7 worst-case Highlands
+  attempts, and **Highlands 64, seed 6 runs out today**: 9 attempts, 2,999,032 visits, `ok` false,
+  `fallback` false, an empty ground grid. P694c adds at most 3.9 % per attempt; 7 attempts still fit
+  (3 M / 405.5k = 7.4).
+- **Trade:** P694c spends up to 3.9 % of an attempt and keeps `visit_budget` at 3 M. It needs the
+  **budget-out fix** first, a separate small PR (a B row; the lead numbers it): `MapGen.generate`
+  returns `if result.ok or budget.exceeded: return result`, so a budget-out gives no map, while
+  ADR 0055's P694 note says the fallback recipe is built; the fix breaks the loop on `exceeded` and
+  builds the fallback (its own budget), with a test on Highlands 64 seed 6. If the suite then shows
+  budget-outs above P694's pinned bound, the lever is the ramp scan's charge estimate
+  (`MapRamps.SCAN_COST` 40), not this pass; raising the 3 M is question O-Q2.
+
+### How the edge pieces cover every generated outline
+- **Ground edges (`TerrainKit.edge_key`, P656g):** shores and rock edges have side, outer and
+  inner pieces in four directions: exactly the 37 patterns' 13 keys (base, 4 sides, 4 outer, 4
+  inner). O6 keeps every water and rock cell in the 37, so a generated map asks only for keys that
+  exist. `tests/view/test_edge_classes.gd` pins the bridge: for each of the 37 patterns
+  `TerrainKit.edge_key` returns that pattern's key, for the other 219 it substitutes, and
+  `MapOutline.edge_class` agrees cell by cell on 20 generated maps. P696 counts a cell outside the
+  37 as a fallback even where a substitute key exists, as well as a missing key.
+- **P656g's colours by neighbour** need, in the standard and heron kits, each of the 12 masks for
+  every land terrain a generated shore or rock edge can meet: grass, sand (fords), woods (scrub),
+  rock and water; a house reads as grass and a bridge as water (P689b). Generated maps use only
+  kits with that set (P695's look choice), never `crags` until it has them.
+- **Relief pieces** (`WallKit`) are total over their masks: the face reads 3 front bits, the rim 3
+  back bits (`RIM_OF`, all 8 entries), the foam 3 bits, so no raised outline can miss a piece;
+  O1-O5 on raised ground are for the look. Ramps keep their counted fallback (P686b).
+- **Not covered by this row (lead):** the blend kinds (ore, woods, sand) have side and corner
+  pieces only, so only rectangles more than one cell apart are exact for them; woods speckles and
+  ore fields one cell apart will show in P696's count (O-Q3).
+
+### Hand maps
+Rectangular blobs found (component equal to its bounding box, at least 4 cells; same script):
+- **Kestrel Flats:** rock 7 of 13 blobs, and two U-shaped wall rings with straight runs of 12;
+  woods 8 of 8 (3 x 2); sand 8 of 10; ore 6 of 6 blocks. Its two lakes are rounded (fine).
+- **Heron Fords:** rock 8 of 12 (3 x 2); water: two 14 x 4 river arms (runs of 14) and the 22 x 6
+  river with runs of 12; a 60 x 10 sand belt (a straight run of 60); woods 8 of 8; ore 6 of 6.
+- **Curlew Crags:** rock 18 of 26 (12 x 4 and 8 x 4 bars, runs of 12) and 92 rock cells outside the
+  37 patterns (the 1-wide crag rings); woods 8 of 10; sand 2 of 5; ore 8 of 8.
+- **tutorial_basics:** a 2 x 10 rock bar (run of 10), a 3 x 2 pond in a sand ring, 2 ore blocks.
+  **tutorial_drills:** a 2-wide rock bar, 2 ore blocks.
+- **Fixtures:** `walls_sandbox` (4 rectangular plateaus, a 12-cell water edge: the relief piece
+  tables need straight runs), `perf_arena` (4 rock bars, a run of 26; 4 woods blocks),
+  `perf_bases` (4 rock blocks), `controls_test` (a rock run of 16).
+
+Decision (O-Q1 A recommended): **the tutorials are reshaped in sibling row P694d**, because players
+keep seeing them; **Kestrel, Heron and Curlew are not reshaped**: they leave the catalog in P698
+(question 8) and stay frozen fixtures for about 30 test paths (the `REST` digests of three
+scenarios in `test_relief_flat_maps.gd`, the wall-touch counts, Kestrel's field pins, the AI and
+smoke suites), and players keep seeing them only until P698. The perf maps, `walls_sandbox` and
+`controls_test` stay as they are (goldens and piece tables); P692 and P691 author their new
+landforms to the rules.
+
+### Goldens and fixtures
+- **P694c:** no World golden and no replay fixture moves (no generated map is in a match before
+  P695). Re-pinned with `MapGen.VERSION` 5: `PINNED_VERSION` and the code and data digest
+  (`test_mapgen_version.gd`), the per-version map and landform digests, `PINNED_VISITS`
+  (`test_mapgen_features.gd`). If P695 merges first with a pinned map code or a generated-map digest,
+  P694c re-pins it in the same PR (and the other way round). `data/mapgen/**` starts a
+  `balance.yml` run; the lead cancels it (no match uses the generator yet).
+- **P694d: exception 30** (the next free one after ADR 0056's 29; take the next free one if
+  another row takes 30 first): `GOLDEN_HASH` / `GOLDEN_TICKS` (landscape and portrait) of
+  `test_guide_view_only.gd` and, if it moves, `GOLDEN_COMMAND_WORDS`; the `tutorial_basics` entry of
+  `REST` in `test_relief_flat_maps.gd` (its units' paths change). `test_wall_maps.gd`'s counts
+  (13, 6) are not hashes and move with the maps. Every other golden (`golden_hex`,
+  `bases_golden_hex`, the skirmish `REST` entries) stays.
+
+### Order
+- The budget-out fix → **P694c** (beside P695; they share only the generator pins) → **P694d**.
+  P694c and P694d do not touch `MatchSetup` (P695 takes `MatchSetup.VERSION` 3 after P708's 2,
+  #781). P694c merges before P696 (its count) and P698 (Michael's gate on generated maps). P694c
+  needs neither P656g nor P695; the coloured-key half of the coverage test lands with whichever
+  of P656g and P696 is later.
+
+### Tests (P694c, headless)
+- `tests/sim/mapgen/test_mapgen_outline.gd`: the 256-pattern table (37 exact, by name); crafted
+  grids: a 10 x 6 rectangle (no square turn left, runs at most 5, area within 15 %), runs of exactly
+  5 (untouched) and 6 (broken), a staircase of 7, a 1-wide water gap between a lake and a plateau
+  (no fill closes it), a tip, a pinch, a kept ramp frame (byte-equal), a pocket by water (water) and
+  by cliffs alone (rock); a corner disc's cell count; on P694's 54-map quality grid plus 20 seeds
+  per type at 64: O1, O2 and O6 on every map, O3-O5 within `outline.tres`, 0 misses, exact symmetry,
+  `MapCheck` valid, low ground never split and plateau tops never split (labels before and after),
+  ramp frames byte-equal, ramp shares as P693c's asserts, re-rolls within P694's pinned bound, the
+  pass's charge per call within its bound; `MapOutlineDef.problems()` on every field.
+- `tests/view/test_edge_classes.gd` (above).
+- The purity scan of `game/sim/mapgen` covers `MapOutline.gd` (no float, no Node, no `randi`).
+
+### Mutants (P694c, about 10)
+1. `edge_class`: an outer corner with its own diagonal in K accepted (pinch). 2. A side with a
+diagonal away from its edge accepted. 3. The run break at `>= run_max` instead of `>`. 4. A 1-cell
+notch instead of 2. 5. The connectivity guard always true. 6. The kept mask ignored. 7. The partner
+write skipped. 8. The repair sweep not charged. 9. `cells_max` ignored. 10. The pocket repair
+choosing water without a water neighbour. 11. The corner disc `<=` for `<`. Each has a test above
+that fails.
+
+### Risks
+1. **Shrinking blobs:** cuts are taken more often than fills (the guard refuses some fills), so
+   plateaus and lakes lose a few cells; lever: the preset thresholds. Ramp shares cannot move (the
+   pass runs after the ramps).
+2. **Misses:** a run between a lake and a cliff may have no legal notch; the suite needs 0 on its
+   grid, production tolerates them (a look defect). Lever: `outline.tres`, then the landform
+   numbers.
+3. **The budget** is already exceeded by one Highlands 64 seed in 40; the fix is a prerequisite and
+   the lever is outside this pass (Cost).
+4. **P696's 0** also depends on the blend kinds and on P656g's rule for a shore cell with two land
+   neighbours (O-Q3, O-Q4); this row does not decide them.
+5. Kestrel, Heron and Curlew show rectangular rock with the new pieces until P698 (O-Q1).
+
+### Questions
+- **O-Q1 (Michael): answered A, 2026-11-29 ("Nej, lad dem være").** Kestrel, Heron and Curlew until P698. **A (recommended):** left as they are;
+  they leave the catalog in P698 and stay test fixtures. B: reshaped now in a further sibling row
+  (map data only, but it re-pins three `REST` digests, the wall-touch counts, Kestrel's field pins
+  and every AI and smoke suite on them, for maps that leave the game in P698).
+- **O-Q2 (Michael, only if the suite shows budget-outs after the fix):** raise `visit_budget` from
+  3 M to 3.6 M (the phone target of 150 ms typical and 400 ms worst still read from CI's
+  `mapgen_ms`). Recommended: no for now; first the ramp scan's charge estimate.
+- **O-Q3 (lead):** blends for woods and ore in P696's count: woods' ground without blends under
+  trees, outer and inner blend pieces (art), or the blend kinds left out of the count.
+- **O-Q4 (lead, P656g):** which colour a shore or rock edge takes where two land terrains meet it
+  (a ford's bank, woods beside a lake), and whether P656g counts that as a fallback.
 
 ## The in-flight P656d work (question 15)
 - **#733 (P656d1, ground wiring and the stone rule): merges as planned.** Nothing in it conflicts.

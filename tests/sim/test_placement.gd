@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## stated order, the edges of each rule, and the guards for a hand-built World whose arrays are not
 ## all sized. The probe is the shipped 2x2 power plant on a 20 x 14 map: player 1 has a Headquarters
 ## (3x3) at (2, 2), player 2 one at (14, 9), `build_reach_tiles` is 4 and `building_cap` is 40.
+## The exit and dock tiles (plan row P795) are in test_placement_gates.gd.
 
 const Worlds: GDScript = preload("res://tests/sim/support/building_worlds.gd")
 const GridWorld: GDScript = preload("res://tests/sim/support/grid_world.gd")
@@ -327,8 +328,11 @@ func test_an_input_filled_from_copies_gives_the_same_reason_on_every_origin() ->
 		copy.set(name, live.get(name).duplicate())
 	for name: String in ["type_index", "pos_x", "pos_y", "type_speed", "type_radius"]:
 		copy.set(name, live.get(name).duplicate())
-	for name: String in ["type_foot_w", "type_foot_h"]:
+	for name: String in ["type_foot_w", "type_foot_h", "type_exit_x", "type_exit_y"]:
 		copy.set(name, live.get(name).duplicate())
+	for name: String in ["type_dock_x", "type_dock_y"]:
+		copy.set(name, live.get(name).duplicate())
+	copy.map_symmetry = live.map_symmetry
 	for name: String in ["map_cols", "map_rows", "fog_cells", "fog_player_count"]:
 		copy.set(name, live.get(name))
 	copy.build_reach_tiles = live.build_reach_tiles

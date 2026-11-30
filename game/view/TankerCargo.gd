@@ -10,6 +10,9 @@ extends Node2D
 ## track in gold with a white edge. The step, and the width, say it as well as the colour. The bar
 ## is a child of the rig that `UnitLayer` makes for a type with a cargo capacity
 ## (`UnitLayer.CARGO_KIND`), so both factions' tankers have it and a squad or a tank has none.
+## It is hidden unless the local player has its tanker selected (UF1): `UnitLayer.set_selected`
+## shows it, and a rig dressed for another unit (`clear`) hides it again. It follows the load while
+## hidden too, so it is right the frame it shows.
 
 const WIDTH_DP: int = 22  ## The track's outer width, as a vehicle's health bar.
 const HEIGHT_DP: int = 5  ## And height, with the edge.
@@ -45,6 +48,7 @@ static func make(rig: Node2D) -> TankerCargo:
 	bar.name = "Cargo"
 	# Untextured `draw_rect`s would break the sorted world's one atlas batch: draw with the bars.
 	bar.z_index = WorldSort.Z_BARS - WorldSort.Z_SORT
+	bar.visible = false  # Shown while selected only (UF1).
 	rig.add_child(bar)
 	return bar
 
@@ -108,9 +112,18 @@ func edge_now() -> Color:
 	return full_edge_color if steps >= STEPS else edge_color
 
 
-## Back to the empty bar, for a rig that is dressed for another unit. Null-safe (a rig that holds
-## no bar).
+## Shows or hides `bar` (UF1: only an own selected tanker shows its load), on a selection change,
+## never per frame. Null-safe (a rig that holds no bar).
+static func show_bar(bar: TankerCargo, on: bool) -> void:
+	if bar != null:
+		bar.visible = on
+
+
+## Back to the empty, hidden bar, for a rig that is dressed for another unit. Null-safe (a rig that
+## holds no bar).
 static func clear(bar: TankerCargo) -> void:
+	if bar != null:
+		bar.visible = false
 	if bar != null and bar.steps != 0:
 		bar.steps = 0
 		bar.draws += 1

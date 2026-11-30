@@ -6,9 +6,9 @@ extends GdUnitTestSuite
 const TYPES: Array[String] = ["kestrel_flats", "map_2", "map_3"]
 ## The pinned cell visits per size and seed: a pure function of the spec (the ramp scans follow the
 ## plateaus, so the count depends on the seed as well as the size and the preset's passes).
-const VISITS_FLATS: Dictionary[int, int] = {48: 63249, 56: 122456, 64: 154169}
-const VISITS_HIGHLANDS: Dictionary[int, int] = {48: 153884, 56: 136625, 64: 260552}
-const VISITS_HIGHLANDS_5: Dictionary[int, int] = {48: 161620, 56: 228385, 64: 231720}
+const VISITS_FLATS: Dictionary[int, int] = {48: 68810, 56: 130317, 64: 164947}
+const VISITS_HIGHLANDS: Dictionary[int, int] = {48: 159596, 56: 144125, 64: 266247}
+const VISITS_HIGHLANDS_5: Dictionary[int, int] = {48: 167891, 56: 235885, 64: 242198}
 
 
 func _preset(type: String) -> MapGenPresetDef:

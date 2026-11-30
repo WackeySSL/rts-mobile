@@ -1,9 +1,9 @@
 class_name MapLandforms
 extends RefCounted
 ## The landforms of the map generator (ADR 0055 section 12): plateaus from the blob mask, raised
-## corners and ridges, lakes and a river along the axis (water against a plateau gives a cliff into
-## water), then the ramps (`MapRamps`). Every grid is written symmetrically (`MapSym`), so both
-## halves are exact images. Every pass charges the budget first.
+## quarter-disc corners and ridges, lakes and a river along the axis (water against a plateau gives
+## a cliff into water), then the ramps (`MapRamps`). Every grid is written symmetrically
+## (`MapSym`), so both halves are exact images. Every pass charges the budget first.
 
 const _DX: Array[int] = [0, 1, 0, -1]
 const _DY: Array[int] = [-1, 0, 1, 0]
@@ -43,11 +43,17 @@ static func build(
 			high[cell] = 0
 	high = MapNoise.open(high, size, size, budget)
 	var raise: int = preset.corner_raise
-	for cell: int in cells:
+	var disc_end: int = cells if raise > 0 else 0  # No corners without a radius.
+	for cell: int in disc_end:
 		var x: int = cell % size
 		var y: int = cell / size
-		var corner: bool = (x < raise and y < raise) or (x >= size - raise and y >= size - raise)
-		if raise > 0 and corner and _open(preset, water, x, y, size):
+		var reach: int = raise + field[cell] * preset.corner_wobble / 1000
+		var far_x: int = size - 1 - x
+		var far_y: int = size - 1 - y
+		# A quarter disc round each axis corner, its radius wobbled by the noise (P694c).
+		var disc: bool = x * x + y * y < reach * reach
+		disc = disc or far_x * far_x + far_y * far_y < reach * reach
+		if disc and _open(preset, water, x, y, size):
 			high[cell] = 1
 	for _ridge: int in preset.ridge_count:
 		_ridge_walk(preset, rng, high, water, size)
