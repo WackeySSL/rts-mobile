@@ -107,7 +107,9 @@ static func derive_ore_kinds(world: World, factions: Array[FactionDef]) -> void:
 			continue
 		for unit: UnitDef in faction.roster:
 			if unit != null and unit.harvest_capacity > 0:
-				seen |= 1 << world.type_harvest_kind[_type_for(world, unit)]
+				var kind: int = world.type_harvest_kind[_type_for(world, unit)]
+				assert(kind >= 0 and kind < World.HarvestKind.size(), "harvest_kind out of range")
+				seen |= 1 << kind
 	var fossil: int = 1 << World.HarvestKind.FOSSIL
 	var lithium: int = 1 << World.HarvestKind.LITHIUM
 	world.ore_mixed = 1 if seen & fossil != 0 and seen & lithium != 0 else 0
