@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="AudioSettings" format=3]
 
 [ext_resource type="Script" path="res://game/view/audio/AudioSettings.gd" id="1_audio"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/menu.ogg" id="2_menu"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/menu_theme.ogg" id="2_menu"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/battle.ogg" id="3_battle"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/victory.ogg" id="4_victory"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/defeat.ogg" id="5_defeat"]

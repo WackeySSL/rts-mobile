@@ -670,6 +670,11 @@ two new row columns, `exit_left` (ticks until a leaving unit is out; on a factor
 and `exit_dir` (the leaving direction), so the view can open the gate and draw the unit in the
 doorway. Row P791.
 
+Note (2026-11-30, P851, ADR 0063 §6 and §12; the text above stays as accepted): the snapshot
+COPIES one more row column, `deploy_cell` (an HQ vehicle's target footprint, 0 = none), so the view
+can draw the own target marker and the fold-out. `PlayerView` shows an own row's target always and
+a seen enemy row's only once its set-up has started. Row P852.
+
 ### 4. Gate and budget (replaces ADR 0011's acceptance-note values where the probe contradicts them)
 **Gate runs** use the release-template perf APK (plan P51r) in `WORKER` mode, three runs in a
 row, on Michael's phone.

@@ -42,12 +42,15 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 		world.map_w = scenario.map_size_tiles.x * World.MILLI_PER_TILE
 		world.map_h = scenario.map_size_tiles.y * World.MILLI_PER_TILE
 		derive_open_grass(world)
+	var spawn_ids: PackedInt32Array = PackedInt32Array()  # Per spawn its first id and the next.
 	for spawn: SpawnDef in scenario.spawns:
+		spawn_ids.append_array([world.next_id, world.next_id])  # alloc-ok
 		if spawn == null or spawn.unit == null:
 			continue
 		var type: int = _type_for(world, spawn.unit)
 		if spawn.unit is BuildingDef:
 			_place_buildings(world, spawn, type)
+			spawn_ids[-1] = world.next_id
 			continue
 		var move_class: int = world.type_move_class[type]
 		var columns: int = maxi(spawn.columns, 1)
@@ -70,6 +73,7 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 			if column == columns:
 				column = 0
 				row += 1
+		spawn_ids[-1] = world.next_id
 	for unit: UnitDef in scenario.roster:
 		if unit != null:
 			_type_for(world, unit)
@@ -85,8 +89,17 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 		if faction != null:
 			for upgrade: UpgradeDef in faction.upgrades:
 				_upgrade_for(world, upgrade)
+	# A mission's SPAWN types last (ADR 0056 section 5); one with a problem loads no mission at all.
+	var mission: bool = scenario.mission != null and MissionRules.problems(scenario).is_empty()
+	if mission:
+		for trigger: MissionTriggerDef in scenario.mission.triggers:
+			for action: MissionActionDef in trigger.actions:
+				for block: SpawnDef in action.spawns:
+					_type_for(world, block.unit)
 	derive_ore_kinds(world, scenario.factions)
 	world.prepare()
+	if mission:
+		MissionLoad.copy(world, scenario, spawn_ids)
 	world.events.clear()
 	return world
 
@@ -310,6 +323,9 @@ static func _air_for(world: World, unit: UnitDef, building: BuildingDef) -> void
 	world.type_mine_aware.append(1 if unit.mine_aware else 0)
 	world.type_detect_milli.append(unit.detect_milli)
 	world.type_radar.append(1 if building != null and building.radar else 0)
+	world.type_door_depth.append(
+		building.door_depth_milli if building != null else World.TYPE_PAD_V0
+	)
 
 
 ## Appends an upgrade (ADR 0036 sections 2 and 3) once per id, up to World.UPGRADES_MAX: its stat
@@ -469,6 +485,8 @@ static func copy_rules(world: World, rules: RulesDef) -> void:
 	world.ramp_length_max = rules.ramp_length_max
 	world.ramp_corner_depth_min = rules.ramp_corner_depth_min
 	world.ore_square_cells = rules.ore_square_cells
+	world.exit_wait_ticks = rules.exit_wait_ticks
+	world.exit_max_ticks = rules.exit_max_ticks
 
 
 ## Sets `World.income_percent` of `player`, the percent of `credits_per_ore` that player's unloads
@@ -590,7 +608,7 @@ static func size_match_state(world: World) -> void:
 	world.reveal_site.resize(players)
 	world.reveal.resize(players)
 	world.upgrades.resize(players)
-	world.mission_allowed.resize(players * world.type_ids.size())  # A mission forbids some (P701c).
+	world.mission_allowed.resize(players * world.type_ids.size())  # MissionLoad forbids some.
 	world.mission_allowed.fill(1)
 	for column_name: StringName in World.PASSENGER_ARRAYS:  # The passenger table: all slots free.
 		var column: PackedInt32Array = world.get(column_name)
@@ -662,6 +680,7 @@ static func pad_types(world: World, types: int) -> void:
 		world.type_mine_aware,
 		world.type_detect_milli,
 		world.type_radar,
+		world.type_door_depth,
 	]:
 		_pad(table, types, World.TYPE_PAD_V0)
 	_pad(world.type_max_hp, types, World.TYPE_PAD_MAX_HP)

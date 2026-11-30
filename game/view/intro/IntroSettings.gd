@@ -63,3 +63,32 @@ extends Resource
 @export var line_width_ratio: float = 0.5
 @export var line_bottom_dp: float = 24.0
 @export var line_color: Color = Color(0.7843137, 0.95686275, 1.0, 1.0)
+
+## The key-art splash (plan rows SP2a and SP2b, ADR 0058 section 2): one square PNG, made by
+## `scripts/gen-splash.sh` from the dawn key art, the title, the wordmark and the empty bar track.
+## The engine shows it with its Cover stretch, and IntroPlayer shows it the same way. Every rect
+## and point is in the PNG's own px, inside the centre square that every phone aspect keeps
+## (`safe_ratio` of the side; a 21:9 phone keeps 43 %).
+@export var keyart_source: String = "res://assets/art/backdrops/keyart_dawn.png"
+@export var keyart_splash_path: String = "res://assets/art/splash/boot_splash_keyart.png"
+@export var keyart_side: int = 1280
+@export var safe_ratio: float = 0.42
+@export var title_text: String = "TREADLINE"
+@export var title_px: int = 84
+@export var title_rect: Rect2i = Rect2i(380, 374, 520, 90)
+@export var keyart_wordmark_rect: Rect2i = Rect2i(560, 862, 160, 21)
+@export var bar_rect: Rect2i = Rect2i(490, 824, 300, 4)
+@export var bar_track_color: Color = Color(0.94, 0.93, 0.91, 0.25)
+## The bar fills from Ironward orange to Facet cyan with the load's progress.
+@export var bar_from_color: Color = Color8(232, 132, 52)
+@export var bar_to_color: Color = Color8(64, 196, 222)
+## The baked shade behind the title and the bar, so they read on any part of the picture.
+@export var shade_color: Color = Color(0.024, 0.031, 0.047, 0.55)
+## The flare tips in the picture (PNG px) that flicker, the flicker's period and depth.
+@export var flare_points: PackedVector2Array = PackedVector2Array(
+	[Vector2(344.0, 474.0), Vector2(429.0, 474.0)]
+)
+@export var flare_period_ms: int = 170
+@export var flare_depth: float = 0.35
+## The drift: the picture slides this share of its width over `max_ms`.
+@export var drift_ratio: float = 0.02

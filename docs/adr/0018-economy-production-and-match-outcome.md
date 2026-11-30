@@ -284,6 +284,13 @@ accepted), on `game/sim/Outcome.gd`:
   `had_producer` at load through its scenario buildings, so the result screen reads true counts;
   the perf arena and Worlds of units only count nothing, and their hashes stay.
 
+Note (2026-11-30, P851, ADR 0063 §7; the text and the notes above stay as accepted, Michael's
+answer 3 A of 2026-11-30): a player whose `had_producer` is 1 is defeated only when they own no
+complete building that produces a tab **and** no living row whose type can deploy (an HQ vehicle
+driving, setting up or still in its factory's door; a queued one does not count, a site still does
+not). The vehicle scan runs only for a player who owns no producer. A vehicle that has deployed
+(mark -6, DIED flag 6) counts no loss. Rows P852 (the mark) and P856.
+
 ### 8. New unit types
 Heavy tank, artillery and harvester join `data/units/` with the GDD's costs, hp, speeds and
 ranges; artillery's weapon has `min_range` 3 tiles. Artillery has no splash damage in Phase 3
