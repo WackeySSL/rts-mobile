@@ -699,6 +699,34 @@ the carriers in each faction's roster (Vehicles tab); each needs its faction's r
   and sand. The Hud page shows `glyph_mine` and `glyph_hold` in its Bar row; `glyph_home` sits in the Pause row because a row
   holds ten glyphs at most between the corner buttons and the Bar row now has ten.
 
+### The HQ vehicles (P857, P858, ADR 0063 section 9)
+
+The HQ vehicles of both factions (ADR 0063, Michael 2026-11-30): Ironward's **Spudder** (`fossil_hq_vehicle`) and
+Facet's **Hubcar** (`renew_hq_vehicle`, P858). Each is a `veh` model at detail 2 with a hull in 16 directions, a cast
+shadow and an item card, no turret and no lift; unarmed. It drives to a spot, braces (P864's three brace frames in
+the deploy heading) and the side's Headquarters rises out of the ground in its place (P863, no new building art).
+
+**Never the look of C&C's MCV** (ADR 0063 section 9, `svg-art-style` "Originality"): no cab-forward truck with a boxy
+rear body, no crane boom, jib, hook or folded crane arm, no yellow-grey construction livery and no lid that opens
+like a box. The forms are written here in words before they are modelled.
+
+| Model | Silhouette |
+| --- | --- |
+| `fossil_hq_vehicle` | A long low crawler on two long dark tracks with seven road wheels each, a flat dark gunmetal hull under a team-coloured deck, a low sloped armoured nose with a dark slit window and a lamp bar and no cab, a squat winch house with team-coloured flanks on the rear half and a fat steel cable drum lying across its front, a square lattice drilling mast folded flat along the whole back from a hinge on the winch house roof to a crown block resting in a small A-frame over the nose, and four stowed outrigger beams at the deck corners, each with a jack and a round foot pad held up. |
+
+- **The Spudder's form, in words (P857).** An oilfield crawler rig, not a truck: the body is one long flat tracked
+  deck (about 1.7 tiles, the longest ground vehicle), and what stands on it is a tool, not a box. The drilling mast
+  is a tapered square derrick of steel chords and zigzag lacing, lying down nose-first: wide and deep at its hinge on
+  the winch house, narrow at the crown block (a steel block with a team-coloured sheave) that rests in a slim A-frame
+  over the nose. Nothing hangs from it (no hook, no line), it has no cab or operator's seat of its own and it never
+  swings: in P864's brace frames the four jacks come down on their pads and the mast starts to lift about its hinge,
+  as a land rig raises its derrick, and then the Rigworks rises in its place. The driver sits in the armoured nose
+  behind a slit window; there is no cab block. The winch house is low and chamfered with a vent grille on its roof
+  and a fat cable drum across its front, so the mast foot, the drum and the house read as the rig's draw-works.
+- **Team colour.** The deck, the sloped nose, the winch house flanks, the four jack pads and the crown sheave; the
+  hull, the tracks, the mast and the drum stay dark gunmetal and steel (Ironward's L2 look: large team panels over a
+  dark body, as the Bullhead and the Bunk Wagon).
+
 ### The medic squads (P280)
 
 The medic squads of both factions (ADR 0037 sections 6 and 14, docs/GDD.md): the Derrick League's **Patchers**
@@ -2608,6 +2636,7 @@ in doubt, choose a plainer real-world form.
 | Bunk Wagon (`fossil_bunk_wagon`) | A tall riveted crew box in Ironward orange on two long dark tracks, an orange deck and sloped nose under it, a steel roof edge round an orange roof with a round hatch, a vent and a lamp, a small rimmed team plate on the roof, three dark slit windows down each side, a dark rear door and a thin iron ladder up the right flank. | `iso/fossil/veh/fossil_bunk_wagon_{hull,shadow}_d<NN>.svg`, 16 + 16 frames, 158x124 |
 | Linecar (`renew_linecar`) | A low, long car with cut corners on four dark wheels, its whole lower body and sloped nose in team-colour panels with a thin white sill on each flank, two dark door seams, a long glass roof under a white lid with a team plate, a mint light strip on its blunt nose, a dark bumper at each end and a small mint beacon at the tail. | `iso/renew/veh/renew_linecar_{hull,shadow}_d<NN>.svg`, 16 + 16 frames, 150x92 |
 | Shot Truck (`fossil_shot_truck`) | A low flatbed truck on six dark wheels with orange hubs, an orange boxed cab with a rimmed team plate on its roof and a lamp bar, and on the orange bed a long steel drill mast on an orange housing laid slantwise on two iron cradles with its bit reaching past the tail, four fat orange shot cans with steel caps standing beside it, and orange rails down the bed. | `iso/fossil/veh/fossil_shot_truck_{hull,shadow}_d<NN>.svg`, 16 + 16 frames, 190x138 |
+| Spudder (`fossil_hq_vehicle`) | A long low crawler on two long dark tracks, a flat dark gunmetal hull under a team-coloured deck, a sloped armoured nose with a slit window and no cab, a squat winch house with a fat cable drum, a tapered square lattice drilling mast folded flat along the whole back to a crown block resting in an A-frame over the nose, and four stowed outrigger jacks at the corners. | `iso/fossil/veh/fossil_hq_vehicle_{hull,shadow}_d<NN>.svg`, 16 + 16 frames, 194x152 |
 | Seeder (`renew_seeder`) | A four-wheeled planter on a dark gunmetal chassis with a team-colour cab and deck, a small glass windscreen and a mint light on its nose, behind the cab a tall hexagonal glass hopper standing in a deep team-colour collar with a white band and a white cap with a mint light, and at the tail a jointed dark gunmetal planting arm that drops a white spike towards the ground. | `iso/renew/veh/renew_seeder_{hull,shadow}_d<NN>.svg`, 16 + 16 frames, 152x118 |
 | Shot charge and pulse seed marks (`assets/art/svg/marks/mine_<faction>_<own\|known>.svg`) | A squat steel can with an orange cap, and a flat white hexagonal plate with a team ring under a tall white spike with a mint light; the known enemy marks add a ring of dark dashes with a pale inner edge. | `svg/marks/mine_<faction>_<own\|known>.svg`, 144x96, ground point (72, 60), Keep File |
 | Patchers (`fossil_patchers`) | Two stocky olive figures under round steel pot helmets with a warm goggle strip, one with a wide steel kit chest and a warm lamp on its back under a team lid, the other with a long rust roll of patch line over its shoulders with a team cap at each end, a team yoke across each chest. | `iso/fossil/inf/fossil_patchers_{hull,shadow}_d<NN>.svg` and `_{walk,idle}_d<NN>_f<K>.svg`, 8 + 8 + 32 + 16 frames, 72x62, from `models/fossil/fossil_patchers.tres` |
