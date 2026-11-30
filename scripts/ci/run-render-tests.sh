@@ -24,7 +24,7 @@ GODOT="${GODOT:-godot}"
 XVFB_RUN="${XVFB_RUN:-xvfb-run}"
 TIMEOUT="${RENDER_TEST_TIMEOUT:-300}"
 # The fewest cases a script may report, by its name; a script not listed needs 1.
-declare -A FLOORS=([render_team_recolour]=9 [render_wall_pieces]=4)
+declare -A FLOORS=([render_team_recolour]=9 [render_wall_pieces]=4 [render_wall_dim]=18)
 
 for tool in "$GODOT" "$XVFB_RUN" timeout; do
   if ! command -v "$tool" >/dev/null 2>&1; then

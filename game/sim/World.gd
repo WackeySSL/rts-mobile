@@ -262,6 +262,9 @@ var ramp_width_min: int = 0
 var ramp_width_max: int = 0
 var ramp_length_max: int = 0
 var ramp_corner_depth_min: int = 0
+## ADR 0060 section 2 (P792): the gate wait of a factory with a door, and the bound of a drive-out.
+var exit_wait_ticks: int = 0
+var exit_max_ticks: int = 0
 
 ## Per type. The index is the order of first appearance in the scenario's spawns, then its roster.
 ## The ranges named on these tables and the weapon tables hold for data that passes test_defs_data;
@@ -353,6 +356,9 @@ var type_mine_aware: PackedInt32Array = PackedInt32Array()
 var type_detect_milli: PackedInt32Array = PackedInt32Array()
 ## 1 for a radar building (`BuildingDef.radar`, ADR 0047 section 3), else 0. Read by `Radar`.
 var type_radar: PackedInt32Array = PackedInt32Array()
+## How far behind the exit tile's centre a building's door plane lies, in milli-tiles
+## (`BuildingDef.door_depth_milli`, ADR 0060 section 2); 0 = no drive-out. Used by ProductionSpawn.
+var type_door_depth: PackedInt32Array = PackedInt32Array()
 var pad_offset_x: PackedInt32Array = PackedInt32Array()
 var pad_offset_y: PackedInt32Array = PackedInt32Array()
 ## Per upgrade, in the order of the listed factions' `upgrades` (at most UPGRADES_MAX): the id, the
@@ -538,8 +544,8 @@ var ghost_type: PackedInt32Array = PackedInt32Array()
 var ghost_owner: PackedInt32Array = PackedInt32Array()
 var ghost_cell: PackedInt32Array = PackedInt32Array()
 var ghost_count: PackedInt32Array = PackedInt32Array()
-## The mission (ADR 0056 sections 3 to 10; MissionLoad copies it from P701c, its enums name the
-## def records' fields). Without a mission every table is empty, `mission_period` is 0 and
+## The mission (ADR 0056 sections 3 to 10; MissionLoad copies it, its enums name the def
+## records' fields). Without a mission every table is empty, `mission_period` is 0 and
 ## `mission_allowed` is all 1. Defs (MISSION_DEF_ARRAYS and _SCALARS, in `defs_hash`): the check
 ## period (0 = no mission), the mission's local player, the records of the areas, groups,
 ## objectives (with the flat list of VISIT areas and DELIVER items), triggers, actions and SPAWN

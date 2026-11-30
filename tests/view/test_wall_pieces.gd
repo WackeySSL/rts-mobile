@@ -91,8 +91,9 @@ func test_a_fog_change_writes_one_command_set_per_piece_and_none_when_it_stands(
 	assert_int(_layer.write_count() - before).is_equal(pieces)
 	for piece: Dictionary in _layer.pieces_of(cell):
 		assert_bool(piece["visible"]).is_true()
-		var dim: Rect2 = Rect2(_sort.atlas.wall_region(piece["key"], true))
-		assert_that(piece["region_rect"]).is_equal(dim)
+		var region: Rect2 = Rect2(_sort.atlas.wall_region(piece["key"]))
+		assert_that(piece["region_rect"]).is_equal(region)  # Lit and dim share the region.
+		assert_that(piece["colour"]).is_equal(IsoAtlas.state_colour(true, _sort.wall_shade))
 	_layer._set_state(cell, WallLayer.State.DIM)  # It stands: no write.
 	assert_int(_layer.write_count() - before).is_equal(pieces)
 	_layer._set_state(cell, WallLayer.State.HIDDEN)
@@ -105,5 +106,51 @@ func test_the_items_take_no_material_and_keep_clip_uv_off() -> void:
 	var code: String = FileAccess.get_file_as_string(SOURCE)
 	for banned: String in ["canvas_item_set_material", "set_use_parent_material", "modulate"]:
 		assert_bool(code.contains(banned)).override_failure_message(banned).is_false()
-	# The draw call: white, not transposed, clip_uv off (`Sprite2D`'s region_filter_clip default).
-	assert_bool(code.contains("region, Color.WHITE, false, false")).is_true()
+	# The draw call: the state colour, not transposed, clip_uv off (`Sprite2D`'s default).
+	assert_bool(code.contains("region, colour, false, false")).is_true()
+	assert_bool(code.contains("func _process")).is_false()  # Nothing runs per frame.
+	assert_bool(code.contains("func _physics_process")).is_false()
+
+
+func test_a_dim_piece_draws_the_dim_colour_and_a_lit_piece_white() -> void:
+	_make()
+	var cell: int = 18
+	var pieces: int = _layer.pieces_of(cell).size()
+	var dim: Color = IsoAtlas.state_colour(true, _sort.wall_shade)
+	assert_float(dim.r).is_equal_approx(1.0 - _sort.wall_shade / 255.0, 0.0001)
+	assert_that(dim).is_equal(Color(dim.r, dim.r, dim.r, 1.0))
+	var steps: Array[int] = [WallLayer.State.DIM, WallLayer.State.LIT, WallLayer.State.DIM]
+	for state: int in steps:
+		var before: int = _layer.write_count()
+		_layer._set_state(cell, state)
+		assert_int(_layer.write_count() - before).is_equal(pieces)  # One command set a piece.
+		for piece: Dictionary in _layer.pieces_of(cell):
+			assert_that(piece["colour"]).is_equal(
+				dim if state == WallLayer.State.DIM else Color.WHITE
+			)
+			assert_that(piece["region_rect"]).is_equal(Rect2(_sort.atlas.wall_region(piece["key"])))
+	_layer.free()
+
+
+func test_a_frame_with_no_fog_change_writes_nothing() -> void:
+	_make()
+	var before: int = _layer.write_count()
+	for frame: int in 5:
+		_layer._process(0.0)
+	assert_int(_layer.write_count()).is_equal(before)
+	_layer.free()
+
+
+func test_the_page_holds_no_dim_key() -> void:
+	_make()
+	for key: StringName in Rig.pieces():
+		assert_bool(_sort.atlas.wall_region(key).has_area()).is_true()
+	(
+		assert_bool(
+			IsoAtlas.wall_band(Rig.pieces()).keys().any(
+				func(name: StringName) -> bool: return String(name).begins_with("dim:")
+			)
+		)
+		. is_false()
+	)
+	_layer.free()
