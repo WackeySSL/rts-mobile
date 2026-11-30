@@ -1,10 +1,10 @@
 extends GdUnitTestSuite
 ## The TARGETING kernel against its GDScript twin with leaving rows (plan row P794, ADR 0060
 ## section 5; ADR 0013 section 4): seeded fields (LayerWorlds.field) with every fourth row driving
-## out (`exit_left` 1 to 4, random orders, locks, held targets and navigation as the field draws
-## them), stepped by two MatchLoops (the twin and the kernel) with a scripted release of the rows
-## halfway; the state hash and the full state agree after every tick. The rules are in
-## tests/sim/test_exit_targeting.gd.
+## out (`exit_left` from RELEASE_TICK up, so P793's countdown of the steps never frees one first;
+## random orders, locks, held targets and navigation as the field draws them), stepped by two
+## MatchLoops (the twin and the kernel) with a scripted release of the rows halfway; the state hash
+## and the full state agree after every tick. The rules are in tests/sim/test_exit_targeting.gd.
 
 const Rig: GDScript = preload("res://tests/sim/support/targeting_lockstep_rig.gd")
 const LockstepRig: GDScript = preload("res://tests/sim/support/lockstep_rig.gd")
@@ -53,5 +53,6 @@ func _field(salt: int) -> World:
 	var world: World = Layers.field(salt)
 	for row: int in world.unit_count():
 		if row % 4 == 1:
-			world.exit_left[row] = 1 + row % 4 + row % 3
+			# Long enough to outlast P793's countdown of the drive-out steps until the release.
+			world.exit_left[row] = RELEASE_TICK + row % 3
 	return world
