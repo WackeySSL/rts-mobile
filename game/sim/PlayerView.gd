@@ -55,6 +55,11 @@ extends RefCounted
 ##   rupture is pending") and the rule caps `unit_cap` and `building_cap`; and, from P233, every
 ##   player's map sweep as the field `reveal_state` (0 off, 1 on, 2 paused: public, ADR 0036
 ##   section 11). No enemy order, cargo, charge, credits or queue is exposed.
+## - The mission's public state (ADR 0056 section 11, P706), empty without a mission: the flags
+##   (`mission_flags`), the objectives' states (`mission_obj_state`) and the area records
+##   (`mission_areas`, `MissionLoad.Area`), which the player's HUD shows; and `own_mission(id)`, for
+##   a row of the player's own mission groups only, MISSION_MEMBER and MISSION_KEEP (an AI_KEEP
+##   group). Another player's groups, members, captive records and items are not copied.
 ## - The rules, which no fog hides: the type tables the AI reads (`type_cost`, `type_tab`, ...),
 ##   `type_index_of(id)`, `is_refinery(type)`, and the World's constants it needs, re-exported
 ##   (`Tab`, `HarvestMode`, `Order`, `Layer`, `TABS`, `MILLI_PER_TILE`, `TILE_CENTRE`,
@@ -127,6 +132,10 @@ const _SEEN: int = 2
 const _MAX_ID: int = 0x7FFFFFFF
 ## The armour classes of `World.Armour` (a test pins them equal), the width of `type_vs_armour`.
 const ARMOUR_CLASSES: int = 4
+## `own_mission`'s bits: the row is a member of one of the player's mission groups, and that group
+## is AI_KEEP (its controller leaves it where the mission put it).
+const MISSION_MEMBER: int = 1
+const MISSION_KEEP: int = 2
 
 ## The player the view is for, the World's tick it was made on, and the map's size in tiles. A cell
 ## is `tile_row * map_cols + tile_col`, as `World.cell_of`.
@@ -179,6 +188,10 @@ var queue_progress: PackedInt32Array = PackedInt32Array()
 var queue_type: PackedInt32Array = PackedInt32Array()
 var rally_x: PackedInt32Array = PackedInt32Array()
 var rally_y: PackedInt32Array = PackedInt32Array()
+## The mission's public state (see the header), copies.
+var mission_flags: PackedInt32Array = PackedInt32Array()
+var mission_obj_state: PackedInt32Array = PackedInt32Array()
+var mission_areas: PackedInt32Array = PackedInt32Array()
 ## The player's last-seen records: how many, and the four columns, one entry per record, in the
 ## order of the World's block (`LastSeen`). Copies; a column is as long as `ghost_count`.
 var ghost_count: int = 0
@@ -312,6 +325,9 @@ var _input: PlacementInput = null
 var _terrain_cost: PackedByteArray = PackedByteArray()
 ## The player's own slice of `mission_allowed`, one byte per type (`own_allowed`).
 var _allowed: PackedByteArray = PackedByteArray()
+## The LIVE members of the player's own mission groups, ids ascending, and their MISSION_* bits.
+var _member_id: PackedInt32Array = PackedInt32Array()
+var _member_bits: PackedInt32Array = PackedInt32Array()
 
 
 ## The view of `player` on `world` as it stands. One pass over the rows (`_take_rows`) and a few
@@ -335,8 +351,16 @@ static func of(world: World, player: int) -> PlayerView:
 	view._take_warned(world)
 	view.reveal_state = world.reveal.duplicate()
 	view.upgrades = world.upgrades[player] if player < world.upgrades.size() else 0
+	view._take_mission(world)
 	view._take_rows(world)
 	return view
+
+
+## The MISSION_* bits of the row with id `id`: 0 for a row in none of the player's own mission
+## groups, and for any id that is not the player's (another player's groups are not copied).
+func own_mission(id: int) -> int:
+	var at: int = _member_id.bsearch(id)
+	return _member_bits[at] if at < _member_id.size() and _member_id[at] == id else 0
 
 
 ## The row of unit `id`, or MISSING when no row of the player's view has that id.
@@ -668,6 +692,33 @@ func _take_player(world: World) -> void:
 	var types: int = world.type_ids.size()
 	if (player + 1) * types <= world.mission_allowed.size():
 		_allowed = world.mission_allowed.slice(player * types, (player + 1) * types)
+
+
+## The mission's public state and the player's own group members (see the header); nothing without
+## a mission. At most `MissionRulesDef.MEMBERS_MAX` members, kept ascending by id as they come.
+func _take_mission(world: World) -> void:
+	if world.mission_period == 0:
+		return
+	mission_flags = world.mission_flags.duplicate()
+	mission_obj_state = world.mission_obj_state.duplicate()
+	mission_areas = world.mission_areas.duplicate()
+	var stride: int = MissionLoad.Group.STRIDE
+	var groups: PackedInt32Array = world.mission_groups
+	for group: int in world.mission_group_size.size():
+		if groups[group * stride + MissionLoad.Group.OWNER] != player:
+			continue
+		var keep: bool = (
+			groups[group * stride + MissionLoad.Group.FLAGS] & MissionGroupDef.Flag.AI_KEEP != 0
+		)
+		var bits: int = MISSION_MEMBER | (MISSION_KEEP if keep else 0)
+		var first: int = groups[group * stride + MissionLoad.Group.FIRST]
+		for slot: int in range(first, first + world.mission_group_size[group]):
+			var id: int = world.mission_member_id[slot]
+			if id == 0 or world.mission_member_state[slot] != MissionGroupDef.MemberState.LIVE:
+				continue
+			var at: int = _member_id.bsearch(id)
+			_member_id.insert(at, id)
+			_member_bits.insert(at, bits)
 
 
 ## The player's block of the last-seen records, as `ghost_*` copies. A player past the World's

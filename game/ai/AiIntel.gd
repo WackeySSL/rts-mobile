@@ -59,6 +59,9 @@ var _best: Vector2i = Vector2i(-1, -1)
 var _best_distance: int = -1
 var _best_id: int = 0
 var _tied: PackedInt32Array = PackedInt32Array()
+## The members of the player's own mission groups that came to rest once (ADR 0056 section 11,
+## P706), ids ascending: from then on they are the controller's like any unit.
+var _released: PackedInt32Array = PackedInt32Array()
 
 
 ## A manager for `player_id` that copies what it reads of `def` and `level`.
@@ -85,6 +88,25 @@ func sector_at(col: int, line: int) -> int:
 ## The number of sectors of the map last seen.
 func sector_count() -> int:
 	return sector_cols * sector_rows
+
+
+## Whether the mission keeps the own unit `id` (row `row`) out of the squads (ADR 0056 section 11):
+## an AI_KEEP member always (guards stay at their post), another member of the player's mission
+## groups until its scripted order ends (the first think that sees it IDLE releases it for good), so
+## a scripted wave is not called home halfway. Without a mission no row is a member.
+func _scripted(view: PlayerView, row: int, id: int) -> bool:
+	var bits: int = view.own_mission(id)
+	if bits & PlayerView.MISSION_KEEP != 0:
+		return true
+	if bits == 0:
+		return false
+	var at: int = _released.bsearch(id)
+	if at < _released.size() and _released[at] == id:
+		return false
+	if view.row_order(row) != PlayerView.Order.IDLE:
+		return true
+	_released.insert(at, id)  # Event cadence: once per member.
+	return false
 
 
 ## The sector map: own value and seen enemy value per sector, from this view alone. Value is the
@@ -149,6 +171,8 @@ func refresh(view: PlayerView, memory: AiMemory) -> void:
 				memory.home_x = maxi(pos_x, 0) / per
 				memory.home_y = maxi(pos_y, 0) / per
 		elif combat[type] != 0 and type != scout and air[type] & AIR_BIT == 0:
+			if _scripted(view, row, ids[row]):
+				continue
 			memory.unit_id.append(ids[row])
 			memory.unit_hp.append(hps[row])
 	passes += 1

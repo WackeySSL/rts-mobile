@@ -18,8 +18,13 @@ extends Resource
 ##   tells the script of a beat it finished through `TutorialAi.note_beat` (see there): a step
 ##   that waits for the player's progress, not for the clock. A beat that was never noted never
 ##   fires it.
+## - FLAG (P706, ADR 0056 section 11): the mission flag `threshold` (0..15) is set.
+## - OBJECTIVE (P706): the mission objective of index `threshold` is in `trigger_state` (a
+##   MissionObjectiveDef.State). Both read the public mission state of the `PlayerView`.
 ## Append only: the values are stored in `data/tutorial/*.tres`.
-enum Trigger { TICK, ENEMY_NEAR, ENEMY_SEEN, OWN_AT_LEAST, OWN_AT_MOST, CREDITS, BEAT }
+enum Trigger {
+	TICK, ENEMY_NEAR, ENEMY_SEEN, OWN_AT_LEAST, OWN_AT_MOST, CREDITS, BEAT, FLAG, OBJECTIVE
+}
 
 ## What a step does.
 ## - QUEUE: queue `count` items of `action_type` (one at a time as its queue has room, the credits
@@ -27,7 +32,12 @@ enum Trigger { TICK, ENEMY_NEAR, ENEMY_SEEN, OWN_AT_LEAST, OWN_AT_MOST, CREDITS,
 ## - ATTACK_MOVE / MOVE: send the player's combat units of `action_type` (all combat units when
 ##   empty), the `count` lowest ids (all when 0), to the target.
 ## - STOP: halt those units where they stand.
-enum Action { QUEUE, ATTACK_MOVE, MOVE, STOP }
+## - PLACE (P706): once the structure queue's ready head is `action_type`, place it on the first
+##   slot of the placement spiral round the target (the target's tile first, then the ring slots at
+##   the def's `place_stride_tiles`, up to `place_tries`) that `PlayerView.placement` accepts. The
+##   step does not queue: a QUEUE step before it does.
+## Append only, as Trigger.
+enum Action { QUEUE, ATTACK_MOVE, MOVE, STOP, PLACE }
 
 ## Where an order goes. TILE: `target_tile`. HOME: the centre of the Headquarters (the first
 ## building without one) moved by `target_tile` tiles. TRIGGER: the first row (lowest) that made an
@@ -46,6 +56,8 @@ enum Target { TILE, HOME, TRIGGER }
 @export var trigger_radius_tiles: int = 0
 ## `Trigger.BEAT`: the id of the beat (of the lesson that plays this script) the step waits for.
 @export var trigger_beat: StringName = &""
+## `Trigger.OBJECTIVE`: the state the objective must be in.
+@export var trigger_state: int = 0
 @export var action: Action = Action.ATTACK_MOVE
 @export var action_type: StringName = &""
 @export var count: int = 0
