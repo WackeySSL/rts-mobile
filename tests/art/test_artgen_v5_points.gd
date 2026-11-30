@@ -284,7 +284,9 @@ func test_the_counts_and_the_ink_tests_hold_for_a_building_with_poses() -> void:
 	assert_str(_problems(Support.with_prims(prims, poses, smoke))).contains("at stage 0")
 	# `group=` on a damage point has its own message.
 	var grouped: ArtModel = Support.with_prims(prims, poses, good + ["damage 0 0 1 group=cap"])
-	assert_str(_problems(grouped)).contains("group= is allowed on smoke, steam and flame only")
+	assert_str(_problems(grouped)).contains(
+		"group= is allowed on smoke, steam, flame and burn2 only"
+	)
 
 
 func test_anim_kritisk_is_stated_and_its_lowest_point_is_taken_over_all_frames() -> void:

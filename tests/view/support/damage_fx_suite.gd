@@ -54,13 +54,24 @@ func after_test() -> void:
 
 
 ## Opens the fixture. `spawns` is `[owner, x, y]` of Barracks; `quiet` is the ambient emitter's
-## `emitter_quiet` (an empty array: the sheet's list is empty).
-func _open(spawns: Array, quiet: Array[int] = [QUIET, 0, 0, 0, 0], reveal: bool = true) -> void:
+## `emitter_quiet` (an empty array: the sheet's list is empty); `burns` are `burn2` points (art px,
+## P754) after the five, none by default.
+func _open(
+	spawns: Array,
+	quiet: Array[int] = [QUIET, 0, 0, 0, 0],
+	reveal: bool = true,
+	burns: Array[Vector2] = []
+) -> void:
 	_life = DATA.duplicate() as LifeSettings
 	_def = Dmg.sheet()
 	_def.emitters = PackedStringArray(POINT_NAMES)
 	_def.emitter_points = PackedVector2Array(POINT_AT)
 	_def.emitter_quiet = PackedInt32Array(quiet)
+	for at: Vector2 in burns:
+		_def.emitters.append(String(DamageFx.BURN_POINT))
+		_def.emitter_points.append(at)
+		if not quiet.is_empty():
+			_def.emitter_quiet.append(0)
 	_runner = auto_free(Dmg.runner(spawns))
 	_sort = auto_free(Dmg.sort(_runner, _def))
 	add_child(_sort)
