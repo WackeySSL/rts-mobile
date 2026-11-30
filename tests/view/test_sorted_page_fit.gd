@@ -8,7 +8,7 @@ extends GdUnitTestSuite
 
 const BAND_640: int = 640  ## The relief band's cap after P742 (`IsoAtlas.WALL_BAND_ROWS_MAX`).
 const BUDGET_PX: int = 3584  ## 7/8 of the 4096 px page (ADR 0027 section 4).
-const CROSS_FRAMES: int = 2756  ## `test_iso_atlas_budget.gd`'s TODAY_CROSS.
+const CROSS_FRAMES: int = 2857  ## `test_iso_atlas_budget.gd`'s TODAY_CROSS.
 
 
 func test_the_cross_faction_page_fits_with_a_640_row_band() -> void:
@@ -19,7 +19,7 @@ func test_the_cross_faction_page_fits_with_a_640_row_band() -> void:
 	var frames: int = IsoAtlas.planned_page(sheets, _cross_players(), 1.0).y
 	print("P687c page fit: frames %d + band %d = %d" % [frames, BAND_640, frames + BAND_640])
 	assert_int(frames).is_equal(CROSS_FRAMES)
-	assert_int(frames + BAND_640).is_equal(3396)
+	assert_int(frames + BAND_640).is_equal(3497)
 	assert_int(frames + BAND_640).is_less_equal(BUDGET_PX)
 
 

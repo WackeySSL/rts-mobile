@@ -38,6 +38,7 @@ const OPTED_IN: Dictionary[String, int] = {
 	"renew_bomber": 2,
 	"ironward_crew": 2,
 	"facet_engineers": 2,
+	"fossil_hq_vehicle": 2,
 }
 
 
