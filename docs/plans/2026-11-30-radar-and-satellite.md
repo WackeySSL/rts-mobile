@@ -142,9 +142,10 @@ no arena pin and no layout moves. If a frozen-arena pin (`data/dev/perf_gate.tre
 `tests/sim/test_frozen_defs_data.gd`, `tests/sim/test_base_arena_run.gd`) moves, the row stops and
 asks.
 - **(a) P843:** `GOLDEN_TICKS`, `GOLDEN_HASH`, `GOLDEN_TICKS_PORTRAIT`, `GOLDEN_HASH_PORTRAIT` and
-  `GOLDEN_COMMAND_WORDS` in `tests/ui/tutorial/test_guide_view_only.gd:42-46`; the
-  `tutorial_basics.tres` entry of `REST` in `tests/sim/test_relief_flat_maps.gd:22` (recomputed on
-  the parent commit plus the mast, as that suite's header asks); the beat indices in
+  `GOLDEN_COMMAND_WORDS` in `tests/ui/tutorial/test_guide_view_only.gd:47-51`; the
+  `tutorial_basics.tres` entries of `REST` and `ROWS` in `tests/sim/test_relief_flat_maps.gd:29`
+  and `:40` (ROWS came with P791; both recomputed on the parent commit plus the mast, as that
+  suite's header asks); the beat indices in
   `tests/ui/tutorial/test_coach_mark_lead_in_states_basics.gd`, if it pins them.
 - **(b) P846:** the faction upgrade lists in `tests/sim/test_defs_tech.gd:167`; card counts in
   `tests/ui/test_build_sidebar_research.gd`; the research keys in
