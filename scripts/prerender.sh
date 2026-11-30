@@ -4,6 +4,7 @@
 # Vulkan (Mesa lavapipe) under xvfb-run, through tools/prerender/bake_model.gd. It installs
 # nothing. Godot's Forward+ renderer is used only here; the game stays on Compatibility.
 # Usage: bash scripts/prerender.sh --preflight
+#        bash scripts/prerender.sh --pins    print the pins as "name|version" lines and stop
 #        bash scripts/prerender.sh --model RES --sheet RES [--out DIR] [--dirs all|6,7] [--scale 8]
 #                                  [--team #HEX] [--composite] [--no-ssao] [--exposure G]
 #                                  [--publish RES_DIR]
@@ -74,6 +75,10 @@ xvfb|2:21.1.12-1ubuntu1.9"
 if [ "$#" -eq 0 ]; then
   sed -n '2,/^# Bash 3.2/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
   exit 2
+fi
+if [ "$1" = "--pins" ]; then  # The one copy of the pins: scripts/cloud/install-prerender.sh reads it.
+  echo "$PINS"
+  exit 0
 fi
 
 # Tools first: a missing one is its own exit code, before any version is read.

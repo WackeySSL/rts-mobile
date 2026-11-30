@@ -31,14 +31,15 @@ funded by optional rewarded ads and capped post-match interstitials.
   is also its HUD's accent: Ironward orange, Facet cyan; in a mirror match player 2
   takes the other one (ADR 0025, Michael's answer 7 of 2026-11-02).
 - Start: one Headquarters, 2 000 credits and 2 rifle squads of the player's faction.
-- Victory: the enemy has neither a Headquarters nor a production building left.
+- Victory: the enemy has no Headquarters, no production building and no HQ vehicle left.
 - Target: median match length 8-10 minutes, checked by the balance harness.
 
 ## Economy
 - Oil and gas fields regrow slowly (1 unit per field cell per 10 seconds, capped); a field shows
   full, half or dry. Oil and gas pay the same.
 - A tanker carries 500 credits per trip; every refinery comes with one free tanker.
-- Buildings produce or consume power. Low power: production at 50% speed, defences offline.
+- Buildings produce or consume power. Low power: production at 50% speed, defences offline, and
+  the radar dark (Michael, 2026-11-30; ADR 0062).
 - No pumps, captured derricks or pipelines in the MVP.
 
 ## Buildings (MVP)
@@ -55,13 +56,23 @@ cancel) is in the sim but not used (Michael, 2026-11-05).
 | Refinery | Oil Works | Fuel Works | 3x3 | 1 400 | -30 | Power | Oil and gas drop-off, includes 1 tanker |
 | Barracks | Bunkhouse | Crew Hall | 2x2 | 400 | -20 | Power | Infantry |
 | Vehicle factory | Heavy Yard | Motor Hall | 3x3 | 1 800 | -40 | Refinery | Vehicles |
-| Radar | Signal Mast | Relay Post | 2x2 | 800 | -30 | Refinery | Unlocks artillery and the superweapon |
+| Radar | Signal Mast | Relay Post | 2x2 | 800 | -30 | Refinery | The radar map; unlocks artillery and the superweapon |
 | Defence | Redoubt | Rail Battery | 1x1 | 600 | -20 | Barracks | Redoubt against infantry, Rail Battery against vehicles |
 | Superweapon | Deep Bore | Dusk Array | 3x3 | 2 500 | -60 | Radar | See "Superweapons" |
 
+The radar map (the round scope and the full map) works only while you own a finished radar
+building that is not blacked out and you are not on low power (Michael, 2026-11-30; ADR 0062).
+Otherwise the scope stays in its corner as a dark disc with a sign that says why (no radar
+building, low power, switched off); a tap on it opens nothing. A match starts with the scope dark
+until the first radar building stands.
+
+More than one Headquarters is allowed: an HQ vehicle, built at the vehicle factory, deploys into an
+extra Rigworks or Grid Hub on any free spot, with no build reach needed. Every Headquarters extends
+the build reach (ADR 0063).
+
 ## Units (MVP)
 Starting points for balance runs; the real numbers live in `data/*.tres`. Phase 4b adds seven
-more per faction (13 in all) in the two sections named above.
+more per faction (13 in all) in the two sections named above, and ADR 0063 the HQ vehicle (14).
 
 | Role | Ironward | Facet | Cost | HP | Speed (tiles/s) | Range (tiles) | Strong against | Weak against |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -71,11 +82,13 @@ more per faction (13 in all) in the two sections named above.
 | Tank | Bullhead | Torque | 1 000 | 650 | 1.1 | 5 | Vehicles | Massed rocket squads |
 | Artillery | Mortar Rig | Arcline | 900 | 200 | 1.0 | 9 (minimum 3) | Buildings, groups | Anything close |
 | Tanker | Tanker | Fuel Runner | 1 200 | 800 | 1.1 | - | - | Everything |
+| HQ vehicle | Spudder | Hubcar | 2 500 | 1 500 | 0.7 | - | - | Everything |
 
 The numbers are Ironward's: heavy, robust, slow. Facet is fast, precise and
 fragile: Linemen 1.1 tiles/s and 70 HP, Breakers range 5.5, Swift 2.2 tiles/s and 220 HP, Torque
-1.4 tiles/s and 520 HP, Arcline range 10 and 160 HP, Fuel Runner 1.4 tiles/s carrying 450. Squads
-show three figures. Artillery needs a radar.
+1.4 tiles/s and 520 HP, Arcline range 10 and 160 HP, Fuel Runner 1.4 tiles/s carrying 450, Hubcar
+1.0 tiles/s and 1 100 HP. Squads show three figures. Artillery needs a radar. The HQ vehicle
+(unarmed) needs the radar too; one at a time per player, queued ones counted (ADR 0063).
 
 Armour classes: infantry, light, heavy, building. Weapons deal a percentage of damage per class;
 the table lives in `data/`.
@@ -116,7 +129,8 @@ taps its button and a spot and confirms:
   tiles takes an overload hit (200 damage, enough to finish off a badly damaged building) and
   goes dark for 30 seconds: no power, defences silent, production paused, and no sight, so the
   fog closes in wherever only those buildings saw. If it catches the victim's radar building and
-  they have no other working one, their radar goes dark for that time too.
+  they have no other working one, their radar goes dark for that time too: one case of the radar
+  rule under "Buildings" (ADR 0062).
   Units are not affected: they keep moving, shooting and seeing with their own eyes.
 
 No freeze weapons. The Phase 3 dummy opponent never builds or fires one; Phase 4's AI does.
@@ -141,7 +155,10 @@ fades into a mist.
   2026-11-06).
 - Building repair: Normal and Hard mend damaged buildings; Easy never does (ADR 0037).
 - The satellite: Normal and Hard build the space centre and fire the sweep by the same rules as
-  the player, as soon as it is charged; Easy builds none (ADR 0036, Michael's answer 4 A).
+  the player, as soon as it is charged; Easy builds none (ADR 0036, Michael's answer 4 A). They
+  research the satellite before they can fire it, as the player does (ADR 0062).
+- Normal and Hard rebuild a lost Headquarters with their own HQ vehicle; Easy does not (ADR 0063,
+  Michael's answer 6 A).
 
 ## Meta progression
 Commander rank from XP (win, loss, difficulty bonus). Unlocks: maps, Hard difficulty, cosmetic
@@ -227,7 +244,13 @@ Everything below is a starting value for the balance runs. The real numbers live
 - **Drone squads** are infantry carried by drones at low height. They are built at the barracks
   once you have an airfield, and they cross cliffs and water.
 - **The engineering centre** researches two bomber upgrades, each once per match, in the Research
-  tab: heavier bombs (+25 % damage) and a tougher hull (-25 % damage taken) (answer 5 A).
+  tab: heavier bombs (+25 % damage) and a tougher hull (-25 % damage taken) (answer 5 A). It also
+  researches the satellite, once per match and only while you own a finished space centre
+  (Michael, 2026-11-30; ADR 0062).
+- **The satellite is researched first** (Michael, 2026-11-30; ADR 0062). A space centre whose
+  owner has not researched it has no button. When the research is done, the space centre starts
+  its charge; one finished later charges from its completion. The research is kept for the match:
+  if the space centre falls, a new one charges and fires again with no second research.
 - **The space centre** charges once, for 3 minutes. Then its button lifts the fog over the whole
   map until that space centre is destroyed (answer 3 B). There is no timer and no recharge. The
   button cannot be fired while you are on low power.
@@ -243,8 +266,8 @@ Everything below is a starting value for the balance runs. The real numbers live
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Airfield | Flight Yard | Glide Deck | 3x3 | 1 500 | -40 | Radar | Builds aircraft (Flight tab); 4 pads: reload, repair |
 | Anti-air | Burst Stack | Sky Needle | 1x1 | 700 | -20 | Barracks | Shoots high and low air only |
-| Engineering centre | Draft Shop | Lens Works | 2x2 | 1 200 | -40 | Airfield | Research tab: bomber upgrades |
-| Space centre | Skyrig | Zenith | 3x3 | 2 000 | -60 | Radar | Satellite (Survey Eye, Sunward): the whole map visible until it falls |
+| Engineering centre | Draft Shop | Lens Works | 2x2 | 1 200 | -40 | Airfield | Research tab: bomber upgrades and the satellite |
+| Space centre | Skyrig | Zenith | 3x3 | 2 000 | -60 | Radar | Satellite (Survey Eye, Sunward), once researched: the whole map visible until it falls |
 
 **Units (Ironward numbers, then Facet's take)**
 
@@ -256,7 +279,8 @@ Everything below is a starting value for the balance runs. The real numbers live
 | Drone squad | Hoist Crew | Kite Crew | 350 | 140 | 1.4 | 4 | ground | Flies low. Facet: 300 credits, 90 HP, 2.0 tiles/s |
 
 **Upgrades:** Heavy Bombs and Plated Hull (Ironward), Focus Bombs and Glaze Hull (Facet). The names are Michael's first choices (answer 1 A, ADR 0036 §16); Phase 7's trademark
-search checks them.
+search checks them. The satellite research items carry the satellites' names, Survey Eye
+(Ironward) and Sunward (Facet) (ADR 0062).
 
 Note (2026-11-13, P26bw, the lead's correctness fix; Michael may object): the bomber's range is 3
 tiles, not 2.5. Its weapon `range` and its `acquire_range` are both 3.0 tiles. At 2.5, a bomber that
@@ -272,6 +296,13 @@ values; P255's balance run tunes them.
   for all of them, and a build of 360 ticks just above the radar's 300, for a dearer building.
 - **The four upgrades:** each costs 800 credits and takes 1 350 ticks (90 s) of research. The bomb
   upgrade and the hull upgrade are a pair of equals, so they cost the same.
+
+Note (2026-11-30, P840, ADR 0062 §7; Michael's yes of the same day): starting values for the
+satellite research. They are starting values; P849's balance run tunes them.
+- **Survey Eye and Sunward:** each costs 1 500 credits and takes 900 ticks (60 s) of research.
+  The space centre's 2 700-tick (3-minute) charge follows, so the first sweep comes 4 minutes after
+  the space centre at the earliest, and the satellite costs 3 500 credits in all. Equal for both
+  factions, as the upgrades are.
 
 **Looks, in each faction's own style**
 - **Ironward:** riveted olive steel, gas bottles and flare-stack exhausts.

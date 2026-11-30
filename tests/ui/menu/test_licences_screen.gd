@@ -90,6 +90,29 @@ func test_the_unit_voices_row_shows_exactly_when_a_voice_line_is_credited() -> v
 	assert_bool(catalog.has_ai_voices(elsewhere)).is_false()
 
 
+## ADR 0058 section 4: the "AI music" row shows exactly when CREDITS.md lists an ElevenLabs Music
+## file under assets/audio/music/, and says some music is AI-generated.
+func test_the_ai_music_row_shows_exactly_when_an_elevenlabs_track_is_credited() -> void:
+	var catalog: LicenceCatalog = _catalog(false, false)
+	var credits: String = FileAccess.get_file_as_string(LicenceCatalog.CREDITS)
+	var shown: bool = _titles(catalog).has("AI music")
+	assert_bool(shown).is_equal(catalog.has_ai_music(credits))
+	assert_bool(shown).is_true()  # The menu theme (plan row M2) is credited.
+	assert_str(_row(catalog.build(), "AI music").text).is_equal(
+		"Some music tracks are AI-generated with ElevenLabs Music."
+	)
+	var mark: String = "AI-made with ElevenLabs Music (paid plan, commercial licence)"
+	var row: String = "| `assets/audio/music/a.ogg` | E | S | %s | n |\n" % mark
+	assert_bool(catalog.has_ai_music(row)).is_true()
+	var elsewhere: String = "| `assets/audio/sfx/a.wav` | E | S | %s | n |\n" % mark
+	assert_bool(catalog.has_ai_music(elsewhere)).is_false()
+	var voice: String = (
+		"| `assets/audio/music/b.ogg` | E | S"
+		+ " | AI-made with ElevenLabs (paid plan, commercial licence) | n |\n"
+	)
+	assert_bool(catalog.has_ai_music(voice)).is_false()
+
+
 func test_the_engine_texts_are_the_engines_own() -> void:
 	var rows: Array[LicenceEntry] = _catalog(false, false).build()
 	assert_str(_row(rows, "Godot Engine").text).is_equal(Engine.get_license_text())

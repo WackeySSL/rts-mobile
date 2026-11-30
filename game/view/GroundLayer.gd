@@ -342,12 +342,12 @@ func _around(at: Vector2i, rows: int) -> Array[Vector2i]:
 func _put_base(terrain: PackedByteArray, at: Vector2i) -> void:
 	var index: int = terrain[at.y * _cols + at.x]
 	if _on_kit[index]:
-		var key: StringName = &""
-		if _decor != null:
-			key = TerrainKit.road_key(_used_kit, _ids[_ground[index]], _decor.road_at(at))
-		if key == &"" or _art.kit_coords(key) == NO_COORDS:
-			key = TerrainKit.base_key(_used_kit, _ids[_ground[index]], at.x, at.y)
-		if _put(_base, at, _art.kit_coords(key)):
+		var coords: Vector2i = _road_coords(index, at)
+		if coords == NO_COORDS:
+			coords = _art.kit_coords(
+				TerrainKit.base_key(_used_kit, _ids[_ground[index]], at.x, at.y)
+			)
+		if _put(_base, at, coords):
 			_writes += 1
 		if _mixed:
 			_put(self, at, NO_COORDS)
@@ -358,12 +358,22 @@ func _put_base(terrain: PackedByteArray, at: Vector2i) -> void:
 			_put(_base, at, NO_COORDS)
 
 
+## The road piece the look's decor lays on cell `at` of terrain `index`, NO_COORDS for none (no
+## decor, no road there, or no road piece for that terrain).
+func _road_coords(index: int, at: Vector2i) -> Vector2i:
+	if _decor == null or not _on_kit[index]:
+		return NO_COORDS
+	var key: StringName = TerrainKit.road_key(_used_kit, _ids[_ground[index]], _decor.road_at(at))
+	return _art.kit_coords(key) if key != &"" else NO_COORDS
+
+
 ## The edge piece of a cell: a blend or a shore, NO_COORDS for none. A cell whose eight neighbours
 ## are its own terrain has none, so the common cell is a few byte compares.
 func _edge_coords(terrain: PackedByteArray, at: Vector2i) -> Vector2i:
-	var own: int = _ground[terrain[at.y * _cols + at.x]]
-	if not _on_kit[own]:
-		return NO_COORDS
+	var cell: int = terrain[at.y * _cols + at.x]
+	var own: int = _ground[cell]
+	if not _on_kit[own] or _road_coords(cell, at) != NO_COORDS:
+		return NO_COORDS  # A road piece carries its own ground: no blend may cover the road.
 	var edges: Array[StringName] = []
 	var diagonals: Array[StringName] = []
 	var differs: bool = false

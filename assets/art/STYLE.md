@@ -474,9 +474,14 @@ canvas fall in a key band and were replaced: rust #8E5A38 by **#6E5D50**, lamp a
 The detail-2 units wear the gunmetal family instead of iron, steel and olive (P658, "Gunmetal
 bodies"); the older models and the buildings keep the three above.
 
-| Lumen Accord | ceramic | graphite | titanium | glass | bluegrey | mint |
-| --- | --- | --- | --- | --- | --- | --- |
-| mid tone | #D5DBDC | #414A51 | #8A9398 | #B4C8CF | #7D8B96 | #A8F5B0 |
+| Lumen Accord | ceramic | graphite | titanium | glass | bluegrey | mint | brine |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| mid tone | #D5DBDC | #414A51 | #8A9398 | #B4C8CF | #7D8B96 | #A8F5B0 | #BFF2DA |
+
+`brine` (P819, ADR 0061 section 7) is the milky, mint-white lithium brine in the Fuel Runner's glass
+tank: lighter and more saturated than `glass`, so the cargo reads as a liquid and not as a clear pane.
+A dark graphite sight band runs along the top of each tank section, and thin ceramic salt-crust lines
+sit at the middle seam.
 
 Derrick League look: poured concrete, riveted steel, rust, olive drab vehicles, gas spheres, flare
 stacks, open drilling derricks, warning stripes and warm lamps; wedges and trapezoids. Lumen Accord look:
@@ -841,7 +846,7 @@ page is one role.
 | `renew_scout` | Swift | 116 x 90 | A low white ceramic wedge on four wide-set dark wheels: a pointed nose with a mint light bar, a hexagonal glass canopy, dark roof patches, a team stripe along each flank, a team-coloured shark fin at the tail with a mint tip, and over the nose a hexagonal gun pod on a team ring with one thin titanium rail. |
 | `renew_tank` | Torque | 162 x 96 | A long low blue-grey hull with a sloping nose on one long continuous dark track a side, round at both ends, with a row of six titanium road wheels on its outer face; white side skirts over the tracks under a team stripe, dark roof patches, a team stripe across the nose, and a hexagonal white turret on a team ring with a white shroud and one long dark graphite rail barrel with a thicker block at its muzzle. |
 | `renew_artillery` | Arcline | 162 x 106 | A long white four-wheeled carrier: a low cab with a team band and a glass front, a blue-grey bed with white side panels and team stripes, two dark stabiliser feet at the tail and, on a hexagonal turntable between two white cheek plates, one slim titanium rail raised in four steps towards the front. |
-| `renew_tanker` | Fuel Runner | 174 x 130 | A quick white four-wheeled tanker: a glass-fronted cab with a team band and a mint light bar on the nose, flank stripes along a narrow dark frame, and a long round (ten-sided) glass tank, wider than the frame, in white cradle ribs with two team rings and white hexagonal end caps, a dark catwalk with a mint beacon and a dark hatch dome with a white cap on top. |
+| `renew_tanker` | Fuel Runner | 174 x 130 | A quick white four-wheeled tanker: a glass-fronted cab with a team band and a mint light bar on the nose, flank stripes along a narrow dark frame, and a long round (ten-sided) glass tank of milky mint-white brine with a dark sight band along its top, wider than the frame, in white cradle ribs with two team rings and white hexagonal end caps, a dark catwalk with a mint beacon and a dark hatch dome with a white cap on top. |
 
 - **Size** (see "Scale"): a figure is 0.44 tile tall, a squad about 0.8 tile across; with its gun
   straight ahead the Swift is 1.2 tiles long, the Arcline 1.5, the Torque 1.8 (its hull 1.4) and
@@ -2595,7 +2600,7 @@ in doubt, choose a plainer real-world form.
 | Swift (`renew_scout`) | A low white ceramic wedge on four wide-set dark wheels with a pointed nose, a hexagonal glass canopy, a team stripe on each flank, a team-coloured shark fin with a mint tip at the tail and a hexagonal gun pod over the nose with one thin rail. | `iso/renew/veh/renew_scout_{hull,turret}_d<NN>.svg`, 16 + 16 frames, 116x90 |
 | Torque (`renew_tank`) | A long low blue-grey hull with a sloping nose on one long continuous dark track a side with a row of titanium road wheels, white side skirts over the tracks under a team stripe, dark roof patches and a hexagonal turret on a team ring carrying one long dark rail barrel with a block at its muzzle. | `iso/renew/veh/renew_tank_{hull,turret}_d<NN>.svg`, 16 + 16 frames, 162x96 |
 | Arcline (`renew_artillery`) | A long white four-wheeled carrier with a short glass-fronted cab and a team band, two stabiliser feet at the tail and, on a hexagonal turntable between two white cheek plates, a slim rail raised in four steps towards the front. | `iso/renew/veh/renew_artillery_{hull,turret}_d<NN>.svg`, 16 + 16 frames, 162x106 |
-| Fuel Runner (`renew_tanker`) | A quick white four-wheeled tanker with a glass-fronted cab and a team band, a mint light bar on the nose and a long round glass tank in white cradle ribs with two team rings, white hexagonal end caps and a dark hatch dome on top. | `iso/renew/veh/renew_tanker_hull_d<NN>.svg`, 16 frames, 174x130, no turret |
+| Fuel Runner (`renew_tanker`) | A quick white four-wheeled tanker with a glass-fronted cab and a team band, a mint light bar on the nose and a long round glass tank of milky mint-white brine with a dark sight band, in white cradle ribs with two team rings, white hexagonal end caps and a dark hatch dome on top. | `iso/renew/veh/renew_tanker_hull_d<NN>.svg`, 16 frames, 174x130, no turret |
 | Torchjet (`fossil_fighter`) | A stubby delta of steel and orange stepped slabs, a fat orange body down its middle with one big intake, a dark open mouth in a steel lip at the nose, a dark canopy slab on top, a single tall orange wedge tail fin with a team stripe, a team band on each wing tip and a short iron flare stack with a warm lamp at the tail. | `iso/fossil/veh/fossil_fighter_{hull,shadow}_d<NN>.svg`, 16 frames, 114x92, hovers `fly_px` 26 |
 | Drillhead (`fossil_bomber`) | A fat orange lifting body with a stepped steel and iron drill-bit nose, a short broad concrete wing, two long orange booms either side that each carry an iron drum engine at the front and end in an orange wedge fin, one steel tail plane across the booms and a team band on each wing tip. | `iso/fossil/veh/fossil_bomber_{hull,shadow}_d<NN>.svg`, 16 frames, 162x106, hovers `fly_px` 22 |
 | Glint (`renew_fighter`) | A slim gunsteel hexagonal-section body with a white dorsal strip, a team-colour panel on top and a glass bubble canopy, a thin gunsteel rail barrel ahead, a team-colour wing on each side stepped forward towards its tip so that the tips lead, two small upright tail fins with mint lamps and a dark gunmetal nozzle at the rear. | `iso/renew/veh/renew_fighter_{hull,shadow}_d<NN>.svg`, 16 frames, 124x76, hovers `fly_px` 26 |
@@ -3507,6 +3512,21 @@ Greyscale (32 px, Rec. 601, mean over the diamond; standard in brackets): water 
 and 82.5), sand 185.0 and 185.0 (185.1 and 184.9), grass 126.5 and 126.5 (125.8 and 125.7). Scrub, rock and
 ore are the standard tiles. Light is the one light of "Light": top lit, shadow to the south-east.
 
+**Heron's pre-rendered kit** (P656c2a, ADR 0053 section 7; replaces the SVG diamonds above in the game):
+`assets/art/terrain/looks/heron/kit.tres` is the standard kit with Heron's own grass, sand and water
+pieces (4 bases each, two grass bases with stones; sand blends; shores; foam), grass and sand roads,
+and rock and scrub bases, baked from `models/terrain/looks/heron/`: the standard models' geometry, their
+ground materials re-tinted per channel from the standard ground colour to the look's (grass 0.666,
+0.644, 0.477 to 0.56, 0.65, 0.435; sand 0.821, 0.741, 0.572 to 0.78, 0.745, 0.635; water to a deeper
+0.165, 0.33, 0.475 with two lighter current lines a piece along +gx at gy -0.24 and +0.2, so they run
+unbroken down the river); banks, stones and the road surface keep the standard materials. **Rock and
+scrub read as blocked ground** (Michael, 2026-11-29, an exception to the flat-sheet rule for these two
+blocking terrains): each rock base carries 3 to 5 low pale boulders, each scrub base 5 to 7 low dark
+shrubs with a lit top, all flat ground pieces within the 3-texel bleed. Mean over the diamond, base 0
+(standard in brackets): grass #7E9867, Y 139.0 (#969770, 146.3); sand #BDB69F, 181.4 (#C7B58F, 182.1).
+Ore, walls, relief and props are the standard art. P656g's shores by neighbour and rock edges come in
+Heron's tones (`heron_water_shore_*`, `heron_rock_edge_*`). Ground page with the look: 340 rows of 512.
+
 **Curlew Crags** (`crags`, `data/maps/curlew_crags.tres`): a rocky highland of plateaus, a central ridge
 with three narrow passes and fields on raised ground. Silhouette in one line: banded cliff rock in flat
 strata, pass floors of baked cracked plates, and thin upland turf with grey stones and thorn heath. It
@@ -4120,4 +4140,6 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-29 | v1.71 (P754, art-director and touch-ux-dev): burn points: the emitter `burn2` on the broken parts of stage 2 (a group of its damage geometry) and on a vehicle's hull damage, with defaults from the `broken` primitives; every building and vehicle with a damage stage has them; SKADET only smokes, KRITISK burns from them. The Facet buildings' ungrouped stage-2 primitives are grouped `k2` (no picture changes). |
 | 2026-11-29 | v1.72 (P656f2, lane s5, ADR 0053, no rule change): roads wider to scale (Michael): asphalt 0.70 tile on a 0.84 tile shoulder (was 0.36 and 0.46), the standard road pieces re-baked |
 | 2026-11-29 | v1.73 (P656g, lane s5, ADR 0053, no rule change): edges by neighbour: shores in the tone of the land they meet, rock patches with ragged sides and rounded corners (72 standard pieces) |
-| 2026-11-30 | v1.75 (P816, art-director, ADR 0061): the brine field (`fields/brine_{full,half,dry}.svg`, a pale salt flat with brine pans, above sand in greyscale) and the brine intake prop with its shadow. |
+| 2026-11-30 | v1.74 (P819, art-director, ADR 0061 section 7, Michael's variant B): the Fuel Runner's glass tank holds milky mint-white brine (new Facet material `brine` #BFF2DA), with a dark graphite sight band along the top of each tank section and thin ceramic salt-crust rings at the middle seam; silhouette unchanged. |
+| 2026-11-30 | v1.75 (P656c2a, lane s5, ADR 0053 section 7, no rule change): Heron Fords' pre-rendered look kit: 128 ground pieces (grass, sand, water and its roads re-tinted from the standard models; rock with boulders, scrub with shrubs, water with current lines; P656g's shores and rock edges in Heron's tones; Michael's 2026-11-29 notes, round 3 approved); the roads of P656f show on Heron Fords |
+| 2026-11-30 | v1.78 (P816, art-director, ADR 0061): the brine field (`fields/brine_{full,half,dry}.svg`, a pale salt flat with brine pans, above sand in greyscale) and the brine intake prop with its shadow. |
