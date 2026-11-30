@@ -28,6 +28,7 @@ const ROSTER: Dictionary[String, PackedStringArray] = {
 		"rifle_squad inf 0 hull",
 		"rocket_squad inf 0 hull",
 		"fossil_patchers inf 0 hull",
+		"ironward_crew inf 0 hull",
 		"light_tank veh 0 hull,turret",
 		"heavy_tank veh 0 hull,turret",
 		"artillery veh 0 hull,turret",
@@ -55,6 +56,7 @@ const ROSTER: Dictionary[String, PackedStringArray] = {
 		"renew_rifle inf 0 hull",
 		"renew_rocket inf 0 hull",
 		"renew_menders inf 0 hull",
+		"facet_engineers inf 0 hull",
 		"renew_scout veh 0 hull,turret",
 		"renew_tank veh 0 hull,turret",
 		"renew_artillery veh 0 hull,turret",
@@ -372,7 +374,8 @@ func test_no_colour_but_the_sentinel_triad_is_in_the_key_band() -> void:
 					. override_failure_message(path + " " + hex)
 					. is_false()
 				)
-	# Every type has a team zone somewhere in its frames.
+	# Every type has a team zone somewhere in its frames, but the mission captives (P728), who never
+	# carry a team colour (Michael, 2026-11-29).
 	for path: String in ArtGen.model_paths():
 		var model: ArtModel = load(path) as ArtModel
 		if ArtGen.owned(model.art_id):
@@ -381,7 +384,8 @@ func test_no_colour_but_the_sentinel_triad_is_in_the_key_band() -> void:
 		for part: StringName in model.parts():
 			for dir: int in model.directions(part):
 				zone = zone or key_count.has(ArtGen.frame_path(model, part, dir))
-		assert_bool(zone).override_failure_message(path + " has no team zone").is_true()
+		var captive: bool = model.art_id in [&"ironward_crew", &"facet_engineers"]
+		assert_bool(zone).override_failure_message(path + " team zone").is_equal(not captive)
 
 
 ## The faction of a generated file: the folder of a frame, the model of a card.
