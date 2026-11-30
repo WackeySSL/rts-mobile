@@ -367,9 +367,9 @@ func test_a_dropped_slot_that_was_still_integrating_takes_no_more_budget() -> vo
 	_under_both(_a_dropped_slot_that_was_still_integrating_takes_no_more_budget)
 
 
-## A re-integration takes the next request number like a new key, in slot order, whatever order
-## the slots were first requested in: slot 0 was re-keyed after slot 1 here.
-func _invalidate_re_requests_referenced_slots_in_slot_order(impl: int) -> void:
+## A waiting slot keeps its request number and a finished one takes the next, so the queue is not
+## reordered: slot 0 was re-keyed after slot 1 and is still waiting, slot 1 had finished.
+func _invalidate_keeps_the_queue_order(impl: int) -> void:
 	var costs: PackedByteArray = _costs()
 	var cache: RefCounted = _rig(impl, 2)
 	cache.acquire(1, FOOT, 0, 1)
@@ -380,14 +380,14 @@ func _invalidate_re_requests_referenced_slots_in_slot_order(impl: int) -> void:
 	cache.recount(PackedInt32Array([0, 1]), 2)
 	assert_array(cache.requested).is_equal([3, 2])
 	cache.invalidate(1)
-	assert_array(cache.requested).is_equal([4, 5])
-	assert_int(cache.requests).is_equal(5)
+	assert_array(cache.requested).is_equal([3, 4])
+	assert_int(cache.requests).is_equal(4)
 	cache.advance(costs, 5)
 	assert_array(cache.status).is_equal([FlowCache.Status.ACTIVE, FlowCache.Status.WAITING])
 
 
-func test_invalidate_re_requests_referenced_slots_in_slot_order() -> void:
-	_under_both(_invalidate_re_requests_referenced_slots_in_slot_order)
+func test_invalidate_keeps_the_queue_order() -> void:
+	_under_both(_invalidate_keeps_the_queue_order)
 
 
 ## A map with more columns than rows (6 x 4, 24 cells): the cache hands its own cols and rows to
@@ -449,7 +449,7 @@ func _no_array_changes_size_or_identity_after_configure(impl: int) -> void:
 	var before: Array = _arrays(cache)
 	var size_of: Callable = func(array: Variant) -> int: return array.size()
 	var field_sizes: Array = [100, 100, 100, 512, 100, 100]
-	var sizes: Array = [2, 2, 2, 2, 2, 2, 2] + field_sizes + field_sizes
+	var sizes: Array = [2, 2, 2, 2, 2, 2, 2, 2] + field_sizes + field_sizes
 	assert_array(before.map(size_of)).is_equal(sizes)
 	# Costs one class short make a key of the last class unusable; a World has every class.
 	var short_costs: PackedByteArray = _costs().slice(0, last_class * CELLS)

@@ -74,6 +74,7 @@ const HUD_GLYPHS: Array[String] = [
 	"glyph_item",
 	"glyph_star",
 	"glyph_objective",
+	"glyph_no_radar",
 ]
 ## A glyph for each `Placement.Reason` but OK, by the reason's name in lower case, and the two
 ## glyphs of the map that are no reason.

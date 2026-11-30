@@ -42,7 +42,9 @@ func test_a_sheet_has_a_body_a_kritisk_patch_and_a_shadow_and_the_card() -> void
 			["hull", "dmg2", "shadow"]
 		)
 		assert_bool(sheet.has_part(&"dmg1")).is_false()  # No SKADET picture (ADR 0034).
-		assert_bool(sheet.icon.ends_with("item_%s.svg" % id)).is_true()
+		# A pre-rendered building has a PNG card (ADR 0053 section 5).
+		var ext: String = "png" if sheet.png else "svg"
+		assert_bool(sheet.icon.ends_with("item_%s.%s" % [id, ext])).is_true()
 		assert_bool(FileAccess.file_exists(sheet.icon)).is_true()
 
 
@@ -98,6 +100,8 @@ func test_each_of_the_four_pads_shows_in_the_default_view() -> void:
 func test_the_team_share_of_the_default_view_is_8_to_12_percent_at_zoom_1() -> void:
 	for id: StringName in IDS:
 		var sheet: IsoSheetDef = _index.sheet(id)
+		if sheet.png:
+			continue  # Exact SVG key tones; a PNG's share is the coverage gate (ADR 0053, P644b).
 		var picture: Image = Support.default_picture(sheet, VIEW_DIR[FACTION[id]])
 		var share: float = Support.team_share(picture, FACTION[id])
 		assert_float(share).override_failure_message("%s team share %.3f" % [id, share]).is_between(
@@ -120,9 +124,7 @@ func test_the_kritisk_picture_keeps_its_team_colour_in_the_band() -> void:
 func test_the_cast_shadow_is_one_connected_mark() -> void:
 	for id: StringName in IDS:
 		var sheet: IsoSheetDef = _index.sheet(id)
-		var shadow: Image = Support.raster(
-			FileAccess.get_file_as_string(sheet.path(&"shadow", -1)), 1.0
-		)
+		var shadow: Image = Support.frame_image(sheet.path(&"shadow", -1), 1.0)
 		shadow.convert(Image.FORMAT_RGBA8)
 		for y: int in shadow.get_height():
 			for x: int in shadow.get_width():

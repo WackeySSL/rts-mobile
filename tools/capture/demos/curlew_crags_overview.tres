@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="DemoScript" format=3]
+
+[ext_resource type="Script" path="res://tools/capture/DemoScript.gd" id="1_demo"]
+[ext_resource type="Script" path="res://tools/capture/CameraKey.gd" id="2_key"]
+[ext_resource type="Resource" path="res://data/scenarios/skirmish_curlew_crags.tres" id="3_scenario"]
+[ext_resource type="Resource" path="res://data/ai/opponent_fossil.tres" id="4_fossil"]
+[ext_resource type="Resource" path="res://data/ai/opponent_renew.tres" id="5_renew"]
+[ext_resource type="Resource" path="res://data/ai/difficulty/hard.tres" id="6_hard"]
+
+[sub_resource type="Resource" id="Key_start"]
+script = ExtResource("2_key")
+tick = 0
+cell = Vector2i(9, 9)
+zoom = 1.0
+zoom_tall = 0.8
+
+[sub_resource type="Resource" id="Key_facet"]
+script = ExtResource("2_key")
+tick = 2700
+cell = Vector2i(44, 45)
+zoom = 1.0
+zoom_tall = 0.8
+
+[sub_resource type="Resource" id="Key_mid"]
+script = ExtResource("2_key")
+tick = 4800
+cell = Vector2i(28, 28)
+zoom = 0.6
+zoom_tall = 0.5
+
+[resource]
+script = ExtResource("1_demo")
+title = "Curlew Crags overview (the s17 proof match)"
+scenario = ExtResource("3_scenario")
+match_seed = 7
+seats = Array[Resource]([ExtResource("4_fossil"), ExtResource("5_renew")])
+level = ExtResource("6_hard")
+end_tick = 4800
+stills = PackedInt32Array(0, 2700, 4800)
+camera_keys = Array[ExtResource("2_key")]([SubResource("Key_start"), SubResource("Key_facet"), SubResource("Key_mid")])

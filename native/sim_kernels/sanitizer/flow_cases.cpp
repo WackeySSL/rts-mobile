@@ -31,7 +31,7 @@ struct SlotData {
 struct FlowState {
 	int64_t cols = 0, rows = 0, units = 0, rule_budget = 512;
 	int64_t requests = 0;
-	std::vector<int32_t> field, key_goal, key_class, requested, ref_count, status;
+	std::vector<int32_t> field, key_goal, key_class, requested, ref_count, status, again, key_version;
 	std::vector<uint8_t> move_cost;
 	std::vector<SlotData> slots;
 };
@@ -102,7 +102,8 @@ int64_t call(FlowState &state, int64_t budget) {
 	args.ref_count = view(state.ref_count);
 	args.status = view(state.status);
 	args.field = cview(state.field);
-	args.requested = cview(state.requested);
+	args.requested = view(state.requested);
+	args.again = view(state.again);
 	args.key_goal = cview(state.key_goal);
 	args.key_class = cview(state.key_class);
 	args.costs = cview(state.move_cost);
@@ -141,7 +142,7 @@ void drain(FlowState &state, int64_t budget, Tally &tally, const std::string &wh
 	for (const SlotData &slot : state.slots) {
 		cells += static_cast<int64_t>(slot.cost.size());
 	}
-	const int64_t limit = cells / budget + 2 * static_cast<int64_t>(state.slots.size()) + 16;
+	const int64_t limit = 3 * cells / budget + 2 * static_cast<int64_t>(state.slots.size()) + 16;
 	for (int64_t calls = 0; calls < limit; calls++) {
 		const int64_t settled = call(state, budget);
 		count(tally, settled);
@@ -165,11 +166,13 @@ FlowState from_dump(const Dump &dump) {
 	state.key_goal = dump.ints("flow.key_goal");
 	state.key_class = dump.ints("flow.key_class");
 	state.requested = dump.ints("flow.requested");
+	state.again = dump.ints("flow.again");
+	state.key_version = dump.ints("flow.key_version");
 	state.ref_count = dump.ints("flow.ref_count");
 	state.status = dump.ints("flow.status");
 	const int64_t slots = dump.scalar("flow.slots");
 	const int64_t padded = (state.cols + flow::PAD) * (state.rows + flow::PAD);
-	for (const std::vector<int32_t> *column : { &state.key_goal, &state.key_class, &state.requested, &state.ref_count, &state.status }) {
+	for (const std::vector<int32_t> *column : { &state.key_goal, &state.key_class, &state.requested, &state.ref_count, &state.status, &state.again, &state.key_version }) {
 		if (static_cast<int64_t>(column->size()) != slots) {
 			throw std::runtime_error("a column of the flow cache does not have one entry per slot");
 		}
@@ -265,7 +268,7 @@ FlowState make_state(const Map &map, int64_t slots, int64_t units) {
 	state.units = units;
 	state.move_cost = map.cost;
 	state.field.assign(static_cast<size_t>(units), -1);
-	for (std::vector<int32_t> *column : { &state.key_goal, &state.key_class, &state.requested, &state.ref_count, &state.status }) {
+	for (std::vector<int32_t> *column : { &state.key_goal, &state.key_class, &state.requested, &state.ref_count, &state.status, &state.again, &state.key_version }) {
 		column->assign(static_cast<size_t>(slots), 0);
 	}
 	const size_t padded = static_cast<size_t>((map.cols + flow::PAD) * (map.rows + flow::PAD));
@@ -288,6 +291,7 @@ void request(FlowState &state, int64_t slot, int64_t goal, int64_t cls) {
 	state.key_class[at] = static_cast<int32_t>(cls);
 	state.requested[at] = static_cast<int32_t>(++state.requests);
 	state.status[at] = flow::WAITING;
+	state.again[at] = 0;
 	state.slots[at].complete = false;
 	std::fill(state.slots[at].cost.begin(), state.slots[at].cost.end(), static_cast<int32_t>(flow::UNREACHED));
 }
@@ -296,6 +300,7 @@ void request(FlowState &state, int64_t slot, int64_t goal, int64_t cls) {
 void rerequest(FlowState &state, int64_t slot) {
 	state.requested[static_cast<size_t>(slot)] = static_cast<int32_t>(++state.requests);
 	state.status[static_cast<size_t>(slot)] = flow::WAITING;
+	state.again[static_cast<size_t>(slot)] = 0;
 }
 
 std::string label(const char *what, const Map &map, int64_t budget) {
@@ -480,6 +485,71 @@ void reintegration(Tally &tally) {
 	}
 }
 
+// FlowCache.invalidate as GDScript has it, for a slot the units reference: a slot integrating is not restarted but
+// marked `again`, a finished one is requested again, a waiting one keeps its number; one nobody references is freed.
+void invalidate(FlowState &state, int32_t version) {
+	for (size_t slot = 0; slot < state.status.size(); slot++) {
+		if (state.status[slot] == 0 || state.key_version[slot] == version) {
+			continue;
+		}
+		if (state.ref_count[slot] == 0) {
+			state.status[slot] = 0;
+			state.again[slot] = 0;
+			continue;
+		}
+		state.key_version[slot] = version;
+		if (state.status[slot] == flow::ACTIVE) {
+			if (state.slots[slot].pending > 0) {
+				state.again[slot] = 1;
+			} else {
+				rerequest(state, static_cast<int64_t>(slot));
+			}
+		}
+	}
+}
+
+// A stream of map changes over fields that are mid-integration: the invalidation marks them `again` without a restart,
+// each completion requests the slot once more, and the last invalidation's field is served in the end. A slot nobody
+// references is freed with its flag cleared. Calls of small slices keep the integrations in progress at each change.
+void repeated_invalidation(Tally &tally) {
+	const Map map = make_map(40, 40, mixed);
+	for (const int64_t budget : { int64_t(1), int64_t(37), int64_t(300) }) {
+		FlowState state = make_state(map, 4, 4);
+		for (int64_t slot = 0; slot < 4; slot++) {
+			request(state, slot, 100 + slot * 211, slot % map.classes);
+			state.ref_count[static_cast<size_t>(slot)] = slot == 3 ? 0 : 1;
+			state.field[static_cast<size_t>(slot)] = static_cast<int32_t>(slot);
+		}
+		count(tally, call(state, budget));
+		const std::string what = label("repeated invalidation", map, budget);
+		bool marked = false;
+		for (int32_t version = 1; version <= 5; version++) {
+			for (size_t cell = static_cast<size_t>(version); cell < state.move_cost.size(); cell += 17) {
+				state.move_cost[cell] = static_cast<uint8_t>(state.move_cost[cell] == 0 ? 10 : 0);
+			}
+			const std::vector<int32_t> before = state.requested;
+			invalidate(state, version);
+			for (size_t slot = 0; slot < state.status.size(); slot++) {
+				const bool integrating = state.status[slot] == flow::ACTIVE && state.slots[slot].pending > 0;
+				if (integrating && state.again[slot] == 1 && state.requested[slot] != before[slot]) {
+					throw Finding(what + ": an invalidated integration was restarted");
+				}
+				marked = marked || state.again[slot] == 1;
+			}
+			count(tally, call(state, budget));
+		}
+		if (!marked) {
+			throw Finding(what + ": no invalidation caught an integration in progress, the case tests nothing");
+		}
+		drain(state, budget, tally, what);
+		for (size_t slot = 0; slot < state.status.size(); slot++) {
+			if (state.again[slot] != 0) {
+				throw Finding(what + ": slot " + std::to_string(slot) + " still has `again` set after its integration finished");
+			}
+		}
+	}
+}
+
 // A queue whose contents check_world cannot vouch for: heads and links that name no cell, in every spelling of "outside
 // the array" (exactly its size, past it, below -1, both ends of int32), in a field caught mid-integration. ArrayView
 // must turn each into a read of 0 and a skipped write, so the run only finishes and AddressSanitizer stays quiet;
@@ -525,6 +595,7 @@ void crafted(Tally &tally) {
 	recount_columns(tally);
 	budget_extremes(tally);
 	reintegration(tally);
+	repeated_invalidation(tally);
 	corrupted_queue(tally);
 }
 
