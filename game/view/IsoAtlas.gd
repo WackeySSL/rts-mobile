@@ -146,7 +146,7 @@ static func neutral_problem(sheet: IsoSheetDef, path: String) -> String:
 
 ## The atlas of `players` (index = player slot, see `region`) over `sheets`, requesting
 ## `bake_scale`. `reader` (path -> SVG text) replaces the file read; tests craft frames with it.
-## `wall_shade` (the fog's explored alpha) no longer shapes the band (P742): the band holds lit
+## `_wall_shade` (the fog's explored alpha) no longer shapes the band (P742): the band holds lit
 ## pieces only, and the dim state is `state_colour(true, shade)` at draw time. The parameter
 ## stays so that callers are unchanged.
 static func build(
@@ -156,7 +156,7 @@ static func build(
 	keep_image: bool = false,
 	reader: Callable = Callable(),
 	walls: Dictionary[StringName, Image] = {},
-	wall_shade: int = 0,
+	_wall_shade: int = 0,
 	recolour: Callable = Callable()
 ) -> IsoAtlas:
 	var started: int = Time.get_ticks_usec()

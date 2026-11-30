@@ -10,8 +10,8 @@ const SHADE: int = 140
 const OPAQUE: float = 0.95  ## A prop's own texels; its baked shadow is about 0.35.
 const BAND_ROWS_MAX: int = 640  ## The lit-only band (P742; 768 with the dim copies).
 ## Measured on the band's skyline (B9), lit only (P742): the relief and the ten props.
-const BAND_ROWS_TALLEST_FIRST: int = 0
-const BAND_ROWS_KIT_ORDER: int = 0  ## The kit's own order (P688 alone: 560).
+const BAND_ROWS_TALLEST_FIRST: int = 300
+const BAND_ROWS_KIT_ORDER: int = 444  ## The kit's own order (P688 alone: 560).
 const GROUND_ROWS_WITHOUT: int = 204  ## 73 ground pieces: 3 rows of 31 cells of 132 x 68.
 const GROUND_ROWS_WITH: int = 204  ## plus the 20 bridge pieces: 93 cells, the same 3 rows.
 const KIT_BYTES_MAX: int = 5 * 1024 * 1024

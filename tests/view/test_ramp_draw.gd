@@ -22,7 +22,7 @@ const RAMP_CELLS: int = 6 + 6 + 16 + 4 + 48
 const CORNER_SQUARE_CELLS: int = 16
 const BAND_ROWS_MAX: int = 640
 ## The fixture corner pieces are tiny, not R5's 128 x 104 and 128 x 136: the band (lit only, P742,
-## on B9's skyline) already takes ROWS_A rows with the 22 straight ramps and ROWS_B with P689b's
+## on B9's skyline) already takes 300 rows with the 22 straight ramps and 368 with P689b's
 ## props, so the real corner sizes may not fit the 640 cap (the ADR note): P688c's budget has to
 ## settle it. Tiny ones fit the band's free room.
 const FIXTURE_SIZE: Vector2i = Vector2i(16, 16)

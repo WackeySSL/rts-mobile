@@ -232,9 +232,9 @@ func test_the_relief_band_packs_in_at_most_640_rows() -> void:
 	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces)
 	var rows: int = IsoAtlas.band_rows(band)
 	# `wall_band` packs tallest first (P686, ADR 0055 amendment R5) and the band's skyline (B9)
-	# fills the room under the shorter pieces: lit only (P742), N rows.
+	# fills the room under the shorter pieces: lit only (P742), 280 rows.
 	assert_int(rows).is_between(1, BAND_ROWS_MAX)
-	assert_int(rows).is_equal(0)
+	assert_int(rows).is_equal(280)
 
 
 ## The mean colour of the opaque texels inside the diamond of `image` (a ground piece, or a wall
