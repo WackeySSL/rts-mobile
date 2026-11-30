@@ -10,10 +10,11 @@ const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const KIT: String = "res://assets/art/terrain/kit.tres"
 const TERRAIN: String = "res://data/terrain/standard.tres"
 const SHADE: int = 140
-## The relief band tallest first, without and with the props (P689a's kit, P686b's ramps).
-const RELIEF_ROWS: int = 608
-const BAND_ROWS: int = 764
-const PAGE_ROWS: int = 3520  ## CROSS_PAGE_ROWS + BAND_ROWS at scale 1.0.
+## The relief band tallest first, without and with the props (P689a's kit, P686b's ramps), on the
+## band's skyline (B9; its shelves took 608 and 764).
+const RELIEF_ROWS: int = 576
+const BAND_ROWS: int = 716
+const PAGE_ROWS: int = 3472  ## CROSS_PAGE_ROWS + BAND_ROWS at scale 1.0.
 const CROSS_PAGE_ROWS: int = 2756  ## `test_iso_atlas_budget.gd`'s TODAY_CROSS.
 const PAGE_ROWS_MAX: int = 3584
 ## Woods (`^`) and houses (`H`) on low ground and on a plateau (rows 4 to 7, columns 1 to 6).
