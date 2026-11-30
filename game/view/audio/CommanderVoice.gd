@@ -47,6 +47,7 @@ var clock: Callable = Time.get_ticks_msec
 var lines_played: int = 0
 
 var _queue: CommanderQueue
+var _watch: CommanderWatch = CommanderWatch.new()
 var _slots: Dictionary[StringName, int] = {}
 var _serial: int = -1
 var _side: StringName = &""
@@ -128,7 +129,11 @@ func _on_ticked(_tick: int) -> void:
 		_queue.begin(_now())
 		_side = &""
 		_strike_building = strike_aim.building_id if strike_aim != null else 0
-	_read_side(snap)
+	if _watch.read(snap, local_player):
+		for kind: int in _watch.counts.size():
+			if _watch.counts[kind] > 0:
+				offer(CommanderWatch.IDS[kind], _watch.counts[kind])
+	_read_side()
 
 
 ## E1: the local player ordered production; the tab of the type names the event.
@@ -227,19 +232,11 @@ func _play(slot: int, now: int) -> void:
 	line_started.emit(_priority)
 
 
-## The side of the local player's own rows (BuildButton's rule), and its lines.
-func _read_side(snap: MatchSnapshot) -> void:
-	if _side != &"":
+## The side of the local player's own rows (the watch's, BuildButton's rule), and its lines.
+func _read_side() -> void:
+	if _side != &"" or _watch.faction == &"":
 		return
-	for row: int in snap.unit_id.size():
-		if snap.owner[row] != local_player:
-			continue
-		var index: int = snap.type_faction[snap.type_index[row]]
-		if index >= 0 and index < snap.faction_ids.size():
-			_side = snap.faction_ids[index]
-			break
-	if _side == &"":
-		return
+	_side = _watch.faction
 	_lines = settings.set_of(_side)
 
 
