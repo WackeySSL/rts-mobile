@@ -19,3 +19,4 @@ cost = 1200
 build_ticks = 300
 tab = 2
 harvest_capacity = 450
+harvest_kind = 1
