@@ -84,22 +84,48 @@
 <polygon points="47.5,53.8 48.6,52.7 49.7,53.8 48.6,54.9" fill="#000000" fill-opacity="0.45"/>
 <polygon points="30.1,75.7 15.6,75.7 30.1,66.3" fill="#B4C8CF" stroke="#515A5D"/>
 <polygon points="15.6,53 30.1,43.6 30.1,66.3 15.6,75.7" fill="#DCF4FC" stroke="#EAF8FD"/>
+<polygon points="150.5,39.6 126,39.6 126,37.7 150.5,37.7" fill="#414A51" stroke="#1D2124"/>
+<polygon points="126,35.4 150.5,35.4 150.5,37.7 126,37.7" fill="#4F5A63" stroke="#969CA1"/>
+<polygon points="109.7,39.6 83.5,39.6 83.5,37.7 109.7,37.7" fill="#414A51" stroke="#1D2124"/>
+<polygon points="83.5,35.4 109.7,35.4 109.7,37.7 83.5,37.7" fill="#4F5A63" stroke="#969CA1"/>
 <polygon points="171.3,71.1 171.3,81.1 153.2,75.1 153.2,67.9" fill="#9A1F9A" stroke="#9A1F9A"/>
 <polygon points="171.3,38.2 171.3,49.7 153.2,52.5 153.2,44.2" fill="#F07AF0" stroke="#F07AF0"/>
 <polygon points="171.3,49.7 171.3,71.1 153.2,67.9 153.2,52.5" fill="#D234D2" stroke="#F07AF0"/>
-<polygon points="153.2,65.1 153.2,76.8 123.3,76.8 123.3,65.1" fill="#B4C8CF" stroke="#515A5D"/>
-<polygon points="153.2,76.8 153.2,82 123.3,82 123.3,76.8" fill="#88979D" stroke="#515A5D"/>
-<polygon points="153.2,37.3 153.2,40.7 123.3,40.7 123.3,37.3" fill="#DCF4FC" stroke="#EAF8FD"/>
-<polygon points="153.2,40.7 153.2,51.3 123.3,51.3 123.3,40.7" fill="#DCF4FC" stroke="#EAF8FD"/>
-<polygon points="153.2,51.3 153.2,65.1 123.3,65.1 123.3,51.3" fill="#B4C8CF" stroke="#EAF8FD"/>
-<polygon points="116.1,65.1 116.1,76.8 77.1,76.8 77.1,65.1" fill="#B4C8CF" stroke="#515A5D"/>
-<polygon points="116.1,76.8 116.1,82 77.1,82 77.1,76.8" fill="#88979D" stroke="#515A5D"/>
-<polygon points="116.1,37.3 116.1,40.7 77.1,40.7 77.1,37.3" fill="#DCF4FC" stroke="#EAF8FD"/>
-<polygon points="116.1,40.7 116.1,51.3 77.1,51.3 77.1,40.7" fill="#DCF4FC" stroke="#EAF8FD"/>
-<polygon points="116.1,51.3 116.1,65.1 77.1,65.1 77.1,51.3" fill="#B4C8CF" stroke="#EAF8FD"/>
+<polygon points="153.2,65.1 153.2,76.8 123.3,76.8 123.3,65.1" fill="#BFF2DA" stroke="#566D62"/>
+<polygon points="147.9,66.7 149,65.6 150.1,66.7 149,67.8" fill="#000000" fill-opacity="0.45"/>
+<polygon points="126.4,75.2 127.5,74.1 128.6,75.2 127.5,76.3" fill="#000000" fill-opacity="0.45"/>
+<polygon points="153.2,76.8 153.2,82 123.3,82 123.3,76.8" fill="#90B7A5" stroke="#566D62"/>
+<polygon points="153.2,37.3 153.2,40.7 123.3,40.7 123.3,37.3" fill="#E9FFFF" stroke="#F2FFFF"/>
+<polygon points="153.2,40.7 153.2,51.3 123.3,51.3 123.3,40.7" fill="#E9FFFF" stroke="#F2FFFF"/>
+<polygon points="147.9,42.2 149,41.1 150.1,42.2 149,43.3" fill="#000000" fill-opacity="0.45"/>
+<polygon points="126.4,49.8 127.5,48.7 128.6,49.8 127.5,50.9" fill="#000000" fill-opacity="0.45"/>
+<polygon points="153.2,51.3 153.2,65.1 123.3,65.1 123.3,51.3" fill="#BFF2DA" stroke="#F2FFFF"/>
+<polygon points="147.9,53.2 149,52.1 150.1,53.2 149,54.3" fill="#000000" fill-opacity="0.45"/>
+<polygon points="126.4,63.2 127.5,62.1 128.6,63.2 127.5,64.3" fill="#000000" fill-opacity="0.45"/>
+<polygon points="116.1,65.1 116.1,76.8 77.1,76.8 77.1,65.1" fill="#BFF2DA" stroke="#566D62"/>
+<polygon points="109.5,66.7 110.6,65.6 111.7,66.7 110.6,67.8" fill="#000000" fill-opacity="0.45"/>
+<polygon points="81.5,75.2 82.6,74.1 83.7,75.2 82.6,76.3" fill="#000000" fill-opacity="0.45"/>
+<polygon points="116.1,76.8 116.1,82 77.1,82 77.1,76.8" fill="#90B7A5" stroke="#566D62"/>
+<polygon points="116.1,37.3 116.1,40.7 77.1,40.7 77.1,37.3" fill="#E9FFFF" stroke="#F2FFFF"/>
+<polygon points="116.1,40.7 116.1,51.3 77.1,51.3 77.1,40.7" fill="#E9FFFF" stroke="#F2FFFF"/>
+<polygon points="109.5,42.2 110.6,41.1 111.7,42.2 110.6,43.3" fill="#000000" fill-opacity="0.45"/>
+<polygon points="81.5,49.8 82.6,48.7 83.7,49.8 82.6,50.9" fill="#000000" fill-opacity="0.45"/>
+<polygon points="116.1,51.3 116.1,65.1 77.1,65.1 77.1,51.3" fill="#BFF2DA" stroke="#F2FFFF"/>
+<polygon points="109.5,53.2 110.6,52.1 111.7,53.2 110.6,54.3" fill="#000000" fill-opacity="0.45"/>
+<polygon points="81.5,63.2 82.6,62.1 83.7,63.2 82.6,64.3" fill="#000000" fill-opacity="0.45"/>
 <polygon points="69,71.1 69,81.1 50.9,75.1 50.9,67.9" fill="#9A1F9A" stroke="#9A1F9A"/>
 <polygon points="69,38.2 69,49.7 50.9,52.5 50.9,44.2" fill="#F07AF0" stroke="#F07AF0"/>
 <polygon points="69,49.7 69,71.1 50.9,67.9 50.9,52.5" fill="#D234D2" stroke="#F07AF0"/>
+<polygon points="125.6,65.2 125.6,77.2 124.2,77.2 124.2,65.2" fill="#D5DBDC" stroke="#606363"/>
+<polygon points="125.6,77.2 125.6,82.4 124.2,82.4 124.2,77.2" fill="#A1A6A6" stroke="#606363"/>
+<polygon points="125.6,36.8 125.6,40.3 124.2,40.3 124.2,36.8" fill="#FFFFFF" stroke="#FFFFFF"/>
+<polygon points="125.6,40.3 125.6,51.1 124.2,51.1 124.2,40.3" fill="#FFFFFF" stroke="#FFFFFF"/>
+<polygon points="125.6,51.1 125.6,65.2 124.2,65.2 124.2,51.1" fill="#D5DBDC" stroke="#FFFFFF"/>
+<polygon points="115.2,65.2 115.2,77.2 113.8,77.2 113.8,65.2" fill="#D5DBDC" stroke="#606363"/>
+<polygon points="115.2,77.2 115.2,82.4 113.8,82.4 113.8,77.2" fill="#A1A6A6" stroke="#606363"/>
+<polygon points="115.2,36.8 115.2,40.3 113.8,40.3 113.8,36.8" fill="#FFFFFF" stroke="#FFFFFF"/>
+<polygon points="115.2,40.3 115.2,51.1 113.8,51.1 113.8,40.3" fill="#FFFFFF" stroke="#FFFFFF"/>
+<polygon points="115.2,51.1 115.2,65.2 113.8,65.2 113.8,51.1" fill="#D5DBDC" stroke="#FFFFFF"/>
 <polygon points="124.2,63.9 124.2,76.7 115.2,76.7 115.2,63.9" fill="#D234D2" stroke="#9A1F9A"/>
 <polygon points="124.2,76.7 124.2,82.3 115.2,82.3 115.2,76.7" fill="#9A1F9A" stroke="#9A1F9A"/>
 <polygon points="124.2,33.9 124.2,37.5 115.2,37.5 115.2,33.9" fill="#F07AF0" stroke="#F07AF0"/>
@@ -110,15 +136,8 @@
 <polygon points="78,33.9 78,37.5 69,37.5 69,33.9" fill="#F07AF0" stroke="#F07AF0"/>
 <polygon points="78,37.5 78,49 69,49 69,37.5" fill="#F07AF0" stroke="#F07AF0"/>
 <polygon points="78,49 78,63.9 69,63.9 69,49" fill="#D234D2" stroke="#F07AF0"/>
-<polygon points="107.9,44.3 103.4,47.4 103.4,43.5 107.9,40.4" fill="#212326" stroke="#131517"/>
-<polygon points="103.4,47.4 96.1,48.6 96.1,44.7 103.4,43.5" fill="#212326" stroke="#131517"/>
-<polygon points="96.1,48.6 88.9,47.4 88.9,43.5 96.1,44.7" fill="#2B2E32" stroke="#131517"/>
-<polygon points="88.9,47.4 84.4,44.3 84.4,40.4 88.9,43.5" fill="#2B2E32" stroke="#131517"/>
-<polygon points="84.4,36.6 88.9,33.5 96.1,32.3 103.4,33.5 107.9,36.6 107.9,40.4 103.4,43.5 96.1,44.7 88.9,43.5 84.4,40.4" fill="url(#s1)" stroke="#85888B"/>
 <polygon points="155,42.4 115.2,42.4 115.2,40.1 155,40.1" fill="#2B2E32" stroke="#131517"/>
 <polygon points="115.2,36.9 155,36.9 155,40.1 115.2,40.1" fill="#34383D" stroke="#85888B"/>
-<polygon points="135.5,39.6 131,39.6 131,38 135.5,38" fill="#A8F5B0" stroke="#4C6E4F"/>
-<polygon points="131,35.8 135.5,35.8 135.5,38 131,38" fill="#CDFFD7" stroke="#E1FFE7"/>
 <polygon points="31.2,88.3 28.5,95.5 28.5,91 31.2,83.7" fill="#34383D" stroke="#131517"/>
 <polygon points="57,95.5 54.3,88.3 54.3,83.7 57,91" fill="#212326" stroke="#131517"/>
 <polygon points="38.3,83.8 31.2,88.3 28.5,95.5 31.2,102.8 38.3,107.3 47.2,107.3 54.3,102.8 57,95.5 54.3,88.3 47.2,83.8" fill="url(#s0)" stroke="#131517"/>
@@ -131,13 +150,6 @@
 <polygon points="128.8,83.8 121.7,88.3 121.7,83.7 128.8,79.3" fill="#34383D" stroke="#85888B"/>
 <polygon points="144.8,88.3 137.7,83.8 137.7,79.3 144.8,83.7" fill="#2B2E32" stroke="#85888B"/>
 <polygon points="137.7,83.8 128.8,83.8 128.8,79.3 137.7,79.3" fill="#34383D" stroke="#85888B"/>
-<polygon points="105.2,37 105.2,40 101.6,33.1 101.6,31.3" fill="#D5DBDC" stroke="#606363"/>
-<polygon points="105.2,40 101.7,42.3 99.5,34.5 101.6,33.1" fill="#D5DBDC" stroke="#606363"/>
-<polygon points="101.7,42.3 96.1,43.2 96.1,35.1 99.5,34.5" fill="#D5DBDC" stroke="#606363"/>
-<polygon points="96.1,43.2 90.6,42.3 92.8,34.5 96.1,35.1" fill="#D5DBDC" stroke="#606363"/>
-<polygon points="90.6,42.3 87.1,40 90.7,33.1 92.8,34.5" fill="#FFFFFF" stroke="#606363"/>
-<polygon points="87.1,40 87.1,37 90.7,31.3 90.7,33.1" fill="#FFFFFF" stroke="#606363"/>
-<polygon points="90.7,31.3 92.8,29.9 96.1,29.4 99.5,29.9 101.6,31.3 101.6,33.1 99.5,34.5 96.1,35.1 92.8,34.5 90.7,33.1" fill="#FFFFFF" stroke="#FFFFFF"/>
 <polygon points="40.2,91 36.5,94.2 36.5,98.7 40.2,101.8 45.3,101.8 49,98.7 49,94.2 45.3,91" fill="#5C6066" stroke="#292B2E"/>
 <polygon points="40.2,91 36.5,94.2 36.5,93.3 40.2,90.1" fill="#70757C" stroke="#A9ACB1"/>
 <polygon points="49,94.2 45.3,91 45.3,90.1 49,93.3" fill="#5C6066" stroke="#A9ACB1"/>
@@ -146,5 +158,23 @@
 <polygon points="130.7,91 127,94.2 127,93.3 130.7,90.1" fill="#70757C" stroke="#A9ACB1"/>
 <polygon points="139.5,94.2 135.8,91 135.8,90.1 139.5,93.3" fill="#5C6066" stroke="#A9ACB1"/>
 <polygon points="135.8,91 130.7,91 130.7,90.1 135.8,90.1" fill="#70757C" stroke="#A9ACB1"/>
+<polygon points="150.5,51.4 126,51.4 126,49.4 150.5,49.4" fill="#414A51" stroke="#1D2124"/>
+<polygon points="126,47.2 150.5,47.2 150.5,49.4 126,49.4" fill="#4F5A63" stroke="#969CA1"/>
+<polygon points="109.7,51.4 83.5,51.4 83.5,49.4 109.7,49.4" fill="#414A51" stroke="#1D2124"/>
+<polygon points="83.5,47.2 109.7,47.2 109.7,49.4 83.5,49.4" fill="#4F5A63" stroke="#969CA1"/>
+<polygon points="107.9,44.3 103.4,47.4 103.4,43.5 107.9,40.4" fill="#212326" stroke="#131517"/>
+<polygon points="103.4,47.4 96.1,48.6 96.1,44.7 103.4,43.5" fill="#212326" stroke="#131517"/>
+<polygon points="96.1,48.6 88.9,47.4 88.9,43.5 96.1,44.7" fill="#2B2E32" stroke="#131517"/>
+<polygon points="88.9,47.4 84.4,44.3 84.4,40.4 88.9,43.5" fill="#2B2E32" stroke="#131517"/>
+<polygon points="84.4,36.6 88.9,33.5 96.1,32.3 103.4,33.5 107.9,36.6 107.9,40.4 103.4,43.5 96.1,44.7 88.9,43.5 84.4,40.4" fill="url(#s1)" stroke="#85888B"/>
+<polygon points="135.5,39.6 131,39.6 131,38 135.5,38" fill="#A8F5B0" stroke="#4C6E4F"/>
+<polygon points="131,35.8 135.5,35.8 135.5,38 131,38" fill="#CDFFD7" stroke="#E1FFE7"/>
+<polygon points="105.2,37 105.2,40 101.6,33.1 101.6,31.3" fill="#D5DBDC" stroke="#606363"/>
+<polygon points="105.2,40 101.7,42.3 99.5,34.5 101.6,33.1" fill="#D5DBDC" stroke="#606363"/>
+<polygon points="101.7,42.3 96.1,43.2 96.1,35.1 99.5,34.5" fill="#D5DBDC" stroke="#606363"/>
+<polygon points="96.1,43.2 90.6,42.3 92.8,34.5 96.1,35.1" fill="#D5DBDC" stroke="#606363"/>
+<polygon points="90.6,42.3 87.1,40 90.7,33.1 92.8,34.5" fill="#FFFFFF" stroke="#606363"/>
+<polygon points="87.1,40 87.1,37 90.7,31.3 90.7,33.1" fill="#FFFFFF" stroke="#606363"/>
+<polygon points="90.7,31.3 92.8,29.9 96.1,29.4 99.5,29.9 101.6,31.3 101.6,33.1 99.5,34.5 96.1,35.1 92.8,34.5 90.7,33.1" fill="#FFFFFF" stroke="#FFFFFF"/>
 </g>
 </svg>

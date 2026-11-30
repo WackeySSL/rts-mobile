@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # The render tests (ADR 0053 section 9, plan rows P644a and P769): scripts that need a real renderer,
 # run under xvfb-run with the Compatibility renderer (`--rendering-driver opengl3`) on the machine's
-# Mesa. Every tests/render/render_<name>.gd runs, one Godot each, in name order. A script prints
+# Mesa. Every tests/render/render_<name>.gd runs, one Godot each, in name order, with -s; where a
+# render_<name>.tscn exists, that scene runs instead, as the main scene, so the autoloads are up
+# (P741: a test whose classes name an autoload, which -s does not load). A script prints
 # "render_<name>: renderer opengl3" once it knows it draws on a real renderer and ends with
 # "render_<name>: OK <n> cases". A script's n must reach its floor: FLOORS below, else 1 (the team
 # recolour's 9 since P644a). Like the sanitizer harness (ADR 0013 section 10) it runs in CI only;
@@ -22,7 +24,7 @@ GODOT="${GODOT:-godot}"
 XVFB_RUN="${XVFB_RUN:-xvfb-run}"
 TIMEOUT="${RENDER_TEST_TIMEOUT:-300}"
 # The fewest cases a script may report, by its name; a script not listed needs 1.
-declare -A FLOORS=([render_team_recolour]=9)
+declare -A FLOORS=([render_team_recolour]=9 [render_wall_pieces]=4)
 
 for tool in "$GODOT" "$XVFB_RUN" timeout; do
   if ! command -v "$tool" >/dev/null 2>&1; then
@@ -31,9 +33,13 @@ for tool in "$GODOT" "$XVFB_RUN" timeout; do
   fi
 done
 
-mapfile -t scripts < <(find tests/render -maxdepth 1 -type f -name 'render_*.gd' | LC_ALL=C sort)
+# One entry per name: its scene when it has one, else its script.
+mapfile -t scripts < <(
+  find tests/render -maxdepth 1 -type f \( -name 'render_*.gd' -o -name 'render_*.tscn' \) |
+    sed 's/\.\(gd\|tscn\)$//' | LC_ALL=C sort -u
+)
 if [ "${#scripts[@]}" -eq 0 ]; then
-  echo "run-render-tests: no tests/render/render_*.gd" >&2
+  echo "run-render-tests: no tests/render/render_*.gd or render_*.tscn" >&2
   exit 4
 fi
 
@@ -44,12 +50,16 @@ bash scripts/seed-extension-list.sh >/dev/null
 log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 total=0
-for path in "${scripts[@]}"; do
-  name="$(basename "$path" .gd)"
+for stem in "${scripts[@]}"; do
+  name="$(basename "$stem")"
   floor="${FLOORS[$name]:-1}"
+  target=(-s "res://${stem}.gd")
+  if [ -f "${stem}.tscn" ]; then
+    target=("res://${stem}.tscn")
+  fi
   status=0
   timeout "$TIMEOUT" "$XVFB_RUN" -a "$GODOT" --path . --rendering-driver opengl3 \
-    --rendering-method gl_compatibility -s "res://$path" >"$log" 2>&1 || status=$?
+    --rendering-method gl_compatibility "${target[@]}" >"$log" 2>&1 || status=$?
   grep -a "^${name}:" "$log" || true
   if [ "$status" -eq 124 ]; then
     echo "run-render-tests: $name timed out after ${TIMEOUT}s" >&2

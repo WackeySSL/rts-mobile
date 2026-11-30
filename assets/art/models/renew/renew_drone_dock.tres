@@ -80,6 +80,8 @@ anim_ms = 160
 emitters = PackedStringArray(
 "damage -0.2 -0.25 0.3",
 "dmg_gas 0.1 0.0 0.2",
-"dmg_spark 0.5 0.64 0.2"
+"dmg_spark 0.5 0.64 0.2",
+"burn2 0.1 -0.1 0.11 group=k2",
+"burn2 -0.1 -0.1 0.16 group=k2"
 )
 anim_kritisk = &"hide"

@@ -212,7 +212,7 @@ func _default_of(code: String, uniform_name: String) -> Vector3:
 func test_the_pass_does_not_run_under_the_dummy_renderer() -> void:
 	# gdUnit4 runs headless: the display server is the dummy, so the strip stays in the sentinel.
 	assert_bool(TeamRecolourPass.available()).is_false()
-	var node: TeamRecolourPass = auto_free(TeamRecolourPass.new())
+	var node: TeamRecolourPass = TeamRecolourPass.new()
 	var strip: Image = RecolourStats.load_fixture("src_hull.png")
 	var out: Image = node.recolour(strip, SIGNAL)
 	assert_bool(node.used_gpu).is_false()

@@ -24,6 +24,10 @@ extends Node2D
 ## `neutral_base` the base of one of its parts for an owner, resolved once per bake. The select
 ## sheet of the selection mark's ticks (`IsoAtlas.MARK_SHEET`, UF2) is a second neutral sheet,
 ## baked after it the same way: `mark_sheet` is it, and `neutral_base` answers for its parts too.
+## Pre-rendered frames (ADR 0053 section 4, P644a2) are recoloured to each player's triad mid by
+## the node's `TeamRecolourPass` (a RefCounted, not a child), synchronously inside `bake`: the
+## readback is done before the frame that called `sync` is drawn, so no frame shows the sentinel.
+## Under the dummy renderer they stay in the sentinel.
 
 const Z_SORT: int = 10  ## Unit rigs and buildings.
 const Z_SHADOW: int = 2  ## A rig's Shadow, under the rings (3) and the fog (4).
@@ -56,6 +60,9 @@ const TRIADS: Array[Array] = [
 @export var bake_scale: float = 1.0
 
 var atlas: IsoAtlas = IsoAtlas.new()  ## Empty until the first `bake`.
+## The team recolour of PNG frames: owned, not a child (it draws on the server, and the y-sort's
+## children stay the sprites), freed with the node.
+var recolour_pass: TeamRecolourPass = TeamRecolourPass.new()
 ## Where the neutral sheet is read from; a test points it at a crafted sheet.
 var neutral_path: String = IsoAtlas.NEUTRAL_SHEET
 ## Where the select sheet is read from; a test points it elsewhere.
@@ -192,12 +199,19 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 				push_error("WorldSort: a type has the neutral sheet's art id %s" % neutral.art_id)
 		if mark != null:
 			baked.append(mark)
-		atlas = IsoAtlas.build(baked, arts, bake_scale, false, Callable(), walls, wall_shade)
+		atlas = IsoAtlas.build(
+			baked, arts, bake_scale, false, Callable(), walls, wall_shade, _recolour_player
+		)
 		_neutral_bases.clear()
 		_neutral = _resolve_neutral(neutral)
 		_mark = _resolve_neutral(mark)
 		print(atlas.report())  # `atlas_bake_ms` for the log of CI and the web preview's console.
 	return atlas
+
+
+## `strip` (player `player`'s keyed PNG frames, `IsoAtlas`) in the player's triad mid.
+func _recolour_player(strip: Image, player: int) -> Image:
+	return recolour_pass.recolour(strip, Color(_arts[player].triad[1]))
 
 
 static func _look_of(scenario: ScenarioDef) -> StringName:

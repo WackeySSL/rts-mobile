@@ -3,8 +3,9 @@ extends GdUnitTestSuite
 ## Every file has a row in assets/CREDITS.md with a source and an allowed licence (CC0 1.0, CC BY
 ## 3.0 or 4.0, or "This repository (tools/sfxgen)" or "(tools/musgen)" with "All rights reserved
 ## (AppCode ApS)"; under assets/audio/voice/, and only there, the ElevenLabs marking of ADR 0057
-## section 5); sound effects and voice lines are mono 16-bit WAV at 22,050 or 44,100 Hz that never
-## reach full scale, music is Ogg Vorbis; all audio together stays inside the 12 MB budget; no
+## section 5; an ElevenLabs Music file marked AI-made under ADR 0058 §9, whose row carries the
+## release gate); sound effects and voice lines are mono 16-bit WAV at 22,050 or 44,100 Hz that
+## never reach full scale, music is Ogg Vorbis; all audio together stays inside the 12 MB budget; no
 ## stream a cue names is missing and no file is left unused. The scan proves a row exists and is
 ## allowed; it cannot prove it true.
 
@@ -12,6 +13,14 @@ const AUDIO: String = "res://assets/audio"
 const CREDITS: String = "res://assets/CREDITS.md"
 const CUES: String = "res://data/audio_cues.tres"
 const BUDGET_BYTES: int = 12 * 1024 * 1024
+## ADR 0058 §9: the marking of an ElevenLabs Music file and the release-gate text its row carries.
+const ELEVEN_MUSIC_MARK: String = (
+	"AI-made with ElevenLabs Music (paid plan, commercial licence),"
+	+ " no copyright claimed by AppCode ApS"
+)
+const RELEASE_GATE: String = (
+	"not for public or commercial distribution" + " until the release gate in ADR 0058 §8 is met"
+)
 const RATES: Array[int] = [22050, 44100]
 ## Files Godot or the repository keeps beside the audio that are not audio.
 ## ADR 0057 section 5: the unit voice lines, their source cell and their exact licence cell.
@@ -47,6 +56,15 @@ func test_every_row_has_an_allowed_licence_and_a_source() -> void:
 			)
 			assert_str(licence).override_failure_message("voice licence: " + file).is_equal(
 				VOICE_MARK
+			)
+		elif licence == ELEVEN_MUSIC_MARK:
+			assert_str(source).override_failure_message("source: " + file).starts_with(
+				"ElevenLabs Music, generated "
+			)
+			(
+				assert_bool(row[4].contains(RELEASE_GATE))
+				. override_failure_message("the release gate is missing: " + file)
+				. is_true()
 			)
 		elif _is_generated(source):
 			(
@@ -114,7 +132,14 @@ func test_sfx_wav_files_are_mono_16_bit_at_an_allowed_rate_below_full_scale() ->
 ## voice files (ADR 0057 section 1: no AI audio for anything else).
 func test_the_voice_marking_is_only_on_voice_rows() -> void:
 	for row: PackedStringArray in _credit_rows():
-		if row[3].contains("ElevenLabs") or row[2].contains("ElevenLabs"):
+		if row[3].strip_edges() == ELEVEN_MUSIC_MARK:
+			# ADR 0058 section 9: ElevenLabs Music rows name one file under assets/audio/music/.
+			(
+				assert_str(row[0].split("`", false)[0])
+				. override_failure_message("ElevenLabs Music row outside music: " + row[0])
+				. starts_with(AUDIO.trim_prefix("res://") + "/music/")
+			)
+		elif row[3].contains("ElevenLabs") or row[2].contains("ElevenLabs"):
 			var paths: PackedStringArray = row[0].split("`", false)
 			for part: String in paths:
 				if part.strip_edges() != "":
