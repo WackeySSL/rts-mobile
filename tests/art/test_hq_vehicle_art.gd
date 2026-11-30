@@ -1,20 +1,29 @@
 extends GdUnitTestSuite
-## The HQ vehicles' art (plan rows P857 and P858, ADR 0063 section 9, STYLE.md "The HQ vehicles"):
-## Ironward's Spudder (`fossil_hq_vehicle`; Facet's Hubcar joins in P858). Each is a vehicle model
-## at detail 2 with a hull in 16 directions, a cast shadow and an item card, no turret and no
-## lift. It pins the sheet's parts, the size class (the longest ground vehicle, within a tile and
-## a tenth wide), the team share at zoom 1 in the key band (30 to 65 % of the default view, 25 to
-## 75 % in every direction, ADR 0050 amendment A3), a shadow that is one connected mark, the
-## silhouette at 32 px in greyscale against its own faction's ground vehicles, the Bunk Wagon and
-## the Shot Truck (whose drill mast also lies on its bed), and the words that keep it off C&C's MCV
-## look. That the bytes equal a fresh run is test_artgen.gd. The display name is P859's (data).
+## The HQ vehicles' art (ADR 0063 section 9, plan 2026-11-30-hq-vehicle, STYLE.md "The HQ
+## vehicles"): Facet's **Hubcar** (`renew_hq_vehicle`, P858) and Ironward's **Spudder**
+## (`fossil_hq_vehicle`, P857). Each is a detail-2 vehicle model with a hull in 16 directions, a
+## cast shadow and an item card, no turret, no damage picture (a unit shows none) and no lift. It
+## pins the sheet's parts, the running gear and the emitters, the team share at zoom 1 (30 to 65 %
+## in the default view and 25 to 75 % in every direction, the key band, ADR 0050 A3), a shadow that
+## is one connected mark, and the silhouette at 32 px in greyscale against its own side's ground
+## vehicles and carrier (the ADR names the risk of mixing the Hubcar up with the Linecar at a
+## glance). That the bytes equal a fresh run is test_artgen.gd. The display name and the roster are
+## P859's. The Spudder also pins its size class (the longest ground vehicle, within a tile and a
+## tenth wide) and the words that keep its silhouette line off C&C's MCV look (P857).
 
 const MODEL: String = "res://assets/art/models/%s/%s.tres"
 const Support: GDScript = preload("res://tests/art/building_picture_support.gd")
-const IDS: Array[StringName] = [&"fossil_hq_vehicle"]
-const NAMES: Dictionary[StringName, String] = {&"fossil_hq_vehicle": "Spudder"}
-## The ground vehicles each HQ vehicle must read apart from.
+const IDS: Array[StringName] = [&"renew_hq_vehicle", &"fossil_hq_vehicle"]
+const NAMES: Dictionary[StringName, String] = {
+	&"renew_hq_vehicle": "Hubcar", &"fossil_hq_vehicle": "Spudder"
+}
+const MARKS: Dictionary[StringName, StringName] = {
+	&"renew_hq_vehicle": &"wheels", &"fossil_hq_vehicle": &"tracks"
+}
+## The vehicles each HQ vehicle must read apart from: its side's ground vehicles and carrier.
 const OTHERS: Dictionary[StringName, Array] = {
+	&"renew_hq_vehicle":
+	[&"renew_scout", &"renew_tank", &"renew_artillery", &"renew_tanker", &"renew_linecar"],
 	&"fossil_hq_vehicle":
 	[
 		&"light_tank",
@@ -25,15 +34,17 @@ const OTHERS: Dictionary[StringName, Array] = {
 		&"fossil_shot_truck",
 	],
 }
-const MAX_OVERLAP: float = 0.85
-## Tiles: the whole picture's length (longer than the Tanker's 1.5 to 1.9 class reaches into, a
-## crawler rig), its width (no wider than a vehicle's class) and its height over the ground.
-const LENGTH: Vector2 = Vector2(1.6, 2.0)
-const WIDTH: Vector2 = Vector2(0.5, 1.1)
-const HEIGHT: Vector2 = Vector2(0.4, 0.95)
-## Words of the MCV look the silhouette line never uses as a part of the vehicle (ADR 0063 section
-## 9): a truck cab, a crane, a jib, a hook, a boom and a lid.
+const SHARE: Vector2 = Vector2(0.30, 0.65)  ## The default view, detail 2 (A3).
+const SHARE_WIDE: Vector2 = Vector2(0.25, 0.75)  ## Every direction.
+## The Spudder's size in tiles: the whole picture's length (longer than the Tanker's 1.5 to 1.9
+## class reaches into, a crawler rig), its width (no wider than a vehicle's class) and its height.
+const SPUDDER_LENGTH: Vector2 = Vector2(1.6, 2.0)
+const SPUDDER_WIDTH: Vector2 = Vector2(0.5, 1.1)
+const SPUDDER_HEIGHT: Vector2 = Vector2(0.4, 0.95)
+## Words of the MCV look the Spudder's silhouette line never uses as a part of the vehicle (ADR 0063
+## section 9): a truck cab, a crane, a jib, a hook, a boom, a lid and the yellow livery.
 const NOT_MCV: Array[String] = ["truck", "crane", "jib", "hook", "boom", "lid", "yellow"]
+const MAX_OVERLAP: float = 0.85
 
 var _index: IsoIndex = null
 
@@ -47,26 +58,29 @@ func test_a_sheet_is_a_hull_in_16_directions_and_a_shadow_with_a_card() -> void:
 		var model: ArtModel = _model(id)
 		assert_array(Array(model.problems())).override_failure_message(String(id)).is_empty()
 		assert_str(String(model.category)).is_equal("veh")
-		assert_int(model.footprint).is_equal(0)
 		assert_int(model.detail).is_equal(2)
+		assert_int(model.footprint).is_equal(0)
 		assert_bool(model.flies()).is_false()
-		assert_bool(model.mission_only).is_false()
+		assert_bool(model.silhouette.contains("\n")).is_false()
 		assert_str(model.silhouette).starts_with(NAMES[id] + ":")
-		assert_array(Array(model.parts())).is_equal([&"hull"])
 		var sheet: IsoSheetDef = _index.sheet(id)
-		assert_object(sheet).override_failure_message(String(id)).is_not_null()
-		assert_array(Array(sheet.parts)).is_equal(["hull", "shadow"])
-		assert_array(Array(sheet.counts)).is_equal([16, 16])
-		(
-			assert_bool(FileAccess.file_exists(sheet.icon))
-			. override_failure_message(sheet.icon)
-			. is_true()
+		assert_array(Array(sheet.parts)).override_failure_message(String(id)).is_equal(
+			["hull", "shadow"]
 		)
+		assert_array(sheet.directions(&"hull")).is_equal(range(16))
+		assert_array(sheet.directions(&"shadow")).is_equal(range(16))
+		for part: StringName in [&"turret", &"head", &"anim", &"dmg1", &"dmg2", &"walk", &"idle"]:
+			assert_bool(sheet.has_part(part)).override_failure_message(String(part)).is_false()
+		assert_bool(sheet.icon.ends_with("item_%s.svg" % id)).is_true()
+		assert_bool(FileAccess.file_exists(sheet.icon)).is_true()
+		for dir: int in 16:
+			assert_bool(FileAccess.file_exists(sheet.path(&"hull", dir))).is_true()
+			assert_bool(FileAccess.file_exists(sheet.path(&"shadow", dir))).is_true()
 
 
 func test_the_running_gear_and_the_emitters_agree() -> void:
-	assert_str(String(_model(&"fossil_hq_vehicle").marks)).is_equal("tracks")
 	for id: StringName in IDS:
+		assert_str(String(_model(id).marks)).is_equal(String(MARKS[id]))
 		var kinds: Array[StringName] = []
 		for emitter: Array in _model(id).emitter_list():
 			kinds.append(emitter[0])
@@ -75,53 +89,22 @@ func test_the_running_gear_and_the_emitters_agree() -> void:
 		)
 
 
-func test_it_stands_in_its_size_class() -> void:
-	for id: StringName in IDS:
-		var box: AABB = _extent(_model(id).shadow_prims())
-		assert_float(box.size.x).override_failure_message("%s long" % id).is_between(
-			LENGTH.x, LENGTH.y
-		)
-		assert_float(box.size.y).override_failure_message("%s wide" % id).is_between(
-			WIDTH.x, WIDTH.y
-		)
-		assert_float(box.size.z).override_failure_message("%s tall" % id).is_between(
-			HEIGHT.x, HEIGHT.y
-		)
-		var tanker: AABB = _extent(_model(&"harvester").shadow_prims())
-		assert_float(box.size.x).is_greater(tanker.size.x)
-
-
-func test_the_silhouette_line_keeps_off_the_mcv_look() -> void:
-	for id: StringName in IDS:
-		var line: String = _model(id).silhouette.to_lower()
-		for word: String in NOT_MCV:
-			(
-				assert_bool(line.contains(word))
-				. override_failure_message("%s names %s" % [id, word])
-				. is_false()
-			)
-		assert_bool(line.contains("no cab")).override_failure_message(String(id)).is_true()
-
-
 func test_the_team_share_of_the_default_view_is_in_its_band_at_zoom_1() -> void:
 	for id: StringName in IDS:
 		var share: float = _share(id, _model(id).default_dir())
-		print("P857 %s team share, default view: %.3f" % [id, share])
 		assert_float(share).override_failure_message("%s team share %.3f" % [id, share]).is_between(
-			Support.TEAM_BAND.x, Support.TEAM_BAND.y
+			SHARE.x, SHARE.y
 		)
 
 
 func test_the_team_share_holds_in_every_direction_at_zoom_1() -> void:
-	var wide: Vector2 = Support.model_band(_model(IDS[0]), true, Vector2.ZERO)
 	for id: StringName in IDS:
 		for dir: int in 16:
 			var share: float = _share(id, dir)
-			print("P857 %s team share d%02d: %.3f" % [id, dir, share])
 			(
 				assert_float(share)
 				. override_failure_message("%s d%02d: %.3f" % [id, dir, share])
-				. is_between(wide.x, wide.y)
+				. is_between(SHARE_WIDE.x, SHARE_WIDE.y)
 			)
 
 
@@ -144,23 +127,42 @@ func test_the_cast_shadow_is_one_connected_mark_in_every_direction() -> void:
 			)
 
 
-func test_each_hq_vehicle_reads_apart_from_the_ground_vehicles_at_32_px_in_greyscale() -> void:
+func test_each_reads_apart_from_its_sides_vehicles_at_32_px_in_greyscale() -> void:
 	for id: StringName in IDS:
-		var mask: Image = Support.mask_32(_picture(id, _model(id).default_dir()))
-		for other: StringName in OTHERS[id]:
-			var rival: Image = Support.mask_32(_picture(other, _model(other).default_dir()))
-			var overlap: float = Support.overlap(mask, rival)
-			print("P857 %s against %s: %.2f" % [id, other, overlap])
-			(
-				assert_float(overlap)
-				. override_failure_message("%s against %s: %.2f" % [id, other, overlap])
-				. is_less(MAX_OVERLAP)
-			)
+		for dir: int in [_model(id).default_dir(), 6]:
+			var mask: Image = Support.mask_32(_picture(id, dir))
+			for other: StringName in OTHERS[id]:
+				var rival: Image = Support.mask_32(_picture(other, dir))
+				var overlap: float = Support.overlap(mask, rival)
+				(
+					assert_float(overlap)
+					. override_failure_message(
+						"%s d%02d against %s: %.2f" % [id, dir, other, overlap]
+					)
+					. is_less(MAX_OVERLAP)
+				)
 
 
-func _model(id: StringName) -> ArtModel:
-	var faction: String = "renew" if String(id).begins_with("renew") else "fossil"
-	return load(MODEL % [faction, id]) as ArtModel
+func test_the_spudder_stands_in_its_size_class() -> void:
+	var box: AABB = _extent(_model(&"fossil_hq_vehicle").shadow_prims())
+	assert_float(box.size.x).override_failure_message("long").is_between(
+		SPUDDER_LENGTH.x, SPUDDER_LENGTH.y
+	)
+	assert_float(box.size.y).override_failure_message("wide").is_between(
+		SPUDDER_WIDTH.x, SPUDDER_WIDTH.y
+	)
+	assert_float(box.size.z).override_failure_message("tall").is_between(
+		SPUDDER_HEIGHT.x, SPUDDER_HEIGHT.y
+	)
+	var tanker: AABB = _extent(_model(&"harvester").shadow_prims())
+	assert_float(box.size.x).is_greater(tanker.size.x)
+
+
+func test_the_spudders_silhouette_line_keeps_off_the_mcv_look() -> void:
+	var line: String = _model(&"fossil_hq_vehicle").silhouette.to_lower()
+	for word: String in NOT_MCV:
+		assert_bool(line.contains(word)).override_failure_message(word).is_false()
+	assert_bool(line.contains("no cab")).is_true()
 
 
 func _extent(prims: Array[ArtPrim]) -> AABB:
@@ -168,6 +170,11 @@ func _extent(prims: Array[ArtPrim]) -> AABB:
 	for prim: ArtPrim in prims:
 		box = box.merge(prim.aabb())
 	return box
+
+
+func _model(id: StringName) -> ArtModel:
+	var faction: String = "renew" if String(id).begins_with("renew") else "fossil"
+	return load(MODEL % [faction, id]) as ArtModel
 
 
 func _picture(id: StringName, dir: int) -> Image:

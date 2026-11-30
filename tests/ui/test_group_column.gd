@@ -8,6 +8,7 @@ const TouchEvents: GDScript = preload("res://tests/support/touch_events.gd")
 const HudThemes: GDScript = preload("res://tests/support/hud_theme.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
+const AtlasCache: GDScript = preload("res://tests/ui/support/atlas_cache.gd")
 
 var _window_size_before: Vector2i
 var _now_ms: int = 0
@@ -19,10 +20,12 @@ var _buzzes: Array[int] = []
 
 func before() -> void:
 	_window_size_before = get_window().size
+	AtlasCache.begin()
 
 
 func after() -> void:
 	get_window().size = _window_size_before
+	AtlasCache.end(self, 1)
 
 
 ## The override is static state: leaving one behind changes every later suite.

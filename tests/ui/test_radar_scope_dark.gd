@@ -1,7 +1,10 @@
 extends GdUnitTestSuite
-## The dark radar scope (plan P575, ADR 0047 section 8), in the main scene at the six sizes of
-## ScreenSizes.ALL, upright and sideways, driven by crafted `radar_dark` and `radar_dark_until`
-## entries of the published snapshot: the dark face shows and hides with the flag; the ring's share
+## The dark radar scope (plan P575, ADR 0047 section 8; P842, ADR 0062 section 3), in the main scene
+## at the six sizes of ScreenSizes.ALL, upright and sideways, driven by crafted `radar_state` and
+## `radar_dark_until` entries of the published snapshot: the dark face shows and hides with the
+## state, its sign says the reason (a grey mast for NONE, the red low-power sign for LOW_POWER, the
+## amber offline sign for BLACKOUT) and the ring drains only while `radar_dark_until` is above the
+## tick, whatever the sign, and the scope's rect never moves; the ring's share
 ## comes from the ticks; a tap nudges the scope and changes no state; an open full map folds and a
 ## hold on it that is sending units is cancelled; no label holds a status word; the scope's draw
 ## count at rest is as in the lit state; the crop returns on the next paint after the dark time.
@@ -53,7 +56,7 @@ func after_test() -> void:
 	get_window().size = _window_size_before
 
 
-func test_the_dark_face_shows_and_hides_with_the_snapshot_flag() -> void:
+func test_the_dark_face_shows_and_hides_with_the_snapshot_state() -> void:
 	for size: Vector2i in ScreenSizes.ALL:
 		await _open(size)
 		var why: String = str(size)
@@ -69,10 +72,69 @@ func test_the_dark_face_shows_and_hides_with_the_snapshot_flag() -> void:
 		assert_bool(_scope.is_dark()).override_failure_message(why).is_false()
 		assert_int(_scope.draw_count()).override_failure_message(why).is_greater(draws)
 		assert_array(_scope.crop_pieces()).override_failure_message(why).is_not_empty()
-		# Another player's flag changes nothing here.
-		_runner.snapshot.radar_dark[2] = 1
+		# Another player's state changes nothing here.
+		_runner.snapshot.radar_state[2] = Radar.State.NONE
 		await _settle()
 		assert_bool(_scope.is_dark()).override_failure_message(why).is_false()
+
+
+func test_each_reason_shows_its_sign_the_ring_runs_only_in_a_blackout_and_nothing_moves() -> void:
+	var cases: Array = [
+		[Radar.State.NONE, 0, RadarScope.GLYPH_NONE, &"text_dim"],
+		[Radar.State.LOW_POWER, 0, RadarScope.GLYPH_LOW, &"danger"],
+		[Radar.State.BLACKOUT, SPAN, RadarScope.GLYPH, &"warning"],
+		[Radar.State.LOW_POWER, SPAN, RadarScope.GLYPH_LOW, &"danger"],  # Low and blacked out.
+	]
+	for size: Vector2i in ScreenSizes.ALL:
+		await _open(size)
+		var lit: Rect2 = _scope.get_rect()  # Where `place` put it: every dark face keeps it.
+		for case: Array in cases:
+			var why: String = "%s %s" % [size, case]
+			_go_dark(case[1], case[0])
+			await _settle()
+			assert_bool(_scope.is_dark()).override_failure_message(why).is_true()
+			assert_int(_scope.face_state()).override_failure_message(why).is_equal(case[0])
+			(
+				assert_object(RadarScope.sign_of(_scope.face_state()))
+				. override_failure_message(why)
+				. is_same(case[2])
+			)
+			(
+				assert_str(String(RadarScope.sign_colour_of(_scope.face_state())))
+				. override_failure_message(why)
+				. is_equal(String(case[3]))
+			)
+			var ring: float = _scope.drain_fraction()
+			if case[1] > 0:
+				assert_float(ring).override_failure_message(why).is_equal(1.0)
+			else:
+				assert_float(ring).override_failure_message(why).is_equal(0.0)
+			assert_object(_scope.get_rect()).override_failure_message(why).is_equal(lit)
+			_light()
+			await _settle()
+		# A sign that changes while dark redraws the face.
+		_go_dark(0, Radar.State.NONE)
+		await _settle()
+		var draws: int = _scope.draw_count()
+		_go_dark(0, Radar.State.LOW_POWER)
+		await _settle()
+		assert_int(_scope.draw_count()).is_greater(draws)
+		assert_int(_scope.face_state()).is_equal(Radar.State.LOW_POWER)
+
+
+func test_frames_that_switch_the_sign_make_no_object() -> void:
+	await _open(ScreenSizes.LANDSCAPE[0])
+	var reasons: Array[int] = [
+		Radar.State.NONE, Radar.State.LOW_POWER, Radar.State.BLACKOUT, Radar.State.ON
+	]
+	for warm: int in 8:
+		_go_dark(SPAN, reasons[warm % reasons.size()])
+		await _settle()
+	var before: int = int(Performance.get_monitor(Performance.OBJECT_COUNT))
+	for turn: int in 40:
+		_go_dark(SPAN, reasons[turn % reasons.size()])
+		await _settle()
+	assert_int(int(Performance.get_monitor(Performance.OBJECT_COUNT))).is_equal(before)
 
 
 func test_the_ring_fraction_comes_from_the_ticks() -> void:
@@ -220,15 +282,16 @@ func test_the_picture_keeps_painting_while_dark_and_the_crop_returns() -> void:
 	assert_array(_scope.crop_pieces()).is_not_empty()
 
 
-## The local player's entries of the published snapshot, ending `ticks` after its tick.
-func _go_dark(ticks: int) -> void:
+## The local player's entries of the published snapshot: off for `why` (a blackout by default),
+## the dark time ending `ticks` after its tick (0: none).
+func _go_dark(ticks: int, why: int = Radar.State.BLACKOUT) -> void:
 	var snap: MatchSnapshot = _runner.snapshot
-	snap.radar_dark = PackedInt32Array([0, 1, 0])
-	snap.radar_dark_until = PackedInt32Array([0, snap.tick + ticks, 0])
+	snap.radar_state = PackedInt32Array([0, why, 0])
+	snap.radar_dark_until = PackedInt32Array([0, snap.tick + ticks if ticks > 0 else 0, 0])
 
 
 func _light() -> void:
-	_runner.snapshot.radar_dark = PackedInt32Array([0, 0, 0])
+	_runner.snapshot.radar_state = PackedInt32Array([0, 0, 0])
 	_runner.snapshot.radar_dark_until = PackedInt32Array([0, 0, 0])
 
 

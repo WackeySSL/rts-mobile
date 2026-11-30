@@ -54,14 +54,21 @@ static func widest_refund(snap: MatchSnapshot) -> int:
 
 
 ## Whether the building in `row` is the player's last production building: the only complete own
-## building whose type produces a tab. Selling it loses the match (`Outcome`), so the command bar
-## asks first.
+## building whose type produces a tab, while the player owns no living HQ vehicle either (ADR 0063
+## section 7, P856: a row of a type that deploys keeps its player in). Selling it loses the match
+## (`Outcome`), so the command bar asks first.
 static func is_last_producer(snap: MatchSnapshot, row: int, player: int) -> bool:
 	if OrderRules.produced_tab(snap, snap.type_index[row]) < 0:
 		return false
+	var deploys: PackedInt32Array = snap.type_deploys_to
 	for other: int in snap.unit_id.size():
 		if other == row or snap.owner[other] != player or snap.build_left[other] != 0:
 			continue
-		if snap.hp[other] > 0 and OrderRules.produced_tab(snap, snap.type_index[other]) >= 0:
+		if snap.hp[other] <= 0:
+			continue
+		var type: int = snap.type_index[other]
+		if OrderRules.produced_tab(snap, type) >= 0:
+			return false
+		if type < deploys.size() and deploys[type] >= 0:
 			return false
 	return true

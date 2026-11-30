@@ -33,6 +33,7 @@ const OPTED_IN: Dictionary[String, int] = {
 	"fossil_fighter": 2,
 	"fossil_bomber": 2,
 	"renew_linecar": 2,
+	"renew_hq_vehicle": 2,
 	"renew_seeder": 2,
 	"renew_fighter": 2,
 	"renew_bomber": 2,
@@ -197,8 +198,8 @@ func test_every_frame_of_an_opted_in_unit_holds_the_unit_budget() -> void:
 	# hull and shadow of the six squads, 8 directions each (P640, P641); hull and shadow of the two
 	# support units and the two aircraft, 16 directions each (P642); the same four of Facet (P643);
 	# hull and shadow of the two mission captives, 8 directions each (P728); hull and shadow of the
-	# Spudder, 16 directions each (P857).
-	assert_int(seen).is_equal(22 * 16 + 8 * 2 * 8 + 8 * 2 * 16 + 2 * 16)
+	# Hubcar and the Spudder, 16 directions each (P858, P857).
+	assert_int(seen).is_equal(22 * 16 + 8 * 2 * 8 + 8 * 2 * 16 + 2 * 2 * 16)
 
 
 func _opted_in(path: String) -> bool:
