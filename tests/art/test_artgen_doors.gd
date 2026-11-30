@@ -32,6 +32,18 @@ func test_a_door_pose_is_a_buildings_and_goes_with_door_primitives() -> void:
 	assert_str("\n".join(east.problems())).contains("door_e primitives and a door_e pose")
 
 
+func test_a_door_lies_on_the_y_wall_and_a_door_e_on_the_x_wall() -> void:
+	var back: ArtModel = _model(&"bld", ["box door interior 0 -0.5 0 0.4 0.02 0.3"])
+	back.poses = PackedStringArray(["door 2"])
+	assert_str("\n".join(back.problems())).contains("a door lies on the +y wall")
+	var west: ArtModel = _model(&"bld", ["box door_e interior -0.5 0 0 0.02 0.4 0.3"])
+	west.poses = PackedStringArray(["door_e 2"])
+	assert_str("\n".join(west.problems())).contains("a door_e lies on the +x wall")
+	var east: ArtModel = _model(&"bld", ["box door_e interior 0.5 0 0 0.02 0.4 0.3"])
+	east.poses = PackedStringArray(["door_e 2"])
+	assert_array(Array(east.problems())).is_empty()
+
+
 func test_hide_is_a_door_move_and_still_not_an_anim_move() -> void:
 	assert_object(ArtMove.parse("door 0 a hide")).is_not_null()
 	assert_object(ArtMove.parse("door_e 1 a hide")).is_not_null()

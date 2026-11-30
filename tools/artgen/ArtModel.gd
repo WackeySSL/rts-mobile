@@ -465,6 +465,14 @@ func _pose_problems() -> PackedStringArray:
 	for part: StringName in [ArtPrim.ANIM] + ArtPrim.DOORS:
 		if (pose_frames(part) > 0) == primitives(part).is_empty():
 			found.append("%s: %s primitives and a %s pose go together" % [art_id, part, part])
+	# A door lies in its wall (ADR 0060 sections 8 and 9): `door` on the +y side of the footprint's
+	# middle, `door_e` on the +x side.
+	for prim: ArtPrim in primitives(ArtPrim.DOOR):
+		if prim.aabb().get_center().y <= 0.0:
+			found.append("%s: a door lies on the +y wall: %s" % [art_id, prim.line])
+	for prim: ArtPrim in primitives(ArtPrim.DOOR_E):
+		if prim.aabb().get_center().x <= 0.0:
+			found.append("%s: a door_e lies on the +x wall: %s" % [art_id, prim.line])
 	if stride_milli < 0 or (stride_milli != 0) != (pose_frames(&"walk") > 0):
 		found.append("%s: stride_milli is above 0 with a walk pose, and 0 without" % art_id)
 	if anim_ms < 0 or (anim_ms != 0) != (pose_frames(ArtPrim.ANIM) > 0):
