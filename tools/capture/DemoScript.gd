@@ -30,11 +30,15 @@ const SIZES: Dictionary[StringName, Vector2i] = {
 ## The ticks still mode (`--out`) saves a PNG at, in order.
 @export var stills: PackedInt32Array = PackedInt32Array()
 ## In tick order; the first is where the camera starts.
-@export var camera_keys: Array[CameraKey] = []
+## The three lists below hold CameraKey, DemoCommand and DemoCard resources but are exported as
+## `Array[Resource]`, as `seats` is: an exported typed default that holds a script stays in a
+## cache GDScript::clear() leaves alone and leaks hundreds of scripts at exit (MatchRunner's note;
+## it broke a CI shard). `problems()` checks each entry's type.
+@export var camera_keys: Array[Resource] = []
 ## Scripted orders in tick order (row V1); the computer keeps playing both seats around them.
-@export var commands: Array[DemoCommand] = []
+@export var commands: Array[Resource] = []
 ## Lower-third cards (row V1).
-@export var cards: Array[DemoCard] = []
+@export var cards: Array[Resource] = []
 ## The runner's last hash at `end_tick`, played headless (tests/tools/test_demo_golden.gd); 0 = no
 ## golden yet. A sim PR that moves it re-pins it headless (the test's failure message names how).
 @export var golden_hash: int = 0
@@ -69,9 +73,10 @@ func problems() -> PackedStringArray:
 	if camera_keys.is_empty():
 		found.append("no camera key")
 	var last: int = -1
-	for key: CameraKey in camera_keys:
+	for entry: Resource in camera_keys:
+		var key: CameraKey = entry as CameraKey
 		if key == null:
-			found.append("a camera key is empty")
+			found.append("a camera key is empty or not a CameraKey")
 			continue
 		if key.tick <= last:
 			found.append("camera key at tick %d is not after %d" % [key.tick, last])
@@ -86,25 +91,29 @@ func problems() -> PackedStringArray:
 			found.append("still at tick %d is out of order or after end_tick" % tick)
 		previous = tick
 	var order_tick: int = 0
-	for order: DemoCommand in commands:
+	for entry: Resource in commands:
+		var order: DemoCommand = entry as DemoCommand
 		if order == null:
-			found.append("a command is empty")
+			found.append("a command is empty or not a DemoCommand")
 			continue
 		found.append_array(order.problems())
 		if order.tick < order_tick or order.tick > end_tick:
 			found.append("command at tick %d is out of order or after end_tick" % order.tick)
 		order_tick = order.tick
-	for card: DemoCard in cards:
+	for entry: Resource in cards:
+		var card: DemoCard = entry as DemoCard
 		if card == null or card.from_tick >= card.to_tick or card.to_tick > end_tick + 1:
 			found.append("a card has no ticks inside the script")
 		elif card.title.is_empty() and card.line.is_empty():
 			found.append("the card at tick %d has no text" % card.from_tick)
 	if scenario != null:
 		var size: Vector2i = scenario.map_size_tiles
-		for key: CameraKey in camera_keys:
+		for entry: Resource in camera_keys:
+			var key: CameraKey = entry as CameraKey
 			if key != null and not Rect2i(Vector2i.ZERO, size).has_point(key.cell):
 				found.append("camera key at tick %d aims off the map" % key.tick)
-		for order: DemoCommand in commands:
+		for entry: Resource in commands:
+			var order: DemoCommand = entry as DemoCommand
 			if order != null and not Rect2i(Vector2i.ZERO, size).has_point(order.cell):
 				found.append("command at tick %d aims off the map" % order.tick)
 	return found
@@ -113,9 +122,10 @@ func problems() -> PackedStringArray:
 ## The camera at a fractional tick (a tick plus the runner's alpha) in `in_shape`: the centre in
 ## world px and the zoom. Before the first key it holds the first, after the last the last.
 func camera_at(tick: float, in_shape: StringName) -> Dictionary:
-	var before: CameraKey = camera_keys[0]
-	var after: CameraKey = camera_keys[0]
-	for key: CameraKey in camera_keys:
+	var before: CameraKey = camera_keys[0] as CameraKey
+	var after: CameraKey = before
+	for entry: Resource in camera_keys:
+		var key: CameraKey = entry as CameraKey
 		after = key
 		if float(key.tick) > tick:
 			break
@@ -134,7 +144,8 @@ func camera_at(tick: float, in_shape: StringName) -> Dictionary:
 ## The cards that show at `tick`, in script order.
 func cards_at(tick: int) -> Array[DemoCard]:
 	var shown: Array[DemoCard] = []
-	for card: DemoCard in cards:
+	for entry: Resource in cards:
+		var card: DemoCard = entry as DemoCard
 		if card.shows_at(tick):
 			shown.append(card)
 	return shown

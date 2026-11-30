@@ -36,8 +36,10 @@ func _on_ticked(tick: int) -> void:
 
 ## Submits every order of tick `published` + 1.
 func _submit_due(published: int) -> void:
-	while _next < demo.commands.size() and demo.commands[_next].tick <= published + 1:
-		var order: DemoCommand = demo.commands[_next]
+	while _next < demo.commands.size():
+		var order: DemoCommand = demo.commands[_next] as DemoCommand
+		if order.tick > published + 1:
+			break
 		_next += 1
 		if order.tick < published + 1:
 			skipped += 1  # Its tick has passed (attached late): never played out of order.
