@@ -16,7 +16,14 @@ extends Node
 ## Tests replace these before the node enters the tree.
 var routes: MenuRoutes = MenuRoutes.shared
 var register_defaults: bool = true
-var take_pending: Callable = func() -> StringName: return MenuFlow.take_pending_screen()
+var take_pending: Callable = func() -> StringName:
+	# PROOF-BRANCH DEV HOOK (TUT1 look gate): a web save with [dev] screen=... opens that route.
+	var pending: StringName = MenuFlow.take_pending_screen()
+	return (
+		pending
+		if pending != &""
+		else StringName(str(SaveService.get_section(&"dev").get("screen", "")))
+	)
 ## The service that plays the menu music: the `AudioService` autoload unless a test sets another
 ## node with `play_music`.
 var audio: Node = null
