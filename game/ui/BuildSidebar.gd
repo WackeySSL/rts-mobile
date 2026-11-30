@@ -124,6 +124,9 @@ var _seen: Vector2i = Vector2i(-1, -1)  ## Serial and tick of the snapshot last 
 var _built: Vector2i = Vector2i(-1, -1)  ## Match serial and type count the tiles are made for.
 var _owned: PackedInt32Array = PackedInt32Array()  ## Scratch of a refresh: own rows per type.
 var _producers: PackedInt32Array = PackedInt32Array()  ## And own producers per tab.
+## Per type, 1 while the mission forbids it to the local player (`mission_allowed` 0, ADR 0056
+## section 10; Michael 2026-11-30: option a): its card is hidden, not shown locked.
+var _hidden: PackedByteArray = PackedByteArray()
 var _cancelling: Command = null  ## The CANCEL of a hold in flight; holds wait for a newer tick.
 var _sliding: bool = false
 var _extent: float = 0.0  ## How far the drawer has slid in, base px along its axis.
@@ -481,6 +484,8 @@ func _refresh_items(snap: MatchSnapshot, player: int) -> void:
 		var kin: bool = snap.type_faction[type] < 0 or snap.type_faction[type] == _faction
 		if made >= 0 and made < World.TABS and kin and (_makers[made] < 0 or _owned[type] > 0):
 			_makers[made] = type
+	if _hide_forbidden(snap, player):
+		_show_tab()
 	var slots: int = _queue_slots(snap)
 	for tile: ItemTile in _tiles:
 		_show_tile(tile, snap, player, slots)
@@ -501,10 +506,7 @@ func _show_tile(tile: ItemTile, snap: MatchSnapshot, player: int, slots: int) ->
 		done = clampf(float(_entry(snap.queue_progress, queue)) / goal, 0.0, 1.0)
 	var requires: int = snap.type_requires[type]
 	var state: ItemTile.State = ItemTile.State.AVAILABLE
-	var forbidden: bool = _forbidden(snap, player, type)
-	if forbidden:
-		state = ItemTile.State.LOCKED
-	elif head and done >= 1.0 and tile.tab == World.Tab.STRUCTURES:
+	if head and done >= 1.0 and tile.tab == World.Tab.STRUCTURES:
 		state = ItemTile.State.READY
 	elif _researched(snap, player, type):
 		state = ItemTile.State.RESEARCHED
@@ -516,17 +518,25 @@ func _show_tile(tile: ItemTile, snap: MatchSnapshot, player: int, slots: int) ->
 		state = ItemTile.State.FULL
 	tile.show_state(state, queued, done)
 	var lacks: int = -1
-	if state == ItemTile.State.LOCKED and not forbidden:
+	if state == ItemTile.State.LOCKED:
 		lacks = _makers[tile.tab] if _producers[tile.tab] == 0 else requires
-	if forbidden:
-		tile.set_needs(ItemTile.MISSION_LOCKED_WORD)
-	else:
-		tile.set_needs(snap.type_names[lacks] if lacks >= 0 else "")
+	tile.set_needs(snap.type_names[lacks] if lacks >= 0 else "")
 
 
-## Whether the mission forbids `player` the type (`mission_allowed` 0, ADR 0056 section 10): its
-## card is LOCKED with the word on its sash, ahead of every other state, until an ALLOW opens it.
-## Without a mission every entry is 1; an entry past the array is allowed.
+## Writes `_hidden` from the snapshot; true when it changed (the open tab is laid out again, so the
+## grid closes up with no gap; a tab left empty shows its usual empty grid and stays).
+func _hide_forbidden(snap: MatchSnapshot, player: int) -> bool:
+	var changed: bool = _hidden.size() != snap.type_tab.size()
+	_hidden.resize(snap.type_tab.size())
+	for type: int in _hidden.size():
+		var hide: int = int(_forbidden(snap, player, type))
+		changed = changed or _hidden[type] != hide
+		_hidden[type] = hide
+	return changed
+
+
+## Whether the mission forbids `player` the type. Without a mission every entry is 1; an entry past
+## the array is allowed.
 static func _forbidden(snap: MatchSnapshot, player: int, type: int) -> bool:
 	var entry: int = player * snap.type_tab.size() + type
 	return entry >= 0 and entry < snap.mission_allowed.size() and snap.mission_allowed[entry] == 0
@@ -545,6 +555,7 @@ func _build_tiles(snap: MatchSnapshot) -> void:
 		old.queue_free()
 	_tiles.clear()
 	_faction = -1  # The match's own rows tell it again (`_refresh_items`).
+	_hidden.clear()  # And the mission's closed types.
 	var settings: InputSettings = _input_settings()
 	for type: int in snap.type_tab.size():
 		var type_tab: int = snap.type_tab[type]
@@ -570,8 +581,8 @@ func _build_tiles(snap: MatchSnapshot) -> void:
 	_show_tab()
 
 
-## Shows the tiles of the open tab that the local player's faction may queue, as cards of the
-## orientation's size, in as many columns as the drawer's width holds.
+## Shows the tiles of the open tab that the local player's faction may queue and the mission does
+## not forbid, as cards of the orientation's size, in as many columns as the drawer's width holds.
 func _show_tab() -> void:
 	var card: Vector2 = ItemTile.CARD_PORTRAIT_DP if _portrait else ItemTile.CARD_DP
 	# As many columns as the width holds, on every tab, and the cards are as wide as the columns
@@ -593,7 +604,8 @@ func _show_tab() -> void:
 		_tabs[index].visible = index == tab
 	for tile: ItemTile in _tiles:
 		var kin: bool = tile.faction < 0 or tile.faction == _faction
-		tile.visible = tile.tab == tab and kin
+		var hidden: bool = tile.type_index < _hidden.size() and _hidden[tile.type_index] == 1
+		tile.visible = tile.tab == tab and kin and not hidden
 		shown += 1 if tile.visible else 0
 		if kin and tile.tab >= FIRST_OPTIONAL_TAB and tile.tab < _tabs.size():
 			_tabs[tile.tab].visible = true

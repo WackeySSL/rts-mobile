@@ -128,32 +128,61 @@ func test_a_tile_is_locked_by_a_missing_requirement_or_a_missing_producer() -> v
 	assert_int(_state("rifle_squad")).is_equal(AVAILABLE)  # The own barracks still stands.
 
 
-## A type the mission forbids the local player (`mission_allowed` 0, P711) is LOCKED with the word
-## LOCKED on its sash and the padlock, ahead of every other state (here: a ready structure); a type
-## forbidden to the other player is not; an ALLOW (the entry back at 1) opens it again.
-func test_a_type_the_mission_forbids_is_locked_with_the_word_until_it_is_allowed() -> void:
+## A type the mission forbids the local player (`mission_allowed` 0, P711; Michael 2026-11-30:
+## option a) has no card: the grid closes up with no gap, a type forbidden to the other player still
+## shows, a tab whose every type is forbidden stays with an empty grid, an ALLOW (the entry back at
+## 1) shows the card again, and the sim refuses a QUEUE of a forbidden type from any path.
+func test_a_type_the_mission_forbids_has_no_card_until_it_is_allowed() -> void:
 	await _open()
 	var world: World = Sw.world()
 	Sw.own(world, BASE)
 	var types: int = world.type_ids.size()
 	var plant: int = Sw.type_of(world, "power_plant")
-	var done: int = world.type_build_ticks[plant] * Production.PROGRESS_PER_TICK
-	Sw.enqueue(world, World.Tab.STRUCTURES, ["power_plant"], done)
+	var tank: int = Sw.type_of(world, "light_tank")
 	world.mission_allowed[1 * types + plant] = 0
-	world.mission_allowed[1 * types + Sw.type_of(world, "light_tank")] = 0
+	world.mission_allowed[1 * types + tank] = 0
 	world.mission_allowed[2 * types + Sw.type_of(world, "barracks")] = 0  # Player 2's: not ours.
+	for id: String in INFANTRY:
+		world.mission_allowed[1 * types + Sw.type_of(world, id)] = 0
 	_publish(world)
-	assert_array(_states(["power_plant", "barracks", "light_tank"])).is_equal(
-		[LOCKED, AVAILABLE, LOCKED]
-	)
-	for id: String in ["power_plant", "light_tank"]:
-		assert_str(_tile(id).word()).override_failure_message(id).is_equal("LOCKED")
-		assert_bool(_part(id, "Lock").visible).override_failure_message(id).is_true()
-		assert_bool(_part(id, "Banner").visible).override_failure_message(id).is_false()
+	await await_idle_frame()
+	assert_array(_shown()).is_equal(STRUCTURES.slice(1))
+	_assert_no_gap()
+	_sidebar.select_tab(World.Tab.VEHICLES)
+	await await_idle_frame()
+	assert_array(_shown()).is_equal(VEHICLES.slice(1))
+	_assert_no_gap()
+	_sidebar.select_tab(World.Tab.INFANTRY)
+	assert_array(_shown()).is_empty()
+	assert_bool((_sidebar.find_child("TabInfantry", true, false) as Control).visible).is_true()
 	world.mission_allowed[1 * types + plant] = 1
 	_publish(world)
-	assert_int(_state("power_plant")).is_equal(READY)
-	assert_str(_tile("light_tank").word()).is_equal("LOCKED")
+	_sidebar.select_tab(World.Tab.STRUCTURES)
+	assert_array(_shown()).is_equal(STRUCTURES)
+	assert_array(_sent).is_empty()
+	assert_bool(Production.apply_queue(world, Command.queue(1, tank))).is_false()
+	world.mission_allowed[1 * types + tank] = 1
+	assert_bool(Production.apply_queue(world, Command.queue(1, tank))).is_true()
+
+
+## The visible tiles fill the grid's cells in order: tile k stands in column k % columns of row
+## k / columns, with no empty cell before it.
+@warning_ignore("integer_division")
+func _assert_no_gap() -> void:
+	var tiles: Array[Control] = []
+	for node: Node in _grid().get_children():
+		if (node as Control).visible:
+			tiles.append(node as Control)
+	var columns: int = _grid().columns
+	for k: int in tiles.size():
+		var column: Control = tiles[k % columns]
+		var row: Control = tiles[(k / columns) * columns]
+		assert_float(tiles[k].position.x).override_failure_message(str(k)).is_equal(
+			column.position.x
+		)
+		assert_float(tiles[k].position.y).override_failure_message(str(k)).is_equal(row.position.y)
+		if k >= columns:
+			assert_float(tiles[k].position.y).is_greater(tiles[k - columns].position.y)
 
 
 func test_a_tile_the_bank_cannot_pay_is_unaffordable_and_exactly_enough_is_available() -> void:
