@@ -53,14 +53,8 @@ func test_skip_is_judged_by_a_touch_target_plus_the_gap() -> void:
 
 ## A `GhostControls` that reports the rects a test gives (the placement it needs is not built).
 class FakeGhost:
-	extends GhostControls
+	extends Control
 	var rects: Array[Rect2] = []
-
-	func _ready() -> void:
-		pass
-
-	func _process(_delta: float) -> void:
-		pass
 
 	func button_rects(out: Array[Rect2]) -> void:
 		out.append_array(rects)

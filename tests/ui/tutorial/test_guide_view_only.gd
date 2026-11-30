@@ -44,10 +44,14 @@ const LESSON: String = "res://data/tutorial/basics.tres"
 ## -4052599906176438997 landscape and -7317308030217314540 portrait. Re-pinned for P701 (plan
 ## exceptions 10 and 29: STATE_FORMAT 10, the section `mission`, ADR 0056 section 9): only the hash
 ## moved. Before: -832006166046830157 landscape and -2671086398058696811 portrait.
+## Re-pinned for TUT1: the guide eases the camera to an off-screen subject at a beat's start, and
+## upright a Basics beat starts with its subject off the screen, so the bot's ticks and hash moved;
+## the command words and the landscape run did not. Before: 1220 ticks and 4436394419696598424
+## portrait.
 const GOLDEN_TICKS: int = 1193
 const GOLDEN_HASH: int = 5144847473567052914
-const GOLDEN_TICKS_PORTRAIT: int = 1220
-const GOLDEN_HASH_PORTRAIT: int = 4436394419696598424
+const GOLDEN_TICKS_PORTRAIT: int = 1195
+const GOLDEN_HASH_PORTRAIT: int = 7336705365632205388
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

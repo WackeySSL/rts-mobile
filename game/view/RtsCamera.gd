@@ -118,7 +118,7 @@ func centre_on(world_px: Vector2) -> void:
 ## player's next pan ends it where it stands, so a guide never fights a finger.
 func ease_to(world_px: Vector2, ms: int) -> void:
 	_stop_ease()
-	if ms <= 0 or not is_inside_tree():
+	if ms <= 0 or settings.zoom_snap_ms <= 0 or not is_inside_tree():  # No snap: no ease.
 		centre_on(world_px)
 		return
 	var goal: Vector2 = IsoProjection.clamp_to_diamond(world_px, _diamond)

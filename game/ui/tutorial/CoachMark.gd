@@ -58,7 +58,7 @@ var runner: MatchRunner
 var ground_layer: UnitLayer
 var air_layer: AirLayer
 ## The placement buttons' node (the card keeps clear of it); found under the HUD when not set.
-var ghost: GhostControls = null
+var ghost: Control = null  ## A `GhostControls`: anything with `button_rects(out)`.
 ## The left-handed layout (ADR 0025 section 14): the dock flips with the HUD. Not wired in the game
 ## yet, as with the command bar's own flag.
 var mirror: bool = false
@@ -434,10 +434,10 @@ func _read_placement() -> void:
 		var frame: int = Engine.get_process_frames()
 		if frame >= _next_ghost:
 			_next_ghost = frame + FIND_EVERY
-			ghost = _first(GhostControls) as GhostControls
+			ghost = _first(GhostControls) as Control
 	_avoid.clear()
 	if is_instance_valid(ghost):
-		ghost.button_rects(_avoid)
+		ghost.call(&"button_rects", _avoid)
 	if _avoid != _avoid_seen:
 		_avoid_seen.assign(_avoid)
 		_skip_near = false
