@@ -8,16 +8,20 @@ const MAIN_SCENE: String = "res://scenes/main.tscn"
 const BOOT_SCENE: String = "res://scenes/boot.tscn"
 const PERF_ARENA_SCENE: String = "res://scenes/dev/perf_arena.tscn"
 const FLOW_SCRIPT: String = "res://game/ui/menu/menu_flow_service.gd"
+const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 
 var _before: int = 0
 
 
+## The main scene is instantiated (never added): the menu rig's rule still holds for it.
 func before_test() -> void:
 	_before = Engine.max_fps
+	MenuRig.begin()
 
 
 func after_test() -> void:
 	Engine.max_fps = _before
+	MenuRig.end()
 
 
 func test_each_screen_has_its_cap() -> void:
