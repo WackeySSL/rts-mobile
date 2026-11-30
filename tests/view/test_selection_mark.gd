@@ -16,7 +16,7 @@ const OTHER: Array[String] = ["renew_rifle", "renew_scout", "renew_tank", "renew
 ## The page budget and the cross-faction page with the select sheet (`test_iso_atlas_budget.gd`'s
 ## TODAY_CROSS), and the largest relief band the lead plans for (ADR 0055 section 9).
 const BUDGET_PX: int = PageBudget.ROWS
-const BAND_ROWS: int = 768
+const BAND_ROWS: int = IsoAtlas.WALL_BAND_ROWS_MAX  ## The lit-only band's cap (P742; 768 before).
 ## The group of Michael's sheets (docs/proof/unit-marker on the shots branch), two tiles apart.
 const SHEET_GROUP: Array[String] = [
 	"rifle_squad", "rocket_squad", "light_tank", "heavy_tank", "artillery", "harvester"
@@ -143,14 +143,16 @@ func test_the_cross_faction_page_with_the_select_sheet_and_the_band_fits_the_bud
 	assert_object(mark).is_not_null()
 	sheets.append(mark)
 	var page: int = IsoAtlas.planned_page(sheets, players, 1.0).y
+	var one: int = IsoAtlas.planned_page([mark], [players[0]], 1.0).y
 	print("select sheet: cross-faction page %d -> %d rows, + band %d" % [without, page, BAND_ROWS])
-	assert_int(page - without).is_between(0, 16)  # The ticks fill gaps of the last shelves.
+	# The ticks fill gaps of the last shelves, or at most open one shelf of their own (since P857's
+	# Spudder the shelves end full and they take one: 2816 -> 2861).
+	assert_int(page - without).is_between(0, one)
 	assert_int(page + BAND_ROWS).is_less_equal(BUDGET_PX)
 	# The ticks are on the sorted page, and none of them waits for a page of its own.
 	for part: String in mark.parts:
 		assert_int(IsoAtlas.page_of(StringName(part))).is_equal(IsoAtlas.PAGE_SORTED)
 	# Shared by every player: one slot a frame, as the damage sheet's (no key colour in a tick).
-	var one: int = IsoAtlas.planned_page([mark], [players[0]], 1.0).y
 	assert_int(IsoAtlas.planned_page([mark], players, 1.0).y).is_equal(one)
 
 
