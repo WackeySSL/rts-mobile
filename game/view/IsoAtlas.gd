@@ -38,6 +38,14 @@ extends RefCounted
 ## when a sprite is dressed or turns; a frame change after it is `frame_region(base, frame)`, a
 ## table read that builds no string (`keys_built` is the test hook that proves it), and
 ## `frame_count_at(base)` is the group's own length, for a caller that wraps its frames.
+## Pre-rendered frames (ADR 0053 sections 4 and 5, plan P644a2): a sheet with `png` has `.png`
+## frames (the `keep` importer), decoded with `load_png_from_buffer`. Its keyed parts
+## (`IsoSheetDef.keyed`) are one slot per player, the others one per faction, as an SVG frame
+## that a key colour touches or not; so the page, the regions and the offsets are an SVG sheet's
+## of the same canvases. Each player's keyed frames go as one strip through `recolour` (strip,
+## player -> image: `WorldSort`'s `TeamRecolourPass`); without it, and under the dummy renderer,
+## they stay in the sentinel. Below bake scale 1.0 a frame is resized with Lanczos after the
+## recolour; at 1.0 it must already be its raster and nothing is resized.
 
 const PAGE_MAX_PX: int = 4096
 const SCALE_STEP: float = 0.875  ## A step of 7/8 keeps scale times a canvas exact in a float.
@@ -146,7 +154,8 @@ static func build(
 	keep_image: bool = false,
 	reader: Callable = Callable(),
 	walls: Dictionary[StringName, Image] = {},
-	wall_shade: int = 0
+	wall_shade: int = 0,
+	recolour: Callable = Callable()
 ) -> IsoAtlas:
 	var started: int = Time.get_ticks_usec()
 	var atlas: IsoAtlas = IsoAtlas.new()
@@ -159,7 +168,7 @@ static func build(
 		rows = 0
 	var scale: float = _fit_pages(plan, bake_scale, rows)
 	if scale > 0.0 and (not _packing_order(plan, PAGE_SORTED).is_empty() or rows > 0):
-		atlas._bake(plan, scale, keep_image, band)
+		atlas._bake(plan, scale, keep_image, band, recolour)
 		atlas._band_rows = rows
 	atlas._bake_usec = Time.get_ticks_usec() - started
 	return atlas
@@ -504,17 +513,14 @@ static func _collect_sheet(
 			plan.spans.append(count)
 			for frame: int in count:
 				var path: String = sheet.path(part, dir, frame)
-				var text: String = read.call(path)
-				if text.is_empty():
-					push_error("IsoAtlas: no SVG text at %s" % path)
+				var slot: StringName = (
+					_png_slot(plan, path, player if sheet.keyed(part) else -1)
+					if sheet.png
+					else _svg_slot(plan, art, path, player, read)
+				)
+				if slot == &"":
 					plan.slots.append(&"")
 					continue
-				var baked: String = art.recolour(text)
-				# What no key colour touches is the same for every player: one slot for all.
-				var slot: StringName = StringName(
-					path if baked == text else "%d:%s" % [player, path]
-				)
-				plan.texts[slot] = baked
 				plan.sizes[slot] = sheet.frame_size(part)
 				# Only the sorted page is trimmed: page 2 (shadows, flyers) stays as it is.
 				plan.boxes[slot] = Rect2i(Vector2i.ZERO, sheet.frame_size(part))
@@ -524,6 +530,79 @@ static func _collect_sheet(
 				plan.parts[slot] = part
 				plan.pages[slot] = page_of(part, sheet.flies())
 				plan.slots.append(slot)
+
+
+## The slot of an SVG frame, its recoloured text in `plan`; `&""` for a file with no text.
+static func _svg_slot(
+	plan: Plan, art: IsoPlayerArt, path: String, player: int, read: Callable
+) -> StringName:
+	var text: String = read.call(path)
+	if text.is_empty():
+		push_error("IsoAtlas: no SVG text at %s" % path)
+		return &""
+	var baked: String = art.recolour(text)
+	# What no key colour touches is the same for every player: one slot for all.
+	var slot: StringName = StringName(path if baked == text else "%d:%s" % [player, path])
+	plan.texts[slot] = baked
+	return slot
+
+
+## The slot of a PNG frame: `player`'s own when the part is keyed, else -1 and one for all, named
+## as an SVG frame's would be; `&""` for a missing file.
+static func _png_slot(plan: Plan, path: String, player: int) -> StringName:
+	if not FileAccess.file_exists(path):
+		push_error("IsoAtlas: no PNG at %s" % path)
+		return &""
+	var slot: StringName = StringName(path if player < 0 else "%d:%s" % [player, path])
+	plan.pngs[slot] = path
+	plan.owners[slot] = player
+	return slot
+
+
+## The image of the PNG at `path`, RGBA8; null when it does not decode.
+static func read_png(path: String) -> Image:
+	var image: Image = Image.new()
+	if image.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
+		return null
+	if image.get_format() != Image.FORMAT_RGBA8:
+		image.convert(Image.FORMAT_RGBA8)
+	return image
+
+
+## Every PNG slot of `plan`, decoded once per file; each player's keyed frames recoloured as one
+## strip by `recolour` (strip, player -> image), left in the sentinel without it.
+static func _decode_pngs(plan: Plan, recolour: Callable) -> Dictionary[StringName, Image]:
+	var files: Dictionary[String, Image] = {}
+	var images: Dictionary[StringName, Image] = {}
+	var keyed: Dictionary[int, Array] = {}  # Player -> its keyed slots, in plan order.
+	for slot: StringName in plan.pngs:
+		var path: String = plan.pngs[slot]
+		if not files.has(path):
+			files[path] = read_png(path)
+		images[slot] = files[path]
+		if plan.owners[slot] >= 0 and files[path] != null:
+			if not keyed.has(plan.owners[slot]):
+				keyed[plan.owners[slot]] = []
+			keyed[plan.owners[slot]].append(slot)
+	if not recolour.is_valid():
+		return images
+	for player: int in keyed:
+		var cells: Array[Vector2i] = []
+		for slot: StringName in keyed[player]:
+			cells.append(images[slot].get_size())
+		var places: Array[Vector2i] = []
+		var size: Vector2i = RuntimeAtlas.layout(cells, PAGE_MAX_PX, places)
+		var strip: Image = Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+		for at: int in cells.size():
+			var source: Image = images[keyed[player][at]]
+			strip.blit_rect(source, Rect2i(Vector2i.ZERO, cells[at]), places[at])
+		var done: Image = recolour.call(strip, player) as Image
+		if done == null or done.get_size() != size:
+			push_error("IsoAtlas: the recolour of player %d failed; it stays keyed" % player)
+			continue
+		for at: int in cells.size():
+			images[keyed[player][at]] = done.get_region(Rect2i(places[at], cells[at]))
+	return images
 
 
 ## The slots of `plan`, tallest raster first (ties by name): the order `RuntimeAtlas.layout`
@@ -566,15 +645,20 @@ static func _boxes(plan: Plan, order: Array[StringName]) -> Array[Rect2i]:
 ## Rasterises every page's slots at `scale` and packs them; every frame gets its slot's region and
 ## its page (`_table_page`).
 func _bake(
-	plan: Plan, scale: float, keep_image: bool, band: Dictionary[StringName, Image] = {}
+	plan: Plan,
+	scale: float,
+	keep_image: bool,
+	band: Dictionary[StringName, Image] = {},
+	recolour: Callable = Callable()
 ) -> void:
 	var no_band: Dictionary[StringName, Image] = {}
+	var decoded: Dictionary[StringName, Image] = _decode_pngs(plan, recolour)
 	for page: int in PAGES:
 		var order: Array[StringName] = _packing_order(plan, page)
 		if not order.is_empty() or (page == PAGE_SORTED and not band.is_empty()):
 			var page_band: Dictionary[StringName, Image] = band if page == PAGE_SORTED else no_band
 			_pages[page] = RuntimeAtlas.build_images(
-				_rasterise(plan, order, scale), PAGE_MAX_PX, keep_image, page_band
+				_rasterise(plan, order, scale, decoded), PAGE_MAX_PX, keep_image, page_band
 			)
 	_scale = scale if texture() != null else 0.0
 	for page: int in PAGES:
@@ -605,21 +689,39 @@ static func _slot_offsets(plan: Plan, scale: float) -> Dictionary[StringName, Ve
 	return offsets
 
 
-## The slots of `order` rasterised at `scale` (a failed one is null, which RuntimeAtlas reports).
+## The slots of `order` rasterised at `scale` (a failed one is null, which RuntimeAtlas reports); a
+## PNG slot is its `decoded` image, resized with Lanczos below scale 1.0.
 static func _rasterise(
-	plan: Plan, order: Array[StringName], scale: float
+	plan: Plan, order: Array[StringName], scale: float, decoded: Dictionary[StringName, Image] = {}
 ) -> Dictionary[StringName, Image]:
 	var images: Dictionary[StringName, Image] = {}
 	for slot: StringName in order:
 		var image: Image = Image.new()
 		var factor_scale: float = scale * part_factor(plan.parts[slot])
-		if image.load_svg_from_string(plan.texts[slot], factor_scale) != OK:
+		if plan.pngs.has(slot):
+			image = _sized_png(
+				decoded.get(slot), raster_size(plan.sizes[slot], factor_scale), scale
+			)
+		elif image.load_svg_from_string(plan.texts[slot], factor_scale) != OK:
 			image = null
-		elif plan.boxes[slot] != Rect2i(Vector2i.ZERO, plan.sizes[slot]):
+		if image != null and plan.boxes[slot] != Rect2i(Vector2i.ZERO, plan.sizes[slot]):
 			# Crop out of the untrimmed raster, never a re-render of a cropped viewBox.
 			image = image.get_region(trim_rect(plan.sizes[slot], plan.boxes[slot], factor_scale))
 		images[slot] = image
 	return images
+
+
+## A copy of `image` at `raster`: Lanczos below bake scale 1.0; at 1.0 or more it must be the
+## raster already (the sheet's canvas at its part's factor), else it is refused (null).
+static func _sized_png(image: Image, raster: Vector2i, scale: float) -> Image:
+	if image == null or image.get_size() == raster:
+		return image
+	if scale >= 1.0:
+		push_error("IsoAtlas: a PNG frame is %s, its raster is %s" % [image.get_size(), raster])
+		return null
+	var sized: Image = image.duplicate()
+	sized.resize(raster.x, raster.y, Image.INTERPOLATE_LANCZOS)
+	return sized
 
 
 ## The frames of one build: slot (a baked frame) -> its SVG text and its canvas in 2x art px, and
@@ -627,6 +729,8 @@ static func _rasterise(
 ## and the slot of each of its frames, group after group.
 class Plan:
 	var texts: Dictionary[StringName, String] = {}
+	var pngs: Dictionary[StringName, String] = {}  ## A PNG slot -> its file.
+	var owners: Dictionary[StringName, int] = {}  ## A PNG slot -> its player, -1 when shared.
 	var sizes: Dictionary[StringName, Vector2i] = {}
 	var parts: Dictionary[StringName, StringName] = {}  ## Slot -> the part it is a frame of.
 	var pages: Dictionary[StringName, int] = {}  ## Slot -> its page (`page_of`).
