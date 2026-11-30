@@ -17,7 +17,7 @@ const FACTION: Dictionary[StringName, StringName] = {
 const VIEW_DIR: Dictionary[StringName, int] = {&"fossil": 6, &"renew": 10}
 const SHARE: Vector2 = Vector2(0.08, 0.12)
 const MAX_OVERLAP: float = 0.85
-## The four research cards are hand-written (test_artgen.gd's HAND_CARDS leaves them out of its
+## The six research cards are hand-written (test_artgen.gd's HAND_CARDS leaves them out of its
 ## generated-file checks), so the rules of a hand-written file are pinned here.
 const CARD_DIR: String = "res://assets/art/iso/icons/item_%s.svg"
 const CARD_FACTION: Dictionary[String, StringName] = {
@@ -25,6 +25,8 @@ const CARD_FACTION: Dictionary[String, StringName] = {
 	"plated_hull": &"fossil",
 	"focus_bombs": &"renew",
 	"glaze_hull": &"renew",
+	"survey_eye": &"fossil",
+	"sunward": &"renew",
 }
 const CARD_TAGS: Array[String] = ["svg", "g", "polygon", "path", "rect", "circle"]
 const CARD_BANNED: Array[String] = [

@@ -70,6 +70,7 @@ const INTEGRATE_NAMES: Array[String] = [
 	"FLOW.ref_count",
 	"FLOW.requested",
 	"FLOW.status",
+	"FLOW.again",
 	"FLOW.fields",
 	"SLOT.goal_cell",
 	"SLOT.grid_cols",
@@ -250,6 +251,20 @@ func test_acquire_recycles_the_least_recently_used_unreferenced_slot() -> void:
 		assert_array(Array(world.flow.ref_count.slice(0, 3))).is_equal([0, 1, 1])
 		assert_array(Array(world.flow.requested.slice(0, 3))).is_equal([1, 4, 5])
 	assert_str(StateDiff.first(pair[0], pair[1])).is_empty()
+
+
+## A slot that acquire() recycles forgets its `again` flag, as _request does: the flag was set for
+## the old key's integration, and a new key must not re-request when it completes. Slots 0 to 2 of
+## the LRU case all carry the flag; slots 1 and 2 are recycled and lose it, slot 0 keeps it.
+func test_a_recycled_slot_loses_its_again_flag() -> void:
+	var pair: Array[World] = _pair(_lru_world)
+	for world: World in pair:
+		world.flow.again[0] = 1
+		world.flow.again[1] = 1
+		world.flow.again[2] = 1
+		Movement.integrate(world)
+		assert_array(Array(world.flow.requested.slice(0, 3))).is_equal([1, 4, 5])
+		assert_array(Array(world.flow.again.slice(0, 3))).is_equal([1, 0, 0])
 
 
 ## A FIELD unit that is IDLE (a stale mode) is moved by its push and looked up never, and neither is

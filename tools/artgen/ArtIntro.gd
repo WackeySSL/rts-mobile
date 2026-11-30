@@ -168,10 +168,16 @@ const MIN_WORDMARK_DP: float = 8.0  ## The wordmark's least height on a screen, 
 ## aspect, so `fits` models exactly that, centred; the placement is checked on the phone in P533.
 ## There is no `fullsize` key in 4.7.2.
 const BOOT_SPLASH_STRETCH_KEEP: int = 1
+## Plan row SP2b (ADR 0058 section 2): the boot splash is now the key-art PNG of
+## `scripts/gen-splash.sh` under `Cover` (index 4 of the same hint), which fills the window and
+## crops the square's sides or top and bottom; IntroPlayer lays the picture out the same way. The
+## icon lockup above (`SPLASH_PATH`) is no longer shown; SP3 retires it.
+const BOOT_SPLASH_STRETCH_COVER: int = 4
+const KEYART_SPLASH_PATH: String = "res://assets/art/splash/boot_splash_keyart.png"
 const BOOT_SPLASH_SETTINGS: Dictionary[String, Variant] = {
-	"application/boot_splash/image": SPLASH_PATH,
+	"application/boot_splash/image": KEYART_SPLASH_PATH,
 	"application/boot_splash/show_image": true,
-	"application/boot_splash/stretch_mode": BOOT_SPLASH_STRETCH_KEEP,
+	"application/boot_splash/stretch_mode": BOOT_SPLASH_STRETCH_COVER,
 	"application/boot_splash/bg_color": SPLASH_BG,
 	"application/boot_splash/use_filter": true,
 }

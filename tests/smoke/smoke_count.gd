@@ -21,7 +21,17 @@ extends RefCounted
 ##   that tick and inside the rupture radius of the STRIKE record's point (`type_strike_radius` of
 ##   `Strike.rupture_type`), is credited to the strike building's type and player. The order is: a
 ##   shot at the row in its dying tick, then such a rupture, then the row's last shooter. A death
-##   with none of them is credited to nobody.
+##   with none of them is credited to nobody. A mine blast (ECO1a) sits between the rupture and the
+##   last shooter: the order is a shot in the dying tick, a rupture, a MINE_BLAST of that tick whose
+##   point is within `weapon_blast_milli` of the dead row (a ground row of a player other than the
+##   mine's owner, as `Mines._blast` hurts), then the last shooter. The record names the mine's
+##   owner and weapon but not the layer, so the layer's type is the one type whose
+##   `type_mine_weapon` is that weapon; a weapon shared by two types credits no blast.
+## - `mine_kills` (ECO1a): the kills credited by that blast rule, by the mine layer's type id (they
+##   are in `kills` too). Absent means 0.
+## - `healed` (ECO1a): hp gained by repaired rows, by the type id of the repairer, summed from the
+##   REPAIRED records (`Repair.announce`: repairer id, hp gained). A repairer that is not a known
+##   row is skipped. Absent means 0.
 ## - `kills_by_layer`: the credited kills by the layer of the dead row, `ground`, `air` and
 ##   `low_air` (`World.Layer`), from `type_layer_bit`; its sum is the sum of `kills` (ADR 0036
 ##   section 3, P254). Absent means 0.
@@ -86,6 +96,8 @@ var lost: Array[Dictionary] = []
 var kills: Array[Dictionary] = []
 var structures: Array[Dictionary] = []
 var kills_by_layer: Array[Dictionary] = []
+var mine_kills: Array[Dictionary] = []
+var healed: Array[Dictionary] = []
 ## Index p holds the sweeps player p started.
 var reveals: Array[int] = []
 ## Index p holds player p's strike keys: `STRIKE_KEYS` entry -> count.
@@ -113,6 +125,9 @@ var _pre: Dictionary = {}
 var _died_now: Dictionary[int, bool] = {}
 ## The blackouts that were fired in the step being read: packed (player, type), point.
 var _blackouts_now: Array[Dictionary] = []
+## The MINE_BLAST records of the step being read: `credit` (packed owner and layer type, -1 when the
+## weapon names no single type), `x`, `y` and `radius`, in record order.
+var _blasts_now: Array[Dictionary] = []
 ## The steps below this tick may have an offline building (read at `start`, raised by a blackout).
 var _watch_until: int = 0
 ## Strike effects whose cells lost wait for the victim's fog turn: `victim`, `from` (the tick the
@@ -131,6 +146,8 @@ func _init(players: int = 0) -> void:
 		kills.append({})
 		structures.append({})
 		kills_by_layer.append({})
+		mine_kills.append({})
+		healed.append({})
 		reveals.append(0)
 		var keys: Dictionary = {}
 		for key: String in STRIKE_KEYS:
@@ -180,6 +197,7 @@ func after_step(world: World) -> void:
 	_owed.clear()
 	_died_now.clear()
 	_blackouts_now.clear()
+	_blasts_now.clear()
 	var events: PackedInt32Array = world.events
 	var tick: int = world.tick
 	for at: int in range(0, events.size(), World.EVENT_STRIDE):
@@ -203,6 +221,10 @@ func after_step(world: World) -> void:
 					_strike_y.append(events[at + 3])
 					var kind: int = Strike.rupture_type(world)
 					_strike_radius.append(world.type_strike_radius[kind] if kind >= 0 else 0)
+			World.Event.MINE_BLAST:
+				_blasted(world, events, at)
+			World.Event.REPAIRED:
+				_repaired(world, events, at)
 			World.Event.DIED:
 				_died(world, events, at)
 	_read_strikes(world)
@@ -231,6 +253,8 @@ func player_counts(world: World, player: int) -> Dictionary:
 			"spent": spent,
 			"structures": structures[player],
 			"kills_by_layer": kills_by_layer[player],
+			"mine_kills": mine_kills[player],
+			"healed": healed[player],
 			"reveals": reveals[player],
 			"research": _research(world, player),
 		}
@@ -287,8 +311,14 @@ func _died(world: World, events: PackedInt32Array, at: int) -> void:
 			credit = _shooter[id]
 		else:
 			credit = _striker_at(world.tick, player, events[at + 2], events[at + 3])
+			var by_mine: bool = false
+			if credit < 0:
+				credit = _blast_at(world, player, type, events[at + 2], events[at + 3])
+				by_mine = credit >= 0
 			if credit < 0:
 				credit = _shooter.get(id, -1)
+			if by_mine and credit >> META_BITS < mine_kills.size():
+				_bump(mine_kills[credit >> META_BITS], String(world.type_ids[credit & (META - 1)]))
 	if credit >= 0:
 		var killer: int = credit >> META_BITS
 		if killer < kills.size():
@@ -297,6 +327,43 @@ func _died(world: World, events: PackedInt32Array, at: int) -> void:
 	_meta.erase(id)
 	_shooter.erase(id)
 	_shot_tick.erase(id)
+
+
+## Keeps the MINE_BLAST record at `at` (`[7, mine id, x, y, weapon, owner, 0, 0]`) for the deaths
+## of the step.
+func _blasted(world: World, events: PackedInt32Array, at: int) -> void:
+	var weapon: int = events[at + 4]
+	var owner: int = events[at + 5]
+	var layer: int = -1
+	for type: int in world.type_mine_weapon.size():
+		if world.type_mine_weapon[type] != weapon:
+			continue
+		layer = type if layer == -1 else -2  # A second type with the weapon: not told apart.
+	var radius: int = 0
+	if weapon >= 0 and weapon < world.weapon_blast_milli.size():
+		radius = world.weapon_blast_milli[weapon]
+	(
+		_blasts_now
+		. append(
+			{
+				"credit": owner * META + layer if layer >= 0 else -1,
+				"owner": owner,
+				"x": events[at + 2],
+				"y": events[at + 3],
+				"radius": radius,
+			}
+		)
+	)
+
+
+## Counts the hp of the REPAIRED record at `at` (`[8, repairer id, x, y, repaired id, owner, hp
+## gained, 0]`) for the repairer's type.
+func _repaired(world: World, events: PackedInt32Array, at: int) -> void:
+	var by: int = _meta.get(events[at + 1], -1)
+	if by < 0 or by >> META_BITS >= healed.size():
+		return
+	var type_id: String = String(world.type_ids[by & (META - 1)])
+	healed[by >> META_BITS][type_id] = int(healed[by >> META_BITS].get(type_id, 0)) + events[at + 6]
 
 
 ## Counts the fire of the STRIKE record at `at` and keeps a blackout for `_read_strikes`.
@@ -457,6 +524,25 @@ func _striker_at(tick: int, victim: int, x: int, y: int) -> int:
 		var dy: int = y - _strike_y[index]
 		if dx * dx + dy * dy <= _strike_radius[index] * _strike_radius[index]:
 			return _strike_by[index]
+	return -1
+
+
+## The packed (owner, layer type) of the first blast of this step that reaches a dead ground row of
+## `victim`'s of `type` at (`x`, `y`) as `Mines._blast` does (another owner, a mobile ground row,
+## inside `weapon_blast_milli` of the point), -1 when none does or the layer is not known.
+func _blast_at(world: World, victim: int, type: int, x: int, y: int) -> int:
+	if victim == 0 or (world.type_layer_bit[type] & World.Layer.GROUND) == 0:
+		return -1
+	if world.type_speed[type] <= 0:
+		return -1
+	for blast: Dictionary in _blasts_now:
+		if blast["owner"] == victim:
+			continue
+		var dx: int = x - int(blast["x"])
+		var dy: int = y - int(blast["y"])
+		var radius: int = blast["radius"]
+		if dx * dx + dy * dy <= radius * radius and int(blast["credit"]) >= 0:
+			return blast["credit"]
 	return -1
 
 

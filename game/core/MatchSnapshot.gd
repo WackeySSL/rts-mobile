@@ -57,6 +57,7 @@ const COPIED: Array[StringName] = [
 	&"type_exit_x",
 	&"type_exit_y",
 	&"type_faction",
+	&"type_harvest_kind",
 	&"type_strike_kind",
 	&"type_charge_ticks",
 	&"type_strike_radius",
@@ -79,6 +80,7 @@ const COPIED: Array[StringName] = [
 	&"terrain_buildable",
 	&"height",
 	&"ore_cell",
+	&"ore_kind",
 	&"credits",
 	&"defeated_tick",
 	&"had_producer",
@@ -259,6 +261,8 @@ const COPIED_SCALARS: Array[StringName] = [
 	&"ramp_width_max",
 	&"ramp_length_max",
 	&"ramp_corner_depth_min",
+	&"ore_mixed",
+	&"ore_cell_max",
 	&"map_symmetry",
 ]
 ## The World's Array[StringName] id lists, in no World shape list (ADR 0012's amendment). Each is
@@ -329,6 +333,7 @@ var type_dock_y: PackedInt32Array = PackedInt32Array()
 var type_exit_x: PackedInt32Array = PackedInt32Array()
 var type_exit_y: PackedInt32Array = PackedInt32Array()
 var type_faction: PackedInt32Array = PackedInt32Array()
+var type_harvest_kind: PackedInt32Array = PackedInt32Array()
 ## What the strike button, its charge ring and its targeting circle read (ADR 0023 section 10).
 var type_strike_kind: PackedInt32Array = PackedInt32Array()
 var type_charge_ticks: PackedInt32Array = PackedInt32Array()
@@ -340,6 +345,9 @@ var type_radar: PackedInt32Array = PackedInt32Array()
 ## so no coverage list names them (ADR 0047 section 3).
 var radar_dark: PackedInt32Array = PackedInt32Array()
 var radar_dark_until: PackedInt32Array = PackedInt32Array()
+## Per player, `Radar.state` at this tick (ADR 0062 section 2): 0 ON, 1 NONE, 2 LOW_POWER,
+## 3 BLACKOUT. Sized with `radar_dark`; no reader before P842.
+var radar_state: PackedInt32Array = PackedInt32Array()
 ## The layer bit of each type (World.Layer: 1 ground, 2 air, 4 low air) and the layers each weapon
 ## may hit, for the view and input (ADR 0036 section 5).
 var type_layer_bit: PackedInt32Array = PackedInt32Array()
@@ -396,6 +404,12 @@ var terrain_buildable: PackedByteArray = PackedByteArray()
 ## The height level per cell (ADR 0055 section 1; `MapRelief.LOW` to `CLIFF`), static per match.
 var height: PackedByteArray = PackedByteArray()
 var ore_cell: PackedInt32Array = PackedInt32Array()
+## The `World.HarvestKind` of each `ore_cell` entry, and whether the match mixes two (ADR 0061
+## section 2; with `ore_mixed` 0 every cell holds the one kind). Static per match.
+var ore_kind: PackedByteArray = PackedByteArray()
+var ore_mixed: int = 0
+## The ore a cell holds at most (the World's effective value, ADR 0061 section 5), for the stages.
+var ore_cell_max: int = 0
 ## An independent copy of the World's fog; it answers every FogGrid read method.
 var fog: FogGrid = FogGrid.new()
 
@@ -619,6 +633,8 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	mine_count = world.mine_count
 	mine_known_cap = world.mine_known_cap
 	mine_cap = world.mine_cap
+	ore_mixed = world.ore_mixed
+	ore_cell_max = world.ore_cell_max
 	unit_id = world.unit_id.duplicate()
 	owner = world.owner.duplicate()
 	type_index = world.type_index.duplicate()
@@ -658,6 +674,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	type_exit_x = world.type_exit_x.duplicate()
 	type_exit_y = world.type_exit_y.duplicate()
 	type_faction = world.type_faction.duplicate()
+	type_harvest_kind = world.type_harvest_kind.duplicate()
 	type_strike_kind = world.type_strike_kind.duplicate()
 	type_charge_ticks = world.type_charge_ticks.duplicate()
 	type_strike_radius = world.type_strike_radius.duplicate()
@@ -688,6 +705,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	terrain_buildable = world.terrain_buildable.duplicate()
 	height = world.height.duplicate()
 	ore_cell = world.ore_cell.duplicate()
+	ore_kind = world.ore_kind.duplicate()
 	_capture_players(world)
 	_capture_radar(world)
 	type_ids = world.type_ids.duplicate()
@@ -715,16 +733,18 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 		_align_prev(previous.unit_id, previous.pos_x, previous.pos_y)
 
 
-## `radar_dark` and `radar_dark_until` for players 1 to `player_count`, stamped with `tick`. The two
-## arrays are sized on the first capture and then only written in place.
+## `radar_dark`, `radar_dark_until` and `radar_state` for players 1 to `player_count`, stamped with
+## `tick`. The three arrays are sized on the first capture and then only written in place.
 func _capture_radar(world: World) -> void:
 	var size: int = world.player_count + 1
 	if radar_dark.size() != size:
 		radar_dark.resize(size)
 		radar_dark_until.resize(size)
+		radar_state.resize(size)
 	for player: int in range(1, size):
 		radar_dark[player] = 1 if Radar.dark(world, player, tick) else 0
 		radar_dark_until[player] = Radar.dark_until(world, player, tick)
+		radar_state[player] = Radar.state(world, player, tick)
 
 
 ## The player, ore and ghost arrays and the power totals (ADR 0017 section 6), by duplicate().
