@@ -15,6 +15,9 @@ extends GdUnitTestSuite
 ## row section `deploy_cell` joined after the exit pair and every later section moved up by one,
 ## so `REST` moved again; `ROWS` now spans the 32 row sections before it (indexes 2 to 33), taken
 ## on `origin/main` at 018eae4e and equal on this tree after 600 ticks of all seven scenarios.
+## new columns are all zeros. P843 (exception 33 (a)) gave Basics player 1 a Signal Mast, a new
+## row, so the Basics entries of `REST` and `ROWS` were re-taken on P843's tree (parent 018eae4e
+## plus the mast; before: a0ab4069b9a5dead and ac841b6063e3f5e6); every other entry is unchanged.
 
 const SEED: int = 42
 ## The row sections P791 added: all zeros on these maps.

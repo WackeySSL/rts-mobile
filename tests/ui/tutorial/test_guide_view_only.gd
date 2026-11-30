@@ -47,10 +47,13 @@ const LESSON: String = "res://data/tutorial/basics.tres"
 ## P852 (plan exceptions 10 and 34: STATE_FORMAT 11, ADR 0063 section 12): only the hash moved (the
 ## row column `deploy_cell` and the deploy type tables joined the layout). Before:
 ## 5144847473567052914 landscape and 4436394419696598424 portrait.
+## P843 (plan 2026-11-30-radar-and-satellite, exception 33 (a)): player 1's Signal Mast joined the
+## rows, so only the hash moved; the ticks and the command words did not (the lesson plays the
+## same). Before: 5144847473567052914 landscape and 4436394419696598424 portrait.
 const GOLDEN_TICKS: int = 1193
-const GOLDEN_HASH: int = 8718749139251339971
+const GOLDEN_HASH: int = 2301189521563481380
 const GOLDEN_TICKS_PORTRAIT: int = 1220
-const GOLDEN_HASH_PORTRAIT: int = -6412195466125411922
+const GOLDEN_HASH_PORTRAIT: int = -2136697735387866362
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

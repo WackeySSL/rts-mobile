@@ -11,6 +11,9 @@ extends GdUnitTestSuite
 ## before P791). Re-taken for P852 (exceptions 10 and 34, STATE_FORMAT 11): `deploy_cell` joined the
 ## row sections and every later section is fed under an index one higher, so `BEFORE` moved; that no
 ## run moved is test_relief_flat_maps' `ROWS`, equal on `origin/main` at 018eae4e.
+## before P791). P843 (plan 2026-11-30-radar-and-satellite, exception 33 (a)) gave Basics player 1
+## a Signal Mast, a new row, so the Basics entry was re-taken on P843's tree (parent 018eae4e plus
+## the mast; before: cbdaf54f79b7a1cc); every other entry is unchanged.
 
 const SEED: int = 42
 const TICKS: int = 600
