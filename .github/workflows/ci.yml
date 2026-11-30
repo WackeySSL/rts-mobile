@@ -102,6 +102,11 @@ jobs:
       - name: Offline test of the web load guard
         run: bash scripts/ci/test-check-web-load.sh
 
+      # The preview's live wait (B12): the deadline moves while Pages builds keep starting, up to the cap;
+      # stubbed gh, curl, sleep and date on a fake clock.
+      - name: Offline test of the preview live wait
+        run: bash scripts/ci/test-pages-publish.sh
+
       # The render tests' runner (P769): every tests/render/render_*.gd, its case floor and its exits, against a
       # stub Godot (the render job itself runs the real scripts under xvfb).
       - name: Offline test of the render test runner
