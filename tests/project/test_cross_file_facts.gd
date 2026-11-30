@@ -64,7 +64,7 @@ func test_credits_name_the_godot_logo_row_and_the_licence_file() -> void:
 	var flat: String = RegEx.create_from_string("\\s+").sub(credits, " ", true)
 	# P533: the splash is the game's own; the logo is left in the export template's monochrome layer.
 	assert_str(flat).contains("icon_monochrome.webp")
-	assert_str(flat).contains("assets/art/splash/boot_splash.png")
+	assert_str(flat).contains("assets/art/splash/boot_splash_keyart.png")
 	assert_str(flat).contains("THIRD_PARTY_LICENSES.txt")
 	assert_str(flat).contains("Andrea Calabró")  # CC BY: the author and the licence are the credit.
 	assert_str(flat).contains("CC BY 4.0")
