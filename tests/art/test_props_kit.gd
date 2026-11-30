@@ -9,10 +9,13 @@ const MANIFEST: String = "res://assets/art/prerender/manifest.tres"
 const SHADE: int = 140
 const OPAQUE: float = 0.95  ## A prop's own texels; its baked shadow is about 0.35.
 const BAND_ROWS_MAX: int = 768  ## ADR 0055 section 9 as raised by P689b.
-const BAND_ROWS_TALLEST_FIRST: int = 628  ## Measured: the relief 472 plus the ten props (156).
+## Measured on the band's skyline (B9): the relief 440 and the ten props; shelves took 628.
+const BAND_ROWS_TALLEST_FIRST: int = 580
 const BAND_ROWS_KIT_ORDER: int = 724  ## The kit's own order (P688 alone: 560).
-const GROUND_ROWS_WITHOUT: int = 204  ## 73 ground pieces: 3 rows of 31 cells of 132 x 68.
-const GROUND_ROWS_WITH: int = 204  ## plus the 20 bridge pieces: 93 cells, the same 3 rows.
+## 145 ground pieces (P656g added 36 shores and 36 rock edges by neighbour): 5 rows of 31 cells of
+## 132 x 68; plus the 20 bridge pieces: 165 cells, 6 rows.
+const GROUND_ROWS_WITHOUT: int = 340
+const GROUND_ROWS_WITH: int = 408
 const KIT_BYTES_MAX: int = 5 * 1024 * 1024
 ## The side vertex each lateral edge runs to: the nw and sw edges end at the west vertex (x = 0),
 ## the ne and se edges at the east one (x = 127).
@@ -390,7 +393,7 @@ func test_the_bridge_pieces_add_a_pinned_cost_to_the_ground_page() -> void:
 	var bridge: int = 0
 	for key: StringName in kit.pieces:
 		var kind: String = String(key).get_slice("/", 1)
-		if kind in ["base", "blend", "shore", "foam"]:
+		if kind in ["base", "blend", "shore", "foam", "edge"]:
 			ground += 1
 		elif kind in ["deck", "pier"]:
 			bridge += 1

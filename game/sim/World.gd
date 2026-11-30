@@ -76,11 +76,14 @@ const UPGRADES_MAX: int = 30
 ## 7: the carriers' state joined it (ADR 0036 sections 3 and 8): `carry_mode`, the passenger table;
 ## then ADR 0037's (P286): `stance`, the mines and their records (still 7: never shipped).
 ## 8: the height level per cell joined the map digest (ADR 0055 section 1, P681, exception 27), and
-## the standard terrain set grew by `bridge` and `house`.
-const STATE_FORMAT: int = 8
+## the standard terrain set grew by `bridge` and `house`. 9: the drive-out's row columns
+## `exit_left` and `exit_dir` joined it (ADR 0060 section 2, P791, exceptions 10 and 32). 10: the
+## mission state joined it (ADR 0056 section 9, P701, exceptions 10 and 29): the section `mission`,
+## all empty without a mission but `mission_allowed`.
+const STATE_FORMAT: int = 10
 ## The hash sections that are not a ROW_ARRAYS column: header, map, projectiles, fog, players, ore,
-## ghosts, passengers and mines.
-const HASH_OTHER_SECTIONS: int = 9
+## ghosts, passengers, mines and mission.
+const HASH_OTHER_SECTIONS: int = 10
 
 ## What prepare() fills a type table with for a type that has no entry: it cannot fire, sees only
 ## its own tile and counts as tracked. Not balance numbers.
@@ -132,6 +135,9 @@ const PLAYER_ARRAYS: Array[StringName] = WorldShape.PLAYER_ARRAYS
 const PASSENGER_ARRAYS: Array[StringName] = WorldShape.PASSENGER_ARRAYS
 const MINE_ARRAYS: Array[StringName] = WorldShape.MINE_ARRAYS
 const MINE_SEEN_ARRAYS: Array[StringName] = WorldShape.MINE_SEEN_ARRAYS
+const MISSION_ARRAYS: Array[StringName] = WorldShape.MISSION_ARRAYS
+const MISSION_DEF_ARRAYS: Array[StringName] = WorldShape.MISSION_DEF_ARRAYS
+const MISSION_DEF_SCALARS: Array[StringName] = WorldShape.MISSION_DEF_SCALARS
 const ORE_ARRAYS: Array[StringName] = WorldShape.ORE_ARRAYS
 const GHOST_ARRAYS: Array[StringName] = WorldShape.GHOST_ARRAYS
 const DERIVED_ARRAYS: Array[StringName] = WorldShape.DERIVED_ARRAYS
@@ -463,6 +469,12 @@ var ammo: PackedInt32Array = PackedInt32Array()
 var carry_mode: PackedInt32Array = PackedInt32Array()
 ## 0 = normal, 1 = hold position (ADR 0037 section 15); 0 at spawn.
 var stance: PackedInt32Array = PackedInt32Array()
+## The drive-out (ADR 0060 section 2): on a unit row the steps left before it is out of its
+## producer's door (0 = free); on a producer row the gate ticks left before its waiting unit is
+## born (0 = the door is shut). 0 at spawn; nothing writes it before P792.
+var exit_left: PackedInt32Array = PackedInt32Array()
+## The leaving unit's direction, a `Buildings.Facing` (0-3); read only while `exit_left` > 0.
+var exit_dir: PackedInt32Array = PackedInt32Array()
 
 ## Per player (index 0 = neutral, unused; prepare() sizes them to player_count + 1): the credits
 ## (start_credits), the tick the defeating step produced (0 = still playing), 1 once the player has
@@ -526,6 +538,64 @@ var ghost_type: PackedInt32Array = PackedInt32Array()
 var ghost_owner: PackedInt32Array = PackedInt32Array()
 var ghost_cell: PackedInt32Array = PackedInt32Array()
 var ghost_count: PackedInt32Array = PackedInt32Array()
+## The mission (ADR 0056 sections 3 to 10; MissionLoad copies it from P701c, its enums name the
+## def records' fields). Without a mission every table is empty, `mission_period` is 0 and
+## `mission_allowed` is all 1. Defs (MISSION_DEF_ARRAYS and _SCALARS, in `defs_hash`): the check
+## period (0 = no mission), the mission's local player, the records of the areas, groups,
+## objectives (with the flat list of VISIT areas and DELIVER items), triggers, actions and SPAWN
+## blocks, the forbidden (player, type) pairs, and from P720-P725 the captive sites, items and
+## routes.
+var mission_period: int = 0
+var mission_player: int = 0
+var mission_areas: PackedInt32Array = PackedInt32Array()
+var mission_groups: PackedInt32Array = PackedInt32Array()
+var mission_objectives: PackedInt32Array = PackedInt32Array()
+var mission_obj_list: PackedInt32Array = PackedInt32Array()
+var mission_triggers: PackedInt32Array = PackedInt32Array()
+var mission_actions: PackedInt32Array = PackedInt32Array()
+var mission_spawns: PackedInt32Array = PackedInt32Array()
+var mission_forbidden: PackedInt32Array = PackedInt32Array()
+var mission_sites: PackedInt32Array = PackedInt32Array()
+var mission_items: PackedInt32Array = PackedInt32Array()
+var mission_routes: PackedInt32Array = PackedInt32Array()
+var mission_route_tiles: PackedInt32Array = PackedInt32Array()
+## Hashed (MISSION_ARRAYS, section `mission`): per objective a MissionObjectiveDef.State, its
+## progress and start tick; per trigger its fires and last tick; the flags (0 or 1, FLAGS_MAX); per
+## group its members so far; per member slot (a group's stretch, ascending) the id (0 = a SPAWN slot
+## not filled yet) and a MissionGroupDef.MemberState; the message ring (oldest first, id -1 =
+## empty); per player and type 1 = allowed (`player * types + type`). At size 0 until P720-P725:
+## per site its freed tick, per item its state, x, y, holder and found bits, the plant and claim
+## progress, per route its waypoint index.
+var mission_obj_state: PackedInt32Array = PackedInt32Array()
+var mission_obj_progress: PackedInt32Array = PackedInt32Array()
+var mission_obj_start: PackedInt32Array = PackedInt32Array()
+var mission_trig_fires: PackedInt32Array = PackedInt32Array()
+var mission_trig_last: PackedInt32Array = PackedInt32Array()
+var mission_flags: PackedInt32Array = PackedInt32Array()
+var mission_group_size: PackedInt32Array = PackedInt32Array()
+var mission_member_id: PackedInt32Array = PackedInt32Array()
+var mission_member_state: PackedInt32Array = PackedInt32Array()
+var mission_msg_id: PackedInt32Array = PackedInt32Array()
+var mission_msg_tick: PackedInt32Array = PackedInt32Array()
+var mission_allowed: PackedByteArray = PackedByteArray()
+var mission_site_freed: PackedInt32Array = PackedInt32Array()
+var mission_item_state: PackedInt32Array = PackedInt32Array()
+var mission_item_x: PackedInt32Array = PackedInt32Array()
+var mission_item_y: PackedInt32Array = PackedInt32Array()
+var mission_item_holder: PackedInt32Array = PackedInt32Array()
+var mission_item_found: PackedInt32Array = PackedInt32Array()
+var mission_plant_progress: PackedInt32Array = PackedInt32Array()
+var mission_claim_progress: PackedInt32Array = PackedInt32Array()
+var mission_route_index: PackedInt32Array = PackedInt32Array()
+## Derived per check (DERIVED_ARRAYS): the rows per area and player (`area * players + player`).
+var mission_area_count: PackedInt32Array = PackedInt32Array()
+## Scratch (RUNTIME_ARRAYS, P724): the claimed rows between their removal and re-insert, empty
+## between ticks.
+var mission_claim_id: PackedInt32Array = PackedInt32Array()
+var mission_claim_type: PackedInt32Array = PackedInt32Array()
+var mission_claim_hp: PackedInt32Array = PackedInt32Array()
+var mission_claim_x: PackedInt32Array = PackedInt32Array()
+var mission_claim_y: PackedInt32Array = PackedInt32Array()
 ## Derived from the rows (ADR 0016), never hashed: the power made and used per player, and the
 ## ascending rows of the buildings and of the harvesters.
 var power_made: PackedInt32Array = PackedInt32Array()
