@@ -154,7 +154,7 @@ const TODAY_CROSS: int = 2835
 ## P249: 2258 + 21
 ## (P245b: 2172 + 86; P239b: 2127 + 45).
 const TODAY_MIRROR_DERRICK: int = 2722
-## P858: 2621 + 94 (the Hubcar);
+## P858: 2621 + 95 (the Hubcar);
 ## UF2: 2609 + 12;
 ## P643b: 2609 + 0; P643: 2598 + 11; P658: 2596 + 2;
 ## P652: 2536 + 60; P641: 2525 + 11; P640: 2525 + 0; P639: 2598 - 73; P280: 2502 + 96;
@@ -162,7 +162,7 @@ const TODAY_MIRROR_DERRICK: int = 2722
 ## P291: 2266 + 75; P249: 2238 +
 ## 28
 ## (P245b: 2167 + 71; P239b: 2068 + 99).
-const TODAY_MIRROR_LUMEN: int = 2715
+const TODAY_MIRROR_LUMEN: int = 2716
 ## Page 2 (the shadows and the flyers): until P204 puts a key colour in a unit's shadow a shadow is
 ## one slot for both players. The packer fills shelves tallest first and never goes back to an
 ## earlier shelf, so a shadow added pushes shorter cells on and the trailing shelves grow. An

@@ -668,7 +668,7 @@ rear body, no crane boom or folded crane arm, no yellow-grey construction livery
   on the hub, a `hang` bracket on the camera side; `scar_milli` 500.
 - **Canvas.** Hull 162 x 106, shadow 224 x 114, in 2x px. The pages count every sheet of the index, so they grow now,
   although no match bakes the Hubcar until P859 rosters it: page 1 cross-faction 2768 to 2835 and the Lumen Accord
-  mirror 2621 to 2715; page 2 cross-faction 2602 to 2720 and the Lumen Accord mirror 1480 to 1596
+  mirror 2621 to 2716; page 2 cross-faction 2602 to 2720 and the Lumen Accord mirror 1480 to 1596
   (`test_iso_atlas_budget.gd`); every page inside 3584.
 
 ### The minelayers (P292)
