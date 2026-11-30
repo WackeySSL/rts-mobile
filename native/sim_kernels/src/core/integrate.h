@@ -29,7 +29,7 @@ inline constexpr int64_t MEMO_SLOTS = std::numeric_limits<int64_t>::digits;
 // The per-row columns of the World that the pass reads or writes (World.ROW_ARRAYS and the scratch arrays). A row
 // is an index in ascending id order; the scratch arrays (intent, push) may be longer than the rows.
 struct Rows {
-	ArrayView<const int32_t> unit_id, type_index, push_x, push_y;
+	ArrayView<const int32_t> unit_id, type_index, push_x, push_y, exit_left;
 	ArrayView<int32_t> pos_x, pos_y, goal_x, goal_y, group_cell, order, nav_mode, nav_cell, field, nav_next, best_dist, stall, intent_x, intent_y;
 };
 

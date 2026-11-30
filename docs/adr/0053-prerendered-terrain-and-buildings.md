@@ -323,6 +323,38 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
   and holds each to its `OK <n> cases` line and a floor of cases (the recolour's 9, else 1);
   `scripts/ci/test-run-render-tests.sh` tests it offline against a stub Godot in the verify job.
 
+**Implementation note (P644a2, 2026-11-29): the PNG path in the atlas.**
+- `IsoSheetDef.png` (written by `tools/artgen` only when true, so no SVG sheet's bytes move) makes
+  `path` end in `.png`. `IsoSheetDef.keyed(part)` is every part but `shadow`: a keyed part is one
+  slot per player, the shadow one per faction, named as an SVG frame's slot would be. So a PNG sheet
+  packs to an SVG sheet's page, regions and offsets of the same canvases (tested at bake 1.0 and
+  0.875, with `planned_page`).
+- `IsoAtlas.build` takes a `recolour` Callable (strip, player -> image). Each player's keyed PNG
+  frames are decoded once per file (`read_png`: `FileAccess.get_file_as_bytes` and
+  `load_png_from_buffer`), laid on one strip (4096 wide, shelves), recoloured, and cut back into
+  that player's slots. Then a frame is resized with `INTERPOLATE_LANCZOS` only below bake 1.0; at
+  1.0 it must already be its raster, or it is refused with `push_error`.
+- `WorldSort` owns a `TeamRecolourPass`, now a `RefCounted` (not a node: the y-sort's children
+  stay the sprites, and a node outside the tree is an orphan for as long as the match lives), and
+  passes `_recolour_player`, which runs the **sync** pass with the
+  player's triad mid inside `bake`. `bake` runs from the first layer's `sync`, inside that
+  frame's process step, so the readback is done before that frame is drawn and no frame shows the
+  sentinel. `recolour_async` is not wired: the menu's loading card is gone by the time the match
+  scene's layers bake. If the sync path fails on a device, the next step is to move the bake into
+  the loading flow; that is a row of its own.
+- `tools/artgen/owned.tres` (`OwnedIds`, one list) lives beside `ArtGen`, not in `tools/prerender/`:
+  every export preset excludes that folder, and `ArtGen` ships (the dev galleries load it), so a
+  class it names must ship too; `test_prerender_isolation` fails if code outside the folder names
+  one of its classes or paths. The list is empty, so the shipped game, the golden
+  hashes and the page pins do not change. For an owned id `ArtGen.build` writes only the sheet (with
+  `png = true` and an `item_<id>.png` card path), and no SVG frame or card. P644b deletes the old SVG.
+- The galleries: the Buildings page bakes through the same Callable with a pass of its own, and the
+  Iso page recolours a PNG frame through its pass and resizes it to the zoom with Lanczos. Headless,
+  both stay in the sentinel.
+- Fixture building: `tests/art/fixtures/png_building/` (hull, `dmg2` at 0.75 and shadow; `keep`
+  imports). Not proven headless: the sync readback inside a process frame on Android and on the web
+  preview, and its time (`atlas_bake_ms`, CI and P659's phone card).
+
 
 ### 5. Renderer and bake: a tool in a pinned container; committed PNGs; CI checks, never re-renders
 - **The game does not change renderer.** The game stays Compatibility (CLAUDE.md Stack). The bake
@@ -356,7 +388,7 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     production the art is data, all rights reserved, and the builder is code, MIT.
 - **One writer per file:**
   - `tools/artgen` still writes every sheet (`IsoSheetDef`: sizes, anchors, cuts, parts,
-    frames). For an id the pre-render owns (`tools/prerender/owned.tres`, one list), it writes the
+    frames). For an id the pre-render owns (`tools/artgen/owned.tres`, one list), it writes the
     `.png` frame and card paths, and it writes no SVG frame or SVG card.
   - `tools/prerender` writes only that id's PNG frames, its card and the manifest.
   - `gen-art.sh --check` stays byte-stable over the sheets.
@@ -480,6 +512,21 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     `covers_map()` holds and no map shows a hole.
   - The fog, the minimap, `MapView`'s bake and `MinimapImage` are unchanged. They read the sim's
     terrain.
+- **Edge pieces by neighbour** (P656g, 2026-11-29; Michael, 2026-11-29: "lav bløde hjørner og
+  ujævne sider" for rock, and the water's edge in the colour of the land it meets).
+  - *Implementation note (P656g).* `TerrainKit.edge_key` gives a shore, and the new `rock/edge`
+    kind, the piece `<own>/<kind>/<neighbour>_<mask>` when the kit has it, else the plain mask;
+    the neighbour is the terrain on the mask's (first) edge, the diagonal one for an inner corner.
+    Shores come per land (grass, sand, scrub), the bank band in that land's tone with the thin dark
+    waterline kept. A rock edge lies on the rock cell itself, with the shore masks: the neighbour's
+    ground as a band whose depth wanders between 0.04 and 0.18 tile along the side (0.08 at the
+    cell's corners, so bands of neighbouring cells meet) and an outer corner rounded by a circle of
+    radius 0.8 tile; at most 35 % of the cell is covered (tested; the worst piece 29 %), so a rock cell still reads as
+    blocked and the band never reaches over the passable neighbour. A rock edge toward water, ore or
+    another terrain without pieces is none. The standard kit's 72 pieces (`water_shore_*`,
+    `rock_edge_*`) come from `models/terrain/water_shore_detail.tres` and `rock_edge_detail.tres`;
+    the ground page is **408 rows** of 512. P656h (a hashed choice among edge variants, so a long
+    straight edge does not repeat) is still open.
 - **Roads are decoration** in a map look's decor list, under `assets/art/terrain/looks/`. They do
   not change movement, because the sim has no road terrain. A road that sped units up would be a
   sim and balance change for a later phase (question 4, answered: decoration only). `HOW_TO_PLAY.md` says roads are only

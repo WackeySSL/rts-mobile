@@ -56,10 +56,14 @@ static func turned(offset: Vector2i, n: int, facing: int) -> Vector2i:
 ## `offset` (a dock or an exit of row `row`'s type, authored for the south side) turned to the
 ## facing of the building's position on this map. Footprints with a dock or an exit are square.
 static func turned_at(world: World, row: int, offset: Vector2i) -> Vector2i:
-	var side: int = facing(
+	return turned(offset, world.type_foot_w[world.type_index[row]], facing_of(world, row))
+
+
+## The facing of building row `row` on this map (`facing` over its position and the map's symmetry).
+static func facing_of(world: World, row: int) -> int:
+	return facing(
 		world.map_cols, world.map_rows, world.pos_x[row], world.pos_y[row], world.map_symmetry
 	)
-	return turned(offset, world.type_foot_w[world.type_index[row]], side)
 
 
 ## Whether a walk around building row `row`'s footprint goes counter-clockwise: only on a transpose

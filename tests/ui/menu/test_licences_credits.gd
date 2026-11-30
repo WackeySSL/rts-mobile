@@ -16,12 +16,15 @@ const ROW_TITLE: String = "Asset credits (CC BY)"
 const COLUMNS: int = 5
 ## The closed set of Licence cells, optionally followed by a parenthetical. CC BY-SA, NC and ND are
 ## absent on purpose, and so is MIT: no asset may be MIT, only code is (CLAUDE.md Legal, ADR 0046).
-## The AI-made markings of ADR 0051 and ADR 0057 are allowed whole (their rows are checked by
-## test_credits_ai_rows; the ElevenLabs one only under assets/audio/voice/, by test_audio_assets).
+## The AI-made markings of ADR 0051, ADR 0057 and ADR 0058 section 9 are allowed whole (their rows
+## are checked by test_credits_ai_rows; the ElevenLabs voice one only under assets/audio/voice/ and
+## the ElevenLabs Music one with the release gate, by test_audio_assets).
 const ALLOWED: String = (
 	"^(CC0 1\\.0|CC[ -]BY [34]\\.0|SIL OFL 1\\.1|All rights reserved"
 	+ "|AI-made with Figma AI, no copyright claimed by AppCode ApS"
 	+ "|AI-made with ElevenLabs \\(paid plan, commercial licence\\),"
+	+ " no copyright claimed by AppCode ApS"
+	+ "|AI-made with ElevenLabs Music \\(paid plan, commercial licence\\),"
 	+ " no copyright claimed by AppCode ApS)( \\(.*\\))?$"
 )
 ## Any Creative Commons mention in the Licence or Source cell (the Notes may discuss rules).
