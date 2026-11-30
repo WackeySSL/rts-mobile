@@ -201,7 +201,8 @@ const NOT_COPIED: Array[StringName] = [
 ## The World ints the snapshot carries besides its header (`mine_cap` is the Mine order's "n/cap"):
 ## the end of the match (ADR 0018 section
 ## 7; 0 while it runs), the two rule ints Placement.reason reads (PlacementInput) and the two the
-## construction UI reads (ADR 0026 section 10: the Cancel button's refund, the cards' busy state).
+## construction UI reads (ADR 0026 section 10: the Cancel button's refund, the cards' busy state),
+## and the map's symmetry that turns a building's exit and dock for Placement (ADR 0060 section 6).
 const COPIED_SCALARS: Array[StringName] = [
 	&"match_end_tick",
 	&"winner",
@@ -219,6 +220,7 @@ const COPIED_SCALARS: Array[StringName] = [
 	&"ramp_width_max",
 	&"ramp_length_max",
 	&"ramp_corner_depth_min",
+	&"map_symmetry",
 ]
 ## The World's Array[StringName] id lists, in no World shape list (ADR 0012's amendment). Each is
 ## copied by duplicate(): a shallow copy of a few immutable StringNames.
@@ -341,6 +343,9 @@ var prev_proj_y: PackedInt32Array = PackedInt32Array()
 ## cells, ascending.
 var map_cols: int = 0
 var map_rows: int = 0
+## The map's symmetry (`World.map_symmetry`, static map data): Placement turns each building's exit
+## and dock by its facing, which reads it (ADR 0060 section 6).
+var map_symmetry: int = 0
 var terrain: PackedByteArray = PackedByteArray()
 var terrain_ids: Array[StringName] = []
 var move_cost: PackedByteArray = PackedByteArray()
@@ -408,9 +413,6 @@ var ramp_clearance_tiles: int = 0
 var ramp_width_min: int = 0
 var ramp_width_max: int = 0
 var ramp_length_max: int = 0
-## The map's symmetry (`World.map_symmetry`, static map data): Placement turns each building's exit
-## and dock by its facing, which reads it (ADR 0060 section 6).
-var map_symmetry: int = 0
 var ramp_corner_depth_min: int = 0
 ## The rule ints the construction UI reads (RulesDef): the refund share of a cancel, in percent, and
 ## how many sites a player builds at once.

@@ -146,6 +146,7 @@ static func _covers_gate(
 	var types: PackedInt32Array = input.type_index
 	var pos_x: PackedInt32Array = input.pos_x
 	var pos_y: PackedInt32Array = input.pos_y
+	var rect: Rect2i = Rect2i(col, line, width, height)
 	for row: int in mini(types.size(), mini(pos_x.size(), pos_y.size())):
 		var type: int = types[row]
 		var wide: int = _entry(input.type_foot_w, type)
@@ -165,13 +166,15 @@ static func _covers_gate(
 		var dock: Vector2i = Vector2i(
 			_entry(input.type_dock_x, type), _entry(input.type_dock_y, type)
 		)
-		for offset: Vector2i in [exit, dock]:
-			if offset == Vector2i.ZERO:
-				continue
-			var tile: Vector2i = origin + Buildings.turned(offset, wide, side)
-			if tile.x >= col and tile.x < col + width and tile.y >= line and tile.y < line + height:
-				return true
+		if _covers(rect, origin, exit, wide, side) or _covers(rect, origin, dock, wide, side):
+			return true
 	return false
+
+
+## Whether `rect` holds the tile `origin` plus `offset` turned to `side` on an `n` x `n` footprint;
+## an offset of (0, 0) is none.
+static func _covers(rect: Rect2i, origin: Vector2i, offset: Vector2i, n: int, side: int) -> bool:
+	return offset != Vector2i.ZERO and rect.has_point(origin + Buildings.turned(offset, n, side))
 
 
 ## TOO_FAR when no own building is within `build_reach_tiles` of the footprint (the Chebyshev gap:

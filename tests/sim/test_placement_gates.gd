@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 ## (Buildings.facing).
 
 const Worlds: GDScript = preload("res://tests/sim/support/building_worlds.gd")
+const HarvestWorlds: GDScript = preload("res://tests/sim/support/harvest_worlds.gd")
 const OK: int = Placement.Reason.OK
 const GROUND: int = Placement.Reason.GROUND
 const OUTSIDE: int = Placement.Reason.OUTSIDE
@@ -146,3 +147,82 @@ func test_the_player_view_and_the_snapshot_agree_on_exit_and_dock_tiles() -> voi
 			var want: int = Placement.reason(live, 1, turret, col, line)
 			assert_int(view.placement(turret, col, line)).is_equal(want)
 			assert_int(Placement.reason(from_snapshot, 1, turret, col, line)).is_equal(want)
+
+
+## The facing reads the map's symmetry: on the anti-diagonal tie (-, +) a half turn map faces WEST
+## and a transpose map SOUTH (Buildings.facing). A factory there on a transpose map keeps its SOUTH
+## exit clear and not the WEST one, in the live input, the PlayerView and the snapshot alike.
+func test_the_exit_follows_the_map_symmetry_in_every_input() -> void:
+	var world: World = Worlds.open(GATE_SIZE, GATE_SIZE, GATE_ROSTER)
+	world.build_reach_tiles = 4
+	world.building_cap = 40
+	world.map_symmetry = MapRelief.SYM_TRANSPOSE
+	world.add_building(1, Worlds.type_of(world, "vehicle_factory"), 15, 6)  # Centre (16 500, 7 500).
+	var row: int = world.unit_count() - 1
+	var x: int = world.pos_x[row]
+	var y: int = world.pos_y[row]
+	assert_int(Buildings.facing(GATE_SIZE, GATE_SIZE, x, y, MapRelief.SYM_HALF_TURN)).is_equal(
+		Buildings.Facing.WEST
+	)
+	assert_int(Buildings.facing(GATE_SIZE, GATE_SIZE, x, y, MapRelief.SYM_TRANSPOSE)).is_equal(
+		Buildings.Facing.SOUTH
+	)
+	var type: int = world.type_index[row]
+	var offset: Vector2i = Vector2i(world.type_exit_x[type], world.type_exit_y[type])
+	var origin: Vector2i = world.footprint_origin(row)
+	var south: Vector2i = origin + Buildings.turned(offset, 3, Buildings.Facing.SOUTH)
+	var west: Vector2i = origin + Buildings.turned(offset, 3, Buildings.Facing.WEST)
+	var turret: int = Worlds.type_of(world, "defence_turret")
+	var view: PlayerView = PlayerView.of(world, 1)
+	var snapshot: MatchSnapshot = MatchSnapshot.new()
+	snapshot.capture(world, null)
+	assert_int(snapshot.map_symmetry).is_equal(MapRelief.SYM_TRANSPOSE)
+	var inputs: Array[PlacementInput] = [
+		PlacementInput.of_world(world),
+		PlacementInput.copy_of_world(world),
+		snapshot.placement_input()
+	]
+	for input: PlacementInput in inputs:
+		assert_int(Placement.reason(input, 1, turret, south.x, south.y)).is_equal(OCCUPIED)
+		assert_int(Placement.reason(input, 1, turret, west.x, west.y)).is_equal(OK)
+	assert_int(view.placement(turret, south.x, south.y)).is_equal(OCCUPIED)
+	assert_int(view.placement(turret, west.x, west.y)).is_equal(OK)
+
+
+## The livelock of the Phase 4 notes: a building on a refinery's dock left its harvester unable to
+## unload. Now the dock tile is OCCUPIED for both players, so it stays open and a full harvester
+## sent home docks there and unloads.
+func test_the_dock_stays_open_and_a_full_harvester_unloads_there() -> void:
+	var world: World = HarvestWorlds.world(HarvestWorlds.grass(20, 22))
+	world.build_reach_tiles = 4
+	world.building_cap = 40
+	var refinery: int = HarvestWorlds.add_refinery(world, 1, 2, 2)
+	var row: int = world.index_of(refinery)
+	var type: int = world.type_index[row]
+	var offset: Vector2i = Vector2i(world.type_dock_x[type], world.type_dock_y[type])
+	var dock: Vector2i = world.footprint_origin(row) + Buildings.turned_at(world, row, offset)
+	var plant: int = HarvestWorlds.type_of(world, "power_plant")
+	var input: PlacementInput = PlacementInput.of_world(world)
+	for player: int in [1, 2]:
+		for dy: int in 2:
+			for dx: int in 2:
+				var reason: int = Placement.reason(input, player, plant, dock.x - dx, dock.y - dy)
+				assert_int(reason).override_failure_message("p%d %d,%d" % [player, dx, dy]).is_in(
+					[OCCUPIED, GROUND]
+				)
+	var credits: int = world.credits[1]
+	var full: int = world.type_harvest[HarvestWorlds.type_of(world, "harvester")]
+	var id: int = HarvestWorlds.add_harvester(
+		world,
+		1,
+		dock.x * 1000 + 500,
+		dock.y * 1000 + 2500,
+		World.HarvestMode.RETURN,
+		0,
+		refinery,
+		full
+	)
+	HarvestWorlds.step(world, 120)
+	assert_int(world.credits[1]).override_failure_message("harvester %d" % id).is_equal(
+		credits + full
+	)
