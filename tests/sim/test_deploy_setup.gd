@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## The set-up of a deploy (plan row P854, ADR 0063 section 3): orders naming a vehicle in set-up
 ## skip it, it stays on its spot, it can be hit, and a death in the set-up gives the reserved tiles
 ## back exactly (a DEPLOYED mark keeps them for the Headquarters). The swap at `ready_tick` is
-## P855's.
+## `test_deploy_swap.gd` (P855).
 ## Fixture: `support/deploy_worlds.gd`.
 
 const D: GDScript = preload("res://tests/sim/support/deploy_worlds.gd")
@@ -145,16 +145,3 @@ func test_a_deployed_mark_keeps_the_tiles_blocked_for_the_headquarters() -> void
 	zeros.resize(27)
 	zeros.fill(0)
 	assert_array(D.costs(world, D.SPOT.x, D.SPOT.y)).is_equal(zeros)
-
-
-func test_the_set_up_waits_past_ready_tick_until_p855() -> void:
-	var world: World = D.world()
-	var tank: int = D.arrived(world)
-	var id: int = world.unit_id[tank]
-	Deploy.run(world)
-	for _tick: int in D.SETUP + 5:
-		_step(world)
-	var row: int = world.index_of(id)
-	assert_int(row).is_greater_equal(0)
-	assert_int(world.carry_mode[row]).is_equal(Deploy.DEPLOYING)
-	assert_int(world.hp[row]).is_greater(0)

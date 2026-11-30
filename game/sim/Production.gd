@@ -138,6 +138,7 @@ static func apply_queue(world: World, command: Command) -> bool:
 		or not _owns(world, player, world.type_requires[type])
 		or (tab == World.Tab.FLIGHT and not Air.cap_room(world, player))
 		or Upgrades.queue_refused(world, player, type)
+		or Deploy.queue_refused(world, player, type)  # `owned_max` (ADR 0063 section 1).
 	):
 		return false
 	world.credits[player] -= cost
