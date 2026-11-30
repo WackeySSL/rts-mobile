@@ -8,7 +8,7 @@ extends GdUnitTestSuite
 ## the check this suite fails.
 
 const CHECK: String = "res://scripts/ci/check-ad-release.sh"
-const CHECK_RUN: String = "bash scripts/ci/check-ad-release.sh --channel release"
+const CHECK_LINE: String = "^\\s*run:\\s*bash scripts/ci/check-ad-release\\.sh --channel release\\s*$"
 const OFFLINE: String = "res://scripts/ci/test-check-ad-release.sh"
 const OFFLINE_STEP: String = "      - name: Offline test of the ad release guard"
 const OFFLINE_RUN: String = "        run: bash scripts/ci/test-check-ad-release.sh"
@@ -37,15 +37,37 @@ func test_every_release_workflow_runs_the_check_before_it_exports() -> void:
 		if not file_name.ends_with(".yml"):
 			continue
 		var text: String = FileAccess.get_file_as_string(WORKFLOWS + file_name)
-		if not (file_name.begins_with("release") or text.contains("play-release")):
+		if not _is_release(file_name, text):
 			continue
-		var at: int = text.find(CHECK_RUN)
-		assert_int(at).override_failure_message(file_name + " has no ad guard").is_greater(-1)
+		var lines: PackedStringArray = text.split("\n")
+		var step: int = _check_line(lines)
+		assert_int(step).override_failure_message(file_name + " has no ad guard").is_greater(-1)
+		# The step must stop the job: no `|| true`, no `continue-on-error` on it.
+		var end: int = step + 1
+		while end < lines.size() and not lines[end].strip_edges().begins_with("- "):
+			end += 1
+		var from: int = step
+		while from > 0 and not lines[from].strip_edges().begins_with("- "):
+			from -= 1
+		for at: int in range(from, end):
+			(
+				assert_bool(lines[at].contains("|| true"))
+				. override_failure_message(file_name)
+				. is_false()
+			)
+			(
+				assert_bool(lines[at].contains("continue-on-error"))
+				. override_failure_message(file_name)
+				. is_false()
+			)
 		for marker: String in EXPORT_MARKERS:
 			var export_at: int = text.find(marker)
 			if export_at > -1:
-				assert_int(at).override_failure_message(file_name + ": guard after export").is_less(
-					export_at
+				var guard_at: int = text.find(lines[step])
+				(
+					assert_int(guard_at)
+					. override_failure_message(file_name + ": guard after export")
+					. is_less(export_at)
 				)
 
 
@@ -54,6 +76,25 @@ func test_the_ci_and_internal_workflows_never_run_the_release_channel() -> void:
 		if not file_name.ends_with(".yml"):
 			continue
 		var text: String = FileAccess.get_file_as_string(WORKFLOWS + file_name)
-		if file_name.begins_with("release") or text.contains("play-release"):
+		if _is_release(file_name, text):
 			continue
-		assert_bool(text.contains(CHECK_RUN)).override_failure_message(file_name).is_false()
+		assert_int(_check_line(text.split("\n"))).override_failure_message(file_name).is_equal(-1)
+
+
+## A release workflow is named `release*`, names the `play-release` environment or writes the real
+## ad unit IDs (`write-ad-ids.sh`).
+func _is_release(file_name: String, text: String) -> bool:
+	return (
+		file_name.begins_with("release")
+		or text.contains("play-release")
+		or text.contains("write-ad-ids.sh")
+	)
+
+
+## The index of the line that is exactly the release-channel run, or -1.
+func _check_line(lines: PackedStringArray) -> int:
+	var pattern: RegEx = RegEx.create_from_string(CHECK_LINE)
+	for index: int in lines.size():
+		if pattern.search(lines[index]) != null:
+			return index
+	return -1

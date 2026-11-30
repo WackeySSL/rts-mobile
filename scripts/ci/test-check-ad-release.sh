@@ -33,6 +33,10 @@ service fake.gd $'\treturn FakeBilling.new()'
 service play.gd $'\tif _is_admob_mode():\n\t\treturn PlayBillingBackend.new()\n\treturn FakeBilling.new()'
 service unguarded.gd $'\treturn PlayBillingBackend.new()'
 service fake_first.gd $'\tif _is_admob_mode():\n\t\treturn FakeBilling.new()\n\tif _is_admob_mode():\n\t\treturn PlayBillingBackend.new()\n\treturn FakeBilling.new()'
+service not_admob.gd $'\tif not _is_admob_mode():\n\t\treturn PlayBillingBackend.new()\n\treturn FakeBilling.new()'
+service equals.gd $'\tif true == _is_admob_mode():\n\t\treturn PlayBillingBackend.new()\n\treturn FakeBilling.new()'
+service or_false.gd $'\tif false or _is_admob_mode():\n\t\treturn PlayBillingBackend.new()\n\treturn FakeBilling.new()'
+service ternary.gd $'\tif _is_admob_mode():\n\t\treturn PlayBillingBackend.new() if false else FakeBilling.new()\n\treturn FakeBilling.new()'
 ids() { # ids <name> <banner> <interstitial> <rewarded>
   printf '[units]\nbanner="%s"\ninterstitial="%s"\nrewarded="%s"\n' "$2" "$3" "$4" >"$tmp/$1"
 }
@@ -42,37 +46,63 @@ ids test_units.cfg ca-app-pub-3940256099942544/9214589741 ca-app-pub-39402560999
 ids test_publisher.cfg "$P/1111111111" ca-app-pub-3940256099942544/0000000000 "$P/3333333333"
 ids malformed.cfg "$P/1111111111" "ca-app-pub-123/456" "$P/3333333333"
 printf '[units]\nbanner="%s/1111111111"\n' "$P" >"$tmp/missing_keys.cfg"
-args() { echo --ad-service "$tmp/$1" --ad-ids "$tmp/$2" --ad-ids-gd "$tmp/ad_ids.gd"; }
+# Config files Godot's ConfigFile would not read as written.
+printf '[units]\nbanner=%s/1111111111\ninterstitial="%s/2222222222"\nrewarded="%s/3333333333"\n' "$P" "$P" "$P" >"$tmp/unquoted.cfg"
+printf '[units]\nbanner="%s/1111111111"\nbanner="%s/4444444444"\ninterstitial="%s/2222222222"\nrewarded="%s/3333333333"\n' "$P" "$P" "$P" "$P" >"$tmp/duplicate.cfg"
+printf '[Units]\nbanner="%s/1111111111"\ninterstitial="%s/2222222222"\nrewarded="%s/3333333333"\n' "$P" "$P" "$P" >"$tmp/wrong_case.cfg"
+printf '[units]\nbanner="%s/1111111111"\ninterstitial="%s/2222222222"\nrewarded="%s/3333333333"\nthis is garbage\n' "$P" "$P" "$P" >"$tmp/garbage.cfg"
+printf '; written by the workflow\n[units] ; the ids\nbanner = "%s/1111111111" ; note\ninterstitial="%s/2222222222"\nrewarded="%s/3333333333"\n' "$P" "$P" "$P" >"$tmp/comments.cfg"
+mkdir "$tmp/a dir"
+cp "$tmp/placeholder.cfg" "$tmp/a dir/ad ids.cfg"
+printf 'const TEST_BANNER := "x"\nconst TEST_INTERSTITIAL := "y"\nconst TEST_REWARDED := "z"\n' >"$tmp/ad_ids_inferred.gd"
+args() { ARGS=(--ad-service "$tmp/$1" --ad-ids "$tmp/$2" --ad-ids-gd "$tmp/ad_ids.gd"); }
 
 # The release path.
-expect "play billing and placeholder units" 0 $(args play.gd placeholder.cfg)
+args play.gd placeholder.cfg; expect "play billing and placeholder units" 0 "${ARGS[@]}"
 grep -q "cleared for the Play release" "$tmp/out" || fail "cleared: no summary line"
-expect "explicit release channel" 0 --channel release $(args play.gd placeholder.cfg)
-expect "fake billing blocks" 1 $(args fake.gd placeholder.cfg)
+args play.gd placeholder.cfg; expect "explicit release channel" 0 --channel release "${ARGS[@]}"
+args fake.gd placeholder.cfg; expect "fake billing blocks" 1 "${ARGS[@]}"
 named "fake billing" "BLOCKED AdService._make_billing never returns the Play Billing backend"
-expect "an unguarded play billing blocks" 1 $(args unguarded.gd placeholder.cfg)
-named "unguarded" "not under .if _is_admob_mode"
-expect "fake before play blocks" 1 $(args fake_first.gd placeholder.cfg)
+args unguarded.gd placeholder.cfg; expect "an unguarded play billing blocks" 1 "${ARGS[@]}"
+named "unguarded" "does not read exactly"
+args fake_first.gd placeholder.cfg; expect "fake before play blocks" 1 "${ARGS[@]}"
 named "fake first" "FakeBilling before the Play Billing"
-expect "Google's test units block" 1 $(args play.gd test_units.cfg)
+args play.gd test_units.cfg; expect "Google's test units block" 1 "${ARGS[@]}"
 named "test units" "banner is one of Google's test units"
 named "test units" "rewarded is one of Google's test units"
 if grep -q "3940256099942544" "$tmp/err"; then fail "an ID value was printed"; fi
-expect "one test unit blocks" 1 $(args play.gd test_publisher.cfg)
+args play.gd test_publisher.cfg; expect "one test unit blocks" 1 "${ARGS[@]}"
 named "test publisher" "interstitial is one of Google's test units"
-expect "a malformed unit blocks" 1 $(args play.gd malformed.cfg)
+args play.gd malformed.cfg; expect "a malformed unit blocks" 1 "${ARGS[@]}"
 named "malformed" "interstitial is missing or malformed"
-expect "missing keys block" 1 $(args play.gd missing_keys.cfg)
+args play.gd missing_keys.cfg; expect "missing keys block" 1 "${ARGS[@]}"
 named "missing keys" "rewarded is missing or malformed"
-expect "no ad_ids.cfg blocks" 1 $(args play.gd absent.cfg)
+args play.gd absent.cfg; expect "no ad_ids.cfg blocks" 1 "${ARGS[@]}"
 named "no cfg" "write-ad-ids.sh did not run"
-expect "both reasons are named" 1 $(args fake.gd test_units.cfg)
+args fake.gd test_units.cfg; expect "both reasons are named" 1 --channel release "${ARGS[@]}"
 grep -q "4 reason" "$tmp/err" || fail "both: no count ($(cat "$tmp/err"))"
-expect "no channel counts as release" 1 $(args fake.gd test_units.cfg)
+args fake.gd test_units.cfg; expect "no channel counts as release" 1 "${ARGS[@]}"
+
+for fixture in not_admob equals or_false ternary; do
+  args "$fixture.gd" placeholder.cfg; expect "$fixture condition blocks" 1 "${ARGS[@]}"
+  named "$fixture" "does not read exactly"
+done
+for fixture in unquoted duplicate wrong_case garbage; do
+  args play.gd "$fixture.cfg"; expect "$fixture config blocks" 1 "${ARGS[@]}"
+  case "$fixture" in
+    duplicate) named "duplicate" "duplicate key banner" ;;
+    garbage) named "garbage" "line 5 is not a comment" ;;
+    unquoted) named "unquoted" "line 2 is not a comment" ;;
+  esac
+done
+args play.gd comments.cfg; expect "comments and spacing on valid lines clear" 0 "${ARGS[@]}"
+expect "a path with spaces" 0 --ad-service "$tmp/play.gd" --ad-ids "$tmp/a dir/ad ids.cfg" --ad-ids-gd "$tmp/ad_ids.gd"
+expect "TEST constants refactored to :=" 2 --ad-service "$tmp/play.gd" --ad-ids "$tmp/placeholder.cfg" --ad-ids-gd "$tmp/ad_ids_inferred.gd"
+grep -q "found 0 TEST_" "$tmp/err" || fail "refactored constants: not reported ($(cat "$tmp/err"))"
 
 # Internal testing and debug keep the stand-ins and pass.
-expect "internal with the stand-ins" 0 --channel internal $(args fake.gd test_units.cfg)
-expect "debug with the stand-ins" 0 --channel debug $(args fake.gd absent.cfg)
+args fake.gd test_units.cfg; expect "internal with the stand-ins" 0 --channel internal "${ARGS[@]}"
+args fake.gd absent.cfg; expect "debug with the stand-ins" 0 --channel debug "${ARGS[@]}"
 
 # Usage and inputs.
 expect "unknown channel" 2 --channel beta

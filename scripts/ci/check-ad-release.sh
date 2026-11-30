@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# The ad release guard (plan row ADS1, modelled on R1's check-music-licence.sh). A Play release build
-# must not ship the stand-ins of development: it fails while either of these holds.
+# The ad release guard: a Play release build must not ship the stand-ins of development: it fails while either of these holds.
 #   1. `AdService._make_billing` can return the FakeBilling on the Play path: it must return the Play
 #      Billing backend under `_is_admob_mode()` (the `play` feature, Android, the plugins present), and
 #      FakeBilling may only follow that return as the fallback of the other builds.
@@ -8,19 +7,21 @@
 #      7) are Google's test units: the file is missing, a key (banner, interstitial, rewarded) is
 #      missing or malformed (AdIds then falls back to its test unit), or a unit is one of AdIds'
 #      TEST_* constants or sits under Google's test publisher.
-# Which build is the Play release: the CALLER says so. Only the release workflow (Phase 7's
-# release.yml, the one naming the `play-release` environment) runs this with `--channel release`,
+# Which build is the Play release: the CALLER says so. Only the release workflow (the one naming
+# the `play-release` environment) runs this with `--channel release`,
 # after `write-ad-ids.sh` and before it exports (tests/project/test_ad_release_guard.gd pins it).
 # The internal-testing build (`Android internal`, real App ID with Google's test units, ADR 0040
 # section 5) and debug builds keep test units and FakeBilling on purpose: `--channel internal` and
 # `--channel debug` check nothing and exit 0. No channel given counts as release (fail closed).
-# No ID value is printed, only the key and the reason.
+# No ID value is printed, only the key and the reason. Out of scope: the AdMob App ID, and whether
+# PlayBillingBackend exists.
 # Usage: bash scripts/ci/check-ad-release.sh [--channel release|internal|debug] [--ad-ids PATH]
 #                                            [--ad-service PATH] [--ad-ids-gd PATH]
 # Exit:  0 cleared (or the channel is not the release), 1 blocked (each reason is named), 2 usage
 #        error or an input that is missing or unreadable
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+command -v python3 >/dev/null 2>&1 || { echo "check-ad-release: python3 is missing" >&2; exit 2; }
 
 channel="release"
 ad_ids="ad_ids.cfg"
@@ -92,14 +93,16 @@ for line in lines[start + 1:]:
         break
     body.append(line)
 code = [line.split("#")[0].rstrip() for line in body if line.split("#")[0].strip()]
-play_at = next((i for i, line in enumerate(code) if "return" in line and "PlayBillingBackend" in line), None)
+play_at = next((i for i, line in enumerate(code) if "PlayBillingBackend" in line), None)
 fake_at = next((i for i, line in enumerate(code) if "FakeBilling" in line), None)
 if play_at is None:
     problems.append("AdService._make_billing never returns the Play Billing backend (it returns FakeBilling)")
 else:
-    guarded = play_at > 0 and re.match(r"^\s*if\b.*\b_is_admob_mode\(\)\s*:\s*$", code[play_at - 1])
-    if not guarded:
-        problems.append("AdService._make_billing returns the Play Billing backend, but not under `if _is_admob_mode():`")
+    # Exactly `if _is_admob_mode():` and, next, exactly `return PlayBillingBackend.new()`.
+    exact_return = re.match(r"^\s*return PlayBillingBackend\.new\(\)\s*$", code[play_at])
+    exact_guard = play_at > 0 and re.match(r"^\s*if\s+_is_admob_mode\(\)\s*:\s*$", code[play_at - 1])
+    if not (exact_return and exact_guard):
+        problems.append("AdService._make_billing does not read exactly `if _is_admob_mode():` then `return PlayBillingBackend.new()`")
     if fake_at is not None and fake_at < play_at:
         problems.append("AdService._make_billing can return FakeBilling before the Play Billing backend")
 
@@ -115,18 +118,26 @@ except OSError:
     cfg_text = None
     problems.append(f"no {cfg_path}: AdIds would use Google's test units (write-ad-ids.sh did not run)")
 if cfg_text is not None:
+    # Godot's ConfigFile reads `[units]` (case-sensitive) and `key="value"` lines; AdIds reads three
+    # keys from it. A line that is not a comment, a section or a quoted pair is refused, as is a
+    # repeated key, so the file means to this check what it means to the game.
     section = None
     values = {}
-    for raw in cfg_text.split("\n"):
+    for number, raw in enumerate(cfg_text.split("\n"), 1):
         text = raw.strip()
-        if not text or text.startswith(";") or text.startswith("#"):
+        if not text or text.startswith(";"):
             continue
-        if text.startswith("[") and text.endswith("]"):
-            section = text[1:-1].strip()
-            continue
-        if section == "units" and "=" in text:
-            key, _, value = text.partition("=")
-            values[key.strip()] = value.strip().strip('"').strip()
+        header = re.match(r"^\[([^\[\]]*)\]\s*(;.*)?$", text)
+        pair = re.match(r'^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*"([^"]*)"\s*(;.*)?$', text)
+        if header:
+            section = header.group(1)
+        elif pair:
+            if section == "units":
+                if pair.group(1) in values:
+                    problems.append(f"ad_ids.cfg line {number}: duplicate key {pair.group(1)}")
+                values[pair.group(1)] = pair.group(2).strip()
+        else:
+            problems.append(f"ad_ids.cfg line {number} is not a comment, a [section] or a quoted key=\"value\" pair")
     for key in KEYS:
         value = values.get(key, "")
         match = UNIT.match(value)
