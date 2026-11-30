@@ -1013,6 +1013,28 @@ version.
 - **Resume:** a file that names a mission is refused on read and deleted (a new test; the write
   refusal was P708's).
 
+### Implementation notes (P711, 2026-11-30)
+P711 is split in two. **P711a** is the build drawer's LOCKED card (touch-ux). **P711b** is
+`MissionMarkers` and the radar's outlines, stacked on P711a.
+- **LOCKED (P711a).** `BuildSidebar` reads the snapshot's `mission_allowed`. A forbidden type is
+  LOCKED ahead of every other state (READY too, since P704 refuses its PLACE). Its sash carries the
+  word LOCKED (`ItemTile.MISSION_LOCKED_WORD`) beside the padlock seal, and it fits the sash on
+  every profile. An ALLOW brings the card's usual state back.
+- **Outlines (P711b).** Every area an ACTIVE objective names (`Obj.AREA`) is outlined on the ground
+  at z 5. That is over the fog (4), because the mission tells the player where to go, and under
+  the sorted rows (10). The line runs along the tile edges, one point per tile corner, each lifted
+  by `WorldSort.relief` at that corner: a light stroke on a dark outline, in dp. It is rebuilt only
+  when the objective states, the relief or the match change. VISIT's list of areas is outlined
+  from P723.
+- **The target ring (P711b)** goes round each living building of an ACTIVE DESTROY_GROUP's group,
+  in amber on a dark outline. It shows while the local player sees a cell of the footprint
+  (`BuildingLayer.is_seen`), or at the player's last-seen record of it (`ghost_id`); a target never
+  seen gets none. The snapshot now also copies `mission_groups`, `mission_group_size` and
+  `mission_member_id` for it.
+- **The radar (P711b).** `MinimapImage` paints the border cells of the same areas light
+  (`AREA_MARK`, a hollow rectangle: a shape no row's mark has), under the rows and whatever the fog.
+  The radar scope and the full map show the same picture.
+
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
   sim gains one module in two steps, one hashed section, two removal marks, one event kind and one

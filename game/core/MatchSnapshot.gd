@@ -128,6 +128,9 @@ const COPIED: Array[StringName] = [
 	&"mission_msg_id",
 	&"mission_msg_tick",
 	&"mission_allowed",
+	&"mission_groups",
+	&"mission_group_size",
+	&"mission_member_id",
 ]
 ## Every other array of the World's ROW_ARRAYS, TYPE_ARRAYS, WEAPON_ARRAYS, PROJECTILE_ARRAYS,
 ## MAP_ARRAYS, PLAYER_ARRAYS, ORE_ARRAYS, GHOST_ARRAYS, DERIVED_ARRAYS, SETUP_ARRAYS, PAD_ARRAYS,
@@ -214,8 +217,6 @@ const NOT_COPIED: Array[StringName] = [
 	&"mission_trig_fires",
 	&"mission_trig_last",
 	&"mission_flags",
-	&"mission_group_size",
-	&"mission_member_id",
 	&"mission_member_state",
 	&"mission_site_freed",
 	&"mission_item_state",
@@ -226,7 +227,6 @@ const NOT_COPIED: Array[StringName] = [
 	&"mission_plant_progress",
 	&"mission_claim_progress",
 	&"mission_route_index",
-	&"mission_groups",
 	&"mission_obj_list",
 	&"mission_triggers",
 	&"mission_actions",
@@ -382,6 +382,11 @@ var mission_obj_start: PackedInt32Array = PackedInt32Array()
 var mission_msg_id: PackedInt32Array = PackedInt32Array()
 var mission_msg_tick: PackedInt32Array = PackedInt32Array()
 var mission_allowed: PackedByteArray = PackedByteArray()
+## The group records (MissionLoad.Group), the filled size of each group's member stretch and the
+## member ids (P711b): a named target's ring finds its rows by these.
+var mission_groups: PackedInt32Array = PackedInt32Array()
+var mission_group_size: PackedInt32Array = PackedInt32Array()
+var mission_member_id: PackedInt32Array = PackedInt32Array()
 ## The mission's check period (0: no mission) and its local player.
 var mission_period: int = 0
 var mission_player: int = 0
@@ -707,6 +712,9 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	mission_msg_id = world.mission_msg_id.duplicate()
 	mission_msg_tick = world.mission_msg_tick.duplicate()
 	mission_allowed = world.mission_allowed.duplicate()
+	mission_groups = world.mission_groups.duplicate()
+	mission_group_size = world.mission_group_size.duplicate()
+	mission_member_id = world.mission_member_id.duplicate()
 	weapon_targets = world.weapon_targets.duplicate()
 	weapon_projectile_speed = world.weapon_projectile_speed.duplicate()
 	weapon_blast_milli = world.weapon_blast_milli.duplicate()
