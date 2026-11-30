@@ -25,7 +25,8 @@ const LOOKS_ROOT: String = "res://assets/art/terrain/looks"
 const FLAT_CROSS: int = 2768
 const FLAT_MIRROR_DERRICK: int = 2702
 const FLAT_MIRROR_LUMEN: int = 2621
-const BAND_STANDARD: int = 368  ## The standard kit's lit-only band (P742).
+## The standard kit's lit-only band: P742's 368, then 402 with P688c's 34 ramp pieces.
+const BAND_STANDARD: int = 402
 const MISSION_CROSS: int = 2887  ## Every sheet, the captives with them, and the select sheet.
 ## The kit growth room of each relief class (`_room`), measured on this tree.
 const ROOM_RELIEF_CROSS: int = 776
