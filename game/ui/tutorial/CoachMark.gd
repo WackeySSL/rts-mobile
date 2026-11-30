@@ -36,6 +36,8 @@ extends Control
 ## Looks come from `theme.tres`: PauseCard (GuideCardThrough while see-through), PauseButton,
 ## PausePrimary and PauseMuted for the card, GuideTokens for the ring. No colour literal.
 
+## The foot of an icon-over-word button that holds its word (the hand leaves it uncovered).
+const BUTTON_WORD_SHARE: float = 0.4
 const RING_LINE_DP: float = 3.0
 const RING_GROW_DP: float = GuideRing.RING_GROW_DP
 const REDUCED_LINE_DP: float = 1.0  ## Reduced effects: a steady frame, this much thicker.
@@ -57,6 +59,10 @@ var hud_root: Node
 var runner: MatchRunner
 var ground_layer: UnitLayer
 var air_layer: AirLayer
+## The placement buttons' node (the card keeps clear of it); found under the HUD when not set.
+var ghost: Control = null  ## A `GhostControls`: anything with `button_rects(out)`.
+## The Board, Unload and Mine buttons' node, kept clear of the same way; found when not set.
+var carry: Control = null  ## A `CarryControls`: anything with `button_rects(out)`.
 ## The left-handed layout (ADR 0025 section 14): the dock flips with the HUD. Not wired in the game
 ## yet, as with the command bar's own flag.
 var mirror: bool = false
@@ -77,6 +83,9 @@ var _gesture: GestureHint  ## The hand (ADR 0048 section 6), drawn above the car
 var _gesture_plan: GuideHintPlan = GuideHintPlan.new()
 var _gesture_box: Rect2 = Rect2()  ## What the hand draws, with its margin (see-through test).
 var _gesture_aim: TutorialLeadInDef = null
+var _words_target: Control = null  ## The target `_word_labels` were listed for.
+var _word_labels: Array[Control] = []
+var _keep_clear: Array[Rect2] = []  ## Reused: the pointed item card's words the hand leaves be.
 var _dock_rects: Dictionary[StringName, Rect2] = {}
 var _field: GuideFieldCache = GuideFieldCache.new()
 var _field_of: Callable = _field_point
@@ -124,6 +133,11 @@ var _build: BuildButton = null
 var _pill: EconomyPill = null
 var _next_hud: int = 0
 var _lookup: GuideLookup = GuideLookup.new()
+var _next_ghost: int = 0
+var _avoid: Array[Rect2] = []  ## The placement buttons that show now.
+var _avoid_seen: Array[Rect2] = []  ## What the last layout was made for.
+var _recentre: bool = false  ## A beat began: the next look eases the camera to a subject.
+var _skip_near: bool = false  ## Skip stood too near a placement button: hidden meanwhile.
 var _unit: GuideUnitAnchor = GuideUnitAnchor.new()
 var _tab: GuideTab
 var _buttons: Array[Rect2] = []  ## Reused: the visible card buttons' rects, for the unit anchor.
@@ -189,6 +203,7 @@ func show_beat(beat: TutorialBeatDef) -> void:
 	_fallback = TutorialChain.final_step(beat)
 	_aim = null
 	_sync_aim()
+	_recentre = true
 	if _ring == null:
 		return
 	_lookup.rescan()
@@ -418,6 +433,27 @@ func _find_hud() -> void:
 	_pill = _first(EconomyPill) as EconomyPill
 
 
+## The placement and carry buttons' rects now; a change lays the card out again (the card folds or
+## moves off them, and Skip is judged anew).
+func _read_placement() -> void:
+	if (not is_instance_valid(ghost) or not is_instance_valid(carry)) and hud_root != null:
+		var frame: int = Engine.get_process_frames()
+		if frame >= _next_ghost:
+			_next_ghost = frame + FIND_EVERY
+			if not is_instance_valid(ghost):
+				ghost = _first(GhostControls) as Control
+			if not is_instance_valid(carry):
+				carry = _first(CarryControls) as Control
+	_avoid.clear()
+	for buttons: Variant in [ghost, carry]:  # Untyped: a freed node must not be cast.
+		if is_instance_valid(buttons):
+			(buttons as Object).call(&"button_rects", _avoid)
+	if _avoid != _avoid_seen:
+		_avoid_seen.assign(_avoid)
+		_skip_near = false
+		_dirty = true
+
+
 func _first(type: Script) -> Node:
 	for node: Node in hud_root.find_children("*", type.get_global_name(), true, false):
 		return node
@@ -469,6 +505,7 @@ func _update() -> void:
 	if covered:
 		return
 	var docked: bool = _refresh_dock()
+	_read_placement()
 	_buttons.clear()
 	if _button_nodes.is_empty():
 		_button_nodes.assign([_fit.next, _fit.skip, _tab])
@@ -480,6 +517,7 @@ func _update() -> void:
 	_unit.update(
 		_aim, runner, camera, ground_layer, air_layer, _safe_rect, _dp, _dock_rects, _buttons
 	)
+	_recentre_at_start()
 	var ring: Rect2 = _ring_box()
 	_update_gesture(ring)
 	var stalled: bool = director != null and director.stalled() and not director.can_next()
@@ -591,10 +629,25 @@ func _layout_card(ring: Rect2) -> void:
 			_room.position + Vector2((_room.size.x - width) * 0.5, 0.0),
 			Vector2(width, _room.size.y)
 		)
-	_fit.skip.visible = _first_card() and not _modal_now  # The pause menu has Leave tutorial.
+	_fit.skip.visible = _first_card() and not _modal_now and not _skip_near  # The menu has Leave.
 	_fit.fit(stand.size.x, stand.size.y, _dp, mirror, settings)
-	_card.global_position = stand.position
-	_card_box = Rect2(stand.position, _card.size)
+	var spot: Rect2 = GuideCardClear.place(_card.size, stand, _avoid, _dp, mirror)
+	if not spot.has_area() and _tab.visible:  # No place clear of the buttons: only the tab shows.
+		_card.visible = false
+		_card_box = Rect2()
+		_through_now = false
+		return
+	var at: Vector2 = spot.position if spot.has_area() else stand.position
+	_card.global_position = at
+	_card_box = Rect2(at, _card.size)
+	if (
+		_fit.skip.visible
+		and not _avoid.is_empty()
+		and GuideCardClear.skip_too_near(_skip_box(), _avoid, _dp)
+	):
+		_skip_near = true  # A tap on the check mark must never reach Skip: hide it.
+		_fit.skip.visible = false
+		_dirty = true
 	_set_through(_meets(ring))
 	if _modal_now and _fit.next.visible and _touches_modal(_modal_of(_target)):
 		_fit.next.visible = false  # Next shows over a modal only where it clears every button of it.
@@ -616,6 +669,11 @@ func _set_through(through: bool) -> void:
 ## Skip shows only on a lesson's first card (ADR 0048 section 2, answer 4).
 func _first_card() -> bool:
 	return director != null and not _gap and director.progress().x == 0
+
+
+## Skip's rect where the layout in hand puts it (the card at `_card.global_position`).
+func _skip_box() -> Rect2:
+	return Rect2(_fit.skip.global_position, _fit.skip.size)
 
 
 ## Whether the card's visible Next is under 8 dp from a visible button of `modal`.
@@ -641,6 +699,16 @@ func _update_gesture(ring: Rect2) -> void:
 		return
 	var lead: bool = _beat != null and _beat.lead_in.has(_aim)
 	var plan: GuideHintPlan = _gesture_plan
+	_keep_clear.clear()
+	if _aim != null and is_instance_valid(_target):
+		if _target != _words_target:
+			_words_target = _target
+			_word_labels.clear()
+			for node: Node in _target.find_children("*", "Label", true, false):
+				_word_labels.append(node as Control)
+		_words_of(_target, _word_labels, _keep_clear)
+		_clip_words(_keep_clear, ring.grow(-GuideRing.RING_GROW_DP * _dp))
+	plan.keep_clear = _keep_clear
 	plan.resolve(_beat, _aim, lead, ring, camera, _field_of, _safe_rect, _dp, settings, _unit)
 	_gesture_box = plan.bounds
 	var shown: bool = plan.kind != TutorialBeatDef.Gesture.NONE
@@ -664,6 +732,37 @@ func _update_gesture(ring: Rect2) -> void:
 		_gesture.restart()
 
 
+## What the hand leaves readable on `target`, appended to `out` (global px): an item card's words
+## (`ItemTile.readable_rects`), else every label that shows inside it (the strike button's time or
+## "Ready") and the lower share of a button that shows an icon over its own word (the Ready chip).
+## `labels` is `target`'s label list, made once per target.
+static func _words_of(target: Control, labels: Array[Control], out: Array[Rect2]) -> void:
+	var tile: ItemTile = target as ItemTile
+	if tile != null:
+		tile.readable_rects(out)
+		return
+	for label: Control in labels:
+		if is_instance_valid(label) and label.is_visible_in_tree():
+			out.append(label.get_global_rect())
+	var button: Button = target as Button
+	if button != null and button.icon != null and not button.text.is_empty():
+		var box: Rect2 = button.get_global_rect()
+		var share: float = BUTTON_WORD_SHARE
+		var foot: Vector2 = Vector2(0.0, box.size.y * (1.0 - share))
+		out.append(Rect2(box.position + foot, box.size * Vector2(1.0, share)))
+
+
+## Cuts `words` to `shown`, the part of the target the player sees (a card partly scrolled out
+## of its list), and drops a word wholly out of it: only words that show are kept readable.
+static func _clip_words(words: Array[Rect2], shown: Rect2) -> void:
+	for index: int in range(words.size() - 1, -1, -1):
+		var part: Rect2 = words[index].intersection(shown)
+		if part.has_area():
+			words[index] = part
+		else:
+			words.remove_at(index)
+
+
 ## The free field's point, made again only when the dock or the card's foot changed.
 func _field_point() -> Vector2:
 	var foot: float = -1.0  # The dock's foot; with no room, the card's.
@@ -682,6 +781,18 @@ func _clear_gesture() -> void:
 ## The hand's plan for the frame (kind, point, bounds).
 func gesture_plan() -> GuideHintPlan:
 	return _gesture_plan
+
+
+## At a beat's start only: ease the camera to the step's tile or unit when it is off the screen
+## (`GuideRecentre`). Never again during the beat, so a pan of the player's own is not fought.
+func _recentre_at_start() -> void:
+	if not _recentre:
+		return
+	_recentre = false
+	var world: Vector2 = GuideRecentre.target(_beat, _aim, camera, _unit, _safe_rect)
+	if world == Vector2.INF:
+		return
+	camera.ease_to(world, 0 if reduced else settings.recentre_ms)
 
 
 ## The ring's box for the active step (`GuideRing.box`). Pure: it reads `_target`, never looks.
