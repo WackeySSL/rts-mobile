@@ -215,17 +215,13 @@ func test_a_spectator_offers_nothing() -> void:
 	assert_bool(_watch.read(null, ME)).is_false()
 
 
-func test_the_faction_is_the_local_players_and_bucket_caps_at_four() -> void:
+func test_the_faction_is_the_local_players() -> void:
 	assert_str(_watch.faction).is_equal("fossil")
 	var snap: MatchSnapshot = _snap()
 	snap.owner = PackedInt32Array([ENEMY, ENEMY])
 	assert_str(CommanderWatch.faction_of(snap, ME)).is_equal("")
 	snap.type_faction = PackedInt32Array([-1, -1, -1, -1, -1])
 	assert_str(CommanderWatch.faction_of(snap, ENEMY)).is_equal("")
-	var buckets: Array[int] = []
-	for count: int in [0, 1, 2, 3, 4, 5, 40]:
-		buckets.append(CommanderWatch.bucket(count))
-	assert_array(buckets).is_equal([0, 1, 2, 3, 4, 4, 4])
 
 
 func test_a_tick_makes_no_object() -> void:

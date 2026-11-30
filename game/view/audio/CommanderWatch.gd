@@ -4,12 +4,13 @@ extends RefCounted
 ## which of the local player's base events E2, E3, E4, E8 and E9 the tick holds. Pure: it reads a
 ## published `MatchSnapshot` and writes only itself, so the sim is never touched and a test feeds
 ## it fake snapshots. `CommanderVoice` (CV5b) calls `read` once per tick and offers `counts` to the
-## queue under `IDS`.
+## queue under `IDS`; the queue merges counts and picks a `unit_ready` list by count
+## (`CommanderLineSet.list_for`).
 ##  - E2 `structure_ready`: the head of the player's Structures queue reached its goal
 ##    (`ready_structure`, the rule the BUILD button's Ready chip shows), a rising edge.
 ##  - E3 `structure_placed`: a SPAWNED record of an own building type.
 ##  - E4 `unit_ready`: a SPAWNED record of an own unit type, less the free unit (the refinery's
-##    harvester) of an own building SPAWNED in the same tick; `bucket` names the list of a count.
+##    harvester) of an own building SPAWNED in the same tick; the count of the tick.
 ##  - E8 `building_lost`: a DIED record of an own building type with flag 0
 ##    (`Removal.DIED_FLAG_AT`); a cancelled site (1), boarding (2), a sale (3) and the other flags
 ##    are not a loss.
@@ -20,7 +21,7 @@ extends RefCounted
 
 enum Kind { STRUCTURE_READY, STRUCTURE_PLACED, UNIT_READY, BUILDING_LOST, RESEARCH_DONE }
 
-## The event ids of `Kind` in order (`CommanderEventDef`'s constants).
+## The event of each `Kind`, in order: `CommanderEventDef`'s constants (the one source of the ids).
 const IDS: Array[StringName] = [
 	CommanderEventDef.STRUCTURE_READY,
 	CommanderEventDef.STRUCTURE_PLACED,
@@ -28,8 +29,6 @@ const IDS: Array[StringName] = [
 	CommanderEventDef.BUILDING_LOST,
 	CommanderEventDef.RESEARCH_DONE,
 ]
-## The largest `unit_ready` bucket: 1, 2, 3 and "4 or more".
-const MAX_BUCKET: int = 4
 const UPGRADE_BITS: int = 31
 
 ## This tick's offers by `Kind`: 0 is none, more is how many (merged by the queue).
@@ -79,11 +78,6 @@ func read(snap: MatchSnapshot, player: int) -> bool:
 		if counts[kind] > 0:
 			return true
 	return false
-
-
-## The list of a `unit_ready` count: 1, 2, 3 or `MAX_BUCKET` for more (0 for none).
-static func bucket(count: int) -> int:
-	return clampi(count, 0, MAX_BUCKET)
 
 
 ## The finished structure at the head of `player`'s Structures queue, waiting to be placed, else
