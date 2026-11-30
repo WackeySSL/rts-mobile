@@ -1,0 +1,354 @@
+[gd_resource type="Resource" script_class="TerrainKitDef" format=3]
+
+; The Heron Fords look's kit (P656c2a, ADR 0053 section 7): the standard kit with Heron's own grass,
+; sand and water ground pieces (bases, blends, shores, foam), grass and sand roads, and rock and
+; scrub bases with boulders and shrubs and its rock edges and shores by neighbour (Michael,
+; 2026-11-29) under looks/heron/; four bases a
+; terrain (grass: two plain, two with stones). Everything else is the standard art.
+[ext_resource type="Script" path="res://game/view/TerrainKitDef.gd" id="1_kit"]
+
+; The terrain kit's art mapping (ADR 0053 section 7, plan row P656c): which PNG draws which terrain,
+; kind and mask or variant. Art only, no balance number. The masks are the neighbours that differ
+; (edge neighbours ne, se, sw, nw; diagonal ones n, e, s, w):
+;   blend  side_<edge>: that edge neighbour is a higher-priority terrain; corner_<diag>: only that
+;          diagonal neighbour is. Drawn on the lower terrain's cell, in the higher terrain's look.
+;   shore  (water), on the water cell itself, towards the land: side_<edge> one edge neighbour
+;          differs, outer_<diag> the two edge neighbours at that corner differ, inner_<diag> only
+;          the diagonal neighbour differs.
+;   wall_* (rock, ADR 0053 amendment A3): the raised cell, each piece the 128 x 136 canvas with the
+;          ground centre at (64, 104). wall_top <variant> is the plateau, wall_face se / sw / s the
+;          front faces (the low edge neighbour (c + 1, r), (c, r + 1), or both), wall_rim ne / nw / n
+;          a flat trim carrying the plateau outline raggedly past the back edge where the back neighbour is lower, inner_n at the north vertex.
+;   road   <edge>_<edge>: the road leaves the cell through those two edges; it replaces the base.
+; shore and rock edge (P656g): <neighbour>_<mask> takes the look of the ground the edge meets (grass,
+;   sand, scrub); a rock edge lies on the rock cell, at most 0.18 tile deep. The plain mask is the fallback.
+; priority: highest first. A higher terrain's blend is drawn on the cells of a lower one.
+
+; P688, the relief kit (ADR 0055 sections 9 and 10), added beside the wall pieces. Canvas and origin
+; contract, one rule per kind (the ground centre of a piece is its origin; a drawn piece sits there):
+;   <top>/wall_top <v>  grass, sand, scrub: a cliff cell's top, 128 x 136, origin (64, 104), 2 plain variants.
+;   <top>/wall_rim      ne, nw, n, inner_n: the back trim of that top, 128 x 48, TOP-ALIGNED: origin (64, 104)
+;                       although the piece is cut below row 48 (the only exception to origin y = height - 32).
+;   rock/wall_face      se, sw, s: the existing faces, under every top terrain.
+;   rock/ramp <dir>_<span>_<col>  a ramp cell in earth and gravel, its cheeks in rock. dir is the ascent
+;                       (ne, se, sw, nw); span low (the surface rises 0 to half a wall), high (half to a wall) or
+;                       whole (a 1-long ramp, 0 to a wall); col cheek (the outer column on the cheek's edge) or
+;                       plain (every other column). low is 128 x 104 (origin (64, 72)), high and whole 128 x 136
+;                       (origin (64, 104)): origin y = canvas height - 32. se and sw have no whole_plain: a one-cell
+;                       ramp rising towards the camera is edge on and draws nothing (has_piece is false).
+;                       cheek edge: low: the camera-facing lateral edge (sw edge for nw and se, se edge for ne
+;                       and sw), a side wall ground to slope; high and whole: the other lateral edge (ne for
+;                       nw and se, nw for ne and sw), a wall from the slope up to the plateau.
+;   water/foam          side_ne, side_nw, outer_n, inner_n: the foam foot on a water cell whose cliff neighbour
+;                       is at ne, at nw, at both, or only at the north diagonal; 128 x 64 ground pieces.
+
+; P689a, the props (ADR 0055 sections 7 and 10), keyed by the terrain of the cell they belong to. `house` and
+; `bridge` are listed in `kinds` and `masks` but NOT in `terrains`: they have no base piece, the ground under
+; a house is its surroundings' and the water under a bridge is the water piece. Canvas and origin contract:
+;   scrub/tree <0..5>   tree_prop_N.png, 160 x 128, origin (80, 88) = the trunk's foot; a sorted sprite, shadow
+;                       baked in (falls along +gx, se). The view puts 1 to 3 per woods cell.
+;   house/ruin <0..3>   house_prop_N.png, 176 x 160, origin (88, 120) = the cell's ground centre; the ruin stays
+;                       inside the cell (within 0.4 tile of the centre), shadow baked in.
+;   Props: origin y = canvas height - 40 (the diamond's south vertex is 32 below the origin, and the shadow
+;   falls past it); x is the middle. The band: lit and dim on PAGE_SORTED.
+;   bridge/deck <axis>_plain | <axis>_rail_<edge>   128 x 64, the ground diamond, origin (64, 32). axis is the
+;                       run, named like the road masks: ne_sw (the deck leaves through the ne and sw edges) or
+;                       nw_se. plain: a cell with a bridge cell on both lateral sides. rail_<edge>: that lateral
+;                       edge (ne_sw: nw, se; nw_se: ne, sw) has no bridge neighbour: the deck is 0.12 tile in
+;                       from it, a stone kerb on it and its side face down to the water.
+;   bridge variants (Michael, 2026-11-29): `variant_counts` `bridge/deck` and `bridge/pier` are 2. Variant 0 is
+;                       wood and keeps the plain mask names above; variant 1 is stone (slabs in running bond, a block
+;                       kerb, ashlar sides, pointed piers) and is the same mask with the suffix `_1` (`ne_sw_plain_1`,
+;                       `nw_se_rail_sw_1`, pier `ne_sw_nw_1`): the same sizes and origins. `variants_of` does not apply
+;                       (the masks are not numbers): the view takes `mask` for variant 0 and `mask_1` for variant 1, one
+;                       variant per whole bridge. The deck variants of one bridge stay together, piers too.
+;   bridge/pier <axis>_<edge>   128 x 64: the stone footing and foam ring beyond that rail edge, drawn under the
+;                       deck on the same cell. There are no end pieces: the deck stops at the cell edge.
+
+[resource]
+script = ExtResource("1_kit")
+terrains = PackedStringArray("grass", "sand", "scrub", "rock", "water", "ore")
+variant_counts = Dictionary[StringName, int]({
+&"grass/base": 4,
+&"rock/base": 4,
+&"rock/wall_top": 9,
+&"grass/wall_top": 2,
+&"sand/wall_top": 2,
+&"scrub/wall_top": 2,
+&"scrub/tree": 6,
+&"house/ruin": 4,
+&"bridge/deck": 2,
+&"bridge/pier": 2
+})
+stone_variants = Dictionary[StringName, PackedInt32Array]({
+&"grass/base": PackedInt32Array(2, 3),
+&"rock/wall_top": PackedInt32Array(3, 4, 5, 6, 7, 8)
+})
+stone_permille = Dictionary[StringName, int]({
+&"grass/base": 150,
+&"rock/wall_top": 240
+})
+stone_cluster_cells = 8
+priority = PackedStringArray("ore", "scrub", "sand", "grass")
+masks = Dictionary[StringName, PackedStringArray]({
+&"base": PackedStringArray("0", "1", "2", "3"),
+&"blend": PackedStringArray("side_ne", "side_se", "side_sw", "side_nw", "corner_n", "corner_e", "corner_s", "corner_w"),
+&"wall_top": PackedStringArray("0", "1", "2", "3"),
+&"wall_face": PackedStringArray("se", "sw", "s"),
+&"wall_rim": PackedStringArray("ne", "nw", "n", "inner_n"),
+&"shore": PackedStringArray("side_ne", "side_se", "side_sw", "side_nw", "outer_n", "outer_e", "outer_s", "outer_w", "inner_n", "inner_e", "inner_s", "inner_w", "grass_side_ne", "grass_side_se", "grass_side_sw", "grass_side_nw", "grass_outer_n", "grass_outer_e", "grass_outer_s", "grass_outer_w", "grass_inner_n", "grass_inner_e", "grass_inner_s", "grass_inner_w", "sand_side_ne", "sand_side_se", "sand_side_sw", "sand_side_nw", "sand_outer_n", "sand_outer_e", "sand_outer_s", "sand_outer_w", "sand_inner_n", "sand_inner_e", "sand_inner_s", "sand_inner_w", "scrub_side_ne", "scrub_side_se", "scrub_side_sw", "scrub_side_nw", "scrub_outer_n", "scrub_outer_e", "scrub_outer_s", "scrub_outer_w", "scrub_inner_n", "scrub_inner_e", "scrub_inner_s", "scrub_inner_w"),
+&"edge": PackedStringArray("grass_side_ne", "grass_side_se", "grass_side_sw", "grass_side_nw", "grass_outer_n", "grass_outer_e", "grass_outer_s", "grass_outer_w", "grass_inner_n", "grass_inner_e", "grass_inner_s", "grass_inner_w", "sand_side_ne", "sand_side_se", "sand_side_sw", "sand_side_nw", "sand_outer_n", "sand_outer_e", "sand_outer_s", "sand_outer_w", "sand_inner_n", "sand_inner_e", "sand_inner_s", "sand_inner_w", "scrub_side_ne", "scrub_side_se", "scrub_side_sw", "scrub_side_nw", "scrub_outer_n", "scrub_outer_e", "scrub_outer_s", "scrub_outer_w", "scrub_inner_n", "scrub_inner_e", "scrub_inner_s", "scrub_inner_w"),
+&"ramp": PackedStringArray("ne_low_cheek", "ne_low_plain", "ne_high_cheek", "ne_high_plain", "ne_whole_cheek", "ne_whole_plain", "se_low_cheek", "se_low_plain", "se_high_cheek", "se_high_plain", "se_whole_cheek", "sw_low_cheek", "sw_low_plain", "sw_high_cheek", "sw_high_plain", "sw_whole_cheek", "nw_low_cheek", "nw_low_plain", "nw_high_cheek", "nw_high_plain", "nw_whole_cheek", "nw_whole_plain"),
+&"foam": PackedStringArray("side_ne", "side_nw", "outer_n", "inner_n"),
+&"road": PackedStringArray("nw_se", "ne_sw", "nw_ne", "ne_se", "se_sw", "sw_nw"),
+&"tree": PackedStringArray("0", "1", "2", "3", "4", "5"),
+&"ruin": PackedStringArray("0", "1", "2", "3"),
+&"deck": PackedStringArray("ne_sw_plain", "ne_sw_rail_nw", "ne_sw_rail_se", "nw_se_plain", "nw_se_rail_ne", "nw_se_rail_sw", "ne_sw_plain_1", "ne_sw_rail_nw_1", "ne_sw_rail_se_1", "nw_se_plain_1", "nw_se_rail_ne_1", "nw_se_rail_sw_1"),
+&"pier": PackedStringArray("ne_sw_nw", "ne_sw_se", "nw_se_ne", "nw_se_sw", "ne_sw_nw_1", "ne_sw_se_1", "nw_se_ne_1", "nw_se_sw_1")
+})
+kinds = Dictionary[StringName, PackedStringArray]({
+&"grass": PackedStringArray("base", "road", "wall_top", "wall_rim"),
+&"sand": PackedStringArray("base", "blend", "road", "wall_top", "wall_rim"),
+&"scrub": PackedStringArray("base", "blend", "wall_top", "wall_rim", "tree"),
+&"rock": PackedStringArray("base", "wall_top", "wall_face", "wall_rim", "ramp", "edge"),
+&"water": PackedStringArray("base", "shore", "foam"),
+&"ore": PackedStringArray("base", "blend"),
+&"house": PackedStringArray("ruin"),
+&"bridge": PackedStringArray("deck", "pier")
+})
+pieces = Dictionary[StringName, String]({
+&"grass/base/0": "looks/heron/heron_grass_base_0.png",
+&"grass/base/1": "looks/heron/heron_grass_base_1.png",
+&"grass/base/2": "looks/heron/heron_grass_base_2.png",
+&"grass/base/3": "looks/heron/heron_grass_base_3.png",
+&"grass/road/nw_se": "looks/heron/heron_road_grass_nw_se.png",
+&"grass/road/ne_sw": "looks/heron/heron_road_grass_ne_sw.png",
+&"grass/road/nw_ne": "looks/heron/heron_road_grass_nw_ne.png",
+&"grass/road/ne_se": "looks/heron/heron_road_grass_ne_se.png",
+&"grass/road/se_sw": "looks/heron/heron_road_grass_se_sw.png",
+&"grass/road/sw_nw": "looks/heron/heron_road_grass_sw_nw.png",
+&"sand/base/0": "looks/heron/heron_sand_base_0.png",
+&"sand/base/1": "looks/heron/heron_sand_base_1.png",
+&"sand/base/2": "looks/heron/heron_sand_base_2.png",
+&"sand/base/3": "looks/heron/heron_sand_base_3.png",
+&"sand/blend/side_ne": "looks/heron/heron_sand_blend_side_ne.png",
+&"sand/blend/side_se": "looks/heron/heron_sand_blend_side_se.png",
+&"sand/blend/side_sw": "looks/heron/heron_sand_blend_side_sw.png",
+&"sand/blend/side_nw": "looks/heron/heron_sand_blend_side_nw.png",
+&"sand/blend/corner_n": "looks/heron/heron_sand_blend_corner_n.png",
+&"sand/blend/corner_e": "looks/heron/heron_sand_blend_corner_e.png",
+&"sand/blend/corner_s": "looks/heron/heron_sand_blend_corner_s.png",
+&"sand/blend/corner_w": "looks/heron/heron_sand_blend_corner_w.png",
+&"sand/road/nw_se": "looks/heron/heron_road_sand_nw_se.png",
+&"sand/road/ne_sw": "looks/heron/heron_road_sand_ne_sw.png",
+&"sand/road/nw_ne": "looks/heron/heron_road_sand_nw_ne.png",
+&"sand/road/ne_se": "looks/heron/heron_road_sand_ne_se.png",
+&"sand/road/se_sw": "looks/heron/heron_road_sand_se_sw.png",
+&"sand/road/sw_nw": "looks/heron/heron_road_sand_sw_nw.png",
+&"scrub/base/0": "looks/heron/heron_scrub_base_0.png",
+&"scrub/base/1": "looks/heron/heron_scrub_base_1.png",
+&"scrub/base/2": "looks/heron/heron_scrub_base_2.png",
+&"scrub/base/3": "looks/heron/heron_scrub_base_3.png",
+&"scrub/blend/side_ne": "scrub_blend_side_ne.png",
+&"scrub/blend/side_se": "scrub_blend_side_se.png",
+&"scrub/blend/side_sw": "scrub_blend_side_sw.png",
+&"scrub/blend/side_nw": "scrub_blend_side_nw.png",
+&"scrub/blend/corner_n": "scrub_blend_corner_n.png",
+&"scrub/blend/corner_e": "scrub_blend_corner_e.png",
+&"scrub/blend/corner_s": "scrub_blend_corner_s.png",
+&"scrub/blend/corner_w": "scrub_blend_corner_w.png",
+&"rock/base/0": "looks/heron/heron_rock_base_0.png",
+&"rock/base/1": "looks/heron/heron_rock_base_1.png",
+&"rock/base/2": "looks/heron/heron_rock_base_2.png",
+&"rock/base/3": "looks/heron/heron_rock_base_3.png",
+&"rock/wall_top/0": "rock_wall_top_0.png",
+&"rock/wall_top/1": "rock_wall_top_1.png",
+&"rock/wall_top/2": "rock_wall_top_2.png",
+&"rock/wall_top/3": "rock_wall_top_3.png",
+&"rock/wall_top/4": "rock_wall_top_4.png",
+&"rock/wall_top/5": "rock_wall_top_5.png",
+&"rock/wall_top/6": "rock_wall_top_6.png",
+&"rock/wall_top/7": "rock_wall_top_7.png",
+&"rock/wall_top/8": "rock_wall_top_8.png",
+&"rock/wall_face/se": "rock_wall_face_se.png",
+&"rock/wall_face/sw": "rock_wall_face_sw.png",
+&"rock/wall_face/s": "rock_wall_face_s.png",
+&"rock/wall_rim/ne": "rock_wall_rim_ne.png",
+&"rock/wall_rim/nw": "rock_wall_rim_nw.png",
+&"rock/wall_rim/n": "rock_wall_rim_n.png",
+&"rock/wall_rim/inner_n": "rock_wall_rim_inner_n.png",
+&"water/base/0": "looks/heron/heron_water_base_0.png",
+&"water/base/1": "looks/heron/heron_water_base_1.png",
+&"water/base/2": "looks/heron/heron_water_base_2.png",
+&"water/base/3": "looks/heron/heron_water_base_3.png",
+&"water/shore/side_ne": "looks/heron/heron_water_shore_side_ne.png",
+&"water/shore/side_se": "looks/heron/heron_water_shore_side_se.png",
+&"water/shore/side_sw": "looks/heron/heron_water_shore_side_sw.png",
+&"water/shore/side_nw": "looks/heron/heron_water_shore_side_nw.png",
+&"water/shore/outer_n": "looks/heron/heron_water_shore_outer_n.png",
+&"water/shore/outer_e": "looks/heron/heron_water_shore_outer_e.png",
+&"water/shore/outer_s": "looks/heron/heron_water_shore_outer_s.png",
+&"water/shore/outer_w": "looks/heron/heron_water_shore_outer_w.png",
+&"water/shore/inner_n": "looks/heron/heron_water_shore_inner_n.png",
+&"water/shore/inner_e": "looks/heron/heron_water_shore_inner_e.png",
+&"water/shore/inner_s": "looks/heron/heron_water_shore_inner_s.png",
+&"water/shore/inner_w": "looks/heron/heron_water_shore_inner_w.png",
+&"ore/base/0": "ore_base_0.png",
+&"ore/base/1": "ore_base_1.png",
+&"ore/base/2": "ore_base_2.png",
+&"ore/base/3": "ore_base_3.png",
+&"ore/blend/side_ne": "ore_blend_side_ne.png",
+&"ore/blend/side_se": "ore_blend_side_se.png",
+&"ore/blend/side_sw": "ore_blend_side_sw.png",
+&"ore/blend/side_nw": "ore_blend_side_nw.png",
+&"ore/blend/corner_n": "ore_blend_corner_n.png",
+&"ore/blend/corner_e": "ore_blend_corner_e.png",
+&"ore/blend/corner_s": "ore_blend_corner_s.png",
+&"ore/blend/corner_w": "ore_blend_corner_w.png",
+&"grass/wall_top/0": "grass_wall_top_0.png",
+&"grass/wall_top/1": "grass_wall_top_1.png",
+&"grass/wall_rim/ne": "grass_wall_crest_ne.png",
+&"grass/wall_rim/nw": "grass_wall_crest_nw.png",
+&"grass/wall_rim/n": "grass_wall_crest_n.png",
+&"grass/wall_rim/inner_n": "grass_wall_crest_inner_n.png",
+&"sand/wall_top/0": "sand_wall_top_0.png",
+&"sand/wall_top/1": "sand_wall_top_1.png",
+&"sand/wall_rim/ne": "sand_wall_crest_ne.png",
+&"sand/wall_rim/nw": "sand_wall_crest_nw.png",
+&"sand/wall_rim/n": "sand_wall_crest_n.png",
+&"sand/wall_rim/inner_n": "sand_wall_crest_inner_n.png",
+&"scrub/wall_top/0": "scrub_wall_top_0.png",
+&"scrub/wall_top/1": "scrub_wall_top_1.png",
+&"scrub/wall_rim/ne": "scrub_wall_crest_ne.png",
+&"scrub/wall_rim/nw": "scrub_wall_crest_nw.png",
+&"scrub/wall_rim/n": "scrub_wall_crest_n.png",
+&"scrub/wall_rim/inner_n": "scrub_wall_crest_inner_n.png",
+&"rock/ramp/ne_low_cheek": "rock_wall_ramp_low_ne_cheek.png",
+&"rock/ramp/ne_low_plain": "rock_wall_ramp_low_ne_plain.png",
+&"rock/ramp/ne_high_cheek": "rock_wall_ramp_high_ne_cheek.png",
+&"rock/ramp/ne_high_plain": "rock_wall_ramp_high_ne_plain.png",
+&"rock/ramp/ne_whole_cheek": "rock_wall_ramp_whole_ne_cheek.png",
+&"rock/ramp/ne_whole_plain": "rock_wall_ramp_whole_ne_plain.png",
+&"rock/ramp/se_low_cheek": "rock_wall_ramp_low_se_cheek.png",
+&"rock/ramp/se_low_plain": "rock_wall_ramp_low_se_plain.png",
+&"rock/ramp/se_high_cheek": "rock_wall_ramp_high_se_cheek.png",
+&"rock/ramp/se_high_plain": "rock_wall_ramp_high_se_plain.png",
+&"rock/ramp/se_whole_cheek": "rock_wall_ramp_whole_se_cheek.png",
+&"rock/ramp/sw_low_cheek": "rock_wall_ramp_low_sw_cheek.png",
+&"rock/ramp/sw_low_plain": "rock_wall_ramp_low_sw_plain.png",
+&"rock/ramp/sw_high_cheek": "rock_wall_ramp_high_sw_cheek.png",
+&"rock/ramp/sw_high_plain": "rock_wall_ramp_high_sw_plain.png",
+&"rock/ramp/sw_whole_cheek": "rock_wall_ramp_whole_sw_cheek.png",
+&"rock/ramp/nw_low_cheek": "rock_wall_ramp_low_nw_cheek.png",
+&"rock/ramp/nw_low_plain": "rock_wall_ramp_low_nw_plain.png",
+&"rock/ramp/nw_high_cheek": "rock_wall_ramp_high_nw_cheek.png",
+&"rock/ramp/nw_high_plain": "rock_wall_ramp_high_nw_plain.png",
+&"rock/ramp/nw_whole_cheek": "rock_wall_ramp_whole_nw_cheek.png",
+&"rock/ramp/nw_whole_plain": "rock_wall_ramp_whole_nw_plain.png",
+&"water/foam/side_ne": "looks/heron/heron_water_foam_side_ne.png",
+&"water/foam/side_nw": "looks/heron/heron_water_foam_side_nw.png",
+&"water/foam/outer_n": "looks/heron/heron_water_foam_outer_n.png",
+&"water/foam/inner_n": "looks/heron/heron_water_foam_inner_n.png",
+&"scrub/tree/0": "tree_prop_0.png",
+&"scrub/tree/1": "tree_prop_1.png",
+&"scrub/tree/2": "tree_prop_2.png",
+&"scrub/tree/3": "tree_prop_3.png",
+&"scrub/tree/4": "tree_prop_4.png",
+&"scrub/tree/5": "tree_prop_5.png",
+&"house/ruin/0": "house_prop_0.png",
+&"house/ruin/1": "house_prop_1.png",
+&"house/ruin/2": "house_prop_2.png",
+&"house/ruin/3": "house_prop_3.png",
+&"bridge/deck/ne_sw_plain": "bridge_deck_ne_sw_plain.png",
+&"bridge/deck/ne_sw_rail_nw": "bridge_deck_ne_sw_rail_nw.png",
+&"bridge/deck/ne_sw_rail_se": "bridge_deck_ne_sw_rail_se.png",
+&"bridge/pier/ne_sw_nw": "bridge_pier_ne_sw_nw.png",
+&"bridge/pier/ne_sw_se": "bridge_pier_ne_sw_se.png",
+&"bridge/deck/nw_se_plain": "bridge_deck_nw_se_plain.png",
+&"bridge/deck/nw_se_rail_ne": "bridge_deck_nw_se_rail_ne.png",
+&"bridge/deck/nw_se_rail_sw": "bridge_deck_nw_se_rail_sw.png",
+&"bridge/pier/nw_se_ne": "bridge_pier_nw_se_ne.png",
+&"bridge/pier/nw_se_sw": "bridge_pier_nw_se_sw.png",
+&"bridge/deck/ne_sw_plain_1": "bridge_deck_ne_sw_plain_1.png",
+&"bridge/deck/ne_sw_rail_nw_1": "bridge_deck_ne_sw_rail_nw_1.png",
+&"bridge/deck/ne_sw_rail_se_1": "bridge_deck_ne_sw_rail_se_1.png",
+&"bridge/deck/nw_se_plain_1": "bridge_deck_nw_se_plain_1.png",
+&"bridge/deck/nw_se_rail_ne_1": "bridge_deck_nw_se_rail_ne_1.png",
+&"bridge/deck/nw_se_rail_sw_1": "bridge_deck_nw_se_rail_sw_1.png",
+&"bridge/pier/ne_sw_nw_1": "bridge_pier_ne_sw_nw_1.png",
+&"bridge/pier/ne_sw_se_1": "bridge_pier_ne_sw_se_1.png",
+&"bridge/pier/nw_se_ne_1": "bridge_pier_nw_se_ne_1.png",
+&"bridge/pier/nw_se_sw_1": "bridge_pier_nw_se_sw_1.png",
+&"water/shore/grass_side_ne": "looks/heron/heron_water_shore_grass_side_ne.png",
+&"water/shore/grass_side_se": "looks/heron/heron_water_shore_grass_side_se.png",
+&"water/shore/grass_side_sw": "looks/heron/heron_water_shore_grass_side_sw.png",
+&"water/shore/grass_side_nw": "looks/heron/heron_water_shore_grass_side_nw.png",
+&"water/shore/grass_outer_n": "looks/heron/heron_water_shore_grass_outer_n.png",
+&"water/shore/grass_outer_e": "looks/heron/heron_water_shore_grass_outer_e.png",
+&"water/shore/grass_outer_s": "looks/heron/heron_water_shore_grass_outer_s.png",
+&"water/shore/grass_outer_w": "looks/heron/heron_water_shore_grass_outer_w.png",
+&"water/shore/grass_inner_n": "looks/heron/heron_water_shore_grass_inner_n.png",
+&"water/shore/grass_inner_e": "looks/heron/heron_water_shore_grass_inner_e.png",
+&"water/shore/grass_inner_s": "looks/heron/heron_water_shore_grass_inner_s.png",
+&"water/shore/grass_inner_w": "looks/heron/heron_water_shore_grass_inner_w.png",
+&"water/shore/sand_side_ne": "looks/heron/heron_water_shore_sand_side_ne.png",
+&"water/shore/sand_side_se": "looks/heron/heron_water_shore_sand_side_se.png",
+&"water/shore/sand_side_sw": "looks/heron/heron_water_shore_sand_side_sw.png",
+&"water/shore/sand_side_nw": "looks/heron/heron_water_shore_sand_side_nw.png",
+&"water/shore/sand_outer_n": "looks/heron/heron_water_shore_sand_outer_n.png",
+&"water/shore/sand_outer_e": "looks/heron/heron_water_shore_sand_outer_e.png",
+&"water/shore/sand_outer_s": "looks/heron/heron_water_shore_sand_outer_s.png",
+&"water/shore/sand_outer_w": "looks/heron/heron_water_shore_sand_outer_w.png",
+&"water/shore/sand_inner_n": "looks/heron/heron_water_shore_sand_inner_n.png",
+&"water/shore/sand_inner_e": "looks/heron/heron_water_shore_sand_inner_e.png",
+&"water/shore/sand_inner_s": "looks/heron/heron_water_shore_sand_inner_s.png",
+&"water/shore/sand_inner_w": "looks/heron/heron_water_shore_sand_inner_w.png",
+&"water/shore/scrub_side_ne": "looks/heron/heron_water_shore_scrub_side_ne.png",
+&"water/shore/scrub_side_se": "looks/heron/heron_water_shore_scrub_side_se.png",
+&"water/shore/scrub_side_sw": "looks/heron/heron_water_shore_scrub_side_sw.png",
+&"water/shore/scrub_side_nw": "looks/heron/heron_water_shore_scrub_side_nw.png",
+&"water/shore/scrub_outer_n": "looks/heron/heron_water_shore_scrub_outer_n.png",
+&"water/shore/scrub_outer_e": "looks/heron/heron_water_shore_scrub_outer_e.png",
+&"water/shore/scrub_outer_s": "looks/heron/heron_water_shore_scrub_outer_s.png",
+&"water/shore/scrub_outer_w": "looks/heron/heron_water_shore_scrub_outer_w.png",
+&"water/shore/scrub_inner_n": "looks/heron/heron_water_shore_scrub_inner_n.png",
+&"water/shore/scrub_inner_e": "looks/heron/heron_water_shore_scrub_inner_e.png",
+&"water/shore/scrub_inner_s": "looks/heron/heron_water_shore_scrub_inner_s.png",
+&"water/shore/scrub_inner_w": "looks/heron/heron_water_shore_scrub_inner_w.png",
+&"rock/edge/grass_side_ne": "looks/heron/heron_rock_edge_grass_side_ne.png",
+&"rock/edge/grass_side_se": "looks/heron/heron_rock_edge_grass_side_se.png",
+&"rock/edge/grass_side_sw": "looks/heron/heron_rock_edge_grass_side_sw.png",
+&"rock/edge/grass_side_nw": "looks/heron/heron_rock_edge_grass_side_nw.png",
+&"rock/edge/grass_outer_n": "looks/heron/heron_rock_edge_grass_outer_n.png",
+&"rock/edge/grass_outer_e": "looks/heron/heron_rock_edge_grass_outer_e.png",
+&"rock/edge/grass_outer_s": "looks/heron/heron_rock_edge_grass_outer_s.png",
+&"rock/edge/grass_outer_w": "looks/heron/heron_rock_edge_grass_outer_w.png",
+&"rock/edge/grass_inner_n": "looks/heron/heron_rock_edge_grass_inner_n.png",
+&"rock/edge/grass_inner_e": "looks/heron/heron_rock_edge_grass_inner_e.png",
+&"rock/edge/grass_inner_s": "looks/heron/heron_rock_edge_grass_inner_s.png",
+&"rock/edge/grass_inner_w": "looks/heron/heron_rock_edge_grass_inner_w.png",
+&"rock/edge/sand_side_ne": "looks/heron/heron_rock_edge_sand_side_ne.png",
+&"rock/edge/sand_side_se": "looks/heron/heron_rock_edge_sand_side_se.png",
+&"rock/edge/sand_side_sw": "looks/heron/heron_rock_edge_sand_side_sw.png",
+&"rock/edge/sand_side_nw": "looks/heron/heron_rock_edge_sand_side_nw.png",
+&"rock/edge/sand_outer_n": "looks/heron/heron_rock_edge_sand_outer_n.png",
+&"rock/edge/sand_outer_e": "looks/heron/heron_rock_edge_sand_outer_e.png",
+&"rock/edge/sand_outer_s": "looks/heron/heron_rock_edge_sand_outer_s.png",
+&"rock/edge/sand_outer_w": "looks/heron/heron_rock_edge_sand_outer_w.png",
+&"rock/edge/sand_inner_n": "looks/heron/heron_rock_edge_sand_inner_n.png",
+&"rock/edge/sand_inner_e": "looks/heron/heron_rock_edge_sand_inner_e.png",
+&"rock/edge/sand_inner_s": "looks/heron/heron_rock_edge_sand_inner_s.png",
+&"rock/edge/sand_inner_w": "looks/heron/heron_rock_edge_sand_inner_w.png",
+&"rock/edge/scrub_side_ne": "looks/heron/heron_rock_edge_scrub_side_ne.png",
+&"rock/edge/scrub_side_se": "looks/heron/heron_rock_edge_scrub_side_se.png",
+&"rock/edge/scrub_side_sw": "looks/heron/heron_rock_edge_scrub_side_sw.png",
+&"rock/edge/scrub_side_nw": "looks/heron/heron_rock_edge_scrub_side_nw.png",
+&"rock/edge/scrub_outer_n": "looks/heron/heron_rock_edge_scrub_outer_n.png",
+&"rock/edge/scrub_outer_e": "looks/heron/heron_rock_edge_scrub_outer_e.png",
+&"rock/edge/scrub_outer_s": "looks/heron/heron_rock_edge_scrub_outer_s.png",
+&"rock/edge/scrub_outer_w": "looks/heron/heron_rock_edge_scrub_outer_w.png",
+&"rock/edge/scrub_inner_n": "looks/heron/heron_rock_edge_scrub_inner_n.png",
+&"rock/edge/scrub_inner_e": "looks/heron/heron_rock_edge_scrub_inner_e.png",
+&"rock/edge/scrub_inner_s": "looks/heron/heron_rock_edge_scrub_inner_s.png",
+&"rock/edge/scrub_inner_w": "looks/heron/heron_rock_edge_scrub_inner_w.png"
+})

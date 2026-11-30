@@ -25,6 +25,7 @@ ore_start = 20
 ore_cell_max = 20
 ore_regrow_ticks = 150
 credits_per_ore = 25
+ore_square_cells = 2
 harvest_ticks_per_ore = 3
 unload_ticks_per_ore = 1
 harvest_reach_milli = 1200

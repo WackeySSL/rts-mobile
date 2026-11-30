@@ -15,6 +15,11 @@ extends GdUnitTestSuite
 ## row section `deploy_cell` joined after the exit pair and every later section moved up by one,
 ## so `REST` moved again; `ROWS` now spans the 32 row sections before it (indexes 2 to 33), taken
 ## on `origin/main` at 018eae4e and equal on this tree after 600 ticks of all seven scenarios.
+## new columns are all zeros. P843 (exception 33 (a)) gave Basics player 1 a Signal Mast, a new
+## row, so the Basics entries of `REST` and `ROWS` were re-taken on P843's tree (parent 018eae4e
+## plus the mast; before: a0ab4069b9a5dead and ac841b6063e3f5e6); every other entry is unchanged.
+## P852 merged with P843: the Basics entries re-taken on the merged tree (REST f644876f978ff43a,
+## ROWS 2420eec6cb5725e7, equal on `origin/main` at a2443c9d with the mast).
 
 const SEED: int = 42
 ## The row sections P791 added: all zeros on these maps.
@@ -31,7 +36,7 @@ const REST: Dictionary[String, String] = {
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "4ad5d8bc5c4bd446",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "4e8b3affdafdb0d2",
 	"res://data/scenarios/skirmish_heron_fords.tres": "8f4037f825c7a4ce",
-	"res://data/scenarios/tutorial_basics.tres": "3b3104a14cc2c1ad",
+	"res://data/scenarios/tutorial_basics.tres": "f644876f978ff43a",
 }
 ## path -> the same digest of the parts of sections 2 to 33 only (the 32 row columns before P852,
 ## the exit pair included), equal on `origin/main` at 018eae4e and on P852's tree: the proof that
@@ -43,7 +48,7 @@ const ROWS: Dictionary[String, String] = {
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "b1a6ff7964b02139",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "46227d7921778b12",
 	"res://data/scenarios/skirmish_heron_fords.tres": "e2ec44c7f28d3626",
-	"res://data/scenarios/tutorial_basics.tres": "740a2729fe13bee8",
+	"res://data/scenarios/tutorial_basics.tres": "2420eec6cb5725e7",
 }
 
 
