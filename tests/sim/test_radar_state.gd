@@ -2,9 +2,9 @@ extends GdUnitTestSuite
 ## The radar rule of ADR 0062 section 1 (plan row P841): `Radar.state` says whether a player's
 ## radar works at a stamp and, if not, why, in the order NONE, LOW_POWER, BLACKOUT; `Radar.required`
 ## is the data gate (no radar type: always ON); `MatchSnapshot.radar_state` is captured beside
-## `radar_dark` and written in place. The rig is test_radar_dark.gd's: player 1 owns the Dusk Array
-## (id 1) and a headquarters (id 2); player 2 owns a headquarters (id 3), radar A (id 4) and radar B
-## (id 5). Power totals are set by hand, so each case states the power it needs.
+## `radar_dark_until` and written in place. The rig is test_radar_dark.gd's: player 1 owns the Dusk
+## Array (id 1) and a headquarters (id 2); player 2 owns a headquarters (id 3), radar A (id 4) and
+## radar B (id 5). Power totals are set by hand, so each case states the power it needs.
 
 const Strikes: GDScript = preload("res://tests/sim/support/strike_worlds.gd")
 const TargetingRig: GDScript = preload("res://tests/sim/support/targeting_rig.gd")
@@ -130,8 +130,8 @@ func test_a_world_with_no_radar_type_is_always_on() -> void:
 	assert_int(Radar.state(_world(0, false), 2, STAMP)).is_equal(ON)
 
 
-## The snapshot's `radar_state` is sized with `radar_dark` once per player count, follows the
-## rule and is written in place by a later capture of the same snapshot object.
+## The snapshot's `radar_state` is sized with `radar_dark_until` once per player count, follows
+## the rule and is written in place by a later capture of the same snapshot object.
 func test_the_capture_writes_radar_state_in_place() -> void:
 	var world: World = _world(1)
 	var snap: MatchSnapshot = MatchSnapshot.new()

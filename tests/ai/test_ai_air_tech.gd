@@ -307,23 +307,18 @@ func test_the_focus_search_skips_a_target_the_group_cannot_hit() -> void:
 	assert_int(AiEnemyScan.weakest(view, ids, Vector2i(10000, 9500), 5000, 0, 0, 99).x).is_equal(-1)
 
 
-func test_the_shipped_orders_carry_the_tech_for_normal_and_hard_and_not_for_easy() -> void:
+func test_the_shipped_orders_carry_no_air_or_space_tech_until_the_ai_uses_it() -> void:
 	for faction: String in Rig.FACTIONS:
-		var orders: Array[AiBuildOrderDef] = Rig.def_of(faction).build_orders
 		var tech: Array[StringName] = [
 			StringName(faction + "_airfield"),
 			StringName(faction + "_engineering"),
 			StringName(faction + "_space")
 		]
-		(
-			assert_array(orders[0].steps.filter(func(id: StringName) -> bool: return tech.has(id)))
-			. is_empty()
-		)
-		for tier: int in [1, 2]:
-			var steps: Array[StringName] = orders[tier].steps
-			var at: Array[int] = [steps.find(tech[0]), steps.find(tech[1]), steps.find(tech[2])]
-			assert_array(at).is_equal([at[0], at[0] + 1, at[0] + 2])
-			assert_int(at[0]).is_greater(steps.find(StringName(faction + "_radar")))
+		for order: AiBuildOrderDef in Rig.def_of(faction).build_orders:
+			(
+				assert_array(order.steps.filter(func(id: StringName) -> bool: return tech.has(id)))
+				. is_empty()
+			)
 
 
 func test_every_air_and_tech_type_the_defs_name_is_a_type_of_the_shipped_roster() -> void:

@@ -32,19 +32,25 @@ body = "The camera stops at the edge of the map. You can scroll the edge up to t
 script = ExtResource("3_ent")
 id = &"camera-radar"
 title = "The radar and the full map"
-body = "The round radar at the top right shows the ground around your view. Tap it to unfold the whole map. Tap or drag on the map to jump the view there. Black ground is ground you have never seen, and dimmed ground is ground you saw before. Your units and buildings show in your colour. Enemies show only where you see them now: a cross is a unit and a rounded blob is a building. The map folds away after a few seconds. Tap the pin to keep it open, or the arrows button to fold it at once. If a Dusk Array switches off your radar building, the radar goes dark and the map folds."
+body = "The round radar at the top right shows the ground around your view. Tap it to unfold the whole map. Tap or drag on the map to jump the view there. Black ground is ground you have never seen, and dimmed ground is ground you saw before. Your units and buildings show in your colour. Enemies show only where you see them now: a cross is a unit and a rounded blob is a building. The map folds away after a few seconds. Tap the pin to keep it open, or the arrows button to fold it at once. The radar works only while you have a finished Signal Mast or Relay Post that is switched on and enough power. Otherwise it goes dark and the map folds."
 
 [sub_resource type="Resource" id="e6"]
 script = ExtResource("3_ent")
 id = &"camera-hold-full-map"
 title = "Send units from the full map"
-body = "Select units, then hold one finger still on the full map. They move to that spot and the view jumps there, so you see them go. One hold is one order; lift your finger and hold again for another. A quick tap or a slide sends nothing. Tankers sent this way only drive there. To load oil, tap the field itself."
+body = "While your radar works, select units, then hold one finger still on the full map. They move to that spot and the view jumps there, so you see them go. One hold is one order; lift your finger and hold again for another. A quick tap or a slide sends nothing. Tankers sent this way only drive there. To load oil, tap the field itself."
+
+[sub_resource type="Resource" id="e_radar_offline"]
+script = ExtResource("3_ent")
+id = &"camera-radar-offline"
+title = "The radar is dark"
+body = "The round radar goes dark when you have no finished Signal Mast or Relay Post, when you use more power than you make, or when a Dusk Array switches your radar building off. It stays in its corner with a sign that says why: a grey mast, the red low-power sign or the amber switched-off sign. During a blackout an amber ring runs down until it ends. Tapping it opens nothing, and an open full map folds away. The message at the top still tells you when you are attacked."
 
 [sub_resource type="Resource" id="s0"]
 script = ExtResource("2_sec")
 id = &"camera"
 title = "Camera"
-entries = Array[ExtResource("3_ent")]([SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6")])
+entries = Array[ExtResource("3_ent")]([SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e_radar_offline")])
 
 [sub_resource type="Resource" id="e7"]
 script = ExtResource("3_ent")
@@ -614,13 +620,13 @@ body = "Your credits and your power are in the pill at the top left. The menu bu
 script = ExtResource("3_ent")
 id = &"the-screen-in-battle-low-power"
 title = "Low power"
-body = "When you use more power than you make, the pill turns red and says LOW POWER. Buildings that use power get an orange warning sign. Your defences are switched off. What you queue is built slower. Build more power buildings to fix it."
+body = "When you use more power than you make, the pill turns red and says LOW POWER. Buildings that use power get an orange warning sign. Your defences are switched off and your radar goes dark. What you queue is built slower. Build more power buildings to fix it."
 
 [sub_resource type="Resource" id="e87"]
 script = ExtResource("3_ent")
 id = &"the-screen-in-battle-economy-card"
 title = "The economy card"
-body = "Tap the credits or the power in the pill to open a card. It shows your credits, your income each minute, how many tankers you have and the power you use and make. On low power it says so. The game goes on behind it. Your next touch closes it."
+body = "Tap the credits or the power in the pill to open a card. It shows your credits, your income each minute, how many tankers you have and the power you use and make. On low power it says so, and that your defences and radar are off. The game goes on behind it. Your next touch closes it."
 
 [sub_resource type="Resource" id="e88"]
 script = ExtResource("3_ent")

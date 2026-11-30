@@ -5,6 +5,18 @@ extends "res://tests/ui/support/attack_suite.gd"
 ## on it jumps the camera and nothing else; none while the full map or the pause menu is open; the
 ## longest title fits.
 
+const AtlasCache: GDScript = preload("res://tests/ui/support/atlas_cache.gd")
+
+
+func before() -> void:
+	super()
+	AtlasCache.begin()
+
+
+func after() -> void:
+	super()
+	AtlasCache.end(self, 1)
+
 
 func test_no_toast_while_the_pause_menu_is_open() -> void:
 	await _open(ScreenSizes.LANDSCAPE[0])
