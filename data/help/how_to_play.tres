@@ -596,7 +596,7 @@ body = "When you use more power than you make, the pill turns red and says LOW P
 script = ExtResource("3_ent")
 id = &"the-screen-in-battle-economy-card"
 title = "The economy card"
-body = "Tap the credits or the power in the pill to open a card. It shows your credits, your income each minute, how many tankers you have and the power you use and make. On low power it says so, and that your radar is dark. The game goes on behind it. Your next touch closes it."
+body = "Tap the credits or the power in the pill to open a card. It shows your credits, your income each minute, how many tankers you have and the power you use and make. On low power it says so, and that your defences and radar are off. The game goes on behind it. Your next touch closes it."
 
 [sub_resource type="Resource" id="e88"]
 script = ExtResource("3_ent")
