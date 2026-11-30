@@ -207,7 +207,7 @@ func test_the_log_names_each_gesture_with_its_numbers_and_keeps_the_last_8() -> 
 	assert_array(probe.log_lines).is_equal(first + ["CAMERA_END", "CAMERA_END"])
 	_now_ms = 5000
 	_touch(0, Vector2(150, 300), true)
-	_now_ms = 5300  # The long-press comes with the frame, no finger event.
+	_now_ms = 5000 + _long_press_ms()  # The long-press comes with the frame, no finger event.
 	await await_idle_frame()
 	_touch(0, Vector2(150, 300), false, true)  # The system cancels the touch: a box cancel, no tap.
 	var text: String = (_control(probe, "GestureLog") as Label).text
@@ -239,7 +239,7 @@ func test_a_double_tap_a_pan_and_a_box_are_logged_with_their_numbers() -> void:
 	_touch(0, Vector2(300, 450), false)
 	_now_ms = 6000
 	_touch(0, Vector2(150, 300), true)
-	_now_ms = 6300  # No frame ran: the first move applies the time, so this is a box.
+	_now_ms = 6000 + _long_press_ms()  # No frame ran: the move applies the time: a box.
 	_drag(0, Vector2(300, 450))
 	_touch(0, Vector2(300, 450), false)
 	var expected: Array[String] = [
@@ -318,3 +318,8 @@ func _drag(index: int, window_px: Vector2) -> void:
 	event.index = index
 	event.position = window_px
 	get_window().push_input(event)
+
+
+## The hold that makes a long-press, from the data the game reads.
+func _long_press_ms() -> int:
+	return (load("res://data/input_settings.tres") as InputSettings).long_press_ms

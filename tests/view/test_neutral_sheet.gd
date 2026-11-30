@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## row P160 (its own checks are in tests/art/test_damage_overlays.gd), but these cases write a
 ## crafted sheet and its frames to `user://` and point `WorldSort.neutral_path` at it, so they do
 ## not depend on the art: absent, the bake is today's with no error and no slot; present, it is
-## added after the art-id filter and after `_player_arts`, collected for every player as shared
+## added after the art-id filter and after `player_arts`, collected for every player as shared
 ## slots, with its bases resolved once per bake.
 
 const NEUTRAL_PATH: String = "res://assets/art/svg/damage/damage_sheet.tres"
@@ -63,7 +63,7 @@ func test_while_the_file_is_absent_the_bake_is_mains_bake() -> void:
 	for sheet: IsoSheetDef in IsoAtlas.load_sheets():
 		if sheet.art_id in [&"light_tank", &"renew_tank"]:
 			sheets.append(sheet)
-	var arts: Array[IsoPlayerArt] = WorldSort._player_arts(scenario, sheets)
+	var arts: Array[IsoPlayerArt] = WorldSort.player_arts(scenario, sheets)
 	var want: IsoAtlas = IsoAtlas.build(sheets, arts, 1.0)
 	assert_that(atlas.page_px()).is_equal(want.page_px())
 	assert_float(atlas.bake_scale()).is_equal(want.bake_scale())

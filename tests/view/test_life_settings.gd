@@ -71,6 +71,8 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"crater_smoke_ms": 8000,
 	&"crater_ember_ms": 15000,
 	&"crater_sources": 16,
+	&"dock_view_milli": 600,
+	&"dock_settle_ms": 200,
 }
 const RECOIL: Dictionary[StringName, float] = {
 	&"tank_cannon": 3.0,
