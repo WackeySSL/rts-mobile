@@ -10,7 +10,7 @@ const YARD: String = "res://assets/art/models/fossil/vehicle_factory.tres"
 const YARD_DEF: String = "res://data/units/vehicle_factory.tres"
 const DOOR_FRAMES: int = 3
 ## The depth of the Heavy Yard's door plane behind its exit cell's centre (plan P792/P796:
-## `BuildingDef.door_depth_milli` 1140). Read from the data once that field lands.
+## `BuildingDef.door_depth_milli` 1140). The data's own value once P796 sets it above 0.
 const YARD_DOOR_DEPTH_MILLI: int = 1140
 const PLANE_TOLERANCE: float = 0.02  ## Tiles: the door's boxes are 0.02 deep.
 ## Tiles a door may reach past its exit column into each jamb (the shutter is 1.1 wide).
@@ -117,8 +117,9 @@ func test_the_heavy_yard_shutter_opens_from_the_floor_a_third_at_a_time() -> voi
 func test_the_heavy_yard_door_lies_in_its_wall_at_the_exit_depth() -> void:
 	var def: BuildingDef = load(YARD_DEF) as BuildingDef
 	var n: int = def.footprint.x
-	var depth: Variant = def.get(&"door_depth_milli")
-	var want: float = (depth if depth is int else YARD_DOOR_DEPTH_MILLI) / 1000.0
+	# 0 until P796 turns the drive-out on; then the data's own depth.
+	var depth: int = def.door_depth_milli if def.door_depth_milli > 0 else YARD_DOOR_DEPTH_MILLI
+	var want: float = depth / 1000.0
 	var exit_y: float = def.exit.y + 0.5 - n / 2.0
 	var from_x: float = def.exit.x - n / 2.0
 	for prim: ArtPrim in (load(YARD) as ArtModel).primitives(ArtPrim.DOOR):
