@@ -15,11 +15,11 @@ credits and 60 seconds of research. The computer on Normal and Hard researches a
 Easy never builds a space centre. A few details are still yours to choose (Questions, at the end).
 
 Status: **proposed**, 2026-11-30. Written by the architect on branch `claude/plan-radar-satellite`
-(base `main` at d44c07ca). Plan: `docs/plans/2026-11-30-radar-and-satellite.md` (rows P830 to
-P839). Michael's two decisions (below) are final; the questions at the end are details of how
+(base `main` at d44c07ca). Plan: `docs/plans/2026-11-30-radar-and-satellite.md` (rows P840 to
+P849). Michael's two decisions (below) are final; the questions at the end are details of how
 they look and play.
 
-Supersedes, by dated notes in P830 (the accepted texts stay as written):
+Supersedes, by dated notes in P840 (the accepted texts stay as written):
 - ADR 0023 §8 ("Radar building | 3, as a tech gate only | ... a radar that unlocks the minimap is
   C&C's", line 769) and §13 ("Radar unlocks the minimap | ... not taken: radar is a tech gate, the
   minimap is always on", line 991).
@@ -147,7 +147,7 @@ the frozen arena's too).
 **Recommendation:** `game/sim/Radar.gd` computes it (pure statics, integers, one pass over
 `building_rows`, no allocation), and `MatchSnapshot._capture_radar` captures it per publish into a
 new per-player `radar_state` array (0 ON, 1 NONE, 2 LOW_POWER, 3 BLACKOUT) beside
-`radar_dark_until`. `radar_dark` is replaced by `radar_state` (P832). It is not stored in the
+`radar_dark_until`. `radar_dark` is replaced by `radar_state` (P842). It is not stored in the
 World, not hashed and not in `PlayerView`.
 
 Why:
@@ -184,7 +184,7 @@ Touch rules (`touch-ui-rules`, ADR 0015): nothing moves and no new target appear
   static or sound (ADR 0025 §16, ADR 0047 §8, §11). The sign is the reason, so colour is never the
   only cue:
   - NONE: a new grey mast outline, `glyph_no_radar.svg` (hand-drawn SVG in this repository, row
-    P834);
+    P844);
   - LOW_POWER: the existing `glyph_low_power.svg` in the danger colour (the pill's and the strike
     button's sign);
   - BLACKOUT: today's `glyph_offline.svg` (amber).
@@ -199,21 +199,21 @@ Touch rules (`touch-ui-rules`, ADR 0015): nothing moves and no new target appear
 - **The minimap picture keeps painting** from the fog's dirty lists (`Minimap`, ADR 0047 §8), so it
   is current the moment the radar works.
 - **The economy card** on low power adds a third line to `LOW_TEXT` (`EconomyCard.gd:22-24`): "The
-  radar is dark." P832 checks that the card's tallest case still fits the shortest screen.
+  radar is dark." P842 checks that the card's tallest case still fits the shortest screen.
 - **Missions** (ADR 0056, `docs/adr/0056-missions.md:600`, `:608`): an objective's outline and
   the extraction flare are drawn on the radar only while it works; on the ground they always
   show. Mission maps that rely on them give the player a radar building (a dated note in the
-  missions plan, P830).
+  missions plan, P840).
 
 ### 4. Tutorial and Guide
-- **Basics** (P833, then P832): its scenario gets a complete Signal Mast for player 1. Power stays
+- **Basics** (P843, then P842): its scenario gets a complete Signal Mast for player 1. Power stays
   low at the start (+20 made, 60 used), so the `low-power` beat still teaches it. The `radar` beat
   moves after `close` (the power plant is placed complete from the queue, power +60, so the radar
   works) and before `field`. It takes over `camera-hold-full-map` from `across`, whose text drops
-  the full-map sentence. Once P832 makes the rule live, the `low-power` beat's text says the radar
+  the full-map sentence. Once P842 makes the rule live, the `low-power` beat's text says the radar
   is dark too and covers the new row `camera-radar-offline`, and the `radar` beat's text says the
   power brought it back.
-- **Strikes** (P836): the scenario grants the satellite to player 1 at setup (a new
+- **Strikes** (P846): the scenario grants the satellite to player 1 at setup (a new
   `ScenarioDef.researched` list), so the Skyrig charges and the lesson plays as today. The `sat`
   beat's text adds where the satellite is researched in a match and covers the new row
   `superweapon-satellite-research`.
@@ -276,14 +276,14 @@ So:
 | `research_ticks` | 900 (60 s) | 900 (60 s) | Shorter than the upgrades' 1 350 because the 2 700-tick charge follows. From the space centre's completion to the first sweep: 4:00 instead of 3:00, still under the Deep Bore's and Dusk Array's 5-minute charge (4 500), and inside the GDD's 8-10 minute median match for a player who goes for it. |
 
 Equal for both factions, as the upgrades are a pair of equals (GDD:273-274). `charge_ticks` stays
-2 700. P839's balance run in GitHub Actions tunes both.
+2 700. P849's balance run in GitHub Actions tunes both.
 
 ### 8. The AI
 - **Research** follows from the data with today's code: `applies_to` names the space centre, so
   `_changes_owned` is true once the AI owns a complete one, and `type_requires` is the same row.
   Normal (floor 400) and Hard (250) research it, last in data order, after any bomber upgrade they
   own bombers for. Easy has no engineering centre and no space centre, so it never does.
-- **Firing** is new (P838, taking over P252's first clause; P252 keeps the staging shift and the
+- **Firing** is new (P848, taking over P252's first clause; P252 keeps the staging shift and the
   targeting of an enemy space centre). `AiStrikes` sends one SUPERWEAPON for its lowest own REVEAL
   building that is complete, unlocked (§5), charged and online, while its own sweep is off
   (`reveal_state` 0) and it is not on low power: the same checks the sim makes. A new
@@ -296,12 +296,12 @@ Equal for both factions, as the upgrades are a pair of equals (GDD:273-274). `ch
 ### 9. Determinism, hashes, replay, `STATE_FORMAT`
 - **No new Command.** Research is QUEUE, firing is SUPERWEAPON.
 - **No new World column.** `STATE_FORMAT` stays 8; `KNOWN_FORMATS` unchanged.
-- **Radar (P831, P832):** derived; no state or `defs_hash` change.
-- **Basics (P833):** a new row in the lesson's scenario moves its state, so the basics run golden
+- **Radar (P841, P842):** derived; no state or `defs_hash` change.
+- **Basics (P843):** a new row in the lesson's scenario moves its state, so the basics run golden
   (`tests/ui/tutorial/test_guide_view_only.gd:42-46`) and its `REST` digest
   (`tests/sim/test_relief_flat_maps.gd:22`) re-pin under exception 33 (plan).
-- **Satellite code (P835):** dormant until data uses SATELLITE; no golden moves.
-- **Satellite data (P836):** two upgrade ids and two research types join the real factions'
+- **Satellite code (P845):** dormant until data uses SATELLITE; no golden moves.
+- **Satellite data (P846):** two upgrade ids and two research types join the real factions'
   tables, so `defs_hash` moves for every match on real data. Saves and replays from an older build
   are refused by the existing `defs_hash` check, as after any data change. The second listed
   faction's research types and upgrade bits shift by one (the first faction's satellite item is
@@ -309,7 +309,7 @@ Equal for both factions, as the upgrades are a pair of equals (GDD:273-274). `ch
   faction researches, and the AI's spending moves smoke trajectories. Unit type indexes do not
   shift (research types come after every unit type). Frozen arena pins do not move: its factions
   hold no satellite.
-- **AI (P838):** the sweep fires in Normal and Hard runs, so smoke hashes and AI baselines move
+- **AI (P848):** the sweep fires in Normal and Hard runs, so smoke hashes and AI baselines move
   (printed in the PR, baselines re-run in Actions).
 
 ### 10. Cost (150 units at 60 fps)
@@ -324,20 +324,20 @@ Equal for both factions, as the upgrades are a pair of equals (GDD:273-274). `ch
 ### 11. HOW_TO_PLAY rows (ids per CLAUDE.md; each lands with the row that makes it true)
 | Id | New or changed | Row | Teach |
 | --- | --- | --- | --- |
-| `camera-radar` | changed: needs a finished radar building and enough power | P832 | yes |
-| `camera-radar-offline` | new: the dark face, its three signs, tap does nothing, full map folds | P832 | yes (Basics `low-power`) |
-| `camera-hold-full-map` | changed: only while the radar works | P832 | yes |
-| `superweapon-blackout-radar` | changed: drop "If you own no radar building, the radar is never dark" | P832 | |
-| `the-screen-in-battle-low-power` | changed: the radar goes dark too | P832 | yes |
-| `the-screen-in-battle-economy-card` | changed: the card's third low-power line | P832 | |
-| `superweapon-satellite-research` | new: buy Survey Eye or Sunward on the Research tab; needs a space centre; then the charge starts; kept for the match | P836 | yes (Strikes `sat`) |
-| `superweapon-own-satellite` | changed: the charge fills from the research's end (or the building's completion if already researched) | P836 | yes |
-| `build-menu-research` | changed: the satellite card and its space-centre band | P836 | |
-| `superweapon-computer-satellite` | new: Normal and Hard research and fire it; Easy builds none | P838 | |
+| `camera-radar` | changed: needs a finished radar building and enough power | P842 | yes |
+| `camera-radar-offline` | new: the dark face, its three signs, tap does nothing, full map folds | P842 | yes (Basics `low-power`) |
+| `camera-hold-full-map` | changed: only while the radar works | P842 | yes |
+| `superweapon-blackout-radar` | changed: drop "If you own no radar building, the radar is never dark" | P842 | |
+| `the-screen-in-battle-low-power` | changed: the radar goes dark too | P842 | yes |
+| `the-screen-in-battle-economy-card` | changed: the card's third low-power line | P842 | |
+| `superweapon-satellite-research` | new: buy Survey Eye or Sunward on the Research tab; needs a space centre; then the charge starts; kept for the match | P846 | yes (Strikes `sat`) |
+| `superweapon-own-satellite` | changed: the charge fills from the research's end (or the building's completion if already researched) | P846 | yes |
+| `build-menu-research` | changed: the satellite card and its space-centre band | P846 | |
+| `superweapon-computer-satellite` | new: Normal and Hard research and fire it; Easy builds none | P848 | |
 
 Each new row gets its help text in `data/help/how_to_play.tres` in the same PR.
 
-### 12. GDD edits (P830, applied on acceptance)
+### 12. GDD edits (P840, applied on acceptance)
 - Economy (GDD:41): low power also darkens the radar.
 - Buildings (GDD:58): the radar's purpose becomes "the radar map, artillery and the superweapon".
 - Superweapons (GDD:116-119): the blackout sentence becomes one case of the radar rule.
@@ -368,8 +368,8 @@ Phase 7's trademark and look review checks it again.
   pay. Accepted as in ADR 0047 answer 4 A.
 - The satellite costs 1 500 more and comes about a minute later. The AI pays the same.
 - UI suites that open the full map on a real skirmish need a radar building in their fixture
-  (P832 lists them); rigs on frozen or factionless data are unaffected.
-- One more research card on each Research tab; two item icons (P837).
+  (P842 lists them); rigs on frozen or factionless data are unaffected.
+- One more research card on each Research tab; two item icons (P847).
 
 ## Alternatives considered
 - **Hide the scope while off:** moves the pill, the toast and the map whenever the radar flips;
