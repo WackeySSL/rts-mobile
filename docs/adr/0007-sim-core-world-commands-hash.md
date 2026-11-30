@@ -673,6 +673,10 @@ cancelled by `CANCEL_BUILD` (ADR 0026 §6, `build_left` -1) and 0 for every othe
 is to give such a record no burst, wreck or crater (P130, ADR 0026 §6 and §9); the attack cue
 already skips it (ADR 0025 §8's note of 2026-11-03).
 
+Note (2026-11-30, ECO1s1, ADR 0064 accepted; the text above stays as accepted): the `IMPACT` record
+gains two fields when ECO1s2 lands, the shell's owner at +6 and the splash radius used at +7 (0
+when off); events stay out of the hash (ADR 0064 section 7).
+
 ## Consequences
 - Supersedes ADR 0003 §2 (Command and World shapes) and §3 (application rules) where they
   differ: Command gains three types and `payload`, World gains removal and v1 arrays, and

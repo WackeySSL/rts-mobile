@@ -1,25 +1,32 @@
 class_name FieldLayer
 extends TileMapLayer
 ## The fields on the ground (ADR 0023 sections 2 and 11, ADR 0061 sections 5 and 7, STYLE.md
-## "Fields", plans P116 and P817), a child of the `GroundLayer`, which hands it the page. A field is
-## a group of ore cells joined side to side or corner to corner (`snap.ore_cell`, fixed for the
-## match), numbered by its lowest cell: the field of `MapDef.field_kinds` (plan P79). Each cell
+## "Fields", plans P116, P817 and P830), a child of the `GroundLayer`, which hands it the page. A
+## field is a group of ore cells joined side to side or corner to corner (`snap.ore_cell`, fixed for
+## the match), numbered by its lowest cell: the field of `MapDef.field_kinds` (plan P79). Each cell
 ## shows a stage tile over its `ore` ground in its own look: a FOSSIL cell (`snap.ore_kind`) in its
 ## field's kind, oil or gas, and a LITHIUM cell as brine, so a cross match draws the block chequer
 ## and a mirror match one look. The stage is full above two thirds of `ore_cell_max` (the
 ## snapshot's, the World's effective value), half above one third, else dry, and written only when
-## it changes, on a new tick. Each field stands a wellhead on its FOSSIL cell nearest the field's
-## middle and a brine intake on its LITHIUM cell nearest it (the lowest of equals; none for a kind
-## the field lacks), each with its cast shadow, in `Props` at z 1: all the shadows, then the bodies.
+## it changes, on a new tick. Each field stands its FOSSIL prop on its FOSSIL cell nearest the
+## field's middle and a brine intake on its LITHIUM cell nearest it (the lowest of equals; none for
+## a kind the field lacks), each with its cast shadow, in `Props` at z 1: all the shadows, then the
+## bodies. An oil field's FOSSIL prop is a pumpjack (P830) that nods on match time (`animate`,
+## `LifeClock`, so it freezes with the match) from a phase of its own, while the field's FOSSIL
+## cells hold oil; it stands still when they are dry and under `life.reduced`. A gas field keeps the
+## wellhead. A frame's region is written only when the frame changes.
 
 const Z_PROPS: int = 1  ## With the decals: over the ground, under the unit shadows (2).
 const STAGE_NONE: int = 255
 const NO_CELL: int = -1  ## A field with no cell of a kind has no prop of it.
+const PHASE_SALT: int = 830  ## `LifeClock.pick`'s salt for a pumpjack's phase.
 
 ## The kind of field number `field` (its place in `fields()`, the numbering of
 ## `MapDef.field_kinds`), `&"oil"` or `&"gas"`, which draws its FOSSIL cells. Unset, it is the
 ## map's `field_kinds` handed to `begin`, and oil past their end.
 var kind_of: Callable = Callable()
+## The life numbers; `res://data/life_settings.tres` when unset.
+var life: LifeSettings
 
 var _art: GroundAtlas
 var _props: Node2D = Node2D.new()
@@ -34,6 +41,13 @@ var _intakes: PackedInt32Array = PackedInt32Array()  ## Per field: its intake's 
 var _map_kinds: PackedStringArray = PackedStringArray()
 var _tick: int = -1
 var _writes: int = 0
+var _jacks: Array[Sprite2D] = []  ## The pumpjacks' bodies.
+var _jack_field: PackedInt32Array = PackedInt32Array()  ## Per pumpjack: its field.
+var _jack_phase: PackedInt32Array = PackedInt32Array()  ## Per pumpjack: its frame offset.
+var _jack_frame: PackedInt32Array = PackedInt32Array()  ## Per pumpjack: the frame drawn.
+var _jack_rects: Array[Rect2] = []  ## The frames' regions on the page.
+var _has_oil: PackedByteArray = PackedByteArray()  ## Per field: 1 while a FOSSIL cell holds oil.
+var _jack_writes: int = 0
 
 
 func _init() -> void:
@@ -80,6 +94,7 @@ func begin(
 	_fields = _group(cells)
 	_wellheads.clear()
 	_intakes.clear()
+	var oil: PackedByteArray = PackedByteArray()
 	for number: int in _fields.size():
 		var fossil: int = _fossil_look(number, brine)
 		for index: int in _fields[number]:
@@ -87,15 +102,17 @@ func begin(
 		var middle: int = _middle(cells, _fields[number])
 		_wellheads.append(_nearest(cells, _fields[number], lithium, 0, middle))
 		_intakes.append(_nearest(cells, _fields[number], lithium, 1, middle))
-	for pair: Array in [
-		[GroundAtlas.WELLHEAD_SHADOW, _wellheads],
-		[GroundAtlas.INTAKE_SHADOW, _intakes],
-		[GroundAtlas.WELLHEAD, _wellheads],
-		[GroundAtlas.INTAKE, _intakes],
-	]:
-		for cell: int in pair[1]:
-			if cell != NO_CELL:
-				_stand(pair[0], cell)
+		oil.append(1 if GroundAtlas.KINDS[fossil] == &"oil" else 0)
+	_jacks.clear()
+	_jack_field.clear()
+	_jack_phase.clear()
+	_jack_frame.clear()
+	_jack_rects.clear()
+	for frame: int in GroundAtlas.PUMPJACK_FRAMES:
+		_jack_rects.append(Rect2(art.region(GroundAtlas.pumpjack_frame(frame))))
+	_stand_props(oil)
+	_has_oil.resize(_fields.size())
+	_has_oil.fill(1)
 	_tick = -1
 	update(snap)
 
@@ -114,6 +131,45 @@ func update(snap: MatchSnapshot) -> void:
 			_stage[index] = stage
 			set_cell(_at(cells[index]), 0, _stage_at[_kind[index] * stages + stage])
 			_writes += 1
+	var brine: int = GroundAtlas.KINDS.find(GroundAtlas.BRINE)
+	for number: int in _fields.size():
+		var left: int = 0
+		for index: int in _fields[number]:
+			if index < amounts.size() and _kind[index] != brine:
+				left += amounts[index]
+		_has_oil[number] = 1 if left > 0 else 0
+
+
+## Turns the pumpjacks to the frame of match time `now_ms` (`LifeClock.ms`): each from its own
+## phase, one frame every `life.pumpjack_frame_ms`. One that stands still (its field's FOSSIL cells
+## dry, or `life.reduced`) keeps the frame it shows. A region is written only when its frame
+## changes.
+func animate(now_ms: float) -> void:
+	if _jacks.is_empty():
+		return
+	if life == null:
+		life = load("res://data/life_settings.tres") as LifeSettings
+	if life.reduced:
+		return
+	var step: int = int(now_ms) / maxi(life.pumpjack_frame_ms, 1)
+	for slot: int in _jacks.size():
+		if _has_oil[_jack_field[slot]] == 0:
+			continue
+		var frame: int = (step + _jack_phase[slot]) % GroundAtlas.PUMPJACK_FRAMES
+		if frame != _jack_frame[slot]:
+			_jack_frame[slot] = frame
+			_jacks[slot].region_rect = _jack_rects[frame]
+			_jack_writes += 1
+
+
+## Pumpjack frame regions written so far (`animate`).
+func jack_write_count() -> int:
+	return _jack_writes
+
+
+## The frame each pumpjack shows, in the order of the oil fields.
+func jack_frames() -> PackedInt32Array:
+	return _jack_frame
 
 
 ## Stage tiles written so far: every ore cell once, then only the changes.
@@ -239,8 +295,37 @@ func _nearest(
 	return best
 
 
+## Stands every field's props, `oil` saying per field whose FOSSIL look is oil: all the shadows
+## (the FOSSIL prop's, then the intakes'), then the bodies (a pumpjack on an oil field at its own
+## phase, else the wellhead, then the intakes).
+func _stand_props(oil: PackedByteArray) -> void:
+	for number: int in _wellheads.size():
+		if _wellheads[number] != NO_CELL:
+			var jack: bool = oil[number] == 1
+			var shadow: StringName = GroundAtlas.PUMPJACK_SHADOW
+			_stand(shadow if jack else GroundAtlas.WELLHEAD_SHADOW, _wellheads[number])
+	for cell: int in _intakes:
+		if cell != NO_CELL:
+			_stand(GroundAtlas.INTAKE_SHADOW, cell)
+	for number: int in _wellheads.size():
+		var cell: int = _wellheads[number]
+		if cell == NO_CELL:
+			continue
+		if oil[number] == 0:
+			_stand(GroundAtlas.WELLHEAD, cell)
+			continue
+		var phase: int = LifeClock.pick(cell, PHASE_SALT, GroundAtlas.PUMPJACK_FRAMES)
+		_jacks.append(_stand(GroundAtlas.pumpjack_frame(phase), cell))
+		_jack_field.append(number)
+		_jack_phase.append(phase)
+		_jack_frame.append(phase)
+	for cell: int in _intakes:
+		if cell != NO_CELL:
+			_stand(GroundAtlas.INTAKE, cell)
+
+
 ## One sprite of `prop` hung by its anchor on the centre of `cell`.
-func _stand(prop: StringName, cell: int) -> void:
+func _stand(prop: StringName, cell: int) -> Sprite2D:
 	var sprite: Sprite2D = Sprite2D.new()
 	sprite.texture = _art.texture()
 	sprite.region_enabled = true
@@ -249,3 +334,4 @@ func _stand(prop: StringName, cell: int) -> void:
 	sprite.offset = -GroundAtlas.ANCHORS[prop]
 	sprite.position = map_to_local(_at(cell))
 	_props.add_child(sprite)
+	return sprite

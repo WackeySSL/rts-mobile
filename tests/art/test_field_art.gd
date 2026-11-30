@@ -26,6 +26,10 @@ const SHADOW_ANCHOR: Vector2i = Vector2i(56, 31)
 ## The brine intake (P816) shares the wellhead's canvas and anchor, its shadow the wellhead's.
 const INTAKE: String = "/brine_intake.svg"
 const INTAKE_SHADOW: String = "/brine_intake_shadow.svg"
+const PUMPJACK: Vector2i = Vector2i(106, 116)  ## Each of the 12 frames of its nod (P830).
+const PUMPJACK_ANCHOR: Vector2i = Vector2i(53, 87)  ## The wellhead's pad and ground point.
+const PUMPJACK_SHADOW: Vector2i = Vector2i(150, 68)
+const PUMPJACK_SHADOW_ANCHOR: Vector2i = Vector2i(59, 34)
 const CRATER: Vector2i = Vector2i(288, 144)
 const CRATER_ANCHOR: Vector2i = Vector2i(144, 72)  ## The middle of the pit; radius 1.5 tiles.
 const GRASS: Color = Color("6F8F57")
@@ -35,7 +39,7 @@ const SAND: Color = Color("CDB98F")
 func test_the_six_stages_the_wellhead_with_its_shadow_and_the_crater_are_where_style_md_says(
 ) -> void:
 	var files: Array[String] = Support.FileScan.list_files(Support.FIELDS_DIR, ".svg")
-	assert_array(files).has_size(13)
+	assert_array(files).has_size(13 + 13)  # Stages and wellhead pair, brine, the pumpjack's 13.
 	assert_array(Support.FileScan.list_files(Support.DECALS_DIR, ".svg")).has_size(1)
 	var sizes: Dictionary[String, Vector2i] = {
 		Support.FIELDS_DIR + "/wellhead.svg": WELLHEAD,
@@ -43,7 +47,10 @@ func test_the_six_stages_the_wellhead_with_its_shadow_and_the_crater_are_where_s
 		Support.FIELDS_DIR + INTAKE: WELLHEAD,
 		Support.FIELDS_DIR + INTAKE_SHADOW: SHADOW,
 		Support.DECALS_DIR + "/crater.svg": CRATER,
+		Support.FIELDS_DIR + "/pumpjack_shadow.svg": PUMPJACK_SHADOW,
 	}
+	for frame: int in 12:
+		sizes[_pumpjack(frame)] = PUMPJACK
 	for kind: String in Support.KINDS:
 		for stage: String in Support.STAGES:
 			sizes[Support.field_path(kind, stage)] = Support.TILE
@@ -268,3 +275,71 @@ func _assert_neutral(path: String) -> void:
 			. override_failure_message("%s %s" % [path, found.get_string()])
 			. is_less(0.3)
 		)
+
+
+func test_every_pumpjack_frame_has_no_team_colour_and_stands_on_the_wellheads_pad() -> void:
+	var hex: RegEx = RegEx.create_from_string("#[0-9A-Fa-f]{6}")
+	for frame: int in 12:
+		var path: String = _pumpjack(frame)
+		assert_str(Support.text(path)).contains("frame %d of 12" % (frame + 1))
+		for found: RegExMatch in hex.search_all(Support.text(path)):
+			(
+				assert_float(Color(found.get_string()).s)
+				. override_failure_message("%s %s" % [path, found.get_string()])
+				. is_less(0.3)
+			)
+		var box: Rect2i = _bounds(Support.raster(path, 1.0), 0.5)
+		# The wellhead's pad: 100 px wide, 50 px of ground above its front corner, the same anchor.
+		assert_int(box.end.y - PUMPJACK_ANCHOR.y).override_failure_message(path).is_between(25, 27)
+		assert_int(PUMPJACK_ANCHOR.x - box.position.x).override_failure_message(path).is_between(
+			50, 52
+		)
+		assert_int(box.end.x - PUMPJACK_ANCHOR.x).override_failure_message(path).is_between(50, 52)
+		# About a tile tall at the top of the nod, never touching the canvas.
+		assert_int(PUMPJACK_ANCHOR.y - box.position.y).override_failure_message(path).is_between(
+			62, 86
+		)
+		assert_int(box.position.y).override_failure_message(path).is_greater_equal(2)
+
+
+func test_the_pumpjack_shadow_is_one_group_at_35_percent_falling_to_the_south_east() -> void:
+	var path: String = Support.FIELDS_DIR + "/pumpjack_shadow.svg"
+	assert_str(Support.text(path)).contains('<g opacity="0.35" fill="#000000">')
+	var image: Image = Support.raster(path, 1.0)
+	var peak: float = 0.0
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			peak = maxf(peak, image.get_pixel(x, y).a)
+	assert_float(peak).is_equal_approx(0.35, 0.02)
+	var box: Rect2i = _bounds(image, 0.2)
+	var body: Rect2i = _bounds(Support.raster(_pumpjack(0), 1.0), 0.5)
+	# It falls past the body to the south-east (+gx), and the pad's rings frame the anchor.
+	assert_int(box.end.x - PUMPJACK_SHADOW_ANCHOR.x).is_greater(body.end.x - PUMPJACK_ANCHOR.x + 20)
+	assert_int(PUMPJACK_SHADOW_ANCHOR.x - box.position.x).is_between(48, 58)
+
+
+func test_the_pumpjack_reads_as_a_machine_at_32_px_in_greyscale_on_grass_and_sand() -> void:
+	for frame: int in [0, 3, 6, 9]:
+		for ground: Color in [GRASS, SAND]:
+			var picture: Image = Image.create_empty(48, 48, false, Image.FORMAT_RGBA8)
+			picture.fill(ground)
+			var at: Vector2i = Vector2i(24, 36)
+			var shadow: String = Support.FIELDS_DIR + "/pumpjack_shadow.svg"
+			_blit(picture, shadow, at - PUMPJACK_SHADOW_ANCHOR / 4)
+			_blit(picture, _pumpjack(frame), at - PUMPJACK_ANCHOR / 4)
+			var base: float = Support.luminance(ground)
+			var lums: Array[float] = []
+			for y: int in picture.get_height():
+				for x: int in picture.get_width():
+					var level: float = Support.luminance(picture.get_pixel(x, y))
+					if absf(level - base) > 25.0:
+						lums.append(level)
+			var note: String = "frame %d on %s" % [frame, ground]
+			assert_int(lums.size()).override_failure_message(note).is_greater_equal(150)
+			lums.sort()
+			var spread: float = lums[int(lums.size() * 0.95)] - lums[int(lums.size() * 0.05)]
+			assert_float(spread).override_failure_message(note).is_greater_equal(50.0)
+
+
+func _pumpjack(frame: int) -> String:
+	return Support.FIELDS_DIR + "/pumpjack_f%02d.svg" % frame

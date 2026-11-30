@@ -1408,6 +1408,15 @@ in wedges and trapezoids (ADR 0023 section 6). Each is placed from primitives in
   front wall, the Bunkhouse's door in its east column. Hazard stripes (iron and warm white: the amber
   of the warning accent is in the Derrick League's key band) cross the apron before the hopper, the
   door and the Rigworks' bay. `tests/art` pins the mark to the cell against the data.
+- **Doors (ADR 0060 section 8, P799a).** A gate that opens is a pose part: `door` on the +y wall,
+  `door_e` on the +x wall, written `<shape> door ...` with `group=<row>`, and `door <frames>` in
+  `poses`. The hull draws the shut door; frame 0 is the first opening step, and each frame `hide`s
+  the rows of the opening not open yet (`hide` is a door's and a damage pose's move, never an
+  `anim`'s). A door lies in its wall (the generator refuses a `door` off the +y side and a `door_e`
+  off the +x side), casts no shadow and stays off the card. Frames are `<id>_door_f<K>.svg`
+  (`<id>_door_e_f<K>.svg`), cropped to the door, and the view's `BuildingDoors` shows them over the
+  body while a unit leaves. Draw no box behind another inside a door: the painter's order of the
+  generator would put a backing over the rows in front of it.
 - **Team colour** is about 8 to 12 % of a default view (ADR 0023 section 5; the pin is 7 to 13 %):
   a band between two wall segments (halls, the shed, the bunkers, the hopper, the stacks, the column's
   two bands), a stripe down a long wall or across a lintel, a cap along a ridge, a ring round a fan
@@ -1794,6 +1803,11 @@ open the Research tab of the build drawer.
   slim white bomb standing nose down inside two team focus rings (Focus Bombs) and a hexagonal white shield with a
   glass hexagon and a team band (Glaze Hull). `tests/art/test_artgen.gd` leaves them out of its generated-file checks
   (`HAND_CARDS`) and `test_engineering_art.gd` pins the rules of a hand-written file for them.
+- **Satellite research cards (P847, ADR 0062 section 5).** `item_survey_eye` (Ironward: a riveted steel octagon bezel round a
+  warm-white lens with an orange pupil, under an orange orbit arc with a small olive satellite) and `item_sunward` (Facet: a
+  ceramic block with a glass lens and a blue band, a glass sun vane to each side and a tilted blue orbit ring), written by hand
+  by the Research cards rule; no dish, no dome, no scope sweep (they would echo other games' radar art). Pending Michael's
+  gate on the Research tab.
 - **Gallery.** The Build page and the Iso page list the two buildings by themselves and show their generated cards. The
   four research cards are not on the gallery yet: `art_gallery.gd` is at the 1,000 lines gdlint allows, so they follow
   in a split of the gallery (art-director's follow-up, as for `tab_research.svg`).
@@ -2003,7 +2017,7 @@ The tints the HUD gives them (the gallery's `GLYPH_TINTS` holds the same values)
 | `glyph_unload_mark` | #F5A524 |
 | `glyph_under_attack`, `glyph_cross`, `glyph_defeat`, every `glyph_reason_<reason>` | #E5484D |
 | `glyph_lock`, `glyph_draw`, `glyph_pin_off`, `glyph_alert` | #9AA5B1 |
-| `glyph_menu_open`, `glyph_pin`, `glyph_repair`, `glyph_sell`, `glyph_board`, `glyph_unload`, `glyph_home`, `glyph_mine`, `glyph_hold` and the other thirteen glyphs of the corner HUD (below) | none (white) |
+| `glyph_menu_open`, `glyph_pin`, `glyph_repair`, `glyph_sell`, `glyph_board`, `glyph_unload`, `glyph_home`, `glyph_mine`, `glyph_hold`, `glyph_no_radar` (grey by drawing) and the other thirteen glyphs of the corner HUD (below) | none (white) |
 
 The build menu's three glyphs (ADR 0024, plan row P85g): `glyph_menu_open` is the Build button's (the
 button that opens the collapsed menu), `glyph_pin` and `glyph_pin_off` the pin toggle at the open
@@ -2181,6 +2195,7 @@ keeps the file at 79.5 % cover (the arrow 69 %), under the 82 % bound for an ico
 | `glyph_item.svg` | A rugged case seen from the front, a rounded carry handle on top, a dark band round its middle and a square latch at the centre (P729, the card's item lines). |
 | `glyph_star.svg` | A round white medal disc shaded on its lower right with a dark five-pointed star cut into its face, rounded at the points (P729, a mission's stars; a rating mark, told apart from `glyph_victory`'s free star by its disc). |
 | `glyph_objective.svg` | A map pin standing on the centre of a flat 2:1 diamond outline lying on the ground, the area the mission outlines in the world (P729, the objective card's tab and lines). |
+| `glyph_no_radar.svg` | A slim tapered mast drawn only in grey outline strokes over the edge grey, never white: two legs leaning in to a round grey ball at the top, two level rungs, a short level arm near the top and a wide flat foot bar; no dish, no sweep and no waves (P844, ADR 0062: the radar scope's face with no working Signal Mast, shown at 28 dp). |
 | `glyph_unload_mark.svg` | Two fat chevrons stacked and pointing straight down, the lower one the point itself, on a dark rounded plate with a white rim. |
 | `glyph_construct.svg` | A tall straight-sided lattice mast of crossed braces on a flat foot, a long level jib across its top with a grey counterweight block at its back end and a hook hanging from the far end, on a dark rounded plate with a white rim. |
 
@@ -2650,6 +2665,7 @@ in doubt, choose a plainer real-world form.
 | Field stage | A cell of an oil or gas field as an overlay on the ore earth: a black pool with a sheen or a pale crust over a vent that fills the cell when full, shrinks to a pool clear of the sides when half and is a cracked stain or a dusty crust when dry. | `fields/<kind>_<stage>.svg`, 128x64, see "Fields" |
 | Wellhead | A square concrete pad with a squat valve tree: a stout steel column with two flanges and two short arms that end in valves with dark hand-wheels, a small lamp on the cap, and a low flowline with a choke block running off to the south-east; neutral, no team colour. | `fields/wellhead.svg`, 112x116, anchor (56, 88); `fields/wellhead_shadow.svg`, 140x72, anchor (56, 31) |
 | Brine intake | A square pale concrete pad with a white ceramic well casing, a pale brine-green band and a small grey pump head, and a pipe bending down into a low trough of brine; neutral, no team colour. | `fields/brine_intake.svg`, 112x116, anchor (56, 88); `fields/brine_intake_shadow.svg`, 140x72, anchor (56, 31) |
+| Pumpjack (P830) | The oil field's prop: the wellhead's pad with a skid, motor box and gearbox, two A-frame samson posts, a dark walking beam with a muted rust horse head, a bridle and polished rod into a stuffing box, and two cranks with sector counterweights; 12 frames of one slow nod; neutral, no team colour. | `fields/pumpjack_fNN.svg` (NN 00 to 11), 106x116, anchor (53, 87); `fields/pumpjack_shadow.svg`, 150x68, anchor (59, 34) |
 | Crater | A dark round pit seen as a 2:1 ellipse, its north-west wall in shade, inside a ragged lit ring of thrown earth with cracks and rock chips across a wide soot stain, radius 1.5 tiles. | `decals/crater.svg`, 288x144, anchor (144, 72), see "Fields" |
 | Life atlas | Lumpy grey and white cloud puffs of three to six round lobes in three tones with a dark rim, tall single and low three-tongue yellow-white flames with a charcoal edge, small pointed sparks and low flat heaps of dust, each on its own clear cell. | `fx/life_atlas.svg`, 552x536, import scale 0.5, see "Life effects" |
 | Strike atlas | A dark auger lance of steel with a collar, four helical flights and a swept-back yellow-white burn, falling or rising; a mint teardrop seed with a trail; a flat mint hexagon of light with a dark green edge; a yellow-white and a mint flash; a flat ground ring and a shadow. | `fx/strike_atlas.svg`, 480x472, import scale 0.5, see "Life effects" |
@@ -3566,7 +3582,8 @@ cells that Facet extracts, drawn as a pale salt flat with pans of pale blue-gree
 oil; the salt-flat look is the real one of a lithium salar, not another game's resource art. In
 a cross match (P817) every cell is drawn by its kind, `ore_kind`, in the 2 x 2 squares of ADR
 0061 section 2: FOSSIL cells in their field's oil or gas, LITHIUM cells as brine. A field's
-wellhead stands on its FOSSIL cell nearest the field's middle and its brine intake on its LITHIUM
+FOSSIL prop (the pumpjack on oil, the wellhead on gas) stands on its FOSSIL cell nearest the
+field's middle and its brine intake on its LITHIUM
 cell nearest it. A mirror match draws one look and one prop a field.
 - **Files**: `fields/<kind>_<stage>.svg` with kind `oil`, `gas` or `brine` and stage `full`, `half`
   or `dry`: nine files of **128 x 64 at 2x** (64 x 32 px in game), normal imports at scale 0.5, anchored at the
@@ -3650,6 +3667,29 @@ cell nearest it. A mirror match draws one look and one prop a field.
   at the corner of the pad. It is lower than the valve tree (about 0.64 of a tile), has **no team
   colour** (every colour under 0.30 saturation) and its cast shadow is one group at 35 % towards +gx.
   The casing is a generic well casing, not a design from another game.
+- **Pumpjack** (P830, Michael 2026-11-30: the oil field's prop, in place of the wellhead; a gas
+  field keeps the wellhead). `fields/pumpjack_f00.svg` to `pumpjack_f11.svg`, the 12 frames of one
+  nod, and `fields/pumpjack_shadow.svg`. The wellhead's square concrete pad (0.78 tile) carries a
+  steel skid with a grey motor box and a gearbox at its tail, two A-frame samson posts under a dark
+  walking beam, a muted rust horse head at its front whose bridle and polished rod drop into a
+  small stuffing box, and two iron cranks with sector counterweights joined to the beam by pitman
+  arms. A generic pumpjack, no design of the key art's or of another game's. The beam nods in the
+  plane the camera sees face on; its angle is solved from the crank with a pitman of fixed length,
+  so it moves like a real one, about 20 degrees down and 14 up. Drawn with the rules of "Light" by
+  `tools/fieldart/gen_pumpjack.py` (the committed SVG is the source), the wellhead's materials and
+  three of its own, so the tones drawn are the pad #C2BCAD and #9F9A8E, the steel #6F7C89 and
+  #505A62, the beam's darker steel #575F68 and #3E444B, the cranks' iron #484D46 and #343732, the
+  motor box #9AA1A6, the polished rod #CED8E0 and the horse head's rust #957F6B and #6B5B4D. **No
+  team colour**: every colour has a saturation under 0.30 (the key art's orange head would sit near
+  a team colour). The body is **106 x 116** at 2x, every frame on one canvas, with its anchor, the
+  middle of the pad on the ground, at **(53, 87)**; the shadow, the beam level, is **150 x 68** with
+  its anchor at **(59, 34)**, the wellhead's stepped rings and contact line round the pad.
+  **Motion** (`FieldLayer.animate`): one frame every `pumpjack_frame_ms` (400 ms of match time, so
+  one slow nod is 4.8 s, Michael), each field from its own phase (`LifeClock.pick` of its cell), on
+  match time, so it stands still with a paused match; it stands still when its field holds no oil
+  (every FOSSIL cell 0) and under Reduced effects. **Readability**: at 32 px each frame on grass and on
+  sand has a body of at least 150 pixels more than 25 grey levels from the ground and a tone spread
+  of 50 (`tests/art/test_field_art.gd`).
 - **Crater** (`decals/crater.svg`): the decal a destroyed building and the rupture leave (ADR 0023
   sections 2 and 10; P115 and P112b draw it in the `DecalLayer`). **288 x 144** at 2x, anchored at the
   middle of the pit, **(144, 72)**: a ground circle of **radius 1.5 tiles (1500 milli)**, which is a
@@ -4142,4 +4182,6 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-29 | v1.73 (P656g, lane s5, ADR 0053, no rule change): edges by neighbour: shores in the tone of the land they meet, rock patches with ragged sides and rounded corners (72 standard pieces) |
 | 2026-11-30 | v1.74 (P819, art-director, ADR 0061 section 7, Michael's variant B): the Fuel Runner's glass tank holds milky mint-white brine (new Facet material `brine` #BFF2DA), with a dark graphite sight band along the top of each tank section and thin ceramic salt-crust rings at the middle seam; silhouette unchanged. |
 | 2026-11-30 | v1.75 (P656c2a, lane s5, ADR 0053 section 7, no rule change): Heron Fords' pre-rendered look kit: 128 ground pieces (grass, sand, water and its roads re-tinted from the standard models; rock with boulders, scrub with shrubs, water with current lines; P656g's shores and rock edges in Heron's tones; Michael's 2026-11-29 notes, round 3 approved); the roads of P656f show on Heron Fords |
+| 2026-11-30 | v1.76 (P799a, art-director, ADR 0060 section 8): the generator's door parts (`door`, `door_e`: pose parts of a building in their wall, `hide` moves, no shadow, `_door_f<K>` files; "Doors" under "Buildings"); no model has one yet. |
+| 2026-11-30 | v1.77 (P830, art-director and touch-ux-dev, Michael's approval of 2026-11-30): the oil field's prop is a slowly nodding pumpjack (12 frames, 4.8 s a nod on match time, still when the field is empty and under Reduced effects); a gas field keeps the wellhead. |
 | 2026-11-30 | v1.78 (P816, art-director, ADR 0061): the brine field (`fields/brine_{full,half,dry}.svg`, a pale salt flat with brine pans, above sand in greyscale) and the brine intake prop with its shadow. |

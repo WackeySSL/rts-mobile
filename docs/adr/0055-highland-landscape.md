@@ -928,7 +928,7 @@ The pad of 16 (§9, split from P687). The ring stays as P687 left it, and the sh
   ship raw, so a bake takes the texture's image, not the SVG text.
 - **Page fit at scale 1.0.** The cross-faction page's frames are 2756 rows (`planned_page`, the
   committed sheets and the neutral one, the budget suite's `TODAY_CROSS`). With P689b's 768-row band
-  that is 3524, inside the 3584 budget. `tests/view/test_sorted_page_fit.gd` pins it. Nothing on
+  that is 3524, inside the 3584 budget. `tests/view/test_page_classes.gd` now pins the page per match class instead (P743: 2768 with the select sheet, and the lit-only band of 368 rows). Nothing on
   the page changed, and no atlas or golden hash moved.
 - **The pad.** `SORT_PAD_PX` is 16 (48 px in all on a plateau). The P687 bound of "8 px of feet under
   its own cell's top" is gone: `test_lifted_sort` asserts that a plateau rig sorts after every top

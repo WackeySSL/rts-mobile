@@ -1,11 +1,11 @@
 extends GdUnitTestSuite
-## The fields by kind (P817, ADR 0061 sections 5 and 7, STYLE.md "Fields"): in a cross match
-## each ore cell is drawn by its `ore_kind`, FOSSIL cells in their field's look from the map's
-## `field_kinds` (oil or gas) and LITHIUM cells as brine, in the 2 x 2 block chequer; a field
-## stands a wellhead on its FOSSIL and a brine intake on its LITHIUM cell nearest its middle; a
-## mirror match draws one look and one prop a field; the stages count against the snapshot's
-## effective `ore_cell_max`; and a snapshot whose kinds do not cover its cells draws today's look.
-## The fixture map is tests/view/support/ground_rig.gd's.
+## The fields by kind (P817, ADR 0061 sections 5 and 7, STYLE.md "Fields"): in a cross match each
+## ore cell is drawn by its `ore_kind`, FOSSIL cells in their field's look from the map's
+## `field_kinds` (oil or gas) and LITHIUM cells as brine, in the 2 x 2 block chequer; a field stands
+## its FOSSIL prop (a pumpjack on oil, P830) on its FOSSIL and a brine intake on its LITHIUM cell
+## nearest its middle; a mirror match draws one look and one prop a field; the stages count against
+## the snapshot's effective `ore_cell_max`; and a snapshot whose kinds do not cover its cells draws
+## today's look. The fixture map is tests/view/support/ground_rig.gd's.
 
 const Rig: GDScript = preload("res://tests/view/support/ground_rig.gd")
 const FOSSIL_PATH: String = "res://data/factions/fossil.tres"
@@ -48,25 +48,26 @@ func test_a_cross_match_draws_each_cell_by_its_kind_in_the_two_by_two_block_cheq
 	assert_that(_tile_at(3)).is_equal(_ground.atlas().coords(&"oil_half"))
 
 
-func test_a_cross_match_field_stands_a_wellhead_and_a_brine_intake_on_its_own_cells() -> void:
+func test_a_cross_match_field_stands_a_pumpjack_and_a_brine_intake_on_its_own_cells() -> void:
 	_build(_with_factions(Rig.scenario(), FOSSIL_PATH, RENEW_PATH))
 	assert_array(_fields.wellhead_cells()).contains_exactly(CROSS_WELLHEADS)
 	assert_array(_fields.intake_cells()).contains_exactly(CROSS_INTAKES)
-	# The shadows first (the wellheads', then the intakes'), then the bodies in the same order.
-	var keys: Array[StringName] = [
-		GroundAtlas.WELLHEAD_SHADOW,
-		GroundAtlas.INTAKE_SHADOW,
-		GroundAtlas.WELLHEAD,
-		GroundAtlas.INTAKE,
-	]
+	# Every fixture field is oil, so its FOSSIL prop is a pumpjack (P830) at its cell's phase. The
+	# shadows first (the pumpjacks', then the intakes'), then the bodies in the same order.
 	var want: Array[Array] = []
-	for key: StringName in keys:
-		var cells: Array[int] = CROSS_INTAKES
-		if key == GroundAtlas.WELLHEAD or key == GroundAtlas.WELLHEAD_SHADOW:
-			cells = CROSS_WELLHEADS
-		for cell: int in cells:
-			if cell != FieldLayer.NO_CELL:
-				want.append([key, cell])
+	for cell: int in CROSS_WELLHEADS:
+		if cell != FieldLayer.NO_CELL:
+			want.append([GroundAtlas.PUMPJACK_SHADOW, cell])
+	for cell: int in CROSS_INTAKES:
+		want.append([GroundAtlas.INTAKE_SHADOW, cell])
+	for cell: int in CROSS_WELLHEADS:
+		if cell != FieldLayer.NO_CELL:
+			var phase: int = LifeClock.pick(
+				cell, FieldLayer.PHASE_SALT, GroundAtlas.PUMPJACK_FRAMES
+			)
+			want.append([GroundAtlas.pumpjack_frame(phase), cell])
+	for cell: int in CROSS_INTAKES:
+		want.append([GroundAtlas.INTAKE, cell])
 	var props: Array[Node] = _props()
 	assert_int(props.size()).is_equal(want.size())
 	assert_int(props.size()).is_equal(10)
@@ -79,11 +80,34 @@ func test_a_cross_match_field_stands_a_wellhead_and_a_brine_intake_on_its_own_ce
 		assert_that(sprite.region_rect).is_equal(Rect2(_ground.atlas().region(key)))
 		assert_that(sprite.offset).is_equal(-GroundAtlas.ANCHORS[key])
 		assert_that(sprite.global_position).is_equal_approx(centre, Vector2(0.001, 0.001))
+	assert_int(_fields.jack_frames().size()).is_equal(2)
 	# Each prop stands on its own kind's cell.
 	for cell: int in CROSS_INTAKES:
 		assert_bool(CROSS_LITHIUM.has(cell)).is_true()
 	for cell: int in CROSS_WELLHEADS:
 		assert_bool(CROSS_LITHIUM.has(cell)).is_false()
+
+
+func test_a_pumpjack_stands_still_when_its_fields_fossil_cells_are_dry_whatever_the_brine_holds(
+) -> void:
+	_build(_with_factions(Rig.scenario(), FOSSIL_PATH, RENEW_PATH))
+	var life: LifeSettings = (load("res://data/life_settings.tres") as LifeSettings).duplicate()
+	life.reduced = false
+	_fields.life = life
+	var most: int = _runner.world.ore_cell_max
+	var amounts: Array[int] = []
+	for cell: int in Rig.ORE_CELLS:  # FOSSIL cells empty, LITHIUM cells full.
+		amounts.append(most if CROSS_LITHIUM.has(cell) else 0)
+	await _set_ore(amounts)
+	var shown: PackedInt32Array = _fields.jack_frames().duplicate()
+	for step: int in 4:
+		_fields.animate(float((step + 1) * life.pumpjack_frame_ms))
+	assert_int(_fields.jack_write_count()).is_equal(0)
+	assert_array(Array(_fields.jack_frames())).is_equal(Array(shown))
+	amounts[Rig.ORE_CELLS.find(18)] = most  # Field 0's FOSSIL cell holds oil again.
+	await _set_ore(amounts)
+	_fields.animate(float(5 * life.pumpjack_frame_ms))
+	assert_int(_fields.jack_write_count()).is_equal(1)  # Only field 0's pumpjack nods.
 
 
 func test_a_facet_mirror_match_is_all_brine_with_one_intake_a_field_and_no_wellhead() -> void:
@@ -192,7 +216,7 @@ func _tile_at(index: int) -> Vector2i:
 	return _fields.get_cell_atlas_coords(Vector2i(cell % Rig.COLS, cell / Rig.COLS))
 
 
-## The wellhead sprites: the shadows first, then the bodies.
+## The prop sprites: the shadows first, then the bodies.
 func _props() -> Array[Node]:
 	return _fields.get_node("Props").get_children()
 
