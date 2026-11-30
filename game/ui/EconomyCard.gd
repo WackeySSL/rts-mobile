@@ -19,9 +19,10 @@ const GAP_DP: float = 4.0  ## Between chips side by side.
 const ROW_GAP_DP: float = 2.0
 const CHIP_VARIATION: StringName = &"EconomyConsumer"
 const CREDITS_DIGITS: int = 5
-## What low power does (GDD "Economy"; the percentage is `data/rules.tres`'s). Two lines of their
-## own: a wrapped label's height waits for its width, which this card's height cannot.
-const LOW_TEXT: String = "Production is slower.\nDefences are offline."
+## What low power does (GDD "Economy"; the percentage is `data/rules.tres`'s; the radar's line is
+## ADR 0062 section 3). Lines of their own: a wrapped label's height waits for its width, which this
+## card's height cannot.
+const LOW_TEXT: String = "Production is slower.\nDefences are offline.\nThe radar is dark."
 
 var _column: VBoxContainer = VBoxContainer.new()
 var _credits_glyph: TextureRect
