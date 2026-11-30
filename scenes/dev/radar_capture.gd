@@ -80,18 +80,18 @@ func _process(_delta: float) -> void:
 
 
 func _none() -> String:
-	_set(Radar.State.NONE, 0)
+	_face(Radar.State.NONE, 0)
 	return "none"
 
 
 func _low() -> String:
-	_set(Radar.State.LOW_POWER, 0)
+	_face(Radar.State.LOW_POWER, 0)
 	return "low"
 
 
 ## A third of the ring drained: a blackout of 150 ticks with 100 left.
 func _blackout() -> String:
-	_set(Radar.State.BLACKOUT, 0)
+	_face(Radar.State.BLACKOUT, 0)
 	var scope: RadarScope = _hud().find_child("RadarScope", true, false) as RadarScope
 	scope.set(&"_dark_span", RING_LEFT + 50)
 	_until = _snap().tick + RING_LEFT
@@ -100,26 +100,26 @@ func _blackout() -> String:
 
 ## The full map open while the radar works, the moment before it goes off.
 func _folded_open() -> String:
-	_set(Radar.State.ON, 0)
+	_face(Radar.State.ON, 0)
 	_hud_state().open(HudState.Unfold.RADAR)
 	return "folded-before"
 
 
 ## The radar goes off (low power): the open map folds, the face shows.
 func _folded() -> String:
-	_set(Radar.State.LOW_POWER, 0)
+	_face(Radar.State.LOW_POWER, 0)
 	return "folded-after"
 
 
 ## The economy card on low power: its two lines (production, defences and radar).
 func _card() -> String:
-	_set(Radar.State.LOW_POWER, 0)
+	_face(Radar.State.LOW_POWER, 0)
 	_snap().power_made[1] = 0
 	_hud_state().open(HudState.Unfold.ECONOMY)
 	return "card"
 
 
-func _set(state: int, until: int) -> void:
+func _face(state: int, until: int) -> void:
 	_state = state
 	_until = until
 
