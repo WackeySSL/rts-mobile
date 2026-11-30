@@ -21,17 +21,20 @@ var flow: Node = null
 var play: Button
 var lessons: Button
 
+var heading: Label
+var body: Label
+
 var _starting: bool = false
 
 
 func _ready() -> void:
 	super()
 	TutorialText.register()
-	var heading: Label = Label.new()
+	heading = Label.new()
 	heading.text = tr(TITLE_KEY).to_upper()
 	heading.theme_type_variation = HEADING_VARIATION
 	column.add_child(heading)
-	var body: Label = Label.new()
+	body = Label.new()
 	body.text = tr(BODY_KEY)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -41,6 +44,25 @@ func _ready() -> void:
 	(play.find_children("*", "DpMinSize", false, false)[0] as DpMinSize).min_dp = PLAY_DP
 	lessons = add_button(tr(LESSONS_KEY), _on_lessons)
 	use_footer()
+	get_viewport().size_changed.connect(_layout)
+	_layout()
+
+
+## Upright the block (title, text, buttons) is centred in the free area and its text centre-aligned;
+## sideways it stays at the top with left-aligned text. Decided by the viewport's aspect.
+func _layout() -> void:
+	if not is_inside_tree():
+		return
+	var portrait: bool = UiScale.is_portrait_size(Vector2i(get_viewport().get_visible_rect().size))
+	var fill: int = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_SHRINK_BEGIN
+	var holder: Control = scroll.get_child(0) as Control  # The gap box; its child centres the column.
+	holder.size_flags_vertical = fill
+	(column.get_parent() as Control).size_flags_vertical = fill
+	var align: HorizontalAlignment = (
+		HORIZONTAL_ALIGNMENT_CENTER if portrait else HORIZONTAL_ALIGNMENT_LEFT
+	)
+	heading.horizontal_alignment = align
+	body.horizontal_alignment = align
 
 
 ## Back does nothing while the match starts.
