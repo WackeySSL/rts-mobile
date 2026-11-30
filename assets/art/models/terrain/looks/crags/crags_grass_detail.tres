@@ -1,0 +1,261 @@
+[gd_resource type="Resource" script_class="DetailModel" format=3]
+
+[ext_resource type="Script" path="res://tools/prerender/DetailMaterial.gd" id="1_mat"]
+[ext_resource type="Script" path="res://tools/prerender/DetailPart.gd" id="2_part"]
+[ext_resource type="Script" path="res://tools/prerender/DetailModel.gd" id="3_model"]
+
+[sub_resource type="Resource" id="m_ground"]
+script = ExtResource("1_mat")
+id = &"ground"
+base = Color(0.54, 0.62, 0.45, 1)
+roughness = 0.92
+kind = 6
+patch = Color(0.88, 0.93, 0.88, 1)
+
+[sub_resource type="Resource" id="m_g_dark"]
+script = ExtResource("1_mat")
+id = &"g_dark"
+base = Color(0.5076, 0.5829, 0.423, 1)
+roughness = 0.9
+kind = 6
+
+[sub_resource type="Resource" id="m_g_light"]
+script = ExtResource("1_mat")
+id = &"g_light"
+base = Color(0.5724, 0.6572, 0.477, 1)
+roughness = 0.9
+kind = 6
+
+[sub_resource type="Resource" id="m_g_shade"]
+script = ExtResource("1_mat")
+id = &"g_shade"
+base = Color(0.486, 0.558, 0.405, 1)
+roughness = 0.9
+kind = 6
+
+[sub_resource type="Resource" id="m_g_boulder"]
+script = ExtResource("1_mat")
+id = &"g_boulder"
+base = Color(0.3971, 0.3661, 0.3258, 1)
+roughness = 0.85
+kind = 6
+
+[sub_resource type="Resource" id="m_g_cast0"]
+script = ExtResource("1_mat")
+id = &"g_cast0"
+base = Color(0.4968, 0.5704, 0.414, 1)
+roughness = 0.9
+kind = 6
+
+[sub_resource type="Resource" id="m_g_cast1"]
+script = ExtResource("1_mat")
+id = &"g_cast1"
+base = Color(0.4428, 0.5084, 0.369, 1)
+roughness = 0.9
+kind = 6
+
+[sub_resource type="Resource" id="m_g_cast2"]
+script = ExtResource("1_mat")
+id = &"g_cast2"
+base = Color(0.3888, 0.4464, 0.324, 1)
+roughness = 0.9
+kind = 6
+
+[sub_resource type="Resource" id="m_stone_grey"]
+script = ExtResource("1_mat")
+id = &"stone_grey"
+base = Color(0.76, 0.75, 0.73, 1)
+roughness = 0.85
+kind = 6
+grain = Vector3(0.3, 0.35, 0.9)
+
+[sub_resource type="Resource" id="m_stone_beige"]
+script = ExtResource("1_mat")
+id = &"stone_beige"
+base = Color(0.71, 0.7, 0.68, 1)
+roughness = 0.85
+kind = 6
+grain = Vector3(0.3, 0.35, 0.9)
+
+[sub_resource type="Resource" id="m_stone_brown"]
+script = ExtResource("1_mat")
+id = &"stone_brown"
+base = Color(0.65, 0.64, 0.62, 1)
+roughness = 0.85
+kind = 6
+grain = Vector3(0.3, 0.35, 0.9)
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, 0, 0)
+size = Vector3(1, 1, 0)
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"quad"
+material = &"ground"
+a = Vector3(-0.51, 0, 0)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, -0.51, 0)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0.51, 0, 0)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="p4"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, 0.51, 0)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="p5"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, 0, 0)
+size = Vector3(1, 1, 0)
+
+[sub_resource type="Resource" id="p6"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"quad"
+material = &"ground"
+a = Vector3(-0.51, 0, 0)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="p7"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, -0.51, 0)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="p8"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0.51, 0, 0)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="p9"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, 0.51, 0)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="p10"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, 0, 0)
+size = Vector3(1, 1, 0)
+
+[sub_resource type="Resource" id="p11"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"quad"
+material = &"ground"
+a = Vector3(-0.51, 0, 0)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="p12"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, -0.51, 0)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="p13"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0.51, 0, 0)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="p14"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, 0.51, 0)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="p19"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, 0, 0)
+size = Vector3(1, 1, 0)
+
+[sub_resource type="Resource" id="p20"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"quad"
+material = &"ground"
+a = Vector3(-0.51, 0, 0)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="p21"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, -0.51, 0)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="p22"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0.51, 0, 0)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="p23"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, 0.51, 0)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="m_k_crest_dark"]
+script = ExtResource("1_mat")
+id = &"crest_dark"
+base = Color(0.5327, 0.5154, 0.3817, 1)
+roughness = 0.92
+kind = 6
+
+[resource]
+script = ExtResource("3_model")
+art_id = &"crags_grass"
+faction = &"terrain"
+variation_seed = 656
+materials = Array[ExtResource("1_mat")]([SubResource("m_ground"), SubResource("m_g_dark"), SubResource("m_g_light"), SubResource("m_g_shade"), SubResource("m_g_boulder"), SubResource("m_g_cast0"), SubResource("m_g_cast1"), SubResource("m_g_cast2"), SubResource("m_stone_grey"), SubResource("m_stone_beige"), SubResource("m_stone_brown"), SubResource("m_k_crest_dark")])
+parts = Array[ExtResource("2_part")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23")])

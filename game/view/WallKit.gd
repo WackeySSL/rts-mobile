@@ -74,20 +74,42 @@ static func rim_key(mask: int, terrain: StringName = TERRAIN) -> StringName:
 
 
 ## The keys of the pieces of raised cell (`col`, `row`) in draw order (face, top, rim), a slot
-## `&""` when that piece is not drawn: always three entries, so a layer indexes by kind.
+## `&""` when that piece is not drawn: always three entries, so a layer indexes by kind. With a
+## cell `hash` (0 or more, a ridge look's, P656c2b) the top is the kit's top variant `hash % count`,
+## the face the face variant of the same number modulo the face's count (the top's lip over the face
+## shares the face's seed), and the rim `(hash >> 8) % count` of its variants (`<mask>_<n>`).
 static func pieces(
 	raised: PackedByteArray,
 	cols: int,
 	col: int,
 	row: int,
 	kit: TerrainKitDef = null,
-	terrain: StringName = TERRAIN
+	terrain: StringName = TERRAIN,
+	hash: int = -1
 ) -> Array[StringName]:
-	return [
-		face_key(front_mask(raised, cols, col, row)),
-		top_key(col, row, kit, terrain),
-		rim_key(back_mask(raised, cols, col, row), terrain),
-	]
+	var face: StringName = face_key(front_mask(raised, cols, col, row))
+	var top: StringName = top_key(col, row, kit, terrain)
+	var rim: StringName = rim_key(back_mask(raised, cols, col, row), terrain)
+	if hash >= 0 and kit != null:
+		var tops: PackedInt32Array = kit.variants_of(terrain, TOP)
+		if not tops.is_empty():
+			var number: int = tops[hash % tops.size()]
+			top = TerrainKitDef.key(terrain, TOP, StringName(str(number)))
+			face = _variant(kit, face, number)
+		rim = _variant(kit, rim, hash >> 8)
+	return [face, top, rim]
+
+
+## `key` or its variant `<key>_<n>` for `n = number % count`, where the kit lists `<key>_1` to
+## `<key>_<count - 1>` without a gap; `&""` stays `&""`.
+static func _variant(kit: TerrainKitDef, key: StringName, number: int) -> StringName:
+	if key == &"":
+		return key
+	var count: int = 1
+	while kit.pieces.has(StringName("%s_%d" % [key, count])):
+		count += 1
+	var n: int = number % count
+	return key if n == 0 else StringName("%s_%d" % [key, n])
 
 
 ## The terrain whose crest top and rims a cliff cell of `terrain` draws: its own when the kit has
@@ -194,9 +216,19 @@ static func all_keys(kit: TerrainKitDef = null) -> Array[StringName]:
 	var keys: Array[StringName] = []
 	for mask: String in FACE_OF:
 		if mask != "":
-			keys.append(TerrainKitDef.key(TERRAIN, FACE, StringName(mask)))
+			keys.append_array(
+				_with_variants(def, TerrainKitDef.key(TERRAIN, FACE, StringName(mask)))
+			)
 	for variant: int in def.variants_of(TERRAIN, TOP):
 		keys.append(TerrainKitDef.key(TERRAIN, TOP, StringName(str(variant))))
 	for mask: String in ["ne", "nw", "n", "inner_n"]:
-		keys.append(TerrainKitDef.key(TERRAIN, RIM, StringName(mask)))
+		keys.append_array(_with_variants(def, TerrainKitDef.key(TERRAIN, RIM, StringName(mask))))
+	return keys
+
+
+## `key` and the variants `<key>_1`, `<key>_2`, ... the kit lists after it (a ridge look, P656c2b).
+static func _with_variants(kit: TerrainKitDef, key: StringName) -> Array[StringName]:
+	var keys: Array[StringName] = [key]
+	while kit.pieces.has(StringName("%s_%d" % [key, keys.size()])):
+		keys.append(StringName("%s_%d" % [key, keys.size()]))
 	return keys

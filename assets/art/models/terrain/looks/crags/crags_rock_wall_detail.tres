@@ -1,0 +1,1054 @@
+[gd_resource type="Resource" script_class="DetailModel" format=3]
+
+[ext_resource type="Script" path="res://tools/prerender/DetailMaterial.gd" id="1_mat"]
+[ext_resource type="Script" path="res://tools/prerender/DetailPart.gd" id="2_part"]
+[ext_resource type="Script" path="res://tools/prerender/DetailModel.gd" id="3_model"]
+
+[sub_resource type="Resource" id="m_r_cliff"]
+script = ExtResource("1_mat")
+id = &"r_cliff"
+base = Color(0.8, 0.79, 0.76, 1)
+roughness = 0.9
+kind = 7
+
+[sub_resource type="Resource" id="m_r_plateau"]
+script = ExtResource("1_mat")
+id = &"r_plateau"
+base = Color(0.5, 0.49, 0.47, 1)
+roughness = 0.88
+kind = 6
+patch = Color(1, 1, 1, 1)
+grain = Vector3(0.25, 0.35, 1.9)
+
+[sub_resource type="Resource" id="m_r_crest"]
+script = ExtResource("1_mat")
+id = &"r_crest"
+base = Color(0.6, 0.59, 0.56, 1)
+roughness = 0.9
+kind = 6
+grain = Vector3(0.3, 0.35, 0.9)
+
+[sub_resource type="Resource" id="m_r_crest_dark"]
+script = ExtResource("1_mat")
+id = &"r_crest_dark"
+base = Color(0.45, 0.44, 0.42, 1)
+roughness = 0.9
+kind = 6
+grain = Vector3(0.3, 0.35, 0.9)
+
+[sub_resource type="Resource" id="w1"]
+script = ExtResource("2_part")
+part = &"wall_face_se"
+shape = &"cliff"
+material = &"r_cliff"
+a = Vector3(0.5, -0.5, 0)
+b = Vector3(0.5, 0.5, 0)
+size = Vector3(0, 0, 0.8165)
+radius = 0.11
+radius2 = 386661
+
+[sub_resource type="Resource" id="w2"]
+script = ExtResource("2_part")
+part = &"wall_face_sw"
+shape = &"cliff"
+material = &"r_cliff"
+a = Vector3(-0.5, 0.5, 0)
+b = Vector3(0.5, 0.5, 0)
+size = Vector3(0, 0, 0.8165)
+radius = 0.11
+radius2 = 313055
+
+[sub_resource type="Resource" id="w3"]
+script = ExtResource("2_part")
+part = &"wall_face_s"
+shape = &"cliff"
+material = &"r_cliff"
+a = Vector3(0.5, -0.5, 0)
+b = Vector3(0.5, 0.5, 0)
+size = Vector3(0, 0, 0.8165)
+radius = 0.11
+radius2 = 386661
+
+[sub_resource type="Resource" id="w4"]
+script = ExtResource("2_part")
+part = &"wall_face_s"
+shape = &"cliff"
+material = &"r_cliff"
+a = Vector3(-0.5, 0.5, 0)
+b = Vector3(0.5, 0.5, 0)
+size = Vector3(0, 0, 0.8165)
+radius = 0.11
+radius2 = 313055
+
+[sub_resource type="Resource" id="w5"]
+script = ExtResource("2_part")
+part = &"wall_face_se_1"
+shape = &"cliff"
+material = &"r_cliff"
+a = Vector3(0.5, -0.5, 0)
+b = Vector3(0.5, 0.5, 0)
+size = Vector3(0, 0, 0.8165)
+radius = 0.14
+radius2 = 412907
+
+[sub_resource type="Resource" id="w6"]
+script = ExtResource("2_part")
+part = &"wall_face_sw_1"
+shape = &"cliff"
+material = &"r_cliff"
+a = Vector3(-0.5, 0.5, 0)
+b = Vector3(0.5, 0.5, 0)
+size = Vector3(0, 0, 0.8165)
+radius = 0.14
+radius2 = 298453
+
+[sub_resource type="Resource" id="w7"]
+script = ExtResource("2_part")
+part = &"wall_face_s_1"
+shape = &"cliff"
+material = &"r_cliff"
+a = Vector3(0.5, -0.5, 0)
+b = Vector3(0.5, 0.5, 0)
+size = Vector3(0, 0, 0.8165)
+radius = 0.14
+radius2 = 412907
+
+[sub_resource type="Resource" id="w8"]
+script = ExtResource("2_part")
+part = &"wall_face_s_1"
+shape = &"cliff"
+material = &"r_cliff"
+a = Vector3(-0.5, 0.5, 0)
+b = Vector3(0.5, 0.5, 0)
+size = Vector3(0, 0, 0.8165)
+radius = 0.14
+radius2 = 298453
+
+[sub_resource type="Resource" id="w9"]
+script = ExtResource("2_part")
+part = &"wall_face_se_2"
+shape = &"cliff"
+material = &"r_cliff"
+a = Vector3(0.5, -0.5, 0)
+b = Vector3(0.5, 0.5, 0)
+size = Vector3(0, 0, 0.8165)
+radius = 0.09
+radius2 = 365029
+
+[sub_resource type="Resource" id="w10"]
+script = ExtResource("2_part")
+part = &"wall_face_sw_2"
+shape = &"cliff"
+material = &"r_cliff"
+a = Vector3(-0.5, 0.5, 0)
+b = Vector3(0.5, 0.5, 0)
+size = Vector3(0, 0, 0.8165)
+radius = 0.09
+radius2 = 331871
+
+[sub_resource type="Resource" id="w11"]
+script = ExtResource("2_part")
+part = &"wall_face_s_2"
+shape = &"cliff"
+material = &"r_cliff"
+a = Vector3(0.5, -0.5, 0)
+b = Vector3(0.5, 0.5, 0)
+size = Vector3(0, 0, 0.8165)
+radius = 0.09
+radius2 = 365029
+
+[sub_resource type="Resource" id="w12"]
+script = ExtResource("2_part")
+part = &"wall_face_s_2"
+shape = &"cliff"
+material = &"r_cliff"
+a = Vector3(-0.5, 0.5, 0)
+b = Vector3(0.5, 0.5, 0)
+size = Vector3(0, 0, 0.8165)
+radius = 0.09
+radius2 = 331871
+
+[sub_resource type="Resource" id="w13"]
+script = ExtResource("2_part")
+part = &"wall_rim_ne"
+shape = &"trim"
+material = &"r_plateau"
+a = Vector3(-0.5, -0.5, 0.8165)
+b = Vector3(0.5, -0.5, 0.8165)
+size = Vector3(0.5, 0, 0.105)
+radius = 0.5
+radius2 = 515151
+
+[sub_resource type="Resource" id="w14"]
+script = ExtResource("2_part")
+part = &"wall_rim_nw"
+shape = &"trim"
+material = &"r_plateau"
+a = Vector3(-0.5, -0.5, 0.8165)
+b = Vector3(-0.5, 0.5, 0.8165)
+size = Vector3(0.5, 0, 0.105)
+radius = 0.5
+radius2 = 616161
+
+[sub_resource type="Resource" id="w15"]
+script = ExtResource("2_part")
+part = &"wall_rim_n"
+shape = &"trim"
+material = &"r_plateau"
+a = Vector3(-0.5, -0.5, 0.8165)
+b = Vector3(0.5, -0.5, 0.8165)
+size = Vector3(0.5, 0, 0.105)
+radius = 0.5
+radius2 = 515151
+
+[sub_resource type="Resource" id="w16"]
+script = ExtResource("2_part")
+part = &"wall_rim_n"
+shape = &"trim"
+material = &"r_plateau"
+a = Vector3(-0.5, -0.5, 0.8165)
+b = Vector3(-0.5, 0.5, 0.8165)
+size = Vector3(0.5, 0, 0.105)
+radius = 0.5
+radius2 = 616161
+
+[sub_resource type="Resource" id="w17"]
+script = ExtResource("2_part")
+part = &"wall_rim_ne_1"
+shape = &"trim"
+material = &"r_plateau"
+a = Vector3(-0.5, -0.5, 0.8165)
+b = Vector3(0.5, -0.5, 0.8165)
+size = Vector3(0.5, 0, 0.105)
+radius = 0.5
+radius2 = 543217
+
+[sub_resource type="Resource" id="w18"]
+script = ExtResource("2_part")
+part = &"wall_rim_nw_1"
+shape = &"trim"
+material = &"r_plateau"
+a = Vector3(-0.5, -0.5, 0.8165)
+b = Vector3(-0.5, 0.5, 0.8165)
+size = Vector3(0.5, 0, 0.105)
+radius = 0.5
+radius2 = 642337
+
+[sub_resource type="Resource" id="w19"]
+script = ExtResource("2_part")
+part = &"wall_rim_n_1"
+shape = &"trim"
+material = &"r_plateau"
+a = Vector3(-0.5, -0.5, 0.8165)
+b = Vector3(0.5, -0.5, 0.8165)
+size = Vector3(0.5, 0, 0.105)
+radius = 0.5
+radius2 = 543217
+
+[sub_resource type="Resource" id="w20"]
+script = ExtResource("2_part")
+part = &"wall_rim_n_1"
+shape = &"trim"
+material = &"r_plateau"
+a = Vector3(-0.5, -0.5, 0.8165)
+b = Vector3(-0.5, 0.5, 0.8165)
+size = Vector3(0.5, 0, 0.105)
+radius = 0.5
+radius2 = 642337
+
+[sub_resource type="Resource" id="w21"]
+script = ExtResource("2_part")
+part = &"wall_rim_inner_n"
+shape = &"trim"
+material = &"r_plateau"
+a = Vector3(-0.5, -0.5, 0.8165)
+b = Vector3(-0.2, -0.5, 0.8165)
+size = Vector3(0, 0, 0.105)
+radius = 0.5
+radius2 = 717171
+
+[sub_resource type="Resource" id="w22"]
+script = ExtResource("2_part")
+part = &"wall_rim_inner_n"
+shape = &"trim"
+material = &"r_plateau"
+a = Vector3(-0.5, -0.5, 0.8165)
+b = Vector3(-0.5, -0.2, 0.8165)
+size = Vector3(0, 0, 0.105)
+radius = 0.5
+radius2 = 818181
+
+[sub_resource type="Resource" id="w23"]
+script = ExtResource("2_part")
+part = &"wall_top_0"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, 0, 0.8165)
+size = Vector3(1, 1, 0)
+
+[sub_resource type="Resource" id="w24"]
+script = ExtResource("2_part")
+part = &"wall_top_0"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(-0.51, 0, 0.8165)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="w25"]
+script = ExtResource("2_part")
+part = &"wall_top_0"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, -0.51, 0.8165)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="w26"]
+script = ExtResource("2_part")
+part = &"wall_top_0"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0.51, 0, 0.8165)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="w27"]
+script = ExtResource("2_part")
+part = &"wall_top_0"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, 0.51, 0.8165)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="w28"]
+script = ExtResource("2_part")
+part = &"wall_top_0"
+shape = &"tongue"
+material = &"r_plateau"
+a = Vector3(0.5, -0.5, 0.8165)
+b = Vector3(0.5, 0.5, 0.8165)
+size = Vector3(1, 1, 1)
+radius2 = 386661
+
+[sub_resource type="Resource" id="w29"]
+script = ExtResource("2_part")
+part = &"wall_top_0"
+shape = &"tongue"
+material = &"r_plateau"
+a = Vector3(-0.5, 0.5, 0.8165)
+b = Vector3(0.5, 0.5, 0.8165)
+size = Vector3(1, 1, 1)
+radius2 = 313055
+
+[sub_resource type="Resource" id="w30"]
+script = ExtResource("2_part")
+part = &"wall_top_0"
+shape = &"dome"
+material = &"r_crest_dark"
+a = Vector3(-0.2407, -0.05, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.0777
+segs = 5
+radius2 = 0.5603
+
+[sub_resource type="Resource" id="w31"]
+script = ExtResource("2_part")
+part = &"wall_top_0"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(0.0127, 0.0197, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1097
+segs = 6
+radius2 = 0.632
+
+[sub_resource type="Resource" id="w32"]
+script = ExtResource("2_part")
+part = &"wall_top_0"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(-0.2158, 0.0015, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.11
+segs = 5
+radius2 = 0.5604
+
+[sub_resource type="Resource" id="w33"]
+script = ExtResource("2_part")
+part = &"wall_top_0"
+shape = &"dome"
+material = &"r_crest_dark"
+a = Vector3(0.0815, 0.0631, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.0975
+segs = 6
+radius2 = 0.7181
+
+[sub_resource type="Resource" id="w34"]
+script = ExtResource("2_part")
+part = &"wall_top_0"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(0.1072, 0.0234, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1299
+segs = 5
+radius2 = 0.66
+
+[sub_resource type="Resource" id="w35"]
+script = ExtResource("2_part")
+part = &"wall_top_0"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(0.2353, 0.0172, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.0818
+segs = 6
+radius2 = 0.6042
+
+[sub_resource type="Resource" id="w36"]
+script = ExtResource("2_part")
+part = &"wall_top_0"
+shape = &"dome"
+material = &"r_crest_dark"
+a = Vector3(-0.086, 0.0311, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1118
+segs = 5
+radius2 = 0.6876
+
+[sub_resource type="Resource" id="w37"]
+script = ExtResource("2_part")
+part = &"wall_top_1"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, 0, 0.8165)
+size = Vector3(1, 1, 0)
+
+[sub_resource type="Resource" id="w38"]
+script = ExtResource("2_part")
+part = &"wall_top_1"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(-0.51, 0, 0.8165)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="w39"]
+script = ExtResource("2_part")
+part = &"wall_top_1"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, -0.51, 0.8165)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="w40"]
+script = ExtResource("2_part")
+part = &"wall_top_1"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0.51, 0, 0.8165)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="w41"]
+script = ExtResource("2_part")
+part = &"wall_top_1"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, 0.51, 0.8165)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="w42"]
+script = ExtResource("2_part")
+part = &"wall_top_1"
+shape = &"tongue"
+material = &"r_plateau"
+a = Vector3(0.5, -0.5, 0.8165)
+b = Vector3(0.5, 0.5, 0.8165)
+size = Vector3(1, 1, 1)
+radius2 = 412907
+
+[sub_resource type="Resource" id="w43"]
+script = ExtResource("2_part")
+part = &"wall_top_1"
+shape = &"tongue"
+material = &"r_plateau"
+a = Vector3(-0.5, 0.5, 0.8165)
+b = Vector3(0.5, 0.5, 0.8165)
+size = Vector3(1, 1, 1)
+radius2 = 298453
+
+[sub_resource type="Resource" id="w44"]
+script = ExtResource("2_part")
+part = &"wall_top_1"
+shape = &"dome"
+material = &"r_crest_dark"
+a = Vector3(-0.2501, -0.0019, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.0681
+segs = 5
+radius2 = 0.7319
+
+[sub_resource type="Resource" id="w45"]
+script = ExtResource("2_part")
+part = &"wall_top_1"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(-0.0721, -0.0022, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1136
+segs = 6
+radius2 = 0.9176
+
+[sub_resource type="Resource" id="w46"]
+script = ExtResource("2_part")
+part = &"wall_top_1"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(-0.1246, -0.0373, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1122
+segs = 5
+radius2 = 0.9899
+
+[sub_resource type="Resource" id="w47"]
+script = ExtResource("2_part")
+part = &"wall_top_1"
+shape = &"dome"
+material = &"r_crest_dark"
+a = Vector3(0.1422, 0.0268, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1266
+segs = 6
+radius2 = 0.7022
+
+[sub_resource type="Resource" id="w48"]
+script = ExtResource("2_part")
+part = &"wall_top_1"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(-0.1535, -0.0041, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1234
+segs = 5
+radius2 = 0.8286
+
+[sub_resource type="Resource" id="w49"]
+script = ExtResource("2_part")
+part = &"wall_top_2"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, 0, 0.8165)
+size = Vector3(1, 1, 0)
+
+[sub_resource type="Resource" id="w50"]
+script = ExtResource("2_part")
+part = &"wall_top_2"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(-0.51, 0, 0.8165)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="w51"]
+script = ExtResource("2_part")
+part = &"wall_top_2"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, -0.51, 0.8165)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="w52"]
+script = ExtResource("2_part")
+part = &"wall_top_2"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0.51, 0, 0.8165)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="w53"]
+script = ExtResource("2_part")
+part = &"wall_top_2"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, 0.51, 0.8165)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="w54"]
+script = ExtResource("2_part")
+part = &"wall_top_2"
+shape = &"tongue"
+material = &"r_plateau"
+a = Vector3(0.5, -0.5, 0.8165)
+b = Vector3(0.5, 0.5, 0.8165)
+size = Vector3(1, 1, 1)
+radius2 = 365029
+
+[sub_resource type="Resource" id="w55"]
+script = ExtResource("2_part")
+part = &"wall_top_2"
+shape = &"tongue"
+material = &"r_plateau"
+a = Vector3(-0.5, 0.5, 0.8165)
+b = Vector3(0.5, 0.5, 0.8165)
+size = Vector3(1, 1, 1)
+radius2 = 331871
+
+[sub_resource type="Resource" id="w56"]
+script = ExtResource("2_part")
+part = &"wall_top_2"
+shape = &"dome"
+material = &"r_crest_dark"
+a = Vector3(0.0183, -0.1622, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.0702
+segs = 5
+radius2 = 0.4447
+
+[sub_resource type="Resource" id="w57"]
+script = ExtResource("2_part")
+part = &"wall_top_2"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(-0.0187, -0.119, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.0902
+segs = 6
+radius2 = 0.3936
+
+[sub_resource type="Resource" id="w58"]
+script = ExtResource("2_part")
+part = &"wall_top_2"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(-0.0256, 0.2709, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.0899
+segs = 5
+radius2 = 0.447
+
+[sub_resource type="Resource" id="w59"]
+script = ExtResource("2_part")
+part = &"wall_top_2"
+shape = &"dome"
+material = &"r_crest_dark"
+a = Vector3(-0.0074, -0.2399, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.0707
+segs = 6
+radius2 = 0.4598
+
+[sub_resource type="Resource" id="w60"]
+script = ExtResource("2_part")
+part = &"wall_top_2"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(-0.0208, 0.0022, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1448
+segs = 5
+radius2 = 0.4011
+
+[sub_resource type="Resource" id="w61"]
+script = ExtResource("2_part")
+part = &"wall_top_3"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, 0, 0.8165)
+size = Vector3(1, 1, 0)
+
+[sub_resource type="Resource" id="w62"]
+script = ExtResource("2_part")
+part = &"wall_top_3"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(-0.51, 0, 0.8165)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="w63"]
+script = ExtResource("2_part")
+part = &"wall_top_3"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, -0.51, 0.8165)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="w64"]
+script = ExtResource("2_part")
+part = &"wall_top_3"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0.51, 0, 0.8165)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="w65"]
+script = ExtResource("2_part")
+part = &"wall_top_3"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, 0.51, 0.8165)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="w66"]
+script = ExtResource("2_part")
+part = &"wall_top_3"
+shape = &"tongue"
+material = &"r_plateau"
+a = Vector3(0.5, -0.5, 0.8165)
+b = Vector3(0.5, 0.5, 0.8165)
+size = Vector3(1, 1, 1)
+radius2 = 386661
+
+[sub_resource type="Resource" id="w67"]
+script = ExtResource("2_part")
+part = &"wall_top_3"
+shape = &"tongue"
+material = &"r_plateau"
+a = Vector3(-0.5, 0.5, 0.8165)
+b = Vector3(0.5, 0.5, 0.8165)
+size = Vector3(1, 1, 1)
+radius2 = 313055
+
+[sub_resource type="Resource" id="w68"]
+script = ExtResource("2_part")
+part = &"wall_top_3"
+shape = &"dome"
+material = &"r_crest_dark"
+a = Vector3(-0.0318, -0.1079, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1009
+segs = 5
+radius2 = 0.7067
+
+[sub_resource type="Resource" id="w69"]
+script = ExtResource("2_part")
+part = &"wall_top_3"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(0.0184, -0.0982, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1198
+segs = 6
+radius2 = 0.6396
+
+[sub_resource type="Resource" id="w70"]
+script = ExtResource("2_part")
+part = &"wall_top_3"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(-0.0243, -0.0627, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1162
+segs = 5
+radius2 = 0.7438
+
+[sub_resource type="Resource" id="w71"]
+script = ExtResource("2_part")
+part = &"wall_top_3"
+shape = &"dome"
+material = &"r_crest_dark"
+a = Vector3(-0.0084, 0.1861, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.0946
+segs = 6
+radius2 = 0.7463
+
+[sub_resource type="Resource" id="w72"]
+script = ExtResource("2_part")
+part = &"wall_top_3"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(0.002, 0.1153, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1163
+segs = 5
+radius2 = 0.7798
+
+[sub_resource type="Resource" id="w73"]
+script = ExtResource("2_part")
+part = &"wall_top_3"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(-0.0436, -0.1788, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.0729
+segs = 6
+radius2 = 0.6781
+
+[sub_resource type="Resource" id="w74"]
+script = ExtResource("2_part")
+part = &"wall_top_3"
+shape = &"dome"
+material = &"r_crest_dark"
+a = Vector3(0.0286, 0.1567, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.0942
+segs = 5
+radius2 = 0.7357
+
+[sub_resource type="Resource" id="w75"]
+script = ExtResource("2_part")
+part = &"wall_top_4"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, 0, 0.8165)
+size = Vector3(1, 1, 0)
+
+[sub_resource type="Resource" id="w76"]
+script = ExtResource("2_part")
+part = &"wall_top_4"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(-0.51, 0, 0.8165)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="w77"]
+script = ExtResource("2_part")
+part = &"wall_top_4"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, -0.51, 0.8165)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="w78"]
+script = ExtResource("2_part")
+part = &"wall_top_4"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0.51, 0, 0.8165)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="w79"]
+script = ExtResource("2_part")
+part = &"wall_top_4"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, 0.51, 0.8165)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="w80"]
+script = ExtResource("2_part")
+part = &"wall_top_4"
+shape = &"tongue"
+material = &"r_plateau"
+a = Vector3(0.5, -0.5, 0.8165)
+b = Vector3(0.5, 0.5, 0.8165)
+size = Vector3(1, 1, 1)
+radius2 = 412907
+
+[sub_resource type="Resource" id="w81"]
+script = ExtResource("2_part")
+part = &"wall_top_4"
+shape = &"tongue"
+material = &"r_plateau"
+a = Vector3(-0.5, 0.5, 0.8165)
+b = Vector3(0.5, 0.5, 0.8165)
+size = Vector3(1, 1, 1)
+radius2 = 298453
+
+[sub_resource type="Resource" id="w82"]
+script = ExtResource("2_part")
+part = &"wall_top_4"
+shape = &"dome"
+material = &"r_crest_dark"
+a = Vector3(-0.1691, -0.1763, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.0962
+segs = 5
+radius2 = 0.4701
+
+[sub_resource type="Resource" id="w83"]
+script = ExtResource("2_part")
+part = &"wall_top_4"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(0.0583, 0.0238, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.0992
+segs = 6
+radius2 = 0.5111
+
+[sub_resource type="Resource" id="w84"]
+script = ExtResource("2_part")
+part = &"wall_top_4"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(0.222, 0.1873, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.0717
+segs = 5
+radius2 = 0.5953
+
+[sub_resource type="Resource" id="w85"]
+script = ExtResource("2_part")
+part = &"wall_top_4"
+shape = &"dome"
+material = &"r_crest_dark"
+a = Vector3(0.0819, 0.0801, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1196
+segs = 6
+radius2 = 0.6031
+
+[sub_resource type="Resource" id="w86"]
+script = ExtResource("2_part")
+part = &"wall_top_4"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(0.0617, -0.0008, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1123
+segs = 5
+radius2 = 0.5819
+
+[sub_resource type="Resource" id="w87"]
+script = ExtResource("2_part")
+part = &"wall_top_4"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(0.1133, 0.0887, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.0806
+segs = 6
+radius2 = 0.5629
+
+[sub_resource type="Resource" id="w88"]
+script = ExtResource("2_part")
+part = &"wall_top_5"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, 0, 0.8165)
+size = Vector3(1, 1, 0)
+
+[sub_resource type="Resource" id="w89"]
+script = ExtResource("2_part")
+part = &"wall_top_5"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(-0.51, 0, 0.8165)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="w90"]
+script = ExtResource("2_part")
+part = &"wall_top_5"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, -0.51, 0.8165)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="w91"]
+script = ExtResource("2_part")
+part = &"wall_top_5"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0.51, 0, 0.8165)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="w92"]
+script = ExtResource("2_part")
+part = &"wall_top_5"
+shape = &"quad"
+material = &"r_plateau"
+a = Vector3(0, 0.51, 0.8165)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="w93"]
+script = ExtResource("2_part")
+part = &"wall_top_5"
+shape = &"tongue"
+material = &"r_plateau"
+a = Vector3(0.5, -0.5, 0.8165)
+b = Vector3(0.5, 0.5, 0.8165)
+size = Vector3(1, 1, 1)
+radius2 = 365029
+
+[sub_resource type="Resource" id="w94"]
+script = ExtResource("2_part")
+part = &"wall_top_5"
+shape = &"tongue"
+material = &"r_plateau"
+a = Vector3(-0.5, 0.5, 0.8165)
+b = Vector3(0.5, 0.5, 0.8165)
+size = Vector3(1, 1, 1)
+radius2 = 331871
+
+[sub_resource type="Resource" id="w95"]
+script = ExtResource("2_part")
+part = &"wall_top_5"
+shape = &"dome"
+material = &"r_crest_dark"
+a = Vector3(0.047, -0.1386, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1095
+segs = 5
+radius2 = 0.6134
+
+[sub_resource type="Resource" id="w96"]
+script = ExtResource("2_part")
+part = &"wall_top_5"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(0.069, -0.1169, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1211
+segs = 6
+radius2 = 0.675
+
+[sub_resource type="Resource" id="w97"]
+script = ExtResource("2_part")
+part = &"wall_top_5"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(-0.1189, 0.1887, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.0992
+segs = 5
+radius2 = 0.6334
+
+[sub_resource type="Resource" id="w98"]
+script = ExtResource("2_part")
+part = &"wall_top_5"
+shape = &"dome"
+material = &"r_crest_dark"
+a = Vector3(-0.0737, -0.0015, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1373
+segs = 6
+radius2 = 0.6791
+
+[sub_resource type="Resource" id="w99"]
+script = ExtResource("2_part")
+part = &"wall_top_5"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(-0.0479, -0.0071, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1041
+segs = 5
+radius2 = 0.7497
+
+[sub_resource type="Resource" id="w100"]
+script = ExtResource("2_part")
+part = &"wall_top_5"
+shape = &"dome"
+material = &"r_crest"
+a = Vector3(0.0012, -0.0077, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1152
+segs = 6
+radius2 = 0.7203
+
+[sub_resource type="Resource" id="w101"]
+script = ExtResource("2_part")
+part = &"wall_top_5"
+shape = &"dome"
+material = &"r_crest_dark"
+a = Vector3(-0.12, 0.1433, 0.8165)
+b = Vector3(0, 0, 1)
+radius = 0.1175
+segs = 5
+radius2 = 0.6232
+
+[resource]
+script = ExtResource("3_model")
+art_id = &"crags_rock"
+faction = &"terrain"
+variation_seed = 656
+materials = Array[ExtResource("1_mat")]([SubResource("m_r_cliff"), SubResource("m_r_plateau"), SubResource("m_r_crest"), SubResource("m_r_crest_dark")])
+parts = Array[ExtResource("2_part")]([SubResource("w1"), SubResource("w2"), SubResource("w3"), SubResource("w4"), SubResource("w5"), SubResource("w6"), SubResource("w7"), SubResource("w8"), SubResource("w9"), SubResource("w10"), SubResource("w11"), SubResource("w12"), SubResource("w13"), SubResource("w14"), SubResource("w15"), SubResource("w16"), SubResource("w17"), SubResource("w18"), SubResource("w19"), SubResource("w20"), SubResource("w21"), SubResource("w22"), SubResource("w23"), SubResource("w24"), SubResource("w25"), SubResource("w26"), SubResource("w27"), SubResource("w28"), SubResource("w29"), SubResource("w30"), SubResource("w31"), SubResource("w32"), SubResource("w33"), SubResource("w34"), SubResource("w35"), SubResource("w36"), SubResource("w37"), SubResource("w38"), SubResource("w39"), SubResource("w40"), SubResource("w41"), SubResource("w42"), SubResource("w43"), SubResource("w44"), SubResource("w45"), SubResource("w46"), SubResource("w47"), SubResource("w48"), SubResource("w49"), SubResource("w50"), SubResource("w51"), SubResource("w52"), SubResource("w53"), SubResource("w54"), SubResource("w55"), SubResource("w56"), SubResource("w57"), SubResource("w58"), SubResource("w59"), SubResource("w60"), SubResource("w61"), SubResource("w62"), SubResource("w63"), SubResource("w64"), SubResource("w65"), SubResource("w66"), SubResource("w67"), SubResource("w68"), SubResource("w69"), SubResource("w70"), SubResource("w71"), SubResource("w72"), SubResource("w73"), SubResource("w74"), SubResource("w75"), SubResource("w76"), SubResource("w77"), SubResource("w78"), SubResource("w79"), SubResource("w80"), SubResource("w81"), SubResource("w82"), SubResource("w83"), SubResource("w84"), SubResource("w85"), SubResource("w86"), SubResource("w87"), SubResource("w88"), SubResource("w89"), SubResource("w90"), SubResource("w91"), SubResource("w92"), SubResource("w93"), SubResource("w94"), SubResource("w95"), SubResource("w96"), SubResource("w97"), SubResource("w98"), SubResource("w99"), SubResource("w100"), SubResource("w101")])
