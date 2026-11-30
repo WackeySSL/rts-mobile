@@ -45,9 +45,10 @@ func test_every_new_command_type_is_dropped_and_counted_until_its_row() -> void:
 		assert_array(world.defeated_tick).is_equal([0, 0, 0])
 
 
-## Types 19 and 21-29 stay reserved: no branch, so dropped as unknown like any other.
+## Types 19 and 22-29 stay reserved: no branch, so dropped as unknown like any other (21 is
+## DEPLOY from P854, `test_deploy.gd`).
 func test_the_reserved_types_next_to_the_new_ones_are_still_unknown() -> void:
-	for type: int in [19, 21, 29]:
+	for type: int in [19, 22, 29]:
 		var command: Command = Command.surrender(1)
 		command.type = type
 		command.tick = 0
