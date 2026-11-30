@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Plan row P795 (ADR 0060 section 6): Placement answers OCCUPIED for a footprint over any
+## Plan row P795 (ADR 0060 section 5): Placement answers OCCUPIED for a footprint over any
 ## building's turned exit or dock tile, whoever owns either building, on all four facings; only
 ## that tile of the ring is kept clear; PlayerView.placement and the snapshot's input agree. This
 ## also ends the old livelock where a building on a refinery's dock left its tanker unable to

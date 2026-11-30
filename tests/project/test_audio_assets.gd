@@ -5,14 +5,16 @@ extends GdUnitTestSuite
 ## (AppCode ApS)"; under assets/audio/voice/, and only there, the ElevenLabs marking of ADR 0057
 ## section 5; an ElevenLabs Music file marked AI-made under ADR 0058 §9, whose row carries the
 ## release gate); sound effects and voice lines are mono 16-bit WAV at 22,050 or 44,100 Hz that
-## never reach full scale, music is Ogg Vorbis; all audio together stays inside the 12 MB budget; no
-## stream a cue names is missing and no file is left unused. The scan proves a row exists and is
-## allowed; it cannot prove it true.
+## never reach full scale, music is Ogg Vorbis; all audio together stays inside the 20 MiB
+## budget; no stream a cue names is missing and no file is left unused. The scan proves a row
+## exists and is allowed; it cannot prove it true.
 
 const AUDIO: String = "res://assets/audio"
 const CREDITS: String = "res://assets/CREDITS.md"
 const CUES: String = "res://data/audio_cues.tres"
-const BUDGET_BYTES: int = 12 * 1024 * 1024
+## 20 MiB (plan row M3, 2026-11-30): Michael kept all 12 in-match tracks at about 1 MB each, so
+## the budget follows his decision. It was 12 MiB; all audio is 16.1 MiB with the 12 tracks.
+const BUDGET_BYTES: int = 20 * 1024 * 1024
 ## ADR 0058 §9: the marking of an ElevenLabs Music file and the release-gate text its row carries.
 const ELEVEN_MUSIC_MARK: String = (
 	"AI-made with ElevenLabs Music (paid plan, commercial licence),"

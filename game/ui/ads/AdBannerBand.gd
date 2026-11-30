@@ -20,12 +20,17 @@ extends Control
 ## the new width by the backend (P405, ADR 0039 section 5); the band only follows the height it
 ## reports. Never placed in the battle scene, except at the foot of the open pause menu (P435): it
 ## builds the band hidden, checks `preview_reserved_px` against its room and only then shows it.
+## A host that shows a screen before it may carry a banner (the boot intro fading the menu in over
+## the splash, plan row B15) puts `hold` on an ancestor before adding it and `release` after: under
+## a hold no band asks for a banner.
 
 const AdServiceScript: GDScript = preload("res://game/ads/AdService.gd")
 const CAPTION_TEXT: String = "Advertisement"
 const CAPTION_VARIATION: StringName = &"AdCaption"
 ## How far the band's bottom may be from the safe rect's bottom (base px).
 const BOTTOM_TOLERANCE_PX: float = 1.0
+## The meta an ancestor carries while its bands must not ask for a banner (`hold`, `release`).
+const HOLD_META: StringName = &"ad_banner_hold"
 
 ## True for the start page: 48 dp of air instead of 16.
 @export var start_page: bool = false:
@@ -98,6 +103,31 @@ func _notification(what: int) -> void:
 			_release()
 
 
+## No band under `root` asks for a banner until `release(root)`; call it before `root` enters the
+## tree, so a band built in a `_ready` below it never asks.
+static func hold(root: Node) -> void:
+	root.set_meta(HOLD_META, true)
+
+
+## Ends `hold`: every band under `root` that is in the tree and visible asks for its banner now.
+static func release(root: Node) -> void:
+	root.remove_meta(HOLD_META)
+	for node: Node in root.find_children("*", "AdBannerBand", true, false):
+		var band: AdBannerBand = node as AdBannerBand
+		if band.is_inside_tree() and band.is_visible_in_tree():
+			band._acquire()
+
+
+## Whether this band or an ancestor carries `hold`.
+func is_held() -> bool:
+	var node: Node = self
+	while node != null:
+		if node.has_meta(HOLD_META):
+			return true
+		node = node.get_parent()
+	return false
+
+
 ## The banner's rect in this band's local px: the bottom `banner_height_dp()` of the band. Empty
 ## when there is no banner. To confirm in P405: the real AdMob banner is anchored to the screen's or
 ## the safe area's bottom; until then only the fake's strip (the safe rect's bottom) is checked.
@@ -142,9 +172,10 @@ func _reserve_for(height_dp: int) -> float:
 	return ceilf(UiScale.dp(gap_dp()) + caption + UiScale.dp(float(height_dp)))
 
 
-## Takes the band's one show and reads the banner height. No-op while it already holds one.
+## Takes the band's one show and reads the banner height. No-op while it already holds one or is
+## held.
 func _acquire() -> void:
-	if _showing or _bound == null:
+	if _showing or _bound == null or is_held():
 		return
 	_showing = true
 	_bound.show_banner()

@@ -90,5 +90,10 @@ extends Resource
 )
 @export var flare_period_ms: int = 170
 @export var flare_depth: float = 0.35
+## Each flare's glow: its size in PNG px and its colour (added over the picture).
+@export var flare_glow_px: float = 40.0
+@export var flare_color: Color = Color(1.0, 0.62, 0.28, 1.0)
+## The open-out: the picture grows to this scale while the menu fades in over it.
+@export var open_zoom: float = 1.04
 ## The drift: the picture slides this share of its width over `max_ms`.
 @export var drift_ratio: float = 0.02

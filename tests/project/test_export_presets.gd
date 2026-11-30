@@ -8,7 +8,8 @@ extends GdUnitTestSuite
 ## Nothing loads them at runtime, and loading the terrain models (P656c) or a building's detail
 ## model (P644b, which names tools/prerender's scripts) during an export leaks at exit.
 ## ADR 0057 section 7: the voice tool (fetch inputs, raw responses, manifest) never ships either,
-## nor the music provenance (ADR 0058 section 9: requests and the manifest of `tools/elevenmusic/`).
+## nor the music provenance (ADR 0058 section 9: requests and the manifest of `tools/elevenmusic/`)
+## or the capture director and its demo scripts (plan row C1, `tools/capture/`).
 const BAKE_INPUTS: String = (
 	", assets/art/models/terrain/*"
 	+ ", assets/art/prerender/*"
@@ -16,6 +17,7 @@ const BAKE_INPUTS: String = (
 	+ ", assets/art/models/*_detail.tres"
 	+ ", tools/voicegen/*"
 	+ ", tools/elevenmusic/*"
+	+ ", tools/capture/*"
 )
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 

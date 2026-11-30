@@ -48,7 +48,13 @@ const PARTS: Array[StringName] = [&"hull", &"turret", &"head"]
 ## The moving element of a building (or of a vehicle): only the pose part `anim` draws it, and it
 ## is not a part with frames of its own.
 const ANIM: StringName = &"anim"
-const ALL_PARTS: Array[StringName] = [&"hull", &"turret", &"head", &"anim"]
+## The doors of a building (ADR 0060 section 8, P799): `door` on the +y wall, `door_e` on the +x
+## wall. Only the pose part of the same name draws them, as `anim` is drawn: a one-shot element
+## that the view shows over the hull while a gate opens, hidden at rest.
+const DOOR: StringName = &"door"
+const DOOR_E: StringName = &"door_e"
+const DOORS: Array[StringName] = [&"door", &"door_e"]
+const ALL_PARTS: Array[StringName] = [&"hull", &"turret", &"head", &"anim", &"door", &"door_e"]
 const AXES: String = "xyz"
 const FIELDS: int = 9
 const MAX_DETAIL: int = 3  ## The top of `detail=` (the model's detail levels, ADR 0050 section 1).
