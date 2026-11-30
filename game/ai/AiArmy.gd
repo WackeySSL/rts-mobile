@@ -30,6 +30,8 @@ var reaction_ticks: int = 0
 var wave_first_tick: int = 0
 var wave_first_strength: int = 0
 var wave_growth: int = 0
+## The most value one wave takes (0 = no cap).
+var wave_max_value: int = 0
 var wave_jitter: int = 0
 var all_in_tick: int = 0
 var retreat_percent: int = 0
@@ -102,6 +104,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, _player_id: int) ->
 	army.wave_first_tick = maxi(level.wave_first_tick, 0)
 	army.wave_first_strength = maxi(level.wave_first_strength, 0)
 	army.wave_growth = maxi(level.wave_growth_percent, 0)
+	army.wave_max_value = maxi(level.wave_max_value, 0)
 	army.wave_jitter = maxi(level.wave_jitter_ticks, 0)
 	army.all_in_tick = maxi(level.all_in_tick, 0)
 	army.retreat_percent = maxi(level.retreat_percent, 0)
@@ -613,12 +616,16 @@ func _launch(
 	var value: int = _home_value if all_in else _ready_value
 	if ids.is_empty() or (not all_in and value < _strength(memory.wave_count)):
 		return
+	var capped: bool = false
+	if not all_in and wave_max_value > 0 and value > wave_max_value:
+		value = _cap_wave(view, ids)
+		capped = true
 	memory.wave_stage = AiMemory.NONE
 	memory.wave_climbed = AiMemory.NONE
 	var goal: Vector2i = _aim(view, memory, Vector2i(memory.base_x, memory.base_y))
 	if not _order(view, memory, out, ids, goal, AiMemory.Owner.ARMY, _at(goal)):
 		return
-	_join_wave(memory, all_in)
+	_join_wave(memory, all_in, ids if capped else PackedInt32Array())
 	memory.squad_role[WAVE] = ROLE_WAVE
 	memory.squad_state[WAVE] = AiMemory.SquadState.WAVE
 	memory.squad_launch_value[WAVE] = value
@@ -664,11 +671,14 @@ func _aim(view: PlayerView, memory: AiMemory, target: Vector2i) -> Vector2i:
 ## that were ordered): the home goal is the staging point (new units gather there by the `RALLY`; a
 ## shifted or defending goal left behind would make `_return` release the wave's keys), the shift
 ## is over, the focus is forgotten and no joiner is pending.
-func _join_wave(memory: AiMemory, all_in: bool) -> void:
+func _join_wave(
+	memory: AiMemory, all_in: bool, only: PackedInt32Array = PackedInt32Array()
+) -> void:
 	for at: int in memory.member_squad.size():
 		if (
 			memory.member_squad[at] == HOME
 			and (all_in or not _withdrawn(memory, memory.member_id[at]))
+			and (only.is_empty() or only.has(memory.member_id[at]))
 		):
 			memory.member_squad[at] = WAVE
 	memory.squad_goal_x[HOME] = memory.staging_x
@@ -676,6 +686,26 @@ func _join_wave(memory: AiMemory, all_in: bool) -> void:
 	memory.home_shifted = 0
 	memory.squad_focus[HOME] = AiMemory.NONE
 	_fresh.clear()
+
+
+## Trims `ids` (in place) to the first units whose summed value stays within `wave_max_value`, at
+## least one; returns their value. The others stay home for the next wave.
+func _cap_wave(view: PlayerView, ids: PackedInt32Array) -> int:
+	# Own units only: `ids` are this army's members.
+	var columns: Array[PackedInt32Array] = view.columns()
+	var types: PackedInt32Array = columns[PlayerView.Column.TYPE]
+	var hps: PackedInt32Array = columns[PlayerView.Column.HP]
+	var sum: int = 0
+	var keep: int = 0
+	for id: int in ids:
+		var row: int = view.row_of(id)
+		var value: int = AiIntel.value_at(view, types[row], hps[row]) if row >= 0 else 0
+		if keep > 0 and sum + value > wave_max_value:
+			break
+		sum += value
+		keep += 1
+	ids.resize(keep)
+	return sum
 
 
 ## The value a wave needs: the first strength, grown by the growth percent once per wave launched.

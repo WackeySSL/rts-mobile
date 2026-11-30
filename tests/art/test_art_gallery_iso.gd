@@ -101,7 +101,8 @@ func test_every_type_shows_each_direction_in_both_triads_and_its_default_view_at
 				assert_int(sprites.size()).override_failure_message(path).is_equal(12)
 		page.get_node("Next").pressed.emit()
 		await await_idle_frame()
-	assert_int(seen.size()).is_equal(50)  # 28 + the P236 to P280 types + the P728 captives
+	# 28 + the P236 to P280 types + the P728 captives + P858's Hubcar.
+	assert_int(seen.size()).is_equal(51)
 	# The last step went round to the first type again.
 	assert_str((page.get_node("Title") as Label).text).contains("artillery")
 	page.get_node("Previous").pressed.emit()
@@ -197,7 +198,8 @@ func test_a_vehicle_shows_its_16_directions_at_stage_1_and_2_with_the_neutral_ov
 						checked += 1
 		page.get_node("Next").pressed.emit()
 		await await_idle_frame()
-	assert_int(checked).is_equal(12 * 16 * 2)
+	# 13 vehicles with P858's Hubcar, 16 directions x 2 stages.
+	assert_int(checked).is_equal(13 * 16 * 2)
 	assert_object(sheet).is_not_null()
 
 
@@ -332,11 +334,11 @@ func test_no_export_preset_leaves_out_what_the_iso_page_reads() -> void:
 		"tools/artgen/IsoSheetDef.gd",
 		"tools/artgen/IsoIndex.gd",
 		"assets/art/models/fossil/headquarters.tres",
-		"assets/art/iso/fossil/bld/headquarters_hull.svg",
-		"assets/art/iso/fossil/bld/headquarters_shadow.svg",
+		"assets/art/iso/fossil/bld/headquarters_hull.png",
+		"assets/art/iso/fossil/bld/headquarters_shadow.png",
 		"assets/art/iso/fossil/bld/headquarters_sheet.tres",
 		"assets/art/iso/index.tres",
-		"assets/art/iso/icons/item_headquarters.svg",
+		"assets/art/iso/icons/item_headquarters.png",
 		"assets/art/svg/ui/select/select_sheet.tres",
 		"assets/art/svg/ui/select/select_tick_side_f0.svg",
 		"assets/art/svg/damage/damage_sheet.tres",

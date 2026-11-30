@@ -8,10 +8,14 @@ extends RefCounted
 ## Defeat. A player is defeated when `defeated_tick` is set, to the tick the defeating step
 ## produces, `world.tick + 1` (0 keeps meaning "playing", so a defeat on the first step reads 1).
 ## SURRENDER sets it in COMMANDS. `run` sets it for a player still playing whose `had_producer` is 1
-## and who owns no complete building that produces a tab; a ready structure in a queue does not
-## save the player, nor does a site under construction (ADR 0026 section 4), and a side that never
-## owned a producer (the perf arena, the controls scenario, a hand-built World with units only) is
-## never defeated by this rule.
+## and who owns no complete building that produces a tab and no living HQ vehicle (ADR 0063
+## section 7, P856: a row whose type can deploy, `type_deploys_to` >= 0, with hp above 0 and no
+## removal mark, so driving, setting up or still in its factory's door). A ready structure in a
+## queue does not save the player, nor does a site under construction (ADR 0026 section 4) or a
+## vehicle still in a queue, and a side that never owned a producer (the perf arena, the controls
+## scenario, a hand-built World with units only) is never defeated by this rule. The vehicles are
+## scanned only for a player with no producer left (the last stand), so a usual tick pays nothing
+## new.
 ##
 ## The end. Once somebody has been defeated and at most one player is still playing, the match ends:
 ## `match_end_tick` is `world.tick + 1` and `winner` is the player left, or 0 when the last players
@@ -46,7 +50,12 @@ static func run(world: World) -> void:
 	var left: int = 0
 	var fallen: bool = false
 	for player: int in range(1, mini(defeated.size(), had.size())):
-		if defeated[player] == 0 and had[player] == 1 and not _owns_producer(world, player):
+		if (
+			defeated[player] == 0
+			and had[player] == 1
+			and not _owns_producer(world, player)
+			and not _owns_deployer(world, player)
+		):
 			defeated[player] = stamp
 		if defeated[player] == 0:
 			playing += 1
@@ -103,7 +112,8 @@ static func apply_surrender(world: World, command: Command) -> bool:
 ## aliased arrays, no allocation. An owner past the per-player arrays of a hand-built World, or a
 ## type past the footprint table, is a unit (or nobody) rather than an error. A cancelled site
 ## (`Production.CANCELLED`), a sold building (`Production.SOLD`) and a squad that boarded
-## (`Carry.BOARDED`) count for nobody.
+## (`Carry.BOARDED`) count for nobody, and neither does a vehicle that deployed (`Deploy.DEPLOYED`,
+## ADR 0063 section 5).
 static func count_losses(world: World) -> void:
 	var alive: PackedInt32Array = world.hp
 	var pending: PackedInt32Array = world.build_left
@@ -122,12 +132,36 @@ static func count_losses(world: World) -> void:
 			pending[row] == Production.CANCELLED
 			or pending[row] == Production.SOLD
 			or pending[row] == Carry.BOARDED
+			or pending[row] == Deploy.DEPLOYED
 		):
 			continue
 		if types[row] < widths.size() and widths[types[row]] > 0:
 			lost_buildings[player] += 1
 		else:
 			lost_units[player] += 1
+
+
+## Whether `player` owns a living HQ vehicle (see the header): a row of a type that deploys
+## (`type_deploys_to` >= 0) with hp above 0 and no removal mark (`build_left` below 0: cancelled,
+## sold, boarded, extracted, claimed or `Deploy.DEPLOYED`). One pass over the rows, the first found
+## ends it; run only in a last stand.
+static func _owns_deployer(world: World, player: int) -> bool:
+	var owners: PackedInt32Array = world.owner
+	var types: PackedInt32Array = world.type_index
+	var deploys: PackedInt32Array = world.type_deploys_to
+	var alive: PackedInt32Array = world.hp
+	var marks: PackedInt32Array = world.build_left
+	for row: int in alive.size():
+		var type: int = types[row]
+		if (
+			owners[row] == player
+			and type < deploys.size()
+			and deploys[type] >= 0
+			and alive[row] > 0
+			and marks[row] >= 0
+		):
+			return true
+	return false
 
 
 ## Whether `player` owns a complete building whose type produces a tab (a Headquarters, a barracks

@@ -16,6 +16,9 @@ extends Resource
 ##            above 0 turns the face inward; `size.z`, the height at `a`, must be above 0
 ##   slope    a sloped quad: `a` centre, `b.x` and `b.y` the way up, `b.z` the climb per tile,
 ##            `size.x` and `size.y` across (see `BakeShapes.slope`)
+##   cone     a corner ramp's cone surface: `a` the apex (x, y, tile-local), `b.x`, `b.y` the climb
+##            (each -1 or 1), `b.z` the depth in tiles, `size.z` the rise, `radius` the tone level
+##            to emit of `radius2` levels, `segs` the quads per tile side (see `BakeShapes.cone`)
 ##   tongue   the top piece's lip over a face: `a` to `b` the front edge at the top's height,
 ##            `radius2` the seed (the face's; see `BakeShapes.tongue`)
 ##   trim     `a` to `b` on a raised top's back edge, `size.z` the most it reaches past the edge,
@@ -38,7 +41,8 @@ const SHAPES: Array[StringName] = [
 	&"cliff",
 	&"trim",
 	&"tongue",
-	&"slope"
+	&"slope",
+	&"cone"
 ]
 
 @export var part: StringName = &"hull"  ## The sheet part it belongs to: hull, turret or head.
@@ -71,6 +75,8 @@ func top() -> float:
 
 ## The top of one copy at `a`.
 func _top_one() -> float:
+	if shape == &"cone":  # the cone's height is its rise over the tile floor; `a.z` is not used
+		return size.z
 	var above: float = 1.0
 	if shape == &"cliff":  # the crest runs from a.z + size.z to b.z + the height at b
 		var at_b: float = size.z if size.y == 0.0 else maxf(size.y, 0.0)
@@ -108,6 +114,8 @@ func _top_one() -> float:
 			above = radius * sqrt(maxf(1.0 - axis.z * axis.z, 0.0)) + radius2
 		&"slope":
 			above = maxf(b.z, 0.0) * 0.5
+		&"cone":
+			above = size.z
 		&"tongue", &"trim":
 			above = 0.0
 	return a.z + above
@@ -152,6 +160,18 @@ func emit(m: BakeMesh, flip: bool, mat: StringName = &"") -> void:
 			)
 		&"slope":
 			BakeShapes.slope(m, used, a * s, Vector2(b.x, b.y * s.y), b.z, Vector2(size.x, size.y))
+		&"cone":
+			BakeShapes.cone(
+				m,
+				used,
+				Vector2(a.x, a.y * s.y),
+				Vector2(b.x, b.y * s.y),
+				b.z,
+				size.z,
+				int(radius),
+				int(radius2),
+				segs
+			)
 		&"tongue":
 			BakeShapes.tongue(m, used, a * s, b * s, int(radius2))
 		&"trim":

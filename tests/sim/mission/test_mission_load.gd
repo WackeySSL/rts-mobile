@@ -166,19 +166,24 @@ func test_defs_hash_follows_every_mission_def_and_not_the_state() -> void:
 	assert_int(World.from_scenario(none).defs_hash()).is_not_equal(defs)
 
 
-## Nothing reads the tables yet (P702 on): a World with the mission steps like itself twice, and
-## the mission state stays at its start values.
+## A World with the mission steps like itself twice. The objectives (P702) and the triggers and
+## actions (P703, test_mission_triggers) move the mission state; the mechanics' arrays, from
+## `mission_site_freed` on, stay at their start values until P720.
 func test_a_mission_world_steps_the_same_twice_and_keeps_its_state() -> void:
 	var hashes: Array[int] = []
+	var later: Array[StringName] = World.MISSION_ARRAYS.slice(
+		World.MISSION_ARRAYS.find(&"mission_site_freed")
+	)
 	for _run: int in 2:
 		var world: World = World.from_scenario(Rig.scenario(), DetRandom.create(7, 1))
 		var start: Array = []
-		for name: StringName in World.MISSION_ARRAYS:
+		for name: StringName in later:
 			start.append(world.get(name).duplicate())
 		for _tick: int in 45:
 			Sim.step(world, [])
-		for at: int in World.MISSION_ARRAYS.size():
-			var name: StringName = World.MISSION_ARRAYS[at]
-			assert_array(world.get(name)).override_failure_message(name).is_equal(start[at])
+		for at: int in later.size():
+			assert_array(world.get(later[at])).override_failure_message(later[at]).is_equal(
+				start[at]
+			)
 		hashes.append(world.state_hash())
 	assert_int(hashes[1]).is_equal(hashes[0])

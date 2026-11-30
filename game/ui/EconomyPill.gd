@@ -33,6 +33,7 @@ const LOW_VARIATION: StringName = &"EconomyPillLow"
 const TOKENS: StringName = &"HudTokens"
 const BAR_VARIATION: StringName = &"PowerBar"
 const BAR_LOW_VARIATION: StringName = &"PowerBarLow"
+const BAR_HELD_VARIATION: StringName = &"PowerBarNeutral"  ## Low power held back: no state colour.
 const NUMBER_VARIATION: StringName = &"PowerNumber"
 const NUMBER_LOW_VARIATION: StringName = &"PowerNumberLow"
 const GLYPH_DP: float = 24.0
@@ -85,6 +86,15 @@ const CHIP_GAP_DP: float = 4.0  ## Between the pill and the chip under its credi
 ## touch from a child of one, so the card is not the pill's child). Hidden until the ECONOMY unfold.
 @export var card: EconomyCard
 
+## False hides the low-power look (a tutorial lesson shows it from the beat that teaches power).
+## The numbers stay true; only the warning is held back.
+var warn_low: bool = true:
+	set(value):
+		if value == warn_low:
+			return
+		warn_low = value
+		if _shown.x >= 0:
+			_show(_shown.y, _shown.z)
 var _line: HBoxContainer = HBoxContainer.new()
 var _menu: Button = Button.new()
 var _divider: VSeparator = VSeparator.new()
@@ -97,6 +107,7 @@ var _bar: ProgressBar = ProgressBar.new()
 var _numbers: DigitRow = DigitRow.new()
 var _word: Label = Label.new()
 var _low: bool = false
+var _held: bool = false  ## Low power that `warn_low` holds back: the bar has no state colour.
 var _pulse_ms: float = 0.0  ## Time on low power, wrapped at PULSE_MS.
 var _pulse_step: int = 0  ## The step the power area shows: 0 is full, PULSE_STEPS the dimmest.
 var _shown: Vector3i = Vector3i(-1, -1, -1)  ## Credits, power made and power used on screen.
@@ -510,7 +521,8 @@ func _build_bar() -> void:
 ## The power numbers of the pill (the credits are `_write_credits`'). The look changes only when
 ## the low state does.
 func _show(made: int, used: int) -> void:
-	var low: bool = used > made
+	var low: bool = used > made and warn_low
+	var held: bool = used > made and not warn_low
 	_bar.max_value = maxi(made, 1)
 	_bar.value = _bar.max_value if low else used
 	_numbers.set_text(power_text(used, made))
@@ -524,6 +536,11 @@ func _show(made: int, used: int) -> void:
 		_power_glyph.texture = load(ICON_ART % ("glyph_low_power" if low else "glyph_power"))
 		_tint()
 		place()  # The text that needs the room is another one.
+	if held != _held:
+		_held = held
+		_bar.theme_type_variation = (
+			BAR_HELD_VARIATION if held else (BAR_LOW_VARIATION if low else BAR_VARIATION)
+		)
 	_fit_bar_text()
 
 

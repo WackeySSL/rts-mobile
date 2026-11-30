@@ -46,7 +46,9 @@ extends Control
 
 signal order_pressed(id: StringName)
 
-const ICON_ART: String = "res://assets/art/iso/icons/item_%s.svg"  ## The generated item cards.
+## The item cards: `item_<type_id>.png` for a building the pre-render owns (ADR 0053 section 5),
+## `.svg` for every type that tools/artgen still draws.
+const ICON_ART: String = "res://assets/art/iso/icons/item_%s.%s"
 const GLYPH_ART: String = "res://assets/art/svg/icons/glyph_%s.svg"
 const CARD_DP: float = 40.0
 const CHIP_H_DP: float = 64.0  ## A chip's least height (and the "+N" plate's).
@@ -195,8 +197,7 @@ class Chip:
 			fit_label()
 		if type != snap.type_ids[group.type]:
 			type = snap.type_ids[group.type]
-			var art: String = ICON_ART % type
-			card.texture = load(art) if ResourceLoader.exists(art) else null
+			card.texture = CommandBar.card_art(String(type))
 		if enemy != as_enemy:
 			enemy = as_enemy
 			health.set_enemy(enemy)
@@ -987,3 +988,13 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		DetachedParts.free_unparented([_clear, _more, _more_chip, _keys, _orders, _row])
 		return
+
+
+## The item card of `type_id`: the pre-rendered PNG where there is one, else the generated SVG;
+## null for a type with no card.
+static func card_art(type_id: String) -> Texture2D:
+	for ext: String in ["png", "svg"]:
+		var art: String = ICON_ART % [type_id, ext]
+		if ResourceLoader.exists(art):
+			return load(art) as Texture2D
+	return null

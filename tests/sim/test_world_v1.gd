@@ -77,8 +77,10 @@ const RULES: Dictionary[String, int] = {
 	"ramp_width_max": 8,
 	"ramp_length_max": 2,
 	"ramp_corner_depth_min": 2,
+	"ore_square_cells": 2,  # P811 (ADR 0061 section 2).
 	"exit_wait_ticks": 4,
 	"exit_max_ticks": 30,
+	"splash_percent": 0,  # ECO1s2 (ADR 0064 section 2): splash off.
 }
 
 
@@ -88,6 +90,7 @@ func test_the_enums_and_the_event_stride_are_the_contract() -> void:
 	stat.merge({"ORE_SCANNED": 7, "EXIT_SCANNED": 8, "MEMORY_CHECKS": 9})
 	stat["REPAIR_CHECKS"] = 10
 	stat.merge({"MINE_CHECKS": 11, "MINES_REFUSED": 12})  # P287.
+	stat["SPLASH_CHECKS"] = 13  # ECO1s2 (ADR 0064).
 	assert_dict(World.Stat).is_equal(stat)
 	assert_dict(World.Order).is_equal({"IDLE": 0, "ATTACK_MOVE": 1, "MOVE": 2, "ATTACK": 3})
 	assert_dict(World.Armour).is_equal({"INFANTRY": 0, "LIGHT": 1, "HEAVY": 2, "BUILDING": 3})
@@ -99,17 +102,22 @@ func test_the_enums_and_the_event_stride_are_the_contract() -> void:
 	assert_dict(World.Tab).is_equal(tab)
 	assert_array([World.TABS, World.GROUND_CLASSES, World.UPGRADES_MAX]).is_equal([5, 3, 30])
 	# STRIKE joined with P133 (ADR 0027 section 7, an ADR 0007 section 10 note): events are not state.
-	assert_dict(World.Event).is_equal(
-		{
-			"SPAWNED": 1,
-			"DIED": 2,
-			"SHOT": 3,
-			"IMPACT": 4,
-			"STRIKE": 5,
-			"UNLOADED": 6,
-			"MINE_BLAST": 7,
-			"REPAIRED": 8
-		}
+	(
+		assert_dict(World.Event)
+		. is_equal(
+			{
+				"SPAWNED": 1,
+				"DIED": 2,
+				"SHOT": 3,
+				"IMPACT": 4,
+				"STRIKE": 5,
+				"UNLOADED": 6,
+				"MINE_BLAST": 7,
+				"REPAIRED": 8,
+				"DEPLOYED": 10,  # P852 (ADR 0063); 9 is ADR 0056's ITEM.
+				"DEPLOY_REFUSED": 11,
+			}
+		)
 	)
 	var nav: Dictionary = {"NONE": 0, "DIRECT": 1, "FIELD": 2, "HOLD": 3, "CHASE": 4}
 	assert_dict(World.NavMode).is_equal(nav)
@@ -121,7 +129,7 @@ func test_the_enums_and_the_event_stride_are_the_contract() -> void:
 	# section 15, exception 27): `height` joined the map digest. 9 since P791 (ADR 0060 section 2,
 	# exceptions 10 and 32): the drive-out columns `exit_left` and `exit_dir` joined it. 10 since
 	# P701 (ADR 0056 section 9, exceptions 10 and 29): the section `mission`.
-	assert_array([World.EVENT_STRIDE, World.STATE_FORMAT]).is_equal([8, 10])
+	assert_array([World.EVENT_STRIDE, World.STATE_FORMAT]).is_equal([8, 11])
 
 
 ## A Phase 1-shaped world: the rule ints and the stream exist, player_count follows the owners
@@ -133,7 +141,7 @@ func test_a_hand_built_world_has_the_rule_defaults_and_the_default_stream() -> v
 	for info: Dictionary in defaults.get_property_list():
 		if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
 			fields.append(String(info["name"]))
-	assert_int(fields.size()).is_equal(57)
+	assert_int(fields.size()).is_equal(59)  # P792, P811, ECO1s2: splash_percent
 	for field: String in fields:
 		assert_that(world.get(field)).override_failure_message(field).is_equal(defaults.get(field))
 	for field: String in RULES:
@@ -230,7 +238,11 @@ func test_prepare_pads_every_type_table_to_the_type_count_and_keeps_entries() ->
 		&"type_mine_aware": [0, 0, 0],
 		&"type_detect_milli": [0, 0, 0],
 		&"type_radar": [0, 0, 0],
+		&"type_harvest_kind": [0, 0, 0],
 		&"type_door_depth": [0, 0, 0],
+		&"type_deploys_to": [-1, -1, -1],  # P852.
+		&"type_deploy_ticks": [0, 0, 0],
+		&"type_owned_max": [0, 0, 0],
 	}
 	assert_array(World.TYPE_ARRAYS).is_equal(expected.keys())
 	for _pass: int in 2:
@@ -274,6 +286,7 @@ func test_add_unit_writes_every_column_at_its_spawn_value_and_one_spawned_record
 		&"stance": [0],  # P286.
 		&"exit_left": [0],  # P791.
 		&"exit_dir": [0],  # P791.
+		&"deploy_cell": [0],  # P852.
 	}
 	assert_array(World.ROW_ARRAYS).is_equal(expected.keys())
 	assert_int(world.add_unit(2, 0, 3500, 4500)).is_equal(1)
@@ -367,6 +380,7 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	unhashed.append_array(["_map_digest", "_map_digest_version"])  # The map digest cache (P31b).
 	unhashed.append("_lists_version")  # The version the derived row lists were rebuilt at (P71).
 	unhashed.append("map_symmetry")  # P681: static map data for PlayerView, never hashed.
+	unhashed.append("ore_mixed")  # P811: derived at load with ore_kind (ADR 0061 section 2).
 	unhashed.append_array(["mission_period", "mission_player"])  # P701: in defs_hash.
 	unhashed.append_array(RULES.keys())
 	assert_array(World.UNHASHED_SCALARS).contains_exactly_in_any_order(unhashed)
@@ -399,10 +413,11 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 		else:
 			others.append(column)
 	# P285's 152, P246's three mod_*, P276's repair_rows, P286's stance, nine mine arrays, mine_at.
-	# packed: P574 type_radar, P681 height, P791 2, P792 type_door_depth, P701 39.
-	assert_int(packed.size()).is_equal(212)
-	# ints: P286, P512, P573, P681, P681b; P792 the two exit rules; P701 the two mission ints.
-	assert_int(ints.size()).is_equal(83)
+	# packed: P574 type_radar, P681 height, P791 2, P792 type_door_depth, P701 39; P811 2; P852 4.
+	assert_int(packed.size()).is_equal(218)
+	# ints: P286, P512, P573, P681, P681b; P792 the two exit rules; P701 the two mission ints;
+	# P811 ore_square_cells; ECO1s2 splash_percent.
+	assert_int(ints.size()).is_equal(86)
 	# Every Packed*Array is an int32 table but the byte map tables and the names. Members that are
 	# neither an int nor a Packed*Array sit in no list: the id tables, the stream, the four helper
 	# objects and the bool `prepared`. The one non-state member, the kernels, is skipped by name, so
@@ -410,7 +425,7 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	assert_array(World.NON_STATE_MEMBERS).is_equal([&"kernels"])
 	assert_array(skipped).is_equal(["kernels"])
 	var byte_tables: Array[String] = ["type_names", "terrain", "move_cost", "terrain_cost"]
-	byte_tables.append_array(["terrain_buildable", "height", "mission_allowed"])
+	byte_tables.append_array(["terrain_buildable", "height", "ore_kind", "mission_allowed"])
 	assert_array(not_int32).contains_exactly_in_any_order(byte_tables)
 	var unlisted: Array[String] = ["type_ids", "weapon_ids", "terrain_ids", "rng", "prepared"]
 	unlisted.append("upgrade_ids")
@@ -428,7 +443,7 @@ func test_prepare_sizes_the_fixed_capacity_arrays_and_a_second_call_keeps_them()
 	for column: StringName in World.SCRATCH_ARRAYS:
 		assert_int(world.get(column).size()).is_equal(0)
 	world.prepare()
-	assert_int(world.stats.size()).is_equal(13)
+	assert_int(world.stats.size()).is_equal(14)
 	for column: StringName in World.SCRATCH_ARRAYS:
 		assert_int(world.get(column).size()).override_failure_message(column).is_equal(256)
 	for column: StringName in World.PROJECTILE_ARRAYS:
@@ -466,7 +481,7 @@ func test_prepare_sizes_the_fixed_capacity_arrays_and_a_second_call_keeps_them()
 		var column: PackedInt32Array = small.get(column_name)
 		var wanted: int = sentinels[column_name]
 		assert_int(column[2]).override_failure_message(column_name).is_equal(wanted)
-	assert_array([small.stats[5], small.stats.size()]).is_equal([9, 13])
+	assert_array([small.stats[5], small.stats.size()]).is_equal([9, 14])
 	for column_name: StringName in World.SCRATCH_ARRAYS:
 		assert_int(small.get(column_name).size()).override_failure_message(column_name).is_equal(6)
 	for column_name: StringName in World.PROJECTILE_ARRAYS:

@@ -37,6 +37,14 @@ func test_budget_and_covered_ids() -> void:
 	assert_array(lesson.covered_ids()).is_equal([&"camera-drag", &"camera-pinch", &"units-select"])
 
 
+func test_a_low_power_beat_that_is_not_a_beat_is_a_problem() -> void:
+	var lesson: TutorialLessonDef = _fixture()
+	lesson.low_power_beat = &"read"
+	assert_array(Array(lesson.problems())).is_empty()
+	lesson.low_power_beat = &"nowhere"
+	assert_int(lesson.problems().size()).is_equal(1)
+
+
 func test_problems_name_each_fault() -> void:
 	var lesson: TutorialLessonDef = _fixture()
 	lesson.target_s = 30

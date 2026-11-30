@@ -355,6 +355,35 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
   imports). Not proven headless: the sync readback inside a process frame on Android and on the web
   preview, and its time (`atlas_bake_ms`, CI and P659's phone card).
 
+**Implementation note (P644a2, 2026-11-29): the PNG path in the atlas.**
+- `IsoSheetDef.png` (written by `tools/artgen` only when true, so no SVG sheet's bytes move) makes
+  `path` end in `.png`. `IsoSheetDef.keyed(part)` is every part but `shadow`: a keyed part is one
+  slot per player, the shadow one per faction, named as an SVG frame's slot would be. So a PNG sheet
+  packs to an SVG sheet's page, regions and offsets of the same canvases (tested at bake 1.0 and
+  0.875, with `planned_page`).
+- `IsoAtlas.build` takes a `recolour` Callable (strip, player -> image). Each player's keyed PNG
+  frames are decoded once per file (`read_png`: `FileAccess.get_file_as_bytes` and
+  `load_png_from_buffer`), laid on one strip (4096 wide, shelves), recoloured, and cut back into
+  that player's slots. Then a frame is resized with `INTERPOLATE_LANCZOS` only below bake 1.0; at
+  1.0 it must already be its raster, or it is refused with `push_error`.
+- `WorldSort` owns a `TeamRecolourPass`, now a `RefCounted` (not a node: the y-sort's children
+  stay the sprites, and a node outside the tree is an orphan for as long as the match lives), and
+  passes `_recolour_player`, which runs the **sync** pass with the
+  player's triad mid inside `bake`. `bake` runs from the first layer's `sync`, inside that
+  frame's process step, so the readback is done before that frame is drawn and no frame shows the
+  sentinel. `recolour_async` is not wired: the menu's loading card is gone by the time the match
+  scene's layers bake. If the sync path fails on a device, the next step is to move the bake into
+  the loading flow; that is a row of its own.
+- `tools/prerender/owned.tres` (`OwnedIds`, one list) is empty, so the shipped game, the golden
+  hashes and the page pins do not change. For an owned id `ArtGen.build` writes only the sheet (with
+  `png = true` and an `item_<id>.png` card path), and no SVG frame or card. P644b deletes the old SVG.
+- The galleries: the Buildings page bakes through the same Callable with a pass of its own, and the
+  Iso page recolours a PNG frame through its pass and resizes it to the zoom with Lanczos. Headless,
+  both stay in the sentinel.
+- Fixture building: `tests/art/fixtures/png_building/` (hull, `dmg2` at 0.75 and shadow; `keep`
+  imports). Not proven headless: the sync readback inside a process frame on Android and on the web
+  preview, and its time (`atlas_bake_ms`, CI and P659's phone card).
+
 
 ### 5. Renderer and bake: a tool in a pinned container; committed PNGs; CI checks, never re-renders
 - **The game does not change renderer.** The game stays Compatibility (CLAUDE.md Stack). The bake
@@ -548,6 +577,23 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     in code) stands in for the look's file on any kit-drawn map, a map with no look included. The
     generator hands its road cells and masks to the view (for example as a view-only field of the
     generated `MapDef`, like `ground_look`) and the match scene sets `decor` before the first fill.
+  - *Implementation note (P656c2a, 2026-11-29).* **A look kit** (`looks/<look>/kit.tres`) is the
+    standard kit plus re-baked pieces for the look's own terrains: their bases (at most 4 each),
+    the blends and shores of those terrains, and the grass and sand roads; for crags (P656c2b) also
+    the rock walls (P656d4). Relief crests and props stay the standard art. Heron's kit replaces
+    grass, sand and water and has its own rock and scrub bases: 128 own pieces under `looks/heron/`
+    (`heron_*`), baked from `models/terrain/looks/heron/` (the standard models re-tinted; the water
+    deeper, with two current lines a base piece that run on from tile to tile), P656g's shores and
+    rock edges by neighbour in Heron's tones included. Its ground page is **340 rows** of 512; the wall band is the standard one (no own wall piece). With it Heron Fords
+    draws its ground from the kit and its roads show; `terrain-roads` is back in the help. **No
+    blend or shore is drawn on a cell whose road piece is drawn** (the road piece carries its own
+    ground), so a road runs on across a grass and sand edge. **Rock and scrub must read as blocked
+    ground (Michael, 2026-11-29):** Heron's rock bases carry 3 to 5 low boulders and its scrub
+    bases 5 to 7 low shrubs, flat ground pieces within the 3-texel bleed like the stones of the
+    grass bases: a deliberate exception to the "flat sheet" rule of 2026-11-27 for these two
+    blocking terrains. The standard kit's rock and scrub are still flat sheets on every kit map
+    (Kestrel Flats included) until P656c2s. `scripts/cloud/install-prerender.sh` installs the bake
+    image's pins in a cloud session, read from `scripts/prerender.sh --pins` (the one copy).
 
 **Amendment (Michael, 2026-11-28, P656d step 0: option C, "real occlusion"): raised rock walls
 in the sorted world, with silhouettes.** Michael chose option C after the step-0 study: raised
@@ -898,6 +944,31 @@ and KRITISK.**
   | `fossil_airfield` | 2.91 / 12 / 0.9 % | 2.45 / 9 / 0.2 % | 2.15 / 6 / 0.1 % | 2.25 / 5 / 0 |
   | `fossil_space` | 2.88 / 13 / 1.1 % | 2.63 / 12 / 0.4 % | 1.56 / 7 / 0 | 1.68 / 8 / 0 |
   | `fossil_strike` | 3.05 / 11 / 0.5 % | 3.32 / 13 / 1.1 % | 1.79 / 6 / 0 | 1.38 / 5 / 0 |
+
+**Implementation note (P644d, 2026-11-29): the Ironward 3x3 buildings in the game, and their cards.**
+- **Approved by Michael 2026-11-29**: the six buildings in the game (both players, intact and below
+  a third of health, zoom 1 and 2, both orientations) and the PNG cards beside the SVG cards
+  (shots on `claude/p644d-shots`).
+- `tools/artgen/owned.tres` lists the six ids of P644b and P644c (`headquarters`, `refinery`,
+  `vehicle_factory`, `fossil_airfield`, `fossil_space`, `fossil_strike`). `gen-art.sh` rewrote
+  their sheets only (`png = true`, `.png` frame and card paths). Their frames were published with
+  `prerender.sh --publish` from the merged detail data on the pinned image: byte-identical to the
+  bakes Michael approved. Their SVG frames, cards and imports are deleted;
+  `ArtManifest.svg_leftovers` names any that come back, and the manifest test runs it.
+- The publish step writes a "Keep File" `.import` beside each building frame (frames are read as
+  bytes at match start, as the SVG frames are); kit tiles keep Godot's lossless texture import.
+- **Cards** (`BakeCard.gd`, `prerender.sh --card --sheet RES`; the lead's call, keep today's look):
+  the SVG card's plate, grid and faction corner (`ArtIcon.plate`, one writer of that look) with the
+  posted shadow, hull and anim frame 0 laid at their sheet origins (the moving part at rest, as
+  `ArtIcon.card` draws it), the key recoloured to the faction's fixed colour through the twin,
+  fitted to `ArtIcon.FIT_PX` with Lanczos on premultiplied alpha, centred. CPU only, headless: the
+  sources of its manifest line are the sheet and those frames, and `--check` re-makes it. The twin
+  leaves under 0.1 % of a card in the key band (about one team pixel, on edge texels).
+- The game's card readers (`CommandBar`, `BuildButton`, `BuildSidebar`, `StrikeControls`) take
+  `CommandBar.card_art(type_id)`: the `.png` where one ships, else the SVG. The game does not read
+  `owned.tres` (`tools/` is not exported).
+- `SameScene` reads a pre-rendered sheet's frames as PNG, recoloured to the player's mid through
+  the twin, so the same-scene sheet and audit show the shipped buildings.
 
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
