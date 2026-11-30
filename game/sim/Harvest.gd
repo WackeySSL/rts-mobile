@@ -157,18 +157,30 @@ static func run(world: World) -> void:
 ## point. The cell is the one with ore nearest to the point, within `harvest_pick_milli` of it (the
 ## smallest squared distance, then the lowest index; the scan counts in `Stat.ORE_SCANNED`), and
 ## every harvester of the player among `unit_ids` takes it (`_take`), the cargo and `home` as they
-## are. No harvester among the ids, or no such cell: dropped. The ids go through `Sim._own_rows`,
+## are. In a mixed match (`ore_mixed` 1) each harvester takes the nearest cell of its own
+## `harvest_kind`, one scan per kind; a harvester with no such cell stays as it is. No harvester
+## among the ids, or no such cell for any: dropped. The ids go through `Sim._own_rows`,
 ## the helper the unit-group commands share.
 static func apply_harvest(world: World, command: Command) -> bool:
 	var rows: PackedInt32Array = _harvesters(world, command)
 	if rows.is_empty():
 		return false
-	var slot: int = _scan(world, command.target_x, command.target_y, -1, world.harvest_pick_milli)
-	if slot < 0:
-		return false
+	# One scan per distinct kind among the harvesters, at most two (ADR 0061 section 4); with
+	# `ore_mixed` 0 the kinds are ignored and one scan serves every row, as before.
+	var mixed: bool = world.ore_mixed != 0
+	var found: PackedInt32Array = PackedInt32Array([-2, -2])  # -2: not scanned yet.
+	var taken: bool = false
 	for row: int in rows:
-		_take(world, row, slot)
-	return true
+		var kind: int = world.type_harvest_kind[world.type_index[row]] if mixed else -1
+		var at: int = maxi(kind, 0)
+		if found[at] == -2:
+			found[at] = _scan(
+				world, command.target_x, command.target_y, -1, world.harvest_pick_milli, kind
+			)
+		if found[at] >= 0:
+			_take(world, row, found[at])
+			taken = true
+	return taken
 
 
 ## A unit-group order (MOVE, ATTACK_MOVE, STOP) on `rows` hands those harvesters back to the player
@@ -183,15 +195,17 @@ static func release(world: World, rows: PackedInt32Array) -> void:
 			modes[row] = World.HarvestMode.IDLE
 
 
-## On a tick with `tick % ore_regrow_ticks == 0` every ore cell below `ore_cell_max` gains 1 unit.
+## On a tick with `tick % ore_regrow_ticks == 0` every ore cell below `ore_cell_max` gains
+## `ore_regrow_units` (the effective values of WorldLoad.apply_ore_yield), cut at `ore_cell_max`.
 static func _regrow(world: World) -> void:
 	if world.tick % maxi(world.ore_regrow_ticks, 1) != 0:
 		return
 	var amounts: PackedInt32Array = world.ore_amount
 	var most: int = world.ore_cell_max
+	var units: int = world.ore_regrow_units
 	for index: int in amounts.size():
 		if amounts[index] < most:
-			amounts[index] += 1
+			amounts[index] = mini(amounts[index] + units, most)
 
 
 ## SEEK's full load: RETURN and, in the same step, the order to the dock of `home` while that
@@ -221,7 +235,7 @@ static func _go_home(world: World, row: int) -> void:
 ## -1 skips none), and gets the order to its centre unless it stands within reach of it with no
 ## order. No cell: `harvest_slot` -1, and the row waits.
 static func _pick(world: World, row: int, skip: int) -> void:
-	var best: int = _scan(world, world.pos_x[row], world.pos_y[row], skip, -1)
+	var best: int = _scan(world, world.pos_x[row], world.pos_y[row], skip, -1, _kind_of(world, row))
 	world.harvest_slot[row] = best
 	if best < 0:
 		return
@@ -239,9 +253,11 @@ static func _pick(world: World, row: int, skip: int) -> void:
 ## lowest-index rule is not; on a transpose map a point below the main diagonal takes the smaller
 ## cross side, since a transpose reverses it: ADR 0055 section 8, T108). `skip` is an index to pass
 ## over (-1 none) and `reach` the greatest distance that counts (-1: any, for a point on the map).
-## -1 when no cell qualifies. Every cell of the list is looked at and counted in
-## `Stat.ORE_SCANNED`. A point far off the map is cut by the box test before anything is squared.
-static func _scan(world: World, x: int, y: int, skip: int, reach: int) -> int:
+## -1 when no cell qualifies. `kind` is a `HarvestKind` (-1: any): with `ore_mixed` 1 a cell of
+## another kind is passed over, with 0 the kind is ignored and `ore_kind` is not read (ADR 0061
+## section 4). Every cell of the list is looked at and counted in `Stat.ORE_SCANNED`. A point far
+## off the map is cut by the box test before anything is squared.
+static func _scan(world: World, x: int, y: int, skip: int, reach: int, kind: int = -1) -> int:
 	var cells: PackedInt32Array = world.ore_cell
 	var amounts: PackedInt32Array = world.ore_amount
 	var cols: int = world.map_cols
@@ -252,8 +268,10 @@ static func _scan(world: World, x: int, y: int, skip: int, reach: int) -> int:
 	# A transpose reverses the sign of a cross product, so on a transpose map a point below the main
 	# diagonal reads its cross side in the transposed frame, the mirror image of its partner's.
 	var side: int = -1 if world.map_symmetry == MapRelief.SYM_TRANSPOSE and y > x else 1
+	var filtered: bool = kind >= 0 and world.ore_mixed != 0
+	var kinds: PackedByteArray = world.ore_kind if filtered else PackedByteArray()
 	for index: int in cells.size():
-		if amounts[index] <= 0 or index == skip:
+		if amounts[index] <= 0 or index == skip or (filtered and kinds[index] != kind):
 			continue
 		var centre: Vector2i = _centre(cells[index], cols)
 		var dx: int = centre.x - x
@@ -290,8 +308,14 @@ static func _take(world: World, row: int, slot: int) -> void:
 static func _resume(world: World, row: int) -> void:
 	var slot: int = world.harvest_slot[row]
 	if slot < 0 or slot >= world.ore_amount.size() or world.ore_amount[slot] <= 0:
-		slot = _scan(world, world.pos_x[row], world.pos_y[row], -1, -1)
+		slot = _scan(world, world.pos_x[row], world.pos_y[row], -1, -1, _kind_of(world, row))
 	_take(world, row, slot)
+
+
+## The `HarvestKind` row `row` takes: its type's `harvest_kind`, or -1 (any) when the match is not
+## mixed, so `_scan` never reads `ore_kind` (a hand-built World has none).
+static func _kind_of(world: World, row: int) -> int:
+	return world.type_harvest_kind[world.type_index[row]] if world.ore_mixed != 0 else -1
 
 
 ## The rows of the command's own harvesters (their type has `type_harvest` above 0), ascending.

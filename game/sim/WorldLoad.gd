@@ -86,6 +86,7 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 			for upgrade: UpgradeDef in faction.upgrades:
 				_upgrade_for(world, upgrade)
 	derive_ore_kinds(world, scenario.factions)
+	apply_ore_yield(world)
 	world.prepare()
 	world.events.clear()
 	return world
@@ -124,6 +125,21 @@ static func derive_ore_kinds(world: World, factions: Array[FactionDef]) -> void:
 		var cell: int = cells[index]
 		var parity: int = (cell % world.map_cols / square + cell / world.map_cols / square) % 2
 		world.ore_kind[index] = parity if world.ore_mixed != 0 else shared
+
+
+## The effective ore values of a MIXED match (ADR 0061 section 3): `ore_start`, `ore_cell_max` and
+## `ore_regrow_units` times `ore_mixed_percent` / 100, so each side's half of a field gives what the
+## whole field gave. A match that is not mixed keeps the rules' own values. Runs after
+## derive_ore_kinds and before prepare() fills `ore_amount`; the data test pins that each product is
+## a multiple of 100 (exact).
+@warning_ignore("integer_division")
+static func apply_ore_yield(world: World) -> void:
+	if world.ore_mixed == 0:
+		return
+	var percent: int = world.ore_mixed_percent
+	world.ore_start = world.ore_start * percent / PERCENT
+	world.ore_cell_max = world.ore_cell_max * percent / PERCENT
+	world.ore_regrow_units = world.ore_regrow_units * percent / PERCENT
 
 
 ## The buildings of a spawn whose unit is a BuildingDef (ADR 0017 section 1): `count` of them
@@ -424,6 +440,8 @@ static func copy_rules(world: World, rules: RulesDef) -> void:
 	world.ore_start = rules.ore_start
 	world.ore_cell_max = rules.ore_cell_max
 	world.ore_regrow_ticks = rules.ore_regrow_ticks
+	world.ore_mixed_percent = rules.ore_mixed_percent
+	world.ore_regrow_units = rules.ore_regrow_units
 	world.credits_per_ore = rules.credits_per_ore
 	world.harvest_ticks_per_ore = rules.harvest_ticks_per_ore
 	world.unload_ticks_per_ore = rules.unload_ticks_per_ore

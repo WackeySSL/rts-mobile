@@ -43,6 +43,12 @@ extends Resource
 @export var ore_start: int = 20
 @export var ore_cell_max: int = 20
 @export var ore_regrow_ticks: int = 150
+## ADR 0061 section 3: the units a cell gains on a regrowth tick, and the percent of ore_start,
+## ore_cell_max and that gain a MIXED match (two harvest kinds) uses, so a side that may take half
+## of a field earns what the whole field gave. WorldLoad.apply_ore_yield writes the effective
+## values.
+@export var ore_mixed_percent: int = 200
+@export var ore_regrow_units: int = 1
 ## One unit of ore is worth this many credits.
 @export var credits_per_ore: int = 25
 ## Harvesters: ticks per unit mined and per unit unloaded (staggered by id), the distance (milli-

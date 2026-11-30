@@ -23,7 +23,7 @@ const GAP_ROWS: Array[int] = [6, 7, 11, 12, 13, 17, 18]
 const PER_ROLE: Array[int] = [1, 4, 1, 1, 1, 1, 4, 1]
 const HARVESTERS: int = 4
 ## Tiles per ore field, and fields a side.
-const ORE_FIELD: int = 9
+const ORE_FIELD: int = 12
 const ORE_FIELDS: int = 2
 ## The ground of the opening view in the iso projection of ADR 0023 section 1 (a tile is 64 x 32
 ## px, `sx = (gx - gy) x 32`, `sy = (gx + gy) x 16`) fits the 1280 x 720 viewport at this zoom
@@ -59,7 +59,7 @@ func test_the_map_is_a_mirror_image_with_a_ridge_three_gaps_and_two_ore_fields_a
 			0 if ridge == ".." else 2
 		)
 	assert_array(gap_rows).is_equal(GAP_ROWS)
-	# Two fields of nine ore tiles a side, as the World lists them (the cells of terrain `ore`).
+	# Two fields of twelve (4 x 3) ore tiles a side, as the World lists them (the cells of terrain `ore`).
 	assert_int(_world.ore_cell.size()).is_equal(2 * ORE_FIELDS * ORE_FIELD)
 	for side: int in [0, 1]:
 		var cells: Array[int] = []

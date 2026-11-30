@@ -210,6 +210,10 @@ var start_credits: int = 0
 var ore_start: int = 0
 var ore_cell_max: int = 0
 var ore_regrow_ticks: int = 0
+## ADR 0061 section 3. `ore_regrow_units` is the EFFECTIVE gain per regrowth tick; with `ore_start`
+## and `ore_cell_max` it is scaled by `ore_mixed_percent` at load when `ore_mixed` is 1.
+var ore_mixed_percent: int = 0
+var ore_regrow_units: int = 0
 var credits_per_ore: int = 0
 var harvest_ticks_per_ore: int = 0
 var unload_ticks_per_ore: int = 0
