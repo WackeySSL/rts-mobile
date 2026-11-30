@@ -6,13 +6,14 @@ Spec: `docs/ROADMAP.md:185`, "ECO1, after P812: economy and unit roles from bala
 ECO1r1-r3. No ADR now. A conditional rule row takes the next free ADR number when it is written
 (0064 is the next today: none above 0063 on `main` or on any remote branch).
 
-No session ran a match for this plan. Every number comes from a GitHub Actions balance run or from
-a report in `docs/balance/`, cited where it is used.
+No session ran a match for this plan. Every number comes from a GitHub Actions balance run, a
+report in `docs/balance/`, a file in `data/` or an ADR, cited where it is used.
 
 ## For Michael
 - **What the runs say.** Rifle squads are half of all units. Tanks are about 4 %. Scout tanks and
-  fighters kill almost nothing. The ground carriers are never built. Medics and mine layers take
-  11-14 % of the money, and the report cannot yet say what they do. Fields never run dry: more
+  fighters kill almost nothing. The ground carriers are never built. Medics take about 11 % of
+  the money; on Hard, mine layers take about 13.5 % (on Normal about 4 %). The report cannot yet
+  say what either of them does. Fields never run dry: more
   than half of all income is regrowth. 99 of 100 Normal matches reach 15 minutes, so who wins
   tells us nothing yet.
 - **What we do.** First we count heals and mine kills. Then we make small data changes, at most
@@ -76,7 +77,8 @@ counted at all today (`tests/smoke/smoke_count.gd`, `_died`; REPAIRED records ar
   fields. Home fields never run dry and tankers are almost never lost.
 - **After P812** (cross matches): each side mines only its own half of every field, at 200 %:
   40 per cell, +2 per 150 ticks. Each side then has its own 40 000 credits and its own 200
-  credits/s over the map. Supply doubles and denial ends, while the draw stays bound by trips.
+  credits/s over the map. Supply doubles and a side can no longer take the other side's ore,
+  while the draw stays bound by trips.
   Mirror matches keep 20/20/+1.
 
 ### Dead-weight units (run 46355924626)
@@ -88,7 +90,7 @@ side each, so they are small samples).
 | Side | Unit (role) | Normal | Hard | Easy | Why it is dead weight |
 | --- | --- | --- | --- | --- | --- |
 | Ironward | Flarejack (`light_tank`, scout) | 17 / 29 / 0.03 / 241 | 24 / 40 / 0.10 | not built | 3 kills in 100 matches; the AI uses it only to scout |
-| Ironward | Bullhead (`heavy_tank`) | 41 / 116 / 1.84 / 321 | 18 / 51 / 2.08 | 33 / 166 / 0.94 | under 5 % at every level; not weak per credit |
+| Ironward | Bullhead (`heavy_tank`) | 41 / 116 / 1.84 / 321 | 18 / 51 / 2.08 | 33 / 166 / 0.94 | under 5 % at every level; not weak per tank built |
 | Ironward | Torchjet (`fossil_fighter`) | 18 / 46 / 0.00 / 844 | 22 / 56 / 0.00 | not built | 0 kills in 100 matches |
 | Ironward | Drillhead (`fossil_bomber`) | 30 / 120 / 0.72 / 863 | 21 / 82 / 1.38 | not built | 12 % of the money; half of Sunfall's kills per credit on Normal |
 | Ironward | Shot Truck (`fossil_shot_truck`, mines) | 29 / 41 / not counted / 367 | 96 / 135 / not counted | not built | Hard spends 13.5 % on it; mine kills are not counted |
@@ -111,7 +113,9 @@ There are only two sides (`data/factions/`). References on Normal:
 | Rifle squads (Ironward / Facet) | 500 | 142 | 11.44 / 7.59 |
 
 Easy builds only rifles, rockets and tanks. Its tanks take 166 / 199 ‰ of its money for
-0.94 / 1.19 kills per 1 000 credits, below its rockets' 1.33 / 1.87.
+0.94 / 1.19 kills per 1 000 credits, below its rockets' 1.33 / 1.87 (137 kills for 102 900
+credits and 145 for 77 400). Hard's rockets, 1.33 / 1.53 in Round 2, are 33 kills for 24 900 and
+46 for 30 000. Both pairs were re-read from the run's JSON.
 
 What moved since Phase 4 (same seeds, same measure):
 
@@ -124,8 +128,9 @@ What moved since Phase 4 (same seeds, same measure):
 The medics, mines and aircraft of Phase 4b took the tanks' share.
 
 ### Who wins: no signal yet
-- **Tuning set:** 99 of 100 matches end on the clock, with shares 505/495 in both runs above (as in
-  the Dusk report, `docs/balance/2026-11-24-dusk-overload.md` §3).
+- **Tuning set:** 99 of 100 matches end on the clock, with faction shares 505/495 in both runs
+  above (1 victory in each). The Dusk report's Hard vs Hard `custom` set showed the same 99 of 100
+  and 505/495 (`docs/balance/2026-11-24-dusk-overload.md` §3).
 - **`ladder-hard`:** 20 of 20 matches end on the clock.
 - **`ladder-easy`:** Easy beats Normal 725/275 (20 matches).
 
@@ -215,23 +220,24 @@ income shifts cancel.
 ### Round 1 (before = B, the baseline of ECO1b)
 | Row | Field | Now | Proposed | Reason | Keep if (tuning set, after vs B) | Revert if |
 | --- | --- | --- | --- | --- | --- | --- |
-| ECO1c | `data/rules.tres` `ore_regrow_ticks` | 150 | 300 | Home fields never run dry. 58 % of income is regrowth, and tankers are almost never lost (0.12 and 0.40 a match). Halving makes tankers leave home and makes raids pay. | Harvested per side-match falls 10-30 %; Ironward and Facet harvested stay within 5 % of their mean (today 3.9 %); tankers lost per match rise over B's; timeouts at most B's + 5 | Harvested falls more than 30 % or less than 10 %, or the side gap exceeds 5 %, or timeouts rise more |
-| ECO1d | `data/units/heavy_tank.tres` `cost` | 1000 | 850 | Bullhead is 41 ‰ of units on Normal and 18 ‰ on Hard (Hard's tank weight is 35). The AI buys only what it can pay for now and ends with ~400 credits, so 1 000-credit tanks are skipped. Per credit it is fine (1.84). | Its count over Ironward artillery's (900 cr, untouched) rises by at least a quarter over B's (0.51 today) and kills per Bullhead stay at 90 % of B's or more (1.84 today) | The ratio rises less (then price is not the cause: an AI question) or kills per tank fall under 90 % |
-| ECO1e | `data/units/renew_tank.tres` `cost` | 1000 | 850 | Torque is 45 ‰ on Normal and 18 ‰ on Hard, for the same reason. The cost stays equal to the Bullhead's; Facet's "fast and fragile" (GDD) is untouched. | The same test against Facet's Arcline (0.57 today); kills per Torque at 90 % of B's or more (1.51 today) | As ECO1d |
+| ECO1c | `data/rules.tres` `ore_regrow_ticks` | 150 | 300 | Home fields never run dry: 58 % of income is regrowth, and tankers are almost never lost (0.12 and 0.40 a match). Halving it makes tankers leave home, so raids pay. | All of: (1) harvested per side-match falls 10-30 %; (2) Ironward and Facet harvested stay within 5 % of their mean (today 3.9 %); (3) victories at least B's (1 of 100 today); (4) Easy's harvested in `ladder-easy` falls at most 35 % (24 250 / 19 935 a match today); (5) tankers lost per match rise over B's. If (1)-(4) hold and only (5) fails: **keep, then decide ECO1r1** (the number lowers income but does not get tankers out) | Any of (1)-(4) fails. Every outcome is then covered: all five hold, keep; only (5) fails, keep and decide ECO1r1; any other, revert |
+| ECO1d | `data/units/heavy_tank.tres` `cost` | 1000 | 850 | Bullhead is 41 ‰ of units on Normal and 18 ‰ on Hard (Hard's tank weight is 35). The AI buys only what it can pay for now and ends with ~400 credits, so 1 000-credit tanks are skipped; per tank built it is fine. | Both: its count over Ironward artillery's count (900 cr, untouched) rises by at least a quarter over B's (today 346 / 672 = 0.51), and kills per Bullhead built stay at 90 % of B's or more (today 637 / 346 = 1.84). Kills per 1 000 credits are not used: a cost of 850 alone raises them by 1 000 / 850 | Either fails. A ratio that does not rise means price is not the cause (an AI question) |
+| ECO1e | `data/units/renew_tank.tres` `cost` | 1000 | 850 | Torque is 45 ‰ on Normal and 18 ‰ on Hard, for the same reason. The cost stays equal to the Bullhead's; Facet's "fast and fragile" (GDD) is untouched. | The same test against Facet's Arcline: count ratio today 398 / 704 = 0.57 (0.565; the rounded per-mille 45 / 80 gives 0.56); kills per Torque built at 90 % of B's or more (today 601 / 398 = 1.51) | As ECO1d |
 
 ### Round 2 (before = the first completed run on `main` after round 1's kept PRs)
 Each row starts only if its condition holds at round 2's before-run.
 
 | Row | Field | Now | Proposed | Do it only if | Keep if | Revert if |
 | --- | --- | --- | --- | --- | --- | --- |
-| ECO1g | `data/ai/difficulty/normal.tres` `medic_per_squads` | 4 | 6 | Both medic squads heal less hp per 1 000 credits than the same credits buy as fresh rifle squads: 1 000 hp (Rig Hands, 100 hp) and 700 hp (Linemen, 70 hp). ECO1a gives the number. | Medic share of credits falls (112/113 ‰ today); rifle and rocket survival and kills per 1 000 credits fall at most 10 % | Infantry survival or kills fall more than 10 % |
+| ECO1g | `data/ai/difficulty/normal.tres` `medic_per_squads` | 4 | 6 | Both medic squads heal less hp per 1 000 credits than the same credits buy as fresh rifle squads: 1 000 hp (Rig Hands, 100 hp) and 700 hp (Linemen, 70 hp). ECO1a gives the number. | Both: each side's medic share of credits falls under 90 ‰ (112 / 113 ‰ today), and rifle and rocket survival and kills per 1 000 credits fall at most 10 % | Either fails: a medic share that stays at 90 ‰ or more, or infantry survival or kills down more than 10 % |
 | ECO1h | `data/ai/difficulty/hard.tres` `mine_layers` | 2 | 1 | Hard's mine kills per 1 000 credits spent on layers are under half of its rocket squads' (1.33 / 1.53 today). Hard spends 135 / 136 ‰ on layers. | Measured by a `custom` run (hard,hard, cross, 100 matches, seeds 1-100) before and after, as P577 did: the layers' credit share falls under 80 ‰ and Hard's kills per 1 000 credits over all its units fall at most 5 % | Otherwise |
 | ECO1i | One follow-up of round 1, or none | - | - | ECO1c reverted for a fall over 30 %: `ore_regrow_ticks` 300 → 225. Any other outcome: none. A tank row that did not move the share gets no second cut (it is the AI's draw). | As ECO1c | As ECO1c |
 
 ## Rows
-"~Lines" counts production code. Data rows also update the pins of exception 20 (the Phase 4
-plan): the `test_defs_data.gd` starting-stat tables, the FactionRig pins in `tests/ai/` and the
-smoke hashes. Each PR lists them. If a pin outside exception 20 moves (for example the Basics
+"~Lines" counts production code. Exception 20 (the Phase 4 plan) lets a tuning row update the
+test literals that pin the number it changes, without a separate test PR. Those pins are the
+`test_defs_data.gd` starting-stat tables, the FactionRig match pins in `tests/ai/` and the smoke
+hashes. Each PR lists them. If a pin outside exception 20 moves (for example the Basics
 guide golden or a mission pin), the row stops and asks the lead.
 
 | Row | What | Owner | Depends | ~Lines | Tests / measure |
@@ -249,9 +255,9 @@ guide golden or a mission pin), the row stops and asks the lead.
 | ECO1j | **Round 2 run, report, close-out:** `docs/balance/<date>-eco1-round-2.md`, a `maps` run on the final commit, the ROADMAP box | lead | ECO1g-i (or ECO1f if round 2 is empty) | 0 + docs | 1 docs lens |
 | ECO1s1 | *Conditional (question 1):* **ADR, artillery splash**, PROPOSED with its questions (share, radius, friendly fire, buildings, attribution, view) | architect | Michael's yes | 0 | 1 docs lens |
 | ECO1s2 | *Conditional:* **splash in PROJECTILES, dormant** (all splash data 0); smoke credit for splash deaths | gameplay-dev | ECO1s1 accepted | ~150 | `tests/sim/` blast cases (radius edge, own, neutral and buildings skipped, ascending order, armour percent, upgrade modifiers); determinism twice; GDScript and native give the same final hash (no kernel touched); `defs_hash` re-pins listed; no golden moves; ~8 mutants |
-| ECO1s3 | *Conditional:* **splash on** for `artillery_gun` and `arcline_gun`, a round of its own after ECO1j | ai-dev | ECO1s2 | data | Keep if rifle squads fall under 400 ‰ on Normal and artillery's kills per 1 000 credits rise, with the factions' harvested and production unchanged otherwise; else revert |
-| ECO1r1 | *Conditional (question 2):* **ADR, regrowth rule** (for example an emptied cell rests `ore_rest_ticks` before it regrows) | architect | Michael's yes; only if ECO1c is reverted, or kept with no rise in tankers lost | 0 | 1 docs lens |
-| ECO1r2 | *Conditional:* the rule in `Harvest._regrow`, dormant by a rule int of 0 | gameplay-dev | ECO1r1 accepted | ~80 | `tests/sim/test_ore_yield.gd` cases (mixed and mirror), determinism, `defs_hash` re-pins; a new hashed column only if the ADR needs per-cell state (then `STATE_FORMAT` + 1); ~6 mutants |
+| ECO1s3 | *Conditional:* **splash on**, a round of its own after ECO1j. Three numbers, one per PR, so the round sits at the cap of three: one shared rule int (the splash share, for example `splash_percent` in `data/rules.tres`) and `blast_milli` in `artillery_gun.tres` and in `arcline_gun.tres`. ECO1s1 asks the ADR for that shape. A share per weapon would be four numbers and two rounds, so it is not proposed | ai-dev | ECO1s2 | 3 + pins | Keep if rifle squads fall under 400 ‰ on Normal and artillery's kills per 1 000 credits rise, with the factions' harvested and production unchanged otherwise; else revert |
+| ECO1r1 | *Conditional (question 2):* **ADR, regrowth rule** (for example an emptied cell rests `ore_rest_ticks` before it regrows) | architect | Michael's yes; only if ECO1c ends in "revert" or in "keep, then decide ECO1r1" (Round 1 table) | 0 | 1 docs lens |
+| ECO1r2 | *Conditional:* the rule in `Harvest._regrow`, dormant by a rule int of 0 | gameplay-dev | ECO1r1 accepted | ~80 | `tests/sim/test_ore_yield.gd` (from #865) cases (mixed and mirror), determinism, `defs_hash` re-pins; a new hashed column only if the ADR needs per-cell state (then `STATE_FORMAT` + 1); ~6 mutants |
 | ECO1r3 | *Conditional:* the regrowth rule on, a round of its own | ai-dev | ECO1r2 | 1 | As ECO1c's keep and revert |
 
 All rows are far under 400 production lines.
@@ -305,8 +311,9 @@ All rows are far under 400 production lines.
 - **Cheaper tanks move AI values:** wave strength and the strike's `strike_min_value` are credit
   values, so waves hold more tanks for the same value. The round report reads waves and retreats.
 - **A regrowth cut hits Easy hardest:** one refinery and one tanker give 20-24k a match
-  (`ladder-easy`). The round report reads `ladder-easy` and `baseline`. Lessons and mission bots
-  play the shipped rules, so their CI runs re-check.
+  (`ladder-easy`). ECO1c is gated on it (revert if Easy's harvested falls more than 35 %). The
+  sample is small (10 player-matches a side). The round report also reads `baseline`. Lessons and
+  mission bots play the shipped rules, so their CI runs re-check.
 - **One map:** the tuning set is Kestrel only. ECO1b and ECO1j add one `maps` run each.
 - **Every `data/**` merge starts `balance.yml`:** kept PRs merge together, once per round.
 
