@@ -157,6 +157,12 @@ of §3 and the note above stay as accepted and as dated). Where the text leaves 
   open ring tile gives no harvester, with nothing owed. A free unit needs `type_free_unit` and a
   dock other than (0, 0), and only a harvester gets `home`.
 
+Note (2026-11-29, P810, ADR 0061 §1-§4; the text above stays as accepted, Michael's answers of
+2026-11-29): a harvester takes only cells of its own kind: Ironward oil, Facet lithium brine. In a
+mixed match every cell holds 200 % of `ore_start` and regrows at 200 % (`ore_mixed_percent` 200 in
+`data/rules.tres`), so a side's income per field equals today's; a mirror match keeps today's
+numbers. Fields can no longer be emptied to starve the enemy (accepted). Rows P811-P814, P822.
+
 ### 4. Power
 - `power_made` is the sum of the positive `type_power` of a player's buildings, `power_used` the
   sum of the negative ones (as a positive number). Both are derived (ADR 0016), rebuilt in ECONOMY
@@ -224,6 +230,13 @@ the text of §4 and §5 and the note above stay as accepted and as dated):
   because `/` would truncate it to tile 0. COMMANDS runs before PRODUCTION, so a `PLACE` in the
   step whose PRODUCTION makes the head ready is dropped and counted, and one a step later builds.
 
+Note (2026-11-29, P810, ADR 0060 §2-§5; the text above stays as accepted, Michael's answer of
+2026-11-29, "Real in the game"): a finished vehicle of a factory with a `door_depth_milli` above 0
+is born inside the doorway after the gate timer (`exit_wait_ticks`) and drives out over
+`exit_left` ticks; Commands given meanwhile are deferred until it is out. A blocked exit tile
+falls back to the ring walk above, with no drive-out. The next finished unit waits while the gate
+runs or a unit is leaving. Rows P791-P796.
+
 ### 6. Rally points
 One per player and production tab (INFANTRY, VEHICLES), stored in `rally_x`, `rally_y` (-1 =
 none). **`RALLY`**: `target_id` is an own building that produces INFANTRY or VEHICLES; the point is
@@ -270,6 +283,13 @@ accepted), on `game/sim/Outcome.gd`:
   `had_producer` is 1, once per death; neutral rows count for nobody. Every real match sets
   `had_producer` at load through its scenario buildings, so the result screen reads true counts;
   the perf arena and Worlds of units only count nothing, and their hashes stay.
+
+Note (2026-11-30, P851, ADR 0063 §7; the text and the notes above stay as accepted, Michael's
+answer 3 A of 2026-11-30): a player whose `had_producer` is 1 is defeated only when they own no
+complete building that produces a tab **and** no living row whose type can deploy (an HQ vehicle
+driving, setting up or still in its factory's door; a queued one does not count, a site still does
+not). The vehicle scan runs only for a player who owns no producer. A vehicle that has deployed
+(mark -6, DIED flag 6) counts no loss. Rows P852 (the mark) and P856.
 
 ### 8. New unit types
 Heavy tank, artillery and harvester join `data/units/` with the GDD's costs, hp, speeds and

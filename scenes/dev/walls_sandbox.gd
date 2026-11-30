@@ -77,8 +77,8 @@ func _process(_delta: float) -> void:
 	var walls: WallLayer = _main.get_node("WallLayer") as WallLayer
 	print(
 		(
-			"walls_sandbox: %s rows %d sprites %d ramp fallbacks %d"
-			% [file, walls.row_count(), walls.sprite_count(), walls.ramp_fallbacks()]
+			"walls_sandbox: %s rows %d pieces %d ramp fallbacks %d"
+			% [file, walls.row_count(), walls.piece_count(), walls.ramp_fallbacks()]
 		)
 	)
 	_step += 1

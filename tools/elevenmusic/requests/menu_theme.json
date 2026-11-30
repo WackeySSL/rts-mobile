@@ -1,0 +1,102 @@
+{
+ "model_id": "music_v2_5",
+ "seed": 1251,
+ "composition_plan": {
+  "chunks": [
+   {
+    "text": "[Intro] {instrumental, builds from a low pulse to full band}",
+    "duration_ms": 20000,
+    "positive_styles": [
+     "instrumental",
+     "heavy industrial rock",
+     "electronic rock",
+     "hard punchy drums",
+     "distorted synth bass",
+     "mid-tempo march feel",
+     "menacing",
+     "military mood",
+     "driving energy",
+     "125 BPM",
+     "metallic percussion hits",
+     "sparse ticking hi-hat",
+     "filtered synth bass swelling",
+     "distant metallic clangs"
+    ],
+    "negative_styles": [
+     "vocals",
+     "singing",
+     "choir",
+     "spoken words",
+     "lyrics",
+     "orchestral film score",
+     "acoustic folk",
+     "lo-fi",
+     "jazz"
+    ]
+   },
+   {
+    "text": "[Main] {instrumental, full energy march}",
+    "duration_ms": 32000,
+    "positive_styles": [
+     "instrumental",
+     "heavy industrial rock",
+     "electronic rock",
+     "hard punchy drums",
+     "distorted synth bass",
+     "mid-tempo march feel",
+     "menacing",
+     "military mood",
+     "driving energy",
+     "125 BPM",
+     "metallic percussion hits",
+     "full drum kit",
+     "distorted power chords",
+     "marching snare"
+    ],
+    "negative_styles": [
+     "vocals",
+     "singing",
+     "choir",
+     "spoken words",
+     "lyrics",
+     "orchestral film score",
+     "acoustic folk",
+     "lo-fi",
+     "jazz"
+    ]
+   },
+   {
+    "text": "[Loop] {instrumental, same groove as Main, ends on the downbeat so it can loop back to its own start}",
+    "duration_ms": 32000,
+    "positive_styles": [
+     "instrumental",
+     "heavy industrial rock",
+     "electronic rock",
+     "hard punchy drums",
+     "distorted synth bass",
+     "mid-tempo march feel",
+     "menacing",
+     "military mood",
+     "driving energy",
+     "125 BPM",
+     "metallic percussion hits",
+     "full drum kit",
+     "distorted power chords",
+     "marching snare",
+     "steady groove"
+    ],
+    "negative_styles": [
+     "vocals",
+     "singing",
+     "choir",
+     "spoken words",
+     "lyrics",
+     "orchestral film score",
+     "acoustic folk",
+     "lo-fi",
+     "jazz"
+    ]
+   }
+  ]
+ }
+}

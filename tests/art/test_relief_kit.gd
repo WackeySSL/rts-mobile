@@ -220,7 +220,7 @@ func test_the_foam_foot_lies_towards_its_cliff() -> void:
 
 
 ## The relief band on the sorted page: every wall-kind piece of the kit (the rock walls, the
-## crests, the ramps), each lit and dim, packed by the atlas' own shelf layout.
+## crests, the ramps), each lit only (P742), packed by the atlas' own band layout.
 func test_the_relief_band_packs_in_at_most_640_rows() -> void:
 	var kit: TerrainKitDef = _kit()
 	var pieces: Dictionary[StringName, Image] = {}
@@ -229,12 +229,12 @@ func test_the_relief_band_packs_in_at_most_640_rows() -> void:
 		if parts[1] in Contract.WALL_KINDS:
 			pieces[key] = _image(StringName(parts[0]), StringName(parts[1]), parts[2])
 	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 22)
-	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces, SHADE)
+	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces)
 	var rows: int = IsoAtlas.band_rows(band)
-	# `wall_band` packs tallest first (P686, ADR 0055 amendment R5), so the short crests share a
-	# thin shelf: 472 rows, where the kit's own order took 560.
+	# `wall_band` packs tallest first (P686, ADR 0055 amendment R5) and the band's skyline (B9)
+	# fills the room under the shorter pieces: lit only (P742), 280 rows.
 	assert_int(rows).is_between(1, BAND_ROWS_MAX)
-	assert_int(rows).is_equal(472)
+	assert_int(rows).is_equal(280)
 
 
 ## The mean colour of the opaque texels inside the diamond of `image` (a ground piece, or a wall

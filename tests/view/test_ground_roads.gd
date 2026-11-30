@@ -206,3 +206,17 @@ func _files(root: String) -> PackedStringArray:
 	for sub: String in DirAccess.get_directories_at(root):
 		found.append_array(_files(root.path_join(sub)))
 	return found
+
+
+func test_no_blend_or_shore_covers_a_drawn_road_piece() -> void:
+	var runner: MatchRunner = auto_free(Rig.runner(_lane_scenario()))
+	var ground: GroundLayer = _add_ground(runner)
+	# Row 3 is the road; row 4 holds ore (1, 4) to (3, 4), which blends onto lower grass beside it.
+	for col: int in [1, 2, 3]:
+		var road: Vector2i = Vector2i(col, 3)
+		assert_that(_base_key(ground, road.x, road.y)).is_equal(&"grass/road/nw_se")
+		assert_that(ground.edge_layer().get_cell_atlas_coords(road)).is_equal(Vector2i(-1, -1))
+	# A grass cell off the road keeps its blend: (0, 4) beside the ore at (1, 4).
+	assert_that(ground.edge_layer().get_cell_atlas_coords(Vector2i(0, 4))).is_not_equal(
+		Vector2i(-1, -1)
+	)

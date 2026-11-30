@@ -124,6 +124,11 @@ changed.
   shake move child sprites (`Hull`, `Turret`, `Head`) by an offset; poses change regions. Idle life
   never changes the facing the hull shows by more than its own frames, so nothing reads as an order.
 
+Note (2026-11-29, P810, ADR 0060 §10; the text above stays as accepted): a docked tanker's rig is
+drawn at its refinery's bay point, at most `dock_view_milli` (600) from its sim position, side-on,
+and blends back as it drives off. This is the one exception to "life never moves a rig's node".
+Row P800.
+
 ### 2. The life clock and variation
 - `LifeClock.ms(snap, alpha)` = `(snap.tick + alpha) x 1000 / Sim.TICK_RATE`, a view float. An
   event of tick `t` is born at `t x 1000 / 15`; its age is the clock minus that, **clamped at 0**. In
@@ -305,6 +310,8 @@ as accepted):
   3584 is the lead's and Michael's choice. Chosen the same day: the damage patches alone are baked
   at `IsoAtlas.DAMAGE_SCALE` (0.75) of the bake scale, ADR 0028 §3's second amendment; this
   amends the "before any bake scale drops" rule for those parts only.)
+  (Note of 2026-11-29, P728: mission-only sheets, the captives, are off this page unless a
+  mission's build names them; the budget and its pins count the skirmish page. See ADR 0056 §18.)
 
 ### 5. Walking without sliding feet
 - A squad shows `walk` while it moved in the last tick by at least half its type's step (the hull's
@@ -592,3 +599,19 @@ none, so it keeps its 816 rows.
 - Up to 2,400 relief `Sprite2D` nodes become canvas items. This is ADR 0055 §9's CPU lever,
   taken here for free.
 - Missions carry a content rule: register only what the mission can show.
+
+### Implementation notes (P742, 2026-11-29)
+- `IsoAtlas.wall_band(walls)` bakes the lit pieces only: the page has no `dim:` key, and
+  `wall_region(key)` has no `dim` argument. `IsoAtlas.build` lost its `wall_shade` argument too,
+  and `WorldSort`'s cache key no longer holds the shade (the atlas does not depend on it).
+- The dim state is `IsoAtlas.state_colour(dim, shade)`: white lit; dim is `(k, k, k, 1)` with
+  `k = 1 - shade / 255`, the factor `Image.adjust_bcs` applied to RGB with alpha kept. The item
+  stays untinted with no material; `WallPieces.show_region(piece, region, colour)` writes one
+  command set when the region or the colour changes and none otherwise. Nothing runs per frame.
+- `WALL_BAND_ROWS_MAX` is 640. Measured on this tree (B9's skyline, no P688c): the relief and props band is 368
+  rows (716 with the dim copies; 424 on shelves), the walls-and-ramps relief alone 300 (576) and 280 in
+  the kit's own pieces (440), the kit's own order 444 (724), and the cross-faction page
+  2756 + 368 = 3124 (3472). The plan's 454 includes P688c's pieces.
+- `tests/render/render_wall_dim.gd` draws kit pieces (and a synthetic piece with every alpha) with
+  the dim colour and with the `adjust_bcs` copy at shades 70, 140 and 200: the worst channel
+  difference is 1/255, so the filter path is not premultiplied and P742 does not stop.

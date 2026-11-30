@@ -151,6 +151,12 @@ dated note for ADR 0035 (the map edge at z 4, the world grade, the Hud's layer, 
 forecast 18 / 19 / about 25); §5 carries one for ADR 0034 (the part `dmg1` withdrawn) and ADR 0035
 (key colours in unit shadow frames). No accepted text changed.
 
+Status note (2026-11-30, P851; ADR 0063 accepted 2026-11-30, Michael: "Ja til anbefalingerne"):
+decision row 15's "no mobile base" is superseded by ADR 0063 for one mechanic, the HQ vehicle
+(Spudder, Hubcar) that deploys into an extra Rigworks or Grid Hub. Names and look stay original
+(ADR 0063 §9 and §10); the rest of row 15 stands. §8 and §13 carry dated notes. No accepted text
+changed.
+
 ## Context
 - **Michael's canvas.** "Iron Meridian - grafisk udkast" (Claude Design) has two versions. A: a
   science alliance against an industrial bloc, violet crystals. B ("Øst/Vest"): the same mechanics
@@ -784,6 +790,19 @@ squads keep three figures per row.
 | Plateaus with height advantage, forest cover, an ice ford for infantry | later (Phase 5 maps) | terrain rules; the ford is data (per-class cost) | data later |
 | Veterancy, primary building, sell and repair buttons, guard, patrol, formations | out of scope | the plan's out-of-scope list; sell and repair stay out | - |
 
+Note (2026-11-30, P840, ADR 0062 §1; the text above stays as accepted): the "Radar building" row
+(line 769) no longer holds as "a tech gate only". Michael's decision A of 2026-11-30 makes the
+radar building the radar map's switch too: the scope and the full map work only while the player
+owns a finished Signal Mast or Relay Post that is not blacked out, and is not on low power. It
+stays the tech gate for artillery and the superweapon. The rule is derived in `game/sim/Radar.gd`
+(no new state, no `defs_hash` move); rows P841 and P842.
+
+Note (2026-11-30, P851, ADR 0063; the table above stays as accepted): the row "A mobile base that
+unfolds into an HQ" is superseded by ADR 0063 for this mechanic (Michael's decision of
+2026-11-30): each side gets an HQ vehicle, the Spudder and the Hubcar, that deploys into an extra
+Headquarters. Matches still start with an HQ. The look stays original and avoids C&C's MCV (ADR
+0063 §9), and the names are new (ADR 0063 §10).
+
 ### 9. Air units and anti-air: not Phase 3
 They need a movement class through FLOW, INTEGRATE and TARGETING (two kernels with their twins,
 ADR 0013 §5) and the GDD keeps them out of version 1; a later ADR decides them. The z table
@@ -916,6 +935,11 @@ keeps neither, so it behaves as before.
 - **HUD icons** (B's Resources board): credits as a barrel with a flame, oil as a dark drop, gas
   as a blue flame.
 
+Note (2026-11-29, P810, ADR 0061 §9; the text above stays as accepted): Facet no longer burns fuel.
+It extracts lithium brine (for batteries) from the same fields as Ironward's oil and gas. Its
+refinery is the **Salt Hall** and its harvester the **Brine Runner** (Michael, 2026-11-29; names
+screened by web search that day, no hit). The sim ids stay. Rows P816-P820.
+
 ### 12. HUD (question 4 A)
 - **Kept from ADR 0019:** the item tiles and their states, tap to queue, long-press to cancel,
   ready structures and placement mode, the power bar, the three tabs (Structures, Infantry,
@@ -1015,6 +1039,22 @@ twin-barrel row covers the Mammoth's stance too, a tank standing on four corner 
 and RA's Mammoth). No unit stands on four corner pods. P102 as merged (#233, 280d189) took them
 out of the Torque in its fix round, so the Torque stands on one continuous track a side, and
 `svg-art-style` names the stance next to the twin barrels (Michael's yes of 2026-10-27).
+
+Note (2026-11-30, P840, ADR 0062 §13; the text above stays as accepted): the "Radar unlocks the
+minimap" row (line 1003) is now taken. Michael chose the rule on 2026-11-30 (ADR 0062 decision A)
+and confirmed it knowing that it is the same game rule as the one that row names (ADR 0062
+question 4, answered yes). It is a rule, not a name, unit, faction, art, audio or UI look, which
+CLAUDE.md's legal rule covers. What stays our own is ADR 0062 §13's list: a mast and a relay post,
+never a dome (the "Radome, radar dome" row stands); no "radar online" or "radar offline" words,
+voice line or announcer; no static, noise or boot-up animation when it comes on; the scope, its
+signs and its ring drawn in this repository. Phase 7's trademark and look review checks it again.
+
+Note (2026-11-30, P851, ADR 0063 §10; the table above stays as accepted): the rows "Forge, Forge
+Rig" and "Nexus, Nexus Carrier" lose only their "no mobile base" decision, and the row "Mobile base
+unfolding into the HQ" is superseded by ADR 0063 for this mechanic; matches still start with an HQ.
+Forge Rig, Nexus Carrier, Nomad and Caravan stay rejected as names. The new names, Spudder and
+Hubcar, are screened in ADR 0063 §10 (from the architect's knowledge, 2026-11-30) and join Phase
+7's trademark search.
 
 ### 14. Performance and the arenas
 - **Perf arena:** nothing here but §10 touches its state (§6 adds type data only, and its

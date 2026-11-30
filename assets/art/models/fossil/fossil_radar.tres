@@ -101,6 +101,8 @@ poses = PackedStringArray(
 anim_ms = 140
 emitters = PackedStringArray(
 "damage -0.4 -0.18 1.44",
-"dmg_spark -0.4 -0.62 1.44"
+"dmg_spark -0.4 -0.62 1.44",
+"burn2 0.74 0.3 0.57 group=k2",
+"burn2 0.35 0.0 0.58 group=k2"
 )
 anim_kritisk = &"hide"

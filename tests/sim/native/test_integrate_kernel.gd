@@ -44,6 +44,7 @@ const INTEGRATE_NAMES: Array[String] = [
 	"WORLD.goal_y",
 	"WORLD.group_cell",
 	"WORLD.order",
+	"WORLD.exit_left",
 	"WORLD.nav_mode",
 	"WORLD.field",
 	"WORLD.nav_cell",
