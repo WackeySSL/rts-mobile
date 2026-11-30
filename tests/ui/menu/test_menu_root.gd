@@ -53,13 +53,23 @@ func _check_defaults() -> void:
 	assert_int(_stack.depth()).is_equal(1)
 	var main: MainMenu = _stack.current() as MainMenu
 	var enabled: Array[String] = []
-	for child: Node in main._grid.get_children():  # Continue is enabled, shown only with a file.
+	# Continue and Missions are enabled, shown only with a file and with a mission (P708).
+	for child: Node in main._grid.get_children():
 		var button: Button = child as Button
 		if button != null and not button.disabled:
 			enabled.append(button.text)
 	assert_array(enabled).is_equal(
-		["CONTINUE", "SKIRMISH", "TUTORIAL", "RANK · RECRUIT", "HOW TO PLAY", "SETTINGS"]
+		[
+			"CONTINUE",
+			"MISSIONS",
+			"SKIRMISH",
+			"TUTORIAL",
+			"RANK · RECRUIT",
+			"HOW TO PLAY",
+			"SETTINGS"
+		]
 	)
+	assert_bool(main._missions.visible).is_false()  # The shipped catalog has no mission yet.
 	for button: Button in main.items():
 		if button.text == "HOW TO PLAY":
 			button.emit_signal("pressed")

@@ -17,7 +17,7 @@ extends RefCounted
 ##
 ## Who writes and deletes: `ResumeWatcher` calls `write_from` on the app pause and `delete` when
 ## the match ends, is left or replaced; the restore calls `read` and, on a failed restore,
-## `delete`. A tutorial lesson is never written (the lesson restarts).
+## `delete`. A tutorial lesson or a mission is never written (it restarts).
 
 const FORMAT: int = 2  # 2: the header holds `end_hash` (P516); format 1 files are refused.
 const FILE_NAME: String = "resume.bin"
@@ -81,12 +81,12 @@ static func has_file() -> bool:
 ## Writes the file for `runner`'s running match, after the AI and the tick job are idle
 ## (`wait_idle`, at most `PAUSE_WAIT_MSEC` for each). Nothing is written, and an existing file
 ## stays, when the runner or the setup is null or has no match (ERR_UNCONFIGURED) or a job does not
-## finish (ERR_TIMEOUT). A match that has ended, or a lesson, is not resumable: the file is deleted
-## and ERR_UNAVAILABLE comes back.
+## finish (ERR_TIMEOUT). A match that has ended, a lesson or a mission is not resumable: the file
+## is deleted and ERR_UNAVAILABLE comes back.
 static func write_from(runner: MatchRunner, setup: MatchSetup) -> Error:
 	if runner == null or setup == null:
 		return ERR_UNCONFIGURED
-	if setup.lesson_id != &"":
+	if setup.restarts_only():
 		delete()
 		return ERR_UNAVAILABLE
 	if not runner.wait_idle(PAUSE_WAIT_MSEC):
@@ -195,8 +195,8 @@ static func seal(header_text: PackedByteArray, body: PackedByteArray) -> PackedB
 
 ## The valid file's content, or null. Any refusal (a cut or damaged file, another format, another
 ## build, a defs_hash other than `defs_hash` when that is not `ANY_DEFS_HASH`, a malformed setup or
-## log, a log that is not the setup's match, a lesson) deletes the file and its pointer and logs
-## one warning line. Null without a deletion when there is no file.
+## log, a log that is not the setup's match, a lesson or a mission) deletes the file and its
+## pointer and logs one warning line. Null without a deletion when there is no file.
 static func read(defs_hash: int = ANY_DEFS_HASH) -> ResumeData:
 	if not FileAccess.file_exists(path()):
 		return null
@@ -333,7 +333,7 @@ static func _body_data(header: Dictionary, body: PackedByteArray) -> ResumeData:
 	var raw_size: int = int(header[K_RAW])
 	var raw: PackedByteArray = body.decompress(raw_size, COMPRESSION)
 	var replay: Replay = Replay.from_bytes(raw) if raw.size() == raw_size else null
-	if setup == null or replay == null or setup.lesson_id != &"":
+	if setup == null or replay == null or setup.restarts_only():
 		return null
 	var defs: int = int(header[K_DEFS] as String)
 	var tick: int = int(header[K_TICK])
@@ -341,6 +341,8 @@ static func _body_data(header: Dictionary, body: PackedByteArray) -> ResumeData:
 	if not replay.checkpoint_ticks.is_empty():
 		last_checkpoint = replay.checkpoint_ticks[replay.checkpoint_ticks.size() - 1]
 	if replay.scenario_path != setup.scenario_path or replay.seed != setup.match_seed:
+		return null
+	if not GeneratedMatch.same_spec(setup.map_spec, replay.map_spec):
 		return null
 	if replay.defs_hash != defs or int(header[K_PLAYER]) != _seat_of(setup):
 		return null

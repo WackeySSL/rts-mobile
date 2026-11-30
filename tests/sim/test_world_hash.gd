@@ -45,7 +45,10 @@ const ARENA_PATH: String = "res://data/scenarios/perf_arena.tres"
 ## `height` (all LOW on controls_test) and the standard set's `terrain_cost` and `terrain_buildable`
 ## grew by `bridge` and `house`, so the header and the "map" section changed and every other section
 ## is as it was; the digest changed from 4dfd1c3d7396f979 (no row, rule or run moved).
-const TICK_0_SEED_1: String = "bb34ee5dc25e6048"
+## P791 (ADR 0060 section 2, exceptions 10 and 32): STATE_FORMAT became 9; the row columns
+## "exit_left" and "exit_dir" joined the hash after "stance", so the header and two new row sections
+## changed; the digest changed from bb34ee5dc25e6048 (no row, rule or run moved: both are all 0).
+const TICK_0_SEED_1: String = "7ba34a58b81dc8d6"
 
 
 ## Every int, bool and Packed array member of a helper, private ones too, is in HASHED or UNHASHED
@@ -259,10 +262,11 @@ func test_the_sections_are_named_in_hash_order() -> void:
 	var names: PackedStringArray = World.hash_section_names()
 	assert_array(names.slice(0, 4)).is_equal(["header", "map", "unit_id", "owner"])
 	var tail: Array[String] = ["home", "ready_tick", "offline_until", "build_left", "ammo"]
-	tail.append_array(["carry_mode", "stance", "projectiles", "fog", "players", "ore", "ghosts"])
+	tail.append_array(["carry_mode", "stance", "exit_left", "exit_dir", "projectiles", "fog"])
+	tail.append_array(["players", "ore", "ghosts"])
 	tail.append_array(["passengers", "mines"])
 	assert_array(names.slice(25)).is_equal(tail)
-	assert_array(names.slice(2, 32)).is_equal(World.ROW_ARRAYS)
+	assert_array(names.slice(2, 34)).is_equal(World.ROW_ARRAYS)
 	assert_int(_world().hash_parts().size()).is_equal(names.size())
 
 

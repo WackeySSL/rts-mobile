@@ -13,14 +13,17 @@ const SVG: String = (
 )
 const SCAR: StringName = &"scar"
 const LOOSE: StringName = &"loose"
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 
-var _dir: String = "user://p157_neutral_%d" % OS.get_process_id()  ## Apart for parallel runs.
-var _sheet: String = _dir + "/sheet.tres"
-var _missing: String = _dir + "/none.tres"
+var _dir: String = ""  ## A `RunDir` folder per test, apart for parallel runs.
+var _sheet: String = ""
+var _missing: String = ""
 
 
 func before_test() -> void:
-	DirAccess.make_dir_recursive_absolute(_dir)
+	_dir = RunDir.make("p157_neutral")
+	_sheet = _dir + "/sheet.tres"
+	_missing = _dir + "/none.tres"
 	var sheet: IsoSheetDef = IsoSheetDef.new()
 	sheet.art_id = &"damage"
 	sheet.faction = IsoAtlas.NEUTRAL
@@ -38,9 +41,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
-	for name: String in DirAccess.get_files_at(_dir):
-		DirAccess.remove_absolute("%s/%s" % [_dir, name])
-	DirAccess.remove_absolute(_dir)
+	RunDir.remove(_dir)
 
 
 func test_the_path_is_the_one_of_the_adr() -> void:
@@ -52,6 +53,7 @@ func test_while_the_file_is_absent_the_bake_is_mains_bake() -> void:
 	var scenario: ScenarioDef = _scenario(true)
 	var sort: WorldSort = auto_free(WorldSort.new())
 	sort.neutral_path = _missing
+	sort.mark_path = _missing  # The select sheet (UF2) is a second neutral sheet: off too.
 	var atlas: IsoAtlas = sort.bake(scenario)
 	assert_object(sort.neutral_sheet()).is_null()
 	assert_object(IsoAtlas.load_neutral_sheet(_missing)).is_null()

@@ -62,14 +62,14 @@ prims = PackedStringArray(
 "prism anim mint 0 0 2.33 0.24 0.24 0.08 sides=6 group=spark_a",
 "prism anim graphite 0 0 2.3 0.24 0.24 0.03 sides=6 group=spark_b",
 "prism anim mint 0 0 2.33 0.18 0.18 0.06 sides=6 group=spark_b",
-"broken hull ceramic 1 -1 1.26 0.22 0.22 0.4 teeth=4 low=0.2 damage=2",
-"broken hull ceramic 1 1 1.26 0.22 0.22 0.3 teeth=4 low=0.2 damage=2",
-"box hull ceramic 1.25 -1.0 0.06 0.5 0.16 0.16 damage=2",
-"box hull ceramic 1.0 0.5 0.06 0.16 0.7 0.16 damage=2",
+"broken hull ceramic 1 -1 1.26 0.22 0.22 0.4 teeth=4 low=0.2 damage=2 group=k2",
+"broken hull ceramic 1 1 1.26 0.22 0.22 0.3 teeth=4 low=0.2 damage=2 group=k2",
+"box hull ceramic 1.25 -1.0 0.06 0.5 0.16 0.16 damage=2 group=k2",
+"box hull ceramic 1.0 0.5 0.06 0.16 0.7 0.16 damage=2 group=k2",
 "box hull graphite 0.2 -0.4 0.06 1.5 0.2 0.2 group=lie2 damage=2",
-"rod hull rebar 1.0 -1.0 1.65 1.05 -0.95 1.95 3 bend=35 damage=2",
-"rod hull beam 1.0 1.0 1.6 0.95 0.9 1.9 3 bend=-30 damage=2",
-"box hull interior 1 -1 1.66 0.18 0.18 0.03 damage=2"
+"rod hull rebar 1.0 -1.0 1.65 1.05 -0.95 1.95 3 bend=35 damage=2 group=k2",
+"rod hull beam 1.0 1.0 1.6 0.95 0.9 1.9 3 bend=-30 damage=2 group=k2",
+"box hull interior 1 -1 1.66 0.18 0.18 0.03 damage=2 group=k2"
 )
 poses = PackedStringArray(
 "anim 4",
@@ -98,6 +98,8 @@ anim_ms = 220
 emitters = PackedStringArray(
 "launch 0 0 2.2",
 "damage 1 -1 1.4",
-"dmg_spark 0 0 1.6"
+"dmg_spark 0 0 1.6",
+"burn2 1.0 1.0 1.32 group=k2",
+"burn2 1.0 -1.0 1.34 group=k2"
 )
 anim_kritisk = &"run"

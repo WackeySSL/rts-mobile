@@ -211,7 +211,7 @@ After P647b come the restyle plan's P648 (art proof) and P649 (art phone check, 
     constants), `IsoAtlas.gd` (P656d2 and P644a2), `PerfBases.gd` and its test (P656d1, then
     P656d3), `scenes/main.tscn` (P656d1, P656d2, P656d3), `FogLayer.gd` (P656d2), `UnitLayer.gd`
     (P656d3). Verify the combined tree before the second of a pair merges.
-  - `assets/art/prerender/manifest.tres` and `tools/prerender/owned.tres`: one open PR at a time.
+  - `assets/art/prerender/manifest.tres` and `tools/artgen/owned.tres`: one open PR at a time.
     The second to merge merges `main` first.
   - `tests/view/test_iso_atlas_budget.gd`'s pins: lanes G and the building rows. Verify the
     combined tree before the second merge.

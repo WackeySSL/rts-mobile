@@ -7,14 +7,16 @@ extends GdUnitTestSuite
 
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 
-const PINNED_VERSION: int = 4
-const PINNED_DIGEST: String = "5bb2fd1696e0c1bc"
+const PINNED_VERSION: int = 7
+const PINNED_DIGEST: String = "d752c77496f38318"
 const SOURCES: Array[String] = ["res://game/sim/mapgen", "res://data/mapgen"]
 const BUMP_NOTE: String = (
 	"The generator code or a preset changed: bump MapGen.VERSION, then update"
 	+ " PINNED_VERSION and PINNED_DIGEST here."
 )
-const EXTRA: Array[String] = ["res://game/sim/defs/MapGenPresetDef.gd"]
+const EXTRA: Array[String] = [
+	"res://game/sim/defs/MapGenPresetDef.gd", "res://game/sim/defs/MapOutlineDef.gd"
+]
 
 
 func _digest() -> String:
@@ -48,10 +50,11 @@ func test_the_digest_covers_every_generator_file() -> void:
 		"MapLandforms.gd",
 		"MapRamps.gd",
 		"MapFeatures.gd",
-		"MapCheck.gd"
+		"MapCheck.gd",
+		"MapOutline.gd"
 	]:
 		assert_array(seen).contains([needed])
-	assert_int(FileScan.list_files("res://data/mapgen", ".tres").size()).is_equal(3)
+	assert_int(FileScan.list_files("res://data/mapgen", ".tres").size()).is_equal(4)
 
 
 func test_a_change_to_the_generator_or_its_presets_bumps_the_version() -> void:

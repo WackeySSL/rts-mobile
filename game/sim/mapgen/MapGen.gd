@@ -1,12 +1,13 @@
 class_name MapGen
 extends RefCounted
 ## The map generator's entry (ADR 0055 section 12): noise, blob mask, the symmetric writer, the
-## landforms and the ramps (P693b, P693c). P694 adds features and validation. A pure static module,
-## called once on the main thread before `World.from_scenario`, never inside the tick.
+## landforms, the ramps (P693b, P693c) and the outlines (P694c). P694 adds features and
+## validation. A pure static module, called once on the main thread before `World.from_scenario`,
+## never inside the tick.
 
 ## Moves with every change to the output: the generator code and the preset data together (the
 ## digest test in tests/sim/mapgen pins both). An app generates only its own version.
-const VERSION: int = 4
+const VERSION: int = 7
 
 const REFUSE_VERSION: String = "made with another version of the game"
 
@@ -26,6 +27,13 @@ class Result:
 	var water: PackedByteArray = PackedByteArray()
 	## The ramps placed in the canonical half, `MapRamps.LOG_STRIDE` ints each: shape, class, width.
 	var ramp_log: PackedInt32Array = PackedInt32Array()
+	## The cells the ramps' frames keep (1), which the outline pass leaves as they are (P694c), and
+	## the outline defects it could not fix (a look defect, never a refusal).
+	var kept: PackedByteArray = PackedByteArray()
+	var outline_misses: int = 0
+	## Rock pocket growth (follow-up b): cells of rock added, and the woods cells among them.
+	var grown: int = 0
+	var grown_woods: int = 0
 	## Cell visits charged, a pure function of the spec.
 	var visits: int = 0
 	## The features (P694): the ground symbol of each cell (ASCII of the standard terrain), the ore
@@ -63,9 +71,10 @@ static func problems(spec: MapSpec, preset: MapGenPresetDef) -> PackedStringArra
 
 ## Generates the map for `spec` from `rng`, the `DetRng` stream `STREAM_MAPGEN` made from the map
 ## seed outside game/sim. With a terrain set it makes the features and checks them (`MapCheck`);
-## a failed attempt is rolled again from the same stream, up to `attempts_max`, then the fallback
-## recipe is built. Without one it stops at the landforms (the core). The noise is drawn whole and
-## its canonical half mirrored, so everything after it is symmetric by construction.
+## a failed attempt is rolled again from the same stream, up to `attempts_max`; then, or as soon
+## as the attempts' shared visit budget runs out, the fallback recipe is built (ADR 0055, P694).
+## Without one it stops at the landforms (the core). The noise is drawn whole and its canonical
+## half mirrored, so everything after it is symmetric by construction.
 static func generate(
 	spec: MapSpec,
 	preset: MapGenPresetDef,
@@ -79,24 +88,32 @@ static func generate(
 	var budget: MapBudget = MapBudget.make(preset.visit_budget)
 	if terrain == null:
 		return _landforms(spec, preset, rng, budget)
-	for attempt: int in preset.attempts_max:
+	var attempts: int = 0
+	while attempts < preset.attempts_max and not budget.exceeded:
 		result = _landforms(spec, preset, rng, budget)
 		if result.ok:
 			MapFeatures.apply(result, preset, rng, terrain, budget)
 			result.problems = MapCheck.run(result, preset, terrain, rules, budget)
 			result.ok = result.problems.is_empty() and not budget.exceeded
 		result.visits = budget.visits
-		result.attempts = attempt + 1
-		if result.ok or budget.exceeded:
+		attempts += 1
+		result.attempts = attempts
+		if result.ok:
 			return result
-	return _fallback(spec, preset, rng, terrain, rules)
+	return _fallback(spec, preset, rng, terrain, rules, attempts)
 
 
 ## The fallback recipe: flat dry ground with the starts, the ore, woods and hamlets.
 ## It has no relief and no water for a crossing to span, so the only checks it can fail are its own
-## features'. It runs on a budget of its own, whatever the attempts spent.
+## features'. It runs on a budget of its own, whatever the attempts spent. `attempts` is how many
+## were made before it (`attempts_max`, or fewer when the budget ran out).
 static func _fallback(
-	spec: MapSpec, preset: MapGenPresetDef, rng: DetRandom, terrain: TerrainSetDef, rules: RulesDef
+	spec: MapSpec,
+	preset: MapGenPresetDef,
+	rng: DetRandom,
+	terrain: TerrainSetDef,
+	rules: RulesDef,
+	attempts: int = -1
 ) -> Result:
 	var result: Result = Result.new()
 	var budget: MapBudget = MapBudget.make(preset.visit_budget)
@@ -108,13 +125,13 @@ static func _fallback(
 	MapFeatures.apply(result, preset, rng, terrain, budget)
 	result.problems = MapCheck.run(result, preset, terrain, rules, budget)
 	result.ok = result.problems.is_empty()
-	result.attempts = preset.attempts_max
+	result.attempts = preset.attempts_max if attempts < 0 else attempts
 	result.fallback = true
 	result.visits = budget.visits
 	return result
 
 
-## The landforms of one attempt: noise, blob mask, plateaus, water and ramps.
+## The landforms of one attempt: noise, blob mask, plateaus, water, ramps and outlines.
 static func _landforms(
 	spec: MapSpec, preset: MapGenPresetDef, rng: DetRandom, budget: MapBudget
 ) -> Result:
@@ -136,6 +153,15 @@ static func _landforms(
 	result.mask = mask
 	var land: MapRamps = MapLandforms.build(preset, rng, result.field, mask, size, budget)
 	var ramped: bool = not budget.exceeded and land.run()
+	result.kept = land.kept()
+	if ramped and preset.outline != null:
+		var shape: MapOutline = MapOutline.make(
+			preset, result.field, land.levels, land.water, result.kept, size, budget
+		)
+		shape.run()
+		land.levels = shape.levels
+		land.water = shape.water
+		result.outline_misses = shape.misses
 	result.levels = land.levels
 	result.water = land.water
 	result.ramp_log = land.ramp_log

@@ -5,9 +5,16 @@ extends RefCounted
 ## the same temp default, not on the real path. `use(path)` is for a suite with its own folder;
 ## `restore` goes back to the default.
 
+const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
+
+## The folder of this run (`RunDir`), made on first use and the same for the rest of the process.
+static var _dir: String = ""
+
 
 static func dir() -> String:
-	return "user://test_prefs_%d" % OS.get_process_id()
+	if _dir == "":
+		_dir = RunDir.make("test_prefs")
+	return _dir
 
 
 static func path() -> String:

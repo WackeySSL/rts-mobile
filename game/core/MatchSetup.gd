@@ -2,12 +2,14 @@ class_name MatchSetup
 extends RefCounted
 ## Everything a menu start decides about a match (plan P513, ADR 0042): the scenario, the seed, the
 ## local seat and side, the computer opponents with their levels, the starting-credits bonus, the
-## map and the lesson. `apply(runner)` writes the fields of a new MatchRunner before it enters the
-## tree (what `DevRoutes.open_main_with` wrote before); `to_dict` and `from_dict` carry it into the
-## resume file. Not sim state: the sim reads none of it, and the seed only reaches it through the
-## runner's `match_seed` (DetRng streams, never randi/randf).
+## map, the lesson and the mission. `apply(runner)` writes the fields of a new MatchRunner before
+## it enters the tree (what `DevRoutes.open_main_with` wrote before); `to_dict` and `from_dict`
+## carry it into the resume file. Not sim state: the sim reads none of it, and the seed only
+## reaches it through the runner's `match_seed` (DetRng streams, never randi/randf).
 
-const VERSION: int = 1
+## 2 added `mission_id` (P708, ADR 0056 section 13); a version-1 dictionary reads as no mission.
+## 3 added `map_spec` (P695b, ADR 0055 section 12); versions 1 and 2 read as a fixed map.
+const VERSION: int = 3
 const KEY_VERSION: String = "version"
 const KEY_SCENARIO: String = "scenario"
 const KEY_SEED: String = "seed"
@@ -19,6 +21,14 @@ const KEY_FIRST: String = "first_opponent"
 const KEY_BONUS: String = "bonus_starting_credits"
 const KEY_MAP: String = "map_id"
 const KEY_LESSON: String = "lesson_id"
+const KEY_MISSION: String = "mission_id"
+const KEY_MAP_SPEC: String = "map_spec"
+## The keys of the saved spec; an empty dictionary under `KEY_MAP_SPEC` is a fixed map.
+const SPEC_VERSION: String = "version"
+const SPEC_SEED: String = "seed"
+const SPEC_TYPE: String = "type"
+const SPEC_SIZE: String = "size"
+const SPEC_PLAYERS: String = "players"
 ## The bound of every saved int: a corrupt file cannot hold a huge value.
 const LIMIT: int = 1000000000
 ## Only project files load from a saved path (a resume file is data, not a way to reach `user://`).
@@ -44,6 +54,13 @@ var first_opponent: int = MatchRunner.FIRST_OPPONENT
 var bonus_starting_credits: int = 0
 var map_id: StringName = &""
 var lesson_id: StringName = &""
+## The `MissionDef` id of a mission start; a mission, like a lesson, is never resumed (ADR 0056
+## question 10 B) and keeps its seed on a restart.
+var mission_id: StringName = &""
+## The generated map of a skirmish (ADR 0055 section 12), or null for the fixed `scenario_path`
+## map (tutorials, missions, dev routes). `scenario_path` stays the template of the side pairing.
+## A restart keeps it (the same map again) with a fresh match seed.
+var map_spec: MapSpec = null
 
 var _scenario: ScenarioDef
 
@@ -66,6 +83,7 @@ func apply(runner: MatchRunner) -> Error:
 	if (local_seat != 0 and local_seat != loaded.local_player) or local_side != 0:
 		return ERR_UNAVAILABLE
 	runner.scenario = loaded
+	runner.map_spec = map_spec
 	runner.match_seed = match_seed
 	runner.opponents = opponents.duplicate()
 	runner.opponent_levels = opponent_levels.duplicate()
@@ -75,6 +93,11 @@ func apply(runner: MatchRunner) -> Error:
 	var granted: bool = lesson_id == &"" and not _is_ai_seat(runner.bonus_seat)
 	runner.bonus_credits = bonus_starting_credits if granted else 0
 	return OK
+
+
+## A lesson or a mission: it restarts with its own seed and is never resumed.
+func restarts_only() -> bool:
+	return lesson_id != &"" or mission_id != &""
 
 
 ## Whether a non-null entry of `opponents` plays `seat` (entry i plays `first_opponent` + i).
@@ -102,13 +125,20 @@ func to_dict() -> Dictionary:
 		KEY_BONUS: bonus_starting_credits,
 		KEY_MAP: String(map_id),
 		KEY_LESSON: String(lesson_id),
+		KEY_MISSION: String(mission_id),
+		KEY_MAP_SPEC: _spec_dict(map_spec),
 	}
 
 
-## The setup of `data`, or null when it is malformed: not a dictionary, another version, a missing
-## or wrongly typed key, an out-of-range int (the seat and the first opponent against the scenario's
-## players), more levels than opponents, or a path that is not a `res://` scenario, AI def or level
-## ("" or null in a list is a null entry). Whole numbers that came back as floats are accepted.
+## The setup of `data`, or null when it is malformed: not a dictionary, an unknown version, a
+## missing or wrongly typed key, an out-of-range int (the seat and the first opponent against the
+## scenario's players), more levels than opponents, or a path that is not a `res://` scenario, AI
+## def or level ("" or null in a list is a null entry). Whole numbers that came back as floats
+## are accepted. Version 1 has no `mission_id` key and reads as no mission; versions 1 and 2 have
+## no `map_spec` and read as a fixed map, and version 3 requires the key, empty or well formed: a
+## seed outside 0 to 2^31 - 1, a type with no preset, a size or player count out of range or a
+## missing field is refused. Another generator version is well formed (as in `Replay`); the start
+## and the restore refuse it through `GeneratedMatch.problems`, so a stale file is not "corrupt".
 static func from_dict(data: Variant) -> MatchSetup:
 	if not (data is Dictionary):
 		return null
@@ -136,8 +166,18 @@ static func from_dict(data: Variant) -> MatchSetup:
 		_int_in(dict[KEY_FIRST], 1, LIMIT),
 		_int_in(dict[KEY_BONUS], 0, LIMIT),
 	]
-	if numbers.has(-1) or numbers[0] != VERSION:
+	if numbers.has(-1) or numbers[0] < 1 or numbers[0] > VERSION:
 		return null
+	if numbers[0] >= 2 and not dict.get(KEY_MISSION) is String:
+		return null
+	var spec: MapSpec = null
+	if numbers[0] >= 3:
+		if not dict.get(KEY_MAP_SPEC) is Dictionary:
+			return null
+		if not (dict[KEY_MAP_SPEC] as Dictionary).is_empty():
+			spec = _spec_of(dict[KEY_MAP_SPEC] as Dictionary)
+			if spec == null:
+				return null
 	for key: String in [KEY_SCENARIO, KEY_MAP, KEY_LESSON]:
 		if not dict[key] is String:
 			return null
@@ -159,6 +199,8 @@ static func from_dict(data: Variant) -> MatchSetup:
 	setup.bonus_starting_credits = numbers[5]
 	setup.map_id = StringName(dict[KEY_MAP] as String)
 	setup.lesson_id = StringName(dict[KEY_LESSON] as String)
+	setup.mission_id = StringName(dict.get(KEY_MISSION, "") as String)
+	setup.map_spec = spec
 	for path: Variant in dict[KEY_OPPONENTS] as Array:
 		var def: Resource = _load_entry(path)
 		if def == null and not _is_empty(path):
@@ -174,6 +216,41 @@ static func from_dict(data: Variant) -> MatchSetup:
 			return null
 		setup.opponent_levels.append(level as AiDifficultyDef)
 	return setup
+
+
+## `spec` as the saved dictionary; empty for a fixed map.
+static func _spec_dict(spec: MapSpec) -> Dictionary:
+	if spec == null:
+		return {}
+	return {
+		SPEC_VERSION: spec.version,
+		SPEC_SEED: spec.map_seed,
+		SPEC_TYPE: String(spec.type),
+		SPEC_SIZE: spec.size,
+		SPEC_PLAYERS: spec.players,
+	}
+
+
+## The spec of a saved dictionary, or null when a field is missing, out of range or not a type
+## that has a preset (the ranges are `Replay`'s).
+static func _spec_of(raw: Dictionary) -> MapSpec:
+	for key: String in [SPEC_VERSION, SPEC_SEED, SPEC_TYPE, SPEC_SIZE, SPEC_PLAYERS]:
+		if not raw.has(key):
+			return null
+	var numbers: Array[int] = [
+		_int_in(raw[SPEC_VERSION], 1, LIMIT),
+		_int_in(raw[SPEC_SEED], 0, Replay.MAP_SEED_MAX),
+		_int_in(raw[SPEC_SIZE], Replay.MAP_SIZE_MIN, Replay.MAP_SIZE_MAX),
+		_int_in(raw[SPEC_PLAYERS], 1, Replay.MAP_PLAYERS_MAX),
+	]
+	if numbers.has(-1) or not raw[SPEC_TYPE] is String:
+		return null
+	var type: StringName = StringName(raw[SPEC_TYPE] as String)
+	if GeneratedMatch.preset_of(type) == null:
+		return null
+	var spec: MapSpec = MapSpec.make(numbers[0], numbers[1], type, numbers[2])
+	spec.players = numbers[3]
+	return spec
 
 
 ## The players of a scenario: `player_count`, or its highest spawn owner when that is 0.

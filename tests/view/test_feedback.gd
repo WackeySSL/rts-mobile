@@ -27,10 +27,6 @@ const PROFILES: Array[StringName] = [
 const GROUND: Vector2 = Vector2(-160, 400)
 const CAMERA_START: Vector2 = Vector2(-288, 544)  ## The centre of tile (12, 21).
 const RED_TANK: Vector2 = Vector2(768, 720)  ## Tank 31, on tile (34, 10).
-const RING_TEXTURE: String = "res://assets/art/svg/ui/selection_ellipse.svg"
-## The ellipse's horizontal centre-line semi-axis in px, typed again from STYLE.md (not read from
-## UnitLayer, so that a wrong UnitLayer.RING_TEX_RX_PX fails; tests/art pins the texture to it).
-const RING_CENTRE_PX: float = 72.0
 const DARK: Color = Color("1C2127")
 const AMBER: Color = Color("F5A524")
 const RED: Color = Color("E5484D")
@@ -91,19 +87,16 @@ func after_test() -> void:
 	CommandQueue.clear()
 
 
-func test_rings_show_for_exactly_the_selected_ids_and_are_31_5_31_5_and_37_3_px() -> void:
+func test_marks_show_for_exactly_the_selected_ids_and_keep_their_strokes_in_dp() -> void:
 	assert_bool(_controller.selection_changed.is_connected(_layer.set_selected)).is_true()
 	UiScale.set_override(UiProfiles.by_name(&"desktop"))  # 1 dp is 1 px.
 	_controller.selection.set_ids(PackedInt32Array([3, 7]))  # No frame has run.
 	assert_array(_ringed_ids()).is_equal([3, 7])
-	var first_ring: Sprite2D = _layer.rig(2).get_node("Ring")  # Sized in the frame of the tap.
-	var want: float = _ring_want(2, 1.0)  # The hull's footprint plus the margin (P651), not 24.89.
+	var first_ring: UnitLayer.Ring = _layer.rig(2).get_node("Ring")  # Sized in the frame of the tap.
+	var want: float = _ring_want(2, 1.0)  # The hull's footprint plus the margin (P651, UF2).
 	assert_float(first_ring.radius).is_equal_approx(want, 0.001)
 	assert_float(first_ring.unit).is_equal_approx(1.0, 0.0001)
-	assert_str(first_ring.texture.resource_path).is_equal(RING_TEXTURE)
-	assert_float(UnitLayer.RING_TEX_RX_PX).is_equal(RING_CENTRE_PX)
-	assert_float(first_ring.scale.x * RING_CENTRE_PX).is_equal_approx(want, 0.001)
-	assert_float(first_ring.scale.y).is_equal(first_ring.scale.x)  # One scale: the texture is 2:1
+	assert_vector(first_ring.ticks[0].position).is_equal_approx(Vector2(want, 0.0), TOL)
 	var rig_children: Array = _layer.rig(2).get_children()
 	var names: Array = rig_children.map(func(n: Node) -> StringName: return n.name)
 	assert_array(names).is_equal([&"Shadow", &"Ring", &"Hull", &"Turret"])  # Under the sprites.
@@ -111,23 +104,25 @@ func test_rings_show_for_exactly_the_selected_ids_and_are_31_5_31_5_and_37_3_px(
 	assert_array(_ringed_ids()).is_equal([7, 40])
 	_layer.set_selected(PackedInt32Array([999, 1]))  # An unknown id is skipped.
 	assert_array(_ringed_ids()).is_equal([1])
-	await _use(&"android_6in")  # 1 dp is 1.75 px: 18 dp is 31.5 px, the ellipse 24.89 world px.
+	await _use(&"android_6in")  # 1 dp is 1.75 px.
 	_layer.set_selected(PackedInt32Array([1]))
-	var ring: Sprite2D = _layer.rig(0).get_node("Ring")
+	var ring: UnitLayer.Ring = _layer.rig(0).get_node("Ring")
+	var tick: Sprite2D = ring.ticks[0]
+	var dressed: Vector2 = Vector2.ZERO
 	for z: Array in [[0.75], [1.0], [1.5]]:
 		_camera.zoom = Vector2(z[0], z[0])
 		_layer._process(0.0)
 		assert_float(ring.radius).is_equal_approx(_ring_want(0, 1.75 / z[0]), 0.001)
-		# The stroke is baked into the texture and scales with the ring (STYLE.md, P34): white R/6
-		# with R/18 of dark on each side, which is 3 dp + 1 dp + 1 dp at the 18 dp minimum radius.
-		# So the checks are the dp (unit) and the scale that sizes the texture to the radius.
+		# The diamond grows with the zoom; the tick's stroke is dp on the screen: its scale times
+		# the zoom is the same at every zoom.
 		assert_float(ring.unit * z[0]).is_equal_approx(1.75, 0.0001)
-		assert_float(ring.scale.x * RING_CENTRE_PX).is_equal_approx(ring.radius, 0.001)
-		assert_float(ring.scale.y).is_equal(ring.scale.x)
-	await _use(&"desktop")  # A resize under a ring: 1 dp is now 1 px, and the ellipse is larger.
+		if dressed == Vector2.ZERO:
+			dressed = tick.scale * z[0]
+		assert_vector(tick.scale * z[0]).is_equal_approx(dressed, Vector2.ONE * 0.0001)
+	await _use(&"desktop")  # A resize under a mark: 1 dp is now 1 px.
 	assert_float(ring.unit * 1.5).is_equal_approx(1.0, 0.0001)
 	assert_float(ring.radius).is_equal_approx(_ring_want(0, 1.0 / 1.5), 0.001)
-	assert_float(ring.scale.x * RING_CENTRE_PX).is_equal_approx(ring.radius, 0.001)
+	assert_vector(tick.scale * 1.5 * 1.75).is_equal_approx(dressed, Vector2.ONE * 0.0001)
 	_assert_no_allocation(func() -> void: _layer._process(0.016))
 	_controller.selection.clear()
 	assert_array(_ringed_ids()).is_empty()
@@ -143,7 +138,7 @@ func test_the_markers_draw_at_z_70_above_every_layer_of_the_world() -> void:
 	_layer.set_selected(PackedInt32Array([3]))
 	var highest: int = 0
 	for rig: Node2D in _layer.world_sort.get_children():
-		for layer: Sprite2D in rig.get_children():
+		for layer: Node2D in rig.get_children():
 			var z: int = (
 				layer.z_index if not layer.z_as_relative else layer.z_index + WorldSort.Z_SORT
 			)
@@ -372,4 +367,4 @@ func _ring_want(row: int, unit: float) -> float:
 	var snap: MatchSnapshot = _layer.runner.snapshot
 	var type: int = snap.type_index[row]
 	var sheet: IsoSheetDef = _layer.world_sort.sheet(snap.type_ids[type])
-	return RingSize.semi_px(snap.type_selection_radius[type], sheet, unit)
+	return RingSize.semi_px(sheet, unit)

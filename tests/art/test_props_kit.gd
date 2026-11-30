@@ -9,7 +9,8 @@ const MANIFEST: String = "res://assets/art/prerender/manifest.tres"
 const SHADE: int = 140
 const OPAQUE: float = 0.95  ## A prop's own texels; its baked shadow is about 0.35.
 const BAND_ROWS_MAX: int = 768  ## ADR 0055 section 9 as raised by P689b.
-const BAND_ROWS_TALLEST_FIRST: int = 628  ## Measured: the relief 472 plus the ten props (156).
+## Measured on the band's skyline (B9): the relief 440 and the ten props; shelves took 628.
+const BAND_ROWS_TALLEST_FIRST: int = 580
 const BAND_ROWS_KIT_ORDER: int = 724  ## The kit's own order (P688 alone: 560).
 ## 145 ground pieces (P656g added 36 shores and 36 rock edges by neighbour): 5 rows of 31 cells of
 ## 132 x 68; plus the 20 bridge pieces: 165 cells, 6 rows.
