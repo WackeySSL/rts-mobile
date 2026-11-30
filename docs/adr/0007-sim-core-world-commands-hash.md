@@ -141,6 +141,12 @@ Facts checked headless on Godot 4.7.2 (scratch project, 2026-10-11, Xeon cloud V
     unit entering a new tile or seeing its field complete, result stored in `nav_next`, ADR 0008
     §2). Any other case is named in the PR and reviewed.
 
+Note (2026-11-30, P851, ADR 0063 §12; the text above stays as accepted): the new stored quantity
+`deploy_cell` (an HQ vehicle's target footprint: 0 = none, else the origin cell + 1, so 0 to
+cols x rows, int32) is a hashed row column and takes the next free `STATE_FORMAT` at merge (11
+unless another row lands first), with exception 10's re-pins and exception 34 for the rest.
+Row P852.
+
 ### 2. World v1 layout (struct of arrays)
 `World` stays one `RefCounted` with typed arrays, extended from v0 without renaming v0 fields.
 It has these sections:
@@ -451,6 +457,13 @@ and the notes above stay as accepted): ADR 0023 §10 fixes reserved slot 15 as `
 factory `Command.superweapon(player_id, building_id, target_x, target_y)`; ADR 0017 §4's common
 rules apply. 16-19 and 21-29 stay reserved. Plan row P109 adds the type (dropped and counted until
 P110 adds its validation).
+
+Note (2026-11-30, P851, ADR 0063 §2; ADR 0063 accepted 2026-11-30; the text and the notes above
+stay as accepted): reserved slot 21 is `DEPLOY`: `unit_ids` one own HQ vehicle, `target_x`,
+`target_y` a point (milli) in the footprint's top-left tile, `target_id` 0, payload empty; factory
+`Command.deploy(player_id, unit_id, target_x, target_y)`; ADR 0017 §4's common rules apply. 19
+stays `PATROL`'s (ADR 0037 §2) and 22-29 stay reserved. The generic encoding keeps `Replay.FORMAT`
+4. P852 declares the type (dropped and counted until P854 adds its branch).
 
 ### 6. Node-side services (`game/core`, ADR 0002 §1)
 - **`CommandQueue` API v1 = v0, unchanged:** `submit`, `drain_into`, `clear`, `pending`. Input,

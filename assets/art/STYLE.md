@@ -3556,6 +3556,21 @@ Greyscale (32 px, Rec. 601, mean over the diamond; standard in brackets): water 
 and 82.5), sand 185.0 and 185.0 (185.1 and 184.9), grass 126.5 and 126.5 (125.8 and 125.7). Scrub, rock and
 ore are the standard tiles. Light is the one light of "Light": top lit, shadow to the south-east.
 
+**Heron's pre-rendered kit** (P656c2a, ADR 0053 section 7; replaces the SVG diamonds above in the game):
+`assets/art/terrain/looks/heron/kit.tres` is the standard kit with Heron's own grass, sand and water
+pieces (4 bases each, two grass bases with stones; sand blends; shores; foam), grass and sand roads,
+and rock and scrub bases, baked from `models/terrain/looks/heron/`: the standard models' geometry, their
+ground materials re-tinted per channel from the standard ground colour to the look's (grass 0.666,
+0.644, 0.477 to 0.56, 0.65, 0.435; sand 0.821, 0.741, 0.572 to 0.78, 0.745, 0.635; water to a deeper
+0.165, 0.33, 0.475 with two lighter current lines a piece along +gx at gy -0.24 and +0.2, so they run
+unbroken down the river); banks, stones and the road surface keep the standard materials. **Rock and
+scrub read as blocked ground** (Michael, 2026-11-29, an exception to the flat-sheet rule for these two
+blocking terrains): each rock base carries 3 to 5 low pale boulders, each scrub base 5 to 7 low dark
+shrubs with a lit top, all flat ground pieces within the 3-texel bleed. Mean over the diamond, base 0
+(standard in brackets): grass #7E9867, Y 139.0 (#969770, 146.3); sand #BDB69F, 181.4 (#C7B58F, 182.1).
+Ore, walls, relief and props are the standard art. P656g's shores by neighbour and rock edges come in
+Heron's tones (`heron_water_shore_*`, `heron_rock_edge_*`). Ground page with the look: 340 rows of 512.
+
 **Curlew Crags** (`crags`, `data/maps/curlew_crags.tres`): a rocky highland of plateaus, a central ridge
 with three narrow passes and fields on raised ground. Silhouette in one line: banded cliff rock in flat
 strata, pass floors of baked cracked plates, and thin upland turf with grey stones and thorn heath. It
@@ -4145,7 +4160,8 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-29 | v1.72 (P656f2, lane s5, ADR 0053, no rule change): roads wider to scale (Michael): asphalt 0.70 tile on a 0.84 tile shoulder (was 0.36 and 0.46), the standard road pieces re-baked |
 | 2026-11-29 | v1.73 (P656g, lane s5, ADR 0053, no rule change): edges by neighbour: shores in the tone of the land they meet, rock patches with ragged sides and rounded corners (72 standard pieces) |
 | 2026-11-30 | v1.74 (P819, art-director, ADR 0061 section 7, Michael's variant B): the Fuel Runner's glass tank holds milky mint-white brine (new Facet material `brine` #BFF2DA), with a dark graphite sight band along the top of each tank section and thin ceramic salt-crust rings at the middle seam; silhouette unchanged. |
-| 2026-11-29 | v1.75 (P688c, art-director, ADR 0055 R1 and R5, no rule change; nothing draws it yet): the corner ramps (`rock/ramp_corner`, climbs n, e, w, 12 pieces on a rounded cone, `BakeShapes.cone`), and the plain and cheek ramp pieces re-baked without the wheel track so a wide ramp shows no parallel tracks |
-| 2026-11-29 | v1.76 (P688c round 2, art-director, ADR 0055 R5, Michael's look check, no rule change): the ramp track darker (x 0.66) so it stands apart from both levels, the cheeks and the top lip in the slope's earth colour instead of grey rock and pale sand, the corners n, e and w (12 corner pieces) |
-| 2026-11-29 | v1.77 (P688c trim, art-director, ADR 0055 R5, no look change): every straight ramp and corner piece is trimmed from the top to one empty row over its art (per-key heights 66 to 130, origin (64, height - 32)), and the relief band stays under main's lit-only cap of 640 (P742): with the 34 ramp pieces and the props it is 402 rows. The back corner `s` is not shipped (P688d owns it) |
-| 2026-11-30 | v1.78 (P688c slope light, art-director, Michael 2026-11-30 "with the slope light back"): `track_g0..g64` x (1.15 + 0.75 i / 64) on the round-2 colours, `track_lip` pale again, no rut stripes; straights and corners checked to the same hue and height tone; relief band rows unchanged (pixels only) |
+| 2026-11-30 | v1.75 (P656c2a, lane s5, ADR 0053 section 7, no rule change): Heron Fords' pre-rendered look kit: 128 ground pieces (grass, sand, water and its roads re-tinted from the standard models; rock with boulders, scrub with shrubs, water with current lines; P656g's shores and rock edges in Heron's tones; Michael's 2026-11-29 notes, round 3 approved); the roads of P656f show on Heron Fords |
+| 2026-11-29 | v1.76 (P688c, art-director, ADR 0055 R1 and R5, no rule change; nothing draws it yet): the corner ramps (`rock/ramp_corner`, climbs n, e, w, 12 pieces on a rounded cone, `BakeShapes.cone`), and the plain and cheek ramp pieces re-baked without the wheel track so a wide ramp shows no parallel tracks |
+| 2026-11-29 | v1.77 (P688c round 2, art-director, ADR 0055 R5, Michael's look check, no rule change): the ramp track darker (x 0.66) so it stands apart from both levels, the cheeks and the top lip in the slope's earth colour instead of grey rock and pale sand, the corners n, e and w (12 corner pieces) |
+| 2026-11-29 | v1.78 (P688c trim, art-director, ADR 0055 R5, no look change): every straight ramp and corner piece is trimmed from the top to one empty row over its art (per-key heights 66 to 130, origin (64, height - 32)), and the relief band stays under main's lit-only cap of 640 (P742): with the 34 ramp pieces and the props it is 402 rows. The back corner `s` is not shipped (P688d owns it) |
+| 2026-11-30 | v1.79 (P688c slope light, art-director, Michael 2026-11-30 "with the slope light back"): `track_g0..g64` x (1.15 + 0.75 i / 64) on the round-2 colours, `track_lip` pale again, no rut stripes; straights and corners checked to the same hue and height tone; relief band rows unchanged (pixels only) |
