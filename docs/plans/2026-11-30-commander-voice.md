@@ -16,8 +16,9 @@ says "no commander voices"), ADR 0043 §5/§7 (Settings, Licences) and ADR 0042 
 1. Every event beep of the battle screen is replaced by a short spoken line from the local
    player's side: production started, a structure ready to place, placed, units ready, can't
    afford, low power, under attack, a building lost, research done, strike ready.
-2. One commander voice per side (Ironward `fossil`, Facet `renew`), made only with ElevenLabs Voice
-   Design, never a Voice Library voice, a clone or a sound-alike of any game's announcer.
+2. The commander speaks in each side's existing ElevenLabs voice (Ironward `fossil`, Facet
+   `renew`; Michael, 2026-11-30), with the unit lines' model and settings: no new voice. Every line
+   is English.
 3. Never chatty: one line at a time, a priority queue, cooldowns, merged bursts, stale lines
    dropped, and a clear rule against the unit lines and the music.
 4. Settings: "Commander voice" ON/OFF and a Commander volume slider.
@@ -47,7 +48,7 @@ Every sound that `game/` and `data/` can play, read on `main` at 9c5190e3. "Goes
 | 9 | `UiSounds.gd:260-262` (← `AttackCues.cue_changed`, `AttackCues.gd:20`, emitted :84 and :179) | own unit or building hit out of view; an enemy blackout on own buildings | `sfx/radio/alert_1.wav`, five radio pulses (:33) | **voice** (E7) |
 | 10 | `UiSounds.gd:27`, :271-273 (`alert_played`) → `UnitVoices.gd:158-166` | items 7-9 stop a unit line | - | **goes** with items 7-9; `CommanderVoice.line_started` takes its role (CV5b) |
 | 11 | `game/view/audio/BattleSounds.gd:219-220` (`_read_spawn`, own SPAWNED unit) | own unit finished (also the refinery's free harvester and aircraft at a pad) | `sfx/unit/ready_1.wav`, two rising radio blips (cue `unit_ready`, `data/audio_cues.tres:267-275`) | **voice** (E4); the cue and file go |
-| 12 | `BattleSounds.gd:217-218` (own SPAWNED building) | own building placed | `sfx/building/placed_1.wav`, thud and metal clank (cue `building_placed`, `audio_cues.tres:277-284`) | **stays**: a world sound at the building, not a beep; E3 adds a line (Q4) |
+| 12 | `BattleSounds.gd:217-218` (own SPAWNED building) | own building placed | `sfx/building/placed_1.wav`, thud and metal clank (cue `building_placed`, `audio_cues.tres:277-284`) | **stays**: a world sound at the building, not a beep; E3 adds a line (Q3) |
 | 13 | `BattleSounds.gd:166-185`, 224-256, 273-282 | shots, impacts, deaths, mine blast, repair weld, unload, sale, boarding, strike launch/landing, blackout, sweep hum | `sfx/shot/*`, `impact/*`, `death/*`, `mine/*`, `building/repair_1`, `sold_1`, `unit/unload_1`, `board_1`, `strike/*` (`audio_cues.tres:41-293`) | **stays**: world sound effects heard where seen (ADR 0041 §4), not beeps |
 | 14 | `BattleSounds.gd:356-381` → `PlaceholderTone.gd` | a cue with no file | a synthesised tone | **stays** as code, never heard: all 21 cues in `audio_cues.tres` name a file; CV9 widens `test_game_cues.gd`'s "no placeholder tone" check to every cue |
 | 15 | `UnitVoices.gd:124-155` | select and order lines | `voice/<faction>/*.wav` | **stays** (ADR 0057) |
@@ -115,18 +116,21 @@ mission objectives (ADR 0056 §15: text only, needs a new decision). **Dropped:*
 
 ## 4. Voices, settings, provenance
 - **Factions** (`data/factions/fossil.tres`, `renew.tres`): `fossil` "Ironward", `renew` "Facet".
-- **One commander voice per side, ElevenLabs Voice Design only** (category `generated`, checked live
-  by `gen-voices.sh` as today), new voices distinct from the unit radio voices
-  (`TN9sF9Eeyzd6JEvwAD96`, `k6bUhLEaACRiFy6EuCys`), so the commander is a different person (Q3).
-  Michael picks one of the Voice Design previews per side by ear. Proposed descriptions (no game,
-  studio, actor, brand, accent or "style of"; a human, never a computer):
-  - Ironward: "A mature, deep, composed adult voice with a dry, steady delivery, giving short status
-    reports to a superior over a field radio; human and grounded, not robotic or synthetic."
-  - Facet: "A cool, measured, precise adult voice with crisp diction, giving short status reports to
-    a superior from an operations room; human and calm, not robotic or synthetic."
-- **Never:** a Voice Library voice, an instant or professional clone, a description or edit that
-  asks for a computer, AI, system or announcer voice, or a vocoder or robot effect (it keeps away
-  from the best-known RTS announcer archetype). ADR 0057 §3 applies in full.
+- **The commander speaks in the side's existing voice (Michael, 2026-11-30).** No new voice is
+  made and no new `voice_id` enters the repository. Every commander line is English.
+  - Ironward (`fossil`): `TN9sF9Eeyzd6JEvwAD96` "Treadline Ironward radio" (Voice Design, category
+    `generated`).
+  - Facet (`renew`): `k6bUhLEaACRiFy6EuCys` "Treadline Facet radio" (Voice Design, category
+    `generated`).
+  - Model, settings and format exactly as `tools/voicegen/lines/*.json` today:
+    `eleven_multilingual_v2`, `pcm_22050`, stability 0.5, similarity 0.75, style 0, speaker boost
+    on. `gen-voices.sh`'s live category check (`generated` only) stays as it is.
+  - A delivery that needs more room than the unit acknowledgements changes only that line's own
+    `edits` (for example `max_seconds` 2.2 against the file's 1.5); the voice and its settings never
+    change. Commander lines live in the same per-faction line file, `lines/<faction>.json`, as
+    lines of kind `commander`.
+- **Never:** a new voice, a Voice Library voice, an instant or professional clone, or a vocoder or
+  robot edit. ADR 0057 §3 applies in full.
 - **Settings** (`game/ui/menu/SettingsScreen.gd`, `MenuPrefs.gd`; ADR 0042 `settings` section):
   - a sixth bus `Commander` (sent to Master) in `default_bus_layout.tres`;
   - a slider "COMMANDER" after VOICES (`SettingsScreen.gd:84-87`), save key `commander_step`
@@ -143,12 +147,12 @@ mission objectives (ADR 0056 §15: text only, needs a new decision). **Dropped:*
   "Voices" / "Unit and commander voices are AI-generated with ElevenLabs."
 - **Budget:** about 25 lines per side at about 1.3 s mono 22.05 kHz 16-bit is about 2.9 MB; all
   audio is about 16.1 MiB of the 20 MiB budget (`tests/project/test_audio_assets.gd`, M3), so
-  about 19 MiB after, minus the deleted beeps. A row that would pass 20 MiB stops and asks (Q5);
+  about 19 MiB after, minus the deleted beeps. A row that would pass 20 MiB stops and asks (Q4);
   the budget is not raised silently.
 
 ## 5. Original wording and the screen
-Rules: plain English, at most 6 words and about 2.0 s per line; no unit, building, strike or faction
-name; "Commander" as a form of address is allowed (as "Yes, commander" is). Ironward: a base chief,
+Rules: English only, at most 6 words and about 2.0 s per line (a per-line `max_seconds` edit); no
+unit, building, strike or faction name; "Commander" as a form of address is allowed (as "Yes, commander" is). Ironward: a base chief,
 dry, industrial words (yard, crew, frame, iron). Facet: an operations controller, exact, clean
 words (grid, site, charge, field). Michael picks the shipped texts (CV7 gate); 2-3 candidates each:
 
@@ -169,7 +173,7 @@ words (grid, site, charge, field). Michael picks the shipped texts (CV7 gate); 2
 | `research_done` | "Engineers came through." / "New kit's on the books." / "The drawings paid off." | "Study finished." / "Findings applied." / "Results in, Commander." |
 | `strike_ready` | "The big one's primed." / "Strike's loaded. Your call." / "Charge is set, Commander." | "Strike charged." / "Full charge. Awaiting your mark." / "Charge peaked. Your call." |
 
-Shipped per side (if Q5 = two variants): 2 per event, 1 for `queued_research`, `structure_placed`,
+Shipped per side (if Q4 = two variants): 2 per event, 1 for `queued_research`, `structure_placed`,
 `units_attacked` and each merged bucket: about 25.
 
 **The screen** (amends ADR 0057 §4, see the draft): (a) the web search per exact phrase as today,
@@ -205,16 +209,16 @@ lines (ADR 0057 §7). Each row is one PR under about 400 production lines.
 | CV5a | TUX | CV3 | **Bus and player:** bus `Commander` in `default_bus_layout.tres`; `AudioService.commander_lines` (a second `LinePlayer` with a bus argument), `music_duck_db`, `set_commander_step`, `set_commander_enabled`, `BUS_COMMANDER`; `LinePlayer` ducks Music and Sfx by its arguments | `tests/view/audio/test_audio_service.gd` (+bus, step 0, OFF, mute reasons), `test_line_player_duck.gd` (new: hold and release of both offsets) | ~110 | - |
 | CV5b | TUX | CV4, CV5a | **Wiring:** `game/view/audio/CommanderVoice.gd` (Node: watch per tick, the signals of E1, E5, E6, E7, E10, the queue, plays through `commander_lines`, `line_started(priority)`); `main_view.gd` exports and wiring; `BuildSidebar.refused`; `AttackCues.on_building`; `UnitVoices` speech lock (no line while the commander speaks, cut on `line_started` ≥ 5); the old chirps still play while a side's set is empty | `tests/view/audio/test_commander_voice.gd` (new, fake service and clock, fake signals: local only, one at a time, unit line dropped and cut, ducks set, muted drops, start quiet, empty set plays nothing and the chirps stay); `test_unit_voices.gd` (+lock) | ~320 | - |
 | CV6 | TUX | CV5a | **Settings:** COMMANDER slider, COMMANDER VOICE toggle, `MenuPrefs` keys `commander_step`, `commander_voice`, applied at boot; HOW_TO_PLAY `menus-settings` text (id unchanged) | `tests/ui/menu/test_settings_screen.gd` (+rows at `ScreenSizes.ALL`, both orientations, label fit, saved and restored), MenuPrefs round trip | ~100 | lead |
-| CV7 | lead (+ art-director screen) | CV2 | **Tool and screen:** `VoiceLines.gd` kind `commander` with `event` (and `count_min` for buckets), checked against the settings' ids; `tools/voicegen/screen/denylist.json`; `test_line_screen.gd`; `lines/fossil_commander.json`, `lines/renew_commander.json` with the chosen texts, `screen` and `approved` fields, no audio yet | `tests/tools/voicegen/test_voicegen.gd` (+kind/event), `test_line_screen.gd` (new: each rule refuses its fixture, every shipped line passes) | ~120 | **Michael approves the texts** |
-| CV8a | lead | CV5b, CV7; key and plan (ADR 0057 §2, §8) | **Ironward lines:** Voice Design previews, Michael picks the voice; `gen-voices.sh`, `process-voices.sh`; WAVs, raw, manifest, a CREDITS row each; `commander_fossil.tres` filled; `LicenceCatalog.gd` note; HOW_TO_PLAY `the-screen-in-battle-commander-voice` (new) | `test_voicegen_guards.gd`, `test_audio_assets.gd` (budget), `test_licences_credits.gd`, `test_line_screen.gd` | ~15 + assets | **Michael hears every line** on the phone preview (queue, place, train, low power, attack, loss, research, strike) before merge |
-| CV8b | lead | CV8a's voice step done | **Facet lines** (as CV8a) | as CV8a | ~5 + assets | **Michael hears every line** |
+| CV7 | lead (+ art-director screen) | CV2 | **Tool and screen:** `VoiceLines.gd` kind `commander` with `event` (and `count_min` for buckets), checked against the settings' ids; `tools/voicegen/screen/denylist.json`; `test_line_screen.gd`; the chosen texts as `commander` lines in `lines/fossil.json` and `lines/renew.json` (same voice and settings; per-line `edits` only), `screen` and `approved` fields, no audio yet | `tests/tools/voicegen/test_voicegen.gd` (+kind/event), `test_line_screen.gd` (new: each rule refuses its fixture, every shipped line passes) | ~120 | **Michael approves the texts** |
+| CV8a | lead | CV5b, CV7; key and plan (ADR 0057 §2, §8) | **Ironward lines:** the existing Ironward voice (no new voice); `gen-voices.sh`, `process-voices.sh`; WAVs, raw, manifest, a CREDITS row each; `commander_fossil.tres` filled; `LicenceCatalog.gd` note; HOW_TO_PLAY `the-screen-in-battle-commander-voice` (new) | `test_voicegen_guards.gd`, `test_audio_assets.gd` (budget), `test_licences_credits.gd`, `test_line_screen.gd` | ~15 + assets | **Michael hears every line** on the phone preview (queue, place, train, low power, attack, loss, research, strike) before merge |
+| CV8b | lead | CV8a's generation step done | **Facet lines** (as CV8a) | as CV8a | ~5 + assets | **Michael hears every line** |
 | CV9 | TUX | CV8a, CV8b, CV6 | **The beeps go:** `UiSounds` loses items 5, 7, 8, 9, 10 (the order, ready, low-power and alert chirps and `alert_played`); a command not answered by a line keeps the button's own tick; `order_commands` gains 4, 5, 6, 7, 8, 9, 21; `BattleSounds` loses cue `unit_ready`; `audio_ui_sounds.tres`, `audio_cues.tres` fields; delete `sfx/radio/order_1-3.wav`, `alert_1.wav`, `low_power_1.wav`, `sfx/building/complete_1.wav`, `sfx/unit/ready_1.wav`, their CREDITS rows and sfxgen params; GDD Audio sentence | `test_ui_sounds.gd`, `test_game_cues.gd` (no chirp for any Command type; no placeholder tone for any cue), `test_audio_assets.gd` (no unused file, no orphan row) | ~200 (mostly removals) | lead; Michael hears a match |
 | CV10 | qa-engineer | CV5b | **Proof:** a headless scripted match on a sandbox scenario through `MatchRunner` with a fake service: queue, ready, place, units, low power, a building lost and research each offer their event once, an AI's do not, a restore is silent | `tests/view/audio/test_commander_match.gd` (new) | tests only | - |
 
 **Order and lanes:**
 - Lane A (TUX): CV3 → CV5a → CV5b → CV9; CV6 after CV5a.
 - Lane B (TUX or a second TUX lane): CV4 beside CV3, both from CV2.
-- Lane C (lead): CV7 from CV2; CV8a after CV5b and CV7; CV8b after CV8a's voice step.
+- Lane C (lead): CV7 from CV2; CV8a after CV5b and CV7; CV8b after CV8a's generation step.
 - CV10 after CV5b, beside CV8a.
 - Interactions (combined tree verified once before the second merge): CV5b with any `BuildSidebar`,
   `AttackCues` or `main_view` row in flight (P861/P862 touch the HUD); CV6 with menu rows.
@@ -236,7 +240,7 @@ purchase.
 - The queue rules, the watch on fake snapshots, the wiring on fake signals and a fake service, the
   settings rows and saves, the screen over every line file, the asset and CREDITS scans, the budget,
   and a scripted match (CV10); `test_sim_purity` stays green (nothing in `game/sim`).
-- Not provable headless: how the lines sound, the voice choice, the screen against other games, the
+- Not provable headless: how the lines sound, the deliveries, the screen against other games, the
   live API. Those are Michael's listening checks (CV7 texts, CV8a/b lines, CV9 match).
 
 ## Risks
@@ -244,7 +248,7 @@ purchase.
   them in data only.
 - **Missions:** scripted spawns for the player (ADR 0056) speak `unit_ready` lines; a mission that
   wants silence needs a later flag.
-- **Budget:** about 1 MiB left after the lines; Q5.
+- **Budget:** about 1 MiB left after the lines; Q4.
 - **Similarity:** a delivery can still remind players of an announcer: the human-officer rule, the
   screen and Michael's ear.
 - **Key or plan missing:** CV8a/b stop and say so; CV3-CV7 are not blocked.
@@ -255,11 +259,9 @@ purchase.
    files are deleted), or the old beeps back?
 2. The menu clicks (tap, back, confirm, refuse) and the repair ratchet stay (recommended: they are
    button feedback, not event beeps), or go too?
-3. A new voice for each side's commander, distinct from its units (recommended), or the units'
-   radio voice reads the reports too?
-4. "Placed" line: keep (the thud plus a short line; recommended as lowest priority), or drop (you
+3. "Placed" line: keep (the thud plus a short line; recommended as lowest priority), or drop (you
    just placed it yourself)?
-5. Two variants per event (about 25 lines per side, about 19 of the 20 MiB audio budget;
+4. Two variants per event (about 25 lines per side, about 19 of the 20 MiB audio budget;
    recommended), or one (about 13 per side)?
 
 ## Draft amendment to ADR 0057
@@ -283,14 +285,16 @@ spoken reports to the local player about the player's own match events, the ten 
 the tutorial, menus, narration and sound effects. A new event needs a plan row; a new kind of
 speech needs a new decision.
 
-**A2. Voices (§3).** One commander voice per faction, made with **Voice Design** in AppCode ApS's
-account (category `generated`), separate from the unit voices; premade voices are not used for the
-commander. §3's bans apply in full. In addition, no description and no edit asks for a computer,
-AI, system or announcer voice or a vocoder or robot effect: the commander is a human officer.
-Michael picks each voice from the previews by ear. Per faction: at most two unit voices and one
-commander voice.
+**A2. Voices (§3).** The commander speaks in its faction's **existing unit voice**, Michael's
+decision of 2026-11-30: Ironward `TN9sF9Eeyzd6JEvwAD96`, Facet `k6bUhLEaACRiFy6EuCys`, both Voice
+Design (category `generated`). No new voice is made and no new `voice_id` is added; the model
+(`eleven_multilingual_v2`), the output format (`pcm_22050`) and the settings (stability 0.5,
+similarity 0.75, style 0, speaker boost on) are those of the unit lines, and `gen-voices.sh`'s live
+category check stays. A commander line that needs a different delivery changes only its own
+per-line `edits` (for example a longer `max_seconds`), never the voice or its settings. Every
+commander line is in English. §3's bans apply in full.
 
-**A3. Lines (§4).** Commander lines are up to about six words and 2.0 s, about 25 per faction, in
+**A3. Lines (§4).** Commander lines are English, up to about six words and 2.0 s, about 25 per faction, in
 the side's character (Ironward a dry base chief, Facet an exact operations controller). §4's screen
 applies, plus a **deny-list test** over every line file: banned whole lines, words and word pairs,
 held in `tools/voicegen/screen/denylist.json`. The deny-list holds short generic fragments only,
@@ -307,8 +311,8 @@ a row that would pass it stops and asks Michael.
 **A5. Transparency (§6).** The Licences note reads "Unit and commander voices are AI-generated with
 ElevenLabs." from the first build that holds a commander line.
 
-**A6. Tool (§7).** `tools/voicegen/` gains the line kind `commander` with an `event` field; one
-line file per faction and kind. Everything else in §7 stands: no key in the repository, never in
+**A6. Tool (§7).** `tools/voicegen/` gains the line kind `commander` with an `event` field, in the
+existing line file of each faction (`lines/<faction>.json`), with per-line `edits` where needed. Everything else in §7 stands: no key in the repository, never in
 CI, raw responses and manifest committed, Michael hears every line before merge.
 
 **A7. In the game (§9).** View and audio only (`game/view/audio/`, `game/ui/`); no Command, sim
