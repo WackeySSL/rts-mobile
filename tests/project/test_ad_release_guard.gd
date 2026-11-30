@@ -8,7 +8,8 @@ extends GdUnitTestSuite
 ## the check this suite fails.
 
 const CHECK: String = "res://scripts/ci/check-ad-release.sh"
-const CHECK_LINE: String = "^\\s*run:\\s*bash scripts/ci/check-ad-release\\.sh --channel release\\s*$"
+const CHECK_SCRIPT: String = "bash scripts/ci/check-ad-release\\.sh --channel release"
+const CHECK_LINE: String = "^\\s*run:\\s*" + CHECK_SCRIPT + "\\s*$"
 const OFFLINE: String = "res://scripts/ci/test-check-ad-release.sh"
 const OFFLINE_STEP: String = "      - name: Offline test of the ad release guard"
 const OFFLINE_RUN: String = "        run: bash scripts/ci/test-check-ad-release.sh"
