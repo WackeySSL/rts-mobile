@@ -9,7 +9,8 @@ a burst as wide as the circle where a shell lands. The rule goes in first switch
 and kept only if the balance run shows that it works: fewer rifle squads, more artillery kills.
 Six short questions are at the end, each with a recommendation.
 
-Status: **proposed, 2026-11-30.** Written by the architect in row ECO1s1 on branch
+Status: **accepted, 2026-11-30** (Michael: "ja til splash-anbefalingerne", every recommendation
+below). Proposed the same day. Written by the architect in row ECO1s1 on branch
 `claude/eco1-answers` (base `main` at ad0a21bd). Plan: `docs/plans/2026-11-30-eco1-economy-roles.md`
 (rows ECO1s1-ECO1s3). Michael's yes to writing it: question 1 of that plan, answered "A" on
 2026-11-30 (plan lines 321-328).
@@ -382,21 +383,31 @@ neutral skip; the building skip; the layer test; the primary skip; the `max(1, .
   shells still land on lone targets.
 
 ## Questions for Michael
-Six questions; answering "ja til anbefalingerne" takes every recommendation.
+Six questions; answering "ja til anbefalingerne" takes every recommendation. **Answered
+2026-11-30: as recommended, all six.**
 
 1. **How much do units near the impact take?** A: **one share for all artillery, the same inside the
    whole circle, starting at half of the hit (rec.)**. B: less the farther from the centre. C: a
    share per artillery type. A is one number to tune and the burst shows exactly where it hurts.
+   - **Michael, 2026-11-30: as recommended.** One shared `splash_percent`, flat, starting at 50.
 2. **How big is the circle?** A: **set per artillery gun, measured to the middle of each unit,
    starting at one tile for both sides (rec.)**. B: one size for all. A lets Facet's Arcline later be
    more precise (smaller) than Ironward's Mortar Rig.
+   - **Michael, 2026-11-30: as recommended.** Per gun through `weapon_blast_milli`, starting at
+     1 000 for both.
 3. **Can splash hurt your own units?** A: **no, only enemy units; neutral units are safe too
    (rec.)**. B: yes, your own as well. A keeps your own clumps safe and the computer opponent simple.
+   - **Michael, 2026-11-30: as recommended.** No friendly fire; own and neutral units are safe.
 4. **Do buildings take splash?** A: **no; buildings take only the direct hit, which already does
    150 % (rec.)**. B: yes, by the building's middle. A keeps this round about squads.
+   - **Michael, 2026-11-30: as recommended.** No splash on buildings.
 5. **Who gets credit for a splash kill?** A: **in the game it is simply a loss for the side that
    lost the unit, as today (there is no kill count); in the balance report the kill goes to the
    artillery that fired (rec.)**. B: the report keeps "last shooter".
+   - **Michael, 2026-11-30: as recommended.** A loss for the owner in the game; the balance
+     counter credits the shell's owner and type.
 6. **What do you see?** A: **a burst as wide as the circle where the shell lands, with the art and
    sound we already have; it stays on with reduced effects (rec.)**. B: an outline ring as well.
    C: nothing new.
+   - **Michael, 2026-11-30: as recommended.** A burst as wide as the circle, on with reduced
+     effects.
