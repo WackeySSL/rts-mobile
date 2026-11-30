@@ -10,6 +10,7 @@ const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
+const AtlasCache: GDScript = preload("res://tests/ui/support/atlas_cache.gd")
 const SPAWNS: Array[Array] = [
 	[1, "fossil_shot_truck", 14, 14],
 	[1, "light_tank", 15, 14],
@@ -28,10 +29,12 @@ var _runner: MatchRunner
 
 func before() -> void:
 	_window_size_before = get_window().size
+	AtlasCache.begin()
 
 
 func after() -> void:
 	get_window().size = _window_size_before
+	AtlasCache.end(self, 1)
 
 
 func before_test() -> void:

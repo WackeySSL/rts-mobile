@@ -25,7 +25,7 @@ It amends, by dated notes in P810 (the accepted texts stay):
   out (§2-§4).
 - ADR 0008 §4 (INTEGRATE tests only the destination tile): a leaving unit's steps inside its
   producer's footprint are not tested, and it takes no push (§3).
-- ADR 0017 §2 (placement rules): no footprint may cover a building's exit or dock tile (§6).
+- ADR 0017 §2 (placement rules): no footprint may cover a building's exit or dock tile (§5).
 - ADR 0013 §2 and the twin rule: the INTEGRATE and TARGETING kernels and their GDScript twins
   change in one PR each (§3, §5).
 - ADR 0012 §3 (the snapshot's COPIED columns): `exit_left` and `exit_dir` (§2).
@@ -284,6 +284,12 @@ should also be an animation that makes it more realistic."
   write); the unit finishes its steps.
 - **Low power or a blackout:** production already waits, and a unit already leaving finishes.
 - **Fog:** a leaving unit sees and is seen from its position, as any row.
+
+Note (2026-11-30, P851, ADR 0063 §4 and §6; the text above stays as accepted): "No new building
+may close it" covers a deploy footprint too. An HQ vehicle's set-up is refused (OCCUPIED) over any
+building's turned exit or dock tile, any owner, because the deploy form runs inside
+`Placement.reason`; `Placement.known_reason` tests the exit and dock tiles of the buildings the
+player knows. Rows P853 and P854.
 
 ### 6. What the view does
 - **The rig is drawn at the unit's real, interpolated position.** No slide and no offset; pick,

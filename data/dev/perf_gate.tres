@@ -28,7 +28,12 @@ median_tolerance_pct = 2.0
 refresh_tolerance_pct = 1.0
 ref_iterations = 1000
 ref_burst_ms = 400
-; Re-pinned for P701 (plan exceptions 10 and 29: STATE_FORMAT 10, ADR 0056 section 9): the section `mission` joined the hash (all
+; Re-pinned for P852 (plan exceptions 10 and 34: STATE_FORMAT 11, ADR 0063 section 12): the row column `deploy_cell` joined the hashed
+; layout after `exit_dir` (all 0) and the type tables `type_deploys_to`, `type_deploy_ticks` and `type_owned_max` joined the
+; definitions digest, so every hash moves while no row, rule or run changes (the 32 row sections before it are as they were:
+; tests/sim/test_relief_flat_maps.gd). Twin and kernel end on the same hashes.
+; Before: 08b1705249afa135 b4386a1a8249b84e c8f4fc0f4f38606e 61868a24fde2f5d4 450276fd4856ae84 c1a85ae84d723b79
+; (Re-pin history) Re-pinned for P701 (plan exceptions 10 and 29: STATE_FORMAT 10, ADR 0056 section 9): the section `mission` joined the hash (all
 ; its arrays empty but `mission_allowed`, all 1, in a World without a mission), so the header and the new section move and every
 ; hash with them, while no row, rule or run changes (every other section is as it was: tests/sim/mission/test_mission_no_drift.gd).
 ; Twin and kernel end on the same hashes.
@@ -59,8 +64,11 @@ ref_burst_ms = 400
 ; the ticks line because the golden-hash test wants the ticks and hex lines adjacent. Twin and kernel end on the same hashes.
 ; Before: 2baccf2e02ff4fe9 ef55b512f8edda8a 577336276303caec fb50cf870d8180eb 9028a733228b6091 7bcb20994df10b28
 golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-golden_hex = PackedStringArray("08b1705249afa135", "b4386a1a8249b84e", "c8f4fc0f4f38606e", "61868a24fde2f5d4", "450276fd4856ae84", "c1a85ae84d723b79")
-; Re-pinned for P701 (plan exceptions 10 and 29: STATE_FORMAT 10, ADR 0056 section 9), the same reason as the arena's above.
+golden_hex = PackedStringArray("eba8aef4c762b3ac", "770ee79fbd3be493", "cb9561806ed6905c", "18f420b671d0640a", "6fbe35d1c3396da8", "6f534562df640414")
+; Re-pinned for P852 (plan exceptions 10 and 34: STATE_FORMAT 11, ADR 0063 section 12), the same reason as the arena's above.
+; Twin and kernel end on the same hashes.
+; Before: b40a03a1f1c07b45 d1044c23b6542004 073566742876a2cf a20af3291772a1aa 621f26e0e43273ef f6d2f0607da83d7b
+; (Re-pin history) Re-pinned for P701 (plan exceptions 10 and 29: STATE_FORMAT 10, ADR 0056 section 9), the same reason as the arena's above.
 ; Twin and kernel end on the same hashes.
 ; Before: 49a775310b33b5d0 945301c9e929f706 80cd026fa8276f18 e9d1be6f9baa52fb 1c527cab0f3b2d71 079f91fa7ac494cc
 ; (Re-pin history) Re-pinned for P791 (plan exceptions 10 and 32: STATE_FORMAT 9, ADR 0060 section 2), the same reason as the arena's above.
@@ -83,9 +91,11 @@ golden_hex = PackedStringArray("08b1705249afa135", "b4386a1a8249b84e", "c8f4fc0f
 ; ticks and hex lines adjacent. Twin and kernel end on the same hashes.
 ; Before: feb5d0302777e816 360f08cb64612295 4fa7bcadcc63d38e ce6037ef45537892 26d040f75b5d0364 4f1b4973efe6377c
 bases_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-bases_golden_hex = PackedStringArray("b40a03a1f1c07b45", "d1044c23b6542004", "073566742876a2cf", "a20af3291772a1aa", "621f26e0e43273ef", "f6d2f0607da83d7b")
+bases_golden_hex = PackedStringArray("b2289ed4e36601c6", "3eada2687db30c8e", "39279154aa2756ef", "2ad60e03b88028e2", "24fd7ec56b4c0a20", "91f97aa09e90993a")
 ; The air arena (plan P253, ADR 0013 section 1): perf_air.tres on its frozen defs. Twin and kernel end on the same hashes.
-; Re-pinned for P701 (plan exceptions 10 and 29: STATE_FORMAT 10, ADR 0056 section 9), the same reason as the arena's above.
+; Re-pinned for P852 (plan exceptions 10 and 34: STATE_FORMAT 11, ADR 0063 section 12), the same reason as the arena's above.
+; Before: 10736aa6d3a435af ec353289cc56820a 7a4b1e8dcf929390 aba65c43f9cefd48 36a972f0ee274b83 0539fc1974e50817
+; (Re-pin history) Re-pinned for P701 (plan exceptions 10 and 29: STATE_FORMAT 10, ADR 0056 section 9), the same reason as the arena's above.
 ; Before: 00ee95e78f238609 e051b72c563f2ebd 2ceb97322b580bba b6994ba8742f5da2 0418807c0f20b734 9407ca520d9884ac
 ; (Re-pin history) Re-pinned for P791 (plan exceptions 10 and 32: STATE_FORMAT 9, ADR 0060 section 2), the same reason as the arena's above.
 ; Before: 9384a578699bf09b 6b4d812ff8536f20 8263bd15be20c4f3 36ce1afc6de691f9 545fb1f2a72d5cd9 80d3993aebf24516
@@ -94,4 +104,4 @@ bases_golden_hex = PackedStringArray("b40a03a1f1c07b45", "d1044c23b6542004", "07
 ; (Re-pin history) Re-pinned in the same PR (round 1: the air arena's own squads and Burst Stacks, 150 mobile rows, three order waves; round 2: Power Plants and Burst Stacks moved to the middle, so the Stacks fire).
 ; Before: 09307d3fd891ff2a bd53cd84f0cda28c 9d4d424f7168fb56 599077ae85e4ecba 9e78aaa8b812d5ed f4dffe12c08cb96e
 air_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-air_golden_hex = PackedStringArray("10736aa6d3a435af", "ec353289cc56820a", "7a4b1e8dcf929390", "aba65c43f9cefd48", "36a972f0ee274b83", "0539fc1974e50817")
+air_golden_hex = PackedStringArray("5e5d511dd9da92da", "7c795085524d61de", "d0bddb9c978a690b", "e8c88943bc1e27bc", "a44319a7ef6963a2", "ca6afb2c52c7c148")

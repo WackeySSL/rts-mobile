@@ -242,3 +242,37 @@ func _own_the_late_centre() -> void:
 	for id: int in [Reveals.SPACE_A, Reveals.SPACE_B, Reveals.ARRAY_1]:
 		_world.owner[_world.index_of(id)] = 2
 	_world.owner[_world.index_of(Reveals.SPACE_2)] = 1
+
+
+## ADR 0062 section 5: a satellite upgrade that lists the space centre gates it (this World's
+## data has none, so one is appended to the tables by hand; bit 0 is its research).
+func _gate_space_centres() -> void:
+	_world.upgrade_stat.append(UpgradeDef.Stat.SATELLITE)
+	_world.upgrade_type_first.append(_world.upgrade_types.size())
+	_world.upgrade_type_count.append(1)
+	_world.upgrade_types.append(Reveals.type_of(_world, "space"))
+
+
+func test_a_locked_space_centre_binds_no_button_until_the_satellite_is_researched() -> void:
+	_only_space_centres()
+	_gate_space_centres()
+	_ready_tick()
+	var command: Command = Reveals.fire(Reveals.SPACE_A)
+	command.tick = _world.tick
+	assert_bool(Strike.apply_superweapon(_world, command)).is_false()  # The sim drops it too.
+	_read()
+	assert_array([_aim.owned, _aim.building_id, _aim.reveal]).is_equal([false, 0, false])
+	assert_bool(_aim.begin()).is_false()
+	_world.upgrades[1] |= 1
+	_read()
+	assert_array([_aim.owned, _aim.building_id, _aim.reveal]).is_equal(
+		[true, Reveals.SPACE_A, true]
+	)
+	assert_bool(Strike.apply_superweapon(_world, command)).is_true()
+
+
+func test_a_locked_space_centre_leaves_the_button_to_a_deep_bore() -> void:
+	_gate_space_centres()
+	_ready_tick()
+	_read()
+	assert_array([_aim.owned, _aim.reveal, _aim.building_id]).is_equal([true, false, Reveals.BORE])

@@ -1,12 +1,56 @@
 class_name Radar
 extends RefCounted
-## The radar scope's dark rule (ADR 0047 section 3), derived from the rows and never stored or
-## hashed. Player p's radar is dark at a stamp when p owns a complete radar building (`type_radar`,
-## `build_left` 0) with `offline_until` above the stamp and no complete radar building with
-## `offline_until` at or below it. No radar building means never dark (the minimap needs none), low
-## power and a site change nothing, and a radar that is sold or lost leaves the rule. Each static
-## is one pass over `building_rows` and allocates nothing. The stamp is the snapshot's tick, which
-## is the one `BuildingLayer`'s offline glyph uses.
+## The radar rule, derived from the rows and never stored or hashed (ADR 0062 section 1, P841):
+## `state` says whether a player's radar works at a stamp and, if not, why. It needs a complete
+## radar building (`type_radar` 1, `build_left` 0), at least one of them online (`offline_until` at
+## or below the stamp) and no low power (`Power.is_low`, the totals the last step left); else the
+## reason is, in this order, NONE, LOW_POWER, BLACKOUT. A World whose types hold no radar type
+## (`required` false: the frozen arenas, `controls_test`, hand-built worlds) keeps the radar ON.
+## `MatchSnapshot` captures it as `radar_state`, which the scope and the attack cue read (P842).
+##
+## The older dark rule (ADR 0047 section 3), whose `dark_until` the scope's ring still drains to:
+## player p's radar is dark at a stamp when p owns a complete radar building with `offline_until`
+## above the stamp and no complete radar building with `offline_until` at or below it. No radar
+## building means never dark, low power and a site change nothing, and a radar that is sold or lost
+## leaves the rule. Each static is one pass over `building_rows` and allocates nothing. The stamp is
+## the snapshot's tick, which is the one `BuildingLayer`'s offline glyph uses.
+
+## Why `player`'s radar is off at `stamp`, or ON (ADR 0062 section 1).
+enum State { ON = 0, NONE = 1, LOW_POWER = 2, BLACKOUT = 3 }
+
+
+## The State of `player`'s radar at `stamp`: one pass over `building_rows`, no allocation.
+static func state(world: World, player: int, stamp: int) -> int:
+	if not required(world):
+		return State.ON
+	Buildings.rebuild_lists(world)
+	var owned: bool = false
+	var online: bool = false
+	var types: PackedInt32Array = world.type_index
+	var flags: PackedInt32Array = world.type_radar
+	for row: int in world.building_rows:
+		if world.owner[row] != player or world.build_left[row] != 0:
+			continue
+		var type: int = types[row]
+		if type >= flags.size() or flags[type] != 1:
+			continue
+		owned = true
+		if world.offline_until[row] <= stamp:
+			online = true
+			break
+	if not owned:
+		return State.NONE
+	if Power.is_low(world, player):
+		return State.LOW_POWER
+	return State.ON if online else State.BLACKOUT
+
+
+## Whether the World's type tables hold a radar type at all (the data gate of ADR 0062 section 1).
+static func required(world: World) -> bool:
+	for flag: int in world.type_radar:
+		if flag == 1:
+			return true
+	return false
 
 
 ## True when `player`'s radar scope is dark at `stamp`.

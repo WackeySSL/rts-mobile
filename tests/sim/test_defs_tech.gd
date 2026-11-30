@@ -180,3 +180,83 @@ func test_the_names_fit_one_line() -> void:
 		assert_int(CENTRES[id][1].length()).override_failure_message(id).is_less_equal(MAX_NAME)
 	for id: String in UPGRADES:
 		assert_int(UPGRADES[id][1].length()).override_failure_message(id).is_less_equal(MAX_NAME)
+
+
+## ADR 0062 section 5, the satellite rule: a SATELLITE upgrade lists only REVEAL buildings of its
+## own faction, `requires` is one of them, and a faction has at most one.
+func _reveal(id: StringName, faction: StringName) -> BuildingDef:
+	var def: BuildingDef = BuildingDef.new()
+	def.type_id = id
+	def.faction = faction
+	def.strike_kind = Strike.Kind.REVEAL
+	return def
+
+
+func _satellite(
+	id: StringName, faction: StringName, types: Array, requires: BuildingDef
+) -> UpgradeDef:
+	var def: UpgradeDef = UpgradeDef.new()
+	def.id = id
+	def.faction = faction
+	def.stat = UpgradeDef.Stat.SATELLITE
+	def.requires = requires
+	def.applies_to.assign(types)
+	return def
+
+
+func _problems_of(ups: Array, faction_id: StringName = &"fossil") -> PackedStringArray:
+	var faction: FactionDef = FactionDef.new()
+	faction.id = faction_id
+	for up: UpgradeDef in ups:
+		faction.upgrades.append(up)
+	var units: Array[UnitDef] = []
+	var factions: Array[FactionDef] = [faction]
+	return Rules.upgrade_catalog_problems(units, factions)
+
+
+func test_a_satellite_upgrade_lists_reveal_buildings_of_its_faction_and_requires_one() -> void:
+	var space: BuildingDef = _reveal(&"space", &"fossil")
+	assert_array(_problems_of([_satellite(&"eye", &"fossil", [space], space)])).is_empty()
+	var bore: BuildingDef = _reveal(&"bore", &"fossil")
+	bore.strike_kind = Strike.Kind.RUPTURE
+	var wrong_kind: UpgradeDef = _satellite(&"eye", &"fossil", [space, bore], space)
+	assert_int(_problems_of([wrong_kind]).size()).is_equal(1)
+	var other: BuildingDef = _reveal(&"other", &"renew")
+	var wrong_faction: UpgradeDef = _satellite(&"eye", &"fossil", [space, other], space)
+	assert_int(_problems_of([wrong_faction]).size()).is_equal(1)
+	var unit: UnitDef = UnitDef.new()
+	unit.type_id = &"tank"
+	assert_int(_problems_of([_satellite(&"eye", &"fossil", [space, unit], space)]).size()).is_equal(
+		1
+	)
+	assert_int(_problems_of([_satellite(&"eye", &"fossil", [space], bore)]).size()).is_equal(1)
+	assert_int(_problems_of([_satellite(&"eye", &"fossil", [space], null)]).size()).is_equal(1)
+
+
+func test_a_faction_has_at_most_one_satellite_upgrade() -> void:
+	var space: BuildingDef = _reveal(&"space", &"fossil")
+	var one: UpgradeDef = _satellite(&"eye", &"fossil", [space], space)
+	var two: UpgradeDef = _satellite(&"eye_two", &"fossil", [space], space)
+	assert_int(_problems_of([one, two]).size()).is_greater_equal(1)
+	# One in each of two factions is fine.
+	var renew_space: BuildingDef = _reveal(&"sun", &"renew")
+	var renew: FactionDef = FactionDef.new()
+	renew.id = &"renew"
+	renew.upgrades.append(_satellite(&"sunward", &"renew", [renew_space], renew_space))
+	var fossil: FactionDef = FactionDef.new()
+	fossil.id = &"fossil"
+	fossil.upgrades.append(one)
+	var units: Array[UnitDef] = []
+	var factions: Array[FactionDef] = [fossil, renew]
+	assert_array(Rules.upgrade_catalog_problems(units, factions)).is_empty()
+
+
+func test_the_shipped_satellite_upgrades_obey_the_rule() -> void:
+	var units: Array[UnitDef] = []
+	for path: String in FileScan.list_files("res://data/units", ".tres"):
+		units.append(load(path) as UnitDef)
+	var factions: Array[FactionDef] = []
+	for path: String in FileScan.list_files("res://data/factions", ".tres"):
+		factions.append(load(path) as FactionDef)
+	for problem: String in Rules.upgrade_catalog_problems(units, factions):
+		assert_str(problem).override_failure_message(problem).not_contains("satellite")

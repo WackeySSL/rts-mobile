@@ -24,6 +24,7 @@ const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const TouchEvents: GDScript = preload("res://tests/support/touch_events.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
+const AtlasCache: GDScript = preload("res://tests/ui/support/atlas_cache.gd")
 const LESSON_DIR: String = "res://data/tutorial/"
 const MAIN_SCENE: String = "res://scenes/main.tscn"
 const OVERLAP_PX2: float = 4.0  ## Less area than this is rounding, not a covered button.
@@ -72,10 +73,12 @@ var _parts_now: Dictionary[StringName, Rect2] = {}
 
 func before() -> void:
 	_window_size_before = get_window().size
+	AtlasCache.begin()
 
 
 func after() -> void:
 	get_window().size = _window_size_before
+	AtlasCache.end(self, 5)
 
 
 func before_test() -> void:

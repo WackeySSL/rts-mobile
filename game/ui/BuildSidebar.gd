@@ -550,13 +550,12 @@ func _build_tiles(snap: MatchSnapshot) -> void:
 		var type_tab: int = snap.type_tab[type]
 		if type_tab < 0 or type_tab >= World.TABS:
 			continue
-		var art: String = CommandBar.ICON_ART % snap.type_ids[type]  # The generated card (P99b).
 		var tile: ItemTile = ItemTile.new()
 		tile.name = "Tile_%s" % snap.type_ids[type]
 		tile.setup(
 			type,
 			type_tab,
-			load(art) if ResourceLoader.exists(art) else null,
+			CommandBar.card_art(snap.type_ids[type]),  # The generated or pre-rendered card.
 			snap.type_cost[type],
 			snap.type_names[type]
 		)

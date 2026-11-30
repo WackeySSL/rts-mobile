@@ -53,7 +53,8 @@ const SHARE_MAX_ID: Dictionary[StringName, float] = {&"renew_radar": 0.105}
 const MIN_FACING: float = 0.12  ## A face seen at a sliver is not judged (as in test_artgen_poses).
 ## Where each model's emitters are (kinds, in file order); the vehicles' is one `exhaust`. The
 ## Derrick League's buildings carry their typed damage points (P158a, ADR 0029). P754: a building's
-## `burn2` points (the KRITISK fire on the broken parts) come last and lie inside the picture too.
+## `burn2` points (the KRITISK fire on the broken parts) come last but for a refinery's `dock`
+## (P800), and lie inside the picture too.
 const EMITTERS: Dictionary[StringName, Array] = {
 	&"barracks": [&"damage", &"dmg_spark", &"damage", &"burn2", &"burn2", &"burn2"],
 	&"defence_turret": [&"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
@@ -71,9 +72,11 @@ const EMITTERS: Dictionary[StringName, Array] = {
 	&"headquarters": [&"smoke", &"damage", &"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
 	&"power_plant":
 	[&"smoke", &"smoke", &"damage", &"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
-	&"refinery": [&"steam", &"flame", &"dmg_gas", &"dmg_gas", &"damage", &"burn2", &"burn2"],
+	&"refinery":
+	[&"steam", &"flame", &"dmg_gas", &"dmg_gas", &"damage", &"burn2", &"burn2", &"dock"],
 	&"vehicle_factory": [&"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
-	&"renew_refinery": [&"steam", &"steam", &"damage", &"dmg_gas", &"burn2", &"burn2", &"burn2"],
+	&"renew_refinery":
+	[&"steam", &"steam", &"damage", &"dmg_gas", &"burn2", &"burn2", &"burn2", &"dock"],
 	&"renew_strike": [&"launch", &"damage", &"dmg_spark", &"burn2", &"burn2"],
 	&"renew_space": [&"damage", &"dmg_spark", &"dmg_gas", &"launch", &"burn2"],
 	# P158b: the Lumen Accord's damage points (ADR 0029 section 5).
@@ -95,6 +98,7 @@ const VEHICLES: Dictionary[StringName, StringName] = {
 	&"renew_tanker": &"wheels",
 	&"fossil_bunk_wagon": &"tracks",
 	&"renew_linecar": &"wheels",
+	&"renew_hq_vehicle": &"wheels",
 	&"fossil_shot_truck": &"wheels",
 	&"renew_seeder": &"wheels",
 }
@@ -134,7 +138,9 @@ func test_exactly_the_eight_buildings_have_an_anim_part_with_the_frames_and_time
 		assert_vector(Vector2(sheet.anchor(&"anim"))).is_equal(Vector2(sheet.origin(&"anim")))
 		for frame: int in frames:
 			var file: String = sheet.path(&"anim", -1, frame)
-			assert_str(file).ends_with("%s_anim_f%d.svg" % [model.art_id, frame])
+			# A pre-rendered building's frames are `.png` (ADR 0053 section 5).
+			var ext: String = "png" if sheet.png else "svg"
+			assert_str(file).ends_with("%s_anim_f%d.%s" % [model.art_id, frame, ext])
 			assert_bool(FileAccess.file_exists(file)).override_failure_message(file).is_true()
 		assert_bool(frames in [2, 4, 6, 8, 12, 16]).is_true()
 	seen.sort()
@@ -149,7 +155,11 @@ func test_every_frame_of_a_loop_is_a_picture_of_its_own() -> void:
 		var sheet: IsoSheetDef = _index.sheet(id)
 		var texts: Dictionary[String, int] = {}
 		for frame: int in sheet.frame_count(&"anim"):
-			var text: String = FileAccess.get_file_as_string(sheet.path(&"anim", -1, frame))
+			var path: String = sheet.path(&"anim", -1, frame)
+			# A PNG is bytes, not text: its hash tells two frames apart.
+			var text: String = (
+				FileAccess.get_sha256(path) if sheet.png else FileAccess.get_file_as_string(path)
+			)
 			assert_bool(text.is_empty()).override_failure_message("%s f%d" % [id, frame]).is_false()
 			(
 				assert_bool(texts.has(text))
@@ -418,7 +428,7 @@ func test_every_vehicle_model_has_marks_from_its_running_gear_and_nothing_else_h
 		else:
 			assert_str(String(model.marks)).override_failure_message(path).is_empty()
 	assert_int(seen).is_equal(VEHICLES.size())
-	assert_int(seen).is_equal(12)
+	assert_int(seen).is_equal(13)  # P858's Hubcar is the 13th.
 
 
 func _model(id: StringName) -> ArtModel:

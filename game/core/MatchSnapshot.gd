@@ -35,6 +35,9 @@ const COPIED: Array[StringName] = [
 	&"build_left",
 	&"exit_left",
 	&"exit_dir",
+	&"deploy_cell",
+	&"type_deploys_to",
+	&"type_deploy_ticks",
 	&"type_speed",
 	&"type_radius",
 	&"type_selection_radius",
@@ -57,6 +60,7 @@ const COPIED: Array[StringName] = [
 	&"type_exit_x",
 	&"type_exit_y",
 	&"type_faction",
+	&"type_harvest_kind",
 	&"type_strike_kind",
 	&"type_charge_ticks",
 	&"type_strike_radius",
@@ -79,6 +83,7 @@ const COPIED: Array[StringName] = [
 	&"terrain_buildable",
 	&"height",
 	&"ore_cell",
+	&"ore_kind",
 	&"credits",
 	&"defeated_tick",
 	&"had_producer",
@@ -147,6 +152,7 @@ const COPIED: Array[StringName] = [
 ## finds buildings by `type_foot_w` and harvesters by `type_harvest`).
 const NOT_COPIED: Array[StringName] = [
 	&"type_door_depth",
+	&"type_owned_max",
 	&"carry_mode",
 	&"stance",
 	&"mine_weapon",
@@ -242,7 +248,7 @@ const NOT_COPIED: Array[StringName] = [
 ## the end of the match (ADR 0018 section
 ## 7; 0 while it runs), the two rule ints Placement.reason reads (PlacementInput) and the two the
 ## construction UI reads (ADR 0026 section 10: the Cancel button's refund, the cards' busy state),
-## and the map's symmetry that turns a building's exit and dock for Placement (ADR 0060 section 6).
+## and the map's symmetry that turns a building's exit and dock for Placement (ADR 0060 section 5).
 ## The mission's two def ints come first (P705): its check period, 0 without a mission, and its
 ## local player.
 const COPIED_SCALARS: Array[StringName] = [
@@ -264,6 +270,8 @@ const COPIED_SCALARS: Array[StringName] = [
 	&"ramp_width_max",
 	&"ramp_length_max",
 	&"ramp_corner_depth_min",
+	&"ore_mixed",
+	&"ore_cell_max",
 	&"map_symmetry",
 ]
 ## The World's Array[StringName] id lists, in no World shape list (ADR 0012's amendment). Each is
@@ -304,6 +312,12 @@ var build_left: PackedInt32Array = PackedInt32Array()
 ## gate ticks left (0 = free, a shut door); `exit_dir` the leaving direction while it is above 0.
 var exit_left: PackedInt32Array = PackedInt32Array()
 var exit_dir: PackedInt32Array = PackedInt32Array()
+## The deploy state (ADR 0063 sections 2 and 12): the origin cell + 1 a deploying row heads for or
+## sets up on (0 = none), the type a vehicle becomes (-1 = none) and its set-up ticks, for the
+## view's marker and progress (`ready_tick` is the set-up's end).
+var deploy_cell: PackedInt32Array = PackedInt32Array()
+var type_deploys_to: PackedInt32Array = PackedInt32Array()
+var type_deploy_ticks: PackedInt32Array = PackedInt32Array()
 ## The row of `target` in this snapshot, -1 for no target (0) or one that is gone.
 var target_row: PackedInt32Array = PackedInt32Array()
 ## The positions one tick before, aligned to these rows (a new row starts at its position).
@@ -334,17 +348,20 @@ var type_dock_y: PackedInt32Array = PackedInt32Array()
 var type_exit_x: PackedInt32Array = PackedInt32Array()
 var type_exit_y: PackedInt32Array = PackedInt32Array()
 var type_faction: PackedInt32Array = PackedInt32Array()
+var type_harvest_kind: PackedInt32Array = PackedInt32Array()
 ## What the strike button, its charge ring and its targeting circle read (ADR 0023 section 10).
 var type_strike_kind: PackedInt32Array = PackedInt32Array()
 var type_charge_ticks: PackedInt32Array = PackedInt32Array()
 var type_strike_radius: PackedInt32Array = PackedInt32Array()
 ## 1 for a radar building (ADR 0047 section 3), else 0.
 var type_radar: PackedInt32Array = PackedInt32Array()
-## Per player (index 0 unused), derived once per capture by `Radar` with `tick` as the stamp: 1 when
-## the player's radar scope is dark, and the stamp it ends at (0 when not dark). Not World columns,
-## so no coverage list names them (ADR 0047 section 3).
-var radar_dark: PackedInt32Array = PackedInt32Array()
+## Per player (index 0 unused), derived once per capture by `Radar` with `tick` as the stamp:
+## `radar_state` is `Radar.state` (ADR 0062 section 2: 0 ON, 1 NONE, 2 LOW_POWER, 3 BLACKOUT), and
+## `radar_dark_until` the stamp a blackout of every radar building ends at (0 for none), which the
+## scope's ring drains to whatever the reason. Not World columns, so no coverage list names them
+## (ADR 0047 section 3). P842 retired the older `radar_dark` flag.
 var radar_dark_until: PackedInt32Array = PackedInt32Array()
+var radar_state: PackedInt32Array = PackedInt32Array()
 ## The layer bit of each type (World.Layer: 1 ground, 2 air, 4 low air) and the layers each weapon
 ## may hit, for the view and input (ADR 0036 section 5).
 var type_layer_bit: PackedInt32Array = PackedInt32Array()
@@ -357,6 +374,9 @@ var type_repair_classes: PackedInt32Array = PackedInt32Array()
 ## (P248; it reads only its own entry).
 var type_upgrade: PackedInt32Array = PackedInt32Array()
 var upgrades: PackedInt32Array = PackedInt32Array()
+## Per type, `Upgrades.satellite_mask` (0: no satellite upgrade gates it). Derived at capture, not
+## a World column: StrikeAim locks a REVEAL building with `Upgrades.locked(mask, upgrades[player])`.
+var type_satellite_mask: PackedInt32Array = PackedInt32Array()
 ## The carrier tables, the move class and the passenger carrier column (Board and Unload).
 var type_carry_slots: PackedInt32Array = PackedInt32Array()
 var type_carry_classes: PackedInt32Array = PackedInt32Array()
@@ -389,7 +409,8 @@ var weapon_targets: PackedInt32Array = PackedInt32Array()
 var weapon_ids: Array[StringName] = []
 var faction_ids: Array[StringName] = []
 var weapon_projectile_speed: PackedInt32Array = PackedInt32Array()
-## The blast radius of each weapon, milli-tiles (a mine's weapon; 0 for the others): the blast fx.
+## The blast radius of each weapon, milli-tiles (a mine weapon's blast, a shell gun's splash; 0 for
+## the others): the blast fx.
 var weapon_blast_milli: PackedInt32Array = PackedInt32Array()
 
 ## Projectile slots (proj_id 0 = free) and the previous snapshot's slots. A slot whose `proj_id`
@@ -409,7 +430,7 @@ var prev_proj_y: PackedInt32Array = PackedInt32Array()
 var map_cols: int = 0
 var map_rows: int = 0
 ## The map's symmetry (`World.map_symmetry`, static map data): Placement turns each building's exit
-## and dock by its facing, which reads it (ADR 0060 section 6).
+## and dock by its facing, which reads it (ADR 0060 section 5).
 var map_symmetry: int = 0
 var terrain: PackedByteArray = PackedByteArray()
 var terrain_ids: Array[StringName] = []
@@ -418,6 +439,12 @@ var terrain_buildable: PackedByteArray = PackedByteArray()
 ## The height level per cell (ADR 0055 section 1; `MapRelief.LOW` to `CLIFF`), static per match.
 var height: PackedByteArray = PackedByteArray()
 var ore_cell: PackedInt32Array = PackedInt32Array()
+## The `World.HarvestKind` of each `ore_cell` entry, and whether the match mixes two (ADR 0061
+## section 2; with `ore_mixed` 0 every cell holds the one kind). Static per match.
+var ore_kind: PackedByteArray = PackedByteArray()
+var ore_mixed: int = 0
+## The ore a cell holds at most (the World's effective value, ADR 0061 section 5), for the stages.
+var ore_cell_max: int = 0
 ## An independent copy of the World's fog; it answers every FogGrid read method.
 var fog: FogGrid = FogGrid.new()
 
@@ -643,6 +670,8 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	mine_count = world.mine_count
 	mine_known_cap = world.mine_known_cap
 	mine_cap = world.mine_cap
+	ore_mixed = world.ore_mixed
+	ore_cell_max = world.ore_cell_max
 	unit_id = world.unit_id.duplicate()
 	owner = world.owner.duplicate()
 	type_index = world.type_index.duplicate()
@@ -660,6 +689,9 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	build_left = world.build_left.duplicate()
 	exit_left = world.exit_left.duplicate()
 	exit_dir = world.exit_dir.duplicate()
+	deploy_cell = world.deploy_cell.duplicate()
+	type_deploys_to = world.type_deploys_to.duplicate()
+	type_deploy_ticks = world.type_deploy_ticks.duplicate()
 	type_speed = world.type_speed.duplicate()
 	type_radius = world.type_radius.duplicate()
 	type_selection_radius = world.type_selection_radius.duplicate()
@@ -682,6 +714,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	type_exit_x = world.type_exit_x.duplicate()
 	type_exit_y = world.type_exit_y.duplicate()
 	type_faction = world.type_faction.duplicate()
+	type_harvest_kind = world.type_harvest_kind.duplicate()
 	type_strike_kind = world.type_strike_kind.duplicate()
 	type_charge_ticks = world.type_charge_ticks.duplicate()
 	type_strike_radius = world.type_strike_radius.duplicate()
@@ -720,8 +753,10 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	terrain_buildable = world.terrain_buildable.duplicate()
 	height = world.height.duplicate()
 	ore_cell = world.ore_cell.duplicate()
+	ore_kind = world.ore_kind.duplicate()
 	_capture_players(world)
 	_capture_radar(world)
+	_capture_satellite(world)
 	type_ids = world.type_ids.duplicate()
 	faction_ids = world.faction_ids.duplicate()
 	weapon_ids = world.weapon_ids.duplicate()
@@ -747,16 +782,31 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 		_align_prev(previous.unit_id, previous.pos_x, previous.pos_y)
 
 
-## `radar_dark` and `radar_dark_until` for players 1 to `player_count`, stamped with `tick`. The two
-## arrays are sized on the first capture and then only written in place.
+## `radar_dark_until` and `radar_state` for players 1 to `player_count`, stamped with `tick`. The
+## two arrays are sized on the first capture and then only written in place.
 func _capture_radar(world: World) -> void:
 	var size: int = world.player_count + 1
-	if radar_dark.size() != size:
-		radar_dark.resize(size)
+	if radar_state.size() != size:
 		radar_dark_until.resize(size)
+		radar_state.resize(size)
 	for player: int in range(1, size):
-		radar_dark[player] = 1 if Radar.dark(world, player, tick) else 0
 		radar_dark_until[player] = Radar.dark_until(world, player, tick)
+		radar_state[player] = Radar.state(world, player, tick)
+
+
+## `type_satellite_mask` for every type, sized on the first capture and then written in place.
+func _capture_satellite(world: World) -> void:
+	var types: int = world.type_ids.size()
+	if type_satellite_mask.size() != types:
+		type_satellite_mask.resize(types)
+	for type: int in types:
+		type_satellite_mask[type] = Upgrades.satellite_mask(
+			world.upgrade_stat,
+			world.upgrade_type_first,
+			world.upgrade_type_count,
+			world.upgrade_types,
+			type
+		)
 
 
 ## The player, ore and ghost arrays and the power totals (ADR 0017 section 6), by duplicate().
