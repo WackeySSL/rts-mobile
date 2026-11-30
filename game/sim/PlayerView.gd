@@ -238,6 +238,7 @@ var type_repair_slots: PackedInt32Array = PackedInt32Array()
 ## the types it changes (`upgrade_types` from `upgrade_type_first`, `upgrade_type_count` entries).
 var type_pads: PackedInt32Array = PackedInt32Array()
 var type_upgrade: PackedInt32Array = PackedInt32Array()
+var upgrade_stat: PackedInt32Array = PackedInt32Array()  ## Per upgrade, `UpgradeDef.Stat`.
 ## The deploy rules (ADR 0063 section 1): the type a vehicle becomes (-1 = none) and its set-up
 ## ticks. Rules, so no fog hides them.
 var type_deploys_to: PackedInt32Array = PackedInt32Array()
@@ -581,6 +582,7 @@ func _take_tables(world: World) -> void:
 	type_repair_slots = world.type_repair_slots.duplicate()
 	type_pads = world.type_pads.duplicate()
 	type_upgrade = world.type_upgrade.duplicate()
+	upgrade_stat = world.upgrade_stat.duplicate()
 	type_deploys_to = world.type_deploys_to.duplicate()
 	type_deploy_ticks = world.type_deploy_ticks.duplicate()
 	upgrade_type_first = world.upgrade_type_first.duplicate()
