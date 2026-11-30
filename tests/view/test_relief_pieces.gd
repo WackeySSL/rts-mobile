@@ -72,7 +72,7 @@ func test_a_piece_stands_on_its_origin_by_its_own_size() -> void:
 	assert_that(WallKit.origin(&"sand/blend/side_ne", Vector2i(128, 64))).is_equal(Vector2i(64, 32))
 	assert_that(WallKit.origin(&"rock/wall_face/s", Vector2i(128, 136))).is_equal(Vector2i(64, 104))
 	# A rim is cut from the top of the wall canvas: the wall's origin, not its own bottom.
-	assert_that(WallKit.origin(&"grass/wall_rim/n", Vector2i(128, 48))).is_equal(Vector2i(64, 104))
+	assert_that(WallKit.origin(&"grass/wall_rim/n", Vector2i(128, 56))).is_equal(Vector2i(64, 112))
 	assert_that(WallKit.origin(&"rock/wall_rim/n", Vector2i(128, 136))).is_equal(Vector2i(64, 104))
 
 

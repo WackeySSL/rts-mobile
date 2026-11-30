@@ -1377,12 +1377,13 @@ now); part `outer` (O), `inner` (I) and the two side cells named by the arm they
   no cap. The band is 402 rows, 238 under it. The 34 ramp pieces alone are 134 rows (22 straight 134, 12 corner 134).
 - Round 2 (Michael's look check): the track is darker (value 0.34 against 0.60 for the grass of both levels),
   the cheeks and the top lip are the slope's earth colour, and the corners n, e and w are baked (12 corner keys).
-- **The back corner s and the away-facing ramps are not shipped.** The s keys are not in the kit; P686b's
-  fallback draws the arm's plain straight piece (`se` or `sw`) for them; the away-facing straights keep the
-  round-2 earth look like the others (the terrace, foot-band and no-stub-cheek variants are parked). The plateau's back
-  edge reads flat (faint crest only), so a back-corner ramp can't read as a drop; P688d (plateau back-edge
-  crest) owns the fix and brings s and the away-facing ramp art back (the work is parked on the local branch
-  `claude/p688c-away-r3b`).
+- **The back corner s and the away-facing ramps (P688d, 2026-11-30).** Shipped. The four `s` pieces (`s_outer`,
+  `s_side_se`, `s_side_sw`, `s_inner`, the point reflection of `n`) are in the standard kit and Heron's, so P686b's
+  fallback is not used and the sandbox reaches 0 fallbacks. The plateau's back edge no longer reads flat: the crest is a cliff edge (round 2, after Michael's look): a bevelled lip on the top, a dark drop line right beyond it and a soft cast shadow on the lower ground that fades out over about 13 texels, so a ramp that climbs away from the camera and the back corner read as a drop. The bands join at cell joints with no break (a band belongs to the cell by screen column), and a crest piece is 128 x 56 with origin (64, 112) (8 rows of head over the wall canvas, for the shadow; `RIM_MAX` is unchanged for the rock). The `se` and `sw` straight pieces and the `s`
+  corner take the parked drop cues, ported onto main's slope light as functions of the tone step only (a foot band,
+  terrace lines every 16 steps, no stub cheeks on `se` and `sw` low and high). The relief band is 404 rows
+  against the cap of 640 (the s pieces add 2; the taller crest pieces change the packed total by 0); no cap changes. One thing is left open: the crest's shadow ends at a
+  ramp's side with a square cut, because a crest piece has equal ends so neighbours meet; a fade there needs end pieces (new kit keys), not done.
 
 ### R6. Drawing (P686b)
 - The piece per ramp cell comes from `ramp_index` and the ramp's shape, `dir` and the cell's place:
