@@ -387,7 +387,8 @@ var weapon_targets: PackedInt32Array = PackedInt32Array()
 var weapon_ids: Array[StringName] = []
 var faction_ids: Array[StringName] = []
 var weapon_projectile_speed: PackedInt32Array = PackedInt32Array()
-## The blast radius of each weapon, milli-tiles (a mine's weapon; 0 for the others): the blast fx.
+## The blast radius of each weapon, milli-tiles (a mine weapon's blast, a shell gun's splash; 0 for
+## the others): the blast fx.
 var weapon_blast_milli: PackedInt32Array = PackedInt32Array()
 
 ## Projectile slots (proj_id 0 = free) and the previous snapshot's slots. A slot whose `proj_id`
