@@ -8,6 +8,8 @@ var loader: FakeIntroLoader
 var consent: FakeConsent
 var host: Control
 var logs: Array[String] = []
+## How many times the player asked for the menu track (ADR 0058 section 9).
+var music_starts: int = 0
 var presses: int = 0
 
 var _quit_on_back: bool = false
@@ -29,6 +31,7 @@ func setup(suite: GdUnitTestSuite, menu: PackedScene, size: Vector2) -> void:
 	now = 0
 	presses = 0
 	logs.clear()
+	music_starts = 0
 	loader = FakeIntroLoader.new()
 	loader.scene = menu
 	consent = FakeConsent.new()
@@ -66,6 +69,7 @@ func make(
 	player.reduced = reduced
 	player.host = host
 	player.log_line = func(text: String) -> void: logs.append(text)
+	player.start_music = func() -> void: music_starts += 1
 	player.consent = instant_consent
 	if wait_consent:
 		player.consent = consent.wait
