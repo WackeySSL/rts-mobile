@@ -26,6 +26,8 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"tech_army_value_min": 0,
 	"hold_in_waves": 0,
 	"search_hold_ticks": 0,
+	"wave_pace_percent": 0,  # AI2a, so the frozen files keep one order a wave.
+	"wave_gather_tiles": 0,
 	"mine_target": 0,
 	"mine_layers": 0,
 }

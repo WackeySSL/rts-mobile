@@ -62,6 +62,8 @@ var shifts: int = 0
 ## Over the match: units stepped back on their own and focus-fire `ATTACK` orders sent.
 var stepbacks: int = 0
 var focuses: int = 0
+## The wave's pace (`AiPace`, AI2a), made in `create`.
+var pace: AiPace = AiPace.new()
 
 ## Joiners no order has named yet (ascending), and scratch lists kept between runs.
 var _fresh: PackedInt32Array = PackedInt32Array()
@@ -111,6 +113,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, _player_id: int) ->
 	army.retreat_ratio = maxi(level.retreat_ratio_percent, 0)
 	army._unseen.shift_tiles = maxi(def.unseen_hit_shift_tiles, 0)
 	army._stall = AiStall.create(def)
+	army.pace = AiPace.create(level)
 	army.unit_retreat_hp = clampi(level.unit_retreat_hp_percent, 0, 100)
 	army.focus_fire = level.focus_fire > 0
 	return army
@@ -508,8 +511,10 @@ func _fight(view: PlayerView, memory: AiMemory, out: Array[Command], all_in: boo
 	var focused: bool = focus_fire and _focus(view, memory, out, WAVE)
 	var goal: Vector2i = Vector2i(memory.squad_goal_x[WAVE], memory.squad_goal_y[WAVE])
 	var target: Vector2i = Vector2i(memory.base_x, memory.base_y)
+	if all_in:
+		AiPace.clear(memory)  # The all-in rushes: no gather point.
 	if memory.has_base_estimate():
-		target = _aim(view, memory, target)
+		target = pace.leg(view, memory, _aim(view, memory, target))
 	var wave: PackedInt32Array = _members(memory, true, WAVE)
 	if (
 		not focused
@@ -622,9 +627,11 @@ func _launch(
 		capped = true
 	memory.wave_stage = AiMemory.NONE
 	memory.wave_climbed = AiMemory.NONE
-	var goal: Vector2i = _aim(view, memory, Vector2i(memory.base_x, memory.base_y))
+	var aim: Vector2i = _aim(view, memory, Vector2i(memory.base_x, memory.base_y))
+	var goal: Vector2i = aim if all_in else pace.first_leg(view, memory, ids, aim)
 	if not _order(view, memory, out, ids, goal, AiMemory.Owner.ARMY, _at(goal)):
 		return
+	pace.fix(view, memory, ids, goal, aim)
 	_join_wave(memory, all_in, ids if capped else PackedInt32Array())
 	memory.squad_role[WAVE] = ROLE_WAVE
 	memory.squad_state[WAVE] = AiMemory.SquadState.WAVE
@@ -736,6 +743,7 @@ func _disband(memory: AiMemory) -> void:
 	memory.wave_stage = AiMemory.NONE
 	memory.wave_climbed = AiMemory.NONE
 	memory.wave_start_tick = AiMemory.NONE
+	AiPace.clear(memory)
 	if held:
 		memory.release_owner(AiMemory.Owner.ARMY)
 

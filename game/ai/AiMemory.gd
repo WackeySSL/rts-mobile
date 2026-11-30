@@ -158,6 +158,11 @@ var relief: ReliefFacts = null
 ## staging) and the plateau it has gathered for and climbs (NONE: none). Both NONE at a launch.
 var wave_stage: int = NONE
 var wave_climbed: int = NONE
+## The wave's pace (`AiPace`, AI2a): the gather point it is sent to first (tiles; NONE: not paced)
+## and its pace unit, the slowest member it waits for (NONE: none).
+var wave_gather_x: int = NONE
+var wave_gather_y: int = NONE
+var wave_pace_id: int = NONE
 ## Per ramp of `relief`, the tick the scout was last sent to its top (NONE: never), sized on first
 ## use (`AiIntel`).
 var top_picked: PackedInt32Array = PackedInt32Array()

@@ -87,6 +87,12 @@ extends Resource
 ## has not explored after marching this many ticks since the pick is given up. 0 = off. Easy does
 ## not search.
 @export var search_hold_ticks: int = 0
+## Wave pace (review row AI2a; off by default like the fields above, so the frozen files play as
+## before): a wave whose fastest member is more than `wave_pace_percent` faster than its slowest
+## goes first to a point `wave_gather_tiles` short of its goal and on to the goal once its slowest
+## member is within `wave_gather_tiles` of that point (`AiPace`). 0 = off.
+@export var wave_pace_percent: int = 0
+@export var wave_gather_tiles: int = 0
 ## Mines (ADR 0037 section 8, plan row P295; off by default like the fields above, so the frozen
 ## files play as before): `AiMines` keeps this many own mines laid on the own half of the route and
 ## this many minelayers (0 = none, Easy), and `mine_scout_ahead` 1 sends an idle layer, which never
