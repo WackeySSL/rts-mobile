@@ -64,7 +64,6 @@ const REGION_BURST: int = 0
 const REGION_PUFF: int = 1
 const REGION_FLASH: int = 2
 const KINDS: int = 5  ## Kind's size: the stride of a look's salt.
-const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
 
 ## STYLE.md times in ms of match time: the lifetime of each Kind (a puff's and a burst's are read
 ## from `life`, `lifetime_ms`), then the times inside it.
@@ -96,12 +95,11 @@ const RUPTURE_LIFT: float = 0.25
 		capacity = maxi(value, 1)
 		_make_ring()
 @export var runner: MatchRunner
-## Only `reduced` is read, for the uber material (ADR 0059); null loads `life_settings.tres`.
-@export var life: LifeSettings
 ## The sorted world, whose sheets say how high a muzzle and the middle of a frame stand. Without
 ## one the heights are the defaults of `SpriteLift`.
 @export var world_sort: WorldSort
-## A puff's and a burst's lifetimes (`impact_life_ms`, `blast_life_ms`); unset: the data file.
+## A puff's and a burst's lifetimes (`impact_life_ms`, `blast_life_ms`) and `reduced`, for the
+## uber material (ADR 0059); unset: the data file.
 @export var life: LifeSettings
 ## Adds the effects on tiles the fog hides too: the perf arena, and tests that are not about fog.
 @export var reveal_enemies: bool = false
