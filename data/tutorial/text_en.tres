@@ -88,7 +88,7 @@ words = PackedStringArray(
 "STOP halts the selected squads where they stand. Tap Next.",
 "Now send them across the ridge. Rock and water block everyone, so they walk round.",
 "Tap BUILD to open the build drawer. The game goes on behind it.",
-"The power bar is red: your {refinery} uses more than you make, and your radar goes dark. Tap Next, then build a {power_plant}.",
+"Low power: your {refinery} uses more than you make. Radar is off. Tap Next, then build a {power_plant}.",
 "Tap BUILD, the Structures tab, then the {power_plant} card to queue it. When it says Ready, tap it to place it.",
 "Drag the ghost to a free spot, then tap the check mark. BUILD still works while you place.",
 "Touch the map and the drawer slides away. Hold a card to cancel the last one you queued. Tap Next.",
