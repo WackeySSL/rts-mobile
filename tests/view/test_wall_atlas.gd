@@ -4,7 +4,6 @@ extends GdUnitTestSuite
 ## placeholder pieces of `wall_rig.gd` (the real art is P656d4's).
 
 const Rig: GDScript = preload("res://tests/view/support/wall_rig.gd")
-const SHADE: int = 140
 
 
 func test_the_band_holds_every_piece_lit_only_within_the_row_cap() -> void:

@@ -5,7 +5,6 @@ extends GdUnitTestSuite
 ## the standard one (P688).
 
 const KIT: String = "res://assets/art/terrain/kit.tres"
-const SHADE: int = 140
 const BAND_ROWS_MAX: int = 640
 
 var _kit: TerrainKitDef
