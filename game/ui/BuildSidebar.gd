@@ -501,7 +501,10 @@ func _show_tile(tile: ItemTile, snap: MatchSnapshot, player: int, slots: int) ->
 		done = clampf(float(_entry(snap.queue_progress, queue)) / goal, 0.0, 1.0)
 	var requires: int = snap.type_requires[type]
 	var state: ItemTile.State = ItemTile.State.AVAILABLE
-	if head and done >= 1.0 and tile.tab == World.Tab.STRUCTURES:
+	var forbidden: bool = _forbidden(snap, player, type)
+	if forbidden:
+		state = ItemTile.State.LOCKED
+	elif head and done >= 1.0 and tile.tab == World.Tab.STRUCTURES:
 		state = ItemTile.State.READY
 	elif _researched(snap, player, type):
 		state = ItemTile.State.RESEARCHED
@@ -513,9 +516,20 @@ func _show_tile(tile: ItemTile, snap: MatchSnapshot, player: int, slots: int) ->
 		state = ItemTile.State.FULL
 	tile.show_state(state, queued, done)
 	var lacks: int = -1
-	if state == ItemTile.State.LOCKED:
+	if state == ItemTile.State.LOCKED and not forbidden:
 		lacks = _makers[tile.tab] if _producers[tile.tab] == 0 else requires
-	tile.set_needs(snap.type_names[lacks] if lacks >= 0 else "")
+	if forbidden:
+		tile.set_needs(ItemTile.MISSION_LOCKED_WORD)
+	else:
+		tile.set_needs(snap.type_names[lacks] if lacks >= 0 else "")
+
+
+## Whether the mission forbids `player` the type (`mission_allowed` 0, ADR 0056 section 10): its
+## card is LOCKED with the word on its sash, ahead of every other state, until an ALLOW opens it.
+## Without a mission every entry is 1; an entry past the array is allowed.
+static func _forbidden(snap: MatchSnapshot, player: int, type: int) -> bool:
+	var entry: int = player * snap.type_tab.size() + type
+	return entry >= 0 and entry < snap.mission_allowed.size() and snap.mission_allowed[entry] == 0
 
 
 ## Whether `player` has researched the upgrade that the research item `type` gives (P248).

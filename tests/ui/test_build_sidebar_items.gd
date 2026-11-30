@@ -127,6 +127,34 @@ func test_a_tile_is_locked_by_a_missing_requirement_or_a_missing_producer() -> v
 	assert_int(_state("rifle_squad")).is_equal(AVAILABLE)  # The own barracks still stands.
 
 
+## A type the mission forbids the local player (`mission_allowed` 0, P711) is LOCKED with the word
+## LOCKED on its sash and the padlock, ahead of every other state (here: a ready structure); a type
+## forbidden to the other player is not; an ALLOW (the entry back at 1) opens it again.
+func test_a_type_the_mission_forbids_is_locked_with_the_word_until_it_is_allowed() -> void:
+	await _open()
+	var world: World = Sw.world()
+	Sw.own(world, BASE)
+	var types: int = world.type_ids.size()
+	var plant: int = Sw.type_of(world, "power_plant")
+	var done: int = world.type_build_ticks[plant] * Production.PROGRESS_PER_TICK
+	Sw.enqueue(world, World.Tab.STRUCTURES, ["power_plant"], done)
+	world.mission_allowed[1 * types + plant] = 0
+	world.mission_allowed[1 * types + Sw.type_of(world, "light_tank")] = 0
+	world.mission_allowed[2 * types + Sw.type_of(world, "barracks")] = 0  # Player 2's: not ours.
+	_publish(world)
+	assert_array(_states(["power_plant", "barracks", "light_tank"])).is_equal(
+		[LOCKED, AVAILABLE, LOCKED]
+	)
+	for id: String in ["power_plant", "light_tank"]:
+		assert_str(_tile(id).word()).override_failure_message(id).is_equal("LOCKED")
+		assert_bool(_part(id, "Lock").visible).override_failure_message(id).is_true()
+		assert_bool(_part(id, "Banner").visible).override_failure_message(id).is_false()
+	world.mission_allowed[1 * types + plant] = 1
+	_publish(world)
+	assert_int(_state("power_plant")).is_equal(READY)
+	assert_str(_tile("light_tank").word()).is_equal("LOCKED")
+
+
 func test_a_tile_the_bank_cannot_pay_is_unaffordable_and_exactly_enough_is_available() -> void:
 	await _open()
 	var world: World = Sw.world()

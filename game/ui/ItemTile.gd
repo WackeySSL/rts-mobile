@@ -61,6 +61,8 @@ const SEAL_GLYPH_DP: float = 16.0
 const FULL_WORD: String = "FULL"
 const READY_WORD: String = "Ready"
 const DONE_WORD: String = "Done"
+## The sash of a card the mission forbids (ADR 0056 section 10, P711): a word, never colour alone.
+const MISSION_LOCKED_WORD: String = "LOCKED"
 const CHECK_ART: Texture2D = preload("res://assets/art/svg/icons/glyph_check.svg")
 ## A Research card's name may take a second line (ADR 0032 section 2's one-line rule is for the
 ## other tabs: "Heavy Bombs" is wider than the 88 dp card's caption), so its card is this much
