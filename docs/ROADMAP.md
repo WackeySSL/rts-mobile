@@ -156,6 +156,10 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
 - [ ] Factory gate, real drive-out, dock unload (ADR 0060) and oil/lithium fields (ADR 0061), both
   accepted 2026-11-29; `docs/plans/2026-11-29-production-exit-and-unload.md`, rows P791-P823.
   Michael's look check per row
+- [ ] HQ vehicle and extra Headquarters (ADR 0063, accepted 2026-11-30;
+  `docs/plans/2026-11-30-hq-vehicle.md`, rows P850-P868): build, deploy anywhere free, more than one
+  HQ, a living HQ vehicle keeps you in the match, the AI copes and rebuilds; Michael's name and look
+  checks
 
 - [ ] Gate: a new player finishes the tutorial without help, every entry in `docs/HOW_TO_PLAY.md` is
   covered by the tutorial or the How to play screen, and the median match takes 8-10 minutes in
