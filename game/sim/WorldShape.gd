@@ -97,6 +97,7 @@ const TYPE_ARRAYS: Array[StringName] = [
 	&"type_mine_aware",
 	&"type_detect_milli",
 	&"type_radar",
+	&"type_door_depth",
 ]
 ## The landing pad offsets (ADR 0036 section 3, a pad_offsets table beside `type_pads`): entries
 ## `type_pad_first[type]` to `+ type_pads[type]` of both lists are the tile offsets, from the
@@ -289,6 +290,8 @@ const RULE_SCALARS: Array[StringName] = [
 	&"ramp_width_max",
 	&"ramp_length_max",
 	&"ramp_corner_depth_min",
+	&"exit_wait_ticks",
+	&"exit_max_ticks",
 ]
 ## The other int properties, none in the state hash: the map size, the view's rows_version,
 ## native_phases (which implementation runs a phase is never state, ADR 0013 section 3), the map
@@ -360,6 +363,8 @@ const UNHASHED_SCALARS: Array[StringName] = [
 	&"ramp_width_max",
 	&"ramp_length_max",
 	&"ramp_corner_depth_min",
+	&"exit_wait_ticks",
+	&"exit_max_ticks",
 ]
 ## The members that are not state (ADR 0013 section 3): the coverage test, the state hash and the
 ## reachability walk skip exactly these. `kernels` is the native kernels object, or null.
