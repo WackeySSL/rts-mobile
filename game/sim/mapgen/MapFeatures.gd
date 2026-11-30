@@ -1,7 +1,7 @@
 class_name MapFeatures
 extends RefCounted
 ## The features of the map generator (ADR 0055 sections 7 and 12): the two starts, bridges and fords
-## over the river, ore fields (safe and contested, equal by ground distance), woods and hamlets.
+## over the river, woods and hamlets, then ore fields (safe and contested, equal by ground distance).
 ## They are written into the ground grid (one ASCII symbol of the standard terrain
 ## per cell) through `MapSym`, so both halves stay exact images. Roads are decoration the terrain
 ## set has no symbol for, so none are made.
@@ -36,16 +36,18 @@ static func apply(
 	r.starts = starts(preset, size)
 	for n: int in preset.bridge_count + preset.ford_count:
 		_cross(r, preset, rng, BRIDGE if n < preset.bridge_count else SAND)
+	for _wood: int in preset.wood_clusters:
+		_scatter(r, preset, rng, preset.wood_reach, preset.wood_draws, 1, WOODS)
+	for _hamlet: int in preset.hamlet_count:
+		_scatter(r, preset, rng, 2, preset.hamlet_max, preset.hamlet_min, HOUSE)
+	# Ore last (B11b): its distances are measured over the woods and houses, as MapCheck measures
+	# them, so no tree or house can push a safe field past `ore_safe_dist` afterwards.
 	var top: PackedByteArray = MapRelief.derive(r.levels, size, size)
 	var walk: PackedByteArray = MapCheck.walk(r, top, terrain, World.MoveClass.TRACKED)
 	var from_a: PackedInt32Array = MapCheck.distance(walk, size, r.starts[0])
 	var from_b: PackedInt32Array = MapCheck.distance(walk, size, r.starts[1])
 	for n: int in preset.ore_safe + preset.ore_contested:
 		_ore(r, preset, rng, from_a, from_b, n < preset.ore_safe)
-	for _wood: int in preset.wood_clusters:
-		_scatter(r, preset, rng, preset.wood_reach, preset.wood_draws, 1, WOODS)
-	for _hamlet: int in preset.hamlet_count:
-		_scatter(r, preset, rng, 2, preset.hamlet_max, preset.hamlet_min, HOUSE)
 
 
 ## The two start tiles: `start_inset` from a corner of the anti-diagonal, partners of each other.
