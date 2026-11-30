@@ -139,6 +139,9 @@ func test_the_died_flags_cancelled_is_silent_boarded_clunks_and_sold_packs_up() 
 	_deliver(_died(Removal.FLAG_SOLD))
 	assert_array(_spy.cues).is_equal([&"board", &"sold"])
 	_now_ms += 1000
+	_deliver(_died(Removal.FLAG_EXTRACTED))  # A captive lifted out (P721): no death cue.
+	assert_array(_spy.cues).is_equal([&"board", &"sold"])
+	_now_ms += 1000
 	_runner.snapshot.type_move_class[_tank] = World.MoveClass.FOOT
 	_sounds._serial = -1  # A new match builds the tables again.
 	_deliver(_died(0))
