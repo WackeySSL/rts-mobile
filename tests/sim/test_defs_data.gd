@@ -127,6 +127,7 @@ func test_rules_file_holds_the_starting_ints_and_the_defaults_equal_the_frozen_f
 		"ramp_width_max": 8,
 		"ramp_length_max": 2,
 		"ramp_corner_depth_min": 2,
+		"ore_square_cells": 2,  # P811 (ADR 0061 section 2).
 	}
 	var rules: RulesDef = load(RULES_PATH)
 	var defaults: RulesDef = RulesDef.new()

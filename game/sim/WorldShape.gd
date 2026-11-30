@@ -290,6 +290,7 @@ const RULE_SCALARS: Array[StringName] = [
 	&"ramp_width_max",
 	&"ramp_length_max",
 	&"ramp_corner_depth_min",
+	&"ore_square_cells",
 ]
 ## The other int properties, none in the state hash: the map size, the view's rows_version,
 ## native_phases (which implementation runs a phase is never state, ADR 0013 section 3), the map
@@ -362,6 +363,7 @@ const UNHASHED_SCALARS: Array[StringName] = [
 	&"ramp_width_max",
 	&"ramp_length_max",
 	&"ramp_corner_depth_min",
+	&"ore_square_cells",
 ]
 ## The members that are not state (ADR 0013 section 3): the coverage test, the state hash and the
 ## reachability walk skip exactly these. `kernels` is the native kernels object, or null.

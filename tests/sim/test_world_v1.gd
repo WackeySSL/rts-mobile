@@ -77,6 +77,7 @@ const RULES: Dictionary[String, int] = {
 	"ramp_width_max": 8,
 	"ramp_length_max": 2,
 	"ramp_corner_depth_min": 2,
+	"ore_square_cells": 2,  # P811 (ADR 0061 section 2).
 }
 
 
@@ -129,7 +130,7 @@ func test_a_hand_built_world_has_the_rule_defaults_and_the_default_stream() -> v
 	for info: Dictionary in defaults.get_property_list():
 		if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
 			fields.append(String(info["name"]))
-	assert_int(fields.size()).is_equal(55)
+	assert_int(fields.size()).is_equal(56)
 	for field: String in fields:
 		assert_that(world.get(field)).override_failure_message(field).is_equal(defaults.get(field))
 	for field: String in RULES:
@@ -391,7 +392,7 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 			others.append(column)
 	# P285's 152, P246's three mod_*, P276's repair_rows, P286's stance, nine mine arrays, mine_at.
 	assert_int(packed.size()).is_equal(172)  # P512, P574, P681; P811: type_harvest_kind, ore_kind.
-	assert_int(ints.size()).is_equal(80)  # P286, P512, P573, P681 (map_symmetry, 4 ramp rules); P811.
+	assert_int(ints.size()).is_equal(81)  # P286, P512, P573, P681 (map_symmetry, 4 ramp rules); P811.
 	# Every Packed*Array is an int32 table but the byte map tables and the names. Members that are
 	# neither an int nor a Packed*Array sit in no list: the id tables, the stream, the four helper
 	# objects and the bool `prepared`. The one non-state member, the kernels, is skipped by name, so

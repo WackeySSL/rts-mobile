@@ -5,7 +5,9 @@ extends GdUnitTestSuite
 ## and no rule reads them before its row, so no rule moves.
 
 ## The names UnitDef gained and BuildingDef adds, in declaration order.
-const UNIT_FIELDS: Array[String] = ["cost", "build_ticks", "tab", "requires", "harvest_capacity"]
+const UNIT_FIELDS: Array[String] = [
+	"cost", "build_ticks", "tab", "requires", "harvest_capacity", "harvest_kind"
+]
 const BUILDING_FIELDS: Array[String] = [
 	"footprint", "power", "produces", "free_unit", "dock", "exit"
 ]
