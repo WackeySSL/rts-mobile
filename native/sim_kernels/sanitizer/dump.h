@@ -32,7 +32,9 @@
 // two terrains; no kernel reads them before P682, so a 8 dump holds the same records as 7.
 // P791 (ADR 0060 section 2, plan exceptions 10 and 32): format 9 adds the hashed row columns exit_left and exit_dir;
 // no kernel reads them before P793, so a 9 dump holds the same records as 8.
-inline constexpr uint32_t KNOWN_FORMATS[] = { 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+// P701 (ADR 0056 section 9, plan exceptions 10 and 29): format 10 adds the hash section mission, which no kernel
+// reads, so a 10 dump holds the same records as 9.
+inline constexpr uint32_t KNOWN_FORMATS[] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
 
 class Dump {
 public:

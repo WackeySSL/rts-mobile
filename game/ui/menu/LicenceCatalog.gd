@@ -33,6 +33,12 @@ const VOICE_TITLE: String = "Unit voices"
 const VOICE_NOTE: String = "Unit voices are AI-generated with ElevenLabs."
 const VOICE_DIR: String = "`assets/audio/voice/"
 const VOICE_MARK: String = "AI-made with ElevenLabs (paid plan, commercial licence)"
+## ADR 0058 section 4 (transparency): the screen also says which music is AI-made, whenever a
+## CREDITS row names a file under assets/audio/music/ with the ElevenLabs Music marking.
+const MUSIC_TITLE: String = "AI music"
+const MUSIC_NOTE: String = "Some music tracks are AI-generated with ElevenLabs Music."
+const MUSIC_DIR: String = "`assets/audio/music/"
+const MUSIC_MARK: String = "AI-made with ElevenLabs Music (paid plan, commercial licence)"
 
 var android: bool = false
 var kernels: bool = false
@@ -55,6 +61,8 @@ func build() -> Array[LicenceEntry]:
 	)
 	if has_ai_voices(_read(CREDITS, "credits")):
 		rows.append(LicenceEntry.make(tr(VOICE_TITLE), tr(VOICE_NOTE)))
+	if has_ai_music(_read(CREDITS, "credits")):
+		rows.append(LicenceEntry.make(tr(MUSIC_TITLE), tr(MUSIC_NOTE)))
 	rows.append(LicenceEntry.make(tr("Godot Engine"), Engine.get_license_text()))
 	rows.append(
 		LicenceEntry.make(tr("Godot copyright"), copyright_text(Engine.get_copyright_info()))
@@ -105,6 +113,18 @@ func has_ai_voices(credits_md: String) -> bool:
 			continue
 		if cells[1].strip_edges().begins_with(VOICE_DIR):
 			if cells[4].strip_edges().begins_with(VOICE_MARK):
+				return true
+	return false
+
+
+## True when a CREDITS row names a file under assets/audio/music/ with the ElevenLabs Music marking.
+func has_ai_music(credits_md: String) -> bool:
+	for line: String in credits_md.split("\n"):
+		var cells: PackedStringArray = line.split("|")
+		if not line.begins_with("|") or cells.size() < 6:
+			continue
+		if cells[1].strip_edges().begins_with(MUSIC_DIR):
+			if cells[4].strip_edges().begins_with(MUSIC_MARK):
 				return true
 	return false
 

@@ -42,6 +42,7 @@ const LIFE_FIELDS: Array[StringName] = [
 	&"anim_kritisk",
 	&"fly_px",
 	&"low_fly_px",
+	&"mission_only",
 	&"root",
 	&"png"
 ]
@@ -83,6 +84,7 @@ static func of(
 	sheet.scar_milli = model.scar_milli
 	sheet.fly_px = model.fly_px
 	sheet.low_fly_px = model.low_fly_px
+	sheet.mission_only = model.mission_only
 	if not model.damage_parts().is_empty():
 		for part: StringName in ArtModel.DAMAGE_PARTS:
 			sheet.cuts.append(shots[part].cut if shots.has(part) else 0)

@@ -34,6 +34,9 @@ class Result:
 	## Rock pocket growth (follow-up b): cells of rock added, and the woods cells among them.
 	var grown: int = 0
 	var grown_woods: int = 0
+	## True once `MapCheck.run` has repaired and grown the pockets (B13): a second run on the same
+	## result only checks, so `MapCheck.run` is idempotent.
+	var repaired: bool = false
 	## Cell visits charged, a pure function of the spec.
 	var visits: int = 0
 	## The features (P694): the ground symbol of each cell (ASCII of the standard terrain), the ore
@@ -105,8 +108,10 @@ static func generate(
 
 ## The fallback recipe: flat dry ground with the starts, the ore, woods and hamlets.
 ## It has no relief and no water for a crossing to span, so the only checks it can fail are its own
-## features'. It runs on a budget of its own, whatever the attempts spent. `attempts` is how many
-## were made before it (`attempts_max`, or fewer when the budget ran out).
+## features'. It runs on a budget of its own, whatever the attempts spent. When those checks fail
+## (B11: woods or a house past a safe field's distance), it is built again bare, with the starts and
+## the ore only, so the generator never returns no map. `attempts` is how many were made before it
+## (`attempts_max`, or fewer when the budget ran out).
 static func _fallback(
 	spec: MapSpec,
 	preset: MapGenPresetDef,
@@ -114,6 +119,23 @@ static func _fallback(
 	terrain: TerrainSetDef,
 	rules: RulesDef,
 	attempts: int = -1
+) -> Result:
+	var result: Result = _flat(spec, preset, rng, terrain, rules)
+	if not result.ok:
+		# Woods or a house can push a safe field past `ore_safe_dist`, or wall a cell into ring 1:
+		# build it again bare (starts and ore only), which keeps the distances placement measured.
+		var bare: MapGenPresetDef = preset.duplicate()  # alloc-ok: a failed fallback, rare
+		bare.wood_clusters = 0
+		bare.hamlet_count = 0
+		result = _flat(spec, bare, rng, terrain, rules)
+	result.attempts = preset.attempts_max if attempts < 0 else attempts
+	result.fallback = true
+	return result
+
+
+## One build of the fallback recipe on a budget of its own.
+static func _flat(
+	spec: MapSpec, preset: MapGenPresetDef, rng: DetRandom, terrain: TerrainSetDef, rules: RulesDef
 ) -> Result:
 	var result: Result = Result.new()
 	var budget: MapBudget = MapBudget.make(preset.visit_budget)
@@ -125,8 +147,6 @@ static func _fallback(
 	MapFeatures.apply(result, preset, rng, terrain, budget)
 	result.problems = MapCheck.run(result, preset, terrain, rules, budget)
 	result.ok = result.problems.is_empty()
-	result.attempts = preset.attempts_max if attempts < 0 else attempts
-	result.fallback = true
 	result.visits = budget.visits
 	return result
 

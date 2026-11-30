@@ -87,6 +87,7 @@ void SimKernels::integrate(Object *world) const {
 	const Borrowed<const int32_t> type_index = access.read_i32(world, ID_WORLD_type_index);
 	const Borrowed<const int32_t> push_x = access.read_i32(world, ID_WORLD_push_x);
 	const Borrowed<const int32_t> push_y = access.read_i32(world, ID_WORLD_push_y);
+	const Borrowed<const int32_t> exit_left = access.read_i32(world, ID_WORLD_exit_left);
 	const Borrowed<const int32_t> type_speed = access.read_i32(world, ID_WORLD_type_speed);
 	const Borrowed<const int32_t> type_spacing = access.read_i32(world, ID_WORLD_type_spacing);
 	const Borrowed<const int32_t> type_move_class = access.read_i32(world, ID_WORLD_type_move_class);
@@ -119,6 +120,7 @@ void SimKernels::integrate(Object *world) const {
 	rows.type_index = type_index.view;
 	rows.push_x = push_x.view;
 	rows.push_y = push_y.view;
+	rows.exit_left = exit_left.view;
 	rows.pos_x = pos_x.view;
 	rows.pos_y = pos_y.view;
 	rows.goal_x = goal_x.view;

@@ -24,6 +24,12 @@ const VOICE_NOTES: String = (
 	+ "Plan: starter. Text: Fixture line. Edits: trim, fades 2/30 ms, normalise -1 dBFS. "
 	+ "Screened: no match to another game's lines (lead, 2026-12-01)"
 )
+## ADR 0058 section 9: the marking of an ElevenLabs Music file. Its row is checked by
+## tests/project/test_audio_assets.gd (source and release gate), not by the checkers here.
+const MUSIC_MARK: String = (
+	"AI-made with ElevenLabs Music (paid plan, commercial licence),"
+	+ " no copyright claimed by AppCode ApS"
+)
 
 const GOOD_NOTES: String = (
 	"Feature: Make image. Date: 2026-11-24. Prompt: a misty ridge at dawn. "
@@ -48,13 +54,20 @@ func test_the_licence_excludes_the_marked_files() -> void:
 	for row: PackedStringArray in _rows(FileAccess.get_file_as_string(CREDITS)):
 		if row[3].strip_edges() == VOICE_MARK:
 			assert_bool(text.contains(VOICE_MARK)).override_failure_message(row[0]).is_true()
+		if row[3].strip_edges() == MUSIC_MARK:
+			assert_bool(text.contains(MUSIC_MARK)).override_failure_message(row[0]).is_true()
 
 
 func test_no_row_mentions_ai_without_the_exact_marking() -> void:
 	for row: PackedStringArray in _rows(FileAccess.get_file_as_string(CREDITS)):
 		var lowered: String = row[3].to_lower()
 		if lowered.contains("elevenlabs"):
-			assert_str(row[3].strip_edges()).override_failure_message(row[0]).is_equal(VOICE_MARK)
+			var mark: String = row[3].strip_edges()
+			(
+				assert_bool(mark == VOICE_MARK or mark == MUSIC_MARK)
+				. override_failure_message(row[0])
+				. is_true()
+			)
 		elif lowered.contains("ai-made") or lowered.contains("figma ai"):
 			assert_str(row[3].strip_edges()).override_failure_message(row[0]).is_equal(MARK)
 
@@ -121,7 +134,7 @@ func _row(source: String, notes: String) -> PackedStringArray:
 
 
 func _is_ai(row: PackedStringArray) -> bool:
-	return row.size() >= 5 and row[3].contains("AI-made")
+	return row.size() >= 5 and row[3].contains("AI-made") and row[3].strip_edges() != MUSIC_MARK
 
 
 ## Problems of one AI-made row; empty when it is complete.

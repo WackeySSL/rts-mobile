@@ -534,6 +534,8 @@ func _shape_names() -> Array[StringName]:
 	names.append_array(World.PASSENGER_ARRAYS)
 	names.append_array(World.MINE_ARRAYS)
 	names.append_array(World.MINE_SEEN_ARRAYS)
+	names.append_array(World.MISSION_ARRAYS)
+	names.append_array(World.MISSION_DEF_ARRAYS)
 	return names
 
 

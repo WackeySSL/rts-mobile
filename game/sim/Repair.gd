@@ -64,10 +64,13 @@ static func run(world: World) -> void:
 	var prices: PackedInt32Array = world.type_repair_cost_percent
 	var credits: PackedInt32Array = world.credits
 	var defeated: PackedInt32Array = world.defeated_tick
+	var leaving: PackedInt32Array = world.exit_left
 	var checks: int = 0
 	for rank: int in repairers.size():
 		var row: int = repairers[rank]
 		var kind: int = types[row]
+		if leaving[row] > 0 and feet[kind] == 0:
+			continue  # A unit driving out of its doorway repairs after its release (ADR 0060 s. 4).
 		if tick % maxi(1, periods[kind]) != rank % maxi(1, periods[kind]):
 			continue
 		var gain: int = gains[kind]
