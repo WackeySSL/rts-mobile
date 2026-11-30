@@ -11,6 +11,11 @@ extends GdUnitTestSuite
 ##  - mission: until the first mission scenario exists, every sheet (`mission_only` too, P728's
 ##    captives) and the band, for the cross pair.
 ## A row that adds to the sorted page moves a pin here, and the margin it leaves is in the failure.
+## The guard is the real band of each kit, not a cap constant (the plan's (b) and (c)): each relief
+## class also pins its **kit growth room**, `PageBudget.ROWS - OTHER_TRIADS_ROWS - frames`, how far
+## a kit's lit band may grow before that class needs the reserve or P744. Each room is held at least
+## 64 rows over today's real band, the plan's P744 trigger, so the day a class comes within 64 rows
+## the test says so.
 
 const CROSS: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
 const MIRROR_DERRICK: String = "res://data/scenarios/skirmish_kestrel_flats_fossil_mirror.tres"
@@ -22,6 +27,12 @@ const FLAT_MIRROR_DERRICK: int = 2702
 const FLAT_MIRROR_LUMEN: int = 2621
 const BAND_STANDARD: int = 368  ## The standard kit's lit-only band (P742).
 const MISSION_CROSS: int = 2887  ## Every sheet, the captives with them, and the select sheet.
+## The kit growth room of each relief class (`_room`), measured on this tree.
+const ROOM_RELIEF_CROSS: int = 776
+const ROOM_RELIEF_MIRROR_DERRICK: int = 842
+const ROOM_RELIEF_MIRROR_LUMEN: int = 923
+const ROOM_MISSION_CROSS: int = 657
+const P744_TRIGGER_ROWS: int = 64  ## Plan row P744: a class within 64 rows of the budget.
 
 
 func test_the_flat_skirmish_pages_are_pinned_and_inside_the_budget() -> void:
@@ -46,8 +57,38 @@ func test_the_relief_skirmish_pages_hold_the_band_of_every_kit_inside_the_budget
 func test_the_mission_page_holds_every_sheet_and_the_band_inside_the_budget() -> void:
 	var frames: int = _frames(load(CROSS) as ScenarioDef, true)
 	_assert_class("mission cross", frames + BAND_STANDARD, MISSION_CROSS + BAND_STANDARD)
-	# A band at the cap fits too (P742), so a relief kit can grow to it in any class.
-	_assert_class("mission cross, band at the cap", frames + IsoAtlas.WALL_BAND_ROWS_MAX, -1)
+
+
+func test_every_relief_class_leaves_a_kit_room_of_todays_band_plus_the_p744_trigger() -> void:
+	var rooms: Array[Array] = [
+		["relief cross", _frames(load(CROSS) as ScenarioDef, false), ROOM_RELIEF_CROSS],
+		[
+			"relief Derrick mirror",
+			_frames(load(MIRROR_DERRICK) as ScenarioDef, false),
+			ROOM_RELIEF_MIRROR_DERRICK
+		],
+		[
+			"relief Lumen mirror",
+			_frames(load(MIRROR_LUMEN) as ScenarioDef, false),
+			ROOM_RELIEF_MIRROR_LUMEN
+		],
+		["mission cross", _frames(load(CROSS) as ScenarioDef, true), ROOM_MISSION_CROSS],
+	]
+	var floor_rows: int = BAND_STANDARD + P744_TRIGGER_ROWS
+	for case: Array in rooms:
+		var room: int = _room(case[1])
+		print("P743 kit room %s: %d rows (today's band %d)" % [case[0], room, BAND_STANDARD])
+		assert_int(room).override_failure_message("%s: room %d" % [case[0], room]).is_equal(case[2])
+		(
+			assert_int(room)
+			. override_failure_message(
+				(
+					"%s: a kit may grow to %d rows, under %d (P744's trigger)"
+					% [case[0], room, floor_rows]
+				)
+			)
+			. is_greater_equal(floor_rows)
+		)
 
 
 func test_only_a_mission_only_sheet_stands_outside_every_faction_roster() -> void:
@@ -125,3 +166,8 @@ func _assert_class(name: String, rows: int, pinned: int) -> void:
 		)
 		. is_less_equal(PageBudget.ROWS)
 	)
+
+
+## How far a kit's lit band may grow on a page of `frames` before the class needs the reserve.
+func _room(frames: int) -> int:
+	return PageBudget.ROWS - PageBudget.OTHER_TRIADS_ROWS - frames
