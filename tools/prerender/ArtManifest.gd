@@ -129,13 +129,32 @@ func _frame_problems(
 	return found
 
 
+## The SVG frames and cards left over for an id the pre-render owns (ADR 0053 section 5: they are
+## deleted when its PNGs land), one path each, under `root` (`IsoSheetDef.ROOT`). Nothing for an id
+## with no SVG left.
+static func svg_leftovers(
+	owned_ids: PackedStringArray, root: String = IsoSheetDef.ROOT
+) -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	for path: String in _files(root, ".svg"):
+		var name: String = path.get_file()
+		for id: String in owned_ids:
+			if name.begins_with(id + "_") or name == "item_%s.svg" % id:
+				found.append(path)
+	return found
+
+
 static func _pngs(dir: String) -> PackedStringArray:
+	return _files(dir, ".png")
+
+
+static func _files(dir: String, ext: String) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	if not DirAccess.dir_exists_absolute(dir):
 		return found
 	for file: String in DirAccess.get_files_at(dir):
-		if file.ends_with(".png"):
+		if file.ends_with(ext):
 			found.append(dir.path_join(file))
 	for sub: String in DirAccess.get_directories_at(dir):
-		found.append_array(_pngs(dir.path_join(sub)))
+		found.append_array(_files(dir.path_join(sub), ext))
 	return found

@@ -38,6 +38,9 @@ var tab: int = -1
 @export var requires: UnitDef
 ## Cargo capacity in credits. 0 = not a harvester; else a multiple of RulesDef.credits_per_ore.
 @export var harvest_capacity: int = 0
+## What a harvester takes (ADR 0061 section 1): a World.HarvestKind, 0 FOSSIL (oil and gas) or 1
+## LITHIUM (brine). Ignored by a type with no `harvest_capacity`.
+@export_enum("Fossil:0", "Lithium:1") var harvest_kind: int = 0
 
 ## Air (ADR 0036 section 2), AIR only, a data test. A low-flying row (a drone squad) is hit by the
 ## LOW_AIR weapon bit. `ammo` is the shots before a return (0 = no limit) and `rearm_ticks` the
@@ -74,3 +77,10 @@ var tab: int = -1
 @export var mine_cost: int = 0
 @export var mine_aware: bool = false
 @export var detect_milli: int = 0
+
+## The deploy role (ADR 0063 section 1): `deploys_to` is the building the vehicle becomes (null =
+## it does not deploy), `deploy_ticks` the set-up time, `owned_max` how many of the type a player
+## may own, queued ones counted (0 = no limit).
+@export var deploys_to: BuildingDef
+@export var deploy_ticks: int = 0
+@export var owned_max: int = 0

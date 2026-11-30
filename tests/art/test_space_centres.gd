@@ -95,7 +95,8 @@ func test_a_sheet_has_a_body_a_lift_a_kritisk_patch_and_a_shadow_and_no_skadet_p
 			assert_bool(FileAccess.file_exists(path)).override_failure_message(path).is_true()
 			assert_bool(FileAccess.file_exists(path + ".import")).is_true()
 		assert_bool(FileAccess.file_exists(sheet.path(&"dmg2", -1))).is_true()
-		assert_str(sheet.icon).ends_with("item_%s.svg" % id)
+		# A pre-rendered building has a PNG card (ADR 0053 section 5).
+		assert_str(sheet.icon).ends_with("item_%s.%s" % [id, "png" if sheet.png else "svg"])
 
 
 func test_every_canvas_and_anchor_is_pinned_and_the_anchor_is_the_back_corner() -> void:
@@ -133,6 +134,8 @@ func test_every_canvas_and_anchor_is_pinned_and_the_anchor_is_the_back_corner() 
 				assert_int(anchor.x).is_equal(192)
 			assert_vector(Vector2(sheet.origin(part) - anchor)).is_equal(Vector2(0, 96))
 			var size: Vector2i = sheet.frame_size(part)
+			if sheet.png:  # A pre-rendered frame is its canvas at its part's factor (ADR 0053).
+				size = Vector2i((Vector2(size) * IsoAtlas.part_factor(part)).round())
 			assert_str(Support.svg_size(sheet.path(part, -1))).is_equal("%d %d" % [size.x, size.y])
 		# The lift's anchor is the footprint's centre, as every `anim` part's.
 		assert_vector(Vector2(sheet.anchor(&"anim"))).is_equal(Vector2(sheet.origin(&"anim")))
@@ -159,6 +162,8 @@ func test_each_space_centre_is_as_tall_as_spec_05_says_with_its_lift_at_rest() -
 func test_the_team_share_of_the_default_view_is_about_a_tenth_in_every_frame_of_the_lift() -> void:
 	for id: StringName in IDS:
 		var sheet: IsoSheetDef = _index.sheet(id)
+		if sheet.png:
+			continue  # Exact SVG key tones; a PNG's share is the coverage gate (ADR 0053, P644b).
 		for frame: int in sheet.frame_count(&"anim"):
 			var picture: Image = Support.default_picture(sheet, VIEW_DIR[FACTION[id]], frame)
 			var share: float = Support.team_share(picture, FACTION[id])
@@ -210,7 +215,11 @@ func test_a_lift_rises_once_falls_once_and_every_frame_is_a_picture_of_its_own()
 		var sheet: IsoSheetDef = _index.sheet(id)
 		var texts: Dictionary[String, int] = {}
 		for frame: int in frames:
-			var text: String = FileAccess.get_file_as_string(sheet.path(&"anim", -1, frame))
+			var path: String = sheet.path(&"anim", -1, frame)
+			# A PNG is bytes, not text: its hash tells two frames apart.
+			var text: String = (
+				FileAccess.get_sha256(path) if sheet.png else FileAccess.get_file_as_string(path)
+			)
 			assert_bool(text.is_empty()).is_false()
 			(
 				assert_bool(texts.has(text))

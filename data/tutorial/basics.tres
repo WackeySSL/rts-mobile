@@ -45,7 +45,7 @@ anchor = 1
 anchor_control = &"RadarScope"
 kind = 10
 value = 2
-covers = Array[StringName]([&"camera-radar"])
+covers = Array[StringName]([&"camera-radar", &"camera-hold-full-map"])
 budget_s = 6
 
 [sub_resource type="Resource" id="Beat_04"]
@@ -139,7 +139,7 @@ kind = 2
 type_id = &"rifle_squad"
 count = 3
 area = Rect2i(18, 9, 5, 5)
-covers = Array[StringName]([&"terrain-blocked", &"camera-hold-full-map"])
+covers = Array[StringName]([&"terrain-blocked"])
 budget_s = 12
 
 [sub_resource type="Resource" id="Beat_10"]
@@ -357,7 +357,7 @@ id = &"basics"
 title_key = &"tutorial.basics.title"
 objective_key = &"tutorial.basics.objective"
 low_power_beat = &"low-power"
-beats = Array[ExtResource("2_beat")]([SubResource("Beat_00"), SubResource("Beat_01"), SubResource("Beat_02"), SubResource("Beat_03"), SubResource("Beat_04"), SubResource("Beat_05"), SubResource("Beat_06"), SubResource("Beat_07"), SubResource("Beat_08"), SubResource("Beat_08b"), SubResource("Beat_09"), SubResource("Beat_10"), SubResource("Beat_11"), SubResource("Beat_12"), SubResource("Beat_13"), SubResource("Beat_14"), SubResource("Beat_15"), SubResource("Beat_17"), SubResource("Beat_19"), SubResource("Beat_20"), SubResource("Beat_21"), SubResource("Beat_22"), SubResource("Beat_23"), SubResource("Beat_24"), SubResource("Beat_25"), SubResource("Beat_26")])
+beats = Array[ExtResource("2_beat")]([SubResource("Beat_00"), SubResource("Beat_01"), SubResource("Beat_02"), SubResource("Beat_04"), SubResource("Beat_05"), SubResource("Beat_06"), SubResource("Beat_07"), SubResource("Beat_08"), SubResource("Beat_08b"), SubResource("Beat_09"), SubResource("Beat_10"), SubResource("Beat_11"), SubResource("Beat_12"), SubResource("Beat_13"), SubResource("Beat_14"), SubResource("Beat_03"), SubResource("Beat_15"), SubResource("Beat_17"), SubResource("Beat_19"), SubResource("Beat_20"), SubResource("Beat_21"), SubResource("Beat_22"), SubResource("Beat_23"), SubResource("Beat_24"), SubResource("Beat_25"), SubResource("Beat_26")])
 target_s = 180
 scenario = ExtResource("3_scenario")
 enemy = ExtResource("4_enemy")

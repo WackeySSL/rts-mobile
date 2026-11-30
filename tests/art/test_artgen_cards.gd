@@ -21,6 +21,8 @@ func test_every_type_has_a_card_of_128_px_made_of_polygons_in_its_own_factions_c
 	var tags: RegEx = RegEx.create_from_string("<([a-zA-Z]+)")
 	for path: String in ArtGen.model_paths():
 		var model: ArtModel = load(path) as ArtModel
+		if ArtGen.owned(model.art_id):  # A PNG card (ADR 0053 section 5): test_bake_card.
+			continue
 		var card: String = FileAccess.get_file_as_string(ArtGen.icon_path(model))
 		var lines: PackedStringArray = card.split("\n")
 		assert_str(lines[0]).contains(ArtGen.MARKER)
@@ -42,6 +44,8 @@ func test_every_type_has_a_card_of_128_px_made_of_polygons_in_its_own_factions_c
 func test_a_card_ends_in_the_default_view_of_the_hull_and_its_turret_over_the_shadow() -> void:
 	for path: String in ArtGen.model_paths():
 		var model: ArtModel = load(path) as ArtModel
+		if ArtGen.owned(model.art_id):  # A PNG card (ADR 0053 section 5): test_bake_card.
+			continue
 		var dir: int = model.default_dir()
 		assert_int(dir).is_equal(6 if model.faction == &"fossil" else 10)
 		var want: Array[String] = _fills(
@@ -83,6 +87,8 @@ func test_a_card_has_gradients_of_its_own_ids_and_the_tones_of_its_frames_within
 	var use_re: RegEx = RegEx.create_from_string("url\\(#(s\\d+)\\)")
 	for path: String in ArtGen.model_paths():
 		var model: ArtModel = load(path) as ArtModel
+		if ArtGen.owned(model.art_id):  # A PNG card (ADR 0053 section 5): test_bake_card.
+			continue
 		var card: String = FileAccess.get_file_as_string(ArtGen.icon_path(model))
 		var ids: Array[String] = []
 		for hit: RegExMatch in id_re.search_all(card):
@@ -114,6 +120,8 @@ func test_a_card_has_gradients_of_its_own_ids_and_the_tones_of_its_frames_within
 func test_a_detail_zero_card_has_no_gradient() -> void:
 	for path: String in ArtGen.model_paths():
 		var model: ArtModel = load(path) as ArtModel
+		if ArtGen.owned(model.art_id):  # A PNG card (ADR 0053 section 5): test_bake_card.
+			continue
 		if model.detail == 0:
 			var card: String = FileAccess.get_file_as_string(ArtGen.icon_path(model))
 			assert_bool(card.contains("<defs>")).override_failure_message(path).is_false()
@@ -122,6 +130,8 @@ func test_a_detail_zero_card_has_no_gradient() -> void:
 func test_a_card_is_a_plate_with_a_faint_grid_a_key_corner_and_a_picture_inside_its_edge() -> void:
 	for path: String in ArtGen.model_paths():
 		var model: ArtModel = load(path) as ArtModel
+		if ArtGen.owned(model.art_id):  # A PNG card (ADR 0053 section 5): test_bake_card.
+			continue
 		var image: Image = _raster(FileAccess.get_file_as_string(ArtGen.icon_path(model)))
 		assert_vector(Vector2(image.get_size())).is_equal(Vector2(CARD_PX, CARD_PX))
 		# The corners of the plate are cut, the corner is the key colour's mid tone.
@@ -155,6 +165,8 @@ func test_a_card_is_a_plate_with_a_faint_grid_a_key_corner_and_a_picture_inside_
 func test_a_card_is_identifiable_at_32_px_in_greyscale() -> void:
 	for path: String in ArtGen.model_paths():
 		var model: ArtModel = load(path) as ArtModel
+		if ArtGen.owned(model.art_id):  # A PNG card (ADR 0053 section 5): test_bake_card.
+			continue
 		var small: Image = _raster(FileAccess.get_file_as_string(ArtGen.icon_path(model)))
 		small.resize(SMALL_PX, SMALL_PX, Image.INTERPOLATE_LANCZOS)
 		var grey: Array[float] = []

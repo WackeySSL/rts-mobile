@@ -287,7 +287,7 @@ func _long_press_drag_release(canceled: bool) -> void:
 	var to: Vector2 = Vector2(250, 420)
 	TouchEvents.press(get_viewport(), 0, from)
 	assert_bool(_box.is_showing()).is_false()
-	_now_ms += 300
+	_now_ms += _touch.settings.long_press_ms
 	_touch._process(0.0)  # The frame that sees the hold.
 	assert_bool(_box.is_showing()).is_true()
 	assert_vector(_box.anchor).is_equal_approx(from, TOL)

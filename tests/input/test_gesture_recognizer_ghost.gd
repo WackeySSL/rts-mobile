@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## The GestureRecognizer's two inputs for placement mode (plan P86, ADR 0019 section 2), fed with
 ## InputEventScreenTouch and InputEventScreenDrag sequences and an explicit clock, the thresholds
-## of data/input_settings.tres at 1 px per dp (slop 12, long-press 300 ms). A press on a grab (here:
+## of data/input_settings.tres at 1 px per dp (slop 12, long-press 400 ms). A press on a grab (here:
 ## x below 150) whose finger then moves beyond the slop is a ghost drag, GHOST_DRAG with the
 ## finger's position, not a pan, and its release is no tap and no camera end; a press elsewhere
 ## pans as ever. With `box_enabled` off a hold starts no box. A second finger turns a grab into a
@@ -90,7 +90,7 @@ func test_without_a_box_a_hold_stays_a_press_then_pans_grabs_or_taps() -> void:
 	assert_str(_log()).is_equal("TAP 300,200")
 	_rec.box_enabled = true
 	_down(0, OFF, 3000)
-	_rec.advance(3300)
+	_rec.advance(3400)
 	assert_str(_log()).is_equal("LONG_PRESS 300,200")  # The box is back when the mode ends.
 
 
