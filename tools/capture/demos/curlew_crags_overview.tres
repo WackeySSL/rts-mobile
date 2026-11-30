@@ -38,4 +38,4 @@ level = ExtResource("6_hard")
 end_tick = 4800
 stills = PackedInt32Array(0, 2700, 4800)
 camera_keys = Array[Resource]([SubResource("Key_start"), SubResource("Key_facet"), SubResource("Key_mid")])
-golden_hash = -6541130070397688563
+golden_hash = -2098210715614721817

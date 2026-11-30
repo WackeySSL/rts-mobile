@@ -58,4 +58,4 @@ stills = PackedInt32Array(0, 600, 900)
 camera_keys = Array[Resource]([SubResource("Key_start"), SubResource("Key_push")])
 commands = Array[Resource]([SubResource("Order_push")])
 cards = Array[Resource]([SubResource("Card_place"), SubResource("Card_ironward")])
-golden_hash = -6188540360643437839
+golden_hash = -4780892902272682794
