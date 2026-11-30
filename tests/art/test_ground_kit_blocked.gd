@@ -2,12 +2,13 @@ extends GdUnitTestSuite
 ## Plan row P656c2s (ADR 0053 section 7; Michael, 2026-11-29: rock and scrub must read as blocked
 ## ground): every rock base of the standard kit carries boulders or stones and every scrub base
 ## low shrubs, raised detail seen as texels far from the base's own mean tone, as Heron's do. And no
-## ground piece of either kit draws a dark see-through rim past its diamond (the faint seam line
-## along a blend's full side, fixed by `post.py --ground`): the rim is as light as the piece just
-## inside its edge.
+## ground piece of the standard, Heron or Crags (P656c2b) kit draws a dark see-through rim past its
+## diamond (the faint seam line along a blend's full side, fixed by `post.py --ground`): the rim is
+## as light as the piece just inside its edge.
 
 const KIT: String = "res://assets/art/terrain/kit.tres"
 const LOOK_KIT: String = "res://assets/art/terrain/looks/heron/kit.tres"
+const CRAGS_KIT: String = "res://assets/art/terrain/looks/crags/kit.tres"
 ## The share of far-from-mean texels a base must reach; Heron's rock and scrub pass it.
 const DETAIL_MIN: float = 0.04
 ## The rim's mean value over that of the piece just inside its edge; a blend's was 0.76 before.
@@ -34,7 +35,7 @@ func test_every_standard_rock_and_scrub_base_carries_raised_detail() -> void:
 
 
 func test_no_ground_piece_draws_a_dark_rim_past_its_diamond() -> void:
-	for path: String in [KIT, LOOK_KIT]:
+	for path: String in [KIT, LOOK_KIT, CRAGS_KIT]:
 		var kit: TerrainKitDef = load(path) as TerrainKitDef
 		var checked: int = 0
 		for key: StringName in kit.pieces:

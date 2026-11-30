@@ -3560,6 +3560,23 @@ Greyscale (32 px; standard in brackets): rock a 109.8 and b 109.6 (109.1 and 110
 within 1 level. Against Heron Fords it differs in every terrain it shares (sand, grass) and in what it
 adds: Heron is water and flowers, Crags is stone and thorn.
 
+**Crags' pre-rendered kit** (P656c2b, ADR 0053 section 7; replaces the SVG diamonds above in the game):
+`assets/art/terrain/looks/crags/kit.tres` is the standard kit with Crags' own grass, sand, scrub and rock
+pieces (4 bases each, two grass bases with grey stones; the sand and scrub blends; the grass and sand
+roads; P656g's rock edges by neighbour in Crags' tones), baked from `models/terrain/looks/crags/`: the
+standard models' geometry with their ground materials re-tinted per channel from the standard ground
+colour to the look's (grass 0.666, 0.644, 0.477 to 0.54, 0.62, 0.45, a cooler upland turf; sand 0.821,
+0.741, 0.572 to 0.80, 0.70, 0.56, a baked pass floor; scrub 0.517, 0.544, 0.378 to 0.44, 0.48, 0.33, a
+darker heath), the grass stones grey. Each pass-floor base adds two cracks (two jogged segments each,
+inside the diamond), a lit and a shaded plate and three chips; the heath's shrubs are seven-pointed and
+darker; the rock is the look's own grey ground (0.47, 0.46, 0.44) with three strata along +gx (a lit lip
+and a dark foot at gy -0.27, 0.03 and 0.3 on every base, so they run on from tile to tile) and 3 to 5 low
+grey boulders (blocked reads blocked, P656c2s). Mean over the diamond, base 0 (standard in brackets):
+grass #7A916B, Y 133.9 (#969770, 146.3); sand #C0AA8B, 173.0 (#C7B58F, 182.1); scrub #667152, 105.8
+(#767F5C, 120.2); rock #71706F, 112.1 (#756C62, 109.4). Water, ore, the d4 walls, crests, ramps and props
+are the standard art (with walls on, the walls' warm tops stand next to the grey rock). Ground page with
+the look: 408 rows of 512.
+
 **Gallery**: the Terrain page ends with one block for each look (`art_gallery_ground.gd`, `LOOKS`; `test_art_gallery_ground.gd` pins them), each a cut of
 the real map drawn in its look: "Heron Fords: the map's own ground, river and ford" (14 x 12, columns 8 to 21, rows 24 to 35: the bank, the river and
 the first ford) and "Curlew Crags: the map's own ground, ridge and pass" (20 x 17, columns 13 to 32, rows 15 to 31: the mesa with its ore, the ridge, its
@@ -4158,3 +4175,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-30 | v1.76 (P799a, art-director, ADR 0060 section 8): the generator's door parts (`door`, `door_e`: pose parts of a building in their wall, `hide` moves, no shadow, `_door_f<K>` files; "Doors" under "Buildings"); no model has one yet. |
 | 2026-11-30 | v1.77 (P830, art-director and touch-ux-dev, Michael's approval of 2026-11-30): the oil field's prop is a slowly nodding pumpjack (12 frames, 4.8 s a nod on match time, still when the field is empty and under Reduced effects); a gas field keeps the wellhead. |
 | 2026-11-30 | v1.78 (P656c2s, lane s5, ADR 0053 section 7, no rule change): the standard kit's rock bases 0-2 carry 3 to 5 low boulders and its scrub bases 5 to 7 low shrubs (blocked ground reads blocked on every kit map); no dark seam line along a blend's or shore's full side (`post.py --ground`); every standard and Heron ground piece re-baked |
+| 2026-11-30 | v1.86 (P656c2b, lane s5, ADR 0053 section 7, no rule change): Curlew Crags' own pre-rendered kit, "Crags' pre-rendered kit" under "Map looks": upland turf, pass floors with cracks and plates, thorn heath and grey banded cliff rock with low boulders, the grass and sand roads and the rock edges by neighbour in Crags' tones; the walls stay the standard d4 pieces. |
