@@ -141,6 +141,12 @@ Facts checked headless on Godot 4.7.2 (scratch project, 2026-10-11, Xeon cloud V
     unit entering a new tile or seeing its field complete, result stored in `nav_next`, ADR 0008
     §2). Any other case is named in the PR and reviewed.
 
+Note (2026-11-30, P851, ADR 0063 §12; the text above stays as accepted): the new stored quantity
+`deploy_cell` (an HQ vehicle's target footprint: 0 = none, else the origin cell + 1, so 0 to
+cols x rows, int32) is a hashed row column and takes the next free `STATE_FORMAT` at merge (11
+unless another row lands first), with exception 10's re-pins and exception 34 for the rest.
+Row P852.
+
 ### 2. World v1 layout (struct of arrays)
 `World` stays one `RefCounted` with typed arrays, extended from v0 without renaming v0 fields.
 It has these sections:
@@ -452,6 +458,13 @@ factory `Command.superweapon(player_id, building_id, target_x, target_y)`; ADR 0
 rules apply. 16-19 and 21-29 stay reserved. Plan row P109 adds the type (dropped and counted until
 P110 adds its validation).
 
+Note (2026-11-30, P851, ADR 0063 §2; ADR 0063 accepted 2026-11-30; the text and the notes above
+stay as accepted): reserved slot 21 is `DEPLOY`: `unit_ids` one own HQ vehicle, `target_x`,
+`target_y` a point (milli) in the footprint's top-left tile, `target_id` 0, payload empty; factory
+`Command.deploy(player_id, unit_id, target_x, target_y)`; ADR 0017 §4's common rules apply. 19
+stays `PATROL`'s (ADR 0037 §2) and 22-29 stay reserved. The generic encoding keeps `Replay.FORMAT`
+4. P852 declares the type (dropped and counted until P854 adds its branch).
+
 ### 6. Node-side services (`game/core`, ADR 0002 §1)
 - **`CommandQueue` API v1 = v0, unchanged:** `submit`, `drain_into`, `clear`, `pending`. Input,
   and in Phase 4 the AI controllers, submit there. Nothing else does.
@@ -659,6 +672,10 @@ stays as accepted and the note above as dated): `DIED` is `[2, id, x, y, type, o
 cancelled by `CANCEL_BUILD` (ADR 0026 §6, `build_left` -1) and 0 for every other death. The view
 is to give such a record no burst, wreck or crater (P130, ADR 0026 §6 and §9); the attack cue
 already skips it (ADR 0025 §8's note of 2026-11-03).
+
+Note (2026-11-30, ECO1s1, ADR 0064 accepted; the text above stays as accepted): the `IMPACT` record
+gains two fields when ECO1s2 lands, the shell's owner at +6 and the splash radius used at +7 (0
+when off); events stay out of the hash (ADR 0064 section 7).
 
 ## Consequences
 - Supersedes ADR 0003 §2 (Command and World shapes) and §3 (application rules) where they

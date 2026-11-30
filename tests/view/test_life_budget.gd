@@ -41,7 +41,7 @@ const AVERAGE_WRITES: int = 60
 const WORST_WRITES: int = 150
 const BUILDING_STAGE_WRITES: int = 20
 const VEHICLE_STAGE_WRITES: int = 40
-const PAGE_BUDGET_PX: int = 3584
+const PAGE_BUDGET_PX: int = PageBudget.ROWS
 ## The AirFx quads of a frame (its ambient quads and the four rings'), ADR 0029 section 13: the
 ## quotas 80 + 80 + 16 + 40 + 24 (P149's puff ring).
 const AIR_ITEMS: int = 240

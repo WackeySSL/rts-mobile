@@ -12,10 +12,16 @@ const TURNING_DIRECTIONS: int = 16  ## A turret and a head turn in 16 steps.
 const SHADOW: StringName = &"shadow"
 ## The pose parts (ADR 0027 section 4): several frames per direction, each a model pose. `walk` and
 ## `idle` pose the hull of a squad; `anim` poses the primitives of part `anim`, the moving element
-## of a building. They follow the hull's directions (a building's `anim` has none).
-const POSE_PARTS: Array[StringName] = [&"walk", &"idle", &"anim"]
+## of a building. They follow the hull's directions (a building's `anim` has none). `door` and
+## `door_e` pose the primitives of their own part, a building's gate in its opening frames (ADR 0060
+## section 8): frame 0 is the first opening step, and the hull draws the shut door.
+const POSE_PARTS: Array[StringName] = [&"walk", &"idle", &"anim", &"door", &"door_e"]
 const POSE_SOURCE: Dictionary[StringName, StringName] = {
-	&"walk": &"hull", &"idle": &"hull", &"anim": ArtPrim.ANIM
+	&"walk": &"hull",
+	&"idle": &"hull",
+	&"anim": ArtPrim.ANIM,
+	&"door": ArtPrim.DOOR,
+	&"door_e": ArtPrim.DOOR_E,
 }
 ## The pose parts that are drawn in their rest order: the figures of a squad.
 const REST_ORDER: Array[StringName] = [&"walk", &"idle"]
@@ -31,7 +37,8 @@ const MIN_FRAMES: int = 2
 const MAX_FRAMES: int = 16
 ## What an emitter is (a smoke, steam, flame, exhaust or launch point; `damage`, where a scar sits
 ## and damage smoke starts; `hang`, a vehicle's bracket, on the camera side; `burn2`, where a
-## KRITISK fire burns, on the broken part, P754) and what a vehicle leaves on the ground.
+## KRITISK fire burns, on the broken part, P754; `dock`, the ground point a docked tanker stands
+## at, ADR 0060 section 10) and what a vehicle leaves on the ground.
 const EMITTER_KINDS: Array[StringName] = [
 	&"smoke",
 	&"steam",
@@ -43,6 +50,7 @@ const EMITTER_KINDS: Array[StringName] = [
 	&"dmg_gas",
 	&"dmg_spark",
 	&"burn2",
+	&"dock",
 ]
 ## The typed damage points of a building (ADR 0029 section 5): fire and smoke, a gas jet, sparks.
 const DAMAGE_POINTS: Array[StringName] = [&"damage", &"dmg_gas", &"dmg_spark"]
@@ -171,7 +179,7 @@ func pose_moves(part: StringName, frame: int) -> Array[ArtMove]:
 
 
 ## The primitives that draw `frame` of `part`: the part's own, the pose parts' with their moves of
-## that frame, the cast shadow's all of them at rest.
+## that frame (a door's hidden rows left out), the cast shadow's all of them at rest.
 func frame_prims(part: StringName, frame: int) -> Array[ArtPrim]:
 	if part == SHADOW:
 		return shadow_prims()
@@ -180,7 +188,9 @@ func frame_prims(part: StringName, frame: int) -> Array[ArtPrim]:
 	var found: Array[ArtPrim] = []
 	var by: Array[ArtMove] = pose_moves(part, frame)
 	for prim: ArtPrim in primitives(POSE_SOURCE[part]):
-		found.append(prim.moved(by))
+		var posed: ArtPrim = prim.moved(by)
+		if not posed.hidden:
+			found.append(posed)
 	return found
 
 
@@ -329,10 +339,13 @@ func _parsed() -> Array[ArtPrim]:
 
 
 ## Every primitive in the hull's frame, a turret's or head's moved to its mount (straight ahead)
-## and the `anim` element at rest: what casts the shadow.
+## and the `anim` element at rest: what casts the shadow. A door casts none: it lies in its wall,
+## and the hull draws the shut door.
 func shadow_prims() -> Array[ArtPrim]:
 	var found: Array[ArtPrim] = []
 	for part: StringName in ArtPrim.ALL_PARTS:
+		if part in ArtPrim.DOORS:
+			continue
 		for prim: ArtPrim in primitives(part):
 			if part in [&"turret", &"head"]:
 				prim.centre += Vector2(mount.x, mount.y)
@@ -454,12 +467,24 @@ func _pose_problems() -> PackedStringArray:
 	for part: StringName in headers:
 		if headers[part] > 1:
 			found.append("%s: more than one %s header" % [art_id, part])
-		if (part == ArtPrim.ANIM) == (category == &"inf"):
+		if part in ArtPrim.DOORS:
+			if category != &"bld":
+				found.append("%s: a %s pose is a building's" % [art_id, part])
+		elif (part == ArtPrim.ANIM) == (category == &"inf"):
 			found.append(
 				"%s: walk and idle are a squad's, anim a building's or a vehicle's" % art_id
 			)
-	if (pose_frames(ArtPrim.ANIM) > 0) == primitives(ArtPrim.ANIM).is_empty():
-		found.append("%s: anim primitives and an anim pose go together" % art_id)
+	for part: StringName in [ArtPrim.ANIM] + ArtPrim.DOORS:
+		if (pose_frames(part) > 0) == primitives(part).is_empty():
+			found.append("%s: %s primitives and a %s pose go together" % [art_id, part, part])
+	# A door lies in its wall (ADR 0060 sections 8 and 9): `door` on the +y side of the footprint's
+	# middle, `door_e` on the +x side.
+	for prim: ArtPrim in primitives(ArtPrim.DOOR):
+		if prim.aabb().get_center().y <= 0.0:
+			found.append("%s: a door lies on the +y wall: %s" % [art_id, prim.line])
+	for prim: ArtPrim in primitives(ArtPrim.DOOR_E):
+		if prim.aabb().get_center().x <= 0.0:
+			found.append("%s: a door_e lies on the +x wall: %s" % [art_id, prim.line])
 	if stride_milli < 0 or (stride_milli != 0) != (pose_frames(&"walk") > 0):
 		found.append("%s: stride_milli is above 0 with a walk pose, and 0 without" % art_id)
 	if anim_ms < 0 or (anim_ms != 0) != (pose_frames(ArtPrim.ANIM) > 0):
@@ -488,6 +513,11 @@ func _pose_problems() -> PackedStringArray:
 		kinds.append(emitter[0])
 	if category != &"inf" and kinds.count(&"hang") > (1 if category == &"veh" else 0):
 		found.append("%s: hang is a vehicle's, one at most" % art_id)
+	for emitter: Array in emitter_list():
+		if emitter[0] == &"dock" and (category != &"bld" or emitter[1].z != 0.0):
+			found.append("%s: a dock is a building's ground point (z 0)" % art_id)
+	if kinds.count(&"dock") > 1:
+		found.append("%s: one dock at most" % art_id)
 	found.append_array(_point_problems(kinds))
 	found.append_array(_burn_problems())
 	var hull_groups: PackedStringArray = PackedStringArray()

@@ -5,18 +5,24 @@ extends TileMapLayer
 ## side to side or corner to corner (`snap.ore_cell`, fixed for the match), numbered by its lowest
 ## cell: the field of `MapDef.field_kinds` (plan P79). Each shows a stage tile over its `ore`
 ## ground: full above two thirds of `ore_cell_max`, half above one third, else dry. A stage is
-## written only when it changes, on a new tick. One wellhead stands on the cell nearest the middle
+## written only when it changes, on a new tick. One prop stands on the cell nearest the middle
 ## of each field (the lowest of equals) with its cast shadow, in `Props` at z 1: all the shadows,
-## then all the bodies.
+## then all the bodies. An oil field's prop is a pumpjack (P830) that nods on match time
+## (`animate`, `LifeClock`, so it freezes with the match) from a phase of its own, while the field
+## holds oil; it stands still when the field is dry and under `life.reduced`. A gas field keeps
+## the wellhead. A frame's region is written only when the frame changes.
 
 const Z_PROPS: int = 1  ## With the decals: over the ground, under the unit shadows (2).
 const STAGE_NONE: int = 255
+const PHASE_SALT: int = 830  ## `LifeClock.pick`'s salt for a pumpjack's phase.
 
 ## The kind of field number `field` (its place in `fields()`, the numbering of
 ## `MapDef.field_kinds`), `&"oil"` or `&"gas"`. Every field is oil until the map data names its
 ## kinds (plan P79), which is this one place to change:
 ## `StringName(kinds[field]) if field < kinds.size() else &"oil"`.
 var kind_of: Callable = func(_field: int) -> StringName: return &"oil"
+## The life numbers; `res://data/life_settings.tres` when unset.
+var life: LifeSettings
 
 var _art: GroundAtlas
 var _props: Node2D = Node2D.new()
@@ -29,6 +35,13 @@ var _fields: Array[PackedInt32Array] = []  ## Per field: its ore indexes, the lo
 var _wellheads: PackedInt32Array = PackedInt32Array()  ## Per field: the cell of its wellhead.
 var _tick: int = -1
 var _writes: int = 0
+var _jacks: Array[Sprite2D] = []  ## The pumpjacks' bodies.
+var _jack_field: PackedInt32Array = PackedInt32Array()  ## Per pumpjack: its field.
+var _jack_phase: PackedInt32Array = PackedInt32Array()  ## Per pumpjack: its frame offset.
+var _jack_frame: PackedInt32Array = PackedInt32Array()  ## Per pumpjack: the frame drawn.
+var _jack_rects: Array[Rect2] = []  ## The frames' regions on the page.
+var _has_oil: PackedByteArray = PackedByteArray()  ## Per field: 1 while a cell holds oil.
+var _jack_writes: int = 0
 
 
 func _init() -> void:
@@ -65,14 +78,34 @@ func begin(snap: MatchSnapshot, art: GroundAtlas, most: int) -> void:
 	_stage.fill(STAGE_NONE)
 	_fields = _group(cells)
 	_wellheads.clear()
+	var oil: PackedByteArray = PackedByteArray()
 	for number: int in _fields.size():
 		var kind: int = maxi(GroundAtlas.KINDS.find(kind_of.call(number)), 0)
 		for index: int in _fields[number]:
 			_kind[index] = kind
 		_wellheads.append(_middle(cells, _fields[number]))
-	for prop: StringName in [GroundAtlas.WELLHEAD_SHADOW, GroundAtlas.WELLHEAD]:
-		for cell: int in _wellheads:
-			_stand(prop, cell)
+		oil.append(1 if GroundAtlas.KINDS[kind] == &"oil" else 0)
+	_jacks.clear()
+	_jack_field.clear()
+	_jack_phase.clear()
+	_jack_frame.clear()
+	_jack_rects.clear()
+	for frame: int in GroundAtlas.PUMPJACK_FRAMES:
+		_jack_rects.append(Rect2(art.region(GroundAtlas.pumpjack_frame(frame))))
+	for number: int in _wellheads.size():  # The shadows first, then the bodies.
+		var shadow: StringName = GroundAtlas.PUMPJACK_SHADOW
+		_stand(shadow if oil[number] == 1 else GroundAtlas.WELLHEAD_SHADOW, _wellheads[number])
+	for number: int in _wellheads.size():
+		if oil[number] == 0:
+			_stand(GroundAtlas.WELLHEAD, _wellheads[number])
+			continue
+		var phase: int = LifeClock.pick(_wellheads[number], PHASE_SALT, GroundAtlas.PUMPJACK_FRAMES)
+		_jacks.append(_stand(GroundAtlas.pumpjack_frame(phase), _wellheads[number]))
+		_jack_field.append(number)
+		_jack_phase.append(phase)
+		_jack_frame.append(phase)
+	_has_oil.resize(_fields.size())
+	_has_oil.fill(1)
 	_tick = -1
 	update(snap)
 
@@ -91,6 +124,43 @@ func update(snap: MatchSnapshot) -> void:
 			_stage[index] = stage
 			set_cell(_at(cells[index]), 0, _stage_at[_kind[index] * stages + stage])
 			_writes += 1
+	for number: int in _fields.size():
+		var left: int = 0
+		for index: int in _fields[number]:
+			if index < amounts.size():
+				left += amounts[index]
+		_has_oil[number] = 1 if left > 0 else 0
+
+
+## Turns the pumpjacks to the frame of match time `now_ms` (`LifeClock.ms`): each from its own
+## phase, one frame every `life.pumpjack_frame_ms`. One that stands still (its field dry, or
+## `life.reduced`) keeps the frame it shows. A region is written only when its frame changes.
+func animate(now_ms: float) -> void:
+	if _jacks.is_empty():
+		return
+	if life == null:
+		life = load("res://data/life_settings.tres") as LifeSettings
+	if life.reduced:
+		return
+	var step: int = int(now_ms) / maxi(life.pumpjack_frame_ms, 1)
+	for slot: int in _jacks.size():
+		if _has_oil[_jack_field[slot]] == 0:
+			continue
+		var frame: int = (step + _jack_phase[slot]) % GroundAtlas.PUMPJACK_FRAMES
+		if frame != _jack_frame[slot]:
+			_jack_frame[slot] = frame
+			_jacks[slot].region_rect = _jack_rects[frame]
+			_jack_writes += 1
+
+
+## Pumpjack frame regions written so far (`animate`).
+func jack_write_count() -> int:
+	return _jack_writes
+
+
+## The frame each pumpjack shows, in the order of the oil fields.
+func jack_frames() -> PackedInt32Array:
+	return _jack_frame
 
 
 ## Stage tiles written so far: every ore cell once, then only the changes.
@@ -163,7 +233,7 @@ func _middle(cells: PackedInt32Array, field: PackedInt32Array) -> int:
 
 
 ## One sprite of `prop` hung by its anchor on the centre of `cell`.
-func _stand(prop: StringName, cell: int) -> void:
+func _stand(prop: StringName, cell: int) -> Sprite2D:
 	var sprite: Sprite2D = Sprite2D.new()
 	sprite.texture = _art.texture()
 	sprite.region_enabled = true
@@ -172,3 +242,4 @@ func _stand(prop: StringName, cell: int) -> void:
 	sprite.offset = -GroundAtlas.ANCHORS[prop]
 	sprite.position = map_to_local(_at(cell))
 	_props.add_child(sprite)
+	return sprite

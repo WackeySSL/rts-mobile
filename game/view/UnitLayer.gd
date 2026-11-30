@@ -2,21 +2,19 @@ class_name UnitLayer
 extends Node2D
 ## Draws every unit of the runner's published snapshot as a rig: a Node2D in the `WorldSort` with
 ## the Sprite2D children Shadow, Hull and, for a type with turret art, Turret, regions of the
-## match's atlas in white (ADR 0023 section 2: the team colour is in the atlas). It
-## only reads `runner.snapshot` (ADR 0012 section 3), afresh in every entry point and never kept
-## between them: each frame a rig stands at prev + (cur - prev) * runner.alpha() in px, projected
-## by `IsoProjection` (ADR 0023 section 1), and the hull turns toward the last direction the unit
-## moved in, as a grid angle (east on the grid is 0). A frame is the nearest of 16 (`d06` faces
-## grid +x; a squad has the even 8), and a region is written only when its index changes. A
-## turret turns on its own toward the unit's
-## target (`snapshot.target_row`, computed on the worker, so the layer never searches for a row) as
-## the target is drawn, at the bearing between the interpolated positions of the two rigs (ADR 0011
-## section 2), in every frame, and stands at the mount of the hull's frame; it follows the hull
-## while the unit has no target and stays where it
-## is for the ticks in which the target is gone but not yet replaced. A rig without a turret (a
-## squad) turns as a whole toward its target instead. The turns are view effects and never touch
-## the World. A type with no sheet, or an atlas that did not bake, gets a `Marker` drawn by
-## `_draw()` instead of sprites.
+## match's atlas in white (ADR 0023 section 2: the team colour is in the atlas). It only reads
+## `runner.snapshot` (ADR 0012 section 3), afresh in every entry point and never kept between them:
+## each frame a rig stands at prev + (cur - prev) * runner.alpha() in px, projected by
+## `IsoProjection` (ADR 0023 section 1), and the hull turns toward the last direction the unit moved
+## in, as a grid angle (east on the grid is 0). A frame is the nearest of 16 (`d06` faces grid +x; a
+## squad has the even 8), and a region is written only when its index changes. A turret turns on its
+## own toward the unit's target (`snapshot.target_row`, computed on the worker, so the layer never
+## searches for a row) as the target is drawn, at the bearing between the interpolated positions of
+## the two rigs (ADR 0011 section 2), in every frame, and stands at the mount of the hull's frame;
+## it follows the hull while the unit has no target and stays where it is for the ticks in which the
+## target is gone but not yet replaced. A rig without a turret (a squad) turns as a whole toward its
+## target instead. The turns are view effects and never touch the World. A type with no sheet, or an
+## atlas that did not bake, gets a `Marker` drawn by `_draw()` instead of sprites.
 ## Rigs are the children of the sort node and follow their unit by id: a death moves its rig into
 ## the pool, a new row takes a rig of its kind from the pool before it makes one (`rigs_made` stops
 ## growing once the pool has warmed up), a new match pools all. The pool is a hidden child of the
@@ -24,9 +22,9 @@ extends Node2D
 ## footprint is a building: no rig (a null in every per-row list), no ring, no pick, no unit bar.
 ## A selected unit has a Ring after the Shadow, under the sprites: L-ticks on a ground diamond, of
 ## the sorted page (`RingSize`, UF2). The Shadow draws at z 2 and the Ring at 3, the rest in the
-## sort at 10, a tanker's cargo bar at 30 (ADR 0023 section 2), so all batch. The layer
-## also keeps, per row, the hp it last saw and the frame clock of the last hp drop
-## (`hit_time_ms`), which the health bars read together with `is_ringed`.
+## sort at 10, a tanker's cargo bar at 30 (ADR 0023 section 2), so all batch. The layer also keeps,
+## per row, the hp it last saw and the frame clock of the last hp drop (`hit_time_ms`), which the
+## health bars read together with `is_ringed`.
 ## A tap picks a unit round its lifted centre: the ground point raised by its sheet's
 ## `pick_lift_px`, half the frame's height (`UnitPick.fill`, by `fill_pick_snapshot`).
 ## An enemy rig stands on a tile its owner's opponent may not see: the local player's fog hides it
@@ -36,11 +34,11 @@ extends Node2D
 ## rocks the hull with a heavy gun (`RigLife`, numbers in `life`), on child sprites only. The kick
 ## is noted in `ticked` for a shooter the local player sees in that tick's fog and drawn on match
 ## time (`LifeClock`), so a pause freezes it; the rig's own node, and so its sort key, pick and bar,
-## never moves.
+## never moves, but for a docked tanker (`DockView`, ADR 0060 section 10).
 ## Idle life (P140, P140b): a vehicle that drove half a step or more on an order, in view, rumbles:
 ## its Hull and Turret shift by a fraction of a px (`RigLife.shake_offset`). One that stood still
-## with no target does not shake; with a turret it looks one frame aside now and then
-## (`look_side`). A stop, a move, a target and `reduced` calm the other effect to its rest at once.
+## with no target does not shake; with a turret it looks one frame aside now and then (`look_side`).
+## A stop, a move, a target and `reduced` calm the other effect to its rest at once.
 ## Squad poses (P142): the walk cycle and idle frames of a squad's Hull are `SquadPoses`'s, fed from
 ## the per-row walk table `_walk`.
 
@@ -84,6 +82,7 @@ const IDLE_MARGIN_PX: float = IsoProjection.HALF_W * 2.0
 ## The frame clock in ms that hit times are stamped by (the frame that saw the hp drop). Tests
 ## replace it.
 var clock: Callable = Time.get_ticks_msec
+var docks: DockView = DockView.new()  ## The docked tankers (P800); the health bars read it too.
 
 var _serial: int = -1  ## match_serial the rigs were made for.
 var _rows_version: int = -1  ## rows_version the rigs follow.
@@ -768,13 +767,14 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	var reduced: bool = life.reduced
 	var field: ReliefField = world_sort.relief
 	var lifting: bool = not field.flat()
+	docks.begin(snap, world_sort, player, idle_ms, life)
 	_poses.begin(snap.tick, alpha, idle_ms, _walk, ids, targets)
 	for row: int in rigs.size():
 		if rigs[row] == null:
 			continue  # A building: BuildingLayer draws it.
 		var from: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row])
 		var to: Vector2 = IsoProjection.ground_to_px(cur_x[row], cur_y[row])
-		var at: Vector2 = from.lerp(to, alpha)
+		var at: Vector2 = from.lerp(to, alpha) + docks.offset_px(row, from.lerp(to, alpha))
 		var lift: int = 0
 		if lifting:
 			lift = field.lift_between(prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha)
@@ -805,6 +805,7 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 		var walking: bool = moved > 0 and 4 * moved >= speed * speed
 		if walking:
 			_aim[row] = atan2(float(moved_y), float(moved_x))
+		_aim[row] = docks.heading(row, _aim[row])  # Side-on at the bay; as it was otherwise.
 		var posed: RigLife.Pose = (rigs[row] as Rig).pose
 		if posed.quarter > 0:  # A squad with poses (P142).
 			var hull: Sprite2D = layers[row * PARTS + HULL]
@@ -823,9 +824,8 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			and armours[types[row]] != World.Armour.INFANTRY
 			and not reduced
 		)
-		# A vehicle that drove at least half a step in the last tick on an order rumbles (P140b). A
-		# unit with no order that the separation pushes (up to half a step a tick, for about a
-		# second after it arrives) and a creep under half a step are neither driving nor standing.
+		# A vehicle that drove half a step or more last tick on an order rumbles (P140b); one pushed
+		# with no order (after it arrives) and a creep under half a step neither drive nor stand.
 		var drives: bool = (
 			walking
 			and orders[row] != World.Order.IDLE
