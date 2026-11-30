@@ -86,7 +86,7 @@ more per faction (13 in all) in the two sections named above, and ADR 0063 the H
 
 The numbers are Ironward's: heavy, robust, slow. Facet is fast, precise and
 fragile: Linemen 1.1 tiles/s and 70 HP, Breakers range 5.5, Swift 2.2 tiles/s and 220 HP, Torque
-1.4 tiles/s and 520 HP, Arcline range 10 and 160 HP, Fuel Runner 1.4 tiles/s carrying 450, Hubcar
+1.4 tiles/s and 600 HP, Arcline range 10 and 160 HP, Fuel Runner 1.4 tiles/s carrying 450, Hubcar
 1.0 tiles/s and 1 100 HP. Squads show three figures. Artillery needs a radar. The HQ vehicle
 (unarmed) needs the radar too; one at a time per player, queued ones counted (ADR 0063).
 
