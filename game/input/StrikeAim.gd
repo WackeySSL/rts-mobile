@@ -15,6 +15,8 @@ extends Node
 ##   1 (on) or 2 (paused), and `building_id` stays 0.
 ## - The sweep ignores a rupture in the air (`Strike.apply_superweapon` tests it after the kind),
 ##   and a REVEAL building is refused on low power: `low_power`, with `building_id` 0.
+## - A space centre that a SATELLITE upgrade gates and the player has not researched is no strike
+##   building (`Upgrades.locked`; the sim drops its SUPERWEAPON): it binds no button.
 ## - A construction site (`build_left` not 0) is no strike building: the sim drops its SUPERWEAPON.
 ## - While an aim is open, a tie stays with the building it began on, and any other binding ends
 ##   the aim (never carries the point or the lit check mark to another building).
@@ -92,6 +94,10 @@ func refresh() -> void:
 	var kinds: PackedInt32Array = snap.type_strike_kind
 	var charges: PackedInt32Array = snap.type_charge_ticks
 	var building: PackedInt32Array = snap.build_left
+	var satellite: PackedInt32Array = snap.type_satellite_mask
+	var own_bits: int = (
+		snap.upgrades[player] if player >= 0 and player < snap.upgrades.size() else 0
+	)
 	for row: int in ids.size():
 		var type: int = types[row]
 		if owners[row] != player or type >= kinds.size():
@@ -100,6 +106,9 @@ func refresh() -> void:
 		if kind == Strike.Kind.NONE or building[row] != 0:  # A site is no strike building yet.
 			continue
 		var is_reveal: bool = kind == Strike.Kind.REVEAL
+		if is_reveal and type < satellite.size():  # A gated centre not researched: no button.
+			if Upgrades.locked(satellite[type], own_bits):
+				continue
 		if is_reveal and site != 0:  # The sim drops it: a spare waits for the sweep to end.
 			if ids[row] == site:
 				sweep_type = type
