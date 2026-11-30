@@ -116,8 +116,9 @@ func test_the_enums_and_the_event_stride_are_the_contract() -> void:
 	# exception 10): the strike columns joined it. 5 since P128 (ADR 0026 section 10, exception 10):
 	# the construction column `build_left` joined it. 6 since P232 (ADR 0036 section 3, exception 23):
 	# the air and tech state joined it, and TABS and the move classes grew. 8 since P681 (ADR 0055
-	# section 15, exception 27): `height` joined the map digest.
-	assert_array([World.EVENT_STRIDE, World.STATE_FORMAT]).is_equal([8, 8])
+	# section 15, exception 27): `height` joined the map digest. 9 since P791 (ADR 0060 section 2,
+	# exceptions 10 and 32): the drive-out columns `exit_left` and `exit_dir` joined it.
+	assert_array([World.EVENT_STRIDE, World.STATE_FORMAT]).is_equal([8, 9])
 
 
 ## A Phase 1-shaped world: the rule ints and the stream exist, player_count follows the owners
@@ -267,6 +268,8 @@ func test_add_unit_writes_every_column_at_its_spawn_value_and_one_spawned_record
 		&"ammo": [0],
 		&"carry_mode": [0],
 		&"stance": [0],  # P286.
+		&"exit_left": [0],  # P791.
+		&"exit_dir": [0],  # P791.
 	}
 	assert_array(World.ROW_ARRAYS).is_equal(expected.keys())
 	assert_int(world.add_unit(2, 0, 3500, 4500)).is_equal(1)
@@ -388,7 +391,7 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 		else:
 			others.append(column)
 	# P285's 152, P246's three mod_*, P276's repair_rows, P286's stance, nine mine arrays, mine_at.
-	assert_int(packed.size()).is_equal(170)  # P512: bonus_credits; P574: type_radar; P681: height.
+	assert_int(packed.size()).is_equal(172)  # P512, P574: type_radar; P681: height; P791: exit pair.
 	assert_int(ints.size()).is_equal(79)  # P286, P512, P573, P681 (map_symmetry, 4 ramp rules); P681b.
 	# Every Packed*Array is an int32 table but the byte map tables and the names. Members that are
 	# neither an int nor a Packed*Array sit in no list: the id tables, the stream, the four helper
