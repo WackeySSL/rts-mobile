@@ -53,6 +53,9 @@ signal state_changed
 ## The sheet's top on the screen and the zone's height changed, both base px: a request, a frame of
 ## the slide, a resize. What rides on the drawer (the strike row) lifts by these.
 signal zone_changed(top_px: float, height_px: float)
+## A tap on a card that cannot act (`ItemTile.State`, e.g. UNAFFORDABLE): the card shakes and the
+## commander may say so (ADR 0057 Amendment 1, `CommanderVoice`).
+signal refused(type: int, state: int)
 
 const ICON_ART: String = "res://assets/art/svg/icons/%s.svg"
 const THEME_TYPE: StringName = &"HudPanel"  ## ADR 0025 section 13: the panel token and its edge.
@@ -673,6 +676,7 @@ func _on_chose(tile: ItemTile) -> void:
 				collapse()
 		_:
 			tile.shake()
+			refused.emit(tile.type_index, tile.state)
 
 
 ## A hold on a card (`hold_ms`, final once it fires, ADR 0004; a drag after it does not take it
