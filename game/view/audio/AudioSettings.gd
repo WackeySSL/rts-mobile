@@ -14,6 +14,8 @@ extends Resource
 @export var default_ui_step: int = 10
 ## The unit voice lines' bus (ADR 0057 section 9), the Voices slider; the same default as Sound.
 @export var default_voice_step: int = 10
+## The commander event lines' bus (ADR 0057 Amendment 1), the Commander slider; as Voices.
+@export var default_commander_step: int = 10
 
 ## The pool (section 3): made once at the autoload's `_ready`, never grown.
 @export var world_voices: int = 16
