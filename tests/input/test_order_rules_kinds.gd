@@ -36,7 +36,7 @@ func before_test() -> void:
 	_snap.map_cols = 8
 	_snap.ore_cell = PackedInt32Array([10, 11, 18, 19])
 	_snap.ore_amount = PackedInt32Array([5, 5, 5, 5])
-	_snap.ore_kind = PackedByteArray([1, 0, 0, 1])  # (col + row) % 2.
+	_snap.ore_kind = PackedByteArray([1, 0, 0, 1])  # Set by hand: kinds side by side.
 	_snap.ore_mixed = 1
 
 
