@@ -21,6 +21,13 @@ extends Resource
 @export var square_permille_max: int = 100
 @export var square_per_blob_max: int = 1
 @export var blob_cells: int = 12
+## The rock pocket growth: sweeps, the most cells it adds to a map, and how far from a start or an
+## ore cell it keeps clear.
+@export var grow_sweeps: int = 4
+@export var grow_cells_max: int = 400
+@export var grow_clear: int = 2
+## The share, per mille, of a map's woods cells rock growth may cover.
+@export var grow_woods_permille_max: int = 1000
 ## O5: turns per 1000 outline edges, least, on a blob of `blob_cells` cells or more.
 @export var turn_permille_min: int = 300
 
@@ -40,6 +47,10 @@ func problems() -> PackedStringArray:
 		"square_per_blob_max": Vector3i(square_per_blob_max, 0, 4),
 		"blob_cells": Vector3i(blob_cells, 4, 400),
 		"turn_permille_min": Vector3i(turn_permille_min, 0, 1000),
+		"grow_sweeps": Vector3i(grow_sweeps, 0, 8),
+		"grow_cells_max": Vector3i(grow_cells_max, 0, 4000),
+		"grow_clear": Vector3i(grow_clear, 1, 6),
+		"grow_woods_permille_max": Vector3i(grow_woods_permille_max, 0, 1000),
 	}
 	for key: String in spans:
 		var span: Vector3i = spans[key]

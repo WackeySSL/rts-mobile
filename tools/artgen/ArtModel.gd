@@ -30,8 +30,8 @@ const SEATED_GROUP: StringName = &"mount"
 const MIN_FRAMES: int = 2
 const MAX_FRAMES: int = 16
 ## What an emitter is (a smoke, steam, flame, exhaust or launch point; `damage`, where a scar sits
-## and damage smoke starts; `hang`, a vehicle's bracket, on the camera side) and what a vehicle
-## leaves on the ground.
+## and damage smoke starts; `hang`, a vehicle's bracket, on the camera side; `burn2`, where a
+## KRITISK fire burns, on the broken part, P754) and what a vehicle leaves on the ground.
 const EMITTER_KINDS: Array[StringName] = [
 	&"smoke",
 	&"steam",
@@ -42,11 +42,18 @@ const EMITTER_KINDS: Array[StringName] = [
 	&"hang",
 	&"dmg_gas",
 	&"dmg_spark",
+	&"burn2",
 ]
 ## The typed damage points of a building (ADR 0029 section 5): fire and smoke, a gas jet, sparks.
 const DAMAGE_POINTS: Array[StringName] = [&"damage", &"dmg_gas", &"dmg_spark"]
 ## The emitters that may name a group (`group=<name>`), the ambient ones a stage can break.
 const AMBIENT: Array[StringName] = [&"smoke", &"steam", &"flame"]
+## The burn points (P754, Michael 2026-11-29: fire comes from the broken parts, at KRITISK only): on
+## a building `burn2 x y z group=<g>`, where `g` holds stage 2's damage geometry; on a vehicle
+## `burn2 x y z`, on the hull's damaged part. 1 to `MAX_BURN` of them; without any, a building
+## burns at `ArtDamage.burn_defaults` and the game falls back to the `damage` points.
+const BURN: StringName = &"burn2"
+const MAX_BURN: int = 4
 const MARKS: Array[StringName] = [&"tracks", &"wheels"]
 
 @export var art_id: StringName = &""  ## The unit or building type id; the file name too.
@@ -88,6 +95,9 @@ const MARKS: Array[StringName] = [&"tracks", &"wheels"]
 ## fly.
 @export var fly_px: int = 0
 @export var low_fly_px: int = 0
+## Art that only a mission's scenario loads (P728's captives, ADR 0056 section 18): its sheet says
+## so (`IsoSheetDef.mission_only`) and `IsoAtlas` leaves it off a page unless the build names it.
+@export var mission_only: bool = false
 
 
 ## Whether this is an aircraft's model: it has a lift (mirrors `IsoSheetDef.flies`).
@@ -194,7 +204,7 @@ func emitter_list() -> Array[Array]:
 		var ok: bool = (words.size() == 4 or grouped) and StringName(words[0]) in EMITTER_KINDS
 		for i: int in range(1, 4 if words.size() > 3 else words.size()):
 			ok = ok and words[i].is_valid_float()
-		ok = ok and (not grouped or (StringName(words[0]) in AMBIENT))
+		ok = ok and (not grouped or StringName(words[0]) in AMBIENT or StringName(words[0]) == BURN)
 		var group: String = words[4].trim_prefix("group=") if grouped else ""
 		ok = ok and (not grouped or group.is_valid_identifier())
 		if ok:
@@ -461,10 +471,11 @@ func _pose_problems() -> PackedStringArray:
 			words.size() == 5
 			and words[4].begins_with("group=")
 			and StringName(words[0]) not in AMBIENT
+			and StringName(words[0]) != BURN
 		):
 			stray += 1
 			found.append(
-				"%s: group= is allowed on smoke, steam and flame only: %s" % [art_id, line]
+				"%s: group= is allowed on smoke, steam, flame and burn2 only: %s" % [art_id, line]
 			)
 	if emitter_list().size() + stray != emitters.size():
 		found.append("%s: an emitter is a kind of %s and three numbers" % [art_id, EMITTER_KINDS])
@@ -478,6 +489,7 @@ func _pose_problems() -> PackedStringArray:
 	if category != &"inf" and kinds.count(&"hang") > (1 if category == &"veh" else 0):
 		found.append("%s: hang is a vehicle's, one at most" % art_id)
 	found.append_array(_point_problems(kinds))
+	found.append_array(_burn_problems())
 	var hull_groups: PackedStringArray = PackedStringArray()
 	for prim: ArtPrim in _hull_prims():
 		hull_groups.append(prim.group)
@@ -585,4 +597,33 @@ func _groups(part: StringName) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	for prim: ArtPrim in primitives(POSE_SOURCE[part]):
 		found.append(prim.group)
+	return found
+
+
+## What is wrong with the burn points: one on a squad, too many, a vehicle's with a group, or a
+## building's whose group holds no primitive that stage 2 adds and draws.
+func _burn_problems() -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	var burns: Array[Array] = []
+	for emitter: Array in emitter_list():
+		if emitter[0] == BURN:
+			burns.append(emitter)
+	if burns.is_empty():
+		return found
+	if category == &"inf" or burns.size() > MAX_BURN:
+		found.append("%s: 1 to %d burn2 points, on a building or a vehicle" % [art_id, MAX_BURN])
+		return found
+	var broken: Dictionary[StringName, bool] = {}
+	if category == &"bld" and damage_parts().has(&"dmg2"):
+		for prim: ArtPrim in damage_prims(2):
+			if prim.damage > 0 and prim.group != &"":
+				broken[prim.group] = true
+	for emitter: Array in burns:
+		var group: StringName = emitter[2]
+		if category == &"veh" and group != &"":
+			found.append("%s: a vehicle's burn2 has no group: %s" % [art_id, emitter[1]])
+		elif category == &"bld" and not broken.has(group):
+			found.append(
+				"%s: burn2 %s needs a group of stage 2's damage geometry" % [art_id, emitter[1]]
+			)
 	return found

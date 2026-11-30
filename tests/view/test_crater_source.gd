@@ -12,7 +12,12 @@ const CRATER_STYLES: Array[int] = [
 
 
 ## `damage_fx_suite._open` with `AirFx` made, and so connected, first.
-func _open(spawns: Array, quiet: Array[int] = [QUIET, 0, 0, 0, 0], reveal: bool = true) -> void:
+func _open(
+	spawns: Array,
+	quiet: Array[int] = [QUIET, 0, 0, 0, 0],
+	reveal: bool = true,
+	_burns: Array[Vector2] = []
+) -> void:
 	_life = DATA.duplicate() as LifeSettings
 	_def = Dmg.sheet()
 	_def.emitters = PackedStringArray(POINT_NAMES)

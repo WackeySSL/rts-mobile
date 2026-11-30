@@ -100,6 +100,9 @@ emitters = PackedStringArray(
 "smoke -0.3 -0.78 1.3",
 "damage -0.72 -0.78 1.2",
 "damage -0.3 -0.78 0.8",
-"dmg_spark 0.05 -0.5 0.9"
+"dmg_spark 0.05 -0.5 0.9",
+"burn2 0.05 0.8 0.21 group=k2",
+"burn2 0.05 -0.8 0.27 group=k2",
+"burn2 -0.18 0.0 0.4 group=k2"
 )
 anim_kritisk = &"run"
