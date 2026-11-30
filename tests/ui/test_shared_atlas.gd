@@ -94,6 +94,9 @@ func test_the_key_names_each_input_or_is_empty() -> void:
 	sort.mark_path = "res://elsewhere.tres"
 	assert_str(sort._cache_key()).is_empty()
 	sort.mark_path = IsoAtlas.MARK_SHEET
+	var walls: WallLayer = auto_free(WallLayer.new())
+	sort.wall_loader = walls.load_pieces  # The shipped loader (an instance method): cached.
+	assert_str(sort._cache_key()).is_equal(plain)
 	sort.wall_loader = func(_look: StringName) -> Dictionary: return {}
 	assert_str(sort._cache_key()).is_empty()
 
