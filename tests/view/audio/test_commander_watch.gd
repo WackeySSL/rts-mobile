@@ -79,11 +79,21 @@ func _count(kind: CommanderWatch.Kind) -> int:
 	return _watch.counts[kind]
 
 
-func test_the_ids_are_the_plans_event_ids_in_kind_order() -> void:
-	assert_int(CommanderWatch.IDS.size()).is_equal(CommanderWatch.Kind.size())
-	assert_str(CommanderWatch.IDS[CommanderWatch.Kind.STRUCTURE_READY]).is_equal("structure_ready")
-	assert_str(CommanderWatch.IDS[CommanderWatch.Kind.UNIT_READY]).is_equal("unit_ready")
-	assert_str(CommanderWatch.IDS[CommanderWatch.Kind.BUILDING_LOST]).is_equal("building_lost")
+func test_the_ids_are_commander_event_defs_in_kind_order() -> void:
+	(
+		assert_array(CommanderWatch.IDS)
+		. is_equal(
+			[
+				CommanderEventDef.STRUCTURE_READY,
+				CommanderEventDef.STRUCTURE_PLACED,
+				CommanderEventDef.UNIT_READY,
+				CommanderEventDef.BUILDING_LOST,
+				CommanderEventDef.RESEARCH_DONE,
+			]
+		)
+	)
+	for id: StringName in CommanderWatch.IDS:
+		assert_bool(CommanderEventDef.IDS.has(id)).override_failure_message(id).is_true()
 
 
 func test_own_spawns_offer_placed_and_unit_ready_and_the_enemys_do_not() -> void:

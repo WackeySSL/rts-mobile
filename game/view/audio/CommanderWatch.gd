@@ -20,9 +20,13 @@ extends RefCounted
 
 enum Kind { STRUCTURE_READY, STRUCTURE_PLACED, UNIT_READY, BUILDING_LOST, RESEARCH_DONE }
 
-## The event ids of `Kind` in order (the plan's section 2 ids, `CommanderEventDef.id`).
+## The event ids of `Kind` in order (`CommanderEventDef`'s constants).
 const IDS: Array[StringName] = [
-	&"structure_ready", &"structure_placed", &"unit_ready", &"building_lost", &"research_done"
+	CommanderEventDef.STRUCTURE_READY,
+	CommanderEventDef.STRUCTURE_PLACED,
+	CommanderEventDef.UNIT_READY,
+	CommanderEventDef.BUILDING_LOST,
+	CommanderEventDef.RESEARCH_DONE,
 ]
 ## The largest `unit_ready` bucket: 1, 2, 3 and "4 or more".
 const MAX_BUCKET: int = 4
