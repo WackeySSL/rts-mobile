@@ -3543,7 +3543,11 @@ function or `MapDef.field_kinds`, P116); both kinds pay the same. The art is dra
 and gas look of the canvas's resource board (a black pool with a sheen, a pale crust over a vent) and
 re-authored; nothing is copied. **Brine** (P816, ADR 0061) is the third kind: the lithium brine
 cells that Facet extracts, drawn as a pale salt flat with pans of pale blue-green brine, not as
-oil; the salt-flat look is the real one of a lithium salar, not another game's resource art.
+oil; the salt-flat look is the real one of a lithium salar, not another game's resource art. In
+a cross match (P817) every cell is drawn by its kind, `ore_kind`, in the 2 x 2 squares of ADR
+0061 section 2: FOSSIL cells in their field's oil or gas, LITHIUM cells as brine. A field's
+wellhead stands on its FOSSIL cell nearest the field's middle and its brine intake on its LITHIUM
+cell nearest it. A mirror match draws one look and one prop a field.
 - **Files**: `fields/<kind>_<stage>.svg` with kind `oil`, `gas` or `brine` and stage `full`, `half`
   or `dry`: nine files of **128 x 64 at 2x** (64 x 32 px in game), normal imports at scale 0.5, anchored at the
   cell's centre like a ground tile, drawn in the fields-and-props layer (ADR 0023 section 2) over

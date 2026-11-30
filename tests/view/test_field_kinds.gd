@@ -1,0 +1,207 @@
+extends GdUnitTestSuite
+## The fields by kind (P817, ADR 0061 sections 5 and 7, STYLE.md "Fields"): in a cross match
+## each ore cell is drawn by its `ore_kind`, FOSSIL cells in their field's look from the map's
+## `field_kinds` (oil or gas) and LITHIUM cells as brine, in the 2 x 2 block chequer; a field
+## stands a wellhead on its FOSSIL and a brine intake on its LITHIUM cell nearest its middle; a
+## mirror match draws one look and one prop a field; the stages count against the snapshot's
+## effective `ore_cell_max`; and a snapshot whose kinds do not cover its cells draws today's look.
+## The fixture map is tests/view/support/ground_rig.gd's.
+
+const Rig: GDScript = preload("res://tests/view/support/ground_rig.gd")
+const FOSSIL_PATH: String = "res://data/factions/fossil.tres"
+const RENEW_PATH: String = "res://data/factions/renew.tres"
+## The fixture's fields in a cross match, by the 2 x 2 block chequer of the shipped
+## `ore_square_cells` (ADR 0061 section 2): a cell is LITHIUM when `(col / 2 + row / 2)` is odd.
+## Field 0 (10, 11 | 18, 19): its top row is brine. The lone cell 15 is brine. The line (33, 34, 35,
+## 44): 34 and 35 are brine. Each prop stands on its kind's cell nearest the field's middle cell
+## (Rig.WELLHEADS: 10, 15, 34), the lowest of equals; the lone brine cell has no wellhead.
+const CROSS_LITHIUM: Array[int] = [10, 11, 15, 34, 35]
+const CROSS_WELLHEADS: Array[int] = [18, FieldLayer.NO_CELL, 33]
+const CROSS_INTAKES: Array[int] = [10, 15, 34]
+
+var _runner: MatchRunner
+var _ground: GroundLayer
+var _fields: FieldLayer
+
+
+func after_test() -> void:
+	CommandQueue.clear()
+
+
+func test_a_cross_match_draws_each_cell_by_its_kind_in_the_two_by_two_block_chequer() -> void:
+	_build(_with_factions(Rig.scenario(), FOSSIL_PATH, RENEW_PATH))
+	var snap: MatchSnapshot = _runner.snapshot
+	assert_int(snap.ore_mixed).is_equal(1)
+	var square: int = (load(Rig.RULES) as RulesDef).ore_square_cells
+	assert_int(square).is_equal(2)
+	for index: int in Rig.ORE_CELLS.size():
+		var cell: int = Rig.ORE_CELLS[index]
+		var lithium: bool = (cell % Rig.COLS / square + cell / Rig.COLS / square) % 2 == 1
+		assert_bool(lithium).override_failure_message(str(cell)).is_equal(CROSS_LITHIUM.has(cell))
+		var key: StringName = &"brine_full" if lithium else &"oil_full"
+		assert_that(_tile_at(index)).override_failure_message(str(cell)).is_equal(
+			_ground.atlas().coords(key)
+		)
+	# A brine cell steps down in brine, an oil cell in oil.
+	await _set_ore([5, 20, 20, 10])  # Cells 10 (brine) and 18 (oil).
+	assert_that(_tile_at(0)).is_equal(_ground.atlas().coords(&"brine_dry"))
+	assert_that(_tile_at(3)).is_equal(_ground.atlas().coords(&"oil_half"))
+
+
+func test_a_cross_match_field_stands_a_wellhead_and_a_brine_intake_on_its_own_cells() -> void:
+	_build(_with_factions(Rig.scenario(), FOSSIL_PATH, RENEW_PATH))
+	assert_array(_fields.wellhead_cells()).contains_exactly(CROSS_WELLHEADS)
+	assert_array(_fields.intake_cells()).contains_exactly(CROSS_INTAKES)
+	# The shadows first (the wellheads', then the intakes'), then the bodies in the same order.
+	var keys: Array[StringName] = [
+		GroundAtlas.WELLHEAD_SHADOW,
+		GroundAtlas.INTAKE_SHADOW,
+		GroundAtlas.WELLHEAD,
+		GroundAtlas.INTAKE,
+	]
+	var want: Array[Array] = []
+	for key: StringName in keys:
+		var cells: Array[int] = CROSS_INTAKES
+		if key == GroundAtlas.WELLHEAD or key == GroundAtlas.WELLHEAD_SHADOW:
+			cells = CROSS_WELLHEADS
+		for cell: int in cells:
+			if cell != FieldLayer.NO_CELL:
+				want.append([key, cell])
+	var props: Array[Node] = _props()
+	assert_int(props.size()).is_equal(want.size())
+	assert_int(props.size()).is_equal(10)
+	for at: int in want.size():
+		var sprite: Sprite2D = props[at] as Sprite2D
+		var key: StringName = want[at][0]
+		var cell: int = want[at][1]
+		var centre: Vector2 = IsoProjection.cell_centre_px(cell % Rig.COLS, cell / Rig.COLS)
+		assert_object(sprite.texture).is_same(_ground.atlas().texture())
+		assert_that(sprite.region_rect).is_equal(Rect2(_ground.atlas().region(key)))
+		assert_that(sprite.offset).is_equal(-GroundAtlas.ANCHORS[key])
+		assert_that(sprite.global_position).is_equal_approx(centre, Vector2(0.001, 0.001))
+	# Each prop stands on its own kind's cell.
+	for cell: int in CROSS_INTAKES:
+		assert_bool(CROSS_LITHIUM.has(cell)).is_true()
+	for cell: int in CROSS_WELLHEADS:
+		assert_bool(CROSS_LITHIUM.has(cell)).is_false()
+
+
+func test_a_facet_mirror_match_is_all_brine_with_one_intake_a_field_and_no_wellhead() -> void:
+	_build(_with_factions(Rig.scenario(), RENEW_PATH, RENEW_PATH))
+	assert_int(_runner.snapshot.ore_mixed).is_equal(0)
+	for index: int in Rig.ORE_CELLS.size():
+		assert_that(_tile_at(index)).is_equal(_ground.atlas().coords(&"brine_full"))
+	assert_array(_fields.intake_cells()).contains_exactly(Rig.WELLHEADS)  # The middle cells.
+	for cell: int in _fields.wellhead_cells():
+		assert_int(cell).is_equal(FieldLayer.NO_CELL)
+	assert_int(_props().size()).is_equal(6)  # Three intake shadows, then three intakes.
+	for at: int in 6:
+		var key: StringName = GroundAtlas.INTAKE_SHADOW if at < 3 else GroundAtlas.INTAKE
+		var region: Rect2 = Rect2(_ground.atlas().region(key))
+		assert_that((_props()[at] as Sprite2D).region_rect).is_equal(region)
+
+
+func test_an_ironward_mirror_match_is_todays_look_with_the_maps_field_kinds() -> void:
+	var scenario: ScenarioDef = _with_factions(Rig.scenario(), FOSSIL_PATH, FOSSIL_PATH)
+	scenario.map.field_kinds = PackedStringArray(["oil", "gas"])  # The line is past the end: oil.
+	_build(scenario)
+	assert_int(_runner.snapshot.ore_mixed).is_equal(0)
+	for index: int in Rig.ORE_CELLS.size():
+		var key: StringName = &"gas_full" if index == 2 else &"oil_full"  # Cell 15 is field 1.
+		assert_that(_tile_at(index)).override_failure_message(str(index)).is_equal(
+			_ground.atlas().coords(key)
+		)
+	assert_array(_fields.wellhead_cells()).contains_exactly(Rig.WELLHEADS)
+	for cell: int in _fields.intake_cells():
+		assert_int(cell).is_equal(FieldLayer.NO_CELL)
+	assert_int(_props().size()).is_equal(6)
+
+
+func test_a_cross_match_draws_a_gas_fields_fossil_cells_as_gas_and_its_lithium_as_brine() -> void:
+	var scenario: ScenarioDef = _with_factions(Rig.scenario(), FOSSIL_PATH, RENEW_PATH)
+	scenario.map.field_kinds = PackedStringArray(["gas", "gas", "gas"])
+	_build(scenario)
+	for index: int in Rig.ORE_CELLS.size():
+		var lithium: bool = CROSS_LITHIUM.has(Rig.ORE_CELLS[index])
+		var key: StringName = &"brine_full" if lithium else &"gas_full"
+		assert_that(_tile_at(index)).is_equal(_ground.atlas().coords(key))
+	# A lookup that names brine for a field draws its FOSSIL cells as oil: brine is LITHIUM's.
+	_build(scenario, func(_field: int) -> StringName: return GroundAtlas.BRINE)
+	assert_that(_tile_at(3)).is_equal(_ground.atlas().coords(&"oil_full"))  # Cell 18, FOSSIL.
+
+
+func test_the_stages_count_against_the_snapshots_effective_cap_not_the_rules() -> void:
+	# A mixed match's cells hold more than the rules' ore_cell_max (ADR 0061 section 5, P812): the
+	# World's effective value reaches the layer through the snapshot.
+	_build(Rig.scenario(), Callable(), 40)
+	assert_int(_runner.snapshot.ore_cell_max).is_equal(40)
+	await _set_ore([20, 27, 26, 13])  # Of 40: half, full, half, dry.
+	assert_int(_stage(0)).is_equal(1)
+	assert_int(_stage(1)).is_equal(0)
+	assert_int(_stage(2)).is_equal(1)
+	assert_int(_stage(3)).is_equal(2)
+
+
+func test_a_snapshot_whose_kinds_do_not_cover_its_cells_draws_every_cell_fossil() -> void:
+	_build(_with_factions(Rig.scenario(), FOSSIL_PATH, RENEW_PATH))
+	var snap: MatchSnapshot = _runner.snapshot
+	snap.ore_kind = PackedByteArray([World.HarvestKind.LITHIUM])  # One entry for nine cells.
+	var layer: FieldLayer = auto_free(FieldLayer.new())
+	layer.begin(snap, _ground.atlas(), snap.ore_cell_max)
+	for cell: int in Rig.ORE_CELLS:
+		var at: Vector2i = Vector2i(cell % Rig.COLS, cell / Rig.COLS)
+		assert_that(layer.get_cell_atlas_coords(at)).is_equal(_ground.atlas().coords(&"oil_full"))
+	assert_array(layer.wellhead_cells()).contains_exactly(Rig.WELLHEADS)
+
+
+func _build(scenario: ScenarioDef, kind_of: Callable = Callable(), cap: int = 0) -> void:
+	if is_instance_valid(_ground):
+		_ground.free()
+	if is_instance_valid(_runner):
+		_runner.free()
+	_runner = auto_free(Rig.runner(scenario))
+	if cap > 0:  # As P812's effective value would set it.
+		_runner.world.ore_cell_max = cap
+	_runner.run_ticks(1)  # Past tick 0, whose regrowth would add 1 to every cell below the most.
+	_ground = auto_free(GroundLayer.new())
+	_ground.runner = _runner
+	_fields = _ground.get_node("Fields")
+	if kind_of.is_valid():
+		_fields.kind_of = kind_of
+	add_child(_ground)
+
+
+## `scenario` with `first` and `second` listed as the factions of players 1 and 2 (no spawns).
+func _with_factions(scenario: ScenarioDef, first: String, second: String) -> ScenarioDef:
+	var factions: Array[FactionDef] = [null, load(first) as FactionDef, load(second) as FactionDef]
+	scenario.factions = factions
+	return scenario
+
+
+## Puts `amounts` into the first ore cells of the World, plays a tick and lets the layer look.
+func _set_ore(amounts: Array[int]) -> void:
+	for index: int in amounts.size():
+		_runner.world.ore_amount[index] = amounts[index]
+	_runner.run_ticks(1)
+	await await_idle_frame()
+
+
+## The atlas coordinates of the stage tile on ore cell `index`.
+func _tile_at(index: int) -> Vector2i:
+	var cell: int = Rig.ORE_CELLS[index]
+	return _fields.get_cell_atlas_coords(Vector2i(cell % Rig.COLS, cell / Rig.COLS))
+
+
+## The wellhead sprites: the shadows first, then the bodies.
+func _props() -> Array[Node]:
+	return _fields.get_node("Props").get_children()
+
+
+## The stage (0 full, 1 half, 2 dry) of the tile on ore cell `index` in any kind, -1 for none.
+func _stage(index: int) -> int:
+	for kind: StringName in GroundAtlas.KINDS:
+		for stage: int in GroundAtlas.STAGES.size():
+			var key: StringName = StringName("%s_%s" % [kind, GroundAtlas.STAGES[stage]])
+			if _tile_at(index) == _ground.atlas().coords(key):
+				return stage
+	return -1

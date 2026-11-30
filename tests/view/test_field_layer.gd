@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 ## `ore_cell_max`, a stage tile written only when a cell's stage changes, the kind of a field from
 ## one lookup that says oil until the map data names it, and one wellhead with its shadow on each
 ## field, drawn from the ground's one page. The fixture map is tests/view/support/ground_rig.gd's.
+## The kinds of a cell (P817) are test_field_kinds.gd's.
 
 const Rig: GDScript = preload("res://tests/view/support/ground_rig.gd")
 
