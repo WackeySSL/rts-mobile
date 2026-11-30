@@ -146,6 +146,7 @@ const COPIED: Array[StringName] = [
 ## and `harvester_rows` (ADR 0016: row indexes the sim rebuilds when `rows_version` moves; a view
 ## finds buildings by `type_foot_w` and harvesters by `type_harvest`).
 const NOT_COPIED: Array[StringName] = [
+	&"type_door_depth",
 	&"carry_mode",
 	&"stance",
 	&"mine_weapon",
