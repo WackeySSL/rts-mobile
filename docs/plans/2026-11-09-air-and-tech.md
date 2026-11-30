@@ -951,3 +951,15 @@ P245b, P245, P248 and P290):
   - The export presets must exclude `tools/*` (session 2 does it in P411).
   - Open question for Michael: do the Google Mobile Ads SDK terms need an in-game notice
     (`addons/THIRD_PARTY.md`, "To confirm", from P410c)?
+
+Note (2026-11-30, P840, ADR 0062 §5 and §8; the text above stays as accepted): the satellite is
+now a research item (Survey Eye, Sunward) on the engineering centre's Research tab and needs a
+standing space centre; the space centre charges once it is researched (ADR 0062, accepted
+2026-11-30, plan `docs/plans/2026-11-30-radar-and-satellite.md`).
+- **P252's first clause moves to P848.** "Normal and Hard fire the sweep as soon as it is charged"
+  (P252's row, line 206) is built by that plan's P848 (`AiStrikes`' sweep branch and
+  `AiDifficultyDef.uses_sweep`), after P846 puts the research in the data. P252 keeps the rest: the
+  staging shift while an enemy's `reveal_state` is 1, and a seen or ghost enemy space centre as the
+  first target of bomber raids and of the AI's own blackout. P252 does not wait for P848.
+- **The research needs no AI row.** `AiProduction._queue_research` researches the satellite from
+  its data alone once the AI owns a complete space centre (ADR 0062 §8).
