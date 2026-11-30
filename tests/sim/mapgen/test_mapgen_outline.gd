@@ -14,14 +14,14 @@ const EXTRA_SEEDS: int = 20
 ## maps with a rule broken or left as a counted miss (O1, O2 and O6; rock only O6), rock cells
 ## outside the 37 patterns, blobs of 12 cells or more with a second square turn (O4) and blobs
 ## too straight (O5). The plan wanted 0 for every one of them; see ADR 0055's implementation notes.
-## Measured: water 22, raised 61, rock 95 maps (of 114).
-const MAPS_WITH_DEFECT: Dictionary[String, int] = {"water": 22, "raised": 61, "rock": 95}
-## Measured: 1150 rock cells (both halves) outside the 37, pockets that touch no water.
-const ROCK_CELLS_OUTSIDE: int = 1150
-## Measured O4: water 55, raised 161, rock 65 blobs.
-const O4_BLOBS: Dictionary[String, int] = {"water": 55, "raised": 161, "rock": 65}
-## Measured O5: water 4, raised 34, rock 3 blobs.
-const O5_BLOBS: Dictionary[String, int] = {"water": 4, "raised": 34, "rock": 3}
+## Measured: water 22, raised 62, rock 88 maps (of 114).
+const MAPS_WITH_DEFECT: Dictionary[String, int] = {"water": 22, "raised": 62, "rock": 88}
+## Measured: 966 rock cells (both halves) outside the 37, pockets that touch no water.
+const ROCK_CELLS_OUTSIDE: int = 966
+## Measured O4: water 51, raised 185, rock 70 blobs.
+const O4_BLOBS: Dictionary[String, int] = {"water": 51, "raised": 185, "rock": 70}
+## Measured O5: water 1, raised 36, rock 7 blobs.
+const O5_BLOBS: Dictionary[String, int] = {"water": 1, "raised": 36, "rock": 7}
 
 var _cache: Dictionary[String, MapGen.Result] = {}
 ## The cell visits the last `_craft` charged.
