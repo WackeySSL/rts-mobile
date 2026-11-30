@@ -1,0 +1,700 @@
+[gd_resource type="Resource" script_class="DetailModel" format=3]
+
+[ext_resource type="Script" path="res://tools/prerender/DetailMaterial.gd" id="1_mat"]
+[ext_resource type="Script" path="res://tools/prerender/DetailPart.gd" id="2_part"]
+[ext_resource type="Script" path="res://tools/prerender/DetailModel.gd" id="3_model"]
+
+[sub_resource type="Resource" id="m_ground"]
+script = ExtResource("1_mat")
+id = &"ground"
+base = Color(0.5169, 0.5441, 0.3775, 1)
+roughness = 0.9
+kind = 6
+
+[sub_resource type="Resource" id="m_sc_shrub"]
+script = ExtResource("1_mat")
+id = &"sc_shrub"
+base = Color(0.33, 0.42, 0.24, 1)
+roughness = 0.9
+kind = 6
+
+[sub_resource type="Resource" id="m_sc_shrub_lit"]
+script = ExtResource("1_mat")
+id = &"sc_shrub_lit"
+base = Color(0.42, 0.52, 0.3, 1)
+roughness = 0.9
+kind = 6
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, 0, 0)
+size = Vector3(1, 1, 0)
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"quad"
+material = &"ground"
+a = Vector3(-0.51, 0, 0)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, -0.51, 0)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="p4"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0.51, 0, 0)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="p5"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, 0.51, 0)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="p6"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(0.0519, -0.044, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0836
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p7"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(0.0352, -0.0608, 0.0293)
+b = Vector3(0, 0, 1)
+radius = 0.0544
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p8"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(0.2421, -0.292, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0789
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p9"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(0.2263, -0.3078, 0.0276)
+b = Vector3(0, 0, 1)
+radius = 0.0513
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p10"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(-0.1074, 0.2586, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0946
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p11"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(-0.1264, 0.2396, 0.0331)
+b = Vector3(0, 0, 1)
+radius = 0.0615
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p12"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(-0.2914, 0.1948, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0784
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p13"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(-0.3071, 0.1791, 0.0274)
+b = Vector3(0, 0, 1)
+radius = 0.051
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p14"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(-0.1275, 0.0106, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0973
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p15"]
+script = ExtResource("2_part")
+part = &"base_0"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(-0.147, -0.0089, 0.0341)
+b = Vector3(0, 0, 1)
+radius = 0.0633
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p16"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, 0, 0)
+size = Vector3(1, 1, 0)
+
+[sub_resource type="Resource" id="p17"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"quad"
+material = &"ground"
+a = Vector3(-0.51, 0, 0)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="p18"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, -0.51, 0)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="p19"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0.51, 0, 0)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="p20"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, 0.51, 0)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="p21"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(-0.0688, 0.2385, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0761
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p22"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(-0.084, 0.2233, 0.0266)
+b = Vector3(0, 0, 1)
+radius = 0.0495
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p23"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(-0.1795, 0.1105, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0754
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p24"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(-0.1946, 0.0954, 0.0264)
+b = Vector3(0, 0, 1)
+radius = 0.049
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p25"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(0.0384, -0.2665, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0886
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p26"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(0.0207, -0.2842, 0.031)
+b = Vector3(0, 0, 1)
+radius = 0.0576
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p27"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(-0.1951, -0.2506, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0978
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p28"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(-0.2146, -0.2701, 0.0342)
+b = Vector3(0, 0, 1)
+radius = 0.0636
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p29"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(0.1641, -0.0292, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0898
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p30"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(0.1461, -0.0471, 0.0314)
+b = Vector3(0, 0, 1)
+radius = 0.0584
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p31"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(0.1138, 0.2629, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0773
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p32"]
+script = ExtResource("2_part")
+part = &"base_1"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(0.0984, 0.2474, 0.027)
+b = Vector3(0, 0, 1)
+radius = 0.0502
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p33"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, 0, 0)
+size = Vector3(1, 1, 0)
+
+[sub_resource type="Resource" id="p34"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"quad"
+material = &"ground"
+a = Vector3(-0.51, 0, 0)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="p35"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, -0.51, 0)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="p36"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0.51, 0, 0)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="p37"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, 0.51, 0)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="p38"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(0.2968, -0.0316, 0)
+b = Vector3(0, 0, 1)
+radius = 0.1084
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p39"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(0.2751, -0.0532, 0.0379)
+b = Vector3(0, 0, 1)
+radius = 0.0705
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p40"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(0.1918, 0.2413, 0)
+b = Vector3(0, 0, 1)
+radius = 0.1071
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p41"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(0.1704, 0.2198, 0.0375)
+b = Vector3(0, 0, 1)
+radius = 0.0696
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p42"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(0.2102, -0.2066, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0888
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p43"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(0.1924, -0.2243, 0.0311)
+b = Vector3(0, 0, 1)
+radius = 0.0577
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p44"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(-0.0197, -0.2574, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0704
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p45"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(-0.0338, -0.2715, 0.0246)
+b = Vector3(0, 0, 1)
+radius = 0.0458
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p46"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(0.005, 0.0388, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0859
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p47"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(-0.0122, 0.0216, 0.0301)
+b = Vector3(0, 0, 1)
+radius = 0.0558
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p48"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(-0.1237, -0.0712, 0)
+b = Vector3(0, 0, 1)
+radius = 0.1051
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p49"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(-0.1447, -0.0922, 0.0368)
+b = Vector3(0, 0, 1)
+radius = 0.0683
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p50"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(-0.276, -0.1795, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0904
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p51"]
+script = ExtResource("2_part")
+part = &"base_2"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(-0.294, -0.1976, 0.0317)
+b = Vector3(0, 0, 1)
+radius = 0.0588
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p52"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, 0, 0)
+size = Vector3(1, 1, 0)
+
+[sub_resource type="Resource" id="p53"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"quad"
+material = &"ground"
+a = Vector3(-0.51, 0, 0)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="p54"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, -0.51, 0)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="p55"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0.51, 0, 0)
+size = Vector3(0.02, 1.04, 0)
+
+[sub_resource type="Resource" id="p56"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"quad"
+material = &"ground"
+a = Vector3(0, 0.51, 0)
+size = Vector3(1.04, 0.02, 0)
+
+[sub_resource type="Resource" id="p57"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(-0.0249, 0.0304, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0774
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p58"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(-0.0404, 0.0149, 0.0271)
+b = Vector3(0, 0, 1)
+radius = 0.0503
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p59"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(-0.2007, 0.0561, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0844
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p60"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(-0.2176, 0.0393, 0.0295)
+b = Vector3(0, 0, 1)
+radius = 0.0548
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p61"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(-0.2799, -0.1123, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0987
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p62"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(-0.2996, -0.132, 0.0345)
+b = Vector3(0, 0, 1)
+radius = 0.0642
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p63"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(0.1354, -0.0663, 0)
+b = Vector3(0, 0, 1)
+radius = 0.0762
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p64"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(0.1201, -0.0816, 0.0267)
+b = Vector3(0, 0, 1)
+radius = 0.0495
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p65"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"dome"
+material = &"sc_shrub"
+a = Vector3(-0.1452, 0.2416, 0)
+b = Vector3(0, 0, 1)
+radius = 0.1011
+segs = 12
+radius2 = 1
+
+[sub_resource type="Resource" id="p66"]
+script = ExtResource("2_part")
+part = &"base_3"
+shape = &"dome"
+material = &"sc_shrub_lit"
+a = Vector3(-0.1654, 0.2214, 0.0354)
+b = Vector3(0, 0, 1)
+radius = 0.0657
+segs = 12
+radius2 = 1
+
+[resource]
+script = ExtResource("3_model")
+art_id = &"heron_scrub"
+faction = &"terrain"
+variation_seed = 656
+materials = Array[ExtResource("1_mat")]([SubResource("m_ground"), SubResource("m_sc_shrub"), SubResource("m_sc_shrub_lit")])
+parts = Array[ExtResource("2_part")]([SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p15"), SubResource("p16"), SubResource("p17"), SubResource("p18"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23"), SubResource("p24"), SubResource("p25"), SubResource("p26"), SubResource("p27"), SubResource("p28"), SubResource("p29"), SubResource("p30"), SubResource("p31"), SubResource("p32"), SubResource("p33"), SubResource("p34"), SubResource("p35"), SubResource("p36"), SubResource("p37"), SubResource("p38"), SubResource("p39"), SubResource("p40"), SubResource("p41"), SubResource("p42"), SubResource("p43"), SubResource("p44"), SubResource("p45"), SubResource("p46"), SubResource("p47"), SubResource("p48"), SubResource("p49"), SubResource("p50"), SubResource("p51"), SubResource("p52"), SubResource("p53"), SubResource("p54"), SubResource("p55"), SubResource("p56"), SubResource("p57"), SubResource("p58"), SubResource("p59"), SubResource("p60"), SubResource("p61"), SubResource("p62"), SubResource("p63"), SubResource("p64"), SubResource("p65"), SubResource("p66")])
