@@ -41,6 +41,7 @@ const ROW_ARRAYS: Array[StringName] = [
 	&"stance",
 	&"exit_left",
 	&"exit_dir",
+	&"deploy_cell",
 ]
 ## The per-type tables, one entry per type_ids entry once prepare() has run.
 const TYPE_ARRAYS: Array[StringName] = [
@@ -98,6 +99,9 @@ const TYPE_ARRAYS: Array[StringName] = [
 	&"type_detect_milli",
 	&"type_radar",
 	&"type_door_depth",
+	&"type_deploys_to",
+	&"type_deploy_ticks",
+	&"type_owned_max",
 ]
 ## The landing pad offsets (ADR 0036 section 3, a pad_offsets table beside `type_pads`): entries
 ## `type_pad_first[type]` to `+ type_pads[type]` of both lists are the tile offsets, from the

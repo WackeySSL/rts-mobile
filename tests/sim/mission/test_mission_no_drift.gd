@@ -8,20 +8,22 @@ extends GdUnitTestSuite
 ## header (the format number) and the `mission` section, and nothing else. `BEFORE` was taken on
 ## `origin/main` at 7e9afeba (sections 1 to the last there, after P791's exit columns, STATE_FORMAT
 ## 9), and the same run on this tree gives the same digests (first taken at 397f96f9 and 64dc19e9,
-## before P791).
+## before P791). Re-taken for P852 (exceptions 10 and 34, STATE_FORMAT 11): `deploy_cell` joined the
+## row sections and every later section is fed under an index one higher, so `BEFORE` moved; that no
+## run moved is test_relief_flat_maps' `ROWS`, equal on `origin/main` at 018eae4e.
 
 const SEED: int = 42
 const TICKS: int = 600
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 1 (the map) to "mines",
 ## as 16 hex digits, on the base commit.
 const BEFORE: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "7da472a42d9713a6",
-	"res://data/scenarios/perf_bases.tres": "06e4fdeeb10dbf84",
-	"res://data/scenarios/perf_air.tres": "1d8ed5da30b81ec2",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "0cc94f9e1eb440ff",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "011f6a044e978af8",
-	"res://data/scenarios/skirmish_heron_fords.tres": "f6049753519e5bd6",
-	"res://data/scenarios/tutorial_basics.tres": "cbdaf54f79b7a1cc",
+	"res://data/scenarios/perf_arena.tres": "cf9904460b68a99d",
+	"res://data/scenarios/perf_bases.tres": "a74f85d74d556525",
+	"res://data/scenarios/perf_air.tres": "aecb7d8112dcd0c9",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "3b5ef71f54b92812",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "664d16725df3722d",
+	"res://data/scenarios/skirmish_heron_fords.tres": "f8ac1dc72413965a",
+	"res://data/scenarios/tutorial_basics.tres": "97ad5558ec8adda8",
 }
 
 
@@ -36,7 +38,7 @@ func test_every_section_but_the_header_and_the_mission_is_what_the_base_commit_g
 ## What the re-pin changes: STATE_FORMAT is in the header, and "mission" is the one new section,
 ## last, after "mines"; without a mission it holds empty blocks and `mission_allowed`, all 1.
 func test_the_header_and_the_mission_section_are_what_moved() -> void:
-	assert_int(World.STATE_FORMAT).is_equal(10)
+	assert_int(World.STATE_FORMAT).is_equal(11)  # 10 at P701; 11 since P852.
 	assert_int(World.HASH_OTHER_SECTIONS).is_equal(10)
 	var names: PackedStringArray = World.hash_section_names()
 	assert_array(names.slice(-2)).is_equal(["mines", "mission"])

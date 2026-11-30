@@ -232,6 +232,10 @@ var type_repair_slots: PackedInt32Array = PackedInt32Array()
 ## the types it changes (`upgrade_types` from `upgrade_type_first`, `upgrade_type_count` entries).
 var type_pads: PackedInt32Array = PackedInt32Array()
 var type_upgrade: PackedInt32Array = PackedInt32Array()
+## The deploy rules (ADR 0063 section 1): the type a vehicle becomes (-1 = none) and its set-up
+## ticks. Rules, so no fog hides them.
+var type_deploys_to: PackedInt32Array = PackedInt32Array()
+var type_deploy_ticks: PackedInt32Array = PackedInt32Array()
 var upgrade_type_first: PackedInt32Array = PackedInt32Array()
 var upgrade_type_count: PackedInt32Array = PackedInt32Array()
 var upgrade_types: PackedInt32Array = PackedInt32Array()
@@ -286,6 +290,8 @@ var _home: PackedInt32Array = PackedInt32Array()
 var _ready_tick: PackedInt32Array = PackedInt32Array()
 var _offline_until: PackedInt32Array = PackedInt32Array()
 var _cargo: PackedInt32Array = PackedInt32Array()
+var _carry_mode: PackedInt32Array = PackedInt32Array()
+var _deploy_cell: PackedInt32Array = PackedInt32Array()
 var _shown: PackedByteArray = PackedByteArray()
 var _public: Array[PackedInt32Array] = []
 ## The type ids (a copy: the World's own typed array is shared by reference), and the dock offsets
@@ -411,6 +417,38 @@ func row_mend(row: int) -> int:
 	return _cargo[row]
 
 
+## The deploy target of an own or a seen row (ADR 0063 section 6): the footprint origin cell + 1 a
+## vehicle heads for or sets up on, 0 for none. An own row always shows it; a seen enemy row only
+## once its set-up has started (the vehicle then stands on the spot), never while it drives, so
+## that row answers 0 as a row that does not deploy. MISSING for a hidden row.
+func row_deploy_cell(row: int) -> int:
+	var level: int = _level(row)
+	if level == _HIDDEN:
+		return MISSING
+	return _deploy_cell[row] if level == _OWN or _setting_up(row) else 0
+
+
+## How far an own or a seen row's set-up has come, in percent (0-100): 0 for a row that is not
+## setting up, as `row_deploy_cell` hides the enemy's driving, and 100 from its `ready_tick` on.
+## MISSING for a hidden row.
+@warning_ignore("integer_division")
+func row_deploy_progress(row: int) -> int:
+	if _level(row) == _HIDDEN:
+		return MISSING
+	if not _setting_up(row):
+		return 0
+	var total: int = _entry(type_deploy_ticks, _type[row])
+	if total < 1:
+		return 0
+	return clampi((total - (_ready_tick[row] - tick)) * 100 / total, 0, 100)
+
+
+## Whether row `row` stands on its deploy spot and counts down (`Deploy.DEPLOYING` with a
+## `ready_tick` above 0).
+func _setting_up(row: int) -> bool:
+	return _carry_mode[row] == Deploy.DEPLOYING and _ready_tick[row] > 0
+
+
 ## Whether type `type` is one the mission lets this player build (ADR 0056 section 10): the
 ## player's own slice of `mission_allowed`, the rule `Production.apply_queue` and `apply_place` use,
 ## so a controller never sends a refused QUEUE or PLACE. True for every type without a mission (and
@@ -534,6 +572,8 @@ func _take_tables(world: World) -> void:
 	type_repair_slots = world.type_repair_slots.duplicate()
 	type_pads = world.type_pads.duplicate()
 	type_upgrade = world.type_upgrade.duplicate()
+	type_deploys_to = world.type_deploys_to.duplicate()
+	type_deploy_ticks = world.type_deploy_ticks.duplicate()
 	upgrade_type_first = world.upgrade_type_first.duplicate()
 	upgrade_type_count = world.upgrade_type_count.duplicate()
 	upgrade_types = world.upgrade_types.duplicate()
@@ -687,6 +727,8 @@ func _take_rows(world: World) -> void:
 	_ready_tick = world.ready_tick.duplicate()
 	_offline_until = world.offline_until.duplicate()
 	_cargo = world.cargo.duplicate()
+	_carry_mode = world.carry_mode.duplicate()
+	_deploy_cell = world.deploy_cell.duplicate()
 	var fog: FogGrid = world.fog
 	var cols: int = fog.cols
 	var lines: int = fog.rows

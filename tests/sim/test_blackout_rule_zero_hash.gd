@@ -17,8 +17,10 @@ const SimImpls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 ## Re-taken for P791 (exceptions 10 and 32, STATE_FORMAT 9: the two drive-out row columns joined
 ## the hash, all 0 here) the same way: it was 3a6175ca1465d21d before. Re-taken for P701 (exceptions
 ## 10 and 29, STATE_FORMAT 10: the section `mission`; every other section is as before,
-## test_mission_no_drift): it was fa6edfb0fb2500bc before.
-const MAIN_HASH: String = "8c236974303b463c"
+## test_mission_no_drift): it was fa6edfb0fb2500bc before. Re-taken for P852
+## (exceptions 10 and 34, STATE_FORMAT 11: the row column `deploy_cell`, all 0, and the deploy type
+## tables joined): it was 8c236974303b463c before, and the same rig on main 018eae4e still gives it.
+const MAIN_HASH: String = "3e9e7652bb3db60e"
 const TICKS: int = 61
 
 

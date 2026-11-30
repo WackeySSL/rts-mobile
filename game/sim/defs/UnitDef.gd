@@ -74,3 +74,10 @@ var tab: int = -1
 @export var mine_cost: int = 0
 @export var mine_aware: bool = false
 @export var detect_milli: int = 0
+
+## The deploy role (ADR 0063 section 1): `deploys_to` is the building the vehicle becomes (null =
+## it does not deploy), `deploy_ticks` the set-up time, `owned_max` how many of the type a player
+## may own, queued ones counted (0 = no limit).
+@export var deploys_to: BuildingDef
+@export var deploy_ticks: int = 0
+@export var owned_max: int = 0
