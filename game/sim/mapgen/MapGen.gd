@@ -1,12 +1,13 @@
 class_name MapGen
 extends RefCounted
 ## The map generator's entry (ADR 0055 section 12): noise, blob mask, the symmetric writer, the
-## landforms and the ramps (P693b, P693c). P694 adds features and validation. A pure static module,
-## called once on the main thread before `World.from_scenario`, never inside the tick.
+## landforms, the ramps (P693b, P693c) and the outlines (P694c). P694 adds features and
+## validation. A pure static module, called once on the main thread before `World.from_scenario`,
+## never inside the tick.
 
 ## Moves with every change to the output: the generator code and the preset data together (the
 ## digest test in tests/sim/mapgen pins both). An app generates only its own version.
-const VERSION: int = 5
+const VERSION: int = 6
 
 const REFUSE_VERSION: String = "made with another version of the game"
 
@@ -26,6 +27,10 @@ class Result:
 	var water: PackedByteArray = PackedByteArray()
 	## The ramps placed in the canonical half, `MapRamps.LOG_STRIDE` ints each: shape, class, width.
 	var ramp_log: PackedInt32Array = PackedInt32Array()
+	## The cells the ramps' frames keep (1), which the outline pass leaves as they are (P694c), and
+	## the outline defects it could not fix (a look defect, never a refusal).
+	var kept: PackedByteArray = PackedByteArray()
+	var outline_misses: int = 0
 	## Cell visits charged, a pure function of the spec.
 	var visits: int = 0
 	## The features (P694): the ground symbol of each cell (ASCII of the standard terrain), the ore
@@ -123,7 +128,7 @@ static func _fallback(
 	return result
 
 
-## The landforms of one attempt: noise, blob mask, plateaus, water and ramps.
+## The landforms of one attempt: noise, blob mask, plateaus, water, ramps and outlines.
 static func _landforms(
 	spec: MapSpec, preset: MapGenPresetDef, rng: DetRandom, budget: MapBudget
 ) -> Result:
@@ -145,6 +150,15 @@ static func _landforms(
 	result.mask = mask
 	var land: MapRamps = MapLandforms.build(preset, rng, result.field, mask, size, budget)
 	var ramped: bool = not budget.exceeded and land.run()
+	result.kept = land.kept()
+	if ramped and preset.outline != null:
+		var shape: MapOutline = MapOutline.make(
+			preset, result.field, land.levels, land.water, result.kept, size, budget
+		)
+		shape.run()
+		land.levels = shape.levels
+		land.water = shape.water
+		result.outline_misses = shape.misses
 	result.levels = land.levels
 	result.water = land.water
 	result.ramp_log = land.ramp_log

@@ -27,8 +27,10 @@ extends Resource
 ## may add (0 = no river).
 @export var river_half: int = 0
 @export var river_wobble: int = 0
-## Raised corners: a square plateau of this many tiles at each axis corner (0 = none).
+## Raised corners: a quarter disc of this radius in tiles at each axis corner (0 = none), its
+## radius wobbling by the noise up to `corner_wobble` more tiles (P694c).
 @export var corner_raise: int = 0
+@export var corner_wobble: int = 0
 ## Ridges: how many, and how many steps each walks (a strip two cells wide).
 @export var ridge_count: int = 0
 @export var ridge_length: int = 0
@@ -59,6 +61,8 @@ extends Resource
 ## Features and validation (P694). Re-rolls before the fallback recipe; the start tile's inset from
 ## its corner and the reach of the buildable square round it (`2 * reach + 1` tiles wide).
 @export var attempts_max: int = 10
+## The natural-outline numbers (P694c), `data/mapgen/outline.tres`; none = no outline pass.
+@export var outline: MapOutlineDef = null
 @export var start_inset: int = 3
 @export var build_reach: int = 2
 ## River crossings: bridges and fords (`bridge_width` rows or columns, `crossing_gap` apart).
@@ -108,6 +112,8 @@ func problems() -> PackedStringArray:
 	out.append_array(_landform_problems())
 	out.append_array(_ramp_problems())
 	out.append_array(_feature_problems())
+	if outline != null:
+		out.append_array(outline.problems())
 	return out
 
 
@@ -118,6 +124,7 @@ func _landform_problems() -> PackedStringArray:
 		"river_half": Vector3i(river_half, 0, 6),
 		"river_wobble": Vector3i(river_wobble, 0, 6),
 		"corner_raise": Vector3i(corner_raise, 0, 24),
+		"corner_wobble": Vector3i(corner_wobble, 0, 8),
 		"ridge_count": Vector3i(ridge_count, 0, 8),
 		"ridge_length": Vector3i(ridge_length, 0, 48),
 		"start_clear": Vector3i(start_clear, 0, 24),
