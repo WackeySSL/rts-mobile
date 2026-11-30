@@ -47,6 +47,7 @@ extends Node2D
 
 enum Kind { FLASH, TRACER, PUFF, BURST, FADE }
 
+const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
 const ATLAS: Texture2D = preload("res://assets/art/svg/fx/effects_atlas.svg")
 ## Regions of the atlas in px of the imported texture (STYLE.md); a quad is square, drawn at the
 ## centre of its region.
@@ -87,6 +88,8 @@ const RUPTURE_LIFT: float = 0.25
 		capacity = maxi(value, 1)
 		_make_ring()
 @export var runner: MatchRunner
+## Only `reduced` is read, for the uber material (ADR 0059); null loads `life_settings.tres`.
+@export var life: LifeSettings
 ## The sorted world, whose sheets say how high a muzzle and the middle of a frame stand. Without
 ## one the heights are the defaults of `SpriteLift`.
 @export var world_sort: WorldSort
@@ -158,6 +161,7 @@ const RUPTURE_LIFT: float = 0.25
 ## The frame clock in ms that effects are born and expire by. Tests replace it.
 var clock: Callable = Time.get_ticks_msec
 
+var _fx: FxUber = null  ## The uber material's item (ADR 0059; P773 draws the fireballs in it).
 var _serial: int = -1  ## match_serial the ring holds effects of.
 var _dp_px: float = 1.0  ## Base px per dp, read when the window changes.
 var _size: int = 0  ## Slots in the ring (capacity when it was made).
@@ -187,6 +191,9 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	if life == null:
+		life = DEFAULT_LIFE
+	_fx = FxUber.attach(self)
 	get_viewport().size_changed.connect(_read_dp)
 	_read_dp()
 	if runner != null:
@@ -198,6 +205,7 @@ func _process(_delta: float) -> void:
 	var snap: MatchSnapshot = runner.snapshot if runner != null else null
 	if snap != null:
 		_follow_match(snap)
+		_fx.follow(LifeClock.ms(snap, runner.alpha()), life.reduced)
 	_plan()
 	if had_plan or _lines > 0 or _quads > 0:
 		queue_redraw()
