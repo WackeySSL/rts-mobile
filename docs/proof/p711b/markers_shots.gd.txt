@@ -1,0 +1,57 @@
+extends Node
+## Proof only (plan row P711b, never on the PR branch): the mission's marks in the battle scene on
+## the P701 rig (tests/sim/mission/mission_rig.gd), at a phone browser of 915x412 CSS px at device
+## scale 2, landscape and portrait:
+##   xvfb-run -a godot --rendering-driver opengl3 --path . res://zz_shots.tscn -- --out=<dir>
+## The rig's force spawns at tile (11, 12), next to the yard (the ACTIVE DESTROY_ALL `collect`
+## names it: outlined) and in sight of the power plant (the DESTROY_GROUP `kill`: ringed). Tick 0,
+## paused; the camera on tile (11, 11).
+
+const Rig: GDScript = preload("res://tests/sim/mission/mission_rig.gd")
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	print("shots: start")
+	var out: String = "/tmp"
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--out="):
+			out = arg.trim_prefix("--out=")
+	var shapes: Array = [["landscape", Vector2i(1830, 824)], ["portrait", Vector2i(824, 1830)]]
+	for shape: Array in shapes:
+		var size: Vector2i = shape[1]
+		var stretch: float = minf(
+			float(size.x) / (1280.0 if size.x > size.y else 720.0),
+			float(size.y) / (720.0 if size.x > size.y else 1280.0)
+		)
+		UiScale.set_override(UiMetrics.create("Web", 192, 2.0, stretch, size, Rect2i()))
+		get_tree().root.size = size
+		DisplayServer.window_set_size(size)
+		await _frames(4)
+		var scenario: ScenarioDef = Rig.scenario()
+		scenario.spawns[1].origin_tile = Vector2i(11, 12)
+		var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+		var runner: MatchRunner = main.get_node("MatchRunner")
+		runner.scenario = scenario
+		runner.paused = true
+		get_tree().root.add_child(main)
+		await _frames(8)
+		(main.get_node("Camera") as RtsCamera).centre_on(IsoProjection.ground_to_px(11500, 11500))
+		await _frames(16)
+		var markers: MissionMarkers = main.get_node("MissionMarkers")
+		print("markers: outlines ", markers.outline_count(), " rings ", markers.ring_count())
+		var image: Image = get_tree().root.get_texture().get_image()
+		var path: String = out.path_join("p711b_%s.png" % shape[0])
+		image.save_png(path)
+		print("shot ", path, " ", image.get_size())
+		get_tree().root.remove_child(main)
+		main.free()
+	get_tree().quit()
+
+
+func _frames(count: int) -> void:
+	for _i: int in count:
+		await get_tree().process_frame
