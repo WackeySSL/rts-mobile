@@ -42,7 +42,12 @@ def rounded_island(scale, seed, n=28, jitter=0.04):
         out.append(cell(rx * r, ry * r))
     return out
 
+import os
+DARKEN = float(os.environ.get("DARKEN", "1.0"))  # a proof variant: salt tones times this
+def _dk(c):
+    return "#" + "".join(f"{min(255, round(int(c[i:i+2], 16) * DARKEN)):02X}" for i in (1, 3, 5))
 SALT = "#ECE9E0"; SALT_LIT = "#F7F5EF"; SALT_SHADE = "#D9D4C6"; RIDGE = "#FFFFFF"; RIDGE_SH = "#C9C2B1"
+SALT, SALT_LIT, SALT_SHADE = _dk(SALT), _dk(SALT_LIT), _dk(SALT_SHADE)
 BRINE = "#B9D6D1"; BRINE_DEEP = "#9FC4BF"; GLINT = "#EAF5F3"; DUST = "#D6CFBC"; CRACK = "#A59C86"
 DRY_SALT = "#E6E2D5"; DRY_LIT = "#EEEBE2"; DRY_DUST = "#CEC6B0"
 

@@ -8,6 +8,20 @@ Art: branch `claude/p816-brine-art` (no PR until Michael says yes).
     place of the wellhead.
   - The game does not draw brine yet (P817), so `tools/brine_shots.gd` lays the brine SVGs and the
     intake over those fields' oil art.
+- `fields_chequer.png`: what most matches show. In a cross match (Ironward vs Facet, ADR 0061)
+  every field is a single-cell chequer, oil on even col + row and brine on odd.
+  - From the left: a full, a half and a dry field.
+  - Each field has one wellhead on an oil cell and one brine intake on a brine cell.
+  - Real game, zoom 1.0, 2x, landscape and portrait. Made by `tools/brine_chequer.gd`.
+  - It is a dark and white chessboard. That contrast is the pair oil (30 to 57) and brine (197 to
+    224) in greyscale.
+  - No darker brine variant: within the 11-level greyscale rule, half (209) and dry (197) already
+    sit on their floors (dry + 11, sand + 11). Only full could go down, by about 4 levels (224 to
+    220). That is not visible, so it is not shown.
+  - A softer chessboard needs one of these, Michael's choice:
+    - brine below sand, which breaks the rule against gas and sand (a pale but darker salt);
+    - lighter oil cells;
+    - accepting the contrast as the "two kinds" cue.
 - `cells_and_props.png`: one cell of each stage over the ore earth at 2x (rows: oil, gas, brine), and
   the wellhead beside the brine intake, each with its shadow, on grass.
 
