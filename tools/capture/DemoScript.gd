@@ -2,9 +2,9 @@ class_name DemoScript
 extends Resource
 ## A demo script for the capture director (plan row C1, ADR 0058 section 6): the match (scenario,
 ## seed, the computer on both seats at one level), the view flags, the shape, the camera keys and
-## the still ticks. One `.tres` under `tools/capture/demos/` per shot or cut. Commands at ticks and
-## overlay cards come with row V1. Tools only: nothing in the game loads it, and every export
-## preset leaves `tools/capture/` out.
+## the still ticks; from row V1 the scripted orders (DemoCommand), the overlay cards (DemoCard) and
+## the golden hash. One `.tres` under `tools/capture/demos/` per shot or cut. Tools only: nothing
+## in the game loads it, and every export preset leaves `tools/capture/` out.
 
 const SHAPE_WIDE: StringName = &"wide"
 const SHAPE_TALL: StringName = &"tall"
@@ -31,6 +31,13 @@ const SIZES: Dictionary[StringName, Vector2i] = {
 @export var stills: PackedInt32Array = PackedInt32Array()
 ## In tick order; the first is where the camera starts.
 @export var camera_keys: Array[CameraKey] = []
+## Scripted orders in tick order (row V1); the computer keeps playing both seats around them.
+@export var commands: Array[DemoCommand] = []
+## Lower-third cards (row V1).
+@export var cards: Array[DemoCard] = []
+## The runner's last hash at `end_tick`, played headless (tests/tools/test_demo_golden.gd); 0 = no
+## golden yet. A rule change breaks it on purpose: check the script again, then update it.
+@export var golden_hash: int = 0
 
 
 ## Loads the script at `path`: {"demo": the DemoScript or null, "problems": what is wrong}. The
@@ -78,11 +85,28 @@ func problems() -> PackedStringArray:
 		if tick <= previous or tick > end_tick:
 			found.append("still at tick %d is out of order or after end_tick" % tick)
 		previous = tick
+	var order_tick: int = 0
+	for order: DemoCommand in commands:
+		if order == null:
+			found.append("a command is empty")
+			continue
+		found.append_array(order.problems())
+		if order.tick < order_tick or order.tick > end_tick:
+			found.append("command at tick %d is out of order or after end_tick" % order.tick)
+		order_tick = order.tick
+	for card: DemoCard in cards:
+		if card == null or card.from_tick >= card.to_tick or card.to_tick > end_tick + 1:
+			found.append("a card has no ticks inside the script")
+		elif card.title.is_empty() and card.line.is_empty():
+			found.append("the card at tick %d has no text" % card.from_tick)
 	if scenario != null:
 		var size: Vector2i = scenario.map_size_tiles
 		for key: CameraKey in camera_keys:
 			if key != null and not Rect2i(Vector2i.ZERO, size).has_point(key.cell):
 				found.append("camera key at tick %d aims off the map" % key.tick)
+		for order: DemoCommand in commands:
+			if order != null and not Rect2i(Vector2i.ZERO, size).has_point(order.cell):
+				found.append("command at tick %d aims off the map" % order.tick)
 	return found
 
 
@@ -105,6 +129,15 @@ func camera_at(tick: float, in_shape: StringName) -> Dictionary:
 		"centre": from.lerp(cell_px(after.cell), weight),
 		"zoom": lerpf(before.zoom_for(in_shape), after.zoom_for(in_shape), weight),
 	}
+
+
+## The cards that show at `tick`, in script order.
+func cards_at(tick: int) -> Array[DemoCard]:
+	var shown: Array[DemoCard] = []
+	for card: DemoCard in cards:
+		if card.shows_at(tick):
+			shown.append(card)
+	return shown
 
 
 ## The middle of `cell` in world px (1 tile = 1000 sim units).
