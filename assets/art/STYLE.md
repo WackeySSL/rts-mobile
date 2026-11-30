@@ -3308,6 +3308,7 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
 | `wall_top` | grass, sand, scrub (a cliff cell's top, P688) | variant 0 and 1 (plain, no stones) | 6 | 128 x 136 |
 | `wall_rim` | grass, sand, scrub (the back trim of that top, P688) | `ne`, `nw`, `n`, `inner_n` | 12 | 128 x 48 (cut under the top) |
 | `ramp` | rock (P688) | `<dir>_<span>_<col>`: dir `ne`/`se`/`sw`/`nw`, span `low`/`high`/`whole`, col `cheek`/`plain` | 22 | 128 x 104 (low) or 128 x 136 |
+| `ramp_corner` | rock (P688c) | `<climb>_<part>`: climb `n`/`e`/`w`, part `outer`, `side_<arm>` (two) or `inner` | 12 | 128 x 104 (outer, side) or 128 x 136 (inner) |
 | `foam` | water, beside a cliff (P688) | `side_ne`, `side_nw`, `outer_n`, `inner_n` | 4 | 128 x 64 |
 
 - **Masks** name the neighbours that differ. Edge neighbours are `ne` (grid y - 1), `se` (x + 1),
@@ -3368,11 +3369,12 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   (hue about 28, saturation 0.4, value 0.55, grain 2.2, pebble domes in a light and a dark tone), plainly a
   path and not grey rock. It reads as a way up from every side (P688 lens 2): a smooth gradient (32 bands of 0.004 steps, no visible
   stripe) lightens it from 0.86 at the foot to 1.12 at the top (the `low` cell the lower half of that range,
-  `high` the upper), two darker ruts (0.12 tile wide, 0.2 tile each side of the middle) run along the slope, and
-  the cells that meet the plateau carry a pale lip along the top edge; texture and light only, the geometry is
-  the same. On a ramp that rises towards the camera (`se`, `sw`) the way along the slope is across the screen
-  (a half-wall rise cancels the depth), so there the ruts are broken tread marks, not whole lines, which would
-  read as planks; the cheeks are the cliff method of the rock faces (same material, same
+  `high` the upper), and the cells that meet the plateau carry a pale lip along the top edge; texture and light only, the geometry is
+  the same. **No wheel track** (P688c, ADR 0055 R1): P688's first look had two ruts in every cell, and a ramp
+  is up to 8 cells wide, which would show six parallel tracks. The plain pieces and the cheek columns alike
+  keep the gradient, the pebbles and the pale top lip and have no rut (the cheek columns keep no track
+  either); `test_the_track_lightens_up_the_slope_and_has_no_wheel_track` bounds the biggest dark patch of every
+  piece. The cheeks are the cliff method of the rock faces (same material, same
   seeds as the faces they stand for). `dir` is the way up (`ne`, `se`, `sw`, `nw`); `span` is the climb
   of the cell: `low` 0 to 32 texels, `high` 32 to 64, `whole` 0 to 64 (a one-cell ramp); `col` is `cheek`
   for the one outer column that carries a wall and `plain` for every other column. For `low` the
@@ -3382,6 +3384,49 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   cliff face that the cell beside the ramp does not draw. A one-cell ramp towards the camera
   (`se_whole_plain`, `sw_whole_plain`) is exactly edge on (a 64-texel rise over one diamond height
   hides the surface), so it has no piece (`has_piece` is false) and its cheek stands alone.
+  **Corner ramps** (P688c, ADR 0055 R5; `rock/ramp_corner/<climb>_<part>`, 12 pieces; climbs `n`, `e` and `w`; the
+  back corner `s` is not made yet, P688d). Silhouette:
+  one earth-and-gravel slope that wraps a plateau's convex corner like the foot of a hill, a quarter cone
+  with its tip at the plateau's inner corner and its foot a round arc two tiles out, the two straight
+  ramps' planes running into it on both sides. The surface is R4's exactly: lift = height x (1 - r / 2) with r the
+  distance from the apex counted only away from the plateau, so beside the cone it is each arm's own plane
+  and in the 2 x 2 corner square the contours are quarter circles (never a mitred crease:
+  `tests/tools/prerender/test_bake_cone.gd`). The tone follows the height as on the straight pieces (the
+  same 64 levels), so no seam shows against the arm pieces. The square's four cells: `outer` (the foot,
+  128 x 104, origin (64, 72), lift 0 to 9 px), the two sides named by the arm they continue (`n_side_ne`,
+  `n_side_nw`; `e_side_ne`, `e_side_se`; `w_side_nw`, `w_side_sw`; 128 x 104, lift 0 to 16 px) and `inner` (the
+  apex cell, 128 x 136, origin (64, 104), lift 9 to 32 px). **No cheeks inside a corner**: the square's sides
+  face cells of the same lift; each arm keeps P688's cheek pieces at its far end only and its column at the
+  square is plain. No lip on the corner cells (the arms' lips meet at the apex vertex). The foot is
+  flat track colour at ground level where r passes 2, so the outline is the cell's diamond, as on the
+  straight ramps' foot. Light: the cone brightens where it tilts to the left, as the straight ramps do
+  (`e` brighter than `n` brighter than `w`; on `n` the side that continues `ne` brighter than the one that
+  continues `nw`; `test_the_corner_cone_is_lit_from_the_left_like_the_straight_ramps`). The relief band with
+  the corner pieces is 580 rows packed tallest-first (700 in kit order); with the props of P689a
+  (about 156 rows) 736, within the 768 of P689b.
+    **Slope light back** (P688c, Michael 2026-11-30, after the round 2 look check below flattened the
+  ramp). Round 2 had made the whole track darker (every track colour x 0.66), grey cheeks into earth and
+  the top lip into the ground colour, and the climb lost its light. Now each gradient step `track_g<i>`
+  (i = 0 at the foot to 64 at the top, the same index from the height on a straight ramp and on a corner
+  cone) is that round-2 colour x (1.15 + 0.75 x i / 64): x 1.15 at the foot, x 1.9 at the top, and the
+  lip `track_lip` is the pale (0.79, 0.69, 0.53) again. No wheel track. Straights and corners use the same
+  materials and height-to-step mapping, so equal heights are the same colour (hue 0.087 to 0.089 on
+  every piece; the corner e_inner is a little darker than the ne and se straights at the same height
+  band, never lighter or more orange). The mean value of a piece is 0.25 to 0.71 by light and height
+  (the foot of a low piece 0.38 to 0.50 against the grass's 0.60). The ramp now stands apart from the
+  levels by colour and by its dark foot, not by being darker everywhere. Pinned by
+  `test_a_ramp_stands_apart_from_the_grass_of_both_levels`,
+  `test_the_track_lightens_up_the_slope_and_has_no_wheel_track` (a dark patch is now measured against
+  its own row's mean) and `test_the_ramp_edges_are_earth_coloured_not_grey_rock`.
+    **Darker earth, earth edges** (P688c round 2; Michael 2026-11-29: the ramp blended into both levels and
+  its grey cheeks hid the edge; the "every track colour x 0.66" and the mean values below are superseded by
+  "Slope light back" above, the earth edges stay). The whole track is darker (every track colour x 0.66): the mean value of a
+  plain or corner piece is 0.34 (0.31 to 0.43 by light) against 0.51 before, and the grass of the low land
+  and of the plateau is 0.60, so at zoom 0.75 the ramp is a dark shape on both levels. The edges are the
+  slope's earth: the cheek walls (the cliff method, now in earth colour) and the top lip (the slope's top
+  tone, a little lighter, no longer pale sand) are warm earth, never grey rock. The gradient, the pebbles
+  and the light order are the same, relative to each other. Pinned by
+  `test_the_ramp_edges_are_earth_coloured_not_grey_rock`.
   **Foam foot** (`water/foam`): P656c's calm shore foam without the bank, on the water cell whose
   `ne` or `nw` neighbour is a cliff (`side_ne`, `side_nw`), both (`outer_n`) or only the north
   diagonal (`inner_n`); a cliff to the `se` or `sw` of water stands in front of it and its top hides
@@ -4174,5 +4219,9 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-30 | v1.75 (P656c2a, lane s5, ADR 0053 section 7, no rule change): Heron Fords' pre-rendered look kit: 128 ground pieces (grass, sand, water and its roads re-tinted from the standard models; rock with boulders, scrub with shrubs, water with current lines; P656g's shores and rock edges in Heron's tones; Michael's 2026-11-29 notes, round 3 approved); the roads of P656f show on Heron Fords |
 | 2026-11-30 | v1.76 (P799a, art-director, ADR 0060 section 8): the generator's door parts (`door`, `door_e`: pose parts of a building in their wall, `hide` moves, no shadow, `_door_f<K>` files; "Doors" under "Buildings"); no model has one yet. |
 | 2026-11-30 | v1.77 (P830, art-director and touch-ux-dev, Michael's approval of 2026-11-30): the oil field's prop is a slowly nodding pumpjack (12 frames, 4.8 s a nod on match time, still when the field is empty and under Reduced effects); a gas field keeps the wellhead. |
-| 2026-11-30 | v1.78 (P656c2s, lane s5, ADR 0053 section 7, no rule change): the standard kit's rock bases 0-2 carry 3 to 5 low boulders and its scrub bases 5 to 7 low shrubs (blocked ground reads blocked on every kit map); no dark seam line along a blend's or shore's full side (`post.py --ground`); every standard and Heron ground piece re-baked |
+| 2026-11-29 | v1.78 (P688c, art-director, ADR 0055 R1 and R5, no rule change; nothing draws it yet): the corner ramps (`rock/ramp_corner`, climbs n, e, w, 12 pieces on a rounded cone, `BakeShapes.cone`), and the plain and cheek ramp pieces re-baked without the wheel track so a wide ramp shows no parallel tracks |
+| 2026-11-29 | v1.79 (P688c round 2, art-director, ADR 0055 R5, Michael's look check, no rule change): the ramp track darker (x 0.66) so it stands apart from both levels, the cheeks and the top lip in the slope's earth colour instead of grey rock and pale sand, the corners n, e and w (12 corner pieces) |
+| 2026-11-29 | v1.80 (P688c trim, art-director, ADR 0055 R5, no look change): every straight ramp and corner piece is trimmed from the top to one empty row over its art (per-key heights 66 to 130, origin (64, height - 32)), and the relief band stays under main's lit-only cap of 640 (P742): with the 34 ramp pieces and the props it is 402 rows. The back corner `s` is not shipped (P688d owns it) |
+| 2026-11-30 | v1.81 (P688c slope light, art-director, Michael 2026-11-30 "with the slope light back"): `track_g0..g64` x (1.15 + 0.75 i / 64) on the round-2 colours, `track_lip` pale again, no rut stripes; straights and corners checked to the same hue and height tone; relief band rows unchanged (pixels only) |
+| 2026-11-30 | v1.85 (P656c2s, lane s5, ADR 0053 section 7, no rule change): the standard kit's rock bases 0-2 carry 3 to 5 low boulders and its scrub bases 5 to 7 low shrubs (blocked ground reads blocked on every kit map); no dark seam line along a blend's or shore's full side (`post.py --ground`); every standard and Heron ground piece re-baked |
 | 2026-11-30 | v1.86 (P656c2b, lane s5, ADR 0053 section 7, no rule change): Curlew Crags' own pre-rendered kit, "Crags' pre-rendered kit" under "Map looks": upland turf, pass floors with cracks and plates, thorn heath and grey banded cliff rock with low boulders, the grass and sand roads and the rock edges by neighbour in Crags' tones; the walls stay the standard d4 pieces. |
