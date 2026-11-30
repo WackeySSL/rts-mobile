@@ -32,11 +32,12 @@ const SLOTS: int = 8
 ## its bit, type_sight stays because the pad mask is the size of that table). P232 (ADR 0036
 ## section 13) declared `type_layer_bit` for TARGETING and SEPARATION and `weapon_targets` for
 ## TARGETING, which TARGETING reads since P238 and SEPARATION reads (`type_layer_bit`) from P240:
-## TARGETING's list is 44 (P298: `stance`) and SEPARATION's 22 (T108: `map_symmetry`).
+## TARGETING's list is 45 since P794 (`exit_left`, ADR 0060 section 5; 44 with
+## P298's `stance`) and SEPARATION's 22 (T108: `map_symmetry`).
 ## INTEGRATE's list is 51 since P793 (`exit_left`, ADR 0060 section 3).
 ## FOG's list is 30 (P573: `blackout_sight_cut` and `offline_until`, ADR 0047 section 2, made
 ## it 27; P682: `raised`, `mask_flies` and `height`, ADR 0055 section 4).
-const LIST_SIZES: Dictionary[int, int] = {1: 26, 3: 44, 5: 22, 6: 51, 10: 30}
+const LIST_SIZES: Dictionary[int, int] = {1: 26, 3: 45, 5: 22, 6: 51, 10: 30}
 ## A status is the table index of the first bad name times FAULT_COUNT, plus its fault.
 const FAULT_PHASE: int = 1
 const FAULT_OWNER: int = 2
@@ -127,7 +128,7 @@ const PHASES_OF: Dictionary[String, Array] = {
 	"WORLD.type_move_class": [3, 6],
 	"WORLD.type_layer_bit": [3, 5],
 	"WORLD.stance": [3],
-	"WORLD.exit_left": [6],
+	"WORLD.exit_left": [3, 6],
 	"WORLD.weapon_targets": [3],
 	"FLOW.requests": [6],
 	"FLOW.last_used": [6],
