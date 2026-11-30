@@ -164,7 +164,8 @@ func test_the_tracer_keeps_its_dp_width_at_every_zoom_on_every_screen() -> void:
 		for zoom: float in ZOOMS:
 			camera.zoom = Vector2(zoom, zoom)
 			await await_idle_frame()
-			_now_ms += 1000
+			_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+			_now_ms = 0
 			_deliver(Rig.shot(Vector2i(5000, 5000), Vector2i(9000, 5000), _weapon(&"rifle")))
 			_layer._process(0.0)
 			var note: String = "%s zoom %s" % [screen[1], zoom]
@@ -193,7 +194,8 @@ func test_one_layer_follows_the_dp_when_the_window_changes_under_it() -> void:
 		UiScale.set_override(UiProfiles.by_name(screen[1]))
 		get_window().size = screen[0]
 		await await_idle_frame()  # size_changed: the layer reads the dp again.
-		_now_ms += 1000
+		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+		_now_ms = 0
 		_deliver(Rig.shot(Vector2i(5000, 5000), Vector2i(9000, 5000), _weapon(&"rifle")))
 		_layer._process(0.0)
 		var note: String = "%s, %s px per dp" % [screen[1], screen[2]]
@@ -233,7 +235,8 @@ func _make_layer() -> void:
 	_now_ms = 0
 	_layer = auto_free(EffectsLayer.new())
 	_layer.runner = _runner
-	_layer.clock = func() -> int: return _now_ms
+	# Match time (P752): effects are born at their tick's time; `_now_ms` counts from there.
+	_layer.clock = func() -> int: return int(LifeClock.tick_ms(_runner.snapshot.tick)) + _now_ms
 	add_child(_layer)
 	_layer.set_process(false)
 

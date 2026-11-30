@@ -155,9 +155,12 @@ static func board(world: World) -> void:
 	var types: PackedInt32Array = world.type_index
 	var pos_x: PackedInt32Array = world.pos_x
 	var pos_y: PackedInt32Array = world.pos_y
+	var leaving: PackedInt32Array = world.exit_left
 	for row: int in ids.size():
 		if targets[row] == 0 or orders[row] == World.Order.ATTACK or life[row] <= 0:
 			continue
+		if leaving[row] > 0:
+			continue  # Driving out of its doorway: its order waits for the release (ADR 0060 s. 4).
 		if pending[row] != 0 or orders[row] == World.Order.ATTACK_MOVE:
 			continue
 		var carrier: int = world.index_of(targets[row])
@@ -205,7 +208,8 @@ static func run(world: World) -> void:
 			world.carry_mode[row] == 1
 			and world.order[row] == World.Order.IDLE
 			and world.hp[row] > 0
-		):
+			and world.exit_left[row] == 0
+		):  # A leaving carrier unloads after its release.
 			var id: int = world.unit_id[row]
 			_unload(world, id, PERCENT)
 			world.carry_mode[world.index_of(id)] = 0

@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## P811 (ADR 0061 sections 1, 2 and 10): the harvest kind of a unit type and of every ore cell,
 ## derived at load with no behaviour. A cross match (two kinds among the listed factions'
-## harvesters) gets the chequer `(col + row) % 2` (even FOSSIL, odd LITHIUM); a mirror match gives
+## harvesters) gets the block chequer `(col / S + row / S) % 2` on the map's own grid (even FOSSIL,
+## odd LITHIUM; `S` = the rule `ore_square_cells`, 2, integer division); a mirror match gives
 ## every cell the shared kind, and a scenario that lists no faction gives every cell FOSSIL, both
 ## with `ore_mixed` 0. The kinds are in no hash.
 
@@ -11,7 +12,7 @@ const RENEW_PATH: String = "res://data/factions/renew.tres"
 const MAP_DIR: String = "res://data/maps/"
 const SCENARIO_DIR: String = "res://data/scenarios/"
 ## The maps a player sees, and the sorted sizes of their fields (8-connected ore cells): ADR 0061's
-## table, measured on `main`. Every size is even, so the chequer splits each field in exact halves.
+## table, measured on `main`. Every field has a side of 4, so the block chequer splits each exactly.
 const FIELD_SIZES: Dictionary[String, Array] = {
 	"kestrel_flats": [12, 12, 12, 12, 16, 16],
 	"curlew_crags": [8, 8, 12, 12, 12, 12, 12, 12],
@@ -131,22 +132,57 @@ func test_type_harvest_kind_follows_the_unit_data_and_pads_to_zero() -> void:
 	assert_array(plain.type_harvest_kind).is_equal([0])
 
 
-# --- The chequer ---------------------------------------------------------------------------------
+# --- The block chequer ---------------------------------------------------------------------------
 
 
-func test_a_cross_match_gives_every_cell_the_parity_of_col_plus_row() -> void:
+## The kind grid of the `w` x `h` box whose top-left cell is `origin`, rows joined by "/": "O" for
+## FOSSIL (oil), "L" for LITHIUM (salt brine), "." for a cell that is not ore.
+func _grid(world: World, origin: Vector2i, w: int, h: int) -> String:
+	var kind_at: Dictionary[int, int] = {}
+	for index: int in world.ore_cell.size():
+		kind_at[world.ore_cell[index]] = world.ore_kind[index]
+	var rows: PackedStringArray = PackedStringArray()
+	for row: int in range(origin.y, origin.y + h):
+		var line: String = ""
+		for col: int in range(origin.x, origin.x + w):
+			var cell: int = row * world.map_cols + col
+			if not kind_at.has(cell):
+				line += "."
+			else:
+				line += "O" if kind_at[cell] == World.HarvestKind.FOSSIL else "L"
+		rows.append(line)
+	return "/".join(rows)
+
+
+func _with_squares(map_name: String, square: int) -> World:
+	var rules: RulesDef = (load(RULES_PATH) as RulesDef).duplicate() as RulesDef
+	rules.ore_square_cells = square
+	var factions: Array[FactionDef] = [null, _faction(FOSSIL_PATH), _faction(RENEW_PATH)]
+	var scenario: ScenarioDef = _scenario(map_name, factions)
+	scenario.rules = rules
+	return World.from_scenario(scenario)
+
+
+@warning_ignore("integer_division")
+func test_a_cross_match_gives_every_cell_the_parity_of_its_square() -> void:
 	var world: World = _cross("kestrel_flats")
+	assert_int(world.ore_square_cells).is_equal(2)
 	assert_int(world.ore_mixed).is_equal(1)
 	assert_int(world.ore_kind.size()).is_equal(world.ore_cell.size())
 	for index: int in world.ore_cell.size():
 		var cell: int = world.ore_cell[index]
-		var parity: int = (cell % world.map_cols + cell / world.map_cols) % 2
+		var parity: int = (cell % world.map_cols / 2 + cell / world.map_cols / 2) % 2
 		assert_int(world.ore_kind[index]).override_failure_message(str(cell)).is_equal(parity)
-	# A cell with an even sum is FOSSIL and an odd one LITHIUM: the first ore cell pins the sense.
-	var first: int = world.ore_cell[0]
-	var first_sum: int = first % world.map_cols + first / world.map_cols
-	var sense: int = World.HarvestKind.FOSSIL if first_sum % 2 == 0 else World.HarvestKind.LITHIUM
-	assert_int(world.ore_kind[0]).is_equal(sense)
+
+
+## Literal pins (ADR 0061 section 2), read off the real map data, not recomputed. The squares are
+## anchored to the map's corner, not to the field: a field at an even start column holds two whole
+## squares and two half squares, and one at an odd column the mirror image.
+func test_the_literal_grids_of_two_known_fields_match_the_adr() -> void:
+	var kestrel: World = _cross("kestrel_flats")
+	assert_str(_grid(kestrel, Vector2i(16, 4), 4, 3)).is_equal("OOLL/OOLL/LLOO")
+	var curlew: World = _cross("curlew_crags")
+	assert_str(_grid(curlew, Vector2i(11, 2), 4, 3)).is_equal("OLLO/OLLO/LOOL")
 
 
 func test_every_field_of_every_shipped_map_splits_in_exact_halves() -> void:
@@ -174,17 +210,52 @@ func test_the_real_scenarios_derive_the_same_halves() -> void:
 		assert_int(kinds[0]).override_failure_message(name).is_equal(kinds[1])
 
 
-## A half turn maps (c, r) to (W-1-c, H-1-r) and a transpose to (r, c): on an even map the sum's
-## parity survives both, so a cell and its mirror hold one kind, and so do both seats' fields.
+## S = 1 is the old single-cell chequer `(col + row) % 2`.
+func test_one_cell_squares_give_the_single_cell_chequer() -> void:
+	var world: World = _with_squares("kestrel_flats", 1)
+	assert_int(world.ore_square_cells).is_equal(1)
+	for index: int in world.ore_cell.size():
+		var cell: int = world.ore_cell[index]
+		var parity: int = (cell % world.map_cols + cell / world.map_cols) % 2
+		assert_int(world.ore_kind[index]).override_failure_message(str(cell)).is_equal(parity)
+
+
+## The square size comes from the rules data: another value gives another pattern, and the value is
+## in `defs_hash`. The shipped and both dev-arena rules files say 2.
+func test_the_square_size_is_read_from_the_rules_data() -> void:
+	var base: World = _cross("kestrel_flats")
+	for square: int in [1, 3, 4]:
+		var world: World = _with_squares("kestrel_flats", square)
+		assert_int(world.ore_square_cells).is_equal(square)
+		assert_array(world.ore_kind).override_failure_message(str(square)).is_not_equal(
+			base.ore_kind
+		)
+		assert_int(world.defs_hash()).override_failure_message(str(square)).is_not_equal(
+			base.defs_hash()
+		)
+	assert_bool(World.RULE_SCALARS.has(&"ore_square_cells")).is_true()
+	for path: String in [RULES_PATH, "res://data/dev/arena/rules.tres"]:
+		assert_int((load(path) as RulesDef).ore_square_cells).is_equal(2)
+	var arena_4b: RulesDef = load("res://data/dev/arena/arena_4b/rules.tres") as RulesDef
+	assert_int(arena_4b.ore_square_cells).is_equal(2)
+
+
+## A half turn maps (c, r) to (W-1-c, H-1-r) and a transpose to (r, c). A map whose sides are
+## multiples of S with W/S + H/S even keeps each cell's kind under the half turn; the expression is
+## symmetric in col and row, so the transpose keeps it on any size. 0 flips on every fixed map.
+@warning_ignore("integer_division")
 func test_the_chequer_is_invariant_under_both_symmetries_of_every_map() -> void:
 	for map_name: String in FIELD_SIZES:
 		var world: World = _cross(map_name)
+		var square: int = world.ore_square_cells
+		assert_int(world.map_cols % square).is_equal(0)
+		assert_int(world.map_rows % square).is_equal(0)
+		assert_int((world.map_cols / square + world.map_rows / square) % 2).is_equal(0)
 		var kind_at: Dictionary[int, int] = {}
 		for index: int in world.ore_cell.size():
 			kind_at[world.ore_cell[index]] = world.ore_kind[index]
-		assert_int((world.map_cols + world.map_rows) % 2).is_equal(0)
-		var turned: int = 0
-		var transposed: int = 0
+		var pairs: int = 0
+		var flips: int = 0
 		for cell: int in kind_at:
 			var col: int = cell % world.map_cols
 			var row: int = cell / world.map_cols
@@ -192,20 +263,17 @@ func test_the_chequer_is_invariant_under_both_symmetries_of_every_map() -> void:
 				(world.map_rows - 1 - row) * world.map_cols + world.map_cols - 1 - col
 			)
 			if kind_at.has(half_turn):
-				turned += 1
-				assert_int(kind_at[half_turn]).override_failure_message(map_name).is_equal(
-					kind_at[cell]
-				)
+				pairs += 1
+				flips += 1 if kind_at[half_turn] != kind_at[cell] else 0
 			if world.map_cols == world.map_rows:
 				var flipped: int = col * world.map_cols + row
 				if kind_at.has(flipped):
-					transposed += 1
-					assert_int(kind_at[flipped]).override_failure_message(map_name).is_equal(
-						kind_at[cell]
-					)
+					pairs += 1
+					flips += 1 if kind_at[flipped] != kind_at[cell] else 0
+		assert_int(flips).override_failure_message(map_name).is_equal(0)
 		# The skirmish maps are mirrored for two seats, so the pairs exist; a tutorial map is not.
 		if SKIRMISH_MAPS.has(map_name):
-			assert_int(turned).override_failure_message(map_name).is_greater(0)
+			assert_int(pairs).override_failure_message(map_name).is_greater(0)
 
 
 ## The seats are not read: swapping the listed factions (the `*_mirrored` scenarios) leaves every

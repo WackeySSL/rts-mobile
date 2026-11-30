@@ -51,7 +51,7 @@ native/      C++ sim kernels (GDExtension) and their build; godot-cpp is fetched
 data/        unit/building/AI definitions (.tres) - all balance numbers live here
 assets/art/svg/, assets/audio/   see assets/CREDITS.md
 tools/artgen/ the art generator: simple 3D models to SVG frames (ADR 0023)
-tools/prerender/ the bake: our 3D models to pre-rendered terrain and building PNGs (ADR 0053)
+tools/prerender/ the bake: our 3D models to pre-rendered terrain, building and effect PNGs (ADR 0053, 0059)
 scenes/dev/  developer scenes (art gallery, sandbox maps)
 tests/       gdUnit4 tests mirroring game/
 ```
@@ -79,7 +79,8 @@ When unsure, load the vendored skill `gdscript-patterns` before writing code.
 Touch targets >= 48 dp. Landscape and portrait (ADR 0015; the Android build follows the phone's
 sensor, the web preview turns with the phone; UI code never assumes width > height),
 respect safe areas. One finger drag = pan, pinch = zoom,
-tap = select, tap ground = move (stops an attack), long-press + drag = box select, double-tap = all of that type.
+tap = select, tap ground = move (stops an attack), long-press + drag = box select, double-tap = all of that type,
+double-tap ground with units selected = attack-move (Michael, 2026-11-30; row CTRL1).
 Details: skill `touch-ui-rules`.
 
 ## Monetization rules
@@ -96,9 +97,10 @@ release workflow (Michael, 2026-11-17). UMP consent before any ad request. Detai
   other existing game. Factions, units and lore are original.
 - Never copy code from EA's C&C source release or OpenRA. They are GPL and would force the whole
   project to GPL.
-- Assets: only SVG authored in this repo (by hand or by `tools/artgen/`), PNG for terrain and
-  buildings pre-rendered by `tools/prerender/` from our own in-repo 3D models (Michael,
-  2026-11-27; ADR 0053), or CC0/CC-BY with an entry in `assets/CREDITS.md`. Own SVG, model data and audio are © AppCode ApS, all rights
+- Assets: only SVG authored in this repo (by hand or by `tools/artgen/`), PNG for terrain,
+  buildings, effect flipbooks (smoke, soot, dust) and crater/scorch decals pre-rendered by
+  `tools/prerender/` from our own in-repo 3D models and Godot built-in noise (Michael, 2026-11-27
+  and 2026-11-29; ADR 0053, ADR 0059), or CC0/CC-BY with an entry in `assets/CREDITS.md`. Own SVG, model data and audio are © AppCode ApS, all rights
   reserved (Michael, 2026-11-15; ADR 0046); the code stays MIT. AppCode ApS's own brand files
   (wordmark, mark), supplied by Michael, are allowed unmodified; they are the company's trademark
   and © AppCode ApS, all rights reserved (Michael, 2026-11-15).
@@ -121,6 +123,29 @@ release workflow (Michael, 2026-11-17). UMP consent before any ad request. Detai
   with ElevenLabs (paid plan, commercial licence), no copyright claimed by AppCode ApS", and
   Michael hears every line before merge. The API key lives only in the environment's network
   secrets; `tools/voicegen/` never runs in CI.
+- ElevenLabs Image & Video output (intro clips, promo shots) and an ElevenLabs Voice Design
+  narrator for the intro may ship too (Michael, 2026-11-29; ADR 0058), under the same safeguards:
+  - a paid plan;
+  - AI-made Figma images as the only video inputs, never © AppCode art;
+  - no prompt naming a game, studio, film, faction, unit or brand;
+  - screening against other games;
+  - Michael approves every clip and line;
+  - an AI-made CREDITS row per file, with the model, prompt, input and date.
+  A model is used only once its provider's output terms are quoted in ADR 0058. Promo videos stay
+  mostly real gameplay. Video is made in ElevenLabs' web app, never through our tools or CI.
+- ElevenLabs Music may make the intro and menu music (Michael, 2026-11-29; ADR 0058 §9), under these
+  rules:
+  - a paid plan whose Music Terms rights fit AppCode ApS (Creator is "For Individual Use Only");
+  - prompts that name no game, studio, composer, track, album, label or artist; genre, tempo,
+    instruments and mood only;
+  - every track screened for resemblance to existing music;
+  - Michael picks every track;
+  - a CREDITS row marked "AI-made with ElevenLabs Music (paid plan, commercial licence), no copyright
+    claimed by AppCode ApS".
+  ElevenLabs Music: development use until the release gate in ADR 0058 §8 is met (a plan that
+  covers company use, or ElevenLabs' written confirmation, before any public or commercial
+  distribution). The game counts as an Indie Game under the Music Terms. Above their revenue
+  limits, the music needs an Enterprise plan within 60 days, or it is replaced.
 - Never read, print or commit secrets: keystores, `.godot/export_credentials.cfg`, `.env`, API keys.
 
 ## Workflow

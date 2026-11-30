@@ -120,6 +120,7 @@ func test_copied_and_not_copied_split_the_world_shape_lists_exactly_once() -> vo
 				&"ramp_corner_depth_min",
 				&"ore_mixed",  # P811.
 				&"ore_cell_max",
+				&"map_symmetry",
 			]
 		)
 	)
@@ -535,6 +536,8 @@ func _shape_names() -> Array[StringName]:
 	names.append_array(World.PASSENGER_ARRAYS)
 	names.append_array(World.MINE_ARRAYS)
 	names.append_array(World.MINE_SEEN_ARRAYS)
+	names.append_array(World.MISSION_ARRAYS)
+	names.append_array(World.MISSION_DEF_ARRAYS)
 	return names
 
 

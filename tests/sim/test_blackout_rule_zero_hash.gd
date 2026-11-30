@@ -14,7 +14,11 @@ const SimImpls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 ## The state hash of the match at the end, taken on 47d3f7c5 (before P573). Re-taken for P681 (named
 ## exception 27, STATE_FORMAT 8: `height` joined the map digest and the standard terrain set grew by
 ## two terrains) on the commit before P573 plus that change: it was 2b3574a3487db245 before.
-const MAIN_HASH: String = "3a6175ca1465d21d"
+## Re-taken for P791 (exceptions 10 and 32, STATE_FORMAT 9: the two drive-out row columns joined
+## the hash, all 0 here) the same way: it was 3a6175ca1465d21d before. Re-taken for P701 (exceptions
+## 10 and 29, STATE_FORMAT 10: the section `mission`; every other section is as before,
+## test_mission_no_drift): it was fa6edfb0fb2500bc before.
+const MAIN_HASH: String = "8c236974303b463c"
 const TICKS: int = 61
 
 

@@ -42,12 +42,15 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 		world.map_w = scenario.map_size_tiles.x * World.MILLI_PER_TILE
 		world.map_h = scenario.map_size_tiles.y * World.MILLI_PER_TILE
 		derive_open_grass(world)
+	var spawn_ids: PackedInt32Array = PackedInt32Array()  # Per spawn its first id and the next.
 	for spawn: SpawnDef in scenario.spawns:
+		spawn_ids.append_array([world.next_id, world.next_id])  # alloc-ok
 		if spawn == null or spawn.unit == null:
 			continue
 		var type: int = _type_for(world, spawn.unit)
 		if spawn.unit is BuildingDef:
 			_place_buildings(world, spawn, type)
+			spawn_ids[-1] = world.next_id
 			continue
 		var move_class: int = world.type_move_class[type]
 		var columns: int = maxi(spawn.columns, 1)
@@ -70,6 +73,7 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 			if column == columns:
 				column = 0
 				row += 1
+		spawn_ids[-1] = world.next_id
 	for unit: UnitDef in scenario.roster:
 		if unit != null:
 			_type_for(world, unit)
@@ -85,16 +89,27 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 		if faction != null:
 			for upgrade: UpgradeDef in faction.upgrades:
 				_upgrade_for(world, upgrade)
+	# A mission's SPAWN types last (ADR 0056 section 5); one with a problem loads no mission at all.
+	var mission: bool = scenario.mission != null and MissionRules.problems(scenario).is_empty()
+	if mission:
+		for trigger: MissionTriggerDef in scenario.mission.triggers:
+			for action: MissionActionDef in trigger.actions:
+				for block: SpawnDef in action.spawns:
+					_type_for(world, block.unit)
 	derive_ore_kinds(world, scenario.factions)
 	world.prepare()
+	if mission:
+		MissionLoad.copy(world, scenario, spawn_ids)
 	world.events.clear()
 	return world
 
 
 ## Writes `ore_kind` and `ore_mixed` (ADR 0061 section 2) from the harvester types of the listed
-## factions' rosters. Two kinds among them (a cross match) mix the field: a cell of an even
-## `col + row` is FOSSIL, an odd one LITHIUM, so every field of an even size splits in exact
-## halves and a half turn or a transpose of an even map keeps each cell's kind. One kind (a mirror
+## factions' rosters. Two kinds among them (a cross match) mix the field in a block chequer on
+## the map's own grid: with `S` = `ore_square_cells`, a cell is FOSSIL when
+## `(col / S + row / S) % 2 == 0` (integer division), else LITHIUM. A field with a side of `2 * S`
+## splits in exact halves, and a half turn of a map with `W/S + H/S` even (or a transpose) keeps
+## each cell's kind. One kind (a mirror
 ## match) gives every cell that kind, and no kind (no faction listed, or none with a harvester)
 ## gives every cell FOSSIL, both with `ore_mixed` 0. The kinds are in no hash: they follow from
 ## `ore_cell` (map digest), `map_cols`, the rosters and `type_harvest_kind` (`defs_hash`). Needs the
@@ -107,16 +122,20 @@ static func derive_ore_kinds(world: World, factions: Array[FactionDef]) -> void:
 			continue
 		for unit: UnitDef in faction.roster:
 			if unit != null and unit.harvest_capacity > 0:
-				seen |= 1 << world.type_harvest_kind[_type_for(world, unit)]
+				var kind: int = world.type_harvest_kind[_type_for(world, unit)]
+				assert(kind >= 0 and kind < World.HarvestKind.size(), "harvest_kind out of range")
+				seen |= 1 << kind
 	var fossil: int = 1 << World.HarvestKind.FOSSIL
 	var lithium: int = 1 << World.HarvestKind.LITHIUM
 	world.ore_mixed = 1 if seen & fossil != 0 and seen & lithium != 0 else 0
 	var shared: int = World.HarvestKind.LITHIUM if seen == lithium else World.HarvestKind.FOSSIL
+	var square: int = world.ore_square_cells
+	assert(square >= 1, "ore_square_cells must be at least 1")
 	var cells: PackedInt32Array = world.ore_cell
 	world.ore_kind.resize(cells.size())
 	for index: int in cells.size():
 		var cell: int = cells[index]
-		var parity: int = (cell % world.map_cols + cell / world.map_cols) % 2
+		var parity: int = (cell % world.map_cols / square + cell / world.map_cols / square) % 2
 		world.ore_kind[index] = parity if world.ore_mixed != 0 else shared
 
 
@@ -296,6 +315,9 @@ static func _air_for(world: World, unit: UnitDef, building: BuildingDef) -> void
 	world.type_mine_aware.append(1 if unit.mine_aware else 0)
 	world.type_detect_milli.append(unit.detect_milli)
 	world.type_radar.append(1 if building != null and building.radar else 0)
+	world.type_door_depth.append(
+		building.door_depth_milli if building != null else World.TYPE_PAD_V0
+	)
 
 
 ## Appends an upgrade (ADR 0036 sections 2 and 3) once per id, up to World.UPGRADES_MAX: its stat
@@ -454,6 +476,9 @@ static func copy_rules(world: World, rules: RulesDef) -> void:
 	world.ramp_width_max = rules.ramp_width_max
 	world.ramp_length_max = rules.ramp_length_max
 	world.ramp_corner_depth_min = rules.ramp_corner_depth_min
+	world.ore_square_cells = rules.ore_square_cells
+	world.exit_wait_ticks = rules.exit_wait_ticks
+	world.exit_max_ticks = rules.exit_max_ticks
 
 
 ## Sets `World.income_percent` of `player`, the percent of `credits_per_ore` that player's unloads
@@ -575,6 +600,8 @@ static func size_match_state(world: World) -> void:
 	world.reveal_site.resize(players)
 	world.reveal.resize(players)
 	world.upgrades.resize(players)
+	world.mission_allowed.resize(players * world.type_ids.size())  # MissionLoad forbids some.
+	world.mission_allowed.fill(1)
 	for column_name: StringName in World.PASSENGER_ARRAYS:  # The passenger table: all slots free.
 		var column: PackedInt32Array = world.get(column_name)
 		column.resize(world.passenger_cap)
@@ -645,6 +672,7 @@ static func pad_types(world: World, types: int) -> void:
 		world.type_mine_aware,
 		world.type_detect_milli,
 		world.type_radar,
+		world.type_door_depth,
 	]:
 		_pad(table, types, World.TYPE_PAD_V0)
 	_pad(world.type_max_hp, types, World.TYPE_PAD_MAX_HP)

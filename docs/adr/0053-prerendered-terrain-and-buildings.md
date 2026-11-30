@@ -319,6 +319,41 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
 - CI: a separate, non-required `render-tests` job runs `scripts/ci/run-render-tests.sh` under
   `xvfb-run` with Mesa (installed by apt); `tests/render/render_team_recolour.gd` is a plain script
   that fails if the GPU path did not run. It is not part of verify.sh or the shards.
+- P769 (2026-11-29): the runner runs every `tests/render/render_*.gd` in name order, one Godot each,
+  and holds each to its `OK <n> cases` line and a floor of cases (the recolour's 9, else 1);
+  `scripts/ci/test-run-render-tests.sh` tests it offline against a stub Godot in the verify job.
+
+**Implementation note (P644a2, 2026-11-29): the PNG path in the atlas.**
+- `IsoSheetDef.png` (written by `tools/artgen` only when true, so no SVG sheet's bytes move) makes
+  `path` end in `.png`. `IsoSheetDef.keyed(part)` is every part but `shadow`: a keyed part is one
+  slot per player, the shadow one per faction, named as an SVG frame's slot would be. So a PNG sheet
+  packs to an SVG sheet's page, regions and offsets of the same canvases (tested at bake 1.0 and
+  0.875, with `planned_page`).
+- `IsoAtlas.build` takes a `recolour` Callable (strip, player -> image). Each player's keyed PNG
+  frames are decoded once per file (`read_png`: `FileAccess.get_file_as_bytes` and
+  `load_png_from_buffer`), laid on one strip (4096 wide, shelves), recoloured, and cut back into
+  that player's slots. Then a frame is resized with `INTERPOLATE_LANCZOS` only below bake 1.0; at
+  1.0 it must already be its raster, or it is refused with `push_error`.
+- `WorldSort` owns a `TeamRecolourPass`, now a `RefCounted` (not a node: the y-sort's children
+  stay the sprites, and a node outside the tree is an orphan for as long as the match lives), and
+  passes `_recolour_player`, which runs the **sync** pass with the
+  player's triad mid inside `bake`. `bake` runs from the first layer's `sync`, inside that
+  frame's process step, so the readback is done before that frame is drawn and no frame shows the
+  sentinel. `recolour_async` is not wired: the menu's loading card is gone by the time the match
+  scene's layers bake. If the sync path fails on a device, the next step is to move the bake into
+  the loading flow; that is a row of its own.
+- `tools/artgen/owned.tres` (`OwnedIds`, one list) lives beside `ArtGen`, not in `tools/prerender/`:
+  every export preset excludes that folder, and `ArtGen` ships (the dev galleries load it), so a
+  class it names must ship too; `test_prerender_isolation` fails if code outside the folder names
+  one of its classes or paths. The list is empty, so the shipped game, the golden
+  hashes and the page pins do not change. For an owned id `ArtGen.build` writes only the sheet (with
+  `png = true` and an `item_<id>.png` card path), and no SVG frame or card. P644b deletes the old SVG.
+- The galleries: the Buildings page bakes through the same Callable with a pass of its own, and the
+  Iso page recolours a PNG frame through its pass and resizes it to the zoom with Lanczos. Headless,
+  both stay in the sentinel.
+- Fixture building: `tests/art/fixtures/png_building/` (hull, `dmg2` at 0.75 and shadow; `keep`
+  imports). Not proven headless: the sync readback inside a process frame on Android and on the web
+  preview, and its time (`atlas_bake_ms`, CI and P659's phone card).
 
 
 ### 5. Renderer and bake: a tool in a pinned container; committed PNGs; CI checks, never re-renders
@@ -353,7 +388,7 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     production the art is data, all rights reserved, and the builder is code, MIT.
 - **One writer per file:**
   - `tools/artgen` still writes every sheet (`IsoSheetDef`: sizes, anchors, cuts, parts,
-    frames). For an id the pre-render owns (`tools/prerender/owned.tres`, one list), it writes the
+    frames). For an id the pre-render owns (`tools/artgen/owned.tres`, one list), it writes the
     `.png` frame and card paths, and it writes no SVG frame or SVG card.
   - `tools/prerender` writes only that id's PNG frames, its card and the manifest.
   - `gen-art.sh --check` stays byte-stable over the sheets.
@@ -477,6 +512,21 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     `covers_map()` holds and no map shows a hole.
   - The fog, the minimap, `MapView`'s bake and `MinimapImage` are unchanged. They read the sim's
     terrain.
+- **Edge pieces by neighbour** (P656g, 2026-11-29; Michael, 2026-11-29: "lav bløde hjørner og
+  ujævne sider" for rock, and the water's edge in the colour of the land it meets).
+  - *Implementation note (P656g).* `TerrainKit.edge_key` gives a shore, and the new `rock/edge`
+    kind, the piece `<own>/<kind>/<neighbour>_<mask>` when the kit has it, else the plain mask;
+    the neighbour is the terrain on the mask's (first) edge, the diagonal one for an inner corner.
+    Shores come per land (grass, sand, scrub), the bank band in that land's tone with the thin dark
+    waterline kept. A rock edge lies on the rock cell itself, with the shore masks: the neighbour's
+    ground as a band whose depth wanders between 0.04 and 0.18 tile along the side (0.08 at the
+    cell's corners, so bands of neighbouring cells meet) and an outer corner rounded by a circle of
+    radius 0.8 tile; at most 35 % of the cell is covered (tested; the worst piece 29 %), so a rock cell still reads as
+    blocked and the band never reaches over the passable neighbour. A rock edge toward water, ore or
+    another terrain without pieces is none. The standard kit's 72 pieces (`water_shore_*`,
+    `rock_edge_*`) come from `models/terrain/water_shore_detail.tres` and `rock_edge_detail.tres`;
+    the ground page is **408 rows** of 512. P656h (a hashed choice among edge variants, so a long
+    straight edge does not repeat) is still open.
 - **Roads are decoration** in a map look's decor list, under `assets/art/terrain/looks/`. They do
   not change movement, because the sim has no road terrain. A road that sped units up would be a
   sim and balance change for a later phase (question 4, answered: decoration only). `HOW_TO_PLAY.md` says roads are only
@@ -491,10 +541,30 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     kit, and today no look has its own `kit.tres` (P656c2), so heron's and crags' roads show from
     P656c2 on; until then those maps keep their SVG diamonds and no road. P656f is dormant
     infrastructure: the `terrain-roads` help entry and Michael's look check move to P656c2.
+    *P656f2 (2026-11-29):* the road is 0.70 tile of asphalt on a 0.84 tile shoulder (it was 0.36
+    and 0.46), the most a road can take inside its own cell; a tank (footprint radius 0.40 to 0.45
+    tile) now has most of its hull on it. Michael chose this over two-cell roads. Art only.
     **Hand-over to P694:** roads also come from code: `GroundLayer.decor` (a `LookDecorDef` built
     in code) stands in for the look's file on any kit-drawn map, a map with no look included. The
     generator hands its road cells and masks to the view (for example as a view-only field of the
     generated `MapDef`, like `ground_look`) and the match scene sets `decor` before the first fill.
+  - *Implementation note (P656c2a, 2026-11-29).* **A look kit** (`looks/<look>/kit.tres`) is the
+    standard kit plus re-baked pieces for the look's own terrains: their bases (at most 4 each),
+    the blends and shores of those terrains, and the grass and sand roads; for crags (P656c2b) also
+    the rock walls (P656d4). Relief crests and props stay the standard art. Heron's kit replaces
+    grass, sand and water and has its own rock and scrub bases: 128 own pieces under `looks/heron/`
+    (`heron_*`), baked from `models/terrain/looks/heron/` (the standard models re-tinted; the water
+    deeper, with two current lines a base piece that run on from tile to tile), P656g's shores and
+    rock edges by neighbour in Heron's tones included. Its ground page is **340 rows** of 512; the wall band is the standard one (no own wall piece). With it Heron Fords
+    draws its ground from the kit and its roads show; `terrain-roads` is back in the help. **No
+    blend or shore is drawn on a cell whose road piece is drawn** (the road piece carries its own
+    ground), so a road runs on across a grass and sand edge. **Rock and scrub must read as blocked
+    ground (Michael, 2026-11-29):** Heron's rock bases carry 3 to 5 low boulders and its scrub
+    bases 5 to 7 low shrubs, flat ground pieces within the 3-texel bleed like the stones of the
+    grass bases: a deliberate exception to the "flat sheet" rule of 2026-11-27 for these two
+    blocking terrains. The standard kit's rock and scrub are still flat sheets on every kit map
+    (Kestrel Flats included) until P656c2s. `scripts/cloud/install-prerender.sh` installs the bake
+    image's pins in a cloud session, read from `scripts/prerender.sh --pins` (the one copy).
 
 **Amendment (Michael, 2026-11-28, P656d step 0: option C, "real occlusion"): raised rock walls
 in the sorted world, with silhouettes.** Michael chose option C after the step-0 study: raised
