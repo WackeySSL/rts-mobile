@@ -72,7 +72,11 @@ keys = PackedStringArray(
 "tutorial.basics.objective",
 "tutorial.strikes.objective",
 "tutorial.air.objective",
-"tutorial.support.objective"
+"tutorial.support.objective",
+"tutorial.next.title",
+"tutorial.next.body",
+"tutorial.next.play",
+"tutorial.next.lessons"
 )
 words = PackedStringArray(
 "Basics",
@@ -142,5 +146,9 @@ words = PackedStringArray(
 "Follow the coach cards to learn the controls.",
 "Learn to aim a strike and to use the satellite.",
 "Learn aircraft, Home and carriers.",
-"Learn repair, sale and mines."
+"Learn repair, sale and mines.",
+"Basics done",
+"Well done. The best way to learn the rest is a real match, and Easy is gentle. Your first one starts on the first map.",
+"PLAY YOUR FIRST MATCH (EASY)",
+"LESSON LIST"
 )

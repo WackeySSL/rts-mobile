@@ -73,7 +73,7 @@ func test_a_lesson_match_gets_a_director_and_a_coach_mark_wired_to_the_scene() -
 	assert_object(director.current).is_not_null()
 
 
-func test_skip_and_the_last_beat_return_to_the_tutorial_screen() -> void:
+func test_skip_returns_to_the_list_and_the_first_basics_finish_to_the_match_step() -> void:
 	await _open(&"basics", true)
 	var host: TutorialHost = TutorialHost.attach(_main, _flow)
 	assert_array(_flow.left).is_empty()
@@ -88,7 +88,7 @@ func test_skip_and_the_last_beat_return_to_the_tutorial_screen() -> void:
 	host.director.lesson_done.emit(&"basics")
 	await await_idle_frame()
 	assert_array(_flow.left).is_equal([&"tutorial"])
-	assert_array(_flow.finished).is_equal([&"tutorial"])
+	assert_array(_flow.finished).is_equal([&"tutorial_next"])
 
 
 func test_a_lesson_without_a_file_warns_and_adds_no_director() -> void:

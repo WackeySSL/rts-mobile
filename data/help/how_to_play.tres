@@ -1054,7 +1054,7 @@ body = "In a lesson, the card stands at the top, under the credits and the radar
 script = ExtResource("3_ent")
 id = &"menus-tutorial-end"
 title = "Finish or leave a lesson"
-body = "When you finish the last card, tap Skip lesson on the first card, or tap Leave tutorial in the pause menu (at any time), the Tutorial screen opens again. A lesson you finished is marked DONE."
+body = "When you finish the last card, tap Skip lesson on the first card, or tap Leave tutorial in the pause menu (at any time), the Tutorial screen opens again. A lesson you finished is marked DONE. The first time you finish Basics, before you have played a match, a screen offers PLAY YOUR FIRST MATCH (EASY), a Skirmish on the first map against the computer at Easy, and LESSON LIST for the other lessons."
 
 [sub_resource type="Resource" id="e153"]
 script = ExtResource("3_ent")
