@@ -562,9 +562,21 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     ground (Michael, 2026-11-29):** Heron's rock bases carry 3 to 5 low boulders and its scrub
     bases 5 to 7 low shrubs, flat ground pieces within the 3-texel bleed like the stones of the
     grass bases: a deliberate exception to the "flat sheet" rule of 2026-11-27 for these two
-    blocking terrains. The standard kit's rock and scrub are still flat sheets on every kit map
+    blocking terrains. The standard kit's rock and scrub were still flat sheets on every kit map
     (Kestrel Flats included) until P656c2s. `scripts/cloud/install-prerender.sh` installs the bake
     image's pins in a cloud session, read from `scripts/prerender.sh --pins` (the one copy).
+  - *Implementation note (P656c2s, 2026-11-30).* **The standard kit's rock and scrub read as
+    blocked too:** rock bases 0-2 carry 3 to 5 low boulders (warm grey-brown, inside the P656g rock
+    edge; bases 3-8 keep their stones) and the four scrub bases 5 to 7 low shrubs over their tufts,
+    Heron's generator in the standard tones. **No seam line along a blend:** a blend's or shore's
+    fill is discs, and the discs on its full side reach past the diamond with their darker sides,
+    which drew a faint dark line over the neighbouring cell (seen in the zoom-2 captures). The post
+    now takes `--ground` for the kit (`prerender.sh --kit` passes it): a 128 x 64 piece's see-through
+    texels outside its diamond take the colour 1.5 texels inside its edge, alpha kept; a bridge's
+    deck and pier are excepted (raised over the water, their dark sides are their look). Every
+    ground piece of the standard and Heron kits was re-baked; the pages keep their rows, measured
+    before and after: 408 each (Heron's is 408 since its own shores and rock edges by neighbour, not
+    the 340 noted for P656c2a above).
 
 **Amendment (Michael, 2026-11-28, P656d step 0: option C, "real occlusion"): raised rock walls
 in the sorted world, with silhouettes.** Michael chose option C after the step-0 study: raised
