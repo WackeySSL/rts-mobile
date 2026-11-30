@@ -119,6 +119,54 @@ func test_both_actions_are_big_and_inside_the_safe_area_at_the_six_sizes() -> vo
 		UiScale.clear_override()
 
 
+func test_portrait_centres_the_block_and_its_text_and_landscape_stays_at_the_top() -> void:
+	var heights: Array[float] = []
+	for size: Vector2i in ScreenSizes.ALL:
+		await _open(_profile_with_window(size))
+		var label: String = str(size)
+		var portrait: bool = UiScale.is_portrait_size(size)
+		var free: Rect2 = _screen.scroll.get_global_rect()
+		var block: Rect2 = _screen.column.get_global_rect()
+		var centre_gap: float = absf(block.get_center().y - free.get_center().y)
+		var expected: int = HORIZONTAL_ALIGNMENT_CENTER if portrait else HORIZONTAL_ALIGNMENT_LEFT
+		assert_int(_screen.heading.horizontal_alignment).override_failure_message(label).is_equal(
+			expected
+		)
+		assert_int(_screen.body.horizontal_alignment).override_failure_message(label).is_equal(
+			expected
+		)
+		if portrait:
+			assert_float(centre_gap).override_failure_message(label).is_less(UiScale.dp(4.0))
+		else:
+			# Top-aligned: the block starts at the top of the free area (inside its gap).
+			(
+				assert_float(block.position.y - free.position.y)
+				. override_failure_message(label)
+				. is_less(UiScale.dp(MenuScreen.GAP_DP) + TOLERANCE_PX)
+			)
+		# The order and the sizes are the same in both orientations.
+		var column: Array[Node] = _screen.column.get_children()
+		assert_object(column[2]).is_same(_screen.play)
+		assert_object(column[3]).is_same(_screen.lessons)
+		(
+			assert_float(_screen.play.get_global_rect().size.y)
+			. override_failure_message(label)
+			. is_greater_equal(UiScale.dp(64.0) - TOLERANCE_PX)
+		)
+		(
+			assert_float(_screen.lessons.get_global_rect().size.y)
+			. override_failure_message(label)
+			. is_greater_equal(UiScale.dp(48.0) - TOLERANCE_PX)
+		)
+		assert_float(_screen.play.get_global_rect().position.y).is_less(
+			_screen.lessons.get_global_rect().position.y
+		)
+		heights.append(_screen.play.size.y)
+		_close()
+		UiScale.clear_override()
+	assert_int(heights.size()).is_equal(ScreenSizes.ALL.size())
+
+
 func _open(profile: UiMetrics) -> void:
 	UiScale.set_override(profile)
 	get_window().size = profile.window_size
