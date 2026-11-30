@@ -29,7 +29,9 @@ const SHADOW_MIN_TOP: float = 0.02
 ## keeps the top `CREST_ROWS` rows of the wall canvas; a `wall_ramp_*` or `wall_corner_*` piece is
 ## trimmed from the top to one empty row over its art (its height is 32 + the rows over the ground
 ## centre, so the origin rule (64, height - 32) holds per key and the relief band stays small).
-## Every other wall piece is the whole canvas.
+## A ridge look's face, top and fill piece (P656c2b round 3: `wall_face_l<k>_*`,
+## `wall_top_<l|c|h|f><n>_*`) is trimmed the same way, so the band holds its low pieces at their
+## own height. Every other wall piece is the whole canvas.
 const CREST_ROWS: int = 48
 ## A prop (P689a, a part named `prop_*`) is a sorted sprite: the canvas of its art id, texels, with
 ## the origin at (width / 2, height - PROP_FOOT): the diamond's south vertex is 32 below it and the
@@ -39,6 +41,8 @@ const PROP_FOOT: int = 40
 const PROP_CANVAS: Dictionary[StringName, Vector2i] = {
 	&"tree": Vector2i(160, 128), &"house": Vector2i(176, 160)
 }
+
+static var _ridge_piece: RegEx = RegEx.create_from_string("^wall_(face_l|top_[lchf])\\d")
 
 
 func _run() -> void:
@@ -234,7 +238,11 @@ func _crop_wall(raw: Image, part: StringName) -> Image:
 			if box.end.y <= CREST_ROWS * scale
 			else null
 		)
-	if String(part).begins_with("wall_ramp_") or String(part).begins_with("wall_corner_"):
+	if (
+		String(part).begins_with("wall_ramp_")
+		or String(part).begins_with("wall_corner_")
+		or _ridge_piece.search(String(part)) != null
+	):
 		var cut: int = maxi(box.position.y / scale - 1, 0) * scale
 		return raw.get_region(Rect2i(0, cut, width, rows - cut))
 	return raw

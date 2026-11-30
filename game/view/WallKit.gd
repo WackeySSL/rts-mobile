@@ -157,14 +157,17 @@ static func _ridge_level(near: PackedByteArray, cols: int, rows: int, cell: int)
 	return RIDGE_CREST
 
 
-## The pieces of raised cell (`col`, `row`) of a ridge look, in draw order (face, top, rim), from
-## `levels` (`ridge_levels`, 255 for a cell not raised) and the cell's mirror-safe `hash`. A face
-## is drawn on a front edge whose neighbour is lower (`rock/wall_face/l<level>_<se|sw|s>`), a rim on
-## a back edge or diagonal whose neighbour is lower (`l<level>_<mask>`); the top is `l<level>_<n>`
-## below the crest and `c<mask>_<n>` on it, the mask the crest neighbours on the four edges (ne 1,
-## se 2, sw 4, nw 8), so the crest's spine runs on from cell to cell. `n` is the hash's pick of the
-## kit's variants, and the face takes the same number modulo its own count (the top's lip over the
-## face shares the face's seed).
+## The pieces of raised cell (`col`, `row`) of a ridge look, in draw order (top, fills, face,
+## rim), from `levels` (`ridge_levels`, 255 for a cell not raised) and the cell's mirror-safe
+## `hash`. The top is `l<level>_<n>` below the crest; on it `h<side>_0` where the crest is two cells
+## wide (`_spine_side`: half of one spine on the edge they share), else `c<mask>_0`, the mask the
+## crest neighbours on the four edges (ne 1, se 2, sw 4, nw 8), so the spine runs on from cell to
+## cell. Every top's e and w corners are rounded off (round 3, Michael 2026-11-30): a corner that
+## is not an outer one gets its fill back (`f<level>_<e|w>`, `r` with the back rim's end). A face is
+## drawn on a front edge whose neighbour is lower (`<drop>_<se|sw|s>`, an outer e or w corner
+## rounded: `_e`, `_w`, `_ew`) after the top, so its rounded s corner covers the top's; a rim on a
+## back edge or diagonal whose neighbour is lower (`l<level>_<mask>`). `n` is the hash's pick of
+## the kit's variants, and the face takes the same number modulo its own count.
 static func ridge_pieces(
 	levels: PackedByteArray, cols: int, col: int, row: int, kit: TerrainKitDef, hash: int
 ) -> Array[StringName]:
@@ -178,41 +181,100 @@ static func ridge_pieces(
 	back |= 4 if _lower(levels, cols, col - 1, row - 1, own) else 0
 	var top_base: String = "l%d" % own
 	if own == RIDGE_CREST:
-		# The spine runs along the crest's longer run through the cell (x: se and nw, y: ne and
-		# sw), never across it, so a crest two cells wide is two spines, not a chain of squares; a
-		# tie keeps both axes (mirror-safe under the transpose too).
-		var run_x: int = _crest_run(levels, cols, col, row, Vector2i(1, 0))
-		var run_y: int = _crest_run(levels, cols, col, row, Vector2i(0, 1))
-		var crest: int = 0
-		var steps: Array[Vector2i] = TerrainKit.EDGE_STEPS
-		for edge: int in 4:
-			var along_x: bool = steps[edge].x != 0
-			if (along_x and run_x < run_y) or (not along_x and run_y < run_x):
-				continue
-			var at: Vector2i = Vector2i(col, row) + steps[edge]
-			if _level_at(levels, cols, at.x, at.y) == RIDGE_CREST:
-				crest |= 1 << edge
-		top_base = "c%d" % crest
+		top_base = _crest_top(levels, cols, col, row)
 	var count: int = 0
 	while kit.pieces.has(TerrainKitDef.key(TERRAIN, TOP, StringName("%s_%d" % [top_base, count]))):
 		count += 1
 	var number: int = hash % maxi(count, 1)
 	var top: StringName = TerrainKitDef.key(TERRAIN, TOP, StringName("%s_%d" % [top_base, number]))
+	var outer_e: bool = (front & 1) != 0 and (back & 1) != 0
+	var outer_w: bool = (front & 2) != 0 and (back & 2) != 0
+	var fill_e: StringName = &""
+	var fill_w: StringName = &""
+	if not outer_e:
+		fill_e = _fill(own, "e", (back & 1) != 0)
+	if not outer_w:
+		fill_w = _fill(own, "w", (back & 2) != 0)
 	var face: StringName = &""
 	if front != 0:
 		# A crest straight above the edge (a band four wide) drops two levels: its own faces.
 		var drop: String = "l%d" % own
 		if own == RIDGE_CREST and _front_floor(levels, cols, col, row) == 0:
 			drop = "l2o"
+		var corners: String = ""
+		corners += "e" if outer_e and front != 2 else ""
+		corners += "w" if outer_w and front != 1 else ""
+		var mask: String = FACE_OF[front] + ("_" + corners if corners != "" else "")
 		face = _variant(
-			kit, StringName("%s/%s/%s_%s" % [TERRAIN, FACE, drop, FACE_OF[front]]), number
+			kit,
+			StringName("%s/%s/%s_%s" % [TERRAIN, FACE, drop, mask]),
+			number if corners == "" else 0
 		)
 	var rim: StringName = &""
 	if RIM_OF[back] != "":
 		rim = _variant(
 			kit, StringName("%s/%s/l%d_%s" % [TERRAIN, RIM, own, RIM_OF[back]]), hash >> 8
 		)
-	return [face, top, rim]
+	return [top, fill_e, fill_w, face, rim]
+
+
+static func _fill(own: int, corner: String, rim: bool) -> StringName:
+	return TerrainKitDef.key(
+		TERRAIN, TOP, StringName("f%d_%s%s" % [own, corner, "r" if rim else ""])
+	)
+
+
+## The base of a crest cell's top key: `h<side>` where the crest is two cells wide across its run
+## (`_spine_side`), else `c<mask>` (the spine along the crest's longer run through the cell, x: se
+## and nw, y: ne and sw, never across it; a tie keeps both axes, mirror-safe under the transpose).
+static func _crest_top(levels: PackedByteArray, cols: int, col: int, row: int) -> String:
+	var side: int = _spine_side(levels, cols, col, row)
+	if side >= 0:
+		return "h%d" % side
+	var axis: int = _crest_axis(levels, cols, col, row)
+	var crest: int = 0
+	var steps: Array[Vector2i] = TerrainKit.EDGE_STEPS
+	for edge: int in 4:
+		var along_x: bool = steps[edge].x != 0
+		if (along_x and axis == 1) or (not along_x and axis == 0):
+			continue
+		var at: Vector2i = Vector2i(col, row) + steps[edge]
+		if _level_at(levels, cols, at.x, at.y) == RIDGE_CREST:
+			crest |= 1 << edge
+	return "c%d" % crest
+
+
+## The crest's longer run through crest cell (`col`, `row`): 0 along x, 1 along y, -1 a tie.
+static func _crest_axis(levels: PackedByteArray, cols: int, col: int, row: int) -> int:
+	var run_x: int = _crest_run(levels, cols, col, row, Vector2i(1, 0))
+	var run_y: int = _crest_run(levels, cols, col, row, Vector2i(0, 1))
+	if run_x == run_y:
+		return -1
+	return 0 if run_x > run_y else 1
+
+
+## The edge (ne 0, se 1, sw 2, nw 3) on which crest cell (`col`, `row`) and its partner share one
+## spine (round 3): the crest is exactly two cells wide across the run there, and both cells run
+## the same way, so both draw their half of it. -1 for any other crest cell.
+static func _spine_side(levels: PackedByteArray, cols: int, col: int, row: int) -> int:
+	var axis: int = _crest_axis(levels, cols, col, row)
+	if axis < 0:
+		return -1
+	var across: Vector2i = Vector2i(0, 1) if axis == 0 else Vector2i(1, 0)
+	var here: Vector2i = Vector2i(col, row)
+	var crest: Array[bool] = []
+	for k: int in [-1, 1, -2, 2]:
+		var at: Vector2i = here + across * k
+		crest.append(_level_at(levels, cols, at.x, at.y) == RIDGE_CREST)
+	var side: int = -1
+	if crest[0] and not crest[1] and not crest[2]:
+		side = 0 if axis == 0 else 3  # The partner is the ne (or nw) neighbour.
+	elif crest[1] and not crest[0] and not crest[3]:
+		side = 2 if axis == 0 else 1  # The sw (or se) neighbour.
+	if side < 0:
+		return -1
+	var partner: Vector2i = here + TerrainKit.EDGE_STEPS[side]
+	return side if _crest_axis(levels, cols, partner.x, partner.y) == axis else -1
 
 
 ## How many crest cells run through cell (`col`, `row`) along `axis` (both ways, the cell counted).

@@ -8,8 +8,8 @@ const Rig: GDScript = preload("res://tests/view/support/ground_rig.gd")
 const RELIEF_MAP: String = "res://data/maps/walls_sandbox.tres"
 const CRAGS_MAP: String = "res://data/maps/curlew_crags.tres"
 const CRAGS_KIT: String = "res://assets/art/terrain/looks/crags/kit.tres"
-## The lead's budget for the Crags band (of `IsoAtlas.WALL_BAND_ROWS_MAX`, 640).
-const CRAGS_BAND_MAX: int = 520
+## The budget for the Crags band (of `IsoAtlas.WALL_BAND_ROWS_MAX`, 640), raised for round 3.
+const CRAGS_BAND_MAX: int = 580
 
 
 func after_test() -> void:

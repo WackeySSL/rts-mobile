@@ -124,8 +124,9 @@ func _process(_delta: float) -> void:
 
 
 ## The wall pieces of `look` from its kit (the look's own `kit.tres` when it has one, else the
-## standard one): every key of `WallKit.all_keys`, each a `WALL_CANVAS` image. Empty when any is
-## missing or of another size, so a kit without walls (or only some) leaves rock flat. The relief
+## standard one): every key of `WallKit.all_keys`, each a `WALL_CANVAS` image (a ridge look's may be
+## cut from the top, as the bake trims its low pieces). Empty when any is missing or of another
+## size, so a kit without walls (or only some) leaves rock flat. The relief
 ## keys (`WallKit.relief_keys` of `relief_kit_for`) follow, each at its own size: pieces vary.
 func load_pieces(look: StringName) -> Dictionary[StringName, Image]:
 	var pieces: Dictionary[StringName, Image] = {}
@@ -134,7 +135,7 @@ func load_pieces(look: StringName) -> Dictionary[StringName, Image]:
 	var def: TerrainKitDef = kit_for(look)
 	for key: StringName in WallKit.all_keys(def):
 		var image: Image = _image_of(def, key)
-		if image == null or Vector2i(image.get_size()) != TerrainKitDef.WALL_CANVAS:
+		if image == null or not _fits_canvas(image, def.raised_walls):
 			return {}
 		pieces[key] = image
 	if _map_has_relief():  # A map without relief needs no ramp or crest (the band's room, P656c2b).
@@ -166,6 +167,14 @@ func relief_kit_for(look: StringName) -> TerrainKitDef:
 	if WallKit.has_relief(own):
 		return own
 	return kit if kit != null else load(KIT_PATH)
+
+
+## Whether `image` is a wall piece's canvas: the whole of it, or for a ridge look (`trimmed`) the
+## canvas cut from the top.
+static func _fits_canvas(image: Image, trimmed: bool) -> bool:
+	var size: Vector2i = image.get_size()
+	var canvas: Vector2i = TerrainKitDef.WALL_CANVAS
+	return size == canvas or (trimmed and size.x == canvas.x and size.y <= canvas.y)
 
 
 func _image_of(def: TerrainKitDef, key: StringName) -> Image:
