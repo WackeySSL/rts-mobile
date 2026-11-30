@@ -447,6 +447,25 @@ func test_capture_leaves_match_serial_and_last_hash_alone() -> void:
 	assert_array(headers).is_equal([[5, 123456, 3], [5, 123456, 3]])
 
 
+## `terrain_cost` is static per match (P861): a capture of the same match takes the previous
+## snapshot's array and does not copy the World's again; a new match, or a table of another size,
+## copies it afresh. A change to the World's table between the captures shows which happened.
+func test_terrain_cost_is_copied_once_per_match() -> void:
+	var first: MatchSnapshot = _capture(null, 1)
+	var before: PackedByteArray = _world.terrain_cost.duplicate()
+	assert_int(before.size()).is_greater(0)
+	assert_array(first.terrain_cost).is_equal(before)
+	_world.terrain_cost[0] = before[0] + 1  # Never happens in a match; only marks the copies.
+	var second: MatchSnapshot = _capture(first, 1)
+	assert_array(second.terrain_cost).is_equal(before)  # The previous snapshot's array.
+	var third: MatchSnapshot = _capture(second, 2)
+	assert_array(third.terrain_cost).is_equal(_world.terrain_cost)  # A new match: copied again.
+	_world.terrain_cost.append(7)
+	var fourth: MatchSnapshot = _capture(third, 2)
+	assert_array(fourth.terrain_cost).is_equal(_world.terrain_cost)  # Another size: copied again.
+	assert_array(_capture(null, 2).terrain_cost).is_equal(_world.terrain_cost)
+
+
 ## Report only (plan P38s): the cost of one capture on the arena at tick 450, with the previous
 ## snapshot of the same match.
 func test_print_the_capture_cost_at_tick_450() -> void:
