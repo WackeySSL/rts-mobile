@@ -673,8 +673,10 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# drop out and moved the matches on: [4, 3, 631], [3, 3, 565] and [0, 0, 445] before. Every
 	# drop left is expired (a unit or an ATTACK target that died in the lag tick). P796 (plan
 	# exception 32: vehicles roll out of their gate, 11-20 ticks later) moved the matches on from
-	# [5, 5, 661], [3, 3, 629] and [0, 0, 408]; every drop is still expired.
-	var cases: Array = [[1, hard, [2, 2, 648]], [2, hard, [6, 6, 659]], [1, NORMAL, [0, 0, 453]]]
+	# [5, 5, 661], [3, 3, 629] and [0, 0, 408]; every drop is still expired. AI1 (FlowCache
+	# invalidate keeps its queue and finishes the integration in progress, so units get fresh fields
+	# sooner) moved P796's [2, 2, 648], [6, 6, 659] and [0, 0, 453].
+	var cases: Array = [[1, hard, [4, 4, 724]], [2, hard, [2, 2, 689]], [1, NORMAL, [0, 0, 434]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0
