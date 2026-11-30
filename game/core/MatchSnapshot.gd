@@ -57,6 +57,7 @@ const COPIED: Array[StringName] = [
 	&"type_exit_x",
 	&"type_exit_y",
 	&"type_faction",
+	&"type_harvest_kind",
 	&"type_strike_kind",
 	&"type_charge_ticks",
 	&"type_strike_radius",
@@ -79,6 +80,7 @@ const COPIED: Array[StringName] = [
 	&"terrain_buildable",
 	&"height",
 	&"ore_cell",
+	&"ore_kind",
 	&"credits",
 	&"defeated_tick",
 	&"had_producer",
@@ -259,6 +261,8 @@ const COPIED_SCALARS: Array[StringName] = [
 	&"ramp_width_max",
 	&"ramp_length_max",
 	&"ramp_corner_depth_min",
+	&"ore_mixed",
+	&"ore_cell_max",
 	&"map_symmetry",
 ]
 ## The World's Array[StringName] id lists, in no World shape list (ADR 0012's amendment). Each is
@@ -329,6 +333,7 @@ var type_dock_y: PackedInt32Array = PackedInt32Array()
 var type_exit_x: PackedInt32Array = PackedInt32Array()
 var type_exit_y: PackedInt32Array = PackedInt32Array()
 var type_faction: PackedInt32Array = PackedInt32Array()
+var type_harvest_kind: PackedInt32Array = PackedInt32Array()
 ## What the strike button, its charge ring and its targeting circle read (ADR 0023 section 10).
 var type_strike_kind: PackedInt32Array = PackedInt32Array()
 var type_charge_ticks: PackedInt32Array = PackedInt32Array()
@@ -398,6 +403,12 @@ var terrain_buildable: PackedByteArray = PackedByteArray()
 ## The height level per cell (ADR 0055 section 1; `MapRelief.LOW` to `CLIFF`), static per match.
 var height: PackedByteArray = PackedByteArray()
 var ore_cell: PackedInt32Array = PackedInt32Array()
+## The `World.HarvestKind` of each `ore_cell` entry, and whether the match mixes two (ADR 0061
+## section 2; with `ore_mixed` 0 every cell holds the one kind). Static per match.
+var ore_kind: PackedByteArray = PackedByteArray()
+var ore_mixed: int = 0
+## The ore a cell holds at most (the World's effective value, ADR 0061 section 5), for the stages.
+var ore_cell_max: int = 0
 ## An independent copy of the World's fog; it answers every FogGrid read method.
 var fog: FogGrid = FogGrid.new()
 
@@ -621,6 +632,8 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	mine_count = world.mine_count
 	mine_known_cap = world.mine_known_cap
 	mine_cap = world.mine_cap
+	ore_mixed = world.ore_mixed
+	ore_cell_max = world.ore_cell_max
 	unit_id = world.unit_id.duplicate()
 	owner = world.owner.duplicate()
 	type_index = world.type_index.duplicate()
@@ -660,6 +673,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	type_exit_x = world.type_exit_x.duplicate()
 	type_exit_y = world.type_exit_y.duplicate()
 	type_faction = world.type_faction.duplicate()
+	type_harvest_kind = world.type_harvest_kind.duplicate()
 	type_strike_kind = world.type_strike_kind.duplicate()
 	type_charge_ticks = world.type_charge_ticks.duplicate()
 	type_strike_radius = world.type_strike_radius.duplicate()
@@ -690,6 +704,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	terrain_buildable = world.terrain_buildable.duplicate()
 	height = world.height.duplicate()
 	ore_cell = world.ore_cell.duplicate()
+	ore_kind = world.ore_kind.duplicate()
 	_capture_players(world)
 	_capture_radar(world)
 	type_ids = world.type_ids.duplicate()
