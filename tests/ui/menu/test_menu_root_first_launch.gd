@@ -28,6 +28,7 @@ var _menu: Control
 var _profile: UiMetrics
 var _started: Array[StringName] = []
 var _result: Error = OK
+var _consent_asks: int = 0
 
 
 func before() -> void:
@@ -42,6 +43,7 @@ func before_test() -> void:
 	_profile = UiProfiles.all()[&"desktop"]
 	PrefsRig.begin()
 	_started.clear()
+	_consent_asks = 0
 	_result = OK
 	_quit_on_go_back_before = get_tree().quit_on_go_back
 
@@ -72,6 +74,17 @@ func test_a_first_launch_starts_basics_after_the_intro_and_offers_it_again_until
 	await _open(true)
 	await _hand_over()
 	assert_int(_started.size()).is_equal(2)
+
+
+## ADS1a: no consent form over the first lesson; the menu its end returns to asks.
+func test_the_first_lesson_start_does_not_ask_for_consent() -> void:
+	await _open(true)
+	await _hand_over()
+	assert_array(_started).is_equal([&"basics"])
+	assert_int(_consent_asks).is_equal(0)
+	_close()
+	await _open(false)  # The menu after the lesson: no lesson due, it asks once.
+	assert_int(_consent_asks).is_equal(1)
 
 
 func test_a_refused_start_warns_and_the_offer_stays() -> void:
@@ -200,6 +213,7 @@ func _open(offer: bool, handed_over: bool = false, pending: StringName = &"") ->
 	root.start_lesson = func(id: StringName) -> Error:
 		_started.append(id)
 		return _result
+	root.retry_consent = func() -> void: _consent_asks += 1
 	_menu.add_child(root)
 	add_child(_menu)
 	await await_idle_frame()

@@ -50,11 +50,11 @@ func test_a_rupture_landing_on_seen_ground_bursts_and_leaves_a_crater_of_its_rad
 	_at(200)  # Past the growth of a burst.
 	assert_int(_layer.quad_count()).is_equal(1)
 	assert_that(_layer.quad_region(0)).is_equal(EffectsLayer.BURST)
-	var half: float = IsoProjection.ellipse_px(radius).x
+	var side: float = 2.0 * IsoProjection.ellipse_px(radius).x  # The whole damage circle.
 	var ground: Vector2 = IsoProjection.ground_to_px(AT.x, AT.y)
 	var rect: Rect2 = _layer.quad_rect(0)
-	assert_float(rect.size.x).is_equal_approx(half, 0.01)
-	assert_vector(rect.get_center()).is_equal_approx(ground - Vector2(0.0, half * 0.25), TOL)
+	assert_float(rect.size.x).is_equal_approx(side, 0.01)
+	assert_vector(rect.get_center()).is_equal_approx(ground - Vector2(0.0, side * 0.25), TOL)
 	assert_int(_decals.crater_count()).is_equal(1)
 	var crater: Sprite2D = _decals.find_child("Crater", true, false) as Sprite2D
 	assert_vector(crater.position).is_equal(ground)
@@ -76,7 +76,8 @@ func test_a_smaller_radius_is_a_smaller_burst_and_crater() -> void:
 	_at(200)
 	var crater: Sprite2D = _decals.find_child("Crater", true, false) as Sprite2D
 	assert_vector(crater.scale).is_equal_approx(Vector2.ONE, TOL)
-	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(IsoProjection.ellipse_px(1500).x, 0.01)
+	var side: float = 2.0 * IsoProjection.ellipse_px(1500).x
+	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(side, 0.01)
 
 
 func test_a_landing_on_ground_the_player_does_not_see_shows_nothing() -> void:
