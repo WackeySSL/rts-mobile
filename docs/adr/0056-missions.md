@@ -751,11 +751,11 @@ people come from `tools/artgen/`, ADR 0050).
   main's band is 3215 (2847 frames + 368), 369 under 3584. P857's Spudder, once merged, makes them
   2816 frames and 3303 (2935 + 368). Captives plus a band at the 640-row cap still fit: 3487 on
   main, 3575 with the Spudder. The same test pins the current numbers.)
-  (Note of 2026-11-30, P857 on top of P858's Hubcar and P688c's 402-row band; the notes above
+  (Note of 2026-11-30, P857 on top of P858's Hubcar and P688d's 404-row band; the notes above
   stay as written. With both HQ vehicles in the index a mission page with the captives and main's
-  band is 3369 (2967 frames + 402), and a band at the 640-row cap would be 3607, 23 over 3584. Per
+  band is 3371 (2967 frames + 404), and a band at the 640-row cap would be 3607, 23 over 3584. Per
   P743's plan the real band of each kit decides, not the cap (`test_page_classes.gd`: mission room
-  533 rows against the trigger of 466); the cap case is over budget and says so, clipping nothing.)
+  533 rows against the trigger of 468); the cap case is over budget and says so, clipping nothing.)
 - **Objects and markers** (P729, art-director, authored SVG in `assets/art/svg/missions/`): the
   flight recorder case, a supply crate per side (a steel case in Ironward's palette, a ceramic case
   in Facet's), the carried icon, the Skyhauler wreck as a flat ground decal (debris and a broken
@@ -1033,6 +1033,38 @@ actions fit in one row (about 340 production lines), so no P703b.
 - **The cost seam** adds the triggers' row counts (one per row for a typed AREA_ENTERED or an
   OWN_COUNT that may fire) and member lookups to `Mission.check`'s return.
 - **No golden moves.**
+
+### Implementation notes (P720, 2026-11-30)
+`MissionCaptiveDef` (`MissionRulesDef.captives`, at most `SITES_MAX` 4) and the `MissionLoad.Site`
+record in `mission_sites`; the site pass is in `Mission.check`, after the row pass and before the
+triggers, so a CAPTIVES_FREED trigger sees a site freed on the same check.
+- **Load:** after the groups, one passenger record per captive in the holding building (the first
+  member of its group), owner the local player, the type's full hp, a fresh id from `next_id`
+  (after every scenario spawn), appended to the captive group. `mission_site_freed` is sized per
+  site at -1. A captive group's stretch is sized for its sites' counts.
+- **Freeing:** `mission_site_freed` is stamped with the tick the first time GUARDS (no guard alive
+  and a unit of the local player in the yard, from `mission_area_count`; a held GUARDS site makes
+  the row pass run), BREACH (hp at most `breach_percent` of the type's max) or a RELEASE action
+  holds. A freed site unloads what is still aboard on every check through the new
+  `Carry.unload_from` (the `_unload` ring walk at 100 %, then `Buildings.rebuild_lists`), and the
+  new rows (found by their `UNLOADED` events) get one MOVE to the muster tile through
+  `MissionActions.point_order`. A captive with no cell stays and comes out on a later check, even
+  if the building has been mended. A building that dies first ejects them in REMOVE through
+  `Carry.perish` at its eject percent (no muster MOVE, the site's tick stays -1); LOAD and UNLOAD
+  of it are refused by `Carry` as for any building (speed 0).
+- **Alive:** `Mission.alive_members` counts a LIVE member with no row as alive when its id is a
+  passenger record (held, or aboard a carrier): a pass over the live records, no allocation. This
+  also changes P702's count for a member squad aboard an own carrier, which was counted dead.
+- **Data rules** (`MissionRules`): a known captive type and a count of 1 or more; the captive
+  group is the local player's; the holding group is filled by exactly one enemy building spawn of
+  count 1 in no build tab, with `carry_slots` of at least the count and `2 * unload_reach_tiles`
+  at least its longer side; release bits within GUARDS | BREACH and a yard for GUARDS;
+  `breach_percent` 10..90 with BREACH; the muster tile inside the map; all captives within
+  `passenger_cap`; a RELEASE action and a CAPTIVES_FREED trigger name a site; an objective's site
+  is known. The unit budget with the captives stays the data test's (P713).
+- **No native change, no golden moves, no `STATE_FORMAT` step:** `mission_site_freed` was hashed
+  since P701 and is sized only in a mission world; both implementations step a release to the same
+  hash.
 
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the

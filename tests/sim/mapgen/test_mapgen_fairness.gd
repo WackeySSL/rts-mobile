@@ -36,7 +36,7 @@ func _grid() -> Array[Dictionary]:
 		for symmetry: int in SYMMETRIES:
 			for size: int in SIZES:
 				for n: int in SEEDS_PER_CELL:
-					var map_seed: int = 31 + n * 7919 + size * 13 + symmetry * 101
+					var map_seed: int = 34 + n * 7919 + size * 13 + symmetry * 101
 					var preset: MapGenPresetDef = _preset(type, symmetry)
 					out.append(
 						{
