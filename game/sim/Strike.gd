@@ -33,6 +33,9 @@ extends RefCounted
 ##   not above the stamp: a blacked-out building is back at that stamp), and is complete
 ##   (`build_left` is 0, not above and not -1: a site charges from its completion,
 ##   `Production._build_sites`).
+## A REVEAL building is also dropped while a SATELLITE upgrade lists its type and the player has
+## none of them (`Upgrades.locked`; ADR 0062 section 5); a World without such an upgrade is never
+## locked.
 ## A REVEAL building (the space centre, ADR 0036 section 11) is also dropped while the player's
 ## `reveal_site` is set (one sweep per player; a second space centre is a spare) and while the
 ## player is on low power (`Power.is_low`, as `Reveal.run` reads it). A valid one sets
@@ -150,6 +153,8 @@ static func apply_superweapon(world: World, command: Command) -> bool:
 		return false  # Not complete (ADR 0026): a site's ready_tick is 0; a cancelled one has -1.
 	var kind: int = world.type_strike_kind[type]
 	if kind == Kind.REVEAL:  # Before the pending-rupture test: a sweep is never blocked by one.
+		if Upgrades.reveal_locked(world, player, type):
+			return false  # Not researched yet (ADR 0062 section 5).
 		return _sweep(world, player, row)
 	if (kind != Kind.RUPTURE and kind != Kind.BLACKOUT) or pending[player] != 0:
 		return false

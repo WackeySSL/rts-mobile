@@ -158,7 +158,7 @@ id = &"low-power"
 prompt_key = &"tutorial.basics.low-power"
 anchor = 1
 anchor_control = &"PowerBar"
-covers = Array[StringName]([&"the-screen-in-battle-low-power"])
+covers = Array[StringName]([&"the-screen-in-battle-low-power", &"camera-radar-offline"])
 budget_s = 4
 
 [sub_resource type="Resource" id="Beat_12_build"]
