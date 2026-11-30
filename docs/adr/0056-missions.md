@@ -1061,6 +1061,28 @@ triggers, so a CAPTIVES_FREED trigger sees a site freed on the same check.
   since P701 and is sized only in a mission world; both implementations step a release to the same
   hash.
 
+### Implementation notes (P721, 2026-11-30)
+Stacked on P720.
+- **`Mission.remove_step`** runs in REMOVE, after `Carry.perish` and before `World.remove_dead`
+  (the `Sim.gd` line), and only on a check tick of a world with a site before the end. For each
+  site's captive group, a LIVE member is EXTRACTED when its living, complete row stands in the
+  extraction area (hp 0, `build_left` `Mission.EXTRACTED` -4, so it leaves in the same REMOVE with
+  DIED flag `Removal.FLAG_EXTRACTED` 4 and `Outcome.count_losses` skips it), or when its passenger
+  record rides a living carrier of the local player standing in the area (the record is dropped
+  through the new narrow seam `Carry.drop_extracted`; the carrier stays). A record in an enemy's
+  building is never extracted. No allocation: the group's member slots, and the passenger table
+  for a member with no row.
+- **Order:** REMOVE comes before PRODUCTION in a step, so RESCUE sees an extraction on the same
+  tick it happens.
+- **RESCUE:** progress is the site's captive members that are EXTRACTED, DONE at `count`.
+  MissionRules: RESCUE names a known site with `count` 1..the site's count, and a site's extraction
+  area is now required.
+- **The view, until P727's lift-out:** `EffectsLayer` plays no death burst for flag 4 (as for a
+  boarding), and `BattleSounds` has no cue for it; both are tested.
+- `Carry.unload_from` rebuilds the building lists only when `_unload` took a record out.
+- **No native change, no golden moves, no `STATE_FORMAT` step;** the P701 rig (a mission with no
+  site) replays to the same hash.
+
 ### Implementation notes (P722, 2026-11-30)
 `MissionItemDef` (`MissionRulesDef.items`, at most `ITEMS_MAX` 8) and the `MissionLoad.Item`
 record in `mission_items` (cell, find and pick reaches, carrier class bits, taker bits, delivery

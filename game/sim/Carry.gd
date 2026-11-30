@@ -313,8 +313,16 @@ static func passengers_of(world: World, player: int) -> int:
 ## the records aboard `carrier_id` with `percent` of their hp, then brings the derived building
 ## lists up to date (the inserts moved the rows above them; a no-op when nothing was inserted).
 static func unload_from(world: World, carrier_id: int, percent: int) -> void:
+	var before: int = world.pass_count
 	_unload(world, carrier_id, percent)
-	Buildings.rebuild_lists(world)
+	if world.pass_count != before:
+		Buildings.rebuild_lists(world)
+
+
+## The public seam of `_drop` for a mission's extraction (ADR 0056 section 6, P721): takes record
+## `at` out of the passenger table, keeping the order of the others, with no row and no event.
+static func drop_extracted(world: World, at: int) -> void:
+	_drop(world, at)
 
 
 ## Unloads the squads aboard carrier `carrier_id` (mode 1, stopped; `perish` also calls it for a
