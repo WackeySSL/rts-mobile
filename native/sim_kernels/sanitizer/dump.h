@@ -30,7 +30,9 @@
 // requires it (formats 1 to 6 have no such column and are read with every stance 0).
 // P681 (ADR 0055 section 15, plan exception 27): format 8 adds the hashed array world.height (the cliff and ramp levels) and
 // two terrains; no kernel reads them before P682, so a 8 dump holds the same records as 7.
-inline constexpr uint32_t KNOWN_FORMATS[] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+// P791 (ADR 0060 section 2, plan exceptions 10 and 32): format 9 adds the hashed row columns exit_left and exit_dir;
+// no kernel reads them before P793, so a 9 dump holds the same records as 8.
+inline constexpr uint32_t KNOWN_FORMATS[] = { 1, 2, 3, 4, 5, 6, 7, 8, 9 };
 
 class Dump {
 public:

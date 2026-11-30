@@ -33,6 +33,8 @@ const COPIED: Array[StringName] = [
 	&"ready_tick",
 	&"offline_until",
 	&"build_left",
+	&"exit_left",
+	&"exit_dir",
 	&"type_speed",
 	&"type_radius",
 	&"type_selection_radius",
@@ -203,7 +205,8 @@ const NOT_COPIED: Array[StringName] = [
 ## The World ints the snapshot carries besides its header (`mine_cap` is the Mine order's "n/cap"):
 ## the end of the match (ADR 0018 section
 ## 7; 0 while it runs), the two rule ints Placement.reason reads (PlacementInput) and the two the
-## construction UI reads (ADR 0026 section 10: the Cancel button's refund, the cards' busy state).
+## construction UI reads (ADR 0026 section 10: the Cancel button's refund, the cards' busy state),
+## and the map's symmetry that turns a building's exit and dock for Placement (ADR 0060 section 6).
 const COPIED_SCALARS: Array[StringName] = [
 	&"match_end_tick",
 	&"winner",
@@ -223,6 +226,7 @@ const COPIED_SCALARS: Array[StringName] = [
 	&"ramp_corner_depth_min",
 	&"ore_mixed",
 	&"ore_cell_max",
+	&"map_symmetry",
 ]
 ## The World's Array[StringName] id lists, in no World shape list (ADR 0012's amendment). Each is
 ## copied by duplicate(): a shallow copy of a few immutable StringNames.
@@ -258,6 +262,10 @@ var ready_tick: PackedInt32Array = PackedInt32Array()
 var offline_until: PackedInt32Array = PackedInt32Array()
 ## The construction work left in hundredths of a tick: 0 = complete, above 0 = a site (ADR 0026).
 var build_left: PackedInt32Array = PackedInt32Array()
+## The drive-out (ADR 0060 section 2): a unit's steps left in its producer's door, a producer's
+## gate ticks left (0 = free, a shut door); `exit_dir` the leaving direction while it is above 0.
+var exit_left: PackedInt32Array = PackedInt32Array()
+var exit_dir: PackedInt32Array = PackedInt32Array()
 ## The row of `target` in this snapshot, -1 for no target (0) or one that is gone.
 var target_row: PackedInt32Array = PackedInt32Array()
 ## The positions one tick before, aligned to these rows (a new row starts at its position).
@@ -346,6 +354,9 @@ var prev_proj_y: PackedInt32Array = PackedInt32Array()
 ## cells, ascending.
 var map_cols: int = 0
 var map_rows: int = 0
+## The map's symmetry (`World.map_symmetry`, static map data): Placement turns each building's exit
+## and dock by its facing, which reads it (ADR 0060 section 6).
+var map_symmetry: int = 0
 var terrain: PackedByteArray = PackedByteArray()
 var terrain_ids: Array[StringName] = []
 var move_cost: PackedByteArray = PackedByteArray()
@@ -504,6 +515,11 @@ func placement_input() -> PlacementInput:
 	input.type_radius = type_radius
 	input.type_foot_w = type_foot_w
 	input.type_foot_h = type_foot_h
+	input.type_exit_x = type_exit_x
+	input.type_exit_y = type_exit_y
+	input.type_dock_x = type_dock_x
+	input.type_dock_y = type_dock_y
+	input.map_symmetry = map_symmetry
 	input.build_reach_tiles = build_reach_tiles
 	input.building_cap = building_cap
 	return input
@@ -560,6 +576,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	map_version = world.map_version
 	map_cols = world.map_cols
 	map_rows = world.map_rows
+	map_symmetry = world.map_symmetry
 	match_end_tick = world.match_end_tick
 	winner = world.winner
 	build_reach_tiles = world.build_reach_tiles
@@ -593,6 +610,8 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	ready_tick = world.ready_tick.duplicate()
 	offline_until = world.offline_until.duplicate()
 	build_left = world.build_left.duplicate()
+	exit_left = world.exit_left.duplicate()
+	exit_dir = world.exit_dir.duplicate()
 	type_speed = world.type_speed.duplicate()
 	type_radius = world.type_radius.duplicate()
 	type_selection_radius = world.type_selection_radius.duplicate()

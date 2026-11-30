@@ -86,7 +86,7 @@ part = &"grass_nw_se"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(-0.26, 0, 0.002)
-size = Vector3(0.52, 0.46, 0)
+size = Vector3(0.52, 0.84, 0)
 
 [sub_resource type="Resource" id="p6"]
 script = ExtResource("2_part")
@@ -94,7 +94,7 @@ part = &"grass_nw_se"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0.26, 0, 0.002)
-size = Vector3(0.52, 0.46, 0)
+size = Vector3(0.52, 0.84, 0)
 
 [sub_resource type="Resource" id="p7"]
 script = ExtResource("2_part")
@@ -102,7 +102,7 @@ part = &"grass_nw_se"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0, 0.002)
-size = Vector3(0.46, 0.46, 0)
+size = Vector3(0.84, 0.84, 0)
 
 [sub_resource type="Resource" id="p8"]
 script = ExtResource("2_part")
@@ -110,7 +110,7 @@ part = &"grass_nw_se"
 shape = &"quad"
 material = &"road"
 a = Vector3(-0.26, 0, 0.004)
-size = Vector3(0.52, 0.36, 0)
+size = Vector3(0.52, 0.7, 0)
 
 [sub_resource type="Resource" id="p9"]
 script = ExtResource("2_part")
@@ -118,7 +118,7 @@ part = &"grass_nw_se"
 shape = &"quad"
 material = &"road"
 a = Vector3(0.26, 0, 0.004)
-size = Vector3(0.52, 0.36, 0)
+size = Vector3(0.52, 0.7, 0)
 
 [sub_resource type="Resource" id="p10"]
 script = ExtResource("2_part")
@@ -126,7 +126,7 @@ part = &"grass_nw_se"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0, 0.004)
-size = Vector3(0.36, 0.36, 0)
+size = Vector3(0.7, 0.7, 0)
 
 [sub_resource type="Resource" id="p11"]
 script = ExtResource("2_part")
@@ -234,7 +234,7 @@ part = &"grass_ne_sw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, -0.26, 0.002)
-size = Vector3(0.46, 0.52, 0)
+size = Vector3(0.84, 0.52, 0)
 
 [sub_resource type="Resource" id="p23"]
 script = ExtResource("2_part")
@@ -242,7 +242,7 @@ part = &"grass_ne_sw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0.26, 0.002)
-size = Vector3(0.46, 0.52, 0)
+size = Vector3(0.84, 0.52, 0)
 
 [sub_resource type="Resource" id="p24"]
 script = ExtResource("2_part")
@@ -250,7 +250,7 @@ part = &"grass_ne_sw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0, 0.002)
-size = Vector3(0.46, 0.46, 0)
+size = Vector3(0.84, 0.84, 0)
 
 [sub_resource type="Resource" id="p25"]
 script = ExtResource("2_part")
@@ -258,7 +258,7 @@ part = &"grass_ne_sw"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, -0.26, 0.004)
-size = Vector3(0.36, 0.52, 0)
+size = Vector3(0.7, 0.52, 0)
 
 [sub_resource type="Resource" id="p26"]
 script = ExtResource("2_part")
@@ -266,7 +266,7 @@ part = &"grass_ne_sw"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0.26, 0.004)
-size = Vector3(0.36, 0.52, 0)
+size = Vector3(0.7, 0.52, 0)
 
 [sub_resource type="Resource" id="p27"]
 script = ExtResource("2_part")
@@ -274,7 +274,7 @@ part = &"grass_ne_sw"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0, 0.004)
-size = Vector3(0.36, 0.36, 0)
+size = Vector3(0.7, 0.7, 0)
 
 [sub_resource type="Resource" id="p28"]
 script = ExtResource("2_part")
@@ -382,7 +382,7 @@ part = &"grass_nw_ne"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(-0.26, 0, 0.002)
-size = Vector3(0.52, 0.46, 0)
+size = Vector3(0.52, 0.84, 0)
 
 [sub_resource type="Resource" id="p40"]
 script = ExtResource("2_part")
@@ -390,7 +390,7 @@ part = &"grass_nw_ne"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, -0.26, 0.002)
-size = Vector3(0.46, 0.52, 0)
+size = Vector3(0.84, 0.52, 0)
 
 [sub_resource type="Resource" id="p41"]
 script = ExtResource("2_part")
@@ -398,7 +398,7 @@ part = &"grass_nw_ne"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0, 0.002)
-size = Vector3(0.46, 0.46, 0)
+size = Vector3(0.84, 0.84, 0)
 
 [sub_resource type="Resource" id="p42"]
 script = ExtResource("2_part")
@@ -406,7 +406,7 @@ part = &"grass_nw_ne"
 shape = &"quad"
 material = &"road"
 a = Vector3(-0.26, 0, 0.004)
-size = Vector3(0.52, 0.36, 0)
+size = Vector3(0.52, 0.7, 0)
 
 [sub_resource type="Resource" id="p43"]
 script = ExtResource("2_part")
@@ -414,7 +414,7 @@ part = &"grass_nw_ne"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, -0.26, 0.004)
-size = Vector3(0.36, 0.52, 0)
+size = Vector3(0.7, 0.52, 0)
 
 [sub_resource type="Resource" id="p44"]
 script = ExtResource("2_part")
@@ -422,7 +422,7 @@ part = &"grass_nw_ne"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0, 0.004)
-size = Vector3(0.36, 0.36, 0)
+size = Vector3(0.7, 0.7, 0)
 
 [sub_resource type="Resource" id="p45"]
 script = ExtResource("2_part")
@@ -530,7 +530,7 @@ part = &"grass_ne_se"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, -0.26, 0.002)
-size = Vector3(0.46, 0.52, 0)
+size = Vector3(0.84, 0.52, 0)
 
 [sub_resource type="Resource" id="p57"]
 script = ExtResource("2_part")
@@ -538,7 +538,7 @@ part = &"grass_ne_se"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0.26, 0, 0.002)
-size = Vector3(0.52, 0.46, 0)
+size = Vector3(0.52, 0.84, 0)
 
 [sub_resource type="Resource" id="p58"]
 script = ExtResource("2_part")
@@ -546,7 +546,7 @@ part = &"grass_ne_se"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0, 0.002)
-size = Vector3(0.46, 0.46, 0)
+size = Vector3(0.84, 0.84, 0)
 
 [sub_resource type="Resource" id="p59"]
 script = ExtResource("2_part")
@@ -554,7 +554,7 @@ part = &"grass_ne_se"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, -0.26, 0.004)
-size = Vector3(0.36, 0.52, 0)
+size = Vector3(0.7, 0.52, 0)
 
 [sub_resource type="Resource" id="p60"]
 script = ExtResource("2_part")
@@ -562,7 +562,7 @@ part = &"grass_ne_se"
 shape = &"quad"
 material = &"road"
 a = Vector3(0.26, 0, 0.004)
-size = Vector3(0.52, 0.36, 0)
+size = Vector3(0.52, 0.7, 0)
 
 [sub_resource type="Resource" id="p61"]
 script = ExtResource("2_part")
@@ -570,7 +570,7 @@ part = &"grass_ne_se"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0, 0.004)
-size = Vector3(0.36, 0.36, 0)
+size = Vector3(0.7, 0.7, 0)
 
 [sub_resource type="Resource" id="p62"]
 script = ExtResource("2_part")
@@ -678,7 +678,7 @@ part = &"grass_se_sw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0.26, 0, 0.002)
-size = Vector3(0.52, 0.46, 0)
+size = Vector3(0.52, 0.84, 0)
 
 [sub_resource type="Resource" id="p74"]
 script = ExtResource("2_part")
@@ -686,7 +686,7 @@ part = &"grass_se_sw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0.26, 0.002)
-size = Vector3(0.46, 0.52, 0)
+size = Vector3(0.84, 0.52, 0)
 
 [sub_resource type="Resource" id="p75"]
 script = ExtResource("2_part")
@@ -694,7 +694,7 @@ part = &"grass_se_sw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0, 0.002)
-size = Vector3(0.46, 0.46, 0)
+size = Vector3(0.84, 0.84, 0)
 
 [sub_resource type="Resource" id="p76"]
 script = ExtResource("2_part")
@@ -702,7 +702,7 @@ part = &"grass_se_sw"
 shape = &"quad"
 material = &"road"
 a = Vector3(0.26, 0, 0.004)
-size = Vector3(0.52, 0.36, 0)
+size = Vector3(0.52, 0.7, 0)
 
 [sub_resource type="Resource" id="p77"]
 script = ExtResource("2_part")
@@ -710,7 +710,7 @@ part = &"grass_se_sw"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0.26, 0.004)
-size = Vector3(0.36, 0.52, 0)
+size = Vector3(0.7, 0.52, 0)
 
 [sub_resource type="Resource" id="p78"]
 script = ExtResource("2_part")
@@ -718,7 +718,7 @@ part = &"grass_se_sw"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0, 0.004)
-size = Vector3(0.36, 0.36, 0)
+size = Vector3(0.7, 0.7, 0)
 
 [sub_resource type="Resource" id="p79"]
 script = ExtResource("2_part")
@@ -826,7 +826,7 @@ part = &"grass_sw_nw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0.26, 0.002)
-size = Vector3(0.46, 0.52, 0)
+size = Vector3(0.84, 0.52, 0)
 
 [sub_resource type="Resource" id="p91"]
 script = ExtResource("2_part")
@@ -834,7 +834,7 @@ part = &"grass_sw_nw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(-0.26, 0, 0.002)
-size = Vector3(0.52, 0.46, 0)
+size = Vector3(0.52, 0.84, 0)
 
 [sub_resource type="Resource" id="p92"]
 script = ExtResource("2_part")
@@ -842,7 +842,7 @@ part = &"grass_sw_nw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0, 0.002)
-size = Vector3(0.46, 0.46, 0)
+size = Vector3(0.84, 0.84, 0)
 
 [sub_resource type="Resource" id="p93"]
 script = ExtResource("2_part")
@@ -850,7 +850,7 @@ part = &"grass_sw_nw"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0.26, 0.004)
-size = Vector3(0.36, 0.52, 0)
+size = Vector3(0.7, 0.52, 0)
 
 [sub_resource type="Resource" id="p94"]
 script = ExtResource("2_part")
@@ -858,7 +858,7 @@ part = &"grass_sw_nw"
 shape = &"quad"
 material = &"road"
 a = Vector3(-0.26, 0, 0.004)
-size = Vector3(0.52, 0.36, 0)
+size = Vector3(0.52, 0.7, 0)
 
 [sub_resource type="Resource" id="p95"]
 script = ExtResource("2_part")
@@ -866,7 +866,7 @@ part = &"grass_sw_nw"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0, 0.004)
-size = Vector3(0.36, 0.36, 0)
+size = Vector3(0.7, 0.7, 0)
 
 [sub_resource type="Resource" id="p96"]
 script = ExtResource("2_part")
@@ -974,7 +974,7 @@ part = &"sand_nw_se"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(-0.26, 0, 0.002)
-size = Vector3(0.52, 0.46, 0)
+size = Vector3(0.52, 0.84, 0)
 
 [sub_resource type="Resource" id="p108"]
 script = ExtResource("2_part")
@@ -982,7 +982,7 @@ part = &"sand_nw_se"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0.26, 0, 0.002)
-size = Vector3(0.52, 0.46, 0)
+size = Vector3(0.52, 0.84, 0)
 
 [sub_resource type="Resource" id="p109"]
 script = ExtResource("2_part")
@@ -990,7 +990,7 @@ part = &"sand_nw_se"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0, 0.002)
-size = Vector3(0.46, 0.46, 0)
+size = Vector3(0.84, 0.84, 0)
 
 [sub_resource type="Resource" id="p110"]
 script = ExtResource("2_part")
@@ -998,7 +998,7 @@ part = &"sand_nw_se"
 shape = &"quad"
 material = &"road"
 a = Vector3(-0.26, 0, 0.004)
-size = Vector3(0.52, 0.36, 0)
+size = Vector3(0.52, 0.7, 0)
 
 [sub_resource type="Resource" id="p111"]
 script = ExtResource("2_part")
@@ -1006,7 +1006,7 @@ part = &"sand_nw_se"
 shape = &"quad"
 material = &"road"
 a = Vector3(0.26, 0, 0.004)
-size = Vector3(0.52, 0.36, 0)
+size = Vector3(0.52, 0.7, 0)
 
 [sub_resource type="Resource" id="p112"]
 script = ExtResource("2_part")
@@ -1014,7 +1014,7 @@ part = &"sand_nw_se"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0, 0.004)
-size = Vector3(0.36, 0.36, 0)
+size = Vector3(0.7, 0.7, 0)
 
 [sub_resource type="Resource" id="p113"]
 script = ExtResource("2_part")
@@ -1122,7 +1122,7 @@ part = &"sand_ne_sw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, -0.26, 0.002)
-size = Vector3(0.46, 0.52, 0)
+size = Vector3(0.84, 0.52, 0)
 
 [sub_resource type="Resource" id="p125"]
 script = ExtResource("2_part")
@@ -1130,7 +1130,7 @@ part = &"sand_ne_sw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0.26, 0.002)
-size = Vector3(0.46, 0.52, 0)
+size = Vector3(0.84, 0.52, 0)
 
 [sub_resource type="Resource" id="p126"]
 script = ExtResource("2_part")
@@ -1138,7 +1138,7 @@ part = &"sand_ne_sw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0, 0.002)
-size = Vector3(0.46, 0.46, 0)
+size = Vector3(0.84, 0.84, 0)
 
 [sub_resource type="Resource" id="p127"]
 script = ExtResource("2_part")
@@ -1146,7 +1146,7 @@ part = &"sand_ne_sw"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, -0.26, 0.004)
-size = Vector3(0.36, 0.52, 0)
+size = Vector3(0.7, 0.52, 0)
 
 [sub_resource type="Resource" id="p128"]
 script = ExtResource("2_part")
@@ -1154,7 +1154,7 @@ part = &"sand_ne_sw"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0.26, 0.004)
-size = Vector3(0.36, 0.52, 0)
+size = Vector3(0.7, 0.52, 0)
 
 [sub_resource type="Resource" id="p129"]
 script = ExtResource("2_part")
@@ -1162,7 +1162,7 @@ part = &"sand_ne_sw"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0, 0.004)
-size = Vector3(0.36, 0.36, 0)
+size = Vector3(0.7, 0.7, 0)
 
 [sub_resource type="Resource" id="p130"]
 script = ExtResource("2_part")
@@ -1270,7 +1270,7 @@ part = &"sand_nw_ne"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(-0.26, 0, 0.002)
-size = Vector3(0.52, 0.46, 0)
+size = Vector3(0.52, 0.84, 0)
 
 [sub_resource type="Resource" id="p142"]
 script = ExtResource("2_part")
@@ -1278,7 +1278,7 @@ part = &"sand_nw_ne"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, -0.26, 0.002)
-size = Vector3(0.46, 0.52, 0)
+size = Vector3(0.84, 0.52, 0)
 
 [sub_resource type="Resource" id="p143"]
 script = ExtResource("2_part")
@@ -1286,7 +1286,7 @@ part = &"sand_nw_ne"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0, 0.002)
-size = Vector3(0.46, 0.46, 0)
+size = Vector3(0.84, 0.84, 0)
 
 [sub_resource type="Resource" id="p144"]
 script = ExtResource("2_part")
@@ -1294,7 +1294,7 @@ part = &"sand_nw_ne"
 shape = &"quad"
 material = &"road"
 a = Vector3(-0.26, 0, 0.004)
-size = Vector3(0.52, 0.36, 0)
+size = Vector3(0.52, 0.7, 0)
 
 [sub_resource type="Resource" id="p145"]
 script = ExtResource("2_part")
@@ -1302,7 +1302,7 @@ part = &"sand_nw_ne"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, -0.26, 0.004)
-size = Vector3(0.36, 0.52, 0)
+size = Vector3(0.7, 0.52, 0)
 
 [sub_resource type="Resource" id="p146"]
 script = ExtResource("2_part")
@@ -1310,7 +1310,7 @@ part = &"sand_nw_ne"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0, 0.004)
-size = Vector3(0.36, 0.36, 0)
+size = Vector3(0.7, 0.7, 0)
 
 [sub_resource type="Resource" id="p147"]
 script = ExtResource("2_part")
@@ -1418,7 +1418,7 @@ part = &"sand_ne_se"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, -0.26, 0.002)
-size = Vector3(0.46, 0.52, 0)
+size = Vector3(0.84, 0.52, 0)
 
 [sub_resource type="Resource" id="p159"]
 script = ExtResource("2_part")
@@ -1426,7 +1426,7 @@ part = &"sand_ne_se"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0.26, 0, 0.002)
-size = Vector3(0.52, 0.46, 0)
+size = Vector3(0.52, 0.84, 0)
 
 [sub_resource type="Resource" id="p160"]
 script = ExtResource("2_part")
@@ -1434,7 +1434,7 @@ part = &"sand_ne_se"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0, 0.002)
-size = Vector3(0.46, 0.46, 0)
+size = Vector3(0.84, 0.84, 0)
 
 [sub_resource type="Resource" id="p161"]
 script = ExtResource("2_part")
@@ -1442,7 +1442,7 @@ part = &"sand_ne_se"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, -0.26, 0.004)
-size = Vector3(0.36, 0.52, 0)
+size = Vector3(0.7, 0.52, 0)
 
 [sub_resource type="Resource" id="p162"]
 script = ExtResource("2_part")
@@ -1450,7 +1450,7 @@ part = &"sand_ne_se"
 shape = &"quad"
 material = &"road"
 a = Vector3(0.26, 0, 0.004)
-size = Vector3(0.52, 0.36, 0)
+size = Vector3(0.52, 0.7, 0)
 
 [sub_resource type="Resource" id="p163"]
 script = ExtResource("2_part")
@@ -1458,7 +1458,7 @@ part = &"sand_ne_se"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0, 0.004)
-size = Vector3(0.36, 0.36, 0)
+size = Vector3(0.7, 0.7, 0)
 
 [sub_resource type="Resource" id="p164"]
 script = ExtResource("2_part")
@@ -1566,7 +1566,7 @@ part = &"sand_se_sw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0.26, 0, 0.002)
-size = Vector3(0.52, 0.46, 0)
+size = Vector3(0.52, 0.84, 0)
 
 [sub_resource type="Resource" id="p176"]
 script = ExtResource("2_part")
@@ -1574,7 +1574,7 @@ part = &"sand_se_sw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0.26, 0.002)
-size = Vector3(0.46, 0.52, 0)
+size = Vector3(0.84, 0.52, 0)
 
 [sub_resource type="Resource" id="p177"]
 script = ExtResource("2_part")
@@ -1582,7 +1582,7 @@ part = &"sand_se_sw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0, 0.002)
-size = Vector3(0.46, 0.46, 0)
+size = Vector3(0.84, 0.84, 0)
 
 [sub_resource type="Resource" id="p178"]
 script = ExtResource("2_part")
@@ -1590,7 +1590,7 @@ part = &"sand_se_sw"
 shape = &"quad"
 material = &"road"
 a = Vector3(0.26, 0, 0.004)
-size = Vector3(0.52, 0.36, 0)
+size = Vector3(0.52, 0.7, 0)
 
 [sub_resource type="Resource" id="p179"]
 script = ExtResource("2_part")
@@ -1598,7 +1598,7 @@ part = &"sand_se_sw"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0.26, 0.004)
-size = Vector3(0.36, 0.52, 0)
+size = Vector3(0.7, 0.52, 0)
 
 [sub_resource type="Resource" id="p180"]
 script = ExtResource("2_part")
@@ -1606,7 +1606,7 @@ part = &"sand_se_sw"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0, 0.004)
-size = Vector3(0.36, 0.36, 0)
+size = Vector3(0.7, 0.7, 0)
 
 [sub_resource type="Resource" id="p181"]
 script = ExtResource("2_part")
@@ -1714,7 +1714,7 @@ part = &"sand_sw_nw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0.26, 0.002)
-size = Vector3(0.46, 0.52, 0)
+size = Vector3(0.84, 0.52, 0)
 
 [sub_resource type="Resource" id="p193"]
 script = ExtResource("2_part")
@@ -1722,7 +1722,7 @@ part = &"sand_sw_nw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(-0.26, 0, 0.002)
-size = Vector3(0.52, 0.46, 0)
+size = Vector3(0.52, 0.84, 0)
 
 [sub_resource type="Resource" id="p194"]
 script = ExtResource("2_part")
@@ -1730,7 +1730,7 @@ part = &"sand_sw_nw"
 shape = &"quad"
 material = &"road_edge"
 a = Vector3(0, 0, 0.002)
-size = Vector3(0.46, 0.46, 0)
+size = Vector3(0.84, 0.84, 0)
 
 [sub_resource type="Resource" id="p195"]
 script = ExtResource("2_part")
@@ -1738,7 +1738,7 @@ part = &"sand_sw_nw"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0.26, 0.004)
-size = Vector3(0.36, 0.52, 0)
+size = Vector3(0.7, 0.52, 0)
 
 [sub_resource type="Resource" id="p196"]
 script = ExtResource("2_part")
@@ -1746,7 +1746,7 @@ part = &"sand_sw_nw"
 shape = &"quad"
 material = &"road"
 a = Vector3(-0.26, 0, 0.004)
-size = Vector3(0.52, 0.36, 0)
+size = Vector3(0.52, 0.7, 0)
 
 [sub_resource type="Resource" id="p197"]
 script = ExtResource("2_part")
@@ -1754,7 +1754,7 @@ part = &"sand_sw_nw"
 shape = &"quad"
 material = &"road"
 a = Vector3(0, 0, 0.004)
-size = Vector3(0.36, 0.36, 0)
+size = Vector3(0.7, 0.7, 0)
 
 [sub_resource type="Resource" id="p198"]
 script = ExtResource("2_part")
