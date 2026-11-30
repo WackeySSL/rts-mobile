@@ -4,7 +4,8 @@ extends Control
 ## title "RADAR", the pin and the collapse button (48 dp each), on the HUD panel. It shows while
 ## `HudState` has `RADAR` open (the scope's tap opens it) and is placed by `HudCorners.place`: under
 ## the scope, right-aligned, or left of the right column on a short screen. The head says no
-## "ONLINE": the radar is never offline here.
+## "ONLINE": it opens only while the local radar works (ADR 0062 section 3; the scope opens nothing
+## and folds an open map while the radar is off), so it is never offline here.
 ## The pin is `HudState.pinned`: while it is on no gesture and no timer folds the map, and its
 ## glyph (`glyph_pin`, else `glyph_pin_off`) shows at every opening. The collapse button closes
 ## `RADAR` at once. Without a pin the map folds `radar_close_ms` of frame time after the last touch

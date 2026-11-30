@@ -227,8 +227,8 @@ func test_the_chips_count_a_building_as_the_power_rule_does() -> void:
 
 
 ## Low power is on the card as a line and a shape: the triangle for the bolt and a line that says
-## production slows and defences go offline (and nothing of the radar); the line goes with the low
-## state.
+## production slows and defences and radar go off (ADR 0062 section 3, P842); the line goes with
+## the low state.
 func test_low_power_adds_the_line_and_the_triangle_to_the_card() -> void:
 	for size: Vector2i in ScreenSizes.ALL:
 		await _open(size)
@@ -245,7 +245,7 @@ func test_low_power_adds_the_line_and_the_triangle_to_the_card() -> void:
 		var said: String = warning.text.to_lower()
 		assert_bool(said.contains("production")).override_failure_message(why + said).is_true()
 		assert_bool(said.contains("defences")).override_failure_message(why + said).is_true()
-		assert_bool(said.contains("radar")).override_failure_message(why + said).is_false()
+		assert_bool(said.contains("radar")).override_failure_message(why + said).is_true()
 		_check_rect(why)
 		_check_inside(why)
 		assert_bool(_pill.is_low()).is_true()  # The pill's hook is untouched.

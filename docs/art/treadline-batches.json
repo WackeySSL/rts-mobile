@@ -6,7 +6,7 @@
 		{"row": "P640", "faction": "fossil", "what": "squads", "ids": ["rifle_squad", "rocket_squad", "fossil_patchers"]},
 		{"row": "P641", "faction": "renew", "what": "squads", "ids": ["renew_rifle", "renew_rocket", "renew_menders"]},
 		{"row": "P642", "faction": "fossil", "what": "support and air", "ids": ["fossil_bunk_wagon", "fossil_shot_truck", "fossil_fighter", "fossil_bomber"]},
-		{"row": "P643", "faction": "renew", "what": "support and air", "ids": ["renew_linecar", "renew_seeder", "renew_fighter", "renew_bomber"]},
+		{"row": "P643", "faction": "renew", "what": "support and air", "ids": ["renew_linecar", "renew_seeder", "renew_fighter", "renew_bomber", "renew_hq_vehicle"]},
 		{"row": "P644", "faction": "fossil", "what": "3x3 buildings", "ids": ["headquarters", "refinery", "vehicle_factory", "fossil_airfield", "fossil_space", "fossil_strike"]},
 		{"row": "P645", "faction": "renew", "what": "3x3 buildings", "ids": ["renew_hq", "renew_refinery", "renew_factory", "renew_airfield", "renew_space", "renew_strike"]},
 		{"row": "P646", "faction": "fossil", "what": "2x2 and 1x1 buildings", "ids": ["barracks", "power_plant", "fossil_engineering", "fossil_radar", "fossil_weld_shed", "defence_turret", "fossil_aa"]},

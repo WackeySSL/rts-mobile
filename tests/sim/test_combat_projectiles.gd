@@ -83,7 +83,7 @@ func test_a_shell_takes_the_top_slot_and_hits_a_flight_time_later() -> void:
 			assert_int(world.proj_ticks[0]).is_equal(6 - tick)
 		Sim.step(world, [])
 		assert_array(world.events).override_failure_message(label).is_equal(
-			[IMPACT, 1, 5000, 6000 - SIDE, 2, 0, 0, 0]
+			[IMPACT, 1, 5000, 6000 - SIDE, 2, 0, owner_of_shooter, 0]
 		)
 		assert_int(world.hp[1]).is_equal(TOUGH - 18)
 		assert_array(_slot(world, 0)).is_equal([0, 0, 0, 0, 0, 0, 0, 0, 0])
@@ -202,7 +202,7 @@ func test_a_shell_follows_a_target_that_walks_away() -> void:
 		if not _records(world, IMPACT).is_empty():
 			landed = tick
 			assert_array(world.events).override_failure_message(label).is_equal(
-				[IMPACT, 1, 14960, 6000, 2, 0, 0, 0]
+				[IMPACT, 1, 14960, 6000, 2, 0, 1, 0]
 			)
 			break
 		assert_int(world.proj_aim_x[0]).override_failure_message(label).is_equal(world.pos_x[1])
@@ -240,7 +240,7 @@ func test_a_shell_follows_a_target_that_walks_across_its_line_of_fire() -> void:
 		if not _records(world, IMPACT).is_empty():
 			landed = tick
 			assert_array(world.events).override_failure_message(label).is_equal(
-				[IMPACT, 1, 11000, 7440, 2, 0, 0, 0]
+				[IMPACT, 1, 11000, 7440, 2, 0, 1, 0]
 			)
 			break
 		(
@@ -264,7 +264,7 @@ func test_a_shell_follows_a_target_that_walks_across_its_line_of_fire() -> void:
 ## mark, with a cooldown that makes it fire in tick 4, kills the mark (50 hp) and REMOVE takes the
 ## row away at the end of that tick. The shell flies on with its target id and the aim point where
 ## the mark last stood (it counts down 1 a tick), lands in tick 16 with `[IMPACT, 1, 8800, 6000, 0,
-## 0, 0, 0]` (target 0), the bystander of the mark's side 3000 south of the aim point keeps every hp
+## 0, 1, 0]` (target 0), the bystander of the mark's side 3000 south of the aim point keeps every hp
 ## it had, and the slot comes back.
 func test_a_target_that_dies_mid_flight_gives_an_impact_with_target_0_at_the_aim_point() -> void:
 	var rifle: WeaponDef = _weapon(&"rifle", 100, 15, [100, 100, 100, 100], 0)
@@ -299,7 +299,7 @@ func test_a_target_that_dies_mid_flight_gives_an_impact_with_target_0_at_the_aim
 			assert_int(world.proj_ticks[0]).override_failure_message(label).is_equal(16 - tick)
 			assert_int(world.proj_x[0]).override_failure_message(label).is_greater(shell_x)
 			shell_x = world.proj_x[0]
-	assert_array(world.events).is_equal([IMPACT, 1, 8800, 6000, 0, 0, 0, 0])
+	assert_array(world.events).is_equal([IMPACT, 1, 8800, 6000, 0, 0, 1, 0])
 	assert_array(world.hp).is_equal([TOUGH, TOUGH, TOUGH])
 	assert_array(_slot(world, 0)).is_equal([0, 0, 0, 0, 0, 0, 0, 0, 0])
 	assert_int(world.proj_free_top).is_equal(POOL)
@@ -329,7 +329,7 @@ func test_a_slot_with_no_flight_time_left_lands_in_the_pass_that_finds_it() -> v
 	world.proj_ticks[slot] = 0
 	world.events.clear()
 	Combat.advance_projectiles(world)
-	assert_array(world.events).is_equal([IMPACT, 1, 12800, 6000, 2, 0, 0, 0])
+	assert_array(world.events).is_equal([IMPACT, 1, 12800, 6000, 2, 0, 1, 0])
 	assert_int(world.hp[1]).is_equal(TOUGH - 18)
 	assert_array(_slot(world, slot)).is_equal([0, 0, 0, 0, 0, 0, 0, 0, 0])
 	assert_int(world.proj_free_top).is_equal(POOL)
@@ -352,7 +352,7 @@ func test_a_shell_outlives_its_shooter_and_finds_its_target_by_id() -> void:
 		Sim.step(world, [])
 		assert_array(world.events).is_empty()
 	Sim.step(world, [])
-	assert_array(world.events).is_equal([IMPACT, 1, 12800, 6000, 2, 0, 0, 0])
+	assert_array(world.events).is_equal([IMPACT, 1, 12800, 6000, 2, 0, 1, 0])
 	assert_int(world.hp[0]).is_equal(TOUGH - 18)
 
 
@@ -383,7 +383,7 @@ func test_every_shell_that_arrives_in_the_tick_hits_a_target_an_earlier_one_has_
 			7000,
 			3,
 			0,
-			0,
+			1,
 			0,
 			IMPACT,
 			2,
@@ -391,7 +391,7 @@ func test_every_shell_that_arrives_in_the_tick_hits_a_target_an_earlier_one_has_
 			7000,
 			3,
 			0,
-			0,
+			1,
 			0,
 			DIED,
 			3,
@@ -684,7 +684,7 @@ func test_a_shell_does_the_percent_damage_of_its_own_weapon_for_each_armour_clas
 			assert_int(flight[1]).override_failure_message(label).is_greater(0)
 			var impact: Array = _records(world, IMPACT)[0]
 			assert_array(impact).override_failure_message(label).is_equal(
-				[IMPACT, 1, 8000, 6000, 2, 1, 0, 0]
+				[IMPACT, 1, 8000, 6000, 2, 1, 1, 0]
 			)
 			assert_array(_slot(world, 0)).override_failure_message(label).is_equal(
 				[0, 0, 0, 0, 0, 0, 0, 0, 0]

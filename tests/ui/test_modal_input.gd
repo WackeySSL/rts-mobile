@@ -240,6 +240,7 @@ func _open() -> void:
 	get_window().size = ScreenSizes.LANDSCAPE[0]
 	await await_idle_frame()
 	_main = auto_free(await MatchRig.open(self))
+	MatchRig.give_radar(_main)  # The full map opens only while the radar works (P842).
 	_sent.clear()
 	_gestures[0] = 0
 	_now[0] = 0

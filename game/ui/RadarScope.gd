@@ -9,11 +9,14 @@ extends Control
 ## polygon of 32 points (the Compatibility renderer, no shader), cut to the map's diamond where the
 ## camera is near an edge, over the HUD panel's dark disc; the camera's frame is a white rectangle
 ## clipped to the disc. The camera's centre is the disc's centre, so the frame is always centred.
-## While the local radar is dark (ADR 0047 section 8; `snapshot.radar_dark`) the crop, frame, cue
-## and ping give way to the panel disc, the offline glyph (amber) at its middle and a thin amber
-## ring on the rim that drains clockwise to `radar_dark_until`; no word, no noise. A tap on it
-## nudges the scope and opens nothing, and an open full map folds with its hold-to-send. The crop
-## returns on the next paint; the picture goes on painting meanwhile (`Minimap`).
+## While the local radar is off (ADR 0062 section 3; `snapshot.radar_state` not ON) the crop, frame,
+## cue and ping give way to the panel disc and a sign for the reason at its middle, so colour is
+## never the only cue: a grey mast for no radar building (NONE), the red low-power sign (LOW_POWER)
+## or the amber offline sign (BLACKOUT). A thin amber ring on the rim drains clockwise to
+## `radar_dark_until` whenever that is above the tick, whatever the sign; no word, no noise. The
+## disc keeps its place in every case. A tap on it nudges the scope and opens nothing, and an open
+## full map folds with its hold-to-send (the pin stays). The crop returns on the next paint; the
+## picture goes on painting meanwhile (`Minimap`).
 ## It redraws when the camera moves (its centre, its zoom or the view) or the picture is painted
 ## anew, a resize or a theme change, and never per frame at rest.
 ## A tap (a press and a release on it by one finger) opens `RADAR` (`HudState`), whose full map is
@@ -27,7 +30,9 @@ const WEDGE_HALF: float = 0.4  ## Half the cue wedge's spread on the rim (radian
 const WEDGE_DEPTH_DP: float = 10.0  ## How far its tip reaches in from the rim.
 const PING_DP: float = 5.0  ## The ping's ring radius when the hit is inside the scope.
 const GLYPH: Texture2D = preload("res://assets/art/svg/icons/glyph_offline.svg")
-const GLYPH_DP: float = 28.0  ## The dark face's glyph, square, at the middle.
+const GLYPH_NONE: Texture2D = preload("res://assets/art/svg/icons/glyph_no_radar.svg")
+const GLYPH_LOW: Texture2D = preload("res://assets/art/svg/icons/glyph_low_power.svg")
+const GLYPH_DP: float = 28.0  ## The dark face's sign, square, at the middle.
 const DRAIN_DP: float = 2.0  ## The amber ring's line.
 const DRAIN_STEPS: int = 48  ## The ring is redrawn when its drained part moves by one of these.
 const NUDGE_S: float = 0.06  ## The dark tap's press-in, as the charging strike button's.
@@ -37,7 +42,7 @@ const NUDGE_S: float = 0.06  ## The dark tap's press-in, as the charging strike 
 @export var camera: RtsCamera  ## The centre of the crop and the frame.
 @export var safe_area: SafeAreaMargin  ## Its gap is the safe rect's (ADR 0025 section 2).
 @export var cues: AttackCues  ## An attack cue shows as a rim wedge, or a ping inside (section 8).
-@export var runner: MatchRunner  ## Its snapshot says whether the local radar is dark.
+@export var runner: MatchRunner  ## Its snapshot says whether the local radar works, and why not.
 
 var nudges: int = 0  ## Taps on the dark scope (a seam for the tests).
 var _finger: int = -1  ## The index of the finger that pressed on the scope, else -1.
@@ -46,7 +51,7 @@ var _paints: int = -1  ## The picture's `redraw_count()` at the last draw.
 var _draws: int = 0
 var _wedges: int = 0
 var _rings: int = 0
-var _dark: bool = false  ## The local radar is dark in the snapshot last seen.
+var _state: int = Radar.State.ON  ## The local radar's `radar_state` in the snapshot last seen.
 var _dark_until: int = 0  ## `radar_dark_until` of the local player, in ticks.
 var _dark_tick: int = 0  ## The tick of that snapshot.
 var _dark_span: int = 0  ## The most ticks the dark time had left since it began: the ring's full.
@@ -85,7 +90,29 @@ func place() -> void:
 
 ## Whether the scope shows its dark face.
 func is_dark() -> bool:
-	return _dark
+	return _state != Radar.State.ON
+
+
+## Why the local radar is off (`Radar.State`), ON while it works: the face's sign.
+func face_state() -> int:
+	return _state
+
+
+## The sign and its theme colour of the face for `state` (`Radar.State`, not ON).
+static func sign_of(state: int) -> Texture2D:
+	if state == Radar.State.NONE:
+		return GLYPH_NONE
+	if state == Radar.State.LOW_POWER:
+		return GLYPH_LOW
+	return GLYPH
+
+
+static func sign_colour_of(state: int) -> StringName:
+	if state == Radar.State.NONE:
+		return &"text_dim"
+	if state == Radar.State.LOW_POWER:
+		return &"danger"
+	return &"warning"
 
 
 ## The share of the dark time that is left, 1 at its start and 0 at its end, from the ticks: the
@@ -180,7 +207,7 @@ func _gui_input(event: InputEvent) -> void:
 	elif touch.index == _finger:
 		_finger = -1
 		if not touch.canceled and Rect2(Vector2.ZERO, size).has_point(touch.position):
-			if _dark:
+			if is_dark():
 				nudge()
 			elif feed != null:
 				feed.state.open(HudState.Unfold.RADAR)
@@ -195,28 +222,27 @@ func nudge() -> void:
 	tween.tween_property(self, "scale", Vector2.ONE, NUDGE_S)
 
 
-## Reads the snapshot: the face shows and hides with the flag, the full map folds (and its hold is
-## cancelled) while it is dark, and the ring is redrawn when it drained by a step.
+## Reads the snapshot: the face shows, changes its sign and hides with `radar_state`, the full map
+## folds (and its hold is cancelled) while the radar is off, and the ring is redrawn when it drained
+## by a step. A snapshot without the column (none yet, or built by hand) keeps the radar ON.
 func _poll_dark() -> void:
 	var snap: MatchSnapshot = null if runner == null else runner.snapshot
 	var player: int = 0 if snap == null else FogLayer.local_player_of(runner)
-	var dark: bool = (
-		snap != null
-		and player >= 0
-		and player < snap.radar_dark.size()
-		and snap.radar_dark[player] != 0
-	)
-	if not dark:
-		if _dark:
-			_dark = false
+	var state: int = Radar.State.ON
+	if snap != null and player >= 0 and player < snap.radar_state.size():
+		state = snap.radar_state[player]
+	if state == Radar.State.ON:
+		if _state != Radar.State.ON:
+			_state = Radar.State.ON
 			_dark_span = 0
 			queue_redraw()
 		return
-	_dark_until = snap.radar_dark_until[player]
+	_dark_until = snap.radar_dark_until[player] if player < snap.radar_dark_until.size() else 0
 	_dark_tick = snap.tick
-	if not _dark:
-		_dark = true
-		_dark_span = 0
+	if state != _state:
+		if _state == Radar.State.ON:
+			_dark_span = 0  # A new dark time: the ring's full is taken afresh.
+		_state = state
 		queue_redraw()
 	_dark_span = maxi(_dark_span, _dark_until - _dark_tick)
 	if feed != null and feed.state.is_open(HudState.Unfold.RADAR):
@@ -255,7 +281,7 @@ func _draw() -> void:
 	var centre: Vector2 = size * 0.5
 	var disc: PackedVector2Array = disc_points(centre, _radius())
 	draw_colored_polygon(disc, get_theme_color(&"panel", TOKENS))
-	if _dark:
+	if is_dark():
 		_draw_dark(centre)
 		return
 	var texture: ImageTexture = null if minimap == null else minimap.picture().texture()
@@ -276,13 +302,14 @@ func _draw() -> void:
 	draw_polyline(ring, get_theme_color(&"border", TOKENS), UiScale.dp(RING_DP))
 
 
-## The dark face over the panel disc: the offline glyph, the amber ring that drains clockwise from
-## the top, and the rim.
+## The dark face over the panel disc: the reason's sign in its colour, the amber ring that drains
+## clockwise from the top while a blackout runs, and the rim.
 func _draw_dark(centre: Vector2) -> void:
-	var amber: Color = get_theme_color(&"warning", TOKENS)  # The glyph's and the ring's amber.
+	var amber: Color = get_theme_color(&"warning", TOKENS)  # The ring's amber.
+	var tint: Color = get_theme_color(sign_colour_of(_state), TOKENS)
 	var side: float = UiScale.dp(GLYPH_DP)
 	draw_texture_rect(
-		GLYPH, Rect2(centre - Vector2.ONE * side * 0.5, Vector2.ONE * side), false, amber
+		sign_of(_state), Rect2(centre - Vector2.ONE * side * 0.5, Vector2.ONE * side), false, tint
 	)
 	_drain_step = roundi(drain_fraction() * DRAIN_STEPS)
 	var line: float = UiScale.dp(DRAIN_DP)

@@ -13,6 +13,7 @@ const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const MatchRig: GDScript = preload("res://tests/ui/support/match_rig.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
+const AtlasCache: GDScript = preload("res://tests/ui/support/atlas_cache.gd")
 const CUTOUT_PX: int = 100
 const TOLERANCE_PX: float = 0.5
 
@@ -23,10 +24,12 @@ var _panel: CommandBar
 
 func before() -> void:
 	_window_size_before = get_window().size
+	AtlasCache.begin()
 
 
 func after() -> void:
 	get_window().size = _window_size_before
+	AtlasCache.end(self, 1)
 
 
 ## The override and the zone are static state: leaving one behind changes every later suite.

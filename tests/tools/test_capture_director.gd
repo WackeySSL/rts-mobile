@@ -94,6 +94,29 @@ func test_the_tall_shape_takes_its_own_zoom_where_one_is_set() -> void:
 	assert_float(demo.camera_at(9999.0, DemoScript.SHAPE_TALL)["zoom"]).is_equal(0.5)
 
 
+## An exported typed array of a script class (`Array[CameraKey]`) keeps the script in a cache that
+## GDScript::clear() leaves alone, and hundreds of scripts leak at exit (it broke a CI shard): the
+## capture tools export such lists as `Array[Resource]` and check each entry instead.
+func test_no_capture_tool_exports_a_typed_array_of_a_script_class() -> void:
+	var allowed: PackedStringArray = ["Resource", "int", "float", "bool", "String", "StringName"]
+	var offenders: PackedStringArray = PackedStringArray()
+	var scanned: int = 0
+	for file_name: String in DirAccess.get_files_at("res://tools/capture/"):
+		if not file_name.ends_with(".gd"):
+			continue
+		scanned += 1
+		for line: String in FileAccess.get_file_as_string("res://tools/capture/" + file_name).split(
+			"\n"
+		):
+			if not (line.begins_with("@export var ") and line.contains(": Array[")):
+				continue
+			var element: String = line.get_slice(": Array[", 1).get_slice("]", 0)
+			if not allowed.has(element):
+				offenders.append(file_name + ": " + line)
+	assert_int(scanned).is_greater(3)
+	assert_array(Array(offenders)).is_empty()
+
+
 func test_the_arguments() -> void:
 	var good: Dictionary = Director.parse_args(
 		PackedStringArray(["--demo=" + SAMPLE, "--out=/tmp/x", "--shape=tall"])
