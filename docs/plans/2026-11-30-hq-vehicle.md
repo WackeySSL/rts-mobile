@@ -1,11 +1,12 @@
 # Plan: the HQ vehicle and extra Headquarters
 
 Date: 2026-11-30. Author: architect, row P850, on branch `claude/plan-hq-vehicle` (base `main` at
-d44c07ca). Decision: `docs/adr/0063-hq-vehicle-extra-headquarters.md`, **proposed**.
+d44c07ca). Decision: `docs/adr/0063-hq-vehicle-extra-headquarters.md`, **accepted 2026-11-30**
+(Michael's answers recorded in the ADR; row P851).
 
-Rows P850-P868, assigned by the lead (2026-11-30): P823 is the exit plan's last, P850 is the oil
-pumpjack and P860-P849 are the radar and satellite plan's. Exception 34 is claimed here (30 is the
-last on `main`; 31 and 32 are the exit plan's; 33 is the radar plan's).
+Rows P850-P868, assigned by the lead (2026-11-30): P823 is the exit plan's last, and P830-P849 are
+the oil pumpjack's and the radar and satellite plan's (with ADR 0062). Exception 34 is claimed here
+(30 is the last on `main`; 31 and 32 are the exit plan's; 33 is the radar plan's).
 
 Michael's decision (2026-11-30, relayed by the lead): "A vehicle that builds a new Headquarters
 elsewhere. It is built at the vehicle factory, drives out, and deploys into an extra HQ: Ironward's
@@ -141,13 +142,13 @@ testing (at most about 10 chosen mutants); P852 touches `native/` (one line in `
 
 **Gate: Michael** means screenshots or the phone preview before merge: upright and sideways; zoom
 0.75, 1.0 and 2.0; own and enemy colour; `reduced` on and off. **Gate: names** means Michael's pick
-(question 1) is in the row. "lead" is a preview check with no look change.
+(answer 1: Spudder and Hubcar) is in the row. "lead" is a preview check with no look change.
 
 | Id | Owner | Depends | What | Test plan | ~Prod lines | Gate |
 | --- | --- | --- | --- | --- | --- | --- |
-| P850 | architect | - | This plan and ADR 0063 (proposed) | 1 docs lens | docs | Michael answers the questions |
-| P851 | architect + lead | P850, Michael's answers | **Accept ADR 0063:** answers recorded; dated notes in ADR 0023 (§8 row, §13 rows, decisions row 15), 0007 §1 and §5, 0012 §3, 0017 §2, 0018 §7, 0037 §2 (Command 21), 0060 (P795 covers deploys); GDD edits (below); the lead's ROADMAP row and `svg-art-style` edit (below, separate last commit) | 1 docs lens | docs | - |
-| P852 | gameplay-dev | P851 | **Declare everything:** `deploy_cell` column, the three `UnitDef` fields and type tables, `WorldLoad`, snapshot COPIED, `PlayerView` accessors (own target; seen enemy only in set-up), `Command.Type.DEPLOY` 21 with no branch, `Event` 10 and 11, `Deploy.DEPLOYING`/`DEPLOYED`, DIED flag 6 and the `count_losses` skip, `STATE_FORMAT`, `KNOWN_FORMATS` | `tests/sim/test_deploy_state.gd` (new); re-pins under exceptions 10 and 33, listed; ~5 mutants | ~170 | - |
+| P850 | architect | - | This plan and ADR 0063 (done 2026-11-30) | 1 docs lens | docs | Michael answered the questions (2026-11-30) |
+| P851 | architect + lead | P850, Michael's answers | **Accept ADR 0063** (done 2026-11-30, this revision): answers recorded, names screened from knowledge; dated notes in ADR 0023 (§8 row, §13 rows, decisions row 15), 0007 §1 and §5, 0012 §3, 0017 §2, 0018 §7, 0037 §2 (Command 21), 0060 (P795 covers deploys); GDD edits (below); the lead's ROADMAP row and `svg-art-style` edit (below, separate last commit) | 1 docs lens | docs | - |
+| P852 | gameplay-dev | P851 | **Declare everything:** `deploy_cell` column, the three `UnitDef` fields and type tables, `WorldLoad`, snapshot COPIED, `PlayerView` accessors (own target; seen enemy only in set-up), `Command.Type.DEPLOY` 21 with no branch, `Event` 10 and 11, `Deploy.DEPLOYING`/`DEPLOYED`, DIED flag 6 and the `count_losses` skip, `STATE_FORMAT`, `KNOWN_FORMATS` | `tests/sim/test_deploy_state.gd` (new); re-pins under exceptions 10 and 34, listed; ~5 mutants | ~170 | - |
 | P853 | gameplay-dev | P852; P795 (whichever merges second adds the exit/dock test to `known_reason`) | **Placement for a deploy:** `deployer_row` (no reach, own disc ignored); `Placement.known_reason`; `PlayerView.deploy_placement` | `tests/sim/test_placement_deploy.gd` (new); `PlayerView` agreement; no golden moves; ~8 mutants | ~180 | - |
 | P854 | gameplay-dev | P853 | **DEPLOY and set-up:** `Command.deploy`, the `_apply` branch, `Deploy.run` (arrival, checks, set-up, `Buildings.block`, refusal and its event), `_own_rows` skips a set-up row, `Carry.release` clears `deploy_cell`, `unblock_dead` restores a dead set-up row; the `exit_left` check if P791 is in | `tests/sim/test_deploy.gd` (new), replay round trip of type 21; no golden moves; ~10 mutants | ~260 | - |
 | P855 | gameplay-dev | P854 | **The swap and the limit:** `Deploy.finish` in REMOVE (mark, HQ append, hp share, `DEPLOYED`), `Deploy.queue_refused` for `owned_max` in `apply_queue` | `tests/sim/test_deploy_swap.gd` (new); determinism (two runs), seat-swap pair; no golden moves; ~8 mutants | ~140 | - |
@@ -158,11 +159,11 @@ testing (at most about 10 chosen mutants); P852 touches `native/` (one line in `
 | P860 | touch-ux-dev | P852 | **DEPLOY on the command bar:** `ORDERS` entry, `glyph_deploy` (hand SVG), shown and hidden by the snapshot, the set-up progress ring on the chip | `tests/ui/test_command_bar_deploy.gd` (new) at `ScreenSizes.ALL`; fixture types | ~120 | lead |
 | P861 | touch-ux-dev | P853, P860 | **The deploy aim:** `DeployAim` (the ghost rules of placement, from the vehicle's tile), tint from `deploy_placement`, `GhostControls`, exclusion, one DEPLOY; HOW_TO_PLAY `orders-deploy` | `tests/input/test_deploy_aim.gd` (new) both orientations | ~280 | lead |
 | P862 | touch-ux-dev | P855, P861 | **After the order:** the own target marker and set-up progress, the refusal (red marker, glyph, toast), the selection handover; `deploy_refused_ms`; HOW_TO_PLAY `orders-deploy-refused` | `tests/view/test_deploy_marker.gd`, `tests/ui/` toast case (new) | ~180 | lead |
-| P863 | touch-ux-dev | P855 | **The fold-out in the view (question 4 A):** `DeployView` (turn to the deploy heading, brace frames, rise steps behind the collapse dust, flag 6 draws nothing, reduced effects); fixture frames | `tests/view/test_deploy_view.gd` (new); allocation scan | ~200 | lead |
+| P863 | touch-ux-dev | P855 | **The fold-out in the view (answer 4 A):** `DeployView` (turn to the deploy heading, brace frames, rise steps behind the collapse dust, flag 6 draws nothing, reduced effects); fixture frames | `tests/view/test_deploy_view.gd` (new); allocation scan | ~200 | lead |
 | P864 | art-director | P857, P858, P863 | **Brace frames,** 3 per side in the deploy heading; the rise checked on both HQs | frame pins, team share, `TODAY_*` | ~0 + art | **Gate: Michael** (both sides deploying on the phone preview) |
-| P865 | art-director (+ touch-ux-dev ~40) | P864, P742; question 4 B only | *Conditional:* **full fold-out,** 6 frames per side (Ironward baked with the Rigworks per ADR 0053 once its PNG path ships, Facet SVG) | manifest and recolour crops (Ironward), atlas pins | ~40 + art | **Gate: Michael** |
+| P865 | art-director (+ touch-ux-dev ~40) | P864, P742; question 4 B only | *Conditional, not run (answer 4 A); only if Michael asks for B later:* **full fold-out,** 6 frames per side (Ironward baked with the Rigworks per ADR 0053 once its PNG path ships, Facet SVG) | manifest and recolour crops (Ironward), atlas pins | ~40 + art | **Gate: Michael** |
 | P866 | ai-dev | P856 (fixtures); merges after P859 | **AI copes:** `AiIntel` offers seen enemy deployers (first with no producer known), `AiMemory` keeps the last seen vehicle (id, tile), `AiSearch` goes there and then re-sweeps explored sectors; a second enemy HQ is a target (pinned) | `tests/ai/test_ai_last_stand.gd` (new), mirrored seats | ~150 | - |
-| P867 | ai-dev | P866, P859, P853 | **AI rebuild (question 6 A):** Normal and Hard queue one vehicle with no HQ left but a factory and the radar, and DEPLOY at the old anchor or the first slot `known_reason` accepts; `AiDifficultyDef` switch; HOW_TO_PLAY `the-computer-opponent-rebuild` | `tests/ai/test_ai_rebuild.gd` (new); re-pins under exception 34; AI-vs-AI in Actions | ~200 | - |
+| P867 | ai-dev | P866, P859, P853 | **AI rebuild (answer 6 A):** Normal and Hard queue one vehicle with no HQ left but a factory and the radar, and DEPLOY at the old anchor or the first slot `known_reason` accepts; `AiDifficultyDef` switch; HOW_TO_PLAY `the-computer-opponent-rebuild` | `tests/ai/test_ai_rebuild.gd` (new); re-pins under exception 34; AI-vs-AI in Actions | ~200 | - |
 | P868 | qa-engineer | P867, P862, P863 | **Proof:** cross and mirror sets in Actions against the baseline (outcomes, match length, matches that reach the tick cap no more than before), a headless scripted match (build the vehicle, drive, deploy, place a Turbine Hall next to the new HQ out of the old reach); ROADMAP box | CI report; the scripted match in `tests/sim/` | ~60 | lead |
 
 All rows are under about 400 production lines. Split seams if a row grows: P854 into the Command
@@ -173,7 +174,7 @@ plus arrival versus the reservation; P861 into the ghost versus the controls and
 - **Lane U (input and UI, touch-ux-dev):** P860 after P852; P861 after P853 and P860; P862 after
   P855 and P861.
 - **Lane V (view and art):** P857 and P858 from P851 (atlas measured first); P863 after P855; P864
-  after P863 and the models; P865 only on question 4 B.
+  after P863 and the models; P865 only if Michael asks for 4 B later (answer 4 A).
 - **Lane A (AI, ai-dev):** P866 on fixtures after P856, merged after P859; P867 after P866.
 - **Proof:** P868 last.
 - **Interactions** (combined tree verified once before the second merge):
@@ -189,7 +190,7 @@ plus arrival versus the reservation; P861 into the ghost versus the controls and
 ## HOW_TO_PLAY rows (ids by the file's rule; each ships with its row)
 | Id | Row | Action | Result (gist) |
 | --- | --- | --- | --- |
-| `units-hq-vehicle` | P859 | Build the Spudder or Hubcar (Vehicles tab; needs your radar) | An unarmed, slow vehicle that becomes an extra Headquarters; one at a time (if question 2 B); while it lives you have not lost |
+| `units-hq-vehicle` | P859 | Build the Spudder or Hubcar (Vehicles tab; needs your radar) | An unarmed, slow vehicle that becomes an extra Headquarters; one at a time (answer 2 B); while it lives you have not lost |
 | `buildings-extra-hq` | P859 | Own more than one Headquarters | Each lets you build within `build_reach_tiles` of it, makes power and keeps the Structures tab working when another falls; there is still one structures queue |
 | `orders-deploy` | P861 | Select the HQ vehicle, tap DEPLOY, move the ghost, tap the check mark | The ghost starts on the vehicle (green fits, red with a sign says why); the vehicle drives there, braces and unfolds (`deploy_ticks`), taking no orders meanwhile, and becomes a Headquarters with the vehicle's share of health. X or a new order before it braces cancels it |
 | `orders-deploy-refused` | P862 | The spot turns out blocked when the vehicle arrives | The marker turns red with a sign and "Can't deploy here"; the vehicle stops there; pick another spot |
@@ -203,14 +204,15 @@ Updated (ids unchanged) in P856: `winning-destroy` (and every HQ vehicle), `buil
 ## GDD edits (P851, on acceptance)
 - **Match setup:** "Victory: the enemy has no Headquarters, no production building and no HQ
   vehicle left."
-- **Units table:** a row "HQ vehicle | (name) | (name) | 2 500 | 1 500 | 0.7 | - | - | Everything",
-  and in the Facet paragraph "(name) 1.0 tiles/s and 1 100 HP"; "Needs the radar; one at a time"
-  (per answers 2 and 7).
+- **Units table:** a row "HQ vehicle | Spudder | Hubcar | 2 500 | 1 500 | 0.7 | - | - | Everything",
+  and in the Facet paragraph "Hubcar 1.0 tiles/s and 1 100 HP"; "Needs the radar; one at a time"
+  (per answers 1, 2 and 7).
 - **Buildings:** under the table: "More than one Headquarters is allowed: an HQ vehicle, built at
   the vehicle factory, deploys into an extra Rigworks or Grid Hub on any free spot, with no build
   reach needed. Every Headquarters extends the build reach (ADR 0063)."
 - **AI difficulty:** "Normal and Hard rebuild a lost Headquarters with their own HQ vehicle" (per
   answer 6).
+- Done in P851 (2026-11-30), with the units count in the Units intro (14 per faction).
 
 ## `svg-art-style` edit (the lead, P851, separate last commit)
 In "Originality", the list item "a mobile base that unfolds into a headquarters," is removed, and
@@ -234,11 +236,11 @@ opens like a box; describe the vehicle and its fold-out in words in STYLE.md bef
   change.
 - **Atlas (estimates, each art row measures):** vehicles 120-240 rows, brace frames 30-60, rise 0;
   question 4 B 300-450. About 48 rows left on `main` with the relief band; P742 frees about 344.
-- **Units:** one vehicle a player (question 2 B) inside `unit_cap` 75.
+- **Units:** one vehicle a player (answer 2 B) inside `unit_cap` 75.
 
 ## Risks
-- **A hidden last vehicle drags a lost match on.** The AI hunts it (P866); question 3 B or C bounds
-  it; P868 counts matches that reach the tick cap.
+- **A hidden last vehicle drags a lost match on.** The AI hunts it (P866); P868 counts matches that
+  reach the tick cap. Question 3 B or C (not chosen) would bound it if that count rises.
 - **Resemblance.** The mechanic is C&C's best-known one; the look rules and every look gate screen
   the vehicle and the fold-out; the Rigworks' crane beam must not read as a crane swinging out.
 - **Atlas room** may hold the art rows until P742.
@@ -252,9 +254,16 @@ opens like a box; describe the vehicle and its fold-out in words in STYLE.md bef
   (P862) covers it.
 - **Names in `defs_hash`:** a later rename moves goldens; hence the name gate before P859.
 
-## Questions for Michael
+## Michael's answers (2026-11-30)
 The eight questions are at the end of ADR 0063, each with options and a recommendation: names,
 limit, victory rule, fold-out look, choosing the spot, the computer opponent, the numbers, the look
-gates. "Ja til anbefalingerne" answers them all: Spudder and Hubcar; one vehicle at a time, no HQ
-cap; a living vehicle keeps you in; brace and rise; drag the ghost anywhere; the AI copes and
-rebuilds on Normal and Hard; the numbers of ADR 0063 §1; screenshots per art row.
+gates. Michael answered all of them on 2026-11-30 (relayed by the lead): "Ja til anbefalingerne"
+(yes to the recommendations). So: Spudder and Hubcar; one vehicle at a time, no HQ cap; a living
+vehicle keeps you in; brace and rise; drag the ghost anywhere; the AI copes and rebuilds on Normal
+and Hard; the numbers of ADR 0063 §1; screenshots per art row. Recorded in the ADR in P851.
+
+## Still open
+- **Name screen of Spudder and Hubcar:** done 2026-11-30 from the architect's knowledge only, no
+  web or trademark search (ADR 0063 §10). Phase 7's trademark screening is the final check; the
+  lead adds both names to its list.
+- **The look gates** of every row marked **Gate: Michael** (answer 8).

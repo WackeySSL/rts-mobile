@@ -5,13 +5,13 @@ have the radar. You select it, tap DEPLOY, and drag a ghost of the Headquarters 
 ghost starts on the vehicle, so a second tap on the check mark deploys it where it stands). The
 vehicle drives there, braces and unfolds for about 3 seconds, and becomes an extra Rigworks or
 Grid Hub. Each Headquarters lets you build around it, makes power, and keeps your structures
-coming if the first one falls. While you own a living HQ vehicle you have not lost. We recommend
-one vehicle at a time and no cap on Headquarters. The names, the look, the limit and the victory
-rule are your choices (questions at the end); nothing is built before your answers.
+coming if the first one falls. While you own a living HQ vehicle you have not lost. You chose one
+vehicle at a time and no cap on Headquarters, and the names Spudder (Ironward) and Hubcar (Facet).
+You see the looks as screenshots and on the phone preview before they are merged.
 
-Status: **proposed, 2026-11-30.** Written by the architect in row P850 on branch
-`claude/plan-hq-vehicle` (base `main` at d44c07ca). Plan: `docs/plans/2026-11-30-hq-vehicle.md`
-(rows P850-P868).
+Status: **accepted, 2026-11-30** (Michael; his answers are below, relayed by the lead). Written by
+the architect in row P850 on branch `claude/plan-hq-vehicle` (base `main` at d44c07ca) and
+accepted in row P851. Plan: `docs/plans/2026-11-30-hq-vehicle.md` (rows P850-P868).
 
 **Number.** 0058 (splash intro, `claude/s17-intro-video-plan`), 0060 and 0061 (factory exit and
 fields, `claude/exit-unload-plan`) and 0062 (radar and satellite, V2a) are taken on other branches;
@@ -22,7 +22,21 @@ Headquarters elsewhere. It is built at the vehicle factory, drives out, and depl
 HQ: Ironward's Rigworks or Facet's Grid Hub, 3x3. More than one HQ is allowed, and each new one
 extends the build reach."
 
-**Supersedes in part** (dated notes placed on acceptance, P851; no accepted line is rewritten):
+## Michael's answers (2026-11-30)
+Verbatim, relayed by the lead: "Ja til anbefalingerne" (yes to the recommendations), so every
+question at the end is answered with its recommendation:
+1. **Names: Spudder** (Ironward) and **Hubcar** (Facet). Screened on 2026-11-30 from the
+   architect's knowledge only, with no web or trademark search (§10's screening note); Phase 7's
+   trademark screening is the final check, as for every earlier name.
+2. **Limit: B**, one HQ vehicle at a time per player (queued ones count), no cap on Headquarters.
+3. **Victory: A**, a living HQ vehicle keeps its player in the match.
+4. **Fold-out: A**, the vehicle braces (3 frames), then the HQ rises behind dust.
+5. **Spot: A**, the deploy aim: drag the ghost, which starts on the vehicle.
+6. **AI: A**, it copes with extra HQs and the vehicle, and Normal and Hard rebuild a lost HQ.
+7. **Numbers: yes**, the starting values of §1, and the HQ takes the vehicle's share of health.
+8. **Look gates: yes**, screenshots per art row and the fold-out on the phone preview before merge.
+
+**Supersedes in part** (dated notes placed in P851, 2026-11-30; no accepted line is rewritten):
 - **ADR 0023 §8**, the row "A mobile base that unfolds into an HQ: dropped (C&C's MCV)"; **§13**,
   the rows "Forge, Forge Rig", "Nexus, Nexus Carrier" (their "no mobile base" decision only; the
   names stay rejected) and "Mobile base unfolding into the HQ"; and **decisions row 15**'s "no
@@ -31,7 +45,7 @@ extends the build reach."
 - **`svg-art-style` skill, "Originality"**: the item "a mobile base that unfolds into a
   headquarters" is replaced by the look rules of §9 (exact wording in the plan, edited by the lead).
 
-**Amends** (dated notes on acceptance):
+**Amends** (dated notes placed in P851, 2026-11-30):
 - ADR 0007 §5: `Command` type 21 is DEPLOY; 19 stays PATROL's (ADR 0037), 22-29 stay reserved.
   §1: the next `STATE_FORMAT`.
 - ADR 0017 §2: Placement gains a deploy form (§4) and a known-map form (§6).
@@ -77,6 +91,11 @@ Facts on `main` at d44c07ca unless a branch is named.
   `data/factions/*.tres` move. The perf and base arenas load frozen defs (`data/dev/arena/`, P171).
 - **Earlier decision.** ADR 0023 dropped "a mobile base that unfolds into an HQ" as C&C's MCV, and
   `svg-art-style` bans it as a recognizable design. Michael has now chosen the mechanic.
+- **Merged since d44c07ca** (checked on acceptance, 2026-11-30, at d9a3db132; the facts above stay
+  as written): P795 (#812, exit and dock tiles in `Placement.reason`), P791 (#817, `exit_left`,
+  `STATE_FORMAT` 9), P701a (#824, `STATE_FORMAT` 10, `KNOWN_FORMATS` 1-10) and P792 (#826, the
+  exit spawn). So P852 takes `STATE_FORMAT` 11 unless another row lands first, P853 adds the exit
+  and dock test to `known_reason`, and P854 adds the `exit_left` check (§2). Events are still 1-8.
 
 ## Decision
 
@@ -85,13 +104,14 @@ New `UnitDef` fields (default 0 or null: every other type is unchanged):
 - `deploys_to: BuildingDef`: the building it becomes (World table `type_deploys_to`, -1 = none);
 - `deploy_ticks: int`: the set-up time (`type_deploy_ticks`);
 - `owned_max: int`: how many a player may own, queued ones counted (`type_owned_max`, 0 = no
-  limit), if Michael picks a limit (question 2).
+  limit); 1 for both vehicles (answer 2 B).
 
-Starting values for the balance run (the harness tunes them; the GDD table gets the row):
+Starting values for the balance run (Michael's answer 7; the harness tunes them; the GDD table
+gets the row):
 
 | Field | Ironward (`fossil_hq_vehicle`) | Facet (`renew_hq_vehicle`) |
 | --- | --- | --- |
-| Display name | Michael's pick (§10; recommended Spudder) | Michael's pick (recommended Hubcar) |
+| Display name | Spudder (answer 1, §10) | Hubcar (answer 1, §10) |
 | `cost` / `build_ticks` | 2,500 / 600 (40 s) | 2,500 / 600 (40 s) |
 | `tab` / producer | Vehicles / Heavy Yard | Vehicles / Motor Hall |
 | `requires` | `fossil_radar` (Signal Mast) | `renew_radar` (Relay Post) |
@@ -100,7 +120,7 @@ Starting values for the balance run (the harness tunes them; the GDD table gets 
 | `radius` / `selection_radius` / `formation_spacing` | 500 / 750 / 1,600 | 450 / 700 / 1,500 |
 | `sight_range` / weapon | 6,000 / none | 7,000 / none |
 | `deploys_to` / `deploy_ticks` | `headquarters` / 45 (3.0 s) | `renew_hq` / 36 (2.4 s) |
-| `owned_max` | 1 (question 2 B) | 1 |
+| `owned_max` | 1 (answer 2 B) | 1 |
 
 Why these: the price sits above a Heavy Yard (1,800) because a second base is the largest single
 gain; the radar requirement makes it a mid-game choice and leaves the opening and the AI's build
@@ -197,7 +217,7 @@ with feedback, never in a wrong building.
 only once its set-up has started (the vehicle then stands on the spot); never an enemy's target
 while it drives.
 
-### 7. Victory: a living HQ vehicle keeps you in the match (question 3 A)
+### 7. Victory: a living HQ vehicle keeps you in the match (answer 3 A)
 `Outcome.run`'s rule becomes: a player whose `had_producer` is 1 is defeated when they own **no
 complete building that produces a tab and no living row whose type can deploy**
 (`type_deploys_to` >= 0, hp above 0, no removal mark). A vehicle that is driving, setting up or
@@ -210,14 +230,15 @@ building and no HQ vehicle left." The pause card's goal, `winning-destroy` and t
 the last production building (`buildings-sell-last`: no question while you own an HQ vehicle) follow.
 
 Risk: a player can hide the last vehicle to drag a lost match on. The vehicle is slow, unarmed and
-seen by every enemy unit and building near it; the AI hunts it (§11). Question 3 offers a grace
-time or a reveal instead.
+seen by every enemy unit and building near it; the AI hunts it (§11). Question 3's grace time (B)
+and reveal (C) were not chosen; they stay the fallback if P868 shows matches dragging on.
 
 ### 8. Touch UI (landscape and portrait, ADR 0015)
 - **DEPLOY on the command bar** (the selection panel, `CommandBar.ORDERS`): a new order, 56 x 48 dp
   (at least 48 dp, as every order button), glyph `glyph_deploy` (hand SVG: a folded box opening into
   a 3x3 diamond) over the word DEPLOY. Shown while the selection holds an own HQ vehicle that is
-  not setting up; it acts on that vehicle only (the lowest id if Michael picks no limit). It wraps
+  not setting up; it acts on that vehicle only (a player owns at most one, answer 2 B; the
+  lowest id, should the limit ever be lifted). It wraps
   into the bar's second row like every order. Hidden during the set-up; the vehicle's chip shows a
   progress ring then.
 - **The deploy aim** (an order aim with a ghost): tap DEPLOY, the HQ's ghost appears with its
@@ -248,7 +269,7 @@ time or a reveal instead.
 - **The vehicles** are artgen units (`tools/artgen/`, ADR 0023 §5, detail L2 per ADR 0050), 16
   directions, team panels by the key band (ADR 0050 A1-A13), the vehicle damage stages (ADR 0029
   §12), item cards from the model. Michael's look gate per side.
-- **The fold-out (question 4 A, recommended):** no new building art. The set-up's progress
+- **The fold-out (answer 4 A):** no new building art. The set-up's progress
   (`ready_tick` against `type_deploy_ticks`, from the snapshot) drives it, so it is the same after a
   resume and for a seen enemy:
   - the first `deploy_brace_percent` (40) of the set-up: the vehicle turns (view only) to the
@@ -262,12 +283,13 @@ time or a reveal instead.
     nothing; no alpha fade (a batch split).
   - Reduced effects: no rise steps; at half time a dust puff and the HQ shows whole.
   - The view numbers live in `data/life_settings.tres`.
-- **Option B** (a full fold-out sequence, 6 frames a side) is a conditional row: Ironward's frames
-  baked with the Rigworks (ADR 0053) and Facet's in artgen SVG, after P742 frees the page.
+- **Option B** (a full fold-out sequence, 6 frames a side) was not chosen (answer 4 A). It stays
+  the conditional row P865, run only if Michael asks for B later: Ironward's frames baked with the
+  Rigworks (ADR 0053) and Facet's in artgen SVG, after P742 frees the page.
 - **Original look, not C&C's MCV** (the `svg-art-style` edit): no cab-forward truck with a boxy rear
   body, no crane boom or folded crane arm on the vehicle and no crane swinging into place in the
-  fold-out, no yellow-grey construction livery, no lid that opens like a box. Proposed forms, in
-  words before modelling (STYLE.md):
+  fold-out, no yellow-grey construction livery, no lid that opens like a box. The forms, in words
+  before modelling (STYLE.md; the art rows P857 and P858 refine them under Michael's look gate):
   - Ironward: a long tracked crawler in dark gunmetal with a lattice drilling mast lying folded
     along its back over a winch house, four outrigger jacks at the corners; it braces on the jacks
     and lifts the mast.
@@ -282,17 +304,17 @@ time or a reveal instead.
 - **Sound** for the fold-out is out of scope (a later row); the vehicle answers with its side's
   voice lines (ADR 0057) like any unit.
 
-### 10. Names (question 1)
+### 10. Names (answer 1: Spudder and Hubcar)
 Original, in the factions' vocabulary (Ironward's oilfield trade: Rigworks, Rig Hands,
 Wildcatters, Bunk Wagon, Shot Truck; Facet's grid: Grid Hub, Linemen, Linecar, Relay Post). Never
 "MCV", "Construction Yard", "Mobile Construction Vehicle" or any other game's name.
 
 | Candidate | Side | Meaning | Screening (architect's knowledge, 2026-11-30, as ADR 0023 §13 and ADR 0056 §15; no web or trademark search) | Recommendation |
 | --- | --- | --- | --- | --- |
-| **Spudder** | Ironward | a spudder rig starts ("spuds") a new well | no known RTS unit or building; not a C&C, Red Alert, Generals, StarCraft, Warcraft, AoE, CoH, Halo Wars or Dune name; no real military vehicle | **recommended**: one word, true to the trade, says "starts something new" |
+| **Spudder** | Ironward | a spudder rig starts ("spuds") a new well | no known RTS unit or building; not a C&C, Red Alert, Generals, StarCraft, Warcraft, AoE, CoH, Halo Wars or Dune name; no real military vehicle | **chosen** (answer 1): one word, true to the trade, says "starts something new" |
 | Skid Rig | Ironward | a rig that is skidded to the next well | no known hit | good fallback; two words, "Rig" also in Mortar Rig |
 | Rigmover | Ironward | the oilfield trade that moves rigs | no known hit | fallback; reads more like a truck than a base |
-| **Hubcar** | Facet | the car that becomes a Grid Hub | no known hit | **recommended**: pairs with Linecar and says what it becomes; risk of mixing it up with the Linecar at a glance |
+| **Hubcar** | Facet | the car that becomes a Grid Hub | no known hit | **chosen** (answer 1): pairs with Linecar and says what it becomes; risk of mixing it up with the Linecar at a glance |
 | Feeder | Facet | a grid feeder line extends the grid to a new area | no known hit as a unit; a common word | fallback |
 | Node Runner | Facet | a runner that lays a new grid node | no known hit as the pair; "Runner" alone is an AirMech unit (ADR 0060's screen) | fallback; longest |
 
@@ -304,6 +326,16 @@ sash (ADR 0032; P859 runs `test_display_name_fit.gd`). Display names are in `def
 names are picked before the data row merges. The lead adds the chosen two to the Phase 7 trademark
 list.
 
+**Screening of the chosen names: done 2026-11-30, from knowledge only** (the architect in P851, as
+the lead asked; no web or trademark search, like ADR 0023 §13 and ADR 0056 §15):
+- **Spudder:** a generic oilfield word (a small cable-tool rig that spuds a well). No game, no RTS
+  unit or building, no consumer brand and no real military vehicle of that name is known.
+- **Hubcar:** coined, from Grid Hub and the Linecar. No game, RTS unit, building or brand of that
+  name is known; it is one letter from the common word "hubcap".
+- Neither is a Command & Conquer or Red Alert name, nor one of the avoided names above. Phase 7's
+  trademark screening is the final check; a name that fails there is replaced in data (P859's
+  fields), which moves `defs_hash` once.
+
 ### 11. AI
 - **Cope (this plan, all levels, P866):** the enemy's extra HQs are already targets (`AiIntel`
   offers every seen or remembered producer). New: a seen enemy HQ vehicle is offered as a target
@@ -312,7 +344,7 @@ list.
   the point where an enemy HQ vehicle was last seen (`AiMemory`, an id and a tile, ints), then
   sweeps the enemy half's sectors again, explored ones too, in its mirrored order. Victory needs
   nothing else: the AI wins by the same `Outcome` rule.
-- **Rebuild (this plan, Normal and Hard, P867; question 6 A):** with no Headquarters left but a
+- **Rebuild (this plan, Normal and Hard, P867; answer 6 A):** with no Headquarters left but a
   vehicle factory and the radar, the AI queues one vehicle and deploys it at its old base anchor or
   the first spiral slot `known_reason` accepts. Without it the comeback would belong to the human
   only.
@@ -321,8 +353,8 @@ list.
 
 ### 12. Hashes, formats and goldens
 - **State:** one hashed row column, `deploy_cell` (0 = none; the cell + 1), compacted with the rows
-  and copied into the snapshot. The next free `STATE_FORMAT` at merge (9 is P701's, the next P791's,
-  so 11 if both land first), and `KNOWN_FORMATS` in the sanitizer's `dump.h` (a one-line native
+  and copied into the snapshot. The next free `STATE_FORMAT` at merge (P791 took 9 and P701a 10,
+  so 11 unless another row lands first; Context), and `KNOWN_FORMATS` in the sanitizer's `dump.h` (a one-line native
   edit: the native checklist and clang-format apply). `carry_mode` and `ready_tick` are reused.
 - **Commands and replays:** type 21, the generic encoding; `Replay.FORMAT` stays 4. A replay or
   resume file of an earlier build is refused by its `defs_hash`, as for every data change.
@@ -373,28 +405,33 @@ list.
 - **Undeploy (HQ back into a vehicle):** not asked for; more art and rules.
 
 ## Questions for Michael
-Each has a recommendation; "ja til anbefalingerne" answers all of them.
+All answered on 2026-11-30: Michael wrote "Ja til anbefalingerne" (yes to the recommendations),
+so each takes its recommendation (above, "Michael's answers"). The look gates remain.
 
 1. **Names.** Ironward: A **Spudder** (rec.), B Skid Rig, C Rigmover. Facet: A **Hubcar** (rec.),
-   B Feeder, C Node Runner. Or your own; it is screened before use.
+   B Feeder, C Node Runner. Or your own; it is screened before use. **Answered 2026-11-30: A and
+   A, Spudder and Hubcar** (screened from knowledge, §10).
 2. **Limit.** A no limit beyond the building and unit caps; **B one HQ vehicle at a time per player,
    queued ones counted, no cap on Headquarters (rec.)**; C B plus at most 3 Headquarters. B keeps
    the AI simple, keeps a swarm of vehicles from creeping the build reach across the map and bounds
    the "hide the last vehicle" stall; the price limits the rest. C if you want bases to stay few.
+   **Answered 2026-11-30: B.**
 3. **Victory.** **A: a living HQ vehicle keeps you in the match (rec.)**; B: it keeps you in only
    for a grace time (say 90 s) after your last production building falls; C: as A, but while it is
-   your last asset it shows on the enemy's radar.
+   your last asset it shows on the enemy's radar. **Answered 2026-11-30: A.**
 4. **The fold-out look.** **A: the vehicle braces (3 frames), then the HQ rises from the ground
    behind dust, about 30-60 atlas rows (rec.)**; B: a full fold-out, 6 frames a side, about 300-450
-   rows, after the atlas trim; C: only a dust puff and the swap.
+   rows, after the atlas trim; C: only a dust puff and the swap. **Answered 2026-11-30: A.**
 5. **Choosing the spot.** **A: tap DEPLOY, drag the ghost anywhere, the vehicle drives there and
    deploys (the ghost starts on the vehicle) (rec.)**; B: it deploys only where it stands.
+   **Answered 2026-11-30: A.**
 6. **The computer opponent.** **A: it copes with your extra HQs and vehicle, and on Normal and Hard
    it rebuilds a lost HQ with its own vehicle, in this plan (rec.)**; B: it copes only and never
-   builds one; C: A plus forward bases at contested fields now.
+   builds one; C: A plus forward bases at contested fields now. **Answered 2026-11-30: A.**
 7. **Numbers.** Cost 2,500, needs the radar, Ironward 1,500 hp at 0.7 tiles/s and 3 s set-up,
    Facet 1,100 hp at 1.0 tiles/s and 2.4 s; the HQ starts with the vehicle's share of health.
-   **Ja (rec.)**, or your changes; the balance run tunes them afterwards.
+   **Yes (rec.)**, or your changes; the balance run tunes them afterwards. **Answered 2026-11-30:
+   yes.**
 8. **Look gates.** Screenshots per art row (each vehicle in 16 directions, own and enemy colour,
    zoom 0.75 / 1.0 / 2.0, upright and sideways) and the fold-out on the phone preview before merge.
-   **Ja (rec.)**.
+   **Yes (rec.)**. **Answered 2026-11-30: yes.**
