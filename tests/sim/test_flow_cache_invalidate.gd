@@ -139,3 +139,60 @@ func test_a_waiting_slot_keeps_its_place(impl: int, _test_parameters := _both())
 	for _tick: int in 2 * FIELD_TICKS:
 		rig.advance(_costs(2), BUDGET)
 	assert_array([_stamp(rig, 0), _stamp(rig, 1)]).is_equal([2, 2])
+
+
+## Twin parity: the repeated-invalidation scenario of the liveness case, from the same start under
+## GDScript and under C++, has identical `again`, `requested`, `status`, `key_version` and
+## `requests` after every tick, and the same served field of every slot.
+func test_both_implementations_keep_the_same_queue_tick_by_tick() -> void:
+	var twin: RefCounted = _settled_rig(SimImpls.Impl.GDSCRIPT)
+	var kernel: RefCounted = _settled_rig(SimImpls.Impl.NATIVE)
+	var version: int = 0
+	for tick: int in 120:
+		if tick % PERIOD == 0:
+			version += 1
+			twin.invalidate(version)
+			kernel.invalidate(version)
+		twin.advance(_costs(version), BUDGET)
+		kernel.advance(_costs(version), BUDGET)
+		for column: StringName in [&"again", &"requested", &"status", &"key_version", &"requests"]:
+			(
+				assert_that(kernel.flow.get(column))
+				. override_failure_message("%s at tick %d" % [column, tick])
+				. is_equal(twin.flow.get(column))
+			)
+		for slot: int in GOALS.size():
+			assert_array(kernel.field(slot).cost).is_equal(twin.field(slot).cost)
+
+
+## A slot whose integration is in progress when it loses its references and is recycled by
+## acquire() starts the new key clean: the flag set for the old key does not re-request it.
+func test_a_recycled_slot_does_not_repeat(impl: int, _test_parameters := _both()) -> void:
+	var rig: RefCounted = FlowRig.new().setup(impl, COLS, COLS, 1)
+	rig.acquire(GOALS[0], FOOT, 0, 1)
+	rig.recount(PackedInt32Array([0]), 1)
+	rig.advance(_costs(0), BUDGET)
+	rig.invalidate(1)
+	assert_int(rig.again[0]).is_equal(1)
+	rig.recount(PackedInt32Array(), 0)
+	assert_int(rig.acquire(GOALS[1], FOOT, 1, 2)).is_equal(0)
+	assert_int(rig.again[0]).is_equal(0)
+	rig.recount(PackedInt32Array([0]), 1)
+	for _tick: int in 3 * FIELD_TICKS:
+		rig.advance(_costs(1), BUDGET)
+	# One request for the old key, one for the new; a stale flag would add a third.
+	assert_int(rig.requests).is_equal(2)
+	assert_int(rig.status[0]).is_equal(FlowCache.Status.ACTIVE)
+
+
+## A slot freed by invalidate() (nobody references it) leaves no `again` flag behind.
+func test_a_dropped_slot_clears_its_again_flag(impl: int, _test_parameters := _both()) -> void:
+	var rig: RefCounted = FlowRig.new().setup(impl, COLS, COLS, 1)
+	rig.acquire(GOALS[0], FOOT, 0, 1)
+	rig.recount(PackedInt32Array([0]), 1)
+	rig.advance(_costs(0), BUDGET)
+	rig.invalidate(1)
+	assert_int(rig.again[0]).is_equal(1)
+	rig.recount(PackedInt32Array(), 0)
+	rig.invalidate(2)
+	assert_array([rig.status[0], rig.again[0]]).is_equal([FlowCache.Status.FREE, 0])
