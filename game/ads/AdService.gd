@@ -1,3 +1,4 @@
+# gdlint: ignore=max-public-methods
 extends Node
 ## The one facade for ads, consent and the Remove ads purchase (ADR 0039 section 1).
 ## Phase 5 calls only what is declared here; the signals, methods and their types are the
@@ -147,6 +148,17 @@ func _notification(what: int) -> void:
 func ensure_consent() -> bool:
 	_sync_fake()
 	return await _consent.run_consent(_now_ms, _settings.consent_timeout_ms, debug_geography_eea)
+
+
+## Awaitable; always finishes. For the main menu's entry only (MenuRoot): runs `ensure_consent`
+## once when the retry is due (`_consent_retry_due`), else does nothing. Returns whether ads may
+## be requested. It never repeats by itself, so one menu entry costs at most one consent run
+## (bounded by `consent_timeout_ms`); the next entry may try once more. Never called from the
+## battle screen.
+func retry_consent_if_failed() -> bool:
+	if not _consent_retry_due():
+		return _can_request_ads
+	return await ensure_consent()
 
 
 ## Synchronous. UMP's answer from the last consent update.
@@ -358,6 +370,14 @@ func _refresh_banner() -> void:
 	if height != _banner_height:
 		_banner_height = height
 		banner_changed.emit(height)
+
+
+## Synchronous. Whether the main menu should ask for consent once more: consent has never
+## answered (the intro was skipped or never ran it), or the last try ended without UMP's answer
+## (an error, offline, the timeout). False after a success and after an explicit refusal: UMP's
+## "no" stands. Fail closed throughout: until a run succeeds no ad may be requested.
+func _consent_retry_due() -> bool:
+	return not _consent_known or _consent.last_incomplete
 
 
 ## The one writer of the gate: initialises the SDK when ads may first be requested, tells the

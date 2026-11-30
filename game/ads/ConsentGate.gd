@@ -8,6 +8,10 @@ extends RefCounted
 ## When nothing is pending it finishes in the same frame.
 ## Single use: make a new gate per run.
 
+## True once `execute` ended without UMP's answer: an error, offline or the deadline. A "no" that
+## UMP gave (a blocking decline) is not incomplete. AdService retries only an incomplete run.
+var incomplete: bool = false
+
 var _backend: ConsentBackend
 var _now_ms: Callable
 var _timeout_ms: int
@@ -28,10 +32,12 @@ func execute() -> bool:
 	var deadline: int = int(_now_ms.call()) + _timeout_ms
 	_backend.update_info(_debug_eea)
 	if not await _until_done(deadline, _backend.info_state):
+		incomplete = true
 		return false
 	if _backend.is_form_required():
 		_backend.load_form()
 		if not await _until_done(deadline, _backend.form_state):
+			incomplete = true
 			return false
 		await _show(_backend.show_form)
 	return _backend.can_request_ads()

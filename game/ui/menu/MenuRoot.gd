@@ -14,6 +14,9 @@ extends Node
 @export var offer_first_launch: bool = false
 
 ## Tests replace these before the node enters the tree.
+## Asks for consent once more when the first try failed (AdService.retry_consent_if_failed): once
+## per menu entry, never on the battle screen. Invalid means there is no ad service.
+var retry_consent: Callable = Callable()
 var routes: MenuRoutes = MenuRoutes.shared
 var register_defaults: bool = true
 var take_pending: Callable = func() -> StringName: return MenuFlow.take_pending_screen()
@@ -26,6 +29,10 @@ var start_lesson: Callable = func(id: StringName) -> Error:
 
 func _ready() -> void:
 	audio = audio if audio != null else get_node_or_null("/root/AudioService")
+	if not retry_consent.is_valid():
+		var ads: Node = get_node_or_null("/root/AdService")
+		if ads != null:
+			retry_consent = Callable(ads, "retry_consent_if_failed")
 	if audio != null:
 		audio.call(&"play_music", &"menu")  # ADR 0041 section 5: the menu music starts with the menu.
 	var stack: MenuStack = get_node_or_null(stack_path) as MenuStack
@@ -41,13 +48,24 @@ func _ready() -> void:
 	var pending: StringName = take_pending.call()
 	if pending == &"":
 		if offer_first_launch and not stack.back_enabled and TutorialStart.first_launch_due():
+			# No consent form over the lesson; the menu it returns to asks.
 			_start_first_lesson(stack)
+			return
+		_retry_consent()
 		return
 	var screen: MenuScreen = routes.make(pending)
 	if screen == null:
 		push_warning("MenuRoot: no screen for the pending route %s, dropped" % pending)
+		_retry_consent()
 		return
 	stack.push(screen)
+	_retry_consent()
+
+
+## Fire and forget: the run always finishes and shows its form (if any) over the menu.
+func _retry_consent() -> void:
+	if retry_consent.is_valid():
+		retry_consent.call()
 
 
 func _start_first_lesson(stack: MenuStack) -> void:

@@ -15,6 +15,11 @@ signal ended
 ## info update, clears it, and AdService starts one on the next resume.
 var needs_recheck: bool = false
 
+## The latest consent run ended without UMP's answer (an error, offline or the timeout). A "no"
+## UMP gave is not this. A run that finishes with the answer, or a privacy options form that
+## closes, clears it. False before any run: `AdService._consent_retry_due` covers that case.
+var last_incomplete: bool = false
+
 var backend: ConsentBackend
 var _is_debug_build: Callable
 var _busy: bool = false
@@ -40,6 +45,7 @@ func run_consent(now_ms: Callable, timeout_ms: int, debug_eea: bool) -> bool:
 		backend, now_ms, timeout_ms, debug_eea and bool(_is_debug_build.call())
 	)
 	var allowed: bool = await gate.execute()
+	last_incomplete = gate.incomplete
 	return _finish(allowed)
 
 
@@ -55,6 +61,7 @@ func run_privacy_options(now_ms: Callable, timeout_ms: int) -> void:
 		return
 	_busy = true
 	if await ConsentGate.new(backend, now_ms, timeout_ms, false).run_privacy_options():
+		last_incomplete = false
 		_finish(backend.can_request_ads())
 		return
 	# Cut: fail closed. No `settled`, so the cached answer neither rises nor falls.
