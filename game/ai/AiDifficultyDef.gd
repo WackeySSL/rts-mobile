@@ -33,7 +33,7 @@ extends Resource
 @export var wave_max_value: int = 0
 @export var wave_jitter_ticks: int = 300
 ## From this tick every combat unit joins the waves (it ends stalemates).
-@export var all_in_tick: int = 10800
+@export var all_in_tick: int = 8100
 ## A group pulls back below this percent of its launch value, or when the enemy value near it passes
 ## this percent of its own. 0 = never.
 @export var retreat_percent: int = 25

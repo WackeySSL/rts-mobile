@@ -79,7 +79,7 @@ const _LEVELS: Dictionary[String, Array] = {
 		4000,
 		25,
 		300,
-		10800,
+		8100,  # AI1: the all-in 3 min earlier (was 10800).
 		25,
 		350,
 		0,
@@ -108,7 +108,7 @@ const _LEVELS: Dictionary[String, Array] = {
 		5000,
 		30,
 		150,
-		9900,
+		7200,  # AI1: the all-in 3 min earlier (was 9900).
 		50,
 		300,
 		30,
