@@ -22,6 +22,16 @@ Art: branch `claude/p816-brine-art` (no PR until Michael says yes).
     - brine below sand, which breaks the rule against gas and sand (a pale but darker salt);
     - lighter oil cells;
     - accepting the contrast as the "two kinds" cue.
+- `fields_chequer_2x2.png`: the ADR 0061 amendment's rule on real shipped fields. It is a global
+  2-cell grid, not anchored per field: FOSSIL (oil) when `(col/2 + row/2) % 2 == 0`, else LITHIUM
+  (brine).
+  - Rows: kestrel home (11,11), kestrel middle (44,22), curlew home (8,8), curlew middle (28,28).
+  - Columns: 2x2 landscape, 1x1 landscape (for comparison), 2x2 portrait, 1x1 portrait.
+  - Real game, zoom 1.0, 2x, landscape 2560x1440 and portrait 1440x2560, fog and HUD off.
+  - Each field has one wellhead on its nearest FOSSIL cell and one brine intake on its nearest
+    LITHIUM cell.
+  - Made by `tools/brine_maps.gd` (`--rule=2` for the grid, `--rule=1` for the chequer). It lays any
+    shipped map, the same way `tools/brine_chequer.gd` lays its synthetic fields.
 - `cells_and_props.png`: one cell of each stage over the ore earth at 2x (rows: oil, gas, brine), and
   the wellhead beside the brine intake, each with its shadow, on grass.
 
