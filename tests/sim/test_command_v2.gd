@@ -22,6 +22,7 @@ func test_the_phase_3_types_have_the_ids_of_the_adr() -> void:
 	expected["SURRENDER"] = 20
 	expected["LAY_MINE"] = 8  # P287, ADR 0037 section 8.
 	expected["STANCE"] = 9  # P298, ADR 0037 section 15.
+	expected["DEPLOY"] = 21  # P852, ADR 0063 (no branch until P854).
 	assert_dict(Command.Type).is_equal(expected)
 
 
