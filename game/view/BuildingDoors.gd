@@ -23,7 +23,6 @@ const DOOR: StringName = &"door"  ## The +y wall's door, for a building that fac
 const DOOR_E: StringName = &"door_e"  ## The +x wall's door, for EAST.
 const DOOR_NODE: StringName = &"Door"
 const HIDDEN: int = -1  ## The frame of a door at rest: not drawn.
-const NO_COLUMN: PackedInt32Array = []  ## What `exit_column` gives a snapshot without the column.
 
 ## The doors of the match: the entries that have one.
 var doors: Array[BuildingLayer.Entry] = []
@@ -52,10 +51,9 @@ static func part_for(facing: int) -> StringName:
 
 
 ## The `exit_left` column of `snap` (ADR 0060 section 2, P791): a producer's gate ticks left, a
-## leaving unit's steps left. Empty for a snapshot without it, where every door stays at rest.
+## leaving unit's steps left. Empty on a snapshot built by hand, where every door stays at rest.
 static func exit_column(snap: MatchSnapshot) -> PackedInt32Array:
-	var column: Variant = snap.get(&"exit_left")
-	return column if column is PackedInt32Array else NO_COLUMN
+	return snap.exit_left
 
 
 ## The frame a door of `frames` frames shows at the open part `done` (0 to 1): the last at 1.

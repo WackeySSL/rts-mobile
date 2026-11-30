@@ -5,8 +5,8 @@ extends GdUnitTestSuite
 ## while a leaving unit is inside the footprint (at most `door_hold_max_ms`), closes over
 ## `door_close_ms` of match time, and a pause freezes it. A site, a blackout and damage stage 2 hide
 ## it, an enemy's moves only while it is shown, a region is written only on a frame change and
-## frames make no object. Fixtures: the crafted Heavy Yard sheet (`DoorRig`, no art) and a published
-## snapshot with the `exit_left` column (`DoorSnap`, until P791). On the 32 x 32 map: player 1's
+## frames make no object. Fixtures: the crafted Heavy Yard sheet (`DoorRig`, no art) and the
+## published snapshot's `exit_left` column (P791), set by hand. On the 32 x 32 map: player 1's
 ## Heavy Yards at (14, 3) facing SOUTH (id 1), at (3, 14) facing EAST (id 2) and at (14, 26) facing
 ## NORTH (id 4); player 2's at (20, 6) facing SOUTH (id 3); player 1's tank (id 5), the leaving
 ## unit.
@@ -14,7 +14,6 @@ extends GdUnitTestSuite
 const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
 const Recoil: GDScript = preload("res://tests/view/support/recoil_rig.gd")
 const DoorRig: GDScript = preload("res://tests/view/support/door_rig.gd")
-const DoorSnap: GDScript = preload("res://tests/view/support/door_snap.gd")
 const PATH: String = "res://data/life_settings.tres"
 const SOUTH: int = 1
 const EAST: int = 2
@@ -38,7 +37,7 @@ func before_test() -> void:
 		Rig.spawn(1, "light_tank", 8, 20),
 	]
 	_runner = auto_free(Rig.runner(Rig.scenario(spawns)))
-	_snap = DoorSnap.publish(_runner)
+	_snap = _runner.snapshot  # The layer reads this one; the tests write its rows by hand.
 	_make_layer(DoorRig.sheet())
 
 
@@ -184,10 +183,11 @@ func test_frames_that_open_hold_and_close_doors_make_no_object() -> void:
 
 func test_without_an_exit_left_column_every_door_stays_at_rest() -> void:
 	var plain: MatchSnapshot = MatchSnapshot.new()
-	assert_int(BuildingDoors.exit_column(plain).size()).is_equal(0)
+	assert_int(BuildingDoors.exit_column(plain).size()).is_equal(0)  # Built by hand.
 	_runner.snapshot = plain
 	plain.capture(_runner.world, null)
 	plain.match_serial = _snap.match_serial
+	plain.exit_left = PackedInt32Array()  # A snapshot without the column.
 	_frame(80, 0.5)
 	for id: int in [SOUTH, EAST, ENEMY]:
 		assert_bool(_door(id).visible).is_false()
@@ -275,11 +275,9 @@ func _cycle(tick: int) -> void:
 	_frame(tick + 9, 0.0)
 
 
-## Writes `exit_left` of row `row`: the column is read as a copy, so it is set back whole.
+## Writes `exit_left` of row `row` in the published snapshot.
 func _set_exit(row: int, left: int) -> void:
-	var column: PackedInt32Array = _snap.get(&"exit_left") as PackedInt32Array
-	column[row] = left
-	_snap.set(&"exit_left", column)
+	_snap.exit_left[row] = left
 
 
 func _door(id: int) -> Sprite2D:
