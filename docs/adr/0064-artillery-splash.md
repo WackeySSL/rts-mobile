@@ -255,6 +255,13 @@ impact cadence, not per row) and runs one inlined loop over the rows.
   no new draw call.
 - **No new art and no new sound:** the burst flipbook of ADR 0059 and the impact cue of today. No
   extra outline ring: the burst is the area.
+- **The look waits for the realistic FX (Michael, 2026-11-30):** he turned down today's flat burst
+  for the splash: "too cartoon-like; must be realistic like fire and smoke". The splash burst is a
+  `BURST` like the mine blast and the rupture, so it takes the realistic look with them from P765
+  (explosion smoke flipbook) and P773 (fireball) of `docs/plans/2026-11-29-realistic-fx.md`, whose
+  gate shots include a splash `IMPACT`. ECO1s2v ships only the hook. **ECO1s3 (splash on) waits for
+  P773**, so no player ever sees the flat splash burst. The mine burst takes the same full width in
+  ECO1s2v (Michael, 2026-11-30: the burst shows the whole damage zone).
 - **Reduced effects keep it:** it tells the player where damage landed, like the mine burst and the
   superweapon effects (`LifeSettings.gd:15-19`).
 - Splash victims get no hit flash of their own (no per-victim record); their health bars drop.
@@ -338,7 +345,7 @@ neutral skip; the building skip; the layer test; the primary skip; the `max(1, .
 - **ECO1s2v** (touch-ux-dev or gameplay-dev, after ECO1s2, ~25 lines): §8, the burst on a splash
   `IMPACT`, with `tests/view/test_effects_layer.gd` cases (a burst for radius above 0 where seen,
   none at 0, none in fog, kept under reduced). Split out so each PR has one concern.
-- **ECO1s3** (ai-dev, a round of its own after ECO1j): the three numbers of §6. The PR with
+- **ECO1s3** (ai-dev, a round of its own after ECO1j and P773, §8): the three numbers of §6. The PR with
   `splash_percent` adds the player's entry to `docs/HOW_TO_PLAY.md` (an artillery shell also hurts
   enemy units close to where it lands, shown by a burst; own units and buildings are safe from it)
   and its help row. If the round reverts, the entry goes with it.
