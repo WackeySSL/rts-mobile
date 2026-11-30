@@ -43,9 +43,7 @@ signal back_requested
 const AdServiceScript: GDScript = preload("res://game/ads/AdService.gd")
 const KICKER: String = "SKIRMISH"
 ## The skirmish goal (ADR 0063 section 7: a living HQ vehicle keeps its side in the match).
-const OBJECTIVE: String = (
-	"Destroy the enemy Headquarters, every production building" + " and the HQ vehicle."
-)
+const OBJECTIVE: String = "Destroy every enemy production building and the HQ vehicle."
 const GLYPH_ART: String = "res://assets/art/svg/icons/glyph_%s.svg"
 const EMBLEM_ART: String = "res://assets/art/svg/icons/emblem_%s.svg"
 const GLYPH_DP: float = 24.0  ## The glyph in front of a button's word (P118g drew them).
