@@ -107,6 +107,11 @@ jobs:
       - name: Offline test of the preview live wait
         run: bash scripts/ci/test-pages-publish.sh
 
+      # The render tests' runner (P769): every tests/render/render_*.gd, its case floor and its exits, against a
+      # stub Godot (the render job itself runs the real scripts under xvfb).
+      - name: Offline test of the render test runner
+        run: bash scripts/ci/test-run-render-tests.sh
+
       # The test sharding (follow-up #87): the split rule, the union check and the usage errors, offline, on a
       # fixture tree; then the split of this tree for the 4 shards of the "tests" job (every suite file in
       # exactly one shard; keep the 4 in step with that job's matrix).
@@ -595,7 +600,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libglx-mesa0
 
-      - name: Run the render tests (shader against twin, xvfb-run, Compatibility)
+      - name: Run the render tests (every tests/render/render_*.gd, xvfb-run, Compatibility)
         run: bash scripts/ci/run-render-tests.sh
 
   # ADR 0005: a debug APK for real-device testing. Not a required check; `verify` stays the only one.
