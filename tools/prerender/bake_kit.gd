@@ -25,11 +25,12 @@ const SHADOW_CLEAR: float = 4.0  ## The shadow is gone this close to the edge, t
 const SHADOW_FULL: float = 9.0  ## and whole this far in.
 ## What reaches less than this (tiles) lies on the ground and casts no baked shadow.
 const SHADOW_MIN_TOP: float = 0.02
-## The relief kit's cropped canvases (P688): a `wall_crest_*` piece (a crest's back trim) keeps the
-## top `CREST_ROWS` rows of the wall canvas, a `wall_ramp_low_*` piece (a ramp cell that rises at
-## most half a wall) its bottom `LOW_ROWS`. Every other wall piece is the whole canvas.
+## The relief kit's cropped canvases (P688, P688c): a `wall_crest_*` piece (a crest's back trim)
+## keeps the top `CREST_ROWS` rows of the wall canvas; a `wall_ramp_*` or `wall_corner_*` piece is
+## trimmed from the top to one empty row over its art (its height is 32 + the rows over the ground
+## centre, so the origin rule (64, height - 32) holds per key and the relief band stays small).
+## Every other wall piece is the whole canvas.
 const CREST_ROWS: int = 48
-const LOW_ROWS: int = 104
 ## A prop (P689a, a part named `prop_*`) is a sorted sprite: the canvas of its art id, texels, with
 ## the origin at (width / 2, height - PROP_FOOT): the diamond's south vertex is 32 below it and the
 ## shadow falls past that, so the foot keeps 8 more texels. Its shadow is baked in, with no diamond
@@ -213,6 +214,7 @@ func _cut(raw: Image) -> Image:
 
 
 ## The wall canvas `raw` cut to its part's rows (see `CREST_ROWS`), null when the art lies outside.
+@warning_ignore("integer_division")
 func _crop_wall(raw: Image, part: StringName) -> Image:
 	var scale: int = int(_scale())
 	var width: int = KitDef.WALL_CANVAS.x * scale
@@ -224,11 +226,7 @@ func _crop_wall(raw: Image, part: StringName) -> Image:
 			if box.end.y <= CREST_ROWS * scale
 			else null
 		)
-	if String(part).begins_with("wall_ramp_low_"):
-		var cut: int = rows - LOW_ROWS * scale
-		return (
-			raw.get_region(Rect2i(0, cut, width, LOW_ROWS * scale))
-			if box.position.y > cut
-			else null
-		)
+	if String(part).begins_with("wall_ramp_") or String(part).begins_with("wall_corner_"):
+		var cut: int = maxi(box.position.y / scale - 1, 0) * scale
+		return raw.get_region(Rect2i(0, cut, width, rows - cut))
 	return raw
