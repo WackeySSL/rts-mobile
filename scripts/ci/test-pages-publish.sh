@@ -129,6 +129,22 @@ if [ "$got" -eq 2 ]; then echo "ok   a bad LIVE_TIMEOUT_MAX is exit 2"; else
   failed=1
 fi
 
+# skip (CI1): a docs-only PR gets the sticky comment and nothing else: no gh-pages clone, no push, no
+# Pages build request.
+got=0
+: >"$root/comments"
+: >"$root/gh.log"
+PATH="$root/bin:$PATH" FAKE_ROOT="$root" PR=7 HEAD_SHA="$(printf 'b%.0s' {1..40})" \
+  GITHUB_REPOSITORY=owner/repo GH_TOKEN=x RUNNER_TEMP="$root" PAGES_URL=http://pages/pr-7/ \
+  bash "$repo/scripts/ci/pages-publish.sh" skip >/dev/null 2>&1 || got=$?
+if [ "$got" -eq 0 ] && grep -qF "documentation only" "$root/comments" && grep -qF "bbbbbbb" "$root/comments" &&
+  ! grep -qE "pages/builds|git/" "$root/gh.log" && [ ! -e "$root/gh-pages-site" ]; then
+  echo "ok   skip comments and touches nothing else"
+else
+  echo "FAIL skip: exit $got, comments: $(cat "$root/comments"), gh: $(cat "$root/gh.log")"
+  failed=1
+fi
+
 if [ "$failed" -ne 0 ]; then
   echo "test-pages-publish: FAILED"
   exit 1
