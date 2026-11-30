@@ -81,6 +81,7 @@ func test_from_scenario_copies_the_unit_weapon_and_terrain_tables_of_the_arena()
 		&"type_mine_aware": [0, 0, 0],
 		&"type_detect_milli": [0, 0, 0],
 		&"type_radar": [0, 0, 0],
+		&"type_door_depth": [0, 0, 0],
 		&"weapon_targets": [1, 1, 1],
 		&"weapon_blast_milli": [0, 0, 0],
 		&"weapon_range": [4500, 4000, 5000],
@@ -100,7 +101,7 @@ func test_from_scenario_copies_the_unit_weapon_and_terrain_tables_of_the_arena()
 
 func test_the_rules_come_from_the_scenario_else_the_defaults_and_size_the_fixed_arrays() -> void:
 	var fields: Array[String] = _rule_fields()
-	assert_int(fields.size()).is_equal(55)
+	assert_int(fields.size()).is_equal(57)
 	var defaults: RulesDef = RulesDef.new()
 	var rules: RulesDef = RulesDef.new()
 	for i: int in fields.size():
