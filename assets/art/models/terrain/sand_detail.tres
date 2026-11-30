@@ -10241,10 +10241,5620 @@ size = Vector3(0, 0, 0.105)
 radius = 0.5
 radius2 = 818181
 
+[sub_resource type="Resource" id="v1_1"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.5, -0.35, 0.0026)
+b = Vector3(0.5, -0.35, 0.0066)
+radius = 0.0397
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_2"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.5241, -0.2373, 0.0029)
+b = Vector3(0.5241, -0.2373, 0.0069)
+radius = 0.0205
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_3"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.4983, -0.2338, 0.003)
+b = Vector3(0.4983, -0.2338, 0.007)
+radius = 0.028
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_4"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4505, -0.411, 0.0035)
+b = Vector3(0.4505, -0.411, 0.0075)
+radius = 0.0316
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_5"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4505, -0.3712, 0.0036)
+b = Vector3(0.4505, -0.3712, 0.0076)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_6"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.4387, -0.2558, 0.0039)
+b = Vector3(0.4387, -0.2558, 0.0079)
+radius = 0.0232
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_7"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.4457, -0.3478, 0.0041)
+b = Vector3(0.4457, -0.3478, 0.0081)
+radius = 0.0282
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_8"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.401, -0.4605, 0.0044)
+b = Vector3(0.401, -0.4605, 0.0084)
+radius = 0.0316
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_9"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.401, -0.411, 0.0045)
+b = Vector3(0.401, -0.411, 0.0085)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_10"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.401, -0.3957, 0.0047)
+b = Vector3(0.401, -0.3957, 0.0087)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_11"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.4131, -0.3201, 0.0048)
+b = Vector3(0.4131, -0.3201, 0.0089)
+radius = 0.0178
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_12"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3515, -0.51, 0.005)
+b = Vector3(0.3515, -0.51, 0.009)
+radius = 0.0316
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_13"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3515, -0.4605, 0.0051)
+b = Vector3(0.3515, -0.4605, 0.0091)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_14"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3515, -0.411, 0.0053)
+b = Vector3(0.3515, -0.411, 0.0093)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_15"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3515, -0.3921, 0.0054)
+b = Vector3(0.3515, -0.3921, 0.0095)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_16"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.3744, -0.2896, 0.0056)
+b = Vector3(0.3744, -0.2896, 0.0096)
+radius = 0.0213
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_17"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.3579, -0.2889, 0.0057)
+b = Vector3(0.3579, -0.2889, 0.0097)
+radius = 0.0297
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_18"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.302, -0.51, 0.0059)
+b = Vector3(0.302, -0.51, 0.0099)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_19"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.302, -0.4605, 0.006)
+b = Vector3(0.302, -0.4605, 0.01)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_20"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.302, -0.411, 0.0062)
+b = Vector3(0.302, -0.411, 0.0102)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_21"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.302, -0.37, 0.0063)
+b = Vector3(0.302, -0.37, 0.0103)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_22"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.3195, -0.323, 0.0065)
+b = Vector3(0.3195, -0.323, 0.0105)
+radius = 0.0245
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_23"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.3315, -0.3088, 0.0066)
+b = Vector3(0.3315, -0.3088, 0.0106)
+radius = 0.0217
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_24"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.2525, -0.51, 0.0068)
+b = Vector3(0.2525, -0.51, 0.0108)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_25"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.2525, -0.4605, 0.0069)
+b = Vector3(0.2525, -0.4605, 0.0109)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_26"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.2525, -0.411, 0.0071)
+b = Vector3(0.2525, -0.411, 0.0111)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_27"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.2525, -0.3688, 0.0072)
+b = Vector3(0.2525, -0.3688, 0.0112)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_28"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2239, -0.2794, 0.0074)
+b = Vector3(0.2239, -0.2794, 0.0114)
+radius = 0.0222
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_29"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2631, -0.3118, 0.0075)
+b = Vector3(0.2631, -0.3118, 0.0115)
+radius = 0.0189
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_30"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.203, -0.51, 0.0077)
+b = Vector3(0.203, -0.51, 0.0117)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_31"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.203, -0.4605, 0.0078)
+b = Vector3(0.203, -0.4605, 0.0118)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_32"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.203, -0.411, 0.008)
+b = Vector3(0.203, -0.411, 0.012)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_33"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.203, -0.3892, 0.0082)
+b = Vector3(0.203, -0.3892, 0.0122)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_34"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2171, -0.3238, 0.0083)
+b = Vector3(0.2171, -0.3238, 0.0123)
+radius = 0.0192
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_35"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2233, -0.2908, 0.0085)
+b = Vector3(0.2233, -0.2908, 0.0125)
+radius = 0.0283
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_36"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.1535, -0.51, 0.0086)
+b = Vector3(0.1535, -0.51, 0.0126)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_37"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.1535, -0.4605, 0.0088)
+b = Vector3(0.1535, -0.4605, 0.0128)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_38"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.1535, -0.411, 0.0089)
+b = Vector3(0.1535, -0.411, 0.0129)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_39"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.1535, -0.3816, 0.0091)
+b = Vector3(0.1535, -0.3816, 0.0131)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_40"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.1457, -0.3667, 0.0092)
+b = Vector3(0.1457, -0.3667, 0.0132)
+radius = 0.028
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_41"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.1797, -0.3443, 0.0094)
+b = Vector3(0.1797, -0.3443, 0.0134)
+radius = 0.022
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_42"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.104, -0.51, 0.0095)
+b = Vector3(0.104, -0.51, 0.0135)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_43"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.104, -0.4605, 0.0097)
+b = Vector3(0.104, -0.4605, 0.0137)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_44"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.104, -0.411, 0.0098)
+b = Vector3(0.104, -0.411, 0.0138)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_45"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.104, -0.3615, 0.01)
+b = Vector3(0.104, -0.3615, 0.014)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_46"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.104, -0.3218, 0.0101)
+b = Vector3(0.104, -0.3218, 0.0141)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_47"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.0976, -0.2906, 0.0103)
+b = Vector3(0.0976, -0.2906, 0.0143)
+radius = 0.0186
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_48"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.0545, -0.51, 0.0104)
+b = Vector3(0.0545, -0.51, 0.0144)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_49"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.0545, -0.4605, 0.0106)
+b = Vector3(0.0545, -0.4605, 0.0146)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_50"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.0545, -0.411, 0.0107)
+b = Vector3(0.0545, -0.411, 0.0147)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_51"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.0545, -0.3615, 0.0109)
+b = Vector3(0.0545, -0.3615, 0.0149)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_52"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.0545, -0.312, 0.011)
+b = Vector3(0.0545, -0.312, 0.015)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_53"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.0545, -0.2578, 0.0112)
+b = Vector3(0.0545, -0.2578, 0.0152)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_54"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_light"
+a = Vector3(0.0454, -0.3937, 0.0113)
+b = Vector3(0.0454, -0.3937, 0.0153)
+radius = 0.0365
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_55"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.0281, -0.1614, 0.0115)
+b = Vector3(0.0281, -0.1614, 0.0155)
+radius = 0.0273
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_56"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.0247, -0.2075, 0.0116)
+b = Vector3(0.0247, -0.2075, 0.0156)
+radius = 0.027
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_57"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.005, -0.51, 0.0118)
+b = Vector3(0.005, -0.51, 0.0158)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_58"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.005, -0.4605, 0.0119)
+b = Vector3(0.005, -0.4605, 0.0159)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_59"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.005, -0.411, 0.0121)
+b = Vector3(0.005, -0.411, 0.0161)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_60"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.005, -0.3615, 0.0122)
+b = Vector3(0.005, -0.3615, 0.0162)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_61"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.005, -0.312, 0.0124)
+b = Vector3(0.005, -0.312, 0.0164)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_62"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.005, -0.2493, 0.0125)
+b = Vector3(0.005, -0.2493, 0.0165)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_63"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.0244, -0.1357, 0.0127)
+b = Vector3(-0.0244, -0.1357, 0.0167)
+radius = 0.0165
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_64"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.0344, -0.1548, 0.0128)
+b = Vector3(0.0344, -0.1548, 0.0168)
+radius = 0.0249
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_65"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.0445, -0.51, 0.013)
+b = Vector3(-0.0445, -0.51, 0.017)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_66"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.0445, -0.4605, 0.0131)
+b = Vector3(-0.0445, -0.4605, 0.0171)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_67"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.0445, -0.411, 0.0133)
+b = Vector3(-0.0445, -0.411, 0.0173)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_68"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.0445, -0.3615, 0.0134)
+b = Vector3(-0.0445, -0.3615, 0.0174)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_69"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.0445, -0.312, 0.0136)
+b = Vector3(-0.0445, -0.312, 0.0176)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_70"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.0445, -0.285, 0.0137)
+b = Vector3(-0.0445, -0.285, 0.0177)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_71"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_light"
+a = Vector3(-0.0452, -0.3064, 0.0139)
+b = Vector3(-0.0452, -0.3064, 0.0179)
+radius = 0.0321
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_72"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.0587, -0.2158, 0.014)
+b = Vector3(-0.0587, -0.2158, 0.018)
+radius = 0.0238
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_73"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.0724, -0.1838, 0.0142)
+b = Vector3(-0.0724, -0.1838, 0.0182)
+radius = 0.0282
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_74"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.094, -0.51, 0.0143)
+b = Vector3(-0.094, -0.51, 0.0183)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_75"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.094, -0.4605, 0.0145)
+b = Vector3(-0.094, -0.4605, 0.0185)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_76"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.094, -0.411, 0.0146)
+b = Vector3(-0.094, -0.411, 0.0186)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_77"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.094, -0.3615, 0.0148)
+b = Vector3(-0.094, -0.3615, 0.0188)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_78"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.094, -0.3012, 0.0149)
+b = Vector3(-0.094, -0.3012, 0.0189)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_79"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_light"
+a = Vector3(-0.1117, -0.3074, 0.0151)
+b = Vector3(-0.1117, -0.3074, 0.0191)
+radius = 0.0407
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_80"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.1236, -0.2086, 0.0152)
+b = Vector3(-0.1236, -0.2086, 0.0192)
+radius = 0.0248
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_81"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.0997, -0.2613, 0.0154)
+b = Vector3(-0.0997, -0.2613, 0.0194)
+radius = 0.028
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_82"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.1435, -0.51, 0.0155)
+b = Vector3(-0.1435, -0.51, 0.0195)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_83"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.1435, -0.4605, 0.0157)
+b = Vector3(-0.1435, -0.4605, 0.0197)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_84"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.1435, -0.411, 0.0158)
+b = Vector3(-0.1435, -0.411, 0.0198)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_85"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.1435, -0.3615, 0.016)
+b = Vector3(-0.1435, -0.3615, 0.02)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_86"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.1435, -0.312, 0.0161)
+b = Vector3(-0.1435, -0.312, 0.0201)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_87"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.1435, -0.2761, 0.0163)
+b = Vector3(-0.1435, -0.2761, 0.0203)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_88"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_dark"
+a = Vector3(-0.1454, -0.3575, 0.0164)
+b = Vector3(-0.1454, -0.3575, 0.0204)
+radius = 0.0415
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_89"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.157, -0.1673, 0.0166)
+b = Vector3(-0.157, -0.1673, 0.0206)
+radius = 0.0156
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_90"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.1637, -0.2514, 0.0167)
+b = Vector3(-0.1637, -0.2514, 0.0207)
+radius = 0.0262
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_91"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.193, -0.51, 0.0169)
+b = Vector3(-0.193, -0.51, 0.0209)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_92"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.193, -0.4605, 0.017)
+b = Vector3(-0.193, -0.4605, 0.021)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_93"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.193, -0.411, 0.0172)
+b = Vector3(-0.193, -0.411, 0.0212)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_94"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.193, -0.3615, 0.0173)
+b = Vector3(-0.193, -0.3615, 0.0213)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_95"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.193, -0.312, 0.0175)
+b = Vector3(-0.193, -0.312, 0.0215)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_96"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.193, -0.2578, 0.0176)
+b = Vector3(-0.193, -0.2578, 0.0216)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_97"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.179, -0.1534, 0.0178)
+b = Vector3(-0.179, -0.1534, 0.0218)
+radius = 0.0297
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_98"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.2006, -0.1316, 0.0179)
+b = Vector3(-0.2006, -0.1316, 0.0219)
+radius = 0.0267
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_99"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.2425, -0.51, 0.0181)
+b = Vector3(-0.2425, -0.51, 0.0221)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_100"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.2425, -0.4605, 0.0182)
+b = Vector3(-0.2425, -0.4605, 0.0222)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_101"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.2425, -0.411, 0.0184)
+b = Vector3(-0.2425, -0.411, 0.0224)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_102"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.2425, -0.3615, 0.0185)
+b = Vector3(-0.2425, -0.3615, 0.0225)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_103"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.2425, -0.312, 0.0187)
+b = Vector3(-0.2425, -0.312, 0.0227)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_104"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.2425, -0.2892, 0.0188)
+b = Vector3(-0.2425, -0.2892, 0.0228)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_105"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.2495, -0.1871, 0.019)
+b = Vector3(-0.2495, -0.1871, 0.023)
+radius = 0.0281
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_106"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.2354, -0.2748, 0.0191)
+b = Vector3(-0.2354, -0.2748, 0.0231)
+radius = 0.0242
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_107"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.292, -0.51, 0.0193)
+b = Vector3(-0.292, -0.51, 0.0233)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_108"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.292, -0.4605, 0.0194)
+b = Vector3(-0.292, -0.4605, 0.0234)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_109"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.292, -0.411, 0.0196)
+b = Vector3(-0.292, -0.411, 0.0236)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_110"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.292, -0.3615, 0.0197)
+b = Vector3(-0.292, -0.3615, 0.0237)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_111"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.292, -0.3449, 0.0199)
+b = Vector3(-0.292, -0.3449, 0.0239)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_112"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3184, -0.51, 0.02)
+b = Vector3(-0.3184, -0.51, 0.024)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_113"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3415, -0.4605, 0.0202)
+b = Vector3(-0.3415, -0.4605, 0.0242)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_114"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3415, -0.411, 0.0203)
+b = Vector3(-0.3415, -0.411, 0.0243)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_115"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3415, -0.3719, 0.0205)
+b = Vector3(-0.3415, -0.3719, 0.0245)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_116"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.364, -0.3355, 0.0206)
+b = Vector3(-0.364, -0.3355, 0.0246)
+radius = 0.0155
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_117"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3184, -0.51, 0.0208)
+b = Vector3(-0.3184, -0.51, 0.0248)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_118"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3679, -0.4605, 0.0209)
+b = Vector3(-0.3679, -0.4605, 0.0249)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_119"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.391, -0.411, 0.0211)
+b = Vector3(-0.391, -0.411, 0.0251)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_120"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.391, -0.3638, 0.0212)
+b = Vector3(-0.391, -0.3638, 0.0252)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_121"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.3621, -0.3021, 0.0214)
+b = Vector3(-0.3621, -0.3021, 0.0254)
+radius = 0.0176
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_122"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.394, -0.3185, 0.0215)
+b = Vector3(-0.394, -0.3185, 0.0255)
+radius = 0.0159
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_123"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3184, -0.51, 0.0217)
+b = Vector3(-0.3184, -0.51, 0.0257)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_124"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3679, -0.4605, 0.0218)
+b = Vector3(-0.3679, -0.4605, 0.0258)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_125"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4174, -0.411, 0.022)
+b = Vector3(-0.4174, -0.411, 0.026)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_126"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4405, -0.354, 0.0221)
+b = Vector3(-0.4405, -0.354, 0.0261)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_127"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_light"
+a = Vector3(-0.3564, -0.4987, 0.0223)
+b = Vector3(-0.3564, -0.4987, 0.0263)
+radius = 0.0361
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_128"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.4573, -0.3275, 0.0224)
+b = Vector3(-0.4573, -0.3275, 0.0264)
+radius = 0.0209
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_129"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.4564, -0.2265, 0.0226)
+b = Vector3(-0.4564, -0.2265, 0.0266)
+radius = 0.0204
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_130"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3184, -0.51, 0.0227)
+b = Vector3(-0.3184, -0.51, 0.0267)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_131"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3679, -0.4605, 0.0229)
+b = Vector3(-0.3679, -0.4605, 0.0269)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_132"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4174, -0.411, 0.023)
+b = Vector3(-0.4174, -0.411, 0.027)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_133"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4845, -0.3517, 0.0232)
+b = Vector3(-0.4845, -0.3517, 0.0272)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_134"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_dark"
+a = Vector3(-0.4687, -0.3774, 0.0233)
+b = Vector3(-0.4687, -0.3774, 0.0273)
+radius = 0.0425
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_135"]
+script = ExtResource("2_part")
+part = &"blend_side_ne_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.463, -0.3107, 0.0235)
+b = Vector3(-0.463, -0.3107, 0.0275)
+radius = 0.0157
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_136"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, 0.5, 0.0022)
+b = Vector3(0.51, 0.5, 0.0062)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_137"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, 0.5, 0.0023)
+b = Vector3(0.4605, 0.5, 0.0063)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_138"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.411, 0.5, 0.0024)
+b = Vector3(0.411, 0.5, 0.0065)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_139"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.35, 0.5, 0.0026)
+b = Vector3(0.35, 0.5, 0.0066)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_140"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.3265, 0.5205, 0.0027)
+b = Vector3(0.3265, 0.5205, 0.0067)
+radius = 0.0197
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_141"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, 0.4505, 0.0029)
+b = Vector3(0.51, 0.4505, 0.0069)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_142"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, 0.4505, 0.003)
+b = Vector3(0.4605, 0.4505, 0.007)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_143"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.411, 0.4505, 0.0032)
+b = Vector3(0.411, 0.4505, 0.0072)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_144"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3518, 0.4505, 0.0033)
+b = Vector3(0.3518, 0.4505, 0.0073)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_145"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2716, 0.4732, 0.0035)
+b = Vector3(0.2716, 0.4732, 0.0075)
+radius = 0.024
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_146"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2761, 0.4755, 0.0036)
+b = Vector3(0.2761, 0.4755, 0.0076)
+radius = 0.0158
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_147"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, 0.401, 0.0038)
+b = Vector3(0.51, 0.401, 0.0078)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_148"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, 0.401, 0.0039)
+b = Vector3(0.4605, 0.401, 0.0079)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_149"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.411, 0.401, 0.0041)
+b = Vector3(0.411, 0.401, 0.0081)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_150"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3556, 0.401, 0.0042)
+b = Vector3(0.3556, 0.401, 0.0083)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_151"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2312, 0.3957, 0.0044)
+b = Vector3(0.2312, 0.3957, 0.0084)
+radius = 0.0193
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_152"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, 0.3515, 0.0045)
+b = Vector3(0.51, 0.3515, 0.0085)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_153"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, 0.3515, 0.0047)
+b = Vector3(0.4605, 0.3515, 0.0087)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_154"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.411, 0.3515, 0.0048)
+b = Vector3(0.411, 0.3515, 0.0089)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_155"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3602, 0.3515, 0.005)
+b = Vector3(0.3602, 0.3515, 0.009)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_156"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.3105, 0.3456, 0.0051)
+b = Vector3(0.3105, 0.3456, 0.0091)
+radius = 0.0249
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_157"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, 0.302, 0.0053)
+b = Vector3(0.51, 0.302, 0.0093)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_158"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, 0.302, 0.0054)
+b = Vector3(0.4605, 0.302, 0.0095)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_159"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.411, 0.302, 0.0056)
+b = Vector3(0.411, 0.302, 0.0096)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_160"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3565, 0.302, 0.0057)
+b = Vector3(0.3565, 0.302, 0.0097)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_161"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_light"
+a = Vector3(0.4708, 0.2974, 0.0059)
+b = Vector3(0.4708, 0.2974, 0.0099)
+radius = 0.0436
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_162"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2716, 0.3087, 0.006)
+b = Vector3(0.2716, 0.3087, 0.01)
+radius = 0.0257
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_163"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2863, 0.2923, 0.0062)
+b = Vector3(0.2863, 0.2923, 0.0102)
+radius = 0.0277
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_164"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, 0.2525, 0.0063)
+b = Vector3(0.51, 0.2525, 0.0103)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_165"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, 0.2525, 0.0065)
+b = Vector3(0.4605, 0.2525, 0.0105)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_166"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.411, 0.2525, 0.0066)
+b = Vector3(0.411, 0.2525, 0.0106)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_167"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3615, 0.2525, 0.0068)
+b = Vector3(0.3615, 0.2525, 0.0108)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_168"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3369, 0.2525, 0.0069)
+b = Vector3(0.3369, 0.2525, 0.0109)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_169"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2168, 0.2384, 0.0071)
+b = Vector3(0.2168, 0.2384, 0.0111)
+radius = 0.015
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_170"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, 0.203, 0.0072)
+b = Vector3(0.51, 0.203, 0.0112)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_171"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, 0.203, 0.0074)
+b = Vector3(0.4605, 0.203, 0.0114)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_172"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.411, 0.203, 0.0075)
+b = Vector3(0.411, 0.203, 0.0115)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_173"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3615, 0.203, 0.0077)
+b = Vector3(0.3615, 0.203, 0.0117)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_174"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3047, 0.203, 0.0078)
+b = Vector3(0.3047, 0.203, 0.0118)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_175"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_light"
+a = Vector3(0.3533, 0.2073, 0.008)
+b = Vector3(0.3533, 0.2073, 0.012)
+radius = 0.0306
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_176"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.1988, 0.2297, 0.0082)
+b = Vector3(0.1988, 0.2297, 0.0122)
+radius = 0.0294
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_177"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, 0.1535, 0.0083)
+b = Vector3(0.51, 0.1535, 0.0123)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_178"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, 0.1535, 0.0085)
+b = Vector3(0.4605, 0.1535, 0.0125)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_179"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.411, 0.1535, 0.0086)
+b = Vector3(0.411, 0.1535, 0.0126)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_180"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3615, 0.1535, 0.0088)
+b = Vector3(0.3615, 0.1535, 0.0128)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_181"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.312, 0.1535, 0.0089)
+b = Vector3(0.312, 0.1535, 0.0129)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_182"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.2763, 0.1535, 0.0091)
+b = Vector3(0.2763, 0.1535, 0.0131)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_183"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.163, 0.1542, 0.0092)
+b = Vector3(0.163, 0.1542, 0.0132)
+radius = 0.022
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_184"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.1463, 0.1665, 0.0094)
+b = Vector3(0.1463, 0.1665, 0.0134)
+radius = 0.0188
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_185"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, 0.104, 0.0095)
+b = Vector3(0.51, 0.104, 0.0135)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_186"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, 0.104, 0.0097)
+b = Vector3(0.4605, 0.104, 0.0137)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_187"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.411, 0.104, 0.0098)
+b = Vector3(0.411, 0.104, 0.0138)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_188"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3615, 0.104, 0.01)
+b = Vector3(0.3615, 0.104, 0.014)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_189"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.312, 0.104, 0.0101)
+b = Vector3(0.312, 0.104, 0.0141)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_190"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.2719, 0.104, 0.0103)
+b = Vector3(0.2719, 0.104, 0.0143)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_191"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.1836, 0.0766, 0.0104)
+b = Vector3(0.1836, 0.0766, 0.0144)
+radius = 0.0232
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_192"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.1635, 0.1231, 0.0106)
+b = Vector3(0.1635, 0.1231, 0.0146)
+radius = 0.0232
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_193"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, 0.0545, 0.0107)
+b = Vector3(0.51, 0.0545, 0.0147)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_194"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, 0.0545, 0.0109)
+b = Vector3(0.4605, 0.0545, 0.0149)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_195"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.411, 0.0545, 0.011)
+b = Vector3(0.411, 0.0545, 0.015)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_196"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3615, 0.0545, 0.0112)
+b = Vector3(0.3615, 0.0545, 0.0152)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_197"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3018, 0.0545, 0.0113)
+b = Vector3(0.3018, 0.0545, 0.0153)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_198"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.272, 0.0517, 0.0115)
+b = Vector3(0.272, 0.0517, 0.0155)
+radius = 0.0153
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_199"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, 0.005, 0.0116)
+b = Vector3(0.51, 0.005, 0.0156)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_200"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, 0.005, 0.0118)
+b = Vector3(0.4605, 0.005, 0.0158)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_201"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.411, 0.005, 0.0119)
+b = Vector3(0.411, 0.005, 0.0159)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_202"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3574, 0.005, 0.0121)
+b = Vector3(0.3574, 0.005, 0.0161)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_203"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, -0.0445, 0.0122)
+b = Vector3(0.51, -0.0445, 0.0162)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_204"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, -0.0445, 0.0124)
+b = Vector3(0.4605, -0.0445, 0.0164)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_205"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4141, -0.0445, 0.0125)
+b = Vector3(0.4141, -0.0445, 0.0165)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_206"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_light"
+a = Vector3(0.4411, -0.0481, 0.0127)
+b = Vector3(0.4411, -0.0481, 0.0167)
+radius = 0.0429
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_207"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2872, -0.0716, 0.0128)
+b = Vector3(0.2872, -0.0716, 0.0168)
+radius = 0.0228
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_208"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, -0.094, 0.013)
+b = Vector3(0.51, -0.094, 0.017)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_209"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, -0.094, 0.0131)
+b = Vector3(0.4605, -0.094, 0.0171)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_210"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4454, -0.094, 0.0133)
+b = Vector3(0.4454, -0.094, 0.0173)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_211"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.3894, -0.0699, 0.0134)
+b = Vector3(0.3894, -0.0699, 0.0174)
+radius = 0.0184
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_212"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.4148, -0.1197, 0.0136)
+b = Vector3(0.4148, -0.1197, 0.0176)
+radius = 0.0168
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_213"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, -0.1435, 0.0137)
+b = Vector3(0.51, -0.1435, 0.0177)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_214"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, -0.1435, 0.0139)
+b = Vector3(0.4605, -0.1435, 0.0179)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_215"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4384, -0.1435, 0.014)
+b = Vector3(0.4384, -0.1435, 0.018)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_216"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_dark"
+a = Vector3(0.4693, -0.1381, 0.0142)
+b = Vector3(0.4693, -0.1381, 0.0182)
+radius = 0.0345
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_217"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.4195, -0.1258, 0.0143)
+b = Vector3(0.4195, -0.1258, 0.0183)
+radius = 0.0269
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_218"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.3085, -0.1458, 0.0145)
+b = Vector3(0.3085, -0.1458, 0.0185)
+radius = 0.0299
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_219"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, -0.193, 0.0146)
+b = Vector3(0.51, -0.193, 0.0186)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_220"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, -0.193, 0.0148)
+b = Vector3(0.4605, -0.193, 0.0188)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_221"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4012, -0.193, 0.0149)
+b = Vector3(0.4012, -0.193, 0.0189)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_222"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_dark"
+a = Vector3(0.4351, -0.1965, 0.0151)
+b = Vector3(0.4351, -0.1965, 0.0191)
+radius = 0.0353
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_223"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2947, -0.2163, 0.0152)
+b = Vector3(0.2947, -0.2163, 0.0192)
+radius = 0.0266
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_224"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.345, -0.1804, 0.0154)
+b = Vector3(0.345, -0.1804, 0.0194)
+radius = 0.0273
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_225"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, -0.2425, 0.0155)
+b = Vector3(0.51, -0.2425, 0.0195)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_226"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, -0.2425, 0.0157)
+b = Vector3(0.4605, -0.2425, 0.0197)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_227"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.411, -0.2425, 0.0158)
+b = Vector3(0.411, -0.2425, 0.0198)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_228"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3561, -0.2425, 0.016)
+b = Vector3(0.3561, -0.2425, 0.02)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_229"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2399, -0.2226, 0.0161)
+b = Vector3(0.2399, -0.2226, 0.0201)
+radius = 0.0188
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_230"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, -0.292, 0.0163)
+b = Vector3(0.51, -0.292, 0.0203)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_231"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, -0.292, 0.0164)
+b = Vector3(0.4605, -0.292, 0.0204)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_232"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.411, -0.292, 0.0166)
+b = Vector3(0.411, -0.292, 0.0206)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_233"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3615, -0.292, 0.0167)
+b = Vector3(0.3615, -0.292, 0.0207)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_234"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3255, -0.292, 0.0169)
+b = Vector3(0.3255, -0.292, 0.0209)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_235"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2458, -0.2668, 0.017)
+b = Vector3(0.2458, -0.2668, 0.021)
+radius = 0.0291
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_236"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2306, -0.3026, 0.0172)
+b = Vector3(0.2306, -0.3026, 0.0212)
+radius = 0.0252
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_237"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, -0.3415, 0.0173)
+b = Vector3(0.51, -0.3415, 0.0213)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_238"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, -0.3415, 0.0175)
+b = Vector3(0.4605, -0.3415, 0.0215)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_239"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.411, -0.3415, 0.0176)
+b = Vector3(0.411, -0.3415, 0.0216)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_240"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3615, -0.3415, 0.0178)
+b = Vector3(0.3615, -0.3415, 0.0218)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_241"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3186, -0.3415, 0.0179)
+b = Vector3(0.3186, -0.3415, 0.0219)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_242"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2284, -0.3208, 0.0181)
+b = Vector3(0.2284, -0.3208, 0.0221)
+radius = 0.0283
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_243"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, -0.391, 0.0182)
+b = Vector3(0.51, -0.391, 0.0222)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_244"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, -0.391, 0.0184)
+b = Vector3(0.4605, -0.391, 0.0224)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_245"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.411, -0.391, 0.0185)
+b = Vector3(0.411, -0.391, 0.0225)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_246"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3615, -0.391, 0.0187)
+b = Vector3(0.3615, -0.391, 0.0227)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_247"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3288, -0.391, 0.0188)
+b = Vector3(0.3288, -0.391, 0.0228)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_248"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.3062, -0.4106, 0.019)
+b = Vector3(0.3062, -0.4106, 0.023)
+radius = 0.0208
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_249"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, -0.4405, 0.0191)
+b = Vector3(0.51, -0.4405, 0.0231)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_250"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, -0.4405, 0.0193)
+b = Vector3(0.4605, -0.4405, 0.0233)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_251"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.411, -0.4405, 0.0194)
+b = Vector3(0.411, -0.4405, 0.0234)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_252"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3615, -0.4405, 0.0196)
+b = Vector3(0.3615, -0.4405, 0.0236)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_253"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3421, -0.4405, 0.0197)
+b = Vector3(0.3421, -0.4405, 0.0237)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_254"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.3134, -0.4638, 0.0199)
+b = Vector3(0.3134, -0.4638, 0.0239)
+radius = 0.0265
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_255"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.51, -0.49, 0.02)
+b = Vector3(0.51, -0.49, 0.024)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_256"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4605, -0.49, 0.0202)
+b = Vector3(0.4605, -0.49, 0.0242)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_257"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.411, -0.49, 0.0203)
+b = Vector3(0.411, -0.49, 0.0243)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_258"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3494, -0.49, 0.0205)
+b = Vector3(0.3494, -0.49, 0.0245)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_259"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_light"
+a = Vector3(0.3688, -0.4744, 0.0206)
+b = Vector3(0.3688, -0.4744, 0.0246)
+radius = 0.0475
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_260"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2677, -0.4693, 0.0208)
+b = Vector3(0.2677, -0.4693, 0.0248)
+radius = 0.0262
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_261"]
+script = ExtResource("2_part")
+part = &"blend_side_se_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2218, -0.5156, 0.0209)
+b = Vector3(0.2218, -0.5156, 0.0249)
+radius = 0.0296
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_262"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.5, 0.51, 0.0022)
+b = Vector3(0.5, 0.51, 0.0062)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_263"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.5, 0.4605, 0.0023)
+b = Vector3(0.5, 0.4605, 0.0063)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_264"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.5, 0.411, 0.0024)
+b = Vector3(0.5, 0.411, 0.0065)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_265"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.5, 0.35, 0.0026)
+b = Vector3(0.5, 0.35, 0.0066)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_266"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.5099, 0.2772, 0.0027)
+b = Vector3(0.5099, 0.2772, 0.0067)
+radius = 0.0274
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_267"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.514, 0.3353, 0.0029)
+b = Vector3(0.514, 0.3353, 0.0069)
+radius = 0.015
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_268"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4505, 0.51, 0.003)
+b = Vector3(0.4505, 0.51, 0.007)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_269"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4505, 0.4605, 0.0032)
+b = Vector3(0.4505, 0.4605, 0.0072)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_270"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4505, 0.411, 0.0033)
+b = Vector3(0.4505, 0.411, 0.0073)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_271"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4505, 0.3615, 0.0035)
+b = Vector3(0.4505, 0.3615, 0.0075)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_272"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.4505, 0.3452, 0.0036)
+b = Vector3(0.4505, 0.3452, 0.0076)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_273"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_dark"
+a = Vector3(0.4339, 0.4382, 0.0038)
+b = Vector3(0.4339, 0.4382, 0.0078)
+radius = 0.0301
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_274"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.4266, 0.3275, 0.0039)
+b = Vector3(0.4266, 0.3275, 0.0079)
+radius = 0.0212
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_275"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.401, 0.51, 0.0041)
+b = Vector3(0.401, 0.51, 0.0081)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_276"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.401, 0.4605, 0.0042)
+b = Vector3(0.401, 0.4605, 0.0083)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_277"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.401, 0.411, 0.0044)
+b = Vector3(0.401, 0.411, 0.0084)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_278"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.401, 0.3615, 0.0045)
+b = Vector3(0.401, 0.3615, 0.0085)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_279"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.401, 0.324, 0.0047)
+b = Vector3(0.401, 0.324, 0.0087)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_280"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.3825, 0.2099, 0.0048)
+b = Vector3(0.3825, 0.2099, 0.0089)
+radius = 0.0174
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_281"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.4184, 0.2204, 0.005)
+b = Vector3(0.4184, 0.2204, 0.009)
+radius = 0.0159
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_282"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3515, 0.51, 0.0051)
+b = Vector3(0.3515, 0.51, 0.0091)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_283"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3515, 0.4605, 0.0053)
+b = Vector3(0.3515, 0.4605, 0.0093)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_284"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3515, 0.411, 0.0054)
+b = Vector3(0.3515, 0.411, 0.0095)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_285"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3515, 0.3615, 0.0056)
+b = Vector3(0.3515, 0.3615, 0.0096)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_286"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3515, 0.312, 0.0057)
+b = Vector3(0.3515, 0.312, 0.0097)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_287"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.3515, 0.2957, 0.0059)
+b = Vector3(0.3515, 0.2957, 0.0099)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_288"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_dark"
+a = Vector3(0.3539, 0.4128, 0.006)
+b = Vector3(0.3539, 0.4128, 0.01)
+radius = 0.0394
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_289"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.3788, 0.2513, 0.0062)
+b = Vector3(0.3788, 0.2513, 0.0102)
+radius = 0.0285
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_290"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.3742, 0.2732, 0.0063)
+b = Vector3(0.3742, 0.2732, 0.0103)
+radius = 0.0278
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_291"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.302, 0.51, 0.0065)
+b = Vector3(0.302, 0.51, 0.0105)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_292"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.302, 0.4605, 0.0066)
+b = Vector3(0.302, 0.4605, 0.0106)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_293"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.302, 0.411, 0.0068)
+b = Vector3(0.302, 0.411, 0.0108)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_294"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.302, 0.3615, 0.0069)
+b = Vector3(0.302, 0.3615, 0.0109)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_295"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.302, 0.308, 0.0071)
+b = Vector3(0.302, 0.308, 0.0111)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_296"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2768, 0.2976, 0.0072)
+b = Vector3(0.2768, 0.2976, 0.0112)
+radius = 0.0296
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_297"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.2525, 0.51, 0.0074)
+b = Vector3(0.2525, 0.51, 0.0114)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_298"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.2525, 0.4605, 0.0075)
+b = Vector3(0.2525, 0.4605, 0.0115)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_299"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.2525, 0.411, 0.0077)
+b = Vector3(0.2525, 0.411, 0.0117)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_300"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.2525, 0.369, 0.0078)
+b = Vector3(0.2525, 0.369, 0.0118)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_301"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2335, 0.3162, 0.008)
+b = Vector3(0.2335, 0.3162, 0.012)
+radius = 0.0228
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_302"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.203, 0.51, 0.0082)
+b = Vector3(0.203, 0.51, 0.0122)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_303"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.203, 0.4605, 0.0083)
+b = Vector3(0.203, 0.4605, 0.0123)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_304"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.203, 0.4187, 0.0085)
+b = Vector3(0.203, 0.4187, 0.0125)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_305"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_light"
+a = Vector3(0.2164, 0.4277, 0.0086)
+b = Vector3(0.2164, 0.4277, 0.0126)
+radius = 0.0284
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_306"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.2128, 0.3143, 0.0088)
+b = Vector3(0.2128, 0.3143, 0.0128)
+radius = 0.0283
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_307"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.1535, 0.51, 0.0089)
+b = Vector3(0.1535, 0.51, 0.0129)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_308"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.1535, 0.4605, 0.0091)
+b = Vector3(0.1535, 0.4605, 0.0131)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_309"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.1535, 0.4101, 0.0092)
+b = Vector3(0.1535, 0.4101, 0.0132)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_310"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_dark"
+a = Vector3(0.1547, 0.424, 0.0094)
+b = Vector3(0.1547, 0.424, 0.0134)
+radius = 0.0468
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_311"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.141, 0.2881, 0.0095)
+b = Vector3(0.141, 0.2881, 0.0135)
+radius = 0.0196
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_312"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.104, 0.51, 0.0097)
+b = Vector3(0.104, 0.51, 0.0137)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_313"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.104, 0.4605, 0.0098)
+b = Vector3(0.104, 0.4605, 0.0138)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_314"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.104, 0.411, 0.01)
+b = Vector3(0.104, 0.411, 0.014)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_315"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.104, 0.3789, 0.0101)
+b = Vector3(0.104, 0.3789, 0.0141)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_316"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_dark"
+a = Vector3(0.093, 0.4479, 0.0103)
+b = Vector3(0.093, 0.4479, 0.0143)
+radius = 0.0365
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_317"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.0889, 0.2917, 0.0104)
+b = Vector3(0.0889, 0.2917, 0.0144)
+radius = 0.0207
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_318"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.0545, 0.51, 0.0106)
+b = Vector3(0.0545, 0.51, 0.0146)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_319"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.0545, 0.4605, 0.0107)
+b = Vector3(0.0545, 0.4605, 0.0147)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_320"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.0545, 0.411, 0.0109)
+b = Vector3(0.0545, 0.411, 0.0149)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_321"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.0545, 0.3885, 0.011)
+b = Vector3(0.0545, 0.3885, 0.015)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_322"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_dark"
+a = Vector3(0.035, 0.4658, 0.0112)
+b = Vector3(0.035, 0.4658, 0.0152)
+radius = 0.0367
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_323"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.0299, 0.2757, 0.0113)
+b = Vector3(0.0299, 0.2757, 0.0153)
+radius = 0.0272
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_324"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.0715, 0.288, 0.0115)
+b = Vector3(0.0715, 0.288, 0.0155)
+radius = 0.0174
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_325"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.005, 0.51, 0.0116)
+b = Vector3(0.005, 0.51, 0.0156)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_326"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.005, 0.4605, 0.0118)
+b = Vector3(0.005, 0.4605, 0.0158)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_327"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(0.005, 0.4283, 0.0119)
+b = Vector3(0.005, 0.4283, 0.0159)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_328"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(0.0163, 0.3135, 0.0121)
+b = Vector3(0.0163, 0.3135, 0.0161)
+radius = 0.0213
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_329"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.0445, 0.51, 0.0122)
+b = Vector3(-0.0445, 0.51, 0.0162)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_330"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.0445, 0.4605, 0.0124)
+b = Vector3(-0.0445, 0.4605, 0.0164)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_331"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.0445, 0.4239, 0.0125)
+b = Vector3(-0.0445, 0.4239, 0.0165)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_332"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.0668, 0.3674, 0.0127)
+b = Vector3(-0.0668, 0.3674, 0.0167)
+radius = 0.0281
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_333"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.094, 0.51, 0.0128)
+b = Vector3(-0.094, 0.51, 0.0168)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_334"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.094, 0.4605, 0.013)
+b = Vector3(-0.094, 0.4605, 0.017)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_335"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.094, 0.411, 0.0131)
+b = Vector3(-0.094, 0.411, 0.0171)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_336"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.094, 0.3491, 0.0133)
+b = Vector3(-0.094, 0.3491, 0.0173)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_337"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.0698, 0.3329, 0.0134)
+b = Vector3(-0.0698, 0.3329, 0.0174)
+radius = 0.0151
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_338"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.1052, 0.2285, 0.0136)
+b = Vector3(-0.1052, 0.2285, 0.0176)
+radius = 0.027
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_339"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.1435, 0.51, 0.0137)
+b = Vector3(-0.1435, 0.51, 0.0177)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_340"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.1435, 0.4605, 0.0139)
+b = Vector3(-0.1435, 0.4605, 0.0179)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_341"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.1435, 0.411, 0.014)
+b = Vector3(-0.1435, 0.411, 0.018)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_342"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.1435, 0.3615, 0.0142)
+b = Vector3(-0.1435, 0.3615, 0.0182)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_343"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.1435, 0.312, 0.0143)
+b = Vector3(-0.1435, 0.312, 0.0183)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_344"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.1435, 0.2714, 0.0145)
+b = Vector3(-0.1435, 0.2714, 0.0185)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_345"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_dark"
+a = Vector3(-0.1455, 0.3173, 0.0146)
+b = Vector3(-0.1455, 0.3173, 0.0186)
+radius = 0.041
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_346"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.1142, 0.1406, 0.0148)
+b = Vector3(-0.1142, 0.1406, 0.0188)
+radius = 0.0233
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_347"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.193, 0.51, 0.0149)
+b = Vector3(-0.193, 0.51, 0.0189)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_348"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.193, 0.4605, 0.0151)
+b = Vector3(-0.193, 0.4605, 0.0191)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_349"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.193, 0.411, 0.0152)
+b = Vector3(-0.193, 0.411, 0.0192)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_350"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.193, 0.3615, 0.0154)
+b = Vector3(-0.193, 0.3615, 0.0194)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_351"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.193, 0.312, 0.0155)
+b = Vector3(-0.193, 0.312, 0.0195)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_352"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.193, 0.2628, 0.0157)
+b = Vector3(-0.193, 0.2628, 0.0197)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_353"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.1749, 0.2389, 0.0158)
+b = Vector3(-0.1749, 0.2389, 0.0198)
+radius = 0.0243
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_354"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.1705, 0.2216, 0.016)
+b = Vector3(-0.1705, 0.2216, 0.02)
+radius = 0.0183
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_355"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.2425, 0.51, 0.0161)
+b = Vector3(-0.2425, 0.51, 0.0201)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_356"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.2425, 0.4605, 0.0163)
+b = Vector3(-0.2425, 0.4605, 0.0203)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_357"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.2425, 0.411, 0.0164)
+b = Vector3(-0.2425, 0.411, 0.0204)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_358"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.2425, 0.3615, 0.0166)
+b = Vector3(-0.2425, 0.3615, 0.0206)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_359"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.2425, 0.3072, 0.0167)
+b = Vector3(-0.2425, 0.3072, 0.0207)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_360"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.2611, 0.2276, 0.0169)
+b = Vector3(-0.2611, 0.2276, 0.0209)
+radius = 0.0271
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_361"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.292, 0.51, 0.017)
+b = Vector3(-0.292, 0.51, 0.021)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_362"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.292, 0.4605, 0.0172)
+b = Vector3(-0.292, 0.4605, 0.0212)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_363"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.292, 0.411, 0.0173)
+b = Vector3(-0.292, 0.411, 0.0213)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_364"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.292, 0.3615, 0.0175)
+b = Vector3(-0.292, 0.3615, 0.0215)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_365"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.292, 0.3365, 0.0176)
+b = Vector3(-0.292, 0.3365, 0.0216)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_366"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.3123, 0.2788, 0.0178)
+b = Vector3(-0.3123, 0.2788, 0.0218)
+radius = 0.0153
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_367"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3415, 0.51, 0.0179)
+b = Vector3(-0.3415, 0.51, 0.0219)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_368"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3415, 0.4605, 0.0181)
+b = Vector3(-0.3415, 0.4605, 0.0221)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_369"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3415, 0.411, 0.0182)
+b = Vector3(-0.3415, 0.411, 0.0222)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_370"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3415, 0.3615, 0.0184)
+b = Vector3(-0.3415, 0.3615, 0.0224)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_371"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3415, 0.3303, 0.0185)
+b = Vector3(-0.3415, 0.3303, 0.0225)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_372"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_dark"
+a = Vector3(-0.3301, 0.4771, 0.0187)
+b = Vector3(-0.3301, 0.4771, 0.0227)
+radius = 0.0475
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_373"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.3427, 0.2126, 0.0188)
+b = Vector3(-0.3427, 0.2126, 0.0228)
+radius = 0.0261
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_374"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.3229, 0.319, 0.019)
+b = Vector3(-0.3229, 0.319, 0.023)
+radius = 0.0187
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_375"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.391, 0.51, 0.0191)
+b = Vector3(-0.391, 0.51, 0.0231)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_376"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.391, 0.4605, 0.0193)
+b = Vector3(-0.391, 0.4605, 0.0233)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_377"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.391, 0.411, 0.0194)
+b = Vector3(-0.391, 0.411, 0.0234)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_378"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.391, 0.3615, 0.0196)
+b = Vector3(-0.391, 0.3615, 0.0236)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_379"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.391, 0.3272, 0.0197)
+b = Vector3(-0.391, 0.3272, 0.0237)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_380"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.3841, 0.2943, 0.0199)
+b = Vector3(-0.3841, 0.2943, 0.0239)
+radius = 0.0235
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_381"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4405, 0.51, 0.02)
+b = Vector3(-0.4405, 0.51, 0.024)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_382"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4405, 0.4605, 0.0202)
+b = Vector3(-0.4405, 0.4605, 0.0242)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_383"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4405, 0.411, 0.0203)
+b = Vector3(-0.4405, 0.411, 0.0243)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_384"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4405, 0.3615, 0.0205)
+b = Vector3(-0.4405, 0.3615, 0.0245)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_385"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4405, 0.3456, 0.0206)
+b = Vector3(-0.4405, 0.3456, 0.0246)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_386"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.458, 0.2742, 0.0208)
+b = Vector3(-0.458, 0.2742, 0.0248)
+radius = 0.0291
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_387"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.49, 0.51, 0.0209)
+b = Vector3(-0.49, 0.51, 0.0249)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_388"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.49, 0.4605, 0.0211)
+b = Vector3(-0.49, 0.4605, 0.0251)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_389"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.49, 0.411, 0.0212)
+b = Vector3(-0.49, 0.411, 0.0252)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_390"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.49, 0.3527, 0.0214)
+b = Vector3(-0.49, 0.3527, 0.0254)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_391"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.4832, 0.2477, 0.0215)
+b = Vector3(-0.4832, 0.2477, 0.0255)
+radius = 0.0208
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_392"]
+script = ExtResource("2_part")
+part = &"blend_side_sw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.5178, 0.2729, 0.0217)
+b = Vector3(-0.5178, 0.2729, 0.0257)
+radius = 0.0181
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_393"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.35, 0.5, 0.0026)
+b = Vector3(-0.35, 0.5, 0.0066)
+radius = 0.0397
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_394"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_light"
+a = Vector3(-0.3536, 0.4948, 0.0027)
+b = Vector3(-0.3536, 0.4948, 0.0067)
+radius = 0.0408
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_395"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.2154, 0.5283, 0.0029)
+b = Vector3(-0.2154, 0.5283, 0.0069)
+radius = 0.0221
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_396"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.2876, 0.497, 0.003)
+b = Vector3(-0.2876, 0.497, 0.007)
+radius = 0.0272
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_397"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.411, 0.4505, 0.0035)
+b = Vector3(-0.411, 0.4505, 0.0075)
+radius = 0.0316
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_398"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3615, 0.4505, 0.0036)
+b = Vector3(-0.3615, 0.4505, 0.0076)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_399"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3392, 0.4505, 0.0038)
+b = Vector3(-0.3392, 0.4505, 0.0078)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_400"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.278, 0.4684, 0.0039)
+b = Vector3(-0.278, 0.4684, 0.0079)
+radius = 0.0193
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_401"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, 0.401, 0.0042)
+b = Vector3(-0.4605, 0.401, 0.0083)
+radius = 0.0316
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_402"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.411, 0.401, 0.0044)
+b = Vector3(-0.411, 0.401, 0.0084)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_403"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3615, 0.401, 0.0045)
+b = Vector3(-0.3615, 0.401, 0.0085)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_404"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3123, 0.401, 0.0047)
+b = Vector3(-0.3123, 0.401, 0.0087)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_405"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, 0.3515, 0.0048)
+b = Vector3(-0.51, 0.3515, 0.0089)
+radius = 0.0316
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_406"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, 0.3515, 0.005)
+b = Vector3(-0.4605, 0.3515, 0.009)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_407"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.411, 0.3515, 0.0051)
+b = Vector3(-0.411, 0.3515, 0.0091)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_408"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3615, 0.3515, 0.0053)
+b = Vector3(-0.3615, 0.3515, 0.0093)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_409"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.298, 0.3515, 0.0054)
+b = Vector3(-0.298, 0.3515, 0.0095)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_410"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_light"
+a = Vector3(-0.4291, 0.3657, 0.0056)
+b = Vector3(-0.4291, 0.3657, 0.0096)
+radius = 0.0378
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_411"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.1699, 0.3815, 0.0057)
+b = Vector3(-0.1699, 0.3815, 0.0097)
+radius = 0.0268
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_412"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.2443, 0.38, 0.0059)
+b = Vector3(-0.2443, 0.38, 0.0099)
+radius = 0.0252
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_413"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, 0.302, 0.006)
+b = Vector3(-0.51, 0.302, 0.01)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_414"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, 0.302, 0.0062)
+b = Vector3(-0.4605, 0.302, 0.0102)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_415"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.411, 0.302, 0.0063)
+b = Vector3(-0.411, 0.302, 0.0103)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_416"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3615, 0.302, 0.0065)
+b = Vector3(-0.3615, 0.302, 0.0105)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_417"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3158, 0.302, 0.0066)
+b = Vector3(-0.3158, 0.302, 0.0106)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_418"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, 0.2525, 0.0068)
+b = Vector3(-0.51, 0.2525, 0.0108)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_419"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, 0.2525, 0.0069)
+b = Vector3(-0.4605, 0.2525, 0.0109)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_420"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.411, 0.2525, 0.0071)
+b = Vector3(-0.411, 0.2525, 0.0111)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_421"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3614, 0.2525, 0.0072)
+b = Vector3(-0.3614, 0.2525, 0.0112)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_422"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.2949, 0.2524, 0.0074)
+b = Vector3(-0.2949, 0.2524, 0.0114)
+radius = 0.0205
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_423"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.3418, 0.2804, 0.0075)
+b = Vector3(-0.3418, 0.2804, 0.0115)
+radius = 0.017
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_424"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, 0.203, 0.0077)
+b = Vector3(-0.51, 0.203, 0.0117)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_425"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, 0.203, 0.0078)
+b = Vector3(-0.4605, 0.203, 0.0118)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_426"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4092, 0.203, 0.008)
+b = Vector3(-0.4092, 0.203, 0.012)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_427"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_light"
+a = Vector3(-0.4842, 0.2087, 0.0082)
+b = Vector3(-0.4842, 0.2087, 0.0122)
+radius = 0.0377
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_428"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.3803, 0.1911, 0.0083)
+b = Vector3(-0.3803, 0.1911, 0.0123)
+radius = 0.0177
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_429"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, 0.1535, 0.0085)
+b = Vector3(-0.51, 0.1535, 0.0125)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_430"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, 0.1535, 0.0086)
+b = Vector3(-0.4605, 0.1535, 0.0126)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_431"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4303, 0.1535, 0.0088)
+b = Vector3(-0.4303, 0.1535, 0.0128)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_432"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.3576, 0.152, 0.0089)
+b = Vector3(-0.3576, 0.152, 0.0129)
+radius = 0.016
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_433"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.4089, 0.1834, 0.0091)
+b = Vector3(-0.4089, 0.1834, 0.0131)
+radius = 0.029
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_434"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, 0.104, 0.0092)
+b = Vector3(-0.51, 0.104, 0.0132)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_435"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, 0.104, 0.0094)
+b = Vector3(-0.4605, 0.104, 0.0134)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_436"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4123, 0.104, 0.0095)
+b = Vector3(-0.4123, 0.104, 0.0135)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_437"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, 0.0545, 0.0097)
+b = Vector3(-0.51, 0.0545, 0.0137)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_438"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, 0.0545, 0.0098)
+b = Vector3(-0.4605, 0.0545, 0.0138)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_439"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.411, 0.0545, 0.01)
+b = Vector3(-0.411, 0.0545, 0.014)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_440"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3667, 0.0545, 0.0101)
+b = Vector3(-0.3667, 0.0545, 0.0141)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_441"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.2507, 0.0393, 0.0103)
+b = Vector3(-0.2507, 0.0393, 0.0143)
+radius = 0.0288
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_442"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.2878, 0.0649, 0.0104)
+b = Vector3(-0.2878, 0.0649, 0.0144)
+radius = 0.0194
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_443"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, 0.005, 0.0106)
+b = Vector3(-0.51, 0.005, 0.0146)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_444"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, 0.005, 0.0107)
+b = Vector3(-0.4605, 0.005, 0.0147)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_445"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.411, 0.005, 0.0109)
+b = Vector3(-0.411, 0.005, 0.0149)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_446"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3615, 0.005, 0.011)
+b = Vector3(-0.3615, 0.005, 0.015)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_447"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.32, 0.005, 0.0112)
+b = Vector3(-0.32, 0.005, 0.0152)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_448"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.1937, -0.0067, 0.0113)
+b = Vector3(-0.1937, -0.0067, 0.0153)
+radius = 0.0221
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_449"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, -0.0445, 0.0115)
+b = Vector3(-0.51, -0.0445, 0.0155)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_450"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, -0.0445, 0.0116)
+b = Vector3(-0.4605, -0.0445, 0.0156)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_451"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.411, -0.0445, 0.0118)
+b = Vector3(-0.411, -0.0445, 0.0158)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_452"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3615, -0.0445, 0.0119)
+b = Vector3(-0.3615, -0.0445, 0.0159)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_453"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.312, -0.0445, 0.0121)
+b = Vector3(-0.312, -0.0445, 0.0161)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_454"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.296, -0.0445, 0.0122)
+b = Vector3(-0.296, -0.0445, 0.0162)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_455"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.2012, -0.0692, 0.0124)
+b = Vector3(-0.2012, -0.0692, 0.0164)
+radius = 0.026
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_456"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.1817, -0.0629, 0.0125)
+b = Vector3(-0.1817, -0.0629, 0.0165)
+radius = 0.0257
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_457"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, -0.094, 0.0127)
+b = Vector3(-0.51, -0.094, 0.0167)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_458"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, -0.094, 0.0128)
+b = Vector3(-0.4605, -0.094, 0.0168)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_459"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.411, -0.094, 0.013)
+b = Vector3(-0.411, -0.094, 0.017)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_460"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3615, -0.094, 0.0131)
+b = Vector3(-0.3615, -0.094, 0.0171)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_461"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3016, -0.094, 0.0133)
+b = Vector3(-0.3016, -0.094, 0.0173)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_462"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_light"
+a = Vector3(-0.3788, -0.0828, 0.0134)
+b = Vector3(-0.3788, -0.0828, 0.0174)
+radius = 0.0299
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_463"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.291, -0.0882, 0.0136)
+b = Vector3(-0.291, -0.0882, 0.0176)
+radius = 0.0211
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_464"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.2179, -0.0976, 0.0137)
+b = Vector3(-0.2179, -0.0976, 0.0177)
+radius = 0.023
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_465"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, -0.1435, 0.0139)
+b = Vector3(-0.51, -0.1435, 0.0179)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_466"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, -0.1435, 0.014)
+b = Vector3(-0.4605, -0.1435, 0.018)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_467"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.411, -0.1435, 0.0142)
+b = Vector3(-0.411, -0.1435, 0.0182)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_468"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3615, -0.1435, 0.0143)
+b = Vector3(-0.3615, -0.1435, 0.0183)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_469"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3258, -0.1435, 0.0145)
+b = Vector3(-0.3258, -0.1435, 0.0185)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_470"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_light"
+a = Vector3(-0.333, -0.1465, 0.0146)
+b = Vector3(-0.333, -0.1465, 0.0186)
+radius = 0.0471
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_471"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, -0.193, 0.0148)
+b = Vector3(-0.51, -0.193, 0.0188)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_472"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, -0.193, 0.0149)
+b = Vector3(-0.4605, -0.193, 0.0189)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_473"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.411, -0.193, 0.0151)
+b = Vector3(-0.411, -0.193, 0.0191)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_474"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3499, -0.193, 0.0152)
+b = Vector3(-0.3499, -0.193, 0.0192)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_475"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.2664, -0.1673, 0.0154)
+b = Vector3(-0.2664, -0.1673, 0.0194)
+radius = 0.0231
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_476"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, -0.2425, 0.0155)
+b = Vector3(-0.51, -0.2425, 0.0195)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_477"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, -0.2425, 0.0157)
+b = Vector3(-0.4605, -0.2425, 0.0197)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_478"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.411, -0.2425, 0.0158)
+b = Vector3(-0.411, -0.2425, 0.0198)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_479"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3614, -0.2425, 0.016)
+b = Vector3(-0.3614, -0.2425, 0.02)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_480"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_dark"
+a = Vector3(-0.3849, -0.2306, 0.0161)
+b = Vector3(-0.3849, -0.2306, 0.0201)
+radius = 0.048
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_481"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.3085, -0.223, 0.0163)
+b = Vector3(-0.3085, -0.223, 0.0203)
+radius = 0.0167
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_482"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.3217, -0.2641, 0.0164)
+b = Vector3(-0.3217, -0.2641, 0.0204)
+radius = 0.0232
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_483"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, -0.292, 0.0166)
+b = Vector3(-0.51, -0.292, 0.0206)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_484"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, -0.292, 0.0167)
+b = Vector3(-0.4605, -0.292, 0.0207)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_485"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.411, -0.292, 0.0169)
+b = Vector3(-0.411, -0.292, 0.0209)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_486"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3605, -0.292, 0.017)
+b = Vector3(-0.3605, -0.292, 0.021)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_487"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.3245, -0.3185, 0.0172)
+b = Vector3(-0.3245, -0.3185, 0.0212)
+radius = 0.0238
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_488"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, -0.3184, 0.0173)
+b = Vector3(-0.51, -0.3184, 0.0213)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_489"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, -0.3415, 0.0175)
+b = Vector3(-0.4605, -0.3415, 0.0215)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_490"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.411, -0.3415, 0.0176)
+b = Vector3(-0.411, -0.3415, 0.0216)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_491"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3553, -0.3415, 0.0178)
+b = Vector3(-0.3553, -0.3415, 0.0218)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_492"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.2821, -0.3295, 0.0179)
+b = Vector3(-0.2821, -0.3295, 0.0219)
+radius = 0.024
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_493"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.3118, -0.3564, 0.0181)
+b = Vector3(-0.3118, -0.3564, 0.0221)
+radius = 0.0218
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_494"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, -0.3184, 0.0182)
+b = Vector3(-0.51, -0.3184, 0.0222)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_495"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, -0.3679, 0.0184)
+b = Vector3(-0.4605, -0.3679, 0.0224)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_496"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.411, -0.391, 0.0185)
+b = Vector3(-0.411, -0.391, 0.0225)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_497"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3528, -0.391, 0.0187)
+b = Vector3(-0.3528, -0.391, 0.0227)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_498"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_dark"
+a = Vector3(-0.43, -0.3938, 0.0188)
+b = Vector3(-0.43, -0.3938, 0.0228)
+radius = 0.0431
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_499"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.2526, -0.3632, 0.019)
+b = Vector3(-0.2526, -0.3632, 0.023)
+radius = 0.0265
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_500"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, -0.3184, 0.0191)
+b = Vector3(-0.51, -0.3184, 0.0231)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_501"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, -0.3679, 0.0193)
+b = Vector3(-0.4605, -0.3679, 0.0233)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_502"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.411, -0.4174, 0.0194)
+b = Vector3(-0.411, -0.4174, 0.0234)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_503"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3529, -0.4405, 0.0196)
+b = Vector3(-0.3529, -0.4405, 0.0236)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_504"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.3303, -0.4552, 0.0197)
+b = Vector3(-0.3303, -0.4552, 0.0237)
+radius = 0.0198
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_505"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.51, -0.3184, 0.0199)
+b = Vector3(-0.51, -0.3184, 0.0239)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_506"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.4605, -0.3679, 0.02)
+b = Vector3(-0.4605, -0.3679, 0.024)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_507"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.411, -0.4174, 0.0202)
+b = Vector3(-0.411, -0.4174, 0.0242)
+radius = 0.055
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_508"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"ground"
+a = Vector3(-0.3509, -0.4853, 0.0203)
+b = Vector3(-0.3509, -0.4853, 0.0243)
+radius = 0.0495
+bevel = 0.0016
+segs = 9
+
+[sub_resource type="Resource" id="v1_509"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.2947, -0.4963, 0.0205)
+b = Vector3(-0.2947, -0.4963, 0.0245)
+radius = 0.0225
+bevel = 0.0016
+segs = 7
+
+[sub_resource type="Resource" id="v1_510"]
+script = ExtResource("2_part")
+part = &"blend_side_nw_1"
+shape = &"cylinder"
+material = &"s_mid"
+a = Vector3(-0.2413, -0.4762, 0.0206)
+b = Vector3(-0.2413, -0.4762, 0.0246)
+radius = 0.0248
+bevel = 0.0016
+segs = 7
+
 [resource]
 script = ExtResource("3_model")
 art_id = &"sand"
 faction = &"terrain"
 variation_seed = 656
 materials = Array[ExtResource("1_mat")]([SubResource("m_ground"), SubResource("m_s_dark"), SubResource("m_s_light"), SubResource("m_s_mid"), SubResource("m_k_crest_dark")])
-parts = Array[ExtResource("2_part")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p15"), SubResource("p16"), SubResource("p17"), SubResource("p18"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23"), SubResource("p24"), SubResource("p25"), SubResource("p26"), SubResource("p27"), SubResource("p28"), SubResource("p29"), SubResource("p30"), SubResource("p31"), SubResource("p32"), SubResource("p33"), SubResource("p34"), SubResource("p35"), SubResource("p36"), SubResource("p37"), SubResource("p38"), SubResource("p39"), SubResource("p40"), SubResource("p41"), SubResource("p42"), SubResource("p43"), SubResource("p44"), SubResource("p45"), SubResource("p46"), SubResource("p47"), SubResource("p48"), SubResource("p49"), SubResource("p50"), SubResource("p51"), SubResource("p52"), SubResource("p53"), SubResource("p54"), SubResource("p55"), SubResource("p56"), SubResource("p57"), SubResource("p58"), SubResource("p59"), SubResource("p60"), SubResource("p61"), SubResource("p62"), SubResource("p63"), SubResource("p64"), SubResource("p65"), SubResource("p66"), SubResource("p67"), SubResource("p68"), SubResource("p69"), SubResource("p70"), SubResource("p71"), SubResource("p72"), SubResource("p73"), SubResource("p74"), SubResource("p75"), SubResource("p76"), SubResource("p77"), SubResource("p78"), SubResource("p79"), SubResource("p80"), SubResource("p81"), SubResource("p82"), SubResource("p83"), SubResource("p84"), SubResource("p85"), SubResource("p86"), SubResource("p87"), SubResource("p88"), SubResource("p89"), SubResource("p90"), SubResource("p91"), SubResource("p92"), SubResource("p93"), SubResource("p94"), SubResource("p95"), SubResource("p96"), SubResource("p97"), SubResource("p98"), SubResource("p99"), SubResource("p100"), SubResource("p101"), SubResource("p102"), SubResource("p103"), SubResource("p104"), SubResource("p105"), SubResource("p106"), SubResource("p107"), SubResource("p108"), SubResource("p109"), SubResource("p110"), SubResource("p111"), SubResource("p112"), SubResource("p113"), SubResource("p114"), SubResource("p115"), SubResource("p116"), SubResource("p117"), SubResource("p118"), SubResource("p119"), SubResource("p120"), SubResource("p121"), SubResource("p122"), SubResource("p123"), SubResource("p124"), SubResource("p125"), SubResource("p126"), SubResource("p127"), SubResource("p128"), SubResource("p129"), SubResource("p130"), SubResource("p131"), SubResource("p132"), SubResource("p133"), SubResource("p134"), SubResource("p135"), SubResource("p136"), SubResource("p137"), SubResource("p138"), SubResource("p139"), SubResource("p140"), SubResource("p141"), SubResource("p142"), SubResource("p143"), SubResource("p144"), SubResource("p145"), SubResource("p146"), SubResource("p147"), SubResource("p148"), SubResource("p149"), SubResource("p150"), SubResource("p151"), SubResource("p152"), SubResource("p153"), SubResource("p154"), SubResource("p155"), SubResource("p156"), SubResource("p157"), SubResource("p158"), SubResource("p159"), SubResource("p160"), SubResource("p161"), SubResource("p162"), SubResource("p163"), SubResource("p164"), SubResource("p165"), SubResource("p166"), SubResource("p167"), SubResource("p168"), SubResource("p169"), SubResource("p170"), SubResource("p171"), SubResource("p172"), SubResource("p173"), SubResource("p174"), SubResource("p175"), SubResource("p176"), SubResource("p177"), SubResource("p178"), SubResource("p179"), SubResource("p180"), SubResource("p181"), SubResource("p182"), SubResource("p183"), SubResource("p184"), SubResource("p185"), SubResource("p186"), SubResource("p187"), SubResource("p188"), SubResource("p189"), SubResource("p190"), SubResource("p191"), SubResource("p192"), SubResource("p193"), SubResource("p194"), SubResource("p195"), SubResource("p196"), SubResource("p197"), SubResource("p198"), SubResource("p199"), SubResource("p200"), SubResource("p201"), SubResource("p202"), SubResource("p203"), SubResource("p204"), SubResource("p205"), SubResource("p206"), SubResource("p207"), SubResource("p208"), SubResource("p209"), SubResource("p210"), SubResource("p211"), SubResource("p212"), SubResource("p213"), SubResource("p214"), SubResource("p215"), SubResource("p216"), SubResource("p217"), SubResource("p218"), SubResource("p219"), SubResource("p220"), SubResource("p221"), SubResource("p222"), SubResource("p223"), SubResource("p224"), SubResource("p225"), SubResource("p226"), SubResource("p227"), SubResource("p228"), SubResource("p229"), SubResource("p230"), SubResource("p231"), SubResource("p232"), SubResource("p233"), SubResource("p234"), SubResource("p235"), SubResource("p236"), SubResource("p237"), SubResource("p238"), SubResource("p239"), SubResource("p240"), SubResource("p241"), SubResource("p242"), SubResource("p243"), SubResource("p244"), SubResource("p245"), SubResource("p246"), SubResource("p247"), SubResource("p248"), SubResource("p249"), SubResource("p250"), SubResource("p251"), SubResource("p252"), SubResource("p253"), SubResource("p254"), SubResource("p255"), SubResource("p256"), SubResource("p257"), SubResource("p258"), SubResource("p259"), SubResource("p260"), SubResource("p261"), SubResource("p262"), SubResource("p263"), SubResource("p264"), SubResource("p265"), SubResource("p266"), SubResource("p267"), SubResource("p268"), SubResource("p269"), SubResource("p270"), SubResource("p271"), SubResource("p272"), SubResource("p273"), SubResource("p274"), SubResource("p275"), SubResource("p276"), SubResource("p277"), SubResource("p278"), SubResource("p279"), SubResource("p280"), SubResource("p281"), SubResource("p282"), SubResource("p283"), SubResource("p284"), SubResource("p285"), SubResource("p286"), SubResource("p287"), SubResource("p288"), SubResource("p289"), SubResource("p290"), SubResource("p291"), SubResource("p292"), SubResource("p293"), SubResource("p294"), SubResource("p295"), SubResource("p296"), SubResource("p297"), SubResource("p298"), SubResource("p299"), SubResource("p300"), SubResource("p301"), SubResource("p302"), SubResource("p303"), SubResource("p304"), SubResource("p305"), SubResource("p306"), SubResource("p307"), SubResource("p308"), SubResource("p309"), SubResource("p310"), SubResource("p311"), SubResource("p312"), SubResource("p313"), SubResource("p314"), SubResource("p315"), SubResource("p316"), SubResource("p317"), SubResource("p318"), SubResource("p319"), SubResource("p320"), SubResource("p321"), SubResource("p322"), SubResource("p323"), SubResource("p324"), SubResource("p325"), SubResource("p326"), SubResource("p327"), SubResource("p328"), SubResource("p329"), SubResource("p330"), SubResource("p331"), SubResource("p332"), SubResource("p333"), SubResource("p334"), SubResource("p335"), SubResource("p336"), SubResource("p337"), SubResource("p338"), SubResource("p339"), SubResource("p340"), SubResource("p341"), SubResource("p342"), SubResource("p343"), SubResource("p344"), SubResource("p345"), SubResource("p346"), SubResource("p347"), SubResource("p348"), SubResource("p349"), SubResource("p350"), SubResource("p351"), SubResource("p352"), SubResource("p353"), SubResource("p354"), SubResource("p355"), SubResource("p356"), SubResource("p357"), SubResource("p358"), SubResource("p359"), SubResource("p360"), SubResource("p361"), SubResource("p362"), SubResource("p363"), SubResource("p364"), SubResource("p365"), SubResource("p366"), SubResource("p367"), SubResource("p368"), SubResource("p369"), SubResource("p370"), SubResource("p371"), SubResource("p372"), SubResource("p373"), SubResource("p374"), SubResource("p375"), SubResource("p376"), SubResource("p377"), SubResource("p378"), SubResource("p379"), SubResource("p380"), SubResource("p381"), SubResource("p382"), SubResource("p383"), SubResource("p384"), SubResource("p385"), SubResource("p386"), SubResource("p387"), SubResource("p388"), SubResource("p389"), SubResource("p390"), SubResource("p391"), SubResource("p392"), SubResource("p393"), SubResource("p394"), SubResource("p395"), SubResource("p396"), SubResource("p397"), SubResource("p398"), SubResource("p399"), SubResource("p400"), SubResource("p401"), SubResource("p402"), SubResource("p403"), SubResource("p404"), SubResource("p405"), SubResource("p406"), SubResource("p407"), SubResource("p408"), SubResource("p409"), SubResource("p410"), SubResource("p411"), SubResource("p412"), SubResource("p413"), SubResource("p414"), SubResource("p415"), SubResource("p416"), SubResource("p417"), SubResource("p418"), SubResource("p419"), SubResource("p420"), SubResource("p421"), SubResource("p422"), SubResource("p423"), SubResource("p424"), SubResource("p425"), SubResource("p426"), SubResource("p427"), SubResource("p428"), SubResource("p429"), SubResource("p430"), SubResource("p431"), SubResource("p432"), SubResource("p433"), SubResource("p434"), SubResource("p435"), SubResource("p436"), SubResource("p437"), SubResource("p438"), SubResource("p439"), SubResource("p440"), SubResource("p441"), SubResource("p442"), SubResource("p443"), SubResource("p444"), SubResource("p445"), SubResource("p446"), SubResource("p447"), SubResource("p448"), SubResource("p449"), SubResource("p450"), SubResource("p451"), SubResource("p452"), SubResource("p453"), SubResource("p454"), SubResource("p455"), SubResource("p456"), SubResource("p457"), SubResource("p458"), SubResource("p459"), SubResource("p460"), SubResource("p461"), SubResource("p462"), SubResource("p463"), SubResource("p464"), SubResource("p465"), SubResource("p466"), SubResource("p467"), SubResource("p468"), SubResource("p469"), SubResource("p470"), SubResource("p471"), SubResource("p472"), SubResource("p473"), SubResource("p474"), SubResource("p475"), SubResource("p476"), SubResource("p477"), SubResource("p478"), SubResource("p479"), SubResource("p480"), SubResource("p481"), SubResource("p482"), SubResource("p483"), SubResource("p484"), SubResource("p485"), SubResource("p486"), SubResource("p487"), SubResource("p488"), SubResource("p489"), SubResource("p490"), SubResource("p491"), SubResource("p492"), SubResource("p493"), SubResource("p494"), SubResource("p495"), SubResource("p496"), SubResource("p497"), SubResource("p498"), SubResource("p499"), SubResource("p500"), SubResource("p501"), SubResource("p502"), SubResource("p503"), SubResource("p504"), SubResource("p505"), SubResource("p506"), SubResource("p507"), SubResource("p508"), SubResource("p509"), SubResource("p510"), SubResource("p511"), SubResource("p512"), SubResource("p513"), SubResource("p514"), SubResource("p515"), SubResource("p516"), SubResource("p517"), SubResource("p518"), SubResource("p519"), SubResource("p520"), SubResource("p521"), SubResource("p522"), SubResource("p523"), SubResource("p524"), SubResource("p525"), SubResource("p526"), SubResource("p527"), SubResource("p528"), SubResource("p529"), SubResource("p530"), SubResource("p531"), SubResource("p532"), SubResource("p533"), SubResource("p534"), SubResource("p535"), SubResource("p536"), SubResource("p537"), SubResource("p538"), SubResource("p539"), SubResource("p540"), SubResource("p541"), SubResource("p542"), SubResource("p543"), SubResource("p544"), SubResource("p545"), SubResource("p546"), SubResource("p547"), SubResource("p548"), SubResource("p549"), SubResource("p550"), SubResource("p551"), SubResource("p552"), SubResource("p553"), SubResource("p554"), SubResource("p555"), SubResource("p556"), SubResource("p557"), SubResource("p558"), SubResource("p559"), SubResource("p560"), SubResource("p561"), SubResource("p562"), SubResource("p563"), SubResource("p564"), SubResource("p565"), SubResource("p566"), SubResource("p567"), SubResource("p568"), SubResource("p569"), SubResource("p570"), SubResource("p571"), SubResource("p572"), SubResource("p573"), SubResource("p574"), SubResource("p575"), SubResource("p576"), SubResource("p577"), SubResource("p578"), SubResource("p579"), SubResource("p580"), SubResource("p581"), SubResource("p582"), SubResource("p583"), SubResource("p584"), SubResource("p585"), SubResource("p586"), SubResource("p587"), SubResource("p588"), SubResource("p589"), SubResource("p590"), SubResource("p591"), SubResource("p592"), SubResource("p593"), SubResource("p594"), SubResource("p595"), SubResource("p596"), SubResource("p597"), SubResource("p598"), SubResource("p599"), SubResource("p600"), SubResource("p601"), SubResource("p602"), SubResource("p603"), SubResource("p604"), SubResource("p605"), SubResource("p606"), SubResource("p607"), SubResource("p608"), SubResource("p609"), SubResource("p610"), SubResource("p611"), SubResource("p612"), SubResource("p613"), SubResource("p614"), SubResource("p615"), SubResource("p616"), SubResource("p617"), SubResource("p618"), SubResource("p619"), SubResource("p620"), SubResource("p621"), SubResource("p622"), SubResource("p623"), SubResource("p624"), SubResource("p625"), SubResource("p626"), SubResource("p627"), SubResource("p628"), SubResource("p629"), SubResource("p630"), SubResource("p631"), SubResource("p632"), SubResource("p633"), SubResource("p634"), SubResource("p635"), SubResource("p636"), SubResource("p637"), SubResource("p638"), SubResource("p639"), SubResource("p640"), SubResource("p641"), SubResource("p642"), SubResource("p643"), SubResource("p644"), SubResource("p645"), SubResource("p646"), SubResource("p647"), SubResource("p648"), SubResource("p649"), SubResource("p650"), SubResource("p651"), SubResource("p652"), SubResource("p653"), SubResource("p654"), SubResource("p655"), SubResource("p656"), SubResource("p657"), SubResource("p658"), SubResource("p659"), SubResource("p660"), SubResource("p661"), SubResource("p662"), SubResource("p663"), SubResource("p664"), SubResource("p665"), SubResource("p666"), SubResource("p667"), SubResource("p668"), SubResource("p669"), SubResource("p670"), SubResource("p671"), SubResource("p672"), SubResource("p673"), SubResource("p674"), SubResource("p675"), SubResource("p676"), SubResource("p677"), SubResource("p678"), SubResource("p679"), SubResource("p680"), SubResource("p681"), SubResource("p682"), SubResource("p683"), SubResource("p684"), SubResource("p685"), SubResource("p686"), SubResource("p687"), SubResource("p688"), SubResource("p689"), SubResource("p690"), SubResource("p691"), SubResource("p692"), SubResource("p693"), SubResource("p694"), SubResource("p695"), SubResource("p696"), SubResource("p697"), SubResource("p698"), SubResource("p699"), SubResource("p700"), SubResource("p701"), SubResource("p702"), SubResource("p703"), SubResource("p704"), SubResource("p705"), SubResource("p706"), SubResource("p707"), SubResource("p708"), SubResource("p709"), SubResource("p710"), SubResource("p711"), SubResource("p712"), SubResource("p713"), SubResource("p714"), SubResource("p715"), SubResource("p716"), SubResource("p717"), SubResource("p718"), SubResource("p719"), SubResource("p720"), SubResource("p721"), SubResource("p722"), SubResource("p723"), SubResource("p724"), SubResource("p725"), SubResource("p726"), SubResource("p727"), SubResource("p728"), SubResource("p729"), SubResource("p730"), SubResource("p731"), SubResource("p732"), SubResource("p733"), SubResource("p734"), SubResource("p735"), SubResource("p736"), SubResource("p737"), SubResource("p738"), SubResource("p739"), SubResource("p740"), SubResource("p741"), SubResource("p742"), SubResource("p743"), SubResource("p744"), SubResource("p745"), SubResource("p746"), SubResource("p747"), SubResource("p748"), SubResource("p749"), SubResource("p750"), SubResource("p751"), SubResource("p752"), SubResource("p753"), SubResource("p754"), SubResource("p755"), SubResource("p756"), SubResource("p757"), SubResource("p758"), SubResource("p759"), SubResource("p760"), SubResource("p761"), SubResource("p762"), SubResource("p763"), SubResource("p764"), SubResource("p765"), SubResource("p766"), SubResource("p767"), SubResource("p768"), SubResource("p769"), SubResource("p770"), SubResource("p771"), SubResource("p772"), SubResource("p773"), SubResource("p774"), SubResource("p775"), SubResource("p776"), SubResource("p777"), SubResource("p778"), SubResource("p779"), SubResource("p780"), SubResource("p781"), SubResource("p782"), SubResource("p783"), SubResource("p784"), SubResource("p785"), SubResource("p786"), SubResource("p787"), SubResource("p788"), SubResource("p789"), SubResource("p790"), SubResource("p791"), SubResource("p792"), SubResource("p793"), SubResource("p794"), SubResource("p795"), SubResource("p796"), SubResource("p797"), SubResource("p798"), SubResource("p799"), SubResource("p800"), SubResource("p801"), SubResource("p802"), SubResource("p803"), SubResource("p804"), SubResource("p805"), SubResource("p806"), SubResource("p807"), SubResource("p808"), SubResource("p809"), SubResource("p810"), SubResource("p811"), SubResource("p812"), SubResource("p813"), SubResource("p814"), SubResource("p815"), SubResource("p816"), SubResource("p817"), SubResource("p818"), SubResource("p819"), SubResource("p820"), SubResource("p821"), SubResource("p822"), SubResource("p823"), SubResource("p824"), SubResource("p825"), SubResource("p826"), SubResource("p827"), SubResource("p828"), SubResource("p829"), SubResource("p830"), SubResource("p831"), SubResource("p832"), SubResource("p833"), SubResource("p834"), SubResource("p835"), SubResource("p836"), SubResource("p837"), SubResource("p838"), SubResource("p839"), SubResource("p840"), SubResource("p841"), SubResource("p842"), SubResource("p843"), SubResource("p844"), SubResource("p845"), SubResource("p846"), SubResource("p847"), SubResource("p848"), SubResource("p849"), SubResource("p850"), SubResource("p851"), SubResource("p852"), SubResource("p853"), SubResource("p854"), SubResource("p855"), SubResource("p856"), SubResource("p857"), SubResource("p858"), SubResource("p859"), SubResource("p860"), SubResource("p861"), SubResource("p862"), SubResource("p863"), SubResource("p864"), SubResource("p865"), SubResource("p866"), SubResource("p867"), SubResource("p868"), SubResource("p869"), SubResource("p870"), SubResource("p871"), SubResource("p872"), SubResource("p873"), SubResource("p874"), SubResource("p875"), SubResource("p876"), SubResource("p877"), SubResource("p878"), SubResource("p879"), SubResource("p880"), SubResource("p881"), SubResource("p882"), SubResource("p883"), SubResource("p884"), SubResource("p885"), SubResource("p886"), SubResource("p887"), SubResource("p888"), SubResource("p889"), SubResource("p890"), SubResource("p891"), SubResource("p892"), SubResource("p893"), SubResource("p894"), SubResource("p895"), SubResource("p896"), SubResource("p897"), SubResource("p898"), SubResource("p899"), SubResource("p900"), SubResource("p901"), SubResource("p902"), SubResource("p903"), SubResource("p904"), SubResource("p905"), SubResource("p906"), SubResource("p907"), SubResource("p908"), SubResource("p909"), SubResource("p910"), SubResource("p911"), SubResource("p912"), SubResource("p913"), SubResource("p914"), SubResource("p915"), SubResource("k0"), SubResource("k1"), SubResource("k2"), SubResource("k3"), SubResource("k4"), SubResource("k5"), SubResource("k6"), SubResource("k7"), SubResource("k8"), SubResource("k9"), SubResource("k10"), SubResource("k11"), SubResource("k12"), SubResource("k13"), SubResource("k14"), SubResource("k15"), SubResource("k16"), SubResource("k17"), SubResource("k18"), SubResource("k19")])
+parts = Array[ExtResource("2_part")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p15"), SubResource("p16"), SubResource("p17"), SubResource("p18"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23"), SubResource("p24"), SubResource("p25"), SubResource("p26"), SubResource("p27"), SubResource("p28"), SubResource("p29"), SubResource("p30"), SubResource("p31"), SubResource("p32"), SubResource("p33"), SubResource("p34"), SubResource("p35"), SubResource("p36"), SubResource("p37"), SubResource("p38"), SubResource("p39"), SubResource("p40"), SubResource("p41"), SubResource("p42"), SubResource("p43"), SubResource("p44"), SubResource("p45"), SubResource("p46"), SubResource("p47"), SubResource("p48"), SubResource("p49"), SubResource("p50"), SubResource("p51"), SubResource("p52"), SubResource("p53"), SubResource("p54"), SubResource("p55"), SubResource("p56"), SubResource("p57"), SubResource("p58"), SubResource("p59"), SubResource("p60"), SubResource("p61"), SubResource("p62"), SubResource("p63"), SubResource("p64"), SubResource("p65"), SubResource("p66"), SubResource("p67"), SubResource("p68"), SubResource("p69"), SubResource("p70"), SubResource("p71"), SubResource("p72"), SubResource("p73"), SubResource("p74"), SubResource("p75"), SubResource("p76"), SubResource("p77"), SubResource("p78"), SubResource("p79"), SubResource("p80"), SubResource("p81"), SubResource("p82"), SubResource("p83"), SubResource("p84"), SubResource("p85"), SubResource("p86"), SubResource("p87"), SubResource("p88"), SubResource("p89"), SubResource("p90"), SubResource("p91"), SubResource("p92"), SubResource("p93"), SubResource("p94"), SubResource("p95"), SubResource("p96"), SubResource("p97"), SubResource("p98"), SubResource("p99"), SubResource("p100"), SubResource("p101"), SubResource("p102"), SubResource("p103"), SubResource("p104"), SubResource("p105"), SubResource("p106"), SubResource("p107"), SubResource("p108"), SubResource("p109"), SubResource("p110"), SubResource("p111"), SubResource("p112"), SubResource("p113"), SubResource("p114"), SubResource("p115"), SubResource("p116"), SubResource("p117"), SubResource("p118"), SubResource("p119"), SubResource("p120"), SubResource("p121"), SubResource("p122"), SubResource("p123"), SubResource("p124"), SubResource("p125"), SubResource("p126"), SubResource("p127"), SubResource("p128"), SubResource("p129"), SubResource("p130"), SubResource("p131"), SubResource("p132"), SubResource("p133"), SubResource("p134"), SubResource("p135"), SubResource("p136"), SubResource("p137"), SubResource("p138"), SubResource("p139"), SubResource("p140"), SubResource("p141"), SubResource("p142"), SubResource("p143"), SubResource("p144"), SubResource("p145"), SubResource("p146"), SubResource("p147"), SubResource("p148"), SubResource("p149"), SubResource("p150"), SubResource("p151"), SubResource("p152"), SubResource("p153"), SubResource("p154"), SubResource("p155"), SubResource("p156"), SubResource("p157"), SubResource("p158"), SubResource("p159"), SubResource("p160"), SubResource("p161"), SubResource("p162"), SubResource("p163"), SubResource("p164"), SubResource("p165"), SubResource("p166"), SubResource("p167"), SubResource("p168"), SubResource("p169"), SubResource("p170"), SubResource("p171"), SubResource("p172"), SubResource("p173"), SubResource("p174"), SubResource("p175"), SubResource("p176"), SubResource("p177"), SubResource("p178"), SubResource("p179"), SubResource("p180"), SubResource("p181"), SubResource("p182"), SubResource("p183"), SubResource("p184"), SubResource("p185"), SubResource("p186"), SubResource("p187"), SubResource("p188"), SubResource("p189"), SubResource("p190"), SubResource("p191"), SubResource("p192"), SubResource("p193"), SubResource("p194"), SubResource("p195"), SubResource("p196"), SubResource("p197"), SubResource("p198"), SubResource("p199"), SubResource("p200"), SubResource("p201"), SubResource("p202"), SubResource("p203"), SubResource("p204"), SubResource("p205"), SubResource("p206"), SubResource("p207"), SubResource("p208"), SubResource("p209"), SubResource("p210"), SubResource("p211"), SubResource("p212"), SubResource("p213"), SubResource("p214"), SubResource("p215"), SubResource("p216"), SubResource("p217"), SubResource("p218"), SubResource("p219"), SubResource("p220"), SubResource("p221"), SubResource("p222"), SubResource("p223"), SubResource("p224"), SubResource("p225"), SubResource("p226"), SubResource("p227"), SubResource("p228"), SubResource("p229"), SubResource("p230"), SubResource("p231"), SubResource("p232"), SubResource("p233"), SubResource("p234"), SubResource("p235"), SubResource("p236"), SubResource("p237"), SubResource("p238"), SubResource("p239"), SubResource("p240"), SubResource("p241"), SubResource("p242"), SubResource("p243"), SubResource("p244"), SubResource("p245"), SubResource("p246"), SubResource("p247"), SubResource("p248"), SubResource("p249"), SubResource("p250"), SubResource("p251"), SubResource("p252"), SubResource("p253"), SubResource("p254"), SubResource("p255"), SubResource("p256"), SubResource("p257"), SubResource("p258"), SubResource("p259"), SubResource("p260"), SubResource("p261"), SubResource("p262"), SubResource("p263"), SubResource("p264"), SubResource("p265"), SubResource("p266"), SubResource("p267"), SubResource("p268"), SubResource("p269"), SubResource("p270"), SubResource("p271"), SubResource("p272"), SubResource("p273"), SubResource("p274"), SubResource("p275"), SubResource("p276"), SubResource("p277"), SubResource("p278"), SubResource("p279"), SubResource("p280"), SubResource("p281"), SubResource("p282"), SubResource("p283"), SubResource("p284"), SubResource("p285"), SubResource("p286"), SubResource("p287"), SubResource("p288"), SubResource("p289"), SubResource("p290"), SubResource("p291"), SubResource("p292"), SubResource("p293"), SubResource("p294"), SubResource("p295"), SubResource("p296"), SubResource("p297"), SubResource("p298"), SubResource("p299"), SubResource("p300"), SubResource("p301"), SubResource("p302"), SubResource("p303"), SubResource("p304"), SubResource("p305"), SubResource("p306"), SubResource("p307"), SubResource("p308"), SubResource("p309"), SubResource("p310"), SubResource("p311"), SubResource("p312"), SubResource("p313"), SubResource("p314"), SubResource("p315"), SubResource("p316"), SubResource("p317"), SubResource("p318"), SubResource("p319"), SubResource("p320"), SubResource("p321"), SubResource("p322"), SubResource("p323"), SubResource("p324"), SubResource("p325"), SubResource("p326"), SubResource("p327"), SubResource("p328"), SubResource("p329"), SubResource("p330"), SubResource("p331"), SubResource("p332"), SubResource("p333"), SubResource("p334"), SubResource("p335"), SubResource("p336"), SubResource("p337"), SubResource("p338"), SubResource("p339"), SubResource("p340"), SubResource("p341"), SubResource("p342"), SubResource("p343"), SubResource("p344"), SubResource("p345"), SubResource("p346"), SubResource("p347"), SubResource("p348"), SubResource("p349"), SubResource("p350"), SubResource("p351"), SubResource("p352"), SubResource("p353"), SubResource("p354"), SubResource("p355"), SubResource("p356"), SubResource("p357"), SubResource("p358"), SubResource("p359"), SubResource("p360"), SubResource("p361"), SubResource("p362"), SubResource("p363"), SubResource("p364"), SubResource("p365"), SubResource("p366"), SubResource("p367"), SubResource("p368"), SubResource("p369"), SubResource("p370"), SubResource("p371"), SubResource("p372"), SubResource("p373"), SubResource("p374"), SubResource("p375"), SubResource("p376"), SubResource("p377"), SubResource("p378"), SubResource("p379"), SubResource("p380"), SubResource("p381"), SubResource("p382"), SubResource("p383"), SubResource("p384"), SubResource("p385"), SubResource("p386"), SubResource("p387"), SubResource("p388"), SubResource("p389"), SubResource("p390"), SubResource("p391"), SubResource("p392"), SubResource("p393"), SubResource("p394"), SubResource("p395"), SubResource("p396"), SubResource("p397"), SubResource("p398"), SubResource("p399"), SubResource("p400"), SubResource("p401"), SubResource("p402"), SubResource("p403"), SubResource("p404"), SubResource("p405"), SubResource("p406"), SubResource("p407"), SubResource("p408"), SubResource("p409"), SubResource("p410"), SubResource("p411"), SubResource("p412"), SubResource("p413"), SubResource("p414"), SubResource("p415"), SubResource("p416"), SubResource("p417"), SubResource("p418"), SubResource("p419"), SubResource("p420"), SubResource("p421"), SubResource("p422"), SubResource("p423"), SubResource("p424"), SubResource("p425"), SubResource("p426"), SubResource("p427"), SubResource("p428"), SubResource("p429"), SubResource("p430"), SubResource("p431"), SubResource("p432"), SubResource("p433"), SubResource("p434"), SubResource("p435"), SubResource("p436"), SubResource("p437"), SubResource("p438"), SubResource("p439"), SubResource("p440"), SubResource("p441"), SubResource("p442"), SubResource("p443"), SubResource("p444"), SubResource("p445"), SubResource("p446"), SubResource("p447"), SubResource("p448"), SubResource("p449"), SubResource("p450"), SubResource("p451"), SubResource("p452"), SubResource("p453"), SubResource("p454"), SubResource("p455"), SubResource("p456"), SubResource("p457"), SubResource("p458"), SubResource("p459"), SubResource("p460"), SubResource("p461"), SubResource("p462"), SubResource("p463"), SubResource("p464"), SubResource("p465"), SubResource("p466"), SubResource("p467"), SubResource("p468"), SubResource("p469"), SubResource("p470"), SubResource("p471"), SubResource("p472"), SubResource("p473"), SubResource("p474"), SubResource("p475"), SubResource("p476"), SubResource("p477"), SubResource("p478"), SubResource("p479"), SubResource("p480"), SubResource("p481"), SubResource("p482"), SubResource("p483"), SubResource("p484"), SubResource("p485"), SubResource("p486"), SubResource("p487"), SubResource("p488"), SubResource("p489"), SubResource("p490"), SubResource("p491"), SubResource("p492"), SubResource("p493"), SubResource("p494"), SubResource("p495"), SubResource("p496"), SubResource("p497"), SubResource("p498"), SubResource("p499"), SubResource("p500"), SubResource("p501"), SubResource("p502"), SubResource("p503"), SubResource("p504"), SubResource("p505"), SubResource("p506"), SubResource("p507"), SubResource("p508"), SubResource("p509"), SubResource("p510"), SubResource("p511"), SubResource("p512"), SubResource("p513"), SubResource("p514"), SubResource("p515"), SubResource("p516"), SubResource("p517"), SubResource("p518"), SubResource("p519"), SubResource("p520"), SubResource("p521"), SubResource("p522"), SubResource("p523"), SubResource("p524"), SubResource("p525"), SubResource("p526"), SubResource("p527"), SubResource("p528"), SubResource("p529"), SubResource("p530"), SubResource("p531"), SubResource("p532"), SubResource("p533"), SubResource("p534"), SubResource("p535"), SubResource("p536"), SubResource("p537"), SubResource("p538"), SubResource("p539"), SubResource("p540"), SubResource("p541"), SubResource("p542"), SubResource("p543"), SubResource("p544"), SubResource("p545"), SubResource("p546"), SubResource("p547"), SubResource("p548"), SubResource("p549"), SubResource("p550"), SubResource("p551"), SubResource("p552"), SubResource("p553"), SubResource("p554"), SubResource("p555"), SubResource("p556"), SubResource("p557"), SubResource("p558"), SubResource("p559"), SubResource("p560"), SubResource("p561"), SubResource("p562"), SubResource("p563"), SubResource("p564"), SubResource("p565"), SubResource("p566"), SubResource("p567"), SubResource("p568"), SubResource("p569"), SubResource("p570"), SubResource("p571"), SubResource("p572"), SubResource("p573"), SubResource("p574"), SubResource("p575"), SubResource("p576"), SubResource("p577"), SubResource("p578"), SubResource("p579"), SubResource("p580"), SubResource("p581"), SubResource("p582"), SubResource("p583"), SubResource("p584"), SubResource("p585"), SubResource("p586"), SubResource("p587"), SubResource("p588"), SubResource("p589"), SubResource("p590"), SubResource("p591"), SubResource("p592"), SubResource("p593"), SubResource("p594"), SubResource("p595"), SubResource("p596"), SubResource("p597"), SubResource("p598"), SubResource("p599"), SubResource("p600"), SubResource("p601"), SubResource("p602"), SubResource("p603"), SubResource("p604"), SubResource("p605"), SubResource("p606"), SubResource("p607"), SubResource("p608"), SubResource("p609"), SubResource("p610"), SubResource("p611"), SubResource("p612"), SubResource("p613"), SubResource("p614"), SubResource("p615"), SubResource("p616"), SubResource("p617"), SubResource("p618"), SubResource("p619"), SubResource("p620"), SubResource("p621"), SubResource("p622"), SubResource("p623"), SubResource("p624"), SubResource("p625"), SubResource("p626"), SubResource("p627"), SubResource("p628"), SubResource("p629"), SubResource("p630"), SubResource("p631"), SubResource("p632"), SubResource("p633"), SubResource("p634"), SubResource("p635"), SubResource("p636"), SubResource("p637"), SubResource("p638"), SubResource("p639"), SubResource("p640"), SubResource("p641"), SubResource("p642"), SubResource("p643"), SubResource("p644"), SubResource("p645"), SubResource("p646"), SubResource("p647"), SubResource("p648"), SubResource("p649"), SubResource("p650"), SubResource("p651"), SubResource("p652"), SubResource("p653"), SubResource("p654"), SubResource("p655"), SubResource("p656"), SubResource("p657"), SubResource("p658"), SubResource("p659"), SubResource("p660"), SubResource("p661"), SubResource("p662"), SubResource("p663"), SubResource("p664"), SubResource("p665"), SubResource("p666"), SubResource("p667"), SubResource("p668"), SubResource("p669"), SubResource("p670"), SubResource("p671"), SubResource("p672"), SubResource("p673"), SubResource("p674"), SubResource("p675"), SubResource("p676"), SubResource("p677"), SubResource("p678"), SubResource("p679"), SubResource("p680"), SubResource("p681"), SubResource("p682"), SubResource("p683"), SubResource("p684"), SubResource("p685"), SubResource("p686"), SubResource("p687"), SubResource("p688"), SubResource("p689"), SubResource("p690"), SubResource("p691"), SubResource("p692"), SubResource("p693"), SubResource("p694"), SubResource("p695"), SubResource("p696"), SubResource("p697"), SubResource("p698"), SubResource("p699"), SubResource("p700"), SubResource("p701"), SubResource("p702"), SubResource("p703"), SubResource("p704"), SubResource("p705"), SubResource("p706"), SubResource("p707"), SubResource("p708"), SubResource("p709"), SubResource("p710"), SubResource("p711"), SubResource("p712"), SubResource("p713"), SubResource("p714"), SubResource("p715"), SubResource("p716"), SubResource("p717"), SubResource("p718"), SubResource("p719"), SubResource("p720"), SubResource("p721"), SubResource("p722"), SubResource("p723"), SubResource("p724"), SubResource("p725"), SubResource("p726"), SubResource("p727"), SubResource("p728"), SubResource("p729"), SubResource("p730"), SubResource("p731"), SubResource("p732"), SubResource("p733"), SubResource("p734"), SubResource("p735"), SubResource("p736"), SubResource("p737"), SubResource("p738"), SubResource("p739"), SubResource("p740"), SubResource("p741"), SubResource("p742"), SubResource("p743"), SubResource("p744"), SubResource("p745"), SubResource("p746"), SubResource("p747"), SubResource("p748"), SubResource("p749"), SubResource("p750"), SubResource("p751"), SubResource("p752"), SubResource("p753"), SubResource("p754"), SubResource("p755"), SubResource("p756"), SubResource("p757"), SubResource("p758"), SubResource("p759"), SubResource("p760"), SubResource("p761"), SubResource("p762"), SubResource("p763"), SubResource("p764"), SubResource("p765"), SubResource("p766"), SubResource("p767"), SubResource("p768"), SubResource("p769"), SubResource("p770"), SubResource("p771"), SubResource("p772"), SubResource("p773"), SubResource("p774"), SubResource("p775"), SubResource("p776"), SubResource("p777"), SubResource("p778"), SubResource("p779"), SubResource("p780"), SubResource("p781"), SubResource("p782"), SubResource("p783"), SubResource("p784"), SubResource("p785"), SubResource("p786"), SubResource("p787"), SubResource("p788"), SubResource("p789"), SubResource("p790"), SubResource("p791"), SubResource("p792"), SubResource("p793"), SubResource("p794"), SubResource("p795"), SubResource("p796"), SubResource("p797"), SubResource("p798"), SubResource("p799"), SubResource("p800"), SubResource("p801"), SubResource("p802"), SubResource("p803"), SubResource("p804"), SubResource("p805"), SubResource("p806"), SubResource("p807"), SubResource("p808"), SubResource("p809"), SubResource("p810"), SubResource("p811"), SubResource("p812"), SubResource("p813"), SubResource("p814"), SubResource("p815"), SubResource("p816"), SubResource("p817"), SubResource("p818"), SubResource("p819"), SubResource("p820"), SubResource("p821"), SubResource("p822"), SubResource("p823"), SubResource("p824"), SubResource("p825"), SubResource("p826"), SubResource("p827"), SubResource("p828"), SubResource("p829"), SubResource("p830"), SubResource("p831"), SubResource("p832"), SubResource("p833"), SubResource("p834"), SubResource("p835"), SubResource("p836"), SubResource("p837"), SubResource("p838"), SubResource("p839"), SubResource("p840"), SubResource("p841"), SubResource("p842"), SubResource("p843"), SubResource("p844"), SubResource("p845"), SubResource("p846"), SubResource("p847"), SubResource("p848"), SubResource("p849"), SubResource("p850"), SubResource("p851"), SubResource("p852"), SubResource("p853"), SubResource("p854"), SubResource("p855"), SubResource("p856"), SubResource("p857"), SubResource("p858"), SubResource("p859"), SubResource("p860"), SubResource("p861"), SubResource("p862"), SubResource("p863"), SubResource("p864"), SubResource("p865"), SubResource("p866"), SubResource("p867"), SubResource("p868"), SubResource("p869"), SubResource("p870"), SubResource("p871"), SubResource("p872"), SubResource("p873"), SubResource("p874"), SubResource("p875"), SubResource("p876"), SubResource("p877"), SubResource("p878"), SubResource("p879"), SubResource("p880"), SubResource("p881"), SubResource("p882"), SubResource("p883"), SubResource("p884"), SubResource("p885"), SubResource("p886"), SubResource("p887"), SubResource("p888"), SubResource("p889"), SubResource("p890"), SubResource("p891"), SubResource("p892"), SubResource("p893"), SubResource("p894"), SubResource("p895"), SubResource("p896"), SubResource("p897"), SubResource("p898"), SubResource("p899"), SubResource("p900"), SubResource("p901"), SubResource("p902"), SubResource("p903"), SubResource("p904"), SubResource("p905"), SubResource("p906"), SubResource("p907"), SubResource("p908"), SubResource("p909"), SubResource("p910"), SubResource("p911"), SubResource("p912"), SubResource("p913"), SubResource("p914"), SubResource("p915"), SubResource("k0"), SubResource("k1"), SubResource("k2"), SubResource("k3"), SubResource("k4"), SubResource("k5"), SubResource("k6"), SubResource("k7"), SubResource("k8"), SubResource("k9"), SubResource("k10"), SubResource("k11"), SubResource("k12"), SubResource("k13"), SubResource("k14"), SubResource("k15"), SubResource("k16"), SubResource("k17"), SubResource("k18"), SubResource("k19"), SubResource("v1_510"), SubResource("v1_1"), SubResource("v1_2"), SubResource("v1_3"), SubResource("v1_4"), SubResource("v1_5"), SubResource("v1_6"), SubResource("v1_7"), SubResource("v1_8"), SubResource("v1_9"), SubResource("v1_10"), SubResource("v1_11"), SubResource("v1_12"), SubResource("v1_13"), SubResource("v1_14"), SubResource("v1_15"), SubResource("v1_16"), SubResource("v1_17"), SubResource("v1_18"), SubResource("v1_19"), SubResource("v1_20"), SubResource("v1_21"), SubResource("v1_22"), SubResource("v1_23"), SubResource("v1_24"), SubResource("v1_25"), SubResource("v1_26"), SubResource("v1_27"), SubResource("v1_28"), SubResource("v1_29"), SubResource("v1_30"), SubResource("v1_31"), SubResource("v1_32"), SubResource("v1_33"), SubResource("v1_34"), SubResource("v1_35"), SubResource("v1_36"), SubResource("v1_37"), SubResource("v1_38"), SubResource("v1_39"), SubResource("v1_40"), SubResource("v1_41"), SubResource("v1_42"), SubResource("v1_43"), SubResource("v1_44"), SubResource("v1_45"), SubResource("v1_46"), SubResource("v1_47"), SubResource("v1_48"), SubResource("v1_49"), SubResource("v1_50"), SubResource("v1_51"), SubResource("v1_52"), SubResource("v1_53"), SubResource("v1_54"), SubResource("v1_55"), SubResource("v1_56"), SubResource("v1_57"), SubResource("v1_58"), SubResource("v1_59"), SubResource("v1_60"), SubResource("v1_61"), SubResource("v1_62"), SubResource("v1_63"), SubResource("v1_64"), SubResource("v1_65"), SubResource("v1_66"), SubResource("v1_67"), SubResource("v1_68"), SubResource("v1_69"), SubResource("v1_70"), SubResource("v1_71"), SubResource("v1_72"), SubResource("v1_73"), SubResource("v1_74"), SubResource("v1_75"), SubResource("v1_76"), SubResource("v1_77"), SubResource("v1_78"), SubResource("v1_79"), SubResource("v1_80"), SubResource("v1_81"), SubResource("v1_82"), SubResource("v1_83"), SubResource("v1_84"), SubResource("v1_85"), SubResource("v1_86"), SubResource("v1_87"), SubResource("v1_88"), SubResource("v1_89"), SubResource("v1_90"), SubResource("v1_91"), SubResource("v1_92"), SubResource("v1_93"), SubResource("v1_94"), SubResource("v1_95"), SubResource("v1_96"), SubResource("v1_97"), SubResource("v1_98"), SubResource("v1_99"), SubResource("v1_100"), SubResource("v1_101"), SubResource("v1_102"), SubResource("v1_103"), SubResource("v1_104"), SubResource("v1_105"), SubResource("v1_106"), SubResource("v1_107"), SubResource("v1_108"), SubResource("v1_109"), SubResource("v1_110"), SubResource("v1_111"), SubResource("v1_112"), SubResource("v1_113"), SubResource("v1_114"), SubResource("v1_115"), SubResource("v1_116"), SubResource("v1_117"), SubResource("v1_118"), SubResource("v1_119"), SubResource("v1_120"), SubResource("v1_121"), SubResource("v1_122"), SubResource("v1_123"), SubResource("v1_124"), SubResource("v1_125"), SubResource("v1_126"), SubResource("v1_127"), SubResource("v1_128"), SubResource("v1_129"), SubResource("v1_130"), SubResource("v1_131"), SubResource("v1_132"), SubResource("v1_133"), SubResource("v1_134"), SubResource("v1_135"), SubResource("v1_136"), SubResource("v1_137"), SubResource("v1_138"), SubResource("v1_139"), SubResource("v1_140"), SubResource("v1_141"), SubResource("v1_142"), SubResource("v1_143"), SubResource("v1_144"), SubResource("v1_145"), SubResource("v1_146"), SubResource("v1_147"), SubResource("v1_148"), SubResource("v1_149"), SubResource("v1_150"), SubResource("v1_151"), SubResource("v1_152"), SubResource("v1_153"), SubResource("v1_154"), SubResource("v1_155"), SubResource("v1_156"), SubResource("v1_157"), SubResource("v1_158"), SubResource("v1_159"), SubResource("v1_160"), SubResource("v1_161"), SubResource("v1_162"), SubResource("v1_163"), SubResource("v1_164"), SubResource("v1_165"), SubResource("v1_166"), SubResource("v1_167"), SubResource("v1_168"), SubResource("v1_169"), SubResource("v1_170"), SubResource("v1_171"), SubResource("v1_172"), SubResource("v1_173"), SubResource("v1_174"), SubResource("v1_175"), SubResource("v1_176"), SubResource("v1_177"), SubResource("v1_178"), SubResource("v1_179"), SubResource("v1_180"), SubResource("v1_181"), SubResource("v1_182"), SubResource("v1_183"), SubResource("v1_184"), SubResource("v1_185"), SubResource("v1_186"), SubResource("v1_187"), SubResource("v1_188"), SubResource("v1_189"), SubResource("v1_190"), SubResource("v1_191"), SubResource("v1_192"), SubResource("v1_193"), SubResource("v1_194"), SubResource("v1_195"), SubResource("v1_196"), SubResource("v1_197"), SubResource("v1_198"), SubResource("v1_199"), SubResource("v1_200"), SubResource("v1_201"), SubResource("v1_202"), SubResource("v1_203"), SubResource("v1_204"), SubResource("v1_205"), SubResource("v1_206"), SubResource("v1_207"), SubResource("v1_208"), SubResource("v1_209"), SubResource("v1_210"), SubResource("v1_211"), SubResource("v1_212"), SubResource("v1_213"), SubResource("v1_214"), SubResource("v1_215"), SubResource("v1_216"), SubResource("v1_217"), SubResource("v1_218"), SubResource("v1_219"), SubResource("v1_220"), SubResource("v1_221"), SubResource("v1_222"), SubResource("v1_223"), SubResource("v1_224"), SubResource("v1_225"), SubResource("v1_226"), SubResource("v1_227"), SubResource("v1_228"), SubResource("v1_229"), SubResource("v1_230"), SubResource("v1_231"), SubResource("v1_232"), SubResource("v1_233"), SubResource("v1_234"), SubResource("v1_235"), SubResource("v1_236"), SubResource("v1_237"), SubResource("v1_238"), SubResource("v1_239"), SubResource("v1_240"), SubResource("v1_241"), SubResource("v1_242"), SubResource("v1_243"), SubResource("v1_244"), SubResource("v1_245"), SubResource("v1_246"), SubResource("v1_247"), SubResource("v1_248"), SubResource("v1_249"), SubResource("v1_250"), SubResource("v1_251"), SubResource("v1_252"), SubResource("v1_253"), SubResource("v1_254"), SubResource("v1_255"), SubResource("v1_256"), SubResource("v1_257"), SubResource("v1_258"), SubResource("v1_259"), SubResource("v1_260"), SubResource("v1_261"), SubResource("v1_262"), SubResource("v1_263"), SubResource("v1_264"), SubResource("v1_265"), SubResource("v1_266"), SubResource("v1_267"), SubResource("v1_268"), SubResource("v1_269"), SubResource("v1_270"), SubResource("v1_271"), SubResource("v1_272"), SubResource("v1_273"), SubResource("v1_274"), SubResource("v1_275"), SubResource("v1_276"), SubResource("v1_277"), SubResource("v1_278"), SubResource("v1_279"), SubResource("v1_280"), SubResource("v1_281"), SubResource("v1_282"), SubResource("v1_283"), SubResource("v1_284"), SubResource("v1_285"), SubResource("v1_286"), SubResource("v1_287"), SubResource("v1_288"), SubResource("v1_289"), SubResource("v1_290"), SubResource("v1_291"), SubResource("v1_292"), SubResource("v1_293"), SubResource("v1_294"), SubResource("v1_295"), SubResource("v1_296"), SubResource("v1_297"), SubResource("v1_298"), SubResource("v1_299"), SubResource("v1_300"), SubResource("v1_301"), SubResource("v1_302"), SubResource("v1_303"), SubResource("v1_304"), SubResource("v1_305"), SubResource("v1_306"), SubResource("v1_307"), SubResource("v1_308"), SubResource("v1_309"), SubResource("v1_310"), SubResource("v1_311"), SubResource("v1_312"), SubResource("v1_313"), SubResource("v1_314"), SubResource("v1_315"), SubResource("v1_316"), SubResource("v1_317"), SubResource("v1_318"), SubResource("v1_319"), SubResource("v1_320"), SubResource("v1_321"), SubResource("v1_322"), SubResource("v1_323"), SubResource("v1_324"), SubResource("v1_325"), SubResource("v1_326"), SubResource("v1_327"), SubResource("v1_328"), SubResource("v1_329"), SubResource("v1_330"), SubResource("v1_331"), SubResource("v1_332"), SubResource("v1_333"), SubResource("v1_334"), SubResource("v1_335"), SubResource("v1_336"), SubResource("v1_337"), SubResource("v1_338"), SubResource("v1_339"), SubResource("v1_340"), SubResource("v1_341"), SubResource("v1_342"), SubResource("v1_343"), SubResource("v1_344"), SubResource("v1_345"), SubResource("v1_346"), SubResource("v1_347"), SubResource("v1_348"), SubResource("v1_349"), SubResource("v1_350"), SubResource("v1_351"), SubResource("v1_352"), SubResource("v1_353"), SubResource("v1_354"), SubResource("v1_355"), SubResource("v1_356"), SubResource("v1_357"), SubResource("v1_358"), SubResource("v1_359"), SubResource("v1_360"), SubResource("v1_361"), SubResource("v1_362"), SubResource("v1_363"), SubResource("v1_364"), SubResource("v1_365"), SubResource("v1_366"), SubResource("v1_367"), SubResource("v1_368"), SubResource("v1_369"), SubResource("v1_370"), SubResource("v1_371"), SubResource("v1_372"), SubResource("v1_373"), SubResource("v1_374"), SubResource("v1_375"), SubResource("v1_376"), SubResource("v1_377"), SubResource("v1_378"), SubResource("v1_379"), SubResource("v1_380"), SubResource("v1_381"), SubResource("v1_382"), SubResource("v1_383"), SubResource("v1_384"), SubResource("v1_385"), SubResource("v1_386"), SubResource("v1_387"), SubResource("v1_388"), SubResource("v1_389"), SubResource("v1_390"), SubResource("v1_391"), SubResource("v1_392"), SubResource("v1_393"), SubResource("v1_394"), SubResource("v1_395"), SubResource("v1_396"), SubResource("v1_397"), SubResource("v1_398"), SubResource("v1_399"), SubResource("v1_400"), SubResource("v1_401"), SubResource("v1_402"), SubResource("v1_403"), SubResource("v1_404"), SubResource("v1_405"), SubResource("v1_406"), SubResource("v1_407"), SubResource("v1_408"), SubResource("v1_409"), SubResource("v1_410"), SubResource("v1_411"), SubResource("v1_412"), SubResource("v1_413"), SubResource("v1_414"), SubResource("v1_415"), SubResource("v1_416"), SubResource("v1_417"), SubResource("v1_418"), SubResource("v1_419"), SubResource("v1_420"), SubResource("v1_421"), SubResource("v1_422"), SubResource("v1_423"), SubResource("v1_424"), SubResource("v1_425"), SubResource("v1_426"), SubResource("v1_427"), SubResource("v1_428"), SubResource("v1_429"), SubResource("v1_430"), SubResource("v1_431"), SubResource("v1_432"), SubResource("v1_433"), SubResource("v1_434"), SubResource("v1_435"), SubResource("v1_436"), SubResource("v1_437"), SubResource("v1_438"), SubResource("v1_439"), SubResource("v1_440"), SubResource("v1_441"), SubResource("v1_442"), SubResource("v1_443"), SubResource("v1_444"), SubResource("v1_445"), SubResource("v1_446"), SubResource("v1_447"), SubResource("v1_448"), SubResource("v1_449"), SubResource("v1_450"), SubResource("v1_451"), SubResource("v1_452"), SubResource("v1_453"), SubResource("v1_454"), SubResource("v1_455"), SubResource("v1_456"), SubResource("v1_457"), SubResource("v1_458"), SubResource("v1_459"), SubResource("v1_460"), SubResource("v1_461"), SubResource("v1_462"), SubResource("v1_463"), SubResource("v1_464"), SubResource("v1_465"), SubResource("v1_466"), SubResource("v1_467"), SubResource("v1_468"), SubResource("v1_469"), SubResource("v1_470"), SubResource("v1_471"), SubResource("v1_472"), SubResource("v1_473"), SubResource("v1_474"), SubResource("v1_475"), SubResource("v1_476"), SubResource("v1_477"), SubResource("v1_478"), SubResource("v1_479"), SubResource("v1_480"), SubResource("v1_481"), SubResource("v1_482"), SubResource("v1_483"), SubResource("v1_484"), SubResource("v1_485"), SubResource("v1_486"), SubResource("v1_487"), SubResource("v1_488"), SubResource("v1_489"), SubResource("v1_490"), SubResource("v1_491"), SubResource("v1_492"), SubResource("v1_493"), SubResource("v1_494"), SubResource("v1_495"), SubResource("v1_496"), SubResource("v1_497"), SubResource("v1_498"), SubResource("v1_499"), SubResource("v1_500"), SubResource("v1_501"), SubResource("v1_502"), SubResource("v1_503"), SubResource("v1_504"), SubResource("v1_505"), SubResource("v1_506"), SubResource("v1_507"), SubResource("v1_508"), SubResource("v1_509"), SubResource("v1_510")])

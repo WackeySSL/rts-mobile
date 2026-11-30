@@ -87,7 +87,7 @@ func test_every_mask_of_the_table_has_a_piece_that_exists() -> void:
 			. is_true()
 		)
 		count += 1
-	assert_int(kit.masks[&"blend"].size()).is_equal(8)
+	assert_int(kit.masks[&"blend"].size()).is_equal(8 + 4)  # P656h: a second piece of each side.
 	assert_bool(kit.masks.has(&"lip")).is_false()
 	assert_int(kit.masks[&"wall_top"].size()).is_equal(4)
 	assert_array(kit.masks[&"wall_face"]).is_equal(PackedStringArray(["se", "sw", "s"]))
@@ -97,8 +97,8 @@ func test_every_mask_of_the_table_has_a_piece_that_exists() -> void:
 			["base", "wall_top", "wall_face", "wall_rim", "ramp", "ramp_corner", "edge"]
 		)
 	)
-	assert_int(kit.masks[&"shore"].size()).is_equal(12 + 36)  # P656g: 12 more for each of 3 lands.
-	assert_int(kit.masks[&"edge"].size()).is_equal(36)
+	assert_int(kit.masks[&"shore"].size()).is_equal(12 + 36 + 12)  # P656g: 12 for each of 3 lands.
+	assert_int(kit.masks[&"edge"].size()).is_equal(36 + 12)  # P656h: 4 side variants a land.
 	assert_int(count).is_equal(kit.pieces.size())
 
 
