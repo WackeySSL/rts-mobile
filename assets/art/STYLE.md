@@ -2664,6 +2664,7 @@ in doubt, choose a plainer real-world form.
 | Ground diamond | One cell of ground seen at 2:1: a 128 x 64 diamond whose base colour reaches every edge, with no rim, and a few objects (tufts, ripples, bushes, boulders, swells, pits) in the middle, an a and a b for each of the six terrains. | `ground/<terrain_id>_{a,b}.svg`, 128x64, see "Iso ground tiles" |
 | Field stage | A cell of an oil or gas field as an overlay on the ore earth: a black pool with a sheen or a pale crust over a vent that fills the cell when full, shrinks to a pool clear of the sides when half and is a cracked stain or a dusty crust when dry. | `fields/<kind>_<stage>.svg`, 128x64, see "Fields" |
 | Wellhead | A square concrete pad with a squat valve tree: a stout steel column with two flanges and two short arms that end in valves with dark hand-wheels, a small lamp on the cap, and a low flowline with a choke block running off to the south-east; neutral, no team colour. | `fields/wellhead.svg`, 112x116, anchor (56, 88); `fields/wellhead_shadow.svg`, 140x72, anchor (56, 31) |
+| Pumpjack (P830) | The oil field's prop: the wellhead's pad with a skid, motor box and gearbox, two A-frame samson posts, a dark walking beam with a muted rust horse head, a bridle and polished rod into a stuffing box, and two cranks with sector counterweights; 12 frames of one slow nod; neutral, no team colour. | `fields/pumpjack_fNN.svg` (NN 00 to 11), 106x116, anchor (53, 87); `fields/pumpjack_shadow.svg`, 150x68, anchor (59, 34) |
 | Crater | A dark round pit seen as a 2:1 ellipse, its north-west wall in shade, inside a ragged lit ring of thrown earth with cracks and rock chips across a wide soot stain, radius 1.5 tiles. | `decals/crater.svg`, 288x144, anchor (144, 72), see "Fields" |
 | Life atlas | Lumpy grey and white cloud puffs of three to six round lobes in three tones with a dark rim, tall single and low three-tongue yellow-white flames with a charcoal edge, small pointed sparks and low flat heaps of dust, each on its own clear cell. | `fx/life_atlas.svg`, 552x536, import scale 0.5, see "Life effects" |
 | Strike atlas | A dark auger lance of steel with a collar, four helical flights and a swept-back yellow-white burn, falling or rising; a mint teardrop seed with a trail; a flat mint hexagon of light with a dark green edge; a yellow-white and a mint flash; a flat ground ring and a shadow. | `fx/strike_atlas.svg`, 480x472, import scale 0.5, see "Life effects" |
@@ -3684,6 +3685,29 @@ re-authored; nothing is copied.
   one group at 35 %), is a file of its own, **140 x 72** with its anchor at **(56, 31)**, so P116 draws
   it in the `DecalLayer` (z 1) with the buildings' shadows and the body in the fields-and-props layer
   at the same ground point. A pad is 100 px wide at 2x, so it fits a cell.
+- **Pumpjack** (P830, Michael 2026-11-30: the oil field's prop, in place of the wellhead; a gas
+  field keeps the wellhead). `fields/pumpjack_f00.svg` to `pumpjack_f11.svg`, the 12 frames of one
+  nod, and `fields/pumpjack_shadow.svg`. The wellhead's square concrete pad (0.78 tile) carries a
+  steel skid with a grey motor box and a gearbox at its tail, two A-frame samson posts under a dark
+  walking beam, a muted rust horse head at its front whose bridle and polished rod drop into a
+  small stuffing box, and two iron cranks with sector counterweights joined to the beam by pitman
+  arms. A generic pumpjack, no design of the key art's or of another game's. The beam nods in the
+  plane the camera sees face on; its angle is solved from the crank with a pitman of fixed length,
+  so it moves like a real one, about 20 degrees down and 14 up. Drawn with the rules of "Light" by
+  `tools/fieldart/gen_pumpjack.py` (the committed SVG is the source), the wellhead's materials and
+  three of its own, so the tones drawn are the pad #C2BCAD and #9F9A8E, the steel #6F7C89 and
+  #505A62, the beam's darker steel #575F68 and #3E444B, the cranks' iron #484D46 and #343732, the
+  motor box #9AA1A6, the polished rod #CED8E0 and the horse head's rust #957F6B and #6B5B4D. **No
+  team colour**: every colour has a saturation under 0.30 (the key art's orange head would sit near
+  a team colour). The body is **106 x 116** at 2x, every frame on one canvas, with its anchor, the
+  middle of the pad on the ground, at **(53, 87)**; the shadow, the beam level, is **150 x 68** with
+  its anchor at **(59, 34)**, the wellhead's stepped rings and contact line round the pad.
+  **Motion** (`FieldLayer.animate`): one frame every `pumpjack_frame_ms` (400 ms of match time, so
+  one slow nod is 4.8 s, Michael), each field from its own phase (`LifeClock.pick` of its cell), on
+  match time, so it stands still with a paused match; it stands still when its field holds no oil
+  (every cell 0) and under Reduced effects. **Readability**: at 32 px each frame on grass and on
+  sand has a body of at least 150 pixels more than 25 grey levels from the ground and a tone spread
+  of 50 (`tests/art/test_field_art.gd`).
 - **Crater** (`decals/crater.svg`): the decal a destroyed building and the rupture leave (ADR 0023
   sections 2 and 10; P115 and P112b draw it in the `DecalLayer`). **288 x 144** at 2x, anchored at the
   middle of the pit, **(144, 72)**: a ground circle of **radius 1.5 tiles (1500 milli)**, which is a
@@ -4177,6 +4201,7 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-30 | v1.74 (P819, art-director, ADR 0061 section 7, Michael's variant B): the Fuel Runner's glass tank holds milky mint-white brine (new Facet material `brine` #BFF2DA), with a dark graphite sight band along the top of each tank section and thin ceramic salt-crust rings at the middle seam; silhouette unchanged. |
 | 2026-11-30 | v1.75 (P656c2a, lane s5, ADR 0053 section 7, no rule change): Heron Fords' pre-rendered look kit: 128 ground pieces (grass, sand, water and its roads re-tinted from the standard models; rock with boulders, scrub with shrubs, water with current lines; P656g's shores and rock edges in Heron's tones; Michael's 2026-11-29 notes, round 3 approved); the roads of P656f show on Heron Fords |
 | 2026-11-30 | v1.76 (P799a, art-director, ADR 0060 section 8): the generator's door parts (`door`, `door_e`: pose parts of a building in their wall, `hide` moves, no shadow, `_door_f<K>` files; "Doors" under "Buildings"); no model has one yet. |
+| 2026-11-30 | v1.77 (P830, art-director and touch-ux-dev, Michael's approval of 2026-11-30): the oil field's prop is a slowly nodding pumpjack (12 frames, 4.8 s a nod on match time, still when the field is empty and under Reduced effects); a gas field keeps the wellhead. |
 | 2026-11-29 | v1.78 (P688c, art-director, ADR 0055 R1 and R5, no rule change; nothing draws it yet): the corner ramps (`rock/ramp_corner`, climbs n, e, w, 12 pieces on a rounded cone, `BakeShapes.cone`), and the plain and cheek ramp pieces re-baked without the wheel track so a wide ramp shows no parallel tracks |
 | 2026-11-29 | v1.79 (P688c round 2, art-director, ADR 0055 R5, Michael's look check, no rule change): the ramp track darker (x 0.66) so it stands apart from both levels, the cheeks and the top lip in the slope's earth colour instead of grey rock and pale sand, the corners n, e and w (12 corner pieces) |
 | 2026-11-29 | v1.80 (P688c trim, art-director, ADR 0055 R5, no look change): every straight ramp and corner piece is trimmed from the top to one empty row over its art (per-key heights 66 to 130, origin (64, height - 32)), and the relief band stays under main's lit-only cap of 640 (P742): with the 34 ramp pieces and the props it is 402 rows. The back corner `s` is not shipped (P688d owns it) |
