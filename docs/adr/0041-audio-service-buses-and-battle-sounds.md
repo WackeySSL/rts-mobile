@@ -71,6 +71,11 @@ effect (no reverb, no sidechain compressor: CPU on weak phones). The player's So
 and Ui together, Music sets Music; each is an int step 0-10 in the save (ADR 0042), turned into dB
 in `AudioService` (view code may use floats). Step 0 mutes the bus.
 
+Note, 2026-11-30 (ADR 0057 Amendment 1): a sixth bus, `Commander` (sent to Master), carries the
+commander event lines, with its own Settings step (`commander_step`, 0-10) and a "Commander voice"
+switch (`commander_voice`, default on; off mutes the bus). A commander line ducks Music and Sfx for
+its length (numbers in `data/audio_commander_settings.tres`).
+
 ### 3. Voices and pooling
 - `VoicePool` makes its players once, at the autoload's `_ready`: `world_voices` (16)
   `AudioStreamPlayer2D` for battle sounds, `ui_voices` (4) `AudioStreamPlayer` for the interface,
@@ -118,6 +123,14 @@ connects to `runner.ticked`, reads `runner.snapshot.events` once per tick and ne
   it means "a player just gave an order". It also gains `submit_logged(command)`, the same queueing
   without the signal, which only the Restorer uses (ADR 0042 §6), so a restore never chirps its
   thousands of logged orders.
+
+Note, 2026-11-30 (ADR 0057 Amendment 1, Michael's answers 1a and 2a): the three UI rows of the
+table above (the "under attack" chirp, the "construction ready" chirp and the order chirp), the
+low-power chirp and the `SPAWNED` unit-ready blip are replaced by commander event lines and the
+unit order lines; their files and CREDITS rows are removed once both factions' commander lines are
+merged (plan row CV9). With the commander voice switched off these events are silent; the HUD
+still shows them. The button clicks of `UiSounds` (tap, back, confirm, refuse) and the repair
+ratchet stay, as does every world sound of this section.
 
 ### 5. Music, ducking and the background
 - `MusicDeck`: two `AudioStreamPlayer`s on Music; `play_music(id)` crossfades over `crossfade_ms`

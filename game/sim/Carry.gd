@@ -309,6 +309,14 @@ static func passengers_of(world: World, player: int) -> int:
 	return count
 
 
+## The public seam of `_unload` for a mission's holding building (ADR 0056 section 6, P720): frees
+## the records aboard `carrier_id` with `percent` of their hp, then brings the derived building
+## lists up to date (the inserts moved the rows above them; a no-op when nothing was inserted).
+static func unload_from(world: World, carrier_id: int, percent: int) -> void:
+	_unload(world, carrier_id, percent)
+	Buildings.rebuild_lists(world)
+
+
 ## Unloads the squads aboard carrier `carrier_id` (mode 1, stopped; `perish` also calls it for a
 ## dead carrier, with its eject percent), in table order. A ring walk
 ## round the carrier's tile (`World.cell_of`), ring 1 up to `unload_reach_tiles`, each ring
