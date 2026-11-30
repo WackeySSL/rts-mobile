@@ -40,8 +40,8 @@ hold_in_waves = 1
 ; Starting values for the Phase 4b balance run (P250c), no source yet.
 search_hold_ticks = 2700
 ; Starting values for the Phase 4b balance run (P295), no source yet.
-mine_target = 8
-mine_layers = 2
+mine_target = 4
+mine_layers = 1
 mine_scout_ahead = 1
 commands_per_think_max = 12
 income_percent = 100

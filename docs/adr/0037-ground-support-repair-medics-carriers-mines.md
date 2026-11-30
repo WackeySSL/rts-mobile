@@ -823,7 +823,8 @@ then.
   has no mine weapon is no layer, and a rules cap of 0 turns it off. The route is the line from the
   own Headquarters to the base estimate (else its mirror), not the ghosts; the mines go on its own
   half, `mine_spacing_tiles` apart, so the target is capped by the cells (about 4 on a 34-tile
-  route, so Hard's 8 is a ceiling). A layer is on one duty at a time and is left alone until it has
+  route, so Hard's 8 was a ceiling; row AI1c set Hard to Normal's 4
+  and one layer). A layer is on one duty at a time and is left alone until it has
   stood idle for a lay or a sweep. Sweeps and the Hard scout legs (a leg of `mine_scout_leg_tiles`
   past the own half, as far as `mine_scout_reach_percent` of the route, then back to the edge of the
   own half; the legs start again after each wave) wait while a wave is in the field. A lay that

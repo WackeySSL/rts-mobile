@@ -151,7 +151,7 @@ func test_easy_a_def_without_a_layer_and_the_frozen_copies_do_nothing() -> void:
 
 func test_the_shipped_levels_and_factions_turn_it_on_for_normal_and_hard_only() -> void:
 	var expected: Dictionary[String, Array] = {
-		"easy": [0, 0, 0], "normal": [4, 1, 0], "hard": [8, 2, 1]
+		"easy": [0, 0, 0], "normal": [4, 1, 0], "hard": [4, 1, 1]  # AI1c: Normal's target and layers
 	}
 	for level: String in expected:
 		var shipped: AiDifficultyDef = load("res://data/ai/difficulty/%s.tres" % level)
