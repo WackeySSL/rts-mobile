@@ -354,8 +354,9 @@ the lead asked; no web or trademark search, like ADR 0023 §13 and ADR 0056 §15
 ### 12. Hashes, formats and goldens
 - **State:** one hashed row column, `deploy_cell` (0 = none; the cell + 1), compacted with the rows
   and copied into the snapshot. The next free `STATE_FORMAT` at merge (P791 took 9 and P701a 10,
-  so 11 unless another row lands first; Context), and `KNOWN_FORMATS` in the sanitizer's `dump.h` (a one-line native
-  edit: the native checklist and clang-format apply). `carry_mode` and `ready_tick` are reused.
+  so 11 unless another row lands first; Context), and `KNOWN_FORMATS` in the sanitizer's `dump.h`
+  (a one-line native edit: the native checklist and clang-format apply). `carry_mode` and
+  `ready_tick` are reused.
 - **Commands and replays:** type 21, the generic encoding; `Replay.FORMAT` stays 4. A replay or
   resume file of an earlier build is refused by its `defs_hash`, as for every data change.
 - **defs_hash:** three type tables and, in P859, two types with their display names.

@@ -49,6 +49,10 @@ blacked-out first HQ still stalls the queue while a second one stands).
 | AI targets | `AiIntel` offers every seen or remembered producer; `AiSearch` walks unexplored sectors only |
 | Atlas | about 48 sorted-page rows left with the relief band; P742 frees about 344 |
 
+On acceptance (2026-11-30, at d9a3db132): P795, P791 (`STATE_FORMAT` 9), P701a (10) and P792 have
+merged since d44c07ca, so P852 takes `STATE_FORMAT` 11 and P853 and P854 add the exit checks
+themselves (ADR 0063's Context). The table above stays as it was read.
+
 ## Affected modules
 | Area | Files | Rows |
 | --- | --- | --- |
@@ -190,7 +194,7 @@ plus arrival versus the reservation; P861 into the ghost versus the controls and
 ## HOW_TO_PLAY rows (ids by the file's rule; each ships with its row)
 | Id | Row | Action | Result (gist) |
 | --- | --- | --- | --- |
-| `units-hq-vehicle` | P859 | Build the Spudder or Hubcar (Vehicles tab; needs your radar) | An unarmed, slow vehicle that becomes an extra Headquarters; one at a time (answer 2 B); while it lives you have not lost |
+| `units-hq-vehicle` | P859 | Build the Spudder or Hubcar (Vehicles tab; needs your radar) | An unarmed, slow vehicle that becomes an extra Headquarters; one at a time; while it lives you have not lost |
 | `buildings-extra-hq` | P859 | Own more than one Headquarters | Each lets you build within `build_reach_tiles` of it, makes power and keeps the Structures tab working when another falls; there is still one structures queue |
 | `orders-deploy` | P861 | Select the HQ vehicle, tap DEPLOY, move the ghost, tap the check mark | The ghost starts on the vehicle (green fits, red with a sign says why); the vehicle drives there, braces and unfolds (`deploy_ticks`), taking no orders meanwhile, and becomes a Headquarters with the vehicle's share of health. X or a new order before it braces cancels it |
 | `orders-deploy-refused` | P862 | The spot turns out blocked when the vehicle arrives | The marker turns red with a sign and "Can't deploy here"; the vehicle stops there; pick another spot |

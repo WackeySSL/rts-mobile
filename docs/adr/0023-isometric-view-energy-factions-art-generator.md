@@ -793,8 +793,8 @@ squads keep three figures per row.
 Note (2026-11-30, P851, ADR 0063; the table above stays as accepted): the row "A mobile base that
 unfolds into an HQ" is superseded by ADR 0063 for this mechanic (Michael's decision of
 2026-11-30): each side gets an HQ vehicle, the Spudder and the Hubcar, that deploys into an extra
-Headquarters. Matches still start with an HQ. The look never takes C&C's MCV look (ADR 0063 §9)
-and the names are new (ADR 0063 §10).
+Headquarters. Matches still start with an HQ. The look stays original and avoids C&C's MCV (ADR
+0063 §9), and the names are new (ADR 0063 §10).
 
 ### 9. Air units and anti-air: not Phase 3
 They need a movement class through FLOW, INTEGRATE and TARGETING (two kernels with their twins,
