@@ -31,6 +31,7 @@ var sector_tiles: int = 0
 var sectors_max: int = 0
 var scout_first_tick: int = 0
 var scout_interval_ticks: int = 0
+var visit_tiles: int = 0
 var search: AiSearch = AiSearch.new()
 
 ## The sector grid of the map last seen: tiles per side, and sectors per row and column.
@@ -58,6 +59,10 @@ var _air: PackedByteArray = PackedByteArray()
 var _best: Vector2i = Vector2i(-1, -1)
 var _best_distance: int = -1
 var _best_id: int = 0
+## The nearest enemy deployer seen in this `_sight` (P866): tile, distance (-1: none) and id.
+var _ride: Vector2i = Vector2i(-1, -1)
+var _ride_distance: int = -1
+var _ride_id: int = 0
 var _tied: PackedInt32Array = PackedInt32Array()
 
 
@@ -70,6 +75,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, _player_id: int) ->
 	intel.scout_interval_ticks = level.scout_interval_ticks
 	intel.sector_tiles = maxi(def.sector_tiles, 1)
 	intel.sectors_max = maxi(def.sectors_max, 1)
+	intel.visit_tiles = maxi(level.search_visit_tiles, 0)
 	intel.search = AiSearch.create(level)
 	return intel
 
@@ -193,10 +199,27 @@ func run(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Command]
 	var ids: PackedInt32Array = columns[PlayerView.Column.ID]
 	var types: PackedInt32Array = columns[PlayerView.Column.TYPE]
 	var foot_w: PackedInt32Array = view.type_foot_w
+	# The spots an own row may look at for the last stand (P866): the vehicle's last seen tile and
+	# the re-sweep's sector centre; NONE when there is none or the last stand is off.
+	var spot: Vector2i = Vector2i(memory.vehicle_x, memory.vehicle_y)
+	if visit_tiles <= 0 or memory.vehicle_id == AiMemory.NONE:
+		spot = Vector2i(AiMemory.NONE, AiMemory.NONE)
+	var sweep: Vector2i = Vector2i(AiMemory.NONE, AiMemory.NONE)
+	if visit_tiles > 0 and memory.sweep_sector >= 0:
+		sweep = centre_of(view, memory.sweep_sector)
+	var reach: int = visit_tiles * visit_tiles
+	var spot_near: bool = false
+	memory.sweep_visited = 0
 	passes += 1
 	for row: int in view.own_rows:
 		var type: int = types[row]
 		var id: int = ids[row]
+		if spot.x >= 0 or sweep.x >= 0:
+			var at: Vector2i = _tile(view.row_pos(row))
+			if spot.x >= 0 and _distance(at, spot) <= reach:
+				spot_near = true
+			if sweep.x >= 0 and _distance(at, sweep) <= reach:
+				memory.sweep_visited = 1
 		if type < 0 or type >= foot_w.size() or foot_w[type] <= 0:
 			memory.own_mobile_id.append(id)
 		if type == hq and id < hq_id:
@@ -207,6 +230,14 @@ func run(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Command]
 			if id < pick and view.row_order(row) == PlayerView.Order.IDLE:
 				pick = id
 	var found: Vector2i = _sight(view, memory, home)
+	if _ride.x >= 0:
+		_keep_ride(view, memory)
+	elif spot_near:
+		memory.vehicle_id = AiMemory.NONE  # Looked at and gone: the re-sweep takes over.
+	if found.x < 0 and _ride.x >= 0:
+		found = _ride
+	elif found.x < 0 and memory.vehicle_id != AiMemory.NONE:
+		found = Vector2i(memory.vehicle_x, memory.vehicle_y)
 	if found.x >= 0:
 		memory.search_sector = AiMemory.NONE
 		memory.base_x = found.x
@@ -241,6 +272,9 @@ func _sight(view: PlayerView, memory: AiMemory, home: Vector2i) -> Vector2i:
 	_best = Vector2i(-1, -1)
 	_best_distance = -1
 	_best_id = 0
+	_ride = Vector2i(-1, -1)
+	_ride_distance = -1
+	_ride_id = 0
 	memory.seen_mobile_id.clear()
 	var from: Vector2i = home if home.x >= 0 else Vector2i(view.map_cols / 2, view.map_rows / 2)
 	var columns: Array[PackedInt32Array] = view.columns()
@@ -249,6 +283,7 @@ func _sight(view: PlayerView, memory: AiMemory, home: Vector2i) -> Vector2i:
 	var types: PackedInt32Array = columns[PlayerView.Column.TYPE]
 	var foot_w: PackedInt32Array = view.type_foot_w
 	var produces: PackedInt32Array = view.type_produces
+	var deploys: PackedInt32Array = view.type_deploys_to
 	passes += 1
 	for row: int in view.seen_rows:
 		if owners[row] <= 0:
@@ -261,6 +296,8 @@ func _sight(view: PlayerView, memory: AiMemory, home: Vector2i) -> Vector2i:
 		var tab: int = produces[type] if type >= 0 and type < produces.size() else -1
 		if tab >= 0 and tab < PlayerView.TABS:
 			_offer(_tile(view.row_pos(row)), ids[row], from)
+		elif type >= 0 and type < deploys.size() and deploys[type] >= 0:
+			_offer_ride(_tile(view.row_pos(row)), ids[row], from)
 	for record: int in view.ghost_count:
 		if not remembered(view, record):
 			continue
@@ -305,6 +342,32 @@ func _offer(at: Vector2i, id: int, from: Vector2i) -> void:
 		_best = at
 		_best_distance = distance
 		_best_id = id
+
+
+## Takes the enemy deployer at `at` with `id` as the nearest to `from` when it beats the best so far
+## (equal distances go to the lower id), as `_offer` does for producers.
+func _offer_ride(at: Vector2i, id: int, from: Vector2i) -> void:
+	var distance: int = _distance(at, from)
+	if (
+		_ride_distance < 0
+		or distance < _ride_distance
+		or (distance == _ride_distance and id < _ride_id)
+	):
+		_ride = at
+		_ride_distance = distance
+		_ride_id = id
+
+
+## Remembers the deployer `_sight` found nearest as the last seen vehicle; a new sighting starts
+## the re-sweep afresh.
+func _keep_ride(view: PlayerView, memory: AiMemory) -> void:
+	memory.vehicle_id = _ride_id
+	memory.vehicle_x = _ride.x
+	memory.vehicle_y = _ride.y
+	memory.vehicle_tick = view.tick
+	memory.sweep_sector = AiMemory.NONE
+	memory.sweep_spent = 0
+	memory.search_swept.fill(0)
 
 
 ## Whether the ghost `record` is a building of another player that no row of the view shows now (a
@@ -576,6 +639,8 @@ func _fit(view: PlayerView, memory: AiMemory) -> void:
 		memory.scout_picked.fill(AiMemory.NONE)
 	if memory.search_skipped.size() != size:
 		memory.search_skipped.resize(size)
+	if memory.search_swept.size() != size:
+		memory.search_swept.resize(size)
 	var types: int = view.type_cost.size()
 	if memory.seen_count.size() != types:
 		memory.seen_count.resize(types)
