@@ -26,7 +26,9 @@ extends Node
 ## With own units selected a tap on the ground moves them, and tankers alone (P87) HARVEST when the
 ## tap is on or near an oil or gas field (`OrderRules.near_field`, a fingertip of reach) and the
 ## sim would take the order (`OrderRules.ore_within`: ore left within the rules'
-## `harvest_pick_milli` of the point); a dry field or a tap too far from the ore is a move. With one
+## `harvest_pick_milli` of the point); a dry field or a tap too far from the ore is a move. The ore
+## must be of the selected tankers' kinds (`OrderRules.harvest_kinds`, ADR 0061); the field test
+## counts every kind. With one
 ## own barracks or vehicle factory selected a tap on the ground sets that tab's rally point (RALLY),
 ## shows the flag at once (`rally_ordered`, which `RallyLayer` listens to) and buzzes lightly, and
 ## the building stays selected; with any other building selected, a Headquarters included, it lets
@@ -263,10 +265,11 @@ func _ground_tap(pos: Vector2) -> void:
 	var ground: Vector2i = ground_at(world)
 	var snap: MatchSnapshot = runner.snapshot
 	var reach: float = UiScale.dp(settings.hit_radius_dp) / camera.zoom.x
+	var kinds: int = OrderRules.harvest_kinds(snap, selection.selected)  # ADR 0061 section 5.
 	if (
 		OrderRules.only_tankers(snap, selection.selected)
 		and OrderRules.near_field(snap, world, reach)
-		and OrderRules.ore_within(snap, ground, _harvest_pick_milli())
+		and OrderRules.ore_within(snap, ground, _harvest_pick_milli(), kinds)
 	):
 		_harvest(ground.x, ground.y)
 	else:

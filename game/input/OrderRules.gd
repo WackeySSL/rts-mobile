@@ -9,6 +9,9 @@ extends RefCounted
 ## harvester are one thing. Every answer is a guard against a snapshot a test built by hand: a type
 ## or a column that is not there is not a tanker and not a producer.
 
+## `harvest_kinds` for "every ore cell counts" (no mixed kinds, or no kind tables).
+const ANY_KIND: int = -1
+
 
 ## Whether type `type` is a tanker: it loads oil or gas and takes the harvest order.
 static func is_tanker(snap: MatchSnapshot, type: int) -> bool:
@@ -72,10 +75,30 @@ static func rally_tab(snap: MatchSnapshot, id: int) -> int:
 	return produced_tab(snap, snap.type_index[row]) if row >= 0 else -1
 
 
+## The harvest kinds the tankers among `ids` take (ADR 0061 section 5), one bit per
+## `World.HarvestKind` (`1 << kind`), for `ore_within`: ANY_KIND when the match
+## mixes no kinds (`ore_mixed` 0, a mirror match: every cell is the shared kind) or the snapshot
+## has no kind tables, else 0 when no id is a tanker. The sim's rule (`Harvest._scan`): a harvester
+## takes a cell of its own `type_harvest_kind` only.
+static func harvest_kinds(snap: MatchSnapshot, ids: PackedInt32Array) -> int:
+	if snap.ore_mixed == 0 or snap.type_harvest_kind.is_empty():
+		return ANY_KIND
+	var kinds: int = 0
+	for id: int in ids:
+		var row: int = snap.index_of(id)
+		var type: int = snap.type_index[row] if row >= 0 else -1
+		if is_tanker(snap, type) and type < snap.type_harvest_kind.size():
+			kinds |= 1 << snap.type_harvest_kind[type]
+	return kinds
+
+
 ## Whether the world point `world` (px) is on an oil or gas field, or within `reach` px of one: the
 ## diamond of any ore cell grown by `reach` along both of its half diagonals. A fingertip needs the
 ## room a unit's hit radius gives (48 dp across). Dry cells count: they are still the field; whether
-## the sim would take the order is `ore_within`'s question, asked beside this one.
+## the sim would take the order is `ore_within`'s question, asked beside this one. Every kind counts
+## (ADR 0061 section 5): the finger is on the field, and `ore_within` asks for the tankers' own kind
+## within the pick, which a chequer always has within a tile; a test by kind here would make a tap
+## in the middle of the other kind's square a move.
 @warning_ignore("integer_division")
 static func near_field(snap: MatchSnapshot, world: Vector2, reach: float) -> bool:
 	var cols: int = snap.map_cols
@@ -95,8 +118,11 @@ static func near_field(snap: MatchSnapshot, world: Vector2, reach: float) -> boo
 ## which is the sim's own test (`Harvest._scan`: a box test, then the squared distance, both
 ## inclusive). The sim drops a HARVEST for which there is none, and the tankers would stand where
 ## they were, so the tap is a move then. `pick_milli` is `harvest_pick_milli` of the match's rules.
+## Only cells of `kinds` count (`harvest_kinds`), as only those are the tankers' own (ADR 0061).
 @warning_ignore("integer_division")
-static func ore_within(snap: MatchSnapshot, at: Vector2i, pick_milli: int) -> bool:
+static func ore_within(
+	snap: MatchSnapshot, at: Vector2i, pick_milli: int, kinds: int = ANY_KIND
+) -> bool:
 	var cols: int = snap.map_cols
 	var reach: int = maxi(pick_milli, 0)
 	var amounts: PackedInt32Array = snap.ore_amount
@@ -104,13 +130,21 @@ static func ore_within(snap: MatchSnapshot, at: Vector2i, pick_milli: int) -> bo
 	if cols <= 0 or amounts.size() < cells.size():
 		return false
 	for index: int in cells.size():
-		if amounts[index] <= 0:
+		if amounts[index] <= 0 or not _takes(snap, kinds, index):
 			continue
 		var dx: int = cells[index] % cols * World.MILLI_PER_TILE + World.TILE_CENTRE - at.x
 		var dy: int = cells[index] / cols * World.MILLI_PER_TILE + World.TILE_CENTRE - at.y
 		if absi(dx) <= reach and absi(dy) <= reach and dx * dx + dy * dy <= reach * reach:
 			return true
 	return false
+
+
+## Whether ore cell entry `index` is of one of `kinds`; a cell past the kind table counts (a
+## snapshot built by hand before ADR 0061).
+static func _takes(snap: MatchSnapshot, kinds: int, index: int) -> bool:
+	if kinds == ANY_KIND or index >= snap.ore_kind.size():
+		return true
+	return (kinds >> snap.ore_kind[index]) & 1 == 1
 
 
 static func _is_tanker_id(snap: MatchSnapshot, id: int) -> bool:
