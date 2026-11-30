@@ -222,13 +222,21 @@ func test_the_frame_path_allocates_nothing() -> void:
 
 
 func test_a_dock_point_is_a_buildings_one_on_the_ground() -> void:
+	# Each case gets its own emitter list: an edit in place would reach the cached model and the
+	# suites that load it after this one.
 	var model: ArtModel = MODEL.duplicate()
 	assert_array(Array(model.problems())).is_empty()
-	model.emitters.append("dock 0 1.9 0")
+	var two: PackedStringArray = MODEL.emitters.duplicate()
+	two.append("dock 0 1.9 0")
+	model.emitters = two
 	assert_str(", ".join(model.problems())).contains("one dock at most")
+	var lifted: PackedStringArray = MODEL.emitters.duplicate()
+	lifted[lifted.size() - 1] = "dock 0 1.9 0.2"
 	model = MODEL.duplicate()
-	model.emitters[model.emitters.size() - 1] = "dock 0 1.9 0.2"
+	model.emitters = lifted
 	assert_str(", ".join(model.problems())).contains("ground point")
+	# The cached model is as it was.
+	assert_int(Array(MODEL.emitters).count("dock 0 1.9 0")).is_equal(1)
 
 
 ## Makes the bays of `snap` at match time `now_ms` and returns how many there are.
