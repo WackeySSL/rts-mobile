@@ -77,6 +77,7 @@ func _play(size: Vector2i, hud: bool, extra: bool = false) -> Dictionary:
 	var runner: MatchRunner = _main.get_node("MatchRunner")
 	runner.paused = true
 	runner.start()  # The same seed and the same first tick, whatever the frames above played.
+	MatchRig.give_radar(_main, 1, false)  # P842: the full map opens only while a radar works.
 	await await_idle_frame()
 	var sunk: Array[int] = [0]
 	var controller: PlayerController = _main.get_node("PlayerController")

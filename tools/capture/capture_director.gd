@@ -15,6 +15,8 @@ extends Node
 ## on the fixed frame delta, so at 30 fps one tick is exactly two frames, never the clock; the
 ## camera follows the keys at the tick plus the runner's alpha, and the run quits after `end_tick`.
 ## `--shape=wide|tall` overrides the script's shape (the zooms and the expected frame size).
+## Row V1: the script's orders are played by a DemoPlayer, and its cards are drawn as lower thirds
+## (a scrim, an accent bar, the title in Roboto Condensed and the line in Inter).
 
 const MAIN_SCENE: String = "res://scenes/main.tscn"
 const DEMO_ARG: String = "--demo="
@@ -24,6 +26,14 @@ const SHAPE_ARG: String = "--shape="
 const SETTLE_FRAMES: int = 10
 ## Ticks still mode plays per frame on the way to a still, so the window stays responsive.
 const TICKS_PER_FRAME: int = 60
+const FONT_TITLE: String = "res://assets/art/fonts/roboto-condensed/RobotoCondensed-Bold.ttf"
+const FONT_LINE: String = "res://assets/art/fonts/inter/Inter-Regular.ttf"
+const INK: Color = Color8(240, 238, 232)
+const SCRIM: Color = Color(0.05, 0.06, 0.08, 0.72)
+## A lower third's height and type sizes, as shares of the frame's short side.
+const CARD_HEIGHT: float = 0.14
+const TITLE_SIZE: float = 0.042
+const LINE_SIZE: float = 0.024
 
 var demo: DemoScript
 var shape: StringName = DemoScript.SHAPE_WIDE
@@ -34,6 +44,9 @@ var _runner: MatchRunner
 var _camera: RtsCamera
 var _still: int = 0
 var _wait: int = 0
+var _player: DemoPlayer
+var _overlay: CanvasLayer
+var _shown: Array[DemoCard] = []
 
 
 func _ready() -> void:
@@ -62,7 +75,13 @@ func _ready() -> void:
 	_camera = _main.get_node("Camera") as RtsCamera
 	apply_view(_main, demo)
 	_runner.paused = not out_dir.is_empty()  # Still mode plays with run_ticks only.
+	_player = DemoPlayer.new()
+	_player.attach(demo, _runner)
+	_overlay = CanvasLayer.new()
+	_overlay.layer = 50
+	add_child(_overlay)
 	_aim(0.0)
+	_show_cards(0)
 
 
 func _process(_delta: float) -> void:
@@ -135,6 +154,7 @@ static func _reveal(node: Node) -> void:
 func _movie_frame() -> void:
 	var world: World = _runner.world
 	_aim(float(world.tick) + _runner.alpha())
+	_show_cards(world.tick)
 	if world.tick >= demo.end_tick:
 		print("capture_director: end at tick %d, hash %d" % [world.tick, _runner.last_hash])
 		get_tree().quit()
@@ -152,6 +172,7 @@ func _still_frame() -> void:
 		return
 	if _wait == 0:
 		_aim(float(target))
+		_show_cards(target)
 	_wait += 1
 	if _wait < SETTLE_FRAMES:
 		return
@@ -181,3 +202,48 @@ func _fail(message: String) -> void:
 	push_error("capture_director: " + message)
 	set_process(false)
 	get_tree().quit(1)
+
+
+## Draws the cards of `tick` when they differ from the ones shown.
+func _show_cards(tick: int) -> void:
+	var due: Array[DemoCard] = demo.cards_at(tick)
+	if due == _shown:
+		return
+	_shown = due
+	for child: Node in _overlay.get_children():
+		child.queue_free()
+	var size: Vector2 = get_viewport().get_visible_rect().size
+	var short: float = minf(size.x, size.y)
+	var height: float = short * CARD_HEIGHT
+	var top: float = size.y - height
+	for card: DemoCard in due:
+		_rect(Vector2(0.0, top), Vector2(size.x, height), SCRIM)
+		_rect(
+			Vector2(short * 0.04, top + height * 0.2),
+			Vector2(short * 0.006, height * 0.6),
+			card.accent
+		)
+		var x: float = short * 0.065
+		_label(
+			card.title, FONT_TITLE, short * TITLE_SIZE, card.accent, Vector2(x, top + height * 0.12)
+		)
+		_label(card.line, FONT_LINE, short * LINE_SIZE, INK, Vector2(x, top + height * 0.55))
+		top -= height  # A second card at once stands above the first.
+
+
+func _rect(at: Vector2, size: Vector2, color: Color) -> void:
+	var rect: ColorRect = ColorRect.new()
+	rect.position = at
+	rect.size = size
+	rect.color = color
+	_overlay.add_child(rect)
+
+
+func _label(text: String, font: String, px: float, color: Color, at: Vector2) -> void:
+	var label: Label = Label.new()
+	label.text = text
+	label.add_theme_font_override("font", load(font) as Font)
+	label.add_theme_font_size_override("font_size", roundi(px))
+	label.add_theme_color_override("font_color", color)
+	label.position = at
+	_overlay.add_child(label)

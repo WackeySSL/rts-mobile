@@ -10,7 +10,11 @@ const BuildingRig: GDScript = preload("res://tests/view/support/building_rig.gd"
 const TouchEvents: GDScript = preload("res://tests/support/touch_events.gd")
 const RadarRig: GDScript = preload("res://tests/ui/support/radar_rig.gd")
 const STRIKE_SPAWNS: Array[Array] = [
-	[1, "fossil_strike", 6, 6], [1, "light_tank", 14, 14], [2, "renew_hq", 20, 20]
+	[1, "fossil_strike", 6, 6],
+	[1, "light_tank", 14, 14],
+	[2, "renew_hq", 20, 20],
+	[1, "fossil_radar", 2, 12],  # P842: the full map opens only while a radar works.
+	[1, "power_plant", 2, 15],
 ]
 const BORE: int = 1  ## The Deep Bore of STRIKE_SPAWNS.
 const TOLERANCE_PX: float = 1.5

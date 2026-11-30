@@ -350,13 +350,12 @@ var type_charge_ticks: PackedInt32Array = PackedInt32Array()
 var type_strike_radius: PackedInt32Array = PackedInt32Array()
 ## 1 for a radar building (ADR 0047 section 3), else 0.
 var type_radar: PackedInt32Array = PackedInt32Array()
-## Per player (index 0 unused), derived once per capture by `Radar` with `tick` as the stamp: 1 when
-## the player's radar scope is dark, and the stamp it ends at (0 when not dark). Not World columns,
-## so no coverage list names them (ADR 0047 section 3).
-var radar_dark: PackedInt32Array = PackedInt32Array()
+## Per player (index 0 unused), derived once per capture by `Radar` with `tick` as the stamp:
+## `radar_state` is `Radar.state` (ADR 0062 section 2: 0 ON, 1 NONE, 2 LOW_POWER, 3 BLACKOUT), and
+## `radar_dark_until` the stamp a blackout of every radar building ends at (0 for none), which the
+## scope's ring drains to whatever the reason. Not World columns, so no coverage list names them
+## (ADR 0047 section 3). P842 retired the older `radar_dark` flag.
 var radar_dark_until: PackedInt32Array = PackedInt32Array()
-## Per player, `Radar.state` at this tick (ADR 0062 section 2): 0 ON, 1 NONE, 2 LOW_POWER,
-## 3 BLACKOUT. Sized with `radar_dark`; no reader before P842.
 var radar_state: PackedInt32Array = PackedInt32Array()
 ## The layer bit of each type (World.Layer: 1 ground, 2 air, 4 low air) and the layers each weapon
 ## may hit, for the view and input (ADR 0036 section 5).
@@ -370,6 +369,9 @@ var type_repair_classes: PackedInt32Array = PackedInt32Array()
 ## (P248; it reads only its own entry).
 var type_upgrade: PackedInt32Array = PackedInt32Array()
 var upgrades: PackedInt32Array = PackedInt32Array()
+## Per type, `Upgrades.satellite_mask` (0: no satellite upgrade gates it). Derived at capture, not
+## a World column: StrikeAim locks a REVEAL building with `Upgrades.locked(mask, upgrades[player])`.
+var type_satellite_mask: PackedInt32Array = PackedInt32Array()
 ## The carrier tables, the move class and the passenger carrier column (Board and Unload).
 var type_carry_slots: PackedInt32Array = PackedInt32Array()
 var type_carry_classes: PackedInt32Array = PackedInt32Array()
@@ -722,6 +724,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	ore_kind = world.ore_kind.duplicate()
 	_capture_players(world)
 	_capture_radar(world)
+	_capture_satellite(world)
 	type_ids = world.type_ids.duplicate()
 	faction_ids = world.faction_ids.duplicate()
 	weapon_ids = world.weapon_ids.duplicate()
@@ -747,18 +750,31 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 		_align_prev(previous.unit_id, previous.pos_x, previous.pos_y)
 
 
-## `radar_dark`, `radar_dark_until` and `radar_state` for players 1 to `player_count`, stamped with
-## `tick`. The three arrays are sized on the first capture and then only written in place.
+## `radar_dark_until` and `radar_state` for players 1 to `player_count`, stamped with `tick`. The
+## two arrays are sized on the first capture and then only written in place.
 func _capture_radar(world: World) -> void:
 	var size: int = world.player_count + 1
-	if radar_dark.size() != size:
-		radar_dark.resize(size)
+	if radar_state.size() != size:
 		radar_dark_until.resize(size)
 		radar_state.resize(size)
 	for player: int in range(1, size):
-		radar_dark[player] = 1 if Radar.dark(world, player, tick) else 0
 		radar_dark_until[player] = Radar.dark_until(world, player, tick)
 		radar_state[player] = Radar.state(world, player, tick)
+
+
+## `type_satellite_mask` for every type, sized on the first capture and then written in place.
+func _capture_satellite(world: World) -> void:
+	var types: int = world.type_ids.size()
+	if type_satellite_mask.size() != types:
+		type_satellite_mask.resize(types)
+	for type: int in types:
+		type_satellite_mask[type] = Upgrades.satellite_mask(
+			world.upgrade_stat,
+			world.upgrade_type_first,
+			world.upgrade_type_count,
+			world.upgrade_types,
+			type
+		)
 
 
 ## The player, ore and ghost arrays and the power totals (ADR 0017 section 6), by duplicate().

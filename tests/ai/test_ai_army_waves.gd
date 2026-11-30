@@ -34,6 +34,24 @@ func test_a_wave_launches_on_the_first_think_after_the_first_tick() -> void:
 	assert_array([_memory.wave_count, _army.waves]).is_equal([1, 1])
 
 
+func test_a_wave_takes_at_most_the_max_value_and_the_rest_stays_home() -> void:
+	var level: AiDifficultyDef = _level()
+	level.wave_max_value = 1100
+	_arm_waves(level)
+	_target_at()
+	var tank: int = _tank()
+	_settle()
+	_until(LAUNCH)
+	# The squads (200) fit, the tank (1000) would pass the cap: it stays in the home squad.
+	var sent: Array[Command] = _of(Command.Type.ATTACK_MOVE)
+	assert_int(sent.size()).is_equal(1)
+	assert_array(sent[0].unit_ids).is_equal(_squads())
+	assert_array(_members(AiArmy.WAVE)).is_equal(_squads())
+	assert_array(_members(AiArmy.HOME)).is_equal(PackedInt32Array([tank]))
+	assert_int(_memory.squad_launch_value[AiArmy.WAVE]).is_equal(200)
+	assert_int(_memory.wave_count).is_equal(1)
+
+
 func test_the_start_jitter_is_drawn_once_from_the_stream_and_delays_the_launch() -> void:
 	_arm_waves(_level(40))
 	var reference: DetRandom = DetRandom.create(1, DetRandom.STREAM_AI_BASE + 1)
