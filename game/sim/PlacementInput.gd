@@ -32,7 +32,7 @@ var type_foot_w: PackedInt32Array = PackedInt32Array()
 var type_foot_h: PackedInt32Array = PackedInt32Array()
 ## Each type's exit and dock offsets (authored for the SOUTH side, (0, 0) = none) and the map's
 ## symmetry, which turn them to a building's facing (Buildings.facing): no footprint may cover a
-## building's exit or dock tile (ADR 0060 section 6).
+## building's exit or dock tile (ADR 0060 section 5).
 var type_exit_x: PackedInt32Array = PackedInt32Array()
 var type_exit_y: PackedInt32Array = PackedInt32Array()
 var type_dock_x: PackedInt32Array = PackedInt32Array()

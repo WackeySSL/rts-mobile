@@ -101,19 +101,23 @@ func test_the_enums_and_the_event_stride_are_the_contract() -> void:
 	}
 	assert_dict(World.Tab).is_equal(tab)
 	assert_array([World.TABS, World.GROUND_CLASSES, World.UPGRADES_MAX]).is_equal([5, 3, 30])
-	# STRIKE joined with P133 (ADR 0027 section 7, an ADR 0007 section 10 note): events are not
-	# state.
-	assert_dict(World.Event).is_equal(
-		{
-			"SPAWNED": 1,
-			"DIED": 2,
-			"SHOT": 3,
-			"IMPACT": 4,
-			"STRIKE": 5,
-			"UNLOADED": 6,
-			"MINE_BLAST": 7,
-			"REPAIRED": 8
-		}
+	# STRIKE joined with P133 (ADR 0027 section 7, an ADR 0007 section 10 note): events are not state.
+	(
+		assert_dict(World.Event)
+		. is_equal(
+			{
+				"SPAWNED": 1,
+				"DIED": 2,
+				"SHOT": 3,
+				"IMPACT": 4,
+				"STRIKE": 5,
+				"UNLOADED": 6,
+				"MINE_BLAST": 7,
+				"REPAIRED": 8,
+				"DEPLOYED": 10,  # P852 (ADR 0063); 9 is ADR 0056's ITEM.
+				"DEPLOY_REFUSED": 11,
+			}
+		)
 	)
 	var nav: Dictionary = {"NONE": 0, "DIRECT": 1, "FIELD": 2, "HOLD": 3, "CHASE": 4}
 	assert_dict(World.NavMode).is_equal(nav)
@@ -126,7 +130,7 @@ func test_the_enums_and_the_event_stride_are_the_contract() -> void:
 	# section 15, exception 27): `height` joined the map digest. 9 since P791 (ADR 0060 section 2,
 	# exceptions 10 and 32): the drive-out columns `exit_left` and `exit_dir` joined it. 10 since
 	# P701 (ADR 0056 section 9, exceptions 10 and 29): the section `mission`.
-	assert_array([World.EVENT_STRIDE, World.STATE_FORMAT]).is_equal([8, 10])
+	assert_array([World.EVENT_STRIDE, World.STATE_FORMAT]).is_equal([8, 11])
 
 
 ## A Phase 1-shaped world: the rule ints and the stream exist, player_count follows the owners
@@ -237,6 +241,9 @@ func test_prepare_pads_every_type_table_to_the_type_count_and_keeps_entries() ->
 		&"type_radar": [0, 0, 0],
 		&"type_harvest_kind": [0, 0, 0],
 		&"type_door_depth": [0, 0, 0],
+		&"type_deploys_to": [-1, -1, -1],  # P852.
+		&"type_deploy_ticks": [0, 0, 0],
+		&"type_owned_max": [0, 0, 0],
 	}
 	assert_array(World.TYPE_ARRAYS).is_equal(expected.keys())
 	for _pass: int in 2:
@@ -280,6 +287,7 @@ func test_add_unit_writes_every_column_at_its_spawn_value_and_one_spawned_record
 		&"stance": [0],  # P286.
 		&"exit_left": [0],  # P791.
 		&"exit_dir": [0],  # P791.
+		&"deploy_cell": [0],  # P852.
 	}
 	assert_array(World.ROW_ARRAYS).is_equal(expected.keys())
 	assert_int(world.add_unit(2, 0, 3500, 4500)).is_equal(1)
@@ -406,8 +414,8 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 		else:
 			others.append(column)
 	# P285's 152, P246's three mod_*, P276's repair_rows, P286's stance, nine mine arrays, mine_at.
-	# packed: P574 type_radar, P681 height, P791 2, P792 type_door_depth, P701 39; P811 2.
-	assert_int(packed.size()).is_equal(214)
+	# packed: P574 type_radar, P681 height, P791 2, P792 type_door_depth, P701 39; P811 2; P852 4.
+	assert_int(packed.size()).is_equal(218)
 	# ints: P286, P512, P573, P681, P681b; P792 the two exit rules; P701 the two mission ints;
 	# P811 ore_square_cells; P812 the two yield rules.
 	assert_int(ints.size()).is_equal(87)

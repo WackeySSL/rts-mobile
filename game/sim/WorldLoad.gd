@@ -297,6 +297,8 @@ static func _type_for(world: World, unit: UnitDef) -> int:
 		world.type_requires[index] = _type_for(world, unit.requires)
 	if building != null and building.free_unit != null:
 		world.type_free_unit[index] = _type_for(world, building.free_unit)
+	if unit.deploys_to != null:
+		world.type_deploys_to[index] = _type_for(world, unit.deploys_to)
 	return index
 
 
@@ -335,6 +337,9 @@ static func _air_for(world: World, unit: UnitDef, building: BuildingDef) -> void
 	world.type_door_depth.append(
 		building.door_depth_milli if building != null else World.TYPE_PAD_V0
 	)
+	world.type_deploys_to.append(World.TYPE_PAD_NONE)  # `_type_for` sets it, after the type.
+	world.type_deploy_ticks.append(unit.deploy_ticks)
+	world.type_owned_max.append(unit.owned_max)
 
 
 ## Appends an upgrade (ADR 0036 sections 2 and 3) once per id, up to World.UPGRADES_MAX: its stat
@@ -693,6 +698,8 @@ static func pad_types(world: World, types: int) -> void:
 		world.type_detect_milli,
 		world.type_radar,
 		world.type_door_depth,
+		world.type_deploy_ticks,
+		world.type_owned_max,
 	]:
 		_pad(table, types, World.TYPE_PAD_V0)
 	_pad(world.type_max_hp, types, World.TYPE_PAD_MAX_HP)
@@ -714,6 +721,7 @@ static func pad_types(world: World, types: int) -> void:
 		world.type_strike_weapon,
 		world.type_upgrade,
 		world.type_mine_weapon,
+		world.type_deploys_to,
 	]:
 		_pad(table, types, World.TYPE_PAD_NONE)
 

@@ -10,7 +10,17 @@ extends GdUnitTestSuite
 ## P791 (ADR 0060 section 2, exceptions 10 and 32): the two drive-out row sections joined, and every
 ## section after the rows is fed under an index two higher, so `REST` moved; it was taken on this
 ## tree. That P791 moved no run is `ROWS`: the parts of the 30 row sections before it (indexes 2 to
-## new columns are all zeros. Re-taken for P812 (ADR 0061, exception 31): a mixed match starts its
+## 31, which kept their index) are equal on `origin/main` at c0cb64e8 and on this tree, and the two
+## new columns are all zeros. Re-taken for P852 (ADR 0063 section 12, exceptions 10 and 34): the
+## row section `deploy_cell` joined after the exit pair and every later section moved up by one,
+## so `REST` moved again; `ROWS` now spans the 32 row sections before it (indexes 2 to 33), taken
+## on `origin/main` at 018eae4e and equal on this tree after 600 ticks of all seven scenarios.
+## new columns are all zeros. P843 (exception 33 (a)) gave Basics player 1 a Signal Mast, a new
+## row, so the Basics entries of `REST` and `ROWS` were re-taken on P843's tree (parent 018eae4e
+## plus the mast; before: a0ab4069b9a5dead and ac841b6063e3f5e6); every other entry is unchanged.
+## P852 merged with P843: the Basics entries re-taken on the merged tree (REST f644876f978ff43a,
+## ROWS 2420eec6cb5725e7, equal on `origin/main` at a2443c9d with the mast).
+## Re-taken for P812 (ADR 0061, exception 31): a mixed match starts its
 ## ore at 40 and harvests by kind, so `REST` of the five mixed scenarios moved (the ore section),
 ## and the rows of `perf_bases` (its fields are 4 x 3) and `tutorial_basics` (its harvesters work
 ## other cells) moved with it; `ROWS` of the three skirmish maps and both mirror-free arenas
@@ -21,32 +31,40 @@ extends GdUnitTestSuite
 ## Re-pinned for P812 (exception 31, ADR 0061) on the tree with P796 and P843. Before: REST
 ## tutorial_basics dad59b5dcc457489 and ROWS tutorial_basics 692ad504a9b1b61d; the skirmish REST
 ## were 816c77bbd8e99a33, 9b5e4dc879a9d638 and 545f4cfd64ff332b (main's), now the P812 values above.
+## Re-pinned for P812 (exception 31, ADR 0061) on the tree with STATE_FORMAT 11 (P852). Before:
+## REST perf_bases 24d59a00994f3ca9, kestrel 4ad5d8bc5c4bd446, curlew 4e8b3affdafdb0d2, heron
+## 8f4037f825c7a4ce, tutorial_basics f644876f978ff43a; ROWS perf_bases 3f85d5d0c0e3ad6b, kestrel
+## b1a6ff7964b02139, curlew 46227d7921778b12, heron e2ec44c7f28d3626, tutorial_basics
+## 2420eec6cb5725e7.
 
 const SEED: int = 42
 ## The row sections P791 added: all zeros on these maps.
 const EXIT_COLUMNS: Array[StringName] = [&"exit_left", &"exit_dir"]
+## The row section P852 added: all zeros on these maps (with the exit pair, it must stay so).
+const DEPLOY_COLUMNS: Array[StringName] = [&"exit_left", &"exit_dir", &"deploy_cell"]
 const TICKS: int = 600
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 2 to the last (every
 ## section after the header and the map), as 16 hex digits, on the base commit.
 const REST: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "10244caf5d504167",
-	"res://data/scenarios/perf_bases.tres": "7d64ef2f53c686d1",
-	"res://data/scenarios/perf_air.tres": "d344ffa199ab5478",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "6a3faa5412392c5b",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "82108be008ca226b",
-	"res://data/scenarios/skirmish_heron_fords.tres": "6b5740642d731f45",
-	"res://data/scenarios/tutorial_basics.tres": "b48ec3ab27087d6c",
+	"res://data/scenarios/perf_arena.tres": "4f7769e243c7d81a",
+	"res://data/scenarios/perf_bases.tres": "188e3a7523eaa95f",
+	"res://data/scenarios/perf_air.tres": "3f5a869996bf6e49",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "13cc0a781685d125",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "13ae3b0b5ae85b13",
+	"res://data/scenarios/skirmish_heron_fords.tres": "3ca648a1d5771d78",
+	"res://data/scenarios/tutorial_basics.tres": "ed80313480edf0fe",
 }
-## path -> the same digest of the parts of sections 2 to 31 only (the row columns before P791),
-## equal on `origin/main` at c0cb64e8 and on P791's tree.
+## path -> the same digest of the parts of sections 2 to 33 only (the 32 row columns before P852,
+## the exit pair included), equal on `origin/main` at 018eae4e and on P852's tree: the proof that
+## no run moved.
 const ROWS: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "11a963df99c68803",
-	"res://data/scenarios/perf_bases.tres": "0bfc92e4f0936377",
-	"res://data/scenarios/perf_air.tres": "9d66cbcf826b225b",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "f1d43a3a58137470",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "89ceaf78a58b1656",
-	"res://data/scenarios/skirmish_heron_fords.tres": "5a668344a0c115ff",
-	"res://data/scenarios/tutorial_basics.tres": "30324b43e3f8b21c",
+	"res://data/scenarios/perf_arena.tres": "aabfeb36b4f8b834",
+	"res://data/scenarios/perf_bases.tres": "d45e55cb52d70249",
+	"res://data/scenarios/perf_air.tres": "14b8f2cca9de0d62",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "b1a6ff7964b02139",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "46227d7921778b12",
+	"res://data/scenarios/skirmish_heron_fords.tres": "e2ec44c7f28d3626",
+	"res://data/scenarios/tutorial_basics.tres": "b8d2d558becc2343",
 }
 
 
@@ -55,8 +73,8 @@ func test_every_section_but_the_header_and_the_map_is_what_the_base_commit_gave(
 		var world: World = _play(path)
 		assert_int(world.tick).override_failure_message(path).is_equal(TICKS)
 		assert_str(_rest(world)).override_failure_message(path).is_equal(REST[path])
-		assert_str(_digest(world, 2, 32)).override_failure_message(path).is_equal(ROWS[path])
-		for column: StringName in EXIT_COLUMNS:
+		assert_str(_digest(world, 2, 34)).override_failure_message(path).is_equal(ROWS[path])
+		for column: StringName in DEPLOY_COLUMNS:
 			var values: PackedInt32Array = world.get(column)
 			assert_int(values.count(0)).override_failure_message(path).is_equal(values.size())
 
@@ -65,7 +83,7 @@ func test_the_header_and_the_map_part_moved_with_the_format_and_the_height_array
 	# What the re-pin changes: STATE_FORMAT is in the header, `height` and the terrain tables are
 	# in the map digest. A flat map's height is all zeros, but the array is hashed all the same.
 	var world: World = _play("res://data/scenarios/perf_arena.tres")
-	assert_int(World.STATE_FORMAT).is_equal(10)  # 8 at P681, 9 at P791; 10 since P701 (`mission`).
+	assert_int(World.STATE_FORMAT).is_equal(11)  # 8 at P681, 9 at P791, 10 at P701; 11 since P852.
 	assert_array(World.MAP_ARRAYS.slice(-1)).is_equal([&"height"])
 	assert_int(world.height.size()).is_equal(world.map_cols * world.map_rows)
 	for level: int in world.height:

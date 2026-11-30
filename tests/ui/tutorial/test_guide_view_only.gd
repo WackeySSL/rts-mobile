@@ -44,7 +44,17 @@ const LESSON: String = "res://data/tutorial/basics.tres"
 ## -4052599906176438997 landscape and -7317308030217314540 portrait. Re-pinned for P701 (plan
 ## exceptions 10 and 29: STATE_FORMAT 10, the section `mission`, ADR 0056 section 9): only the hash
 ## moved. Before: -832006166046830157 landscape and -2671086398058696811 portrait. Re-pinned for
-## P812 (exception 31, ADR 0061): Basics is a cross match, so its ore and its harvesting changed;
+## P852 (plan exceptions 10 and 34: STATE_FORMAT 11, ADR 0063 section 12): only the hash moved (the
+## row column `deploy_cell` and the deploy type tables joined the layout). Before:
+## 5144847473567052914 landscape and 4436394419696598424 portrait.
+## P843 (plan 2026-11-30-radar-and-satellite, exception 33 (a)): player 1's Signal Mast joined the
+## rows, so only the hash moved; the ticks and the command words did not (the lesson plays the
+## same). Before: 5144847473567052914 landscape and 4436394419696598424 portrait. P852 merged with
+## P843 (the mast and `deploy_cell` together): re-taken on the merged tree; P843 alone gave
+## 2301189521563481380 and -2136697735387866362, P852 alone 8718749139251339971 and
+## -6412195466125411922. Ticks and command words unchanged.
+## Re-pinned for P812 (exception 31, ADR 0061): Basics is a cross match, so its ore and its
+## harvesting changed;
 ## the ticks and the command words did not. Before: 5144847473567052914 landscape and
 ## 4436394419696598424 portrait.
 ## Re-pinned again for P812 on the tree that holds the P701 merge and the AI mine-reserve fix
@@ -55,10 +65,13 @@ const LESSON: String = "res://data/tutorial/basics.tres"
 ## same). Before: 5144847473567052914 landscape and 4436394419696598424 portrait.
 ## Re-pinned for P812 (exception 31, ADR 0061) on the tree with P796 and P843. Before:
 ## 2301189521563481380 landscape and -2136697735387866362 portrait.
+## Re-pinned for P812 (exception 31, ADR 0061) on the tree with STATE_FORMAT 11 (P852). Ticks
+## 1193 and 1220 and the words unchanged. Before: 5528922457717748032 landscape and
+## -3292726739676181576 portrait.
 const GOLDEN_TICKS: int = 1193
-const GOLDEN_HASH: int = -6538821527712063093
+const GOLDEN_HASH: int = -4725311659423414140
 const GOLDEN_TICKS_PORTRAIT: int = 1220
-const GOLDEN_HASH_PORTRAIT: int = -859931591664956116
+const GOLDEN_HASH_PORTRAIT: int = 2758464452558292689
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

@@ -1,14 +1,26 @@
 extends GdUnitTestSuite
 ## The ids the pre-render owns (ADR 0053 section 5, plan P644a2): for such an id `ArtGen.build`
 ## writes only the sheet, with `png` set and `.png` frame and card paths, and no SVG frame or card;
-## every other id is written as before. `owned.tres` stays empty until P644b.
+## every other id is written as before. The pre-render owns the six Ironward 3x3 buildings (P644d).
 
 const MODEL: String = "res://assets/art/models/fossil/headquarters.tres"
+const NOT_OWNED: String = "res://assets/art/models/fossil/barracks.tres"  ## A 2x2, still SVG.
 
 
-func test_the_owned_list_is_empty_until_the_first_building_batch() -> void:
+func test_the_pre_render_owns_the_six_ironward_3x3_buildings() -> void:
 	assert_bool(ResourceLoader.exists(OwnedIds.PATH)).is_true()
-	assert_array(Array(OwnedIds.read())).is_empty()
+	assert_array(Array(OwnedIds.read())).contains_exactly(
+		[
+			"headquarters",
+			"refinery",
+			"vehicle_factory",
+			"fossil_airfield",
+			"fossil_space",
+			"fossil_strike"
+		]
+	)
+	assert_bool(ArtGen.owned(&"headquarters")).is_true()
+	assert_bool(ArtGen.owned(&"barracks")).is_false()
 
 
 func test_an_owned_id_gets_only_its_sheet_with_png_paths() -> void:
@@ -28,7 +40,7 @@ func test_an_owned_id_gets_only_its_sheet_with_png_paths() -> void:
 
 
 func test_an_id_that_is_not_owned_is_written_as_before() -> void:
-	var model: ArtModel = load(MODEL) as ArtModel
+	var model: ArtModel = load(NOT_OWNED) as ArtModel
 	var files: Dictionary[String, String] = ArtGen.build(model, PackedStringArray())
 	assert_bool(files.has(ArtGen.frame_path(model, &"hull", -1))).is_true()
 	assert_bool(files.has(ArtGen.icon_path(model))).is_true()
