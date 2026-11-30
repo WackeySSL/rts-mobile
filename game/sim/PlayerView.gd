@@ -321,6 +321,9 @@ var _dock_x: PackedInt32Array = PackedInt32Array()
 var _dock_y: PackedInt32Array = PackedInt32Array()
 ## What `Placement.reason` and `is_explored` read: its arrays are copies too; it keeps no World.
 var _input: PlacementInput = null
+## What `deploy_placement` reads: the input of what the player knows (`PlacementKnown`), built on
+## the first call.
+var _known: PlacementInput = null
 ## The World's terrain cost table, a copy: the static passability `relief_facts` walks.
 var _terrain_cost: PackedByteArray = PackedByteArray()
 ## The player's own slice of `mission_allowed`, one byte per type (`own_allowed`).
@@ -522,6 +525,52 @@ func is_explored(cell: int) -> bool:
 ## (`COMMAND_LAG_TICKS` for a Command sent from this view), so OK holds when the PLACE lands later.
 func placement(type_index: int, col: int, row: int, lag_ticks: int = 0) -> int:
 	return Placement.reason(_input, player, type_index, col, row, lag_ticks)
+
+
+## The Reason for the building the own vehicle `vehicle_row` becomes (`type_deploys_to`) with its
+## top-left tile at (`col`, `row`), judged by what the player knows (ADR 0063 section 6,
+## `Placement.known_reason`): no reach, the vehicle's own disc ignored, the ground from the terrain
+## and the known footprints, OCCUPIED from own and seen rows only. MISSING for a row that is not an
+## own deployer. The answer a DEPLOY applied after `lag_ticks` gets from the sim, unless something
+## unseen is in the way (the arrival check then refuses it).
+func deploy_placement(vehicle_row: int, col: int, row: int, lag_ticks: int = 0) -> int:
+	if _level(vehicle_row) != _OWN or _type[vehicle_row] >= type_deploys_to.size():
+		return MISSING
+	var target: int = type_deploys_to[_type[vehicle_row]]
+	if target < 0:
+		return MISSING
+	if _known == null:
+		_known = _known_input()
+	return Placement.known_reason(_known, player, target, col, row, lag_ticks, vehicle_row)
+
+
+## The input `deploy_placement` reads: the known rows, the last-seen buildings and the footprints
+## reserved by own vehicles that are setting up.
+@warning_ignore("integer_division")
+func _known_input() -> PlacementInput:
+	var ghost_x: PackedInt32Array = PackedInt32Array()
+	var ghost_y: PackedInt32Array = PackedInt32Array()
+	for record: int in ghost_count:
+		var at: Vector2i = ghost_pos(record)
+		ghost_x.append(at.x)
+		ghost_y.append(at.y)
+	var reserved: Array[Rect2i] = []
+	for own: int in own_rows:
+		var spot: int = _deploy_cell[own] - 1
+		var target: int = type_deploys_to[_type[own]] if _type[own] < type_deploys_to.size() else -1
+		if spot < 0 or target < 0 or not _setting_up(own) or map_cols < 1:
+			continue
+		reserved.append(
+			Rect2i(
+				spot % map_cols,
+				spot / map_cols,
+				_entry(type_foot_w, target),
+				_entry(type_foot_h, target)
+			)
+		)
+	return PlacementKnown.build(
+		_input, _terrain_cost, player, _shown, ghost_type, ghost_owner, ghost_x, ghost_y, reserved
+	)
 
 
 ## The static relief facts of the map (ADR 0055 section 11, `ReliefFacts`) with the ground distance
