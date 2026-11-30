@@ -340,6 +340,9 @@ var type_radar: PackedInt32Array = PackedInt32Array()
 ## so no coverage list names them (ADR 0047 section 3).
 var radar_dark: PackedInt32Array = PackedInt32Array()
 var radar_dark_until: PackedInt32Array = PackedInt32Array()
+## Per player, `Radar.state` at this tick (ADR 0062 section 2): 0 ON, 1 NONE, 2 LOW_POWER,
+## 3 BLACKOUT. Sized with `radar_dark`; no reader before P842.
+var radar_state: PackedInt32Array = PackedInt32Array()
 ## The layer bit of each type (World.Layer: 1 ground, 2 air, 4 low air) and the layers each weapon
 ## may hit, for the view and input (ADR 0036 section 5).
 var type_layer_bit: PackedInt32Array = PackedInt32Array()
@@ -715,16 +718,18 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 		_align_prev(previous.unit_id, previous.pos_x, previous.pos_y)
 
 
-## `radar_dark` and `radar_dark_until` for players 1 to `player_count`, stamped with `tick`. The two
-## arrays are sized on the first capture and then only written in place.
+## `radar_dark`, `radar_dark_until` and `radar_state` for players 1 to `player_count`, stamped with
+## `tick`. The three arrays are sized on the first capture and then only written in place.
 func _capture_radar(world: World) -> void:
 	var size: int = world.player_count + 1
 	if radar_dark.size() != size:
 		radar_dark.resize(size)
 		radar_dark_until.resize(size)
+		radar_state.resize(size)
 	for player: int in range(1, size):
 		radar_dark[player] = 1 if Radar.dark(world, player, tick) else 0
 		radar_dark_until[player] = Radar.dark_until(world, player, tick)
+		radar_state[player] = Radar.state(world, player, tick)
 
 
 ## The player, ore and ghost arrays and the power totals (ADR 0017 section 6), by duplicate().
