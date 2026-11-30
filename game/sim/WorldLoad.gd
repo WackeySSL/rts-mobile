@@ -96,11 +96,70 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 			for action: MissionActionDef in trigger.actions:
 				for block: SpawnDef in action.spawns:
 					_type_for(world, block.unit)
+	derive_ore_kinds(world, scenario.factions)
 	world.prepare()
+	_grant_research(world, scenario.researched)  # Before the mission's copy: it starts researched.
 	if mission:
 		MissionLoad.copy(world, scenario, spawn_ids)
 	world.events.clear()
 	return world
+
+
+## Sets the bit of each grant (ADR 0062 section 5) and rebuilds the tables. A grant with no player
+## in the match or an upgrade the match does not hold is skipped; no charge starts.
+static func _grant_research(world: World, grants: Array[ResearchGrantDef]) -> void:
+	if grants.is_empty():
+		return
+	for grant: ResearchGrantDef in grants:
+		if grant == null or grant.upgrade == null:
+			continue
+		var up: int = world.upgrade_ids.find(grant.upgrade.id)
+		if up >= 0 and grant.player >= 1 and grant.player < world.upgrades.size():
+			world.upgrades[grant.player] |= 1 << up
+	Upgrades.rebuild(world)
+
+
+## Writes `ore_kind` and `ore_mixed` (ADR 0061 section 2) from the harvester types of the listed
+## factions' rosters. Two kinds among them (a cross match) mix the field in a block chequer on
+## the map's own grid: with `S` = `ore_square_cells`, a cell is FOSSIL when
+## `(col / S + row / S) % 2 == 0` (integer division), else LITHIUM. A field with a side of `2 * S`
+## splits in exact halves, and a half turn of a map with `W/S + H/S` even (or a transpose) keeps
+## each cell's kind. One kind (a mirror
+## match) gives every cell that kind, and no kind (no faction listed, or none with a harvester)
+## gives every cell FOSSIL, both with `ore_mixed` 0. The kinds are in no hash: they follow from
+## `ore_cell` (map digest), `map_cols`, the rosters and `type_harvest_kind` (`defs_hash`). Needs the
+## rosters registered, so it runs after them and before prepare().
+@warning_ignore("integer_division")
+static func derive_ore_kinds(world: World, factions: Array[FactionDef]) -> void:
+	var seen: int = 0
+	for faction: FactionDef in factions:
+		if faction == null:
+			continue
+		for unit: UnitDef in faction.roster:
+			if unit != null and unit.harvest_capacity > 0:
+				var kind: int = world.type_harvest_kind[_type_for(world, unit)]
+				assert(kind >= 0 and kind < World.HarvestKind.size(), "harvest_kind out of range")
+				seen |= 1 << kind
+	var fossil: int = 1 << World.HarvestKind.FOSSIL
+	var lithium: int = 1 << World.HarvestKind.LITHIUM
+	world.ore_mixed = 1 if seen & fossil != 0 and seen & lithium != 0 else 0
+	var shared: int = World.HarvestKind.LITHIUM if seen == lithium else World.HarvestKind.FOSSIL
+	var square: int = world.ore_square_cells
+	assert(square >= 1, "ore_square_cells must be at least 1")
+	var cells: PackedInt32Array = world.ore_cell
+	world.ore_kind.resize(cells.size())
+	for index: int in cells.size():
+		var cell: int = cells[index]
+		var parity: int = cell_kind(cell % world.map_cols, cell / world.map_cols, square)
+		world.ore_kind[index] = parity if world.ore_mixed != 0 else shared
+
+
+## The kind of the cell (`col`, `row`) in a mixed match: a `World.HarvestKind` (FOSSIL 0 where
+## `(col / square + row / square)` is even, else LITHIUM). The one rule, shared with the generator's
+## fairness check (`MapCheck.kinds_balanced`).
+@warning_ignore("integer_division")
+static func cell_kind(col: int, row: int, square: int) -> int:
+	return (col / square + row / square) % 2
 
 
 ## The buildings of a spawn whose unit is a BuildingDef (ADR 0017 section 1): `count` of them
@@ -141,6 +200,7 @@ static func derive_open_grass(world: World) -> void:
 	world.terrain_buildable.resize(1)
 	world.terrain_buildable[0] = World.GRASS_BUILDABLE
 	world.ore_cell.clear()
+	world.ore_kind.clear()
 
 
 ## Copies a map that validate() accepted: its size, the terrain index of each tile and the cost
@@ -223,6 +283,7 @@ static func _type_for(world: World, unit: UnitDef) -> int:
 	world.type_tab.append(unit.tab)
 	world.type_requires.append(World.TYPE_PAD_NONE)
 	world.type_harvest.append(unit.harvest_capacity)
+	world.type_harvest_kind.append(unit.harvest_kind)
 	world.type_faction.append(_faction_for(world, unit.faction))
 	var building: BuildingDef = unit as BuildingDef
 	world.type_foot_w.append(building.footprint.x if building != null else World.TYPE_PAD_V0)
@@ -242,6 +303,8 @@ static func _type_for(world: World, unit: UnitDef) -> int:
 		world.type_requires[index] = _type_for(world, unit.requires)
 	if building != null and building.free_unit != null:
 		world.type_free_unit[index] = _type_for(world, building.free_unit)
+	if unit.deploys_to != null:
+		world.type_deploys_to[index] = _type_for(world, unit.deploys_to)
 	return index
 
 
@@ -280,6 +343,9 @@ static func _air_for(world: World, unit: UnitDef, building: BuildingDef) -> void
 	world.type_door_depth.append(
 		building.door_depth_milli if building != null else World.TYPE_PAD_V0
 	)
+	world.type_deploys_to.append(World.TYPE_PAD_NONE)  # `_type_for` sets it, after the type.
+	world.type_deploy_ticks.append(unit.deploy_ticks)
+	world.type_owned_max.append(unit.owned_max)
 
 
 ## Appends an upgrade (ADR 0036 sections 2 and 3) once per id, up to World.UPGRADES_MAX: its stat
@@ -438,8 +504,10 @@ static func copy_rules(world: World, rules: RulesDef) -> void:
 	world.ramp_width_max = rules.ramp_width_max
 	world.ramp_length_max = rules.ramp_length_max
 	world.ramp_corner_depth_min = rules.ramp_corner_depth_min
+	world.ore_square_cells = rules.ore_square_cells
 	world.exit_wait_ticks = rules.exit_wait_ticks
 	world.exit_max_ticks = rules.exit_max_ticks
+	world.splash_percent = rules.splash_percent
 
 
 ## Sets `World.income_percent` of `player`, the percent of `credits_per_ore` that player's unloads
@@ -606,6 +674,7 @@ static func pad_types(world: World, types: int) -> void:
 		world.type_build_ticks,
 		world.type_power,
 		world.type_harvest,
+		world.type_harvest_kind,
 		world.type_dock_x,
 		world.type_dock_y,
 		world.type_exit_x,
@@ -633,6 +702,8 @@ static func pad_types(world: World, types: int) -> void:
 		world.type_detect_milli,
 		world.type_radar,
 		world.type_door_depth,
+		world.type_deploy_ticks,
+		world.type_owned_max,
 	]:
 		_pad(table, types, World.TYPE_PAD_V0)
 	_pad(world.type_max_hp, types, World.TYPE_PAD_MAX_HP)
@@ -654,6 +725,7 @@ static func pad_types(world: World, types: int) -> void:
 		world.type_strike_weapon,
 		world.type_upgrade,
 		world.type_mine_weapon,
+		world.type_deploys_to,
 	]:
 		_pad(table, types, World.TYPE_PAD_NONE)
 

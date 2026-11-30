@@ -106,6 +106,11 @@ var emit_life_ms: Dictionary[StringName, int] = {&"smoke": 1800, &"steam": 1200,
 @export var emit_drift_px: float = 6.0
 @export var emitter_slots: int = 80
 
+## The tanker at its bay (`DockView`, ADR 0060 section 10, P800): the farthest a docked rig is
+## drawn from its sim position, milli-tiles, and the blend in and out, ms of match time.
+@export var dock_view_milli: int = 600
+@export var dock_settle_ms: int = 200
+
 ## `GroundFx` dust, the rest of its numbers (P138): a puff is born `dust_back_milli` behind the
 ## vehicle's position, along the way it came, grows from `dust_grow_from` to `dust_grow_to` times
 ## the frame's size and fades from `dust_alpha` to 0 in its life. A `dust_every_milli` of 0 turns
@@ -360,3 +365,8 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## is inside the footprint. Starting points for Michael's gates (P798, P799).
 @export var door_close_ms: int = 300
 @export var door_hold_max_ms: int = 2000
+
+## The oil field's pumpjack (P830): how long each of its `GroundAtlas.PUMPJACK_FRAMES` frames shows,
+## ms of match time, so one slow nod takes 12 x this. It nods while its field holds oil and stands
+## still when the field is dry and under `reduced`.
+@export var pumpjack_frame_ms: int = 400

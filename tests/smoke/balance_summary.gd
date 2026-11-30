@@ -362,6 +362,10 @@ static func _types(matches: Array, rosters: Dictionary[String, Array]) -> Dictio
 					for map: String in ["produced", "kills", "spent", "lost", "free"]:
 						var at: String = "%s %s" % [map, type_id]
 						sums[at] = sums.get(at, 0) + int(player[map].get(type_id, 0))
+					# ECO1a: a report from before these maps counts 0.
+					for map: String in ["healed", "mine_kills"]:
+						var at: String = "%s %s" % [map, type_id]
+						sums[at] = sums.get(at, 0) + int(player.get(map, {}).get(type_id, 0))
 			for type_id: String in in_match:
 				var at: String = "built %s" % type_id
 				sums[at] = sums.get(at, 0) + (1 if in_match[type_id] else 0)
@@ -377,6 +381,9 @@ static func _types(matches: Array, rosters: Dictionary[String, Array]) -> Dictio
 				"survival_permille":
 				_permille(maxi(existed - sums.get("lost " + type_id, 0), 0), existed),
 				"matches_built": sums.get("built " + type_id, 0),
+				"healed_per_1000_credits_x100":
+				_ratio(sums.get("healed " + type_id, 0), 100000, sums.get("spent " + type_id, 0)),
+				"mine_kills": sums.get("mine_kills " + type_id, 0),
 			}
 	return rows
 
@@ -700,13 +707,17 @@ static func markdown(report: Dictionary) -> String:
 	lines.append("### Unit types")
 	lines.append("")
 	lines.append(
-		"| Faction | Type | Produced | Share | Kills per 1 000 credits | Survival | Built in |"
+		(
+			"| Faction | Type | Produced | Share | Kills per 1 000 credits | Survival | Built in "
+			+ "| Healed per 1 000 credits | Mine kills |"
+		)
 	)
-	lines.append("| --- | --- | --- | --- | --- | --- | --- |")
+	lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
 	var types: Dictionary = summary["types"]
 	for type_id: String in _type_order(types):
 		var row: Dictionary = types[type_id]
 		var kills: int = row["kills_per_1000_credits_x100"]
+		var healed: int = row["healed_per_1000_credits_x100"]
 		(
 			lines
 			. append(
@@ -719,6 +730,8 @@ static func markdown(report: Dictionary) -> String:
 						"%d.%02d" % [kills / 100, kills % 100],
 						row["survival_permille"],
 						row["matches_built"],
+						"%d.%02d" % [healed / 100, healed % 100],
+						row["mine_kills"],
 					]
 				)
 			)
@@ -727,14 +740,20 @@ static func markdown(report: Dictionary) -> String:
 	lines.append(
 		"Share and survival are per-mille, rounded half up; a type that never occurred shows 0."
 	)
-	lines.append(
-		(
-			"Kills are an estimate, credited in this order: a shot at the row in the tick it died; "
-			+ "else an enemy rupture landing in that tick within its radius (to the strike "
-			+ "building's type); else the row's last shooter; else nobody. Kills by structures "
-			+ "(turrets, strike buildings) are not in the unit rows; a cancelled site is neither a "
-			+ "loss nor a kill. Kills by free rows (the scenario's units, a refinery's tanker) "
-			+ "count, while the credits spent count produced rows only."
+	(
+		lines
+		. append(
+			(
+				"Kills are an estimate, credited in this order: a shot at the row in the tick it died; "
+				+ "else an enemy rupture landing in that tick within its radius (to the strike "
+				+ "building's type); else a mine blast of that tick within its radius (to the mine "
+				+ "layer's type, also counted as Mine kills); else the row's last shooter; else nobody. "
+				+ "Healed is the hp that the type's repairs gave, per 1 000 credits spent on it. "
+				+ "Kills by structures "
+				+ "(turrets, strike buildings) are not in the unit rows; a cancelled site is neither a "
+				+ "loss nor a kill. Kills by free rows (the scenario's units, a refinery's tanker) "
+				+ "count, while the credits spent count produced rows only."
+			)
 		)
 	)
 	lines.append("")

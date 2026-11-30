@@ -4,11 +4,18 @@
 # Vulkan (Mesa lavapipe) under xvfb-run, through tools/prerender/bake_model.gd. It installs
 # nothing. Godot's Forward+ renderer is used only here; the game stays on Compatibility.
 # Usage: bash scripts/prerender.sh --preflight
+#        bash scripts/prerender.sh --pins    print the pins as "name|version" lines and stop
 #        bash scripts/prerender.sh --model RES --sheet RES [--out DIR] [--dirs all|6,7] [--scale 8]
 #                                  [--team #HEX] [--composite] [--no-ssao] [--exposure G]
 #                                  [--publish RES_DIR]
 #        bash scripts/prerender.sh --kit [--model RES] [--out DIR] [--exposure G] [--publish RES_DIR]
+#        bash scripts/prerender.sh --card --sheet RES [--out DIR] [--publish RES_DIR]
 #        bash scripts/prerender.sh --check
+#   --card        the item card of a pre-rendered building (tools/prerender/bake_card.gd, plan row
+#                 P644d): the SVG card's plate with the building's published shadow, hull and anim
+#                 frame 0 on it, the key in the faction colour; CPU only, headless. Writes
+#                 OUT/post/item_<id>.png; its sources are the sheet and those frames. --sheet is
+#                 required (exit 2 without it); --model and the bake flags do not apply.
 #   --kit         the terrain kit (ADR 0053 section 7, tools/prerender/bake_kit.gd): bakes every
 #                 assets/art/models/terrain/*_detail.tres (or the one --model) into OUT/<id>/,
 #                 one PNG per piece, then posts and publishes as below; the sources of a piece
@@ -74,6 +81,10 @@ xvfb|2:21.1.12-1ubuntu1.9"
 if [ "$#" -eq 0 ]; then
   sed -n '2,/^# Bash 3.2/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
   exit 2
+fi
+if [ "$1" = "--pins" ]; then  # The one copy of the pins: scripts/cloud/install-prerender.sh reads it.
+  echo "$PINS"
+  exit 0
 fi
 
 # Tools first: a missing one is its own exit code, before any version is read.
@@ -151,19 +162,23 @@ if [ "$1" = "--check" ]; then
   while IFS='|' read -r png _ _ _ sources exposure; do
     model="$(tr ';' '\n' <<<"$sources" | sed -n 's/=.*//; /_detail\.tres$/p')"
     sheet="$(tr ';' '\n' <<<"$sources" | sed -n 's/=.*//; /_sheet\.tres$/p')"
-    if [ -z "$model" ]; then
+    if [ -z "$model" ] && [ -n "$sheet" ] && [ "${png#*/icons/item_}" != "$png" ]; then
+      here="$tmp/card-$(basename "$png" .png)"
+      PRERENDER_SKIP_IMPORT=1 bash "${BASH_SOURCE[0]}" --card --sheet "$sheet" --out "$here" >/dev/null || exit $?
+    elif [ -z "$model" ]; then
       echo "prerender: DIFFERS $png (no _detail.tres source listed)" >&2
       differ=$((differ + 1))
       continue
-    fi
-    # One bake per (model, sheet, exposure): kit pieces of one model share it, while unit
-    # entries re-published at another exposure or from another sheet get their own.
-    here="$tmp/$(printf '%s|%s|%s' "$model" "$sheet" "$exposure" | sha256sum | cut -c1-16)"
-    if [ ! -d "$here/post" ] && [ -z "$sheet" ]; then
-      PRERENDER_SKIP_IMPORT=1 bash "${BASH_SOURCE[0]}" --kit --model "$model" --out "$here" --exposure "$exposure" >/dev/null || exit $?
-      mv "$here/$(basename "$model" _detail.tres)/post" "$here/post"
-    elif [ ! -d "$here/post" ]; then
-      PRERENDER_SKIP_IMPORT=1 bash "${BASH_SOURCE[0]}" --model "$model" --sheet "$sheet" --out "$here" --exposure "$exposure" >/dev/null || exit $?
+    else
+      # One bake per (model, sheet, exposure): kit pieces of one model share it, while unit
+      # entries re-published at another exposure or from another sheet get their own.
+      here="$tmp/$(printf '%s|%s|%s' "$model" "$sheet" "$exposure" | sha256sum | cut -c1-16)"
+      if [ ! -d "$here/post" ] && [ -z "$sheet" ]; then
+        PRERENDER_SKIP_IMPORT=1 bash "${BASH_SOURCE[0]}" --kit --model "$model" --out "$here" --exposure "$exposure" >/dev/null || exit $?
+        mv "$here/$(basename "$model" _detail.tres)/post" "$here/post"
+      elif [ ! -d "$here/post" ]; then
+        PRERENDER_SKIP_IMPORT=1 bash "${BASH_SOURCE[0]}" --model "$model" --sheet "$sheet" --out "$here" --exposure "$exposure" >/dev/null || exit $?
+      fi
     fi
     if ! cmp -s "$here/post/$(basename "$png")" "${png#res://}"; then
       echo "prerender: DIFFERS $png" >&2
@@ -177,7 +192,9 @@ if [ "$1" = "--check" ]; then
 fi
 
 kit=0
+card=0
 if [ "$1" = "--kit" ]; then kit=1; shift; fi
+if [ "$1" = "--card" ]; then card=1; shift; fi
 args=()
 exposure=1.0
 publish=""
@@ -246,7 +263,14 @@ bake_one() {
     mkdir -p "${publish#res://}"
     cp "$out"/post/*.png "${publish#res://}/"
     local pngs="" f sources artmodel
-    for f in "$out"/post/*.png; do pngs="$pngs,${publish%/}/$(basename "$f")"; done
+    for f in "$out"/post/*.png; do
+      pngs="$pngs,${publish%/}/$(basename "$f")"
+      # A building frame is read as bytes at match start (ADR 0053 section 5): "Keep File", as
+      # artgen writes for an SVG frame. Kit tiles keep Godot's lossless texture import.
+      if [ -n "$sheet" ]; then
+        printf '[remap]\n\nimporter="keep"\n' >"${publish#res://}/$(basename "$f").import"
+      fi
+    done
     sources="$model"
     if [ -n "$sheet" ]; then sources="$sources,$sheet"; fi
     artmodel="$(echo "$model" | sed 's/_detail\.tres$/.tres/')"
@@ -255,6 +279,36 @@ bake_one() {
       --sources "$sources" --exposure "$exposure"
   fi
 }
+
+if [ "$card" -eq 1 ]; then
+  if [ -z "$sheet" ]; then
+    echo "prerender: --card needs --sheet (the building's pre-rendered sheet). Nothing was written." >&2
+    exit 2
+  fi
+  rm -rf "$out/post"
+  mkdir -p "$out/post"
+  log="$(mktemp -t prerender.XXXXXX)"
+  status=0
+  "$GODOT" --headless --path . --script res://tools/prerender/bake_card.gd -- --sheet "$sheet" \
+    --out "$out/post" >"$log" 2>&1 || status=$?
+  cat "$log"
+  if [ "$status" -ne 0 ] || grep -Eq "$PATTERN" "$log" || ! grep -q '^bake_card: wrote' "$log"; then
+    echo "prerender: FAILED (Godot exit $status)" >&2
+    rm -f "$log"
+    exit 1
+  fi
+  sources="$sheet$(sed -n 's/^bake_card-source: /,/p' "$log" | tr -d '\n')"
+  rm -f "$log"
+  if [ -n "$publish" ]; then
+    mkdir -p "${publish#res://}"
+    cp "$out"/post/*.png "${publish#res://}/"
+    pngs=""
+    for f in "$out"/post/*.png; do pngs="$pngs,${publish%/}/$(basename "$f")"; done
+    run_godot res://tools/prerender/write_manifest.gd -- --mesa "$mesa" --png "${pngs#,}" \
+      --sources "$sources" --exposure 1.0
+  fi
+  exit 0
+fi
 
 if [ "$kit" -eq 1 ]; then
   base_out="$out"

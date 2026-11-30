@@ -213,13 +213,14 @@ func test_the_planned_page_of_a_mirror_match_is_the_page_of_its_bake() -> void:
 
 func test_a_real_frame_is_read_from_its_file_and_recoloured_for_each_player() -> void:
 	var index: IsoIndex = load(IsoIndex.PATH) as IsoIndex
-	var sheet: IsoSheetDef = index.sheet(&"headquarters")
+	# An SVG building: the headquarters is pre-rendered now, its PNG path is test_iso_atlas_png's.
+	var sheet: IsoSheetDef = index.sheet(&"barracks")
 	var players: Array[IsoPlayerArt] = [_art(KEY, KEY), _art(KEY, KARMIN)]
 	var atlas: IsoAtlas = IsoAtlas.build([sheet], players, 0.5, true)
 	var text: String = FileAccess.get_file_as_string(sheet.path(&"hull", -1))
 	assert_bool(text.contains(KEY[1])).is_true()  # The art paints its team zone in the key triad.
-	var own: Image = _page(atlas, &"headquarters", &"hull", 0)
-	var other: Image = _page(atlas, &"headquarters", &"hull", 1)
+	var own: Image = _page(atlas, &"barracks", &"hull", 0)
+	var other: Image = _page(atlas, &"barracks", &"hull", 1)
 	assert_that(own.get_data()).is_equal(_raster(text, 0.5).get_data())
 	assert_that(other.get_data()).is_equal(_raster(players[1].recolour(text), 0.5).get_data())
 	assert_that(other.get_data()).is_not_equal(own.get_data())
@@ -235,7 +236,8 @@ func test_the_index_loads_every_sheet_of_both_factions() -> void:
 		var first: int = sheet.directions(&"hull")[0]
 		assert_bool(FileAccess.file_exists(sheet.path(&"hull", first))).is_true()
 	assert_int(per_faction[&"fossil"]).is_equal(25)  # 14 + 3 + 2 aircraft + 5 more + 1 captive
-	assert_int(per_faction[&"renew"]).is_equal(25)  # 14 + 3 + 2 aircraft + 5 more + 1 captive
+	# 14 + 3 + 2 aircraft + 5 more + 1 captive + the Hubcar (P858).
+	assert_int(per_faction[&"renew"]).is_equal(26)
 
 
 func test_every_direction_of_a_part_holds_its_own_frame_for_each_player() -> void:
@@ -489,5 +491,8 @@ func _assert_every_frame_has_its_rasterised_size(
 	# minelayers (P292): another 64 frames, and the two repair buildings (P279): hull, 8 anim frames,
 	# KRITISK patch and shadow each = 2 x 11 = 22 frames, and the two medic squads (P280): hull 8,
 	# walk 32, idle 16 and shadow 8 each = 2 x 64 = 128 frames. The mission captives (P728) are
-	# mission-only: a build without `include` has none of their frames.
-	assert_int(frames).is_equal(480 + 192 + 54 + 16 + 34 + 38 + 6 + 128 + 6 + 64 + 64 + 22 + 128)
+	# mission-only: a build without `include` has none of their frames. The Hubcar (P858): 16 hull
+	# and 16 shadow frames = 32.
+	assert_int(frames).is_equal(
+		480 + 192 + 54 + 16 + 34 + 38 + 6 + 128 + 6 + 64 + 64 + 22 + 128 + 32
+	)

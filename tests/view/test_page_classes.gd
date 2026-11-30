@@ -1,0 +1,188 @@
+extends GdUnitTestSuite
+## The sorted page per match class (plan 2026-11-29-atlas-budget, P743), headless: frames by
+## `IsoAtlas.planned_page`, the relief band by `IsoAtlas.band_rows`, nothing rasterised. A class's
+## frames are what `WorldSort.bake` bakes for it: the sheets of `WorldSort.art_ids` (the spawns, the
+## roster and the factions' rosters), the neutral damage sheet and the select sheet, for
+## `WorldSort.player_arts`. Each class is pinned for the cross pair and both mirrors (Kestrel
+## Flats' three skirmishes) and kept inside `PageBudget.ROWS` with `OTHER_TRIADS_ROWS` to spare:
+##  - flat skirmish: the frames, no band;
+##  - relief skirmish: the frames and the band `WallLayer.load_pieces` builds, for the standard kit
+##    and every look that ships a kit of its own (none yet);
+##  - mission: until the first mission scenario exists, every sheet (`mission_only` too, P728's
+##    captives) and the band, for the cross pair.
+## A row that adds to the sorted page moves a pin here, and the margin it leaves is in the failure.
+## The guard is the real band of each kit, not a cap constant (the plan's (b) and (c)): each relief
+## class also pins its **kit growth room**, `PageBudget.ROWS - OTHER_TRIADS_ROWS - frames`, how far
+## a kit's lit band may grow before that class needs the reserve or P744. Each room is held at least
+## 64 rows over today's real band, the plan's P744 trigger, so the day a class comes within 64 rows
+## the test says so.
+
+const CROSS: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
+const MIRROR_DERRICK: String = "res://data/scenarios/skirmish_kestrel_flats_fossil_mirror.tres"
+const MIRROR_LUMEN: String = "res://data/scenarios/skirmish_kestrel_flats_renew_mirror.tres"
+const LOOKS_ROOT: String = "res://assets/art/terrain/looks"
+## The frames of each class at bake scale 1.0, measured on this tree.
+const FLAT_CROSS: int = 2768
+## P644d's PNG 3x3s (test_iso_atlas_budget's TODAY_MIRROR_DERRICK).
+const FLAT_MIRROR_DERRICK: int = 2722
+const FLAT_MIRROR_LUMEN: int = 2621
+## The standard kit's lit-only band: P742's 368, then 402 with P688c's 34 ramp pieces.
+const BAND_STANDARD: int = 402
+## Every sheet, the captives with them, and the select sheet: 2887 + 31 for P858's Hubcar.
+const MISSION_CROSS: int = 2918
+## The kit growth room of each relief class (`_room`), measured on this tree.
+const ROOM_RELIEF_CROSS: int = 776
+const ROOM_RELIEF_MIRROR_DERRICK: int = 822
+const ROOM_RELIEF_MIRROR_LUMEN: int = 923
+const ROOM_MISSION_CROSS: int = 626
+## Art drawn ahead of its data row: the sheet exists, the type joins a roster later. Empty again
+## when that row lands.
+const AWAITING_ROSTER: Dictionary[StringName, String] = {&"renew_hq_vehicle": "P859"}
+const P744_TRIGGER_ROWS: int = 64  ## Plan row P744: a class within 64 rows of the budget.
+
+
+func test_the_flat_skirmish_pages_are_pinned_and_inside_the_budget() -> void:
+	for case: Array in _skirmishes():
+		var frames: int = _frames(load(case[0]) as ScenarioDef, false)
+		_assert_class("flat %s" % case[2], frames, case[1])
+
+
+func test_the_relief_skirmish_pages_hold_the_band_of_every_kit_inside_the_budget() -> void:
+	var looks: Array[StringName] = [&""]
+	looks.append_array(_looks_with_a_kit())
+	for look: StringName in looks:
+		var band: int = _band_rows(look)
+		if look == &"":
+			assert_int(band).is_equal(BAND_STANDARD)
+		assert_int(band).is_between(1, IsoAtlas.WALL_BAND_ROWS_MAX)
+		for case: Array in _skirmishes():
+			var frames: int = _frames(load(case[0]) as ScenarioDef, false)
+			_assert_class("relief %s, look '%s'" % [case[2], look], frames + band, case[1] + band)
+
+
+func test_the_mission_page_holds_every_sheet_and_the_band_inside_the_budget() -> void:
+	var frames: int = _frames(load(CROSS) as ScenarioDef, true)
+	_assert_class("mission cross", frames + BAND_STANDARD, MISSION_CROSS + BAND_STANDARD)
+
+
+func test_every_relief_class_leaves_a_kit_room_of_todays_band_plus_the_p744_trigger() -> void:
+	var rooms: Array[Array] = [
+		["relief cross", _frames(load(CROSS) as ScenarioDef, false), ROOM_RELIEF_CROSS],
+		[
+			"relief Derrick mirror",
+			_frames(load(MIRROR_DERRICK) as ScenarioDef, false),
+			ROOM_RELIEF_MIRROR_DERRICK
+		],
+		[
+			"relief Lumen mirror",
+			_frames(load(MIRROR_LUMEN) as ScenarioDef, false),
+			ROOM_RELIEF_MIRROR_LUMEN
+		],
+		["mission cross", _frames(load(CROSS) as ScenarioDef, true), ROOM_MISSION_CROSS],
+	]
+	var floor_rows: int = BAND_STANDARD + P744_TRIGGER_ROWS
+	for case: Array in rooms:
+		var room: int = _room(case[1])
+		print("P743 kit room %s: %d rows (today's band %d)" % [case[0], room, BAND_STANDARD])
+		assert_int(room).override_failure_message("%s: room %d" % [case[0], room]).is_equal(case[2])
+		(
+			assert_int(room)
+			. override_failure_message(
+				(
+					"%s: a kit may grow to %d rows, under %d (P744's trigger)"
+					% [case[0], room, floor_rows]
+				)
+			)
+			. is_greater_equal(floor_rows)
+		)
+
+
+func test_only_a_mission_only_sheet_stands_outside_every_faction_roster() -> void:
+	var rostered: Dictionary[StringName, bool] = {}
+	for faction: StringName in [&"fossil", &"renew"]:
+		for unit: UnitDef in (load(WorldSort.FACTION_FILE % faction) as FactionDef).roster:
+			rostered[unit.type_id] = true
+	for sheet: IsoSheetDef in IsoAtlas.load_sheets():
+		if AWAITING_ROSTER.has(sheet.art_id):
+			(
+				assert_bool(rostered.has(sheet.art_id))
+				. override_failure_message(
+					"%s is rostered now: drop it from AWAITING_ROSTER" % sheet.art_id
+				)
+				. is_false()
+			)
+			continue
+		(
+			assert_bool(rostered.has(sheet.art_id))
+			. override_failure_message("%s: mission_only %s" % [sheet.art_id, sheet.mission_only])
+			. is_equal(not sheet.mission_only)
+		)
+
+
+## [scenario path, pinned frames, name] of the cross pair and both mirrors.
+func _skirmishes() -> Array[Array]:
+	return [
+		[CROSS, FLAT_CROSS, "cross"],
+		[MIRROR_DERRICK, FLAT_MIRROR_DERRICK, "Derrick mirror"],
+		[MIRROR_LUMEN, FLAT_MIRROR_LUMEN, "Lumen mirror"],
+	]
+
+
+## The sorted page's frames of what `WorldSort.bake` bakes for `scenario`; with `mission`, every
+## sheet of the index instead of the scenario's, the mission-only ones included.
+func _frames(scenario: ScenarioDef, mission: bool) -> int:
+	var ids: Dictionary[StringName, bool] = WorldSort.art_ids(scenario)
+	var sheets: Array[IsoSheetDef] = []
+	var include: Array[StringName] = []
+	for sheet: IsoSheetDef in IsoAtlas.load_sheets():
+		if mission or ids.has(sheet.art_id):
+			sheets.append(sheet)
+		if mission and sheet.mission_only:
+			include.append(sheet.art_id)
+	var players: Array[IsoPlayerArt] = WorldSort.player_arts(scenario, sheets)
+	for path: String in [IsoAtlas.NEUTRAL_SHEET, IsoAtlas.MARK_SHEET]:
+		var neutral: IsoSheetDef = IsoAtlas.load_neutral_sheet(path)
+		assert_object(neutral).is_not_null()
+		sheets.append(neutral)
+	var page: Vector2i = IsoAtlas.planned_page(
+		sheets, players, 1.0, Callable(), IsoAtlas.PAGE_SORTED, include
+	)
+	return page.y
+
+
+## The rows of the lit-only band of `look`'s pieces (`WallLayer.load_pieces`).
+func _band_rows(look: StringName) -> int:
+	var layer: WallLayer = auto_free(WallLayer.new())
+	return IsoAtlas.band_rows(IsoAtlas.wall_band(layer.load_pieces(look)))
+
+
+## The looks with a `kit.tres` of their own (`WallLayer.LOOK_KIT_PATH`); none ships one yet.
+func _looks_with_a_kit() -> Array[StringName]:
+	var looks: Array[StringName] = []
+	for look: String in DirAccess.get_directories_at(LOOKS_ROOT):
+		if ResourceLoader.exists(WallLayer.LOOK_KIT_PATH % look):
+			looks.append(StringName(look))
+	return looks
+
+
+## `rows` equals `pinned` (unless -1) and stays `PageBudget.OTHER_TRIADS_ROWS` under the budget.
+func _assert_class(name: String, rows: int, pinned: int) -> void:
+	print("P743 page %s: %d rows, %d to spare" % [name, rows, PageBudget.ROWS - rows])
+	if pinned >= 0:
+		(
+			assert_int(rows)
+			. override_failure_message("%s: %d rows, pinned %d" % [name, rows, pinned])
+			. is_equal(pinned)
+		)
+	(
+		assert_int(rows + PageBudget.OTHER_TRIADS_ROWS)
+		. override_failure_message(
+			"%s: %d rows leave %d of %d" % [name, rows, PageBudget.ROWS - rows, PageBudget.ROWS]
+		)
+		. is_less_equal(PageBudget.ROWS)
+	)
+
+
+## How far a kit's lit band may grow on a page of `frames` before the class needs the reserve.
+func _room(frames: int) -> int:
+	return PageBudget.ROWS - PageBudget.OTHER_TRIADS_ROWS - frames

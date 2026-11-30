@@ -56,6 +56,22 @@ func test_low_power_started_fires_on_the_edge_and_again_after_a_recovery() -> vo
 	_publish(1500, 100, 40)
 	_publish(1500, 100, 120)
 	assert_int(edges[0]).is_equal(2)
+	# A tutorial lesson holds the warning back: the numbers stay true, the look and the edge wait.
+	_publish(1500, 100, 40)
+	_pill.warn_low = false
+	_publish(1500, 100, 130)
+	assert_bool(_low()).is_false()
+	assert_str(_numbers().text).is_equal("130/100")
+	# Held back, the bar has no state colour: neither the OK green nor the low red.
+	var fill: Color = (_node("PowerBar") as Control).get_theme_stylebox(&"fill").bg_color
+	assert_str(str((_node("PowerBar") as Control).theme_type_variation)).is_equal("PowerBarNeutral")
+	assert_bool(fill.is_equal_approx(Color(0.18823529, 0.64313725, 0.42352941))).is_false()
+	assert_bool(fill.is_equal_approx(Color(1, 0.27058824, 0.37647059))).is_false()
+	assert_int(edges[0]).is_equal(2)
+	_pill.warn_low = true
+	assert_bool(_low()).is_true()
+	assert_str(str((_node("PowerBar") as Control).theme_type_variation)).is_equal("PowerBarLow")
+	assert_int(edges[0]).is_equal(3)
 
 
 func test_it_shows_the_local_players_credits_and_power_and_nobody_elses() -> void:

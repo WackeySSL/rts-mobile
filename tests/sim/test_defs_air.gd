@@ -79,10 +79,13 @@ func test_upgrade_def_fields_defaults_types_and_hints() -> void:
 		"UnitDef"
 	)
 	assert_str(_hint_string(up, "requires")).is_equal("BuildingDef")
-	assert_str(_hint_string(up, "stat")).is_equal("Damage dealt:0,Damage taken:1,Ammo:2")
+	assert_str(_hint_string(up, "stat")).is_equal(
+		"Damage dealt:0,Damage taken:1,Ammo:2,Satellite:3"
+	)
 	assert_int(UpgradeDef.Stat.DAMAGE_DEALT).is_equal(0)
 	assert_int(UpgradeDef.Stat.DAMAGE_TAKEN).is_equal(1)
 	assert_int(UpgradeDef.Stat.AMMO).is_equal(2)
+	assert_int(UpgradeDef.Stat.SATELLITE).is_equal(3)  # ADR 0062 section 5 (P845).
 	var types: Dictionary[String, int] = _types(up)
 	for field: String in ["cost", "research_ticks", "stat", "value"]:
 		assert_int(types[field]).override_failure_message(field).is_equal(TYPE_INT)
