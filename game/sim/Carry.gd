@@ -114,14 +114,15 @@ static func apply_unload(world: World, command: Command) -> bool:
 	return true
 
 
-## A MOVE, ATTACK_MOVE, STOP, REPAIR or LAY_MINE on `rows` takes the "board on arrival" mark off the
-## ones that carry it (an `order_target` that names an own row; an ATTACK's names an enemy) and
-## ends a pending unload (`carry_mode` 0). Sim calls it with the rows it accepted, as
-## `Harvest.release`.
+## A MOVE, ATTACK_MOVE, STOP, REPAIR, LAY_MINE or DEPLOY on `rows` takes the "board on arrival"
+## mark off the ones that carry it (an `order_target` that names an own row; an ATTACK's names an
+## enemy) and ends a pending unload or deploy (`carry_mode` 0, `deploy_cell` 0; ADR 0063 section
+## 2). Sim calls it with the rows it accepted, as `Harvest.release`.
 static func release(world: World, rows: PackedInt32Array) -> void:
 	var targets: PackedInt32Array = world.order_target
 	for row: int in rows:
-		world.carry_mode[row] = 0  # A new order cancels a pending unload.
+		world.carry_mode[row] = 0  # A new order cancels a pending unload or deploy.
+		world.deploy_cell[row] = 0
 		if targets[row] != 0:
 			var other: int = world.index_of(targets[row])
 			if other >= 0 and world.owner[other] == world.owner[row]:
