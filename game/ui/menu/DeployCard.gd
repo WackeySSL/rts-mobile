@@ -88,6 +88,7 @@ func _on_match_loading(setup: MatchSetup) -> void:
 	_open_backdrop()
 	_apply_dp()  # The crop is known now: it decides the side the text sits on.
 	_set_shown(true)
+	FxWarmup.start(self, MenuPrefs.reduced_effects())  # The FX shader compiles under the card.
 
 
 func _on_match_start_finished(error: Error) -> void:
