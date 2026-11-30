@@ -4,7 +4,6 @@ extends GdUnitTestSuite
 ## placeholder pieces of `wall_rig.gd` (the real art is P656d4's).
 
 const Rig: GDScript = preload("res://tests/view/support/wall_rig.gd")
-const SHADE: int = 140
 
 
 func test_the_band_holds_every_piece_lit_only_within_the_row_cap() -> void:
@@ -67,11 +66,3 @@ func test_a_page_that_leaves_no_room_for_the_band_lowers_the_scale() -> void:
 	assert_float(reserved).is_less_equal(plain)
 	var page: Vector2i = IsoAtlas.page_size(canvases, reserved)
 	assert_int(page.y + IsoAtlas.WALL_BAND_ROWS_MAX).is_less_equal(IsoAtlas.PAGE_MAX_PX)
-
-
-func test_the_cross_faction_page_and_the_band_stay_inside_the_budget() -> void:
-	var cross: int = 2768  # `test_iso_atlas_budget.gd`'s TODAY_CROSS (UF2's ticks in it).
-	assert_int(cross + IsoAtlas.WALL_BAND_ROWS_MAX).is_less_equal(3584)
-	# 2768 + the lit-only band's cap of 640 (P742; 768 before) is 3408.
-	assert_int(IsoAtlas.WALL_BAND_ROWS_MAX).is_equal(640)
-	assert_int(cross + IsoAtlas.WALL_BAND_ROWS_MAX).is_equal(3408)

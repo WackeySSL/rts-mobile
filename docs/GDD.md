@@ -63,7 +63,7 @@ cancel) is in the sim but not used (Michael, 2026-11-05).
 The radar map (the round scope and the full map) works only while you own a finished radar
 building that is not blacked out and you are not on low power (Michael, 2026-11-30; ADR 0062).
 Otherwise the scope stays in its corner as a dark disc with a sign that says why (no radar
-building, low power, switched off); a tap on it opens nothing. A match starts with the scope dark
+building, low power, blacked out); a tap on it opens nothing. A match starts with the scope dark
 until the first radar building stands.
 
 More than one Headquarters is allowed: an HQ vehicle, built at the vehicle factory, deploys into an

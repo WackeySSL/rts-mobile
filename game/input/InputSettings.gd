@@ -5,7 +5,7 @@ extends Resource
 ## A test that wants another value calls `duplicate()` first.
 
 @export var tap_slop_dp: float = 12.0  ## Movement beyond this, before the long-press, is a pan.
-@export var long_press_ms: int = 300  ## Held within the slop this long: long-press, then box.
+@export var long_press_ms: int = 400  ## Held within the slop this long: long-press, then box.
 @export var double_tap_ms: int = 300  ## From the first tap's release to the second tap's press.
 @export var double_tap_slop_dp: float = 32.0  ## Maximum distance between the two taps.
 @export var hit_radius_dp: float = 24.0  ## Minimum hit radius around a unit (48 dp diameter).

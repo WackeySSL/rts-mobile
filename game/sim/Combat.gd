@@ -49,7 +49,8 @@ extends RefCounted
 ##     is ceil(dist / speed) for a whole speed, so no float and no rounding error enter;
 ##   - with no slot free (the pool is full) applies the damage as hitscan and adds 1 to
 ##     `projectile_overflow`. The performance test requires that count to stay 0 (ADR 0007 section
-##     3). The shot still writes its SHOT record and no IMPACT follows it: the damage landed in the
+##     3), and splashes at the target's position like a landed shell. The shot still writes its
+##     SHOT record and no IMPACT follows it: the damage landed in the
 ##     shot's tick, so a view that draws a hit from an IMPACT shows none for that shot.
 ##
 ## `advance_projectiles` walks the slots in ascending slot order (a slot's number says nothing
@@ -64,7 +65,10 @@ extends RefCounted
 ##   percent rule as a hitscan shot, with the modifiers read at impact: a research that finishes
 ##   while the shell flies applies to it;
 ##   a row another shell has already brought to 0 or less in this
-##   tick is still hit), `[IMPACT, projectile id, x, y, target id, weapon, 0, 0]` is written (the
+##   tick is still hit); then the splash (ADR 0064, `_splash`: with `splash_percent` and the
+##   weapon's `blast_milli` above 0, every other enemy unit in the blast takes a share of the hit,
+##   also when the target is gone), and `[IMPACT, projectile id, x, y, target id, weapon, owner,
+##   splash radius or 0]` is written (the
 ##   target id is 0 when the target was gone: the shell hits nothing and the record shows where it
 ##   came down, ADR 0007 section 10), the slot's columns are zeroed and the slot goes back on top of
 ##   the free stack. The shell does not look at its shooter: it flies on when the shooter has died.
@@ -146,6 +150,8 @@ static func advance_projectiles(world: World) -> void:
 	var count: int = ids.size()
 	var slots: int = slot_ids.size()
 	var stepped: int = 0
+	var splash_on: bool = world.splash_percent > 0
+	var blasts: PackedInt32Array = world.weapon_blast_milli
 	for slot: int in slots:
 		var shell: int = slot_ids[slot]
 		if shell == 0:
@@ -175,6 +181,7 @@ static func advance_projectiles(world: World) -> void:
 			slot_ticks[slot] = left
 			continue
 		var weapon: int = slot_weapon[slot]
+		var splash_radius: int = 0
 		if at >= 0:
 			var percent: int = weapon_vs[weapon * armour_classes + type_armour[types[at]]]
 			hit_points[at] -= damage(
@@ -183,6 +190,11 @@ static func advance_projectiles(world: World) -> void:
 				Upgrades.pick(mod_dealt, weapon_count, slot_owner[slot], weapon, PERCENT),
 				Upgrades.pick(mod_taken, type_count, owners[at], types[at], PERCENT)
 			)
+		# Splash (ADR 0064): after the primary hit, at the landing point, whether or not the target
+		# is gone; the record names the radius used (0 = none).
+		if splash_on and weapon < blasts.size() and blasts[weapon] > 0:
+			splash_radius = blasts[weapon]
+			_splash(world, x, y, weapon, slot_owner[slot], at)
 		# The impact's record: with the shot's append, the only array growth of the phase.
 		var end: int = events.size()
 		events.resize(end + World.EVENT_STRIDE)
@@ -192,8 +204,8 @@ static func advance_projectiles(world: World) -> void:
 		events[end + 3] = y
 		events[end + 4] = held if at >= 0 else 0
 		events[end + 5] = weapon
-		events[end + 6] = 0
-		events[end + 7] = 0
+		events[end + 6] = slot_owner[slot]
+		events[end + 7] = splash_radius
 		slot_ids[slot] = 0
 		slot_owner[slot] = 0
 		slot_weapon[slot] = 0
@@ -207,6 +219,57 @@ static func advance_projectiles(world: World) -> void:
 		free_top += 1
 	world.proj_free_top = free_top
 	world.stats[World.Stat.PROJ_STEPS] += stepped
+
+
+## The splash of one landed shell (ADR 0064): every row of another player than `owner` (and not
+## neutral), other than `skip_row` (the primary target, -1 for none), that is a unit (no footprint)
+## on a layer the weapon hits, within `weapon_blast_milli[weapon]` of (`x`, `y`) by squared distance
+## (the edge counts), takes `max(1, Combat.damage(...) * splash_percent / 100)` when that hit is
+## above 0. Rows in ascending order. Adds the rows tested to `stats[SPLASH_CHECKS]` and returns it.
+## The caller has checked `splash_percent` and the blast are above 0.
+@warning_ignore("integer_division")
+static func _splash(world: World, x: int, y: int, weapon: int, owner: int, skip_row: int) -> int:
+	var radius: int = world.weapon_blast_milli[weapon]
+	var reach: int = radius * radius
+	var base: int = world.weapon_damage[weapon]
+	var share: int = world.splash_percent
+	var shares: int = weapon * World.Armour.size()
+	var weapon_vs: PackedInt32Array = world.weapon_vs_armour
+	var layers: int = world.weapon_targets[weapon]
+	var type_armour: PackedInt32Array = world.type_armour
+	var type_foot: PackedInt32Array = world.type_foot_w
+	var layer_bit: PackedInt32Array = world.type_layer_bit
+	var types: PackedInt32Array = world.type_index
+	var owners: PackedInt32Array = world.owner
+	var hit_points: PackedInt32Array = world.hp
+	var xs: PackedInt32Array = world.pos_x
+	var ys: PackedInt32Array = world.pos_y
+	var mod_dealt: PackedInt32Array = world.mod_dealt
+	var mod_taken: PackedInt32Array = world.mod_taken
+	var dealt: int = Upgrades.pick(mod_dealt, world.weapon_damage.size(), owner, weapon, PERCENT)
+	var type_count: int = world.type_ids.size()
+	var count: int = hit_points.size()
+	for row: int in count:
+		var side: int = owners[row]
+		if row == skip_row or side == 0 or side == owner:
+			continue
+		var type: int = types[row]
+		if type_foot[type] > 0 or (layers & layer_bit[type]) == 0:
+			continue
+		var dx: int = xs[row] - x
+		var dy: int = ys[row] - y
+		if dx * dx + dy * dy > reach:
+			continue
+		var hit: int = damage(
+			base,
+			weapon_vs[shares + type_armour[type]],
+			dealt,
+			Upgrades.pick(mod_taken, type_count, side, type, PERCENT)
+		)
+		if hit > 0:
+			hit_points[row] -= maxi(1, hit * share / PERCENT)
+	world.stats[World.Stat.SPLASH_CHECKS] += count
+	return count
 
 
 ## One FIRE phase over the World, as described above. A row whose type has ammo (`type_ammo` above
@@ -262,6 +325,8 @@ static func fire(world: World) -> void:
 	var weapon_count: int = weapon_damage.size()
 	var type_count: int = world.type_ids.size()
 	var count: int = ids.size()
+	var splash_on: bool = world.splash_percent > 0
+	var blasts: PackedInt32Array = world.weapon_blast_milli
 	for row: int in count:
 		var wait: int = cooldowns[row]
 		if wait > 0:
@@ -327,6 +392,8 @@ static func fire(world: World) -> void:
 				Upgrades.pick(mod_dealt, weapon_count, side, weapon, PERCENT),
 				Upgrades.pick(mod_taken, type_count, owners[at], types[at], PERCENT)
 			)
+			if speed > 0 and splash_on and weapon < blasts.size() and blasts[weapon] > 0:
+				_splash(world, pos_x[at], pos_y[at], weapon, side, at)
 		cooldowns[row] = weapon_cooldown[weapon]
 		if limited:
 			shots[row] -= 1
