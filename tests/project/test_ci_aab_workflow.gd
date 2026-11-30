@@ -17,8 +17,8 @@ const ORDER: Array[String] = [
 	"Delete the generated keystore",
 ]
 const AAB_IF: String = (
-	"    if: github.event_name == 'pull_request' || "
-	+ "(github.event_name == 'push' && github.ref == 'refs/heads/main')"
+	"    if: needs.verify.outputs.heavy == 'true' && (github.event_name == 'pull_request' || "
+	+ "(github.event_name == 'push' && github.ref == 'refs/heads/main'))"
 )
 const SAVE_IF: String = (
 	"if: success() && github.event_name == 'push' && "

@@ -488,7 +488,7 @@ entries = Array[ExtResource("3_ent")]([SubResource("e68"), SubResource("e69"), S
 script = ExtResource("3_ent")
 id = &"economy-oil-field"
 title = "Oil fields"
-body = "An oil field is a patch of dark ground with a wellhead. A full field is one black pool. As tankers take oil, the pool shrinks, then turns into a cracked stain when it is dry. A field slowly fills up again."
+body = "An oil field is a patch of dark ground with a pumpjack that nods slowly while there is oil. A full field is one black pool. As tankers take oil, the pool shrinks, then turns into a cracked stain when it is dry. A field slowly fills up again."
 
 [sub_resource type="Resource" id="e71"]
 script = ExtResource("3_ent")
