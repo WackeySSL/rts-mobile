@@ -26,7 +26,8 @@ const MILLI_PER_TILE: int = 1000
 ## emptied their
 ## dirty lists), the economy runs (ECONOMY: `Power.run`, `Harvest.run`, `Air.run`, `Carry.run`,
 ## `Repair.run`, `Mend.run`, `Mines.lay`), the
-## queues advance and the match outcome is checked (PRODUCTION: `Production.run`, `Outcome.run`),
+## queues advance and the match outcome is checked (PRODUCTION: `Production.run`, `Mission.run`,
+## `Outcome.run`),
 ## the last-seen records update (MEMORY: `LastSeen.run`; ADR 0017 section 5), and the tick counts.
 ## Of those modules `Power.run` rebuilds the derived row lists (P71) and sums the power made and
 ## used per player (P74), `Harvest.run` runs the ore and the harvest loop (P75), `Production.run`
@@ -102,6 +103,7 @@ static func step(world: World, commands: Array[Command], probe: SimProbe = null)
 	if probe != null:
 		probe.mark(SimProbe.Phase.ECONOMY)
 	Production.run(world)
+	Mission.run(world)  # The mission's objectives and end (ADR 0056 section 2), before Outcome.
 	Outcome.run(world)
 	if probe != null:
 		probe.mark(SimProbe.Phase.PRODUCTION)

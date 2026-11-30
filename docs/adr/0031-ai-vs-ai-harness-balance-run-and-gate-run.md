@@ -503,6 +503,10 @@ Note (2026-11-09, P26bj docs, from P189b, P190b and P194):
 - **P194** sets `flow_cache_size` 12 in the shipped `data/rules.tres`; the frozen rules keep 8, so
   no golden and no `[sim]`, `[bases]` or `[ai]` workload moves.
 
+Note (2026-11-30, ECO1s1, ADR 0064 accepted; the text above stays as accepted): the splash item of
+"Rule changes are not tuning" became ADR 0064 and rows ECO1s2-ECO1s3; ECO1s3 is a balance round of
+its own after ECO1j, with the three numbers of ADR 0064 section 6.
+
 ## Consequences
 - Every `verify.sh` plays three real matches; CI's verify grows by about a minute (estimate).
 - A balance number can change without any golden hash or perf calibration moving.

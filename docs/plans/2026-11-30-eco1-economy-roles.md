@@ -3,8 +3,9 @@
 Date: 2026-11-30. Author: architect, on branch `claude/eco1-plan` (base `main` at 1f4ea70e).
 Spec: `docs/ROADMAP.md:185`, "ECO1, after P812: economy and unit roles from balance runs
 (regrowth, splash, the dead-weight units)". Rows ECO1a-ECO1j, plus the conditional ECO1s1-s3 and
-ECO1r1-r3. No ADR now. A conditional rule row takes the next free ADR number when it is written
-(0064 is the next today: none above 0063 on `main` or on any remote branch).
+ECO1r1-r3. Michael answered the four questions on 2026-11-30 ("ja til anbefalingerne": A to
+each); the splash ADR is ADR 0064 (ECO1s1). The regrowth rule (ECO1r1) stays conditional on
+round 1's outcome and takes the next free ADR number when it is written.
 
 No session ran a match for this plan. Every number comes from a GitHub Actions balance run, a
 report in `docs/balance/`, a file in `data/` or an ADR, cited where it is used.
@@ -253,7 +254,7 @@ guide golden or a mission pin), the row stops and asks the lead.
 | ECO1h | Round 2: Hard's mine layers (only if its condition holds) | ai-dev | ECO1f | 1 + pins | Round 2 table; `custom` hard,hard before and after |
 | ECO1i | Round 2: the round-1 follow-up, or none | ai-dev | ECO1f | 1 + pins | Round 2 table |
 | ECO1j | **Round 2 run, report, close-out:** `docs/balance/<date>-eco1-round-2.md`, a `maps` run on the final commit, the ROADMAP box | lead | ECO1g-i (or ECO1f if round 2 is empty) | 0 + docs | 1 docs lens |
-| ECO1s1 | *Conditional (question 1):* **ADR, artillery splash**, PROPOSED with its questions (share, radius, friendly fire, buildings, attribution, view) | architect | Michael's yes | 0 | 1 docs lens |
+| ECO1s1 | **ADR 0064, artillery splash**: accepted 2026-11-30 (Michael: "ja til splash-anbefalingerne", all six answers as recommended); done when #869 merges | architect | ECO1 starting | 0 | 1 docs lens |
 | ECO1s2 | *Conditional:* **splash in PROJECTILES, dormant** (all splash data 0); smoke credit for splash deaths | gameplay-dev | ECO1s1 accepted | ~150 | `tests/sim/` blast cases (radius edge, own, neutral and buildings skipped, ascending order, armour percent, upgrade modifiers); determinism twice; GDScript and native give the same final hash (no kernel touched); `defs_hash` re-pins listed; no golden moves; ~8 mutants |
 | ECO1s3 | *Conditional:* **splash on**, a round of its own after ECO1j. Three numbers, one per PR, so the round sits at the cap of three: one shared rule int (the splash share, for example `splash_percent` in `data/rules.tres`) and `blast_milli` in `artillery_gun.tres` and in `arcline_gun.tres`. ECO1s1 asks the ADR for that shape. A share per weapon would be four numbers and two rounds, so it is not proposed | ai-dev | ECO1s2 | 3 + pins | Keep if rifle squads fall under 400 ‰ on Normal and artillery's kills per 1 000 credits rise, with the factions' harvested and production unchanged otherwise; else revert |
 | ECO1r1 | *Conditional (question 2):* **ADR, regrowth rule** (for example an emptied cell rests `ore_rest_ticks` before it regrows) | architect | Michael's yes; only if ECO1c ends in "revert" or in "keep, then decide ECO1r1" (Round 1 table) | 0 | 1 docs lens |
@@ -275,8 +276,8 @@ All rows are far under 400 production lines.
     cancelled by a newer merge (concurrency group, ADR 0031 §5).
 - **Round 1:** ECO1c, ECO1d and ECO1e in parallel, then ECO1f.
 - **Round 2:** ECO1g, ECO1h and ECO1i in parallel, then ECO1j.
-- **Splash:** ECO1s1 may be written as soon as Michael says yes. ECO1s3 is measured only after
-  ECO1j, as its own round.
+- **Splash:** Michael said yes on 2026-11-30, so ECO1s1 (ADR 0064, PROPOSED) is written now and
+  depends only on ECO1 starting. ECO1s3 is measured only after ECO1j, as its own round.
 - **Regrowth rule:** ECO1r1 is decided at ECO1f's report.
 - **Interactions:** ECO1g and ECO1h edit `normal.tres` and `hard.tres`, which AI1 also edits
   (other fields). The later PR rebases, and the combined tree is verified once.
@@ -323,18 +324,24 @@ All rows are far under 400 production lines.
    - A: the architect writes the splash ADR now; it is tested after round 2 (ECO1s1-s3).
    - B: no splash; artillery stays a single-target gun and the GDD's "groups" is reworded.
    - Recommended: A.
+   - **Michael, 2026-11-30: A.** The architect writes the splash ADR now (ADR 0064, ECO1s1); it is
+     tested after round 2.
 2. **A regrowth rule**, only if halving regrowth does not get tankers out of their home fields
    (decided at ECO1f).
    - A: yes, then an ADR (ECO1r1-r3).
    - B: numbers only.
    - Recommended: A, decided with round 1's numbers in hand.
+   - **Michael, 2026-11-30: A**, decided with round 1's numbers in hand (ECO1f).
 3. **Units the computer never uses:** the Bunk Wagon and the Linecar (never built), and the
    aircraft once AI1 removes the airfield from the AI's orders. Data cannot fix this.
    - A: later AI rows outside ECO1 (P251/P252 for aircraft; a new row for carriers).
    - B: an AI row for carriers inside ECO1.
    - Recommended: A. The Phase 4b gate's "every unit type used" check stays a known gap until
      then.
+   - **Michael, 2026-11-30: A.** Later AI rows outside ECO1 (P251/P252 for aircraft, a new row for
+     carriers); the Phase 4b gate's "every unit type used" stays a known gap.
 4. **Scout tanks** (Flarejack, Swift) kill almost nothing, because the AI only scouts with them.
    - A: scouting is their job; no change.
    - B: an AI row lets them fight in waves.
    - Recommended: A.
+   - **Michael, 2026-11-30: A.** No change.
