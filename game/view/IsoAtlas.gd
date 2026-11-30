@@ -86,7 +86,7 @@ const DAMAGE_PARTS: Array[StringName] = [&"dmg1", &"dmg2"]
 ## shelves of their own under every sheet's frames of `PAGE_SORTED`, after them, so no frame's
 ## region moves, and drawn with no material. It is the relief band of ADR 0055 section 9 (plan
 ## P686) once the relief pieces join it: at most `WALL_BAND_ROWS_MAX` rows, packed tallest piece
-## first (`wall_band`), so the shelves hold the fewest rows.
+## first (`wall_band`) by `RuntimeAtlas.band_layout`, which stacks short pieces under taller ones.
 const WALL_BAND_ROWS_MAX: int = 768
 const WALL_LIT: String = "lit:"
 const WALL_DIM: String = "dim:"
@@ -410,13 +410,14 @@ static func wall_band(
 	return band
 
 
-## The rows a band takes under the sheets' frames (its shelves, gutters included).
+## The rows a band takes under the sheets' frames (its shelves, gutters included): the measure of
+## `RuntimeAtlas.band_layout`, the packing the page's band gets.
 static func band_rows(band: Dictionary[StringName, Image]) -> int:
 	var cells: Array[Vector2i] = []
 	for key: StringName in band:
 		cells.append(RuntimeAtlas.cell_size(band[key].get_size()))
 	var places: Array[Vector2i] = []
-	return RuntimeAtlas.layout(cells, PAGE_MAX_PX, places).y if not cells.is_empty() else 0
+	return RuntimeAtlas.band_layout(cells, PAGE_MAX_PX, places).y if not cells.is_empty() else 0
 
 
 ## The region of wall piece `key` (`TerrainKitDef.key`) on `PAGE_SORTED`, lit or dim; empty for a

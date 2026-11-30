@@ -99,7 +99,7 @@ const ROOT: String = "res://assets/art/iso"
 ## has; a hand-written sheet (the neutral damage overlays, ADR 0028 section 4) sets it.
 @export var root: String = ""
 ## Whether the frames are pre-rendered `.png` (ADR 0053 section 5: an id in
-## `tools/prerender/owned.tres`), read with `Image.load_png_from_buffer`; false for SVG frames.
+## `tools/artgen/owned.tres`), read with `Image.load_png_from_buffer`; false for SVG frames.
 @export var png: bool = false
 
 
