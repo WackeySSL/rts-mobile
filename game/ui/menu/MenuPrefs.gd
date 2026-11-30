@@ -2,7 +2,8 @@ class_name MenuPrefs
 extends RefCounted
 ## The player's Settings-screen values on the device (plan P526, ADR 0042 section 1): section
 ## `settings` of `SaveService`'s one save file, keys `sound_step`, `music_step`, `voice_step`
-## (ADR 0057), `reduced` and `match_music_off` (plan row M4). Vibration is `HudPrefs`' (section
+## (ADR 0057), `commander_step` and `commander_voice` (its Amendment 1), `reduced` and
+## `match_music_off` (plan row M4). Vibration is `HudPrefs`' (section
 ## `hud`). Static functions only. A missing key, or one of another type, means the default.
 ## `MenuFlow` reads `reduced_effects()` into the boot scene's `IntroPlayer`, every `MenuStack`
 ## and, at each match start, `LifeSettings`; the volume steps and the music choice go through
@@ -12,6 +13,9 @@ const SECTION: StringName = &"settings"
 const KEY_SOUND: String = "sound_step"
 const KEY_MUSIC: String = "music_step"
 const KEY_VOICE: String = "voice_step"  ## The Voices slider: the unit voice lines (ADR 0057).
+## The Commander slider and the "Commander voice" switch (ADR 0057 Amendment 1).
+const KEY_COMMANDER: String = "commander_step"
+const KEY_COMMANDER_VOICE: String = "commander_voice"
 const KEY_REDUCED: String = "reduced"
 const KEY_TIP: String = "deploy_tip"  ## The loading card's next tip (P668).
 ## The in-match tracks switched OFF (plan row M4): an Array of id Strings.
@@ -41,6 +45,24 @@ static func set_music_step(step: int) -> Error:
 
 static func set_voice_step(step: int) -> Error:
 	return _write(KEY_VOICE, step)
+
+
+static func commander_step(fallback: int) -> int:
+	return _step(KEY_COMMANDER, fallback)
+
+
+static func set_commander_step(step: int) -> Error:
+	return _write(KEY_COMMANDER, step)
+
+
+## Whether the commander speaks (on until the player switches it off).
+static func commander_voice() -> bool:
+	var value: Variant = SaveService.get_section(SECTION).get(KEY_COMMANDER_VOICE, true)
+	return value if value is bool else true
+
+
+static func set_commander_voice(on: bool) -> Error:
+	return _write(KEY_COMMANDER_VOICE, on)
 
 
 ## The in-match tracks switched OFF; empty (every track ON) when none is saved. Entries that are
@@ -91,6 +113,10 @@ static func apply_audio(audio: Node) -> void:
 		audio.call("set_step", &"Music", values[KEY_MUSIC])
 	if values.get(KEY_VOICE) is int:
 		audio.call("set_voice_step", values[KEY_VOICE])
+	if values.get(KEY_COMMANDER) is int:
+		audio.call("set_step", &"Commander", values[KEY_COMMANDER])
+	if values.get(KEY_COMMANDER_VOICE) is bool:
+		audio.set("commander_enabled", values[KEY_COMMANDER_VOICE])
 	var music: MatchMusic = audio.get("match_music") as MatchMusic
 	if music != null:
 		music.set_off(match_music_off())
