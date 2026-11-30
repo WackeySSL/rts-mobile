@@ -61,6 +61,11 @@ page as §5 builds it).
 
 ## Decision
 ### 1. The boot splash
+Note (2026-11-30, plan row SP2a; ADR 0058 §2; the text below stays as accepted until SP2b switches
+it): the key-art boot splash `assets/art/splash/boot_splash_keyart.png` (the dawn key art with the
+title, the unmodified wordmark and the empty bar track, made by `scripts/gen-splash.sh`) was approved
+by Michael on 2026-11-30 from `contact-first-frames.png` and `boot_splash_keyart.png` on
+`claude/s17-intro-proof` @ 4a7c14fa. SP2b makes it the boot splash under stretch mode Cover (4).
 `application/boot_splash/*` (image, background colour, show image, stretch, minimum display time;
 the exact 4.7.2 key names are checked in P533) shows a PNG rendered from `app_icon.svg`, centred on
 the icon's own background colour, with no Godot logo. The same image is the web build's loading
