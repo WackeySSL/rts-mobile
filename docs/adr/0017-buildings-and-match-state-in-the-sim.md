@@ -186,7 +186,7 @@ view (the ghost's tint, ADR 0019) alike, so both judge by the same code:
 - Its cost is bounded: at most 9 footprint cells, `max_rows` rows and `building_cap` buildings per
   call. The sim calls it once per `PLACE`; it is never in a per-tick loop.
 
-Note (2026-11-29, P810, ADR 0060 §6; the text above stays as accepted): no footprint may cover any
+Note (2026-11-29, P810, ADR 0060 §5; the text above stays as accepted): no footprint may cover any
 building's turned exit or dock tile, whoever owns either building. Placement answers OCCUPIED (no
 new reason or glyph). This also ends the old livelock where a building on a dock tile left a
 tanker unable to unload. Row P795.

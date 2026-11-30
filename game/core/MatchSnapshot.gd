@@ -243,7 +243,7 @@ const NOT_COPIED: Array[StringName] = [
 ## the end of the match (ADR 0018 section
 ## 7; 0 while it runs), the two rule ints Placement.reason reads (PlacementInput) and the two the
 ## construction UI reads (ADR 0026 section 10: the Cancel button's refund, the cards' busy state),
-## and the map's symmetry that turns a building's exit and dock for Placement (ADR 0060 section 6).
+## and the map's symmetry that turns a building's exit and dock for Placement (ADR 0060 section 5).
 const COPIED_SCALARS: Array[StringName] = [
 	&"match_end_tick",
 	&"winner",
@@ -395,7 +395,7 @@ var prev_proj_y: PackedInt32Array = PackedInt32Array()
 var map_cols: int = 0
 var map_rows: int = 0
 ## The map's symmetry (`World.map_symmetry`, static map data): Placement turns each building's exit
-## and dock by its facing, which reads it (ADR 0060 section 6).
+## and dock by its facing, which reads it (ADR 0060 section 5).
 var map_symmetry: int = 0
 var terrain: PackedByteArray = PackedByteArray()
 var terrain_ids: Array[StringName] = []
