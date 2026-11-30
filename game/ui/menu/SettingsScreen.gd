@@ -65,6 +65,9 @@ var _built: bool = false
 
 func _ready() -> void:
 	super()
+	# The page is long (the match music list) and scrolls on smaller screens: the bar's width stays
+	# reserved, so buying Remove ads (the page then fits) does not shift the column sideways.
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	var tree: SceneTree = get_tree()
 	audio = audio if audio != null else tree.root.get_node_or_null("AudioService")
 	ad_service = ad_service if ad_service != null else tree.root.get_node_or_null("AdService")
