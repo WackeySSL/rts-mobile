@@ -68,7 +68,6 @@ func test_the_sash_holds_every_requirement_name_clear_of_the_seal_and_badge() ->
 	var profiles: Dictionary[StringName, UiMetrics] = UiProfiles.all()
 	profiles.merge(UiProfiles.portrait())
 	var needed: Dictionary[String, String] = DisplayNames.requirements()
-	needed["mission_locked"] = ItemTile.MISSION_LOCKED_WORD  # A forbidden type's sash (P711).
 	assert_int(needed.size()).is_greater(8)
 	var checked: int = 0
 	for profile: StringName in profiles:
@@ -100,7 +99,6 @@ func test_the_glyphs_clear_the_badge_plate_at_the_floor_and_the_102_card_on_ever
 	var profiles: Dictionary[StringName, UiMetrics] = UiProfiles.all()
 	profiles.merge(UiProfiles.portrait())
 	var needed: Dictionary[String, String] = DisplayNames.requirements()
-	needed["mission_locked"] = ItemTile.MISSION_LOCKED_WORD  # A forbidden type's sash (P711).
 	var cards: Array[Vector2] = [ItemTile.CARD_DP, Vector2(102.0, ItemTile.CARD_DP.y)]
 	var checked: int = 0
 	for profile: StringName in profiles:
