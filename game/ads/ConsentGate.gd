@@ -8,6 +8,14 @@ extends RefCounted
 ## When nothing is pending it finishes in the same frame.
 ## Single use: make a new gate per run.
 
+## True once `execute` ended without UMP's answer: an error, offline or the deadline. A "no" that
+## UMP gave (a blocking decline) is not incomplete. AdService retries only an incomplete run.
+var incomplete: bool = false
+## Asked before the form loads and right before it shows: false ends the run incomplete, shows
+## nothing and leaves ads closed. Invalid means always. AdService hands one in for the menu's retry,
+## which must never put a form over a match.
+var may_show: Callable = Callable()
+
 var _backend: ConsentBackend
 var _now_ms: Callable
 var _timeout_ms: int
@@ -28,12 +36,20 @@ func execute() -> bool:
 	var deadline: int = int(_now_ms.call()) + _timeout_ms
 	_backend.update_info(_debug_eea)
 	if not await _until_done(deadline, _backend.info_state):
+		incomplete = true
 		return false
 	if _backend.is_form_required():
+		if not _form_allowed():
+			return false
 		_backend.load_form()
 		if not await _until_done(deadline, _backend.form_state):
+			incomplete = true
+			return false
+		if not _form_allowed():  # The form loaded while a match came on screen: no form.
 			return false
 		await _show(_backend.show_form)
+		if _backend.show_failed:
+			incomplete = true  # The form broke or did not show: the player answered nothing.
 	return _backend.can_request_ads()
 
 
@@ -55,6 +71,14 @@ func run_privacy_options() -> bool:
 	_release(_backend.form_shown, _on_shown)
 	_release(_backend.form_dismissed, _on_dismissed)
 	return reached
+
+
+## False, and the run incomplete, while `may_show` says no.
+func _form_allowed() -> bool:
+	if may_show.is_valid() and not bool(may_show.call()):
+		incomplete = true
+		return false
+	return true
 
 
 ## Waits for `form_dismissed`, which the backend fires on every outcome (ConsentBackend).

@@ -32,6 +32,10 @@ signal form_shown
 enum Step { PENDING, DONE, FAILED }
 enum Status { UNKNOWN, REQUIRED, NOT_REQUIRED, OBTAINED }
 
+## The latest `show_form` ended in an error (the form did not show or broke), not in a choice of the
+## player. ConsentGate reads it once `form_dismissed` fired; AdService then asks again at the menu.
+var show_failed: bool = false
+
 
 ## Starts the consent info update. `debug_eea` asks for the EEA debug geography (test devices).
 func update_info(_debug_eea: bool) -> void:
@@ -61,6 +65,7 @@ func form_state() -> Step:
 
 ## Shows the loaded consent form; `form_dismissed` follows when it closes or fails.
 func show_form() -> void:
+	show_failed = true
 	form_dismissed.emit()
 
 

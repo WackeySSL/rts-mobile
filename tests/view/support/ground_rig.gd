@@ -53,7 +53,7 @@ static func runner(scenario_def: ScenarioDef) -> MatchRunner:
 	return result
 
 
-## The keys of the tiles on the page: both variants of the six terrains and the six field stages.
+## The keys of the tiles on the page: both variants of the six terrains and the nine field stages.
 static func tile_keys() -> Array[StringName]:
 	var keys: Array[StringName] = []
 	for id: String in ["grass", "sand", "scrub", "rock", "water", "ore"]:
