@@ -164,15 +164,16 @@ if [ "$1" = "--check" ]; then
       echo "prerender: DIFFERS $png (no _detail.tres source listed)" >&2
       differ=$((differ + 1))
       continue
-    fi
-    # One bake per (model, sheet, exposure): kit pieces of one model share it, while unit
-    # entries re-published at another exposure or from another sheet get their own.
-    here="$tmp/$(printf '%s|%s|%s' "$model" "$sheet" "$exposure" | sha256sum | cut -c1-16)"
-    if [ ! -d "$here/post" ] && [ -z "$sheet" ]; then
-      PRERENDER_SKIP_IMPORT=1 bash "${BASH_SOURCE[0]}" --kit --model "$model" --out "$here" --exposure "$exposure" >/dev/null || exit $?
-      mv "$here/$(basename "$model" _detail.tres)/post" "$here/post"
-    elif [ ! -d "$here/post" ]; then
-      PRERENDER_SKIP_IMPORT=1 bash "${BASH_SOURCE[0]}" --model "$model" --sheet "$sheet" --out "$here" --exposure "$exposure" >/dev/null || exit $?
+    else
+      # One bake per (model, sheet, exposure): kit pieces of one model share it, while unit
+      # entries re-published at another exposure or from another sheet get their own.
+      here="$tmp/$(printf '%s|%s|%s' "$model" "$sheet" "$exposure" | sha256sum | cut -c1-16)"
+      if [ ! -d "$here/post" ] && [ -z "$sheet" ]; then
+        PRERENDER_SKIP_IMPORT=1 bash "${BASH_SOURCE[0]}" --kit --model "$model" --out "$here" --exposure "$exposure" >/dev/null || exit $?
+        mv "$here/$(basename "$model" _detail.tres)/post" "$here/post"
+      elif [ ! -d "$here/post" ]; then
+        PRERENDER_SKIP_IMPORT=1 bash "${BASH_SOURCE[0]}" --model "$model" --sheet "$sheet" --out "$here" --exposure "$exposure" >/dev/null || exit $?
+      fi
     fi
     if ! cmp -s "$here/post/$(basename "$png")" "${png#res://}"; then
       echo "prerender: DIFFERS $png" >&2
