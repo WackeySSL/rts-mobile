@@ -784,6 +784,13 @@ squads keep three figures per row.
 | Plateaus with height advantage, forest cover, an ice ford for infantry | later (Phase 5 maps) | terrain rules; the ford is data (per-class cost) | data later |
 | Veterancy, primary building, sell and repair buttons, guard, patrol, formations | out of scope | the plan's out-of-scope list; sell and repair stay out | - |
 
+Note (2026-11-30, P840, ADR 0062 §1; the text above stays as accepted): the "Radar building" row
+(line 769) no longer holds as "a tech gate only". Michael's decision A of 2026-11-30 makes the
+radar building the radar map's switch too: the scope and the full map work only while the player
+owns a finished Signal Mast or Relay Post that is not blacked out, and is not on low power. It
+stays the tech gate for artillery and the superweapon. The rule is derived in `game/sim/Radar.gd`
+(no new state, no `defs_hash` move); rows P841 and P842.
+
 ### 9. Air units and anti-air: not Phase 3
 They need a movement class through FLOW, INTEGRATE and TARGETING (two kernels with their twins,
 ADR 0013 §5) and the GDD keeps them out of version 1; a later ADR decides them. The z table
@@ -1020,6 +1027,15 @@ twin-barrel row covers the Mammoth's stance too, a tank standing on four corner 
 and RA's Mammoth). No unit stands on four corner pods. P102 as merged (#233, 280d189) took them
 out of the Torque in its fix round, so the Torque stands on one continuous track a side, and
 `svg-art-style` names the stance next to the twin barrels (Michael's yes of 2026-10-27).
+
+Note (2026-11-30, P840, ADR 0062 §13; the text above stays as accepted): the "Radar unlocks the
+minimap" row (line 1003) is now taken. Michael chose the rule on 2026-11-30 (ADR 0062 decision A)
+and confirmed it knowing that it is the same game rule as the one that row names (ADR 0062
+question 4, answered yes). It is a rule, not a name, unit, faction, art, audio or UI look, which
+CLAUDE.md's legal rule covers. What stays our own is ADR 0062 §13's list: a mast and a relay post,
+never a dome (the "Radome, radar dome" row stands); no "radar online" or "radar offline" words,
+voice line or announcer; no static, noise or boot-up animation when it comes on; the scope, its
+signs and its ring drawn in this repository. Phase 7's trademark and look review checks it again.
 
 ### 14. Performance and the arenas
 - **Perf arena:** nothing here but §10 touches its state (§6 adds type data only, and its

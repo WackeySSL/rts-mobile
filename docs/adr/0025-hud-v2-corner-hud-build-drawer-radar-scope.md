@@ -698,6 +698,21 @@ dark disc, the offline glyph and a draining amber ring, with no word, noise or s
 a nudge and opens nothing, and an open full map folds. The rule is `Radar.dark`, derived per
 snapshot (rows P574, P575).
 
+Note (2026-11-30, P840, ADR 0062 §1 and §3; the text above and the 2026-11-23 note stay as
+accepted): **Never offline** (lines 676-681) no longer holds; Michael's decision A of 2026-11-30
+overrules question 5's answer. The scope and the full map work only while the player owns a
+finished radar building (Signal Mast, Relay Post) that is not blacked out, and is not on low power.
+Otherwise the scope keeps its 56 dp place in both orientations and shows the panel's dark disc with
+a 28 dp sign for the reason: a grey mast outline (no radar building, `glyph_no_radar.svg`, row
+P844), the low-power sign, or the offline glyph (a blackout). The amber ring drains whenever a
+blackout has an end, whatever the sign. No word, noise, static or sound. A tap gives a nudge only
+and opens nothing, for every reason (ADR 0062 question 5 A). An open full map folds, its
+hold-to-send is cancelled and its pin stays. The rule is `Radar.state`, derived per snapshot into
+`radar_state` (rows P841, P842); it replaces `Radar.dark`. The head still says no "ONLINE" (line
+672), for the reason in §16's note of this date. This also covers the answers list (line 140) and
+§15's row "Radar offline without a radar building or on low power" (line 1035): the design's
+offline state is taken, without its noise and blips.
+
 ### 8. Attack cues
 - **Detection** (P89's rule, moved): a `SHOT` or `IMPACT` event on an own row whose point is
   outside the camera's visible world rect raises one cue per area (`attack_cue_area_tiles`) and
@@ -1075,6 +1090,12 @@ pause foot, and the corner geometry kept (answer 1 A).
 Note (2026-11-05, P26ax docs): the drawer has no queue row any more (§5's note of 2026-11-05), so
 §16's "a queue row with cancel" no longer applies; the rest of the list carries the point.
 
+Note (2026-11-30, P840, ADR 0062 §3 and §13; the text above stays as accepted): the radar can now
+be off (no radar building, low power or a blackout; §7's note of this date). The ban on an
+"ONLINE"/"OFFLINE" status beside "RADAR" (line 1081) stays; its reason is no longer "the radar is
+never offline" but the announcer's phrasing it would copy. The dark face shows a sign, never a
+word.
+
 ### 17. Performance and headless proof
 - **Per frame at rest:** no work beyond today's: the HUD reads each published snapshot (15 Hz),
   the scope redraws only when the camera or the picture moves, the ring redraws per snapshot, texts
@@ -1289,6 +1310,11 @@ the tagline are decisions above (§12, §14, §8; the tagline in P126's PR).
    2026-11-23 to ADR 0047 question 1, which narrows this answer for one case: an enemy Dusk Array on
    the player's only working radar building darkens the scope for the blackout (ADR 0047 §3). A
    missing radar building or low power still never does.
+   Note (2026-11-30, P840, ADR 0062 §1 and question 4; the answer above stays as given): Michael
+   chose the other way on 2026-11-30 (ADR 0062 decision A). Without a finished radar building, or
+   on low power, the radar is off, as it is during a blackout on the last working one. He
+   confirmed it knowing that it is Command & Conquer's rule (ADR 0062 question 4, yes). The face
+   and the tap are in §7's note of this date.
 6. **Queue without the money** (the design: an item too expensive can still be queued and BUILD
    waits for credits). That is pay-as-you-go, a sim change to "paid when queued" (your answer of
    2026-10-22). Recommended: no; "stalled" shows a queue that cannot go on for other reasons.

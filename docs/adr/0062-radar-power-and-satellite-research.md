@@ -12,27 +12,31 @@ the space centre starts its 3-minute charge, and then the satellite works exactl
 research is yours for the rest of the match: if the space centre falls, the map closes again, and
 a new space centre charges and can fire again without a second research. Proposed price: 1 500
 credits and 60 seconds of research. The computer on Normal and Hard researches and fires it too;
-Easy never builds a space centre. A few details are still yours to choose (Questions, at the end).
+Easy never builds a space centre. You chose the details on 2026-11-30: yes to every
+recommendation (Michael's answers, below).
 
-Status: **proposed**, 2026-11-30. Written by the architect on branch `claude/plan-radar-satellite`
-(base `main` at d44c07ca). Plan: `docs/plans/2026-11-30-radar-and-satellite.md` (rows P840 to
-P849). Michael's two decisions (below) are final; the questions at the end are details of how
-they look and play.
+Status: **accepted**, 2026-11-30 (row P840; proposed the same day). Written by the architect on
+branch `claude/plan-radar-satellite` (base `main` at d44c07ca, `main` merged in at 77169ab8). Plan:
+`docs/plans/2026-11-30-radar-and-satellite.md` (rows P840 to P849). Michael's two decisions (below)
+are final, and his answers of 2026-11-30 settle the seven questions at the end.
 
-Supersedes, by dated notes in P840 (the accepted texts stay as written):
+Supersedes, by dated notes in P840 (the accepted texts stay as written; line numbers as they
+are after those notes):
 - ADR 0023 §8 ("Radar building | 3, as a tech gate only | ... a radar that unlocks the minimap is
   C&C's", line 769) and §13 ("Radar unlocks the minimap | ... not taken: radar is a tech gate, the
-  minimap is always on", line 991).
-- ADR 0025 §7 "Never offline" (lines 676-681), its 2026-11-23 note (lines 693-699), question 5's
-  answer (lines 1285-1291), and the §16 line "no ONLINE/OFFLINE status beside RADAR (the radar is
-  never offline, §7)" (line 1066; the ban on the words stays, the reason changes).
+  minimap is always on", line 1003; line 991 at d44c07ca).
+- ADR 0025 §7 "Never offline" (lines 676-681), its 2026-11-23 note (lines 692-699), question 5's
+  answer and its note (lines 1306-1313), and the §16 line "no ONLINE/OFFLINE status beside RADAR
+  (the radar is never offline, §7)" (line 1081; the ban on the words stays, the reason changes).
+  The §7 note also covers the same answer in the answers list (line 140) and §15's table row
+  (line 1035).
 - ADR 0047 §3's rule sentence "A player with no radar building has a working radar scope ... Low
-  power never darkens it" (lines 149-151). The rest of §3 (the `radar` flag, `Radar.gd`, the
+  power never darkens it" (lines 149-150). The rest of §3 (the `radar` flag, `Radar.gd`, the
   snapshot capture, no hash) stays and is extended here.
 - ADR 0036 §11's first bullet ("The space centre charges like the other strike buildings:
-  `charge_ticks` from completion", line 615) and §10's "Research" bullet for the new upgrade kind.
+  `charge_ticks` from completion", line 626) and §10's "Research" bullet for the new upgrade kind.
 - `touch-ui-rules` (`.claude/skills/touch-ui-rules/SKILL.md:234-235`, "the scope is never
-  offline"): new text in the plan, applied only with Michael's yes (question 6).
+  offline"): replaced in P840 by the plan's text (Michael's yes to question 6).
 
 ## Michael's decisions (2026-11-30, relayed by the lead, final)
 - **A. Radar map.** The radar map (the scope, the full map) is available only while the player owns
@@ -45,6 +49,23 @@ Supersedes, by dated notes in P840 (the accepted texts stay as written):
   upgrades) and needs a standing space centre. Once researched it works as today: it charges, then
   the fog lifts until the space centre falls. Cost and time live in data. The architect proposes
   the values and the rule for a lost and rebuilt space centre.
+
+## Michael's answers (2026-11-30)
+Relayed by the lead, in Danish: "Ja til anbefalingerne" (yes to the recommendations), for all
+seven questions at the end of this ADR.
+1. **A.** While the radar is off, the scope stays in its corner as a dark disc with a sign (§3).
+2. **A.** The space centre's charge starts when the satellite research is done (§5).
+3. **A.** An unresearched Skyrig or Zenith shows no strike button (§5).
+4. **Yes.** He accepts that the rule is the same as Command & Conquer's radar rule, knowing that,
+   with our own buildings and signs and no words or sounds for it (§13).
+5. **A.** A tap on the dark scope gives a nudge only, whatever the reason (§3).
+6. **Yes.** The plan's `touch-ui-rules` text replaces the "never offline" lines (P840).
+7. **Yes.** Survey Eye and Sunward start at 1 500 credits and 900 ticks (60 s) (§7); the balance
+   run tunes them (P849).
+
+Rows P842, P845 and P846 are built as written (answers 1, 2 and 3 A). Row P840 records the answers
+and the dated notes in ADR 0023, 0025, 0036 and 0047, the GDD, the ROADMAP, the air and missions
+plans and `touch-ui-rules`.
 
 ## Context (main at d44c07ca)
 **The radar today.**
@@ -295,7 +316,8 @@ Equal for both factions, as the upgrades are a pair of equals (GDD:273-274). `ch
 
 ### 9. Determinism, hashes, replay, `STATE_FORMAT`
 - **No new Command.** Research is QUEUE, firing is SUPERWEAPON.
-- **No new World column.** `STATE_FORMAT` stays 8; `KNOWN_FORMATS` unchanged.
+- **No new World column.** `STATE_FORMAT` stays as it is (8 at d44c07ca, 10 on `main` at
+  77169ab8 after the missions and exit rows); `KNOWN_FORMATS` unchanged.
 - **Radar (P841, P842):** derived; no state or `defs_hash` change.
 - **Basics (P843):** a new row in the lesson's scenario moves its state, so the basics run golden
   (`tests/ui/tutorial/test_guide_view_only.gd:42-46`) and its `REST` digest
@@ -384,18 +406,19 @@ Phase 7's trademark and look review checks it again.
 - **A `BuildingDef.needs_research` field instead of a new Stat:** a new type table moves the frozen
   arena's `defs_hash`; the Stat reuses the upgrade tables.
 
-## Questions for Michael (player-facing; each has a recommendation)
+## Questions for Michael (answered 2026-11-30: yes to every recommendation)
 1. **The scope while the radar is off.** A: it stays as a dark disc with a sign (no layout change).
-   B: it disappears and the corner is empty. Recommended: A.
+   B: it disappears and the corner is empty. Recommended: A. **Answered A.**
 2. **When the satellite charges.** A: the 3-minute charge starts when the research is done (first
    sweep 4 minutes after the space centre at the earliest). B: it charges from the building's
-   completion as today and the research only unlocks the button. Recommended: A.
+   completion as today and the research only unlocks the button. Recommended: A. **Answered A.**
 3. **The strike button before the research.** A: an unresearched Skyrig or Zenith shows no button.
-   B: it shows the button locked, with "Research" at its foot. Recommended: A.
+   B: it shows the button locked, with "Research" at its foot. Recommended: A. **Answered A.**
 4. **Legal awareness (§13).** You accept that this rule is the same as Command & Conquer's radar
-   rule, with our own buildings, signs and no words or sounds. Yes / no.
+   rule, with our own buildings, signs and no words or sounds. Yes / no. **Answered yes.**
 5. **A tap on the scope with no radar building.** A: a nudge only, as today. B: it opens the build
    drawer on the Structures tab. Recommended: A (the lesson teaches it; B adds a second meaning to
-   one control).
-6. **The `touch-ui-rules` text** in the plan's last section. Yes / no.
+   one control). **Answered A.**
+6. **The `touch-ui-rules` text** in the plan's last section. Yes / no. **Answered yes.**
 7. **Starting values** 1 500 credits and 60 s (§7), tuned by the balance run. Yes / other values.
+   **Answered yes.**
