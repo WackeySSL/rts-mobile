@@ -60,7 +60,8 @@ func test_destroy_group_and_destroy_all_count_what_is_left() -> void:
 	var world: World = _world([group, buildings, yard], 1)
 	_place(world, 4, Vector2i(9, 9))
 	_place(world, 5, Vector2i(11, 10))
-	_place(world, 6, Vector2i(12, 10))  # Just past the yard's last column.
+	_place(world, 6, Vector2i(12, 10))
+	world.pos_x[world.index_of(6)] = 12000  # The first milli-tile past the yard's last column.
 	Mission.check(world)
 	assert_array(world.mission_obj_progress).is_equal([1, 1, 2])
 	_kill(world, 7)
