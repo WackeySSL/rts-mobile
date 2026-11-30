@@ -27,6 +27,9 @@ const PAGE: Vector2i = Vector2i(320, 320)
 const GROUND_POINT: Vector2i = Vector2i(160, 200)
 const Support: GDScript = preload("res://tests/art/artgen_v5_support.gd")
 const Pictures: GDScript = preload("res://tests/art/building_picture_support.gd")
+## The mission captives (P728) never carry a team colour, not even a ground pad (Michael,
+## 2026-11-29): they wear the fixed `captive` flare green, so they have no team share.
+const CAPTIVES: Array[StringName] = [&"ironward_crew", &"facet_engineers"]
 
 var _fresh: Dictionary[String, String] = {}
 
@@ -59,6 +62,8 @@ func test_every_frame_is_a_picture_of_the_size_its_canvas_says() -> void:
 func test_the_default_view_of_every_type_has_a_team_share_in_its_band() -> void:
 	for path: String in ArtGen.model_paths():
 		var model: ArtModel = load(path) as ArtModel
+		if model.art_id in CAPTIVES:
+			continue
 		var share: float = Pictures.model_share(model, _default_picture(model))
 		var band: Vector2 = Pictures.model_band(model, false, TEAM_SHARE)
 		(
@@ -66,6 +71,29 @@ func test_the_default_view_of_every_type_has_a_team_share_in_its_band() -> void:
 			. override_failure_message("%s team share %.3f, band %s" % [path, share, band])
 			. is_between(band.x, band.y)
 		)
+
+
+## No frame of a captive, its walk, idle and shadow in every direction included, nor its card,
+## holds a colour in the key band: the match-start bake has nothing to turn into a team colour.
+func test_no_captive_frame_holds_a_key_band_colour() -> void:
+	var colour: RegEx = RegEx.create_from_string("#[0-9A-Fa-f]{6}")
+	var seen: int = 0
+	for id: StringName in CAPTIVES:
+		var faction: String = "renew" if id == &"facet_engineers" else "fossil"
+		var model: ArtModel = load("res://assets/art/models/%s/%s.tres" % [faction, id]) as ArtModel
+		var built: Dictionary = ArtGen.build(model)
+		for path: String in built:
+			if not path.ends_with(".svg"):
+				continue
+			seen += 1
+			for found: RegExMatch in colour.search_all(built[path]):
+				var hex: String = found.get_string().to_upper()
+				(
+					assert_bool(ArtPalette.in_key_band(model.faction, hex))
+					. override_failure_message("%s holds %s" % [path, hex])
+					. is_false()
+				)
+	assert_int(seen).is_greater_equal(2 * (8 * (1 + 4 + 2 + 1)))
 
 
 ## After the swap of P652 no model paints the fixed `faction` material: a fixed orange or blue part
@@ -191,7 +219,8 @@ func test_every_walk_and_idle_frame_is_identifiable_at_32_px_in_greyscale() -> v
 					_blit(picture, _raster(model, part, dir, frame), layouts[part], Vector2.ZERO)
 					_assert_identifiable("%s %s d%02d f%d" % [path, part, dir, frame], picture)
 					seen += 1
-	assert_int(seen).is_equal(6 * 8 * (4 + 2))  # the four squads and the two medic squads (P280)
+	# The four squads, the two medic squads (P280) and the two mission captives (P728).
+	assert_int(seen).is_equal(8 * 8 * (4 + 2))
 
 
 ## `picture` shrunk to 32 px in greyscale still has a body and a spread of tones.

@@ -60,6 +60,14 @@ func test_problems_name_an_unknown_shape_a_missing_material_and_a_zero_count() -
 	assert_str(found).contains("part 0: unknown shape sphere")
 	assert_str(found).contains("part 1: unknown material gold")
 	assert_str(found).contains("part 2: count under 1")
+	assert_str(found).not_contains("jitter")
+	model.parts[0].jitter = -0.1
+	model.parts[1].jitter = 1.5
+	model.parts[2].jitter = 1.0  # The ends of the range are fine.
+	found = "\n".join(model.problems())
+	assert_str(found).contains("part 0: jitter -0.1 outside 0 to 1")
+	assert_str(found).contains("part 1: jitter 1.5 outside 0 to 1")
+	assert_str(found).not_contains("part 2: jitter")
 
 
 func _quad_model() -> DetailModel:
@@ -173,6 +181,9 @@ func test_top_counts_the_highest_copy_of_a_repeat_and_its_jitter() -> void:
 	down.step = Vector3(0.0, 0.0, -0.05)
 	down.jitter = 0.0
 	assert_float(down.top()).is_equal_approx(0.01, 0.0001)
+	down.jitter = 0.4  # A falling stack: only the first copy's jitter lifts it, half a step at most.
+	assert_float(down.top()).is_equal_approx(0.01 + 0.01, 0.0001)
+	assert_float(down.top()).is_greater_equal(_mesh_top(down) - 0.0001)
 
 
 func test_top_counts_a_rising_bar_by_its_box_corners() -> void:

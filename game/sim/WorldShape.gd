@@ -39,6 +39,8 @@ const ROW_ARRAYS: Array[StringName] = [
 	&"ammo",
 	&"carry_mode",
 	&"stance",
+	&"exit_left",
+	&"exit_dir",
 ]
 ## The per-type tables, one entry per type_ids entry once prepare() has run.
 const TYPE_ARRAYS: Array[StringName] = [
@@ -173,6 +175,47 @@ const MINE_ARRAYS: Array[StringName] = [
 const MINE_SEEN_ARRAYS: Array[StringName] = [
 	&"mine_seen_id", &"mine_seen_owner", &"mine_seen_cell", &"mine_seen_count"
 ]
+## The mission's hashed state (ADR 0056 section 9, P701): section `mission`, one block per array.
+const MISSION_ARRAYS: Array[StringName] = [
+	&"mission_obj_state",
+	&"mission_obj_progress",
+	&"mission_obj_start",
+	&"mission_trig_fires",
+	&"mission_trig_last",
+	&"mission_flags",
+	&"mission_group_size",
+	&"mission_member_id",
+	&"mission_member_state",
+	&"mission_msg_id",
+	&"mission_msg_tick",
+	&"mission_allowed",
+	&"mission_site_freed",
+	&"mission_item_state",
+	&"mission_item_x",
+	&"mission_item_y",
+	&"mission_item_holder",
+	&"mission_item_found",
+	&"mission_plant_progress",
+	&"mission_claim_progress",
+	&"mission_route_index",
+]
+## The mission's copied definitions: in `defs_hash` after the setup arrays, never in the state hash.
+const MISSION_DEF_ARRAYS: Array[StringName] = [
+	&"mission_areas",
+	&"mission_groups",
+	&"mission_objectives",
+	&"mission_obj_list",
+	&"mission_triggers",
+	&"mission_actions",
+	&"mission_spawns",
+	&"mission_forbidden",
+	&"mission_sites",
+	&"mission_items",
+	&"mission_routes",
+	&"mission_route_tiles",
+]
+## The mission's def ints, in `defs_hash` with MISSION_DEF_ARRAYS; repeated in UNHASHED_SCALARS.
+const MISSION_DEF_SCALARS: Array[StringName] = [&"mission_period", &"mission_player"]
 ## The ore left in each ore cell, one entry per `ore_cell` entry. Hashed, in the section `ore`.
 const ORE_ARRAYS: Array[StringName] = [&"ore_amount"]
 ## The last-seen building records (ADR 0017 section 3): record `i` of player `p` is entry
@@ -195,6 +238,7 @@ const DERIVED_ARRAYS: Array[StringName] = [
 	&"mod_taken",
 	&"mod_ammo",
 	&"mine_at",
+	&"mission_area_count",
 ]
 ## The tile grid: the terrain index per cell, the move cost per class and cell, the cost per
 ## terrain and class that set_terrain copies into it, the buildable flag per terrain and the
@@ -208,8 +252,17 @@ const SCRATCH_ARRAYS: Array[StringName] = [&"intent_x", &"intent_y", &"push_x", 
 ## Match setup per player (P173, P512): not in the state hash, in `defs_hash`;
 ## WorldLoad.set_income and set_bonus_credits.
 const SETUP_ARRAYS: Array[StringName] = [&"income_percent", &"bonus_credits"]
-## Rewritten every tick, neither hashed nor compacted.
-const RUNTIME_ARRAYS: Array[StringName] = [&"events", &"stats"]
+## Rewritten every tick, neither hashed nor compacted; the mission's claim scratch (ADR 0056
+## section 8, P724) holds the claimed rows between REMOVE and their re-insert, empty between ticks.
+const RUNTIME_ARRAYS: Array[StringName] = [
+	&"events",
+	&"stats",
+	&"mission_claim_id",
+	&"mission_claim_type",
+	&"mission_claim_hp",
+	&"mission_claim_x",
+	&"mission_claim_y",
+]
 
 ## The int properties in the state hash, in hash order: the header ints, then map_version (the map
 ## grid goes in as a cached digest), then the match end and the passenger count. rng.state()
@@ -303,6 +356,8 @@ const UNHASHED_SCALARS: Array[StringName] = [
 	&"_map_digest_version",
 	&"_lists_version",
 	&"map_symmetry",
+	&"mission_period",
+	&"mission_player",
 	&"retarget_period_ticks",
 	&"fog_period_ticks",
 	&"line_check_period_ticks",

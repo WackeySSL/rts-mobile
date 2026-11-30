@@ -6,7 +6,8 @@ extends RefCounted
 ## frames, the ground (P116) imported textures. Each source sits in a padded cell: the image with a
 ## GUTTER_PX border that repeats its own edge pixels (a transparent edge repeats transparent
 ## pixels), so linear filtering never samples a neighbour. Cells are packed in rows (shelves) in the
-## order given (`layout`). A region is the image inside its gutter, in texels of the atlas. Built on
+## order given (`layout`); a band's go on a skyline, where short cells fill the room under shorter
+## ones (`band_layout`). A region is the image inside its gutter, in texels of the atlas. Built on
 ## the main thread, once per match; tests read `image()`, never the texture, which reads stale.
 
 const GUTTER_PX: int = 2
@@ -52,7 +53,7 @@ static func build_images(
 	var page: Vector2i = layout(cells, width_px, places)
 	# A band is packed after every source, on shelves of its own below them: no region above moves.
 	var band_places: Array[Vector2i] = []
-	var band_page: Vector2i = layout(band_cells, maxi(page.x, width_px), band_places)
+	var band_page: Vector2i = band_layout(band_cells, maxi(page.x, width_px), band_places)
 	atlas._image = Image.create(
 		maxi(page.x, band_page.x), page.y + band_page.y, false, Image.FORMAT_RGBA8
 	)
@@ -122,6 +123,72 @@ static func layout(cells: Array[Vector2i], width_px: int, places: Array[Vector2i
 		x += cell.x
 		shelf = maxi(shelf, cell.y)
 	return Vector2i(width, y + shelf)
+
+
+## The band's packing (B9): a skyline, bottom-left. The cells go in the order given (the band's is
+## tallest first), each at the lowest top it can take along the skyline (the bottom edge of what is
+## placed so far, as steps), the leftmost of equal tops, so a short cell fills the space under or
+## beside the shorter cells of a row before it starts a new one. Pure and with no randomness: the
+## same cells give the same places. Never taller than `layout`: when the skyline would be,
+## `layout`'s shelves are kept. `places` and the result as `layout`'s; no two padded cells overlap.
+static func band_layout(cells: Array[Vector2i], width_px: int, places: Array[Vector2i]) -> Vector2i:
+	var shelf_page: Vector2i = layout(cells, width_px, places)
+	var skyline: Array[Vector3i] = [Vector3i(0, shelf_page.x, 0)]  # Steps: (x, width, top y).
+	var placed: Array[Vector2i] = []
+	var height: int = 0
+	for cell: Vector2i in cells:
+		var place: Vector2i = _lowest_place(skyline, cell, shelf_page.x)
+		placed.append(place)
+		_raise(skyline, Rect2i(place, cell))
+		height = maxi(height, place.y + cell.y)
+	if height > shelf_page.y:
+		return shelf_page
+	places.assign(placed)
+	return Vector2i(shelf_page.x, height)
+
+
+## The lowest place on `skyline` for `cell` within `width`, at a step's left edge; leftmost of ties.
+static func _lowest_place(skyline: Array[Vector3i], cell: Vector2i, width: int) -> Vector2i:
+	var best: Vector2i = Vector2i(-1, -1)
+	for index: int in skyline.size():
+		var x: int = skyline[index].x
+		if x + cell.x > width:
+			break
+		var top: int = 0
+		var step: int = index
+		while step < skyline.size() and skyline[step].x < x + cell.x:
+			top = maxi(top, skyline[step].z)
+			step += 1
+		if best.x < 0 or top < best.y:
+			best = Vector2i(x, top)
+	return best
+
+
+## `skyline` with `cell` (a rect that starts at a step's left edge) on it: the steps it covers are
+## cut to its bottom edge, and steps of the same top that touch are merged.
+static func _raise(skyline: Array[Vector3i], cell: Rect2i) -> void:
+	var raised: Array[Vector3i] = []
+	var placed: bool = false
+	for step: Vector3i in skyline:
+		var step_end: int = step.x + step.y
+		if step_end <= cell.position.x or step.x >= cell.end.x:
+			_add_step(raised, step)
+			continue
+		if not placed:
+			_add_step(raised, Vector3i(cell.position.x, cell.size.x, cell.end.y))
+			placed = true
+		if step_end > cell.end.x:
+			_add_step(raised, Vector3i(cell.end.x, step_end - cell.end.x, step.z))
+	skyline.assign(raised)
+
+
+## `step` at the end of `steps`, merged into the last step when it has the same top and touches it.
+static func _add_step(steps: Array[Vector3i], step: Vector3i) -> void:
+	var last: Vector3i = steps.back() if not steps.is_empty() else Vector3i(0, 0, -1)
+	if last.z == step.z and last.x + last.y == step.x:
+		steps[steps.size() - 1] = Vector3i(last.x, last.y + step.y, last.z)
+	else:
+		steps.append(step)
 
 
 ## The one texture every quad of the atlas is drawn from; null for an atlas of no source.

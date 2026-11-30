@@ -61,10 +61,12 @@ const SHAPES: Array[StringName] = [
 
 
 ## The highest z the piece reaches, tiles, so a shadow can skip what lies flat on the ground. With
-## `count` above 1 it is the highest copy's (`step.z` per copy, plus the most `jitter` moves one).
+## `count` above 1 it is the highest copy's (`step.z` per copy, plus the most `jitter` moves one:
+## half a step either way). `DetailModel.problems` refuses a `count` under 1 and a `jitter` outside
+## 0 to 1, so every term is at least 0.
 func top() -> float:
-	var copies: float = maxf(step.z, 0.0) * float(count - 1) + absf(step.z) * jitter * 0.5
-	return _top_one() + maxf(copies, 0.0)
+	var copies: float = maxf(step.z, 0.0) * float(count - 1) + absf(step.z * jitter) * 0.5
+	return _top_one() + copies
 
 
 ## The top of one copy at `a`.

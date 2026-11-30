@@ -43,6 +43,17 @@ static func run(
 			if open[cell] == 1 and reached[cell] < 0:
 				_fill(r, preset, cell, out)
 	var tracked: PackedByteArray = walk(r, top, terrain, World.MoveClass.TRACKED)
+	var foot: PackedByteArray = walk(r, top, terrain, World.MoveClass.FOOT)
+	MapOutline.repair_pockets(r, preset, budget, foot, tracked)
+	tracked = walk(r, top, terrain, World.MoveClass.TRACKED)
+	# Growth shut cells: the starts must still reach each other, and the ore distances are measured
+	# again.
+	for move: int in [World.MoveClass.FOOT, World.MoveClass.TRACKED]:
+		var after: PackedByteArray = walk(r, top, terrain, move)
+		if distance(after, size, r.starts[0])[r.starts[1]] < 0:
+			out.append("the starts cannot reach each other after growth (class %d)" % move)  # alloc-ok
+			return out
+	reached = distance(tracked, size, r.starts[0])
 	out.append_array(_ore_problems(r, preset, reached, distance(tracked, size, r.starts[1])))
 	out.append_array(_build_problems(r, preset, terrain, rules))
 	if out.is_empty():

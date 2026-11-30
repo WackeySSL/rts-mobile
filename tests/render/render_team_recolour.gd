@@ -27,8 +27,7 @@ var _failed: int = 0
 
 func _initialize() -> void:
 	var pass_node: TeamRecolourPass = TeamRecolourPass.new()
-	root.add_child(pass_node)
-	await process_frame  # The node is in the tree from the first frame on.
+	await process_frame  # The renderer has drawn its first frame.
 	if not TeamRecolourPass.available():
 		_fail(
 			"no renderer: the display server is %s (run under xvfb-run)" % DisplayServer.get_name()

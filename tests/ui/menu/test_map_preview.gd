@@ -29,11 +29,13 @@ func after() -> void:
 
 
 func before_test() -> void:
+	GeneratedMatch.skirmish_enabled = true  # The P695b wiring; off in the app until P698.
 	_progression = FakeRank.new()
 	_flow = FakeFlow.new()
 
 
 func after_test() -> void:
+	GeneratedMatch.skirmish_enabled = false
 	UiScale.clear_override()
 	if _menu != null:
 		remove_child(_menu)
@@ -93,17 +95,76 @@ func test_the_picture_is_kept_per_scenario_file() -> void:
 	assert_object(MapPreview.texture_for("res://data/nothing.tres")).is_null()
 
 
+func test_a_generated_picture_is_kept_per_map_code_and_drawn_from_the_generated_map() -> void:
+	MapPreview.forget()
+	var spec: MapSpec = GeneratedMatch.default_spec(&"kestrel_flats", 31)
+	var first: ImageTexture = MapPreview.texture_for_spec(KESTREL, spec)
+	assert_object(first).is_not_null()
+	# The same code again (even from a fresh spec object) is the kept texture.
+	var again: MapSpec = MapCode.decode(MapCode.encode(spec))
+	assert_object(MapPreview.texture_for_spec(KESTREL, again)).is_same(first)
+	# Another seed, another code, another picture; the side's template changes the key too.
+	var other: MapSpec = GeneratedMatch.default_spec(&"kestrel_flats", 32)
+	assert_object(MapPreview.texture_for_spec(KESTREL, other)).is_not_same(first)
+	assert_object(MapPreview.texture_for_spec(KESTREL_MIRRORED, spec)).is_not_same(first)
+	# The picture is the generated map's, not the fixed one's: the spec's size, and the starts
+	# marked where the generator put them.
+	var played: ScenarioDef = GeneratedMatch.scenario_for(load(KESTREL) as ScenarioDef, spec)
+	var image: Image = first.get_image()
+	assert_vector(Vector2i(image.get_size())).is_equal(
+		Vector2i(spec.size, spec.size) * MapPreview.PX_PER_CELL
+	)
+	assert_bool(MapPreview.build(played).get_data() == image.get_data()).is_true()
+	assert_object(first).is_not_same(MapPreview.texture_for(KESTREL))
+
+
+func test_a_refused_or_missing_spec_shows_the_templates_picture() -> void:
+	MapPreview.forget()
+	var fixed: ImageTexture = MapPreview.texture_for(KESTREL)
+	var stale: MapSpec = GeneratedMatch.default_spec(&"kestrel_flats", 31)
+	stale.version = MapGen.VERSION + 1
+	assert_object(MapPreview.texture_for_spec(KESTREL, stale)).is_same(fixed)
+	var unknown: MapSpec = MapSpec.make(MapGen.VERSION, 31, &"no_such_type", 56)
+	assert_object(MapPreview.texture_for_spec(KESTREL, unknown)).is_same(fixed)
+	assert_object(MapPreview.texture_for_spec(KESTREL, null)).is_same(fixed)
+	assert_object(MapPreview.texture_for_spec("res://data/nothing.tres", stale)).is_null()
+
+
+func test_the_generated_pictures_kept_are_bounded() -> void:
+	MapPreview.forget()
+	var first: ImageTexture = MapPreview.texture_for_spec(
+		KESTREL, GeneratedMatch.default_spec(&"kestrel_flats", 1)
+	)
+	for index: int in MapPreview.SPEC_KEPT_MAX:
+		MapPreview.texture_for_spec(
+			KESTREL, GeneratedMatch.default_spec(&"kestrel_flats", 100 + index)
+		)
+	assert_int(MapPreview._spec_keys.size()).is_equal(MapPreview.SPEC_KEPT_MAX)
+	(
+		assert_object(
+			MapPreview.texture_for_spec(KESTREL, GeneratedMatch.default_spec(&"kestrel_flats", 1))
+		)
+		. is_not_same(first)
+	)
+
+
 func test_the_preview_follows_the_map_and_the_side() -> void:
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
-	assert_object(_screen._preview.texture).is_same(MapPreview.texture_for(KESTREL))
+	assert_object(_screen._preview.texture).is_same(
+		MapPreview.texture_for_spec(KESTREL, _screen.map_spec())
+	)
 	assert_bool(_screen._preview_dim.visible).is_false()
 	_progression.rank_now = 99
 	_screen._refresh()
 	_screen._pick_map(&"map_2")
-	assert_object(_screen._preview.texture).is_same(MapPreview.texture_for(HERON))
+	assert_object(_screen._preview.texture).is_same(
+		MapPreview.texture_for_spec(HERON, _screen.map_spec())
+	)
 	_screen._pick_map(&"kestrel_flats")
 	_screen._pick_side(&"renew")
-	assert_object(_screen._preview.texture).is_same(MapPreview.texture_for(KESTREL_MIRRORED))
+	assert_object(_screen._preview.texture).is_same(
+		MapPreview.texture_for_spec(KESTREL_MIRRORED, _screen.map_spec())
+	)
 
 
 func test_a_locked_map_still_shows_its_picture_dimmed_with_its_lock() -> void:
@@ -111,7 +172,9 @@ func test_a_locked_map_still_shows_its_picture_dimmed_with_its_lock() -> void:
 	assert_bool(_screen.is_open(&"map", &"map_2")).is_false()
 	_screen.map_id = &"map_2"
 	_screen._refresh()
-	assert_object(_screen._preview.texture).is_same(MapPreview.texture_for(HERON))
+	assert_object(_screen._preview.texture).is_same(
+		MapPreview.texture_for_spec(HERON, _screen.map_spec())
+	)
 	assert_bool(_screen._preview_dim.visible).is_true()
 	assert_str(_screen._preview_dim.theme_type_variation).is_equal("MenuMapPreviewDim")
 	assert_bool(_screen._notes[&"map_2"].visible).is_true()
@@ -183,3 +246,59 @@ func _profile_with_window(size: Vector2i) -> UiMetrics:
 				return profiles[profile_name]
 	assert_bool(false).override_failure_message("no profile for %s" % size).is_true()
 	return null
+
+
+func test_start_carries_the_generated_map_of_the_chosen_landscape() -> void:
+	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
+	_screen._start.pressed.emit()
+	await await_idle_frame()
+	var setup: MatchSetup = _flow.started[0]
+	var preset: MapGenPresetDef = load("res://data/mapgen/kestrel_flats.tres") as MapGenPresetDef
+	assert_object(setup.map_spec).is_not_null()
+	assert_str(String(setup.map_spec.type)).is_equal("kestrel_flats")
+	assert_int(setup.map_spec.size).is_equal(preset.sizes[1])  # The middle size, 56, from data.
+	assert_int(setup.map_spec.version).is_equal(MapGen.VERSION)
+	assert_int(setup.map_spec.map_seed).is_between(0, MapCode.SEED_MAX)
+	# The spec START sends is the one the picture shows, and the template is the side's file.
+	assert_bool(GeneratedMatch.same_spec(setup.map_spec, _screen.map_spec())).is_true()
+	assert_str(setup.scenario_path).is_equal("res://data/scenarios/skirmish_kestrel_flats.tres")
+	assert_int(MatchSetup.from_dict(setup.to_dict()).map_spec.map_seed).is_equal(
+		setup.map_spec.map_seed
+	)
+
+
+func test_each_opening_draws_a_fresh_map_seed_from_the_flows_source() -> void:
+	var seeds: Array[int] = [5, 0xFFFFFFFF]
+	_flow.seed_source = func() -> int: return seeds.pop_front()
+	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
+	assert_int(_screen.map_spec().map_seed).is_equal(5)
+	_close()
+	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
+	assert_int(_screen.map_spec().map_seed).is_equal(MapCode.SEED_MAX)  # Masked into range.
+	_screen._pick_side(&"renew")
+	assert_int(_screen.map_spec().map_seed).is_equal(MapCode.SEED_MAX)  # A pick keeps the map.
+
+
+func test_a_choice_with_no_preset_starts_the_fixed_scenario() -> void:
+	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
+	_screen.map_id = &"no_such_landscape"
+	assert_object(_screen.map_spec()).is_null()
+	_screen.map_id = &"kestrel_flats"
+	assert_object(_screen.map_spec()).is_not_null()
+
+
+func test_with_generated_skirmishes_off_start_and_preview_are_todays() -> void:
+	GeneratedMatch.skirmish_enabled = false
+	var drawn: Array[int] = [0]
+	_flow.seed_source = func() -> int:
+		drawn[0] += 1
+		return 7
+	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
+	assert_int(drawn[0]).is_equal(0)  # No map seed is drawn.
+	assert_object(_screen.map_spec()).is_null()
+	assert_object(_screen._preview.texture).is_same(MapPreview.texture_for(KESTREL))
+	_screen._start.pressed.emit()
+	await await_idle_frame()
+	var setup: MatchSetup = _flow.started[0]
+	assert_object(setup.map_spec).is_null()
+	assert_str(setup.scenario_path).is_equal("res://data/scenarios/skirmish_kestrel_flats.tres")
