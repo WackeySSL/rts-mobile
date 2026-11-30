@@ -10,6 +10,7 @@ var _root: MenuRoot
 var _calls: int = 0
 var _h: AdServiceHarness
 var _window_size_before: Vector2i
+var _profile: UiMetrics
 
 
 func before() -> void:
@@ -23,6 +24,7 @@ func after() -> void:
 func before_test() -> void:
 	_calls = 0
 	_h = AdServiceHarness.new()
+	_profile = UiProfiles.all()[&"desktop"]
 
 
 func after_test() -> void:
@@ -39,7 +41,7 @@ func _count() -> void:
 
 
 func _open(retry: Callable, pending: StringName = &"") -> void:
-	await _prepare_window()
+	await _prepare_window(_profile)
 	_menu = (load(MENU_SCENE) as PackedScene).instantiate()
 	(_menu.get_node("MenuStack") as MenuStack).slide_ms = 0
 	var root: MenuRoot = MenuRoot.new()
@@ -63,7 +65,7 @@ func test_opening_the_menu_asks_once() -> void:
 func test_a_menu_that_opens_a_pending_screen_asks_once() -> void:
 	var routes: MenuRoutes = MenuRoutes.new()
 	routes.register(&"fake", MenuScreen.new)
-	await _prepare_window()
+	await _prepare_window(_profile)
 	_menu = (load(MENU_SCENE) as PackedScene).instantiate()
 	(_menu.get_node("MenuStack") as MenuStack).slide_ms = 0
 	var root: MenuRoot = MenuRoot.new()
@@ -95,6 +97,12 @@ func test_a_failed_first_try_is_retried_when_the_menu_opens() -> void:
 	await AdServiceHarness.frames(2)
 	assert_int(service.consent_state()).is_equal(service.ConsentState.YES)
 	assert_int(ump.info_updates).is_equal(2)
+
+
+## The core case upright: the retry does not depend on the menu's orientation.
+func test_a_failed_first_try_is_retried_when_the_menu_opens_upright() -> void:
+	_profile = UiProfiles.portrait()[&"desktop_portrait"]
+	await test_a_failed_first_try_is_retried_when_the_menu_opens()
 
 
 func test_a_success_is_not_asked_again_when_the_menu_opens() -> void:
@@ -153,8 +161,7 @@ func test_back_from_a_match_asks_once_on_the_menu_entry() -> void:
 
 
 ## The banner's slot needs a known screen, as every menu suite sets it.
-func _prepare_window() -> void:
-	var profile: UiMetrics = UiProfiles.all()[&"desktop"]
+func _prepare_window(profile: UiMetrics) -> void:
 	UiScale.set_override(profile)
 	get_window().size = profile.window_size
 	await await_idle_frame()
