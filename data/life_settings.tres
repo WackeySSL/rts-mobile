@@ -189,3 +189,5 @@ air_bob_px = 1.5
 air_bob_ms = 2400
 air_fall_ms = 700
 air_fall_drift_milli = 1500
+door_close_ms = 300
+door_hold_max_ms = 2000

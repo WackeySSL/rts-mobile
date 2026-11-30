@@ -219,6 +219,7 @@ const COPIED_SCALARS: Array[StringName] = [
 	&"ramp_width_max",
 	&"ramp_length_max",
 	&"ramp_corner_depth_min",
+	&"map_symmetry",
 ]
 ## The World's Array[StringName] id lists, in no World shape list (ADR 0012's amendment). Each is
 ## copied by duplicate(): a shallow copy of a few immutable StringNames.
@@ -341,6 +342,9 @@ var prev_proj_y: PackedInt32Array = PackedInt32Array()
 ## cells, ascending.
 var map_cols: int = 0
 var map_rows: int = 0
+## The map's symmetry (`MapRelief.SYM_*`), which `Buildings.facing` needs to turn a building's
+## door to its side in the view (P797, ADR 0060 section 9).
+var map_symmetry: int = 0
 var terrain: PackedByteArray = PackedByteArray()
 var terrain_ids: Array[StringName] = []
 var move_cost: PackedByteArray = PackedByteArray()
@@ -549,6 +553,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	map_version = world.map_version
 	map_cols = world.map_cols
 	map_rows = world.map_rows
+	map_symmetry = world.map_symmetry
 	match_end_tick = world.match_end_tick
 	winner = world.winner
 	build_reach_tiles = world.build_reach_tiles

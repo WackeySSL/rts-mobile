@@ -1,0 +1,304 @@
+extends GdUnitTestSuite
+## The doors of the buildings in the match view (plan P797, ADR 0060 sections 6, 8 and 9,
+## `BuildingDoors`). A building whose sheet has the door part of its side gets one `Door` child
+## after its Body, hidden at rest; it opens with the producer's `exit_left` and `alpha`, holds open
+## while a leaving unit is inside the footprint (at most `door_hold_max_ms`), closes over
+## `door_close_ms` of match time, and a pause freezes it. A site, a blackout and damage stage 2 hide
+## it, an enemy's moves only while it is shown, a region is written only on a frame change and
+## frames make no object. Fixtures: the crafted Heavy Yard sheet (`DoorRig`, no art) and a published
+## snapshot with the `exit_left` column (`DoorSnap`, until P791). On the 32 x 32 map: player 1's
+## Heavy Yards at (14, 3) facing SOUTH (id 1), at (3, 14) facing EAST (id 2) and at (14, 26) facing
+## NORTH (id 4); player 2's at (20, 6) facing SOUTH (id 3); player 1's tank (id 5), the leaving
+## unit.
+
+const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
+const Recoil: GDScript = preload("res://tests/view/support/recoil_rig.gd")
+const DoorRig: GDScript = preload("res://tests/view/support/door_rig.gd")
+const DoorSnap: GDScript = preload("res://tests/view/support/door_snap.gd")
+const PATH: String = "res://data/life_settings.tres"
+const SOUTH: int = 1
+const EAST: int = 2
+const ENEMY: int = 3
+const NORTH: int = 4
+const TANK: int = 5
+const TICK_MS: float = 1000.0 / 15.0
+
+var _runner: MatchRunner
+var _layer: BuildingLayer
+var _camera: RtsCamera
+var _snap: MatchSnapshot
+
+
+func before_test() -> void:
+	var spawns: Array[SpawnDef] = [
+		Rig.spawn(1, "vehicle_factory", 14, 3),
+		Rig.spawn(1, "vehicle_factory", 3, 14),
+		Rig.spawn(2, "vehicle_factory", 20, 6),
+		Rig.spawn(1, "vehicle_factory", 14, 26),
+		Rig.spawn(1, "light_tank", 8, 20),
+	]
+	_runner = auto_free(Rig.runner(Rig.scenario(spawns)))
+	_snap = DoorSnap.publish(_runner)
+	_make_layer(DoorRig.sheet())
+
+
+func after_test() -> void:
+	CommandQueue.clear()
+
+
+func test_a_building_facing_south_or_east_has_one_hidden_door_of_its_wall() -> void:
+	assert_int(_facing(SOUTH)).is_equal(Buildings.Facing.SOUTH)
+	assert_int(_facing(EAST)).is_equal(Buildings.Facing.EAST)
+	assert_int(_facing(ENEMY)).is_equal(Buildings.Facing.SOUTH)
+	assert_int(_facing(NORTH)).is_equal(Buildings.Facing.NORTH)
+	for id: int in [SOUTH, EAST, ENEMY]:
+		var node: Node2D = _layer.building(id)
+		var doors: int = 0
+		for child: Node in node.get_children():
+			doors += 1 if child.name == "Door" else 0
+		assert_int(doors).override_failure_message(str(id)).is_equal(1)
+		var door: Sprite2D = _door(id)
+		assert_int(door.get_index()).is_greater(node.get_node("Body").get_index())
+		assert_bool(door.visible).override_failure_message(str(id)).is_false()  # At rest.
+	assert_object(_layer.building(NORTH).get_node_or_null("Door")).is_null()  # A hidden wall.
+	assert_that(_door(SOUTH).region_rect).is_equal(Rect2(_region(&"door", 0)))
+	assert_that(_door(EAST).region_rect).is_equal(Rect2(_region(&"door_e", 0)))
+	# A sheet without `door_e`: the EAST building has no door, the SOUTH one keeps its own.
+	_make_layer(DoorRig.sheet(false))
+	assert_object(_layer.building(EAST).get_node_or_null("Door")).is_null()
+	assert_object(_layer.building(SOUTH).get_node_or_null("Door")).is_not_null()
+
+
+func test_the_opening_follows_the_gate_timer_and_alpha() -> void:
+	# A gate of 4 ticks: the frame is int((4 - left + alpha) / 4 x 3) of three, the last at the end.
+	var cases: Array = [[4, 0.0, 0], [4, 0.5, 0], [3, 0.4, 1], [2, 0.9, 2], [1, 0.9, 2]]
+	for case: Array in cases:
+		_gate(SOUTH, case[0])
+		_frame(10 + 4 - int(case[0]), case[1])
+		var note: String = str(case)
+		assert_bool(_door(SOUTH).visible).override_failure_message(note).is_true()
+		assert_that(_door(SOUTH).region_rect).override_failure_message(note).is_equal(
+			Rect2(_region(&"door", case[2]))
+		)
+	assert_bool(_door(EAST).visible).is_false()  # Only the producer whose timer runs opens.
+
+
+func test_it_holds_open_while_a_leaving_unit_is_inside_and_then_closes() -> void:
+	_gate(SOUTH, 2)
+	_frame(20, 0.0)
+	_gate(SOUTH, 0)
+	_leave(TANK, SOUTH, 3)  # Born inside the doorway, three steps to go.
+	for tick: int in [21, 22, 23]:
+		_frame(tick, 0.5)
+		assert_that(_door(SOUTH).region_rect).is_equal(Rect2(_region(&"door", 2)))
+		assert_bool(_door(SOUTH).visible).is_true()
+	_leave(TANK, -1, 0)  # Out on the apron: the hold ends at tick 24 and the gate closes.
+	_frame(24, 0.0)
+	assert_that(_door(SOUTH).region_rect).is_equal(Rect2(_region(&"door", 2)))
+	_frame(26, 0.25)  # 150 ms into 300: half shut, frame 1.
+	assert_that(_door(SOUTH).region_rect).is_equal(Rect2(_region(&"door", 1)))
+	assert_bool(_door(SOUTH).visible).is_true()
+	_frame(28, 0.5)  # 300 ms: at rest.
+	assert_bool(_door(SOUTH).visible).is_false()
+
+
+func test_a_unit_that_stays_inside_holds_it_at_most_door_hold_max_ms() -> void:
+	_gate(SOUTH, 1)
+	_frame(30, 0.0)
+	_gate(SOUTH, 0)
+	_leave(TANK, SOUTH, 5)
+	_frame(31, 0.0)  # The hold begins at tick 31.
+	var cap_ticks: int = int(ceil(_life().door_hold_max_ms / TICK_MS))  # 2000 ms: 30 ticks.
+	_frame(31 + cap_ticks - 1, 0.0)
+	assert_bool(_door(SOUTH).visible).is_true()
+	assert_that(_door(SOUTH).region_rect).is_equal(Rect2(_region(&"door", 2)))
+	_frame(31 + cap_ticks + 5, 0.0)  # Past the cap and the closing: shut though it is inside.
+	assert_bool(_door(SOUTH).visible).is_false()
+
+
+func test_a_pause_freezes_the_door() -> void:
+	_gate(SOUTH, 3)
+	_frame(40, 0.3)
+	var shown: Rect2 = _door(SOUTH).region_rect
+	var writes: int = _layer.life_writes()
+	for _frame_index: int in 30:
+		OS.delay_msec(2)  # The frame clock goes on, match time does not.
+		_layer._process(1.0 / 60.0)
+	assert_that(_door(SOUTH).region_rect).is_equal(shown)
+	assert_int(_layer.life_writes()).is_equal(writes)  # And nothing is written again.
+
+
+func test_a_site_a_blackout_and_stage_2_hide_the_door() -> void:
+	var row: int = _snap.index_of(SOUTH)
+	_gate(SOUTH, 2)
+	_frame(50, 0.5)
+	assert_bool(_door(SOUTH).visible).is_true()
+	_snap.build_left[row] = 10  # A site.
+	_frame(50, 0.6)
+	assert_bool(_door(SOUTH).visible).is_false()
+	_snap.build_left[row] = 0
+	_snap.offline_until[row] = 60  # A blackout.
+	_frame(51, 0.0)
+	assert_bool(_door(SOUTH).visible).is_false()
+	_snap.offline_until[row] = 0
+	_frame(51, 0.5)
+	assert_bool(_door(SOUTH).visible).is_true()
+	_layer._entries[SOUTH].stage_shown = BuildingDamage.KRITISK  # Stage 2 (dmg2 shown).
+	_frame(52, 0.0)
+	assert_bool(_door(SOUTH).visible).is_false()
+
+
+func test_an_enemy_door_moves_only_while_its_building_is_shown() -> void:
+	_layer.reveal_enemies = false
+	Rig.see(_snap, 1, [])  # Nothing seen; a new fog version makes the layer read it.
+	_frame(60, 0.0)
+	assert_bool(_layer.is_shown(_snap.index_of(ENEMY))).is_false()  # Not on a seen tile.
+	_gate(ENEMY, 2)
+	_frame(61, 0.5)
+	assert_bool(_door(ENEMY).visible).is_false()
+	Rig.see(_snap, 1, [Vector2i(21, 7)])
+	_frame(61, 0.6)
+	assert_bool(_layer.is_shown(_snap.index_of(ENEMY))).is_true()
+	assert_bool(_door(ENEMY).visible).is_true()
+
+
+func test_a_region_is_written_only_when_the_frame_changes() -> void:
+	_gate(SOUTH, 4)
+	_frame(70, 0.0)
+	var writes: int = _layer.life_writes()
+	_frame(70, 0.2)  # Still frame 0.
+	assert_int(_layer.life_writes()).is_equal(writes)
+	_gate(SOUTH, 3)
+	_frame(71, 0.5)  # Frame 1.
+	assert_int(_layer.life_writes()).is_equal(writes + 1)
+
+
+func test_frames_that_open_hold_and_close_doors_make_no_object() -> void:
+	for warm: int in 8:
+		_cycle(100 + warm * 20)
+	var before: int = int(Performance.get_monitor(Performance.OBJECT_COUNT))
+	for turn: int in 10:
+		_cycle(300 + turn * 20)
+	assert_int(int(Performance.get_monitor(Performance.OBJECT_COUNT))).is_equal(before)
+
+
+func test_without_an_exit_left_column_every_door_stays_at_rest() -> void:
+	var plain: MatchSnapshot = MatchSnapshot.new()
+	assert_int(BuildingDoors.exit_column(plain).size()).is_equal(0)
+	_runner.snapshot = plain
+	plain.capture(_runner.world, null)
+	plain.match_serial = _snap.match_serial
+	_frame(80, 0.5)
+	for id: int in [SOUTH, EAST, ENEMY]:
+		assert_bool(_door(id).visible).is_false()
+
+
+func test_the_door_times_are_data() -> void:
+	for settings: LifeSettings in [LifeSettings.new(), load(PATH) as LifeSettings]:
+		assert_int(settings.door_close_ms).is_equal(300)
+		assert_int(settings.door_hold_max_ms).is_equal(2000)
+	var text: String = FileAccess.get_file_as_string(PATH)
+	assert_str(text).contains("\ndoor_close_ms = ")
+	assert_str(text).contains("\ndoor_hold_max_ms = ")
+
+
+func test_a_ghost_gets_no_door() -> void:
+	var ghost: Sprite2D = auto_free(Sprite2D.new())
+	_layer.world_sort.dress(ghost, DoorRig.sheet(), &"hull")
+	BuildingAnims.dress_ghost(ghost, _layer.world_sort, DoorRig.sheet(), 1)
+	assert_object(ghost.get_node_or_null("Door")).is_null()
+
+
+# --- Helpers ---------------------------------------------------------------------------------
+
+
+## A fresh layer over the runner whose sorted world bakes `sheet` for the Heavy Yard, dressed at
+## match time 0 and out of the frame loop.
+func _make_layer(sheet: IsoSheetDef) -> void:
+	if is_instance_valid(_layer):
+		_layer.free()
+	if not is_instance_valid(_camera):
+		_camera = auto_free(RtsCamera.new())
+		add_child(_camera)
+	var sort: WorldSort = WorldSort.new()
+	sort.runner = _runner
+	var sheets: Array[IsoSheetDef] = [sheet]
+	sort.extra_sheets = sheets
+	_layer = auto_free(BuildingLayer.new())
+	_layer.runner = _runner
+	_layer.camera = _camera
+	_layer.life = Recoil.calmed(null)
+	_layer.reveal_enemies = true
+	_layer.world_sort = sort
+	_layer.add_child(sort)
+	add_child(_layer)
+	_layer.set_process(false)
+	Recoil.at(_runner, 0, 0.0)
+	_layer._process(0.0)
+
+
+## Plays a frame at `tick` and `alpha`.
+func _frame(tick: int, alpha: float) -> void:
+	Recoil.at(_runner, tick, alpha)
+	_layer._process(0.0)
+
+
+## Sets building `id`'s gate timer.
+func _gate(id: int, left: int) -> void:
+	_set_exit(_snap.index_of(id), left)
+
+
+## Stands unit `id` inside building `inside`'s footprint centre with `left` steps to go, or (for
+## `inside` -1) out at its spawn with `left`.
+func _leave(id: int, inside: int, left: int) -> void:
+	var row: int = _snap.index_of(id)
+	if inside >= 0:
+		var at: int = _snap.index_of(inside)
+		_snap.pos_x[row] = _snap.pos_x[at]
+		_snap.pos_y[row] = _snap.pos_y[at] + 1000
+	else:
+		_snap.pos_x[row] = 8500
+		_snap.pos_y[row] = 20500
+	_set_exit(row, left)
+
+
+## One open, hold and close of the SOUTH door from `tick`.
+func _cycle(tick: int) -> void:
+	_gate(SOUTH, 2)
+	_frame(tick, 0.5)
+	_gate(SOUTH, 0)
+	_leave(TANK, SOUTH, 2)
+	_frame(tick + 1, 0.5)
+	_leave(TANK, -1, 0)
+	_frame(tick + 2, 0.0)
+	_frame(tick + 4, 0.5)
+	_frame(tick + 9, 0.0)
+
+
+## Writes `exit_left` of row `row`: the column is read as a copy, so it is set back whole.
+func _set_exit(row: int, left: int) -> void:
+	var column: PackedInt32Array = _snap.get(&"exit_left") as PackedInt32Array
+	column[row] = left
+	_snap.set(&"exit_left", column)
+
+
+func _door(id: int) -> Sprite2D:
+	return _layer.building(id).get_node("Door") as Sprite2D
+
+
+func _facing(id: int) -> int:
+	var row: int = _snap.index_of(id)
+	return Buildings.facing(
+		_snap.map_cols, _snap.map_rows, _snap.pos_x[row], _snap.pos_y[row], _snap.map_symmetry
+	)
+
+
+## The atlas region of frame `frame` of the door part `part` for player 1, read by key (not by the
+## layer's base).
+func _region(part: StringName, frame: int) -> Rect2i:
+	var sort: WorldSort = _layer.world_sort
+	return sort.atlas.region(DoorRig.ART_ID, part, -1, sort.slot_of(1), frame)
+
+
+func _life() -> LifeSettings:
+	return _layer.life

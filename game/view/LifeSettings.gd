@@ -347,3 +347,9 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var air_bob_ms: int = 2400
 @export var air_fall_ms: int = 700
 @export var air_fall_drift_milli: int = 1500
+
+## Doors (P797, ADR 0060 sections 6 and 8, `BuildingDoors`): a gate closes over `door_close_ms` of
+## match time once no unit leaves through it, and holds open at most `door_hold_max_ms` while one
+## is inside the footprint. Starting points for Michael's gates (P798, P799).
+@export var door_close_ms: int = 300
+@export var door_hold_max_ms: int = 2000

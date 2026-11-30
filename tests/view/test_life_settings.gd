@@ -207,6 +207,9 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"spark_rise_px",
 		"spark_grow",
 		"spark_alpha",
+		# P797: the doors (pinned in test_building_doors.gd).
+		"door_close_ms",
+		"door_hold_max_ms",
 	]
 	for field: StringName in SCALARS:
 		expected.append(String(field))
