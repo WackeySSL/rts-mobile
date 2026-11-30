@@ -387,7 +387,8 @@ func _add_ruptures(snap: MatchSnapshot, now: int) -> void:
 	var radius: int = StrikeLandings.rupture_radius(snap) if landed > 0 else 0
 	if radius <= 0:
 		return  # Nothing landed, or a roster with no rupture to give it a size.
-	var side: float = IsoProjection.ellipse_px(radius).x
+	# The whole damage circle, as the mine's (Michael, 2026-11-30): ellipse_px is the half-width.
+	var side: float = 2.0 * IsoProjection.ellipse_px(radius).x
 	for index: int in landed:
 		var at: Vector2i = _landings.point(index)
 		if not (_landings.was_seen(index) or _seen(snap, at.x, at.y)):

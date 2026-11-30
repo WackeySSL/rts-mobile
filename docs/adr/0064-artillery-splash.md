@@ -262,6 +262,8 @@ impact cadence, not per row) and runs one inlined loop over the rows.
   gate shots include a splash `IMPACT`. ECO1s2v ships only the hook. **ECO1s3 (splash on) waits for
   P773**, so no player ever sees the flat splash burst. The mine burst takes the same full width in
   ECO1s2v (Michael, 2026-11-30: the burst shows the whole damage zone).
+- **Mine and rupture bursts show the whole damage zone (Michael, 2026-11-30):** `_add_mine_blast`
+  and `_add_ruptures` take the same side of twice `IsoProjection.ellipse_px(radius).x` in ECO1s2v.
 - **Reduced effects keep it:** it tells the player where damage landed, like the mine burst and the
   superweapon effects (`LifeSettings.gd:15-19`).
 - Splash victims get no hit flash of their own (no per-victim record); their health bars drop.
