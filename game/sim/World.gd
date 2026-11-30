@@ -34,8 +34,6 @@ enum Tab { STRUCTURES = 0, INFANTRY = 1, VEHICLES = 2, FLIGHT = 3, RESEARCH = 4 
 ## What a harvester takes and what an ore cell holds (ADR 0061 section 1).
 enum HarvestKind { FOSSIL = 0, LITHIUM = 1 }
 ## What a harvester is doing (ADR 0018 section 3); IDLE is under the player's control.
-## What a harvester takes and what an ore cell holds (ADR 0061 section 1).
-enum HarvestKind { FOSSIL = 0, LITHIUM = 1 }
 enum HarvestMode { IDLE = 0, SEEK = 1, MINE = 2, RETURN = 3, UNLOAD = 4 }
 ## The indexes of `stats`: flow cells settled, line checks, separation pairs tested, targeting
 ## candidates tested, fog cells stamped, projectile steps, rows moved by a compaction, ore cells
