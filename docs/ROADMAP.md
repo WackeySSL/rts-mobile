@@ -180,8 +180,11 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
       attack-move (Michael, 2026-11-30); its `HOW_TO_PLAY` row and `touch-ui-rules` table row
   - [ ] CI1: docs-only PRs skip the test shards, branches are deleted on merge, a nightly full run
       on `main`, the preview history pruned. Michael turns on branch protection for `main`
-  - [ ] PERF1: a frame cap of 60 in a match and 30 in menus, and a cache for the SVG pages baked at
-      match start
+  - [x] PERF1: a frame cap of 60 in a match and 30 in menus, and a cache for the SVG pages baked at
+      match start. The frame cap is done (`FrameCap`, set by MenuFlow on every scene change). The
+      SVG page cache was dropped on CI's numbers: `atlas_bake_ms` is about 1.2 s now against about
+      1.0 s at ADR 0050's budget, 1.2x of the 2x allowed. In-memory reuse across a restart and a
+      rematch is the first step if it is ever needed (Michael told, 2026-11-30)
   - [ ] ECO1, after P812: economy and unit roles from balance runs (regrowth, splash, the
       dead-weight units)
   - PR previews on GitHub Pages may carry the `creator-dev` music while their links stay within the
