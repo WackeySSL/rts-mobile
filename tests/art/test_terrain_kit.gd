@@ -157,11 +157,14 @@ func test_a_wall_piece_stays_inside_the_prism_and_its_rim() -> void:
 		if not _is_wall(item):
 			continue
 		var image: Image = _image(item[3])
+		var crest: bool = String(item[3]).contains("_wall_crest_")
 		var most: float = -999.0
 		# A piece cut at the top (a ramp or corner) is foot-aligned: its rows count from the 136
 		# canvas's foot. A cone overlaps its tile by 0.01, so its foot may pass the prism by a texel.
 		var slack: float = 1.5 if item[1] == &"ramp_corner" else 0.5
 		var shift: int = 136 - image.get_height() if item[1] in [&"ramp", &"ramp_corner"] else 0
+		if crest:  # top-aligned on a canvas 8 rows taller: the apex is at row 16
+			shift = -TerrainKitDef.CREST_HEAD
 		for y: int in image.get_height():
 			for x: int in image.get_width():
 				if image.get_pixel(x, y).a > 0.0:
@@ -179,8 +182,13 @@ func test_a_wall_piece_stays_inside_the_prism_and_its_rim() -> void:
 		(
 			assert_float(most)
 			. override_failure_message("%s lies %.1f texels over the prism" % [item[3], most])
-			. is_less_equal(float(TerrainKitDef.RIM_MAX) + 0.5)
+			. is_less_equal(float(TerrainKitDef.RIM_MAX) + (6.0 if crest else 0.0) + 0.5)
 		)
+		if crest:
+			# P688d round 2: a crest's soft shadow reaches up to 14 texels over the sloped prism line
+			# (RIM_MAX 8 and the 6 more the crest's own 8 rows of head allow at the apex) and still
+			# leaves the canvas's top row empty.
+			assert_int(image.get_used_rect().position.y).is_greater_equal(1)
 
 
 ## The mean HSV value of the opaque texels.

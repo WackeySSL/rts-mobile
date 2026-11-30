@@ -29,6 +29,9 @@ name: CI
 #   "checks" is never gated, and a diff that cannot be read counts as not docs-only.
 # * The nightly run (schedule, jittered minute) and a manual run use their own concurrency group, so a push to main
 #   never cancels them and they never replace a queued push run; they run the whole set with no filter.
+# * Pushes to main never cancel a running main run, but GitHub keeps only ONE pending run per concurrency group: a
+#   newer push replaces the pending one (shown as cancelled, no job started). A burst of merges therefore yields one
+#   full run on the tip, not one per commit; that is on purpose (B19), as runners are the bottleneck on merge days.
 on:
   pull_request:
   push:
@@ -44,6 +47,7 @@ permissions:
 
 concurrency:
   # Pull requests and pushes share one group per ref; the nightly and manual runs get a group of their own.
+  # One pending run per group (GitHub): a burst of pushes to main runs in full only on its tip (B19).
   group: ci-${{ github.ref }}${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '-full' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 

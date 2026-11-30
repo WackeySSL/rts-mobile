@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# Offline test of `pages-publish.sh comment`'s live wait (B12): the deadline is LIVE_TIMEOUT s, pushed
-# out to LIVE_TIMEOUT s past the start of a Pages build that is still running and started after the
-# wait began, never past LIVE_TIMEOUT_MAX s. Stubs `gh`, `curl`, `sleep` and `date` on PATH with a fake
-# clock that only `sleep` moves, so a 45 min wait takes a second. No network, no Godot.
-# Needs: bash, jq, GNU date. ci.yml runs it in the checks job.
+# Offline test of pages-publish.sh against B19's deploy flow (Pages source "GitHub Actions"):
+#  - `comment` only polls build.txt for LIVE_TIMEOUT s (2700 by default): no Pages build requests, no
+#    reads of Actions runs, no deadline extension (B12's, removed with the builds that cancelled
+#    each other);
+#  - `publish` pushes pr-<n>/ to a local bare gh-pages and dispatches pages-deploy.yml on main, also
+#    when the folder was already up to date; `remove` dispatches only when it pushed;
+#  - `skip` comments and touches nothing else.
+# Stubs `gh`, `curl`, `sleep` and `date` on PATH with a fake clock that only `sleep` moves, so a
+# 45 min wait takes a second. No network, no Godot.
+# Needs: bash, git, jq, GNU date. ci.yml runs it in the checks job.
 # Usage: bash scripts/ci/test-pages-publish.sh      Exit: 0 all cases pass, 1 a case failed, 3 a tool is missing.
 set -euo pipefail
 command -v jq >/dev/null 2>&1 || {
@@ -33,26 +38,12 @@ cat >"$root/bin/curl" <<SH
 t=\$((\$(cat "\$FAKE_ROOT/now") - $T0))
 if [ -n "\${FAKE_LIVE_AT:-}" ] && [ "\$t" -ge "\$FAKE_LIVE_AT" ]; then echo "\$HEAD_SHA"; else echo old; fi
 SH
-# The newest gh-pages run at fake time t: the last line "FROM STATUS CREATED" of FAKE_RUNS whose FROM
-# (s after the start) is <= t; CREATED is s after the start, may be negative. No line: none running.
+# gh logs every call; comments are collected in FAKE_ROOT/comments.
 cat >"$root/bin/gh" <<SH
 #!/usr/bin/env bash
 echo "gh \$*" >>"\$FAKE_ROOT/gh.log"
 args="\$*"
-t=\$((\$(cat "\$FAKE_ROOT/now") - $T0))
 case "\$args" in
-  *"actions/runs"*)
-    status=completed created=0
-    while read -r from st cr; do
-      [ -n "\$from" ] && [ "\$from" -le "\$t" ] && { status="\$st"; created="\$cr"; }
-    done <<<"\${FAKE_RUNS:-}"
-    iso="\$("$real_date" -u -d "@\$(($T0 + created))" +%Y-%m-%dT%H:%M:%SZ)"
-    case "\$args" in
-      *conclusion*) printf '%s\tsuccess\t%s\n' "\$status" deadbeef ;;
-      *) printf '%s\t%s\n' "\$status" "\$iso" ;;
-    esac
-    ;;
-  *"git/ref/heads/gh-pages"*) echo cafef00d ;;
   *"comments?per_page"*) echo '[]' ;;
   *"-X POST"*"/comments"* | *"-X PATCH"*)
     for a in "\$@"; do case "\$a" in body=*) printf '%s\n' "\${a#body=}" >>"\$FAKE_ROOT/comments" ;; esac; done
@@ -94,43 +85,69 @@ run() {
   echo "ok   $name"
 }
 
-FAKE_LIVE_AT=300 FAKE_RUNS="" \
-  run "live within the first deadline" 0 "**Web preview** for"
-FAKE_LIVE_AT="" FAKE_RUNS="" \
-  run "no build running: times out at LIVE_TIMEOUT" 1 "not live after 900 s"
-FAKE_LIVE_AT=1200 FAKE_RUNS="600 in_progress 600" \
-  run "a build that started in the wait moves the deadline, then goes live" 0 \
-  "started 600 s into the wait is running; waiting until 1500 s" "**Web preview** for"
-FAKE_LIVE_AT="" FAKE_RUNS="0 in_progress 0
-300 in_progress 300
-600 in_progress 600
-900 queued 900
-1200 in_progress 1200
-1500 in_progress 1500
-1800 in_progress 1800
-2100 in_progress 2100
-2400 in_progress 2400" \
-  run "a burst that never ends stops at LIVE_TIMEOUT_MAX" 1 "waiting until 2700 s" "not live after 2700 s"
-FAKE_LIVE_AT="" FAKE_RUNS="0 in_progress -60" \
-  run "a build that started before the wait does not move the deadline" 1 "not live after 900 s"
-FAKE_LIVE_AT="" FAKE_RUNS="600 completed 600" \
-  run "a finished build does not move the deadline" 1 "not live after 900 s"
+FAKE_LIVE_AT=300 run "live within the wait" 0 "**Web preview** for"
+FAKE_LIVE_AT=2600 run "live late in a long burst, still inside the wait" 0 "**Web preview** for"
+FAKE_LIVE_AT="" run "never live: times out at LIVE_TIMEOUT (2700 s)" 1 "not live after 2700 s" "not live (timed out)"
+FAKE_LIVE_AT=2800 run "live only after LIVE_TIMEOUT: times out" 1 "not live after 2700 s"
+# The wait asks GitHub for nothing but the sticky comment.
+if grep -qE "pages/builds|actions/runs|dispatches" "$root/gh.log"; then
+  echo "FAIL comment called a Pages or Actions API: $(grep -E "pages/builds|actions/runs|dispatches" "$root/gh.log" | head -3)"
+  failed=1
+else
+  echo "ok   comment reads only build.txt and the sticky comment"
+fi
 
-# Usage: LIVE_TIMEOUT_MAX must be a non-negative integer.
-# Every other input is valid (and the wait is 0 s), so only that check can give exit 2.
+# Usage: LIVE_TIMEOUT must be a non-negative integer; B12's knobs are gone.
 got=0
 echo "$T0" >"$root/now"
 PATH="$root/bin:$PATH" FAKE_ROOT="$root" PR=7 HEAD_SHA="$(printf 'a%.0s' {1..40})" \
   GITHUB_REPOSITORY=owner/repo GH_TOKEN=x RUNNER_TEMP="$root" PAGES_URL=http://pages/pr-7/ \
-  LIVE_TIMEOUT=0 LIVE_TIMEOUT_MAX=soon bash "$repo/scripts/ci/pages-publish.sh" comment \
+  LIVE_TIMEOUT=soon bash "$repo/scripts/ci/pages-publish.sh" comment \
   >/dev/null 2>&1 || got=$?
-if [ "$got" -eq 2 ]; then echo "ok   a bad LIVE_TIMEOUT_MAX is exit 2"; else
-  echo "FAIL a bad LIVE_TIMEOUT_MAX: exit $got, want 2"
+if [ "$got" -eq 2 ]; then echo "ok   a bad LIVE_TIMEOUT is exit 2"; else
+  echo "FAIL a bad LIVE_TIMEOUT: exit $got, want 2"
+  failed=1
+fi
+if grep -qE "LIVE_TIMEOUT_MAX|BUILD_REQUEST_AFTER|pages/builds" "$repo/scripts/ci/pages-publish.sh"; then
+  echo "FAIL pages-publish.sh still names a Pages build request or B12's deadline knobs"
   failed=1
 fi
 
+# publish and remove against a local bare repository standing in for origin.
+git init -q --bare "$root/origin.git"
+mkdir -p "$root/web"
+for f in index.html index.js index.wasm index.pck; do echo "$f" >"$root/web/$f"; done
+sha="$(printf 'c%.0s' {1..40})"
+echo "$sha" >"$root/web/build.txt"
+# site NAME CMD WANT_DISPATCHES: runs CMD, checks exit 0 and the number of deploy dispatches on main.
+site() {
+  local name="$1" cmd="$2" want="$3" got=0 out n
+  : >"$root/gh.log"
+  out="$(
+    PATH="$root/bin:$PATH" FAKE_ROOT="$root" PR=7 HEAD_SHA="$sha" GITHUB_REPOSITORY=owner/repo GH_TOKEN="" \
+      RUNNER_TEMP="$root" BUILD_DIR="$root/web" REMOTE_URL="$root/origin.git" PUSH_RETRY_SLEEP=0 \
+      bash "$repo/scripts/ci/pages-publish.sh" "$cmd" 2>&1
+  )" || got=$?
+  n="$(grep -c -- "-X POST repos/owner/repo/actions/workflows/pages-deploy.yml/dispatches -f ref=main" "$root/gh.log" || true)"
+  if [ "$got" -ne 0 ] || [ "$n" -ne "$want" ]; then
+    echo "FAIL $name: exit $got, $n dispatches (want $want)"
+    printf '%s\n' "$out" | tail -5
+    failed=1
+  else
+    echo "ok   $name"
+  fi
+}
+site "publish pushes and dispatches a deploy" publish 1
+if [ "$(git -C "$root/origin.git" show gh-pages:pr-7/build.txt 2>/dev/null)" != "$sha" ]; then
+  echo "FAIL publish: gh-pages:pr-7/build.txt is not HEAD_SHA"
+  failed=1
+fi
+site "publish of an unchanged folder still dispatches" publish 1
+site "remove pushes and dispatches" remove 1
+site "remove of an absent folder pushes nothing and does not dispatch" remove 0
+
 # skip (CI1): a docs-only PR gets the sticky comment and nothing else: no gh-pages clone, no push, no
-# Pages build request.
+# deploy dispatch.
 got=0
 : >"$root/comments"
 : >"$root/gh.log"
@@ -138,7 +155,7 @@ PATH="$root/bin:$PATH" FAKE_ROOT="$root" PR=7 HEAD_SHA="$(printf 'b%.0s' {1..40}
   GITHUB_REPOSITORY=owner/repo GH_TOKEN=x RUNNER_TEMP="$root" PAGES_URL=http://pages/pr-7/ \
   bash "$repo/scripts/ci/pages-publish.sh" skip >/dev/null 2>&1 || got=$?
 if [ "$got" -eq 0 ] && grep -qF "documentation only" "$root/comments" && grep -qF "bbbbbbb" "$root/comments" &&
-  ! grep -qE "pages/builds|git/" "$root/gh.log" && [ ! -e "$root/gh-pages-site" ]; then
+  ! grep -qE "pages/builds|dispatches|git/" "$root/gh.log" && [ ! -e "$root/gh-pages-site" ]; then
   echo "ok   skip comments and touches nothing else"
 else
   echo "FAIL skip: exit $got, comments: $(cat "$root/comments"), gh: $(cat "$root/gh.log")"
