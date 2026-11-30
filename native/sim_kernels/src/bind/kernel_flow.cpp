@@ -113,7 +113,8 @@ void SimKernels::flow(Object *world, int64_t budget) const {
 	const Borrowed<const uint8_t> costs = access.read_bytes(world, ID_WORLD_move_cost);
 	const Borrowed<const int32_t> key_goal = access.read_i32(cache, ID_FLOW_key_goal);
 	const Borrowed<const int32_t> key_class = access.read_i32(cache, ID_FLOW_key_class);
-	const Borrowed<const int32_t> requested = access.read_i32(cache, ID_FLOW_requested);
+	const Borrowed<int32_t> requested = access.write_i32(cache, ID_FLOW_requested);
+	const Borrowed<int32_t> again = access.write_i32(cache, ID_FLOW_again);
 	const Borrowed<int32_t> refs = access.write_i32(cache, ID_FLOW_ref_count);
 	const Borrowed<int32_t> state = access.write_i32(cache, ID_FLOW_status);
 	Borrowed<int32_t> stats = access.write_i32(world, ID_WORLD_stats);
@@ -123,6 +124,8 @@ void SimKernels::flow(Object *world, int64_t budget) const {
 	call.status = state.view;
 	call.field = field.view;
 	call.requested = requested.view;
+	call.again = again.view;
+	call.requests = access.int_in(cache, ID_FLOW_requests);
 	call.key_goal = key_goal.view;
 	call.key_class = key_class.view;
 	call.costs = costs.view;
@@ -132,4 +135,5 @@ void SimKernels::flow(Object *world, int64_t budget) const {
 	FlowTurns turns(access, fields);
 	const flow::Run run = flow::run(call, budget, turns);
 	stats.view.set(STAT_FLOW_CELLS, stats.view.get(STAT_FLOW_CELLS) + run.settled);
+	access.set(cache, ID_FLOW_requests, call.requests);
 }

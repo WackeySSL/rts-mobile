@@ -138,7 +138,9 @@ func test_exactly_the_eight_buildings_have_an_anim_part_with_the_frames_and_time
 		assert_vector(Vector2(sheet.anchor(&"anim"))).is_equal(Vector2(sheet.origin(&"anim")))
 		for frame: int in frames:
 			var file: String = sheet.path(&"anim", -1, frame)
-			assert_str(file).ends_with("%s_anim_f%d.svg" % [model.art_id, frame])
+			# A pre-rendered building's frames are `.png` (ADR 0053 section 5).
+			var ext: String = "png" if sheet.png else "svg"
+			assert_str(file).ends_with("%s_anim_f%d.%s" % [model.art_id, frame, ext])
 			assert_bool(FileAccess.file_exists(file)).override_failure_message(file).is_true()
 		assert_bool(frames in [2, 4, 6, 8, 12, 16]).is_true()
 	seen.sort()
@@ -153,7 +155,11 @@ func test_every_frame_of_a_loop_is_a_picture_of_its_own() -> void:
 		var sheet: IsoSheetDef = _index.sheet(id)
 		var texts: Dictionary[String, int] = {}
 		for frame: int in sheet.frame_count(&"anim"):
-			var text: String = FileAccess.get_file_as_string(sheet.path(&"anim", -1, frame))
+			var path: String = sheet.path(&"anim", -1, frame)
+			# A PNG is bytes, not text: its hash tells two frames apart.
+			var text: String = (
+				FileAccess.get_sha256(path) if sheet.png else FileAccess.get_file_as_string(path)
+			)
 			assert_bool(text.is_empty()).override_failure_message("%s f%d" % [id, frame]).is_false()
 			(
 				assert_bool(texts.has(text))
