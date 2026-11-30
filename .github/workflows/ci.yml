@@ -117,6 +117,11 @@ jobs:
       - name: Offline test of the render test runner
         run: bash scripts/ci/test-run-render-tests.sh
 
+      # The ad release guard (ADS1): its exits against fixture sources and units. The guard itself runs in the Play
+      # release workflow (Phase 7) with --channel release, never here: CI and internal builds keep test units.
+      - name: Offline test of the ad release guard
+        run: bash scripts/ci/test-check-ad-release.sh
+
       # The test sharding (follow-up #87): the split rule, the union check and the usage errors, offline, on a
       # fixture tree; then the split of this tree for the 4 shards of the "tests" job (every suite file in
       # exactly one shard; keep the 4 in step with that job's matrix).
