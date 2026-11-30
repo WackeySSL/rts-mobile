@@ -18,7 +18,10 @@ const BLIND: Vector2i = Vector2i(18, 23)
 ## 14 of 14 walls stand. So the cause is the wave's launch timing, i.e. the economy (kind-filtered
 ## harvest, 40 a cell, ADR 0061 sections 3 and 4) funds the wave earlier in the cross match; the
 ## wave's make-up is much the same (9 rifle squads, 6 heavy tanks, plus a rocket squad in "").
-## Which ore step moves the launch tick was not isolated.
+## The ore step, isolated on seed 5 (one factor at a time): the launch needs the kind filter and the
+## doubled stock together. Without the filter, or with start, cap and regrow all back at 20/20/1,
+## no tank reaches row 25 in 6000 ticks; start and cap back together delay it to tick 4671; any
+## one step back alone changes nothing. Expected under ADR 0061 sections 3 and 4, not a bug.
 const BLIND_SUFFIXES: Array[String] = ["_fossil_mirror"]
 
 
