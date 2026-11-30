@@ -201,7 +201,8 @@ func test_a_run_is_judged_by_every_bound_and_a_move_over_one_gives_one_line() ->
 
 
 ## The base arena (plan P93) bounds the three Phase 3 counters, each at its measured maximum over
-## the 900 ticks of the seed-42 run plus the margin, rounded up: ore cells scanned 96 (bound 120; 72 and 90 before P812),
+## the 900 ticks of the seed-42 run plus the margin, rounded up: ore cells scanned 96 (bound 120;
+## 72 and 90 before P812),
 ## exit cells scanned 6 (bound 8; it was 3 before the exits faced the map centre, ADR 0033) and
 ## last-seen checks 28 (bound 35). They are a set of their own:
 ## the perf arena's bounds do not hold them (it has no harvester, producer or last-seen building),

@@ -11,9 +11,12 @@ extends GdUnitTestSuite
 ## section after the rows is fed under an index two higher, so `REST` moved; it was taken on this
 ## tree. That P791 moved no run is `ROWS`: the parts of the 30 row sections before it (indexes 2 to
 ## 31, which kept their index) are equal on `origin/main` at c0cb64e8 and on this tree, and the two
-## new columns are all zeros. Re-taken for P812 (ADR 0061, exception 31): a mixed match starts its ore
-## at 40 and harvests by kind, so `REST` of the five mixed scenarios moved (the ore section), and the
-## rows of `perf_bases` (its fields are 4 x 3) and `tutorial_basics` (its harvesters work other cells)
+## new columns are all zeros. Re-taken for P812 (ADR 0061, exception 31): a mixed match starts its
+## ore
+## at 40 and harvests by kind, so `REST` of the five mixed scenarios moved (the ore section), and
+## the
+## rows of `perf_bases` (its fields are 4 x 3) and `tutorial_basics` (its harvesters work other
+## cells)
 ## moved with it; `ROWS` of the three skirmish maps and both mirror-free arenas (`perf_arena`,
 ## `perf_air`: one kind, `ore_mixed` 0) are as before.
 

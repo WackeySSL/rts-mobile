@@ -99,7 +99,8 @@ func test_the_enums_and_the_event_stride_are_the_contract() -> void:
 	}
 	assert_dict(World.Tab).is_equal(tab)
 	assert_array([World.TABS, World.GROUND_CLASSES, World.UPGRADES_MAX]).is_equal([5, 3, 30])
-	# STRIKE joined with P133 (ADR 0027 section 7, an ADR 0007 section 10 note): events are not state.
+	# STRIKE joined with P133 (ADR 0027 section 7, an ADR 0007 section 10 note): events are not
+	# state.
 	assert_dict(World.Event).is_equal(
 		{
 			"SPAWNED": 1,
@@ -117,7 +118,8 @@ func test_the_enums_and_the_event_stride_are_the_contract() -> void:
 	# 2 since P65 (ADR 0016, exception 10): fog.visible left the state hash. 3 since P70 (ADR 0017
 	# section 7, exception 10): Phase 3's state joined it. 4 since P109 (ADR 0023 section 10,
 	# exception 10): the strike columns joined it. 5 since P128 (ADR 0026 section 10, exception 10):
-	# the construction column `build_left` joined it. 6 since P232 (ADR 0036 section 3, exception 23):
+	# the construction column `build_left` joined it. 6 since P232 (ADR 0036 section 3, exception
+	# 23):
 	# the air and tech state joined it, and TABS and the move classes grew. 8 since P681 (ADR 0055
 	# section 15, exception 27): `height` joined the map digest. 9 since P791 (ADR 0060 section 2,
 	# exceptions 10 and 32): the drive-out columns `exit_left` and `exit_dir` joined it.

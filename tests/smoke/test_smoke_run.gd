@@ -441,7 +441,8 @@ func test_the_counting_credits_kills_to_the_last_shooter_and_the_strike() -> voi
 	assert_dict(counter.lost[2]).is_equal({"rifle_squad": 4})
 	assert_int(_total(counter.kills[1])).is_equal(3)
 	# A rupture lands in tick 8 (the STRIKE record names the landing tick): a row that dies then
-	# with no shot at it is the strike building's kill; one that was shot that tick is the shooter's.
+	# with no shot at it is the strike building's kill; one that was shot that tick is the
+	# shooter's.
 	world.tick = 5
 	world.events = _events(
 		[

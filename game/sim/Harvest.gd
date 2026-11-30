@@ -122,7 +122,8 @@ static func run(world: World) -> void:
 				and (dock_xs[types[at]] != 0 or dock_ys[types[at]] != 0)
 			)
 			if not kept:
-				# A refinery that is gone is replaced at once; with none at all it waits for its turn.
+				# A refinery that is gone is replaced at once; with none at all it waits for its
+				# turn.
 				if home_id != 0 or (tick + ids[row]) % retry == 0:
 					_choose(world, row)
 			elif orders[row] == World.Order.IDLE:

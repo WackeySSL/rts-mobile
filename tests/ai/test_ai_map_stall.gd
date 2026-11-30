@@ -10,8 +10,10 @@ const STEM: String = "res://data/scenarios/skirmish_curlew_crags"
 const SUFFIXES: Array[String] = ["", "_mirrored", "_fossil_mirror", "_renew_mirror"]
 const START: Vector2i = Vector2i(24, 24)
 const BLIND: Vector2i = Vector2i(18, 23)
-## The scenarios where player 1 is the fossil side and the wave stays blind. In the cross scenario ""
-## it no longer is (P812, exception 31: with kind-filtered harvest the match plays out differently and
+## The scenarios where player 1 is the fossil side and the wave stays blind. In the cross scenario
+## ""
+## it no longer is (P812, exception 31: with kind-filtered harvest the match plays out differently
+## and
 ## the wave gets through without scouts, as the renew wave does); the fossil mirror, whose ore is
 ## unchanged, is still blind.
 const BLIND_SUFFIXES: Array[String] = ["_fossil_mirror"]
@@ -25,8 +27,10 @@ func before_test() -> void:
 func test_a_wave_stalled_before_three_walled_passes_shoots_a_wall_and_reaches_the_base() -> void:
 	for suffix: String in SUFFIXES:
 		var path: String = "%s%s.tres" % [STEM, suffix]
-		# The control: the same walled passes with the answer off. It sends no ATTACK at all (in some
-		# scenarios the wave's own fire still brings a wall down, which is why the outcome alone is not
+		# The control: the same walled passes with the answer off. It sends no ATTACK at all (in
+		# some
+		# scenarios the wave's own fire still brings a wall down, which is why the outcome alone is
+		# not
 		# the difference).
 		_start(path, START.x, START.y, "normal", true, 0)
 		for index: int in _crossings.size():

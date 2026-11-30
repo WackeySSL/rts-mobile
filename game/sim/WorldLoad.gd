@@ -80,7 +80,8 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 		for unit: UnitDef in faction.roster:
 			if unit != null:
 				_type_for(world, unit)
-	# Then the upgrades of the listed factions, after every type they may change (ADR 0036 section 2).
+	# Then the upgrades of the listed factions, after every type they may change (ADR 0036 section
+	# 2).
 	for faction: FactionDef in scenario.factions:
 		if faction != null:
 			for upgrade: UpgradeDef in faction.upgrades:
@@ -341,7 +342,8 @@ static func _upgrade_for(world: World, upgrade: UpgradeDef) -> void:
 		if unit != null:  # A null entry names no type: it is left out of the count too.
 			world.upgrade_types.append(_type_for(world, unit))
 	world.upgrade_type_count.append(world.upgrade_types.size() - first)
-	# The research item (ADR 0036 section 3): a queue-only type of the RESEARCH tab, named by the id.
+	# The research item (ADR 0036 section 3): a queue-only type of the RESEARCH tab, named by the
+	# id.
 	var item: UnitDef = UnitDef.new()
 	item.type_id = upgrade.id
 	item.display_name = upgrade.display_name

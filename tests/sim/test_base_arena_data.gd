@@ -59,7 +59,8 @@ func test_the_map_is_a_mirror_image_with_a_ridge_three_gaps_and_two_ore_fields_a
 			0 if ridge == ".." else 2
 		)
 	assert_array(gap_rows).is_equal(GAP_ROWS)
-	# Two fields of twelve (4 x 3) ore tiles a side, as the World lists them (the cells of terrain `ore`).
+	# Two fields of twelve (4 x 3) ore tiles a side, as the World lists them (the cells of terrain
+	# `ore`).
 	assert_int(_world.ore_cell.size()).is_equal(2 * ORE_FIELDS * ORE_FIELD)
 	for side: int in [0, 1]:
 		var cells: Array[int] = []

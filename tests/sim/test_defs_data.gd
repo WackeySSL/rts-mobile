@@ -772,7 +772,8 @@ func _economy_problems(file: String, unit: UnitDef, rules: RulesDef) -> PackedSt
 			or building.footprint.y < 1
 			or building.footprint.y > 3
 		)
-		# ADR 0023 section 7: every footprint is square (the iso art draws one diamond per building).
+		# ADR 0023 section 7: every footprint is square (the iso art draws one diamond per
+		# building).
 		broken["footprint is not square"] = building.footprint.x != building.footprint.y
 		broken["produces is not a production tab"] = (
 			building.produces < -1 or building.produces >= TABS
