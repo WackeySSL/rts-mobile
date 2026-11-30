@@ -1,0 +1,41 @@
+<!-- Brine intake: a neutral prop on a lithium brine field, anchored at the middle of its pad, no team colour. -->
+<!-- Silhouette: A square pale concrete pad carries a white ceramic well casing with a pale brine-green band and a small grey pump head on its cap; a pipe leaves the casing to the south-east and bends down into a low trough of pale brine at the corner of the pad. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="116" viewBox="0 0 112 116">
+<g stroke-width="2" stroke-linejoin="round">
+<polygon points="6.1,88 56,113 56,105.1 6.1,80.2" fill="#ADA99D" stroke="#4A4C4A"/>
+<polygon points="56,113 105.9,88 105.9,80.2 56,105.1" fill="#86827A" stroke="#4A4C4A"/>
+<polygon points="56,55.2 105.9,80.2 56,105.1 6.1,80.2" fill="#D3D0C6" stroke="#E4E2DB"/>
+<polygon points="41.9,92.3 57.3,100 57.3,95.3 41.9,87.6" fill="#C8C4B8" stroke="#4A4C4A"/>
+<polygon points="57.3,100 70.1,93.6 70.1,88.9 57.3,95.3" fill="#9F9B90" stroke="#4A4C4A"/>
+<polygon points="54.7,81.2 70.1,88.9 57.3,95.3 41.9,87.6" fill="#B9D6D1" stroke="#4A4C4A"/>
+<ellipse cx="54.7" cy="87" rx="4" ry="1.4" fill="#EAF5F3"/>
+<polygon points="67.4,74.4 65.7,77.6 65.7,58.8 67.4,55.6" fill="#B9BEBC" stroke="#4A4C4A"/>
+<polygon points="43.7,77.6 42,74.4 42,55.6 43.7,58.8" fill="#E9ECEA" stroke="#4A4C4A"/>
+<polygon points="65.7,77.6 61.1,79.9 61.1,61.1 65.7,58.8" fill="#B9BEBC" stroke="#4A4C4A"/>
+<polygon points="48.4,79.9 43.7,77.6 43.7,58.8 48.4,61.1" fill="#E9ECEA" stroke="#4A4C4A"/>
+<polygon points="61.1,79.9 54.7,80.7 54.7,61.9 61.1,61.1" fill="#B9BEBC" stroke="#4A4C4A"/>
+<polygon points="54.7,80.7 48.4,79.9 48.4,61.1 54.7,61.9" fill="#E9ECEA" stroke="#4A4C4A"/>
+<polygon points="61.1,61.1 54.7,61.9 48.4,61.1 43.7,58.8 42,55.6 43.7,52.4 48.4,50.1 54.7,49.3 61.1,50.1 65.7,52.4 67.4,55.6 65.7,58.8" fill="#F4F5F2" stroke="#4A4C4A"/>
+<polygon points="68.3,55.6 66.5,59 66.5,53.5 68.3,50.1" fill="#97B3AE" stroke="#4A4C4A"/>
+<polygon points="43,59 41.1,55.6 41.1,50.1 43,53.5" fill="#C4DCD8" stroke="#4A4C4A"/>
+<polygon points="66.5,59 61.5,61.5 61.5,56 66.5,53.5" fill="#97B3AE" stroke="#4A4C4A"/>
+<polygon points="47.9,61.5 43,59 43,53.5 47.9,56" fill="#C4DCD8" stroke="#4A4C4A"/>
+<polygon points="61.5,61.5 54.7,62.4 54.7,56.9 61.5,56" fill="#97B3AE" stroke="#4A4C4A"/>
+<polygon points="54.7,62.4 47.9,61.5 47.9,56 54.7,56.9" fill="#C4DCD8" stroke="#4A4C4A"/>
+<polygon points="61.5,56 54.7,56.9 47.9,56 43,53.5 41.1,50.1 43,46.7 47.9,44.2 54.7,43.3 61.5,44.2 66.5,46.7 68.3,50.1 66.5,53.5" fill="#D6E6E3" stroke="#4A4C4A"/>
+<polygon points="67.4,50.1 65.7,53.3 65.7,41.5 67.4,38.3" fill="#B9BEBC" stroke="#4A4C4A"/>
+<polygon points="43.7,53.3 42,50.1 42,38.3 43.7,41.5" fill="#E9ECEA" stroke="#4A4C4A"/>
+<polygon points="65.7,53.3 61.1,55.6 61.1,43.8 65.7,41.5" fill="#B9BEBC" stroke="#4A4C4A"/>
+<polygon points="48.4,55.6 43.7,53.3 43.7,41.5 48.4,43.8" fill="#E9ECEA" stroke="#4A4C4A"/>
+<polygon points="61.1,55.6 54.7,56.4 54.7,44.7 61.1,43.8" fill="#B9BEBC" stroke="#4A4C4A"/>
+<polygon points="54.7,56.4 48.4,55.6 48.4,43.8 54.7,44.7" fill="#E9ECEA" stroke="#4A4C4A"/>
+<polygon points="61.1,43.8 54.7,44.7 48.4,43.8 43.7,41.5 42,38.3 43.7,35.2 48.4,32.9 54.7,32 61.1,32.9 65.7,35.2 67.4,38.3 65.7,41.5" fill="#F4F5F2" stroke="#4A4C4A"/>
+<polygon points="45.4,37.9 55.7,43 55.7,36.7 45.4,31.6" fill="#A4AAAE" stroke="#4A4C4A"/>
+<polygon points="55.7,43 64,38.8 64,32.6 55.7,36.7" fill="#7E8488" stroke="#4A4C4A"/>
+<polygon points="53.8,27.4 64,32.6 55.7,36.7 45.4,31.6" fill="#C4C9CC" stroke="#4A4C4A"/>
+<polyline points="59.2,64.2 57.9,76.3" fill="none" stroke="#4A4C4A" stroke-width="6" stroke-linecap="round"/>
+<polyline points="59.2,64.2 57.9,76.3" fill="none" stroke="#C9CED0" stroke-width="4" stroke-linecap="round"/>
+<polyline points="57.9,76.3 57.3,85.3" fill="none" stroke="#4A4C4A" stroke-width="6" stroke-linecap="round"/>
+<polyline points="57.9,76.3 57.3,85.3" fill="none" stroke="#C9CED0" stroke-width="4" stroke-linecap="round"/>
+</g>
+</svg>

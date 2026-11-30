@@ -566,7 +566,7 @@ func _build_tiles(snap: MatchSnapshot) -> void:
 		tile.setup(
 			type,
 			type_tab,
-			CommandBar.card_art(snap.type_ids[type]),  # The generated or pre-rendered card.
+			CardArt.of(snap.type_ids[type]),  # The generated or pre-rendered card.
 			snap.type_cost[type],
 			snap.type_names[type]
 		)
