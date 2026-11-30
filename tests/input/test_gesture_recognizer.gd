@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## GestureRecognizer (ADR 0004 section 2), explicit now_ms, the thresholds of
-## data/input_settings.tres as literals (12 dp, 300 ms, 32 dp) at 1 px per dp.
+## data/input_settings.tres as literals (12 dp, 400 ms long-press, 300 ms double-tap, 32 dp) at
+## 1 px per dp.
 ## _play() runs a timeline, "d0 100,200 @0": d down, m move, u up, c canceled up, a advance,
 ## k cancel_all; the digit is the finger. _log() renders events as text: "KIND x,y; KIND".
 
@@ -46,21 +47,21 @@ func test_first_pan_delta_is_the_whole_movement_then_deltas_are_incremental() ->
 	assert_str(_log()).is_equal("CAMERA_END")
 
 
-func test_long_press_comes_at_300_ms_not_299_and_holding_first_makes_a_box() -> void:
-	_play("d0 100,200 @1000; m0 105,200 @1100; a @1299")  # the press point, not 105
+func test_long_press_comes_at_400_ms_not_399_and_holding_first_makes_a_box() -> void:
+	_play("d0 100,200 @1000; m0 105,200 @1100; a @1399")  # the press point, not 105
 	assert_str(_log()).is_empty()
-	_play("a @1300; a @2000")
+	_play("a @1400; a @2000")
 	assert_str(_log()).is_equal("LONG_PRESS 100,200")
 	# Moving first is a pan. Holding first is a box, even when no advance() ran before the move.
-	_play("k; d0 100,200 @3000; m0 140,200 @3299; k; d0 100,200 @4000; m0 140,200 @4300")
+	_play("k; d0 100,200 @3000; m0 140,200 @3399; k; d0 100,200 @4000; m0 140,200 @4400")
 	assert_str(_log()).is_equal(
 		"BOX_CANCEL; PAN 40,0; CAMERA_END; LONG_PRESS 100,200; BOX_UPDATE 100,200,40,0"
 	)
 
 
 func test_box_drag_emits_normalised_rects_in_every_direction_then_box_end() -> void:
-	_play("d0 100,200 @0; a @300; m0 150,260 @400; m0 60,120 @500")  # down-right, up-left
-	_play("m0 130,120 @600; m0 60,230 @700; u0 60,230 @800")  # up-right, down-left
+	_play("d0 100,200 @0; a @400; m0 150,260 @500; m0 60,120 @600")  # down-right, up-left
+	_play("m0 130,120 @700; m0 60,230 @800; u0 60,230 @900")  # up-right, down-left
 	assert_str(_log()).is_equal(
 		(
 			"LONG_PRESS 100,200; BOX_UPDATE 100,200,50,60; BOX_UPDATE 60,120,40,80;"
@@ -69,13 +70,13 @@ func test_box_drag_emits_normalised_rects_in_every_direction_then_box_end() -> v
 	)
 	# A release at a new place is the last move, with the time applied first: no drag event and
 	# no advance() needed. The same release after 10 ms is a pan.
-	_play("d0 100,200 @5000; u0 160,300 @5400; d0 100,200 @6000; u0 150,200 @6010")
+	_play("d0 100,200 @5000; u0 160,300 @5500; d0 100,200 @6000; u0 150,200 @6010")
 	var flick: String = "LONG_PRESS 100,200; BOX_UPDATE 100,200,60,100; BOX_END 100,200,60,100; "
 	assert_str(_log()).is_equal(flick + "PAN 50,0; CAMERA_END")
 
 
 func test_a_box_must_be_larger_than_12_on_either_axis_else_it_is_a_slow_tap() -> void:
-	_play("d0 100,200 @0; a @300; u0 100,200 @500")
+	_play("d0 100,200 @0; a @400; u0 100,200 @600")
 	assert_str(_log()).is_equal("LONG_PRESS 100,200; BOX_CANCEL; " + TAP_A)
 	var cases: Array[Array] = [
 		[Vector2(12, 12), "BOX_UPDATE 100,200,12,12; BOX_CANCEL; " + TAP_A],
@@ -104,15 +105,15 @@ func test_double_tap_limits_300_ms_and_32_apart_and_a_third_tap_starts_over() ->
 	_play("d0 100,200 @9100; m0 150,200 @9110; u0 150,200 @9120")
 	_tap(A, 9200, 9250)
 	_tap(A, 10000, 10050)
-	_play("d0 100,200 @10100; a @10400; u0 100,200 @10450")
+	_play("d0 100,200 @10100; a @10500; u0 100,200 @10550")
 	var pan: String = TAP_A + "; PAN 50,0; CAMERA_END; " + TAP_A
 	assert_str(_log()).is_equal(pan + "; " + TAP_A + "; LONG_PRESS 100,200; BOX_CANCEL; " + TAP_A)
 
 
 func test_canceled_release_and_cancel_all_end_the_gesture_without_a_tap() -> void:
-	_play("d0 100,200 @0; c0 300,200 @50; d0 100,200 @100; a @400; c0 300,200 @450")
+	_play("d0 100,200 @0; c0 300,200 @50; d0 100,200 @100; a @500; c0 300,200 @550")
 	_play("d0 100,200 @1000; m0 130,200 @1010; c0 130,200 @1020")
-	_play("d0 100,200 @2000; a @2300; k; u0 100,200 @2400")  # the old touch is gone: no tap
+	_play("d0 100,200 @2000; a @2400; k; u0 100,200 @2400")  # the old touch is gone: no tap
 	_play("d0 100,200 @3000; m0 130,200 @3010; k; d0 100,200 @4000; k")
 	assert_int(_rec.state()).is_equal(GestureRecognizer.State.IDLE)
 	_tap(A, 5000, 5050)
@@ -128,7 +129,7 @@ func test_finger_identity_unknown_indices_are_ignored_and_a_duplicate_down_cance
 	_play("d1 500,200 @110; m7 900,200 @115; m1 700,200 @120; u7 100,200 @125; u1 700,200 @130")
 	_play("u2 100,200 @150")  # distance 400 -> 600, centre 300 -> 400; no tap
 	# A press for an index that is already down cancels that touch first.
-	_play("d0 100,200 @1000; a @1300; d0 500,300 @1400; u0 500,300 @1450")
+	_play("d0 100,200 @1000; a @1400; d0 500,300 @1500; u0 500,300 @1550")
 	_play("d0 100,200 @2000; m0 130,200 @2010; d0 500,300 @2020")
 	var duplicate_down: String = "LONG_PRESS 100,200; BOX_CANCEL; TAP 500,300; PAN 30,0; CAMERA_END"
 	var pair: String = "PINCH 400,200,100,0,1.5; CAMERA_END; CAMERA_END; "
@@ -152,19 +153,19 @@ func test_two_px_per_dp_doubles_the_slops_and_leaves_the_times_alone() -> void:
 	_tap(A, 5551, 5600)  # 301 ms: the double-tap time is not scaled
 	var tail: String = "; TAP 148,248; " + TAP_A + "; " + TAP_A
 	assert_str(_log()).is_equal(TAP_A + "; DOUBLE_TAP 164,200; " + TAP_A + tail)
-	_play("d0 100,200 @6000; a @6299")
+	_play("d0 100,200 @6000; a @6399")
 	assert_str(_log()).is_empty()
-	_play("a @6300")
+	_play("a @6400")
 	assert_str(_log()).is_equal("LONG_PRESS 100,200")
 
 
 func test_a_second_finger_drops_a_pending_tap_cancels_a_box_and_takes_over_a_pan() -> void:
-	_play("d0 100,200 @0; d1 300,200 @400; a @900")  # undecided, even after 300 ms: no long-press
+	_play("d0 100,200 @0; d1 300,200 @400; a @900")  # undecided, even after 400 ms: no long-press
 	assert_int(_rec.state()).is_equal(GestureRecognizer.State.MULTI)
 	assert_str(_log()).is_empty()
 	_play("u1 300,200 @410; u0 100,200 @420")
 	assert_str(_log()).is_equal("CAMERA_END; CAMERA_END")  # no TAP
-	_play("d0 100,200 @1000; a @1300; d1 300,200 @1400")
+	_play("d0 100,200 @1000; a @1400; d1 300,200 @1500")
 	assert_str(_log()).is_equal("LONG_PRESS 100,200; BOX_CANCEL")
 	_play("k")
 	_play("d0 100,200 @2000; m0 150,200 @2010; d1 300,200 @2020")  # a pan carries on as a pinch
@@ -238,9 +239,9 @@ func test_a_new_recognizer_has_the_default_thresholds_and_configure_is_safe_mid_
 	_rec = GestureRecognizer.new()  # never configured: the InputSettings defaults at 1 px per dp
 	assert_str(_drag_log(0, false, Vector2(11.9, 0))).is_equal(TAP_A)
 	assert_str(_drag_log(1000, false, Vector2(12.1, 0))).is_equal("PAN 12.1,0; CAMERA_END")
-	_play("d0 100,200 @2000; a @2299")
+	_play("d0 100,200 @2000; a @2399")
 	assert_str(_log()).is_empty()
-	_play("a @2300; k")
+	_play("a @2400; k")
 	assert_str(_log()).is_equal("LONG_PRESS 100,200; BOX_CANCEL")
 	_tap(A, 3000, 3050)
 	_tap(A + Vector2(32, 0), 3350, 3400)
@@ -335,8 +336,8 @@ func _tap(pos: Vector2, down_ms: int, up_ms: int) -> void:
 func _drag_log(t: int, hold: bool, offset: Vector2) -> String:
 	_rec.touch_down(0, A, t)
 	if hold:
-		_rec.advance(t + 300)
-	var move_ms: int = t + (310 if hold else 100)
+		_rec.advance(t + 400)
+	var move_ms: int = t + (410 if hold else 100)
 	_rec.touch_move(0, A + offset, move_ms)
 	_rec.touch_up(0, A + offset, move_ms + 10)
 	return _log()

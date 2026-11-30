@@ -1,4 +1,4 @@
-# Play Console and ad setup checklist (M1-M11)
+# Play Console and ad setup checklist (M1-M12)
 
 Steps only Michael can do, in order. Source: `docs/plans/2026-11-15-phase-6.md`. Never put secret values in
 the repo or in chat; set them with `gh secret set NAME --env play-internal` (or `--env play-release` for the unit IDs); never as repository secrets.
@@ -35,3 +35,9 @@ Remove ads costs 29 kr; Play App Signing (Google holds the app key, Michael keep
   `https://appcode.dk/treadline/privacy`); put the URL in Play.
 - [ ] **M11** Serve `https://appcode.dk/app-ads.txt` with the AdMob line (`app-ads.txt.md`); Play developer website
   `https://appcode.dk`; later link the app in AdMob once listed.
+- [ ] **M12** Music release gate (ADR 0058 section 8 check 6). Before Play testing beyond the team, production, a web
+  build shared beyond the team or the store promo: the ElevenLabs account is on a plan whose Music Terms cover company
+  use (Scale), or ElevenLabs has confirmed in writing that the plan covers it. Then set each file's `music_licence` in
+  `tools/elevenmusic/manifest.json` to `company-use` or `written-confirmation` (and the gate text in its
+  `assets/CREDITS.md` row). Until then `bash scripts/ci/check-music-licence.sh` exits 1 and every release workflow
+  stops before it exports.

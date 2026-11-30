@@ -126,3 +126,7 @@ extends Resource
 ## waiting unit is born, and the most drive-out steps any building and unit pair may need.
 @export var exit_wait_ticks: int = 4
 @export var exit_max_ticks: int = 30
+## Artillery splash (ADR 0064 section 2): the percent of a shell's hit that every other enemy unit
+## inside the weapon's `blast_milli` of the landing point takes. 0 = no splash anywhere. A data test
+## keeps it in 0..100.
+@export var splash_percent: int = 0

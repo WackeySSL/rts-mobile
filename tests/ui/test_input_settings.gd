@@ -10,7 +10,7 @@ const SETTINGS_PATH: String = "res://data/input_settings.tres"
 func _table() -> Dictionary[String, Variant]:
 	return {
 		"tap_slop_dp": 12.0,
-		"long_press_ms": 300,
+		"long_press_ms": 400,
 		"double_tap_ms": 300,
 		"double_tap_slop_dp": 32.0,
 		"hit_radius_dp": 24.0,

@@ -12,7 +12,8 @@ extends Node
 ## A blackout STRIKE record (the Dusk Array, ADR 0047 section 5) of another player raises one cue
 ## when an own building lies within its radius (squared distance on the snapshot) and its point is
 ## outside the view; it names the lowest own building id there and is the toast alone, with
-## `rim_wedge` false, while the player's radar is dark. A rupture raises none of its own.
+## `rim_wedge` false, while the player's radar is off for any reason (`radar_state` not ON, ADR 0062
+## section 3). A rupture raises none of its own.
 ## The toast, the scope's rim wedge and the full map's ping read it; none of them keeps a copy.
 ## The numbers are `data/input_settings.tres`'s (ADR 0019 section 5).
 
@@ -142,8 +143,9 @@ func _struck_type(snap: MatchSnapshot, at: int, player: int) -> int:
 	return -1
 
 
+## Whether `player`'s radar is off in `snap` (no radar building, low power or a blackout).
 func _radar_dark(snap: MatchSnapshot, player: int) -> bool:
-	return player < snap.radar_dark.size() and snap.radar_dark[player] != 0
+	return player < snap.radar_state.size() and snap.radar_state[player] != Radar.State.ON
 
 
 ## One hit out of view. In the shown cue's own area it keeps that cue up (a steady attack is one

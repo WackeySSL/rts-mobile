@@ -41,6 +41,7 @@ const ROW_ARRAYS: Array[StringName] = [
 	&"stance",
 	&"exit_left",
 	&"exit_dir",
+	&"deploy_cell",
 ]
 ## The per-type tables, one entry per type_ids entry once prepare() has run.
 const TYPE_ARRAYS: Array[StringName] = [
@@ -99,6 +100,9 @@ const TYPE_ARRAYS: Array[StringName] = [
 	&"type_radar",
 	&"type_harvest_kind",
 	&"type_door_depth",
+	&"type_deploys_to",
+	&"type_deploy_ticks",
+	&"type_owned_max",
 ]
 ## The landing pad offsets (ADR 0036 section 3, a pad_offsets table beside `type_pads`): entries
 ## `type_pad_first[type]` to `+ type_pads[type]` of both lists are the tile offsets, from the
@@ -123,7 +127,7 @@ const WEAPON_ARRAYS: Array[StringName] = [
 	&"weapon_projectile_speed",
 	&"weapon_vs_armour",
 	&"weapon_targets",
-	&"weapon_blast_milli",
+	&"weapon_blast_milli",  # A mine weapon's blast or a shell gun's splash radius (ADR 0064).
 ]
 ## The projectile slots, max_projectiles entries each. proj_free is the stack of free slots.
 const PROJECTILE_ARRAYS: Array[StringName] = [
@@ -347,6 +351,7 @@ const RULE_SCALARS: Array[StringName] = [
 	&"ore_square_cells",
 	&"exit_wait_ticks",
 	&"exit_max_ticks",
+	&"splash_percent",
 ]
 ## The other int properties, none in the state hash: the map size, the view's rows_version,
 ## native_phases (which implementation runs a phase is never state, ADR 0013 section 3), the map
@@ -424,6 +429,7 @@ const UNHASHED_SCALARS: Array[StringName] = [
 	&"ore_square_cells",
 	&"exit_wait_ticks",
 	&"exit_max_ticks",
+	&"splash_percent",
 ]
 ## The members that are not state (ADR 0013 section 3): the coverage test, the state hash and the
 ## reachability walk skip exactly these. `kernels` is the native kernels object, or null.

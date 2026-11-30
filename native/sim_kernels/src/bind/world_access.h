@@ -49,7 +49,7 @@ constexpr bool has_list(int64_t phase) {
 }
 
 // Mirrors of the twin's GDScript consts (the sizes that are structure, not balance).
-constexpr int64_t STAT_COUNT = 13; // World.Stat.size(): 7 until P70 (ADR 0017 section 3), which added three counters, P276 one (REPAIR_CHECKS) and P287 two (MINE_CHECKS, MINES_REFUSED); no kernel writes them
+constexpr int64_t STAT_COUNT = 14; // World.Stat.size(): 7 until P70 (ADR 0017 section 3), which added three counters, P276 one (REPAIR_CHECKS) and P287 two (MINE_CHECKS, MINES_REFUSED), ECO1s2 one (SPLASH_CHECKS); no kernel writes them
 constexpr int64_t ARMOUR_COUNT = 4; // World.Armour.size(), the percents per weapon
 constexpr int64_t MOVE_CLASSES = 4; // World.MoveClass.size(), the cost lists of move_cost (AIR is the open fourth)
 constexpr int64_t PAD = flow::PAD; // FlowField's padded grid: one blocked ring, so cols + 2 and rows + 2
@@ -177,7 +177,7 @@ struct Entry {
 	X(FLOW, cols, INT, NONE, PH_F | PH_I) \
 	X(FLOW, rows, INT, NONE, PH_F | PH_I) \
 	X(FLOW, classes, INT, NONE, PH_I) \
-	X(FLOW, requests, INT, NONE, PH_I) \
+	X(FLOW, requests, INT, NONE, PH_F | PH_I) \
 	X(FLOW, key_goal, I32, SLOTS, PH_F | PH_I) \
 	X(FLOW, key_class, I32, SLOTS, PH_F | PH_I) \
 	X(FLOW, key_version, I32, SLOTS, PH_I) \
@@ -185,6 +185,7 @@ struct Entry {
 	X(FLOW, ref_count, I32, SLOTS, PH_F | PH_I) \
 	X(FLOW, requested, I32, SLOTS, PH_F | PH_I) \
 	X(FLOW, status, I32, SLOTS, PH_F | PH_I) \
+	X(FLOW, again, I32, SLOTS, PH_F | PH_I) \
 	X(FLOW, fields, ARRAY, SLOTS, PH_F | PH_I) \
 	X(SLOT, goal_cell, INT, NONE, PH_F | PH_I) \
 	X(SLOT, move_class, INT, NONE, PH_F) \

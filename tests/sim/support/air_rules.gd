@@ -228,6 +228,7 @@ static func upgrade_catalog_problems(
 		type_ids[String(unit.type_id)] = true
 	var changed: Dictionary[String, String] = {}
 	var owner_of: Dictionary[String, UpgradeDef] = {}
+	var satellites: Dictionary[String, String] = {}
 	for faction: FactionDef in factions:
 		for up: UpgradeDef in faction.upgrades:
 			if String(up.id).is_empty():
@@ -237,6 +238,8 @@ static func upgrade_catalog_problems(
 			owner_of[String(up.id)] = up
 			if type_ids.has(String(up.id)):
 				problems.append("%s: upgrade id is also a type id" % up.id)
+			if up.stat == UpgradeDef.Stat.SATELLITE:
+				problems.append_array(_satellite_problems(up, faction, satellites))
 			for type: UnitDef in up.applies_to:
 				if type == null:
 					continue
@@ -258,4 +261,42 @@ static func upgrade_catalog_problems(
 				changed[key] = String(up.id)
 	if owner_of.size() > World.UPGRADES_MAX:
 		problems.append("%d upgrade ids, more than %d" % [owner_of.size(), World.UPGRADES_MAX])
+	return problems
+
+
+## The satellite rule (ADR 0062 section 5): a SATELLITE upgrade lists only REVEAL buildings of its
+## own faction, `requires` is one of them, and a faction has at most one (`satellites` maps a
+## faction id to the upgrade seen first; this call records `up`).
+static func _satellite_problems(
+	up: UpgradeDef, faction: FactionDef, satellites: Dictionary[String, String]
+) -> PackedStringArray:
+	var problems: PackedStringArray = PackedStringArray()
+	var lists_requires: bool = false
+	for type: UnitDef in up.applies_to:
+		if type == null:
+			continue
+		var building: BuildingDef = type as BuildingDef
+		if building == null or building.strike_kind != Strike.Kind.REVEAL:
+			problems.append(
+				(
+					"%s: a satellite upgrade lists %s, which is no REVEAL building"
+					% [up.id, type.type_id]
+				)
+			)
+		elif building.faction != up.faction:
+			problems.append(
+				"%s: a satellite upgrade lists %s of another faction" % [up.id, type.type_id]
+			)
+		if type == up.requires:
+			lists_requires = true
+	if not lists_requires:
+		problems.append("%s: a satellite upgrade's requires is not one of its listed types" % up.id)
+	if satellites.has(String(faction.id)):
+		problems.append(
+			(
+				"%s and %s: two satellite upgrades in %s"
+				% [satellites[String(faction.id)], up.id, faction.id]
+			)
+		)
+	satellites[String(faction.id)] = String(up.id)
 	return problems

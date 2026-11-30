@@ -37,6 +37,8 @@ const GROUND_FIELDS: Array[String] = [
 ]
 const PAD_FIELDS: Array[String] = ["pads", "pad_offsets"]
 const RADAR_FIELDS: Array[String] = ["radar"]  # P574, ADR 0047 section 3.
+## The HQ vehicle's three exports UnitDef gained in P852 (ADR 0063), last.
+const DEPLOY_FIELDS: Array[String] = ["deploys_to", "deploy_ticks", "owned_max"]
 const TAB_HINT: String = "None:-1,Structures:0,Infantry:1,Vehicles:2,Flight:3,Research:4"
 const STRIKE_HINT: String = "None:0,Rupture:1,Blackout:2,Reveal:3"
 
@@ -51,7 +53,9 @@ func test_unit_def_defaults_are_not_buildable_and_not_a_harvester() -> void:
 func test_unit_def_gains_exactly_its_production_and_air_fields_and_they_are_stored() -> void:
 	var plain: Array[String] = _own_fields(Resource.new(), UnitDef.new())
 	assert_bool(plain.has("type_id")).is_true()  # The Phase 2 fields are still there.
-	var tail: Array[String] = UNIT_FIELDS + AIR_FIELDS + CARRY_FIELDS + GROUND_FIELDS
+	var tail: Array[String] = (
+		UNIT_FIELDS + AIR_FIELDS + CARRY_FIELDS + GROUND_FIELDS + DEPLOY_FIELDS
+	)
 	assert_array(plain.slice(plain.size() - tail.size())).is_equal(tail)
 	var types: Dictionary[String, int] = {}
 	for info: Dictionary in UnitDef.new().get_property_list():
