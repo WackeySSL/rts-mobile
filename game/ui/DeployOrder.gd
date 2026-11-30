@@ -4,10 +4,11 @@ extends RefCounted
 ## snapshot only. The order shows while the selection holds an own HQ vehicle (a type with
 ## `type_deploys_to` >= 0) that is not setting up, and it acts on that one vehicle: a player owns at
 ## most one, the lowest id should there ever be more. A vehicle is setting up while it has a spot
-## (`deploy_cell` above 0, which `Carry.release` zeroes with the mode, so the snapshot needs no
-## `carry_mode`) and a `ready_tick` above 0 (ADR 0063 section 3), as `PlayerView._setting_up` tests
-## it. The vehicle's chip then shows a ring of the set-up's progress, `progress`. The tap itself
-## (the deploy aim) is P861's; no Command is sent from here. View state only.
+## (`deploy_cell` above 0, which `Carry.release` zeroes with the mode, ADR 0063 section 2; the
+## snapshot does not copy `carry_mode`) and a `ready_tick` above 0 (section 3), which is what
+## `PlayerView._setting_up` means. The vehicle's chip then shows a ring of the set-up's progress,
+## `progress`. The tap itself (the deploy aim) is P861's; no Command is sent from here. View state
+## only.
 
 
 ## The row of the own deployer the order acts on: the lowest unit id among the selected own rows
@@ -29,7 +30,7 @@ static func target(snap: MatchSnapshot, ids: PackedInt32Array, player: int) -> i
 
 ## Whether the vehicle in `row` stands on its spot and counts down.
 static func is_setting_up(snap: MatchSnapshot, row: int) -> bool:
-	return snap.carry_mode[row] == Deploy.DEPLOYING and snap.ready_tick[row] > 0
+	return snap.deploy_cell[row] > 0 and snap.ready_tick[row] > 0
 
 
 ## Whether the DEPLOY button shows for the selection `ids`: an own deployer that is not setting up.
