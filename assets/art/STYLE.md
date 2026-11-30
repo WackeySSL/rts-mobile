@@ -1408,6 +1408,15 @@ in wedges and trapezoids (ADR 0023 section 6). Each is placed from primitives in
   front wall, the Bunkhouse's door in its east column. Hazard stripes (iron and warm white: the amber
   of the warning accent is in the Derrick League's key band) cross the apron before the hopper, the
   door and the Rigworks' bay. `tests/art` pins the mark to the cell against the data.
+- **Doors (ADR 0060 section 8, P799a).** A gate that opens is a pose part: `door` on the +y wall,
+  `door_e` on the +x wall, written `<shape> door ...` with `group=<row>`, and `door <frames>` in
+  `poses`. The hull draws the shut door; frame 0 is the first opening step, and each frame `hide`s
+  the rows of the opening not open yet (`hide` is a door's and a damage pose's move, never an
+  `anim`'s). A door lies in its wall (the generator refuses a `door` off the +y side and a `door_e`
+  off the +x side), casts no shadow and stays off the card. Frames are `<id>_door_f<K>.svg`
+  (`<id>_door_e_f<K>.svg`), cropped to the door, and the view's `BuildingDoors` shows them over the
+  body while a unit leaves. Draw no box behind another inside a door: the painter's order of the
+  generator would put a backing over the rows in front of it.
 - **Team colour** is about 8 to 12 % of a default view (ADR 0023 section 5; the pin is 7 to 13 %):
   a band between two wall segments (halls, the shed, the bunkers, the hopper, the stacks, the column's
   two bands), a stripe down a long wall or across a lintel, a cap along a ridge, a ring round a fan
@@ -4100,3 +4109,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-29 | v1.72 (P656f2, lane s5, ADR 0053, no rule change): roads wider to scale (Michael): asphalt 0.70 tile on a 0.84 tile shoulder (was 0.36 and 0.46), the standard road pieces re-baked |
 | 2026-11-29 | v1.73 (P656g, lane s5, ADR 0053, no rule change): edges by neighbour: shores in the tone of the land they meet, rock patches with ragged sides and rounded corners (72 standard pieces) |
 | 2026-11-30 | v1.74 (P819, art-director, ADR 0061 section 7, Michael's variant B): the Fuel Runner's glass tank holds milky mint-white brine (new Facet material `brine` #BFF2DA), with a dark graphite sight band along the top of each tank section and thin ceramic salt-crust rings at the middle seam; silhouette unchanged. |
+| 2026-11-30 | v1.76 (P799a, art-director, ADR 0060 section 8): the generator's door parts (`door`, `door_e`: pose parts of a building in their wall, `hide` moves, no shadow, `_door_f<K>` files; "Doors" under "Buildings"); no model has one yet. |
