@@ -26,6 +26,15 @@ extends RefCounted
 ## resumes its path. See `_engage`. Hold position (P298): see the `stance` notes in `run` and
 ## `_engage`; tests/sim/test_stance.gd and tests/sim/native/test_targeting_lockstep_hold.gd.
 ##
+## A leaving unit (ADR 0060 section 5, P794: `exit_left` above 0, still driving out of its
+## producer's door) is a candidate and a target as any row, but no shooter: `run` writes its
+## `target` 0 and goes on to the next row (no acquisition, no `ATTACK` lock, no fall-back), and
+## `_engage` skips it (no HOLD or CHASE, no reset). Its `order`, `order_target`, `goal` and
+## navigation columns stay as the command left them: an order given during the drive waits for the
+## release (ADR 0060
+## section 4), and an `ATTACK` order then locks on its first tick. A producer's `exit_left` is its
+## gate timer, and a producer has no weapon and no speed, so nothing changes for it.
+##
 ## `run` has a C++ twin, the TARGETING kernel (native/sim_kernels, core/targeting.cpp, ADR 0013
 ## section 5): it hands both passes to it when the World's mask has its bit, and a change to
 ## `run`, `_engage` or `Movement.reset_row` edits both and passes the kernel's tests. Keep it
@@ -117,6 +126,7 @@ static func run(world: World) -> void:
 	var order_targets: PackedInt32Array = world.order_target
 	var targets: PackedInt32Array = world.target
 	var stances: PackedInt32Array = world.stance
+	var exits: PackedInt32Array = world.exit_left
 	var type_speed: PackedInt32Array = world.type_speed
 	var type_armour: PackedInt32Array = world.type_armour
 	var type_acquire: PackedInt32Array = world.type_acquire
@@ -158,6 +168,10 @@ static func run(world: World) -> void:
 		and fog_cells / fog_cols == fog_lines
 	)
 	for row: int in count:
+		if exits[row] > 0:
+			# A unit still leaving its door (ADR 0060 section 5) is no shooter: no target, no lock.
+			targets[row] = 0
+			continue
 		var order: int = orders[row]
 		var own: int = owners[row]
 		var veil: int = -1
@@ -399,6 +413,7 @@ static func _engage(world: World) -> void:
 	var goal_x: PackedInt32Array = world.goal_x
 	var goal_y: PackedInt32Array = world.goal_y
 	var stances: PackedInt32Array = world.stance
+	var exits: PackedInt32Array = world.exit_left
 	var type_acquire: PackedInt32Array = world.type_acquire
 	var type_weapon: PackedInt32Array = world.type_weapon
 	var weapon_range: PackedInt32Array = world.weapon_range
@@ -409,6 +424,8 @@ static func _engage(world: World) -> void:
 	var period: int = maxi(world.line_check_period_ticks, 1)
 	var checks: int = 0
 	for row: int in count:
+		if exits[row] > 0:
+			continue  # A leaving unit writes no HOLD or CHASE (ADR 0060 section 5).
 		var mode: int = modes[row]
 		var order: int = orders[row]
 		var held: int = targets[row]
