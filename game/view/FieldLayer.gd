@@ -1,26 +1,30 @@
 class_name FieldLayer
 extends TileMapLayer
-## The oil and gas fields on the ground (ADR 0023 sections 2 and 11, STYLE.md "Fields", plan P116),
-## a child of the `GroundLayer`, which hands it the page. A field is a group of ore cells joined
-## side to side or corner to corner (`snap.ore_cell`, fixed for the match), numbered by its lowest
-## cell: the field of `MapDef.field_kinds` (plan P79). Each shows a stage tile over its `ore`
-## ground: full above two thirds of `ore_cell_max`, half above one third, else dry. A stage is
-## written only when it changes, on a new tick. One prop stands on the cell nearest the middle
-## of each field (the lowest of equals) with its cast shadow, in `Props` at z 1: all the shadows,
-## then all the bodies. An oil field's prop is a pumpjack (P830) that nods on match time
-## (`animate`, `LifeClock`, so it freezes with the match) from a phase of its own, while the field
-## holds oil; it stands still when the field is dry and under `life.reduced`. A gas field keeps
-## the wellhead. A frame's region is written only when the frame changes.
+## The fields on the ground (ADR 0023 sections 2 and 11, ADR 0061 sections 5 and 7, STYLE.md
+## "Fields", plans P116, P817 and P830), a child of the `GroundLayer`, which hands it the page. A
+## field is a group of ore cells joined side to side or corner to corner (`snap.ore_cell`, fixed for
+## the match), numbered by its lowest cell: the field of `MapDef.field_kinds` (plan P79). Each cell
+## shows a stage tile over its `ore` ground in its own look: a FOSSIL cell (`snap.ore_kind`) in its
+## field's kind, oil or gas, and a LITHIUM cell as brine, so a cross match draws the block chequer
+## and a mirror match one look. The stage is full above two thirds of `ore_cell_max` (the
+## snapshot's, the World's effective value), half above one third, else dry, and written only when
+## it changes, on a new tick. Each field stands its FOSSIL prop on its FOSSIL cell nearest the
+## field's middle and a brine intake on its LITHIUM cell nearest it (the lowest of equals; none for
+## a kind the field lacks), each with its cast shadow, in `Props` at z 1: all the shadows, then the
+## bodies. An oil field's FOSSIL prop is a pumpjack (P830) that nods on match time (`animate`,
+## `LifeClock`, so it freezes with the match) from a phase of its own, while the field's FOSSIL
+## cells hold oil; it stands still when they are dry and under `life.reduced`. A gas field keeps the
+## wellhead. A frame's region is written only when the frame changes.
 
 const Z_PROPS: int = 1  ## With the decals: over the ground, under the unit shadows (2).
 const STAGE_NONE: int = 255
+const NO_CELL: int = -1  ## A field with no cell of a kind has no prop of it.
 const PHASE_SALT: int = 830  ## `LifeClock.pick`'s salt for a pumpjack's phase.
 
 ## The kind of field number `field` (its place in `fields()`, the numbering of
-## `MapDef.field_kinds`), `&"oil"` or `&"gas"`. Every field is oil until the map data names its
-## kinds (plan P79), which is this one place to change:
-## `StringName(kinds[field]) if field < kinds.size() else &"oil"`.
-var kind_of: Callable = func(_field: int) -> StringName: return &"oil"
+## `MapDef.field_kinds`), `&"oil"` or `&"gas"`, which draws its FOSSIL cells. Unset, it is the
+## map's `field_kinds` handed to `begin`, and oil past their end.
+var kind_of: Callable = Callable()
 ## The life numbers; `res://data/life_settings.tres` when unset.
 var life: LifeSettings
 
@@ -32,7 +36,9 @@ var _kind: PackedByteArray = PackedByteArray()  ## Per ore cell: the index into 
 var _stage_at: Array[Vector2i] = []  ## The tile of each kind and stage, `kind * 3 + stage`.
 var _stage: PackedByteArray = PackedByteArray()  ## Per ore cell: the stage drawn or STAGE_NONE.
 var _fields: Array[PackedInt32Array] = []  ## Per field: its ore indexes, the lowest first.
-var _wellheads: PackedInt32Array = PackedInt32Array()  ## Per field: the cell of its wellhead.
+var _wellheads: PackedInt32Array = PackedInt32Array()  ## Per field: its wellhead's cell or NO_CELL.
+var _intakes: PackedInt32Array = PackedInt32Array()  ## Per field: its intake's cell or NO_CELL.
+var _map_kinds: PackedStringArray = PackedStringArray()
 var _tick: int = -1
 var _writes: int = 0
 var _jacks: Array[Sprite2D] = []  ## The pumpjacks' bodies.
@@ -40,7 +46,7 @@ var _jack_field: PackedInt32Array = PackedInt32Array()  ## Per pumpjack: its fie
 var _jack_phase: PackedInt32Array = PackedInt32Array()  ## Per pumpjack: its frame offset.
 var _jack_frame: PackedInt32Array = PackedInt32Array()  ## Per pumpjack: the frame drawn.
 var _jack_rects: Array[Rect2] = []  ## The frames' regions on the page.
-var _has_oil: PackedByteArray = PackedByteArray()  ## Per field: 1 while a cell holds oil.
+var _has_oil: PackedByteArray = PackedByteArray()  ## Per field: 1 while a FOSSIL cell holds oil.
 var _jack_writes: int = 0
 
 
@@ -59,11 +65,18 @@ static func stage_of(amount: int, most: int) -> int:
 	return 1 if amount * 3 > most else 2
 
 
-## Starts a match on the page `art`: the fields of `snap`, their wellheads and every stage.
-func begin(snap: MatchSnapshot, art: GroundAtlas, most: int) -> void:
+## Starts a match on the page `art`: the fields of `snap`, their props and every stage. `most` is
+## the most a cell holds and `field_kinds` the map's look of each field's FOSSIL cells.
+func begin(
+	snap: MatchSnapshot,
+	art: GroundAtlas,
+	most: int,
+	field_kinds: PackedStringArray = PackedStringArray()
+) -> void:
 	_art = art
 	_ore_max = maxi(most, 1)
 	_cols = maxi(snap.map_cols, 1)
+	_map_kinds = field_kinds
 	tile_set = art.tile_set
 	clear()
 	for prop: Node in _props.get_children():
@@ -73,18 +86,23 @@ func begin(snap: MatchSnapshot, art: GroundAtlas, most: int) -> void:
 		for stage: StringName in GroundAtlas.STAGES:
 			_stage_at.append(art.coords(StringName("%s_%s" % [kind, stage])))
 	var cells: PackedInt32Array = snap.ore_cell
+	var lithium: PackedByteArray = _lithium(snap)
+	var brine: int = GroundAtlas.KINDS.find(GroundAtlas.BRINE)
 	_kind.resize(cells.size())
 	_stage.resize(cells.size())
 	_stage.fill(STAGE_NONE)
 	_fields = _group(cells)
 	_wellheads.clear()
+	_intakes.clear()
 	var oil: PackedByteArray = PackedByteArray()
 	for number: int in _fields.size():
-		var kind: int = maxi(GroundAtlas.KINDS.find(kind_of.call(number)), 0)
+		var fossil: int = _fossil_look(number, brine)
 		for index: int in _fields[number]:
-			_kind[index] = kind
-		_wellheads.append(_middle(cells, _fields[number]))
-		oil.append(1 if GroundAtlas.KINDS[kind] == &"oil" else 0)
+			_kind[index] = brine if lithium[index] == 1 else fossil
+		var middle: int = _middle(cells, _fields[number])
+		_wellheads.append(_nearest(cells, _fields[number], lithium, 0, middle))
+		_intakes.append(_nearest(cells, _fields[number], lithium, 1, middle))
+		oil.append(1 if GroundAtlas.KINDS[fossil] == &"oil" else 0)
 	_jacks.clear()
 	_jack_field.clear()
 	_jack_phase.clear()
@@ -92,18 +110,7 @@ func begin(snap: MatchSnapshot, art: GroundAtlas, most: int) -> void:
 	_jack_rects.clear()
 	for frame: int in GroundAtlas.PUMPJACK_FRAMES:
 		_jack_rects.append(Rect2(art.region(GroundAtlas.pumpjack_frame(frame))))
-	for number: int in _wellheads.size():  # The shadows first, then the bodies.
-		var shadow: StringName = GroundAtlas.PUMPJACK_SHADOW
-		_stand(shadow if oil[number] == 1 else GroundAtlas.WELLHEAD_SHADOW, _wellheads[number])
-	for number: int in _wellheads.size():
-		if oil[number] == 0:
-			_stand(GroundAtlas.WELLHEAD, _wellheads[number])
-			continue
-		var phase: int = LifeClock.pick(_wellheads[number], PHASE_SALT, GroundAtlas.PUMPJACK_FRAMES)
-		_jacks.append(_stand(GroundAtlas.pumpjack_frame(phase), _wellheads[number]))
-		_jack_field.append(number)
-		_jack_phase.append(phase)
-		_jack_frame.append(phase)
+	_stand_props(oil)
 	_has_oil.resize(_fields.size())
 	_has_oil.fill(1)
 	_tick = -1
@@ -124,17 +131,19 @@ func update(snap: MatchSnapshot) -> void:
 			_stage[index] = stage
 			set_cell(_at(cells[index]), 0, _stage_at[_kind[index] * stages + stage])
 			_writes += 1
+	var brine: int = GroundAtlas.KINDS.find(GroundAtlas.BRINE)
 	for number: int in _fields.size():
 		var left: int = 0
 		for index: int in _fields[number]:
-			if index < amounts.size():
+			if index < amounts.size() and _kind[index] != brine:
 				left += amounts[index]
 		_has_oil[number] = 1 if left > 0 else 0
 
 
 ## Turns the pumpjacks to the frame of match time `now_ms` (`LifeClock.ms`): each from its own
-## phase, one frame every `life.pumpjack_frame_ms`. One that stands still (its field dry, or
-## `life.reduced`) keeps the frame it shows. A region is written only when its frame changes.
+## phase, one frame every `life.pumpjack_frame_ms`. One that stands still (its field's FOSSIL cells
+## dry, or `life.reduced`) keeps the frame it shows. A region is written only when its frame
+## changes.
 func animate(now_ms: float) -> void:
 	if _jacks.is_empty():
 		return
@@ -173,9 +182,41 @@ func fields() -> Array[PackedInt32Array]:
 	return _fields
 
 
-## The cell of each field's wellhead, in the order of `fields()`.
+## The cell of each field's wellhead, in the order of `fields()`; NO_CELL for a field with no
+## FOSSIL cell.
 func wellhead_cells() -> PackedInt32Array:
 	return _wellheads
+
+
+## The cell of each field's brine intake, in the order of `fields()`; NO_CELL for a field with no
+## LITHIUM cell.
+func intake_cells() -> PackedInt32Array:
+	return _intakes
+
+
+## Per ore cell 1 for LITHIUM, else 0. A snapshot whose `ore_kind` does not cover its `ore_cell`
+## (none derived, as on an open-grass map) is all FOSSIL, today's look. With `ore_mixed` 0 the kinds
+## are the match's one shared kind, so a mirror match draws one look throughout.
+func _lithium(snap: MatchSnapshot) -> PackedByteArray:
+	var result: PackedByteArray = PackedByteArray()
+	result.resize(snap.ore_cell.size())
+	if snap.ore_kind.size() != snap.ore_cell.size():
+		return result
+	for index: int in result.size():
+		result[index] = 1 if snap.ore_kind[index] == World.HarvestKind.LITHIUM else 0
+	return result
+
+
+## The index into KINDS of field `number`'s FOSSIL look: `kind_of`, else the map's `field_kinds`,
+## oil past their end or for a name that is not a FOSSIL look.
+func _fossil_look(number: int, brine: int) -> int:
+	var name: StringName = &"oil"
+	if kind_of.is_valid():
+		name = kind_of.call(number)
+	elif number < _map_kinds.size():
+		name = StringName(_map_kinds[number])
+	var found: int = GroundAtlas.KINDS.find(name)
+	return found if found >= 0 and found != brine else 0
 
 
 @warning_ignore("integer_division")
@@ -230,6 +271,57 @@ func _middle(cells: PackedInt32Array, field: PackedInt32Array) -> int:
 			best = cell
 			best_gap = gap
 	return best
+
+
+## The cell of `field` whose `lithium` flag is `want` nearest to cell `middle` (tile distance
+## squared, the lowest of equals), NO_CELL when the field has none.
+func _nearest(
+	cells: PackedInt32Array,
+	field: PackedInt32Array,
+	lithium: PackedByteArray,
+	want: int,
+	middle: int
+) -> int:
+	var best: int = NO_CELL
+	var best_gap: int = 0
+	for index: int in field:
+		if lithium[index] != want:
+			continue
+		var cell: int = cells[index]
+		var gap: int = (_at(cell) - _at(middle)).length_squared()
+		if best == NO_CELL or gap < best_gap or (gap == best_gap and cell < best):
+			best = cell
+			best_gap = gap
+	return best
+
+
+## Stands every field's props, `oil` saying per field whose FOSSIL look is oil: all the shadows
+## (the FOSSIL prop's, then the intakes'), then the bodies (a pumpjack on an oil field at its own
+## phase, else the wellhead, then the intakes).
+func _stand_props(oil: PackedByteArray) -> void:
+	for number: int in _wellheads.size():
+		if _wellheads[number] != NO_CELL:
+			var jack: bool = oil[number] == 1
+			var shadow: StringName = GroundAtlas.PUMPJACK_SHADOW
+			_stand(shadow if jack else GroundAtlas.WELLHEAD_SHADOW, _wellheads[number])
+	for cell: int in _intakes:
+		if cell != NO_CELL:
+			_stand(GroundAtlas.INTAKE_SHADOW, cell)
+	for number: int in _wellheads.size():
+		var cell: int = _wellheads[number]
+		if cell == NO_CELL:
+			continue
+		if oil[number] == 0:
+			_stand(GroundAtlas.WELLHEAD, cell)
+			continue
+		var phase: int = LifeClock.pick(cell, PHASE_SALT, GroundAtlas.PUMPJACK_FRAMES)
+		_jacks.append(_stand(GroundAtlas.pumpjack_frame(phase), cell))
+		_jack_field.append(number)
+		_jack_phase.append(phase)
+		_jack_frame.append(phase)
+	for cell: int in _intakes:
+		if cell != NO_CELL:
+			_stand(GroundAtlas.INTAKE, cell)
 
 
 ## One sprite of `prop` hung by its anchor on the centre of `cell`.

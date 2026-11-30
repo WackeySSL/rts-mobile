@@ -258,7 +258,9 @@ bake_one() {
   fi
   rm -f "$log"
   rm -rf "$out/post"
-  python3 -I tools/prerender/post.py "$out" --exposure "$exposure" || exit 6
+  local ground=""
+  if [ "$kit" -eq 1 ]; then ground="--ground"; fi  # The kit's ground pieces (post.py, P656c2s).
+  python3 -I tools/prerender/post.py "$out" --exposure "$exposure" $ground || exit 6
   if [ -n "$publish" ]; then
     mkdir -p "${publish#res://}"
     cp "$out"/post/*.png "${publish#res://}/"
