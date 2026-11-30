@@ -193,3 +193,4 @@ impact_life_ms = 350
 blast_life_ms = 600
 door_close_ms = 300
 door_hold_max_ms = 2000
+pumpjack_frame_ms = 400

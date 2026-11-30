@@ -173,6 +173,7 @@ func _sync() -> void:
 	elif snap.map_version != _version:
 		_fill(snap)
 	_fields.update(snap)
+	_fields.animate(LifeClock.ms(snap, runner.alpha()))
 
 
 ## The kit for a map look: the shared one for no look, the look's own when it has one, else none.
