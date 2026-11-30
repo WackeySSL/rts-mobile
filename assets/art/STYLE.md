@@ -3431,6 +3431,12 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   and rounded outer corners (`rock_edge_<land>_<mask>`): the land's own ground material laid inside the
   rock cell, 0.04 to 0.18 tile deep and 0.08 at the cell's corners, the outer corner cut by a circle of
   radius 0.8 tile; never more than 35 % of the cell, so rock still reads as blocked ground.
+- **Side variants** (P656h, ADR 0053). A blend side, and a shore or rock edge side towards grass, sand
+  or scrub, has a second piece (`<piece>_1`): the same band mirrored along its edge (a rock edge, whose
+  band is symmetric, takes the band of the side with the other wave count), so a long straight edge
+  mixes the two and does not repeat. The band keeps its depth at the cell's vertices, so either
+  piece meets either neighbour; the north vertex stays clear as before (a mirrored disc that would rise
+  past it is slid along the edge). Corners and the plain shore sides keep one piece.
 - **Seamless.** The ground reaches 0.02 tile (about 1 texel) past each edge, never past a corner,
   so two tiles overlap and no hairline shows; its mottling repeats a whole number of times per tile
   and so runs on across the seam. A stone's or a shore's shadow is baked (the bake's sun, along +gx,
@@ -4158,3 +4164,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-30 | v1.76 (P799a, art-director, ADR 0060 section 8): the generator's door parts (`door`, `door_e`: pose parts of a building in their wall, `hide` moves, no shadow, `_door_f<K>` files; "Doors" under "Buildings"); no model has one yet. |
 | 2026-11-30 | v1.77 (P830, art-director and touch-ux-dev, Michael's approval of 2026-11-30): the oil field's prop is a slowly nodding pumpjack (12 frames, 4.8 s a nod on match time, still when the field is empty and under Reduced effects); a gas field keeps the wellhead. |
 | 2026-11-30 | v1.78 (P656c2s, lane s5, ADR 0053 section 7, no rule change): the standard kit's rock bases 0-2 carry 3 to 5 low boulders and its scrub bases 5 to 7 low shrubs (blocked ground reads blocked on every kit map); no dark seam line along a blend's or shore's full side (`post.py --ground`); every standard and Heron ground piece re-baked |
+| 2026-11-30 | v1.87 (P656h, lane s5, ADR 0053, no rule change): side variants: a second, mirrored piece of every blend side and of the shore and rock edge sides towards grass, sand or scrub, picked by a hash of the edge ("Side variants" under the kit's ground rules); 36 pieces a kit. |
