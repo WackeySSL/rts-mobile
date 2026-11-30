@@ -41,7 +41,8 @@ prims = PackedStringArray(
 emitters = PackedStringArray(
 "exhaust -0.57 0.15 0.18",
 "damage -0.2 0 0.4",
-"hang 0.36 0.28 0.26"
+"hang 0.36 0.28 0.26",
+"burn2 -0.2 0 0.4"
 )
 marks = &"wheels"
 scar_milli = 500

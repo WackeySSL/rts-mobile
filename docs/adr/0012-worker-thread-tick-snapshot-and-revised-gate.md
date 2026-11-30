@@ -665,6 +665,11 @@ the notes above stay as accepted and as dated):
   and `PlayerView` copies every public field and keeps its aliases behind an underscore. Any later
   view-like object copies what a caller can reach, or keeps it behind getters.
 
+Note (2026-11-29, P810, ADR 0060 §2; the text above stays as accepted): the snapshot COPIES
+two new row columns, `exit_left` (ticks until a leaving unit is out; on a factory, its gate timer)
+and `exit_dir` (the leaving direction), so the view can open the gate and draw the unit in the
+doorway. Row P791.
+
 ### 4. Gate and budget (replaces ADR 0011's acceptance-note values where the probe contradicts them)
 **Gate runs** use the release-template perf APK (plan P51r) in `WORKER` mode, three runs in a
 row, on Michael's phone.

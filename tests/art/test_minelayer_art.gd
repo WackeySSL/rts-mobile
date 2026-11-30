@@ -84,7 +84,7 @@ func test_the_running_gear_the_name_and_the_emitters_agree() -> void:
 		for emitter: Array in _model(id).emitter_list():
 			kinds.append(emitter[0])
 		assert_array(kinds).override_failure_message(String(id)).is_equal(
-			[&"exhaust", &"damage", &"hang"]
+			[&"exhaust", &"damage", &"hang", &"burn2"]  # P754: the KRITISK fire on the hull's damage.
 		)
 
 

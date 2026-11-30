@@ -265,7 +265,8 @@ generator is GDScript in `tools/artgen/` and runs in the pinned Godot headless.
   the ground point (an `anim` at the footprint centre); the bar lift clears the `anim` element in
   its highest frame. Model fields `stride_milli` (needs `walk`), `anim_ms` (needs `anim`),
   `emitters` (`<kind> <x> <y> <z>` in tiles; `smoke`, `steam`, `flame`, `exhaust`, `launch`,
-  `damage`, `dmg_gas`, `dmg_spark` and `hang`, an ambient one with `group=<name>`; see "Damage
+  `damage`, `dmg_gas`, `dmg_spark`, `burn2` and `hang`, an ambient one or a `burn2` with
+  `group=<name>`; see "Damage
   poses") and
   `marks` (`tracks` or `wheels`, vehicles). The sheet gains `frames` (`frame_count(part)` says 1
   when absent), `stride_milli`, `anim_ms`, `emitters` with `emitter_points` (px of the 2x art, per
@@ -334,8 +335,14 @@ generator is GDScript in `tools/artgen/` and runs in the pinned Godot headless.
     jet, a fire at the torn opening) and `dmg_spark` (sparks, no fire); a vehicle has
     one `damage` and one `hang`, infantry none. A building with damage poses has **2 to 4** typed
     points together. A building without damage poses keeps the v4 limit of two points, and only
-    `damage` ones (`dmg_gas` and `dmg_spark` are refused there). The ink tests below run only for a
-    building with damage poses. The ink test is geometric, no
+    `damage` ones (`dmg_gas` and `dmg_spark` are refused there). **Burn points** (P754, Michael
+    2026-11-29: the fire comes from the broken parts, at KRITISK only; SKADET only smokes): 1 to 4
+    `burn2 x y z group=<g>` on a building, where `g` holds primitives that stage 2 adds and draws
+    (the point sits on the broken part, at the height of the break), one `burn2 x y z` with no group
+    on a vehicle's hull damage. A building model with no `burn2` line gets one per `broken`
+    primitive of stage 2, at the centre of its foot and the height of its lowest tooth
+    (`ArtDamage.burn_defaults`). A burn point lies inside a drawn face of stage 2. The ink tests
+    below run only for a building with damage poses. The ink test is geometric, no
     raster: a damage point lies inside a drawn face of stage 1 (the intact picture plus any
     `damage=1` primitive when there is no `dmg1`) and of stage 2, and above `dmg1`'s cut row. The
     tests wait for a sound cut.
@@ -3397,6 +3404,12 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   Screened for originality: no tree, house or bridge of another game was consulted; the shapes are generic
   (faceted domes and cones, boxes, planks) built from nothing but `BakeShapes` primitives, and the sheet shows
   them beside Ironward and Facet units.
+- **Edges by neighbour** (P656g, ADR 0053; Michael, 2026-11-29). A shore's bank band takes the tone
+  of the land it meets (`water_shore_<land>_<mask>`, land grass, sand or scrub: the land's ground
+  colour times 0.86, the wet line times 0.68), the dark waterline stays. A rock patch has ragged sides
+  and rounded outer corners (`rock_edge_<land>_<mask>`): the land's own ground material laid inside the
+  rock cell, 0.04 to 0.18 tile deep and 0.08 at the cell's corners, the outer corner cut by a circle of
+  radius 0.8 tile; never more than 35 % of the cell, so rock still reads as blocked ground.
 - **Seamless.** The ground reaches 0.02 tile (about 1 texel) past each edge, never past a corner,
   so two tiles overlap and no hairline shows; its mottling repeats a whole number of times per tile
   and so runs on across the seam. A stone's or a shore's shadow is baked (the bake's sun, along +gx,
@@ -3804,7 +3817,28 @@ Besides the three places, the same new look also replaces, in the same PR:
 
 Renaming a unit or a unit type is a data change, not a reskin.
 
-## Mission art (P729, ADR 0056 section 18)
+## Mission art (P728, P729, ADR 0056 section 18)
+**Captives (P728)** are two-figure squads made by the generator like the medic squads (the same
+walk, idle, stride and pose rules, `docs/art/treadline-batches.json` row P728): `ironward_crew`
+(Pump Crew: stocky, flare-green coveralls with a wide off-white band (`lamp`) across the chest,
+bare faces under dark knit caps) and `facet_engineers` (Line Crew: tall, flare-green trousers and
+coat skirt under a pale ceramic vest, bare faces under soft dark peaked caps). Both figures of each
+pair hold both empty hands above the head in every frame (Michael's look check, 2026-11-29: at zoom
+1 and 0.75 the first version, arms down, read too much like a rifle squad), so they read as people
+held prisoner and now freed. No weapon, helmet, pack, kit or other gear; no chains, cuffs, bars,
+prison clothes or aid marks.
+**Captives never carry a team colour** (Michael, 2026-11-29): flare green #39BF5D (material
+`captive`, both factions), no team colour anywhere, the ground pad included. Of every hue outside
+the key band, only greens stay far from all eight player triads; #39BF5D is 54 degrees of hue from
+the nearest (Arktisk) and at least 57.4 (CIE dE76) from every one of the 24 triad tones in all three
+of its tones. It sits near the extraction smoke's green (#5CC86E) on purpose: green people walk to
+the green smoke. The faction reads from the cap and the band or vest. When P204 adds the owner's
+key-triad pad to unit shadows, the captives keep a neutral shadow;
+`test_no_captive_frame_holds_a_key_band_colour` holds every captive frame, shadow and card
+included, out of the key band. The art ids are the type ids
+the mission units in `data/missions/units/` must use. Every faction sheet carries them, so a
+skirmish atlas page grows (`tests/view/test_iso_atlas_budget.gd` pins it).
+
 **Objects and markers (P729)** are hand-written SVG in `assets/art/svg/missions/` at 2x, in the
 generator's projection and light (tones of `ArtPalette`, edges a dark shade of their material),
 with no team colour (they are no player's): `recorder.svg` (signal-yellow drum on a dark plate),
@@ -4057,4 +4091,6 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-28 | v1.68 (P688 lens 2b, art-director, no rule change): no tonal patches on the crest tops (they showed as pale diamonds on the plateau); the ramp track is a smooth gradient and broken tread marks on the camera-facing ramps |
 | 2026-11-29 | v1.69 (P689a, art-director, ADR 0055 sections 7 and 10, no rule change; nothing draws it yet): the props, standard look: 6 trees, 4 abandoned houses, 6 bridge decks and 4 piers (two axes), each in wood and stone; the prop canvas and origin contract (origin y = height - 40); `bake_kit.gd` bakes parts named `prop_*` with their shadow |
 | 2026-11-29 | v1.70 (UF2, touch-ux-dev and art-director, Michael's option C): the selection mark, four L-ticks on a 2:1 ground diamond from the neutral select sheet `ui/select/`, replaces the selection ellipse (`ui/selection_ellipse.svg` removed). |
+| 2026-11-29 | v1.71 (P754, art-director and touch-ux-dev): burn points: the emitter `burn2` on the broken parts of stage 2 (a group of its damage geometry) and on a vehicle's hull damage, with defaults from the `broken` primitives; every building and vehicle with a damage stage has them; SKADET only smokes, KRITISK burns from them. The Facet buildings' ungrouped stage-2 primitives are grouped `k2` (no picture changes). |
 | 2026-11-29 | v1.72 (P656f2, lane s5, ADR 0053, no rule change): roads wider to scale (Michael): asphalt 0.70 tile on a 0.84 tile shoulder (was 0.36 and 0.46), the standard road pieces re-baked |
+| 2026-11-29 | v1.73 (P656g, lane s5, ADR 0053, no rule change): edges by neighbour: shores in the tone of the land they meet, rock patches with ragged sides and rounded corners (72 standard pieces) |
