@@ -409,6 +409,9 @@ Note (2026-11-29, P810, ADR 0061 §6; the text above stays as accepted): §7 set
 this note amends §12. Every field the generator makes has an even size, so the chequer splits it
 into equal oil and lithium halves; the presets' default field becomes 4 x 3 and `MapCheck` refuses
 unequal kinds. `MapGen.VERSION` goes to 8 (P694c, #799, took 6 and the rock pockets, #807, take 7). Row P815.
+Note (2026-11-30, ADR 0061 §2 amended): the chequer's squares are 2 x 2 cells. A 4 x 3 field
+still splits exactly at any position; the sizes 48, 56 and 64 keep every cell's kind under both
+symmetries.
 
 ### Implementation notes (P694, P694b, 2026-11-29)
 Features and validation of the generator (§12). One PR; woods and hamlets (P694b) are a separate
@@ -925,7 +928,7 @@ The pad of 16 (§9, split from P687). The ring stays as P687 left it, and the sh
   ship raw, so a bake takes the texture's image, not the SVG text.
 - **Page fit at scale 1.0.** The cross-faction page's frames are 2756 rows (`planned_page`, the
   committed sheets and the neutral one, the budget suite's `TODAY_CROSS`). With P689b's 768-row band
-  that is 3524, inside the 3584 budget. `tests/view/test_sorted_page_fit.gd` pins it. Nothing on
+  that is 3524, inside the 3584 budget. `tests/view/test_page_classes.gd` now pins the page per match class instead (P743: 2768 with the select sheet, and the lit-only band of 368 rows). Nothing on
   the page changed, and no atlas or golden hash moved.
 - **The pad.** `SORT_PAD_PX` is 16 (48 px in all on a plateau). The P687 bound of "8 px of feet under
   its own cell's top" is gone: `test_lifted_sort` asserts that a plateau rig sorts after every top

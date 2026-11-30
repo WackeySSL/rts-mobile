@@ -3,16 +3,18 @@ extends GdUnitTestSuite
 ## page unless the build's `include` names them, so a skirmish's sorted page is main's; an included
 ## captive packs like any squad (every direction, its walk and idle frames, one slot for every
 ## player because it carries no team colour); a mission page with the captives and main's relief
-## band (716 rows, B9) fits the budget; and with a band at the 768-row cap it passes the budget,
-## which the build reports instead of clipping.
+## band (368 rows lit only, P742 on B9) fits the budget; and since P742 (the lit-only band, cap
+## 640) a band at the cap fits it too, the build keeping its scale and every frame.
 
 const CAPTIVES: Array[StringName] = [&"ironward_crew", &"facet_engineers"]
-const CROSS_FRAMES: int = 2756  ## `test_sorted_page_fit.gd`'s CROSS_FRAMES: main's, no captive.
+## The cross page of the index and the neutral sheet, no captive and no select sheet (the whole
+## match class, select sheet included, is `test_page_classes.gd`'s FLAT_CROSS).
+const CROSS_FRAMES: int = 2756
 const FLARE_GREEN: String = "#39BF5D"
-const BAND_ROWS: int = 768  ## `IsoAtlas.WALL_BAND_ROWS_MAX`.
-const MAIN_BAND_ROWS: int = 716  ## Main's relief band on B9's skyline (`test_band_layout.gd`).
-## The cross-faction sorted page with the captives and main's band: 2847 frames + 716, measured.
-const MISSION_PAGE_ROWS: int = 3563
+const BAND_ROWS: int = 640  ## `IsoAtlas.WALL_BAND_ROWS_MAX` (lit only, P742).
+const MAIN_BAND_ROWS: int = 368  ## Main's lit-only relief band on B9's skyline (P742).
+## The cross-faction sorted page with the captives and main's band: 2847 frames + 368, measured.
+const MISSION_PAGE_ROWS: int = 3215
 
 
 func test_only_the_captive_sheets_are_mission_only() -> void:
@@ -76,23 +78,23 @@ func test_every_captive_frame_is_flare_green_and_no_triad_recolours_it() -> void
 						assert_str(_player(sheet.faction, triad).recolour(text)).is_equal(text)
 
 
-func test_a_mission_page_with_the_captives_and_a_full_band_is_over_budget_and_says_so() -> void:
+func test_a_mission_page_with_the_captives_and_a_band_at_the_cap_fits_the_budget() -> void:
 	var sheets: Array[IsoSheetDef] = _cross_sheets()
 	var players: Array[IsoPlayerArt] = _cross_players()
 	var frames: int = IsoAtlas.planned_page(sheets, players, 1.0, Callable(), 0, CAPTIVES).y
 	assert_int(frames).is_greater(CROSS_FRAMES)
-	assert_int(frames + BAND_ROWS).is_greater(IsoAtlas.PAGE_BUDGET_PX)
+	# P742's lit-only cap clears the mission budget that #818 found over it at 768.
+	assert_int(frames + BAND_ROWS).is_less_equal(IsoAtlas.PAGE_BUDGET_PX)
 	var walls: Dictionary[StringName, Image] = {
 		&"band":
 		Image.create(1000, BAND_ROWS - 2 * RuntimeAtlas.GUTTER_PX, false, Image.FORMAT_RGBA8)
 	}
-	assert_int(IsoAtlas.band_rows(IsoAtlas.wall_band(walls, 0))).is_equal(BAND_ROWS)
+	assert_int(IsoAtlas.band_rows(IsoAtlas.wall_band(walls))).is_equal(BAND_ROWS)
 	var atlas: IsoAtlas = IsoAtlas.build(
 		sheets, players, 1.0, false, Callable(), walls, 0, Callable(), CAPTIVES
 	)
-	assert_bool(atlas.over_budget()).is_true()
-	# Reported, not clipped: the bake keeps its scale and the band, and every captive frame is on
-	# the page.
+	assert_bool(atlas.over_budget()).is_false()
+	# The bake keeps its scale and the band, and every captive frame is on the page.
 	assert_float(atlas.bake_scale()).is_equal(1.0)
 	assert_int(atlas.wall_band_rows()).is_equal(BAND_ROWS)
 	var page: Rect2i = Rect2i(Vector2i.ZERO, atlas.page_px())
@@ -144,7 +146,7 @@ func test_a_mission_page_with_the_captives_and_mains_band_fits_the_budget() -> v
 	var players: Array[IsoPlayerArt] = _cross_players()
 	var layer: WallLayer = auto_free(WallLayer.new())
 	var walls: Dictionary[StringName, Image] = layer.load_pieces(&"")
-	var rows: int = IsoAtlas.band_rows(IsoAtlas.wall_band(walls, 0))
+	var rows: int = IsoAtlas.band_rows(IsoAtlas.wall_band(walls))
 	var atlas: IsoAtlas = IsoAtlas.build(
 		sheets, players, 1.0, false, Callable(), walls, 0, Callable(), CAPTIVES
 	)

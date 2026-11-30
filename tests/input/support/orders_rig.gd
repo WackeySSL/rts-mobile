@@ -158,6 +158,18 @@ func tap(at: Vector2, twice: bool = false) -> void:
 		now_ms += 100 if twice and tap_count == 0 else 1000
 
 
+## A tap at `first`, then a tap at `second` after `gap_ms` (from the first's release to the second's
+## press), then a pause past the double-tap time. Two points and any gap, which `tap` cannot.
+func tap_then(first: Vector2, second: Vector2, gap_ms: int = 100) -> void:
+	var viewport: Viewport = main.get_viewport()
+	for at: Vector2 in [first, second]:
+		TouchEvents.press(viewport, 0, at)
+		now_ms += 50
+		touch._process(0.0)
+		TouchEvents.release(viewport, 0, at)
+		now_ms += gap_ms if at == first else 1000
+
+
 ## Holds the long-press time at `from`, drags to `to` and lets go: a box.
 func box(from: Vector2, to: Vector2) -> void:
 	var viewport: Viewport = main.get_viewport()

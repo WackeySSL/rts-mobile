@@ -31,6 +31,8 @@ enum NavMode { NONE = 0, DIRECT = 1, FIELD = 2, HOLD = 3, CHASE = 4 }
 ## The production tabs (ADR 0017 section 3, ADR 0036 section 2): a queue, a rally point and a
 ## buildable type's `tab`. FLIGHT is the airfield's and RESEARCH the engineering centre's.
 enum Tab { STRUCTURES = 0, INFANTRY = 1, VEHICLES = 2, FLIGHT = 3, RESEARCH = 4 }
+## What a harvester takes and what an ore cell holds (ADR 0061 section 1).
+enum HarvestKind { FOSSIL = 0, LITHIUM = 1 }
 ## What a harvester is doing (ADR 0018 section 3); IDLE is under the player's control.
 enum HarvestMode { IDLE = 0, SEEK = 1, MINE = 2, RETURN = 3, UNLOAD = 4 }
 ## The indexes of `stats`: flow cells settled, line checks, separation pairs tested, targeting
@@ -262,6 +264,11 @@ var ramp_width_min: int = 0
 var ramp_width_max: int = 0
 var ramp_length_max: int = 0
 var ramp_corner_depth_min: int = 0
+## Side of the ore kind chequer's squares, in cells (RulesDef.ore_square_cells).
+var ore_square_cells: int = 0
+## ADR 0060 section 2 (P792): the gate wait of a factory with a door, and the bound of a drive-out.
+var exit_wait_ticks: int = 0
+var exit_max_ticks: int = 0
 
 ## Per type. The index is the order of first appearance in the scenario's spawns, then its roster.
 ## The ranges named on these tables and the weapon tables hold for data that passes test_defs_data;
@@ -301,6 +308,8 @@ var type_produces: PackedInt32Array = PackedInt32Array()
 var type_power: PackedInt32Array = PackedInt32Array()
 ## A harvester's cargo capacity in credits, 0 = not a harvester.
 var type_harvest: PackedInt32Array = PackedInt32Array()
+## The `HarvestKind` a type takes (`UnitDef.harvest_kind`; 0 for a type that does not harvest).
+var type_harvest_kind: PackedInt32Array = PackedInt32Array()
 ## The type index of the unit that comes with a placed building, -1 = none.
 var type_free_unit: PackedInt32Array = PackedInt32Array()
 ## Tile offsets from a building's origin tile: where a harvester unloads and where a unit appears.
@@ -353,6 +362,9 @@ var type_mine_aware: PackedInt32Array = PackedInt32Array()
 var type_detect_milli: PackedInt32Array = PackedInt32Array()
 ## 1 for a radar building (`BuildingDef.radar`, ADR 0047 section 3), else 0. Read by `Radar`.
 var type_radar: PackedInt32Array = PackedInt32Array()
+## How far behind the exit tile's centre a building's door plane lies, in milli-tiles
+## (`BuildingDef.door_depth_milli`, ADR 0060 section 2); 0 = no drive-out. Used by ProductionSpawn.
+var type_door_depth: PackedInt32Array = PackedInt32Array()
 var pad_offset_x: PackedInt32Array = PackedInt32Array()
 var pad_offset_y: PackedInt32Array = PackedInt32Array()
 ## Per upgrade, in the order of the listed factions' `upgrades` (at most UPGRADES_MAX): the id, the
@@ -414,6 +426,13 @@ var map_symmetry: int = 0
 ## The cells of the ore terrain (`ORE_ID`), ascending, listed at load. `set_terrain` does not touch
 ## it: a cell is an ore cell for the whole match.
 var ore_cell: PackedInt32Array = PackedInt32Array()
+## The `HarvestKind` of each `ore_cell` entry, derived at load by `WorldLoad.derive_ore_kinds` (ADR
+## 0061 section 2). A pure function of the map, the registered factions and `type_harvest_kind`,
+## so it is in no hash.
+var ore_kind: PackedByteArray = PackedByteArray()
+## 1 when the match holds two harvest kinds (a cross match), else 0 (a mirror match, or a scenario
+## that lists no faction). With 0 the sim ignores `ore_kind`. Derived with it, in no hash.
+var ore_mixed: int = 0
 
 ## Per unit, ascending by id.
 var unit_id: PackedInt32Array = PackedInt32Array()
@@ -538,8 +557,8 @@ var ghost_type: PackedInt32Array = PackedInt32Array()
 var ghost_owner: PackedInt32Array = PackedInt32Array()
 var ghost_cell: PackedInt32Array = PackedInt32Array()
 var ghost_count: PackedInt32Array = PackedInt32Array()
-## The mission (ADR 0056 sections 3 to 10; MissionLoad copies it from P701c, its enums name the
-## def records' fields). Without a mission every table is empty, `mission_period` is 0 and
+## The mission (ADR 0056 sections 3 to 10; MissionLoad copies it, its enums name the def
+## records' fields). Without a mission every table is empty, `mission_period` is 0 and
 ## `mission_allowed` is all 1. Defs (MISSION_DEF_ARRAYS and _SCALARS, in `defs_hash`): the check
 ## period (0 = no mission), the mission's local player, the records of the areas, groups,
 ## objectives (with the flat list of VISIT areas and DELIVER items), triggers, actions and SPAWN

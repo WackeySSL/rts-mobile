@@ -34,6 +34,9 @@ class Result:
 	## Rock pocket growth (follow-up b): cells of rock added, and the woods cells among them.
 	var grown: int = 0
 	var grown_woods: int = 0
+	## True once `MapCheck.run` has repaired and grown the pockets (B13): a second run on the same
+	## result only checks, so `MapCheck.run` is idempotent.
+	var repaired: bool = false
 	## Cell visits charged, a pure function of the spec.
 	var visits: int = 0
 	## The features (P694): the ground symbol of each cell (ASCII of the standard terrain), the ore

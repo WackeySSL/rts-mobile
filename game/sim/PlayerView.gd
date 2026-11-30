@@ -140,6 +140,12 @@ var map_symmetry: int = 0
 ## The map's ore cells as `tile_row * map_cols + tile_col`: their places are static terrain, whether
 ## the player has seen them is not (the AI keeps to `is_explored` cells); the ore left is not here.
 var ore_cells: PackedInt32Array = PackedInt32Array()
+## The `World.HarvestKind` of each `ore_cells` entry and whether the match mixes two kinds (ADR 0061
+## section 5): static public map data, like the cells. With `ore_mixed` 0 a harvester takes any
+## cell. `type_harvest_kind` is the kind a type takes.
+var ore_kind: PackedByteArray = PackedByteArray()
+var ore_mixed: int = 0
+var type_harvest_kind: PackedInt32Array = PackedInt32Array()
 ## The player's credits, and its power: the totals of the buildings' `type_power` (made is the
 ## positive entries, used the negative ones as positive numbers) and whether it is on low power.
 var credits: int = 0
@@ -297,6 +303,8 @@ var _dock_y: PackedInt32Array = PackedInt32Array()
 var _input: PlacementInput = null
 ## The World's terrain cost table, a copy: the static passability `relief_facts` walks.
 var _terrain_cost: PackedByteArray = PackedByteArray()
+## The player's own slice of `mission_allowed`, one byte per type (`own_allowed`).
+var _allowed: PackedByteArray = PackedByteArray()
 
 
 ## The view of `player` on `world` as it stands. One pass over the rows (`_take_rows`) and a few
@@ -307,6 +315,8 @@ static func of(world: World, player: int) -> PlayerView:
 	view.tick = world.tick
 	view.map_cols = world.map_cols
 	view.ore_cells = world.ore_cell.duplicate()
+	view.ore_kind = world.ore_kind.duplicate()
+	view.ore_mixed = world.ore_mixed
 	view.map_rows = world.map_rows
 	view.map_symmetry = world.map_symmetry
 	view._input = PlacementInput.copy_of_world(world)
@@ -409,14 +419,23 @@ func row_mend(row: int) -> int:
 	return _cargo[row]
 
 
+## Whether type `type` is one the mission lets this player build (ADR 0056 section 10): the
+## player's own slice of `mission_allowed`, the rule `Production.apply_queue` and `apply_place` use,
+## so a controller never sends a refused QUEUE or PLACE. True for every type without a mission (and
+## for a type past the slice, as `Production.allowed`). Another player's limits are not copied.
+func own_allowed(type: int) -> bool:
+	return type < 0 or type >= _allowed.size() or _allowed[type] == 1
+
+
 ## Whether the head of the STRUCTURES queue is built and waits for a PLACE: the condition
-## `Production.apply_place` tests first (the placement's own answer is `placement`).
+## `Production.apply_place` tests first (the placement's own answer is `placement`), a head the
+## mission forbids now included.
 func structure_ready() -> bool:
 	var tab: int = Tab.STRUCTURES
 	if tab >= queue_count.size() or queue_count[tab] == 0:
 		return false
 	var head: int = queue_type[tab * queue_slots]
-	if head < 0 or head >= type_build_ticks.size():
+	if head < 0 or head >= type_build_ticks.size() or not own_allowed(head):
 		return false
 	return queue_progress[tab] >= type_build_ticks[head] * Production.PROGRESS_PER_TICK
 
@@ -504,6 +523,7 @@ func _take_tables(world: World) -> void:
 	type_speed = world.type_speed.duplicate()
 	type_weapon = world.type_weapon.duplicate()
 	type_harvest = world.type_harvest.duplicate()
+	type_harvest_kind = world.type_harvest_kind.duplicate()
 	type_power = world.type_power.duplicate()
 	type_build_ticks = world.type_build_ticks.duplicate()
 	_dock_x = world.type_dock_x.duplicate()
@@ -603,6 +623,9 @@ func _take_player(world: World) -> void:
 	queue_type = world.queue_type.slice(first * queue_slots, (first + TABS) * queue_slots)
 	rally_x = world.rally_x.slice(first, first + TABS)
 	rally_y = world.rally_y.slice(first, first + TABS)
+	var types: int = world.type_ids.size()
+	if (player + 1) * types <= world.mission_allowed.size():
+		_allowed = world.mission_allowed.slice(player * types, (player + 1) * types)
 
 
 ## The player's block of the last-seen records, as `ghost_*` copies. A player past the World's

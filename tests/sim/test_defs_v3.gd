@@ -5,9 +5,11 @@ extends GdUnitTestSuite
 ## and no rule reads them before its row, so no rule moves.
 
 ## The names UnitDef gained and BuildingDef adds, in declaration order.
-const UNIT_FIELDS: Array[String] = ["cost", "build_ticks", "tab", "requires", "harvest_capacity"]
+const UNIT_FIELDS: Array[String] = [
+	"cost", "build_ticks", "tab", "requires", "harvest_capacity", "harvest_kind"
+]
 const BUILDING_FIELDS: Array[String] = [
-	"footprint", "power", "produces", "free_unit", "dock", "exit"
+	"footprint", "power", "produces", "free_unit", "dock", "exit", "door_depth_milli"
 ]
 ## The six strike exports BuildingDef gained in P109 (ADR 0023 section 10), after those.
 const STRIKE_FIELDS: Array[String] = [
@@ -84,7 +86,7 @@ func test_building_def_adds_exactly_its_own_fields_to_a_unit_def() -> void:
 		types[String(info["name"])] = int(info["type"])
 	for field: String in ["footprint", "dock", "exit"]:
 		assert_int(types[field]).override_failure_message(field).is_equal(TYPE_VECTOR2I)
-	for field: String in ["power", "produces"]:
+	for field: String in ["power", "produces", "door_depth_milli"]:  # The door depth: P792.
 		assert_int(types[field]).override_failure_message(field).is_equal(TYPE_INT)
 	assert_int(types["free_unit"]).is_equal(TYPE_OBJECT)
 	assert_str(_hint_string(BuildingDef.new(), "free_unit")).is_equal("UnitDef")

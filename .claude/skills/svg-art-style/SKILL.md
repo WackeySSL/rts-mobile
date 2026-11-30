@@ -125,9 +125,13 @@ buildings) stay while `BuildSidebar` reads them. New art follows this file.
 ## Originality
 Describe each silhouette in words before drawing or modelling. No recognizable designs from other
 games, for example twin-barrel super-heavy tanks (single barrels only), a tank on four corner track pods, tesla-coil or prism
-towers, airships, a dome on a radar tower, a mobile base that unfolds into a headquarters, oil
-derricks to capture, engineers, flamethrower infantry, freeze or cryo weapons, blue EMP
-lightning, a beam or column from orbit, a missile rising from silo doors, or a mushroom cloud. No geography (decision 1 of ADR 0023): no national coding, no flags, stars, wreaths,
+towers, airships, a dome on a radar tower, oil derricks to capture, engineers, flamethrower
+infantry, freeze or cryo weapons, blue EMP lightning, a beam or column from orbit, a missile rising
+from silo doors, or a mushroom cloud.
+The HQ vehicles (ADR 0063) unfold into our own Rigworks and Grid Hub and never take C&C's MCV look:
+no cab-forward truck with a boxy rear body, no crane boom or folded crane arm, no crane swinging
+into place, no yellow-grey construction livery, no lid that opens like a box; describe the vehicle
+and its fold-out in words in STYLE.md before modelling. No geography (decision 1 of ADR 0023): no national coding, no flags, stars, wreaths,
 crests or real insignia, no copied real weapons. When in doubt, choose a plainer real-world form.
 
 ## Gallery
