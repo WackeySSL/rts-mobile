@@ -62,6 +62,13 @@ func test_requests_the_menu_and_the_loads_and_starts_the_consent() -> void:
 	assert_int(player.phase).is_equal(IntroPlayer.Phase.DRIVE)
 
 
+## ADR 0058 section 9: the menu track starts once, with the loads, so its intro section plays under
+## the splash and runs on into the menu.
+func test_starts_the_menu_music_once_with_the_loads() -> void:
+	_rig.make(self, _size, false, true)
+	assert_int(_rig.music_starts).is_equal(1)
+
+
 func test_opens_out_at_min_ms_when_everything_is_ready() -> void:
 	var player: IntroPlayer = _rig.make(self, _size)
 	_rig.loader.finish()

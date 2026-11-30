@@ -12,11 +12,11 @@ const COLUMNS: Array[StringName] = [&"exit_left", &"exit_dir"]
 
 
 func test_the_layout_version_and_the_two_columns_are_the_contract() -> void:
-	assert_int(World.STATE_FORMAT).is_equal(9)
+	assert_int(World.STATE_FORMAT).is_equal(10)  # 9 at P791; 10 since P701 (the section `mission`).
 	assert_int(World.ROW_ARRAYS.size()).is_equal(32)
 	assert_array(World.ROW_ARRAYS.slice(-3)).is_equal([&"stance", &"exit_left", &"exit_dir"])
 	var names: PackedStringArray = World.hash_section_names()
-	assert_array(names.slice(-9, -7)).is_equal(["exit_left", "exit_dir"])
+	assert_array(names.slice(-10, -8)).is_equal(["exit_left", "exit_dir"])
 	assert_int(names.size()).is_equal(World.ROW_ARRAYS.size() + World.HASH_OTHER_SECTIONS)
 	var lists: Array = [World.TYPE_ARRAYS, World.WEAPON_ARRAYS, World.PROJECTILE_ARRAYS]
 	lists.append_array([World.MAP_ARRAYS, World.SCRATCH_ARRAYS, World.RUNTIME_ARRAYS])
