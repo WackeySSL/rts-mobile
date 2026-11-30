@@ -7,7 +7,8 @@ name: Pages deploy
 # pages-publish.sh (publish, remove, sweep) and pages-squash.sh dispatch this workflow on main after they push.
 # The group never cancels a running deploy. GitHub keeps one pending run per group and a newer dispatch replaces it,
 # which loses nothing: a run deploys the gh-pages tip it checks out when it starts, so it carries every push before
-# it. Only main's copy runs (the dispatch names ref main), which is what the github-pages environment allows.
+# it. Only main's copy runs (the dispatch names ref main), so the github-pages environment's deployment branches
+# must allow main; if they don't, GitHub fails the run before the job starts, naming the protection rule.
 on:
   workflow_dispatch:
 
