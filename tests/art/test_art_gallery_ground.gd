@@ -109,9 +109,12 @@ func test_the_map_mixes_the_terrains_with_an_oil_and_a_gas_field_wellheads_and_t
 	var overlays: Array[Sprite2D] = []
 	var craters: Array[Sprite2D] = []
 	var wellheads: Array[Node2D] = []
+	var pumpjacks: Array[Node2D] = []
 	for child: Node in map.get_children():
 		if child is Node2D and String(child.name).begins_with("Wellhead"):
 			wellheads.append(child)
+		elif child is Node2D and String(child.name).begins_with("Pumpjack"):
+			pumpjacks.append(child)
 		elif String(child.name).begins_with("Crater"):
 			craters.append(child)
 		elif String(child.name).begins_with("oil_") or String(child.name).begins_with("gas_"):
@@ -135,7 +138,20 @@ func test_the_map_mixes_the_terrains_with_an_oil_and_a_gas_field_wellheads_and_t
 	)
 	for crater: Sprite2D in craters:
 		assert_object(crater.texture).is_same(load(Support.DECALS_DIR + "/crater.svg"))
-	assert_int(wellheads.size()).is_equal(2)
+	# The oil field stands a pumpjack (P830), the gas field the wellhead.
+	assert_int(pumpjacks.size()).is_equal(1)
+	assert_str(String(pumpjacks[0].name)).is_equal("Pumpjack3_4")
+	assert_object((pumpjacks[0].get_node("Pumpjack") as Sprite2D).texture).is_same(
+		load(Support.FIELDS_DIR + "/pumpjack_f00.svg")
+	)
+	assert_vector((pumpjacks[0].get_node("Pumpjack") as Sprite2D).offset).is_equal(
+		Vector2(-26.5, -43.5)
+	)
+	assert_vector((pumpjacks[0].get_node("PumpjackShadow") as Sprite2D).offset).is_equal(
+		Vector2(-29.5, -17)
+	)
+	assert_int(wellheads.size()).is_equal(1)
+	assert_str(String(wellheads[0].name)).is_equal("Wellhead9_4")
 	for rig: Node2D in wellheads:
 		assert_object((rig.get_node("Wellhead") as Sprite2D).texture).is_same(
 			load(Support.FIELDS_DIR + "/wellhead.svg")
