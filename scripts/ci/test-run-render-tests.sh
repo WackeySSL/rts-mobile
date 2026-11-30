@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Offline test of scripts/ci/run-render-tests.sh (P769): it runs every tests/render/render_*.gd, holds each
+# Offline test of scripts/ci/run-render-tests.sh (P769, P741): it runs every tests/render/render_*.gd, or
+# the render_*.tscn of the same name as a scene, holds each
 # to its floor of cases, and gives the right exit for a failure, a script error, a missing OK line, a
 # missing renderer line and no script at all. A stub Godot plays each render script from a line of
 # FAKE_<NAME> (no Godot, no xvfb). ci.yml runs it in the verify job.
@@ -11,17 +12,21 @@ trap 'rm -rf "${root:?}"' EXIT
 mkdir -p "$root/scripts/ci" "$root/tests/render" "$root/bin"
 cp "$repo/scripts/ci/run-render-tests.sh" "$root/scripts/ci/"
 printf '#!/usr/bin/env bash\nexit 0\n' >"$root/scripts/seed-extension-list.sh"
-# The stub Godot: the import exits 0; a run of res://tests/render/render_<name>.gd prints the lines of
+# The stub Godot: the import exits 0; a run of res://tests/render/render_<name>.gd (with -s) or of
+# render_<name>.tscn (as the main scene; it says "<name>: stub ran the scene <path>") prints the lines of
 # FAKE_<NAME> (upper case, "|" between lines) and exits with FAKE_<NAME>_EXIT (default 0).
 cat >"$root/bin/godot" <<'SH'
 #!/usr/bin/env bash
 script=""
 while [ $# -gt 0 ]; do
-  if [ "$1" = "-s" ]; then script="$2"; shift; fi
+  if [ "$1" = "-s" ]; then script="$2"; shift
+  elif [[ "$1" == res://*.tscn ]]; then script="$1"
+  fi
   shift
 done
 [ -z "$script" ] && exit 0
-name="$(basename "$script" .gd)"
+name="$(basename "$(basename "$script" .gd)" .tscn)"
+[[ "$script" == *.tscn ]] && echo "${name}: stub ran the scene $script"
 key="FAKE_$(echo "${name#render_}" | tr '[:lower:]' '[:upper:]')"
 lines="${!key:-}"
 exit_key="${key}_EXIT"
@@ -77,6 +82,19 @@ check "a failing script's exit" 1 "render_fire exited with 1" \
 check "another script's OK line does not count" 4 "render_fire printed no 'OK <n> cases' line" \
   FAKE_TEAM_RECOLOUR="$recolour_ok" \
   FAKE_FIRE="render_fire: renderer opengl3|render_team_recolour: OK 9 cases"
+wall_ok="render_wall_pieces: renderer opengl3|render_wall_pieces: OK 4 cases"
+touch "$root/tests/render/render_wall_pieces.gd" "$root/tests/render/render_wall_pieces.tscn"
+check "a scene runs as the main scene, once for its name" 0 "OK 3 scripts, 17 cases" \
+  FAKE_TEAM_RECOLOUR="$recolour_ok" FAKE_FIRE="$fire_ok" FAKE_WALL_PIECES="$wall_ok"
+check "the scene, not its script with -s" 0 \
+  "render_wall_pieces: stub ran the scene res://tests/render/render_wall_pieces.tscn" \
+  FAKE_TEAM_RECOLOUR="$recolour_ok" FAKE_FIRE="$fire_ok" FAKE_WALL_PIECES="$wall_ok"
+check "the wall pieces under their floor of 4" 4 "fewer than its floor of 4" \
+  FAKE_TEAM_RECOLOUR="$recolour_ok" FAKE_FIRE="$fire_ok" \
+  FAKE_WALL_PIECES="render_wall_pieces: renderer opengl3|render_wall_pieces: OK 3 cases"
+check "a scene on no renderer" 4 "render_wall_pieces printed no opengl3 renderer line" \
+  FAKE_TEAM_RECOLOUR="$recolour_ok" FAKE_FIRE="$fire_ok" \
+  FAKE_WALL_PIECES="render_wall_pieces: OK 4 cases"
 check "a missing tool" 3 "'no_such_godot' is missing" GODOT=no_such_godot
 
 if [ "$failures" -ne 0 ]; then

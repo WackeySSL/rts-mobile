@@ -141,3 +141,31 @@ func test_the_iso_gallery_shows_a_png_frame_at_its_size_in_the_sentinel_headless
 	var shown: Image = page.call("_png_frame", path, Vector2(CANVAS) * 0.5, 1)
 	assert_that(shown.get_size()).is_equal(CANVAS / 2)
 	assert_float(TeamRecolour.coverage(shown)).is_greater(0.0)
+
+
+func test_a_mission_only_png_sheet_is_left_out_unless_included_and_then_packs_as_the_png() -> void:
+	# P728's filter and this PNG path together: `include` decides whether the sheet is on the page,
+	# the PNG path how its frames get there (each player's keyed slot, one shadow).
+	var sheet: IsoSheetDef = _sheet(true)
+	sheet.mission_only = true
+	var left_out: IsoAtlas = IsoAtlas.build([sheet], _arts(), 1.0)
+	assert_bool(left_out.is_empty()).is_true()
+	assert_int(left_out.base(ID, &"hull", -1)).is_equal(-1)
+	var include: Array[StringName] = [ID]
+	var packed: IsoAtlas = IsoAtlas.build(
+		[sheet], _arts(), 1.0, false, Callable(), {}, 0, Callable(), include
+	)
+	var plain: IsoAtlas = IsoAtlas.build([_sheet(true)], _arts(), 1.0)
+	assert_str(packed.pages_text()).is_equal(plain.pages_text())
+	for player: int in 2:
+		for part: StringName in PARTS:
+			var at: int = packed.base(ID, part, -1, player)
+			assert_that(packed.frame_region(at, 0)).is_equal(
+				plain.frame_region(plain.base(ID, part, -1, player), 0)
+			)
+	assert_that(packed.frame_region(packed.base(ID, &"hull", -1, 1), 0)).is_not_equal(
+		packed.frame_region(packed.base(ID, &"hull", -1, 0), 0)
+	)
+	assert_that(packed.frame_region(packed.base(ID, &"shadow", -1, 1), 0)).is_equal(
+		packed.frame_region(packed.base(ID, &"shadow", -1, 0), 0)
+	)

@@ -15,3 +15,7 @@ square_permille_max = 100
 square_per_blob_max = 1
 blob_cells = 12
 turn_permille_min = 300
+grow_sweeps = 4
+grow_cells_max = 400
+grow_clear = 2
+grow_woods_permille_max = 100
