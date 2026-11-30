@@ -4,7 +4,7 @@ extends Resource
 ## the sheet with `.png` frame and card paths and no SVG frame or card, and `tools/prerender` writes
 ## the PNGs. Empty until the first building batch (P644b), so the shipped art is all SVG.
 
-const PATH: String = "res://tools/prerender/owned.tres"
+const PATH: String = "res://tools/artgen/owned.tres"
 
 @export var ids: PackedStringArray = PackedStringArray()
 

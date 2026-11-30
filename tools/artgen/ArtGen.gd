@@ -79,7 +79,7 @@ static func frame_path(
 	)
 
 
-## Whether the pre-render owns `art_id` (`tools/prerender/owned.tres`, ADR 0053 section 5).
+## Whether the pre-render owns `art_id` (`tools/artgen/owned.tres`, ADR 0053 section 5).
 static func owned(art_id: StringName, ids: PackedStringArray = OwnedIds.read()) -> bool:
 	return String(art_id) in ids
 

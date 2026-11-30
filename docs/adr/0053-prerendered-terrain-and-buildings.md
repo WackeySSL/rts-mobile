@@ -339,7 +339,10 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
   sentinel. `recolour_async` is not wired: the menu's loading card is gone by the time the match
   scene's layers bake. If the sync path fails on a device, the next step is to move the bake into
   the loading flow; that is a row of its own.
-- `tools/prerender/owned.tres` (`OwnedIds`, one list) is empty, so the shipped game, the golden
+- `tools/artgen/owned.tres` (`OwnedIds`, one list) lives beside `ArtGen`, not in `tools/prerender/`:
+  every export preset excludes that folder, and `ArtGen` ships (the dev galleries load it), so a
+  class it names must ship too; `test_prerender_isolation` fails if code outside the folder names
+  one of its classes or paths. The list is empty, so the shipped game, the golden
   hashes and the page pins do not change. For an owned id `ArtGen.build` writes only the sheet (with
   `png = true` and an `item_<id>.png` card path), and no SVG frame or card. P644b deletes the old SVG.
 - The galleries: the Buildings page bakes through the same Callable with a pass of its own, and the
@@ -382,7 +385,7 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     production the art is data, all rights reserved, and the builder is code, MIT.
 - **One writer per file:**
   - `tools/artgen` still writes every sheet (`IsoSheetDef`: sizes, anchors, cuts, parts,
-    frames). For an id the pre-render owns (`tools/prerender/owned.tres`, one list), it writes the
+    frames). For an id the pre-render owns (`tools/artgen/owned.tres`, one list), it writes the
     `.png` frame and card paths, and it writes no SVG frame or SVG card.
   - `tools/prerender` writes only that id's PNG frames, its card and the manifest.
   - `gen-art.sh --check` stays byte-stable over the sheets.
