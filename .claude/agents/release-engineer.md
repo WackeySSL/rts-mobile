@@ -22,7 +22,8 @@ Principles:
   artifact exists and is not empty.
 - Web: Compatibility renderer, thread support off, so the build runs on GitHub Pages without
   special headers. One preview per PR under `pr-<number>/` on the `gh-pages` branch, with the
-  link posted on the PR.
+  link posted on the PR. Pages' source is GitHub Actions: only `pages-deploy.yml` deploys, and
+  every gh-pages push dispatches it on main (B19).
 - Android: install the Gradle build template in CI, include the Poing AdMob plugin, sign the AAB
   with the upload key from the `play-internal` environment (Play App Signing holds the app key),
   upload to the internal track. versionCode is 10 × the commits on `main` plus the channel
