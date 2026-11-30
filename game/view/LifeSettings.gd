@@ -365,3 +365,8 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## is inside the footprint. Starting points for Michael's gates (P798, P799).
 @export var door_close_ms: int = 300
 @export var door_hold_max_ms: int = 2000
+
+## The oil field's pumpjack (P830): how long each of its `GroundAtlas.PUMPJACK_FRAMES` frames shows,
+## ms of match time, so one slow nod takes 12 x this. It nods while its field holds oil and stands
+## still when the field is dry and under `reduced`.
+@export var pumpjack_frame_ms: int = 400

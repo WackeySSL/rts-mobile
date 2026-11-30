@@ -137,7 +137,7 @@ static func derive_ore_kinds(world: World, factions: Array[FactionDef]) -> void:
 	world.ore_kind.resize(cells.size())
 	for index: int in cells.size():
 		var cell: int = cells[index]
-		var parity: int = (cell % world.map_cols / square + cell / world.map_cols / square) % 2
+		var parity: int = cell_kind(cell % world.map_cols, cell / world.map_cols, square)
 		world.ore_kind[index] = parity if world.ore_mixed != 0 else shared
 
 
@@ -154,6 +154,14 @@ static func apply_ore_yield(world: World) -> void:
 	world.ore_start = world.ore_start * percent / PERCENT
 	world.ore_cell_max = world.ore_cell_max * percent / PERCENT
 	world.ore_regrow_units = world.ore_regrow_units * percent / PERCENT
+
+
+## The kind of the cell (`col`, `row`) in a mixed match: a `World.HarvestKind` (FOSSIL 0 where
+## `(col / square + row / square)` is even, else LITHIUM). The one rule, shared with the generator's
+## fairness check (`MapCheck.kinds_balanced`).
+@warning_ignore("integer_division")
+static func cell_kind(col: int, row: int, square: int) -> int:
+	return (col / square + row / square) % 2
 
 
 ## The buildings of a spawn whose unit is a BuildingDef (ADR 0017 section 1): `count` of them
