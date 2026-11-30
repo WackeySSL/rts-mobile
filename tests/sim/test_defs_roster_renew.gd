@@ -186,7 +186,7 @@ func test_the_six_unit_files_hold_the_gdd_costs_build_times_tabs_and_ranges() ->
 	# id, tab, cost, build_ticks, weapon id ("" = unarmed), weapon range, weapon min_range. Ranges
 	# in milli-tiles: Breakers 5.5 tiles, Arcline 10 (minimum 3).
 	var expected: Array = [
-		["renew_rifle", INFANTRY, 100, 75, "rifle", 4000, 0],
+		["renew_rifle", INFANTRY, 100, 75, "facet_rifle", 4000, 0],
 		["renew_rocket", INFANTRY, 300, 150, "breaker_rocket", 5500, 0],
 		["renew_scout", VEHICLES, 600, 225, "tank_cannon", 4500, 0],
 		["renew_tank", VEHICLES, 1000, 330, "heavy_cannon", 5000, 0],
@@ -270,20 +270,21 @@ func test_every_speed_is_the_gdd_tiles_per_second_rounded_to_milli_tiles_per_tic
 		assert_int(_unit(row[0]).speed).override_failure_message(row[0]).is_equal(rounded)
 
 
-func test_the_two_weapon_files_of_its_own_hold_their_starting_stats_and_the_rest_are_shared(
-) -> void:
+func test_the_weapon_files_of_its_own_hold_their_starting_stats_and_the_rest_are_shared() -> void:
 	# id, range, min_range, damage, cooldown_ticks, projectile_speed (0 = hitscan), then the
 	# percent of damage against infantry, light, heavy and building armour. The Breakers' rocket
-	# reaches 5.5 tiles and the Arcline's gun 10; the other four weapons are the Derrick League's
-	# own files, where the number is the same (the Rail Battery's is the one the Redoubt gave up).
+	# reaches 5.5 tiles and the Arcline's gun 10; the Linemen's rifle hits 15, not 12 (ECO2a,
+	# "precise"); the other four weapons are the Derrick League's own files, where the number is
+	# the same (the Rail Battery's is the one the Redoubt gave up).
 	var weapons: Dictionary[String, Array] = {
 		"breaker_rocket": ["breaker_rocket", 5500, 0, 50, 45, 300, [20, 100, 100, 80]],
 		"arcline_gun": ["arcline_gun", 10000, 3000, 80, 60, 300, [60, 60, 50, 150]],
+		"facet_rifle": ["facet_rifle", 4000, 0, 15, 15, 0, [100, 10, 5, 5]],
 	}
 	for id: String in weapons:
 		assert_array(_weapon_row(id)).override_failure_message(id).is_equal(weapons[id])
 	var shared: Dictionary[String, String] = {
-		"renew_rifle": "rifle",
+		"renew_rifle": "facet_rifle",
 		"renew_rocket": "breaker_rocket",
 		"renew_scout": "tank_cannon",
 		"renew_tank": "heavy_cannon",
