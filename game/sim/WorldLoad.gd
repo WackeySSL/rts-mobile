@@ -98,10 +98,25 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 					_type_for(world, block.unit)
 	derive_ore_kinds(world, scenario.factions)
 	world.prepare()
+	_grant_research(world, scenario.researched)  # Before the mission's copy: it starts researched.
 	if mission:
 		MissionLoad.copy(world, scenario, spawn_ids)
 	world.events.clear()
 	return world
+
+
+## Sets the bit of each grant (ADR 0062 section 5) and rebuilds the tables. A grant with no player
+## in the match or an upgrade the match does not hold is skipped; no charge starts.
+static func _grant_research(world: World, grants: Array[ResearchGrantDef]) -> void:
+	if grants.is_empty():
+		return
+	for grant: ResearchGrantDef in grants:
+		if grant == null or grant.upgrade == null:
+			continue
+		var up: int = world.upgrade_ids.find(grant.upgrade.id)
+		if up >= 0 and grant.player >= 1 and grant.player < world.upgrades.size():
+			world.upgrades[grant.player] |= 1 << up
+	Upgrades.rebuild(world)
 
 
 ## Writes `ore_kind` and `ore_mixed` (ADR 0061 section 2) from the harvester types of the listed
@@ -135,8 +150,16 @@ static func derive_ore_kinds(world: World, factions: Array[FactionDef]) -> void:
 	world.ore_kind.resize(cells.size())
 	for index: int in cells.size():
 		var cell: int = cells[index]
-		var parity: int = (cell % world.map_cols / square + cell / world.map_cols / square) % 2
+		var parity: int = cell_kind(cell % world.map_cols, cell / world.map_cols, square)
 		world.ore_kind[index] = parity if world.ore_mixed != 0 else shared
+
+
+## The kind of the cell (`col`, `row`) in a mixed match: a `World.HarvestKind` (FOSSIL 0 where
+## `(col / square + row / square)` is even, else LITHIUM). The one rule, shared with the generator's
+## fairness check (`MapCheck.kinds_balanced`).
+@warning_ignore("integer_division")
+static func cell_kind(col: int, row: int, square: int) -> int:
+	return (col / square + row / square) % 2
 
 
 ## The buildings of a spawn whose unit is a BuildingDef (ADR 0017 section 1): `count` of them
@@ -484,6 +507,7 @@ static func copy_rules(world: World, rules: RulesDef) -> void:
 	world.ore_square_cells = rules.ore_square_cells
 	world.exit_wait_ticks = rules.exit_wait_ticks
 	world.exit_max_ticks = rules.exit_max_ticks
+	world.splash_percent = rules.splash_percent
 
 
 ## Sets `World.income_percent` of `player`, the percent of `credits_per_ore` that player's unloads

@@ -296,6 +296,13 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_neutral_power"]
+bg_color = Color(0.42, 0.47, 0.52, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_low_power"]
 bg_color = Color(1, 0.27058824, 0.37647059, 1)
 corner_radius_top_left = 6
@@ -1252,6 +1259,10 @@ StrikeConfirm/colors/icon_pressed_color = Color(0.18823529, 0.64313725, 0.423529
 PowerBar/base_type = &"ProgressBar"
 PowerBar/styles/background = SubResource("StyleBoxFlat_track")
 PowerBar/styles/fill = SubResource("StyleBoxFlat_power")
+; The held-back look (a tutorial lesson before it teaches power): a neutral fill, neither green nor red.
+PowerBarNeutral/base_type = &"ProgressBar"
+PowerBarNeutral/styles/background = SubResource("StyleBoxFlat_track")
+PowerBarNeutral/styles/fill = SubResource("StyleBoxFlat_neutral_power")
 PowerBarLow/base_type = &"ProgressBar"
 PowerBarLow/styles/background = SubResource("StyleBoxFlat_track")
 PowerBarLow/styles/fill = SubResource("StyleBoxFlat_low_power")

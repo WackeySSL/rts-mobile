@@ -116,6 +116,20 @@ func test_a_stalled_beat_is_one_past_its_budget() -> void:
 	assert_bool(_director.stalled()).is_false()
 	_play(1)
 	assert_bool(_director.stalled()).is_true()
+	# The player's own order that the beat waits on ends the stall: the game is finishing it.
+	var wait: TutorialBeatDef = Lesson.beat(
+		"place", TutorialConditions.Kind.BUILDING_DONE, {"type_id": &"barracks", "budget_s": 2}
+	)
+	_director.start(Lesson.lesson("basics", [wait]))
+	_director.advance()
+	CommandQueue.submit(Command.stop(1, PackedInt32Array([1])))  # Not the beat's order.
+	_play(2 * Sim.TICK_RATE)
+	assert_bool(_director.stalled()).is_true()
+	CommandQueue.submit(Command.place(2, 0, 0, 0))  # Another player's order does not count.
+	assert_bool(_director.stalled()).is_true()
+	CommandQueue.submit(Command.place(1, 0, 0, 0))
+	assert_bool(_director.stalled()).is_false()
+	CommandQueue.clear()
 
 
 func test_a_pause_beat_holds_the_match_until_it_is_done() -> void:

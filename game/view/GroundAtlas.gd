@@ -17,9 +17,28 @@ const KINDS: Array[StringName] = [&"oil", &"gas"]
 const STAGES: Array[StringName] = [&"full", &"half", &"dry"]
 const WELLHEAD: StringName = &"wellhead"
 const WELLHEAD_SHADOW: StringName = &"wellhead_shadow"
+## The oil field's pumpjack (P830): `PUMPJACK_FRAMES` frames of one nod, `pumpjack_fNN`, and one
+## shadow, on the wellhead's pad and ground point (STYLE.md "Fields").
+const PUMPJACK_FRAMES: int = 12
+const PUMPJACK_SHADOW: StringName = &"pumpjack_shadow"
+const PUMPJACK_ANCHOR: Vector2 = Vector2(26.5, 43.5)  ## (53, 87) at 2x.
 ## The ground point in each prop's picture, px (STYLE.md "Fields": (56, 88) and (56, 31) at 2x).
 const ANCHORS: Dictionary[StringName, Vector2] = {
-	WELLHEAD: Vector2(28.0, 44.0), WELLHEAD_SHADOW: Vector2(28.0, 15.5)
+	WELLHEAD: Vector2(28.0, 44.0),
+	WELLHEAD_SHADOW: Vector2(28.0, 15.5),
+	PUMPJACK_SHADOW: Vector2(29.5, 17.0),
+	&"pumpjack_f00": PUMPJACK_ANCHOR,
+	&"pumpjack_f01": PUMPJACK_ANCHOR,
+	&"pumpjack_f02": PUMPJACK_ANCHOR,
+	&"pumpjack_f03": PUMPJACK_ANCHOR,
+	&"pumpjack_f04": PUMPJACK_ANCHOR,
+	&"pumpjack_f05": PUMPJACK_ANCHOR,
+	&"pumpjack_f06": PUMPJACK_ANCHOR,
+	&"pumpjack_f07": PUMPJACK_ANCHOR,
+	&"pumpjack_f08": PUMPJACK_ANCHOR,
+	&"pumpjack_f09": PUMPJACK_ANCHOR,
+	&"pumpjack_f10": PUMPJACK_ANCHOR,
+	&"pumpjack_f11": PUMPJACK_ANCHOR,
 }
 
 const KIT_PAGE_WIDTH_PX: int = 4096  ## The kit page is at most this wide and 512 rows high.
@@ -221,3 +240,8 @@ static func _fill_tile_set(
 		into[key] = at
 		source.create_tile(at)
 	set_def.add_source(source, 0)
+
+
+## The key of the pumpjack's frame `frame` (0 to PUMPJACK_FRAMES - 1).
+static func pumpjack_frame(frame: int) -> StringName:
+	return StringName("pumpjack_f%02d" % frame)

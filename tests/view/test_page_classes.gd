@@ -23,15 +23,21 @@ const MIRROR_LUMEN: String = "res://data/scenarios/skirmish_kestrel_flats_renew_
 const LOOKS_ROOT: String = "res://assets/art/terrain/looks"
 ## The frames of each class at bake scale 1.0, measured on this tree.
 const FLAT_CROSS: int = 2768
-const FLAT_MIRROR_DERRICK: int = 2702
+## P644d's PNG 3x3s (test_iso_atlas_budget's TODAY_MIRROR_DERRICK).
+const FLAT_MIRROR_DERRICK: int = 2722
 const FLAT_MIRROR_LUMEN: int = 2621
-const BAND_STANDARD: int = 368  ## The standard kit's lit-only band (P742).
-const MISSION_CROSS: int = 2887  ## Every sheet, the captives with them, and the select sheet.
+## The standard kit's lit-only band: P742's 368, then 402 with P688c's 34 ramp pieces.
+const BAND_STANDARD: int = 402
+## Every sheet, the captives with them, and the select sheet: 2887 + 31 for P858's Hubcar.
+const MISSION_CROSS: int = 2918
 ## The kit growth room of each relief class (`_room`), measured on this tree.
 const ROOM_RELIEF_CROSS: int = 776
-const ROOM_RELIEF_MIRROR_DERRICK: int = 842
+const ROOM_RELIEF_MIRROR_DERRICK: int = 822
 const ROOM_RELIEF_MIRROR_LUMEN: int = 923
-const ROOM_MISSION_CROSS: int = 657
+const ROOM_MISSION_CROSS: int = 626
+## Art drawn ahead of its data row: the sheet exists, the type joins a roster later. Empty again
+## when that row lands.
+const AWAITING_ROSTER: Dictionary[StringName, String] = {&"renew_hq_vehicle": "P859"}
 const P744_TRIGGER_ROWS: int = 64  ## Plan row P744: a class within 64 rows of the budget.
 
 
@@ -97,6 +103,15 @@ func test_only_a_mission_only_sheet_stands_outside_every_faction_roster() -> voi
 		for unit: UnitDef in (load(WorldSort.FACTION_FILE % faction) as FactionDef).roster:
 			rostered[unit.type_id] = true
 	for sheet: IsoSheetDef in IsoAtlas.load_sheets():
+		if AWAITING_ROSTER.has(sheet.art_id):
+			(
+				assert_bool(rostered.has(sheet.art_id))
+				. override_failure_message(
+					"%s is rostered now: drop it from AWAITING_ROSTER" % sheet.art_id
+				)
+				. is_false()
+			)
+			continue
 		(
 			assert_bool(rostered.has(sheet.art_id))
 			. override_failure_message("%s: mission_only %s" % [sheet.art_id, sheet.mission_only])
