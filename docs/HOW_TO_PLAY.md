@@ -122,7 +122,7 @@ and never changed; when a row is deleted, add its id to `RETIRED` in
 ## Economy
 | Id | Action | Result | Teach |
 |---|---|---|---|
-| economy-oil-field | Look at an oil field | A field is a patch of dark, oil-stained ground with a wellhead standing in it. A full field is one black pool; as oil is taken the pool shrinks to a small one with bare earth round it (half) and then to a cracked stain (dry), and the field fills up again slowly, a step at a time | yes |
+| economy-oil-field | Look at an oil field | A field is a patch of dark, oil-stained ground with a pumpjack in it that nods slowly while the field holds oil and stands still when it is empty. A full field is one black pool; as oil is taken the pool shrinks to a small one with bare earth round it (half) and then to a cracked stain (dry), and the field fills up again slowly, a step at a time | yes |
 | economy-credits | Select one of your tankers | A small bar under the selected tanker shows how full it is; it goes when you deselect it, and an enemy tanker never shows one. Empty it is a bare dark track; while it loads it fills with credits gold, a step at a time; full it is the whole track with a white edge, and the tanker drives to the refinery and unloads at the side of it that faces the middle of the map (the same for every refinery, yours and the enemy's). After it unloads the bar is empty again | yes |
 | economy-unload | Watch a tanker reach its refinery | It pulls in beside the refinery's loading bay and turns side-on along the wall while it unloads, yours and the enemy's alike; when it is empty it rolls away to the field again and the bay is free. With Reduced effects on (Settings) it unloads where it stopped, facing the way it came | |
 

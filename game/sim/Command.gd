@@ -33,6 +33,7 @@ enum Type {
 	REPAIR = 7,
 	SURRENDER = 20,
 	LAY_MINE = 8,
+	DEPLOY = 21,
 }
 
 ## The most unit ids and payload ints a command may hold; Sim.step drops a command over either.

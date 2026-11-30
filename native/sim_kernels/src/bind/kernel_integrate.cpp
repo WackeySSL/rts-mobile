@@ -114,6 +114,7 @@ void SimKernels::integrate(Object *world) const {
 	const Borrowed<int32_t> ref_count = access.write_i32(cache, ID_FLOW_ref_count);
 	const Borrowed<int32_t> requested = access.write_i32(cache, ID_FLOW_requested);
 	const Borrowed<int32_t> state = access.write_i32(cache, ID_FLOW_status);
+	const Borrowed<int32_t> again = access.write_i32(cache, ID_FLOW_again);
 
 	integrate::Rows rows;
 	rows.unit_id = unit_id.view;
@@ -158,6 +159,7 @@ void SimKernels::integrate(Object *world) const {
 	keys.ref_count = ref_count.view;
 	keys.requested = requested.view;
 	keys.status = state.view;
+	keys.again = again.view;
 	keys.cols = access.int_in(cache, ID_FLOW_cols);
 	keys.rows = access.int_in(cache, ID_FLOW_rows);
 	keys.classes = access.int_in(cache, ID_FLOW_classes);
