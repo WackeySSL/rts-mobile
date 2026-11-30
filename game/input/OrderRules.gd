@@ -100,23 +100,17 @@ static func _of_kinds(snap: MatchSnapshot, index: int, kinds: int) -> bool:
 
 
 ## Whether the world point `world` (px) is on an oil or gas field, or within `reach` px of one: the
-## diamond of any ore cell of `kinds` grown by `reach` along both of its half diagonals. A fingertip
-## needs the room a unit's hit radius gives (48 dp across). Dry cells count: they are still the
-## field; whether the sim would take the order is `ore_within`'s question, asked beside this one.
+## diamond of any ore cell grown by `reach` along both of its half diagonals. A fingertip needs the
+## room a unit's hit radius gives (48 dp across). Dry cells count: they are still the field; whether
+## the sim would take the order is `ore_within`'s question, asked beside this one.
 @warning_ignore("integer_division")
-static func near_field(
-	snap: MatchSnapshot, world: Vector2, reach: float, kinds: int = ANY_KIND
-) -> bool:
+static func near_field(snap: MatchSnapshot, world: Vector2, reach: float) -> bool:
 	var cols: int = snap.map_cols
 	if cols <= 0:
 		return false
 	var across: float = IsoProjection.HALF_W + reach
 	var down: float = IsoProjection.HALF_H + reach
-	var cells: PackedInt32Array = snap.ore_cell
-	for index: int in cells.size():
-		if not _of_kinds(snap, index, kinds):
-			continue
-		var cell: int = cells[index]
+	for cell: int in snap.ore_cell:
 		var centre: Vector2 = IsoProjection.cell_centre_px(cell % cols, cell / cols)
 		if absf(world.x - centre.x) / across + absf(world.y - centre.y) / down <= 1.0:
 			return true

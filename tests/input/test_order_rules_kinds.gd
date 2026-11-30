@@ -1,10 +1,11 @@
 extends GdUnitTestSuite
 ## P813 (ADR 0061 section 5): the input asks by the selected tankers' harvest kinds. In a mixed
-## match (`ore_mixed` 1) `OrderRules.near_field` and `ore_within` count only ore cells of those
-## kinds, which is the sim's own pick (`Harvest._scan` with each tanker taking its kind, ADR 0061
-## section 4); in a match of one kind, and on a snapshot built by hand without `ore_kind`, every
-## cell counts as before. The hand-built cases use a 2 x 2 chequer at tiles (2, 1) to (3, 2) of a
-## map 8 wide: cells 10 and 19 LITHIUM, 11 and 18 FOSSIL. The cross-match cases ask the sim.
+## match (`ore_mixed` 1) `OrderRules.ore_within` counts only ore cells of those kinds, which is the
+## sim's own pick (`Harvest._scan` with each tanker taking its kind, ADR 0061 section 4); the field
+## itself (`near_field`) stays every kind's. In a match of one kind, and on a snapshot built by hand
+## without `ore_kind`, every cell counts as before. The hand-built cases use a 2 x 2 chequer at
+## tiles (2, 1) to (3, 2) of a map 8 wide: cells 10 and 19 LITHIUM, 11 and 18 FOSSIL. The
+## cross-match cases ask the sim.
 
 const RULES_PATH: String = "res://data/rules.tres"
 const MAP_PATH: String = "res://data/maps/kestrel_flats.tres"
@@ -65,27 +66,13 @@ func test_ore_within_counts_only_cells_of_the_tankers_kinds_in_a_mixed_match() -
 	assert_bool(OrderRules.ore_within(_snap, on_10, 0, LITHIUM)).is_true()
 
 
-func test_near_field_counts_only_the_diamonds_of_the_tankers_kinds_in_a_mixed_match() -> void:
-	var on_10: Vector2 = IsoProjection.cell_centre_px(2, 1)
-	var on_11: Vector2 = IsoProjection.cell_centre_px(3, 1)
-	assert_bool(OrderRules.near_field(_snap, on_10, 0.0, LITHIUM)).is_true()
-	assert_bool(OrderRules.near_field(_snap, on_10, 0.0, FOSSIL)).is_false()
-	assert_bool(OrderRules.near_field(_snap, on_11, 0.0, FOSSIL)).is_true()
-	assert_bool(OrderRules.near_field(_snap, on_10, 0.0)).is_true()
-	# Grown by a fingertip, a FOSSIL diamond reaches the middle of cell 10.
-	assert_bool(OrderRules.near_field(_snap, on_10, IsoProjection.HALF_W, FOSSIL)).is_true()
-
-
 func test_a_match_of_one_kind_or_a_snapshot_without_kinds_counts_every_cell() -> void:
 	var on_10: Vector2i = Vector2i(2500, 1500)
-	var px_10: Vector2 = IsoProjection.cell_centre_px(2, 1)
 	_snap.ore_mixed = 0  # A mirror match: the sim ignores `ore_kind`, and so does the input.
 	assert_bool(OrderRules.ore_within(_snap, on_10, 0, FOSSIL)).is_true()
-	assert_bool(OrderRules.near_field(_snap, px_10, 0.0, FOSSIL)).is_true()
 	_snap.ore_mixed = 1
 	_snap.ore_kind = PackedByteArray()  # Mixed but built by hand without kinds: not indexed.
 	assert_bool(OrderRules.ore_within(_snap, on_10, 0, FOSSIL)).is_true()
-	assert_bool(OrderRules.near_field(_snap, px_10, 0.0, FOSSIL)).is_true()
 	_snap.ore_kind = PackedByteArray([1, 0])  # Shorter than the cells: the rest are not indexed.
 	# Cell 19 is LITHIUM in the chequer, but unindexed it is of every kind, so FOSSIL finds it.
 	assert_bool(OrderRules.ore_within(_snap, Vector2i(3500, 2500), 0, FOSSIL)).is_true()

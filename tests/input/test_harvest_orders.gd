@@ -327,3 +327,32 @@ func test_in_a_mixed_match_a_tap_harvests_only_a_field_of_the_tankers_kind() -> 
 	_rig.tap_world(FIELD_CELL)  # Tile (16, 16): FOSSIL, dry.
 	assert_array(_rig.sent).has_size(1)
 	assert_int((_rig.sent[0] as Command).type).is_equal(Command.Type.MOVE)
+
+
+## P813 (ADR 0061 section 5): the kinds narrow only `ore_within`; the field is every kind's. Zoomed
+## in, the fingertip's reach is a few world px, so the middle of a LITHIUM cell is outside every
+## FOSSIL cell's grown diamond, yet FOSSIL ore lies a tile away, within `harvest_pick_milli`: the
+## FOSSIL tankers harvest, as the sim would take them to that ore.
+func test_zoomed_in_a_tap_on_another_kinds_cell_beside_own_ore_harvests() -> void:
+	await _show(ScreenSizes.LANDSCAPE[0])
+	var snap: MatchSnapshot = _rig.runner.snapshot
+	var tanker_type: int = snap.type_index[snap.index_of(Rig.TANKER_A)]
+	snap.ore_mixed = 1
+	snap.ore_kind = PackedByteArray()
+	var tapped: int = 16 * snap.map_cols + 16  # Tile (16, 16), under FIELD_CELL.
+	for cell: int in snap.ore_cell:
+		var lithium: bool = cell == tapped
+		snap.ore_kind.append(World.HarvestKind.LITHIUM if lithium else World.HarvestKind.FOSSIL)
+	snap.type_harvest_kind[tanker_type] = World.HarvestKind.FOSSIL
+	_rig.camera.zoom = Vector2.ONE * 4.0
+	var settings: InputSettings = _rig.controller.settings
+	var reach: float = UiScale.dp(settings.hit_radius_dp) / _rig.camera.zoom.x
+	# The side neighbour's diamond, grown by `reach`, misses the middle of the tapped cell.
+	var across: float = IsoProjection.HALF_W + reach
+	var down: float = IsoProjection.HALF_H + reach
+	assert_float(IsoProjection.HALF_W / across + IsoProjection.HALF_H / down).is_greater(1.0)
+	_select_tankers()
+	_rig.tap_world(FIELD_CELL)
+	_rig.camera.zoom = Vector2.ONE
+	assert_array(_rig.sent).has_size(1)
+	assert_int((_rig.sent[0] as Command).type).is_equal(Command.Type.HARVEST)
