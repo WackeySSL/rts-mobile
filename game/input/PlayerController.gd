@@ -26,12 +26,14 @@ extends Node
 ## With own units selected a tap on the ground moves them, and tankers alone (P87) HARVEST when the
 ## tap is on or near an oil or gas field (`OrderRules.near_field`, a fingertip of reach) and the
 ## sim would take the order (`OrderRules.ore_within`: ore left within the rules'
-## `harvest_pick_milli` of the point); a dry field or a tap too far from the ore is a move. With one
-## own barracks or vehicle factory selected a tap on the ground sets that tab's rally point (RALLY),
-## shows the flag at once (`rally_ordered`, which `RallyLayer` listens to) and buzzes lightly, and
-## the building stays selected; with any other building selected, a Headquarters included, it lets
-## go of the selection. "All army" and a box leave tankers out unless the box holds nothing else
-## (`OrderRules`).
+## `harvest_pick_milli` of the point); a dry field or a tap too far from the ore is a move. In a
+## mixed match `ore_within` asks for cells of the selected tankers' own kinds (ADR 0061 section 5);
+## the field itself is every kind's, so a tap on another kind's cell beside own ore harvests.
+## With one own barracks or vehicle factory selected a tap on the ground sets that tab's rally
+## point (RALLY), shows the flag at once (`rally_ordered`, which `RallyLayer` listens to) and buzzes
+## lightly, and the building stays selected; with any other building selected, a Headquarters
+## included, it lets go of the selection. "All army" and a box leave tankers out unless the box
+## holds nothing else (`OrderRules`).
 ## While the Board, Unload or Mine aim is open (P265, P294, `carry_aim`) a tap on a unit picks the
 ## carrier to board (anything else is refused with no Command) or a tap on the ground sets the
 ## unload or mine point (an own unit or building is refused); nothing is selected, ordered or boxed.
@@ -273,10 +275,11 @@ func _ground_tap(pos: Vector2, attack_move: bool = false) -> void:
 	var ground: Vector2i = ground_at(world)
 	var snap: MatchSnapshot = runner.snapshot
 	var reach: float = UiScale.dp(settings.hit_radius_dp) / camera.zoom.x
+	var kinds: int = OrderRules.tanker_kinds(snap, selection.selected)  # ADR 0061 section 5.
 	if (
 		OrderRules.only_tankers(snap, selection.selected)
 		and OrderRules.near_field(snap, world, reach)
-		and OrderRules.ore_within(snap, ground, _harvest_pick_milli())
+		and OrderRules.ore_within(snap, ground, _harvest_pick_milli(), kinds)
 	):
 		_harvest(ground.x, ground.y)
 	elif attack_move:
