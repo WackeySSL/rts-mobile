@@ -39,6 +39,35 @@ static func open(
 	return main
 
 
+## Gives player `player` a complete Signal Mast and a power plant, each on the first tile round its
+## Headquarters that `PlayerView.placement` accepts, and (with `publish`) plays a tick so the
+## snapshot shows it: then its radar works (ADR 0062: a real skirmish starts without a radar
+## building, and the full map opens only while it works; P842). For suites that open the full map
+## on a real skirmish.
+static func give_radar(main: Node, player: int = 1, publish: bool = true) -> void:
+	var runner: MatchRunner = main.get_node("MatchRunner") as MatchRunner
+	var world: World = runner.world
+	var hq: Vector2i = Vector2i(-1, -1)
+	for row: int in world.unit_id.size():
+		if world.owner[row] == player and world.type_produces[world.type_index[row]] >= 0:
+			hq = world.footprint_origin(row)
+			break
+	for id: StringName in [&"power_plant", &"fossil_radar"]:
+		var type: int = world.type_ids.find(id)
+		var view: PlayerView = PlayerView.of(world, player)
+		var placed: bool = false
+		for ring: int in range(2, 12):
+			for dy: int in range(-ring, ring + 1):
+				for dx: int in range(-ring, ring + 1):
+					var at: Vector2i = hq + Vector2i(dx, dy)
+					if not placed and view.placement(type, at.x, at.y) == Placement.Reason.OK:
+						world.add_building(player, type, at.x, at.y)
+						placed = true
+		assert(placed, "no tile for %s" % id)
+	if publish:
+		runner.run_ticks(1)
+
+
 ## `main`'s own units, as ids: every row of player `player` that is not a building.
 static func units_of(main: Node, player: int) -> PackedInt32Array:
 	var snap: MatchSnapshot = (main.get_node("MatchRunner") as MatchRunner).snapshot

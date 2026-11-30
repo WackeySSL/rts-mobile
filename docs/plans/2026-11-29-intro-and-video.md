@@ -367,7 +367,9 @@ rendered at 1080x1920, not cropped from 16:9.
    - The run prints the sim's state hash at the last tick. A headless gdUnit4 test plays the same
      script without rendering and compares the hash with a golden, so the same script always gives
      the same match.
-   - A change to the rules breaks the golden on purpose, and the script is checked again.
+   - A change to the rules breaks the golden on purpose. Like the smoke triples, the sim PR re-pins
+     it headless (the test's failure message names the command); the capture lane watches the
+     script's stills again before each recording, not on every re-pin (lead, 2026-11-30).
    - The pixels are not compared, because Mesa versions differ; the match is.
 5. **Editing** (`scripts/make-video.sh`, row V2). It uses ffmpeg only:
    - it joins the cards and the clips;

@@ -59,10 +59,10 @@ static func shot(
 
 ## [IMPACT, projectile id, x, y, target id or 0, weapon, 0, 0].
 static func impact(
-	at: Vector2i, weapon: int, projectile_id: int = 1, target_id: int = 0
+	at: Vector2i, weapon: int, projectile_id: int = 1, target_id: int = 0, splash: int = 0
 ) -> PackedInt32Array:
 	return PackedInt32Array(
-		[World.Event.IMPACT, projectile_id, at.x, at.y, target_id, weapon, 0, 0]
+		[World.Event.IMPACT, projectile_id, at.x, at.y, target_id, weapon, 0, splash]
 	)
 
 

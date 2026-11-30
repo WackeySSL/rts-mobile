@@ -263,8 +263,10 @@ func _begin(snap: MatchSnapshot) -> void:
 			used_svg = used_svg or not _on_kit[-1]
 	_mixed = used_kit and used_svg
 	_fill(snap)
-	var rules: RulesDef = runner.scenario.rules if runner.scenario != null else null
-	_fields.begin(snap, _art, (rules if rules != null else RulesDef.new()).ore_cell_max)
+	# The snapshot's cap is the World's effective one (ADR 0061 section 5): a mixed match's cells
+	# hold more than the rules' `ore_cell_max`.
+	var kinds: PackedStringArray = map.field_kinds if map != null else PackedStringArray()
+	_fields.begin(snap, _art, snap.ore_cell_max, kinds)
 
 
 ## Writes the cells whose tile differs from the one their terrain calls for: all of them at the

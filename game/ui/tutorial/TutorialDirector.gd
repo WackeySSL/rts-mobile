@@ -64,6 +64,8 @@ var _index: int = 0
 var _serial: int = -1
 var _gap_from: int = 0
 var _shown_at: int = 0
+## The player has given the order the shown beat waits on (`TutorialConditions.is_action_for`).
+var _acted: bool = false
 var _gate_open: bool = true
 var _holding: bool = false
 var _start: TutorialContext = null
@@ -146,8 +148,9 @@ func next() -> bool:
 
 
 ## Whether the beat on show has run past its budget in match time, so the card may offer more help.
+## Not while the player has done the beat's action and the game is finishing it.
 func stalled() -> bool:
-	if _phase != Phase.SHOWING or current.budget_s <= 0:
+	if _phase != Phase.SHOWING or current.budget_s <= 0 or _acted:
 		return false
 	return _tick() - _shown_at >= current.budget_s * Sim.TICK_RATE
 
@@ -250,6 +253,7 @@ func _show() -> void:
 	_phase = Phase.SHOWING
 	current = current_beat()
 	_shown_at = _tick()
+	_acted = false
 	var ctx: TutorialContext = _fill()
 	_start = ctx.baseline()
 	_final = TutorialChain.final_step(current)
@@ -304,6 +308,13 @@ func _stop_quietly() -> void:
 func _on_submitted(command: Command) -> void:
 	if command.type == Command.Type.SURRENDER:
 		skip()
+		return
+	if (
+		_phase == Phase.SHOWING
+		and command.player_id == _fill().local_player
+		and TutorialConditions.is_action_for(current.kind, command.type)
+	):
+		_acted = true
 
 
 ## Pauses again after the pause menu's Resume took the match's pause away from a held beat.

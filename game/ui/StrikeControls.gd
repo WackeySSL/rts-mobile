@@ -80,7 +80,7 @@ func _show() -> void:
 		return
 	if aim.type_index != _card_type:
 		_card_type = aim.type_index
-		_card = CommandBar.card_art(snap.type_ids[_card_type])
+		_card = CardArt.of(snap.type_ids[_card_type])
 	var seconds: int = ceili(float(aim.wait) / Sim.TICK_RATE)
 	var hint: bool = aim.active and not aim.has_point
 	_strike.show_state(_card, aim.building_id != 0, aim.share, seconds, hint)

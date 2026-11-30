@@ -16,7 +16,7 @@ const SIGNALS: Dictionary = {
 ## Phase 5's methods, exactly the contract: name -> [arg [name, type] pairs, return type].
 ## A void return is TYPE_NIL. Never edit this for an internal method; use WIDGET_METHODS.
 const METHODS: Dictionary = {
-	"ensure_consent": [[], TYPE_BOOL],
+	"ensure_consent": [[["only_if_due", TYPE_BOOL]], TYPE_BOOL],
 	"is_privacy_options_required": [[], TYPE_BOOL],
 	"show_privacy_options": [[], TYPE_NIL],
 	"has_remove_ads": [[], TYPE_BOOL],

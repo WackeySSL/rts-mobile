@@ -27,6 +27,8 @@ const MORE: Array[Array] = [
 	["fossil_strike", 6, 12],
 	["light_tank", 14, 14],
 	["rifle_squad", 15, 15],
+	["fossil_radar", 2, 4],  # P842: the full map opens only while a radar works.
+	["power_plant", 2, 7],
 ]
 const ROSTER: Array[String] = ["power_plant", "barracks"]
 ## The HUD controls whose rects the layout check reads, by node name.

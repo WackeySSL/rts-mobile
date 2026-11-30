@@ -1,9 +1,10 @@
 class_name GroundAtlas
 extends RefCounted
 ## The ground's one texture (ADR 0023 sections 2 and 5, plan P116): the imported ground tiles
-## `ground/<terrain_id>_a|b.svg`, the six field stages `fields/<kind>_<stage>.svg` and the wellhead
-## with its shadow, packed by `RuntimeAtlas` into one page. The 64 x 32 tiles come first, each a
-## whole diamond, and fill the first shelf: a regular grid of 68 x 36 cells (tile and gutter) that a
+## `ground/<terrain_id>_a|b.svg`, the nine field stages `fields/<kind>_<stage>.svg` and the props,
+## the wellhead, the pumpjack's frames and the brine intake, each with its shadow (ADR 0061 section
+## 7), packed by `RuntimeAtlas` into one page. The 64 x 32 tiles come first, each a whole diamond,
+## and fill the first shelf: a regular grid of 68 x 36 cells (tile and gutter) that a
 ## `TileSetAtlasSource` reads with a margin of GUTTER_PX and a separation of twice that, drawing
 ## from the page itself (`use_texture_padding` off: the gutter does that job).
 
@@ -13,19 +14,27 @@ const LOOK_PATH: String = "%s/%s/%s_%s.svg"  ## Root, look, terrain id and varia
 const FIELD_PATH: String = "res://assets/art/svg/fields/%s.svg"
 const TILE_PX: Vector2i = Vector2i(64, 32)  ## One cell's diamond; the art is 128 x 64 at 2x.
 const KIT_TILE_PX: Vector2i = Vector2i(128, 64)  ## A kit piece: a diamond at 2x, drawn at 0.5.
-const KINDS: Array[StringName] = [&"oil", &"gas"]
+## The looks of a field cell: oil and gas for FOSSIL cells (`MapDef.field_kinds`), brine for
+## LITHIUM cells (ADR 0061 section 7).
+const KINDS: Array[StringName] = [&"oil", &"gas", &"brine"]
+const BRINE: StringName = &"brine"
 const STAGES: Array[StringName] = [&"full", &"half", &"dry"]
 const WELLHEAD: StringName = &"wellhead"
 const WELLHEAD_SHADOW: StringName = &"wellhead_shadow"
+const INTAKE: StringName = &"brine_intake"
+const INTAKE_SHADOW: StringName = &"brine_intake_shadow"
 ## The oil field's pumpjack (P830): `PUMPJACK_FRAMES` frames of one nod, `pumpjack_fNN`, and one
 ## shadow, on the wellhead's pad and ground point (STYLE.md "Fields").
 const PUMPJACK_FRAMES: int = 12
 const PUMPJACK_SHADOW: StringName = &"pumpjack_shadow"
 const PUMPJACK_ANCHOR: Vector2 = Vector2(26.5, 43.5)  ## (53, 87) at 2x.
-## The ground point in each prop's picture, px (STYLE.md "Fields": (56, 88) and (56, 31) at 2x).
+## The ground point in each prop's picture, px (STYLE.md "Fields": (56, 88) and (56, 31) at 2x; the
+## intake is drawn on the wellhead's canvases).
 const ANCHORS: Dictionary[StringName, Vector2] = {
 	WELLHEAD: Vector2(28.0, 44.0),
 	WELLHEAD_SHADOW: Vector2(28.0, 15.5),
+	INTAKE: Vector2(28.0, 44.0),
+	INTAKE_SHADOW: Vector2(28.0, 15.5),
 	PUMPJACK_SHADOW: Vector2(29.5, 17.0),
 	&"pumpjack_f00": PUMPJACK_ANCHOR,
 	&"pumpjack_f01": PUMPJACK_ANCHOR,
