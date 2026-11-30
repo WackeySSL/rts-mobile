@@ -1,0 +1,26 @@
+<!-- No radar glyph: grey and edge grey only, no white, tinted at run time (the radar scope's face while no Signal Mast of the player stands, or while it is short of power). -->
+<!-- Shape: a slim tapered mast in grey outline strokes, two legs leaning in to a round ball at the top, two level rungs, a short level arm near the top and a wide flat foot bar; no dish, no sweep and no waves. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- edge grey under -->
+    <g stroke="#4D4D4D" stroke-width="15">
+      <line x1="40" y1="110" x2="64" y2="32"/>
+      <line x1="88" y1="110" x2="64" y2="32"/>
+      <line x1="47" y1="86" x2="81" y2="86"/>
+      <line x1="55" y1="60" x2="73" y2="60"/>
+      <line x1="44" y1="44" x2="84" y2="44"/>
+      <line x1="26" y1="113" x2="102" y2="113"/>
+    </g>
+    <!-- grey over: the mast is drawn in the shade, never white, so it reads as switched off -->
+    <g stroke="#BFBFBF" stroke-width="9">
+      <line x1="40" y1="110" x2="64" y2="32"/>
+      <line x1="88" y1="110" x2="64" y2="32"/>
+      <line x1="47" y1="86" x2="81" y2="86"/>
+      <line x1="55" y1="60" x2="73" y2="60"/>
+      <line x1="44" y1="44" x2="84" y2="44"/>
+      <line x1="26" y1="113" x2="102" y2="113"/>
+    </g>
+  </g>
+  <!-- the ball at the top -->
+  <circle cx="64" cy="22" r="11" fill="#BFBFBF" stroke="#4D4D4D" stroke-width="4"/>
+</svg>

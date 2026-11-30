@@ -72,7 +72,8 @@ var mark_path: String = IsoAtlas.MARK_SHEET
 var extra_sheets: Array[IsoSheetDef] = []
 ## Raised walls (ADR 0053 A5, `WallLayer`): look -> the look's wall pieces (piece key -> image), set
 ## by `WallLayer` only while its `walls_enabled` is on. Unset, no band is baked and the atlas is
-## what it was. `wall_shade` is the fog's explored alpha, which the dim copies are made with.
+## what it was. `wall_shade` is the fog's explored alpha, which the dim colour of a piece is
+## made with (P742).
 var wall_loader: Callable = Callable()
 var wall_shade: int = 140
 ## The silhouette look (`WallCover.LOOK_A`, `LOOK_B`): the shader's `look`, for the look gate.
@@ -165,7 +166,7 @@ func sync() -> void:
 ## The atlas of `scenario`: every sheet of a type it registers, for each player in its faction's
 ## art and the player's triad. Nothing is baked again when that is what the atlas already holds.
 func bake(scenario: ScenarioDef) -> IsoAtlas:
-	var ids: Dictionary[StringName, bool] = _art_ids(scenario)
+	var ids: Dictionary[StringName, bool] = art_ids(scenario)
 	var sheets: Array[IsoSheetDef] = []
 	var replaced: Dictionary[StringName, bool] = {}  # An extra sheet stands for the shipped one.
 	for sheet: IsoSheetDef in extra_sheets:
@@ -176,8 +177,8 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 	for sheet: IsoSheetDef in extra_sheets:
 		if ids.has(sheet.art_id):
 			sheets.append(sheet)
-	var arts: Array[IsoPlayerArt] = _player_arts(scenario, sheets)
-	# After the art-id filter and after `_player_arts`, whose faction lookup reads the type sheets.
+	var arts: Array[IsoPlayerArt] = player_arts(scenario, sheets)
+	# After the art-id filter and after `player_arts`, whose faction lookup reads the type sheets.
 	var neutral: IsoSheetDef = IsoAtlas.load_neutral_sheet(neutral_path)
 	var mark: IsoSheetDef = IsoAtlas.load_neutral_sheet(mark_path)
 	var key: String = (
@@ -185,7 +186,7 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 	)
 	var walls: Dictionary[StringName, Image] = _wall_pieces(scenario)
 	if not walls.is_empty():
-		key += "|walls %s %d %d" % [_look_of(scenario), walls.size(), wall_shade]
+		key += "|walls %s %d" % [_look_of(scenario), walls.size()]
 	if key != _key:
 		_key = key
 		_arts = arts
@@ -403,7 +404,7 @@ static func _neutral_key(neutral: IsoSheetDef) -> String:
 
 
 ## Every art id the scenario registers: its spawns, its roster and the rosters of its factions.
-static func _art_ids(scenario: ScenarioDef) -> Dictionary[StringName, bool]:
+static func art_ids(scenario: ScenarioDef) -> Dictionary[StringName, bool]:
 	var ids: Dictionary[StringName, bool] = {}
 	if scenario == null:
 		return ids
@@ -421,7 +422,7 @@ static func _art_ids(scenario: ScenarioDef) -> Dictionary[StringName, bool]:
 
 ## The art of players 1..N, N the larger of the scenario's player count, its factions and the
 ## highest spawn owner.
-static func _player_arts(scenario: ScenarioDef, sheets: Array[IsoSheetDef]) -> Array[IsoPlayerArt]:
+static func player_arts(scenario: ScenarioDef, sheets: Array[IsoSheetDef]) -> Array[IsoPlayerArt]:
 	var arts: Array[IsoPlayerArt] = []
 	if scenario == null:
 		return arts

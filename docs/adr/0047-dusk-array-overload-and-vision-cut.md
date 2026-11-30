@@ -169,6 +169,18 @@ What exists that this builds on:
   `STATE_FORMAT` 8 and a re-pin of every state golden, the frozen arena's included, for state that
   follows from columns we already hash.
 
+Note (2026-11-30, P840, ADR 0062 §1 and §2; the text above stays as accepted): the rule sentence
+"A player with no radar building has a working radar scope ... Low power never darkens it" (lines
+149-150) is replaced by Michael's decision A of 2026-11-30. Player p's radar works at stamp s only
+when p owns a complete radar building, at least one of them has `offline_until <= s`, and p is not
+on low power (`Power.is_low`). Otherwise it is off for one reason, in this order: no radar
+building, low power, blackout. So selling or losing the blacked-out radar no longer brings the
+scope back (lines 151-155). `radar_dark_until` keeps its meaning. A World with no `type_radar` type
+(the frozen arena, hand-built rigs) keeps the radar on, so no `defs_hash` moves. `Radar.state` and
+`Radar.required` join `Radar.gd`; the snapshot captures `radar_state` per player beside
+`radar_dark_until`, and `radar_dark` goes (rows P841, P842). It stays derived, unhashed and out of
+`PlayerView`; the rest of §3 stands.
+
 ### 4. Fairness (GDD pillar 4) and what each side sees
 - **The sight is shared state.** The vision cut changes `fog.visible`, which the human's fog layer,
   minimap and picking, TARGETING and the AI's `PlayerView` all read. An AI victim loses exactly the

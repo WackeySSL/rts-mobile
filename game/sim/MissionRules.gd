@@ -1,0 +1,260 @@
+class_name MissionRules
+extends RefCounted
+## The data rules of a mission (ADR 0056 sections 3 to 5, 10 and 12, P701b): pure checks of a
+## scenario's MissionRulesDef, no World. WorldLoad loads a mission only when `problems` is empty
+## (P701c), so MissionLoad's copy may trust every index. The rules that need a path search (an
+## area a ground unit can reach) or the text table are the mission data test's (P713).
+
+## The objective kinds that name a group, and those that name an area.
+const GROUP_KINDS: Array[int] = [
+	MissionObjectiveDef.Kind.DESTROY_GROUP,
+	MissionObjectiveDef.Kind.KEEP_GROUP,
+	MissionObjectiveDef.Kind.PLANT,
+	MissionObjectiveDef.Kind.UNSEEN,
+	MissionObjectiveDef.Kind.CLAIM
+]
+const AREA_KINDS: Array[int] = [
+	MissionObjectiveDef.Kind.HOLD_AREA,
+	MissionObjectiveDef.Kind.REACH_AREA,
+	MissionObjectiveDef.Kind.AREA_LOST
+]
+## Kinds that can only fail or be a bonus, and the two that only fail (ADR 0056 section 4).
+const NOT_PRIMARY_KINDS: Array[int] = [
+	MissionObjectiveDef.Kind.KEEP_GROUP, MissionObjectiveDef.Kind.UNSEEN
+]
+const FAIL_KINDS: Array[int] = [
+	MissionObjectiveDef.Kind.TIME_LIMIT, MissionObjectiveDef.Kind.AREA_LOST
+]
+const FLAG_BITS: int = MissionGroupDef.Flag.AI_KEEP | MissionGroupDef.Flag.LOCKED
+
+
+## One line per broken rule, empty when the mission (or a scenario with none) is fine.
+static func problems(scenario: ScenarioDef) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	if scenario == null or scenario.mission == null:
+		return out
+	var mission: MissionRulesDef = scenario.mission
+	var players: int = maxi(scenario.player_count, 0)
+	for spawn: SpawnDef in scenario.spawns:
+		if spawn != null:
+			players = maxi(players, spawn.owner)
+	if scenario.local_player < 1 or scenario.local_player > players:
+		out.append("local_player %d is not a player" % scenario.local_player)
+	if mission.check_period_ticks < 1 or mission.check_period_ticks > mission.CHECK_PERIOD_MAX:
+		out.append("check_period_ticks %d is outside 1..15" % mission.check_period_ticks)
+	var areas: Array[StringName] = _ids(mission.areas, mission.AREAS_MAX, "area", out)
+	var groups: Array[StringName] = _ids(mission.groups, mission.GROUPS_MAX, "group", out)
+	var objectives: Array[StringName] = _ids(mission.objectives, 0, "objective", out)
+	var triggers: Array[StringName] = _ids(mission.triggers, 0, "trigger", out)
+	var types: Array[StringName] = _types(scenario)
+	var size: Vector2i = (
+		scenario.map.size_tiles() if scenario.map != null else scenario.map_size_tiles
+	)
+	for area: MissionAreaDef in mission.areas:
+		var end: Vector2i = area.origin_tile + area.size_tiles
+		var inside: bool = area.origin_tile.x >= 0 and area.origin_tile.y >= 0
+		if not inside or end.x > size.x or end.y > size.y:
+			out.append("area %s is not inside the map" % area.id)
+		elif area.size_tiles.x < 1 or area.size_tiles.y < 1:
+			out.append("area %s is empty" % area.id)
+	for group: MissionGroupDef in mission.groups:
+		if group.owner < 0 or group.owner > players or (group.flags & ~FLAG_BITS) != 0:
+			out.append("group %s has a bad owner or flags" % group.id)
+	var members: int = 0
+	for spawn: SpawnDef in scenario.spawns:
+		if spawn != null and spawn.group != &"":
+			members += spawn.count
+			var at: int = groups.find(spawn.group)
+			if at < 0 or mission.groups[at].owner != spawn.owner:
+				out.append("a spawn names group %s of another owner or none" % spawn.group)
+	for trigger: MissionTriggerDef in mission.triggers:
+		_check_trigger(trigger, [areas, groups, objectives, triggers, types], out)  # alloc-ok
+		for action: MissionActionDef in trigger.actions:
+			_check_action(scenario, players, action, [areas, groups, objectives, types], out)  # alloc-ok
+			if action != null and action.kind == MissionActionDef.Kind.SPAWN:
+				for block: SpawnDef in action.spawns:
+					members += block.count if block != null else 0
+	if members > mission.MEMBERS_MAX:
+		out.append("%d group members, more than 64" % members)
+	for objective: MissionObjectiveDef in mission.objectives:
+		_check_objective(objective, [areas, groups, types], out)  # alloc-ok
+	if mission.forbidden_players.size() != mission.forbidden_types.size():
+		out.append("forbidden_players and forbidden_types differ in size")
+	else:
+		for entry: int in mission.forbidden_players.size():
+			var player: int = mission.forbidden_players[entry]
+			if player < 1 or player > players or not types.has(mission.forbidden_types[entry]):
+				out.append("forbidden entry %d names no player or type" % entry)
+	if not _has_base(scenario) and not _keeps_force(scenario, groups):
+		out.append("a mission with no base needs a KEEP_GROUP FAIL on the local player's group")
+	return out
+
+
+## The ids of `defs` (null entries reported), each set and unique; at most `cap` when above 0.
+static func _ids(defs: Array, cap: int, label: String, out: PackedStringArray) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	if cap > 0 and defs.size() > cap:
+		out.append("%d %ss, more than %d" % [defs.size(), label, cap])
+	for def: Resource in defs:
+		var id: StringName = def.get(&"id") if def != null else &""
+		if id == &"" or ids.has(id):
+			out.append("%s %d has no id or a repeated one" % [label, ids.size()])  # alloc-ok
+		ids.append(id)
+	return ids
+
+
+## `ids`: areas, groups and types.
+static func _check_objective(
+	objective: MissionObjectiveDef, ids: Array, out: PackedStringArray
+) -> void:
+	if objective == null:
+		return
+	var label: String = "objective %s" % objective.id
+	var kind: int = objective.kind
+	if GROUP_KINDS.has(kind) and not ids[1].has(objective.group):
+		out.append(label + " names no group")
+	if AREA_KINDS.has(kind) and not ids[0].has(objective.area):
+		out.append(label + " names no area")
+	if not _known(ids[0], objective.area) or not _known(ids[1], objective.group):
+		out.append(label + " names an unknown area or group")
+	if not _known(ids[2], objective.unit_type):
+		out.append(label + " names an unknown type")
+	if kind == MissionObjectiveDef.Kind.VISIT:
+		var count: int = objective.areas.size()
+		if count < 1 or count > MissionRulesDef.VISIT_AREAS_MAX:
+			out.append(label + " visits no area or more than 8")
+		for area: StringName in objective.areas:
+			if not ids[0].has(area):
+				out.append(label + " visits an unknown area")
+	if NOT_PRIMARY_KINDS.has(kind) and objective.role == MissionObjectiveDef.Role.PRIMARY:
+		out.append(label + " is a FAIL or BONUS kind")
+	if FAIL_KINDS.has(kind) and objective.role != MissionObjectiveDef.Role.FAIL:
+		out.append(label + " is a FAIL kind")
+	if objective.count < 0 or objective.ticks < 0 or objective.amount < 0 or objective.reach < 0:
+		out.append(label + " has a negative number")
+
+
+## `ids`: areas, groups, objectives, triggers and types.
+static func _check_trigger(trigger: MissionTriggerDef, ids: Array, out: PackedStringArray) -> void:
+	if trigger == null:
+		return
+	var label: String = "trigger %s" % trigger.id
+	var known: bool = _known(ids[0], trigger.area) and _known(ids[1], trigger.group)
+	known = known and _known(ids[2], trigger.objective) and _known(ids[4], trigger.unit_type)
+	if not known or not _known(ids[3], trigger.after) or trigger.after == trigger.id:
+		out.append(label + " names an unknown area, group, objective, type or trigger")
+	if trigger.flag < 0 or trigger.flag >= MissionRulesDef.FLAGS_MAX:
+		out.append(label + " names a flag outside 0..15")
+	if trigger.delay_ticks < 0 or trigger.repeat < 0 or trigger.max_fires < 1:
+		out.append(label + " has a negative delay or repeat, or no fire")
+
+
+## `ids`: areas, groups, objectives and types.
+static func _check_action(
+	scenario: ScenarioDef,
+	players: int,
+	action: MissionActionDef,
+	ids: Array,
+	out: PackedStringArray
+) -> void:
+	if action == null:
+		out.append("an action is null")
+		return
+	var label: String = "action %d" % action.kind
+	var mission: MissionRulesDef = scenario.mission
+	var group: int = ids[1].find(action.group)
+	if not _known(ids[0], action.area) or not _known(ids[1], action.group):
+		out.append(label + " names an unknown area or group")
+	if not _known(ids[2], action.objective) or not _known(ids[3], action.unit_type):
+		out.append(label + " names an unknown objective or type")
+	match action.kind:
+		MissionActionDef.Kind.SPAWN:
+			var moves: bool = action.order == World.Order.MOVE
+			if (
+				group < 0
+				or action.spawns.is_empty()
+				or not (moves or action.order == World.Order.ATTACK_MOVE)
+			):
+				out.append(label + " spawns no block, into no group or with no arrival order")
+			for block: SpawnDef in action.spawns:
+				if block == null or block.unit == null or block.unit is BuildingDef:
+					out.append(label + " spawns no unit or a building")
+				elif block.jitter != 0 or block.count < 1:
+					out.append(label + " spawns with a jitter or no unit")
+		MissionActionDef.Kind.ORDER:
+			if group < 0 or mission.groups[group].owner == scenario.local_player:
+				out.append(label + " orders no group or the local player's")
+			elif action.order < World.Order.IDLE or action.order > World.Order.MOVE:
+				out.append(label + " gives an order other than STOP, MOVE or ATTACK_MOVE")
+		MissionActionDef.Kind.MESSAGE:
+			if action.index < 0 or action.index >= mission.messages.size():
+				out.append(label + " names no message")
+		MissionActionDef.Kind.SET_FLAG:
+			if action.index < 0 or action.index >= MissionRulesDef.FLAGS_MAX:
+				out.append(label + " names a flag outside 0..15")
+		MissionActionDef.Kind.OBJECTIVE:
+			if not ids[2].has(action.objective):
+				out.append(label + " names no objective")
+		MissionActionDef.Kind.REVEAL, MissionActionDef.Kind.CREDITS, MissionActionDef.Kind.ALLOW:
+			var bad_area: bool = (
+				action.kind == MissionActionDef.Kind.REVEAL and not ids[0].has(action.area)
+			)
+			var bad_type: bool = (
+				action.kind == MissionActionDef.Kind.ALLOW and not ids[3].has(action.unit_type)
+			)
+			if action.player < 1 or action.player > players or bad_area or bad_type:
+				out.append(label + " names no player, area or type")
+
+
+## The type ids a World of the scenario registers: its spawns, roster, factions' rosters and the
+## mission's SPAWN blocks.
+static func _types(scenario: ScenarioDef) -> Array[StringName]:
+	var units: Array[UnitDef] = []
+	for spawn: SpawnDef in scenario.spawns:
+		if spawn != null:
+			units.append(spawn.unit)
+	units.append_array(scenario.roster)
+	for faction: FactionDef in scenario.factions:
+		if faction != null:
+			units.append_array(faction.roster)
+	for trigger: MissionTriggerDef in scenario.mission.triggers:
+		if trigger != null:
+			for action: MissionActionDef in trigger.actions:
+				if action != null:
+					for block: SpawnDef in action.spawns:
+						units.append(block.unit if block != null else null)
+	var ids: Array[StringName] = []
+	for unit: UnitDef in units:
+		if unit != null and not ids.has(unit.type_id):
+			ids.append(unit.type_id)
+	return ids
+
+
+## True when the local player starts with a building that produces a tab (ADR 0056 section 4).
+static func _has_base(scenario: ScenarioDef) -> bool:
+	for spawn: SpawnDef in scenario.spawns:
+		var building: BuildingDef = spawn.unit as BuildingDef if spawn != null else null
+		var own: bool = building != null and spawn.owner == scenario.local_player
+		if own and building.produces >= 0 and spawn.count > 0:
+			return true
+	return false
+
+
+## True when a KEEP_GROUP FAIL objective watches a group of the local player.
+static func _keeps_force(scenario: ScenarioDef, groups: Array[StringName]) -> bool:
+	for objective: MissionObjectiveDef in scenario.mission.objectives:
+		if (
+			objective == null
+			or objective.kind != MissionObjectiveDef.Kind.KEEP_GROUP
+			or objective.role != MissionObjectiveDef.Role.FAIL
+		):
+			continue
+		var at: int = groups.find(objective.group)
+		if at >= 0 and scenario.mission.groups[at].owner == scenario.local_player:
+			return true
+	return false
+
+
+## An empty reference names nothing and is fine; any other must be in `ids`.
+static func _known(ids: Array[StringName], id: StringName) -> bool:
+	return id == &"" or ids.has(id)

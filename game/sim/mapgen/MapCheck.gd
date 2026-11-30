@@ -11,6 +11,8 @@ const _DY8: Array[int] = [-1, 0, 1, 0, -1, 1, 1, -1]
 const _STEP: int = 10
 const _DIAGONAL: int = 14
 const _KINDS: Array[String] = ["", "oil", "gas"]
+## The move classes the pocket fill walks for.
+const _CLASSES: Array[int] = [World.MoveClass.FOOT, World.MoveClass.TRACKED]
 
 ## Every problem found, empty when the map may be used.
 @warning_ignore("integer_division")
@@ -32,28 +34,19 @@ static func run(
 	if r.starts[1] != MapSym.partner(r.starts[0], size, size, preset.symmetry):
 		out.append("the starts are not partners")
 	var top: PackedByteArray = MapRelief.derive(r.levels, size, size)
-	var reached: PackedInt32Array = PackedInt32Array()
-	for move: int in [World.MoveClass.FOOT, World.MoveClass.TRACKED]:
-		var open: PackedByteArray = walk(r, top, terrain, move)
-		reached = distance(open, size, r.starts[0])
-		if reached[r.starts[1]] < 0:
-			out.append("the starts cannot reach each other (class %d)" % move)  # alloc-ok
-			return out
-		for cell: int in size * size:
-			if open[cell] == 1 and reached[cell] < 0:
-				_fill(r, preset, cell, out)
+	if not _fill_pockets(r, preset, top, terrain, budget, out, false):
+		return out
 	var tracked: PackedByteArray = walk(r, top, terrain, World.MoveClass.TRACKED)
 	var foot: PackedByteArray = walk(r, top, terrain, World.MoveClass.FOOT)
-	MapOutline.repair_pockets(r, preset, budget, foot, tracked)
+	if not r.repaired:
+		MapOutline.repair_pockets(r, preset, budget, foot, tracked)
+		r.repaired = true
+	# Growth shuts cells, and a shut diagonal can leave a walkable cell no start reaches (B13): fill
+	# again, which also proves the starts still reach each other.
+	if not _fill_pockets(r, preset, top, terrain, budget, out, true):
+		return out
 	tracked = walk(r, top, terrain, World.MoveClass.TRACKED)
-	# Growth shut cells: the starts must still reach each other, and the ore distances are measured
-	# again.
-	for move: int in [World.MoveClass.FOOT, World.MoveClass.TRACKED]:
-		var after: PackedByteArray = walk(r, top, terrain, move)
-		if distance(after, size, r.starts[0])[r.starts[1]] < 0:
-			out.append("the starts cannot reach each other after growth (class %d)" % move)  # alloc-ok
-			return out
-	reached = distance(tracked, size, r.starts[0])
+	var reached: PackedInt32Array = distance(tracked, size, r.starts[0])
 	out.append_array(_ore_problems(r, preset, reached, distance(tracked, size, r.starts[1])))
 	out.append_array(_build_problems(r, preset, terrain, rules))
 	if out.is_empty():
@@ -61,17 +54,58 @@ static func run(
 	return out
 
 
+## Fills every pocket (a walkable cell start 0 does not reach) for foot and tracked, round after
+## round until a round fills nothing (B13): rock filled for one class can close a diagonal step of
+## the other and leave a new pocket. Each round fills a cell or ends it. The first round of the
+## first call is inside `run`'s up-front charge; every other round is charged before it
+## (`charge_first`). False, with the reason in `out`, when the starts cannot reach each other or the
+## budget runs out.
+static func _fill_pockets(
+	r: MapGen.Result,
+	preset: MapGenPresetDef,
+	top: PackedByteArray,
+	terrain: TerrainSetDef,
+	budget: MapBudget,
+	out: PackedStringArray,
+	charge_first: bool
+) -> bool:
+	var size: int = r.cols
+	var filled: bool = true
+	var charged: bool = charge_first
+	while filled:
+		filled = false
+		if charged and not budget.charge(size * size * 4):
+			out.append("the cell budget ran out")
+			return false
+		charged = true
+		for move: int in _CLASSES:
+			var open: PackedByteArray = walk(r, top, terrain, move)
+			var reached: PackedInt32Array = distance(open, size, r.starts[0])
+			if reached[r.starts[1]] < 0:
+				out.append("the starts cannot reach each other (class %d)" % move)  # alloc-ok
+				return false
+			for cell: int in size * size:
+				if open[cell] == 1 and reached[cell] < 0:
+					filled = _fill(r, preset, cell, out) or filled
+	return true
+
+
 ## A pocket cell becomes rock (with its mirror) when it is low ground; the map fails when it holds
 ## ore or a start. A raised pocket (the inside of a plateau its cliffs cut off) holds nothing the
-## generator places, so it stays.
+## generator places, so it stays. True when it wrote rock.
 static func _fill(
 	r: MapGen.Result, preset: MapGenPresetDef, cell: int, out: PackedStringArray
-) -> void:
+) -> bool:
 	if r.ground[cell] == MapFeatures.ORE or r.starts.has(cell):
-		out.append("cell %d is an unreachable pocket that holds ore or a start" % cell)  # alloc-ok
-	elif r.levels[cell] == MapRelief.LOW:
-		r.ground[cell] = MapFeatures.ROCK
-		r.ground[MapSym.partner(cell, r.cols, r.cols, preset.symmetry)] = MapFeatures.ROCK
+		var text: String = "cell %d is an unreachable pocket that holds ore or a start" % cell  # alloc-ok
+		if not out.has(text):  # Once, though each fill round finds it again.
+			out.append(text)
+		return false
+	if r.levels[cell] != MapRelief.LOW:
+		return false
+	r.ground[cell] = MapFeatures.ROCK
+	r.ground[MapSym.partner(cell, r.cols, r.cols, preset.symmetry)] = MapFeatures.ROCK
+	return true
 
 
 ## Ore: every field reachable, the nearest-tile ground distances of the seats equal as lists, and

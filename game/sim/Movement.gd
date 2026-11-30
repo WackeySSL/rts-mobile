@@ -143,7 +143,8 @@ static func run(world: World) -> void:
 	intent_x.fill(0)
 	intent_y.fill(0)
 	for row: int in count:
-		if exit_left[row] > 0:
+		if exit_left[row] > 0 and speeds[types[row]] > 0:
+			# (A producer's `exit_left` is its gate timer, counted by Production: speed 0 skips this.)
 			# A unit driving out of its producer's doorway (ADR 0060 section 3): its intent is its
 			# `exit_dir` unit vector times its speed, whatever its order, mode or nav state (no line
 			# check, no field, no stall, no CHASE aim; the order is kept for the release). The step
