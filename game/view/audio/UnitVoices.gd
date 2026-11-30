@@ -45,7 +45,13 @@ const SETTINGS_PATH: String = "res://data/audio_voice_settings.tres"
 
 ## The commander's lines (`CommanderVoice`): none of ours over one, and one that starts stops
 ## ours. Untyped (`is_speaking()` and `line_started`), so tests may give a stand-in; null: none.
-var commander: Node
+var commander: Node:
+	set(value):
+		if is_inside_tree() and commander != null:
+			_link(false)
+		commander = value
+		if is_inside_tree():
+			_link(true)
 
 ## Only this player's units speak. The match setup sets it from the scenario (`main_view`).
 var local_player: int = -1
