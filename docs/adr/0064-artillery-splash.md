@@ -247,8 +247,9 @@ impact cadence, not per row) and runs one inlined loop over the rows.
 - The `owner` field also gives ECO1a2 (damage per type) the shooter's player, once ECO1s2 has merged.
 
 ### 8. The view (question 6)
-- On an `IMPACT` whose radius field is above 0, `EffectsLayer` adds a `BURST` as wide as that radius
-  at the landing point (`IsoProjection.ellipse_px(radius)`, ground height, as `_add_mine_blast`),
+- On an `IMPACT` whose radius field is above 0, `EffectsLayer` adds a `BURST` as wide as the circle
+  of that radius at the landing point (a side of twice `IsoProjection.ellipse_px(radius).x`, which is
+  the half-width; ground height, as `_add_mine_blast`, whose burst stays at the half-width today),
   next to the puff it draws today, where the local player sees the point. One ring slot, no object,
   no new draw call.
 - **No new art and no new sound:** the burst flipbook of ADR 0059 and the impact cue of today. No
