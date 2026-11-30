@@ -77,6 +77,7 @@ const RULES: Dictionary[String, int] = {
 	"ramp_width_max": 8,
 	"ramp_length_max": 2,
 	"ramp_corner_depth_min": 2,
+	"ore_square_cells": 2,  # P811 (ADR 0061 section 2).
 	"exit_wait_ticks": 4,
 	"exit_max_ticks": 30,
 }
@@ -138,7 +139,7 @@ func test_a_hand_built_world_has_the_rule_defaults_and_the_default_stream() -> v
 	for info: Dictionary in defaults.get_property_list():
 		if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
 			fields.append(String(info["name"]))
-	assert_int(fields.size()).is_equal(57)
+	assert_int(fields.size()).is_equal(58)  # P792: two exit rules; P811: ore_square_cells.
 	for field: String in fields:
 		assert_that(world.get(field)).override_failure_message(field).is_equal(defaults.get(field))
 	for field: String in RULES:
@@ -235,6 +236,7 @@ func test_prepare_pads_every_type_table_to_the_type_count_and_keeps_entries() ->
 		&"type_mine_aware": [0, 0, 0],
 		&"type_detect_milli": [0, 0, 0],
 		&"type_radar": [0, 0, 0],
+		&"type_harvest_kind": [0, 0, 0],
 		&"type_door_depth": [0, 0, 0],
 		&"type_deploys_to": [-1, -1, -1],  # P852.
 		&"type_deploy_ticks": [0, 0, 0],
@@ -376,6 +378,7 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	unhashed.append_array(["_map_digest", "_map_digest_version"])  # The map digest cache (P31b).
 	unhashed.append("_lists_version")  # The version the derived row lists were rebuilt at (P71).
 	unhashed.append("map_symmetry")  # P681: static map data for PlayerView, never hashed.
+	unhashed.append("ore_mixed")  # P811: derived at load with ore_kind (ADR 0061 section 2).
 	unhashed.append_array(["mission_period", "mission_player"])  # P701: in defs_hash.
 	unhashed.append_array(RULES.keys())
 	assert_array(World.UNHASHED_SCALARS).contains_exactly_in_any_order(unhashed)
@@ -408,10 +411,11 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 		else:
 			others.append(column)
 	# P285's 152, P246's three mod_*, P276's repair_rows, P286's stance, nine mine arrays, mine_at.
-	# packed: P574 type_radar, P681 height, P791 2, P792 type_door_depth, P701 39, P852 4.
-	assert_int(packed.size()).is_equal(216)
-	# ints: P286, P512, P573, P681, P681b; P792 the two exit rules; P701 the two mission ints.
-	assert_int(ints.size()).is_equal(83)
+	# packed: P574 type_radar, P681 height, P791 2, P792 type_door_depth, P701 39; P811 2; P852 4.
+	assert_int(packed.size()).is_equal(218)
+	# ints: P286, P512, P573, P681, P681b; P792 the two exit rules; P701 the two mission ints;
+	# P811 ore_square_cells.
+	assert_int(ints.size()).is_equal(85)
 	# Every Packed*Array is an int32 table but the byte map tables and the names. Members that are
 	# neither an int nor a Packed*Array sit in no list: the id tables, the stream, the four helper
 	# objects and the bool `prepared`. The one non-state member, the kernels, is skipped by name, so
@@ -419,7 +423,7 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	assert_array(World.NON_STATE_MEMBERS).is_equal([&"kernels"])
 	assert_array(skipped).is_equal(["kernels"])
 	var byte_tables: Array[String] = ["type_names", "terrain", "move_cost", "terrain_cost"]
-	byte_tables.append_array(["terrain_buildable", "height", "mission_allowed"])
+	byte_tables.append_array(["terrain_buildable", "height", "ore_kind", "mission_allowed"])
 	assert_array(not_int32).contains_exactly_in_any_order(byte_tables)
 	var unlisted: Array[String] = ["type_ids", "weapon_ids", "terrain_ids", "rng", "prepared"]
 	unlisted.append("upgrade_ids")
