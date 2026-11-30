@@ -33,10 +33,10 @@ const ROOM_RELIEF_CROSS: int = 776
 const ROOM_RELIEF_MIRROR_DERRICK: int = 842
 const ROOM_RELIEF_MIRROR_LUMEN: int = 923
 const ROOM_MISSION_CROSS: int = 603  ## 657 before P857's Spudder.
+## Art drawn ahead of its data row: the sheet exists, the type joins a roster later. Empty again
+## when that row lands.
+const AWAITING_ROSTER: Dictionary[StringName, String] = {&"fossil_hq_vehicle": "P859"}
 const P744_TRIGGER_ROWS: int = 64  ## Plan row P744: a class within 64 rows of the budget.
-## Sheets whose art lands before the row that puts the unit in a faction roster: art id -> that row.
-## The row removes its entry; until then the sheet is on the mission page only.
-const ROSTER_PENDING: Dictionary[StringName, String] = {&"fossil_hq_vehicle": "P859"}
 
 
 func test_the_flat_skirmish_pages_are_pinned_and_inside_the_budget() -> void:
@@ -100,16 +100,15 @@ func test_only_a_mission_only_sheet_stands_outside_every_faction_roster() -> voi
 	for faction: StringName in [&"fossil", &"renew"]:
 		for unit: UnitDef in (load(WorldSort.FACTION_FILE % faction) as FactionDef).roster:
 			rostered[unit.type_id] = true
-	for id: StringName in ROSTER_PENDING:
-		(
-			assert_bool(rostered.has(id))
-			. override_failure_message(
-				"%s is rostered: %s removes it from ROSTER_PENDING" % [id, ROSTER_PENDING[id]]
-			)
-			. is_false()
-		)
 	for sheet: IsoSheetDef in IsoAtlas.load_sheets():
-		if ROSTER_PENDING.has(sheet.art_id):
+		if AWAITING_ROSTER.has(sheet.art_id):
+			(
+				assert_bool(rostered.has(sheet.art_id))
+				. override_failure_message(
+					"%s is rostered now: drop it from AWAITING_ROSTER" % sheet.art_id
+				)
+				. is_false()
+			)
 			continue
 		(
 			assert_bool(rostered.has(sheet.art_id))
