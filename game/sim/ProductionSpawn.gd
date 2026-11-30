@@ -5,6 +5,12 @@ extends RefCounted
 ## section 3). Static helpers over the World passed in, at event cadence (one call per finished
 ## unit, and per tick while a finished unit waits).
 
+## What `_gate` answers: the unit waits, is born in the doorway now, or the exit tile is closed and
+## the ring walk of today places it.
+const GATE_WAIT: int = 0
+const GATE_BIRTH: int = 1
+const GATE_CLOSED: int = 2
+
 
 ## Spawns one finished unit of `type` for `player` at the exit of `producer` (a building row) and
 ## returns true, or returns false and changes nothing but `stats` when it has to wait: `max_rows`
@@ -18,7 +24,103 @@ static func spawn(world: World, player: int, type: int, producer: int) -> bool:
 		return _spawn_over_pad(world, player, type, producer)
 	var kind: int = world.type_index[producer]
 	var exit: Vector2i = Vector2i(world.type_exit_x[kind], world.type_exit_y[kind])
-	return _spawn_from(world, player, type, producer, Buildings.turned_at(world, producer, exit))
+	var turned: Vector2i = Buildings.turned_at(world, producer, exit)
+	if world.type_door_depth[kind] > 0 and world.type_speed[type] > 0:
+		var step: int = _gate(world, player, type, producer, turned)
+		if step == GATE_WAIT:
+			return false
+		if step == GATE_BIRTH:
+			return _birth(world, player, type, producer, turned)
+	return _spawn_from(world, player, type, producer, turned)
+
+
+## The gate of a producer with a door (ADR 0060 section 3), one call per PRODUCTION step while a
+## done head waits. A closed exit tile (off the map or no cost for the unit's class: a footprint
+## over it) has no gate: the producer's timer is cleared and the ring walk takes over. A timer above
+## 0 counts down and the unit is born when it reaches 0. At 0 the gate opens, when the holds pass:
+## `max_rows` and `unit_cap` as `_spawn_from` has them, and no row driving out stands in the
+## producer's footprint (the row scan runs only here, while a head waits). The timer is the hold of
+## a following head too: it is above 0 for a whole cycle.
+static func _gate(world: World, player: int, type: int, producer: int, turned: Vector2i) -> int:
+	var tile: Vector2i = world.footprint_origin(producer) + turned
+	if (
+		tile.x < 0
+		or tile.y < 0
+		or tile.x >= world.map_cols
+		or tile.y >= world.map_rows
+		or not world.is_passable(tile.y * world.map_cols + tile.x, world.type_move_class[type])
+	):
+		world.exit_left[producer] = 0
+		return GATE_CLOSED
+	var left: int = world.exit_left[producer]
+	if left > 0:
+		left -= 1
+		world.exit_left[producer] = left
+		return GATE_BIRTH if left == 0 else GATE_WAIT
+	if (
+		world.unit_id.size() >= world.max_rows
+		or mobile_rows(world, player) >= world.unit_cap
+		or _leaving_inside(world, producer)
+	):
+		return GATE_WAIT
+	world.exit_left[producer] = world.exit_wait_ticks
+	return GATE_BIRTH if world.exit_wait_ticks <= 0 else GATE_WAIT
+
+
+## Whether a row with `exit_left` above 0 stands inside building row `producer`'s footprint.
+static func _leaving_inside(world: World, producer: int) -> bool:
+	var kind: int = world.type_index[producer]
+	var origin: Vector2i = world.footprint_origin(producer)
+	var low_x: int = origin.x * World.MILLI_PER_TILE
+	var low_y: int = origin.y * World.MILLI_PER_TILE
+	var high_x: int = low_x + world.type_foot_w[kind] * World.MILLI_PER_TILE
+	var high_y: int = low_y + world.type_foot_h[kind] * World.MILLI_PER_TILE
+	var leaving: PackedInt32Array = world.exit_left
+	var xs: PackedInt32Array = world.pos_x
+	var ys: PackedInt32Array = world.pos_y
+	for row: int in leaving.size():
+		if leaving[row] > 0 and row != producer:
+			if xs[row] >= low_x and xs[row] < high_x and ys[row] >= low_y and ys[row] < high_y:
+				return true
+	return false
+
+
+## The birth at the end of the gate (ADR 0060 section 3): the unit appears `n` steps behind the
+## exit tile's centre along the facing, `n = ceil(door_depth_milli / speed)`, with `exit_left` `n`
+## and `exit_dir` the facing, and its first order as `_start` gives it. A refusal (the row or unit
+## cap) leaves the timer at 1: the birth is tried again next tick.
+@warning_ignore("integer_division")
+static func _birth(world: World, player: int, type: int, producer: int, turned: Vector2i) -> bool:
+	var tile: Vector2i = world.footprint_origin(producer) + turned
+	var speed: int = world.type_speed[type]
+	var steps: int = (world.type_door_depth[world.type_index[producer]] + speed - 1) / speed
+	var side: int = Buildings.facing_of(world, producer)
+	var back_x: int = 0
+	var back_y: int = 0
+	if side == Buildings.Facing.SOUTH:
+		back_y = -steps * speed
+	elif side == Buildings.Facing.NORTH:
+		back_y = steps * speed
+	elif side == Buildings.Facing.EAST:
+		back_x = -steps * speed
+	else:
+		back_x = steps * speed
+	var id: int = 0
+	if world.unit_id.size() < world.max_rows and mobile_rows(world, player) < world.unit_cap:
+		id = world.add_unit(
+			player,
+			type,
+			tile.x * World.MILLI_PER_TILE + World.TILE_CENTRE + back_x,
+			tile.y * World.MILLI_PER_TILE + World.TILE_CENTRE + back_y
+		)
+	if id == 0:
+		world.exit_left[producer] = 1
+		return false
+	var row: int = world.unit_id.size() - 1
+	world.exit_left[row] = steps
+	world.exit_dir[row] = side
+	_start(world, player, type, row)
+	return true
 
 
 ## Spawns the free unit of the placed building `building` (a row), the harvester of a refinery

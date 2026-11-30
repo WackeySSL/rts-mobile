@@ -86,7 +86,10 @@ static func lay(world: World) -> void:
 	var cols: int = world.map_cols
 	var side_x: int = cols * tile
 	var side_y: int = world.map_rows * tile
+	var leaving: PackedInt32Array = world.exit_left
 	for row: int in world.unit_id.size():
+		if leaving[row] > 0:
+			continue  # Driving out of its doorway: it lays, sweeps or senses after its release.
 		var mode: int = modes[row]
 		if mode == SWEEPING:
 			if orders[row] != World.Order.IDLE or stamp >= due[row]:

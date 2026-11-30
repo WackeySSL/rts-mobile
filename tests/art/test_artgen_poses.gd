@@ -12,6 +12,9 @@ extends GdUnitTestSuite
 const SQUADS: Array[StringName] = [&"rifle_squad", &"rocket_squad", &"renew_rifle", &"renew_rocket"]
 ## The two-figure medic squads (P280): the same poses, a frame apart for two figures.
 const MEDICS: Array[StringName] = [&"fossil_patchers", &"renew_menders"]
+## The two-figure mission captives (P728, ADR 0056 section 18): the medics' poses, no data/units
+## row (their types are mission-only, data/missions/units).
+const CAPTIVES: Array[StringName] = [&"ironward_crew", &"facet_engineers"]
 const FIGURES: Array[String] = ["a", "b", "c"]  ## The groups of a figure are `<figure>_<limb>`.
 const LIMBS: Array[String] = ["legl", "legr", "body", "head"]
 const WALK_FRAMES: int = 4
@@ -243,7 +246,7 @@ func test_no_turned_face_of_a_pose_sits_on_a_light_cut() -> void:
 							)
 							checked += 1
 	assert_int(checked).is_greater(4000)
-	assert_int(crossed).is_equal(64)
+	assert_int(crossed).is_equal(80)  # four per figure, 20 figures (P728 adds four)
 
 
 ## A pose frame is drawn in the order of the standing figure (`ArtRender.render` gets the standing
@@ -284,7 +287,7 @@ func test_a_pose_frame_is_drawn_in_the_order_of_the_standing_figure() -> void:
 									. is_true()
 								)
 					frames += 1
-	assert_int(frames).is_equal(6 * 8 * (WALK_FRAMES + IDLE_FRAMES))
+	assert_int(frames).is_equal(8 * 8 * (WALK_FRAMES + IDLE_FRAMES))
 
 
 ## A pose changes the shade of a face and never which edge is light: the thin light edge is for the
@@ -431,20 +434,22 @@ func test_every_squad_of_both_rosters_walks_1_5_to_3_5_cycles_a_second_at_its_sp
 	)
 
 
-## The four squads and the two medic squads.
+## The four squads, the two medic squads and the two captives.
 func _all() -> Array[StringName]:
 	var found: Array[StringName] = SQUADS.duplicate()
 	found.append_array(MEDICS)
+	found.append_array(CAPTIVES)
 	return found
 
 
 ## The figures of a squad: three for the four combat squads, two for a medic squad.
 func _figures(id: StringName) -> Array[String]:
-	return FIGURES.slice(0, 2) if id in MEDICS else FIGURES
+	return FIGURES.slice(0, 2) if id in MEDICS or id in CAPTIVES else FIGURES
 
 
 func _model(id: StringName) -> ArtModel:
-	var faction: String = "renew" if String(id).begins_with("renew_") else "fossil"
+	var renew: bool = String(id).begins_with("renew_") or id == &"facet_engineers"
+	var faction: String = "renew" if renew else "fossil"
 	return load("res://assets/art/models/%s/%s.tres" % [faction, id]) as ArtModel
 
 

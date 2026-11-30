@@ -312,7 +312,8 @@ func test_a_tracer_with_one_end_seen_is_clipped_to_the_seen_tiles_within_a_quart
 		var dark_edge: int = 19000
 		# A shooter on a dark tile three tiles on, a seen target: the line starts at the last seen
 		# point on the way from the target to the muzzle and ends at the target.
-		_now_ms += 1000
+		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+		_now_ms = 0
 		_tick_with(EffectsRig.shot(base + axis * 3000, base, 0))
 		assert_int(_effects.line_count()).is_equal(2)  # The outline pass and the colour pass.
 		for line: int in 2:  # Both passes share the clipped ends.
@@ -324,7 +325,8 @@ func test_a_tracer_with_one_end_seen_is_clipped_to_the_seen_tiles_within_a_quart
 			assert_int(_along(from, Vector2i(axis.y, axis.x))).is_equal(18500)  # On the line.
 		# The ends the other way round: a seen shooter, a dark target six tiles on.
 		var shooter: Vector2i = base - axis * 3000
-		_now_ms += 1000
+		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+		_now_ms = 0
 		_tick_with(EffectsRig.shot(shooter, base + axis * 3000, 0))
 		assert_int(_effects.line_count()).is_equal(2)
 		for line: int in 2:
@@ -335,7 +337,8 @@ func test_a_tracer_with_one_end_seen_is_clipped_to_the_seen_tiles_within_a_quart
 			assert_bool(_point_seen(to + axis * (STEP_MILLI + 2))).is_false()
 			assert_int(_along(to, axis)).is_between(dark_edge - STEP_MILLI - 2, dark_edge - 1)
 		# A target one tile past the last seen tile leaves a line no longer than one step.
-		_now_ms += 1000
+		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+		_now_ms = 0
 		_tick_with(EffectsRig.shot(base, base + axis * 1000, 0))
 		var short: float = _effects.line_from(0).distance_to(_effects.line_to(0))
 		assert_float(short).is_less_equal(IsoProjection.ground_to_px(STEP_MILLI, 0).length())
@@ -357,7 +360,8 @@ func test_a_tracer_with_both_ends_seen_is_whole_and_so_is_one_in_the_dark_when_r
 	assert_vector(_effects.line_to(1)).is_equal_approx(to, TOLERANCE)
 	# Revealed (the perf arena): every tracer is whole, in the dark too.
 	_effects.reveal_enemies = true
-	_now_ms += 1000
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
 	_tick_with(EffectsRig.shot(DARK, DARK + Vector2i(3000, 0), 0))
 	assert_int(_effects.line_count()).is_equal(2)
 	var dark_from: Vector2 = _lifted(DARK)
@@ -452,7 +456,8 @@ func _build(scenario: ScenarioDef) -> void:
 	_shells.set_process(false)
 	_effects = auto_free(EffectsLayer.new())
 	_effects.runner = _runner
-	_effects.clock = func() -> int: return _now_ms
+	# Match time (P752): effects are born at their tick's time; `_now_ms` counts from there.
+	_effects.clock = func() -> int: return int(LifeClock.tick_ms(_runner.snapshot.tick)) + _now_ms
 	add_child(_effects)
 	_effects.set_process(false)
 

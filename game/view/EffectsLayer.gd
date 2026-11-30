@@ -9,10 +9,15 @@ extends Node2D
 ##
 ## The effects live in a fixed ring of `capacity` slots in packed arrays (ADR 0011 section 3): the
 ## newest overwrites the oldest and an effect costs no object. An effect lives its lifetime on
-## `clock`, the frame clock in ms, and is drawn at the event's own positions, which a SHOT carries
-## for both units, so a tracer shows after either is gone. Shots and impacts are not filtered by
-## owner (an armed neutral, owner 0, shoots like anyone); only the fog filter below exempts an own
-## unit's death.
+## `clock`, match time in ms (`LifeClock`, P752): it is born at its tick's time
+## (`LifeClock.tick_ms`) and ages with the match, so a pause or the app in the background freezes it
+## and the same tick and alpha give the same plan on every device. A puff's and a burst's lifetimes
+## are `life.impact_life_ms` and `life.blast_life_ms`, the others LIFETIME_MS's. Each effect keeps a
+## look, `LifeClock.mix` of its event's id, tick and kind, for the variants of the flipbooks (P765);
+## today's art has one variant of each kind. It is drawn at the event's own positions, which a SHOT
+## carries for both units, so a tracer shows after either is gone. Shots and impacts are not
+## filtered by owner (an armed neutral, owner 0, shoots like anyone); only the fog filter below
+## exempts an own unit's death.
 ##
 ## The fog hides an effect as it is born (ADR 0010 section 2), by the tile of the point it is at
 ## (`snapshot.cell_of`) in that tick's fog: an effect on a tile the local player does not see is
@@ -58,9 +63,11 @@ const REGIONS: Array[Rect2] = [BURST, PUFF, FLASH]  ## Indexed by REGION_*.
 const REGION_BURST: int = 0
 const REGION_PUFF: int = 1
 const REGION_FLASH: int = 2
+const KINDS: int = 5  ## Kind's size: the stride of a look's salt.
 
-## STYLE.md times in ms on the frame clock: the lifetime of each Kind, then the times inside it.
-const LIFETIME_MS: PackedInt32Array = [100, 120, 350, 600, 700]
+## STYLE.md times in ms of match time: the lifetime of each Kind (a puff's and a burst's are read
+## from `life`, `lifetime_ms`), then the times inside it.
+const LIFETIME_MS: PackedInt32Array = [100, 120, 0, 0, 700]
 const FLASH_FULL_MS: int = 40  ## Alpha 1 up to here, then linear to 0 at the lifetime.
 const PUFF_FULL_MS: int = 150
 const PUFF_GROW_MS: int = 150  ## STYLE.md gives the growth no time: the span of full alpha.
@@ -88,11 +95,12 @@ const RUPTURE_LIFT: float = 0.25
 		capacity = maxi(value, 1)
 		_make_ring()
 @export var runner: MatchRunner
-## Only `reduced` is read, for the uber material (ADR 0059); null loads `life_settings.tres`.
-@export var life: LifeSettings
 ## The sorted world, whose sheets say how high a muzzle and the middle of a frame stand. Without
 ## one the heights are the defaults of `SpriteLift`.
 @export var world_sort: WorldSort
+## A puff's and a burst's lifetimes (`impact_life_ms`, `blast_life_ms`) and `reduced`, for the
+## uber material (ADR 0059); unset: the data file.
+@export var life: LifeSettings
 ## Adds the effects on tiles the fog hides too: the perf arena, and tests that are not about fog.
 @export var reveal_enemies: bool = false
 ## Where the crater of a landed rupture goes (P112b); null: the burst only.
@@ -158,8 +166,8 @@ const RUPTURE_LIFT: float = 0.25
 	&"sky_needle_gun": 40.0,
 }
 
-## The frame clock in ms that effects are born and expire by. Tests replace it.
-var clock: Callable = Time.get_ticks_msec
+## Match time in ms that effects age and expire by (`_match_ms`, set in `_init`). Tests replace it.
+var clock: Callable
 
 var _fx: FxUber = null  ## The uber material's item (ADR 0059; P773 draws the fireballs in it).
 var _serial: int = -1  ## match_serial the ring holds effects of.
@@ -171,6 +179,9 @@ var _live_until: int = 0  ## Clock ms after which no effect of the ring is alive
 var _landings: StrikeLandings = StrikeLandings.new()  ## Finds the ruptures that land (P112b).
 var _kind: PackedInt32Array = PackedInt32Array()
 var _born: PackedInt64Array = PackedInt64Array()
+var _look: PackedInt32Array = PackedInt32Array()  ## Per slot, `LifeClock.mix` of its event.
+var _look_id: int = 0  ## The id and the salt `_push` mixes into a new slot's look.
+var _look_salt: int = 0
 var _geo: PackedFloat32Array = PackedFloat32Array()
 ## The frame's plan. Line `i` has x, y, end x and end y at 4i; a tracer is two lines, the
 ## outline pass and then the colour pass. Quad `i` has its dst rect at 4i and its region.
@@ -180,6 +191,7 @@ var _line_color: PackedColorArray = PackedColorArray()
 var _quad_rect: PackedFloat32Array = PackedFloat32Array()
 var _quad_region: PackedInt32Array = PackedInt32Array()
 var _quad_alpha: PackedFloat32Array = PackedFloat32Array()
+var _quad_look: PackedInt32Array = PackedInt32Array()
 var _lines: int = 0
 var _quads: int = 0
 var _drawn_lines: int = 0
@@ -187,6 +199,7 @@ var _drawn_quads: int = 0
 
 
 func _init() -> void:
+	clock = _match_ms
 	_make_ring()
 
 
@@ -218,7 +231,7 @@ func active_count() -> int:
 		return 0
 	var alive: int = 0
 	for slot: int in _count:
-		if now - _born[slot] < LIFETIME_MS[_kind[slot]]:
+		if now - _born[slot] < lifetime_ms(_kind[slot]):
 			alive += 1
 	return alive
 
@@ -271,6 +284,29 @@ func quad_alpha(index: int) -> float:
 	return _quad_alpha[index]
 
 
+## The look of quad `index`'s effect: `LifeClock.mix` of its event's id, tick and kind.
+func quad_look(index: int) -> int:
+	return _quad_look[index]
+
+
+## The lifetime of Kind `kind` in ms of match time: a puff's and a burst's from `life` (the data
+## file when unset), the others LIFETIME_MS's.
+func lifetime_ms(kind: int) -> int:
+	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
+	if kind == Kind.PUFF:
+		return settings.impact_life_ms
+	if kind == Kind.BURST:
+		return settings.blast_life_ms
+	return LIFETIME_MS[kind]
+
+
+## Match time now, in whole ms: the runner's published tick and alpha; 0 before a snapshot.
+func _match_ms() -> int:
+	if runner == null or runner.snapshot == null:
+		return 0
+	return int(LifeClock.ms(runner.snapshot, runner.alpha()))
+
+
 ## 1 until `full_ms`, then linear to 0 at `end_ms`.
 static func hold_then_fade(age_ms: int, full_ms: int, end_ms: int) -> float:
 	if age_ms <= full_ms:
@@ -282,6 +318,7 @@ func _make_ring() -> void:
 	_size = capacity
 	_kind.resize(_size)
 	_born.resize(_size)
+	_look.resize(_size)
 	_geo.resize(_size * GEO_STRIDE)
 	_line_points.resize(_size * 8)  # Two lines of four numbers for each slot.
 	_line_width.resize(_size * 2)
@@ -289,6 +326,7 @@ func _make_ring() -> void:
 	_quad_rect.resize(_size * 4)
 	_quad_region.resize(_size)
 	_quad_alpha.resize(_size)
+	_quad_look.resize(_size)
 	_empty()
 
 
@@ -313,16 +351,18 @@ func _follow_match(snap: MatchSnapshot) -> void:
 
 
 ## One tick's events: a SHOT, an IMPACT or a DIED each add effects at the positions they carry.
-## They are born at the clock read here, once per tick: a frame's earlier ticks start older.
+## They are born at the tick's match time, so a frame's earlier ticks start older by their ticks.
 func _on_ticked(_tick: int) -> void:
 	var snap: MatchSnapshot = runner.snapshot
 	if snap == null:
 		return
 	_follow_match(snap)
 	var events: PackedInt32Array = snap.events
-	var now: int = int(clock.call())
+	var now: int = int(LifeClock.tick_ms(snap.tick))
+	_look_salt = snap.tick
 	for at: int in range(0, events.size(), World.EVENT_STRIDE):
 		var kind: int = events[at]
+		_look_id = events[at + 1]  # The shooter, the shell, the unit or the mine.
 		if kind == World.Event.SHOT:
 			_add_shot(snap, at, now)
 		elif kind == World.Event.IMPACT:
@@ -354,6 +394,7 @@ func _add_ruptures(snap: MatchSnapshot, now: int) -> void:
 			continue
 		var relief: int = _relief_px(at.x, at.y)
 		var ground: Vector2 = IsoProjection.ground_to_px(at.x, at.y) - Vector2(0.0, relief)
+		_look_id = at.x * 31 + at.y  # A rupture has no id here: its landing point.
 		_push(Kind.BURST, now, ground - Vector2(0.0, side * RUPTURE_LIFT), Vector2.ZERO, side)
 		if decals != null:
 			decals.add_crater(ground, radius, relief, world_sort)
@@ -517,7 +558,10 @@ static func _weapon_id(snap: MatchSnapshot, weapon: int) -> StringName:
 
 ## A vehicle's burst at world px `place` now: the landing of a falling flyer (`AirLayer`).
 func burst_at(place: Vector2) -> void:
-	_push(Kind.BURST, int(clock.call()), place, Vector2.ZERO, BURST_PX)
+	var now: int = int(clock.call())
+	_look_id = 0
+	_look_salt = now
+	_push(Kind.BURST, now, place, Vector2.ZERO, BURST_PX)
 
 
 ## Takes the next slot of the ring, the oldest once it is full.
@@ -527,13 +571,14 @@ func _push(kind: int, now: int, from: Vector2, to: Vector2, size: float) -> void
 	_count = mini(_count + 1, _size)
 	_kind[slot] = kind
 	_born[slot] = now
+	_look[slot] = LifeClock.mix(_look_id, _look_salt * KINDS + kind)
 	var at: int = slot * GEO_STRIDE
 	_geo[at] = from.x
 	_geo[at + 1] = from.y
 	_geo[at + 2] = to.x
 	_geo[at + 3] = to.y
 	_geo[at + 4] = size
-	_live_until = maxi(_live_until, now + LIFETIME_MS[kind])
+	_live_until = maxi(_live_until, now + lifetime_ms(kind))
 
 
 ## Plans the lines and the quads of the frame from the ring, oldest effect first so a newer one
@@ -554,7 +599,7 @@ func _plan() -> void:
 	for _step: int in _count:
 		var kind: int = _kind[slot]
 		var age: int = maxi(now - _born[slot], 0)
-		if age < LIFETIME_MS[kind]:
+		if age < lifetime_ms(kind):
 			_plan_effect(slot, kind, age, unit)
 		slot += 1
 		if slot == _size:
@@ -563,30 +608,31 @@ func _plan() -> void:
 
 ## Adds the lines or the quad of the effect in `slot`, `age` ms old, to the plan.
 func _plan_effect(slot: int, kind: int, age: int, unit: float) -> void:
+	_quad_look[_quads] = _look[slot]  # A slot adds one quad at most; a tracer's lines leave it.
 	var at: int = slot * GEO_STRIDE
 	var x: float = _geo[at]
 	var y: float = _geo[at + 1]
 	var size: float = _geo[at + 4]
 	if kind == Kind.TRACER:
-		var fade: float = 1.0 - float(age) / float(LIFETIME_MS[Kind.TRACER])
+		var fade: float = 1.0 - float(age) / float(lifetime_ms(Kind.TRACER))
 		var end_x: float = _geo[at + 2]
 		var end_y: float = _geo[at + 3]
 		var outline: float = (TRACER_DP + FeedbackStyle.OUTLINE_DP) * unit
 		_add_line(x, y, end_x, end_y, outline, Color(edge_color, fade * fade))
 		_add_line(x, y, end_x, end_y, TRACER_DP * unit, Color(tracer_color, fade))
 	elif kind == Kind.FLASH:
-		var alpha: float = hold_then_fade(age, FLASH_FULL_MS, LIFETIME_MS[Kind.FLASH])
+		var alpha: float = hold_then_fade(age, FLASH_FULL_MS, lifetime_ms(Kind.FLASH))
 		_add_quad(REGION_FLASH, x, y, size, alpha)
 	elif kind == Kind.PUFF:
 		var grow: float = FeedbackStyle.ease_out(float(age) / float(PUFF_GROW_MS))
-		var alpha: float = hold_then_fade(age, PUFF_FULL_MS, LIFETIME_MS[Kind.PUFF])
+		var alpha: float = hold_then_fade(age, PUFF_FULL_MS, lifetime_ms(Kind.PUFF))
 		_add_quad(REGION_PUFF, x, y, size * lerpf(PUFF_GROW_FROM, 1.0, grow), alpha)
 	elif kind == Kind.BURST:
 		var grow: float = FeedbackStyle.ease_out(float(age) / float(BURST_GROW_MS))
-		var alpha: float = hold_then_fade(age, BURST_FULL_MS, LIFETIME_MS[Kind.BURST])
+		var alpha: float = hold_then_fade(age, BURST_FULL_MS, lifetime_ms(Kind.BURST))
 		_add_quad(REGION_BURST, x, y, size * lerpf(BURST_GROW_FROM, 1.0, grow), alpha)
 	else:
-		var left: float = 1.0 - float(age) / float(LIFETIME_MS[Kind.FADE])
+		var left: float = 1.0 - float(age) / float(lifetime_ms(Kind.FADE))
 		_add_quad(REGION_PUFF, x, y, size, FADE_ALPHA * left)
 
 

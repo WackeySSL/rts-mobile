@@ -1,0 +1,75 @@
+extends GdUnitTestSuite
+## A World without a mission behaves exactly as before P701 (plan row P701, ADR 0056 section 9,
+## exceptions 10 and 29): the seven existing scenarios are played for 600 ticks (the three perf
+## arenas on their own orders, the three skirmish maps and the first tutorial with every mobile row
+## of both players sent to the map centre at tick 0), and every section of the state hash but the
+## header and the new section `mission` is the digest that the base commit (before the mission
+## tables and STATE_FORMAT 10) gave. So no row, rule or run moved: the re-pin of every golden is the
+## header (the format number) and the `mission` section, and nothing else. `BEFORE` was taken on
+## `origin/main` at 7e9afeba (sections 1 to the last there, after P791's exit columns, STATE_FORMAT
+## 9), and the same run on this tree gives the same digests (first taken at 397f96f9 and 64dc19e9,
+## before P791).
+
+const SEED: int = 42
+const TICKS: int = 600
+## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 1 (the map) to "mines",
+## as 16 hex digits, on the base commit.
+const BEFORE: Dictionary[String, String] = {
+	"res://data/scenarios/perf_arena.tres": "7da472a42d9713a6",
+	"res://data/scenarios/perf_bases.tres": "06e4fdeeb10dbf84",
+	"res://data/scenarios/perf_air.tres": "1d8ed5da30b81ec2",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "0cc94f9e1eb440ff",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "011f6a044e978af8",
+	"res://data/scenarios/skirmish_heron_fords.tres": "f6049753519e5bd6",
+	"res://data/scenarios/tutorial_basics.tres": "cbdaf54f79b7a1cc",
+}
+
+
+func test_every_section_but_the_header_and_the_mission_is_what_the_base_commit_gave() -> void:
+	for path: String in BEFORE:
+		var world: World = _play(path)
+		assert_int(world.tick).override_failure_message(path).is_equal(TICKS)
+		assert_str(_middle(world)).override_failure_message(path).is_equal(BEFORE[path])
+		assert_int(world.mission_period).override_failure_message(path).is_equal(0)
+
+
+## What the re-pin changes: STATE_FORMAT is in the header, and "mission" is the one new section,
+## last, after "mines"; without a mission it holds empty blocks and `mission_allowed`, all 1.
+func test_the_header_and_the_mission_section_are_what_moved() -> void:
+	assert_int(World.STATE_FORMAT).is_equal(10)
+	assert_int(World.HASH_OTHER_SECTIONS).is_equal(10)
+	var names: PackedStringArray = World.hash_section_names()
+	assert_array(names.slice(-2)).is_equal(["mines", "mission"])
+	var world: World = _play("res://data/scenarios/perf_arena.tres")
+	assert_int(world.mission_allowed.size()).is_equal(
+		(world.player_count + 1) * world.type_ids.size()
+	)
+	assert_int(world.mission_allowed.count(1)).is_equal(world.mission_allowed.size())
+
+
+## The sha-256 digest of the parts of sections 1 to "mines", first 16 hex digits.
+func _middle(world: World) -> String:
+	var ctx: HashingContext = HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	ctx.update(world.hash_parts().slice(1, -1).to_byte_array())
+	return ctx.finish().hex_encode().left(16)
+
+
+@warning_ignore("integer_division")
+func _play(path: String) -> World:
+	var scenario: ScenarioDef = load(path) as ScenarioDef
+	var world: World = World.from_scenario(scenario, DetRandom.create(SEED, DetRandom.STREAM_SIM))
+	var loop: MatchLoop = MatchLoop.create(scenario, path, SEED, world)
+	var queued: Array[Command] = []
+	if path.contains("skirmish") or path.contains("tutorial"):
+		for player: int in [1, 2]:
+			var ids: PackedInt32Array = PackedInt32Array()
+			for row: int in world.unit_count():
+				if world.owner[row] == player and world.type_speed[world.type_index[row]] > 0:
+					ids.append(world.unit_id[row])
+			if not ids.is_empty():
+				queued.append(Command.move(player, ids, world.map_w / 2, world.map_h / 2))
+	for _tick: int in TICKS:
+		loop.step(world, queued)
+		queued = []
+	return world

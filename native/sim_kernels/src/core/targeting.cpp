@@ -112,6 +112,7 @@ int64_t Pass::acquire() {
 	ArrayView<int32_t> order_targets = rows_.order_target;
 	ArrayView<int32_t> targets = rows_.target;
 	const ArrayView<const int32_t> stances = rows_.stance;
+	const ArrayView<const int32_t> exits = rows_.exit_left;
 	const ArrayView<const int32_t> type_speed = types_.speed;
 	const ArrayView<const int32_t> type_armour = types_.armour;
 	const ArrayView<const int32_t> type_acquire = types_.acquire;
@@ -135,6 +136,11 @@ int64_t Pass::acquire() {
 	const int64_t count = ids.size();
 	int64_t looked = 0;
 	for (int64_t row = 0; row < count; row++) {
+		if (exits.get(row) > 0) {
+			// A unit still leaving its door (ADR 0060 section 5) is no shooter: no target, no lock.
+			targets.set(row, 0);
+			continue;
+		}
 		int64_t order = orders.get(row);
 		const int64_t own = owners.get(row);
 		const int64_t veil = veil_of(own);
@@ -267,6 +273,7 @@ int64_t Pass::engage() {
 	const ArrayView<int32_t> goal_x = rows_.goal_x;
 	const ArrayView<int32_t> goal_y = rows_.goal_y;
 	const ArrayView<const int32_t> stances = rows_.stance;
+	const ArrayView<const int32_t> exits = rows_.exit_left;
 	const ArrayView<const int32_t> type_acquire = types_.acquire;
 	const ArrayView<const int32_t> type_weapon = types_.weapon;
 	const ArrayView<const int32_t> weapon_range = weapons_.range;
@@ -277,6 +284,9 @@ int64_t Pass::engage() {
 	const int64_t period = rules_.line_check_period_ticks > 1 ? rules_.line_check_period_ticks : 1;
 	int64_t checks = 0;
 	for (int64_t row = 0; row < count; row++) {
+		if (exits.get(row) > 0) {
+			continue; // A leaving unit writes no HOLD or CHASE (ADR 0060 section 5).
+		}
 		int64_t mode = modes.get(row);
 		const int64_t order = orders.get(row);
 		const int64_t held = targets.get(row);

@@ -216,9 +216,10 @@ func test_the_lumen_accord_guns_are_single_barrels_on_the_centre_line() -> void:
 
 ## Three details that were lost at 32 px in greyscale and are pinned so they stay (P102 fix round):
 ## the Torque's barrel is gunmetal, not gunsteel (gunsteel is the grey of the hull), and a thicker
-## gunmetal block stands at its muzzle; the Fuel Runner's glass tank is round, not a hexagonal
-## box, with a hatch dome standing above its top, so it is a tanker and not a white van; and the
-## Linemen's cable-reel hub is wider than its team flanges, so a dark rim shows round each.
+## gunmetal block stands at its muzzle; the Fuel Runner's glass tank (`brine`, its milky cargo seen
+## through the glass, since P819) is round, not a hexagonal box, with a hatch dome standing above
+## its top, so it is a tanker and not a white van; and the Linemen's cable-reel hub is wider than
+## its team flanges, so a dark rim shows round each.
 func test_the_torque_barrel_the_fuel_runner_tank_and_the_linemen_reel_read_at_32_px() -> void:
 	var torque: ArtModel = _model("renew_tank")
 	var barrel: ArtPrim = null
@@ -238,7 +239,8 @@ func test_the_torque_barrel_the_fuel_runner_tank_and_the_linemen_reel_read_at_32
 	var tank_top: float = 0.0
 	var dome_top: float = 0.0
 	for prim: ArtPrim in tanker.primitives(&"hull"):
-		if prim.material == &"glass" and prim.shape == &"prism" and prim.axis == 0:
+		var tank: bool = prim.material == &"glass" or prim.material == &"brine"
+		if tank and prim.shape == &"prism" and prim.axis == 0:
 			tanks += int(prim.sides >= 8)
 			tank_top = maxf(tank_top, prim.aabb().end.z)
 	for prim: ArtPrim in tanker.primitives(&"hull"):

@@ -151,7 +151,8 @@ func _build_kit(kit: TerrainKitDef, ids: Array[StringName]) -> void:
 				WallKit.FOAM,
 				PropKit.DECK,
 				PropKit.PIER,
-				TerrainKit.ROAD
+				TerrainKit.ROAD,
+				TerrainKit.EDGE
 			]
 			if not listed_kinds.has(kind):
 				continue

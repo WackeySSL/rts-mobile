@@ -297,6 +297,8 @@ var _dock_y: PackedInt32Array = PackedInt32Array()
 var _input: PlacementInput = null
 ## The World's terrain cost table, a copy: the static passability `relief_facts` walks.
 var _terrain_cost: PackedByteArray = PackedByteArray()
+## The player's own slice of `mission_allowed`, one byte per type (`own_allowed`).
+var _allowed: PackedByteArray = PackedByteArray()
 
 
 ## The view of `player` on `world` as it stands. One pass over the rows (`_take_rows`) and a few
@@ -409,14 +411,23 @@ func row_mend(row: int) -> int:
 	return _cargo[row]
 
 
+## Whether type `type` is one the mission lets this player build (ADR 0056 section 10): the
+## player's own slice of `mission_allowed`, the rule `Production.apply_queue` and `apply_place` use,
+## so a controller never sends a refused QUEUE or PLACE. True for every type without a mission (and
+## for a type past the slice, as `Production.allowed`). Another player's limits are not copied.
+func own_allowed(type: int) -> bool:
+	return type < 0 or type >= _allowed.size() or _allowed[type] == 1
+
+
 ## Whether the head of the STRUCTURES queue is built and waits for a PLACE: the condition
-## `Production.apply_place` tests first (the placement's own answer is `placement`).
+## `Production.apply_place` tests first (the placement's own answer is `placement`), a head the
+## mission forbids now included.
 func structure_ready() -> bool:
 	var tab: int = Tab.STRUCTURES
 	if tab >= queue_count.size() or queue_count[tab] == 0:
 		return false
 	var head: int = queue_type[tab * queue_slots]
-	if head < 0 or head >= type_build_ticks.size():
+	if head < 0 or head >= type_build_ticks.size() or not own_allowed(head):
 		return false
 	return queue_progress[tab] >= type_build_ticks[head] * Production.PROGRESS_PER_TICK
 
@@ -603,6 +614,9 @@ func _take_player(world: World) -> void:
 	queue_type = world.queue_type.slice(first * queue_slots, (first + TABS) * queue_slots)
 	rally_x = world.rally_x.slice(first, first + TABS)
 	rally_y = world.rally_y.slice(first, first + TABS)
+	var types: int = world.type_ids.size()
+	if (player + 1) * types <= world.mission_allowed.size():
+		_allowed = world.mission_allowed.slice(player * types, (player + 1) * types)
 
 
 ## The player's block of the last-seen records, as `ghost_*` copies. A player past the World's

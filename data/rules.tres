@@ -59,3 +59,5 @@ ramp_width_min = 2
 ramp_width_max = 8
 ramp_length_max = 2
 ramp_corner_depth_min = 2
+exit_wait_ticks = 4
+exit_max_ticks = 30

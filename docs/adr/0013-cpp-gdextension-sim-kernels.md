@@ -1176,6 +1176,12 @@ gains `offline_until` (read only) and `Rules` gains `blackout_sight_cut`, read f
 `kernel_fog.cpp`, with `world_access.h`'s column id if it lacks one. `FogUpdate.run` stays the
 reference, and the lockstep suites gain crafted blackout cases.
 
+Note (2026-11-29, P810, ADR 0060 §3 and §5; the text above stays as accepted): the drive-out
+changes two kernels, each with its GDScript twin in the same PR (§5's twin rule): INTEGRATE skips
+the tests for a leaving unit's steps inside its producer (P793), and TARGETING never lets a leaving
+unit acquire or fire (P794). Both read `exit_left` from the World (§2); no new number is a C++
+literal. The sanitizer's `KNOWN_FORMATS` gains the new `STATE_FORMAT` (P791).
+
 ### 6. Threading
 ADR 0012 §2 applies to kernels unchanged: they run inside `Sim.step`, on the worker in `WORKER`
 mode or inline in `SYNC`, with the same code. In addition:
