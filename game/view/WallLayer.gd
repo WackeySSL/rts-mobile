@@ -317,7 +317,7 @@ func _sync(snap: MatchSnapshot) -> void:
 func _prop_bytes(snap: MatchSnapshot, def: TerrainKitDef) -> PackedByteArray:
 	var bytes: PackedByteArray = PackedByteArray()
 	var keys: Array[StringName] = PropKit.sorted_keys(def)
-	if keys.is_empty() or _atlas.wall_region(keys[0], false).size == Vector2i.ZERO:
+	if keys.is_empty() or _atlas.wall_region(keys[0]).size == Vector2i.ZERO:
 		return bytes
 	var woods: int = snap.terrain_ids.find(PropKit.WOODS)
 	var house: int = snap.terrain_ids.find(PropKit.HOUSE)
@@ -489,7 +489,7 @@ func _add_cell(cell: int, col: int, row: int, d: int) -> void:
 ## Adds piece `key` to row `d` for cell `cell` at `at` (row-local px), hidden until its first
 ## state; false when the band does not hold the piece, which draws nothing.
 func _add_piece(cell: int, d: int, key: StringName, at: Vector2) -> bool:
-	var size: Vector2i = _atlas.wall_region(key, false).size if key != &"" else Vector2i.ZERO
+	var size: Vector2i = _atlas.wall_region(key).size if key != &"" else Vector2i.ZERO
 	if size == Vector2i.ZERO:
 		return false
 	_pieces.add(_rows[d], key, at, -Vector2(WallKit.origin(key, size)))
@@ -554,7 +554,11 @@ func _set_state(cell: int, state: int) -> void:
 		if state == State.HIDDEN:
 			_pieces.hide(at)
 		else:
-			_pieces.show_region(at, Rect2(_atlas.wall_region(_pieces.key(at), state == State.DIM)))
+			_pieces.show_region(
+				at,
+				Rect2(_atlas.wall_region(_pieces.key(at))),
+				IsoAtlas.state_colour(state == State.DIM, world_sort.wall_shade)
+			)
 		_writes += 1
 
 
