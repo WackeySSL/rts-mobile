@@ -118,8 +118,10 @@ func form_state() -> Step:
 
 
 func show_form() -> void:
+	show_failed = false
 	var ump: Object = _plugin(S_UMP)
 	if ump == null or _form != Step.DONE or _form_uid < 0:
+		show_failed = true
 		form_dismissed.emit()
 		return
 	var uid: int = _form_uid
@@ -216,7 +218,8 @@ func _answers_newest_form() -> bool:
 	return _form_outstanding == 0
 
 
-func _on_form_dismissed(_uid: int, _error: Dictionary = {}) -> void:
+func _on_form_dismissed(_uid: int, error: Dictionary = {}) -> void:
+	show_failed = not error.is_empty()
 	form_dismissed.emit()
 
 

@@ -132,6 +132,36 @@ func test_the_card_keeps_clear_of_the_placement_buttons_and_skip_keeps_its_dista
 		_close()
 
 
+func test_the_card_keeps_clear_of_the_carry_buttons_too() -> void:
+	for profile: UiMetrics in _profiles():
+		await _open(profile, _control_beat("hit", NEXT))
+		var home: Rect2 = _mark.card_rect()
+		var carry: FakeGhost = FakeGhost.new()
+		_hud_root.add_child(carry)
+		_mark.carry = carry
+		carry.rects = _column(home.position + home.size * 0.25)
+		for turn: int in 4:
+			await await_idle_frame()
+		_expect_apart(str(profile.window_size) + " carry", carry.rects)
+		# With the placement buttons up as well, the card keeps off both sets.
+		var ghost: FakeGhost = FakeGhost.new()
+		_hud_root.add_child(ghost)
+		_mark.ghost = ghost
+		ghost.rects = _column(home.position + home.size * Vector2(0.75, 0.25))
+		for turn: int in 4:
+			await await_idle_frame()
+		var both: Array[Rect2] = []
+		both.append_array(carry.rects)
+		both.append_array(ghost.rects)
+		_expect_apart(str(profile.window_size) + " both", both)
+		carry.rects = []
+		ghost.rects = []
+		for turn: int in 3:
+			await await_idle_frame()
+		assert_that(_mark.card_rect()).is_equal(home)
+		_close()
+
+
 func test_a_card_shows_skip_again_when_the_buttons_go() -> void:
 	await _open(UiProfiles.review_phone()[&"review_phone"], _control_beat("hit", NEXT))
 	var skip: Button = _mark.find_child("Skip", true, false) as Button
