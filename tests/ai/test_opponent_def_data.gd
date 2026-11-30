@@ -101,7 +101,7 @@ const _LEVELS: Dictionary[String, Array] = {
 		2,
 		2,
 		2,
-		3,
+		2,  # AI1c: one defence fewer, the credits go to the army (was 3).
 		1350,
 		1800,
 		3600,
@@ -473,7 +473,9 @@ func _ids_of(faction: FactionDef) -> Array[StringName]:
 	return ids
 
 
-func test_only_easy_caps_the_value_of_a_wave() -> void:
+## AI1c dropped Easy's cap (5000): a capped wave left Easy's mass at home, a blob Normal could not
+## break. No shipped level caps a wave now; the mechanism stays (test_ai_army_waves).
+func test_no_shipped_level_caps_the_value_of_a_wave() -> void:
 	assert_int(AiDifficultyDef.new().wave_max_value).is_equal(0)
 	(
 		assert_array(
@@ -481,5 +483,5 @@ func test_only_easy_caps_the_value_of_a_wave() -> void:
 				func(l: String) -> int: return Rig.level_of(l).wave_max_value
 			)
 		)
-		. is_equal([5000, 0, 0])
+		. is_equal([0, 0, 0])
 	)
