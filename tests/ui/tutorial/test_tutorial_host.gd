@@ -74,12 +74,14 @@ func test_a_lesson_match_gets_a_director_and_a_coach_mark_wired_to_the_scene() -
 	# The red LOW POWER warning waits for the beat that teaches power.
 	var pill: EconomyPill = _main.get_node("Hud/EconomyPill") as EconomyPill
 	assert_bool(pill.warn_low).is_false()
+	assert_bool((_main.get_node("HealthBarLayer") as HealthBarLayer).warn_low).is_false()
 	director.beat_shown.emit(director.lesson.beats[0])
 	assert_bool(pill.warn_low).is_false()
 	for beat: TutorialBeatDef in director.lesson.beats:
 		if beat.id == director.lesson.low_power_beat:
 			director.beat_shown.emit(beat)
 	assert_bool(pill.warn_low).is_true()
+	assert_bool((_main.get_node("HealthBarLayer") as HealthBarLayer).warn_low).is_true()
 
 
 func test_skip_and_the_last_beat_return_to_the_tutorial_screen() -> void:

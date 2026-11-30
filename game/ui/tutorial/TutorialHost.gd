@@ -63,22 +63,30 @@ func begin(id: StringName) -> void:
 	mark.air_layer = _find(main, "AirLayer") as AirLayer
 	mark.hud_root = layer
 	layer.add_child(mark)
-	_hold_low_power(def, _find(main, "EconomyPill") as EconomyPill)
+	_hold_low_power(
+		def,
+		_find(main, "EconomyPill") as EconomyPill,
+		_find(main, "HealthBarLayer") as HealthBarLayer
+	)
 	director.lesson_done.connect(_finish)
 	director.lesson_skipped.connect(_leave)
 	director.start(def)
 
 
-## Holds the pill's LOW POWER warning back until the beat that teaches power is shown (`def`'s
-## `low_power_beat`), then lets it show for the rest of the match.
-func _hold_low_power(def: TutorialLessonDef, pill: EconomyPill) -> void:
+## Holds the pill's and the map's LOW POWER warning back until the beat that teaches power is shown
+## (`def`'s `low_power_beat`), then lets it show for the rest of the match.
+func _hold_low_power(def: TutorialLessonDef, pill: EconomyPill, bars: HealthBarLayer) -> void:
 	if pill == null or def.low_power_beat == &"":
 		return
 	pill.warn_low = false
+	if bars != null:
+		bars.warn_low = false
 	director.beat_shown.connect(
 		func(beat: TutorialBeatDef) -> void:
 			if beat.id == def.low_power_beat and is_instance_valid(pill):
 				pill.warn_low = true
+				if is_instance_valid(bars):
+					bars.warn_low = true
 	)
 
 
