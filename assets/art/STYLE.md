@@ -1441,6 +1441,15 @@ in wedges and trapezoids (ADR 0023 section 6). Each is placed from primitives in
   front wall, the Bunkhouse's door in its east column. Hazard stripes (iron and warm white: the amber
   of the warning accent is in the Derrick League's key band) cross the apron before the hopper, the
   door and the Rigworks' bay. `tests/art` pins the mark to the cell against the data.
+- **Doors (ADR 0060 section 8, P799a).** A gate that opens is a pose part: `door` on the +y wall,
+  `door_e` on the +x wall, written `<shape> door ...` with `group=<row>`, and `door <frames>` in
+  `poses`. The hull draws the shut door; frame 0 is the first opening step, and each frame `hide`s
+  the rows of the opening not open yet (`hide` is a door's and a damage pose's move, never an
+  `anim`'s). A door lies in its wall (the generator refuses a `door` off the +y side and a `door_e`
+  off the +x side), casts no shadow and stays off the card. Frames are `<id>_door_f<K>.svg`
+  (`<id>_door_e_f<K>.svg`), cropped to the door, and the view's `BuildingDoors` shows them over the
+  body while a unit leaves. Draw no box behind another inside a door: the painter's order of the
+  generator would put a backing over the rows in front of it.
 - **Team colour** is about 8 to 12 % of a default view (ADR 0023 section 5; the pin is 7 to 13 %):
   a band between two wall segments (halls, the shed, the bunkers, the hopper, the stacks, the column's
   two bands), a stripe down a long wall or across a lintel, a cap along a ridge, a ring round a fan
@@ -2036,7 +2045,7 @@ The tints the HUD gives them (the gallery's `GLYPH_TINTS` holds the same values)
 | `glyph_unload_mark` | #F5A524 |
 | `glyph_under_attack`, `glyph_cross`, `glyph_defeat`, every `glyph_reason_<reason>` | #E5484D |
 | `glyph_lock`, `glyph_draw`, `glyph_pin_off`, `glyph_alert` | #9AA5B1 |
-| `glyph_menu_open`, `glyph_pin`, `glyph_repair`, `glyph_sell`, `glyph_board`, `glyph_unload`, `glyph_home`, `glyph_mine`, `glyph_hold` and the other thirteen glyphs of the corner HUD (below) | none (white) |
+| `glyph_menu_open`, `glyph_pin`, `glyph_repair`, `glyph_sell`, `glyph_board`, `glyph_unload`, `glyph_home`, `glyph_mine`, `glyph_hold`, `glyph_no_radar` (grey by drawing) and the other thirteen glyphs of the corner HUD (below) | none (white) |
 
 The build menu's three glyphs (ADR 0024, plan row P85g): `glyph_menu_open` is the Build button's (the
 button that opens the collapsed menu), `glyph_pin` and `glyph_pin_off` the pin toggle at the open
@@ -2214,6 +2223,7 @@ keeps the file at 79.5 % cover (the arrow 69 %), under the 82 % bound for an ico
 | `glyph_item.svg` | A rugged case seen from the front, a rounded carry handle on top, a dark band round its middle and a square latch at the centre (P729, the card's item lines). |
 | `glyph_star.svg` | A round white medal disc shaded on its lower right with a dark five-pointed star cut into its face, rounded at the points (P729, a mission's stars; a rating mark, told apart from `glyph_victory`'s free star by its disc). |
 | `glyph_objective.svg` | A map pin standing on the centre of a flat 2:1 diamond outline lying on the ground, the area the mission outlines in the world (P729, the objective card's tab and lines). |
+| `glyph_no_radar.svg` | A slim tapered mast drawn only in grey outline strokes over the edge grey, never white: two legs leaning in to a round grey ball at the top, two level rungs, a short level arm near the top and a wide flat foot bar; no dish, no sweep and no waves (P844, ADR 0062: the radar scope's face with no working Signal Mast, shown at 28 dp). |
 | `glyph_unload_mark.svg` | Two fat chevrons stacked and pointing straight down, the lower one the point itself, on a dark rounded plate with a white rim. |
 | `glyph_construct.svg` | A tall straight-sided lattice mast of crossed braces on a flat foot, a long level jib across its top with a grey counterweight block at its back end and a hook hanging from the far end, on a dark rounded plate with a white rim. |
 
@@ -3544,6 +3554,21 @@ Greyscale (32 px, Rec. 601, mean over the diamond; standard in brackets): water 
 and 82.5), sand 185.0 and 185.0 (185.1 and 184.9), grass 126.5 and 126.5 (125.8 and 125.7). Scrub, rock and
 ore are the standard tiles. Light is the one light of "Light": top lit, shadow to the south-east.
 
+**Heron's pre-rendered kit** (P656c2a, ADR 0053 section 7; replaces the SVG diamonds above in the game):
+`assets/art/terrain/looks/heron/kit.tres` is the standard kit with Heron's own grass, sand and water
+pieces (4 bases each, two grass bases with stones; sand blends; shores; foam), grass and sand roads,
+and rock and scrub bases, baked from `models/terrain/looks/heron/`: the standard models' geometry, their
+ground materials re-tinted per channel from the standard ground colour to the look's (grass 0.666,
+0.644, 0.477 to 0.56, 0.65, 0.435; sand 0.821, 0.741, 0.572 to 0.78, 0.745, 0.635; water to a deeper
+0.165, 0.33, 0.475 with two lighter current lines a piece along +gx at gy -0.24 and +0.2, so they run
+unbroken down the river); banks, stones and the road surface keep the standard materials. **Rock and
+scrub read as blocked ground** (Michael, 2026-11-29, an exception to the flat-sheet rule for these two
+blocking terrains): each rock base carries 3 to 5 low pale boulders, each scrub base 5 to 7 low dark
+shrubs with a lit top, all flat ground pieces within the 3-texel bleed. Mean over the diamond, base 0
+(standard in brackets): grass #7E9867, Y 139.0 (#969770, 146.3); sand #BDB69F, 181.4 (#C7B58F, 182.1).
+Ore, walls, relief and props are the standard art. P656g's shores by neighbour and rock edges come in
+Heron's tones (`heron_water_shore_*`, `heron_rock_edge_*`). Ground page with the look: 340 rows of 512.
+
 **Curlew Crags** (`crags`, `data/maps/curlew_crags.tres`): a rocky highland of plateaus, a central ridge
 with three narrow passes and fields on raised ground. Silhouette in one line: banded cliff rock in flat
 strata, pass floors of baked cracked plates, and thin upland turf with grey stones and thorn heath. It
@@ -4133,4 +4158,6 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-29 | v1.72 (P656f2, lane s5, ADR 0053, no rule change): roads wider to scale (Michael): asphalt 0.70 tile on a 0.84 tile shoulder (was 0.36 and 0.46), the standard road pieces re-baked |
 | 2026-11-29 | v1.73 (P656g, lane s5, ADR 0053, no rule change): edges by neighbour: shores in the tone of the land they meet, rock patches with ragged sides and rounded corners (72 standard pieces) |
 | 2026-11-30 | v1.74 (P819, art-director, ADR 0061 section 7, Michael's variant B): the Fuel Runner's glass tank holds milky mint-white brine (new Facet material `brine` #BFF2DA), with a dark graphite sight band along the top of each tank section and thin ceramic salt-crust rings at the middle seam; silhouette unchanged. |
-| 2026-11-30 | v1.76 (P858, art-director, ADR 0063 section 9; the number is provisional while P830 and #837 settle v1.75): Facet's HQ vehicle, the Hubcar, a low six-wheeled team-colour flatbed carrying a tall folded hexagonal glass hub under a white cap with its solar petals stacked flat (section "The HQ vehicles"). |
+| 2026-11-30 | v1.75 (P656c2a, lane s5, ADR 0053 section 7, no rule change): Heron Fords' pre-rendered look kit: 128 ground pieces (grass, sand, water and its roads re-tinted from the standard models; rock with boulders, scrub with shrubs, water with current lines; P656g's shores and rock edges in Heron's tones; Michael's 2026-11-29 notes, round 3 approved); the roads of P656f show on Heron Fords |
+| 2026-11-30 | v1.76 (P799a, art-director, ADR 0060 section 8): the generator's door parts (`door`, `door_e`: pose parts of a building in their wall, `hide` moves, no shadow, `_door_f<K>` files; "Doors" under "Buildings"); no model has one yet. |
+| 2026-11-30 | v1.82 (P858, art-director, ADR 0063 section 9, approved by Michael 2026-11-30; v1.77 to v1.81 are P830's and #868's): Facet's HQ vehicle, the Hubcar, a low six-wheeled team-colour flatbed carrying a tall folded hexagonal glass hub under a white cap with its solar petals stacked flat (section "The HQ vehicles"). |

@@ -7,8 +7,9 @@ extends GdUnitTestSuite
 ## 640) a band at the cap fits it too, the build keeping its scale and every frame.
 
 const CAPTIVES: Array[StringName] = [&"ironward_crew", &"facet_engineers"]
-## The cross page of the index and the neutral sheet, no captive and no select sheet: main's 2756
-## and P858's Hubcar (+35).
+## The cross page of the index and the neutral sheet, no captive and no select sheet (the whole
+## match class, select sheet included, is `test_page_classes.gd`'s FLAT_CROSS): main's 2756 and
+## P858's Hubcar (+35).
 const CROSS_FRAMES: int = 2791
 const FLARE_GREEN: String = "#39BF5D"
 const BAND_ROWS: int = 640  ## `IsoAtlas.WALL_BAND_ROWS_MAX` (lit only, P742).

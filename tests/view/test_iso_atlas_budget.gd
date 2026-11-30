@@ -8,7 +8,7 @@ extends GdUnitTestSuite
 ## The pages of today are pinned too (`TODAY_*`): an art row that adds frames moves them, and
 ## updates them in the PR that changes them, so that the PR shows how much of the budget it spent.
 
-const BUDGET_PX: int = 3584  ## 7/8 of the 4096 px page.
+const BUDGET_PX: int = PageBudget.ROWS  ## 7/8 of the 4096 px page.
 ## The pages of the committed sheets, px tall (4096 wide), with the squads' walk and idle frames
 ## (P139; before them the pages were 2682, 2206 and 2226) and the buildings' `anim` frames (P143;
 ## before them 3066, 2524 and 2624) and the damage patches at 75 % of both factions (P158a and
@@ -190,7 +190,8 @@ const TODAY2_MIRROR_DERRICK: int = 1478
 ## 46
 ## (P245: 814 + 384; P203: 634 + 180).
 const TODAY2_MIRROR_LUMEN: int = 1596
-const OTHER_TRIADS_PX: int = 40  ## How far another pair of triads may move the page.
+## How far another pair of triads may move the page.
+const OTHER_TRIADS_PX: int = PageBudget.OTHER_TRIADS_ROWS
 const CRAFTED: String = (
 	'<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">'
 	+ '<polygon points="0,0 8,0 8,4" fill="#D234D2"/></svg>'

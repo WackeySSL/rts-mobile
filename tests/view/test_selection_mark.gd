@@ -15,7 +15,7 @@ const OWN: Array[String] = ["rifle_squad", "light_tank", "heavy_tank", "harveste
 const OTHER: Array[String] = ["renew_rifle", "renew_scout", "renew_tank", "renew_tanker"]
 ## The page budget and the cross-faction page with the select sheet (`test_iso_atlas_budget.gd`'s
 ## TODAY_CROSS), and the largest relief band the lead plans for (ADR 0055 section 9).
-const BUDGET_PX: int = 3584
+const BUDGET_PX: int = PageBudget.ROWS
 const BAND_ROWS: int = IsoAtlas.WALL_BAND_ROWS_MAX  ## The relief band's cap (640 since P742).
 ## The group of Michael's sheets (docs/proof/unit-marker on the shots branch), two tiles apart.
 const SHEET_GROUP: Array[String] = [

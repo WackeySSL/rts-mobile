@@ -279,9 +279,11 @@ func test_a_part_has_one_canvas_in_every_direction_and_a_building_is_anchored_at
 					assert_int(_attribute(root, "height")).override_failure_message(file).is_equal(
 						layout.size.y
 					)
-			# The origin is in the canvas; a building's `anim` part is cropped to its element and the
-			# origin, which then lies on the bottom edge (the footprint's centre is the anchor).
-			var slack: Vector2i = Vector2i.ONE if part == ArtPrim.ANIM else Vector2i.ZERO
+			# The origin is in the canvas; a building's `anim` part and its doors (P799a) are cropped to
+			# their element and the origin, which then lies on an edge (the footprint's centre is the
+			# anchor).
+			var cropped: bool = part == ArtPrim.ANIM or part in ArtPrim.DOORS
+			var slack: Vector2i = Vector2i.ONE if cropped else Vector2i.ZERO
 			var canvas: Rect2i = Rect2i(Vector2i.ZERO, layout.size + slack)
 			# A damage patch (ADR 0028 section 3) ends above the ground point, which lies below it.
 			if part not in ArtModel.DAMAGE_PARTS:

@@ -44,10 +44,10 @@ func test_a_failed_load_does_not_hang_and_leaves_the_still_frame() -> void:
 	assert_bool(player.is_loaded()).is_true()
 	_rig.at(player, 700)
 	assert_array(_rig.loader.taken).contains([MENU_PATH])
-	_rig.at(player, 800)  # Said once: the still frame and the line stay.
+	_rig.at(player, 800)  # Said once: the still frame and the full bar stay.
 	assert_array(_rig.logs).is_equal(["boot_error: %s did not load" % MENU_PATH])
 	assert_int(player.phase).is_equal(IntroPlayer.Phase.SETTLED)
-	assert_bool(player.line.visible).is_true()
+	assert_float(player.bar_fill.size.x).is_equal(float(player.settings.bar_rect.size.x))
 	assert_array(_rig.host.get_children()).is_empty()
 
 
@@ -57,7 +57,8 @@ func test_skip_before_loading_ends_the_motion_but_not_the_intro() -> void:
 	player.skip()
 	_rig.at(player, 100)
 	assert_int(player.phase).is_equal(IntroPlayer.Phase.SETTLED)
-	assert_bool(player.line.visible).is_true()
+	for flare: TextureRect in player.flares:
+		assert_float(flare.modulate.a).is_equal(0.0)
 	_rig.loader.finish()
 	_rig.at(player, 200)
 	assert_int(player.phase).is_equal(IntroPlayer.Phase.OPEN)
@@ -84,16 +85,35 @@ func test_a_touch_and_back_skip() -> void:
 	assert_int(other.phase).is_equal(IntroPlayer.Phase.SETTLED)
 
 
-func test_the_drive_moves_the_tank_layers() -> void:
+## SP2b: the picture drifts from the still frame's place along the axis Cover leaves room on, never
+## more than `drift_ratio` of its side, so it covers the screen all the time; the flares flicker.
+func test_the_drive_drifts_the_picture_and_flickers_the_flares() -> void:
 	var player: IntroPlayer = _rig.make(self, _size)
 	_rig.at(player, 0)
-	var before: Vector2 = player.tank.position
-	_rig.at(player, 130)
-	assert_that(player.tank.position).is_not_equal(before)
-	var cleats: TextureRect = player.tank.get_child(3) as TextureRect
-	assert_that(cleats.position).is_not_equal(Vector2.ZERO)
-	var sweep: TextureRect = player.icon_box.get_child(2) as TextureRect
-	assert_float(sweep.rotation).is_greater(0.0)
+	var start: Vector2 = player.picture.position
+	_rig.at(player, 400)
+	assert_that(player.picture.position).is_not_equal(start)
+	var lit: float = 0.0
+	for flare: TextureRect in player.flares:
+		lit = maxf(lit, flare.modulate.a)
+	assert_float(lit).is_greater(0.0)
+	var most: float = player.settings.drift_ratio * player.settings.keyart_side
+	for screen: Vector2i in ScreenSizes.ALL:
+		var area: Vector2 = Vector2(screen)
+		player.apply_layout(area, Rect2(Vector2.ZERO, area))
+		_rig.at(player, 2999)
+		var shown: Rect2 = Rect2(
+			player.picture.position, player.picture.size * player.picture.scale.x
+		)
+		(
+			assert_bool(shown.encloses(Rect2(Vector2.ZERO, area)))
+			. override_failure_message(str(screen))
+			. is_true()
+		)
+		var centred: Vector2 = (area - shown.size) / 2.0
+		assert_float((centred - player.picture.position).length()).is_less_equal(
+			most * player.picture.scale.x + 0.01
+		)
 
 
 func test_open_out_reaches_the_menu_and_logs_boot_ms() -> void:
@@ -107,9 +127,10 @@ func test_open_out_reaches_the_menu_and_logs_boot_ms() -> void:
 	var menu: Control = _rig.host.get_child(0) as Control
 	assert_str(menu.scene_file_path).is_equal(MENU_PATH)
 	assert_float(menu.modulate.a).is_equal(0.0)
+	var fit: float = player.picture.scale.x
 	_rig.at(player, 800)
-	assert_float(player.icon_box.scale.x).is_greater(1.0)
-	assert_float(player.wordmark.modulate.a).is_equal(0.0)
+	assert_float(player.picture.scale.x).is_greater(fit)
+	assert_float(player.bar_fill.modulate.a).is_equal(0.0)
 	assert_float(menu.modulate.a).is_between(0.0, 1.0)
 	_rig.at(player, 1000)
 	assert_int(player.phase).is_equal(IntroPlayer.Phase.DONE)
@@ -122,14 +143,17 @@ func test_reduced_effects_fade_without_the_drive() -> void:
 	var player: IntroPlayer = _rig.make(self, _size, true)
 	_rig.loader.finish()
 	_rig.at(player, 0)
+	var start: Vector2 = player.picture.position
 	_rig.at(player, 300)
-	assert_that(player.tank.position).is_equal(Vector2.ZERO)
+	assert_that(player.picture.position).is_equal(start)
+	for flare: TextureRect in player.flares:
+		assert_float(flare.modulate.a).is_equal(0.0)
 	_rig.at(player, 600)
 	assert_int(player.phase).is_equal(IntroPlayer.Phase.FADE)
 	var menu: Control = _rig.host.get_child(0) as Control
 	_rig.at(player, 725)
 	assert_float(menu.modulate.a).is_equal_approx(0.5, 0.01)
-	assert_float(player.icon_box.scale.x).is_equal(1.0)
+	assert_that(player.picture.position).is_equal(start)
 	_rig.at(player, 850)
 	assert_int(player.phase).is_equal(IntroPlayer.Phase.DONE)
 	assert_array(_rig.logs).is_equal(["boot_ms=850"])
@@ -160,37 +184,19 @@ func test_a_click_skips_too() -> void:
 	assert_int(player.phase).is_equal(IntroPlayer.Phase.SETTLED)
 
 
-func test_apply_layout_after_a_drive_leaves_everything_at_rest() -> void:
+## A turn during the intro keeps the drift where it got to (no snap back) and covers the new size.
+func test_apply_layout_after_a_drive_keeps_the_drift_and_covers_the_screen() -> void:
 	var player: IntroPlayer = _rig.make(self, _size)
 	_rig.at(player, 0)
-	_rig.at(player, 130)
-	_rig.at(player, 3000)
-	assert_int(player.phase).is_equal(IntroPlayer.Phase.SETTLED)
-	player.apply_layout(
-		Vector2(ScreenSizes.ALL[3]), Rect2(Vector2.ZERO, Vector2(ScreenSizes.ALL[3]))
-	)
-	assert_that(player.tank.position).is_equal(Vector2.ZERO)
-	assert_float(player.tank.rotation).is_equal(0.0)
-	for stem: int in [1, 2]:  # ring, sweep: the background's 2nd and 3rd layers
-		var layer: TextureRect = player.icon_box.get_child(stem) as TextureRect
-		assert_that(layer.position).is_equal(Vector2.ZERO)
-		assert_float(layer.rotation).is_equal(0.0)
-		assert_that(layer.pivot_offset).is_equal(Vector2.ZERO)
-	for layer: Node in player.tank.get_children():
-		assert_float((layer as TextureRect).modulate.a).is_equal(1.0)
-		assert_that((layer as TextureRect).position).is_equal(Vector2.ZERO)
-
-
-func test_the_progress_line_sits_above_the_safe_bottom_at_the_six_sizes() -> void:
-	var player: IntroPlayer = _rig.make(self, _size)
-	for screen: Vector2i in ScreenSizes.ALL:
-		var safe: Rect2 = Rect2(Vector2(40.0, 60.0), Vector2(screen) - Vector2(80.0, 120.0))
-		player.apply_layout(Vector2(screen), safe)
-		var bottom: float = player.line.position.y + player.line.size.y
-		assert_float(bottom).is_equal_approx(
-			safe.end.y - UiScale.dp(player.settings.line_bottom_dp), 0.01
-		)
-		assert_bool(safe.encloses(Rect2(player.line.position, Vector2(1.0, 1.0)))).is_true()
+	_rig.at(player, 1500)
+	var area: Vector2 = Vector2(ScreenSizes.ALL[3])
+	player.apply_layout(area, Rect2(Vector2.ZERO, area))
+	var side: float = float(player.settings.keyart_side)
+	var fit: float = maxf(area.x, area.y) / side
+	var centred: Vector2 = (area - Vector2.ONE * side * fit) / 2.0
+	assert_that(player.picture.position).is_not_equal(centred)
+	var shown: Rect2 = Rect2(player.picture.position, Vector2.ONE * side * fit)
+	assert_bool(shown.encloses(Rect2(Vector2.ZERO, area))).is_true()
 
 
 ## Headless gui routing is not trusted to reach a button, so the guard is also checked as structure:

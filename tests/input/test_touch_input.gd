@@ -203,15 +203,15 @@ func test_focus_loss_cancels_the_gesture_and_the_lost_finger_is_nobodys() -> voi
 		assert_int(spy.unhandled).override_failure_message(str(what)).is_equal(1)
 
 
-func test_long_press_comes_at_300_ms_from_process_and_buzzes_when_haptics_are_on() -> void:
+func test_long_press_comes_at_long_press_ms_from_process_and_buzzes_when_haptics_are_on() -> void:
 	var start: Vector2 = _camera.position
 	_settings.haptic_ms = 25  # Not the default: a hardcoded buzz fails.
 	_now_ms = 1000
 	TouchEvents.press(_vp, 0, AWAY)
-	_now_ms = 1299
+	_now_ms = 1000 + _settings.long_press_ms - 1
 	await await_idle_frame()
 	assert_array(_buzzes).is_empty()
-	_now_ms = 1300
+	_now_ms = 1000 + _settings.long_press_ms
 	await await_idle_frame()
 	assert_array(_buzzes).is_equal([25])
 	TouchEvents.drag(_vp, 0, AWAY + Vector2(100, 0), Vector2(100, 0))  # Holding first: a box.
@@ -220,7 +220,7 @@ func test_long_press_comes_at_300_ms_from_process_and_buzzes_when_haptics_are_on
 	_settings.haptics_enabled = false
 	_now_ms = 2000
 	TouchEvents.press(_vp, 0, AWAY)
-	_now_ms = 2300
+	_now_ms = 2000 + _settings.long_press_ms
 	await await_idle_frame()
 	assert_array(_buzzes).has_size(1)
 
@@ -250,7 +250,7 @@ func test_a_turn_during_a_box_cancels_it_for_the_controller_and_its_lift_is_no_b
 	var spy: GestureSpy = _spy()
 	_now_ms = 1000
 	TouchEvents.press(_vp, 0, INSIDE)
-	_now_ms = 1300
+	_now_ms = 1000 + _settings.long_press_ms
 	await await_idle_frame()  # The frame that sees the hold.
 	TouchEvents.drag(_vp, 0, INSIDE + Vector2(100, 60), Vector2(100, 60))
 	var started: Array[int] = [GestureEvent.Kind.LONG_PRESS, GestureEvent.Kind.BOX_UPDATE]
