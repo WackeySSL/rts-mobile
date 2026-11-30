@@ -18,12 +18,28 @@ func test_verify_is_a_gate_over_the_checks_job_and_the_four_test_shards() -> voi
 	var lines: PackedStringArray = _lines()
 	var gate: PackedStringArray = _job(lines, GATE_JOB)
 	assert_array(Array(gate)).contains(
-		["    needs: [checks, tests]", "    if: ${{ !cancelled() }}", "    runs-on: ubuntu-24.04"]
+		[
+			"    needs: [changes, checks, tests]",
+			"    if: ${{ !cancelled() }}",
+			"    runs-on: ubuntu-24.04"
+		]
 	)
 	var text: String = "\n".join(gate)
 	assert_bool(text.contains("CHECKS: ${{ needs.checks.result }}")).is_true()
 	assert_bool(text.contains("TESTS: ${{ needs.tests.result }}")).is_true()
-	assert_bool(text.contains('[ "$CHECKS" = "success" ] && [ "$TESTS" = "success" ]')).is_true()
+	assert_bool(text.contains('[ "$CHANGES" = "success" ] && [ "$CHECKS" = "success" ]')).is_true()
+	# Skipped shards pass only for a docs-only run (CI1); any other non-success fails.
+	(
+		assert_bool(
+			(
+				text
+				. contains(
+					'[ "$TESTS" = "success" ] || { [ "$TESTS" = "skipped" ] && [ "$HEAVY" = "false" ]; }'
+				)
+			)
+		)
+		. is_true()
+	)
 	var tests: PackedStringArray = _job(lines, TESTS_JOB)
 	assert_array(Array(tests)).contains(["        shard: [1, 2, 3, 4]", "      fail-fast: false"])
 	assert_array(Array(tests)).contains(["    name: tests (shard ${{ matrix.shard }} of 4)"])

@@ -37,7 +37,7 @@ func test_boot_splash_is_the_games_own() -> void:
 			)
 		else:
 			assert_that(got).override_failure_message(key).is_equal(want)
-	assert_str(_setting("application/boot_splash/image")).is_equal(ArtIntro.SPLASH_PATH)
+	assert_str(_setting("application/boot_splash/image")).is_equal(ArtIntro.KEYART_SPLASH_PATH)
 
 
 ## ADR 0043 section 4: Back is the game's to handle on every screen (the menu stack, the intro, the

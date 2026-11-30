@@ -201,6 +201,14 @@ of which about 120 are C++.
   runs first, it builds `REPAIR` and P277 adds the footprint-centre service point; otherwise P277
   builds `REPAIR` and P241b adds the pads.
 
+Note (2026-11-30, P851, ADR 0063 §2-§5; the text above stays as accepted): the table gains
+Command 21 `DEPLOY` (ADR 0063), `carry_mode` 4 (`Deploy.DEPLOYING`: an HQ vehicle driving to its
+spot or setting up), events 10 `DEPLOYED` and 11 `DEPLOY_REFUSED` (the next free kinds at merge,
+after ADR 0056's 9) and DIED flag 6 (`Deploy.DEPLOYED` = -6 in `build_left`: no loss, no wreck,
+no crater), so `remove_dead`'s mapping gains -6 -> 6 after ADR 0056's -4 and -5. Command 19 stays
+reserved for `PATROL`. `Carry.release` zeroes mode 4 and `deploy_cell` as it zeroes the other
+modes. Rows P852-P855.
+
 ### 3. Selling a building (a gap; wave 1)
 - **Rule.** `SELL` (17): `target_id` = an own complete building (`build_left` 0) of a type with
   `type_cost > 0`. The Headquarters (cost 0) and sites are refused (a site uses `CANCEL_BUILD`).

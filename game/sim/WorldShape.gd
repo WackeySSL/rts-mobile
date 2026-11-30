@@ -41,6 +41,7 @@ const ROW_ARRAYS: Array[StringName] = [
 	&"stance",
 	&"exit_left",
 	&"exit_dir",
+	&"deploy_cell",
 ]
 ## The per-type tables, one entry per type_ids entry once prepare() has run.
 const TYPE_ARRAYS: Array[StringName] = [
@@ -97,7 +98,11 @@ const TYPE_ARRAYS: Array[StringName] = [
 	&"type_mine_aware",
 	&"type_detect_milli",
 	&"type_radar",
+	&"type_harvest_kind",
 	&"type_door_depth",
+	&"type_deploys_to",
+	&"type_deploy_ticks",
+	&"type_owned_max",
 ]
 ## The landing pad offsets (ADR 0036 section 3, a pad_offsets table beside `type_pads`): entries
 ## `type_pad_first[type]` to `+ type_pads[type]` of both lists are the tile offsets, from the
@@ -227,7 +232,8 @@ const GHOST_ARRAYS: Array[StringName] = [
 ]
 ## State that follows from the hashed state (ADR 0016), rebuilt when `rows_version` moves and in
 ## no hash section: the power totals per player and the ascending rows of buildings, harvesters and
-## aircraft.
+## aircraft; and, from ADR 0061 section 2, `ore_kind`: derived once at load from `ore_cell`, the
+## registered factions and `type_harvest_kind`, all of them already in a hash.
 const DERIVED_ARRAYS: Array[StringName] = [
 	&"power_made",
 	&"power_used",
@@ -239,6 +245,7 @@ const DERIVED_ARRAYS: Array[StringName] = [
 	&"mod_taken",
 	&"mod_ammo",
 	&"mine_at",
+	&"ore_kind",
 	&"mission_area_count",
 ]
 ## The tile grid: the terrain index per cell, the move cost per class and cell, the cost per
@@ -341,6 +348,7 @@ const RULE_SCALARS: Array[StringName] = [
 	&"ramp_width_max",
 	&"ramp_length_max",
 	&"ramp_corner_depth_min",
+	&"ore_square_cells",
 	&"exit_wait_ticks",
 	&"exit_max_ticks",
 ]
@@ -359,6 +367,7 @@ const UNHASHED_SCALARS: Array[StringName] = [
 	&"_map_digest_version",
 	&"_lists_version",
 	&"map_symmetry",
+	&"ore_mixed",  # Derived at load with `ore_kind` (ADR 0061 section 2).
 	&"mission_period",
 	&"mission_player",
 	&"retarget_period_ticks",
@@ -416,6 +425,7 @@ const UNHASHED_SCALARS: Array[StringName] = [
 	&"ramp_width_max",
 	&"ramp_length_max",
 	&"ramp_corner_depth_min",
+	&"ore_square_cells",
 	&"exit_wait_ticks",
 	&"exit_max_ticks",
 ]

@@ -2,9 +2,10 @@ class_name SameScene
 extends RefCounted
 ## The same-scene check (ADR 0050 section 8, plan row P629): a headless composer and the measures
 ## of one look. It loads frames as the bake does (`Image.load_svg_from_string` through
-## `IsoPlayerArt.recolour`) and blends with `Image`, no renderer. `sheet` builds the picture a PR
-## attaches (`bash scripts/same-scene.sh OUT.png`); `audit` measures every roster sprite at zoom 1.0
-## and names the bands it misses. The bands are `same_scene.tres`.
+## `IsoPlayerArt.recolour`; a pre-rendered sheet's PNG frames through `TeamRecolour`) and blends
+## with `Image`, no renderer. `sheet` builds the picture a PR attaches
+## (`bash scripts/same-scene.sh OUT.png`); `audit` measures every roster sprite at zoom 1.0 and
+## names the bands it misses. The bands are `same_scene.tres`.
 
 const BANDS_PATH: String = "res://tools/artgen/same_scene.tres"
 const ART_SCALE: float = 0.5  ## 2x art at zoom 1.0.
@@ -76,11 +77,11 @@ static func sprite(
 	out.ground = Vector2i(-union.position * scale)
 	for layer: Array in layers:
 		var part: StringName = layer[0]
-		var image: Image = _raster(
-			art.recolour(
-				IsoAtlas.read_text(sheet.path(part, -1 if sheet.directions(part)[0] < 0 else dir))
-			),
-			scale
+		var path: String = sheet.path(part, -1 if sheet.directions(part)[0] < 0 else dir)
+		var image: Image = (
+			_png(sheet, part, path, art.triad, scale)
+			if sheet.png
+			else _raster(art.recolour(IsoAtlas.read_text(path)), scale)
 		)
 		var at: Vector2i = Vector2i(
 			(layer[1] - Vector2(sheet.origin(part)) - union.position) * scale
@@ -88,6 +89,25 @@ static func sprite(
 		var target: Image = out.shadow if part == &"shadow" else out.body
 		target.blend_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), at)
 	return out
+
+
+## A pre-rendered frame (ADR 0053): read as the atlas reads it, its key recoloured to the triad's
+## mid through the twin, and scaled from its 2x canvas to `scale` on premultiplied alpha.
+static func _png(
+	sheet: IsoSheetDef, part: StringName, path: String, triad: PackedStringArray, scale: float
+) -> Image:
+	var image: Image = IsoAtlas.read_png(path)
+	if sheet.keyed(part):
+		image = TeamRecolour.recolour(image, Color(triad[1]))
+	var size: Vector2i = Vector2i((Vector2(image.get_size()) * scale).round()).maxi(1)
+	return ArtResize.lanczos(image, size)
+
+
+## A pre-rendered card (`item_<id>.png`, 128 px) at the HUD strip's `ART_SCALE`, as the SVG cards.
+static func _icon_png(path: String) -> Image:
+	var image: Image = IsoAtlas.read_png(path)
+	var size: Vector2i = Vector2i((Vector2(image.get_size()) * ART_SCALE).round())
+	return ArtResize.lanczos(image, size)
 
 
 static func _raster(text: String, scale: float) -> Image:
@@ -365,9 +385,12 @@ static func sheet(b: SameSceneBands) -> Image:
 		paths.append(index.sheet(StringName(id)).icon)
 	paths.append_array(b.glyphs)
 	for at: int in paths.size():
-		hud.append(
-			[_raster(IsoAtlas.read_text(paths[at]), ART_SCALE), Vector2i(at * (64 + GAP), 0)]
+		var icon: Image = (
+			_icon_png(paths[at])
+			if paths[at].ends_with(".png")
+			else _raster(IsoAtlas.read_text(paths[at]), ART_SCALE)
 		)
+		hud.append([icon, Vector2i(at * (64 + GAP), 0)])
 	var strip: Image = _canvas(hud, Color(0.12, 0.13, 0.15))
 	var full: Image = Image.create_empty(
 		maxi(picture.get_width(), strip.get_width()),

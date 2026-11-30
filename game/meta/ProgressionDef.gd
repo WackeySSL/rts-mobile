@@ -9,6 +9,8 @@ extends Resource
 @export var outcome_xp: Dictionary[StringName, int] = {&"win": 100, &"loss": 40, &"draw": 60}
 ## Percent of `outcome_xp` by opponent level id (the AI difficulty ids).
 @export var level_percent: Dictionary[StringName, int] = {&"easy": 70, &"normal": 100, &"hard": 140}
+## The level a player with no finished skirmish yet gets preselected on the map select.
+@export var first_level: StringName = &"easy"
 ## Per full minute played, added on top, up to `minute_cap`.
 @export var xp_per_minute: int = 4
 @export var minute_cap: int = 40

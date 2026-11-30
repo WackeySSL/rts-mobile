@@ -448,10 +448,17 @@ func _check_triads(page: Control, id: StringName) -> void:
 	assert_vector(Vector2(signal_region.size)).is_equal(
 		Vector2(sheet.frame_size(&"hull")) * page.atlas.bake_scale()
 	)
-	assert_int(_pixels_near(image, signal_region, SIGNAL_MID)).is_greater(100)
-	assert_int(_pixels_near(image, signal_region, KOBOLT_MID)).is_equal(0)
-	assert_int(_pixels_near(image, kobolt_region, KOBOLT_MID)).is_greater(100)
-	assert_int(_pixels_near(image, kobolt_region, SIGNAL_MID)).is_equal(0)
+	if sheet.png:
+		# A pre-rendered building (ADR 0053) is recoloured by the GPU pass, which does not run under
+		# the dummy renderer: headless, both players' slots stay in the sentinel (P644a2's note).
+		# The key is lit and shaded, so it is measured by the twin's coverage, not one exact tone.
+		for region: Rect2i in [signal_region, kobolt_region]:
+			assert_float(TeamRecolour.coverage(image.get_region(region))).is_greater(100.0)
+	else:
+		assert_int(_pixels_near(image, signal_region, SIGNAL_MID)).is_greater(100)
+		assert_int(_pixels_near(image, signal_region, KOBOLT_MID)).is_equal(0)
+		assert_int(_pixels_near(image, kobolt_region, KOBOLT_MID)).is_greater(100)
+		assert_int(_pixels_near(image, kobolt_region, SIGNAL_MID)).is_equal(0)
 	# And the sections use them: the first of each zoom is Signal's, the second Kobolt's.
 	for ground: String in ["Grass", "Sand"]:
 		for section: Node in page.get_node("Scroll/Content/" + ground).get_children():

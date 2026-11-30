@@ -201,6 +201,24 @@ func test_the_defaults_skip_a_locked_map_and_no_open_map_keeps_start_off() -> vo
 	assert_bool(_screen._start.disabled).is_true()
 
 
+func test_a_player_with_no_finished_skirmish_gets_easy_preselected() -> void:
+	_progression.new_player = true
+	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]), false)
+	assert_str(String(_screen.level)).is_equal("easy")
+	assert_str(_screen._choice_labels[&"level"].text).is_equal("EASY")
+	assert_str(String(_level_card_variation(&"easy"))).is_equal("MenuMapCardOn")
+	_screen._levels[&"normal"].pressed.emit()  # The later choice stands as before.
+	assert_str(String(_screen.level)).is_equal("normal")
+	_close()
+	_progression.new_player = false
+	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]), false)
+	assert_str(String(_screen.level)).is_equal("normal")
+
+
+func _level_card_variation(id: StringName) -> StringName:
+	return _screen._level_cards[id].theme_type_variation
+
+
 func test_start_sends_one_setup_and_a_second_tap_does_nothing() -> void:
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]), false)
 	_screen._levels[&"easy"].pressed.emit()

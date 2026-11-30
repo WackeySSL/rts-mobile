@@ -196,13 +196,15 @@ func is_open(kind: StringName, id: StringName) -> bool:
 	return _progression.is_unlocked(kind, id)
 
 
-## The first open map (&"" when none is open or the catalog is empty) and Normal, or the first open
-## level when Normal is closed.
+## The first open map (&"" when none is open or the catalog is empty) and Normal (the first level
+## of `ProgressionDef` for a player with no finished skirmish: Easy), or the first open level when
+## that one is closed.
 func _progression_defaults() -> void:
 	for id: StringName in catalog.map_ids():
 		if is_open(KIND_MAP, id):
 			map_id = id
 			break
+	level = StartLevel.pick(_progression, level)
 	if not is_open(KIND_LEVEL, level):
 		for id: StringName in LEVELS:
 			if is_open(KIND_LEVEL, id):
