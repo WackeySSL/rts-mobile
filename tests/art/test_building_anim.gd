@@ -419,7 +419,7 @@ func test_every_vehicle_model_has_marks_from_its_running_gear_and_nothing_else_h
 		else:
 			assert_str(String(model.marks)).override_failure_message(path).is_empty()
 	assert_int(seen).is_equal(VEHICLES.size())
-	assert_int(seen).is_equal(12)
+	assert_int(seen).is_equal(13)  # with the P857 Spudder
 
 
 func _model(id: StringName) -> ArtModel:
