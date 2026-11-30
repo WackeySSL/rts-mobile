@@ -85,6 +85,15 @@ const CHIP_GAP_DP: float = 4.0  ## Between the pill and the chip under its credi
 ## touch from a child of one, so the card is not the pill's child). Hidden until the ECONOMY unfold.
 @export var card: EconomyCard
 
+## False hides the low-power look (a tutorial lesson shows it from the beat that teaches power).
+## The numbers stay true; only the warning is held back.
+var warn_low: bool = true:
+	set(value):
+		if value == warn_low:
+			return
+		warn_low = value
+		if _shown.x >= 0:
+			_show(_shown.y, _shown.z)
 var _line: HBoxContainer = HBoxContainer.new()
 var _menu: Button = Button.new()
 var _divider: VSeparator = VSeparator.new()
@@ -510,7 +519,7 @@ func _build_bar() -> void:
 ## The power numbers of the pill (the credits are `_write_credits`'). The look changes only when
 ## the low state does.
 func _show(made: int, used: int) -> void:
-	var low: bool = used > made
+	var low: bool = used > made and warn_low
 	_bar.max_value = maxi(made, 1)
 	_bar.value = _bar.max_value if low else used
 	_numbers.set_text(power_text(used, made))
