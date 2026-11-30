@@ -22,8 +22,22 @@ static func raster(text: String, scale: float) -> Image:
 	return image
 
 
-## "width height" of the SVG in `path`, from its root element.
+## A frame at `scale`: an SVG frame rasterised, a pre-rendered PNG frame (ADR 0053 section 5) read
+## as the atlas reads it and shrunk with Lanczos. The key of a PNG stays the sentinel.
+static func frame_image(path: String, scale: float) -> Image:
+	if not path.ends_with(".png"):
+		return raster(FileAccess.get_file_as_string(path), scale)
+	var image: Image = IsoAtlas.read_png(path)
+	var size: Vector2i = Vector2i((Vector2(image.get_size()) * scale).round())
+	image.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
+	return image
+
+
+## "width height" of the SVG in `path`, from its root element; of a pre-rendered PNG, its texels.
 static func svg_size(path: String) -> String:
+	if path.ends_with(".png"):
+		var png: Image = IsoAtlas.read_png(path)
+		return "%d %d" % [png.get_width(), png.get_height()] if png != null else ""
 	var root: RegEx = RegEx.create_from_string('<svg[^>]* width="(\\d+)" height="(\\d+)"')
 	var found: RegExMatch = root.search(FileAccess.get_file_as_string(path))
 	return "%s %s" % [found.get_string(1), found.get_string(2)] if found != null else ""
@@ -34,25 +48,21 @@ static func svg_size(path: String) -> String:
 ## facing `head_dir`.
 static func default_picture(sheet: IsoSheetDef, head_dir: int, frame: int = 0) -> Image:
 	var picture: Image = Image.create_empty(PAGE.x, PAGE.y, false, Image.FORMAT_RGBA8)
-	var body: Image = raster(FileAccess.get_file_as_string(sheet.path(&"hull", -1)), SCALE)
+	var body: Image = frame_image(sheet.path(&"hull", -1), SCALE)
 	picture.blend_rect(
 		body,
 		Rect2i(Vector2i.ZERO, body.get_size()),
 		GROUND_POINT - Vector2i(Vector2(sheet.origin(&"hull")) * SCALE)
 	)
 	if sheet.has_part(&"anim"):
-		var moving: Image = raster(
-			FileAccess.get_file_as_string(sheet.path(&"anim", -1, frame)), SCALE
-		)
+		var moving: Image = frame_image(sheet.path(&"anim", -1, frame), SCALE)
 		picture.blend_rect(
 			moving,
 			Rect2i(Vector2i.ZERO, moving.get_size()),
 			GROUND_POINT - Vector2i(Vector2(sheet.origin(&"anim")) * SCALE)
 		)
 	if sheet.has_part(&"head"):
-		var head: Image = raster(
-			FileAccess.get_file_as_string(sheet.path(&"head", head_dir)), SCALE
-		)
+		var head: Image = frame_image(sheet.path(&"head", head_dir), SCALE)
 		var at: Vector2 = sheet.mount(0) - Vector2(sheet.origin(&"head"))
 		picture.blend_rect(
 			head, Rect2i(Vector2i.ZERO, head.get_size()), GROUND_POINT + Vector2i(at * SCALE)

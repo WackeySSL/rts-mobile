@@ -14,18 +14,24 @@ const OPAQUE: float = 0.5
 
 func test_every_building_sheet_of_both_factions_has_burn_points_on_its_dmg2_picture() -> void:
 	var seen: Dictionary[StringName, int] = {}
+	var baked: int = 0
 	for sheet: IsoSheetDef in _sheets():
 		if sheet.category != &"bld" or not sheet.has_part(&"dmg2"):
 			continue
 		seen[sheet.faction] = seen.get(sheet.faction, 0) + 1
-		var picture: Image = _raster(sheet.path(&"dmg2", -1))
+		baked += 1 if sheet.png else 0
+		var picture: Image = _picture(sheet, &"dmg2")
 		var origin: Vector2 = Vector2(sheet.origin(&"dmg2"))
+		# A pre-rendered dmg2 is baked smaller than the sheet's canvas (ADR 0053 section 5).
+		var factor: float = IsoAtlas.part_factor(&"dmg2") if sheet.png else 1.0
 		var burns: int = 0
 		for index: int in sheet.emitters.size():
 			if sheet.emitters[index] != String(ArtModel.BURN):
 				continue
 			burns += 1
-			var at: Vector2i = Vector2i((origin + sheet.emitter_point(index, -1)).round())
+			var at: Vector2i = Vector2i(
+				((origin + sheet.emitter_point(index, -1)) * factor).round()
+			)
 			var note: String = "%s burn point %s" % [sheet.art_id, at]
 			(
 				assert_bool(Rect2i(Vector2i.ZERO, picture.get_size()).has_point(at))
@@ -39,6 +45,7 @@ func test_every_building_sheet_of_both_factions_has_burn_points_on_its_dmg2_pict
 		assert_int(burns).override_failure_message(String(sheet.art_id)).is_between(1, MAX_BURN)
 	assert_int(seen.get(&"fossil", 0)).is_greater(10)
 	assert_int(seen.get(&"renew", 0)).is_greater(10)
+	assert_int(baked).is_greater_equal(6)  # The pre-rendered Ironward 3x3s (P644d).
 
 
 func test_every_ground_vehicle_with_a_damage_point_burns_on_its_hull() -> void:
@@ -117,6 +124,13 @@ func test_a_sheet_whose_model_has_no_burn_line_gets_the_defaults() -> void:
 
 func _sheets() -> Array[IsoSheetDef]:
 	return (load(IsoIndex.PATH) as IsoIndex).sheets
+
+
+## A sheet's frame as the game reads it: the committed PNG of a pre-rendered sheet, else the SVG.
+func _picture(sheet: IsoSheetDef, part: StringName) -> Image:
+	if sheet.png:
+		return IsoAtlas.read_png(sheet.path(part, -1))
+	return _raster(sheet.path(part, -1))
 
 
 func _raster(path: String) -> Image:
