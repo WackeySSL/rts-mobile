@@ -548,6 +548,23 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     in code) stands in for the look's file on any kit-drawn map, a map with no look included. The
     generator hands its road cells and masks to the view (for example as a view-only field of the
     generated `MapDef`, like `ground_look`) and the match scene sets `decor` before the first fill.
+  - *Implementation note (P656c2a, 2026-11-29).* **A look kit** (`looks/<look>/kit.tres`) is the
+    standard kit plus re-baked pieces for the look's own terrains: their bases (at most 4 each),
+    the blends and shores of those terrains, and the grass and sand roads; for crags (P656c2b) also
+    the rock walls (P656d4). Relief crests and props stay the standard art. Heron's kit replaces
+    grass, sand and water and has its own rock and scrub bases: 128 own pieces under `looks/heron/`
+    (`heron_*`), baked from `models/terrain/looks/heron/` (the standard models re-tinted; the water
+    deeper, with two current lines a base piece that run on from tile to tile), P656g's shores and
+    rock edges by neighbour in Heron's tones included. Its ground page is **340 rows** of 512; the wall band is the standard one (no own wall piece). With it Heron Fords
+    draws its ground from the kit and its roads show; `terrain-roads` is back in the help. **No
+    blend or shore is drawn on a cell whose road piece is drawn** (the road piece carries its own
+    ground), so a road runs on across a grass and sand edge. **Rock and scrub must read as blocked
+    ground (Michael, 2026-11-29):** Heron's rock bases carry 3 to 5 low boulders and its scrub
+    bases 5 to 7 low shrubs, flat ground pieces within the 3-texel bleed like the stones of the
+    grass bases: a deliberate exception to the "flat sheet" rule of 2026-11-27 for these two
+    blocking terrains. The standard kit's rock and scrub are still flat sheets on every kit map
+    (Kestrel Flats included) until P656c2s. `scripts/cloud/install-prerender.sh` installs the bake
+    image's pins in a cloud session, read from `scripts/prerender.sh --pins` (the one copy).
 
 **Amendment (Michael, 2026-11-28, P656d step 0: option C, "real occlusion"): raised rock walls
 in the sorted world, with silhouettes.** Michael chose option C after the step-0 study: raised
