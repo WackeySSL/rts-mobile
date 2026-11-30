@@ -400,9 +400,9 @@ func _add_ruptures(snap: MatchSnapshot, now: int) -> void:
 			decals.add_crater(ground, radius, relief, world_sort)
 
 
-## `[MINE_BLAST, mine id, x, y, weapon, owner, 0, 0]` (P293): a burst as wide as the weapon's
-## `blast_milli` at the cell, where the local player sees it or lost a unit to it (its sight went
-## with the unit in the same tick), as a rupture's (ADR 0037 section 8).
+## `[MINE_BLAST, mine id, x, y, weapon, owner, 0, 0]` (P293): a burst as wide as the circle of the
+## weapon's `blast_milli` at the cell, where the local player sees it or lost a unit to it (its
+## sight went with the unit in the same tick), as a rupture's (ADR 0037 section 8).
 ## The scorch it leaves is `MineLayer`'s. A weapon with no blast radius bursts nowhere.
 func _add_mine_blast(snap: MatchSnapshot, at: int, now: int) -> void:
 	var events: PackedInt32Array = snap.events
@@ -417,7 +417,8 @@ func _add_mine_blast(snap: MatchSnapshot, at: int, now: int) -> void:
 	)
 	if not (died or _seen(snap, events[at + 2], events[at + 3])):
 		return
-	var side: float = IsoProjection.ellipse_px(radius).x
+	# The whole damage circle, as a splash burst (Michael, 2026-11-30): ellipse_px is the half-width.
+	var side: float = 2.0 * IsoProjection.ellipse_px(radius).x
 	var ground: Vector2 = (
 		IsoProjection.ground_to_px(events[at + 2], events[at + 3])
 		- Vector2(0.0, _relief_px(events[at + 2], events[at + 3]))

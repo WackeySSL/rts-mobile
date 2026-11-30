@@ -491,7 +491,7 @@ func test_a_mine_blast_bursts_at_its_cell_only_where_the_player_sees_it() -> voi
 	_tick_with(blast)
 	assert_int(_layer.quad_count()).is_equal(1)
 	assert_vector(_layer.quad_region(0).size).is_equal(BURST.size)
-	var side: float = IsoProjection.ellipse_px(1000).x
+	var side: float = 2.0 * IsoProjection.ellipse_px(1000).x  # The whole circle.
 	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(side * 0.5, 0.01)  # Grows from half.
 	# An own unit killed by it, on a cell that is dark once its sight is gone, still shows it.
 	snap.fog.visible.fill(0)
