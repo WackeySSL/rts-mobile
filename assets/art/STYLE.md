@@ -3626,7 +3626,7 @@ grey boulders (blocked reads blocked, P656c2s). Mean over the diamond, base 0 (s
 grass #7A916B, Y 133.9 (#969770, 146.3); sand #C0AA8B, 173.0 (#C7B58F, 182.1); scrub #667152, 105.8
 (#767F5C, 120.2); rock #71706F, 112.1 (#756C62, 109.4). Water, ore, the d4 walls, crests, ramps and props
 are the standard art (with walls on, the walls' warm tops stand next to the grey rock). Ground page with
-the look: 408 rows of 512.
+the look: 476 rows of 512 with P656h's side variants (408 before).
 
 **Gallery**: the Terrain page ends with one block for each look (`art_gallery_ground.gd`, `LOOKS`; `test_art_gallery_ground.gd` pins them), each a cut of
 the real map drawn in its look: "Heron Fords: the map's own ground, river and ford" (14 x 12, columns 8 to 21, rows 24 to 35: the bank, the river and

@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 
 const KIT: String = "res://assets/art/terrain/kit.tres"
 const LOOK_KIT: String = "res://assets/art/terrain/looks/heron/kit.tres"
+const CRAGS_KIT: String = "res://assets/art/terrain/looks/crags/kit.tres"
 const MAP: String = "res://data/maps/kestrel_flats.tres"
 const PAGE_ROWS_MAX: int = 512
 ## The ground page with the variants: 7 shelves of 68 rows (213 pieces, 31 a shelf), pinned so a
@@ -80,7 +81,7 @@ func test_a_long_straight_edge_mixes_both_variants_and_corners_keep_one_piece() 
 
 
 func test_every_variant_is_listed_baked_and_a_mirrored_band_of_its_first_piece() -> void:
-	for path: String in [KIT, LOOK_KIT]:
+	for path: String in [KIT, LOOK_KIT, CRAGS_KIT]:
 		var kit: TerrainKitDef = load(path) as TerrainKitDef
 		var found: int = 0
 		for key: StringName in kit.pieces:
@@ -114,9 +115,11 @@ func test_the_ground_page_with_the_variants_stays_within_512_rows() -> void:
 	var ids: Array[StringName] = []
 	for def: TerrainDef in map.terrain.terrains:
 		ids.append(def.id)
-	for path: String in [KIT, LOOK_KIT]:
+	for path: String in [KIT, LOOK_KIT, CRAGS_KIT]:
 		var kit: TerrainKitDef = load(path) as TerrainKitDef
 		var look: StringName = &"heron" if path == LOOK_KIT else &""
+		if path == CRAGS_KIT:
+			look = &"crags"
 		var art: GroundAtlas = GroundAtlas.build(ids, look, GroundAtlas.LOOK_ROOT, kit)
 		var rows: int = art.kit_image().get_height()
 		print("%s ground page: %d rows" % [path, rows])

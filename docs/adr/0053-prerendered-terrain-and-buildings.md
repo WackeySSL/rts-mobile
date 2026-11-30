@@ -628,7 +628,8 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     `TerrainKit.edge_hash` names an edge by one cell and one axis (the ne edge of (x, y) is the sw
     edge of (x, y - 1), the nw edge of (x, y) the se edge of (x - 1, y)), so both cells beside an
     edge get the same hash, and `edge_key` with the cell picks variant `hash % count`. Corners and
-    the plain shore sides (the rare fallback) keep one piece. 36 pieces a kit (standard and Heron):
+    the plain shore sides (the rare fallback) keep one piece. 36 pieces a kit (standard, Heron and
+    Crags, whose own blends and rock edges get theirs from its own models):
     the ground page is **476 rows** of 512 (7 shelves of 31 pieces; 408 before), pinned in
     `tests/view/test_edge_variants.gd`, so one more shelf would pass the cap.
 

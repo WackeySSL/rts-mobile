@@ -17,8 +17,9 @@ const OWN: String = "looks/crags/crags_"
 const PAGE_ROWS: int = 512
 const BASES: int = 4  ## ADR 0053: at most 4 variants of a terrain a look replaces.
 ## Crags' own pieces: 4 bases each of grass, sand, scrub and rock, 8 blends each of sand and scrub,
-## 6 roads each on grass and sand, and the 36 rock edges by neighbour.
-const OWN_PIECES: int = 4 * 4 + 8 + 8 + 6 + 6 + 36
+## 6 roads each on grass and sand, the 36 rock edges by neighbour, and P656h's second side pieces:
+## 4 sand and 4 scrub blends and 12 rock edges.
+const OWN_PIECES: int = 4 * 4 + 8 + 8 + 6 + 6 + 36 + 4 + 4 + 12
 ## Two looks differ in a terrain when their base 0 means are this far apart (summed RGB).
 const DIFFER: float = 0.05
 
