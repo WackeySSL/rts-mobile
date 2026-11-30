@@ -739,9 +739,10 @@ people come from `tools/artgen/`, ADR 0050).
   `mission_only` (`ArtModel`, `IsoSheetDef`), and `IsoAtlas.build` and `planned_page` leave them
   off a page unless their `include` names the art id. `include` is empty everywhere today; the
   mission rows (P705, P709) fill it from the mission scenario. A skirmish's and the tutorial's
-  pages are as before. The captives add 91 rows to the cross-faction sorted page, so a mission map
-  with relief must fit captives plus band inside 3584, or take a smaller band: captives plus the
-  full 768-row band is 31 rows over. The mission rows own that choice. A build past the budget or
+  pages are as before. The captives add 91 rows to the cross-faction sorted page (2847 frames).
+  With main's relief band after B9 (716 rows) a mission page with the captives is 3563 rows, 21
+  under 3584, at bake scale 1.0; a band at the 768-row cap would be 3615, 31 over. So a mission map
+  with relief must keep captives plus its band inside 3584; the mission rows own that. A build past the budget or
   at a lowered scale reports it (`IsoAtlas.over_budget`) and clips nothing.
   `tests/view/test_mission_only_sheets.gd` pins all of this.)
 - **Objects and markers** (P729, art-director, authored SVG in `assets/art/svg/missions/`): the

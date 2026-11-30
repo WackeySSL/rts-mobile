@@ -2,13 +2,17 @@ extends GdUnitTestSuite
 ## Mission-only sheets (P728's captives, ADR 0056 section 18): `IsoAtlas` leaves them off every
 ## page unless the build's `include` names them, so a skirmish's sorted page is main's; an included
 ## captive packs like any squad (every direction, its walk and idle frames, one slot for every
-## player because it carries no team colour); and a mission page with the captives and a full
-## relief band passes the budget, which the build reports instead of clipping.
+## player because it carries no team colour); a mission page with the captives and main's relief
+## band (716 rows, B9) fits the budget; and with a band at the 768-row cap it passes the budget,
+## which the build reports instead of clipping.
 
 const CAPTIVES: Array[StringName] = [&"ironward_crew", &"facet_engineers"]
 const CROSS_FRAMES: int = 2756  ## `test_sorted_page_fit.gd`'s CROSS_FRAMES: main's, no captive.
 const FLARE_GREEN: String = "#39BF5D"
 const BAND_ROWS: int = 768  ## `IsoAtlas.WALL_BAND_ROWS_MAX`.
+const MAIN_BAND_ROWS: int = 716  ## Main's relief band on B9's skyline (`test_band_layout.gd`).
+## The cross-faction sorted page with the captives and main's band: 2847 frames + 716, measured.
+const MISSION_PAGE_ROWS: int = 3563
 
 
 func test_only_the_captive_sheets_are_mission_only() -> void:
@@ -133,3 +137,20 @@ func _cross_players() -> Array[IsoPlayerArt]:
 	for faction: StringName in [&"fossil", &"renew"]:
 		players.append(IsoPlayerArt.make(faction, _key(faction), _key(faction)))
 	return players
+
+
+func test_a_mission_page_with_the_captives_and_mains_band_fits_the_budget() -> void:
+	var sheets: Array[IsoSheetDef] = _cross_sheets()
+	var players: Array[IsoPlayerArt] = _cross_players()
+	var layer: WallLayer = auto_free(WallLayer.new())
+	var walls: Dictionary[StringName, Image] = layer.load_pieces(&"")
+	var rows: int = IsoAtlas.band_rows(IsoAtlas.wall_band(walls, 0))
+	var atlas: IsoAtlas = IsoAtlas.build(
+		sheets, players, 1.0, false, Callable(), walls, 0, CAPTIVES
+	)
+	print("P728 mission page: band %d, page %d" % [rows, atlas.page_px().y])
+	assert_int(rows).is_equal(MAIN_BAND_ROWS)
+	assert_int(atlas.page_px().y).is_equal(MISSION_PAGE_ROWS)
+	assert_int(atlas.page_px().y).is_less_equal(IsoAtlas.PAGE_BUDGET_PX)
+	assert_bool(atlas.over_budget()).is_false()
+	assert_float(atlas.bake_scale()).is_equal(1.0)
