@@ -347,3 +347,8 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var air_bob_ms: int = 2400
 @export var air_fall_ms: int = 700
 @export var air_fall_drift_milli: int = 1500
+
+## The oil field's pumpjack (P830): how long each of its `GroundAtlas.PUMPJACK_FRAMES` frames shows,
+## ms of match time, so one slow nod takes 12 x this. It nods while its field holds oil and stands
+## still when the field is dry and under `reduced`.
+@export var pumpjack_frame_ms: int = 400
