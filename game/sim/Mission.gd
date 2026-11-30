@@ -4,8 +4,8 @@ extends RefCounted
 ## the end. `Sim.step` calls `run` inside PRODUCTION, after `Production.run` and before
 ## `Outcome.run`. Pure static functions over the World's mission tables (MissionLoad's records);
 ## GDScript only, no kernel. Triggers and actions are in MissionTriggers and MissionActions
-## (P703); the captives', items' and the other mechanics' kinds come from P720 on, and an
-## objective of a kind this file does not know stays as it is.
+## (P703); the captive sites are freed here (P720); the items' and the other mechanics' kinds come
+## from P721 on, and an objective of a kind this file does not know stays as it is.
 ##
 ## Cadence. Without a mission (`mission_period` 0) and after the end, `run` is one comparison. With
 ## one, a check runs on every tick that is a multiple of `mission_period`, tick 0 included, so a
@@ -14,8 +14,17 @@ extends RefCounted
 ## A check, in this order (ADR 0056 section 2): the one pass over the rows, when an active
 ## objective or a trigger that can still fire needs it (`mission_area_count`, the units of each
 ## player in each area; and the rows the counting kinds count, written straight into their
-## progress); then the triggers (MissionTriggers, P703), which stop the check when one ends the
-## match; then the objectives in index order; then the end test, a loss first, then the win.
+## progress; a held site with the GUARDS rule needs it too); then the captive sites in site order
+## (see Captives); then the triggers (MissionTriggers, P703), which stop the check when one ends
+## the match; then the objectives in index order; then the end test, a loss first, then the win.
+##
+## Captives (ADR 0056 section 6, P720). A site's captives are passenger records of the local player
+## in its holding building (MissionLoad). A held site (`mission_site_freed` -1) is freed, its tick
+## stamped, when one of its release bits holds: GUARDS, no guard alive and a unit of the local
+## player in the yard; BREACH, the building's hp at most `breach_percent` of its type's. A RELEASE
+## action frees it whatever the bits say (`free_site`). A freed site unloads its records on every
+## check (Carry.unload_from at full hp; one with no free cell stays for the next) and gives the new
+## rows one MOVE to the muster tile. A building that dies first ejects them (Carry.perish).
 ##
 ## The kinds of revision 1 and their progress (the HUD reads it, P705):
 ## - DESTROY_ALL: the owner's rows with hp above 0 that are left (buildings only, in the area when
@@ -36,7 +45,8 @@ extends RefCounted
 ##   player's; contested pauses, anything else sets it back to 0); FAILED at `ticks`.
 ## A unit is a row whose type has no footprint; an enemy is any player but the local one and
 ## neutral 0. A member is alive when it is EXTRACTED or CLAIMED, or LIVE with a row whose hp is
-## above 0. DONE and FAILED are final, and a HIDDEN objective is not checked until `activate`.
+## above 0 or a passenger record (held, or aboard a carrier; the area count takes rows only). DONE
+## and FAILED are final, and a HIDDEN objective is not checked until `activate`.
 ##
 ## The end. A loss when an objective of role PRIMARY or FAIL is FAILED, else a win when there is a
 ## PRIMARY and every PRIMARY is DONE (a hidden one is not). BONUS never ends the match. A win makes
@@ -47,6 +57,7 @@ extends RefCounted
 const OBJ: int = MissionLoad.Obj.STRIDE
 const AREA: int = MissionLoad.Area.STRIDE
 const GROUP: int = MissionLoad.Group.STRIDE
+const SITE: int = MissionLoad.Site.STRIDE
 
 
 static func run(world: World) -> void:
@@ -63,6 +74,7 @@ static func check(world: World) -> int:
 	var cost: int = 0
 	if _needs_pass(world) or MissionTriggers.need_areas(world):
 		cost += _row_pass(world)
+	cost += _sites(world)
 	cost += MissionTriggers.run(world)
 	if world.match_end_tick > 0:
 		return cost  # An END action.
@@ -96,6 +108,74 @@ static func _needs_pass(world: World) -> bool:
 			return true
 		if states[objective] == MissionObjectiveDef.State.ACTIVE and _reads_areas(world, objective):
 			return true
+	for site: int in world.mission_site_freed.size():
+		var bits: int = world.mission_sites[site * SITE + MissionLoad.Site.RELEASE]
+		if world.mission_site_freed[site] < 0 and bits & MissionCaptiveDef.Release.GUARDS != 0:
+			return true
+	return false
+
+
+## The captive sites in order (see Captives); returns the passenger records looked at.
+static func _sites(world: World) -> int:
+	var cost: int = 0
+	for site: int in world.mission_site_freed.size():
+		if world.mission_site_freed[site] < 0 and not _released(world, site):
+			continue
+		cost += mini(world.pass_count, world.pass_id.size())
+		free_site(world, site)
+	return cost
+
+
+## Frees `site` (see Captives): stamps its tick the first time, unloads what is still aboard and
+## sends the new rows to the muster tile. Allocates at event cadence (the rows of one unload).
+static func free_site(world: World, site: int) -> void:
+	if site < 0:
+		return
+	if world.mission_site_freed[site] < 0:
+		world.mission_site_freed[site] = world.tick
+	var carrier: int = holding_id(world, site)
+	if world.index_of(carrier) < 0 or Carry.aboard(world, carrier) == 0:
+		return
+	var events: PackedInt32Array = world.events
+	var from: int = events.size()
+	Carry.unload_from(world, carrier, Carry.PERCENT)
+	events = world.events
+	var ids: PackedInt32Array = PackedInt32Array()  # Event cadence: one unload.
+	for at: int in range(from, events.size(), World.EVENT_STRIDE):
+		if events[at] == World.Event.UNLOADED:
+			ids.append(events[at + 1])  # alloc-ok
+	var rows: PackedInt32Array = PackedInt32Array()
+	for id: int in ids:
+		rows.append(world.index_of(id))  # alloc-ok
+	var at: int = site * SITE
+	var record: PackedInt32Array = world.mission_sites
+	var x: int = record[at + MissionLoad.Site.MUSTER_X] * World.MILLI_PER_TILE + World.TILE_CENTRE
+	var y: int = record[at + MissionLoad.Site.MUSTER_Y] * World.MILLI_PER_TILE + World.TILE_CENTRE
+	MissionActions.point_order(world, rows, World.Order.MOVE, x, y)
+
+
+## The id of `site`'s holding building: the first member of its holding group.
+static func holding_id(world: World, site: int) -> int:
+	var holding: int = world.mission_sites[site * SITE + MissionLoad.Site.HOLDING]
+	return world.mission_member_id[world.mission_groups[holding * GROUP + MissionLoad.Group.FIRST]]
+
+
+## Whether a held site's release bits hold (see Captives).
+@warning_ignore("integer_division")
+static func _released(world: World, site: int) -> bool:
+	var at: int = site * SITE
+	var record: PackedInt32Array = world.mission_sites
+	var bits: int = record[at + MissionLoad.Site.RELEASE]
+	if bits & MissionCaptiveDef.Release.GUARDS != 0:
+		var players: int = world.player_count + 1
+		var yard: int = record[at + MissionLoad.Site.YARD]
+		var guards: int = alive_members(world, record[at + MissionLoad.Site.GUARDS], -1)
+		if guards == 0 and world.mission_area_count[yard * players + world.mission_player] > 0:
+			return true
+	var row: int = world.index_of(holding_id(world, site))
+	if bits & MissionCaptiveDef.Release.BREACH != 0 and row >= 0:
+		var full: int = world.type_max_hp[world.type_index[row]]
+		return world.hp[row] <= full * record[at + MissionLoad.Site.BREACH] / 100
 	return false
 
 
@@ -270,11 +350,23 @@ static func alive_members(world: World, group: int, area: int) -> int:
 			alive += int(area < 0)
 			continue
 		var row: int = world.index_of(ids[slot])
-		if row < 0 or world.hp[row] <= 0:
+		if row < 0:
+			alive += int(area < 0 and _aboard(world, ids[slot]))
+			continue
+		if world.hp[row] <= 0:
 			continue
 		if area < 0 or in_area(world.mission_areas, area, world.pos_x[row], world.pos_y[row]):
 			alive += 1
 	return alive
+
+
+## Whether `id` is a passenger record (a pass over the live records, no allocation).
+static func _aboard(world: World, id: int) -> bool:
+	var records: PackedInt32Array = world.pass_id
+	for at: int in mini(world.pass_count, records.size()):
+		if records[at] == id:
+			return true
+	return false
 
 
 static func _group_size(world: World, group: int) -> int:
