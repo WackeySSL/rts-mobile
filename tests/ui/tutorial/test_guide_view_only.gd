@@ -49,11 +49,14 @@ const LESSON: String = "res://data/tutorial/basics.tres"
 ## 5144847473567052914 landscape and 4436394419696598424 portrait.
 ## P843 (plan 2026-11-30-radar-and-satellite, exception 33 (a)): player 1's Signal Mast joined the
 ## rows, so only the hash moved; the ticks and the command words did not (the lesson plays the
-## same). Before: 5144847473567052914 landscape and 4436394419696598424 portrait.
+## same). Before: 5144847473567052914 landscape and 4436394419696598424 portrait. P852 merged with
+## P843 (the mast and `deploy_cell` together): re-taken on the merged tree; P843 alone gave
+## 2301189521563481380 and -2136697735387866362, P852 alone 8718749139251339971 and
+## -6412195466125411922. Ticks and command words unchanged.
 const GOLDEN_TICKS: int = 1193
-const GOLDEN_HASH: int = 2301189521563481380
+const GOLDEN_HASH: int = 5528922457717748032
 const GOLDEN_TICKS_PORTRAIT: int = 1220
-const GOLDEN_HASH_PORTRAIT: int = -2136697735387866362
+const GOLDEN_HASH_PORTRAIT: int = -3292726739676181576
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i
