@@ -496,6 +496,12 @@ id = &"economy-oil-field"
 title = "Oil fields"
 body = "An oil field is a patch of dark ground with a pumpjack that nods slowly while there is oil. A full field is one black pool. As tankers take oil, the pool shrinks, then turns into a cracked stain when it is dry. A field slowly fills up again."
 
+[sub_resource type="Resource" id="e70b"]
+script = ExtResource("3_ent")
+id = &"economy-brine-field"
+title = "Brine fields"
+body = "When Ironward plays Facet, each field is a chessboard of squares, two tiles by two. Dark oil (or a gas crust) is for Ironward, a pale salt flat with blue-green brine pans is for Facet. A pumpjack stands on an oil square (a wellhead on gas) and a white brine intake on a brine square. Brine dries like oil, in three steps. When both sides are Ironward the fields are all oil or gas; when both are Facet they are all brine."
+
 [sub_resource type="Resource" id="e71"]
 script = ExtResource("3_ent")
 id = &"economy-credits"
@@ -512,7 +518,7 @@ body = "A tanker that reaches its refinery pulls in beside the loading bay and t
 script = ExtResource("2_sec")
 id = &"economy"
 title = "Economy"
-entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e71"), SubResource("e156")])
+entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e70b"), SubResource("e71"), SubResource("e156")])
 
 [sub_resource type="Resource" id="e72"]
 script = ExtResource("3_ent")
@@ -1022,7 +1028,7 @@ body = "The match is saved when the game goes to the background. If the game was
 script = ExtResource("3_ent")
 id = &"menus-skirmish"
 title = "Start a skirmish"
-body = "Tap Skirmish on the main menu. The screen shows two faction cards side by side, Ironward and Facet (each with its emblem and a line about how it plays); tap one to play it, and the chosen card turns amber and reads SELECTED while the other reads ALTERNATIVE. Held sideways the cards and the computer's level stand on the left and the map and START on the right; held upright it is one column in that order. Choose the map from the row of maps (Kestrel Flats; from rank 2, Heron Fords, a valley split by a river that only two fords cross; and from rank 4, Curlew Crags, a rocky highland with a base on each plateau, three narrow passes through the central ridge and oil and gas fields on raised ground reached by ramps) and the computer's level (Easy, Normal or Hard), then tap the big START button. Above the row of maps a small picture of the chosen map shows its ground from above, with your start marked by a square and the computer's by a cross, each in its side's colour; it changes when you pick another map or another side, and a map above your rank shows dimmed. The chosen map and level turn amber. A map or level that is greyed out shows the rank that opens it, such as Hard at rank 3. While the match loads, the button reads STARTING and a second tap does nothing. The back link at the bottom left returns to the main menu; it does nothing until the match starts."
+body = "Tap Skirmish on the main menu. The screen shows two faction cards side by side, Ironward and Facet (each with its emblem and a line about how it plays); tap one to play it, and the chosen card turns amber and reads SELECTED while the other reads ALTERNATIVE. Held sideways the cards and the computer's level stand on the left and the map and START on the right; held upright it is one column in that order. Choose the map from the row of maps (Kestrel Flats; from rank 2, Heron Fords, a valley split by a river that only two fords cross; and from rank 4, Curlew Crags, a rocky highland with a base on each plateau, three narrow passes through the central ridge and oil and gas fields on raised ground reached by ramps) and the computer's level (Easy, Normal or Hard; Easy is chosen for you until you have finished a skirmish, then Normal), then tap the big START button. Above the row of maps a small picture of the chosen map shows its ground from above, with your start marked by a square and the computer's by a cross, each in its side's colour; it changes when you pick another map or another side, and a map above your rank shows dimmed. The chosen map and level turn amber. A map or level that is greyed out shows the rank that opens it, such as Hard at rank 3. While the match loads, the button reads STARTING and a second tap does nothing. The back link at the bottom left returns to the main menu; it does nothing until the match starts."
 
 [sub_resource type="Resource" id="e146"]
 script = ExtResource("3_ent")
