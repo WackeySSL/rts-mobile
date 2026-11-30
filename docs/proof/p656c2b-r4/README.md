@@ -15,3 +15,7 @@ floor, no strata.
 
 Trade-off: a rock line one cell wide (the walls round the ore fields) has no room for a rock with
 its clearance, so it shows plain grey rock and its ragged edge only.
+
+Units: the capture rig places four tanks by hand at fixed cells (`World.add_unit`, no pathing), so the
+heavy tank at (16, 26) stands on the rock band. In play it could not: rock is blocked ground in every
+terrain set (`data/terrain/standard.tres`, rock cost 0 for foot, wheeled and tracked).

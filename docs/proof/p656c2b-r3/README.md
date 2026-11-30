@@ -15,3 +15,7 @@ stones on the open turf, a plain pass floor, no straight strata.
 
 Limit: each rock cell is its own piece, so every cell has its outcrop near its middle and a long
 band keeps a faint rhythm of one rock a cell; the hash breaks the layout, not the spacing.
+
+Units: the capture rig places four tanks by hand at fixed cells (`World.add_unit`, no pathing), so the
+heavy tank at (16, 26) stands on the rock band. In play it could not: rock is blocked ground in every
+terrain set (`data/terrain/standard.tres`, rock cost 0 for foot, wheeled and tracked).
