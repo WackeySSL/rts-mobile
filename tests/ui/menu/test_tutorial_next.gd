@@ -114,6 +114,7 @@ func test_both_actions_are_big_and_inside_the_safe_area_at_the_six_sizes() -> vo
 				. is_true()
 			)
 		assert_str(_screen.play.text).is_equal("PLAY YOUR FIRST MATCH (EASY)")
+		assert_str(String(_screen.play.theme_type_variation)).is_equal("MenuPrimary")
 		_close()
 		UiScale.clear_override()
 

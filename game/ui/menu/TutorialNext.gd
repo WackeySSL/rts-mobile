@@ -12,6 +12,7 @@ const LESSONS_KEY: StringName = &"tutorial.next.lessons"
 ## Every key the screen reads (the lesson-data test checks each has its words).
 const KEYS: Array[StringName] = [TITLE_KEY, BODY_KEY, PLAY_KEY, LESSONS_KEY]
 const HEADING_VARIATION: StringName = &"CapsTitle"
+const PLAY_VARIATION: StringName = &"MenuPrimary"
 const PLAY_DP: Vector2 = Vector2(0.0, 64.0)
 
 ## Tests inject the flow and the stack before the screen is pushed; null means the autoload and
@@ -36,6 +37,7 @@ func _ready() -> void:
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_child(body)
 	play = add_button(tr(PLAY_KEY), _on_play)
+	play.theme_type_variation = PLAY_VARIATION  # The same look as the skirmish START.
 	(play.find_children("*", "DpMinSize", false, false)[0] as DpMinSize).min_dp = PLAY_DP
 	lessons = add_button(tr(LESSONS_KEY), _on_lessons)
 	use_footer()
