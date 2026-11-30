@@ -11,12 +11,19 @@ func before_test() -> void:
 	_changes.clear()
 
 
+## B18: the shared AudioService deck may hold no crossfade past this suite. A live MusicDeck tween
+## (a Tween and its tweener) ends 1.5 s later, inside the next suites' object counts.
+func after_test() -> void:
+	AudioService.stop_music()
+
+
 func _player(feature: bool) -> IntroPlayer:
 	var player: IntroPlayer = IntroPlayer.new()
 	player.has_feature = func(tag: String) -> bool: return feature and tag == "perf_boot"
 	player.change_scene = func(path: String) -> void: _changes.append(path)
 	player.loader = FakeIntroLoader.new()
 	player.consent = func() -> bool: return true
+	player.start_music = func() -> void: pass  # This suite is the perf_boot switch, not the music.
 	player.size = Vector2(ScreenSizes.ALL[0])
 	return player
 
