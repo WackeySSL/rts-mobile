@@ -398,7 +398,12 @@ static func has_relief(kit: TerrainKitDef) -> bool:
 @warning_ignore("integer_division")
 static func origin(key: StringName, size: Vector2i) -> Vector2i:
 	if String(key).contains("/%s/" % RIM):
-		return TerrainKitDef.WALL_ORIGIN
+		# A crest rim is cut from the top of a taller canvas (48 rows and its head, P688d round 2):
+		# the origin is as many rows down as it has over the 48. The rock rim is the whole canvas.
+		var head: int = 0
+		if size.y < TerrainKitDef.WALL_CANVAS.y:
+			head = maxi(size.y - TerrainKitDef.CREST_ROWS, 0)
+		return TerrainKitDef.WALL_ORIGIN + Vector2i(0, head)
 	if String(key).contains("/%s/" % PropKit.TREE) or String(key).contains("/%s/" % PropKit.RUIN):
 		return Vector2i(size.x / 2, size.y - PROP_FOOT)  # P689a: the trunk's foot, the house's centre.
 	return Vector2i(size.x / 2, size.y - 32)

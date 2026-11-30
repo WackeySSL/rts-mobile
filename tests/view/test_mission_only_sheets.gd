@@ -13,10 +13,10 @@ const CAPTIVES: Array[StringName] = [&"ironward_crew", &"facet_engineers"]
 const CROSS_FRAMES: int = 2791
 const FLARE_GREEN: String = "#39BF5D"
 const BAND_ROWS: int = 640  ## `IsoAtlas.WALL_BAND_ROWS_MAX` (lit only, P742).
-const MAIN_BAND_ROWS: int = 402  ## The lit-only band with the P688c corners (main: 368).
-## The cross-faction sorted page with the captives and main's band: 2910 frames + 402, measured
+const MAIN_BAND_ROWS: int = 404  ## The lit-only band with the four corners n, e, w, s (main: 402).
+## The cross-faction sorted page with the captives and main's band: 2910 frames + 404, measured
 ## (2847 + 402 = 3249 before P858's Hubcar).
-const MISSION_PAGE_ROWS: int = 3312
+const MISSION_PAGE_ROWS: int = 3314
 
 
 func test_only_the_captive_sheets_are_mission_only() -> void:

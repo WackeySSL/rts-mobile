@@ -14,6 +14,10 @@ const RISE_MAX: int = 64
 const WALL_CANVAS: Vector2i = Vector2i(128, 136)
 const WALL_ORIGIN: Vector2i = Vector2i(64, 104)
 const RIM_MAX: int = 8
+## A crest rim (grass, sand, scrub back edge) is cut from the top of the wall canvas to this many
+## rows, plus `CREST_HEAD` rows over the canvas for its soft shadow (P688d round 2).
+const CREST_ROWS: int = 48
+const CREST_HEAD: int = 8
 const DEFAULT_VARIANTS: int = 4  ## Variants of a kind that `variant_counts` does not list.
 
 @export var dir: String = "res://assets/art/terrain"  ## Where the PNGs are.
