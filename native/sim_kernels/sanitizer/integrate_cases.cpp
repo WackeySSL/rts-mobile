@@ -48,7 +48,7 @@ struct State {
 	std::vector<int32_t> exit_left; // the drive-out steps left per row (P793, format 9); INTENTS counts it down, so play() does
 	std::vector<int32_t> type_speed, type_spacing, type_move_class;
 	std::vector<uint8_t> move_cost;
-	std::vector<int32_t> key_goal, key_class, key_version, last_used, ref_count, requested, status;
+	std::vector<int32_t> key_goal, key_class, key_version, last_used, ref_count, requested, status, again;
 	int64_t cols = 0, rows = 0, classes = 0, requests = 0;
 	std::vector<SlotData> slots;
 };
@@ -149,6 +149,7 @@ void call(State &state) {
 	keys.last_used = view(state.last_used);
 	keys.ref_count = view(state.ref_count);
 	keys.requested = view(state.requested);
+	keys.again = view(state.again);
 	keys.status = view(state.status);
 	keys.cols = state.cols;
 	keys.rows = state.rows;
@@ -210,6 +211,7 @@ State from_dump(const Dump &dump) {
 		{ "flow.last_used", &State::last_used },
 		{ "flow.ref_count", &State::ref_count },
 		{ "flow.requested", &State::requested },
+		{ "flow.again", &State::again },
 		{ "flow.status", &State::status },
 	};
 	for (const auto &column : columns) {
@@ -246,7 +248,7 @@ State from_dump(const Dump &dump) {
 			throw std::runtime_error("a scratch column of the dump is shorter than the rows");
 		}
 	}
-	for (const std::vector<int32_t> *column : { &state.key_goal, &state.key_class, &state.key_version, &state.last_used, &state.ref_count, &state.requested, &state.status }) {
+	for (const std::vector<int32_t> *column : { &state.key_goal, &state.key_class, &state.key_version, &state.last_used, &state.ref_count, &state.requested, &state.status, &state.again }) {
 		if (static_cast<int64_t>(column->size()) != slots) {
 			throw std::runtime_error("a column of the flow cache does not have one entry per slot");
 		}
@@ -406,6 +408,7 @@ State make_scene(Stream &stream, int64_t cols, int64_t rows, int64_t slots, int6
 		state.last_used.push_back(static_cast<int32_t>(stream.next(9)));
 		state.ref_count.push_back(static_cast<int32_t>(stream.next(3)));
 		state.requested.push_back(static_cast<int32_t>(slot + 1));
+		state.again.push_back(static_cast<int32_t>(slot % 3 == 0 ? 1 : 0));
 		state.status.push_back(static_cast<int32_t>(slot % 2 == 0 ? flow::ACTIVE : flow::WAITING));
 		state.requests = slot + 1;
 	}
@@ -534,6 +537,7 @@ void no_map(Tally &tally) {
 	state.last_used.clear();
 	state.ref_count.clear();
 	state.requested.clear();
+	state.again.clear();
 	state.status.clear();
 	state.move_cost.clear();
 	state.rules.map_cols = state.rules.map_rows = state.rules.map_w = state.rules.map_h = 0;
