@@ -3,9 +3,11 @@ extends GdUnitTestSuite
 ## standard kit with Crags' own grass, sand, scrub and rock ground pieces (bases, blends, the grass
 ## and sand roads, the rock edges by neighbour), baked by `tools/prerender` from
 ## `models/terrain/looks/crags/`: upland turf with grey stones, pass floors with cracks and plates,
-## thorn heath, banded grey cliff rock with low boulders. Every other piece (water, ore, the d4
-## walls, crests, ramps, props) is the standard art. Its ground page stays within 512 rows, and
-## Curlew Crags draws its ground and its roads from it in the game.
+## thorn heath, banded grey cliff rock with low boulders. The ridge route adds its own raised rock
+## (`raised_walls`: the ridge's faces, tops and rims, which replace the standard rock walls) and its
+## own conifers. Every other piece (water, ore, crests, ramps, the other props) is the standard art.
+## Its ground page stays within 512 rows, and Curlew Crags draws its ground and its roads from it
+## in the game.
 
 const Rig: GDScript = preload("res://tests/view/support/ground_rig.gd")
 const KIT: String = "res://assets/art/terrain/kit.tres"
@@ -19,6 +21,8 @@ const BASES: int = 4  ## ADR 0053: at most 4 variants of a terrain a look replac
 ## Crags' own pieces: 4 bases each of grass, sand, scrub and rock, 8 blends each of sand and scrub,
 ## 6 roads each on grass and sand, and the 36 rock edges by neighbour.
 const OWN_PIECES: int = 4 * 4 + 8 + 8 + 6 + 6 + 36
+const RIDGE_PIECES: int = 105  ## Round 3: faces per drop and corner, tops, corner fills, rims.
+const TREES: int = 6
 ## Two looks differ in a terrain when their base 0 means are this far apart (summed RGB).
 const DIFFER: float = 0.05
 
@@ -31,6 +35,8 @@ func test_the_look_kit_is_the_standard_one_with_crags_own_ground_and_roads() -> 
 	var standard: TerrainKitDef = load(KIT) as TerrainKitDef
 	var look: TerrainKitDef = load(LOOK_KIT) as TerrainKitDef
 	var own: int = 0
+	var ridge: int = 0
+	var trees: int = 0
 	for key: StringName in look.pieces:
 		var file: String = look.pieces[key]
 		(
@@ -43,19 +49,31 @@ func test_the_look_kit_is_the_standard_one_with_crags_own_ground_and_roads() -> 
 			parts[0] in ["grass", "sand", "scrub"] and parts[1] in ["base", "blend", "road"]
 			or parts[0] == "rock" and parts[1] in ["base", "edge"]
 		)
-		if replaced:
+		if _ridge(key) or String(key).begins_with("scrub/tree/"):
+			ridge += int(_ridge(key))
+			trees += int(not _ridge(key))
+			assert_str(file).override_failure_message(key).starts_with(OWN)
+		elif replaced:
 			own += 1
 			assert_str(file).is_equal(OWN + standard.pieces[key])
 		else:
 			assert_str(file).override_failure_message(key).is_equal(standard.pieces[key])
 	assert_int(own).is_equal(OWN_PIECES)
+	assert_int(ridge).is_equal(RIDGE_PIECES)
+	assert_int(trees).is_equal(TREES)
+	assert_bool(look.raised_walls).is_true()
 	for key: StringName in standard.pieces:
-		if not (String(key).begins_with("grass/base/") or String(key).begins_with("rock/base/")):
+		if not (
+			String(key).begins_with("grass/base/")
+			or String(key).begins_with("rock/base/")
+			or _ridge(key)
+		):
 			assert_bool(look.pieces.has(key)).override_failure_message(key).is_true()
 	for terrain: StringName in [&"grass", &"sand", &"scrub", &"rock"]:
 		assert_int(look.variants_of(terrain, &"base").size()).is_equal(BASES)
-	assert_array(Array(look.stone_variants[&"grass/base"])).is_equal([2, 3])
-	assert_bool(look.stone_variants.has(&"rock/base")).is_false()  # Every rock base has boulders.
+	# No loose stones on the open ground (Michael, 2026-11-30); every rock base has its boulders.
+	assert_bool(look.stone_variants.has(&"grass/base")).is_false()
+	assert_bool(look.stone_variants.has(&"rock/base")).is_false()
 
 
 func test_every_own_piece_is_a_flat_diamond_and_crags_tones_differ_from_the_others() -> void:
@@ -63,7 +81,7 @@ func test_every_own_piece_is_a_flat_diamond_and_crags_tones_differ_from_the_othe
 	var heron: TerrainKitDef = load(HERON_KIT) as TerrainKitDef
 	var look: TerrainKitDef = load(LOOK_KIT) as TerrainKitDef
 	for key: StringName in look.pieces:
-		if not String(look.pieces[key]).begins_with(OWN):
+		if not _own_ground(look, key):
 			continue
 		var image: Image = (load(look.dir.path_join(look.pieces[key])) as Texture2D).get_image()
 		assert_that(Vector2i(image.get_size())).override_failure_message(key).is_equal(
@@ -98,7 +116,7 @@ func test_the_looks_ground_page_holds_every_piece_within_512_rows() -> void:
 	assert_int(page.get_height()).is_between(1, PAGE_ROWS)
 	print("crags ground page: %d rows of %d" % [page.get_height(), page.get_width()])
 	for key: StringName in look.pieces:
-		if String(look.pieces[key]).begins_with(OWN):
+		if _own_ground(look, key):
 			assert_that(art.kit_coords(key)).override_failure_message(key).is_not_equal(
 				Vector2i(-1, -1)
 			)
@@ -140,6 +158,20 @@ func test_rock_and_scrub_bases_carry_boulders_and_thorn_bushes() -> void:
 		for number: int in BASES:
 			var key: StringName = StringName("%s/base/%d" % [terrain, number])
 			assert_float(_detail(look, key)).override_failure_message(key).is_greater(0.04)
+
+
+## Whether `key` is a raised rock piece (face, top or rim), the ridge's in the look kit.
+func _ridge(key: StringName) -> bool:
+	return String(key).begins_with("rock/wall_")
+
+
+## Whether `key` is one of the look's own ground pieces (not its ridge pieces or conifers).
+func _own_ground(kit: TerrainKitDef, key: StringName) -> bool:
+	return (
+		String(kit.pieces[key]).begins_with(OWN)
+		and not _ridge(key)
+		and not String(key).begins_with("scrub/tree/")
+	)
 
 
 func _mean(kit: TerrainKitDef, key: StringName) -> Color:

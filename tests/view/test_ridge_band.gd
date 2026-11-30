@@ -10,6 +10,8 @@ const CRAGS_MAP: String = "res://data/maps/curlew_crags.tres"
 const CRAGS_KIT: String = "res://assets/art/terrain/looks/crags/kit.tres"
 ## The budget for the Crags band (of `IsoAtlas.WALL_BAND_ROWS_MAX`, 640), raised for round 3.
 const CRAGS_BAND_MAX: int = 580
+## Round 3's band, pinned so a new piece that changes it is a decision, not a surprise.
+const CRAGS_BAND_ROWS: int = 464
 
 
 func after_test() -> void:
@@ -65,3 +67,4 @@ func test_the_crags_band_stays_within_its_budget() -> void:
 		)
 	)
 	assert_int(rows).is_less_equal(CRAGS_BAND_MAX)
+	assert_int(rows).is_equal(CRAGS_BAND_ROWS)
