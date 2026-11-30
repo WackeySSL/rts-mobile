@@ -995,6 +995,34 @@ Row P707 (mission meta), monetization-dev, branch `claude/p707-mission-meta`.
 - **No golden moves:** no golden scenario has a mission, and Mission.run without one is one
   comparison (`test_mission_no_drift` stays green).
 
+### Implementation notes (P703, 2026-11-30)
+`MissionTriggers` (conditions and firing) and `MissionActions` (`game/sim/`), called from
+`Mission.check` between the row pass and the objectives; stacked on P702. All of revision 1's
+actions fit in one row (about 340 production lines), so no P703b.
+- **When a trigger may fire:** fewer than `max_fires` fires (only one when `repeat` is 0, whatever
+  `max_fires` says); at least `repeat` ticks since its last fire; its `after` trigger has fired;
+  and the tick is at least that fire + `delay_ticks` (with no `after`, at least `delay_ticks`).
+  Triggers go in index order, so one fire can let a later trigger fire on the same check.
+- **Conditions.** AREA_ENTERED counts units (rows with no footprint): without a type it reads
+  `mission_area_count`, and such a trigger makes the row pass run; with a type it counts the rows
+  itself. OWN_COUNT counts complete rows (`build_left` 0). GROUP_LOST uses
+  `Mission.alive_members`. CAPTIVES_FREED, ITEM and GROUP_SEEN never hold until their rows.
+- **SPAWN** places each block from the arrival tile in `columns` and `spacing`, the group's owner
+  owns the units, and they take the group's next member slots. A unit with no slot left counts
+  `spawn_refused` and is not added. The new rows get the arrival order through
+  `MissionActions.point_order`, which writes MOVE, ATTACK_MOVE and STOP as Sim's Commands do
+  (Formation, `reset_nav`, Harvest and Carry release). ORDER uses the same writer for the group's
+  living LIVE rows, and never for a group of the local player.
+- **REVEAL** sets the area's `explored` cells for the player and flags its block as overflowed
+  (`dirty_full`) with a version step, so the view redraws it in full.
+- **MESSAGE** writes the first empty slot of the ring, or shifts the oldest out. OBJECTIVE never
+  changes a DONE or FAILED objective. CREDITS never take a player below 0. ALLOW writes 1 or 0.
+  END ends the match at once: the rest of the trigger's actions, the later triggers, the
+  objectives and the end test are skipped on that check.
+- **The cost seam** adds the triggers' row counts (one per row for a typed AREA_ENTERED or an
+  OWN_COUNT that may fire) and member lookups to `Mission.check`'s return.
+- **No golden moves.**
+
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
   sim gains one module in two steps, one hashed section, two removal marks, one event kind and one

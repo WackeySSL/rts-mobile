@@ -17,9 +17,10 @@ func _both() -> Array[Array]:
 	return SimImpls.CASES.duplicate(true)
 
 
-## Once: the first check at or after its tick. Repeat 10, max 3: ticks 0, 10 and 20, then never.
+## Once (repeat 0, whatever `max_fires` says): the first check at or after its tick. Repeat 10,
+## max 3: ticks 0, 10 and 20, then never.
 func test_a_trigger_fires_once_or_again_after_its_cooldown_up_to_max_fires() -> void:
-	var once: MissionTriggerDef = _trigger(COND.TICK, {"tick": 7}, [_flag(0)])
+	var once: MissionTriggerDef = _trigger(COND.TICK, {"tick": 7, "max_fires": 3}, [_flag(0)])
 	var again: MissionTriggerDef = _trigger(COND.TICK, {"repeat": 10, "max_fires": 3}, [_say(0)])
 	var world: World = _world([once, again], 5)
 	for _tick: int in 40:
@@ -39,10 +40,12 @@ func test_after_waits_for_the_other_trigger_and_its_delay() -> void:
 	)
 	var first: MissionTriggerDef = _trigger(COND.TICK, {"tick": 10}, [_flag(2)])
 	var plain: MissionTriggerDef = _trigger(COND.TICK, {"delay_ticks": 12}, [_flag(3)])
-	var world: World = _world([later, first, plain], 5)
+	var eager: MissionTriggerDef = _trigger(COND.TICK, {"after": &"t1"}, [_flag(4)])
+	var world: World = _world([later, first, plain, eager], 5)
 	for _tick: int in 30:
 		Sim.step(world, [])
-	assert_array(world.mission_trig_last).is_equal([25, 10, 15])
+	# `eager` (no delay, after t1, which comes before it) fires on t1's own check, not before.
+	assert_array(world.mission_trig_last).is_equal([25, 10, 15, 10])
 
 
 ## Each condition of revision 1 at its edge: one trigger that holds and one a step past it.
@@ -94,25 +97,27 @@ func test_spawn_joins_the_group_with_its_order_and_a_full_table_counts_refusals(
 	var wave: MissionActionDef = _action(ACT.SPAWN, {"group": &"guards", "tile": Vector2i(12, 1)})
 	wave.target_tile = Vector2i(8, 8)
 	wave.order = World.Order.ATTACK_MOVE
-	wave.spawns = [Rig.spawn(0, ARTILLERY, 2, Vector2i.ZERO, &"")]
+	wave.spawns = [Rig.spawn(0, ARTILLERY, 3, Vector2i.ZERO, &"")]
 	wave.spawns[0].columns = 2
 	var world: World = _world([_trigger(COND.TICK, {"repeat": 1, "max_fires": 2}, [wave])], 1)
 	Mission.check(world)
-	assert_array(world.unit_id.slice(-2)).is_equal([8, 9])
+	assert_array(world.unit_id.slice(-3)).is_equal([8, 9, 10])
 	var first: int = world.mission_groups[1 * 4 + 2]
-	assert_array(world.mission_member_id.slice(first, first + 5)).is_equal([4, 5, 6, 8, 9])
-	assert_int(world.mission_group_size[1]).is_equal(5)
-	for row: int in [world.index_of(8), world.index_of(9)]:
+	assert_array(world.mission_member_id.slice(first, first + 6)).is_equal([4, 5, 6, 8, 9, 10])
+	assert_int(world.mission_group_size[1]).is_equal(6)
+	var placed: Array[Vector2i] = []
+	for id: int in [8, 9, 10]:
+		var row: int = world.index_of(id)
 		assert_array([world.owner[row], world.order[row]]).is_equal([2, World.Order.ATTACK_MOVE])
-	assert_array([world.pos_x[world.index_of(8)], world.pos_x[world.index_of(9)]]).is_equal(
-		[12500, 13500]
+		placed.append(Vector2i(world.pos_x[row], world.pos_y[row]))
+	assert_array(placed).is_equal(
+		[Vector2i(12500, 1500), Vector2i(13500, 1500), Vector2i(12500, 2500)]
 	)
-	assert_int(world.pos_y[world.index_of(9)]).is_equal(1500)
 	var refused: int = world.spawn_refused
 	world.tick = 1
 	Mission.check(world)
-	assert_array([world.mission_trig_fires[0], world.spawn_refused]).is_equal([2, refused + 2])
-	assert_int(world.unit_count()).is_equal(9)
+	assert_array([world.mission_trig_fires[0], world.spawn_refused]).is_equal([2, refused + 3])
+	assert_int(world.unit_count()).is_equal(10)
 
 
 ## ORDER moves the group's living rows; on a dead group it does nothing and still fires.
@@ -135,6 +140,8 @@ func test_reveal_marks_the_area_explored_and_flags_a_full_redraw() -> void:
 	var reveal: MissionActionDef = _action(ACT.REVEAL, {"player": 1, "area": &"yard"})
 	var world: World = _world([_trigger(COND.TICK, {}, [reveal])], 1)
 	var version: int = world.fog.version_of(1)
+	world.fog.begin_update(1)  # As FOG leaves it: no overflow flagged yet.
+	assert_bool(world.fog.dirty_overflowed(1)).is_false()
 	var before: PackedByteArray = world.fog.explored.duplicate()
 	Mission.check(world)
 	var cells: int = world.fog.cells
@@ -184,11 +191,11 @@ func test_message_objective_credits_and_allow() -> void:
 func test_end_stops_its_actions_the_later_triggers_and_the_objectives() -> void:
 	var end: MissionTriggerDef = _trigger(COND.TICK, {}, [_action(ACT.END, {"value": 0}), _flag(0)])
 	var world: World = _world([end, _trigger(COND.TICK, {}, [_flag(1)])], 1)
-	world.mission_obj_state[2] = MissionObjectiveDef.State.ACTIVE
+	world.tick = 4
 	Mission.check(world)
-	assert_array([world.match_end_tick, world.winner, world.defeated_tick[1]]).is_equal([1, 2, 1])
+	assert_array([world.match_end_tick, world.winner, world.defeated_tick[1]]).is_equal([5, 2, 5])
 	assert_array([world.mission_flags[0], world.mission_flags[1]]).is_equal([0, 0])
-	assert_int(world.mission_obj_progress[0]).is_equal(0)  # SURVIVE was not checked.
+	assert_int(world.mission_obj_progress[0]).is_equal(0)  # SURVIVE was not checked (else 4).
 
 
 ## The rig's own mission (a wave SPAWN, a MESSAGE, a flag, an ALLOW, then an OBJECTIVE trigger)
