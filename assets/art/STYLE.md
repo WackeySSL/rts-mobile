@@ -3388,14 +3388,28 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   continues `nw`; `test_the_corner_cone_is_lit_from_the_left_like_the_straight_ramps`). The relief band with
   the corner pieces is 580 rows packed tallest-first (700 in kit order); with the props of P689a
   (about 156 rows) 736, within the 768 of P689b.
+    **Slope light back** (P688c, Michael 2026-11-30, after the round 2 look check below flattened the
+  ramp). Round 2 had made the whole track darker (every track colour x 0.66), grey cheeks into earth and
+  the top lip into the ground colour, and the climb lost its light. Now each gradient step `track_g<i>`
+  (i = 0 at the foot to 64 at the top, the same index from the height on a straight ramp and on a corner
+  cone) is that round-2 colour x (1.15 + 0.75 x i / 64): x 1.15 at the foot, x 1.9 at the top, and the
+  lip `track_lip` is the pale (0.79, 0.69, 0.53) again. No wheel track. Straights and corners use the same
+  materials and height-to-step mapping, so equal heights are the same colour (hue 0.087 to 0.089 on
+  every piece; the corner e_inner is a little darker than the ne and se straights at the same height
+  band, never lighter or more orange). The mean value of a piece is 0.25 to 0.71 by light and height
+  (the foot of a low piece 0.38 to 0.50 against the grass's 0.60). The ramp now stands apart from the
+  levels by colour and by its dark foot, not by being darker everywhere. Pinned by
+  `test_a_ramp_stands_apart_from_the_grass_of_both_levels`,
+  `test_the_track_lightens_up_the_slope_and_has_no_wheel_track` (a dark patch is now measured against
+  its own row's mean) and `test_the_ramp_edges_are_earth_coloured_not_grey_rock`.
     **Darker earth, earth edges** (P688c round 2; Michael 2026-11-29: the ramp blended into both levels and
-  its grey cheeks hid the edge). The whole track is darker (every track colour x 0.66): the mean value of a
+  its grey cheeks hid the edge; the "every track colour x 0.66" and the mean values below are superseded by
+  "Slope light back" above, the earth edges stay). The whole track is darker (every track colour x 0.66): the mean value of a
   plain or corner piece is 0.34 (0.31 to 0.43 by light) against 0.51 before, and the grass of the low land
   and of the plateau is 0.60, so at zoom 0.75 the ramp is a dark shape on both levels. The edges are the
   slope's earth: the cheek walls (the cliff method, now in earth colour) and the top lip (the slope's top
   tone, a little lighter, no longer pale sand) are warm earth, never grey rock. The gradient, the pebbles
   and the light order are the same, relative to each other. Pinned by
-  `test_a_ramp_is_clearly_darker_than_the_grass_of_both_levels` and
   `test_the_ramp_edges_are_earth_coloured_not_grey_rock`.
   **Foam foot** (`water/foam`): P656c's calm shore foam without the bank, on the water cell whose
   `ne` or `nw` neighbour is a cliff (`side_ne`, `side_nw`), both (`outer_n`) or only the north
@@ -4134,3 +4148,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-29 | v1.75 (P688c, art-director, ADR 0055 R1 and R5, no rule change; nothing draws it yet): the corner ramps (`rock/ramp_corner`, climbs n, e, w, 12 pieces on a rounded cone, `BakeShapes.cone`), and the plain and cheek ramp pieces re-baked without the wheel track so a wide ramp shows no parallel tracks |
 | 2026-11-29 | v1.76 (P688c round 2, art-director, ADR 0055 R5, Michael's look check, no rule change): the ramp track darker (x 0.66) so it stands apart from both levels, the cheeks and the top lip in the slope's earth colour instead of grey rock and pale sand, the corners n, e and w (12 corner pieces) |
 | 2026-11-29 | v1.77 (P688c trim, art-director, ADR 0055 R5, no look change): every straight ramp and corner piece is trimmed from the top to one empty row over its art (per-key heights 66 to 130, origin (64, height - 32)), and the relief band stays under main's lit-only cap of 640 (P742): with the 34 ramp pieces and the props it is 402 rows. The back corner `s` is not shipped (P688d owns it) |
+| 2026-11-30 | v1.78 (P688c slope light, art-director, Michael 2026-11-30 "with the slope light back"): `track_g0..g64` x (1.15 + 0.75 i / 64) on the round-2 colours, `track_lip` pale again, no rut stripes; straights and corners checked to the same hue and height tone; relief band rows unchanged (pixels only) |

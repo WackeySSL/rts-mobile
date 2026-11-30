@@ -7,8 +7,9 @@ extends GdUnitTestSuite
 const Contract: GDScript = preload("res://tests/art/relief_contract.gd")
 const KIT: String = "res://assets/art/terrain/kit.tres"
 const BIGGEST_PEBBLE_PATCH: int = 60  ## Texels; a wheel track is several hundred.
-const RAMP_BELOW_GRASS: float = 0.15  ## the mean value of a ramp piece under the grass's, at least.
-const RAMP_BELOW_TOPS: float = 0.08  ## and under sand and scrub's.
+const RAMP_APART_GRASS: float = 0.08  ## the mean colour of a ramp piece from the grass's, at least.
+const RAMP_APART_TOPS: float = 0.08  ## and from sand and scrub's.
+const RAMP_FOOT_BELOW_GRASS: float = 0.09  ## the low-span plain pieces' mean value under the grass.
 const BAND_ROWS_MAX: int = 640  ## ADR 0055 section 9: the relief band, walls included.
 const FOAM: PackedStringArray = ["side_ne", "side_nw", "outer_n", "inner_n"]
 const RIM: PackedStringArray = ["ne", "nw", "n", "inner_n"]
@@ -199,7 +200,7 @@ func test_the_light_order_of_the_cheeks_and_the_tops_is_the_faces() -> void:
 	assert_float(dark).is_between(0.18, 0.34)
 	for terrain: StringName in Contract.TOPS:
 		var top: float = _mean(_image(terrain, &"wall_top", "0"), -1)
-		assert_float(top).is_greater(lit + 0.15)
+		assert_float(top).is_greater(lit + 0.13)  # was 0.15: the lit wall is 0.38 now
 
 
 ## The mean value of the wall a cheek piece adds: the texels that differ from the plain piece of the
@@ -357,8 +358,7 @@ func test_the_track_lightens_up_the_slope_and_has_no_wheel_track() -> void:
 		if mask.ends_with("_cheek"):
 			continue  # the wall of a cheek has its own dark crevices; the track is the surface
 		var image: Image = _image(&"rock", &"ramp", mask)
-		var level: float = _mean(image, 0)
-		var biggest: int = _biggest_patch(image, level - 0.10)
+		var biggest: int = _biggest_patch(image, 0.10)
 		(
 			assert_int(biggest)
 			. override_failure_message(
@@ -368,12 +368,15 @@ func test_the_track_lightens_up_the_slope_and_has_no_wheel_track() -> void:
 		)
 	for mask: String in Contract.corner_masks():
 		var image: Image = _image(&"rock", &"ramp_corner", mask)
-		assert_int(_biggest_patch(image, _mean(image, 0) - 0.10)).is_less(BIGGEST_PEBBLE_PATCH)
+		assert_int(_biggest_patch(image, 0.10)).is_less(BIGGEST_PEBBLE_PATCH)
 
 
-## The texel count of the biggest 4-connected patch of opaque texels darker than `below`.
-func _biggest_patch(image: Image, below: float) -> int:
+## The texel count of the biggest 4-connected patch of opaque texels darker than the mean of their
+## own row by `drop`. The track now lightens from the foot to the top, and the climb runs down the
+## rows, so a row's mean is the local level: the gradient is no dark patch, a rut still is.
+func _biggest_patch(image: Image, drop: float) -> int:
 	var w: int = image.get_width()
+	var below: PackedFloat32Array = _row_levels(image, drop)
 	var seen: PackedByteArray = PackedByteArray()
 	seen.resize(w * image.get_height())
 	var biggest: int = 0
@@ -401,9 +404,24 @@ func _biggest_patch(image: Image, below: float) -> int:
 	return biggest
 
 
-func _is_dark(image: Image, x: int, y: int, below: float) -> bool:
+func _is_dark(image: Image, x: int, y: int, below: PackedFloat32Array) -> bool:
 	var c: Color = image.get_pixel(x, y)
-	return c.a > 0.99 and c.s >= 0.16 and c.v < below
+	return c.a > 0.99 and c.s >= 0.16 and c.v < below[y]
+
+
+## Per row, the mean value of the opaque, saturated texels minus `drop`.
+func _row_levels(image: Image, drop: float) -> PackedFloat32Array:
+	var levels: PackedFloat32Array = PackedFloat32Array()
+	for y: int in image.get_height():
+		var total: float = 0.0
+		var count: int = 0
+		for x: int in image.get_width():
+			var c: Color = image.get_pixel(x, y)
+			if c.a > 0.99 and c.s >= 0.16:
+				total += c.v
+				count += 1
+		levels.append(total / maxi(count, 1) - drop)
+	return levels
 
 
 ## No tile-sized light or dark patch on a crest top: the mean value of every 16 x 16 block of its
@@ -693,37 +711,67 @@ func _ramp_pieces() -> Dictionary[String, Image]:
 	return found
 
 
-## Michael's look check (2026-11-29): the ramp must stand apart from BOTH levels, so it is clearly
-## darker than the grass of the low land and of the plateau (the crest top). At the game's zoom 0.75
-## only value tells them apart: the mean of every piece is at least 0.15 under the grass's mean, and
-## its brightest texels (the 95th percentile) are under the grass's darkest (5th percentile).
-## Sand and scrub, lighter and darker than grass, keep a gap of 0.08.
-func test_a_ramp_is_clearly_darker_than_the_grass_of_both_levels() -> void:
-	var grass_low: Image = _image(&"grass", &"base", "0")
-	var grass_top: Image = _image(&"grass", &"wall_top", "0")
-	var floor_grass: float = minf(_percentile(grass_low, 0.05), _percentile(grass_top, 0.05))
-	var mean_grass: float = minf(_mean(grass_low, -1), _mean(grass_top, -1))
-	var mean_tops: float = minf(
-		_mean(_image(&"sand", &"base", "0"), -1), _mean(_image(&"scrub", &"base", "0"), -1)
-	)
+## Michael's look check (2026-11-29, eased on 2026-11-30 when the slope light came back): the ramp
+## must stand apart from BOTH levels, the grass of the low land and of the plateau (the crest top).
+## The slope now lightens from a dark foot to a pale top, so its value is no longer under the
+## grass's everywhere; it stands apart by colour (the mean colour of every piece is at least 0.08
+## away from the grass's, 0.08 away from sand and scrub's) and its foot stays darker than the low
+## land: the low-span plain pieces are at least 0.09 under the grass's mean value.
+func test_a_ramp_stands_apart_from_the_grass_of_both_levels() -> void:
+	var grass: Array[Color] = [
+		_mean_colour(_image(&"grass", &"base", "0")),
+		_mean_colour(_image(&"grass", &"wall_top", "0")),
+	]
+	var others: Array[Color] = [
+		_mean_colour(_image(&"sand", &"base", "0")), _mean_colour(_image(&"scrub", &"base", "0"))
+	]
 	var pieces: Dictionary[String, Image] = _ramp_pieces()
 	assert_int(pieces.size()).is_equal(22 + 12)
 	for key: String in pieces:
-		var mean: float = _mean(pieces[key], -1)
-		(
-			assert_float(mean)
-			. override_failure_message("%s: mean value %.3f, grass %.3f" % [key, mean, mean_grass])
-			. is_less_equal(mean_grass - RAMP_BELOW_GRASS)
-		)
-		assert_float(mean).is_less_equal(mean_tops - RAMP_BELOW_TOPS)
-		var top: float = _percentile(pieces[key], 0.95)
-		(
-			assert_float(top)
-			. override_failure_message(
-				"%s: its 95th percentile %.3f reaches the grass's %.3f" % [key, top, floor_grass]
+		var colour: Color = _mean_colour(pieces[key])
+		for level: Color in grass:
+			(
+				assert_float(_colour_gap(colour, level))
+				. override_failure_message(
+					(
+						"%s: mean colour %s is %.3f from the grass"
+						% [key, colour, _colour_gap(colour, level)]
+					)
+				)
+				. is_greater_equal(RAMP_APART_GRASS)
 			)
-			. is_less(floor_grass)
+		for level: Color in others:
+			assert_float(_colour_gap(colour, level)).is_greater_equal(RAMP_APART_TOPS)
+	var mean_grass: float = minf(
+		_mean(_image(&"grass", &"base", "0"), -1), _mean(_image(&"grass", &"wall_top", "0"), -1)
+	)
+	for dir: String in Contract.RAMP_DIRS:
+		var foot: float = _mean(_image(&"rock", &"ramp", "%s_low_plain" % dir), -1)
+		(
+			assert_float(foot)
+			. override_failure_message(
+				"%s foot: mean value %.3f, grass %.3f" % [dir, foot, mean_grass]
+			)
+			. is_less_equal(mean_grass - RAMP_FOOT_BELOW_GRASS)
 		)
+
+
+## The mean colour of the opaque texels.
+func _mean_colour(image: Image) -> Color:
+	var sum: Vector3 = Vector3.ZERO
+	var count: int = 0
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			var c: Color = image.get_pixel(x, y)
+			if c.a > 0.9:
+				sum += Vector3(c.r, c.g, c.b)
+				count += 1
+	sum /= float(maxi(count, 1))
+	return Color(sum.x, sum.y, sum.z)
+
+
+func _colour_gap(a: Color, b: Color) -> float:
+	return Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length()
 
 
 ## The value at fraction `at` (0 to 1) of the opaque texels, sorted dark to light.
@@ -762,13 +810,13 @@ func test_the_ramp_edges_are_earth_coloured_not_grey_rock() -> void:
 			. is_greater(0.9)
 		)
 		assert_float(float(grey) / maxi(count, 1)).is_less(0.03)
-	# The top lip: the plateau end of a high plain piece is earth too, and its 99th percentile is
-	# under the grass's darkest texel: a pale or grey line would read as rock.
+	# The top lip (pale again, 2026-11-30): the plateau end of a high plain piece is a pale earth
+	# cap, lighter than the piece's own mean, and still no white or grey line: its 99th percentile
+	# stays under 0.95 (the earth test above holds its hue).
 	for dir: String in Contract.RAMP_DIRS:
 		var high: Image = _image(&"rock", &"ramp", "%s_high_plain" % dir)
-		assert_float(_percentile(high, 0.99)).is_less(
-			_percentile(_image(&"grass", &"base", "0"), 0.05)
-		)
+		assert_float(_percentile(high, 0.99)).is_greater(_mean(high, 0) + 0.08)
+		assert_float(_percentile(high, 0.99)).is_less(0.95)
 
 
 ## No headroom (P688c): every ramp and corner piece is trimmed from the top to one empty row over
