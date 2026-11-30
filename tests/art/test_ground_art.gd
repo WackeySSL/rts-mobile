@@ -198,7 +198,7 @@ func test_no_art_file_of_the_row_names_a_key_colour_of_either_faction() -> void:
 	var files: Array[String] = Support.FileScan.list_files("res://assets/art/svg/ground", ".svg")
 	files.append_array(Support.FileScan.list_files("res://assets/art/svg/fields", ".svg"))
 	files.append_array(Support.FileScan.list_files("res://assets/art/svg/decals", ".svg"))
-	assert_int(files.size()).is_equal(12 + 8 + 1)
+	assert_int(files.size()).is_equal(12 + 13 + 1)  # P816 adds the brine stages and the intake.
 	for path: String in files:
 		for key: String in keys:
 			(

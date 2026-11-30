@@ -79,7 +79,10 @@ func test_the_greyscale_numbers_of_the_style_guide_are_the_measured_means() -> v
 	var fields: RegExMatch = (
 		RegEx
 		. create_from_string(
-			"oil full (\\d+), half (\\d+), dry (\\d+) and gas full (\\d+), half (\\d+), dry (\\d+)"
+			(
+				"oil full (\\d+), half (\\d+), dry (\\d+) and gas full (\\d+), half (\\d+), dry (\\d+)"
+				+ " and brine full (\\d+), half (\\d+), dry (\\d+)"
+			)
 		)
 		. search(_flat(style))
 	)
@@ -142,7 +145,7 @@ func test_every_new_file_has_a_row_in_the_credits() -> void:
 	var files: Array[String] = []
 	for dir: String in [Support.GROUND_DIR, Support.FIELDS_DIR, Support.DECALS_DIR]:
 		files.append_array(Support.FileScan.list_files(dir, ".svg"))
-	assert_int(files.size()).is_equal(12 + 8 + 1)
+	assert_int(files.size()).is_equal(12 + 13 + 1)  # P816 adds the brine stages and the intake.
 	for path: String in files:
 		var short: String = path.trim_prefix("res://")
 		assert_str(credits).override_failure_message(short).contains("`%s`" % short)
