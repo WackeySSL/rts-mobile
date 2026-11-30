@@ -481,5 +481,5 @@ func test_only_easy_caps_the_value_of_a_wave() -> void:
 				func(l: String) -> int: return Rig.level_of(l).wave_max_value
 			)
 		)
-		. is_equal([2500, 0, 0])
+		. is_equal([5000, 0, 0])
 	)
