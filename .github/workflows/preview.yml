@@ -2,9 +2,11 @@ name: Preview
 
 # Web build per same-repo PR, published to gh-pages under pr-<n>/ and linked in one sticky comment.
 # The deploy job is green only when the preview is live (pages-publish.sh comment exits 1 otherwise).
-# Its timeout (65 min) = build and export (up to ~15) + the live wait (15 min, pushed out to at most
-# 45 while Pages builds keep starting, B12) + slack.
-# One-time setup (repo admin): gh-pages branch with .nojekyll exists and Pages serves gh-pages:/ .
+# Its timeout (65 min) = build and export (up to ~15) + the live wait (at most 45 min) + slack.
+# Pages deploys only through pages-deploy.yml (B19), which pages-publish.sh dispatches on main after each
+# push; a deploy is never cancelled, so a burst of previews goes live deploy by deploy.
+# One-time setup (repo admin): gh-pages branch exists; Settings, Pages, Build and deployment, Source:
+# GitHub Actions.
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
@@ -13,7 +15,7 @@ permissions: {}
 
 # One run per PR at a time; a newer push or the close event cancels an older run of the same PR.
 # Pushes from different PRs touch different folders and are serialized by the retry loop in
-# pages-publish.sh.
+# pages-publish.sh; their deploys by pages-deploy.yml's group.
 concurrency:
   group: preview-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -41,8 +43,7 @@ jobs:
     permissions:
       contents: write # push to gh-pages
       pull-requests: write # sticky comment
-      pages: write # request a Pages build if the push did not start one
-      actions: read # see whether a Pages build is running before requesting one
+      actions: write # dispatch pages-deploy.yml on main
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,7 +52,7 @@ jobs:
 
       # CI1: a documentation-only PR (the same rule as ci.yml's `changes` job, scripts/ci/docs-only.sh,
       # on the PR's whole file list) builds and pushes nothing: no runner time on the export and no
-      # gh-pages push into the Pages queue. A list that cannot be read is never docs only.
+      # gh-pages push and no Pages deploy. A list that cannot be read is never docs only.
       - name: Is the pull request documentation only
         id: docs
         env:
@@ -90,13 +91,13 @@ jobs:
           bash scripts/export-web.sh
           printf '%s\n' "$HEAD_SHA" > build/web/build.txt
 
-      - name: Publish to gh-pages/pr-<n>/
+      - name: Publish to gh-pages/pr-<n>/ and dispatch a Pages deploy
         if: steps.docs.outputs.docs != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci/pages-publish.sh publish
 
-      - name: Comment, wait until live, update comment (fails when not live in 15 to 45 min)
+      - name: Comment, wait until live, update comment (fails when not live in 45 min)
         if: steps.docs.outputs.docs != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -111,8 +112,7 @@ jobs:
     permissions:
       contents: write # push to gh-pages
       pull-requests: write # sticky comment
-      pages: write # request a Pages build so the removal goes live
-      actions: read # see whether a Pages build is running before requesting one
+      actions: write # dispatch pages-deploy.yml so the removal goes live
     steps:
       # The script comes from the default branch; the PR head is not checked out. GitHub starts no
       # pull_request run for a PR closed with a merge conflict, so preview-sweep.yml also removes
