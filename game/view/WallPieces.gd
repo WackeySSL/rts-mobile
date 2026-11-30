@@ -5,9 +5,11 @@ extends RefCounted
 ## its turn in that row (today's child order: face, top, rim; props after the cell's pieces; trees
 ## back to front), so a row draws what its `Sprite2D` children drew, pixel for pixel: the same
 ## transform (position, `WorldSort.ART_SCALE`), the same rect (`offset`, the region's size), the
-## same page, white, no material, `clip_uv` off as `Sprite2D`'s default. A state write is one
-## command set: hide, or clear and draw the new region. Items are not nodes, so `clear` frees
-## every one; `live` counts what this set owns and `owned` what all sets own (0 after a match).
+## same page, no material, `clip_uv` off as `Sprite2D`'s default. The item itself is never tinted;
+## the fog state is the colour of the draw command (P742): white lit, `IsoAtlas.state_colour` dim,
+## one region for both. A state write is one command set: hide, or clear and draw the new colour.
+## Items are not nodes, so `clear` frees every one; `live` counts what this set owns and `owned`
+## what all sets own (0 after a match).
 ## View only.
 
 ## Items alive over every set, for the exit check.
@@ -21,6 +23,7 @@ var _at: PackedVector2Array = PackedVector2Array()  ## Row-local position.
 var _offset: PackedVector2Array = PackedVector2Array()
 var _index: PackedInt32Array = PackedInt32Array()  ## Draw index in the row.
 var _region: Array[Rect2] = []  ## The region shown; empty while hidden.
+var _colour: PackedColorArray = PackedColorArray()  ## The colour the region is drawn in.
 var _shown: PackedByteArray = PackedByteArray()
 var _next: Dictionary[Node2D, int] = {}  ## Row -> the draw index of its next piece.
 
@@ -53,22 +56,25 @@ func add(row: Node2D, key: StringName, at: Vector2, offset: Vector2) -> int:
 	_offset.append(offset)
 	_index.append(index)
 	_region.append(Rect2())
+	_colour.append(Color.WHITE)
 	_shown.append(0)
 	return _items.size() - 1
 
 
-## Shows piece `piece` with `region` of the page; the same region again writes nothing.
-func show_region(piece: int, region: Rect2) -> void:
-	if _shown[piece] == 1 and _region[piece] == region:
+## Shows piece `piece` with `region` of the page drawn in `colour`; the same pair again writes
+## nothing.
+func show_region(piece: int, region: Rect2, colour: Color = Color.WHITE) -> void:
+	if _shown[piece] == 1 and _region[piece] == region and _colour[piece] == colour:
 		return
 	var item: RID = _items[piece]
-	if _region[piece] != region:
+	if _region[piece] != region or _colour[piece] != colour:
 		RenderingServer.canvas_item_clear(item)
 		var rect: Rect2 = Rect2(_offset[piece], region.size)
 		RenderingServer.canvas_item_add_texture_rect_region(
-			item, rect, _texture.get_rid(), region, Color.WHITE, false, false
+			item, rect, _texture.get_rid(), region, colour, false, false
 		)
 		_region[piece] = region
+		_colour[piece] = colour
 	if _shown[piece] == 0:
 		RenderingServer.canvas_item_set_visible(item, true)
 		_shown[piece] = 1
@@ -92,6 +98,7 @@ func clear() -> void:
 	_offset.clear()
 	_index.clear()
 	_region.clear()
+	_colour.clear()
 	_shown.clear()
 	_next.clear()
 
@@ -101,7 +108,8 @@ func count() -> int:
 
 
 ## Piece `piece` as the fields a `Sprite2D` had (tests and the sandbox): `row`, `position`,
-## `offset`, `scale`, `texture`, `region_rect`, `visible`, `key`, `draw_index`, `item`.
+## `offset`, `scale`, `texture`, `region_rect`, `visible`, `key`, `draw_index`, `item`, and
+## `colour` (the draw colour; the item itself is untinted).
 func describe(piece: int) -> Dictionary:
 	return {
 		"row": _rows[piece],
@@ -110,6 +118,7 @@ func describe(piece: int) -> Dictionary:
 		"scale": Vector2(WorldSort.ART_SCALE, WorldSort.ART_SCALE),
 		"texture": _texture,
 		"region_rect": _region[piece],
+		"colour": _colour[piece],
 		"visible": _shown[piece] == 1,
 		"key": _keys[piece],
 		"draw_index": _index[piece],
