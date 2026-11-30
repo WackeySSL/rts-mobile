@@ -88,6 +88,12 @@ id = &"units-drive-fight"
 title = "Units on the move"
 body = "Units turn to face where they drive. A tank's turret turns on its own toward its target. Infantry swing their legs as they walk and shift their weight when they stand still. A vehicle under half its health is sooty, and under a quarter it is scorched and smoking, so you can see which ones need repair. A unit lower on the screen is drawn in front of one above it."
 
+[sub_resource type="Resource" id="e_units_exit"]
+script = ExtResource("3_ent")
+id = &"units-exit"
+title = "Vehicles leave the factory"
+body = "A finished vehicle rolls out of its factory's gate before it starts its work or drives to the rally flag. You can select it and give it an order while it rolls out: the order runs as soon as it is out. It can be shot while it leaves but does not fire until it is out. If a building blocks the gate, the vehicle appears beside the factory at once."
+
 [sub_resource type="Resource" id="e13"]
 script = ExtResource("3_ent")
 id = &"units-build-aircraft"
@@ -140,7 +146,7 @@ body = "A medic squad is two figures. The Patchers wear dark gunmetal coveralls 
 script = ExtResource("2_sec")
 id = &"units"
 title = "Units"
-entries = Array[ExtResource("3_ent")]([SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19"), SubResource("e20")])
+entries = Array[ExtResource("3_ent")]([SubResource("e11"), SubResource("e12"), SubResource("e_units_exit"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19"), SubResource("e20")])
 
 [sub_resource type="Resource" id="e21"]
 script = ExtResource("3_ent")
@@ -346,6 +352,12 @@ id = &"orders-move"
 title = "Move"
 body = "With units selected, tap the ground. They drive there without stopping to fight, even out of a fight. When they arrive they fire at enemies in range. Chevrons on the ground close in on the spot."
 
+[sub_resource type="Resource" id="e_attack_move_double_tap"]
+script = ExtResource("3_ent")
+id = &"orders-attack-move-double-tap"
+title = "Attack-move"
+body = "With units selected, double-tap the ground. They march there and fight anything they meet on the way, instead of driving past it. A single tap still just moves them and stops an attack. Double-tapping one of your own units selects all of its kind on the screen instead."
+
 [sub_resource type="Resource" id="e53"]
 script = ExtResource("3_ent")
 id = &"orders-sweep-mine"
@@ -404,7 +416,7 @@ body = "Select minelayers and tap MINE. Tap the ground, and a mark and a ring sh
 script = ExtResource("2_sec")
 id = &"orders"
 title = "Orders"
-entries = Array[ExtResource("3_ent")]([SubResource("e48"), SubResource("e49"), SubResource("e50"), SubResource("e51"), SubResource("e52"), SubResource("e53"), SubResource("e54"), SubResource("e55"), SubResource("e56"), SubResource("e57"), SubResource("e58"), SubResource("e59"), SubResource("e60"), SubResource("e61")])
+entries = Array[ExtResource("3_ent")]([SubResource("e48"), SubResource("e49"), SubResource("e50"), SubResource("e51"), SubResource("e52"), SubResource("e_attack_move_double_tap"), SubResource("e53"), SubResource("e54"), SubResource("e55"), SubResource("e56"), SubResource("e57"), SubResource("e58"), SubResource("e59"), SubResource("e60"), SubResource("e61")])
 
 [sub_resource type="Resource" id="e62"]
 script = ExtResource("3_ent")
@@ -460,17 +472,23 @@ id = &"terrain-blocked"
 title = "What blocks units"
 body = "Rock and water block all units. Scrub, the patterned ground, blocks vehicles but not infantry. A unit that cannot cross drives around to the spot you tapped."
 
+[sub_resource type="Resource" id="e69r"]
+script = ExtResource("3_ent")
+id = &"terrain-roads"
+title = "Roads"
+body = "On Heron Fords, paved roads cross the grass and sand and run through the fords. A road is only its look: units go no faster on it than beside it, and it blocks nothing."
+
 [sub_resource type="Resource" id="s7"]
 script = ExtResource("2_sec")
 id = &"terrain"
 title = "Terrain"
-entries = Array[ExtResource("3_ent")]([SubResource("e68"), SubResource("e69")])
+entries = Array[ExtResource("3_ent")]([SubResource("e68"), SubResource("e69"), SubResource("e69r")])
 
 [sub_resource type="Resource" id="e70"]
 script = ExtResource("3_ent")
 id = &"economy-oil-field"
 title = "Oil fields"
-body = "An oil field is a patch of dark ground with a wellhead. A full field is one black pool. As tankers take oil, the pool shrinks, then turns into a cracked stain when it is dry. A field slowly fills up again."
+body = "An oil field is a patch of dark ground with a pumpjack that nods slowly while there is oil. A full field is one black pool. As tankers take oil, the pool shrinks, then turns into a cracked stain when it is dry. A field slowly fills up again."
 
 [sub_resource type="Resource" id="e71"]
 script = ExtResource("3_ent")
@@ -478,11 +496,17 @@ id = &"economy-credits"
 title = "Tankers carry credits"
 body = "Every tanker has a small bar under it, yours and the enemy's. It is empty at first and fills with gold as the tanker loads. When it is full, the tanker drives to the refinery and unloads. Then the bar is empty again. Credits are what you spend on buildings and units. The credits and the power you have are shown in the pill at the top left."
 
+[sub_resource type="Resource" id="e156"]
+script = ExtResource("3_ent")
+id = &"economy-unload"
+title = "Tankers unload at the bay"
+body = "A tanker that reaches its refinery pulls in beside the loading bay and turns side-on along the wall while it unloads. When it is empty it rolls away to the field again. With Reduced effects on, it unloads where it stopped."
+
 [sub_resource type="Resource" id="s8"]
 script = ExtResource("2_sec")
 id = &"economy"
 title = "Economy"
-entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e71")])
+entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e71"), SubResource("e156")])
 
 [sub_resource type="Resource" id="e72"]
 script = ExtResource("3_ent")

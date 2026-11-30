@@ -8,19 +8,21 @@ extends RefCounted
 ##   <part> <frame> <group> char <percent>
 ##   <part> <frame> <group> blow <percent>
 ##
-## `part` is `walk`, `idle` or `anim`, or a damage pose of a building, `dmg1` or `dmg2` (ADR 0028
-## section 3; their one frame is 0), `frame` counts from 0, `group` is what the primitives carry
-## in `group=`. `shift` moves the group by (dx, dy, dz) tiles. `turn` turns it by `degrees` about
-## the line that runs along `axis` (x, y or z) through the pivot (px, py, pz), in the model's frame
-## and before the hull's yaw. The sense is the hull's own: a positive turn about z takes x towards
-## y, about x takes y towards z, about y takes z towards x. So a positive turn about y swings a
-## point below its pivot towards -x, backwards from a unit that faces +x. A group's moves apply in
-## the order of their lines, each to the result of the one before; a pivot is a point of the
-## model's frame, it does not follow an earlier move. `hide`, `char` and `blow` are for
-## the damage poses (`dmg1`, `dmg2`): the group is not drawn, or its face colours are mixed
-## `percent` of the way (0 to 100) towards the palette's char colour (a team face may be charred
-## only to a result outside its key band, `ArtModel`); `blow` turns the first `percent` of the
-## group's intact `glass` primitives (a group with none is refused), in the hash order, into `hole`
+## `part` is `walk`, `idle`, `anim`, `door` or `door_e`, or a damage pose of a building, `dmg1`
+## or `dmg2` (ADR 0028 section 3; their one frame is 0), `frame` counts from 0, `group` is what the
+## primitives carry in `group=`. `shift` moves the group by (dx, dy, dz) tiles. `turn` turns it by
+## `degrees` about the line that runs along `axis` (x, y or z) through the pivot (px, py, pz), in
+## the model's frame and before the hull's yaw. The sense is the hull's own: a positive turn about
+## z takes x towards y, about x takes y towards z, about y takes z towards x. So a positive turn
+## about y swings a point below its pivot towards -x, backwards from a unit that faces +x. A
+## group's moves apply in the order of their lines, each to the result of the one before; a pivot
+## is a point of the model's frame, it does not follow an earlier move. `hide`, `char` and `blow`
+## are for the damage poses (`dmg1`, `dmg2`), and `hide` also for a door's frames (ADR 0060
+## section 8, P799: the rows of the opening not open yet): the group is not drawn, or its face
+## colours are mixed `percent` of the way (0 to 100) towards the palette's char colour (a team face
+## may be charred only to a result outside its key band, `ArtModel`); `blow` turns the first
+## `percent` of the group's intact `glass` primitives (a group with none is refused), in the hash
+## order, into `hole`
 ## (ADR 0029 section 5).
 
 const KINDS: Array[StringName] = [&"shift", &"turn", &"hide", &"char", &"blow"]
@@ -57,7 +59,8 @@ static func parse(line: String) -> ArtMove:
 	var damage_part: bool = StringName(words[0]) in ArtModel.DAMAGE_PARTS
 	if words.size() != size or not (damage_part or StringName(words[0]) in ArtModel.POSE_PARTS):
 		return null
-	if kind in DAMAGE_KINDS and not damage_part:
+	var door_hide: bool = kind == &"hide" and StringName(words[0]) in ArtPrim.DOORS
+	if kind in DAMAGE_KINDS and not damage_part and not door_hide:
 		return null
 	if not words[1].is_valid_int() or words[1].to_int() < 0:
 		return null

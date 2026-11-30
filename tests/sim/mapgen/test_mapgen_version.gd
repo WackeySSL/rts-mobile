@@ -7,8 +7,8 @@ extends GdUnitTestSuite
 
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 
-const PINNED_VERSION: int = 7
-const PINNED_DIGEST: String = "cf6be59964861b6f"
+const PINNED_VERSION: int = 8
+const PINNED_DIGEST: String = "e554791b986ac671"
 const SOURCES: Array[String] = ["res://game/sim/mapgen", "res://data/mapgen"]
 const BUMP_NOTE: String = (
 	"The generator code or a preset changed: bump MapGen.VERSION, then update"

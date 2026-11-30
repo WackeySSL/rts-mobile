@@ -14,17 +14,19 @@ const EXTRA_SEEDS: int = 20
 ## maps with a rule broken or left as a counted miss (O1, O2 and O6; rock only O6), rock cells
 ## outside the 37 patterns, blobs of 12 cells or more with a second square turn (O4) and blobs
 ## too straight (O5). The plan wanted 0 for every one of them; see ADR 0055's implementation notes.
-## Measured: water 22, raised 61, rock 88 maps (of 114); P694c had rock 95.
-const MAPS_WITH_DEFECT: Dictionary[String, int] = {"water": 22, "raised": 61, "rock": 88}
-## Measured: 871 rock cells (both halves) outside the 37 (P694c had 1,150, before rock growth).
+## Measured: water 22, raised 62, rock 78 maps (of 114); P694c had rock 95. P815's 4 x 3 fields on
+## odd tiles re-roll more seeds onto other landforms, so raised went 61 -> 62.
+const MAPS_WITH_DEFECT: Dictionary[String, int] = {"water": 22, "raised": 62, "rock": 78}
+## Measured: 583 rock cells (both halves) outside the 37 (P694c had 1,150, before rock growth).
 ## Rock growth lays 2 x 2 blocks where no round blob fits, and their corners are square turns, so
-## the rock O3 is pinned apart (measured: 109 per mille, P694c had 64), above the plan's 100.
-const ROCK_O3_PERMILLE: int = 109
-const ROCK_CELLS_OUTSIDE: int = 871
-## Measured O4: water 55, raised 161, rock 72 blobs (rock was 65).
-const O4_BLOBS: Dictionary[String, int] = {"water": 55, "raised": 161, "rock": 72}
-## Measured O5: water 4, raised 34, rock 3 blobs.
-const O5_BLOBS: Dictionary[String, int] = {"water": 4, "raised": 34, "rock": 3}
+## the rock O3 is pinned apart (measured: 118 per mille, P694c had 64, rock growth 109), above the
+## plan's 100.
+const ROCK_O3_PERMILLE: int = 118
+const ROCK_CELLS_OUTSIDE: int = 583
+## Measured O4: water 50, raised 185, rock 79 blobs (before P815: 55, 161, 72).
+const O4_BLOBS: Dictionary[String, int] = {"water": 50, "raised": 185, "rock": 79}
+## Measured O5: water 1, raised 36, rock 7 blobs (before P815: 4, 34, 3).
+const O5_BLOBS: Dictionary[String, int] = {"water": 1, "raised": 36, "rock": 7}
 
 var _cache: Dictionary[String, MapGen.Result] = {}
 ## The cell visits the last `_craft` charged.

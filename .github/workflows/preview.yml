@@ -49,7 +49,28 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
 
+      # CI1: a documentation-only PR (the same rule as ci.yml's `changes` job, scripts/ci/docs-only.sh,
+      # on the PR's whole file list) builds and pushes nothing: no runner time on the export and no
+      # gh-pages push into the Pages queue. A list that cannot be read is never docs only.
+      - name: Is the pull request documentation only
+        id: docs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          docs=false
+          if files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[].filename')" && [ -n "$files" ]; then
+            if bash scripts/ci/docs-only.sh <<<"$files"; then docs=true; fi
+          fi
+          echo "docs=$docs" >> "$GITHUB_OUTPUT"
+
+      - name: Docs only, no preview (comment)
+        if: steps.docs.outputs.docs == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/pages-publish.sh skip
+
       - name: Cache Godot editor and web export templates
+        if: steps.docs.outputs.docs != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -58,21 +79,25 @@ jobs:
           key: godot-${{ env.GODOT_VERSION }}-linux-x86_64-web-${{ hashFiles('scripts/ci/install-godot.sh', 'scripts/ci/remote_zip.py') }}
 
       - name: Install Godot (editor + web no-threads templates only)
+        if: steps.docs.outputs.docs != 'true'
         run: bash scripts/ci/install-godot.sh
 
       # export-web.sh owns the export checks and first deletes any stale build.txt, so the file
       # written here is the one this run's pages-publish.sh publish and comment look for.
       - name: Export web build
+        if: steps.docs.outputs.docs != 'true'
         run: |
           bash scripts/export-web.sh
           printf '%s\n' "$HEAD_SHA" > build/web/build.txt
 
       - name: Publish to gh-pages/pr-<n>/
+        if: steps.docs.outputs.docs != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci/pages-publish.sh publish
 
       - name: Comment, wait until live, update comment (fails when not live in 15 to 45 min)
+        if: steps.docs.outputs.docs != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci/pages-publish.sh comment
