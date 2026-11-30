@@ -267,3 +267,17 @@ func test_an_open_ad_keeps_the_start_waiting_with_the_card_up() -> void:
 	await _frames(4)
 	assert_array(out).is_equal([OK])
 	assert_int(_mains.size()).is_equal(1)
+
+
+## The consent retry reads it: a match counts as on screen from `match_loading` until it is left.
+func test_match_on_screen_is_true_from_match_loading_until_the_match_is_left() -> void:
+	assert_bool(_flow.match_on_screen()).is_false()
+	var during: Array[bool] = []
+	_flow.match_loading.connect(
+		func(_s: MatchSetup) -> void: during.append(_flow.match_on_screen())
+	)
+	assert_int(await _flow.start_match(_setup())).is_equal(OK)
+	assert_array(during).is_equal([true])
+	assert_bool(_flow.match_on_screen()).is_true()
+	await _flow.return_to_menu()
+	assert_bool(_flow.match_on_screen()).is_false()

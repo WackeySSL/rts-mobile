@@ -39,7 +39,9 @@ func retry_due(known: bool) -> bool:
 
 
 ## Awaitable; always finishes. `debug_eea` is honoured only in a debug build.
-func run_consent(now_ms: Callable, timeout_ms: int, debug_eea: bool) -> bool:
+func run_consent(
+	now_ms: Callable, timeout_ms: int, debug_eea: bool, may_show: Callable = Callable()
+) -> bool:
 	var waited: bool = false
 	while _busy:
 		waited = true
@@ -51,6 +53,7 @@ func run_consent(now_ms: Callable, timeout_ms: int, debug_eea: bool) -> bool:
 	var gate: ConsentGate = ConsentGate.new(
 		backend, now_ms, timeout_ms, debug_eea and bool(_is_debug_build.call())
 	)
+	gate.may_show = may_show
 	var allowed: bool = await gate.execute()
 	last_incomplete = gate.incomplete
 	return _finish(allowed)

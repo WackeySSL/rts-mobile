@@ -105,6 +105,41 @@ func test_a_form_that_failed_to_show_is_retried_and_a_refusal_is_not() -> void:
 	assert_bool(_due(service)).is_false()
 
 
+## The menu's retry is still loading its form when a match starts: the form never opens over the
+## match, the run is incomplete and ads stay closed; the next menu entry asks again and shows it.
+func test_a_retry_shows_no_form_once_a_match_is_on_screen() -> void:
+	var service: Node = _fresh()
+	var ump: FakeUmp = AdServiceHarness.ump(service)
+	var fake: FakeAdBackend = AdServiceHarness.fake(service)
+	var match_on: Array[bool] = [false]
+	service.match_on_screen = func() -> bool: return match_on[0]
+	ump.consent_required = true
+	ump.form_never_loads = true
+	var out: Array = AdServiceHarness.start(service.ensure_consent.bind(true))
+	await AdServiceHarness.frames(2)
+	match_on[0] = true  # The player tapped into a skirmish.
+	ump.form_never_loads = false  # The form load completes.
+	await AdServiceHarness.frames(3)
+	assert_array(out).contains_exactly([false])
+	assert_int(ump.forms_shown).is_equal(0)
+	assert_bool(service._consent.last_incomplete).is_true()
+	assert_bool(_due(service)).is_true()
+	assert_array(fake.calls).is_empty()
+	assert_int(service.consent_state()).is_equal(service.ConsentState.NO)
+	match_on[0] = false  # Back at the menu after the match.
+	assert_bool(await service.ensure_consent(true)).is_true()
+	assert_int(ump.forms_shown).is_equal(1)
+	assert_int(fake.initializations).is_equal(1)
+
+
+func test_the_first_start_run_ignores_the_match_flag() -> void:
+	var service: Node = _fresh()
+	service.match_on_screen = func() -> bool: return true
+	AdServiceHarness.ump(service).consent_required = true
+	assert_bool(await service.ensure_consent()).is_true()
+	assert_int(AdServiceHarness.ump(service).forms_shown).is_equal(1)
+
+
 func test_a_success_is_not_retried() -> void:
 	var service: Node = _make()
 	assert_bool(await service.ensure_consent()).is_true()
