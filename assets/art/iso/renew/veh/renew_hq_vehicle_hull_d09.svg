@@ -196,9 +196,10 @@
 <polygon points="95.3,82.8 94.1,87 94.1,90.9 95.3,92.2 97,90.1 98.2,85.9 98.2,82 97,80.7" fill="#46494D" stroke="#292B2E"/>
 <polygon points="95.3,82.8 94.1,87 92.4,86.7 93.6,82.4" fill="#70757C" stroke="#A9ACB1"/>
 <polygon points="97,80.7 95.3,82.8 93.6,82.4 95.3,80.4" fill="#70757C" stroke="#A9ACB1"/>
-<polygon points="46.6,70.2 43.7,66.7 43.7,65.2" fill="#B4C8CF" stroke="#515A5D"/>
-<polygon points="82.3,69.8 78.8,74 78.8,72.5 82.3,65.8" fill="#88979D" stroke="#515A5D"/>
-<polygon points="78.8,74 71.7,75.4 78.8,72.5" fill="#88979D" stroke="#515A5D"/>
-<polygon points="46.6,70.2 43.7,65.2 47.2,58.5 54.3,55.5 79.3,60.7 82.3,65.8 78.8,72.5 71.7,75.4" fill="#DCF4FC" stroke="#EAF8FD"/>
+<polygon points="46.6,70.2 43.7,66.7 43.7,64.8 46.6,69.7" fill="#B4C8CF" stroke="#515A5D"/>
+<polygon points="82.3,69.8 78.8,74 78.8,72.1 82.3,65.6" fill="#88979D" stroke="#515A5D"/>
+<polygon points="78.8,74 71.7,75.4 71.7,74.9 78.8,72.1" fill="#88979D" stroke="#515A5D"/>
+<polygon points="71.7,75.4 46.6,70.2 46.6,69.7 71.7,74.9" fill="#B4C8CF" stroke="#515A5D"/>
+<polygon points="46.6,69.7 43.7,64.8 47.2,58.4 54.3,55.5 79.3,60.7 82.3,65.6 78.8,72.1 71.7,74.9" fill="#DCF4FC" stroke="#EAF8FD"/>
 </g>
 </svg>

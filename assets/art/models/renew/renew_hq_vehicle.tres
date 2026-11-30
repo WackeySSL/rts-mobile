@@ -32,7 +32,7 @@ prims = PackedStringArray(
 "box hull ceramic -0.14 -0.31 0.16 0.9 0.012 0.03",
 "box hull ceramic -0.14 0.31 0.16 0.9 0.012 0.03",
 "wedge hull ceramic 0.5 0 0.24 0.3 0.52 0.1 slope=0.9 chamfer=0.08",
-"wedge hull glass 0.52 0 0.3 0.22 0.42 0.07 slope=1 chamfer=0.06",
+"wedge hull glass 0.52 0 0.3 0.22 0.42 0.07 slope=0.9 chamfer=0.06",
 "box hull team 0.41 0 0.34 0.1 0.4 0.015 chamfer=0.03 detail=1",
 "box hull mint 0.795 0 0.17 0.02 0.36 0.025",
 "box hull gunmetal 0.81 0 0.08 0.04 0.52 0.07",
