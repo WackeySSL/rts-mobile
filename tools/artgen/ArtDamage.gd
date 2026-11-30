@@ -99,8 +99,9 @@ static func _mix(seed: int, line: int) -> int:
 
 
 ## Ink under the points: a damage point (of any type) inside a face of the intact picture (what
-## SKADET shows, ADR 0034) and of stage 2; an ambient emitter inside a face of
-## the intact picture and of each stage it still emits at (before its `quiet` stage).
+## SKADET shows, ADR 0034) and of stage 2; a burn point inside a face of stage 2; an ambient
+## emitter inside a face of the intact picture and of each stage it still emits at (before its
+## `quiet` stage).
 static func _ink_problems(model: ArtModel) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	var stages: Dictionary[int, Array] = {}
@@ -113,6 +114,8 @@ static func _ink_problems(model: ArtModel) -> PackedStringArray:
 		var wanted: Array[int] = []
 		if emitter[0] in ArtModel.DAMAGE_POINTS:
 			wanted.assign([1, 2])
+		elif emitter[0] == ArtModel.BURN:
+			wanted.assign([2])  # A burn point lies on stage 2's broken part (P754).
 		elif emitter[0] in ArtModel.AMBIENT:
 			var quiet_at: int = quiet(model, emitter[2])
 			for stage: int in [0, 1, 2]:
@@ -137,3 +140,15 @@ static func _lowest(model: ArtModel) -> Vector2:
 				if point.y > low.y or (point.y == low.y and point.x < low.x):
 					low = point
 	return low
+
+
+## The default burn points of a building (P754): for each `broken` primitive that stage 2 draws,
+## the centre of its foot at the height of its lowest tooth, where the wall is torn. In model tiles.
+static func burn_defaults(model: ArtModel) -> Array[Vector3]:
+	var found: Array[Vector3] = []
+	if model.category != &"bld" or not model.damage_parts().has(&"dmg2"):
+		return found
+	for prim: ArtPrim in model.damage_prims(2):
+		if prim.shape == &"broken" and prim.damage == 2:
+			found.append(Vector3(prim.centre.x, prim.centre.y, prim.z0 + prim.low * prim.size.z))
+	return found
