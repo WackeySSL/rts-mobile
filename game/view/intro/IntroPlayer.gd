@@ -41,6 +41,10 @@ var has_feature: Callable = OS.has_feature
 var change_scene: Callable = _change_scene
 ## Where the menu is added; null is the tree's root (then it becomes the current scene).
 var host: Node = null
+## Starts the menu track with the loads (ADR 0058 section 9): its intro section plays under the
+## splash and flows on into the menu, where `MenuRoot` asks for the same id, a no-op. Tests
+## replace it.
+var start_music: Callable = _start_menu_music
 
 var phase: Phase = Phase.DRIVE
 var icon_box: Control
@@ -141,7 +145,15 @@ func build() -> void:
 func begin() -> void:
 	for path: String in _paths():
 		loader.request(path)
+	if start_music.is_valid():
+		start_music.call()
 	_wait.run(consent)
+
+
+func _start_menu_music() -> void:
+	var audio: Node = get_node_or_null("/root/AudioService")
+	if audio != null:
+		audio.call(&"play_music", &"menu")
 
 
 ## The still frame for a window of `area` px (the splash PNG scaled by min side / side and
