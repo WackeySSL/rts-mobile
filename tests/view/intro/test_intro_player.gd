@@ -24,35 +24,52 @@ func after_test() -> void:
 		_harness = null
 
 
-func test_settings_match_the_art_and_the_splash() -> void:
+func test_settings_name_the_key_art_splash_and_the_timing() -> void:
 	var settings: IntroSettings = load(SETTINGS_PATH) as IntroSettings
-	var rects: Dictionary[String, Rect2i] = ArtIntro.lockup(ArtIntro.wordmark_size())
-	assert_that(settings.icon_rect).is_equal(rects["icon"])
-	assert_that(settings.wordmark_rect).is_equal(rects["wordmark"])
-	assert_int(settings.splash_side).is_equal(ArtIntro.SPLASH_SIDE)
+	assert_str(settings.keyart_splash_path).is_equal(ArtIntro.KEYART_SPLASH_PATH)
 	assert_that(settings.background).is_equal(Color.html(ArtIntro.SPLASH_BG))
-	var stems: Array[String] = []
-	stems.append_array(settings.background_layers)
-	stems.append_array(settings.foreground_layers)
-	assert_array(stems).is_equal(ArtIntro.order())
+	var picture: Texture2D = load(settings.keyart_splash_path) as Texture2D
+	assert_int(picture.get_width()).is_equal(settings.keyart_side)
 	assert_int(settings.min_ms).is_equal(600)
 	assert_int(settings.max_ms).is_equal(3000)
 
 
-func test_still_frame_sits_where_the_splash_does_at_the_six_sizes() -> void:
+## SP2b (ADR 0058 section 2): the first frame is the boot splash under the engine's Cover stretch:
+## the square scaled by the long side and centred, covering the screen, at the six sizes.
+func test_still_frame_sits_where_the_cover_splash_does_at_the_six_sizes() -> void:
 	var player: IntroPlayer = _rig.make(self, _size)
-	var rects: Dictionary[String, Rect2i] = ArtIntro.lockup(ArtIntro.wordmark_size())
+	var side: float = float(player.settings.keyart_side)
 	for screen: Vector2i in ScreenSizes.ALL:
-		player.apply_layout(Vector2(screen), Rect2(Vector2.ZERO, Vector2(screen)))
-		var want: Dictionary[String, Rect2] = ArtIntro.placed(rects, screen)
-		assert_that(Rect2(player.icon_box.position, player.icon_box.size)).is_equal(want["icon"])
-		assert_that(Rect2(player.wordmark.position, player.wordmark.size)).is_equal(
-			want["wordmark"]
+		var area: Vector2 = Vector2(screen)
+		player.apply_layout(area, Rect2(Vector2.ZERO, area))
+		var fit: float = maxf(area.x, area.y) / side
+		var shown: Rect2 = Rect2(
+			player.picture.position, Vector2.ONE * side * player.picture.scale.x
 		)
-		var layer: TextureRect = player.icon_box.get_child(0) as TextureRect
-		assert_float(layer.size.x * layer.scale.x).is_equal_approx(want["icon"].size.x, 0.01)
-		var line_end: float = player.line.position.y + player.line.size.y
-		assert_float(line_end).is_less_equal(float(screen.y))
+		assert_float(player.picture.scale.x).is_equal_approx(fit, 0.0001)
+		assert_that(shown.position).is_equal((area - Vector2.ONE * side * fit) / 2.0)
+		assert_bool(shown.encloses(Rect2(Vector2.ZERO, area))).is_true()
+		# The baked title, bar and wordmark are on screen at every size.
+		for rect: Rect2i in [
+			player.settings.title_rect,
+			player.settings.bar_rect,
+			player.settings.keyart_wordmark_rect
+		]:
+			var on_screen: Rect2 = Rect2(
+				shown.position + Vector2(rect.position) * fit, Vector2(rect.size) * fit
+			)
+			(
+				assert_bool(Rect2(Vector2.ZERO, area).encloses(on_screen))
+				. override_failure_message("%s at %s" % [rect, screen])
+				. is_true()
+			)
+
+
+func test_the_first_frame_is_the_png_alone() -> void:
+	var player: IntroPlayer = _rig.make(self, _size)
+	assert_float(player.bar_fill.size.x).is_equal(0.0)
+	for flare: TextureRect in player.flares:
+		assert_float(flare.modulate.a).is_equal(0.0)
 
 
 func test_requests_the_menu_and_the_loads_and_starts_the_consent() -> void:
@@ -72,20 +89,21 @@ func test_opens_out_at_min_ms_when_everything_is_ready() -> void:
 	assert_int(player.phase).is_equal(IntroPlayer.Phase.OPEN)
 
 
-func test_waits_for_slow_loads_then_settles_and_shows_the_line() -> void:
+func test_waits_for_slow_loads_then_settles_and_the_bar_follows_the_progress() -> void:
 	var player: IntroPlayer = _rig.make(self, _size)
+	var full: float = float(player.settings.bar_rect.size.x)
 	_rig.at(player, 0)
 	_rig.at(player, 2999)
 	assert_int(player.phase).is_equal(IntroPlayer.Phase.DRIVE)
-	assert_bool(player.line.visible).is_false()
+	assert_float(player.bar_fill.size.x).is_equal_approx(full * player.progress(), 0.001)
 	_rig.at(player, 3000)
 	assert_int(player.phase).is_equal(IntroPlayer.Phase.SETTLED)
-	assert_bool(player.line.visible).is_true()
-	assert_float(player.line.size.x).is_greater(0.0)
+	assert_float(player.bar_fill.size.x).is_equal_approx(full * player.progress(), 0.001)
+	assert_float(player.bar_fill.size.x).is_greater(0.0)
 	_rig.loader.finish()
 	_rig.at(player, 9000)
 	assert_int(player.phase).is_equal(IntroPlayer.Phase.OPEN)
-	assert_bool(player.line.visible).is_false()
+	assert_float(player.bar_fill.size.x).is_equal(full)
 
 
 func test_never_ends_before_the_consent_returns() -> void:

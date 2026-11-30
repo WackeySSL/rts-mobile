@@ -1,10 +1,12 @@
 class_name IntroPlayer
 extends Control
-## The boot intro (ADR 0043 section 2): the splash's picture as the first frame, the tank driving
-## while the loads and the consent run, then the icon opens out into the menu. Every number is in
-## `data/intro_settings.tres`. The clock, the loader, the consent call, the reduced switch and the
-## log line are fields a test replaces. `step()` runs from `_process`; a test calls it itself.
-## The brand lockup stays still and fades with the open-out, so it adds no time.
+## The boot intro (ADR 0043 section 2, ADR 0058 section 2, plan row SP2b): the key-art splash PNG
+## as the first frame, laid out with the engine's Cover maths so the hand-over from the boot splash
+## is invisible. While the loads and the consent run, the picture drifts slowly, the flares
+## flicker and the bar over the baked track fills with the real progress; then the menu fades in
+## over it. Every number is in `data/intro_settings.tres`. The clock, the loader, the consent call,
+## the reduced switch and the log line are fields a test replaces. `step()` runs from `_process`;
+## a test calls it itself. The title and the wordmark are part of the picture, so they add no time.
 
 signal finished(menu: Node)
 
@@ -43,13 +45,14 @@ var change_scene: Callable = _change_scene
 var host: Node = null
 
 var phase: Phase = Phase.DRIVE
-var icon_box: Control
-var wordmark: TextureRect
-var tank: Control
-var line: ColorRect
+## The splash PNG, square, covering the screen as the engine's Cover stretch shows it.
+var picture: TextureRect
+## The bar's fill over the track baked into the picture; a child of the picture, in its px.
+var bar_fill: ColorRect
+## One soft glow per flare point; children of the picture.
+var flares: Array[TextureRect] = []
 
 var _bg: ColorRect
-var _layers: Dictionary[String, TextureRect] = {}
 var _t0: int = -1
 var _exit_t0: int = 0
 var _skipped: bool = false
@@ -59,8 +62,13 @@ var _held: Array[Resource] = []
 var _stacks: Array[MenuStack] = []
 var _failed: bool = false
 var _menu: Control = null
-var _cover: float = 1.0
-var _line_full: float = 0.0
+## The picture's Cover scale and its resting place (the first frame's, the boot splash's).
+var _fit: float = 1.0
+var _origin: Vector2 = Vector2.ZERO
+## How far the picture has drifted (PNG px) and the unit direction: along the axis where Cover
+## leaves the picture larger than the screen, so no edge ever shows.
+var _drift_px: float = 0.0
+var _drift_dir: Vector2 = Vector2.LEFT
 
 
 func _ready() -> void:
@@ -104,37 +112,53 @@ func _notification(what: int) -> void:
 		skip()  # ADR 0043 section 4: Back in the intro is a tap.
 
 
-## Makes the nodes: backdrop, the icon's layers in a box, the wordmark, the progress line. The
-## `load()` calls are synchronous on purpose: the first frame is the still picture, so the 17 small
-## layer textures and the splash PNG must be there before it, and they are tiny imported files.
+## Makes the nodes: the backdrop colour, the splash picture, the flare glows and the bar fill. The
+## `load()` is synchronous on purpose: the first frame is the still picture, so the splash PNG must
+## be there before it.
 func build() -> void:
 	_bg = ColorRect.new()
 	_bg.color = settings.background
 	add_child(_bg)
-	wordmark = TextureRect.new()
-	var crop: AtlasTexture = AtlasTexture.new()
-	crop.atlas = load(settings.splash_path) as Texture2D
-	crop.region = Rect2(settings.wordmark_rect)
-	wordmark.texture = crop
-	wordmark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	wordmark.stretch_mode = TextureRect.STRETCH_SCALE
-	add_child(wordmark)  # Under the icon, so the growing icon covers it.
-	icon_box = Control.new()
-	add_child(icon_box)
-	for stem: String in settings.background_layers:
-		_layers[stem] = _layer(icon_box, stem)
-	tank = Control.new()
-	icon_box.add_child(tank)
-	for stem: String in settings.foreground_layers:
-		_layers[stem] = _layer(tank, stem)
-	line = ColorRect.new()
-	line.color = settings.line_color
-	line.visible = false
-	add_child(line)
-	var parts: Array[Control] = [_bg, icon_box, tank, wordmark, line]
+	picture = TextureRect.new()
+	picture.texture = load(settings.keyart_splash_path) as Texture2D
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_SCALE
+	picture.size = Vector2.ONE * settings.keyart_side
+	add_child(picture)
+	var glow: Texture2D = _glow_texture()
+	var add: CanvasItemMaterial = CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	for point: Vector2 in settings.flare_points:
+		var flare: TextureRect = TextureRect.new()
+		flare.texture = glow
+		flare.material = add
+		flare.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		flare.size = Vector2.ONE * settings.flare_glow_px
+		flare.position = point - flare.size / 2.0
+		flare.modulate.a = 0.0  # The first frame is the PNG alone.
+		picture.add_child(flare)
+		flares.append(flare)
+	bar_fill = ColorRect.new()
+	bar_fill.color = settings.bar_from_color
+	bar_fill.position = Vector2(settings.bar_rect.position)
+	bar_fill.size = Vector2(0.0, settings.bar_rect.size.y)
+	picture.add_child(bar_fill)
+	var parts: Array[Control] = [_bg, picture, bar_fill]
+	parts.append_array(flares)
 	for part: Control in parts:
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_rest_pose()  # Reduced effects never drive: the tank rests from the first frame.
+
+
+func _glow_texture() -> Texture2D:
+	var gradient: Gradient = Gradient.new()
+	gradient.set_color(0, settings.flare_color)
+	gradient.set_color(1, Color(settings.flare_color, 0.0))
+	var texture: GradientTexture2D = GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	return texture
 
 
 ## Starts the loads and the consent. The first `step` is the first frame (time 0).
@@ -144,34 +168,26 @@ func begin() -> void:
 	_wait.run(consent)
 
 
-## The still frame for a window of `area` px (the splash PNG scaled by min side / side and
-## centred, as the engine's Keep stretch shows it) and the progress line inside `safe`.
-func apply_layout(area: Vector2, safe: Rect2) -> void:
-	var fit: float = minf(area.x, area.y) / float(settings.splash_side)
-	var origin: Vector2 = (area - Vector2.ONE * settings.splash_side * fit) / 2.0
+## The still frame for a window of `area` px: the square picture scaled by long side / side and
+## centred, as the engine's Cover stretch (boot_splash/stretch_mode 4) shows it, so the hand-over
+## from the boot splash is invisible. `_safe` is kept for the signature; the bar and the text are in
+## the picture, inside the square every aspect keeps.
+func apply_layout(area: Vector2, _safe: Rect2) -> void:
+	_fit = maxf(area.x, area.y) / float(settings.keyart_side)
+	_origin = (area - Vector2.ONE * settings.keyart_side * _fit) / 2.0
 	_bg.position = Vector2.ZERO
 	_bg.size = area
-	icon_box.position = origin + Vector2(settings.icon_rect.position) * fit
-	icon_box.size = Vector2(settings.icon_rect.size) * fit
-	icon_box.pivot_offset = icon_box.size / 2.0
-	tank.pivot_offset = icon_box.size / 2.0
-	for layer: TextureRect in _layers.values():
-		layer.size = Vector2(settings.icon_rect.size)
-		layer.scale = Vector2.ONE * fit
-	wordmark.position = origin + Vector2(settings.wordmark_rect.position) * fit
-	wordmark.size = Vector2(settings.wordmark_rect.size) * fit
-	_rest_pose()
-	_cover = maxf(area.x / icon_box.size.x, area.y / icon_box.size.y) * settings.cover_margin
-	_line_full = safe.size.x * settings.line_width_ratio
-	line.size = Vector2(0.0, UiScale.dp(settings.line_dp))
-	line.position = Vector2(
-		safe.position.x + (safe.size.x - _line_full) / 2.0,
-		safe.end.y - UiScale.dp(settings.line_bottom_dp) - line.size.y
-	)
+	picture.scale = Vector2.ONE * _fit
+	_drift_dir = Vector2.UP if area.x >= area.y else Vector2.LEFT
+	_place_picture()
+
+
+func _place_picture() -> void:
+	picture.position = _origin + _drift_dir * _drift_px * _fit
 
 
 ## A tap or Back: the motion ends at once. Before loading is done that leaves the still frame and
-## the line; after it, the open-out starts without waiting for `min_ms`.
+## the filling bar; after it, the open-out starts without waiting for `min_ms`.
 func skip() -> void:
 	_skipped = true
 	if phase == Phase.DRIVE:
@@ -182,22 +198,12 @@ func consent_done() -> bool:
 	return _wait.done
 
 
-## The tank stops in its rest pose (a still idle) and the progress line may show.
+## The motion stops where it is (the picture holds its drift, the flares go still): a snap back
+## would be a jump. The bar keeps filling.
 func _settle() -> void:
 	phase = Phase.SETTLED
-	_rest_pose()
-
-
-## Every animated part back where the still frame has it: the tank, the layers' offsets, turns,
-## pivots and alpha. Run on settling, on a new layout and when reduced effects never drive.
-func _rest_pose() -> void:
-	tank.position = Vector2.ZERO
-	tank.rotation = 0.0
-	for layer: TextureRect in _layers.values():
-		layer.position = Vector2.ZERO
-		layer.rotation = 0.0
-		layer.pivot_offset = Vector2.ZERO
-		layer.modulate.a = 1.0
+	for flare: TextureRect in flares:
+		flare.modulate.a = 0.0
 
 
 func step() -> void:
@@ -217,8 +223,7 @@ func step() -> void:
 		return
 	if phase == Phase.DRIVE and not reduced:
 		_drive(t)
-	line.visible = phase == Phase.SETTLED
-	line.size.x = _line_full * progress()
+	_fill_bar(progress())
 
 
 ## Every load and the consent are done (a failed load counts so the intro never hangs on it).
@@ -248,51 +253,34 @@ func _paths() -> Array[String]:
 	return found
 
 
-func _layer(parent: Control, stem: String) -> TextureRect:
-	var rect: TextureRect = TextureRect.new()
-	rect.texture = load(settings.layer_dir + stem + ".svg") as Texture2D
-	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rect.stretch_mode = TextureRect.STRETCH_SCALE
-	parent.add_child(rect)
-	return rect
+## The bar's fill over the baked track, `p` of its width, its colour from Ironward's orange to
+## Facet's cyan.
+func _fill_bar(p: float) -> void:
+	bar_fill.size.x = float(settings.bar_rect.size.x) * p
+	bar_fill.color = settings.bar_from_color.lerp(settings.bar_to_color, p)
 
 
-## The tank's motion at `t` ms: cleats scroll, the hull rocks, clods and sparks loop, the radar
-## turns. Offsets are in icon px, scaled with the layer.
+## The motion at `t` ms: the picture slides `drift_ratio` of its side over `max_ms` (eased, from
+## the still frame's place), up in landscape and left in portrait, where Cover leaves room, and
+## the flares flicker, each on its own phase.
 func _drive(t: int) -> void:
-	var fit: float = _layers["sky"].scale.x
-	var dir: Vector2 = settings.cleat_dir.normalized()
-	var cycle: float = fposmod(float(t), float(settings.cleat_period_ms)) / settings.cleat_period_ms
-	for stem: String in ["cleats_far", "cleats_near"]:
-		_layers[stem].position = dir * settings.cleat_pitch_px * cycle * fit
-	var rock: float = sin(TAU * t / settings.rock_period_ms)
-	tank.position = Vector2(0.0, rock * settings.rock_px * fit)
-	tank.rotation = deg_to_rad(rock * settings.rock_deg)
-	var hop: float = absf(sin(PI * t / settings.clod_period_ms))
-	_layers["clods"].position = Vector2(0.0, -hop * settings.clod_px * fit)
-	_layers["sparks"].modulate.a = 0.55 + 0.45 * sin(TAU * t / settings.spark_period_ms)
-	_turn("sweep", settings.sweep_deg_per_s * t / 1000.0)
-	_turn("ring", settings.ring_deg_per_s * t / 1000.0)
-
-
-func _turn(stem: String, degrees: float) -> void:
-	var layer: TextureRect = _layers[stem]
-	var fit: float = layer.scale.x
-	layer.pivot_offset = settings.radar_pivot
-	layer.position = settings.radar_pivot * (fit - 1.0)  # The pivot stays put under the scale.
-	layer.rotation = deg_to_rad(degrees)
+	var p: float = clampf(float(t) / float(settings.max_ms), 0.0, 1.0)
+	_drift_px = settings.drift_ratio * settings.keyart_side * ease(p, -1.6)
+	_place_picture()
+	for i: int in flares.size():
+		var wave: float = sin(TAU * (float(t) / settings.flare_period_ms + i * 0.37))
+		flares[i].modulate.a = settings.flare_depth * (0.5 + 0.5 * wave) * minf(1.0, t / 200.0)
 
 
 func _begin_exit(now: int) -> void:
 	var scene: PackedScene = loader.take(settings.menu_path) as PackedScene
 	if scene == null:
-		_failed = true  # Said once; the still frame and the line stay.
+		_failed = true  # Said once; the still frame and the bar stay.
 		log_line.call("boot_error: %s did not load" % settings.menu_path)
 		_settle()
-		line.visible = true
 		return
 	_exit_t0 = now
-	line.visible = false
+	_fill_bar(1.0)
 	phase = Phase.FADE if reduced else Phase.OPEN
 	for path: String in settings.load_paths:
 		var extra: Resource = loader.take(path)
@@ -328,10 +316,17 @@ func _advance_exit(now: int) -> void:
 	if phase == Phase.FADE:
 		_menu.modulate.a = p
 	else:
-		icon_box.scale = Vector2.ONE * lerpf(1.0, _cover, ease(p, 0.5))
-		tank.position.y = (size.y / _cover + icon_box.size.y) * ease(p, 2.0)
-		wordmark.modulate.a = 1.0 - clampf(p / 0.4, 0.0, 1.0)
-		_menu.modulate.a = clampf((p - 0.4) / 0.6, 0.0, 1.0)
+		# The open-out: the picture eases in a little while the menu, whose backdrop is the same
+		# picture, fades in over it; the bar and the flares go first.
+		picture.scale = Vector2.ONE * _fit * lerpf(1.0, settings.open_zoom, ease(p, 0.5))
+		picture.position = (
+			(size - picture.size * picture.scale.x) / 2.0 + _drift_dir * _drift_px * _fit
+		)
+		var fade: float = 1.0 - clampf(p / 0.4, 0.0, 1.0)
+		bar_fill.modulate.a = fade
+		for flare: TextureRect in flares:
+			flare.modulate.a *= fade
+		_menu.modulate.a = clampf((p - 0.2) / 0.8, 0.0, 1.0)
 	if p >= 1.0:
 		_finish(now)
 
