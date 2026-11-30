@@ -12,7 +12,8 @@ three maps keep their fields: the chequer splits every field of theirs exactly i
 **Amended 2026-11-30 (Michael: clumps instead of the chequer, then "the chessboard is fine, just
 bigger"):** the chequer's squares are now 2 x 2 cells instead of one cell. A field reads as a few
 oil squares and a few salt squares, still exactly half each, and still the same on both seats'
-fields. The three maps and both tutorials keep their fields unchanged (§2, as amended).
+fields. The three maps and both tutorials keep their fields unchanged (§2, as amended). Michael
+said yes to the 2 x 2 proof picture on 2026-11-30.
 
 Status: **accepted, 2026-11-29; §2 amended 2026-11-30** (the block chequer; notes in §3, §5, §6,
 §10, Consequences and Alternatives). Michael's answers are below (relayed by the lead). He chose the
@@ -555,4 +556,5 @@ Decided with the 2026-11-30 amendment (the lead, 2026-11-30):
 3. **The rule's name and home:** `ore_square_cells = 2` in `data/rules.tres` (`RULE_SCALARS`,
    `defs_hash`), not a code constant. Confirmed.
 4. **The look:** Michael sees the 2 x 2 squares at P817's gate (a cross and a mirror match at
-   zoom 0.75 and 1), and a proof picture before #810 merges.
+   zoom 0.75 and 1), and a proof picture before #810 merges. The proof picture: Michael said yes
+   on 2026-11-30, so #810 may merge; P817's look gate still stands.
