@@ -466,11 +466,17 @@ id = &"terrain-blocked"
 title = "What blocks units"
 body = "Rock and water block all units. Scrub, the patterned ground, blocks vehicles but not infantry. A unit that cannot cross drives around to the spot you tapped."
 
+[sub_resource type="Resource" id="e69r"]
+script = ExtResource("3_ent")
+id = &"terrain-roads"
+title = "Roads"
+body = "On Heron Fords, paved roads cross the grass and sand and run through the fords. A road is only its look: units go no faster on it than beside it, and it blocks nothing."
+
 [sub_resource type="Resource" id="s7"]
 script = ExtResource("2_sec")
 id = &"terrain"
 title = "Terrain"
-entries = Array[ExtResource("3_ent")]([SubResource("e68"), SubResource("e69")])
+entries = Array[ExtResource("3_ent")]([SubResource("e68"), SubResource("e69"), SubResource("e69r")])
 
 [sub_resource type="Resource" id="e70"]
 script = ExtResource("3_ent")

@@ -212,8 +212,8 @@ func test_the_brand_textures_are_never_loaded_at_runtime() -> void:
 		for extension: String in [".gd", ".tscn", ".tres", ".cfg", ".gdextension", ".json"]:
 			files.append_array(FileScan.list_files("res://" + dir, extension))
 	for path: String in files:
-		if path == "res://tools/artgen/ArtIntro.gd":
-			continue
+		if path in ["res://tools/artgen/ArtIntro.gd", "res://tools/artgen/splash_keyart.gd"]:
+			continue  # The two splash generators render the wordmark into a PNG; the game never does.
 		scanned += 1
 		var text: String = FileAccess.get_file_as_string(path)
 		if path == "res://export_presets.cfg":
