@@ -1059,6 +1059,8 @@ triggers, so a CAPTIVES_FREED trigger sees a site freed on the same check.
   is known. The unit budget with the captives stays the data test's (P713).
 - **No native change, no golden moves, no `STATE_FORMAT` step:** `mission_site_freed` was hashed
   since P701 and is sized only in a mission world; both implementations step a release to the same
+  hash.
+
 ### Implementation notes (P722, 2026-11-30)
 `MissionItemDef` (`MissionRulesDef.items`, at most `ITEMS_MAX` 8) and the `MissionLoad.Item`
 record in `mission_items` (cell, find and pick reaches, carrier class bits, taker bits, delivery
