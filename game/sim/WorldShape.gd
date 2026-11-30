@@ -123,7 +123,7 @@ const WEAPON_ARRAYS: Array[StringName] = [
 	&"weapon_projectile_speed",
 	&"weapon_vs_armour",
 	&"weapon_targets",
-	&"weapon_blast_milli",
+	&"weapon_blast_milli",  # A mine weapon's blast or a shell gun's splash radius (ADR 0064).
 ]
 ## The projectile slots, max_projectiles entries each. proj_free is the stack of free slots.
 const PROJECTILE_ARRAYS: Array[StringName] = [
@@ -347,6 +347,7 @@ const RULE_SCALARS: Array[StringName] = [
 	&"ore_square_cells",
 	&"exit_wait_ticks",
 	&"exit_max_ticks",
+	&"splash_percent",
 ]
 ## The other int properties, none in the state hash: the map size, the view's rows_version,
 ## native_phases (which implementation runs a phase is never state, ADR 0013 section 3), the map
@@ -424,6 +425,7 @@ const UNHASHED_SCALARS: Array[StringName] = [
 	&"ore_square_cells",
 	&"exit_wait_ticks",
 	&"exit_max_ticks",
+	&"splash_percent",
 ]
 ## The members that are not state (ADR 0013 section 3): the coverage test, the state hash and the
 ## reachability walk skip exactly these. `kernels` is the native kernels object, or null.

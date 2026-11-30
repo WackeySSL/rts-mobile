@@ -102,7 +102,7 @@ func test_from_scenario_copies_the_unit_weapon_and_terrain_tables_of_the_arena()
 
 func test_the_rules_come_from_the_scenario_else_the_defaults_and_size_the_fixed_arrays() -> void:
 	var fields: Array[String] = _rule_fields()
-	assert_int(fields.size()).is_equal(58)  # P792: two exit rules; P811: ore_square_cells.
+	assert_int(fields.size()).is_equal(59)  # P792, P811, ECO1s2: splash_percent
 	var defaults: RulesDef = RulesDef.new()
 	var rules: RulesDef = RulesDef.new()
 	for i: int in fields.size():
@@ -289,7 +289,7 @@ func test_from_scenario_ends_with_prepare_and_drops_the_spawn_events() -> void:
 		var world: World = World.from_scenario(scenario)
 		assert_array(world.events).is_empty()
 		assert_array([world.intent_x.size(), world.proj_id.size(), world.stats.size()]).is_equal(
-			[256, 512, 13]  # P276: Stat.REPAIR_CHECKS; P287: MINE_CHECKS, MINES_REFUSED.
+			[256, 512, 14]  # P276, P287, ECO1s2: the stat count
 		)
 	var controls: World = World.from_scenario(load(SCENARIO_PATH) as ScenarioDef)
 	assert_array([controls.unit_count(), controls.rows_version, controls.next_id]).is_equal(

@@ -19,9 +19,12 @@ extends RefCounted
 ## - `kills`: a DIED credits the player and type of the last shooter of that row (a SHOT record
 ##   names shooter and target). A row that dies in the tick a rupture lands, with no SHOT at it in
 ##   that tick and inside the rupture radius of the STRIKE record's point (`type_strike_radius` of
-##   `Strike.rupture_type`), is credited to the strike building's type and player. The order is: a
-##   shot at the row in its dying tick, then such a rupture, then the row's last shooter. A death
-##   with none of them is credited to nobody.
+##   `Strike.rupture_type`), is credited to the strike building's type and player. A splash IMPACT
+##   of the dying tick (radius at +7 above 0, owner at +6, ADR 0064 section 7) whose owner is not
+##   the row's and whose radius covers the DIED point credits that owner and the one type that
+##   fires the record's weapon. The order is: a shot at the row in its dying tick, then such a
+##   rupture, then such a splash, then the row's last shooter. A death with none of them is
+##   credited to nobody.
 ## - `kills_by_layer`: the credited kills by the layer of the dead row, `ground`, `air` and
 ##   `low_air` (`World.Layer`), from `type_layer_bit`; its sum is the sum of `kills` (ADR 0036
 ##   section 3, P254). Absent means 0.
@@ -106,6 +109,11 @@ var _strike_by: Array[int] = []
 var _strike_x: Array[int] = []
 var _strike_y: Array[int] = []
 var _strike_radius: Array[int] = []
+## The splash IMPACTs of the step being read (ADR 0064): packed (owner, firing type), point, radius.
+var _splash_by: Array[int] = []
+var _splash_x: Array[int] = []
+var _splash_y: Array[int] = []
+var _splash_radius: Array[int] = []
 ## The rows' hp and the fog counts as they stood before the step (`before_step`), empty when the
 ## step has no strike to read.
 var _pre: Dictionary = {}
@@ -180,6 +188,10 @@ func after_step(world: World) -> void:
 	_owed.clear()
 	_died_now.clear()
 	_blackouts_now.clear()
+	_splash_by.clear()
+	_splash_x.clear()
+	_splash_y.clear()
+	_splash_radius.clear()
 	var events: PackedInt32Array = world.events
 	var tick: int = world.tick
 	for at: int in range(0, events.size(), World.EVENT_STRIDE):
@@ -191,6 +203,8 @@ func after_step(world: World) -> void:
 				if by >= 0:
 					_shooter[events[at + 4]] = by
 					_shot_tick[events[at + 4]] = tick
+			World.Event.IMPACT:
+				_splashed(world, events, at)
 			World.Event.STRIKE:
 				_fired(world, events, at)
 				if events[at + 4] == Strike.Kind.REVEAL and events[at + 5] < reveals.size():
@@ -288,6 +302,8 @@ func _died(world: World, events: PackedInt32Array, at: int) -> void:
 		else:
 			credit = _striker_at(world.tick, player, events[at + 2], events[at + 3])
 			if credit < 0:
+				credit = _splasher_at(player, events[at + 2], events[at + 3])
+			if credit < 0:
 				credit = _shooter.get(id, -1)
 	if credit >= 0:
 		var killer: int = credit >> META_BITS
@@ -297,6 +313,33 @@ func _died(world: World, events: PackedInt32Array, at: int) -> void:
 	_meta.erase(id)
 	_shooter.erase(id)
 	_shot_tick.erase(id)
+
+
+## Keeps the splash IMPACT at `at` (a radius above 0 at +7) for the DIED records of the step: its
+## owner and the one unit type whose weapon it names (-1 when none: the record is then not kept).
+func _splashed(world: World, events: PackedInt32Array, at: int) -> void:
+	if events[at + 7] <= 0:
+		return
+	var type: int = world.type_weapon.find(events[at + 5])
+	if type < 0:
+		return
+	_splash_by.append(events[at + 6] * META + type)
+	_splash_x.append(events[at + 2])
+	_splash_y.append(events[at + 3])
+	_splash_radius.append(events[at + 7])
+
+
+## The packed (owner, type) of the first splash IMPACT of this step whose owner is not `victim` and
+## whose radius covers (`x`, `y`), -1 when none does.
+func _splasher_at(victim: int, x: int, y: int) -> int:
+	for index: int in _splash_by.size():
+		if _splash_by[index] >> META_BITS == victim:
+			continue
+		var dx: int = x - _splash_x[index]
+		var dy: int = y - _splash_y[index]
+		if dx * dx + dy * dy <= _splash_radius[index] * _splash_radius[index]:
+			return _splash_by[index]
+	return -1
 
 
 ## Counts the fire of the STRIKE record at `at` and keeps a blackout for `_read_strikes`.
