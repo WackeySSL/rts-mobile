@@ -916,6 +916,11 @@ keeps neither, so it behaves as before.
 - **HUD icons** (B's Resources board): credits as a barrel with a flame, oil as a dark drop, gas
   as a blue flame.
 
+Note (2026-11-29, P810, ADR 0061 §9; the text above stays as accepted): Facet no longer burns fuel.
+It extracts lithium brine (for batteries) from the same fields as Ironward's oil and gas. Its
+refinery is the **Salt Hall** and its harvester the **Brine Runner** (Michael, 2026-11-29; names
+screened by web search that day, no hit). The sim ids stay. Rows P816-P820.
+
 ### 12. HUD (question 4 A)
 - **Kept from ADR 0019:** the item tiles and their states, tap to queue, long-press to cancel,
   ready structures and placement mode, the power bar, the three tabs (Structures, Infantry,

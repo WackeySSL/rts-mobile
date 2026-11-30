@@ -76,8 +76,9 @@ const UPGRADES_MAX: int = 30
 ## 7: the carriers' state joined it (ADR 0036 sections 3 and 8): `carry_mode`, the passenger table;
 ## then ADR 0037's (P286): `stance`, the mines and their records (still 7: never shipped).
 ## 8: the height level per cell joined the map digest (ADR 0055 section 1, P681, exception 27), and
-## the standard terrain set grew by `bridge` and `house`.
-const STATE_FORMAT: int = 8
+## the standard terrain set grew by `bridge` and `house`. 9: the drive-out's row columns
+## `exit_left` and `exit_dir` joined it (ADR 0060 section 2, P791, exceptions 10 and 32).
+const STATE_FORMAT: int = 9
 ## The hash sections that are not a ROW_ARRAYS column: header, map, projectiles, fog, players, ore,
 ## ghosts, passengers and mines.
 const HASH_OTHER_SECTIONS: int = 9
@@ -463,6 +464,12 @@ var ammo: PackedInt32Array = PackedInt32Array()
 var carry_mode: PackedInt32Array = PackedInt32Array()
 ## 0 = normal, 1 = hold position (ADR 0037 section 15); 0 at spawn.
 var stance: PackedInt32Array = PackedInt32Array()
+## The drive-out (ADR 0060 section 2): on a unit row the steps left before it is out of its
+## producer's door (0 = free); on a producer row the gate ticks left before its waiting unit is
+## born (0 = the door is shut). 0 at spawn; nothing writes it before P792.
+var exit_left: PackedInt32Array = PackedInt32Array()
+## The leaving unit's direction, a `Buildings.Facing` (0-3); read only while `exit_left` > 0.
+var exit_dir: PackedInt32Array = PackedInt32Array()
 
 ## Per player (index 0 = neutral, unused; prepare() sizes them to player_count + 1): the credits
 ## (start_credits), the tick the defeating step produced (0 = still playing), 1 once the player has

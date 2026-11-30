@@ -408,6 +408,11 @@ Measurements (Godot 4.7.2 headless, 2026-10-11, Xeon cloud VM; mock code, not th
   - A unit that started on a blocked tile (only possible after `map_version` changes) may move
     anywhere passable.
 
+Note (2026-11-29, P810, ADR 0060 §3; the text above stays as accepted): a unit leaving its
+producer (`exit_left > 0`) steps through the producer's own footprint without the destination
+test, the push, arrival or field upkeep; only its last step, onto the open exit tile, is tested as
+above. A leaving unit takes no push; a unit in its way is pushed as usual. Rows P792 and P793.
+
 ### 5. Rules data
 `data/rules.tres` (`RulesDef`) holds every tuning number of this ADR:
 - `line_check_period_ticks` 5;

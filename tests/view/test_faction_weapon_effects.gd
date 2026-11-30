@@ -60,7 +60,8 @@ func before_test() -> void:
 	_effects = auto_free(EffectsLayer.new())
 	_effects.runner = _runner
 	_effects.reveal_enemies = true  # The effects are the subject, not the fog.
-	_effects.clock = func() -> int: return _now_ms
+	# Match time (P752): effects are born at their tick's time; `_now_ms` counts from there.
+	_effects.clock = func() -> int: return int(LifeClock.tick_ms(_runner.snapshot.tick)) + _now_ms
 	add_child(_effects)
 	_effects.set_process(false)
 	_projectiles = auto_free(ProjectileLayer.new())
@@ -132,7 +133,8 @@ func test_a_shot_of_each_faction_weapon_draws_its_flash_out_at_its_muzzle() -> v
 		var lift: Vector2 = Vector2(0.0, -SpriteLift.MUZZLE_PX[weapon_id])
 		var from_px: Vector2 = IsoProjection.ground_to_px(shooter.x, shooter.y) + lift
 		var to_px: Vector2 = IsoProjection.ground_to_px(target.x, target.y) + lift
-		_now_ms += 1000  # The effects before are gone.
+		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+		_now_ms = 0
 		_tick_with(Rig.shot(shooter, target, _weapon(weapon_id)))
 		var note: String = String(weapon_id)
 		assert_int(_effects.line_count()).override_failure_message(note).is_equal(0)  # Projectile.
@@ -152,7 +154,8 @@ func test_an_impact_of_each_faction_weapon_draws_its_puff_at_the_height_it_flew(
 	for weapon_id: StringName in FACTION_WEAPONS:
 		var landing_px: Vector2 = IsoProjection.ground_to_px(landing.x, landing.y)
 		landing_px.y -= SpriteLift.MUZZLE_PX[weapon_id]
-		_now_ms += 1000
+		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+		_now_ms = 0
 		_tick_with(Rig.impact(landing, _weapon(weapon_id), 3, 7))
 		var note: String = String(weapon_id)
 		assert_int(_effects.quad_count()).override_failure_message(note).is_equal(1)

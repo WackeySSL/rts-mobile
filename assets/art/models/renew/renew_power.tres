@@ -59,14 +59,14 @@ prims = PackedStringArray(
 "box hull ceramic 0.64 0.68 0.06 0.22 0.34 0.3",
 "box hull graphite 0.64 0.68 0.36 0.24 0.36 0.04",
 "box hull mint 0.64 0.855 0.24 0.09 0.03 0.05",
-"prism hull ceramic 0.3 -0.62 0.74 0.16 0.16 0.46 sides=12 damage=2",
-"broken hull ceramic 0.3 -0.62 1.15 0.16 0.16 0.14 teeth=4 low=0.2 damage=2",
+"prism hull ceramic 0.3 -0.62 0.74 0.16 0.16 0.46 sides=12 damage=2 group=k2",
+"broken hull ceramic 0.3 -0.62 1.15 0.16 0.16 0.14 teeth=4 low=0.2 damage=2 group=k2",
 "box hull ceramic 0.6 -0.62 0.14 0.5 0.16 0.16 group=fallen damage=2",
 "box hull ceramic 0.95 -0.62 0.14 0.2 0.12 0.2 group=fallen damage=2",
-"rod hull rebar 0.3 -0.62 1.2 0.35 -0.55 1.45 3 bend=40 damage=2",
-"box hull interior -0.45 0.58 0.58 0.5 0.3 0.03 damage=2",
-"broken hull ceramic -0.78 0.58 0.51 0.1 0.6 0.25 teeth=4 low=0.3 damage=2",
-"broken hull interior 0.4 0.865 0.06 0.5 0.04 0.3 teeth=4 low=0.4 damage=2",
+"rod hull rebar 0.3 -0.62 1.2 0.35 -0.55 1.45 3 bend=40 damage=2 group=k2",
+"box hull interior -0.45 0.58 0.58 0.5 0.3 0.03 damage=2 group=k2",
+"broken hull ceramic -0.78 0.58 0.51 0.1 0.6 0.25 teeth=4 low=0.3 damage=2 group=k2",
+"broken hull interior 0.4 0.865 0.06 0.5 0.04 0.3 teeth=4 low=0.4 damage=2 group=k2",
 "broken hull interior 0.3 -0.54 1.05 0.1 0.04 0.2 teeth=3 low=0.3 damage=1"
 )
 poses = PackedStringArray(
@@ -97,6 +97,9 @@ poses = PackedStringArray(
 anim_ms = 90
 emitters = PackedStringArray(
 "damage 0.3 -0.62 1.15",
-"dmg_spark -0.25 0.0 0.9"
+"dmg_spark -0.25 0.0 0.9",
+"burn2 0.4 0.87 0.18 group=k2",
+"burn2 0.3 -0.62 1.18 group=k2",
+"burn2 -0.78 0.58 0.58 group=k2"
 )
 anim_kritisk = &"hide"
