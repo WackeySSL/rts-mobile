@@ -12,6 +12,10 @@ const ID_PATTERN: String = "^[a-z0-9]+(-[a-z0-9]+)+$"
 ## `data/tutorial/text_en.tres`).
 @export var objective_key: StringName = &""
 @export var beats: Array[TutorialBeatDef] = []
+## The beat from which the pill's red LOW POWER warning shows (a beat id of this lesson). Until it
+## is shown the warning is held back, so it does not appear before the lesson teaches power. Empty:
+## the warning always shows (`TutorialHost` wires it).
+@export var low_power_beat: StringName = &""
 ## The match of the lesson (ADR 0044 section 1): its scenario on a `data/maps/tutorial_*.tres`, the
 ## scripted opponent that plays player 2 (`TutorialAi` through `AiFactory`), and the seed of the
 ## match. A lesson is a match of its own, replayable from the seed.
@@ -68,6 +72,11 @@ func problems() -> PackedStringArray:
 		for row: StringName in beat.covers:
 			if pattern.search(String(row)) == null:
 				found.append("%s: covers id '%s' is not <section>-<slug>" % [beat.id, row])
+	if (
+		low_power_beat != &""
+		and not beats.any(func(b: TutorialBeatDef) -> bool: return b.id == low_power_beat)
+	):
+		found.append("%s: low_power_beat '%s' is not a beat" % [id, low_power_beat])
 	if budget_s() > target_s:
 		found.append("%s: budgets %d s exceed the target %d s" % [id, budget_s(), target_s])
 	return found

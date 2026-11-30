@@ -24,3 +24,5 @@ extends Resource
 ## off the screen.
 @export var hint_margin_dp: float = 0.0
 @export var hint_drag_max_dp: float = 0.0
+## How long the camera eases to a beat's off-screen subject at the beat's start (0: it jumps).
+@export var recentre_ms: int = 0

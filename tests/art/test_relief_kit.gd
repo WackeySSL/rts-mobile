@@ -283,21 +283,34 @@ func test_the_relief_band_packs_in_at_most_640_rows() -> void:
 	assert_int(rows).is_equal(270)
 
 
-## The mean colour of the opaque texels inside the diamond of `image` (a ground piece, or a wall
-## canvas whose top diamond is centred at (64, 40)), 20 % in from its edge.
+## The ground tone of `image` (a ground piece, or a wall canvas whose top diamond is centred at
+## (64, 40)): the median hue, saturation and value of the opaque texels inside the diamond, 20 % in
+## from its edge. The median reads the ground itself, not the raised detail (shrubs, boulders) a
+## flat base carries since P656c2s and a crest top does not.
 func _tone(image: Image, centre_y: float) -> Color:
-	var total: Vector3 = Vector3.ZERO
 	var angle: Vector2 = Vector2.ZERO
-	var count: int = 0
+	var texels: Array[Color] = []
 	for y: int in image.get_height():
 		for x: int in image.get_width():
 			var c: Color = image.get_pixel(x, y)
 			var edge: float = absf(x + 0.5 - 64.0) / 64.0 + absf(y + 0.5 - centre_y) / 32.0
 			if c.a > 0.99 and edge < 0.8:
-				total += Vector3(0.0, c.s, c.v)
 				angle += Vector2.from_angle(c.h * TAU)
-				count += 1
-	return Color.from_hsv(fposmod(angle.angle() / TAU, 1.0), total.y / count, total.z / count)
+				texels.append(c)
+	var mid: float = angle.angle() / TAU
+	var hues: Array[float] = []
+	var sats: Array[float] = []
+	var values: Array[float] = []
+	for c: Color in texels:
+		hues.append(fposmod(c.h - mid + 0.5, 1.0) - 0.5)  # Around the mean hue: no wrap.
+		sats.append(c.s)
+		values.append(c.v)
+	return Color.from_hsv(fposmod(mid + _median(hues), 1.0), _median(sats), _median(values))
+
+
+func _median(values: Array[float]) -> float:
+	values.sort()
+	return values[values.size() / 2]
 
 
 ## The raised land is the same ground as the flat land (Michael: not another green): a crest top

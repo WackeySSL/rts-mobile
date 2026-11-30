@@ -387,12 +387,38 @@ func _centroid(points: Array) -> Vector2:
 	return sum / maxi(points.size(), 1)
 
 
+## The bare ground under a surface's variants: per texel, the colour most of them share (they are
+## baked from one ground, so a bare texel is the same colour in each). Its first variants are no
+## longer bare since P656c2s (the rock bases' boulders), so variant 0 is no reference.
+func _ground(
+	kit: TerrainKitDef, terrain: StringName, kind: StringName, names: PackedStringArray
+) -> Image:
+	var images: Array[Image] = []
+	for name: String in names:
+		images.append(_image(kit.path_of(terrain, kind, StringName(name))))
+	var ground: Image = images[0].duplicate() as Image
+	for y: int in ground.get_height():
+		for x: int in ground.get_width():
+			var votes: Dictionary[int, int] = {}
+			var best: Color = images[0].get_pixel(x, y)
+			var most: int = 0
+			for image: Image in images:
+				var c: Color = image.get_pixel(x, y)
+				var key: int = c.to_rgba32()
+				votes[key] = votes.get(key, 0) + 1
+				if votes[key] > most:
+					most = votes[key]
+					best = c
+			ground.set_pixel(x, y, best)
+	return ground
+
+
 func test_every_stone_variant_has_lit_stones_and_its_shadow_away_from_the_light() -> void:
 	var kit: TerrainKitDef = _kit()
 	var away_axis: Vector2 = Vector2(64.0, 32.0).normalized()
 	for surface: Array in STONE_SURFACES:
 		var names: PackedStringArray = _variant_names(kit, surface[0], surface[1])
-		var plain: Image = _image(kit.path_of(surface[0], surface[1], &"0"))
+		var plain: Image = _ground(kit, surface[0], surface[1], names)
 		var stone_variants: int = 0
 		var masks: Array[Dictionary] = []
 		var centres: Array[Vector2] = []
@@ -413,6 +439,11 @@ func test_every_stone_variant_has_lit_stones_and_its_shadow_away_from_the_light(
 							lit[Vector2i(x, y)] = c.v - g.v
 			if changed.size() < 60:
 				continue  # a plain variant
+			if not (
+				name.to_int()
+				in Array(kit.stone_variants[StringName("%s/%s" % surface.slice(0, 2))])
+			):
+				continue  # a rock base's boulders (P656c2s), not stones: test_ground_kit_blocked.gd
 			stone_variants += 1
 			var label: String = "%s/%s/%s" % [surface[0], surface[1], name]
 			masks.append(changed)
