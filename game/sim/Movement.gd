@@ -128,6 +128,8 @@ static func run(world: World) -> void:
 	var goal_y: PackedInt32Array = world.goal_y
 	var intent_x: PackedInt32Array = world.intent_x
 	var intent_y: PackedInt32Array = world.intent_y
+	var exit_left: PackedInt32Array = world.exit_left
+	var exit_dir: PackedInt32Array = world.exit_dir
 	var slot_count: int = world.flow.fields.size()
 	var count: int = ids.size()
 	var period: int = maxi(world.line_check_period_ticks, 1)
@@ -141,6 +143,25 @@ static func run(world: World) -> void:
 	intent_x.fill(0)
 	intent_y.fill(0)
 	for row: int in count:
+		if exit_left[row] > 0:
+			# A unit driving out of its producer's doorway (ADR 0060 section 3): its intent is its
+			# `exit_dir` unit vector times its speed, whatever its order, mode or nav state (no line
+			# check, no field, no stall, no CHASE aim; the order is kept for the release). The step
+			# is decremented HERE, in INTENTS, which only the twin runs (there is no INTENTS kernel):
+			# `integrate`, twin and kernel alike, then reads `exit_left` already counted down, so
+			# above 0 means "not the last step" and 0 means "the last step, today's rules".
+			var leave: int = speeds[types[row]]
+			var facing: int = exit_dir[row]
+			if facing == Buildings.Facing.SOUTH:
+				intent_y[row] = leave
+			elif facing == Buildings.Facing.NORTH:
+				intent_y[row] = -leave
+			elif facing == Buildings.Facing.EAST:
+				intent_x[row] = leave
+			else:
+				intent_x[row] = -leave
+			exit_left[row] -= 1
+			continue
 		if orders[row] == World.Order.IDLE:
 			continue
 		var mode: int = modes[row]
@@ -380,6 +401,7 @@ static func integrate(world: World) -> void:
 	var intent_y: PackedInt32Array = world.intent_y
 	var push_x: PackedInt32Array = world.push_x
 	var push_y: PackedInt32Array = world.push_y
+	var exit_left: PackedInt32Array = world.exit_left
 	var cost: PackedByteArray = world.move_cost
 	var slots: Array[FlowField] = world.flow.fields
 	var slot_count: int = slots.size()
@@ -403,6 +425,15 @@ static func integrate(world: World) -> void:
 		var order: int = orders[row]
 		var step_x: int = intent_x[row] + push_x[row]
 		var step_y: int = intent_y[row] + push_y[row]
+		if exit_left[row] > 0:
+			# A drive-out step that is not the last (`run` already counted `exit_left` down; ADR 0060
+			# section 3): the intent alone, no push, no arrival, no field upkeep, no stall, no
+			# passability test or slide. Only the map clamp stays. The last step (0) runs below.
+			step_x = intent_x[row]
+			step_y = intent_y[row]
+			pos_x[row] = clampi(pos_x[row] + step_x, 0, max_x)
+			pos_y[row] = clampi(pos_y[row] + step_y, 0, max_y)
+			continue
 		if order == World.Order.IDLE and step_x == 0 and step_y == 0:
 			continue
 		var x: int = pos_x[row]

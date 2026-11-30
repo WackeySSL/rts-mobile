@@ -259,9 +259,8 @@ func count_in(view: Rect2) -> int:
 
 ## Brings the rigs, the hp last seen and the hit times up to `runner.snapshot`, the sync that
 ## the frame, `set_selected`, `unit_screen_position` and `fill_pick_snapshot` start with. Call it
-## once before a loop over `hit_time_ms` and `is_ringed`, which do not sync themselves: they
-## answer for the rows as the last entry point left them, and a synced accessor would cost 150
-## syncs a frame for the bars.
+## once before a loop over `hit_time_ms` and `is_ringed`, which do not sync themselves (they
+## answer as the last entry point left them; a synced accessor would cost 150 syncs a frame).
 func sync_rows() -> void:
 	_sync_rigs()
 
@@ -295,8 +294,7 @@ func is_shown(row: int) -> bool:
 	return UnitPick.is_shown(runner, reveal_enemies, row)
 
 
-## Where unit row `index` is on screen, in base px; a building's row answers where its position,
-## the footprint centre, is.
+## Where unit row `index` is on screen, in base px (a building's row: its footprint centre).
 func unit_screen_position(index: int) -> Vector2:
 	_sync_rigs()
 	return camera.world_to_screen(UnitPick.row_position(self, runner, _rigs, index))
@@ -304,8 +302,7 @@ func unit_screen_position(index: int) -> Vector2:
 
 ## The world px point a tap picks unit `id` at: its rig's place raised by the sheet's centre lift,
 ## the point `UnitPick.fill` gives the Picker (ADR 0048 section 13.3). `Vector2.INF` when this layer
-## shows no rig for it: gone, hidden by the fog, a building, or a flyer (`AirLayer.tap_point`).
-## Allocates nothing.
+## shows no rig for it: gone, fogged, a building or a flyer (`AirLayer.tap_point`). No allocation.
 func tap_point(id: int) -> Vector2:
 	var snap: MatchSnapshot = _sync_rigs()
 	var row: int = snap.index_of(id) if snap != null else -1
@@ -324,8 +321,10 @@ func set_selected(ids: PackedInt32Array) -> void:
 	var snap: MatchSnapshot = _sync_rigs()
 	if snap == null:
 		return
+	var player: int = FogLayer.local_player_of(runner)
 	for row: int in _ringed:
 		_rings[row].visible = false
+		TankerCargo.show_bar((_rigs[row] as Rig).cargo, false)
 	_ringed.clear()
 	for id: int in ids:
 		var row: int = snap.index_of(id)
@@ -335,6 +334,7 @@ func set_selected(ids: PackedInt32Array) -> void:
 			_rings[row] = _new_ring(row)
 		_rings[row].visible = true
 		_ringed.append(row)
+		TankerCargo.show_bar((_rigs[row] as Rig).cargo, snap.owner[row] == player)  # Never an enemy's.
 	_dp_px = UiScale.base_px_per_dp()
 	_refresh_rings(snap)
 

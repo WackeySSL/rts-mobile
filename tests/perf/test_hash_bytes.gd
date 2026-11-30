@@ -24,6 +24,8 @@ const SHELL_VALUE: int = 10
 const GHOST_BLOCKS: int = 2
 const PASSENGER_BLOCKS: int = 1
 const MINE_BLOCKS: int = 3
+## The `mission` section feeds one block per World.MISSION_ARRAYS array (ADR 0056, P701).
+const MISSION_BLOCKS: int = 21
 
 ## For each checkpoint, in order: its tick, the bytes fed, the digest of the rebuilt stream,
 ## World.state_hash() taken at that point and the projectile slots in use.
@@ -98,8 +100,8 @@ func test_the_checkpoints_carry_the_golden_hashes_of_the_gate_file() -> void:
 ## the walk over the stream finds the header block, the map digest, one block per row column, the
 ## live slots and the used free stack, one block per FogGrid.HASHED array, one per PLAYER_ARRAYS
 ## and ORE_ARRAYS array, the counts and the live records of the ghosts and the live passenger
-## records, in section order, each with the size that its array has, and ends exactly at the end
-## of the stream.
+## records, the mines' three and one block per mission array, in section order, each with the
+## size that its array has, and ends exactly at the end of the stream.
 func test_the_count_is_the_blocks_of_the_shape_lists_with_a_header_each() -> void:
 	var bytes: PackedByteArray = HashBytes.stream(_world)
 	var names: PackedStringArray = World.hash_section_names()
@@ -134,6 +136,12 @@ func test_the_count_is_the_blocks_of_the_shape_lists_with_a_header_each() -> voi
 	expected.append(Vector2i(names.find("mines"), 0))
 	expected.append(Vector2i(names.find("mines"), (_world.player_count + 1) * 4))
 	expected.append(Vector2i(names.find("mines"), 0))
+	# The arena has no mission: every mission array is empty but `mission_allowed`, one byte per
+	# player and type.
+	for array_name: StringName in World.MISSION_ARRAYS:
+		var column: Variant = _world.get(array_name)
+		expected.append(Vector2i(names.find("mission"), HashBytes.bytes_of(column).size()))
+	assert_int(_world.mission_allowed.size()).is_greater(0)
 	assert_array(_blocks(bytes)).is_equal(expected)
 	var payload: int = 0
 	for block: Vector2i in expected:
@@ -209,11 +217,12 @@ func test_the_watch_line_holds_the_checkpoints_and_the_smallest_and_largest_coun
 
 ## The blocks of a stream, section by section: the header, the map, one per row column, the live
 ## slots and the free stack, FogGrid.HASHED, PLAYER_ARRAYS, ORE_ARRAYS, the ghosts' two and the
-## passengers' one and the mines' three.
+## passengers' one, the mines' three and the mission's 21.
 func _block_count() -> int:
 	var count: int = 1 + 1 + World.ROW_ARRAYS.size() + 2 + FogGrid.HASHED.size()
 	count += World.PLAYER_ARRAYS.size() + World.ORE_ARRAYS.size() + GHOST_BLOCKS
-	return count + PASSENGER_BLOCKS + MINE_BLOCKS
+	assert_int(World.MISSION_ARRAYS.size()).is_equal(MISSION_BLOCKS)
+	return count + PASSENGER_BLOCKS + MINE_BLOCKS + MISSION_BLOCKS
 
 
 ## The (tag, byte count) of every block of `bytes`, read from the headers. A stream that stops in
