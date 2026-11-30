@@ -40,10 +40,11 @@ static func open(
 
 
 ## Gives player `player` a complete Signal Mast and a power plant, each on the first tile round its
-## Headquarters that `PlayerView.placement` accepts, and publishes a tick, so its radar works (ADR
-## 0062: a real skirmish starts without a radar building, and the full map opens only while it
-## works; P842). For suites that open the full map on a real skirmish.
-static func give_radar(main: Node, player: int = 1) -> void:
+## Headquarters that `PlayerView.placement` accepts, and (with `publish`) plays a tick so the
+## snapshot shows it: then its radar works (ADR 0062: a real skirmish starts without a radar
+## building, and the full map opens only while it works; P842). For suites that open the full map
+## on a real skirmish.
+static func give_radar(main: Node, player: int = 1, publish: bool = true) -> void:
 	var runner: MatchRunner = main.get_node("MatchRunner") as MatchRunner
 	var world: World = runner.world
 	var hq: Vector2i = Vector2i(-1, -1)
@@ -63,7 +64,8 @@ static func give_radar(main: Node, player: int = 1) -> void:
 						world.add_building(player, type, at.x, at.y)
 						placed = true
 		assert(placed, "no tile for %s" % id)
-	runner.run_ticks(1)
+	if publish:
+		runner.run_ticks(1)
 
 
 ## `main`'s own units, as ids: every row of player `player` that is not a building.
