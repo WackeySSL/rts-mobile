@@ -97,7 +97,9 @@ static func _fill(
 	r: MapGen.Result, preset: MapGenPresetDef, cell: int, out: PackedStringArray
 ) -> bool:
 	if r.ground[cell] == MapFeatures.ORE or r.starts.has(cell):
-		out.append("cell %d is an unreachable pocket that holds ore or a start" % cell)  # alloc-ok
+		var text: String = "cell %d is an unreachable pocket that holds ore or a start" % cell  # alloc-ok
+		if not out.has(text):  # Once, though each fill round finds it again.
+			out.append(text)
 		return false
 	if r.levels[cell] != MapRelief.LOW:
 		return false
