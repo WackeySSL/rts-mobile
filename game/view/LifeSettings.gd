@@ -106,6 +106,11 @@ var emit_life_ms: Dictionary[StringName, int] = {&"smoke": 1800, &"steam": 1200,
 @export var emit_drift_px: float = 6.0
 @export var emitter_slots: int = 80
 
+## The tanker at its bay (`DockView`, ADR 0060 section 10, P800): the farthest a docked rig is
+## drawn from its sim position, milli-tiles, and the blend in and out, ms of match time.
+@export var dock_view_milli: int = 600
+@export var dock_settle_ms: int = 200
+
 ## `GroundFx` dust, the rest of its numbers (P138): a puff is born `dust_back_milli` behind the
 ## vehicle's position, along the way it came, grows from `dust_grow_from` to `dust_grow_to` times
 ## the frame's size and fades from `dust_alpha` to 0 in its life. A `dust_every_milli` of 0 turns
@@ -347,3 +352,21 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var air_bob_ms: int = 2400
 @export var air_fall_ms: int = 700
 @export var air_fall_drift_milli: int = 1500
+
+## Combat effects (P752, ADR 0059, `EffectsLayer`): the lifetimes in ms of match time of an impact's
+## puff and of a blast's burst (a vehicle's death, a rupture, a mine, a flyer's crash), STYLE.md's
+## today; P765 raises them with the flipbooks (1600 and 2600). The flash, the tracer and the
+## infantry fade keep their STYLE.md lifetimes in `EffectsLayer`.
+@export var impact_life_ms: int = 350
+@export var blast_life_ms: int = 600
+
+## Doors (P797, ADR 0060 sections 6 and 8, `BuildingDoors`): a gate closes over `door_close_ms` of
+## match time once no unit leaves through it, and holds open at most `door_hold_max_ms` while one
+## is inside the footprint. Starting points for Michael's gates (P798, P799).
+@export var door_close_ms: int = 300
+@export var door_hold_max_ms: int = 2000
+
+## The oil field's pumpjack (P830): how long each of its `GroundAtlas.PUMPJACK_FRAMES` frames shows,
+## ms of match time, so one slow nod takes 12 x this. It nods while its field holds oil and stands
+## still when the field is dry and under `reduced`.
+@export var pumpjack_frame_ms: int = 400

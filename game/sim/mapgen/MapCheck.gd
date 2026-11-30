@@ -11,6 +11,8 @@ const _DY8: Array[int] = [-1, 0, 1, 0, -1, 1, 1, -1]
 const _STEP: int = 10
 const _DIAGONAL: int = 14
 const _KINDS: Array[String] = ["", "oil", "gas"]
+## The move classes the pocket fill walks for.
+const _CLASSES: Array[int] = [World.MoveClass.FOOT, World.MoveClass.TRACKED]
 
 ## Every problem found, empty when the map may be used.
 @warning_ignore("integer_division")
@@ -32,42 +34,97 @@ static func run(
 	if r.starts[1] != MapSym.partner(r.starts[0], size, size, preset.symmetry):
 		out.append("the starts are not partners")
 	var top: PackedByteArray = MapRelief.derive(r.levels, size, size)
-	var reached: PackedInt32Array = PackedInt32Array()
-	for move: int in [World.MoveClass.FOOT, World.MoveClass.TRACKED]:
-		var open: PackedByteArray = walk(r, top, terrain, move)
-		reached = distance(open, size, r.starts[0])
-		if reached[r.starts[1]] < 0:
-			out.append("the starts cannot reach each other (class %d)" % move)  # alloc-ok
-			return out
-		for cell: int in size * size:
-			if open[cell] == 1 and reached[cell] < 0:
-				_fill(r, preset, cell, out)
-	MapOutline.repair_pockets(r, preset, budget)
+	if not _fill_pockets(r, preset, top, terrain, budget, out, false):
+		return out
 	var tracked: PackedByteArray = walk(r, top, terrain, World.MoveClass.TRACKED)
-	out.append_array(_ore_problems(r, preset, reached, distance(tracked, size, r.starts[1])))
+	var foot: PackedByteArray = walk(r, top, terrain, World.MoveClass.FOOT)
+	if not r.repaired:
+		MapOutline.repair_pockets(r, preset, budget, foot, tracked)
+		r.repaired = true
+	# Growth shuts cells, and a shut diagonal can leave a walkable cell no start reaches (B13): fill
+	# again, which also proves the starts still reach each other.
+	if not _fill_pockets(r, preset, top, terrain, budget, out, true):
+		return out
+	tracked = walk(r, top, terrain, World.MoveClass.TRACKED)
+	var reached: PackedInt32Array = distance(tracked, size, r.starts[0])
+	out.append_array(
+		_ore_problems(
+			r,
+			preset,
+			reached,
+			distance(tracked, size, r.starts[1]),
+			rules.ore_square_cells if rules != null else RulesDef.new().ore_square_cells
+		)
+	)
 	out.append_array(_build_problems(r, preset, terrain, rules))
 	if out.is_empty():
 		out.append_array(map_of(r, preset, terrain).validate(rules, r.starts))
 	return out
 
 
+## Fills every pocket (a walkable cell start 0 does not reach) for foot and tracked, round after
+## round until a round fills nothing (B13): rock filled for one class can close a diagonal step of
+## the other and leave a new pocket. Each round fills a cell or ends it. The first round of the
+## first call is inside `run`'s up-front charge; every other round is charged before it
+## (`charge_first`). False, with the reason in `out`, when the starts cannot reach each other or the
+## budget runs out.
+static func _fill_pockets(
+	r: MapGen.Result,
+	preset: MapGenPresetDef,
+	top: PackedByteArray,
+	terrain: TerrainSetDef,
+	budget: MapBudget,
+	out: PackedStringArray,
+	charge_first: bool
+) -> bool:
+	var size: int = r.cols
+	var filled: bool = true
+	var charged: bool = charge_first
+	while filled:
+		filled = false
+		if charged and not budget.charge(size * size * 4):
+			out.append("the cell budget ran out")
+			return false
+		charged = true
+		for move: int in _CLASSES:
+			var open: PackedByteArray = walk(r, top, terrain, move)
+			var reached: PackedInt32Array = distance(open, size, r.starts[0])
+			if reached[r.starts[1]] < 0:
+				out.append("the starts cannot reach each other (class %d)" % move)  # alloc-ok
+				return false
+			for cell: int in size * size:
+				if open[cell] == 1 and reached[cell] < 0:
+					filled = _fill(r, preset, cell, out) or filled
+	return true
+
+
 ## A pocket cell becomes rock (with its mirror) when it is low ground; the map fails when it holds
 ## ore or a start. A raised pocket (the inside of a plateau its cliffs cut off) holds nothing the
-## generator places, so it stays.
+## generator places, so it stays. True when it wrote rock.
 static func _fill(
 	r: MapGen.Result, preset: MapGenPresetDef, cell: int, out: PackedStringArray
-) -> void:
+) -> bool:
 	if r.ground[cell] == MapFeatures.ORE or r.starts.has(cell):
-		out.append("cell %d is an unreachable pocket that holds ore or a start" % cell)  # alloc-ok
-	elif r.levels[cell] == MapRelief.LOW:
-		r.ground[cell] = MapFeatures.ROCK
-		r.ground[MapSym.partner(cell, r.cols, r.cols, preset.symmetry)] = MapFeatures.ROCK
+		var text: String = "cell %d is an unreachable pocket that holds ore or a start" % cell  # alloc-ok
+		if not out.has(text):  # Once, though each fill round finds it again.
+			out.append(text)
+		return false
+	if r.levels[cell] != MapRelief.LOW:
+		return false
+	r.ground[cell] = MapFeatures.ROCK
+	r.ground[MapSym.partner(cell, r.cols, r.cols, preset.symmetry)] = MapFeatures.ROCK
+	return true
 
 
-## Ore: every field reachable, the nearest-tile ground distances of the seats equal as lists, and
-## at least `ore_safe` fields within `ore_safe_dist` of each start.
+## Ore: every field reachable and with balanced kinds (`kinds_balanced`), the nearest-tile ground
+## distances of the seats equal as lists, and at least `ore_safe` fields within `ore_safe_dist` of
+## each start.
 static func _ore_problems(
-	r: MapGen.Result, preset: MapGenPresetDef, from_a: PackedInt32Array, from_b: PackedInt32Array
+	r: MapGen.Result,
+	preset: MapGenPresetDef,
+	from_a: PackedInt32Array,
+	from_b: PackedInt32Array,
+	square: int
 ) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	var list_a: PackedInt32Array = PackedInt32Array()
@@ -82,6 +139,8 @@ static func _ore_problems(
 			continue
 		list_a.append(near_a)
 		list_b.append(near_b)
+		if not kinds_balanced(cells, r.cols, square):
+			out.append("an ore field does not split its two kinds evenly")  # alloc-ok
 		safe_a += 1 if near_a <= preset.ore_safe_dist else 0
 		safe_b += 1 if near_b <= preset.ore_safe_dist else 0
 	list_a.sort()
@@ -91,6 +150,16 @@ static func _ore_problems(
 	if safe_a < preset.ore_safe or safe_b < preset.ore_safe:
 		out.append("a seat has too few safe ore fields")
 	return out
+
+
+## Whether the field `cells` (tile indices on a map `cols` wide) holds both kinds in equal number
+## under the block chequer of `square` cells (`WorldLoad.cell_kind`, ADR 0061 section 2).
+@warning_ignore("integer_division")
+static func kinds_balanced(cells: PackedInt32Array, cols: int, square: int) -> bool:
+	var lithium: int = 0
+	for cell: int in cells:
+		lithium += WorldLoad.cell_kind(cell % cols, cell / cols, square)
+	return 2 * lithium == len(cells)
 
 
 ## The buildable square round each start: buildable ground, low, and no ramp within the rules'

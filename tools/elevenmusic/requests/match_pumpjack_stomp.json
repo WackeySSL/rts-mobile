@@ -1,0 +1,100 @@
+{
+ "model_id": "music_v2_5",
+ "seed": 3010,
+ "composition_plan": {
+  "chunks": [
+   {
+    "text": "[Intro] {instrumental, short build into the groove}",
+    "duration_ms": 9144,
+    "positive_styles": [
+     "instrumental",
+     "gritty",
+     "industrial",
+     "war video game background music",
+     "no melody hook that dominates",
+     "105 BPM",
+     "4/4",
+     "heavy stomping rhythm",
+     "anvil-like percussion",
+     "grinding distorted bass",
+     "low brass-like synth chords",
+     "crushing weight",
+     "build-up"
+    ],
+    "negative_styles": [
+     "vocals",
+     "singing",
+     "choir",
+     "spoken words",
+     "lyrics",
+     "orchestral film score",
+     "acoustic folk",
+     "lo-fi",
+     "jazz",
+     "pop"
+    ]
+   },
+   {
+    "text": "[Loop A] {instrumental, main groove}",
+    "duration_ms": 54864,
+    "positive_styles": [
+     "instrumental",
+     "gritty",
+     "industrial",
+     "war video game background music",
+     "no melody hook that dominates",
+     "105 BPM",
+     "4/4",
+     "heavy stomping rhythm",
+     "anvil-like percussion",
+     "grinding distorted bass",
+     "low brass-like synth chords",
+     "crushing weight"
+    ],
+    "negative_styles": [
+     "vocals",
+     "singing",
+     "choir",
+     "spoken words",
+     "lyrics",
+     "orchestral film score",
+     "acoustic folk",
+     "lo-fi",
+     "jazz",
+     "pop"
+    ]
+   },
+   {
+    "text": "[Loop B] {instrumental, variation of the main groove that returns to it and ends on the downbeat so it loops back to Loop A}",
+    "duration_ms": 54864,
+    "positive_styles": [
+     "instrumental",
+     "gritty",
+     "industrial",
+     "war video game background music",
+     "no melody hook that dominates",
+     "105 BPM",
+     "4/4",
+     "heavy stomping rhythm",
+     "anvil-like percussion",
+     "grinding distorted bass",
+     "low brass-like synth chords",
+     "crushing weight"
+    ],
+    "negative_styles": [
+     "vocals",
+     "singing",
+     "choir",
+     "spoken words",
+     "lyrics",
+     "orchestral film score",
+     "acoustic folk",
+     "lo-fi",
+     "jazz",
+     "pop"
+    ],
+    "context_adherence": "high"
+   }
+  ]
+ }
+}

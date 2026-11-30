@@ -405,6 +405,14 @@ and never writes the sim.
   neighbourhood inside the set that has an exact piece. The quality suite counts nearest-piece
   fallbacks and requires 0.
 
+Note (2026-11-29, P810, ADR 0061 §6; the text above stays as accepted): §7 sets no field rule;
+this note amends §12. Every field the generator makes has an even size, so the chequer splits it
+into equal oil and lithium halves; the presets' default field becomes 4 x 3 and `MapCheck` refuses
+unequal kinds. `MapGen.VERSION` goes to 8 (P694c, #799, took 6 and the rock pockets, #807, take 7). Row P815.
+Note (2026-11-30, ADR 0061 §2 amended): the chequer's squares are 2 x 2 cells. A 4 x 3 field
+still splits exactly at any position; the sizes 48, 56 and 64 keep every cell's kind under both
+symmetries.
+
 ### Implementation notes (P694, P694b, 2026-11-29)
 Features and validation of the generator (§12). One PR; woods and hamlets (P694b) are a separate
 commit on the same branch. `MapGen.VERSION` is 4.
@@ -920,7 +928,7 @@ The pad of 16 (§9, split from P687). The ring stays as P687 left it, and the sh
   ship raw, so a bake takes the texture's image, not the SVG text.
 - **Page fit at scale 1.0.** The cross-faction page's frames are 2756 rows (`planned_page`, the
   committed sheets and the neutral one, the budget suite's `TODAY_CROSS`). With P689b's 768-row band
-  that is 3524, inside the 3584 budget. `tests/view/test_sorted_page_fit.gd` pins it. Nothing on
+  that is 3524, inside the 3584 budget. `tests/view/test_page_classes.gd` now pins the page per match class instead (P743: 2768 with the select sheet, and the lit-only band of 368 rows). Nothing on
   the page changed, and no atlas or golden hash moved.
 - **The pad.** `SORT_PAD_PX` is 16 (48 px in all on a plateau). The P687 bound of "8 px of feet under
   its own cell's top" is gone: `test_lifted_sort` asserts that a plateau rig sorts after every top
@@ -1345,6 +1353,37 @@ now); part `outer` (O), `inner` (I) and the two side cells named by the arm they
   may smooth normals. Same-scene sheet: a 2-wide and an 8-wide straight ramp and the corners n, e,
   w and s with units on them, beside P688's; Michael's gate. Own models only.
 
+
+**P688c notes (2026-11-29, art-director).** The corner pieces are built and the band is settled:
+- **Per-key heights.** Every straight ramp piece and every corner piece is trimmed from the top to one
+  empty row over its art; the width stays 128. A piece is `32 + the rows over the ground centre` high and
+  its origin is (64, height - 32) per key, so the R5 table's canvases (128 x 104 and 128 x 136) are the
+  untrimmed sizes and no code may read a fixed height (`WallKit.origin` takes it from the image).
+  Trimmed heights: 66 (the s, w and e outer and side cells that rise least), 84 to 98 (most corner
+  cells), 126 (high and whole se and sw cheeks) and 130 (north-climbing high and whole, `n_inner`).
+  The look is the same: the trimmed PNGs are the untrimmed ones with the empty top rows cut (pixel diff 0).
+- **Band measurement** (after the merge with P742's lit-only band and B9's skyline packer;
+  `WallLayer.load_pieces`, `IsoAtlas.wall_band`, rows; the props are the 6 trees and 4 house ruins of P689a):
+
+  | Pieces | Rows |
+  | --- | --- |
+  | walls, crests (no ramps, no props) | 208 |
+  | + 22 straight ramps | 288 |
+  | + 12 corners (n, e, w), no props | 330 |
+  | + props, no corners | 362 |
+  | + 22 straight, 12 corners and the props (110 images) | **402** |
+
+- **Cap 640, unchanged.** `IsoAtlas.WALL_BAND_ROWS_MAX` stays at main's 640 (P742); the corner ramps raise
+  no cap. The band is 402 rows, 238 under it. The 34 ramp pieces alone are 134 rows (22 straight 134, 12 corner 134).
+- Round 2 (Michael's look check): the track is darker (value 0.34 against 0.60 for the grass of both levels),
+  the cheeks and the top lip are the slope's earth colour, and the corners n, e and w are baked (12 corner keys).
+- **The back corner s and the away-facing ramps are not shipped.** The s keys are not in the kit; P686b's
+  fallback draws the arm's plain straight piece (`se` or `sw`) for them; the away-facing straights keep the
+  round-2 earth look like the others (the terrace, foot-band and no-stub-cheek variants are parked). The plateau's back
+  edge reads flat (faint crest only), so a back-corner ramp can't read as a drop; P688d (plateau back-edge
+  crest) owns the fix and brings s and the away-facing ramp art back (the work is parked on the local branch
+  `claude/p688c-away-r3b`).
+
 ### R6. Drawing (P686b)
 - The piece per ramp cell comes from `ramp_index` and the ramp's shape, `dir` and the cell's place:
   straight as P688 (direction, span by the row along the axis, cheek on P688's cheek columns); a
@@ -1499,3 +1538,40 @@ no World golden.
   inside the 37 patterns, under the same connectivity guard, as a design job of its own. P698 does
   not turn generated skirmishes on until that row lands, or until Michael accepts the fallbacks at
   his phone check.
+
+### Rock pockets (follow-up b, 2026-11-29)
+Rock growth: each rock cell the water rule leaves outside the 37 patterns grows into a blob inside
+them. `MapGen.VERSION` 7. Built as designed, with the numbers below.
+
+- **Where rock may grow.** Only over low, dry, plain grass or woods. Never over houses, ore, a
+  bridge or ford, a ramp cell, a ramp frame cell or a cell beside one, or any cell within
+  `grow_clear` (2) of a start or an ore cell (keeps the build square and ore's ring 1 clear). Woods
+  may be covered (the lead, 2026-11-29: scatter, a rock outcrop in a copse reads fine) up to
+  `grow_woods_permille_max` (100) of a map's woods: without the cap one grid map lost 4 of its 6
+  woods, with it no map loses more than 10 per cent. Rock never grows onto raised ground.
+- **Shape and order.** A 4 x 4 square without its corners (12 cells, no square turn), else a 2 x 2
+  block (its corners are square turns). For each bad rock cell, in ascending index over the
+  canonical half, each anchor of the round shape and then of the square is tried in order; the
+  first blob that is legal and leaves fewer rock cells outside the patterns in its windows is taken,
+  every cell written with its partner. No `DetRandom` draw. Water still wins where it can (the
+  P694c water rule runs first).
+- **The guard.** Covering a cell keeps its walkable 4-neighbours one piece in its ring, on both the
+  foot and the tracked walk grids of `MapCheck`, which are kept up to date; nothing is ever made
+  walkable. `MapCheck` measures the ore distances again after the growth.
+- **Stop rule.** Sweeps stop when one changes nothing, after `grow_sweeps` (4), or at
+  `grow_cells_max` (400) cells added per map. A cell still outside the 37 stays rock and is a miss.
+- **Cost bound, charged before the work.** The grid once, then per sweep 16 anchor tries per listed
+  cell (the list grows by the cells added), at most `grow_sweeps` x 16 x (canonical rock cells +
+  added); each try reads a few dozen cells (a constant factor, as for the pass).
+- **Measured on the 114-map grid** (P694c to this row): rock cells outside the 37 1,150 to 871, maps
+  with a rock defect 95 to 88, rock O4 65 to 72, rock O3 64 to 109 per mille (the 2 x 2 blocks'
+  corners are square turns, so rock O3 is pinned apart from the plan's 100), O5 3 to 3; water and
+  raised unchanged; 282 attempts, no fallback; 345 cells grown, 277 of them woods. Without the
+  woods cap: 534 cells outside, 71 maps, 960 grown, 752 woods. What is left is mostly rock beside a
+  ramp frame or in a pocket whose room is woods past the cap; a landform or placement rule would
+  close it, not a larger cap.
+- **Rock O3 over the plan's 100 (the lead, 2026-11-29, option A).** Rock O3 is pinned at 109 per
+  mille as its own constant because of the 2 x 2 blocks' square corners; round blobs only would
+  keep it near 65 but fix only 111 cells (1,039 left on 94 maps). A possible later polish: round
+  the grown 2 x 2 blocks with P694c's corner pass (option C). The 10 % woods cap stays.
+- Look approved by Michael 2026-11-29 (relayed by the lead; the 3-map proof sheet on claude/rock-pockets-proof).

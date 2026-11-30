@@ -140,6 +140,12 @@ var map_symmetry: int = 0
 ## The map's ore cells as `tile_row * map_cols + tile_col`: their places are static terrain, whether
 ## the player has seen them is not (the AI keeps to `is_explored` cells); the ore left is not here.
 var ore_cells: PackedInt32Array = PackedInt32Array()
+## The `World.HarvestKind` of each `ore_cells` entry and whether the match mixes two kinds (ADR 0061
+## section 5): static public map data, like the cells. With `ore_mixed` 0 a harvester takes any
+## cell. `type_harvest_kind` is the kind a type takes.
+var ore_kind: PackedByteArray = PackedByteArray()
+var ore_mixed: int = 0
+var type_harvest_kind: PackedInt32Array = PackedInt32Array()
 ## The player's credits, and its power: the totals of the buildings' `type_power` (made is the
 ## positive entries, used the negative ones as positive numbers) and whether it is on low power.
 var credits: int = 0
@@ -232,6 +238,11 @@ var type_repair_slots: PackedInt32Array = PackedInt32Array()
 ## the types it changes (`upgrade_types` from `upgrade_type_first`, `upgrade_type_count` entries).
 var type_pads: PackedInt32Array = PackedInt32Array()
 var type_upgrade: PackedInt32Array = PackedInt32Array()
+var upgrade_stat: PackedInt32Array = PackedInt32Array()  ## Per upgrade, `UpgradeDef.Stat`.
+## The deploy rules (ADR 0063 section 1): the type a vehicle becomes (-1 = none) and its set-up
+## ticks. Rules, so no fog hides them.
+var type_deploys_to: PackedInt32Array = PackedInt32Array()
+var type_deploy_ticks: PackedInt32Array = PackedInt32Array()
 var upgrade_type_first: PackedInt32Array = PackedInt32Array()
 var upgrade_type_count: PackedInt32Array = PackedInt32Array()
 var upgrade_types: PackedInt32Array = PackedInt32Array()
@@ -286,6 +297,8 @@ var _home: PackedInt32Array = PackedInt32Array()
 var _ready_tick: PackedInt32Array = PackedInt32Array()
 var _offline_until: PackedInt32Array = PackedInt32Array()
 var _cargo: PackedInt32Array = PackedInt32Array()
+var _carry_mode: PackedInt32Array = PackedInt32Array()
+var _deploy_cell: PackedInt32Array = PackedInt32Array()
 var _shown: PackedByteArray = PackedByteArray()
 var _public: Array[PackedInt32Array] = []
 ## The type ids (a copy: the World's own typed array is shared by reference), and the dock offsets
@@ -297,6 +310,8 @@ var _dock_y: PackedInt32Array = PackedInt32Array()
 var _input: PlacementInput = null
 ## The World's terrain cost table, a copy: the static passability `relief_facts` walks.
 var _terrain_cost: PackedByteArray = PackedByteArray()
+## The player's own slice of `mission_allowed`, one byte per type (`own_allowed`).
+var _allowed: PackedByteArray = PackedByteArray()
 
 
 ## The view of `player` on `world` as it stands. One pass over the rows (`_take_rows`) and a few
@@ -307,6 +322,8 @@ static func of(world: World, player: int) -> PlayerView:
 	view.tick = world.tick
 	view.map_cols = world.map_cols
 	view.ore_cells = world.ore_cell.duplicate()
+	view.ore_kind = world.ore_kind.duplicate()
+	view.ore_mixed = world.ore_mixed
 	view.map_rows = world.map_rows
 	view.map_symmetry = world.map_symmetry
 	view._input = PlacementInput.copy_of_world(world)
@@ -409,14 +426,55 @@ func row_mend(row: int) -> int:
 	return _cargo[row]
 
 
+## The deploy target of an own or a seen row (ADR 0063 section 6): the footprint origin cell + 1 a
+## vehicle heads for or sets up on, 0 for none. An own row always shows it; a seen enemy row only
+## once its set-up has started (the vehicle then stands on the spot), never while it drives, so
+## that row answers 0 as a row that does not deploy. MISSING for a hidden row.
+func row_deploy_cell(row: int) -> int:
+	var level: int = _level(row)
+	if level == _HIDDEN:
+		return MISSING
+	return _deploy_cell[row] if level == _OWN or _setting_up(row) else 0
+
+
+## How far an own or a seen row's set-up has come, in percent (0-100): 0 for a row that is not
+## setting up, as `row_deploy_cell` hides the enemy's driving, and 100 from its `ready_tick` on.
+## MISSING for a hidden row.
+@warning_ignore("integer_division")
+func row_deploy_progress(row: int) -> int:
+	if _level(row) == _HIDDEN:
+		return MISSING
+	if not _setting_up(row):
+		return 0
+	var total: int = _entry(type_deploy_ticks, _type[row])
+	if total < 1:
+		return 0
+	return clampi((total - (_ready_tick[row] - tick)) * 100 / total, 0, 100)
+
+
+## Whether row `row` stands on its deploy spot and counts down (`Deploy.DEPLOYING` with a
+## `ready_tick` above 0).
+func _setting_up(row: int) -> bool:
+	return _carry_mode[row] == Deploy.DEPLOYING and _ready_tick[row] > 0
+
+
+## Whether type `type` is one the mission lets this player build (ADR 0056 section 10): the
+## player's own slice of `mission_allowed`, the rule `Production.apply_queue` and `apply_place` use,
+## so a controller never sends a refused QUEUE or PLACE. True for every type without a mission (and
+## for a type past the slice, as `Production.allowed`). Another player's limits are not copied.
+func own_allowed(type: int) -> bool:
+	return type < 0 or type >= _allowed.size() or _allowed[type] == 1
+
+
 ## Whether the head of the STRUCTURES queue is built and waits for a PLACE: the condition
-## `Production.apply_place` tests first (the placement's own answer is `placement`).
+## `Production.apply_place` tests first (the placement's own answer is `placement`), a head the
+## mission forbids now included.
 func structure_ready() -> bool:
 	var tab: int = Tab.STRUCTURES
 	if tab >= queue_count.size() or queue_count[tab] == 0:
 		return false
 	var head: int = queue_type[tab * queue_slots]
-	if head < 0 or head >= type_build_ticks.size():
+	if head < 0 or head >= type_build_ticks.size() or not own_allowed(head):
 		return false
 	return queue_progress[tab] >= type_build_ticks[head] * Production.PROGRESS_PER_TICK
 
@@ -504,6 +562,7 @@ func _take_tables(world: World) -> void:
 	type_speed = world.type_speed.duplicate()
 	type_weapon = world.type_weapon.duplicate()
 	type_harvest = world.type_harvest.duplicate()
+	type_harvest_kind = world.type_harvest_kind.duplicate()
 	type_power = world.type_power.duplicate()
 	type_build_ticks = world.type_build_ticks.duplicate()
 	_dock_x = world.type_dock_x.duplicate()
@@ -523,6 +582,9 @@ func _take_tables(world: World) -> void:
 	type_repair_slots = world.type_repair_slots.duplicate()
 	type_pads = world.type_pads.duplicate()
 	type_upgrade = world.type_upgrade.duplicate()
+	upgrade_stat = world.upgrade_stat.duplicate()
+	type_deploys_to = world.type_deploys_to.duplicate()
+	type_deploy_ticks = world.type_deploy_ticks.duplicate()
 	upgrade_type_first = world.upgrade_type_first.duplicate()
 	upgrade_type_count = world.upgrade_type_count.duplicate()
 	upgrade_types = world.upgrade_types.duplicate()
@@ -603,6 +665,9 @@ func _take_player(world: World) -> void:
 	queue_type = world.queue_type.slice(first * queue_slots, (first + TABS) * queue_slots)
 	rally_x = world.rally_x.slice(first, first + TABS)
 	rally_y = world.rally_y.slice(first, first + TABS)
+	var types: int = world.type_ids.size()
+	if (player + 1) * types <= world.mission_allowed.size():
+		_allowed = world.mission_allowed.slice(player * types, (player + 1) * types)
 
 
 ## The player's block of the last-seen records, as `ghost_*` copies. A player past the World's
@@ -673,6 +738,8 @@ func _take_rows(world: World) -> void:
 	_ready_tick = world.ready_tick.duplicate()
 	_offline_until = world.offline_until.duplicate()
 	_cargo = world.cargo.duplicate()
+	_carry_mode = world.carry_mode.duplicate()
+	_deploy_cell = world.deploy_cell.duplicate()
 	var fog: FogGrid = world.fog
 	var cols: int = fog.cols
 	var lines: int = fog.rows

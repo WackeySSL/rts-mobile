@@ -26,12 +26,14 @@ extends Node
 ## With own units selected a tap on the ground moves them, and tankers alone (P87) HARVEST when the
 ## tap is on or near an oil or gas field (`OrderRules.near_field`, a fingertip of reach) and the
 ## sim would take the order (`OrderRules.ore_within`: ore left within the rules'
-## `harvest_pick_milli` of the point); a dry field or a tap too far from the ore is a move. With one
-## own barracks or vehicle factory selected a tap on the ground sets that tab's rally point (RALLY),
-## shows the flag at once (`rally_ordered`, which `RallyLayer` listens to) and buzzes lightly, and
-## the building stays selected; with any other building selected, a Headquarters included, it lets
-## go of the selection. "All army" and a box leave tankers out unless the box holds nothing else
-## (`OrderRules`).
+## `harvest_pick_milli` of the point); a dry field or a tap too far from the ore is a move. In a
+## mixed match `ore_within` asks for cells of the selected tankers' own kinds (ADR 0061 section 5);
+## the field itself is every kind's, so a tap on another kind's cell beside own ore harvests.
+## With one own barracks or vehicle factory selected a tap on the ground sets that tab's rally
+## point (RALLY), shows the flag at once (`rally_ordered`, which `RallyLayer` listens to) and buzzes
+## lightly, and the building stays selected; with any other building selected, a Headquarters
+## included, it lets go of the selection. "All army" and a box leave tankers out unless the box
+## holds nothing else (`OrderRules`).
 ## While the Board, Unload or Mine aim is open (P265, P294, `carry_aim`) a tap on a unit picks the
 ## carrier to board (anything else is refused with no Command) or a tap on the ground sets the
 ## unload or mine point (an own unit or building is refused); nothing is selected, ordered or boxed.
@@ -39,6 +41,11 @@ extends Node
 ## and no gesture does anything else: nothing is selected, ordered or boxed.
 ## While placement mode is on (P86, `placement.active`) the gestures go to `placement` alone: a tap
 ## or a ghost drag moves the ghost, and nothing is selected, ordered or boxed.
+## A double-tap on the ground (CTRL1) is a MOVE the second tap upgrades: the first tap moves at once
+## (a single tap never waits for a second), and a second tap in the double-tap window and slop, on
+## the ground again with the same own units still selected, sends one ATTACK_MOVE for them to its
+## own point. The sim lets the later order replace the MOVE (`Sim._apply_point`), so the units
+## march there and fight what they meet. Anything else a second tap lands on keeps its own rule.
 ## Each order shows its marker and the BoxOverlay follows a long-press and its box, both in the
 ## frame of the gesture. The selection rings follow `selection_changed` (wired in the scene).
 
@@ -72,6 +79,9 @@ var command_sink: Callable = CommandQueue.submit
 ## Buzzes for the given ms when a group is assigned. Tests replace it.
 var vibrate: Callable = Input.vibrate_handheld
 
+## The selection the last ground tap moved, empty when the last tap sent no MOVE: a second tap
+## upgrades only the MOVE it follows.
+var _moved: PackedInt32Array = PackedInt32Array()
 var _snap: PickSnapshot = PickSnapshot.new()
 var _group_counts: PackedInt32Array = PackedInt32Array([0, 0, 0])  ## `_show_groups`' scratch.
 var _found: PackedInt32Array = PackedInt32Array()  ## Scratch for the Picker's box queries.
@@ -220,7 +230,9 @@ func save_group() -> void:
 		assign_group(slot)
 
 
-func _tap(pos: Vector2) -> void:
+func _tap(pos: Vector2, second: bool = false) -> void:
+	var moved: PackedInt32Array = _moved
+	_moved = PackedInt32Array()
 	var units: bool = _units_selected()
 	var hit: int = _pick(pos, units)
 	if hit >= 0 and _snap.owners[hit] == _local_player():
@@ -244,7 +256,7 @@ func _tap(pos: Vector2) -> void:
 		elif shape >= 0 and not hostile:
 			_select_building(_snap.building_ids[shape])
 		elif units:
-			_ground_tap(pos)
+			_ground_tap(pos, second and moved == selection.selected)
 		else:
 			_building_ground_tap(pos)
 
@@ -258,19 +270,23 @@ func ground_at(world: Vector2) -> Vector2i:
 
 ## A tap on the ground with own units selected (P87): tankers alone, on or near a field that has
 ## ore the sim would take, HARVEST there; everything else moves.
-func _ground_tap(pos: Vector2) -> void:
+func _ground_tap(pos: Vector2, attack_move: bool = false) -> void:
 	var world: Vector2 = camera.screen_to_world(pos)
 	var ground: Vector2i = ground_at(world)
 	var snap: MatchSnapshot = runner.snapshot
 	var reach: float = UiScale.dp(settings.hit_radius_dp) / camera.zoom.x
+	var kinds: int = OrderRules.tanker_kinds(snap, selection.selected)  # ADR 0061 section 5.
 	if (
 		OrderRules.only_tankers(snap, selection.selected)
 		and OrderRules.near_field(snap, world, reach)
-		and OrderRules.ore_within(snap, ground, _harvest_pick_milli())
+		and OrderRules.ore_within(snap, ground, _harvest_pick_milli(), kinds)
 	):
 		_harvest(ground.x, ground.y)
+	elif attack_move:
+		_attack_move(ground.x, ground.y)
 	else:
 		_move(ground.x, ground.y)
+		_moved = selection.selected.duplicate()
 
 
 ## A tap on the ground with a building (or nothing) selected (P87, ADR 0019 section 3): an own
@@ -303,7 +319,7 @@ func _select_building(id: int) -> void:
 func _double_tap(pos: Vector2) -> void:
 	var hit: int = _pick(pos, _units_selected())
 	if hit < 0 or _snap.owners[hit] != _local_player():
-		_tap(pos)  # Anywhere but on an own unit it is a plain tap, also on a building.
+		_tap(pos, true)  # Anywhere but on an own unit it is a plain tap; on the ground, a MOVE upgrade.
 		return
 	var on_screen: Rect2 = get_viewport().get_visible_rect()
 	Picker.own_of_type_in_rect(_snap, _snap.type_index[hit], on_screen, _local_player(), _found)
@@ -441,6 +457,13 @@ func _carry_tap(pos: Vector2) -> void:
 ## radius, so the units stop that much off the marker.
 func _move(target_x: int, target_y: int) -> void:
 	command_sink.call(Command.move(_local_player(), selection.selected, target_x, target_y))
+	marker_layer.show_attack_move(IsoProjection.ground_to_px(target_x, target_y))
+
+
+## Attack-move to a point in milli-tiles, with the chevrons: the units march there and fight
+## anything they meet on the way (CTRL1's double-tap). Replaces the MOVE the first tap sent.
+func _attack_move(target_x: int, target_y: int) -> void:
+	command_sink.call(Command.attack_move(_local_player(), selection.selected, target_x, target_y))
 	marker_layer.show_attack_move(IsoProjection.ground_to_px(target_x, target_y))
 
 

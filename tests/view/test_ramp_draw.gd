@@ -20,10 +20,11 @@ const CORNER: int = MapRelief.SHAPE_CORNER
 ## The sandbox's ramp cells: A 3 x 2, B 2 x 3, C 8 x 2 and 2 x 2, D four corners of 12 each.
 const RAMP_CELLS: int = 6 + 6 + 16 + 4 + 48
 const CORNER_SQUARE_CELLS: int = 16
-const BAND_ROWS_MAX: int = 768
-## The fixture corner pieces are tiny, not R5's 128 x 104 and 128 x 136: the band already takes 608
-## rows with the 22 straight ramps and 764 with P689b's props, so the real corner sizes cannot fit
-## the 768 cap (the ADR note): P688c's budget has to settle it. Tiny ones fit the last shelf's tail.
+const BAND_ROWS_MAX: int = 640
+## The fixture corner pieces are tiny, not R5's 128 x 104 and 128 x 136: the band (lit only, P742,
+## on B9's skyline) already takes 300 rows with the 22 straight ramps and 368 with P689b's
+## props, so the real corner sizes may not fit the 640 cap (the ADR note): P688c's budget has to
+## settle it. Tiny ones fit the band's free room.
 const FIXTURE_SIZE: Vector2i = Vector2i(16, 16)
 const CORNER_KEYS: Array[String] = [
 	"n_outer",
@@ -277,9 +278,10 @@ func test_the_band_keys_hold_the_straight_and_corner_pieces_the_kit_has() -> voi
 		straights += int(String(key).begins_with("rock/ramp/"))
 	assert_int(corners).is_equal(16)
 	assert_int(straights).is_equal(22)
-	assert_array(WallKit.relief_keys(load(KIT) as TerrainKitDef)).not_contains(
-		[&"rock/ramp_corner/n_outer"]
-	)
+	# The standard kit has the n, e and w corners (P688c) and not the back corner s (P688d).
+	var standard: Array[StringName] = WallKit.relief_keys(load(KIT) as TerrainKitDef)
+	assert_array(standard).contains([&"rock/ramp_corner/n_outer"])
+	assert_array(standard).not_contains([&"rock/ramp_corner/s_outer"])
 
 
 # --- The sandbox ---
@@ -292,7 +294,7 @@ func test_the_sandbox_is_valid_and_every_ramp_cell_draws_one_piece_with_no_fallb
 	for cell: int in COLS * ROWS:
 		if _layer.drawn_at(cell) == WallLayer.DRAWN_RAMP:
 			cells += 1
-			assert_int(_layer.sprites_of(cell).size()).is_equal(1)
+			assert_int(_layer.pieces_of(cell).size()).is_equal(1)
 	assert_int(cells).is_equal(RAMP_CELLS)
 	assert_int(_layer.ramp_fallbacks()).is_equal(0)
 	assert_int(_layer.ramp_index().size()).is_equal(COLS * ROWS)
@@ -306,17 +308,16 @@ func test_a_ramp_piece_stands_at_its_ground_centre_at_its_own_size_on_the_one_pa
 			continue
 		var col: int = cell % COLS
 		var row: int = cell / COLS
-		var sprite: Sprite2D = _layer.sprites_of(cell)[0]
+		var sprite: Dictionary = _layer.pieces_of(cell)[0]
 		var key: StringName = _key_of(sprite)
 		assert_str(String(key)).starts_with("rock/ramp")
-		var size: Vector2i = _sort.atlas.wall_region(key, false).size
-		var at: Vector2 = sprite.get_parent().position + sprite.position
+		var size: Vector2i = _sort.atlas.wall_region(key).size
+		var at: Vector2 = sprite["row"].position + sprite["position"]
 		# No lift: the slope's rise is inside the piece.
 		assert_that(at).is_equal(IsoProjection.cell_centre_px(col, row))
-		assert_that(sprite.offset).is_equal(-Vector2(WallKit.origin(key, size)))
-		assert_object(sprite.get_parent()).is_same(_layer.row_node(col + row))
-		assert_object(sprite.material).is_null()
-		assert_object(sprite.texture).is_same(_sort.atlas.texture(IsoAtlas.PAGE_SORTED))
+		assert_that(sprite["offset"]).is_equal(-Vector2(WallKit.origin(key, size)))
+		assert_object(sprite["row"]).is_same(_layer.row_node(col + row))
+		assert_object(sprite["texture"]).is_same(_sort.atlas.texture(IsoAtlas.PAGE_SORTED))
 		checked += 1
 	assert_int(checked).is_equal(RAMP_CELLS)
 	# R5's corner canvases: outer and side 128 x 104, inner 128 x 136 (origin y = height - 32).
@@ -332,15 +333,18 @@ func test_the_band_and_the_sorted_page_still_fit_with_the_ramps_and_corners() ->
 	_make()
 	assert_int(_sort.atlas.wall_band_rows()).is_between(1, BAND_ROWS_MAX)
 	assert_int(_sort.atlas.page_px(IsoAtlas.PAGE_SORTED).y).is_less_equal(IsoAtlas.PAGE_MAX_PX)
-	assert_int(_sort.atlas.wall_band_rows() + 2756).is_less_equal(3584)  # The cross-faction page.
+	# The cross-faction page.
+	assert_int(_sort.atlas.wall_band_rows() + 2756).is_less_equal(PageBudget.ROWS)
 
 
-func test_the_standard_kit_without_corner_art_counts_one_fallback_per_square_cell() -> void:
+## The standard kit has no back-corner (s) art: the sandbox s corner falls back to its arm
+## plain piece, one fallback per cell of its 2 x 2 square (P688d brings the art).
+func test_the_standard_kit_has_no_back_corner_art_so_its_square_falls_back_per_cell() -> void:
 	_make(false)
-	assert_int(_layer.ramp_fallbacks()).is_equal(CORNER_SQUARE_CELLS)
+	assert_int(_layer.ramp_fallbacks()).is_equal(4)
 	for cell: int in COLS * ROWS:
 		if _layer.drawn_at(cell) == WallLayer.DRAWN_RAMP:
-			assert_int(_layer.sprites_of(cell).size()).is_equal(1)  # Every cell still draws.
+			assert_int(_layer.pieces_of(cell).size()).is_equal(1)  # Every cell still draws.
 
 
 func test_a_crafted_corner_of_depth_three_counts_one_fallback_per_square_cell() -> void:
@@ -360,7 +364,7 @@ func test_a_crafted_corner_of_depth_three_counts_one_fallback_per_square_cell() 
 		for col: int in range(3, 6):
 			var cell: int = row * COLS + col
 			assert_int(_layer.drawn_at(cell)).is_equal(WallLayer.DRAWN_RAMP)
-			assert_int(_layer.sprites_of(cell).size()).is_equal(1)  # The arm's plain piece.
+			assert_int(_layer.pieces_of(cell).size()).is_equal(1)  # The arm's plain piece.
 
 
 # --- Fog ---
@@ -372,36 +376,38 @@ func test_a_ramp_piece_has_the_three_fog_states_and_the_mask_stays_off_it() -> v
 	var corner: int = 34 * COLS + 26  # The n corner's inner cell.
 	for cell: int in [ramp, corner]:
 		assert_int(_layer.state_of(cell)).is_equal(WallLayer.State.HIDDEN)
-		for sprite: Sprite2D in _layer.sprites_of(cell):
-			assert_bool(sprite.visible).is_false()
+		for sprite: Dictionary in _layer.pieces_of(cell):
+			assert_bool(sprite["visible"]).is_false()
 	var seen: Array[Vector2i] = [Vector2i(7, 10), Vector2i(26, 34)]
 	FogRig.flip(_runner.snapshot, 1, seen, true)
 	_runner.ticked.emit(_runner.snapshot.tick)
 	for cell: int in [ramp, corner]:
 		assert_int(_layer.state_of(cell)).is_equal(WallLayer.State.LIT)
-		for sprite: Sprite2D in _layer.sprites_of(cell):
-			assert_that(sprite.region_rect).is_equal(
-				Rect2(_sort.atlas.wall_region(_key_of(sprite), false))
+		for sprite: Dictionary in _layer.pieces_of(cell):
+			assert_that(sprite["region_rect"]).is_equal(
+				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
+			assert_that(sprite["colour"]).is_equal(Color.WHITE)
 	FogRig.flip(_runner.snapshot, 1, seen, false)
 	_runner.ticked.emit(_runner.snapshot.tick)
 	for cell: int in [ramp, corner]:
 		assert_int(_layer.state_of(cell)).is_equal(WallLayer.State.DIM)
-		for sprite: Sprite2D in _layer.sprites_of(cell):
-			assert_that(sprite.region_rect).is_equal(
-				Rect2(_sort.atlas.wall_region(_key_of(sprite), true))
+		for sprite: Dictionary in _layer.pieces_of(cell):
+			assert_that(sprite["region_rect"]).is_equal(
+				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
+			assert_that(sprite["colour"]).is_equal(IsoAtlas.state_colour(true, _sort.wall_shade))
 	assert_int(_layer.cover_byte(ramp)).is_equal(0)  # Ramps are not in the raised mask (A7).
 
 
 func test_the_ramp_index_is_held_once_and_a_frame_with_no_change_rebuilds_nothing() -> void:
 	_make()
 	var index: PackedInt32Array = _layer.ramp_index()
-	var sprites: int = _layer.sprite_count()
+	var sprites: int = _layer.piece_count()
 	var writes: int = _layer.write_count()
 	_runner.snapshot.map_version += 1
 	_layer._process(0.0)
-	assert_int(_layer.sprite_count()).is_equal(sprites)
+	assert_int(_layer.piece_count()).is_equal(sprites)
 	assert_int(_layer.write_count()).is_equal(writes)
 	assert_array(_layer.ramp_index()).is_equal(index)
 	assert_int(Relief.ramp_at(_layer._ramps, 7, 10, index, COLS)).is_greater_equal(0)
@@ -489,11 +495,10 @@ func _make(corners: bool = true, seen: bool = true, map: MapDef = null) -> void:
 	_layer._process(0.0)
 
 
-## The kit key of the piece a sprite shows, found from its region on the lit or dim band.
-func _key_of(sprite: Sprite2D) -> StringName:
+## The kit key of the piece a sprite shows, found from its region on the band.
+func _key_of(sprite: Dictionary) -> StringName:
 	var keys: Array[StringName] = WallKit.all_keys(_kit) + WallKit.relief_keys(_kit)
 	for key: StringName in keys:
-		for dim: bool in [false, true]:
-			if Rect2(_sort.atlas.wall_region(key, dim)) == sprite.region_rect:
-				return key
+		if Rect2(_sort.atlas.wall_region(key)) == sprite["region_rect"]:
+			return key
 	return &""

@@ -67,6 +67,15 @@ func _ready() -> void:
 	_on_changed()
 
 
+## Appends the two buttons' global rects to `out` while they show (the mode is on and no finger
+## holds the ghost): the guide card keeps clear of them (plan row TUT1).
+func button_rects(out: Array[Rect2]) -> void:
+	if not is_visible_in_tree():
+		return
+	for button: Button in [_confirm, _cancel]:
+		out.append(button.get_global_rect())
+
+
 ## Reads the dp and the safe area again and sizes the buttons: a resize does it, and a test that
 ## puts in another `UiScale` override must call it. Not per frame: the engine's metrics are not
 ## cheap (a new `UiMetrics`, the platform's dpi and safe area).

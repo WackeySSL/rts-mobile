@@ -39,7 +39,7 @@ func test_the_tabs_and_harvest_modes_are_the_contract() -> void:
 	assert_int(World.TABS).is_equal(World.Tab.size())
 	var modes: Dictionary = {"IDLE": 0, "SEEK": 1, "MINE": 2, "RETURN": 3, "UNLOAD": 4}
 	assert_dict(World.HarvestMode).is_equal(modes)
-	assert_array([World.STATE_FORMAT, World.HASH_OTHER_SECTIONS]).is_equal([8, 9])
+	assert_array([World.STATE_FORMAT, World.HASH_OTHER_SECTIONS]).is_equal([11, 10])  # P701, P852
 
 
 ## The lists that Phase 3 declares at once (ADR 0017 section 3), by name and in order. The other
@@ -64,13 +64,15 @@ func test_the_new_arrays_are_listed_by_name_in_their_lists() -> void:
 	var derived: Array[String] = ["power_made", "power_used", "building_rows", "harvester_rows"]
 	derived.append_array(["air_rows", "repair_rows"])  # P241, P276.
 	derived.append_array(["mod_dealt", "mod_taken", "mod_ammo", "mine_at"])  # P246, P286.
+	derived.append("ore_kind")  # P811: derived at load (ADR 0061 section 2).
+	derived.append("mission_area_count")  # P701.
 	assert_array(World.DERIVED_ARRAYS).is_equal(derived)
 	assert_array(World.HASHED_SCALARS.slice(-5)).is_equal(
 		["match_end_tick", "winner", "pass_count", "next_mine_id", "mine_count"]
 	)
 	var sections: PackedStringArray = World.hash_section_names()
-	assert_array(sections.slice(-7)).is_equal(
-		["projectiles", "fog", "players", "ore", "ghosts", "passengers", "mines"]
+	assert_array(sections.slice(-8)).is_equal(
+		["projectiles", "fog", "players", "ore", "ghosts", "passengers", "mines", "mission"]
 	)
 	assert_int(sections.size()).is_equal(World.ROW_ARRAYS.size() + World.HASH_OTHER_SECTIONS)
 

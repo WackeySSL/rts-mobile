@@ -117,6 +117,12 @@ static func _ore(
 	for _try: int in preset.ore_tries:
 		var x: int = clampi(home_x + rng.next_int(2 * reach + 1) - reach, 0, size - w)
 		var y: int = clampi(home_y + rng.next_int(2 * reach + 1) - reach, 0, size - h)
+		# The long side starts on an odd tile, so a half turn or a transpose keeps it odd (an even
+		# map) and the field's distance sum is 0 (ADR 0061 section 6).
+		if w >= h:
+			x = _odd(x, size - w)
+		else:
+			y = _odd(y, size - h)
 		var near: int = MapCheck.nearest(from_a, size, x, y, w, h)
 		var other: int = MapCheck.nearest(from_b, size, x, y, w, h)
 		var in_range: bool = near <= preset.ore_safe_dist if safe else near > preset.ore_safe_dist
@@ -129,6 +135,13 @@ static func _ore(
 				MapSym.set_byte(r.ground, size, size, preset.symmetry, bx, by, ORE)
 				MapSym.set_byte(r.ore_kind, size, size, preset.symmetry, bx, by, oil_or_gas)
 		return
+
+
+## `value` made odd within `0..high`: one up, or one down at the top.
+static func _odd(value: int, high: int) -> int:
+	if value % 2 == 1:
+		return value
+	return value + 1 if value + 1 <= high else value - 1
 
 
 ## Whether the block and a ring of `_KEEP` free tiles round it is clear, and its mirror misses it.

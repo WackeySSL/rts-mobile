@@ -35,9 +35,9 @@ extends SceneTree
 ## records in a function of its own here and its case in native/sim_kernels/sanitizer/.
 ##   world.unit_count, world.flow_cells_per_tick (S), world.field, world.move_cost (I, B)
 ##   flow.cols, flow.rows, flow.slots (S), flow.key_goal, flow.key_class, flow.requested,
-##   flow.ref_count, flow.status (I), and per slot i: flow.slot.<i>.cost, .next, .bucket_head,
-##   .link_next, .link_prev (I), .pad_cost (B), .goal_cell, .move_class, .grid_cols, .cell_count,
-##   .stride, .level, .pending, .complete (S).
+##   flow.again, flow.ref_count, flow.status (I), and per slot i: flow.slot.<i>.cost, .next,
+##   .bucket_head, .link_next, .link_prev (I), .pad_cost (B), .goal_cell, .move_class, .grid_cols,
+##   .cell_count, .stride, .level, .pending, .complete (S).
 ## The INTEGRATE kernel (P37n) reads those too (world.field, world.move_cost, flow.cols, flow.rows,
 ## the five key columns and the cost, grid_cols, cell_count, stride and complete of each slot) and
 ## adds, in _write_integrate:
@@ -46,6 +46,8 @@ extends SceneTree
 ##   world.unit_id, .type_index, .pos_x, .pos_y, .goal_x, .goal_y, .group_cell, .order, .nav_mode,
 ##   .nav_cell, .nav_next, .best_dist, .stall, .intent_x, .intent_y, .push_x, .push_y,
 ##   .type_speed, .type_spacing, .type_move_class, flow.key_version, flow.last_used (I).
+## P793 (ADR 0060 section 3): format 9 adds world.exit_left (I, one entry per row) to the INTEGRATE
+## records, which the harness requires from format 9 on (older dumps are read with no leaving row).
 ## The SEPARATION kernel (P39n) reads the unit_id, type_index, pos_x, pos_y, intent_x, intent_y,
 ## push_x and push_y records of the INTEGRATE kernel, and adds, in _write_separation:
 ##   world.separation_neighbours, .separation_scan, .separation_idle_share, .separation_push_max,
@@ -60,7 +62,7 @@ extends SceneTree
 ##   world.retarget_period_ticks, target.cols, target.rows, target.cell_milli (S);
 ##   world.owner, .order_target, .target, .type_armour, .type_acquire, .type_weapon,
 ##   .weapon_range, .weapon_min_range, .weapon_vs_armour, .type_layer_bit, .weapon_targets,
-##   .stance (P298), target.head, target.next (I). The
+##   .stance (P298), .exit_left (P794, format 9), target.head, target.next (I). The
 ##   target.* records are a grid built afresh from the dumped positions, as the sep.* ones are.
 ##
 ## The FOG kernel (P46n) reads the unit_id, owner, type_index, pos_x, pos_y and tick records of the
@@ -134,7 +136,8 @@ const TARGETING_COLUMNS: Array[StringName] = [
 	&"weapon_vs_armour",
 	&"type_layer_bit",
 	&"weapon_targets",
-	&"stance"
+	&"stance",
+	&"exit_left"
 ]
 ## The FogGrid members that the FOG kernel reads or writes: its sizes, and its Packed int32 arrays
 ## (the visible counts, the version, the dirty lists and the masks).
@@ -169,6 +172,7 @@ const INTEGRATE_COLUMNS: Array[StringName] = [
 	&"intent_y",
 	&"push_x",
 	&"push_y",
+	&"exit_left",
 	&"type_speed",
 	&"type_spacing",
 	&"type_move_class"
@@ -296,6 +300,7 @@ func _write_flow(file: FileAccess, world: World) -> void:
 	_ints(file, "flow.key_goal", flow.key_goal)
 	_ints(file, "flow.key_class", flow.key_class)
 	_ints(file, "flow.requested", flow.requested)
+	_ints(file, "flow.again", flow.again)
 	_ints(file, "flow.ref_count", flow.ref_count)
 	_ints(file, "flow.status", flow.status)
 	for slot: int in flow.fields.size():

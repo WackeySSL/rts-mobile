@@ -17,17 +17,34 @@ name: CI
 # determinism suites on an arm64 Linux runner. "sanitizer-changes" and
 # "sanitizers" (P57) check the native code under UBSan and AddressSanitizer on pull requests that touch it.
 # "render-tests" (P644a) runs the scripts that need a real renderer, under xvfb-run; it is not a required check.
+#
+# CI1 (docs-only skips, nightly run):
+# * "changes" lists the files of a pull request and asks scripts/ci/docs-only.sh whether every one is documentation.
+#   Its output "heavy" gates "tests", "native-clang", "determinism-arm64", "render-tests" and, through the output that
+#   "verify" passes on, the Android jobs. A docs-only pull request therefore runs "changes", "checks" and "verify" and
+#   skips the rest. The gate is a job-level `if`, not a workflow-level `paths-ignore`: a workflow that GitHub does not
+#   start for a pull request leaves the required check "verify" pending for ever and blocks the merge, while a job that
+#   is skipped inside a run that did start is reported as skipped, and "verify" itself (never skipped, `!cancelled()`)
+#   reads the results and turns green. Every other event (a push to main, the nightly run, a manual run) has heavy=true.
+#   "checks" is never gated, and a diff that cannot be read counts as not docs-only.
+# * The nightly run (schedule, jittered minute) and a manual run use their own concurrency group, so a push to main
+#   never cancels them and they never replace a queued push run; they run the whole set with no filter.
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    # Once a night, off the hour; scheduled runs use the workflow of the default branch. GitHub disables schedules after
+    # 60 days without repository activity.
+    - cron: "37 2 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Pull requests and pushes share one group per ref; the nightly and manual runs get a group of their own.
+  group: ci-${{ github.ref }}${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '-full' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
@@ -47,6 +64,30 @@ env:
   SCONS_CACHE: /home/runner/.cache/rts-mobile-scons
 
 jobs:
+  # Decides whether the heavy jobs run (see the CI1 note at the top). A pull request is read as its merge commit
+  # against the first parent, like sanitizer-changes; any other event runs everything.
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      heavy: ${{ steps.docs.outputs.heavy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Is the pull request documentation only
+        id: docs
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          heavy=true
+          if [ "$EVENT" = pull_request ] && files="$(git diff --no-renames --name-only HEAD^1 HEAD)" && [ -n "$files" ]; then
+            if bash scripts/ci/docs-only.sh <<<"$files"; then heavy=false; fi
+          fi
+          echo "heavy=$heavy" >> "$GITHUB_OUTPUT"
+
   checks:
     runs-on: ubuntu-24.04
     # The suite is about 4400 cases and verify ran 29-30 min on push runs (main 1a6209c was
@@ -98,9 +139,36 @@ jobs:
       - name: Offline test of the AAB export and its checks
         run: bash scripts/ci/test-aab.sh
 
+      # The music release gate (ADR 0058 section 8 check 6, R1): its exits against fixture manifests. The gate itself
+      # runs in every release workflow (Phase 7), never here: CI builds stay with the team.
+      - name: Offline test of the music release gate
+        run: bash scripts/ci/test-check-music-licence.sh
+
       # The web load guard's own test (P451b): usage errors and verdicts against a stub playwright module.
       - name: Offline test of the web load guard
         run: bash scripts/ci/test-check-web-load.sh
+
+      # The preview's live wait (B12): the deadline moves while Pages builds keep starting, up to the cap;
+      # stubbed gh, curl, sleep and date on a fake clock.
+      - name: Offline test of the preview live wait
+        run: bash scripts/ci/test-pages-publish.sh
+
+      # CI1: the docs-only filter on fixture path lists (and a guard that no docs file a test opens counts as docs),
+      # and the gh-pages squash against a local bare repository (a lost lease, the other refs, the pruning).
+      - name: Offline test of the docs-only filter and the gh-pages squash
+        run: |
+          bash scripts/ci/test-docs-only.sh
+          bash scripts/ci/test-pages-squash.sh
+
+      # The render tests' runner (P769): every tests/render/render_*.gd, its case floor and its exits, against a
+      # stub Godot (the render job itself runs the real scripts under xvfb).
+      - name: Offline test of the render test runner
+        run: bash scripts/ci/test-run-render-tests.sh
+
+      # The ad release guard (ADS1): its exits against fixture sources and units. The guard itself runs in the Play
+      # release workflow (Phase 7) with --channel release, never here: CI and internal builds keep test units.
+      - name: Offline test of the ad release guard
+        run: bash scripts/ci/test-check-ad-release.sh
 
       # The test sharding (follow-up #87): the split rule, the union check and the usage errors, offline, on a
       # fixture tree; then the split of this tree for the 4 shards of the "tests" job (every suite file in
@@ -219,6 +287,8 @@ jobs:
   # Change the matrix and the "--check 4" of the checks job together.
   tests:
     name: tests (shard ${{ matrix.shard }} of 4)
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     strategy:
@@ -326,25 +396,35 @@ jobs:
   # turns it red, and the android jobs below, which need it, wait for all of them. A skipped or cancelled needed
   # job is not green either. The name stays "verify" for the branch protection rule.
   verify:
-    needs: [checks, tests]
+    needs: [changes, checks, tests]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    # The Android jobs need verify alone and read the filter's answer from here.
+    outputs:
+      heavy: ${{ needs.changes.outputs.heavy }}
     steps:
       - name: Every verify job must be green
         env:
+          CHANGES: ${{ needs.changes.result }}
+          HEAVY: ${{ needs.changes.outputs.heavy }}
           CHECKS: ${{ needs.checks.result }}
           TESTS: ${{ needs.tests.result }}
         run: |
+          echo "changes: $CHANGES (heavy=$HEAVY)"
           echo "checks: $CHECKS"
           echo "tests (4 shards): $TESTS"
-          [ "$CHECKS" = "success" ] && [ "$TESTS" = "success" ] || { echo "::error::checks or a tests shard is not green"; exit 1; }
+          [ "$CHANGES" = "success" ] && [ "$CHECKS" = "success" ] || { echo "::error::changes or checks is not green"; exit 1; }
+          # Skipped is accepted only for a documentation-only pull request; anywhere else it is a failure.
+          [ "$TESTS" = "success" ] || { [ "$TESTS" = "skipped" ] && [ "$HEAVY" = "false" ]; } || { echo "::error::a tests shard is not green"; exit 1; }
 
   # ADR 0013 section 10: a clang -O3 library (the shipped build is NDK clang -O3, the other runs g++ -O2)
   # running the tests/sim/native suites. Not required. gdUnit4 runs only when a suite exists
   # (run-tests.sh exits 1 when no test ran): before P54 only the check runs. The golden hashes (P51) run in the
   # same call, and the check requires them.
   native-clang:
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -406,6 +486,8 @@ jobs:
   # four suites that live outside tests/sim/native. Not required. Whether the repository may use the
   # ubuntu-24.04-arm runner is shown by the run of this job.
   determinism-arm64:
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     steps:
@@ -501,9 +583,11 @@ jobs:
   # Loading an ASan library into Godot (LD_PRELOAD) is not taken (P57). Blind spots: bind/ is instrumented for UBSan
   # only; ArrayView clamps an index outside its window, so a lone index bug in core/ is a wrong answer that only the
   # lockstep suites see; and nothing here sees a read of memory that was never written (no MemorySanitizer with g++).
+  # CI1: the nightly run has no diff to read and always runs the sanitizers; sanitizer-changes is skipped then, so the
+  # condition needs !cancelled() to be evaluated at all.
   sanitizers:
     needs: sanitizer-changes
-    if: needs.sanitizer-changes.outputs.relevant == 'true'
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || needs.sanitizer-changes.outputs.relevant == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -567,6 +651,8 @@ jobs:
   # server), so this job is the only place the team recolour's shader is compared with its GDScript twin.
   # Not a required check. A missing xvfb-run or Mesa is a missing tool and fails the job (exit 3), never a skip.
   render-tests:
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -590,12 +676,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libglx-mesa0
 
-      - name: Run the render tests (shader against twin, xvfb-run, Compatibility)
+      - name: Run the render tests (every tests/render/render_*.gd, xvfb-run, Compatibility)
         run: bash scripts/ci/run-render-tests.sh
 
   # ADR 0005: a debug APK for real-device testing. Not a required check; `verify` stays the only one.
   android-debug-apk:
     needs: verify
+    if: needs.verify.outputs.heavy == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -789,7 +876,7 @@ jobs:
   # rate limit (HTTP 429) failed the check.
   android-aab:
     needs: verify
-    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if: needs.verify.outputs.heavy == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -950,7 +1037,7 @@ jobs:
   # dev_menu feature in the pack and the engine library of the release template. Not a required check.
   android-perf-apk:
     needs: verify
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: needs.verify.outputs.heavy == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:

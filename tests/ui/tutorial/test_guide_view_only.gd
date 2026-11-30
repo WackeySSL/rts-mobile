@@ -38,11 +38,29 @@ const LESSON: String = "res://data/tutorial/basics.tres"
 ## The golden of Basics at the landscape phone: ticks the bot played and the World's state hash.
 ## Re-pinned for P681 (named exception 27: STATE_FORMAT 8, ADR 0055 section 15): only the hash moved
 ## (the header and the map digest), the ticks and the command words did not. Before:
-## -8777520963123993103 landscape and 6731924923334771205 portrait.
+## -8777520963123993103 landscape and 6731924923334771205 portrait. Re-pinned for P791 (plan
+## exceptions 10 and 32: STATE_FORMAT 9, ADR 0060 section 2): only the hash moved (two zero row
+## columns joined the layout), the ticks and the command words did not. Before:
+## -4052599906176438997 landscape and -7317308030217314540 portrait. Re-pinned for P701 (plan
+## exceptions 10 and 29: STATE_FORMAT 10, the section `mission`, ADR 0056 section 9): only the hash
+## moved. Before: -832006166046830157 landscape and -2671086398058696811 portrait. Re-pinned for
+## P852 (plan exceptions 10 and 34: STATE_FORMAT 11, ADR 0063 section 12): only the hash moved (the
+## row column `deploy_cell` and the deploy type tables joined the layout). Before:
+## 5144847473567052914 landscape and 4436394419696598424 portrait.
+## P843 (plan 2026-11-30-radar-and-satellite, exception 33 (a)): player 1's Signal Mast joined the
+## rows, so only the hash moved; the ticks and the command words did not (the lesson plays the
+## same). Before: 5144847473567052914 landscape and 4436394419696598424 portrait. P852 merged with
+## P843 (the mast and `deploy_cell` together): re-taken on the merged tree; P843 alone gave
+## 2301189521563481380 and -2136697735387866362, P852 alone 8718749139251339971 and
+## -6412195466125411922. Ticks and command words unchanged.
 const GOLDEN_TICKS: int = 1193
-const GOLDEN_HASH: int = -4052599906176438997
-const GOLDEN_TICKS_PORTRAIT: int = 1220
-const GOLDEN_HASH_PORTRAIT: int = -7317308030217314540
+const GOLDEN_HASH: int = 5528922457717748032
+## Re-pinned for TUT1 on the merged tree: the guide eases the camera to an off-screen subject at a
+## beat's start, and upright a Basics beat starts with its subject off the screen, so the portrait
+## ticks and hash moved; the command words and the landscape run did not. Before: 1220 ticks and
+## -3292726739676181576 portrait.
+const GOLDEN_TICKS_PORTRAIT: int = 1195
+const GOLDEN_HASH_PORTRAIT: int = -2294002721948605386
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

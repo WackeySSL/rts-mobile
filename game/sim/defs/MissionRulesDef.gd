@@ -1,0 +1,26 @@
+class_name MissionRulesDef
+extends Resource
+## The sim part of a mission (ADR 0056 section 1), `ScenarioDef.mission`. WorldLoad copies it into
+## the World's int tables at load (MissionLoad) when MissionRules.problems finds nothing; the sim
+## never keeps the Resource. The captive sites, items and routes join it with P720, P722 and P725.
+
+## Structural bounds of ADR 0056 sections 3, 5 and 10 (MissionRules checks them), not balance.
+const AREAS_MAX: int = 12
+const GROUPS_MAX: int = 16
+const MEMBERS_MAX: int = 64
+const FLAGS_MAX: int = 16
+const VISIT_AREAS_MAX: int = 8
+const MESSAGE_RING: int = 4
+const CHECK_PERIOD_MAX: int = 15
+
+## Conditions are checked every this many ticks, 1..15.
+@export var check_period_ticks: int = 5
+@export var areas: Array[MissionAreaDef] = []
+@export var groups: Array[MissionGroupDef] = []
+@export var objectives: Array[MissionObjectiveDef] = []
+@export var triggers: Array[MissionTriggerDef] = []
+## Text keys; a MESSAGE action names one by index. The view reads them, the sim only the index.
+@export var messages: Array[StringName] = []
+## Entry `i` forbids type `forbidden_types[i]` to player `forbidden_players[i]` at the start.
+@export var forbidden_players: PackedInt32Array = PackedInt32Array()
+@export var forbidden_types: Array[StringName] = []

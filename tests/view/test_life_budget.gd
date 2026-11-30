@@ -41,7 +41,7 @@ const AVERAGE_WRITES: int = 60
 const WORST_WRITES: int = 150
 const BUILDING_STAGE_WRITES: int = 20
 const VEHICLE_STAGE_WRITES: int = 40
-const PAGE_BUDGET_PX: int = 3584
+const PAGE_BUDGET_PX: int = PageBudget.ROWS
 ## The AirFx quads of a frame (its ambient quads and the four rings'), ADR 0029 section 13: the
 ## quotas 80 + 80 + 16 + 40 + 24 (P149's puff ring).
 const AIR_ITEMS: int = 240
@@ -979,9 +979,10 @@ func test_the_sorted_world_draws_from_one_texture_and_the_page_fits() -> void:
 	assert_int(_page_px.y).is_less_equal(PAGE_BUDGET_PX)
 
 
-func test_life_fx_has_the_same_three_canvas_items_after_the_damage_passes() -> void:
-	assert_int(_fx_items).is_equal(3)  # GroundFx, StrikeFx and AirFx: the rings add none.
-	assert_int(_fx_items_end).is_equal(3)
+func test_life_fx_has_the_same_four_canvas_items_after_the_damage_passes() -> void:
+	# GroundFx, StrikeFx and AirFx, and AirFx's FxUber item (ADR 0059, P770); the rings add none.
+	assert_int(_fx_items).is_equal(4)
+	assert_int(_fx_items_end).is_equal(4)
 	for run: Pass in _damage_passes():
 		assert_int(run.items_max).is_greater(0)
 

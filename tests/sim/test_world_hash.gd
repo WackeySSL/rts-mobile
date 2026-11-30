@@ -45,7 +45,18 @@ const ARENA_PATH: String = "res://data/scenarios/perf_arena.tres"
 ## `height` (all LOW on controls_test) and the standard set's `terrain_cost` and `terrain_buildable`
 ## grew by `bridge` and `house`, so the header and the "map" section changed and every other section
 ## is as it was; the digest changed from 4dfd1c3d7396f979 (no row, rule or run moved).
-const TICK_0_SEED_1: String = "bb34ee5dc25e6048"
+## P791 (ADR 0060 section 2, exceptions 10 and 32): STATE_FORMAT became 9; the row columns
+## "exit_left" and "exit_dir" joined the hash after "stance", so the header and two new row sections
+## changed; the digest changed from bb34ee5dc25e6048 (no row, rule or run moved: both are all 0).
+## P701 (ADR 0056 section 9, exceptions 10 and 29): STATE_FORMAT became 10 and the section
+## "mission" joined the hash (empty arrays and `mission_allowed`, all 1, without a mission), so the
+## header and the new section changed and every other section is as it was; the digest changed
+## from 7ba34a58b81dc8d6 (no row, rule or run moved).
+## P852 (ADR 0063 section 12, exceptions 10 and 34): STATE_FORMAT became 11 and the row column
+## "deploy_cell" joined the hash after "exit_dir" (all 0), and the three deploy type tables joined
+## the definitions digest, so the header and one new row section changed; the digest changed from
+## 3277dc57d63c79af (no row, rule or run moved).
+const TICK_0_SEED_1: String = "dc023710671ba128"
 
 
 ## Every int, bool and Packed array member of a helper, private ones too, is in HASHED or UNHASHED
@@ -83,7 +94,7 @@ func test_the_rule_scalars_are_the_rules_def_ints() -> void:
 		if (int(info.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 and info.type == TYPE_INT:
 			rule_ints.append(StringName(info.name))
 	assert_array(World.RULE_SCALARS).contains_exactly_in_any_order(rule_ints)
-	assert_int(rule_ints.size()).is_equal(55)
+	assert_int(rule_ints.size()).is_equal(59)  # P792, P811, ECO1s2: splash_percent
 
 
 ## A `+` on typed constants gives an untyped Array (Godot 4.7.2), which a typed local or parameter
@@ -101,7 +112,7 @@ func test_every_shape_scalar_and_hashed_list_is_a_typed_string_name_array() -> v
 				var typed: bool = list.is_typed() and list.get_typed_builtin() == TYPE_STRING_NAME
 				assert_bool(typed).override_failure_message(label).is_true()
 				checked += 1
-	assert_int(checked).is_equal(30)  # PAD_, UPGRADE_ (P232), PASSENGER_ (P262), MINE_ and MINE_SEEN_.
+	assert_int(checked).is_equal(33)  # PAD_, UPGRADE_, PASSENGER_, MINE_, MINE_SEEN_; P701's three.
 
 
 ## The literal UNHASHED lists repeat the names of STATE_ARRAYS and RULE_SCALARS; this keeps the
@@ -111,6 +122,7 @@ func test_the_unhashed_lists_repeat_the_state_arrays_and_the_rule_scalars() -> v
 		[FlowCache.STATE_ARRAYS, FlowCache.UNHASHED],
 		[FlowField.STATE_ARRAYS, FlowField.UNHASHED],
 		[World.RULE_SCALARS, World.UNHASHED_SCALARS],
+		[World.MISSION_DEF_SCALARS, World.UNHASHED_SCALARS],
 	]:
 		for member: StringName in pair[0]:
 			assert_array(pair[1]).contains([member])
@@ -192,7 +204,7 @@ func test_changing_an_unhashed_member_leaves_the_hash_unchanged() -> void:
 	var unhashed: Array = World.UNHASHED_SCALARS + World.TYPE_ARRAYS + World.WEAPON_ARRAYS
 	unhashed.append_array(World.PAD_ARRAYS + World.UPGRADE_ARRAYS)
 	unhashed.append_array(World.SCRATCH_ARRAYS + World.RUNTIME_ARRAYS + World.DERIVED_ARRAYS)
-	unhashed.append_array(World.SETUP_ARRAYS)
+	unhashed.append_array(World.SETUP_ARRAYS + World.MISSION_DEF_ARRAYS)
 	var targets: Array[Array] = _helpers(world)
 	targets.append([world, "world", [], unhashed])
 	for target: Array in targets:
@@ -259,10 +271,11 @@ func test_the_sections_are_named_in_hash_order() -> void:
 	var names: PackedStringArray = World.hash_section_names()
 	assert_array(names.slice(0, 4)).is_equal(["header", "map", "unit_id", "owner"])
 	var tail: Array[String] = ["home", "ready_tick", "offline_until", "build_left", "ammo"]
-	tail.append_array(["carry_mode", "stance", "projectiles", "fog", "players", "ore", "ghosts"])
-	tail.append_array(["passengers", "mines"])
+	tail.append_array(["carry_mode", "stance", "exit_left", "exit_dir", "deploy_cell"])
+	tail.append_array(["projectiles", "fog", "players", "ore", "ghosts"])
+	tail.append_array(["passengers", "mines", "mission"])
 	assert_array(names.slice(25)).is_equal(tail)
-	assert_array(names.slice(2, 32)).is_equal(World.ROW_ARRAYS)
+	assert_array(names.slice(2, 35)).is_equal(World.ROW_ARRAYS)
 	assert_int(_world().hash_parts().size()).is_equal(names.size())
 
 

@@ -28,6 +28,7 @@ const ROSTER: Dictionary[String, PackedStringArray] = {
 		"rifle_squad inf 0 hull",
 		"rocket_squad inf 0 hull",
 		"fossil_patchers inf 0 hull",
+		"ironward_crew inf 0 hull",
 		"light_tank veh 0 hull,turret",
 		"heavy_tank veh 0 hull,turret",
 		"artillery veh 0 hull,turret",
@@ -55,6 +56,7 @@ const ROSTER: Dictionary[String, PackedStringArray] = {
 		"renew_rifle inf 0 hull",
 		"renew_rocket inf 0 hull",
 		"renew_menders inf 0 hull",
+		"facet_engineers inf 0 hull",
 		"renew_scout veh 0 hull,turret",
 		"renew_tank veh 0 hull,turret",
 		"renew_artillery veh 0 hull,turret",
@@ -63,11 +65,17 @@ const ROSTER: Dictionary[String, PackedStringArray] = {
 		"renew_bomber veh 0 hull",
 		"renew_linecar veh 0 hull",
 		"renew_seeder veh 0 hull",
+		"renew_hq_vehicle veh 0 hull",  # P858, the Hubcar (ADR 0063); rostered by P859.
 	],
 }
-## The item cards of the four upgrades, drawn by hand beside the generated ones (P249).
+## The item cards of the six upgrades, drawn by hand beside the generated ones (P249).
 const HAND_CARDS: Array[String] = [
-	"item_heavy_bombs", "item_plated_hull", "item_focus_bombs", "item_glaze_hull"
+	"item_heavy_bombs",
+	"item_plated_hull",
+	"item_focus_bombs",
+	"item_glaze_hull",
+	"item_survey_eye",
+	"item_sunward",
 ]
 const MAX_FILE_BYTES: int = 28 * 1024  ## STYLE.md "Technical rules".
 ## A generated frame of a model at detail 2 or more: up to 64 KB, and `linearGradient` in `defs` for
@@ -145,17 +153,20 @@ func test_vehicles_have_16_directions_squads_8_and_a_turret_or_head_16() -> void
 		var model: ArtModel = load(path) as ArtModel
 		var expected: Dictionary[StringName, int] = {&"veh": 16, &"inf": 8, &"bld": 1}
 		var frames: int = 0
+		# An id the pre-render owns has PNG frames and no generated SVG (ADR 0053 section 5).
+		var svg: bool = not ArtGen.owned(model.art_id)
 		for dir: int in model.directions(&"hull"):
-			(
-				assert_bool(_fresh.has(ArtGen.frame_path(model, &"hull", dir)))
-				. override_failure_message(path)
-				. is_true()
-			)
-			(
-				assert_bool(_fresh.has(ArtGen.frame_path(model, ArtModel.SHADOW, dir)))
-				. override_failure_message(path + " shadow")
-				. is_true()
-			)
+			if svg:
+				(
+					assert_bool(_fresh.has(ArtGen.frame_path(model, &"hull", dir)))
+					. override_failure_message(path)
+					. is_true()
+				)
+				(
+					assert_bool(_fresh.has(ArtGen.frame_path(model, ArtModel.SHADOW, dir)))
+					. override_failure_message(path + " shadow")
+					. is_true()
+				)
 			frames += 1
 		assert_int(frames).override_failure_message(path).is_equal(expected[model.category])
 		if model.category == &"inf":
@@ -268,6 +279,8 @@ func test_a_part_has_one_canvas_in_every_direction_and_a_building_is_anchored_at
 					var file: String = ArtGen.frame_path(
 						model, part, dir, frame if model.frames(part) > 1 else -1
 					)
+					if ArtGen.owned(model.art_id):
+						continue  # PNG frames, no generated SVG (ADR 0053 section 5)
 					assert_bool(_fresh.has(file)).override_failure_message(file).is_true()
 					var root: String = _fresh[file].split("\n")[1]
 					assert_int(_attribute(root, "width")).override_failure_message(file).is_equal(
@@ -276,9 +289,11 @@ func test_a_part_has_one_canvas_in_every_direction_and_a_building_is_anchored_at
 					assert_int(_attribute(root, "height")).override_failure_message(file).is_equal(
 						layout.size.y
 					)
-			# The origin is in the canvas; a building's `anim` part is cropped to its element and the
-			# origin, which then lies on the bottom edge (the footprint's centre is the anchor).
-			var slack: Vector2i = Vector2i.ONE if part == ArtPrim.ANIM else Vector2i.ZERO
+			# The origin is in the canvas; a building's `anim` part and its doors (P799a) are cropped to
+			# their element and the origin, which then lies on an edge (the footprint's centre is the
+			# anchor).
+			var cropped: bool = part == ArtPrim.ANIM or part in ArtPrim.DOORS
+			var slack: Vector2i = Vector2i.ONE if cropped else Vector2i.ZERO
 			var canvas: Rect2i = Rect2i(Vector2i.ZERO, layout.size + slack)
 			# A damage patch (ADR 0028 section 3) ends above the ground point, which lies below it.
 			if part not in ArtModel.DAMAGE_PARTS:
@@ -367,14 +382,18 @@ func test_no_colour_but_the_sentinel_triad_is_in_the_key_band() -> void:
 					. override_failure_message(path + " " + hex)
 					. is_false()
 				)
-	# Every type has a team zone somewhere in its frames.
+	# Every type has a team zone somewhere in its frames, but the mission captives (P728), who never
+	# carry a team colour (Michael, 2026-11-29).
 	for path: String in ArtGen.model_paths():
 		var model: ArtModel = load(path) as ArtModel
+		if ArtGen.owned(model.art_id):
+			continue  # Its key is in the PNG frames (ADR 0053 section 5; test_bake_card, the twin).
 		var zone: bool = false
 		for part: StringName in model.parts():
 			for dir: int in model.directions(part):
 				zone = zone or key_count.has(ArtGen.frame_path(model, part, dir))
-		assert_bool(zone).override_failure_message(path + " has no team zone").is_true()
+		var captive: bool = model.art_id in [&"ironward_crew", &"facet_engineers"]
+		assert_bool(zone).override_failure_message(path + " team zone").is_equal(not captive)
 
 
 ## The faction of a generated file: the folder of a frame, the model of a card.

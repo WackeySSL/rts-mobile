@@ -36,6 +36,7 @@ extends Node
 ## The seams of other rows, which never edit this file: `current_runner()`, `current_setup()`,
 ## `match_loading`, `mark_surrendered()`, `last_award()`, `take_pending_screen()`,
 ## `take_pending_notice()`, `cancel_restore()`, `next_mission()`; `continue_match()` is P515's.
+## It also sets the frame cap on every scene change (`FrameCap`: 60 in a match, 30 on the menu).
 ## No game rule and no number lives here, and no Command is sent.
 
 ## Emitted after the bonus and the seed are written and before the main scene is built; two frames
@@ -103,10 +104,19 @@ func _ready() -> void:
 	# autoload's _ready, so node_added has missed it; LifeSettings is written at a match start only.
 	apply_reduced_to(get_tree().current_scene)
 	get_tree().node_added.connect(apply_reduced_to)
+	# The frame cap follows the scene: 60 in a match, 30 on the menu (FrameCap, PERF1a).
+	FrameCap.apply(get_tree().current_scene)
+	get_tree().scene_changed.connect(_on_scene_changed)
 
 
 func _exit_tree() -> void:
 	MenuRoutes.shared.clear()  # The static table must not outlive the screens' scripts at exit.
+
+
+## Every scene change, the menu's and a match's alike (the intro's too): the frame cap of the scene
+## that is current now.
+func _on_scene_changed() -> void:
+	FrameCap.apply(get_tree().current_scene)
 
 
 ## Puts the saved Reduced effects switch on the shared `LifeSettings` the match views read (they

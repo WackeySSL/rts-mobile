@@ -71,6 +71,8 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"crater_smoke_ms": 8000,
 	&"crater_ember_ms": 15000,
 	&"crater_sources": 16,
+	&"dock_view_milli": 600,
+	&"dock_settle_ms": 200,
 }
 const RECOIL: Dictionary[StringName, float] = {
 	&"tank_cannon": 3.0,
@@ -207,6 +209,14 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"spark_rise_px",
 		"spark_grow",
 		"spark_alpha",
+		# P752: the combat effects' lifetimes (pinned in test_effects_match_time.gd).
+		"impact_life_ms",
+		"blast_life_ms",
+		# P797: the doors (pinned in test_building_doors.gd).
+		"door_close_ms",
+		"door_hold_max_ms",
+		# P830: the oil field's pumpjack (pinned in test_pumpjack.gd).
+		"pumpjack_frame_ms",
 	]
 	for field: StringName in SCALARS:
 		expected.append(String(field))

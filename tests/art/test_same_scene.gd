@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 
 const SCOUT: StringName = &"renew_scout"
 const HQ: StringName = &"renew_hq"
-const TANKER: StringName = &"renew_tanker"
+const ARTILLERY: StringName = &"renew_artillery"
 
 var _bands: SameSceneBands = SameScene.load_bands()
 
@@ -77,12 +77,13 @@ func test_todays_art_holds_every_band() -> void:
 
 
 func test_a_sprite_lit_from_the_south_east_fails_the_light_bands() -> void:
-	for id: StringName in [SCOUT, HQ, TANKER]:
+	for id: StringName in [SCOUT, HQ, ARTILLERY]:
 		assert_array(_problems(id)).is_empty()
 	# The Swift's own light is a thin 0.042 left over right since its body went gunmetal (P658): its
 	# flip reads -0.036, above the band's floor, so a unit and a building with a clear lead are
-	# flipped: the Facet tanker (0.090, flipped -0.091) and the Facet HQ (0.099).
-	for id: StringName in [TANKER, HQ]:
+	# flipped: the Facet artillery (0.064, flipped -0.065) and the Facet HQ (0.099). The tanker's
+	# lead fell to 0.027 when its tank took the dark sight bands (P819).
+	for id: StringName in [ARTILLERY, HQ]:
 		var mirrored: SameScene.Sprite = SameScene.sprite(id, _bands, 1.0)
 		mirrored.body.flip_x()
 		assert_str("\n".join(_problems_of(mirrored))).override_failure_message(id).contains(

@@ -6,20 +6,49 @@ extends GdUnitTestSuite
 ## that the base commit (before `height`, the two terrains and STATE_FORMAT 8) gave. So no row, rule
 ## or run moved: the re-pin of every golden is the header (the format number) and the map digest
 ## (the `height` array and the two longer terrain tables) and nothing else. `REST` was taken on
-## `origin/main` at 7c33895d and the same run on this tree gives the same digests.
+## `origin/main` at 7c33895d and the same run on this tree gives the same digests. Re-taken for
+## P791 (ADR 0060 section 2, exceptions 10 and 32): the two drive-out row sections joined, and every
+## section after the rows is fed under an index two higher, so `REST` moved; it was taken on this
+## tree. That P791 moved no run is `ROWS`: the parts of the 30 row sections before it (indexes 2 to
+## 31, which kept their index) are equal on `origin/main` at c0cb64e8 and on this tree, and the two
+## new columns are all zeros. Re-taken for P852 (ADR 0063 section 12, exceptions 10 and 34): the
+## row section `deploy_cell` joined after the exit pair and every later section moved up by one,
+## so `REST` moved again; `ROWS` now spans the 32 row sections before it (indexes 2 to 33), taken
+## on `origin/main` at 018eae4e and equal on this tree after 600 ticks of all seven scenarios.
+## new columns are all zeros. P843 (exception 33 (a)) gave Basics player 1 a Signal Mast, a new
+## row, so the Basics entries of `REST` and `ROWS` were re-taken on P843's tree (parent 018eae4e
+## plus the mast; before: a0ab4069b9a5dead and ac841b6063e3f5e6); every other entry is unchanged.
+## P852 merged with P843: the Basics entries re-taken on the merged tree (REST f644876f978ff43a,
+## ROWS 2420eec6cb5725e7, equal on `origin/main` at a2443c9d with the mast).
 
 const SEED: int = 42
+## The row sections P791 added: all zeros on these maps.
+const EXIT_COLUMNS: Array[StringName] = [&"exit_left", &"exit_dir"]
+## The row section P852 added: all zeros on these maps (with the exit pair, it must stay so).
+const DEPLOY_COLUMNS: Array[StringName] = [&"exit_left", &"exit_dir", &"deploy_cell"]
 const TICKS: int = 600
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 2 to the last (every
 ## section after the header and the map), as 16 hex digits, on the base commit.
 const REST: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "34634c45655357f0",
-	"res://data/scenarios/perf_bases.tres": "09ed90b88450de94",
-	"res://data/scenarios/perf_air.tres": "d83eb8e3ed515133",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "c1d47149a0e8545d",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "046da23a25af4977",
-	"res://data/scenarios/skirmish_heron_fords.tres": "97f1e441d8d84cb5",
-	"res://data/scenarios/tutorial_basics.tres": "4a910ca68d475133",
+	"res://data/scenarios/perf_arena.tres": "4f7769e243c7d81a",
+	"res://data/scenarios/perf_bases.tres": "24d59a00994f3ca9",
+	"res://data/scenarios/perf_air.tres": "3f5a869996bf6e49",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "4ad5d8bc5c4bd446",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "4e8b3affdafdb0d2",
+	"res://data/scenarios/skirmish_heron_fords.tres": "8f4037f825c7a4ce",
+	"res://data/scenarios/tutorial_basics.tres": "f644876f978ff43a",
+}
+## path -> the same digest of the parts of sections 2 to 33 only (the 32 row columns before P852,
+## the exit pair included), equal on `origin/main` at 018eae4e and on P852's tree: the proof that
+## no run moved.
+const ROWS: Dictionary[String, String] = {
+	"res://data/scenarios/perf_arena.tres": "aabfeb36b4f8b834",
+	"res://data/scenarios/perf_bases.tres": "3f85d5d0c0e3ad6b",
+	"res://data/scenarios/perf_air.tres": "14b8f2cca9de0d62",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "b1a6ff7964b02139",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "46227d7921778b12",
+	"res://data/scenarios/skirmish_heron_fords.tres": "e2ec44c7f28d3626",
+	"res://data/scenarios/tutorial_basics.tres": "2420eec6cb5725e7",
 }
 
 
@@ -28,13 +57,17 @@ func test_every_section_but_the_header_and_the_map_is_what_the_base_commit_gave(
 		var world: World = _play(path)
 		assert_int(world.tick).override_failure_message(path).is_equal(TICKS)
 		assert_str(_rest(world)).override_failure_message(path).is_equal(REST[path])
+		assert_str(_digest(world, 2, 34)).override_failure_message(path).is_equal(ROWS[path])
+		for column: StringName in DEPLOY_COLUMNS:
+			var values: PackedInt32Array = world.get(column)
+			assert_int(values.count(0)).override_failure_message(path).is_equal(values.size())
 
 
 func test_the_header_and_the_map_part_moved_with_the_format_and_the_height_array() -> void:
 	# What the re-pin changes: STATE_FORMAT is in the header, `height` and the terrain tables are
 	# in the map digest. A flat map's height is all zeros, but the array is hashed all the same.
 	var world: World = _play("res://data/scenarios/perf_arena.tres")
-	assert_int(World.STATE_FORMAT).is_equal(8)
+	assert_int(World.STATE_FORMAT).is_equal(11)  # 8 at P681, 9 at P791, 10 at P701; 11 since P852.
 	assert_array(World.MAP_ARRAYS.slice(-1)).is_equal([&"height"])
 	assert_int(world.height.size()).is_equal(world.map_cols * world.map_rows)
 	for level: int in world.height:
@@ -42,11 +75,17 @@ func test_the_header_and_the_map_part_moved_with_the_format_and_the_height_array
 	assert_int(world.terrain_ids.size()).is_equal(8)
 
 
-## The sha-256 digest of the parts of sections 2 on, first 16 hex digits.
+## The sha-256 digest of the parts of sections 2 to the one before "mission" (P701 appended it;
+## test_mission_no_drift pins it), first 16 hex digits.
 func _rest(world: World) -> String:
+	return _digest(world, 2, World.hash_section_names().size() - 1)
+
+
+## The sha-256 digest of the parts of sections `from` to `to` - 1, first 16 hex digits.
+func _digest(world: World, from: int, to: int) -> String:
 	var ctx: HashingContext = HashingContext.new()
 	ctx.start(HashingContext.HASH_SHA256)
-	ctx.update(world.hash_parts().slice(2).to_byte_array())
+	ctx.update(world.hash_parts().slice(from, to).to_byte_array())
 	return ctx.finish().hex_encode().left(16)
 
 

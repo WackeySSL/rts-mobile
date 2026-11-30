@@ -1,0 +1,160 @@
+extends GdUnitTestSuite
+## Mission-only sheets (P728's captives, ADR 0056 section 18): `IsoAtlas` leaves them off every
+## page unless the build's `include` names them, so a skirmish's sorted page is main's; an included
+## captive packs like any squad (every direction, its walk and idle frames, one slot for every
+## player because it carries no team colour); a mission page with the captives and main's relief
+## band (368 rows lit only, P742 on B9) fits the budget; and since P742 (the lit-only band, cap
+## 640) a band at the cap fits it too, the build keeping its scale and every frame.
+
+const CAPTIVES: Array[StringName] = [&"ironward_crew", &"facet_engineers"]
+## The cross page of the index and the neutral sheet, no captive and no select sheet (the whole
+## match class, select sheet included, is `test_page_classes.gd`'s FLAT_CROSS): main's 2756 and
+## P858's Hubcar (+35).
+const CROSS_FRAMES: int = 2791
+const FLARE_GREEN: String = "#39BF5D"
+const BAND_ROWS: int = 640  ## `IsoAtlas.WALL_BAND_ROWS_MAX` (lit only, P742).
+const MAIN_BAND_ROWS: int = 402  ## The lit-only band with the P688c corners (main: 368).
+## The cross-faction sorted page with the captives and main's band: 2910 frames + 402, measured
+## (2847 + 402 = 3249 before P858's Hubcar).
+const MISSION_PAGE_ROWS: int = 3312
+
+
+func test_only_the_captive_sheets_are_mission_only() -> void:
+	for sheet: IsoSheetDef in IsoAtlas.load_sheets():
+		assert_bool(sheet.mission_only).is_equal(sheet.art_id in CAPTIVES)
+
+
+func test_a_default_build_carries_no_captive_frame() -> void:
+	var crew: IsoSheetDef = _sheet(&"ironward_crew")
+	var other: IsoSheetDef = _first_other(&"fossil")
+	var atlas: IsoAtlas = IsoAtlas.build([crew, other], [_player(&"fossil", 0)], 1.0)
+	assert_int(atlas.base(other.art_id, &"hull", 0)).is_not_equal(-1)
+	for dir: int in crew.directions(&"hull"):
+		assert_int(atlas.base(&"ironward_crew", &"hull", dir)).is_equal(-1)
+	assert_bool(atlas.over_budget()).is_false()
+
+
+func test_the_default_cross_page_is_mains() -> void:
+	var sheets: Array[IsoSheetDef] = _cross_sheets()
+	assert_int(IsoAtlas.planned_page(sheets, _cross_players(), 1.0).y).is_equal(CROSS_FRAMES)
+
+
+func test_an_included_captive_packs_every_direction_and_frame_in_one_slot_for_all() -> void:
+	for id: StringName in CAPTIVES:
+		var sheet: IsoSheetDef = _sheet(id)
+		var players: Array[IsoPlayerArt] = [_player(sheet.faction, 0), _player(sheet.faction, 5)]
+		var atlas: IsoAtlas = IsoAtlas.build(
+			[sheet], players, 1.0, false, Callable(), {}, 0, Callable(), [id] as Array[StringName]
+		)
+		assert_bool(atlas.is_empty()).is_false()
+		for part_name: String in sheet.parts:
+			var part: StringName = StringName(part_name)
+			var dirs: PackedInt32Array = sheet.directions(part)
+			assert_int(dirs.size()).is_equal(8)
+			for dir: int in dirs:
+				var base: int = atlas.base(id, part, dir)
+				assert_int(atlas.frame_count_at(base)).is_equal(maxi(sheet.frame_count(part), 1))
+				for frame: int in atlas.frame_count_at(base):
+					var region: Rect2i = atlas.frame_region(base, frame)
+					assert_bool(region.has_area()).is_true()
+					# No key colour: both players share the slot.
+					assert_object(atlas.frame_region(atlas.base(id, part, dir, 1), frame)).is_equal(
+						region
+					)
+		assert_int(sheet.frame_count(&"walk")).is_equal(4)
+		assert_int(sheet.frame_count(&"idle")).is_equal(2)
+
+
+func test_every_captive_frame_is_flare_green_and_no_triad_recolours_it() -> void:
+	for id: StringName in CAPTIVES:
+		var sheet: IsoSheetDef = _sheet(id)
+		for part_name: String in sheet.parts:
+			var part: StringName = StringName(part_name)
+			if part == &"shadow":
+				continue
+			for dir: int in sheet.directions(part):
+				for frame: int in maxi(sheet.frame_count(part), 1):
+					var text: String = IsoAtlas.read_text(sheet.path(part, dir, frame))
+					assert_str(text).contains(FLARE_GREEN)
+					for triad: int in WorldSort.TRIADS.size():
+						assert_str(_player(sheet.faction, triad).recolour(text)).is_equal(text)
+
+
+func test_a_mission_page_with_the_captives_and_a_band_at_the_cap_fits_the_budget() -> void:
+	var sheets: Array[IsoSheetDef] = _cross_sheets()
+	var players: Array[IsoPlayerArt] = _cross_players()
+	var frames: int = IsoAtlas.planned_page(sheets, players, 1.0, Callable(), 0, CAPTIVES).y
+	assert_int(frames).is_greater(CROSS_FRAMES)
+	# P742's lit-only cap clears the mission budget that #818 found over it at 768.
+	assert_int(frames + BAND_ROWS).is_less_equal(IsoAtlas.PAGE_BUDGET_PX)
+	var walls: Dictionary[StringName, Image] = {
+		&"band":
+		Image.create(1000, BAND_ROWS - 2 * RuntimeAtlas.GUTTER_PX, false, Image.FORMAT_RGBA8)
+	}
+	assert_int(IsoAtlas.band_rows(IsoAtlas.wall_band(walls))).is_equal(BAND_ROWS)
+	var atlas: IsoAtlas = IsoAtlas.build(
+		sheets, players, 1.0, false, Callable(), walls, 0, Callable(), CAPTIVES
+	)
+	assert_bool(atlas.over_budget()).is_false()
+	# The bake keeps its scale and the band, and every captive frame is on the page.
+	assert_float(atlas.bake_scale()).is_equal(1.0)
+	assert_int(atlas.wall_band_rows()).is_equal(BAND_ROWS)
+	var page: Rect2i = Rect2i(Vector2i.ZERO, atlas.page_px())
+	for id: StringName in CAPTIVES:
+		var player: int = 0 if _sheet(id).faction == &"fossil" else 1
+		for dir: int in _sheet(id).directions(&"walk"):
+			var base: int = atlas.base(id, &"walk", dir, player)
+			for frame: int in atlas.frame_count_at(base):
+				assert_bool(page.encloses(atlas.frame_region(base, frame))).is_true()
+
+
+func _sheet(id: StringName) -> IsoSheetDef:
+	for sheet: IsoSheetDef in IsoAtlas.load_sheets():
+		if sheet.art_id == id:
+			return sheet
+	return null
+
+
+func _first_other(faction: StringName) -> IsoSheetDef:
+	for sheet: IsoSheetDef in IsoAtlas.load_sheets():
+		if sheet.faction == faction and sheet.category == &"inf" and not sheet.mission_only:
+			return sheet
+	return null
+
+
+func _cross_sheets() -> Array[IsoSheetDef]:
+	var sheets: Array[IsoSheetDef] = IsoAtlas.load_sheets()
+	sheets.append(IsoAtlas.load_neutral_sheet(IsoAtlas.NEUTRAL_SHEET))
+	return sheets
+
+
+func _player(faction: StringName, triad: int) -> IsoPlayerArt:
+	return IsoPlayerArt.make(faction, _key(faction), PackedStringArray(WorldSort.TRIADS[triad]))
+
+
+func _key(faction: StringName) -> PackedStringArray:
+	return (load(WorldSort.FACTION_FILE % faction) as FactionDef).key_triad
+
+
+func _cross_players() -> Array[IsoPlayerArt]:
+	var players: Array[IsoPlayerArt] = []
+	for faction: StringName in [&"fossil", &"renew"]:
+		players.append(IsoPlayerArt.make(faction, _key(faction), _key(faction)))
+	return players
+
+
+func test_a_mission_page_with_the_captives_and_mains_band_fits_the_budget() -> void:
+	var sheets: Array[IsoSheetDef] = _cross_sheets()
+	var players: Array[IsoPlayerArt] = _cross_players()
+	var layer: WallLayer = auto_free(WallLayer.new())
+	var walls: Dictionary[StringName, Image] = layer.load_pieces(&"")
+	var rows: int = IsoAtlas.band_rows(IsoAtlas.wall_band(walls))
+	var atlas: IsoAtlas = IsoAtlas.build(
+		sheets, players, 1.0, false, Callable(), walls, 0, Callable(), CAPTIVES
+	)
+	print("P728 mission page: band %d, page %d" % [rows, atlas.page_px().y])
+	assert_int(rows).is_equal(MAIN_BAND_ROWS)
+	assert_int(atlas.page_px().y).is_equal(MISSION_PAGE_ROWS)
+	assert_int(atlas.page_px().y).is_less_equal(IsoAtlas.PAGE_BUDGET_PX)
+	assert_bool(atlas.over_budget()).is_false()
+	assert_float(atlas.bake_scale()).is_equal(1.0)

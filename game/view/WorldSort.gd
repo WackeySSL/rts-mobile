@@ -24,6 +24,10 @@ extends Node2D
 ## `neutral_base` the base of one of its parts for an owner, resolved once per bake. The select
 ## sheet of the selection mark's ticks (`IsoAtlas.MARK_SHEET`, UF2) is a second neutral sheet,
 ## baked after it the same way: `mark_sheet` is it, and `neutral_base` answers for its parts too.
+## Pre-rendered frames (ADR 0053 section 4, P644a2) are recoloured to each player's triad mid by
+## the node's `TeamRecolourPass` (a RefCounted, not a child), synchronously inside `bake`: the
+## readback is done before the frame that called `sync` is drawn, so no frame shows the sentinel.
+## Under the dummy renderer they stay in the sentinel.
 
 const Z_SORT: int = 10  ## Unit rigs and buildings.
 const Z_SHADOW: int = 2  ## A rig's Shadow, under the rings (3) and the fog (4).
@@ -51,11 +55,18 @@ const TRIADS: Array[Array] = [
 	["#6E737A", "#44494F", "#26292D"],
 ]
 
+## Tests only; production leaves it empty. Set, a bake whose `_cache_key` is not empty goes through
+## it: `bake_through.call(_cache_key, build)` returns the atlas (`build` makes a new one).
+static var bake_through: Callable = Callable()
+
 @export var runner: MatchRunner
 ## The scale asked of the atlas; the bake lowers it until one page holds the frames.
 @export var bake_scale: float = 1.0
 
 var atlas: IsoAtlas = IsoAtlas.new()  ## Empty until the first `bake`.
+## The team recolour of PNG frames: owned, not a child (it draws on the server, and the y-sort's
+## children stay the sprites), freed with the node.
+var recolour_pass: TeamRecolourPass = TeamRecolourPass.new()
 ## Where the neutral sheet is read from; a test points it at a crafted sheet.
 var neutral_path: String = IsoAtlas.NEUTRAL_SHEET
 ## Where the select sheet is read from; a test points it elsewhere.
@@ -65,7 +76,8 @@ var mark_path: String = IsoAtlas.MARK_SHEET
 var extra_sheets: Array[IsoSheetDef] = []
 ## Raised walls (ADR 0053 A5, `WallLayer`): look -> the look's wall pieces (piece key -> image), set
 ## by `WallLayer` only while its `walls_enabled` is on. Unset, no band is baked and the atlas is
-## what it was. `wall_shade` is the fog's explored alpha, which the dim copies are made with.
+## what it was. `wall_shade` is the fog's explored alpha, which the dim colour of a piece is
+## made with (P742).
 var wall_loader: Callable = Callable()
 var wall_shade: int = 140
 ## The silhouette look (`WallCover.LOOK_A`, `LOOK_B`): the shader's `look`, for the look gate.
@@ -158,7 +170,7 @@ func sync() -> void:
 ## The atlas of `scenario`: every sheet of a type it registers, for each player in its faction's
 ## art and the player's triad. Nothing is baked again when that is what the atlas already holds.
 func bake(scenario: ScenarioDef) -> IsoAtlas:
-	var ids: Dictionary[StringName, bool] = _art_ids(scenario)
+	var ids: Dictionary[StringName, bool] = art_ids(scenario)
 	var sheets: Array[IsoSheetDef] = []
 	var replaced: Dictionary[StringName, bool] = {}  # An extra sheet stands for the shipped one.
 	for sheet: IsoSheetDef in extra_sheets:
@@ -169,8 +181,8 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 	for sheet: IsoSheetDef in extra_sheets:
 		if ids.has(sheet.art_id):
 			sheets.append(sheet)
-	var arts: Array[IsoPlayerArt] = _player_arts(scenario, sheets)
-	# After the art-id filter and after `_player_arts`, whose faction lookup reads the type sheets.
+	var arts: Array[IsoPlayerArt] = player_arts(scenario, sheets)
+	# After the art-id filter and after `player_arts`, whose faction lookup reads the type sheets.
 	var neutral: IsoSheetDef = IsoAtlas.load_neutral_sheet(neutral_path)
 	var mark: IsoSheetDef = IsoAtlas.load_neutral_sheet(mark_path)
 	var key: String = (
@@ -178,7 +190,7 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 	)
 	var walls: Dictionary[StringName, Image] = _wall_pieces(scenario)
 	if not walls.is_empty():
-		key += "|walls %s %d %d" % [_look_of(scenario), walls.size(), wall_shade]
+		key += "|walls %s %d" % [_look_of(scenario), walls.size()]
 	if key != _key:
 		_key = key
 		_arts = arts
@@ -192,12 +204,44 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 				push_error("WorldSort: a type has the neutral sheet's art id %s" % neutral.art_id)
 		if mark != null:
 			baked.append(mark)
-		atlas = IsoAtlas.build(baked, arts, bake_scale, false, Callable(), walls, wall_shade)
+		var build: Callable = func() -> IsoAtlas:
+			var made: IsoAtlas = IsoAtlas.build(
+				baked, arts, bake_scale, false, Callable(), walls, wall_shade, _recolour_player
+			)
+			print(made.report())  # `atlas_bake_ms` for the log of CI and the web preview's console.
+			return made
+		var shared: String = _cache_key()
+		atlas = (
+			bake_through.call(shared, build)
+			if bake_through.is_valid() and shared != ""
+			else build.call()
+		)
 		_neutral_bases.clear()
 		_neutral = _resolve_neutral(neutral)
 		_mark = _resolve_neutral(mark)
-		print(atlas.report())  # `atlas_bake_ms` for the log of CI and the web preview's console.
 	return atlas
+
+
+## What the atlas of this bake is made of, for `bake_through`: "" when a test's crafted sheets,
+## neutral or select sheet or wall loader feed it, which a key cannot name.
+func _cache_key() -> String:
+	var shipped_walls: bool = (
+		not wall_loader.is_valid()
+		or (wall_loader.get_object() is WallLayer and wall_loader.get_method() == &"load_pieces")
+	)
+	var shipped_sheets: bool = (
+		extra_sheets.is_empty()
+		and neutral_path == IsoAtlas.NEUTRAL_SHEET
+		and mark_path == IsoAtlas.MARK_SHEET
+	)
+	if not shipped_sheets or not shipped_walls:
+		return ""
+	return "%s|%s|%d|%s" % [_key, bake_scale, wall_shade, recolour_pass.get_script().resource_path]
+
+
+## `strip` (player `player`'s keyed PNG frames, `IsoAtlas`) in the player's triad mid.
+func _recolour_player(strip: Image, player: int) -> Image:
+	return recolour_pass.recolour(strip, Color(_arts[player].triad[1]))
 
 
 static func _look_of(scenario: ScenarioDef) -> StringName:
@@ -389,7 +433,7 @@ static func _neutral_key(neutral: IsoSheetDef) -> String:
 
 
 ## Every art id the scenario registers: its spawns, its roster and the rosters of its factions.
-static func _art_ids(scenario: ScenarioDef) -> Dictionary[StringName, bool]:
+static func art_ids(scenario: ScenarioDef) -> Dictionary[StringName, bool]:
 	var ids: Dictionary[StringName, bool] = {}
 	if scenario == null:
 		return ids
@@ -407,7 +451,7 @@ static func _art_ids(scenario: ScenarioDef) -> Dictionary[StringName, bool]:
 
 ## The art of players 1..N, N the larger of the scenario's player count, its factions and the
 ## highest spawn owner.
-static func _player_arts(scenario: ScenarioDef, sheets: Array[IsoSheetDef]) -> Array[IsoPlayerArt]:
+static func player_arts(scenario: ScenarioDef, sheets: Array[IsoSheetDef]) -> Array[IsoPlayerArt]:
 	var arts: Array[IsoPlayerArt] = []
 	if scenario == null:
 		return arts

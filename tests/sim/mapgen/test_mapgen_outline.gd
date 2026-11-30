@@ -14,14 +14,19 @@ const EXTRA_SEEDS: int = 20
 ## maps with a rule broken or left as a counted miss (O1, O2 and O6; rock only O6), rock cells
 ## outside the 37 patterns, blobs of 12 cells or more with a second square turn (O4) and blobs
 ## too straight (O5). The plan wanted 0 for every one of them; see ADR 0055's implementation notes.
-## Measured: water 22, raised 61, rock 95 maps (of 114).
-const MAPS_WITH_DEFECT: Dictionary[String, int] = {"water": 22, "raised": 61, "rock": 95}
-## Measured: 1150 rock cells (both halves) outside the 37, pockets that touch no water.
-const ROCK_CELLS_OUTSIDE: int = 1150
-## Measured O4: water 55, raised 161, rock 65 blobs.
-const O4_BLOBS: Dictionary[String, int] = {"water": 55, "raised": 161, "rock": 65}
-## Measured O5: water 4, raised 34, rock 3 blobs.
-const O5_BLOBS: Dictionary[String, int] = {"water": 4, "raised": 34, "rock": 3}
+## Measured: water 22, raised 62, rock 78 maps (of 114); P694c had rock 95. P815's 4 x 3 fields on
+## odd tiles re-roll more seeds onto other landforms, so raised went 61 -> 62.
+const MAPS_WITH_DEFECT: Dictionary[String, int] = {"water": 22, "raised": 62, "rock": 78}
+## Measured: 583 rock cells (both halves) outside the 37 (P694c had 1,150, before rock growth).
+## Rock growth lays 2 x 2 blocks where no round blob fits, and their corners are square turns, so
+## the rock O3 is pinned apart (measured: 118 per mille, P694c had 64, rock growth 109), above the
+## plan's 100.
+const ROCK_O3_PERMILLE: int = 118
+const ROCK_CELLS_OUTSIDE: int = 583
+## Measured O4: water 50, raised 185, rock 79 blobs (before P815: 55, 161, 72).
+const O4_BLOBS: Dictionary[String, int] = {"water": 50, "raised": 185, "rock": 79}
+## Measured O5: water 1, raised 36, rock 7 blobs (before P815: 4, 34, 3).
+const O5_BLOBS: Dictionary[String, int] = {"water": 1, "raised": 36, "rock": 7}
 
 var _cache: Dictionary[String, MapGen.Result] = {}
 ## The cell visits the last `_craft` charged.
@@ -438,22 +443,34 @@ func test_a_raised_corner_is_a_quarter_disc_of_its_radius() -> void:
 func test_the_outline_numbers_are_usable_and_every_field_is_checked() -> void:
 	var def: MapOutlineDef = _def()
 	assert_array(def.problems()).is_empty()
-	for key: String in [
-		"passes",
-		"round",
-		"bump_permille",
-		"cells_max",
-		"run_max",
-		"stair_max",
-		"square_leg",
-		"square_permille_max",
-		"square_per_blob_max",
-		"blob_cells",
-		"turn_permille_min"
-	]:
-		var bad: MapOutlineDef = def.duplicate()
-		bad.set(key, -1)
-		assert_int(bad.problems().size()).is_greater_equal(1)
+	var tops: Dictionary[String, int] = {
+		"passes": 6,
+		"round": 3,
+		"bump_permille": 1000,
+		"cells_max": 4000,
+		"run_max": 12,
+		"stair_max": 12,
+		"square_leg": 6,
+		"square_permille_max": 1000,
+		"square_per_blob_max": 4,
+		"blob_cells": 400,
+		"turn_permille_min": 1000,
+		"grow_sweeps": 8,
+		"grow_cells_max": 4000,
+		"grow_clear": 6,
+		"grow_woods_permille_max": 1000
+	}
+	for key: String in tops:
+		var low: MapOutlineDef = def.duplicate()
+		low.set(key, -1)
+		assert_int(low.problems().size()).is_greater_equal(1)
+		var high: MapOutlineDef = def.duplicate()
+		high.set(key, tops[key] + 1)
+		assert_int(high.problems().size()).is_greater_equal(1)
+		if key != "round":  # square_leg must stay above it
+			var edge: MapOutlineDef = def.duplicate()
+			edge.set(key, tops[key])
+			assert_array(edge.problems()).is_empty()
 	for type: String in TYPES:
 		assert_object(_preset(type).outline).is_not_null()
 		assert_array(_preset(type).problems()).is_empty()
@@ -652,7 +669,8 @@ func test_the_grid_outline_rules_hold_or_are_counted_as_misses() -> void:
 		# O3: the square share of a class's turns over the grid.
 		var squares: int = sums.get(kind + " squares", 0)
 		var permille: int = 1000 * squares / maxi(sums.get(kind + " turns", 0), 1)
-		if permille > def.square_permille_max:
+		var limit: int = ROCK_O3_PERMILLE if kind == "rock" else def.square_permille_max
+		if permille > limit:
 			failed.append("%s: %d permille of the turns are square" % [kind, permille])
 		var got: Dictionary[String, int] = {
 			"maps": sums.get(kind + " maps", 0),

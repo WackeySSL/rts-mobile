@@ -2,24 +2,34 @@
 # PR web preview on the gh-pages branch (Pages "deploy from a branch", path /).
 #   publish  copy build/web/ to gh-pages:pr-<n>/ (never forced; retried when another push won)
 #   comment  create or update ONE sticky PR comment and wait until the build is live;
-#            exits 1 when pr-<n>/build.txt does not return HEAD_SHA in time (default 15 min).
+#            exits 1 when pr-<n>/build.txt does not return HEAD_SHA in time: LIVE_TIMEOUT s, pushed
+#            out while Pages makes progress (B12). Each push to gh-pages starts a Pages build that
+#            cancels the one in progress, so a burst of preview pushes finishes no build until it
+#            ends; our folder is in every later gh-pages commit and goes live with the first build
+#            that finishes. At the deadline, a build that is still running and started after our
+#            wait began moves the deadline to LIVE_TIMEOUT s past its start, never past
+#            LIVE_TIMEOUT_MAX s.
 #            Every BUILD_REQUEST_AFTER s of waiting it asks for a Pages build, but only when none
 #            is running and none covers the current gh-pages head: a new Pages build cancels the
 #            one in progress, so blind requests from several waiting PRs kept restarting it.
+#   skip     a documentation-only PR (preview.yml asks scripts/ci/docs-only.sh): create or update
+#            the sticky comment to say no preview is built and main's preview applies; never
+#            touches gh-pages and starts no Pages build (CI1)
 #   remove   delete gh-pages:pr-<n>/ and update the comment
 #   sweep    remove every pr-<n>/ on gh-pages whose PR is closed (one commit) and update their
 #            comments; reconciles runs of `remove` that never started (a PR closed with a merge
 #            conflict starts no pull_request run) or failed. Needs no PR. A folder whose PR state
 #            cannot be read is kept and the sweep exits 1 after doing the rest.
-# Env: PR, HEAD_SHA (publish and comment), GH_TOKEN, GITHUB_REPOSITORY. Untrusted event data must
+# Env: PR, HEAD_SHA (publish, comment and skip), GH_TOKEN, GITHUB_REPOSITORY. Untrusted event data must
 # reach this script only through env, never through ${{ }} inside run:.
 # Optional env: BUILD_DIR (build/web), MARKER, PAGES_URL, REMOTE_URL, LIVE_TIMEOUT (900 s),
+#   LIVE_TIMEOUT_MAX (2700 s; preview.yml's deploy timeout of 65 min leaves room for the export),
 #   POLL_INTERVAL (15 s), BUILD_REQUEST_AFTER (90 s), PUSH_ATTEMPTS (6), PUSH_RETRY_SLEEP (5 s),
 #   DRY_RUN (sweep only: true lists what would be removed and changes nothing; default false).
 # Exit: 0 ok; 1 failed (push, build dir, PR state lookup or preview not live); 2 bad usage or env.
 set -euo pipefail
 
-cmd="${1:?usage: pages-publish.sh publish|comment|remove|sweep}"
+cmd="${1:?usage: pages-publish.sh publish|comment|skip|remove|sweep}"
 if [ "$cmd" = sweep ]; then
   PR=0 # the sweep covers every PR; it sets PR for each sticky comment
   DRY_RUN="${DRY_RUN:-false}"
@@ -36,11 +46,12 @@ BUILD_DIR="${BUILD_DIR:-build/web}"
 MARKER="${MARKER:-<!-- rts-mobile-web-preview -->}"
 DIR="pr-${PR}"
 LIVE_TIMEOUT="${LIVE_TIMEOUT:-900}"
+LIVE_TIMEOUT_MAX="${LIVE_TIMEOUT_MAX:-2700}"
 POLL_INTERVAL="${POLL_INTERVAL:-15}"
 BUILD_REQUEST_AFTER="${BUILD_REQUEST_AFTER:-90}"
 PUSH_ATTEMPTS="${PUSH_ATTEMPTS:-6}"
 PUSH_RETRY_SLEEP="${PUSH_RETRY_SLEEP:-5}"
-for n in LIVE_TIMEOUT POLL_INTERVAL BUILD_REQUEST_AFTER PUSH_ATTEMPTS PUSH_RETRY_SLEEP; do
+for n in LIVE_TIMEOUT LIVE_TIMEOUT_MAX POLL_INTERVAL BUILD_REQUEST_AFTER PUSH_ATTEMPTS PUSH_RETRY_SLEEP; do
   [[ "${!n}" =~ ^[0-9]+$ ]] || { echo "$n must be a non-negative integer" >&2; exit 2; }
 done
 
@@ -228,6 +239,17 @@ request_pages_build() {
     echo "::warning::Pages build request failed (is Pages enabled for gh-pages /?)"
 }
 
+# The epoch second at which the newest gh-pages Pages run was created, when it is not completed;
+# nothing and status 1 when it is completed or cannot be read (then the deadline stays).
+running_build_since() {
+  local line status created
+  line="$(gh api "repos/$REPO/actions/runs?branch=gh-pages&per_page=1" \
+    --jq '.workflow_runs[0] | [.status // "-", .created_at // "-"] | @tsv' 2>/dev/null)" || return 1
+  IFS=$'\t' read -r status created <<<"$line"
+  [ "$status" != completed ] && [ "$status" != "-" ] && [ "$created" != "-" ] || return 1
+  date -u -d "$created" +%s 2>/dev/null
+}
+
 is_live() {
   local got
   got="$(curl -fsS --max-time 10 "${PAGES_URL}build.txt?t=$(date +%s)" 2>/dev/null | tr -d '[:space:]')" || true
@@ -257,28 +279,46 @@ case "$cmd" in
     upsert_comment "Web preview for \`$short\` is deploying (1-3 min): $PAGES_URL" ||
       echo "::warning::could not post the deploying comment"
     waited=0
+    started="$(date +%s)" # after our push (publish ran before this step)
+    deadline="$LIVE_TIMEOUT"
     next_request="$BUILD_REQUEST_AFTER"
     while true; do
       if is_live; then
         upsert_comment "**Web preview** for \`$short\`: $PAGES_URL"$'\n\n'"Open it on the phone; it turns with the phone. A PR that changes layout says which orientation to try. Pages caches files for up to 10 min; the build id served at ${PAGES_URL}build.txt must be \`$HEAD_SHA\`."
         exit 0
       fi
-      if [ "$waited" -ge "$LIVE_TIMEOUT" ]; then break; fi
+      if [ "$waited" -ge "$deadline" ]; then
+        # Progress: a build that started after our wait began is still running (B12).
+        if since="$(running_build_since)" && [ "$since" -gt "$started" ]; then
+          moved=$((since - started + LIVE_TIMEOUT))
+          if [ "$moved" -gt "$LIVE_TIMEOUT_MAX" ]; then moved="$LIVE_TIMEOUT_MAX"; fi
+          if [ "$moved" -gt "$deadline" ]; then
+            echo "a Pages build that started $((since - started)) s into the wait is running; waiting until ${moved} s"
+            deadline="$moved"
+          fi
+        fi
+        if [ "$waited" -ge "$deadline" ]; then break; fi
+      fi
       # GITHUB_TOKEN pushes may not start a Pages build, or a build may have ended before our head
       # landed; re-check every BUILD_REQUEST_AFTER s. request_pages_build skips while a build runs.
       if [ "$waited" -ge "$next_request" ]; then
         request_pages_build
         next_request=$((waited + BUILD_REQUEST_AFTER))
         # API trouble must not become a request every BUILD_REQUEST_AFTER s: ask only once.
-        if [ "$READ_FAILED" -eq 1 ]; then next_request=$((LIVE_TIMEOUT + 1)); fi
+        if [ "$READ_FAILED" -eq 1 ]; then next_request=$((LIVE_TIMEOUT_MAX + 1)); fi
       fi
       sleep "$POLL_INTERVAL"
       waited=$((waited + POLL_INTERVAL))
     done
-    upsert_comment "Web preview for \`$short\` was pushed but is **not live (timed out)** after ${LIVE_TIMEOUT} s: $PAGES_URL (see the pages-build-deployment run in Actions)." ||
+    upsert_comment "Web preview for \`$short\` was pushed but is **not live (timed out)** after ${waited} s: $PAGES_URL (see the pages-build-deployment run in Actions)." ||
       echo "::warning::could not post the timeout comment"
-    echo "::error::preview not live after ${LIVE_TIMEOUT} s: ${PAGES_URL}build.txt never returned $HEAD_SHA"
+    echo "::error::preview not live after ${waited} s: ${PAGES_URL}build.txt never returned $HEAD_SHA"
     exit 1
+    ;;
+  skip)
+    require_head_sha
+    upsert_comment "No web preview for \`${HEAD_SHA:0:7}\`: this pull request changes documentation only, so no build is made; main's preview applies." ||
+      echo "::warning::could not post the docs-only comment"
     ;;
   remove)
     prepare_site

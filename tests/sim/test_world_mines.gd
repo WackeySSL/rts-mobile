@@ -12,8 +12,8 @@ const FOOT: int = World.MoveClass.FOOT
 
 
 func test_the_layout_version_the_lists_and_the_section_are_the_contract() -> void:
-	assert_int(World.STATE_FORMAT).is_equal(8)  # 7 at P286; 8 since P681 (exception 27).
-	assert_int(World.HASH_OTHER_SECTIONS).is_equal(9)
+	assert_int(World.STATE_FORMAT).is_equal(11)  # 7 at P286; 8 P681; 9 P791; 10 P701; 11 P852.
+	assert_int(World.HASH_OTHER_SECTIONS).is_equal(10)
 	assert_int(World.ROW_ARRAYS.find(&"stance")).is_equal(World.ROW_ARRAYS.find(&"carry_mode") + 1)
 	assert_array(World.MINE_ARRAYS).is_equal(
 		[&"mine_id", &"mine_owner", &"mine_cell", &"mine_weapon", &"mine_armed_tick"]
@@ -25,8 +25,8 @@ func test_the_layout_version_the_lists_and_the_section_are_the_contract() -> voi
 		[&"pass_count", &"next_mine_id", &"mine_count"]
 	)
 	assert_bool(World.DERIVED_ARRAYS.has(&"mine_at")).is_true()
-	assert_array(World.hash_section_names().slice(-2)).is_equal(["passengers", "mines"])
-	assert_str(World.hash_section_names()[-1]).is_equal("mines")
+	assert_array(World.hash_section_names().slice(-3, -1)).is_equal(["passengers", "mines"])
+	assert_str(World.hash_section_names()[-2]).is_equal("mines")  # P701 appended "mission".
 
 
 func test_the_tables_are_sized_from_the_rules_and_start_empty() -> void:

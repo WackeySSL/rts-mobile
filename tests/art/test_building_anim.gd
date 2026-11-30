@@ -13,14 +13,14 @@ extends GdUnitTestSuite
 ## the model by when it turns (a loop closes when that is a whole number of the group's own turns:
 ## 360 for a panel, 90 for a four-bladed rotor or fan, 180 for a bar).
 const BUILDINGS: Dictionary[StringName, Array] = {
-	&"fossil_radar": [16, 140, 360.0],
-	&"renew_radar": [16, 150, 360.0],
-	&"renew_power": [6, 90, 90.0],
-	&"power_plant": [4, 90, 90.0],
-	&"fossil_strike": [4, 200, 90.0],
-	&"renew_strike": [4, 220, 0.0],
-	&"renew_hq": [2, 600, 180.0],
-	&"renew_barracks": [2, 600, 180.0],
+	&"fossil_radar": [16, 140, 360.0, &"burn2", &"burn2"],
+	&"renew_radar": [16, 150, 360.0, &"burn2", &"burn2", &"burn2"],
+	&"renew_power": [6, 90, 90.0, &"burn2", &"burn2", &"burn2"],
+	&"power_plant": [4, 90, 90.0, &"burn2", &"burn2", &"burn2"],
+	&"fossil_strike": [4, 200, 90.0, &"burn2", &"burn2", &"burn2"],
+	&"renew_strike": [4, 220, 0.0, &"burn2", &"burn2"],
+	&"renew_hq": [2, 600, 180.0, &"burn2", &"burn2", &"burn2"],
+	&"renew_barracks": [2, 600, 180.0, &"burn2", &"burn2", &"burn2"],
 }
 ## The loops that are not a turn of a group by a fixed step: art id, frames, `anim_ms`. The two
 ## lifts of the space centres (P236, STYLE.md "The space centres") shift up and down, and the two
@@ -30,10 +30,10 @@ const BUILDINGS: Dictionary[StringName, Array] = {
 ## the ones that only need an `anim` part (its place in the sheet, the shadow, the body) do, and
 ## tests/art/test_space_centres.gd pins the shift.
 const LIFTS: Dictionary[StringName, Array] = {
-	&"fossil_space": [16, 150],
-	&"renew_space": [12, 200],
-	&"fossil_weld_shed": [8, 110],
-	&"renew_drone_dock": [8, 160],
+	&"fossil_space": [16, 150, &"burn2", &"burn2"],
+	&"renew_space": [12, 200, &"burn2"],
+	&"fossil_weld_shed": [8, 110, &"burn2"],
+	&"renew_drone_dock": [8, 160, &"burn2", &"burn2"],
 }
 ## What a turned face may be from a light cut, in shade (P139's margin, 0.016). The two hexagonal
 ## sets cannot reach it: a hexagon's slanted faces cross the cut of the top level at two angles of
@@ -52,35 +52,40 @@ const SHARE_MAX: Dictionary[StringName, float] = {&"fossil": 0.13, &"renew": 0.1
 const SHARE_MAX_ID: Dictionary[StringName, float] = {&"renew_radar": 0.105}
 const MIN_FACING: float = 0.12  ## A face seen at a sliver is not judged (as in test_artgen_poses).
 ## Where each model's emitters are (kinds, in file order); the vehicles' is one `exhaust`. The
-## Derrick League's buildings carry their typed damage points (P158a, ADR 0029).
+## Derrick League's buildings carry their typed damage points (P158a, ADR 0029). P754: a building's
+## `burn2` points (the KRITISK fire on the broken parts) come last but for a refinery's `dock`
+## (P800), and lie inside the picture too.
 const EMITTERS: Dictionary[StringName, Array] = {
-	&"barracks": [&"damage", &"dmg_spark", &"damage"],
-	&"defence_turret": [&"damage", &"dmg_spark"],
-	&"fossil_aa": [&"damage", &"dmg_spark"],
-	&"fossil_airfield": [&"damage", &"dmg_gas", &"dmg_spark"],
-	&"renew_airfield": [&"damage", &"dmg_gas", &"dmg_spark"],
-	&"fossil_engineering": [&"damage", &"dmg_gas", &"dmg_spark"],
-	&"fossil_weld_shed": [&"damage", &"dmg_gas", &"dmg_spark"],
-	&"renew_drone_dock": [&"damage", &"dmg_gas", &"dmg_spark"],
-	&"renew_engineering": [&"damage", &"dmg_gas", &"dmg_spark"],
-	&"renew_aa": [&"damage", &"dmg_spark"],
-	&"fossil_radar": [&"damage", &"dmg_spark"],
-	&"fossil_strike": [&"launch", &"damage", &"dmg_spark"],
-	&"fossil_space": [&"damage", &"dmg_gas", &"dmg_spark", &"launch"],
-	&"headquarters": [&"smoke", &"damage", &"damage", &"dmg_spark"],
-	&"power_plant": [&"smoke", &"smoke", &"damage", &"damage", &"dmg_spark"],
-	&"refinery": [&"steam", &"flame", &"dmg_gas", &"dmg_gas", &"damage"],
-	&"vehicle_factory": [&"damage", &"dmg_spark"],
-	&"renew_refinery": [&"steam", &"steam", &"damage", &"dmg_gas"],
-	&"renew_strike": [&"launch", &"damage", &"dmg_spark"],
-	&"renew_space": [&"damage", &"dmg_spark", &"dmg_gas", &"launch"],
+	&"barracks": [&"damage", &"dmg_spark", &"damage", &"burn2", &"burn2", &"burn2"],
+	&"defence_turret": [&"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
+	&"fossil_aa": [&"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
+	&"fossil_airfield": [&"damage", &"dmg_gas", &"dmg_spark", &"burn2", &"burn2"],
+	&"renew_airfield": [&"damage", &"dmg_gas", &"dmg_spark", &"burn2", &"burn2"],
+	&"fossil_engineering": [&"damage", &"dmg_gas", &"dmg_spark", &"burn2", &"burn2"],
+	&"fossil_weld_shed": [&"damage", &"dmg_gas", &"dmg_spark", &"burn2"],
+	&"renew_drone_dock": [&"damage", &"dmg_gas", &"dmg_spark", &"burn2", &"burn2"],
+	&"renew_engineering": [&"damage", &"dmg_gas", &"dmg_spark", &"burn2", &"burn2"],
+	&"renew_aa": [&"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
+	&"fossil_radar": [&"damage", &"dmg_spark", &"burn2", &"burn2"],
+	&"fossil_strike": [&"launch", &"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
+	&"fossil_space": [&"damage", &"dmg_gas", &"dmg_spark", &"launch", &"burn2", &"burn2"],
+	&"headquarters": [&"smoke", &"damage", &"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
+	&"power_plant":
+	[&"smoke", &"smoke", &"damage", &"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
+	&"refinery":
+	[&"steam", &"flame", &"dmg_gas", &"dmg_gas", &"damage", &"burn2", &"burn2", &"dock"],
+	&"vehicle_factory": [&"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
+	&"renew_refinery":
+	[&"steam", &"steam", &"damage", &"dmg_gas", &"burn2", &"burn2", &"burn2", &"dock"],
+	&"renew_strike": [&"launch", &"damage", &"dmg_spark", &"burn2", &"burn2"],
+	&"renew_space": [&"damage", &"dmg_spark", &"dmg_gas", &"launch", &"burn2"],
 	# P158b: the Lumen Accord's damage points (ADR 0029 section 5).
-	&"renew_hq": [&"damage", &"dmg_spark"],
-	&"renew_barracks": [&"damage", &"dmg_spark"],
-	&"renew_defence": [&"damage", &"dmg_spark"],
-	&"renew_factory": [&"damage", &"dmg_spark", &"dmg_spark"],
-	&"renew_power": [&"damage", &"dmg_spark"],
-	&"renew_radar": [&"damage", &"dmg_spark"],
+	&"renew_hq": [&"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
+	&"renew_barracks": [&"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
+	&"renew_defence": [&"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
+	&"renew_factory": [&"damage", &"dmg_spark", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
+	&"renew_power": [&"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
+	&"renew_radar": [&"damage", &"dmg_spark", &"burn2", &"burn2", &"burn2"],
 }
 const VEHICLES: Dictionary[StringName, StringName] = {
 	&"light_tank": &"wheels",
@@ -93,6 +98,7 @@ const VEHICLES: Dictionary[StringName, StringName] = {
 	&"renew_tanker": &"wheels",
 	&"fossil_bunk_wagon": &"tracks",
 	&"renew_linecar": &"wheels",
+	&"renew_hq_vehicle": &"wheels",
 	&"fossil_shot_truck": &"wheels",
 	&"renew_seeder": &"wheels",
 }
@@ -132,7 +138,9 @@ func test_exactly_the_eight_buildings_have_an_anim_part_with_the_frames_and_time
 		assert_vector(Vector2(sheet.anchor(&"anim"))).is_equal(Vector2(sheet.origin(&"anim")))
 		for frame: int in frames:
 			var file: String = sheet.path(&"anim", -1, frame)
-			assert_str(file).ends_with("%s_anim_f%d.svg" % [model.art_id, frame])
+			# A pre-rendered building's frames are `.png` (ADR 0053 section 5).
+			var ext: String = "png" if sheet.png else "svg"
+			assert_str(file).ends_with("%s_anim_f%d.%s" % [model.art_id, frame, ext])
 			assert_bool(FileAccess.file_exists(file)).override_failure_message(file).is_true()
 		assert_bool(frames in [2, 4, 6, 8, 12, 16]).is_true()
 	seen.sort()
@@ -147,7 +155,11 @@ func test_every_frame_of_a_loop_is_a_picture_of_its_own() -> void:
 		var sheet: IsoSheetDef = _index.sheet(id)
 		var texts: Dictionary[String, int] = {}
 		for frame: int in sheet.frame_count(&"anim"):
-			var text: String = FileAccess.get_file_as_string(sheet.path(&"anim", -1, frame))
+			var path: String = sheet.path(&"anim", -1, frame)
+			# A PNG is bytes, not text: its hash tells two frames apart.
+			var text: String = (
+				FileAccess.get_sha256(path) if sheet.png else FileAccess.get_file_as_string(path)
+			)
 			assert_bool(text.is_empty()).override_failure_message("%s f%d" % [id, frame]).is_false()
 			(
 				assert_bool(texts.has(text))
@@ -350,8 +362,9 @@ func test_the_emitters_are_where_the_plan_says_and_inside_the_picture() -> void:
 		var model: ArtModel = load(path) as ArtModel
 		var want: Array = EMITTERS.get(model.art_id, [])
 		if model.category == &"veh":
-			# The exhaust, then the overlays' damage and hang points (P160, ADR 0028 section 4).
-			want = [&"exhaust", &"damage", &"hang"]
+			# The exhaust, then the overlays' damage and hang points (P160, ADR 0028 section 4), then
+			# the burn2 point of the KRITISK fire on the hull's damage (P754).
+			want = [&"exhaust", &"damage", &"hang", &"burn2"]
 			if model.flies():
 				want = [&"exhaust", &"damage"]  # An aircraft has no bracket to hang (P245).
 		var kinds: Array = model.emitter_list().map(func(e: Array) -> StringName: return e[0])
@@ -415,7 +428,7 @@ func test_every_vehicle_model_has_marks_from_its_running_gear_and_nothing_else_h
 		else:
 			assert_str(String(model.marks)).override_failure_message(path).is_empty()
 	assert_int(seen).is_equal(VEHICLES.size())
-	assert_int(seen).is_equal(12)
+	assert_int(seen).is_equal(13)  # P858's Hubcar is the 13th.
 
 
 func _model(id: StringName) -> ArtModel:

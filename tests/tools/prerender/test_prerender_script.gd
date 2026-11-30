@@ -289,3 +289,24 @@ func test_fx_out_without_a_value_is_a_usage_error() -> void:
 	var run: Dictionary = _cli(["--fx", "--out"] as Array[String])
 	assert_int(run.code).is_equal(2)
 	assert_str(run.text).contains("prerender: --out needs a value")
+
+
+## `--pins` prints the one copy of the pins (P656c2a: `install-prerender.sh` reads it),
+## with no tool or version check, so it works on a machine that is not the image yet.
+func test_pins_prints_every_pin_once_with_no_check() -> void:
+	var output: Array = []
+	var code: int = OS.execute(
+		"env",
+		["PRERENDER_TOOLS=no-such-tool", "bash", ProjectSettings.globalize_path(SCRIPT), "--pins"],
+		output,
+		true
+	)
+	assert_int(code).is_equal(0)
+	var found: Dictionary = {}
+	for line: String in String(output[0]).strip_edges().split("\n"):
+		found[line.get_slice("|", 0)] = line.get_slice("|", 1)
+	assert_int(found.size()).is_equal(PINNED.size())
+	for name: String in PINNED:
+		if name != "godot":
+			assert_str(found.get(name, "")).override_failure_message(name).is_equal(PINNED[name])
+	assert_str(found["godot"]).is_equal("4.7.2")
