@@ -23,14 +23,16 @@ const MIRROR_LUMEN: String = "res://data/scenarios/skirmish_kestrel_flats_renew_
 const LOOKS_ROOT: String = "res://assets/art/terrain/looks"
 ## The frames of each class at bake scale 1.0, measured on this tree.
 const FLAT_CROSS: int = 2768
-const FLAT_MIRROR_DERRICK: int = 2702
+## P644d's PNG 3x3s (test_iso_atlas_budget's TODAY_MIRROR_DERRICK).
+const FLAT_MIRROR_DERRICK: int = 2722
 const FLAT_MIRROR_LUMEN: int = 2621
-const BAND_STANDARD: int = 368  ## The standard kit's lit-only band (P742).
+## The standard kit's lit-only band: P742's 368, then 402 with P688c's 34 ramp pieces.
+const BAND_STANDARD: int = 402
 ## Every sheet, the captives with them, and the select sheet (P857's Spudder: 2887 + 54).
 const MISSION_CROSS: int = 2941
 ## The kit growth room of each relief class (`_room`), measured on this tree.
 const ROOM_RELIEF_CROSS: int = 776
-const ROOM_RELIEF_MIRROR_DERRICK: int = 842
+const ROOM_RELIEF_MIRROR_DERRICK: int = 822
 const ROOM_RELIEF_MIRROR_LUMEN: int = 923
 const ROOM_MISSION_CROSS: int = 603  ## 657 before P857's Spudder.
 ## Art drawn ahead of its data row: the sheet exists, the type joins a roster later. Empty again

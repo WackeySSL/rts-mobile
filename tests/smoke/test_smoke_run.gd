@@ -70,12 +70,14 @@ const PLAYER_KEYS: Array[String] = [
 	"faction",
 	"free",
 	"harvested",
+	"healed",
 	"kills",
 	"kills_by_layer",
 	"level",
 	"lost",
 	"lost_buildings",
 	"lost_units",
+	"mine_kills",
 	"player",
 	"produced",
 	"radar_dark_ticks",
@@ -373,6 +375,8 @@ func test_the_counting_reads_spawns_and_free_units_from_events() -> void:
 					"kills_by_layer",
 					"reveals",
 					"research",
+					"mine_kills",
+					"healed",
 				]
 				+ SmokeCount.STRIKE_KEYS
 			)
@@ -669,8 +673,11 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# drop out and moved the matches on: [4, 3, 631], [3, 3, 565] and [0, 0, 445] before. Every
 	# drop left is expired (a unit or an ATTACK target that died in the lag tick). P796 (plan
 	# exception 32: vehicles roll out of their gate, 11-20 ticks later) moved the matches on from
-	# [5, 5, 661], [3, 3, 629] and [0, 0, 408]; every drop is still expired.
-	var cases: Array = [[1, hard, [2, 2, 648]], [2, hard, [6, 6, 659]], [1, NORMAL, [0, 0, 453]]]
+	# [5, 5, 661], [3, 3, 629] and [0, 0, 408]; every drop is still expired. AI1 (FlowCache
+	# invalidate keeps its queue and finishes the integration in progress, so units get fresh fields
+	# sooner) moved P796's [2, 2, 648], [6, 6, 659] and [0, 0, 453]. AI1a (retreats, wave cap, no air
+	# or space tech, the all-in 3 min earlier) moved AI1b's [4, 4, 724], [2, 2, 689], [0, 0, 434].
+	var cases: Array = [[1, hard, [1, 1, 570]], [2, hard, [1, 1, 555]], [1, NORMAL, [0, 0, 405]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

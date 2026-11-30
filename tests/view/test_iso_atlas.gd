@@ -213,13 +213,14 @@ func test_the_planned_page_of_a_mirror_match_is_the_page_of_its_bake() -> void:
 
 func test_a_real_frame_is_read_from_its_file_and_recoloured_for_each_player() -> void:
 	var index: IsoIndex = load(IsoIndex.PATH) as IsoIndex
-	var sheet: IsoSheetDef = index.sheet(&"headquarters")
+	# An SVG building: the headquarters is pre-rendered now, its PNG path is test_iso_atlas_png's.
+	var sheet: IsoSheetDef = index.sheet(&"barracks")
 	var players: Array[IsoPlayerArt] = [_art(KEY, KEY), _art(KEY, KARMIN)]
 	var atlas: IsoAtlas = IsoAtlas.build([sheet], players, 0.5, true)
 	var text: String = FileAccess.get_file_as_string(sheet.path(&"hull", -1))
 	assert_bool(text.contains(KEY[1])).is_true()  # The art paints its team zone in the key triad.
-	var own: Image = _page(atlas, &"headquarters", &"hull", 0)
-	var other: Image = _page(atlas, &"headquarters", &"hull", 1)
+	var own: Image = _page(atlas, &"barracks", &"hull", 0)
+	var other: Image = _page(atlas, &"barracks", &"hull", 1)
 	assert_that(own.get_data()).is_equal(_raster(text, 0.5).get_data())
 	assert_that(other.get_data()).is_equal(_raster(players[1].recolour(text), 0.5).get_data())
 	assert_that(other.get_data()).is_not_equal(own.get_data())

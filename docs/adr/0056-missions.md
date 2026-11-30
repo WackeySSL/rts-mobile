@@ -745,6 +745,12 @@ people come from `tools/artgen/`, ADR 0050).
   with relief must keep captives plus its band inside 3584; the mission rows own that. A build past the budget or
   at a lowered scale reports it (`IsoAtlas.over_budget`) and clips nothing.
   `tests/view/test_mission_only_sheets.gd` pins all of this.)
+  (Note of 2026-11-30, the numbers after P742 and P857; the note above stays as accepted. P742
+  made the relief band lit only, at most 640 rows, and main's band is 368. On main a skirmish's
+  cross-faction sorted page is 2756 rows of frames, and a mission page with the captives and
+  main's band is 3215 (2847 frames + 368), 369 under 3584. P857's Spudder, once merged, makes them
+  2816 frames and 3303 (2935 + 368). Captives plus a band at the 640-row cap still fit: 3487 on
+  main, 3575 with the Spudder. The same test pins the current numbers.)
 - **Objects and markers** (P729, art-director, authored SVG in `assets/art/svg/missions/`): the
   flight recorder case, a supply crate per side (a steel case in Ironward's palette, a ceramic case
   in Facet's), the carried icon, the Skyhauler wreck as a flat ground decal (debris and a broken

@@ -278,9 +278,10 @@ func test_the_band_keys_hold_the_straight_and_corner_pieces_the_kit_has() -> voi
 		straights += int(String(key).begins_with("rock/ramp/"))
 	assert_int(corners).is_equal(16)
 	assert_int(straights).is_equal(22)
-	assert_array(WallKit.relief_keys(load(KIT) as TerrainKitDef)).not_contains(
-		[&"rock/ramp_corner/n_outer"]
-	)
+	# The standard kit has the n, e and w corners (P688c) and not the back corner s (P688d).
+	var standard: Array[StringName] = WallKit.relief_keys(load(KIT) as TerrainKitDef)
+	assert_array(standard).contains([&"rock/ramp_corner/n_outer"])
+	assert_array(standard).not_contains([&"rock/ramp_corner/s_outer"])
 
 
 # --- The sandbox ---
@@ -336,9 +337,11 @@ func test_the_band_and_the_sorted_page_still_fit_with_the_ramps_and_corners() ->
 	assert_int(_sort.atlas.wall_band_rows() + 2816).is_less_equal(PageBudget.ROWS)
 
 
-func test_the_standard_kit_without_corner_art_counts_one_fallback_per_square_cell() -> void:
+## The standard kit has no back-corner (s) art: the sandbox s corner falls back to its arm
+## plain piece, one fallback per cell of its 2 x 2 square (P688d brings the art).
+func test_the_standard_kit_has_no_back_corner_art_so_its_square_falls_back_per_cell() -> void:
 	_make(false)
-	assert_int(_layer.ramp_fallbacks()).is_equal(CORNER_SQUARE_CELLS)
+	assert_int(_layer.ramp_fallbacks()).is_equal(4)
 	for cell: int in COLS * ROWS:
 		if _layer.drawn_at(cell) == WallLayer.DRAWN_RAMP:
 			assert_int(_layer.pieces_of(cell).size()).is_equal(1)  # Every cell still draws.
