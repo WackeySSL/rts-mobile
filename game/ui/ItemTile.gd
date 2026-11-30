@@ -293,6 +293,15 @@ func set_card(size_dp: Vector2, lines: int = 1) -> void:
 	_fit.min_dp = size_dp + Vector2(0.0, CAPTION_LINE_DP * (lines - 1))
 
 
+## The global rects of the parts a pointing hand must leave readable (the tutorial's hand, plan row
+## TUT1): the cost, the Ready or Done banner, the name, the count badge and the progress fill, each
+## only while it shows. Appended to `out`.
+func readable_rects(out: Array[Rect2]) -> void:
+	for part: Control in [_cost, _banner, _caption, _badge, _fill]:
+		if part.is_visible_in_tree() and part.size.x > 0.0 and part.size.y > 0.0:
+			out.append(part.get_global_rect())
+
+
 ## The display name of what a LOCKED card lacks (its requirement, or its producer when there is
 ## none); "" when nothing is known. The card then shows that name on its sash.
 func set_needs(display_name: String) -> void:
