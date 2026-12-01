@@ -367,8 +367,8 @@ func _plan() -> void:
 		elif WorldSort.is_flyer(snap, type):
 			if air_layer == null or not air_layer.is_shown(snap.unit_id[row]):
 				continue  # Selected or hit like a ground unit (ADR 0036 section 15), when drawn.
-		elif not unit_layer.is_shown(row):
-			continue  # A rig the fog hides has no bar (ADR 0010 section 2).
+		elif not unit_layer.is_shown(row) or not _drawn_rig(row):
+			continue  # A rig the fog hides has no bar (ADR 0010 section 2), nor one under the dust.
 		var klass: int = INFANTRY_CLASS if armours[type] == World.Armour.INFANTRY else 0
 		if building:
 			var last: int = CLASS_WIDTH_DP.size() - BUILDING_CLASS  # The largest footprint with a width.
@@ -616,3 +616,10 @@ func _draw() -> void:
 	for index: int in _glyphs:
 		draw_texture_rect(glyph_texture(index), glyph_rect(index), false, glyph_tint(index))
 		_drawn_glyphs += 1
+
+
+# Whether the rig of unit row `row` is not hidden (an HQ vehicle hides under the dust of its set-up,
+# P863; a rig that is not there yet counts as drawn).
+func _drawn_rig(row: int) -> bool:
+	var rig: Node2D = unit_layer.rig(row)
+	return rig == null or rig.visible
