@@ -1009,6 +1009,16 @@ and KRITISK.**
 - `SameScene` reads a pre-rendered sheet's frames as PNG, recoloured to the player's mid through
   the twin, so the same-scene sheet and audit show the shipped buildings.
 
+**Implementation note (P799b, 2026-12-01): a door is baked as an element, like `anim`.**
+- `BakeBuilding.ELEMENTS` (`anim`, `door`, `door_e`) are the parts drawn alone on their own canvas,
+  one PNG per frame (`<id>_<part>_f<N>.png`, `bake_model._element`) from
+  `ArtModel.frame_prims(part, frame)`, with no detail part. The hull keeps the shut door and the
+  shadow leaves the door out (`ArtModel.shadow_prims`, ADR 0060 section 8), so a door frame never
+  changes the shadow.
+- The Heavy Yard (`vehicle_factory`) is the first: its roller shutter (s6's model lines, P799)
+  re-baked hull and dmg2 and its three door frames. `BuildingDoors` shows them as it showed the SVG
+  frames. Look approved by Michael 2026-12-01 (the lighter drum kept; `claude/p799b-shots`).
+
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
   - The manifest and budgets (§5, §7).
