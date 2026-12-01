@@ -409,7 +409,8 @@ func _fill_card() -> void:
 		var defs: Array[MissionObjectiveDef] = []
 		if scenario.mission != null:
 			defs = scenario.mission.objectives
-		_mission.fill(snap, defs, func(key: StringName) -> String: return tr(String(key)))
+		var words: Callable = func(key: StringName) -> String: return tr(String(key))
+		_mission.fill(snap, defs, words, FogLayer.local_player_of(runner))
 	_title.visible = _title.text != ""
 	var seconds: int = 0 if snap == null else snap.tick / Sim.TICK_RATE
 	_time.text = "Time %d:%02d" % [seconds / 60, seconds % 60]

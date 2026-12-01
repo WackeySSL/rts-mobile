@@ -79,7 +79,7 @@ func test_the_card_lists_the_missions_objectives() -> void:
 	var list: MissionPause = _menu._mission
 	assert_bool(_menu.visible and list.list.visible).is_true()
 	assert_str(list.line_text(0)).contains("mission.test.kill")  # No words for the rig's keys.
-	assert_str(list.line_text(0)).contains(" left")
+	assert_str(list.line_text(2)).ends_with(" left")  # keep: the own squad.
 	assert_str(list.line_text(1)).is_equal("")  # "hold" starts hidden.
 	assert_object(list.line_glyph(1)).is_null()
 	assert_str(list.line_text(3)).starts_with("BONUS · ")

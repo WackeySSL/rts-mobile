@@ -4,13 +4,17 @@ extends Control
 ## card docks (`MissionDock`, `GuideDock.place`), so it never covers a corner. A 48 dp tab
 ## (`GuideTab`) shows "n/N", the PRIMARY objectives DONE of those shown, and folds or opens the
 ## card. The card unfolds on the mission's start, a new or changed objective state and a message,
-## and folds again after `card_fold_ms` (`data/missions/hud_settings.tres`) or a tap on the tab.
+## and folds again after it has stood `card_fold_ms` (`data/missions/hud_settings.tres`) in sight
+## of a running match (the count stops while the match is paused or the card is hidden) or a tap
+## on the tab. It stands under every other HUD control and modal (MissionHost), and hides while
+## the pause menu is open and once the match has ended.
 ## Each shown objective is a line: its state as a glyph and a word (DONE, FAILED, BONUS; never
 ## colour alone), its words, and its progress in words (`MissionCardWords`). The newest message is
-## the top line, signed with the side's commander; a tap on a convoy row puts the convoy's line
-## there until the card folds (P710b). Text is written only when it changes, and no
-## node is made after the first snapshot. The body passes touches through (`MOUSE_FILTER_PASS`);
-## only the tab takes a tap. Reduced effects: no slide.
+## the top line, signed with the side's commander. A line is written only when its state or what
+## its progress shows changes (`MissionCardWords.change_key`), and no node is made after the first
+## snapshot. A tap on a convoy row puts the convoy's line on the top line until the card folds
+## (P710b). Lines that do not fit the dock are clipped at the dock's foot. The body passes touches
+## through (`MOUSE_FILTER_PASS`); only the tab takes a tap. Reduced effects: no slide.
 ## Looks from `theme.tres`: PauseCard for the card, PauseButton for the tab, no colour literal.
 
 const THEME_PATH: String = "res://game/ui/theme.tres"
@@ -25,7 +29,7 @@ var settings: MissionHudSettingsDef = preload("res://data/missions/hud_settings.
 var dock: MissionDock = MissionDock.new()
 ## The side's commander name key (`mission.commander.<side>.name`), set by MissionHost.
 var commander_key: StringName = &""
-## Milliseconds now; a test swaps a fake clock in.
+## Milliseconds now (only differences are read); a test swaps a fake clock in.
 var clock: Callable = Time.get_ticks_msec
 ## The player's taps (`unit_tapped`), for the convoy's line; set by MissionHost.
 var controller: PlayerController:
@@ -37,16 +41,22 @@ var controller: PlayerController:
 			controller.unit_tapped.connect(_on_unit_tapped)
 var reduced: bool = false
 var writes: int = 0  ## Label writes, for the tests (text only on change).
+var builds: int = 0  ## Lines worked out again, for the tests (only when their key changed).
 
 var _tab: GuideTab
 var _card: PanelContainer
+var _clip: Control  ## Holds the lines at their height and clips them at the dock's.
 var _rows: VBoxContainer
+var _tween: Tween
+var _keys: PackedInt64Array = PackedInt64Array()  ## Per line: the change key last written.
+var _words: Callable
 var _message: Label
 var _glyphs: Array[TextureRect] = []
 var _texts: Array[Label] = []
 var _art: Dictionary[StringName, Texture2D] = {}
 var _open: bool = true
-var _fold_at: int = 0
+var _left_ms: int = 0  ## The open card's time left before it folds.
+var _last_ms: int = -1  ## The clock at the last refresh.
 var _states: PackedInt32Array = PackedInt32Array()
 var _message_key: int = -2
 var _signed: String = ""  ## The newest message as signed ("" for none).
@@ -65,6 +75,10 @@ func _init() -> void:
 	_card.name = "Card"
 	_card.theme_type_variation = &"PauseCard"
 	_card.mouse_filter = Control.MOUSE_FILTER_PASS
+	_words = func(key: StringName) -> String: return tr(String(key))
+	_clip = Control.new()
+	_clip.clip_contents = true
+	_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rows = VBoxContainer.new()
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_message = Label.new()
@@ -72,7 +86,8 @@ func _init() -> void:
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_message.visible = false
 	_rows.add_child(_message)
-	_card.add_child(_rows)
+	_clip.add_child(_rows)
+	_card.add_child(_clip)
 	add_child(_card)
 	# Wrapped lines measure only once the width is set: fit the height whenever they settle.
 	_rows.minimum_size_changed.connect(_fit_height, CONNECT_DEFERRED)
@@ -96,7 +111,11 @@ func _process(_delta: float) -> void:
 ## Brings the card up to the runner's snapshot (what each frame does).
 func refresh() -> void:
 	var snap: MatchSnapshot = runner.snapshot if runner != null else null
-	if snap == null or snap.mission_period == 0:
+	var now: int = int(clock.call())
+	var step: int = now - _last_ms if _last_ms >= 0 else 0
+	_last_ms = now
+	var paused: bool = dock.hud != null and dock.hud.is_open(HudState.Unfold.PAUSE)
+	if snap == null or snap.mission_period == 0 or paused or snap.match_end_tick > 0:
 		visible = false
 		return
 	visible = true
@@ -107,8 +126,10 @@ func refresh() -> void:
 	if snap.tick != _tick:
 		_tick = snap.tick
 		_read(snap)
-	if _open and clock.call() >= _fold_at:
-		_set_open(false)
+	if _open and _card.visible and not runner.paused:
+		_left_ms -= step
+		if _left_ms <= 0:
+			_set_open(false)
 	if moved:
 		_lay_out()
 
@@ -161,22 +182,29 @@ func _build_lines(snap: MatchSnapshot) -> void:
 		_texts.append(text)
 	_states.resize(snap.mission_obj_state.size())
 	_states.fill(-1)
+	_keys.resize(snap.mission_obj_state.size())
+	_keys.fill(-1)
 
 
 ## The lines, the tab and the message from `snap`; a start, a state change or a new message opens
 ## the card.
 func _read(snap: MatchSnapshot) -> void:
 	var changed: bool = false
-	var words: Callable = func(key: StringName) -> String: return tr(String(key))
+	var player: int = FogLayer.local_player_of(runner)
 	var defs: Array[MissionObjectiveDef] = _defs()
 	for objective: int in _texts.size():
 		var state: int = snap.mission_obj_state[objective]
 		changed = changed or state != _states[objective]
 		_states[objective] = state
+		var key: int = MissionCardWords.change_key(snap, objective, player)
+		if key == _keys[objective]:
+			continue
+		_keys[objective] = key
+		builds += 1
 		var line: Control = _texts[objective].get_parent() as Control
 		line.visible = state != MissionObjectiveDef.State.HIDDEN
 		var text: String = tr(String(defs[objective].text_key)) if objective < defs.size() else ""
-		_write(_texts[objective], MissionCardWords.line(snap, objective, text, words))
+		_write(_texts[objective], MissionCardWords.line(snap, objective, text, _words, player))
 		var art: Texture2D = _art[MissionCardWords.glyph(snap, objective)]
 		if _glyphs[objective].texture != art:
 			_glyphs[objective].texture = art
@@ -245,7 +273,7 @@ func _write(label: Label, text: String) -> void:
 
 func _set_open(open: bool) -> void:
 	if open:
-		_fold_at = int(clock.call()) + settings.card_fold_ms
+		_left_ms = settings.card_fold_ms
 	if open == _open:
 		return
 	_open = open
@@ -254,10 +282,10 @@ func _set_open(open: bool) -> void:
 		_show_message(_signed)
 	_lay_out()
 	if open and not reduced and settings.card_slide_ms > 0 and _card.visible:
-		var tween: Tween = create_tween()  # A short slide down into the dock.
+		_tween = create_tween()  # A short slide down into the dock.
 		var rest: float = _card.position.y
 		_card.position.y = rest - SLIDE_DP * _dp
-		tween.tween_property(_card, "position:y", rest, settings.card_slide_ms / 1000.0)
+		_tween.tween_property(_card, "position:y", rest, settings.card_slide_ms / 1000.0)
 
 
 func _on_tab() -> void:
@@ -269,6 +297,9 @@ func _on_tab() -> void:
 
 ## The card in the dock (open and roomy), the tab at its corner or in its own slot.
 func _lay_out() -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()  # A dock that moved mid-slide: the card stands at its new place at once.
+	_tween = null
 	var roomy: bool = dock.roomy
 	_tab.visible = roomy or dock.tab_slot.has_area()
 	_tab.place(roomy, dock.dock, dock.tab_slot, dock.mirror, _dp)
@@ -285,14 +316,24 @@ func _lay_out() -> void:
 		_fit_height.call_deferred()
 
 
-## The card as tall as its lines at its width, at most the dock's height (wrapped lines measure only
-## once the width is set, so this runs after the layout).
+## The card as tall as its lines at its width, at most the dock's height: the lines stand in the
+## clip at their own height and the clip is cut at the dock's (wrapped lines measure only once the
+## width is set, so this runs after the layout and again when they settle).
 func _fit_height() -> void:
 	if not _card.visible:
 		return
-	var tall: float = minf(_rows.get_combined_minimum_size().y, dock.dock.size.y)
-	var pad: float = _card.get_combined_minimum_size().y - _rows.get_combined_minimum_size().y
-	_card.size = Vector2(_card.size.x, minf(tall + maxf(pad, 0.0), dock.dock.size.y))
+	var pad: Vector2 = (
+		_card.get_theme_stylebox(&"panel", _card.theme_type_variation).get_minimum_size()
+	)
+	var inner: float = maxf(_card.size.x - pad.x, 0.0)
+	if not is_equal_approx(_rows.size.x, inner):
+		_rows.size = Vector2(inner, _rows.size.y)  # Its wrap measures again: this runs once more.
+	var tall: float = _rows.get_combined_minimum_size().y
+	var room: float = maxf(dock.dock.size.y - pad.y, 0.0)
+	_rows.position = Vector2.ZERO
+	_rows.size = Vector2(inner, tall)
+	_clip.custom_minimum_size = Vector2(0.0, minf(tall, room))
+	_card.size = Vector2(_card.size.x, minf(tall, room) + pad.y)
 
 
 func _apply_metrics() -> void:

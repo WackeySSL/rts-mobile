@@ -41,8 +41,11 @@ static func title(mission_id: StringName) -> String:
 	return TranslationServer.translate(def.text_key("title")).to_upper() if def != null else ""
 
 
-## Writes the checklist from `snap` and the mission's objectives (`defs`); `words` translates a key.
-func fill(snap: MatchSnapshot, defs: Array[MissionObjectiveDef], words: Callable) -> void:
+## Writes the checklist from `snap` and the mission's objectives (`defs`) as `player` may know it
+## (the fog holds, as on the card); `words` translates a key.
+func fill(
+	snap: MatchSnapshot, defs: Array[MissionObjectiveDef], words: Callable, player: int
+) -> void:
 	var count: int = snap.mission_obj_state.size() if snap != null else 0
 	while _texts.size() < count:
 		_add_line()
@@ -58,7 +61,7 @@ func fill(snap: MatchSnapshot, defs: Array[MissionObjectiveDef], words: Callable
 		var text: String = ""
 		if objective < defs.size():
 			text = words.call(defs[objective].text_key)
-		_texts[objective].text = MissionCardWords.line(snap, objective, text, words)
+		_texts[objective].text = MissionCardWords.line(snap, objective, text, words, player)
 		_glyphs[objective].texture = load(GLYPHS % MissionCardWords.glyph(snap, objective))
 
 
