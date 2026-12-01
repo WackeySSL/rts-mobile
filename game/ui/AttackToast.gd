@@ -5,6 +5,9 @@ extends PanelContainer
 ## A tap (a press and a release by one finger on it) centres the camera on the hit, folds the
 ## drawer and dismisses the cue; the touch is the toast's own and never reaches the map. It is
 ## hidden while the full map is open (the attack is a ping there) and while the pause menu is.
+## It also says "Can't deploy here" for `deploy_refused_ms` when the sim refuses the local player's
+## DEPLOY (`DEPLOY_REFUSED`, ADR 0063 section 8, plan P862), in the same slot and the same look
+## with no hint line; an attack cue shows over it, and a tap on it ends it.
 ## Its rect is `HudCorners.TOAST` (between the pill and the scope, upright under the pill), taken on
 ## a cue, a change of the unfolds and every resize. Texts are written when the cue changes, never
 ## per frame.
@@ -17,9 +20,11 @@ const TOKENS: StringName = &"HudTokens"
 const GLYPH_DP: float = 24.0
 const GAP_DP: float = 6.0
 const HINT: String = "Tap to jump there"
+const REFUSED_TEXT: String = "Can't deploy here"
 
 @export var cues: AttackCues
 @export var feed: HudStateFeed
+@export var runner: MatchRunner  ## Its refused DEPLOYs of the local player raise the notice.
 @export var camera: RtsCamera
 @export var safe_area: SafeAreaMargin
 @export var pill: Control  ## Landscape: the toast stands after it.
@@ -33,6 +38,8 @@ var _glyph: TextureRect = TextureRect.new()
 var _title: Label = Label.new()
 var _hint: Label = Label.new()
 var _finger: int = -1
+var _notice_text: String = ""
+var _notice_ms: float = 0.0  ## What the "Can't deploy here" notice has left, 0 for none.
 
 
 func _ready() -> void:
@@ -65,6 +72,9 @@ func _ready() -> void:
 	if group_column != null:  # More or fewer groups move the column's right edge.
 		group_column.laid_out.connect(_replace)
 	feed.state.changed.connect(_on_unfold_changed)
+	if runner != null:
+		runner.ticked.connect(_on_ticked)
+	set_process(false)
 	get_viewport().size_changed.connect(_apply_dp)
 	_apply_dp()
 
@@ -106,9 +116,42 @@ func _gui_input(event: InputEvent) -> void:
 			jump()
 
 
-## Centres the camera on the hit, folds the drawer and dismisses the cue.
+## Shows `text` for `ms` of frame time (a notice, no jump); an attack cue shows over it.
+func notice(text: String, ms: float) -> void:
+	_notice_text = text
+	_notice_ms = ms
+	set_process(true)
+	_sync()
+
+
+## Whether the notice shows (it was raised and its time has not run out).
+func notice_active() -> bool:
+	return _notice_ms > 0.0
+
+
+func _process(delta: float) -> void:
+	_notice_ms -= delta * 1000.0
+	if _notice_ms <= 0.0:
+		_notice_ms = 0.0
+		set_process(false)
+		_sync()
+
+
+func _on_ticked(_tick: int) -> void:
+	var events: PackedInt32Array = runner.snapshot.events
+	var player: int = FogLayer.local_player_of(runner)
+	for at: int in range(0, events.size(), World.EVENT_STRIDE):
+		if events[at] == World.Event.DEPLOY_REFUSED and events[at + 5] == player:
+			notice(REFUSED_TEXT, float(feed.state.settings.deploy_refused_ms))
+
+
+## Centres the camera on the hit, folds the drawer and dismisses the cue; with no cue, a tap ends
+## the notice.
 func jump() -> void:
 	if not cues.active:
+		_notice_ms = 0.0
+		set_process(false)
+		_sync()
 		return
 	if camera != null:
 		camera.centre_on(cues.point)
@@ -132,10 +175,12 @@ func _on_unfold_changed(_previous: HudState.Unfold) -> void:
 
 func _sync() -> void:
 	var state: HudState = feed.state
-	var want: bool = cues.active and not state.is_open(HudState.Unfold.RADAR)
+	var want: bool = (cues.active or _notice_ms > 0.0) and not state.is_open(HudState.Unfold.RADAR)
 	want = want and not state.is_open(HudState.Unfold.PAUSE)
-	if want and _title.text != cues.title:
-		_title.text = cues.title
+	var text: String = cues.title if cues.active else _notice_text
+	if want and _title.text != text:
+		_title.text = text
+	_hint.visible = cues.active
 	visible = want
 	if want:
 		place()

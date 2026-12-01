@@ -7,9 +7,9 @@ extends Resource
 ## into whatever ground it lies on. A few debris blocks lie on the rim. The model's origin, the
 ## centre of the pit on the ground, is the anchor: the texel of its cell that the game puts on the
 ## crater's ground point. The ground circle at `ground_milli` is then the 2:1 ellipse
-## `ground_half_px` round the anchor, the same circle `DecalLayer.CRATER_ART_RADIUS_MILLI` names
-## for the crater art. Data only; the model files are `assets/art/models/fx/craters/<id>.tres`,
-## (c) AppCode ApS (ADR 0046).
+## `ground_half_px` round the anchor, the circle of radius `CraterRegions.GROUND` that the game
+## draws at `CraterRegions.draw_scale`. Data only; the model files are
+## `assets/art/models/fx/craters/<id>.tres`, (c) AppCode ApS (ADR 0046).
 
 const GRID_RANGE: Vector2i = Vector2i(16, 256)
 const DEBRIS_MAX: int = 64

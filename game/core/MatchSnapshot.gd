@@ -139,6 +139,17 @@ const COPIED: Array[StringName] = [
 	&"mission_group_size",
 	&"mission_member_id",
 	&"mission_obj_list",
+	&"mission_member_state",
+	&"mission_site_freed",
+	&"mission_item_state",
+	&"mission_item_x",
+	&"mission_item_y",
+	&"mission_item_holder",
+	&"mission_item_found",
+	&"mission_plant_progress",
+	&"mission_claim_progress",
+	&"mission_sites",
+	&"mission_items",
 ]
 ## Every other array of the World's ROW_ARRAYS, TYPE_ARRAYS, WEAPON_ARRAYS, PROJECTILE_ARRAYS,
 ## MAP_ARRAYS, PLAYER_ARRAYS, ORE_ARRAYS, GHOST_ARRAYS, DERIVED_ARRAYS, SETUP_ARRAYS, PAD_ARRAYS,
@@ -223,22 +234,11 @@ const NOT_COPIED: Array[StringName] = [
 	&"mission_trig_fires",
 	&"mission_trig_last",
 	&"mission_flags",
-	&"mission_member_state",
-	&"mission_site_freed",
-	&"mission_item_state",
-	&"mission_item_x",
-	&"mission_item_y",
-	&"mission_item_holder",
-	&"mission_item_found",
-	&"mission_plant_progress",
-	&"mission_claim_progress",
 	&"mission_route_index",
 	&"mission_triggers",
 	&"mission_actions",
 	&"mission_spawns",
 	&"mission_forbidden",
-	&"mission_sites",
-	&"mission_items",
 	&"mission_routes",
 	&"mission_route_tiles",
 	&"mission_area_count",
@@ -393,8 +393,7 @@ var mod_ammo: PackedInt32Array = PackedInt32Array()
 ## result: the area and objective records (MissionLoad.Area and Obj, static for the match), each
 ## objective's state, progress and start, the message ring (ids and ticks, oldest first) and
 ## `mission_allowed` (per player and type, 1 open, for the build drawer's LOCKED card, P711). All
-## empty, and `mission_allowed` all 1, without a mission. The captives', items' and the other
-## mechanics' arrays stay in NOT_COPIED until P726.
+## empty, and `mission_allowed` all 1, without a mission. The mechanics (P726) follow the members.
 var mission_areas: PackedInt32Array = PackedInt32Array()
 var mission_objectives: PackedInt32Array = PackedInt32Array()
 var mission_obj_state: PackedInt32Array = PackedInt32Array()
@@ -410,6 +409,27 @@ var mission_allowed: PackedByteArray = PackedByteArray()
 var mission_groups: PackedInt32Array = PackedInt32Array()
 var mission_group_size: PackedInt32Array = PackedInt32Array()
 var mission_member_id: PackedInt32Array = PackedInt32Array()
+## The mechanics (P726, ADR 0056 sections 6 to 8 and 14), for the markers, the card and the result:
+## each member's MissionGroupDef.MemberState; the captive sites' records (MissionLoad.Site) and
+## freed ticks; the items' records (MissionLoad.Item) and state, x, y, holder and found bits; the
+## plant and claim counts. The fog holds here too: an item the mission's player has not found is
+## copied masked (state -1, x, y and holder 0, and its record's cell 0), every item's found bits
+## are only that player's (an ITEM event's too), and `mission_site_holding` names a
+## site's holding building only while that player sees a cell of it or keeps its last-seen record
+## (0 otherwise). `mission_member_id` still holds every member's id, the holding building's too, on
+## purpose: the view gates on fog there, as the target ring does.
+var mission_member_state: PackedInt32Array = PackedInt32Array()
+var mission_sites: PackedInt32Array = PackedInt32Array()
+var mission_site_freed: PackedInt32Array = PackedInt32Array()
+var mission_site_holding: PackedInt32Array = PackedInt32Array()
+var mission_items: PackedInt32Array = PackedInt32Array()
+var mission_item_state: PackedInt32Array = PackedInt32Array()
+var mission_item_x: PackedInt32Array = PackedInt32Array()
+var mission_item_y: PackedInt32Array = PackedInt32Array()
+var mission_item_holder: PackedInt32Array = PackedInt32Array()
+var mission_item_found: PackedInt32Array = PackedInt32Array()
+var mission_plant_progress: PackedInt32Array = PackedInt32Array()
+var mission_claim_progress: PackedInt32Array = PackedInt32Array()
 ## The mission's check period (0: no mission) and its local player.
 var mission_period: int = 0
 var mission_player: int = 0
@@ -758,6 +778,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	mission_group_size = world.mission_group_size.duplicate()
 	mission_member_id = world.mission_member_id.duplicate()
 	mission_obj_list = world.mission_obj_list.duplicate()
+	MissionCapture.mechanics(self, world)
 	weapon_targets = world.weapon_targets.duplicate()
 	weapon_projectile_speed = world.weapon_projectile_speed.duplicate()
 	weapon_blast_milli = world.weapon_blast_milli.duplicate()
@@ -781,8 +802,10 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	weapon_ids = world.weapon_ids.duplicate()
 	terrain_ids = world.terrain_ids.duplicate()
 	events = world.events.duplicate()
+	MissionCapture.item_events(self, world)
 	stats = world.stats.duplicate()
 	world.fog.copy_into(fog)
+	MissionCapture.holding(self, world)
 	_fill_target_rows()
 	if previous == null or previous.match_serial != match_serial:
 		prev_pos_x = pos_x.duplicate()

@@ -1,10 +1,11 @@
 extends GdUnitTestSuite
 ## The oil and gas fields of plan row P105 (ADR 0023 sections 6 and 11, STYLE.md "Fields") and the
-## lithium brine of P816 (ADR 0061): the nine stages, the neutral wellhead and brine intake with
-## their shadows, and the crater decal. Brine is a pale salt flat, brighter than sand. The stages
-## are overlays on the ore ground that run together when full; they are told apart from the six
-## terrains and from each other at 32 px in greyscale (oil is dark, gas bright). The wellhead stands
-## on its anchor, carries no team colour and has one cast shadow; the crater is a 2:1 ground circle.
+## lithium brine of P816 (ADR 0061): the nine stages and the neutral wellhead and brine intake with
+## their shadows (the crater decal is the baked sheet since P766: `test_crater_sheet.gd`). Brine is
+## a pale salt flat, brighter than sand. The stages are overlays on the ore ground that run together
+## when full; they are told apart from the six terrains and from each other at 32 px in greyscale
+## (oil is dark, gas bright). The wellhead stands on its anchor, carries no team colour and has one
+## cast shadow.
 
 const Support: GDScript = preload("res://tests/art/ground_art_support.gd")
 ## Rec. 601 luminance of a stage over `ore_a` at 32 px, as STYLE.md ("Fields") lists them.
@@ -30,23 +31,18 @@ const PUMPJACK: Vector2i = Vector2i(106, 116)  ## Each of the 12 frames of its n
 const PUMPJACK_ANCHOR: Vector2i = Vector2i(53, 87)  ## The wellhead's pad and ground point.
 const PUMPJACK_SHADOW: Vector2i = Vector2i(150, 68)
 const PUMPJACK_SHADOW_ANCHOR: Vector2i = Vector2i(59, 34)
-const CRATER: Vector2i = Vector2i(288, 144)
-const CRATER_ANCHOR: Vector2i = Vector2i(144, 72)  ## The middle of the pit; radius 1.5 tiles.
 const GRASS: Color = Color("6F8F57")
 const SAND: Color = Color("CDB98F")
 
 
-func test_the_six_stages_the_wellhead_with_its_shadow_and_the_crater_are_where_style_md_says(
-) -> void:
+func test_the_six_stages_the_wellhead_and_its_shadow_are_where_style_md_says() -> void:
 	var files: Array[String] = Support.FileScan.list_files(Support.FIELDS_DIR, ".svg")
 	assert_array(files).has_size(13 + 13)  # Stages and wellhead pair, brine, the pumpjack's 13.
-	assert_array(Support.FileScan.list_files(Support.DECALS_DIR, ".svg")).has_size(1)
 	var sizes: Dictionary[String, Vector2i] = {
 		Support.FIELDS_DIR + "/wellhead.svg": WELLHEAD,
 		Support.FIELDS_DIR + "/wellhead_shadow.svg": SHADOW,
 		Support.FIELDS_DIR + INTAKE: WELLHEAD,
 		Support.FIELDS_DIR + INTAKE_SHADOW: SHADOW,
-		Support.DECALS_DIR + "/crater.svg": CRATER,
 		Support.FIELDS_DIR + "/pumpjack_shadow.svg": PUMPJACK_SHADOW,
 	}
 	for frame: int in 12:
@@ -54,7 +50,7 @@ func test_the_six_stages_the_wellhead_with_its_shadow_and_the_crater_are_where_s
 	for kind: String in Support.KINDS:
 		for stage: String in Support.STAGES:
 			sizes[Support.field_path(kind, stage)] = Support.TILE
-	assert_int(sizes.size()).is_equal(files.size() + 1)
+	assert_int(sizes.size()).is_equal(files.size())
 	for path: String in sizes:
 		var size: Vector2i = sizes[path]
 		var head: String = Support.text(path).split("\n")[2]
@@ -226,27 +222,6 @@ func _assert_reads(prop: String, ground: Color) -> void:
 	lums.sort()
 	var spread: float = lums[int(lums.size() * 0.95)] - lums[int(lums.size() * 0.05)]
 	assert_float(spread).override_failure_message(prop + str(ground)).is_greater_equal(50.0)
-
-
-func test_the_crater_is_a_two_to_one_ground_circle_round_its_anchor_and_darker_than_both_grounds(
-) -> void:
-	var path: String = Support.DECALS_DIR + "/crater.svg"
-	var image: Image = Support.raster(path, 1.0)
-	var box: Rect2i = _bounds(image, 0.1)
-	# A circle of radius 1.5 tiles: 271 px across and 136 px high at 2x, within the ragged edge.
-	assert_int(box.size.x).is_between(250, 286)
-	assert_float(float(box.size.x) / box.size.y).is_between(1.85, 2.15)
-	assert_vector(Vector2(box.get_center())).is_equal_approx(Vector2(CRATER_ANCHOR), Vector2(5, 5))
-	var pit: Color = image.get_pixel(CRATER_ANCHOR.x, CRATER_ANCHOR.y)
-	assert_float(pit.a).is_greater(0.99)
-	for ground: Color in [GRASS, SAND]:
-		var shown: Color = ground.blend(pit)
-		assert_float(Support.luminance(ground) - Support.luminance(shown)).is_greater(60.0)
-	# The decal is flat: the corners of the canvas are clear.
-	for corner: Vector2i in [
-		Vector2i(0, 0), Vector2i(287, 0), Vector2i(0, 143), Vector2i(287, 143)
-	]:
-		assert_float(image.get_pixel(corner.x, corner.y).a).is_equal(0.0)
 
 
 ## The pixels of `image` whose alpha is above `min_alpha`, as a rectangle.
