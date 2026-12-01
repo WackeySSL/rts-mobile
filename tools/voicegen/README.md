@@ -9,8 +9,16 @@ text to speech. **It never runs in CI**: no workflow names it (a test in
 - `lines/<faction>.json`: one line file per faction (`fossil`, `renew`). It holds the model id,
   the output format (`pcm_<rate>`: raw 16-bit mono PCM), the voices (id, name, type `premade` or
   `generated` for Voice Design, and the Voice Design description), the voice settings, the edits
-  and the line list (`id`, `text`, `kind` `select` or `order`, `voice_id`). A line may lay its own
-  `settings` or `edits` over the file's. Every number the processing uses lives here.
+  and the line list (`id`, `text`, `kind` `select`, `order` or `commander`, `voice_id`). A
+  `commander` line (ADR 0057 Amendment 1) also names its `event` (one of `CommanderEventDef.IDS`)
+  and, for `unit_ready` only, may name `count_min` (1 to 4, 4 = four and more). A line may lay its
+  own `settings` or `edits` over the file's (a commander line that needs more room changes only
+  its own `max_seconds`; the voice and its settings stay the side's). Every number the processing
+  uses lives here.
+- `screen/denylist.json`: the deny-list screen every line's text passes (`LineScreen.gd`, checked
+  by `tests/tools/voicegen/test_line_screen.gd`): banned whole lines, words and word pairs, short
+  generic fragments that name no game. It is on top of the web search per exact phrase that each
+  line's `screen` field records.
 - `raw/<faction>/<line>.pcm`: the untouched API response; `<line>.meta.json`: date, plan tier,
   request and history ids, the voice's live category. Both are committed: text to speech cannot be
   repeated, so they are the record.
