@@ -634,11 +634,17 @@ id = &"the-screen-in-battle-credits-flash"
 title = "Credits going up and down"
 body = "When you spend credits, a red minus number shows under your credits and the number counts down. When you earn credits, a green plus number shows. Changes close together add up in one chip."
 
+[sub_resource type="Resource" id="e_commander_voice"]
+script = ExtResource("3_ent")
+id = &"the-screen-in-battle-commander-voice"
+title = "The commander voice"
+body = "An officer of your side tells you what happens in your base: when you order a building, a unit or research, when a building is ready and placed, when units come out, when you cannot pay, when power runs low, when something of yours is hit, when a building is lost, when research is done and when your strike is ready. One line at a time, and the music dips under it. Switch it off or set its volume in Settings."
+
 [sub_resource type="Resource" id="s11"]
 script = ExtResource("2_sec")
 id = &"the-screen-in-battle"
 title = "The screen in battle"
-entries = Array[ExtResource("3_ent")]([SubResource("e85"), SubResource("e86"), SubResource("e87"), SubResource("e88")])
+entries = Array[ExtResource("3_ent")]([SubResource("e85"), SubResource("e86"), SubResource("e87"), SubResource("e88"), SubResource("e_commander_voice")])
 
 [sub_resource type="Resource" id="e89"]
 script = ExtResource("3_ent")

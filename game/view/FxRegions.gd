@@ -13,6 +13,9 @@ const FRAMES: int = 16
 ## Kind -> its base anchor, texels from its cell's top left.
 const ANCHORS: Dictionary[StringName, Vector2] = {
 	&"explosion_smoke": Vector2(48.0, 82.56),  # P762e: the smoke of a blast (ADR 0059 section 1).
+	&"smoke": Vector2(48.0, 82.56),  # P762: rising grey smoke.
+	&"soot": Vector2(48.0, 82.56),  # P762: the dark smoke of a burning point.
+	&"dust": Vector2(48.0, 82.56),  # P762: dust thrown up from the ground.
 }
 
 

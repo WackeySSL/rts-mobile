@@ -26,11 +26,12 @@ const MISSING_TEXT: String = "The licence text of %s is not packed with this bui
 const NO_CREDITS: String = "No asset under a Creative Commons Attribution licence is listed."
 ## The licence column of a CREDITS row that asks for a credit line.
 const CC_BY: String = "(?i)CC[ -]BY"
-## ADR 0057 section 6: the Licences screen says the unit voices are AI-made from the first build
-## that holds a line, that is whenever a CREDITS row names a file under assets/audio/voice/ with
-## the voice marking (other ElevenLabs rows, such as music, do not count).
-const VOICE_TITLE: String = "Unit voices"
-const VOICE_NOTE: String = "Unit voices are AI-generated with ElevenLabs."
+## ADR 0057 section 6 and Amendment 1 (A5): the Licences screen says the unit and commander
+## voices are AI-made from the first build that holds a line, that is whenever a CREDITS row names
+## a file under assets/audio/voice/ with the voice marking (other ElevenLabs rows, such as music,
+## do not count).
+const VOICE_TITLE: String = "Voices"
+const VOICE_NOTE: String = "Unit and commander voices are AI-generated with ElevenLabs."
 const VOICE_DIR: String = "`assets/audio/voice/"
 const VOICE_MARK: String = "AI-made with ElevenLabs (paid plan, commercial licence)"
 ## ADR 0058 section 4 (transparency): the screen also says which music is AI-made, whenever a

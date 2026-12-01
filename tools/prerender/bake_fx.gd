@@ -63,7 +63,8 @@ func _bake(model: BakeFxModel) -> int:
 	var params: Dictionary = {
 		"sun_dir": BakeMesh.to_godot(BakeRig.sun_grid()).normalized(),
 		"sun_light": Vector3(sun.r, sun.g, sun.b),
-		"sky_light": Vector3(sky.r, sky.g, sky.b),
+		"sky_light":
+		Vector3(sky.r * model.shade_tint.r, sky.g * model.shade_tint.g, sky.b * model.shade_tint.b),
 		"albedo": Vector3(tint.r, tint.g, tint.b),
 		"density": model.density,
 		"noise_scale": model.noise_scale,

@@ -532,9 +532,10 @@ func _add_impact(snap: MatchSnapshot, at: int, now: int) -> void:
 func _add_death(snap: MatchSnapshot, at: int, now: int) -> void:
 	var events: PackedInt32Array = snap.events
 	match events[at + Removal.DIED_FLAG_AT]:
-		Removal.FLAG_CANCELLED, Removal.FLAG_BOARDED, Removal.FLAG_EXTRACTED:
+		Removal.FLAG_CANCELLED, Removal.FLAG_BOARDED, Removal.FLAG_EXTRACTED, Removal.FLAG_CLAIMED:
 			# A cancelled site plays nothing (ADR 0029 section 8, P165); nor does a boarding, nor a
-			# captive lifted out at its pick-up (ADR 0056 section 6; its lift-out is P727's).
+			# captive lifted out at its pick-up, nor a claimed vehicle changing hands (ADR 0056
+			# sections 6 and 8; the lift-out and the claim change are P727's).
 			return
 		Removal.FLAG_SOLD:
 			return  # A sale packs up (`BuildingCollapse`): no burst (ADR 0037 section 3).

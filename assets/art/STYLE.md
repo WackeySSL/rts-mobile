@@ -2961,6 +2961,9 @@ camera zoom 1 are world px, and the SVG is twice as large.
   point the game puts on the source. `explosion_smoke` (P762e): the smoke of a blast, warm dark grey
   (about #2D2520 over its opaque texels), dense at birth, growing from about a third to two thirds of
   its cell and thinning as it rises; smoke only, the hot core is P773's fireball shader.
+  `smoke` (P762): light warm grey (about #A79C8B over its opaque
+  texels), soft, growing and rising; `soot` (P762): near-black (about #151412), dense and rising;
+  `dust` (P762): tan (about #9E8662), low, spreading wide. Each is toned to its row of the FX1 spike.
 
 A layer draws a frame as a quad of its region, with `modulate` Color(1, 1, 1, alpha) and no other
 tint (the colours are baked in), growing and fading as its own rows say (the numbers are in
@@ -4357,3 +4360,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-30 | v1.89 (P762e, art-director, ADR 0059 section 3): the first baked flipbook, `fx/explosion_smoke.png` (16 x 96 px, warm dark grey smoke of a blast, no fire), and its line in "Life effects". Look approved by Michael 2026-11-30 |
 | 2026-11-30 | v1.90 (P656c2b, lane s5, ADR 0053 section 7; v1.86 is P656h's): Curlew Crags' own look kit. The ground: upland turf, a plain pass floor, thorn heath and grey rock bases, the roads and the rock edges by neighbour; 6 conifers on the scrub cells. The rock is raised as ridges through `WallLayer` (`TerrainKitDef.raised_walls`, no flag for other maps): height by distance to the rock's edge (`WallKit.ridge_levels`: the edge a low step, one cell in the middle step, the crest where no neighbour lies farther in; mirror-safe by the canonical partner). Round 3 breaks the cell grid: stones past each face's foot and over its lip, rounded e, w and s outer corners (corner fills where a corner is not an outer one), L0 and L1 tops of broken rock with scree and grass tufts (4 variants each), and a crest two cells wide shares one jagged spine on the edge between its rows. Ridge face, top and fill pieces are trimmed from the top; the Crags wall band is 464 rows of 640 (budget 580), a relief map's band unchanged. Look approved by Michael 2026-11-30 (round 3). |
 | 2026-12-01 | v1.91 (P761, lane s7, ADR 0059, no rule change): the baked crater sheet `decals/craters.png` (three crater variants and the shell scorch, pre-rendered from `assets/art/models/fx/craters/`; "Fields" and the catalogue row). `crater.svg` stays the drawn crater until P766 and P753 switch the `DecalLayer`. Look approved by Michael 2026-12-01. |
+| 2026-12-01 | v1.92 (P762, art-director, ADR 0059 section 3; variant B: rounder late frames, warm shade on the smoke): the smoke, soot and dust flipbooks, `fx/smoke.png`, `fx/soot.png` and `fx/dust.png` (16 x 96 px each), and their line in "Life effects". Look approved by Michael 2026-12-01 (variant B) |
