@@ -52,7 +52,11 @@ const ARENA_PATH: String = "res://data/scenarios/perf_arena.tres"
 ## "mission" joined the hash (empty arrays and `mission_allowed`, all 1, without a mission), so the
 ## header and the new section changed and every other section is as it was; the digest changed
 ## from 7ba34a58b81dc8d6 (no row, rule or run moved).
-const TICK_0_SEED_1: String = "3277dc57d63c79af"
+## P852 (ADR 0063 section 12, exceptions 10 and 34): STATE_FORMAT became 11 and the row column
+## "deploy_cell" joined the hash after "exit_dir" (all 0), and the three deploy type tables joined
+## the definitions digest, so the header and one new row section changed; the digest changed from
+## 3277dc57d63c79af (no row, rule or run moved).
+const TICK_0_SEED_1: String = "dc023710671ba128"
 
 
 ## Every int, bool and Packed array member of a helper, private ones too, is in HASHED or UNHASHED
@@ -83,14 +87,16 @@ func test_every_helper_member_is_listed_once() -> void:
 ## 15 of Phase 2, the 18 of Phase 3 (ADR 0018 section 9), the 3 of place-first construction (ADR
 ## 0026 section 12), the 4 of building sale and repair (ADR 0037 sections 3 and 4) and the
 ## passenger table size and the boarding reach (ADR 0036 sections 3 and 8) and the 5 mine
-## rules (ADR 0037 section 8) and the 4 relief rules (ADR 0055, P681), 54 in all.
+## rules (ADR 0037 section 8) and the 4 relief rules (ADR 0055, P681) and the 2 yield rules (ADR
+## 0061, P812), 58 in all with the ore square side (P811).
 func test_the_rule_scalars_are_the_rules_def_ints() -> void:
 	var rule_ints: Array[StringName] = []
 	for info: Dictionary in RulesDef.new().get_property_list():
 		if (int(info.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 and info.type == TYPE_INT:
 			rule_ints.append(StringName(info.name))
 	assert_array(World.RULE_SCALARS).contains_exactly_in_any_order(rule_ints)
-	assert_int(rule_ints.size()).is_equal(57)
+	# P792: 2 exit; P811: ore_square_cells; P812: 2 yield; ECO1s2: splash_percent.
+	assert_int(rule_ints.size()).is_equal(61)
 
 
 ## A `+` on typed constants gives an untyped Array (Godot 4.7.2), which a typed local or parameter
@@ -267,11 +273,11 @@ func test_the_sections_are_named_in_hash_order() -> void:
 	var names: PackedStringArray = World.hash_section_names()
 	assert_array(names.slice(0, 4)).is_equal(["header", "map", "unit_id", "owner"])
 	var tail: Array[String] = ["home", "ready_tick", "offline_until", "build_left", "ammo"]
-	tail.append_array(["carry_mode", "stance", "exit_left", "exit_dir", "projectiles", "fog"])
-	tail.append_array(["players", "ore", "ghosts"])
+	tail.append_array(["carry_mode", "stance", "exit_left", "exit_dir", "deploy_cell"])
+	tail.append_array(["projectiles", "fog", "players", "ore", "ghosts"])
 	tail.append_array(["passengers", "mines", "mission"])
 	assert_array(names.slice(25)).is_equal(tail)
-	assert_array(names.slice(2, 34)).is_equal(World.ROW_ARRAYS)
+	assert_array(names.slice(2, 35)).is_equal(World.ROW_ARRAYS)
 	assert_int(_world().hash_parts().size()).is_equal(names.size())
 
 

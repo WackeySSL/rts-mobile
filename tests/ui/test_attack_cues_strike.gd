@@ -70,17 +70,18 @@ func test_no_cue_when_no_own_building_lies_in_the_radius() -> void:
 	assert_bool(_cues.active).is_false()
 
 
-func test_the_cue_is_the_toast_alone_while_the_radar_is_dark() -> void:
+func test_the_cue_is_the_toast_alone_while_the_radar_is_off_for_any_reason() -> void:
 	await _open(ScreenSizes.LANDSCAPE[0])
 	_zoom_in()
-	_runner.snapshot.radar_dark = PackedInt32Array([0, 1, 0])
-	_strike(_off())
-	assert_bool(_cues.active).is_true()
-	assert_bool(_cues.rim_wedge).is_false()
-	assert_bool(_toast.visible).is_true()
-	_cues.dismiss()
-	_cues.advance(_feed.state.settings.attack_cue_ms + 1.0)
-	_runner.snapshot.radar_dark = PackedInt32Array([0, 0, 0])
+	for why: int in [Radar.State.NONE, Radar.State.LOW_POWER, Radar.State.BLACKOUT]:  # P842.
+		_runner.snapshot.radar_state = PackedInt32Array([0, why, 0])
+		_strike(_off())
+		assert_bool(_cues.active).override_failure_message(str(why)).is_true()
+		assert_bool(_cues.rim_wedge).override_failure_message(str(why)).is_false()
+		assert_bool(_toast.visible).override_failure_message(str(why)).is_true()
+		_cues.dismiss()
+		_cues.advance(_feed.state.settings.attack_cue_ms + 1.0)
+	_runner.snapshot.radar_state = PackedInt32Array([0, Radar.State.ON, 0])
 	_strike(_off())
 	assert_bool(_cues.rim_wedge).is_true()
 

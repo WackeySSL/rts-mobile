@@ -18,7 +18,6 @@ signal reserved_changed  ## The room the aim's row takes changed (`HudLayout.aim
 const GAP_DP: float = 8.0
 const ACTION_DP: float = 64.0  ## The check mark and the X: placement's size (touch-ui-rules).
 const ICON_DP: float = 32.0
-const CARD_ART: String = "res://assets/art/iso/icons/item_%s.svg"
 
 @export var aim: StrikeAim
 @export var runner: MatchRunner  ## The type ids that name the card.
@@ -81,8 +80,7 @@ func _show() -> void:
 		return
 	if aim.type_index != _card_type:
 		_card_type = aim.type_index
-		var art: String = CARD_ART % snap.type_ids[_card_type]
-		_card = load(art) if ResourceLoader.exists(art) else null
+		_card = CardArt.of(snap.type_ids[_card_type])
 	var seconds: int = ceili(float(aim.wait) / Sim.TICK_RATE)
 	var hint: bool = aim.active and not aim.has_point
 	_strike.show_state(_card, aim.building_id != 0, aim.share, seconds, hint)

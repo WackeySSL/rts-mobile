@@ -10,8 +10,19 @@ const STEM: String = "res://data/scenarios/skirmish_curlew_crags"
 const SUFFIXES: Array[String] = ["", "_mirrored", "_fossil_mirror", "_renew_mirror"]
 const START: Vector2i = Vector2i(24, 24)
 const BLIND: Vector2i = Vector2i(18, 23)
-## The scenarios where player 1 is the fossil side.
-const BLIND_SUFFIXES: Array[String] = ["", "_fossil_mirror"]
+## The scenarios where player 1 is the fossil side and the wave stays blind. In the cross scenario
+## "" it no longer is (P812, exception 31). Probe (P812 tests pass, no scouts): in "" the AI sends
+## the wave at about tick 3680 and the first of its 6 tanks reaches (22, 25), one tile north of
+## the wall row 26, so the walls fall (14 -> 8 by tick 4738) from the tanks' own sight and fire; in
+## the fossil mirror, whose ore is unchanged, no tank leaves the (24, 24) corner in 6000 ticks and
+## 14 of 14 walls stand. So the cause is the wave's launch timing, i.e. the economy (kind-filtered
+## harvest, 40 a cell, ADR 0061 sections 3 and 4) funds the wave earlier in the cross match; the
+## wave's make-up is much the same (9 rifle squads, 6 heavy tanks, plus a rocket squad in "").
+## The ore step, isolated on seed 5 (one factor at a time): the launch needs the kind filter and the
+## doubled stock together. Without the filter, or with start, cap and regrow all back at 20/20/1,
+## no tank reaches row 25 in 6000 ticks; start and cap back together delay it to tick 4671; any
+## one step back alone changes nothing. Expected under ADR 0061 sections 3 and 4, not a bug.
+const BLIND_SUFFIXES: Array[String] = ["_fossil_mirror"]
 
 
 func before_test() -> void:
@@ -22,8 +33,10 @@ func before_test() -> void:
 func test_a_wave_stalled_before_three_walled_passes_shoots_a_wall_and_reaches_the_base() -> void:
 	for suffix: String in SUFFIXES:
 		var path: String = "%s%s.tres" % [STEM, suffix]
-		# The control: the same walled passes with the answer off. It sends no ATTACK at all (in some
-		# scenarios the wave's own fire still brings a wall down, which is why the outcome alone is not
+		# The control: the same walled passes with the answer off. It sends no ATTACK at all (in
+		# some
+		# scenarios the wave's own fire still brings a wall down, which is why the outcome alone is
+		# not
 		# the difference).
 		_start(path, START.x, START.y, "normal", true, 0)
 		for index: int in _crossings.size():

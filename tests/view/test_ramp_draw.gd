@@ -2,8 +2,9 @@ extends GdUnitTestSuite
 ## Ramps in the sorted world (ADR 0055 amendment R6, plan P686b): the piece tables of `RampKit`
 ## (every direction, span and cheek, every corner part, the arms, the fallbacks) and `WallLayer`'s
 ## ramp cells on the sandbox (one piece each, origins, fog states, one page, the fallback count).
-## The corner art (P688c) is not in the kit yet: the kit here is the standard one plus FIXTURE
-## corner pieces at the canvas sizes of R5 (flat colour), so the tests code against the keys only.
+## The corner art (P688c, P688d) is in the kit; the kit of `_make(true)` is the standard one plus
+## FIXTURE corner pieces at the canvas sizes of R5 (flat colour), so the tests code against the keys
+## only.
 
 const FogRig: GDScript = preload("res://tests/view/support/fog_rig.gd")
 const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
@@ -278,9 +279,10 @@ func test_the_band_keys_hold_the_straight_and_corner_pieces_the_kit_has() -> voi
 		straights += int(String(key).begins_with("rock/ramp/"))
 	assert_int(corners).is_equal(16)
 	assert_int(straights).is_equal(22)
-	assert_array(WallKit.relief_keys(load(KIT) as TerrainKitDef)).not_contains(
-		[&"rock/ramp_corner/n_outer"]
-	)
+	# The standard kit has all four corners, the back corner s too (P688d).
+	var standard: Array[StringName] = WallKit.relief_keys(load(KIT) as TerrainKitDef)
+	assert_array(standard).contains([&"rock/ramp_corner/n_outer", &"rock/ramp_corner/s_outer"])
+	assert_array(standard).contains([&"rock/ramp_corner/s_inner"])
 
 
 # --- The sandbox ---
@@ -332,12 +334,15 @@ func test_the_band_and_the_sorted_page_still_fit_with_the_ramps_and_corners() ->
 	_make()
 	assert_int(_sort.atlas.wall_band_rows()).is_between(1, BAND_ROWS_MAX)
 	assert_int(_sort.atlas.page_px(IsoAtlas.PAGE_SORTED).y).is_less_equal(IsoAtlas.PAGE_MAX_PX)
-	assert_int(_sort.atlas.wall_band_rows() + 2756).is_less_equal(3584)  # The cross-faction page.
+	# The cross-faction page.
+	assert_int(_sort.atlas.wall_band_rows() + 2816).is_less_equal(PageBudget.ROWS)
 
 
-func test_the_standard_kit_without_corner_art_counts_one_fallback_per_square_cell() -> void:
+## The standard kit has the back-corner (s) art since P688d: the sandbox's s corner draws its own
+## four pieces, so the whole sandbox reaches 0 fallbacks.
+func test_the_standard_kit_has_the_back_corner_art_so_the_sandbox_has_no_fallback() -> void:
 	_make(false)
-	assert_int(_layer.ramp_fallbacks()).is_equal(CORNER_SQUARE_CELLS)
+	assert_int(_layer.ramp_fallbacks()).is_equal(0)
 	for cell: int in COLS * ROWS:
 		if _layer.drawn_at(cell) == WallLayer.DRAWN_RAMP:
 			assert_int(_layer.pieces_of(cell).size()).is_equal(1)  # Every cell still draws.

@@ -1,8 +1,8 @@
 class_name MapFeatures
 extends RefCounted
 ## The features of the map generator (ADR 0055 sections 7 and 12): the two starts, bridges and fords
-## over the river, ore fields (safe and contested, equal by ground distance), woods and hamlets.
-## They are written into the ground grid (one ASCII symbol of the standard terrain
+## over the river, woods and hamlets, then ore fields (safe and contested, equal by ground
+## distance). They are written into the ground grid (one ASCII symbol of the standard terrain
 ## per cell) through `MapSym`, so both halves stay exact images. Roads are decoration the terrain
 ## set has no symbol for, so none are made.
 
@@ -36,16 +36,18 @@ static func apply(
 	r.starts = starts(preset, size)
 	for n: int in preset.bridge_count + preset.ford_count:
 		_cross(r, preset, rng, BRIDGE if n < preset.bridge_count else SAND)
+	for _wood: int in preset.wood_clusters:
+		_scatter(r, preset, rng, preset.wood_reach, preset.wood_draws, 1, WOODS)
+	for _hamlet: int in preset.hamlet_count:
+		_scatter(r, preset, rng, 2, preset.hamlet_max, preset.hamlet_min, HOUSE)
+	# Ore last (B11b): its distances are measured over the woods and houses, as MapCheck measures
+	# them, so no tree or house can push a safe field past `ore_safe_dist` afterwards.
 	var top: PackedByteArray = MapRelief.derive(r.levels, size, size)
 	var walk: PackedByteArray = MapCheck.walk(r, top, terrain, World.MoveClass.TRACKED)
 	var from_a: PackedInt32Array = MapCheck.distance(walk, size, r.starts[0])
 	var from_b: PackedInt32Array = MapCheck.distance(walk, size, r.starts[1])
 	for n: int in preset.ore_safe + preset.ore_contested:
 		_ore(r, preset, rng, from_a, from_b, n < preset.ore_safe)
-	for _wood: int in preset.wood_clusters:
-		_scatter(r, preset, rng, preset.wood_reach, preset.wood_draws, 1, WOODS)
-	for _hamlet: int in preset.hamlet_count:
-		_scatter(r, preset, rng, 2, preset.hamlet_max, preset.hamlet_min, HOUSE)
 
 
 ## The two start tiles: `start_inset` from a corner of the anti-diagonal, partners of each other.
@@ -117,6 +119,12 @@ static func _ore(
 	for _try: int in preset.ore_tries:
 		var x: int = clampi(home_x + rng.next_int(2 * reach + 1) - reach, 0, size - w)
 		var y: int = clampi(home_y + rng.next_int(2 * reach + 1) - reach, 0, size - h)
+		# The long side starts on an odd tile, so a half turn or a transpose keeps it odd (an even
+		# map) and the field's distance sum is 0 (ADR 0061 section 6).
+		if w >= h:
+			x = _odd(x, size - w)
+		else:
+			y = _odd(y, size - h)
 		var near: int = MapCheck.nearest(from_a, size, x, y, w, h)
 		var other: int = MapCheck.nearest(from_b, size, x, y, w, h)
 		var in_range: bool = near <= preset.ore_safe_dist if safe else near > preset.ore_safe_dist
@@ -129,6 +137,13 @@ static func _ore(
 				MapSym.set_byte(r.ground, size, size, preset.symmetry, bx, by, ORE)
 				MapSym.set_byte(r.ore_kind, size, size, preset.symmetry, bx, by, oil_or_gas)
 		return
+
+
+## `value` made odd within `0..high`: one up, or one down at the top.
+static func _odd(value: int, high: int) -> int:
+	if value % 2 == 1:
+		return value
+	return value + 1 if value + 1 <= high else value - 1
 
 
 ## Whether the block and a ring of `_KEEP` free tiles round it is clear, and its mirror misses it.

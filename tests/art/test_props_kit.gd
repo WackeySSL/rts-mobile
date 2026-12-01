@@ -6,16 +6,15 @@ extends GdUnitTestSuite
 const Contract: GDScript = preload("res://tests/art/relief_contract.gd")
 const KIT: String = "res://assets/art/terrain/kit.tres"
 const MANIFEST: String = "res://assets/art/prerender/manifest.tres"
-const SHADE: int = 140
 const OPAQUE: float = 0.95  ## A prop's own texels; its baked shadow is about 0.35.
 const BAND_ROWS_MAX: int = 640  ## The lit-only band (P742; 768 with the dim copies).
 ## Measured on the band's skyline (B9), lit only (P742): the relief and the ten props.
-const BAND_ROWS_TALLEST_FIRST: int = 300
-const BAND_ROWS_KIT_ORDER: int = 444  ## The kit's own order (P688 alone: 560).
-## 145 ground pieces (P656g added 36 shores and 36 rock edges by neighbour): 5 rows of 31 cells of
-## 132 x 68; plus the 20 bridge pieces: 165 cells, 6 rows.
-const GROUND_ROWS_WITHOUT: int = 340
-const GROUND_ROWS_WITH: int = 408
+const BAND_ROWS_TALLEST_FIRST: int = 336
+const BAND_ROWS_KIT_ORDER: int = 438  ## The kit's own order (P688 alone: 560).
+## 181 ground pieces (P656g added 36 shores and 36 rock edges by neighbour, P656h 36 side
+## variants): 6 rows of 31 cells of 132 x 68; plus the 20 bridge pieces: 201 cells, 7 rows.
+const GROUND_ROWS_WITHOUT: int = 408
+const GROUND_ROWS_WITH: int = 476
 const KIT_BYTES_MAX: int = 5 * 1024 * 1024
 ## The side vertex each lateral edge runs to: the nw and sw edges end at the west vertex (x = 0),
 ## the ne and se edges at the east one (x = 127).
@@ -308,7 +307,7 @@ func test_the_relief_and_props_band_packs_under_the_cap() -> void:
 			or Contract.is_prop(StringName(parts[0]), StringName(parts[1]))
 		):
 			pieces[key] = _image(StringName(parts[0]), StringName(parts[1]), parts[2])
-	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 22 + 10)
+	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 22 + 16 + 10)
 	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces)
 	var tallest_first: int = IsoAtlas.band_rows(band)
 	var cells: Array[Vector2i] = []
@@ -319,7 +318,6 @@ func test_the_relief_and_props_band_packs_under_the_cap() -> void:
 	assert_int(tallest_first).is_between(1, BAND_ROWS_MAX)
 	assert_int(tallest_first).is_equal(BAND_ROWS_TALLEST_FIRST)
 	assert_int(kit_order).is_equal(BAND_ROWS_KIT_ORDER)
-	assert_int(kit_order).is_less_equal(BAND_ROWS_MAX)
 
 
 ## The stone bridge is greyer than the wood one (the rock palette against timber), with the same

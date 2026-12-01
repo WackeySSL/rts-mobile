@@ -37,6 +37,7 @@ const ROSTER: Dictionary[String, PackedStringArray] = {
 		"fossil_bomber veh 0 hull",
 		"fossil_bunk_wagon veh 0 hull",
 		"fossil_shot_truck veh 0 hull",
+		"fossil_hq_vehicle veh 0 hull",
 	],
 	"renew":
 	[
@@ -65,11 +66,17 @@ const ROSTER: Dictionary[String, PackedStringArray] = {
 		"renew_bomber veh 0 hull",
 		"renew_linecar veh 0 hull",
 		"renew_seeder veh 0 hull",
+		"renew_hq_vehicle veh 0 hull",  # P858, the Hubcar (ADR 0063); rostered by P859.
 	],
 }
-## The item cards of the four upgrades, drawn by hand beside the generated ones (P249).
+## The item cards of the six upgrades, drawn by hand beside the generated ones (P249).
 const HAND_CARDS: Array[String] = [
-	"item_heavy_bombs", "item_plated_hull", "item_focus_bombs", "item_glaze_hull"
+	"item_heavy_bombs",
+	"item_plated_hull",
+	"item_focus_bombs",
+	"item_glaze_hull",
+	"item_survey_eye",
+	"item_sunward",
 ]
 const MAX_FILE_BYTES: int = 28 * 1024  ## STYLE.md "Technical rules".
 ## A generated frame of a model at detail 2 or more: up to 64 KB, and `linearGradient` in `defs` for
@@ -147,17 +154,20 @@ func test_vehicles_have_16_directions_squads_8_and_a_turret_or_head_16() -> void
 		var model: ArtModel = load(path) as ArtModel
 		var expected: Dictionary[StringName, int] = {&"veh": 16, &"inf": 8, &"bld": 1}
 		var frames: int = 0
+		# An id the pre-render owns has PNG frames and no generated SVG (ADR 0053 section 5).
+		var svg: bool = not ArtGen.owned(model.art_id)
 		for dir: int in model.directions(&"hull"):
-			(
-				assert_bool(_fresh.has(ArtGen.frame_path(model, &"hull", dir)))
-				. override_failure_message(path)
-				. is_true()
-			)
-			(
-				assert_bool(_fresh.has(ArtGen.frame_path(model, ArtModel.SHADOW, dir)))
-				. override_failure_message(path + " shadow")
-				. is_true()
-			)
+			if svg:
+				(
+					assert_bool(_fresh.has(ArtGen.frame_path(model, &"hull", dir)))
+					. override_failure_message(path)
+					. is_true()
+				)
+				(
+					assert_bool(_fresh.has(ArtGen.frame_path(model, ArtModel.SHADOW, dir)))
+					. override_failure_message(path + " shadow")
+					. is_true()
+				)
 			frames += 1
 		assert_int(frames).override_failure_message(path).is_equal(expected[model.category])
 		if model.category == &"inf":
@@ -270,6 +280,8 @@ func test_a_part_has_one_canvas_in_every_direction_and_a_building_is_anchored_at
 					var file: String = ArtGen.frame_path(
 						model, part, dir, frame if model.frames(part) > 1 else -1
 					)
+					if ArtGen.owned(model.art_id):
+						continue  # PNG frames, no generated SVG (ADR 0053 section 5)
 					assert_bool(_fresh.has(file)).override_failure_message(file).is_true()
 					var root: String = _fresh[file].split("\n")[1]
 					assert_int(_attribute(root, "width")).override_failure_message(file).is_equal(
@@ -375,6 +387,8 @@ func test_no_colour_but_the_sentinel_triad_is_in_the_key_band() -> void:
 	# carry a team colour (Michael, 2026-11-29).
 	for path: String in ArtGen.model_paths():
 		var model: ArtModel = load(path) as ArtModel
+		if ArtGen.owned(model.art_id):
+			continue  # Its key is in the PNG frames (ADR 0053 section 5; test_bake_card, the twin).
 		var zone: bool = false
 		for part: StringName in model.parts():
 			for dir: int in model.directions(part):

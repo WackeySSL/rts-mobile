@@ -36,6 +36,7 @@ extends Node
 ## The seams of other rows, which never edit this file: `current_runner()`, `current_setup()`,
 ## `match_loading`, `mark_surrendered()`, `last_award()`, `take_pending_screen()`,
 ## `take_pending_notice()`, `cancel_restore()`, `next_mission()`; `continue_match()` is P515's.
+## It also sets the frame cap on every scene change (`FrameCap`: 60 in a match, 30 on the menu).
 ## No game rule and no number lives here, and no Command is sent.
 
 ## Emitted after the bonus and the seed are written and before the main scene is built; two frames
@@ -88,6 +89,7 @@ var _award: XpAward = null
 var _scored: bool = false
 var _counted: bool = false  ## note_match_completed ran for the current match.
 var _busy: bool = false  ## A start, restart or leave is in flight.
+var _loading: bool = false  ## A match is being built (from `match_loading` to its scene).
 var _serial: int = 0  ## Bumped whenever a match is forgotten or begun.
 var _pending_screen: StringName = &""
 var _pending_notice: StringName = &""
@@ -98,15 +100,26 @@ func _ready() -> void:
 	if get_parent() == get_tree().root:  # The autoload; a suite's own flow installs none.
 		ResumeWatcher.install(get_tree(), self)
 	ads = AdService
+	if get_parent() == get_tree().root:  # The autoload: the consent retry shows no form over a match.
+		AdService.match_on_screen = match_on_screen
 	MenuPrefs.apply_audio(AudioService)  # AudioService loads before SaveService (P526).
 	# The main scene (boot.tscn, whose root is the IntroPlayer) entered the tree before this
 	# autoload's _ready, so node_added has missed it; LifeSettings is written at a match start only.
 	apply_reduced_to(get_tree().current_scene)
 	get_tree().node_added.connect(apply_reduced_to)
+	# The frame cap follows the scene: 60 in a match, 30 on the menu (FrameCap, PERF1a).
+	FrameCap.apply(get_tree().current_scene)
+	get_tree().scene_changed.connect(_on_scene_changed)
 
 
 func _exit_tree() -> void:
 	MenuRoutes.shared.clear()  # The static table must not outlive the screens' scripts at exit.
+
+
+## Every scene change, the menu's and a match's alike (the intro's too): the frame cap of the scene
+## that is current now.
+func _on_scene_changed() -> void:
+	FrameCap.apply(get_tree().current_scene)
 
 
 ## Puts the saved Reduced effects switch on the shared `LifeSettings` the match views read (they
@@ -115,6 +128,13 @@ func _exit_tree() -> void:
 ## never one that runs (P526b).
 func apply_reduced() -> void:
 	_life.reduced = MenuPrefs.reduced_effects()
+
+
+## True while a match is loading, being restored or on screen: from the start of `_begin` (or of
+## `continue_match`'s restore) until the match is forgotten. AdService's consent retry reads it so
+## no form opens over a match.
+func match_on_screen() -> bool:
+	return _loading or _restorer != null or current_runner() != null
 
 
 ## The running match's runner, or null outside a match.
@@ -389,6 +409,13 @@ func _check(setup: MatchSetup) -> Error:
 ## The setup has passed `_check`. Emits `match_loading` first, settles ads (bounded), waits for the
 ## card to be drawn, builds the scene.
 func _begin(setup: MatchSetup, take_bonus: bool = false) -> Error:
+	_loading = true
+	var error: Error = await _build(setup, take_bonus)
+	_loading = false
+	return error
+
+
+func _build(setup: MatchSetup, take_bonus: bool) -> Error:
 	var serial: int = _serial
 	# At once, before any await: the DeployCard shows in this frame, so a slow settle or load never
 	# leaves the menu looking dead (P450).

@@ -12,7 +12,8 @@ extends Node
 ## A blackout STRIKE record (the Dusk Array, ADR 0047 section 5) of another player raises one cue
 ## when an own building lies within its radius (squared distance on the snapshot) and its point is
 ## outside the view; it names the lowest own building id there and is the toast alone, with
-## `rim_wedge` false, while the player's radar is dark. A rupture raises none of its own.
+## `rim_wedge` false, while the player's radar is off for any reason (`radar_state` not ON, ADR 0062
+## section 3). A rupture raises none of its own.
 ## The toast, the scope's rim wedge and the full map's ping read it; none of them keeps a copy.
 ## The numbers are `data/input_settings.tres`'s (ADR 0019 section 5).
 
@@ -29,6 +30,8 @@ var active: bool = false
 var point: Vector2 = Vector2.ZERO  ## World px (the iso screen space) of the hit.
 var rim_wedge: bool = true  ## False for a cue that is the toast alone (the radar is dark).
 var title: String = ""  ## "<NAME> UNDER ATTACK", "UNITS UNDER ATTACK" for a unit.
+## Whether the shown cue is a building's (the rule of `title`); read by `CommanderVoice`.
+var on_building: bool = false
 
 var _left_ms: float = 0.0  ## What the shown cue has left.
 var _clock_ms: float = 0.0  ## Frame time since the node entered the tree.
@@ -142,8 +145,9 @@ func _struck_type(snap: MatchSnapshot, at: int, player: int) -> int:
 	return -1
 
 
+## Whether `player`'s radar is off in `snap` (no radar building, low power or a blackout).
 func _radar_dark(snap: MatchSnapshot, player: int) -> bool:
-	return player < snap.radar_dark.size() and snap.radar_dark[player] != 0
+	return player < snap.radar_state.size() and snap.radar_state[player] != Radar.State.ON
 
 
 ## One hit out of view. In the shown cue's own area it keeps that cue up (a steady attack is one
@@ -170,6 +174,7 @@ func _note(snap: MatchSnapshot, type: int, ground: Vector2i, rim: bool = true) -
 	_shown_area = area
 	rim_wedge = rim
 	var building: bool = snap.type_foot_w[type] > 0
+	on_building = building
 	title = (snap.type_names[type].to_upper() if building else "UNITS") + " UNDER ATTACK"
 	point = IsoProjection.ground_to_px(ground.x, ground.y)
 	active = true

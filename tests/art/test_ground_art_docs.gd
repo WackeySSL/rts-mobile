@@ -79,7 +79,10 @@ func test_the_greyscale_numbers_of_the_style_guide_are_the_measured_means() -> v
 	var fields: RegExMatch = (
 		RegEx
 		. create_from_string(
-			"oil full (\\d+), half (\\d+), dry (\\d+) and gas full (\\d+), half (\\d+), dry (\\d+)"
+			(
+				"oil full (\\d+), half (\\d+), dry (\\d+) and gas full (\\d+), half (\\d+), dry (\\d+)"
+				+ " and brine full (\\d+), half (\\d+), dry (\\d+)"
+			)
 		)
 		. search(_flat(style))
 	)
@@ -132,6 +135,8 @@ func test_the_catalogue_lists_the_ground_the_stages_the_wellhead_and_the_crater(
 		"`fields/<kind>_<stage>.svg`, 128x64",
 		"`fields/wellhead.svg`, 112x116, anchor (56, 88)",
 		"`fields/wellhead_shadow.svg`, 140x72, anchor (56, 31)",
+		"`fields/pumpjack_fNN.svg` (NN 00 to 11), 106x116, anchor (53, 87)",
+		"`fields/pumpjack_shadow.svg`, 150x68, anchor (59, 34)",
 		"`decals/crater.svg`, 288x144, anchor (144, 72)",
 	]:
 		assert_str(style).override_failure_message(snippet).contains(snippet)
@@ -142,7 +147,7 @@ func test_every_new_file_has_a_row_in_the_credits() -> void:
 	var files: Array[String] = []
 	for dir: String in [Support.GROUND_DIR, Support.FIELDS_DIR, Support.DECALS_DIR]:
 		files.append_array(Support.FileScan.list_files(dir, ".svg"))
-	assert_int(files.size()).is_equal(12 + 8 + 1)
+	assert_int(files.size()).is_equal(12 + 13 + 13 + 1)  # P816 brine (5) and P830 pumpjack (13).
 	for path: String in files:
 		var short: String = path.trim_prefix("res://")
 		assert_str(credits).override_failure_message(short).contains("`%s`" % short)

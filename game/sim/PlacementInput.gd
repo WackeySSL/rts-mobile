@@ -26,13 +26,18 @@ var owner: PackedInt32Array = PackedInt32Array()
 var type_index: PackedInt32Array = PackedInt32Array()
 var pos_x: PackedInt32Array = PackedInt32Array()
 var pos_y: PackedInt32Array = PackedInt32Array()
+## The deploy state per row (ADR 0063 section 3): a row with both above 0 sets up on its reserved
+## footprint and counts as a building for CAP (`Placement._reach_and_cap`). Both are hashed and
+## copied into the snapshot, so every input sees them. Empty = no row sets up.
+var deploy_cell: PackedInt32Array = PackedInt32Array()
+var ready_tick: PackedInt32Array = PackedInt32Array()
 var type_speed: PackedInt32Array = PackedInt32Array()
 var type_radius: PackedInt32Array = PackedInt32Array()
 var type_foot_w: PackedInt32Array = PackedInt32Array()
 var type_foot_h: PackedInt32Array = PackedInt32Array()
 ## Each type's exit and dock offsets (authored for the SOUTH side, (0, 0) = none) and the map's
 ## symmetry, which turn them to a building's facing (Buildings.facing): no footprint may cover a
-## building's exit or dock tile (ADR 0060 section 6).
+## building's exit or dock tile (ADR 0060 section 5).
 var type_exit_x: PackedInt32Array = PackedInt32Array()
 var type_exit_y: PackedInt32Array = PackedInt32Array()
 var type_dock_x: PackedInt32Array = PackedInt32Array()
@@ -60,6 +65,8 @@ static func of_world(world: World) -> PlacementInput:
 	input.type_index = world.type_index
 	input.pos_x = world.pos_x
 	input.pos_y = world.pos_y
+	input.deploy_cell = world.deploy_cell
+	input.ready_tick = world.ready_tick
 	input.type_speed = world.type_speed
 	input.type_radius = world.type_radius
 	input.type_foot_w = world.type_foot_w
@@ -88,6 +95,8 @@ static func copy_of_world(world: World) -> PlacementInput:
 	input.type_index = world.type_index.duplicate()
 	input.pos_x = world.pos_x.duplicate()
 	input.pos_y = world.pos_y.duplicate()
+	input.deploy_cell = world.deploy_cell.duplicate()
+	input.ready_tick = world.ready_tick.duplicate()
 	input.type_speed = world.type_speed.duplicate()
 	input.type_radius = world.type_radius.duplicate()
 	input.type_foot_w = world.type_foot_w.duplicate()

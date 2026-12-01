@@ -3,8 +3,10 @@ extends GdUnitTestSuite
 ## the fields as groups of ore cells joined side to side or corner to corner (the numbering of
 ## `MapDef.field_kinds`, plan P79), the stage of a cell by integer thirds of
 ## `ore_cell_max`, a stage tile written only when a cell's stage changes, the kind of a field from
-## one lookup that says oil until the map data names it, and one wellhead with its shadow on each
-## field, drawn from the ground's one page. The fixture map is tests/view/support/ground_rig.gd's.
+## one lookup that says oil until the map data names it, and one prop with its shadow on each
+## field, drawn from the ground's one page: a pumpjack on an oil field (P830, its nod in
+## `test_pumpjack.gd`), the wellhead on a gas field. The fixture map is
+## tests/view/support/ground_rig.gd's. The kinds of a cell (P817) are test_field_kinds.gd's.
 
 const Rig: GDScript = preload("res://tests/view/support/ground_rig.gd")
 
@@ -137,28 +139,50 @@ func test_the_kind_of_a_field_comes_from_one_lookup_that_says_oil_by_default() -
 		assert_that(_tile_at(index)).is_equal(_ground.atlas().coords(&"oil_full"))
 
 
-func test_a_wellhead_and_its_shadow_stand_at_the_cell_centre_from_the_one_page() -> void:
+func test_an_oil_fields_pumpjack_and_its_shadow_stand_at_the_cell_centre_from_the_one_page(
+) -> void:
 	var props: Array[Node] = _props()
 	assert_int(props.size()).is_equal(6)  # Three shadows, then three bodies.
 	var props_node: Node2D = props[0].get_parent() as Node2D
 	assert_int(props_node.z_index).is_equal(FieldLayer.Z_PROPS)  # With the decals, at z 1,
 	assert_bool(props_node.z_as_relative).is_false()  # whatever the parents' z.
-	for at: int in 3:
+	var frames: Array[Rect2] = []
+	for frame: int in GroundAtlas.PUMPJACK_FRAMES:
+		frames.append(Rect2(_ground.atlas().region(GroundAtlas.pumpjack_frame(frame))))
+	for at: int in 3:  # Every field is oil by default (plan P79): three pumpjacks (P830).
 		var cell: int = Rig.WELLHEADS[at]
 		var centre: Vector2 = IsoProjection.cell_centre_px(cell % Rig.COLS, cell / Rig.COLS)
 		for kind: int in 2:  # 0 the shadow, 1 the body: the shadows first, so a body is on top.
 			var sprite: Sprite2D = props[kind * 3 + at] as Sprite2D
-			var key: StringName = GroundAtlas.WELLHEAD_SHADOW if kind == 0 else GroundAtlas.WELLHEAD
 			assert_object(sprite.texture).is_same(_ground.atlas().texture())
 			assert_bool(sprite.region_enabled).is_true()
-			assert_that(sprite.region_rect).is_equal(Rect2(_ground.atlas().region(key)))
+			if kind == 0:
+				var shadow: StringName = GroundAtlas.PUMPJACK_SHADOW
+				assert_that(sprite.region_rect).is_equal(Rect2(_ground.atlas().region(shadow)))
+				assert_that(sprite.offset).is_equal(-GroundAtlas.ANCHORS[shadow])
+			else:
+				assert_bool(frames.has(sprite.region_rect)).is_true()  # One frame of its nod.
+				assert_that(sprite.offset).is_equal(-GroundAtlas.PUMPJACK_ANCHOR)
 			assert_bool(sprite.centered).is_false()
 			# The anchor of the picture lands on the cell's centre: the picture hangs by its anchor.
-			assert_that(sprite.offset).is_equal(-GroundAtlas.ANCHORS[key])
 			assert_that(sprite.global_position).is_equal_approx(centre, Vector2(0.001, 0.001))
 			assert_that(sprite.modulate).is_equal(Color.WHITE)
+	assert_that(GroundAtlas.PUMPJACK_ANCHOR).is_equal(Vector2(26.5, 43.5))
+	assert_that(GroundAtlas.ANCHORS[GroundAtlas.PUMPJACK_SHADOW]).is_equal(Vector2(29.5, 17))
+
+
+func test_a_gas_field_keeps_the_wellhead_and_its_shadow() -> void:
+	_build(Rig.scenario(), func(field: int) -> StringName: return &"gas" if field == 1 else &"oil")
+	var props: Array[Node] = _props()
+	assert_int(props.size()).is_equal(6)
+	var keys: Array[StringName] = [GroundAtlas.WELLHEAD_SHADOW, GroundAtlas.WELLHEAD]
+	for kind: int in 2:
+		var sprite: Sprite2D = props[kind * 3 + 1] as Sprite2D  # Field 1, the lone gas cell.
+		assert_that(sprite.region_rect).is_equal(Rect2(_ground.atlas().region(keys[kind])))
+		assert_that(sprite.offset).is_equal(-GroundAtlas.ANCHORS[keys[kind]])
 	assert_that(GroundAtlas.ANCHORS[GroundAtlas.WELLHEAD]).is_equal(Vector2(28, 44))
 	assert_that(GroundAtlas.ANCHORS[GroundAtlas.WELLHEAD_SHADOW]).is_equal(Vector2(28, 15.5))
+	assert_int(_fields.jack_frames().size()).is_equal(2)  # The two oil fields nod, the gas one not.
 
 
 func test_the_ground_the_stages_and_the_props_are_one_texture() -> void:
@@ -216,7 +240,7 @@ func _tile_at(index: int) -> Vector2i:
 	return _fields.get_cell_atlas_coords(Vector2i(cell % Rig.COLS, cell / Rig.COLS))
 
 
-## The wellhead sprites: the shadows first, then the bodies.
+## The prop sprites: the shadows first, then the bodies.
 func _props() -> Array[Node]:
 	return _fields.get_node("Props").get_children()
 

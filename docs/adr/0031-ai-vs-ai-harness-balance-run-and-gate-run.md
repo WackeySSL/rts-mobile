@@ -323,6 +323,13 @@ constant. Michael's answer A ("every unit type is used") applies to all of them,
 P250's air AI before it can pass. The "twelve" of answer 2 in the acceptance note and in the
 questions is the count of that day.
 
+Note (2026-12-01, P859; ADR 0063 section 1): types with `owned_max` are reported but not gated by
+check 4 or the share band. The HQ vehicles (the Spudder and the Hubcar) may be owned one at a time
+and cost 2 500, so they are no volume unit: they keep their rows in the per-type report (P868 reads
+them) and count for the set check, but §6's check 4 ("used" in half the matches) and §4's
+50-400 per-mille flag skip them (`balance_summary.gd`'s `ungated_of`). Michael's answer A ("every
+unit type is used") is read as every volume unit type; confirmed by Michael 2026-12-01.
+
 ### 5. The balance run (`balance.yml`, release-engineer, P190)
 - **What it is:** a development tool that runs on GitHub's machines, like the CI that checks every
   pull request; players never see it, and the game stays offline with no server.
@@ -502,6 +509,10 @@ Note (2026-11-09, P26bj docs, from P189b, P190b and P194):
 - **"After" runs** (`custom`): the result is the artifact and the summarise job's log (§5's note).
 - **P194** sets `flow_cache_size` 12 in the shipped `data/rules.tres`; the frozen rules keep 8, so
   no golden and no `[sim]`, `[bases]` or `[ai]` workload moves.
+
+Note (2026-11-30, ECO1s1, ADR 0064 accepted; the text above stays as accepted): the splash item of
+"Rule changes are not tuning" became ADR 0064 and rows ECO1s2-ECO1s3; ECO1s3 is a balance round of
+its own after ECO1j, with the three numbers of ADR 0064 section 6.
 
 ## Consequences
 - Every `verify.sh` plays three real matches; CI's verify grows by about a minute (estimate).

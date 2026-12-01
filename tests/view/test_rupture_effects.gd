@@ -11,6 +11,7 @@ extends GdUnitTestSuite
 ## 2's Dusk Array at (20, 20); 1 dp is 1.75 px.
 
 const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
+const EffectsRig: GDScript = preload("res://tests/view/support/effects_rig.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const Strikes: GDScript = preload("res://tests/sim/support/strike_worlds.gd")
 const AT: Vector2i = Vector2i(14500, 20500)  ## Tile (14, 20).
@@ -47,14 +48,15 @@ func test_a_rupture_landing_on_seen_ground_bursts_and_leaves_a_crater_of_its_rad
 	assert_int(radius).is_greater(0)
 	_land(AT)
 	assert_int(_layer.active_count()).is_equal(1)
-	_at(200)  # Past the growth of a burst.
+	_at(200)
 	assert_int(_layer.quad_count()).is_equal(1)
-	assert_that(_layer.quad_region(0)).is_equal(EffectsLayer.BURST)
-	var half: float = IsoProjection.ellipse_px(radius).x
+	assert_that(_layer.quad_region(0)).is_equal(FxPage.shared().frame_region(&"explosion_smoke", 1))
+	var side: float = 2.0 * IsoProjection.ellipse_px(radius).x  # The whole damage circle.
 	var ground: Vector2 = IsoProjection.ground_to_px(AT.x, AT.y)
 	var rect: Rect2 = _layer.quad_rect(0)
-	assert_float(rect.size.x).is_equal_approx(half, 0.01)
-	assert_vector(rect.get_center()).is_equal_approx(ground - Vector2(0.0, half * 0.25), TOL)
+	assert_float(EffectsRig.target_width(_layer, 0)).is_equal_approx(side, 0.01)
+	# The smoke rises from the ground point.
+	assert_vector(EffectsRig.base_of(_layer, 0)).is_equal_approx(ground, TOL)
 	assert_int(_decals.crater_count()).is_equal(1)
 	var crater: Sprite2D = _decals.find_child("Crater", true, false) as Sprite2D
 	assert_vector(crater.position).is_equal(ground)
@@ -76,7 +78,8 @@ func test_a_smaller_radius_is_a_smaller_burst_and_crater() -> void:
 	_at(200)
 	var crater: Sprite2D = _decals.find_child("Crater", true, false) as Sprite2D
 	assert_vector(crater.scale).is_equal_approx(Vector2.ONE, TOL)
-	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(IsoProjection.ellipse_px(1500).x, 0.01)
+	var side: float = 2.0 * IsoProjection.ellipse_px(1500).x
+	assert_float(EffectsRig.target_width(_layer, 0)).is_equal_approx(side, 0.01)
 
 
 func test_a_landing_on_ground_the_player_does_not_see_shows_nothing() -> void:

@@ -30,7 +30,8 @@ func test_the_index_lists_every_type_of_both_factions_once_sorted_by_art_id() ->
 	for path: String in ArtGen.model_paths():
 		want.append(String((load(path) as ArtModel).art_id))
 	want.sort()
-	assert_int(want.size()).is_equal(50)  # 28 + the P236 to P280 types + the P728 captives
+	# 28 + the P236 to P280 types + the P728 captives + P858 + P857.
+	assert_int(want.size()).is_equal(52)
 	assert_array(found).is_equal(want)
 	assert_object(_index.sheet(&"heavy_tank")).is_same(_index.sheets[found.find("heavy_tank")])
 	assert_object(_index.sheet(&"no_such_type")).is_null()
@@ -55,7 +56,15 @@ func test_every_sheet_says_what_the_frames_say() -> void:
 			assert_vector(Vector2(sheet.origin(part))).is_equal(Vector2(layouts[part].origin))
 			assert_array(Array(sheet.directions(part))).is_equal(model.directions(part))
 			for dir: int in model.directions(part):
-				# The frame is on disk under the sheet's path, on the canvas the sheet gives.
+				# The frame is on disk under the sheet's path, on the canvas the sheet gives; a
+				# pre-rendered frame (ADR 0053 section 5) at its part's factor.
+				if sheet.png:
+					var png: Image = IsoAtlas.read_png(sheet.path(part, dir))
+					assert_object(png).override_failure_message(sheet.path(part, dir)).is_not_null()
+					assert_vector(Vector2(png.get_size())).is_equal(
+						(Vector2(sheet.frame_size(part)) * IsoAtlas.part_factor(part)).round()
+					)
+					continue
 				var root: String = (
 					FileAccess.get_file_as_string(sheet.path(part, dir)).split("\n")[1]
 				)
@@ -93,6 +102,8 @@ func test_the_bar_lift_is_the_lowest_top_that_clears_three_of_four_hull_poses_re
 	for path: String in ArtGen.model_paths():
 		var model: ArtModel = load(path) as ArtModel
 		var sheet: IsoSheetDef = _index.sheet(model.art_id)
+		if sheet.png:
+			continue  # No SVG to read the tops off; artgen still writes its lift (ADR 0053 s. 5).
 		var tops: Array[float] = _pose_tops(sheet)
 		var clears: int = 0
 		for top: float in tops:

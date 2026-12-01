@@ -16,7 +16,9 @@ enum MoveClass { FOOT = 0, WHEELED = 1, TRACKED = 2, AIR = 3 }
 ## hit a row when `weapon_targets & type_layer_bit` is not 0.
 enum Layer { GROUND = 1, AIR = 2, LOW_AIR = 4 }
 ## The kinds of `events` (ADR 0007 section 10). STRIKE (ADR 0027 section 7) is `[5, building id, x,
-## y, Strike.Kind, owner, landing tick or 0, 0]`, written by an accepted SUPERWEAPON.
+## y, Strike.Kind, owner, landing tick or 0, 0]`, written by an accepted SUPERWEAPON. ITEM (ADR
+## 0056 section 7) is `[9, item index, x, y, MissionItemDef.State, holder id or 0, found bits, 0]`,
+## written when a mission item is found, picked up, dropped or delivered.
 enum Event {
 	SPAWNED = 1,
 	DIED = 2,
@@ -25,19 +27,25 @@ enum Event {
 	STRIKE = 5,
 	UNLOADED = 6,
 	MINE_BLAST = 7,
-	REPAIRED = 8
+	REPAIRED = 8,
+	ITEM = 9,
+	DEPLOYED = 10,
+	DEPLOY_REFUSED = 11,
 }
 enum NavMode { NONE = 0, DIRECT = 1, FIELD = 2, HOLD = 3, CHASE = 4 }
 ## The production tabs (ADR 0017 section 3, ADR 0036 section 2): a queue, a rally point and a
 ## buildable type's `tab`. FLIGHT is the airfield's and RESEARCH the engineering centre's.
 enum Tab { STRUCTURES = 0, INFANTRY = 1, VEHICLES = 2, FLIGHT = 3, RESEARCH = 4 }
+## What a harvester takes and what an ore cell holds (ADR 0061 section 1).
+enum HarvestKind { FOSSIL = 0, LITHIUM = 1 }
 ## What a harvester is doing (ADR 0018 section 3); IDLE is under the player's control.
 enum HarvestMode { IDLE = 0, SEEK = 1, MINE = 2, RETURN = 3, UNLOAD = 4 }
 ## The indexes of `stats`: flow cells settled, line checks, separation pairs tested, targeting
 ## candidates tested, fog cells stamped, projectile steps, rows moved by a compaction, ore cells
 ## looked at, exit cells walked and last-seen checks (ADR 0017 section 3) and the rows `Repair.run`
-## scanned, the rows `Mines.run` looked up and the lays refused (ADR 0037 section 13). The native
-## kernels check `stats` against this size (`STAT_COUNT` in bind/world_access.h).
+## scanned, the rows `Mines.run` looked up and the lays refused (ADR 0037 section 13), and the rows
+## a splash tested (ADR 0064). The native kernels check `stats` against this size (`STAT_COUNT`
+## in bind/world_access.h).
 enum Stat {
 	FLOW_CELLS = 0,
 	LINE_CHECKS = 1,
@@ -52,6 +60,7 @@ enum Stat {
 	REPAIR_CHECKS = 10,
 	MINE_CHECKS = 11,
 	MINES_REFUSED = 12,
+	SPLASH_CHECKS = 13,
 }
 
 ## Same value as Sim.MILLI_PER_TILE, which P3 adds. World cannot read it from Sim (Sim reads World).
@@ -79,8 +88,10 @@ const UPGRADES_MAX: int = 30
 ## the standard terrain set grew by `bridge` and `house`. 9: the drive-out's row columns
 ## `exit_left` and `exit_dir` joined it (ADR 0060 section 2, P791, exceptions 10 and 32). 10: the
 ## mission state joined it (ADR 0056 section 9, P701, exceptions 10 and 29): the section `mission`,
-## all empty without a mission but `mission_allowed`.
-const STATE_FORMAT: int = 10
+## all empty without a mission but `mission_allowed`. 11: the deploy state joined it (ADR 0063
+## section 12, P852, exceptions 10 and 34): the row column `deploy_cell` and the type tables
+## `type_deploys_to`, `type_deploy_ticks` and `type_owned_max`.
+const STATE_FORMAT: int = 11
 ## The hash sections that are not a ROW_ARRAYS column: header, map, projectiles, fog, players, ore,
 ## ghosts, passengers, mines and mission.
 const HASH_OTHER_SECTIONS: int = 10
@@ -214,6 +225,10 @@ var start_credits: int = 0
 var ore_start: int = 0
 var ore_cell_max: int = 0
 var ore_regrow_ticks: int = 0
+## ADR 0061 section 3. `ore_regrow_units` is the EFFECTIVE gain per regrowth tick; with `ore_start`
+## and `ore_cell_max` it is scaled by `ore_mixed_percent` at load when `ore_mixed` is 1.
+var ore_mixed_percent: int = 0
+var ore_regrow_units: int = 0
 var credits_per_ore: int = 0
 var harvest_ticks_per_ore: int = 0
 var unload_ticks_per_ore: int = 0
@@ -262,9 +277,13 @@ var ramp_width_min: int = 0
 var ramp_width_max: int = 0
 var ramp_length_max: int = 0
 var ramp_corner_depth_min: int = 0
+## Side of the ore kind chequer's squares, in cells (RulesDef.ore_square_cells).
+var ore_square_cells: int = 0
 ## ADR 0060 section 2 (P792): the gate wait of a factory with a door, and the bound of a drive-out.
 var exit_wait_ticks: int = 0
 var exit_max_ticks: int = 0
+## ADR 0064 section 2 (ECO1s2): the share of a shell's hit its splash deals, 0 = off.
+var splash_percent: int = 0
 
 ## Per type. The index is the order of first appearance in the scenario's spawns, then its roster.
 ## The ranges named on these tables and the weapon tables hold for data that passes test_defs_data;
@@ -304,6 +323,8 @@ var type_produces: PackedInt32Array = PackedInt32Array()
 var type_power: PackedInt32Array = PackedInt32Array()
 ## A harvester's cargo capacity in credits, 0 = not a harvester.
 var type_harvest: PackedInt32Array = PackedInt32Array()
+## The `HarvestKind` a type takes (`UnitDef.harvest_kind`; 0 for a type that does not harvest).
+var type_harvest_kind: PackedInt32Array = PackedInt32Array()
 ## The type index of the unit that comes with a placed building, -1 = none.
 var type_free_unit: PackedInt32Array = PackedInt32Array()
 ## Tile offsets from a building's origin tile: where a harvester unloads and where a unit appears.
@@ -359,6 +380,12 @@ var type_radar: PackedInt32Array = PackedInt32Array()
 ## How far behind the exit tile's centre a building's door plane lies, in milli-tiles
 ## (`BuildingDef.door_depth_milli`, ADR 0060 section 2); 0 = no drive-out. Used by ProductionSpawn.
 var type_door_depth: PackedInt32Array = PackedInt32Array()
+## The deploy tables (ADR 0063 section 1, `UnitDef`): the type a vehicle becomes (-1 = none), the
+## set-up time in ticks and how many of the type a player may own, queued ones counted (0 = no
+## limit). Read by `Deploy` (P854, P855) and the victory rule (P856).
+var type_deploys_to: PackedInt32Array = PackedInt32Array()
+var type_deploy_ticks: PackedInt32Array = PackedInt32Array()
+var type_owned_max: PackedInt32Array = PackedInt32Array()
 var pad_offset_x: PackedInt32Array = PackedInt32Array()
 var pad_offset_y: PackedInt32Array = PackedInt32Array()
 ## Per upgrade, in the order of the listed factions' `upgrades` (at most UPGRADES_MAX): the id, the
@@ -385,7 +412,8 @@ var weapon_projectile_speed: PackedInt32Array = PackedInt32Array()
 var weapon_vs_armour: PackedInt32Array = PackedInt32Array()
 ## The layers a weapon may hit (a Layer mask, 1..7), one per weapon.
 var weapon_targets: PackedInt32Array = PackedInt32Array()
-## Milli-tiles: a mine weapon's blast radius (read only for mine weapons).
+## Milli-tiles: a mine weapon's blast radius, or a shell gun's splash radius (ADR 0064; read with
+## `splash_percent`).
 var weapon_blast_milli: PackedInt32Array = PackedInt32Array()
 
 ## The tile grid. Columns and rows are tiles, 0 until a map is loaded or prepare() derives open
@@ -420,6 +448,13 @@ var map_symmetry: int = 0
 ## The cells of the ore terrain (`ORE_ID`), ascending, listed at load. `set_terrain` does not touch
 ## it: a cell is an ore cell for the whole match.
 var ore_cell: PackedInt32Array = PackedInt32Array()
+## The `HarvestKind` of each `ore_cell` entry, derived at load by `WorldLoad.derive_ore_kinds` (ADR
+## 0061 section 2). A pure function of the map, the registered factions and `type_harvest_kind`,
+## so it is in no hash.
+var ore_kind: PackedByteArray = PackedByteArray()
+## 1 when the match holds two harvest kinds (a cross match), else 0 (a mirror match, or a scenario
+## that lists no faction). With 0 the sim ignores `ore_kind`. Derived with it, in no hash.
+var ore_mixed: int = 0
 
 ## Per unit, ascending by id.
 var unit_id: PackedInt32Array = PackedInt32Array()
@@ -481,6 +516,9 @@ var stance: PackedInt32Array = PackedInt32Array()
 var exit_left: PackedInt32Array = PackedInt32Array()
 ## The leaving unit's direction, a `Buildings.Facing` (0-3); read only while `exit_left` > 0.
 var exit_dir: PackedInt32Array = PackedInt32Array()
+## The footprint origin cell + 1 a row in `Deploy.DEPLOYING` is driving to or setting up on
+## (ADR 0063 section 2); 0 = none. 0 at spawn; nothing writes it before P854.
+var deploy_cell: PackedInt32Array = PackedInt32Array()
 
 ## Per player (index 0 = neutral, unused; prepare() sizes them to player_count + 1): the credits
 ## (start_credits), the tick the defeating step produced (0 = still playing), 1 once the player has
@@ -544,8 +582,8 @@ var ghost_type: PackedInt32Array = PackedInt32Array()
 var ghost_owner: PackedInt32Array = PackedInt32Array()
 var ghost_cell: PackedInt32Array = PackedInt32Array()
 var ghost_count: PackedInt32Array = PackedInt32Array()
-## The mission (ADR 0056 sections 3 to 10; MissionLoad copies it from P701c, its enums name the
-## def records' fields). Without a mission every table is empty, `mission_period` is 0 and
+## The mission (ADR 0056 sections 3 to 10; MissionLoad copies it, its enums name the def
+## records' fields). Without a mission every table is empty, `mission_period` is 0 and
 ## `mission_allowed` is all 1. Defs (MISSION_DEF_ARRAYS and _SCALARS, in `defs_hash`): the check
 ## period (0 = no mission), the mission's local player, the records of the areas, groups,
 ## objectives (with the flat list of VISIT areas and DELIVER items), triggers, actions and SPAWN

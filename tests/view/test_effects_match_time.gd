@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## P752 (ADR 0059): `EffectsLayer` runs on match time. A puff's and a burst's lifetimes are data
-## (`LifeSettings.impact_life_ms` and `blast_life_ms`, today's 350 and 600 until P765), the same
+## (`LifeSettings.impact_life_ms` and `blast_life_ms`, 1600 and 2600 since P765), the same
 ## tick and alpha give the same plan and the same looks (`LifeClock.mix` of the event), a pause
 ## freezes every effect over many frames, and the ring never holds more than its capacity however
 ## long the effects live. The layers here keep their default clock: the runner's published tick and
@@ -9,8 +9,9 @@ extends GdUnitTestSuite
 const Rig: GDScript = preload("res://tests/view/support/effects_rig.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const PATH: String = "res://data/life_settings.tres"
-## Flash, tracer, puff, burst, fade (`EffectsLayer.Kind`): STYLE.md's lifetimes (P765 raises two).
-const LIFETIMES: Array[int] = [100, 120, 350, 600, 700]
+## Flash, tracer, puff, burst, fade (`EffectsLayer.Kind`): STYLE.md's lifetimes, but the puff's and
+## the burst's are the flipbooks' (P765).
+const LIFETIMES: Array[int] = [100, 120, 1600, 2600, 700]
 
 var _runners: Array[MatchRunner] = []
 var _layers: Array[EffectsLayer] = []
@@ -91,7 +92,7 @@ func test_a_pause_freezes_a_hit_and_a_blast_over_60_frames() -> void:
 		assert_int(layer.quad_count()).is_equal(count)
 		assert_array(Array(_alphas(layer))).is_equal(Array(alphas))
 	assert_int(runner.snapshot.tick).is_equal(104)
-	_set_time(0, 100 + 9, 0.0)  # 600 ms after the tick of the blast: it is gone.
+	_set_time(0, 100 + 39, 0.0)  # 2600 ms after the tick of the blast: it is gone.
 	layer._process(0.0)
 	assert_int(layer.active_count()).is_equal(0)
 

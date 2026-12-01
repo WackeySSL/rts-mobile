@@ -1,0 +1,13 @@
+; The Linemen's rifle (ECO2a): Facet is "precise" (GDD), so the same rifle hits 15, not 12.
+[gd_resource type="Resource" script_class="WeaponDef" format=3]
+
+[ext_resource type="Script" path="res://game/sim/defs/WeaponDef.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"facet_rifle"
+range = 4000
+damage = 15
+cooldown_ticks = 15
+vs_armour = PackedInt32Array(100, 10, 5, 5)
+targets = 5

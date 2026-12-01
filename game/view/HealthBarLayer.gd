@@ -101,6 +101,9 @@ const MAX_PIPS: int = 8  ## A cap above this shows this many pips, so the row st
 @export var pip_color: Color = Color("FFFFFF")  ## A shot left: neither health's nor cargo's colour.
 @export var pip_track_color: Color = Color("3A434D")  ## A shot used: the cargo bar's bare track.
 
+## False holds the low-power glyphs back (a tutorial lesson shows them from its power beat).
+var warn_low: bool = true
+
 var _dp_px: float = 1.0  ## Base px per dp, read when the window changes.
 ## Rect `i` of the frame: x, y, width and height in world px at 4i, and its colour. `_bars` holds
 ## the unit row of bar `k`, and `_bar_first` the first rect of bar `k` (one past the last at `k`
@@ -379,6 +382,8 @@ func _plan() -> void:
 		var place: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row]).lerp(
 			IsoProjection.ground_to_px(cur_x[row], cur_y[row]), alpha
 		)
+		if not building and not WorldSort.is_flyer(snap, type):
+			place += unit_layer.docks.offset_px(row, place)  # A docked tanker's rig (P800).
 		var left: float = place.x - 0.5 * width * unit
 		if not field.flat() and not WorldSort.is_flyer(snap, type):
 			place.y -= field.lift_between(prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha)
@@ -514,7 +519,7 @@ func _plan_power_glyphs(snap: MatchSnapshot, unit: float, local_player: int) -> 
 	var used: PackedInt32Array = snap.power_used
 	if local_player < 0 or local_player >= mini(made.size(), used.size()):
 		return
-	if used[local_player] <= made[local_player]:
+	if used[local_player] <= made[local_player] or not warn_low:
 		return
 	# Low power: every own defence, a complete building with a weapon that no blackout holds off,
 	# holds its fire (`Combat.fire` reads no `type_power`), so it wears the offline glyph and joins

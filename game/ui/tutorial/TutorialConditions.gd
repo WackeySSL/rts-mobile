@@ -77,6 +77,24 @@ const NEEDS_TICKS: Array[Kind] = [
 ]
 
 
+## Whether `command_type`, ordered by the player, is the action that `kind` waits on: the player
+## has done their part and the game must finish it (units walk, a building goes up, a unit is
+## trained). A beat in that state is progressing, not stuck. Kinds of UI state have none.
+static func is_action_for(kind: Kind, command_type: int) -> bool:
+	match kind:
+		Kind.UNITS_IN_AREA:
+			return command_type == Command.Type.MOVE or command_type == Command.Type.ATTACK_MOVE
+		Kind.BUILDING_PLACED, Kind.BUILDING_DONE:
+			return command_type == Command.Type.PLACE
+		Kind.OWN_AT_LEAST:
+			return command_type == Command.Type.QUEUE
+		Kind.HARVESTED:
+			return command_type == Command.Type.HARVEST
+		Kind.ENEMY_LOSSES:
+			return command_type == Command.Type.ATTACK or command_type == Command.Type.ATTACK_MOVE
+	return false
+
+
 ## Whether only ticks of the sim can make `kind` true.
 static func needs_ticks(kind: Kind) -> bool:
 	return NEEDS_TICKS.has(kind)

@@ -33,6 +33,7 @@ enum Type {
 	REPAIR = 7,
 	SURRENDER = 20,
 	LAY_MINE = 8,
+	DEPLOY = 21,
 }
 
 ## The most unit ids and payload ints a command may hold; Sim.step drops a command over either.
@@ -233,6 +234,19 @@ static func lay_mine(
 	player_id: int, unit_ids: PackedInt32Array, target_x: int, target_y: int
 ) -> Command:
 	var command: Command = _of(Type.LAY_MINE, player_id, unit_ids)
+	command.target_x = target_x
+	command.target_y = target_y
+	return command
+
+
+## Send the own HQ vehicle in `unit_ids` (exactly one id; the sim drops any other count) to
+## deploy (ADR 0063 section 2): the footprint's origin tile is the tile of the point (milli-tiles),
+## as for `place`. `target_id` stays 0 and the payload is empty.
+@warning_ignore("shadowed_variable")
+static func deploy(
+	player_id: int, unit_ids: PackedInt32Array, target_x: int, target_y: int
+) -> Command:
+	var command: Command = _of(Type.DEPLOY, player_id, unit_ids)
 	command.target_x = target_x
 	command.target_y = target_y
 	return command

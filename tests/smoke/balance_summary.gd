@@ -13,7 +13,8 @@ extends SceneTree
 ## bytes. JSON hands numbers back as floats; load_report() turns them into ints again. Per type maps
 ## of a report hold only the types that occurred (absent = 0), so the unit rows read the faction
 ## rosters from data/factions/*.tres, units being the roster's types with an Infantry, Vehicles or
-## Flight tab.
+## Flight tab. A type with `owned_max` (the HQ vehicles) is reported but not gated: the per-type
+## share band and check 4 skip it (`ungated_of`; ADR 0031, note of 2026-12-01).
 
 const TABLE_HEAD: String = (
 	"| Matches | Victories | Draws | Timeouts | Dropped | Expired | Stale "
@@ -203,6 +204,23 @@ static func build(reports: Array[Dictionary], names: Array[String], gate: bool) 
 	return {"report": merged}
 
 
+## The unit types of the rosters of `factions` that a player may own only `owned_max` of (the HQ
+## vehicles, ADR 0063 section 1), sorted. They are reported like every type but not gated: no volume
+## unit, so the per-type share band of the flags and check 4 (least built type) skip them (ADR 0031,
+## note of 2026-12-01, P859).
+static func ungated_of(factions: Array) -> Array[String]:
+	var found: Array[String] = []
+	for faction: String in factions:
+		if not ResourceLoader.exists(FACTION_PATH % faction):
+			continue
+		var def: FactionDef = load(FACTION_PATH % faction) as FactionDef
+		for unit: UnitDef in def.roster:
+			if unit.tab >= World.Tab.INFANTRY and unit.owned_max > 0:
+				found.append(String(unit.type_id))
+	found.sort()
+	return found
+
+
 ## The roster of each faction in `factions`: its unit types (the roster entries with an Infantry,
 ## Vehicles or Flight tab), `{faction id: Array[String]}`. A faction with no readable file has an
 ## empty one.
@@ -302,6 +320,7 @@ static func summarize(
 	if levels[0] != levels[1]:
 		summary["by_level"] = _shares(matches, "level")
 	summary["strikes"] = StrikeSummary.build(matches, levels[0] != levels[1])
+	summary["ungated"] = ungated_of(rosters.keys())
 	summary["flags"] = _flags(summary)
 	if gate:
 		summary["gate"] = _gate(summary, report, rosters)
@@ -362,6 +381,10 @@ static func _types(matches: Array, rosters: Dictionary[String, Array]) -> Dictio
 					for map: String in ["produced", "kills", "spent", "lost", "free"]:
 						var at: String = "%s %s" % [map, type_id]
 						sums[at] = sums.get(at, 0) + int(player[map].get(type_id, 0))
+					# ECO1a: a report from before these maps counts 0.
+					for map: String in ["healed", "mine_kills"]:
+						var at: String = "%s %s" % [map, type_id]
+						sums[at] = sums.get(at, 0) + int(player.get(map, {}).get(type_id, 0))
 			for type_id: String in in_match:
 				var at: String = "built %s" % type_id
 				sums[at] = sums.get(at, 0) + (1 if in_match[type_id] else 0)
@@ -377,6 +400,9 @@ static func _types(matches: Array, rosters: Dictionary[String, Array]) -> Dictio
 				"survival_permille":
 				_permille(maxi(existed - sums.get("lost " + type_id, 0), 0), existed),
 				"matches_built": sums.get("built " + type_id, 0),
+				"healed_per_1000_credits_x100":
+				_ratio(sums.get("healed " + type_id, 0), 100000, sums.get("spent " + type_id, 0)),
+				"mine_kills": sums.get("mine_kills " + type_id, 0),
 			}
 	return rows
 
@@ -443,7 +469,10 @@ static func _flags(summary: Dictionary) -> Array[String]:
 	for type_id: String in types:
 		var faction: String = types[type_id]["faction"]
 		totals[faction] = totals.get(faction, 0) + int(types[type_id]["produced"])
+	var ungated: Array = summary.get("ungated", [])
 	for type_id: String in _type_order(types):
+		if type_id in ungated:
+			continue  # An `owned_max` type is reported, not banded (`ungated_of`).
 		var made: int = types[type_id]["produced"] * 1000
 		var total: int = totals[types[type_id]["faction"]]
 		if total == 0 or made < TYPE_MIN * total or made > TYPE_MAX * total:
@@ -496,7 +525,10 @@ static func _gate(
 	]
 	var least: int = 0
 	var least_type: String = ""
+	var ungated: Array = summary.get("ungated", [])
 	for type_id: String in _type_order(summary["types"]):
+		if type_id in ungated:
+			continue  # An `owned_max` type is not judged by check 4 (`ungated_of`).
 		if least_type.is_empty() or summary["types"][type_id]["matches_built"] < least:
 			least = summary["types"][type_id]["matches_built"]
 			least_type = type_id
@@ -700,13 +732,17 @@ static func markdown(report: Dictionary) -> String:
 	lines.append("### Unit types")
 	lines.append("")
 	lines.append(
-		"| Faction | Type | Produced | Share | Kills per 1 000 credits | Survival | Built in |"
+		(
+			"| Faction | Type | Produced | Share | Kills per 1 000 credits | Survival | Built in "
+			+ "| Healed per 1 000 credits | Mine kills |"
+		)
 	)
-	lines.append("| --- | --- | --- | --- | --- | --- | --- |")
+	lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
 	var types: Dictionary = summary["types"]
 	for type_id: String in _type_order(types):
 		var row: Dictionary = types[type_id]
 		var kills: int = row["kills_per_1000_credits_x100"]
+		var healed: int = row["healed_per_1000_credits_x100"]
 		(
 			lines
 			. append(
@@ -719,6 +755,8 @@ static func markdown(report: Dictionary) -> String:
 						"%d.%02d" % [kills / 100, kills % 100],
 						row["survival_permille"],
 						row["matches_built"],
+						"%d.%02d" % [healed / 100, healed % 100],
+						row["mine_kills"],
 					]
 				)
 			)
@@ -727,14 +765,20 @@ static func markdown(report: Dictionary) -> String:
 	lines.append(
 		"Share and survival are per-mille, rounded half up; a type that never occurred shows 0."
 	)
-	lines.append(
-		(
-			"Kills are an estimate, credited in this order: a shot at the row in the tick it died; "
-			+ "else an enemy rupture landing in that tick within its radius (to the strike "
-			+ "building's type); else the row's last shooter; else nobody. Kills by structures "
-			+ "(turrets, strike buildings) are not in the unit rows; a cancelled site is neither a "
-			+ "loss nor a kill. Kills by free rows (the scenario's units, a refinery's tanker) "
-			+ "count, while the credits spent count produced rows only."
+	(
+		lines
+		. append(
+			(
+				"Kills are an estimate, credited in this order: a shot at the row in the tick it died; "
+				+ "else an enemy rupture landing in that tick within its radius (to the strike "
+				+ "building's type); else a mine blast of that tick within its radius (to the mine "
+				+ "layer's type, also counted as Mine kills); else the row's last shooter; else nobody. "
+				+ "Healed is the hp that the type's repairs gave, per 1 000 credits spent on it. "
+				+ "Kills by structures "
+				+ "(turrets, strike buildings) are not in the unit rows; a cancelled site is neither a "
+				+ "loss nor a kill. Kills by free rows (the scenario's units, a refinery's tanker) "
+				+ "count, while the credits spent count produced rows only."
+			)
 		)
 	)
 	lines.append("")

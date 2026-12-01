@@ -1,0 +1,54 @@
+name: Preview squash
+
+# Rewrites gh-pages to ONE commit with the current tree (scripts/ci/pages-squash.sh). Every preview push adds a
+# commit of tens of MB, so the branch history grows without bound while the tree stays small.
+# Manual only, on purpose: the script is a leased force-push of gh-pages (it fails instead of overwriting a deploy that
+# pushed meanwhile), which is shown by an offline test against a local bare repository, but not against GitHub Pages
+# itself. Run it with dry_run first. A schedule can be added once a real run has been watched.
+# Open previews are untouched: only prune_closed removes folders, and only those of closed PRs.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build the squash and report it; push nothing"
+        type: boolean
+        default: true
+      prune_closed:
+        description: "Also delete pr-<n>/ folders of closed PRs (their sticky comments are not updated; run the sweep for that)"
+        type: boolean
+        default: false
+
+permissions: {}
+
+# The same group as the sweep: never both at once. Deploys have groups of their own per PR; they are protected by
+# the lease in the script, not by this group.
+concurrency:
+  group: preview-sweep
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  squash:
+    # Only the default branch's script gets the write token; a dispatch from another branch is skipped.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # push to gh-pages
+      pull-requests: read # PR state for prune_closed
+      actions: write # dispatch pages-deploy.yml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+
+      - name: Squash gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          PRUNE_CLOSED: ${{ inputs.prune_closed }}
+        run: bash scripts/ci/pages-squash.sh

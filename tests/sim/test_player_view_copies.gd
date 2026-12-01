@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## in-place write to every packed array of the World (and of its fog) changes no answer of the view.
 
 const ViewWorlds: GDScript = preload("res://tests/sim/support/view_worlds.gd")
+const AiRig: GDScript = preload("res://tests/ai/support/ai_rig.gd")
 
 
 ## Every in-place writable packed array of `world` and its fog: the arrays are shared by reference,
@@ -115,3 +116,23 @@ func test_a_write_to_every_world_array_changes_no_answer_of_the_view() -> void:
 		assert_int(held.size()).is_greater(60)
 		for field: String in held:
 			assert_bool(now[field] == held[field]).override_failure_message(field).is_true()
+
+
+## A view held across a step (ADR 0065: a later seat's view waits for its tick) answers as built,
+## although the step moves units and writes the World's arrays.
+func test_a_view_held_across_one_step_answers_as_built() -> void:
+	var world: World = AiRig.start()
+	var loop: MatchLoop = AiRig.loop_of(world)
+	var rows: int = world.unit_count()
+	var names: Array[StringName] = world.type_ids.duplicate()
+	var view: PlayerView = PlayerView.of(world, 2)
+	var before: Array = _answers(view, world, rows, names)
+	var held: Dictionary = _held(view)
+	var squad: PackedInt32Array = AiRig.ids_of(world, 1, "rifle_squad")
+	AiRig.step(world, loop, [Command.move(1, squad, 20000, 20000)])
+	AiRig.step(world, loop)
+	assert_int(world.tick).is_equal(view.tick + 2)
+	assert_array(_answers(view, world, rows, names)).is_equal(before)
+	var now: Dictionary = _held(view)
+	for field: String in held:
+		assert_bool(now[field] == held[field]).override_failure_message(field).is_true()

@@ -77,11 +77,17 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   squads (ADR 0036 §4-§5)
 - [ ] Airfield and aircraft with repair: a fighter and a bomber per faction, the pad cap, ammo, the
   return and reload, repair on the pad for credits, and the Home button
-- [ ] Satellite: the space centre's sweep lifts the fog until that space centre is destroyed, pauses
-  while it is blacked out or its owner is on low power, and the enemy sees the warning and an
-  indicator while it lasts
-- [ ] Engineering centre research: heavier bombs and a tougher hull per faction, each once per
-  match, from the Research tab
+- [ ] Radar needs a powered mast: the scope and the full map work only while the player owns a
+  finished radar building that is not blacked out and is not on low power (ADR 0062, 2026-11-30);
+  otherwise the scope stays in its corner as a dark disc with a sign that says why (no radar
+  building, low power, blacked out), a tap on it gives a nudge only, and a match starts dark until
+  the first radar building stands
+- [ ] Satellite: researched on the Research tab, needing a space centre (ADR 0062, 2026-11-30); the
+  space centre then charges, and its sweep lifts the fog until that space centre is destroyed,
+  pauses while it is blacked out or its owner is on low power, and the enemy sees the warning and
+  an indicator while it lasts
+- [ ] Engineering centre research: heavier bombs, a tougher hull and the satellite per faction, each
+  once per match, from the Research tab
 - [ ] Transports and drone squads: Board and Unload, passengers in the unit cap and lost with a
   downed transport; drone squads cross cliffs and water
 - [ ] Sale and mend: two-tap Sell with the question card for the last producer; the paid Mend switch
@@ -156,6 +162,38 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
 - [ ] Factory gate, real drive-out, dock unload (ADR 0060) and oil/lithium fields (ADR 0061), both
   accepted 2026-11-29; `docs/plans/2026-11-29-production-exit-and-unload.md`, rows P791-P823.
   Michael's look check per row
+- [ ] HQ vehicle and extra Headquarters (ADR 0063, accepted 2026-11-30;
+  `docs/plans/2026-11-30-hq-vehicle.md`, rows P850-P868): build, deploy anywhere free, more than one
+  HQ, a living HQ vehicle keeps you in the match, the AI copes and rebuilds; Michael's name and look
+  checks
+
+- [ ] Review fixes (Michael, 2026-11-30: an external review of `main` 73a3d04a; he approved this
+  order). Each row is checked against current `main` before it starts; numbers are measured in
+  GitHub Actions, never in a session:
+  - [ ] AI1, the AI finishes matches: the retreat rules of Normal and Hard, no airfield, engineering
+      or space centre in the AI build orders until P251/P252/P295b use them, smaller early Easy
+      waves, and a check of `FlowCache.invalidate` (units pressing on walls). Done when a 100-seed
+      balance run ends at least 80 % of Normal-vs-Normal matches before the 15-minute cap and
+      Easy < Normal < Hard holds
+  - [ ] TUT1, the first ten minutes: the Basics text on a ground tap (`text_en.tres` line 85), the
+      hand and card never cover a price, the progress bar or the confirm and cancel buttons, LOW
+      POWER shown only after power is taught, the camera back on the lesson's subject, a "Play your
+      first match (Easy)" step after Basics and Easy as the first skirmish's default
+  - [ ] ADS1: consent asked again from the menu when the first try failed or the start was offline,
+      and a release guard that fails a Play build on fake billing or Google's test ad units
+  - [ ] CTRL1: long press 300 → 400 ms, and a double-tap on ground with units selected sends an
+      attack-move (Michael, 2026-11-30); its `HOW_TO_PLAY` row and `touch-ui-rules` table row
+  - [ ] CI1: docs-only PRs skip the test shards, branches are deleted on merge, a nightly full run
+      on `main`, the preview history pruned. Michael turns on branch protection for `main`
+  - [x] PERF1: a frame cap of 60 in a match and 30 in menus, and a cache for the SVG pages baked at
+      match start. The frame cap is done (`FrameCap`, set by MenuFlow on every scene change). The
+      SVG page cache was dropped on CI's numbers: `atlas_bake_ms` is about 1.2 s now against about
+      1.0 s at ADR 0050's budget, 1.2x of the 2x allowed. In-memory reuse across a restart and a
+      rematch is the first step if it is ever needed (Michael told, 2026-11-30)
+  - [ ] ECO1, after P812: economy and unit roles from balance runs (regrowth, splash, the
+      dead-weight units)
+  - PR previews on GitHub Pages may carry the `creator-dev` music while their links stay within the
+    team (Michael, 2026-11-30); the release build is gated by R1
 
 - [ ] Gate: a new player finishes the tutorial without help, every entry in `docs/HOW_TO_PLAY.md` is
   covered by the tutorial or the How to play screen, and the median match takes 8-10 minutes in

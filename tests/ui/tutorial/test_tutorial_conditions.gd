@@ -77,6 +77,24 @@ func test_building_placed_and_done_differ_by_construction() -> void:
 	assert_bool(_check(placed, Lesson.context(theirs))).is_false()
 
 
+func test_the_players_action_for_a_waiting_kind_is_its_order() -> void:
+	var kinds: TutorialConditions.Kind = TutorialConditions.Kind.UNITS_IN_AREA
+	assert_bool(TutorialConditions.is_action_for(kinds, Command.Type.MOVE)).is_true()
+	assert_bool(TutorialConditions.is_action_for(kinds, Command.Type.STOP)).is_false()
+	var done: TutorialConditions.Kind = TutorialConditions.Kind.BUILDING_DONE
+	assert_bool(TutorialConditions.is_action_for(done, Command.Type.PLACE)).is_true()
+	assert_bool(TutorialConditions.is_action_for(done, Command.Type.QUEUE)).is_false()
+	var own: TutorialConditions.Kind = TutorialConditions.Kind.OWN_AT_LEAST
+	assert_bool(TutorialConditions.is_action_for(own, Command.Type.QUEUE)).is_true()
+	# A beat on UI state ends the moment it holds: there is nothing to wait on.
+	for kind: TutorialConditions.Kind in [
+		TutorialConditions.Kind.NEXT,
+		TutorialConditions.Kind.SELECTED,
+		TutorialConditions.Kind.DRAWER_TAB
+	]:
+		assert_bool(TutorialConditions.is_action_for(kind, Command.Type.MOVE)).is_false()
+
+
 func test_own_at_least_counts_rows_of_a_type() -> void:
 	var world: World = Rig.start()
 	var three: TutorialBeatDef = Lesson.beat(

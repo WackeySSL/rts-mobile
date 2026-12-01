@@ -91,7 +91,7 @@ func touch_move(index: int, pos: Vector2, now_ms: int) -> void:
 		return
 	if _state == State.IDLE or index != _index:
 		return
-	advance(now_ms)  # A finger that rested 300 ms and then moved is a box, not a pan.
+	advance(now_ms)  # A finger that rested `long_press_ms` and then moved is a box, not a pan.
 	_move_to(pos)
 
 

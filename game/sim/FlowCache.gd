@@ -17,7 +17,14 @@ enum Status { FREE = 0, WAITING = 1, ACTIVE = 2 }
 
 ## Every Packed array of the cache, one entry per slot.
 const STATE_ARRAYS: Array[StringName] = [
-	&"key_goal", &"key_class", &"key_version", &"last_used", &"ref_count", &"requested", &"status"
+	&"key_goal",
+	&"key_class",
+	&"key_version",
+	&"last_used",
+	&"ref_count",
+	&"requested",
+	&"status",
+	&"again"
 ]
 ## Nothing here is in the state hash; UNHASHED names every int and Packed array member once (ADR
 ## 0007 section 8); a literal that repeats STATE_ARRAYS, because `+` on typed constants gives an
@@ -32,6 +39,7 @@ const UNHASHED: Array[StringName] = [
 	&"ref_count",
 	&"requested",
 	&"status",
+	&"again",
 	&"cols",
 	&"rows",
 	&"classes",
@@ -54,6 +62,9 @@ var ref_count: PackedInt32Array = PackedInt32Array()
 ## The number of the slot's request; advance() serves the lowest first.
 var requested: PackedInt32Array = PackedInt32Array()
 var status: PackedInt32Array = PackedInt32Array()
+## 1 while the slot's integration in progress began under a map older than its key's version: when
+## it completes the slot is requested again (invalidate() sets it, _request() clears it).
+var again: PackedInt32Array = PackedInt32Array()
 var fields: Array[FlowField] = []
 
 ## Creates `slots` fields for a cols x rows map and `classes` move classes, all FREE. The only
@@ -165,29 +176,40 @@ func advance(costs: PackedByteArray, budget_cells: int) -> int:
 			fields[slot].begin(key_goal[slot], key_class[slot], costs, cols, rows)
 			status[slot] = Status.ACTIVE
 		settled += fields[slot].advance(budget_cells - settled)
+		if fields[slot].pending == 0 and again[slot] != 0:
+			_request(slot)
 	return settled
 
 
 ## The map is now `map_version`: a referenced slot of another version re-integrates under the new
 ## one (its field serves the old costs until the swap); one nobody references is dropped, which
-## spares a slot acquire() handed out since the last recount(). Call it as soon as the version
+## spares a slot acquire() handed out since the last recount(). A waiting slot keeps its request
+## number (begin() reads the newest costs), a finished one is requested again, and one integrating
+## is not restarted, which a stream of changes would repeat for ever: it finishes under the costs
+## it began with and advance() requests it again (`again`). Call it as soon as the version
 ## changes, before any acquire() under the new one (see acquire()).
 func invalidate(map_version: int) -> void:
 	for slot: int in status.size():
 		if status[slot] == Status.FREE or key_version[slot] == map_version:
 			continue
-		if ref_count[slot] > 0:
-			key_version[slot] = map_version
-			_request(slot)
-		else:
+		if ref_count[slot] == 0:
 			status[slot] = Status.FREE
+			again[slot] = 0
+			continue
+		key_version[slot] = map_version
+		if status[slot] == Status.ACTIVE:
+			if fields[slot].pending > 0:
+				again[slot] = 1
+			else:
+				_request(slot)
 
 
-## Gives the slot the next request number and its integration a (re)start.
+## Gives the slot the next request number and its integration a (re)start; clears `again`.
 func _request(slot: int) -> void:
 	requests += 1
 	requested[slot] = requests
 	status[slot] = Status.WAITING
+	again[slot] = 0
 
 
 ## The slot with an integration to start or finish and the lowest request number, or -1.

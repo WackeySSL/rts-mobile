@@ -88,15 +88,20 @@ func test_the_first_tap_on_a_tank_selects_it() -> void:
 		await _fresh_match(profile)
 		# A unit is hit round its lifted centre (P114b): the ground point raised by the pick lift.
 		var centre: Vector2 = _layer.unit_screen_position(0) - Vector2(0.0, _lift_on_screen())
+		var tapped: Array[int] = []
+		_controller.unit_tapped.connect(func(id: int) -> void: tapped.append(id))
 		_tap(centre - Vector2(0, UiScale.dp(40)))  # Outside the hit area.
 		assert_array(_controller.selection.selected).is_empty()
 		_tap(centre - Vector2(0, UiScale.dp(20)))  # Above the top corner.
 		assert_array(_controller.selection.selected).is_equal([1])
 		assert_array(_changes).has_size(1)
 		assert_array(_changes[0]).is_equal([1])
+		_tap(centre - Vector2(0, UiScale.dp(20)))  # Again: no change, but the tap is told (UV1).
+		assert_array(_changes).has_size(1)
 		_tap(_layer.unit_screen_position(1))
 		assert_array(_controller.selection.selected).is_equal([2])
 		assert_array(_sent).is_empty()  # Selecting orders nothing.
+		assert_array(tapped).is_equal([-1, 1, 1, 2])
 
 
 func test_tap_ground_with_a_selection_sends_one_move_and_without_one_nothing() -> void:
@@ -105,7 +110,8 @@ func test_tap_ground_with_a_selection_sends_one_move_and_without_one_nothing() -
 		_tap(_camera.world_to_screen(GROUND))
 		assert_array(_sent).is_empty()
 		_tap(_layer.unit_screen_position(0))  # Select tank 1, then send it.
-		_tap(_camera.world_to_screen(GROUND), 300)  # Held: LONG_PRESS, BOX_CANCEL, then a TAP.
+		# Held: LONG_PRESS, BOX_CANCEL, then a TAP.
+		_tap(_camera.world_to_screen(GROUND), _touch.settings.long_press_ms)
 		assert_array(_sent).has_size(1)
 		_assert_move(_sent[0], [1], GROUND_MILLI.x, GROUND_MILLI.y)
 		assert_array(_controller.selection.selected).is_equal([1])
@@ -170,11 +176,17 @@ func test_the_same_for_local_player_2_with_a_hidden_blue_tank() -> void:
 func test_double_tap_a_tank_selects_all_30_when_all_are_on_screen() -> void:
 	for profile: StringName in PROFILES:
 		await _fresh_match(profile)
+		var tapped: Array[int] = []
+		_controller.unit_tapped.connect(func(id: int) -> void: tapped.append(id))
 		_double_tap(_layer.unit_screen_position(0))
 		assert_array(_controller.selection.selected).is_equal(range(1, 31))
-		_double_tap(_camera.world_to_screen(GROUND))  # On ground it is a tap, twice.
+		assert_array(tapped).is_equal([1, 1])  # Both taps are told; the type selection resets.
+		_double_tap(_camera.world_to_screen(GROUND))  # On ground: a move, upgraded to an attack-move.
 		assert_array(_sent).has_size(2)
-		_assert_move(_sent[1], range(1, 31), GROUND_MILLI.x, GROUND_MILLI.y)
+		_assert_move(_sent[0], range(1, 31), GROUND_MILLI.x, GROUND_MILLI.y)
+		_assert_move(
+			_sent[1], range(1, 31), GROUND_MILLI.x, GROUND_MILLI.y, 1, Command.Type.ATTACK_MOVE
+		)
 
 
 func test_double_tap_after_panning_half_the_block_away_selects_only_the_visible_tanks() -> void:
@@ -375,8 +387,10 @@ func _stand_at(id: int, milli: Vector2i) -> void:
 	_layer._process(0.0)  # Brings the rigs to the snapshot.
 
 
-func _assert_move(command: Command, ids: Array, x: int, y: int, player: int = 1) -> void:
-	assert_int(command.type).is_equal(Command.Type.MOVE)
+func _assert_move(
+	command: Command, ids: Array, x: int, y: int, player: int = 1, type: int = Command.Type.MOVE
+) -> void:
+	assert_int(command.type).is_equal(type)
 	assert_int(command.player_id).is_equal(player)
 	assert_int(command.tick).is_equal(-1)  # MatchRunner stamps tick and sequence.
 	assert_int(command.sequence).is_equal(0)
@@ -424,10 +438,10 @@ func _check_hidden_enemy(
 		assert_bool(marks[0].diamond).is_false()  # Chevrons: the ground-tap marker.
 		assert_bool(marks[0].get_child(0).visible).is_true()
 		assert_vector(marks[0].position).is_equal_approx(ground, Vector2(0.1, 0.1))
-		_double_tap(off_centre)  # Nothing to select by type here: two ground taps, two moves.
+		_double_tap(off_centre)  # Nothing to select by type: a move, then the attack-move upgrade.
 		assert_array(_sent).has_size(3)
 		_assert_move(_sent[1], sorted_ids, at_x, at_y, player)
-		_assert_move(_sent[2], sorted_ids, at_x, at_y, player)
+		_assert_move(_sent[2], sorted_ids, at_x, at_y, player, Command.Type.ATTACK_MOVE)
 		assert_array(_controller.selection.selected).is_equal(sorted_ids)
 		assert_array(_changes).is_empty()  # No tap changed the selection.
 		# The two sides come within 7 tiles of each other; the fog is the sim's own.
@@ -494,10 +508,10 @@ func _touch_at(at: Vector2, hold_ms: int = 50) -> void:
 	TouchEvents.release(get_viewport(), 0, at)
 
 
-## Holds 300 ms at `from` (the long-press), drags to `to` and lets go.
+## Holds `long_press_ms` at `from` (the long-press), drags to `to` and lets go.
 func _box(from: Vector2, to: Vector2) -> void:
 	TouchEvents.press(get_viewport(), 0, from)
-	_now_ms += 300
+	_now_ms += _touch.settings.long_press_ms
 	_touch._process(0.0)  # The frame that sees the hold.
 	TouchEvents.drag(get_viewport(), 0, to, to - from)
 	TouchEvents.release(get_viewport(), 0, to)

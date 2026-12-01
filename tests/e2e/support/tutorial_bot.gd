@@ -130,6 +130,11 @@ func _init(suite: Node, main: Node) -> void:
 	_runner = main.get_node("MatchRunner")
 	_controller = main.get_node("PlayerController")
 	_camera = main.get_node("Camera")
+	# The zoom snap and the guide's recentre are tweens of real time (`zoom_snap_ms`; 0 is
+	# immediate): on a copy, so a run's tick counts follow the bot's steps, not the wall clock.
+	var steady: InputSettings = _camera.settings.duplicate() as InputSettings
+	steady.zoom_snap_ms = 0
+	_camera.settings = steady
 	_placement = main.get_node("PlacementController")
 	_strike_aim = main.get_node("StrikeAim")
 	_hud = main.get_node("Hud")

@@ -79,7 +79,10 @@ func test_perf_job_runs_after_verify_on_a_push_or_a_manual_run_only() -> void:
 	var job: PackedStringArray = _job(PERF_JOB)
 	assert_str(job[0]).is_equal("    needs: verify")
 	assert_str(job[1]).is_equal(
-		"    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'"
+		(
+			"    if: needs.verify.outputs.heavy == 'true' && (github.event_name == 'push' || "
+			+ "github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')"
+		)
 	)
 	var read_only: Array = ["    permissions:", "      contents: read"]
 	assert_array(Array(job.slice(4, 6))).is_equal(read_only)
@@ -266,8 +269,8 @@ func test_perf_preset_keeps_dev_menu_and_native_library_and_no_signing_values() 
 		(
 			"tests/*, addons/gdUnit4/*, addons/admob/*, assets/art/brand/*"
 			+ ", assets/art/models/terrain/*, assets/art/prerender/*, tools/prerender/*"
-			+ ", assets/art/models/*_detail.tres"
-			+ ", tools/voicegen/*, tools/elevenmusic/*"
+			+ ", assets/art/models/*_detail.tres, assets/art/models/fx/*"
+			+ ", tools/voicegen/*, tools/elevenmusic/*, tools/capture/*, tools/missions/*"
 		)
 	)
 	assert_bool(config.get_value(options, "gradle_build/use_gradle_build")).is_false()

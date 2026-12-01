@@ -8,20 +8,44 @@ extends GdUnitTestSuite
 ## header (the format number) and the `mission` section, and nothing else. `BEFORE` was taken on
 ## `origin/main` at 7e9afeba (sections 1 to the last there, after P791's exit columns, STATE_FORMAT
 ## 9), and the same run on this tree gives the same digests (first taken at 397f96f9 and 64dc19e9,
-## before P791).
+## before P791). Re-taken for P852 (exceptions 10 and 34, STATE_FORMAT 11): `deploy_cell` joined the
+## row sections and every later section is fed under an index one higher, so `BEFORE` moved; that no
+## run moved is test_relief_flat_maps' `ROWS`, equal on `origin/main` at 018eae4e.
+## before P791). P843 (plan 2026-11-30-radar-and-satellite, exception 33 (a)) gave Basics player 1
+## a Signal Mast, a new row, so the Basics entry was re-taken on P843's tree (parent 018eae4e plus
+## the mast; before: cbdaf54f79b7a1cc); every other entry is unchanged. P852 merged with P843:
+## the Basics entry re-taken on the merged tree (97ad5558ec8adda8 before).
+## Re-pinned for P812 (plan exception 31, ADR 0061 sections 3 and 4): the five cross-match scenarios
+## (perf_bases, the three skirmish maps and tutorial_basics) have their ore at 40 a cell and each
+## tanker takes only its own kind, so their economy and the digest moved; the perf arena and the
+## air arena (one kind) did not. Before: perf_bases 06e4fdeeb10dbf84, kestrel 0cc94f9e1eb440ff,
+## curlew 011f6a044e978af8, heron f6049753519e5bd6, tutorial_basics cbdaf54f79b7a1cc.
+## Re-pinned for P812 (exception 31, ADR 0061) on the tree with P796 and P843. Before:
+## perf_bases 06e4fdeeb10dbf84, kestrel 0cc94f9e1eb440ff, curlew 011f6a044e978af8, heron
+## f6049753519e5bd6, tutorial_basics 2f1cbbaebf17fc34.
+## Re-pinned for P812 (exception 31, ADR 0061) on the tree with STATE_FORMAT 11 (P852). Before:
+## perf_bases a74f85d74d556525,
+## kestrel 3b5ef71f54b92812, curlew 664d16725df3722d, heron f8ac1dc72413965a, tutorial_basics
+## acd96011236018ad.
+## Linemen's own rifle hits 15, Torque 600 hp) re-took the four entries with Facet units in them
+## (before: 3b5ef71f54b92812, 664d16725df3722d, f8ac1dc72413965a, acd96011236018ad); the three
+## perf arenas, which read `data/dev/arena/`, did not move.
+## Re-pinned for P812 (exception 31, ADR 0061) on the tree with ECO2a. Before (main's): kestrel
+## 2ddaa31d1a3138d5, curlew e47d84f5e338d787, heron 3442a3ba8b5bd627, tutorial_basics
+## 3796468faaf0e4de.
 
 const SEED: int = 42
 const TICKS: int = 600
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 1 (the map) to "mines",
 ## as 16 hex digits, on the base commit.
 const BEFORE: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "7da472a42d9713a6",
-	"res://data/scenarios/perf_bases.tres": "06e4fdeeb10dbf84",
-	"res://data/scenarios/perf_air.tres": "1d8ed5da30b81ec2",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "0cc94f9e1eb440ff",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "011f6a044e978af8",
-	"res://data/scenarios/skirmish_heron_fords.tres": "f6049753519e5bd6",
-	"res://data/scenarios/tutorial_basics.tres": "cbdaf54f79b7a1cc",
+	"res://data/scenarios/perf_arena.tres": "cf9904460b68a99d",
+	"res://data/scenarios/perf_bases.tres": "7bbf6f035c1392b0",
+	"res://data/scenarios/perf_air.tres": "aecb7d8112dcd0c9",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "9f0b73a31c47e494",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "d9e96c40b13b8160",
+	"res://data/scenarios/skirmish_heron_fords.tres": "d6b3b0e8f50c7827",
+	"res://data/scenarios/tutorial_basics.tres": "3c9a4e349289f558",
 }
 
 
@@ -36,7 +60,7 @@ func test_every_section_but_the_header_and_the_mission_is_what_the_base_commit_g
 ## What the re-pin changes: STATE_FORMAT is in the header, and "mission" is the one new section,
 ## last, after "mines"; without a mission it holds empty blocks and `mission_allowed`, all 1.
 func test_the_header_and_the_mission_section_are_what_moved() -> void:
-	assert_int(World.STATE_FORMAT).is_equal(10)
+	assert_int(World.STATE_FORMAT).is_equal(11)  # 10 at P701; 11 since P852.
 	assert_int(World.HASH_OTHER_SECTIONS).is_equal(10)
 	var names: PackedStringArray = World.hash_section_names()
 	assert_array(names.slice(-2)).is_equal(["mines", "mission"])

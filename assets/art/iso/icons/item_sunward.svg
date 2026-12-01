@@ -1,0 +1,71 @@
+<!-- item_sunward research card: hand-written for plan row P847, no model behind it -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<g stroke-width="2">
+<polygon points="8,2 120,2 126,8 126,120 120,126 8,126 2,120 2,8" fill="#1C2127" stroke="#2F363D"/>
+</g>
+<g>
+<polygon points="108,6 122,13 122,14.5 108,7.5" fill="#2A3036"/>
+<polygon points="76,6 122,29 122,30.5 76,7.5" fill="#2A3036"/>
+<polygon points="44,6 122,45 122,46.5 44,7.5" fill="#2A3036"/>
+<polygon points="12,6 122,61 122,62.5 12,7.5" fill="#2A3036"/>
+<polygon points="6,19 122,77 122,78.5 6,20.5" fill="#2A3036"/>
+<polygon points="6,35 122,93 122,94.5 6,36.5" fill="#2A3036"/>
+<polygon points="6,51 122,109 122,110.5 6,52.5" fill="#2A3036"/>
+<polygon points="6,67 116,122 116,123.5 6,68.5" fill="#2A3036"/>
+<polygon points="6,83 84,122 84,123.5 6,84.5" fill="#2A3036"/>
+<polygon points="6,99 52,122 52,123.5 6,100.5" fill="#2A3036"/>
+<polygon points="6,115 20,122 20,123.5 6,116.5" fill="#2A3036"/>
+<polygon points="6,13 20,6 20,7.5 6,14.5" fill="#2A3036"/>
+<polygon points="6,29 52,6 52,7.5 6,30.5" fill="#2A3036"/>
+<polygon points="6,45 84,6 84,7.5 6,46.5" fill="#2A3036"/>
+<polygon points="6,61 116,6 116,7.5 6,62.5" fill="#2A3036"/>
+<polygon points="6,77 122,19 122,20.5 6,78.5" fill="#2A3036"/>
+<polygon points="6,93 122,35 122,36.5 6,94.5" fill="#2A3036"/>
+<polygon points="6,109 122,51 122,52.5 6,110.5" fill="#2A3036"/>
+<polygon points="12,122 122,67 122,68.5 12,123.5" fill="#2A3036"/>
+<polygon points="44,122 122,83 122,84.5 44,123.5" fill="#2A3036"/>
+<polygon points="76,122 122,99 122,100.5 76,123.5" fill="#2A3036"/>
+<polygon points="108,122 122,115 122,116.5 108,123.5" fill="#2A3036"/>
+</g>
+<g>
+<polygon points="8,2 36,2 2,36 2,8" fill="#40A3FF"/>
+</g>
+<!-- Shape: a white ceramic block with a glass lens in its top and a blue band round it, a long glass sun vane in a graphite frame spread out to each side and a blue orbit ring tilted behind -->
+<g>
+  <path d="M12 66 A52 27 0 1 0 116 66 A52 27 0 1 0 12 66 Z" fill="none" stroke="#307BC1" stroke-width="5"/>
+  <path d="M12 66 A52 27 0 1 0 116 66 A52 27 0 1 0 12 66 Z" fill="none" stroke="#4EC7FF" stroke-width="2.5"/>
+  <polygon points="42,56 6,44 6,72 42,84" fill="#414A51"/>
+  <polygon points="39.8,58.6 30.4,55.5 30.4,76.8 39.8,79.9" fill="#DCF4FC"/>
+  <polygon points="29.3,55.1 19.8,52 19.8,73.2 29.3,76.4" fill="#DCF4FC"/>
+  <polygon points="18.7,51.6 9.2,48.4 9.2,69.7 18.7,72.9" fill="#DCF4FC"/>
+  <polygon points="86,56 122,44 122,72 86,84" fill="#414A51"/>
+  <polygon points="88.2,58.6 97.6,55.5 97.6,76.8 88.2,79.9" fill="#88979D"/>
+  <polygon points="98.7,55.1 108.2,52 108.2,73.2 98.7,76.4" fill="#88979D"/>
+  <polygon points="109.3,51.6 118.8,48.4 118.8,69.7 109.3,72.9" fill="#88979D"/>
+  <polygon points="64,40 86,51 64,62 42,51" fill="#FFFFFF"/>
+  <polygon points="42,51 64,62 64,88 42,77" fill="#D5DBDC"/>
+  <polygon points="64,62 86,51 86,77 64,88" fill="#A1A6A6"/>
+  <polygon points="42,64 64,75 64,81 42,70" fill="#40A3FF"/>
+  <polygon points="42,64 64,75 64,77 42,66" fill="#4EC7FF"/>
+  <polygon points="64,75 86,64 86,70 64,81" fill="#307BC1"/>
+  <path d="M64 44 C71 44 78 47 78 51 C78 55 71 58 64 58 C57 58 50 55 50 51 C50 47 57 44 64 44 Z" fill="#B4C8CF"/>
+  <path d="M64 47 C69 47 74 49 74 51 C74 53 69 55 64 55 C59 55 54 53 54 51 C54 49 59 47 64 47 Z" fill="#DCF4FC"/>
+  <circle cx="64" cy="51" r="2" fill="#A8F5B0"/>
+</g>
+<g fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="butt">
+  <polygon points="42,56 6,44 6,72 42,84" stroke="#1D2124"/>
+  <polygon points="39.8,58.6 30.4,55.5 30.4,76.8 39.8,79.9" stroke="#515A5D"/>
+  <polygon points="29.3,55.1 19.8,52 19.8,73.2 29.3,76.4" stroke="#515A5D"/>
+  <polygon points="18.7,51.6 9.2,48.4 9.2,69.7 18.7,72.9" stroke="#515A5D"/>
+  <polygon points="86,56 122,44 122,72 86,84" stroke="#1D2124"/>
+  <polygon points="88.2,58.6 97.6,55.5 97.6,76.8 88.2,79.9" stroke="#515A5D"/>
+  <polygon points="98.7,55.1 108.2,52 108.2,73.2 98.7,76.4" stroke="#515A5D"/>
+  <polygon points="109.3,51.6 118.8,48.4 118.8,69.7 109.3,72.9" stroke="#515A5D"/>
+  <polygon points="64,40 86,51 64,62 42,51" stroke="#606363"/>
+  <polygon points="42,51 64,62 64,88 42,77" stroke="#606363"/>
+  <polygon points="64,62 86,51 86,77 64,88" stroke="#606363"/>
+  <polygon points="42,64 64,75 64,81 42,70" stroke="#307BC1"/>
+  <polygon points="64,75 86,64 86,70 64,81" stroke="#1D4973"/>
+  <path d="M64 44 C71 44 78 47 78 51 C78 55 71 58 64 58 C57 58 50 55 50 51 C50 47 57 44 64 44 Z" stroke="#515A5D"/>
+</g>
+</svg>

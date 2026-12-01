@@ -10,7 +10,8 @@ extends GdUnitTestSuite
 const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const Sw: GDScript = preload("res://tests/ui/support/sidebar_world.gd")
-const CARDS: String = "res://assets/art/iso/icons/item_%s.svg"
+## The item cards: `.png` for a building the pre-render owns (ADR 0053 section 5), else `.svg`.
+const CARDS: String = "res://assets/art/iso/icons/item_%s.%s"
 const SKIRMISH: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
 const AVAILABLE: int = ItemTile.State.AVAILABLE
 const LOCKED: int = ItemTile.State.LOCKED
@@ -62,7 +63,7 @@ func test_the_open_tab_shows_its_types_in_table_order_with_the_icon_by_name_and_
 	for id: String in STRUCTURES + INFANTRY + VEHICLES:
 		var tile: ItemTile = _tile(id)
 		var icon: TextureRect = tile.find_child("Icon", true, false)
-		assert_str(icon.texture.resource_path).is_equal(CARDS % id)
+		assert_str(icon.texture.resource_path).is_equal(_card(id))
 		var cost: int = world.type_cost[Sw.type_of(world, id)]
 		assert_str((tile.find_child("Cost", true, false) as Label).text).is_equal(str(cost))
 		assert_int(tile.tab).is_equal(world.type_tab[Sw.type_of(world, id)])
@@ -92,7 +93,7 @@ func test_every_buildable_type_of_both_factions_has_a_tile_with_its_generated_it
 		assert_object(tile).override_failure_message("no tile for " + id).is_not_null()
 		var icon: TextureRect = tile.find_child("Icon", true, false)
 		assert_object(icon.texture).override_failure_message("no card for " + id).is_not_null()
-		assert_str(icon.texture.resource_path).is_equal(CARDS % id)
+		assert_str(icon.texture.resource_path).is_equal(_card(id))
 	assert_array(_all_ids()).has_size(buildable)
 	assert_int(buildable).is_greater(Sw.IDS.size())  # More than the twelve types of P72.
 	assert_bool(factions.has(0) and factions.has(1)).is_true()  # Fossil and Renew both.
@@ -125,6 +126,63 @@ func test_a_tile_is_locked_by_a_missing_requirement_or_a_missing_producer() -> v
 	_publish(world)
 	assert_int(_state("barracks")).is_equal(LOCKED)
 	assert_int(_state("rifle_squad")).is_equal(AVAILABLE)  # The own barracks still stands.
+
+
+## A type the mission forbids the local player (`mission_allowed` 0, P711; Michael 2026-11-30:
+## option a) has no card: the grid closes up with no gap, a type forbidden to the other player still
+## shows, a tab whose every type is forbidden stays with an empty grid, an ALLOW (the entry back at
+## 1) shows the card again, and the sim refuses a QUEUE of a forbidden type from any path.
+func test_a_type_the_mission_forbids_has_no_card_until_it_is_allowed() -> void:
+	await _open()
+	var world: World = Sw.world()
+	Sw.own(world, BASE)
+	var types: int = world.type_ids.size()
+	var plant: int = Sw.type_of(world, "power_plant")
+	var tank: int = Sw.type_of(world, "light_tank")
+	world.mission_allowed[1 * types + plant] = 0
+	world.mission_allowed[1 * types + tank] = 0
+	world.mission_allowed[2 * types + Sw.type_of(world, "barracks")] = 0  # Player 2's: not ours.
+	for id: String in INFANTRY:
+		world.mission_allowed[1 * types + Sw.type_of(world, id)] = 0
+	_publish(world)
+	await await_idle_frame()
+	assert_array(_shown()).is_equal(STRUCTURES.slice(1))
+	_assert_no_gap()
+	_sidebar.select_tab(World.Tab.VEHICLES)
+	await await_idle_frame()
+	assert_array(_shown()).is_equal(VEHICLES.slice(1))
+	_assert_no_gap()
+	_sidebar.select_tab(World.Tab.INFANTRY)
+	assert_array(_shown()).is_empty()
+	assert_bool((_sidebar.find_child("TabInfantry", true, false) as Control).visible).is_true()
+	world.mission_allowed[1 * types + plant] = 1
+	_publish(world)
+	_sidebar.select_tab(World.Tab.STRUCTURES)
+	assert_array(_shown()).is_equal(STRUCTURES)
+	assert_array(_sent).is_empty()
+	assert_bool(Production.apply_queue(world, Command.queue(1, tank))).is_false()
+	world.mission_allowed[1 * types + tank] = 1
+	assert_bool(Production.apply_queue(world, Command.queue(1, tank))).is_true()
+
+
+## The visible tiles fill the grid's cells in order: tile k stands in column k % columns of row
+## k / columns, with no empty cell before it.
+@warning_ignore("integer_division")
+func _assert_no_gap() -> void:
+	var tiles: Array[Control] = []
+	for node: Node in _grid().get_children():
+		if (node as Control).visible:
+			tiles.append(node as Control)
+	var columns: int = _grid().columns
+	for k: int in tiles.size():
+		var column: Control = tiles[k % columns]
+		var row: Control = tiles[(k / columns) * columns]
+		assert_float(tiles[k].position.x).override_failure_message(str(k)).is_equal(
+			column.position.x
+		)
+		assert_float(tiles[k].position.y).override_failure_message(str(k)).is_equal(row.position.y)
+		if k >= columns:
+			assert_float(tiles[k].position.y).is_greater(tiles[k - columns].position.y)
 
 
 func test_a_tile_the_bank_cannot_pay_is_unaffordable_and_exactly_enough_is_available() -> void:
@@ -174,6 +232,46 @@ func test_a_full_queue_shows_the_stripes_and_only_five_items_fill_it() -> void:
 	world.credits[1] = 0
 	_publish(world)
 	assert_int(_state("refinery")).is_equal(LOCKED)
+
+
+## A type with `type_owned_max` (the HQ vehicles, ADR 0063 section 1; here the light tank, by hand)
+## shows FULL once the player owns that many, living and queued counted (`Deploy.at_owned_max`, the
+## sim's own rule): a tap would only be dropped. Another player's does not count, nor does a dead
+## row; at the limit it is FULL even with an empty bank, and a limit of 2 with one owned is not.
+func test_a_type_at_its_owned_max_shows_full() -> void:
+	await _open()
+	var world: World = Sw.world()
+	Sw.own(world, BASE)
+	var tank: int = Sw.type_of(world, "light_tank")
+	world.type_owned_max[tank] = 1
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)  # None owned.
+	world.add_unit(2, tank, 20000, 14000)  # The enemy's: not counted.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)
+	var own: int = world.index_of(world.add_unit(1, tank, 20000, 12000))
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(FULL)
+	assert_int(_state("heavy_tank")).is_equal(AVAILABLE)  # A type with no limit.
+	world.credits[1] = 0  # The limit is louder than money: still FULL, never the money stripes.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(FULL)
+	assert_int(_state("heavy_tank")).is_equal(UNAFFORDABLE)
+	world.credits[1] = 100000
+	world.type_owned_max[tank] = 2  # One owned of two allowed: still available.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)
+	world.type_owned_max[tank] = 1
+	world.hp[own] = 0  # Dead (between FIRE and REMOVE): not counted.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)
+	world.remove_dead()
+	Sw.enqueue(world, World.Tab.VEHICLES, ["light_tank"])  # Queued: counted.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(FULL)
+	world.type_owned_max[tank] = 0  # No limit.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)
 
 
 ## Only a finished structure at the head is ready: a unit waiting at 100 % to spawn is not, a
@@ -394,3 +492,7 @@ func _open() -> void:
 		command: Command
 	) -> void:
 		_sent.append(command))
+
+
+func _card(id: String) -> String:
+	return CARDS % [id, "png" if ArtGen.owned(StringName(id)) else "svg"]

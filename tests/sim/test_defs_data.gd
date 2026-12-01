@@ -87,6 +87,8 @@ func test_rules_file_holds_the_starting_ints_and_the_defaults_equal_the_frozen_f
 		"ore_start": 20,
 		"ore_cell_max": 20,
 		"ore_regrow_ticks": 150,
+		"ore_mixed_percent": 200,
+		"ore_regrow_units": 1,
 		"credits_per_ore": 25,
 		"harvest_ticks_per_ore": 3,
 		"unload_ticks_per_ore": 1,
@@ -127,8 +129,10 @@ func test_rules_file_holds_the_starting_ints_and_the_defaults_equal_the_frozen_f
 		"ramp_width_max": 8,
 		"ramp_length_max": 2,
 		"ramp_corner_depth_min": 2,
+		"ore_square_cells": 2,  # P811 (ADR 0061 section 2).
 		"exit_wait_ticks": 4,
 		"exit_max_ticks": 30,
+		"splash_percent": 0,  # ECO1s2 (ADR 0064 section 2): splash off.
 	}
 	var rules: RulesDef = load(RULES_PATH)
 	var defaults: RulesDef = RulesDef.new()
@@ -771,7 +775,8 @@ func _economy_problems(file: String, unit: UnitDef, rules: RulesDef) -> PackedSt
 			or building.footprint.y < 1
 			or building.footprint.y > 3
 		)
-		# ADR 0023 section 7: every footprint is square (the iso art draws one diamond per building).
+		# ADR 0023 section 7: every footprint is square (the iso art draws one diamond per
+		# building).
 		broken["footprint is not square"] = building.footprint.x != building.footprint.y
 		broken["produces is not a production tab"] = (
 			building.produces < -1 or building.produces >= TABS

@@ -210,6 +210,17 @@ layers are ai-dev.md's:
   pins players 1 to 4 (the dummy's suite pins 2 to 4 the same way,
   `tests/ai/test_ai_def_data.gd:165-174`). As a side effect no two players think on the same
   tick.
+  - **(2026-12-01, SEAT2-0; see ADR 0065, accepted 2026-12-01.)** The stagger stays: one think a tick, never
+    on a checkpoint tick. SEAT1 (#906) made the slot order the same for every seat: the slot is
+    the number of the player's own thinks before it, round the three (`OpponentAi.slot_of`, still
+    worked out from the tick), not the first bullet's shifted formula, so each seat runs ECONOMY,
+    ARMY, INTEL in that order, one tick after the seat before. "No two players think on the same
+    tick" still holds and is now load-bearing: ADR 0065 lets the seats of one stagger (a think slot
+    of consecutive ticks) read one view and land their Commands together without a second think
+    on any tick, and three suites pin one think a tick (`most_in_a_tick == 1` in
+    `test_ai_4b_perf.gd` and `test_ai_perf.gd`, the residue test in `test_opponent_def_data.gd`,
+    `test_perf_ai.gd`'s 12 think ticks in 30). Under ADR 0065 §8 an `OpponentAi` takes its first
+    think's slot from the tick and each later one as the next of the three.
 - **Reaction delay** (difficulty, §6): a manager acts on a sighting, a threat or a loss only once
   it is `reaction_ticks` old in `AiMemory`. With the slot cadence the shortest reaction is one
   slot round (15 ticks).

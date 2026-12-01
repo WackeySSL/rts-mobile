@@ -7,7 +7,7 @@ extends RefCounted
 
 ## Moves with every change to the output: the generator code and the preset data together (the
 ## digest test in tests/sim/mapgen pins both). An app generates only its own version.
-const VERSION: int = 7
+const VERSION: int = 9
 
 const REFUSE_VERSION: String = "made with another version of the game"
 
@@ -108,10 +108,11 @@ static func generate(
 
 ## The fallback recipe: flat dry ground with the starts, the ore, woods and hamlets.
 ## It has no relief and no water for a crossing to span, so the only checks it can fail are its own
-## features'. It runs on a budget of its own, whatever the attempts spent. When those checks fail
-## (B11: woods or a house past a safe field's distance), it is built again bare, with the starts and
-## the ore only, so the generator never returns no map. `attempts` is how many were made before it
-## (`attempts_max`, or fewer when the budget ran out).
+## features'. It runs on a budget of its own, whatever the attempts spent. Ore is placed after the
+## woods and hamlets (B11b), so they no longer push a safe field past its distance; when the checks
+## still fail (a tree or a house walls a cell into ring 1), it is built again bare, with the starts
+## and the ore only, so the generator never returns no map: a stopgap, now rare. `attempts` is
+## how many were made before it (`attempts_max`, or fewer when the budget ran out).
 static func _fallback(
 	spec: MapSpec,
 	preset: MapGenPresetDef,
@@ -122,8 +123,7 @@ static func _fallback(
 ) -> Result:
 	var result: Result = _flat(spec, preset, rng, terrain, rules)
 	if not result.ok:
-		# Woods or a house can push a safe field past `ore_safe_dist`, or wall a cell into ring 1:
-		# build it again bare (starts and ore only), which keeps the distances placement measured.
+		# Woods or a house can wall a cell into ring 1: build it again bare (starts and ore only).
 		var bare: MapGenPresetDef = preset.duplicate()  # alloc-ok: a failed fallback, rare
 		bare.wood_clusters = 0
 		bare.hamlet_count = 0

@@ -18,19 +18,17 @@ const SCRIPT_PATH: String = "res://game/view/EffectsLayer.gd"
 ## STYLE.md: the atlas regions and the tracer colours.
 const FLASH: Rect2 = Rect2(144, 0, 32, 32)
 const PUFF: Rect2 = Rect2(84, 0, 56, 56)
-const BURST: Rect2 = Rect2(0, 0, 80, 80)
 const TRACER: Color = Color("FFD84D")
 const EDGE: Color = Color("1C2127")
 const TOL: Vector2 = Vector2(0.001, 0.001)
 ## The lifts of ADR 0023 section 2 in world px that a layer without a sorted world falls back to
 ## (`SpriteLift`, test_sprite_lift.gd), typed again: the muzzle height of each weapon, which a
-## flash, a tracer and a puff stand at, and the middle of a vehicle's frame (26 high by default, so
-## 13) and of an infantry unit's (24, so 12), which a burst and a fade centre on. With a sorted
+## flash, a tracer and a puff stand at, and the middle of an infantry unit's frame (24 high, so 12),
+## which a fade centres on (a burst's smoke rises from the ground point). With a sorted
 ## world the sheets' numbers stand in for both (test_lift_sheets.gd).
 const MUZZLE_LIFT: Dictionary[StringName, float] = {
 	&"tank_cannon": 14.0, &"rocket": 13.0, &"rifle": 11.0
 }
-const VEHICLE_CENTRE_LIFT: float = 13.0
 const INFANTRY_CENTRE_LIFT: float = 12.0
 
 var _now_ms: int = 0
@@ -168,38 +166,37 @@ func test_a_target_nearer_than_the_muzzle_leaves_the_muzzle_on_the_target() -> v
 
 func test_an_impact_draws_a_puff_where_the_shell_came_down() -> void:
 	var landing: Vector2i = Vector2i(12500, 9500)
-	# STYLE.md: 40 px for a tank shell and 56 for a rocket, from 0.6 of that on the first frame,
-	# at the height the shell flew. The first shell hit a unit (7), the second came down on nothing
-	# (0): both show a puff.
-	for case: Array in [[&"tank_cannon", 40.0, 7], [&"rocket", 56.0, 0]]:
+	# 80 px of dust for a tank shell and 112 for a rocket (P765 round 2), the dust's base on the
+	# ground point, not the height the shell flew. The first shell hit a unit (7), the second came
+	# down on nothing (0): both show a puff.
+	for case: Array in [[&"tank_cannon", 80.0, 7], [&"rocket", 112.0, 0]]:
 		var landing_px: Vector2 = IsoProjection.ground_to_px(landing.x, landing.y)
-		landing_px.y -= MUZZLE_LIFT[case[0]]
 		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 		_now_ms = 0
 		_tick_with(Rig.impact(landing, _weapon(case[0]), 3, case[2]))
 		assert_int(_layer.line_count()).is_equal(0)
 		assert_int(_layer.quad_count()).is_equal(1)
-		assert_that(_layer.quad_region(0)).is_equal(PUFF)
-		assert_vector(_layer.quad_rect(0).get_center()).is_equal_approx(landing_px, TOL)
-		assert_float(_layer.quad_rect(0).size.x).is_equal_approx(case[1] * 0.6, 0.001)
-		_now_ms += 200  # Grown by now.
+		assert_that(_layer.quad_region(0)).is_equal(FxPage.shared().frame_region(&"dust", 0))
+		assert_vector(Rig.base_of(_layer, 0)).is_equal_approx(landing_px, TOL)
+		assert_float(Rig.target_width(_layer, 0)).is_equal_approx(case[1], 0.001)
+		_now_ms += 200  # The flipbook grows by itself: the quad keeps its size, on its point.
 		_layer._process(0.0)
-		assert_float(_layer.quad_rect(0).size.x).is_equal_approx(case[1], 0.001)
+		assert_float(Rig.target_width(_layer, 0)).is_equal_approx(case[1], 0.001)
+		assert_vector(Rig.base_of(_layer, 0)).is_equal_approx(landing_px, TOL)
 
 
 func test_a_vehicle_death_bursts_and_an_infantry_death_fades() -> void:
 	var place: Vector2i = Vector2i(15000, 8000)
 	var ground_px: Vector2 = IsoProjection.ground_to_px(place.x, place.y)
-	# A burst and a fade centre on the middle of the unit's frame.
-	var tank_px: Vector2 = ground_px - Vector2(0.0, VEHICLE_CENTRE_LIFT)
+	# A burst's smoke rises from the ground point, a fade centres on the middle of the unit's frame.
 	var place_px: Vector2 = ground_px - Vector2(0.0, INFANTRY_CENTRE_LIFT)
 	var tank: int = _type(&"light_tank")
 	var squad: int = _type(&"rifle_squad")
 	_tick_with(Rig.died(place, tank))
 	assert_int(_layer.quad_count()).is_equal(1)
-	assert_that(_layer.quad_region(0)).is_equal(BURST)  # A burst, 80 px, from half of that.
-	assert_vector(_layer.quad_rect(0).get_center()).is_equal_approx(tank_px, TOL)
-	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(40.0, 0.001)
+	assert_bool(Rig.is_smoke(_layer, 0)).is_true()  # A burst, 80 px, its base on the ground.
+	assert_vector(Rig.base_of(_layer, 0)).is_equal_approx(ground_px, TOL)
+	assert_float(Rig.target_width(_layer, 0)).is_equal_approx(80.0, 0.001)
 	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 	_now_ms = 0
 	_tick_with(Rig.died(place, squad))
@@ -219,12 +216,12 @@ func test_a_vehicle_death_bursts_and_an_infantry_death_fades() -> void:
 	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 	_now_ms = 0
 	_tick_with(Rig.died(place, squad))
-	assert_that(_layer.quad_region(0)).is_equal(BURST)
+	assert_bool(Rig.is_smoke(_layer, 0)).is_true()
 	_runner.snapshot.type_armour[squad] = World.Armour.BUILDING
 	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 	_now_ms = 0
 	_tick_with(Rig.died(place, squad))
-	assert_that(_layer.quad_region(0)).is_equal(BURST)
+	assert_bool(Rig.is_smoke(_layer, 0)).is_true()
 
 
 func test_the_death_of_a_cancelled_site_bursts_nothing() -> void:
@@ -259,12 +256,15 @@ func test_the_lift_follows_the_weapon_id_and_the_armour_of_the_snapshots_tables(
 	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 	_now_ms = 0
 	_tick_with(Rig.impact(target, rifle))
-	assert_vector(_layer.quad_rect(0).get_center()).is_equal_approx(lifted, TOL)
+	# The dust stands on the ground point, not at the weapon's height.
+	assert_vector(Rig.base_of(_layer, 0)).is_equal_approx(
+		IsoProjection.ground_to_px(target.x, target.y), TOL
+	)
 	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 	_now_ms = 0
 	_tick_with(Rig.died(target, tank))
-	var vehicle: Vector2 = IsoProjection.ground_to_px(target.x, target.y) - Vector2(0.0, 13.0)
-	assert_vector(_layer.quad_rect(0).get_center()).is_equal_approx(vehicle, TOL)
+	var vehicle: Vector2 = IsoProjection.ground_to_px(target.x, target.y)  # Smoke from the ground.
+	assert_vector(Rig.base_of(_layer, 0)).is_equal_approx(vehicle, TOL)
 	_runner.snapshot.type_armour[tank] = World.Armour.INFANTRY
 	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 	_now_ms = 0
@@ -294,7 +294,7 @@ func test_a_neutral_unit_shoots_and_dies_like_any_other() -> void:
 	_now_ms = 0
 	_tick_with(Rig.died(Vector2i(8000, 5000), _type(&"light_tank"), 4, 0))  # Owner 0.
 	assert_int(_layer.quad_count()).is_equal(1)
-	assert_that(_layer.quad_region(0)).is_equal(BURST)
+	assert_bool(Rig.is_smoke(_layer, 0)).is_true()
 
 
 func test_a_shell_that_overflowed_the_pool_has_a_shot_and_no_impact_and_shows_a_flash() -> void:
@@ -333,7 +333,8 @@ func test_a_shell_that_overflowed_the_pool_has_a_shot_and_no_impact_and_shows_a_
 	assert_int(snap.proj_id[0]).is_not_equal(0)
 	assert_int(cannon_shots).is_greater(0)
 	assert_int(_count_regions(FLASH)).is_equal(shots)  # A flash for every shot, overflowed or not.
-	assert_int(_count_regions(PUFF)).is_equal(impacts + infantry_deaths)  # And a puff per IMPACT.
+	assert_int(_dusts()).is_equal(impacts)  # And a dust per IMPACT.
+	assert_int(_count_regions(PUFF)).is_equal(infantry_deaths)  # And a fade per infantry death.
 	assert_int(_layer.line_count()).is_equal(2 * (shots - cannon_shots))  # Tracers: rifles only.
 
 
@@ -426,8 +427,8 @@ func test_only_lines_and_atlas_quads_are_drawn() -> void:
 		at = source.find("draw_", open)
 	assert_array(calls).is_equal(["draw_line", "draw_texture_rect_region"])
 	assert_int(source.count("func _draw()")).is_equal(1)
-	assert_int(source.count("draw_texture_rect_region(ATLAS, ")).is_equal(1)
-	assert_str(source).contains('preload("res://assets/art/svg/fx/effects_atlas.svg")')
+	assert_int(source.count("draw_texture_rect_region(page, ")).is_equal(1)
+	assert_str(source).contains("FxPage.shared()")  # The effects page, one texture.
 	# And what it painted is its plan: the lines and the quads that were planned.
 	_tick_with(Rig.shot(Vector2i(1000, 1000), Vector2i(1000, 9000), _weapon(&"rifle")))
 	_tick_with(Rig.impact(Vector2i(3000, 3000), _weapon(&"rocket")))
@@ -490,9 +491,9 @@ func test_a_mine_blast_bursts_at_its_cell_only_where_the_player_sees_it() -> voi
 	snap.fog.visible[snap.cell_of(12500, 9500)] = 1
 	_tick_with(blast)
 	assert_int(_layer.quad_count()).is_equal(1)
-	assert_vector(_layer.quad_region(0).size).is_equal(BURST.size)
-	var side: float = IsoProjection.ellipse_px(1000).x
-	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(side * 0.5, 0.01)  # Grows from half.
+	assert_bool(Rig.is_smoke(_layer, 0)).is_true()
+	var side: float = 2.0 * IsoProjection.ellipse_px(1000).x  # The whole circle.
+	assert_float(Rig.target_width(_layer, 0)).is_equal_approx(side, 0.01)
 	# An own unit killed by it, on a cell that is dark once its sight is gone, still shows it.
 	snap.fog.visible.fill(0)
 	_layer._empty()
@@ -513,12 +514,57 @@ func test_a_mine_blast_bursts_at_its_cell_only_where_the_player_sees_it() -> voi
 	assert_int(_layer.quad_count()).is_equal(0)
 
 
+func test_a_splash_impact_adds_a_burst_as_wide_as_its_circle_beside_the_puff() -> void:
+	# ADR 0064 section 8: field +7 above 0 adds a BURST as wide as the damage circle (twice
+	# ellipse_px's half-width) at the landing point, on the ground, one
+	# ring slot; radius 0 (splash dormant) adds nothing; fog hides it with the puff; reduced
+	# effects keep it.
+	var landing: Vector2i = Vector2i(12500, 9500)
+	var cannon: int = _weapon(&"tank_cannon")
+	var snap: MatchSnapshot = _runner.snapshot
+	_tick_with(Rig.impact(landing, cannon, 3, 7, 0))
+	assert_int(_layer.quad_count()).is_equal(1)  # The puff alone.
+	assert_int(_bursts()).is_equal(0)
+	for radius: int in [1000, 1500]:
+		_layer._empty()
+		_tick_with(Rig.impact(landing, cannon, 3, 7, radius))
+		assert_int(_layer.quad_count()).is_equal(2)  # The puff and the burst.
+		assert_int(_dusts()).is_equal(1)
+		assert_int(_bursts()).is_equal(1)
+		var side: float = 2.0 * IsoProjection.ellipse_px(radius).x  # The circle's full width.
+		for index: int in _layer.quad_count():
+			if Rig.is_smoke(_layer, index):
+				assert_float(Rig.target_width(_layer, index)).is_equal_approx(side, 0.01)
+				var ground: Vector2 = IsoProjection.ground_to_px(landing.x, landing.y)
+				assert_vector(Rig.base_of(_layer, index)).is_equal_approx(ground, TOL)
+	_layer._empty()
+	_layer.reveal_enemies = false
+	snap.fog.visible.fill(0)
+	_tick_with(Rig.impact(landing, cannon, 3, 7, 1000))
+	assert_int(_layer.quad_count()).is_equal(0)  # Dark: no puff, no burst.
+	snap.fog.visible[snap.cell_of(landing.x, landing.y)] = 1
+	_layer.reveal_enemies = true
+	_layer._empty()
+	_layer.life = _layer.life.duplicate() as LifeSettings
+	_layer.life.reduced = true
+	_tick_with(Rig.impact(landing, cannon, 3, 7, 1000))
+	assert_int(_bursts()).is_equal(1)
+
+
 ## The quads of the plan that are bursts (a death adds a fade of its own).
 func _bursts() -> int:
 	var bursts: int = 0
 	for index: int in _layer.quad_count():
-		bursts += 1 if _layer.quad_region(index) == BURST else 0
+		bursts += 1 if Rig.is_smoke(_layer, index) else 0
 	return bursts
+
+
+## The quads of the plan that are a shell's dust.
+func _dusts() -> int:
+	var dusts: int = 0
+	for index: int in _layer.quad_count():
+		dusts += 1 if Rig.is_dust(_layer, index) else 0
+	return dusts
 
 
 ## Delivers `events` as the events of a tick, the way the runner does, then plans a frame.

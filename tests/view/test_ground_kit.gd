@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 
 const Rig: GDScript = preload("res://tests/view/support/ground_rig.gd")
 const KIT: String = "res://assets/art/terrain/kit.tres"
+const NO_LOOK_KITS: String = "res://no_look_kits"  ## A folder that does not exist.
 const MAPS: Array[String] = [
 	"kestrel_flats", "curlew_crags", "heron_fords", "tutorial_basics", "tutorial_drills"
 ]
@@ -73,7 +74,8 @@ func test_the_edge_layer_draws_blends_and_shores_and_none_on_rock() -> void:
 	# Row 0 is `.:^#~...`: grass (0, 0) has sand on its se edge; water (4, 0) has rock on its nw edge,
 	# grass on its sw and se edges: three open edges take the first outer corner, outer_s, in the
 	# look of the land it meets there (P656g): grass.
-	assert_that(_edge_key(0, 0)).is_equal(&"sand/blend/side_se")
+	# A side piece may be either of its variants (P656h): `_1` is its mirrored band.
+	assert_str(String(_edge_key(0, 0)).trim_suffix("_1")).is_equal("sand/blend/side_se")
 	assert_that(_edge_key(4, 0)).is_equal(&"water/shore/grass_outer_s")
 	# Rock (3, 0): its outer corner s meets water, which has no rock edge piece: no lip, no edge.
 	assert_that(_edge_key(3, 0)).is_equal(&"")
@@ -222,9 +224,13 @@ func test_without_a_kit_the_layers_are_empty_and_the_ground_is_the_svg_diamonds(
 
 func test_a_map_look_with_no_kit_of_its_own_uses_the_svg_diamonds() -> void:
 	var scenario: ScenarioDef = Rig.scenario()
-	scenario.map.ground_look = &"heron"
+	scenario.map.ground_look = &"crags"  # Its SVG diamonds; its kit is hidden below (P656c2b).
 	var runner: MatchRunner = auto_free(Rig.runner(scenario))
-	var ground: GroundLayer = _add_ground(runner, load(KIT) as TerrainKitDef)
+	var ground: GroundLayer = auto_free(GroundLayer.new())
+	ground.runner = runner
+	ground.kit = load(KIT) as TerrainKitDef
+	ground.kit_look_root = NO_LOOK_KITS  # A root with no look kit: the look has none of its own.
+	add_child(ground)
 	assert_int(ground.get_used_cells().size()).is_equal(48)
 	assert_int(ground.base_layer().get_used_cells().size()).is_equal(0)
 	assert_bool(ground.covers_map()).is_true()
@@ -243,15 +249,20 @@ func test_every_piece_on_every_shipped_map_is_its_128_by_64_diamond_and_no_rock_
 		var cells: int = runner.snapshot.map_cols * runner.snapshot.map_rows
 		assert_int(ground.write_count()).override_failure_message(map_name).is_equal(cells)
 		assert_bool(ground.covers_map()).override_failure_message(map_name).is_true()
-		if scenario.map.ground_look != &"":  # P656c2's looks have no kit yet: the SVG diamonds.
-			assert_int(ground.base_layer().get_used_cells().size()).is_equal(0)
-			continue
+		var look: StringName = scenario.map.ground_look
+		var look_kit: String = "res://assets/art/terrain/looks/%s/kit.tres" % look
+		var drawn_kit: TerrainKitDef = kit
+		if look != &"":
+			if not ResourceLoader.exists(look_kit):  # No kit of its own yet: the SVG diamonds.
+				assert_int(ground.base_layer().get_used_cells().size()).is_equal(0)
+				continue
+			drawn_kit = load(look_kit) as TerrainKitDef  # P656c2a: the look's own kit.
 		on_kit += 1
 		assert_int(ground.edge_write_count()).is_less_equal(cells)
 		for layer: TileMapLayer in [ground.base_layer(), ground.edge_layer()]:
 			for cell: Vector2i in layer.get_used_cells():
 				var key: StringName = _key_of(
-					layer.get_cell_atlas_coords(cell), ground.atlas(), kit
+					layer.get_cell_atlas_coords(cell), ground.atlas(), drawn_kit
 				)
 				(
 					assert_that(ground.atlas().kit_region(key).size)

@@ -28,13 +28,16 @@ extends Resource
 @export var wave_first_tick: int = 4050
 @export var wave_first_strength: int = 4000
 @export var wave_growth_percent: int = 25
+## The most army value (credits, scaled by hp) one wave takes from the home squad; the rest stays
+## home for the next wave. 0 = no cap (the whole ready squad marches). Not applied in the all-in.
+@export var wave_max_value: int = 0
 @export var wave_jitter_ticks: int = 300
 ## From this tick every combat unit joins the waves (it ends stalemates).
-@export var all_in_tick: int = 10800
+@export var all_in_tick: int = 8100
 ## A group pulls back below this percent of its launch value, or when the enemy value near it passes
 ## this percent of its own. 0 = never.
-@export var retreat_percent: int = 40
-@export var retreat_ratio_percent: int = 200
+@export var retreat_percent: int = 25
+@export var retreat_ratio_percent: int = 350
 ## Unit control: a unit under this percent of its hp steps back (0 = never), and groups focus the
 ## weakest seen enemy in reach (0 or 1).
 @export var unit_retreat_hp_percent: int = 0
@@ -84,6 +87,16 @@ extends Resource
 ## has not explored after marching this many ticks since the pick is given up. 0 = off. Easy does
 ## not search.
 @export var search_hold_ticks: int = 0
+## The last stand (plan row P866, ADR 0063 section 11; 0 by default like the fields above, so
+## the frozen files play as before): an own row within this many tiles of the enemy HQ vehicle's
+## last seen tile, with the vehicle not seen, clears that memory, and from then on, with no producer
+## known and no unexplored sector left to search, `AiSearch` re-sweeps the map's sectors nearest
+## that tile first; a sector counts as swept when an own row comes this close to its centre, or
+## once the wave has marched `sweep_hold_ticks` since its pick (0: never given up). 0 turns off
+## only the look and the re-sweep: a seen deployer is still offered as the base estimate, but its
+## last seen tile is kept for good and nothing is re-swept.
+@export var search_visit_tiles: int = 0
+@export var sweep_hold_ticks: int = 0
 ## Mines (ADR 0037 section 8, plan row P295; off by default like the fields above, so the frozen
 ## files play as before): `AiMines` keeps this many own mines laid on the own half of the route and
 ## this many minelayers (0 = none, Easy), and `mine_scout_ahead` 1 sends an idle layer, which never

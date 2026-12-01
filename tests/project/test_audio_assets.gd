@@ -5,14 +5,17 @@ extends GdUnitTestSuite
 ## (AppCode ApS)"; under assets/audio/voice/, and only there, the ElevenLabs marking of ADR 0057
 ## section 5; an ElevenLabs Music file marked AI-made under ADR 0058 §9, whose row carries the
 ## release gate); sound effects and voice lines are mono 16-bit WAV at 22,050 or 44,100 Hz that
-## never reach full scale, music is Ogg Vorbis; all audio together stays inside the 12 MB budget; no
-## stream a cue names is missing and no file is left unused. The scan proves a row exists and is
-## allowed; it cannot prove it true.
+## never reach full scale, except the commander and annoyed lines, Ogg Vorbis mono at 22,050 Hz
+## without a loop (ADR 0057 Amendment 1, A4); music is Ogg Vorbis; all audio together stays inside
+## the 20 MiB budget; no stream a cue names is missing and no file is left unused. The scan proves
+## a row exists and is allowed; it cannot prove it true.
 
 const AUDIO: String = "res://assets/audio"
 const CREDITS: String = "res://assets/CREDITS.md"
 const CUES: String = "res://data/audio_cues.tres"
-const BUDGET_BYTES: int = 12 * 1024 * 1024
+## 20 MiB (plan row M3, 2026-11-30): Michael kept all 12 in-match tracks at about 1 MB each, so
+## the budget follows his decision. It was 12 MiB; all audio is 16.1 MiB with the 12 tracks.
+const BUDGET_BYTES: int = 20 * 1024 * 1024
 ## ADR 0058 §9: the marking of an ElevenLabs Music file and the release-gate text its row carries.
 const ELEVEN_MUSIC_MARK: String = (
 	"AI-made with ElevenLabs Music (paid plan, commercial licence),"
@@ -93,9 +96,14 @@ func test_formats_follow_the_folder() -> void:
 				"wav"
 			)
 		elif file.begins_with(VOICE):
-			assert_str(extension).override_failure_message("voice must be WAV: " + file).is_equal(
-				"wav"
+			# ADR 0057 Amendment 1, A4: the unit lines are WAV, the commander and annoyed lines Ogg.
+			(
+				assert_array(["wav", "ogg"])
+				. override_failure_message("voice must be WAV or OGG: " + file)
+				. contains([extension])
 			)
+			if extension == "ogg":
+				_assert_voice_ogg(file)
 		elif file.begins_with(AUDIO + "/music/"):
 			assert_str(extension).override_failure_message("music must be OGG: " + file).is_equal(
 				"ogg"
@@ -269,6 +277,69 @@ func _text_below(folder: String) -> String:
 	for sub: String in DirAccess.get_directories_at(folder):
 		text += _text_below(folder + "/" + sub)
 	return text
+
+
+## The Ogg check reads the header it means: a mono 22,050 Hz Vorbis file made here passes, and the
+## same at 44,100 Hz or in stereo, or imported with a loop, fails. Skipped without ffmpeg.
+func test_the_ogg_voice_check_reads_channels_rate_and_loop() -> void:
+	var listed: Array = []
+	if OS.execute("ffmpeg", ["-hide_banner", "-encoders"], listed) != OK:
+		push_warning("skipped: no ffmpeg on this machine")
+		return
+	var dir: String = ProjectSettings.globalize_path("user://ogg_check")
+	DirAccess.make_dir_recursive_absolute(dir)
+	var cases: Dictionary = {"good": ["1", "22050", false], "stereo": ["2", "22050", false]}
+	cases.merge({"fast": ["1", "44100", false], "looped": ["1", "22050", true]})
+	for name: String in cases:
+		var path: String = dir.path_join(name + ".ogg")
+		var args: Array[String] = ["-loglevel", "error", "-y", "-f", "lavfi"]
+		args.append_array(["-i", "sine=frequency=440:duration=0.3", "-c:a", "libvorbis"])
+		args.append_array(["-ac", cases[name][0], "-ar", cases[name][1], path])
+		assert_int(OS.execute("ffmpeg", args)).is_equal(0)
+		var config: ConfigFile = ConfigFile.new()
+		config.set_value("params", "loop", cases[name][2])
+		config.save(path + ".import")
+		var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
+		var at: int = bytes.find(0x01)
+		while bytes.slice(at + 1, at + 7).get_string_from_ascii() != "vorbis":
+			at = bytes.find(0x01, at + 1)
+		var good: bool = (
+			bytes[at + 11] == 1
+			and bytes.decode_u32(at + 12) == 22050
+			and not config.get_value("params", "loop")
+		)
+		assert_bool(good).override_failure_message(name).is_equal(name == "good")
+		if name == "good":
+			_assert_voice_ogg(path)  # Passes without a failure.
+
+
+## An Ogg voice line (ADR 0057 Amendment 1, A4): one Vorbis stream, mono, at 22,050 Hz (read from
+## the identification header of the first page), imported without a loop.
+func _assert_voice_ogg(file: String) -> void:
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(file)
+	var at: int = bytes.find(0x01)  # The identification packet: 0x01 then "vorbis".
+	while at >= 0 and bytes.slice(at + 1, at + 7).get_string_from_ascii() != "vorbis":
+		at = bytes.find(0x01, at + 1)
+	(
+		assert_bool(bytes.slice(0, 4).get_string_from_ascii() == "OggS" and at >= 0)
+		. override_failure_message(file + " is not Ogg Vorbis")
+		. is_true()
+	)
+	if at < 0:
+		return
+	assert_int(bytes[at + 11]).override_failure_message(file + " not mono").is_equal(1)
+	assert_int(bytes.decode_u32(at + 12)).override_failure_message(file + " rate").is_equal(22050)
+	var config: ConfigFile = ConfigFile.new()
+	(
+		assert_int(config.load(file + ".import"))
+		. override_failure_message(file + " has no .import")
+		. is_equal(OK)
+	)
+	(
+		assert_bool(config.get_value("params", "loop", true))
+		. override_failure_message(file + " loops")
+		. is_false()
+	)
 
 
 ## The fmt and data chunks of a RIFF WAVE file, or {"error": ...}.

@@ -61,6 +61,18 @@ static func notch_design() -> Dictionary[StringName, UiMetrics]:
 	}
 
 
+## The smallest phone a reviewer plays on: a 915x412 CSS px browser viewport at a device pixel ratio
+## of 2, held both ways (window 1830x824 and 824x1830, stretch 824 / 720 in both). Its own profiles,
+## so the suites that walk `all()` and `portrait()` are unchanged (plan row TUT1).
+static func review_phone() -> Dictionary[StringName, UiMetrics]:
+	return {
+		&"review_phone":
+		UiMetrics.create("Web", 192, 2.0, 824.0 / 720.0, Vector2i(1830, 824), Rect2i()),
+		&"review_phone_portrait":
+		UiMetrics.create("Web", 192, 2.0, 824.0 / 720.0, Vector2i(824, 1830), Rect2i()),
+	}
+
+
 static func by_name(profile_name: StringName) -> UiMetrics:
 	var landscape: Dictionary[StringName, UiMetrics] = all()
 	if landscape.has(profile_name):

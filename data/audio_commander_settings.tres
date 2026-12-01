@@ -1,0 +1,139 @@
+[gd_resource type="Resource" script_class="CommanderVoiceSettings" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://game/view/audio/CommanderVoiceSettings.gd" id="1_settings"]
+[ext_resource type="Script" path="res://game/view/audio/CommanderEventDef.gd" id="2_event"]
+[ext_resource type="Resource" path="res://data/audio/commander_fossil.tres" id="3_fossil"]
+[ext_resource type="Resource" path="res://data/audio/commander_renew.tres" id="4_renew"]
+
+[sub_resource type="Resource" id="queued_structure"]
+script = ExtResource("2_event")
+id = &"queued_structure"
+priority = 1
+cooldown_ms = 2500
+merge_ms = 0
+stale_ms = 800
+cuts_in = false
+
+[sub_resource type="Resource" id="queued_unit"]
+script = ExtResource("2_event")
+id = &"queued_unit"
+priority = 1
+cooldown_ms = 2500
+merge_ms = 0
+stale_ms = 800
+cuts_in = false
+
+[sub_resource type="Resource" id="queued_research"]
+script = ExtResource("2_event")
+id = &"queued_research"
+priority = 1
+cooldown_ms = 2500
+merge_ms = 0
+stale_ms = 800
+cuts_in = false
+
+[sub_resource type="Resource" id="structure_ready"]
+script = ExtResource("2_event")
+id = &"structure_ready"
+priority = 3
+cooldown_ms = 4000
+merge_ms = 0
+stale_ms = 6000
+cuts_in = false
+
+[sub_resource type="Resource" id="structure_placed"]
+script = ExtResource("2_event")
+id = &"structure_placed"
+priority = 1
+cooldown_ms = 3000
+merge_ms = 1000
+stale_ms = 1500
+cuts_in = false
+
+[sub_resource type="Resource" id="unit_ready"]
+script = ExtResource("2_event")
+id = &"unit_ready"
+priority = 2
+cooldown_ms = 4000
+merge_ms = 1500
+stale_ms = 5000
+cuts_in = false
+
+[sub_resource type="Resource" id="cant_afford"]
+script = ExtResource("2_event")
+id = &"cant_afford"
+priority = 2
+cooldown_ms = 3000
+merge_ms = 0
+stale_ms = 800
+cuts_in = false
+
+[sub_resource type="Resource" id="low_power"]
+script = ExtResource("2_event")
+id = &"low_power"
+priority = 4
+cooldown_ms = 30000
+merge_ms = 0
+stale_ms = 5000
+cuts_in = false
+
+[sub_resource type="Resource" id="base_attacked"]
+script = ExtResource("2_event")
+id = &"base_attacked"
+priority = 5
+cooldown_ms = 20000
+merge_ms = 0
+stale_ms = 3000
+cuts_in = true
+
+[sub_resource type="Resource" id="units_attacked"]
+script = ExtResource("2_event")
+id = &"units_attacked"
+priority = 4
+cooldown_ms = 30000
+merge_ms = 0
+stale_ms = 3000
+cuts_in = false
+
+[sub_resource type="Resource" id="building_lost"]
+script = ExtResource("2_event")
+id = &"building_lost"
+priority = 5
+cooldown_ms = 8000
+merge_ms = 2000
+stale_ms = 4000
+cuts_in = true
+suppresses = Array[StringName]([&"base_attacked"])
+suppress_ms = 2000
+
+[sub_resource type="Resource" id="research_done"]
+script = ExtResource("2_event")
+id = &"research_done"
+priority = 3
+cooldown_ms = 3000
+merge_ms = 1000
+stale_ms = 8000
+cuts_in = false
+
+[sub_resource type="Resource" id="strike_ready"]
+script = ExtResource("2_event")
+id = &"strike_ready"
+priority = 4
+cooldown_ms = 10000
+merge_ms = 0
+stale_ms = 10000
+cuts_in = false
+
+[resource]
+script = ExtResource("1_settings")
+events = Array[ExtResource("2_event")]([SubResource("queued_structure"), SubResource("queued_unit"), SubResource("queued_research"), SubResource("structure_ready"), SubResource("structure_placed"), SubResource("unit_ready"), SubResource("cant_afford"), SubResource("low_power"), SubResource("base_attacked"), SubResource("units_attacked"), SubResource("building_lost"), SubResource("research_done"), SubResource("strike_ready")])
+gap_ms = 300
+start_quiet_ms = 2000
+music_duck_db = 8.0
+sfx_duck_db = 6.0
+duck_release_ms = 250
+cut_over_max = 3
+sets = Dictionary[StringName, CommanderLineSet]({
+&"fossil": ExtResource("3_fossil"),
+&"renew": ExtResource("4_renew")
+})

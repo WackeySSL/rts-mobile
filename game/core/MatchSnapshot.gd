@@ -35,6 +35,10 @@ const COPIED: Array[StringName] = [
 	&"build_left",
 	&"exit_left",
 	&"exit_dir",
+	&"deploy_cell",
+	&"type_deploys_to",
+	&"type_deploy_ticks",
+	&"type_owned_max",
 	&"type_speed",
 	&"type_radius",
 	&"type_selection_radius",
@@ -57,6 +61,7 @@ const COPIED: Array[StringName] = [
 	&"type_exit_x",
 	&"type_exit_y",
 	&"type_faction",
+	&"type_harvest_kind",
 	&"type_strike_kind",
 	&"type_charge_ticks",
 	&"type_strike_radius",
@@ -77,8 +82,10 @@ const COPIED: Array[StringName] = [
 	&"terrain",
 	&"move_cost",
 	&"terrain_buildable",
+	&"terrain_cost",
 	&"height",
 	&"ore_cell",
+	&"ore_kind",
 	&"credits",
 	&"defeated_tick",
 	&"had_producer",
@@ -120,11 +127,24 @@ const COPIED: Array[StringName] = [
 	&"ammo",
 	&"type_ammo",
 	&"mod_ammo",
+	&"mission_areas",
+	&"mission_objectives",
+	&"mission_obj_state",
+	&"mission_obj_progress",
+	&"mission_obj_start",
+	&"mission_msg_id",
+	&"mission_msg_tick",
+	&"mission_allowed",
+	&"mission_groups",
+	&"mission_group_size",
+	&"mission_member_id",
+	&"mission_obj_list",
 ]
 ## Every other array of the World's ROW_ARRAYS, TYPE_ARRAYS, WEAPON_ARRAYS, PROJECTILE_ARRAYS,
 ## MAP_ARRAYS, PLAYER_ARRAYS, ORE_ARRAYS, GHOST_ARRAYS, DERIVED_ARRAYS, SETUP_ARRAYS, PAD_ARRAYS,
 ## UPGRADE_ARRAYS, PASSENGER_ARRAYS, MINE_ARRAYS, MINE_SEEN_ARRAYS, MISSION_ARRAYS and
-## MISSION_DEF_ARRAYS (P701; P705 copies what the HUD reads): the sim's working state, which no
+## MISSION_DEF_ARRAYS (P705 copies what the HUD, the markers and the build drawer read, see
+## `mission_areas`): the sim's working state, which no
 ## view reads (P290 copies the mines the local player knows). With COPIED it covers those
 ## seventeen lists exactly once (a coverage test), so a new World array fails until it is
 ## classified.
@@ -132,8 +152,7 @@ const COPIED: Array[StringName] = [
 ## `weapon_targets`, `reveal_site`, `reveal`, `type_upgrade`, `upgrades`, `type_pads` and
 ## `type_repair_classes` (the command bar's Repair, P282) and `type_mine_weapon` (the Mine order,
 ## P294), which the view and input read (ADR
-## 0036 sections 11 and 14, P248). `terrain_cost` is here (the view needs `terrain`, `terrain_ids`
-## and `move_cost`), and so are the derived `building_rows`
+## 0036 sections 11 and 14, P248). The derived `building_rows`
 ## and `harvester_rows` (ADR 0016: row indexes the sim rebuilds when `rows_version` moves; a view
 ## finds buildings by `type_foot_w` and harvesters by `type_harvest`).
 const NOT_COPIED: Array[StringName] = [
@@ -193,7 +212,6 @@ const NOT_COPIED: Array[StringName] = [
 	&"proj_aim_y",
 	&"proj_ticks",
 	&"proj_free",
-	&"terrain_cost",
 	&"building_rows",
 	&"harvester_rows",
 	&"air_rows",
@@ -202,18 +220,10 @@ const NOT_COPIED: Array[StringName] = [
 	&"mod_taken",
 	&"income_percent",
 	&"bonus_credits",
-	&"mission_obj_state",
-	&"mission_obj_progress",
-	&"mission_obj_start",
 	&"mission_trig_fires",
 	&"mission_trig_last",
 	&"mission_flags",
-	&"mission_group_size",
-	&"mission_member_id",
 	&"mission_member_state",
-	&"mission_msg_id",
-	&"mission_msg_tick",
-	&"mission_allowed",
 	&"mission_site_freed",
 	&"mission_item_state",
 	&"mission_item_x",
@@ -223,10 +233,6 @@ const NOT_COPIED: Array[StringName] = [
 	&"mission_plant_progress",
 	&"mission_claim_progress",
 	&"mission_route_index",
-	&"mission_areas",
-	&"mission_groups",
-	&"mission_objectives",
-	&"mission_obj_list",
 	&"mission_triggers",
 	&"mission_actions",
 	&"mission_spawns",
@@ -241,8 +247,12 @@ const NOT_COPIED: Array[StringName] = [
 ## the end of the match (ADR 0018 section
 ## 7; 0 while it runs), the two rule ints Placement.reason reads (PlacementInput) and the two the
 ## construction UI reads (ADR 0026 section 10: the Cancel button's refund, the cards' busy state),
-## and the map's symmetry that turns a building's exit and dock for Placement (ADR 0060 section 6).
+## and the map's symmetry that turns a building's exit and dock for Placement (ADR 0060 section 5).
+## The mission's two def ints come first (P705): its check period, 0 without a mission, and its
+## local player.
 const COPIED_SCALARS: Array[StringName] = [
+	&"mission_period",
+	&"mission_player",
 	&"match_end_tick",
 	&"winner",
 	&"build_reach_tiles",
@@ -259,6 +269,8 @@ const COPIED_SCALARS: Array[StringName] = [
 	&"ramp_width_max",
 	&"ramp_length_max",
 	&"ramp_corner_depth_min",
+	&"ore_mixed",
+	&"ore_cell_max",
 	&"map_symmetry",
 ]
 ## The World's Array[StringName] id lists, in no World shape list (ADR 0012's amendment). Each is
@@ -299,6 +311,14 @@ var build_left: PackedInt32Array = PackedInt32Array()
 ## gate ticks left (0 = free, a shut door); `exit_dir` the leaving direction while it is above 0.
 var exit_left: PackedInt32Array = PackedInt32Array()
 var exit_dir: PackedInt32Array = PackedInt32Array()
+## The deploy state (ADR 0063 sections 2 and 12): the origin cell + 1 a deploying row heads for or
+## sets up on (0 = none), the type a vehicle becomes (-1 = none) and its set-up ticks, for the
+## view's marker and progress (`ready_tick` is the set-up's end), and how many of a type a player
+## may own, queued ones counted (0 = no limit), for the build drawer's FULL card (P859).
+var deploy_cell: PackedInt32Array = PackedInt32Array()
+var type_deploys_to: PackedInt32Array = PackedInt32Array()
+var type_deploy_ticks: PackedInt32Array = PackedInt32Array()
+var type_owned_max: PackedInt32Array = PackedInt32Array()
 ## The row of `target` in this snapshot, -1 for no target (0) or one that is gone.
 var target_row: PackedInt32Array = PackedInt32Array()
 ## The positions one tick before, aligned to these rows (a new row starts at its position).
@@ -329,17 +349,20 @@ var type_dock_y: PackedInt32Array = PackedInt32Array()
 var type_exit_x: PackedInt32Array = PackedInt32Array()
 var type_exit_y: PackedInt32Array = PackedInt32Array()
 var type_faction: PackedInt32Array = PackedInt32Array()
+var type_harvest_kind: PackedInt32Array = PackedInt32Array()
 ## What the strike button, its charge ring and its targeting circle read (ADR 0023 section 10).
 var type_strike_kind: PackedInt32Array = PackedInt32Array()
 var type_charge_ticks: PackedInt32Array = PackedInt32Array()
 var type_strike_radius: PackedInt32Array = PackedInt32Array()
 ## 1 for a radar building (ADR 0047 section 3), else 0.
 var type_radar: PackedInt32Array = PackedInt32Array()
-## Per player (index 0 unused), derived once per capture by `Radar` with `tick` as the stamp: 1 when
-## the player's radar scope is dark, and the stamp it ends at (0 when not dark). Not World columns,
-## so no coverage list names them (ADR 0047 section 3).
-var radar_dark: PackedInt32Array = PackedInt32Array()
+## Per player (index 0 unused), derived once per capture by `Radar` with `tick` as the stamp:
+## `radar_state` is `Radar.state` (ADR 0062 section 2: 0 ON, 1 NONE, 2 LOW_POWER, 3 BLACKOUT), and
+## `radar_dark_until` the stamp a blackout of every radar building ends at (0 for none), which the
+## scope's ring drains to whatever the reason. Not World columns, so no coverage list names them
+## (ADR 0047 section 3). P842 retired the older `radar_dark` flag.
 var radar_dark_until: PackedInt32Array = PackedInt32Array()
+var radar_state: PackedInt32Array = PackedInt32Array()
 ## The layer bit of each type (World.Layer: 1 ground, 2 air, 4 low air) and the layers each weapon
 ## may hit, for the view and input (ADR 0036 section 5).
 var type_layer_bit: PackedInt32Array = PackedInt32Array()
@@ -352,6 +375,9 @@ var type_repair_classes: PackedInt32Array = PackedInt32Array()
 ## (P248; it reads only its own entry).
 var type_upgrade: PackedInt32Array = PackedInt32Array()
 var upgrades: PackedInt32Array = PackedInt32Array()
+## Per type, `Upgrades.satellite_mask` (0: no satellite upgrade gates it). Derived at capture, not
+## a World column: StrikeAim locks a REVEAL building with `Upgrades.locked(mask, upgrades[player])`.
+var type_satellite_mask: PackedInt32Array = PackedInt32Array()
 ## The carrier tables, the move class and the passenger carrier column (Board and Unload).
 var type_carry_slots: PackedInt32Array = PackedInt32Array()
 var type_carry_classes: PackedInt32Array = PackedInt32Array()
@@ -363,11 +389,36 @@ var pass_carrier: PackedInt32Array = PackedInt32Array()
 var ammo: PackedInt32Array = PackedInt32Array()
 var type_ammo: PackedInt32Array = PackedInt32Array()
 var mod_ammo: PackedInt32Array = PackedInt32Array()
+## The mission (ADR 0056 section 14, plan P705), copied for the objective card, the markers and the
+## result: the area and objective records (MissionLoad.Area and Obj, static for the match), each
+## objective's state, progress and start, the message ring (ids and ticks, oldest first) and
+## `mission_allowed` (per player and type, 1 open, for the build drawer's LOCKED card, P711). All
+## empty, and `mission_allowed` all 1, without a mission. The captives', items' and the other
+## mechanics' arrays stay in NOT_COPIED until P726.
+var mission_areas: PackedInt32Array = PackedInt32Array()
+var mission_objectives: PackedInt32Array = PackedInt32Array()
+var mission_obj_state: PackedInt32Array = PackedInt32Array()
+var mission_obj_progress: PackedInt32Array = PackedInt32Array()
+## VISIT's areas (P723b): an objective's LIST_FIRST .. + LIST_COUNT entries, for the markers.
+var mission_obj_list: PackedInt32Array = PackedInt32Array()
+var mission_obj_start: PackedInt32Array = PackedInt32Array()
+var mission_msg_id: PackedInt32Array = PackedInt32Array()
+var mission_msg_tick: PackedInt32Array = PackedInt32Array()
+var mission_allowed: PackedByteArray = PackedByteArray()
+## The group records (MissionLoad.Group), the filled size of each group's member stretch and the
+## member ids (P711b): a named target's ring finds its rows by these.
+var mission_groups: PackedInt32Array = PackedInt32Array()
+var mission_group_size: PackedInt32Array = PackedInt32Array()
+var mission_member_id: PackedInt32Array = PackedInt32Array()
+## The mission's check period (0: no mission) and its local player.
+var mission_period: int = 0
+var mission_player: int = 0
 var weapon_targets: PackedInt32Array = PackedInt32Array()
 var weapon_ids: Array[StringName] = []
 var faction_ids: Array[StringName] = []
 var weapon_projectile_speed: PackedInt32Array = PackedInt32Array()
-## The blast radius of each weapon, milli-tiles (a mine's weapon; 0 for the others): the blast fx.
+## The blast radius of each weapon, milli-tiles (a mine weapon's blast, a shell gun's splash; 0 for
+## the others): the blast fx.
 var weapon_blast_milli: PackedInt32Array = PackedInt32Array()
 
 ## Projectile slots (proj_id 0 = free) and the previous snapshot's slots. A slot whose `proj_id`
@@ -387,15 +438,24 @@ var prev_proj_y: PackedInt32Array = PackedInt32Array()
 var map_cols: int = 0
 var map_rows: int = 0
 ## The map's symmetry (`World.map_symmetry`, static map data): Placement turns each building's exit
-## and dock by its facing, which reads it (ADR 0060 section 6).
+## and dock by its facing, which reads it (ADR 0060 section 5).
 var map_symmetry: int = 0
 var terrain: PackedByteArray = PackedByteArray()
 var terrain_ids: Array[StringName] = []
 var move_cost: PackedByteArray = PackedByteArray()
 var terrain_buildable: PackedByteArray = PackedByteArray()
+## The move cost per terrain kind and class (`World.terrain_cost`, static per match): the deploy
+## ghost's known ground, which must not read `move_cost` under an unseen building (P861).
+var terrain_cost: PackedByteArray = PackedByteArray()
 ## The height level per cell (ADR 0055 section 1; `MapRelief.LOW` to `CLIFF`), static per match.
 var height: PackedByteArray = PackedByteArray()
 var ore_cell: PackedInt32Array = PackedInt32Array()
+## The `World.HarvestKind` of each `ore_cell` entry, and whether the match mixes two (ADR 0061
+## section 2; with `ore_mixed` 0 every cell holds the one kind). Static per match.
+var ore_kind: PackedByteArray = PackedByteArray()
+var ore_mixed: int = 0
+## The ore a cell holds at most (the World's effective value, ADR 0061 section 5), for the stages.
+var ore_cell_max: int = 0
 ## An independent copy of the World's fog; it answers every FogGrid read method.
 var fog: FogGrid = FogGrid.new()
 
@@ -537,6 +597,8 @@ func placement_input() -> PlacementInput:
 	input.type_index = type_index
 	input.pos_x = pos_x
 	input.pos_y = pos_y
+	input.deploy_cell = deploy_cell
+	input.ready_tick = ready_tick
 	input.type_speed = type_speed
 	input.type_radius = type_radius
 	input.type_foot_w = type_foot_w
@@ -604,6 +666,8 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	map_rows = world.map_rows
 	map_symmetry = world.map_symmetry
 	match_end_tick = world.match_end_tick
+	mission_period = world.mission_period
+	mission_player = world.mission_player
 	winner = world.winner
 	build_reach_tiles = world.build_reach_tiles
 	building_cap = world.building_cap
@@ -619,6 +683,8 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	mine_count = world.mine_count
 	mine_known_cap = world.mine_known_cap
 	mine_cap = world.mine_cap
+	ore_mixed = world.ore_mixed
+	ore_cell_max = world.ore_cell_max
 	unit_id = world.unit_id.duplicate()
 	owner = world.owner.duplicate()
 	type_index = world.type_index.duplicate()
@@ -636,6 +702,10 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	build_left = world.build_left.duplicate()
 	exit_left = world.exit_left.duplicate()
 	exit_dir = world.exit_dir.duplicate()
+	deploy_cell = world.deploy_cell.duplicate()
+	type_deploys_to = world.type_deploys_to.duplicate()
+	type_deploy_ticks = world.type_deploy_ticks.duplicate()
+	type_owned_max = world.type_owned_max.duplicate()
 	type_speed = world.type_speed.duplicate()
 	type_radius = world.type_radius.duplicate()
 	type_selection_radius = world.type_selection_radius.duplicate()
@@ -658,6 +728,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	type_exit_x = world.type_exit_x.duplicate()
 	type_exit_y = world.type_exit_y.duplicate()
 	type_faction = world.type_faction.duplicate()
+	type_harvest_kind = world.type_harvest_kind.duplicate()
 	type_strike_kind = world.type_strike_kind.duplicate()
 	type_charge_ticks = world.type_charge_ticks.duplicate()
 	type_strike_radius = world.type_strike_radius.duplicate()
@@ -675,6 +746,18 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	ammo = world.ammo.duplicate()
 	type_ammo = world.type_ammo.duplicate()
 	mod_ammo = world.mod_ammo.duplicate()
+	mission_areas = world.mission_areas.duplicate()
+	mission_objectives = world.mission_objectives.duplicate()
+	mission_obj_state = world.mission_obj_state.duplicate()
+	mission_obj_progress = world.mission_obj_progress.duplicate()
+	mission_obj_start = world.mission_obj_start.duplicate()
+	mission_msg_id = world.mission_msg_id.duplicate()
+	mission_msg_tick = world.mission_msg_tick.duplicate()
+	mission_allowed = world.mission_allowed.duplicate()
+	mission_groups = world.mission_groups.duplicate()
+	mission_group_size = world.mission_group_size.duplicate()
+	mission_member_id = world.mission_member_id.duplicate()
+	mission_obj_list = world.mission_obj_list.duplicate()
 	weapon_targets = world.weapon_targets.duplicate()
 	weapon_projectile_speed = world.weapon_projectile_speed.duplicate()
 	weapon_blast_milli = world.weapon_blast_milli.duplicate()
@@ -686,10 +769,13 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	terrain = world.terrain.duplicate()
 	move_cost = world.move_cost.duplicate()
 	terrain_buildable = world.terrain_buildable.duplicate()
+	terrain_cost = world.terrain_cost.duplicate()
 	height = world.height.duplicate()
 	ore_cell = world.ore_cell.duplicate()
+	ore_kind = world.ore_kind.duplicate()
 	_capture_players(world)
 	_capture_radar(world)
+	_capture_satellite(world)
 	type_ids = world.type_ids.duplicate()
 	faction_ids = world.faction_ids.duplicate()
 	weapon_ids = world.weapon_ids.duplicate()
@@ -715,16 +801,31 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 		_align_prev(previous.unit_id, previous.pos_x, previous.pos_y)
 
 
-## `radar_dark` and `radar_dark_until` for players 1 to `player_count`, stamped with `tick`. The two
-## arrays are sized on the first capture and then only written in place.
+## `radar_dark_until` and `radar_state` for players 1 to `player_count`, stamped with `tick`. The
+## two arrays are sized on the first capture and then only written in place.
 func _capture_radar(world: World) -> void:
 	var size: int = world.player_count + 1
-	if radar_dark.size() != size:
-		radar_dark.resize(size)
+	if radar_state.size() != size:
 		radar_dark_until.resize(size)
+		radar_state.resize(size)
 	for player: int in range(1, size):
-		radar_dark[player] = 1 if Radar.dark(world, player, tick) else 0
 		radar_dark_until[player] = Radar.dark_until(world, player, tick)
+		radar_state[player] = Radar.state(world, player, tick)
+
+
+## `type_satellite_mask` for every type, sized on the first capture and then written in place.
+func _capture_satellite(world: World) -> void:
+	var types: int = world.type_ids.size()
+	if type_satellite_mask.size() != types:
+		type_satellite_mask.resize(types)
+	for type: int in types:
+		type_satellite_mask[type] = Upgrades.satellite_mask(
+			world.upgrade_stat,
+			world.upgrade_type_first,
+			world.upgrade_type_count,
+			world.upgrade_types,
+			type
+		)
 
 
 ## The player, ore and ghost arrays and the power totals (ADR 0017 section 6), by duplicate().

@@ -14,17 +14,21 @@ const EXTRA_SEEDS: int = 20
 ## maps with a rule broken or left as a counted miss (O1, O2 and O6; rock only O6), rock cells
 ## outside the 37 patterns, blobs of 12 cells or more with a second square turn (O4) and blobs
 ## too straight (O5). The plan wanted 0 for every one of them; see ADR 0055's implementation notes.
-## Measured: water 22, raised 61, rock 88 maps (of 114); P694c had rock 95.
-const MAPS_WITH_DEFECT: Dictionary[String, int] = {"water": 22, "raised": 61, "rock": 88}
-## Measured: 871 rock cells (both halves) outside the 37 (P694c had 1,150, before rock growth).
-## Rock growth lays 2 x 2 blocks where no round blob fits, and their corners are square turns, so
-## the rock O3 is pinned apart (measured: 109 per mille, P694c had 64), above the plan's 100.
-const ROCK_O3_PERMILLE: int = 109
-const ROCK_CELLS_OUTSIDE: int = 871
-## Measured O4: water 55, raised 161, rock 72 blobs (rock was 65).
-const O4_BLOBS: Dictionary[String, int] = {"water": 55, "raised": 161, "rock": 72}
-## Measured O5: water 4, raised 34, rock 3 blobs.
-const O5_BLOBS: Dictionary[String, int] = {"water": 4, "raised": 34, "rock": 3}
+## Measured: water 21, raised 54, rock 73 maps (of 114); P694c had rock 95. B11b's ore after the
+## decor changes the stream after the landforms, so attempts fail and re-roll on other seeds, and
+## the grid's bases moved (31 -> 34, 5000 -> 5001) off two maps that now fall back: a new sample of
+## landforms, not a new rule. Before B11b (old grid): 22, 62, 78; the old grid on B11b: 19, 58, 87.
+const MAPS_WITH_DEFECT: Dictionary[String, int] = {"water": 21, "raised": 54, "rock": 73}
+## Measured: 602 rock cells (both halves) outside the 37 (before B11b 583; P694c had 1,150, before
+## rock growth). Rock growth lays 2 x 2 blocks where no round blob fits, and their corners are
+## square turns, so the rock O3 is pinned apart (measured: 123 per mille, before B11b 118, P694c
+## had 64, rock growth 109), above the plan's 100.
+const ROCK_O3_PERMILLE: int = 123
+const ROCK_CELLS_OUTSIDE: int = 602
+## Measured O4: water 57, raised 188, rock 63 blobs (before B11b: 50, 185, 79).
+const O4_BLOBS: Dictionary[String, int] = {"water": 57, "raised": 188, "rock": 63}
+## Measured O5: water 0, raised 33, rock 4 blobs (before B11b: 1, 36, 7).
+const O5_BLOBS: Dictionary[String, int] = {"water": 0, "raised": 33, "rock": 4}
 
 var _cache: Dictionary[String, MapGen.Result] = {}
 ## The cell visits the last `_craft` charged.
@@ -66,9 +70,9 @@ func _grid() -> Array[Array]:
 		for symmetry: int in SYMMETRIES:
 			for size: int in SIZES:
 				for n: int in SEEDS_PER_CELL:
-					out.append([type, symmetry, size, 31 + n * 7919 + size * 13 + symmetry * 101])
+					out.append([type, symmetry, size, 34 + n * 7919 + size * 13 + symmetry * 101])
 		for n: int in EXTRA_SEEDS:
-			out.append([type, -1, 64, 5000 + n * 31])
+			out.append([type, -1, 64, 5001 + n * 31])
 	return out
 
 

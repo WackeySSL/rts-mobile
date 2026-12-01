@@ -84,7 +84,12 @@ var events: Array[String] = []
 var strike_tick: int = -1
 var strike_point: Vector2i = Vector2i(-1, -1)
 var strike_effect_tick: int = -1
-## The tick of the first think at which the army stood at the staging point, -1 until then.
+## The tick the dark buildings of a blackout come back, -1 for a rupture or before the strike. Until
+## then the rockets leave the dark armed buildings alone (see `_pick_target`).
+var blackout_end_tick: int = -1
+## The tick of the think at which the army last came to stand at the staging point (the first one
+## after a think it did not, as when a squad fell and its replacement walked there), -1 until then.
+## The strike waits for that, so it is the earliest tick the army allowed it.
 var stage_tick: int = -1
 ## The id of the strike building that was fired.
 var strike_id: int = 0
@@ -94,6 +99,7 @@ var _list: Array[StringName] = []
 var _next: int = 0
 var _spiral: PackedInt32Array = PlacementSpiral.cells(PLACE_TRIES)
 var _staged: bool = false
+var _was_at_stage: bool = false  ## The army stood at the staging point at the last think.
 ## The squads that were sent to the staging point, by id.
 var _marched: Dictionary[int, bool] = {}
 var _foe: int = 0
@@ -237,10 +243,14 @@ func _march(view: PlayerView, out: Array[Command]) -> void:
 ## Fires the strike building once, when it has charged and the army is at the staging point.
 func _strike(world: World, view: PlayerView, out: Array[Command]) -> void:
 	var row: int = strike_row(world)
-	if strike_tick >= 0 or row < 0 or not _staged or not _army_at_stage(view):
+	if strike_tick >= 0 or row < 0:
 		return
-	if stage_tick < 0:
+	var at_stage: bool = _staged and _army_at_stage(view)
+	if at_stage and not _was_at_stage:
 		stage_tick = world.tick
+	_was_at_stage = at_stage
+	if not at_stage:
+		return
 	var type: int = world.type_index[row]
 	if world.tick + 1 < world.ready_tick[row] or world.offline_until[row] > world.tick + 1:
 		return
@@ -252,6 +262,8 @@ func _strike(world: World, view: PlayerView, out: Array[Command]) -> void:
 	strike_effect_tick = world.tick + 1
 	if world.type_strike_kind[type] == Strike.Kind.RUPTURE:
 		strike_effect_tick += world.type_strike_delay[type]
+	if world.type_strike_kind[type] == Strike.Kind.BLACKOUT:
+		blackout_end_tick = world.tick + 1 + world.type_strike_ticks[type]
 	_note(view.tick, "strike at %d,%d" % [point.x, point.y])
 
 
@@ -334,6 +346,11 @@ func _order_group(
 		_note(view.tick, "%s attack-move to the enemy Headquarters" % role)
 
 
+## Whether the buildings of type `type` are armed and the blackout still holds them dark.
+func _armed_dark(view: PlayerView, type: int) -> bool:
+	return view.tick < blackout_end_tick and view.type_weapon[type] >= 0
+
+
 ## The id of the seen enemy row to attack, 0 for none: with `buildings` the armed buildings first,
 ## then the producers (a site is none); else the fighting units. The first of equals by
 ## the corner of the map the army comes from.
@@ -348,6 +365,11 @@ func _pick_target(view: PlayerView, buildings: bool) -> int:
 			continue  # An ATTACK on an aircraft is dropped for rifles; the computer builds aircraft (P250).
 		var rank: int = 0
 		if buildings and view.row_build_left(row) != 0:
+			continue
+		# Since P812 (kind-filtered harvest, ADR 0061 sections 3 and 4) the rockets, which outrange
+		# the turrets, shoot every dark turret down within the blackout's length, so none was left
+		# to fire when it ended. They go after the producers first until the turrets are back.
+		if buildings and _armed_dark(view, type):
 			continue
 		if view.type_weapon[type] < 0:
 			rank = 1

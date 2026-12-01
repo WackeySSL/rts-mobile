@@ -4,8 +4,9 @@ extends GdUnitTestSuite
 ## than `layout`'s shelves. The frames keep `layout` (their tests are `test_runtime_atlas.gd`).
 
 const BAND_WIDTH: int = IsoAtlas.PAGE_MAX_PX
-const MAIN_SHELF_ROWS: int = 424  ## The relief and props of main, lit only (P742), on shelves.
-const MAIN_BAND_ROWS: int = 368  ## The same on `band_layout`'s skyline (B9, lit only, measured).
+## Relief and props with the four corners and P656h's blend variants (lifted too), on shelves.
+const MAIN_SHELF_ROWS: int = 514
+const MAIN_BAND_ROWS: int = 440  ## The same on `band_layout`'s skyline (B9, lit only, measured).
 
 
 func test_eight_tall_cells_and_nine_short_ones_need_no_extra_shelf() -> void:
