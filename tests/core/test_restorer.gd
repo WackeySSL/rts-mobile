@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## Restorer (plan P515, ADR 0042 section 6): a saved match played again off the tree equals the
-## uninterrupted one, in counted ticks per frame (no timing), with no order chirp, the mute reason
+## uninterrupted one, in counted ticks per frame (no timing), with no order signal, the mute reason
 ## and the watcher flag held until the scene is in the tree, and a mismatch ending the restore.
 ## Files live in the PrefsRig folder.
 
@@ -183,7 +183,7 @@ func test_progress_is_reported_per_frame() -> void:
 	assert_array(seen).is_equal([Vector2i(SLICE_TICKS, 30)])
 
 
-func test_no_order_chirp_and_the_mute_reason_is_held_until_the_scene_is_in_the_tree() -> void:
+func test_no_order_signal_and_the_mute_reason_is_held_until_the_scene_is_in_the_tree() -> void:
 	var played: Array = _played(60)
 	var watch: Callable = func(_command: Command) -> void: _submitted += 1
 	CommandQueue.submitted.connect(watch)

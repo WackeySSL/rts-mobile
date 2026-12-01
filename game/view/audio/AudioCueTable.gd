@@ -22,9 +22,8 @@ extends Resource
 @export var death_building: StringName = &""
 ## A sold building's pack-up (DIED flag 3).
 @export var sold: StringName = &""
-## An own unit comes out of its factory (SPAWNED of a mobile type, own rows only), an own building
-## is placed (SPAWNED of a building type, own rows only) and a unit boards a carrier (DIED flag 2).
-@export var unit_ready: StringName = &""
+## An own building is placed (SPAWNED of a building type, own rows only) and a unit boards a
+## carrier (DIED flag 2). An own unit that comes out is the commander's line (E4), not a cue.
 @export var building_placed: StringName = &""
 @export var board: StringName = &""
 ## The strikes (`World.Event.STRIKE`, `Strike.Kind`): the rupture's launch when it is accepted and

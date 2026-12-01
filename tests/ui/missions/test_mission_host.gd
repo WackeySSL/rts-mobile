@@ -63,6 +63,7 @@ func test_attach_only_to_the_flows_mission() -> void:
 	assert_int(card.get_index()).is_equal(feed.get_index() + 1)
 	for part: String in ["GhostControls", "CarryControls", "PauseMenu", "ResultScreen"]:
 		assert_int(_main.get_node("Hud/" + part).get_index()).is_greater(card.get_index())
+	assert_object(card.controller).is_not_null()  # The convoy's line (P710b).
 
 
 ## At the six sizes: the card open, then the pause menu: the card hides and a tap on RESUME's

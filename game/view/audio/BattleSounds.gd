@@ -93,7 +93,6 @@ var _blast: int = -1
 var _repair: int = -1
 var _unload: int = -1
 var _sold: int = -1
-var _unit_ready: int = -1
 var _placed: int = -1
 var _board: int = -1
 var _rupture_launch: int = -1
@@ -201,10 +200,9 @@ func _read(snap: MatchSnapshot, events: PackedInt32Array, at: int, viewer: int) 
 	_add(cue, point, events[at + 1])
 
 
-## A SPAWNED record `[SPAWNED, id, x, y, type index, owner]`: the viewer's own rows only. A unit's
-## "ready" sounds at the middle of the view (as the sweep does), so it is heard wherever the camera
-## is; a building's "placed" sounds where it stands. "Ready" also sounds for own spawns that
-## do not come from a factory (the free harvester, aircraft at a pad).
+## A SPAWNED record `[SPAWNED, id, x, y, type index, owner]`: the viewer's own rows only. A
+## building's "placed" sounds where it stands; a unit that comes out has no cue (the commander says
+## it, E4).
 func _read_spawn(snap: MatchSnapshot, events: PackedInt32Array, at: int, viewer: int) -> void:
 	if events[at + 5] != viewer:
 		return
@@ -216,8 +214,6 @@ func _read_spawn(snap: MatchSnapshot, events: PackedInt32Array, at: int, viewer:
 	)
 	if building:
 		_hear(snap, _placed, events[at + 2], events[at + 3], true, events[at + 1], viewer)
-	elif _unit_ready >= 0:
-		_add(_unit_ready, _ear.get_center(), events[at + 1])
 
 
 ## A STRIKE record `[STRIKE, building id, x, y, kind, owner, landing tick, 0]`.
@@ -415,7 +411,6 @@ func _build(snap: MatchSnapshot) -> void:
 	_repair = table.index_of(table.repaired)
 	_unload = table.index_of(table.unloaded)
 	_sold = table.index_of(table.sold)
-	_unit_ready = table.index_of(table.unit_ready)
 	_placed = table.index_of(table.building_placed)
 	_board = table.index_of(table.board)
 	_rupture_launch = table.index_of(table.strike_rupture_launch)

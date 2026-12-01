@@ -1,7 +1,131 @@
 [gd_resource type="Resource" script_class="CommanderLineSet" format=3]
 
 [ext_resource type="Script" path="res://game/view/audio/CommanderLineSet.gd" id="1_set"]
+[ext_resource type="Script" path="res://game/view/audio/CommanderLineList.gd" id="2_list"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_queued_structure_1.ogg" id="renew_cmd_queued_structure_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_queued_structure_2.ogg" id="renew_cmd_queued_structure_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_queued_unit_1.ogg" id="renew_cmd_queued_unit_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_queued_unit_2.ogg" id="renew_cmd_queued_unit_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_queued_research_1.ogg" id="renew_cmd_queued_research_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_structure_ready_1.ogg" id="renew_cmd_structure_ready_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_structure_ready_2.ogg" id="renew_cmd_structure_ready_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_structure_placed_1.ogg" id="renew_cmd_structure_placed_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_unit_ready_1.ogg" id="renew_cmd_unit_ready_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_unit_ready_2.ogg" id="renew_cmd_unit_ready_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_unit_ready_2_1.ogg" id="renew_cmd_unit_ready_2_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_unit_ready_3_1.ogg" id="renew_cmd_unit_ready_3_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_unit_ready_4_1.ogg" id="renew_cmd_unit_ready_4_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_cant_afford_1.ogg" id="renew_cmd_cant_afford_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_cant_afford_2.ogg" id="renew_cmd_cant_afford_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_low_power_1.ogg" id="renew_cmd_low_power_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_low_power_2.ogg" id="renew_cmd_low_power_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_base_attacked_1.ogg" id="renew_cmd_base_attacked_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_base_attacked_2.ogg" id="renew_cmd_base_attacked_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_units_attacked_1.ogg" id="renew_cmd_units_attacked_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_building_lost_1.ogg" id="renew_cmd_building_lost_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_building_lost_2.ogg" id="renew_cmd_building_lost_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_research_done_1.ogg" id="renew_cmd_research_done_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_research_done_2.ogg" id="renew_cmd_research_done_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_strike_ready_1.ogg" id="renew_cmd_strike_ready_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voice/renew/renew_cmd_strike_ready_2.ogg" id="renew_cmd_strike_ready_2"]
+
+[sub_resource type="Resource" id="list_queued_structure_1"]
+script = ExtResource("2_list")
+event = &"queued_structure"
+count_min = 1
+streams = Array[AudioStream]([ExtResource("renew_cmd_queued_structure_1"), ExtResource("renew_cmd_queued_structure_2")])
+
+[sub_resource type="Resource" id="list_queued_unit_1"]
+script = ExtResource("2_list")
+event = &"queued_unit"
+count_min = 1
+streams = Array[AudioStream]([ExtResource("renew_cmd_queued_unit_1"), ExtResource("renew_cmd_queued_unit_2")])
+
+[sub_resource type="Resource" id="list_queued_research_1"]
+script = ExtResource("2_list")
+event = &"queued_research"
+count_min = 1
+streams = Array[AudioStream]([ExtResource("renew_cmd_queued_research_1")])
+
+[sub_resource type="Resource" id="list_structure_ready_1"]
+script = ExtResource("2_list")
+event = &"structure_ready"
+count_min = 1
+streams = Array[AudioStream]([ExtResource("renew_cmd_structure_ready_1"), ExtResource("renew_cmd_structure_ready_2")])
+
+[sub_resource type="Resource" id="list_structure_placed_1"]
+script = ExtResource("2_list")
+event = &"structure_placed"
+count_min = 1
+streams = Array[AudioStream]([ExtResource("renew_cmd_structure_placed_1")])
+
+[sub_resource type="Resource" id="list_unit_ready_1"]
+script = ExtResource("2_list")
+event = &"unit_ready"
+count_min = 1
+streams = Array[AudioStream]([ExtResource("renew_cmd_unit_ready_1"), ExtResource("renew_cmd_unit_ready_2")])
+
+[sub_resource type="Resource" id="list_unit_ready_2"]
+script = ExtResource("2_list")
+event = &"unit_ready"
+count_min = 2
+streams = Array[AudioStream]([ExtResource("renew_cmd_unit_ready_2_1")])
+
+[sub_resource type="Resource" id="list_unit_ready_3"]
+script = ExtResource("2_list")
+event = &"unit_ready"
+count_min = 3
+streams = Array[AudioStream]([ExtResource("renew_cmd_unit_ready_3_1")])
+
+[sub_resource type="Resource" id="list_unit_ready_4"]
+script = ExtResource("2_list")
+event = &"unit_ready"
+count_min = 4
+streams = Array[AudioStream]([ExtResource("renew_cmd_unit_ready_4_1")])
+
+[sub_resource type="Resource" id="list_cant_afford_1"]
+script = ExtResource("2_list")
+event = &"cant_afford"
+count_min = 1
+streams = Array[AudioStream]([ExtResource("renew_cmd_cant_afford_1"), ExtResource("renew_cmd_cant_afford_2")])
+
+[sub_resource type="Resource" id="list_low_power_1"]
+script = ExtResource("2_list")
+event = &"low_power"
+count_min = 1
+streams = Array[AudioStream]([ExtResource("renew_cmd_low_power_1"), ExtResource("renew_cmd_low_power_2")])
+
+[sub_resource type="Resource" id="list_base_attacked_1"]
+script = ExtResource("2_list")
+event = &"base_attacked"
+count_min = 1
+streams = Array[AudioStream]([ExtResource("renew_cmd_base_attacked_1"), ExtResource("renew_cmd_base_attacked_2")])
+
+[sub_resource type="Resource" id="list_units_attacked_1"]
+script = ExtResource("2_list")
+event = &"units_attacked"
+count_min = 1
+streams = Array[AudioStream]([ExtResource("renew_cmd_units_attacked_1")])
+
+[sub_resource type="Resource" id="list_building_lost_1"]
+script = ExtResource("2_list")
+event = &"building_lost"
+count_min = 1
+streams = Array[AudioStream]([ExtResource("renew_cmd_building_lost_1"), ExtResource("renew_cmd_building_lost_2")])
+
+[sub_resource type="Resource" id="list_research_done_1"]
+script = ExtResource("2_list")
+event = &"research_done"
+count_min = 1
+streams = Array[AudioStream]([ExtResource("renew_cmd_research_done_1"), ExtResource("renew_cmd_research_done_2")])
+
+[sub_resource type="Resource" id="list_strike_ready_1"]
+script = ExtResource("2_list")
+event = &"strike_ready"
+count_min = 1
+streams = Array[AudioStream]([ExtResource("renew_cmd_strike_ready_1"), ExtResource("renew_cmd_strike_ready_2")])
 
 [resource]
 script = ExtResource("1_set")
+lists = Array[ExtResource("2_list")]([SubResource("list_queued_structure_1"), SubResource("list_queued_unit_1"), SubResource("list_queued_research_1"), SubResource("list_structure_ready_1"), SubResource("list_structure_placed_1"), SubResource("list_unit_ready_1"), SubResource("list_unit_ready_2"), SubResource("list_unit_ready_3"), SubResource("list_unit_ready_4"), SubResource("list_cant_afford_1"), SubResource("list_low_power_1"), SubResource("list_base_attacked_1"), SubResource("list_units_attacked_1"), SubResource("list_building_lost_1"), SubResource("list_research_done_1"), SubResource("list_strike_ready_1")])
 volume_db = 0.0

@@ -17,21 +17,37 @@ signal back_requested
 @export var dismiss_outside: bool = false
 
 var _no: Button
+var _yes: Button
+var _question: Label
+var _detail: Label
 
 
 func _ready() -> void:
 	super()
-	add_label(column, question, &"CapsTitle")
-	add_label(column, detail, &"Label")
+	_question = add_label(column, question, &"CapsTitle")
+	_detail = add_label(column, detail, &"Label")
 	var row: HBoxContainer = HBoxContainer.new()
 	column.add_child(row)
 	row.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
 	_no = add_button(row, no_text, _answer.bind(false))
 	_no.name = &"NoButton"
 	_no.set_meta(&"ui_cue", &"ui_back")
-	var yes: Button = add_button(row, yes_text, _answer.bind(true))
-	yes.name = &"YesButton"
-	yes.set_meta(&"ui_cue", &"ui_confirm")
+	_yes = add_button(row, yes_text, _answer.bind(true))
+	_yes.name = &"YesButton"
+	_yes.set_meta(&"ui_cue", &"ui_confirm")
+
+
+## Sets the question, the detail and the yes button's word after `_ready` too (the pause menu's
+## Exit reads its own words in a lesson and in a mission).
+func set_words(new_question: String, new_detail: String, new_yes: String) -> void:
+	question = new_question
+	detail = new_detail
+	yes_text = new_yes
+	if _question != null:
+		_question.text = question
+		_detail.text = detail
+		_detail.visible = detail != ""
+		_yes.text = yes_text
 
 
 func open() -> void:

@@ -1,8 +1,9 @@
 extends GdUnitTestSuite
-## The game cues of plan row P505a (ADR 0041 section 4): each cue id resolves to its generated file
-## (no placeholder tone is left for sell, repair and unload), an own SPAWNED row sounds as "unit
-## ready" or "building placed" and an enemy one never does, the order chirps take turns, switching
-## a repair on has its own sound, and the Ready chip and the low-power pill chirp.
+## The game cues of plan row P505a (ADR 0041 section 4), as CV9 left them (ADR 0057 Amendment 1,
+## A8): each cue id resolves to its generated file and no cue is left to the placeholder tone, an
+## own building's SPAWNED row sounds "building placed" while an own unit's and an enemy's are
+## silent (the commander says "unit ready"), no Command type chirps, and switching a repair on
+## keeps its own sound.
 
 const Fog: GDScript = preload("res://tests/view/support/fog_rig.gd")
 const AudioSpy: GDScript = preload("res://tests/view/audio/support/audio_spy.gd")
@@ -13,7 +14,6 @@ const EVERYWHERE: Rect2 = Rect2(-100000, -100000, 200000, 200000)
 const DARK: Vector2i = Vector2i(40500, 40500)
 ## World cue id -> the file of its one stream.
 const WORLD_FILES: Dictionary[StringName, String] = {
-	&"unit_ready": "unit/ready_1.wav",
 	&"building_placed": "building/placed_1.wav",
 	&"board": "unit/board_1.wav",
 	&"unloaded": "unit/unload_1.wav",
@@ -90,14 +90,15 @@ func test_every_world_cue_resolves_to_its_generated_file() -> void:
 			SFX + WORLD_FILES[cue_id]
 		)
 		assert_bool(FileAccess.file_exists(SFX + WORLD_FILES[cue_id])).is_true()
-	assert_str(TABLE.unit_ready).is_equal(&"unit_ready")
+	assert_int(TABLE.index_of(&"unit_ready")).is_equal(-1)
 	assert_str(TABLE.building_placed).is_equal(&"building_placed")
 	assert_str(TABLE.board).is_equal(&"board")
 
 
-func test_sell_repair_and_unload_use_files_not_the_placeholder_tone() -> void:
-	for cue_id: StringName in [TABLE.sold, TABLE.repaired, TABLE.unloaded]:
-		var def: AudioCueDef = TABLE.cues[TABLE.index_of(cue_id)]
+func test_no_cue_is_left_to_the_placeholder_tone() -> void:
+	assert_int(TABLE.cues.size()).is_greater(0)
+	for def: AudioCueDef in TABLE.cues:
+		var cue_id: StringName = def.id
 		assert_bool(def.streams.is_empty()).override_failure_message(str(cue_id)).is_false()
 		var made: BattleSounds.Built = BattleSounds._make_built(TABLE)
 		var at: int = made.first[TABLE.index_of(cue_id)]
@@ -105,24 +106,25 @@ func test_sell_repair_and_unload_use_files_not_the_placeholder_tone() -> void:
 			assert_str(stream.resource_path).starts_with(SFX)
 
 
-func test_the_ui_cues_resolve_to_their_files() -> void:
-	var orders: Array[String] = []
-	for stream: AudioStream in UI.order_streams:
-		orders.append(stream.resource_path)
-	assert_array(orders).is_equal(
-		[SFX + "radio/order_1.wav", SFX + "radio/order_2.wav", SFX + "radio/order_3.wav"]
-	)
-	assert_str(UI.alert_stream.resource_path).is_equal(SFX + "radio/alert_1.wav")
-	assert_str(UI.ready_stream.resource_path).is_equal(SFX + "building/complete_1.wav")
-	assert_str(UI.power_stream.resource_path).is_equal(SFX + "radio/low_power_1.wav")
+func test_the_ui_cues_resolve_to_their_files_and_the_chirps_are_gone() -> void:
 	assert_str(UI.mend_stream.resource_path).is_equal(SFX + "building/mend_1.wav")
+	for field: StringName in [&"order_streams", &"alert_stream", &"ready_stream", &"power_stream"]:
+		assert_bool(field in UI).override_failure_message(str(field)).is_false()
+	for gone: String in [
+		"radio/order_1.wav",
+		"radio/order_2.wav",
+		"radio/order_3.wav",
+		"radio/alert_1.wav",
+		"radio/low_power_1.wav",
+		"building/complete_1.wav",
+		"unit/ready_1.wav",
+	]:
+		assert_bool(FileAccess.file_exists(SFX + gone)).override_failure_message(gone).is_false()
 
 
-func test_an_own_unit_spawn_sounds_ready_wherever_the_camera_is() -> void:
-	var unit: int = _first_of(false)
-	_sounds.view_rect = func() -> Rect2: return Rect2(DARK.x, DARK.y, 1, 1)
-	_deliver(_spawned(unit, 1, DARK))
-	assert_array(_spy.cues).is_equal([&"unit_ready"])
+func test_an_own_unit_spawn_is_silent() -> void:
+	_deliver(_spawned(_first_of(false), 1))
+	assert_int(_spy.plays).is_equal(0)
 
 
 func test_an_own_building_spawn_sounds_placed_and_an_enemy_spawn_is_silent() -> void:
@@ -147,43 +149,18 @@ func _ui_sounds(audio: Node, queue: Node) -> UiSounds:
 	return sounds
 
 
-func test_the_order_chirps_take_turns_and_a_repair_switch_has_its_own_sound() -> void:
+func test_no_command_type_chirps_and_a_repair_switch_keeps_its_own_sound() -> void:
 	var audio: FakeAudio = auto_free(FakeAudio.new())
 	var queue: Node = _queue()
 	_ui_sounds(audio, queue)
-	for i: int in 4:
-		queue.submit(Command.stop(1, PackedInt32Array([1])))
-	assert_array(audio.streams.slice(0, 4)).is_equal(
-		[UI.order_streams[0], UI.order_streams[1], UI.order_streams[2], UI.order_streams[0]]
-	)
+	for type: int in Command.Type.values():
+		var command: Command = Command.new()
+		command.type = type
+		command.player_id = 1
+		command.unit_ids = PackedInt32Array([1])
+		queue.submit(command)
+	assert_array(audio.cues).is_empty()
 	queue.submit(Command.mend(1, 5, true))
-	assert_str(audio.cues[4]).is_equal(&"ui_mend")
+	assert_array(audio.cues).is_equal([&"ui_mend"])
 	queue.submit(Command.mend(1, 5, false))
-	assert_str(audio.cues[5]).is_equal(&"ui_order")
-
-
-func test_the_ready_chip_and_the_low_power_pill_chirp() -> void:
-	var audio: FakeAudio = auto_free(FakeAudio.new())
-	var queue: Node = _queue()
-	var sounds: UiSounds = _ui_sounds(audio, queue)
-	var button: BuildButton = auto_free(BuildButton.new())
-	var pill: EconomyPill = auto_free(EconomyPill.new())
-	sounds.connect_hud(button, pill)
-	button.ready_type = -1
-	button.ready_changed.emit()  # The chip went: silent.
-	assert_int(audio.cues.size()).is_equal(0)
-	button.ready_type = 3
-	button.ready_changed.emit()
-	pill.low_power_started.emit()
-	assert_array(audio.cues).is_equal([&"ui_ready", &"ui_low_power"])
-
-
-func test_a_placed_or_sold_building_gives_no_order_chirp_but_a_move_does() -> void:
-	var audio: FakeAudio = auto_free(FakeAudio.new())
-	var queue: Node = _queue()
-	_ui_sounds(audio, queue)
-	queue.submit(Command.place(1, 5000, 5000, 0))
-	queue.submit(Command.sell(1, 5))
-	assert_int(audio.cues.size()).is_equal(0)
-	queue.submit(Command.move(1, PackedInt32Array([1]), 5000, 5000))
-	assert_array(audio.cues).is_equal([&"ui_order"])
+	assert_int(audio.cues.size()).is_equal(1)
