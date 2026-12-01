@@ -231,6 +231,17 @@ apply: **if A′'s stale drops on the smoke's fixed seeds or in the SEAT2-3 bala
 the bound (0.5 %), SEAT2-2 falls back to variant A (§13) and the balance set is run again.**
 `smoke_run.gd` counts a waiting seat's gone-at-view Commands at its think tick, one tick after
 its view: conservative (it may count a lag-expired drop as stale, never the other way).
+- **Amendment (2026-12-01, SEAT2-4, lead's decision within this ADR):** the count is now exact.
+  `smoke_run.gd` checks a waiting seat's Commands for "gone at view" against the ids and owners of
+  the World of its view tick (the slot's first tick), not of its think tick: gone at the view is
+  stale, alive at the view and gone at the landing is expired (excused, ADR 0038 §6). The bound,
+  the limit and the 0.5 % trigger are unchanged. Cause: s18's read of balance run 46651364633
+  (normal,hard ladder seeds 6, 8, 10, Hard in seat 2 over the smoke's limit; 5 of 6 drops on seed
+  6 were lag, a focus-fire target alive at the view that died in the slot's first step), and main
+  run 46622510628 (normal,hard seed 6 at 4 of 479, 0.84 %). Re-measured on the SEAT2-4 branch
+  (balance run 46665076868, its ten AI-vs-AI shards): 13 stale of 76,809 Commands sent (0.017 %), the worst
+  match 0.418 % (normal,hard ladder), no match over the limit. Under 0.5 %: A′ stays, no fallback
+  to variant A.
 
 ### 13. Variant A, the fallback
 Each seat thinks on its own tick on a view of its own tick, as today, and its Commands are held

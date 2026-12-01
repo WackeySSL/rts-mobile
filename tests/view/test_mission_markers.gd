@@ -174,7 +174,13 @@ func test_the_target_ring_follows_the_fog_rules() -> void:
 	remembered.ghost_cell[cap] = cell
 	remembered.ghost_type[cap] = world.type_index[row]
 	assert_int(_rings(remembered, 3)).is_equal(1)
-	assert_vector(_markers.ring_centre(0)).is_equal(IsoProjection.ground_to_px(4500, 3500))
+	# Where GhostMemoryLayer draws the ghost: the cell's middle on an odd side, its corner on an
+	# even one.
+	var type: int = world.type_index[row]
+	var ghost: Vector2i = Vector2i(
+		4000 + (world.type_foot_w[type] % 2) * 500, 3000 + (world.type_foot_h[type] % 2) * 500
+	)
+	assert_vector(_markers.ring_centre(0)).is_equal(IsoProjection.ground_to_px(ghost.x, ghost.y))
 	var done: MatchSnapshot = _snapshot(world)
 	done.fog.visible[foot.position.y * world.map_cols + foot.position.x] = 1
 	done.mission_obj_state[KILL] = MissionObjectiveDef.State.DONE

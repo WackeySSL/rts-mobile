@@ -124,11 +124,17 @@ static func step(world: World, commands: Array[Command], probe: SimProbe = null)
 ## Applies a command of the right tick by type (ADR 0007 section 5), or drops and counts it. Every
 ## type needs a player in 1..player_count and at most MAX_PAYLOAD payload ints; a type without a
 ## branch (NONE, 19, 22-29, anything else) is dropped as unknown before any id rule runs.
+## The ids of a mission's LOCKED rows leave a Command's `unit_ids` first (a copy; the recorded
+## Command is never changed), and a Command they leave with none is dropped (P725, ADR 0056 s. 8).
 ## The Phase 3 types (ADR 0017 section 4) also need a player who is not defeated. Once the match has
 ## ended (`match_end_tick` above 0, P76) every command of any type is dropped. Each `_apply_*` and
 ## each module's `apply_*` is the ADR's per-type validation: it checks the ids through the shared
 ## helpers and applies the rows it accepted.
 static func _apply(world: World, command: Command) -> void:
+	command = MissionRoutes.unlocked(world, command)  # A convoy's rows take no Command (P725).
+	if command == null:
+		world.dropped_commands += 1
+		return
 	var applied: bool = false
 	if (
 		world.match_end_tick == 0
