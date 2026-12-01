@@ -50,6 +50,23 @@ func test_each_rule_fails_a_fixture_broken_for_it() -> void:
 	assert_array(Array(named)).contains(
 		["mission.fixture.brief names {no_such_unit}, no unit's type id"]
 	)
+	words = Fixture.words()
+	words[&"mission.fixture.keep"] = "Keep 2 of your 4 tanks"  # The data says 1.
+	var counted: PackedStringArray = Checks.problems(Fixture.mission(), Fixture.scenario(), words)
+	assert_array(Array(counted)).contains(
+		["mission.fixture.keep says 2, not a target of its objective"]
+	)
+	words[&"mission.fixture.keep"] = "Keep 1 tank of 4, within 1,000 ticks"
+	counted = Checks.problems(Fixture.mission(), Fixture.scenario(), words)
+	(
+		assert_array(Array(counted))
+		. contains(
+			[
+				"mission.fixture.keep says 4, not a target of its objective",
+				"mission.fixture.keep says 1000, not a target of its objective",
+			]
+		)
+	)
 
 
 ## `{type_id}` becomes the display name, from both factions; the card's `{0}` stays.

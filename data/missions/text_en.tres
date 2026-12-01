@@ -5,7 +5,10 @@
 ; 2026-11-29) and both chapter hooks are approved: Michael approved the hooks exactly as written,
 ; 2026-11-29. The mission titles are ADR 0056 section 19's. The objective card's words
 ; (`mission.card.*`, P710a) and the convoy's line and the pause menu's Leave words (P710b)
-; are approved by Michael, 2026-12-01.
+; are approved by Michael, 2026-12-01. The words of Cold Start and Night Crew (`mission.c1m1.*`,
+; `mission.c1m2.*`, P714) are approved by Michael, 2026-12-01 (his JA to the copy table; "Keep at
+; least 3 crew alive" and the dropped "find the post" line went to him the same day). Units and
+; buildings are named by `{type_id}` (MissionText.resolved).
 
 [ext_resource type="Script" path="res://game/ui/tutorial/TutorialTextDef.gd" id="1_text"]
 
@@ -53,7 +56,26 @@ keys = PackedStringArray(
 "mission.pause.leave",
 "mission.pause.leave_question",
 "mission.pause.leave_detail",
-"mission.pause.leave_yes"
+"mission.pause.leave_yes",
+"mission.c1m1.hook",
+"mission.c1m1.brief",
+"mission.c1m1.obj.power",
+"mission.c1m1.obj.oil",
+"mission.c1m1.obj.credits",
+"mission.c1m1.obj.frost",
+"mission.c1m1.obj.no_loss",
+"mission.c1m1.msg.start",
+"mission.c1m1.msg.power",
+"mission.c1m1.msg.scouts",
+"mission.c1m2.hook",
+"mission.c1m2.brief",
+"mission.c1m2.obj.rescue",
+"mission.c1m2.obj.force",
+"mission.c1m2.obj.crew",
+"mission.c1m2.obj.all",
+"mission.c1m2.msg.start",
+"mission.c1m2.msg.found",
+"mission.c1m2.msg.freed"
 )
 words = PackedStringArray(
 "The Treadline",
@@ -97,5 +119,24 @@ words = PackedStringArray(
 "LEAVE MISSION",
 "LEAVE THE MISSION?",
 "It starts over next time.",
-"LEAVE"
+"LEAVE",
+"An abandoned Ironward pump camp at the edge of the Treadline must run again before the frost.",
+"The camp at Coldwater has stood empty since the wells failed. Get power back with a {power_plant}, start an {refinery} and fill the tanks before the frost closes the roads. Facet scouts have been seen on the far shore of the lake. Keep your crews close.",
+"Build a {power_plant}",
+"Build an {refinery}",
+"Collect 1,500 credits",
+"Finish before the frost",
+"Lose none of your starting crews",
+"The camp is yours. Power first, then oil.",
+"The lights are on. Now get the oil moving.",
+"Facet scouts by the lake. Drive them off before they see too much.",
+"Facet survey teams took the camp's night crew to a holding post somewhere in the woods.",
+"Four of our night crew were taken from the pumps before dawn. No base, no reinforcements: two squads of {rifle_squad} and one {light_tank}. Search the woods, find their post, and break it open or clear its guards. Then walk the crew home to the flare at the camp. They cannot fight, so keep them covered.",
+"Bring 3 of the 4 crew to the flare",
+"Keep at least one unit alive",
+"Keep at least 3 crew alive",
+"Bring all 4 crew home",
+"They went north into the woods. Search them, and stay together.",
+"There's the post. Clear the guards or break the {mission_facet_post}'s door.",
+"The crew are out. Get them to the flare."
 )

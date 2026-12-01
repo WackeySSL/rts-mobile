@@ -13,10 +13,10 @@
 [ext_resource type="Script" path="res://game/sim/defs/MissionTriggerDef.gd" id="11_a18m2"]
 [ext_resource type="Script" path="res://game/sim/defs/MissionActionDef.gd" id="12_4h47y"]
 [ext_resource type="Script" path="res://game/sim/defs/SpawnDef.gd" id="13_rjjoh"]
-[ext_resource type="Script" path="res://game/sim/defs/OrderDef.gd" id="14_bgebu"]
-[ext_resource type="Script" path="res://game/sim/defs/ResearchGrantDef.gd" id="15_ho51g"]
-[ext_resource type="Script" path="res://game/sim/defs/UnitDef.gd" id="16_d1bkq"]
-[ext_resource type="Resource" path="res://data/units/renew_rifle.tres" id="17_j80xa"]
+[ext_resource type="Resource" path="res://data/units/renew_rifle.tres" id="14_bgebu"]
+[ext_resource type="Script" path="res://game/sim/defs/OrderDef.gd" id="15_ho51g"]
+[ext_resource type="Script" path="res://game/sim/defs/ResearchGrantDef.gd" id="16_d1bkq"]
+[ext_resource type="Script" path="res://game/sim/defs/UnitDef.gd" id="17_j80xa"]
 [ext_resource type="Resource" path="res://data/units/renew_scout.tres" id="18_ucecv"]
 [ext_resource type="Resource" path="res://data/missions/units/mission_facet_post.tres" id="19_8drad"]
 [ext_resource type="Resource" path="res://data/missions/units/ironward_crew.tres" id="20_m52fo"]
@@ -72,6 +72,11 @@ owner = 2
 flags = 1
 
 [sub_resource type="Resource" id="Resource_8ljks"]
+script = ExtResource("6_054ub")
+id = &"pursuit"
+owner = 2
+
+[sub_resource type="Resource" id="Resource_2n24p"]
 script = ExtResource("8_3m3pb")
 id = &"rescue"
 text_key = &"mission.c1m2.obj.rescue"
@@ -79,7 +84,7 @@ kind = 10
 count = 3
 site = &"night_crew"
 
-[sub_resource type="Resource" id="Resource_2n24p"]
+[sub_resource type="Resource" id="Resource_7ata8"]
 script = ExtResource("8_3m3pb")
 id = &"force"
 text_key = &"mission.c1m2.obj.force"
@@ -88,7 +93,7 @@ kind = 7
 group = &"force"
 count = 1
 
-[sub_resource type="Resource" id="Resource_7ata8"]
+[sub_resource type="Resource" id="Resource_cm1xh"]
 script = ExtResource("8_3m3pb")
 id = &"crew"
 text_key = &"mission.c1m2.obj.crew"
@@ -97,7 +102,7 @@ kind = 7
 group = &"crew"
 count = 3
 
-[sub_resource type="Resource" id="Resource_cm1xh"]
+[sub_resource type="Resource" id="Resource_tb1ex"]
 script = ExtResource("8_3m3pb")
 id = &"all"
 text_key = &"mission.c1m2.obj.all"
@@ -106,49 +111,74 @@ kind = 10
 count = 4
 site = &"night_crew"
 
-[sub_resource type="Resource" id="Resource_tb1ex"]
+[sub_resource type="Resource" id="Resource_fipl8"]
 script = ExtResource("12_4h47y")
 
-[sub_resource type="Resource" id="Resource_fipl8"]
+[sub_resource type="Resource" id="Resource_gjvny"]
 script = ExtResource("11_a18m2")
 id = &"start"
 tick = 1
-actions = Array[ExtResource("12_4h47y")]([SubResource("Resource_tb1ex")])
+actions = Array[ExtResource("12_4h47y")]([SubResource("Resource_fipl8")])
 
-[sub_resource type="Resource" id="Resource_gjvny"]
+[sub_resource type="Resource" id="Resource_xsd4n"]
 script = ExtResource("12_4h47y")
 index = 1
 
-[sub_resource type="Resource" id="Resource_xsd4n"]
+[sub_resource type="Resource" id="Resource_20qfg"]
 script = ExtResource("11_a18m2")
 id = &"found"
 condition = 8
 player = 1
 group = &"post"
-actions = Array[ExtResource("12_4h47y")]([SubResource("Resource_gjvny")])
+actions = Array[ExtResource("12_4h47y")]([SubResource("Resource_xsd4n")])
 
-[sub_resource type="Resource" id="Resource_20qfg"]
+[sub_resource type="Resource" id="Resource_x5q0f"]
 script = ExtResource("12_4h47y")
 index = 2
 
-[sub_resource type="Resource" id="Resource_x5q0f"]
+[sub_resource type="Resource" id="Resource_b7ju8"]
 script = ExtResource("11_a18m2")
 id = &"freed"
 condition = 6
 site = &"night_crew"
-actions = Array[ExtResource("12_4h47y")]([SubResource("Resource_20qfg")])
+actions = Array[ExtResource("12_4h47y")]([SubResource("Resource_x5q0f")])
 
-[sub_resource type="Resource" id="Resource_b7ju8"]
+[sub_resource type="Resource" id="Resource_cosr6"]
+script = ExtResource("13_rjjoh")
+owner = 2
+unit = ExtResource("14_bgebu")
+count = 2
+origin_tile = Vector2i(6, 2)
+columns = 2
+group = &"pursuit"
+
+[sub_resource type="Resource" id="Resource_stwfy"]
+script = ExtResource("12_4h47y")
+kind = 0
+group = &"pursuit"
+spawns = Array[ExtResource("13_rjjoh")]([SubResource("Resource_cosr6")])
+tile = Vector2i(6, 2)
+target_tile = Vector2i(24, 20)
+order = 1
+
+[sub_resource type="Resource" id="Resource_a5dv4"]
+script = ExtResource("11_a18m2")
+id = &"pursuit"
+condition = 6
+site = &"night_crew"
+actions = Array[ExtResource("12_4h47y")]([SubResource("Resource_stwfy")])
+
+[sub_resource type="Resource" id="Resource_wdsqu"]
 script = ExtResource("10_4vyuv")
 areas = Array[ExtResource("4_rvet7")]([SubResource("Resource_xcbpm"), SubResource("Resource_leewb")])
-groups = Array[ExtResource("6_054ub")]([SubResource("Resource_hmv7h"), SubResource("Resource_n2h35"), SubResource("Resource_f3q87"), SubResource("Resource_pi6f6")])
+groups = Array[ExtResource("6_054ub")]([SubResource("Resource_hmv7h"), SubResource("Resource_n2h35"), SubResource("Resource_f3q87"), SubResource("Resource_pi6f6"), SubResource("Resource_8ljks")])
 captives = Array[ExtResource("5_671hu")]([SubResource("Resource_cxouk")])
-objectives = Array[ExtResource("8_3m3pb")]([SubResource("Resource_8ljks"), SubResource("Resource_2n24p"), SubResource("Resource_7ata8"), SubResource("Resource_cm1xh")])
-triggers = Array[ExtResource("11_a18m2")]([SubResource("Resource_fipl8"), SubResource("Resource_xsd4n"), SubResource("Resource_x5q0f")])
+objectives = Array[ExtResource("8_3m3pb")]([SubResource("Resource_2n24p"), SubResource("Resource_7ata8"), SubResource("Resource_cm1xh"), SubResource("Resource_tb1ex")])
+triggers = Array[ExtResource("11_a18m2")]([SubResource("Resource_gjvny"), SubResource("Resource_20qfg"), SubResource("Resource_b7ju8"), SubResource("Resource_a5dv4")])
 messages = Array[StringName]([&"mission.c1m2.msg.start", &"mission.c1m2.msg.found", &"mission.c1m2.msg.freed"])
 forbidden_players = PackedInt32Array()
 
-[sub_resource type="Resource" id="Resource_cosr6"]
+[sub_resource type="Resource" id="Resource_qaex0"]
 script = ExtResource("13_rjjoh")
 owner = 1
 unit = ExtResource("23_bq1mb")
@@ -157,7 +187,7 @@ origin_tile = Vector2i(6, 38)
 columns = 2
 group = &"force"
 
-[sub_resource type="Resource" id="Resource_stwfy"]
+[sub_resource type="Resource" id="Resource_uxnfc"]
 script = ExtResource("13_rjjoh")
 owner = 1
 unit = ExtResource("24_vboo8")
@@ -166,7 +196,7 @@ origin_tile = Vector2i(9, 38)
 columns = 2
 group = &"force"
 
-[sub_resource type="Resource" id="Resource_a5dv4"]
+[sub_resource type="Resource" id="Resource_ydgry"]
 script = ExtResource("13_rjjoh")
 owner = 2
 unit = ExtResource("19_8drad")
@@ -175,16 +205,16 @@ origin_tile = Vector2i(35, 7)
 columns = 2
 group = &"post"
 
-[sub_resource type="Resource" id="Resource_wdsqu"]
+[sub_resource type="Resource" id="Resource_an7k3"]
 script = ExtResource("13_rjjoh")
 owner = 2
-unit = ExtResource("17_j80xa")
+unit = ExtResource("14_bgebu")
 count = 2
 origin_tile = Vector2i(33, 11)
 columns = 2
 group = &"guards"
 
-[sub_resource type="Resource" id="Resource_qaex0"]
+[sub_resource type="Resource" id="Resource_83vn3"]
 script = ExtResource("13_rjjoh")
 owner = 2
 unit = ExtResource("18_ucecv")
@@ -197,11 +227,11 @@ group = &"guards"
 script = ExtResource("22_pr3s4")
 map_size_tiles = Vector2i(44, 44)
 camera_start_tile = Vector2i(7, 37)
-spawns = Array[ExtResource("13_rjjoh")]([SubResource("Resource_cosr6"), SubResource("Resource_stwfy"), SubResource("Resource_a5dv4"), SubResource("Resource_wdsqu"), SubResource("Resource_qaex0")])
+spawns = Array[ExtResource("13_rjjoh")]([SubResource("Resource_qaex0"), SubResource("Resource_uxnfc"), SubResource("Resource_ydgry"), SubResource("Resource_an7k3"), SubResource("Resource_83vn3")])
 map = ExtResource("3_2dhl2")
 rules = ExtResource("21_v00a3")
 player_count = 2
-roster = Array[ExtResource("16_d1bkq")]([ExtResource("17_j80xa"), ExtResource("18_ucecv"), ExtResource("19_8drad"), ExtResource("20_m52fo")])
+roster = Array[ExtResource("17_j80xa")]([ExtResource("14_bgebu"), ExtResource("18_ucecv"), ExtResource("19_8drad"), ExtResource("20_m52fo")])
 factions = Array[ExtResource("1_3icnf")]([null, ExtResource("2_ikok7")])
 team_triads = PackedInt32Array(0, 0, 3)
-mission = SubResource("Resource_b7ju8")
+mission = SubResource("Resource_wdsqu")

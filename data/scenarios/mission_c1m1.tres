@@ -122,6 +122,7 @@ script = ExtResource("12_kbml1")
 kind = 0
 group = &"scouts"
 spawns = Array[ExtResource("13_4ul86")]([SubResource("Resource_srk2i"), SubResource("Resource_kp8t2")])
+tile = Vector2i(37, 19)
 target_tile = Vector2i(11, 31)
 order = 1
 
