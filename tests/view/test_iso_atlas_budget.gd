@@ -146,8 +146,9 @@ const BUDGET_PX: int = PageBudget.ROWS  ## 7/8 of the 4096 px page.
 ## P292: 2472 + 110; P291: 2367 +
 ## 105;
 ## P249: 2314 + 53
-## (P245b: 2252 + 62; P239b: 2167 + 85; P306: -685).
-const TODAY_CROSS: int = 2901
+## (P245b: 2252 + 62; P239b: 2167 + 85; P306: -685). P809b: 2901 + 41 (the Motor Hall's east door:
+## a shelf falls a row).
+const TODAY_CROSS: int = 2942
 ## P857: 2722 + 190 (the Spudder: two Derrick players, so its keyed hull frames twice);
 ## P644d: 2702 + 20 (the PNG 3x3s); UF2: 2697 + 5;
 ## P643b: 2697 + 0; P643: 2697 + 0; P658: 2697 + 0;
@@ -167,8 +168,8 @@ const TODAY_MIRROR_DERRICK: int = 2912
 ## P279: 2435 + 67; P292: 2341 + 94;
 ## P291: 2266 + 75; P249: 2238 +
 ## 28
-## (P245b: 2167 + 71; P239b: 2068 + 99).
-const TODAY_MIRROR_LUMEN: int = 2725
+## (P245b: 2167 + 71; P239b: 2068 + 99). P809b: 2725 + 3 (the Motor Hall's east door).
+const TODAY_MIRROR_LUMEN: int = 2728
 ## Page 2 (the shadows and the flyers): until P204 puts a key colour in a unit's shadow a shadow is
 ## one slot for both players. The packer fills shelves tallest first and never goes back to an
 ## earlier shelf, so a shadow added pushes shorter cells on and the trailing shelves grow. An
