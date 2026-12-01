@@ -1,23 +1,22 @@
 extends GdUnitTestSuite
-## The fields by kind (P817, ADR 0061 sections 5 and 7, STYLE.md "Fields"): in a cross match each
-## ore cell is drawn by its `ore_kind`, FOSSIL cells in their field's look from the map's
-## `field_kinds` (oil or gas) and LITHIUM cells as brine, in the 2 x 2 block chequer; a field stands
-## its FOSSIL prop (a pumpjack on oil, P830) on its FOSSIL and a brine intake on its LITHIUM cell
-## nearest its middle; a mirror match draws one look and one prop a field; the stages count against
-## the snapshot's effective `ore_cell_max`; and a snapshot whose kinds do not cover its cells draws
-## today's look. The fixture map is tests/view/support/ground_rig.gd's.
+## The fields by kind (P817 and P825, ADR 0061 sections 2, 5 and 7, STYLE.md "Fields"): in a cross
+## match each field is one kind, the nearer player's, and each cell is drawn by its `ore_kind`:
+## FOSSIL cells in their field's look from the map's `field_kinds` (oil or gas), LITHIUM cells as
+## brine. A field stands one prop on the cell nearest its middle: its FOSSIL prop (a pumpjack on
+## oil, P830) or a brine intake; a mirror match draws one look and one prop a field; the stages
+## count against the snapshot's effective `ore_cell_max`; and a snapshot whose kinds do not cover
+## its cells draws today's look. The fixture map is tests/view/support/ground_rig.gd's.
 
 const Rig: GDScript = preload("res://tests/view/support/ground_rig.gd")
 const FOSSIL_PATH: String = "res://data/factions/fossil.tres"
 const RENEW_PATH: String = "res://data/factions/renew.tres"
-## The fixture's fields in a cross match, by the 2 x 2 block chequer of the shipped
-## `ore_square_cells` (ADR 0061 section 2): a cell is LITHIUM when `(col / 2 + row / 2)` is odd.
-## Field 0 (10, 11 | 18, 19): its top row is brine. The lone cell 15 is brine. The line (33, 34, 35,
-## 44): 34 and 35 are brine. Each prop stands on its kind's cell nearest the field's middle cell
-## (Rig.WELLHEADS: 10, 15, 34), the lowest of equals; the lone brine cell has no wellhead.
-const CROSS_LITHIUM: Array[int] = [10, 11, 15, 34, 35]
-const CROSS_WELLHEADS: Array[int] = [18, FieldLayer.NO_CELL, 33]
-const CROSS_INTAKES: Array[int] = [10, 15, 34]
+## The fixture's fields in a cross match with the anchors of `_with_factions` (player 1, Ironward,
+## at tile (0, 0); player 2, Facet, at (7, 5)): field 0 (10, 11 | 18, 19) is nearer player 1, so
+## oil; the lone cell 15 and the line (33, 34, 35, 44) are nearer player 2, so brine. Each prop
+## stands on the field's middle cell (Rig.WELLHEADS: 10, 15, 34).
+const CROSS_LITHIUM: Array[int] = [15, 33, 34, 35, 44]
+const CROSS_WELLHEADS: Array[int] = [10, FieldLayer.NO_CELL, FieldLayer.NO_CELL]
+const CROSS_INTAKES: Array[int] = [FieldLayer.NO_CELL, 15, 34]
 
 var _runner: MatchRunner
 var _ground: GroundLayer
@@ -28,25 +27,28 @@ func after_test() -> void:
 	CommandQueue.clear()
 
 
-func test_a_cross_match_draws_each_cell_by_its_kind_in_the_two_by_two_block_chequer() -> void:
+func test_a_cross_match_draws_each_field_whole_in_its_kind() -> void:
 	_build(_with_factions(Rig.scenario(), FOSSIL_PATH, RENEW_PATH))
 	var snap: MatchSnapshot = _runner.snapshot
 	assert_int(snap.ore_mixed).is_equal(1)
-	var square: int = (load(Rig.RULES) as RulesDef).ore_square_cells
-	assert_int(square).is_equal(2)
+	for field: Array in Rig.FIELDS:
+		var kinds: Dictionary[int, bool] = {}
+		for index: int in field:
+			kinds[snap.ore_kind[index]] = true
+		assert_int(kinds.size()).override_failure_message(str(field)).is_equal(1)
 	for index: int in Rig.ORE_CELLS.size():
 		var cell: int = Rig.ORE_CELLS[index]
-		var lithium: bool = (cell % Rig.COLS / square + cell / Rig.COLS / square) % 2 == 1
+		var lithium: bool = snap.ore_kind[index] == World.HarvestKind.LITHIUM
 		assert_bool(lithium).override_failure_message(str(cell)).is_equal(CROSS_LITHIUM.has(cell))
 		var key: StringName = &"brine_full" if lithium else &"oil_full"
 		assert_that(_tile_at(index)).override_failure_message(str(cell)).is_equal(
 			_ground.atlas().coords(key)
 		)
 	# A brine cell steps down in brine, an oil cell in oil. The amounts follow the match's effective
-	# cap (P812, ADR 0061 section 3: 40 in a mixed match): a quarter is dry, a half is half.
+	# cap (ADR 0061 section 3: 20 since P825): a quarter is dry, a half is half.
 	var cap: int = snap.ore_cell_max
-	await _set_ore([cap / 4, cap, cap, cap / 2])  # Cells 10 (brine) and 18 (oil).
-	assert_that(_tile_at(0)).is_equal(_ground.atlas().coords(&"brine_dry"))
+	await _set_ore([cap, cap, cap / 4, cap / 2])  # Cells 15 (brine) and 18 (oil).
+	assert_that(_tile_at(2)).is_equal(_ground.atlas().coords(&"brine_dry"))
 	assert_that(_tile_at(3)).is_equal(_ground.atlas().coords(&"oil_half"))
 
 
@@ -61,7 +63,8 @@ func test_a_cross_match_field_stands_a_pumpjack_and_a_brine_intake_on_its_own_ce
 		if cell != FieldLayer.NO_CELL:
 			want.append([GroundAtlas.PUMPJACK_SHADOW, cell])
 	for cell: int in CROSS_INTAKES:
-		want.append([GroundAtlas.INTAKE_SHADOW, cell])
+		if cell != FieldLayer.NO_CELL:
+			want.append([GroundAtlas.INTAKE_SHADOW, cell])
 	for cell: int in CROSS_WELLHEADS:
 		if cell != FieldLayer.NO_CELL:
 			var phase: int = LifeClock.pick(
@@ -69,10 +72,11 @@ func test_a_cross_match_field_stands_a_pumpjack_and_a_brine_intake_on_its_own_ce
 			)
 			want.append([GroundAtlas.pumpjack_frame(phase), cell])
 	for cell: int in CROSS_INTAKES:
-		want.append([GroundAtlas.INTAKE, cell])
+		if cell != FieldLayer.NO_CELL:
+			want.append([GroundAtlas.INTAKE, cell])
 	var props: Array[Node] = _props()
 	assert_int(props.size()).is_equal(want.size())
-	assert_int(props.size()).is_equal(10)
+	assert_int(props.size()).is_equal(6)  # One prop a field, each with its shadow.
 	for at: int in want.size():
 		var sprite: Sprite2D = props[at] as Sprite2D
 		var key: StringName = want[at][0]
@@ -82,12 +86,14 @@ func test_a_cross_match_field_stands_a_pumpjack_and_a_brine_intake_on_its_own_ce
 		assert_that(sprite.region_rect).is_equal(Rect2(_ground.atlas().region(key)))
 		assert_that(sprite.offset).is_equal(-GroundAtlas.ANCHORS[key])
 		assert_that(sprite.global_position).is_equal_approx(centre, Vector2(0.001, 0.001))
-	assert_int(_fields.jack_frames().size()).is_equal(2)
-	# Each prop stands on its own kind's cell.
-	for cell: int in CROSS_INTAKES:
-		assert_bool(CROSS_LITHIUM.has(cell)).is_true()
-	for cell: int in CROSS_WELLHEADS:
-		assert_bool(CROSS_LITHIUM.has(cell)).is_false()
+	assert_int(_fields.jack_frames().size()).is_equal(1)
+	# Each prop stands on its own kind's cell, and no field stands both.
+	for field: int in Rig.FIELDS.size():
+		var intake: int = CROSS_INTAKES[field]
+		var wellhead: int = CROSS_WELLHEADS[field]
+		assert_bool(intake == FieldLayer.NO_CELL or CROSS_LITHIUM.has(intake)).is_true()
+		assert_bool(wellhead == FieldLayer.NO_CELL or not CROSS_LITHIUM.has(wellhead)).is_true()
+		assert_bool((intake == FieldLayer.NO_CELL) != (wellhead == FieldLayer.NO_CELL)).is_true()
 
 
 func test_a_pumpjack_stands_still_when_its_fields_fossil_cells_are_dry_whatever_the_brine_holds(
@@ -106,7 +112,7 @@ func test_a_pumpjack_stands_still_when_its_fields_fossil_cells_are_dry_whatever_
 		_fields.animate(float((step + 1) * life.pumpjack_frame_ms))
 	assert_int(_fields.jack_write_count()).is_equal(0)
 	assert_array(Array(_fields.jack_frames())).is_equal(Array(shown))
-	amounts[Rig.ORE_CELLS.find(18)] = most  # Field 0's FOSSIL cell holds oil again.
+	amounts[Rig.ORE_CELLS.find(18)] = most  # A cell of field 0 (oil) holds oil again.
 	await _set_ore(amounts)
 	_fields.animate(float(5 * life.pumpjack_frame_ms))
 	assert_int(_fields.jack_write_count()).is_equal(1)  # Only field 0's pumpjack nods.
@@ -143,7 +149,7 @@ func test_an_ironward_mirror_match_is_todays_look_with_the_maps_field_kinds() ->
 	assert_int(_props().size()).is_equal(6)
 
 
-func test_a_cross_match_draws_a_gas_fields_fossil_cells_as_gas_and_its_lithium_as_brine() -> void:
+func test_a_cross_match_draws_a_gas_field_as_gas_and_the_others_fields_as_brine() -> void:
 	var scenario: ScenarioDef = _with_factions(Rig.scenario(), FOSSIL_PATH, RENEW_PATH)
 	scenario.map.field_kinds = PackedStringArray(["gas", "gas", "gas"])
 	_build(scenario)
@@ -197,10 +203,18 @@ func _build(scenario: ScenarioDef, kind_of: Callable = Callable(), cap: int = 0)
 	add_child(_ground)
 
 
-## `scenario` with `first` and `second` listed as the factions of players 1 and 2 (no spawns).
+## `scenario` with `first` and `second` listed as the factions of players 1 and 2, and a light tank
+## of each as its anchor (P825): player 1's at tile (0, 0), player 2's at (7, 5).
 func _with_factions(scenario: ScenarioDef, first: String, second: String) -> ScenarioDef:
 	var factions: Array[FactionDef] = [null, load(first) as FactionDef, load(second) as FactionDef]
 	scenario.factions = factions
+	for player: int in [1, 2]:
+		var spawn: SpawnDef = SpawnDef.new()
+		spawn.owner = player
+		spawn.unit = load("res://data/units/light_tank.tres") as UnitDef
+		spawn.count = 1
+		spawn.origin_tile = Vector2i(0, 0) if player == 1 else Vector2i(7, 5)
+		scenario.spawns.append(spawn)
 	return scenario
 
 

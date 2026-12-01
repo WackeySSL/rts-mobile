@@ -107,7 +107,7 @@ func test_from_scenario_copies_the_unit_weapon_and_terrain_tables_of_the_arena()
 
 func test_the_rules_come_from_the_scenario_else_the_defaults_and_size_the_fixed_arrays() -> void:
 	var fields: Array[String] = _rule_fields()
-	# P792: 2 exit; P811: ore_square_cells; P812: 2 yield; ECO1s2: splash_percent.
+	# P792: 2 exit; P825: ore_kind_gap_tiles; P812: 2 yield; ECO1s2: splash_percent.
 	assert_int(fields.size()).is_equal(61)
 	var defaults: RulesDef = RulesDef.new()
 	var rules: RulesDef = RulesDef.new()

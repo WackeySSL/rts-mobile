@@ -14,6 +14,8 @@ extends RefCounted
 
 ## The percent of an unchanged income, and the divisor of every percent: a human's income.
 const PERCENT: int = 100
+## No anchor for a player (`_anchors`).
+const NO_ANCHOR: Vector2i = Vector2i(-1, -1)
 
 
 ## Reads the scenario and its definitions once and returns a prepared world; a null scenario gives
@@ -121,20 +123,24 @@ static func _grant_research(world: World, grants: Array[ResearchGrantDef]) -> vo
 	Upgrades.rebuild(world)
 
 
-## Writes `ore_kind` and `ore_mixed` (ADR 0061 section 2) from the harvester types of the listed
-## factions' rosters. Two kinds among them (a cross match) mix the field in a block chequer on
-## the map's own grid: with `S` = `ore_square_cells`, a cell is FOSSIL when
-## `(col / S + row / S) % 2 == 0` (integer division), else LITHIUM. A field with a side of `2 * S`
-## splits in exact halves, and a half turn of a map with `W/S + H/S` even (or a transpose) keeps
-## each cell's kind. One kind (a mirror
-## match) gives every cell that kind, and no kind (no faction listed, or none with a harvester)
-## gives every cell FOSSIL, both with `ore_mixed` 0. The kinds are in no hash: they follow from
-## `ore_cell` (map digest), `map_cols`, the rosters and `type_harvest_kind` (`defs_hash`). Needs the
-## rosters registered, so it runs after them and before prepare().
-@warning_ignore("integer_division")
+## Writes `ore_kind` and `ore_mixed` (ADR 0061 section 2, as amended 2026-12-01: one kind per field)
+## from the harvester types of the listed factions' rosters, by player. With two kinds among the
+## players (a cross match), each field (8-connected ore cells, `ore_fields`) takes the kind of the
+## anchored player nearest it: the least sum, over the field's cell centres, of the Manhattan
+## distance (milli-tiles) to the player's anchor (`_anchors`: its first spawned building's footprint
+## centre, else its first spawned row); a tie goes to the lower player. With no anchored player of a
+## kind, or one kind (a mirror match), every cell holds the one kind (FOSSIL when there is none),
+## with `ore_mixed` 0. The kinds are in no hash: they follow from `ore_cell` (map digest),
+## `map_cols`, the tick-0 rows (hashed), the rosters and `type_harvest_kind` (`defs_hash`). Needs
+## the rosters registered and the scenario's spawns placed (a mission's later spawns never count),
+## so it runs after both and before prepare().
 static func derive_ore_kinds(world: World, factions: Array[FactionDef]) -> void:
+	var kinds: PackedInt32Array = PackedInt32Array()
+	kinds.resize(factions.size())
+	kinds.fill(-1)
 	var seen: int = 0
-	for faction: FactionDef in factions:
+	for player: int in factions.size():
+		var faction: FactionDef = factions[player]
 		if faction == null:
 			continue
 		for unit: UnitDef in faction.roster:
@@ -142,23 +148,128 @@ static func derive_ore_kinds(world: World, factions: Array[FactionDef]) -> void:
 				var kind: int = world.type_harvest_kind[_type_for(world, unit)]
 				assert(kind >= 0 and kind < World.HarvestKind.size(), "harvest_kind out of range")
 				seen |= 1 << kind
+				if kinds[player] < 0:
+					kinds[player] = kind
 	var fossil: int = 1 << World.HarvestKind.FOSSIL
 	var lithium: int = 1 << World.HarvestKind.LITHIUM
-	world.ore_mixed = 1 if seen & fossil != 0 and seen & lithium != 0 else 0
+	var anchors: Array[Vector2i] = _anchors(world, kinds)
+	var anchored: bool = false
+	for at: Vector2i in anchors:
+		anchored = anchored or at != NO_ANCHOR
+	var cross: bool = seen & fossil != 0 and seen & lithium != 0
+	world.ore_mixed = 1 if cross and anchored else 0
 	var shared: int = World.HarvestKind.LITHIUM if seen == lithium else World.HarvestKind.FOSSIL
-	var square: int = world.ore_square_cells
-	assert(square >= 1, "ore_square_cells must be at least 1")
 	var cells: PackedInt32Array = world.ore_cell
 	world.ore_kind.resize(cells.size())
+	world.ore_kind.fill(shared)
+	if world.ore_mixed == 0:
+		return
+	var field: PackedInt32Array = ore_fields(world)
+	var count: int = 0
+	for index: int in field.size():
+		count = maxi(count, field[index] + 1)
+	var owner: PackedInt32Array = PackedInt32Array()
+	owner.resize(count)
+	for label: int in count:
+		owner[label] = _nearest_player(world, field, label, anchors)
 	for index: int in cells.size():
-		var cell: int = cells[index]
-		var parity: int = cell_kind(cell % world.map_cols, cell / world.map_cols, square)
-		world.ore_kind[index] = parity if world.ore_mixed != 0 else shared
+		world.ore_kind[index] = kinds[owner[field[index]]]
+
+
+## The anchor of each player with a harvest kind (`kinds[p]` >= 0), by player: the centre of its
+## first building row (a footprint centre) in row order, else of its first row; `NO_ANCHOR` for a
+## player with no kind or no row. Read from the rows the scenario spawned.
+static func _anchors(world: World, kinds: PackedInt32Array) -> Array[Vector2i]:
+	var first: Array[Vector2i] = []
+	var building: Array[Vector2i] = []
+	first.resize(kinds.size())
+	building.resize(kinds.size())
+	first.fill(NO_ANCHOR)
+	building.fill(NO_ANCHOR)
+	for row: int in world.unit_id.size():
+		var owner: int = world.owner[row]
+		if owner < 0 or owner >= kinds.size() or kinds[owner] < 0:
+			continue
+		var at: Vector2i = Vector2i(world.pos_x[row], world.pos_y[row])
+		if first[owner] == NO_ANCHOR:
+			first[owner] = at
+		if building[owner] == NO_ANCHOR and world.type_foot_w[world.type_index[row]] > 0:
+			building[owner] = at
+	for player: int in kinds.size():
+		if building[player] != NO_ANCHOR:
+			first[player] = building[player]
+	return first
+
+
+## The player whose anchor is nearest the field `label` of `field` (per `ore_cell` entry): the least
+## sum over its cells of the Manhattan distance (milli-tiles) from each cell's centre; the lower
+## player on a tie.
+static func _nearest_player(
+	world: World, field: PackedInt32Array, label: int, anchors: Array[Vector2i]
+) -> int:
+	var best: int = -1
+	var least: int = 0
+	for player: int in anchors.size():
+		var anchor: Vector2i = anchors[player]
+		if anchor == NO_ANCHOR:
+			continue
+		var sum: int = 0
+		for index: int in field.size():
+			if field[index] != label:
+				continue
+			var cell: int = world.ore_cell[index]
+			var x: int = (cell % world.map_cols) * World.MILLI_PER_TILE + World.TILE_CENTRE
+			@warning_ignore("integer_division")
+			var y: int = (cell / world.map_cols) * World.MILLI_PER_TILE + World.TILE_CENTRE
+			sum += absi(x - anchor.x) + absi(y - anchor.y)
+		if best < 0 or sum < least:
+			best = player
+			least = sum
+	return best
+
+
+## The field of each `ore_cell` entry: 8-connected groups of ore cells, numbered 0, 1, ... in the
+## order of their lowest cell (`ore_cell` ascends, so in the order of their first entry).
+@warning_ignore("integer_division")
+static func ore_fields(world: World) -> PackedInt32Array:
+	var cells: PackedInt32Array = world.ore_cell
+	var field: PackedInt32Array = PackedInt32Array()
+	field.resize(cells.size())
+	field.fill(-1)
+	var cols: int = world.map_cols
+	var rows: int = world.map_rows
+	var next: int = 0
+	var queue: PackedInt32Array = PackedInt32Array()
+	for start: int in cells.size():
+		if field[start] >= 0:
+			continue
+		field[start] = next
+		queue.clear()
+		queue.append(start)
+		var at: int = 0
+		while at < queue.size():
+			var index: int = queue[at]
+			at += 1
+			var col: int = cells[index] % cols
+			var row: int = cells[index] / cols
+			for dy: int in range(-1, 2):
+				for dx: int in range(-1, 2):
+					var nx: int = col + dx
+					var ny: int = row + dy
+					if (dx == 0 and dy == 0) or nx < 0 or ny < 0 or nx >= cols or ny >= rows:
+						continue
+					var other: int = cells.bsearch(ny * cols + nx)
+					if other < cells.size() and cells[other] == ny * cols + nx and field[other] < 0:
+						field[other] = next
+						queue.append(other)
+		next += 1
+	return field
 
 
 ## The effective ore values of a MIXED match (ADR 0061 section 3): `ore_start`, `ore_cell_max` and
-## `ore_regrow_units` times `ore_mixed_percent` / 100, so each side's half of a field gives what the
-## whole field gave. A match that is not mixed keeps the rules' own values. Runs after
+## `ore_regrow_units` times `ore_mixed_percent` / 100 (100 since fields are whole, 2026-12-01: a
+## side mines its own fields whole, as before). A match that is not mixed keeps the rules' own
+## values. Runs after
 ## derive_ore_kinds and before prepare() fills `ore_amount`; the data test pins that each product is
 ## a multiple of 100 (exact).
 @warning_ignore("integer_division")
@@ -169,14 +280,6 @@ static func apply_ore_yield(world: World) -> void:
 	world.ore_start = world.ore_start * percent / PERCENT
 	world.ore_cell_max = world.ore_cell_max * percent / PERCENT
 	world.ore_regrow_units = world.ore_regrow_units * percent / PERCENT
-
-
-## The kind of the cell (`col`, `row`) in a mixed match: a `World.HarvestKind` (FOSSIL 0 where
-## `(col / square + row / square)` is even, else LITHIUM). The one rule, shared with the generator's
-## fairness check (`MapCheck.kinds_balanced`).
-@warning_ignore("integer_division")
-static func cell_kind(col: int, row: int, square: int) -> int:
-	return (col / square + row / square) % 2
 
 
 ## The buildings of a spawn whose unit is a BuildingDef (ADR 0017 section 1): `count` of them
@@ -527,7 +630,7 @@ static func copy_rules(world: World, rules: RulesDef) -> void:
 	world.ramp_width_max = rules.ramp_width_max
 	world.ramp_length_max = rules.ramp_length_max
 	world.ramp_corner_depth_min = rules.ramp_corner_depth_min
-	world.ore_square_cells = rules.ore_square_cells
+	world.ore_kind_gap_tiles = rules.ore_kind_gap_tiles
 	world.exit_wait_ticks = rules.exit_wait_ticks
 	world.exit_max_ticks = rules.exit_max_ticks
 	world.splash_percent = rules.splash_percent

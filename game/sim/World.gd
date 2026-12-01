@@ -280,8 +280,10 @@ var ramp_width_min: int = 0
 var ramp_width_max: int = 0
 var ramp_length_max: int = 0
 var ramp_corner_depth_min: int = 0
-## Side of the ore kind chequer's squares, in cells (RulesDef.ore_square_cells).
-var ore_square_cells: int = 0
+## The least gap, in empty tiles, between two fields of different harvest kinds on a map
+## (RulesDef.ore_kind_gap_tiles, ADR 0061 section 2 as amended 2026-12-01). The sim does not read
+## it; the fixed-map data test and the generator's check do.
+var ore_kind_gap_tiles: int = 0
 ## ADR 0060 section 2 (P792): the gate wait of a factory with a door, and the bound of a drive-out.
 var exit_wait_ticks: int = 0
 var exit_max_ticks: int = 0
@@ -455,11 +457,13 @@ var map_symmetry: int = 0
 ## it: a cell is an ore cell for the whole match.
 var ore_cell: PackedInt32Array = PackedInt32Array()
 ## The `HarvestKind` of each `ore_cell` entry, derived at load by `WorldLoad.derive_ore_kinds` (ADR
-## 0061 section 2). A pure function of the map, the registered factions and `type_harvest_kind`,
-## so it is in no hash.
+## 0061 section 2, as amended 2026-12-01: one kind per field, the nearest anchored player's). A pure
+## function of the map, the tick-0 rows, the registered factions and `type_harvest_kind`, so it is
+## in no hash.
 var ore_kind: PackedByteArray = PackedByteArray()
-## 1 when the match holds two harvest kinds (a cross match), else 0 (a mirror match, or a scenario
-## that lists no faction). With 0 the sim ignores `ore_kind`. Derived with it, in no hash.
+## 1 when the match holds two harvest kinds (a cross match) and a player of a kind has a row to
+## anchor its fields, else 0 (a mirror match, a scenario that lists no faction, or no anchor). With
+## 0 the sim ignores `ore_kind`. Derived with it, in no hash.
 var ore_mixed: int = 0
 
 ## Per unit, ascending by id.

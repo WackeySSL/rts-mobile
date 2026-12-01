@@ -310,17 +310,14 @@ func test_in_a_mixed_match_a_tap_harvests_only_a_field_of_the_tankers_kind() -> 
 	_rig.tap_world(FIELD_CELL)
 	assert_array(_rig.sent).has_size(1)
 	assert_int((_rig.sent[0] as Command).type).is_equal(Command.Type.HARVEST)
-	# The chequer, its FOSSIL squares dry: the tap is on the FOSSIL tankers' own field (near_field,
-	# where dry cells count), but none of their kind has ore within reach (ore_within), though
-	# LITHIUM beside it does: without the kind filter this would be a HARVEST.
-	# Its squares are `ore_square_cells` wide (ADR 0061 §1 as amended): FOSSIL where
-	# (col / S + row / S) is even.
+	# A hand-made split (a shipped field is one kind since P825; this pins the filter): the cells up
+	# to column 16 FOSSIL and dry, the rest LITHIUM with ore. The tap is on the FOSSIL tankers' own
+	# cells (near_field, where dry cells count), but none of their kind has ore within reach
+	# (ore_within), though LITHIUM beside it does: without the kind filter this would be a HARVEST.
 	snap.ore_mixed = 1
-	var square: int = (load("res://data/rules.tres") as RulesDef).ore_square_cells
 	for index: int in snap.ore_cell.size():
-		var cell: int = snap.ore_cell[index]
-		var cols: int = snap.map_cols
-		snap.ore_kind[index] = (cell % cols / square + cell / cols / square) % 2
+		var col: int = snap.ore_cell[index] % snap.map_cols
+		snap.ore_kind[index] = World.HarvestKind.FOSSIL if col <= 16 else World.HarvestKind.LITHIUM
 		if snap.ore_kind[index] == World.HarvestKind.FOSSIL:
 			snap.ore_amount[index] = 0
 	_rig.sent.clear()

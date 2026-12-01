@@ -16,7 +16,9 @@ const NoArmy: GDScript = preload("res://tests/ai/support/no_army.gd")
 ## 6000 to keep "scouts once".
 ## P812 (exception 31, kind-filtered harvest in a cross match) moved it from 3745; re-pinned on the
 ## tree with SEAT1 (one think-slot order per seat). Before: 3895.
-const SCOUT_MOVE_TICK: int = 3880
+## P825 (exception 36, whole fields: each side mines only the fields nearer its base) moved it from
+## 3880 back to 3745, P812's value before it.
+const SCOUT_MOVE_TICK: int = 3745
 const MATCH_TICKS: int = 6000
 
 # --- The scout ---------------------------------------------------------------------------------

@@ -39,6 +39,12 @@ extends GdUnitTestSuite
 ## Re-pinned for P812 (exception 31, ADR 0061) on the tree with ECO2a. Before (main's): REST
 ## kestrel a0491564144c3f7a, curlew c6de008412fc8b60, heron 9558c5babdf124f2, tutorial_basics
 ## c3174dff59bb68ff; ROWS tutorial_basics 45dde4bd227b86e1 (the skirmish ROWS equal main's).
+## Re-pinned for P825 (exception 36, ADR 0061 as amended 2026-12-01: whole fields, 100 %). The
+## five cross scenarios' REST moved, perf_bases' and tutorial_basics' ROWS with it; the skirmish
+## REST and Basics' ROWS are back at main's values before P812 (above), and perf_arena and perf_air
+## (one kind) did not move. Before: REST perf_bases 188e3a7523eaa95f, kestrel 8105c4f8a0371526,
+## curlew 15d0f94b3ce46d1c, heron 087dc88ba6a073b0, tutorial_basics 334c7709a052215f; ROWS
+## perf_bases d45e55cb52d70249, tutorial_basics 33c6c632ab67aa26.
 
 const SEED: int = 42
 ## The row sections P791 added: all zeros on these maps.
@@ -50,12 +56,12 @@ const TICKS: int = 600
 ## section after the header and the map), as 16 hex digits, on the base commit.
 const REST: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "4f7769e243c7d81a",
-	"res://data/scenarios/perf_bases.tres": "188e3a7523eaa95f",
+	"res://data/scenarios/perf_bases.tres": "31b7836907aec081",
 	"res://data/scenarios/perf_air.tres": "3f5a869996bf6e49",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "8105c4f8a0371526",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "15d0f94b3ce46d1c",
-	"res://data/scenarios/skirmish_heron_fords.tres": "087dc88ba6a073b0",
-	"res://data/scenarios/tutorial_basics.tres": "334c7709a052215f",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "a0491564144c3f7a",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "c6de008412fc8b60",
+	"res://data/scenarios/skirmish_heron_fords.tres": "9558c5babdf124f2",
+	"res://data/scenarios/tutorial_basics.tres": "c3174dff59bb68ff",
 }
 ## path -> the same digest of the parts of sections 2 to 33 only (the 32 row columns before P852,
 ## the exit pair included), equal on `origin/main` at 018eae4e and on P852's tree: the proof that
@@ -63,12 +69,12 @@ const REST: Dictionary[String, String] = {
 ## digests of the three skirmish maps and Basics, where Facet units fight; the perf arenas held.
 const ROWS: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "aabfeb36b4f8b834",
-	"res://data/scenarios/perf_bases.tres": "d45e55cb52d70249",
+	"res://data/scenarios/perf_bases.tres": "75767fbd51b0e729",
 	"res://data/scenarios/perf_air.tres": "14b8f2cca9de0d62",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "84d9427ef6d8f261",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "0ba24b0c62ea9653",
 	"res://data/scenarios/skirmish_heron_fords.tres": "6245bd2b42bc4131",
-	"res://data/scenarios/tutorial_basics.tres": "33c6c632ab67aa26",
+	"res://data/scenarios/tutorial_basics.tres": "45dde4bd227b86e1",
 }
 
 

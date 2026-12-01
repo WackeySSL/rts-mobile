@@ -116,10 +116,10 @@ func test_the_rupture_lands_on_its_tick_and_hits_every_row_within_its_radius() -
 		# radius test is still exercised by the rows just outside it (barracks, strike building and
 		# power plants stand 3.5 to 4.7 tiles away, within twice the radius), which `problems`
 		# proved untouched.
-		# P812: with kind-filtered harvest two tankers work cells inside the radius as well, so 3
-		# rows
-		# are hit (the refinery and two tankers) and the refinery is still the one building.
-		assert_int(hit).is_equal(3)
+		# P812: with kind-filtered harvest two tankers worked cells inside the radius as well, so 3
+		# rows were hit. P825 (exception 36, whole fields): each side's tankers work only the fields
+		# nearer its base, away from the point, so the refinery is again the one row hit.
+		assert_int(hit).is_equal(1)
 		assert_int(hit_buildings).is_equal(1)
 		assert_int(near_misses).is_greater_equal(4)
 
