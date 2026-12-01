@@ -204,3 +204,6 @@ deploy_brace_frames = 3
 deploy_hide_percent = 50
 deploy_rise_steps = 6
 deploy_heading_degrees = 45
+deploy_dust_puffs = 7
+deploy_dust_spread_milli = 700
+deploy_dust_gap_ms = 150

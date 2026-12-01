@@ -225,6 +225,9 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"deploy_hide_percent",
 		"deploy_rise_steps",
 		"deploy_heading_degrees",
+		"deploy_dust_puffs",
+		"deploy_dust_spread_milli",
+		"deploy_dust_gap_ms",
 	]
 	for field: StringName in SCALARS:
 		expected.append(String(field))

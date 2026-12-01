@@ -387,3 +387,9 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var deploy_hide_percent: int = 50
 @export var deploy_rise_steps: int = 6
 @export var deploy_heading_degrees: int = 45
+## The rise's dust (P863 round 2): a row of `deploy_dust_puffs` dust puffs on the cut line (the
+## footprint's front corner), across `deploy_dust_spread_milli` of the footprint's width, born
+## every `deploy_dust_gap_ms` from the end of the bracing to the swap.
+@export var deploy_dust_puffs: int = 7
+@export var deploy_dust_spread_milli: int = 700
+@export var deploy_dust_gap_ms: int = 150

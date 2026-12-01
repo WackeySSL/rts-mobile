@@ -8,13 +8,15 @@ extends RefCounted
 ## Numbers: `LifeSettings.deploy_*`, never here.
 ## - The first `deploy_brace_percent` of the set-up: `UnitLayer` turns the vehicle (view only) to
 ##   `deploy_heading_degrees` and shows `deploy_brace_frames` brace frames in that heading
-##   (`hull_step`). The collapse dust ring (`CollapseFx`, quiet: dust only) starts where it ends and
-##   again each time it has lived out (`collapse_dust_ms`), so the rise stands behind dust.
+##   (`hull_step`). From where it ends to the swap, a row of `deploy_dust_puffs` dust puffs
+##   (`CollapseFx`'s dust) is born every `deploy_dust_gap_ms` on the cut line, the footprint's
+##   front corner, across `deploy_dust_spread_milli` of its width, so the seam stands in dust.
 ## - From `deploy_hide_percent`: the vehicle is hidden under the dust (`hull_step` HIDDEN) and the
 ##   Headquarters' own body rises in `deploy_rise_steps` region trims (`rise_step`; ADR 0029's sink,
-##   reversed: the foot stays on the ground, `BuildingCollapse._cut_body`'s whole texel rows, so no
-##   seam), a `Deploy<id>` node of the `WorldSort` that `BuildingLayer` owns and plays. At the swap
-##   it stands whole where the real building appears in the same frame, so nothing jumps; the
+##   reversed: the picture is moved down by the rows it hides, so its cut edge stays on the foot
+##   line and the roof comes up first; `BuildingCollapse._cut_body`'s whole texel rows), a
+##   `Deploy<id>` node of the `WorldSort` that `BuildingLayer` owns and plays. At the swap it stands
+##   whole where the real building appears in the same frame, so nothing jumps; the
 ##   node is freed when the row is gone (swap, or the vehicle died). No alpha, no new material.
 ## - The vehicle's DIED with flag 6 draws nothing (`EffectsLayer`; a unit leaves no corpse).
 ## - `reduced`: no steps. At the hide the body shows whole and one dust puff is born.
@@ -30,7 +32,8 @@ const HIDDEN: int = -2  ## `hull_step`: under the dust.
 const BODY: StringName = &"hull"  ## The sheet part of a building's body (`BuildingLayer.BODY`).
 const BRACE: StringName = &"brace"  ## The sheet part of the brace frames (P864).
 const NO_FRAME: int = -1
-const MAX_WAVES: int = 8  ## Rings of dust at most, for a set-up far longer than the data has.
+const MAX_WAVES: int = 64  ## Rows of dust at most, for a set-up far longer than the data has.
+const SALT_ROW: int = 0x7A000000  ## Of `LifeClock`: the look of the rows' puffs.
 const SALT_PUFF: int = 0x79000000  ## Of `LifeClock`: the look of the reduced puff.
 
 var _sort: WorldSort
@@ -52,7 +55,9 @@ class Rise:
 	var centre: Vector2 = Vector2.ZERO  ## The footprint centre, world px.
 	var rise_px: float = 0.0
 	var dusted: bool = false  ## The reduced puff is born.
-	var waves: int = 0  ## The rings of dust started.
+	var waves: int = 0  ## The rows of dust born.
+	var foot_y: float = 0.0  ## The cut line (the footprint's front corner), world px.
+	var half_w: float = 0.0  ## The footprint's half width, world px.
 	var started: int = 0  ## The tick the set-up began.
 
 
@@ -138,6 +143,12 @@ func node_of(id: int) -> Node2D:
 	return rise.node if rise != null else null
 
 
+## The rows of dust born for vehicle `id`, -1 for none.
+func waves_of(id: int) -> int:
+	var rise: Rise = _find(id)
+	return rise.waves if rise != null else -1
+
+
 ## The trim last written for vehicle `id` (0 hidden, up to `deploy_rise_steps`), -1 for none.
 func step_of(id: int) -> int:
 	var rise: Rise = _find(id)
@@ -217,19 +228,25 @@ func _play_rise(
 				LifeClock.mix(rise.id, SALT_PUFF)
 			)
 		return
-	# Rings of dust, the first where the bracing ends and one more each time the last has lived
-	# out, until the set-up does: the rise stands behind dust all the way up.
-	var first: int = rise.started + (total * life.deploy_brace_percent + 99) / 100
-	var gap: int = (
-		((life.collapse_dust_ms[1] - life.collapse_dust_ms[0]) * Sim.TICK_RATE + 999) / 1000
+	# Rows of dust on the cut line, the first where the bracing ends and one every
+	# `deploy_dust_gap_ms` until the set-up does: the seam stands in dust all the way up.
+	var first_ms: float = LifeClock.tick_ms(
+		rise.started + (total * life.deploy_brace_percent + 99) / 100
 	)
+	var end_ms: float = LifeClock.tick_ms(rise.started + total)
+	var gap: float = float(maxi(life.deploy_dust_gap_ms, 1))
+	var puffs: int = maxi(life.deploy_dust_puffs, 1)
+	var spread: float = rise.half_w * float(life.deploy_dust_spread_milli) / 1000.0
 	while rise.waves < MAX_WAVES:
-		var from: int = first + rise.waves * maxi(gap, 1)
-		if from >= rise.started + total or LifeClock.tick_ms(from) > now_ms:
+		var born: float = first_ms + float(rise.waves) * gap
+		if born >= end_ms or born > now_ms:
 			break
+		for k: int in puffs:
+			var share: float = (2.0 * float(k) / float(puffs - 1) - 1.0) if puffs > 1 else 0.0
+			var spot: Vector2 = Vector2(rise.centre.x + share * spread, rise.foot_y)
+			var look: int = LifeClock.mix(rise.id, SALT_ROW + rise.waves * puffs + k)
+			air.collapses().ring.add(CollapseFx.Style.DUST, spot, born, look)
 		rise.waves += 1
-		var foot: int = snap.type_foot_w[snap.type_deploys_to[snap.type_index[row]]]
-		air.collapses().start(rise.id, rise.centre, rise.rise_px, foot, from, true)
 
 
 # Shows the lower `step` of `steps` shares of the picture's rows: the foot stays on the ground, the
@@ -279,6 +296,8 @@ func _begin(snap: MatchSnapshot, row: int) -> Rise:
 	body.position = Vector2(0.0, -float(Relief.sort_px(lift)))
 	rise.node.add_child(body)
 	rise.centre = rise.node.position + body.position
+	rise.foot_y = rise.centre.y + float((foot.x + foot.y) * IsoProjection.HALF_H) * 0.5
+	rise.half_w = float((foot.x + foot.y) * IsoProjection.HALF_W) * 0.5
 	rise.rise_px = maxf(
 		float(foot.x * IsoProjection.HALF_H), -body.get_rect().position.y * body.scale.y
 	)

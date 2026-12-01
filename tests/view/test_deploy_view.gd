@@ -227,22 +227,47 @@ func test_at_the_swap_the_hq_stands_whole_where_the_rise_stood_and_the_vehicle_l
 	)
 
 
-func test_the_dust_ring_starts_where_the_bracing_ends_and_reduced_has_no_steps_and_one_puff(
+func test_rows_of_dust_on_the_cut_line_start_where_the_bracing_ends_and_reduced_has_one_puff(
 ) -> void:
 	_open()
 	var row: int = _arm(Rig.row_of(_runner.snapshot, &"fossil_hq_vehicle"), FOSSIL_SPOT)
 	var id: int = _runner.snapshot.unit_id[row]
+	var puffs: int = _life.deploy_dust_puffs
 	_frame(0.3)
-	assert_int(_air.collapses().count()).is_equal(0)
-	_frame(0.41)
-	assert_int(_air.collapses().count()).is_equal(1)
-	_frame(0.8)  # One more ring when the first has lived out: the rise stays behind dust.
-	assert_int(_air.collapses().count()).is_equal(2)
-	_runner.snapshot.tick = _start + roundi(_total * 0.55)
-	_air.collapses().emit(_runner.snapshot, _life, Rect2(-9000.0, -9000.0, 18000.0, 18000.0))
-	assert_int(_air.collapses().ring.count()).is_between(2, 8)  # Dust only: no flash or fire.
+	assert_int(_air.collapses().ring.count()).is_equal(0)
+	_frame(0.41)  # The first row, where the bracing ends.
+	assert_int(_air.collapses().ring.count()).is_equal(puffs)
+	assert_int(_air.collapses().count()).is_equal(0)  # Puffs only: no collapse, flash or fire.
+	_frame(0.55)
+	var rising: Node2D = _buildings.deploy().node_of(id)
+	var picture: Sprite2D = rising.get_child(0)
+	# The cut edge: the bottom of the drawn picture, which every puff sits on.
+	var cut_y: float = (
+		rising.position.y + picture.position.y + picture.get_rect().end.y * picture.scale.y
+	)
+	var xs: Array[float] = []
 	for index: int in _air.collapses().ring.count():
 		assert_int(_air.collapses().ring.puff_style(index)).is_equal(CollapseFx.Style.DUST)
+		assert_float(_air.collapses().ring.puff_at(index).y).is_equal_approx(cut_y, 1.0)
+		xs.append(_air.collapses().ring.puff_at(index).x)
+	assert_int(xs.size() % puffs).is_equal(0)
+	assert_int(xs.size()).is_greater(puffs)  # Rows keep coming: denser than one ring.
+	var spread: float = xs.max() - xs.min()
+	assert_float(spread).is_greater(0.0)
+	_frame(0.99)
+	var rows_due: int = (
+		floori(
+			(
+				(
+					_ms(0.99)
+					- LifeClock.tick_ms(_start + (_total * _life.deploy_brace_percent + 99) / 100)
+				)
+				/ float(_life.deploy_dust_gap_ms)
+			)
+		)
+		+ 1
+	)
+	assert_int(_buildings.deploy().waves_of(id)).is_equal(rows_due)
 	_open(true)
 	row = _arm(Rig.row_of(_runner.snapshot, &"fossil_hq_vehicle"), FOSSIL_SPOT)
 	id = _runner.snapshot.unit_id[row]
