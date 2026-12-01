@@ -9,9 +9,10 @@ extends RefCounted
 ## selection) and the verdict. The verdict is `PlayerView.deploy_placement`'s, worked out from the
 ## snapshot: `Placement.known_reason` over what the local player knows (`known_input`, the same
 ## input `PlayerView._known_input` builds from the World: own and seen rows, the last-seen records,
-## the footprints of own vehicles that set up), with `PlayerView.COMMAND_LAG_TICKS`. No reach. It is
-## judged once per tile change (ADR 0063 section 8), never per tick; the input is built at most once
-## per snapshot, on the bare-terrain ground kept for the match (`PlacementKnown.bare_ground`).
+## the footprints of own and seen vehicles that set up), with `PlayerView.COMMAND_LAG_TICKS`. No
+## reach. It is judged once per tile change (ADR 0063 section 8), never per tick; the input is built
+## at most once per snapshot, on the bare-terrain ground kept for the match
+## (`PlacementKnown.bare_ground`).
 ## While the vehicle still rolls out of its factory (`exit_left` above 0) the sim drops a DEPLOY
 ## (`Deploy._can_deploy`), so the check mark waits (`rolling_out`).
 ## View state only: the Command leaves through `PlacementController.confirm`, one DEPLOY.
@@ -94,8 +95,8 @@ func clear() -> void:
 ## What `player` knows of the snapshot's map, as `PlayerView._known_input` builds it from the World
 ## (`PlacementKnown.build`): the rows it owns or sees now (`Targeting.sees`' cell rule over the
 ## snapshot's fog, inlined), its last-seen records (`ghost_*`, the centre of each footprint) and the
-## footprints its own vehicles hold while they set up. `ground` is the match's bare ground, or
-## empty to work it out.
+## footprints its own and its seen vehicles hold while they set up (never an unseen one's).
+## `ground` is the match's bare ground, or empty to work it out.
 @warning_ignore("integer_division")
 static func known_input(
 	snap: MatchSnapshot, player: int, ground: PackedByteArray = PackedByteArray()
@@ -129,10 +130,8 @@ static func known_input(
 	shown.resize(count)
 	var reserved: Array[Rect2i] = []
 	for at: int in count:
-		if owners[at] != player:
-			if sees_all:
-				shown[at] = 1
-				continue
+		shown[at] = 1
+		if owners[at] != player and not sees_all:
 			# `Targeting.sees`, inlined: the cell holding the point, the border taken off past the
 			# middle of the map (`FixedMath.centre_side`).
 			var x: int = xs[at]
@@ -142,9 +141,11 @@ static func known_input(
 			if y % tile == 0 and y * 2 > lines * tile:
 				y -= 1
 			var cell: int = clampi(y / tile, 0, lines - 1) * cols + clampi(x / tile, 0, cols - 1)
-			shown[at] = 1 if visible[block + cell] > 0 else 0
-			continue
-		shown[at] = 1
+			if visible[block + cell] <= 0:
+				shown[at] = 0
+				continue
+		# An own or a seen vehicle that sets up holds its footprint (P861b): a seen enemy's is
+		# blocked in the sim as an own one's is, so the ghost must not read green on it.
 		var spot: int = spots[at] - 1
 		var type: int = types[at]
 		var target: int = deploys_to[type] if type >= 0 and type < deploys_to.size() else -1
