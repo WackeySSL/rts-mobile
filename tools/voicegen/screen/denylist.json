@@ -1,0 +1,41 @@
+{
+	"about": "Screen for every voice line (ADR 0057 section 4 and Amendment 1, A3): short generic fragments a line must not be built from. It names no game and attributes nothing; it is not a line set. Each entry is lower case with no punctuation, contractions written out.",
+	"lines": [
+		"building",
+		"training",
+		"cancelled",
+		"on hold",
+		"unit ready",
+		"construction complete",
+		"low power",
+		"insufficient funds",
+		"base under attack"
+	],
+	"words": ["insufficient", "silos", "reinforcements", "accomplished", "comply", "nuclear"],
+	"pairs": [
+		["construction", "complete"],
+		["unit", "ready"],
+		["insufficient", "funds"],
+		["base", "attack"],
+		["under", "attack"],
+		["low", "power"],
+		["new", "construction"],
+		["unable", "comply"],
+		["reinforcements", "arrived"],
+		["mission", "accomplished"],
+		["mission", "failed"],
+		["cannot", "deploy"],
+		["silos", "needed"],
+		["research", "complete"],
+		["upgrade", "complete"],
+		["training", "complete"],
+		["unit", "lost"],
+		["structure", "lost"],
+		["building", "lost"],
+		["radar", "online"],
+		["radar", "offline"],
+		["select", "target"],
+		["not", "enough"],
+		["primary", "building"]
+	]
+}
