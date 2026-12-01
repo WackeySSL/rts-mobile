@@ -27,6 +27,25 @@ func test_the_slot_of_every_think_follows_the_tick_in_the_order_economy_army_int
 		assert_array([first.slot_of(0), first.slot_of(5), first.slot_of(10), first.slot_of(15)])
 		. is_equal([0, 1, 2, 0])
 	)
+	# SEAT1: every player keeps the one slot order, its stagger tick after the player before it, so
+	# no seat leads the other in a slot. Player p + 1 thinks on t + 1 in the slot player p had on t.
+	for player: int in [1, 2, 3]:
+		var ahead: OpponentAi = Rig.opponent("fossil", "normal", player)
+		var behind: OpponentAi = Rig.opponent("fossil", "normal", player + 1)
+		var label: String = "players %d and %d" % [player, player + 1]
+		for tick: int in 61:
+			if (tick + ahead.think_offset) % ahead.think_period != 0:
+				continue
+			(
+				assert_int((tick + 1 + behind.think_offset) % behind.think_period)
+				. override_failure_message("%s: no think one tick after %d" % [label, tick])
+				. is_equal(0)
+			)
+			(
+				assert_int(behind.slot_of(tick + 1))
+				. override_failure_message("%s: slot at %d" % [label, tick + 1])
+				. is_equal(ahead.slot_of(tick))
+			)
 
 
 func test_a_manager_runs_once_in_fifteen_ticks_and_the_thinks_record_their_slot() -> void:
@@ -38,8 +57,8 @@ func test_a_manager_runs_once_in_fifteen_ticks_and_the_thinks_record_their_slot(
 		if (tick + ai.think_offset) % ai.think_period == 0:
 			ai.think(PlayerView.of(world, 2), [] as Array[Command])
 			slots.append(ai.last_slot)
-	# Player 2's first think is on tick 1, which is the second slot of the round.
-	assert_array(slots).is_equal([1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0])
+	# Player 2's first think is on tick 1 and is ECONOMY, as player 1's on tick 0 (SEAT1).
+	assert_array(slots).is_equal([0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2])
 	assert_array(ai.slot_thinks).is_equal(PackedInt32Array([4, 4, 4]))
 
 
@@ -125,7 +144,8 @@ func test_the_controller_copies_its_defs_and_keeps_no_resource() -> void:
 
 func test_each_slot_runs_its_own_hook_whichever_player_thinks() -> void:
 	var world: World = FactionRig.start("fossil", "renew")
-	# Players 2 and 3 think on ticks 1, 6, 11 and 2, 7, 12 of the round: ARMY, INTEL, ECONOMY.
+	# Players 2 and 3 think on ticks 1, 6, 11 and 2, 7, 12 of the round: ECONOMY, ARMY, INTEL, the
+	# same order as player 1's, one and two ticks after it (SEAT1).
 	for player: int in [2, 3]:
 		var probe: Variant = Probe.new()
 		probe.copy_from(Rig.opponent("fossil", "normal", player))
@@ -134,7 +154,7 @@ func test_each_slot_runs_its_own_hook_whichever_player_thinks() -> void:
 			world.tick = tick
 			probe.think(PlayerView.of(world, player), [] as Array[Command])
 		assert_array(probe.ran).is_equal(
-			[OpponentAi.Slot.ARMY, OpponentAi.Slot.INTEL, OpponentAi.Slot.ECONOMY]
+			[OpponentAi.Slot.ECONOMY, OpponentAi.Slot.ARMY, OpponentAi.Slot.INTEL]
 		)
 	# Player 1 starts on slot ECONOMY at tick 0.
 	var first: Variant = Probe.new()
