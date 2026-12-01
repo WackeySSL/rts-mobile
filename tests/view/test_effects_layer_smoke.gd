@@ -1,0 +1,260 @@
+extends GdUnitTestSuite
+## P765 (ADR 0059, plan row P765): a burst draws the `explosion_smoke` flipbook and a shell's puff
+## the `dust` flipbook, a cell chosen by the effect's age (`floor(age / life * 16)`, as `FxRing`
+## picks a once-over-the-life frame), the cell's base anchor on the ground point (the smoke rises
+## from it), their lifetimes the flipbooks' (1600 and 2600 ms of match time), and reduced effects
+## keep the bursts. The ring (`capacity`, 256 slots since P765) is also held against the busiest
+## fight of the repo, the base arena. The plan is read through `quad_*`, painted one for one.
+
+const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
+const Rig: GDScript = preload("res://tests/view/support/effects_rig.gd")
+const LIFE: String = "res://data/life_settings.tres"
+const BASES: String = "res://data/scenarios/perf_bases.tres"
+const SMOKE: StringName = &"explosion_smoke"
+const DUST: StringName = &"dust"
+const TOL: Vector2 = Vector2(0.001, 0.001)
+const BASE_TICKS: int = 900
+const AT: Vector2i = Vector2i(12500, 9500)
+
+var _now_ms: int = 0
+var _runner: MatchRunner
+var _layer: EffectsLayer
+
+
+func before_test() -> void:
+	UiScale.set_override(UiProfiles.by_name(&"android_6in"))
+	_build(Rig.battle())
+
+
+func after_test() -> void:
+	UiScale.clear_override()
+	CommandQueue.clear()
+
+
+func test_a_burst_shows_the_smoke_cell_of_its_age_first_middle_and_last() -> void:
+	var page: FxPage = FxPage.shared()
+	_tick_with(Rig.died(AT, _type(&"light_tank")))
+	# floor(age / 2600 * 16): 0 at birth, 8 at 1300 ms, 15 in the last 163 ms.
+	for case: Array in [[0, 0], [162, 0], [163, 1], [1300, 8], [2437, 14], [2438, 15], [2599, 15]]:
+		_at(case[0])
+		var note: String = "age %d ms" % case[0]
+		assert_int(_layer.quad_count()).override_failure_message(note).is_equal(1)
+		assert_int(_layer.quad_frame(0)).override_failure_message(note).is_equal(case[1])
+		assert_that(_layer.quad_region(0)).override_failure_message(note).is_equal(
+			page.frame_region(SMOKE, case[1])
+		)
+	assert_that(_layer.quad_region(0)).is_equal(page.frame_region(SMOKE, 15))
+	_at(2600)
+	assert_int(_layer.quad_count()).is_equal(0)
+
+
+func test_a_shells_puff_is_the_dust_cell_of_its_age() -> void:
+	var page: FxPage = FxPage.shared()
+	_tick_with(Rig.impact(AT, _weapon(&"tank_cannon"), 3, 7))
+	# floor(age / 1600 * 16): a cell every 100 ms.
+	for case: Array in [[0, 0], [99, 0], [100, 1], [800, 8], [1500, 15], [1599, 15]]:
+		_at(case[0])
+		var note: String = "age %d ms" % case[0]
+		assert_bool(Rig.is_dust(_layer, 0)).override_failure_message(note).is_true()
+		assert_that(_layer.quad_region(0)).override_failure_message(note).is_equal(
+			page.frame_region(DUST, case[1])
+		)
+	_at(1600)
+	assert_int(_layer.quad_count()).is_equal(0)
+
+
+func test_the_cell_rule_clamps_and_is_the_rings_once_over_the_life_rule() -> void:
+	assert_int(EffectsLayer.flipbook_frame(0, 2600)).is_equal(0)
+	assert_int(EffectsLayer.flipbook_frame(1300, 2600)).is_equal(8)
+	assert_int(EffectsLayer.flipbook_frame(2600, 2600)).is_equal(15)
+	assert_int(EffectsLayer.flipbook_frame(9000, 2600)).is_equal(15)
+	assert_int(EffectsLayer.flipbook_frame(-5, 2600)).is_equal(0)
+	# FxRing: `mini(floori(t * frames), frames - 1)` with t = age / span.
+	for age: int in range(0, 2600, 37):
+		var expected: int = mini(floori(float(age) / 2600.0 * 16.0), 15)
+		assert_int(EffectsLayer.flipbook_frame(age, 2600)).is_equal(expected)
+
+
+func test_a_death_burst_has_its_base_on_the_ground_point_at_birth() -> void:
+	var ground: Vector2 = IsoProjection.ground_to_px(AT.x, AT.y)
+	_tick_with(Rig.died(AT, _type(&"light_tank")))
+	assert_bool(Rig.is_smoke(_layer, 0)).is_true()
+	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(EffectsLayer.BURST_PX, 0.001)
+	assert_float(Rig.base_of(_layer, 0).distance_to(ground)).is_less(1.0)
+	# The base is the cell's anchor texel (48, 82.56) of 96: the box starts 0.86 of a side above it.
+	assert_float(_layer.quad_rect(0).position.y).is_equal_approx(
+		ground.y - 82.56 / 96.0 * EffectsLayer.BURST_PX, 0.001
+	)
+
+
+func test_a_mine_blast_and_a_splash_burst_have_their_base_on_the_ground_point() -> void:
+	var ground: Vector2 = IsoProjection.ground_to_px(AT.x, AT.y)
+	_runner.snapshot.weapon_blast_milli = PackedInt32Array([1000])
+	_tick_with(PackedInt32Array([World.Event.MINE_BLAST, 1, AT.x, AT.y, 0, 2, 0, 0]))
+	assert_int(_layer.quad_count()).is_equal(1)
+	assert_bool(Rig.is_smoke(_layer, 0)).is_true()
+	var side: float = 2.0 * IsoProjection.ellipse_px(1000).x  # The whole damage circle.
+	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(side, 0.01)
+	assert_float(Rig.base_of(_layer, 0).distance_to(ground)).is_less(1.0)
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
+	var cannon: int = _weapon(&"tank_cannon")
+	_tick_with(Rig.impact(AT, cannon, 3, 7, 1500))  # A splash of radius 1500 (field +7).
+	assert_int(_layer.quad_count()).is_equal(2)  # The dust and the smoke.
+	var smoke: int = 0 if Rig.is_smoke(_layer, 0) else 1
+	var wide: float = 2.0 * IsoProjection.ellipse_px(1500).x
+	assert_bool(Rig.is_smoke(_layer, smoke)).is_true()
+	assert_float(_layer.quad_rect(smoke).size.x).is_equal_approx(wide, 0.01)
+	assert_float(Rig.base_of(_layer, smoke).distance_to(ground)).is_less(1.0)
+
+
+func test_a_flyers_crash_burst_has_its_base_on_the_point_it_is_given() -> void:
+	var place: Vector2 = Vector2(321.0, 123.0)
+	_tick_with(PackedInt32Array())  # The layer follows the match before it takes a burst.
+	_layer.burst_at(place)
+	_layer._process(0.0)
+	assert_int(_layer.quad_count()).is_equal(1)
+	assert_bool(Rig.is_smoke(_layer, 0)).is_true()
+	assert_float(Rig.base_of(_layer, 0).distance_to(place)).is_less(1.0)
+	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(EffectsLayer.BURST_PX, 0.001)
+
+
+func test_a_shells_dust_has_its_base_on_the_landing_point_and_keeps_its_size() -> void:
+	var cannon: int = _weapon(&"tank_cannon")
+	var landing: Vector2 = IsoProjection.ground_to_px(AT.x, AT.y)
+	landing.y -= SpriteLift.muzzle_lift_px(_runner.snapshot.weapon_ids, cannon, 0.0)
+	_tick_with(Rig.impact(AT, cannon, 3, 7))
+	assert_float(Rig.base_of(_layer, 0).distance_to(landing)).is_less(1.0)
+	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(40.0, 0.001)  # Its row, no growth.
+	_at(1000)
+	assert_float(Rig.base_of(_layer, 0).distance_to(landing)).is_less(1.0)
+	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(40.0, 0.001)
+
+
+func test_the_lifetimes_are_the_flipbooks_in_data_and_in_the_layer() -> void:
+	var settings: LifeSettings = load(LIFE) as LifeSettings
+	assert_int(settings.impact_life_ms).is_equal(1600)
+	assert_int(settings.blast_life_ms).is_equal(2600)
+	assert_int(_layer.lifetime_ms(EffectsLayer.Kind.PUFF)).is_equal(1600)
+	assert_int(_layer.lifetime_ms(EffectsLayer.Kind.BURST)).is_equal(2600)
+	assert_int(_layer.lifetime_ms(EffectsLayer.Kind.FLASH)).is_equal(100)  # The rest are STYLE.md's.
+	assert_int(_layer.lifetime_ms(EffectsLayer.Kind.FADE)).is_equal(700)
+	_tick_with(Rig.died(AT, _type(&"light_tank")))
+	_at(2599)
+	assert_int(_layer.active_count()).is_equal(1)
+	_at(2600)
+	assert_int(_layer.active_count()).is_equal(0)
+
+
+func test_reduced_effects_keep_the_smoke_and_the_dust() -> void:
+	_layer.life = (load(LIFE) as LifeSettings).duplicate()
+	_layer.life.reduced = true
+	_tick_with(Rig.impact(AT, _weapon(&"tank_cannon"), 3, 7, 1000))
+	assert_int(_layer.quad_count()).is_equal(2)
+	var smokes: int = 0
+	var dusts: int = 0
+	for index: int in _layer.quad_count():
+		smokes += int(Rig.is_smoke(_layer, index))
+		dusts += int(Rig.is_dust(_layer, index))
+	assert_int(smokes).is_equal(1)
+	assert_int(dusts).is_equal(1)
+	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+	_now_ms = 0
+	_tick_with(Rig.died(AT, _type(&"light_tank")))
+	assert_bool(Rig.is_smoke(_layer, 0)).is_true()
+	_at(2000)
+	assert_bool(Rig.is_smoke(_layer, 0)).is_true()  # And it plays its whole life.
+
+
+func test_the_draw_reads_the_cell_of_the_plan_from_the_page() -> void:
+	var page: FxPage = FxPage.shared()
+	_tick_with(Rig.died(AT, _type(&"light_tank")))
+	_at(1300)
+	var cell: Rect2 = _layer._cell(EffectsLayer.REGION_SMOKE, 0)
+	assert_that(cell).is_equal(page.frame_region(SMOKE, 8))
+	_at(0)
+	assert_that(_layer._cell(EffectsLayer.REGION_SMOKE, 0)).is_equal(page.frame_region(SMOKE, 0))
+
+
+## The bound test (plan row P765): the ring holds the base arena's 900 ticks of fighting with the
+## flipbook lifetimes, so no live effect is overwritten by a newer one. The ring is a FIFO and
+## lifetimes differ (a flash 100 ms, a burst 2600), so a live burst is lost when `capacity` newer
+## effects are born within its life. Counted in slots and match time, never in wall time. A failure
+## says to raise `capacity`.
+func test_the_ring_never_overwrites_a_live_effect_in_the_base_arena() -> void:
+	var played: Vector2i = _play_bases(_layer.capacity)
+	(
+		assert_int(played.y)
+		. override_failure_message(
+			"%d live effects overwritten (peak alive %d)" % [played.y, played.x]
+		)
+		. is_equal(0)
+	)
+	assert_int(played.x).is_greater(0)
+
+
+## The base arena for `BASE_TICKS` ticks through an EffectsLayer of `slots` slots: the peak of
+## effects alive at once (x) and the number of live effects a newer one overwrote (y).
+func _play_bases(slots: int) -> Vector2i:
+	var runner: MatchRunner = auto_free(MatchRunner.new())
+	runner.scenario = load(BASES) as ScenarioDef
+	runner.start()
+	var layer: EffectsLayer = auto_free(EffectsLayer.new())
+	layer.capacity = slots
+	layer.runner = runner
+	layer.reveal_enemies = true
+	add_child(layer)
+	layer.set_process(false)
+	var overwritten: int = 0
+	var peak: int = 0
+	for _tick: int in BASE_TICKS:
+		var head: int = layer._head
+		var free: int = layer._size - layer._count
+		var born: PackedInt64Array = layer._born.duplicate()
+		var kinds: PackedInt32Array = layer._kind.duplicate()
+		runner.run_ticks(1)
+		var now: int = int(LifeClock.tick_ms(runner.snapshot.tick))
+		# The slots this tick took, from the old head round to the new one: past the free ones,
+		# each held an effect, which is a live one if its lifetime had not run out.
+		var taken: int = (layer._head - head + layer._size) % layer._size
+		for step: int in range(free, taken):
+			var slot: int = (head + step) % layer._size
+			if now - born[slot] < layer.lifetime_ms(kinds[slot]):
+				overwritten += 1
+		peak = maxi(peak, layer.active_count())
+	return Vector2i(peak, overwritten)
+
+
+func _build(scenario: ScenarioDef) -> void:
+	_now_ms = 0
+	_runner = auto_free(MatchRunner.new())
+	_runner.scenario = scenario
+	_runner.start()
+	_layer = auto_free(EffectsLayer.new())
+	_layer.runner = _runner
+	_layer.reveal_enemies = true  # The effects are the subject, not the fog.
+	# Match time (P752): effects are born at their tick's time; `_now_ms` counts from there.
+	_layer.clock = func() -> int: return int(LifeClock.tick_ms(_runner.snapshot.tick)) + _now_ms
+	add_child(_layer)
+	_layer.set_process(false)
+
+
+## Delivers `events` as the events of a tick, the way the runner does, then plans a frame.
+func _tick_with(events: PackedInt32Array) -> void:
+	_runner.snapshot.events = events
+	_runner.ticked.emit(_runner.snapshot.tick)
+	_layer._process(0.0)
+
+
+## The effects of the last tick `age` ms after they were born, planned.
+func _at(age: int) -> void:
+	_now_ms = age
+	_layer._process(0.0)
+
+
+func _weapon(weapon_id: StringName) -> int:
+	return _runner.snapshot.weapon_ids.find(weapon_id)
+
+
+func _type(type_id: StringName) -> int:
+	return _runner.snapshot.type_ids.find(type_id)

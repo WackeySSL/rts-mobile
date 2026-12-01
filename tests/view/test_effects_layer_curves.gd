@@ -89,31 +89,28 @@ func test_a_tracer_fades_colour_by_a_and_outline_by_a_squared_over_120_ms() -> v
 	assert_int(_layer.line_count()).is_equal(0)
 
 
-func test_a_puff_grows_then_holds_150_ms_and_fades_by_350_ms() -> void:
+func test_a_puff_holds_150_ms_and_fades_by_1600_ms_at_one_size() -> void:
 	_deliver(Rig.impact(Vector2i(5000, 5000), _weapon(&"tank_cannon")))
-	# Eased out over 150 ms (STYLE.md names no time for the growth): 1 - (1 - t)^2 is 0.75 at 75 ms.
-	for case: Array in [[0, 24.0, 1.0], [75, 36.0, 1.0], [150, 40.0, 1.0], [250, 40.0, 0.5]]:
+	# The dust flipbook swells by itself (P765): the quad keeps its 40 px, and the alpha holds 150 ms.
+	for case: Array in [[0, 1.0], [75, 1.0], [150, 1.0], [875, 0.5]]:
 		_at(case[0])
-		assert_float(_layer.quad_rect(0).size.x).is_equal_approx(case[1], SIZE_TOL)
-		assert_float(_layer.quad_alpha(0)).is_equal_approx(case[2], ALPHA_TOL)
-	_at(349)
-	assert_float(_layer.quad_alpha(0)).is_equal_approx(1.0 / 200.0, ALPHA_TOL)
-	_at(350)
+		assert_float(_layer.quad_rect(0).size.x).is_equal_approx(40.0, SIZE_TOL)
+		assert_float(_layer.quad_alpha(0)).is_equal_approx(case[1], ALPHA_TOL)
+	_at(1599)
+	assert_float(_layer.quad_alpha(0)).is_equal_approx(1.0 / 1450.0, ALPHA_TOL)
+	_at(1600)
 	assert_int(_layer.quad_count()).is_equal(0)
 
 
-func test_a_burst_grows_then_holds_350_ms_and_fades_by_600_ms() -> void:
+func test_a_burst_holds_350_ms_and_fades_by_2600_ms_at_one_size() -> void:
 	_deliver(Rig.died(Vector2i(5000, 5000), _type(&"light_tank")))
-	for case: Array in [[0, 40.0, 1.0], [75, 70.0, 1.0], [150, 80.0, 1.0], [350, 80.0, 1.0]]:
+	for case: Array in [[0, 1.0], [75, 1.0], [150, 1.0], [350, 1.0], [1475, 0.5]]:
 		_at(case[0])
-		assert_float(_layer.quad_rect(0).size.x).is_equal_approx(case[1], SIZE_TOL)
-		assert_float(_layer.quad_alpha(0)).is_equal_approx(case[2], ALPHA_TOL)
-	_at(475)
-	assert_float(_layer.quad_alpha(0)).is_equal_approx(0.5, ALPHA_TOL)
-	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(80.0, SIZE_TOL)
-	_at(599)
-	assert_float(_layer.quad_alpha(0)).is_equal_approx(1.0 / 250.0, ALPHA_TOL)
-	_at(600)
+		assert_float(_layer.quad_rect(0).size.x).is_equal_approx(80.0, SIZE_TOL)
+		assert_float(_layer.quad_alpha(0)).is_equal_approx(case[1], ALPHA_TOL)
+	_at(2599)
+	assert_float(_layer.quad_alpha(0)).is_equal_approx(1.0 / 2250.0, ALPHA_TOL)
+	_at(2600)
 	assert_int(_layer.quad_count()).is_equal(0)
 
 
@@ -136,8 +133,10 @@ func test_a_flash_is_drawn_over_the_effects_that_are_older_than_it() -> void:
 	_deliver(Rig.shot(Vector2i(5000, 5000), Vector2i(5000, 9000), _weapon(&"tank_cannon")))
 	_layer._process(0.0)
 	assert_int(_layer.quad_count()).is_equal(3)
-	assert_that(_layer.quad_region(0)).is_equal(Rect2(0, 0, 80, 80))  # The burst, the oldest.
-	assert_that(_layer.quad_region(1)).is_equal(Rect2(84, 0, 56, 56))
+	var page: FxPage = FxPage.shared()
+	# The burst's smoke, the oldest, then the rocket's dust: the first cells of their strips.
+	assert_that(_layer.quad_region(0)).is_equal(page.frame_region(&"explosion_smoke", 0))
+	assert_that(_layer.quad_region(1)).is_equal(page.frame_region(&"dust", 0))
 	assert_that(_layer.quad_region(2)).is_equal(Rect2(144, 0, 32, 32))  # The flash, the newest.
 
 

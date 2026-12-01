@@ -159,13 +159,11 @@ func test_an_impact_of_each_faction_weapon_draws_its_puff_at_the_height_it_flew(
 		_tick_with(Rig.impact(landing, _weapon(weapon_id), 3, 7))
 		var note: String = String(weapon_id)
 		assert_int(_effects.quad_count()).override_failure_message(note).is_equal(1)
-		assert_that(_effects.quad_region(0)).is_equal(PUFF)
-		(
-			assert_vector(_effects.quad_rect(0).get_center())
-			. override_failure_message(note)
-			. is_equal_approx(landing_px, TOL)
+		assert_that(_effects.quad_region(0)).is_equal(FxPage.shared().frame_region(&"dust", 0))
+		assert_vector(Rig.base_of(_effects, 0)).override_failure_message(note).is_equal_approx(
+			landing_px, TOL
 		)
-		_now_ms += 200  # Grown by now.
+		_now_ms += 200  # The dust keeps its size: its flipbook swells by itself.
 		_effects._process(0.0)
 		assert_float(_effects.quad_rect(0).size.x).override_failure_message(note).is_equal_approx(
 			ROWS[weapon_id].z, 0.001

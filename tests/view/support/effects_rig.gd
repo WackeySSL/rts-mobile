@@ -57,6 +57,22 @@ static func shot(
 	)
 
 
+## Where the base anchor of quad `index` of `layer` stands: the point a flipbook quad rises from
+## (`FxRegions.anchor` as a share of the quad, P765).
+static func base_of(layer: EffectsLayer, index: int) -> Vector2:
+	var rect: Rect2 = layer.quad_rect(index)
+	return rect.position + rect.size * FxRegions.anchor(&"explosion_smoke") / float(FxRegions.CELL)
+
+
+## Whether quad `index` of `layer` is a burst's smoke and a shell's dust.
+static func is_smoke(layer: EffectsLayer, index: int) -> bool:
+	return layer.quad_flipbook(index) == &"explosion_smoke"
+
+
+static func is_dust(layer: EffectsLayer, index: int) -> bool:
+	return layer.quad_flipbook(index) == &"dust"
+
+
 ## [IMPACT, projectile id, x, y, target id or 0, weapon, 0, 0].
 static func impact(
 	at: Vector2i, weapon: int, projectile_id: int = 1, target_id: int = 0, splash: int = 0

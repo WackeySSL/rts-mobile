@@ -62,6 +62,13 @@ const REGIONS: Array[Rect2] = [BURST, PUFF, FLASH]  ## Indexed by REGION_*.
 const REGION_BURST: int = 0
 const REGION_PUFF: int = 1
 const REGION_FLASH: int = 2
+## The flipbook quads (P765): a burst is the `explosion_smoke` strip and a shell's puff the `dust`
+## strip of the page, one cell chosen by the effect's age (the rule of `FxRing`'s once-over-the-life
+## animation: `floor(age / life * FRAMES)`, clamped). They come after the flat regions in
+## `_quad_region`; `REGIONS` stays the flat three.
+const REGION_SMOKE: int = 3
+const REGION_DUST: int = 4
+const FLIPBOOKS: Array[StringName] = [&"explosion_smoke", &"dust"]  ## Indexed by REGION_SMOKE - 3.
 ## The names of `REGIONS` on the effects page (`FxPage.effects_key`), indexed by REGION_*: FxPage
 ## packs them under these names and the layer reads them back by the same.
 const PAGE_KEYS: Array[StringName] = [&"burst", &"puff", &"flash"]
@@ -71,12 +78,9 @@ const KINDS: int = 5  ## Kind's size: the stride of a look's salt.
 ## from `life`, `lifetime_ms`), then the times inside it.
 const LIFETIME_MS: PackedInt32Array = [100, 120, 0, 0, 700]
 const FLASH_FULL_MS: int = 40  ## Alpha 1 up to here, then linear to 0 at the lifetime.
+## A shell's dust and a burst's smoke do not grow here: their flipbooks swell by themselves (P765).
 const PUFF_FULL_MS: int = 150
-const PUFF_GROW_MS: int = 150  ## STYLE.md gives the growth no time: the span of full alpha.
-const PUFF_GROW_FROM: float = 0.6  ## Times the size, easing out to 1.
 const BURST_FULL_MS: int = 350
-const BURST_GROW_MS: int = 150
-const BURST_GROW_FROM: float = 0.5
 const BURST_PX: float = 80.0  ## Quad sizes in world px: a vehicle's burst and an infantry fade.
 const FADE_PX: float = 24.0
 const FADE_ALPHA: float = 0.7  ## Linear to 0 over the whole lifetime.
@@ -87,12 +91,12 @@ const PUFF_DEFAULT_PX: float = 40.0
 const MUZZLE_DEFAULT_PX: float = 13.0
 const GEO_STRIDE: int = 5  ## A slot's x, y, end x, end y and size, in world px.
 const TRACER_STEP_MILLI: int = 250  ## A quarter tile: how far a clipped tracer is probed at a time.
-## A rupture's burst (P112b) is a BURST quad whose side is the horizontal semi-axis of the ring on
-## the ground, its centre this share of its side above the ground point.
-const RUPTURE_LIFT: float = 0.25
+## A blast's burst (a rupture's, P112b, a mine's and a splash's) is a smoke quad whose side is the
+## full width of the damage circle on the ground; its base anchor stands on the ground point.
 
-## Ring slots; the setter makes a new, empty ring.
-@export var capacity: int = 128:
+## Ring slots; the setter makes a new, empty ring. 256 since P765: the flipbook lifetimes (a burst
+## lives 2600 ms) let the base arena's fight overwrite 11 live effects at 128 (none at 192).
+@export var capacity: int = 256:
 	set(value):
 		capacity = maxi(value, 1)
 		_make_ring()
@@ -176,6 +180,10 @@ var clock: Callable
 ## The effects page the quads are drawn from (`FxPage`) and where each of `REGIONS` is on it.
 var _page: FxPage = FxPage.shared()
 var _page_regions: Array[Rect2] = _page.effects_regions(PAGE_KEYS)
+## The anchor of a flipbook cell as a share of its side (`FxRegions.anchor`), per FLIPBOOKS entry.
+var _anchor_share: PackedVector2Array = PackedVector2Array()
+## Each FLIPBOOKS strip on the page (empty: left out, draws nothing).
+var _strips: Array[Rect2] = []
 var _fx: FxUber = null  ## The uber material's item (ADR 0059; P773 draws the fireballs in it).
 var _serial: int = -1  ## match_serial the ring holds effects of.
 var _dp_px: float = 1.0  ## Base px per dp, read when the window changes.
@@ -197,6 +205,7 @@ var _line_width: PackedFloat32Array = PackedFloat32Array()
 var _line_color: PackedColorArray = PackedColorArray()
 var _quad_rect: PackedFloat32Array = PackedFloat32Array()
 var _quad_region: PackedInt32Array = PackedInt32Array()
+var _quad_frame: PackedInt32Array = PackedInt32Array()  ## A flipbook quad's cell, else 0.
 var _quad_alpha: PackedFloat32Array = PackedFloat32Array()
 var _quad_look: PackedInt32Array = PackedInt32Array()
 var _lines: int = 0
@@ -207,6 +216,9 @@ var _drawn_quads: int = 0
 
 func _init() -> void:
 	clock = _match_ms
+	for kind: StringName in FLIPBOOKS:
+		_anchor_share.append(FxRegions.anchor(kind) / float(FxRegions.CELL))
+		_strips.append(_page.region(FxPage.strip_key(kind)))
 	_make_ring()
 
 
@@ -276,15 +288,30 @@ func line_color(index: int) -> Color:
 	return _line_color[index]
 
 
-## Quad `index` of the plan: where it is drawn in world px, the region of the atlas it shows
-## (BURST, PUFF or FLASH) and its alpha.
+## Quad `index` of the plan: where it is drawn in world px, the region it shows (BURST, PUFF or
+## FLASH of the effects atlas, or for a flipbook quad its cell on the page, `FxPage.frame_region`)
+## and its alpha.
 func quad_rect(index: int) -> Rect2:
 	var at: int = index * 4
 	return Rect2(_quad_rect[at], _quad_rect[at + 1], _quad_rect[at + 2], _quad_rect[at + 3])
 
 
 func quad_region(index: int) -> Rect2:
-	return REGIONS[_quad_region[index]]
+	var region: int = _quad_region[index]
+	if region >= REGION_SMOKE:
+		return _page.frame_region(FLIPBOOKS[region - REGION_SMOKE], _quad_frame[index])
+	return REGIONS[region]
+
+
+## Flipbook `kind` ("explosion_smoke" or "dust") of quad `index`, or an empty name for a flat quad.
+func quad_flipbook(index: int) -> StringName:
+	var region: int = _quad_region[index]
+	return FLIPBOOKS[region - REGION_SMOKE] if region >= REGION_SMOKE else &""
+
+
+## The cell of flipbook quad `index`, 0 for a flat quad.
+func quad_frame(index: int) -> int:
+	return _quad_frame[index]
 
 
 func quad_alpha(index: int) -> float:
@@ -332,6 +359,7 @@ func _make_ring() -> void:
 	_line_color.resize(_size * 2)
 	_quad_rect.resize(_size * 4)
 	_quad_region.resize(_size)
+	_quad_frame.resize(_size)
 	_quad_alpha.resize(_size)
 	_quad_look.resize(_size)
 	_empty()
@@ -403,7 +431,7 @@ func _add_ruptures(snap: MatchSnapshot, now: int) -> void:
 		var relief: int = _relief_px(at.x, at.y)
 		var ground: Vector2 = IsoProjection.ground_to_px(at.x, at.y) - Vector2(0.0, relief)
 		_look_id = at.x * 31 + at.y  # A rupture has no id here: its landing point.
-		_push(Kind.BURST, now, ground - Vector2(0.0, side * RUPTURE_LIFT), Vector2.ZERO, side)
+		_push(Kind.BURST, now, ground, Vector2.ZERO, side)
 		if decals != null:
 			decals.add_crater(ground, radius, relief, world_sort)
 
@@ -431,7 +459,7 @@ func _add_mine_blast(snap: MatchSnapshot, at: int, now: int) -> void:
 		IsoProjection.ground_to_px(events[at + 2], events[at + 3])
 		- Vector2(0.0, _relief_px(events[at + 2], events[at + 3]))
 	)
-	_push(Kind.BURST, now, ground - Vector2(0.0, side * RUPTURE_LIFT), Vector2.ZERO, side)
+	_push(Kind.BURST, now, ground, Vector2.ZERO, side)
 
 
 ## Whether the point (x, y), in milli-tiles, is on a tile that the fog does not hide from the
@@ -508,9 +536,9 @@ func _last_seen_point(snap: MatchSnapshot, seen_end: Vector2, far_end: Vector2) 
 
 
 ## [IMPACT, projectile id, x, y, target id or 0, weapon, owner, splash radius or 0]: a puff where
-## the shell came down, at the height it flew, and for a splash radius above 0 a burst as wide as
-## the damage circle (twice the radius) on the ground there (ADR 0064 section 8; reduced effects
-## keep it, like the mine burst).
+## the shell came down (the dust's base on it), at the height it flew, and for a splash radius
+## above 0 a burst as wide as the damage circle (twice the radius) on the ground there (ADR 0064
+## section 8; reduced effects keep it, like the mine burst).
 func _add_impact(snap: MatchSnapshot, at: int, now: int) -> void:
 	var events: PackedInt32Array = snap.events
 	if not _seen(snap, events[at + 2], events[at + 3]):
@@ -529,11 +557,12 @@ func _add_impact(snap: MatchSnapshot, at: int, now: int) -> void:
 			IsoProjection.ground_to_px(events[at + 2], events[at + 3])
 			- Vector2(0.0, _relief_px(events[at + 2], events[at + 3]))
 		)
-		_push(Kind.BURST, now, ground - Vector2(0.0, side * RUPTURE_LIFT), Vector2.ZERO, side)
+		_push(Kind.BURST, now, ground, Vector2.ZERO, side)
 
 
 ## [DIED, unit id, x, y, type index, owner, DIED flag, 0]: a burst for a vehicle (any armour but
-## infantry, a building too) and a fade for infantry, centred on the middle of the unit's frame.
+## infantry, a building too) and a fade for infantry. The fade is centred on the middle of the
+## unit's frame; the burst's smoke rises from the unit's ground point.
 func _add_death(snap: MatchSnapshot, at: int, now: int) -> void:
 	var events: PackedInt32Array = snap.events
 	match events[at + Removal.DIED_FLAG_AT]:
@@ -560,11 +589,11 @@ func _add_death(snap: MatchSnapshot, at: int, now: int) -> void:
 	var lift: float = SpriteLift.centre_lift_px(
 		sheet, World.Armour.INFANTRY if infantry else World.Armour.LIGHT
 	)
-	var place: Vector2 = _lifted(Vector2(events[at + 2], events[at + 3]), lift)
+	var at_ground: Vector2 = Vector2(events[at + 2], events[at + 3])
 	if infantry:
-		_push(Kind.FADE, now, place, Vector2.ZERO, FADE_PX)
+		_push(Kind.FADE, now, _lifted(at_ground, lift), Vector2.ZERO, FADE_PX)
 	else:
-		_push(Kind.BURST, now, place, Vector2.ZERO, BURST_PX)
+		_push(Kind.BURST, now, _lifted(at_ground, 0.0), Vector2.ZERO, BURST_PX)
 
 
 ## The sheets' muzzle height of weapon index `weapon`, 0 without a sorted world or a sheet.
@@ -647,13 +676,13 @@ func _plan_effect(slot: int, kind: int, age: int, unit: float) -> void:
 		var alpha: float = hold_then_fade(age, FLASH_FULL_MS, lifetime_ms(Kind.FLASH))
 		_add_quad(REGION_FLASH, x, y, size, alpha)
 	elif kind == Kind.PUFF:
-		var grow: float = FeedbackStyle.ease_out(float(age) / float(PUFF_GROW_MS))
-		var alpha: float = hold_then_fade(age, PUFF_FULL_MS, lifetime_ms(Kind.PUFF))
-		_add_quad(REGION_PUFF, x, y, size * lerpf(PUFF_GROW_FROM, 1.0, grow), alpha)
+		var life_ms: int = lifetime_ms(Kind.PUFF)
+		var alpha: float = hold_then_fade(age, PUFF_FULL_MS, life_ms)
+		_add_flipbook(REGION_DUST, flipbook_frame(age, life_ms), x, y, size, alpha)
 	elif kind == Kind.BURST:
-		var grow: float = FeedbackStyle.ease_out(float(age) / float(BURST_GROW_MS))
-		var alpha: float = hold_then_fade(age, BURST_FULL_MS, lifetime_ms(Kind.BURST))
-		_add_quad(REGION_BURST, x, y, size * lerpf(BURST_GROW_FROM, 1.0, grow), alpha)
+		var life_ms: int = lifetime_ms(Kind.BURST)
+		var alpha: float = hold_then_fade(age, BURST_FULL_MS, life_ms)
+		_add_flipbook(REGION_SMOKE, flipbook_frame(age, life_ms), x, y, size, alpha)
 	else:
 		var left: float = 1.0 - float(age) / float(lifetime_ms(Kind.FADE))
 		_add_quad(REGION_PUFF, x, y, size, FADE_ALPHA * left)
@@ -670,6 +699,22 @@ func _add_line(x: float, y: float, end_x: float, end_y: float, width: float, col
 	_lines += 1
 
 
+## The flipbook cell at `age` ms of a `life_ms` life: `floor(age / life * FRAMES)`, as `FxRing`
+## picks a once-over-the-life frame, clamped to the strip.
+static func flipbook_frame(age: int, life_ms: int) -> int:
+	return clampi(
+		floori(float(age) / float(life_ms) * float(FxRegions.FRAMES)), 0, FxRegions.FRAMES - 1
+	)
+
+
+## A square quad of side `size` whose flipbook's base anchor (a share of the cell, `_anchor_share`)
+## is on (x, y): the smoke or dust rises from the point.
+func _add_flipbook(region: int, frame: int, x: float, y: float, size: float, alpha: float) -> void:
+	var share: Vector2 = _anchor_share[region - REGION_SMOKE]
+	_add_quad(region, x - share.x * size + 0.5 * size, y - share.y * size + 0.5 * size, size, alpha)
+	_quad_frame[_quads - 1] = frame
+
+
 ## A square quad of side `size` centred on (x, y).
 func _add_quad(region: int, x: float, y: float, size: float, alpha: float) -> void:
 	var at: int = _quads * 4
@@ -678,8 +723,18 @@ func _add_quad(region: int, x: float, y: float, size: float, alpha: float) -> vo
 	_quad_rect[at + 2] = size
 	_quad_rect[at + 3] = size
 	_quad_region[_quads] = region
+	_quad_frame[_quads] = 0
 	_quad_alpha[_quads] = alpha
 	_quads += 1
+
+
+## Flipbook quad `index`'s cell on the page, from the strips cached in `_strips`.
+func _cell(which: int, index: int) -> Rect2:
+	var strip: Rect2 = _strips[which - REGION_SMOKE]
+	return Rect2(
+		strip.position + Vector2(_quad_frame[index] * FxRegions.CELL, 0.0),
+		strip.size / Vector2(FxRegions.FRAMES, 1.0)
+	)
 
 
 func _draw() -> void:
@@ -691,6 +746,7 @@ func _draw() -> void:
 	var page: Texture2D = _page.texture()
 	for index: int in _quads:
 		var tint: Color = Color(1.0, 1.0, 1.0, _quad_alpha[index])
-		var region: Rect2 = _page_regions[_quad_region[index]]
+		var which: int = _quad_region[index]
+		var region: Rect2 = _page_regions[which] if which < REGION_SMOKE else _cell(which, index)
 		draw_texture_rect_region(page, quad_rect(index), region, tint)
 		_drawn_quads += 1
