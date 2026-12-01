@@ -87,6 +87,22 @@ extends Resource
 ## has not explored after marching this many ticks since the pick is given up. 0 = off. Easy does
 ## not search.
 @export var search_hold_ticks: int = 0
+## Assembly (review row AI2a; off by default like the fields above, so the frozen files play as
+## before): a wave goes first to a point `assembly_tiles` plus the seen defences' reach short of its
+## goal and on once `assembly_percent` of its value is within `assembly_reach_tiles` of it, or
+## `assembly_ticks` after the launch (`AiAssembly`). `assembly_tiles` 0 = off.
+@export var assembly_tiles: int = 0
+@export var assembly_reach_tiles: int = 0
+@export var assembly_percent: int = 0
+@export var assembly_ticks: int = 0
+## Press (AI2a, off by default): while the wave's kills (estimated from the view) reach
+## `press_trade_percent` of its losses it is not pulled home by the retreat tests above; only a
+## collapse (`collapse_percent` of the launch value left, or foes near it over
+## `collapse_ratio_percent` of it while not winning) does, and a recall needs the threat to outweigh
+## the home squad and half the wave (`AiPress`). `press_trade_percent` 0 = off.
+@export var press_trade_percent: int = 0
+@export var collapse_percent: int = 0
+@export var collapse_ratio_percent: int = 0
 ## The last stand (plan row P866, ADR 0063 section 11; 0 by default like the fields above, so
 ## the frozen files play as before): an own row within this many tiles of the enemy HQ vehicle's
 ## last seen tile, with the vehicle not seen, clears that memory, and from then on, with no producer

@@ -1,0 +1,131 @@
+class_name AiAssembly
+extends RefCounted
+## The wave's assembly (review row AI2a): a wave does not trickle into a defended base. At the
+## launch it is sent to an assembly point on the line from the staging point to its goal, out of
+## the reach of the seen enemy defences there: `assembly_tiles` plus the longest weapon range
+## (`type_range`, rounded up to tiles) of the seen, armed enemy buildings within twice the defence
+## radius of the goal, back from the goal. Once `assembly_percent` of the wave's value (cost scaled
+## by hp) stands within `assembly_reach_tiles` of the point, `assembly_ticks` after the launch, or
+## once every unit of the wave has stopped (all there that can get there: a wave cut off on the way
+## is then left to the stall answer, `AiStall`, which does not run while the wave assembles), the
+## whole wave goes on to the goal with one `ATTACK_MOVE`. Both legs are `ATTACK_MOVE`s of owner
+## ARMY, one goal cell at a time like every wave order, so the wave fights on the way as before.
+##
+## No assembly for the all-in (which also ends one), for a goal the plateau climb stages at
+## (`AiArmy._aim` gathers the wave there already), or for a goal no farther from the staging point
+## than the point would be plus the reach. Faction-neutral, no draws, no Command of its own:
+## `AiArmy` sends the orders and the memory keeps the point and its tick (`AiMemory.assembly_x/y`,
+## `assembly_tick`). Off (the frozen files) while `assembly_tiles` is 0.
+
+## Copied from the level: the distance of the point from the goal beyond the defences' reach, the
+## reach that counts a unit as there (tiles), the share of the wave's value that releases it
+## (percent) and the ticks after which it goes on anyway (0: no timeout).
+var assembly_tiles: int = 0
+var reach_tiles: int = 0
+var release_percent: int = 0
+var timeout_ticks: int = 0
+## Over the match, for the suites: waves sent to an assembly point, and waves released from one.
+var assembled: int = 0
+var released: int = 0
+
+
+static func create(level: AiDifficultyDef) -> AiAssembly:
+	var assembly: AiAssembly = AiAssembly.new()
+	assembly.assembly_tiles = maxi(level.assembly_tiles, 0)
+	assembly.reach_tiles = maxi(level.assembly_reach_tiles, 0)
+	assembly.release_percent = clampi(level.assembly_percent, 0, 100)
+	assembly.timeout_ticks = maxi(level.assembly_ticks, 0)
+	return assembly
+
+
+## The launch's first leg toward `goal` (tiles) for a wave whose defence radius is `radius`
+## (milli-tiles): the assembly point, else `goal`. It writes nothing: `fix` records it once the
+## order is sent.
+@warning_ignore("integer_division")
+func first_leg(view: PlayerView, memory: AiMemory, goal: Vector2i, radius: int) -> Vector2i:
+	if assembly_tiles <= 0 or memory.wave_stage != AiMemory.NONE:
+		return goal
+	var back: int = assembly_tiles + _defence_reach(view, memory, goal, radius)
+	var from: Vector2i = Vector2i(memory.staging_x, memory.staging_y)
+	var along: Vector2i = goal - from
+	var length: int = FixedMath.isqrt(along.x * along.x + along.y * along.y)
+	if length <= back + reach_tiles:
+		return goal
+	return goal - along * back / length
+
+
+## Records the assembly of a wave launched with `first` as its first leg toward `goal`: the point
+## and the launch tick when `first` is an assembly point; else none.
+func fix(view: PlayerView, memory: AiMemory, first: Vector2i, goal: Vector2i) -> void:
+	clear(memory)
+	if first == goal:
+		return
+	memory.assembly_x = first.x
+	memory.assembly_y = first.y
+	memory.assembly_tick = view.tick
+	assembled += 1
+
+
+## The goal the wave in the field heads for now, for `target` (tiles): the assembly point while
+## the wave assembles; `target` once `release_percent` of its value stands within the reach of the
+## point, the timeout has passed or the wave has `stopped` (every unit idle), and the assembly is
+## over.
+func leg(view: PlayerView, memory: AiMemory, target: Vector2i, stopped: bool) -> Vector2i:
+	if memory.assembly_tick == AiMemory.NONE:
+		return target
+	var point: Vector2i = Vector2i(memory.assembly_x, memory.assembly_y)
+	var timed_out: bool = timeout_ticks > 0 and view.tick - memory.assembly_tick >= timeout_ticks
+	if not timed_out and not stopped and not _gathered(view, memory, point):
+		return point
+	clear(memory)
+	released += 1
+	return target
+
+
+## No assembly (a launch, a release, a wave that ended, the all-in).
+static func clear(memory: AiMemory) -> void:
+	memory.assembly_x = AiMemory.NONE
+	memory.assembly_y = AiMemory.NONE
+	memory.assembly_tick = AiMemory.NONE
+
+
+## Whether `release_percent` of the wave's value stands within the reach of `point` (a walk over
+## the memory's member list, no pass over the view's rows).
+func _gathered(view: PlayerView, memory: AiMemory, point: Vector2i) -> bool:
+	var total: int = 0
+	var there: int = 0
+	var reach: int = reach_tiles * reach_tiles
+	for at: int in memory.member_id.size():
+		if memory.member_squad[at] != AiArmy.WAVE:
+			continue
+		var row: int = view.row_of(memory.member_id[at])
+		if row < 0:
+			continue
+		var value: int = AiIntel.value_at(view, view.row_type(row), view.row_hp(row))
+		total += value
+		if AiIntel._distance(AiIntel._tile(view.row_pos(row)), point) <= reach:
+			there += value
+	return total > 0 and there * 100 >= total * release_percent
+
+
+## The longest weapon range in whole tiles (rounded up) of the seen, armed enemy buildings within
+## twice `radius` (milli-tiles) of `goal`; 0 for none.
+@warning_ignore("integer_division")
+static func _defence_reach(view: PlayerView, memory: AiMemory, goal: Vector2i, radius: int) -> int:
+	var centre: Vector2i = goal * PlayerView.MILLI_PER_TILE
+	var window: int = 2 * radius
+	var longest: int = 0
+	for id: int in memory.seen_site_id:
+		var row: int = view.row_of(id)
+		if row < 0 or not AiEnemyScan.armed(view, row):
+			continue
+		var gap: Vector2i = view.row_pos(row) - centre
+		if absi(gap.x) > window or absi(gap.y) > window:
+			continue
+		if gap.x * gap.x + gap.y * gap.y > window * window:
+			continue
+		var type: int = view.row_type(row)
+		var reach: int = view.type_range[type] if type >= 0 and type < view.type_range.size() else 0
+		longest = maxi(longest, reach)
+	var per: int = PlayerView.MILLI_PER_TILE
+	return (longest + per - 1) / per

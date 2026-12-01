@@ -62,6 +62,9 @@ var shifts: int = 0
 ## Over the match: units stepped back on their own and focus-fire `ATTACK` orders sent.
 var stepbacks: int = 0
 var focuses: int = 0
+## The wave's assembly and press (AI2a), made in `create`.
+var assembly: AiAssembly = AiAssembly.new()
+var press: AiPress = AiPress.new()
 
 ## Joiners no order has named yet (ascending), and scratch lists kept between runs.
 var _fresh: PackedInt32Array = PackedInt32Array()
@@ -111,6 +114,8 @@ static func create(def: OpponentDef, level: AiDifficultyDef, _player_id: int) ->
 	army.retreat_ratio = maxi(level.retreat_ratio_percent, 0)
 	army._unseen.shift_tiles = maxi(def.unseen_hit_shift_tiles, 0)
 	army._stall = AiStall.create(def)
+	army.assembly = AiAssembly.create(level)
+	army.press = AiPress.create(level)
 	army.unit_retreat_hp = clampi(level.unit_retreat_hp_percent, 0, 100)
 	army.focus_fire = level.focus_fire > 0
 	return army
@@ -452,8 +457,14 @@ func _wave(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Comman
 		_tally(view, memory)
 		var retreating: bool = memory.squad_state[WAVE] == AiMemory.SquadState.RETREAT
 		if _wave_units > 0 and not retreating:
+			press.track(view, memory, _wave_at, defend_radius)
 			var members: PackedInt32Array = _members(memory, true, WAVE)
-			if _stall.run(self, view, memory, out, members, _wave_at, _wave_idle):
+			# A wave that waits at its assembly point is not stalled (AI2a).
+			var assembling: bool = memory.assembly_tick != AiMemory.NONE
+			if (
+				not assembling
+				and _stall.run(self, view, memory, out, members, _wave_at, _wave_idle)
+			):
 				return
 			_fight(view, memory, out, all_in)
 			return
@@ -508,8 +519,11 @@ func _fight(view: PlayerView, memory: AiMemory, out: Array[Command], all_in: boo
 	var focused: bool = focus_fire and _focus(view, memory, out, WAVE)
 	var goal: Vector2i = Vector2i(memory.squad_goal_x[WAVE], memory.squad_goal_y[WAVE])
 	var target: Vector2i = Vector2i(memory.base_x, memory.base_y)
+	if all_in:
+		AiAssembly.clear(memory)  # The all-in rushes: no assembly point.
 	if memory.has_base_estimate():
-		target = _aim(view, memory, target)
+		var stopped: bool = _wave_units > 0 and _wave_idle >= _wave_units
+		target = assembly.leg(view, memory, _aim(view, memory, target), stopped)
 	var wave: PackedInt32Array = _members(memory, true, WAVE)
 	if (
 		not focused
@@ -537,20 +551,23 @@ func _fight(view: PlayerView, memory: AiMemory, out: Array[Command], all_in: boo
 ## into the home squad at once (`recalls`, not `retreats`), so the standing defence sends it to the
 ## threat. True when either happened. The army keys go when the wave held them (judged before the
 ## state changes).
+@warning_ignore("integer_division")
 func _pull_back(view: PlayerView, memory: AiMemory, out: Array[Command]) -> bool:
-	var weak: bool = (
-		retreat_percent > 0
-		and _wave_value * 100 < memory.squad_launch_value[WAVE] * retreat_percent
-	)
+	var weak: bool = false
+	if press.on():
+		# The press (AI2a): only a collapse pulls the wave home, and a recall needs the threat to
+		# outweigh the home squad and half the wave.
+		var near: int = _near(view, memory, _wave_at)
+		weak = press.collapsed(memory, _wave_value, memory.squad_launch_value[WAVE], near)
+		if not weak and _beaten(view, memory, near):
+			press.held += 1
+	else:
+		weak = _beaten(view, memory, -1)
+	var guard: int = _home_value + (_wave_value / 2 if press.on() else 0)
 	if not weak and retreat_ratio > 0:
-		weak = _near(view, memory, _wave_at) * 100 > _wave_value * retreat_ratio
 		# The recall: a threat at the base that outweighs the home squad calls the wave home, to
 		# defend (not a retreat).
-		if (
-			not weak
-			and _threat_on
-			and _near(view, memory, _threat_at) * 100 > _home_value * retreat_ratio
-		):
+		if _threat_on and _near(view, memory, _threat_at) * 100 > guard * retreat_ratio:
 			_disband(memory)
 			recalls += 1
 			# The home goal left at the staging point would make the next slot's defence or return
@@ -576,6 +593,20 @@ func _pull_back(view: PlayerView, memory: AiMemory, out: Array[Command]) -> bool
 		if held:
 			memory.release_owner(AiMemory.Owner.ARMY)
 	return true
+
+
+## P180's retreat tests: the wave's value under `retreat_percent` of its launch value, or the
+## seen enemy value near it (`near`; read here when -1) over `retreat_ratio` percent of its own.
+func _beaten(view: PlayerView, memory: AiMemory, near: int) -> bool:
+	if (
+		retreat_percent > 0
+		and _wave_value * 100 < memory.squad_launch_value[WAVE] * retreat_percent
+	):
+		return true
+	if retreat_ratio <= 0:
+		return false
+	var foes: int = near if near >= 0 else _near(view, memory, _wave_at)
+	return foes * 100 > _wave_value * retreat_ratio
 
 
 ## The value of the seen enemy combat units and armed, finished buildings within the defence radius
@@ -622,9 +653,12 @@ func _launch(
 		capped = true
 	memory.wave_stage = AiMemory.NONE
 	memory.wave_climbed = AiMemory.NONE
-	var goal: Vector2i = _aim(view, memory, Vector2i(memory.base_x, memory.base_y))
+	var aim: Vector2i = _aim(view, memory, Vector2i(memory.base_x, memory.base_y))
+	var goal: Vector2i = aim if all_in else assembly.first_leg(view, memory, aim, defend_radius)
 	if not _order(view, memory, out, ids, goal, AiMemory.Owner.ARMY, _at(goal)):
 		return
+	assembly.fix(view, memory, goal, aim)
+	AiPress.reset(memory)
 	_join_wave(memory, all_in, ids if capped else PackedInt32Array())
 	memory.squad_role[WAVE] = ROLE_WAVE
 	memory.squad_state[WAVE] = AiMemory.SquadState.WAVE
@@ -736,6 +770,8 @@ func _disband(memory: AiMemory) -> void:
 	memory.wave_stage = AiMemory.NONE
 	memory.wave_climbed = AiMemory.NONE
 	memory.wave_start_tick = AiMemory.NONE
+	AiAssembly.clear(memory)
+	AiPress.reset(memory)
 	if held:
 		memory.release_owner(AiMemory.Owner.ARMY)
 

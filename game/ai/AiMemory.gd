@@ -179,6 +179,21 @@ var relief: ReliefFacts = null
 ## staging) and the plateau it has gathered for and climbs (NONE: none). Both NONE at a launch.
 var wave_stage: int = NONE
 var wave_climbed: int = NONE
+## The wave's assembly (`AiAssembly`, AI2a): the point it is sent to first (tiles) and the launch
+## tick (NONE: not assembling).
+var assembly_x: int = NONE
+var assembly_y: int = NONE
+var assembly_tick: int = NONE
+## The wave's press (`AiPress`, AI2a): the enemy value counted as killed since the launch, and the
+## rows watched at the last ARMY think (`watch_tick`; NONE: none yet): id, type, point in
+## milli-tiles and value, at most the seen rows near the wave.
+var wave_killed_value: int = 0
+var watch_tick: int = NONE
+var watch_id: PackedInt32Array = PackedInt32Array()
+var watch_type: PackedInt32Array = PackedInt32Array()
+var watch_x: PackedInt32Array = PackedInt32Array()
+var watch_y: PackedInt32Array = PackedInt32Array()
+var watch_value: PackedInt32Array = PackedInt32Array()
 ## Per ramp of `relief`, the tick the scout was last sent to its top (NONE: never), sized on first
 ## use (`AiIntel`).
 var top_picked: PackedInt32Array = PackedInt32Array()

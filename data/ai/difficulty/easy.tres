@@ -38,6 +38,13 @@ research_floor = 0
 tech_army_value_min = 0
 hold_in_waves = 0
 search_hold_ticks = 0
+assembly_tiles = 4
+assembly_reach_tiles = 4
+assembly_percent = 60
+assembly_ticks = 450
+press_trade_percent = 0
+collapse_percent = 0
+collapse_ratio_percent = 0
 search_visit_tiles = 6
 sweep_hold_ticks = 2700
 ; Starting values for the Phase 4b balance run (P295), no source yet.
