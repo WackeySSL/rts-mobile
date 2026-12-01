@@ -35,6 +35,7 @@
 [ext_resource type="Script" path="res://game/input/StrikeAim.gd" id="32_aim"]
 [ext_resource type="Script" path="res://game/view/StrikeMarkerLayer.gd" id="33_strike_layer"]
 [ext_resource type="Script" path="res://game/view/MissionMarkers.gd" id="70_mission_markers"]
+[ext_resource type="Script" path="res://game/view/MissionObjects.gd" id="71_mission_objects"]
 [ext_resource type="Script" path="res://game/ui/StrikeControls.gd" id="34_strike_controls"]
 [ext_resource type="Script" path="res://game/view/GhostMemoryLayer.gd" id="32_ghosts"]
 [ext_resource type="Script" path="res://game/input/PlacementController.gd" id="35_placement"]
@@ -202,6 +203,13 @@ aim = NodePath("../StrikeAim")
 z_index = 5
 z_as_relative = false
 script = ExtResource("70_mission_markers")
+runner = NodePath("../MatchRunner")
+unit_layer = NodePath("../UnitLayer")
+
+[node name="MissionObjects" type="Node2D" parent="." node_paths=PackedStringArray("runner", "unit_layer")]
+z_index = 3
+z_as_relative = false
+script = ExtResource("71_mission_objects")
 runner = NodePath("../MatchRunner")
 unit_layer = NodePath("../UnitLayer")
 

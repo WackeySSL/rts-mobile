@@ -4,9 +4,8 @@ extends RefCounted
 ## the end. `Sim.step` calls `run` inside PRODUCTION, after `Production.run` and before
 ## `Outcome.run`. Pure static functions over the World's mission tables (MissionLoad's records);
 ## GDScript only, no kernel. Triggers and actions are in MissionTriggers and MissionActions
-## (P703); the captive sites are freed here (P720) and the items move here (P722); the other
-## mechanics' kinds come from P721 on, and an objective of a kind this file does not know stays as
-## it is.
+## (P703), the convoys' routes in MissionRoutes (P725); the captive sites are freed here (P720)
+## and the items move here (P722); an objective of a kind this file does not know stays as it is.
 ##
 ## Cadence. Without a mission (`mission_period` 0) and after the end, `run` is one comparison. With
 ## one, a check runs on every tick that is a multiple of `mission_period`, tick 0 included, so a
@@ -147,6 +146,7 @@ static func check(world: World) -> int:
 	cost += MissionTriggers.run(world)
 	if world.match_end_tick > 0:
 		return cost  # An END action.
+	cost += MissionRoutes.run(world)
 	var states: PackedInt32Array = world.mission_obj_state
 	for objective: int in states.size():
 		if states[objective] == MissionObjectiveDef.State.ACTIVE:
@@ -251,8 +251,9 @@ static func remove_step(world: World) -> void:
 
 ## Right after `World.remove_dead`: the rows `_claim` marked this tick come back with their ids as
 ## rows of the mission's player (`World.insert_row`, idle; its fog starts at that player's next
-## update, the derived lists rebuild on `rows_version`), each with a SPAWNED event. The scratch
-## `mission_claim_*` arrays are empty again afterwards. Allocates at event cadence only.
+## update, the derived lists rebuild on `rows_version`), each with a CLAIMED event (P724c, not a
+## SPAWNED: no unit-ready cue, no exit puff). The scratch `mission_claim_*` arrays are empty again
+## afterwards. Allocates at event cadence only.
 static func claim_insert(world: World) -> void:
 	var ids: PackedInt32Array = world.mission_claim_id
 	if ids.is_empty():
@@ -267,7 +268,7 @@ static func claim_insert(world: World) -> void:
 			world.mission_claim_y[at]
 		)
 		if row >= 0:
-			WorldRows.push_unit_event(world, World.Event.SPAWNED, row)
+			WorldRows.push_unit_event(world, World.Event.CLAIMED, row)
 	world.mission_claim_id.clear()
 	world.mission_claim_type.clear()
 	world.mission_claim_hp.clear()

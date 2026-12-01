@@ -38,6 +38,8 @@ const MISSING: Color = Color.MAGENTA  ## A terrain id the palette lacks.
 ## The border of a mission area an ACTIVE objective names (P711b): a hollow rectangle of light
 ## cells, a shape no row's mark has, painted under the rows.
 const AREA_MARK: Color = Color("F2F4F5")
+## An extraction flare's cell (P727a): the flare smoke's signal green, a hue no team wears.
+const FLARE_MARK: Color = Color("5CC86E")
 ## The tones of a team in `_team`: units, buildings, and a building remembered.
 const LIGHT: int = 0
 const MID: int = 1
@@ -248,7 +250,9 @@ func _paint(snap: MatchSnapshot, player: int) -> void:
 
 
 ## The border cells of every area an ACTIVE objective names (MissionMarkers.active_areas), seen or
-## not: the mission tells the player where. Nothing without a mission.
+## not: the mission tells the player where, and each extraction flare's cell (P727a). Nothing
+## without a mission.
+@warning_ignore("integer_division")
 func _outline_areas(snap: MatchSnapshot) -> void:
 	if snap.mission_period == 0:
 		return
@@ -270,6 +274,13 @@ func _outline_areas(snap: MatchSnapshot) -> void:
 				bytes[texel] = red
 				bytes[texel + 1] = green
 				bytes[texel + 2] = blue
+	for point: Vector2 in MissionObjects.flare_points(snap):  # The flares (P727a): one green cell.
+		var col: int = clampi(int(point.x) / World.MILLI_PER_TILE, 0, _cols - 1)
+		var line: int = clampi(int(point.y) / World.MILLI_PER_TILE, 0, _rows - 1)
+		var texel: int = (line * _cols + col) * BYTES_PER_TEXEL
+		bytes[texel] = FLARE_MARK.r8
+		bytes[texel + 1] = FLARE_MARK.g8
+		bytes[texel + 2] = FLARE_MARK.b8
 
 
 ## Paints the rows that are buildings (`buildings`) or units, the player's own (`own`) or not: an

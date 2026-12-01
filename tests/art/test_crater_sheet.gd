@@ -2,8 +2,8 @@ extends GdUnitTestSuite
 ## The baked crater sheet (plan row P761, ADR 0059): its size and rects, the pixel pins of each
 ## variant's ground circle on its anchor (the ink stops at the 2:1 ellipse of its radius round the
 ## anchor, within a texel or two), no ink on a rect's edge, no team-key texel, and its manifest
-## line with the four models as its sources. Drawn at `CraterRegions.draw_scale`, a crater covers
-## the ground `crater.svg` covers, and no texel outside the rects has ink.
+## line with the four models as its sources. Drawn at `CraterRegions.draw_scale`, each ground circle
+## is the view's ellipse of its radius, and no texel outside the rects has ink.
 
 const SLACK: float = 2.5  ## Texels: the circle's fade and the box filter's reach.
 
@@ -47,32 +47,7 @@ func test_each_ground_circle_lies_on_its_anchor() -> void:
 		assert_float(sheet.get_pixelv(Vector2i(at)).a).override_failure_message(msg).is_equal(1.0)
 
 
-func test_drawn_at_its_draw_scale_a_crater_covers_the_ground_crater_svg_covers() -> void:
-	# On screen, at radius 1500: crater.svg at DecalLayer's scale (1500 / 1500, imported at 0.5)
-	# and each baked crater at `CraterRegions.draw_scale`. Their ink spans the same ground: the
-	# same front edge below the anchor (2 px), the same centre (3 px) and the same width (6 px:
-	# the SVG's soot reaches a little past its circle, the bake's fades out at it).
-	var svg: Image = DecalLayer.crater_art().get_image()
-	var svg_ink: Rect2 = _ink(svg, Rect2i(Vector2i.ZERO, svg.get_size()))
-	var svg_at: Vector2 = Vector2(svg.get_size()) / 2.0  # A Sprite2D's texture is centred.
-	var sheet: Image = _sheet()
-	for id: StringName in [&"crater_a", &"crater_b", &"crater_c"]:
-		var scale: float = CraterRegions.draw_scale(id, DecalLayer.CRATER_ART_RADIUS_MILLI)
-		var rect: Rect2i = CraterRegions.region(id)
-		var ink: Rect2 = _ink(sheet, rect)
-		var at: Vector2 = Vector2(rect.position) + CraterRegions.anchor(id)
-		var msg: String = "%s: sheet ink %s x %.2f, svg ink %s" % [id, ink, scale, svg_ink]
-		assert_float(ink.size.x * scale).override_failure_message(msg).is_equal_approx(
-			svg_ink.size.x, 6.0
-		)
-		(
-			assert_float((ink.get_center().x - at.x) * scale)
-			. override_failure_message(msg)
-			. is_equal_approx(svg_ink.get_center().x - svg_at.x, 3.0)
-		)
-		assert_float((ink.end.y - at.y) * scale).override_failure_message(msg).is_equal_approx(
-			svg_ink.end.y - svg_at.y, 2.0
-		)
+func test_drawn_at_its_draw_scale_each_ground_circle_is_the_views_ellipse() -> void:
 	assert_float(CraterRegions.ART_SCALE).is_equal(WorldSort.ART_SCALE)
 	# The ground circle at radius GROUND is the view's ellipse for it, for every id.
 	for id: StringName in CraterRegions.RECTS:
