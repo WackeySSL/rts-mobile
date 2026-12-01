@@ -90,7 +90,7 @@ vec3 flame(highp vec2 luv, float age, float seed, highp float ms) {
 	float bite = (n3 * 0.6 + n4 * 0.4 - 0.5) * (0.4 + h);
 	float inten = clamp((body + bite - h * 0.35) * 4.4, 0.0, 1.0) * clamp((1.0 - h) * 3.0, 0.0, 1.0);
 	float heat = clamp(inten * (1.2 - 0.4 * h) - age * cool, 0.0, 1.0);
-	return ramp(heat) * min(inten * 1.5, 1.0);
+	return ramp(heat) * (min(inten * 1.5, 1.0) * clamp(h * 10.0 + 0.3, 0.0, 1.0));
 }
 
 void vertex() {
