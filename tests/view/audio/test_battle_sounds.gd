@@ -142,6 +142,9 @@ func test_the_died_flags_cancelled_is_silent_boarded_clunks_and_sold_packs_up() 
 	_deliver(_died(Removal.FLAG_EXTRACTED))  # A captive lifted out (P721): no death cue.
 	assert_array(_spy.cues).is_equal([&"board", &"sold"])
 	_now_ms += 1000
+	_deliver(_died(Removal.FLAG_CLAIMED))  # A claimed vehicle changing hands (P724): none.
+	assert_array(_spy.cues).is_equal([&"board", &"sold"])
+	_now_ms += 1000
 	_deliver(_died(Removal.FLAG_DEPLOYED))  # An HQ vehicle that deployed (P855): no death cue.
 	assert_array(_spy.cues).is_equal([&"board", &"sold"])
 	_now_ms += 1000

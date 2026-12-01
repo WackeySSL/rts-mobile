@@ -52,6 +52,7 @@ func test_a_cancelled_a_boarded_and_a_sold_building_burst_nothing() -> void:
 		Removal.FLAG_BOARDED,
 		Removal.FLAG_SOLD,
 		Removal.FLAG_EXTRACTED,
+		Removal.FLAG_CLAIMED,
 		Removal.FLAG_DEPLOYED,
 	]
 	for flag: int in flags:
