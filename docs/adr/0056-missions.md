@@ -1316,6 +1316,23 @@ The convoy, in `MissionRoutes` (`game/sim/`), stacked on P726; §8 stands, these
 - **No native change, no golden moves, no `STATE_FORMAT` step:** the route arrays have existed
   since P701 and are sized only by a mission with routes.
 
+### Implementation notes (P727a, 2026-12-01)
+`MissionObjects` (`game/view/`), the mechanics' marks from the snapshot (P726, P725) and P729's
+art; `MissionMarkers` keeps the outlines and target rings.
+- **Two layers:** the node itself on the ground at z 3, with the selection rings and under the rows
+  (flare mark, lying items, charge and claim rings, watch rings, route dots), and its `overhead`
+  child at z 31, over the rows and their bars (captive sign, carried icon, flare smoke).
+- **Fog:** the sign only over `mission_site_holding` (seen, or at its last-seen record's cell); an
+  item only once found (the snapshot masks it before); a ring only on a target the player sees; a
+  watch ring only round an enemy row the player sees, only while an UNSEEN objective is ACTIVE,
+  scaled by its sight over the art's 4 tiles (`type_sight` is copied now, public type data).
+- **The flare** stands in each site's extraction area while a captive of it is LIVE; the radar
+  marks that cell in the smoke's signal green (`MinimapImage.FLARE_MARK`, `flare_points`).
+- **Rings** take step `count * 8 / ticks` of the nine; **route dots** run every 700 milli-tiles
+  along the legs from the current waypoint's predecessor on, none before the start or once done.
+- The marks are found again on a new snapshot tick or match only; a frame draws what it holds.
+  An item's look (`MissionItemDef.look`) comes from the scenario, as the sim never copies it.
+
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
   sim gains one module in two steps, one hashed section, two removal marks, one event kind and one
