@@ -69,6 +69,7 @@ func _start(
 	own.assembly_tiles = 0
 	own.press_trade_percent = 0
 	own.recall_wave_percent = 0
+	own.siege_radius_tiles = 0
 	var def: OpponentDef = Opp.def_of(_faction)
 	if stall_window >= 0 or scout_units >= 0:
 		def = def.duplicate() as OpponentDef
