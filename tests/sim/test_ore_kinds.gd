@@ -424,7 +424,8 @@ func test_the_snapshot_and_the_player_view_carry_the_kinds() -> void:
 	assert_array(snapshot.ore_kind).is_equal(world.ore_kind)
 	assert_int(snapshot.ore_mixed).is_equal(1)
 	assert_int(snapshot.ore_cell_max).is_equal(world.ore_cell_max)
-	assert_int(snapshot.ore_cell_max).is_equal((load(RULES_PATH) as RulesDef).ore_cell_max)
+	# The effective cap of a mixed match (P812, ADR 0061 section 5): the rule's 20 at 200 percent.
+	assert_int(snapshot.ore_cell_max).is_equal(40)
 	assert_array(snapshot.type_harvest_kind).is_equal(world.type_harvest_kind)
 	var view: PlayerView = PlayerView.of(world, 1)
 	assert_array(view.ore_kind).is_equal(world.ore_kind)

@@ -227,3 +227,29 @@ func test_the_blocked_cells_are_forgotten_when_the_route_moves() -> void:
 	memory.base_x -= 2
 	_think(world, memory, miner)
 	assert_int(miner._blocked.size()).is_equal(0)
+
+
+## The sim pays a mine when its layer arrives, so the credits of the lays on their way are kept
+## from the economy and production (`memory.mine_reserve`): one mine's price while the layer walks,
+## none once it has laid (a QUEUE sent on those credits was refused: the AI's budget was too high).
+func test_the_lays_on_their_way_keep_their_mine_price_from_the_economy() -> void:
+	var fixture: Array = _fixture()
+	var world: World = fixture[0]
+	var memory: AiMemory = fixture[1]
+	var loop: MatchLoop = AiRig.loop_of(world)
+	var miner: AiMines = AiMines.create(_mine_def(), _mine_level(1, 1, 0))
+	_add(world, "layer", 5500, 3500)
+	var price: int = world.type_mine_cost[Worlds.type_of(world, "layer")]
+	assert_int(price).is_greater(0)
+	assert_int(memory.mine_reserve).is_equal(0)
+	var out: Array[Command] = _think(world, memory, miner)
+	assert_int(out.size()).is_equal(1)
+	assert_int(out[0].type).is_equal(Command.Type.LAY_MINE)
+	AiRig.step(world, loop, out)
+	# The order is sent but the sim has not paid yet: the next think still keeps the price.
+	_think(world, memory, miner)
+	assert_int(world.mine_count).is_equal(0)
+	assert_int(memory.mine_reserve).is_equal(price)
+	_play(world, loop, memory, miner, 30)
+	assert_int(world.mine_count).is_equal(1)
+	assert_int(memory.mine_reserve).is_equal(0)

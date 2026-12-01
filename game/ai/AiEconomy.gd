@@ -153,13 +153,13 @@ func run(view: PlayerView, memory: AiMemory, _rng: DetRandom, out: Array[Command
 	_army_value = memory.army_value
 	_resolve(view)
 	if not _take_census(view):
-		memory.reserve_credits = 0
+		memory.reserve_credits = memory.mine_reserve
 		return
 	_head_ready = view.structure_ready()
 	if _head_ready:
 		_place(view, memory, out)
 	_queue(view, memory, out)
-	memory.reserve_credits = _spent + _hold
+	memory.reserve_credits = _spent + _hold + memory.mine_reserve
 
 
 ## The types as indexes of the view's roster, once. A step the roster lacks, or no tab builds, is
@@ -476,7 +476,7 @@ func mend(view: PlayerView, memory: AiMemory, out: Array[Command], production_sp
 
 ## QUEUE for each wish in turn while one can be queued and paid.
 func _queue(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
-	var budget: int = view.credits
+	var budget: int = view.credits - memory.mine_reserve
 	var room: int = mini(_queue_target, view.queue_slots)
 	for _step: int in room * PlayerView.TABS:
 		var type: int = _next(view, room)

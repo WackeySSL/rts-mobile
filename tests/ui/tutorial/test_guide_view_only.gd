@@ -55,14 +55,33 @@ const LESSON: String = "res://data/tutorial/basics.tres"
 ## -6412195466125411922. Ticks and command words unchanged. ECO2a (Facet data: the Linemen's own
 ## rifle hits 15, Torque 600 hp; Basics' enemies are Linemen): only the hash moved, in both runs.
 ## Before: 5528922457717748032 landscape and -2294002721948605386 portrait.
+## Re-pinned for P812 (exception 31, ADR 0061): Basics is a cross match, so its ore and its
+## harvesting changed;
+## the ticks and the command words did not. Before: 5144847473567052914 landscape and
+## 4436394419696598424 portrait.
+## Re-pinned again for P812 on the tree that holds the P701 merge and the AI mine-reserve fix
+## (exception 31, ADR 0061): ticks 1193 and 1220 and the words unchanged. Before:
+## 5144847473567052914 landscape and 4436394419696598424 portrait.
+## P843 (plan 2026-11-30-radar-and-satellite, exception 33 (a)): player 1's Signal Mast joined the
+## rows, so only the hash moved; the ticks and the command words did not (the lesson plays the
+## same). Before: 5144847473567052914 landscape and 4436394419696598424 portrait.
+## Re-pinned for P812 (exception 31, ADR 0061) on the tree with P796 and P843. Before:
+## 2301189521563481380 landscape and -2136697735387866362 portrait.
+## Re-pinned for P812 (exception 31, ADR 0061) on the tree with STATE_FORMAT 11 (P852). Ticks
+## 1193 and 1220 and the words unchanged. Before: 5528922457717748032 landscape and
+## -3292726739676181576 portrait.
 const GOLDEN_TICKS: int = 1193
-const GOLDEN_HASH: int = -6335339660735961170
 ## Re-pinned for TUT1 on the merged tree: the guide eases the camera to an off-screen subject at a
 ## beat's start, and upright a Basics beat starts with its subject off the screen, so the portrait
 ## ticks and hash moved; the command words and the landscape run did not. Before: 1220 ticks and
 ## -3292726739676181576 portrait.
+## Re-pinned for P812 (exception 31, ADR 0061) on the tree with TUT1. Before: 5528922457717748032
+## landscape and -2294002721948605386 portrait.
+## Re-pinned for P812 (exception 31, ADR 0061) on the tree with ECO2a. Before: -6335339660735961170
+## landscape and 4082058686778008807 portrait.
+const GOLDEN_HASH: int = 4815221206743213995
 const GOLDEN_TICKS_PORTRAIT: int = 1195
-const GOLDEN_HASH_PORTRAIT: int = 4082058686778008807
+const GOLDEN_HASH_PORTRAIT: int = -5700302159556662139
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i
