@@ -149,6 +149,8 @@ func _apply_dp() -> void:
 	_grid.add_theme_constant_override("h_separation", gap)
 	_emblem.custom_minimum_size = UiScale.dp_vec(EMBLEM_DP, EMBLEM_DP)
 	_xp_bar.custom_minimum_size.y = UiScale.dp(XP_BAR_DP)
+	if _mission != null:
+		_mission.apply_dp()
 	if _mission != null and _next != null:
 		var safe: Rect2 = SafeAreaMargin.rect_inside(
 			get_viewport().get_visible_rect(), SafeAreaMargin.DEFAULT_MARGIN_DP
@@ -260,6 +262,8 @@ func _show_xp() -> void:
 		_xp_box.visible = pending
 		_xp_box.modulate.a = float(not pending)  # Not a colour: 0 while it only holds space.
 	if _xp_shown or award == null:
+		return
+	if _mission.visible and award.base_xp == 0:  # A replay with no new star: the stars, no box.
 		return
 	if _xp_source != progression:
 		if _xp_source != null:

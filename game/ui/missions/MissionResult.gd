@@ -71,10 +71,9 @@ func show_objectives(
 		if snap.mission_obj_state[objective] == MissionObjectiveDef.State.HIDDEN:
 			continue
 		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
 		_lines.add_child(row)
 		var text: String = words.call(defs[objective].text_key) if objective < defs.size() else ""
-		var line: Array = _line(snap, objective, text, words, player)
+		var line: PackedStringArray = _line(snap, objective, text, words, player)
 		_glyph(row, load(GLYPHS % line[0]) as Texture2D, GLYPH_DP)
 		var label: Label = _label(row, "", &"Label")
 		label.text = line[1]
@@ -83,33 +82,44 @@ func show_objectives(
 	_stars_row.visible = false
 	_rescued.visible = false
 	_delivered.visible = false
+	apply_dp()
+
+
+## The lines' glyph gap in dp, again on each fill and on each turn of the phone (ResultScreen).
+func apply_dp() -> void:
+	for row: Node in _lines.get_children():
+		(row as Control).add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
 
 
 ## Objective `objective`'s glyph name and line at the end of the match (see the header).
 func _line(
 	snap: MatchSnapshot, objective: int, text: String, words: Callable, player: int
-) -> Array:
+) -> PackedStringArray:
 	if snap.mission_obj_state[objective] != MissionObjectiveDef.State.ACTIVE:
-		return [
-			MissionCardWords.glyph(snap, objective),
-			MissionCardWords.line(snap, objective, text, words, player),
-		]
+		return PackedStringArray(
+			[
+				MissionCardWords.glyph(snap, objective),
+				MissionCardWords.line(snap, objective, text, words, player),
+			]
+		)
 	var role: int = snap.mission_objectives[
 		objective * MissionLoad.Obj.STRIDE + MissionLoad.Obj.ROLE
 	]
 	var separator: String = words.call(MissionCardWords.SEPARATOR)
 	if role == MissionObjectiveDef.Role.FAIL:  # Held to the end.
 		var done: StringName = MissionCardWords.STATE[MissionObjectiveDef.State.DONE]
-		return [&"glyph_check", separator.join(PackedStringArray([words.call(done), text]))]
+		return PackedStringArray(
+			["glyph_check", separator.join(PackedStringArray([words.call(done), text]))]
+		)
 	var parts: PackedStringArray = PackedStringArray()
 	if role == MissionObjectiveDef.Role.BONUS:
 		parts.append(words.call(MissionCardWords.BONUS))
-	parts.append(tr(ResultText.MISSED))
+	parts.append(words.call(ResultText.MISSED))
 	parts.append(text)
 	var progress: String = MissionCardWords.progress_words(snap, objective, words, player)
 	if progress != "":
 		parts.append(progress)
-	return [MissionCardWords.glyph(snap, objective), separator.join(parts)]
+	return PackedStringArray([MissionCardWords.glyph(snap, objective), separator.join(parts)])
 
 
 ## The stars of `award` (a win's; none for a loss, a null award) and the counts of `summary`.

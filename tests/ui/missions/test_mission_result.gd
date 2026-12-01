@@ -15,6 +15,7 @@ const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const FakeFlow: GDScript = preload("res://tests/ui/support/fake_menu_flow.gd")
 const FakeProgression: GDScript = preload("res://tests/ui/support/fake_progression.gd")
 const FakeAudio: GDScript = preload("res://tests/ui/support/fake_audio.gd")
+const UiStateGuard: GDScript = preload("res://tests/support/ui_state_guard.gd")
 const MIN_DP: float = 48.0
 const TOLERANCE_PX: float = 0.5
 
@@ -31,7 +32,7 @@ func before() -> void:
 
 
 func after() -> void:
-	get_window().size = _window_size_before
+	UiStateGuard.restore(get_window(), _window_size_before)
 
 
 func before_test() -> void:
@@ -40,9 +41,8 @@ func before_test() -> void:
 
 func after_test() -> void:
 	MenuRig.end()
-	UiScale.clear_override()
 	CommandQueue.clear()
-	get_window().size = _window_size_before
+	UiStateGuard.restore(get_window(), _window_size_before)
 	_free_fakes()
 	if _words != null:
 		TranslationServer.remove_translation(_words)
@@ -72,9 +72,11 @@ func test_a_win_shows_the_objectives_the_stars_and_next_mission() -> void:
 	assert_bool(screen._grid.visible).is_false()
 	var lines: PackedStringArray = mission.objective_lines()
 	assert_int(lines.size()).is_equal(4)  # `hold` is hidden.
-	assert_str(lines[0]).starts_with("MISSED · mission.test.kill")  # Still open at the end.
+	# Still open at the end, its target (the power plant) never seen: no count shows (fog).
+	assert_str(lines[0]).is_equal("MISSED · mission.test.kill")
 	assert_str(lines[1]).is_equal("DONE · mission.test.keep")  # A FAIL objective held to the end.
-	assert_str(lines[2]).starts_with("BONUS · MISSED · ")
+	assert_str(lines[2]).is_equal("BONUS · MISSED · mission.test.visit · Points 0 of 2")
+	assert_str(lines[3]).is_equal("DONE · mission.test.collect")
 	assert_array([mission.star_lit(0), mission.star_lit(1), mission.star_lit(2)]).is_equal(
 		[true, true, false]
 	)
@@ -97,6 +99,21 @@ func test_a_win_shows_the_objectives_the_stars_and_next_mission() -> void:
 	_flow.release.emit()
 	await await_idle_frame()
 	assert_bool(next.disabled).is_false()
+
+
+## A replay that earns no new star pays 0 XP (ADR 0056, P707): the stars show, the XP box does not.
+func test_a_replay_with_no_new_star_shows_the_stars_and_no_xp() -> void:
+	await _open(true)
+	_flow.award.base_xp = 0
+	_flow.award.new_stars = 0
+	MatchRig.end(_main, [2])
+	await await_idle_frame()
+	var screen: ResultScreen = _screen()
+	var mission: MissionResult = screen.find_child("MissionResult", true, false)
+	assert_bool((mission.find_child("Stars", true, false) as Control).visible).is_true()
+	assert_str(mission.star_count_text()).is_equal("2/3")
+	assert_array([mission.star_new(0), mission.star_new(1)]).is_equal([false, false])
+	assert_bool((screen.find_child("XpBox", true, false) as Control).visible).is_false()
 
 
 ## The last mission of a chapter: no NEXT MISSION; RETRY restarts, MISSIONS leaves to the list.

@@ -157,6 +157,20 @@ func test_a_restart_keeps_the_mission_seed_and_counts_an_ended_try() -> void:
 	assert_int(_ads.completed_calls).is_equal(1)
 
 
+## NEXT MISSION counts the ended match once for the ad caps, as RETRY and MISSIONS do; a mission
+## started from the menu (no scored match) counts nothing.
+func test_next_mission_counts_the_ended_match_once() -> void:
+	await _flow.start_mission(_mission(1))
+	assert_int(_ads.completed_calls).is_equal(0)
+	_end_with(true)
+	assert_int(await _flow.start_mission(_flow.next_mission())).is_equal(OK)
+	assert_str(String(_flow.current_setup().mission_id)).is_equal("c1m2")
+	assert_int(_ads.completed_calls).is_equal(1)
+	assert_int(_ads.interstitial_calls).is_equal(1)
+	await _flow.leave_match()  # Mid-try: nothing more is counted.
+	assert_int(_ads.completed_calls).is_equal(1)
+
+
 func test_next_mission_after_a_win_only() -> void:
 	assert_object(_flow.next_mission()).is_null()  # No match.
 	await _flow.start_mission(_mission(1))
