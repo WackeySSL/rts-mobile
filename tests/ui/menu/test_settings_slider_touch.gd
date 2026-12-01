@@ -85,6 +85,38 @@ func test_a_vertical_drag_on_a_slider_scrolls_the_page_and_keeps_the_value() -> 
 	assert_float(slider.value).is_equal(5.0)
 
 
+## Lens 2 of B27: `TouchScroll` keeps the release of a touch it scrolled, so the slider never sees
+## it. Two page scrolls in a row that start on the same slider at another x must not jump it to the
+## finger (a stale finger and start point from the first), and a sideways drag still moves it.
+func test_two_scrolls_from_one_slider_keep_its_value_and_a_drag_still_moves_it() -> void:
+	await _open(ScreenSizes.LANDSCAPE[0])
+	var slider: HSlider = _screen.music_slider
+	slider.value = 5.0
+	for at: float in [0.2, 0.8]:
+		await _scroll_to(slider)
+		var rect: Rect2 = slider.get_global_rect()
+		var from: Vector2 = Vector2(rect.position.x + rect.size.x * at, rect.get_center().y)
+		TouchEvents.press(get_window(), 0, from)
+		await await_idle_frame()
+		var to: Vector2 = from
+		for i: int in range(1, STEPS + 3):
+			# Two steps under the slop first: the page has not claimed the drag yet, so the
+			# slider sees them, as a finger's first movement on a phone.
+			var step: Vector2 = Vector2(0.0, -2.0 if i <= 2 else -20.0)
+			to += step
+			TouchEvents.drag(get_window(), 0, to, step)
+			await await_idle_frame()
+		TouchEvents.release(get_window(), 0, to)
+		await await_idle_frame()
+		assert_float(slider.value).override_failure_message(str(at)).is_equal(5.0)
+	await _scroll_to(slider)
+	var rect: Rect2 = slider.get_global_rect()
+	await _swipe(
+		Vector2(rect.position.x + rect.size.x * 0.5, rect.get_center().y), rect.size.x * 0.3
+	)
+	assert_float(slider.value).is_greater(5.0)
+
+
 func _sliders() -> Array[HSlider]:
 	return [
 		_screen.sound_slider, _screen.music_slider, _screen.voice_slider, _screen.commander_slider

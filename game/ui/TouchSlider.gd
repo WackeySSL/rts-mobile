@@ -21,7 +21,9 @@ func _gui_input(event: InputEvent) -> void:
 	var touch: InputEventScreenTouch = event as InputEventScreenTouch
 	var drag: InputEventScreenDrag = event as InputEventScreenDrag
 	if touch != null:
-		if touch.pressed and _finger == -1 and editable:
+		# A press of the followed index again: its release went to the page (`TouchScroll` keeps
+		# the release of a touch it scrolled), so the old touch is over and this one starts afresh.
+		if touch.pressed and (_finger == -1 or touch.index == _finger) and editable:
 			_finger = touch.index
 			_from = touch.position
 			_dragging = false
