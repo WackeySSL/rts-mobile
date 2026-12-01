@@ -23,10 +23,10 @@ func test_the_ground_circle_is_the_view_s_ellipse_at_the_art_scale() -> void:
 		var model: BakeCraterModel = _model(id)
 		var view: Vector2 = IsoProjection.ellipse_px(model.ground_milli) / WorldSort.ART_SCALE
 		assert_vector(model.ground_half_px()).is_equal_approx(view, Vector2(0.01, 0.01))
-	# The craters' circle is the crater art's: radius 1500, as `DecalLayer` scales the art.
+	# The craters' circle is the table's: radius 1500, as `DecalLayer` scales them.
 	for id: String in ["crater_a", "crater_b", "crater_c"]:
 		assert_int(_model(id).ground_milli).override_failure_message(id).is_equal(
-			DecalLayer.CRATER_ART_RADIUS_MILLI
+			CraterRegions.GROUND[StringName(id)]
 		)
 
 

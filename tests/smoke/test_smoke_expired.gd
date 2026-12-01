@@ -6,6 +6,11 @@ extends GdUnitTestSuite
 
 const Smoke: GDScript = preload("res://tests/smoke/smoke_run.gd")
 const GhostAi: GDScript = preload("res://tests/smoke/support/ghost_ai.gd")
+const TargetProbe: GDScript = preload("res://tests/smoke/support/target_probe.gd")
+const KillCount: GDScript = preload("res://tests/smoke/support/kill_count.gd")
+## The slot of the two-seat cases: player 1 thinks on tick 5 and player 2 on tick 6, both on the
+## view of tick 5, and the slot lands on tick 7 (ADR 0065).
+const SLOT_VIEW: int = 5
 const NORMAL: Array[String] = ["normal", "normal"]
 const GONE: int = 888888
 
@@ -78,3 +83,73 @@ func test_a_command_already_gone_at_its_view_tick_is_stale_not_expired() -> void
 	assert_int(ghost.get(&"sent")).is_equal(8)
 	# The thinks of ticks 0 to 35 are applied; the one of tick 35 lands at 36, inside the 40.
 	assert_int(world.dropped_commands).is_equal(8)
+
+
+## A waiting seat's Command whose target was alive at its view and died in the step after it (the
+## slot's first step) is expired, not stale: the count reads the World of the view, not of the
+## think (SEAT2-4, ADR 0065 section 12).
+func test_a_waiting_seat_target_that_dies_after_its_view_is_expired() -> void:
+	var found: Array[int] = _two_seats(SLOT_VIEW + 1)
+	assert_array(found).is_equal([1, 1])  # [dropped, expired]: excused.
+
+
+## The same Command when its target was already gone at the view tick is stale.
+func test_a_waiting_seat_target_gone_before_its_view_is_stale() -> void:
+	var found: Array[int] = _two_seats(SLOT_VIEW)
+	assert_array(found).is_equal([1, 0])  # [dropped, expired]: counted.
+
+
+## A lone seat's Command (its slot opens and lands a tick apart) keeps today's count: a target that
+## dies in the lag tick is expired.
+func test_a_lone_seat_target_that_dies_in_the_lag_tick_is_expired() -> void:
+	var found: Array[int] = _seats(SLOT_VIEW + 1, false)
+	assert_array(found).is_equal([1, 1])
+
+
+func _two_seats(kill_at: int) -> Array[int]:
+	return _seats(kill_at, true)
+
+
+## Plays 12 ticks with player 2's probe (residue 1, `think_offset` 4) sending one ATTACK from the
+## view of SLOT_VIEW on a player-1 unit that is removed after the step that leaves the World at
+## `kill_at`; with `two`, a player-1 probe on residue 0 shares the slot. Returns [the World's
+## dropped Commands, the run's expired count].
+func _seats(kill_at: int, two: bool) -> Array[int]:
+	var setup: Dictionary = Smoke.start(1, "derrick", NORMAL)
+	var world: World = setup["world"]
+	var ids: Dictionary = _world_ids(world)
+	var probe: AiController = TargetProbe.new()
+	probe.player_id = 2
+	probe.think_period = 5
+	probe.think_offset = 4
+	probe.set(&"view_tick", SLOT_VIEW if two else SLOT_VIEW + 1)
+	probe.set(&"unit_id", ids["theirs"])
+	probe.set(&"target_id", ids["mine"])
+	var controllers: Array[AiController] = [probe]
+	if two:
+		var first: AiController = TargetProbe.new()  # Sends nothing: view_tick stays -1.
+		first.player_id = 1
+		first.think_period = 5
+		first.think_offset = 0
+		controllers = [first, probe]
+	var counter: RefCounted = KillCount.new()
+	counter.set(&"kill_at", kill_at + (0 if two else 1))
+	counter.set(&"victim", ids["mine"])
+	counter.start(world)
+	var dropped_before: int = world.dropped_commands
+	var expired: int = Smoke.run(world, setup["loop"], controllers, 12, counter)
+	assert_int(probe.get(&"sent")).is_equal(1)
+	return [world.dropped_commands - dropped_before, expired]
+
+
+## The last row of each player: a squad of the scenario's start, not its Headquarters, whose loss
+## would end the match.
+func _world_ids(world: World) -> Dictionary:
+	var mine: int = -1
+	var theirs: int = -1
+	for row: int in world.unit_count():
+		if world.owner[row] == 1:
+			mine = world.unit_id[row]
+		if world.owner[row] == 2:
+			theirs = world.unit_id[row]
+	return {"mine": mine, "theirs": theirs}

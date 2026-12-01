@@ -7,8 +7,8 @@ extends RefCounted
 ## puts on the crater's ground point) and the radius of the ground circle its art draws,
 ## milli-tiles. The sheet is at 2x, so a crater of radius `r` is drawn at `draw_scale(id, r)`,
 ## `ART_SCALE * r / GROUND`, not at `r / GROUND`. The anchors and radii are the models',
-## copied here so the game reads no tool file; a test holds the two equal. `DecalLayer` does not
-## draw from it yet (P766, P753). View only, all static.
+## copied here so the game reads no tool file; a test holds the two equal. `DecalLayer` draws its
+## craters from it and `MineLayer` its scorch (P766). View only, all static.
 
 const PATH: String = "res://assets/art/decals/craters.png"
 const SIZE: Vector2i = Vector2i(864, 200)
@@ -27,6 +27,9 @@ const ANCHORS: Dictionary[StringName, Vector2] = {
 	&"crater_c": Vector2(144, 86),
 	&"scorch_shell": Vector2(32, 21),
 }
+## The crater variants, in the order `DecalLayer` picks them by a crater's id.
+const CRATERS: Array[StringName] = [&"crater_a", &"crater_b", &"crater_c"]
+const SCORCH: StringName = &"scorch_shell"
 const GROUND: Dictionary[StringName, int] = {
 	&"crater_a": 1500,
 	&"crater_b": 1500,
@@ -43,8 +46,13 @@ static func anchor(id: StringName) -> Vector2:
 	return ANCHORS.get(id, Vector2.ZERO)
 
 
+## The sheet, null when it is not in the project.
+static func texture() -> Texture2D:
+	return load(PATH) as Texture2D if ResourceLoader.exists(PATH) else null
+
+
 ## The sprite scale that draws `id`'s art with a ground circle of radius `radius_milli`: the art is
 ## at 2x (`ART_SCALE`), so at `radius_milli == GROUND[id]` the ground circle is the view's
-## own `IsoProjection.ellipse_px`, the one `crater.svg` draws at `r / 1500` (it imports at 0.5).
+## own `IsoProjection.ellipse_px`.
 static func draw_scale(id: StringName, radius_milli: int) -> float:
 	return ART_SCALE * float(radius_milli) / float(GROUND.get(id, 1))

@@ -66,7 +66,7 @@ const HEIGHT_PX: Dictionary[StringName, Vector2] = {
 const CANVAS: Dictionary[StringName, Array] = {
 	&"renew_hq": [384, 352, 160, 456, 230, 228, 19],
 	&"renew_power": [256, 236, 107, 352, 166, 164, 19],
-	&"renew_refinery": [384, 294, 101, 456, 230, 228, 19],
+	&"renew_refinery": [384, 306, 114, 456, 230, 228, 19],
 	&"renew_barracks": [256, 236, 107, 328, 174, 164, 19],
 	&"renew_factory": [384, 332, 139, 490, 234, 228, 19],
 	&"renew_radar": [256, 160, 32, 328, 166, 164, 19],
@@ -136,6 +136,10 @@ func test_a_building_has_one_view_and_a_cast_shadow_and_the_rail_battery_has_16_
 		if sheet.has_part(&"anim"):
 			# The moving element (P143) is a part of its own, between the body and the shadow.
 			parts.insert(parts.size() - 1, "anim")
+			counts.insert(counts.size() - 1, 1)
+		if sheet.has_part(&"door"):
+			# The gate's opening frames (P798, ADR 0060 section 8) follow, also before the shadow.
+			parts.insert(parts.size() - 1, "door")
 			counts.insert(counts.size() - 1, 1)
 		# P158b: the KRITISK patch (ADR 0029; no SKADET patch, ADR 0034) sits between the moving
 		# element and the shadow.

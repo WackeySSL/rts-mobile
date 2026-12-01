@@ -71,6 +71,7 @@
 <polygon points="34.7,83 35.7,83.5 32.4,85.1 31.4,84.6" fill="#000000"/>
 <polygon points="45.1,88.2 46.1,88.7 42.8,90.3 41.9,89.9" fill="#000000"/>
 <polygon points="48.1,89.7 49.1,90.2 45.8,91.8 44.8,91.3" fill="#000000"/>
+<polygon points="41.5,85 50.4,89.5 50.1,89.6 41.2,85.2" fill="#000000"/>
 </g>
 <g stroke-width="2" stroke-linejoin="round">
 <polygon points="55.5,99.2 12,77.5 12,76.4 55.5,98.1" fill="#414A51" stroke="#1D2124"/>
@@ -115,6 +116,9 @@
 <polygon points="31.5,83.6 30.7,83.2 30.7,82.8 31.5,83.2" fill="#A8F5B0" stroke="#4C6E4F"/>
 <polygon points="34.7,81.9 31.5,83.6 31.5,83.2 34.7,81.5" fill="#7FB985" stroke="#4C6E4F"/>
 <polygon points="31.5,83.2 30.7,82.8 34,81.2 34.7,81.5" fill="#CDFFD7" stroke="#E1FFE7"/>
+<polygon points="40.8,83.9 40.5,83.7 40.5,70.6 40.8,70.7" fill="#8A9398" stroke="#3E4244"/>
+<polygon points="41.1,83.7 40.8,83.9 40.8,70.7 41.1,70.6" fill="#686F73" stroke="#3E4244"/>
+<polygon points="40.8,70.7 40.5,70.6 40.8,70.4 41.1,70.6" fill="#A8B3B9" stroke="#CBD2D5"/>
 <polygon points="47.3,79.5 33.9,72.8 33.9,72.2 47.3,79" fill="#8A9398" stroke="#3E4244"/>
 <polygon points="47.6,79.4 47.3,79.5 47.3,79 47.6,78.8" fill="#686F73" stroke="#3E4244"/>
 <polygon points="47.3,79 33.9,72.2 34.2,72.1 47.6,78.8" fill="#A8B3B9" stroke="#CBD2D5"/>

@@ -197,8 +197,8 @@ func test_no_art_file_of_the_row_names_a_key_colour_of_either_faction() -> void:
 		keys.append_array(triad)
 	var files: Array[String] = Support.FileScan.list_files("res://assets/art/svg/ground", ".svg")
 	files.append_array(Support.FileScan.list_files("res://assets/art/svg/fields", ".svg"))
-	files.append_array(Support.FileScan.list_files("res://assets/art/svg/decals", ".svg"))
-	assert_int(files.size()).is_equal(12 + 13 + 13 + 1)  # P816 brine (5) and P830 pumpjack (13).
+	# P816 brine (5) and P830 pumpjack (13); P766 retired the crater SVG for the baked sheet.
+	assert_int(files.size()).is_equal(12 + 13 + 13)
 	for path: String in files:
 		for key: String in keys:
 			(

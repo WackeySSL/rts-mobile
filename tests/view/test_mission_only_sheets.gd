@@ -11,16 +11,19 @@ extends GdUnitTestSuite
 const CAPTIVES: Array[StringName] = [&"ironward_crew", &"facet_engineers"]
 ## The cross page of the index and the neutral sheet, no captive and no select sheet (the whole
 ## match class, select sheet included, is `test_page_classes.gd`'s FLAT_CROSS): main's 2756 and
-## P858's Hubcar (+35) and P857's Spudder (+94).
-const CROSS_FRAMES: int = 2885
+## P858's Hubcar (+35) and P857's Spudder (+94), P798's Motor Hall door (+5), P818's Salt Hall (+6),
+## P799b's Heavy Yard door (+4).
+const CROSS_FRAMES: int = 2900
 const FLARE_GREEN: String = "#39BF5D"
 const BAND_ROWS: int = 640  ## `IsoAtlas.WALL_BAND_ROWS_MAX` (lit only, P742).
 ## The lit-only band with the four corners n, e, w, s (404) and P656h's blend variants.
 const MAIN_BAND_ROWS: int = 468  # Re-pinned for B21 (the ramps' back wall pieces). Before: 440.
-## The cross-faction sorted page with the captives and main's band: 2967 frames + 440, measured
-## (2910 + 440 = 3350 before P857's Spudder; 2847 + 402 = 3249 before P858's Hubcar).
-## Re-pinned for B21 (the ramps' back wall pieces). Before: 3407.
-const MISSION_PAGE_ROWS: int = 3435
+## The cross-faction sorted page with the captives and main's band: 2979 frames + 468, measured
+## (2974 + 440 = 3414 before P799b's Heavy Yard door; 2968 + 440 = 3408 before P818's Salt Hall;
+## 2967 + 440 = 3407 before P798's Motor Hall door; 2910 + 440 = 3350 before P857's Spudder; 2847 +
+## 402 = 3249 before P858's Hubcar).
+## Re-pinned for B21 (the ramps' back wall pieces). Before: 3419.
+const MISSION_PAGE_ROWS: int = 3447
 
 
 func test_only_the_captive_sheets_are_mission_only() -> void:
