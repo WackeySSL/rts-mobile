@@ -11,10 +11,10 @@ const KIT: String = "res://assets/art/terrain/kit.tres"
 const TERRAIN: String = "res://data/terrain/standard.tres"
 const SHADE: int = 140
 ## The relief band tallest first, without and with the props (P689a's kit, P686b's ramps), on the
-## band's skyline (B9), lit only (P742).
-const RELIEF_ROWS: int = 330
-const BAND_ROWS: int = 402
-const PAGE_ROWS: int = 3158  ## CROSS_PAGE_ROWS + BAND_ROWS at scale 1.0.
+## band's skyline (B9), lit only (P742); P656h's blend variants are in it (a plateau draws them).
+const RELIEF_ROWS: int = 364
+const BAND_ROWS: int = 440
+const PAGE_ROWS: int = 3196  ## CROSS_PAGE_ROWS + BAND_ROWS at scale 1.0.
 const CROSS_PAGE_ROWS: int = 2756  ## `test_iso_atlas_budget.gd`'s TODAY_CROSS.
 const PAGE_ROWS_MAX: int = PageBudget.ROWS
 ## Woods (`^`) and houses (`H`) on low ground and on a plateau (rows 4 to 7, columns 1 to 6).

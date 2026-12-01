@@ -106,14 +106,14 @@ static func apply_surrender(world: World, command: Command) -> bool:
 	return true
 
 
-## Adds every row with hp of 0 or less to its owner's loss count (see the header). It reads the
-## rows as they stand, so `World.remove_dead` calls it before the compaction, once per tick that has
-## a death; a row is gone after that and cannot count twice. One pass over the rows ascending, over
+## Adds every row with hp of 0 or less to its owner's loss count (see the header). It reads the rows
+## as they stand, so `World.remove_dead` calls it before the compaction, once per tick that has a
+## death; a row is gone after that and cannot count twice. One pass over the rows ascending, over
 ## aliased arrays, no allocation. An owner past the per-player arrays of a hand-built World, or a
 ## type past the footprint table, is a unit (or nobody) rather than an error. A cancelled site
 ## (`Production.CANCELLED`), a sold building (`Production.SOLD`) and a squad that boarded
-## (`Carry.BOARDED`) count for nobody, and neither does a vehicle that deployed (`Deploy.DEPLOYED`,
-## ADR 0063 section 5).
+## (`Carry.BOARDED`) count for nobody, nor does a captive lifted out (`Mission.EXTRACTED`, P721),
+## and neither does a vehicle that deployed (`Deploy.DEPLOYED`, ADR 0063 section 5).
 static func count_losses(world: World) -> void:
 	var alive: PackedInt32Array = world.hp
 	var pending: PackedInt32Array = world.build_left
@@ -133,6 +133,7 @@ static func count_losses(world: World) -> void:
 			or pending[row] == Production.SOLD
 			or pending[row] == Carry.BOARDED
 			or pending[row] == Deploy.DEPLOYED
+			or pending[row] == Mission.EXTRACTED
 		):
 			continue
 		if types[row] < widths.size() and widths[types[row]] > 0:

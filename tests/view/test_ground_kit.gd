@@ -73,7 +73,8 @@ func test_the_edge_layer_draws_blends_and_shores_and_none_on_rock() -> void:
 	# Row 0 is `.:^#~...`: grass (0, 0) has sand on its se edge; water (4, 0) has rock on its nw edge,
 	# grass on its sw and se edges: three open edges take the first outer corner, outer_s, in the
 	# look of the land it meets there (P656g): grass.
-	assert_that(_edge_key(0, 0)).is_equal(&"sand/blend/side_se")
+	# A side piece may be either of its variants (P656h): `_1` is its mirrored band.
+	assert_str(String(_edge_key(0, 0)).trim_suffix("_1")).is_equal("sand/blend/side_se")
 	assert_that(_edge_key(4, 0)).is_equal(&"water/shore/grass_outer_s")
 	# Rock (3, 0): its outer corner s meets water, which has no rock edge piece: no lip, no edge.
 	assert_that(_edge_key(3, 0)).is_equal(&"")

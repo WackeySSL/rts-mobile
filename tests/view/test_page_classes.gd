@@ -26,8 +26,9 @@ const FLAT_CROSS: int = 2768
 ## P644d's PNG 3x3s (test_iso_atlas_budget's TODAY_MIRROR_DERRICK).
 const FLAT_MIRROR_DERRICK: int = 2722
 const FLAT_MIRROR_LUMEN: int = 2621
-## The standard kit's lit-only band: P742's 368, then 402 with P688c's 34 ramp pieces.
-const BAND_STANDARD: int = 402
+## The standard kit's lit-only band: P742's 368, 402 with P688c's 34 ramp pieces, 404 with P688d's
+## four back-corner pieces, 440 with P656h's blend variants (measured; the cap is 640).
+const BAND_STANDARD: int = 440
 ## Every sheet, the captives with them, and the select sheet: 2887 + 31 for P858's Hubcar.
 const MISSION_CROSS: int = 2918
 ## The kit growth room of each relief class (`_room`), measured on this tree.
