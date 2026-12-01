@@ -9,6 +9,8 @@
 #                                  [--team #HEX] [--composite] [--no-ssao] [--exposure G]
 #                                  [--publish RES_DIR]
 #        bash scripts/prerender.sh --kit [--model RES] [--out DIR] [--exposure G] [--publish RES_DIR]
+#        bash scripts/prerender.sh --fx [--model RES] [--out DIR] [--scale N] [--exposure G]
+#                                  [--publish RES_DIR]
 #        bash scripts/prerender.sh --card --sheet RES [--out DIR] [--publish RES_DIR]
 #        bash scripts/prerender.sh --check
 #   --card        the item card of a pre-rendered building (tools/prerender/bake_card.gd, plan row
@@ -21,6 +23,12 @@
 #                 one PNG per piece, then posts and publishes as below; the sources of a piece
 #                 are its model file only, so --sheet is refused (exit 2). The other flags of a
 #                 bake do not apply.
+#   --fx          the effect flipbooks (ADR 0059 section 3, tools/prerender/bake_fx.gd): bakes
+#                 every assets/art/models/fx/*_fx.tres (or the one --model) into OUT/<id>/, one
+#                 raw frame per age, posts them, and tools/prerender/fx_strip.py lays the posted
+#                 frames side by side in OUT/<id>/strip/<id>.png (refused, exit 7, when a frame
+#                 has ink on its cell edge); --publish copies and lists the strip. The source of a
+#                 strip is its model file only, so --sheet is refused (exit 2).
 #   --preflight   check the image and stop (exit 0 when it is the pinned one)
 #   otherwise     check the image, then bake; --out defaults to ${TMPDIR:-/tmp}/prerender. The
 #                 flags after the first one are bake_model.gd's (see its header), except
@@ -47,16 +55,19 @@
 #        PRERENDER_SKIP_IMPORT=1  skip the import step when the caller just ran it.
 #        PRERENDER_TERRAIN_DIR=DIR  --kit without --model bakes DIR/*_detail.tres instead of
 #                 assets/art/models/terrain/ (the tests).
+#        PRERENDER_FX_DIR=DIR  --fx without --model bakes DIR/*_fx.tres instead of
+#                 assets/art/models/fx/ (the tests).
 # Exit:  0 ok
 #        1 the bake failed: Godot exited with an error or wrote SCRIPT ERROR, ERROR: or Parse
 #          Error, or no frame was written
 #        2 bad usage (no flags, a flag without its value, an --out that resolves to / or to the
-#          project dir or a dir above it, --kit with --sheet, or --kit with no terrain model to
-#          bake; the message says which)
+#          project dir or a dir above it, --kit or --fx with --sheet, or --kit or --fx with no
+#          model to bake; the message says which)
 #        3 a tool is missing; the message names it and what to install
 #        4 the image differs from the pin; one line per package: expected, found
 #        5 --check: the machine's renderer stamp is not the manifest's; nothing is compared
 #        6 the post refused the frames (a clipped sentinel pixel: frame and count are named)
+#        7 --fx: the strip writer refused the frames (ink on a cell edge, or frames that differ)
 # Bash 3.2 compatible.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -160,20 +171,23 @@ if [ "$1" = "--check" ]; then
   differ=0
   tmp="$(mktemp -d -t prerender-check.XXXXXX)"
   while IFS='|' read -r png _ _ _ sources exposure; do
-    model="$(tr ';' '\n' <<<"$sources" | sed -n 's/=.*//; /_detail\.tres$/p')"
+    model="$(tr ';' '\n' <<<"$sources" | sed -n 's/=.*//; /_detail\.tres$/p; /_fx\.tres$/p')"
     sheet="$(tr ';' '\n' <<<"$sources" | sed -n 's/=.*//; /_sheet\.tres$/p')"
     if [ -z "$model" ] && [ -n "$sheet" ] && [ "${png#*/icons/item_}" != "$png" ]; then
       here="$tmp/card-$(basename "$png" .png)"
       PRERENDER_SKIP_IMPORT=1 bash "${BASH_SOURCE[0]}" --card --sheet "$sheet" --out "$here" >/dev/null || exit $?
     elif [ -z "$model" ]; then
-      echo "prerender: DIFFERS $png (no _detail.tres source listed)" >&2
+      echo "prerender: DIFFERS $png (no _detail.tres or _fx.tres source listed)" >&2
       differ=$((differ + 1))
       continue
     else
       # One bake per (model, sheet, exposure): kit pieces of one model share it, while unit
       # entries re-published at another exposure or from another sheet get their own.
       here="$tmp/$(printf '%s|%s|%s' "$model" "$sheet" "$exposure" | sha256sum | cut -c1-16)"
-      if [ ! -d "$here/post" ] && [ -z "$sheet" ]; then
+      if [ ! -d "$here/post" ] && [ "${model%_fx.tres}" != "$model" ]; then
+        PRERENDER_SKIP_IMPORT=1 bash "${BASH_SOURCE[0]}" --fx --model "$model" --out "$here" --exposure "$exposure" >/dev/null || exit $?
+        mv "$here/$(basename "$model" _fx.tres)/strip" "$here/post"
+      elif [ ! -d "$here/post" ] && [ -z "$sheet" ]; then
         PRERENDER_SKIP_IMPORT=1 bash "${BASH_SOURCE[0]}" --kit --model "$model" --out "$here" --exposure "$exposure" >/dev/null || exit $?
         mv "$here/$(basename "$model" _detail.tres)/post" "$here/post"
       elif [ ! -d "$here/post" ]; then
@@ -192,8 +206,10 @@ if [ "$1" = "--check" ]; then
 fi
 
 kit=0
+fx=0
 card=0
 if [ "$1" = "--kit" ]; then kit=1; shift; fi
+if [ "$1" = "--fx" ]; then fx=1; shift; fi
 if [ "$1" = "--card" ]; then card=1; shift; fi
 args=()
 exposure=1.0
@@ -233,6 +249,10 @@ if [ "$kit" -eq 1 ] && [ -n "$sheet" ]; then
   echo "prerender: --sheet does not apply to --kit (a kit piece has no sheet; its only source is its model file). Nothing was rendered." >&2
   exit 2
 fi
+if [ "$fx" -eq 1 ] && [ -n "$sheet" ]; then
+  echo "prerender: --sheet does not apply to --fx (a flipbook has no sheet; its only source is its model file). Nothing was rendered." >&2
+  exit 2
+fi
 if [ "$has_out" -eq 0 ]; then args+=(--out "$out"); fi
 # OUT gets OUT/post removed and rewritten: refuse the filesystem root, the project dir and any
 # dir above it, resolved first so `.`, `..` and `/tmp/..` count too.
@@ -251,19 +271,27 @@ bake_one() {
   log="$(mktemp -t prerender.XXXXXX)"
   run_godot "$entry" -- "${args[@]}" >"$log" 2>&1 || status=$?
   cat "$log"
-  if [ "$status" -ne 0 ] || grep -Eq "$PATTERN" "$log" || ! grep -q '^bake_model: .*frames in' "$log"; then
+  if [ "$status" -ne 0 ] || grep -Eq "$PATTERN" "$log" || ! grep -Eq '^bake_(model|fx): .*frames in' "$log"; then
     echo "prerender: FAILED (Godot exit $status)" >&2
     rm -f "$log"
     exit 1
   fi
   rm -f "$log"
   rm -rf "$out/post"
-  python3 -I tools/prerender/post.py "$out" --exposure "$exposure" || exit 6
+  local ground=""
+  if [ "$kit" -eq 1 ]; then ground="--ground"; fi  # The kit's ground pieces (post.py, P656c2s).
+  python3 -I tools/prerender/post.py "$out" --exposure "$exposure" $ground || exit 6
+  local made="$out/post"
+  if [ "$fx" -eq 1 ]; then
+    rm -rf "$out/strip"
+    python3 -I tools/prerender/fx_strip.py "$out" || exit 7
+    made="$out/strip"
+  fi
   if [ -n "$publish" ]; then
     mkdir -p "${publish#res://}"
-    cp "$out"/post/*.png "${publish#res://}/"
+    cp "$made"/*.png "${publish#res://}/"
     local pngs="" f sources artmodel
-    for f in "$out"/post/*.png; do
+    for f in "$made"/*.png; do
       pngs="$pngs,${publish%/}/$(basename "$f")"
       # A building frame is read as bytes at match start (ADR 0053 section 5): "Keep File", as
       # artgen writes for an SVG frame. Kit tiles keep Godot's lossless texture import.
@@ -274,11 +302,39 @@ bake_one() {
     sources="$model"
     if [ -n "$sheet" ]; then sources="$sources,$sheet"; fi
     artmodel="$(echo "$model" | sed 's/_detail\.tres$/.tres/')"
-    if [ -f "${artmodel#res://}" ]; then sources="$sources,$artmodel"; fi
+    if [ "$artmodel" != "$model" ] && [ -f "${artmodel#res://}" ]; then sources="$sources,$artmodel"; fi
     run_godot res://tools/prerender/write_manifest.gd -- --mesa "$mesa" --png "${pngs#,}" \
       --sources "$sources" --exposure "$exposure"
   fi
 }
+
+if [ "$fx" -eq 1 ]; then
+  base_out="$out"
+  models="$model"
+  if [ -z "$models" ]; then
+    fxdir="${PRERENDER_FX_DIR:-assets/art/models/fx}"
+    prefix="res://"
+    case "$fxdir" in /*) prefix="" ;; esac
+    for f in "$fxdir"/*_fx.tres; do
+      if [ -f "$f" ]; then models="$models $prefix$f"; fi
+    done
+    if [ -z "$models" ]; then
+      echo "prerender: no effect model (*_fx.tres) in '$fxdir'. Nothing was rendered." >&2
+      exit 2
+    fi
+  fi
+  passed=("${args[@]}")
+  for model in $models; do
+    id="$(basename "$model" _fx.tres)"
+    out="$base_out/$id"
+    args=(--model "$model" --out "$out")
+    for i in "${!passed[@]}"; do
+      if [ "${passed[$i]}" = "--scale" ]; then args+=(--scale "${passed[$((i + 1))]}"); fi
+    done
+    bake_one res://tools/prerender/bake_fx.gd
+  done
+  exit 0
+fi
 
 if [ "$card" -eq 1 ]; then
   if [ -z "$sheet" ]; then
@@ -309,7 +365,6 @@ if [ "$card" -eq 1 ]; then
   fi
   exit 0
 fi
-
 if [ "$kit" -eq 1 ]; then
   base_out="$out"
   models="$model"

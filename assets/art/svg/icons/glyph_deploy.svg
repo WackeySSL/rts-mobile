@@ -1,0 +1,26 @@
+<!-- Deploy glyph: white and grey only, tinted at run time (the Deploy order of the command bar: the selected HQ vehicle sets up as a Headquarters). -->
+<!-- Shape: a closed cube-shaped box at the top with a dark lid seam, a block arrow pointing down from it, and under the arrow a wide flat 3x3 diamond of nine tiles split by dark grid lines with the middle tile dark. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- edge: the union of the parts, 4 px wide, drawn under them -->
+  <g fill="#4D4D4D" stroke="#4D4D4D" stroke-width="8" stroke-linejoin="round">
+    <path d="M64 7 L80 15 V33 L64 41 L48 33 V15 Z"/>
+    <path d="M58 48 H70 V56 H78 L64 66 L50 56 H58 Z"/>
+    <path d="M16 94 L64 70 L112 94 L64 118 Z"/>
+  </g>
+  <!-- body: the lit plane, so white -->
+  <g fill="#FFFFFF">
+    <path d="M64 7 L80 15 L64 23 L48 15 Z"/>
+    <path d="M48 15 L64 23 V41 L48 33 Z"/>
+    <path d="M58 48 H70 V56 H78 L64 66 L50 56 H58 Z"/>
+    <path d="M16 94 L64 70 L112 94 L64 118 Z"/>
+  </g>
+  <!-- shade on the lower right facets: the box's right side, the arrow's right barb, the diamond's right tile -->
+  <path d="M64 23 L80 15 V33 L64 41 Z" fill="#BFBFBF"/>
+  <path d="M64 56 H78 L64 66 Z" fill="#BFBFBF"/>
+  <path d="M80 94 L96 86 L112 94 L96 102 Z" fill="#BFBFBF"/>
+  <!-- the box's lid seam and edges, dark -->
+  <path d="M64 7 V23 M48 15 L64 23 L80 15" fill="none" stroke="#4D4D4D" stroke-width="3" stroke-linejoin="round"/>
+  <!-- the 3x3 grid, dark, and the middle tile -->
+  <path d="M32 86 L80 110 M48 78 L96 102 M32 102 L80 78 M48 110 L96 86" fill="none" stroke="#4D4D4D" stroke-width="3"/>
+  <path d="M48 94 L64 86 L80 94 L64 102 Z" fill="#4D4D4D"/>
+</svg>

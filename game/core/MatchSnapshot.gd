@@ -125,11 +125,20 @@ const COPIED: Array[StringName] = [
 	&"ammo",
 	&"type_ammo",
 	&"mod_ammo",
+	&"mission_areas",
+	&"mission_objectives",
+	&"mission_obj_state",
+	&"mission_obj_progress",
+	&"mission_obj_start",
+	&"mission_msg_id",
+	&"mission_msg_tick",
+	&"mission_allowed",
 ]
 ## Every other array of the World's ROW_ARRAYS, TYPE_ARRAYS, WEAPON_ARRAYS, PROJECTILE_ARRAYS,
 ## MAP_ARRAYS, PLAYER_ARRAYS, ORE_ARRAYS, GHOST_ARRAYS, DERIVED_ARRAYS, SETUP_ARRAYS, PAD_ARRAYS,
 ## UPGRADE_ARRAYS, PASSENGER_ARRAYS, MINE_ARRAYS, MINE_SEEN_ARRAYS, MISSION_ARRAYS and
-## MISSION_DEF_ARRAYS (P701; P705 copies what the HUD reads): the sim's working state, which no
+## MISSION_DEF_ARRAYS (P705 copies what the HUD, the markers and the build drawer read, see
+## `mission_areas`): the sim's working state, which no
 ## view reads (P290 copies the mines the local player knows). With COPIED it covers those
 ## seventeen lists exactly once (a coverage test), so a new World array fails until it is
 ## classified.
@@ -208,18 +217,12 @@ const NOT_COPIED: Array[StringName] = [
 	&"mod_taken",
 	&"income_percent",
 	&"bonus_credits",
-	&"mission_obj_state",
-	&"mission_obj_progress",
-	&"mission_obj_start",
 	&"mission_trig_fires",
 	&"mission_trig_last",
 	&"mission_flags",
 	&"mission_group_size",
 	&"mission_member_id",
 	&"mission_member_state",
-	&"mission_msg_id",
-	&"mission_msg_tick",
-	&"mission_allowed",
 	&"mission_site_freed",
 	&"mission_item_state",
 	&"mission_item_x",
@@ -229,9 +232,7 @@ const NOT_COPIED: Array[StringName] = [
 	&"mission_plant_progress",
 	&"mission_claim_progress",
 	&"mission_route_index",
-	&"mission_areas",
 	&"mission_groups",
-	&"mission_objectives",
 	&"mission_obj_list",
 	&"mission_triggers",
 	&"mission_actions",
@@ -248,7 +249,11 @@ const NOT_COPIED: Array[StringName] = [
 ## 7; 0 while it runs), the two rule ints Placement.reason reads (PlacementInput) and the two the
 ## construction UI reads (ADR 0026 section 10: the Cancel button's refund, the cards' busy state),
 ## and the map's symmetry that turns a building's exit and dock for Placement (ADR 0060 section 5).
+## The mission's two def ints come first (P705): its check period, 0 without a mission, and its
+## local player.
 const COPIED_SCALARS: Array[StringName] = [
+	&"mission_period",
+	&"mission_player",
 	&"match_end_tick",
 	&"winner",
 	&"build_reach_tiles",
@@ -350,13 +355,12 @@ var type_charge_ticks: PackedInt32Array = PackedInt32Array()
 var type_strike_radius: PackedInt32Array = PackedInt32Array()
 ## 1 for a radar building (ADR 0047 section 3), else 0.
 var type_radar: PackedInt32Array = PackedInt32Array()
-## Per player (index 0 unused), derived once per capture by `Radar` with `tick` as the stamp: 1 when
-## the player's radar scope is dark, and the stamp it ends at (0 when not dark). Not World columns,
-## so no coverage list names them (ADR 0047 section 3).
-var radar_dark: PackedInt32Array = PackedInt32Array()
+## Per player (index 0 unused), derived once per capture by `Radar` with `tick` as the stamp:
+## `radar_state` is `Radar.state` (ADR 0062 section 2: 0 ON, 1 NONE, 2 LOW_POWER, 3 BLACKOUT), and
+## `radar_dark_until` the stamp a blackout of every radar building ends at (0 for none), which the
+## scope's ring drains to whatever the reason. Not World columns, so no coverage list names them
+## (ADR 0047 section 3). P842 retired the older `radar_dark` flag.
 var radar_dark_until: PackedInt32Array = PackedInt32Array()
-## Per player, `Radar.state` at this tick (ADR 0062 section 2): 0 ON, 1 NONE, 2 LOW_POWER,
-## 3 BLACKOUT. Sized with `radar_dark`; no reader before P842.
 var radar_state: PackedInt32Array = PackedInt32Array()
 ## The layer bit of each type (World.Layer: 1 ground, 2 air, 4 low air) and the layers each weapon
 ## may hit, for the view and input (ADR 0036 section 5).
@@ -384,11 +388,29 @@ var pass_carrier: PackedInt32Array = PackedInt32Array()
 var ammo: PackedInt32Array = PackedInt32Array()
 var type_ammo: PackedInt32Array = PackedInt32Array()
 var mod_ammo: PackedInt32Array = PackedInt32Array()
+## The mission (ADR 0056 section 14, plan P705), copied for the objective card, the markers and the
+## result: the area and objective records (MissionLoad.Area and Obj, static for the match), each
+## objective's state, progress and start, the message ring (ids and ticks, oldest first) and
+## `mission_allowed` (per player and type, 1 open, for the build drawer's LOCKED card, P711). All
+## empty, and `mission_allowed` all 1, without a mission. The captives', items' and the other
+## mechanics' arrays stay in NOT_COPIED until P726.
+var mission_areas: PackedInt32Array = PackedInt32Array()
+var mission_objectives: PackedInt32Array = PackedInt32Array()
+var mission_obj_state: PackedInt32Array = PackedInt32Array()
+var mission_obj_progress: PackedInt32Array = PackedInt32Array()
+var mission_obj_start: PackedInt32Array = PackedInt32Array()
+var mission_msg_id: PackedInt32Array = PackedInt32Array()
+var mission_msg_tick: PackedInt32Array = PackedInt32Array()
+var mission_allowed: PackedByteArray = PackedByteArray()
+## The mission's check period (0: no mission) and its local player.
+var mission_period: int = 0
+var mission_player: int = 0
 var weapon_targets: PackedInt32Array = PackedInt32Array()
 var weapon_ids: Array[StringName] = []
 var faction_ids: Array[StringName] = []
 var weapon_projectile_speed: PackedInt32Array = PackedInt32Array()
-## The blast radius of each weapon, milli-tiles (a mine's weapon; 0 for the others): the blast fx.
+## The blast radius of each weapon, milli-tiles (a mine weapon's blast, a shell gun's splash; 0 for
+## the others): the blast fx.
 var weapon_blast_milli: PackedInt32Array = PackedInt32Array()
 
 ## Projectile slots (proj_id 0 = free) and the previous snapshot's slots. A slot whose `proj_id`
@@ -631,6 +653,8 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	map_rows = world.map_rows
 	map_symmetry = world.map_symmetry
 	match_end_tick = world.match_end_tick
+	mission_period = world.mission_period
+	mission_player = world.mission_player
 	winner = world.winner
 	build_reach_tiles = world.build_reach_tiles
 	building_cap = world.building_cap
@@ -708,6 +732,14 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	ammo = world.ammo.duplicate()
 	type_ammo = world.type_ammo.duplicate()
 	mod_ammo = world.mod_ammo.duplicate()
+	mission_areas = world.mission_areas.duplicate()
+	mission_objectives = world.mission_objectives.duplicate()
+	mission_obj_state = world.mission_obj_state.duplicate()
+	mission_obj_progress = world.mission_obj_progress.duplicate()
+	mission_obj_start = world.mission_obj_start.duplicate()
+	mission_msg_id = world.mission_msg_id.duplicate()
+	mission_msg_tick = world.mission_msg_tick.duplicate()
+	mission_allowed = world.mission_allowed.duplicate()
 	weapon_targets = world.weapon_targets.duplicate()
 	weapon_projectile_speed = world.weapon_projectile_speed.duplicate()
 	weapon_blast_milli = world.weapon_blast_milli.duplicate()
@@ -750,16 +782,14 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 		_align_prev(previous.unit_id, previous.pos_x, previous.pos_y)
 
 
-## `radar_dark`, `radar_dark_until` and `radar_state` for players 1 to `player_count`, stamped with
-## `tick`. The three arrays are sized on the first capture and then only written in place.
+## `radar_dark_until` and `radar_state` for players 1 to `player_count`, stamped with `tick`. The
+## two arrays are sized on the first capture and then only written in place.
 func _capture_radar(world: World) -> void:
 	var size: int = world.player_count + 1
-	if radar_dark.size() != size:
-		radar_dark.resize(size)
+	if radar_state.size() != size:
 		radar_dark_until.resize(size)
 		radar_state.resize(size)
 	for player: int in range(1, size):
-		radar_dark[player] = 1 if Radar.dark(world, player, tick) else 0
 		radar_dark_until[player] = Radar.dark_until(world, player, tick)
 		radar_state[player] = Radar.state(world, player, tick)
 

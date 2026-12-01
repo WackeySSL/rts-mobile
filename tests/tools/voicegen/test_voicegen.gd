@@ -170,6 +170,47 @@ func test_a_bad_line_file_is_refused() -> void:
 	assert_array(VoiceLines.problems(_fixture_file(), "renew")).is_not_empty()  # wrong file name
 
 
+## A commander line (ADR 0057 Amendment 1) names a known event, and `unit_ready` may name its
+## count bucket (1 to 4) with a longer `max_seconds` of its own; a unit line names no event. Only a
+## commander line's config (and so its manifest entry) carries the event.
+func test_a_commander_line_names_a_known_event_and_its_count() -> void:
+	var file: Dictionary = _fixture_file()
+	var line: Dictionary = file["lines"][0]
+	line["kind"] = "commander"
+	line["event"] = "unit_ready"
+	line["count_min"] = 3
+	line["edits"] = {"max_seconds": 2.2}
+	assert_array(VoiceLines.problems(file, "fossil")).is_empty()
+	var made: Dictionary = VoiceLines.config(file, line)
+	assert_array([made["event"], made["count_min"], made["edits"]["max_seconds"]]).is_equal(
+		["unit_ready", 3, 2.2]
+	)
+	assert_bool(VoiceLines.config(file, file["lines"][1]).has("event")).is_false()
+	var cases: Dictionary = {
+		"no event": ["event", null],
+		"unknown event": ["event", "victory_lap"],
+		"count on another event": ["event", "low_power"],
+		"count 0": ["count_min", 0],
+		"count 5": ["count_min", 5],
+		"count 2.5": ["count_min", 2.5],
+	}
+	for name: String in cases:
+		var bad: Dictionary = _fixture_file()
+		bad["lines"][0].merge({"kind": "commander", "event": "unit_ready", "count_min": 2}, true)
+		if cases[name][1] == null:
+			bad["lines"][0].erase(cases[name][0])
+		else:
+			bad["lines"][0][cases[name][0]] = cases[name][1]
+		(
+			assert_array(VoiceLines.problems(bad, "fossil"))
+			. override_failure_message(name)
+			. is_not_empty()
+		)
+	var unit_with_event: Dictionary = _fixture_file()
+	unit_with_event["lines"][0]["event"] = "unit_ready"
+	assert_array(VoiceLines.problems(unit_with_event, "fossil")).is_not_empty()
+
+
 func test_requests_write_one_body_per_line_and_refuse_an_unknown_line() -> void:
 	var bodies: String = _dir + "/bodies"
 	var run: Array = _cli(["requests", "--lines", FIXTURE_LINES, "--body-dir", bodies])

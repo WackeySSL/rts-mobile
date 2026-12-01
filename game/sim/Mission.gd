@@ -3,17 +3,36 @@ extends RefCounted
 ## The mission's rules in the sim (ADR 0056 sections 2 and 4, plan row P702): the objectives and
 ## the end. `Sim.step` calls `run` inside PRODUCTION, after `Production.run` and before
 ## `Outcome.run`. Pure static functions over the World's mission tables (MissionLoad's records);
-## GDScript only, no kernel. Triggers and actions are P703's, the captives', items' and the other
-## mechanics' kinds P720 on; an objective of a kind this file does not know stays as it is.
+## GDScript only, no kernel. Triggers and actions are in MissionTriggers and MissionActions
+## (P703); the captive sites are freed here (P720) and the items move here (P722); the other
+## mechanics' kinds come from P721 on, and an objective of a kind this file does not know stays as
+## it is.
 ##
 ## Cadence. Without a mission (`mission_period` 0) and after the end, `run` is one comparison. With
 ## one, a check runs on every tick that is a multiple of `mission_period`, tick 0 included, so a
 ## timer fires on the first check at or after its tick.
 ##
-## A check, in this order (ADR 0056 section 2): the one pass over the rows, when an active
-## objective needs it (`mission_area_count`, the units of each player in each area; and the rows
-## the counting kinds count, written straight into their progress); then the objectives in index
-## order; then the end test, a loss first, then the win.
+## A check, in this order (ADR 0056 section 2): the carried items (see Items); the one pass over the
+## rows, when an active objective, a trigger that can still fire, a LYING item or a held site with
+## the GUARDS rule needs it (`mission_area_count`, the units of each player in each area; the rows
+## the counting kinds count, written straight into their progress; the items' finds and pick-ups);
+## then the captive sites in site order (see Captives); then the triggers (MissionTriggers, P703),
+## which stop the check when one ends the match; then the objectives in index order; then the end
+## test, a loss first, then the win.
+##
+## Captives (ADR 0056 section 6, P720). A site's captives are passenger records of the local player
+## in its holding building (MissionLoad). A held site (`mission_site_freed` -1) is freed, its tick
+## stamped, when one of its release bits holds: GUARDS, no guard alive and a unit of the local
+## player in the yard; BREACH, the building's hp at most `breach_percent` of its type's. A RELEASE
+## action frees it whatever the bits say (`free_site`). A freed site unloads its records on every
+## check (Carry.unload_from at full hp; one with no free cell stays for the next) and gives the new
+## rows one MOVE to the muster tile. A building that dies first ejects them (Carry.perish).
+##
+## Extraction (P721, `remove_step`, in REMOVE before `World.remove_dead`, on a check tick only): a
+## LIVE member of a site's captive group is EXTRACTED when its living row stands in the site's
+## extraction area (the row is marked EXTRACTED and leaves in the same REMOVE), or when its record
+## rides a living carrier of the local player that stands there (the record is dropped). Its member
+## state becomes EXTRACTED, which counts as alive; RESCUE counts only those.
 ##
 ## The kinds of revision 1 and their progress (the HUD reads it, P705):
 ## - DESTROY_ALL: the owner's rows with hp above 0 that are left (buildings only, in the area when
@@ -32,9 +51,23 @@ extends RefCounted
 ## - TIME_LIMIT: the ticks since the start; FAILED when the tick passes start + ticks.
 ## - AREA_LOST: the ticks an enemy has held the area in a row (an enemy's unit and none of the local
 ##   player's; contested pauses, anything else sets it back to 0); FAILED at `ticks`.
+## - RESCUE: the site's captives that are EXTRACTED; DONE at `count`.
+## - DELIVER: the listed items that are DELIVERED; DONE at `count`.
 ## A unit is a row whose type has no footprint; an enemy is any player but the local one and
 ## neutral 0. A member is alive when it is EXTRACTED or CLAIMED, or LIVE with a row whose hp is
-## above 0. DONE and FAILED are final, and a HIDDEN objective is not checked until `activate`.
+## above 0 or a passenger record (held, or aboard a carrier; the area count takes rows only). DONE
+## and FAILED are final, and a HIDDEN objective is not checked until `activate`.
+##
+## Items (ADR 0056 section 7, P722). A CARRIED item copies its holder's position each check; it is
+## DELIVERED (holder 0) when the holder stands in its delivery area, and LYING again at its last
+## copied position when the holder is no longer a row (killed, or boarded a carrier). In the row
+## pass, a living row within `find_reach` of a LYING item sets its owner's found bit (squared
+## distances, integers), and the item's pick-up candidate is the lowest id (not row index) among
+## the living, complete, mobile rows of a taker whose move class is in `carrier_classes`, that
+## hold no item and stand within `pick_reach`; it is kept as a negative id in `mission_item_holder`
+## until the pass ends, so nothing is allocated. Then the candidate picks the item up if a taker
+## has found it by now and it did not pick another item up on this check. Each change writes an
+## ITEM event.
 ##
 ## The end. A loss when an objective of role PRIMARY or FAIL is FAILED, else a win when there is a
 ## PRIMARY and every PRIMARY is DONE (a hidden one is not). BONUS never ends the match. A win makes
@@ -45,6 +78,14 @@ extends RefCounted
 const OBJ: int = MissionLoad.Obj.STRIDE
 const AREA: int = MissionLoad.Area.STRIDE
 const GROUP: int = MissionLoad.Group.STRIDE
+const SITE: int = MissionLoad.Site.STRIDE
+## The `build_left` mark of a captive row lifted out at its extraction area (P721): hp 0 as well,
+## so REMOVE takes it in the same tick with DIED flag `Removal.FLAG_EXTRACTED`, and
+## `Outcome.count_losses` counts no loss.
+const EXTRACTED: int = -4
+const ITEM: int = MissionLoad.Item.STRIDE
+const LYING: int = MissionItemDef.State.LYING
+const CARRIED: int = MissionItemDef.State.CARRIED
 
 
 static func run(world: World) -> void:
@@ -58,9 +99,13 @@ static func run(world: World) -> void:
 ## (per row, one per area and one per counting objective) plus the member lookups, the seam the
 ## bound test reads (ADR 0056 section 10). No allocation.
 static func check(world: World) -> int:
-	var cost: int = 0
-	if _needs_pass(world):
+	var cost: int = _carry_items(world)
+	if _needs_pass(world) or MissionTriggers.need_areas(world):
 		cost += _row_pass(world)
+	cost += _sites(world)
+	cost += MissionTriggers.run(world)
+	if world.match_end_tick > 0:
+		return cost  # An END action.
 	var states: PackedInt32Array = world.mission_obj_state
 	for objective: int in states.size():
 		if states[objective] == MissionObjectiveDef.State.ACTIVE:
@@ -91,6 +136,129 @@ static func _needs_pass(world: World) -> bool:
 			return true
 		if states[objective] == MissionObjectiveDef.State.ACTIVE and _reads_areas(world, objective):
 			return true
+	for site: int in world.mission_site_freed.size():
+		var bits: int = world.mission_sites[site * SITE + MissionLoad.Site.RELEASE]
+		if world.mission_site_freed[site] < 0 and bits & MissionCaptiveDef.Release.GUARDS != 0:
+			return true
+	return world.mission_item_state.has(LYING)
+
+
+## The captive sites in order (see Captives); returns the passenger records looked at.
+static func _sites(world: World) -> int:
+	var cost: int = 0
+	for site: int in world.mission_site_freed.size():
+		if world.mission_site_freed[site] < 0 and not _released(world, site):
+			continue
+		cost += mini(world.pass_count, world.pass_id.size())
+		free_site(world, site)
+	return cost
+
+
+## Frees `site` (see Captives): stamps its tick the first time, unloads what is still aboard and
+## sends the new rows to the muster tile. Allocates at event cadence (the rows of one unload).
+static func free_site(world: World, site: int) -> void:
+	if site < 0:
+		return
+	if world.mission_site_freed[site] < 0:
+		world.mission_site_freed[site] = world.tick
+	var carrier: int = holding_id(world, site)
+	if world.index_of(carrier) < 0 or Carry.aboard(world, carrier) == 0:
+		return
+	var events: PackedInt32Array = world.events
+	var from: int = events.size()
+	Carry.unload_from(world, carrier, Carry.PERCENT)
+	events = world.events
+	var ids: PackedInt32Array = PackedInt32Array()  # Event cadence: one unload.
+	for at: int in range(from, events.size(), World.EVENT_STRIDE):
+		if events[at] == World.Event.UNLOADED:
+			ids.append(events[at + 1])  # alloc-ok
+	var rows: PackedInt32Array = PackedInt32Array()
+	for id: int in ids:
+		rows.append(world.index_of(id))  # alloc-ok
+	var at: int = site * SITE
+	var record: PackedInt32Array = world.mission_sites
+	var x: int = record[at + MissionLoad.Site.MUSTER_X] * World.MILLI_PER_TILE + World.TILE_CENTRE
+	var y: int = record[at + MissionLoad.Site.MUSTER_Y] * World.MILLI_PER_TILE + World.TILE_CENTRE
+	MissionActions.point_order(world, rows, World.Order.MOVE, x, y)
+
+
+## REMOVE's step for the captives (see Extraction): on a check tick of a world with a site. No
+## allocation: the member slots of each captive group, and the passenger table for a missing row.
+static func remove_step(world: World) -> void:
+	var freed: PackedInt32Array = world.mission_site_freed
+	if freed.is_empty() or world.match_end_tick > 0 or world.tick % world.mission_period != 0:
+		return
+	var areas: PackedInt32Array = world.mission_areas
+	for site: int in freed.size():
+		var area: int = world.mission_sites[site * SITE + MissionLoad.Site.EXTRACTION]
+		var group: int = world.mission_sites[site * SITE + MissionLoad.Site.GROUP]
+		var first: int = world.mission_groups[group * GROUP + MissionLoad.Group.FIRST]
+		for slot: int in range(first, first + world.mission_group_size[group]):
+			if area < 0 or world.mission_member_state[slot] != MissionGroupDef.MemberState.LIVE:
+				continue
+			var id: int = world.mission_member_id[slot]
+			var row: int = world.index_of(id)
+			if row >= 0:
+				if (
+					world.hp[row] > 0
+					and world.build_left[row] == 0
+					and in_area(areas, area, world.pos_x[row], world.pos_y[row])
+				):
+					world.hp[row] = 0
+					world.build_left[row] = EXTRACTED
+					world.mission_member_state[slot] = MissionGroupDef.MemberState.EXTRACTED
+				continue
+			var at: int = _record_of(world, id)
+			var carrier: int = world.index_of(world.pass_carrier[at]) if at >= 0 else -1
+			if (
+				carrier >= 0
+				and world.hp[carrier] > 0
+				and world.owner[carrier] == world.mission_player
+				and in_area(areas, area, world.pos_x[carrier], world.pos_y[carrier])
+			):
+				Carry.drop_extracted(world, at)
+				world.mission_member_state[slot] = MissionGroupDef.MemberState.EXTRACTED
+
+
+## The passenger record of `id`, or -1.
+static func _record_of(world: World, id: int) -> int:
+	for at: int in mini(world.pass_count, world.pass_id.size()):
+		if world.pass_id[at] == id:
+			return at
+	return -1
+
+
+## The members of `group` that are EXTRACTED.
+static func _extracted(world: World, group: int) -> int:
+	var first: int = world.mission_groups[group * GROUP + MissionLoad.Group.FIRST]
+	var found: int = 0
+	for slot: int in range(first, first + world.mission_group_size[group]):
+		found += int(world.mission_member_state[slot] == MissionGroupDef.MemberState.EXTRACTED)
+	return found
+
+
+## The id of `site`'s holding building: the first member of its holding group.
+static func holding_id(world: World, site: int) -> int:
+	var holding: int = world.mission_sites[site * SITE + MissionLoad.Site.HOLDING]
+	return world.mission_member_id[world.mission_groups[holding * GROUP + MissionLoad.Group.FIRST]]
+
+
+## Whether a held site's release bits hold (see Captives).
+@warning_ignore("integer_division")
+static func _released(world: World, site: int) -> bool:
+	var at: int = site * SITE
+	var record: PackedInt32Array = world.mission_sites
+	var bits: int = record[at + MissionLoad.Site.RELEASE]
+	if bits & MissionCaptiveDef.Release.GUARDS != 0:
+		var players: int = world.player_count + 1
+		var yard: int = record[at + MissionLoad.Site.YARD]
+		var guards: int = alive_members(world, record[at + MissionLoad.Site.GUARDS], -1)
+		if guards == 0 and world.mission_area_count[yard * players + world.mission_player] > 0:
+			return true
+	var row: int = world.index_of(holding_id(world, site))
+	if bits & MissionCaptiveDef.Release.BREACH != 0 and row >= 0:
+		var full: int = world.type_max_hp[world.type_index[row]]
+		return world.hp[row] <= full * record[at + MissionLoad.Site.BREACH] / 100
 	return false
 
 
@@ -123,7 +291,7 @@ static func _row_pass(world: World) -> int:
 		var inside: int = 0  # One bit per area.
 		for area: int in area_count:
 			cost += 1
-			if _in_area(areas, area, xs[row], ys[row]):
+			if in_area(areas, area, xs[row], ys[row]):
 				inside |= 1 << area
 				if unit and owner < players:
 					counts[area * players + owner] += 1
@@ -135,6 +303,8 @@ static func _row_pass(world: World) -> int:
 				cost += 1
 				if _row_counts(world, objective, row, inside):
 					progress[objective] += 1
+		cost += _item_row(world, row)
+	_pick_items(world)
 	return cost
 
 
@@ -156,7 +326,7 @@ static func _check_objective(world: World, objective: int) -> int:
 			done = progress[objective] == 0
 		MissionObjectiveDef.Kind.DESTROY_GROUP:
 			cost = _group_size(world, group)
-			progress[objective] = _alive_members(world, group, -1)
+			progress[objective] = alive_members(world, group, -1)
 			done = progress[objective] == 0
 		MissionObjectiveDef.Kind.SURVIVE:
 			progress[objective] = mini(world.tick - start, ticks)
@@ -168,7 +338,7 @@ static func _check_objective(world: World, objective: int) -> int:
 			if group >= 0:
 				cost = _group_size(world, group)
 				var area: int = record[at + MissionLoad.Obj.AREA]
-				progress[objective] = _alive_members(world, group, area)
+				progress[objective] = alive_members(world, group, area)
 			done = progress[objective] >= count
 		MissionObjectiveDef.Kind.COLLECT:
 			progress[objective] = _harvested(world) - start
@@ -177,7 +347,7 @@ static func _check_objective(world: World, objective: int) -> int:
 			done = progress[objective] >= count
 		MissionObjectiveDef.Kind.KEEP_GROUP:
 			cost = _group_size(world, group)
-			progress[objective] = _alive_members(world, group, -1)
+			progress[objective] = alive_members(world, group, -1)
 			failed = progress[objective] < count
 		MissionObjectiveDef.Kind.TIME_LIMIT:
 			progress[objective] = mini(world.tick - start, ticks)
@@ -185,6 +355,22 @@ static func _check_objective(world: World, objective: int) -> int:
 		MissionObjectiveDef.Kind.AREA_LOST:
 			_hold(world, objective, record[at + MissionLoad.Obj.AREA], true)
 			failed = progress[objective] >= ticks
+		MissionObjectiveDef.Kind.RESCUE:
+			var site_group: int = world.mission_sites[
+				record[at + MissionLoad.Obj.SITE] * SITE + MissionLoad.Site.GROUP
+			]
+			cost = _group_size(world, site_group)
+			progress[objective] = _extracted(world, site_group)
+			done = progress[objective] >= count
+		MissionObjectiveDef.Kind.DELIVER:
+			progress[objective] = 0
+			var first: int = record[at + MissionLoad.Obj.LIST_FIRST]
+			for entry: int in range(first, first + record[at + MissionLoad.Obj.LIST_COUNT]):
+				var item: int = world.mission_obj_list[entry]
+				progress[objective] += int(
+					world.mission_item_state[item] == MissionItemDef.State.DELIVERED
+				)
+			done = progress[objective] >= count
 	if failed:
 		world.mission_obj_state[objective] = MissionObjectiveDef.State.FAILED
 	elif done:
@@ -230,12 +416,12 @@ static func _end_test(world: World) -> void:
 			if states[objective] == MissionObjectiveDef.State.DONE:
 				primaries_done += 1
 	if lost:
-		_end(world, false)
+		end_match(world, false)
 	elif primaries > 0 and primaries_done == primaries:
-		_end(world, true)
+		end_match(world, true)
 
 
-static func _end(world: World, won: bool) -> void:
+static func end_match(world: World, won: bool) -> void:
 	var stamp: int = world.tick + 1
 	var local: int = world.mission_player
 	var defeated: PackedInt32Array = world.defeated_tick
@@ -253,7 +439,7 @@ static func _end(world: World, won: bool) -> void:
 
 ## The members of `group` that are alive (see the header); with `area` at 0 or above, only the LIVE
 ## members whose row stands in it.
-static func _alive_members(world: World, group: int, area: int) -> int:
+static func alive_members(world: World, group: int, area: int) -> int:
 	if group < 0:
 		return 0
 	var first: int = world.mission_groups[group * GROUP + MissionLoad.Group.FIRST]
@@ -265,11 +451,19 @@ static func _alive_members(world: World, group: int, area: int) -> int:
 			alive += int(area < 0)
 			continue
 		var row: int = world.index_of(ids[slot])
-		if row < 0 or world.hp[row] <= 0:
+		if row < 0:
+			alive += int(area < 0 and _aboard(world, ids[slot]))
 			continue
-		if area < 0 or _in_area(world.mission_areas, area, world.pos_x[row], world.pos_y[row]):
+		if world.hp[row] <= 0:
+			continue
+		if area < 0 or in_area(world.mission_areas, area, world.pos_x[row], world.pos_y[row]):
 			alive += 1
 	return alive
+
+
+## Whether `id` is a passenger record (a pass over the live records, no allocation).
+static func _aboard(world: World, id: int) -> bool:
+	return _record_of(world, id) >= 0
 
 
 static func _group_size(world: World, group: int) -> int:
@@ -277,7 +471,7 @@ static func _group_size(world: World, group: int) -> int:
 
 
 ## Whether the point (x, y) in milli-tiles lies in `area` (its end tiles are exclusive).
-static func _in_area(areas: PackedInt32Array, area: int, x: int, y: int) -> bool:
+static func in_area(areas: PackedInt32Array, area: int, x: int, y: int) -> bool:
 	var at: int = area * AREA
 	var milli: int = World.MILLI_PER_TILE
 	return (
@@ -327,6 +521,117 @@ static func _row_counts(world: World, objective: int, row: int, inside: int) -> 
 				and world.build_left[row] == 0
 			)
 	return owner == world.mission_player and type == record[at + MissionLoad.Obj.TYPE]
+
+
+## The CARRIED items (see Items); returns the items looked at.
+static func _carry_items(world: World) -> int:
+	var states: PackedInt32Array = world.mission_item_state
+	var holders: PackedInt32Array = world.mission_item_holder
+	for item: int in states.size():
+		if states[item] != CARRIED:
+			continue
+		var row: int = world.index_of(holders[item])
+		if row < 0:
+			states[item] = LYING
+			holders[item] = 0
+			_item_event(world, item)
+			continue
+		world.mission_item_x[item] = world.pos_x[row]
+		world.mission_item_y[item] = world.pos_y[row]
+		var area: int = world.mission_items[item * ITEM + MissionLoad.Item.AREA]
+		if area >= 0 and in_area(world.mission_areas, area, world.pos_x[row], world.pos_y[row]):
+			states[item] = MissionItemDef.State.DELIVERED
+			holders[item] = 0
+			_item_event(world, item)
+	return states.size()
+
+
+## The row pass's step for the LYING items (see Items); returns the items looked at.
+static func _item_row(world: World, row: int) -> int:
+	var states: PackedInt32Array = world.mission_item_state
+	var record: PackedInt32Array = world.mission_items
+	var found: PackedInt32Array = world.mission_item_found
+	var holders: PackedInt32Array = world.mission_item_holder
+	var bit: int = 1 << world.owner[row]
+	var cost: int = 0
+	for item: int in states.size():
+		if states[item] != LYING:
+			continue
+		cost += 1
+		var at: int = item * ITEM
+		var dx: int = world.pos_x[row] - world.mission_item_x[item]
+		var dy: int = world.pos_y[row] - world.mission_item_y[item]
+		var distance: int = dx * dx + dy * dy
+		var find: int = record[at + MissionLoad.Item.FIND]
+		if distance <= find * find and found[item] & bit == 0:
+			found[item] |= bit
+			_item_event(world, item)
+		var pick: int = record[at + MissionLoad.Item.PICK]
+		if (
+			record[at + MissionLoad.Item.TAKERS] & bit == 0
+			or distance > pick * pick
+			or not _may_carry(world, row, record[at + MissionLoad.Item.CLASSES])
+		):
+			continue
+		var id: int = world.unit_id[row]
+		if holders[item] == 0 or id < -holders[item]:
+			holders[item] = -id
+	return cost
+
+
+## After the row pass: each LYING item's candidate picks it up (see Items).
+static func _pick_items(world: World) -> void:
+	var states: PackedInt32Array = world.mission_item_state
+	var holders: PackedInt32Array = world.mission_item_holder
+	for item: int in states.size():
+		if states[item] != LYING or holders[item] >= 0:
+			continue
+		var id: int = -holders[item]
+		holders[item] = 0
+		var takers: int = world.mission_items[item * ITEM + MissionLoad.Item.TAKERS]
+		if world.mission_item_found[item] & takers == 0 or _holds(world, id):
+			continue
+		var row: int = world.index_of(id)
+		states[item] = CARRIED
+		holders[item] = id
+		world.mission_item_x[item] = world.pos_x[row]
+		world.mission_item_y[item] = world.pos_y[row]
+		_item_event(world, item)
+
+
+## Whether `row` may carry an item of `classes`: complete, mobile, of a class in the bits, and
+## holding no item.
+static func _may_carry(world: World, row: int, classes: int) -> bool:
+	var type: int = world.type_index[row]
+	return (
+		world.build_left[row] == 0
+		and world.type_speed[type] > 0
+		and (classes >> world.type_move_class[type]) & 1 == 1
+		and not _holds(world, world.unit_id[row])
+	)
+
+
+## Whether the row id `id` holds a CARRIED item (at most ITEMS_MAX comparisons).
+static func _holds(world: World, id: int) -> bool:
+	for item: int in world.mission_item_state.size():
+		if world.mission_item_state[item] == CARRIED and world.mission_item_holder[item] == id:
+			return true
+	return false
+
+
+## An ITEM event for `item` as it stands (World.Event).
+static func _item_event(world: World, item: int) -> void:
+	var events: PackedInt32Array = world.events
+	var at: int = events.size()
+	events.resize(at + World.EVENT_STRIDE)  # Event cadence: one change of one item.
+	events[at] = World.Event.ITEM
+	events[at + 1] = item
+	events[at + 2] = world.mission_item_x[item]
+	events[at + 3] = world.mission_item_y[item]
+	events[at + 4] = world.mission_item_state[item]
+	events[at + 5] = maxi(world.mission_item_holder[item], 0)  # A candidate is no holder yet.
+	events[at + 6] = world.mission_item_found[item]
+	events[at + 7] = 0
 
 
 static func _harvested(world: World) -> int:

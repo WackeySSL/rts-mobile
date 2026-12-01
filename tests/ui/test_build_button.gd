@@ -18,6 +18,7 @@ const TouchEvents: GDScript = preload("res://tests/support/touch_events.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const Sw: GDScript = preload("res://tests/ui/support/sidebar_world.gd")
 const RadarRig: GDScript = preload("res://tests/ui/support/radar_rig.gd")
+const AtlasCache: GDScript = preload("res://tests/ui/support/atlas_cache.gd")
 const CUTOUT_PX: int = 100
 const TOLERANCE_PX: float = 1.5
 const BASE: Array[String] = ["headquarters", "power_plant", "barracks", "vehicle_factory"]
@@ -31,10 +32,12 @@ var _runner: MatchRunner
 
 func before() -> void:
 	_window_size_before = get_window().size
+	AtlasCache.begin()
 
 
 func after() -> void:
 	get_window().size = _window_size_before
+	AtlasCache.end(self, 1)
 
 
 func after_test() -> void:

@@ -32,19 +32,25 @@ body = "The camera stops at the edge of the map. You can scroll the edge up to t
 script = ExtResource("3_ent")
 id = &"camera-radar"
 title = "The radar and the full map"
-body = "The round radar at the top right shows the ground around your view. Tap it to unfold the whole map. Tap or drag on the map to jump the view there. Black ground is ground you have never seen, and dimmed ground is ground you saw before. Your units and buildings show in your colour. Enemies show only where you see them now: a cross is a unit and a rounded blob is a building. The map folds away after a few seconds. Tap the pin to keep it open, or the arrows button to fold it at once. If a Dusk Array switches off your radar building, the radar goes dark and the map folds."
+body = "The round radar at the top right shows the ground around your view. Tap it to unfold the whole map. Tap or drag on the map to jump the view there. Black ground is ground you have never seen, and dimmed ground is ground you saw before. Your units and buildings show in your colour. Enemies show only where you see them now: a cross is a unit and a rounded blob is a building. The map folds away after a few seconds. Tap the pin to keep it open, or the arrows button to fold it at once. The radar works only while you have a finished Signal Mast or Relay Post that is switched on and enough power. Otherwise it goes dark and the map folds."
 
 [sub_resource type="Resource" id="e6"]
 script = ExtResource("3_ent")
 id = &"camera-hold-full-map"
 title = "Send units from the full map"
-body = "Select units, then hold one finger still on the full map. They move to that spot and the view jumps there, so you see them go. One hold is one order; lift your finger and hold again for another. A quick tap or a slide sends nothing. Tankers sent this way only drive there. To load oil, tap the field itself."
+body = "While your radar works, select units, then hold one finger still on the full map. They move to that spot and the view jumps there, so you see them go. One hold is one order; lift your finger and hold again for another. A quick tap or a slide sends nothing. Tankers sent this way only drive there. To load oil, tap the field itself."
+
+[sub_resource type="Resource" id="e_radar_offline"]
+script = ExtResource("3_ent")
+id = &"camera-radar-offline"
+title = "The radar is dark"
+body = "The round radar goes dark when you have no finished Signal Mast or Relay Post, when you use more power than you make, or when a Dusk Array switches your radar building off. It stays in its corner with a sign that says why: a grey mast, the red low-power sign or the amber switched-off sign. During a blackout an amber ring runs down until it ends. Tapping it opens nothing, and an open full map folds away. The message at the top still tells you when you are attacked."
 
 [sub_resource type="Resource" id="s0"]
 script = ExtResource("2_sec")
 id = &"camera"
 title = "Camera"
-entries = Array[ExtResource("3_ent")]([SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6")])
+entries = Array[ExtResource("3_ent")]([SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e_radar_offline")])
 
 [sub_resource type="Resource" id="e7"]
 script = ExtResource("3_ent")
@@ -490,6 +496,12 @@ id = &"economy-oil-field"
 title = "Oil fields"
 body = "An oil field is a patch of dark ground with a pumpjack that nods slowly while there is oil. A full field is one black pool. As tankers take oil, the pool shrinks, then turns into a cracked stain when it is dry. A field slowly fills up again."
 
+[sub_resource type="Resource" id="e70b"]
+script = ExtResource("3_ent")
+id = &"economy-brine-field"
+title = "Brine fields"
+body = "When Ironward plays Facet, each field is a chessboard of squares, two tiles by two. Dark oil (or a gas crust) is for Ironward, a pale salt flat with blue-green brine pans is for Facet. A pumpjack stands on an oil square (a wellhead on gas) and a white brine intake on a brine square. Brine dries like oil, in three steps. When both sides are Ironward the fields are all oil or gas; when both are Facet they are all brine."
+
 [sub_resource type="Resource" id="e71"]
 script = ExtResource("3_ent")
 id = &"economy-credits"
@@ -506,7 +518,7 @@ body = "A tanker that reaches its refinery pulls in beside the loading bay and t
 script = ExtResource("2_sec")
 id = &"economy"
 title = "Economy"
-entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e71"), SubResource("e156")])
+entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e70b"), SubResource("e71"), SubResource("e156")])
 
 [sub_resource type="Resource" id="e72"]
 script = ExtResource("3_ent")
@@ -608,13 +620,13 @@ body = "Your credits and your power are in the pill at the top left. The menu bu
 script = ExtResource("3_ent")
 id = &"the-screen-in-battle-low-power"
 title = "Low power"
-body = "When you use more power than you make, the pill turns red and says LOW POWER. Buildings that use power get an orange warning sign. Your defences are switched off. What you queue is built slower. Build more power buildings to fix it."
+body = "When you use more power than you make, the pill turns red and says LOW POWER. Buildings that use power get an orange warning sign. Your defences are switched off and your radar goes dark. What you queue is built slower. Build more power buildings to fix it."
 
 [sub_resource type="Resource" id="e87"]
 script = ExtResource("3_ent")
 id = &"the-screen-in-battle-economy-card"
 title = "The economy card"
-body = "Tap the credits or the power in the pill to open a card. It shows your credits, your income each minute, how many tankers you have and the power you use and make. On low power it says so. The game goes on behind it. Your next touch closes it."
+body = "Tap the credits or the power in the pill to open a card. It shows your credits, your income each minute, how many tankers you have and the power you use and make. On low power it says so, and that your defences and radar are off. The game goes on behind it. Your next touch closes it."
 
 [sub_resource type="Resource" id="e88"]
 script = ExtResource("3_ent")
@@ -1016,7 +1028,7 @@ body = "The match is saved when the game goes to the background. If the game was
 script = ExtResource("3_ent")
 id = &"menus-skirmish"
 title = "Start a skirmish"
-body = "Tap Skirmish on the main menu. The screen shows two faction cards side by side, Ironward and Facet (each with its emblem and a line about how it plays); tap one to play it, and the chosen card turns amber and reads SELECTED while the other reads ALTERNATIVE. Held sideways the cards and the computer's level stand on the left and the map and START on the right; held upright it is one column in that order. Choose the map from the row of maps (Kestrel Flats; from rank 2, Heron Fords, a valley split by a river that only two fords cross; and from rank 4, Curlew Crags, a rocky highland with a base on each plateau, three narrow passes through the central ridge and oil and gas fields on raised ground reached by ramps) and the computer's level (Easy, Normal or Hard), then tap the big START button. Above the row of maps a small picture of the chosen map shows its ground from above, with your start marked by a square and the computer's by a cross, each in its side's colour; it changes when you pick another map or another side, and a map above your rank shows dimmed. The chosen map and level turn amber. A map or level that is greyed out shows the rank that opens it, such as Hard at rank 3. While the match loads, the button reads STARTING and a second tap does nothing. The back link at the bottom left returns to the main menu; it does nothing until the match starts."
+body = "Tap Skirmish on the main menu. The screen shows two faction cards side by side, Ironward and Facet (each with its emblem and a line about how it plays); tap one to play it, and the chosen card turns amber and reads SELECTED while the other reads ALTERNATIVE. Held sideways the cards and the computer's level stand on the left and the map and START on the right; held upright it is one column in that order. Choose the map from the row of maps (Kestrel Flats; from rank 2, Heron Fords, a valley split by a river that only two fords cross; and from rank 4, Curlew Crags, a rocky highland with a base on each plateau, three narrow passes through the central ridge and oil and gas fields on raised ground reached by ramps) and the computer's level (Easy, Normal or Hard; Easy is chosen for you until you have finished a skirmish, then Normal), then tap the big START button. Above the row of maps a small picture of the chosen map shows its ground from above, with your start marked by a square and the computer's by a cross, each in its side's colour; it changes when you pick another map or another side, and a map above your rank shows dimmed. The chosen map and level turn amber. A map or level that is greyed out shows the rank that opens it, such as Hard at rank 3. While the match loads, the button reads STARTING and a second tap does nothing. The back link at the bottom left returns to the main menu; it does nothing until the match starts."
 
 [sub_resource type="Resource" id="e146"]
 script = ExtResource("3_ent")
@@ -1028,7 +1040,7 @@ body = "Tap How to play on the main menu to see a list of sections. Tap one to r
 script = ExtResource("3_ent")
 id = &"menus-settings"
 title = "Settings"
-body = "Open Settings on the main menu to set Sound and Music from 0 to 10, and to switch Vibration and Reduced effects ON or OFF. Reduced effects takes hold at the next match. While a sound is switched off on the pause menu, its slider reads OFF; moving it above 0 switches the sound back on. Settings also holds Replay tutorial, How to play and Licences. Tap the back link at the bottom left to return. Your choices are kept on the phone."
+body = "Open Settings on the main menu to set Sound, Music, Voices and Commander from 0 to 10, and to switch Commander voice, Vibration and Reduced effects ON or OFF. Commander voice OFF silences the officer who reports on your base. Reduced effects takes hold at the next match. While a sound is switched off on the pause menu, its slider reads OFF; moving it above 0 switches the sound back on. Settings also holds Replay tutorial, How to play and Licences. Tap the back link at the bottom left to return. Your choices are kept on the phone."
 
 [sub_resource type="Resource" id="e155"]
 script = ExtResource("3_ent")

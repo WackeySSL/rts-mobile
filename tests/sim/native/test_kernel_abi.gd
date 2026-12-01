@@ -712,7 +712,7 @@ func _rule_length(world: World, rule: String) -> int:
 	var rules: Dictionary[String, int] = {
 		"ROWS": world.unit_id.size(),
 		"MAX_ROWS": world.max_rows,
-		"STATS": 13,  # World.Stat.size(): the counters of P70, P276 and P287 are written by no kernel.
+		"STATS": 14,  # World.Stat.size(): the counters of P70, P276, P287 and ECO1s2 are no kernel's.
 		"TYPES": world.type_speed.size(),
 		"WEAPONS": world.weapon_range.size(),
 		"ARMOURS": 4 * world.weapon_range.size(),

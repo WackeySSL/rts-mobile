@@ -19,6 +19,7 @@ const Rig: GDScript = preload("res://tests/input/support/placement_rig.gd")
 const TouchEvents: GDScript = preload("res://tests/support/touch_events.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
+const AtlasCache: GDScript = preload("res://tests/ui/support/atlas_cache.gd")
 const ROSTER: Array = ["power_plant", "barracks", "vehicle_factory", "defence_turret", "light_tank"]
 const MORE: Array = [
 	["light_tank", 12, 10], ["light_tank", 13, 10], ["vehicle_factory", 14, 3], ["barracks", 10, 14]
@@ -49,10 +50,12 @@ var _physics_before: int = 60
 
 func before() -> void:
 	_window_size_before = get_window().size
+	AtlasCache.begin()
 
 
 func after() -> void:
 	get_window().size = _window_size_before
+	AtlasCache.end(self, 1)
 
 
 func before_test() -> void:

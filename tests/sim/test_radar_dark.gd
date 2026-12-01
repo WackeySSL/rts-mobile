@@ -172,7 +172,7 @@ func test_the_snapshot_flag_flips_on_the_firing_step_and_clears_with_the_glyph()
 	var world: World = _world(1)
 	Strikes.run_to(world, Strikes.fire_tick(world, ARRAY))
 	var before: MatchSnapshot = _capture(world)
-	assert_array(before.radar_dark).is_equal([0, 0, 0])
+	assert_array(_flags(before)).is_equal([0, 0, 0])
 	assert_array(before.radar_dark_until).is_equal([0, 0, 0])
 	Strikes.step(world, [Strikes.fire(ARRAY)])
 	var until: int = world.offline_until[world.index_of(RADAR_A)]
@@ -180,20 +180,20 @@ func test_the_snapshot_flag_flips_on_the_firing_step_and_clears_with_the_glyph()
 		world.tick + world.type_strike_ticks[Strikes.type_of(world, "array")]
 	)
 	var fired: MatchSnapshot = _capture(world)
-	assert_array(fired.radar_dark).is_equal([0, 0, 1])
+	assert_array(_flags(fired)).is_equal([0, 0, 1])
 	assert_array(fired.radar_dark_until).is_equal([0, 0, until])
 	assert_array(fired.type_radar).is_equal(world.type_radar)
 	Strikes.run_to(world, until - 1)
 	var last: MatchSnapshot = _capture(world)
-	assert_int(last.radar_dark[2]).is_equal(1)
+	assert_int(_flags(last)[2]).is_equal(1)
 	Strikes.step(world)
 	var cleared: MatchSnapshot = _capture(world)
 	assert_int(cleared.tick).is_equal(until)
 	assert_int(cleared.offline_until[cleared.index_of(RADAR_A)]).is_equal(until)
-	assert_array(cleared.radar_dark).is_equal([0, 0, 0])
+	assert_array(_flags(cleared)).is_equal([0, 0, 0])
 	assert_array(cleared.radar_dark_until).is_equal([0, 0, 0])
 	# A published snapshot never changes with the World after it.
-	assert_array(fired.radar_dark).is_equal([0, 0, 1])
+	assert_array(_flags(fired)).is_equal([0, 0, 1])
 
 
 func test_the_snapshot_flag_stays_off_for_a_second_radar_and_for_the_frozen_radar() -> void:
@@ -201,12 +201,12 @@ func test_the_snapshot_flag_stays_off_for_a_second_radar_and_for_the_frozen_rada
 	Strikes.run_to(two, Strikes.fire_tick(two, ARRAY))
 	Strikes.step(two, [Strikes.fire(ARRAY)])
 	assert_bool(two.offline_until[two.index_of(RADAR_A)] > two.tick).is_true()
-	assert_array(_capture(two).radar_dark).is_equal([0, 0, 0])
+	assert_array(_flags(_capture(two))).is_equal([0, 0, 0])
 	var frozen: World = _world(1, false)
 	Strikes.run_to(frozen, Strikes.fire_tick(frozen, ARRAY))
 	Strikes.step(frozen, [Strikes.fire(ARRAY)])
 	assert_bool(frozen.offline_until[frozen.index_of(RADAR_A)] > frozen.tick).is_true()
-	assert_array(_capture(frozen).radar_dark).is_equal([0, 0, 0])
+	assert_array(_flags(_capture(frozen))).is_equal([0, 0, 0])
 
 
 ## The two arrays are sized once per capture for the players and written in place, and a later
@@ -214,10 +214,20 @@ func test_the_snapshot_flag_stays_off_for_a_second_radar_and_for_the_frozen_rada
 func test_a_capture_sizes_the_arrays_once_and_writes_in_place() -> void:
 	var world: World = _world(1)
 	var snap: MatchSnapshot = _capture(world)
-	assert_int(snap.radar_dark.size()).is_equal(world.player_count + 1)
+	assert_int(snap.radar_state.size()).is_equal(world.player_count + 1)
 	assert_int(snap.radar_dark_until.size()).is_equal(world.player_count + 1)
-	var first: PackedInt32Array = snap.radar_dark
-	_off(world, RADAR_A, snap.tick + 10)
+	var first: PackedInt32Array = snap.radar_dark_until
+	var until: int = snap.tick + 10
+	_off(world, RADAR_A, until)
 	snap.capture(world, null)
-	assert_array(snap.radar_dark).is_equal([0, 0, 1])
-	assert_array(first).is_equal([0, 0, 1])  # Same buffer: written in place.
+	assert_array(_flags(snap)).is_equal([0, 0, 1])
+	assert_array(first).is_equal([0, 0, until])  # Same buffer: written in place.
+
+
+## The blackout flag the snapshot carried before P842 retired `radar_dark` (ADR 0047 section 3):
+## 1 for a player whose `radar_dark_until` is above the tick, which is `Radar.dark`.
+func _flags(snap: MatchSnapshot) -> Array:
+	var out: Array = []
+	for player: int in snap.radar_dark_until.size():
+		out.append(1 if snap.radar_dark_until[player] > snap.tick else 0)
+	return out

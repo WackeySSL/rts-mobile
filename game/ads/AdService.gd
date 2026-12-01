@@ -50,6 +50,11 @@ var save_service: SaveServiceScript = null
 ## (ADR 0039 section 3). ConsentFlow ignores it unless `OS.is_debug_build()`.
 var debug_geography_eea: bool = false
 
+## Whether a match is loading or on screen; MenuFlow sets it. The menu's retry
+## (`ensure_consent(true)`) shows no consent form while it says true (nothing opens over a match,
+## as in `settle_fullscreen`, ADR 0042 section 5). Invalid means no match.
+var match_on_screen: Callable = Callable()
+
 ## Consent's answer: whether ads may be requested at all. Only `_set_can_request` writes it.
 var _can_request_ads: bool = false
 var _consent_known: bool = false
@@ -144,9 +149,22 @@ func _notification(what: int) -> void:
 ## the form load within `consent_timeout_ms`, waits for the form once it shows, then sets the
 ## gate and emits `consent_finished`. Offline, an error or the timeout give false. A call while
 ## a consent or privacy options flow runs waits for it.
-func ensure_consent() -> bool:
+## `only_if_due` is the main menu's retry (MenuRoot only): it runs the flow only when consent never
+## answered or the last run ended without UMP's answer (an error, offline, the timeout, a form that
+## did not show), else it returns the standing answer at once. A "no" UMP gave, and a success, are
+## not asked again. One call is one run, bounded by `consent_timeout_ms`; nothing repeats it, so
+## each menu entry costs at most one run and there is no per-session cap.
+func ensure_consent(only_if_due: bool = false) -> bool:
+	if only_if_due and not _consent.retry_due(_consent_known):
+		return _can_request_ads
 	_sync_fake()
-	return await _consent.run_consent(_now_ms, _settings.consent_timeout_ms, debug_geography_eea)
+	var may_show: Callable = Callable()
+	if only_if_due:  # A retry that finds a match on screen ends incomplete: the next entry asks.
+		may_show = func() -> bool:
+			return not (match_on_screen.is_valid() and bool(match_on_screen.call()))
+	return await _consent.run_consent(
+		_now_ms, _settings.consent_timeout_ms, debug_geography_eea, may_show
+	)
 
 
 ## Synchronous. UMP's answer from the last consent update.

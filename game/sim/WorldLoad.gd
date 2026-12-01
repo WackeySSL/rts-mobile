@@ -507,6 +507,7 @@ static func copy_rules(world: World, rules: RulesDef) -> void:
 	world.ore_square_cells = rules.ore_square_cells
 	world.exit_wait_ticks = rules.exit_wait_ticks
 	world.exit_max_ticks = rules.exit_max_ticks
+	world.splash_percent = rules.splash_percent
 
 
 ## Sets `World.income_percent` of `player`, the percent of `credits_per_ore` that player's unloads

@@ -96,8 +96,8 @@ trap '[ -z "$tmp" ] || rm -rf "$tmp"' EXIT
 # 1. Editor binary
 if [ ! -x "$GODOT_HOME/$BIN_NAME" ]; then
   tmp="$(mktemp -d)"
-  curl -fsSL --retry 3 --retry-delay 2 -o "$tmp/$ZIP" "$BASE/$ZIP"
-  curl -fsSL --retry 3 --retry-delay 2 -o "$tmp/SHA512-SUMS.txt" "$BASE/SHA512-SUMS.txt"
+  curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o "$tmp/$ZIP" "$BASE/$ZIP"
+  curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o "$tmp/SHA512-SUMS.txt" "$BASE/SHA512-SUMS.txt"
   official="$(awk -v f="$ZIP" '$2 == f { print $1 }' "$tmp/SHA512-SUMS.txt")"
   actual="$(sha512 "$tmp/$ZIP" | awk '{ print $1 }')"
   if [ "$official" != "$EDITOR_SHA512" ] || [ "$actual" != "$EDITOR_SHA512" ]; then
