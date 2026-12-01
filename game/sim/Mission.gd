@@ -48,10 +48,11 @@ extends RefCounted
 ## Claims (P724, in `remove_step` after the extractions; `claim_insert` after `World.remove_dead`).
 ## Target k of an ACTIVE CLAIM is its neutral group's k-th member slot (at most CLAIM_TARGETS), a
 ## LIVE neutral row; its count in `mission_claim_progress` adds `mission_period` per check while a
-## living row of the mission's player (`mission_player`) stands within `reach` of it and none of
-## another player does; a row of another player in reach sets it back to 0 (contested); nobody in
-## reach pauses it. At `ticks` the row is marked CLAIMED (hp 0, DIED flag 5, no loss) and its
-## member state becomes CLAIMED; `claim_insert` brings it back with its id for the mission's player.
+## living ground unit of the mission's player (`mission_player`) stands within `reach` of it and
+## none of another player does; one of another player in reach sets it back to 0 (contested);
+## nobody in reach pauses it. Buildings and aircraft neither claim nor contest. At `ticks` the row
+## is marked CLAIMED (hp 0, DIED flag 5, no loss) and its member state becomes CLAIMED;
+## `claim_insert` brings it back with its id for the mission's player.
 ##
 ## The kinds of revision 1 and their progress (the HUD reads it, P705):
 ## - DESTROY_ALL: the owner's rows with hp above 0 that are left (buildings only, in the area when
@@ -722,12 +723,16 @@ static func _claim(world: World) -> void:
 				_take(world, row, slot)
 
 
-## Who stands within `reach` of neutral row `row`: 2 when a living row of a player other than the
-## mission's does, else 1 when a living row of the mission's player does, else 0.
+## Who stands within `reach` of neutral row `row`: 2 when a living ground unit of a player other
+## than the mission's does, else 1 when one of the mission's player does, else 0. Buildings and
+## aircraft neither claim nor contest.
 static func _claimers(world: World, row: int, reach: int) -> int:
 	var local: int = world.mission_player
 	var alive: PackedInt32Array = world.hp
 	var owners: PackedInt32Array = world.owner
+	var types: PackedInt32Array = world.type_index
+	var widths: PackedInt32Array = world.type_foot_w
+	var classes: PackedInt32Array = world.type_move_class
 	var xs: PackedInt32Array = world.pos_x
 	var ys: PackedInt32Array = world.pos_y
 	var x: int = xs[row]
@@ -736,6 +741,8 @@ static func _claimers(world: World, row: int, reach: int) -> int:
 	var found: int = 0
 	for other: int in alive.size():
 		if alive[other] <= 0 or owners[other] == 0:
+			continue
+		if widths[types[other]] > 0 or classes[types[other]] == World.MoveClass.AIR:
 			continue
 		var dx: int = xs[other] - x
 		var dy: int = ys[other] - y

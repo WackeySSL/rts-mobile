@@ -1,13 +1,14 @@
 extends GdUnitTestSuite
 ## CLAIM (plan row P724, ADR 0056 section 8). 16 x 16 open grass: player 1 with a barracks (id 1)
 ## and rifles 2 and 3 in `force`; player 2 with a barracks (id 4) and a light tank (id 5); a
-## neutral light tank (id 6) in the neutral group `rig` at tile (8, 8). Checks every 3 ticks; a long
-## SURVIVE keeps the match going. The marks are checked through `Mission.remove_step` on a check
-## tick, the removal and the re-insert through `Sim.step`.
+## neutral harvester (id 6, unarmed, 800 hp) in the neutral group `rig` at tile (8, 8). Checks
+## every 3 ticks; a long SURVIVE keeps the match going. The marks are checked through
+## `Mission.remove_step` on a check tick, the removal and the re-insert through `Sim.step`.
 
 const Rig: GDScript = preload("res://tests/sim/mission/mission_rig.gd")
 const CLAIM: int = MissionObjectiveDef.Kind.CLAIM
 const RIG_ID: int = 6
+const HARVESTER: String = "res://data/units/harvester.tres"
 const REACH: int = 1500
 const CENTRE: Vector2i = Vector2i(8500, 8500)
 
@@ -23,7 +24,7 @@ func _scenario(ticks: int = 9, local: int = 1) -> ScenarioDef:
 		Rig.spawn(1, Rig.RIFLE, 2, Vector2i(2, 5), &"force"),
 		Rig.spawn(2, Rig.BARRACKS, 1, Vector2i(12, 12), &""),
 		Rig.spawn(2, Rig.TANK, 1, Vector2i(14, 2), &""),
-		Rig.spawn(0, Rig.TANK, 1, Vector2i(8, 8), &"rig"),
+		Rig.spawn(0, HARVESTER, 1, Vector2i(8, 8), &"rig"),
 	]
 	var mission: MissionRulesDef = MissionRulesDef.new()
 	mission.check_period_ticks = 3
@@ -91,6 +92,29 @@ func test_the_count_rises_pauses_and_resets_when_contested() -> void:
 	assert_int(_count(world)).is_equal(3)
 
 
+## Buildings neither claim nor contest: the mission's player's barracks in reach counts nothing, and
+## the enemy's barracks in reach does not reset a count an own unit is raising.
+func test_buildings_neither_claim_nor_contest() -> void:
+	var world: World = _world(_scenario(30))
+	_place(world, 1, CENTRE + Vector2i(1000, 0))
+	_mark(world)
+	assert_int(_count(world)).is_equal(0)
+	_place(world, 2, CENTRE + Vector2i(0, 1000))
+	_place(world, 4, CENTRE - Vector2i(1000, 0))
+	_mark(world)
+	_mark(world)
+	assert_int(_count(world)).is_equal(6)
+
+
+## An aircraft neither claims: a rifle whose type is made AIR stands in reach and counts nothing.
+func test_aircraft_do_not_claim() -> void:
+	var world: World = _world(_scenario(30))
+	world.type_move_class[world.type_index[world.index_of(2)]] = World.MoveClass.AIR
+	_place(world, 2, CENTRE + Vector2i(1000, 0))
+	_mark(world)
+	assert_int(_count(world)).is_equal(0)
+
+
 ## Between checks nothing counts; the claim lands on the check that reaches `ticks`, not before.
 func test_the_claim_lands_at_the_claim_ticks_exactly() -> void:
 	var world: World = _world(_scenario(6))
@@ -101,7 +125,7 @@ func test_the_claim_lands_at_the_claim_ticks_exactly() -> void:
 	_mark(world)
 	var row: int = world.index_of(RIG_ID)
 	assert_array([_count(world), world.hp[row], world.mission_claim_id.size()]).is_equal(
-		[3, 300, 0]
+		[3, 800, 0]
 	)
 	_mark(world)
 	assert_int(_count(world)).is_equal(6)
@@ -146,9 +170,7 @@ func test_a_claimed_row_comes_back_with_its_id_for_the_claimer() -> void:
 ## A claimed tanker joins the claimer's harvesters: the derived lists rebuilt in the same step's
 ## ECONOMY (on `rows_version`) hold its new row.
 func test_a_claimed_tanker_joins_the_harvester_list() -> void:
-	var scenario: ScenarioDef = _scenario(3)
-	scenario.spawns[4].unit = load("res://data/units/harvester.tres") as UnitDef
-	var world: World = _world(scenario)
+	var world: World = _world(_scenario(3))
 	assert_bool(world.harvester_rows.has(world.index_of(RIG_ID))).is_false()
 	_place(world, 2, CENTRE + Vector2i(1000, 0))
 	Sim.step(world, [])
@@ -196,6 +218,7 @@ func test_the_rules_of_claim() -> void:
 		"reach": func(s: ScenarioDef) -> void: s.mission.objectives[1].reach = 0,
 		"ticks": func(s: ScenarioDef) -> void: s.mission.objectives[1].ticks = 0,
 		"building": func(s: ScenarioDef) -> void: s.spawns[4].unit = load(Rig.POWER) as UnitDef,
+		"armed": func(s: ScenarioDef) -> void: s.spawns[4].unit = load(Rig.TANK) as UnitDef,
 	}
 	for name: String in breaks:
 		var scenario: ScenarioDef = _scenario()

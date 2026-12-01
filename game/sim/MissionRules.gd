@@ -166,8 +166,10 @@ static func _check_watch_and_plant(
 		out.append(label + " has no planter type, plant ticks, charge damage or reach")
 
 
-## CLAIM (P724): a neutral group (owner 0) of 1 to CLAIM_TARGETS_MAX members, every one a mobile
-## ground unit (no building, no aircraft); a count of 1 up to them; a reach and claim ticks above 0.
+## CLAIM (P724): a neutral group (owner 0) of 1 to CLAIM_TARGETS_MAX members, every one an unarmed
+## mobile ground unit (no building, no aircraft, no weapon: a neutral row sees the whole map and
+## fires at players, who cannot attack it); a count of 1 up to them; a reach and claim ticks above
+## 0.
 static func _check_claim(
 	scenario: ScenarioDef, objective: MissionObjectiveDef, label: String, out: PackedStringArray
 ) -> void:
@@ -198,8 +200,11 @@ static func _check_claim(
 			or unit is BuildingDef
 			or unit.speed <= 0
 			or unit.move_class == World.MoveClass.AIR
+			or unit.weapon != null
 		):
-			out.append(label + " claims a building, an aircraft or a unit that cannot move")
+			out.append(
+				label + " claims a building, an aircraft, an armed unit or one that cannot move"
+			)
 			return
 
 
