@@ -570,8 +570,8 @@ is one of these fields.
   | `wave_first_tick` | 6300 | 4050 | 3600 | earliest first wave |
   | `wave_first_strength` | 2000 | 4000 | 5000 | army value (credits, hp-scaled) that launches the first wave |
   | `wave_growth_percent` / `wave_jitter_ticks` | 10 / 450 | 25 / 300 | 30 / 150 | each wave asks this much more; start jitter |
-  | `all_in_tick` | 12600 | 10800 | 9900 | from here every combat unit joins the waves (ends stalemates) |
-  | `retreat_percent` / `retreat_ratio_percent` | 0 / 0 (never) | 40 / 200 | 50 / 150 | a group pulls back below this share of its launch value, or when the enemy value near it passes this ratio |
+  | `all_in_tick` | 12600 | 8100 (AI1; was 10800) | 7200 (AI1; was 9900) | from here every combat unit joins the waves (ends stalemates) |
+  | `retreat_percent` / `retreat_ratio_percent` | 0 / 0 (never) | 25 / 350 (AI1; was 40 / 200) | 50 / 300 (AI1; was 50 / 150) | a group pulls back below this share of its launch value, or when the enemy value near it passes this ratio |
   | `unit_retreat_hp_percent` / `focus_fire` | 0 / 0 | 0 / 0 | 30 / 1 | Hard's unit control |
   | `counter_percent` | 0 | 30 | 60 | how far the mix shifts toward counters of what was seen |
   | `uses_strike` | 0 | 1 | 1 | answer 2 A |
@@ -797,6 +797,11 @@ than Normal with 120 (362.5 per-mille). Its own fields (`retreat_percent` 50,
 are the suspects. Michael decided on 2026-11-10 to tune Hard and the number balance once, in
 Phase 4b's balance run. P197's wave assembly, siege focus and press (`claude/p197-ai-finishes`,
 not merged) are a reference for that run, not rules of this ADR.
+Note (2026-12-01, row AI1c, measured and dropped): Hard with `factories_max` 1 and Normal's mines
+(`mine_target` 4, `mine_layers` 1) lost to Normal 0-17 with 3 timeouts in balance run 46675597991
+(main's Hard: 2-5 with 13 timeouts); its unit spend fell, not rose. Earlier AI1c steps (no
+second refinery step, `defences_max` 2, retreats 25 %, no unit step-back) lost as well. None
+ships: Hard's gap is that no AI wave breaks a defended base, which is code (row AI2a).
 With Michael's yes to item B (2026-11-10), row P192b drops the strike building from Normal's
 standard orders. This overturns answer 2 A ("Normal and Hard build and fire") for Normal: Normal's
 `uses_strike` 1 is left with nothing to fire, and Hard keeps its strike.
