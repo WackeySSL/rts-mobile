@@ -345,6 +345,16 @@ the lead asked; no web or trademark search, like ADR 0023 §13 and ADR 0056 §15
   the point where an enemy HQ vehicle was last seen (`AiMemory`, an id and a tile, ints), then
   sweeps the enemy half's sectors again, explored ones too, in its mirrored order. Victory needs
   nothing else: the AI wins by the same `Outcome` rule.
+
+  Amended 2026-12-01 (P866): the re-sweep covers the whole map, not only the enemy half. A
+  vehicle can flee to any half, the own half included, so a sweep of the enemy half alone could
+  never find it there. Once an own row has looked at the last seen tile and found it empty, and
+  P250c's search has no unexplored enemy-half sector left, `AiSearch` walks to the sector of the
+  whole map, explored or not and not yet swept in this round, whose centre is nearest that tile.
+  Ties go by a key that both seats mirror (on a transpose map the key is reflected for the seat
+  whose enemy lies to the west, as `AiEconomy` reflects its layout). A sector counts as swept when
+  an own row comes within `search_visit_tiles` of its centre or after `sweep_hold_ticks` of
+  marching; when every sector is swept a new round starts, and a new sighting starts afresh.
 - **Rebuild (this plan, Normal and Hard, P867; answer 6 A):** with no Headquarters left but a
   vehicle factory and the radar, the AI queues one vehicle and deploys it at its old base anchor or
   the first spiral slot `known_reason` accepts. Without it the comeback would belong to the human
