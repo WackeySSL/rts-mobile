@@ -1157,3 +1157,23 @@ This amends §3 only; nothing else changes.
   `lerp(prev_proj, proj, alpha)`, turned along `prev_proj` to `proj`. The delay is one tick
   (67 ms), which the muzzle flash covers. A projectile that lands in the tick after it was
   fired is never drawn; its flash and impact show.
+
+## Addendum (2026-12-01, plan row P885a): the projectile aim and flight ticks
+The projectile look (plan `docs/plans/2026-12-01-projectile-look.md`, row P885) climbs a rocket
+and lobs a shell on an arc with a ground shadow. That needs each shot's aim point and how far it
+is through its flight, which the view could not read. This amends §3 only; nothing else changes.
+- **Three more copied columns.** `proj_aim_x`, `proj_aim_y` (milli-tiles, where the shot lands)
+  and `proj_ticks` move from `NOT_COPIED` to `COPIED`. `capture` copies them with `duplicate()`
+  like `proj_x` and `proj_y`. They are the sim's existing `Combat` columns. The snapshot adds no
+  sim state and computes nothing, so `World.state_hash()` and every golden hash are unchanged.
+- **`proj_ticks` is the ticks still to fly, not the ticks since launch.** It is set to the whole
+  flight when the shot is fired and drops by 1 each tick, so it is 1 in the shot's last tick
+  (Combat's projectile rule). A layer that wants the fraction flown records `proj_ticks` when it
+  first sees a slot's `proj_id` (a slot whose `proj_id` differs from `prev_proj_id`, as in the
+  P34b amendment), and divides by it from then on. A free slot (`proj_id` 0) keeps the values of
+  its last shot, so a layer reads the three columns only where `proj_id` is not 0.
+- **View-only.** The view reads the copies, never the World's arrays, and writes nothing back.
+  Arc height, climb and shadow are view arithmetic in floats outside `game/sim` (rules 1 and 2).
+  No `Command` reads them. A test captures, writes the snapshot's copies and checks that the
+  World and its hash are unchanged. Another checks that a slot reused by a new shot carries the
+  new shot's aim and ticks.
