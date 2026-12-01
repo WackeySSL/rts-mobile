@@ -86,6 +86,26 @@ func test_the_image_comes_from_the_map_data() -> void:
 	assert_object(_centre(mirrored, starts[1])).is_equal(Color("#3F6FE0"))
 
 
+## A mission's spawn in a captive site's groups or a hidden objective's group is never a start:
+## the enemy's start is then its next spawn, or none (ADR 0056 section 14: no unfound site shows).
+func test_a_missions_secret_spawn_is_never_a_start() -> void:
+	var Rig: GDScript = load("res://tests/sim/mission/mission_rig.gd")
+	var scenario: ScenarioDef = Rig.scenario()
+	assert_dict(MapPreview.starts(scenario)).is_equal({1: Vector2i(1, 1), 2: Vector2i(10, 10)})
+	var captive: MissionCaptiveDef = MissionCaptiveDef.new()
+	captive.guard_group = &"guards"
+	scenario.mission.captives = [captive]
+	assert_dict(MapPreview.starts(scenario)).is_equal({1: Vector2i(1, 1), 2: Vector2i(13, 13)})
+	for objective: MissionObjectiveDef in scenario.mission.objectives:
+		objective.starts_hidden = objective.starts_hidden or objective.group == &"target"
+	assert_dict(MapPreview.starts(scenario)).is_equal({1: Vector2i(1, 1)})
+	captive.guard_group = &""
+	captive.holding_group = &"guards"
+	assert_dict(MapPreview.starts(scenario)).is_equal({1: Vector2i(1, 1)})
+	scenario.mission = null  # A skirmish: every first spawn.
+	assert_dict(MapPreview.starts(scenario)).is_equal({1: Vector2i(1, 1), 2: Vector2i(10, 10)})
+
+
 func test_the_picture_is_kept_per_scenario_file() -> void:
 	MapPreview.forget()
 	var first: ImageTexture = MapPreview.texture_for(KESTREL)
