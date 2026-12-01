@@ -5,7 +5,8 @@ extends GdUnitTestSuite
 ## (the cell back to 0) and with the swap. A `DEPLOY_REFUSED` of the local player turns the
 ## footprint red with the reason's glyph for `deploy_refused_ms` of the clock, then it goes; an
 ## enemy's refusal and a new match's snapshot leave nothing. The glyph keeps its dp size at the six
-## sizes of `ScreenSizes.ALL`. Vehicles are the shipped `fossil_hq_vehicle` (player 1, the local
+## sizes of `ScreenSizes.ALL`. A refusal on the driven footprint draws red only, and a clock past
+## 2^31 ms does not wrap (B22). Vehicles are the shipped `fossil_hq_vehicle` (player 1, the local
 ## one) and `renew_hq_vehicle` (player 2).
 
 const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
@@ -140,6 +141,33 @@ func test_a_refusal_turns_red_with_the_reason_glyph_and_goes_after_deploy_refuse
 	await await_idle_frame()
 	assert_int(_layer.last_glyph_count).is_equal(0)
 	assert_int(_layer.last_dashed).is_equal(0)
+
+
+## B22: a redeploy refused on the cell it drives to draws red only; the amber dashes of the same
+## footprint do not show under the red.
+func test_a_refused_redeploy_on_the_same_cell_draws_red_only() -> void:
+	_order(_own_row, 9, 4)  # The refusal's cell (`_refused`): the same footprint.
+	_scan(_refused(_own_row, Placement.Reason.GROUND, OWN))
+	assert_array(_layer.driving()).has_size(1)
+	assert_array(_layer.refused()).has_size(1)
+	await await_idle_frame()
+	assert_int(_layer.last_dashed).is_equal(4)  # The red outline alone, not 8.
+	_order(_own_row, 14, 4)  # Another target: both show.
+	_scan()
+	await await_idle_frame()
+	assert_int(_layer.last_dashed).is_equal(8)
+
+
+## B22: a refusal's end is kept in 64 bits, so a clock past 2^31 ms (24.8 days of uptime) does not
+## wrap it into the past.
+func test_a_refusal_shows_its_full_time_on_a_clock_past_2_to_the_31() -> void:
+	var refused_ms: int = _layer._settings().deploy_refused_ms
+	_now = (1 << 31) - 100
+	_scan(_refused(_own_row, Placement.Reason.GROUND, OWN))
+	_now += refused_ms - 1
+	assert_array(_layer.refused()).has_size(1)
+	_now += 1
+	assert_array(_layer.refused()).is_empty()
 
 
 func test_the_refusal_time_is_the_settings() -> void:

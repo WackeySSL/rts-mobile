@@ -17,6 +17,19 @@ const ANCHORS: Dictionary[StringName, Vector2] = {
 	&"soot": Vector2(48.0, 82.56),  # P762: the dark smoke of a burning point.
 	&"dust": Vector2(48.0, 82.56),  # P762: dust thrown up from the ground.
 }
+## Kind -> its fill (P765, P764): the late frames' (12 to 15) visible width as a share of the cell,
+## the mean width of the opaque extent (alpha above 32 of 255) over those frames, measured from the
+## strips in `DIR` (`tests/view/test_life_rings_flipbook.gd` re-measures them). A quad is drawn
+## 1 / fill times the width the late frames should end at, so the smoke ends as wide as its target.
+const FILL: Dictionary[StringName, float] = {
+	&"explosion_smoke": 0.734,
+	&"smoke": 0.602,
+	&"soot": 0.604,
+	&"dust": 0.591,
+}
+## How far through a puff's life the late frames are on average (frames 12 to 15 of 16 span 0.75 to
+## 1): the age at which a flipbook that replaces a life sprite is sized like the sprite was.
+const LATE_T: float = 0.875
 
 
 static func has_kind(kind: StringName) -> bool:
@@ -41,3 +54,11 @@ static func once_frame(t: float, frames: int = FRAMES) -> int:
 
 static func anchor(kind: StringName) -> Vector2:
 	return ANCHORS.get(kind, Vector2(CELL, CELL) * 0.5)
+
+
+## The side scale of a quad of flipbook `kind` that ends as wide as a life sprite `old_px` wide did
+## late in its life, when it grew over `grow` (P764): the old width at `LATE_T`, over the strip's
+## fill, as a share of the cell. The flipbooks swell by themselves, so a puff keeps this scale and
+## does not grow.
+static func late_scale(kind: StringName, old_px: float, grow: Vector2) -> float:
+	return old_px * lerpf(grow.x, grow.y, LATE_T) / (float(CELL) * FILL[kind])

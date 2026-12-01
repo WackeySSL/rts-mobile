@@ -1,3 +1,4 @@
+# gdlint: ignore=max-public-methods
 extends GdUnitTestSuite
 ## `AirFx`, the smoke, steam and flames of the buildings (plan P145, ADR 0027 sections 3, 4, 8 and
 ## 9): which building emits and which does not, when a puff is born (the cycle of its kind from a
@@ -152,36 +153,94 @@ func test_the_kinds_use_their_own_sprite_and_a_flame_is_the_flare() -> void:
 		seen[kind] = true
 		var sprite: StringName = LifeRegions.EMITTER_SPRITE[AirFx.EMITTERS[kind]]
 		var first: Rect2i = LifeRegions.FIRST[sprite]
-		assert_float(_air.quad_rect(index).size.x).is_less_equal(first.size.x * 1.21)
-		assert_int(_air.quad_frame(index)).is_less(LifeRegions.FRAMES[sprite])
+		# The stack smoke is the baked `smoke` flipbook (P764): its visible width, the side times the
+		# strip's fill, is held to the old sprite's, and its cells are the strip's.
+		var flipbook: bool = kind == SMOKE
+		var fill: float = FxRegions.FILL[&"smoke"] if flipbook else 1.0
+		assert_float(_air.quad_rect(index).size.x * fill).is_less_equal(first.size.x * 1.21)
+		var frames: int = FxRegions.FRAMES if flipbook else LifeRegions.FRAMES[sprite]
+		assert_int(_air.quad_frame(index)).is_less(frames)
 		assert_float(_air.quad_alpha(index)).is_between(0.0, 0.851)
 	assert_array(seen.keys()).contains_exactly_in_any_order([SMOKE, STEAM, FLAME])
 	assert_object(_air.texture()).is_same(FxPage.shared().texture())  # The one page.
 
 
-func test_a_puff_rises_drifts_east_grows_and_fades_the_way_the_data_says() -> void:
+func test_a_puff_rises_drifts_east_and_fades_the_way_the_data_says_and_plays_the_smoke_strip(
+) -> void:
 	var born: int = _lone(HQ, 450)  # A life shorter than the 500 ms between puffs: one at a time.
 	var spot: Vector2 = _spot(HQ, 0)
+	var page: FxPage = FxPage.shared()
+	var scale: float = FxRegions.late_scale(&"smoke", 42.0, Vector2(0.6, 1.2))
 	var last_alpha: float = INF
-	var last_width: float = 0.0
 	for step: int in range(0, 6):  # 0 to 333 ms of the 450.
 		_frame(born + step, 0.0)
 		assert_int(_air.quad_count()).override_failure_message("step %d" % step).is_equal(1)
 		var t: float = float(step) * TICK_MS / 450.0
 		var rect: Rect2 = _air.quad_rect(0)
-		var grow: float = rect.size.x / LifeRegions.FIRST[&"smoke"].size.x
-		var anchor: Vector2 = LifeRegions.ANCHOR[&"smoke"] * grow
-		var at: Vector2 = rect.position + anchor
+		# The smoke is a flipbook (P764): it swells by itself, so the quad keeps one scale, and its
+		# base anchor is on the point that rises and drifts.
+		var grow: float = rect.size.x / float(FxRegions.CELL)
+		assert_float(grow).is_equal_approx(scale, 0.0001)
+		var at: Vector2 = rect.position + FxRegions.anchor(&"smoke") * grow
 		assert_float(at.y).is_equal_approx(spot.y - 24.0 * t, 0.01)  # emit_rise_px
 		assert_float(at.x).is_equal_approx(spot.x + 6.0 * t, 0.01)  # emit_drift_px, east
-		assert_float(grow).is_equal_approx(lerpf(0.6, 1.2, t), 0.001)
+		assert_int(_air.quad_frame(0)).is_equal(FxRegions.once_frame(t))
+		assert_that(_air.quad_region(0)).is_equal(page.frame_region(&"smoke", _air.quad_frame(0)))
+		assert_bool(_air.quad_flipped(0)).is_false()
 		assert_float(_air.quad_alpha(0)).is_equal_approx(0.85 * (1.0 - t), 0.001)
 		assert_float(_air.quad_alpha(0)).is_less(last_alpha)
-		assert_float(rect.size.x).is_greater_equal(last_width)
 		last_alpha = _air.quad_alpha(0)
-		last_width = rect.size.x
 	_frame(born + 7, 0.0)  # 467 ms: older than its life.
 	assert_int(_air.quad_count()).is_equal(0)
+
+
+func test_the_stack_smoke_is_born_on_its_emitter_and_plays_the_smoke_strip_over_its_life() -> void:
+	var born: int = _lone(HQ, 450)
+	var spot: Vector2 = _spot(HQ, 0)
+	var page: FxPage = FxPage.shared()
+	# 0 ms at birth, 200 ms in the middle, 400 ms (the 6th tick) late in a 450 ms life.
+	for case: Array in [[0, 0], [3, 7], [6, 14]]:
+		_frame(born + case[0], 0.0)
+		assert_int(_air.quad_count()).is_equal(1)
+		assert_int(_air.quad_frame(0)).is_equal(case[1])
+		assert_that(_air.quad_region(0)).is_equal(page.frame_region(&"smoke", case[1]))
+	_frame(born, 0.0)  # At birth the base is on the roof emitter, within a pixel.
+	var rect: Rect2 = _air.quad_rect(0)
+	var base: Vector2 = rect.position + FxRegions.anchor(&"smoke") * (rect.size.x / FxRegions.CELL)
+	assert_float(base.distance_to(spot)).is_less(1.0)
+	# Late in its life it is as wide as the 42 px sprite was at 0.875 of its growth, within 10%.
+	_frame(born + 6, 0.0)
+	var visible: float = _air.quad_rect(0).size.x * FxRegions.FILL[&"smoke"]
+	assert_float(visible / (42.0 * lerpf(0.6, 1.2, 0.875))).is_between(0.9, 1.1)
+
+
+## A page without the `smoke` strip leaves the stack smoke on its life sprite and its old growth.
+func test_a_page_without_the_smoke_strip_keeps_the_stack_smoke_sprite_and_its_growth() -> void:
+	var strips: Dictionary[StringName, Image] = FxPage.load_strips()
+	strips[&"smoke"] = null
+	var held: FxPage = FxPage._shared
+	FxPage._shared = FxPage.build(strips)
+	var bare: AirFx = auto_free(AirFx.new())
+	FxPage._shared = held
+	bare.runner = _runner
+	bare.camera = _camera
+	bare.life = _life
+	bare.building_layer = _buildings
+	add_child(bare)
+	bare.set_process(false)
+	_air = bare
+	assert_str(String(bare._strips[SMOKE])).is_empty()
+	var born: int = _lone(HQ, 450)
+	_frame(born + 6, 0.0)
+	assert_int(_air.quad_count()).is_equal(1)
+	var page: FxPage = FxPage.shared()
+	var frame: int = _air.quad_frame(0)
+	assert_int(frame).is_less(LifeRegions.FRAMES[&"smoke"])
+	assert_that(_air.quad_region(0)).is_equal(page.life_region(&"smoke", frame))
+	var region: Rect2 = _air.quad_region(0)
+	var ratio: float = _air.quad_rect(0).size.x / region.size.x  # The old growth: 0.6 to 1.2.
+	assert_float(ratio).is_between(0.6, 1.2001)
+	assert_float(ratio).is_greater(0.9)  # Late in its life, not a flipbook's constant scale.
 
 
 func test_a_flame_stays_on_its_stack_and_shrinks_and_steam_grows() -> void:

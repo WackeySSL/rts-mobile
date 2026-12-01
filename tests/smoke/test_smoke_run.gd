@@ -710,12 +710,15 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# SEAT2-4 (ADR 0065 section 12, exception 35: a waiting seat is checked against the World of its
 	# view, not of its think) moved the expired column only: [2, 0, 538] -> [2, 1, 538] and
 	# [1, 0, 352] -> [1, 1, 352]; Hard seed 1 keeps 1 stale drop and Normal seed 1 none.
-	# AI2a (the wave's assembly out of the defences' reach, and the press) moved SEAT2-4's
-	# [2, 1, 538], [0, 0, 753] and [1, 1, 352]. Every drop is expired. Normal's collapse_percent
-	# 30 (AI2a's balance run) moved Normal seed 1 from [0, 0, 409].
+	# P809s (the east and west depth of the factories' door: a factory facing EAST or WEST births its
+	# unit at its own wall) moved Normal seed 1's last column only: [1, 1, 352] -> [1, 1, 381]; the
+	# Hard seeds are unchanged.
+	# AI2a (the wave's assembly out of the defences' reach, and the press, with Normal's
+	# collapse_percent 30) moved P809s' [2, 1, 538], [0, 0, 753] and [1, 1, 381]. Every drop is
+	# expired.
 	# AI2b (the wave's siege of the buildings that hold it off) moved AI2a's [3, 3, 577],
-	# [0, 0, 508] and [0, 0, 405]. Every drop is expired.
-	var cases: Array = [[1, hard, [4, 4, 562]], [2, hard, [0, 0, 602]], [1, NORMAL, [0, 0, 453]]]
+	# [0, 0, 508] and [0, 0, 504]. Every drop is expired.
+	var cases: Array = [[1, hard, [4, 4, 562]], [2, hard, [0, 0, 602]], [1, NORMAL, [0, 0, 536]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

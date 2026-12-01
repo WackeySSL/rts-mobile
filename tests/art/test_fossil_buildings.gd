@@ -126,6 +126,10 @@ func test_a_building_has_one_view_and_a_cast_shadow_and_the_redoubt_has_16_heads
 			# The moving element (P143) is a part of its own, between the body and the shadow.
 			parts.insert(parts.size() - 1, "anim")
 			counts.insert(counts.size() - 1, 1)
+		if sheet.has_part(&"door"):
+			# The gate's opening frames (P799, ADR 0060 section 8) follow, also before the shadow.
+			parts.insert(parts.size() - 1, "door")
+			counts.insert(counts.size() - 1, 1)
 		# The KRITISK patch (P158a; SKADET has no picture since P202, ADR 0034) sits before the shadow.
 		parts.insert(parts.size() - 1, "dmg2")
 		counts.insert(counts.size() - 1, 1)
