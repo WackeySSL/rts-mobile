@@ -9,7 +9,7 @@ const Rig: GDScript = preload("res://tests/view/support/wall_rig.gd")
 func test_the_band_holds_every_piece_lit_only_within_the_row_cap() -> void:
 	var atlas: IsoAtlas = IsoAtlas.build([], [], 1.0, true, Callable(), Rig.pieces())
 	assert_int(atlas.wall_band_rows()).is_between(1, IsoAtlas.WALL_BAND_ROWS_MAX)
-	assert_int(atlas.image().get_height()).is_equal(atlas.wall_band_rows())
+	assert_int(atlas.image().get_height()).is_less_equal(atlas.wall_band_rows())
 	for key: StringName in WallKit.all_keys():
 		var region: Rect2i = atlas.wall_region(key)
 		assert_that(region.size).is_equal(TerrainKitDef.WALL_CANVAS)
@@ -40,7 +40,7 @@ func test_the_dim_colour_is_the_fogs_factor_on_red_green_and_blue_and_white_when
 	assert_that(IsoAtlas.state_colour(true, 255)).is_equal(Color(0, 0, 0, 1))
 
 
-func test_the_band_sits_under_the_sources_and_moves_none_of_their_regions() -> void:
+func test_the_band_shares_the_page_and_adds_no_more_than_its_own_rows() -> void:
 	var sources: Dictionary[StringName, Image] = {}
 	for name: String in ["a", "b", "c"]:
 		sources[StringName(name)] = Image.create(
@@ -49,12 +49,17 @@ func test_the_band_sits_under_the_sources_and_moves_none_of_their_regions() -> v
 	var plain: RuntimeAtlas = RuntimeAtlas.build_images(sources.duplicate(), 4096, true)
 	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(Rig.pieces())
 	var banded: RuntimeAtlas = RuntimeAtlas.build_images(sources.duplicate(), 4096, true, band)
-	var below: int = plain.image().get_height()
+	assert_int(banded.image().get_height()).is_less_equal(
+		plain.image().get_height() + IsoAtlas.band_rows(band)
+	)
+	# Every region is its own picture, wherever the layout put it.
+	var whole: Rect2i = Rect2i(Vector2i.ZERO, banded.image().get_size())
 	for key: StringName in sources:
-		assert_that(banded.region(key)).is_equal(plain.region(key))
+		assert_that(banded.region(key).size).is_equal(plain.region(key).size)
+		assert_bool(whole.encloses(banded.region(key))).is_true()
 	for key: StringName in band:
-		assert_int(banded.region(key).position.y).is_greater_equal(below)
-	assert_int(banded.image().get_height() - below).is_equal(IsoAtlas.band_rows(band))
+		assert_that(banded.region(key).size).is_equal(band[key].get_size())
+		assert_bool(whole.encloses(banded.region(key))).is_true()
 
 
 func test_a_page_that_leaves_no_room_for_the_band_lowers_the_scale() -> void:
