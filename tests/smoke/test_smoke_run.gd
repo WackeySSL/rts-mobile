@@ -719,7 +719,9 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# arrival, the press after the recall read; reach 3, sight margin 1800).
 	# AI2b (the wave's siege of the buildings that hold it off) moved AI2a's [1, 1, 423],
 	# [2, 2, 669] and [1, 1, 407]. Every drop is expired.
-	var cases: Array = [[1, hard, [1, 1, 426]], [2, hard, [1, 1, 712]], [1, NORMAL, [1, 1, 421]]]
+	# AI2d (Hard opens like Normal; it rebuilds support after the army and holds credits only
+	# for its order) moved Hard's [1, 1, 426] and [1, 1, 712]. Every drop is expired.
+	var cases: Array = [[1, hard, [3, 3, 497]], [2, hard, [0, 0, 655]], [1, NORMAL, [1, 1, 421]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

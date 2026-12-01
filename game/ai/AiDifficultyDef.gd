@@ -133,6 +133,14 @@ extends Resource
 @export var mine_target: int = 0
 @export var mine_layers: int = 0
 @export var mine_scout_ahead: int = 0
+## Spend priority (review row AI2d; off by default like the fields above, so Easy, Normal and the
+## frozen files play as before). `rebuild_army_percent`: while a threat stands at the base,
+## `AiEconomy` does not want a lost building again that is no producer, refinery or power plant
+## while the own army value is under this percent of the seen enemy value near the threat (0 = it
+## always rebuilds at once). `hold_order_only` 1: the economy keeps credits out of production's
+## budget only for the next step of its build order, not for the loop's extras or anti-air.
+@export var rebuild_army_percent: int = 0
+@export var hold_order_only: int = 0
 ## The most Commands one think sends: Easy's slow hands.
 @export var commands_per_think_max: int = 8
 ## Income of the player in percent. 100 at every level (ADR 0030 section 8, answer 1 C).
