@@ -1,9 +1,9 @@
 class_name MissionCapture
 extends RefCounted
-## The mission mechanics' part of `MatchSnapshot.capture` (P726; ADR 0056 sections 6 to 8 and 14),
-## kept apart so MatchSnapshot stays under gdlint's 1,000 lines. Called from the one `capture()`
-## that SYNC and WORKER share; the fields and their fog rules are documented on
-## `MatchSnapshot.mission_member_state`.
+## The mission mechanics' part of `MatchSnapshot.capture` (P726, P725; ADR 0056 sections 6 to 8
+## and 14), kept apart so MatchSnapshot stays under gdlint's 1,000 lines. Called from the one
+## `capture()` that SYNC and WORKER share; the fields and their fog rules are documented on
+## `MatchSnapshot.mission_member_state` and `mission_routes`.
 
 ## The copied mechanics' fields, emptied without a mission.
 const MECHANICS: Array[StringName] = [
@@ -18,11 +18,16 @@ const MECHANICS: Array[StringName] = [
 	&"mission_item_found",
 	&"mission_plant_progress",
 	&"mission_claim_progress",
+	&"mission_routes",
+	&"mission_route_tiles",
+	&"mission_route_index",
+	&"mission_locked_ids",
+	&"mission_site_left",
 ]
 
 
-## The mechanics' copies (see `mission_member_state`): an item the mission's player has not found is
-## masked. Allocates only the copies.
+## The mechanics' copies and the locked ids (see `mission_member_state` and `mission_routes`): an
+## item the mission's player has not found is masked. Allocates only the copies.
 static func mechanics(snap: MatchSnapshot, world: World) -> void:
 	if world.mission_period == 0:
 		for name: StringName in MECHANICS:
@@ -39,6 +44,24 @@ static func mechanics(snap: MatchSnapshot, world: World) -> void:
 	snap.mission_item_found = world.mission_item_found.duplicate()
 	snap.mission_plant_progress = world.mission_plant_progress.duplicate()
 	snap.mission_claim_progress = world.mission_claim_progress.duplicate()
+	snap.mission_routes = world.mission_routes.duplicate()
+	snap.mission_route_tiles = world.mission_route_tiles.duplicate()
+	snap.mission_route_index = world.mission_route_index.duplicate()
+	snap.mission_locked_ids = PackedInt32Array()
+	var stride: int = MissionLoad.Group.STRIDE
+	for group: int in world.mission_group_size.size():
+		var flags: int = world.mission_groups[group * stride + MissionLoad.Group.FLAGS]
+		if flags & MissionGroupDef.Flag.LOCKED == 0:
+			continue
+		var first: int = world.mission_groups[group * stride + MissionLoad.Group.FIRST]
+		for slot: int in range(first, first + world.mission_group_size[group]):
+			var id: int = world.mission_member_id[slot]
+			var row: int = world.index_of(id)
+			var live: bool = world.mission_member_state[slot] == MissionGroupDef.MemberState.LIVE
+			if live and row >= 0 and world.hp[row] > 0:
+				snap.mission_locked_ids.append(id)
+	snap.mission_locked_ids.sort()
+	_count_left(snap, world)
 	var bit: int = 1 << world.mission_player
 	for item: int in snap.mission_item_state.size():
 		snap.mission_item_found[item] &= bit  # Another player's find is not the player's to know.
@@ -49,6 +72,24 @@ static func mechanics(snap: MatchSnapshot, world: World) -> void:
 			snap.mission_item_holder[item] = 0
 			snap.mission_items[item * MissionLoad.Item.STRIDE + MissionLoad.Item.CELL_X] = 0
 			snap.mission_items[item * MissionLoad.Item.STRIDE + MissionLoad.Item.CELL_Y] = 0
+
+
+## Per site, its captives still to bring out: the living ones (`Mission.alive_members`, which counts
+## the EXTRACTED too) less the EXTRACTED.
+static func _count_left(snap: MatchSnapshot, world: World) -> void:
+	var sites: int = world.mission_site_freed.size()
+	snap.mission_site_left.resize(sites)
+	for site: int in sites:
+		var group: int = world.mission_sites[
+			site * MissionLoad.Site.STRIDE + MissionLoad.Site.GROUP
+		]
+		var left: int = Mission.alive_members(world, group, -1)
+		var first: int = world.mission_groups[
+			group * MissionLoad.Group.STRIDE + MissionLoad.Group.FIRST
+		]
+		for slot: int in range(first, first + world.mission_group_size[group]):
+			left -= int(world.mission_member_state[slot] == MissionGroupDef.MemberState.EXTRACTED)
+		snap.mission_site_left[site] = left
 
 
 ## The ITEM events (World.Event.ITEM) under the same fog: the found bits only the mission's
