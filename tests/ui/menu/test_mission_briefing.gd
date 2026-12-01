@@ -107,6 +107,19 @@ func test_the_map_and_the_list_share_the_numbers() -> void:
 	var yard: Vector2 = Vector2(9, 9) + Vector2(3, 2) * 0.5
 	assert_vector(labels.places[0]["cell"]).is_equal(yard)
 	assert_int(labels.route_to).is_equal(0)
+	# Nothing hides another: collect's 1 and visit's 2 share `yard`, so one steps aside.
+	var font: Font = labels.get_theme_font(&"font", &"Label")
+	var points: PackedVector2Array = labels.badge_points(
+		font, labels.get_theme_font_size(&"font_size", &"Label")
+	)
+	var reach: float = UiScale.dp(BriefingMap.PIN_DP + BriefingMap.EDGE_DP) * 2.0 - TOLERANCE_PX
+	for index: int in points.size():
+		for other: int in range(index + 1, points.size()):
+			assert_float(points[index].distance_to(points[other])).is_greater_equal(reach)
+		for start: Dictionary in labels.starts:
+			assert_float(points[index].distance_to(labels.to_px(start["cell"]))).is_greater_equal(
+				reach
+			)
 	var rows: Array[Node] = (_briefing.find_child("Objectives", true, false) as Node).get_children()
 	var shown: Array = []
 	for row: Node in rows:
