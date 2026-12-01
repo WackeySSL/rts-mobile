@@ -11,7 +11,9 @@ const DIR: String = "res://assets/art/fx"
 const CELL: int = 96
 const FRAMES: int = 16
 ## Kind -> its base anchor, texels from its cell's top left.
-const ANCHORS: Dictionary[StringName, Vector2] = {}
+const ANCHORS: Dictionary[StringName, Vector2] = {
+	&"explosion_smoke": Vector2(48.0, 82.56),  # P762e: the smoke of a blast (ADR 0059 section 1).
+}
 
 
 static func has_kind(kind: StringName) -> bool:
