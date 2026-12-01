@@ -30,12 +30,23 @@ func _in_field() -> void:
 	_see_all()
 
 
-## The `ATTACK` orders of the last think, as their targets.
+## The buildings the last think's `ATTACK_MOVE` orders went to (by their cell's centre), and no
+## `ATTACK` (a lock would leave the units deaf to the defenders).
 func _attacked() -> PackedInt32Array:
+	assert_array(_of(Command.Type.ATTACK)).is_empty()
 	var found: PackedInt32Array = PackedInt32Array()
-	for command: Command in _of(Command.Type.ATTACK):
-		found.append(command.target_id)
+	for command: Command in _of(Command.Type.ATTACK_MOVE):
+		var cell: Vector2i = Vector2i(command.target_x, command.target_y) / 1000
+		for id: int in _enemy_sites():
+			var at: Vector2i = _view().row_pos(_view().row_of(id)) / 1000
+			if at == cell:
+				found.append(id)
 	return found
+
+
+## The ids of the enemy's buildings the view shows.
+func _enemy_sites() -> PackedInt32Array:
+	return _memory.seen_site_id
 
 
 func test_a_turret_whose_range_covers_the_wave_is_the_first_target() -> void:

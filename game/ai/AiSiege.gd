@@ -11,8 +11,9 @@ extends RefCounted
 ## Units first: while the seen enemy combat units within half the defence radius of the front are
 ## worth more than `siege_units_percent` of the wave, there is no building target (the attack-move
 ## fights them). Unlike P197, armed buildings never call the siege off: they are its first target.
-## `AiArmy` sends one `ATTACK` (owner ARMY) on a new target, from the members that can hit the
-## ground, and keeps it while the pick stays the same; Hard's focus fire on units comes first. Reads
+## `AiArmy` sends the wave one `ATTACK_MOVE` (owner ARMY) to a new target's cell and keeps it while
+## the pick stays the same (an `ATTACK` would lock the units on the building while the defenders
+## shoot them); Hard's focus fire on units comes first. Reads
 ## the seen lists only (`AiIntel`), no draws, no Command of its own; every row scanned is one of the
 ## army's tests (`AiArmy.tests_max`). Off (Easy, the frozen files) while `siege_radius_tiles` is 0.
 
@@ -20,7 +21,7 @@ extends RefCounted
 ## the seen enemy units near the front must pass to call the siege off (percent; 0: never).
 var radius: int = 0
 var units_percent: int = 0
-## Over the match, for the suites: siege `ATTACK` orders sent.
+## Over the match, for the suites: siege orders sent.
 var sieges: int = 0
 
 
@@ -35,10 +36,12 @@ func on() -> bool:
 	return radius > 0
 
 
-## The siege of `army`'s wave toward `goal` (tiles): one `ATTACK` on the building `pick` names, from
-## the members that can hit it, when the pick is new; the target's tile becomes the wave's goal (the
-## army key). True while a building is picked (sent, kept or refused: the attack-move waits), false
-## when none is, which forgets the old target.
+## The siege of `army`'s wave toward `goal` (tiles): one `ATTACK_MOVE` of the wave to the cell of
+## the building `pick` names, when the pick is new; the cell becomes the wave's goal (the army key).
+## An attack-move, not an `ATTACK`: a locked unit ignores the enemies that shoot it (`Targeting`),
+## while an attack-moving one still answers them and takes the building when it is the best target
+## in reach. True while a building is picked (sent, kept or refused: the attack-move to the base
+## waits), false when none is, which forgets the old target.
 func run(
 	army: AiArmy, view: PlayerView, memory: AiMemory, out: Array[Command], goal: Vector2i
 ) -> bool:
@@ -50,13 +53,10 @@ func run(
 	if target == memory.siege_target:
 		return true
 	var members: PackedInt32Array = army._members(memory, true, AiArmy.WAVE)
-	army._hitters(view, members, best)
 	var tile: Vector2i = view.row_pos(best) / PlayerView.MILLI_PER_TILE
 	if (
 		members.is_empty()
-		or not army._order(
-			view, memory, out, members, tile, AiMemory.Owner.ARMY, AiArmy._at(tile), target
-		)
+		or not army._order(view, memory, out, members, tile, AiMemory.Owner.ARMY, AiArmy._at(tile))
 	):
 		return true
 	memory.siege_target = target
