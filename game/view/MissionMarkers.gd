@@ -2,9 +2,10 @@ class_name MissionMarkers
 extends Node2D
 ## The mission's marks on the ground (ADR 0056 section 14, plan row P711b), at z 5: over the fog
 ## (4), since the mission tells the player where to go, and under the sorted rows (10).
-## - Every area an ACTIVE objective names (`Obj.AREA`) is outlined: its border runs along the tile
-##   edges, one point per tile corner, each lifted by the relief at that corner
-##   (`WorldSort.relief`), so the line climbs a plateau with the ground. A dark outline under a
+## - Every area an ACTIVE objective names (`Obj.AREA`, and an ACTIVE VISIT's listed areas not yet
+##   visited, P723b) is outlined: its border runs along the tile edges, one point per tile corner,
+##   each lifted by the relief at that corner (`WorldSort.relief`), so the line climbs a plateau
+##   with the ground. A dark outline under a
 ##   light stroke, both in dp.
 ## - A named target, every living building of the group of an ACTIVE DESTROY_GROUP objective, gets
 ##   a ring round its footprint only while the local player sees it (`BuildingLayer.is_seen`, any
@@ -35,6 +36,7 @@ var _rings: int = 0
 var _unit: PackedVector2Array = PackedVector2Array()  ## The unit circle, closed.
 var _ring: PackedVector2Array = PackedVector2Array()  ## A ring's points, reused.
 var _states: PackedInt32Array = PackedInt32Array()  ## The objective states the outlines are for.
+var _visits: int = 0  ## And the VISIT progress (`visit_key`).
 var _relief_version: int = -1
 var _serial: int = -1
 var _tick: int = -1
@@ -62,10 +64,12 @@ func refresh() -> void:
 		snap.match_serial != _serial
 		or relief != _relief_version
 		or snap.mission_obj_state != _states
+		or visit_key(snap) != _visits
 	):
 		_serial = snap.match_serial
 		_relief_version = relief
 		_states = snap.mission_obj_state
+		_visits = visit_key(snap)
 		_build_outlines(snap)
 		queue_redraw()
 	if snap.tick != _tick:
@@ -95,7 +99,8 @@ func ring_centre(index: int) -> Vector2:
 
 
 ## The areas the ACTIVE objectives name, each once, ascending: what the ground and the radar
-## outline.
+## outline. An ACTIVE VISIT names its listed areas that are not visited yet (bit k of its progress
+## clear for its k-th listed area, P723b).
 static func active_areas(snap: MatchSnapshot) -> PackedInt32Array:
 	var areas: PackedInt32Array = PackedInt32Array()
 	var records: PackedInt32Array = snap.mission_objectives
@@ -103,11 +108,32 @@ static func active_areas(snap: MatchSnapshot) -> PackedInt32Array:
 	for objective: int in snap.mission_obj_state.size():
 		if snap.mission_obj_state[objective] != MissionObjectiveDef.State.ACTIVE:
 			continue
-		var area: int = records[objective * stride + MissionLoad.Obj.AREA]
+		var at: int = objective * stride
+		var area: int = records[at + MissionLoad.Obj.AREA]
 		if area >= 0 and not areas.has(area):
 			areas.append(area)
+		if records[at + MissionLoad.Obj.KIND] != MissionObjectiveDef.Kind.VISIT:
+			continue
+		var first: int = records[at + MissionLoad.Obj.LIST_FIRST]
+		var visited: int = snap.mission_obj_progress[objective]
+		for entry: int in records[at + MissionLoad.Obj.LIST_COUNT]:
+			var listed: int = snap.mission_obj_list[first + entry]
+			if visited & (1 << entry) == 0 and not areas.has(listed):
+				areas.append(listed)
 	areas.sort()
 	return areas
+
+
+## A key of every VISIT's progress bits: the outlines are made again when it changes, as when the
+## objective states do. No allocation.
+static func visit_key(snap: MatchSnapshot) -> int:
+	var key: int = 0
+	var records: PackedInt32Array = snap.mission_objectives
+	var stride: int = MissionLoad.Obj.STRIDE
+	for objective: int in snap.mission_obj_progress.size():
+		if records[objective * stride + MissionLoad.Obj.KIND] == MissionObjectiveDef.Kind.VISIT:
+			key = key * 257 + snap.mission_obj_progress[objective] + 1
+	return key
 
 
 ## The border of area `area` in milli-tiles, one point per tile corner, closed: along the top edge,

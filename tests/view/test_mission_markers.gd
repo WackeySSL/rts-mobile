@@ -10,6 +10,7 @@ extends GdUnitTestSuite
 const Rig: GDScript = preload("res://tests/sim/mission/mission_rig.gd")
 const KILL: int = 0
 const HOLD: int = 1
+const VISIT: int = 3
 const COLLECT: int = 4
 const PLANT: int = 7
 
@@ -36,6 +37,31 @@ func test_the_active_objectives_name_their_areas_once() -> void:
 	snap.mission_obj_state[HOLD] = MissionObjectiveDef.State.DONE
 	snap.mission_obj_state[COLLECT] = MissionObjectiveDef.State.FAILED
 	assert_array(MissionMarkers.active_areas(snap)).is_empty()
+
+
+## P723b: an ACTIVE VISIT names its listed areas (`home` 1, then `yard` 0) that are not visited yet:
+## bit k of its progress is its k-th listed area. Each new bit makes the outlines again.
+func test_an_active_visit_names_its_unvisited_areas() -> void:
+	var world: World = _world()
+	var snap: MatchSnapshot = _snapshot(world, true)
+	assert_array(Array(snap.mission_obj_list)).is_equal([1, 0])
+	snap.mission_obj_state[COLLECT] = MissionObjectiveDef.State.DONE
+	assert_array(MissionMarkers.active_areas(snap)).is_equal([0, 1])
+	snap.mission_obj_progress[VISIT] = 1  # `home` visited.
+	assert_array(MissionMarkers.active_areas(snap)).is_equal([0])
+	snap.mission_obj_progress[VISIT] = 2  # Only `yard` visited.
+	assert_array(MissionMarkers.active_areas(snap)).is_equal([1])
+	snap.mission_obj_progress[VISIT] = 3
+	assert_array(MissionMarkers.active_areas(snap)).is_empty()
+	_runner.snapshot = _snapshot(world, true)
+	_markers.refresh()
+	var builds: int = _markers.builds
+	_markers.refresh()
+	assert_int(_markers.builds).is_equal(builds)
+	_runner.snapshot.mission_obj_progress[VISIT] = 1
+	_markers.refresh()
+	assert_int(_markers.builds).is_equal(builds + 1)
+	assert_int(_markers.outline_count()).is_equal(1)  # `yard` (collect's and the visit's) only.
 
 
 ## The yard's border: a point per tile corner, round the three by two tiles, closed.
@@ -168,7 +194,11 @@ func _world() -> World:
 	return World.from_scenario(Rig.scenario(), DetRandom.create(1, DetRandom.STREAM_SIM))
 
 
-func _snapshot(world: World) -> MatchSnapshot:
+## `world`'s snapshot; the rig's BONUS VISIT (`home`, `yard`) is set DONE unless `visit` is true, so
+## the other tests see the area objectives alone.
+func _snapshot(world: World, visit: bool = false) -> MatchSnapshot:
 	var snap: MatchSnapshot = MatchSnapshot.new()
 	snap.capture(world, null)
+	if not visit:
+		snap.mission_obj_state[VISIT] = MissionObjectiveDef.State.DONE
 	return snap

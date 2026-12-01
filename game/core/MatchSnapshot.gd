@@ -136,6 +136,7 @@ const COPIED: Array[StringName] = [
 	&"mission_groups",
 	&"mission_group_size",
 	&"mission_member_id",
+	&"mission_obj_list",
 ]
 ## Every other array of the World's ROW_ARRAYS, TYPE_ARRAYS, WEAPON_ARRAYS, PROJECTILE_ARRAYS,
 ## MAP_ARRAYS, PLAYER_ARRAYS, ORE_ARRAYS, GHOST_ARRAYS, DERIVED_ARRAYS, SETUP_ARRAYS, PAD_ARRAYS,
@@ -233,7 +234,6 @@ const NOT_COPIED: Array[StringName] = [
 	&"mission_plant_progress",
 	&"mission_claim_progress",
 	&"mission_route_index",
-	&"mission_obj_list",
 	&"mission_triggers",
 	&"mission_actions",
 	&"mission_spawns",
@@ -398,6 +398,8 @@ var mission_areas: PackedInt32Array = PackedInt32Array()
 var mission_objectives: PackedInt32Array = PackedInt32Array()
 var mission_obj_state: PackedInt32Array = PackedInt32Array()
 var mission_obj_progress: PackedInt32Array = PackedInt32Array()
+## VISIT's areas (P723b): an objective's LIST_FIRST .. + LIST_COUNT entries, for the markers.
+var mission_obj_list: PackedInt32Array = PackedInt32Array()
 var mission_obj_start: PackedInt32Array = PackedInt32Array()
 var mission_msg_id: PackedInt32Array = PackedInt32Array()
 var mission_msg_tick: PackedInt32Array = PackedInt32Array()
@@ -748,6 +750,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	mission_groups = world.mission_groups.duplicate()
 	mission_group_size = world.mission_group_size.duplicate()
 	mission_member_id = world.mission_member_id.duplicate()
+	mission_obj_list = world.mission_obj_list.duplicate()
 	weapon_targets = world.weapon_targets.duplicate()
 	weapon_projectile_speed = world.weapon_projectile_speed.duplicate()
 	weapon_blast_milli = world.weapon_blast_milli.duplicate()
