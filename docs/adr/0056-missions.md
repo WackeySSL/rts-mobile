@@ -461,7 +461,8 @@ marks.
 - **No new `World.Stat`.** A stat would move `STAT_COUNT` in `native/sim_kernels/bind/
   world_access.h` and make the row a native one. The mission's cost is pinned by a bound test
   instead (§10).
-- **Removal marks and events:** `Mission.EXTRACTED` (-4) and `Mission.CLAIMED` (-5) join
+- **Removal marks and events** (P724c appends the event kind `CLAIMED` (12) after these):
+  `Mission.EXTRACTED` (-4) and `Mission.CLAIMED` (-5) join
   `Production.CANCELLED`, `Carry.BOARDED` and `Production.SOLD` in `Removal.died_flag` (flags 4 and
   5) and in `Outcome.count_losses`'s skip list; the event kind `ITEM` (9) is appended. None of them
   is hashed or read by a kernel.
@@ -1243,8 +1244,9 @@ make it exact.
   no burst for flag 5 (`EffectsLayer`; the claim change itself is P727's). `claim_insert` then
   inserts it with the same id for the mission's player (`World.insert_row`: idle, its fog stamped
   at that player's next update, the derived lists rebuilt on `rows_version` in the same tick's
-  ECONOMY, so a claimed tanker is in `harvester_rows`), writes a SPAWNED event for it and empties
-  the scratch arrays, so they are empty at every tick's end. The removal frees the row the insert
+  ECONOMY, so a claimed tanker is in `harvester_rows`), writes a CLAIMED event for it
+  (`World.Event.CLAIMED`, 12, a SPAWNED record's layout; P724c, 2026-12-01: not a SPAWNED, so no
+  unit-ready cue, voice or exit puff; events are not hashed) and empties the scratch arrays, so they are empty at every tick's end. The removal frees the row the insert
   takes, so the insert is never refused for room.
 - **CLAIM's progress** is the group's CLAIMED members, DONE at `count`, read by `Mission.run` in the
   same tick's PRODUCTION. Once it is DONE with `count` below the members, the remaining members
