@@ -19,6 +19,7 @@ const ROAD: StringName = &"road"
 ## A blocking terrain's own edge toward the ground beside it (P656g): drawn on its own cell, with
 ## the shore's masks, so a rock patch gets ragged sides and rounded outer corners.
 const EDGE: StringName = &"edge"
+const NO_CELL: Vector2i = Vector2i(-1, -1)  ## No cell given: a side piece keeps variant 0.
 ## The cell offset of each edge and each diagonal neighbour, in the order above.
 const EDGE_STEPS: Array[Vector2i] = [
 	Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)
@@ -111,9 +112,14 @@ static func road_key(kit: TerrainKitDef, terrain: StringName, mask: StringName) 
 ## `edge` kind (rock, P656g) its edge, both by the shore masks and in the look of the ground they
 ## meet (`<neighbour>_<mask>`, else the plain mask); a land terrain in `kit.priority` gets the
 ## blend of the highest-priority terrain next to it (ore > scrub > sand > grass); the rest get none
-## (flat, A2). A mask the kit has no piece for takes the nearest.
+## (flat, A2). A mask the kit has no piece for takes the nearest. With the cell `at`, a side piece
+## takes one of its variants by `edge_hash` (P656h); without it (or off the map), variant 0.
 static func edge_key(
-	kit: TerrainKitDef, own: StringName, edges: Array[StringName], diagonals: Array[StringName]
+	kit: TerrainKitDef,
+	own: StringName,
+	edges: Array[StringName],
+	diagonals: Array[StringName],
+	at: Vector2i = NO_CELL
 ) -> StringName:
 	for kind: StringName in [SHORE, EDGE]:
 		if _has_kind(kit, own, kind):
@@ -124,7 +130,8 @@ static func edge_key(
 				if next != &""
 				else &""
 			)
-			return key if key != &"" else _existing(kit, own, kind, mask)
+			key = key if key != &"" else _existing(kit, own, kind, mask)
+			return _side_variant(kit, key, at)
 	var rank: int = kit.priority.find(own)
 	if rank < 0:
 		return &""
@@ -135,8 +142,33 @@ static func edge_key(
 		var hit: StringName = _blend_mask(_equals(terrain, edges), _equals(terrain, diagonals))
 		var key: StringName = _existing(kit, terrain, BLEND, hit)
 		if key != &"":
-			return key
+			return _side_variant(kit, key, at)
 	return &""
+
+
+## A fixed hash of the edge `edge` (an index into EDGES) of cell `at`, the same from the cell on
+## either side of it (P656h): the ne edge of (x, y) is the sw edge of (x, y - 1), and the nw edge
+## of (x, y) the se edge of (x - 1, y), so the two name it by one cell and one axis.
+static func edge_hash(at: Vector2i, edge: int) -> int:
+	var cell: Vector2i = at + EDGE_STEPS[edge] if edge == 1 or edge == 2 else at
+	return cell_hash(cell.x * 2 + edge % 2 + 9973, cell.y + 3001)
+
+
+## `key` or one of its variants when it is a side piece (`..side_<edge>`): variant v > 0 is the
+## piece `<key>_<v>`, and the kit's variants run on from 1 without a gap. The edge's hash picks one,
+## so a long straight edge does not repeat one piece; a corner, or no cell, keeps `key`.
+static func _side_variant(kit: TerrainKitDef, key: StringName, at: Vector2i) -> StringName:
+	if key == &"" or at == NO_CELL:
+		return key
+	var parts: PackedStringArray = String(key).split("/")
+	var mask: PackedStringArray = parts[2].split("_")
+	if mask.size() < 2 or mask[mask.size() - 2] != "side":
+		return key
+	var count: int = 1
+	while kit.pieces.has(StringName("%s_%d" % [key, count])):
+		count += 1
+	var number: int = edge_hash(at, EDGES.find(StringName(mask[mask.size() - 1]))) % count
+	return key if number == 0 else StringName("%s_%d" % [key, number])
 
 
 ## The terrain a shore or edge `mask` meets: the edge neighbour it is named by (an outer corner's

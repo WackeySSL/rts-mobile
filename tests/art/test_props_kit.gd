@@ -11,10 +11,10 @@ const BAND_ROWS_MAX: int = 640  ## The lit-only band (P742; 768 with the dim cop
 ## Measured on the band's skyline (B9), lit only (P742): the relief and the ten props.
 const BAND_ROWS_TALLEST_FIRST: int = 336
 const BAND_ROWS_KIT_ORDER: int = 438  ## The kit's own order (P688 alone: 560).
-## 145 ground pieces (P656g added 36 shores and 36 rock edges by neighbour): 5 rows of 31 cells of
-## 132 x 68; plus the 20 bridge pieces: 165 cells, 6 rows.
-const GROUND_ROWS_WITHOUT: int = 340
-const GROUND_ROWS_WITH: int = 408
+## 181 ground pieces (P656g added 36 shores and 36 rock edges by neighbour, P656h 36 side
+## variants): 6 rows of 31 cells of 132 x 68; plus the 20 bridge pieces: 201 cells, 7 rows.
+const GROUND_ROWS_WITHOUT: int = 408
+const GROUND_ROWS_WITH: int = 476
 const KIT_BYTES_MAX: int = 5 * 1024 * 1024
 ## The side vertex each lateral edge runs to: the nw and sw edges end at the west vertex (x = 0),
 ## the ne and se edges at the east one (x = 127).
