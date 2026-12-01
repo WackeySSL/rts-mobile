@@ -2,7 +2,8 @@ class_name UnitVoices
 extends Node
 ## The unit voice lines of ADR 0057 section 9: own units answer the local player with a short spoken
 ## line when the selection changes to them (a select line) and when they get a move, attack-move,
-## attack or harvest order (an order line, or an attack line). It sits beside `UiSounds`, listens to
+## attack, harvest, stop, load, unload, repair, mine, stance or deploy order (an order line, or an
+## attack line; `order_commands`). It sits beside `UiSounds`, listens to
 ## `CommandQueue.submitted` and to `PlayerController.selection_changed`, plays through
 ## `AudioService.lines` (a `LinePlayer`) on the Voice bus and never writes the sim or a Command.
 ## Presentation only: `game/sim` never knows it exists.
@@ -19,10 +20,8 @@ extends Node
 ## - One order line per frame, whatever the number of Commands or units (an attack plus a medic's
 ##   attack-move in one tap is one line); none inside the order cooldown.
 ## - One line at a time: a new line is dropped while one plays, never cut in, except that an order
-##   line replaces a select line that began less than `order_replaces_select_ms` ago. An alert,
-##   low-power or ready chirp (`UiSounds.alert_played`) wins: it stops the line, and no line starts
-##   while it plays. A line lowers the Sfx bus by `duck_db` and lets it back over
-##   `duck_release_ms`.
+##   line replaces a select line that began less than `order_replaces_select_ms` ago. A line
+##   lowers the Sfx bus by `duck_db` and lets it back over `duck_release_ms`.
 ## - The commander (ADR 0057 Amendment 1, `commander`) wins too: no unit line starts while a
 ##   commander line plays, and a commander line that starts (it only cuts in at the top priorities,
 ##   `CommanderQueue`) stops the unit line.
@@ -33,9 +32,9 @@ extends Node
 ##   `annoyed_after_taps`-th tap on with the side's next annoyed line (its any list and the unit's
 ##   class list, vehicle or infantry, in one turn) instead of nothing; a longer pause, another unit,
 ##   a tap elsewhere or a new selection starts the count again. It skips the select cooldown and
-##   keeps every other rule (one line at a time, an alert, the commander).
-## - While the faction's set has no lines nothing plays, and `UiSounds` keeps the order chirp
-##   (`speaks` tells it); selection stays silent as before.
+##   keeps every other rule (one line at a time, the commander).
+## - While the faction's set has no lines nothing plays, and the order's button keeps its click
+##   (`speaks` tells `UiSounds`); selection stays silent as before.
 ##
 ## Times come from `clock` (ms), so a line counts as playing for its stream's length whatever the
 ## audio driver does. All connections live while the node is in the tree.
@@ -46,8 +45,6 @@ const SETTINGS_PATH: String = "res://data/audio_voice_settings.tres"
 
 @export var controller: PlayerController
 @export var runner: MatchRunner
-## Its alerts stop a line and keep one from starting.
-@export var ui_sounds: UiSounds
 
 ## The commander's lines (`CommanderVoice`): none of ours over one, and one that starts stops
 ## ours. Untyped (`is_speaking()` and `line_started`), so tests may give a stand-in; null: none.
@@ -76,7 +73,6 @@ var lines_played: int = 0
 var _kind: Kind = Kind.NONE  ## What plays now (while `_now() < _line_end`).
 var _line_start: int = 0
 var _line_end: int = 0
-var _alert_end: int = 0
 var _last_select: int = -1000000
 var _last_order: int = -1000000
 var _order_frame: int = -1  ## The process frame of the last local order a line answered.
@@ -118,8 +114,6 @@ func _link(on: bool) -> void:
 	if controller != null:
 		_link_one(controller.selection_changed, _on_selection_changed, on)
 		_link_one(controller.unit_tapped, _on_unit_tapped, on)
-	if ui_sounds != null:
-		_link_one(ui_sounds.alert_played, _on_alert, on)
 	if commander != null and commander.has_signal(&"line_started"):
 		_link_one(Signal(commander, &"line_started"), _on_commander_line, on)
 
@@ -131,9 +125,9 @@ func _link_one(source: Signal, target: Callable, on: bool) -> void:
 		source.disconnect(target)
 
 
-## Whether `command`'s order is answered by a line rather than the chirp: it is the local player's,
-## of a speaking type, and its lead unit's set has lines for it (whether or not a cooldown lets one
-## play now).
+## Whether `command`'s order is answered by a line, so its button gives no click: it is the local
+## player's, of a speaking type, and its lead unit's set has lines for it (whether or not a cooldown
+## lets one play now).
 func speaks(command: Command) -> bool:
 	if settings == null or command.player_id != local_player or local_player < 0:
 		return false
@@ -241,16 +235,6 @@ func _annoyed_lines(lines: VoiceSetDef, unit_class: int) -> Array[AudioStream]:
 	return out
 
 
-func _on_alert(seconds: float) -> void:
-	var now: int = _now()
-	_alert_end = maxi(_alert_end, now + roundi(seconds * 1000.0))
-	if is_speaking():
-		_kind = Kind.NONE
-		var player: LinePlayer = _player()
-		if player != null:
-			player.stop_line()
-
-
 ## A commander line started (it cut in, or ours had ended): ours stops.
 func _on_commander_line(_priority: int) -> void:
 	if is_speaking():
@@ -260,11 +244,9 @@ func _on_commander_line(_priority: int) -> void:
 			player.stop_line()
 
 
-## No line over an alert or a commander line; none over another line, except an order over a fresh
-## select line.
+## No line over a commander line; none over another line, except an order over a fresh select
+## line.
 func _may_start(kind: Kind, now: int) -> bool:
-	if now < _alert_end:
-		return false
 	if commander != null and bool(commander.call(&"is_speaking")):
 		return false
 	if not is_speaking():

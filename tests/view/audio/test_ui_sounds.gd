@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## UiSounds (ADR 0041 section 4): the click of a button added after it or already in the tree, the
-## opt-out meta, the order chirp for the local player's Commands only (the order chirp wins over
-## the click of the button that issued it), the alert chirp on a shown attack cue, and silence
+## opt-out meta, the click dropped only for the local player's order that has a sound of its own
+## (`silent_commands`; ADR 0057 Amendment 1, A8: no order or alert chirp is left), and silence
 ## outside the tree. The service and the queue are the test's own instances, so the real autoloads
 ## stay untouched. The test streams loop, so a started voice stays active for `active_of`.
 
@@ -29,7 +29,6 @@ class FakeAudio:
 var _service: Node
 var _queue: Node
 var _sounds: UiSounds
-var _cues: AttackCues
 
 
 func _stream() -> AudioStreamWAV:
@@ -47,8 +46,7 @@ func _make_sounds() -> UiSounds:
 	def.back_stream = _stream()
 	def.confirm_stream = _stream()
 	def.refuse_stream = _stream()
-	def.order_streams = [_stream()]
-	def.alert_stream = _stream()
+	def.silent_commands = PackedInt32Array([Command.Type.QUEUE])
 	var sounds: UiSounds = UiSounds.new()
 	sounds.def = def
 	sounds.audio = _service
@@ -64,16 +62,12 @@ func before_test() -> void:
 	_service.set("settings", settings)
 	add_child(_service)
 	_queue = auto_free((load(QUEUE_SCRIPT) as GDScript).new())
-	_cues = AttackCues.new()
-	add_child(_cues)
 	_sounds = _make_sounds()
 	add_child(_sounds)
-	_sounds.connect_attack_cues(_cues)
 
 
 func after_test() -> void:
 	_sounds.free()
-	_cues.free()
 	_service.free()
 
 
@@ -127,75 +121,47 @@ func test_re_entering_the_tree_does_not_double_the_hook() -> void:
 	assert_int(button.pressed.get_connections().size()).is_equal(1)
 
 
-func test_the_order_chirp_plays_for_the_local_player_only() -> void:
-	_queue.submit(Command.stop(2, PackedInt32Array([1])))
-	assert_int(_active(&"ui_order")).is_equal(0)
-	_queue.submit(Command.stop(1, PackedInt32Array([1])))
-	assert_int(_active(&"ui_order")).is_equal(1)
-
-
-func test_seat_two_chirps_for_player_two_not_player_one() -> void:
-	_sounds.local_player = 2
-	_queue.submit(Command.stop(1, PackedInt32Array([1])))
-	assert_int(_active(&"ui_order")).is_equal(0)
-	_queue.submit(Command.stop(2, PackedInt32Array([1])))
-	assert_int(_active(&"ui_order")).is_equal(1)
-
-
-func test_an_unset_local_player_warns_once_and_plays_no_order_chirp() -> void:
-	_sounds.local_player = -1
-	(
-		assert_error(func() -> void: _queue.submit(Command.stop(1, PackedInt32Array([1]))))
-		. is_push_warning("UiSounds: local_player is not set; orders do not chirp")
-	)
-	_queue.submit(Command.stop(0, PackedInt32Array([1])))
-	assert_int(_active(&"ui_order")).is_equal(0)
-
-
-func test_a_logged_command_does_not_chirp() -> void:
-	_queue.submit_logged(Command.stop(1, PackedInt32Array([1])))
-	assert_int(_active(&"ui_order")).is_equal(0)
-
-
-func test_a_button_that_issues_a_command_plays_only_the_order_chirp() -> void:
-	var button: Button = _button()
-	add_child(button)
-	button.pressed.connect(func() -> void: _queue.submit(Command.stop(1, PackedInt32Array([1]))))
-	button.pressed.emit()
-	await _frames()
-	assert_int(_active(&"ui_order")).is_equal(1)
-	assert_int(_active(&"ui_click")).is_equal(0)
-
-
-func test_a_button_whose_command_is_another_players_still_clicks() -> void:
-	var button: Button = _button()
-	add_child(button)
-	button.pressed.connect(func() -> void: _queue.submit(Command.stop(2, PackedInt32Array([1]))))
-	button.pressed.emit()
-	await _frames()
-	assert_int(_active(&"ui_order")).is_equal(0)
-	assert_int(_active(&"ui_click")).is_equal(1)
-
-
-func test_the_alert_chirp_plays_for_a_shown_cue_not_a_dismissed_one() -> void:
-	_cues.active = false
-	_cues.cue_changed.emit()
-	assert_int(_active(&"ui_alert")).is_equal(0)
-	_cues.active = true
-	_cues.cue_changed.emit()
-	assert_int(_active(&"ui_alert")).is_equal(1)
-
-
-func test_a_replaced_cue_chirps_again_and_a_dismissal_is_silent() -> void:
+## A button that sends `command`, pressed; the cues that sound by the end of the frame.
+func _press_sending(command: Command, logged: bool = false) -> Array[StringName]:
 	var fake: FakeAudio = auto_free(FakeAudio.new())
 	_sounds.audio = fake
-	_cues.active = true
-	_cues.cue_changed.emit()
-	_cues.cue_changed.emit()
-	assert_array(fake.cues).is_equal([UiSounds.CUE_ALERT, UiSounds.CUE_ALERT])
-	_cues.active = false
-	_cues.cue_changed.emit()
-	assert_int(fake.cues.size()).is_equal(2)
+	var button: Button = _button()
+	add_child(button)
+	if logged:
+		button.pressed.connect(func() -> void: _queue.submit_logged(command))
+	else:
+		button.pressed.connect(func() -> void: _queue.submit(command))
+	button.pressed.emit()
+	await _frames()
+	return fake.cues
+
+
+func test_an_order_with_a_sound_of_its_own_drops_its_buttons_click() -> void:
+	assert_array(await _press_sending(Command.queue(1, 0))).is_empty()
+
+
+func test_an_order_without_a_sound_of_its_own_keeps_its_buttons_click_and_no_chirp() -> void:
+	var cues: Array[StringName] = await _press_sending(Command.stop(1, PackedInt32Array([1])))
+	assert_array(cues).is_equal([UiSounds.CUE_CLICK])
+
+
+func test_only_the_local_players_order_drops_the_click() -> void:
+	assert_array(await _press_sending(Command.queue(2, 0))).is_equal([UiSounds.CUE_CLICK])
+	_sounds.local_player = 2
+	assert_array(await _press_sending(Command.queue(2, 0))).is_empty()
+
+
+func test_an_unset_local_player_warns_once_and_keeps_the_click() -> void:
+	_sounds.local_player = -1
+	(
+		assert_error(func() -> void: _queue.submit(Command.queue(1, 0)))
+		. is_push_warning("UiSounds: local_player is not set; orders keep their clicks")
+	)
+	assert_array(await _press_sending(Command.queue(1, 0))).is_equal([UiSounds.CUE_CLICK])
+
+
+func test_a_logged_command_drops_no_click() -> void:
+	assert_array(await _press_sending(Command.queue(1, 0), true)).is_equal([UiSounds.CUE_CLICK])
 
 
 func test_nothing_plays_while_the_service_is_muted() -> void:
@@ -214,12 +180,8 @@ func test_a_node_outside_the_tree_plays_nothing() -> void:
 	add_child(button)
 	button.pressed.emit()
 	_queue.submit(Command.stop(1, PackedInt32Array([1])))
-	_cues.active = true
-	_cues.cue_changed.emit()
 	await _frames()
 	assert_int(_active(&"ui_click")).is_equal(0)
-	assert_int(_active(&"ui_order")).is_equal(0)
-	assert_int(_active(&"ui_alert")).is_equal(0)
 
 
 func test_a_node_without_data_is_silent() -> void:
@@ -228,10 +190,8 @@ func test_a_node_without_data_is_silent() -> void:
 	add_child(button)
 	button.pressed.emit()
 	_queue.submit(Command.stop(1, PackedInt32Array([1])))
-	_cues.active = true
-	_cues.cue_changed.emit()
 	await _frames()
-	assert_int(_active(&"ui_click") + _active(&"ui_order") + _active(&"ui_alert")).is_equal(0)
+	assert_int(_active(&"ui_click")).is_equal(0)
 
 
 func test_the_shipped_data_loads() -> void:
