@@ -53,9 +53,8 @@ extends Node2D
 enum Kind { FLASH, TRACER, PUFF, BURST, FADE }
 
 const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
-const ATLAS: Texture2D = preload("res://assets/art/svg/fx/effects_atlas.svg")
-## Regions of the atlas in px of the imported texture (STYLE.md); a quad is square, drawn at the
-## centre of its region.
+## Regions of the effects atlas in px of the imported texture (STYLE.md); a quad is square, drawn at
+## the centre of its region. `FxPage` packs them; the layer draws the page's copies.
 const BURST: Rect2 = Rect2(0, 0, 80, 80)
 const PUFF: Rect2 = Rect2(84, 0, 56, 56)
 const FLASH: Rect2 = Rect2(144, 0, 32, 32)
@@ -63,6 +62,9 @@ const REGIONS: Array[Rect2] = [BURST, PUFF, FLASH]  ## Indexed by REGION_*.
 const REGION_BURST: int = 0
 const REGION_PUFF: int = 1
 const REGION_FLASH: int = 2
+## The names of `REGIONS` on the effects page (`FxPage.effects_key`), indexed by REGION_*: FxPage
+## packs them under these names and the layer reads them back by the same.
+const PAGE_KEYS: Array[StringName] = [&"burst", &"puff", &"flash"]
 const KINDS: int = 5  ## Kind's size: the stride of a look's salt.
 
 ## STYLE.md times in ms of match time: the lifetime of each Kind (a puff's and a burst's are read
@@ -171,6 +173,9 @@ const RUPTURE_LIFT: float = 0.25
 ## Match time in ms that effects age and expire by (`_match_ms`, set in `_init`). Tests replace it.
 var clock: Callable
 
+## The effects page the quads are drawn from (`FxPage`) and where each of `REGIONS` is on it.
+var _page: FxPage = FxPage.shared()
+var _page_regions: Array[Rect2] = _page.effects_regions(PAGE_KEYS)
 var _fx: FxUber = null  ## The uber material's item (ADR 0059; P773 draws the fireballs in it).
 var _serial: int = -1  ## match_serial the ring holds effects of.
 var _dp_px: float = 1.0  ## Base px per dp, read when the window changes.
@@ -685,7 +690,9 @@ func _draw() -> void:
 	for index: int in _lines:
 		draw_line(line_from(index), line_to(index), line_color(index), line_width(index), true)
 		_drawn_lines += 1
+	var page: Texture2D = _page.texture()
 	for index: int in _quads:
 		var tint: Color = Color(1.0, 1.0, 1.0, _quad_alpha[index])
-		draw_texture_rect_region(ATLAS, quad_rect(index), quad_region(index), tint)
+		var region: Rect2 = _page_regions[_quad_region[index]]
+		draw_texture_rect_region(page, quad_rect(index), region, tint)
 		_drawn_quads += 1

@@ -61,16 +61,16 @@ func test_the_play_billing_row_shows_only_once_its_text_file_exists() -> void:
 	assert_bool(shown).is_equal(FileAccess.file_exists(file))
 
 
-## ADR 0057 section 6, plan row V3: the "Unit voices" row shows exactly when CREDITS.md lists an
-## ElevenLabs voice line, and says the voices are AI-generated.
+## ADR 0057 section 6 and Amendment 1 (A5), plan rows V3 and CV8a: the "Voices" row shows exactly
+## when CREDITS.md lists an ElevenLabs voice line, and says the voices are AI-generated.
 func test_the_unit_voices_row_shows_exactly_when_a_voice_line_is_credited() -> void:
 	var catalog: LicenceCatalog = _catalog(false, false)
 	var credits: String = FileAccess.get_file_as_string(LicenceCatalog.CREDITS)
-	var shown: bool = _titles(catalog).has("Unit voices")
+	var shown: bool = _titles(catalog).has("Voices")
 	assert_bool(shown).is_equal(catalog.has_ai_voices(credits))
 	if shown:
-		assert_str(_row(catalog.build(), "Unit voices").text).is_equal(
-			"Unit voices are AI-generated with ElevenLabs."
+		assert_str(_row(catalog.build(), "Voices").text).is_equal(
+			"Unit and commander voices are AI-generated with ElevenLabs."
 		)
 	var mark: String = "AI-made with ElevenLabs (paid plan, commercial licence)"
 	var row: String = "| `assets/audio/voice/fossil/a.wav` | E | S | %s | n |\n" % mark

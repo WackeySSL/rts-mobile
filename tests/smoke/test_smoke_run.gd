@@ -701,7 +701,10 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# that is not expired.
 	# P814 (ADR 0061 section 5: the AI orients its base by its own kind) moved them on the tree with
 	# P812. Before: [2, 2, 676], [5, 4, 697] and [0, 0, 484]. Every drop is expired.
-	var cases: Array = [[1, hard, [0, 0, 363]], [2, hard, [1, 1, 390]], [1, NORMAL, [0, 0, 379]]]
+	# SEAT2 (ADR 0065, plan exception 35: the seats of a slot read one view and land together)
+	# moved P814's [0, 0, 363], [1, 1, 390] and [0, 0, 379]; taken on the tree with both. Seed 2 at
+	# Hard has two stale drops that are not expired (2 of 461 sent), inside the limit.
+	var cases: Array = [[1, hard, [2, 2, 388]], [2, hard, [5, 3, 461]], [1, NORMAL, [0, 0, 364]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

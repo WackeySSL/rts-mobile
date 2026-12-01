@@ -157,7 +157,8 @@ func play() -> void:
 		var before: PackedInt32Array = _commands_of()
 		var started: int = Time.get_ticks_usec()
 		var thought: int = AiDriver.lagged_tick(world, controllers, commands, batch)
-		var spent: int = Time.get_ticks_usec() - started
+		# As TickJob.run (ADR 0065 section 6): a view built ahead is charged to the think it feeds.
+		var spent: int = Time.get_ticks_usec() - started - batch.ahead_usec + batch.carried_usec
 		if thought > 0:
 			think_usec.append(float(spent))
 			thinks += thought

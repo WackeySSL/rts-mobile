@@ -232,9 +232,10 @@ func test_draw_hands_every_field_of_the_plan_to_its_draw_call() -> void:
 	# a line that ends where it starts would each change this text.
 	var code: String = _code_of("_draw").replace(" ", "").replace("\t", "").replace("\n", "")
 	var line_args: String = "line_from(index),line_to(index),line_color(index),line_width(index),true"
-	var quad_args: String = "ATLAS,quad_rect(index),quad_region(index),tint"
+	var quad_args: String = "page,quad_rect(index),region,tint"
 	assert_str(code).contains("draw_line(" + line_args + ")")
 	assert_str(code).contains("draw_texture_rect_region(" + quad_args + ")")
+	assert_str(code).contains("varpage:Texture2D=_page.texture()")  # Read once per frame.
 	assert_str(code).contains("vartint:Color=Color(1.0,1.0,1.0,_quad_alpha[index])")
 
 
