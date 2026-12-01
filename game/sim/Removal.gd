@@ -10,14 +10,16 @@ const DIED_FLAG_AT: int = Production.DIED_CANCEL_FLAG_AT
 const FLAG_CANCELLED: int = 1
 const FLAG_BOARDED: int = 2
 const FLAG_SOLD: int = 3
-## 6 for `Deploy.DEPLOYED` (ADR 0063 section 5); 4 and 5 are ADR 0056's EXTRACTED and CLAIMED.
+## 4 for `Mission.EXTRACTED` (ADR 0056 section 6, P721); 6 for `Deploy.DEPLOYED` (ADR 0063
+## section 5); 5 is ADR 0056's CLAIMED.
+const FLAG_EXTRACTED: int = 4
 const FLAG_DEPLOYED: int = 6
 
 
 ## The DIED flag of a row whose `build_left` is `pending` (ADR 0037 section 2):
 ## `Production.CANCELLED` (-1) gives 1, `Carry.BOARDED` (-2) gives 2, `Production.SOLD` (-3) gives
-## 3, `Deploy.DEPLOYED` (-6) gives 6 and anything else 0. A reader compares the flag with the value
-## it means, never with `!= 0`.
+## 3, `Mission.EXTRACTED` (-4) gives 4, `Deploy.DEPLOYED` (-6) gives 6 and anything else 0. A reader
+## compares the flag with the value it means, never with `!= 0`.
 static func died_flag(pending: int) -> int:
 	match pending:
 		Production.CANCELLED:
@@ -26,6 +28,8 @@ static func died_flag(pending: int) -> int:
 			return FLAG_BOARDED
 		Production.SOLD:
 			return FLAG_SOLD
+		Mission.EXTRACTED:
+			return FLAG_EXTRACTED
 		Deploy.DEPLOYED:
 			return FLAG_DEPLOYED
 	return 0

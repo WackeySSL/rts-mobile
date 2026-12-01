@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
-## What EffectsLayer makes of the DIED flag (plan P272, ADR 0037 section 3, `Removal.died_flag`):
-## 1 (a cancelled site), 2 (a boarding) and 3 (a sold building) burst nothing, 0 bursts as any
-## death. A sold building packs up in `BuildingCollapse`, which test_sale_collapse.gd tests.
+## What EffectsLayer makes of the DIED flag (plan P272, ADR 0037 section 3, `Removal.died_flag`): 1
+## (a cancelled site), 2 (a boarding), 3 (a sold building) and 4 (a captive lifted out, P721) burst
+## nothing, 0 bursts as any death. A sold building packs up in `BuildingCollapse`, which
+## test_sale_collapse.gd tests.
 
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const Rig: GDScript = preload("res://tests/view/support/effects_rig.gd")
@@ -46,7 +47,10 @@ func _died(flag: int) -> void:
 
 
 func test_a_cancelled_a_boarded_and_a_sold_building_burst_nothing() -> void:
-	for flag: int in [Removal.FLAG_CANCELLED, Removal.FLAG_BOARDED, Removal.FLAG_SOLD]:
+	var flags: Array[int] = [
+		Removal.FLAG_CANCELLED, Removal.FLAG_BOARDED, Removal.FLAG_SOLD, Removal.FLAG_EXTRACTED
+	]
+	for flag: int in flags:
 		_died(flag)
 		assert_int(_layer.quad_count()).override_failure_message("flag %d" % flag).is_equal(0)
 
