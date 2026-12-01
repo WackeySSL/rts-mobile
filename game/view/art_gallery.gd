@@ -64,7 +64,7 @@ const ACCORD_IDS: Array[String] = [
 	"renew_rifle", "renew_rocket", "renew_scout", "renew_tank", "renew_artillery", "renew_tanker"
 ]
 const ACCORD_NAMES: Array[String] = [
-	"Linemen", "Breakers", "Swift", "Torque", "Arcline", "Fuel Runner"
+	"Linemen", "Breakers", "Swift", "Torque", "Arcline", "Brine Runner"
 ]
 const ROSTER_TOPS: Array[float] = [0.28, 0.385, 0.52, 0.62]
 const ROSTER_GAP_PX: float = 104.0
