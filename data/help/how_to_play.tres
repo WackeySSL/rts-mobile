@@ -440,7 +440,7 @@ body = "Select your HQ vehicle and tap DEPLOY. A ghost of the Headquarters shows
 script = ExtResource("3_ent")
 id = &"orders-deploy-refused"
 title = "A blocked deploy"
-body = "While the vehicle drives, a dashed outline marks its spot. If something is in the way when it gets there, the outline turns red with a sign, and a notice says \"Can't deploy here\". The vehicle stops where it is and stays selected. Pick another spot and tap DEPLOY again. When a deploy works, your selection moves to the new Headquarters."
+body = "While the vehicle drives, a dashed outline marks its spot. If something is in the way when it gets there, the outline turns red with a sign, and a notice says \"Can't deploy here\". The vehicle stops where it is and stays selected. Pick another spot and tap DEPLOY again. When the deploy works and only the vehicle was selected, your selection moves to the new Headquarters."
 
 [sub_resource type="Resource" id="s5"]
 script = ExtResource("2_sec")

@@ -116,7 +116,7 @@ func test_the_dashed_footprint_draws_four_edges() -> void:
 	await await_idle_frame()
 	assert_int(_layer.last_dashed).is_equal(4)
 	assert_int(_layer.last_cells).is_equal(0)  # No wash: it is not refused.
-	assert_array(_layer.last_glyphs).is_empty()
+	assert_int(_layer.last_glyph_count).is_equal(0)
 
 
 func test_a_refusal_turns_red_with_the_reason_glyph_and_goes_after_deploy_refused_ms() -> void:
@@ -128,7 +128,7 @@ func test_a_refusal_turns_red_with_the_reason_glyph_and_goes_after_deploy_refuse
 	assert_array(_layer.refused()).is_equal([Rect2i(Vector2i(9, 4), foot)])
 	await await_idle_frame()
 	assert_int(_layer.last_cells).is_equal(foot.x * foot.y * 2)  # A wash and a hatch a cell.
-	assert_int(_layer.last_glyphs.size()).is_equal(1)
+	assert_int(_layer.last_glyph_count).is_equal(1)
 	assert_object(_layer.last_glyphs[0]).is_equal(
 		load("res://assets/art/svg/icons/glyph_reason_ground.svg")
 	)
@@ -138,7 +138,7 @@ func test_a_refusal_turns_red_with_the_reason_glyph_and_goes_after_deploy_refuse
 	assert_int(_layer.refused().size()).is_equal(0)
 	_layer._process(0.0)
 	await await_idle_frame()
-	assert_array(_layer.last_glyphs).is_empty()
+	assert_int(_layer.last_glyph_count).is_equal(0)
 	assert_int(_layer.last_dashed).is_equal(0)
 
 

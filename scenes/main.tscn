@@ -213,13 +213,14 @@ runner = NodePath("../MatchRunner")
 world_sort = NodePath("../WorldSort")
 building_layer = NodePath("../BuildingLayer")
 
-[node name="DeployMarkerLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort")]
+[node name="DeployMarkerLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "ghost_layer")]
 z_index = 58
 z_as_relative = false
 script = ExtResource("198_deploy_marker")
 runner = NodePath("../MatchRunner")
 settings = ExtResource("6_settings")
 world_sort = NodePath("../WorldSort")
+ghost_layer = NodePath("../GhostLayer")
 
 [node name="GhostLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "placement", "world_sort")]
 z_index = 60

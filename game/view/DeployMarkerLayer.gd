@@ -19,25 +19,36 @@ const WASH_ALPHA: float = 0.3
 const HATCH_ALPHA: float = 0.8
 const DASH_DP: float = 10.0
 const GLYPH_DP: float = 32.0
-const GLYPH_ART: String = "res://assets/art/svg/icons/glyph_reason_%s.svg"
 const FALLBACK_REASON: int = Placement.Reason.OCCUPIED
+## The glyph of each placement reason; `Deploy.NOT_THERE` and any other shows the fallback's.
+const GLYPHS: Dictionary[int, Texture2D] = {
+	Placement.Reason.OUTSIDE: preload("res://assets/art/svg/icons/glyph_reason_outside.svg"),
+	Placement.Reason.GROUND: preload("res://assets/art/svg/icons/glyph_reason_ground.svg"),
+	Placement.Reason.OCCUPIED: preload("res://assets/art/svg/icons/glyph_reason_occupied.svg"),
+	Placement.Reason.TOO_FAR: preload("res://assets/art/svg/icons/glyph_reason_too_far.svg"),
+	Placement.Reason.CAP: preload("res://assets/art/svg/icons/glyph_reason_cap.svg"),
+}
 
 @export var runner: MatchRunner
 @export var settings: InputSettings
 @export var world_sort: WorldSort  ## Lifts the footprint onto the plateau it stands on.
+@export var ghost_layer: GhostLayer  ## Its marks' page is shared; without one, a page of its own.
 
 var clock: Callable = Time.get_ticks_msec  ## Returns ms. Tests replace it.
 var draws: int = 0  ## Frames drawn, for the tests.
 var last_dashed: int = 0  ## Dashed edges the last frame drew, for the tests.
 var last_cells: int = 0  ## Wash and hatch quads the last frame drew, for the tests.
-var last_glyphs: Array[Texture2D] = []  ## The glyphs the last frame drew, for the tests.
+## The glyphs the last frame drew, the first `last_glyph_count` of it, for the tests (a buffer
+## that only grows, so a frame allocates nothing).
+var last_glyphs: Array[Texture2D] = []
+var last_glyph_count: int = 0
 var last_glyph_px: float = 0.0  ## Their side on the screen, base px, for the tests.
 
 var _driving: Array[Rect2i] = []  ## Footprints (tiles) of the own vehicles on their way.
 var _refused: Array[Rect2i] = []  ## Footprints of the refusals that still show.
 var _until: PackedInt32Array = PackedInt32Array()  ## Each refusal's end, `clock` ms.
 var _glyphs: Array[Texture2D] = []  ## Each refusal's glyph.
-var _marks: RuntimeAtlas = null  ## Made when the first refusal is drawn.
+var _marks: RuntimeAtlas = null  ## The ghost's page, taken in `_ready`.
 var _serial: int = -1
 var _was_on: bool = false
 var _dp_px: float = 1.0
@@ -52,8 +63,10 @@ func _init() -> void:
 func _ready() -> void:
 	get_viewport().size_changed.connect(_read_dp)
 	_read_dp()
+	_marks = ghost_layer.marks() if ghost_layer != null else GhostMarks.build()
 	if runner != null:
 		runner.ticked.connect(_on_ticked)
+	set_process(false)  # On while a mark shows (`scan`).
 
 
 func _process(_delta: float) -> void:
@@ -62,6 +75,8 @@ func _process(_delta: float) -> void:
 	if on or _was_on:
 		queue_redraw()
 	_was_on = on
+	if not on:
+		set_process(false)  # The last frame without a mark is drawn; nothing until a new one.
 
 
 ## The footprints (column, line, width, height in tiles) of the dashed marks, for the tests.
@@ -103,6 +118,8 @@ func scan(snap: MatchSnapshot, player: int) -> void:
 		_refused.append(Rect2i(Vector2i(events[at + 3], events[at + 4]), _foot(snap, target)))
 		_until.append(int(clock.call()) + _settings().deploy_refused_ms)
 		_glyphs.append(_glyph_of(events[at + 2]))
+	if not _driving.is_empty() or not _refused.is_empty():
+		set_process(true)
 	queue_redraw()
 
 
@@ -113,10 +130,7 @@ static func _foot(snap: MatchSnapshot, type: int) -> Vector2i:
 
 ## The glyph of a refusal's reason (a `Placement.Reason`, or `Deploy.NOT_THERE`).
 static func _glyph_of(reason: int) -> Texture2D:
-	var key: Variant = Placement.Reason.find_key(reason)
-	if key == null or reason == Placement.Reason.OK:
-		key = Placement.Reason.find_key(FALLBACK_REASON)
-	return load(GLYPH_ART % String(key).to_lower()) as Texture2D
+	return GLYPHS.get(reason, GLYPHS[FALLBACK_REASON])
 
 
 func _expire() -> void:
@@ -136,7 +150,7 @@ func _on_ticked(_tick: int) -> void:
 func _draw() -> void:
 	last_dashed = 0
 	last_cells = 0
-	last_glyphs.clear()
+	last_glyph_count = 0
 	last_glyph_px = 0.0
 	if _driving.is_empty() and _refused.is_empty():
 		return
@@ -173,8 +187,6 @@ func _dashed(foot: Rect2i, colour: Color) -> void:
 
 ## The red wash and hatch over every cell of the footprint.
 func _wash(foot: Rect2i) -> void:
-	if _marks == null:
-		_marks = GhostMarks.build()
 	for line: int in foot.size.y:
 		for col: int in foot.size.x:
 			var cell: Vector2i = foot.position + Vector2i(col, line)
@@ -202,7 +214,11 @@ func _glyph(foot: Rect2i, art: Texture2D) -> void:
 	var middle: Vector2i = (foot.position * 2 + foot.size) * World.MILLI_PER_TILE / 2
 	var at: Vector2 = _ground(middle.x, middle.y) - Vector2.ONE * side * 0.5
 	draw_texture_rect(art, Rect2(at, Vector2.ONE * side), false, REFUSED)
-	last_glyphs.append(art)
+	if last_glyph_count < last_glyphs.size():
+		last_glyphs[last_glyph_count] = art
+	else:
+		last_glyphs.append(art)  # Grows once, to the most marks drawn together.
+	last_glyph_count += 1
 	last_glyph_px = side * zoom
 
 
