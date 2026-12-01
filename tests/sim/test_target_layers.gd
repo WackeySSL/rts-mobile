@@ -56,6 +56,7 @@ func test_the_shipped_weapon_masks_are_the_adr_starting_masks() -> void:
 		"rocket": 7,
 		"breaker_rocket": 7,
 		"rifle": 5,
+		"facet_rifle": 5,
 		"redoubt_gun": 5,
 		"burst_stack_gun": 6,
 		"sky_needle_gun": 6,
