@@ -66,7 +66,7 @@ const HEIGHT_PX: Dictionary[StringName, Vector2] = {
 const CANVAS: Dictionary[StringName, Array] = {
 	&"renew_hq": [384, 352, 160, 456, 230, 228, 19],
 	&"renew_power": [256, 236, 107, 352, 166, 164, 19],
-	&"renew_refinery": [384, 294, 101, 456, 230, 228, 19],
+	&"renew_refinery": [384, 306, 114, 456, 230, 228, 19],
 	&"renew_barracks": [256, 236, 107, 328, 174, 164, 19],
 	&"renew_factory": [384, 332, 139, 490, 234, 228, 19],
 	&"renew_radar": [256, 160, 32, 328, 166, 164, 19],
