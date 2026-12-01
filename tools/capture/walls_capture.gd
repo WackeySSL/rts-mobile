@@ -4,7 +4,7 @@ extends Node
 ## The wall art is P656d4's and is not in the kit yet, so this tool draws PLACEHOLDER pieces in
 ## memory (flat-shaded prisms, one colour per face): they only show where the walls stand and how
 ## they sort, they are not the look and they are never saved into `assets/`.
-##   xvfb-run -a godot --rendering-driver opengl3 --path . res://scenes/dev/walls_capture.tscn \
+##   xvfb-run -a godot --rendering-driver opengl3 --path . res://tools/capture/walls_capture.tscn \
 ##     -- --out=<dir>
 ## Writes `walls-<zoom>x.png` at zoom 1 and 2 (landscape 1280 x 720), the fog off: every wall lit.
 
