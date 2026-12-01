@@ -553,7 +553,8 @@ func deploy_placement(vehicle_row: int, col: int, row: int, lag: int = 0) -> int
 
 
 ## The input `deploy_placement` reads: the known rows, the last-seen buildings and the footprints
-## reserved by own vehicles that are setting up.
+## reserved by own and seen vehicles that are setting up (P861b: the sim blocks a seen enemy's
+## footprint too; an unseen one stays unknown).
 @warning_ignore("integer_division")
 func _known_input() -> PlacementInput:
 	var ghost_x: PackedInt32Array = PackedInt32Array()
@@ -563,10 +564,14 @@ func _known_input() -> PlacementInput:
 		ghost_x.append(at.x)
 		ghost_y.append(at.y)
 	var reserved: Array[Rect2i] = []
-	for own: int in own_rows:
-		var spot: int = _deploy_cell[own] - 1
-		var target: int = type_deploys_to[_type[own]] if _type[own] < type_deploys_to.size() else -1
-		if spot < 0 or target < 0 or not _setting_up(own) or map_cols < 1:
+	var known_rows: PackedInt32Array = own_rows + seen_rows
+	for known: int in known_rows:
+		var spot: int = _deploy_cell[known] - 1
+		var type: int = _type[known]
+		var target: int = (
+			type_deploys_to[type] if type >= 0 and type < type_deploys_to.size() else -1
+		)
+		if spot < 0 or target < 0 or not _setting_up(known) or map_cols < 1:
 			continue
 		reserved.append(
 			Rect2i(

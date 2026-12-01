@@ -203,8 +203,9 @@ The ghost (§8) and the AI must judge a spot by what that player knows, or the g
 units and buildings under the fog anywhere on the map. A pure function beside `reason`, used
 through `PlayerView.deploy_placement(vehicle_row, col, row, lag_ticks)`:
 - GROUND from the terrain (buildable flag, foot cost of the terrain, ramp clearance) plus the
-  footprints the player knows: own buildings and reserved own footprints, seen enemy buildings,
-  and last-seen records (`ghost_*`);
+  footprints the player knows: own buildings and reserved own and seen footprints, seen enemy
+  buildings, and last-seen records (`ghost_*`) (2026-12-01, P861b: seen set-ups are reserved
+  too);
 - OCCUPIED from own mobile rows and seen enemy mobile rows only, the deployer left out;
 - P795's exit and dock tiles of known buildings;
 - OUTSIDE and CAP as `reason`; no reach.
