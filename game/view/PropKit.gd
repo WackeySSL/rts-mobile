@@ -90,10 +90,18 @@ static func house_key(kit: TerrainKitDef, col: int, row: int) -> StringName:
 
 ## The pieces of every bridge cell of `terrain` (`cols` wide): cell -> [deck key, pier key], the
 ## pier `&""` where none stands. `bridge` and `water` are the terrain indexes. A key the kit lacks
-## in the bridge's variant takes the bare mask; one it lacks altogether is `&""`.
+## in the bridge's variant takes the bare mask; one it lacks altogether is `&""`. The variant hashes
+## the bridge's canonical cell under the map's `symmetry` (`MapRelief.SYM_*`; -1 none): the least
+## of its cells and their partners (`MapSym.partner`), the same for a bridge and its mirror image,
+## so the two seats' bridges match (B23).
 @warning_ignore("integer_division")
 static func bridge_pieces(
-	kit: TerrainKitDef, terrain: PackedByteArray, cols: int, bridge: int, water: int
+	kit: TerrainKitDef,
+	terrain: PackedByteArray,
+	cols: int,
+	bridge: int,
+	water: int,
+	symmetry: int = -1
 ) -> Dictionary[int, Array]:
 	var pieces: Dictionary[int, Array] = {}
 	if bridge < 0 or cols <= 0:
@@ -106,9 +114,8 @@ static func bridge_pieces(
 			continue
 		var run: Array[int] = _component(terrain, cols, rows, first, seen)
 		var axis: StringName = _axis(terrain, cols, rows, run, water)
-		var suffix: String = (
-			"_1" if (TerrainKit.cell_hash(first % cols, first / cols) >> 5) & 1 else ""
-		)
+		var key: int = _canonical(run, cols, rows, symmetry)
+		var suffix: String = "_1" if (TerrainKit.cell_hash(key % cols, key / cols) >> 5) & 1 else ""
 		var sides: Array = AXES[axis]
 		for cell: int in run:
 			var at: Vector2i = Vector2i(cell % cols, cell / cols)
@@ -136,6 +143,22 @@ static func _variant(
 	if kit.has_piece(BRIDGE, kind, StringName(mask)):
 		return TerrainKitDef.key(BRIDGE, kind, StringName(mask))
 	return &""
+
+
+## The cell a bridge's variant hashes: its least cell, or under a `symmetry` (`MapRelief.SYM_*`)
+## the least of its cells and their partners, which a bridge and its mirror image share. A
+## transpose needs a square map; on any other the plain least cell.
+static func _canonical(run: Array[int], cols: int, rows: int, symmetry: int) -> int:
+	var mirrored: bool = (
+		symmetry == MapRelief.SYM_HALF_TURN
+		or (symmetry == MapRelief.SYM_TRANSPOSE and cols == rows)
+	)
+	var least: int = run[0]
+	for cell: int in run:
+		least = mini(least, cell)
+		if mirrored:
+			least = mini(least, MapSym.partner(cell, cols, rows, symmetry))
+	return least
 
 
 ## The 4-connected bridge cells joined to `first`, marked in `seen`.

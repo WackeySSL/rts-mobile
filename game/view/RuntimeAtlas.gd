@@ -49,16 +49,14 @@ static func build_images(
 	_ready_cells(band, band_keys, band_cells)
 	if keys.is_empty() and band_keys.is_empty():
 		return atlas
+	# One layout (P744): the sources stay on their shelves, and the band's cells go on a skyline
+	# that starts at the sources' bottom edges, so they fill what the last shelf leaves free.
 	var places: Array[Vector2i] = []
-	var page: Vector2i = layout(cells, width_px, places)
-	# A band is packed after every source, on shelves of its own below them: no region above moves.
 	var band_places: Array[Vector2i] = []
-	var band_page: Vector2i = band_layout(band_cells, maxi(page.x, width_px), band_places)
-	atlas._image = Image.create(
-		maxi(page.x, band_page.x), page.y + band_page.y, false, Image.FORMAT_RGBA8
-	)
+	var page: Vector2i = joint_layout(cells, band_cells, width_px, places, band_places)
+	atlas._image = Image.create(page.x, page.y, false, Image.FORMAT_RGBA8)
 	atlas._place(sources, keys, places, Vector2i.ZERO)
-	atlas._place(band, band_keys, band_places, Vector2i(0, page.y))
+	atlas._place(band, band_keys, band_places, Vector2i.ZERO)
 	atlas._texture = ImageTexture.create_from_image(atlas._image)
 	if not keep_image:
 		atlas._image = Image.new()
@@ -145,6 +143,67 @@ static func band_layout(cells: Array[Vector2i], width_px: int, places: Array[Vec
 		return shelf_page
 	places.assign(placed)
 	return Vector2i(shelf_page.x, height)
+
+
+## One layout for the sources and a band (P744): every cell on one skyline, so short band cells fill
+## the room under and beside the sources that shelves leave. With no band it is `layout`'s shelves.
+## `places` and `band_places` get the cell top-lefts (both absolute); the result is the page. Never
+## taller than `layout` of the sources plus `band_layout` of the band under them (kept when the
+## skyline would be). A region is per match, so a source may sit elsewhere than without a band;
+## its pixels do not change. Pure and with no randomness.
+static func joint_layout(
+	cells: Array[Vector2i],
+	band_cells: Array[Vector2i],
+	width_px: int,
+	places: Array[Vector2i],
+	band_places: Array[Vector2i]
+) -> Vector2i:
+	var page: Vector2i = layout(cells, width_px, places)
+	band_places.clear()
+	if band_cells.is_empty():
+		return page
+	var width: int = page.x
+	for cell: Vector2i in band_cells:
+		width = maxi(width, cell.x)
+	var stacked: Array[Vector2i] = []
+	var band_page: Vector2i = band_layout(band_cells, width, stacked)
+	# Every cell on one skyline, tallest first: the sources may move (their regions are per match).
+	# Never taller than the sources' shelves with the band stacked under them (`band_layout`).
+	var all_places: Array[Vector2i] = []
+	var all_page: Vector2i = _skyline_all(cells, band_cells, width, all_places)
+	if all_page.y > page.y + band_page.y:
+		for place: Vector2i in stacked:
+			band_places.append(place + Vector2i(0, page.y))
+		return Vector2i(width, page.y + band_page.y)
+	places.assign(all_places.slice(0, cells.size()))
+	band_places.assign(all_places.slice(cells.size()))
+	return all_page
+
+
+## `cells` then `band_cells` on one skyline of `width`, taller cells first (a stable sort, so the
+## frames come before an equally tall band cell); `all_places` gets the top-lefts in the order
+## given (frames, then band) and the result is the page.
+static func _skyline_all(
+	cells: Array[Vector2i], band_cells: Array[Vector2i], width: int, all_places: Array[Vector2i]
+) -> Vector2i:
+	var every: Array[Vector2i] = cells.duplicate()
+	every.append_array(band_cells)
+	var order: Array[int] = []
+	for at: int in every.size():
+		order.append(at)
+	order.sort_custom(
+		func(a: int, b: int) -> bool:
+			return every[a].y > every[b].y or (every[a].y == every[b].y and a < b)
+	)
+	var skyline: Array[Vector3i] = [Vector3i(0, width, 0)]
+	all_places.resize(every.size())
+	var height: int = 0
+	for at: int in order:
+		var place: Vector2i = _lowest_place(skyline, every[at], width)
+		all_places[at] = place
+		_raise(skyline, Rect2i(place, every[at]))
+		height = maxi(height, place.y + every[at].y)
+	return Vector2i(width, height)
 
 
 ## The lowest place on `skyline` for `cell` within `width`, at a step's left edge; leftmost of ties.

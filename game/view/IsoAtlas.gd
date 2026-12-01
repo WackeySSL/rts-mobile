@@ -178,7 +178,7 @@ static func build(
 		push_error("IsoAtlas: the wall band takes %d rows, over %d" % [rows, WALL_BAND_ROWS_MAX])
 		band = {}
 		rows = 0
-	var scale: float = _fit_pages(plan, bake_scale, rows)
+	var scale: float = _fit_pages(plan, bake_scale, band_cells(band))
 	if scale > 0.0 and (not _packing_order(plan, PAGE_SORTED).is_empty() or rows > 0):
 		atlas._bake(plan, scale, keep_image, band, recolour)
 		atlas._band_rows = rows
@@ -197,13 +197,19 @@ static func planned_page(
 	scale: float,
 	reader: Callable = Callable(),
 	page: int = PAGE_SORTED,
-	include: Array[StringName] = []
+	include: Array[StringName] = [],
+	band: Dictionary[StringName, Image] = {}
 ) -> Vector2i:
 	var plan: Plan = _collect(sheets, players, reader if reader.is_valid() else read_text, include)
 	var order: Array[StringName] = _packing_order(plan, page)
 	if order.is_empty() and page != PAGE_SORTED:
 		return Vector2i.ZERO
-	return page_size(_canvases(plan, order), scale, _factors(plan, order), _boxes(plan, order))
+	var cells: Array[Vector2i] = []
+	if page == PAGE_SORTED:
+		cells = band_cells(band)
+	return page_size(
+		_canvases(plan, order), scale, _factors(plan, order), _boxes(plan, order), cells
+	)
 
 
 ## Which page `part` is on: `PAGE_UNSORTED` for the parts of `UNSORTED_PARTS` and for every part of
@@ -246,9 +252,14 @@ static func raster_size(canvas: Vector2i, scale: float) -> Vector2i:
 
 ## The page `canvases` (2x art px, in packing order) take at `scale`, gutters included. `factors`
 ## (parallel to `canvases`, empty for all 1.0) is each canvas's `part_factor`, `boxes` (empty for
-## none) each frame's tight box, whose `trim_rect` is what the cell holds.
+## none) each frame's tight box, whose `trim_rect` is what the cell holds. `band` (padded cells,
+## `band_cells`) shares the layout of the frames (`RuntimeAtlas.joint_layout`, P744).
 static func page_size(
-	canvases: Array[Vector2i], scale: float, factors: Array[float] = [], boxes: Array[Rect2i] = []
+	canvases: Array[Vector2i],
+	scale: float,
+	factors: Array[float] = [],
+	boxes: Array[Rect2i] = [],
+	band: Array[Vector2i] = []
 ) -> Vector2i:
 	assert(factors.is_empty() or factors.size() == canvases.size(), "one factor per canvas")
 	assert(boxes.is_empty() or boxes.size() == canvases.size(), "one box per canvas")
@@ -260,13 +271,15 @@ static func page_size(
 			raster = trim_rect(canvases[at], boxes[at], scale * factor).size
 		cells.append(RuntimeAtlas.cell_size(raster))
 	var places: Array[Vector2i] = []
-	return RuntimeAtlas.layout(cells, PAGE_MAX_PX, places)
+	var band_places: Array[Vector2i] = []
+	return RuntimeAtlas.joint_layout(cells, band, PAGE_MAX_PX, places, band_places)
 
 
 ## The scale a bake gets when every page must fit: the lowest of `fit_scale` of each page (an empty
 ## page fits at the requested scale), so the rule the tests pin is the one a match runs.
-static func _fit_pages(plan: Plan, requested: float, reserve: int = 0) -> float:
+static func _fit_pages(plan: Plan, requested: float, band: Array[Vector2i] = []) -> float:
 	var scale: float = requested
+	var no_band: Array[Vector2i] = []
 	for page: int in PAGES:
 		var order: Array[StringName] = _packing_order(plan, page)
 		scale = minf(
@@ -276,7 +289,8 @@ static func _fit_pages(plan: Plan, requested: float, reserve: int = 0) -> float:
 				requested,
 				_factors(plan, order),
 				_boxes(plan, order),
-				reserve if page == PAGE_SORTED else 0
+				0,
+				band if page == PAGE_SORTED else no_band
 			)
 		)
 	return scale
@@ -288,12 +302,13 @@ static func fit_scale(
 	requested: float,
 	factors: Array[float] = [],
 	boxes: Array[Rect2i] = [],
-	reserve: int = 0
+	reserve: int = 0,
+	band: Array[Vector2i] = []
 ) -> float:
 	assert(factors.is_empty() or factors.size() == canvases.size(), "one factor per canvas")
 	var scale: float = requested
 	while scale >= MIN_SCALE:
-		var page: Vector2i = page_size(canvases, scale, factors, boxes)
+		var page: Vector2i = page_size(canvases, scale, factors, boxes, band)
 		if page.x <= PAGE_MAX_PX and page.y + reserve <= PAGE_MAX_PX:
 			return scale
 		scale *= SCALE_STEP
@@ -417,6 +432,14 @@ static func wall_band(walls: Dictionary[StringName, Image]) -> Dictionary[String
 	for key: StringName in order:
 		band[key] = made[key]
 	return band
+
+
+## The padded cells of `band`, in its order: what the page's layout packs.
+static func band_cells(band: Dictionary[StringName, Image]) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for key: StringName in band:
+		cells.append(RuntimeAtlas.cell_size(band[key].get_size()))
+	return cells
 
 
 ## The rows a band takes under the sheets' frames (its shelves, gutters included): the measure of
