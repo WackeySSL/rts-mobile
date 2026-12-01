@@ -87,6 +87,7 @@ static func step(world: World, commands: Array[Command], probe: SimProbe = null)
 	FogUpdate.begin(world)
 	Carry.board(world)  # Boarding squads leave in this tick's REMOVE (ADR 0036 section 8).
 	Carry.perish(world)  # A dying carrier ejects its squads, the rest die.
+	Mission.remove_step(world)  # Captives at their pick-up leave (ADR 0056 section 6).
 	Deploy.finish(world)  # Set-up vehicles become their Headquarters (ADR 0063 section 5).
 	world.remove_dead()
 	Reveal.run(world)  # The space centre's sweep follows its building (ADR 0036 section 11).

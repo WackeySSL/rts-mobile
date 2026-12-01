@@ -30,7 +30,27 @@ const SHADOW_MIN_TOP: float = 0.02
 ## trimmed from the top to one empty row over its art (its height is 32 + the rows over the ground
 ## centre, so the origin rule (64, height - 32) holds per key and the relief band stays small).
 ## Every other wall piece is the whole canvas.
-const CREST_ROWS: int = 48
+const CREST_ROWS: int = KitDef.CREST_ROWS
+## A crest piece has `CREST_HEAD` more rows over the top (P688d round 2): its canvas is
+## `WALL_CANVAS` taller by that many, origin (64, 104 + CREST_HEAD), cut to the top `CREST_ROWS +
+## CREST_HEAD` rows, so the soft cast shadow may rise 8 more texels over the top's apex.
+const CREST_HEAD: int = KitDef.CREST_HEAD
+## A plateau's back-edge crest (P688d round 2): the lip the model draws, over a drop line and a soft
+## cast shadow painted here from the top plane's own geometry, so both are exact functions of the
+## distance `d` (tiles, in the grid) beyond the edge. The shadow is black at `CREST_SHADOW_ALPHA`
+## just beyond the edge, fading to none at `CREST_SHADOW_REACH` by `(1 - d / reach) ^
+## CREST_SHADOW_POW`; the drop line is the ground colour at `CREST_DROP_TONE`, `CREST_DROP` wide,
+## the cliff's dark side seen edge on. A band belongs to the cell by SCREEN COLUMN, not by where it
+## lies along the edge: the `ne` edge owns the right half of the canvas (x 64 to 127), the `nw`
+## edge the left half, so the sheared end of a band never leaves the canvas and neighbouring cells
+## join exactly (r1's bands ended along the grid and were cut at the canvas side: a dashed line).
+## The `inner_n` piece tapers each half to nothing over `CREST_INNER` of a tile.
+const CREST_SHADOW_ALPHA: float = 0.58
+const CREST_SHADOW_REACH: float = 0.21
+const CREST_SHADOW_POW: float = 1.7
+const CREST_DROP: float = 0.03
+const CREST_DROP_TONE: float = 0.30
+const CREST_INNER: float = 0.3
 ## A prop (P689a, a part named `prop_*`) is a sorted sprite: the canvas of its art id, texels, with
 ## the origin at (width / 2, height - PROP_FOOT): the diamond's south vertex is 32 below it and the
 ## shadow falls past that, so the foot keeps 8 more texels. Its shadow is baked in, with no diamond
@@ -83,7 +103,9 @@ func _pieces(model: DetailModel) -> int:
 			return 0
 		var wall: bool = String(part).begins_with("wall_")
 		var prop: bool = String(part).begins_with("prop_")
-		var raw: Image = await _render(node, wall, model.art_id if prop else &"")
+		var raw: Image = await _render(
+			node, wall, model.art_id if prop else &"", String(part).begins_with("wall_crest_")
+		)
 		node.free()
 		if not _fits(raw, wall or prop):
 			push_error("bake_kit: %s_%s rises over its limit" % [model.art_id, part])
@@ -104,6 +126,8 @@ func _pieces(model: DetailModel) -> int:
 			if piece == null:
 				push_error("bake_kit: %s_%s does not fit its cropped canvas" % [model.art_id, part])
 				return 0
+			if String(part).begins_with("wall_crest_"):
+				piece = _crest_shade(piece, part, model)
 		else:
 			piece = _cut(_under(raw, await _shadow_of(model, part)))
 		var name: String = "%s_%s.png" % [model.art_id, part]
@@ -123,14 +147,19 @@ static func save_piece(piece: Image, path: String) -> bool:
 
 ## The wall canvas, or the ground one: the diamond at the foot with `GROUND_HEADROOM` rows above it.
 ## The canvas's point (ax, ay) is the model's origin.
-func _render(node: Node3D, wall: bool = false, prop: StringName = &"") -> Image:
+func _render(
+	node: Node3D, wall: bool = false, prop: StringName = &"", crest: bool = false
+) -> Image:
 	_rig.set_node(node)
 	if prop != &"":
 		var size: Vector2i = PROP_CANVAS[prop]
 		return await _rig.render(size.x, size.y, size.x / 2, size.y - PROP_FOOT, _scale())
 	if wall:
 		var o: Vector2i = KitDef.WALL_ORIGIN
-		return await _rig.render(KitDef.WALL_CANVAS.x, KitDef.WALL_CANVAS.y, o.x, o.y, _scale())
+		var head: int = CREST_HEAD if crest else 0
+		return await _rig.render(
+			KitDef.WALL_CANVAS.x, KitDef.WALL_CANVAS.y + head, o.x, o.y + head, _scale()
+		)
 	var h: int = GROUND_HEADROOM
 	return await _rig.render(DIAMOND.x, DIAMOND.y + h, DIAMOND.x / 2, DIAMOND.y / 2 + h, _scale())
 
@@ -213,6 +242,49 @@ func _cut(raw: Image) -> Image:
 	return raw.get_region(Rect2i(0, GROUND_HEADROOM * scale, DIAMOND.x * scale, DIAMOND.y * scale))
 
 
+func _crest_shade(lip: Image, part: StringName, model: DetailModel) -> Image:
+	var ground: Color = Color(0.5, 0.5, 0.5)
+	for material: DetailMaterial in model.materials:
+		if material.id == &"ground":
+			ground = material.base
+	var drop: Color = Color(
+		ground.r * CREST_DROP_TONE, ground.g * CREST_DROP_TONE, ground.b * CREST_DROP_TONE
+	)
+	var mask: String = String(part).trim_prefix("wall_crest_")
+	var east: bool = mask in ["n", "ne", "inner_n"]
+	var west: bool = mask in ["n", "nw", "inner_n"]
+	var scale: float = _scale()
+	var layer: Image = Image.create(lip.get_width(), lip.get_height(), false, Image.FORMAT_RGBA8)
+	for y: int in lip.get_height():
+		for x: int in lip.get_width():
+			var u: float = ((float(x) + 0.5) / scale - 64.0) / 64.0
+			var v: float = ((float(y) + 0.5) / scale - float(40 + CREST_HEAD)) / 32.0
+			var gx: float = (u + v) * 0.5
+			var gy: float = (v - u) * 0.5
+			var d: float = 0.0
+			var taper: float = 1.0
+			if u >= 0.0 and east:
+				d = -0.5 - gy
+				if mask == "inner_n":
+					taper = clampf(1.0 - u / CREST_INNER, 0.0, 1.0)
+			elif u < 0.0 and west:
+				d = -0.5 - gx
+				if mask == "inner_n":
+					taper = clampf(1.0 + u / CREST_INNER, 0.0, 1.0)
+			if d <= 0.0 or d >= CREST_SHADOW_REACH or taper <= 0.0:
+				continue
+			var shade: float = (
+				CREST_SHADOW_ALPHA * pow(1.0 - d / CREST_SHADOW_REACH, CREST_SHADOW_POW) * taper
+			)
+			var edge: float = taper if d < CREST_DROP else 0.0
+			var alpha: float = edge + shade * (1.0 - edge)
+			layer.set_pixel(
+				x, y, Color(drop.r, drop.g, drop.b, alpha) if edge > 0.0 else Color(0, 0, 0, alpha)
+			)
+	layer.blend_rect(lip, Rect2i(Vector2i.ZERO, lip.get_size()), Vector2i.ZERO)
+	return layer
+
+
 ## The wall canvas `raw` cut to its part's rows (see `CREST_ROWS`), null when the art lies outside.
 @warning_ignore("integer_division")
 func _crop_wall(raw: Image, part: StringName) -> Image:
@@ -221,11 +293,8 @@ func _crop_wall(raw: Image, part: StringName) -> Image:
 	var rows: int = KitDef.WALL_CANVAS.y * scale
 	var box: Rect2i = raw.get_used_rect()
 	if String(part).begins_with("wall_crest_"):
-		return (
-			raw.get_region(Rect2i(0, 0, width, CREST_ROWS * scale))
-			if box.end.y <= CREST_ROWS * scale
-			else null
-		)
+		var cut_rows: int = (CREST_ROWS + CREST_HEAD) * scale
+		return raw.get_region(Rect2i(0, 0, width, cut_rows)) if box.end.y <= cut_rows else null
 	if String(part).begins_with("wall_ramp_") or String(part).begins_with("wall_corner_"):
 		var cut: int = maxi(box.position.y / scale - 1, 0) * scale
 		return raw.get_region(Rect2i(0, cut, width, rows - cut))

@@ -23,7 +23,8 @@ const MASKS: Array[String] = [
 	"inner_w",
 ]
 const PAGE_ROWS_MAX: int = 512
-const PAGE_ROWS: int = 408  ## Measured: the standard kit's ground page with the 72 new pieces.
+## Measured: 408 with P656g's 72 pieces, 476 with P656h's 36 side variants.
+const PAGE_ROWS: int = 476
 ## A rock edge piece covers at most this share of its diamond (blocked must read blocked).
 const ROCK_EDGE_COVER_MAX: float = 0.35  ## So at least 65 % stays rock; the worst is 29 %.
 
