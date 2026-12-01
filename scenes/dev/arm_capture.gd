@@ -25,12 +25,12 @@ const SHOTS: Array[Array] = [
 	[-100.0, "rest"],
 	[50.0, "swing1"],
 	[200.0, "swing2"],
-	[350.0, "connected"],
-	[520.0, "pump-lamp"],
-	[700.0, "connected"],
-	[880.0, "pump-lamp"],
-	[1333.4, "lift-a"],
-	[1483.4, "lift-b"],
+	[300.0, "connected"],
+	[480.0, "pump-lamp"],
+	[650.0, "connected"],
+	[830.0, "pump-lamp"],
+	[1383.4, "lift-a"],
+	[1513.4, "lift-b"],
 	[1700.0, "folded"],
 ]
 
@@ -93,6 +93,7 @@ func _process(_delta: float) -> void:
 			snap.harvest_mode[row] = World.HarvestMode.UNLOAD if during else World.HarvestMode.SEEK
 			snap.home[row] = REFINERY if during else 0
 			Recoil.at(runner, step, 0.0)
+			(_main.get_node("UnitLayer") as Node)._process(0.0)  # Its docks: the arms' bays.
 			(_main.get_node("BuildingLayer") as Node)._process(0.0)
 	Recoil.at(runner, tick, (at - tick * TICK_MS) / TICK_MS)
 	_wait -= 1
