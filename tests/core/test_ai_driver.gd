@@ -272,6 +272,39 @@ func test_lands_at_and_lag_of_follow_the_mask() -> void:
 	assert_bool(AiDriver.lands_at(none, 0, 0)).is_false()
 
 
+## A due seat already in the mask closes the slot even when another controller is due too and has
+## not thought in it (ADR 0065 section 1: none of the due controllers has thought yet).
+func test_a_due_seat_in_the_mask_closes_the_slot_although_another_is_due() -> void:
+	var controllers: Array[AiController] = [_recorder("a", 1, 5, 0), _recorder("b", 2, 10, 5)]
+	assert_bool(AiDriver.lands_at(controllers, 5, 1)).is_true()
+	assert_bool(AiDriver.slot_goes_on(controllers, 5, 1)).is_false()
+	assert_bool(AiDriver.slot_goes_on(controllers, 5, 0)).is_true()
+
+
+## collect() drops the held part on the end by itself, and build_views() hands off only the queued
+## views due at the tick: an older entry is dropped, a later one waits.
+func test_collect_drops_the_slot_at_the_end_and_the_queue_hands_off_only_the_due_views() -> void:
+	var batch: AiBatch = AiBatch.new()
+	var out: Array[Command] = []
+	batch.held.append(Command.stop(1, PackedInt32Array()))
+	batch.slot_mask = 1
+	assert_int(batch.collect(out, true, true)).is_equal(0)
+	assert_array([out.size(), batch.held.size(), batch.slot_mask]).is_equal([0, 0, 0])
+	var world: World = Rig.start()
+	var controllers: Array[AiController] = [_recorder("a", 1, 5, 0), _recorder("b", 2, 5, 4)]
+	world.tick = 4
+	batch.slot_mask = 1
+	for tick: int in [3, 4, 6]:
+		batch.queued_controllers.append(controllers[1])
+		batch.queued_views.append(PlayerView.of(world, 2))
+		batch.queued_tick.append(tick)
+		batch.queued_usec.append(5)
+	assert_int(AiDriver.build_views(world, controllers, batch)).is_equal(1)
+	assert_array([batch.queued_tick, batch.carried_usec, batch.slot_mask]).is_equal(
+		[PackedInt32Array([6]), 5, 3]
+	)
+
+
 ## A controller list with a null entry and a list bigger than the mask's bits still answers.
 func test_a_null_entry_never_joins_a_slot() -> void:
 	var controllers: Array[AiController] = [null, _recorder("a", 1, 5, 0)]
