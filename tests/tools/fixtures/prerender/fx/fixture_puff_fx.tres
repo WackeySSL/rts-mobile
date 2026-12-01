@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BakeFxModel" format=3]
+
+[ext_resource type="Script" path="res://tools/prerender/BakeFxModel.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+fx_id = &"fixture_puff"
+frames = 4
+cell = 48
+base = Vector2(0.5, 0.86)
+albedo = Color(0.8, 0.79, 0.78, 1)
+density = 2.0
+radius = Vector2(0.14, 0.2)
+rise = 0.12
+erosion = Vector2(0.8, 1.2)
+noise_scale = 2.1
+warp = 1.2
+fade = 0.5
+seed = 7
