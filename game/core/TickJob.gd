@@ -75,7 +75,9 @@ func serve_ai() -> void:
 			return
 		var started: int = Time.get_ticks_usec()
 		AiDriver.think_turns(batch)
-		batch.usec = batch.views_usec + maxi(Time.get_ticks_usec() - started, 1)
+		batch.usec = (
+			batch.views_usec + batch.carried_usec + maxi(Time.get_ticks_usec() - started, 1)
+		)
 		ai_done.post()
 
 
@@ -107,7 +109,10 @@ func run() -> void:
 	else:
 		var thought: int = AiDriver.lagged_tick(world, controllers, commands, batch)
 		if thought > 0:
-			batch.usec = maxi(Time.get_ticks_usec() - started, 1)
+			# Views built ahead for later ticks are charged to the think they feed (ADR 0065 s6).
+			batch.usec = (
+				maxi(Time.get_ticks_usec() - started - batch.ahead_usec, 1) + batch.carried_usec
+			)
 	loop.step(world, commands, probe)
 	commands.clear()
 	var out: MatchSnapshot = snapshot
@@ -131,10 +136,8 @@ func run() -> void:
 ## it blocked is `ai_wait_usec`), collects it, builds this tick's views and hands them over.
 func _threaded_ai() -> void:
 	ai_wait_usec = wait_ai_done()
-	batch.collect(commands, world.match_end_tick > 0)
-	var views_from: int = Time.get_ticks_usec()
+	AiDriver.collect_slot(world, controllers, commands, batch)
 	if AiDriver.build_views(world, controllers, batch) > 0:
 		batch.pending = true
 		batch.awaiting = true
-		batch.views_usec = maxi(Time.get_ticks_usec() - views_from, 1)
 		ai_work.post()

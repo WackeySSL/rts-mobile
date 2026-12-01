@@ -289,14 +289,18 @@ static func run(
 	var commands: Array[Command] = []
 	var batch: AiBatch = AiBatch.new()
 	var expired: int = 0
-	# The expired Commands of the batch that waits for the next tick, counted against the World it
-	# was made from: they were gone at their own view tick, so they are no lag's doing and stay
-	# stale.
+	# The expired Commands of the open slot's thinks, counted against the World at their think tick
+	# (a waiting seat's at its own tick, one after its view: conservative, ADR 0065 section 12):
+	# they were gone at their view, so they are no lag's doing and stay stale. They leave the count
+	# when the slot lands.
 	var gone_at_view: int = 0
 	while world.tick < ticks and world.match_end_tick == 0:
+		var lands: bool = AiDriver.lands_at(controllers, world.tick, batch.slot_mask)
 		AiDriver.lagged_tick(world, controllers, commands, batch)
-		expired += expired_in(world, commands) - gone_at_view
-		gone_at_view = expired_in(world, batch.commands)
+		expired += expired_in(world, commands) - (gone_at_view if lands else 0)
+		if lands:
+			gone_at_view = 0
+		gone_at_view += expired_in(world, batch.commands)
 		if counter != null:
 			counter.before_step(world, commands)
 		loop.step(world, commands)
