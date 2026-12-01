@@ -17,8 +17,8 @@ extends Node
 ##
 ## One sound per action: a click is deferred to the end of the frame and dropped when the local
 ## player's order in that frame has a sound of its own: a unit line answers it (`unit_voices`), its
-## type is in `silent_commands` (the sim's own cue, the commander's line, the strike's launch or the
-## result sting follows), or it switches a repair on (the ratchet). Any other order keeps its
+## type is in `silent_commands` (the sim's own cue, the strike's launch or the result sting
+## follows), or it switches a repair on (the ratchet). Any other order keeps its
 ## button's click.
 
 const DEF_PATH: String = "res://data/audio_ui_sounds.tres"

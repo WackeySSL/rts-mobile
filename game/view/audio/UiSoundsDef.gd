@@ -20,9 +20,10 @@ extends Resource
 @export var mend_stream: AudioStream
 @export var mend_db: float = 0.0
 @export var mend_priority: int = 1
-## Command types whose button gives no click because a sound of their own follows: the sim's cue
-## (a building placed, a building sold), the commander's line (a QUEUE), the strike's launch and the
-## result sting (a surrender). `Command.Type` values.
+## Command types whose button gives no click because a sound of their own always follows: the sim's
+## cue (a building placed, a building sold), the strike's launch and the result sting (a
+## surrender). Not QUEUE: the commander's line does not answer every one (cooldown, switch off), so
+## the card keeps its tap. `Command.Type` values.
 @export var silent_commands: PackedInt32Array = PackedInt32Array()
 ## Voices one cue may hold at once on the Ui bus; a new one replaces its own oldest.
 @export var max_voices: int = 1

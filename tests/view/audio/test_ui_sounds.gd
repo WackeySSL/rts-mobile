@@ -46,7 +46,7 @@ func _make_sounds() -> UiSounds:
 	def.back_stream = _stream()
 	def.confirm_stream = _stream()
 	def.refuse_stream = _stream()
-	def.silent_commands = PackedInt32Array([Command.Type.QUEUE])
+	def.silent_commands = PackedInt32Array([Command.Type.SURRENDER])
 	var sounds: UiSounds = UiSounds.new()
 	sounds.def = def
 	sounds.audio = _service
@@ -137,7 +137,15 @@ func _press_sending(command: Command, logged: bool = false) -> Array[StringName]
 
 
 func test_an_order_with_a_sound_of_its_own_drops_its_buttons_click() -> void:
-	assert_array(await _press_sending(Command.queue(1, 0))).is_empty()
+	assert_array(await _press_sending(Command.surrender(1))).is_empty()
+
+
+## ADR 0057 A8: the commander's line does not answer every QUEUE (cooldown, Commander voice off),
+## so a build card keeps its tap with the shipped data, and no chirp comes with it.
+func test_a_local_queue_keeps_its_cards_click_with_the_shipped_data() -> void:
+	_sounds.def = load(UiSounds.DEF_PATH) as UiSoundsDef
+	assert_bool(_sounds.def.silent_commands.has(Command.Type.QUEUE)).is_false()
+	assert_array(await _press_sending(Command.queue(1, 0))).is_equal([UiSounds.CUE_CLICK])
 
 
 func test_an_order_without_a_sound_of_its_own_keeps_its_buttons_click_and_no_chirp() -> void:
@@ -146,22 +154,22 @@ func test_an_order_without_a_sound_of_its_own_keeps_its_buttons_click_and_no_chi
 
 
 func test_only_the_local_players_order_drops_the_click() -> void:
-	assert_array(await _press_sending(Command.queue(2, 0))).is_equal([UiSounds.CUE_CLICK])
+	assert_array(await _press_sending(Command.surrender(2))).is_equal([UiSounds.CUE_CLICK])
 	_sounds.local_player = 2
-	assert_array(await _press_sending(Command.queue(2, 0))).is_empty()
+	assert_array(await _press_sending(Command.surrender(2))).is_empty()
 
 
 func test_an_unset_local_player_warns_once_and_keeps_the_click() -> void:
 	_sounds.local_player = -1
 	(
-		assert_error(func() -> void: _queue.submit(Command.queue(1, 0)))
+		assert_error(func() -> void: _queue.submit(Command.surrender(1)))
 		. is_push_warning("UiSounds: local_player is not set; orders keep their clicks")
 	)
-	assert_array(await _press_sending(Command.queue(1, 0))).is_equal([UiSounds.CUE_CLICK])
+	assert_array(await _press_sending(Command.surrender(1))).is_equal([UiSounds.CUE_CLICK])
 
 
 func test_a_logged_command_drops_no_click() -> void:
-	assert_array(await _press_sending(Command.queue(1, 0), true)).is_equal([UiSounds.CUE_CLICK])
+	assert_array(await _press_sending(Command.surrender(1), true)).is_equal([UiSounds.CUE_CLICK])
 
 
 func test_nothing_plays_while_the_service_is_muted() -> void:
