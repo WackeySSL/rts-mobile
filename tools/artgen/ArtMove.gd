@@ -4,31 +4,35 @@ extends RefCounted
 ##
 ##   <part> <frame> <group> shift <dx> <dy> <dz>
 ##   <part> <frame> <group> turn <axis> <degrees> <px> <py> <pz>
+##   <part> <frame> <group> stretch <axis> <factor> <px> <py> <pz>
 ##   <part> <frame> <group> hide
 ##   <part> <frame> <group> char <percent>
 ##   <part> <frame> <group> blow <percent>
 ##
-## `part` is `walk`, `idle`, `anim`, `door` or `door_e`, or a damage pose of a building, `dmg1`
-## or `dmg2` (ADR 0028 section 3; their one frame is 0), `frame` counts from 0, `group` is what the
-## primitives carry in `group=`. `shift` moves the group by (dx, dy, dz) tiles. `turn` turns it by
+## `part` is `walk`, `idle`, `brace`, `anim`, `door` or `door_e`, or a damage pose of a building,
+## `dmg1` or `dmg2` (ADR 0028 section 3; their one frame is 0), `frame` counts from 0, `group` is
+## what the primitives carry in `group=`. `shift` moves the group by (dx, dy, dz) tiles. `turn`
+## turns it by
 ## `degrees` about the line that runs along `axis` (x, y or z) through the pivot (px, py, pz), in
 ## the model's frame and before the hull's yaw. The sense is the hull's own: a positive turn about
 ## z takes x towards y, about x takes y towards z, about y takes z towards x. So a positive turn
-## about y swings a point below its pivot towards -x, backwards from a unit that faces +x. A
+## about y swings a point below its pivot towards -x, backwards from a unit that faces +x.
+## `stretch` scales the group by `factor` (above 0) along `axis` about the plane through the pivot
+## (a jack that reaches the ground, a beam that runs out; the faces keep their normals, P864). A
 ## group's moves apply in the order of their lines, each to the result of the one before; a pivot
 ## is a point of the model's frame, it does not follow an earlier move. `hide`, `char` and `blow`
 ## are for the damage poses (`dmg1`, `dmg2`), and `hide` also for a door's frames (ADR 0060
 ## section 8, P799: the rows of the opening not open yet): the group is not drawn, or its face
-## colours are mixed `percent` of the way (0 to 100) towards the palette's char colour (a team face
-## may be charred only to a result outside its key band, `ArtModel`); `blow` turns the first
+## colours are mixed `percent` of the way (0 to 100) towards the palette's char colour (a team
+## face may be charred only to a result outside its key band, `ArtModel`); `blow` turns the first
 ## `percent` of the group's intact `glass` primitives (a group with none is refused), in the hash
 ## order, into `hole`
 ## (ADR 0029 section 5).
 
-const KINDS: Array[StringName] = [&"shift", &"turn", &"hide", &"char", &"blow"]
+const KINDS: Array[StringName] = [&"shift", &"turn", &"stretch", &"hide", &"char", &"blow"]
 ## The words of a line by kind.
 const WORDS: Dictionary[StringName, int] = {
-	&"turn": 9, &"shift": 7, &"hide": 4, &"char": 5, &"blow": 5
+	&"turn": 9, &"stretch": 9, &"shift": 7, &"hide": 4, &"char": 5, &"blow": 5
 }
 ## The kinds only a damage pose may use.
 const DAMAGE_KINDS: Array[StringName] = [&"hide", &"char", &"blow"]
@@ -41,6 +45,7 @@ var group: StringName = &""
 var shift: Vector3 = Vector3.ZERO
 var axis: int = -1  ## 0, 1 or 2 for a turn about x, y or z; -1 for a shift.
 var degrees: float = 0.0
+var factor: float = 1.0  ## For `stretch`.
 var pivot: Vector3 = Vector3.ZERO
 var char_percent: float = 0.0  ## For `char`.
 var blow_percent: float = 0.0  ## For `blow`.
@@ -53,7 +58,7 @@ static func parse(line: String) -> ArtMove:
 	var words: PackedStringArray = line.split(" ", false)
 	if words.size() < 4 or StringName(words[3]) not in KINDS:
 		return null
-	var turning: bool = words[3] == "turn"
+	var turning: bool = words[3] in ["turn", "stretch"]
 	var kind: StringName = StringName(words[3])
 	var size: int = WORDS[kind]
 	var damage_part: bool = StringName(words[0]) in ArtModel.DAMAGE_PARTS
@@ -89,9 +94,23 @@ static func parse(line: String) -> ArtMove:
 	move.axis = ArtPrim.AXES.find(words[4])
 	if words[4].length() != 1 or move.axis < 0:
 		return null
+	if kind == &"stretch":
+		move.factor = words[5].to_float()
+		move.pivot = Vector3(nums[1], nums[2], nums[3])
+		return move if move.factor > 0.0 else null
 	move.degrees = words[5].to_float()
 	move.pivot = Vector3(nums[1], nums[2], nums[3])
 	return move
+
+
+## The hull direction (`d<NN>`) of a model's `brace` pose, from its `brace heading <d>` line in
+## `poses`; -1 when it has no such line or the word is not a whole number.
+static func brace_heading(poses: PackedStringArray) -> int:
+	for line: String in poses:
+		var words: PackedStringArray = line.split(" ", false)
+		if words.size() == 3 and words[0] == "brace" and words[1] == "heading":
+			return words[2].to_int() if words[2].is_valid_int() else -1
+	return -1
 
 
 ## A turn of `degrees` about the line along `axis` (0, 1 or 2) through `pivot`, made in code: what
@@ -109,6 +128,10 @@ static func turned(axis: int, degrees: float, pivot: Vector3) -> ArtMove:
 func place(point: Vector3) -> Vector3:
 	if kind == &"turn":
 		return pivot + spin(point - pivot)
+	if kind == &"stretch":
+		var out: Vector3 = point
+		out[axis] = pivot[axis] + (point[axis] - pivot[axis]) * factor
+		return out
 	return point + shift
 
 

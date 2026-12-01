@@ -25,11 +25,12 @@ const LOOKS_ROOT: String = "res://assets/art/terrain/looks"
 ## The frames of each class at bake scale 1.0, measured on this tree. P859 rosters both HQ vehicles:
 ## cross 2768 + 124, Derrick mirror 2722 + 190 (two keyed players), Lumen mirror 2621 + 95. P798's
 ## Motor Hall door: cross + 3, Lumen mirror + 2; P818's Salt Hall: cross + 6, Lumen mirror + 7;
-## P799b's Heavy Yard door: cross + 3, Derrick mirror + 7.
-const FLAT_CROSS: int = 2904
+## P799b's Heavy Yard door: cross + 3, Derrick mirror + 7; P864's brace frames (on P744's joint
+## layout): cross + 57, Derrick mirror + 20, Lumen mirror + 11.
+const FLAT_CROSS: int = 2961
 ## P644d's PNG 3x3s and P859's Spudder (test_iso_atlas_budget's TODAY_MIRROR_DERRICK).
-const FLAT_MIRROR_DERRICK: int = 2919
-const FLAT_MIRROR_LUMEN: int = 2725
+const FLAT_MIRROR_DERRICK: int = 2939
+const FLAT_MIRROR_LUMEN: int = 2736
 ## The standard kit's lit-only band: P742's 368, 402 with P688c's 34 ramp pieces, 404 with P688d's
 ## four back-corner pieces, 440 with P656h's blend variants (measured; the cap is 640).
 const BAND_STANDARD: int = 440
@@ -42,10 +43,10 @@ const MISSION_CROSS: int = 3026
 ## The kit growth room of each relief class (`_room`), measured on this tree with the frames and the
 ## band in one layout (P744); before it 643, 632, 819 and 525 (776, 822 and 923 before P859 rostered
 ## the HQ vehicles; 652 and 828 before P798's Motor Hall door; 649 and 826 before P818's Salt Hall).
-const ROOM_RELIEF_CROSS: int = 705
-const ROOM_RELIEF_MIRROR_DERRICK: int = 701
-const ROOM_RELIEF_MIRROR_LUMEN: int = 910
-const ROOM_MISSION_CROSS: int = 625  ## 636 before #952 (525 before P744, 518 on main).
+const ROOM_RELIEF_CROSS: int = 695  ## 705 before P864's brace frames.
+const ROOM_RELIEF_MIRROR_DERRICK: int = 692  ## 701 before P864.
+const ROOM_RELIEF_MIRROR_LUMEN: int = 860  ## 910 before P864.
+const ROOM_MISSION_CROSS: int = 618  ## 625 before P864, 636 before #952 (525 before P744).
 ## Art drawn ahead of its data row: the sheet exists, the type joins a roster later. Empty again
 ## when that row lands.
 const AWAITING_ROSTER: Dictionary[StringName, String] = {}  ## Empty since P859.

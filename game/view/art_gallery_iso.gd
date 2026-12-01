@@ -171,6 +171,14 @@ func _fill() -> void:
 			for ground: ColorRect in grounds:
 				poses_height = _pose_section(ground, model, layouts, box, triad, top)
 			top += poses_height
+	if model.pose_frames(ArtModel.BRACE) > 0:  # An HQ vehicle's fold-out (P864).
+		for triad: int in TRIADS.size():
+			var brace_height: float = 0.0
+			for ground: ColorRect in grounds:
+				brace_height = _pose_section(
+					ground, model, layouts, box, triad, top, [ArtModel.BRACE]
+				)
+			top += brace_height
 	if MINE_MARK_FACTION.has(model.art_id):
 		var marks_height: float = 0.0
 		for ground: ColorRect in grounds:
@@ -269,33 +277,36 @@ func _pose_section(
 	layouts: Dictionary[StringName, ArtGen.Layout],
 	box: Rect2,
 	triad: int,
-	top: float
+	top: float,
+	parts: Array[StringName] = [&"walk", &"idle"]
 ) -> float:
+	var braced: bool = parts == [ArtModel.BRACE]
 	var row: Control = Control.new()
-	row.name = "Poses" + TRIAD_NAMES[triad]
+	row.name = ("Brace" if braced else "Poses") + TRIAD_NAMES[triad]
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.anchor_left = 0.5
 	row.anchor_right = 0.5
 	row.offset_top = top
 	ground.add_child(row)
 	var title: Label = _label(
-		"%s, walk 0 to 3, then idle 0 and 1, in the default view" % TRIAD_NAMES[triad],
+		(
+			"%s, brace 0 to 2, in the deploy heading" % TRIAD_NAMES[triad]
+			if braced
+			else "%s, walk 0 to 3, then idle 0 and 1, in the default view" % TRIAD_NAMES[triad]
+		),
 		HALF_WIDTH_PX
 	)
 	title.position.x = -HALF_WIDTH_PX / 2.0
 	row.add_child(title)
 	var rigs: Array[Node2D] = []
 	var zooms: Array[float] = []
-	for part: StringName in [&"walk", &"idle"]:
+	for part: StringName in parts:
+		var dir: int = model.directions(part)[0] if braced else model.default_dir()
 		for frame: int in model.pose_frames(part):
 			var rig: Node2D = Node2D.new()
 			rig.name = "%s%d" % [String(part).capitalize(), frame]
-			rig.add_child(
-				_sprite(model, ArtModel.SHADOW, model.default_dir(), layouts[&"shadow"], triad, 1.0)
-			)
-			rig.add_child(
-				_sprite(model, part, model.default_dir(), layouts[part], triad, 1.0, frame)
-			)
+			rig.add_child(_sprite(model, ArtModel.SHADOW, dir, layouts[&"shadow"], triad, 1.0))
+			rig.add_child(_sprite(model, part, dir, layouts[part], triad, 1.0, frame))
 			rigs.append(rig)
 			zooms.append(1.0)
 	return _flow(row, rigs, zooms, box, LABEL_PX, _slot_cap(box))

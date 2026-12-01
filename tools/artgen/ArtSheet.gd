@@ -43,6 +43,7 @@ const LIFE_FIELDS: Array[StringName] = [
 	&"fly_px",
 	&"low_fly_px",
 	&"mission_only",
+	&"brace_dir",
 	&"root",
 	&"png"
 ]
@@ -85,6 +86,8 @@ static func of(
 	sheet.fly_px = model.fly_px
 	sheet.low_fly_px = model.low_fly_px
 	sheet.mission_only = model.mission_only
+	if shots.has(ArtModel.BRACE):
+		sheet.brace_dir = ArtMove.brace_heading(model.poses)
 	if not model.damage_parts().is_empty():
 		for part: StringName in ArtModel.DAMAGE_PARTS:
 			sheet.cuts.append(shots[part].cut if shots.has(part) else 0)
@@ -136,7 +139,7 @@ static func _boxes(shots: Dictionary[StringName, ArtGen.Shot]) -> PackedInt32Arr
 	var found: PackedInt32Array = PackedInt32Array()
 	for part: StringName in shots:
 		var shot: ArtGen.Shot = shots[part]
-		if shot.dirs.size() <= 1 or part == ArtModel.SHADOW:
+		if (shot.dirs.size() <= 1 and part != ArtModel.BRACE) or part == ArtModel.SHADOW:
 			continue
 		var canvas: Rect2i = Rect2i(Vector2i.ZERO, shot.layout.size)
 		for polys: Array in shot.polys:
