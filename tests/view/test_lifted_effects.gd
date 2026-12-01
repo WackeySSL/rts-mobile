@@ -204,7 +204,9 @@ func test_a_crater_on_relief_lies_in_the_sorted_world_on_the_top() -> void:
 	var crater: Sprite2D = decals.lifted_crater(0)
 	assert_object(crater.get_parent().get_parent()).is_same(_sort)
 	assert_bool((crater.get_parent() as Node2D).y_sort_enabled).is_true()
-	assert_vector(crater.position + crater.offset * crater.scale).is_equal_approx(
+	# Its pit's ground point (the variant's anchor, P766) is drawn on `at`.
+	var anchor: Vector2 = CraterRegions.anchor(DecalLayer.crater_variant(0))
+	assert_vector(crater.position + (crater.offset + anchor) * crater.scale).is_equal_approx(
 		at, Vector2(0.001, 0.001)
 	)
 	# The sort point: the flat front of its ground circle, half a diamond more and the pad.
