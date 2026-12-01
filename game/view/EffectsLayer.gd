@@ -583,6 +583,8 @@ func _add_death(snap: MatchSnapshot, at: int, now: int) -> void:
 			# captive lifted out at its pick-up, nor a claimed vehicle changing hands (ADR 0056
 			# sections 6 and 8; the lift-out and the claim change are P727's).
 			return
+		Removal.FLAG_DEPLOYED:
+			return  # An HQ vehicle became its Headquarters (ADR 0063 section 5; fold-out: P863).
 		Removal.FLAG_SOLD:
 			return  # A sale packs up (`BuildingCollapse`): no burst (ADR 0037 section 3).
 	var own: bool = events[at + 5] == FogLayer.local_player_of(runner)

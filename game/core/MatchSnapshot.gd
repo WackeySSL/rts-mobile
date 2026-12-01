@@ -38,6 +38,7 @@ const COPIED: Array[StringName] = [
 	&"deploy_cell",
 	&"type_deploys_to",
 	&"type_deploy_ticks",
+	&"type_owned_max",
 	&"type_speed",
 	&"type_radius",
 	&"type_selection_radius",
@@ -156,7 +157,6 @@ const COPIED: Array[StringName] = [
 ## finds buildings by `type_foot_w` and harvesters by `type_harvest`).
 const NOT_COPIED: Array[StringName] = [
 	&"type_door_depth",
-	&"type_owned_max",
 	&"carry_mode",
 	&"stance",
 	&"mine_weapon",
@@ -313,10 +313,12 @@ var exit_left: PackedInt32Array = PackedInt32Array()
 var exit_dir: PackedInt32Array = PackedInt32Array()
 ## The deploy state (ADR 0063 sections 2 and 12): the origin cell + 1 a deploying row heads for or
 ## sets up on (0 = none), the type a vehicle becomes (-1 = none) and its set-up ticks, for the
-## view's marker and progress (`ready_tick` is the set-up's end).
+## view's marker and progress (`ready_tick` is the set-up's end), and how many of a type a player
+## may own, queued ones counted (0 = no limit), for the build drawer's FULL card (P859).
 var deploy_cell: PackedInt32Array = PackedInt32Array()
 var type_deploys_to: PackedInt32Array = PackedInt32Array()
 var type_deploy_ticks: PackedInt32Array = PackedInt32Array()
+var type_owned_max: PackedInt32Array = PackedInt32Array()
 ## The row of `target` in this snapshot, -1 for no target (0) or one that is gone.
 var target_row: PackedInt32Array = PackedInt32Array()
 ## The positions one tick before, aligned to these rows (a new row starts at its position).
@@ -703,6 +705,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	deploy_cell = world.deploy_cell.duplicate()
 	type_deploys_to = world.type_deploys_to.duplicate()
 	type_deploy_ticks = world.type_deploy_ticks.duplicate()
+	type_owned_max = world.type_owned_max.duplicate()
 	type_speed = world.type_speed.duplicate()
 	type_radius = world.type_radius.duplicate()
 	type_selection_radius = world.type_selection_radius.duplicate()
