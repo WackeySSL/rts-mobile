@@ -94,10 +94,11 @@ func think(view: PlayerView, out: Array[Command]) -> void:
 	memory.commands_left = commands_per_think_max
 	memory.unit_cap = view.unit_cap
 	_take_relief(view)
-	# The slot from this controller's own thinks, not from `view.tick` (ADR 0065, Proposed): a seat
-	# may think on a view built a tick before its think. On the driver's think ticks it equals
-	# `slot_of(view.tick)`, since the driver runs a controller on every tick it is due.
-	last_slot = (slot_thinks[0] + slot_thinks[1] + slot_thinks[2]) % SLOTS
+	# The first think's slot from its view's tick, each later think the next of the three (ADR 0065,
+	# Proposed): a seat may think on a view built a tick before its think. The driver runs a
+	# controller on every tick it is due, so this equals `slot_of(view.tick)` on its think ticks,
+	# also for a rig that starts mid-match.
+	last_slot = slot_of(view.tick) if last_slot < 0 else (last_slot + 1) % SLOTS
 	slot_thinks[last_slot] += 1
 	match last_slot:
 		Slot.ECONOMY:

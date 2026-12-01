@@ -180,9 +180,9 @@ func test_the_guard_keeps_the_first_commands_in_order_and_counts_the_cut() -> vo
 	assert_array(_unit_ids(sent)).is_equal([99, 1, 2, 3])
 	assert_array([probe.commands, probe.commands_cut]).is_equal([3, 2])
 	probe.extra = 2
-	# A think's slot is the controller's think count (ADR 0065, Proposed): start the round again so
-	# this think is ECONOMY too, the slot the probe sends from.
-	probe.slot_thinks = PackedInt32Array([0, 0, 0])
+	# A later think takes the next slot (ADR 0065, Proposed): start again as a first think, so this
+	# one is ECONOMY too, the slot the probe sends from.
+	probe.last_slot = -1
 	probe.think(PlayerView.of(world, 1), sent)
 	assert_array(_unit_ids(sent)).is_equal([99, 1, 2, 3, 1, 2])
 	assert_array([probe.commands, probe.commands_cut]).is_equal([5, 2])
@@ -201,7 +201,7 @@ func test_a_manager_that_checks_the_budget_is_never_cut() -> void:
 		[3, 0, 0]
 	)
 	# The budget is set again at the start of the next think (an ECONOMY think again, as above).
-	probe.slot_thinks = PackedInt32Array([0, 0, 0])
+	probe.last_slot = -1
 	probe.think(PlayerView.of(world, 1), sent)
 	assert_int(sent.size()).is_equal(6)
 	assert_int(probe.commands_cut).is_equal(0)
@@ -382,7 +382,6 @@ func test_the_army_slot_adds_no_pass_over_the_rows_of_its_own() -> void:
 		AiRig.add_unit_of(world, 2, "heavy_tank", 28500 + index * 500, 22500)
 	var ai: OpponentAi = Rig.opponent("fossil", "normal", 1)
 	world.tick = 5
-	ai.slot_thinks = PackedInt32Array([1, 0, 0])  # One think before: this one is ARMY (tick 5).
 	ai.think(PlayerView.of(world, 1), [] as Array[Command])
 	assert_int(ai.last_slot).is_equal(OpponentAi.Slot.ARMY)
 	assert_array([ai.work, ai.intel.passes]).is_equal([3, 2])
