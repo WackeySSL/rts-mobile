@@ -417,6 +417,110 @@
 			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit (replacement for a near-hit, screened again)",
 			"text": "Capacitors at peak. Awaiting your mark.",
 			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "renew_annoyed_1",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Input received. Repeatedly.",
+			"units": "any",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "renew_annoyed_2",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "I'm counting the taps.",
+			"units": "any",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "renew_annoyed_3",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Tap logged. Patience is not.",
+			"units": "any",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "renew_annoyed_4",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Continue, and I recalibrate toward you.",
+			"units": "any",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "renew_annoyed_5",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "My targeting doesn't exclude the command post.",
+			"units": "any",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "renew_annoyed_6",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Selection confirmed. Again. And again.",
+			"units": "any",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "renew_annoyed_7",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "One more and I report a fault: you.",
+			"units": "any",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "renew_annoyed_8",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Is this a test? I'm failing it on purpose.",
+			"units": "any",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
 		}
 	],
 	"model_id": "eleven_multilingual_v2",
