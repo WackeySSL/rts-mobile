@@ -12,6 +12,8 @@ const FRAMES_MAX: int = 32
 const CELL_RANGE: Vector2i = Vector2i(32, 128)
 ## How far the noise reaches past a puff's radius, in radii: what `problems` keeps inside the cell.
 const REACH: float = 1.35
+## The most a channel of `shade_tint` may scale the rig's fill light.
+const SHADE_TINT_MAX: float = 2.0
 
 @export var fx_id: StringName = &""
 @export var frames: int = 16
@@ -61,6 +63,12 @@ func problems() -> PackedStringArray:
 		found.append("%s: cell %d, not %d to %d" % [fx_id, cell, CELL_RANGE.x, CELL_RANGE.y])
 	if radius.x <= 0.0 or radius.y < radius.x or density <= 0.0 or fade < 0.0 or fade >= 1.0:
 		found.append("%s: radius, density or fade out of range" % fx_id)
+	for channel: float in [shade_tint.r, shade_tint.g, shade_tint.b]:
+		if channel < 0.0 or channel > SHADE_TINT_MAX:
+			found.append(
+				"%s: shade_tint %s, each channel 0 to %s" % [fx_id, shade_tint, SHADE_TINT_MAX]
+			)
+			break
 	var at: Vector2 = anchor_px()
 	for t: float in [0.0, 1.0]:
 		var reach: float = radius_px(t) * REACH
