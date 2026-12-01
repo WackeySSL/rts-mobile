@@ -626,6 +626,13 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     and no relief map may use one (`tests/view/test_ridge_band.gd`). Its band is its own raised rock
     and props, 464 rows of 640; with the relief set it would be 702. A relief map with a ridge look
     first needs its own band or page, or the P744 split.
+    **The ridge's cast shadow (Michael, 2026-12-01: "shadow only"):** the low edge step (0.27 tall)
+    shades the ground at its sunny-side foot, as the bake's sun casts (`ArtShadow.REACH` towards
+    +x), so the ridges have a lit and a shaded side. Two flat ground pieces, `rock/shadow/<nw|nw_w>`,
+    are baked from `crags_ridge_detail.tres`: a part named `shadow_*` renders only its shadow, cut to
+    the diamond, with no edge fade. `GroundLayer` draws them on its shade layer, over the edges, for a
+    `raised_walls` kit only: on each cell that is not rock with a rock neighbour at nw. The Crags
+    ground page stays at 408 rows; the wall band is unchanged.
 
 **Amendment (Michael, 2026-11-28, P656d step 0: option C, "real occlusion"): raised rock walls
 in the sorted world, with silhouettes.** Michael chose option C after the step-0 study: raised

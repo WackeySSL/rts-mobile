@@ -107,6 +107,10 @@ func _pieces(model: DetailModel) -> int:
 			return 0
 		var wall: bool = String(part).begins_with("wall_")
 		var prop: bool = String(part).begins_with("prop_")
+		if String(part).begins_with("shadow_"):
+			node.free()
+			made += int(await _shadow_piece(model, part, mesh.triangles))
+			continue
 		var raw: Image = await _render(
 			node, wall, model.art_id if prop else &"", String(part).begins_with("wall_crest_")
 		)
@@ -141,6 +145,38 @@ func _pieces(model: DetailModel) -> int:
 		made += 1
 		print("bake_kit: %s %d triangles, %s" % [name, mesh.triangles, piece.get_size()])
 	return made
+
+
+## A cast-shadow piece (P656c2b, a part named `shadow_*`): only the shadow of the part's
+## casters, which stand outside the cell (a raised neighbour), on the ground diamond, at the
+## same-scene shadow alpha, with no fade at the diamond's edge (the band starts at the edge where
+## the caster stands). The casters themselves are not drawn. False, and the model failed, when the
+## piece is empty or could not be saved.
+func _shadow_piece(model: DetailModel, part: StringName, triangles: int) -> bool:
+	var raw: Image = await _shadow_of(model, part)
+	if raw == null or raw.is_invisible():
+		push_error("bake_kit: %s_%s casts no shadow on its cell" % [model.art_id, part])
+		_save_failed = true
+		return false
+	var box: Rect2i = raw.get_used_rect()
+	for y: int in range(box.position.y, box.end.y):  # The cell's own diamond only.
+		for x: int in range(box.position.x, box.end.x):
+			if _inside_diamond(x, y, raw.get_size()) < 0.0:
+				raw.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.0))
+	var clear: Image = Image.create_empty(
+		raw.get_width(), raw.get_height(), false, raw.get_format()
+	)
+	var piece: Image = _cut(_under(clear, raw, false))
+	if piece.is_invisible():
+		push_error("bake_kit: %s_%s casts no shadow on its cell" % [model.art_id, part])
+		_save_failed = true
+		return false
+	var name: String = "%s_%s.png" % [model.art_id, part]
+	if not save_piece(piece, String(_opts.out).path_join(name)):
+		_save_failed = true
+		return false
+	print("bake_kit: %s %d triangles (shadow), %s" % [name, triangles, piece.get_size()])
+	return true
 
 
 ## Saves `piece` to `path`; a failed save prints the file and the error and fails the model (no
@@ -217,13 +253,18 @@ func _under(piece: Image, shade: Image, fade: bool = true) -> Image:
 ## diamond or within `SHADOW_CLEAR` texels (1x) of its edge, full from `SHADOW_FULL` in. A shadow
 ## that reaches the edge would show over the neighbouring cell as a dashed seam line.
 func _edge_fade(x: int, y: int, size: Vector2i) -> float:
+	return smoothstep(SHADOW_CLEAR, SHADOW_FULL, _inside_diamond(x, y, size))
+
+
+## How far raw texel (`x`, `y`) of the ground canvas lies inside the diamond's edge, texels at 1x
+## (below 0 outside it).
+func _inside_diamond(x: int, y: int, size: Vector2i) -> float:
 	var scale: float = _scale()
 	var dx: float = absf(float(x) + 0.5 - size.x * 0.5) / (DIAMOND.x * 0.5 * scale)
 	var dy: float = (
 		absf(float(y) + 0.5 - (size.y - DIAMOND.y * 0.5 * scale)) / (DIAMOND.y * 0.5 * scale)
 	)
-	var inside: float = (1.0 - dx - dy) * EDGE_TEXELS  # texels (1x) inside the diamond's edge
-	return smoothstep(SHADOW_CLEAR, SHADOW_FULL, inside)
+	return (1.0 - dx - dy) * EDGE_TEXELS
 
 
 ## Whether the render stays in its limit: a wall piece must leave the canvas's top row empty (its

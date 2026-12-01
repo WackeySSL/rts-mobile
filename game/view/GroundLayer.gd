@@ -27,6 +27,9 @@ extends TileMapLayer
 ## a road cell's base piece is the road piece of its terrain instead (`TerrainKit.road_key`), the
 ## same one write; a cell whose terrain has no road piece keeps its base. Only the look; the sim has
 ## no road.
+## `Shade` (P656c2b) is a kit layer over the edges, in the tree only for a ridge look
+## (`raised_walls` with shadow pieces): a cell beside raised rock at its nw takes the rock's cast
+## shadow (`_shade_coords`).
 
 const OFF_MAP_COLOR: Color = Color("16191D")
 const NO_COORDS: Vector2i = Vector2i(-1, -1)  ## What `GroundAtlas.coords` says for no tile.
@@ -54,6 +57,9 @@ var _fields: FieldLayer = FieldLayer.new()
 var _base: TileMapLayer = TileMapLayer.new()
 var _edge: TileMapLayer = TileMapLayer.new()
 var _foam: TileMapLayer = null  ## Made for a map with relief, freed for a flat one.
+## A ridge look's cast shadows at the rock's foot (P656c2b); null for any other kit.
+var _shade: TileMapLayer = null
+var _rock: int = -1  ## The index of `rock` among the terrain ids.
 var _pier: TileMapLayer = TileMapLayer.new()
 var _deck: TileMapLayer = TileMapLayer.new()
 var _ground: PackedInt32Array = PackedInt32Array()  ## Per terrain index, the index it draws.
@@ -144,6 +150,12 @@ func foam_layer() -> TileMapLayer:
 	return _foam
 
 
+## The shadow layer: a ridge look's cast shadow on the ground at its raised rock's foot, on the
+## side away from the light; null for a kit that raises no rock.
+func shade_layer() -> TileMapLayer:
+	return _shade
+
+
 ## The bridge layers: each bridge cell's pier (under) and deck (over).
 func pier_layer() -> TileMapLayer:
 	return _pier
@@ -231,6 +243,7 @@ func _begin(snap: MatchSnapshot) -> void:
 	if _foam != null:
 		_foam.tile_set = _art.kit_tile_set
 		_foam.clear()
+	_begin_shade(chosen)
 	_water = _ids.find(WallKit.WATER)
 	_bridge = _ids.find(PropKit.BRIDGE)
 	_ground.clear()
@@ -296,6 +309,8 @@ func _fill(snap: MatchSnapshot) -> void:
 				_edge_writes += 1
 			if _foam != null and _put(_foam, at, _foam_coords(terrain, at)):
 				_foam_writes += 1
+			if _shade != null:
+				_put(_shade, at, _shade_coords(terrain, at, rows))
 			bridged = bridged or terrain[cell] == _bridge
 		if bridged:
 			_put_bridges(terrain)
@@ -387,6 +402,45 @@ func _edge_coords(terrain: PackedByteArray, at: Vector2i) -> Vector2i:
 	if not differs:
 		return NO_COORDS
 	return _art.kit_coords(TerrainKit.edge_key(_used_kit, _ids[own], edges, diagonals, at))
+
+
+## The shadow layer for kit `chosen`: made, over the edges, for a ridge look whose kit has the
+## shadow pieces (`TerrainKitDef.raised_walls`), freed for any other.
+func _begin_shade(chosen: TerrainKitDef) -> void:
+	var shades: bool = (
+		chosen != null
+		and chosen.raised_walls
+		and chosen.has_piece(WallKit.TERRAIN, WallKit.SHADOW, &"nw")
+	)
+	if shades and _shade == null:
+		_shade = TileMapLayer.new()
+		_shade.name = "Shade"
+		_shade.scale = KIT_SCALE
+		add_child(_shade)
+		move_child(_shade, _edge.get_index() + 1)
+	elif not shades and _shade != null:
+		remove_child(_shade)
+		_shade.free()
+		_shade = null
+	if _shade != null:
+		_shade.tile_set = _art.kit_tile_set
+		_shade.clear()
+	_rock = _ids.find(WallKit.TERRAIN)
+
+
+## The shadow piece of a cell that is not rock on a map of `rows` rows: the sun casts towards +x
+## (`ArtShadow.REACH`), so a raised rock neighbour at nw (x - 1) shades a band along this cell's nw
+## edge, `nw_w` when the w diagonal is rock too (the band runs on to the w corner). NO_COORDS for
+## none.
+func _shade_coords(terrain: PackedByteArray, at: Vector2i, rows: int) -> Vector2i:
+	if _rock < 0 or at.x == 0 or terrain[at.y * _cols + at.x] == _rock:
+		return NO_COORDS
+	if terrain[at.y * _cols + at.x - 1] != _rock:
+		return NO_COORDS
+	var w: bool = at.y + 1 < rows and terrain[(at.y + 1) * _cols + at.x - 1] == _rock
+	return _art.kit_coords(
+		TerrainKitDef.key(WallKit.TERRAIN, WallKit.SHADOW, &"nw_w" if w else &"nw")
+	)
 
 
 ## The foam piece of a water cell: its ne and nw neighbours and the diagonal n are cliff cells.
