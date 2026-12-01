@@ -7,7 +7,7 @@ extends RefCounted
 ## tick.
 ##
 ## Before the step it runs the lagged AI tick (AiDriver.lagged_tick, ADR 0038 section 1, ADR 0065,
-## Proposed): a think slot's Commands, held until the first tick after its last think, follow the
+## accepted): a think slot's Commands, held until the first tick after its last think, follow the
 ## human's in the list and are stamped and recorded alike (a lone seat's the tick after its view),
 ## and the players due now think on the views of their slot's first tick.
 ##

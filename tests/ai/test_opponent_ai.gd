@@ -180,7 +180,7 @@ func test_the_guard_keeps_the_first_commands_in_order_and_counts_the_cut() -> vo
 	assert_array(_unit_ids(sent)).is_equal([99, 1, 2, 3])
 	assert_array([probe.commands, probe.commands_cut]).is_equal([3, 2])
 	probe.extra = 2
-	# A later think takes the next slot (ADR 0065, Proposed): start again as a first think, so this
+	# A later think takes the next slot (ADR 0065, accepted): start again as a first think, so this
 	# one is ECONOMY too, the slot the probe sends from.
 	probe.last_slot = -1
 	probe.think(PlayerView.of(world, 1), sent)
