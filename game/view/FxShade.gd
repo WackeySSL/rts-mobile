@@ -110,7 +110,9 @@ static func flame(code: Color, luv: Vector2, now_ms: float, look: LifeSettings =
 	var inten: float = clampf((body + bite - h * 0.35) * 5.6, 0.0, 1.0)
 	inten *= clampf((1.0 - h) * 3.0, 0.0, 1.0)
 	var heat: float = clampf(inten * (1.4 - 0.4 * h) - age * data.flame_cool, 0.0, 1.0)
-	return ramp(heat, data) * (minf(inten * 1.5, 1.0) * clampf(h * 10.0 - 0.8 + (n[3] - 0.5) * 2.0, 0.0, 1.0))
+	# The foot fades out bitten by the fine octave: no straight edge at the anchor.
+	var foot: float = clampf(h * 10.0 - 0.8 + (n[3] - 0.5) * 2.0, 0.0, 1.0)
+	return ramp(heat, data) * (minf(inten * 1.5, 1.0) * foot)
 
 
 ## The blackbody ramp at `heat` (0 cold to 1 hot): `look`'s five stops, linear between them.
