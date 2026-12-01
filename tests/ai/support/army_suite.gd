@@ -30,12 +30,16 @@ func _arm(level: String, def: OpponentDef = null) -> void:
 	_army = AiArmy.create(own, _plain(level), 1)
 
 
-## A copy of the shipped level `level` with Hard's unit control off (P180b owns its suite), so the
-## suites of the group orders read the same plain defence and waves at every level.
+## A copy of the shipped level `level` with Hard's unit control off (P180b owns its suite) and the
+## wave's assembly and press off (AI2a owns theirs), so the suites of the group orders read the
+## same plain defence and waves at every level.
 func _plain(level: String) -> AiDifficultyDef:
 	var plain: AiDifficultyDef = Rig.level_of(level).duplicate() as AiDifficultyDef
 	plain.unit_retreat_hp_percent = 0
 	plain.focus_fire = 0
+	plain.assembly_tiles = 0
+	plain.press_trade_percent = 0
+	plain.recall_wave_percent = 0
 	return plain
 
 
