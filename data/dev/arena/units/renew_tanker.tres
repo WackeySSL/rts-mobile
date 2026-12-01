@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_unit")
 type_id = &"renew_tanker"
-display_name = "Fuel Runner"
+display_name = "Brine Runner"
 faction = &"renew"
 speed = 93
 radius = 450
