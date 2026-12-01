@@ -127,6 +127,7 @@ const COPIED: Array[StringName] = [
 	&"ammo",
 	&"type_ammo",
 	&"mod_ammo",
+	&"type_sight",  # The watch rings (P727a): sight is public type data.
 	&"mission_areas",
 	&"mission_objectives",
 	&"mission_obj_state",
@@ -211,7 +212,6 @@ const NOT_COPIED: Array[StringName] = [
 	&"stall",
 	&"fog_cell",
 	&"type_spacing",
-	&"type_sight",
 	&"type_acquire",
 	&"type_strike_delay",
 	&"type_strike_ticks",
@@ -409,6 +409,8 @@ var mission_allowed: PackedByteArray = PackedByteArray()
 var mission_groups: PackedInt32Array = PackedInt32Array()
 var mission_group_size: PackedInt32Array = PackedInt32Array()
 var mission_member_id: PackedInt32Array = PackedInt32Array()
+## Each type's sight (milli-tiles), for the watch rings of an UNSEEN objective (P727a).
+var type_sight: PackedInt32Array = PackedInt32Array()
 ## The mechanics (P726, ADR 0056 sections 6 to 8 and 14), for the markers, the card and the result:
 ## each member's MissionGroupDef.MemberState; the captive sites' records (MissionLoad.Site) and
 ## freed ticks; the items' records (MissionLoad.Item) and state, x, y, holder and found bits; the
@@ -437,6 +439,9 @@ var mission_routes: PackedInt32Array = PackedInt32Array()
 var mission_route_tiles: PackedInt32Array = PackedInt32Array()
 var mission_route_index: PackedInt32Array = PackedInt32Array()
 var mission_locked_ids: PackedInt32Array = PackedInt32Array()
+## Per captive site, its captives still to bring out (LIVE and alive, aboard included; P727a's
+## flare): the player's own people, so no fog applies. Snapshot only.
+var mission_site_left: PackedInt32Array = PackedInt32Array()
 ## The mission's check period (0: no mission) and its local player.
 var mission_period: int = 0
 var mission_player: int = 0
@@ -784,6 +789,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	mission_groups = world.mission_groups.duplicate()
 	mission_group_size = world.mission_group_size.duplicate()
 	mission_member_id = world.mission_member_id.duplicate()
+	type_sight = world.type_sight.duplicate()
 	mission_obj_list = world.mission_obj_list.duplicate()
 	MissionCapture.mechanics(self, world)
 	weapon_targets = world.weapon_targets.duplicate()
