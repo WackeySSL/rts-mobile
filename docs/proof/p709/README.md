@@ -22,7 +22,9 @@ What to check:
 - The map picture shows each start (yours a square, the enemy's a plus: shape as well as colour) and
   outlines the places the shown objectives send you to. An area only a hidden objective names is
   never drawn, and nor is an item or a holding building.
-- The sides: your emblem with "You · IRONWARD", the enemy's with "Enemy · FACET".
+- The sides: your emblem with "You · IRONWARD", the enemy's with "Enemy · FACET". Since the re-shoot they are in body text: the grey note style measured 6.4:1 against the ground but read faint.
+- The map picture fills the room: sideways a square as tall as the space between the title and the footer (at most 46 % of the safe width); upright up to the column's width and 40 % of the height, so a tablet's is large too.
+- The keep-alive condition shares the objective glyph with the main objectives, as on the objective card.
 - The objectives in order: the main ones, then the conditions, then BONUS (marked with its word).
   A hidden objective has no line.
 - Once won, the best stars (lit, with "2/3") and the best time.
