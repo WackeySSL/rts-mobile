@@ -135,6 +135,8 @@ const BUDGET_PX: int = PageBudget.ROWS  ## 7/8 of the 4096 px page.
 ## on the cross-faction page, 887 on the Derrick League mirror and 975 on the Lumen Accord mirror;
 ## page 2 has left 982, 2106 and 2104. Its colour follow-up P643b (the same four on the gunmetal
 ## and gunsteel materials, no geometry) left every page where it was, the aircraft's slots too.
+## P818: 2895 + 6 (the Salt Hall's salt and battery works);
+## P798: 2890 + 5 (the Motor Hall's door, 3 frames);
 ## P857: 2835 + 55 (the Spudder, 16 hull frames per player: the longest ground vehicle);
 ## P858: 2768 + 67 (the Hubcar, 16 hull directions; in a match only after P859 rosters it);
 ## UF2: 2768 + 12 (the select sheet's 14 tick frames, shared by both players: a shelf's tail);
@@ -145,7 +147,8 @@ const BUDGET_PX: int = PageBudget.ROWS  ## 7/8 of the 4096 px page.
 ## 105;
 ## P249: 2314 + 53
 ## (P245b: 2252 + 62; P239b: 2167 + 85; P306: -685).
-const TODAY_CROSS: int = 2941
+## P864: 2901 + 53 (the HQ vehicles' brace frames, 3 a side in one heading);
+const TODAY_CROSS: int = 2954
 ## P857: 2722 + 190 (the Spudder: two Derrick players, so its keyed hull frames twice);
 ## P644d: 2702 + 20 (the PNG 3x3s); UF2: 2697 + 5;
 ## P643b: 2697 + 0; P643: 2697 + 0; P658: 2697 + 0;
@@ -156,6 +159,9 @@ const TODAY_CROSS: int = 2941
 ## P249: 2258 + 21
 ## (P245b: 2172 + 86; P239b: 2127 + 45).
 const TODAY_MIRROR_DERRICK: int = 2934
+## P864: 2912 + 22 (the Spudder's brace frames, two Derrick players);
+## P818: 2718 + 7 (the Salt Hall's salt and battery works);
+## P798: 2716 + 2 (the Motor Hall's door, 3 frames);
 ## P858: 2621 + 95 (the Hubcar);
 ## UF2: 2609 + 12;
 ## P643b: 2609 + 0; P643: 2598 + 11; P658: 2596 + 2;
@@ -164,7 +170,8 @@ const TODAY_MIRROR_DERRICK: int = 2934
 ## P291: 2266 + 75; P249: 2238 +
 ## 28
 ## (P245b: 2167 + 71; P239b: 2068 + 99).
-const TODAY_MIRROR_LUMEN: int = 2724
+## P864: 2725 + 11 (the Hubcar's brace frames);
+const TODAY_MIRROR_LUMEN: int = 2736
 ## Page 2 (the shadows and the flyers): until P204 puts a key colour in a unit's shadow a shadow is
 ## one slot for both players. The packer fills shelves tallest first and never goes back to an
 ## earlier shelf, so a shadow added pushes shorter cells on and the trailing shelves grow. An

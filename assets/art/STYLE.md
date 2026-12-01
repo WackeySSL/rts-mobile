@@ -51,14 +51,14 @@ look; the sections on the layer contract, the catalogue, the enemy look, the gal
 follow.
 
 **v1.11 (Phase 3, P104)** replaces P99's blockouts of the Lumen Accord's eight buildings with models
-under the same art ids (Grid Hub, Wind Park, Fuel Works, Crew Hall, Motor Hall, Relay Post,
+under the same art ids (Grid Hub, Wind Park, Salt Hall, Crew Hall, Motor Hall, Relay Post,
 Rail Battery with its 16 heads, Dusk Array), adds the faction's emblem (`emblem_renew.svg`) and
 shows both factions' buildings on the Build page. "Buildings" gets a section for them; "Look",
 "Blockouts of Phase 3", "Icons and glyphs", "Catalogue", "Readability check", "Gallery" and "Open
 points" say where they changed.
 
 **v1.12 (Phase 3, P102)** models the six Lumen Accord units (Linemen, Breakers, Swift, Torque,
-Arcline, Fuel Runner) in place of their blockouts, under the same art ids, and adds them to the
+Arcline, Brine Runner) in place of their blockouts, under the same art ids, and adds them to the
 gallery's Units page under the Derrick League's. "Lumen Accord units" under "Generated art" says
 how they look; the catalogue, the readability results and the gallery follow.
 
@@ -214,7 +214,7 @@ generator is GDScript in `tools/artgen/` and runs in the pinned Godot headless.
   the wrong way (a `slope=1` hood at the Flarejack's place did). So `slope=1` (and `-1`, and a
   `box` with a `slope=`) is safe at any position. The models that stood in for it with `slope=0.95` moved to
   `slope=1`: the Flarejack's hood, the Bullhead's glacis, the Mortar Rig's cab, the Swift's nose,
-  the glass fronts of the Arcline and the Fuel Runner, the Grid Hub's two and the Crew Hall's three
+  the glass fronts of the Arcline and the Brine Runner, the Grid Hub's two and the Crew Hall's three
   solar panels (11 wedges in 8 models; 198 files regenerated: their frames, shadows and item
   cards). The design slopes (0.9, 0.85, 0.8, 0.6, 0.5 and the Heavy Yard's -1) are as they were.
   `tests/art/test_artgen_wedge.gd` pins the sloped face at 10 positions, its normal against a point
@@ -478,7 +478,7 @@ bodies"); the older models and the buildings keep the three above.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | mid tone | #D5DBDC | #414A51 | #8A9398 | #B4C8CF | #7D8B96 | #A8F5B0 | #BFF2DA |
 
-`brine` (P819, ADR 0061 section 7) is the milky, mint-white lithium brine in the Fuel Runner's glass
+`brine` (P819, ADR 0061 section 7) is the milky, mint-white lithium brine in the Brine Runner's glass
 tank: lighter and more saturated than `glass`, so the cargo reads as a liquid and not as a clear pane.
 A dark graphite sight band runs along the top of each tank section, and thin ceramic salt-crust lines
 sit at the middle seam.
@@ -613,7 +613,7 @@ the aircraft in each faction's roster (Vehicles tab). The minelayers follow them
 
 - **Apart from the neighbours.** The Bunk Wagon is a box with a hatch and no turret or gun, taller than the Bullhead and
   with a flat roof, so it never reads as a tank; the Linecar has a long glass roof and no turret, fin or rail, so it
-  is neither the Swift nor the Fuel Runner (`tests/art/test_carrier_art.gd` holds each carrier's 32 px greyscale
+  is neither the Swift nor the Brine Runner (`tests/art/test_carrier_art.gd` holds each carrier's 32 px greyscale
   silhouette under 0.85 overlap with every ground vehicle of its faction and with the other carrier).
 - **Team colour.** Bunk Wagon: a band down each side, a nose band, a rear band and a roof stripe. Linecar: a band down
   each side, a wide roof stripe and a thin rear band. Team share of the default view at zoom 1: 9.8 % (Bunk Wagon,
@@ -660,7 +660,7 @@ The forms are written here in words before they are modelled.
   rails, the sills and the hub's cap, Facet's white and dark gunmetal.
 - **Apart from the Linecar** (ADR 0063 section 10 names the risk): the Linecar is a flat glass-roofed car on four
   wheels; the Hubcar is longer, on six wheels, and its tall hexagonal hub stands above the deck. At 32 px in greyscale
-  it overlaps the Linecar 0.81, the Fuel Runner 0.75 and 0.74, the Swift 0.69, the Torque 0.65 and the Arcline 0.60
+  it overlaps the Linecar 0.81, the Brine Runner 0.75 and 0.74, the Swift 0.69, the Torque 0.65 and the Arcline 0.60
   in d10 and d06 (`tests/art/test_hq_vehicle_art.gd` holds every pair under 0.85; the first, lower hub gave 0.86
   against the Linecar).
 - **The Hubcar's team colour.** The lower body, nose, deck, the hub's ring, belt and two of its petals, a plate behind the canopy
@@ -722,7 +722,7 @@ the carriers in each faction's roster (Vehicles tab); each needs its faction's r
   (`tests/art/test_minelayer_art.gd` holds each minelayer's 32 px greyscale silhouette under 0.85 overlap with every
   ground vehicle of its faction, the carrier and the other minelayer). Measured at the default view, hulls only (turrets are not blended in the test): Shot Truck
   0.59 to 0.70 (against the Flarejack, the Bullhead, the Mortar Rig, the Tanker and the Bunk Wagon) and 0.41
-  against the Seeder; Seeder 0.55 to 0.77 (against the Swift, the Torque, the Arcline, the Fuel Runner and the
+  against the Seeder; Seeder 0.55 to 0.77 (against the Swift, the Torque, the Arcline, the Brine Runner and the
   Linecar) and 0.41 against the Shot Truck.
 - **Team colour.** Shot Truck: a band round the cab, a band down each bed rail, one across the tail of the bed
   and a band and a stud on each of the four cans (a flat orange cap on a can read as a roof plate to
@@ -912,11 +912,11 @@ page is one role.
 | `renew_scout` | Swift | 116 x 90 | A low white ceramic wedge on four wide-set dark wheels: a pointed nose with a mint light bar, a hexagonal glass canopy, dark roof patches, a team stripe along each flank, a team-coloured shark fin at the tail with a mint tip, and over the nose a hexagonal gun pod on a team ring with one thin titanium rail. |
 | `renew_tank` | Torque | 162 x 96 | A long low blue-grey hull with a sloping nose on one long continuous dark track a side, round at both ends, with a row of six titanium road wheels on its outer face; white side skirts over the tracks under a team stripe, dark roof patches, a team stripe across the nose, and a hexagonal white turret on a team ring with a white shroud and one long dark graphite rail barrel with a thicker block at its muzzle. |
 | `renew_artillery` | Arcline | 162 x 106 | A long white four-wheeled carrier: a low cab with a team band and a glass front, a blue-grey bed with white side panels and team stripes, two dark stabiliser feet at the tail and, on a hexagonal turntable between two white cheek plates, one slim titanium rail raised in four steps towards the front. |
-| `renew_tanker` | Fuel Runner | 174 x 130 | A quick white four-wheeled tanker: a glass-fronted cab with a team band and a mint light bar on the nose, flank stripes along a narrow dark frame, and a long round (ten-sided) glass tank of milky mint-white brine with a dark sight band along its top, wider than the frame, in white cradle ribs with two team rings and white hexagonal end caps, a dark catwalk with a mint beacon and a dark hatch dome with a white cap on top. |
+| `renew_tanker` | Brine Runner | 174 x 130 | A quick white four-wheeled tanker: a glass-fronted cab with a team band and a mint light bar on the nose, flank stripes along a narrow dark frame, and a long round (ten-sided) glass tank of milky mint-white brine with a dark sight band along its top, wider than the frame, in white cradle ribs with two team rings and white hexagonal end caps, a dark catwalk with a mint beacon and a dark hatch dome with a white cap on top. |
 
 - **Size** (see "Scale"): a figure is 0.44 tile tall, a squad about 0.8 tile across; with its gun
   straight ahead the Swift is 1.2 tiles long, the Arcline 1.5, the Torque 1.8 (its hull 1.4) and
-  the Fuel Runner 1.75, and the highest point of a vehicle (the Fuel Runner's hatch dome, the
+  the Brine Runner 1.75, and the highest point of a vehicle (the Brine Runner's hatch dome, the
   Arcline's raised rail) is 0.5 to 0.75 tile over the ground. `bar_lift_px` in the sheets is 25 and 26 for a squad
   and 29 to 40 for a vehicle (`tests/art` allows at most 45), `muzzle_lift_px` 10 and 13 for the
   squads, 14, 17 and 22 for the three guns, 8 for the tanker.
@@ -925,7 +925,7 @@ page is one role.
   rings of a pod, a turret ring, flank stripes standing on the skirts and the chassis rails, a band
   round a cab, rings between the segments of a tank, a fin. A ring or stripe a fraction of a pixel
   thicker can flip a column of pixels to the exact key tone and add several points, so a new one
-  is checked on both sides of its size (the Fuel Runner's rings stay at 0.07 tile, in the middle of
+  is checked on both sides of its size (the Brine Runner's rings stay at 0.07 tile, in the middle of
   a plateau; 0.082 and more jumps its share from 7.7 to 13.9 %). No roof plate and no cap
   (`test_artgen_plates.gd`).
 - **No face is drawn.** Every head is a dark face plate under a smooth white helmet with a mint
@@ -934,7 +934,7 @@ page is one role.
 - **Distinct at 32 px**: the Linemen are three white-capped figures with a dark reel behind each,
   the Breakers three figures with long white pods over their shoulders, the Swift a small white
   wedge with a fin, the Torque a flat grey tank on two long dark tracks with a long dark barrel,
-  the Arcline a long white carrier with a thin raised line, the Fuel Runner a long white round
+  the Arcline a long white carrier with a thin raised line, the Brine Runner a long white round
   tank with a dark hatch dome on wheels. Against the Derrick League's dark olive units the white bodies are much lighter, which
   is what tells the two sides apart in greyscale.
 - **Modelling notes.** The generator has no tilted primitive: the Arcline's rail is a stair of
@@ -1084,12 +1084,12 @@ adds (the body, the shadow and the card do not move).
   (`tests/art/test_building_anim.gd`).
 - **Emitters** (kinds of ADR 0027 section 4; P145 draws them, and maps `flame` to its `flare`
   sprite): Rigworks chimney `smoke` (-1.1, -1.1, 2.6); Oil Works column `steam` (0.9, -1.15, 1.9)
-  and flare stack `flame` (0.1, -1.25, 1.98); Turbine Hall's two stacks `smoke`; Fuel Works'
+  and flare stack `flame` (0.1, -1.25, 1.98); Turbine Hall's two stacks `smoke`; Salt Hall'
   two vent drums `steam`; the Deep Bore's `launch` above the kelly (0, 0, 3.64) and the Dusk
   Array's above the core (0, 0, 2.2); every vehicle one `exhaust` at its rear (the Flarejack's at its
   flare pipe), tiles in the model's frame, one point a hull direction for a vehicle.
 - **Marks.** `tracks` for the Bullhead and the Torque, `wheels` for the other six vehicles
-  (Flarejack, Mortar Rig, Tanker, Swift, Arcline, Fuel Runner): `tests/art/test_building_anim.gd`
+  (Flarejack, Mortar Rig, Tanker, Swift, Arcline, Brine Runner): `tests/art/test_building_anim.gd`
   fails on a vehicle model without them.
 - **Cost.** The sorted world's page at bake scale 1.0 grows from 3066 to 3266 px for the cross-faction
   match (3286 in other triads; budget 3584, 318 left), from 2524 to 2702 for a Derrick League mirror
@@ -1483,6 +1483,12 @@ in wedges and trapezoids (ADR 0023 section 6). Each is placed from primitives in
   (`<id>_door_e_f<K>.svg`), cropped to the door, and the view's `BuildingDoors` shows them over the
   body while a unit leaves. Draw no box behind another inside a door: the painter's order of the
   generator would put a backing over the rows in front of it.
+  - **Motor Hall (`renew_factory`, P798, Michael's look of 2026-11-30):** a titanium seam down the
+    middle of the graphite gate makes it two leaves in the hull; the `door` opens it from the
+    middle out in six columns of 0.15 (two, four and six open over 3 frames), each a dark hall over
+    a mint guide strip along the floor, so the leaves seem to slide into the walls. The faint lines
+    between the columns stay (Michael). The door plane lies 1.0 tile behind the exit cell's centre
+    (`door_depth_milli` 1000), pinned in `tests/art/test_artgen_doors.gd`.
 - **Team colour** is about 8 to 12 % of a default view (ADR 0023 section 5; the pin is 7 to 13 %):
   a band between two wall segments (halls, the shed, the bunkers, the hopper, the stacks, the column's
   two bands), a stripe down a long wall or across a lintel, a cap along a ridge, a ring round a fan
@@ -1529,9 +1535,9 @@ which is the wall with the door.
 | --- | --- | --- | --- |
 | `renew_hq` | Grid Hub | 3x3 | A broad white hexagonal hall on a graphite plinth with a glass band under a wide team light band and a glowing team gap under its white lid, a smaller hexagonal control drum rising from its middle with its own glass ring and team band, two dark solar panels on the lower roof, three battery cabinets along its right wall, an entrance pavilion with team light posts and mint lights on its front and a slim titanium mast with a team ring, a flat hexagonal array plate and a mint lamp. |
 | `renew_power` | Wind Park | 2x2 | Two slim white wind turbines of different heights with four-bladed rotors whose blades thin to team-coloured tips, a team ring and a team nacelle band on each, a low transformer house with a wide team band under a white lid and a dark door, and a row of three battery cabinets with mint lights. |
-| `renew_refinery` | Fuel Works | 3x3 | Three upright glass reaction cylinders of three heights with ceramic caps and wide team rings, joined by titanium pipes to a low white process hall with a wide team band, a skylight, two hexagonal vent drums and a dark dock mouth between two rails in the middle of its front wall, with mint guide lights across the apron. |
+| `renew_refinery` | Salt Hall | 3x3 | A low glass hall with a wide team band and a white lid around the dark dock mouth between two titanium rails, behind it three titanium evaporation pans stepping down from west to east as terraces, each brimming with pale brine under team bands, a slim glass pump column with a team ring at the back west corner, and on the open east slab cone heaps of white salt and two racks of dark battery cells with mint tops. |
 | `renew_barracks` | Crew Hall | 2x2 | A long low white hall with a glass window band under a wide team band and a flat white lid with three dark solar panels, a taller hexagonal rotunda rising behind its left end with a glass band, a team ring and a glass lantern, a dark door under a team lintel and a mint light in the hall's east front column and a slim signal pole with a mint lamp beside the door. |
-| `renew_factory` | Motor Hall | 3x3 | A wide tall white hangar with a broad team band round its walls under a long glazed roof with chamfered shoulders and team light rails, three hexagonal vents with mint lamps along its ridge, a tall dark vehicle door in the middle of its front wall under the team band with a team light post either side, and mint guide lights on the apron. |
+| `renew_factory` | Motor Hall | 3x3 | A wide tall white hangar with a broad team band round its walls under a long glazed roof with chamfered shoulders and team light rails, three hexagonal vents with mint lamps along its ridge, a tall dark two-leaf sliding gate with titanium slats in the middle of its front wall under the team band with a team light post either side, and mint guide lights on the apron. |
 | `renew_radar` | Relay Post | 2x2 | A low white hexagonal relay house with a glass band and a wide team band beside a slim titanium pole with team rings that carries three upright hexagonal phased-array faces, each a blue-grey panel in a team-coloured frame, turned alternately to the front and to the side. |
 | `renew_defence` | Rail Battery | 1x1 | A squat white hexagonal plinth with a team band carrying a low hexagonal gun head with a team ring and one long thin titanium rail barrel in a white sleeve with three graphite coil collars and a muzzle ring. |
 | `renew_strike` | Dusk Array | 3x3 | An open square frame of four tall white hexagonal columns with two team rings each and graphite caps, joined at their tops by a ring of graphite bars with a team light strip and a mint node under each bar, standing round a hexagonal capacitor core of stacked white drums with a team band, a glass ring and a mint cap. |
@@ -1553,7 +1559,7 @@ which is the wall with the door.
 | --- | --- | --- | --- | --- | --- | --- |
 | `renew_hq` | 384 x 358 | (192, 165) | 384 x 194 | 118 | 80-150 | 8.5 |
 | `renew_power` | 256 x 268 | (128, 139) | 316 x 134 | 98 | 50-100 | 7.7 |
-| `renew_refinery` | 384 x 294 | (192, 101) | 398 x 202 | 78 | 60-80 | 8.2 |
+| `renew_refinery` | 384 x 306 | (192, 114) | 456 x 230 | 63 | 60-80 | 9.8 |
 | `renew_barracks` | 256 x 236 | (128, 107) | 258 x 154 | 62 | 50-100 | 7.3 |
 | `renew_factory` | 384 x 332 | (192, 139) | 454 x 216 | 94 | 80-150 | 7.3 |
 | `renew_radar` | 256 x 258 | (128, 130) | 260 x 132 | 91 | 50-100 | 8.3 |
@@ -1565,10 +1571,10 @@ which is the wall with the door.
   bands of the turbines, the Relay Post's rings and array frames, the Dusk Array's rings and
   light strip), the glowing gap under a white lid, light posts beside a door, the tips of the
   blades and a lintel. A roof is never a team plate (`test_artgen_plates.gd`).
-- **Dock and exits.** `BuildingDef.dock` (the Fuel Works, (1, 3)) and `exit` (the Motor Hall
+- **Dock and exits.** `BuildingDef.dock` (the Salt Hall, (1, 3)) and `exit` (the Motor Hall
   (1, 3), the Crew Hall (1, 2)) are cells south of the footprint, as for the Derrick League. The art
   draws each as one graphite door or mouth, a thin face as tall as a door, on the +y wall in the
-  cell's column (the plates and plinths are graphite too, but low): the Fuel Works' dark mouth
+  cell's column (the plates and plinths are graphite too, but low): the Salt Hall' dark mouth
   between two titanium rails under its team band, the Motor Hall's tall door with titanium slats
   and a team light post either side, the Crew Hall's door in its east column under a team lintel
   and a mint light. Mint guide lights lie across each apron. `tests/art` pins exactly one graphite
@@ -1598,7 +1604,7 @@ which is the wall with the door.
   The columns are plain: no stack of discs, which would be a coil tower (the Originality rule bans
   tesla-coil towers).
 - **Heights** follow Spec 05: the Grid Hub, the Motor Hall and the Dusk Array are the tall ones
-  (80 to 150 px), the Fuel Works stays under 80, the Wind Park, the Crew Hall and the Relay
+  (80 to 150 px), the Salt Hall stays under 80, the Wind Park, the Crew Hall and the Relay
   Post are 50 to 100 px and the Rail Battery 40 to 60.
 - **Modelling notes.** The solar panels are wedges with `slope=1` (P99c, "Wedge faces"; they used
   `slope=0.95`), the Motor Hall's glazed roof keeps its design slope of 0.9. An `axis=x` prism is
@@ -1903,7 +1909,7 @@ closes on a whole ring or swing.
   Derrick League building is a closed hall, a mast or a drum); the Drone Dock is the only building with a wide deck on
   a single column, so its top edge is a hexagon on a stalk where the Grid Hub's and the Relay Post's hexagons sit on
   the ground. At 32 px in greyscale the worst overlap with any other building (both factions, default views) is 0.81
-  (Weld Shed, against the Lumen Accord's Motor Hall) and 0.75 (Drone Dock, against the Lumen Accord's Fuel Works),
+  (Weld Shed, against the Lumen Accord's Motor Hall) and 0.75 (Drone Dock, against the Lumen Accord's Salt Hall),
   under the 0.85 the tests allow (`tests/art/test_repair_building_art.gd`); they fill 48 % and 40 % of the 32 px
   square.
 - **Life (`anim`, 8 frames, `anim_ms` 110 and 160).** The Weld Shed's arm and torch swing 9 degrees to each side of
@@ -2682,7 +2688,7 @@ in doubt, choose a plainer real-world form.
 | Swift (`renew_scout`) | A low white ceramic wedge on four wide-set dark wheels with a pointed nose, a hexagonal glass canopy, a team stripe on each flank, a team-coloured shark fin with a mint tip at the tail and a hexagonal gun pod over the nose with one thin rail. | `iso/renew/veh/renew_scout_{hull,turret}_d<NN>.svg`, 16 + 16 frames, 116x90 |
 | Torque (`renew_tank`) | A long low blue-grey hull with a sloping nose on one long continuous dark track a side with a row of titanium road wheels, white side skirts over the tracks under a team stripe, dark roof patches and a hexagonal turret on a team ring carrying one long dark rail barrel with a block at its muzzle. | `iso/renew/veh/renew_tank_{hull,turret}_d<NN>.svg`, 16 + 16 frames, 162x96 |
 | Arcline (`renew_artillery`) | A long white four-wheeled carrier with a short glass-fronted cab and a team band, two stabiliser feet at the tail and, on a hexagonal turntable between two white cheek plates, a slim rail raised in four steps towards the front. | `iso/renew/veh/renew_artillery_{hull,turret}_d<NN>.svg`, 16 + 16 frames, 162x106 |
-| Fuel Runner (`renew_tanker`) | A quick white four-wheeled tanker with a glass-fronted cab and a team band, a mint light bar on the nose and a long round glass tank of milky mint-white brine with a dark sight band, in white cradle ribs with two team rings, white hexagonal end caps and a dark hatch dome on top. | `iso/renew/veh/renew_tanker_hull_d<NN>.svg`, 16 frames, 174x130, no turret |
+| Brine Runner (`renew_tanker`) | A quick white four-wheeled tanker with a glass-fronted cab and a team band, a mint light bar on the nose and a long round glass tank of milky mint-white brine with a dark sight band, in white cradle ribs with two team rings, white hexagonal end caps and a dark hatch dome on top. | `iso/renew/veh/renew_tanker_hull_d<NN>.svg`, 16 frames, 174x130, no turret |
 | Torchjet (`fossil_fighter`) | A stubby delta of steel and orange stepped slabs, a fat orange body down its middle with one big intake, a dark open mouth in a steel lip at the nose, a dark canopy slab on top, a single tall orange wedge tail fin with a team stripe, a team band on each wing tip and a short iron flare stack with a warm lamp at the tail. | `iso/fossil/veh/fossil_fighter_{hull,shadow}_d<NN>.svg`, 16 frames, 114x92, hovers `fly_px` 26 |
 | Drillhead (`fossil_bomber`) | A fat orange lifting body with a stepped steel and iron drill-bit nose, a short broad concrete wing, two long orange booms either side that each carry an iron drum engine at the front and end in an orange wedge fin, one steel tail plane across the booms and a team band on each wing tip. | `iso/fossil/veh/fossil_bomber_{hull,shadow}_d<NN>.svg`, 16 frames, 162x106, hovers `fly_px` 22 |
 | Glint (`renew_fighter`) | A slim gunsteel hexagonal-section body with a white dorsal strip, a team-colour panel on top and a glass bubble canopy, a thin gunsteel rail barrel ahead, a team-colour wing on each side stepped forward towards its tip so that the tips lead, two small upright tail fins with mint lamps and a dark gunmetal nozzle at the rear. | `iso/renew/veh/renew_fighter_{hull,shadow}_d<NN>.svg`, 16 frames, 124x76, hovers `fly_px` 26 |
@@ -2714,9 +2720,9 @@ in doubt, choose a plainer real-world form.
 | Skyrig | A tall open steel gantry like a goalpost, two lattice posts with team brackets and a heavy hoist beam standing at the back of a concrete deck with a team band, a squat olive satellite capsule in a rail cradle between the posts, a flat control bunker under a rust roof with a wide team band and three olive gas bottles with team rings in front. | `iso/fossil/bld/fossil_space_{hull,shadow}.svg`, 384 wide, the lift `fossil_space_anim_f<K>.svg`, 16 frames, 88x272 | `iso/fossil/bld/fossil_space_{hull,shadow}.svg`, 384 wide, the lift `fossil_space_anim_f<K>.svg`, 16 frames, 88x272 |
 | Grid Hub | A broad white hexagonal hall on a graphite plinth with a glass band under a wide team light band and a glowing team gap under its white lid, a smaller hexagonal control drum rising from its middle with its own glass ring and team band, two dark solar panels on the lower roof, three battery cabinets along its right wall, an entrance pavilion with team light posts and mint lights on its front and a slim titanium mast with a team ring, a flat hexagonal array plate and a mint lamp. | `iso/renew/bld/renew_hq_{hull,shadow}.svg`, 384 wide |
 | Wind Park | Two slim white wind turbines of different heights with four-bladed rotors whose blades thin to team-coloured tips, a team ring and a team nacelle band on each, a low transformer house with a wide team band under a white lid and a dark door, and a row of three battery cabinets with mint lights. | `iso/renew/bld/renew_power_{hull,shadow}.svg`, 256 wide |
-| Fuel Works | Three upright glass reaction cylinders of three heights with ceramic caps and wide team rings, joined by titanium pipes to a low white process hall with a wide team band, a skylight, two hexagonal vent drums and a dark dock mouth between two rails in the middle of its front wall, with mint guide lights across the apron. | `iso/renew/bld/renew_refinery_{hull,shadow}.svg`, 384 wide |
+| Salt Hall | A low glass hall with a wide team band and a white lid around the dark dock mouth between two titanium rails, behind it three titanium evaporation pans stepping down from west to east as terraces, each brimming with pale brine under team bands, a slim glass pump column with a team ring at the back west corner, and on the open east slab cone heaps of white salt and two racks of dark battery cells with mint tops. | `iso/renew/bld/renew_refinery_{hull,shadow}.svg`, 384 wide |
 | Crew Hall | A long low white hall with a glass window band under a wide team band and a flat white lid with three dark solar panels, a taller hexagonal rotunda rising behind its left end with a glass band, a team ring and a glass lantern, a dark door under a team lintel and a mint light in the hall's east front column and a slim signal pole with a mint lamp beside the door. | `iso/renew/bld/renew_barracks_{hull,shadow}.svg`, 256 wide |
-| Motor Hall | A wide tall white hangar with a broad team band round its walls under a long glazed roof with chamfered shoulders and team light rails, three hexagonal vents with mint lamps along its ridge, a tall dark vehicle door in the middle of its front wall under the team band with a team light post either side, and mint guide lights on the apron. | `iso/renew/bld/renew_factory_{hull,shadow}.svg`, 384 wide |
+| Motor Hall | A wide tall white hangar with a broad team band round its walls under a long glazed roof with chamfered shoulders and team light rails, three hexagonal vents with mint lamps along its ridge, a tall dark two-leaf sliding gate with titanium slats in the middle of its front wall under the team band with a team light post either side, and mint guide lights on the apron. | `iso/renew/bld/renew_factory_{hull,shadow}.svg`, 384 wide |
 | Relay Post | A low white hexagonal relay house with a glass band and a wide team band beside a slim titanium pole with team rings that carries three upright hexagonal phased-array faces, each a blue-grey panel in a team-coloured frame, turned alternately to the front and to the side. | `iso/renew/bld/renew_radar_{hull,shadow}.svg`, 256 wide |
 | Rail Battery | A squat white hexagonal plinth with a team band carrying a low hexagonal gun head with a team ring and one long thin titanium rail barrel in a white sleeve with three graphite coil collars and a muzzle ring. | `iso/renew/bld/renew_defence_{hull,shadow}.svg`, `renew_defence_head_d00..d15.svg`, 128 wide |
 | Dusk Array | An open square frame of four tall white hexagonal columns with two team rings each and graphite caps, joined at their tops by a ring of graphite bars with a team light strip and a mint node under each bar, standing round a hexagonal capacitor core of stacked white drums with a team band, a glass ring and a mint cap. | `iso/renew/bld/renew_strike_{hull,shadow}.svg`, 384 wide |
@@ -2734,7 +2740,6 @@ in doubt, choose a plainer real-world form.
 | Wellhead | A square concrete pad with a squat valve tree: a stout steel column with two flanges and two short arms that end in valves with dark hand-wheels, a small lamp on the cap, and a low flowline with a choke block running off to the south-east; neutral, no team colour. | `fields/wellhead.svg`, 112x116, anchor (56, 88); `fields/wellhead_shadow.svg`, 140x72, anchor (56, 31) |
 | Brine intake | A square pale concrete pad with a white ceramic well casing, a pale brine-green band and a small grey pump head, and a pipe bending down into a low trough of brine; neutral, no team colour. | `fields/brine_intake.svg`, 112x116, anchor (56, 88); `fields/brine_intake_shadow.svg`, 140x72, anchor (56, 31) |
 | Pumpjack (P830) | The oil field's prop: the wellhead's pad with a skid, motor box and gearbox, two A-frame samson posts, a dark walking beam with a muted rust horse head, a bridle and polished rod into a stuffing box, and two cranks with sector counterweights; 12 frames of one slow nod; neutral, no team colour. | `fields/pumpjack_fNN.svg` (NN 00 to 11), 106x116, anchor (53, 87); `fields/pumpjack_shadow.svg`, 150x68, anchor (59, 34) |
-| Crater | A dark round pit seen as a 2:1 ellipse, its north-west wall in shade, inside a ragged lit ring of thrown earth with cracks and rock chips across a wide soot stain, radius 1.5 tiles. | `decals/crater.svg`, 288x144, anchor (144, 72), see "Fields" |
 | Baked crater | Three pre-rendered crater variants (a soot pit in a ring of thrown earth with debris) and a shell scorch, on one sheet; radius 1.5 tiles (the scorch 0.34). | `decals/craters.png`, 864x200, rects and anchors in `CraterRegions`, see "Fields" |
 | Life atlas | Lumpy grey and white cloud puffs of three to six round lobes in three tones with a dark rim, tall single and low three-tongue yellow-white flames with a charcoal edge, small pointed sparks and low flat heaps of dust, each on its own clear cell. | `fx/life_atlas.svg`, 552x536, import scale 0.5, see "Life effects" |
 | Strike atlas | A dark auger lance of steel with a collar, four helical flights and a swept-back yellow-white burn, falling or rising; a mint teardrop seed with a trail; a flat mint hexagon of light with a dark green edge; a yellow-white and a mint flash; a flat ground ring and a shadow. | `fx/strike_atlas.svg`, 480x472, import scale 0.5, see "Life effects" |
@@ -2786,8 +2791,8 @@ with long tubes, an armoured car with a mast, a slab with a long gun and a brigh
 truck with a ribbed tube, a long truck with a drum.
 
 Generated unit results (P102, the default view `d10` at 0.5, a transparent page; the Linemen,
-Torque and Fuel Runner as of the fix round): the visible team share is 9.1 % (Linemen), 7.3 %
-(Breakers), 9.5 % (Swift), 7.8 % (Torque), 7.6 % (Arcline) and 7.4 % (Fuel Runner) of the picture's
+Torque and Brine Runner as of the fix round): the visible team share is 9.1 % (Linemen), 7.3 %
+(Breakers), 9.5 % (Swift), 7.8 % (Torque), 7.6 % (Arcline) and 7.4 % (Brine Runner) of the picture's
 opaque pixels. The largest frame of each is 15.6, 16.6, 8.1, 13.2, 8.9 and 13.6 KB, under the 28 KB
 limit. At 32 px in greyscale the spread of tones (5th to 95th percentile, test minimum 80) is 215,
 212, 207, 120, 192 and 201 (the Derrick League's Flarejack 142, Bullhead 119) and the body is 264
@@ -2813,9 +2818,9 @@ mast's 18 %. The ore tiles at 32 px per tile in greyscale read by nugget count a
 
 Lumen Accord building results (P104, `tests/art/test_renew_buildings.gd`, the default view at zoom 1,
 alpha above 0.95 for the share, the Rail Battery's head facing `d10`): the team share is 8.5 % (Grid
-Hub), 7.7 % (Wind Park), 8.2 % (Fuel Works), 7.3 % (Crew Hall), 7.3 % (Motor Hall), 8.3 % (Relay
+Hub), 7.7 % (Wind Park), 8.2 % (Salt Hall), 7.3 % (Crew Hall), 7.3 % (Motor Hall), 8.3 % (Relay
 Post), 10.3 % (Rail Battery) and 9.4 % (Dusk Array). The hull frames are 2.3 KB (Rail Battery)
-to 20.5 KB (Fuel Works), under the 28 KB limit. The eight default views were scaled to 32 px for
+to 20.5 KB (Salt Hall), under the 28 KB limit. The eight default views were scaled to 32 px for
 their longest side in greyscale: the two white hexagonal tiers with a mast, the two turbines beside
 a shed, the three glass tanks behind a hall, the long hall with its rotunda, the glazed hangar, the
 house beside a thin mast with three plates, the squat plinth with a long rail and the open square
@@ -3128,7 +3133,7 @@ stage 1, `scar2` and `loose` at stage 2.
   `tests/art/test_damage_overlays.gd` measures all of it from the committed frames.
 - **Scale.** `scar_milli` scales the scar only (1000 is the canvas as drawn): 800 the Bullhead (its
   glacis is the one flat top face the turret leaves) and the Torque, 600 the Flarejack and the
-  Mortar Rig, 500 the Tanker, the Fuel Runner and the Swift, 450 the Arcline. The loose part has one
+  Mortar Rig, 500 the Tanker, the Brine Runner and the Swift, 450 the Arcline. The loose part has one
   scale for every vehicle, `LOOSE_SCALE` 0.8 (`VehicleDamage.LOOSE_SCALE`, which the gallery aliases): scaled with the scar it
   shrank to a 10 to 13 px curl at zoom 1 that merged with the wheel. At 0.8 it changes 49 to 71
   pixels of a vehicle at zoom 1 in its worst direction (the Flarejack's 53, the Mortar Rig's 49),
@@ -3846,26 +3851,16 @@ cell nearest it. A mirror match draws one look and one prop a field.
   (every FOSSIL cell 0) and under Reduced effects. **Readability**: at 32 px each frame on grass and on
   sand has a body of at least 150 pixels more than 25 grey levels from the ground and a tone spread
   of 50 (`tests/art/test_field_art.gd`).
-- **Crater** (`decals/crater.svg`): the decal a destroyed building and the rupture leave (ADR 0023
-  sections 2 and 10; P115 and P112b draw it in the `DecalLayer`). **288 x 144** at 2x, anchored at the
-  middle of the pit, **(144, 72)**: a ground circle of **radius 1.5 tiles (1500 milli)**, which is a
-  2:1 ellipse of 136 x 68 px at 2x. The view scales it as a whole, so the circle stays a circle: a
-  rupture of radius `r` milli at the scale `r / 1500` (3000 milli, scale 2), a destroyed building at
-  the scale its row chooses (the gallery shows scales 1 and 0.5). A dark round pit seen as a 2:1
-  ellipse, its north-west wall in shade and a lit lip on its south-east edge, inside a ragged ring of
-  thrown earth that is lit on the north-west, with eight cracks and ten rock chips running out across
-  a wide soot stain (black at 30 % and 25 % as two flat groups, so it shows on grass and on sand).
-  Earth #6F583B, #8A6F4D and #A3865E, the pit #3A3128 and #221C17, cracks #2B241E, chips #6E6A66
-  and #8C8782. At 32 px wide in greyscale it is a dark ring round a black eye on both grounds; the pit is
-  more than 60 grey levels darker than grass (127) and sand (186).
+- **Crater** (`decals/crater.svg`, P105): retired by P766 (v1.97); the game, `MineLayer`'s scorch
+  and the gallery draw the baked crater sheet below.
 - **Baked crater sheet** (`decals/craters.png`, plan row P761, ADR 0059; drawn in the `DecalLayer`
-  from P766 and P753, `crater.svg` until then): **864 x 200** at 2x, pre-rendered by
+  from P766, a variant per crater by its id, and in `MineLayer` as the mine's scorch): **864 x 200** at 2x, pre-rendered by
   `bash scripts/prerender.sh --crater` from the four models in `assets/art/models/fx/craters/`
   (a heightfield on a square grid mesh, vertex coloured, with debris blocks, lit by the bake's sun).
   Three crater variants of **288 x 160** in a row, `crater_a` (a round pit, a full rim), `crater_b`
   (wider and shallower, more thrown earth) and `crater_c` (deep and narrow, a high rim), each
   anchored at the pit's ground point **(144, 86)** with the ground circle of **radius 1.5 tiles
-  (1500 milli)** of `crater.svg`, so the view's scale `r / 1500` holds; under them the shell scorch
+  (1500 milli)**, drawn at `CraterRegions.draw_scale` (the art is at 2x); under them the shell scorch
   `scorch_shell`, **64 x 40**, anchor **(32, 21)**, radius **340 milli**, a shallow dent and a soot
   stain. `game/view/CraterRegions.gd` lists the rects, anchors and radii. The pit is soot (RGB 15, 14, 13
   to 51, 50, 49) fading out to the earth of the rim (RGB 102, 84, 64 and darker), the debris
@@ -3893,7 +3888,7 @@ by `art_gallery_icons.gd`, P308) and start hidden, so the Units page is as it wa
   role: the Derrick League's two on top, left to right Rig Hands, Wildcatters, Flarejack, Bullhead,
   Mortar Rig and Tanker, in their default view (`d06`, facing south-east): `RosterA` in team A's
   triad (Signal) and under it `RosterB` in team B's (Arktisk), the names under team B's line; then
-  the Lumen Accord's two, Linemen, Breakers, Swift, Torque, Arcline and Fuel Runner in their default
+  the Lumen Accord's two, Linemen, Breakers, Swift, Torque, Arcline and Brine Runner in their default
   view (`d10`, facing south-west): `AccordA` in Signal and `AccordB` in Arktisk with the names under
   it. The Lumen Accord's art is keyed in Arktisk, so its team A line is the same frames with the
   Arktisk triad replaced by Signal, as the bake does. A unit is a rig `Node2D` named by its art id in
@@ -4191,7 +4186,7 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
   emblem (a hexagon with a three-blade rotor and two horizon arcs) beside the item card on the Build
   page, and whether the rotor reads as a turbine and not as a star or a trefoil at 32 px; (5) the
   Rail Battery's head, which turns in 16 steps (the Iso page shows all of them), and its long rail;
-  (6) the dock and the exits: the Fuel Works' mouth, the Motor Hall's door and the Crew Hall's
+  (6) the dock and the exits: the Salt Hall' mouth, the Motor Hall's door and the Crew Hall's
   door are on the left-front wall, in the cells the data names; (7) the tank in front of and behind
   each building: it is the Torque of P102 (`renew_tank`) in its default view, `d10`.
 - **P236, for Michael on the phone (Dev, Art gallery, button at the top right: Build, then `>` to the
@@ -4217,7 +4212,7 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
   "Lumen Accord units", their team marks (7 to 10 % of a unit, as bands, rings, stripes and a fin)
   in both triads on both grounds, whether the white and blue-grey bodies read as the lighter, finer
   side against the olive ones, whether the hexagonal helmets, the cable reels, the two long tracks
-  and the dark barrel of the Torque and the round glass tank with its hatch dome of the Fuel Runner
+  and the dark barrel of the Torque and the round glass tank with its hatch dome of the Brine Runner
   read as the Lumen Accord and nothing else, and
   whether the Linemen's team-coloured reel flanges are too much colour (the fix round made them
   smaller than the hub, so they are 9.1 % of the squad where they were 11.7 %).
@@ -4371,4 +4366,8 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-01 | v1.91 (P761, lane s7, ADR 0059, no rule change): the baked crater sheet `decals/craters.png` (three crater variants and the shell scorch, pre-rendered from `assets/art/models/fx/craters/`; "Fields" and the catalogue row). `crater.svg` stays the drawn crater until P766 and P753 switch the `DecalLayer`. Look approved by Michael 2026-12-01. |
 | 2026-12-01 | v1.92 (P762, art-director, ADR 0059 section 3; variant B: rounder late frames, warm shade on the smoke): the smoke, soot and dust flipbooks, `fx/smoke.png`, `fx/soot.png` and `fx/dust.png` (16 x 96 px each), and their line in "Life effects". Look approved by Michael 2026-12-01 (variant B) |
 | 2026-12-01 | v1.93 (P656c2b, lane s5, ADR 0053 section 7, no rule change; v1.91 is P761's): Curlew Crags' ridges cast a shadow on the ground at their sunny-side foot: the low edge step (0.27 tall) shades a band about 0.22 tile wide, as the bake's sun casts (0.8 tile a tile of height, towards +x), so a ridge has a lit and a shaded side. Two flat ground pieces `rock/shadow/<nw, nw_w>` from `crags_ridge_detail.tres` on `GroundLayer`'s shade layer, a `raised_walls` kit only; the Crags ground page stays at 408 rows, the wall band at 464. |
+| 2026-11-30 | v1.94 (P798, art-director, ADR 0060 section 8, Michael's look of 2026-11-30): the Motor Hall's sliding-slat gate, a titanium seam making the shut gate two leaves in the hull and a `door` of 3 frames that opens it from the middle out over a mint guide strip ("Doors" under "Buildings"). |
+| 2026-12-01 | v1.95 (P820, ADR 0061 section 8, lane s10, no rule change; v1.94 is P798's): Facet's refinery and harvester are now called the Salt Hall (`renew_refinery`) and the Brine Runner (`renew_tanker`) in the tables and the text above; ids, art ids, models and art unchanged. The change log keeps the old names where they were written. |
+| 2026-12-01 | v1.97 (P766, lane s5, ADR 0059, no rule change; v1.95 is P820's, v1.96 P799b's): the game draws its craters from the baked crater sheet `decals/craters.png` (P761): a variant per crater by its id (`DecalLayer.crater_variant`, `LifeClock.pick`), its pit's ground point (the variant's anchor) on the crater's point, its ground circle at `CraterRegions.draw_scale`, lifted craters as before; `MineLayer`'s scorch is the sheet's `scorch_shell`; the gallery's craters are `crater_a`. `decals/crater.svg` and its CREDITS row are deleted (nothing reads it). |
+| 2026-12-01 | v1.100 (P818, lane s5, no rule change; v1.95 is P820's, v1.96 P799b's, v1.97 P766's, v1.98 P764's, v1.99 B14's): the Salt Hall (`renew_refinery`) is a salt and battery works: a low glass hall around the kept dock mouth, three titanium evaporation pans with pale brine stepping down from west to east, a glass pump column at the back west corner, and white salt heaps and two battery racks on the open east slab. The steam rises from the two upper pans and stops at damage stage 2. The hull is 384 x 306 with its anchor at (192, 114) (was 384 x 294 and (192, 101)), the shadow 456 x 230; 63 px tall at zoom 1 and a team share of 9.8 %. The dock, the footprint and the art id are unchanged. |
 | 2026-12-01 | v1.103 (P864, art-director, ADR 0063 section 9; no rule change; v1.94 is P798's): the HQ vehicles' brace frames. A new pose part `brace` (`ArtModel.POSE_PARTS`): 3 hull frames in ONE direction, the deploy heading (`brace heading 8` in the model: `d08`, the view's 45 degrees; `IsoSheetDef.brace_dir`), with its own canvas and boxes, so the atlas holds 3 frames per side, not 48. A new pose move `stretch <axis> <factor> <px> <py> <pz>` (a jack that reaches the ground). The Spudder's outriggers run out, its jacks reach the ground and the hull lifts, its mast starts to rise; the Hubcar's pads drop, its body settles, its petals fan. Page 1 grows 49 rows (cross), 22 (Derrick mirror) and 8 (Lumen mirror). |
