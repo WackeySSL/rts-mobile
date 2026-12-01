@@ -94,6 +94,9 @@ var _smoke_baked: bool = false  ## The page had the `smoke` strip, so the smoke 
 func _init() -> void:
 	ring.setup(KINDS, Style.size())
 	ring.set_pass(K_GLOW, FxRing.GLOW)
+	ring.set_coded(K_GLOW, FxShade.Mode.GLOW)  # P771: the shader's flames, jet and glow.
+	ring.set_coded(K_FIRE, FxShade.Mode.FLAME)
+	ring.set_coded(K_JET, FxShade.Mode.JET)
 	_smoke_baked = ring.set_flipbook(K_SMOKE, &"smoke")  # P764: the baked smoke, a cell by age.
 	ring.set_flipbook(K_SOOT, &"soot")
 	for kind: int in [K_SMOKE, K_SOOT, K_EXHAUST]:

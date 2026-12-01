@@ -6,11 +6,13 @@ extends RefCounted
 ## calls stay where PerfBases pins them. It holds every frame of every `LifeRegions` kind of the
 ## life atlas, the five regions of the effects atlas (`EffectsLayer` BURST, PUFF, FLASH;
 ## `ProjectileLayer` SHELL, ROCKET) and each `FxRegions` flipbook strip on disk, one cell per
-## strip. The pictures are the imported textures' pixels (px of the imported texture, SVG scale
-## 0.5), so a region here is the same look at new coordinates. `strike_atlas.svg` stays StrikeFx's
-## own texture and the crater sheet DecalLayer's. A strip that is missing, unreadable or does not
-## fit `MAX_SIZE` is left out and named (`left_out`), never fatal. The CPU image is kept only when
-## a test asks (`keep_image`): in the game the upload is the only copy. View only.
+## strip, and one generated region, the UV cell (`FxUvCell`, key `effects/uv`) that the shader's
+## coded quads (P771) read their region-local UV from. The pictures are the imported textures'
+## pixels (px of the imported texture, SVG scale 0.5), so a region here is the same look at new
+## coordinates. `strike_atlas.svg` stays StrikeFx's own texture and the crater sheet DecalLayer's.
+## A strip that is missing, unreadable or does not fit `MAX_SIZE` is left out and named
+## (`left_out`), never fatal. The CPU image is kept only when a test asks (`keep_image`): in the
+## game the upload is the only copy. View only.
 
 const MAX_SIZE: Vector2i = Vector2i(2048, 1024)
 const EFFECTS_ART: String = "res://assets/art/svg/fx/effects_atlas.svg"
@@ -37,7 +39,7 @@ static func life_key(kind: StringName, frame: int = 0) -> StringName:
 	return StringName("life/%s/%d" % [kind, frame])
 
 
-## The key of effects region `name` (`burst`, `puff`, `flash`, `shell` or `rocket`).
+## The key of effects region `name` (`burst`, `puff`, `flash`, `shell`, `rocket` or `uv`).
 static func effects_key(name: StringName) -> StringName:
 	return StringName("effects/%s" % name)
 
@@ -67,6 +69,7 @@ static func build(strips: Dictionary[StringName, Image], keep_image: bool = fals
 	_add_life(sources, life.get_image() if life != null else null)
 	var effects: Texture2D = load(EFFECTS_ART) as Texture2D
 	_add_effects(sources, effects.get_image() if effects != null else null)
+	sources[effects_key(&"uv")] = FxUvCell.image()
 	for kind: StringName in strips:
 		var image: Image = strips[kind]
 		if image == null or image.get_size() != STRIP_SIZE:
@@ -117,6 +120,11 @@ func effects_regions(names: Array[StringName]) -> Array[Rect2]:
 	for name: StringName in names:
 		found.append(region(effects_key(name)))
 	return found
+
+
+## The UV cell (`FxUvCell`) inset by half a texel, in page texels: what a coded quad draws.
+func uv_region() -> Rect2:
+	return FxUvCell.inset(region(effects_key(&"uv")))
 
 
 ## Frame `frame` of life kind `kind`, in page texels (`LifeRegions.region`, moved to the page).

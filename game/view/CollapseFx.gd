@@ -64,6 +64,7 @@ var _quiet: PackedByteArray = PackedByteArray()  ## 1 for a sale's collapse: dus
 
 func _init() -> void:
 	ring.setup(KINDS, Style.DEBRIS + MAX_DIRECTIONS)
+	ring.set_coded(K_FIRE, FxShade.Mode.FLAME)  # P771: the shader's flame.
 	ring.set_pass(K_DUST, FxRing.CLOUD)  # Under the fire and the flash.
 	ring.set_flipbook(K_DUST, &"dust")  # P764: the baked dust, a cell by age, standing on the ground.
 

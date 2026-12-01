@@ -601,3 +601,16 @@ func _frame(tick: int, alpha: float) -> void:
 ## outside it), whatever the camera's size.
 func _set_camera_for(spot: Vector2, inside: float) -> void:
 	_camera.position.x += spot.x - inside - _camera.visible_world_rect().position.x
+
+
+func test_the_stack_flare_is_the_shaders_flame_with_its_base_on_the_emitter_point() -> void:
+	_life.emit_ms = {&"smoke": 700, &"steam": 0, &"flare": 500}
+	var born: int = _lone(REFINERY, 450)
+	var spot: Vector2 = _spot(REFINERY, 1)
+	for age: int in range(0, 6):
+		_frame(born + age, 0.0)
+		assert_int(_air.quad_count()).is_equal(1)
+		var rect: Rect2 = _air.coded_rect(0)
+		assert_float(rect.end.y).is_equal_approx(spot.y, 0.01)  # The base is the bottom edge.
+		assert_float(rect.position.x + rect.size.x * 0.5).is_equal_approx(spot.x, 1.0)
+		assert_float(rect.size.y).is_less(_air.quad_rect(0).size.y)  # Cut at the anchor.
