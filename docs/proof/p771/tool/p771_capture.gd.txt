@@ -79,7 +79,9 @@ func _run() -> void:
 	_hurt(JET[0], Vector2i(JET[1], JET[2]), KRITISK_PERCENT)
 	await _aim(Vector2i(JET[1], JET[2]))
 	_runner().run_ticks(90)
+	_add_jets(Vector2i(JET[1], JET[2]))
 	await _shoot("gas-jet", Vector2i(JET[1], JET[2]))
+	_count_coded()
 	# 4: the stack flare (a refinery at full health).
 	await _aim(Vector2i(FLARE[1], FLARE[2]))
 	_runner().run_ticks(60)
@@ -98,6 +100,31 @@ func _aim(tile: Vector2i) -> void:
 	camera.zoom = Vector2.ONE
 	camera.centre_on(IsoProjection.cell_centre_px(tile.x, tile.y))
 	await get_tree().process_frame
+
+
+## Since P754 nothing in the game births a JET (a KRITISK sheet burns fire), so the shot adds two by
+## hand into the damage ring, with their glow: one blowing right, one mirrored blowing left.
+func _add_jets(tile: Vector2i) -> void:
+	var air: AirFx = _main.find_children("*", "AirFx", true, false)[0] as AirFx
+	var ring: FxRing = air.damage().ring
+	var born: float = LifeClock.tick_ms(_runner().snapshot.tick)
+	var at: Vector2 = IsoProjection.cell_centre_px(tile.x, tile.y)
+	for side: int in 2:
+		var spot: Vector2 = at + Vector2(-45.0 + 90.0 * side, 5.0)
+		ring.add(DamageFx.Style.JET, spot, born, 5 + side, side)
+		ring.add(DamageFx.Style.GLOW_JET, spot, born, 5 + side, 0)
+	await get_tree().process_frame
+
+
+## Prints the coded quads of the damage ring by shader mode (3 frames after the shot).
+func _count_coded() -> void:
+	var air: AirFx = _main.find_children("*", "AirFx", true, false)[0] as AirFx
+	var ring: FxRing = air.damage().ring
+	var by_mode: Dictionary = {}
+	for index: int in ring.quad_count():
+		var mode: int = ring.coded_mode(ring.quad_kind(index))
+		by_mode[mode] = by_mode.get(mode, 0) + 1
+	print("p771_capture: coded quads by mode (0 sprite, 4 flame, 5 glow, 6 jet) ", by_mode)
 
 
 func _shoot(shot: String, tile: Vector2i) -> void:
