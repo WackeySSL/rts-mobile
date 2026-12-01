@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="UnitDef" format=3]
 
 [ext_resource type="Script" path="res://game/sim/defs/UnitDef.gd" id="1_unit"]
-[ext_resource type="Resource" path="res://data/weapons/rifle.tres" id="2_weapon"]
+[ext_resource type="Resource" path="res://data/weapons/facet_rifle.tres" id="2_weapon"]
 
 [resource]
 script = ExtResource("1_unit")
