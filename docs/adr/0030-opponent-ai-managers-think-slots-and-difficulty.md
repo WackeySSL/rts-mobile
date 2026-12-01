@@ -565,14 +565,14 @@ is one of these fields.
   | `build_order_tier` | 0 weak | 1 standard | 2 strong | which build order of the faction's `OpponentDef` |
   | `reaction_ticks` | 90 | 30 | 15 | age a sighting or threat must have before it is acted on |
   | `harvesters_per_refinery` | 1 | 2 | 2 | the refinery's free tanker included |
-  | `refineries_max` / `factories_max` / `defences_max` | 1 / 1 / 1 | 2 / 1 / 2 | 2 / 2 / 3 | caps of the loop after the build order |
+  | `refineries_max` / `factories_max` / `defences_max` | 1 / 1 / 1 | 2 / 1 / 2 | 2 / 1 / 2 (AI1c; was 2 / 2 / 3) | caps of the loop after the build order |
   | `scout_first_tick` / `scout_interval_ticks` | 0 / 0 (no scout) | 1800 / 2700 | 1350 / 1800 | GDD: Normal scouts |
   | `wave_first_tick` | 6300 | 4050 | 3600 | earliest first wave |
   | `wave_first_strength` | 2000 | 4000 | 5000 | army value (credits, hp-scaled) that launches the first wave |
   | `wave_growth_percent` / `wave_jitter_ticks` | 10 / 450 | 25 / 300 | 30 / 150 | each wave asks this much more; start jitter |
-  | `all_in_tick` | 12600 | 10800 | 9900 | from here every combat unit joins the waves (ends stalemates) |
-  | `retreat_percent` / `retreat_ratio_percent` | 0 / 0 (never) | 40 / 200 | 50 / 150 | a group pulls back below this share of its launch value, or when the enemy value near it passes this ratio |
-  | `unit_retreat_hp_percent` / `focus_fire` | 0 / 0 | 0 / 0 | 30 / 1 | Hard's unit control |
+  | `all_in_tick` | 12600 | 8100 (AI1; was 10800) | 7200 (AI1; was 9900) | from here every combat unit joins the waves (ends stalemates) |
+  | `retreat_percent` / `retreat_ratio_percent` | 0 / 0 (never) | 25 / 350 (AI1; was 40 / 200) | 25 / 300 (AI1, AI1c; was 50 / 150) | a group pulls back below this share of its launch value, or when the enemy value near it passes this ratio |
+  | `unit_retreat_hp_percent` / `focus_fire` | 0 / 0 | 0 / 0 | 0 / 1 (AI1c; was 30 / 1) | Hard's unit control |
   | `counter_percent` | 0 | 30 | 60 | how far the mix shifts toward counters of what was seen |
   | `uses_strike` | 0 | 1 | 1 | answer 2 A |
   | `commands_per_think_max` | 3 | 8 | 12 | Easy's slow hands |
