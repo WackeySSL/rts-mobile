@@ -391,7 +391,10 @@ static func _turned(off: Vector2i, turns: int) -> Vector2i:
 ## enemy lies to the west takes the reflected frame: the turns are those of its partner (the
 ## seat to the east, whose enemy offset is this one's transposed) conjugated by the transpose,
 ## `T R^k = R^-k T`, so the first slots stay behind the base and the layouts are exact mirrors.
-## In a mixed match only cells of its harvester's kind are ranked (ADR 0061 section 5, `_own_kind`).
+## In a mixed match the cells of its harvester's kind are ranked first (ADR 0061 section 5,
+## `_own_kind`). If there are none, the nearest explored cell of any kind is taken: at the first
+## PLACE a base may have seen only the other kind's cells of its field, and a 2x2 chequer block
+## always lies inside a field, so a refinery by any cell of the field stands by own-kind cells too.
 func _orient(view: PlayerView, memory: AiMemory) -> void:
 	if _turns >= 0:
 		return
@@ -413,12 +416,24 @@ func _orient(view: PlayerView, memory: AiMemory) -> void:
 	_turns = (2 if north else 1) if west else (3 if north else 0)
 	if _reflect:
 		_turns = (4 - _turns) % 4
-	# The nearest ore cell, a tie going to the one that comes first (row, then column) in the base's
-	# own frame, turned back: two mirrored bases then pick mirrored cells.
+	# Own kind first; a base that has seen only the other kind's cells of its field falls back to
+	# the nearest explored cell of any kind (the rule before P814b).
+	var kind: int = _own_kind(view)
+	_ore = _nearest_ore(view, memory, centre, kind, _turns, _reflect)
+	if _ore.x < 0 and kind >= 0:
+		_ore = _nearest_ore(view, memory, centre, -1, _turns, _reflect)
+
+
+## The explored ore cell of `kind` (-1: any kind) nearest the half-tile `centre`, a tie going to the
+## one that comes first (row, then column) in the base's own frame (`turns`, `reflect`), turned
+## back: two mirrored bases then pick mirrored cells. (-1, -1) when no cell is ranked.
+static func _nearest_ore(
+	view: PlayerView, memory: AiMemory, centre: Vector2i, kind: int, turns: int, reflect: bool
+) -> Vector2i:
 	var least: int = 1 << 40
 	var first: Vector2i = Vector2i.ZERO
+	var found: Vector2i = Vector2i(-1, -1)
 	var by_ground: bool = memory.relief_on() and not memory.relief.ground.is_empty()
-	var kind: int = _own_kind(view)
 	for index: int in view.ore_cells.size():
 		var cell: int = view.ore_cells[index]
 		if not view.is_explored(cell):
@@ -435,8 +450,8 @@ func _orient(view: PlayerView, memory: AiMemory) -> void:
 			gap = memory.relief.ground_at(cell)
 			if gap < 0:
 				continue
-		var canon: Vector2i = _turned(off, 4 - _turns)
-		if _reflect:
+		var canon: Vector2i = _turned(off, 4 - turns)
+		if reflect:
 			canon = Vector2i(canon.y, canon.x)
 		if (
 			gap < least
@@ -444,7 +459,8 @@ func _orient(view: PlayerView, memory: AiMemory) -> void:
 		):
 			least = gap
 			first = canon
-			_ore = Vector2i(cell % view.map_cols, cell / view.map_cols)
+			found = Vector2i(cell % view.map_cols, cell / view.map_cols)
+	return found
 
 
 ## The harvest kind the cells `_orient` ranks must be: its harvester type's in a mixed match
