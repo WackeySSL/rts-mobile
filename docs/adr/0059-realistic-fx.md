@@ -117,6 +117,8 @@ The causes, from the code and the art:
 | Fill, worst (8 KRITISK, zoom 1; spike counts) | 0.48 M device px, 1 fetch each | soot about 0.8 M px at 1 fetch; flames about 0.2 M px at about 700 ALU (about 8 G ops/s at 60 fps, roughly 2-6 % of a 2021 mid-range GPU); glow 0.17 M px, a radial ramp with no noise |
 | Iso atlas page (3584) | untouched | untouched (own page) |
 
+Note (2026-12-01): P761 as built: 288x160 cells at 2x (864x200 sheet, 691 KB raw), over the 192x112 budget because the ground circle stays radius 1500; accepted by the lead, Michael approved the look at this size. The sheet is drawn at `WorldSort.ART_SCALE` (`CraterRegions.draw_scale`), so a crater covers the ground `crater.svg` covers.
+
 ### 5. Reduced effects, Compatibility, WebGL2
 - `reduced` keeps ADR 0027's meaning and also removes A's material (§2).
 - Everything runs on Compatibility (GLES3, WebGL2): no texture over 2048 px, no screen reads, no

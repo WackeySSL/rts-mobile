@@ -81,6 +81,24 @@ with its model file as the only source; `--sheet` is refused. The manifest also 
 flipbooks' budget, 3.4 MiB raw and 1.5 MB of PNG (`ArtManifest.FX_RAW_MAX`, `FX_PNG_MAX`), and that
 no strip has ink on a cell edge. `--check` re-bakes a listed strip from its `_fx.tres`.
 
+## The crater sheet
+
+```
+bash scripts/prerender.sh --crater --out /tmp/prerender-crater --publish res://assets/art/decals
+[--scale 4] [--exposure G]
+```
+
+`--crater` (plan row P761) bakes every `assets/art/models/fx/craters/*.tres` (a `BakeCraterModel`:
+a heightfield on a square grid mesh, vertex coloured, with seeded debris blocks) together with
+`bake_crater.gd`, one raw frame per model on the buildings' rig, its origin (the pit's ground
+point) on its anchor. It refuses models that disagree with the game's table `CraterRegions`
+(rect size, anchor, ground radius). `post.py` posts the frames and `crater_sheet.py` lays them at
+the table's rects into `OUT/craters/strip/craters.png`; a frame with ink on its edge or one that misfits
+its rect is refused (exit 7). `--publish` lists the sheet with all four models as its sources, so
+`--check` re-bakes the whole sheet when any of them moves. `--sheet` and `--model` are refused.
+The ground circle of `ground_milli` is the 2:1 ellipse round the anchor that the view draws for that
+radius (`tests/art/test_crater_sheet.gd` pins it on the pixels).
+
 ## The pinned image
 
 `scripts/prerender.sh` checks it before any render and installs nothing: Ubuntu 24.04.5 LTS;
