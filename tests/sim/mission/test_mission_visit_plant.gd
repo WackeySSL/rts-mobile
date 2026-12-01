@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## player 1 (local) with a barracks (id 1) and rifles 2 and 3 in `force`, plus rifle 4 in no group;
 ## player 2 with a power plant (id 5, 2 x 2, 800 hp) in `target` and a light tank (id 6) in `watch`.
 ## Three one-tile areas on row 0 at columns 0, 4 and 8. Checks every 3 ticks; a long SURVIVE keeps
-## the match going. Checks are called straight (`Mission.check`, `Mission.remove_step` on a check
+## the match going. Checks are called straight (`Mission.check`, `Mission.charge_step` on a check
 ## tick), or stepped through `Sim.step` where REMOVE and the fog matter.
 
 const Rig: GDScript = preload("res://tests/sim/mission/mission_rig.gd")
@@ -14,6 +14,7 @@ const ACTIVE: int = MissionObjectiveDef.State.ACTIVE
 const DONE: int = MissionObjectiveDef.State.DONE
 const FAILED: int = MissionObjectiveDef.State.FAILED
 const PLANT_ID: int = 5
+const LOCKUP_ID: int = 7
 const REACH: int = 500
 
 
@@ -92,10 +93,10 @@ func _plant_edge(world: World) -> Vector2i:
 	return Vector2i(origin.x * 1000, origin.y * 1000 + 1000)
 
 
-## `Mission.remove_step` on the next check tick.
-func _remove_step(world: World) -> void:
+## `Mission.charge_step` on the next check tick.
+func _charge_step(world: World) -> void:
 	world.tick += 3 - world.tick % 3 if world.tick % 3 != 0 else 0
-	Mission.remove_step(world)
+	Mission.charge_step(world)
 	world.tick += 1
 
 
@@ -143,6 +144,7 @@ func test_visit_counts_the_qualifying_rows_only() -> void:
 	for id: int in [2, 3, 4]:
 		_away(any, id)
 	_into(any, 1, 8)
+	_into(any, 6, 0)  # The enemy's tank.
 	Mission.check(any)
 	assert_int(any.mission_obj_progress[1]).is_equal(0)
 
@@ -155,12 +157,14 @@ func test_plant_counts_up_and_resets_when_the_planter_leaves() -> void:
 		_away(world, id)
 	var edge: Vector2i = _plant_edge(world)
 	_place(world, 2, edge.x - REACH, edge.y)
-	_remove_step(world)
+	_charge_step(world)
 	assert_int(world.mission_plant_progress[1 * Mission.PLANT_TARGETS]).is_equal(3)
-	_remove_step(world)
+	_charge_step(world)
 	assert_int(world.mission_plant_progress[1 * Mission.PLANT_TARGETS]).is_equal(6)
+	Mission.check(world)
+	assert_int(world.mission_obj_progress[1]).is_equal(0)  # Part way is no charge.
 	_place(world, 2, edge.x - REACH - 1, edge.y)
-	_remove_step(world)
+	_charge_step(world)
 	assert_int(world.mission_plant_progress[1 * Mission.PLANT_TARGETS]).is_equal(0)
 	assert_int(world.hp[world.index_of(PLANT_ID)]).is_equal(800)
 
@@ -174,12 +178,12 @@ func test_plant_needs_a_check_tick_and_an_own_planter() -> void:
 	_place(world, 6, edge.x - 100, edge.y)  # The enemy's tank.
 	world.owner[world.index_of(4)] = 2  # An enemy row of the planter type.
 	_place(world, 4, edge.x - 100, edge.y)
-	_remove_step(world)
+	_charge_step(world)
 	assert_int(world.mission_plant_progress[Mission.PLANT_TARGETS]).is_equal(0)
 	_away(world, 4)
 	_place(world, 2, edge.x - 100, edge.y)
 	world.tick = 4
-	Mission.remove_step(world)
+	Mission.charge_step(world)
 	assert_int(world.mission_plant_progress[Mission.PLANT_TARGETS]).is_equal(0)
 
 
@@ -191,11 +195,11 @@ func test_the_charge_goes_off_once_and_counts() -> void:
 		_away(world, id)
 	var edge: Vector2i = _plant_edge(world)
 	_place(world, 2, edge.x - 100, edge.y)
-	_remove_step(world)
+	_charge_step(world)
 	assert_int(world.hp[world.index_of(PLANT_ID)]).is_equal(800)
-	_remove_step(world)
+	_charge_step(world)
 	assert_int(world.hp[world.index_of(PLANT_ID)]).is_equal(500)
-	_remove_step(world)
+	_charge_step(world)
 	assert_int(world.hp[world.index_of(PLANT_ID)]).is_equal(500)
 	Mission.check(world)
 	assert_int(world.mission_obj_progress[1]).is_equal(1)
@@ -226,18 +230,83 @@ func test_a_charge_that_destroys_the_target_is_an_ordinary_death() -> void:
 	assert_int(world.stat_lost_buildings[2]).is_equal(lost + 1)
 
 
-## PLANT counts charges, not deaths: a target destroyed by fire first counts nothing.
+## PLANT counts charges, not deaths: a target part way to its charge that dies to fire counts
+## nothing, and a dying target (hp 0 before REMOVE) takes no charge even with a planter in reach.
 func test_a_target_destroyed_by_fire_counts_no_charge() -> void:
-	var world: World = _world(_scenario(_plant(300)))
-	world.hp[world.index_of(PLANT_ID)] = 0
+	var world: World = _world(_scenario(_plant(300, 6)))
+	for id: int in [3, 4]:
+		_away(world, id)
+	var edge: Vector2i = _plant_edge(world)
+	_place(world, 2, edge.x - 100, edge.y)
+	_charge_step(world)
+	assert_int(world.mission_plant_progress[Mission.PLANT_TARGETS]).is_equal(3)
+	world.hp[world.index_of(PLANT_ID)] = 0  # Killed by fire this tick.
+	_charge_step(world)
+	assert_int(world.hp[world.index_of(PLANT_ID)]).is_equal(0)
+	assert_int(world.mission_plant_progress[Mission.PLANT_TARGETS]).is_equal(3)
 	world.remove_dead()
-	var edge: Vector2i = _plant_edge(world) if world.index_of(PLANT_ID) >= 0 else Vector2i.ZERO
-	_place(world, 2, edge.x, edge.y)
-	for _check: int in 3:
-		_remove_step(world)
 	Mission.check(world)
 	assert_int(world.mission_obj_progress[1]).is_equal(0)
 	assert_int(world.mission_obj_state[1]).is_equal(ACTIVE)
+
+
+## A charge that destroys a carrier with passenger records ends as a kill by fire does: the
+## records are ejected by `Carry.perish` in the same REMOVE, none is left aboard, and PLANT is DONE.
+func test_a_charge_that_destroys_a_carrier_ejects_its_passengers() -> void:
+	var charged: World = _world(_held(_plant(5000, 3)))
+	var fired: World = _world(_held(_plant(5000, 3)))
+	for world: World in [charged, fired]:
+		assert_int(world.pass_count).is_equal(2)
+		for id: int in [3, 4, 6]:
+			_away(world, id)
+		var origin: Vector2i = Buildings.footprint_origin(world, world.index_of(LOCKUP_ID))
+		_place(world, 2, origin.x * 1000 - 100, origin.y * 1000 + 500)
+	fired.hp[fired.index_of(LOCKUP_ID)] = 0
+	fired.mission_plant_progress.fill(0)
+	Sim.step(charged, [])
+	Sim.step(fired, [])
+	for world: World in [charged, fired]:
+		assert_int(world.index_of(LOCKUP_ID)).is_less(0)
+		assert_int(world.pass_count).is_equal(0)
+	assert_array(_crew(charged)).is_equal(_crew(fired))
+	assert_int(charged.mission_obj_state[1]).is_equal(DONE)
+
+
+## The fixture with player 2's 2 x 2 lockup (id 7, group `hold`) holding two of player 1's rifle
+## squads (site `cells`, group `crew`), and `goal` charged on the lockup.
+func _held(goal: MissionObjectiveDef) -> ScenarioDef:
+	var scenario: ScenarioDef = _scenario(goal)
+	var lockup: BuildingDef = BuildingDef.new()
+	lockup.type_id = &"test_lockup"
+	lockup.max_hp = 1000
+	lockup.armour = World.Armour.BUILDING
+	lockup.footprint = Vector2i(2, 2)
+	lockup.carry_slots = 2
+	var hold: SpawnDef = Rig.spawn(2, Rig.BARRACKS, 1, Vector2i(10, 4), &"hold")
+	hold.unit = lockup
+	scenario.spawns.append(hold)
+	scenario.mission.groups.append_array([Rig.group(&"hold", 2, 0), Rig.group(&"crew", 1, 0)])
+	var site: MissionCaptiveDef = MissionCaptiveDef.new()
+	site.id = &"cells"
+	site.unit_type = &"rifle_squad"
+	site.count = 2
+	site.holding_group = &"hold"
+	site.release = 0
+	site.muster_tile = Vector2i(8, 8)
+	site.extraction = &"a"
+	site.group = &"crew"
+	scenario.mission.captives = [site]
+	goal.group = &"hold"
+	return scenario
+
+
+## The crew's rows after the step: [id, x, y, hp] each, in id order.
+func _crew(world: World) -> Array:
+	var rows: Array = []
+	for id: int in [8, 9]:
+		var row: int = world.index_of(id)
+		rows.append([id, world.pos_x[row], world.pos_y[row], world.hp[row]] if row >= 0 else [id])
+	return rows
 
 
 ## `mission_plant_progress` is sized only by a mission with a PLANT: objectives x 4.
@@ -314,6 +383,7 @@ func test_the_rules_of_plant_unseen_and_group_seen() -> void:
 		"type": func(s: ScenarioDef) -> void: s.mission.objectives[1].unit_type = &"",
 		"ticks": func(s: ScenarioDef) -> void: s.mission.objectives[1].ticks = 0,
 		"damage": func(s: ScenarioDef) -> void: s.mission.objectives[1].amount = 0,
+		"reach": func(s: ScenarioDef) -> void: s.mission.objectives[1].reach = 0,
 	}
 	for name: String in breaks:
 		var scenario: ScenarioDef = _scenario(_plant(100))
@@ -326,6 +396,12 @@ func test_the_rules_of_plant_unseen_and_group_seen() -> void:
 	var blind: ScenarioDef = _scenario(_unseen())
 	blind.mission.objectives[1].watcher = 3
 	assert_array(MissionRules.problems(blind)).is_not_empty()
+	var theirs: ScenarioDef = _scenario(_unseen())
+	theirs.mission.objectives[1].group = &"watch"
+	assert_array(MissionRules.problems(theirs)).is_not_empty()
+	assert_array(MissionRules.problems(_scenario(_visit(&"watch")))).is_not_empty()
+	assert_array(MissionRules.problems(_scenario(_visit(&"force", &"rifle_squad")))).is_not_empty()
+	assert_array(MissionRules.problems(_scenario(_visit(&"force")))).is_empty()
 	for player: int in [0, 3]:
 		var scenario: ScenarioDef = _scenario(_visit())
 		var seen: MissionTriggerDef = MissionTriggerDef.new()

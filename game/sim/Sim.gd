@@ -19,13 +19,13 @@ const MILLI_PER_TILE: int = 1000
 ## fire (FIRE: `Combat.fire`, a hitscan hit or a new shell; a defence on low power keeps its target
 ## and waits; then `Strike.run` lands a due rupture, its damage lowering `hp` like a shot,
 ## P110; then `Mines.run` blasts the triggered mines),
-## dead rows leave (REMOVE: boarding squads first, `Carry.board`, then a dead carrier's squads,
-## ejected or killed, `Carry.perish`) and their vision ends, then a
-## space centre's sweep follows its building (REMOVE: `Reveal.run`, P233), the players whose turn it
-## is move their fog (FOG: `FogUpdate.run`, every `fog_period_ticks`, after `FogUpdate.begin`
-## emptied their
-## dirty lists), the economy runs (ECONOMY: `Power.run`, `Harvest.run`, `Air.run`, `Carry.run`,
-## `Repair.run`, `Mend.run`, `Mines.lay`, `Deploy.run`), the
+## dead rows leave (REMOVE: boarding squads first, `Carry.board`, then a mission's PLANT charges,
+## `Mission.charge_step`, then a dead carrier's squads, ejected or killed, `Carry.perish`, then the
+## mission's captives at their extraction areas, `Mission.remove_step`) and their vision ends,
+## then a space centre's sweep follows its building (REMOVE: `Reveal.run`, P233), the players
+## whose turn it is move their fog (FOG: `FogUpdate.run`, every `fog_period_ticks`, after
+## `FogUpdate.begin` emptied their dirty lists), the economy runs (ECONOMY: `Power.run`,
+## `Harvest.run`, `Air.run`, `Carry.run`, `Repair.run`, `Mend.run`, `Mines.lay`, `Deploy.run`), the
 ## queues advance and the match outcome is checked (PRODUCTION: `Production.run`, `Mission.run`,
 ## `Outcome.run`),
 ## the last-seen records update (MEMORY: `LastSeen.run`; ADR 0017 section 5), and the tick counts.
@@ -85,6 +85,7 @@ static func step(world: World, commands: Array[Command], probe: SimProbe = null)
 		probe.mark(SimProbe.Phase.FIRE)
 	FogUpdate.begin(world)
 	Carry.board(world)  # Boarding squads leave in this tick's REMOVE (ADR 0036 section 8).
+	Mission.charge_step(world)  # PLANT charges, before a killed carrier ejects (ADR 0056 s. 8).
 	Carry.perish(world)  # A dying carrier ejects its squads, the rest die.
 	Mission.remove_step(world)  # Captives at their pick-up leave (ADR 0056 section 6).
 	world.remove_dead()

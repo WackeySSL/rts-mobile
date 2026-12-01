@@ -137,6 +137,21 @@ static func _check_watch_and_plant(
 		and (objective.watcher < 1 or objective.watcher > players)
 	):
 		out.append(label + " is watched by no player")
+	var own: bool = (
+		kind == MissionObjectiveDef.Kind.UNSEEN or kind == MissionObjectiveDef.Kind.VISIT
+	)
+	if (
+		own
+		and objective.group != &""
+		and _owner(scenario, objective.group) != scenario.local_player
+	):
+		out.append(label + " names a group that is not the local player's")
+	if (
+		kind == MissionObjectiveDef.Kind.VISIT
+		and objective.group != &""
+		and objective.unit_type != &""
+	):
+		out.append(label + " names both a group and a type")
 	if kind != MissionObjectiveDef.Kind.PLANT:
 		return
 	var targets: int = _members(scenario, objective.group)
@@ -144,8 +159,17 @@ static func _check_watch_and_plant(
 		out.append(label + " plants on more than 4 targets")
 	if objective.count < 1 or objective.count > targets:
 		out.append(label + " counts no charge, or more than its targets")
-	if objective.unit_type == &"" or objective.ticks < 1 or objective.amount < 1:
-		out.append(label + " has no planter type, plant ticks or charge damage")
+	var missing: bool = objective.unit_type == &"" or objective.ticks < 1
+	if missing or objective.amount < 1 or objective.reach < 1:
+		out.append(label + " has no planter type, plant ticks, charge damage or reach")
+
+
+## The owner of the group `id`, or -1.
+static func _owner(scenario: ScenarioDef, id: StringName) -> int:
+	for group: MissionGroupDef in scenario.mission.groups:
+		if group != null and group.id == id:
+			return group.owner
+	return -1
 
 
 ## The members `group` can have: its spawns, its captive sites and its SPAWN actions' units.
