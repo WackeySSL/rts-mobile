@@ -319,15 +319,21 @@ func test_only_the_strong_tier_has_the_strike_and_only_the_weak_tier_has_no_rada
 		assert_int(def.role_weight(tier, OpponentDef.Role.ARTILLERY)).is_greater(0)
 
 
-func test_the_strong_tier_builds_the_factory_and_second_refinery_earlier(
+## AI2c: the strong tier opens as the standard tier does (barracks before the factory), so Hard has
+## a unit producer from the start; its second refinery and the strike come after that opening.
+func test_the_strong_tier_opens_as_the_standard_tier_then_adds_the_second_refinery(
 	faction: String, _test_parameters := _factions()
 ) -> void:
 	var def: OpponentDef = Rig.def_of(faction)
+	var standard: Array[StringName] = def.build_orders[1].steps
+	var strong: Array[StringName] = def.build_orders[2].steps
 	var factory: StringName = &"vehicle_factory" if faction == "fossil" else &"renew_factory"
-	var standard: int = def.build_orders[1].steps.find(factory)
-	var strong: int = def.build_orders[2].steps.find(factory)
-	assert_int(strong).is_between(0, standard - 1)
+	var opening: int = standard.find(factory) + 1
+	assert_array(strong.slice(0, opening)).is_equal(standard.slice(0, opening))
+	var barracks: StringName = &"barracks" if faction == "fossil" else &"renew_barracks"
+	assert_int(strong.find(barracks)).is_less(strong.find(factory))
 	var refinery: StringName = &"refinery" if faction == "fossil" else &"renew_refinery"
+	assert_int(strong.rfind(refinery)).is_greater(strong.find(factory))
 	assert_int(def.build_orders[1].steps.count(refinery)).is_equal(1)
 	assert_int(def.build_orders[2].steps.count(refinery)).is_equal(2)
 	assert_int(def.build_orders[0].steps.count(refinery)).is_equal(1)
