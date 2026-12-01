@@ -74,7 +74,9 @@ extends RefCounted
 ## are copies of their own). A copy of a packed array shares its storage until
 ## one side writes, so a view costs reference counts, and the World forks an array on its next
 ## write to it. So a view, or a column taken from one, is made, read and dropped within one think,
-## never kept across a tick, and a write to the World after `of` changes no answer of the view; a
+## never kept across a tick (Note 2026-12-01, ADR 0065, Proposed: a later seat's view of a think
+## slot is kept from the slot's first tick to its own think, at most the slot's length; the copies
+## make that safe), and a write to the World after `of` changes no answer of the view; a
 ## row index is good only for the tick it was made on (the table compacts when a row dies). The
 ## per-row getters are for event cadence, not a per-tick loop. A new field is a copy or an int.
 ##
