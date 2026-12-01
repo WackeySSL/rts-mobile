@@ -3,7 +3,8 @@
 ; The missions' English words (ADR 0056 section 15; MissionText). P708 made this skeleton; P713
 ; adds briefings, objectives and messages. The chapter titles, the commanders' names (Michael,
 ; 2026-11-29) and both chapter hooks are approved: Michael approved the hooks exactly as written,
-; 2026-11-29. The mission titles are ADR 0056 section 19's.
+; 2026-11-29. The mission titles are ADR 0056 section 19's. The objective card's words
+; (`mission.card.*`, P710a) wait for Michael's copy check.
 
 [ext_resource type="Script" path="res://game/ui/tutorial/TutorialTextDef.gd" id="1_text"]
 
@@ -29,7 +30,22 @@ keys = PackedStringArray(
 "mission.c2m3.title",
 "mission.c2m4.title",
 "mission.c2m5.title",
-"mission.c2m6.title"
+"mission.c2m6.title",
+"mission.card.state.done",
+"mission.card.state.failed",
+"mission.card.state.bonus",
+"mission.card.left",
+"mission.card.of",
+"mission.card.built",
+"mission.card.collected",
+"mission.card.rescued",
+"mission.card.delivered",
+"mission.card.points",
+"mission.card.charges",
+"mission.card.claimed",
+"mission.card.unseen",
+"mission.card.seen",
+"mission.card.signed"
 )
 words = PackedStringArray(
 "The Treadline",
@@ -51,5 +67,20 @@ words = PackedStringArray(
 "Glass Farm",
 "Salvage",
 "Quiet Charge",
-"Still Air"
+"Still Air",
+"DONE",
+"FAILED",
+"BONUS",
+"{0} left",
+"{0} of {1}",
+"Built {0} of {1}",
+"{0} of {1} credits",
+"Rescued {0} of {1}",
+"Delivered {0} of {1}",
+"Points {0} of {1}",
+"Charges {0} of {1}",
+"Claimed {0} of {1}",
+"Unseen",
+"Seen",
+"{0}: {1}"
 )

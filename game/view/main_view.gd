@@ -46,6 +46,7 @@ func _ready() -> void:
 	if build_button != null or economy_pill != null:
 		ui_sounds.connect_hud(build_button, economy_pill)
 	TutorialHost.attach(self)  # Only a lesson's match gets a director (P544).
+	MissionHost.attach(self)  # Only a mission's match gets its objective card (P710a).
 
 
 ## The match music starts with the first published tick (ADR 0041 section 5), once.
