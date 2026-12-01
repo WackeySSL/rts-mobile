@@ -299,6 +299,11 @@ func count() -> int:
 	return _count
 
 
+## The slots of the ring: `add` past them overwrites the oldest puff.
+func capacity() -> int:
+	return _size
+
+
 ## Quads of the last plan, and quad `index`: its box in world px, sprite kind, frame, mirroring
 ## and alpha.
 func quad_count() -> int:

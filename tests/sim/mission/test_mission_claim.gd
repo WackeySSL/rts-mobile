@@ -136,7 +136,7 @@ func test_the_claim_lands_at_the_claim_ticks_exactly() -> void:
 
 
 ## Stepped: the claimed row leaves in REMOVE with DIED flag 5 and no loss, and is back in the same
-## tick with the same id, hp and place as a row of the local player, with a SPAWNED event; the
+## tick with the same id, hp and place as a row of the local player, with a CLAIMED event; the
 ## scratch arrays are empty at the tick's end; CLAIM is DONE; the derived lists hold it.
 func test_a_claimed_row_comes_back_with_its_id_for_the_claimer() -> void:
 	var world: World = _world(_scenario(3))
@@ -152,7 +152,7 @@ func test_a_claimed_row_comes_back_with_its_id_for_the_claimer() -> void:
 	assert_array([world.pos_x[row], world.pos_y[row]]).is_equal([CENTRE.x, CENTRE.y])
 	assert_int(world.order[row]).is_equal(World.Order.IDLE)
 	assert_int(world.unit_count()).is_equal(rows)
-	assert_array(_events(world, RIG_ID)).is_equal([[World.Event.DIED, 5], [World.Event.SPAWNED, 1]])
+	assert_array(_events(world, RIG_ID)).is_equal([[World.Event.DIED, 5], [World.Event.CLAIMED, 1]])
 	assert_array([Array(world.stat_lost_units), Array(world.stat_lost_buildings)]).is_equal(lost)
 	for name: StringName in Mission.CLAIM_SCRATCH:
 		(
@@ -242,7 +242,7 @@ func test_the_claim_counts_exist_only_with_a_claim() -> void:
 	assert_int(_world(plain).mission_claim_progress.size()).is_equal(0)
 
 
-## The [kind, flag or owner] of the DIED and SPAWNED records of `id` in the last step.
+## The [kind, flag or owner] of the DIED, SPAWNED and CLAIMED records of `id` in the last step.
 func _events(world: World, id: int) -> Array:
 	var found: Array = []
 	for at: int in range(0, world.events.size(), World.EVENT_STRIDE):
@@ -250,6 +250,6 @@ func _events(world: World, id: int) -> Array:
 			continue
 		if world.events[at] == World.Event.DIED:
 			found.append([World.Event.DIED, world.events[at + Removal.DIED_FLAG_AT]])
-		elif world.events[at] == World.Event.SPAWNED:
-			found.append([World.Event.SPAWNED, world.events[at + 5]])
+		elif world.events[at] == World.Event.SPAWNED or world.events[at] == World.Event.CLAIMED:
+			found.append([world.events[at], world.events[at + 5]])
 	return found

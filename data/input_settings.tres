@@ -32,3 +32,4 @@ attack_cue_area_tiles = 12
 drawer_swipe_dp = 48.0
 sell_arm_min_ms = 400
 sell_confirm_ms = 3000
+deploy_refused_ms = 2000

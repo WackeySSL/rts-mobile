@@ -33,6 +33,7 @@ var _building_type: int = 0
 var _unit: int = 0  ## Ids of an own unit, an own building and an enemy row.
 var _building: int = 0
 var _enemy: int = 0
+var _more: Array = MORE  ## What `_open` adds to the local player: a suite may add more.
 
 
 func before() -> void:
@@ -180,7 +181,7 @@ func _open(size: Vector2i, metrics: UiMetrics = null) -> void:
 	await await_idle_frame()
 	_main = auto_free((load("res://scenes/main.tscn") as PackedScene).instantiate())
 	_runner = _main.get_node("MatchRunner")
-	_runner.scenario = Rig.scenario_for(1, "headquarters", MORE, ROSTER)
+	_runner.scenario = Rig.scenario_for(1, "headquarters", _more, ROSTER)
 	_runner.paused = true
 	add_child(_main)
 	await await_idle_frame()

@@ -235,16 +235,17 @@ func test_the_local_players_own_mark_and_the_others_known_marks_are_on_one_textu
 	print("mine_layer_bake_ms %.1f" % _layer.bake_ms)
 
 
-func test_a_blast_in_sight_leaves_the_crater_art_at_four_fifths_of_the_blast() -> void:
+func test_a_blast_in_sight_leaves_the_shell_scorch_at_four_fifths_of_the_blast() -> void:
 	Rig.see(_runner.snapshot, 1, [Vector2i(14, 14)])
 	_blast(14, 14)
 	assert_int(_layer.scorch_count()).is_equal(1)
 	assert_vector(_layer.scorch_at(0)).is_equal_approx(_centre(14, 14), TOL)
-	var crater: Vector2 = DecalLayer.crater_art().get_size()  # The art of the scorch...
-	assert_vector(_layer.scorch_art_size()).is_equal(crater)
-	# ... at 0.8 of a blast of 1000 against the art's 1500.
-	var factor: float = MineLayer.SCORCH_SCALE * 1000.0 / DecalLayer.CRATER_ART_RADIUS_MILLI
-	assert_vector(_layer.scorch_size(0)).is_equal_approx(crater * factor, TOL)
+	# The art of the scorch is the crater sheet's shell scorch (P766)...
+	var art: Vector2 = Vector2(CraterRegions.region(CraterRegions.SCORCH).size)
+	assert_vector(_layer.scorch_art_size()).is_equal(art)
+	# ... its ground circle at 0.8 of a blast of 1000: radius 800 on the view's ellipse.
+	var factor: float = CraterRegions.draw_scale(CraterRegions.SCORCH, 800)
+	assert_vector(_layer.scorch_size(0)).is_equal_approx(art * factor, TOL)
 
 
 func test_a_blast_on_a_cell_the_player_does_not_see_leaves_nothing() -> void:
@@ -363,6 +364,7 @@ func test_the_layer_is_one_draw_of_one_texture() -> void:
 			calls.append(name)
 		at = source.find("draw_", open)
 	calls.erase("draw_count")
+	calls.erase("draw_scale")  # `CraterRegions.draw_scale`, the scorch's size (P766): no draw call.
 	assert_array(calls).is_equal(["draw_texture_rect_region"])
 	var texture_calls: RegEx = RegEx.create_from_string("draw_texture_rect_region\\(\\s*_texture,")
 	assert_int(texture_calls.search_all(source).size()).is_equal(2)  # The scorches and the marks.
