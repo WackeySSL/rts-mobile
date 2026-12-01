@@ -194,7 +194,9 @@ static func announce(world: World, repairer: int, target: int, gained: int) -> v
 ## that no earlier row of the command took, so a group never piles onto one corner tile and every
 ## row ends in reach). Arrived rows stand idle and `run` repairs them while in reach, ordered or
 ## not. A blacked-out building still takes the order (the blackout is transient); `run` repairs
-## nothing until it is back online. With no unit taken the command is dropped and counted.
+## nothing until it is back online. A vehicle in set-up (`Deploy.setting_up`) is skipped, as
+## `Sim._own_rows` skips it (ADR 0063 section 3). With no unit taken the command is dropped and
+## counted.
 static func apply_ground(world: World, command: Command, building: int) -> bool:
 	var kind: int = world.type_index[building]
 	if (
@@ -218,7 +220,7 @@ static func apply_ground(world: World, command: Command, building: int) -> bool:
 			continue
 		previous = id
 		var row: int = world.index_of(id)
-		if row < 0 or world.owner[row] != command.player_id:
+		if row < 0 or world.owner[row] != command.player_id or Deploy.setting_up(world, row):
 			continue
 		var type: int = world.type_index[row]
 		if (

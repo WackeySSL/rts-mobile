@@ -154,12 +154,30 @@ func test_a_full_row_table_makes_the_vehicle_wait() -> void:
 	var world: World = D.world()
 	var id: int = _set_up(world)
 	var row: int = world.index_of(id)
+	var rows_max: int = world.max_rows
+	var due: int = world.ready_tick[row]
+	var cell: int = world.deploy_cell[row]
 	world.max_rows = world.unit_id.size()  # No room for the HQ.
-	world.tick = world.ready_tick[row] - 1
+	world.tick = due - 1
 	Deploy.finish(world)
+	# It waits whole: still in set-up on its reserved footprint, nothing dropped.
 	assert_int(world.hp[row]).is_greater(0)
 	assert_int(world.build_left[row]).is_equal(0)
+	assert_int(world.carry_mode[row]).is_equal(Deploy.DEPLOYING)
+	assert_int(world.ready_tick[row]).is_equal(due)
+	assert_int(world.deploy_cell[row]).is_equal(cell)
 	assert_array(_events_of(world, World.Event.DEPLOYED)).is_empty()
+	var zeros: Array[int] = []
+	zeros.resize(27)
+	zeros.fill(0)
+	assert_array(D.costs(world, D.SPOT.x, D.SPOT.y)).is_equal(zeros)
+	# With room again, the next step swaps.
+	world.max_rows = rows_max
+	world.events.clear()
+	Sim.step(world, [])
+	assert_int(world.index_of(id)).is_equal(-1)
+	assert_int(_hq_at(world, 1, D.SPOT.x, D.SPOT.y)).is_greater_equal(0)
+	assert_int(_events_of(world, World.Event.DEPLOYED).size()).is_equal(1)
 
 
 func test_owned_max_refuses_one_more_queue_living_and_queued_counted() -> void:

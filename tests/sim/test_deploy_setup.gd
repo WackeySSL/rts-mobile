@@ -59,6 +59,34 @@ func test_orders_naming_a_vehicle_in_set_up_skip_it() -> void:
 	assert_int(world.deploy_cell[tank]).is_equal(D.SPOT.y * D.SIZE + D.SPOT.x + 1)
 
 
+## A ground REPAIR builds its own id list (`Repair.apply_ground`): it skips a vehicle in set-up as
+## `Sim._own_rows` does, so a select-all and a tap on a repair bay leaves the set-up alone.
+func test_a_ground_repair_skips_a_vehicle_in_set_up() -> void:
+	var world: World = D.world()
+	var tank: int = D.arrived(world)
+	Deploy.run(world)
+	var due: int = world.ready_tick[tank]
+	var bay_type: int = D.type_of(world, "power_plant")
+	world.type_repair_classes[bay_type] = 6  # Tracked and wheeled, as the Weld Shed.
+	var bay: int = Buildings.add(world, 1, bay_type, 12, 4)
+	var mate: int = D.unit(world, 1, "light_tank", 12, 12)
+	var alone: Command = Command.repair(1, PackedInt32Array([world.unit_id[tank]]), bay)
+	alone.tick = world.tick
+	var before: int = world.dropped_commands
+	Sim._apply(world, alone)
+	assert_int(world.dropped_commands).is_equal(before + 1)
+	var ids: PackedInt32Array = PackedInt32Array([world.unit_id[tank], world.unit_id[mate]])
+	var mixed: Command = Command.repair(1, ids, bay)
+	mixed.tick = world.tick
+	Sim._apply(world, mixed)
+	assert_int(world.dropped_commands).is_equal(before + 1)
+	assert_int(world.order[mate]).is_equal(World.Order.MOVE)
+	assert_int(world.order[tank]).is_equal(World.Order.IDLE)
+	assert_int(world.carry_mode[tank]).is_equal(Deploy.DEPLOYING)
+	assert_int(world.deploy_cell[tank]).is_equal(D.SPOT.y * D.SIZE + D.SPOT.x + 1)
+	assert_int(world.ready_tick[tank]).is_equal(due)
+
+
 func test_a_vehicle_in_set_up_stays_on_its_spot_while_a_friend_pushes_into_it() -> void:
 	var world: World = D.world()
 	var tank: int = D.unit(world, 1, "light_tank", 5, 5)

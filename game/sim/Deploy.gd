@@ -214,9 +214,12 @@ static func _swap(world: World, row: int) -> void:
 	var cols: int = world.map_cols
 	if hq < 0 or cols <= 0 or cell < 0:
 		return
+	# `add` blocks the footprint again: its tiles are 0 since the set-up, so only `map_version` moves.
 	var hq_id: int = Buildings.add(world, owner, hq, cell % cols, cell / cols, true)
 	if hq_id == 0:
-		return  # The row table is full: the vehicle waits for room.
+		# The row table is full: the vehicle waits for room. A factory's waiting spawn may take a freed
+		# row first; unreachable with 2 players today (at most 230 of 256 rows, review of #924).
+		return
 	var hq_row: int = world.unit_id.size() - 1
 	var hq_max: int = maxi(_entry(world.type_max_hp, hq), 1)
 	var vehicle_max: int = maxi(_entry(world.type_max_hp, type), 1)
