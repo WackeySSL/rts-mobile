@@ -210,6 +210,140 @@ func test_the_batch_clears_and_reports_the_time_of_the_batch_it_collected() -> v
 	assert_int(out.size()).is_equal(1)
 
 
+## The slot table (ADR 0065 sections 1 to 3 and 9): per seating, the think ticks, the tick the
+## slot's Commands land in, how many land, and `lag_ticks` of every view. Rows: label, seats as
+## [player, period, offset], think ticks of the first slot, landing tick, lag.
+func test_slots_land_together_after_the_last_think_and_a_lone_seat_lands_next_tick() -> void:
+	var rows: Array = [
+		["one seat", [[1, 5, 0]], [0], 1, 1],
+		["two seats", [[1, 5, 0], [2, 5, 4]], [0, 1], 2, 2],
+		["human and three", [[2, 5, 4], [3, 5, 3], [4, 5, 2]], [1, 2, 3], 4, 3],
+		["four seats", [[1, 5, 0], [2, 5, 4], [3, 5, 3], [4, 5, 2]], [0, 1, 2, 3], 4, 4],
+		["same tick", [[1, 5, 0], [2, 5, 0]], [0, 0], 1, 1],
+		["period one pair", [[1, 1, 0], [2, 1, 0]], [0, 0], 1, 1],
+		["dummy pair", [[1, 15, 9], [2, 15, 8]], [6, 7], 8, 2],
+	]
+	for row: Array in rows:
+		_journal.clear()
+		var seats: Array = row[1]
+		var controllers: Array[AiController] = []
+		for seat: Array in seats:
+			controllers.append(_recorder("p%d" % seat[0], seat[0], seat[1], seat[2]))
+		var landed: Array[int] = []
+		var world: World = Rig.start()
+		var batch: AiBatch = AiBatch.new()
+		for tick: int in range(row[2][0], row[3] + 1):
+			world.tick = tick
+			var out: Array[Command] = []
+			AiDriver.lagged_tick(world, controllers, out, batch)
+			if tick == row[3]:
+				landed.append(out.size())
+			else:
+				assert_array(out).override_failure_message(str(row[0])).is_empty()
+		# The seats' Commands of the slot, all of them, in the landing tick; a seat that thought
+		# again at the landing tick (period one) adds its own to the next slot.
+		assert_int(landed[0]).override_failure_message(str(row[0])).is_equal(seats.size())
+		var views: Array = _journal.slice(0, seats.size())
+		for record: Array in views:
+			assert_int(record[VIEW].tick).override_failure_message(str(row[0])).is_equal(row[2][0])
+			assert_int(record[VIEW].lag_ticks).override_failure_message(str(row[0])).is_equal(
+				row[4]
+			)
+
+
+## lands_at and lag_of on their own: the mask of the thinkers so far decides.
+func test_lands_at_and_lag_of_follow_the_mask() -> void:
+	var controllers: Array[AiController] = [
+		_recorder("a", 1, 5, 0), _recorder("b", 2, 5, 4), _recorder("c", 3, 5, 3)
+	]
+	# Residues 0, 1 and 2: a slot of three ticks, landing at 3.
+	assert_int(AiDriver.lag_of(controllers, 0, 0)).is_equal(3)
+	assert_int(AiDriver.lag_of(controllers, 5, 0)).is_equal(3)
+	assert_int(AiDriver.lag_of(controllers, 1, 1)).is_equal(2)  # Seat a thought; b and c to come.
+	assert_int(AiDriver.lag_of(controllers, 3, 0)).is_equal(0)  # Nobody due.
+	assert_bool(AiDriver.lands_at(controllers, 1, 1)).is_false()
+	assert_bool(AiDriver.lands_at(controllers, 2, 3)).is_false()
+	assert_bool(AiDriver.lands_at(controllers, 3, 7)).is_true()
+	assert_bool(AiDriver.lands_at(controllers, 5, 7)).is_true()  # a is due again: a new slot.
+	assert_bool(AiDriver.lands_at(controllers, 3, 0)).is_false()  # No slot open.
+	assert_bool(AiDriver.lands_at(controllers, 0, 1)).is_true()  # a is due and already in the mask.
+	var none: Array[AiController] = []
+	assert_int(AiDriver.lag_of(none, 0, 0)).is_equal(0)
+	assert_bool(AiDriver.lands_at(none, 0, 0)).is_false()
+
+
+## A due seat already in the mask closes the slot even when another controller is due too and has
+## not thought in it (ADR 0065 section 1: none of the due controllers has thought yet).
+func test_a_due_seat_in_the_mask_closes_the_slot_although_another_is_due() -> void:
+	var controllers: Array[AiController] = [_recorder("a", 1, 5, 0), _recorder("b", 2, 10, 5)]
+	assert_bool(AiDriver.lands_at(controllers, 5, 1)).is_true()
+	assert_bool(AiDriver.slot_goes_on(controllers, 5, 1)).is_false()
+	assert_bool(AiDriver.slot_goes_on(controllers, 5, 0)).is_true()
+
+
+## collect() drops the held part on the end by itself, and build_views() hands off only the queued
+## views due at the tick: an older entry is dropped, a later one waits.
+func test_collect_drops_the_slot_at_the_end_and_the_queue_hands_off_only_the_due_views() -> void:
+	var batch: AiBatch = AiBatch.new()
+	var out: Array[Command] = []
+	batch.held.append(Command.stop(1, PackedInt32Array()))
+	batch.slot_mask = 1
+	assert_int(batch.collect(out, true, true)).is_equal(0)
+	assert_array([out.size(), batch.held.size(), batch.slot_mask]).is_equal([0, 0, 0])
+	var world: World = Rig.start()
+	var controllers: Array[AiController] = [_recorder("a", 1, 5, 0), _recorder("b", 2, 5, 4)]
+	world.tick = 4
+	batch.slot_mask = 1
+	for tick: int in [3, 4, 6]:
+		batch.queued_controllers.append(controllers[1])
+		batch.queued_views.append(PlayerView.of(world, 2))
+		batch.queued_tick.append(tick)
+		batch.queued_usec.append(5)
+	# The stale entry of tick 3 is a driver bug: it is dropped, and says so.
+	var made: Array[int] = []
+	(
+		assert_error(func() -> void: made.append(AiDriver.build_views(world, controllers, batch)))
+		. is_push_error("AiDriver: a view queued for tick 3 was never thought on (tick 4)")
+	)
+	assert_array(made).is_equal([1])
+	assert_array([batch.queued_tick, batch.carried_usec, batch.slot_mask]).is_equal(
+		[PackedInt32Array([6]), 5, 3]
+	)
+
+
+## A controller list with a null entry and a list bigger than the mask's bits still answers.
+func test_a_null_entry_never_joins_a_slot() -> void:
+	var controllers: Array[AiController] = [null, _recorder("a", 1, 5, 0)]
+	assert_int(AiDriver.lag_of(controllers, 0, 0)).is_equal(1)
+	assert_bool(AiDriver.lands_at(controllers, 1, 2)).is_true()
+
+
+## The held part never reaches `out` before the landing, and the match's end and clear() drop it.
+func test_a_held_part_is_dropped_by_the_end_and_by_clear() -> void:
+	var controllers: Array[AiController] = [_recorder("a", 1, 5, 0), _recorder("b", 2, 5, 4)]
+	var world: World = Rig.start()
+	var batch: AiBatch = AiBatch.new()
+	var out: Array[Command] = []
+	AiDriver.lagged_tick(world, controllers, out, batch)
+	world.tick = 1
+	AiDriver.lagged_tick(world, controllers, out, batch)
+	assert_array([out.size(), batch.held.size(), batch.slot_mask]).is_equal([0, 1, 3])
+	world.tick = 2
+	world.match_end_tick = 1
+	world.winner = 1
+	AiDriver.lagged_tick(world, controllers, out, batch)
+	assert_array([out.size(), batch.held.size(), batch.slot_mask]).is_equal([0, 0, 0])
+	assert_bool(batch.queued_views.is_empty()).is_true()
+	world.match_end_tick = 0
+	world.tick = 0
+	AiDriver.lagged_tick(world, controllers, out, batch)
+	assert_int(batch.queued_views.size()).is_equal(1)
+	batch.clear()
+	assert_array([batch.held.size(), batch.slot_mask, batch.queued_views.size()]).is_equal(
+		[0, 0, 0]
+	)
+
+
 ## A recording controller of `player` with `label`, `period` and `offset`, on the case's journal.
 func _recorder(label: String, player: int, period: int, offset: int) -> AiController:
 	var controller: AiController = RecordingAi.new()

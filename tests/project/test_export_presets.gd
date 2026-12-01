@@ -9,15 +9,20 @@ extends GdUnitTestSuite
 ## model (P644b, which names tools/prerender's scripts) during an export leaks at exit.
 ## ADR 0057 section 7: the voice tool (fetch inputs, raw responses, manifest) never ships either,
 ## nor the music provenance (ADR 0058 section 9: requests and the manifest of `tools/elevenmusic/`)
-## or the capture director and its demo scripts (plan row C1, `tools/capture/`).
+## or the capture director and its demo scripts (plan row C1, `tools/capture/`), or the mission map
+## freezer (plan row P713, `tools/missions/`). The effect and crater models (P760, P761,
+## `assets/art/models/fx/`) name tools/prerender's scripts, so they stay out as the detail
+## models do.
 const BAKE_INPUTS: String = (
 	", assets/art/models/terrain/*"
 	+ ", assets/art/prerender/*"
 	+ ", tools/prerender/*"
 	+ ", assets/art/models/*_detail.tres"
+	+ ", assets/art/models/fx/*"
 	+ ", tools/voicegen/*"
 	+ ", tools/elevenmusic/*"
 	+ ", tools/capture/*"
+	+ ", tools/missions/*"
 )
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 
@@ -335,6 +340,7 @@ func test_no_preset_packs_the_bake_inputs() -> void:
 		"res://assets/art/models/fossil/headquarters_detail.tres",
 		"res://assets/art/prerender/manifest.tres",
 		"res://tools/prerender/DetailModel.gd",
+		"res://tools/missions/MapFreeze.gd",
 	]
 	var kept: Array[String] = [
 		"res://assets/art/terrain/kit.tres",

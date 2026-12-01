@@ -64,6 +64,15 @@ func read_metrics() -> void:
 		button.size = button.custom_minimum_size
 
 
+## Appends the two buttons' global rects to `out` while they show (an aim is open and has a
+## point): the guide card keeps clear of them, as of the placement buttons (plan row TUT1).
+func button_rects(out: Array[Rect2]) -> void:
+	if not is_visible_in_tree():
+		return
+	for button: Button in [_confirm, _cancel]:
+		out.append(button.get_global_rect())
+
+
 ## A modal covers the screen: a finger that went down on a button before it showed is spent.
 func cancel_gestures() -> void:
 	_confirm.disabled = true

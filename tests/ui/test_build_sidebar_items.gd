@@ -128,6 +128,63 @@ func test_a_tile_is_locked_by_a_missing_requirement_or_a_missing_producer() -> v
 	assert_int(_state("rifle_squad")).is_equal(AVAILABLE)  # The own barracks still stands.
 
 
+## A type the mission forbids the local player (`mission_allowed` 0, P711; Michael 2026-11-30:
+## option a) has no card: the grid closes up with no gap, a type forbidden to the other player still
+## shows, a tab whose every type is forbidden stays with an empty grid, an ALLOW (the entry back at
+## 1) shows the card again, and the sim refuses a QUEUE of a forbidden type from any path.
+func test_a_type_the_mission_forbids_has_no_card_until_it_is_allowed() -> void:
+	await _open()
+	var world: World = Sw.world()
+	Sw.own(world, BASE)
+	var types: int = world.type_ids.size()
+	var plant: int = Sw.type_of(world, "power_plant")
+	var tank: int = Sw.type_of(world, "light_tank")
+	world.mission_allowed[1 * types + plant] = 0
+	world.mission_allowed[1 * types + tank] = 0
+	world.mission_allowed[2 * types + Sw.type_of(world, "barracks")] = 0  # Player 2's: not ours.
+	for id: String in INFANTRY:
+		world.mission_allowed[1 * types + Sw.type_of(world, id)] = 0
+	_publish(world)
+	await await_idle_frame()
+	assert_array(_shown()).is_equal(STRUCTURES.slice(1))
+	_assert_no_gap()
+	_sidebar.select_tab(World.Tab.VEHICLES)
+	await await_idle_frame()
+	assert_array(_shown()).is_equal(VEHICLES.slice(1))
+	_assert_no_gap()
+	_sidebar.select_tab(World.Tab.INFANTRY)
+	assert_array(_shown()).is_empty()
+	assert_bool((_sidebar.find_child("TabInfantry", true, false) as Control).visible).is_true()
+	world.mission_allowed[1 * types + plant] = 1
+	_publish(world)
+	_sidebar.select_tab(World.Tab.STRUCTURES)
+	assert_array(_shown()).is_equal(STRUCTURES)
+	assert_array(_sent).is_empty()
+	assert_bool(Production.apply_queue(world, Command.queue(1, tank))).is_false()
+	world.mission_allowed[1 * types + tank] = 1
+	assert_bool(Production.apply_queue(world, Command.queue(1, tank))).is_true()
+
+
+## The visible tiles fill the grid's cells in order: tile k stands in column k % columns of row
+## k / columns, with no empty cell before it.
+@warning_ignore("integer_division")
+func _assert_no_gap() -> void:
+	var tiles: Array[Control] = []
+	for node: Node in _grid().get_children():
+		if (node as Control).visible:
+			tiles.append(node as Control)
+	var columns: int = _grid().columns
+	for k: int in tiles.size():
+		var column: Control = tiles[k % columns]
+		var row: Control = tiles[(k / columns) * columns]
+		assert_float(tiles[k].position.x).override_failure_message(str(k)).is_equal(
+			column.position.x
+		)
+		assert_float(tiles[k].position.y).override_failure_message(str(k)).is_equal(row.position.y)
+		if k >= columns:
+			assert_float(tiles[k].position.y).is_greater(tiles[k - columns].position.y)
+
+
 func test_a_tile_the_bank_cannot_pay_is_unaffordable_and_exactly_enough_is_available() -> void:
 	await _open()
 	var world: World = Sw.world()
@@ -175,6 +232,46 @@ func test_a_full_queue_shows_the_stripes_and_only_five_items_fill_it() -> void:
 	world.credits[1] = 0
 	_publish(world)
 	assert_int(_state("refinery")).is_equal(LOCKED)
+
+
+## A type with `type_owned_max` (the HQ vehicles, ADR 0063 section 1; here the light tank, by hand)
+## shows FULL once the player owns that many, living and queued counted (`Deploy.at_owned_max`, the
+## sim's own rule): a tap would only be dropped. Another player's does not count, nor does a dead
+## row; at the limit it is FULL even with an empty bank, and a limit of 2 with one owned is not.
+func test_a_type_at_its_owned_max_shows_full() -> void:
+	await _open()
+	var world: World = Sw.world()
+	Sw.own(world, BASE)
+	var tank: int = Sw.type_of(world, "light_tank")
+	world.type_owned_max[tank] = 1
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)  # None owned.
+	world.add_unit(2, tank, 20000, 14000)  # The enemy's: not counted.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)
+	var own: int = world.index_of(world.add_unit(1, tank, 20000, 12000))
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(FULL)
+	assert_int(_state("heavy_tank")).is_equal(AVAILABLE)  # A type with no limit.
+	world.credits[1] = 0  # The limit is louder than money: still FULL, never the money stripes.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(FULL)
+	assert_int(_state("heavy_tank")).is_equal(UNAFFORDABLE)
+	world.credits[1] = 100000
+	world.type_owned_max[tank] = 2  # One owned of two allowed: still available.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)
+	world.type_owned_max[tank] = 1
+	world.hp[own] = 0  # Dead (between FIRE and REMOVE): not counted.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)
+	world.remove_dead()
+	Sw.enqueue(world, World.Tab.VEHICLES, ["light_tank"])  # Queued: counted.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(FULL)
+	world.type_owned_max[tank] = 0  # No limit.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)
 
 
 ## Only a finished structure at the head is ready: a unit waiting at 100 % to spawn is not, a

@@ -20,8 +20,10 @@ extends Control
 ## selected) and Mine (minelayers selected; its word is "n/cap", dim at the cap) are order aims
 ## (`CarryAim`, P265, P294): a tap starts the aim, a second tap on the lit button ends it, and the
 ## slot stays frozen while it runs. A carrier's chip shows its seats as pips, filled for each squad
-## aboard. Deploy (an own HQ vehicle not setting up, `DeployOrder`) only emits
-## `order_pressed(&"deploy")`: its aim is P861's; a setting-up vehicle's chip wears `DeployRing`.
+## aboard. Deploy (an own HQ vehicle not setting up, `DeployOrder`) starts or ends the deploy aim
+## (`DeployAim.toggle`, placement's deploy mode) and is lit while that aim runs; a contact of
+## `long_press_ms` or more on it does nothing (ADR 0063 section 8, P861b). A setting-up vehicle's
+## chip wears `DeployRing`.
 ## A row that adds an order adds an `ORDERS` entry with its `for`, its glyph and its HOW_TO_PLAY
 ## line, and one arm of `_order` (the tap) and, for a building order, one of `_building_order`
 ## (whether it shows, and its state); `_sync_toggle` and `_fix_width(id)` serve a lit order and a
@@ -128,6 +130,7 @@ var _wide: Dictionary[StringName, Array] = {}  ## Order id -> [caption, widest w
 var _widest_serial: int = -1  ## match_serial the Sell width was worked out for.
 var _refund_shown: int = -1  ## The refund the armed Sell shows, -1 when it shows "SELL".
 var _down_ms: int = 0  ## When the finger last went down on Sell.
+var _deploy_down_ms: int = -1  ## When the finger went down on Deploy; -1 for no contact.
 var _sell_down_now: bool = false  ## A finger is down on Sell: its arm does not lapse under it.
 var _card_id: int = -1  ## The building the question card asked about, -1 for none.
 var _portrait: bool = false  ## The window's orientation at the last resize.
@@ -146,7 +149,7 @@ class Chip:
 	var card: TextureRect = TextureRect.new()
 	var label: Label = Label.new()  ## "xN" for units; empty and hidden for a building.
 	var health: HealthBar = HealthBar.new()
-	var pips: Pips = Pips.new()  ## A carrier's seats; hidden for any other type.
+	var pips: SeatPips = SeatPips.new()  ## A carrier's seats; hidden for any other type.
 	var ring: DeployRing = DeployRing.new()  ## An HQ vehicle's set-up progress, on its card.
 	var line: BoxContainer = BoxContainer.new()  ## Card and text side by side; a building stacks them.
 	var type: StringName = &""  ## The card's type, to load it once.
@@ -287,44 +290,6 @@ class HealthBar:
 			draw_rect(notch, get_theme_color(&"edge", FRAME))
 
 
-## A carrier chip's seats: a row of squares, one per seat, filled for a squad aboard and hollow for
-## a free seat (the shape tells them apart, not the colour).
-class Pips:
-	extends Control
-
-	var seats: int = 0
-	var aboard: int = 0
-	var tone: Color
-
-	func show_seats(total: int, filled: int, colour: Color) -> void:
-		var shown: int = mini(total, PIPS_MAX)
-		var lit: int = mini(filled, shown)
-		if shown == seats and lit == aboard and colour == tone:
-			return
-		seats = shown
-		aboard = lit
-		tone = colour
-		visible = seats > 0
-		apply_dp()
-		queue_redraw()
-
-	func apply_dp() -> void:
-		var dp: float = UiScale.base_px_per_dp()
-		custom_minimum_size = Vector2(seats * (PIP_DP + PIP_GAP_DP) * dp, PIP_DP * dp)
-
-	func _draw() -> void:
-		var dp: float = UiScale.base_px_per_dp()
-		var side: float = PIP_DP * dp
-		for index: int in seats:
-			var box: Rect2 = Rect2(
-				Vector2(index * (PIP_DP + PIP_GAP_DP) * dp, 0.0), Vector2(side, side)
-			)
-			if index < aboard:
-				draw_rect(box, tone)
-			else:
-				draw_rect(box.grow(-dp * 0.5), tone, false, maxf(dp, 1.0))
-
-
 ## What the selection holds of one type, for `_fill`.
 class Group:
 	extends RefCounted
@@ -360,6 +325,9 @@ func _ready() -> void:
 	_buttons[&"board"].toggle_mode = true  # Lit while its aim is open.
 	_buttons[&"unload"].toggle_mode = true
 	_buttons[&"mine"].toggle_mode = true
+	_buttons[&"deploy"].toggle_mode = true  # Lit while the deploy aim runs.
+	_buttons[&"deploy"].button_down.connect(func() -> void: _deploy_down_ms = int(clock.call()))
+	_buttons[&"deploy"].button_up.connect(func() -> void: _deploy_down_ms = -1)  # After `pressed`.
 	_buttons[&"sell"].button_down.connect(_sell_down)
 	_buttons[&"sell"].button_up.connect(func() -> void: _sell_down_now = false)
 	if sell_card != null:
@@ -371,6 +339,7 @@ func _ready() -> void:
 	runner.ticked.connect(_on_ticked)
 	if placement != null:
 		placement.changed.connect(_update_slot)
+		placement.changed.connect(_sync_deploy)
 	if strike_aim != null:
 		strike_aim.changed.connect(_update_slot)
 	if carry_aim != null:
@@ -455,6 +424,12 @@ func _order(id: StringName) -> void:
 				controller.mend(not on)
 		&"sell":
 			_sell_pressed()
+		&"deploy":
+			var held: int = int(clock.call()) - _deploy_down_ms if _deploy_down_ms >= 0 else 0
+			_deploy_down_ms = -1
+			if held < controller.settings.long_press_ms:
+				DeployAim.toggle(placement, controller.selection.selected)
+			_sync_deploy()  # A hold does nothing, and the toggle shows the aim, not the release.
 
 
 func _sell_down() -> void:
@@ -683,6 +658,7 @@ func _sync_orders(snap: MatchSnapshot, units_ok: bool, row: int, ids: PackedInt3
 			shown = units_ok and _mine_order(snap, ids)
 		elif order["for"] == &"deployer":
 			shown = DeployOrder.shows(snap, ids, _local())
+			_sync_deploy()
 		_buttons[id].visible = shown
 		if order["for"] == &"repair":
 			_sync_toggle(_buttons[id], false, _repair_ready)  # Dim, like Mend at full health.
@@ -748,6 +724,12 @@ func _shake_order() -> void:
 	var tween: Tween = create_tween()
 	for offset: float in [reach, -reach, 0.0]:
 		tween.tween_property(face, "position:x", offset, SHAKE_S)
+
+
+## Deploy is lit (pressed, the green plate) while placement runs its deploy mode.
+func _sync_deploy() -> void:
+	var on: bool = placement != null and placement.active and placement.deploy.id != 0
+	_sync_toggle(_buttons[&"deploy"], on, true)
 
 
 ## An aim opened or closed, or a ring or point moved: the lit buttons and the frozen slot follow.

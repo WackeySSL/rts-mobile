@@ -35,6 +35,9 @@ const MILLI: int = World.MILLI_PER_TILE
 const HALF: int = World.TILE_CENTRE
 const UNEXPLORED: Color = Color("0B0D10")
 const MISSING: Color = Color.MAGENTA  ## A terrain id the palette lacks.
+## The border of a mission area an ACTIVE objective names (P711b): a hollow rectangle of light
+## cells, a shape no row's mark has, painted under the rows.
+const AREA_MARK: Color = Color("F2F4F5")
 ## The tones of a team in `_team`: units, buildings, and a building remembered.
 const LIGHT: int = 0
 const MID: int = 1
@@ -232,6 +235,7 @@ func _shade(cells: PackedInt32Array) -> void:
 func _paint(snap: MatchSnapshot, player: int) -> void:
 	_bytes = _ground.duplicate()
 	_remember(snap, player)
+	_outline_areas(snap)
 	_paint_rows(snap, player, true, false)
 	_paint_rows(snap, player, true, true)
 	_paint_rows(snap, player, false, false)
@@ -241,6 +245,31 @@ func _paint(snap: MatchSnapshot, player: int) -> void:
 		_texture.update(_image)
 	else:
 		_texture = ImageTexture.create_from_image(_image)
+
+
+## The border cells of every area an ACTIVE objective names (MissionMarkers.active_areas), seen or
+## not: the mission tells the player where. Nothing without a mission.
+func _outline_areas(snap: MatchSnapshot) -> void:
+	if snap.mission_period == 0:
+		return
+	var bytes: PackedByteArray = _bytes
+	var red: int = AREA_MARK.r8
+	var green: int = AREA_MARK.g8
+	var blue: int = AREA_MARK.b8
+	for area: int in MissionMarkers.active_areas(snap):
+		var at: int = area * MissionLoad.Area.STRIDE
+		var x0: int = maxi(snap.mission_areas[at + MissionLoad.Area.X0], 0)
+		var y0: int = maxi(snap.mission_areas[at + MissionLoad.Area.Y0], 0)
+		var x1: int = mini(snap.mission_areas[at + MissionLoad.Area.X1], _cols)
+		var y1: int = mini(snap.mission_areas[at + MissionLoad.Area.Y1], _rows)
+		for line: int in range(y0, y1):
+			for col: int in range(x0, x1):
+				if line != y0 and line != y1 - 1 and col != x0 and col != x1 - 1:
+					continue
+				var texel: int = (line * _cols + col) * BYTES_PER_TEXEL
+				bytes[texel] = red
+				bytes[texel + 1] = green
+				bytes[texel + 2] = blue
 
 
 ## Paints the rows that are buildings (`buildings`) or units, the player's own (`own`) or not: an

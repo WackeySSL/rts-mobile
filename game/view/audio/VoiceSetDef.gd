@@ -11,6 +11,13 @@ extends Resource
 @export var order_streams: Array[AudioStream] = []
 ## Played on an attack or attack-move order; empty means `order_streams` answer those too.
 @export var attack_streams: Array[AudioStream] = []
+## UV1: played instead of a select line when the same own unit is tapped again and again
+## (`UnitVoiceSettings.annoyed_after_taps`): `annoyed_streams` by any unit, the others by a vehicle
+## (wheeled or tracked) or by infantry (foot) only; a unit takes the any list and its own class's in
+## one turn. All empty: repeated taps stay silent, as before.
+@export var annoyed_streams: Array[AudioStream] = []
+@export var annoyed_vehicle_streams: Array[AudioStream] = []
+@export var annoyed_infantry_streams: Array[AudioStream] = []
 @export var volume_db: float = 0.0
 ## Each line's pitch is 1.0 plus or minus up to this much (0 = never changed).
 @export var pitch_jitter: float = 0.0

@@ -143,16 +143,16 @@ func test_the_cross_faction_page_with_the_select_sheet_and_the_band_fits_the_bud
 	assert_object(mark).is_not_null()
 	sheets.append(mark)
 	var page: int = IsoAtlas.planned_page(sheets, players, 1.0).y
+	var one: int = IsoAtlas.planned_page([mark], [players[0]], 1.0).y
 	print("select sheet: cross-faction page %d -> %d rows, + band %d" % [without, page, BAND_ROWS])
-	# The ticks fill gaps of the last shelves when there are any; on P858's page (the Hubcar's
-	# frames before them) they open part of a shelf: 44 rows, under one shelf of 48.
-	assert_int(page - without).is_between(0, 48)
+	# The ticks fill gaps of the last shelves when there are any, or open at most one shelf of
+	# their own (the tick sheet's own page).
+	assert_int(page - without).is_between(0, one)
 	assert_int(page + BAND_ROWS).is_less_equal(BUDGET_PX)
 	# The ticks are on the sorted page, and none of them waits for a page of its own.
 	for part: String in mark.parts:
 		assert_int(IsoAtlas.page_of(StringName(part))).is_equal(IsoAtlas.PAGE_SORTED)
 	# Shared by every player: one slot a frame, as the damage sheet's (no key colour in a tick).
-	var one: int = IsoAtlas.planned_page([mark], [players[0]], 1.0).y
 	assert_int(IsoAtlas.planned_page([mark], players, 1.0).y).is_equal(one)
 
 

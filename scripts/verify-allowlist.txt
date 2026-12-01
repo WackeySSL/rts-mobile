@@ -8,3 +8,9 @@
 # runs in CI (job android-debug-apk, run 38117776194). Delete the entry when the project sets an
 # icon (ROADMAP Phase 7).
 ^ERROR: No project icon specified\.[ ]
+
+# AiDriver._take_queued's stale-entry guard (SEAT2-2, #931): tests/core/test_ai_driver.gd
+# test_collect_drops_the_slot_at_the_end_and_the_queue_hands_off_only_the_due_views skips build_views
+# for one tick on purpose and asserts this push_error (ADR 0002: an asserted push_error still prints
+# ERROR:). Narrow: that exact tick pair only. CI: #931 at fef9898, tests (shard 4 of 4).
+^ERROR: AiDriver: a view queued for tick 3 was never thought on \(tick 4\)$

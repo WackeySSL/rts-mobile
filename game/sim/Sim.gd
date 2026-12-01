@@ -19,13 +19,15 @@ const MILLI_PER_TILE: int = 1000
 ## fire (FIRE: `Combat.fire`, a hitscan hit or a new shell; a defence on low power keeps its target
 ## and waits; then `Strike.run` lands a due rupture, its damage lowering `hp` like a shot,
 ## P110; then `Mines.run` blasts the triggered mines),
-## dead rows leave (REMOVE: boarding squads first, `Carry.board`, then a dead carrier's squads,
-## ejected or killed, `Carry.perish`) and their vision ends, then a
-## space centre's sweep follows its building (REMOVE: `Reveal.run`, P233), the players whose turn it
-## is move their fog (FOG: `FogUpdate.run`, every `fog_period_ticks`, after `FogUpdate.begin`
-## emptied their
-## dirty lists), the economy runs (ECONOMY: `Power.run`, `Harvest.run`, `Air.run`, `Carry.run`,
-## `Repair.run`, `Mend.run`, `Mines.lay`), the
+## dead rows leave (REMOVE: boarding squads first, `Carry.board`, then a mission's PLANT charges,
+## `Mission.charge_step`, then a dead carrier's squads, ejected or killed, `Carry.perish`, then the
+## mission's captives at their extraction areas and its claim marks, `Mission.remove_step`, then the
+## HQ vehicles whose set-up ended, `Deploy.finish`) and their vision ends, a claimed row comes back
+## with its id for its new owner (REMOVE: `Mission.claim_insert`, P724), then a space centre's
+## sweep follows its building (REMOVE: `Reveal.run`, P233), the players whose turn it is move
+## their fog (FOG: `FogUpdate.run`, every `fog_period_ticks`, after `FogUpdate.begin` emptied their
+## dirty lists), the economy runs (ECONOMY: `Power.run`,
+## `Harvest.run`, `Air.run`, `Carry.run`, `Repair.run`, `Mend.run`, `Mines.lay`, `Deploy.run`), the
 ## queues advance and the match outcome is checked (PRODUCTION: `Production.run`, `Mission.run`,
 ## `Outcome.run`),
 ## the last-seen records update (MEMORY: `LastSeen.run`; ADR 0017 section 5), and the tick counts.
@@ -85,8 +87,12 @@ static func step(world: World, commands: Array[Command], probe: SimProbe = null)
 		probe.mark(SimProbe.Phase.FIRE)
 	FogUpdate.begin(world)
 	Carry.board(world)  # Boarding squads leave in this tick's REMOVE (ADR 0036 section 8).
+	Mission.charge_step(world)  # PLANT charges, before a killed carrier ejects (ADR 0056 s. 8).
 	Carry.perish(world)  # A dying carrier ejects its squads, the rest die.
+	Mission.remove_step(world)  # Captives leave at their pick-up, claims are marked (ADR 0056).
+	Deploy.finish(world)  # Set-up vehicles become their Headquarters (ADR 0063 section 5).
 	world.remove_dead()
+	Mission.claim_insert(world)  # A claimed row comes back with its id for its new owner.
 	Reveal.run(world)  # The space centre's sweep follows its building (ADR 0036 section 11).
 	if probe != null:
 		probe.mark(SimProbe.Phase.REMOVE)
@@ -100,6 +106,7 @@ static func step(world: World, commands: Array[Command], probe: SimProbe = null)
 	Repair.run(world)  # Ground repair buildings and medics (ADR 0037 sections 5 and 6).
 	Mend.run(world)
 	Mines.lay(world)  # Minelayers that have arrived start and finish a lay.
+	Deploy.run(world)  # HQ vehicles that have arrived start their set-up (ADR 0063 section 3).
 	if probe != null:
 		probe.mark(SimProbe.Phase.ECONOMY)
 	Production.run(world)
@@ -116,7 +123,7 @@ static func step(world: World, commands: Array[Command], probe: SimProbe = null)
 
 ## Applies a command of the right tick by type (ADR 0007 section 5), or drops and counts it. Every
 ## type needs a player in 1..player_count and at most MAX_PAYLOAD payload ints; a type without a
-## branch (NONE, 19, 21-29, anything else) is dropped as unknown before any id rule runs.
+## branch (NONE, 19, 22-29, anything else) is dropped as unknown before any id rule runs.
 ## The Phase 3 types (ADR 0017 section 4) also need a player who is not defeated. Once the match has
 ## ended (`match_end_tick` above 0, P76) every command of any type is dropped. Each `_apply_*` and
 ## each module's `apply_*` is the ADR's per-type validation: it checks the ids through the shared
@@ -168,6 +175,8 @@ static func _apply(world: World, command: Command) -> void:
 				applied = _playing(world, command) and Mines.apply_lay(world, command)
 			Command.Type.SURRENDER:
 				applied = _playing(world, command) and Outcome.apply_surrender(world, command)
+			Command.Type.DEPLOY:
+				applied = _playing(world, command) and Deploy.apply_deploy(world, command)
 	if not applied:
 		world.dropped_commands += 1
 
@@ -214,7 +223,8 @@ static func _apply_attack(world: World, command: Command) -> bool:
 		orders[row] = World.Order.ATTACK
 		order_target[row] = command.target_id
 		group_of[row] = -1
-		world.carry_mode[row] = 0  # An ATTACK ends a pending unload, as a MOVE does.
+		world.carry_mode[row] = 0  # An ATTACK ends a pending unload or deploy, as a MOVE does.
+		world.deploy_cell[row] = 0
 	Movement.reset_nav(world, rows, World.NavMode.DIRECT)
 	return true
 
@@ -289,7 +299,9 @@ static func _playing(world: World, command: Command) -> bool:
 ## Rows of the command's units, ascending and without duplicates; none when it holds more than
 ## MAX_UNITS ids. An id is valid when the unit exists, is the player's and can move (and, with
 ## `armed`, names a weapon: an index of 0 or more, though a hand-built World may name one that its
-## weapon tables lack, which `Targeting` reads as unarmed); other ids are skipped silently.
+## weapon tables lack, which `Targeting` reads as unarmed); other ids are skipped silently. A
+## vehicle in set-up (`Deploy.setting_up`, ADR 0063 section 3) is skipped too: its deploy is
+## committed.
 static func _own_rows(world: World, command: Command, armed: bool) -> PackedInt32Array:
 	var rows: PackedInt32Array = PackedInt32Array()
 	if command.unit_ids.size() > Command.MAX_UNITS:
@@ -300,13 +312,17 @@ static func _own_rows(world: World, command: Command, armed: bool) -> PackedInt3
 	var types: PackedInt32Array = world.type_index
 	var speeds: PackedInt32Array = world.type_speed
 	var weapons: PackedInt32Array = world.type_weapon
+	var modes: PackedInt32Array = world.carry_mode
+	var due: PackedInt32Array = world.ready_tick
 	var previous: int = 0
 	for id: int in ids:
 		if id == previous:
 			continue
 		previous = id
 		var row: int = world.index_of(id)
-		if row >= 0 and owners[row] == command.player_id:
+		if row < 0 or owners[row] != command.player_id:
+			continue
+		if modes[row] != Deploy.DEPLOYING or due[row] <= 0:  # `Deploy.setting_up`, inlined.
 			var type: int = types[row]
 			if speeds[type] > 0 and (not armed or weapons[type] >= 0):
 				rows.append(row)

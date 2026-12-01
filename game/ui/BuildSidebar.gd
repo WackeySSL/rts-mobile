@@ -39,9 +39,9 @@ extends Control
 ## faction is that of the player's own rows (`type_faction`, the producer-faction rule of
 ## `Production.apply_queue`). A tile is READY (a finished structure at the head of its queue: a tap
 ## enters placement mode, plan P86; the check mark and the X stand beside the ghost,
-## `GhostControls`), LOCKED, UNAFFORDABLE, FULL or AVAILABLE, in that order. A tap on one that
-## cannot take an item shakes it. Until P120c the READY card is reached through BUILD and the
-## Structures tab.
+## `GhostControls`), LOCKED, FULL at its `owned_max`, UNAFFORDABLE, FULL (a full queue) or
+## AVAILABLE, in that order. A tap on one that cannot take an item shakes it. Until P120c the READY
+## card is reached through BUILD and the Structures tab.
 ## The look is the inherited theme's (`HudPanel` for the backdrop, `SidebarTab`, `ItemCaption` and
 ## the `ItemTile` family), the sizes are dp.
 
@@ -53,6 +53,9 @@ signal state_changed
 ## The sheet's top on the screen and the zone's height changed, both base px: a request, a frame of
 ## the slide, a resize. What rides on the drawer (the strike row) lifts by these.
 signal zone_changed(top_px: float, height_px: float)
+## A tap on a card that cannot act (`ItemTile.State`, e.g. UNAFFORDABLE): the card shakes and the
+## commander may say so (ADR 0057 Amendment 1, `CommanderVoice`).
+signal refused(type: int, state: int)
 
 const ICON_ART: String = "res://assets/art/svg/icons/%s.svg"
 const THEME_TYPE: StringName = &"HudPanel"  ## ADR 0025 section 13: the panel token and its edge.
@@ -124,6 +127,9 @@ var _seen: Vector2i = Vector2i(-1, -1)  ## Serial and tick of the snapshot last 
 var _built: Vector2i = Vector2i(-1, -1)  ## Match serial and type count the tiles are made for.
 var _owned: PackedInt32Array = PackedInt32Array()  ## Scratch of a refresh: own rows per type.
 var _producers: PackedInt32Array = PackedInt32Array()  ## And own producers per tab.
+## Per type, 1 while the mission forbids it to the local player (`mission_allowed` 0, ADR 0056
+## section 10; Michael 2026-11-30: option a): its card is hidden, not shown locked.
+var _hidden: PackedByteArray = PackedByteArray()
 var _cancelling: Command = null  ## The CANCEL of a hold in flight; holds wait for a newer tick.
 var _sliding: bool = false
 var _extent: float = 0.0  ## How far the drawer has slid in, base px along its axis.
@@ -481,6 +487,8 @@ func _refresh_items(snap: MatchSnapshot, player: int) -> void:
 		var kin: bool = snap.type_faction[type] < 0 or snap.type_faction[type] == _faction
 		if made >= 0 and made < World.TABS and kin and (_makers[made] < 0 or _owned[type] > 0):
 			_makers[made] = type
+	if _hide_forbidden(snap, player):
+		_show_tab()
 	var slots: int = _queue_slots(snap)
 	for tile: ItemTile in _tiles:
 		_show_tile(tile, snap, player, slots)
@@ -507,6 +515,8 @@ func _show_tile(tile: ItemTile, snap: MatchSnapshot, player: int, slots: int) ->
 		state = ItemTile.State.RESEARCHED
 	elif _producers[tile.tab] == 0 or (requires >= 0 and _owned[requires] == 0):
 		state = ItemTile.State.LOCKED
+	elif _at_owned_max(snap, player, type, slots):
+		state = ItemTile.State.FULL  # One you may not own more of: FULL whatever the bank holds.
 	elif _entry(snap.credits, player) < snap.type_cost[type]:
 		state = ItemTile.State.UNAFFORDABLE
 	elif count >= slots:
@@ -516,6 +526,41 @@ func _show_tile(tile: ItemTile, snap: MatchSnapshot, player: int, slots: int) ->
 	if state == ItemTile.State.LOCKED:
 		lacks = _makers[tile.tab] if _producers[tile.tab] == 0 else requires
 	tile.set_needs(snap.type_names[lacks] if lacks >= 0 else "")
+
+
+## Whether `player` is at `type_owned_max` of `type` by the sim's own rule (`Deploy.at_owned_max`,
+## ADR 0063 section 1): the card shows FULL and a tap shakes it, as the sim would drop the QUEUE.
+func _at_owned_max(snap: MatchSnapshot, player: int, type: int, slots: int) -> bool:
+	return Deploy.at_owned_max(
+		snap.type_owned_max,
+		snap.owner,
+		snap.type_index,
+		snap.hp,
+		snap.queue_type,
+		snap.queue_count,
+		slots,
+		player,
+		type
+	)
+
+
+## Writes `_hidden` from the snapshot; true when it changed (the open tab is laid out again, so the
+## grid closes up with no gap; a tab left empty shows its usual empty grid and stays).
+func _hide_forbidden(snap: MatchSnapshot, player: int) -> bool:
+	var changed: bool = _hidden.size() != snap.type_tab.size()
+	_hidden.resize(snap.type_tab.size())
+	for type: int in _hidden.size():
+		var hide: int = int(_forbidden(snap, player, type))
+		changed = changed or _hidden[type] != hide
+		_hidden[type] = hide
+	return changed
+
+
+## Whether the mission forbids `player` the type. Without a mission every entry is 1; an entry past
+## the array is allowed.
+static func _forbidden(snap: MatchSnapshot, player: int, type: int) -> bool:
+	var entry: int = player * snap.type_tab.size() + type
+	return entry >= 0 and entry < snap.mission_allowed.size() and snap.mission_allowed[entry] == 0
 
 
 ## Whether `player` has researched the upgrade that the research item `type` gives (P248).
@@ -531,6 +576,7 @@ func _build_tiles(snap: MatchSnapshot) -> void:
 		old.queue_free()
 	_tiles.clear()
 	_faction = -1  # The match's own rows tell it again (`_refresh_items`).
+	_hidden.clear()  # And the mission's closed types.
 	var settings: InputSettings = _input_settings()
 	for type: int in snap.type_tab.size():
 		var type_tab: int = snap.type_tab[type]
@@ -556,8 +602,8 @@ func _build_tiles(snap: MatchSnapshot) -> void:
 	_show_tab()
 
 
-## Shows the tiles of the open tab that the local player's faction may queue, as cards of the
-## orientation's size, in as many columns as the drawer's width holds.
+## Shows the tiles of the open tab that the local player's faction may queue and the mission does
+## not forbid, as cards of the orientation's size, in as many columns as the drawer's width holds.
 func _show_tab() -> void:
 	var card: Vector2 = ItemTile.CARD_PORTRAIT_DP if _portrait else ItemTile.CARD_DP
 	# As many columns as the width holds, on every tab, and the cards are as wide as the columns
@@ -579,7 +625,8 @@ func _show_tab() -> void:
 		_tabs[index].visible = index == tab
 	for tile: ItemTile in _tiles:
 		var kin: bool = tile.faction < 0 or tile.faction == _faction
-		tile.visible = tile.tab == tab and kin
+		var hidden: bool = tile.type_index < _hidden.size() and _hidden[tile.type_index] == 1
+		tile.visible = tile.tab == tab and kin and not hidden
 		shown += 1 if tile.visible else 0
 		if kin and tile.tab >= FIRST_OPTIONAL_TAB and tile.tab < _tabs.size():
 			_tabs[tile.tab].visible = true
@@ -673,6 +720,7 @@ func _on_chose(tile: ItemTile) -> void:
 				collapse()
 		_:
 			tile.shake()
+			refused.emit(tile.type_index, tile.state)
 
 
 ## A hold on a card (`hold_ms`, final once it fires, ADR 0004; a drag after it does not take it

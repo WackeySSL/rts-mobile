@@ -45,7 +45,8 @@ const LIVE: Array[String] = [
 ]
 ## The counters that move only once the enemy is seen: the early scout and first wave of the frozen
 ## defs make contact inside the 900 ticks, so each is above 0 (P189 had them at 0). `seen_site_id`
-## first moves at tick 785 (a 115-tick margin, player 1 only) and `strike_tests` for player 1 only.
+## first moves at tick 770 (a 130-tick margin, player 1 only; 785 before SEAT2, ADR 0065) and
+## `strike_tests` for player 1 only.
 const CONTACT: Array[String] = [
 	"seen_unit_id", "seen_site_id", "army_tests", "strike_tests", "keys_army", "keys_scout"
 ]

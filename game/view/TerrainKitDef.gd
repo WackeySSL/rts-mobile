@@ -14,6 +14,10 @@ const RISE_MAX: int = 64
 const WALL_CANVAS: Vector2i = Vector2i(128, 136)
 const WALL_ORIGIN: Vector2i = Vector2i(64, 104)
 const RIM_MAX: int = 8
+## A crest rim (grass, sand, scrub back edge) is cut from the top of the wall canvas to this many
+## rows, plus `CREST_HEAD` rows over the canvas for its soft shadow (P688d round 2).
+const CREST_ROWS: int = 48
+const CREST_HEAD: int = 8
 const DEFAULT_VARIANTS: int = 4  ## Variants of a kind that `variant_counts` does not list.
 
 @export var dir: String = "res://assets/art/terrain"  ## Where the PNGs are.
@@ -35,6 +39,9 @@ const DEFAULT_VARIANTS: int = 4  ## Variants of a kind that `variant_counts` doe
 @export var masks: Dictionary[StringName, PackedStringArray] = {}  ## Kind -> its mask names.
 @export var kinds: Dictionary[StringName, PackedStringArray] = {}  ## Terrain -> the kinds it has.
 @export var pieces: Dictionary[StringName, String] = {}  ## `terrain/kind/mask` -> PNG file name.
+## A map look whose rock is raised (ridges, P656c2b): `WallLayer` raises its rock cells whatever its
+## own `walls_enabled`, and picks the wall pieces' variants by a mirror-safe cell hash.
+@export var raised_walls: bool = false
 
 var _variants: Dictionary[StringName, PackedInt32Array] = {}  ## `variants_of` cache.
 

@@ -136,6 +136,12 @@ id = &"units-look-minelayer"
 title = "Your minelayers"
 body = "The Shot Truck is a dark gunmetal flatbed truck with a drill mast and shot cans, and its large panels (cab, bed and cans) wear your team colour. The Seeder is a planter on a dark gunmetal chassis with a tall glass hopper, and wears your team colour on its cab, deck and hopper collar."
 
+[sub_resource type="Resource" id="e_units_hq_vehicle"]
+script = ExtResource("3_ent")
+id = &"units-hq-vehicle"
+title = "Build an HQ vehicle"
+body = "Build an HQ vehicle at a vehicle factory, on the Vehicles tab, once you have a radar: Ironward's Spudder or Facet's Hubcar. It has no gun and is slow, so it needs an escort. You may own one at a time; while one lives or waits in a queue, its card shows FULL. It can drive anywhere on the map and become an extra Headquarters there. While it lives you have not lost, even with no building left."
+
 [sub_resource type="Resource" id="e19"]
 script = ExtResource("3_ent")
 id = &"units-medic-squad-build"
@@ -152,7 +158,7 @@ body = "A medic squad is two figures. The Patchers wear dark gunmetal coveralls 
 script = ExtResource("2_sec")
 id = &"units"
 title = "Units"
-entries = Array[ExtResource("3_ent")]([SubResource("e11"), SubResource("e12"), SubResource("e_units_exit"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19"), SubResource("e20")])
+entries = Array[ExtResource("3_ent")]([SubResource("e11"), SubResource("e12"), SubResource("e_units_exit"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e_units_hq_vehicle"), SubResource("e19"), SubResource("e20")])
 
 [sub_resource type="Resource" id="e21"]
 script = ExtResource("3_ent")
@@ -250,11 +256,17 @@ id = &"buildings-sell-last"
 title = "Selling your last production building"
 body = "If your Headquarters is gone and you sell your last barracks or vehicle factory, the game asks first: Selling it loses the match. Tap Keep to stop. Tap Sell only if you want to lose."
 
+[sub_resource type="Resource" id="e_buildings_extra_hq"]
+script = ExtResource("3_ent")
+id = &"buildings-extra-hq"
+title = "More than one Headquarters"
+body = "Each Headquarters you own lets you build near it, makes power and keeps the Structures tab working when another one falls. There is still one structures queue. A new Headquarters counts towards your building limit from the moment its vehicle starts to unfold."
+
 [sub_resource type="Resource" id="s3"]
 script = ExtResource("2_sec")
 id = &"buildings"
 title = "Buildings"
-entries = Array[ExtResource("3_ent")]([SubResource("e21"), SubResource("e22"), SubResource("e23"), SubResource("e24"), SubResource("e25"), SubResource("e26"), SubResource("e27"), SubResource("e28"), SubResource("e29"), SubResource("e30"), SubResource("e31"), SubResource("e32"), SubResource("e33"), SubResource("e34"), SubResource("e35"), SubResource("e36")])
+entries = Array[ExtResource("3_ent")]([SubResource("e21"), SubResource("e22"), SubResource("e23"), SubResource("e24"), SubResource("e25"), SubResource("e26"), SubResource("e27"), SubResource("e28"), SubResource("e29"), SubResource("e30"), SubResource("e31"), SubResource("e32"), SubResource("e33"), SubResource("e34"), SubResource("e35"), SubResource("e36"), SubResource("e_buildings_extra_hq")])
 
 [sub_resource type="Resource" id="e37"]
 script = ExtResource("3_ent")
@@ -418,11 +430,17 @@ id = &"orders-lay-mine"
 title = "Lay a mine"
 body = "Select minelayers and tap MINE. Tap the ground, and a mark and a ring show how far the blast reaches. Tap again to move them. Then tap the check mark. Each minelayer drives to the spot and lays a mine there, and you pay for each mine. The button shows how many mines you have laid out of the most you may have, such as 7/12, and dims when you reach it. Tapping one of your own units or buildings only shakes. The X, a second tap on MINE or turning the phone cancels it. A new order before the mine is down cancels the lay and costs nothing."
 
+[sub_resource type="Resource" id="e_orders_deploy"]
+script = ExtResource("3_ent")
+id = &"orders-deploy"
+title = "Deploy an HQ vehicle"
+body = "Select your HQ vehicle and tap DEPLOY. A ghost of the Headquarters shows on the vehicle; drag it or tap the ground to move it anywhere on the map. Green means it fits; red, with a sign, says why it does not. Tap the check mark: the vehicle drives there, braces and unfolds into a Headquarters. It takes no orders while it unfolds. The X, a second tap on DEPLOY or a new order before it braces cancels it. An enemy you cannot see does not turn the ghost red, so the spot can still turn out to be blocked."
+
 [sub_resource type="Resource" id="s5"]
 script = ExtResource("2_sec")
 id = &"orders"
 title = "Orders"
-entries = Array[ExtResource("3_ent")]([SubResource("e48"), SubResource("e49"), SubResource("e50"), SubResource("e51"), SubResource("e52"), SubResource("e_attack_move_double_tap"), SubResource("e53"), SubResource("e54"), SubResource("e55"), SubResource("e56"), SubResource("e57"), SubResource("e58"), SubResource("e59"), SubResource("e60"), SubResource("e61")])
+entries = Array[ExtResource("3_ent")]([SubResource("e48"), SubResource("e49"), SubResource("e50"), SubResource("e51"), SubResource("e52"), SubResource("e_attack_move_double_tap"), SubResource("e53"), SubResource("e54"), SubResource("e55"), SubResource("e56"), SubResource("e57"), SubResource("e58"), SubResource("e59"), SubResource("e60"), SubResource("e61"), SubResource("e_orders_deploy")])
 
 [sub_resource type="Resource" id="e62"]
 script = ExtResource("3_ent")
@@ -634,11 +652,17 @@ id = &"the-screen-in-battle-credits-flash"
 title = "Credits going up and down"
 body = "When you spend credits, a red minus number shows under your credits and the number counts down. When you earn credits, a green plus number shows. Changes close together add up in one chip."
 
+[sub_resource type="Resource" id="e_commander_voice"]
+script = ExtResource("3_ent")
+id = &"the-screen-in-battle-commander-voice"
+title = "The commander voice"
+body = "An officer of your side tells you what happens in your base: when you order a building, a unit or research, when a building is ready and placed, when units come out, when you cannot pay, when power runs low, when something of yours is hit, when a building is lost, when research is done and when your strike is ready. One line at a time, and the music dips under it. Switch it off or set its volume in Settings."
+
 [sub_resource type="Resource" id="s11"]
 script = ExtResource("2_sec")
 id = &"the-screen-in-battle"
 title = "The screen in battle"
-entries = Array[ExtResource("3_ent")]([SubResource("e85"), SubResource("e86"), SubResource("e87"), SubResource("e88")])
+entries = Array[ExtResource("3_ent")]([SubResource("e85"), SubResource("e86"), SubResource("e87"), SubResource("e88"), SubResource("e_commander_voice")])
 
 [sub_resource type="Resource" id="e89"]
 script = ExtResource("3_ent")
@@ -1040,7 +1064,7 @@ body = "Tap How to play on the main menu to see a list of sections. Tap one to r
 script = ExtResource("3_ent")
 id = &"menus-settings"
 title = "Settings"
-body = "Open Settings on the main menu to set Sound and Music from 0 to 10, and to switch Vibration and Reduced effects ON or OFF. Reduced effects takes hold at the next match. While a sound is switched off on the pause menu, its slider reads OFF; moving it above 0 switches the sound back on. Settings also holds Replay tutorial, How to play and Licences. Tap the back link at the bottom left to return. Your choices are kept on the phone."
+body = "Open Settings on the main menu to set Sound, Music, Voices and Commander from 0 to 10, and to switch Commander voice, Vibration and Reduced effects ON or OFF. Commander voice OFF silences the officer who reports on your base. Tap the same unit again and again and it lets you know what it thinks of that. Reduced effects takes hold at the next match. While a sound is switched off on the pause menu, its slider reads OFF; moving it above 0 switches the sound back on. Settings also holds Replay tutorial, How to play and Licences. Tap the back link at the bottom left to return. Your choices are kept on the phone."
 
 [sub_resource type="Resource" id="e155"]
 script = ExtResource("3_ent")
@@ -1090,7 +1114,7 @@ body = "In a lesson, the card stands at the top, under the credits and the radar
 script = ExtResource("3_ent")
 id = &"menus-tutorial-end"
 title = "Finish or leave a lesson"
-body = "When you finish the last card, tap Skip lesson on the first card, or tap Leave tutorial in the pause menu (at any time), the Tutorial screen opens again. A lesson you finished is marked DONE."
+body = "When you finish the last card, tap Skip lesson on the first card, or tap Leave tutorial in the pause menu (at any time), the Tutorial screen opens again. A lesson you finished is marked DONE. The first time you finish Basics, before you have played a match, a screen offers PLAY YOUR FIRST MATCH (EASY), a Skirmish on the first map against the computer at Easy, and LESSON LIST for the other lessons."
 
 [sub_resource type="Resource" id="e153"]
 script = ExtResource("3_ent")

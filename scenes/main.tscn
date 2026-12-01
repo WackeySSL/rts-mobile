@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://game/view/audio/BattleSounds.gd" id="96_battle_sounds"]
 [ext_resource type="Script" path="res://game/view/audio/UiSounds.gd" id="97_ui_sounds"]
 [ext_resource type="Script" path="res://game/view/audio/UnitVoices.gd" id="97_unit_voices"]
+[ext_resource type="Script" path="res://game/view/audio/CommanderVoice.gd" id="97_commander_voice"]
 [ext_resource type="Script" path="res://game/view/AirLayer.gd" id="93_air"]
 [ext_resource type="Script" path="res://game/input/PlayerController.gd" id="10_player"]
 [ext_resource type="Script" path="res://game/view/MoveMarkerLayer.gd" id="11_markers"]
@@ -33,6 +34,7 @@
 [ext_resource type="Script" path="res://game/view/BuildingLayer.gd" id="31_buildings"]
 [ext_resource type="Script" path="res://game/input/StrikeAim.gd" id="32_aim"]
 [ext_resource type="Script" path="res://game/view/StrikeMarkerLayer.gd" id="33_strike_layer"]
+[ext_resource type="Script" path="res://game/view/MissionMarkers.gd" id="70_mission_markers"]
 [ext_resource type="Script" path="res://game/ui/StrikeControls.gd" id="34_strike_controls"]
 [ext_resource type="Script" path="res://game/view/GhostMemoryLayer.gd" id="32_ghosts"]
 [ext_resource type="Script" path="res://game/input/PlacementController.gd" id="35_placement"]
@@ -58,13 +60,14 @@
 [ext_resource type="Resource" path="res://assets/art/terrain/kit.tres" id="96_kit"]
 [ext_resource type="Script" path="res://game/view/WallLayer.gd" id="96_walls"]
 
-[node name="Main" type="Node2D" node_paths=PackedStringArray("runner", "map_view", "camera", "ui_sounds", "unit_voices", "attack_cues", "build_button", "economy_pill")]
+[node name="Main" type="Node2D" node_paths=PackedStringArray("runner", "map_view", "camera", "ui_sounds", "unit_voices", "commander_voice", "attack_cues", "build_button", "economy_pill")]
 script = ExtResource("4_main")
 runner = NodePath("MatchRunner")
 map_view = NodePath("MapView")
 camera = NodePath("Camera")
 ui_sounds = NodePath("UiSounds")
 unit_voices = NodePath("UnitVoices")
+commander_voice = NodePath("CommanderVoice")
 attack_cues = NodePath("Hud/AttackCues")
 build_button = NodePath("Hud/BuildButton")
 economy_pill = NodePath("Hud/EconomyPill")
@@ -193,6 +196,13 @@ script = ExtResource("33_strike_layer")
 runner = NodePath("../MatchRunner")
 aim = NodePath("../StrikeAim")
 
+[node name="MissionMarkers" type="Node2D" parent="." node_paths=PackedStringArray("runner", "unit_layer")]
+z_index = 5
+z_as_relative = false
+script = ExtResource("70_mission_markers")
+runner = NodePath("../MatchRunner")
+unit_layer = NodePath("../UnitLayer")
+
 [node name="GhostMemoryLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "building_layer")]
 y_sort_enabled = true
 z_index = 12
@@ -222,6 +232,15 @@ script = ExtResource("97_unit_voices")
 controller = NodePath("../PlayerController")
 runner = NodePath("../MatchRunner")
 ui_sounds = NodePath("../UiSounds")
+
+[node name="CommanderVoice" type="Node" parent="." node_paths=PackedStringArray("runner", "unit_voices", "sidebar", "economy_pill", "attack_cues", "strike_aim")]
+script = ExtResource("97_commander_voice")
+runner = NodePath("../MatchRunner")
+unit_voices = NodePath("../UnitVoices")
+sidebar = NodePath("../Hud/BuildSidebar")
+economy_pill = NodePath("../Hud/EconomyPill")
+attack_cues = NodePath("../Hud/AttackCues")
+strike_aim = NodePath("../StrikeAim")
 
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("2_cam")
