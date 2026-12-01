@@ -94,6 +94,20 @@ Note (2026-11-30, plan row SP2b; ADR 0058 §2; the text below stays as accepted)
   fades in over it.
 - `min_ms`, `max_ms`, `open_ms` and `fade_ms` keep their values. The icon-layer tank no longer
   plays; SP3 retires its art.
+
+Note (2026-11-30, plan row SP3; ADR 0058 §2; the text below stays as accepted):
+- P520's icon-layer intro is retired: the seventeen layer SVGs, the icon lockup PNG
+  (`boot_splash.png`), `tools/artgen/gen_intro.gd`, `scripts/gen-intro.sh` and the unused
+  `IntroSettings` fields. `ArtIntro` keeps only the splash facts every platform shares.
+- The Android 12 system splash takes the splash colour: `splash_screen/background_color` on every
+  Android preset. Godot writes it into the generated splash theme of a Gradle build (the internal
+  AAB). An APK from the prebuilt template keeps the template's theme, so the phone check confirms
+  what the debug APK shows.
+- The web shell shows the loading picture with Cover (`html/head_include`), not the default
+  shell's `object-fit: contain`, so the web's loading picture is the intro's first frame.
+- The `boot_ms` line also says `splash_first_frame_ms`: the engine clock at the intro's first
+  frame, that is how long the boot splash stood. It is read on the phone and in the web console,
+  not timed in a session.
 - `scenes/boot.tscn` (the main scene from P533) with `IntroPlayer` (`game/view/intro/`, outside the
   theme scan because it animates modulate; its numbers in `data/intro_settings.tres`). Its first
   frame shows the splash's picture at the splash's place (a layout test headless; the look on the

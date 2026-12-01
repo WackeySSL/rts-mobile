@@ -100,6 +100,7 @@ const TYPE_ARRAYS: Array[StringName] = [
 	&"type_radar",
 	&"type_harvest_kind",
 	&"type_door_depth",
+	&"type_door_depth_e",
 	&"type_deploys_to",
 	&"type_deploy_ticks",
 	&"type_owned_max",

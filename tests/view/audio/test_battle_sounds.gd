@@ -154,14 +154,14 @@ func test_the_died_flags_cancelled_is_silent_boarded_clunks_and_sold_packs_up() 
 	assert_array(_spy.cues).is_equal([&"board", &"sold", &"death_foot"])
 
 
-## A claimed vehicle coming back for the player (P724c, CLAIMED) is no spawn: no unit-ready cue; a
-## factory's SPAWNED of the same tank still plays it.
-func test_a_claim_plays_no_unit_ready_and_a_spawn_still_does() -> void:
+## A claimed vehicle coming back for the player (P724c, CLAIMED) plays nothing, and since CV9 a
+## factory's SPAWNED of the same tank does not either (the commander says it, ADR 0057 A8).
+func test_a_claim_and_an_own_unit_spawn_play_no_cue() -> void:
 	_deliver(PackedInt32Array([World.Event.CLAIMED, 1, SEEN.x, SEEN.y, _tank, 1, 0, 0]))
 	assert_int(_spy.plays).is_equal(0)
 	_now_ms += 1000
 	_deliver(PackedInt32Array([World.Event.SPAWNED, 1, SEEN.x, SEEN.y, _tank, 1, 0, 0]))
-	assert_array(_spy.cues).is_equal([&"unit_ready"])
+	assert_int(_spy.plays).is_equal(0)
 
 
 func test_a_death_cue_follows_the_move_class_and_a_building_collapses() -> void:

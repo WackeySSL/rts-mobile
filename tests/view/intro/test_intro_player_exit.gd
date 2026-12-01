@@ -136,7 +136,19 @@ func test_open_out_reaches_the_menu_and_logs_boot_ms() -> void:
 	assert_int(player.phase).is_equal(IntroPlayer.Phase.DONE)
 	assert_float(menu.modulate.a).is_equal(1.0)
 	assert_array(got).is_equal([menu])
-	assert_array(_rig.logs).is_equal(["boot_ms=1000"])
+	assert_array(_rig.logs).is_equal(["boot_ms=1000 splash_first_frame_ms=0"])
+
+
+## Plan row SP3: the line also says when the first frame came, on the clock's own zero (engine
+## start), so the phone and the web console show how long the boot splash stood.
+func test_the_boot_line_says_when_the_first_frame_came() -> void:
+	var player: IntroPlayer = _rig.make(self, _size)
+	_rig.loader.finish()
+	_rig.at(player, 1234)
+	_rig.at(player, 1234 + 600)
+	_rig.at(player, 1234 + 1000)
+	assert_int(player.phase).is_equal(IntroPlayer.Phase.DONE)
+	assert_array(_rig.logs).is_equal(["boot_ms=1000 splash_first_frame_ms=1234"])
 
 
 func test_reduced_effects_fade_without_the_drive() -> void:
@@ -156,7 +168,7 @@ func test_reduced_effects_fade_without_the_drive() -> void:
 	assert_that(player.picture.position).is_equal(start)
 	_rig.at(player, 850)
 	assert_int(player.phase).is_equal(IntroPlayer.Phase.DONE)
-	assert_array(_rig.logs).is_equal(["boot_ms=850"])
+	assert_array(_rig.logs).is_equal(["boot_ms=850 splash_first_frame_ms=0"])
 
 
 func test_the_loads_beside_the_menu_are_taken_and_a_null_is_ignored() -> void:
