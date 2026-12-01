@@ -751,6 +751,11 @@ people come from `tools/artgen/`, ADR 0050).
   main's band is 3215 (2847 frames + 368), 369 under 3584. P857's Spudder, once merged, makes them
   2816 frames and 3303 (2935 + 368). Captives plus a band at the 640-row cap still fit: 3487 on
   main, 3575 with the Spudder. The same test pins the current numbers.)
+  (Note of 2026-11-30, P857 on top of P858's Hubcar and P656h's 440-row band; the notes above
+  stay as written. With both HQ vehicles in the index a mission page with the captives and main's
+  band is 3407 (2967 frames + 440), and a band at the 640-row cap would be 3607, 23 over 3584. Per
+  P743's plan the real band of each kit decides, not the cap (`test_page_classes.gd`: mission room
+  533 rows against the trigger of 504); the cap case is over budget and says so, clipping nothing.)
 - **Objects and markers** (P729, art-director, authored SVG in `assets/art/svg/missions/`): the
   flight recorder case, a supply crate per side (a steel case in Ironward's palette, a ceramic case
   in Facet's), the carried icon, the Skyhauler wreck as a flat ground decal (debris and a broken
@@ -1047,6 +1052,28 @@ version.
 - **Resume:** a file that names a mission is refused on read and deleted (a new test; the write
   refusal was P708's).
 
+### Implementation notes (P706, 2026-11-30)
+No sim change; skirmish behaviour does not move (test_ai_determinism, test_smoke_run,
+test_demo_golden and test_golden_hashes unchanged).
+- **PlayerView:** `mission_flags`, `mission_obj_state` and `mission_areas` (copies, empty without
+  a mission) and `own_mission(id)`: MISSION_MEMBER, plus MISSION_KEEP for an AI_KEEP group, for a
+  LIVE member of the viewer's own mission groups only. No other player's group, member, captive
+  record or item is copied. The "holding building" mark waits for P720's sites: **P706b**.
+- **The squad intake** (`AiIntel.refresh`, the list `AiArmy` builds its squads from): an AI_KEEP
+  member never joins; another member of the player's mission groups is left out while its scripted
+  order runs and joins from the first think that sees it IDLE, for good (`_released`). Think and
+  slot code are untouched.
+- **The economy:** `AiEconomy` passes over a forbidden step of its build order and a forbidden
+  type of its loop or power swap, and `_buildable` (the tanker's path), `AiProduction._queueable`
+  and `TutorialAi._can_queue` refuse a forbidden type, so no QUEUE is sent and none is dropped.
+  The requirements still hold: a side forbidden its power plant cannot build what needs one.
+- **TutorialAi:** triggers FLAG (`threshold` = the flag) and OBJECTIVE (`threshold` = the
+  objective, `trigger_state` its state) and the action PLACE (the ready head of `action_type` on
+  the first placement spiral slot round the target that the view accepts), appended to the enums;
+  its orders leave AI_KEEP rows alone.
+- **The grep test** (`test_ai_no_map_ids`) also fails on a `c<n>m<n>` word or a catalog mission's
+  id in `game/ai`.
+
 ### Implementation notes (P720, 2026-11-30)
 `MissionCaptiveDef` (`MissionRulesDef.captives`, at most `SITES_MAX` 4) and the `MissionLoad.Site`
 record in `mission_sites`; the site pass is in `Mission.check`, after the row pass and before the
@@ -1100,6 +1127,38 @@ Stacked on P720.
 - `Carry.unload_from` rebuilds the building lists only when `_unload` took a record out.
 - **No native change, no golden moves, no `STATE_FORMAT` step;** the P701 rig (a mission with no
   site) replays to the same hash.
+
+### Implementation notes (P722, 2026-11-30)
+`MissionItemDef` (`MissionRulesDef.items`, at most `ITEMS_MAX` 8) and the `MissionLoad.Item`
+record in `mission_items` (cell, find and pick reaches, carrier class bits, taker bits, delivery
+area; the look key is the view's and not copied). The hashed `mission_item_*` arrays P701
+declared are sized per item: LYING at the cell's centre, holder 0, found = the takers' bits when
+`starts_found`. DELIVER's list entries and the ITEM trigger's item are mapped.
+- **Order in a check:** the CARRIED items first (copy the holder's position; DELIVERED in the
+  area, holder 0; LYING at the last copied position when the holder is no longer a row), then the
+  row pass, which runs while any item is LYING (finds, and each item's pick-up candidate), then
+  the pick-ups, then the triggers.
+- **The pick is by id, not row index:** the candidate is the lowest `unit_id` among the eligible
+  rows (living, complete, mobile, a class in `carrier_classes`, a taker, holding no item, within
+  `pick_reach`). Rows are kept ascending by id (`insert_row`), so the two agree, but the rule reads
+  ids. The candidate is kept as a negative id in `mission_item_holder` during the pass (no
+  allocation) and picks up after it when a taker has found the item by then, so a find and a pick
+  on the same check do not depend on row order. A row that became the candidate of two items takes
+  the first by index; the other waits for the next check.
+- **The ITEM event** is `[9, item, x, y, state, holder, found bits, 0]`: x and y at +2 and +3 as in
+  every other kind (the view's readers rely on that), which reorders the list of §7. Kind 9 was
+  free; every reader matches kinds by name.
+- **ITEM condition:** `item_state` CARRIED or DELIVERED compares the state; `MissionItemDef.FOUND`
+  (3) reads the local player's found bit. **DELIVER:** progress is the listed items DELIVERED, DONE
+  at `count`.
+- **Data rules:** the cell inside the map; reaches of 0 or more; carrier classes not 0 and ground
+  only; takers exactly the local player (version 1); a known delivery area; at most 8; DELIVER's
+  items known and `count` 1..listed; an ITEM trigger names a known item and CARRIED, DELIVERED or
+  FOUND. A house cell's `pick_reach` of at least 1,500 needs the terrain and stays the mission
+  data test's (P713). Not in the snapshot before it is found: P726.
+- **No native change, no golden moves, no `STATE_FORMAT` step:** the item arrays were hashed since
+  P701 and are sized only in a mission world; both implementations carry an item home to the same
+  hash.
 
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the

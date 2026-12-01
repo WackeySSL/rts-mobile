@@ -316,6 +316,14 @@ Licence cells, the Notes naming "commander line, event `<id>`". No copyright cla
 0046's reservation. All audio stays inside the audio budget of `tests/project/test_audio_assets.gd`;
 a row that would pass it stops and asks Michael.
 
+Note, 2026-11-30 (Michael: "Ogg", plan row CV7b): commander lines, and the annoyed lines of row
+UV1, ship as Ogg Vorbis instead, `<faction>_cmd_<event>_<n>.ogg` (and `<faction>_annoyed_<n>.ogg`):
+mono, 22,050 Hz, the processed WAV encoded by `ffmpeg -c:a libvorbis -q:a 3 -ac 1` with the
+bitexact flags, imported without a loop. The record of such a file is `processed_sha256` in the
+manifest, the hash of the processed WAV the tool alone makes; the Ogg's own bytes may differ by
+encoder build and are not compared. The unit lines of §5 stay WAV. As WAV the new lines would
+have passed the 20 MiB budget (about 20.75 MiB); as Ogg all audio is about 16.9 MiB.
+
 **A5. Transparency (§6).** The Licences note reads "Unit and commander voices are AI-generated with
 ElevenLabs." from the first build that holds a commander line.
 

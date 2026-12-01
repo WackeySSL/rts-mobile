@@ -4,19 +4,21 @@ extends RefCounted
 ## the end. `Sim.step` calls `run` inside PRODUCTION, after `Production.run` and before
 ## `Outcome.run`. Pure static functions over the World's mission tables (MissionLoad's records);
 ## GDScript only, no kernel. Triggers and actions are in MissionTriggers and MissionActions
-## (P703); the captive sites are freed here (P720); the items' and the other mechanics' kinds come
-## from P721 on, and an objective of a kind this file does not know stays as it is.
+## (P703); the captive sites are freed here (P720) and the items move here (P722); the other
+## mechanics' kinds come from P721 on, and an objective of a kind this file does not know stays as
+## it is.
 ##
 ## Cadence. Without a mission (`mission_period` 0) and after the end, `run` is one comparison. With
 ## one, a check runs on every tick that is a multiple of `mission_period`, tick 0 included, so a
 ## timer fires on the first check at or after its tick.
 ##
-## A check, in this order (ADR 0056 section 2): the one pass over the rows, when an active
-## objective or a trigger that can still fire needs it (`mission_area_count`, the units of each
-## player in each area; and the rows the counting kinds count, written straight into their
-## progress; a held site with the GUARDS rule needs it too); then the captive sites in site order
-## (see Captives); then the triggers (MissionTriggers, P703), which stop the check when one ends
-## the match; then the objectives in index order; then the end test, a loss first, then the win.
+## A check, in this order (ADR 0056 section 2): the carried items (see Items); the one pass over the
+## rows, when an active objective, a trigger that can still fire, a LYING item or a held site with
+## the GUARDS rule needs it (`mission_area_count`, the units of each player in each area; the rows
+## the counting kinds count, written straight into their progress; the items' finds and pick-ups);
+## then the captive sites in site order (see Captives); then the triggers (MissionTriggers, P703),
+## which stop the check when one ends the match; then the objectives in index order; then the end
+## test, a loss first, then the win.
 ##
 ## Captives (ADR 0056 section 6, P720). A site's captives are passenger records of the local player
 ## in its holding building (MissionLoad). A held site (`mission_site_freed` -1) is freed, its tick
@@ -50,10 +52,22 @@ extends RefCounted
 ## - AREA_LOST: the ticks an enemy has held the area in a row (an enemy's unit and none of the local
 ##   player's; contested pauses, anything else sets it back to 0); FAILED at `ticks`.
 ## - RESCUE: the site's captives that are EXTRACTED; DONE at `count`.
+## - DELIVER: the listed items that are DELIVERED; DONE at `count`.
 ## A unit is a row whose type has no footprint; an enemy is any player but the local one and
 ## neutral 0. A member is alive when it is EXTRACTED or CLAIMED, or LIVE with a row whose hp is
 ## above 0 or a passenger record (held, or aboard a carrier; the area count takes rows only). DONE
 ## and FAILED are final, and a HIDDEN objective is not checked until `activate`.
+##
+## Items (ADR 0056 section 7, P722). A CARRIED item copies its holder's position each check; it is
+## DELIVERED (holder 0) when the holder stands in its delivery area, and LYING again at its last
+## copied position when the holder is no longer a row (killed, or boarded a carrier). In the row
+## pass, a living row within `find_reach` of a LYING item sets its owner's found bit (squared
+## distances, integers), and the item's pick-up candidate is the lowest id (not row index) among
+## the living, complete, mobile rows of a taker whose move class is in `carrier_classes`, that
+## hold no item and stand within `pick_reach`; it is kept as a negative id in `mission_item_holder`
+## until the pass ends, so nothing is allocated. Then the candidate picks the item up if a taker
+## has found it by now and it did not pick another item up on this check. Each change writes an
+## ITEM event.
 ##
 ## The end. A loss when an objective of role PRIMARY or FAIL is FAILED, else a win when there is a
 ## PRIMARY and every PRIMARY is DONE (a hidden one is not). BONUS never ends the match. A win makes
@@ -69,6 +83,9 @@ const SITE: int = MissionLoad.Site.STRIDE
 ## so REMOVE takes it in the same tick with DIED flag `Removal.FLAG_EXTRACTED`, and
 ## `Outcome.count_losses` counts no loss.
 const EXTRACTED: int = -4
+const ITEM: int = MissionLoad.Item.STRIDE
+const LYING: int = MissionItemDef.State.LYING
+const CARRIED: int = MissionItemDef.State.CARRIED
 
 
 static func run(world: World) -> void:
@@ -82,7 +99,7 @@ static func run(world: World) -> void:
 ## (per row, one per area and one per counting objective) plus the member lookups, the seam the
 ## bound test reads (ADR 0056 section 10). No allocation.
 static func check(world: World) -> int:
-	var cost: int = 0
+	var cost: int = _carry_items(world)
 	if _needs_pass(world) or MissionTriggers.need_areas(world):
 		cost += _row_pass(world)
 	cost += _sites(world)
@@ -123,7 +140,7 @@ static func _needs_pass(world: World) -> bool:
 		var bits: int = world.mission_sites[site * SITE + MissionLoad.Site.RELEASE]
 		if world.mission_site_freed[site] < 0 and bits & MissionCaptiveDef.Release.GUARDS != 0:
 			return true
-	return false
+	return world.mission_item_state.has(LYING)
 
 
 ## The captive sites in order (see Captives); returns the passenger records looked at.
@@ -286,6 +303,8 @@ static func _row_pass(world: World) -> int:
 				cost += 1
 				if _row_counts(world, objective, row, inside):
 					progress[objective] += 1
+		cost += _item_row(world, row)
+	_pick_items(world)
 	return cost
 
 
@@ -342,6 +361,15 @@ static func _check_objective(world: World, objective: int) -> int:
 			]
 			cost = _group_size(world, site_group)
 			progress[objective] = _extracted(world, site_group)
+			done = progress[objective] >= count
+		MissionObjectiveDef.Kind.DELIVER:
+			progress[objective] = 0
+			var first: int = record[at + MissionLoad.Obj.LIST_FIRST]
+			for entry: int in range(first, first + record[at + MissionLoad.Obj.LIST_COUNT]):
+				var item: int = world.mission_obj_list[entry]
+				progress[objective] += int(
+					world.mission_item_state[item] == MissionItemDef.State.DELIVERED
+				)
 			done = progress[objective] >= count
 	if failed:
 		world.mission_obj_state[objective] = MissionObjectiveDef.State.FAILED
@@ -493,6 +521,117 @@ static func _row_counts(world: World, objective: int, row: int, inside: int) -> 
 				and world.build_left[row] == 0
 			)
 	return owner == world.mission_player and type == record[at + MissionLoad.Obj.TYPE]
+
+
+## The CARRIED items (see Items); returns the items looked at.
+static func _carry_items(world: World) -> int:
+	var states: PackedInt32Array = world.mission_item_state
+	var holders: PackedInt32Array = world.mission_item_holder
+	for item: int in states.size():
+		if states[item] != CARRIED:
+			continue
+		var row: int = world.index_of(holders[item])
+		if row < 0:
+			states[item] = LYING
+			holders[item] = 0
+			_item_event(world, item)
+			continue
+		world.mission_item_x[item] = world.pos_x[row]
+		world.mission_item_y[item] = world.pos_y[row]
+		var area: int = world.mission_items[item * ITEM + MissionLoad.Item.AREA]
+		if area >= 0 and in_area(world.mission_areas, area, world.pos_x[row], world.pos_y[row]):
+			states[item] = MissionItemDef.State.DELIVERED
+			holders[item] = 0
+			_item_event(world, item)
+	return states.size()
+
+
+## The row pass's step for the LYING items (see Items); returns the items looked at.
+static func _item_row(world: World, row: int) -> int:
+	var states: PackedInt32Array = world.mission_item_state
+	var record: PackedInt32Array = world.mission_items
+	var found: PackedInt32Array = world.mission_item_found
+	var holders: PackedInt32Array = world.mission_item_holder
+	var bit: int = 1 << world.owner[row]
+	var cost: int = 0
+	for item: int in states.size():
+		if states[item] != LYING:
+			continue
+		cost += 1
+		var at: int = item * ITEM
+		var dx: int = world.pos_x[row] - world.mission_item_x[item]
+		var dy: int = world.pos_y[row] - world.mission_item_y[item]
+		var distance: int = dx * dx + dy * dy
+		var find: int = record[at + MissionLoad.Item.FIND]
+		if distance <= find * find and found[item] & bit == 0:
+			found[item] |= bit
+			_item_event(world, item)
+		var pick: int = record[at + MissionLoad.Item.PICK]
+		if (
+			record[at + MissionLoad.Item.TAKERS] & bit == 0
+			or distance > pick * pick
+			or not _may_carry(world, row, record[at + MissionLoad.Item.CLASSES])
+		):
+			continue
+		var id: int = world.unit_id[row]
+		if holders[item] == 0 or id < -holders[item]:
+			holders[item] = -id
+	return cost
+
+
+## After the row pass: each LYING item's candidate picks it up (see Items).
+static func _pick_items(world: World) -> void:
+	var states: PackedInt32Array = world.mission_item_state
+	var holders: PackedInt32Array = world.mission_item_holder
+	for item: int in states.size():
+		if states[item] != LYING or holders[item] >= 0:
+			continue
+		var id: int = -holders[item]
+		holders[item] = 0
+		var takers: int = world.mission_items[item * ITEM + MissionLoad.Item.TAKERS]
+		if world.mission_item_found[item] & takers == 0 or _holds(world, id):
+			continue
+		var row: int = world.index_of(id)
+		states[item] = CARRIED
+		holders[item] = id
+		world.mission_item_x[item] = world.pos_x[row]
+		world.mission_item_y[item] = world.pos_y[row]
+		_item_event(world, item)
+
+
+## Whether `row` may carry an item of `classes`: complete, mobile, of a class in the bits, and
+## holding no item.
+static func _may_carry(world: World, row: int, classes: int) -> bool:
+	var type: int = world.type_index[row]
+	return (
+		world.build_left[row] == 0
+		and world.type_speed[type] > 0
+		and (classes >> world.type_move_class[type]) & 1 == 1
+		and not _holds(world, world.unit_id[row])
+	)
+
+
+## Whether the row id `id` holds a CARRIED item (at most ITEMS_MAX comparisons).
+static func _holds(world: World, id: int) -> bool:
+	for item: int in world.mission_item_state.size():
+		if world.mission_item_state[item] == CARRIED and world.mission_item_holder[item] == id:
+			return true
+	return false
+
+
+## An ITEM event for `item` as it stands (World.Event).
+static func _item_event(world: World, item: int) -> void:
+	var events: PackedInt32Array = world.events
+	var at: int = events.size()
+	events.resize(at + World.EVENT_STRIDE)  # Event cadence: one change of one item.
+	events[at] = World.Event.ITEM
+	events[at + 1] = item
+	events[at + 2] = world.mission_item_x[item]
+	events[at + 3] = world.mission_item_y[item]
+	events[at + 4] = world.mission_item_state[item]
+	events[at + 5] = maxi(world.mission_item_holder[item], 0)  # A candidate is no holder yet.
+	events[at + 6] = world.mission_item_found[item]
+	events[at + 7] = 0
 
 
 static func _harvested(world: World) -> int:
