@@ -23,6 +23,9 @@ extends Node
 ##   low-power or ready chirp (`UiSounds.alert_played`) wins: it stops the line, and no line starts
 ##   while it plays. A line lowers the Sfx bus by `duck_db` and lets it back over
 ##   `duck_release_ms`.
+## - The commander (ADR 0057 Amendment 1, `commander`) wins too: no unit line starts while a
+##   commander line plays, and a commander line that starts (it only cuts in at the top priorities,
+##   `CommanderQueue`) stops the unit line.
 ## - Each list plays its lines in turn (a fixed rotation, no random generator, ADR 0057 section 9),
 ##   so a line never plays twice in a row while a list has two or more.
 ## - While the faction's set has no lines nothing plays, and `UiSounds` keeps the order chirp
@@ -39,6 +42,16 @@ const SETTINGS_PATH: String = "res://data/audio_voice_settings.tres"
 @export var runner: MatchRunner
 ## Its alerts stop a line and keep one from starting.
 @export var ui_sounds: UiSounds
+
+## The commander's lines (`CommanderVoice`): none of ours over one, and one that starts stops
+## ours. Untyped (`is_speaking()` and `line_started`), so tests may give a stand-in; null: none.
+var commander: Node:
+	set(value):
+		if is_inside_tree() and commander != null:
+			_link(false)
+		commander = value
+		if is_inside_tree():
+			_link(true)
 
 ## Only this player's units speak. The match setup sets it from the scenario (`main_view`).
 var local_player: int = -1
@@ -95,6 +108,8 @@ func _link(on: bool) -> void:
 		_link_one(controller.selection_changed, _on_selection_changed, on)
 	if ui_sounds != null:
 		_link_one(ui_sounds.alert_played, _on_alert, on)
+	if commander != null and commander.has_signal(&"line_started"):
+		_link_one(Signal(commander, &"line_started"), _on_commander_line, on)
 
 
 func _link_one(source: Signal, target: Callable, on: bool) -> void:
@@ -165,9 +180,21 @@ func _on_alert(seconds: float) -> void:
 			player.stop_line()
 
 
-## No line over an alert; none over another line, except an order over a fresh select line.
+## A commander line started (it cut in, or ours had ended): ours stops.
+func _on_commander_line(_priority: int) -> void:
+	if is_speaking():
+		_kind = Kind.NONE
+		var player: LinePlayer = _player()
+		if player != null:
+			player.stop_line()
+
+
+## No line over an alert or a commander line; none over another line, except an order over a fresh
+## select line.
 func _may_start(kind: Kind, now: int) -> bool:
 	if now < _alert_end:
+		return false
+	if commander != null and bool(commander.call(&"is_speaking")):
 		return false
 	if not is_speaking():
 		return true
