@@ -44,8 +44,8 @@ extends RefCounted
 ## that a key colour touches or not; so the page, the regions and the offsets are an SVG sheet's
 ## of the same canvases. Each player's keyed frames go as one strip through `recolour` (strip,
 ## player -> image: `WorldSort`'s `TeamRecolourPass`); without it, and under the dummy renderer,
-## they stay in the sentinel. Below bake scale 1.0 a frame is resized with Lanczos after the
-## recolour; at 1.0 it must already be its raster and nothing is resized.
+## they stay in the sentinel. Below bake scale 1.0 a frame is resized with Lanczos on premultiplied
+## alpha after the recolour; at 1.0 it must already be its raster and nothing is resized.
 ## Mission-only sheets (`IsoSheetDef.mission_only`, P728's captives, ADR 0056 section 18): `build`
 ## and `planned_page` leave them out unless `include` names their art id, so a skirmish's and the
 ## tutorial's pages never carry them. The mission rows fill `include` from the mission scenario; a
@@ -763,17 +763,16 @@ static func _rasterise(
 	return images
 
 
-## A copy of `image` at `raster`: Lanczos below bake scale 1.0; at 1.0 or more it must be the
-## raster already (the sheet's canvas at its part's factor), else it is refused (null).
+## A copy of `image` at `raster`: Lanczos on premultiplied alpha below bake scale 1.0
+## (`ArtResize.lanczos`, so the clear texels bring no dark rim in, B14); at 1.0 or more it must be
+## the raster already (the sheet's canvas at its part's factor), else it is refused (null).
 static func _sized_png(image: Image, raster: Vector2i, scale: float) -> Image:
 	if image == null or image.get_size() == raster:
 		return image
 	if scale >= 1.0:
 		push_error("IsoAtlas: a PNG frame is %s, its raster is %s" % [image.get_size(), raster])
 		return null
-	var sized: Image = image.duplicate()
-	sized.resize(raster.x, raster.y, Image.INTERPOLATE_LANCZOS)
-	return sized
+	return ArtResize.lanczos(image, raster)
 
 
 ## The frames of one build: slot (a baked frame) -> its SVG text and its canvas in 2x art px, and
