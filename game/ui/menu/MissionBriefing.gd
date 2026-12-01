@@ -14,19 +14,18 @@ extends MenuScreen
 ## its glyph and its word as on the card; and, once won, the best stars ("2/3") and the best time.
 ## Sideways the picture stands left of the words, a square as tall as the room under the title
 ## (at most 46 % of the safe width); upright one column, the picture up to the column's width and
-## 40 % of the visible height, so a tablet's is no thumbnail. START stands in the footer
-## bar beside the back link, filling the rest of it (at the bottom right sideways, the width of
-## the screen upright), so it is in view however far a long briefing scrolls. No ad is asked for
-## here (ADR 0056 section 16).
+## 40 % of the visible height, so a tablet's is no thumbnail. START stands in the footer bar beside
+## the back link and fills the rest of the bar, in both orientations (the look Michael approved,
+## 2026-12-01), so it is in view however far a long briefing scrolls. Its words and the best time's
+## are in `data/missions/text_en.tres`. No ad is asked for here (ADR 0056 section 16).
 
 const GLYPHS: String = "res://assets/art/svg/icons/%s.svg"
 const STAR_ART: Texture2D = preload("res://assets/art/svg/icons/glyph_star.svg")
 const EMBLEMS: Dictionary[StringName, Texture2D] = MissionsScreen.EMBLEMS
 const SIDE_WORDS: Dictionary[StringName, StringName] = MissionsScreen.SIDE_WORDS
 const TOKENS: StringName = &"HudTokens"
-## Translator note: the fastest win, %d minutes then %02d seconds, as in "Best time 4:12".
-const BEST_TIME: String = "Best time %d:%02d"
-const START_MISSION: String = "START MISSION"
+const BEST_TIME: StringName = &"mission.briefing.best_time"  ## "Best time %d:%02d".
+const START_MISSION: StringName = &"mission.briefing.start"
 const START_DP: Vector2 = Vector2(0.0, 64.0)
 const PREVIEW_DP: float = 200.0  ## The picture's least side; it grows to the room it has.
 const WIDE_SHARE: float = 0.46  ## Sideways the picture is at most this share of the safe width.
@@ -170,6 +169,7 @@ func _build_preview(rules: MissionRulesDef) -> void:
 	slot.name = &"MapPreviewSlot"
 	slot.theme_type_variation = &"MenuMapPreview"
 	slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_left.add_child(slot)
 	_preview = TextureRect.new()
 	_preview.name = &"MapPreview"
@@ -177,6 +177,7 @@ func _build_preview(rules: MissionRulesDef) -> void:
 	_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slot.add_child(_preview)
 	_preview.add_child(_labels(rules))
 	scroll.resized.connect(_size_preview, CONNECT_DEFERRED)
@@ -241,7 +242,10 @@ static func shown_areas(rules: MissionRulesDef) -> Array[StringName]:
 	for objective: MissionObjectiveDef in rules.objectives if rules != null else []:
 		if objective.starts_hidden:
 			continue
-		for id: StringName in [objective.area] + objective.areas:
+		var ids: Array[StringName] = [objective.area]
+		if objective.kind == MissionObjectiveDef.Kind.VISIT:  # MissionLoad keeps no other's.
+			ids.append_array(objective.areas)
+		for id: StringName in ids:
 			if id != &"" and not found.has(id):
 				found.append(id)
 	return found
@@ -256,7 +260,8 @@ func _build_sides() -> void:
 	var enemy: StringName = MissionDef.SIDES[1 - MissionDef.SIDES.find(def.side)]
 	for pair: Array in [[def.side, ResultText.YOU], [enemy, ResultText.ENEMY]]:
 		_glyph(row, EMBLEMS.get(pair[0]), EMBLEM_DP)
-		_label(row, "%s · %s" % [tr(pair[1]), tr(SIDE_WORDS[pair[0]])], &"", false)
+		var words: PackedStringArray = PackedStringArray([tr(pair[1]), tr(SIDE_WORDS[pair[0]])])
+		_label(row, tr(MissionCardWords.SEPARATOR).join(words), &"", false)
 
 
 ## The objectives told at the start, primary first, then the conditions, then BONUS.
@@ -282,7 +287,8 @@ func _build_objectives(rules: MissionRulesDef) -> void:
 			_glyph(row, load(GLYPHS % ("glyph_star" if bonus else "glyph_objective")), GLYPH_DP)
 			var text: String = tr(String(objective.text_key))
 			if bonus:
-				text = "%s · %s" % [tr(MissionCardWords.BONUS), text]
+				var parts: PackedStringArray = PackedStringArray([tr(MissionCardWords.BONUS), text])
+				text = tr(MissionCardWords.SEPARATOR).join(parts)
 			_label(row, text, &"").size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 

@@ -5,7 +5,9 @@
 ; 2026-11-29) and both chapter hooks are approved: Michael approved the hooks exactly as written,
 ; 2026-11-29. The mission titles are ADR 0056 section 19's. The objective card's words
 ; (`mission.card.*`, P710a) and the convoy's line and the pause menu's Leave words (P710b)
-; are approved by Michael, 2026-12-01.
+; are approved by Michael, 2026-12-01, and so are the briefing's START MISSION and best time
+; (P709, Michael's JA of 2026-12-01). Translator note for `mission.briefing.best_time`: the
+; fastest win, %d minutes then %02d seconds, as in "Best time 4:12".
 
 [ext_resource type="Script" path="res://game/ui/tutorial/TutorialTextDef.gd" id="1_text"]
 
@@ -53,7 +55,9 @@ keys = PackedStringArray(
 "mission.pause.leave",
 "mission.pause.leave_question",
 "mission.pause.leave_detail",
-"mission.pause.leave_yes"
+"mission.pause.leave_yes",
+"mission.briefing.start",
+"mission.briefing.best_time"
 )
 words = PackedStringArray(
 "The Treadline",
@@ -97,5 +101,7 @@ words = PackedStringArray(
 "LEAVE MISSION",
 "LEAVE THE MISSION?",
 "It starts over next time.",
-"LEAVE"
+"LEAVE",
+"START MISSION",
+"Best time %d:%02d"
 )
