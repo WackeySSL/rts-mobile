@@ -48,6 +48,12 @@ const RELIEF_HEIGHT: Dictionary[String, int] = {
 	"ramp/sw_low_cheek": 66,
 	"ramp/sw_low_plain": 66,
 	"ramp/sw_whole_cheek": 126,
+	"ramp/ne_low_back": 126,
+	"ramp/ne_low_back_front": 126,
+	"ramp/se_low_back": 126,
+	"ramp/sw_low_back": 126,
+	"ramp/nw_low_back": 126,
+	"ramp/nw_low_back_front": 126,
 	"ramp_corner/e_inner": 98,
 	"ramp_corner/e_outer": 66,
 	"ramp_corner/e_side_ne": 85,
@@ -104,7 +110,9 @@ static func origin_of(terrain: StringName, kind: StringName, mask: String) -> Ve
 
 
 ## The ramp masks the kit must list: `<dir>_<span>_<col>`, 22 of them (no `whole_plain` towards se
-## or sw: that ramp is edge-on to the camera and draws nothing).
+## or sw: that ramp is edge-on to the camera and draws nothing), then B21's `<dir>_low_back` and
+## `<dir>_low_back_front` of ne and nw (se and sw have no front stub): the plateau's face over a
+## recessed ramp's low span; 28 in all.
 static func ramp_masks() -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	for dir: String in RAMP_DIRS:
@@ -113,6 +121,10 @@ static func ramp_masks() -> PackedStringArray:
 				if span == "whole" and col == "plain" and dir in ["se", "sw"]:
 					continue
 				found.append("%s_%s_%s" % [dir, span, col])
+	for dir: String in RAMP_DIRS:
+		found.append("%s_low_back" % dir)
+		if dir in ["ne", "nw"]:
+			found.append("%s_low_back_front" % dir)
 	return found
 
 

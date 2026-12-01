@@ -44,6 +44,9 @@ var _pass: PackedByteArray = PackedByteArray()  ## The pass each kind is drawn i
 var _anim: PackedInt32Array = PackedInt32Array()
 var _anim_ms: PackedFloat32Array = PackedFloat32Array()
 var _loop: PackedByteArray = PackedByteArray()
+# The baked strip a kind was switched to (`set_flipbook`; &"" for a sprite), its old sprite's width.
+var _strip: Array[StringName] = []
+var _old_px: PackedFloat32Array = PackedFloat32Array()
 # The styles: sprite kind, life ms, rise and drift px, growth from and to, alpha, hold ms.
 var _s_kind: PackedInt32Array = PackedInt32Array()
 var _s_life: PackedFloat32Array = PackedFloat32Array()
@@ -53,6 +56,7 @@ var _s_from: PackedFloat32Array = PackedFloat32Array()
 var _s_to: PackedFloat32Array = PackedFloat32Array()
 var _s_alpha: PackedFloat32Array = PackedFloat32Array()
 var _s_hold: PackedFloat32Array = PackedFloat32Array()
+var _s_tint: PackedColorArray = PackedColorArray()  ## The colour a style multiplies its quads by.
 # The puffs.
 var _born: PackedFloat64Array = PackedFloat64Array()  ## Match ms.
 var _at: PackedVector2Array = PackedVector2Array()
@@ -66,6 +70,7 @@ var _q_kind: PackedByteArray = PackedByteArray()
 var _q_frame: PackedInt32Array = PackedInt32Array()  ## The region after the kind's first.
 var _q_flip: PackedByteArray = PackedByteArray()
 var _q_alpha: PackedFloat32Array = PackedFloat32Array()
+var _q_tint: PackedColorArray = PackedColorArray()
 var _q_age: PackedFloat32Array = PackedFloat32Array()
 var _q_seed: PackedInt32Array = PackedInt32Array()
 
@@ -82,6 +87,8 @@ func setup(kinds: Array[StringName], styles: int) -> void:
 		_anim.append(1)
 		_anim_ms.append(0.0)
 		_loop.append(0)
+		_strip.append(&"")
+		_old_px.append(page.life_region(kind, 0).size.x)
 		for frame: int in LifeRegions.FRAMES[kind]:
 			_regions.append(page.life_region(kind, frame))
 	_s_life.resize(styles)
@@ -91,6 +98,8 @@ func setup(kinds: Array[StringName], styles: int) -> void:
 	_s_to.resize(styles)
 	_s_alpha.resize(styles)
 	_s_hold.resize(styles)
+	_s_tint.resize(styles)
+	_s_tint.fill(Color.WHITE)
 	_s_kind.resize(styles)
 
 
@@ -116,6 +125,31 @@ func set_animation(
 	_loop[kind] = 1 if loop else 0
 
 
+## Kind `kind` becomes the baked flipbook `strip` of the page (P764), played once over each puff's
+## life, its base anchor (`FxRegions.anchor`) on the puff's spot, never mirrored (the light is
+## baked). Returns false and leaves the sprite when the page left the strip out. Setup only.
+func set_flipbook(kind: int, strip: StringName) -> bool:
+	var regions: Array[Rect2] = []
+	for frame: int in FxRegions.FRAMES:
+		regions.append(FxPage.shared().frame_region(strip, frame))
+	if regions[0].size == Vector2.ZERO:
+		return false
+	set_animation(kind, regions, FxRegions.FRAMES, 0.0, false)
+	_anchors[kind] = FxRegions.anchor(strip)
+	_mirror[kind] = 0
+	_strip[kind] = strip
+	return true
+
+
+## The growth to give a style of `kind` that was meant for its sprite over `grow`: for a kind
+## switched to a flipbook, a constant growth that ends as wide as the sprite did (the flipbook
+## swells by itself, `FxRegions.late_scale`); else `grow`.
+func flip_grow(kind: int, grow: Vector2) -> Vector2:
+	if _strip[kind] == &"":
+		return grow
+	return Vector2.ONE * FxRegions.late_scale(_strip[kind], _old_px[kind], grow)
+
+
 ## Style `style` is sprite `kind`; a puff lives `life_ms`, rises `rise` px and drifts east `drift`
 ## px, grows from `grow_from` to `grow_to` times its frame and fades from `alpha`: linearly to 0,
 ## or, with `hold_ms` above 0, holding `alpha` for `hold_ms` and fading over the rest of its life.
@@ -139,6 +173,12 @@ func set_style(
 	_s_hold[style] = hold_ms
 
 
+## Style `style` draws its quads multiplied by `tint` (rgb; the alpha stays the puff's), white by
+## default. Setup or a tick's `read`: allocates nothing.
+func set_tint(style: int, tint: Color) -> void:
+	_s_tint[style] = Color(tint.r, tint.g, tint.b, 1.0)
+
+
 ## Sets the slots of the ring (any change empties it): the guard, which a frame path may call.
 func size_to(slots: int) -> void:
 	if maxi(slots, 0) != _size:
@@ -159,6 +199,7 @@ func _resize(slots: int) -> void:
 	_q_frame.resize(slots)
 	_q_flip.resize(slots)
 	_q_alpha.resize(slots)
+	_q_tint.resize(slots)
 	_q_age.resize(slots)
 	_q_seed.resize(slots)
 	clear()
@@ -252,6 +293,7 @@ func plan(now_ms: float) -> void:
 		if hold > 0.0:
 			fade = clampf((span - age) / maxf(span - hold, 1.0), 0.0, 1.0)
 		_q_alpha[_quads] = _s_alpha[style] * fade
+		_q_tint[_quads] = _s_tint[style]
 		_quads += 1
 
 
@@ -277,7 +319,8 @@ func draw(item: CanvasItem, atlas: Texture2D, pass_of: int) -> void:
 		if _pass[_q_kind[index]] != pass_of:
 			continue
 		var rect: Rect2 = quad_rect(index)
-		var color: Color = Color(1.0, 1.0, 1.0, _q_alpha[index])
+		var tint: Color = _q_tint[index]
+		var color: Color = Color(tint.r, tint.g, tint.b, _q_alpha[index])
 		var region: Rect2 = _regions[_first[_q_kind[index]] + _q_frame[index]]
 		painted += 1
 		if _q_flip[index] == 1:  # About the vertical edge of its box: the right edge is the origin.
@@ -315,6 +358,11 @@ func quad_rect(index: int) -> Rect2:
 	return Rect2(_q_rect[at], _q_rect[at + 1], _q_rect[at + 2], _q_rect[at + 3])
 
 
+## The page region quad `index` is drawn from.
+func quad_region(index: int) -> Rect2:
+	return _regions[_first[_q_kind[index]] + _q_frame[index]]
+
+
 func quad_kind(index: int) -> int:
 	return _q_kind[index]
 
@@ -335,6 +383,12 @@ func quad_flipped(index: int) -> bool:
 
 func quad_alpha(index: int) -> float:
 	return _q_alpha[index]
+
+
+## The colour quad `index` is drawn with: its style's tint, its alpha.
+func quad_color(index: int) -> Color:
+	var tint: Color = _q_tint[index]
+	return Color(tint.r, tint.g, tint.b, _q_alpha[index])
 
 
 ## The frame of quad `index`: its region after the kind's first (look x frames + flipbook frame).

@@ -3,7 +3,7 @@
 # API v1 = v0 (ADR 0007 section 6): v0 is defined in ADR 0003 section 7 and Phase 2 keeps it.
 extends Node
 
-## A player just gave an order (UiSounds' acknowledgement chirp, ADR 0041 section 4). Emitted once
+## A player just gave an order (UiSounds, the unit lines and the commander listen). Emitted once
 ## per Command by `submit`, after it is queued; never by `submit_logged`. Listeners must not modify
 ## the Command.
 signal submitted(command: Command)
@@ -20,7 +20,7 @@ func submit(command: Command) -> void:
 
 
 ## The same queueing as `submit` without the signal: the Restorer's path for a logged order, so a
-## restore never chirps (ADR 0041 section 4).
+## restore is never voiced (ADR 0041 section 4).
 func submit_logged(command: Command) -> void:
 	if command == null:
 		return

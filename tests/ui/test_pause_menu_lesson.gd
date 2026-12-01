@@ -103,6 +103,21 @@ func test_leave_goes_to_the_tutorial_screen_in_a_lesson_and_to_the_menu_in_a_ski
 	assert_bool(TutorialStart.first_launch_due()).is_true()  # A drill is not Basics.
 
 
+## The question reads the lesson's words, set on each open (the label was built once before P710b).
+func test_a_lessons_question_reads_leave_tutorial() -> void:
+	await _open_main()
+	_flow.setup = MatchSetup.new()
+	_flow.setup.lesson_id = &"basics"
+	await _open_menu()
+	(_menu.find_child("ExitButton", true, false) as Button).pressed.emit()
+	var words: PackedStringArray = PackedStringArray()
+	for dialog: Node in _menu.find_children("*", "ConfirmDialog", true, false):
+		if (dialog as ConfirmDialog).visible:
+			for label: Node in dialog.find_children("*", "Label", true, false):
+				words.append((label as Label).text)
+	assert_array(Array(words)).contains(["LEAVE TUTORIAL?", "You lose this match."])
+
+
 func _exit_through_the_question() -> void:
 	(_menu.find_child("ExitButton", true, false) as Button).pressed.emit()
 	for dialog: Node in _menu.find_children("*", "ConfirmDialog", true, false):

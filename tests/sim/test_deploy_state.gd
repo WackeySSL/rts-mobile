@@ -27,7 +27,9 @@ func test_the_layout_version_and_the_new_arrays_are_the_contract() -> void:
 	assert_int(World.STATE_FORMAT).is_equal(11)
 	assert_int(World.ROW_ARRAYS.size()).is_equal(33)
 	assert_array(World.ROW_ARRAYS.slice(-3)).is_equal([&"exit_left", &"exit_dir", &"deploy_cell"])
-	assert_array(World.TYPE_ARRAYS.slice(-4)).is_equal([&"type_door_depth"] + TYPE_TABLES)
+	assert_array(World.TYPE_ARRAYS.slice(-5)).is_equal(
+		[&"type_door_depth", &"type_door_depth_e"] + TYPE_TABLES
+	)
 	var names: PackedStringArray = World.hash_section_names()
 	assert_str(names[34]).is_equal("deploy_cell")
 	assert_str(names[35]).is_equal("projectiles")

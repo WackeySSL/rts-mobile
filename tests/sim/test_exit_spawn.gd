@@ -31,12 +31,15 @@ const QUEUE: int = 1 * World.TABS + World.Tab.VEHICLES
 
 
 ## A world with player 1's factory facing `facing` (its id is 1) and `depth` on its type.
-func _rig(facing: int = Buildings.Facing.SOUTH, depth: int = DEPTH, ore: Array = []) -> World:
+func _rig(
+	facing: int = Buildings.Facing.SOUTH, depth: int = DEPTH, ore: Array = [], depth_e: int = 0
+) -> World:
 	var world: World = Ore.world(Ore.grass(40, 40, ore), ["vehicle_factory", "light_tank"])
 	var spot: Vector2i = SPOTS[facing]
 	var type: int = Ore.type_of(world, "vehicle_factory")
 	world.add_building(1, type, spot.x, spot.y)
 	world.type_door_depth[type] = depth
+	world.type_door_depth_e[type] = depth_e  # The shipped data's east depth is not under test here.
 	world.credits[1] = 10000
 	return world
 
@@ -123,6 +126,63 @@ func test_the_birth_is_n_steps_behind_the_exit_tile_turned_for_all_four_facings(
 			. is_equal([at.x, at.y, steps, facing])
 		)
 		assert_int(steps).is_equal(10)  # ceil(1140 / 120): born up to one step past the plane.
+
+
+## The birth of a light tank (speed 120) for a producer facing `facing` with the given depths.
+func _born_at(facing: int, depth: int, depth_e: int) -> Array:
+	var world: World = _rig(facing, depth, [], depth_e)
+	_queue_done(world)
+	_until_born(world)
+	var row: int = _tanks(world)[0]
+	return [world.pos_x[row], world.pos_y[row], world.exit_left[row], _centre(_exit_tile(world))]
+
+
+func _check_east_and_west_use_the_east_depth_with_the_sign_mirrored() -> void:
+	for facing: int in [Buildings.Facing.EAST, Buildings.Facing.WEST]:
+		var got: Array = _born_at(facing, DEPTH, 900)  # ceil(900 / 120) = 8 steps.
+		var at: Vector2i = (got[3] as Vector2i) + BACK[facing] * (8 * 120)
+		(
+			assert_array([got[0], got[1], got[2]])
+			. override_failure_message("facing %d" % facing)
+			. is_equal([at.x, at.y, 8])
+		)
+
+
+func _check_north_and_south_ignore_the_east_depth() -> void:
+	for facing: int in [Buildings.Facing.NORTH, Buildings.Facing.SOUTH]:
+		var got: Array = _born_at(facing, DEPTH, 900)
+		var at: Vector2i = (got[3] as Vector2i) + BACK[facing] * (10 * 120)
+		assert_array([got[0], got[1], got[2]]).is_equal([at.x, at.y, 10])
+
+
+func _check_an_east_depth_of_0_falls_back_to_the_depth() -> void:
+	for facing: int in [Buildings.Facing.EAST, Buildings.Facing.WEST]:
+		var got: Array = _born_at(facing, DEPTH, 0)
+		var at: Vector2i = (got[3] as Vector2i) + BACK[facing] * (10 * 120)
+		assert_array([got[0], got[1], got[2]]).is_equal([at.x, at.y, 10])
+
+
+## P809s: the per-facing door depth (`door_depth_e_milli`) for EAST and WEST, the fallback, and the
+## gate's steps; one test, so that the suite stays under the public method limit.
+func test_east_and_west_use_the_east_depth_and_north_and_south_do_not() -> void:
+	_check_east_and_west_use_the_east_depth_with_the_sign_mirrored()
+	_check_north_and_south_ignore_the_east_depth()
+	_check_an_east_depth_of_0_falls_back_to_the_depth()
+	_check_the_gate_runs_its_steps_from_the_east_depth()
+
+
+func _check_the_gate_runs_its_steps_from_the_east_depth() -> void:
+	var world: World = _rig(Buildings.Facing.EAST, DEPTH, [], 900)
+	world.rally_x[QUEUE] = 20000
+	world.rally_y[QUEUE] = 20000
+	_queue_done(world)
+	_until_born(world)
+	var row: int = _tanks(world)[0]
+	for step: int in 8:
+		Rig.step(world)
+	assert_int(world.exit_left[row]).is_equal(0)  # 8 steps, not the south depth's 10.
+	var centre: Vector2i = _centre(_exit_tile(world))
+	assert_array([world.pos_x[row], world.pos_y[row]]).is_equal([centre.x, centre.y])
 
 
 func test_the_n_steps_of_the_real_sim_land_exactly_on_the_exit_tile_centre() -> void:
