@@ -18,13 +18,13 @@ func test_application() -> void:
 
 
 func test_scene_files_exist() -> void:
-	for path: String in [BOOT_SCENE, MAIN_SCENE, ArtIntro.SPLASH_PATH]:
+	for path: String in [BOOT_SCENE, MAIN_SCENE, ArtIntro.KEYART_SPLASH_PATH]:
 		assert_bool(FileAccess.file_exists(path)).is_true()
 		assert_bool(ResourceLoader.exists(path)).is_true()
 
 
 ## ADR 0043 section 1: the engine's boot splash is ours, the values of
-## `ArtIntro.BOOT_SPLASH_SETTINGS` (the tool that draws the PNG owns them). Without them the Godot
+## `ArtIntro.BOOT_SPLASH_SETTINGS` (the splash facts every platform shares). Without them the Godot
 ## logo shows first.
 func test_boot_splash_is_the_games_own() -> void:
 	for key: String in ArtIntro.BOOT_SPLASH_SETTINGS:
