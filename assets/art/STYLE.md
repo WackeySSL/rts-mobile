@@ -2957,7 +2957,10 @@ camera zoom 1 are world px, and the SVG is twice as large.
 - `assets/art/fx/<kind>.png` (ADR 0059 section 3, plan rows P760 and P762): baked flipbooks, one strip of
   16 square cells of 96 px per kind, rendered by `scripts/prerender.sh --fx` from
   `assets/art/models/fx/<kind>_fx.tres`; the base anchor of a cell (`FxRegions.ANCHORS`) is the ground
-  point the game puts on the source. `smoke` (P762): light warm grey (about #9D9B9A over its opaque
+  point the game puts on the source. `explosion_smoke` (P762e): the smoke of a blast, warm dark grey
+  (about #2D2520 over its opaque texels), dense at birth, growing from about a third to two thirds of
+  its cell and thinning as it rises; smoke only, the hot core is P773's fireball shader.
+  `smoke` (P762): light warm grey (about #A19B93 over its opaque
   texels), soft, growing and rising; `soot` (P762): near-black (about #151312), dense and rising;
   `dust` (P762): tan (about #9D8561), low, spreading wide. Each is toned to its row of the FX1 spike.
 
@@ -4337,4 +4340,5 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-30 | v1.85 (P656c2s, lane s5, ADR 0053 section 7, no rule change): the standard kit's rock bases 0-2 carry 3 to 5 low boulders and its scrub bases 5 to 7 low shrubs (blocked ground reads blocked on every kit map); no dark seam line along a blend's or shore's full side (`post.py --ground`); every standard and Heron ground piece re-baked |
 | 2026-11-30 | v1.86 (P656h, lane s5, ADR 0053, no rule change): side variants: a second, mirrored piece of every blend side and of the shore and rock edge sides towards grass, sand or scrub, picked by a hash of the edge ("Side variants" under the kit's ground rules); 36 pieces a kit. |
 | 2026-11-30 | v1.88 (P688d, art-director, ADR 0055 R5, no rule change; Michael's answers on round 1: the s corner and the terraced se/sw ramps are kept, the crest gets another round): the plateau back-edge crest is a cliff edge: a bevelled lip, a dark drop line and a soft cast shadow that fades out (about 13 texels), joined with no break at cell joints (bands owned by screen column); crest canvases are 128 x 56 with origin (64, 112) (8 rows of head); the back corner `s` (4 pieces, the kit's 16) in the standard kit and Heron's; the `se`/`sw` ramps and `s` corner get terrace lines, a dark foot band and no stub cheeks as functions of the tone step; relief band with props 404 rows (402), cap 640 |
+| 2026-11-30 | v1.89 (P762e, art-director, ADR 0059 section 3): the first baked flipbook, `fx/explosion_smoke.png` (16 x 96 px, warm dark grey smoke of a blast, no fire), and its line in "Life effects". Look approved by Michael 2026-11-30 |
 | 2026-12-01 | v1.91 (P762, art-director, ADR 0059 section 3): the smoke, soot and dust flipbooks, `fx/smoke.png`, `fx/soot.png` and `fx/dust.png` (16 x 96 px each), and their line in "Life effects". Michael's gate pending |

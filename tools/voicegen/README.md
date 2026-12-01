@@ -9,7 +9,9 @@ text to speech. **It never runs in CI**: no workflow names it (a test in
 - `lines/<faction>.json`: one line file per faction (`fossil`, `renew`). It holds the model id,
   the output format (`pcm_<rate>`: raw 16-bit mono PCM), the voices (id, name, type `premade` or
   `generated` for Voice Design, and the Voice Design description), the voice settings, the edits
-  and the line list (`id`, `text`, `kind` `select`, `order` or `commander`, `voice_id`). A
+  and the line list (`id`, `text`, `kind` `select`, `order`, `commander` or `annoyed`, `voice_id`).
+  An `annoyed` line (UV1: the same own unit tapped again and again) names its `units`: `any`,
+  `vehicle` or `infantry`. A
   `commander` line (ADR 0057 Amendment 1) also names its `event` (one of `CommanderEventDef.IDS`)
   and, for `unit_ready` only, may name `count_min` (1 to 4, 4 = four and more). A line may lay its
   own `settings` or `edits` over the file's (a commander line that needs more room changes only
