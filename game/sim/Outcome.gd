@@ -112,8 +112,9 @@ static func apply_surrender(world: World, command: Command) -> bool:
 ## aliased arrays, no allocation. An owner past the per-player arrays of a hand-built World, or a
 ## type past the footprint table, is a unit (or nobody) rather than an error. A cancelled site
 ## (`Production.CANCELLED`), a sold building (`Production.SOLD`) and a squad that boarded
-## (`Carry.BOARDED`) count for nobody, nor does a captive lifted out (`Mission.EXTRACTED`, P721),
-## and neither does a vehicle that deployed (`Deploy.DEPLOYED`, ADR 0063 section 5).
+## (`Carry.BOARDED`) count for nobody, nor does a captive lifted out (`Mission.EXTRACTED`, P721)
+## or a claimed vehicle (`Mission.CLAIMED`, P724), and neither does a vehicle that deployed
+## (`Deploy.DEPLOYED`, ADR 0063 section 5).
 static func count_losses(world: World) -> void:
 	var alive: PackedInt32Array = world.hp
 	var pending: PackedInt32Array = world.build_left
@@ -134,6 +135,7 @@ static func count_losses(world: World) -> void:
 			or pending[row] == Carry.BOARDED
 			or pending[row] == Deploy.DEPLOYED
 			or pending[row] == Mission.EXTRACTED
+			or pending[row] == Mission.CLAIMED
 		):
 			continue
 		if types[row] < widths.size() and widths[types[row]] > 0:
