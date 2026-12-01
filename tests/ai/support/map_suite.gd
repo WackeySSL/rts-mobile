@@ -63,6 +63,12 @@ func _start(
 	own.wave_first_tick = WAVE_TICK
 	own.wave_first_strength = WAVE_STRENGTH
 	own.scout_first_tick = CAP * 10
+	# The map suites judge routes and the stall answer (P555b), not the wave's assembly and press
+	# (AI2a, its own suites): with them on, a wave that waits short of the walls shoots them on its
+	# own, and the stall answer they pin is never needed.
+	own.assembly_tiles = 0
+	own.press_trade_percent = 0
+	own.recall_wave_percent = 0
 	var def: OpponentDef = Opp.def_of(_faction)
 	if stall_window >= 0 or scout_units >= 0:
 		def = def.duplicate() as OpponentDef
