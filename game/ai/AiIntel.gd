@@ -264,6 +264,7 @@ func run(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Command]
 		found = Vector2i(memory.vehicle_x, memory.vehicle_y)
 	if found.x >= 0:
 		memory.search_sector = AiMemory.NONE
+		memory.sweep_sector = AiMemory.NONE  # A resumed re-sweep picks afresh, with a fresh hold.
 		memory.base_x = found.x
 		memory.base_y = found.y
 	elif home.x >= 0:

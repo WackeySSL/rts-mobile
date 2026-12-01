@@ -87,12 +87,13 @@ extends Resource
 ## has not explored after marching this many ticks since the pick is given up. 0 = off. Easy does
 ## not search.
 @export var search_hold_ticks: int = 0
-## The last stand (plan row P866, ADR 0063 section 7; off by default like the fields above, so
+## The last stand (plan row P866, ADR 0063 section 11; 0 by default like the fields above, so
 ## the frozen files play as before): an own row within this many tiles of the enemy HQ vehicle's
 ## last seen tile, with the vehicle not seen, clears that memory, and from then on, with no producer
 ## known and no unexplored sector left to search, `AiSearch` re-sweeps the map's sectors nearest
 ## that tile first; a sector counts as swept when an own row comes this close to its centre, or
-## once the wave has marched `sweep_hold_ticks` since its pick (0: never given up). 0 = off: the
+## once the wave has marched `sweep_hold_ticks` since its pick (0: never given up). 0 turns off
+## only the look and the re-sweep: a seen deployer is still offered as the base estimate, but its
 ## last seen tile is kept for good and nothing is re-swept.
 @export var search_visit_tiles: int = 0
 @export var sweep_hold_ticks: int = 0

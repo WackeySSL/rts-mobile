@@ -14,14 +14,15 @@ extends RefCounted
 ## (unreachable, or the wave is elsewhere) is skipped for good: the clock runs only while the wave
 ## squad is out. 0 = off.
 ##
-## The re-sweep (plan row P866, ADR 0063 section 7): once an enemy HQ vehicle has been seen and its
+## The re-sweep (plan row P866, ADR 0063 section 11): once an enemy HQ vehicle has been seen and its
 ## last seen tile looked at (`AiMemory.vehicle_tick` set, `vehicle_id` cleared by `AiIntel`), and no
 ## unexplored sector is left to search (or the level does not search), the goal is the sector of the
 ## whole map, explored or not, not yet swept in this round, whose true centre is nearest that tile;
-## the same tie key, taken from that tile toward the mirror point, so both seats sweep mirrored
-## sectors. A sector is swept when an own row comes within `visit_tiles` of its centre
-## (`AiMemory.sweep_visited`) or the wave has marched `sweep_hold_ticks` since the pick; all swept
-## starts a new round. `visit_tiles` 0 = off.
+## the same tie key, taken from that tile toward the mirror point, with its parts swapped for the
+## seat whose enemy lies to the west on a transpose map (AiEconomy's reflect), so both seats sweep
+## mirrored sectors on either symmetry. A sector is swept when an own row comes within
+## `visit_tiles` of its centre (`AiMemory.sweep_visited`) or the wave has marched `sweep_hold_ticks`
+## since the pick; all swept starts a new round. `visit_tiles` 0 = no re-sweep.
 
 ## Copied from the level when the manager is made.
 var hold_ticks: int = 0
@@ -158,7 +159,8 @@ func _sweep(
 
 
 ## The sector not swept in this round whose true centre is nearest `last`, the tie key taken from
-## `last` toward the mirror point; -1 for none.
+## `last` toward the mirror point and reflected on a transpose map for the seat whose enemy lies to
+## the west (`away.x` < 0), as `AiEconomy._orient` reflects; -1 for none.
 func _pick_sweep(
 	view: PlayerView,
 	memory: AiMemory,
@@ -168,6 +170,11 @@ func _pick_sweep(
 	intel: AiIntel
 ) -> int:
 	var away: Vector2i = Vector2i(signi(mirror.x - home.x), signi(mirror.y - home.y))
+	var reflect: bool = (
+		view.map_symmetry == MapRelief.SYM_TRANSPOSE
+		and view.map_cols == view.map_rows
+		and away.x < 0
+	)
 	var best: int = -1
 	var best_distance: int = 0
 	var best_key: Vector2i = Vector2i.ZERO
@@ -177,6 +184,8 @@ func _pick_sweep(
 		var doubled: Vector2i = _doubled(view, sector, intel)
 		var distance: int = AiIntel._distance(doubled, 2 * last)
 		var key: Vector2i = (doubled - 2 * last) * away
+		if reflect:
+			key = Vector2i(key.y, key.x)
 		if (
 			best < 0
 			or distance < best_distance

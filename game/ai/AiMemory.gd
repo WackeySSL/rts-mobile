@@ -88,7 +88,7 @@ var search_sector: int = NONE
 var search_spent: int = 0
 var search_last: int = NONE
 var search_skipped: PackedInt32Array = PackedInt32Array()
-## The last stand (plan row P866, ADR 0063 section 7): the enemy deployer (HQ vehicle) last seen,
+## The last stand (plan row P866, ADR 0063 section 11): the enemy deployer (HQ vehicle) last seen,
 ## nearest the own Headquarters, by id and tile (NONE: none, or the spot was looked at and it was
 ## gone), and the tick it was last seen (NONE: never; it stays set once a deployer was seen, so the
 ## re-sweep knows one may still drive about). Written by AiIntel.

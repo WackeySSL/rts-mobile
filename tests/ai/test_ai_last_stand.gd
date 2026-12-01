@@ -1,14 +1,14 @@
 extends "res://tests/ai/support/intel_suite.gd"
-## The AI copes with an enemy that has only its HQ vehicle left (plan row P866, ADR 0063 section 7):
-## `AiIntel` offers a seen enemy deployer as the base estimate when no producer is known,
+## The AI copes with an enemy that has only its HQ vehicle left (plan row P866, ADR 0063 section
+## 11): `AiIntel` offers a seen enemy deployer as the base estimate when no producer is known,
 ## `AiMemory` keeps the last seen vehicle (id, tile, tick) until an own row looks at the spot and
 ## finds it gone, and `AiSearch` then re-sweeps the map's sectors nearest that tile; a second enemy
-## Headquarters is a producer like any other. The rig plays the frozen arena rosters, which have
-## no deployer, so the fixture marks the fossil light tank as one (`type_deploys_to` = the
-## Headquarters), as tests/sim/test_outcome_deployer.gd does; the AI reads nothing of a deployer
-## but that table, and the last test holds the shipped Spudder and Hubcar (P859) to it. The rig's
-## map is 40 x 40 tiles in sectors of 8 (5 x 5), player 1's Headquarters on tile (7, 7); player 2's
-## base is hidden.
+## Headquarters is a producer like any other. The rig plays the frozen arena rosters, which have no
+## deployer, so the fixture marks the fossil light tank as one (`type_deploys_to` = the
+## Headquarters), as tests/sim/test_outcome_deployer.gd does; the AI reads nothing of a deployer but
+## that table, and a test holds the shipped Spudder and Hubcar (P859) to it. The rig's map is 40 x
+## 40 tiles in sectors of 8 (5 x 5), player 1's Headquarters on tile (7, 7); player 2's base is
+## hidden.
 
 ## A tile the Headquarters sees and one far out of any own row's sight.
 const NEAR: Vector2i = Vector2i(10, 11)
@@ -197,6 +197,65 @@ func test_the_sweep_hold_gives_up_a_sector_the_wave_does_not_reach() -> void:
 	assert_int(_memory.sweep_sector).is_not_equal(first)
 
 
+## M3 of lens-2: the hold runs only while the wave marches; with no wave out the sector is kept.
+func test_the_sweep_hold_does_not_run_while_no_wave_is_out() -> void:
+	_lose_the_vehicle()
+	var first: int = _memory.sweep_sector
+	var hold: int = Rig.level_of("normal").sweep_hold_ticks
+	_run(20 + hold)
+	_run(20 + 2 * hold)
+	assert_int(_memory.sweep_sector).is_equal(first)
+	assert_int(_memory.sweep_spent).is_equal(0)
+	assert_int(_memory.search_swept[first]).is_equal(0)
+
+
+## M2 of lens-2: a new sighting after a part of a round starts the re-sweep afresh, so the sectors
+## swept before are open again and the next loss starts at the sector nearest the new spot.
+func test_a_new_sighting_after_part_of_a_round_starts_the_sweep_afresh() -> void:
+	var looker: int = _lose_the_vehicle()
+	for step: int in 3:
+		_put(looker, _intel.centre_of(_view(), _memory.sweep_sector))
+		_run(30 + step * 10)
+	assert_int(_memory.search_swept.count(1)).is_greater_equal(3)
+	assert_int(_memory.search_swept[SPOT_SECTOR]).is_equal(1)
+	# The vehicle is back at the spot and seen.
+	var id: int = _vehicle(SPOT)
+	_put(looker, BESIDE)
+	_run(70)
+	assert_int(_memory.vehicle_id).is_equal(id)
+	assert_int(_memory.search_swept.count(1)).is_equal(0)
+	assert_int(_memory.sweep_sector).is_equal(AiMemory.NONE)
+	# Gone again, the spot looked at: the round starts at the spot's sector, swept before.
+	AiRig.kill(_world, _loop, _row_in_world(id))
+	_settle()
+	_run(80)
+	assert_int(_memory.vehicle_id).is_equal(AiMemory.NONE)
+	assert_int(_memory.sweep_sector).is_equal(SPOT_SECTOR)
+
+
+## Nit (c) of lens-2: a producer seen in the middle of a re-sweep drops the held sector, so the
+## sweep resumes with a fresh pick and hold once the producer is gone, not with a stale clock.
+func test_a_producer_seen_mid_sweep_lets_the_sweep_resume_with_a_fresh_hold() -> void:
+	_lose_the_vehicle()
+	var first: int = _memory.sweep_sector
+	_memory.squad_role[AiArmy.WAVE] = AiArmy.ROLE_WAVE
+	_memory.squad_state[AiArmy.WAVE] = AiMemory.SquadState.WAVE
+	var hold: int = Rig.level_of("normal").sweep_hold_ticks
+	_run(20 + hold - 10)
+	assert_int(_memory.sweep_sector).is_equal(first)
+	var barracks: int = AiRig.give(_world, 2, "barracks", 11, 9)
+	_settle()
+	_run(20 + hold)
+	assert_bool(_base() != _intel.centre_of(_view(), first)).is_true()
+	assert_int(_memory.sweep_sector).is_equal(AiMemory.NONE)
+	AiRig.kill(_world, _loop, _row_in_world(barracks))
+	_settle()
+	_run(20 + hold + 5)
+	assert_int(_memory.sweep_sector).is_equal(first)
+	assert_int(_memory.search_swept[first]).is_equal(0)
+	assert_int(_memory.sweep_spent).is_equal(0)
+
+
 func test_with_no_vehicle_ever_seen_there_is_no_re_sweep() -> void:
 	_settle()
 	_explore_all()
@@ -382,3 +441,36 @@ func test_the_shipped_hq_vehicles_are_the_deployers_the_ai_reads() -> void:
 		{"fossil_hq_vehicle": "headquarters", "renew_hq_vehicle": "renew_hq"}
 	)
 	assert_int(_world.type_deploys_to[_type("light_tank")]).is_equal(_type("headquarters"))
+
+
+## SHOULD 1 and M1 of lens-2: on a transpose map the two seats sweep transposed sectors in the same
+## order, ties included. Seat A at (7, 32), seat B at (32, 7), the last seen tiles (16, 23) and
+## (23, 16): both pick sector (2, 2) first, then A takes (1, 2) and (2, 3) at an equal distance,
+## B their transposes (2, 1) and (3, 2), in the same order. The key without the reflect gave B
+## (3, 2) before (2, 1).
+func test_on_a_transpose_map_both_seats_sweep_transposed_sectors_in_one_order() -> void:
+	_run(10)
+	var seat_a: Array[int] = _sweep_order(Vector2i(7, 32), Vector2i(16, 23))
+	var seat_b: Array[int] = _sweep_order(Vector2i(32, 7), Vector2i(23, 16))
+	assert_array(seat_a.slice(0, 3)).is_equal([12, 11, 17])
+	assert_array(seat_b.slice(0, 3)).is_equal([12, 7, 13])
+	var transposed: Array[int] = []
+	for sector: int in seat_a:
+		transposed.append(sector % 5 * 5 + sector / 5)
+	assert_array(seat_b).is_equal(transposed)
+
+
+## The 25 sectors in the order `_pick_sweep` takes them on this map read as a transpose map, for a
+## seat at `home` whose enemy's HQ vehicle was last seen on `last`.
+func _sweep_order(home: Vector2i, last: Vector2i) -> Array[int]:
+	var view: PlayerView = _view()
+	view.map_symmetry = MapRelief.SYM_TRANSPOSE
+	var mirror: Vector2i = AiMemory.mirror(home, view.map_cols, view.map_rows, view.map_symmetry)
+	assert_int(_memory.search_swept.size()).is_greater_equal(25)
+	_memory.search_swept.fill(0)
+	var order: Array[int] = []
+	for step: int in 25:
+		var best: int = _intel.search._pick_sweep(view, _memory, home, mirror, last, _intel)
+		order.append(best)
+		_memory.search_swept[best] = 1
+	return order
