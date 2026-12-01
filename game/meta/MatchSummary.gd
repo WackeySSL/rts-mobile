@@ -126,8 +126,12 @@ func _copy_mission(snapshot: MatchSnapshot) -> void:
 	captives_rescued = 0
 	var groups: PackedInt32Array = snapshot.mission_groups
 	var stride: int = MissionLoad.Site.STRIDE
+	var counted: int = 0  # One bit per group: sites may share a captive group.
 	for site: int in snapshot.mission_site_freed.size():
 		var group: int = snapshot.mission_sites[site * stride + MissionLoad.Site.GROUP]
+		if counted & (1 << group) != 0:
+			continue
+		counted |= 1 << group
 		var first: int = groups[group * MissionLoad.Group.STRIDE + MissionLoad.Group.FIRST]
 		for slot: int in range(first, first + snapshot.mission_group_size[group]):
 			captives_rescued += int(

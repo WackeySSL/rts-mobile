@@ -413,7 +413,8 @@ var mission_member_id: PackedInt32Array = PackedInt32Array()
 ## each member's MissionGroupDef.MemberState; the captive sites' records (MissionLoad.Site) and
 ## freed ticks; the items' records (MissionLoad.Item) and state, x, y, holder and found bits; the
 ## plant and claim counts. The fog holds here too: an item the mission's player has not found is
-## copied masked (state -1, x, y and holder 0, found bits kept), and `mission_site_holding` names a
+## copied masked (state -1, x, y and holder 0, and its record's cell 0), every item's found bits
+## are only that player's (an ITEM event's too), and `mission_site_holding` names a
 ## site's holding building only while that player sees a cell of it or keeps its last-seen record
 ## (0 otherwise). `mission_member_id` still holds every member's id, the holding building's too, on
 ## purpose: the view gates on fog there, as the target ring does.
@@ -808,6 +809,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	weapon_ids = world.weapon_ids.duplicate()
 	terrain_ids = world.terrain_ids.duplicate()
 	events = world.events.duplicate()
+	MissionCapture.item_events(self, world)
 	stats = world.stats.duplicate()
 	world.fog.copy_into(fog)
 	MissionCapture.holding(self, world)
