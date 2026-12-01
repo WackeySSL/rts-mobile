@@ -12,7 +12,8 @@ func play_line(
 	_volume: float = 0.0,
 	_pitch: float = 1.0,
 	_duck_db: float = 0.0,
-	_release_ms: int = 0
+	_release_ms: int = 0,
+	_music_duck_db: float = 0.0
 ) -> bool:
 	plays += 1
 	return true

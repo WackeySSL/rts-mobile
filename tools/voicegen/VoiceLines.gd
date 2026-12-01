@@ -9,7 +9,11 @@ extends RefCounted
 ## "generated"; "professional" (and any clone) is refused. The fetch script also checks each
 ## voice's live category against its type here.
 const ALLOWED_VOICE_TYPES: Array[String] = ["premade", "generated"]
-const KINDS: Array[String] = ["select", "order"]
+const KINDS: Array[String] = ["select", "order", "commander"]
+## A commander line (ADR 0057 Amendment 1) names its event; `unit_ready` lines may also name the
+## smallest merged count they answer (1 to 4, 4 = four and more).
+const CommanderEvents: GDScript = preload("res://game/view/audio/CommanderEventDef.gd")
+const COUNT_MAX: int = 4
 ## The rates a shipped WAV may have (tests/project/test_audio_assets.gd).
 const OUT_RATES: Array[int] = [22050, 44100]
 const EDIT_KEYS: Array[String] = [
@@ -90,7 +94,8 @@ static func problems(file: Dictionary, stem: String) -> Array[String]:
 			if str(line.get(key, "")).strip_edges() == "":
 				found.append("line %s: no %s (ADR 0057 sections 4 and 7)" % [id, key])
 		if not KINDS.has(str(line.get("kind", ""))):
-			found.append("line %s: kind must be select or order" % id)
+			found.append("line %s: kind must be one of %s" % [id, KINDS])
+		found.append_array(_event_problems(line, id))
 		if not file["voices"].has(str(line.get("voice_id", ""))):
 			found.append("line %s: voice_id is not in voices" % id)
 		if str(file["model_id"]) == "":
@@ -114,7 +119,7 @@ static func config(file: Dictionary, line: Dictionary) -> Dictionary:
 	settings.merge(line.get("settings", {}), true)
 	var edits: Dictionary = file["edits"].duplicate(true)
 	edits.merge(line.get("edits", {}), true)
-	return {
+	var out: Dictionary = {
 		"faction": str(file["faction"]),
 		"line": str(line["id"]),
 		"text": str(line["text"]),
@@ -130,6 +135,10 @@ static func config(file: Dictionary, line: Dictionary) -> Dictionary:
 		"settings": settings,
 		"edits": edits,
 	}
+	if out["kind"] == "commander":  # Unit lines keep their manifest entries as they are.
+		out["event"] = str(line["event"])
+		out["count_min"] = int(line.get("count_min", 1))
+	return out
 
 
 ## The text-to-speech request body of a line's config.
@@ -146,6 +155,24 @@ static func request_body(line_config: Dictionary) -> String:
 static func raw_rate(output_format: String) -> int:
 	var hit: RegExMatch = RegEx.create_from_string("^pcm_(\\d+)$").search(output_format)
 	return int(hit.get_string(1)) if hit != null else 0
+
+
+## A commander line names one of `CommanderEventDef.IDS` and, for `unit_ready` only, may name a
+## `count_min` of 1 to `COUNT_MAX`; any other line names neither.
+static func _event_problems(line: Dictionary, id: String) -> Array[String]:
+	var found: Array[String] = []
+	var event: String = str(line.get("event", ""))
+	var commander: bool = str(line.get("kind", "")) == "commander"
+	if commander and not CommanderEvents.IDS.has(StringName(event)):
+		found.append("line %s: event must be one of CommanderEventDef.IDS" % id)
+	if not commander and line.has("event"):
+		found.append("line %s: only a commander line names an event" % id)
+	if line.has("count_min"):
+		var count: Variant = line["count_min"]
+		var whole: bool = (count is int or count is float) and float(count) == floorf(float(count))
+		if event != "unit_ready" or not whole or int(count) < 1 or int(count) > COUNT_MAX:
+			found.append("line %s: count_min is 1 to %d, for unit_ready only" % [id, COUNT_MAX])
+	return found
 
 
 static func _edit_problems(edits: Variant, where: String) -> Array[String]:

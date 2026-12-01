@@ -102,6 +102,8 @@ func test_copied_and_not_copied_split_the_world_shape_lists_exactly_once() -> vo
 		assert_array(MatchSnapshot.COPIED_SCALARS)
 		. is_equal(
 			[
+				&"mission_period",
+				&"mission_player",
 				&"match_end_tick",
 				&"winner",
 				&"build_reach_tiles",

@@ -70,7 +70,7 @@ for tool in curl unzip sha256sum; do
 done
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-curl -fsSL --retry 3 --retry-delay 2 -o "$tmp/$ZIP" "$BASE_URL/$ZIP" || die 1 "download of $BASE_URL/$ZIP failed"
+curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o "$tmp/$ZIP" "$BASE_URL/$ZIP" || die 1 "download of $BASE_URL/$ZIP failed"
 actual="$(sha256sum <"$tmp/$ZIP" | cut -d' ' -f1)"
 [ "$actual" = "$ZIP_SHA256" ] || die 1 "SHA-256 mismatch for $ZIP (pinned $ZIP_SHA256, got $actual; plugin $PLUGIN_TAG, commit $PLUGIN_COMMIT)"
 

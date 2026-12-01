@@ -1029,6 +1029,24 @@ actions fit in one row (about 340 production lines), so no P703b.
   OWN_COUNT that may fire) and member lookups to `Mission.check`'s return.
 - **No golden moves.**
 
+### Implementation notes (P705, 2026-11-30)
+Stacked on P702. P708 had already added `MatchSetup.mission_id`, the version bump and
+`ResumeStore`'s refusal, and P695b has since taken `MatchSetup` `VERSION` 3, so P705 adds no
+version.
+- **The snapshot** copies, under their World names: `mission_areas` and `mission_objectives` (the
+  def records, static in a match, for the markers and the card's words), `mission_obj_state`,
+  `mission_obj_progress` and `mission_obj_start` (the card and its timer), `mission_msg_id` and
+  `mission_msg_tick` (the message line), and `mission_allowed` (the build drawer's LOCKED card,
+  P711). It also copies the scalars `mission_period` (0: no mission) and `mission_player`. The
+  captives', items' and other mechanics' arrays stay in `NOT_COPIED` until P726. Every field
+  goes through the one `capture()`, so SYNC and WORKER agree; the WORKER lockstep compares every
+  copied field.
+- **`MatchSummary.from_snapshot`**, for a mission only, copies `objective_states`. `bonus_done` is
+  true when the mission has at least one BONUS and all of them are DONE: a mission with no BONUS
+  gets no second star. `captives_rescued` and `items_delivered` stay 0 until P720 and P722.
+- **Resume:** a file that names a mission is refused on read and deleted (a new test; the write
+  refusal was P708's).
+
 ### Implementation notes (P706, 2026-11-30)
 No sim change; skirmish behaviour does not move (test_ai_determinism, test_smoke_run,
 test_demo_golden and test_golden_hashes unchanged).
@@ -1104,6 +1122,38 @@ Stacked on P720.
 - `Carry.unload_from` rebuilds the building lists only when `_unload` took a record out.
 - **No native change, no golden moves, no `STATE_FORMAT` step;** the P701 rig (a mission with no
   site) replays to the same hash.
+
+### Implementation notes (P722, 2026-11-30)
+`MissionItemDef` (`MissionRulesDef.items`, at most `ITEMS_MAX` 8) and the `MissionLoad.Item`
+record in `mission_items` (cell, find and pick reaches, carrier class bits, taker bits, delivery
+area; the look key is the view's and not copied). The hashed `mission_item_*` arrays P701
+declared are sized per item: LYING at the cell's centre, holder 0, found = the takers' bits when
+`starts_found`. DELIVER's list entries and the ITEM trigger's item are mapped.
+- **Order in a check:** the CARRIED items first (copy the holder's position; DELIVERED in the
+  area, holder 0; LYING at the last copied position when the holder is no longer a row), then the
+  row pass, which runs while any item is LYING (finds, and each item's pick-up candidate), then
+  the pick-ups, then the triggers.
+- **The pick is by id, not row index:** the candidate is the lowest `unit_id` among the eligible
+  rows (living, complete, mobile, a class in `carrier_classes`, a taker, holding no item, within
+  `pick_reach`). Rows are kept ascending by id (`insert_row`), so the two agree, but the rule reads
+  ids. The candidate is kept as a negative id in `mission_item_holder` during the pass (no
+  allocation) and picks up after it when a taker has found the item by then, so a find and a pick
+  on the same check do not depend on row order. A row that became the candidate of two items takes
+  the first by index; the other waits for the next check.
+- **The ITEM event** is `[9, item, x, y, state, holder, found bits, 0]`: x and y at +2 and +3 as in
+  every other kind (the view's readers rely on that), which reorders the list of §7. Kind 9 was
+  free; every reader matches kinds by name.
+- **ITEM condition:** `item_state` CARRIED or DELIVERED compares the state; `MissionItemDef.FOUND`
+  (3) reads the local player's found bit. **DELIVER:** progress is the listed items DELIVERED, DONE
+  at `count`.
+- **Data rules:** the cell inside the map; reaches of 0 or more; carrier classes not 0 and ground
+  only; takers exactly the local player (version 1); a known delivery area; at most 8; DELIVER's
+  items known and `count` 1..listed; an ITEM trigger names a known item and CARRIED, DELIVERED or
+  FOUND. A house cell's `pick_reach` of at least 1,500 needs the terrain and stays the mission
+  data test's (P713). Not in the snapshot before it is found: P726.
+- **No native change, no golden moves, no `STATE_FORMAT` step:** the item arrays were hashed since
+  P701 and are sized only in a mission world; both implementations carry an item home to the same
+  hash.
 
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
