@@ -11,6 +11,7 @@
 #        bash scripts/prerender.sh --kit [--model RES] [--out DIR] [--exposure G] [--publish RES_DIR]
 #        bash scripts/prerender.sh --fx [--model RES] [--out DIR] [--scale N] [--exposure G]
 #                                  [--publish RES_DIR]
+#        bash scripts/prerender.sh --crater [--out DIR] [--scale N] [--exposure G] [--publish RES_DIR]
 #        bash scripts/prerender.sh --card --sheet RES [--out DIR] [--publish RES_DIR]
 #        bash scripts/prerender.sh --check
 #   --card        the item card of a pre-rendered building (tools/prerender/bake_card.gd, plan row
@@ -29,6 +30,13 @@
 #                 frames side by side in OUT/<id>/strip/<id>.png (refused, exit 7, when a frame
 #                 has ink on its cell edge); --publish copies and lists the strip. The source of a
 #                 strip is its model file only, so --sheet is refused (exit 2).
+#   --crater      the crater sheet (plan row P761, tools/prerender/bake_crater.gd): bakes every
+#                 assets/art/models/fx/craters/*.tres together into OUT/craters (its own dir,
+#                 so a frame another bake left in OUT is never laid), one raw frame per model, posts
+#                 them, and tools/prerender/crater_sheet.py lays them at the rects of
+#                 game/view/CraterRegions.gd in OUT/craters/strip/craters.png (refused, exit 7, when a
+#                 frame has ink on its edge or does not fit its rect); --publish copies and lists
+#                 the sheet with every model as its source. --sheet and --model are refused (exit 2).
 #   --preflight   check the image and stop (exit 0 when it is the pinned one)
 #   otherwise     check the image, then bake; --out defaults to ${TMPDIR:-/tmp}/prerender. The
 #                 flags after the first one are bake_model.gd's (see its header), except
@@ -57,17 +65,21 @@
 #                 assets/art/models/terrain/ (the tests).
 #        PRERENDER_FX_DIR=DIR  --fx without --model bakes DIR/*_fx.tres instead of
 #                 assets/art/models/fx/ (the tests).
+#        PRERENDER_CRATER_DIR=DIR  --crater bakes DIR/*.tres instead of
+#                 assets/art/models/fx/craters/ (the tests).
 # Exit:  0 ok
 #        1 the bake failed: Godot exited with an error or wrote SCRIPT ERROR, ERROR: or Parse
 #          Error, or no frame was written
 #        2 bad usage (no flags, a flag without its value, an --out that resolves to / or to the
 #          project dir or a dir above it, --kit or --fx with --sheet, or --kit or --fx with no
-#          model to bake; the message says which)
+#          model to bake, more than one of --kit, --fx, --card and --crater; the message says
+#          which)
 #        3 a tool is missing; the message names it and what to install
 #        4 the image differs from the pin; one line per package: expected, found
 #        5 --check: the machine's renderer stamp is not the manifest's; nothing is compared
 #        6 the post refused the frames (a clipped sentinel pixel: frame and count are named)
-#        7 --fx: the strip writer refused the frames (ink on a cell edge, or frames that differ)
+#        7 --fx: the strip writer refused the frames (ink on a cell edge, or frames that differ);
+#          --crater: the sheet writer refused them (ink on an edge, a frame that misfits its rect)
 # Bash 3.2 compatible.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -172,8 +184,15 @@ if [ "$1" = "--check" ]; then
   tmp="$(mktemp -d -t prerender-check.XXXXXX)"
   while IFS='|' read -r png _ _ _ sources exposure; do
     model="$(tr ';' '\n' <<<"$sources" | sed -n 's/=.*//; /_detail\.tres$/p; /_fx\.tres$/p')"
+    crater="$(tr ';' '\n' <<<"$sources" | sed -n 's/=.*//; \|/models/fx/craters/|p' | head -n 1)"
     sheet="$(tr ';' '\n' <<<"$sources" | sed -n 's/=.*//; /_sheet\.tres$/p')"
-    if [ -z "$model" ] && [ -n "$sheet" ] && [ "${png#*/icons/item_}" != "$png" ]; then
+    if [ -n "$crater" ]; then
+      here="$tmp/craters-$exposure"
+      if [ ! -d "$here/post" ]; then
+        PRERENDER_SKIP_IMPORT=1 bash "${BASH_SOURCE[0]}" --crater --out "$here" --exposure "$exposure" >/dev/null || exit $?
+        mv "$here/craters/strip" "$here/post"
+      fi
+    elif [ -z "$model" ] && [ -n "$sheet" ] && [ "${png#*/icons/item_}" != "$png" ]; then
       here="$tmp/card-$(basename "$png" .png)"
       PRERENDER_SKIP_IMPORT=1 bash "${BASH_SOURCE[0]}" --card --sheet "$sheet" --out "$here" >/dev/null || exit $?
     elif [ -z "$model" ]; then
@@ -208,9 +227,23 @@ fi
 kit=0
 fx=0
 card=0
-if [ "$1" = "--kit" ]; then kit=1; shift; fi
-if [ "$1" = "--fx" ]; then fx=1; shift; fi
-if [ "$1" = "--card" ]; then card=1; shift; fi
+crater=0
+modes=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --kit) kit=1 ;;
+    --fx) fx=1 ;;
+    --card) card=1 ;;
+    --crater) crater=1 ;;
+    *) break ;;
+  esac
+  modes="$modes $1"
+  shift
+done
+if [ "$(wc -w <<<"$modes")" -gt 1 ]; then
+  echo "prerender: one mode at a time, not${modes}. Nothing was rendered." >&2
+  exit 2
+fi
 args=()
 exposure=1.0
 publish=""
@@ -249,6 +282,10 @@ if [ "$kit" -eq 1 ] && [ -n "$sheet" ]; then
   echo "prerender: --sheet does not apply to --kit (a kit piece has no sheet; its only source is its model file). Nothing was rendered." >&2
   exit 2
 fi
+if [ "$crater" -eq 1 ] && { [ -n "$sheet" ] || [ -n "$model" ]; }; then
+  echo "prerender: --sheet and --model do not apply to --crater (the sheet is every model in the crater dir). Nothing was rendered." >&2
+  exit 2
+fi
 if [ "$fx" -eq 1 ] && [ -n "$sheet" ]; then
   echo "prerender: --sheet does not apply to --fx (a flipbook has no sheet; its only source is its model file). Nothing was rendered." >&2
   exit 2
@@ -271,7 +308,7 @@ bake_one() {
   log="$(mktemp -t prerender.XXXXXX)"
   run_godot "$entry" -- "${args[@]}" >"$log" 2>&1 || status=$?
   cat "$log"
-  if [ "$status" -ne 0 ] || grep -Eq "$PATTERN" "$log" || ! grep -Eq '^bake_(model|fx): .*frames in' "$log"; then
+  if [ "$status" -ne 0 ] || grep -Eq "$PATTERN" "$log" || ! grep -Eq '^bake_(model|fx|crater): .*frames in' "$log"; then
     echo "prerender: FAILED (Godot exit $status)" >&2
     rm -f "$log"
     exit 1
@@ -285,6 +322,11 @@ bake_one() {
   if [ "$fx" -eq 1 ]; then
     rm -rf "$out/strip"
     python3 -I tools/prerender/fx_strip.py "$out" || exit 7
+    made="$out/strip"
+  fi
+  if [ "$crater" -eq 1 ]; then
+    rm -rf "$out/strip"
+    python3 -I tools/prerender/crater_sheet.py "$out" || exit 7
     made="$out/strip"
   fi
   if [ -n "$publish" ]; then
@@ -307,6 +349,29 @@ bake_one() {
       --sources "$sources" --exposure "$exposure"
   fi
 }
+
+if [ "$crater" -eq 1 ]; then
+  craterdir="${PRERENDER_CRATER_DIR:-assets/art/models/fx/craters}"
+  prefix="res://"
+  case "$craterdir" in /*) prefix="" ;; esac
+  model=""
+  for f in "$craterdir"/*.tres; do
+    if [ -f "$f" ]; then model="$model,$prefix$f"; fi
+  done
+  model="${model#,}"
+  if [ -z "$model" ]; then
+    echo "prerender: no crater model (*.tres) in '$craterdir'. Nothing was rendered." >&2
+    exit 2
+  fi
+  passed=("${args[@]}")
+  out="$out/craters"  # Its own dir: a frame left by another bake in OUT is never laid.
+  args=(--models "$model" --out "$out")
+  for i in "${!passed[@]}"; do
+    if [ "${passed[$i]}" = "--scale" ]; then args+=(--scale "${passed[$((i + 1))]}"); fi
+  done
+  bake_one res://tools/prerender/bake_crater.gd
+  exit 0
+fi
 
 if [ "$fx" -eq 1 ]; then
   base_out="$out"

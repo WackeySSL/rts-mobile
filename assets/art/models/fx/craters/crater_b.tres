@@ -1,0 +1,27 @@
+; A destroyed building's crater: a wider, shallower pit, a lower rim, more earth thrown out. (c) AppCode ApS (ADR 0046), P761.
+[gd_resource type="Resource" script_class="BakeCraterModel" format=3]
+
+[ext_resource type="Script" path="res://tools/prerender/BakeCraterModel.gd" id="1_crater"]
+
+[resource]
+script = ExtResource("1_crater")
+crater_id = &"crater_b"
+cell = Vector2i(288, 160)
+anchor = Vector2(144, 86)
+ground_milli = 1500
+grid = 128
+pit_radius = 0.6
+pit_depth = 0.12
+rim_radius = 0.63
+rim_height = 0.055
+rim_width = 0.12
+ejecta = 0.035
+lumps = 0.014
+wobble = 0.08
+scorch_reach = 0.7
+fade_from = 0.8
+earth = Color(0.4, 0.33, 0.25, 1)
+soot = Color(0.06, 0.055, 0.05, 1)
+rock = Color(0.3, 0.27, 0.23, 1)
+debris = 28
+seed = 7243

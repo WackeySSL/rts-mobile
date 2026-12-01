@@ -7,7 +7,10 @@ extends Resource
 
 const PATH: String = "res://assets/art/prerender/manifest.tres"
 const OWNED: PackedStringArray = [
-	"res://assets/art/iso", "res://assets/art/terrain", "res://assets/art/fx"
+	"res://assets/art/iso",
+	"res://assets/art/terrain",
+	"res://assets/art/fx",
+	"res://assets/art/decals"
 ]
 ## The effect flipbooks (ADR 0059 section 4): at most 3.4 MiB raw (RGBA8, no mipmaps) and 1.5 MB of
 ## PNG in all; each strip is square cells of its height, with no ink on a cell's edge.
