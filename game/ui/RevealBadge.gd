@@ -108,6 +108,14 @@ static func state_of(snap: MatchSnapshot, player: int) -> int:
 	return found
 
 
+## Whether the drawer, the full map or the pause menu covers the battle and this column, in
+## `state`; `shown` is a scratch it fills. The one copy of the rule: `CoverClock` (B22) asks it too.
+static func battle_covered(state: HudState, shown: HudCorners.Shown) -> bool:
+	state.fill(shown)
+	state.fill_bar(shown)
+	return shown.drawer or shown.map or state.is_open(HudState.Unfold.PAUSE)
+
+
 ## Reads the state and takes the rect; hidden while nothing shows or the column is covered.
 func refresh() -> void:
 	if not is_inside_tree():
@@ -117,9 +125,7 @@ func refresh() -> void:
 	if snap != null:
 		state = state_of(snap, FogLayer.local_player_of(runner))
 	var shown: HudCorners.Shown = HudCorners.Shown.new()
-	feed.state.fill(shown)
-	feed.state.fill_bar(shown)
-	_covered = shown.drawer or shown.map or feed.state.is_open(HudState.Unfold.PAUSE)
+	_covered = battle_covered(feed.state, shown)
 	_last = Vector2i(state, 1 if build_button != null and build_button.ready_type >= 0 else 0)
 	set_process(line_ms > 0.0)
 	visible = (state != 0 or line_ms > 0.0) and not _covered

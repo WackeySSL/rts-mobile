@@ -30,6 +30,10 @@ const FADE_START_MS: float = 200.0  ## Full alpha up to min(this, marker_ms / 3)
 @export var pool_size: int = 4
 @export var settings: InputSettings
 
+## The match's covered clock (B22): a mark freezes behind the map, the drawer or the pause menu.
+## Without one (a rig) the wall clock.
+@export var cover_clock: CoverClock
+
 var clock: Callable = Time.get_ticks_msec  ## Returns ms. Tests replace it.
 var _marks: Array[Mark] = []
 var _next: int = 0  ## Pool slot for the next mark: round robin is oldest first.
@@ -105,6 +109,8 @@ class Mark:
 func _ready() -> void:
 	if settings == null:
 		settings = InputSettings.new()  # The script defaults are the ADR table.
+	if cover_clock != null:
+		clock = cover_clock.now_ms
 
 
 func show_attack_move(world_px: Vector2) -> void:

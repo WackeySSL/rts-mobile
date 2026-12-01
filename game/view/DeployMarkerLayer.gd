@@ -10,7 +10,9 @@ extends Node2D
 ## (`glyph_reason_*`, never colour alone; `Deploy.NOT_THERE`, a unit that was blocked on the way,
 ## shows the occupied one, as the ghost does for a refusal it cannot name). Other players' orders
 ## draw nothing. The glyph and the stroke keep their dp size through any zoom. It is read once per
-## published tick and drawn only while it has a mark; a refusal's time is `clock`'s.
+## published tick and drawn only while it has a mark; a refusal's time is `clock`'s, the match's
+## covered clock in the match scene (B22). Where a refusal and a dashed mark share a footprint, only
+## the red one draws.
 
 const Z_MARK: int = 58  ## Under the placement ghost (60).
 const DRIVING: Color = MoveMarkerLayer.WARNING
@@ -33,6 +35,9 @@ const GLYPHS: Dictionary[int, Texture2D] = {
 @export var settings: InputSettings
 @export var world_sort: WorldSort  ## Lifts the footprint onto the plateau it stands on.
 @export var ghost_layer: GhostLayer  ## Its marks' page is shared; without one, a page of its own.
+## The match's covered clock (B22): a refusal does not run out behind the map, the drawer or the
+## pause menu. Without one (a rig) the wall clock.
+@export var cover_clock: CoverClock
 
 var clock: Callable = Time.get_ticks_msec  ## Returns ms. Tests replace it.
 var draws: int = 0  ## Frames drawn, for the tests.
@@ -46,7 +51,7 @@ var last_glyph_px: float = 0.0  ## Their side on the screen, base px, for the te
 
 var _driving: Array[Rect2i] = []  ## Footprints (tiles) of the own vehicles on their way.
 var _refused: Array[Rect2i] = []  ## Footprints of the refusals that still show.
-var _until: PackedInt32Array = PackedInt32Array()  ## Each refusal's end, `clock` ms.
+var _until: PackedInt64Array = PackedInt64Array()  ## Each refusal's end, `clock` ms (no wrap).
 var _glyphs: Array[Texture2D] = []  ## Each refusal's glyph.
 var _marks: RuntimeAtlas = null  ## The ghost's page, taken in `_ready`.
 var _serial: int = -1
@@ -64,6 +69,8 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_read_dp)
 	_read_dp()
 	_marks = ghost_layer.marks() if ghost_layer != null else GhostMarks.build()
+	if cover_clock != null:
+		clock = cover_clock.now_ms
 	if runner != null:
 		runner.ticked.connect(_on_ticked)
 	set_process(false)  # On while a mark shows (`scan`).
@@ -156,7 +163,8 @@ func _draw() -> void:
 		return
 	draws += 1
 	for foot: Rect2i in _driving:
-		_dashed(foot, DRIVING)
+		if not _refused.has(foot):  # A redeploy refused on the same cell: the red wins.
+			_dashed(foot, DRIVING)
 	for at: int in _refused.size():
 		_wash(_refused[at])
 		_dashed(_refused[at], REFUSED)
