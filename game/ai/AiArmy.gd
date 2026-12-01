@@ -44,10 +44,10 @@ var unit_retreat_hp: int = 0
 var focus_fire: bool = false
 
 ## Counted for the suites: tests of the last run: the threat search's, the home focus search's, the
-## wave's ratio read, the recall's read and the wave focus search's (they all share the cap of
-## `tests_max`, in that order, so an earlier one that uses it up leaves the later ones blind that
-## think); over the match RALLY Commands, defence and return orders sent, and orders refused for
-## want of keys.
+## wave's ratio read, the recall's read, the press's count and watch (`AiPress.track`, AI2a) and
+## the wave focus search's (they all share the cap of `tests_max`, in that order, so an earlier one
+## that uses it up leaves the later ones blind that think); over the match RALLY Commands, defence
+## and return orders sent, and orders refused for want of keys.
 var tests: int = 0
 var rallies: int = 0
 var defences: int = 0
@@ -460,7 +460,6 @@ func _wave(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Comman
 		_tally(view, memory)
 		var retreating: bool = memory.squad_state[WAVE] == AiMemory.SquadState.RETREAT
 		if _wave_units > 0 and not retreating:
-			press.track(self, view, memory, _wave_at)
 			var members: PackedInt32Array = _members(memory, true, WAVE)
 			# A wave that waits at its assembly point is not stalled (AI2a).
 			var assembling: bool = memory.assembly_tick != AiMemory.NONE
@@ -519,14 +518,17 @@ func _wave_holds_army(memory: AiMemory) -> bool:
 func _fight(view: PlayerView, memory: AiMemory, out: Array[Command], all_in: bool) -> void:
 	if not all_in and _pull_back(view, memory, out):
 		return
+	# The press counts and watches after the pull-back and recall reads, so its tests never starve
+	# them (AI2a).
+	press.track(self, view, memory, _wave_at)
+	if all_in:
+		AiAssembly.clear(memory)  # The all-in rushes: no assembly point.
 	# Hard's focus fire waits while the wave assembles: an ATTACK from the point would pull it into
 	# the defences before it has gathered (AI2a).
 	var assembling: bool = memory.assembly_tick != AiMemory.NONE
 	var focused: bool = focus_fire and not assembling and _focus(view, memory, out, WAVE)
 	var goal: Vector2i = Vector2i(memory.squad_goal_x[WAVE], memory.squad_goal_y[WAVE])
 	var target: Vector2i = Vector2i(memory.base_x, memory.base_y)
-	if all_in:
-		AiAssembly.clear(memory)  # The all-in rushes: no assembly point.
 	if memory.has_base_estimate():
 		var stopped: bool = _wave_units > 0 and _wave_idle >= _wave_units
 		target = assembly.leg(view, memory, _aim(view, memory, target), stopped)
@@ -556,13 +558,13 @@ func _fight(view: PlayerView, memory: AiMemory, out: Array[Command], all_in: boo
 ## threat at the base passes `retreat_ratio` percent of the home squad's, and the wave disbands
 ## into the home squad at once (`recalls`, not `retreats`), so the standing defence sends it to the
 ## threat. True when either happened. The army keys go when the wave held them (judged before the
-## state changes).
+## state changes). With the press on (AI2a, `AiPress`), only a collapse pulls the wave home, and
+## the recall's threat must outweigh the home squad plus `recall_wave_percent` of the wave.
 @warning_ignore("integer_division")
 func _pull_back(view: PlayerView, memory: AiMemory, out: Array[Command]) -> bool:
 	var weak: bool = false
 	if press.on():
-		# The press (AI2a): only a collapse pulls the wave home, and a recall needs the threat to
-		# outweigh the home squad and half the wave.
+		# The press (AI2a): only a collapse pulls the wave home (the recall's guard is below).
 		var near: int = _near(view, memory, _wave_at)
 		weak = press.collapsed(memory, _wave_value, memory.squad_launch_value[WAVE], near)
 		if not weak and _beaten(view, memory, near):
@@ -571,8 +573,8 @@ func _pull_back(view: PlayerView, memory: AiMemory, out: Array[Command]) -> bool
 		weak = _beaten(view, memory, -1)
 	var guard: int = _home_value + _wave_value * recall_wave_percent / 100
 	if not weak and retreat_ratio > 0:
-		# The recall: a threat at the base that outweighs the home squad calls the wave home, to
-		# defend (not a retreat).
+		# The recall: a threat at the base that outweighs the home squad plus `recall_wave_percent`
+		# of the wave calls the wave home, to defend (not a retreat).
 		if _threat_on and _near(view, memory, _threat_at) * 100 > guard * retreat_ratio:
 			_disband(memory)
 			recalls += 1

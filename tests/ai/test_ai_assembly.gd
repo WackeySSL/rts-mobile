@@ -103,6 +103,67 @@ func test_a_turret_forward_of_the_goal_keeps_the_point_out_of_its_reach() -> voi
 	_assert_out_of_reach(Vector2i(26500, 26500))
 
 
+func test_a_deep_defence_behind_the_goal_still_gets_an_assembly() -> void:
+	# A turret 8.5 tiles behind the target, on the far side of it: measured along the line it asks
+	# for no clearance (its reach ends 3 tiles short of the goal toward the wave), so the point stays
+	# 6 tiles back and out of its reach; a bound by distance alone would have pushed it 20 back.
+	AiRig.give(_world, 2, "defence_turret", 38, 38)
+	_see_all()
+	_launched()
+	assert_array([_memory.assembly_x, _memory.assembly_y]).is_equal([POINT.x, POINT.y])
+	_assert_out_of_reach(Vector2i(38500, 38500))
+
+
+func test_a_turret_beside_the_line_asks_only_its_half_chord() -> void:
+	# A turret 3 tiles off the line at the goal's place along it: back by its half chord
+	# isqrt(5500^2 - d^2), not by its whole range.
+	AiRig.give(_world, 2, "defence_turret", 35, 29)
+	_see_all()
+	_launched()
+	assert_bool(_memory.assembly_x > 22 and _memory.assembly_x < POINT.x).is_true()
+	_assert_out_of_reach(Vector2i(35500, 29500))
+
+
+func test_buildings_that_cannot_hit_the_wave_do_not_push_the_point() -> void:
+	# An anti-air gun (it cannot hit the ground), a barracks (no weapon) beside the target, and a
+	# turret past the window (24 tiles from the goal): the point stays where it is with none.
+	AiRig.give(_world, 2, "fossil_aa", 30, 30)
+	AiRig.give(_world, 2, "barracks", 29, 31)
+	AiRig.give(_world, 2, "defence_turret", 5, 32)
+	_see_all()
+	_launched()
+	assert_array([_memory.assembly_x, _memory.assembly_y]).is_equal([POINT.x, POINT.y])
+
+
+func test_hard_focus_fire_waits_while_the_wave_assembles() -> void:
+	var level: AiDifficultyDef = _assembling()
+	level.focus_fire = 1
+	before_test()
+	_arm_waves(level)
+	_moving()
+	# A seen enemy squad beside the wave: focus fire would send an ATTACK on it.
+	var wave_at: Vector2i = _view().row_pos(_view().row_of(_squads()[0]))
+	_enemy("rifle_squad", wave_at.x + 2000, wave_at.y)
+	_see_all()
+	_think(LAUNCH + 15)
+	assert_array(_of(Command.Type.ATTACK)).is_empty()
+	assert_int(_memory.assembly_tick).is_equal(LAUNCH)
+
+
+func test_the_stall_answer_waits_while_the_wave_assembles() -> void:
+	var tank: int = _moving()
+	# Two of three units stand idle far from the target (past the stall's window), the tank still
+	# marches: the stall answer would send an ATTACK or a scout; the assembly holds the wave.
+	for id: int in _squads():
+		_world.order[_row_in_world(id)] = World.Order.IDLE
+	assert_int(_world.order[_row_in_world(tank)]).is_not_equal(World.Order.IDLE)
+	for tick: int in range(LAUNCH + 15, LAUNCH + 600, 15):
+		_think(tick)
+		assert_array(_out).is_empty()
+	assert_int(_army.stall_attacks() + _army.stall_scouts() + _army.stall_retries()).is_equal(0)
+	assert_int(_memory.assembly_tick).is_equal(LAUNCH)
+
+
 func test_the_wave_waits_until_its_share_of_value_is_at_the_point() -> void:
 	var tank: int = _moving()
 	# The two squads (200 of 1200) at the point: not enough.
@@ -135,15 +196,26 @@ func test_the_share_counts_value_not_heads() -> void:
 	assert_array([_point_of(_of(Command.Type.ATTACK_MOVE)[0])]).is_equal([_centre(TARGET)])
 
 
-func test_the_wave_goes_on_after_the_timeout() -> void:
+func test_the_timeout_counts_from_the_first_arrival() -> void:
 	_moving()
-	for tick: int in range(LAUNCH + 15, LAUNCH + TIMEOUT, 15):
+	# Nobody at the point: no timeout however long the march takes.
+	for tick: int in range(LAUNCH + 15, LAUNCH + 2 * TIMEOUT, 15):
 		_think(tick)
 		assert_array(_of(Command.Type.ATTACK_MOVE)).is_empty()
-	_think(LAUNCH + TIMEOUT + 5)
+	assert_int(_memory.assembly_arrived).is_equal(AiMemory.NONE)
+	# A squad (100 of 1200) reaches the point: the timeout starts.
+	var first: int = LAUNCH + 2 * TIMEOUT + 5
+	_stand(_squads()[0], POINT)
+	_think(first)
+	assert_int(_memory.assembly_arrived).is_equal(first)
+	for tick: int in range(first + 15, first + TIMEOUT, 15):
+		_think(tick)
+		assert_array(_of(Command.Type.ATTACK_MOVE)).is_empty()
+	_think(first + TIMEOUT)
 	var sent: Array[Command] = _of(Command.Type.ATTACK_MOVE)
 	assert_int(sent.size()).is_equal(1)
 	assert_array([_point_of(sent[0])]).is_equal([_centre(TARGET)])
+	assert_int(_memory.assembly_arrived).is_equal(AiMemory.NONE)
 
 
 func test_a_wave_whose_units_all_stopped_goes_on() -> void:

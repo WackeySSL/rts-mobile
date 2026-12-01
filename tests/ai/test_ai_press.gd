@@ -75,6 +75,26 @@ func test_a_watched_row_that_dies_in_sight_counts_as_killed() -> void:
 	assert_int(_memory.wave_killed_value).is_equal(100)
 
 
+func test_the_sight_margin_is_taken_off() -> void:
+	# 5700 east: inside the sight less the squad's travel alone (5995), past it less the margin
+	# too (5495): not counted.
+	var pair: PackedInt32Array = _watch_pair(5700)
+	AiRig.kill(_world, _loop, _row_in_world(pair[1]))
+	_settle()
+	_track(115)
+	assert_int(_memory.wave_killed_value).is_equal(0)
+
+
+func test_the_count_is_one_of_the_army_tests_and_stops_at_the_cap() -> void:
+	var pair: PackedInt32Array = _watch_pair(5200)
+	AiRig.kill(_world, _loop, _row_in_world(pair[1]))
+	_settle()
+	_refresh(115)
+	_army.tests = _army.tests_max
+	_army.press.track(_army, _view(), _memory, WATCHER)
+	assert_int(_memory.wave_killed_value).is_equal(0)
+
+
 func test_a_row_that_walks_out_of_sight_is_not_counted() -> void:
 	# 6500 east: in sight, but past 5495: a squad there could have left the sight by now.
 	var pair: PackedInt32Array = _watch_pair(6500)
@@ -124,6 +144,24 @@ func test_a_watcher_on_low_ground_does_not_count_a_row_gone_on_high_ground() -> 
 	relief.height.resize(40 * 40)
 	relief.height.fill(MapRelief.LOW)
 	relief.height[20 * 40 + 25] = MapRelief.HIGH
+	_memory.relief = relief
+	AiRig.kill(_world, _loop, _row_in_world(pair[1]))
+	_settle()
+	_track(115)
+	assert_int(_memory.wave_killed_value).is_equal(0)
+
+
+func test_a_row_gone_from_a_ramp_is_not_counted_by_a_low_watcher() -> void:
+	# The enemy's cell is a ramp: within one think the squad may have stepped up onto the plateau,
+	# out of a low watcher's sight, so a row gone from there is not counted.
+	var pair: PackedInt32Array = _watch_pair(5200)
+	var relief: ReliefFacts = ReliefFacts.new()
+	relief.active = true
+	relief.cols = 40
+	relief.rows = 40
+	relief.height.resize(40 * 40)
+	relief.height.fill(MapRelief.LOW)
+	relief.height[20 * 40 + 25] = MapRelief.RAMP
 	_memory.relief = relief
 	AiRig.kill(_world, _loop, _row_in_world(pair[1]))
 	_settle()
