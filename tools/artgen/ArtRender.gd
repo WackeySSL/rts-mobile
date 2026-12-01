@@ -38,6 +38,7 @@ const DISCS: Array[Vector3] = [
 	Vector3(2, 1.0, 0.0), Vector3(1, 0.86, -0.10), Vector3(0, 0.5, -0.32)
 ]
 const DISC_POINTS: int = 16
+const LIT_EDGE_PX: int = 1  ## A lit face's edge at 2x: half a px at zoom 1, a shade, not a line.
 
 
 ## The screen point of a model-frame point, in px.
@@ -59,9 +60,14 @@ static func level(normal: Vector3) -> int:
 ## a face and never what is drawn over what or which edge is light (a leg swung 36 degrees has a
 ## side face that faces 0.59 up, but it is not a roof). The fill still follows the posed normal.
 ## Without `rest` the posed primitives decide both, as a moving element that turns all round
-## (`anim`) needs.
+## (`anim`) needs. `lit` (a projectile, plan row P881) fills each face with `ArtPalette.lit` of
+## its shade instead of the three tones, and edges it `LIT_EDGE_PX` wide in its own darker tone.
 static func render(
-	prims: Array[ArtPrim], yaw: float, faction: StringName, rest: Array[ArtPrim] = []
+	prims: Array[ArtPrim],
+	yaw: float,
+	faction: StringName,
+	rest: Array[ArtPrim] = [],
+	lit: bool = false
 ) -> Array[Poly]:
 	var turn: Vector2 = ArtMesh.dir(yaw)
 	var out: Array[Poly] = []
@@ -98,6 +104,10 @@ static func render(
 				poly.points.append(project(_turn(point, turn)))
 			poly.fill = _scorch(prim, ArtPalette.tone(faction, prim.material, level(normal)))
 			poly.stroke = _scorch(prim, ArtPalette.edge(faction, prim.material, is_top))
+			if lit:
+				poly.fill = ArtPalette.lit(faction, prim.material, LIGHT_BASE + normal.dot(LIGHT))
+				poly.stroke = ArtPalette.lit_edge(poly.fill)
+				poly.stroke_px = LIT_EDGE_PX
 			if broken:
 				(tops if is_top else sides).append(poly)
 				if is_top:

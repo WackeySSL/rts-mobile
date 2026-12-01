@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ArtModel" format=3]
+
+[ext_resource type="Script" path="res://tools/artgen/ArtModel.gd" id="1_model"]
+
+[resource]
+script = ExtResource("1_model")
+art_id = &"proj_artillery_shell"
+faction = &"fossil"
+category = &"proj"
+silhouette = "Artillery shell: a long olive shell with a rust copper band at the base, a tapering ogive and a small dark iron fuze cap."
+prims = PackedStringArray(
+"prism hull olive -0.04 0 -0.0375 0.18 0.075 0.075 axis=x sides=12",
+"prism hull rust -0.095 0 -0.04 0.03 0.08 0.08 axis=x sides=12",
+"prism hull olive 0.09 0 -0.0375 0.08 0.075 0.075 axis=x sides=12 taper=0.45",
+"prism hull iron 0.145 0 -0.017 0.03 0.034 0.034 axis=x sides=12 taper=0.5"
+)

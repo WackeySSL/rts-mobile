@@ -191,7 +191,7 @@ model or a script error, 2 a wrong argument or a model file that is not there, 3
 `--check` found a difference. Never edit a generated file, change its model and generate again. The
 generator is GDScript in `tools/artgen/` and runs in the pinned Godot headless.
 - **A model** is `assets/art/models/<faction>/<type_id>.tres`, an `ArtModel`: `art_id`, `faction`
-  (`fossil` or `renew`), `category` (`veh`, `inf`, `bld`), `footprint` (buildings), `silhouette`
+  (`fossil` or `renew`), `category` (`veh`, `inf`, `bld`, `proj`), `footprint` (buildings), `silhouette`
   (one line in words, written before the model), `mount` (the turret or head pivot) and `prims`,
   one primitive per entry: `<shape> <part> <material> <cx> <cy> <z0> <sx> <sy> <sz> [options]`.
   Lengths are tiles; a unit faces +x and stands on its origin; a building's origin is its
@@ -230,6 +230,21 @@ generator is GDScript in `tools/artgen/` and runs in the pinned Godot headless.
   `index.tres` and in `assets/art/iso/icons/` the item cards `item_<type_id>.svg` (one folder for
   both factions, so a build tile finds its card by type id; the 12 hand-drawn `item_<id>.svg` in
   `svg/icons/` stay until P114 moves their readers). 178 shadow frames, 28 sheets, 28 cards.
+- **Projectile frames** (plan row P881, `docs/plans/2026-12-01-projectile-look.md`): category
+  `proj`, a shot's body in flight, built from `prism` and `box` primitives like a unit and drawn in
+  **16 headings** (`d00` to `d15`, the vehicles' yaws), centred on its origin, the shot's point.
+  Files `assets/art/models/<faction>/proj_<name>.tres` (`ArtGen.proj_paths`; the id starts with
+  `proj_` and only a projectile's does) and `assets/art/iso/<faction>/proj/proj_<name>_hull_d<NN>.svg`
+  with a sheet; no cast shadow (the ground shadow comes from P885), no item card, no team colour,
+  and not in `index.tres` (the effects page carries the frames from P882). **Baked light, no
+  outline**: each face takes `ArtPalette.lit` of its shade (the units' light from the upper left,
+  `LIGHT_BASE` plus the normal on `LIGHT`) as a continuous tone of its material between 0.55 and
+  1.22 of the mid tone, the side away from the light leaning to cool #2E3A4A (up to 38 %), the
+  faces nearest the light towards white (up to 30 %); its edge is 1 px at 2x in its own tone at 72 %
+  (`lit_edge`), a shade, not the units' dark edge. Six bodies: Breaker missile and anti-air shell
+  (`renew`), Wildcatter rocket, tank shell, artillery shell and bomb (`fossil`); lengths 0.25 to 0.6
+  tile, so a missile is about 24 px at zoom 1 beside a 29 px tank. `tests/art/test_artgen_proj.gd`
+  pins the golden hash of the set, the light and the edge, and every heading at 32 px greyscale.
 - **Tight boxes** (P305, ADR 0036 section 15): `IsoSheetDef.boxes` gives, for every frame of a part with 16 or 8 directions except the shadows (vehicle and squad hulls, walk and idle, turrets, heads), the drawn box plus 1 clear px in the part's canvas: the inked bounds (a polygon with the 2 px edge stroke reaches 1 px past its points, a rod, which has no outline, does not) plus 1 clear px (`ArtSheet.BOX_CLEAR_PX`). `frame_box(part, dir, frame)` reads it; the whole canvas for a part without boxes (one view, a shadow). Shadows stay untrimmed: they are on page 2, which has room. The frames are unchanged; P306 packs the boxes (the texel formula is in `IsoSheetDef.boxes`' comment).
 - **Sheets** (`IsoSheetDef`, a `Resource` in `tools/artgen/`; `IsoIndex` holds all of them, sorted
   by art id, `IsoIndex.sheet(art_id)`): per part the frame count (16, 8 or 1), the canvas and the
@@ -4418,3 +4433,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-01 | v1.103 (P864, art-director, ADR 0063 section 9; no rule change; v1.94 is P798's): the HQ vehicles' brace frames. A new pose part `brace` (`ArtModel.POSE_PARTS`): 3 hull frames in ONE direction, the deploy heading (`brace heading 8` in the model: `d08`, the view's 45 degrees; `IsoSheetDef.brace_dir`), with its own canvas and boxes, so the atlas holds 3 frames per side, not 48. A new pose move `stretch <axis> <factor> <px> <py> <pz>` (a jack that reaches the ground). The Spudder's outriggers run out, its jacks reach the ground and the hull lifts, its mast starts to rise; the Hubcar's pads drop, its body settles, its petals fan. Page 1 grows 49 rows (cross), 22 (Derrick mirror) and 8 (Lumen mirror). |
 | 2026-12-01 | v1.106 (P771, gameplay-dev, ADR 0059 section 2, no new art; v1.98 is P764's, v1.99 B14's, v1.100 P818's, v1.101-v1.105 taken): the flames, the glow and the jet are the shader's: the damage, collapse, vehicle and stack fire in `fx_uber.gdshader`'s FLAME mode, the gas jet as JET (a flame lying down) and the glow as a radial ramp, in `AirFx`'s FxUber item over a region-local UV cell on the effects page (`FxUvCell`); the ramp, flicker, cooling and glow colour are `data/life_settings.tres`; reduced effects draw the sprites as before ("Life effects"). Look approved by Michael 2026-12-01 |
 | 2026-12-01 | v1.108 (B28, lane s5, a rule change in "Fields"; v1.107 is B26's): the gas field stages are a dark grey-brown crust, so everything fossil (oil and gas) reads dark and only lithium (brine) white, and a Tanker on a mixed field is not read as harvesting lithium. Colours only, by hand, the shapes as drawn: crust #59534C (full), #716B62 (half), #928B80 (dry), black fissures and vent #1F1B17 with a pale grey haze #A9A69F and #D8D6D0 in place of the blue glow. At 32 px the stages measure 84, 96 and 108 (were 173, 152 and 138) and step up as they dry. The rule change: gas shares its grey band with water (83), scrub (97) and rock (110) and is told from them by hue and pattern, not by grey; every other 11-level gap holds. Each gas stage is now more than 40 above the oil stage of its name (was 80) and more than 80 under the darkest brine stage (a new check). |
+| 2026-12-01 | v1.109 (P881, lane s7, plan `docs/plans/2026-12-01-projectile-look.md`, a new rule in "Generated art"): "Projectile frames": category `proj`, six lit bodies in 16 headings with an edge shade and no outline (`ArtPalette.lit`). Nothing in the game draws them yet (P882). |
