@@ -436,11 +436,17 @@ id = &"orders-deploy"
 title = "Deploy an HQ vehicle"
 body = "Select your HQ vehicle and tap DEPLOY. A ghost of the Headquarters shows on the vehicle; drag it or tap the ground to move it anywhere on the map. Green means it fits; red, with a sign, says why it does not. Tap the check mark: the vehicle drives there, braces and unfolds into a Headquarters. It takes no orders while it unfolds. The X, a second tap on DEPLOY or a new order before it braces cancels it. An enemy you cannot see does not turn the ghost red, so the spot can still turn out to be blocked."
 
+[sub_resource type="Resource" id="e_orders_deploy_refused"]
+script = ExtResource("3_ent")
+id = &"orders-deploy-refused"
+title = "A blocked deploy"
+body = "While the vehicle drives, a dashed outline marks its spot. If something is in the way when it gets there, the outline turns red with a sign, and a notice says \"Can't deploy here\". The vehicle stops where it is and stays selected. Pick another spot and tap DEPLOY again. When the deploy works and only the vehicle was selected, your selection moves to the new Headquarters."
+
 [sub_resource type="Resource" id="s5"]
 script = ExtResource("2_sec")
 id = &"orders"
 title = "Orders"
-entries = Array[ExtResource("3_ent")]([SubResource("e48"), SubResource("e49"), SubResource("e50"), SubResource("e51"), SubResource("e52"), SubResource("e_attack_move_double_tap"), SubResource("e53"), SubResource("e54"), SubResource("e55"), SubResource("e56"), SubResource("e57"), SubResource("e58"), SubResource("e59"), SubResource("e60"), SubResource("e61"), SubResource("e_orders_deploy")])
+entries = Array[ExtResource("3_ent")]([SubResource("e48"), SubResource("e49"), SubResource("e50"), SubResource("e51"), SubResource("e52"), SubResource("e_attack_move_double_tap"), SubResource("e53"), SubResource("e54"), SubResource("e55"), SubResource("e56"), SubResource("e57"), SubResource("e58"), SubResource("e59"), SubResource("e60"), SubResource("e61"), SubResource("e_orders_deploy"), SubResource("e_orders_deploy_refused")])
 
 [sub_resource type="Resource" id="e62"]
 script = ExtResource("3_ent")
@@ -524,7 +530,7 @@ body = "When Ironward plays Facet, each field is a chessboard of squares, two ti
 script = ExtResource("3_ent")
 id = &"economy-credits"
 title = "Tankers carry credits"
-body = "Every tanker has a small bar under it, yours and the enemy's. It is empty at first and fills with gold as the tanker loads. When it is full, the tanker drives to the refinery and unloads. Then the bar is empty again. Credits are what you spend on buildings and units. The credits and the power you have are shown in the pill at the top left."
+body = "Select one of your tankers and a small bar under it shows how full it is; it goes when you deselect it, and an enemy tanker never shows one. It is empty at first and fills with gold as the tanker loads. When it is full, the tanker drives to the refinery and unloads. Then the bar is empty again. Credits are what you spend on buildings and units. The credits and the power you have are shown in the pill at the top left."
 
 [sub_resource type="Resource" id="e156"]
 script = ExtResource("3_ent")

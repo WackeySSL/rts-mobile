@@ -53,7 +53,7 @@ cancel) is in the sim but not used (Michael, 2026-11-05).
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Headquarters | Rigworks | Grid Hub | 3x3 | - | +20 | - | Builds structures |
 | Power | Turbine Hall | Wind Park | 2x2 | 300 (Wind Park 250) | +100 (Wind Park +80) | Headquarters | Power |
-| Refinery | Oil Works | Fuel Works | 3x3 | 1 400 | -30 | Power | Oil and gas drop-off, includes 1 tanker |
+| Refinery | Oil Works | Salt Hall | 3x3 | 1 400 | -30 | Power | Drop-off for its side's tankers (oil or brine), includes 1 tanker |
 | Barracks | Bunkhouse | Crew Hall | 2x2 | 400 | -20 | Power | Infantry |
 | Vehicle factory | Heavy Yard | Motor Hall | 3x3 | 1 800 | -40 | Refinery | Vehicles |
 | Radar | Signal Mast | Relay Post | 2x2 | 800 | -30 | Refinery | The radar map; unlocks artillery and the superweapon |
@@ -81,13 +81,13 @@ more per faction (13 in all) in the two sections named above, and ADR 0063 the H
 | Scout tank | Flarejack | Swift | 600 | 300 | 1.8 | 4.5 | Infantry | Rocket squads, tanks |
 | Tank | Bullhead | Torque | 1 000 | 650 | 1.1 | 5 | Vehicles | Massed rocket squads |
 | Artillery | Mortar Rig | Arcline | 900 | 200 | 1.0 | 9 (minimum 3) | Buildings, groups | Anything close |
-| Tanker | Tanker | Fuel Runner | 1 200 | 800 | 1.1 | - | - | Everything |
+| Tanker | Tanker | Brine Runner | 1 200 | 800 | 1.1 | - | - | Everything |
 | HQ vehicle | Spudder | Hubcar | 2 500 | 1 500 | 0.7 | - | - | Everything |
 
 The numbers are Ironward's: heavy, robust, slow. Facet is fast, precise and
 fragile: Linemen 1.1 tiles/s and 70 HP with a rifle that hits 15 (Ironward's 12), Breakers
 range 5.5, Swift 2.2 tiles/s and 220 HP, Torque 1.4 tiles/s and 600 HP, Arcline range 10 and
-160 HP, Fuel Runner 1.4 tiles/s carrying 450, Hubcar
+160 HP, Brine Runner 1.4 tiles/s carrying 450, Hubcar
 1.0 tiles/s and 1 100 HP. Squads show three figures. Artillery needs a radar. The HQ vehicle
 (unarmed) needs the radar too; one at a time per player, queued ones counted (ADR 0063).
 
