@@ -26,8 +26,9 @@ extends Node
 ## from its kit when the kit has it all, else from the standard kit's (`relief_kit_for`). The mask
 ## of the silhouettes follows the fog for every drawn cell, rock and plateau alike. Nothing here
 ## runs per frame: the pieces are made on a new match and when the drawn set changes.
-## `walls_enabled` is off in the main scene (rock stays flat on today's maps; P680 turns it on
-## per map) and on in the perf arena. With it on, P656d3's silhouettes show the units
+## `walls_enabled` is on in the main scene with `relief_only` (P691): a match takes the walls only
+## when its map has `MapDef.relief`, so every flat map keeps its rock flat and its band unbaked. It
+## is on in the perf arena without `relief_only`. With it on, P656d3's silhouettes show the units
 ## hidden behind a wall (plan risk 18); `UnitLayer` and `PlayerController` read this layer.
 
 enum State { HIDDEN, DIM, LIT }
@@ -46,9 +47,17 @@ const DRAWN_PROP: int = 5  ## A low woods or house cell: its props alone (P689b)
 @export var world_sort: WorldSort
 @export var fog: FogLayer  ## The fog whose cells the states follow; all lit without one.
 @export var walls_enabled: bool = false
+## With `walls_enabled`: a match turns the walls on only when its map has relief (`MapDef.relief`).
+@export var relief_only: bool = false
 @export var kit: TerrainKitDef  ## The standard kit when unset.
 ## look -> the wall pieces (piece key -> image); `load_pieces` when unset. Tests replace it.
 var loader: Callable = Callable()
+## Whether this match raises its walls, the one answer every reader takes (`UnitLayer`'s
+## silhouettes): with a runner, the match's own (`relief_only` and a ridge look applied) even before
+## `_process` has resolved `walls_enabled` for it this frame; without one, the flag as set.
+var raises_walls: bool:
+	get:
+		return _raises(_look_of_runner()) if runner != null else walls_enabled
 
 var _serial: int = -1
 var _version: int = -1
@@ -198,7 +207,7 @@ func kit_for(look: StringName) -> TerrainKitDef:
 ## Whether `look` raises its rock: the scene's `walls_enabled`, or the look's kit is a ridge look
 ## (`TerrainKitDef.raised_walls`, P656c2b).
 func _raises(look: StringName) -> bool:
-	return _walls_base or kit_for(look).raised_walls
+	return (_walls_base and (not relief_only or _map_has_relief())) or kit_for(look).raised_walls
 
 
 ## Whether the match's map has relief (`MapDef.relief`); true without a runner (tests and tools

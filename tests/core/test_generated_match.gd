@@ -98,13 +98,18 @@ func test_the_headquarters_stand_on_the_starts_and_every_spawn_is_on_passable_gr
 			)
 
 
+## The templates of a generated map are the scenarios the map catalog lists (`MapSelect.make_setup`
+## takes `scenario_path` from it and pairs it with the spec); a fixed showcase or dev scenario that
+## the catalog does not list is never one (P691).
 func test_every_skirmish_template_fits_the_starts_at_every_size() -> void:
-	var dir: DirAccess = DirAccess.open("res://data/scenarios")
+	var catalog: MapCatalog = load(MapCatalog.DEFAULT_PATH) as MapCatalog
 	var paths: Array[String] = []
-	for file: String in dir.get_files():
-		if file.begins_with("skirmish_") and file.ends_with(".tres"):
-			paths.append("res://data/scenarios/" + file)
-	assert_int(paths.size()).is_equal(12)
+	for entry: Dictionary in catalog.entries:
+		for row: Dictionary in entry[MapCatalog.KEY_SCENARIOS] as Array:
+			paths.append(str(row[MapCatalog.KEY_PATH]))
+	# Every map of the catalog, each in its four side pairings.
+	assert_int(paths.size()).is_equal(catalog.map_ids().size() * 4)
+	assert_bool(paths.is_empty()).is_false()
 	for path: String in paths:
 		for type: StringName in TYPES:
 			var scenario: ScenarioDef = GeneratedMatch.scenario_for(_template(path), _spec(type, 9))

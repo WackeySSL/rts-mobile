@@ -7,6 +7,11 @@ extends GdUnitTestSuite
 
 const Rig: GDScript = preload("res://tests/sim/support/kestrel_rig.gd")
 const Transpose: GDScript = preload("res://tests/sim/support/transpose_world.gd")
+## P691: the Highland showcase is transpose symmetric, so the half turn cases above do not hold for
+## it; it is checked under its own symmetry (a tile (x, y) is partnered by (y, x)) in the tests at
+## the end of the file, over the four scenarios of `SHOWCASE_STEM`.
+const SHOWCASE_MAP: String = "res://data/maps/highland_showcase.tres"
+const SHOWCASE_STEM: String = "res://data/scenarios/skirmish_highland_showcase"
 const SCENARIO_SUFFIXES: Array[String] = ["", "_mirrored", "_fossil_mirror", "_renew_mirror"]
 ## Per map: the `map` path, the `stem` of its four scenario files (`<stem><suffix>.tres`) and
 ## `band_rows`, the first and last row of a river or ridge across the map (empty = none) with the
@@ -361,3 +366,124 @@ func _close_run(
 ) -> void:
 	for column: int in range(run.x, run.y + 1):
 		costs[move_class * cells + line * cols + column] = 0
+
+
+# --- The Highland showcase (plan row P691): fair under its own symmetry, the transpose ---
+
+
+func _showcase_paths() -> Array[String]:
+	var found: Array[String] = []
+	for suffix: String in SCENARIO_SUFFIXES:
+		found.append("%s%s.tres" % [SHOWCASE_STEM, suffix])
+	return found
+
+
+## The transposed cell of `cell` on a `size` wide map.
+@warning_ignore("integer_division")
+static func _transpose_cell(cell: int, size: int) -> int:
+	return (cell % size) * size + cell / size
+
+
+func test_the_showcase_is_valid_square_and_its_own_transpose_in_every_scenario() -> void:
+	var map: MapDef = load(SHOWCASE_MAP) as MapDef
+	assert_array(map.validate()).is_empty()
+	assert_int(map.symmetry).is_equal(MapRelief.SYM_TRANSPOSE)
+	var size: Vector2i = map.size_tiles()
+	assert_int(size.x).is_equal(size.y)
+	assert_array(Array(map.rows)).is_equal(Array(_transposed(map.rows)))
+	assert_array(Array(map.heights)).is_equal(Array(_transposed(map.heights)))
+	for path: String in _showcase_paths():
+		var scenario: ScenarioDef = load(path) as ScenarioDef
+		assert_object(scenario.map).is_same(map)
+		assert_that(scenario.map_size_tiles).is_equal(size)
+
+
+func test_the_showcase_bases_are_transposes_of_each_other_unit_by_unit() -> void:
+	var size: int = (load(SHOWCASE_MAP) as MapDef).size_tiles().x
+	for path: String in _showcase_paths():
+		var world: World = Rig.world(path)
+		var first: Array[Vector2i] = _centres(world, 1)
+		var second: Array[Vector2i] = _centres(world, 2)
+		assert_int(first.size()).is_greater(0)
+		assert_int(first.size()).is_equal(second.size())
+		var turned: Array[Vector2i] = []
+		for centre: Vector2i in first:
+			turned.append(Vector2i(centre.y, centre.x))
+		turned.sort_custom(_before)
+		assert_array(second).is_equal(turned)
+		var rows_1: PackedInt32Array = Rig.building_rows(world, 1)
+		var rows_2: PackedInt32Array = Rig.building_rows(world, 2)
+		assert_int(rows_1.size()).is_equal(rows_2.size())
+		assert_int(rows_1.size()).is_greater(0)
+		var turned_origins: Array[Vector2i] = []
+		var origins_2: Array[Vector2i] = []
+		for at: int in rows_1.size():
+			var type: int = world.type_index[rows_1[at]]
+			var a: Vector2i = world.footprint_origin(rows_1[at])
+			turned_origins.append(Vector2i(a.y, a.x))
+			origins_2.append(world.footprint_origin(rows_2[at]))
+			assert_int(world.type_foot_w[type]).is_equal(world.type_foot_h[type])
+		turned_origins.sort_custom(_before)
+		origins_2.sort_custom(_before)
+		assert_array(origins_2).is_equal(turned_origins)
+		assert_int(size).is_equal(world.map_cols)
+
+
+func test_the_showcase_ore_fields_transpose_in_cells_yield_and_kind() -> void:
+	var map: MapDef = load(SHOWCASE_MAP) as MapDef
+	var size: int = map.size_tiles().x
+	var world: World = Rig.world("%s.tres" % SHOWCASE_STEM)
+	var fields: Array[PackedInt32Array] = Rig.ore_fields(world)
+	assert_int(fields.size()).is_equal(6)
+	assert_int(map.field_kinds.size()).is_equal(fields.size())
+	var yield_of: Dictionary[int, int] = _yield_by_cell(world)
+	var partners: Dictionary[int, bool] = {}
+	for index: int in fields.size():
+		var partner: int = _field_of(fields, _transpose_cell(fields[index][0], size))
+		assert_int(partner).is_not_equal(-1)
+		assert_int(partner).is_not_equal(index)  # No field is its own transpose.
+		assert_int(fields[partner].size()).is_equal(fields[index].size())
+		assert_int(_yield_sum(fields[partner], yield_of)).is_equal(
+			_yield_sum(fields[index], yield_of)
+		)
+		assert_str(map.field_kinds[partner]).is_equal(map.field_kinds[index])
+		partners[partner] = true
+		for cell: int in fields[index]:
+			assert_bool(fields[partner].has(_transpose_cell(cell, size))).is_true()
+	assert_int(partners.size()).is_equal(fields.size())
+
+
+## Each seat's own starts (every mobile unit's tile and the ring round every building) are as far
+## by ground, for every move class, from a field as the other seat's are from its transpose, over
+## bridges, ford and ramps.
+func test_the_showcase_ground_distances_from_the_real_starts_to_the_fields_transpose() -> void:
+	var size: int = (load(SHOWCASE_MAP) as MapDef).size_tiles().x
+	for path: String in _showcase_paths():
+		var world: World = Rig.world(path)
+		var fields: Array[PackedInt32Array] = Rig.ore_fields(world)
+		for move_class: int in Rig.CLASSES:
+			for index: int in fields.size():
+				var flow_a: FlowField = _flow(world, fields[index][0], move_class)
+				var flow_b: FlowField = _flow(
+					world, _transpose_cell(fields[index][0], size), move_class
+				)
+				var one_to_f: Array[int] = _start_costs(world, 1, flow_a, size)
+				var two_to_partner: Array[int] = _start_costs(world, 2, flow_b, size)
+				assert_array(one_to_f).is_equal(two_to_partner)
+				assert_array(_start_costs(world, 2, flow_a, size)).is_equal(
+					_start_costs(world, 1, flow_b, size)
+				)
+				assert_int(one_to_f[one_to_f.size() - 1]).is_less(FlowField.UNREACHED)
+
+
+func test_both_showcase_bases_reach_each_other_by_ground_at_one_distance() -> void:
+	var size: int = (load(SHOWCASE_MAP) as MapDef).size_tiles().x
+	for path: String in _showcase_paths():
+		var world: World = Rig.world(path)
+		var one: Vector2i = _first_tile(world, 1)
+		var two: Vector2i = _first_tile(world, 2)
+		for move_class: int in Rig.CLASSES:
+			var there: FlowField = Rig.field(world, two, move_class)
+			var back: FlowField = Rig.field(world, one, move_class)
+			assert_int(_cost(there, size, one)).is_less(FlowField.UNREACHED)
+			assert_int(_cost(back, size, two)).is_equal(_cost(there, size, one))

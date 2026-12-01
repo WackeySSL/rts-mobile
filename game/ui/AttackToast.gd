@@ -32,6 +32,9 @@ const REFUSED_TEXT: String = "Can't deploy here"
 ## of this column, which starts on that line.
 @export var group_column: GroupColumn
 @export var build_button: BuildButton  ## The column's width upright depends on its Ready chip.
+## The match's covered clock (B22): the notice does not run out behind the full map or the
+## pause menu. Without one (a rig) frame time.
+@export var cover_clock: CoverClock
 
 var _row: HBoxContainer = HBoxContainer.new()
 var _glyph: TextureRect = TextureRect.new()
@@ -40,6 +43,7 @@ var _hint: Label = Label.new()
 var _finger: int = -1
 var _notice_text: String = ""
 var _notice_ms: float = 0.0  ## What the "Can't deploy here" notice has left, 0 for none.
+var _seen_ms: int = -1  ## `cover_clock` when the notice last aged; -1 for none.
 
 
 func _ready() -> void:
@@ -116,10 +120,12 @@ func _gui_input(event: InputEvent) -> void:
 			jump()
 
 
-## Shows `text` for `ms` of frame time (a notice, no jump); an attack cue shows over it.
+## Shows `text` for `ms` of the covered clock (B22; frame time in a rig) (a notice, no jump); an
+## attack cue shows over it.
 func notice(text: String, ms: float) -> void:
 	_notice_text = text
 	_notice_ms = ms
+	_seen_ms = -1  # It ages from the next frame on.
 	set_process(true)
 	_sync()
 
@@ -130,7 +136,12 @@ func notice_active() -> bool:
 
 
 func _process(delta: float) -> void:
-	_notice_ms -= delta * 1000.0
+	var passed: float = delta * 1000.0
+	if cover_clock != null:
+		var now: int = cover_clock.now_ms()
+		passed = float(now - _seen_ms) if _seen_ms >= 0 else 0.0
+		_seen_ms = now
+	_notice_ms -= passed
 	if _notice_ms <= 0.0:
 		_notice_ms = 0.0
 		set_process(false)

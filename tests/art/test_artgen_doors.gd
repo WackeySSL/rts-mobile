@@ -5,7 +5,10 @@ extends GdUnitTestSuite
 ## door lies in its wall and casts no shadow. The gates themselves are P798 (the Motor Hall) and
 ## P799b (the Heavy Yard). The Motor Hall's sliding-slat gate (P798, approved by Michael
 ## 2026-11-30): two leaves that slide into the walls, opening from the middle out over three frames
-## over a mint guide strip, at the exit's depth.
+## over a mint guide strip, at the exit's depth. And the Heavy Yard's roller shutter (P799b,
+## approved by Michael 2026-11-30 from `claude/p799-shutter-proof`): a shut shutter of slats under
+## a drum in the hull, and a `door` of three pre-rendered frames that opens it a third at a time
+## from the floor, in the wall plane at the exit's depth.
 
 const HALL: String = "res://assets/art/models/renew/renew_factory.tres"
 const HALL_DEF: String = "res://data/units/renew_factory.tres"
@@ -14,6 +17,13 @@ const DOOR_FRAMES: int = 3
 ## shows: two, four, six, from the middle out.
 const HALL_COLUMNS: Array[int] = [2, 4, 6]
 const PLANE_TOLERANCE: float = 0.02  ## Tiles: the door's boxes are 0.02 deep.
+const YARD: String = "res://assets/art/models/fossil/vehicle_factory.tres"
+const YARD_DEF: String = "res://data/units/vehicle_factory.tres"
+## The depth of the Heavy Yard's door plane behind its exit cell's centre (plan P792/P796:
+## `BuildingDef.door_depth_milli` 1140). The data's own value once P796 sets it above 0.
+const YARD_DOOR_DEPTH_MILLI: int = 1140
+## Tiles a door may reach past its exit column into each jamb (the shutter is 1.1 wide).
+const JAMB: float = 0.06
 const BASE: Array[String] = ["box hull concrete 0 0 0 1 1 0.5"]
 
 
@@ -131,6 +141,71 @@ func test_the_motor_hall_door_lies_in_its_wall_at_the_exit_depth() -> void:
 		)
 		(
 			assert_bool(box.position.x >= from_x and box.end.x <= from_x + 1.0)
+			. override_failure_message(label)
+			. is_true()
+		)
+
+
+## The Heavy Yard's sheet has the part the view reads: `door`, three pre-rendered frames on disk.
+func test_the_heavy_yard_sheet_has_a_door_of_three_frames() -> void:
+	var sheet: IsoSheetDef = (load(IsoIndex.PATH) as IsoIndex).sheet(&"vehicle_factory")
+	assert_bool(sheet.has_part(ArtPrim.DOOR)).is_true()
+	assert_bool(sheet.has_part(ArtPrim.DOOR_E)).is_false()
+	assert_int(sheet.frame_count(ArtPrim.DOOR)).is_equal(DOOR_FRAMES)
+	for frame: int in DOOR_FRAMES:
+		var path: String = sheet.path(ArtPrim.DOOR, -1, frame)
+		assert_str(path).ends_with("vehicle_factory_door_f%d.png" % frame)
+		assert_bool(FileAccess.file_exists(path)).override_failure_message(path).is_true()
+
+
+## Each frame opens more of the shutter from the floor up, the last all of it: the lit strip first,
+## then the dark hall, and never a row above one that is still shut.
+func test_the_heavy_yard_shutter_opens_from_the_floor_a_third_at_a_time() -> void:
+	var model: ArtModel = load(YARD) as ArtModel
+	assert_int(model.pose_frames(ArtPrim.DOOR)).is_equal(DOOR_FRAMES)
+	var all: Array[ArtPrim] = model.primitives(ArtPrim.DOOR)
+	var top: float = 0.0
+	var bottom: float = INF
+	for prim: ArtPrim in all:
+		top = maxf(top, prim.aabb().end.z)
+		bottom = minf(bottom, prim.z0)
+	var reach: Array[float] = []
+	for frame: int in DOOR_FRAMES:
+		var shown: Array[ArtPrim] = model.frame_prims(ArtPrim.DOOR, frame)
+		var low: float = INF
+		var high: float = 0.0
+		var lit: bool = false
+		for prim: ArtPrim in shown:
+			low = minf(low, prim.z0)
+			high = maxf(high, prim.aabb().end.z)
+			lit = lit or prim.material == &"lamp"
+		assert_float(low).override_failure_message("f%d" % frame).is_equal_approx(bottom, 0.001)
+		assert_bool(lit).override_failure_message("f%d has no lit strip" % frame).is_true()
+		reach.append((high - bottom) / (top - bottom))
+	assert_float(reach[0]).is_between(0.25, 0.4)
+	assert_float(reach[1]).is_between(0.6, 0.75)
+	assert_float(reach[2]).is_equal_approx(1.0, 0.001)
+
+
+## The door lies in the +y wall in the exit cell's column, at the exit's depth: the exit cell's
+## centre is `door_depth_milli` in front of the door plane, so a tank born in the doorway drives
+## out of the gate the art draws.
+func test_the_heavy_yard_door_lies_in_its_wall_at_the_exit_depth() -> void:
+	var def: BuildingDef = load(YARD_DEF) as BuildingDef
+	var n: int = def.footprint.x
+	# 0 until P796 turns the drive-out on; then the data's own depth.
+	var depth: int = def.door_depth_milli if def.door_depth_milli > 0 else YARD_DOOR_DEPTH_MILLI
+	var want: float = depth / 1000.0
+	var exit_y: float = def.exit.y + 0.5 - n / 2.0
+	var from_x: float = def.exit.x - n / 2.0
+	for prim: ArtPrim in (load(YARD) as ArtModel).primitives(ArtPrim.DOOR):
+		var box: AABB = prim.aabb()
+		var label: String = prim.line
+		assert_float(exit_y - box.get_center().y).override_failure_message(label).is_equal_approx(
+			want, PLANE_TOLERANCE
+		)
+		(
+			assert_bool(box.position.x >= from_x - JAMB and box.end.x <= from_x + 1.0 + JAMB)
 			. override_failure_message(label)
 			. is_true()
 		)
