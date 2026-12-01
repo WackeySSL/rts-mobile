@@ -5,10 +5,9 @@ extends Node2D
 ## holds the building shadows, sprites that are regions of the atlas's unsorted page (P237; all of
 ## them are one draw call), and the craters that destroyed buildings leave, sprites of one texture
 ## (`crater_texture`, the baked sheet `decals/craters.png`, a second call and only once a crater
-## exists). The
-## shadows are children of `Shadows` and the craters of `Craters`, in that order, so a shadow that
-## is added later never splits the craters' batch. The layer draws nothing itself and does no work
-## in a frame: `BuildingLayer` adds and removes the sprites when the rows change.
+## exists). The shadows are children of `Shadows` and the craters of `Craters`, in that order, so a
+## shadow that is added later never splits the craters' batch. The layer draws nothing itself and
+## does no work in a frame: `BuildingLayer` adds and removes the sprites when the rows change.
 ## A crater is one of the sheet's three variants (P766, `CraterRegions.CRATERS`, picked by the
 ## crater's id with `LifeClock.pick`, so a crater looks the same each time it is drawn), its ground
 ## circle scaled to the radius it is given (`CraterRegions.draw_scale`) and its pit's ground point
@@ -58,6 +57,22 @@ func shadow_count() -> int:
 	return _shadows.get_child_count()
 
 
+## A sprite of the sheet `texture`'s crater `variant` with its pit's ground point (the variant's
+## anchor) on `at` and its ground circle of radius `radius_milli` (the gallery draws one too).
+static func crater_sprite(
+	texture: Texture2D, variant: StringName, at: Vector2, radius_milli: int
+) -> Sprite2D:
+	var sprite: Sprite2D = Sprite2D.new()
+	sprite.texture = texture
+	sprite.region_enabled = true
+	sprite.region_rect = Rect2(CraterRegions.region(variant))
+	sprite.centered = false
+	sprite.offset = -CraterRegions.anchor(variant)
+	sprite.position = at
+	sprite.scale = Vector2.ONE * CraterRegions.draw_scale(variant, radius_milli)
+	return sprite
+
+
 ## Leaves a crater of ground radius `radius_milli` at the world px `at`, the variant of `id` (a
 ## building's id, a rupture's landing point); false, with nothing drawn, when there is no crater
 ## texture. A crater on relief (`lift` px above the flat ground, with the
@@ -69,16 +84,8 @@ func add_crater(
 ) -> bool:
 	if crater_texture == null:
 		return false
-	var variant: StringName = crater_variant(id)
-	var crater: Sprite2D = Sprite2D.new()
+	var crater: Sprite2D = crater_sprite(crater_texture, crater_variant(id), at, radius_milli)
 	crater.name = "Crater"
-	crater.texture = crater_texture
-	crater.region_enabled = true
-	crater.region_rect = Rect2(CraterRegions.region(variant))
-	crater.centered = false
-	crater.offset = -CraterRegions.anchor(variant)
-	crater.position = at
-	crater.scale = Vector2.ONE * CraterRegions.draw_scale(variant, radius_milli)
 	if lift <= 0 or world == null:
 		_craters.add_child(crater)
 		return true

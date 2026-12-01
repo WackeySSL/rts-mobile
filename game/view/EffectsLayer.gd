@@ -425,12 +425,13 @@ func _on_ticked(_tick: int) -> void:
 
 
 ## A rupture that landed in this tick (`StrikeLandings`, ADR 0023 section 10) bursts at its point
-## and leaves its crater in `decals`, scale radius / 1500 (2 for the 3 tiles of the shipped Deep
-## Bore). It does both where the local player saw the point's tile as it hit: in the fog of the
-## last tick the rupture was in the air (`StrikeLandings.was_seen`, which the landing step's own
-## kills cannot take away) or in this tick's. That is the rule of the craters of `BuildingLayer`,
-## which tests the fog from before the deaths (a landing in the dark draws nothing, and a crater
-## stays for the match). The burst is a BURST of a ring slot, so a rupture takes no object.
+## and leaves its crater in `decals`, its ground circle at the rupture's radius
+## (`CraterRegions.draw_scale`; the 3 tiles of the shipped Deep Bore are twice the sheet's 1.5). It
+## does both where the local player saw the point's tile as it hit: in the fog of the last tick the
+## rupture was in the air (`StrikeLandings.was_seen`, which the landing step's own kills cannot take
+## away) or in this tick's. That is the rule of the craters of `BuildingLayer`, which tests the fog
+## from before the deaths (a landing in the dark draws nothing, and a crater stays for the match).
+## The burst is a BURST of a ring slot, so a rupture takes no object.
 func _add_ruptures(snap: MatchSnapshot, now: int) -> void:
 	var viewer: int = 0 if reveal_enemies else FogLayer.local_player_of(runner)
 	var landed: int = _landings.update(snap, viewer)

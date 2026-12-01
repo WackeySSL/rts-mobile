@@ -281,15 +281,7 @@ func _pumpjack(rig_name: String, at: Vector2) -> Node2D:
 
 ## The baked crater `crater_a` (P766) of ground radius `radius_milli`, its pit on `at`.
 func _crater(at: Vector2, radius_milli: int) -> Sprite2D:
-	var sprite: Sprite2D = Sprite2D.new()
-	sprite.texture = CraterRegions.texture()
-	sprite.region_enabled = true
-	sprite.region_rect = Rect2(CraterRegions.region(&"crater_a"))
-	sprite.centered = false
-	sprite.offset = -CraterRegions.anchor(&"crater_a")
-	sprite.position = at
-	sprite.scale = Vector2.ONE * CraterRegions.draw_scale(&"crater_a", radius_milli)
-	return sprite
+	return DecalLayer.crater_sprite(CraterRegions.texture(), &"crater_a", at, radius_milli)
 
 
 func _sprite(path: String, centre: Vector2) -> Sprite2D:

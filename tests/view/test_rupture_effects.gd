@@ -70,6 +70,11 @@ func test_the_deep_bores_crater_is_the_art_scaled_to_twice() -> void:
 	# 3 tiles on 1.5, at the sheet's 2x.
 	var scale: float = CraterRegions.draw_scale(&"crater_a", 3000)
 	assert_vector(crater.scale).is_equal_approx(Vector2.ONE * scale, TOL)
+	# The landing point picks the variant (P766, `EffectsLayer._look_id`); it differs from the
+	# default id 0's, so a caller that drops the id fails here.
+	var variant: StringName = DecalLayer.crater_variant(AT.x * 31 + AT.y)
+	assert_str(String(variant)).is_not_equal(String(DecalLayer.crater_variant(0)))
+	assert_that(crater.region_rect).is_equal(Rect2(CraterRegions.region(variant)))
 
 
 func test_a_smaller_radius_is_a_smaller_burst_and_crater() -> void:
