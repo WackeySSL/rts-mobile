@@ -101,7 +101,7 @@ const _LEVELS: Dictionary[String, Array] = {
 		2,
 		2,
 		1,  # AI1c: one factory, as Normal; Hard rebuilt lost ones (was 2).
-		2,  # AI1c: one defence fewer, the credits go to the army (was 3).
+		3,
 		1350,
 		1800,
 		3600,
@@ -109,9 +109,9 @@ const _LEVELS: Dictionary[String, Array] = {
 		30,
 		150,
 		7200,  # AI1: the all-in 3 min earlier (was 9900).
-		25,  # AI1c: Hard holds out (was 50).
+		50,
 		300,
-		0,  # AI1c: no unit leaves a fight at low hp (was 30).
+		30,
 		1,
 		60,
 		1,
@@ -119,7 +119,7 @@ const _LEVELS: Dictionary[String, Array] = {
 		250,
 		50,
 		3,
-		0,  # AI1c: a damaged wave is not called home to repair (was 1).
+		1,
 		12,
 		100
 	],

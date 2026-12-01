@@ -2,34 +2,26 @@ extends GdUnitTestSuite
 ## A whole Hard-vs-Hard match of `OpponentAi` (plan row P180b, seed 1): the unit control (the
 ## step-back and the focus fire) runs on the shipped Hard level. It runs to its end or to 13 500
 ## ticks, and the sim must have dropped none of the Commands the two AIs sent (so the step-back
-## `MOVE`s and the focus `ATTACK`s pass the sim's validation). Its end, its length and who wins are
-## NOT asserted: the balance run judges those. Two asserts are seed-1 pins under exception 20: that
-## step-backs and focus orders happen at all; a tuning row that zeroes one changes the seed and
-## lists it. AI1c zeroed Hard's `unit_retreat_hp_percent` (Hard holds out), so no shipped level
-## steps back any more: the match keeps the step-back on at the old Hard value, `STEPBACK_HP`, so
-## the mechanism's MOVEs still meet the sim's validation in a whole match; every other number is the
-## shipped Hard. Every think it checks the bounds no tuning can move: the goal keys within the cap
-## and the army's and the staging's within two, no Command cut, the tests within the def's, the work
-## within 3 and the step-back list within the AI's own unit count.
+## `MOVE`s and the focus `ATTACK`s pass the sim's validation). Its end, its length and who wins
+## are NOT asserted: the balance run judges those. Two asserts are seed-1 pins under exception 20:
+## that step-backs and focus orders happen at all; a tuning row that zeroes one changes the seed
+## and lists it. Every think it checks the bounds no tuning can move: the goal keys within the cap
+## and the army's and the staging's within two, no Command cut, the tests within the def's, the
+## work within 3 and the step-back list within the AI's own unit count.
 
 const AiRig: GDScript = preload("res://tests/ai/support/ai_rig.gd")
 const FactionRig: GDScript = preload("res://tests/ai/support/faction_rig.gd")
 const Rig: GDScript = preload("res://tests/ai/support/opponent_rig.gd")
 const TICKS: int = 13500
 const SEED: int = 1
-## The step-back threshold this match plays with (Hard's before AI1c): the mechanism, not a tuning.
-const STEPBACK_HP: int = 30
 
 
 func test_a_hard_mirror_match_drops_no_command_and_keeps_every_bound() -> void:
 	var world: World = FactionRig.start("fossil", "fossil")
 	var loop: MatchLoop = AiRig.loop_of(world, SEED)
-	var level: AiDifficultyDef = Rig.level_of("hard").duplicate()
-	level.unit_retreat_hp_percent = STEPBACK_HP
-	var ais: Array = []
-	for player: int in [1, 2]:
-		var stream: DetRandom = DetRandom.create(SEED, DetRandom.STREAM_AI_BASE + player)
-		ais.append(OpponentAi.create(Rig.def_of("fossil"), level, player, stream))
+	var ais: Array = [
+		Rig.opponent("fossil", "hard", 1, SEED), Rig.opponent("fossil", "hard", 2, SEED)
+	]
 	var cap: int = Rig.def_of("fossil").target_tests_max
 	for _tick: int in TICKS:
 		if world.match_end_tick > 0:
