@@ -79,9 +79,14 @@ const GOLDEN_TICKS: int = 1193
 ## landscape and -2294002721948605386 portrait.
 ## Re-pinned for P812 (exception 31, ADR 0061) on the tree with ECO2a. Before: -6335339660735961170
 ## landscape and 4082058686778008807 portrait.
-const GOLDEN_HASH: int = 4815221206743213995
+## Re-pinned for P859 (exception 34, ADR 0063): the HQ vehicles join the rosters, so every Facet
+## type index moves up by one (the Spudder ends Ironward's roster, before Facet's). A probe showed
+## every tick of Basics equal to main's once types are compared by id, with no HQ vehicle in it;
+## ticks and words did not move. Before: 4815221206743213995 landscape and
+## -5700302159556662139 portrait.
+const GOLDEN_HASH: int = 3059407895444157266
 const GOLDEN_TICKS_PORTRAIT: int = 1195
-const GOLDEN_HASH_PORTRAIT: int = -5700302159556662139
+const GOLDEN_HASH_PORTRAIT: int = -123151905391845645
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

@@ -48,7 +48,12 @@ func _died(flag: int) -> void:
 
 func test_a_cancelled_a_boarded_and_a_sold_building_burst_nothing() -> void:
 	var flags: Array[int] = [
-		Removal.FLAG_CANCELLED, Removal.FLAG_BOARDED, Removal.FLAG_SOLD, Removal.FLAG_EXTRACTED
+		Removal.FLAG_CANCELLED,
+		Removal.FLAG_BOARDED,
+		Removal.FLAG_SOLD,
+		Removal.FLAG_EXTRACTED,
+		Removal.FLAG_CLAIMED,
+		Removal.FLAG_DEPLOYED,
 	]
 	for flag: int in flags:
 		_died(flag)

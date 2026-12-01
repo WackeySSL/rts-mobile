@@ -234,6 +234,46 @@ func test_a_full_queue_shows_the_stripes_and_only_five_items_fill_it() -> void:
 	assert_int(_state("refinery")).is_equal(LOCKED)
 
 
+## A type with `type_owned_max` (the HQ vehicles, ADR 0063 section 1; here the light tank, by hand)
+## shows FULL once the player owns that many, living and queued counted (`Deploy.at_owned_max`, the
+## sim's own rule): a tap would only be dropped. Another player's does not count, nor does a dead
+## row; at the limit it is FULL even with an empty bank, and a limit of 2 with one owned is not.
+func test_a_type_at_its_owned_max_shows_full() -> void:
+	await _open()
+	var world: World = Sw.world()
+	Sw.own(world, BASE)
+	var tank: int = Sw.type_of(world, "light_tank")
+	world.type_owned_max[tank] = 1
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)  # None owned.
+	world.add_unit(2, tank, 20000, 14000)  # The enemy's: not counted.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)
+	var own: int = world.index_of(world.add_unit(1, tank, 20000, 12000))
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(FULL)
+	assert_int(_state("heavy_tank")).is_equal(AVAILABLE)  # A type with no limit.
+	world.credits[1] = 0  # The limit is louder than money: still FULL, never the money stripes.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(FULL)
+	assert_int(_state("heavy_tank")).is_equal(UNAFFORDABLE)
+	world.credits[1] = 100000
+	world.type_owned_max[tank] = 2  # One owned of two allowed: still available.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)
+	world.type_owned_max[tank] = 1
+	world.hp[own] = 0  # Dead (between FIRE and REMOVE): not counted.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)
+	world.remove_dead()
+	Sw.enqueue(world, World.Tab.VEHICLES, ["light_tank"])  # Queued: counted.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(FULL)
+	world.type_owned_max[tank] = 0  # No limit.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)
+
+
 ## Only a finished structure at the head is ready: a unit waiting at 100 % to spawn is not, a
 ## structure behind the head is not, and a structure that is ready stays so when its requirement is
 ## gone (the PLACE needs the ready head only).

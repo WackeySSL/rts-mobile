@@ -121,3 +121,53 @@ func test_the_lag_widens_a_moving_unit_as_in_the_player_view() -> void:
 			. override_failure_message(why)
 			. is_equal(Placement.Reason.OK)
 		)
+
+
+## P861b (lens 2 of P861): an enemy vehicle that sets up holds its footprint in the sim
+## (`Deploy.run`, `Buildings.block`). Seen, the known input of both builders reserves it, so the
+## ghost reads what the arrival will say (GROUND), not OK; unseen, it stays unknown (OK), as the
+## player must not learn of it. The verdict at an overlapping origin is the sim's own arrival
+## check for the local deployer standing there.
+func test_a_seen_enemy_vehicle_setting_up_holds_its_footprint_as_in_the_sim() -> void:
+	var world: World = _world()
+	var rifle: int = Worlds.type_of(world, "rifle_squad")
+	var id: int = world.add_unit(1, rifle, 2500, 6500)
+	var enemy: int = world.index_of(world.add_unit(2, rifle, 13500, 4500))  # Footprint (12, 3).
+	world.deploy_cell[enemy] = 3 * Memory.COLS + 12 + 1
+	world.carry_mode[enemy] = Deploy.DEPLOYING
+	Deploy.run(world)
+	assert_int(world.ready_tick[enemy]).is_greater(0)
+	var origin: Vector2i = Vector2i(14, 3)  # Overlaps the enemy's 3 x 3 by one column.
+	_agree(world, id, "unseen enemy set-up")
+	var view: PlayerView = PlayerView.of(world, 1)
+	var row: int = view.row_of(id)
+	(
+		assert_int(view.deploy_placement(row, origin.x, origin.y, 0))
+		. override_failure_message("unseen: unknown, so free")
+		. is_equal(Placement.Reason.OK)
+	)
+	_see(world, 12, 3, 3, 3)
+	_agree(world, id, "seen enemy set-up")
+	# The local deployer arrives on the overlapping origin: the view's verdict is the sim's.
+	var own: int = world.index_of(id)
+	world.pos_x[own] = (origin.x + 1) * World.MILLI_PER_TILE + World.TILE_CENTRE
+	world.pos_y[own] = (origin.y + 1) * World.MILLI_PER_TILE + World.TILE_CENTRE
+	view = PlayerView.of(world, 1)
+	var want: int = view.deploy_placement(view.row_of(id), origin.x, origin.y, 0)
+	var snap: MatchSnapshot = MatchSnapshot.new()
+	snap.capture(world, null)
+	var aim: DeployAim = DeployAim.new()
+	aim.id = id
+	var lag: int = PlayerView.COMMAND_LAG_TICKS
+	assert_int(aim.judge(snap, 1, snap.index_of(id), origin)).is_equal(
+		view.deploy_placement(view.row_of(id), origin.x, origin.y, lag)
+	)
+	world.carry_mode[own] = Deploy.DEPLOYING
+	world.deploy_cell[own] = origin.y * Memory.COLS + origin.x + 1
+	world.events.clear()
+	Deploy.run(world)
+	assert_int(world.ready_tick[own]).is_equal(0)
+	assert_int(world.events.size()).is_equal(World.EVENT_STRIDE)
+	assert_int(world.events[0]).is_equal(World.Event.DEPLOY_REFUSED)
+	assert_int(world.events[2]).is_equal(want)
+	assert_int(want).is_equal(Placement.Reason.GROUND)

@@ -269,7 +269,7 @@ func test_perf_preset_keeps_dev_menu_and_native_library_and_no_signing_values() 
 		(
 			"tests/*, addons/gdUnit4/*, addons/admob/*, assets/art/brand/*"
 			+ ", assets/art/models/terrain/*, assets/art/prerender/*, tools/prerender/*"
-			+ ", assets/art/models/*_detail.tres"
+			+ ", assets/art/models/*_detail.tres, assets/art/models/fx/*"
 			+ ", tools/voicegen/*, tools/elevenmusic/*, tools/capture/*, tools/missions/*"
 		)
 	)

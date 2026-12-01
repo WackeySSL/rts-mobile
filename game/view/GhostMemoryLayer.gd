@@ -90,6 +90,32 @@ func _process(_delta: float) -> void:
 
 ## The one colour the layer is multiplied by: black at `explored_alpha` over a pixel is the pixel
 ## times `1 - explored_alpha / 255`.
+## Player `player`'s live last-seen record of building `id` in `snap` (its entry), or -1.
+@warning_ignore("integer_division")
+static func record_of(snap: MatchSnapshot, player: int, id: int) -> int:
+	if player < 0 or player >= snap.ghost_count.size():
+		return -1
+	var cap: int = snap.ghost_id.size() / maxi(snap.ghost_count.size(), 1)
+	for record: int in snap.ghost_count[player]:
+		if snap.ghost_id[player * cap + record] == id:
+			return player * cap + record
+	return -1
+
+
+## The ground point (milli-tiles) record `entry` stands at, where this layer draws it: its cell
+## holds the footprint centre, which is on a tile's middle for an odd side and its corner for an
+## even one.
+@warning_ignore("integer_division")
+static func record_point(snap: MatchSnapshot, entry: int) -> Vector2i:
+	var cols: int = maxi(snap.map_cols, 1)
+	var cell: int = snap.ghost_cell[entry]
+	var type: int = snap.ghost_type[entry]
+	return Vector2i(
+		(cell % cols) * World.MILLI_PER_TILE + (snap.type_foot_w[type] % 2) * World.TILE_CENTRE,
+		(cell / cols) * World.MILLI_PER_TILE + (snap.type_foot_h[type] % 2) * World.TILE_CENTRE
+	)
+
+
 func dim_colour() -> Color:
 	var keep: float = 1.0 - float(clampi(explored_alpha, 0, ALPHA_MAX)) / float(ALPHA_MAX)
 	return Color(keep, keep, keep, 1.0)

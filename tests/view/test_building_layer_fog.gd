@@ -160,7 +160,8 @@ func test_a_building_destroyed_in_sight_leaves_a_crater_and_one_destroyed_unseen
 	assert_int(_layer.decals.crater_count()).is_equal(1)
 	var mark: Sprite2D = _layer.decals.find_child("Crater", true, false)
 	assert_that(mark.position).is_equal(IsoProjection.ground_to_px(10500, 12500))
-	assert_vector(mark.scale).is_equal_approx(Vector2.ONE * (500.0 / 1500.0), Vector2(0.001, 0.001))
+	var drawn: float = CraterRegions.draw_scale(&"crater_a", 500)  # Every variant is 1500.
+	assert_vector(mark.scale).is_equal_approx(Vector2.ONE * drawn, Vector2(0.001, 0.001))
 	# The enemy Headquarters (row 1) is out of sight when it falls: nobody saw it, so no crater.
 	Rig.see(_runner.snapshot, 1, [])
 	_layer._process(0.0)

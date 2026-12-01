@@ -46,7 +46,9 @@ func test_a_lifted_building_leaves_its_crater_on_the_top_as_the_collapse_ends() 
 	assert_int(_layer.decals.crater_count()).is_equal(1)
 	var crater: Sprite2D = _layer.decals.lifted_crater(0)
 	assert_object(crater.get_parent().get_parent()).is_same(_sort)
-	assert_vector(crater.position + crater.offset * crater.scale).is_equal_approx(
+	# Its pit's ground point (its variant's anchor, P766) on the top under the building's centre.
+	var anchor: Vector2 = CraterRegions.anchor(DecalLayer.crater_variant(1))
+	assert_vector(crater.position + (crater.offset + anchor) * crater.scale).is_equal_approx(
 		drawn, Vector2(0.001, 0.001)
 	)
 	assert_float(crater.position.y).is_greater(drawn.y + float(Relief.LIFT_PX))  # Sorts in front.

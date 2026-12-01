@@ -33,6 +33,18 @@ func test_counts_out_of_range_are_named() -> void:
 	assert_str("\n".join(found)).contains("frames 0").contains("cell 200")
 
 
+func test_a_shade_tint_channel_outside_0_to_2_is_named() -> void:
+	var model: BakeFxModel = _fixture()
+	assert_object(model.shade_tint).is_equal(Color(1.0, 1.0, 1.0))  # White: the bake as before.
+	model.shade_tint = Color(2.0, 0.0, 1.0)  # Both edges pass.
+	assert_array(model.problems()).is_empty()
+	for bad: Color in [Color(2.01, 1.0, 1.0), Color(1.0, -0.01, 1.0), Color(1.0, 1.0, 3.0)]:
+		model.shade_tint = bad
+		assert_str("\n".join(model.problems())).override_failure_message(str(bad)).contains(
+			"shade_tint"
+		)
+
+
 func test_a_puff_that_can_reach_a_cell_edge_is_refused() -> void:
 	var model: BakeFxModel = _fixture()
 	model.radius = Vector2(0.3, 0.45)

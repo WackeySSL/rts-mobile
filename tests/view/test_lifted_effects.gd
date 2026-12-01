@@ -159,7 +159,9 @@ func test_an_impact_on_the_plateau_puffs_on_its_top() -> void:
 	assert_int(_effects.quad_count()).is_equal(1)
 	var lifted: Rect2 = _effects.quad_rect(0)
 	var flat: Rect2 = _flat_effects.quad_rect(0)
-	assert_vector(flat.position - lifted.position).is_equal(Vector2(0.0, LIFT))
+	assert_vector(flat.position - lifted.position).is_equal_approx(
+		Vector2(0.0, LIFT), Vector2(0.001, 0.001)
+	)
 	_tick_with(Effects.impact(Vector2i(5000, 12500), _weapon(&"rocket")))
 	assert_vector(_effects.quad_rect(0).position).is_equal(_flat_effects.quad_rect(0).position)
 
@@ -202,7 +204,9 @@ func test_a_crater_on_relief_lies_in_the_sorted_world_on_the_top() -> void:
 	var crater: Sprite2D = decals.lifted_crater(0)
 	assert_object(crater.get_parent().get_parent()).is_same(_sort)
 	assert_bool((crater.get_parent() as Node2D).y_sort_enabled).is_true()
-	assert_vector(crater.position + crater.offset * crater.scale).is_equal_approx(
+	# Its pit's ground point (the variant's anchor, P766) is drawn on `at`.
+	var anchor: Vector2 = CraterRegions.anchor(DecalLayer.crater_variant(0))
+	assert_vector(crater.position + (crater.offset + anchor) * crater.scale).is_equal_approx(
 		at, Vector2(0.001, 0.001)
 	)
 	# The sort point: the flat front of its ground circle, half a diamond more and the pad.

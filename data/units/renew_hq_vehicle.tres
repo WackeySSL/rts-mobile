@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://game/sim/defs/UnitDef.gd" id="1_unit"]
+[ext_resource type="Resource" path="res://data/units/renew_radar.tres" id="2_requires"]
+[ext_resource type="Resource" path="res://data/units/renew_hq.tres" id="3_deploys"]
+
+; Facet's HQ vehicle, the Hubcar (ADR 0063 section 1, Michael's answers 1, 2 B and 7): built at the
+; Motor Hall once the Relay Post stands, unarmed, heavy armour on wheels (1.0 tiles/s); it deploys
+; into a Grid Hub (renew_hq) in 2.4 s, one at a time. Every number is a starting value for the
+; balance run.
+[resource]
+script = ExtResource("1_unit")
+type_id = &"renew_hq_vehicle"
+display_name = "Hubcar"
+faction = &"renew"
+speed = 67
+radius = 450
+selection_radius = 700
+formation_spacing = 1500
+max_hp = 1100
+armour = 2
+move_class = 1
+sight_range = 7000
+cost = 2500
+build_ticks = 600
+tab = 2
+requires = ExtResource("2_requires")
+deploys_to = ExtResource("3_deploys")
+deploy_ticks = 36
+owned_max = 1

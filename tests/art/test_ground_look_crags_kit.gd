@@ -5,7 +5,8 @@ extends GdUnitTestSuite
 ## `models/terrain/looks/crags/`: upland turf with grey stones, pass floors with cracks and plates,
 ## thorn heath, banded grey cliff rock with low boulders. The ridge route adds its own raised rock
 ## (`raised_walls`: the ridge's faces, tops and rims, which replace the standard rock walls) and its
-## own conifers. Every other piece (water, ore, crests, ramps, the other props) is the standard art.
+## own conifers, and the ridge's cast shadow on the ground. Every other piece (water, ore, crests,
+## ramps, the other props) is the standard art.
 ## Its ground page stays within 512 rows, and Curlew Crags draws its ground and its roads from it
 ## in the game.
 
@@ -23,6 +24,7 @@ const BASES: int = 4  ## ADR 0053: at most 4 variants of a terrain a look replac
 const OWN_PIECES: int = 4 * 4 + 8 + 8 + 6 + 6 + 36
 const RIDGE_PIECES: int = 105  ## Round 3: faces per drop and corner, tops, corner fills, rims.
 const TREES: int = 6
+const SHADOWS: int = 2  ## The ridge's cast shadow at its foot, `rock/shadow/<nw|nw_w>`.
 ## Two looks differ in a terrain when their base 0 means are this far apart (summed RGB).
 const DIFFER: float = 0.05
 
@@ -37,6 +39,7 @@ func test_the_look_kit_is_the_standard_one_with_crags_own_ground_and_roads() -> 
 	var own: int = 0
 	var ridge: int = 0
 	var trees: int = 0
+	var shadows: int = 0
 	for key: StringName in look.pieces:
 		var file: String = look.pieces[key]
 		(
@@ -49,9 +52,10 @@ func test_the_look_kit_is_the_standard_one_with_crags_own_ground_and_roads() -> 
 			parts[0] in ["grass", "sand", "scrub"] and parts[1] in ["base", "blend", "road"]
 			or parts[0] == "rock" and parts[1] in ["base", "edge"]
 		)
-		if _ridge(key) or String(key).begins_with("scrub/tree/"):
+		if _ridge(key) or String(key).begins_with("scrub/tree/") or _shadow(key):
 			ridge += int(_ridge(key))
-			trees += int(not _ridge(key))
+			trees += int(String(key).begins_with("scrub/tree/"))
+			shadows += int(_shadow(key))
 			assert_str(file).override_failure_message(key).starts_with(OWN)
 		elif replaced:
 			own += 1
@@ -61,6 +65,7 @@ func test_the_look_kit_is_the_standard_one_with_crags_own_ground_and_roads() -> 
 	assert_int(own).is_equal(OWN_PIECES)
 	assert_int(ridge).is_equal(RIDGE_PIECES)
 	assert_int(trees).is_equal(TREES)
+	assert_int(shadows).is_equal(SHADOWS)
 	assert_bool(look.raised_walls).is_true()
 	for key: StringName in standard.pieces:
 		if not (
@@ -172,6 +177,11 @@ func _own_variant(key: StringName) -> bool:
 		or parts[0] == "rock" and parts[1] in ["base", "edge"]
 	)
 	return replaced and parts[2].ends_with("_1")
+
+
+## Whether `key` is the ridge's cast shadow on the ground.
+func _shadow(key: StringName) -> bool:
+	return String(key).begins_with("rock/%s/" % WallKit.SHADOW)
 
 
 ## Whether `key` is a raised rock piece (face, top or rim), the ridge's in the look kit.

@@ -74,7 +74,9 @@ extends RefCounted
 ## are copies of their own). A copy of a packed array shares its storage until
 ## one side writes, so a view costs reference counts, and the World forks an array on its next
 ## write to it. So a view, or a column taken from one, is made, read and dropped within one think,
-## never kept across a tick, and a write to the World after `of` changes no answer of the view; a
+## never kept across a tick (Note 2026-12-01, ADR 0065, accepted: a later seat's view of a think
+## slot is kept from the slot's first tick to its own think, at most the slot's length; the copies
+## make that safe), and a write to the World after `of` changes no answer of the view; a
 ## row index is good only for the tick it was made on (the table compacts when a row dies). The
 ## per-row getters are for event cadence, not a per-tick loop. A new field is a copy or an int.
 ##
@@ -145,7 +147,7 @@ const MISSION_HOLDING: int = 4
 var player: int = 0
 var tick: int = 0
 ## Ticks from this view to the step that applies a Command made from it: `COMMAND_LAG_TICKS` (1)
-## unless the AI driver sets more (ADR 0065, Proposed: the seats of a think slot land together).
+## unless the AI driver sets more (ADR 0065, accepted: the seats of a think slot land together).
 var lag_ticks: int = COMMAND_LAG_TICKS
 var map_cols: int = 0
 var map_rows: int = 0
@@ -551,7 +553,8 @@ func deploy_placement(vehicle_row: int, col: int, row: int, lag: int = 0) -> int
 
 
 ## The input `deploy_placement` reads: the known rows, the last-seen buildings and the footprints
-## reserved by own vehicles that are setting up.
+## reserved by own and seen vehicles that are setting up (P861b: the sim blocks a seen enemy's
+## footprint too; an unseen one stays unknown).
 @warning_ignore("integer_division")
 func _known_input() -> PlacementInput:
 	var ghost_x: PackedInt32Array = PackedInt32Array()
@@ -561,10 +564,14 @@ func _known_input() -> PlacementInput:
 		ghost_x.append(at.x)
 		ghost_y.append(at.y)
 	var reserved: Array[Rect2i] = []
-	for own: int in own_rows:
-		var spot: int = _deploy_cell[own] - 1
-		var target: int = type_deploys_to[_type[own]] if _type[own] < type_deploys_to.size() else -1
-		if spot < 0 or target < 0 or not _setting_up(own) or map_cols < 1:
+	var known_rows: PackedInt32Array = own_rows + seen_rows
+	for known: int in known_rows:
+		var spot: int = _deploy_cell[known] - 1
+		var type: int = _type[known]
+		var target: int = (
+			type_deploys_to[type] if type >= 0 and type < type_deploys_to.size() else -1
+		)
+		if spot < 0 or target < 0 or not _setting_up(known) or map_cols < 1:
 			continue
 		reserved.append(
 			Rect2i(

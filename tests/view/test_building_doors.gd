@@ -9,7 +9,7 @@ extends GdUnitTestSuite
 ## published snapshot's `exit_left` column (P791), set by hand. On the 32 x 32 map: player 1's
 ## Heavy Yards at (14, 3) facing SOUTH (id 1), at (3, 14) facing EAST (id 2) and at (14, 26) facing
 ## NORTH (id 4); player 2's at (20, 6) facing SOUTH (id 3); player 1's tank (id 5), the leaving
-## unit.
+## unit. The refinery arm's cases (P801) are `test_building_arm.gd`'s.
 
 const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
 const Recoil: GDScript = preload("res://tests/view/support/recoil_rig.gd")

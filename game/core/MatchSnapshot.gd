@@ -38,6 +38,7 @@ const COPIED: Array[StringName] = [
 	&"deploy_cell",
 	&"type_deploys_to",
 	&"type_deploy_ticks",
+	&"type_owned_max",
 	&"type_speed",
 	&"type_radius",
 	&"type_selection_radius",
@@ -126,6 +127,7 @@ const COPIED: Array[StringName] = [
 	&"ammo",
 	&"type_ammo",
 	&"mod_ammo",
+	&"type_sight",  # The watch rings (P727a): sight is public type data.
 	&"mission_areas",
 	&"mission_objectives",
 	&"mission_obj_state",
@@ -138,6 +140,20 @@ const COPIED: Array[StringName] = [
 	&"mission_group_size",
 	&"mission_member_id",
 	&"mission_obj_list",
+	&"mission_member_state",
+	&"mission_site_freed",
+	&"mission_item_state",
+	&"mission_item_x",
+	&"mission_item_y",
+	&"mission_item_holder",
+	&"mission_item_found",
+	&"mission_plant_progress",
+	&"mission_claim_progress",
+	&"mission_sites",
+	&"mission_items",
+	&"mission_routes",
+	&"mission_route_tiles",
+	&"mission_route_index",
 ]
 ## Every other array of the World's ROW_ARRAYS, TYPE_ARRAYS, WEAPON_ARRAYS, PROJECTILE_ARRAYS,
 ## MAP_ARRAYS, PLAYER_ARRAYS, ORE_ARRAYS, GHOST_ARRAYS, DERIVED_ARRAYS, SETUP_ARRAYS, PAD_ARRAYS,
@@ -156,7 +172,6 @@ const COPIED: Array[StringName] = [
 ## finds buildings by `type_foot_w` and harvesters by `type_harvest`).
 const NOT_COPIED: Array[StringName] = [
 	&"type_door_depth",
-	&"type_owned_max",
 	&"carry_mode",
 	&"stance",
 	&"mine_weapon",
@@ -197,7 +212,6 @@ const NOT_COPIED: Array[StringName] = [
 	&"stall",
 	&"fog_cell",
 	&"type_spacing",
-	&"type_sight",
 	&"type_acquire",
 	&"type_strike_delay",
 	&"type_strike_ticks",
@@ -223,24 +237,10 @@ const NOT_COPIED: Array[StringName] = [
 	&"mission_trig_fires",
 	&"mission_trig_last",
 	&"mission_flags",
-	&"mission_member_state",
-	&"mission_site_freed",
-	&"mission_item_state",
-	&"mission_item_x",
-	&"mission_item_y",
-	&"mission_item_holder",
-	&"mission_item_found",
-	&"mission_plant_progress",
-	&"mission_claim_progress",
-	&"mission_route_index",
 	&"mission_triggers",
 	&"mission_actions",
 	&"mission_spawns",
 	&"mission_forbidden",
-	&"mission_sites",
-	&"mission_items",
-	&"mission_routes",
-	&"mission_route_tiles",
 	&"mission_area_count",
 ]
 ## The World ints the snapshot carries besides its header (`mine_cap` is the Mine order's "n/cap"):
@@ -313,10 +313,12 @@ var exit_left: PackedInt32Array = PackedInt32Array()
 var exit_dir: PackedInt32Array = PackedInt32Array()
 ## The deploy state (ADR 0063 sections 2 and 12): the origin cell + 1 a deploying row heads for or
 ## sets up on (0 = none), the type a vehicle becomes (-1 = none) and its set-up ticks, for the
-## view's marker and progress (`ready_tick` is the set-up's end).
+## view's marker and progress (`ready_tick` is the set-up's end), and how many of a type a player
+## may own, queued ones counted (0 = no limit), for the build drawer's FULL card (P859).
 var deploy_cell: PackedInt32Array = PackedInt32Array()
 var type_deploys_to: PackedInt32Array = PackedInt32Array()
 var type_deploy_ticks: PackedInt32Array = PackedInt32Array()
+var type_owned_max: PackedInt32Array = PackedInt32Array()
 ## The row of `target` in this snapshot, -1 for no target (0) or one that is gone.
 var target_row: PackedInt32Array = PackedInt32Array()
 ## The positions one tick before, aligned to these rows (a new row starts at its position).
@@ -391,8 +393,7 @@ var mod_ammo: PackedInt32Array = PackedInt32Array()
 ## result: the area and objective records (MissionLoad.Area and Obj, static for the match), each
 ## objective's state, progress and start, the message ring (ids and ticks, oldest first) and
 ## `mission_allowed` (per player and type, 1 open, for the build drawer's LOCKED card, P711). All
-## empty, and `mission_allowed` all 1, without a mission. The captives', items' and the other
-## mechanics' arrays stay in NOT_COPIED until P726.
+## empty, and `mission_allowed` all 1, without a mission. The mechanics (P726) follow the members.
 var mission_areas: PackedInt32Array = PackedInt32Array()
 var mission_objectives: PackedInt32Array = PackedInt32Array()
 var mission_obj_state: PackedInt32Array = PackedInt32Array()
@@ -408,6 +409,39 @@ var mission_allowed: PackedByteArray = PackedByteArray()
 var mission_groups: PackedInt32Array = PackedInt32Array()
 var mission_group_size: PackedInt32Array = PackedInt32Array()
 var mission_member_id: PackedInt32Array = PackedInt32Array()
+## Each type's sight (milli-tiles), for the watch rings of an UNSEEN objective (P727a).
+var type_sight: PackedInt32Array = PackedInt32Array()
+## The mechanics (P726, ADR 0056 sections 6 to 8 and 14), for the markers, the card and the result:
+## each member's MissionGroupDef.MemberState; the captive sites' records (MissionLoad.Site) and
+## freed ticks; the items' records (MissionLoad.Item) and state, x, y, holder and found bits; the
+## plant and claim counts. The fog holds here too: an item the mission's player has not found is
+## copied masked (state -1, x, y and holder 0, and its record's cell 0), every item's found bits
+## are only that player's (an ITEM event's too), and `mission_site_holding` names a
+## site's holding building only while that player sees a cell of it or keeps its last-seen record
+## (0 otherwise). `mission_member_id` still holds every member's id, the holding building's too, on
+## purpose: the view gates on fog there, as the target ring does.
+var mission_member_state: PackedInt32Array = PackedInt32Array()
+var mission_sites: PackedInt32Array = PackedInt32Array()
+var mission_site_freed: PackedInt32Array = PackedInt32Array()
+var mission_site_holding: PackedInt32Array = PackedInt32Array()
+var mission_items: PackedInt32Array = PackedInt32Array()
+var mission_item_state: PackedInt32Array = PackedInt32Array()
+var mission_item_x: PackedInt32Array = PackedInt32Array()
+var mission_item_y: PackedInt32Array = PackedInt32Array()
+var mission_item_holder: PackedInt32Array = PackedInt32Array()
+var mission_item_found: PackedInt32Array = PackedInt32Array()
+var mission_plant_progress: PackedInt32Array = PackedInt32Array()
+var mission_claim_progress: PackedInt32Array = PackedInt32Array()
+## The convoys (P725): the route records (MissionLoad.Route), their waypoint tiles (x, y pairs) and
+## each route's index (MissionRoutes); `mission_locked_ids`, ascending, the ids of the living LOCKED
+## members, which the view never selects.
+var mission_routes: PackedInt32Array = PackedInt32Array()
+var mission_route_tiles: PackedInt32Array = PackedInt32Array()
+var mission_route_index: PackedInt32Array = PackedInt32Array()
+var mission_locked_ids: PackedInt32Array = PackedInt32Array()
+## Per captive site, its captives still to bring out (LIVE and alive, aboard included; P727a's
+## flare): the player's own people, so no fog applies. Snapshot only.
+var mission_site_left: PackedInt32Array = PackedInt32Array()
 ## The mission's check period (0: no mission) and its local player.
 var mission_period: int = 0
 var mission_player: int = 0
@@ -703,6 +737,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	deploy_cell = world.deploy_cell.duplicate()
 	type_deploys_to = world.type_deploys_to.duplicate()
 	type_deploy_ticks = world.type_deploy_ticks.duplicate()
+	type_owned_max = world.type_owned_max.duplicate()
 	type_speed = world.type_speed.duplicate()
 	type_radius = world.type_radius.duplicate()
 	type_selection_radius = world.type_selection_radius.duplicate()
@@ -754,7 +789,9 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	mission_groups = world.mission_groups.duplicate()
 	mission_group_size = world.mission_group_size.duplicate()
 	mission_member_id = world.mission_member_id.duplicate()
+	type_sight = world.type_sight.duplicate()
 	mission_obj_list = world.mission_obj_list.duplicate()
+	MissionCapture.mechanics(self, world)
 	weapon_targets = world.weapon_targets.duplicate()
 	weapon_projectile_speed = world.weapon_projectile_speed.duplicate()
 	weapon_blast_milli = world.weapon_blast_milli.duplicate()
@@ -778,8 +815,10 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	weapon_ids = world.weapon_ids.duplicate()
 	terrain_ids = world.terrain_ids.duplicate()
 	events = world.events.duplicate()
+	MissionCapture.item_events(self, world)
 	stats = world.stats.duplicate()
 	world.fog.copy_into(fog)
+	MissionCapture.holding(self, world)
 	_fill_target_rows()
 	if previous == null or previous.match_serial != match_serial:
 		prev_pos_x = pos_x.duplicate()

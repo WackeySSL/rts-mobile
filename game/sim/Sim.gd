@@ -21,11 +21,12 @@ const MILLI_PER_TILE: int = 1000
 ## P110; then `Mines.run` blasts the triggered mines),
 ## dead rows leave (REMOVE: boarding squads first, `Carry.board`, then a mission's PLANT charges,
 ## `Mission.charge_step`, then a dead carrier's squads, ejected or killed, `Carry.perish`, then the
-## mission's captives at their extraction areas, `Mission.remove_step`, then the HQ vehicles whose
-## set-up ended, `Deploy.finish`) and their vision ends,
-## then a space centre's sweep follows its building (REMOVE: `Reveal.run`, P233), the players
-## whose turn it is move their fog (FOG: `FogUpdate.run`, every `fog_period_ticks`, after
-## `FogUpdate.begin` emptied their dirty lists), the economy runs (ECONOMY: `Power.run`,
+## mission's captives at their extraction areas and its claim marks, `Mission.remove_step`, then the
+## HQ vehicles whose set-up ended, `Deploy.finish`) and their vision ends, a claimed row comes back
+## with its id for its new owner (REMOVE: `Mission.claim_insert`, P724), then a space centre's
+## sweep follows its building (REMOVE: `Reveal.run`, P233), the players whose turn it is move
+## their fog (FOG: `FogUpdate.run`, every `fog_period_ticks`, after `FogUpdate.begin` emptied their
+## dirty lists), the economy runs (ECONOMY: `Power.run`,
 ## `Harvest.run`, `Air.run`, `Carry.run`, `Repair.run`, `Mend.run`, `Mines.lay`, `Deploy.run`), the
 ## queues advance and the match outcome is checked (PRODUCTION: `Production.run`, `Mission.run`,
 ## `Outcome.run`),
@@ -88,9 +89,10 @@ static func step(world: World, commands: Array[Command], probe: SimProbe = null)
 	Carry.board(world)  # Boarding squads leave in this tick's REMOVE (ADR 0036 section 8).
 	Mission.charge_step(world)  # PLANT charges, before a killed carrier ejects (ADR 0056 s. 8).
 	Carry.perish(world)  # A dying carrier ejects its squads, the rest die.
-	Mission.remove_step(world)  # Captives at their pick-up leave (ADR 0056 section 6).
+	Mission.remove_step(world)  # Captives leave at their pick-up, claims are marked (ADR 0056).
 	Deploy.finish(world)  # Set-up vehicles become their Headquarters (ADR 0063 section 5).
 	world.remove_dead()
+	Mission.claim_insert(world)  # A claimed row comes back with its id for its new owner.
 	Reveal.run(world)  # The space centre's sweep follows its building (ADR 0036 section 11).
 	if probe != null:
 		probe.mark(SimProbe.Phase.REMOVE)
@@ -122,11 +124,17 @@ static func step(world: World, commands: Array[Command], probe: SimProbe = null)
 ## Applies a command of the right tick by type (ADR 0007 section 5), or drops and counts it. Every
 ## type needs a player in 1..player_count and at most MAX_PAYLOAD payload ints; a type without a
 ## branch (NONE, 19, 22-29, anything else) is dropped as unknown before any id rule runs.
+## The ids of a mission's LOCKED rows leave a Command's `unit_ids` first (a copy; the recorded
+## Command is never changed), and a Command they leave with none is dropped (P725, ADR 0056 s. 8).
 ## The Phase 3 types (ADR 0017 section 4) also need a player who is not defeated. Once the match has
 ## ended (`match_end_tick` above 0, P76) every command of any type is dropped. Each `_apply_*` and
 ## each module's `apply_*` is the ADR's per-type validation: it checks the ids through the shared
 ## helpers and applies the rows it accepted.
 static func _apply(world: World, command: Command) -> void:
+	command = MissionRoutes.unlocked(world, command)  # A convoy's rows take no Command (P725).
+	if command == null:
+		world.dropped_commands += 1
+		return
 	var applied: bool = false
 	if (
 		world.match_end_tick == 0

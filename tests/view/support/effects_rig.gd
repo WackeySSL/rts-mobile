@@ -57,6 +57,32 @@ static func shot(
 	)
 
 
+## Where the base anchor of quad `index` of `layer` stands: the point a flipbook quad rises from
+## (`FxRegions.anchor` as a share of the quad, P765).
+static func base_of(layer: EffectsLayer, index: int) -> Vector2:
+	var rect: Rect2 = layer.quad_rect(index)
+	return (
+		rect.position
+		+ rect.size * FxRegions.anchor(layer.quad_flipbook(index)) / float(FxRegions.CELL)
+	)
+
+
+## The width the late frames of flipbook quad `index` end at: its quad's side times the strip's
+## fill (`EffectsLayer.FLIPBOOK_FILL`), the target the layer was given (P765 round 2).
+static func target_width(layer: EffectsLayer, index: int) -> float:
+	var which: int = EffectsLayer.FLIPBOOKS.find(layer.quad_flipbook(index))
+	return layer.quad_rect(index).size.x * EffectsLayer.FLIPBOOK_FILL[which]
+
+
+## Whether quad `index` of `layer` is a burst's smoke and a shell's dust.
+static func is_smoke(layer: EffectsLayer, index: int) -> bool:
+	return layer.quad_flipbook(index) == &"explosion_smoke"
+
+
+static func is_dust(layer: EffectsLayer, index: int) -> bool:
+	return layer.quad_flipbook(index) == &"dust"
+
+
 ## [IMPACT, projectile id, x, y, target id or 0, weapon, 0, 0].
 static func impact(
 	at: Vector2i, weapon: int, projectile_id: int = 1, target_id: int = 0, splash: int = 0

@@ -1,8 +1,9 @@
 class_name AiBatch
 extends RefCounted
-## The AI Commands one tick's thinks made, kept until the next tick's job collects them (ADR 0038
-## section 1). Pure data: no Node, no Resource, no rule. At most one batch is in flight, so one
-## holder per match is enough; the runner's TickJob owns it.
+## The AI Commands of one think slot, held until the job of the first tick after the slot's last
+## think collects them, and the views of the slot's later seats until their tick (ADR 0038 section
+## 1, ADR 0065, accepted). Pure data: no Node, no Resource, no rule. At most one slot is open, so
+## one holder per match is enough; the runner's TickJob owns it.
 
 ## The Commands of the thinks, in think order and, inside a think, the order they were appended.
 var commands: Array[Command] = []
@@ -24,6 +25,22 @@ var views_usec: int = 0
 ## job's collect, or the runner's wait_idle()) marks it done. Only the thread that takes the token
 ## reads or writes it, and the two never run at once (the runner waits for the job first).
 var awaiting: bool = false
+## The open think slot (ADR 0065 sections 1, 2 and 5; job-thread state, outside the World).
+## `slot_mask`: one bit per controller index that has thought in the slot, 0 when no slot is open.
+## `held`: the Commands of the slot's earlier thinks, kept until the landing tick. The `queued_*`
+## arrays are the views built at the slot's start for the later ticks of the slot (same index):
+## controller, the tick it thinks on, and the microseconds its view took to build.
+var slot_mask: int = 0
+var held: Array[Command] = []
+var queued_controllers: Array[AiController] = []
+var queued_views: Array[PlayerView] = []
+var queued_tick: PackedInt32Array = PackedInt32Array()
+var queued_usec: PackedInt32Array = PackedInt32Array()
+## The build time of the views queued by the last build_views() (a slot start), and the build time
+## carried in from the queue for the views handed off now, so a view built ahead is charged to the
+## think it feeds (ADR 0065 section 6). `views_usec` stays the time of this tick's own views.
+var ahead_usec: int = 0
+var carried_usec: int = 0
 
 
 ## Drops a pending batch unsent: a restart's new World must not see the old match's Commands, and
@@ -37,22 +54,44 @@ func clear() -> void:
 	awaiting = false
 	turn_controllers.clear()
 	turn_views.clear()
+	drop_slot()
 
 
-## Moves the pending batch's Commands to the end of `out` (after the human's) and empties the
-## batch, or drops them when `ended` (a batch collected after the match's end is not stamped, not
-## recorded and not counted). Returns how many Commands went to `out`. A tick with no batch
-## collects nothing and reads `collected_usec` 0.
-func collect(out: Array[Command], ended: bool) -> int:
+## Drops the open slot unsent: the held Commands, the waiting views and the mask.
+func drop_slot() -> void:
+	slot_mask = 0
+	held.clear()
+	queued_controllers.clear()
+	queued_views.clear()
+	queued_tick.clear()
+	queued_usec.clear()
+	ahead_usec = 0
+	carried_usec = 0
+
+
+## Takes the pending batch's Commands into the slot, and when the slot `lands` moves the slot's
+## Commands (earlier thinks first) to the end of `out` (after the human's) and closes it. A batch
+## collected after the match's end (`ended`) is dropped with the whole slot: not stamped, not
+## recorded, not counted. Returns how many Commands went to `out`. A tick with no batch reads
+## `collected_usec` 0; a batch reads its `usec` whether the slot lands or holds (ADR 0065 s6).
+func collect(out: Array[Command], ended: bool, lands: bool = true) -> int:
 	collected_usec = 0
-	if not pending:
+	if ended:
+		commands.clear()
+		pending = false
+		usec = 0
+		drop_slot()
 		return 0
-	var moved: int = 0
-	if not ended:
-		out.append_array(commands)
-		moved = commands.size()
+	if pending:
+		held.append_array(commands)
 		collected_usec = usec
-	commands.clear()
-	pending = false
-	usec = 0
+		commands.clear()
+		pending = false
+		usec = 0
+	if not lands:
+		return 0
+	var moved: int = held.size()
+	out.append_array(held)
+	held.clear()
+	slot_mask = 0
 	return moved

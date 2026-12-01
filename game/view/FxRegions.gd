@@ -13,6 +13,9 @@ const FRAMES: int = 16
 ## Kind -> its base anchor, texels from its cell's top left.
 const ANCHORS: Dictionary[StringName, Vector2] = {
 	&"explosion_smoke": Vector2(48.0, 82.56),  # P762e: the smoke of a blast (ADR 0059 section 1).
+	&"smoke": Vector2(48.0, 82.56),  # P762: rising grey smoke.
+	&"soot": Vector2(48.0, 82.56),  # P762: the dark smoke of a burning point.
+	&"dust": Vector2(48.0, 82.56),  # P762: dust thrown up from the ground.
 }
 
 
@@ -27,6 +30,13 @@ static func path(kind: StringName) -> String:
 ## Frame `frame`'s cell in its strip.
 static func region(frame: int) -> Rect2i:
 	return Rect2i(clampi(frame, 0, FRAMES - 1) * CELL, 0, CELL, CELL)
+
+
+## The cell of a flipbook played once over its life, `t` = age / life (0 to 1, clamped):
+## `floor(t * frames)`, at most the last. The one rule of `FxRing` (its once-over kinds) and of
+## `EffectsLayer.flipbook_frame`; `frames` is `FRAMES` for the strips of this table.
+static func once_frame(t: float, frames: int = FRAMES) -> int:
+	return clampi(floori(t * float(frames)), 0, frames - 1)
 
 
 static func anchor(kind: StringName) -> Vector2:
