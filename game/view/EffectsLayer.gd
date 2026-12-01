@@ -57,6 +57,8 @@ const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
 ## the centre of its region. `FxPage` packs them; the layer draws the page's copies.
 const BURST: Rect2 = Rect2(0, 0, 80, 80)
 const PUFF: Rect2 = Rect2(84, 0, 56, 56)
+## The flash of a claimed vehicle changing hands (P727b), px.
+const CLAIM_FLASH_PX: float = 48.0
 const FLASH: Rect2 = Rect2(144, 0, 32, 32)
 const REGIONS: Array[Rect2] = [BURST, PUFF, FLASH]  ## Indexed by REGION_*.
 const REGION_BURST: int = 0
@@ -252,6 +254,11 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 
 
+## The kind (`Kind`) of the newest effect, -1 for none; for the tests.
+func newest_kind() -> int:
+	return -1 if _count == 0 else _kind[(_head - 1 + _size) % _size]
+
+
 ## Effects alive now by `clock`: the ones whose lifetime has not run out.
 func active_count() -> int:
 	var now: int = int(clock.call())
@@ -421,6 +428,8 @@ func _on_ticked(_tick: int) -> void:
 			_add_death(snap, at, now)
 		elif kind == World.Event.MINE_BLAST:
 			_add_mine_blast(snap, at, now)
+		elif kind == World.Event.CLAIMED:
+			_add_claim(snap, at, now)
 	_add_ruptures(snap, now)
 
 
@@ -579,10 +588,12 @@ func _add_impact(snap: MatchSnapshot, at: int, now: int) -> void:
 func _add_death(snap: MatchSnapshot, at: int, now: int) -> void:
 	var events: PackedInt32Array = snap.events
 	match events[at + Removal.DIED_FLAG_AT]:
-		Removal.FLAG_CANCELLED, Removal.FLAG_BOARDED, Removal.FLAG_EXTRACTED, Removal.FLAG_CLAIMED:
+		Removal.FLAG_CANCELLED, Removal.FLAG_BOARDED, Removal.FLAG_CLAIMED:
 			# A cancelled site plays nothing (ADR 0029 section 8, P165); nor does a boarding, nor a
-			# captive lifted out at its pick-up, nor a claimed vehicle changing hands (ADR 0056
-			# sections 6 and 8; the lift-out and the claim change are P727's).
+			# claimed vehicle's removal (ADR 0056 section 8: its CLAIMED event flashes, P727b).
+			return
+		Removal.FLAG_EXTRACTED:
+			_add_lift_out(snap, at, now)  # A captive lifted out at its pick-up (P727b).
 			return
 		Removal.FLAG_DEPLOYED:
 			return  # An HQ vehicle became its Headquarters (ADR 0063 section 5; fold-out: P863).
@@ -609,6 +620,28 @@ func _add_death(snap: MatchSnapshot, at: int, now: int) -> void:
 		_push(Kind.FADE, now, _lifted(at_ground, lift), Vector2.ZERO, FADE_PX)
 	else:
 		_push(Kind.BURST, now, _lifted(at_ground, 0.0), Vector2.ZERO, BURST_PX)
+
+
+## [DIED, id, x, y, type, owner, 4, 0], a captive lifted out at its pick-up (ADR 0056 section 6):
+## no burst, the soft fade of a squad leaving, where the player sees it or for the player's own.
+func _add_lift_out(snap: MatchSnapshot, at: int, now: int) -> void:
+	var events: PackedInt32Array = snap.events
+	var own: bool = events[at + 5] == FogLayer.local_player_of(runner)
+	if not (own or _seen(snap, events[at + 2], events[at + 3])):
+		return
+	var at_ground: Vector2 = Vector2(events[at + 2], events[at + 3])
+	_push(Kind.FADE, now, _lifted(at_ground, FADE_PX * 0.5), Vector2.ZERO, FADE_PX)
+
+
+## [CLAIMED, id, x, y, type, new owner, 0, 0], a claimed vehicle back for its new owner (ADR 0056
+## section 8, P724c): one flash on its ground point where the player sees it. No sound: no cue of
+## the table fits a change of hands, so it stays silent.
+func _add_claim(snap: MatchSnapshot, at: int, now: int) -> void:
+	var events: PackedInt32Array = snap.events
+	if not _seen(snap, events[at + 2], events[at + 3]):
+		return
+	var at_ground: Vector2 = Vector2(events[at + 2], events[at + 3])
+	_push(Kind.FLASH, now, _lifted(at_ground, 0.0), Vector2.ZERO, CLAIM_FLASH_PX)
 
 
 ## The sheets' muzzle height of weapon index `weapon`, 0 without a sorted world or a sheet.

@@ -1335,6 +1335,18 @@ art; `MissionMarkers` keeps the outlines and target rings.
 - The marks are found again on a new snapshot tick or match only; a frame draws what it holds.
   An item's look (`MissionItemDef.look`) comes from the scenario, as the sim never copies it.
 
+### Implementation notes (P727b, 2026-12-01)
+- **Lift-out:** a DIED record with flag 4 leaves one soft fade (the squad's leaving fade) where the
+  player sees it or for the player's own; no burst, no death sound.
+- **Claim change:** the CLAIMED event (P724c) leaves one flash on the vehicle where the player sees
+  it. It is silent: no cue of the table fits a change of hands, and no new audio was made.
+- **Convoy selection:** `SelectionModel.locked` holds the snapshot's `mission_locked_ids`
+  (PlayerController sets it on each tick; a row just locked leaves the selection); `set_ids`
+  never takes a locked id, so a tap, a box, a double-tap, All army and a control group never
+  select a convoy row.
+- **Moved to P710** (the objective card, not built yet): the progress words of the new kinds and
+  the convoy tap line on the card.
+
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
   sim gains one module in two steps, one hashed section, two removal marks, one event kind and one

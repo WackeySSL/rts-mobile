@@ -384,6 +384,10 @@ func _on_selection_changed() -> void:
 ## the badges show the groups' new counts.
 func _on_ticked(_tick: int) -> void:
 	var events: PackedInt32Array = runner.snapshot.events
+	if selection.locked != runner.snapshot.mission_locked_ids:
+		selection.locked = runner.snapshot.mission_locked_ids
+		if not selection.locked.is_empty():
+			selection.set_ids(selection.selected)  # A row just locked leaves the selection.
 	_dead.clear()
 	_boarded.clear()
 	var unloaded: bool = false
