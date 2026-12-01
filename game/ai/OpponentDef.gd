@@ -42,7 +42,7 @@ const TIERS: int = 3
 ## The weights of the draw among the roles whose type can be queued, flat: `tier * ROLES + role`.
 ## Artillery needs the radar, which the weak tier never builds, so its weight there is 0.
 @export var role_weights: PackedInt32Array = PackedInt32Array(
-	[50, 40, 10, 0, 35, 30, 25, 10, 20, 25, 35, 20]
+	[55, 20, 25, 0, 35, 30, 25, 10, 20, 25, 35, 20]
 )
 ## The build orders, indexed by tier.
 @export var build_orders: Array[AiBuildOrderDef] = []
