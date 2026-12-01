@@ -19,6 +19,10 @@ const MARK_RADIUS: int = 3  ## Cells from the start cell to the edge of a mark.
 const OUTLINE: int = 1  ## Cells of ink round a mark.
 const INK: Color = Color("0B0D10")
 const FIRST_PLAYER: int = 1
+## The briefing's quiet ground (`quiet`): brightness, contrast and saturation factors.
+const QUIET_BRIGHTNESS: float = 0.62
+const QUIET_CONTRAST: float = 0.75
+const QUIET_SATURATION: float = 0.55
 
 ## The generated pictures kept at most (the oldest goes first): each "New map" is a new code.
 const SPEC_KEPT_MAX: int = 12
@@ -91,7 +95,8 @@ static func _spec_image(path: String, spec: MapSpec) -> Image:
 
 ## The picture of `scenario`: PX_PER_CELL texels per cell, null for a scenario with no map rows or
 ## no terrain set.
-static func build(scenario: ScenarioDef) -> Image:
+## `marked` false leaves the starts out (the mission briefing draws its own labelled ones, P709).
+static func build(scenario: ScenarioDef, marked: bool = true) -> Image:
 	var map: MapDef = scenario.map
 	if map == null or map.terrain == null:
 		return null
@@ -119,13 +124,21 @@ static func build(scenario: ScenarioDef) -> Image:
 			image.fill_rect(
 				Rect2i(x * PX_PER_CELL, y * PX_PER_CELL, PX_PER_CELL, PX_PER_CELL), colour
 			)
-	var marked: Dictionary[int, bool] = {}
+	var done: Dictionary[int, bool] = {}
 	for spawn: SpawnDef in scenario.spawns:
-		if spawn.owner < FIRST_PLAYER or marked.has(spawn.owner):
+		if not marked or spawn.owner < FIRST_PLAYER or done.has(spawn.owner):
 			continue
-		marked[spawn.owner] = true
+		done[spawn.owner] = true
 		_mark(image, spawn.origin_tile, spawn.owner, mark_colour(scenario, spawn.owner))
 	return image
+
+
+## A quieter copy of `image` for the mission briefing (P709): dimmer, flatter and less saturated,
+## so the briefing's markers stand out while water and high ground still read as such.
+static func quiet(image: Image) -> Image:
+	var copy: Image = image.duplicate() as Image
+	copy.adjust_bcs(QUIET_BRIGHTNESS, QUIET_CONTRAST, QUIET_SATURATION)
+	return copy
 
 
 ## A copy of `image` with each of `areas` (tile rects) outlined: a one-cell ink edge with the
