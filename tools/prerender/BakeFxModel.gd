@@ -26,6 +26,9 @@ const REACH: float = 1.35
 @export var warp: float = 1.2
 @export var fade: float = 0.55  ## How much density the puff loses by its last frame.
 @export var seed: int = 0
+## The fill light's tint on this puff (linear multiplier on the rig's sky term): warms or cools
+## the shadow side only; the sun-lit side keeps the rig's light. White leaves the bake as it was.
+@export var shade_tint: Color = Color(1.0, 1.0, 1.0)
 
 
 static func read(path: String) -> BakeFxModel:
