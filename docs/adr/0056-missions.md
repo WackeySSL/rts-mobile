@@ -1294,6 +1294,63 @@ make it exact.
   under 1,000 lines; it is empty without a mission.
 - **No golden moves, no `STATE_FORMAT` step:** the snapshot is not sim state.
 
+### Implementation notes (P725, 2026-12-01)
+The convoy, in `MissionRoutes` (`game/sim/`), stacked on P726; §8 stands, these make it exact.
+- **Data:** `MissionRouteDef` (id, group, 1 to 8 waypoint tiles on the map, `waypoint_reach` at
+  least 1, `halt_reach` 0 or more) in `MissionRulesDef.routes` (at most 8). MissionLoad fills
+  `mission_routes` (`MissionLoad.Route`: group, first tile, count, the two reaches),
+  `mission_route_tiles` (x, y pairs) and sizes `mission_route_index` per route at -1. A ROUTE
+  action names its route. Rules: a route's group is known and, when it is the local player's,
+  LOCKED; a LOCKED group is always the local player's.
+- **State:** `mission_route_index` per route is -1 before its ROUTE action, else the waypoint it
+  drives to (the count when done), plus `ROUTE_HALTED` (256) while halted, so no new array.
+- **Steps** (`MissionRoutes.run`, in `Mission.check` after the triggers): the lead is the group's
+  lowest-id living LIVE member, so a lead that dies hands over at the same index with no new
+  order; with no living member a route stays where it is (the objectives decide). With
+  `halt_reach` above 0, a living row of a player other than the group's owner within that reach of
+  the lead halts the route: one STOP; while it stays, nothing; when none is, one MOVE to the same
+  waypoint. Otherwise, when the lead is within `waypoint_reach` of its waypoint's centre (squared,
+  integers), the index steps on and the living rows get one MOVE to the next waypoint (none after
+  the last). **Orders go out only on these transitions**, never every check, through
+  `MissionActions.point_order`.
+- **LOCKED rows take no Command:** `Sim._apply` first passes every Command through
+  `MissionRoutes.unlocked`: the same Command when it names no LIVE member of a LOCKED group (no
+  allocation), a copy without those ids when it names some, and null when it names only them,
+  which is dropped and counted in `dropped_commands`. The recorded Command is never changed. No
+  kernel sees a Command, so the twin rule of ADR 0013 does not apply here.
+- **Snapshot:** `mission_routes`, `mission_route_tiles` and `mission_route_index` are copied, and
+  the snapshot-only `mission_locked_ids` lists the living LOCKED members, ascending (the view's
+  selection skip is P727), both in `MissionCapture` (P726), the one `capture()` SYNC and WORKER
+  share.
+- **No native change, no golden moves, no `STATE_FORMAT` step:** the route arrays have existed
+  since P701 and are sized only by a mission with routes.
+
+### Implementation notes (P727a, 2026-12-01)
+`MissionObjects` (`game/view/`), the mechanics' marks from the snapshot (P726, P725) and P729's
+art; `MissionMarkers` keeps the outlines and target rings.
+- **Three layers:** the node itself on the ground at z 3, with the selection rings and under the
+  rows (lying items, charge and claim rings, watch rings); its `shown` child at z 5, over the shroud
+  as MissionMarkers (flare mark, route dots: the mission tells where); and its `overhead` child at
+  z 31, over the rows and their bars (captive sign, carried icon, flare smoke).
+- **Fog:** the sign only over `mission_site_holding` (seen, or at the point GhostMemoryLayer draws
+  its last-seen record, `GhostMemoryLayer.record_point`, which MissionMarkers' ring now shares) and
+  never once the site is freed; an item only once found (the snapshot masks it before); a ring only
+  on a target the player sees; a watch ring only round a row of the active UNSEEN objective's
+  watcher that the player sees, never on a blacked-out building (no sight disc), scaled by its
+  sight over the art's 4 tiles (`type_sight` is copied now, public type data); route dots only for
+  a route of the player's own group (an enemy patrol's path would cross the fog).
+- **The flare** stands in each site's extraction area while a captive of it is still to bring out:
+  `MatchSnapshot.mission_site_left`, snapshot only, the living members (`Mission.alive_members`)
+  less the EXTRACTED, since a dead member keeps its LIVE state; the radar marks that cell in the
+  smoke's signal green (`MinimapImage.FLARE_MARK`, `flare_points`).
+- **Rings** take step `count * 8 / ticks`; a target is done at `ticks`, so steps 0 to 7 show and
+  P729's ninth frame is never drawn. **Route dots** run every 700 milli-tiles
+  along the legs from the current waypoint's predecessor on, none before the start or once done.
+- The marks are found again on a new snapshot tick or match only; a frame draws what it holds,
+  but a mark on a moving row (the carried icon, a watch ring) keeps the row and is drawn each frame
+  at its blended point (`runner.alpha()`, relief included), as HealthBarLayer's bars.
+  An item's look (`MissionItemDef.look`) comes from the scenario, as the sim never copies it.
+
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
   sim gains one module in two steps, one hashed section, two removal marks, one event kind and one
