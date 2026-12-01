@@ -99,7 +99,7 @@ static func _find(root: Node, type_name: String) -> Node:
 func _finish(id: StringName) -> void:
 	TutorialStart.note_left(id)
 	if flow != null and flow.has_method(&"finish_lesson"):
-		flow.call_deferred(&"finish_lesson", TutorialStart.RETURN_SCREEN)
+		flow.call_deferred(&"finish_lesson", TutorialStart.finish_screen(id))
 
 
 func _leave(id: StringName) -> void:

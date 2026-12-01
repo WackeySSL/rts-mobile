@@ -36,6 +36,9 @@ extends GdUnitTestSuite
 ## 8f4037f825c7a4ce, tutorial_basics f644876f978ff43a; ROWS perf_bases 3f85d5d0c0e3ad6b, kestrel
 ## b1a6ff7964b02139, curlew 46227d7921778b12, heron e2ec44c7f28d3626, tutorial_basics
 ## 2420eec6cb5725e7.
+## Re-pinned for P812 (exception 31, ADR 0061) on the tree with ECO2a. Before (main's): REST
+## kestrel a0491564144c3f7a, curlew c6de008412fc8b60, heron 9558c5babdf124f2, tutorial_basics
+## c3174dff59bb68ff; ROWS tutorial_basics 45dde4bd227b86e1 (the skirmish ROWS equal main's).
 
 const SEED: int = 42
 ## The row sections P791 added: all zeros on these maps.
@@ -49,22 +52,23 @@ const REST: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "4f7769e243c7d81a",
 	"res://data/scenarios/perf_bases.tres": "188e3a7523eaa95f",
 	"res://data/scenarios/perf_air.tres": "3f5a869996bf6e49",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "13cc0a781685d125",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "13ae3b0b5ae85b13",
-	"res://data/scenarios/skirmish_heron_fords.tres": "3ca648a1d5771d78",
-	"res://data/scenarios/tutorial_basics.tres": "ed80313480edf0fe",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "8105c4f8a0371526",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "15d0f94b3ce46d1c",
+	"res://data/scenarios/skirmish_heron_fords.tres": "087dc88ba6a073b0",
+	"res://data/scenarios/tutorial_basics.tres": "334c7709a052215f",
 }
 ## path -> the same digest of the parts of sections 2 to 33 only (the 32 row columns before P852,
 ## the exit pair included), equal on `origin/main` at 018eae4e and on P852's tree: the proof that
-## no run moved.
+## no run moved. ECO2a (Facet data: the Linemen's own rifle hits 15, Torque 600 hp) re-took both
+## digests of the three skirmish maps and Basics, where Facet units fight; the perf arenas held.
 const ROWS: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "aabfeb36b4f8b834",
 	"res://data/scenarios/perf_bases.tres": "d45e55cb52d70249",
 	"res://data/scenarios/perf_air.tres": "14b8f2cca9de0d62",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "b1a6ff7964b02139",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "46227d7921778b12",
-	"res://data/scenarios/skirmish_heron_fords.tres": "e2ec44c7f28d3626",
-	"res://data/scenarios/tutorial_basics.tres": "b8d2d558becc2343",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "84d9427ef6d8f261",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "0ba24b0c62ea9653",
+	"res://data/scenarios/skirmish_heron_fords.tres": "6245bd2b42bc4131",
+	"res://data/scenarios/tutorial_basics.tres": "33c6c632ab67aa26",
 }
 
 

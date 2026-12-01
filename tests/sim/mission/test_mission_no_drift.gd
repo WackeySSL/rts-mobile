@@ -27,6 +27,12 @@ extends GdUnitTestSuite
 ## perf_bases a74f85d74d556525,
 ## kestrel 3b5ef71f54b92812, curlew 664d16725df3722d, heron f8ac1dc72413965a, tutorial_basics
 ## acd96011236018ad.
+## Linemen's own rifle hits 15, Torque 600 hp) re-took the four entries with Facet units in them
+## (before: 3b5ef71f54b92812, 664d16725df3722d, f8ac1dc72413965a, acd96011236018ad); the three
+## perf arenas, which read `data/dev/arena/`, did not move.
+## Re-pinned for P812 (exception 31, ADR 0061) on the tree with ECO2a. Before (main's): kestrel
+## 2ddaa31d1a3138d5, curlew e47d84f5e338d787, heron 3442a3ba8b5bd627, tutorial_basics
+## 3796468faaf0e4de.
 
 const SEED: int = 42
 const TICKS: int = 600
@@ -36,10 +42,10 @@ const BEFORE: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "cf9904460b68a99d",
 	"res://data/scenarios/perf_bases.tres": "7bbf6f035c1392b0",
 	"res://data/scenarios/perf_air.tres": "aecb7d8112dcd0c9",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "e157ee0105040f4d",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "bd1925232362e9f0",
-	"res://data/scenarios/skirmish_heron_fords.tres": "e1ec354726346248",
-	"res://data/scenarios/tutorial_basics.tres": "46400e16bbbef31d",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "9f0b73a31c47e494",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "d9e96c40b13b8160",
+	"res://data/scenarios/skirmish_heron_fords.tres": "d6b3b0e8f50c7827",
+	"res://data/scenarios/tutorial_basics.tres": "3c9a4e349289f558",
 }
 
 

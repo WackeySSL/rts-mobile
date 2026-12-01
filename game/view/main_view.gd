@@ -12,6 +12,9 @@ extends Node2D
 @export var ui_sounds: UiSounds
 ## The unit voice lines (ADR 0057): it gets the local player, and UiSounds asks it before a chirp.
 @export var unit_voices: UnitVoices
+## The commander event lines (ADR 0057 Amendment 1): it gets the local player, and the unit lines
+## give way to it (`UnitVoices.commander`).
+@export var commander_voice: CommanderVoice
 @export var attack_cues: AttackCues
 @export var build_button: BuildButton
 @export var economy_pill: EconomyPill
@@ -31,6 +34,10 @@ func _ready() -> void:
 	if unit_voices != null:
 		unit_voices.local_player = scenario.local_player
 		ui_sounds.unit_voices = unit_voices
+	if commander_voice != null:
+		commander_voice.local_player = scenario.local_player
+		if unit_voices != null:
+			unit_voices.commander = commander_voice
 	ui_sounds.connect_attack_cues(attack_cues)
 	if runner.snapshot != null and runner.snapshot.tick > 0:
 		_on_first_tick(runner.snapshot.tick)  # A restored match enters paused at its stored tick.

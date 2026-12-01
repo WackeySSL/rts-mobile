@@ -1,7 +1,8 @@
 class_name SettingsScreen
 extends MenuScreen
-## The Settings screen (plan P526, ADR 0043 section 5): Sound, Music and Voices steps (saved, and
-## put on `AudioService` at once; Voices is the unit voice lines' bus, ADR 0057 section 9),
+## The Settings screen (plan P526, ADR 0043 section 5): Sound, Music, Voices and Commander steps
+## (saved, and put on `AudioService` at once; Voices is the unit voice lines' bus, ADR 0057 section
+## 9, Commander the commander event lines', its Amendment 1), Commander voice (ON or OFF),
 ## Battle music (plan row M4: opens the `MusicPickerScreen` playlist; only while an in-match
 ## track is in the build),
 ## Vibration (`HudPrefs`), Reduced effects (saved in `MenuPrefs`; a match reads it at its start,
@@ -26,6 +27,8 @@ const TITLE: String = "SETTINGS"
 const SOUND: String = "SOUND"
 const MUSIC: String = "MUSIC"
 const VOICES: String = "VOICES"
+const COMMANDER: String = "COMMANDER"
+const COMMANDER_VOICE: String = "COMMANDER VOICE"
 const BATTLE_MUSIC: String = "BATTLE MUSIC"
 const VIBRATION: String = "VIBRATION"
 const REDUCED: String = "REDUCED EFFECTS"
@@ -53,6 +56,8 @@ var remove_rows: RemoveAdsRows
 var sound_slider: HSlider
 var music_slider: HSlider
 var voice_slider: HSlider
+var commander_slider: HSlider
+var commander_toggle: Button
 ## Opens the Battle music picker (plan row M4); null while no in-match track is in the build.
 var match_music_button: Button
 var vibration_toggle: Button
@@ -85,6 +90,15 @@ func _ready() -> void:
 	voice_slider = _slider(
 		VOICES, top, voice, _on_voice, _chip_muted(&"Voice", voice, MenuPrefs.voice_step)
 	)
+	var commander: int = _initial(&"Commander", MenuPrefs.commander_step)
+	commander_slider = _slider(
+		COMMANDER,
+		top,
+		commander,
+		_on_commander,
+		_chip_muted(&"Commander", commander, MenuPrefs.commander_step)
+	)
+	commander_toggle = _toggle(COMMANDER_VOICE, _commander_on(), _on_commander_voice)
 	var tracks: MusicCatalog = _match_catalog()
 	if tracks != null and not tracks.available().is_empty():
 		match_music_button = add_button("", _open_music)
@@ -184,6 +198,8 @@ func _default_step(bus: StringName) -> int:
 		return _top_step()
 	if bus == &"Music":
 		return settings.default_music_step
+	if bus == &"Commander":
+		return settings.default_commander_step
 	return settings.default_voice_step if bus == &"Voice" else settings.default_sfx_step
 
 
@@ -206,6 +222,26 @@ func _on_voice(value: float) -> void:
 	MenuPrefs.set_voice_step(int(value))
 	if audio != null:
 		audio.call("set_voice_step", int(value))
+
+
+func _on_commander(value: float) -> void:
+	_set_label(commander_slider, value)
+	MenuPrefs.set_commander_step(int(value))
+	if audio != null:
+		audio.call("set_step", &"Commander", int(value))
+
+
+## The switch as the service holds it, else as saved.
+func _commander_on() -> bool:
+	var held: Variant = audio.get("commander_enabled") if audio != null else null
+	return held if held is bool else MenuPrefs.commander_voice()
+
+
+func _on_commander_voice(on: bool) -> void:
+	MenuPrefs.set_commander_voice(on)
+	_show_state(commander_toggle)
+	if audio != null:
+		audio.set("commander_enabled", on)
 
 
 func _on_vibration(on: bool) -> void:

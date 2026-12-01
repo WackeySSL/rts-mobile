@@ -116,6 +116,7 @@ func test_the_enums_and_the_event_stride_are_the_contract() -> void:
 				"UNLOADED": 6,
 				"MINE_BLAST": 7,
 				"REPAIRED": 8,
+				"ITEM": 9,  # P722 (ADR 0056 section 7).
 				"DEPLOYED": 10,  # P852 (ADR 0063); 9 is ADR 0056's ITEM.
 				"DEPLOY_REFUSED": 11,
 			}

@@ -49,6 +49,10 @@ var _trigger_beat: Array[StringName] = []
 var _noted_ids: Array[StringName] = []
 var _noted_at: PackedInt32Array = PackedInt32Array()
 var _threshold: PackedInt32Array = PackedInt32Array()
+var _state: PackedInt32Array = PackedInt32Array()
+## PLACE's spiral (the def's `place_stride_tiles` and `place_tries`).
+var _stride: int = 1
+var _tries: int = 0
 var _radius: PackedInt32Array = PackedInt32Array()
 var _action: PackedInt32Array = PackedInt32Array()
 var _action_type: Array[StringName] = []
@@ -93,12 +97,15 @@ static func create(def: TutorialScriptDef, player_id: int, rng: DetRandom) -> Tu
 	ai.think_period = maxi(def.think_period, 1)
 	ai.think_offset = posmod(-(def.think_tick + player_id - 2), ai.think_period)
 	ai._hq_id = def.hq_type
+	ai._stride = maxi(def.place_stride_tiles, 1)
+	ai._tries = maxi(def.place_tries, 0)
 	for step: TutorialStepDef in def.steps:
 		ai._step_ids.append(step.id)
 		ai._trigger.append(step.trigger)
 		ai._trigger_type.append(step.trigger_type)
 		ai._trigger_beat.append(step.trigger_beat)
 		ai._threshold.append(step.threshold)
+		ai._state.append(step.trigger_state)
 		ai._radius.append(maxi(step.trigger_radius_tiles, 0) * PlayerView.MILLI_PER_TILE)
 		ai._action.append(step.action)
 		ai._action_type.append(step.action_type)
@@ -253,6 +260,9 @@ func _try(index: int, view: PlayerView, out: Array[Command]) -> void:
 	if _action[index] == TutorialStepDef.Action.QUEUE:
 		_try_queue(index, view, out)
 		return
+	if _action[index] == TutorialStepDef.Action.PLACE:
+		_try_place(index, view, out)
+		return
 	var units: PackedInt32Array = _units(index, view)
 	var dest: Vector2i = _destination(index, view)
 	var stop: bool = _action[index] == TutorialStepDef.Action.STOP
@@ -340,6 +350,11 @@ func _holds(index: int, view: PlayerView) -> bool:
 		TutorialStepDef.Trigger.BEAT:
 			var noted: int = _noted_ids.find(_trigger_beat[index])
 			holds = noted >= 0 and view.tick >= _noted_at[noted] + need
+		TutorialStepDef.Trigger.FLAG:
+			holds = need >= 0 and need < view.mission_flags.size() and view.mission_flags[need] != 0
+		TutorialStepDef.Trigger.OBJECTIVE:
+			var states: PackedInt32Array = view.mission_obj_state
+			holds = need >= 0 and need < states.size() and states[need] == _state[index]
 		TutorialStepDef.Trigger.OWN_AT_LEAST:
 			holds = _own_count(type) >= need
 		TutorialStepDef.Trigger.OWN_AT_MOST:
@@ -420,12 +435,41 @@ func _try_queue(index: int, view: PlayerView, out: Array[Command]) -> void:
 		left -= 1
 
 
+## A PLACE step whose trigger holds (see TutorialStepDef.Action): waits for the ready head of the
+## type, then sends one PLACE on the first slot the view accepts and fires. Allocates at event
+## cadence (the spiral's cells).
+@warning_ignore("integer_division")
+func _try_place(index: int, view: PlayerView, out: Array[Command]) -> void:
+	var type: int = _type_of(_action_type[index], view)
+	var head: int = PlayerView.Tab.STRUCTURES * view.queue_slots
+	if type < 0 or not view.structure_ready() or view.queue_type[head] != type:
+		return
+	var dest: Vector2i = _destination(index, view)
+	if dest.x < 0:
+		return
+	var origin: Vector2i = dest / PlayerView.MILLI_PER_TILE
+	var cells: PackedInt32Array = PackedInt32Array([0, 0])
+	cells.append_array(PlacementSpiral.cells(_tries))
+	for at: int in range(0, cells.size(), 2):
+		var tile: Vector2i = origin + Vector2i(cells[at], cells[at + 1]) * _stride
+		if (
+			view.placement(type, tile.x, tile.y, PlayerView.COMMAND_LAG_TICKS)
+			!= Placement.Reason.OK
+		):
+			continue
+		var x: int = tile.x * PlayerView.MILLI_PER_TILE + PlayerView.TILE_CENTRE
+		var y: int = tile.y * PlayerView.MILLI_PER_TILE + PlayerView.TILE_CENTRE
+		out.append(Command.place(player_id, x, y))
+		_fired[index] = view.tick
+		return
+
+
 ## Whether a QUEUE of `type` would be applied but for the credits: its tab has a producer of the
 ## player's (complete) and room for the items queued so far, this think's included, and a complete
 ## row of the type's requirement is owned. The sim also asks the producer's faction, the pad cap and
 ## research already owned or queued: a refused item is not seen next think and is sent again.
 func _can_queue(view: PlayerView, type: int, tab: int) -> bool:
-	if tab >= PlayerView.TABS or _producers[tab] == 0:
+	if tab >= PlayerView.TABS or _producers[tab] == 0 or not view.own_allowed(type):
 		return false
 	if view.queue_count[tab] + _added[tab] >= view.queue_slots:
 		return false
@@ -433,7 +477,8 @@ func _can_queue(view: PlayerView, type: int, tab: int) -> bool:
 	return need < 0 or _complete[need] > 0
 
 
-## The combat units (ids ascending) the step orders, the `count` lowest when `count` is set.
+## The combat units (ids ascending) the step orders, the `count` lowest when `count` is set; never a
+## row of an AI_KEEP mission group.
 func _units(index: int, view: PlayerView) -> PackedInt32Array:
 	var type: int = _type_of(_action_type[index], view)
 	var ids: PackedInt32Array = PackedInt32Array()
@@ -443,6 +488,8 @@ func _units(index: int, view: PlayerView) -> PackedInt32Array:
 		var kind: int = view.row_type(row)
 		if view.type_foot_w[kind] > 0 or not DummyDefence.is_combat(view, kind):
 			continue
+		if view.own_mission(view.row_id(row)) & PlayerView.MISSION_KEEP != 0:
+			continue  # An AI_KEEP guard stays where the mission put it (ADR 0056 section 11).
 		if type == PlayerView.MISSING or kind == type:
 			ids.append(view.row_id(row))
 	ids.sort()

@@ -1,26 +1,49 @@
 extends GdUnitTestSuite
 ## The HQ vehicles' art (ADR 0063 section 9, plan 2026-11-30-hq-vehicle, STYLE.md "The HQ
-## vehicles"): Facet's **Hubcar** (`renew_hq_vehicle`, P858); Ironward's Spudder joins the lists
-## with P857. Each is a detail-2 vehicle model with a hull in 16 directions, a cast shadow and an
-## item card, no turret, no damage picture (a unit shows none) and no lift. It pins the sheet's
-## parts, the running gear and the emitters, the team share at zoom 1 (30 to 65 % in the default
-## view and 25 to 75 % in every direction, the key band, ADR 0050 A3), a shadow that is one
-## connected mark, and the silhouette at 32 px in greyscale against its own side's ground vehicles
-## and carrier (the ADR names the risk of mixing the Hubcar up with the Linecar at a glance). That
-## the bytes equal a fresh run is test_artgen.gd. The display name and the roster are P859's.
+## vehicles"): Facet's **Hubcar** (`renew_hq_vehicle`, P858) and Ironward's **Spudder**
+## (`fossil_hq_vehicle`, P857). Each is a detail-2 vehicle model with a hull in 16 directions, a
+## cast shadow and an item card, no turret, no damage picture (a unit shows none) and no lift. It
+## pins the sheet's parts, the running gear and the emitters, the team share at zoom 1 (30 to 65 %
+## in the default view and 25 to 75 % in every direction, the key band, ADR 0050 A3), a shadow that
+## is one connected mark, and the silhouette at 32 px in greyscale against its own side's ground
+## vehicles and carrier (the ADR names the risk of mixing the Hubcar up with the Linecar at a
+## glance). That the bytes equal a fresh run is test_artgen.gd. The display name and the roster are
+## P859's. The Spudder also pins its size class (the longest ground vehicle, within a tile and a
+## tenth wide) and the words that keep its silhouette line off C&C's MCV look (P857).
 
 const MODEL: String = "res://assets/art/models/%s/%s.tres"
 const Support: GDScript = preload("res://tests/art/building_picture_support.gd")
-const IDS: Array[StringName] = [&"renew_hq_vehicle"]
-const NAMES: Dictionary[StringName, String] = {&"renew_hq_vehicle": "Hubcar"}
-const MARKS: Dictionary[StringName, StringName] = {&"renew_hq_vehicle": &"wheels"}
+const IDS: Array[StringName] = [&"renew_hq_vehicle", &"fossil_hq_vehicle"]
+const NAMES: Dictionary[StringName, String] = {
+	&"renew_hq_vehicle": "Hubcar", &"fossil_hq_vehicle": "Spudder"
+}
+const MARKS: Dictionary[StringName, StringName] = {
+	&"renew_hq_vehicle": &"wheels", &"fossil_hq_vehicle": &"tracks"
+}
 ## The vehicles each HQ vehicle must read apart from: its side's ground vehicles and carrier.
 const OTHERS: Dictionary[StringName, Array] = {
 	&"renew_hq_vehicle":
 	[&"renew_scout", &"renew_tank", &"renew_artillery", &"renew_tanker", &"renew_linecar"],
+	&"fossil_hq_vehicle":
+	[
+		&"light_tank",
+		&"heavy_tank",
+		&"artillery",
+		&"harvester",
+		&"fossil_bunk_wagon",
+		&"fossil_shot_truck",
+	],
 }
 const SHARE: Vector2 = Vector2(0.30, 0.65)  ## The default view, detail 2 (A3).
 const SHARE_WIDE: Vector2 = Vector2(0.25, 0.75)  ## Every direction.
+## The Spudder's size in tiles: the whole picture's length (longer than the Tanker's 1.5 to 1.9
+## class reaches into, a crawler rig), its width (no wider than a vehicle's class) and its height.
+const SPUDDER_LENGTH: Vector2 = Vector2(1.6, 2.0)
+const SPUDDER_WIDTH: Vector2 = Vector2(0.5, 1.1)
+const SPUDDER_HEIGHT: Vector2 = Vector2(0.4, 0.95)
+## Words of the MCV look the Spudder's silhouette line never uses as a part of the vehicle (ADR 0063
+## section 9): a truck cab, a crane, a jib, a hook, a boom, a lid and the yellow livery.
+const NOT_MCV: Array[String] = ["truck", "crane", "jib", "hook", "boom", "lid", "yellow"]
 const MAX_OVERLAP: float = 0.85
 
 var _index: IsoIndex = null
@@ -118,6 +141,35 @@ func test_each_reads_apart_from_its_sides_vehicles_at_32_px_in_greyscale() -> vo
 					)
 					. is_less(MAX_OVERLAP)
 				)
+
+
+func test_the_spudder_stands_in_its_size_class() -> void:
+	var box: AABB = _extent(_model(&"fossil_hq_vehicle").shadow_prims())
+	assert_float(box.size.x).override_failure_message("long").is_between(
+		SPUDDER_LENGTH.x, SPUDDER_LENGTH.y
+	)
+	assert_float(box.size.y).override_failure_message("wide").is_between(
+		SPUDDER_WIDTH.x, SPUDDER_WIDTH.y
+	)
+	assert_float(box.size.z).override_failure_message("tall").is_between(
+		SPUDDER_HEIGHT.x, SPUDDER_HEIGHT.y
+	)
+	var tanker: AABB = _extent(_model(&"harvester").shadow_prims())
+	assert_float(box.size.x).is_greater(tanker.size.x)
+
+
+func test_the_spudders_silhouette_line_keeps_off_the_mcv_look() -> void:
+	var line: String = _model(&"fossil_hq_vehicle").silhouette.to_lower()
+	for word: String in NOT_MCV:
+		assert_bool(line.contains(word)).override_failure_message(word).is_false()
+	assert_bool(line.contains("no cab")).is_true()
+
+
+func _extent(prims: Array[ArtPrim]) -> AABB:
+	var box: AABB = prims[0].aabb()
+	for prim: ArtPrim in prims:
+		box = box.merge(prim.aabb())
+	return box
 
 
 func _model(id: StringName) -> ArtModel:

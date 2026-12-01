@@ -695,7 +695,11 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# [0, 0, 405]; seed 1 at Hard now has one stale drop that is not expired, inside the limit.
 	# Re-pinned for P812 (exception 31, ADR 0061) on the tree with SEAT1. Before: [3, 2, 612],
 	# [0, 0, 599] and [0, 0, 491]. Every drop is expired.
-	var cases: Array = [[1, hard, [3, 3, 638]], [2, hard, [6, 6, 680]], [1, NORMAL, [0, 0, 373]]]
+	# ECO2a (Facet data: the Linemen's own rifle hits 15, Torque 600 hp) moved main's to [0, 0, 589],
+	# [1, 1, 502] and [0, 0, 393]. Re-pinned for P812 (exception 31, ADR 0061) on the tree with
+	# ECO2a. Before: [3, 3, 638], [6, 6, 680] and [0, 0, 373]. Seed 2 at Hard has one stale drop
+	# that is not expired.
+	var cases: Array = [[1, hard, [2, 2, 676]], [2, hard, [5, 4, 697]], [1, NORMAL, [0, 0, 484]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

@@ -268,3 +268,87 @@ ADR 0051 (Figma AI art) is the pattern; it is not changed. ADR 0056 (missions, p
   live API, never assumed.
 - Whether the API returns any embedded provenance metadata in the chosen format (§6): V2 checks
   the first response and stops if the WAV cannot carry it.
+
+## Amendment 1 (2026-11-30): commander event lines
+Status: **accepted, 2026-11-30** (Michael: "1a 2a 3a 4a ja", relayed by the lead). Plan:
+`docs/plans/2026-11-30-commander-voice.md` (rows CV1-CV10). The accepted text above stays
+unchanged; where it differs, this amendment holds for commander event lines.
+
+**Michael's decision (2026-11-30, relayed by the lead):** "all beep sounds go; you should hear when
+you order a new building or unit, when it's ready, etc.; it should be commander speech, like the
+unit acknowledgements when you tap units and order them to move". Answers to the plan's questions
+(2026-11-30, about 20:50Z, relayed by the lead): **"1a 2a 3a 4a ja"**: (1) with the commander
+voice off the battle is silent for these events and the beep files are deleted; (2) the menu
+clicks and the repair ratchet stay; (3) the "placed" line stays, at the lowest priority; (4) two
+variants per event, about 25 lines per side; "ja" accepts this amendment and the CLAUDE.md Legal
+bullet.
+
+Amends by dated notes: ADR 0057 §1, §3, §4, §5, §6, §7 and §9 (below); ADR 0058 §1 ("no commander
+voices": now allowed under this amendment); ADR 0041 §2 (a sixth bus) and §4 (the chirps go); GDD
+Audio; CLAUDE.md Legal (the ElevenLabs bullet).
+
+**A1. Scope (§1).** ElevenLabs text to speech may also ship for **commander event lines**: short
+spoken reports to the local player about the player's own match events, the ten events of plan
+`docs/plans/2026-11-30-commander-voice.md` §2. Still excluded: mission radio (ADR 0056 §15 stands),
+the tutorial, menus, narration and sound effects. A new event needs a plan row; a new kind of
+speech needs a new decision.
+
+**A2. Voices (§3).** The commander speaks in its faction's **existing unit voice**, Michael's
+decision of 2026-11-30: Ironward `TN9sF9Eeyzd6JEvwAD96`, Facet `k6bUhLEaACRiFy6EuCys`, both Voice
+Design (category `generated`). No new voice is made and no new `voice_id` is added; the model
+(`eleven_multilingual_v2`), the output format (`pcm_22050`) and the settings (stability 0.5,
+similarity 0.75, style 0, speaker boost on) are those of the unit lines, and `gen-voices.sh`'s live
+category check stays. A commander line that needs a different delivery changes only its own
+per-line `edits` (for example a longer `max_seconds`), never the voice or its settings. Every
+commander line is in English. §3's bans apply in full.
+
+**A3. Lines (§4).** Commander lines are English, up to about six words and 2.0 s, about 25 per faction, in
+the side's character (Ironward a dry base chief, Facet an exact operations controller). §4's screen
+applies, plus a **deny-list test** over every line file: banned whole lines, words and word pairs,
+held in `tools/voicegen/screen/denylist.json`. The deny-list holds short generic fragments only,
+names no game and attributes nothing; it is a screening tool, not a quotation of any game's line
+set, so §4's "the repository never quotes those games' lines" still holds. No unit, building,
+strike or faction name is spoken.
+
+**A4. Files and credits (§5).** As §5: `assets/audio/voice/<faction id>/<faction>_cmd_<event>_<n>.wav`,
+mono 16-bit 22,050 Hz, -1 dBFS peak, a CREDITS row per file with the same Author, Source and
+Licence cells, the Notes naming "commander line, event `<id>`". No copyright claimed; outside ADR
+0046's reservation. All audio stays inside the audio budget of `tests/project/test_audio_assets.gd`;
+a row that would pass it stops and asks Michael.
+
+Note, 2026-11-30 (Michael: "Ogg", plan row CV7b): commander lines, and the annoyed lines of row
+UV1, ship as Ogg Vorbis instead, `<faction>_cmd_<event>_<n>.ogg` (and `<faction>_annoyed_<n>.ogg`):
+mono, 22,050 Hz, the processed WAV encoded by `ffmpeg -c:a libvorbis -q:a 3 -ac 1` with the
+bitexact flags, imported without a loop. The record of such a file is `processed_sha256` in the
+manifest, the hash of the processed WAV the tool alone makes; the Ogg's own bytes may differ by
+encoder build and are not compared. The unit lines of §5 stay WAV. As WAV the new lines would
+have passed the 20 MiB budget (about 20.75 MiB); as Ogg all audio is about 16.9 MiB.
+
+**A5. Transparency (§6).** The Licences note reads "Unit and commander voices are AI-generated with
+ElevenLabs." from the first build that holds a commander line.
+
+**A6. Tool (§7).** `tools/voicegen/` gains the line kind `commander` with an `event` field, in the
+existing line file of each faction (`lines/<faction>.json`), with per-line `edits` where needed. Everything else in §7 stands: no key in the repository, never in
+CI, raw responses and manifest committed, Michael hears every line before merge.
+
+**A7. In the game (§9).** View and audio only (`game/view/audio/`, `game/ui/`); no Command, sim
+state, hash or `defs_hash` change; the AI never speaks. Lines play for the local player only, one
+at a time, through a priority queue with per-event cooldowns, merging and stale drops (numbers in
+`data/audio_commander_settings.tres`). A sixth bus `Commander` (to Master) with a Settings slider
+(`commander_step`, 0-10) and a "Commander voice" switch (`commander_voice`, default on). A
+commander line ducks Music 8 dB and Sfx 6 dB for its length (250 ms release). Commander and unit
+lines never overlap: the first keeps playing, except that a priority-5 commander line (under attack
+at the base, a building lost) cuts a unit line; a unit line is dropped while a commander line plays.
+A restore plays nothing.
+
+**A8. The beeps go (§9 "the click stays", ADR 0041 §4).** Once both factions' commander lines are
+merged, the ready, low-power and alert chirps, the unit-ready blips and the radio order chirps are
+removed with their files and CREDITS rows. An order no line answers keeps only its button's own
+tap, or nothing. The menu interface sounds and the world sound effects keep ADR 0041's rules
+(per Michael's answer 2).
+
+**Consequences.** The battle screen speaks instead of beeping; a player who switches the commander
+off gets the visual cues only (per answer 1). About 50 more AI-made files and CREDITS rows; about
+3 MB of the audio budget. The risks of ADR 0057 (copyable output, a premade-like or real-person-like
+timbre by chance, a delivery that reminds of another game) apply to the commander voice too; the
+human-officer rule and the deny-list lower the last one.

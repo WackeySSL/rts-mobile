@@ -52,7 +52,9 @@ const LESSON: String = "res://data/tutorial/basics.tres"
 ## same). Before: 5144847473567052914 landscape and 4436394419696598424 portrait. P852 merged with
 ## P843 (the mast and `deploy_cell` together): re-taken on the merged tree; P843 alone gave
 ## 2301189521563481380 and -2136697735387866362, P852 alone 8718749139251339971 and
-## -6412195466125411922. Ticks and command words unchanged.
+## -6412195466125411922. Ticks and command words unchanged. ECO2a (Facet data: the Linemen's own
+## rifle hits 15, Torque 600 hp; Basics' enemies are Linemen): only the hash moved, in both runs.
+## Before: 5528922457717748032 landscape and -2294002721948605386 portrait.
 ## Re-pinned for P812 (exception 31, ADR 0061): Basics is a cross match, so its ore and its
 ## harvesting changed;
 ## the ticks and the command words did not. Before: 5144847473567052914 landscape and
@@ -75,9 +77,11 @@ const GOLDEN_TICKS: int = 1193
 ## -3292726739676181576 portrait.
 ## Re-pinned for P812 (exception 31, ADR 0061) on the tree with TUT1. Before: 5528922457717748032
 ## landscape and -2294002721948605386 portrait.
-const GOLDEN_HASH: int = -4725311659423414140
+## Re-pinned for P812 (exception 31, ADR 0061) on the tree with ECO2a. Before: -6335339660735961170
+## landscape and 4082058686778008807 portrait.
+const GOLDEN_HASH: int = 4815221206743213995
 const GOLDEN_TICKS_PORTRAIT: int = 1195
-const GOLDEN_HASH_PORTRAIT: int = 7151447639945696213
+const GOLDEN_HASH_PORTRAIT: int = -5700302159556662139
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

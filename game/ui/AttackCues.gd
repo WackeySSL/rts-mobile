@@ -30,6 +30,8 @@ var active: bool = false
 var point: Vector2 = Vector2.ZERO  ## World px (the iso screen space) of the hit.
 var rim_wedge: bool = true  ## False for a cue that is the toast alone (the radar is dark).
 var title: String = ""  ## "<NAME> UNDER ATTACK", "UNITS UNDER ATTACK" for a unit.
+## Whether the shown cue is a building's (the rule of `title`); read by `CommanderVoice`.
+var on_building: bool = false
 
 var _left_ms: float = 0.0  ## What the shown cue has left.
 var _clock_ms: float = 0.0  ## Frame time since the node entered the tree.
@@ -172,6 +174,7 @@ func _note(snap: MatchSnapshot, type: int, ground: Vector2i, rim: bool = true) -
 	_shown_area = area
 	rim_wedge = rim
 	var building: bool = snap.type_foot_w[type] > 0
+	on_building = building
 	title = (snap.type_names[type].to_upper() if building else "UNITS") + " UNDER ATTACK"
 	point = IsoProjection.ground_to_px(ground.x, ground.y)
 	active = true

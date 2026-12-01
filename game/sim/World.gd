@@ -16,7 +16,9 @@ enum MoveClass { FOOT = 0, WHEELED = 1, TRACKED = 2, AIR = 3 }
 ## hit a row when `weapon_targets & type_layer_bit` is not 0.
 enum Layer { GROUND = 1, AIR = 2, LOW_AIR = 4 }
 ## The kinds of `events` (ADR 0007 section 10). STRIKE (ADR 0027 section 7) is `[5, building id, x,
-## y, Strike.Kind, owner, landing tick or 0, 0]`, written by an accepted SUPERWEAPON.
+## y, Strike.Kind, owner, landing tick or 0, 0]`, written by an accepted SUPERWEAPON. ITEM (ADR
+## 0056 section 7) is `[9, item index, x, y, MissionItemDef.State, holder id or 0, found bits, 0]`,
+## written when a mission item is found, picked up, dropped or delivered.
 enum Event {
 	SPAWNED = 1,
 	DIED = 2,
@@ -26,6 +28,7 @@ enum Event {
 	UNLOADED = 6,
 	MINE_BLAST = 7,
 	REPAIRED = 8,
+	ITEM = 9,
 	DEPLOYED = 10,
 	DEPLOY_REFUSED = 11,
 }
