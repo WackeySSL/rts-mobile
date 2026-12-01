@@ -713,7 +713,11 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# P809s (the east and west depth of the factories' door: a factory facing EAST or WEST births its
 	# unit at its own wall) moved Normal seed 1's last column only: [1, 1, 352] -> [1, 1, 381]; the
 	# Hard seeds are unchanged.
-	var cases: Array = [[1, hard, [2, 1, 538]], [2, hard, [0, 0, 753]], [1, NORMAL, [1, 1, 381]]]
+	# AI2a (the wave's assembly out of the defences' reach, and the press, with Normal's
+	# collapse_percent 30) moved P809s' [2, 1, 538], [0, 0, 753] and [1, 1, 381]. Every drop is
+	# expired. Taken after #979's review (the clearance along the line, the timeout from the first
+	# arrival, the press after the recall read; reach 3, sight margin 1800).
+	var cases: Array = [[1, hard, [1, 1, 423]], [2, hard, [2, 2, 669]], [1, NORMAL, [1, 1, 407]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0
