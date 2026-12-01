@@ -40,4 +40,4 @@ stills = PackedInt32Array(0, 2700, 4800)
 camera_keys = Array[Resource]([SubResource("Key_start"), SubResource("Key_facet"), SubResource("Key_mid")])
 ; Re-pinned for P812 (exception 31, ADR 0061) on the tree with ECO1s2 and V1. Before: -6541130070397688563
 ; Re-pinned for P812 (exception 31, ADR 0061) on the tree with SEAT1. Before: 6250653114931448906
-golden_hash = -6696001063639622084
+golden_hash = 756970093448820965

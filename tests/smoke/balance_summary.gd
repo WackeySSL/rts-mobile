@@ -204,8 +204,8 @@ static func build(reports: Array[Dictionary], names: Array[String], gate: bool) 
 
 
 ## The roster of each faction in `factions`: its unit types (the roster entries with an Infantry,
-## Vehicles or Flight tab), `{faction id: Array[String]}`. A faction with no readable file has an
-## empty one.
+## Vehicles or Flight tab and no `owned_max`), `{faction id: Array[String]}`. A faction with no
+## readable file has an empty one.
 static func rosters_of(factions: Array[String]) -> Dictionary[String, Array]:
 	var rosters: Dictionary[String, Array] = {}
 	for faction: String in factions:
@@ -215,7 +215,9 @@ static func rosters_of(factions: Array[String]) -> Dictionary[String, Array]:
 		var types: Array[String] = []
 		if def != null:
 			for unit: UnitDef in def.roster:
-				if unit.tab >= World.Tab.INFANTRY:
+				# A type a player may own only `owned_max` of (the HQ vehicles, ADR 0063 section 1)
+				# is no volume unit: a share band means nothing for it, so it is left out.
+				if unit.tab >= World.Tab.INFANTRY and unit.owned_max <= 0:
 					types.append(String(unit.type_id))
 		rosters[faction] = types
 	return rosters

@@ -32,15 +32,21 @@ func test_the_rosters_are_the_twenty_two_unit_types_and_a_missing_roster_is_refu
 	# Three squads (the medics, P280), four vehicles, carrier, layer, two aircraft.
 	assert_int(_fossil.size()).is_equal(11)
 	assert_int(_renew.size()).is_equal(11)
-	# Every listed id is an Infantry, Vehicles or Flight type, never a structure.
+	# Every listed id is an Infantry, Vehicles or Flight type, never a structure, and never a type
+	# a player may own only `owned_max` of (the HQ vehicles, P859): it is no volume unit, so the
+	# per-type share band of the gate does not judge it.
+	var limited: int = 0
 	for faction: String in FACTIONS:
 		var def: FactionDef = load("res://data/factions/%s.tres" % faction) as FactionDef
 		for unit: UnitDef in def.roster:
 			var listed: bool = _roster[faction].has(String(unit.type_id))
 			var queued: bool = (
 				unit.tab in [World.Tab.INFANTRY, World.Tab.VEHICLES, World.Tab.FLIGHT]
+				and unit.owned_max <= 0
 			)
-			assert_bool(listed).is_equal(queued)
+			assert_bool(listed).override_failure_message(String(unit.type_id)).is_equal(queued)
+			limited += int(unit.owned_max > 0)
+	assert_int(limited).is_equal(2)  # The Spudder and the Hubcar are in the rosters, not here.
 	var nobody: Array[String] = ["nobody"]
 	assert_int(Summary.rosters_of(nobody)["nobody"].size()).is_equal(0)
 	# A faction without a roster file fails the merge with a message, never a silent gap.
