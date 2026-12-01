@@ -41,6 +41,7 @@ var _marks: RuntimeAtlas = null  ## Made when the first refusal is drawn.
 var _serial: int = -1
 var _was_on: bool = false
 var _dp_px: float = 1.0
+var _corners: PackedVector2Array = PackedVector2Array()  ## Reused by `_dashed`: no array per frame.
 
 
 func _init() -> void:
@@ -135,7 +136,7 @@ func _on_ticked(_tick: int) -> void:
 func _draw() -> void:
 	last_dashed = 0
 	last_cells = 0
-	last_glyphs = []
+	last_glyphs.clear()
 	last_glyph_px = 0.0
 	if _driving.is_empty() and _refused.is_empty():
 		return
@@ -152,17 +153,18 @@ func _draw() -> void:
 func _dashed(foot: Rect2i, colour: Color) -> void:
 	var zoom: float = get_canvas_transform().get_scale().x
 	var unit: float = _dp_px / zoom
-	var corners: PackedVector2Array = PackedVector2Array()
-	for corner: Vector2i in [
-		foot.position,
-		foot.position + Vector2i(foot.size.x, 0),
-		foot.end,
-		foot.position + Vector2i(0, foot.size.y)
-	]:
-		corners.append(_ground(corner.x * World.MILLI_PER_TILE, corner.y * World.MILLI_PER_TILE))
+	var left: int = foot.position.x * World.MILLI_PER_TILE
+	var top: int = foot.position.y * World.MILLI_PER_TILE
+	var right: int = foot.end.x * World.MILLI_PER_TILE
+	var bottom: int = foot.end.y * World.MILLI_PER_TILE
+	_corners.resize(4)
+	_corners[0] = _ground(left, top)
+	_corners[1] = _ground(right, top)
+	_corners[2] = _ground(right, bottom)
+	_corners[3] = _ground(left, bottom)
 	for at: int in 4:
-		var from: Vector2 = corners[at]
-		var to: Vector2 = corners[(at + 1) % 4]
+		var from: Vector2 = _corners[at]
+		var to: Vector2 = _corners[(at + 1) % 4]
 		var wide: float = (FeedbackStyle.STROKE_DP + FeedbackStyle.OUTLINE_DP) * unit
 		draw_dashed_line(from, to, FeedbackStyle.OUTLINE, wide, DASH_DP * unit)
 		draw_dashed_line(from, to, colour, FeedbackStyle.STROKE_DP * unit, DASH_DP * unit)
