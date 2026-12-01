@@ -128,6 +128,34 @@ static func build(scenario: ScenarioDef) -> Image:
 	return image
 
 
+## A copy of `image` with each of `areas` (tile rects) outlined: a one-cell ink edge with the
+## markers' light stroke inside it (MissionMarkers' look), for the mission briefing (P709). The
+## kept picture is never drawn on.
+@warning_ignore("integer_division")
+static func with_areas(image: Image, areas: Array[Rect2i]) -> ImageTexture:
+	var copy: Image = image.duplicate() as Image
+	var px: int = PX_PER_CELL
+	for area: Rect2i in areas:
+		var outer: Rect2i = Rect2i(area.position * px, area.size * px).grow(px)
+		_frame(copy, outer, px, INK)
+		_frame(copy, outer.grow(-px), maxi(px / 2, 1), MissionMarkers.COLOUR)
+	return ImageTexture.create_from_image(copy)
+
+
+## A hollow rect of `width` px round the inside of `rect`, clipped to the image.
+static func _frame(image: Image, rect: Rect2i, width: int, colour: Color) -> void:
+	var bounds: Rect2i = Rect2i(Vector2i.ZERO, image.get_size())
+	for edge: Rect2i in [
+		Rect2i(rect.position, Vector2i(rect.size.x, width)),
+		Rect2i(rect.position + Vector2i(0, rect.size.y - width), Vector2i(rect.size.x, width)),
+		Rect2i(rect.position, Vector2i(width, rect.size.y)),
+		Rect2i(rect.position + Vector2i(rect.size.x - width, 0), Vector2i(width, rect.size.y)),
+	]:
+		var clipped: Rect2i = edge.intersection(bounds)
+		if clipped.has_area():
+			image.fill_rect(clipped, colour)
+
+
 ## The mid tone of the triad player `owner` wears in `scenario` (the minimap's own rule).
 static func mark_colour(scenario: ScenarioDef, owner: int) -> Color:
 	var triad: Array = WorldSort.TRIADS[WorldSort.triad_index(scenario.team_triads, owner)]
