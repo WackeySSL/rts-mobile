@@ -328,7 +328,7 @@ check 4 or the share band. The HQ vehicles (the Spudder and the Hubcar) may be o
 and cost 2 500, so they are no volume unit: they keep their rows in the per-type report (P868 reads
 them) and count for the set check, but §6's check 4 ("used" in half the matches) and §4's
 50-400 per-mille flag skip them (`balance_summary.gd`'s `ungated_of`). Michael's answer A ("every
-unit type is used") is read as every volume unit type; this note is for Michael to confirm.
+unit type is used") is read as every volume unit type; confirmed by Michael 2026-12-01.
 
 ### 5. The balance run (`balance.yml`, release-engineer, P190)
 - **What it is:** a development tool that runs on GitHub's machines, like the CI that checks every
