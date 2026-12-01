@@ -289,18 +289,26 @@ static func run(
 	var commands: Array[Command] = []
 	var batch: AiBatch = AiBatch.new()
 	var expired: int = 0
-	# The expired Commands of the open slot's thinks, counted against the World at their think tick
-	# (a waiting seat's at its own tick, one after its view: conservative, ADR 0065 section 12):
-	# they were gone at their view, so they are no lag's doing and stay stale. They leave the count
-	# when the slot lands.
+	# The expired Commands of the open slot's thinks, counted against the World of their view (ADR
+	# 0065 section 12, exact since SEAT2-4): every view of a slot is of the slot's first tick, so a
+	# waiting seat's think, one tick or more after its view, is checked against the ids and owners
+	# of that tick, not of its own. Gone at the view is no lag's doing and stays stale; alive at the
+	# view and gone at the landing is excused. They leave the count when the slot lands.
 	var gone_at_view: int = 0
+	var view_ids: PackedInt32Array = PackedInt32Array()
+	var view_owners: PackedInt32Array = PackedInt32Array()
 	while world.tick < ticks and world.match_end_tick == 0:
 		var lands: bool = AiDriver.lands_at(controllers, world.tick, batch.slot_mask)
+		if lands or batch.slot_mask == 0:
+			# Views made this tick are of this World: the ids of a new slot's view (copies share
+			# storage until the World writes).
+			view_ids = world.unit_id.duplicate()
+			view_owners = world.owner.duplicate()
 		AiDriver.lagged_tick(world, controllers, commands, batch)
 		expired += expired_in(world, commands) - (gone_at_view if lands else 0)
 		if lands:
 			gone_at_view = 0
-		gone_at_view += expired_in(world, batch.commands)
+		gone_at_view += expired_at(view_ids, view_owners, batch.commands)
 		if counter != null:
 			counter.before_step(world, commands)
 		loop.step(world, commands)
@@ -322,6 +330,39 @@ static func expired_in(world: World, commands: Array[Command]) -> int:
 		if _expired(world, command):
 			expired += 1
 	return expired
+
+
+## expired_in() against a World's `ids` (its sorted `unit_id`) and `owners` as they stood at some
+## tick: the Commands that were already invalid then.
+static func expired_at(
+	ids: PackedInt32Array, owners: PackedInt32Array, commands: Array[Command]
+) -> int:
+	var expired: int = 0
+	for command: Command in commands:
+		if _expired_in_rows(ids, owners, command):
+			expired += 1
+	return expired
+
+
+static func _expired_in_rows(
+	ids: PackedInt32Array, owners: PackedInt32Array, command: Command
+) -> bool:
+	if not _UNIT_ORDERS.has(command.type):
+		return false
+	if command.type == Command.Type.ATTACK and _row_in(ids, command.target_id) < 0:
+		return true
+	if command.unit_ids.is_empty():
+		return false
+	for id: int in command.unit_ids:
+		var row: int = _row_in(ids, id)
+		if row >= 0 and owners[row] == command.player_id:
+			return false
+	return true
+
+
+static func _row_in(ids: PackedInt32Array, id: int) -> int:
+	var at: int = ids.bsearch(id)
+	return at if at < ids.size() and ids[at] == id else -1
 
 
 static func _expired(world: World, command: Command) -> bool:

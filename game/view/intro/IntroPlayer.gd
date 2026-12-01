@@ -355,7 +355,9 @@ func _finish(now: int) -> void:
 	_held.clear()
 	_menu.modulate.a = 1.0
 	AdBannerBand.release(_menu)
-	log_line.call("boot_ms=%d" % (now - _t0))
+	# One console line for the phone and the web console (plan row SP3): first frame to menu, and
+	# engine start to the first frame, the time the boot splash stood (the clock's own zero).
+	log_line.call("boot_ms=%d splash_first_frame_ms=%d" % [now - _t0, _t0])
 	finished.emit(_menu)
 	if host == null:
 		get_tree().current_scene = _menu

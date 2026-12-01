@@ -35,6 +35,7 @@
 [ext_resource type="Script" path="res://game/input/StrikeAim.gd" id="32_aim"]
 [ext_resource type="Script" path="res://game/view/StrikeMarkerLayer.gd" id="33_strike_layer"]
 [ext_resource type="Script" path="res://game/view/MissionMarkers.gd" id="70_mission_markers"]
+[ext_resource type="Script" path="res://game/view/MissionObjects.gd" id="71_mission_objects"]
 [ext_resource type="Script" path="res://game/ui/StrikeControls.gd" id="34_strike_controls"]
 [ext_resource type="Script" path="res://game/view/GhostMemoryLayer.gd" id="32_ghosts"]
 [ext_resource type="Script" path="res://game/input/PlacementController.gd" id="35_placement"]
@@ -60,6 +61,7 @@
 [ext_resource type="Script" path="res://game/ui/CarryControls.gd" id="95_carry_controls"]
 [ext_resource type="Resource" path="res://assets/art/terrain/kit.tres" id="96_kit"]
 [ext_resource type="Script" path="res://game/view/WallLayer.gd" id="96_walls"]
+[ext_resource type="Script" uid="uid://c7l14uenjskxu" path="res://game/ui/CoverClock.gd" id="80_cover_clock"]
 
 [node name="Main" type="Node2D" node_paths=PackedStringArray("runner", "map_view", "camera", "ui_sounds", "unit_voices", "commander_voice", "attack_cues", "build_button", "economy_pill")]
 script = ExtResource("4_main")
@@ -160,11 +162,12 @@ z_as_relative = false
 script = ExtResource("20_fog")
 runner = NodePath("../MatchRunner")
 
-[node name="MarkerLayer" type="Node2D" parent="."]
+[node name="MarkerLayer" type="Node2D" parent="." node_paths=PackedStringArray("cover_clock")]
 z_index = 70
 z_as_relative = false
 script = ExtResource("11_markers")
 settings = ExtResource("6_settings")
+cover_clock = NodePath("../CoverClock")
 
 ; The raised rock walls (ADR 0053 amendment, P656d2) with unit silhouettes (P656d3). On with
 ; relief_only (P691): a match takes them only when its map opts in with MapDef.relief, so every flat
@@ -207,6 +210,13 @@ script = ExtResource("70_mission_markers")
 runner = NodePath("../MatchRunner")
 unit_layer = NodePath("../UnitLayer")
 
+[node name="MissionObjects" type="Node2D" parent="." node_paths=PackedStringArray("runner", "unit_layer")]
+z_index = 3
+z_as_relative = false
+script = ExtResource("71_mission_objects")
+runner = NodePath("../MatchRunner")
+unit_layer = NodePath("../UnitLayer")
+
 [node name="GhostMemoryLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "building_layer")]
 y_sort_enabled = true
 z_index = 12
@@ -216,7 +226,7 @@ runner = NodePath("../MatchRunner")
 world_sort = NodePath("../WorldSort")
 building_layer = NodePath("../BuildingLayer")
 
-[node name="DeployMarkerLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "ghost_layer")]
+[node name="DeployMarkerLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "ghost_layer", "cover_clock")]
 z_index = 58
 z_as_relative = false
 script = ExtResource("198_deploy_marker")
@@ -224,6 +234,7 @@ runner = NodePath("../MatchRunner")
 settings = ExtResource("6_settings")
 world_sort = NodePath("../WorldSort")
 ghost_layer = NodePath("../GhostLayer")
+cover_clock = NodePath("../CoverClock")
 
 [node name="GhostLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "placement", "world_sort")]
 z_index = 60
@@ -393,13 +404,14 @@ build_button = NodePath("../BuildButton")
 building_layer = NodePath("../../BuildingLayer")
 sell_card = NodePath("../SellCard")
 
-[node name="AttackCues" type="Node" parent="Hud" node_paths=PackedStringArray("runner", "camera", "feed")]
+[node name="AttackCues" type="Node" parent="Hud" node_paths=PackedStringArray("runner", "camera", "feed", "cover_clock")]
 script = ExtResource("44_attack_cues")
 runner = NodePath("../../MatchRunner")
 camera = NodePath("../../Camera")
 feed = NodePath("../HudStateFeed")
+cover_clock = NodePath("../../CoverClock")
 
-[node name="AttackToast" type="PanelContainer" parent="Hud" node_paths=PackedStringArray("cues", "feed", "runner", "camera", "safe_area", "pill", "group_column", "build_button")]
+[node name="AttackToast" type="PanelContainer" parent="Hud" node_paths=PackedStringArray("cues", "feed", "runner", "camera", "safe_area", "pill", "group_column", "build_button", "cover_clock")]
 visible = false
 theme = ExtResource("16_theme")
 script = ExtResource("45_attack_toast")
@@ -411,6 +423,7 @@ safe_area = NodePath("../SafeArea")
 pill = NodePath("../EconomyPill")
 group_column = NodePath("../GroupColumn")
 build_button = NodePath("../BuildButton")
+cover_clock = NodePath("../../CoverClock")
 
 [node name="RevealBadge" type="Control" parent="Hud" node_paths=PackedStringArray("runner", "aim", "feed", "safe_area", "build_button", "group_column")]
 mouse_filter = 2
@@ -520,6 +533,13 @@ anchor_bottom = 1.0
 theme = ExtResource("16_theme")
 script = ExtResource("90_result")
 runner = NodePath("../../MatchRunner")
+
+; The feedback layers' covered clock (B22). Last child on purpose: it draws nothing, and its
+; process_priority (-100), not its place, makes it tick before the layers that read it.
+[node name="CoverClock" type="Node" parent="." node_paths=PackedStringArray("runner", "feed")]
+script = ExtResource("80_cover_clock")
+runner = NodePath("../MatchRunner")
+feed = NodePath("../Hud/HudStateFeed")
 
 [connection signal="selection_changed" from="PlayerController" to="UnitLayer" method="set_selected"]
 [connection signal="selection_changed" from="PlayerController" to="BuildingLayer" method="set_selected"]

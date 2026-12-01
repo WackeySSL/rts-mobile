@@ -132,12 +132,19 @@ func test_the_map_mixes_the_terrains_with_an_oil_and_a_gas_field_wellheads_and_t
 	for overlay: Sprite2D in overlays:
 		stages[String(overlay.name).get_slice("_", 0) + String(overlay.name).get_slice("_", 1)] = 1
 	assert_int(stages.size()).is_equal(6)
+	# The baked crater `crater_a` (P766) at its own radius and at half of it.
 	(
 		assert_array(craters.map(func(c: Sprite2D) -> float: return c.scale.x))
-		. contains_exactly_in_any_order([1.0, 0.5])
+		. contains_exactly_in_any_order(
+			[
+				CraterRegions.draw_scale(&"crater_a", 1500),
+				CraterRegions.draw_scale(&"crater_a", 750),
+			]
+		)
 	)
 	for crater: Sprite2D in craters:
-		assert_object(crater.texture).is_same(load(Support.DECALS_DIR + "/crater.svg"))
+		assert_object(crater.texture).is_same(CraterRegions.texture())
+		assert_that(crater.region_rect).is_equal(Rect2(CraterRegions.region(&"crater_a")))
 	# The oil field stands a pumpjack (P830), the gas field the wellhead.
 	assert_int(pumpjacks.size()).is_equal(1)
 	assert_str(String(pumpjacks[0].name)).is_equal("Pumpjack3_4")

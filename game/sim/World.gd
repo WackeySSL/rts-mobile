@@ -18,7 +18,9 @@ enum Layer { GROUND = 1, AIR = 2, LOW_AIR = 4 }
 ## The kinds of `events` (ADR 0007 section 10). STRIKE (ADR 0027 section 7) is `[5, building id, x,
 ## y, Strike.Kind, owner, landing tick or 0, 0]`, written by an accepted SUPERWEAPON. ITEM (ADR
 ## 0056 section 7) is `[9, item index, x, y, MissionItemDef.State, holder id or 0, found bits, 0]`,
-## written when a mission item is found, picked up, dropped or delivered.
+## written when a mission item is found, picked up, dropped or delivered. CLAIMED (ADR 0056 section
+## 8, P724c) is a SPAWNED record's layout, `[12, id, x, y, type index, new owner, 0, 0]`, written
+## when a claimed row comes back for its new owner: no spawn, so no unit-ready cue or exit puff.
 enum Event {
 	SPAWNED = 1,
 	DIED = 2,
@@ -31,6 +33,7 @@ enum Event {
 	ITEM = 9,
 	DEPLOYED = 10,
 	DEPLOY_REFUSED = 11,
+	CLAIMED = 12,
 }
 enum NavMode { NONE = 0, DIRECT = 1, FIELD = 2, HOLD = 3, CHASE = 4 }
 ## The production tabs (ADR 0017 section 3, ADR 0036 section 2): a queue, a rally point and a

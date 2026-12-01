@@ -32,6 +32,9 @@ const MISSION_FIELDS: Array[StringName] = [
 	&"mission_claim_progress",
 	&"mission_sites",
 	&"mission_items",
+	&"mission_routes",  # The convoys (P725).
+	&"mission_route_tiles",
+	&"mission_route_index",
 ]
 
 
