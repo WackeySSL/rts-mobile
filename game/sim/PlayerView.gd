@@ -144,6 +144,9 @@ const MISSION_HOLDING: int = 4
 ## is `tile_row * map_cols + tile_col`, as `World.cell_of`.
 var player: int = 0
 var tick: int = 0
+## Ticks from this view to the step that applies a Command made from it: `COMMAND_LAG_TICKS` (1)
+## unless the AI driver sets more (ADR 0065, Proposed: the seats of a think slot land together).
+var lag_ticks: int = COMMAND_LAG_TICKS
 var map_cols: int = 0
 var map_rows: int = 0
 ## The map's own symmetry (`MapRelief.SYM_HALF_TURN` or `SYM_TRANSPOSE`, ADR 0055 section 8): static
@@ -524,19 +527,19 @@ func is_explored(cell: int) -> bool:
 
 ## `Placement.reason` for this player: the `Placement.Reason` that a building of `type_index` with
 ## its top-left tile at (`col`, `row`) gets now, 0 (OK) when a PLACE there would be applied. With
-## `lag_ticks` above 0 a mobile row counts as far as it can move in that many ticks
-## (`COMMAND_LAG_TICKS` for a Command sent from this view), so OK holds when the PLACE lands later.
-func placement(type_index: int, col: int, row: int, lag_ticks: int = 0) -> int:
-	return Placement.reason(_input, player, type_index, col, row, lag_ticks)
+## `lag` above 0 a mobile row counts as far as it can move in that many ticks (`lag_ticks` for a
+## Command sent from this view), so OK holds when the PLACE lands later.
+func placement(type_index: int, col: int, row: int, lag: int = 0) -> int:
+	return Placement.reason(_input, player, type_index, col, row, lag)
 
 
 ## The Reason for the building the own vehicle `vehicle_row` becomes (`type_deploys_to`) with its
 ## top-left tile at (`col`, `row`), judged by what the player knows (ADR 0063 section 6,
 ## `Placement.known_reason`): no reach, the vehicle's own disc ignored, the ground from the terrain
 ## and the known footprints, OCCUPIED from own and seen rows only. MISSING for a row that is not an
-## own deployer. The answer a DEPLOY applied after `lag_ticks` gets from the sim, unless something
+## own deployer. The answer a DEPLOY applied after `lag` ticks gets from the sim, unless something
 ## unseen is in the way (the arrival check then refuses it).
-func deploy_placement(vehicle_row: int, col: int, row: int, lag_ticks: int = 0) -> int:
+func deploy_placement(vehicle_row: int, col: int, row: int, lag: int = 0) -> int:
 	if _level(vehicle_row) != _OWN or _type[vehicle_row] >= type_deploys_to.size():
 		return MISSING
 	var target: int = type_deploys_to[_type[vehicle_row]]
@@ -544,7 +547,7 @@ func deploy_placement(vehicle_row: int, col: int, row: int, lag_ticks: int = 0) 
 		return MISSING
 	if _known == null:
 		_known = _known_input()
-	return Placement.known_reason(_known, player, target, col, row, lag_ticks, vehicle_row)
+	return Placement.known_reason(_known, player, target, col, row, lag, vehicle_row)
 
 
 ## The input `deploy_placement` reads: the known rows, the last-seen buildings and the footprints
