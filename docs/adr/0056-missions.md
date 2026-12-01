@@ -994,8 +994,9 @@ Row P707 (mission meta), monetization-dev, branch `claude/p707-mission-meta`.
 - **HOLD_AREA and AREA_LOST.** A held check adds `check_period_ticks`. With `consecutive`,
   HOLD_AREA pauses on a contested check and goes back to 0 on any other one (the enemy's alone or
   nobody's). Without it, only the held checks count. AREA_LOST always counts in a row.
-- **Alive:** a member that is EXTRACTED or CLAIMED, or LIVE with a row whose hp is above 0.
-  REACH_AREA by group counts only LIVE rows in the area.
+- **Alive:** a member that is EXTRACTED, or CLAIMED or LIVE with a row whose hp is above 0
+  (CLAIMED by its row since P724b). REACH_AREA by group counts only LIVE and CLAIMED rows in the
+  area.
 - **The end.** A loss makes player 2 the winner, or player 1 when the local player is 2. A win
   marks every other player still playing defeated on the same stamp.
 - **`Mission.activate`** is the seam for P703's OBJECTIVE action: HIDDEN becomes ACTIVE from that
@@ -1246,6 +1247,12 @@ make it exact.
   ECONOMY, so a claimed tanker is in `harvester_rows`), writes a SPAWNED event for it and empties
   the scratch arrays, so they are empty at every tick's end. The removal frees the row the insert
   takes, so the insert is never refused for room.
+- **A CLAIMED member counts alive only while its row lives** (P724b, 2026-12-01; it changes §3's
+  "alive" for CLAIMED): `alive_members` (KEEP_GROUP, DESTROY_GROUP, GROUP_LOST, REACH_AREA by
+  group) and `seen` (UNSEEN, GROUP_SEEN) read the re-inserted row, as for a LIVE member, so a
+  claimed vehicle that dies is lost and one driven into an area counts there. Ids are never reused
+  in a match, so a removed row's id maps to no row. RESCUE, CLAIM's own count, PlayerView's
+  `own_mission` and the AI's intake keep reading the member state.
 - **CLAIM's progress** is the group's CLAIMED members, DONE at `count`, read by `Mission.run` in the
   same tick's PRODUCTION. Once it is DONE with `count` below the members, the remaining members
   stay neutral and their counts freeze (as PLANT's).
