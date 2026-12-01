@@ -1086,8 +1086,10 @@ Michael 2026-11-30, option a). **P711b** is `MissionMarkers` and the radar's out
   at z 5. That is over the fog (4), because the mission tells the player where to go, and under
   the sorted rows (10). The line runs along the tile edges, one point per tile corner, each lifted
   by `WorldSort.relief` at that corner: a light stroke on a dark outline, in dp. It is rebuilt only
-  when the objective states, the relief or the match change. VISIT's list of areas is outlined
-  from P723.
+  when the objective states, the relief or the match change. **P723b:** an ACTIVE VISIT's listed
+  areas that are not visited yet (bit k of its progress clear for its k-th area) are outlined too,
+  on the ground and the radar; the snapshot copies `mission_obj_list` for that, and a new VISIT bit
+  rebuilds the outlines (`MissionMarkers.visit_key`).
 - **The target ring (P711b)** goes round each living building of an ACTIVE DESTROY_GROUP's group,
   in amber on a dark outline. It shows while the local player sees a cell of the footprint
   (`BuildingLayer.is_seen`), or at the player's last-seen record of it (`ghost_id`); a target never
@@ -1182,6 +1184,41 @@ declared are sized per item: LYING at the cell's centre, holder 0, found = the t
 - **No native change, no golden moves, no `STATE_FORMAT` step:** the item arrays were hashed since
   P701 and are sized only in a mission world; both implementations carry an item home to the same
   hash.
+
+### Implementation notes (P723, 2026-11-30)
+`VISIT`, `PLANT`, `UNSEEN` and the `GROUP_SEEN` condition, in `Mission` and `MissionTriggers`;
+§8 stands, these make it exact.
+- **VISIT** reads the row pass (an ACTIVE VISIT makes it run). Bit k of the progress is the k-th
+  listed area (`mission_obj_list`), not the area's index, and is set when a qualifying living row
+  of the local player stands in it at a check: a LIVE member of the objective's group (a binary
+  search over the group's ascending stretch, `Mission.member_slot`), else a row of its type, else
+  any unit (no footprint). Bits are never cleared; DONE when all are set.
+- **PLANT** runs in `Mission.charge_step` (REMOVE, on a check tick only, after `Carry.board` and
+  before `Carry.perish`, so a carrier a charge destroys ejects its passengers exactly as a kill by
+  fire does; extraction stays in `Mission.remove_step` after `Carry.perish`). Target k is the k-th member slot of the objective's
+  group; its count is `mission_plant_progress[objective * 4 + k]`, sized objectives x
+  `PLANT_TARGETS_MAX` (4) only by a mission with a PLANT, so a World without one keeps it at size 0.
+  On a check it counts up by `mission_period` (capped at `ticks`) while a living, complete row of
+  the local player of the planter type stands within `reach` of the target's footprint rectangle
+  (squared distance, integers; a unit target is a point), and goes back to 0 when none does. When
+  it reaches `ticks` the target loses `amount` hp once; a charge that destroys it is an ordinary
+  death in the same REMOVE (DIED flag 0, its owner's loss as for any death); a target already at
+  hp 0 takes no charge. The objective's progress is the targets whose count reached `ticks`:
+  charges, not deaths, so a target destroyed by fire first counts nothing. DONE at `count`, read
+  by `Mission.run` in PRODUCTION of the same tick (REMOVE comes first).
+- **UNSEEN and GROUP_SEEN** share `Mission.seen`: a LIVE member with a living row is seen when the
+  watcher's fog `visible` count at its cell is above 0 (`Targeting.sees`). UNSEEN's progress is 1
+  once seen, FAILED then; GROUP_SEEN holds then. **Both lag the fog:** fog updates one player per
+  tick, so a member that walks into sight is seen within `fog_period_ticks` plus one check period,
+  the same in every run and replay. Mission authors should time an alarm with that lag in mind.
+  A member aboard a carrier is no row and is never seen; the carrier is seen if it is a member.
+- **Data rules:** PLANT's group has 1 to 4 members (spawns, sites and SPAWN units), its `count` is
+  1 up to them, and it names a planter type, `ticks`, `amount` and `reach` above 0; UNSEEN's
+  watcher and a GROUP_SEEN trigger's player are players, and GROUP_SEEN names a known group; a
+  VISIT or UNSEEN group is the local player's, and a VISIT names a group or a type, not both.
+- **No native change, no golden moves, no `STATE_FORMAT` step:** `mission_plant_progress` has been
+  hashed since P701 and is sized only by a mission with a PLANT; VISIT and UNSEEN add no state.
+- The markers for VISIT's areas (the not yet visited ones) are P723b, after P711b.
 
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
