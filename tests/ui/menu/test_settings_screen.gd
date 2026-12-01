@@ -53,7 +53,8 @@ class ScreenMaker:
 class FakeAudio:
 	extends Node
 	var settings: AudioSettings = AudioSettings.new()
-	var steps: Dictionary = {&"Music": 7, &"Sfx": 10, &"Voice": 10}
+	var steps: Dictionary = {&"Music": 7, &"Sfx": 10, &"Voice": 10, &"Commander": 10}
+	var commander_enabled: bool = true
 	var sound_sets: Array[int] = []
 	var voice_sets: Array[int] = []
 
@@ -217,12 +218,45 @@ func test_sliders_save_apply_and_reload() -> void:
 	assert_array(other.voice_sets).is_equal([4])
 	assert_int(other.steps[&"Music"]).is_equal(0)
 	_close()  # A launch: the save goes on a fresh service, and Settings reads that.
-	_audio.steps = {&"Music": 7, &"Sfx": 10, &"Voice": 10}
+	_audio.steps = {&"Music": 7, &"Sfx": 10, &"Voice": 10, &"Commander": 10}
 	MenuPrefs.apply_audio(_audio)
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
 	assert_int(int(_screen.sound_slider.value)).is_equal(3)
 	assert_int(int(_screen.music_slider.value)).is_equal(0)
 	assert_int(int(_screen.voice_slider.value)).is_equal(4)
+	_close()
+	await _commander_round_trip()
+
+
+## The Commander slider and the Commander voice switch (ADR 0057 Amendment 1, plan row CV6) save
+## under `settings/commander_step` and `settings/commander_voice`, reach the service at once and at
+## the next launch, and the switch keeps the slider's step.
+func _commander_round_trip() -> void:
+	await _open(_profile_with_window(ScreenSizes.PORTRAIT[0]))
+	assert_int(int(_screen.commander_slider.value)).is_equal(10)
+	assert_bool(_screen.commander_toggle.button_pressed).is_true()
+	assert_str(_screen.commander_toggle.text).is_equal("ON")
+	_screen.commander_slider.value = 6.0
+	_screen.commander_toggle.button_pressed = false
+	assert_int(_audio.steps[&"Commander"]).is_equal(6)
+	assert_bool(_audio.commander_enabled).is_false()
+	assert_str(_screen.commander_toggle.text).is_equal("OFF")
+	assert_str(_value_text(_screen.commander_slider)).is_equal("6")
+	_flush()
+	assert_int(_saved_on_disk("settings", "commander_step")).is_equal(6)
+	assert_bool(MenuPrefs.commander_voice()).is_false()
+	_close()  # A launch: the save goes on a fresh service, and Settings reads that.
+	_audio.steps = {&"Music": 7, &"Sfx": 10, &"Voice": 10, &"Commander": 10}
+	_audio.commander_enabled = true
+	MenuPrefs.apply_audio(_audio)
+	assert_int(_audio.steps[&"Commander"]).is_equal(6)
+	assert_bool(_audio.commander_enabled).is_false()
+	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
+	assert_int(int(_screen.commander_slider.value)).is_equal(6)
+	assert_bool(_screen.commander_toggle.button_pressed).is_false()
+	_screen.commander_toggle.button_pressed = true
+	assert_bool(_audio.commander_enabled).is_true()
+	assert_int(_audio.steps[&"Commander"]).is_equal(6)
 
 
 func _value_text(slider: HSlider) -> String:
