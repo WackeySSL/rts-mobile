@@ -12,7 +12,8 @@ map) drives out of this gate. Proof only, not for merge.
   builds a light tank: shut, opening f0, f1, f2 (the tank in the gate), closing f1, f0. Full
   screens: `ingame-*.png`.
 - **KRITISK**: `p809a-dmg2-before-after-diff.png`: dmg2 of #952 | the first bake (the east shutter,
-  drum and lintel whole in front of the torn wall) | the shipped bake (s6's `gate_e` group,
-  `dmg2 0 gate_e char 100`: the gate charred dark) | the texels it changes from #952, red: only the
-  east gate (3566 px, bbox 163,99-229,188); the broken teeth are kept. Hull, shadow, the door frames
-  and the card are byte-identical between the two bakes.
+  drum and lintel whole in front of the torn wall) | the shipped bake (s6's `gate_e` group with
+  `dmg2 0 gate_e hide`: the gate goes with its torn wall, as on #952) | the texels it changes from
+  #952, red: 425 px, a thin strip at the foot of the east wall (the six hazard boxes, not in
+  `gate_e`); the broken teeth are kept. Hull, shadow, the door frames and the card are
+  byte-identical to the earlier bakes.
