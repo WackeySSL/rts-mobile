@@ -211,6 +211,29 @@ func test_the_heavy_yard_door_lies_in_its_wall_at_the_exit_depth() -> void:
 		)
 
 
+## In KRITISK the Heavy Yard's south shutter chars like the lintel over it, and stays (B24,
+## the lead's rule of 2026-12-01: a gate burns like the wall it sits in): every hull prim of the
+## shut shutter, its seams, drum, end plates and lintel is in `gate_s`, and dmg2 chars that group
+## 100 and never hides it.
+func test_the_heavy_yard_south_shutter_chars_with_its_wall_in_kritisk() -> void:
+	var model: ArtModel = load(YARD) as ArtModel
+	var shutter: int = 0
+	for prim: ArtPrim in model.primitives(&"hull"):
+		var centre: Vector3 = prim.aabb().get_center()
+		if absf(centre.y - 0.88) <= 0.04 and absf(centre.x) <= 0.65:
+			shutter += 1
+			assert_str(String(prim.group)).override_failure_message(prim.line).is_equal("gate_s")
+	assert_int(shutter).is_equal(16)  # 6 slats, 6 seams, the drum, 2 end plates, the lintel.
+	var charred: bool = false
+	for line: String in model.poses:
+		var move: ArtMove = ArtMove.parse(line)
+		if move == null or move.part != &"dmg2" or move.group != &"gate_s":
+			continue
+		assert_str(String(move.kind)).override_failure_message(line).is_equal("char")
+		charred = charred or move.char_percent == 100.0
+	assert_bool(charred).is_true()
+
+
 func _model(category: StringName, extra: Array) -> ArtModel:
 	var model: ArtModel = ArtModel.new()
 	model.art_id = &"door_probe"
