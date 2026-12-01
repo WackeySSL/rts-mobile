@@ -94,6 +94,52 @@ func test_the_unswitched_kinds_still_draw_their_life_regions() -> void:
 	)
 
 
+## Round 2: DamageFx's smoke and crater smoke are the smoke strip darkened by `damage_smoke_tint`
+## (SKADET's smoke is its only cue and the pale strip hides on olive ground): quad rgb is the tint,
+## alpha is the puff's. Soot, the flames and the other rings keep the white colour.
+func test_the_damage_smoke_and_crater_smoke_quads_are_tinted_and_the_rest_are_not() -> void:
+	var tint: Color = DATA.damage_smoke_tint
+	_hp(1, 60)
+	_only(1)
+	_run(START, START + 45)
+	var centre: Vector2 = _centre(1)
+	_air.damage().add_crater_offsets(
+		_life, 1, centre, PackedVector2Array([Vector2(10.0, 0.0)]), FOOT, 1, START + 45
+	)
+	_run(START + 45, START + 80)
+	_frame(START + 80, 0.0)
+	var ring: FxRing = _air.damage().ring
+	var seen: Dictionary[int, int] = {}
+	for index: int in ring.quad_count():
+		var color: Color = ring.quad_color(index)
+		var kind: int = ring.quad_kind(index)
+		assert_float(color.a).is_equal(ring.quad_alpha(index))
+		if kind == DamageFx.K_SMOKE:
+			assert_float(color.r).is_equal_approx(tint.r, 0.0001)
+			assert_float(color.g).is_equal_approx(tint.g, 0.0001)
+			assert_float(color.b).is_equal_approx(tint.b, 0.0001)
+		else:
+			assert_that(Color(color.r, color.g, color.b)).is_equal(Color.WHITE)
+		seen[kind] = seen.get(kind, 0) + 1
+	assert_int(seen.get(DamageFx.K_SMOKE, 0)).is_greater(1)
+	# Both smoke styles carry it; the others, and every other ring, stay white.
+	var fx: DamageFx = DamageFx.new()
+	fx.read(DATA)
+	for style: int in DamageFx.Style.size():
+		var want: Color = (
+			tint if style in [DamageFx.Style.SMOKE, DamageFx.Style.CRATER_SMOKE] else Color.WHITE
+		)
+		assert_that(fx.ring._s_tint[style]).is_equal(Color(want.r, want.g, want.b, 1.0))
+	var puff: PuffFx = PuffFx.new()
+	puff.read(DATA)  # The muzzle puff stays pale.
+	for style: int in PuffFx.Style.size():
+		assert_that(puff.ring._s_tint[style]).is_equal(Color.WHITE)
+	var dust: CollapseFx = CollapseFx.new()
+	dust.read(DATA)
+	for style: int in CollapseFx.Style.size():
+		assert_that(dust.ring._s_tint[style]).is_equal(Color.WHITE)
+
+
 ## A strip the page left out leaves the kind on its sprite, with its old growth.
 func test_a_strip_left_out_of_the_page_keeps_the_sprite_and_its_growth() -> void:
 	var ring: FxRing = FxRing.new()

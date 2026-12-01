@@ -259,6 +259,8 @@ func read(life: LifeSettings) -> void:
 	_style(Style.SMOKE, K_SMOKE, &"smoke", Vector2(rise, drift), smoke, a, false)
 	_style(Style.SOOT, K_SOOT, &"soot", Vector2(rise, drift), soot, a, false)
 	_style(Style.CRATER_SMOKE, K_SMOKE, &"crater_smoke", Vector2(rise, drift), smoke, a, false)
+	ring.set_tint(Style.SMOKE, life.damage_smoke_tint)  # Darker than the pale strip: SKADET's cue.
+	ring.set_tint(Style.CRATER_SMOKE, life.damage_smoke_tint)
 	_style(Style.TRAIL, K_EXHAUST, &"exhaust", Vector2(rise, drift), grown, a, false)
 	_style(Style.FIRE, K_FIRE, &"fire", Vector2.ZERO, flame, a, true, &"fire")
 	_style(Style.FIRE_BIG, K_FIRE, &"fire", Vector2.ZERO, flame * big, a, true, &"fire")

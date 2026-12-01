@@ -68,6 +68,7 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"glow_weak_alpha": 0.3,
 	&"glow_strong_alpha": 0.55,
 	&"glow_faint_alpha": 0.2,
+	&"damage_smoke_tint": Color(0.55, 0.53, 0.5),  # P764 round 2
 	&"crater_smoke_ms": 8000,
 	&"crater_ember_ms": 15000,
 	&"crater_sources": 16,

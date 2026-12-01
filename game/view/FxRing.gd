@@ -56,6 +56,7 @@ var _s_from: PackedFloat32Array = PackedFloat32Array()
 var _s_to: PackedFloat32Array = PackedFloat32Array()
 var _s_alpha: PackedFloat32Array = PackedFloat32Array()
 var _s_hold: PackedFloat32Array = PackedFloat32Array()
+var _s_tint: PackedColorArray = PackedColorArray()  ## The colour a style multiplies its quads by.
 # The puffs.
 var _born: PackedFloat64Array = PackedFloat64Array()  ## Match ms.
 var _at: PackedVector2Array = PackedVector2Array()
@@ -69,6 +70,7 @@ var _q_kind: PackedByteArray = PackedByteArray()
 var _q_frame: PackedInt32Array = PackedInt32Array()  ## The region after the kind's first.
 var _q_flip: PackedByteArray = PackedByteArray()
 var _q_alpha: PackedFloat32Array = PackedFloat32Array()
+var _q_tint: PackedColorArray = PackedColorArray()
 var _q_age: PackedFloat32Array = PackedFloat32Array()
 var _q_seed: PackedInt32Array = PackedInt32Array()
 
@@ -96,6 +98,8 @@ func setup(kinds: Array[StringName], styles: int) -> void:
 	_s_to.resize(styles)
 	_s_alpha.resize(styles)
 	_s_hold.resize(styles)
+	_s_tint.resize(styles)
+	_s_tint.fill(Color.WHITE)
 	_s_kind.resize(styles)
 
 
@@ -169,6 +173,12 @@ func set_style(
 	_s_hold[style] = hold_ms
 
 
+## Style `style` draws its quads multiplied by `tint` (rgb; the alpha stays the puff's), white by
+## default. Setup or a tick's `read`: allocates nothing.
+func set_tint(style: int, tint: Color) -> void:
+	_s_tint[style] = Color(tint.r, tint.g, tint.b, 1.0)
+
+
 ## Sets the slots of the ring (any change empties it): the guard, which a frame path may call.
 func size_to(slots: int) -> void:
 	if maxi(slots, 0) != _size:
@@ -189,6 +199,7 @@ func _resize(slots: int) -> void:
 	_q_frame.resize(slots)
 	_q_flip.resize(slots)
 	_q_alpha.resize(slots)
+	_q_tint.resize(slots)
 	_q_age.resize(slots)
 	_q_seed.resize(slots)
 	clear()
@@ -282,6 +293,7 @@ func plan(now_ms: float) -> void:
 		if hold > 0.0:
 			fade = clampf((span - age) / maxf(span - hold, 1.0), 0.0, 1.0)
 		_q_alpha[_quads] = _s_alpha[style] * fade
+		_q_tint[_quads] = _s_tint[style]
 		_quads += 1
 
 
@@ -307,7 +319,8 @@ func draw(item: CanvasItem, atlas: Texture2D, pass_of: int) -> void:
 		if _pass[_q_kind[index]] != pass_of:
 			continue
 		var rect: Rect2 = quad_rect(index)
-		var color: Color = Color(1.0, 1.0, 1.0, _q_alpha[index])
+		var tint: Color = _q_tint[index]
+		var color: Color = Color(tint.r, tint.g, tint.b, _q_alpha[index])
 		var region: Rect2 = quad_region(index)
 		painted += 1
 		if _q_flip[index] == 1:  # About the vertical edge of its box: the right edge is the origin.
@@ -365,6 +378,12 @@ func quad_flipped(index: int) -> bool:
 
 func quad_alpha(index: int) -> float:
 	return _q_alpha[index]
+
+
+## The colour quad `index` is drawn with: its style's tint, its alpha.
+func quad_color(index: int) -> Color:
+	var tint: Color = _q_tint[index]
+	return Color(tint.r, tint.g, tint.b, _q_alpha[index])
 
 
 ## The frame of quad `index`: its region after the kind's first (look x frames + flipbook frame).
