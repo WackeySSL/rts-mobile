@@ -217,7 +217,7 @@ or AI-made under ADR 0057.
 - Unit voice lines (Michael, 2026-11-29; ADR 0057): units answer the local player's selections
   and orders with short spoken lines such as "Yes, commander" (6 to 8 per side; Ironward heavy and
   industrial, Facet fast and precise), made with ElevenLabs' AI voices on a paid plan and marked
-  AI-made. Until the lines exist, an order keeps its chirp.
+  AI-made. An order no line answers keeps only its button's click, or nothing.
 - Commander voice (Michael, 2026-11-30; ADR 0057 Amendment 1): the beeps of the battle screen go.
   An officer of your side speaks short original English lines, in that side's existing unit voice,
   when you order a building, a unit or research, when a building is ready to place and when it is

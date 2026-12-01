@@ -10,7 +10,7 @@
 [resource]
 script = ExtResource("1_audio")
 steps = 10
-default_music_step = 7
+default_music_step = 2
 default_sfx_step = 10
 default_ui_step = 10
 default_voice_step = 10

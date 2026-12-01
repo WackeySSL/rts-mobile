@@ -383,6 +383,9 @@ var type_radar: PackedInt32Array = PackedInt32Array()
 ## How far behind the exit tile's centre a building's door plane lies, in milli-tiles
 ## (`BuildingDef.door_depth_milli`, ADR 0060 section 2); 0 = no drive-out. Used by ProductionSpawn.
 var type_door_depth: PackedInt32Array = PackedInt32Array()
+## The depth for a building facing EAST or WEST (`BuildingDef.door_depth_e_milli`); 0 = use
+## `type_door_depth`. Read by `ProductionSpawn.door_depth`.
+var type_door_depth_e: PackedInt32Array = PackedInt32Array()
 ## The deploy tables (ADR 0063 section 1, `UnitDef`): the type a vehicle becomes (-1 = none), the
 ## set-up time in ticks and how many of the type a player may own, queued ones counted (0 = no
 ## limit). Read by `Deploy` (P854, P855) and the victory rule (P856).

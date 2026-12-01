@@ -22,6 +22,7 @@ const MECHANICS: Array[StringName] = [
 	&"mission_route_tiles",
 	&"mission_route_index",
 	&"mission_locked_ids",
+	&"mission_site_left",
 ]
 
 
@@ -60,6 +61,7 @@ static func mechanics(snap: MatchSnapshot, world: World) -> void:
 			if live and row >= 0 and world.hp[row] > 0:
 				snap.mission_locked_ids.append(id)
 	snap.mission_locked_ids.sort()
+	_count_left(snap, world)
 	var bit: int = 1 << world.mission_player
 	for item: int in snap.mission_item_state.size():
 		snap.mission_item_found[item] &= bit  # Another player's find is not the player's to know.
@@ -70,6 +72,24 @@ static func mechanics(snap: MatchSnapshot, world: World) -> void:
 			snap.mission_item_holder[item] = 0
 			snap.mission_items[item * MissionLoad.Item.STRIDE + MissionLoad.Item.CELL_X] = 0
 			snap.mission_items[item * MissionLoad.Item.STRIDE + MissionLoad.Item.CELL_Y] = 0
+
+
+## Per site, its captives still to bring out: the living ones (`Mission.alive_members`, which counts
+## the EXTRACTED too) less the EXTRACTED.
+static func _count_left(snap: MatchSnapshot, world: World) -> void:
+	var sites: int = world.mission_site_freed.size()
+	snap.mission_site_left.resize(sites)
+	for site: int in sites:
+		var group: int = world.mission_sites[
+			site * MissionLoad.Site.STRIDE + MissionLoad.Site.GROUP
+		]
+		var left: int = Mission.alive_members(world, group, -1)
+		var first: int = world.mission_groups[
+			group * MissionLoad.Group.STRIDE + MissionLoad.Group.FIRST
+		]
+		for slot: int in range(first, first + world.mission_group_size[group]):
+			left -= int(world.mission_member_state[slot] == MissionGroupDef.MemberState.EXTRACTED)
+		snap.mission_site_left[site] = left
 
 
 ## The ITEM events (World.Event.ITEM) under the same fog: the found bits only the mission's

@@ -8,7 +8,8 @@ extends Node
 ## small table of areas, allocated once, remembers them, so two fronts hit in turn raise two cues,
 ## not a swap on every hit. A hit in the shown cue's own area keeps that cue up, so a steady attack
 ## shows one cue without a gap. A newer cue replaces the one that shows; a cue lives
-## `attack_toast_ms` of frame time. A new match clears everything.
+## `attack_toast_ms` of the match's covered clock (B22; frame time in a rig). A new match clears
+## everything.
 ## A blackout STRIKE record (the Dusk Array, ADR 0047 section 5) of another player raises one cue
 ## when an own building lies within its radius (squared distance on the snapshot) and its point is
 ## outside the view; it names the lowest own building id there and is the toast alone, with
@@ -25,6 +26,9 @@ const NEVER: float = -1.0e9
 @export var runner: MatchRunner
 @export var camera: RtsCamera
 @export var feed: HudStateFeed  ## Its state's settings give the three numbers.
+## The match's covered clock (B22): the cue and its areas age only while the battle is not covered,
+## so a cue never runs out unseen. Without one (a rig) frame time.
+@export var cover_clock: CoverClock
 
 var active: bool = false
 var point: Vector2 = Vector2.ZERO  ## World px (the iso screen space) of the hit.
@@ -34,7 +38,8 @@ var title: String = ""  ## "<NAME> UNDER ATTACK", "UNITS UNDER ATTACK" for a uni
 var on_building: bool = false
 
 var _left_ms: float = 0.0  ## What the shown cue has left.
-var _clock_ms: float = 0.0  ## Frame time since the node entered the tree.
+var _clock_ms: float = 0.0  ## Cue time since the node entered the tree.
+var _seen_ms: int = -1  ## `cover_clock` at the last frame; -1 before the first.
 ## The table of areas, allocated once: where each cue was raised (milli-tiles) and when.
 var _area_x: PackedInt32Array = PackedInt32Array()
 var _area_y: PackedInt32Array = PackedInt32Array()
@@ -56,7 +61,13 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
-	advance(delta * 1000.0)
+	if cover_clock == null:
+		advance(delta * 1000.0)
+		return
+	var now: int = cover_clock.now_ms()
+	if _seen_ms >= 0:
+		advance(float(now - _seen_ms))
+	_seen_ms = now
 
 
 ## A frame of `delta_ms` passed: the clock runs and the shown cue ages.
@@ -68,7 +79,7 @@ func advance(delta_ms: float) -> void:
 			dismiss()
 
 
-## The cue clock, ms of frame time.
+## The cue clock, ms (the covered clock's in the match scene).
 func clock_ms() -> float:
 	return _clock_ms
 

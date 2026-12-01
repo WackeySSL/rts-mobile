@@ -14,6 +14,7 @@ const Recoil: GDScript = preload("res://tests/view/support/recoil_rig.gd")
 const SourceScan: GDScript = preload("res://tests/view/support/source_scan.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
+const UiStateGuard: GDScript = preload("res://tests/support/ui_state_guard.gd")
 const SCRIPT_PATH: String = "res://game/view/DeployView.gd"
 const FRAME_PATH: Array[String] = [
 	"play",
@@ -55,16 +56,18 @@ var _start: int = 0  ## The tick a set-up began.
 var _total: int = 0  ## Its length in ticks.
 var _reveal: bool = true  ## Whether the layers show every enemy whatever the fog says.
 var _bake: float = 1.0  ## The sorted world's bake scale (a test may lower it before `_open`).
+var _window_size_before: Vector2i  ## Restored after each test: one sets every ScreenSizes size.
 
 
 func before_test() -> void:
+	_window_size_before = get_window().size
 	UiScale.set_override(UiProfiles.by_name(&"android_6in"))
 	_life = Recoil.calmed(null)
 	_bake = 1.0
 
 
 func after_test() -> void:
-	UiScale.clear_override()
+	UiStateGuard.restore(get_window(), _window_size_before)
 	CommandQueue.clear()
 
 

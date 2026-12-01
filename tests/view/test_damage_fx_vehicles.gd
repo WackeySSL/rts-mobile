@@ -80,6 +80,31 @@ func test_under_a_quarter_it_smokes_soot_burns_a_small_fire_and_throws_sparks() 
 	assert_array(styles).not_contains([TRAIL])
 
 
+func test_the_soot_of_a_burning_vehicle_is_born_with_its_base_on_the_burn_point() -> void:
+	_hurt(Rig.LIGHT, 20)
+	_run(START, START + 60)
+	var ring: FxRing = _air.damage().ring
+	var spot: Vector2 = _point(Rig.LIGHT)
+	var page: FxPage = FxPage.shared()
+	var soots: int = 0
+	for slot: int in ring.count():
+		if ring.puff_style(slot) != SOOT:
+			continue
+		assert_vector(ring.puff_at(slot)).is_equal_approx(spot, Vector2(0.01, 0.01))
+		var born: float = ring.puff_born(slot)
+		ring.plan(born)
+		for index: int in ring.quad_count():  # Every soot quad that was born in this instant.
+			if ring.quad_kind(index) != DamageFx.K_SOOT or ring.quad_age(index) > 0.0:
+				continue
+			var rect: Rect2 = ring.quad_rect(index)
+			var side: float = rect.size.x / FxRegions.CELL
+			var base: Vector2 = rect.position + FxRegions.anchor(&"soot") * side
+			assert_float(base.distance_to(spot)).is_less(1.0)
+			assert_that(ring.quad_region(index)).is_equal(page.frame_region(&"soot", 0))
+			soots += 1
+	assert_int(soots).is_greater(0)
+
+
 func test_the_puff_stays_where_it_was_born_so_a_moving_vehicle_trails_smoke() -> void:
 	var rates: Dictionary[StringName, int] = _life.damage_emit_ms.duplicate()
 	rates[&"exhaust"] = 300  # A puff every 4.5 ticks, so both halves of the run have births.

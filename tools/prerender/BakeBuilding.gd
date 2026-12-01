@@ -12,13 +12,17 @@ extends RefCounted
 ## The detail model's material for a charred face (not in the key band).
 const CHAR: StringName = &"char"
 const CHARRED_FROM: float = 75.0  ## A `char` of this percent or more builds the face in `CHAR`.
+## The parts baked as an element alone, one PNG per frame over the body: the `anim` loop and the
+## doors (`door`, `door_e`: ADR 0060 section 8, plan row P799b).
+const ELEMENTS: Array[StringName] = [&"anim", ArtPrim.DOOR, ArtPrim.DOOR_E]
 const ROD_SEGS: int = 6
 const SPHERE_SEGS: int = 20  ## Around; half as many from pole to pole.
 
 
 ## The building's primitives of sheet part `part` and the detail parts that go with them, into
 ## `m`: `hull` the intact body, `dmg2` its KRITISK pose, `shadow` the body with the `anim` element
-## at rest (`ArtModel.shadow_prims`), `anim` the element alone in pose `frame`.
+## at rest (`ArtModel.shadow_prims`), a part of `ELEMENTS` (`anim`, a door) the element alone in
+## frame `frame`.
 static func build(
 	art: ArtModel, detail: DetailModel, part: StringName, m: BakeMesh, frame: int = 0
 ) -> void:
@@ -29,8 +33,8 @@ static func build(
 			prims = art.damage_prims(2)
 		&"shadow":
 			prims = art.shadow_prims()
-		&"anim":
-			prims = art.frame_prims(&"anim", frame)
+		_ when part in ELEMENTS:
+			prims = art.frame_prims(part, frame)
 	var moves: Array[ArtMove] = []
 	if posed:
 		moves = art.pose_moves(&"dmg2", 0)
@@ -40,7 +44,7 @@ static func build(
 		var charred: bool = prim.char_percent >= CHARRED_FROM
 		charred = charred or (posed and detail.kritisk_char.has(String(prim.group)))
 		emit(m, prim, CHAR if charred else prim.material)
-	if part == &"anim":
+	if part in ELEMENTS:
 		return  # the element is the ArtModel's alone: a detail part does not follow its poses
 	detail.build(
 		&"hull", m, -1.0, func(piece: DetailPart) -> StringName: return pose_material(piece, moves)

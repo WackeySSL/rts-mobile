@@ -15,10 +15,12 @@ const SCENARIOS: Array[String] = [
 	"res://data/scenarios/skirmish_kestrel_flats.tres",
 	"res://data/scenarios/skirmish_kestrel_flats_mirrored.tres",
 ]
-## faction id -> [factory, tank, n, ticks from the gate opening to orderable]
+## faction id -> [factory, tank, n, ticks from the gate opening to orderable, then the same two for
+## a factory facing EAST or WEST (P809s: the east depths 900 and 650, ceil(900 / 73) = 13 and
+## ceil(650 / 93) = 7)]
 const SIDES: Dictionary[StringName, Array] = {
-	&"fossil": ["vehicle_factory", "heavy_tank", 16, 20],
-	&"renew": ["renew_factory", "renew_tank", 11, 15],
+	&"fossil": ["vehicle_factory", "heavy_tank", 16, 20, 13, 17],
+	&"renew": ["renew_factory", "renew_tank", 11, 15, 7, 11],
 }
 const SEED: int = 42
 const LIMIT: int = 2000  ## Ticks to wait for the tank to be done (a vehicle takes 225 and more).
@@ -31,8 +33,14 @@ func test_each_side_drives_its_tank_out_of_its_own_gate_from_both_seats() -> voi
 			var side: Array = SIDES[scenario.factions[player].id]
 			var label: String = "%s p%d %s" % [path.get_file(), player, side[1]]
 			var got: Dictionary = _drive_out(scenario, player, side)
-			assert_int(got["n"]).override_failure_message(label).is_equal(side[2])
-			assert_int(got["ticks"]).override_failure_message(label).is_equal(side[3])
+			var sideways: bool = got["facing"] == Buildings.Facing.EAST
+			sideways = sideways or got["facing"] == Buildings.Facing.WEST
+			assert_int(got["n"]).override_failure_message(label).is_equal(
+				side[4] if sideways else side[2]
+			)
+			assert_int(got["ticks"]).override_failure_message(label).is_equal(
+				side[5] if sideways else side[3]
+			)
 			assert_bool(got["landed"]).override_failure_message(label).is_true()
 			assert_bool(got["held"]).override_failure_message(label).is_true()
 
@@ -49,7 +57,7 @@ func test_two_runs_of_the_same_drive_out_end_on_the_same_hash() -> void:
 ## Plays `player`'s drive-out: the factory by its Headquarters, the tank queued, then the ticks.
 ## Returns n (the tank's `exit_left` at birth), the ticks from the gate opening to the release,
 ## whether it landed on the exit tile and whether its order (a MOVE given while it left)
-## was held until then, the end tick and the state hash.
+## was held until then, the factory's facing, the end tick and the state hash.
 @warning_ignore("integer_division")
 func _drive_out(scenario: ScenarioDef, player: int, side: Array) -> Dictionary:
 	var world: World = World.from_scenario(scenario, DetRandom.create(SEED, DetRandom.STREAM_SIM))
@@ -95,6 +103,7 @@ func _drive_out(scenario: ScenarioDef, player: int, side: Array) -> Dictionary:
 		"n": n,
 		"ticks": world.tick - opened,
 		"landed": landed,
+		"facing": Buildings.facing_of(world, producer),
 		"held": held,
 		"tick": world.tick,
 		"hash": world.state_hash(),

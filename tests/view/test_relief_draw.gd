@@ -184,12 +184,33 @@ func test_a_map_without_the_relief_flag_draws_no_relief_and_keeps_its_rock() -> 
 	assert_str(_keys_of(rock)).contains("rock/wall_rim/n")
 
 
-func test_the_flag_off_draws_neither_rock_nor_relief_and_main_keeps_it_off() -> void:
+func test_the_flag_off_draws_neither_rock_nor_relief() -> void:
 	_make(false)
 	assert_int(_layer.row_count()).is_equal(0)
 	assert_int(_layer.piece_count()).is_equal(0)
-	var main: Node = auto_free((load("res://scenes/main.tscn") as PackedScene).instantiate())
-	assert_bool((main.get_node("WallLayer") as WallLayer).walls_enabled).is_false()
+
+
+## P691: the main scene's flag is on with `relief_only`. A flat map then draws nothing of the walls
+## (no rock prism, no prop, no relief, no band baked).
+func test_with_relief_only_a_flat_map_draws_no_walls() -> void:
+	_make(true, true, false, true)
+	assert_bool(_layer.walls_enabled).is_false()
+	assert_int(_layer.row_count()).is_equal(0)
+	assert_int(_layer.piece_count()).is_equal(0)
+	assert_int(_layer.prop_count()).is_equal(0)
+	assert_bool(_sort.relief.flat()).is_true()
+
+
+## The same flag on a map with relief draws its plateau and cliffs as without `relief_only`.
+func test_with_relief_only_a_relief_map_draws_its_walls() -> void:
+	_make(true, true, true, true)
+	assert_bool(_layer.walls_enabled).is_true()
+	assert_int(_layer.piece_count()).is_greater(0)
+	var kinds: Dictionary[int, bool] = {}
+	for cell: int in COLS * ROWS:
+		kinds[_layer.drawn_at(cell)] = true
+	assert_bool(kinds.has(WallLayer.DRAWN_HIGH)).is_true()
+	assert_bool(kinds.has(WallLayer.DRAWN_CLIFF)).is_true()
 
 
 func test_the_sandbox_adds_no_draw_call_one_page_and_no_material() -> void:
@@ -280,7 +301,7 @@ func _runner_of(seen: bool, relief: bool) -> MatchRunner:
 
 
 ## The wall layer on the sandbox with the real kit's pieces.
-func _make(on: bool, seen: bool = true, relief: bool = true) -> void:
+func _make(on: bool, seen: bool = true, relief: bool = true, relief_only: bool = false) -> void:
 	_runner = _runner_of(seen, relief)
 	_sort = auto_free(WorldSort.new())
 	_sort.runner = _runner
@@ -294,6 +315,7 @@ func _make(on: bool, seen: bool = true, relief: bool = true) -> void:
 	_layer.world_sort = _sort
 	_layer.fog = _fog
 	_layer.walls_enabled = on
+	_layer.relief_only = relief_only
 	add_child(_layer)  # Its loader is the real one: the standard kit's PNGs.
 	_fog._process(0.0)
 	_layer._process(0.0)
