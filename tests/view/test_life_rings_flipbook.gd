@@ -178,7 +178,8 @@ func test_a_mirrorable_kind_switched_to_a_strip_is_never_mirrored() -> void:
 	assert_bool(ring.quad_flipped(0)).is_false()
 
 
-## At a SKADET building the smoke is born with its base on the damage point.
+## At a SKADET building the smoke is born with its base on the damage point. A gas point also
+## burns its jet with a weak glow (B26, the one exception to "SKADET is smoke only").
 func test_the_smoke_of_a_skadet_building_is_born_on_its_damage_point() -> void:
 	_hp(1, 60)
 	_only(1)
@@ -187,7 +188,10 @@ func test_the_smoke_of_a_skadet_building_is_born_on_its_damage_point() -> void:
 	var ring: FxRing = _air.damage().ring
 	var seen: int = 0
 	for slot: int in ring.count():
-		assert_int(ring.puff_style(slot)).is_equal(DamageFx.Style.SMOKE)
+		var style: int = ring.puff_style(slot)
+		if style != DamageFx.Style.SMOKE:
+			assert_int(style).is_in([DamageFx.Style.JET, DamageFx.Style.GLOW_JET])
+			continue
 		_born_on(ring, slot, DamageFx.K_SMOKE, &"smoke", _spot(1, burning))
 		seen += 1
 	assert_int(seen).is_greater(1)
