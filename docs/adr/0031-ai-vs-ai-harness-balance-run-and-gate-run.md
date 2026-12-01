@@ -323,6 +323,13 @@ constant. Michael's answer A ("every unit type is used") applies to all of them,
 P250's air AI before it can pass. The "twelve" of answer 2 in the acceptance note and in the
 questions is the count of that day.
 
+Note (2026-12-01, P859; ADR 0063 section 1): types with `owned_max` are reported but not gated by
+check 4 or the share band. The HQ vehicles (the Spudder and the Hubcar) may be owned one at a time
+and cost 2 500, so they are no volume unit: they keep their rows in the per-type report (P868 reads
+them) and count for the set check, but §6's check 4 ("used" in half the matches) and §4's
+50-400 per-mille flag skip them (`balance_summary.gd`'s `ungated_of`). Michael's answer A ("every
+unit type is used") is read as every volume unit type; this note is for Michael to confirm.
+
 ### 5. The balance run (`balance.yml`, release-engineer, P190)
 - **What it is:** a development tool that runs on GitHub's machines, like the CI that checks every
   pull request; players never see it, and the game stays offline with no server.

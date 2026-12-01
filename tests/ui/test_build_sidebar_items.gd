@@ -234,12 +234,10 @@ func test_a_full_queue_shows_the_stripes_and_only_five_items_fill_it() -> void:
 	assert_int(_state("refinery")).is_equal(LOCKED)
 
 
-## Only a finished structure at the head is ready: a unit waiting at 100 % to spawn is not, a
-## structure behind the head is not, and a structure that is ready stays so when its requirement is
-## gone (the PLACE needs the ready head only).
 ## A type with `type_owned_max` (the HQ vehicles, ADR 0063 section 1; here the light tank, by hand)
-## shows FULL once the player owns that many, living and queued counted (`Deploy.queue_refused`'s
-## rule): a tap would only be dropped. Another player's does not count, nor does a dead row.
+## shows FULL once the player owns that many, living and queued counted (`Deploy.at_owned_max`, the
+## sim's own rule): a tap would only be dropped. Another player's does not count, nor does a dead
+## row; at the limit it is FULL even with an empty bank, and a limit of 2 with one owned is not.
 func test_a_type_at_its_owned_max_shows_full() -> void:
 	await _open()
 	var world: World = Sw.world()
@@ -255,6 +253,15 @@ func test_a_type_at_its_owned_max_shows_full() -> void:
 	_publish(world)
 	assert_int(_state("light_tank")).is_equal(FULL)
 	assert_int(_state("heavy_tank")).is_equal(AVAILABLE)  # A type with no limit.
+	world.credits[1] = 0  # The limit is louder than money: still FULL, never the money stripes.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(FULL)
+	assert_int(_state("heavy_tank")).is_equal(UNAFFORDABLE)
+	world.credits[1] = 100000
+	world.type_owned_max[tank] = 2  # One owned of two allowed: still available.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)
+	world.type_owned_max[tank] = 1
 	world.hp[own] = 0  # Dead (between FIRE and REMOVE): not counted.
 	_publish(world)
 	assert_int(_state("light_tank")).is_equal(AVAILABLE)
@@ -267,6 +274,9 @@ func test_a_type_at_its_owned_max_shows_full() -> void:
 	assert_int(_state("light_tank")).is_equal(AVAILABLE)
 
 
+## Only a finished structure at the head is ready: a unit waiting at 100 % to spawn is not, a
+## structure behind the head is not, and a structure that is ready stays so when its requirement is
+## gone (the PLACE needs the ready head only).
 func test_a_structure_finished_at_the_head_of_its_queue_is_ready() -> void:
 	await _open()
 	var world: World = Sw.world()

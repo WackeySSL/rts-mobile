@@ -39,9 +39,9 @@ extends Control
 ## faction is that of the player's own rows (`type_faction`, the producer-faction rule of
 ## `Production.apply_queue`). A tile is READY (a finished structure at the head of its queue: a tap
 ## enters placement mode, plan P86; the check mark and the X stand beside the ghost,
-## `GhostControls`), LOCKED, UNAFFORDABLE, FULL or AVAILABLE, in that order. A tap on one that
-## cannot take an item shakes it. Until P120c the READY card is reached through BUILD and the
-## Structures tab.
+## `GhostControls`), LOCKED, FULL at its `owned_max`, UNAFFORDABLE, FULL (a full queue) or
+## AVAILABLE, in that order. A tap on one that cannot take an item shakes it. Until P120c the READY
+## card is reached through BUILD and the Structures tab.
 ## The look is the inherited theme's (`HudPanel` for the backdrop, `SidebarTab`, `ItemCaption` and
 ## the `ItemTile` family), the sizes are dp.
 
@@ -515,9 +515,11 @@ func _show_tile(tile: ItemTile, snap: MatchSnapshot, player: int, slots: int) ->
 		state = ItemTile.State.RESEARCHED
 	elif _producers[tile.tab] == 0 or (requires >= 0 and _owned[requires] == 0):
 		state = ItemTile.State.LOCKED
+	elif _at_owned_max(snap, player, type, slots):
+		state = ItemTile.State.FULL  # One you may not own more of: FULL whatever the bank holds.
 	elif _entry(snap.credits, player) < snap.type_cost[type]:
 		state = ItemTile.State.UNAFFORDABLE
-	elif count >= slots or _at_owned_max(snap, player, type, slots):
+	elif count >= slots:
 		state = ItemTile.State.FULL
 	tile.show_state(state, queued, done)
 	var lacks: int = -1
@@ -526,25 +528,20 @@ func _show_tile(tile: ItemTile, snap: MatchSnapshot, player: int, slots: int) ->
 	tile.set_needs(snap.type_names[lacks] if lacks >= 0 else "")
 
 
-## Whether `player` owns `type_owned_max` of `type` or more, living rows and queued entries of
-## every tab counted, as `Deploy.queue_refused` judges a QUEUE (ADR 0063 section 1): the card shows
-## FULL and a tap shakes it. False for a type with no limit (0), so other cards pay nothing.
+## Whether `player` is at `type_owned_max` of `type` by the sim's own rule (`Deploy.at_owned_max`,
+## ADR 0063 section 1): the card shows FULL and a tap shakes it, as the sim would drop the QUEUE.
 func _at_owned_max(snap: MatchSnapshot, player: int, type: int, slots: int) -> bool:
-	var limit: int = _entry(snap.type_owned_max, type)
-	if limit <= 0:
-		return false
-	var owned: int = 0
-	var owners: PackedInt32Array = snap.owner
-	var types: PackedInt32Array = snap.type_index
-	var alive: PackedInt32Array = snap.hp
-	for row: int in mini(owners.size(), mini(types.size(), alive.size())):
-		owned += int(owners[row] == player and types[row] == type and alive[row] > 0)
-	var queued: PackedInt32Array = snap.queue_type
-	for tab: int in World.TABS:
-		var queue: int = player * World.TABS + tab
-		for slot: int in _entry(snap.queue_count, queue):
-			owned += int(queued[queue * slots + slot] == type)
-	return owned >= limit
+	return Deploy.at_owned_max(
+		snap.type_owned_max,
+		snap.owner,
+		snap.type_index,
+		snap.hp,
+		snap.queue_type,
+		snap.queue_count,
+		slots,
+		player,
+		type
+	)
 
 
 ## Writes `_hidden` from the snapshot; true when it changed (the open tab is laid out again, so the

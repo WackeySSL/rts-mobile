@@ -13,7 +13,8 @@ extends SceneTree
 ## bytes. JSON hands numbers back as floats; load_report() turns them into ints again. Per type maps
 ## of a report hold only the types that occurred (absent = 0), so the unit rows read the faction
 ## rosters from data/factions/*.tres, units being the roster's types with an Infantry, Vehicles or
-## Flight tab.
+## Flight tab. A type with `owned_max` (the HQ vehicles) is reported but not gated: the per-type
+## share band and check 4 skip it (`ungated_of`; ADR 0031, note of 2026-12-01).
 
 const TABLE_HEAD: String = (
 	"| Matches | Victories | Draws | Timeouts | Dropped | Expired | Stale "
@@ -203,9 +204,26 @@ static func build(reports: Array[Dictionary], names: Array[String], gate: bool) 
 	return {"report": merged}
 
 
+## The unit types of the rosters of `factions` that a player may own only `owned_max` of (the HQ
+## vehicles, ADR 0063 section 1), sorted. They are reported like every type but not gated: no volume
+## unit, so the per-type share band of the flags and check 4 (least built type) skip them (ADR 0031,
+## note of 2026-12-01, P859).
+static func ungated_of(factions: Array) -> Array[String]:
+	var found: Array[String] = []
+	for faction: String in factions:
+		if not ResourceLoader.exists(FACTION_PATH % faction):
+			continue
+		var def: FactionDef = load(FACTION_PATH % faction) as FactionDef
+		for unit: UnitDef in def.roster:
+			if unit.tab >= World.Tab.INFANTRY and unit.owned_max > 0:
+				found.append(String(unit.type_id))
+	found.sort()
+	return found
+
+
 ## The roster of each faction in `factions`: its unit types (the roster entries with an Infantry,
-## Vehicles or Flight tab and no `owned_max`), `{faction id: Array[String]}`. A faction with no
-## readable file has an empty one.
+## Vehicles or Flight tab), `{faction id: Array[String]}`. A faction with no readable file has an
+## empty one.
 static func rosters_of(factions: Array[String]) -> Dictionary[String, Array]:
 	var rosters: Dictionary[String, Array] = {}
 	for faction: String in factions:
@@ -215,9 +233,7 @@ static func rosters_of(factions: Array[String]) -> Dictionary[String, Array]:
 		var types: Array[String] = []
 		if def != null:
 			for unit: UnitDef in def.roster:
-				# A type a player may own only `owned_max` of (the HQ vehicles, ADR 0063 section 1)
-				# is no volume unit: a share band means nothing for it, so it is left out.
-				if unit.tab >= World.Tab.INFANTRY and unit.owned_max <= 0:
+				if unit.tab >= World.Tab.INFANTRY:
 					types.append(String(unit.type_id))
 		rosters[faction] = types
 	return rosters
@@ -304,6 +320,7 @@ static func summarize(
 	if levels[0] != levels[1]:
 		summary["by_level"] = _shares(matches, "level")
 	summary["strikes"] = StrikeSummary.build(matches, levels[0] != levels[1])
+	summary["ungated"] = ungated_of(rosters.keys())
 	summary["flags"] = _flags(summary)
 	if gate:
 		summary["gate"] = _gate(summary, report, rosters)
@@ -452,7 +469,10 @@ static func _flags(summary: Dictionary) -> Array[String]:
 	for type_id: String in types:
 		var faction: String = types[type_id]["faction"]
 		totals[faction] = totals.get(faction, 0) + int(types[type_id]["produced"])
+	var ungated: Array = summary.get("ungated", [])
 	for type_id: String in _type_order(types):
+		if type_id in ungated:
+			continue  # An `owned_max` type is reported, not banded (`ungated_of`).
 		var made: int = types[type_id]["produced"] * 1000
 		var total: int = totals[types[type_id]["faction"]]
 		if total == 0 or made < TYPE_MIN * total or made > TYPE_MAX * total:
@@ -505,7 +525,10 @@ static func _gate(
 	]
 	var least: int = 0
 	var least_type: String = ""
+	var ungated: Array = summary.get("ungated", [])
 	for type_id: String in _type_order(summary["types"]):
+		if type_id in ungated:
+			continue  # An `owned_max` type is not judged by check 4 (`ungated_of`).
 		if least_type.is_empty() or summary["types"][type_id]["matches_built"] < least:
 			least = summary["types"][type_id]["matches_built"]
 			least_type = type_id

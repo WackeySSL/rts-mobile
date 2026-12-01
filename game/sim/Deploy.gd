@@ -185,23 +185,46 @@ static func finish(world: World) -> void:
 ## above 0 and the player already owns that many, living rows and queued entries (every tab)
 ## counted together.
 static func queue_refused(world: World, player: int, type: int) -> bool:
-	if type < 0 or type >= world.type_owned_max.size() or world.type_owned_max[type] <= 0:
+	return at_owned_max(
+		world.type_owned_max,
+		world.owner,
+		world.type_index,
+		world.hp,
+		world.queue_type,
+		world.queue_count,
+		world.queue_slots,
+		player,
+		type
+	)
+
+
+## The one rule of `owned_max` over plain arrays, so the sim (`queue_refused`, on the World) and the
+## build drawer (`BuildSidebar`, on the snapshot) judge alike: whether `player` owns
+## `owned_max[type]` (above 0) of `type` or more, living rows and queued entries of every tab
+## counted. False for a type with no limit. Pure: reads its arguments only.
+static func at_owned_max(
+	owned_max: PackedInt32Array,
+	owners: PackedInt32Array,
+	types: PackedInt32Array,
+	alive: PackedInt32Array,
+	queue_type: PackedInt32Array,
+	queue_count: PackedInt32Array,
+	slots: int,
+	player: int,
+	type: int
+) -> bool:
+	if type < 0 or type >= owned_max.size() or owned_max[type] <= 0:
 		return false
 	var owned: int = 0
-	var owners: PackedInt32Array = world.owner
-	var types: PackedInt32Array = world.type_index
-	var alive: PackedInt32Array = world.hp
-	for row: int in mini(owners.size(), types.size()):
+	for row: int in mini(owners.size(), mini(types.size(), alive.size())):
 		owned += int(owners[row] == player and types[row] == type and alive[row] > 0)
-	var queued: PackedInt32Array = world.queue_type
-	var slots: int = world.queue_slots
 	for tab: int in World.TABS:
 		var queue: int = player * World.TABS + tab
-		if queue >= world.queue_count.size():
+		if queue >= queue_count.size():
 			break
-		for slot: int in world.queue_count[queue]:
-			owned += int(queued[queue * slots + slot] == type)
-	return owned >= world.type_owned_max[type]
+		for slot: int in queue_count[queue]:
+			owned += int(queue_type[queue * slots + slot] == type)
+	return owned >= owned_max[type]
 
 
 ## The swap of row `row` (see `finish`). Reads the World afresh: `Buildings.add` appends a row.

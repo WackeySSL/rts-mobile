@@ -6,8 +6,8 @@ extends GdUnitTestSuite
 
 const DIRS: Array[String] = ["res://data/units/", "res://data/dev/arena/units/"]
 const Rig: GDScript = preload("res://tests/ai/support/opponent_rig.gd")
-## The wheeled vehicles (the Shot Truck, the Linecar, the Seeder), sorted.
-## The wheeled vehicles, sorted (ADR 0037 sections 7 and 8; the Hubcar, ADR 0063 section 1).
+## The wheeled vehicles (the Shot Truck, the Hubcar, the Linecar, the Seeder), sorted (ADR 0037
+## sections 7 and 8; the Hubcar, ADR 0063 section 1).
 const WHEELED_VEHICLES: Array[String] = [
 	"fossil_shot_truck", "renew_hq_vehicle", "renew_linecar", "renew_seeder"
 ]
@@ -18,7 +18,7 @@ func test_the_constants_are_the_worlds() -> void:
 	assert_int(AiIntel.TRACKED).is_equal(World.MoveClass.TRACKED)
 
 
-func test_every_vehicle_is_tracked_but_the_wheeled_three_and_every_infantry_unit_walks() -> void:
+func test_every_vehicle_is_tracked_but_the_wheeled_ones_and_every_infantry_unit_walks() -> void:
 	var seen: Dictionary[int, int] = {}
 	var wheeled: Array[String] = []
 	for dir: String in DIRS:
