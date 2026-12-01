@@ -47,6 +47,7 @@ static func problems(scenario: ScenarioDef) -> PackedStringArray:
 	var objectives: Array[StringName] = _ids(mission.objectives, 0, "objective", out)
 	var triggers: Array[StringName] = _ids(mission.triggers, 0, "trigger", out)
 	var sites: Array[StringName] = _ids(mission.captives, mission.SITES_MAX, "site", out)
+	var items: Array[StringName] = _ids(mission.items, mission.ITEMS_MAX, "item", out)
 	var types: Array[StringName] = _types(scenario)
 	var size: Vector2i = (
 		scenario.map.size_tiles() if scenario.map != null else scenario.map_size_tiles
@@ -76,8 +77,11 @@ static func problems(scenario: ScenarioDef) -> PackedStringArray:
 	var cap: int = scenario.rules.passenger_cap if scenario.rules != null else 0
 	if held > cap:
 		out.append("%d captives, more than passenger_cap %d" % [held, cap])
+	for item: MissionItemDef in mission.items:
+		_check_item(scenario, item, areas, out)
 	for trigger: MissionTriggerDef in mission.triggers:
-		_check_trigger(trigger, [areas, groups, objectives, triggers, types, sites], out)  # alloc-ok
+		var trigger_ids: Array = [areas, groups, objectives, triggers, types, sites, items]  # alloc-ok
+		_check_trigger(trigger, trigger_ids, out)
 		for action: MissionActionDef in trigger.actions:
 			var ids: Array = [areas, groups, objectives, types, sites]  # alloc-ok
 			_check_action(scenario, players, action, ids, out)
@@ -94,6 +98,13 @@ static func problems(scenario: ScenarioDef) -> PackedStringArray:
 			var at: int = sites.find(objective.site)
 			if at < 0 or objective.count < 1 or objective.count > mission.captives[at].count:
 				out.append("objective %s rescues no site, or more than it holds" % objective.id)
+		if objective != null and objective.kind == MissionObjectiveDef.Kind.DELIVER:
+			var listed: int = objective.items.size()
+			if objective.count < 1 or objective.count > listed:
+				out.append("objective %s delivers fewer items than it counts" % objective.id)
+			for item: StringName in objective.items:
+				if not items.has(item):
+					out.append("objective %s delivers an unknown item" % objective.id)
 	if mission.forbidden_players.size() != mission.forbidden_types.size():
 		out.append("forbidden_players and forbidden_types differ in size")
 	else:
@@ -150,7 +161,7 @@ static func _check_objective(
 		out.append(label + " has a negative number")
 
 
-## `ids`: areas, groups, objectives, triggers, types and sites.
+## `ids`: areas, groups, objectives, triggers, types, sites and items.
 static func _check_trigger(trigger: MissionTriggerDef, ids: Array, out: PackedStringArray) -> void:
 	if trigger == null:
 		return
@@ -164,6 +175,10 @@ static func _check_trigger(trigger: MissionTriggerDef, ids: Array, out: PackedSt
 	var freed: bool = trigger.condition == MissionTriggerDef.Condition.CAPTIVES_FREED
 	if not _known(ids[5], trigger.site) or (freed and not ids[5].has(trigger.site)):
 		out.append(label + " names no site or an unknown one")
+	if trigger.condition == MissionTriggerDef.Condition.ITEM:
+		var state: int = trigger.item_state
+		if not ids[6].has(trigger.item) or state < MissionItemDef.State.CARRIED or state > 3:
+			out.append(label + " watches no item, or no state of CARRIED, DELIVERED or FOUND")
 	if trigger.delay_ticks < 0 or trigger.repeat < 0 or trigger.max_fires < 1:
 		out.append(label + " has a negative delay or repeat, or no fire")
 
@@ -283,6 +298,32 @@ static func _holding(scenario: ScenarioDef, id: StringName) -> BuildingDef:
 			spawns += 1
 			found = spawn.unit as BuildingDef if spawn.count == 1 else null
 	return found if spawns == 1 else null
+
+
+## An item (ADR 0056 section 7): on the map, reaches of 0 or more, ground carriers only, taken by
+## the local player only (version 1), delivered in a known area. A house cell's `pick_reach` of
+## at least 1,500 needs the terrain, so the mission data test checks it (P713).
+static func _check_item(
+	scenario: ScenarioDef, item: MissionItemDef, areas: Array[StringName], out: PackedStringArray
+) -> void:
+	if item == null:
+		return
+	var label: String = "item %s" % item.id
+	var size: Vector2i = (
+		scenario.map.size_tiles() if scenario.map != null else scenario.map_size_tiles
+	)
+	var cell: Vector2i = item.cell
+	if cell.x < 0 or cell.y < 0 or cell.x >= size.x or cell.y >= size.y:
+		out.append(label + " lies outside the map")
+	if item.find_reach < 0 or item.pick_reach < 0:
+		out.append(label + " has a negative reach")
+	var classes: int = item.carrier_classes
+	if classes == 0 or classes & ~MissionItemDef.GROUND_CLASSES != 0:
+		out.append(label + " is carried by no ground class or by air")
+	if item.takers != 1 << scenario.local_player:
+		out.append(label + " is taken by another player than the local one")
+	if not areas.has(item.delivery):
+		out.append(label + " is delivered in no area")
 
 
 ## The type ids a World of the scenario registers: its spawns, roster, factions' rosters and the

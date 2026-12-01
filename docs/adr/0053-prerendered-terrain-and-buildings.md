@@ -606,6 +606,21 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     ground piece of the standard and Heron kits was re-baked; the pages keep their rows, measured
     before and after: 408 each (Heron's is 408 since its own shores and rock edges by neighbour, not
     the 340 noted for P656c2a above).
+  - *Implementation note (P656h, 2026-11-30).* **Edge variants by hash.** A blend side, and a shore
+    or rock edge side towards grass, sand or scrub, has a second piece `<mask>_1`: the same band
+    mirrored along its edge (baked from the model's `..side_<edge>_1` parts), so it meets the next
+    cell's band at the vertices exactly as the first piece does, in any mix of the two. A rock
+    edge's band is symmetric along its edge (whole half-waves), so its mirror would be the same
+    piece: its second piece is the band of the side with the other wave count (ne and se, sw and
+    nw), moved onto its edge, 0.08 deep at both corners like every rock edge. On a ne or
+    nw side the mirrored discs that would rise past the north vertex further than the first piece's
+    are slid along the edge, away from it (the north vertex stays clear, as before).
+    `TerrainKit.edge_hash` names an edge by one cell and one axis (the ne edge of (x, y) is the sw
+    edge of (x, y - 1), the nw edge of (x, y) the se edge of (x - 1, y)), so both cells beside an
+    edge get the same hash, and `edge_key` with the cell picks variant `hash % count`. Corners and
+    the plain shore sides (the rare fallback) keep one piece. 36 pieces a kit (standard and Heron):
+    the ground page is **476 rows** of 512 (7 shelves of 31 pieces; 408 before), pinned in
+    `tests/view/test_edge_variants.gd`, so one more shelf would pass the cap.
 
 **Amendment (Michael, 2026-11-28, P656d step 0: option C, "real occlusion"): raised rock walls
 in the sorted world, with silhouettes.** Michael chose option C after the step-0 study: raised

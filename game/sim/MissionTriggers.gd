@@ -11,8 +11,8 @@ extends RefCounted
 ## `mission_trig_last` and runs its actions in order. Triggers go in index order, so one that fires
 ## can let a later one fire on the same check; an END stops the rest.
 ##
-## Conditions (the six of revision 1 and CAPTIVES_FREED, P720; ITEM and GROUP_SEEN never hold
-## until P722 and P723):
+## Conditions (the six of revision 1, CAPTIVES_FREED (P720) and ITEM (P722); GROUP_SEEN never holds
+## until P723):
 ## - TICK: the tick is at least `tick`.
 ## - AREA_ENTERED: at least `count` units of `player` stand in the area (of the type, when the
 ##   trigger names one). Without a type it reads `mission_area_count`; with one it counts the rows.
@@ -22,6 +22,8 @@ extends RefCounted
 ## - OWN_COUNT: `player` owns at least `count` complete rows (`build_left` 0) of the type.
 ## - CAPTIVES_FREED: no captive of the site is left inside its holding building (freed, ejected or
 ##   dead with it).
+## - ITEM: the item is CARRIED or DELIVERED (`item_state`), or with MissionItemDef.FOUND the local
+##   player has found it.
 
 const TRIG: int = MissionLoad.Trig.STRIDE
 
@@ -109,6 +111,13 @@ static func _condition(world: World, trigger: int) -> Vector2i:
 				world, Mission.holding_id(world, record[at + MissionLoad.Trig.SITE])
 			)
 			return Vector2i(int(held == 0), world.pass_count)
+		MissionTriggerDef.Condition.ITEM:
+			var item: int = record[at + MissionLoad.Trig.ITEM]
+			var want: int = record[at + MissionLoad.Trig.ITEM_STATE]
+			if want == MissionItemDef.FOUND:
+				var bit: int = 1 << world.mission_player
+				return Vector2i(int(world.mission_item_found[item] & bit != 0), 0)
+			return Vector2i(int(world.mission_item_state[item] == want), 0)
 	return Vector2i.ZERO
 
 
