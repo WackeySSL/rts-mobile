@@ -181,6 +181,16 @@ func test_each_host_draws_its_own_pictures_from_the_page() -> void:
 	var at: int = 0
 	for kind: StringName in AirFx.EMITTERS:
 		var sprite: StringName = LifeRegions.EMITTER_SPRITE[kind]
+		if AirFx.FLIPBOOK_OF.has(sprite):  # P764: the stack smoke is the baked strip's cells.
+			var strip: StringName = AirFx.FLIPBOOK_OF[sprite]
+			var strip_art: Image = (load(FxRegions.path(strip)) as Texture2D).get_image()
+			for frame: int in FxRegions.FRAMES:
+				assert_that(air._regions[at]).is_equal(_page.frame_region(strip, frame))
+				_assert_equal_pixels(
+					_page_pixels(air._regions[at]), strip_art.get_region(FxRegions.region(frame))
+				)
+				at += 1
+			continue
 		for frame: int in LifeRegions.FRAMES[sprite]:
 			assert_that(air._regions[at]).is_equal(_page.life_region(sprite, frame))
 			_assert_equal_pixels(
@@ -196,6 +206,12 @@ func test_each_host_draws_its_own_pictures_from_the_page() -> void:
 		for frame: int in LifeRegions.FRAMES[kind]:
 			assert_that(ring._regions[at]).is_equal(_page.life_region(kind, frame))
 			at += 1
+	# A kind switched to its flipbook (P764) draws the strip's cells, in order.
+	assert_bool(ring.set_flipbook(0, &"smoke")).is_true()
+	for frame: int in FxRegions.FRAMES:
+		assert_that(ring._regions[ring._first[0] + frame]).is_equal(
+			_page.frame_region(&"smoke", frame)
+		)
 
 
 ## Only a strip of FRAMES cells of CELL in a row goes on the page (`frame_region` reads it so): a

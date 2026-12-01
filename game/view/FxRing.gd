@@ -44,6 +44,9 @@ var _pass: PackedByteArray = PackedByteArray()  ## The pass each kind is drawn i
 var _anim: PackedInt32Array = PackedInt32Array()
 var _anim_ms: PackedFloat32Array = PackedFloat32Array()
 var _loop: PackedByteArray = PackedByteArray()
+# The baked strip a kind was switched to (`set_flipbook`; &"" for a sprite), its old sprite's width.
+var _strip: Array[StringName] = []
+var _old_px: PackedFloat32Array = PackedFloat32Array()
 # The styles: sprite kind, life ms, rise and drift px, growth from and to, alpha, hold ms.
 var _s_kind: PackedInt32Array = PackedInt32Array()
 var _s_life: PackedFloat32Array = PackedFloat32Array()
@@ -82,6 +85,8 @@ func setup(kinds: Array[StringName], styles: int) -> void:
 		_anim.append(1)
 		_anim_ms.append(0.0)
 		_loop.append(0)
+		_strip.append(&"")
+		_old_px.append(page.life_region(kind, 0).size.x)
 		for frame: int in LifeRegions.FRAMES[kind]:
 			_regions.append(page.life_region(kind, frame))
 	_s_life.resize(styles)
@@ -114,6 +119,31 @@ func set_animation(
 	_anim[kind] = frames
 	_anim_ms[kind] = maxf(frame_ms, 0.0)
 	_loop[kind] = 1 if loop else 0
+
+
+## Kind `kind` becomes the baked flipbook `strip` of the page (P764), played once over each puff's
+## life, its base anchor (`FxRegions.anchor`) on the puff's spot, never mirrored (the light is
+## baked). Returns false and leaves the sprite when the page left the strip out. Setup only.
+func set_flipbook(kind: int, strip: StringName) -> bool:
+	var regions: Array[Rect2] = []
+	for frame: int in FxRegions.FRAMES:
+		regions.append(FxPage.shared().frame_region(strip, frame))
+	if regions[0].size == Vector2.ZERO:
+		return false
+	set_animation(kind, regions, FxRegions.FRAMES, 0.0, false)
+	_anchors[kind] = FxRegions.anchor(strip)
+	_mirror[kind] = 0
+	_strip[kind] = strip
+	return true
+
+
+## The growth to give a style of `kind` that was meant for its sprite over `grow`: for a kind
+## switched to a flipbook, a constant growth that ends as wide as the sprite did (the flipbook
+## swells by itself, `FxRegions.late_scale`); else `grow`.
+func flip_grow(kind: int, grow: Vector2) -> Vector2:
+	if _strip[kind] == &"":
+		return grow
+	return Vector2.ONE * FxRegions.late_scale(_strip[kind], _old_px[kind], grow)
 
 
 ## Style `style` is sprite `kind`; a puff lives `life_ms`, rises `rise` px and drifts east `drift`
@@ -278,7 +308,7 @@ func draw(item: CanvasItem, atlas: Texture2D, pass_of: int) -> void:
 			continue
 		var rect: Rect2 = quad_rect(index)
 		var color: Color = Color(1.0, 1.0, 1.0, _q_alpha[index])
-		var region: Rect2 = _regions[_first[_q_kind[index]] + _q_frame[index]]
+		var region: Rect2 = quad_region(index)
 		painted += 1
 		if _q_flip[index] == 1:  # About the vertical edge of its box: the right edge is the origin.
 			item.draw_set_transform(Vector2(rect.end.x, rect.position.y), 0.0, Vector2(-1.0, 1.0))
@@ -308,6 +338,11 @@ func quad_count() -> int:
 func quad_rect(index: int) -> Rect2:
 	var at: int = index * 4
 	return Rect2(_q_rect[at], _q_rect[at + 1], _q_rect[at + 2], _q_rect[at + 3])
+
+
+## The page region quad `index` is drawn from.
+func quad_region(index: int) -> Rect2:
+	return _regions[_first[_q_kind[index]] + _q_frame[index]]
 
 
 func quad_kind(index: int) -> int:

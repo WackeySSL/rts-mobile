@@ -53,6 +53,7 @@ const FRAME_PATH: Dictionary[String, Array] = {
 		"cycle",
 		"phase_ms",
 		"quad_rect",
+		"quad_region",
 		"_emit_ambient",
 		"_stage_of",
 		"add_crater_source",
@@ -71,7 +72,11 @@ const FRAME_PATH: Dictionary[String, Array] = {
 		"_anim_frame",
 		"draw",
 		"quad_rect",
+		"quad_region",
+		"flip_grow",  # P764: read once a tick, a few numbers.
 	],
+	# P764: the flipbook rules the rings and AirFx plan with, each puff.
+	"res://game/view/FxRegions.gd": ["once_frame", "anchor", "late_scale"],
 	"res://game/view/DamageFx.gd":
 	[
 		"read",

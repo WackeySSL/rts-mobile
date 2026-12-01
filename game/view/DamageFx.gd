@@ -93,6 +93,8 @@ var _c_off: PackedVector2Array = PackedVector2Array()
 func _init() -> void:
 	ring.setup(KINDS, Style.size())
 	ring.set_pass(K_GLOW, FxRing.GLOW)
+	ring.set_flipbook(K_SMOKE, &"smoke")  # P764: the baked smoke and soot, a cell by age.
+	ring.set_flipbook(K_SOOT, &"soot")
 	for kind: int in [K_SMOKE, K_SOOT, K_EXHAUST]:
 		ring.set_pass(kind, FxRing.CLOUD)  # Under the fire, which they would otherwise cover.
 	_every.resize(Style.size())
@@ -252,9 +254,11 @@ func read(life: LifeSettings) -> void:
 	var drift: float = life.emit_drift_px
 	var big: float = life.damage_fire_scale
 	var one: Vector2 = Vector2.ONE
-	_style(Style.SMOKE, K_SMOKE, &"smoke", Vector2(rise, drift), grown, a, false)
-	_style(Style.SOOT, K_SOOT, &"soot", Vector2(rise, drift), grown, a, false)
-	_style(Style.CRATER_SMOKE, K_SMOKE, &"crater_smoke", Vector2(rise, drift), grown, a, false)
+	var smoke: Vector2 = ring.flip_grow(K_SMOKE, grown)  # A flipbook swells by itself: no growth.
+	var soot: Vector2 = ring.flip_grow(K_SOOT, grown)
+	_style(Style.SMOKE, K_SMOKE, &"smoke", Vector2(rise, drift), smoke, a, false)
+	_style(Style.SOOT, K_SOOT, &"soot", Vector2(rise, drift), soot, a, false)
+	_style(Style.CRATER_SMOKE, K_SMOKE, &"crater_smoke", Vector2(rise, drift), smoke, a, false)
 	_style(Style.TRAIL, K_EXHAUST, &"exhaust", Vector2(rise, drift), grown, a, false)
 	_style(Style.FIRE, K_FIRE, &"fire", Vector2.ZERO, flame, a, true, &"fire")
 	_style(Style.FIRE_BIG, K_FIRE, &"fire", Vector2.ZERO, flame * big, a, true, &"fire")

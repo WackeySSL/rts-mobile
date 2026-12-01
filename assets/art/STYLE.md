@@ -2964,6 +2964,17 @@ camera zoom 1 are world px, and the SVG is twice as large.
   `smoke` (P762): light warm grey (about #A79C8B over its opaque
   texels), soft, growing and rising; `soot` (P762): near-black (about #151412), dense and rising;
   `dust` (P762): tan (about #9E8662), low, spreading wide. Each is toned to its row of the FX1 spike.
+  P764 (ADR 0059): the life rings play these strips instead of the hand-drawn smokes, once over a
+  puff's life (`FxRegions.once_frame`, no loop), never mirrored (the light is baked), with the
+  strip's base anchor on the puff's source point at birth (the damage point, the roof emitter, the
+  ground point of the collapse, the muzzle). `DamageFx` smoke and crater smoke are `smoke`, soot is
+  `soot`; `CollapseFx` dust is `dust`; `PuffFx` muzzle puff and `AirFx` stack smoke are `smoke`.
+  A quad keeps one scale and does not grow (a flipbook swells by itself): the sprite's width times its
+  growth at 0.875 of its life (the middle of frames 12 to 15), over the strip's fill
+  (`FxRegions.FILL`, the late frames' opaque width as a share of the cell: smoke 0.602, soot 0.604,
+  dust 0.591), so the late frames are as wide as the sprite was, within 10%. Rise, drift and the
+  linear fade are as before. Steam, flames, sparks, the glow, chips, embers, the hit flash and the
+  jet stay on the life atlas (flames, glow and jet go to the shader in P771).
 
 A layer draws a frame as a quad of its region, with `modulate` Color(1, 1, 1, alpha) and no other
 tint (the colours are baked in), growing and fading as its own rows say (the numbers are in
@@ -2981,17 +2992,17 @@ strips touch their region's edge at one end, below).
 | Kind | Atlas | Region (x, y, w, h) | Frames | Step | Anchor in a frame | Look | Used by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `dust` | life | 0, 130, 50, 26 | 3 | 54 | centre 25, 13 | A low heap of four flattened lobes in a warm grey, twice as wide as tall (a 2:1 heap on the ground), three tones lit from the north-west inside a darker rim; the three frames differ in their lobes. | `GroundFx` dust behind vehicles (P138), the factory exit puff (P150) |
-| `smoke` | life | 0, 0, 42, 38 | 3 | 46 | centre 21, 19 | A lumpy cumulus puff of five or six round lobes in dark greys with two lighter lit lobes on the north-west and a near-black rim. | `AirFx` stack and refinery smoke (P145) |
-| `soot` | life | 0, 42, 42, 38 | 2 | 46 | centre 21, 19 | A ragged cloud of five lobes in black-greys, darker and lumpier than the smoke, with a small knob riding one shoulder. | damage smoke (P148) |
+| `smoke` | life | 0, 0, 42, 38 | 3 | 46 | centre 21, 19 | A lumpy cumulus puff of five or six round lobes in dark greys with two lighter lit lobes on the north-west and a near-black rim. | `AirFx` stack and refinery smoke (P145; the baked `smoke` flipbook since P764, this sprite is unused) |
+| `soot` | life | 0, 42, 42, 38 | 2 | 46 | centre 21, 19 | A ragged cloud of five lobes in black-greys, darker and lumpier than the smoke, with a small knob riding one shoulder. | damage smoke (P148; the baked `soot` flipbook since P764, this sprite is unused) |
 | `steam` | life | 140, 0, 42, 38 | 2 | 46 | centre 21, 19 | Round billows of four lobes in near-white with a cool grey shade and a blue-grey rim. | steam (P145) |
-| `puff` | life | 140, 42, 22, 20 | 2 | 26 | centre 11, 10 | A small mid-grey burst of three lobes. | muzzle smoke (P149) |
+| `puff` | life | 140, 42, 22, 20 | 2 | 26 | centre 11, 10 | A small mid-grey burst of three lobes. | muzzle smoke (P149; the baked `smoke` flipbook since P764, this sprite is unused) |
 | `exhaust` | life | 192, 42, 22, 20 | 2 | 26 | centre 11, 10 | A small near-black puff of three lobes. | exhaust puffs (P149), the thin trail of a damaged vehicle (P148) |
 | `flare` | life | 0, 84, 26, 42 | 4 | 30 | base 13, 38 | One tall yellow-white flame, round at its foot and drawn out to a tip that leans, with a small lick at its side and a white heart; the four frames flicker (upright, right, left, short). | flare flames (P145) |
 | `fire` | life | 124, 84, 26, 34 | 3 | 30 | base 13, 30 | A low burn of three unequal tongues on a wide foot, yellow-white with a white heart; the frames differ in which tongue is tallest. | damage fire on a roof (P148) |
 | `spark` | life | 218, 84, 16, 16 | 3 | 20 | centre 8, 8 | Three bright flecks: a pointed four-ray star, an eight-ray flash, and a comet (a round head with a short tapering tail to the lower left). | construction sparks (P150) |
 | `hit_flash` | life | 0, 164, 36, 36 | 2 | 40 | centre 18, 18 | A white eight-ray burst, a pale rim (#F2F6F8) round a white core, no edge: it lives for 60 ms. The second frame is smaller and turned by a sixteenth of a turn. | hit feedback (P166), the collapse flash (P165) |
 | `chip` | life | 84, 164, 14, 12 | 3 | 18 | centre 7, 6 | A flying splinter of wall under a charcoal edge with a lit north-west facet: concrete grey, dark steel, and a pale shard (a sharp four-sided one). | hit chips and collapse debris (P165, P166) |
-| `dust_cloud` | life | 0, 206, 64, 44 | 2 | 68 | centre 32, 22 | A large cloud of six round lobes in the dust greys, three stepped alphas (0.4, 0.5, 0.6) stacked so the middle is densest and the rim thin, no edge; the second frame has other lobes. | collapse dust (P165) |
+| `dust_cloud` | life | 0, 206, 64, 44 | 2 | 68 | centre 32, 22 | A large cloud of six round lobes in the dust greys, three stepped alphas (0.4, 0.5, 0.6) stacked so the middle is densest and the rim thin, no edge; the second frame has other lobes. | collapse dust (P165; the baked `dust` flipbook since P764, this sprite is unused) |
 | `ember` | life | 142, 164, 14, 14 | 2 | 18 | centre 7, 7 | A glowing fleck under a charcoal edge: a squat diamond, and a teardrop with a white spot; yellow with a pale core. | the ruin's embers (P148, P165) |
 | `glow` | life | 140, 206, 56, 56 | 1 | 0 | centre 28, 28 | Seven stepped concentric discs of warm yellow (#FFE066) at 0.12 alpha each, no edge and no blur, so the centre is about 0.6 and the rim thin; drawn under every fire in one pass with normal alpha. | the glow pass under fires (P148) |
 | `jet` | life | 182, 164, 40, 18 | 2 | 44 | nozzle 2, 9 | A sideways gas flame that leaves a hole to the right: blunt at the nozzle, drawn out to a tip that flicks up in one frame and down in the other, four yellow-white tones with a white heart under a charcoal edge. | the burning gas jet of a hole in a tank or sphere at SKADET (P148) |
@@ -4362,3 +4373,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-01 | v1.91 (P761, lane s7, ADR 0059, no rule change): the baked crater sheet `decals/craters.png` (three crater variants and the shell scorch, pre-rendered from `assets/art/models/fx/craters/`; "Fields" and the catalogue row). `crater.svg` stays the drawn crater until P766 and P753 switch the `DecalLayer`. Look approved by Michael 2026-12-01. |
 | 2026-12-01 | v1.92 (P762, art-director, ADR 0059 section 3; variant B: rounder late frames, warm shade on the smoke): the smoke, soot and dust flipbooks, `fx/smoke.png`, `fx/soot.png` and `fx/dust.png` (16 x 96 px each), and their line in "Life effects". Look approved by Michael 2026-12-01 (variant B) |
 | 2026-12-01 | v1.93 (P656c2b, lane s5, ADR 0053 section 7, no rule change; v1.91 is P761's): Curlew Crags' ridges cast a shadow on the ground at their sunny-side foot: the low edge step (0.27 tall) shades a band about 0.22 tile wide, as the bake's sun casts (0.8 tile a tile of height, towards +x), so a ridge has a lit and a shaded side. Two flat ground pieces `rock/shadow/<nw, nw_w>` from `crags_ridge_detail.tres` on `GroundLayer`'s shade layer, a `raised_walls` kit only; the Crags ground page stays at 408 rows, the wall band at 464. |
+| 2026-12-01 | v1.94 (P764, touch-ux-dev, ADR 0059 section 3, no new art): the life rings draw the `smoke`, `soot` and `dust` flipbooks instead of the hand-drawn life sprites: damage smoke, soot and crater smoke, collapse dust, muzzle puff and stack smoke, one cell by age, base anchor on the source point, one scale (the old late width over the strip's fill), no growth; the sprites `smoke`, `soot`, `puff` and `dust_cloud` stay in the atlas, unused ("Life effects"). Look gate: Michael, pending |

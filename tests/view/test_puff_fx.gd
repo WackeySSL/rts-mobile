@@ -1,3 +1,4 @@
+# gdlint: ignore=max-public-methods
 extends GdUnitTestSuite
 ## The muzzle smoke and the exhaust puffs of `AirFx` (plan P149, ADR 0027 sections 3, 6 and 8): a
 ## SHOT of a weapon that fires a projectile leaves a grey puff at the flash's point for 500 ms, a
@@ -99,6 +100,27 @@ func test_a_cannon_shot_leaves_one_puff_at_the_flash_point() -> void:
 	)
 
 
+func test_the_muzzle_puff_is_born_with_its_base_on_the_flash_point_and_plays_the_smoke_strip(
+) -> void:
+	_fire(&"tank_cannon")
+	var ring: FxRing = _air.puffs().ring
+	var flash: Vector2 = _flash_point(&"tank_cannon")
+	var page: FxPage = FxPage.shared()
+	Rig.at(_runner, START, 0.0)  # Born in this tick: age 0.
+	_air._process(0.0)
+	assert_int(ring.quad_count()).is_equal(1)
+	var rect: Rect2 = ring.quad_rect(0)
+	var base: Vector2 = rect.position + FxRegions.anchor(&"smoke") * (rect.size.x / FxRegions.CELL)
+	assert_float(base.distance_to(flash)).is_less(1.0)
+	assert_that(ring.quad_region(0)).is_equal(page.frame_region(&"smoke", 0))
+	# Middle and end of the 500 ms life: the strip's cell by age (a tick is 66.7 ms).
+	for case: Array in [[3, 0.0, 6], [7, 0.0, 14]]:  # 200 ms: 6; 467 ms: 14.
+		Rig.at(_runner, START + case[0], case[1])
+		_air._process(0.0)
+		assert_int(ring.quad_count()).is_equal(1)
+		assert_that(ring.quad_region(0)).is_equal(page.frame_region(&"smoke", case[2]))
+
+
 func test_every_projectile_weapon_puffs_and_a_rifle_does_not() -> void:
 	var snap: MatchSnapshot = _runner.snapshot
 	for weapon: int in snap.weapon_ids.size():
@@ -113,18 +135,27 @@ func test_every_projectile_weapon_puffs_and_a_rifle_does_not() -> void:
 	assert_int(snap.weapon_ids.size()).is_equal(4)
 
 
-func test_the_puff_lives_500_ms_grows_and_fades() -> void:
+func test_the_puff_lives_500_ms_swells_by_its_cells_and_fades() -> void:
 	_fire(&"tank_cannon")
 	var ring: FxRing = _air.puffs().ring
 	Rig.at(_runner, START, 0.0)  # Just born: the smallest and the clearest.
 	_air._process(0.0)
 	assert_int(ring.quad_count()).is_equal(1)
 	assert_float(ring.quad_alpha(0)).is_equal_approx(DATA.muzzle_smoke_alpha, 0.001)
-	var small: float = ring.quad_rect(0).size.x
+	# P764: the muzzle puff is the baked smoke, a cell by age; it swells by its cells, so the quad
+	# keeps one side (the old sprite's late width over the strip's fill) and the cell advances.
+	var side: float = ring.quad_rect(0).size.x
+	assert_float(side).is_equal_approx(
+		FxRegions.CELL * FxRegions.late_scale(&"smoke", 22.0, DATA.muzzle_smoke_grow), 0.001
+	)
+	assert_that(ring._regions[ring._first[PuffFx.K_PUFF] + ring.quad_frame(0)]).is_equal(
+		FxPage.shared().frame_region(&"smoke", 0)
+	)
 	Rig.at(_runner, START + 1, 0.5)  # 100 ms.
 	_air._process(0.0)
 	assert_float(ring.quad_alpha(0)).is_equal_approx(DATA.muzzle_smoke_alpha * 0.8, 0.001)
-	assert_float(ring.quad_rect(0).size.x).is_greater(small)
+	assert_float(ring.quad_rect(0).size.x).is_equal_approx(side, 0.001)
+	assert_int(ring.quad_frame(0)).is_equal(FxRegions.once_frame(0.2))
 	Rig.at(_runner, START + 8, 0.0)  # 533 ms: gone.
 	_air._process(0.0)
 	assert_int(ring.quad_count()).is_equal(0)

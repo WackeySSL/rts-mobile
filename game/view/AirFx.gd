@@ -42,6 +42,9 @@ const Z: int = 25
 ## The emitter kinds of a sheet this layer draws, in the order of the per-kind arrays.
 const EMITTERS: Array[StringName] = [&"smoke", &"steam", &"flame"]
 const FLAME: int = 2
+## The emitter sprites drawn as a baked flipbook instead (P764): sprite -> strip of the page. The
+## stack smoke plays the `smoke` strip once over its life, its base anchor on the roof emitter.
+const FLIPBOOK_OF: Dictionary[StringName, StringName] = {&"smoke": &"smoke"}
 ## Salt of `LifeClock.pick` for the phase of an emitter and of `mix` for a puff's look: far from
 ## RigLife's (0x1... to 0x3...), the dust's (0x4...) and the building animations' (0x5...).
 const SALT_EMIT: int = 0x60000000
@@ -105,6 +108,8 @@ var _quad_kind: PackedByteArray = PackedByteArray()
 var _quad_frame: PackedByteArray = PackedByteArray()
 var _quad_flip: PackedByteArray = PackedByteArray()
 var _quad_alpha: PackedFloat32Array = PackedFloat32Array()
+var _strips: Array[StringName] = []  ## Per kind: the flipbook strip it plays, &"" for a sprite.
+var _old_px: PackedFloat32Array = PackedFloat32Array()  ## Per kind: its sprite's width.
 var _quads: int = 0
 var _drawn_quads: int = 0
 var _fx: FxUber = null  ## The uber material's item (ADR 0059; P771 draws the flames in it).
@@ -121,6 +126,17 @@ func _ready() -> void:
 	for kind: StringName in EMITTERS:  # The only place the kinds' names are used.
 		var sprite: StringName = LifeRegions.EMITTER_SPRITE[kind]
 		_first_region.append(_regions.size())
+		_old_px.append(_page.life_region(sprite, 0).size.x)
+		var strip: StringName = FLIPBOOK_OF.get(sprite, &"")
+		if strip != &"" and _page.frame_region(strip, 0).size != Vector2.ZERO:
+			_strips.append(strip)  # One look of FRAMES cells, never mirrored (the light is baked).
+			_frames.append(1)
+			_anchors.append(FxRegions.anchor(strip))
+			_mirror.append(0)
+			for frame: int in FxRegions.FRAMES:
+				_regions.append(_page.frame_region(strip, frame))
+			continue
+		_strips.append(&"")
 		_frames.append(LifeRegions.FRAMES[sprite])
 		_anchors.append(LifeRegions.ANCHOR[sprite])
 		_mirror.append(1 if LifeRegions.mirrorable(sprite) else 0)
@@ -168,7 +184,7 @@ func _draw() -> void:
 	for index: int in _quads:
 		var rect: Rect2 = quad_rect(index)
 		var color: Color = Color(1.0, 1.0, 1.0, _quad_alpha[index])
-		var region: Rect2 = _regions[_first_region[_quad_kind[index]] + _quad_frame[index]]
+		var region: Rect2 = quad_region(index)
 		if _quad_flip[index] == 1:
 			# Mirrored about the vertical edge of its box: the box's right edge is the origin.
 			draw_set_transform(Vector2(rect.end.x, rect.position.y), 0.0, Vector2(-1.0, 1.0))
@@ -251,6 +267,11 @@ func quad_kind(index: int) -> int:
 
 func quad_frame(index: int) -> int:
 	return _quad_frame[index]
+
+
+## The page region quad `index` is drawn from.
+func quad_region(index: int) -> Rect2:
+	return _regions[_first_region[_quad_kind[index]] + _quad_frame[index]]
 
 
 func quad_flipped(index: int) -> bool:
@@ -502,8 +523,12 @@ func _plan(snap: MatchSnapshot) -> void:
 		var grow: float = (
 			lerpf(flame_from, flame_to, t) if kind == FLAME else lerpf(grow_from, grow_to, t)
 		)
+		var frame: int = _frame[slot]
+		if _strips[kind] != &"":  # A flipbook: a cell by age, a constant scale, no growth.
+			grow = FxRegions.late_scale(_strips[kind], _old_px[kind], Vector2(grow_from, grow_to))
+			frame = FxRegions.once_frame(t)
 		var anchor: Vector2 = _anchors[kind]
-		var size: Vector2 = _regions[_first_region[kind] + _frame[slot]].size * grow
+		var size: Vector2 = _regions[_first_region[kind] + frame].size * grow
 		var moved: float = 0.0 if kind == FLAME else t  # A flame stays on its stack.
 		var at: Vector2 = _at[slot] + Vector2(drift * moved, -rise * moved)
 		var reach: float = anchor.x * grow
@@ -514,7 +539,7 @@ func _plan(snap: MatchSnapshot) -> void:
 		_quad_rect[out + 2] = size.x
 		_quad_rect[out + 3] = size.y
 		_quad_kind[_quads] = kind
-		_quad_frame[_quads] = _frame[slot]
+		_quad_frame[_quads] = frame
 		_quad_flip[_quads] = _flip[slot]
 		var fade: float = 1.0 - t
 		if kind == FLAME:
