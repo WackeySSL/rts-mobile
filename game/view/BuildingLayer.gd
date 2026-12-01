@@ -200,7 +200,8 @@ func _process(delta: float) -> void:
 		var docks: DockView = null
 		if _doors.arms > 0:
 			var player: int = FogLayer.local_player_of(runner)
-			_docks.begin(snap, world_sort, player, LifeClock.ms(snap, runner.alpha()), life)
+			var now_ms: float = LifeClock.ms(snap, runner.alpha())
+			_docks.begin(snap, world_sort, player, now_ms, life, reveal_enemies)
 			docks = _docks
 		_doors.play(world_sort, snap, runner.alpha(), life, docks)
 	if _collapse.running() or not _stage_queue.is_empty():

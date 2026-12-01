@@ -369,9 +369,10 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## is inside the footprint. Starting points for Michael's gates (P798, P799).
 @export var door_close_ms: int = 300
 @export var door_hold_max_ms: int = 2000
-## A refinery's arm (P801, ADR 0060 section 10): while a tanker pumps, the arm's last two frames
-## (the connected hose and the pump lamp) alternate every `pump_frame_ms` of match time. The arm
-## swings out and lifts back over `door_close_ms`.
+## A refinery's arm (P801, ADR 0060 section 10): it swings out and lifts back over `arm_swing_ms`
+## of match time (4 ticks), and while a tanker pumps its last two frames (the connected hose and the
+## pump lamp) alternate every `pump_frame_ms`.
+@export var arm_swing_ms: int = 267
 @export var pump_frame_ms: int = 180
 
 ## The oil field's pumpjack (P830): how long each of its `GroundAtlas.PUMPJACK_FRAMES` frames shows,

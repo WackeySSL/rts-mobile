@@ -242,7 +242,7 @@ func test_the_arm_swings_out_pumps_and_lifts_back_for_a_20_and_an_18_tick_unload
 		assert_int(_arm_frame(ARM)).override_failure_message(why).is_equal(again)
 		_dock(false)  # The tanker leaves at tick 100 + ticks.
 		var lifted: Array[int] = []
-		for step: int in 24:  # Six ticks, 400 ms: past `door_close_ms`.
+		for step: int in 24:  # Six ticks, 400 ms: past `arm_swing_ms`.
 			_frame(100 + ticks + step / 4, (step % 4) / 4.0)
 			var frame: int = _arm_frame(ARM)
 			var since: float = step * TICK_MS / 4.0
@@ -256,9 +256,11 @@ func test_the_arm_swings_out_pumps_and_lifts_back_for_a_20_and_an_18_tick_unload
 		assert_array(lifted).override_failure_message(why).is_equal([2, 1, 0])
 
 
-## P801: `reduced` takes away the dock's snap, not the arm; a site, a blackout and KRITISK hide it
-## and end its sequence, and it comes back folded.
-func test_the_arm_runs_under_reduced_and_hides_as_a_door() -> void:
+## P801: `reduced` takes away the dock's snap, not the arm. A blackout folds it (harvest has no
+## power check: tankers still unload), a site and KRITISK hide it and end its sequence, and it
+## comes back folded.
+func test_the_arm_runs_under_reduced_folds_in_a_blackout_and_hides_on_a_site_and_at_kritisk(
+) -> void:
 	_make_arm()
 	var calm: LifeSettings = _life().duplicate()
 	calm.reduced = true
@@ -268,21 +270,83 @@ func test_the_arm_runs_under_reduced_and_hides_as_a_door() -> void:
 	_frame(105, 0.0)  # 333 ms: past the swing.
 	assert_int(_arm_frame(ARM)).is_equal(3)
 	var row: int = _snap.index_of(ARM)
-	_snap.offline_until[row] = 200
+	_snap.offline_until[row] = 200  # A blackout: folded, still drawn.
 	_frame(106, 0.0)
-	assert_bool(_door(ARM).visible).is_false()
-	_snap.offline_until[row] = 0
-	_dock(false)
-	_frame(107, 0.0)
-	assert_bool(_door(ARM).visible).is_true()
 	assert_int(_arm_frame(ARM)).is_equal(0)
+	_snap.offline_until[row] = 0
+	_frame(107, 0.0)  # The dock goes on: a new swing from this tick.
+	assert_int(_arm_frame(ARM)).is_equal(1)
+	_snap.build_left[row] = 10  # A site.
+	_frame(108, 0.0)
+	assert_int(_arm_frame(ARM)).is_equal(-1)
+	_snap.build_left[row] = 0
+	_dock(false)
+	_frame(109, 0.0)
+	assert_int(_arm_frame(ARM)).is_equal(0)
+	_layer._entries[ARM].stage_shown = BuildingDamage.KRITISK
+	_frame(110, 0.0)
+	assert_int(_arm_frame(ARM)).is_equal(-1)
 
 
-## P801: the arm's pump beat is data.
-func test_the_pump_frame_time_is_data() -> void:
+## P801 (ADR 0027 section 6): an enemy tanker works the enemy's arm only where the local player
+## sees it. The enemy Oil Works is shown from one seen footprint cell, but its tanker at the bay
+## stands on an unseen cell: the arm stays folded; once that cell is seen, it swings.
+func test_an_enemy_tanker_on_an_unseen_cell_does_not_work_the_arm() -> void:
+	var spawns: Array[SpawnDef] = [
+		Rig.spawn(2, "refinery", 14, 3),
+		Rig.spawn(2, "harvester", 14, 8),
+		Rig.spawn(1, "light_tank", 4, 28),
+	]
+	_runner = auto_free(Rig.runner(Rig.scenario(spawns)))
+	_snap = _runner.snapshot
+	_make_layer(DoorRig.arm_sheet())
+	_layer.reveal_enemies = false
+	var tanker: int = _snap.index_of(TANKER)
+	var bay: Vector2i = DockView.bay_of(
+		DoorRig.arm_sheet(),
+		Vector2i(_snap.pos_x[_snap.index_of(ARM)], _snap.pos_y[_snap.index_of(ARM)]),
+		_facing(ARM)
+	)
+	_snap.pos_x[tanker] = bay.x  # Parked at the bay, still (`prev == cur`).
+	_snap.pos_y[tanker] = bay.y
+	_snap.prev_pos_x[tanker] = bay.x
+	_snap.prev_pos_y[tanker] = bay.y
+	var bay_cell: Vector2i = Vector2i(bay.x / 1000, bay.y / 1000)
+	Rig.see(_snap, 1, [Vector2i(14, 3)])
+	_frame(100, 0.0)
+	assert_bool(_layer.is_shown(_snap.index_of(ARM))).is_true()
+	assert_bool(Vector2i(14, 3) == bay_cell).is_false()
+	_frame(103, 0.0)
+	assert_int(_arm_frame(ARM)).is_equal(0)
+	Rig.see(_snap, 1, [Vector2i(14, 3), bay_cell])
+	_frame(104, 0.0)
+	_frame(105, 0.0)
+	assert_int(_arm_frame(ARM)).is_greater(0)
+
+
+## P801: a collapse (a death or a sale) hides the arm with the head and `anim`, at its start: the
+## always-drawn arm must not hang unsunk over the falling building.
+func test_a_collapse_hides_the_arm() -> void:
+	_make_arm()
+	_dock(true)
+	_frame(100, 0.0)
+	_frame(105, 0.0)
+	var arm: Sprite2D = _door(ARM)
+	assert_bool(arm.visible).is_true()
+	_runner.world.hp[_runner.world.index_of(ARM)] = 0
+	_runner.run_ticks(1)
+	_layer._process(0.0)
+	assert_bool(is_instance_valid(arm) and arm.visible).is_false()
+
+
+## P801: the arm's swing and pump beat are data.
+func test_the_arm_times_are_data() -> void:
 	for settings: LifeSettings in [LifeSettings.new(), load(PATH) as LifeSettings]:
 		assert_int(settings.pump_frame_ms).is_equal(180)
-	assert_str(FileAccess.get_file_as_string(PATH)).contains("\npump_frame_ms = ")
+		assert_int(settings.arm_swing_ms).is_equal(267)
+	var text: String = FileAccess.get_file_as_string(PATH)
+	assert_str(text).contains("\npump_frame_ms = ")
+	assert_str(text).contains("\narm_swing_ms = ")
 
 
 # --- Helpers ---------------------------------------------------------------------------------
@@ -414,18 +478,18 @@ func _arm_frame(id: int) -> int:
 
 
 ## The arm frame `age_ms` after the dock began, worked out from the data: the swing over
-## `door_close_ms` (two frames), then the pump beat of `pump_frame_ms` from the hose (3).
+## `arm_swing_ms` (two frames), then the pump beat of `pump_frame_ms` from the hose (3).
 func _arm_expected(age_ms: float) -> int:
-	var swing: float = float(_life().door_close_ms)
+	var swing: float = float(_life().arm_swing_ms)
 	if age_ms < swing:
 		return 1 + int(age_ms / swing * 2.0)
 	return 3 + int((age_ms - swing) / float(_life().pump_frame_ms)) % 2
 
 
 ## The arm frame `since_ms` after the tanker left: the two swing frames backwards over
-## `door_close_ms`, then folded.
+## `arm_swing_ms`, half each, then folded.
 func _lift_expected(since_ms: float) -> int:
-	var swing: float = float(_life().door_close_ms)
+	var swing: float = float(_life().arm_swing_ms)
 	if since_ms >= swing:
 		return 0
-	return clampi(int((1.0 - since_ms / swing) * 3.0), 0, 2)
+	return 2 - int(since_ms / swing * 2.0)  # Half the swing on each frame.

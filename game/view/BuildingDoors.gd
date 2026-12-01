@@ -21,15 +21,20 @@ extends RefCounted
 ## A refinery's door part is its arm (P801, ADR 0060 sections 8 and 10: its sheet has a `dock`
 ## emitter): frame 0 is the folded arm and always shown, the frames between it and the last two
 ## swing it out, and the last two are the connected hose and the pump lamp. While `DockView` has a
-## tanker docked at its bay the arm swings out over `life.door_close_ms`, then shows the connected
+## tanker docked at its bay the arm swings out over `life.arm_swing_ms`, then shows the connected
 ## hose and alternates the two last frames every `life.pump_frame_ms`; from the tick the tanker
-## leaves it lifts back over `life.door_close_ms`. Hidden by a site, a blackout and KRITISK, as a
-## door.
+## leaves it lifts back over `life.arm_swing_ms`. A site and KRITISK hide it, as a door; a blackout
+## folds it (tankers still unload without power).
 
 const DOOR: StringName = &"door"  ## The +y wall's door, for a building that faces SOUTH.
 const DOOR_E: StringName = &"door_e"  ## The +x wall's door, for EAST.
 const DOOR_NODE: StringName = &"Door"
 const HIDDEN: int = -1  ## The frame of a door at rest: not drawn.
+const ARM_FOLD: int = 0  ## An arm's folded frame, drawn at rest (P801).
+const ARM_FIRST_SWING: int = 1  ## The first of the arm's swing frames.
+## The arm's frames that are not swing frames: the fold, the connected hose and the pump lamp.
+const ARM_FIXED_FRAMES: int = 3
+const ARM_PUMP_FRAMES: int = 2  ## The last two frames, hose and lamp, alternate while pumping.
 
 ## The doors of the match: the entries that have one.
 var doors: Array[BuildingLayer.Entry] = []
@@ -121,15 +126,12 @@ func play(
 		var row: int = entry.row
 		var frame: int = HIDDEN
 		var gate: int = column[row] if row < column.size() else 0
-		var shut: bool = (
-			snap.build_left[row] > 0
-			or snap.offline_until[row] > snap.tick
-			or entry.stage_shown >= BuildingDamage.KRITISK
-		)
+		var gone: bool = snap.build_left[row] > 0 or entry.stage_shown >= BuildingDamage.KRITISK
+		var offline: bool = snap.offline_until[row] > snap.tick
 		if door.arm:
 			var busy: bool = docks != null and docks.bay_busy(snap.unit_id[row])
-			frame = _arm_frame(door, shut, busy, tick_ms, now_ms, life)
-		elif shut:
+			frame = _arm_frame(door, gone, offline, busy, tick_ms, now_ms, life)
+		elif gone or offline:
 			_rest(door)
 		elif gate > 0:
 			door.span = maxi(door.span, gate)
@@ -178,44 +180,52 @@ func _after_open(
 	return open_frame(1.0 - closing / span, door.frames)
 
 
-## The frame of a refinery's arm: hidden when `shut`; while `busy` (a tanker docked) the swing out
-## from the tick the dock began, then the pump frames; after it, the lift back from the tick the
-## tanker left, then folded (frame 0). An arm of fewer than three frames stays folded.
+## The frame of a refinery's arm: hidden on a site and at KRITISK (`gone`), folded in a blackout
+## (`offline`: harvest has no power check, so tankers still unload, and an armless refinery reads
+## wrong); while `busy` (a tanker docked) the swing out over `life.arm_swing_ms` from the tick the
+## dock began, then the pump frames; after it, the lift back over `life.arm_swing_ms` from the tick
+## the tanker left, then folded. An arm of fewer than `ARM_FIXED_FRAMES` frames stays folded.
 func _arm_frame(
-	door: Door, shut: bool, busy: bool, tick_ms: float, now_ms: float, life: LifeSettings
+	door: Door,
+	gone: bool,
+	offline: bool,
+	busy: bool,
+	tick_ms: float,
+	now_ms: float,
+	life: LifeSettings
 ) -> int:
-	if shut:
+	if gone or offline:
 		_rest(door)
-		return HIDDEN
-	if door.frames < 3:
-		return 0
-	var swing: float = float(maxi(life.door_close_ms, 1))
-	var out: int = door.frames - 3  # The swing frames between the fold and the hose.
+		return HIDDEN if gone else ARM_FOLD
+	if door.frames < ARM_FIXED_FRAMES:
+		return ARM_FOLD
+	var swing: float = float(maxi(life.arm_swing_ms, 1))
+	var out: int = door.frames - ARM_FIXED_FRAMES  # The swing frames between the fold and hose.
 	if busy:
 		if door.hold_from_ms < 0.0:
 			door.hold_from_ms = tick_ms
 			door.close_from_ms = -1.0
 		var age: float = LifeClock.age_ms(now_ms, door.hold_from_ms)
 		if age < swing and out > 0:
-			return 1 + mini(int(age / swing * float(out)), out - 1)
+			return ARM_FIRST_SWING + mini(int(age / swing * float(out)), out - 1)
 		var pump: int = maxi(int((age - swing) / float(maxi(life.pump_frame_ms, 1))), 0)
-		return door.frames - 2 + pump % 2
+		return door.frames - ARM_PUMP_FRAMES + pump % ARM_PUMP_FRAMES
 	if door.hold_from_ms >= 0.0:
 		door.hold_from_ms = -1.0
 		door.close_from_ms = tick_ms
 	return _arm_lift(door, now_ms, swing, out)
 
 
-## The arm lifting back from `close_from_ms` over `swing` ms, its frames backwards from the last
-## swing frame `out`; folded (0) once done or when no lift runs.
+## The arm lifting back from `close_from_ms` over `swing` ms, its swing frames backwards from the
+## last (`out`), an equal share each, then folded; folded too when no lift runs.
 func _arm_lift(door: Door, now_ms: float, swing: float, out: int) -> int:
 	if door.close_from_ms < 0.0:
-		return 0
+		return ARM_FOLD
 	var lifting: float = LifeClock.age_ms(now_ms, door.close_from_ms)
-	if lifting >= swing:
+	if lifting >= swing or out < 1:
 		door.close_from_ms = -1.0
-		return 0
-	return clampi(int((1.0 - lifting / swing) * float(out + 1)), 0, out)
+		return ARM_FOLD
+	return out - mini(int(lifting / swing * float(out)), out - 1)
 
 
 ## Whether a leaving unit (a row with `exit_left` above 0 and a speed) stands inside `tiles`.

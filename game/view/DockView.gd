@@ -9,10 +9,11 @@ extends RefCounted
 ##
 ## Docked: the local player's own tanker in UNLOAD whose `home` is the refinery; any other tanker
 ## only on public facts, standing still (`prev == cur`) within `dock_view_milli` of the bay of a
-## refinery of its own owner. The bay point is the sheet's `dock` emitter (a ground point, z 0, on
-## the art's south wall), turned with the building's facing like the sim's dock tile
-## (`Buildings.turned`). The bays are cached per `rows_version`; a frame reads them and allocates
-## nothing.
+## refinery of its own owner, and only on a cell the local player sees now (P801). The bay point is
+## the sheet's `dock` emitter (a ground point, z 0, on the art's south wall), turned with the
+## building's facing like the sim's dock tile (`Buildings.turned`). The bays are cached per
+## `rows_version`; a frame reads them and allocates nothing. `bay_busy` tells `BuildingDoors`
+## which arms work (P801).
 
 const BAY_KIND: String = "dock"
 const NO_BAY: int = -1
@@ -39,6 +40,9 @@ var _at: PackedInt32Array = PackedInt32Array()
 var _weight: PackedFloat64Array = PackedFloat64Array()
 var _docked: PackedByteArray = PackedByteArray()
 var _clock_ms: float = 0.0
+## Where the local player's block starts in the fog's visible counts; -1 when the fog does not
+## cover the player or the layer reveals enemies (then every tanker counts).
+var _fog_at: int = -1
 var _step: float = 0.0  ## The weight one frame may move by.
 
 
@@ -46,8 +50,15 @@ var _step: float = 0.0  ## The weight one frame may move by.
 ## this frame, for `player` (the local player) at match time `now_ms`, with `settings`' numbers and
 ## its `reduced` flag.
 func begin(
-	snap: MatchSnapshot, sheets: WorldSort, player: int, now_ms: float, settings: LifeSettings
+	snap: MatchSnapshot,
+	sheets: WorldSort,
+	player: int,
+	now_ms: float,
+	settings: LifeSettings,
+	reveal_enemies: bool = false
 ) -> void:
+	var fogged: bool = not reveal_enemies and FogLayer.covers(snap.fog, player)
+	_fog_at = (player - 1) * snap.fog.cells if fogged else -1
 	dock_view_milli = settings.dock_view_milli
 	dock_settle_ms = settings.dock_settle_ms
 	var reduced: bool = settings.reduced
@@ -148,6 +159,8 @@ func _bay_of(snap: MatchSnapshot, row: int, player: int) -> int:
 	var y: int = snap.pos_y[row]
 	if x != snap.prev_pos_x[row] or y != snap.prev_pos_y[row]:
 		return NO_BAY
+	if _fog_at >= 0 and snap.fog.visible[_fog_at + snap.cell_of(x, y)] <= 0:
+		return NO_BAY  # Life uses only what the player sees (ADR 0027 section 6).
 	var best: int = NO_BAY
 	var best_d2: int = dock_view_milli * dock_view_milli
 	for bay: int in _bay_id.size():
