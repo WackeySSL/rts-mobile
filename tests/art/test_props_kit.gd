@@ -9,7 +9,8 @@ const MANIFEST: String = "res://assets/art/prerender/manifest.tres"
 const OPAQUE: float = 0.95  ## A prop's own texels; its baked shadow is about 0.35.
 const BAND_ROWS_MAX: int = 640  ## The lit-only band (P742; 768 with the dim copies).
 ## Measured on the band's skyline (B9), lit only (P742): the relief and the ten props.
-const BAND_ROWS_TALLEST_FIRST: int = 336
+## Re-pinned for B21 (the ramps' back wall pieces). Before: 336.
+const BAND_ROWS_TALLEST_FIRST: int = 392
 const BAND_ROWS_KIT_ORDER: int = 438  ## The kit's own order (P688 alone: 560).
 ## 181 ground pieces (P656g added 36 shores and 36 rock edges by neighbour, P656h 36 side
 ## variants): 6 rows of 31 cells of 132 x 68; plus the 20 bridge pieces: 201 cells, 7 rows.
@@ -307,7 +308,7 @@ func test_the_relief_and_props_band_packs_under_the_cap() -> void:
 			or Contract.is_prop(StringName(parts[0]), StringName(parts[1]))
 		):
 			pieces[key] = _image(StringName(parts[0]), StringName(parts[1]), parts[2])
-	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 22 + 16 + 10)
+	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 30 + 16 + 10)  # 22 ramp pieces before B21.
 	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces)
 	var tallest_first: int = IsoAtlas.band_rows(band)
 	var cells: Array[Vector2i] = []

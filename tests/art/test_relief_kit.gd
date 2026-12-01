@@ -64,7 +64,7 @@ func _first_row(image: Image) -> int:
 func test_every_relief_key_is_listed_and_has_its_piece() -> void:
 	var kit: TerrainKitDef = _kit()
 	assert_array(kit.masks[&"ramp"]).is_equal(Contract.ramp_masks())
-	assert_int(kit.masks[&"ramp"].size()).is_equal(22)
+	assert_int(kit.masks[&"ramp"].size()).is_equal(30)  # 22 before B21 (the back wall pieces).
 	assert_array(kit.masks[&"foam"]).is_equal(FOAM)
 	for mask: String in Contract.ramp_masks():
 		assert_bool(kit.has_piece(&"rock", &"ramp", StringName(mask))).is_true()
@@ -274,13 +274,14 @@ func test_the_relief_band_packs_in_at_most_640_rows() -> void:
 		var parts: PackedStringArray = String(key).split("/")
 		if parts[1] in Contract.WALL_KINDS:
 			pieces[key] = _image(StringName(parts[0]), StringName(parts[1]), parts[2])
-	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 22 + 16)
+	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 30 + 16)  # 22 ramp pieces before B21.
 	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces)
 	var rows: int = IsoAtlas.band_rows(band)
 	# `wall_band` packs tallest first (P686, ADR 0055 amendment R5) and the band's skyline (B9)
 	# fills the room under the shorter pieces: lit only (P742), 270 rows with the 16 corner pieces.
 	assert_int(rows).is_between(1, BAND_ROWS_MAX)
-	assert_int(rows).is_equal(270)
+	# Re-pinned for B21 (the ramps' back wall pieces). Before: 270.
+	assert_int(rows).is_equal(302)
 
 
 ## The ground tone of `image` (a ground piece, or a wall canvas whose top diamond is centred at
@@ -357,8 +358,13 @@ func test_the_track_lightens_up_the_slope_and_has_no_wheel_track() -> void:
 		var high: float = _mean(_image(&"rock", &"ramp", "%s_high_plain" % dir), 0)
 		assert_float(high).is_greater(low + 0.025)
 	for mask: String in Contract.ramp_masks():
-		if mask.ends_with("_cheek") or mask.begins_with("se_") or mask.begins_with("sw_"):
-			continue  # a cheek wall has dark crevices; the ramps that climb towards the camera have
+		if (
+			mask.ends_with("_cheek")
+			or mask.contains("_back")
+			or mask.begins_with("se_")
+			or mask.begins_with("sw_")
+		):
+			continue  # a cheek or back wall has dark crevices; the ramps that climb towards the camera have
 			# their deliberate terrace lines and foot band (P688d, pinned apart below)
 		var image: Image = _image(&"rock", &"ramp", mask)
 		var biggest: int = _biggest_patch(image, 0.10)
@@ -734,7 +740,7 @@ func test_a_ramp_stands_apart_from_the_grass_of_both_levels() -> void:
 		_mean_colour(_image(&"sand", &"base", "0")), _mean_colour(_image(&"scrub", &"base", "0"))
 	]
 	var pieces: Dictionary[String, Image] = _ramp_pieces()
-	assert_int(pieces.size()).is_equal(22 + 16)
+	assert_int(pieces.size()).is_equal(30 + 16)  # 22 + 16 before B21.
 	for key: String in pieces:
 		var colour: Color = _mean_colour(pieces[key])
 		for level: Color in grass:
@@ -847,4 +853,4 @@ func test_every_ramp_piece_is_trimmed_to_one_row_over_its_art() -> void:
 		)
 		assert_int(image.get_height()).is_equal(Contract.RELIEF_HEIGHT["%s/%s" % [kind, mask]])
 		assert_int(image.get_width()).is_equal(128)
-	assert_int(Contract.RELIEF_HEIGHT.size()).is_equal(22 + 16)
+	assert_int(Contract.RELIEF_HEIGHT.size()).is_equal(30 + 16)  # 22 + 16 before B21.

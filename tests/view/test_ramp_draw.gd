@@ -22,6 +22,11 @@ const CORNER: int = MapRelief.SHAPE_CORNER
 const RAMP_CELLS: int = 6 + 6 + 16 + 4 + 48
 const CORNER_SQUARE_CELLS: int = 16
 const BAND_ROWS_MAX: int = 640
+const MAP_SIZE: int = 12
+const WAYS: PackedStringArray = ["ne", "se", "sw", "nw"]  ## By `N`, `E`, `S`, `W`.
+const JUT: int = 0  ## The plateau beside the high span only: today's ramps.
+const RECESSED: int = 1  ## The plateau beside both spans, on both sides.
+const BACK_ONLY: int = 2  ## The plateau on the min side only, over both spans.
 ## The fixture corner pieces are tiny, not R5's 128 x 104 and 128 x 136: the band (lit only, P742,
 ## on B9's skyline) already takes 300 rows with the 22 straight ramps and 368 with P689b's
 ## props, so the real corner sizes may not fit the 640 cap (the ADR note): P688c's budget has to
@@ -157,6 +162,129 @@ func test_a_one_cell_ramp_is_whole_and_one_towards_the_camera_is_edge_on_not_a_f
 	assert_bool(RampKit.is_fallback(_kit, east, 0, 4, 4)).is_false()
 
 
+## A 12 x 12 height layer for the ramp box `ramps`: RAMP in the box, HIGH beside it as `mode` says.
+func _heights(ramps: PackedInt32Array, mode: int) -> PackedByteArray:
+	var height: PackedByteArray = PackedByteArray()
+	height.resize(MAP_SIZE * MAP_SIZE)
+	var x0: int = ramps[0]
+	var y0: int = ramps[1]
+	var w: int = ramps[2]
+	var h: int = ramps[3]
+	var dir: int = ramps[4]
+	var vertical: bool = dir == N or dir == S
+	var length: int = h if vertical else w
+	for row: int in range(y0 - 1, y0 + h + 1):
+		for col: int in range(x0 - 1, x0 + w + 1):
+			var inside: bool = col >= x0 and col < x0 + w and row >= y0 and row < y0 + h
+			var lateral: int = col if vertical else row
+			var first: int = x0 if vertical else y0
+			var last: int = first + (w if vertical else h) - 1
+			if inside:
+				height[row * MAP_SIZE + col] = MapRelief.RAMP
+			elif lateral == first - 1 or lateral == last + 1:
+				var k: int = _climbed(ramps, dir, col, row)
+				var wanted: bool = k * 2 >= length if mode == JUT else true
+				if mode == BACK_ONLY and lateral == last + 1:
+					wanted = false
+				if wanted and k >= 0 and k < length:
+					height[row * MAP_SIZE + col] = MapRelief.HIGH
+	return height
+
+
+func _climbed(ramps: PackedInt32Array, dir: int, col: int, row: int) -> int:
+	match dir:
+		N:
+			return ramps[1] + ramps[3] - 1 - row
+		S:
+			return row - ramps[1]
+		E:
+			return col - ramps[0]
+	return ramps[0] + ramps[2] - 1 - col
+
+
+func _key_with(ramps: PackedInt32Array, height: PackedByteArray, cell: Vector2i) -> String:
+	var key: StringName = RampKit.wanted(ramps, 0, cell.x, cell.y, height, MAP_SIZE)
+	return String(key).trim_prefix("rock/ramp/")
+
+
+func test_a_ramp_cut_into_the_plateau_takes_the_back_wall_on_its_low_span_in_all_four_ways(
+) -> void:
+	for dir: int in [N, E, S, W]:
+		var vertical: bool = dir == N or dir == S
+		var ramps: PackedInt32Array = _ramp(
+			4, 4, 3 if vertical else 2, 2 if vertical else 3, dir, STRAIGHT, 2
+		)
+		var length: int = 2
+		var last: int = 4 + (ramps[2] if vertical else ramps[3]) - 1
+		for mode: int in [JUT, RECESSED, BACK_ONLY]:
+			var height: PackedByteArray = _heights(ramps, mode)
+			for row: int in range(4, 4 + ramps[3]):
+				for col: int in range(4, 4 + ramps[2]):
+					var low: bool = _climbed(ramps, dir, col, row) * 2 < length
+					var lateral: int = col if vertical else row
+					var expected: String = "plain"
+					if not low and lateral == 4:
+						expected = "cheek"
+					elif low and lateral == 4 and mode != JUT:
+						expected = "back"
+					elif low and lateral == last and mode != RECESSED:
+						expected = "cheek"
+					assert_str(_key_with(ramps, height, Vector2i(col, row))).is_equal(
+						"%s_%s_%s" % [WAYS[dir], "low" if low else "high", expected]
+					)
+
+
+func test_a_one_wide_ramp_cut_in_on_the_back_side_only_takes_back_and_front_on_its_low_span(
+) -> void:
+	for dir: int in [N, E, S, W]:
+		var vertical: bool = dir == N or dir == S
+		var ramps: PackedInt32Array = _ramp(
+			4, 4, 1 if vertical else 2, 2 if vertical else 1, dir, STRAIGHT, 2
+		)
+		var height: PackedByteArray = _heights(ramps, BACK_ONLY)
+		var low: Vector2i = Vector2i(4, 4)
+		for cell: Vector2i in [Vector2i(4, 4), Vector2i(4 + int(not vertical), 4 + int(vertical))]:
+			if _climbed(ramps, dir, cell.x, cell.y) == 0:
+				low = cell
+		assert_str(_key_with(ramps, height, low)).is_equal("%s_low_back_front" % WAYS[dir])
+
+
+func test_the_back_wall_comes_from_the_neighbour_heights_never_without_them() -> void:
+	var ramps: PackedInt32Array = _ramp(4, 4, 3, 2, N, STRAIGHT, 2)
+	# No heights: today's keys, a jutting ramp.
+	assert_str(_wanted(ramps, Vector2i(4, 5))).is_equal("ne_low_plain")
+	assert_str(_wanted(ramps, Vector2i(6, 5))).is_equal("ne_low_cheek")
+	assert_str(_wanted(ramps, Vector2i(4, 4))).is_equal("ne_high_cheek")
+	# Off the map or low ground on the min side: no back wall.
+	var height: PackedByteArray = _heights(ramps, RECESSED)
+	height[5 * MAP_SIZE + 3] = MapRelief.LOW
+	assert_str(_key_with(ramps, height, Vector2i(4, 5))).is_equal("ne_low_plain")
+	var edge: PackedInt32Array = _ramp(0, 4, 3, 2, N, STRAIGHT, 2)
+	assert_str(_key_with(edge, _heights(edge, RECESSED), Vector2i(0, 5))).is_equal("ne_low_plain")
+
+
+func test_a_corner_arm_cut_into_the_plateau_takes_the_back_wall_at_its_far_end() -> void:
+	# The corner n box at (2, 2), 4 x 4, two deep: its ne arm is the two columns at the left (low row
+	# 5), its nw arm the two rows at the top (low column 5). Plateau beside the far ends.
+	var ramps: PackedInt32Array = _ramp(2, 2, 4, 4, MapRelief.CORNER_NW, CORNER, 2)
+	var height: PackedByteArray = PackedByteArray()
+	height.resize(MAP_SIZE * MAP_SIZE)
+	for row: int in range(2, 6):
+		for col: int in range(2, 6):
+			height[row * MAP_SIZE + col] = MapRelief.RAMP
+	for at: int in [1, 3]:
+		height[(4 + int(at == 3)) * MAP_SIZE + 1] = MapRelief.HIGH
+		height[1 * MAP_SIZE + 4 + int(at == 3)] = MapRelief.HIGH
+	assert_str(_key_with(ramps, height, Vector2i(2, 5))).is_equal("ne_low_back")
+	assert_str(_key_with(ramps, height, Vector2i(2, 4))).is_equal("ne_high_cheek")
+	assert_str(_key_with(ramps, height, Vector2i(3, 5))).is_equal("ne_low_plain")
+	assert_str(_key_with(ramps, height, Vector2i(5, 2))).is_equal("nw_low_back")
+	assert_str(_key_with(ramps, height, Vector2i(4, 2))).is_equal("nw_high_cheek")
+	# Without heights, today's keys.
+	assert_str(_wanted(ramps, Vector2i(2, 5))).is_equal("ne_low_plain")
+	assert_str(_wanted(ramps, Vector2i(5, 2))).is_equal("nw_low_plain")
+
+
 ## The three corners of the canonical 4 x 4 box at (2, 2), two deep, as the amendment's diagram has
 ## the n corner. Expected masks are derived by hand: the part of the square cell, the arm's straight
 ## key with its span by the row along the arm, a cheek only at the arm's far end.
@@ -278,7 +406,8 @@ func test_the_band_keys_hold_the_straight_and_corner_pieces_the_kit_has() -> voi
 		corners += int(String(key).begins_with("rock/ramp_corner/"))
 		straights += int(String(key).begins_with("rock/ramp/"))
 	assert_int(corners).is_equal(16)
-	assert_int(straights).is_equal(22)
+	# Re-pinned for B21 (the ramps' back wall pieces). Before: 22.
+	assert_int(straights).is_equal(30)
 	# The standard kit has all four corners, the back corner s too (P688d).
 	var standard: Array[StringName] = WallKit.relief_keys(load(KIT) as TerrainKitDef)
 	assert_array(standard).contains([&"rock/ramp_corner/n_outer", &"rock/ramp_corner/s_outer"])

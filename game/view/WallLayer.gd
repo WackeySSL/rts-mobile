@@ -567,8 +567,8 @@ func _cell_keys(cell: int, col: int, row: int) -> Array[StringName]:
 		return WallKit.pieces(_solid, _cols, col, row, _kit)
 	if kind == DRAWN_RAMP:
 		var index: int = _ramp_index[cell]
-		_fallbacks += int(RampKit.is_fallback(_relief_kit, _ramps, index, col, row))
-		return [RampKit.piece(_relief_kit, _ramps, index, col, row)]
+		_fallbacks += int(RampKit.is_fallback(_relief_kit, _ramps, index, col, row, _height, _cols))
+		return [RampKit.piece(_relief_kit, _ramps, index, col, row, _height, _cols)]
 	var own: StringName = _ground_id(_ids[_terrain[cell]] if _terrain[cell] < _ids.size() else &"")
 	if kind == DRAWN_CLIFF:
 		var crest: StringName = WallKit.crest_terrain(_relief_kit, own)
