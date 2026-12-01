@@ -29,7 +29,9 @@ var settings: MissionHudSettingsDef = preload("res://data/missions/hud_settings.
 var dock: MissionDock = MissionDock.new()
 ## The side's commander name key (`mission.commander.<side>.name`), set by MissionHost.
 var commander_key: StringName = &""
-## Milliseconds now (only differences are read); a test swaps a fake clock in.
+## Milliseconds now (only differences are read): the match's CoverClock (`now_ms`, B22), which
+## MissionHost sets, so the fold count runs at match speed and stands while the full map or the
+## pause menu hides the battle; the wall clock without one; a test swaps a fake clock in.
 var clock: Callable = Time.get_ticks_msec
 ## The player's taps (`unit_tapped`), for the convoy's line; set by MissionHost.
 var controller: PlayerController:
