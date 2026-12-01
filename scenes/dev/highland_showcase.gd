@@ -22,13 +22,13 @@ const ZOOMS_ARG: String = "--zooms="
 const DEFAULT_ZOOMS: Array[float] = [0.75, 1.0, 2.0]
 const DEFAULT_SPOT: String = "plateau"
 ## The cell each spot looks at (column, row): the middle of the central plateau, its corner ramp,
-## the 8 wide ramp, the cliff into the lake, the bridge, the ford, the ridge, the hamlet, the raised
-## corner and seat 1's base.
+## the 8 wide ramp, the lake cliff (raised corner front), the bridge, the ford, the ridge, the
+## hamlet, the raised corner and seat 1's base.
 const SPOTS: Dictionary[String, Vector2i] = {
 	"plateau": Vector2i(27, 27),
 	"corner-ramp": Vector2i(33, 33),
 	"wide-ramp": Vector2i(26, 34),
-	"lake-cliff": Vector2i(19, 22),
+	"lake-cliff": Vector2i(8, 9),
 	"bridge": Vector2i(9, 31),
 	"ford": Vector2i(21, 43),
 	"ridge": Vector2i(20, 48),
