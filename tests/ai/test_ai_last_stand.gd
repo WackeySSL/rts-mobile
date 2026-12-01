@@ -3,10 +3,12 @@ extends "res://tests/ai/support/intel_suite.gd"
 ## `AiIntel` offers a seen enemy deployer as the base estimate when no producer is known,
 ## `AiMemory` keeps the last seen vehicle (id, tile, tick) until an own row looks at the spot and
 ## finds it gone, and `AiSearch` then re-sweeps the map's sectors nearest that tile; a second enemy
-## Headquarters is a producer like any other. The rosters have no deployer until P859, so the
-## fixture marks the fossil light tank as one (`type_deploys_to` = the Headquarters), as
-## tests/sim/test_outcome_deployer.gd does. The rig's map is 40 x 40 tiles in sectors of 8 (5 x 5),
-## player 1's Headquarters on tile (7, 7); player 2's base is hidden.
+## Headquarters is a producer like any other. The rig plays the frozen arena rosters, which have
+## no deployer, so the fixture marks the fossil light tank as one (`type_deploys_to` = the
+## Headquarters), as tests/sim/test_outcome_deployer.gd does; the AI reads nothing of a deployer
+## but that table, and the last test holds the shipped Spudder and Hubcar (P859) to it. The rig's
+## map is 40 x 40 tiles in sectors of 8 (5 x 5), player 1's Headquarters on tile (7, 7); player 2's
+## base is hidden.
 
 ## A tile the Headquarters sees and one far out of any own row's sight.
 const NEAR: Vector2i = Vector2i(10, 11)
@@ -363,3 +365,20 @@ func _sizes(memory: AiMemory) -> Array[int]:
 		memory.sector_own.size(),
 		memory.seen_count.size(),
 	]
+
+
+## The fixture's mark matches the shipped rosters (P859): in a World of both, the types the AI
+## offers as a ride (`type_deploys_to` >= 0, read through PlayerView) are exactly the Spudder and
+## the Hubcar, each deploying to its own faction's Headquarters, as the marked tank does here.
+func test_the_shipped_hq_vehicles_are_the_deployers_the_ai_reads() -> void:
+	var scenario: ScenarioDef = load("res://data/scenarios/skirmish_kestrel_flats.tres")
+	var world: World = World.from_scenario(scenario)
+	var view: PlayerView = PlayerView.of(world, 1)
+	var found: Dictionary[String, String] = {}
+	for type: int in view.type_deploys_to.size():
+		if view.type_deploys_to[type] >= 0:
+			found[String(world.type_ids[type])] = String(world.type_ids[view.type_deploys_to[type]])
+	assert_dict(found).is_equal(
+		{"fossil_hq_vehicle": "headquarters", "renew_hq_vehicle": "renew_hq"}
+	)
+	assert_int(_world.type_deploys_to[_type("light_tank")]).is_equal(_type("headquarters"))
