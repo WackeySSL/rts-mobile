@@ -129,9 +129,8 @@ func test_below_scale_one_a_frame_is_resized_with_lanczos_and_at_one_it_is_the_p
 	for part: StringName in PARTS:
 		var raster: Vector2i = IsoAtlas.raster_size(CANVAS, scale * IsoAtlas.part_factor(part))
 		assert_that(low.region(ID, part, -1, 0).size).is_equal(raster)
-	var want: Image = shadow.duplicate()
 	var raster_shadow: Vector2i = IsoAtlas.raster_size(CANVAS, scale)
-	want.resize(raster_shadow.x, raster_shadow.y, Image.INTERPOLATE_LANCZOS)
+	var want: Image = ArtResize.lanczos(shadow, raster_shadow)
 	assert_that(_region_image(low, &"shadow", 0).get_data()).is_equal(want.get_data())
 
 
@@ -169,3 +168,44 @@ func test_a_mission_only_png_sheet_is_left_out_unless_included_and_then_packs_as
 	assert_that(packed.frame_region(packed.base(ID, &"shadow", -1, 1), 0)).is_equal(
 		packed.frame_region(packed.base(ID, &"shadow", -1, 0), 0)
 	)
+
+
+## B14: below bake scale 1.0 a pre-rendered frame is resized on premultiplied alpha, so its edge
+## is no darker than the premultiplied reference; a plain Lanczos pulls the clear texels' black
+## into the edge (on the refinery's hull, most edge texels by over 0.1 of luminance).
+func test_a_resized_png_frame_has_no_dark_rim_at_its_edge() -> void:
+	var sheet: IsoSheetDef = (load(IsoIndex.PATH) as IsoIndex).sheet(&"refinery")
+	assert_bool(sheet.png).is_true()
+	var source: Image = IsoAtlas.read_png(sheet.path(&"hull", -1))
+	var canvas: Vector2i = sheet.frame_size(&"hull")
+	for scale: float in [IsoAtlas.MIN_SCALE, 0.5]:
+		var atlas: IsoAtlas = IsoAtlas.build([sheet], _arts(), scale, true)
+		var got: Image = atlas.image(IsoAtlas.page_of(&"hull")).get_region(
+			atlas.region(&"refinery", &"hull", -1, 0)
+		)
+		var raster: Vector2i = IsoAtlas.raster_size(canvas, scale)
+		var crop: Rect2i = IsoAtlas.trim_rect(canvas, sheet.frame_box(&"hull", -1, 0), scale)
+		var want: Image = ArtResize.lanczos(source, raster).get_region(crop)
+		var plain: Image = source.duplicate()
+		plain.resize(raster.x, raster.y, Image.INTERPOLATE_LANCZOS)
+		plain = plain.get_region(crop)
+		assert_that(got.get_size()).is_equal(want.get_size())
+		var edge: int = 0
+		var dark_plain: int = 0
+		for y: int in want.get_height():
+			for x: int in want.get_width():
+				var reference: Color = want.get_pixel(x, y)
+				if reference.a8 < 8 or reference.a8 > 200:
+					continue
+				edge += 1
+				var drop: float = reference.get_luminance() - got.get_pixel(x, y).get_luminance()
+				(
+					assert_float(drop)
+					. override_failure_message("scale %s (%d, %d)" % [scale, x, y])
+					. is_less_equal(0.1)
+				)
+				if reference.get_luminance() - plain.get_pixel(x, y).get_luminance() > 0.1:
+					dark_plain += 1
+		assert_int(edge).is_greater(100)
+		# The case has teeth: the plain resize darkens a good share of the same edge.
+		assert_int(dark_plain).override_failure_message(str(scale)).is_greater(edge / 3)

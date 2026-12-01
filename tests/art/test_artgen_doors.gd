@@ -1,11 +1,22 @@
 extends GdUnitTestSuite
-## The door parts of the generator (ADR 0060 section 8, plan row P799): `door` (the +y wall) and
-## `door_e` (the +x wall) are pose parts of a building, drawn only in their opening frames over the
-## hull, which keeps the shut door; a frame `hide`s the rows of the opening not open yet. And the
-## Heavy Yard's roller shutter (Michael, 2026-11-30, from `docs/proof/p799/` on
-## `claude/p799-shutter-proof`): a shut shutter of slats under a drum in the hull, and a `door` of
-## three frames that opens it a third at a time, lying in the wall plane at the exit's depth.
+## The door parts of the generator (ADR 0060 section 8, plan row P799a): `door` (the +y wall)
+## and `door_e` (the +x wall) are pose parts of a building, drawn only in their opening frames over
+## the hull, which keeps the shut door; a frame `hide`s the rows of the opening not open yet. A
+## door lies in its wall and casts no shadow. The gates themselves are P798 (the Motor Hall) and
+## P799b (the Heavy Yard). The Motor Hall's sliding-slat gate (P798, approved by Michael
+## 2026-11-30): two leaves that slide into the walls, opening from the middle out over three frames
+## over a mint guide strip, at the exit's depth. And the Heavy Yard's roller shutter (P799b,
+## approved by Michael 2026-11-30 from `claude/p799-shutter-proof`): a shut shutter of slats under
+## a drum in the hull, and a `door` of three pre-rendered frames that opens it a third at a time
+## from the floor, in the wall plane at the exit's depth.
 
+const HALL: String = "res://assets/art/models/renew/renew_factory.tres"
+const HALL_DEF: String = "res://data/units/renew_factory.tres"
+const DOOR_FRAMES: int = 3
+## The Motor Hall's six columns of the opening (0.15 each, three a side), and how many each frame
+## shows: two, four, six, from the middle out.
+const HALL_COLUMNS: Array[int] = [2, 4, 6]
+const PLANE_TOLERANCE: float = 0.02  ## Tiles: the door's boxes are 0.02 deep.
 const YARD: String = "res://assets/art/models/fossil/vehicle_factory.tres"
 const OIL: String = "res://assets/art/models/fossil/refinery.tres"
 const OIL_DEF: String = "res://data/units/refinery.tres"
@@ -13,11 +24,9 @@ const ARM_FRAMES: int = 5  ## Rest, two swings, connected, pumping (ADR 0060 sec
 ## Above the mast's collar (z 0.6 to 0.7): what hangs from the boom.
 const ARM_LOW_FROM: float = 0.7
 const YARD_DEF: String = "res://data/units/vehicle_factory.tres"
-const DOOR_FRAMES: int = 3
 ## The depth of the Heavy Yard's door plane behind its exit cell's centre (plan P792/P796:
 ## `BuildingDef.door_depth_milli` 1140). The data's own value once P796 sets it above 0.
 const YARD_DOOR_DEPTH_MILLI: int = 1140
-const PLANE_TOLERANCE: float = 0.02  ## Tiles: the door's boxes are 0.02 deep.
 ## Tiles a door may reach past its exit column into each jamb (the shutter is 1.1 wide).
 const JAMB: float = 0.06
 const BASE: Array[String] = ["box hull concrete 0 0 0 1 1 0.5"]
@@ -76,6 +85,73 @@ func test_a_frame_leaves_out_its_hidden_rows_and_the_shadow_has_no_door() -> voi
 
 ## The shipped sheet has the part the view reads (P797's `BuildingDoors`: `door`, frames `_f<K>`),
 ## three frames, each file on disk.
+func test_the_motor_hall_sheet_has_a_door_of_three_frames() -> void:
+	var sheet: IsoSheetDef = (load(IsoIndex.PATH) as IsoIndex).sheet(&"renew_factory")
+	assert_bool(sheet.has_part(ArtPrim.DOOR)).is_true()
+	assert_bool(sheet.has_part(ArtPrim.DOOR_E)).is_false()
+	assert_int(sheet.frame_count(ArtPrim.DOOR)).is_equal(DOOR_FRAMES)
+	for frame: int in DOOR_FRAMES:
+		var path: String = sheet.path(ArtPrim.DOOR, -1, frame)
+		assert_str(path).ends_with("renew_factory_door_f%d.svg" % frame)
+		assert_bool(FileAccess.file_exists(path)).override_failure_message(path).is_true()
+
+
+## Each frame of the Motor Hall's gate opens it wider from the middle out, the leaves sliding into
+## the walls: each frame shows the columns of the one before and two more, symmetric about the
+## middle, a mint guide strip in every column.
+func test_the_motor_hall_gate_slides_open_from_the_middle_out() -> void:
+	var model: ArtModel = load(HALL) as ArtModel
+	assert_int(model.pose_frames(ArtPrim.DOOR)).is_equal(DOOR_FRAMES)
+	var before: Dictionary[float, bool] = {}
+	for frame: int in DOOR_FRAMES:
+		var label: String = "f%d" % frame
+		var columns: Dictionary[float, bool] = {}  # Column centre x -> has a mint strip.
+		var sum: float = 0.0
+		for prim: ArtPrim in model.frame_prims(ArtPrim.DOOR, frame):
+			var x: float = snappedf(prim.aabb().get_center().x, 0.001)
+			columns[x] = columns.get(x, false) or prim.material == &"mint"
+		for x: float in columns:
+			sum += x
+			(
+				assert_bool(columns[x])
+				. override_failure_message("%s %s has no strip" % [label, x])
+				. is_true()
+			)
+		assert_int(columns.size()).override_failure_message(label).is_equal(HALL_COLUMNS[frame])
+		assert_float(sum).override_failure_message(label).is_equal_approx(0.0, 0.001)
+		for x: float in before:
+			(
+				assert_bool(columns.has(x))
+				. override_failure_message("%s lost %s" % [label, x])
+				. is_true()
+			)
+		before = columns
+
+
+## The gate lies in the +y wall in the exit cell's column, at the exit's depth: the exit cell's
+## centre is `door_depth_milli` in front of the door plane, so a tank born in the doorway drives out
+## of the gate the art draws.
+func test_the_motor_hall_door_lies_in_its_wall_at_the_exit_depth() -> void:
+	var def: BuildingDef = load(HALL_DEF) as BuildingDef
+	var n: int = def.footprint.x
+	assert_int(def.door_depth_milli).is_greater(0)  # P796 turned the drive-out on.
+	var want: float = def.door_depth_milli / 1000.0
+	var exit_y: float = def.exit.y + 0.5 - n / 2.0
+	var from_x: float = def.exit.x - n / 2.0
+	for prim: ArtPrim in (load(HALL) as ArtModel).primitives(ArtPrim.DOOR):
+		var box: AABB = prim.aabb()
+		var label: String = prim.line
+		assert_float(exit_y - box.get_center().y).override_failure_message(label).is_equal_approx(
+			want, PLANE_TOLERANCE
+		)
+		(
+			assert_bool(box.position.x >= from_x and box.end.x <= from_x + 1.0)
+			. override_failure_message(label)
+			. is_true()
+		)
+
+
+## The Heavy Yard's sheet has the part the view reads: `door`, three pre-rendered frames on disk.
 func test_the_heavy_yard_sheet_has_a_door_of_three_frames() -> void:
 	var sheet: IsoSheetDef = (load(IsoIndex.PATH) as IsoIndex).sheet(&"vehicle_factory")
 	assert_bool(sheet.has_part(ArtPrim.DOOR)).is_true()

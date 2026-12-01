@@ -114,6 +114,15 @@ func test_own_spawns_offer_placed_and_unit_ready_and_the_enemys_do_not() -> void
 	assert_array(Array(_watch.counts)).is_equal([0, 0, 0, 0, 0])
 
 
+## A claimed vehicle coming back for the player (P724c, CLAIMED) offers no unit ready; a SPAWNED of
+## the same type does.
+func test_a_claim_offers_no_unit_ready() -> void:
+	assert_bool(_watch.read(_with([_event(World.Event.CLAIMED, TANK, ME)]), ME)).is_false()
+	assert_int(_count(CommanderWatch.Kind.UNIT_READY)).is_equal(0)
+	assert_bool(_watch.read(_with([_event(World.Event.SPAWNED, TANK, ME)]), ME)).is_true()
+	assert_int(_count(CommanderWatch.Kind.UNIT_READY)).is_equal(1)
+
+
 func test_an_own_building_lost_offers_only_with_flag_0() -> void:
 	assert_bool(_watch.read(_with([_event(World.Event.DIED, LAB, ME)]), ME)).is_true()
 	assert_int(_count(CommanderWatch.Kind.BUILDING_LOST)).is_equal(1)
