@@ -11,6 +11,7 @@ const MatchRig: GDScript = preload("res://tests/ui/support/match_rig.gd")
 const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const Rig: GDScript = preload("res://tests/sim/mission/mission_rig.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
+const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const FakeFlow: GDScript = preload("res://tests/ui/support/fake_menu_flow.gd")
 const FakeProgression: GDScript = preload("res://tests/ui/support/fake_progression.gd")
 const FakeAudio: GDScript = preload("res://tests/ui/support/fake_audio.gd")
@@ -148,7 +149,9 @@ func test_the_panel_fits_at_six_sizes_after_a_win_and_a_loss() -> void:
 	_long_words()
 	for win: bool in [true, false]:
 		for size: Vector2i in ScreenSizes.ALL:
-			get_window().size = size
+			var profile: UiMetrics = _profile(size)  # The phone's own dp, as on the device.
+			UiScale.set_override(profile)
+			get_window().size = profile.window_size
 			await await_idle_frame()
 			await _open(win)
 			if not win:
@@ -170,6 +173,14 @@ func _long_words() -> void:
 	_words.add_message(&"mission.test.visit", "Visit both points with a rifle squad")
 	_words.add_message(&"mission.test.collect", "Destroy every enemy building on the map")
 	TranslationServer.add_translation(_words)
+
+
+func _profile(size: Vector2i) -> UiMetrics:
+	for profiles: Dictionary[StringName, UiMetrics] in [UiProfiles.all(), UiProfiles.portrait()]:
+		for profile_name: StringName in profiles:
+			if profiles[profile_name].window_size == size:
+				return profiles[profile_name]
+	return null
 
 
 func _assert_fits(label: String, win: bool) -> void:
@@ -196,6 +207,13 @@ func _assert_fits(label: String, win: bool) -> void:
 	var buttons: Array[String] = ["PlayAgainButton", "BackButton"]
 	if win:
 		buttons.append("NextMissionButton")
+		# Sideways NEXT MISSION shares the row of RETRY and MISSIONS (the height is short);
+		# upright it has a row of its own.
+		var shared: bool = (
+			_button(screen, "NextMissionButton").get_parent()
+			== _button(screen, "PlayAgainButton").get_parent()
+		)
+		assert_bool(shared).override_failure_message(label).is_equal(not HudLayout.is_portrait())
 	for part: String in buttons:
 		var button: Button = _button(screen, part)
 		var rect: Rect2 = button.get_global_rect()

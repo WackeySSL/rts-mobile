@@ -33,7 +33,7 @@ const EMBLEM_ART: String = "res://assets/art/svg/icons/glyph_%s.svg"
 const EMBLEM_DP: float = 64.0
 ## Sideways a mission's objectives get a column of their own width (at most half the safe width),
 ## so their lines never take the width of the star row or wrap into a tall, narrow panel.
-const MISSION_COLUMN_DP: float = 380.0
+const MISSION_COLUMN_DP: float = 460.0
 
 @export var runner: MatchRunner
 ## Tests inject these before the match ends; null means the autoloads. `rank_xp` is the XP each
@@ -69,7 +69,8 @@ var _again: Button
 var _back_button: Button
 var _scroll: ScrollContainer  ## The panel's scroll; its bar takes width while it shows.
 var _mission: MissionResult
-var _next: Button
+var _next: Button  ## Upright a row of its own over the buttons; sideways first in their row.
+var _buttons: HBoxContainer
 
 
 func _ready() -> void:
@@ -113,6 +114,7 @@ func _ready() -> void:
 	_next.visible = false
 	var row: HBoxContainer = HBoxContainer.new()
 	column.add_child(row)
+	_buttons = row
 	MapSelectText.register()
 	_again = add_button(row, _again_text(), _play_again)
 	_again.name = &"PlayAgainButton"
@@ -147,12 +149,20 @@ func _apply_dp() -> void:
 	_grid.add_theme_constant_override("h_separation", gap)
 	_emblem.custom_minimum_size = UiScale.dp_vec(EMBLEM_DP, EMBLEM_DP)
 	_xp_bar.custom_minimum_size.y = UiScale.dp(XP_BAR_DP)
-	if _mission != null:
+	if _mission != null and _next != null:
 		var safe: Rect2 = SafeAreaMargin.rect_inside(
 			get_viewport().get_visible_rect(), SafeAreaMargin.DEFAULT_MARGIN_DP
 		)
 		var column_px: float = minf(UiScale.dp(MISSION_COLUMN_DP), safe.size.x * 0.5)
 		_mission.custom_minimum_size.x = 0.0 if _body.vertical else column_px
+		# Sideways height is short: NEXT MISSION joins RETRY and MISSIONS in their row.
+		var home: Container = column if _body.vertical else _buttons
+		if _next.get_parent() != home:
+			_next.reparent(home, false)
+		if home == column:
+			column.move_child(_next, _buttons.get_index())
+		else:
+			_buttons.move_child(_next, 0)
 
 
 @warning_ignore("integer_division")
@@ -243,6 +253,7 @@ func _show_xp() -> void:
 	if _mission.visible:  # The stars and counts, and NEXT MISSION once the flow names one.
 		_mission.show_score(flow.last_summary() if _owns() else null, award)
 		_next.visible = _owns() and flow.next_mission() != null
+		_pin_again()  # Sideways NEXT MISSION shares RETRY's row.
 	# The XP box holds its space too (invisible) while the score is pending, so a late award that
 	# fills it moves nothing; a score that pays nothing collapses it.
 	if not _xp_shown:
@@ -487,5 +498,7 @@ func _pin_again() -> void:
 	)
 	_back_button.custom_minimum_size.x = UiScale.dp(back_dp)
 	room -= _back_button.get_combined_minimum_size().x + row.get_theme_constant("separation")
+	if _next != null and _next.visible and _next.get_parent() == row:  # Sideways, beside them.
+		room -= _next.get_combined_minimum_size().x + row.get_theme_constant("separation")
 	_again.custom_minimum_size.x = clampf(wide, floor_px, maxf(floor_px, room))
 	_again.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
