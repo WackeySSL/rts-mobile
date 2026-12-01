@@ -90,6 +90,10 @@ static func problems(scenario: ScenarioDef) -> PackedStringArray:
 		_check_objective(objective, [areas, groups, types], out)  # alloc-ok
 		if objective != null and not _known(sites, objective.site):
 			out.append("objective %s names an unknown site" % objective.id)
+		elif objective != null and objective.kind == MissionObjectiveDef.Kind.RESCUE:
+			var at: int = sites.find(objective.site)
+			if at < 0 or objective.count < 1 or objective.count > mission.captives[at].count:
+				out.append("objective %s rescues no site, or more than it holds" % objective.id)
 	if mission.forbidden_players.size() != mission.forbidden_types.size():
 		out.append("forbidden_players and forbidden_types differ in size")
 	else:
@@ -226,8 +230,8 @@ static func _check_action(
 
 ## A captive site (ADR 0056 section 6); `ids`: areas, groups and types. The holding group is one
 ## enemy building spawn, in no build tab, with slots for the captives and an unload reach that
-## clears its footprint; the captive group is the local player's. The unit budget with the captives
-## is the mission data test's (P713).
+## clears its footprint; the captive group is the local player's; it names an extraction area. The
+## unit budget with the captives is the mission data test's (P713).
 static func _check_site(
 	scenario: ScenarioDef, site: MissionCaptiveDef, ids: Array, out: PackedStringArray
 ) -> void:
@@ -243,8 +247,8 @@ static func _check_site(
 		out.append(label + " holds no rows or an unknown type")
 	if captive < 0 or mission.groups[captive].owner != local:
 		out.append(label + " frees into no group of the local player")
-	if not _known(groups, site.guard_group) or not _known(ids[0], site.extraction):
-		out.append(label + " names an unknown guard group or extraction area")
+	if not _known(groups, site.guard_group) or not ids[0].has(site.extraction):
+		out.append(label + " names an unknown guard group or no extraction area")
 	var guards: bool = site.release & MissionCaptiveDef.Release.GUARDS != 0
 	if (site.release & ~3) != 0 or (guards and not ids[0].has(site.yard)):
 		out.append(label + " has bad release bits or no yard")

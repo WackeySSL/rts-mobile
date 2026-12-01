@@ -1029,6 +1029,24 @@ actions fit in one row (about 340 production lines), so no P703b.
   OWN_COUNT that may fire) and member lookups to `Mission.check`'s return.
 - **No golden moves.**
 
+### Implementation notes (P705, 2026-11-30)
+Stacked on P702. P708 had already added `MatchSetup.mission_id`, the version bump and
+`ResumeStore`'s refusal, and P695b has since taken `MatchSetup` `VERSION` 3, so P705 adds no
+version.
+- **The snapshot** copies, under their World names: `mission_areas` and `mission_objectives` (the
+  def records, static in a match, for the markers and the card's words), `mission_obj_state`,
+  `mission_obj_progress` and `mission_obj_start` (the card and its timer), `mission_msg_id` and
+  `mission_msg_tick` (the message line), and `mission_allowed` (the build drawer's LOCKED card,
+  P711). It also copies the scalars `mission_period` (0: no mission) and `mission_player`. The
+  captives', items' and other mechanics' arrays stay in `NOT_COPIED` until P726. Every field
+  goes through the one `capture()`, so SYNC and WORKER agree; the WORKER lockstep compares every
+  copied field.
+- **`MatchSummary.from_snapshot`**, for a mission only, copies `objective_states`. `bonus_done` is
+  true when the mission has at least one BONUS and all of them are DONE: a mission with no BONUS
+  gets no second star. `captives_rescued` and `items_delivered` stay 0 until P720 and P722.
+- **Resume:** a file that names a mission is refused on read and deleted (a new test; the write
+  refusal was P708's).
+
 ### Implementation notes (P720, 2026-11-30)
 `MissionCaptiveDef` (`MissionRulesDef.captives`, at most `SITES_MAX` 4) and the `MissionLoad.Site`
 record in `mission_sites`; the site pass is in `Mission.check`, after the row pass and before the
@@ -1060,6 +1078,28 @@ triggers, so a CAPTIVES_FREED trigger sees a site freed on the same check.
 - **No native change, no golden moves, no `STATE_FORMAT` step:** `mission_site_freed` was hashed
   since P701 and is sized only in a mission world; both implementations step a release to the same
   hash.
+
+### Implementation notes (P721, 2026-11-30)
+Stacked on P720.
+- **`Mission.remove_step`** runs in REMOVE, after `Carry.perish` and before `World.remove_dead`
+  (the `Sim.gd` line), and only on a check tick of a world with a site before the end. For each
+  site's captive group, a LIVE member is EXTRACTED when its living, complete row stands in the
+  extraction area (hp 0, `build_left` `Mission.EXTRACTED` -4, so it leaves in the same REMOVE with
+  DIED flag `Removal.FLAG_EXTRACTED` 4 and `Outcome.count_losses` skips it), or when its passenger
+  record rides a living carrier of the local player standing in the area (the record is dropped
+  through the new narrow seam `Carry.drop_extracted`; the carrier stays). A record in an enemy's
+  building is never extracted. No allocation: the group's member slots, and the passenger table
+  for a member with no row.
+- **Order:** REMOVE comes before PRODUCTION in a step, so RESCUE sees an extraction on the same
+  tick it happens.
+- **RESCUE:** progress is the site's captive members that are EXTRACTED, DONE at `count`.
+  MissionRules: RESCUE names a known site with `count` 1..the site's count, and a site's extraction
+  area is now required.
+- **The view, until P727's lift-out:** `EffectsLayer` plays no death burst for flag 4 (as for a
+  boarding), and `BattleSounds` has no cue for it; both are tested.
+- `Carry.unload_from` rebuilds the building lists only when `_unload` took a record out.
+- **No native change, no golden moves, no `STATE_FORMAT` step;** the P701 rig (a mission with no
+  site) replays to the same hash.
 
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
