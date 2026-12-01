@@ -249,8 +249,9 @@ static func remove_step(world: World) -> void:
 
 ## Right after `World.remove_dead`: the rows `_claim` marked this tick come back with their ids as
 ## rows of the mission's player (`World.insert_row`, idle; its fog starts at that player's next
-## update, the derived lists rebuild on `rows_version`), each with a SPAWNED event. The scratch
-## `mission_claim_*` arrays are empty again afterwards. Allocates at event cadence only.
+## update, the derived lists rebuild on `rows_version`), each with a CLAIMED event (P724c, not a
+## SPAWNED: no unit-ready cue, no exit puff). The scratch `mission_claim_*` arrays are empty again
+## afterwards. Allocates at event cadence only.
 static func claim_insert(world: World) -> void:
 	var ids: PackedInt32Array = world.mission_claim_id
 	if ids.is_empty():
@@ -265,7 +266,7 @@ static func claim_insert(world: World) -> void:
 			world.mission_claim_y[at]
 		)
 		if row >= 0:
-			WorldRows.push_unit_event(world, World.Event.SPAWNED, row)
+			WorldRows.push_unit_event(world, World.Event.CLAIMED, row)
 	world.mission_claim_id.clear()
 	world.mission_claim_type.clear()
 	world.mission_claim_hp.clear()
