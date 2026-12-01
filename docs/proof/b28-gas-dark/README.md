@@ -16,13 +16,18 @@ Yes to the look is also yes to that change of the rule.
 1. `01-best-gas-field-zoom-2-before-above-after-below.png`: the gas field beside its brine
    cells, zoom 2, before above and after below (landscape, half size).
 2. `02-tanker-on-gas-after-zoom-2-crop.png`: the Tanker on a full gas cell, after, zoom 2.
-3. `gas-before-landscape-pair-zoom-1.png` and `gas-after-landscape-pair-zoom-1.png`: zoom 1, the
+3. `03-colour-blind-heron-gas-water-scrub-rock-after.png`: Heron Fords, after, zoom 2. A gas
+   field near the river, a scrub patch and a rock patch, in four panels: normal, deuteranopia,
+   tritanopia (Machado 2009, severity 1.0, in linear RGB) and Rec. 601 greyscale.
+4. `04-colour-blind-curlew-gas-rock-after.png`: the same four panels for a Curlew Crags gas field
+   3 tiles from raised rock.
+5. `gas-before-landscape-pair-zoom-1.png` and `gas-after-landscape-pair-zoom-1.png`: zoom 1, the
    gas field (left) and the nearest oil field (right), both with brine.
-4. `gas-before-landscape-gas-zoom-2.png` and `gas-after-landscape-gas-zoom-2.png`: zoom 2 on the
+6. `gas-before-landscape-gas-zoom-2.png` and `gas-after-landscape-gas-zoom-2.png`: zoom 2 on the
    gas field.
-5. `gas-before-landscape-tanker-zoom-2.png` and `gas-after-landscape-tanker-zoom-2.png`: zoom 2 on
+7. `gas-before-landscape-tanker-zoom-2.png` and `gas-after-landscape-tanker-zoom-2.png`: zoom 2 on
    the Tanker.
-6. `gas-before-portrait-*.png` and `gas-after-portrait-*.png`: the same three views in portrait. At
+8. `gas-before-portrait-*.png` and `gas-after-portrait-*.png`: the same three views in portrait. At
    zoom 1 the gas field sits at the map's west edge, so the zoom 2 shots show it better.
-7. `gas-after-kestrel-flats-landscape-zoom-2.png` and `gas-after-heron-fords-landscape-zoom-2.png`:
+9. `gas-after-kestrel-flats-landscape-zoom-2.png` and `gas-after-heron-fords-landscape-zoom-2.png`:
    the after look on the other two maps' ground.
