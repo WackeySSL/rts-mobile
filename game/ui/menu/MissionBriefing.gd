@@ -63,7 +63,8 @@ func _ready() -> void:
 	_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_child(_left)
 	_body.add_child(_right)
-	_words(_left, def.text_key("hook"), &"").name = &"Hook"
+	_words(column, def.text_key("hook"), &"").name = &"Hook"
+	column.move_child(_body, column.get_child_count() - 1)  # The hook stands over the body.
 	_build_preview(rules)
 	_build_sides()
 	var commander: StringName = StringName("mission.commander.%s.name" % def.side)
@@ -175,7 +176,7 @@ func _build_sides() -> void:
 	var enemy: StringName = MissionDef.SIDES[1 - MissionDef.SIDES.find(def.side)]
 	for pair: Array in [[def.side, ResultText.YOU], [enemy, ResultText.ENEMY]]:
 		_glyph(row, EMBLEMS.get(pair[0]), EMBLEM_DP)
-		_label(row, "%s · %s" % [tr(pair[1]), tr(SIDE_WORDS[pair[0]])], &"MenuLockNote")
+		_label(row, "%s · %s" % [tr(pair[1]), tr(SIDE_WORDS[pair[0]])], &"MenuLockNote", false)
 
 
 ## The objectives told at the start, primary first, then the conditions, then BONUS.
@@ -206,15 +207,17 @@ func _build_best() -> void:
 		return
 	var row: HBoxContainer = HBoxContainer.new()
 	row.name = &"Best"
+	row.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
 	_right.add_child(row)
 	var stars: int = book.stars(def.id)
 	for index: int in MissionDef.MAX_STARS:
 		var star: TextureRect = _glyph(row, STAR_ART, GLYPH_DP)
 		star.modulate = star.get_theme_color(&"money" if index < stars else &"text_mute", TOKENS)
-	_label(row, tr(MissionsScreen.COUNT) % [stars, MissionDef.MAX_STARS], &"MenuLockNote")
+	_label(row, tr(MissionsScreen.COUNT) % [stars, MissionDef.MAX_STARS], &"MenuLockNote", false)
 	var seconds: int = book.best_ticks(def.id) / Sim.TICK_RATE
 	if seconds > 0:
-		_label(row, tr(BEST_TIME) % [seconds / 60, seconds % 60], &"MenuLockNote").name = (&"BestTime")
+		var time: String = tr(BEST_TIME) % [seconds / 60, seconds % 60]
+		_label(row, time, &"MenuLockNote", false).name = &"BestTime"
 
 
 ## Words under key `key`, or none when the key has no words yet (a label that stays hidden).
@@ -225,11 +228,13 @@ func _words(parent: Control, key: Variant, look: StringName) -> Label:
 	return label
 
 
-func _label(parent: Control, text: String, look: StringName) -> Label:
+## A label of `look`; `wrap` only where it has a width of its own (a line in a row of glyphs does
+## not: it would wrap to one letter a line).
+func _label(parent: Control, text: String, look: StringName, wrap: bool = true) -> Label:
 	var label: Label = Label.new()
 	label.text = text
 	label.theme_type_variation = look
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	parent.add_child(label)

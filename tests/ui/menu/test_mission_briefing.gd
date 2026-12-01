@@ -155,6 +155,21 @@ func test_start_is_the_one_primary_and_in_view_at_six_sizes() -> void:
 		assert_float(rect.size.y).override_failure_message(label).is_greater_equal(
 			UiScale.dp(64.0) - TOLERANCE_PX
 		)
+		# No label wrapped to a column of letters: each shown one is wider than its widest word.
+		for node: Node in _briefing.find_children("*", "Label", true, false):
+			var line: Label = node as Label
+			if not line.is_visible_in_tree() or line.text.length() < 4:
+				continue
+			var font: Font = line.get_theme_font("font")
+			var font_size: int = line.get_theme_font_size("font_size")
+			var widest: float = 0.0
+			for word: String in line.text.split(" "):
+				widest = maxf(widest, font.get_string_size(word, 0, -1.0, font_size).x)
+			(
+				assert_float(line.size.x)
+				. override_failure_message("%s '%s'" % [label, line.text])
+				. is_greater_equal(widest - TOLERANCE_PX)
+			)
 		# In the footer bar, beside the back link: in view however far the words scroll.
 		(
 			assert_bool(_briefing.footer.is_ancestor_of(start))
