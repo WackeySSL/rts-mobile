@@ -239,7 +239,7 @@ func test_long_words_stay_inside_the_dock() -> void:
 	_world.mission_msg_tick[0] = 0
 	_world.mission_obj_state[1] = MissionObjectiveDef.State.ACTIVE
 	_publish()
-	await _open(Vector2i(2400, 1080))
+	await _open(ScreenSizes.LANDSCAPE[1])  # 2400x1080: the shortest dock.
 	for i: int in 4:
 		await await_idle_frame()
 	var dock: Rect2 = _card.dock.dock
