@@ -15,6 +15,8 @@ const FACE: StringName = &"wall_face"
 const RIM: StringName = &"wall_rim"
 const KINDS: Array[StringName] = [FACE, TOP, RIM]  ## The draw order of a cell's pieces.
 const FOAM: StringName = &"foam"
+## A ridge look's cast shadow on the ground at the rock's foot (P656c2b): `rock/shadow/<nw|nw_w>`.
+const SHADOW: StringName = &"shadow"
 const PROP_FOOT: int = 40  ## A sorted prop's origin is this far above its canvas bottom (P689a).
 const WATER: StringName = &"water"
 const FALLBACK_TOP: StringName = &"grass"  ## The crest top of a terrain that has none.

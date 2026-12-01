@@ -7,7 +7,7 @@ script = ExtResource("1_model")
 art_id = &"renew_tanker"
 faction = &"renew"
 category = &"veh"
-silhouette = "Fuel Runner: a quick white four-wheeled tanker with a glass-fronted cab, a blue band and a mint light bar on the nose, a rimmed team plate on its roof, and behind the cab a long round glass tank of milky mint-white brine with a dark sight band along its top and salt-crust lines at its middle seam, on a narrow dark frame, in white cradle ribs with two blue rings, cut white end caps, a dark catwalk with a mint beacon and a dark hatch dome with a white cap on top."
+silhouette = "Brine Runner: a quick white four-wheeled tanker with a glass-fronted cab, a blue band and a mint light bar on the nose, a rimmed team plate on its roof, and behind the cab a long round glass tank of milky mint-white brine with a dark sight band along its top and salt-crust lines at its middle seam, on a narrow dark frame, in white cradle ribs with two blue rings, cut white end caps, a dark catwalk with a mint beacon and a dark hatch dome with a white cap on top."
 detail = 2
 prims = PackedStringArray(
 "prism hull gunmetal 0.5 -0.31 0 0.3 0.1 0.3 axis=y sides=10",

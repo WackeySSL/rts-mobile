@@ -34,7 +34,7 @@ const PREFIXES: Dictionary = {
 }
 
 ## Where the id of a deleted row goes, so that no later row takes it. Never remove an entry.
-const RETIRED: Array[String] = []
+const RETIRED: Array[String] = ["later-deploy"]  ## Moved to Orders as `orders-deploy` (P859).
 
 
 ## Every table row as {"id", "section", "line"}; an `id` of "" is a row without one.

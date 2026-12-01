@@ -107,6 +107,7 @@ masks = Dictionary[StringName, PackedStringArray]({
 &"ramp": PackedStringArray("ne_low_cheek", "ne_low_plain", "ne_high_cheek", "ne_high_plain", "ne_whole_cheek", "ne_whole_plain", "se_low_cheek", "se_low_plain", "se_high_cheek", "se_high_plain", "se_whole_cheek", "sw_low_cheek", "sw_low_plain", "sw_high_cheek", "sw_high_plain", "sw_whole_cheek", "nw_low_cheek", "nw_low_plain", "nw_high_cheek", "nw_high_plain", "nw_whole_cheek", "nw_whole_plain"),
 &"ramp_corner": PackedStringArray("n_outer", "n_side_ne", "n_side_nw", "n_inner", "e_outer", "e_side_ne", "e_side_se", "e_inner", "w_outer", "w_side_nw", "w_side_sw", "w_inner", "s_outer", "s_side_se", "s_side_sw", "s_inner"),
 &"foam": PackedStringArray("side_ne", "side_nw", "outer_n", "inner_n"),
+&"shadow": PackedStringArray("nw", "nw_w"),
 &"road": PackedStringArray("nw_se", "ne_sw", "nw_ne", "ne_se", "se_sw", "sw_nw"),
 &"tree": PackedStringArray("0", "1", "2", "3", "4", "5"),
 &"ruin": PackedStringArray("0", "1", "2", "3"),
@@ -117,13 +118,15 @@ kinds = Dictionary[StringName, PackedStringArray]({
 &"grass": PackedStringArray("base", "road", "wall_top", "wall_rim"),
 &"sand": PackedStringArray("base", "blend", "road", "wall_top", "wall_rim"),
 &"scrub": PackedStringArray("base", "blend", "wall_top", "wall_rim", "tree"),
-&"rock": PackedStringArray("base", "wall_top", "wall_face", "wall_rim", "ramp", "ramp_corner", "edge"),
+&"rock": PackedStringArray("base", "wall_top", "wall_face", "wall_rim", "ramp", "ramp_corner", "edge", "shadow"),
 &"water": PackedStringArray("base", "shore", "foam"),
 &"ore": PackedStringArray("base", "blend"),
 &"house": PackedStringArray("ruin"),
 &"bridge": PackedStringArray("deck", "pier")
 })
 pieces = Dictionary[StringName, String]({
+&"rock/shadow/nw": "looks/crags/crags_ridge_shadow_nw.png",
+&"rock/shadow/nw_w": "looks/crags/crags_ridge_shadow_nw_w.png",
 &"rock/wall_face/l0_s": "looks/crags/crags_rock_wall_face_l0_s.png",
 &"rock/wall_face/l0_s_1": "looks/crags/crags_rock_wall_face_l0_s_1.png",
 &"rock/wall_face/l0_s_e": "looks/crags/crags_rock_wall_face_l0_s_e.png",
