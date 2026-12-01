@@ -1403,9 +1403,9 @@ now); part `outer` (O), `inner` (I) and the two side cells named by the arm they
   `height` and `cols`; empty heights give the old keys). For each end column of a straight ramp or corner arm:
   back wall B when the cell beside the min end column is HIGH or CLIFF, front face F when the cell beside the max
   end column is not. Low span: B and F `back_front`, B `back`, F `cheek`, none `plain`; high span: B `cheek`, else
-  `plain`; whole as before. Ramps that jut out give today's keys. Eight new pieces,
-  `rock/ramp/<dir>_low_back` and `<dir>_low_back_front` (128 x 126), join `high_<dir>_cheek`. P688d's rule stands:
-  the `se` and `sw` pieces have no front stub, so their `back_front` equals `back`.
+  `plain`; whole as before. Ramps that jut out give today's keys. Six new pieces,
+  `rock/ramp/<dir>_low_back` and `ne`/`nw_low_back_front` (128 x 126), join `high_<dir>_cheek`. P688d's rule stands:
+  the `se` and `sw` pieces have no front stub, so they have no `back_front` and `RampKit` gives `back`.
 
 ### R7. AI (§11, P683)
 - `PlayerView`'s ramp facts come from `MapRelief.ramps`, shape included, as **mouths** (a foot

@@ -7,9 +7,9 @@ extends RefCounted
 ## (low in the lower half, high in the upper, whole for a one-cell ramp), and the cheek stands on
 ## the end columns that carry a wall, from the heights beside them (B21): the back wall B on the
 ## min side (north or west) where the cell beside is raised, the front face F on the max side
-## (south or east) where it is not. Low takes `back_front`, `back`, `cheek` (F) or `plain`; high
-## `cheek` (B) or `plain`; whole `cheek` on the min column. Without heights a ramp is taken to jut
-## out of the plateau.
+## (south or east) where it is not. Low takes `back_front` (`ne`, `nw`), `back`, `cheek` (F) or
+## `plain`; high `cheek` (B) or `plain`; whole `cheek` on the min column. Without heights a ramp
+## is taken to jut out of the plateau.
 ## A corner ramp (R2): its D x D square at the outer corner takes `rock/ramp_corner/<climb>_<part>`
 ## (climb n, e, s, w from `CORNER_NW`, `CORNER_NE`, `CORNER_SE`, `CORNER_SW`; part outer, inner and
 ## the two side cells named by the arm they continue). The other cells are arm cells: the arm's
@@ -151,10 +151,12 @@ static func _straight(
 			lateral == last
 			and not (_raised(height, cols, vertical, col, row, 1) if known else false)
 		)
+		# The `se` and `sw` ramps have no front stub (P688d): their back wall alone is the piece.
+		var stub: bool = dir == MapRelief.DIR_N or dir == MapRelief.DIR_W
 		if span == "low":
 			kind = (
 				"back_front"
-				if back and front
+				if back and front and stub
 				else ("back" if back else ("cheek" if front else "plain"))
 			)
 		elif span == "high":

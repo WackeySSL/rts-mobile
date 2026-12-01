@@ -246,7 +246,9 @@ func test_a_one_wide_ramp_cut_in_on_the_back_side_only_takes_back_and_front_on_i
 		for cell: Vector2i in [Vector2i(4, 4), Vector2i(4 + int(not vertical), 4 + int(vertical))]:
 			if _climbed(ramps, dir, cell.x, cell.y) == 0:
 				low = cell
-		assert_str(_key_with(ramps, height, low)).is_equal("%s_low_back_front" % WAYS[dir])
+		# `se` and `sw` have no front stub (P688d): their back wall alone is the piece.
+		var kind: String = "back_front" if dir == N or dir == W else "back"
+		assert_str(_key_with(ramps, height, low)).is_equal("%s_low_%s" % [WAYS[dir], kind])
 
 
 func test_the_back_wall_comes_from_the_neighbour_heights_never_without_them() -> void:
@@ -407,7 +409,7 @@ func test_the_band_keys_hold_the_straight_and_corner_pieces_the_kit_has() -> voi
 		straights += int(String(key).begins_with("rock/ramp/"))
 	assert_int(corners).is_equal(16)
 	# Re-pinned for B21 (the ramps' back wall pieces). Before: 22.
-	assert_int(straights).is_equal(30)
+	assert_int(straights).is_equal(28)
 	# The standard kit has all four corners, the back corner s too (P688d).
 	var standard: Array[StringName] = WallKit.relief_keys(load(KIT) as TerrainKitDef)
 	assert_array(standard).contains([&"rock/ramp_corner/n_outer", &"rock/ramp_corner/s_outer"])

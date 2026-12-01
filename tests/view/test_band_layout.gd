@@ -8,7 +8,7 @@ const BAND_WIDTH: int = IsoAtlas.PAGE_MAX_PX
 const MAIN_SHELF_ROWS: int = 528  # Re-pinned for B21 (the ramps' back wall pieces). Before: 514.
 ## The same on `band_layout`'s skyline (B9, lit only, measured).
 ## Re-pinned for B21 (the ramps' back wall pieces). Before: 440.
-const MAIN_BAND_ROWS: int = 476
+const MAIN_BAND_ROWS: int = 468
 
 
 func test_eight_tall_cells_and_nine_short_ones_need_no_extra_shelf() -> void:
