@@ -239,6 +239,19 @@ static func lay_mine(
 	return command
 
 
+## Send the own HQ vehicle in `unit_ids` (exactly one id; the sim drops any other count) to
+## deploy (ADR 0063 section 2): the footprint's origin tile is the tile of the point (milli-tiles),
+## as for `place`. `target_id` stays 0 and the payload is empty.
+@warning_ignore("shadowed_variable")
+static func deploy(
+	player_id: int, unit_ids: PackedInt32Array, target_x: int, target_y: int
+) -> Command:
+	var command: Command = _of(Type.DEPLOY, player_id, unit_ids)
+	command.target_x = target_x
+	command.target_y = target_y
+	return command
+
+
 ## Set the stance of the own mobile `unit_ids`: normal (`hold` false) or hold position (ADR 0037
 ## section 15); the payload is [0] or [1].
 @warning_ignore("shadowed_variable")

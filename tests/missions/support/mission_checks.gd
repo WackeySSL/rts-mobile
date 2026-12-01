@@ -10,12 +10,17 @@ extends RefCounted
 ## SPAWN arrival and every order's target tile on a ground cell; every area with a cell a ground
 ## unit reaches from the local player's first unit (a BFS over the loaded World's `move_cost`,
 ## TRACKED or FOOT); and per side the scripted units (spawns and SPAWN blocks, no buildings) at most
-## `UNITS_PER_SIDE`, so production keeps room inside the 150-unit budget. The captives and the
-## carried squads join that count, and the items their reach rules, with P713b.
+## `UNITS_PER_SIDE`, so production keeps room inside the 150-unit budget, the captives counted on
+## the local player's side (passenger records count toward the unit cap); and (P713b) every
+## site's muster tile a cell a foot unit can stand on, and every item a cell within its
+## `pick_reach` a foot unit reaches, its `pick_reach` at least `HOUSE_REACH` on a house cell.
 ## Per catalog: `MissionCatalog.problem`, each mission's files where ADR 0056 section 2 puts them,
 ## and no two missions of a chapter with the same main goal kind (the kind of the first PRIMARY).
 
 const UNITS_PER_SIDE: int = 110
+## ADR 0056 section 7: an item on a house cell (blocked) is taken from beside the house.
+const HOUSE_REACH: int = 1500
+const HOUSE: String = "H"
 const PARTS: Array[String] = ["title", "hook", "brief"]
 const GROUND: Array[int] = [World.MoveClass.TRACKED, World.MoveClass.FOOT]
 
@@ -55,6 +60,13 @@ static func problems(
 	for trigger: MissionTriggerDef in rules.triggers:
 		for action: MissionActionDef in trigger.actions:
 			_check_action(world, action, owners, units, out)
+	for site: MissionCaptiveDef in rules.captives:
+		var local: int = scenario.local_player
+		units[local] += site.count if local < units.size() else 0
+		var muster: Vector2i = site.muster_tile
+		var at: Vector2i = muster * World.MILLI_PER_TILE + Vector2i.ONE * World.TILE_CENTRE
+		if not _stands(world, at.x, at.y, World.MoveClass.FOOT):
+			out.append("site %s musters on a cell a foot unit cannot stand on" % site.id)
 	for player: int in range(1, units.size()):
 		if units[player] > UNITS_PER_SIDE:
 			out.append("player %d has %d scripted units" % [player, units[player]])
@@ -189,6 +201,38 @@ static func _check_areas(
 				found = found or reached[0][cell] == 1 or reached[1][cell] == 1
 		if not found:
 			out.append("area %s cannot be reached by a ground unit" % area.id)
+	for item: MissionItemDef in rules.items:
+		_check_item(world, scenario, item, reached[1], out)
+
+
+## An item is taken from a cell within its `pick_reach` (from its cell's centre) that a foot unit
+## reaches, and from beside the house when it lies on a house cell.
+@warning_ignore("integer_division")
+static func _check_item(
+	world: World,
+	scenario: ScenarioDef,
+	item: MissionItemDef,
+	foot: PackedByteArray,
+	out: PackedStringArray
+) -> void:
+	var centre: Vector2i = item.cell * World.MILLI_PER_TILE + Vector2i.ONE * World.TILE_CENTRE
+	var span: int = item.pick_reach / World.MILLI_PER_TILE + 1
+	var near: bool = false
+	for y: int in range(maxi(item.cell.y - span, 0), mini(item.cell.y + span + 1, world.map_rows)):
+		for x: int in range(
+			maxi(item.cell.x - span, 0), mini(item.cell.x + span + 1, world.map_cols)
+		):
+			var at: Vector2i = (
+				Vector2i(x, y) * World.MILLI_PER_TILE + Vector2i.ONE * World.TILE_CENTRE
+			)
+			var reach_ok: bool = (at - centre).length_squared() <= item.pick_reach * item.pick_reach
+			near = near or (reach_ok and foot[y * world.map_cols + x] == 1)
+	if not near:
+		out.append("item %s cannot be picked up by a foot unit" % item.id)
+	var map: MapDef = scenario.map
+	var on_house: bool = map != null and map.rows[item.cell.y][item.cell.x] == HOUSE
+	if on_house and item.pick_reach < HOUSE_REACH:
+		out.append("item %s lies in a house with a pick_reach under 1,500" % item.id)
 
 
 ## The cells `move_class` reaches from `home` over the World's passability (8 neighbours).

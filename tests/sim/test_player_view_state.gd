@@ -340,8 +340,10 @@ func test_no_public_array_of_the_view_is_one_of_the_worlds() -> void:
 	# (`type_pads`, `type_upgrade` and the three upgrade lists), and the three mine tables of P295
 	# (`type_mine_weapon`, `type_mine_cost` and `type_move_class`), `type_radar` of P576,
 	# `type_harvest_kind` of P811 (`ore_kind` is a byte array, not counted), the two deploy tables
-	# of P852 (`type_deploys_to` and `type_deploy_ticks`) and `upgrade_stat` of P845.
-	assert_int(touched).is_equal(61)
+	# of P852 (`type_deploys_to` and `type_deploy_ticks`) and `upgrade_stat` of P845, and the three
+	# mission arrays of P706 (`mission_flags`, `mission_obj_state`, `mission_areas`; empty here, a
+	# copy in a mission world: tests/ai/test_mission_ai.gd).
+	assert_int(touched).is_equal(64)
 	assert_int(world.state_hash()).is_equal(state)
 	assert_int(world.defs_hash()).is_equal(defs)
 	assert_array(Array(world.type_cost)).is_equal(Array(costs))

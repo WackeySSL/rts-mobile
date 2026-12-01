@@ -31,16 +31,19 @@ const FLAT_MIRROR_LUMEN: int = 2621
 const BAND_STANDARD: int = 440
 ## Curlew Crags' ridge look: its own raised rock and props, no relief piece (ADR 0053 §7, P656c2b).
 const BAND_CRAGS: int = 464
-## Every sheet, the captives with them, and the select sheet: 2887 + 31 for P858's Hubcar.
-const MISSION_CROSS: int = 2918
+## Every sheet, the captives with them, and the select sheet: 2887 + 31 for P858's
+## Hubcar, + 93 for P857's Spudder.
+const MISSION_CROSS: int = 3011
 ## The kit growth room of each relief class (`_room`), measured on this tree.
 const ROOM_RELIEF_CROSS: int = 776
 const ROOM_RELIEF_MIRROR_DERRICK: int = 822
 const ROOM_RELIEF_MIRROR_LUMEN: int = 923
-const ROOM_MISSION_CROSS: int = 626
+const ROOM_MISSION_CROSS: int = 533  ## 626 before P857's Spudder.
 ## Art drawn ahead of its data row: the sheet exists, the type joins a roster later. Empty again
 ## when that row lands.
-const AWAITING_ROSTER: Dictionary[StringName, String] = {&"renew_hq_vehicle": "P859"}
+const AWAITING_ROSTER: Dictionary[StringName, String] = {
+	&"renew_hq_vehicle": "P859", &"fossil_hq_vehicle": "P859"
+}
 const P744_TRIGGER_ROWS: int = 64  ## Plan row P744: a class within 64 rows of the budget.
 
 
