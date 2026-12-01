@@ -707,10 +707,13 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# Re-pinned for P814b (the ore fallback of `_orient`: the fossil AI aims its refinery at the ore
 	# again). Before: [2, 2, 388], [5, 3, 461] and [0, 0, 364]. Hard seed 1 has 2 stale drops that
 	# are not expired and Normal seed 1 has 1, inside the limit.
+	# SEAT2-4 (ADR 0065 section 12, exception 35: a waiting seat is checked against the World of its
+	# view, not of its think) moved the expired column only: [2, 0, 538] -> [2, 1, 538] and
+	# [1, 0, 352] -> [1, 1, 352]; Hard seed 1 keeps 1 stale drop and Normal seed 1 none.
 	# P809s (the east and west depth of the factories' door: a factory facing EAST or WEST births its
-	# unit at its own wall) moved Normal seed 1 only. Before: [1, 0, 352]. One stale drop, expired 0,
-	# inside the limit; the Hard seeds are unchanged.
-	var cases: Array = [[1, hard, [2, 0, 538]], [2, hard, [0, 0, 753]], [1, NORMAL, [1, 0, 381]]]
+	# unit at its own wall) moved Normal seed 1's last column only: [1, 1, 352] -> [1, 1, 381]; the
+	# Hard seeds are unchanged.
+	var cases: Array = [[1, hard, [2, 1, 538]], [2, hard, [0, 0, 753]], [1, NORMAL, [1, 1, 381]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0
