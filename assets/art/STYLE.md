@@ -3855,8 +3855,9 @@ cell nearest it. A mirror match draws one look and one prop a field.
   anchored at the pit's ground point **(144, 86)** with the ground circle of **radius 1.5 tiles
   (1500 milli)** of `crater.svg`, so the view's scale `r / 1500` holds; under them the shell scorch
   `scorch_shell`, **64 x 40**, anchor **(32, 21)**, radius **340 milli**, a shallow dent and a soot
-  stain. `game/view/CraterRegions.gd` lists the rects, anchors and radii. The pit is soot (#0F0E0D
-  to #333231) fading out to the earth of the rim (#665440 and darker), the debris #4D453B; the
+  stain. `game/view/CraterRegions.gd` lists the rects, anchors and radii. The pit is soot (RGB 15, 14, 13
+  to 51, 50, 49) fading out to the earth of the rim (RGB 102, 84, 64 and darker), the debris
+  RGB 77, 69, 59 (baked shades, written without a hash: they are in no SVG of the row); the
   heightfield is flat from 0.97 of the radius out and the decal is see-through at the circle, with
   a ragged, thinning fade from about 0.8, so it lies on grass, sand and a plateau alike. No ink on
   a rect's edge, no team-key texel (`tests/art/test_crater_sheet.gd` pins both and each ground
