@@ -393,8 +393,9 @@ static func _turned(off: Vector2i, turns: int) -> Vector2i:
 ## `T R^k = R^-k T`, so the first slots stay behind the base and the layouts are exact mirrors.
 ## In a mixed match the cells of its harvester's kind are ranked first (ADR 0061 section 5,
 ## `_own_kind`). If there are none, the nearest explored cell of any kind is taken: at the first
-## PLACE a base may have seen only the other kind's cells of its field, and a 2x2 chequer block
-## always lies inside a field, so a refinery by any cell of the field stands by own-kind cells too.
+## PLACE a base may have seen only the other kind's cells of its field, and an own-kind cell lies
+## within 2 tiles of any field cell (ADR 0061 section 2, "Reach"). The fallback cell is latched
+## with the turn and kept after own-kind cells come into view.
 func _orient(view: PlayerView, memory: AiMemory) -> void:
 	if _turns >= 0:
 		return

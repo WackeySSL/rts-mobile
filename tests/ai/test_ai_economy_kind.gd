@@ -9,6 +9,7 @@ extends GdUnitTestSuite
 const Rig: GDScript = preload("res://tests/ai/support/opponent_rig.gd")
 const AiRig: GDScript = preload("res://tests/ai/support/ai_rig.gd")
 const SmokeRun: GDScript = preload("res://tests/smoke/smoke_run.gd")
+const TransposeMatch: GDScript = preload("res://tests/ai/support/transpose_match.gd")
 
 const SIDE: int = 64
 const REFINERY: Dictionary[String, String] = {"fossil": "refinery", "renew": "renew_refinery"}
@@ -68,18 +69,21 @@ func test_a_match_of_one_kind_or_a_view_without_kinds_ranks_every_cell() -> void
 
 func test_a_base_that_has_explored_only_the_other_kind_still_aims_at_its_cell() -> void:
 	# P814b: at the first PLACE a base may have seen one cell of its field, of the other kind. The
-	# nearest explored cell of any kind is the aim then, not (-1, -1).
-	for entry: Array in [["fossil", 1], ["renew", 2]]:
+	# nearest explored cell of any kind is the aim then, not (-1, -1). A second other-kind cell, the
+	# one nearest the enemy's Headquarters, is explored too: the fallback ranks from its own
+	# Headquarters, so the nearer of the two wins.
+	for entry: Array in [["fossil", 1, "renew"], ["renew", 2, "fossil"]]:
 		var world: World = _world(SmokeRun.FLATS)
 		var own: int = world.type_harvest_kind[AiRig.type_of(world, REFINERY_HARVESTER[entry[0]])]
 		var other: int = 1 - own
 		var economy: AiEconomy = _latch(world, entry[0], entry[1])
+		var enemy: AiEconomy = _latch(world, entry[2], 3 - entry[1])
 		var cell: int = _nearest_cell(world, economy, other, -1)
-		_explore_only(world, entry[1], [cell])
+		var far: int = _nearest_cell(world, enemy, other, -1)
+		assert_int(_gap(world, economy, _tile(far))).is_greater(_gap(world, economy, _tile(cell)))
+		_explore_only(world, entry[1], [far, cell])
 		var latched: AiEconomy = _latch(world, entry[0], entry[1])
-		assert_object(latched._ore).override_failure_message(entry[0]).is_equal(
-			Vector2i(cell % SIDE, cell / SIDE)
-		)
+		assert_object(latched._ore).override_failure_message(entry[0]).is_equal(_tile(cell))
 
 
 func test_an_own_kind_cell_beats_a_nearer_cell_of_the_other_kind() -> void:
@@ -128,8 +132,10 @@ func test_the_tie_rule_of_the_fallback_picks_mirrored_cells_for_both_seats() -> 
 	# Two other-kind cells at the same distance from each Headquarters (as the layout suite's tie
 	# test), the only ones explored: both seats take the mirrored one.
 	var ring: Array[Vector2i] = [Vector2i(14, 8), Vector2i(8, 14)]
-	for entry: Array in [["fossil", 1, 1], ["renew", 2, 0]]:
+	for entry: Array in [["fossil", 1], ["renew", 2]]:
 		var world: World = _world(SmokeRun.FLATS)
+		var own: int = world.type_harvest_kind[AiRig.type_of(world, REFINERY_HARVESTER[entry[0]])]
+		var other: int = 1 - own
 		var cells: PackedInt32Array = PackedInt32Array()
 		for cell: Vector2i in ring:
 			if entry[1] == 1:
@@ -137,7 +143,7 @@ func test_the_tie_rule_of_the_fallback_picks_mirrored_cells_for_both_seats() -> 
 			else:
 				cells.append((SIDE - 1 - cell.y) * SIDE + SIDE - 1 - cell.x)
 		world.ore_cell = cells
-		world.ore_kind = PackedByteArray([entry[2], entry[2]])
+		world.ore_kind = PackedByteArray([other, other])
 		var latched: AiEconomy = _latch(world, entry[0], entry[1])
 		var want: Vector2i = ring[0] if entry[1] == 1 else Vector2i(SIDE - 15, SIDE - 9)
 		assert_object(latched._ore).override_failure_message(entry[0]).is_equal(want)
@@ -169,10 +175,34 @@ func test_each_cross_ai_aims_its_first_refinery_at_ore_and_the_two_are_mirrors()
 			. override_failure_message("seat %d" % ai.player_id)
 			. is_greater_equal(0)
 		)
+	var aims: Dictionary[int, Vector2i] = {}
+	for controller: AiController in controllers:
+		aims[(controller as OpponentAi).player_id] = (controller as OpponentAi).economy._ore
+	assert_object(aims[2]).is_equal(Vector2i(SIDE - 1 - aims[1].x, SIDE - 1 - aims[1].y))
 	assert_int(wide[1]).is_equal(wide[2])
 	assert_object(sites[2]).is_equal(
 		Vector2i(SIDE - sites[1].x - wide[1], SIDE - sites[1].y - wide[1])
 	)
+
+
+## P814b on a transpose map (the P684 fixture, its seat 2 in the reflected frame), made a cross
+## match with every ore cell of the other kind: the fallback ranks them, and its tie (the fixture's
+## field and its extra cell are as near the Headquarters) goes the same way in both frames, so
+## seat 2's aim is the transpose of seat 1's.
+func test_on_a_transpose_map_the_fallback_tie_gives_transposed_cells() -> void:
+	var aims: Array[Vector2i] = []
+	for player: int in [1, 2]:
+		var world: World = TransposeMatch.start(1, ["normal", "normal"] as Array[String])["world"]
+		assert_int(world.map_symmetry).is_equal(MapRelief.SYM_TRANSPOSE)
+		AiRig.explore_all(world)
+		world.ore_mixed = 1
+		var own: int = world.type_harvest_kind[AiRig.type_of(world, "harvester")]
+		world.ore_kind.fill(1 - own)
+		var economy: AiEconomy = _latch(world, "fossil", player)
+		assert_bool(economy._reflect).is_equal(player == 2)
+		aims.append(economy._ore)
+	assert_int(aims[0].x).is_greater_equal(0)
+	assert_object(aims[1]).is_equal(Vector2i(aims[0].y, aims[0].x))
 
 
 # --- Helpers ---------------------------------------------------------------------------------
@@ -242,7 +272,7 @@ func _economy_of(faction: String, player: int) -> AiEconomy:
 
 
 ## Closes the fog and explores only the ore `cells`.
-func _explore_only(world: World, player: int, cells: Array) -> void:
+func _explore_only(world: World, player: int, cells: Array[int]) -> void:
 	world.fog.explored.fill(0)
 	for cell: int in cells:
 		world.fog.explored[(player - 1) * world.map_cols * world.map_rows + cell] = 1
