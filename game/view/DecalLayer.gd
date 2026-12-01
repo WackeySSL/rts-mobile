@@ -4,20 +4,21 @@ extends Node2D
 ## (3) and the fog (4), so a unit standing in front of a building stands on its cast shadow. It
 ## holds the building shadows, sprites that are regions of the atlas's unsorted page (P237; all of
 ## them are one draw call), and the craters that destroyed buildings leave, sprites of one texture
-## (`crater_texture`, `decals/crater.svg`, a second call and only once a crater exists). The
+## (`crater_texture`, the baked sheet `decals/craters.png`, a second call and only once a crater
+## exists). The
 ## shadows are children of `Shadows` and the craters of `Craters`, in that order, so a shadow that
 ## is added later never splits the craters' batch. The layer draws nothing itself and does no work
 ## in a frame: `BuildingLayer` adds and removes the sprites when the rows change.
-## A crater is the art's ground circle (radius `CRATER_ART_RADIUS_MILLI`) scaled to the radius it
-## is given; the art is centred on the pit. When the art is not in the project (P105 brings it) a
-## crater is not drawn, and a texture assigned to `crater_texture` stands in (tests do).
+## A crater is one of the sheet's three variants (P766, `CraterRegions.CRATERS`, picked by the
+## crater's id with `LifeClock.pick`, so a crater looks the same each time it is drawn), its ground
+## circle scaled to the radius it is given (`CraterRegions.draw_scale`) and its pit's ground point
+## (the variant's anchor) on the crater's ground point. With no sheet a crater is not drawn, and a
+## texture assigned to `crater_texture` stands in (tests do).
 
 const Z_DECALS: int = 1
-const CRATER_ART: String = "res://assets/art/svg/decals/crater.svg"
-## The radius of the ground circle that the crater art draws, milli-tiles (STYLE.md "Fields").
-const CRATER_ART_RADIUS_MILLI: int = 1500
+const SALT_CRATER: int = 0x6C000000  ## `LifeClock.pick`'s salt for a crater's variant.
 
-var crater_texture: Texture2D = null  ## Null: no crater art, so `add_crater` draws nothing.
+var crater_texture: Texture2D = null  ## Null: no crater sheet, so `add_crater` draws nothing.
 
 var _shadows: Node2D = Node2D.new()
 var _craters: Node2D = Node2D.new()
@@ -31,12 +32,13 @@ func _init() -> void:
 	_craters.name = "Craters"
 	add_child(_shadows)
 	add_child(_craters)
-	crater_texture = crater_art()
+	crater_texture = CraterRegions.texture()
 
 
-## The crater art (`CRATER_ART`), null when it is not in the project. `MineLayer`'s scorch is it.
-static func crater_art() -> Texture2D:
-	return load(CRATER_ART) as Texture2D if ResourceLoader.exists(CRATER_ART) else null
+## The variant of the crater `id` (`CraterRegions.CRATERS`): the same for the same id.
+static func crater_variant(id: int) -> StringName:
+	var craters: Array[StringName] = CraterRegions.CRATERS
+	return craters[LifeClock.pick(id, SALT_CRATER, craters.size())]
 
 
 ## Takes `shadow`, a building's cast shadow, as a child of the layer.
@@ -56,19 +58,27 @@ func shadow_count() -> int:
 	return _shadows.get_child_count()
 
 
-## Leaves a crater of ground radius `radius_milli` at the world px `at`; false, with nothing drawn,
-## when there is no crater texture. A crater on relief (`lift` px above the flat ground, with the
+## Leaves a crater of ground radius `radius_milli` at the world px `at`, the variant of `id` (a
+## building's id, a rupture's landing point); false, with nothing drawn, when there is no crater
+## texture. A crater on relief (`lift` px above the flat ground, with the
 ## sorted world `world`) lies on the plateau top, in the sorted world (P687b): its picture at `at`,
 ## its sort point at the front of its ground circle plus half a diamond and `Relief.pad_px`, so it
 ## is drawn after every top it covers and before the low ground in front of the cliff.
-func add_crater(at: Vector2, radius_milli: int, lift: int = 0, world: Node2D = null) -> bool:
+func add_crater(
+	at: Vector2, radius_milli: int, lift: int = 0, world: Node2D = null, id: int = 0
+) -> bool:
 	if crater_texture == null:
 		return false
+	var variant: StringName = crater_variant(id)
 	var crater: Sprite2D = Sprite2D.new()
 	crater.name = "Crater"
 	crater.texture = crater_texture
+	crater.region_enabled = true
+	crater.region_rect = Rect2(CraterRegions.region(variant))
+	crater.centered = false
+	crater.offset = -CraterRegions.anchor(variant)
 	crater.position = at
-	crater.scale = Vector2.ONE * (float(radius_milli) / CRATER_ART_RADIUS_MILLI)
+	crater.scale = Vector2.ONE * CraterRegions.draw_scale(variant, radius_milli)
 	if lift <= 0 or world == null:
 		_craters.add_child(crater)
 		return true
@@ -78,7 +88,7 @@ func add_crater(at: Vector2, radius_milli: int, lift: int = 0, world: Node2D = n
 		+ IsoProjection.HALF_H
 	)
 	crater.position.y += key
-	crater.offset.y = -key / crater.scale.y
+	crater.offset.y -= key / crater.scale.y
 	_lifted_holder(world).add_child(crater)
 	return true
 

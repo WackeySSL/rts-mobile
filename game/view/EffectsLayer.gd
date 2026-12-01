@@ -448,7 +448,7 @@ func _add_ruptures(snap: MatchSnapshot, now: int) -> void:
 		_look_id = at.x * 31 + at.y  # A rupture has no id here: its landing point.
 		_push(Kind.BURST, now, ground, Vector2.ZERO, side)
 		if decals != null:
-			decals.add_crater(ground, radius, relief, world_sort)
+			decals.add_crater(ground, radius, relief, world_sort, _look_id)
 
 
 ## `[MINE_BLAST, mine id, x, y, weapon, owner, 0, 0]` (P293): a burst as wide as the circle of the

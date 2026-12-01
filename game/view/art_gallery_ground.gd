@@ -28,7 +28,6 @@ const LOOKS: Array[Dictionary] = [
 		&"cut": Rect2i(13, 15, 20, 17),
 	},
 ]
-const CRATER_ART: String = "res://assets/art/svg/decals/crater.svg"
 ## The colour the clear colour shows outside the map's diamond (STYLE.md, "Fog and terrain").
 const OFF_MAP_COLOR: Color = Color("16191D")
 const TERRAIN_IDS: Array[String] = ["grass", "sand", "scrub", "rock", "water", "ore"]
@@ -184,9 +183,9 @@ func _add_map(parent: Control, origin: Vector2) -> void:
 				field.name = "%s_%s_%d_%d" % [kind, stage, column, row]
 				map.add_child(field)
 	for cell: Vector2i in CRATER_CELLS:
-		var crater: Sprite2D = _sprite(CRATER_ART, cell_centre(origin, cell.x, cell.y))
+		var radius: int = roundi(CraterRegions.GROUND[&"crater_a"] * CRATER_CELLS[cell])
+		var crater: Sprite2D = _crater(cell_centre(origin, cell.x, cell.y), radius)
 		crater.name = "Crater%d_%d" % [cell.x, cell.y]
-		crater.scale = Vector2.ONE * CRATER_CELLS[cell]
 		map.add_child(crater)
 	for cell: Vector2i in WELLHEAD_CELLS:
 		var at: Vector2 = cell_centre(origin, cell.x, cell.y)
@@ -243,7 +242,9 @@ func _add_props(parent: Control, top: float) -> void:
 				_wellhead("Wellhead%d" % roundi(zoom * 100.0), Vector2(x, SWATCH_GROUND_Y), zoom)
 			)
 			x += 100.0 + 40.0 * zoom
-		swatch.add_child(_sprite(CRATER_ART, Vector2(CRATER_X_PX, SWATCH_GROUND_Y)))
+		swatch.add_child(
+			_crater(Vector2(CRATER_X_PX, SWATCH_GROUND_Y), CraterRegions.GROUND[&"crater_a"])
+		)
 
 
 ## The wellhead with its cast shadow under it, standing on `at`, at a zoom of the camera.
@@ -276,6 +277,19 @@ func _pumpjack(rig_name: String, at: Vector2) -> Node2D:
 		sprite.offset = -GroundAtlas.ANCHORS[key]
 		rig.add_child(sprite)
 	return rig
+
+
+## The baked crater `crater_a` (P766) of ground radius `radius_milli`, its pit on `at`.
+func _crater(at: Vector2, radius_milli: int) -> Sprite2D:
+	var sprite: Sprite2D = Sprite2D.new()
+	sprite.texture = CraterRegions.texture()
+	sprite.region_enabled = true
+	sprite.region_rect = Rect2(CraterRegions.region(&"crater_a"))
+	sprite.centered = false
+	sprite.offset = -CraterRegions.anchor(&"crater_a")
+	sprite.position = at
+	sprite.scale = Vector2.ONE * CraterRegions.draw_scale(&"crater_a", radius_milli)
+	return sprite
 
 
 func _sprite(path: String, centre: Vector2) -> Sprite2D:

@@ -60,14 +60,16 @@ func test_a_rupture_landing_on_seen_ground_bursts_and_leaves_a_crater_of_its_rad
 	assert_int(_decals.crater_count()).is_equal(1)
 	var crater: Sprite2D = _decals.find_child("Crater", true, false) as Sprite2D
 	assert_vector(crater.position).is_equal(ground)
-	var scale: float = float(radius) / DecalLayer.CRATER_ART_RADIUS_MILLI
+	var scale: float = CraterRegions.draw_scale(&"crater_a", radius)  # Every variant is 1500.
 	assert_vector(crater.scale).is_equal_approx(Vector2.ONE * scale, TOL)
 
 
 func test_the_deep_bores_crater_is_the_art_scaled_to_twice() -> void:
 	_land(AT)
 	var crater: Sprite2D = _decals.find_child("Crater", true, false) as Sprite2D
-	assert_vector(crater.scale).is_equal_approx(Vector2(2.0, 2.0), TOL)  # 3 tiles on 1.5.
+	# 3 tiles on 1.5, at the sheet's 2x.
+	var scale: float = CraterRegions.draw_scale(&"crater_a", 3000)
+	assert_vector(crater.scale).is_equal_approx(Vector2.ONE * scale, TOL)
 
 
 func test_a_smaller_radius_is_a_smaller_burst_and_crater() -> void:
@@ -77,7 +79,8 @@ func test_a_smaller_radius_is_a_smaller_burst_and_crater() -> void:
 	_land(AT)
 	_at(200)
 	var crater: Sprite2D = _decals.find_child("Crater", true, false) as Sprite2D
-	assert_vector(crater.scale).is_equal_approx(Vector2.ONE, TOL)
+	var scale: float = CraterRegions.draw_scale(&"crater_a", 1500)  # The sheet's own radius.
+	assert_vector(crater.scale).is_equal_approx(Vector2.ONE * scale, TOL)
 	var side: float = 2.0 * IsoProjection.ellipse_px(1500).x
 	assert_float(EffectsRig.target_width(_layer, 0)).is_equal_approx(side, 0.01)
 
