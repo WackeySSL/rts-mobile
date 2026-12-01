@@ -15,9 +15,9 @@ const OWN: String = "looks/heron/heron_"
 const PAGE_ROWS: int = 512
 const GRASS_BASES: int = 4  ## ADR 0053: at most 4 variants of a terrain a look replaces.
 ## Heron's own pieces: 4 grass, 4 sand and 4 water bases, 8 sand blends, 12 shores, 4 foam pieces
-## 6 roads each on grass and sand, 4 rock and 4 scrub bases, and P656g's 36 shores and 36 rock
-## edges by neighbour.
-const OWN_PIECES: int = 4 + 4 + 4 + 8 + 12 + 4 + 12 + 4 + 4 + 36 + 36
+## 6 roads each on grass and sand, 4 rock and 4 scrub bases, P656g's 36 shores and 36 rock edges
+## by neighbour, and P656h's second side pieces: 4 sand blends, 12 shores and 12 rock edges.
+const OWN_PIECES: int = 4 + 4 + 4 + 8 + 12 + 4 + 12 + 4 + 4 + 36 + 36 + 4 + 12 + 12
 
 
 func after_test() -> void:
@@ -142,8 +142,9 @@ func _mean(kit: TerrainKitDef, key: StringName) -> Color:
 
 
 ## Rock and scrub read as blocked ground (Michael, 2026-11-29): every Heron rock and scrub base has
-## raised detail (boulders, shrubs) that the flat standard base has not, seen as more texels far
-## from the base's own mean tone; the water's current lines likewise.
+## raised detail (boulders, shrubs), seen as texels far from the base's own mean tone, as the
+## standard ones have since P656c2s (`test_ground_kit_blocked.gd`); the water's current lines are
+## detail the flat standard water base has not.
 func test_rock_and_scrub_bases_carry_boulders_and_shrubs_and_water_its_current_lines() -> void:
 	var standard: TerrainKitDef = load(KIT) as TerrainKitDef
 	var look: TerrainKitDef = load(LOOK_KIT) as TerrainKitDef
@@ -152,10 +153,10 @@ func test_rock_and_scrub_bases_carry_boulders_and_shrubs_and_water_its_current_l
 			var key: StringName = StringName("%s/base/%d" % [terrain, number])
 			var own: float = _detail(look, key)
 			assert_float(own).override_failure_message(key).is_greater(0.04)
-			var flat: StringName = StringName("%s/base/0" % terrain)  # A plain standard base.
-			assert_float(own).override_failure_message(key).is_greater(
-				_detail(standard, flat) * 2.0
-			)
+			if terrain == "water":
+				assert_float(own).override_failure_message(key).is_greater(
+					_detail(standard, &"water/base/0") * 2.0
+				)
 
 
 ## The share of opaque texels more than 0.12 away (summed RGB) from the piece's mean.

@@ -116,8 +116,9 @@ release workflow (Michael, 2026-11-17). UMP consent before any ad request. Detai
   hand edits), and is outside ADR 0046's "all rights reserved". No prompt names another game,
   studio, faction, unit or brand; every AI picture is screened for resemblance to C&C, Red Alert
   or any other game before it is committed. Units still come from `tools/artgen/` (directions).
-- AI voice lines from ElevenLabs may ship for unit acknowledgements (select and order) only
-  (Michael, 2026-11-29; ADR 0057): a paid plan with the commercial licence, premade or Voice Design
+- AI voice lines from ElevenLabs may ship for unit acknowledgements (select and order) and
+  commander event lines only (Michael, 2026-11-29 and 2026-11-30; ADR 0057 and its Amendment 1):
+  a paid plan with the commercial licence, premade or Voice Design
   voices only (never a Voice Library voice, a clone or a sound-alike of a real person or any game),
   original lines screened against other games, each file's `assets/CREDITS.md` row marked "AI-made
   with ElevenLabs (paid plan, commercial licence), no copyright claimed by AppCode ApS", and

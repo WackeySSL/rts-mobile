@@ -113,12 +113,13 @@ const RUPTURE_LIFT: float = 0.25
 ## a shipped `data/units` file fires has a row, a hitscan one no puff (it lands no IMPACT) (P117d).
 ## The Phase 3 faction weapons take the row of the old weapon of the same kind of shooter, as
 ## `SpriteLift.MUZZLE_PX` does: `breaker_rocket` the rocket's, `redoubt_gun` the turret's and
-## `arcline_gun` the artillery's. The heavy cannon, turret and artillery rows are the defaults
-## those weapons always had, written out.
+## `arcline_gun` the artillery's, `facet_rifle` (ECO2a) the rifle's. The heavy cannon, turret and
+## artillery rows are the defaults those weapons always had, written out.
 @export var flash_px: Dictionary[StringName, float] = {
 	&"tank_cannon": 32.0,
 	&"rocket": 24.0,
 	&"rifle": 16.0,
+	&"facet_rifle": 16.0,
 	&"hoist_crew_gun": 16.0,
 	&"kite_crew_gun": 16.0,
 	&"heavy_cannon": 24.0,
@@ -138,6 +139,7 @@ const RUPTURE_LIFT: float = 0.25
 	&"tank_cannon": 31.0,
 	&"rocket": 13.0,
 	&"rifle": 13.0,
+	&"facet_rifle": 13.0,
 	&"hoist_crew_gun": 13.0,
 	&"kite_crew_gun": 13.0,
 	&"heavy_cannon": 13.0,
@@ -387,7 +389,8 @@ func _add_ruptures(snap: MatchSnapshot, now: int) -> void:
 	var radius: int = StrikeLandings.rupture_radius(snap) if landed > 0 else 0
 	if radius <= 0:
 		return  # Nothing landed, or a roster with no rupture to give it a size.
-	var side: float = IsoProjection.ellipse_px(radius).x
+	# The whole damage circle, as the mine's (Michael, 2026-11-30): ellipse_px is the half-width.
+	var side: float = 2.0 * IsoProjection.ellipse_px(radius).x
 	for index: int in landed:
 		var at: Vector2i = _landings.point(index)
 		if not (_landings.was_seen(index) or _seen(snap, at.x, at.y)):
@@ -400,9 +403,9 @@ func _add_ruptures(snap: MatchSnapshot, now: int) -> void:
 			decals.add_crater(ground, radius, relief, world_sort)
 
 
-## `[MINE_BLAST, mine id, x, y, weapon, owner, 0, 0]` (P293): a burst as wide as the weapon's
-## `blast_milli` at the cell, where the local player sees it or lost a unit to it (its sight went
-## with the unit in the same tick), as a rupture's (ADR 0037 section 8).
+## `[MINE_BLAST, mine id, x, y, weapon, owner, 0, 0]` (P293): a burst as wide as the circle of the
+## weapon's `blast_milli` at the cell, where the local player sees it or lost a unit to it (its
+## sight went with the unit in the same tick), as a rupture's (ADR 0037 section 8).
 ## The scorch it leaves is `MineLayer`'s. A weapon with no blast radius bursts nowhere.
 func _add_mine_blast(snap: MatchSnapshot, at: int, now: int) -> void:
 	var events: PackedInt32Array = snap.events
@@ -417,7 +420,8 @@ func _add_mine_blast(snap: MatchSnapshot, at: int, now: int) -> void:
 	)
 	if not (died or _seen(snap, events[at + 2], events[at + 3])):
 		return
-	var side: float = IsoProjection.ellipse_px(radius).x
+	# The whole damage circle, as a splash burst (Michael, 2026-11-30): ellipse_px is the half-width.
+	var side: float = 2.0 * IsoProjection.ellipse_px(radius).x
 	var ground: Vector2 = (
 		IsoProjection.ground_to_px(events[at + 2], events[at + 3])
 		- Vector2(0.0, _relief_px(events[at + 2], events[at + 3]))
@@ -498,8 +502,10 @@ func _last_seen_point(snap: MatchSnapshot, seen_end: Vector2, far_end: Vector2) 
 	return last
 
 
-## [IMPACT, projectile id, x, y, target id or 0, weapon, 0, 0]: a puff where the shell came down,
-## at the height it flew.
+## [IMPACT, projectile id, x, y, target id or 0, weapon, owner, splash radius or 0]: a puff where
+## the shell came down, at the height it flew, and for a splash radius above 0 a burst as wide as
+## the damage circle (twice the radius) on the ground there (ADR 0064 section 8; reduced effects
+## keep it, like the mine burst).
 func _add_impact(snap: MatchSnapshot, at: int, now: int) -> void:
 	var events: PackedInt32Array = snap.events
 	if not _seen(snap, events[at + 2], events[at + 3]):
@@ -510,6 +516,15 @@ func _add_impact(snap: MatchSnapshot, at: int, now: int) -> void:
 	)
 	var landing: Vector2 = _lifted(Vector2(events[at + 2], events[at + 3]), lift)
 	_push(Kind.PUFF, now, landing, Vector2.ZERO, puff_px.get(weapon_id, PUFF_DEFAULT_PX))
+	var radius: int = events[at + 7]
+	if radius > 0:
+		# The whole circle: ellipse_px is the half-width and a quad's size is its full side.
+		var side: float = 2.0 * IsoProjection.ellipse_px(radius).x
+		var ground: Vector2 = (
+			IsoProjection.ground_to_px(events[at + 2], events[at + 3])
+			- Vector2(0.0, _relief_px(events[at + 2], events[at + 3]))
+		)
+		_push(Kind.BURST, now, ground - Vector2(0.0, side * RUPTURE_LIFT), Vector2.ZERO, side)
 
 
 ## [DIED, unit id, x, y, type index, owner, DIED flag, 0]: a burst for a vehicle (any armour but
@@ -517,8 +532,10 @@ func _add_impact(snap: MatchSnapshot, at: int, now: int) -> void:
 func _add_death(snap: MatchSnapshot, at: int, now: int) -> void:
 	var events: PackedInt32Array = snap.events
 	match events[at + Removal.DIED_FLAG_AT]:
-		Removal.FLAG_CANCELLED, Removal.FLAG_BOARDED:
-			return  # A cancelled site plays nothing (ADR 0029 section 8, P165); nor does a boarding.
+		Removal.FLAG_CANCELLED, Removal.FLAG_BOARDED, Removal.FLAG_EXTRACTED:
+			# A cancelled site plays nothing (ADR 0029 section 8, P165); nor does a boarding, nor a
+			# captive lifted out at its pick-up (ADR 0056 section 6; its lift-out is P727's).
+			return
 		Removal.FLAG_SOLD:
 			return  # A sale packs up (`BuildingCollapse`): no burst (ADR 0037 section 3).
 	var own: bool = events[at + 5] == FogLayer.local_player_of(runner)

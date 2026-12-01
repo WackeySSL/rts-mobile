@@ -74,6 +74,453 @@
 			"screen": "s9, web search 2026-11-29 (exact phrase with RTS, C&C, Red Alert, StarCraft, Warcraft, Age of Empires, Company of Heroes, Dune), checked by the lead: no hits",
 			"text": "Target marked.",
 			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "queued_structure",
+			"id": "renew_cmd_queued_structure_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Fabrication begun.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "queued_structure",
+			"id": "renew_cmd_queued_structure_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Structure in the works.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "queued_unit",
+			"id": "renew_cmd_queued_unit_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Assembly queued.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "queued_unit",
+			"id": "renew_cmd_queued_unit_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Fitting one out now.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "queued_research",
+			"id": "renew_cmd_queued_research_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Study under way.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "structure_ready",
+			"id": "renew_cmd_structure_ready_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Fabrication finished. Pick a site.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "structure_ready",
+			"id": "renew_cmd_structure_ready_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Awaiting a site.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "structure_placed",
+			"id": "renew_cmd_structure_placed_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Site locked.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"count_min": 1,
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "unit_ready",
+			"id": "renew_cmd_unit_ready_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Fresh unit in the field.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"count_min": 1,
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "unit_ready",
+			"id": "renew_cmd_unit_ready_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Another one on the grid.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"count_min": 2,
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "unit_ready",
+			"id": "renew_cmd_unit_ready_2_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Two new in the field.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"count_min": 3,
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "unit_ready",
+			"id": "renew_cmd_unit_ready_3_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Three new in the field.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"count_min": 4,
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "unit_ready",
+			"id": "renew_cmd_unit_ready_4_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "A new wave in the field.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "cant_afford",
+			"id": "renew_cmd_cant_afford_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Credit short.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "cant_afford",
+			"id": "renew_cmd_cant_afford_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "We can't fund that.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "low_power",
+			"id": "renew_cmd_low_power_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Grid's overdrawn.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "low_power",
+			"id": "renew_cmd_low_power_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Demand over output.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "base_attacked",
+			"id": "renew_cmd_base_attacked_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Hostile fire on our structures.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "base_attacked",
+			"id": "renew_cmd_base_attacked_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Contact at the home grid.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "units_attacked",
+			"id": "renew_cmd_units_attacked_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Field units taking fire.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30; replacement approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "building_lost",
+			"id": "renew_cmd_building_lost_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit (replacement for a near-hit, screened again)",
+			"text": "A structure's gone dark.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "building_lost",
+			"id": "renew_cmd_building_lost_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "One of our structures fell.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "research_done",
+			"id": "renew_cmd_research_done_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Study finished.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "research_done",
+			"id": "renew_cmd_research_done_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Findings applied.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "strike_ready",
+			"id": "renew_cmd_strike_ready_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Strike charged.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30; replacement approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "strike_ready",
+			"id": "renew_cmd_strike_ready_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit (replacement for a near-hit, screened again)",
+			"text": "Capacitors at peak. Awaiting your mark.",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "renew_annoyed_1",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Input received. Repeatedly.",
+			"units": "any",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "renew_annoyed_2",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "I'm counting the taps.",
+			"units": "any",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "renew_annoyed_3",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Tap logged. Patience is not.",
+			"units": "any",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "renew_annoyed_4",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Continue, and I recalibrate toward you.",
+			"units": "any",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "renew_annoyed_5",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "My targeting doesn't exclude the command post.",
+			"units": "any",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "renew_annoyed_6",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Selection confirmed. Again. And again.",
+			"units": "any",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "renew_annoyed_7",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "One more and I report a fault: you.",
+			"units": "any",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "renew_annoyed_8",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Is this a test? I'm failing it on purpose.",
+			"units": "any",
+			"voice_id": "k6bUhLEaACRiFy6EuCys"
 		}
 	],
 	"model_id": "eleven_multilingual_v2",

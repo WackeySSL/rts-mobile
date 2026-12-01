@@ -74,6 +74,479 @@
 			"screen": "s9, web search 2026-11-29 (exact phrase with RTS, C&C, Red Alert, StarCraft, Warcraft, Age of Empires, Company of Heroes, Dune), checked by the lead: no hits",
 			"text": "Bring it down.",
 			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "queued_structure",
+			"id": "fossil_cmd_queued_structure_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Yard's on it.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "queued_structure",
+			"id": "fossil_cmd_queued_structure_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Laying the footings.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "queued_unit",
+			"id": "fossil_cmd_queued_unit_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Shop floor's rolling.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "queued_unit",
+			"id": "fossil_cmd_queued_unit_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Putting one together.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "queued_research",
+			"id": "fossil_cmd_queued_research_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Engineers are on it.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "structure_ready",
+			"id": "fossil_cmd_structure_ready_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Frame's done. Where d'you want it?",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "structure_ready",
+			"id": "fossil_cmd_structure_ready_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Ready to set down, Commander.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "structure_placed",
+			"id": "fossil_cmd_structure_placed_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Bolted down.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"count_min": 1,
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "unit_ready",
+			"id": "fossil_cmd_unit_ready_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Fresh crew rolling out.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"count_min": 1,
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "unit_ready",
+			"id": "fossil_cmd_unit_ready_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "One more for the line.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"count_min": 2,
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "unit_ready",
+			"id": "fossil_cmd_unit_ready_2_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Two more out the door.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"count_min": 3,
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "unit_ready",
+			"id": "fossil_cmd_unit_ready_3_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Three out the door.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"count_min": 4,
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "unit_ready",
+			"id": "fossil_cmd_unit_ready_4_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "A full batch out the door.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "cant_afford",
+			"id": "fossil_cmd_cant_afford_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Coffers are dry.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "cant_afford",
+			"id": "fossil_cmd_cant_afford_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Till's empty, Commander.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "low_power",
+			"id": "fossil_cmd_low_power_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Power's running thin.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "low_power",
+			"id": "fossil_cmd_low_power_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "The turbines can't keep up.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "base_attacked",
+			"id": "fossil_cmd_base_attacked_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "They're hitting the yard!",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "base_attacked",
+			"id": "fossil_cmd_base_attacked_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Trouble at home, Commander!",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "units_attacked",
+			"id": "fossil_cmd_units_attacked_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Crews taking fire!",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "building_lost",
+			"id": "fossil_cmd_building_lost_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "That one's rubble.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "building_lost",
+			"id": "fossil_cmd_building_lost_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "They flattened one of ours.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "research_done",
+			"id": "fossil_cmd_research_done_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Engineers came through.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "research_done",
+			"id": "fossil_cmd_research_done_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "New kit's on the books.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "strike_ready",
+			"id": "fossil_cmd_strike_ready_1",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "The big one's primed.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.2
+			},
+			"event": "strike_ready",
+			"id": "fossil_cmd_strike_ready_2",
+			"kind": "commander",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Strike's loaded. Your call.",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "fossil_annoyed_1",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Still here. Still waiting.",
+			"units": "any",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "fossil_annoyed_2",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Finger off the glass, Commander.",
+			"units": "any",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "fossil_annoyed_3",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "One more and I file a complaint.",
+			"units": "any",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30; replacement approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "fossil_annoyed_4",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit (replacement for a near-hit, screened again)",
+			"text": "Once more. See where the turret ends up.",
+			"units": "vehicle",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "fossil_annoyed_5",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Tap me again and I park on your boot.",
+			"units": "vehicle",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "fossil_annoyed_6",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "I've got a cannon, you know.",
+			"units": "vehicle",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "fossil_annoyed_7",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Tracks are fine. Stop checking.",
+			"units": "vehicle",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30; replacement approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "fossil_annoyed_8",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit (replacement for a near-hit, screened again)",
+			"text": "Carry on and I'm reversing over your lunch.",
+			"units": "vehicle",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "fossil_annoyed_9",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "Boots are laced. Stop checking.",
+			"units": "infantry",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
+		},
+		{
+			"approved": "Text approved by Michael 2026-11-30",
+			"edits": {
+				"container": "ogg",
+				"max_seconds": 2.5
+			},
+			"id": "fossil_annoyed_10",
+			"kind": "annoyed",
+			"screen": "s9, web search 2026-11-30 (exact phrase with RTS, quote, C&C/Red Alert, StarCraft, Warcraft, AoE, CoH, Dune), checked by the lead: no hit",
+			"text": "I know where you sleep, Commander.",
+			"units": "infantry",
+			"voice_id": "TN9sF9Eeyzd6JEvwAD96"
 		}
 	],
 	"model_id": "eleven_multilingual_v2",

@@ -87,7 +87,7 @@ func test_every_mask_of_the_table_has_a_piece_that_exists() -> void:
 			. is_true()
 		)
 		count += 1
-	assert_int(kit.masks[&"blend"].size()).is_equal(8)
+	assert_int(kit.masks[&"blend"].size()).is_equal(8 + 4)  # P656h: a second piece of each side.
 	assert_bool(kit.masks.has(&"lip")).is_false()
 	assert_int(kit.masks[&"wall_top"].size()).is_equal(4)
 	assert_array(kit.masks[&"wall_face"]).is_equal(PackedStringArray(["se", "sw", "s"]))
@@ -97,8 +97,8 @@ func test_every_mask_of_the_table_has_a_piece_that_exists() -> void:
 			["base", "wall_top", "wall_face", "wall_rim", "ramp", "ramp_corner", "edge"]
 		)
 	)
-	assert_int(kit.masks[&"shore"].size()).is_equal(12 + 36)  # P656g: 12 more for each of 3 lands.
-	assert_int(kit.masks[&"edge"].size()).is_equal(36)
+	assert_int(kit.masks[&"shore"].size()).is_equal(12 + 36 + 12)  # P656g: 12 for each of 3 lands.
+	assert_int(kit.masks[&"edge"].size()).is_equal(36 + 12)  # P656h: 4 side variants a land.
 	assert_int(count).is_equal(kit.pieces.size())
 
 
@@ -157,11 +157,14 @@ func test_a_wall_piece_stays_inside_the_prism_and_its_rim() -> void:
 		if not _is_wall(item):
 			continue
 		var image: Image = _image(item[3])
+		var crest: bool = String(item[3]).contains("_wall_crest_")
 		var most: float = -999.0
 		# A piece cut at the top (a ramp or corner) is foot-aligned: its rows count from the 136
 		# canvas's foot. A cone overlaps its tile by 0.01, so its foot may pass the prism by a texel.
 		var slack: float = 1.5 if item[1] == &"ramp_corner" else 0.5
 		var shift: int = 136 - image.get_height() if item[1] in [&"ramp", &"ramp_corner"] else 0
+		if crest:  # top-aligned on a canvas 8 rows taller: the apex is at row 16
+			shift = -TerrainKitDef.CREST_HEAD
 		for y: int in image.get_height():
 			for x: int in image.get_width():
 				if image.get_pixel(x, y).a > 0.0:
@@ -179,8 +182,13 @@ func test_a_wall_piece_stays_inside_the_prism_and_its_rim() -> void:
 		(
 			assert_float(most)
 			. override_failure_message("%s lies %.1f texels over the prism" % [item[3], most])
-			. is_less_equal(float(TerrainKitDef.RIM_MAX) + 0.5)
+			. is_less_equal(float(TerrainKitDef.RIM_MAX) + (6.0 if crest else 0.0) + 0.5)
 		)
+		if crest:
+			# P688d round 2: a crest's soft shadow reaches up to 14 texels over the sloped prism line
+			# (RIM_MAX 8 and the 6 more the crest's own 8 rows of head allow at the apex) and still
+			# leaves the canvas's top row empty.
+			assert_int(image.get_used_rect().position.y).is_greater_equal(1)
 
 
 ## The mean HSV value of the opaque texels.
@@ -379,12 +387,38 @@ func _centroid(points: Array) -> Vector2:
 	return sum / maxi(points.size(), 1)
 
 
+## The bare ground under a surface's variants: per texel, the colour most of them share (they are
+## baked from one ground, so a bare texel is the same colour in each). Its first variants are no
+## longer bare since P656c2s (the rock bases' boulders), so variant 0 is no reference.
+func _ground(
+	kit: TerrainKitDef, terrain: StringName, kind: StringName, names: PackedStringArray
+) -> Image:
+	var images: Array[Image] = []
+	for name: String in names:
+		images.append(_image(kit.path_of(terrain, kind, StringName(name))))
+	var ground: Image = images[0].duplicate() as Image
+	for y: int in ground.get_height():
+		for x: int in ground.get_width():
+			var votes: Dictionary[int, int] = {}
+			var best: Color = images[0].get_pixel(x, y)
+			var most: int = 0
+			for image: Image in images:
+				var c: Color = image.get_pixel(x, y)
+				var key: int = c.to_rgba32()
+				votes[key] = votes.get(key, 0) + 1
+				if votes[key] > most:
+					most = votes[key]
+					best = c
+			ground.set_pixel(x, y, best)
+	return ground
+
+
 func test_every_stone_variant_has_lit_stones_and_its_shadow_away_from_the_light() -> void:
 	var kit: TerrainKitDef = _kit()
 	var away_axis: Vector2 = Vector2(64.0, 32.0).normalized()
 	for surface: Array in STONE_SURFACES:
 		var names: PackedStringArray = _variant_names(kit, surface[0], surface[1])
-		var plain: Image = _image(kit.path_of(surface[0], surface[1], &"0"))
+		var plain: Image = _ground(kit, surface[0], surface[1], names)
 		var stone_variants: int = 0
 		var masks: Array[Dictionary] = []
 		var centres: Array[Vector2] = []
@@ -405,6 +439,11 @@ func test_every_stone_variant_has_lit_stones_and_its_shadow_away_from_the_light(
 							lit[Vector2i(x, y)] = c.v - g.v
 			if changed.size() < 60:
 				continue  # a plain variant
+			if not (
+				name.to_int()
+				in Array(kit.stone_variants[StringName("%s/%s" % surface.slice(0, 2))])
+			):
+				continue  # a rock base's boulders (P656c2s), not stones: test_ground_kit_blocked.gd
 			stone_variants += 1
 			var label: String = "%s/%s/%s" % [surface[0], surface[1], name]
 			masks.append(changed)

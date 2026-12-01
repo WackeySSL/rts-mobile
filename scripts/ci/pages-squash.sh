@@ -87,4 +87,6 @@ if ! site_git push -q --force-with-lease="$REF:$expected" origin "HEAD:$REF"; th
   exit 1
 fi
 echo "$BRANCH is now one commit"
-gh api -X POST "repos/$REPO/pages/builds" >/dev/null 2>&1 || echo "::warning::could not request a Pages build"
+# Pages deploys only what pages-deploy.yml uploads (B19): dispatch it on main.
+gh api -X POST "repos/$REPO/actions/workflows/pages-deploy.yml/dispatches" --raw-field ref=main >/dev/null 2>&1 ||
+  echo "::warning::could not dispatch pages-deploy.yml"

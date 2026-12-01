@@ -642,16 +642,18 @@ the aircraft in each faction's roster (Vehicles tab). The minelayers follow them
 ### The HQ vehicles (ADR 0063, P857 and P858)
 
 The vehicle each side builds to found another Headquarters (ADR 0063 sections 1 and 9): Facet's **Hubcar**
-(`renew_hq_vehicle`, P858); Ironward's Spudder joins this table with P857. Each is a `veh` model at detail 2 with a
+(`renew_hq_vehicle`, P858) and Ironward's **Spudder** (`fossil_hq_vehicle`, P857). Each is a `veh` model at detail 2 with a
 hull in 16 directions, a cast shadow and an item card, no turret, no damage picture and no lift; P859 puts it at the
 end of its side's roster. **Not C&C's MCV** (ADR 0063 section 9, Michael 2026-11-30): no cab-forward truck with a boxy
-rear body, no crane boom or folded crane arm, no yellow-grey construction livery, no lid that opens like a box.
+rear body, no crane boom, jib, hook or folded crane arm, no yellow-grey construction livery, no lid that opens like a box.
+The forms are written here in words before they are modelled.
 
 | Model | Silhouette |
 | --- | --- |
 | `renew_hq_vehicle` | Hubcar: a low, long six-wheeled flatbed with faceted corners, its lower body, sloped nose and deck in team-colour panels between white rails and thin white sills, a low glass canopy set into the nose with a team plate behind it and a mint light strip below it, and on the deck a tall folded hexagonal glass hub, belted in team colour, on a team-colour ring under a white cap, its solar petals stacked flat on top (team colour and blue-grey in turn) round a small mint core, with four folded dark pads at the deck's corners and a team plate at the tail. |
+| `fossil_hq_vehicle` | A long low crawler on two long dark tracks with seven road wheels each, a flat dark gunmetal hull under a team-coloured deck, a low sloped armoured nose with a dark slit window and a lamp bar and no cab, a squat winch house with team-coloured flanks on the rear half and a fat steel cable drum lying across its front, a square lattice drilling mast folded flat along the whole back from a hinge on the winch house roof to a crown block resting in a small A-frame over the nose, and four stowed outrigger beams at the deck corners, each with a jack and a round foot pad held up. |
 
-- **Words first** (ADR 0063 section 9): "a low six-wheeled white-ceramic flatbed carrying a folded hexagonal glass hub
+- **The Hubcar's words first** (ADR 0063 section 9): "a low six-wheeled white-ceramic flatbed carrying a folded hexagonal glass hub
   with solar petals stacked flat; it settles on four pads and the petals start to fan out" (the brace, P864). The
   deck is team colour rather than white: the detail-2 team band (30 to 65 % of the default view, ADR 0050 A3) cannot
   be met with a white deck under a glass hub (a white deck measured 12.8 %). The white stays on the canopy pod, the
@@ -661,15 +663,37 @@ rear body, no crane boom or folded crane arm, no yellow-grey construction livery
   it overlaps the Linecar 0.81, the Fuel Runner 0.75 and 0.74, the Swift 0.69, the Torque 0.65 and the Arcline 0.60
   in d10 and d06 (`tests/art/test_hq_vehicle_art.gd` holds every pair under 0.85; the first, lower hub gave 0.86
   against the Linecar).
-- **Team colour.** The lower body, nose, deck, the hub's ring, belt and two of its petals, a plate behind the canopy
+- **The Hubcar's team colour.** The lower body, nose, deck, the hub's ring, belt and two of its petals, a plate behind the canopy
   and one at the tail: 36.1 % of the default view (d10) and 35.4 to 48.6 % in every direction (30 to 65 % and 25 to
   75 %).
-- **Running gear and emitters.** `wheels` (six); an `exhaust` at the tail, a `damage` point and the KRITISK `burn2`
+- **The Hubcar's running gear and emitters.** `wheels` (six); an `exhaust` at the tail, a `damage` point and the KRITISK `burn2`
   on the hub, a `hang` bracket on the camera side; `scar_milli` 500.
 - **Canvas.** Hull 162 x 106, shadow 224 x 114, in 2x px. The pages count every sheet of the index, so they grow now,
   although no match bakes the Hubcar until P859 rosters it: page 1 cross-faction 2768 to 2835 and the Lumen Accord
   mirror 2621 to 2716; page 2 cross-faction 2602 to 2720 and the Lumen Accord mirror 1480 to 1596
   (`test_iso_atlas_budget.gd`); every page inside 3584.
+- **The Spudder's form, in words (P857).** An oilfield crawler rig, not a truck: the body is one long flat tracked
+  deck (about 1.7 tiles, the longest ground vehicle), and what stands on it is a tool, not a box. The drilling mast
+  is a tapered square derrick of steel chords and zigzag lacing, lying down nose-first: wide and deep at its hinge on
+  the winch house, narrow at the crown block (a steel block with a team-coloured sheave) that rests in a slim A-frame
+  over the nose. Nothing hangs from it (no hook, no line), it has no cab or operator's seat of its own and it never
+  swings: in P864's brace frames the four jacks come down on their pads and the mast starts to lift about its hinge,
+  as a land rig raises its derrick, and then the Rigworks rises in its place. The driver sits in the armoured nose
+  behind a slit window; there is no cab block. The winch house is low and chamfered with a vent grille on its roof
+  and a fat cable drum across its front, so the mast foot, the drum and the house read as the rig's draw-works.
+- **The Spudder's team colour.** The deck, the sloped nose, the winch house flanks, the four jack pads and the crown sheave; the
+  hull, the tracks, the mast and the drum stay dark gunmetal and steel (Ironward's L2 look: large team panels over a
+  dark body, as the Bullhead and the Bunk Wagon). Measured at zoom 1: 34.0 % of the default view (d06) and 26.9 to
+  36.2 % in every direction (the key band's 30 to 65 % and 25 to 75 %, `tests/art/test_hq_vehicle_art.gd`).
+- **The Spudder's size and height.** The longest ground vehicle (about 1.8 tiles with the crown block over the nose, longer than the
+  Tanker), no wider than 1.1 tiles: the stowed jacks stand inside the deck's width. The mast lies low enough that the
+  health bar stands 44 px over the ground point at zoom 1 (the vehicles' 14 to 45 px); its hull canvas is 188 x 140.
+- **The Spudder apart from its neighbours.** At 32 px in greyscale (default view, hulls only) the Spudder overlaps the Flarejack
+  0.50, the Bullhead, the Mortar Rig and the Tanker 0.79, the Bunk Wagon 0.76 and the Shot Truck 0.71 (the test holds
+  0.85). It is told from the Shot Truck, whose drill mast also lies on its bed, by its tracks, its missing cab and the
+  wide lattice of its mast, and from the Bunk Wagon by its open deck under the mast where the wagon has a tall box.
+- **The Spudder's running gear and emitters.** `tracks`; an `exhaust` and the `damage` and `burn2` points on the winch house roof
+  and a `hang` bracket on the right flank. No turret, no muzzle, no damage picture (a unit shows none).
 
 ### The minelayers (P292)
 
@@ -2657,6 +2681,7 @@ in doubt, choose a plainer real-world form.
 | Bunk Wagon (`fossil_bunk_wagon`) | A tall riveted crew box in Ironward orange on two long dark tracks, an orange deck and sloped nose under it, a steel roof edge round an orange roof with a round hatch, a vent and a lamp, a small rimmed team plate on the roof, three dark slit windows down each side, a dark rear door and a thin iron ladder up the right flank. | `iso/fossil/veh/fossil_bunk_wagon_{hull,shadow}_d<NN>.svg`, 16 + 16 frames, 158x124 |
 | Linecar (`renew_linecar`) | A low, long car with cut corners on four dark wheels, its whole lower body and sloped nose in team-colour panels with a thin white sill on each flank, two dark door seams, a long glass roof under a white lid with a team plate, a mint light strip on its blunt nose, a dark bumper at each end and a small mint beacon at the tail. | `iso/renew/veh/renew_linecar_{hull,shadow}_d<NN>.svg`, 16 + 16 frames, 150x92 |
 | Shot Truck (`fossil_shot_truck`) | A low flatbed truck on six dark wheels with orange hubs, an orange boxed cab with a rimmed team plate on its roof and a lamp bar, and on the orange bed a long steel drill mast on an orange housing laid slantwise on two iron cradles with its bit reaching past the tail, four fat orange shot cans with steel caps standing beside it, and orange rails down the bed. | `iso/fossil/veh/fossil_shot_truck_{hull,shadow}_d<NN>.svg`, 16 + 16 frames, 190x138 |
+| Spudder (`fossil_hq_vehicle`) | A long low crawler on two long dark tracks, a flat dark gunmetal hull under a team-coloured deck, a sloped armoured nose with a slit window and no cab, a squat winch house with a fat cable drum, a tapered square lattice drilling mast folded flat along the whole back to a crown block resting in an A-frame over the nose, and four stowed outrigger jacks at the corners. | `iso/fossil/veh/fossil_hq_vehicle_{hull,shadow}_d<NN>.svg`, 16 + 16 frames, 188x140 |
 | Seeder (`renew_seeder`) | A four-wheeled planter on a dark gunmetal chassis with a team-colour cab and deck, a small glass windscreen and a mint light on its nose, behind the cab a tall hexagonal glass hopper standing in a deep team-colour collar with a white band and a white cap with a mint light, and at the tail a jointed dark gunmetal planting arm that drops a white spike towards the ground. | `iso/renew/veh/renew_seeder_{hull,shadow}_d<NN>.svg`, 16 + 16 frames, 152x118 |
 | Shot charge and pulse seed marks (`assets/art/svg/marks/mine_<faction>_<own\|known>.svg`) | A squat steel can with an orange cap, and a flat white hexagonal plate with a team ring under a tall white spike with a mint light; the known enemy marks add a ring of dark dashes with a pale inner edge. | `svg/marks/mine_<faction>_<own\|known>.svg`, 144x96, ground point (72, 60), Keep File |
 | Patchers (`fossil_patchers`) | Two stocky olive figures under round steel pot helmets with a warm goggle strip, one with a wide steel kit chest and a warm lamp on its back under a team lid, the other with a long rust roll of patch line over its shoulders with a team cap at each end, a team yoke across each chest. | `iso/fossil/inf/fossil_patchers_{hull,shadow}_d<NN>.svg` and `_{walk,idle}_d<NN>_f<K>.svg`, 8 + 8 + 32 + 16 frames, 72x62, from `models/fossil/fossil_patchers.tres` |
@@ -2929,6 +2954,12 @@ camera zoom 1 are world px, and the SVG is twice as large.
   the repair drone and its shadow (`drone`, `drone_shadow`) of the Drone Dock's repairs.
 - `fx/strike_atlas.svg`, 480 x 472 at 2x (240 x 236 px, about 10 KB): the sprites of `StrikeFx` (z 55), the
   two superweapon looks.
+- `assets/art/fx/<kind>.png` (ADR 0059 section 3, plan rows P760 and P762): baked flipbooks, one strip of
+  16 square cells of 96 px per kind, rendered by `scripts/prerender.sh --fx` from
+  `assets/art/models/fx/<kind>_fx.tres`; the base anchor of a cell (`FxRegions.ANCHORS`) is the ground
+  point the game puts on the source. `explosion_smoke` (P762e): the smoke of a blast, warm dark grey
+  (about #2D2520 over its opaque texels), dense at birth, growing from about a third to two thirds of
+  its cell and thinning as it rises; smoke only, the hot core is P773's fireball shader.
 
 A layer draws a frame as a quad of its region, with `modulate` Color(1, 1, 1, alpha) and no other
 tint (the colours are baked in), growing and fading as its own rows say (the numbers are in
@@ -3341,7 +3372,7 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
 | `wall_face` | rock, raised | `se`, `sw`, `s` (both) | 3 | 128 x 136 |
 | `wall_rim` | rock, raised | `ne`, `nw`, `n` (both), `inner_n` | 4 | 128 x 136 |
 | `wall_top` | grass, sand, scrub (a cliff cell's top, P688) | variant 0 and 1 (plain, no stones) | 6 | 128 x 136 |
-| `wall_rim` | grass, sand, scrub (the back trim of that top, P688) | `ne`, `nw`, `n`, `inner_n` | 12 | 128 x 48 (cut under the top) |
+| `wall_rim` | grass, sand, scrub (the back trim of that top, P688) | `ne`, `nw`, `n`, `inner_n` | 12 | 128 x 56 (cut under the top: 48 rows and 8 of head) |
 | `ramp` | rock (P688) | `<dir>_<span>_<col>`: dir `ne`/`se`/`sw`/`nw`, span `low`/`high`/`whole`, col `cheek`/`plain` | 22 | 128 x 104 (low) or 128 x 136 |
 | `ramp_corner` | rock (P688c) | `<climb>_<part>`: climb `n`/`e`/`w`, part `outer`, `side_<arm>` (two) or `inner` | 12 | 128 x 104 (outer, side) or 128 x 136 (inner) |
 | `foam` | water, beside a cliff (P688) | `side_ne`, `side_nw`, `outer_n`, `inner_n` | 4 | 128 x 64 |
@@ -3388,8 +3419,8 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   header): a piece's origin is the cell's ground centre. Ground pieces (`foam` too) are the 128 x 64
   diamond. Every wall-canvas piece is origin (64, height - 32): `wall_top` of a top terrain 128 x 136,
   origin (64, 104); `ramp` `low` 128 x 104, origin (64, 72); `ramp` `high` and `whole` 128 x 136, origin
-  (64, 104). **The one exception**: a crest `wall_rim` is 128 x 48, cut under the top, and TOP-ALIGNED,
-  its origin stays (64, 104) as on the rock wall. A cell's pieces are drawn in the order face, top, rim.
+  (64, 104). **The one exception**: a crest `wall_rim` is 128 x 56 (P688d round 2: 48 rows cut under
+  the top and 8 rows of head for its soft shadow), TOP-ALIGNED, its origin (64, 112): the wall's (64, 104) and the head. A cell's pieces are drawn in the order face, top, rim.
   The faces are the rock `wall_face` pieces under every top terrain.
   **Crest tops** (`grass`, `sand`, `scrub`, `wall_top` 0 and 1) are the terrain's own ground
   colour on the raised level with the rock top's lip tongues on the `se` and `sw` edges, plain (no
@@ -3398,8 +3429,23 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   on the raised land; `test_a_crest_top_shows_no_tile_sized_patch`). The tone of a crest top is its flat base's: hue within 3 degrees, saturation and value within 0.02
   (grass 61.4 degrees, 0.26, 0.60; sand 40.7, 0.28, 0.78; scrub 73.5, 0.27, 0.52; `test_a_crest_top_has_the_tone_of_its_flat_base`),
   so the raised land is the same ground as the flat land. **Crest rims**
-  (`wall_rim` `ne`, `nw`, `n`, `inner_n`) are the rock rim's trims in that terrain's colour at 0.80 of its
-  value, a faint dark outline of the plateau's back edge in place of a different green.
+  (`wall_rim` `ne`, `nw`, `n`, `inner_n`) read as a cliff edge (P688d, round 2 after Michael's look at round 1;
+  ADR 0055 R5), three layers: a **lip** on the top along the back edge (two quads, ground colour x 1.14 and a
+  thinner x 1.30 on the very edge, 0.08 tile wide, so the edge has a bevel); a **drop line** right beyond it
+  (0.03 tile, the ground colour x 0.30, opaque: the cliff's dark side seen edge on); and a **soft cast shadow**
+  on the lower ground that fades out: black at alpha 0.58 next to the edge, `(1 - d / 0.21) ^ 1.7` of that at the
+  distance `d` (tiles) beyond it, none from 0.21 (about 13 texels). The drop line and the shadow are painted by
+  `bake_kit.gd` (`_crest_shade`) as functions of `d` alone, the lip is model geometry (the models hold only the lip
+  quads). **No break at a joint** (round 1 showed a dashed line): a band belongs to the cell by SCREEN COLUMN, the
+  `ne` edge to the right half of the canvas and the `nw` edge to the left, so the sheared end of a band never
+  leaves the canvas (round 1's strips ended along the grid and the end triangle fell outside the 128 columns and
+  was cut); neighbours meet column to column. The shadow's reach needs room over the top's apex (at the apex a
+  texel of reach costs 64 per tile of `d`), so a crest canvas is **128 x 56**, origin (64, 112): `RIM_MAX` stays 8
+  for the rock rim and the walls, the crest has its own 8 rows of head (`CREST_HEAD`). The `inner_n` piece tapers
+  each half to nothing over 0.3 tile. The end beside a ramp is still a square cut (a fade there needs end pieces,
+  new kit keys: left to the ADR's open item). Pinned by
+  `test_a_crest_rim_has_a_light_lip_a_drop_line_and_a_soft_fading_shadow` and
+  `test_neighbouring_crest_cells_join_without_a_break`.
   **Ramps** (`rock/ramp/<dir>_<span>_<col>`, 22 pieces): the surface is a worn earth-and-gravel track
   (hue about 28, saturation 0.4, value 0.55, grain 2.2, pebble domes in a light and a dark tone), plainly a
   path and not grey rock. It reads as a way up from every side (P688 lens 2): a smooth gradient (32 bands of 0.004 steps, no visible
@@ -3419,8 +3465,8 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   cliff face that the cell beside the ramp does not draw. A one-cell ramp towards the camera
   (`se_whole_plain`, `sw_whole_plain`) is exactly edge on (a 64-texel rise over one diamond height
   hides the surface), so it has no piece (`has_piece` is false) and its cheek stands alone.
-  **Corner ramps** (P688c, ADR 0055 R5; `rock/ramp_corner/<climb>_<part>`, 12 pieces; climbs `n`, `e` and `w`; the
-  back corner `s` is not made yet, P688d). Silhouette:
+  **Corner ramps** (P688c, P688d, ADR 0055 R5; `rock/ramp_corner/<climb>_<part>`, 16 pieces; climbs `n`, `e`, `w` and,
+  since P688d, the back corner `s`, the point reflection of `n`: `s_outer`, `s_side_se`, `s_side_sw`, `s_inner`). Silhouette:
   one earth-and-gravel slope that wraps a plateau's convex corner like the foot of a hill, a quarter cone
   with its tip at the plateau's inner corner and its foot a round arc two tiles out, the two straight
   ramps' planes running into it on both sides. The surface is R4's exactly: lift = height x (1 - r / 2) with r the
@@ -3439,6 +3485,18 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   continues `nw`; `test_the_corner_cone_is_lit_from_the_left_like_the_straight_ramps`). The relief band with
   the corner pieces is 580 rows packed tallest-first (700 in kit order); with the props of P689a
   (about 156 rows) 736, within the 768 of P689b.
+    **Ramps that climb towards the camera** (P688d, ADR 0055 R5; the `se` and `sw` straight pieces and the back corner
+  `s`; the cues were first tried on the parked branch `claude/p688c-away-r3b` and are ported here onto the slope-light
+  colours). They are seen across the fall line, so they carry three drop cues, every one a function of the tone step
+  `i` (0 at the foot to 64 at the top, the same index as the slope light) and never of the piece: the slope colour
+  `track_g<i>` becomes `track_t<i>` = `track_g<i>` x f(i), with f a dark **foot band** (0.60 at i 0 up to 1 at i 5), and
+  a **terrace line** every 16 steps (a dark riser of two steps, x 0.60, then a lit tread edge of two steps, x 1.12, at
+  i 16, 32 and 48). The hue is the `ne` and `nw` pieces' (a multiple of the same colour, pinned within 3 degrees), so
+  no colour seam shows against the other pieces or at a low-to-high joint. They have **no stub cheeks**: the cheek
+  pieces of `se` and `sw` low and high are the plain art (their cliff part is gone, the kit keys stay), only the
+  one-cell `whole` piece keeps its wall. `ne`, `nw` and the corners `n`, `e`, `w` are byte-identical to P688c.
+  Pinned by `test_the_ramps_that_climb_towards_the_camera_carry_terrace_lines_and_a_foot_band`. **Band**: the relief
+  band with the props and 16 corner pieces is 404 rows (402 before), 236 under the cap of 640.
     **Slope light back** (P688c, Michael 2026-11-30, after the round 2 look check below flattened the
   ramp). Round 2 had made the whole track darker (every track colour x 0.66), grey cheeks into earth and
   the top lip into the ground colour, and the climb lost its light. Now each gradient step `track_g<i>`
@@ -3511,6 +3569,12 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   and rounded outer corners (`rock_edge_<land>_<mask>`): the land's own ground material laid inside the
   rock cell, 0.04 to 0.18 tile deep and 0.08 at the cell's corners, the outer corner cut by a circle of
   radius 0.8 tile; never more than 35 % of the cell, so rock still reads as blocked ground.
+- **Side variants** (P656h, ADR 0053). A blend side, and a shore or rock edge side towards grass, sand
+  or scrub, has a second piece (`<piece>_1`): the same band mirrored along its edge (a rock edge, whose
+  band is symmetric, takes the band of the side with the other wave count), so a long straight edge
+  mixes the two and does not repeat. The band keeps its depth at the cell's vertices, so either
+  piece meets either neighbour; the north vertex stays clear as before (a mirrored disc that would rise
+  past it is slid along the edge). Corners and the plain shore sides keep one piece.
 - **Seamless.** The ground reaches 0.02 tile (about 1 texel) past each edge, never past a corner,
   so two tiles overlap and no hairline shows; its mottling repeats a whole number of times per tile
   and so runs on across the seam. A stone's or a shore's shadow is baked (the bake's sun, along +gx,
@@ -4268,4 +4332,10 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-29 | v1.80 (P688c trim, art-director, ADR 0055 R5, no look change): every straight ramp and corner piece is trimmed from the top to one empty row over its art (per-key heights 66 to 130, origin (64, height - 32)), and the relief band stays under main's lit-only cap of 640 (P742): with the 34 ramp pieces and the props it is 402 rows. The back corner `s` is not shipped (P688d owns it) |
 | 2026-11-30 | v1.81 (P688c slope light, art-director, Michael 2026-11-30 "with the slope light back"): `track_g0..g64` x (1.15 + 0.75 i / 64) on the round-2 colours, `track_lip` pale again, no rut stripes; straights and corners checked to the same hue and height tone; relief band rows unchanged (pixels only) |
 | 2026-11-30 | v1.82 (P858, art-director, ADR 0063 section 9, approved by Michael 2026-11-30; v1.77 to v1.81 are P830's and #868's): Facet's HQ vehicle, the Hubcar, a low six-wheeled team-colour flatbed carrying a tall folded hexagonal glass hub under a white cap with its solar petals stacked flat (section "The HQ vehicles"). |
+| 2026-11-30 | v1.83 (P857, art-director, ADR 0063 section 9): the Spudder (`fossil_hq_vehicle`), Ironward's HQ vehicle, as a detail 2 `veh` model in 16 directions with a shadow and an item card; its form is written in words first ("The HQ vehicles") and keeps off C&C's MCV look; approved by Michael 2026-11-30 |
 | 2026-11-30 | v1.84 (P816, art-director, ADR 0061): the brine field (`fields/brine_{full,half,dry}.svg`, a pale salt flat with brine pans, above sand in greyscale) and the brine intake prop with its shadow. |
+| 2026-11-30 | v1.85 (P656c2s, lane s5, ADR 0053 section 7, no rule change): the standard kit's rock bases 0-2 carry 3 to 5 low boulders and its scrub bases 5 to 7 low shrubs (blocked ground reads blocked on every kit map); no dark seam line along a blend's or shore's full side (`post.py --ground`); every standard and Heron ground piece re-baked |
+| 2026-11-30 | v1.86 (P656h, lane s5, ADR 0053, no rule change): side variants: a second, mirrored piece of every blend side and of the shore and rock edge sides towards grass, sand or scrub, picked by a hash of the edge ("Side variants" under the kit's ground rules); 36 pieces a kit. |
+| 2026-11-30 | v1.88 (P688d, art-director, ADR 0055 R5, no rule change; Michael's answers on round 1: the s corner and the terraced se/sw ramps are kept, the crest gets another round): the plateau back-edge crest is a cliff edge: a bevelled lip, a dark drop line and a soft cast shadow that fades out (about 13 texels), joined with no break at cell joints (bands owned by screen column); crest canvases are 128 x 56 with origin (64, 112) (8 rows of head); the back corner `s` (4 pieces, the kit's 16) in the standard kit and Heron's; the `se`/`sw` ramps and `s` corner get terrace lines, a dark foot band and no stub cheeks as functions of the tone step; relief band with props 404 rows (402), cap 640 |
+| 2026-11-30 | v1.89 (P762e, art-director, ADR 0059 section 3): the first baked flipbook, `fx/explosion_smoke.png` (16 x 96 px, warm dark grey smoke of a blast, no fire), and its line in "Life effects". Look approved by Michael 2026-11-30 |
+| 2026-11-30 | v1.90 (P656c2b, lane s5, ADR 0053 section 7; v1.86 is P656h's): Curlew Crags' own look kit. The ground: upland turf, a plain pass floor, thorn heath and grey rock bases, the roads and the rock edges by neighbour; 6 conifers on the scrub cells. The rock is raised as ridges through `WallLayer` (`TerrainKitDef.raised_walls`, no flag for other maps): height by distance to the rock's edge (`WallKit.ridge_levels`: the edge a low step, one cell in the middle step, the crest where no neighbour lies farther in; mirror-safe by the canonical partner). Round 3 breaks the cell grid: stones past each face's foot and over its lip, rounded e, w and s outer corners (corner fills where a corner is not an outer one), L0 and L1 tops of broken rock with scree and grass tufts (4 variants each), and a crest two cells wide shares one jagged spine on the edge between its rows. Ridge face, top and fill pieces are trimmed from the top; the Crags wall band is 464 rows of 640 (budget 580), a relief map's band unchanged. Look approved by Michael 2026-11-30 (round 3). |

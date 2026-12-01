@@ -10,6 +10,7 @@ signal changed
 const MISSIONS: StringName = &"missions"  # P708 (MissionsScreen)
 const SKIRMISH: StringName = &"skirmish"  # P525 (map select)
 const TUTORIAL: StringName = &"tutorial"  # P544 (TutorialScreen)
+const TUTORIAL_NEXT: StringName = &"tutorial_next"  # TUT1 (TutorialNext, after Basics)
 const HOW_TO_PLAY: StringName = &"how_to_play"  # P527
 const SETTINGS: StringName = &"settings"  # P526
 const RANK: StringName = &"rank"  # P664 (RankScreen)

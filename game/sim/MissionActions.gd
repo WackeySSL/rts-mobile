@@ -18,7 +18,8 @@ extends RefCounted
 ## - SET_FLAG: the flag takes the value. OBJECTIVE: activate (Mission.activate), complete or fail
 ##   an objective that is not DONE or FAILED. CREDITS: the player gains the amount (never below 0).
 ##   ALLOW: the player's type opens (1) or closes (0). END: the mission ends now, won (1) or lost.
-## - RELEASE and ROUTE do nothing until P720 and P725.
+## - RELEASE: the site's captives are freed now, whatever its rules say (Mission.free_site, P720).
+##   ROUTE does nothing until P725.
 
 const ACT: int = MissionLoad.Act.STRIDE
 const SPAWN: int = MissionLoad.Spawn.STRIDE
@@ -56,6 +57,8 @@ static func run(world: World, action: int) -> void:
 				world.mission_allowed[entry] = 1 if value != 0 else 0
 		MissionActionDef.Kind.END:
 			Mission.end_match(world, value != 0)
+		MissionActionDef.Kind.RELEASE:
+			Mission.free_site(world, record[at + MissionLoad.Act.SITE])
 
 
 ## MOVE and ATTACK_MOVE (a formation slot round the point), or IDLE (STOP: stand where they are),
@@ -137,7 +140,8 @@ static func _order(world: World, action: int) -> void:
 		if world.mission_member_state[slot] != MissionGroupDef.MemberState.LIVE:
 			continue
 		var row: int = world.index_of(world.mission_member_id[slot])
-		if row >= 0 and world.hp[row] > 0:
+		# A vehicle in set-up takes no orders (`Deploy.setting_up`, ADR 0063 section 3).
+		if row >= 0 and world.hp[row] > 0 and not Deploy.setting_up(world, row):
 			rows.append(row)  # alloc-ok
 	var order: int = record[at + MissionLoad.Act.ORDER]
 	point_order(world, rows, order, _target_x(record, at), _target_y(record, at))

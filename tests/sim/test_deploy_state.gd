@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## The HQ vehicle's declared state (plan row P852, ADR 0063 sections 1, 2, 5, 6 and 12): the row
 ## column `deploy_cell` and the type tables `type_deploys_to`, `type_deploy_ticks` and
 ## `type_owned_max` in the layout (STATE_FORMAT 11), the snapshot's copies, the PlayerView's
-## accessors, Command type 21 (dropped and counted: no sim branch before P854), the events 10 and
+## accessors, Command type 21 (a unit that cannot deploy: dropped and counted), the events 10 and
 ## 11, `Deploy.DEPLOYING` and `Deploy.DEPLOYED` with DIED flag 6 and the `count_losses` skip. No
 ## rule uses any of it yet, so every default leaves a run as it was.
 
@@ -213,7 +213,8 @@ func test_the_view_shows_an_own_target_and_a_seen_enemy_only_in_set_up() -> void
 	assert_int(view.type_deploy_ticks[world.type_index[own]]).is_equal(40)
 
 
-## Command type 21 exists and no sim branch takes it: it is dropped and counted, nothing moves.
+## Command type 21 exists; a DEPLOY for a unit whose type does not deploy (the rifle) is dropped and
+## counted, and nothing moves (the whole rule is `test_deploy.gd`, P854).
 func test_deploy_command_is_dropped_and_counted() -> void:
 	assert_int(Command.Type.DEPLOY).is_equal(21)
 	var world: World = _deploying_world()
