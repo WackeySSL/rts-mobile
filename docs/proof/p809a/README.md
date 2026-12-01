@@ -11,7 +11,8 @@ map) drives out of this gate. Proof only, not for merge.
 - `p809a-ingame-<landscape|portrait>-z<1|2>-sequence.png`: the match view, a Heavy Yard facing EAST
   builds a light tank: shut, opening f0, f1, f2 (the tank in the gate), closing f1, f0. Full
   screens: `ingame-*.png`.
-- **KRITISK**: `p809a-dmg2-before-after-diff.png`: dmg2 of #952 | this bake | the changed texels.
-  Only the east gate changes (the broken teeth are kept), but the east shutter, drum and lintel
-  stand whole in front of the torn wall: they are in no group the dmg2 pose hides or chars. s6
-  adds their KRITISK treatment before the final bake (the same holds for #952's south shutter).
+- **KRITISK**: `p809a-dmg2-before-after-diff.png`: dmg2 of #952 | the first bake (the east shutter,
+  drum and lintel whole in front of the torn wall) | the shipped bake (s6's `gate_e` group,
+  `dmg2 0 gate_e char 100`: the gate charred dark) | the texels it changes from #952, red: only the
+  east gate (3566 px, bbox 163,99-229,188); the broken teeth are kept. Hull, shadow, the door frames
+  and the card are byte-identical between the two bakes.
