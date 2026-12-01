@@ -228,6 +228,54 @@ func test_requests_write_one_body_per_line_and_refuse_an_unknown_line() -> void:
 	assert_int(unknown[0]).is_equal(2)
 
 
+## A line with the "ogg" container (ADR 0057 Amendment 1, A4) ships as Ogg Vorbis through ffmpeg;
+## its record is the processed WAV's hash, so `--check` needs no encoder and passes while that hash
+## and the file stand, and fails when the file is gone. A missing encoder is exit 5. Skipped, with
+## the reason, where the machine has no ffmpeg with libvorbis.
+func test_an_ogg_line_is_encoded_and_checked_by_its_processed_hash() -> void:
+	var listed: Array = []
+	if OS.execute("ffmpeg", ["-hide_banner", "-encoders"], listed) != OK:
+		push_warning("skipped: no ffmpeg on this machine")
+		return
+	if not str(listed[0]).contains("libvorbis"):
+		push_warning("skipped: ffmpeg has no libvorbis")
+		return
+	_raw_dir()
+	var file: Dictionary = _fixture_file()
+	file["lines"][0]["edits"] = {"container": "ogg"}
+	_write(_dir + "/lines/fossil.json", JSON.stringify(file, "\t", true).to_utf8_buffer())
+	var args: Array[String] = ["process", "--lines", _dir + "/lines", "--raw", _dir + "/raw"]
+	args.append_array(["--out", _dir + "/out", "--manifest", _dir + "/manifest.json"])
+	var made: Array = _cli(args)
+	assert_int(made[0]).override_failure_message(made[1]).is_equal(0)
+	var ogg_path: String = _dir + "/out/fossil/fixture_ack.ogg"
+	var ogg: PackedByteArray = FileAccess.get_file_as_bytes(ogg_path)
+	assert_str(ogg.slice(0, 4).get_string_from_ascii()).is_equal("OggS")
+	assert_bool(FileAccess.file_exists(_dir + "/out/fossil/fixture_ack.wav")).is_false()
+	var entry: Dictionary = _manifest_entries()["fossil/fixture_ack"]
+	var processed: PackedByteArray = VoiceProcess.process(_raw(), RATE, _edits())["wav"]
+	assert_str(entry["processed_sha256"]).is_equal(VoiceProcess.sha256(processed))
+	assert_str(entry["shipped_sha256"]).is_equal(VoiceProcess.sha256(ogg))
+	assert_str(entry["shipped"]).ends_with("fixture_ack.ogg")
+	var wav_entry: Dictionary = _manifest_entries()["fossil/fixture_radio"]
+	assert_bool(wav_entry.has("processed_sha256")).is_false()  # A WAV line keeps its record.
+	var check: Array[String] = args.duplicate()
+	check.append_array(["--check", "--ffmpeg", _dir + "/no_such_ffmpeg"])
+	var checked: Array = _cli(check)
+	assert_int(checked[0]).override_failure_message(checked[1]).is_equal(0)
+	DirAccess.remove_absolute(ogg_path)
+	assert_int(_cli(check)[0]).is_equal(4)
+	var no_encoder: Array[String] = args.duplicate()
+	no_encoder.append_array(["--ffmpeg", _dir + "/no_such_ffmpeg"])
+	var missing: Array = _cli(no_encoder)
+	assert_int(missing[0]).is_equal(5)
+	assert_str(missing[1]).contains("FFMPEG MISSING")
+
+
+func _manifest_entries() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(_dir + "/manifest.json"))["entries"]
+
+
 func test_process_writes_the_wavs_and_the_manifest_and_check_finds_changes() -> void:
 	_raw_dir()
 	var first: Array = _cli(_process_args(false))

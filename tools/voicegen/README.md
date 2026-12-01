@@ -25,7 +25,13 @@ text to speech. **It never runs in CI**: no workflow names it (a test in
 - `manifest.json`: one entry per shipped file (line, text, voice, model, settings, format, edits,
   date, plan, request and history ids, the raw and the shipped SHA-256). Written by the process
   step, never by hand.
-- `assets/audio/voice/<faction>/<line>.wav`: the shipped lines (mono, 16 bit, 22,050 Hz, peak at
+- A line's `container` edit (`wav` when absent, or `ogg`): the commander and annoyed lines ship as
+  Ogg Vorbis (Michael, 2026-11-30; ADR 0057 Amendment 1, A4): the processed WAV goes through
+  `ffmpeg -c:a libvorbis -q:a 3 -ac 1` with the bitexact flags (`--ffmpeg PATH` or
+  `VOICEGEN_FFMPEG`; exit 5 when it or libvorbis is missing). Its manifest entry adds
+  `processed_sha256`, the processed WAV's hash and the line's record; `--check` compares that and
+  that the `.ogg` exists, needs no encoder, and never compares the Ogg's bytes.
+- `assets/audio/voice/<faction>/<line>.wav` (or `.ogg`): the shipped lines (mono, 16 bit, 22,050 Hz, peak at
   the line file's `peak_dbfs`).
 
 ## Edits (`edits` in a line file)
