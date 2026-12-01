@@ -56,6 +56,7 @@ var _reduced: bool = false
 func _init() -> void:
 	ring.setup(KINDS, Style.size())
 	ring.set_pass(K_PUFF, FxRing.CLOUD)
+	ring.set_flipbook(K_PUFF, &"smoke")  # P764: the muzzle puff is the baked smoke, a cell by age.
 	ring.set_pass(K_EXHAUST, FxRing.CLOUD)  # The sparks keep the last pass, over the clouds.
 
 
@@ -97,7 +98,7 @@ func read(life: LifeSettings) -> void:
 		float(clampi(life.muzzle_smoke_ms, 0, MAX_LIFE_MS)),
 		life.muzzle_smoke_rise_px,
 		life.muzzle_smoke_drift_px,
-		life.muzzle_smoke_grow,
+		ring.flip_grow(K_PUFF, life.muzzle_smoke_grow),
 		life.muzzle_smoke_alpha,
 		0.0
 	)
