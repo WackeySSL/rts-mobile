@@ -1074,6 +1074,28 @@ test_demo_golden and test_golden_hashes unchanged).
 - **The grep test** (`test_ai_no_map_ids`) also fails on a `c<n>m<n>` word or a catalog mission's
   id in `game/ai`.
 
+### Implementation notes (P711, 2026-11-30)
+P711 is split in two. **P711a** hides the build drawer's cards of forbidden types (touch-ux;
+Michael 2026-11-30, option a). **P711b** is `MissionMarkers` and the radar's outlines.
+- **Hidden cards (P711a).** `BuildSidebar` reads the snapshot's `mission_allowed`. A type the
+  mission forbids the local player has no card in the drawer, and the open tab is laid out again so
+  the grid closes up with no gap; a tab whose every card is forbidden stays, with its empty grid.
+  An ALLOW brings the card back in its place.
+- **Outlines (P711b).** Every area an ACTIVE objective names (`Obj.AREA`) is outlined on the ground
+  at z 5. That is over the fog (4), because the mission tells the player where to go, and under
+  the sorted rows (10). The line runs along the tile edges, one point per tile corner, each lifted
+  by `WorldSort.relief` at that corner: a light stroke on a dark outline, in dp. It is rebuilt only
+  when the objective states, the relief or the match change. VISIT's list of areas is outlined
+  from P723.
+- **The target ring (P711b)** goes round each living building of an ACTIVE DESTROY_GROUP's group,
+  in amber on a dark outline. It shows while the local player sees a cell of the footprint
+  (`BuildingLayer.is_seen`), or at the player's last-seen record of it (`ghost_id`); a target never
+  seen gets none. The snapshot now also copies `mission_groups`, `mission_group_size` and
+  `mission_member_id` for it.
+- **The radar (P711b).** `MinimapImage` paints the border cells of the same areas light
+  (`AREA_MARK`, a hollow rectangle: a shape no row's mark has), under the rows and whatever the fog.
+  The radar scope and the full map show the same picture.
+
 ### Implementation notes (P720, 2026-11-30)
 `MissionCaptiveDef` (`MissionRulesDef.captives`, at most `SITES_MAX` 4) and the `MissionLoad.Site`
 record in `mission_sites`; the site pass is in `Mission.check`, after the row pass and before the
