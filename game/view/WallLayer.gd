@@ -138,7 +138,9 @@ func load_pieces(look: StringName) -> Dictionary[StringName, Image]:
 		if image == null or not _fits_canvas(image, def.raised_walls):
 			return {}
 		pieces[key] = image
-	if _map_has_relief():  # A map without relief needs no ramp or crest (the band's room, P656c2b).
+	# A map without relief needs no ramp or crest (the band's room, P656c2b), and a ridge look
+	# (`raised_walls`) never loads them: its band holds its own raised rock (ADR 0053 §7).
+	if _map_has_relief() and not def.raised_walls:
 		var relief: TerrainKitDef = relief_kit_for(look)
 		for key: StringName in WallKit.relief_keys(relief):
 			var image: Image = _image_of(relief, key)

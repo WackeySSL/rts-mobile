@@ -68,3 +68,25 @@ func test_the_crags_band_stays_within_its_budget() -> void:
 	)
 	assert_int(rows).is_less_equal(CRAGS_BAND_MAX)
 	assert_int(rows).is_equal(CRAGS_BAND_ROWS)
+
+
+## ADR 0053 §7 (P656c2b): a ridge look never loads the relief pieces, so no relief map may use one
+## (its band would be 702 rows with them, over the cap); and even without a runner (the relief
+## assumption) a ridge look's band is its own raised rock and props.
+func test_no_relief_map_uses_a_ridge_look() -> void:
+	var checked: int = 0
+	for file: String in DirAccess.get_files_at("res://data/maps"):
+		if not file.ends_with(".tres"):
+			continue
+		var map: MapDef = load("res://data/maps/" + file) as MapDef
+		if map == null or not map.relief:
+			continue
+		checked += 1
+		var kit: TerrainKitDef = (auto_free(WallLayer.new()) as WallLayer).kit_for(map.ground_look)
+		assert_bool(kit.raised_walls).override_failure_message(file).is_false()
+	assert_int(checked).is_greater(0)
+	var crags: MapDef = load(CRAGS_MAP) as MapDef
+	var outside: Dictionary[StringName, Image] = (
+		(auto_free(WallLayer.new()) as WallLayer).load_pieces(crags.ground_look)
+	)
+	assert_int(_band_rows(outside)).is_equal(CRAGS_BAND_ROWS)

@@ -606,6 +606,11 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
     ground piece of the standard and Heron kits was re-baked; the pages keep their rows, measured
     before and after: 408 each (Heron's is 408 since its own shores and rock edges by neighbour, not
     the 340 noted for P656c2a above).
+  - *Implementation note (P656c2b, 2026-12-01).* **A ridge look and relief do not mix:** a look
+    kit with `raised_walls` (Curlew Crags) never loads the relief pieces (`WallLayer.load_pieces`),
+    and no relief map may use one (`tests/view/test_ridge_band.gd`). Its band is its own raised rock
+    and props, 464 rows of 640; with the relief set it would be 702. A relief map with a ridge look
+    first needs its own band or page, or the P744 split.
 
 **Amendment (Michael, 2026-11-28, P656d step 0: option C, "real occlusion"): raised rock walls
 in the sorted world, with silhouettes.** Michael chose option C after the step-0 study: raised
