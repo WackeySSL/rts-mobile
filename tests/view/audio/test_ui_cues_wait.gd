@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
-## UiSounds, P505b review: one cue per press when the press sends an order (the real ModalFrame
-## order: the action is connected before the button enters the tree), an unknown `ui_cue` clicks
+## UiSounds, P505b review: no cue for a press that sends an order with a sound of its own, and the
+## button's own cue for one without (the real ModalFrame order: the action is connected before the
+## button enters the tree; CV9: no order chirp is left), an unknown `ui_cue` clicks
 ## with one warning, a wait state (`UiWait`) gives no refuse while a plain disabled button does,
 ## and `UiWait` puts back a `no_click` the button had before.
 
@@ -36,7 +37,7 @@ func before_test() -> void:
 	def.back_stream = stream
 	def.confirm_stream = stream
 	def.refuse_stream = stream
-	def.order_streams = [stream]
+	def.silent_commands = PackedInt32Array([Command.Type.SURRENDER])
 	_sounds = auto_free(UiSounds.new())
 	_sounds.def = def
 	_sounds.audio = _audio
@@ -57,11 +58,17 @@ func _mouse_press() -> InputEventMouseButton:
 	return event
 
 
+## An order with a sound of its own (the result sting follows a surrender).
 func _order() -> void:
+	_queue.submit(Command.surrender(1))
+
+
+## An order with no sound of its own: its button keeps its cue.
+func _plain_order() -> void:
 	_queue.submit(Command.stop(1, PackedInt32Array([1])))
 
 
-func test_a_confirm_that_sends_an_order_plays_only_the_chirp_with_the_action_connected_first(
+func test_a_confirm_that_sends_an_order_with_its_own_sound_is_silent_with_the_action_first(
 ) -> void:
 	var yes: Button = auto_free(Button.new())
 	yes.set_meta(&"ui_cue", &"ui_confirm")
@@ -69,16 +76,31 @@ func test_a_confirm_that_sends_an_order_plays_only_the_chirp_with_the_action_con
 	add_child(yes)
 	yes.pressed.emit()
 	await _frames()
-	assert_array(_audio.cues).is_equal([UiSounds.CUE_ORDER])
+	assert_array(_audio.cues).is_empty()
 
 
-func test_a_plain_button_that_sends_an_order_plays_only_the_chirp() -> void:
+func test_a_plain_button_that_sends_an_order_with_its_own_sound_is_silent() -> void:
 	var button: Button = auto_free(Button.new())
 	button.pressed.connect(_order)
 	add_child(button)
 	button.pressed.emit()
 	await _frames()
-	assert_array(_audio.cues).is_equal([UiSounds.CUE_ORDER])
+	assert_array(_audio.cues).is_empty()
+
+
+func test_a_confirm_or_a_button_whose_order_has_no_sound_keeps_its_cue() -> void:
+	var yes: Button = auto_free(Button.new())
+	yes.set_meta(&"ui_cue", &"ui_confirm")
+	yes.pressed.connect(_plain_order)
+	add_child(yes)
+	yes.pressed.emit()
+	await _frames()
+	var button: Button = auto_free(Button.new())
+	button.pressed.connect(_plain_order)
+	add_child(button)
+	button.pressed.emit()
+	await _frames()
+	assert_array(_audio.cues).is_equal([UiSounds.CUE_CONFIRM, UiSounds.CUE_CLICK])
 
 
 func test_a_confirm_without_an_order_still_plays_the_confirm_cue() -> void:
@@ -132,13 +154,14 @@ func test_a_wait_puts_back_a_no_click_the_button_had_before() -> void:
 	assert_bool(plain.has_meta(&"no_click")).is_false()
 
 
-func test_a_click_pending_first_then_an_order_in_the_same_frame_plays_only_the_chirp() -> void:
+func test_a_click_pending_first_then_an_order_with_its_own_sound_in_the_same_frame_is_dropped(
+) -> void:
 	var button: Button = auto_free(Button.new())
 	add_child(button)
 	button.pressed.emit()  # The click waits for the end of the frame.
 	_order()
 	await _frames()
-	assert_array(_audio.cues).is_equal([UiSounds.CUE_ORDER])
+	assert_array(_audio.cues).is_empty()
 
 
 func test_an_order_does_not_cancel_a_pending_back_or_refuse() -> void:
@@ -148,4 +171,4 @@ func test_an_order_does_not_cancel_a_pending_back_or_refuse() -> void:
 	back.pressed.emit()
 	_order()
 	await _frames()
-	assert_array(_audio.cues).is_equal([UiSounds.CUE_ORDER, UiSounds.CUE_BACK])
+	assert_array(_audio.cues).is_equal([UiSounds.CUE_BACK])
