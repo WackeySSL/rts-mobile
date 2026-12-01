@@ -25,6 +25,11 @@ func _deep_pairs(
 			var steps: int = (building.door_depth_milli + unit.speed - 1) / unit.speed
 			if steps > max_ticks:
 				problems.append("%s / %s needs %d steps" % [building.type_id, unit.type_id, steps])
+			var east: int = (building.door_depth_e_milli + unit.speed - 1) / unit.speed
+			if east > max_ticks:
+				problems.append(
+					"%s / %s needs %d east steps" % [building.type_id, unit.type_id, east]
+				)
 	return problems
 
 
@@ -64,7 +69,15 @@ func test_every_shipped_producer_and_unit_pair_fits_the_exit_bound() -> void:
 	assert_array(Array(_deep_pairs(buildings, units, rules.exit_max_ticks))).is_empty()
 	# P796 turned the depths on: the two vehicle factories, every other building 0 (ADR 0060 s. 2).
 	var depths: Dictionary[String, int] = {"Heavy Yard": 1140, "Motor Hall": 1000}
+	var east_depths: Dictionary[String, int] = {"Heavy Yard": 900, "Motor Hall": 650}
 	for building: BuildingDef in buildings:
+		var want_e: int = east_depths.get(building.display_name, 0)
+		(
+			assert_int(building.door_depth_e_milli)
+			. override_failure_message(building.display_name + " east")
+			. is_equal(want_e)
+		)
+		assert_bool(building.door_depth_e_milli <= building.door_depth_milli).is_true()
 		var want: int = depths.get(building.display_name, 0)
 		(
 			assert_int(building.door_depth_milli)

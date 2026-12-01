@@ -172,6 +172,7 @@ const COPIED: Array[StringName] = [
 ## finds buildings by `type_foot_w` and harvesters by `type_harvest`).
 const NOT_COPIED: Array[StringName] = [
 	&"type_door_depth",
+	&"type_door_depth_e",
 	&"carry_mode",
 	&"stance",
 	&"mine_weapon",
