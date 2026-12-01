@@ -6,9 +6,10 @@ extends RefCounted
 ## current world, loop and StepProbe before every run or post, so a swap takes effect on the next
 ## tick.
 ##
-## Before the step it runs the lagged AI tick (AiDriver.lagged_tick, ADR 0038 section 1): the
-## Commands the computer players made from the views of the tick before follow the human's in the
-## list and are stamped and recorded alike, and the players due now think on views of this tick.
+## Before the step it runs the lagged AI tick (AiDriver.lagged_tick, ADR 0038 section 1, ADR 0065,
+## Proposed): a think slot's Commands, held until the first tick after its last think, follow the
+## human's in the list and are stamped and recorded alike (a lone seat's the tick after its view),
+## and the players due now think on the views of their slot's first tick.
 ##
 ## It touches only those objects, the controllers and the PlayerViews they get, the command list and
 ## the two snapshots, and none of them is a Node or a Resource (tests/core/test_tick_job.gd walks

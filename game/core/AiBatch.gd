@@ -1,8 +1,9 @@
 class_name AiBatch
 extends RefCounted
-## The AI Commands one tick's thinks made, kept until the next tick's job collects them (ADR 0038
-## section 1). Pure data: no Node, no Resource, no rule. At most one batch is in flight, so one
-## holder per match is enough; the runner's TickJob owns it.
+## The AI Commands of one think slot, held until the job of the first tick after the slot's last
+## think collects them, and the views of the slot's later seats until their tick (ADR 0038 section
+## 1, ADR 0065, Proposed). Pure data: no Node, no Resource, no rule. At most one slot is open, so
+## one holder per match is enough; the runner's TickJob owns it.
 
 ## The Commands of the thinks, in think order and, inside a think, the order they were appended.
 var commands: Array[Command] = []

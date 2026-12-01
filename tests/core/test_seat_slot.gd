@@ -111,6 +111,70 @@ func test_a_restart_with_a_held_part_plays_the_same_match_again() -> void:
 	assert_array(runner.replay.commands).is_equal(reference.replay.commands)
 
 
+## start() in WORKER with a view still waiting for its think drops it: the second match plays to
+## the SYNC reference's Commands and hashes.
+func test_a_worker_restart_with_a_waiting_view_plays_the_same_match_again() -> void:
+	var reference: MatchRunner = _runner_of(SYNC, [0, 4])
+	reference.run_ticks(TICKS)
+	var runner: MatchRunner = _runner_of(WORKER, [0, 4])
+	runner.run_ticks(6)  # Tick 5 opens the slot: player 2's view of tick 5 waits for tick 6.
+	assert_bool(runner.wait_idle()).is_true()
+	assert_int(runner._job.batch.queued_views.size()).is_equal(1)
+	runner.start()
+	assert_int(runner._job.batch.queued_views.size()).is_equal(0)
+	runner._job.controllers = _probes([0, 4])
+	runner.run_ticks(TICKS)
+	assert_bool(runner.wait_idle()).is_true()
+	assert_array(runner.replay.commands).is_equal(reference.replay.commands)
+	assert_array(runner.replay.checkpoint_hashes).is_equal(reference.replay.checkpoint_hashes)
+
+
+## A match that ends while a view still waits for its think drops it, and sends nothing more.
+func test_the_end_of_a_match_drops_a_waiting_view() -> void:
+	for mode: int in [SYNC, WORKER]:
+		var runner: MatchRunner = _runner_of(mode, [0, 4])
+		runner.run_ticks(6)
+		assert_bool(runner.wait_idle()).is_true()
+		assert_int(runner._job.batch.queued_views.size()).is_equal(1)
+		runner.world.match_end_tick = runner.world.tick
+		runner.world.winner = 1
+		var before: int = runner.replay.commands.size()
+		runner.run_ticks(5)
+		assert_bool(runner.wait_idle()).is_true()
+		assert_int(runner.replay.commands.size()).is_equal(before)
+		assert_int(runner._job.batch.queued_views.size()).is_equal(0)
+
+
+## Three seats on residues 0, 1 and 2 (offsets 0, 4, 3): every slot reads the view of its first
+## tick with lag 3, and its three Commands land together three ticks after it, players 1, 2, 3.
+func test_three_seats_read_one_view_and_land_together_in_order() -> void:
+	for mode: int in [SYNC, WORKER]:
+		var runner: MatchRunner = _runner_of(mode, [0, 4, 3])
+		var frames: int = 0
+		while runner.snapshot.tick < TICKS and frames < 8 * TICKS + 8:
+			runner._process(FRAMES[frames % FRAMES.size()])
+			frames += 1
+			assert_bool(runner.wait_idle()).is_true()
+		for controller: AiController in runner._job.controllers:
+			var journal: Array = controller.get(&"journal")
+			assert_int(journal.size()).is_greater(10)
+			for record: Array in journal:
+				assert_int(record[1] % 5).is_equal(0)
+				assert_int(record[2]).is_equal(3)
+		var log: Array[Command] = _log(runner)
+		assert_int(log.size() % 3).is_equal(0)
+		assert_int(log.size()).is_greater(30)
+		for at: int in range(0, log.size(), 3):
+			var view_tick: int = log[at].target_x
+			for seat: int in 3:
+				var command: Command = log[at + seat]
+				(
+					assert_array([command.player_id, command.target_x, command.tick])
+					. override_failure_message("mode %d at %d" % [mode, at + seat])
+					. is_equal([seat + 1, view_tick, view_tick + 3])
+				)
+
+
 ## think_usec is stamped in the snapshot of the tick after each think, whether that tick lands the
 ## slot or holds it: two seats on residues 0 and 1 stamp ticks 1 and 2 of every five.
 func test_think_usec_is_stamped_after_each_think() -> void:
@@ -199,6 +263,14 @@ func _play(mode: int, seats: int, human_ticks: Array[int]) -> Array:
 
 
 func _runner(mode: int, seats: int) -> MatchRunner:
+	var offsets: Array[int] = [0, 4]
+	if seats < 2:
+		offsets = [0]
+	return _runner_of(mode, offsets)
+
+
+## A runner with one probe per entry of `offsets`, players 1, 2, 3 in that order.
+func _runner_of(mode: int, offsets: Array[int]) -> MatchRunner:
 	var runner: MatchRunner = auto_free(MatchRunner.new())
 	runner.scenario = DummyStart.scenario()
 	runner.match_seed = SEED
@@ -206,11 +278,15 @@ func _runner(mode: int, seats: int) -> MatchRunner:
 	runner.opponents = [FOSSIL]
 	runner.start()
 	_runners.append(runner)
-	var controllers: Array[AiController] = [_probe(1, 0)]
-	if seats > 1:
-		controllers.append(_probe(2, 4))
-	runner._job.controllers = controllers
+	runner._job.controllers = _probes(offsets)
 	return runner
+
+
+func _probes(offsets: Array[int]) -> Array[AiController]:
+	var out: Array[AiController] = []
+	for index: int in offsets.size():
+		out.append(_probe(index + 1, offsets[index]))
+	return out
 
 
 ## A probe of `player` thinking every 5th tick with the given offset.

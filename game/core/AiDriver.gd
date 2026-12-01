@@ -6,12 +6,16 @@ extends RefCounted
 ## calls it right before MatchLoop.step with that list: TickJob.run() on the thread that runs the
 ## job (the worker in WORKER, the main thread in SYNC), after the human's drained commands, and
 ## every headless loop. So the loop stamps and records the AI's Commands like a player's, the
-## phone and CI cannot drift, and Replay.play needs no AI. Pure: no Node, no clock, no state, and
-## no allocation of its own: a tick makes only the PlayerViews of the controllers that think.
+## phone and CI cannot drift, and Replay.play needs no AI. No Node and no rule; its only state is
+## the AiBatch it is handed, and its only clock read times the views `build_views` makes (ADR 0065
+## section 6). A tick makes only PlayerViews: at a think slot's first tick, those of every seat due
+## in the slot (the later ones wait in the batch for their own tick).
 ##
 ## think_all() is the lag-0 composition (the views and the Commands of one tick step at once), kept
-## for the tests/ai rigs. The shipped path is lagged_tick() (ADR 0038 section 1): the views of tick
-## T, the Commands in step T+1 after the human's.
+## for the tests/ai rigs. The shipped path is lagged_tick() (ADR 0038 section 1, ADR 0065,
+## Proposed): every view of a slot is of the slot's first tick, and the slot's Commands enter one
+## step, the first tick after its last think, after the human's; a lone seat's slot is its own
+## tick, so its Commands still enter step T+1.
 
 
 ## Lets every controller of `controllers` whose turn it is think, in ascending player order (two of
@@ -166,6 +170,12 @@ static func _take_queued(tick: int, controllers: Array[AiController], batch: AiB
 			var index: int = controllers.find(controller)
 			if index >= 0:
 				batch.slot_mask |= 1 << index
+			else:
+				# A driver bug: the seat thinks, but the slot does not know it did.
+				push_error("AiDriver: a queued view's controller is not seated (tick %d)" % tick)
+		else:
+			# A driver bug: a seat misses its think, and every later slot of it shifts by one.
+			push_error("AiDriver: a queued view of tick %d was never thought on" % tick)
 		batch.queued_controllers.remove_at(0)
 		batch.queued_views.remove_at(0)
 		batch.queued_tick.remove_at(0)
