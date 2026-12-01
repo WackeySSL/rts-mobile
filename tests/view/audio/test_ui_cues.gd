@@ -27,7 +27,6 @@ class FakeAudio:
 var _service: Node
 var _queue: Node
 var _sounds: UiSounds
-var _cues: AttackCues
 
 
 func _stream() -> AudioStreamWAV:
@@ -45,8 +44,6 @@ func _make_sounds() -> UiSounds:
 	def.back_stream = _stream()
 	def.confirm_stream = _stream()
 	def.refuse_stream = _stream()
-	def.order_streams = [_stream()]
-	def.alert_stream = _stream()
 	var sounds: UiSounds = UiSounds.new()
 	sounds.def = def
 	sounds.audio = _service
@@ -62,16 +59,12 @@ func before_test() -> void:
 	_service.set("settings", settings)
 	add_child(_service)
 	_queue = auto_free((load(QUEUE_SCRIPT) as GDScript).new())
-	_cues = AttackCues.new()
-	add_child(_cues)
 	_sounds = _make_sounds()
 	add_child(_sounds)
-	_sounds.connect_attack_cues(_cues)
 
 
 func after_test() -> void:
 	_sounds.free()
-	_cues.free()
 	_service.free()
 
 

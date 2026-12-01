@@ -35,6 +35,13 @@ func test_default_steps_are_inside_the_scale() -> void:
 		assert_bool(step >= 0 and step <= s.steps).is_true()
 
 
+## A new player's music starts quiet: step 2 of 10 (Michael, 2026-12-01, row B29). A saved step
+## from Settings or the pause menu still wins.
+func test_the_music_starts_at_step_2() -> void:
+	var s: AudioSettings = load(SETTINGS_PATH)
+	assert_int(s.default_music_step).is_equal(2)
+
+
 func test_the_voices_default_is_the_sound_default() -> void:
 	var s: AudioSettings = load(SETTINGS_PATH)
 	assert_int(s.default_voice_step).is_equal(s.default_sfx_step)

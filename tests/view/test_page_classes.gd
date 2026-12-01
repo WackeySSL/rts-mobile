@@ -12,10 +12,11 @@ extends GdUnitTestSuite
 ##    captives) and the band, for the cross pair.
 ## A row that adds to the sorted page moves a pin here, and the margin it leaves is in the failure.
 ## The guard is the real band of each kit, not a cap constant (the plan's (b) and (c)): each relief
-## class also pins its **kit growth room**, `PageBudget.ROWS - OTHER_TRIADS_ROWS - frames`, how far
-## a kit's lit band may grow before that class needs the reserve or P744. Each room is held at least
-## 64 rows over today's real band, the plan's P744 trigger, so the day a class comes within 64 rows
-## the test says so.
+## class also pins its **kit growth room**, `PageBudget.ROWS - OTHER_TRIADS_ROWS - page + band`, how
+## far a kit's lit band may grow before that class needs the reserve. Frames and band share one
+## layout (P744: `RuntimeAtlas.joint_layout`), so a page is less than its frames plus its band.
+## Each room is held at least 64 rows over today's real band, so the day a class comes within 64
+## rows of the budget the test says so.
 
 const CROSS: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
 const MIRROR_DERRICK: String = "res://data/scenarios/skirmish_kestrel_flats_fossil_mirror.tres"
@@ -24,11 +25,12 @@ const LOOKS_ROOT: String = "res://assets/art/terrain/looks"
 ## The frames of each class at bake scale 1.0, measured on this tree. P859 rosters both HQ vehicles:
 ## cross 2768 + 124, Derrick mirror 2722 + 190 (two keyed players), Lumen mirror 2621 + 95. P798's
 ## Motor Hall door: cross + 3, Lumen mirror + 2; P818's Salt Hall: cross + 6, Lumen mirror + 7;
-## P799b's Heavy Yard door: cross + 3, Derrick mirror + 7.
-const FLAT_CROSS: int = 2904
+## P799b's Heavy Yard door: cross + 3, Derrick mirror + 7; P864's brace frames (on P744's joint
+## layout): cross + 57, Derrick mirror + 20, Lumen mirror + 11.
+const FLAT_CROSS: int = 2961
 ## P644d's PNG 3x3s and P859's Spudder (test_iso_atlas_budget's TODAY_MIRROR_DERRICK).
-const FLAT_MIRROR_DERRICK: int = 2919
-const FLAT_MIRROR_LUMEN: int = 2725
+const FLAT_MIRROR_DERRICK: int = 2939
+const FLAT_MIRROR_LUMEN: int = 2736
 ## The standard kit's lit-only band: P742's 368, 402 with P688c's 34 ramp pieces, 404 with P688d's
 ## four back-corner pieces, 440 with P656h's blend variants (measured; the cap is 640).
 const BAND_STANDARD: int = 468  # Re-pinned for B21 (the ramps' back wall pieces). Before: 440.
@@ -36,15 +38,15 @@ const BAND_STANDARD: int = 468  # Re-pinned for B21 (the ramps' back wall pieces
 const BAND_CRAGS: int = 464
 ## Every sheet, the captives with them, and the select sheet: 2887 + 31 for P858's
 ## Hubcar, + 93 for P857's Spudder, + 2 for P798's Motor Hall door, + 6 for P818's Salt Hall, + 7
-## for P799b's Heavy Yard door.
+## for P799b's door.
 const MISSION_CROSS: int = 3026
-## The kit growth room of each relief class (`_room`), measured on this tree (776, 822 and 923
-## before P859 rostered the HQ vehicles; 652 and 828 before P798's Motor Hall door; 649 and 826
-## before P818's Salt Hall; 643 and 632 before P799b's Heavy Yard door).
-const ROOM_RELIEF_CROSS: int = 640
-const ROOM_RELIEF_MIRROR_DERRICK: int = 625
-const ROOM_RELIEF_MIRROR_LUMEN: int = 819
-const ROOM_MISSION_CROSS: int = 518  ## 533 before P798's door, 531 before P818, 525 before P799b.
+## The kit growth room of each relief class (`_room`), measured on this tree with the frames and the
+## band in one layout (P744); before it 643, 632, 819 and 525 (776, 822 and 923 before P859 rostered
+## the HQ vehicles; 652 and 828 before P798's Motor Hall door; 649 and 826 before P818's Salt Hall).
+const ROOM_RELIEF_CROSS: int = 709  ## 705 before P864's brace frames; 695 before B21's band.
+const ROOM_RELIEF_MIRROR_DERRICK: int = 671  ## 701 before P864; 692 before B21.
+const ROOM_RELIEF_MIRROR_LUMEN: int = 872  ## 910 before P864; 860 before B21.
+const ROOM_MISSION_CROSS: int = 626  ## 618 before B21, 625 before P864, 636 before #952.
 ## Art drawn ahead of its data row: the sheet exists, the type joins a roster later. Empty again
 ## when that row lands.
 const AWAITING_ROSTER: Dictionary[StringName, String] = {}  ## Empty since P859.
@@ -68,29 +70,24 @@ func test_the_relief_skirmish_pages_hold_the_band_of_every_kit_inside_the_budget
 			assert_int(band).is_equal(BAND_CRAGS)
 		assert_int(band).is_between(1, IsoAtlas.WALL_BAND_ROWS_MAX)
 		for case: Array in _skirmishes():
-			var frames: int = _frames(load(case[0]) as ScenarioDef, false)
-			_assert_class("relief %s, look '%s'" % [case[2], look], frames + band, case[1] + band)
+			var page: int = _frames(load(case[0]) as ScenarioDef, false, _band(look))
+			# One layout (P744): the band fills the last shelf, so the page is at most frames + band.
+			assert_int(page).is_less_equal(case[1] + band)
+			_assert_class("relief %s, look '%s'" % [case[2], look], page, -1)
 
 
 func test_the_mission_page_holds_every_sheet_and_the_band_inside_the_budget() -> void:
-	var frames: int = _frames(load(CROSS) as ScenarioDef, true)
-	_assert_class("mission cross", frames + BAND_STANDARD, MISSION_CROSS + BAND_STANDARD)
+	var page: int = _frames(load(CROSS) as ScenarioDef, true, _band(&""))
+	assert_int(page).is_less_equal(MISSION_CROSS + BAND_STANDARD)
+	_assert_class("mission cross", page, -1)
 
 
 func test_every_relief_class_leaves_a_kit_room_of_todays_band_plus_the_p744_trigger() -> void:
 	var rooms: Array[Array] = [
-		["relief cross", _frames(load(CROSS) as ScenarioDef, false), ROOM_RELIEF_CROSS],
-		[
-			"relief Derrick mirror",
-			_frames(load(MIRROR_DERRICK) as ScenarioDef, false),
-			ROOM_RELIEF_MIRROR_DERRICK
-		],
-		[
-			"relief Lumen mirror",
-			_frames(load(MIRROR_LUMEN) as ScenarioDef, false),
-			ROOM_RELIEF_MIRROR_LUMEN
-		],
-		["mission cross", _frames(load(CROSS) as ScenarioDef, true), ROOM_MISSION_CROSS],
+		["relief cross", _joint(CROSS, false), ROOM_RELIEF_CROSS],
+		["relief Derrick mirror", _joint(MIRROR_DERRICK, false), ROOM_RELIEF_MIRROR_DERRICK],
+		["relief Lumen mirror", _joint(MIRROR_LUMEN, false), ROOM_RELIEF_MIRROR_LUMEN],
+		["mission cross", _joint(CROSS, true), ROOM_MISSION_CROSS],
 	]
 	var floor_rows: int = BAND_STANDARD + P744_TRIGGER_ROWS
 	for case: Array in rooms:
@@ -142,7 +139,7 @@ func _skirmishes() -> Array[Array]:
 
 ## The sorted page's frames of what `WorldSort.bake` bakes for `scenario`; with `mission`, every
 ## sheet of the index instead of the scenario's, the mission-only ones included.
-func _frames(scenario: ScenarioDef, mission: bool) -> int:
+func _frames(scenario: ScenarioDef, mission: bool, band: Dictionary[StringName, Image] = {}) -> int:
 	var ids: Dictionary[StringName, bool] = WorldSort.art_ids(scenario)
 	var sheets: Array[IsoSheetDef] = []
 	var include: Array[StringName] = []
@@ -157,15 +154,20 @@ func _frames(scenario: ScenarioDef, mission: bool) -> int:
 		assert_object(neutral).is_not_null()
 		sheets.append(neutral)
 	var page: Vector2i = IsoAtlas.planned_page(
-		sheets, players, 1.0, Callable(), IsoAtlas.PAGE_SORTED, include
+		sheets, players, 1.0, Callable(), IsoAtlas.PAGE_SORTED, include, band
 	)
 	return page.y
 
 
-## The rows of the lit-only band of `look`'s pieces (`WallLayer.load_pieces`).
-func _band_rows(look: StringName) -> int:
+## The lit-only band of `look`'s pieces (`WallLayer.load_pieces`).
+func _band(look: StringName) -> Dictionary[StringName, Image]:
 	var layer: WallLayer = auto_free(WallLayer.new())
-	return IsoAtlas.band_rows(IsoAtlas.wall_band(layer.load_pieces(look)))
+	return IsoAtlas.wall_band(layer.load_pieces(look))
+
+
+## The rows of that band alone.
+func _band_rows(look: StringName) -> int:
+	return IsoAtlas.band_rows(_band(look))
 
 
 ## The looks with a `kit.tres` of their own (`WallLayer.LOOK_KIT_PATH`): heron and crags.
@@ -195,6 +197,12 @@ func _assert_class(name: String, rows: int, pinned: int) -> void:
 	)
 
 
-## How far a kit's lit band may grow on a page of `frames` before the class needs the reserve.
-func _room(frames: int) -> int:
-	return PageBudget.ROWS - PageBudget.OTHER_TRIADS_ROWS - frames
+## The page rows of the frames and today's standard band in one layout (P744).
+func _joint(path: String, mission: bool) -> int:
+	return _frames(load(path) as ScenarioDef, mission, _band(&""))
+
+
+## How far a kit's lit band may grow on a page of `joint` rows (frames and today's band in one
+## layout) before the class needs the reserve: the rows left over, plus today's band.
+func _room(joint: int) -> int:
+	return PageBudget.ROWS - PageBudget.OTHER_TRIADS_ROWS - joint + BAND_STANDARD

@@ -68,6 +68,7 @@ var _bridges: Dictionary[int, Array] = {}  ## The bridge cells drawn: cell -> [d
 var _bridge_writes: int = 0
 var _height: PackedByteArray = PackedByteArray()  ## The snapshot's height layer, kept with relief.
 var _water: int = -1  ## The index of `water` among the terrain ids.
+var _symmetry: int = -1  ## The map's `MapRelief.SYM_*`: a bridge and its mirror match (B23).
 var _foam_writes: int = 0
 var _serial: int = -1  ## match_serial of the fill.
 var _version: int = -1  ## map_version of the fill.
@@ -252,6 +253,7 @@ func _begin(snap: MatchSnapshot) -> void:
 		_ground.append(drawn if drawn >= 0 else _ground.size())
 	_seen = PackedByteArray()
 	_cols = snap.map_cols
+	_symmetry = snap.map_symmetry
 	_tile_of.clear()
 	_on_kit.clear()
 	_covered = not snap.terrain.is_empty()
@@ -321,7 +323,7 @@ func _fill(snap: MatchSnapshot) -> void:
 ## are no bridge any more.
 func _put_bridges(terrain: PackedByteArray) -> void:
 	var now: Dictionary[int, Array] = PropKit.bridge_pieces(
-		_used_kit, terrain, _cols, _bridge, _water
+		_used_kit, terrain, _cols, _bridge, _water, _symmetry
 	)
 	for cell: int in _bridges:
 		if not now.has(cell):

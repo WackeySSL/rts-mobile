@@ -144,3 +144,20 @@ func test_the_lowest_free_group_and_the_group_sizes() -> void:
 	assert_int(model.lowest_free_group()).is_equal(1)
 	assert_int(model.group_size(0)).is_equal(0)
 	assert_int(model.group_size(4)).is_equal(0)
+
+
+## A mission's convoy (P727b): `locked` ids never join the selection, by any path.
+func test_locked_ids_are_never_selected() -> void:
+	var model: SelectionModel = SelectionModel.new()
+	model.locked = PackedInt32Array([3, 7])
+	model.set_ids(PackedInt32Array([7, 1, 3, 5]))
+	assert_array(Array(model.selected)).is_equal([1, 5])
+	model.set_ids(PackedInt32Array([3]))
+	assert_array(Array(model.selected)).is_empty()
+	model.locked = PackedInt32Array()
+	model.set_ids(PackedInt32Array([3]))
+	model.assign_group(1)
+	model.locked = PackedInt32Array([3])
+	model.clear()
+	assert_bool(model.recall_group(1)).is_true()
+	assert_array(Array(model.selected)).is_empty()

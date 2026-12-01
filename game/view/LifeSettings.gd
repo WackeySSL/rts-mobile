@@ -208,6 +208,9 @@ var emit_life_ms: Dictionary[StringName, int] = {&"smoke": 1800, &"steam": 1200,
 @export var glow_weak_alpha: float = 0.3
 @export var glow_strong_alpha: float = 0.55
 @export var glow_faint_alpha: float = 0.2
+## The colour `DamageFx` multiplies its smoke and crater smoke by (the pale baked `smoke` strip is
+## nearly invisible on olive ground, and SKADET's smoke is that building's only damage cue).
+@export var damage_smoke_tint: Color = Color(0.4, 0.38, 0.36)
 @export var crater_smoke_ms: int = 8000
 @export var crater_ember_ms: int = 15000
 @export var crater_sources: int = 16

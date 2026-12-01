@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## What EffectsLayer makes of the DIED flag (plan P272, ADR 0037 section 3, `Removal.died_flag`): 1
-## (a cancelled site), 2 (a boarding), 3 (a sold building) and 4 (a captive lifted out, P721) burst
-## nothing, 0 bursts as any death. A sold building packs up in `BuildingCollapse`, which
+## (a cancelled site), 2 (a boarding), 3 (a sold building), 5 (a claimed vehicle, whose CLAIMED
+## event flashes instead) and 6 burst nothing; 4 (a captive lifted out, P727b) fades as a squad
+## leaving; 0 bursts as any death. A sold building packs up in `BuildingCollapse`, which
 ## test_sale_collapse.gd tests.
 
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
@@ -51,13 +52,31 @@ func test_a_cancelled_a_boarded_and_a_sold_building_burst_nothing() -> void:
 		Removal.FLAG_CANCELLED,
 		Removal.FLAG_BOARDED,
 		Removal.FLAG_SOLD,
-		Removal.FLAG_EXTRACTED,
 		Removal.FLAG_CLAIMED,
 		Removal.FLAG_DEPLOYED,
 	]
 	for flag: int in flags:
 		_died(flag)
 		assert_int(_layer.quad_count()).override_failure_message("flag %d" % flag).is_equal(0)
+
+
+## A captive lifted out (flag 4) leaves one soft fade, no burst (P727b).
+func test_a_lift_out_fades() -> void:
+	_died(Removal.FLAG_EXTRACTED)
+	assert_int(_layer.quad_count()).is_equal(1)
+	assert_int(_layer.newest_kind()).is_equal(EffectsLayer.Kind.FADE)
+
+
+## A claimed vehicle's CLAIMED event (P724c) leaves one flash, no burst (P727b).
+func test_a_claim_flashes() -> void:
+	var events: PackedInt32Array = Rig.died(PLACE, _building)
+	events[0] = World.Event.CLAIMED
+	events[Removal.DIED_FLAG_AT] = 0
+	_runner.snapshot.events = events
+	_runner.ticked.emit(_runner.snapshot.tick)
+	_layer._process(0.0)
+	assert_int(_layer.quad_count()).is_equal(1)
+	assert_int(_layer.newest_kind()).is_equal(EffectsLayer.Kind.FLASH)
 
 
 func test_a_death_with_no_flag_bursts() -> void:

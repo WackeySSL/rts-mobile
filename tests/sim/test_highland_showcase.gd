@@ -158,6 +158,42 @@ func test_every_feature_of_the_landscape_is_on_the_map() -> void:
 	assert_int(map.field_kinds.size()).is_equal(6)
 
 
+## B23: each bridge and its transpose partner draw the same variant (wood or stone), because the
+## variant hashes the pair's canonical cell (`PropKit.bridge_pieces` with the map's symmetry), not
+## each bridge's own first cell, which gave one wood and three stone here.
+func test_each_bridge_and_its_mirror_draw_the_same_variant() -> void:
+	var world: World = _world()
+	var kit: TerrainKitDef = load("res://assets/art/terrain/kit.tres") as TerrainKitDef
+	var bridge: int = world.terrain_ids.find(PropKit.BRIDGE)
+	var water: int = world.terrain_ids.find(WallKit.WATER)
+	var cols: int = world.map_cols
+	var pieces: Dictionary[int, Array] = PropKit.bridge_pieces(
+		kit, world.terrain, cols, bridge, water, world.map_symmetry
+	)
+	assert_int(pieces.size()).is_greater(0)
+	var pairs: int = 0
+	for cell: int in pieces:
+		var partner: int = MapSym.partner(cell, cols, world.map_rows, world.map_symmetry)
+		assert_bool(pieces.has(partner)).override_failure_message(str(cell)).is_true()
+		var here: bool = String(pieces[cell][0]).ends_with("_1")
+		var there: bool = String(pieces[partner][0]).ends_with("_1")
+		assert_bool(there).override_failure_message("%d / %d" % [cell, partner]).is_equal(here)
+		pairs += 1
+	assert_int(pairs).is_equal(pieces.size())
+	# Without the symmetry the old pick comes back: some pair differs (the showcase's 3 to 1).
+	var plain: Dictionary[int, Array] = PropKit.bridge_pieces(
+		kit, world.terrain, cols, bridge, water
+	)
+	var differs: bool = false
+	for cell: int in plain:
+		var partner: int = MapSym.partner(cell, cols, world.map_rows, world.map_symmetry)
+		differs = (
+			differs
+			or (String(plain[cell][0]).ends_with("_1") != String(plain[partner][0]).ends_with("_1"))
+		)
+	assert_bool(differs).is_true()
+
+
 ## ADR 0055 amendment P694c (natural outlines), measured as the quality suite measures a generated
 ## map (`tests/sim/support/outline_measure.gd`): water and raised ground, ramp frames and crossings
 ## exempt. O1 to O6 hold but O3 on raised ground: its square turns are the ridge strips' ends and
