@@ -587,7 +587,9 @@ marks.
   (today's `MapPreview` with the starts and the mission's known areas outlined; never a hidden item
   or an unfound holding site), the player's side and the enemy's, and one primary START button at
   the bottom right of the safe area (upright: full width at the bottom), plus the back link. The
-  best stars and time show when the mission was won.
+  best stars and time show when the mission was won. (2026-12-01, P709: the approved placement is
+  the footer bar in both orientations: START MISSION fills the bar beside the back link, the look
+  Michael approved that day.)
 - **The objective card in battle:** docked where the tutorial's card docks (`GuideDock.place`,
   ADR 0048 §1), so it never covers the corners. It folds to a 48 dp tab showing "1/3" (primaries
   done of all shown) and unfolds on the mission start, a new or changed objective and a message;

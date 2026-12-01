@@ -232,6 +232,11 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"deploy_dust_puffs",
 		"deploy_dust_spread_milli",
 		"deploy_dust_gap_ms",
+		# P771: the flame ramp, flicker, cooling and the glow colour (test_fx_flames.gd).
+		"flame_ramp",
+		"flame_flicker",
+		"flame_cool",
+		"glow_color",
 	]
 	for field: StringName in SCALARS:
 		expected.append(String(field))

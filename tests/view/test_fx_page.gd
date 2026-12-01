@@ -44,6 +44,28 @@ func test_every_effects_region_is_its_source_pixels() -> void:
 		_assert_equal_pixels(_page_pixels(on_page), source.get_region(Rect2i(regions[name])))
 
 
+func test_the_uv_cell_is_on_the_page_and_its_inset_region_reads_zero_to_one() -> void:
+	# P771: the region-local UV cell (a generated region, no source file). Its texel (i, j) is
+	# (i, j) / 63 in red and green, and the region a coded quad draws is the cell inset by half a
+	# texel, so the linear filter reads 0 at one edge and 1 at the other.
+	var key: StringName = FxPage.effects_key(&"uv")
+	assert_bool(_page.has_region(key)).is_true()
+	var cell: Rect2 = _page.region(key)
+	assert_that(cell.size).is_equal(Vector2(64.0, 64.0))
+	_assert_equal_pixels(_page_pixels(cell), FxUvCell.image())
+	assert_that(_page.uv_region()).is_equal(
+		Rect2(cell.position + Vector2(0.5, 0.5), Vector2(63.0, 63.0))
+	)
+	var image: Image = _page.image()
+	var origin: Vector2i = Vector2i(cell.position)
+	assert_int(image.get_pixelv(origin).r8).is_equal(0)
+	assert_int(image.get_pixelv(origin + Vector2i(63, 63)).r8).is_equal(255)
+	assert_int(image.get_pixelv(origin + Vector2i(63, 0)).g8).is_equal(0)
+	assert_int(image.get_pixelv(origin + Vector2i(0, 63)).g8).is_equal(255)
+	assert_int(image.get_pixelv(origin + Vector2i(31, 40)).r8).is_equal(FxUvCell.byte_of(31))
+	assert_int(image.get_pixelv(origin + Vector2i(31, 40)).g8).is_equal(FxUvCell.byte_of(40))
+
+
 func test_every_strip_on_disk_is_on_the_page_cell_by_cell() -> void:
 	assert_array(_page.left_out()).is_empty()
 	for kind: StringName in FxRegions.ANCHORS:

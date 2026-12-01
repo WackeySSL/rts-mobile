@@ -44,10 +44,11 @@ var unit_retreat_hp: int = 0
 var focus_fire: bool = false
 
 ## Counted for the suites: tests of the last run: the threat search's, the home focus search's, the
-## wave's ratio read, the recall's read, the press's count and watch (`AiPress.track`, AI2a) and
-## the wave focus search's (they all share the cap of `tests_max`, in that order, so an earlier one
-## that uses it up leaves the later ones blind that think); over the match RALLY Commands, defence
-## and return orders sent, and orders refused for want of keys.
+## wave's ratio read, the recall's read, the press's count and watch (`AiPress.track`, AI2a), the
+## wave focus search's and the siege's pick (`AiSiege`, AI2b) (they all share the cap of
+## `tests_max`, in that order, so an earlier one that uses it up leaves the later ones blind that
+## think); over the match RALLY Commands, defence and return orders sent, and orders refused for
+## want of keys.
 var tests: int = 0
 var rallies: int = 0
 var defences: int = 0
@@ -67,6 +68,8 @@ var focuses: int = 0
 ## The wave's assembly and press (AI2a), made in `create`.
 var assembly: AiAssembly = AiAssembly.new()
 var press: AiPress = AiPress.new()
+## The wave's siege (AI2b), made in `create`.
+var siege: AiSiege = AiSiege.new()
 
 ## Joiners no order has named yet (ascending), and scratch lists kept between runs.
 var _fresh: PackedInt32Array = PackedInt32Array()
@@ -119,6 +122,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, _player_id: int) ->
 	army._stall = AiStall.create(def)
 	army.assembly = AiAssembly.create(level)
 	army.press = AiPress.create(level)
+	army.siege = AiSiege.create(level)
 	army.unit_retreat_hp = clampi(level.unit_retreat_hp_percent, 0, 100)
 	army.focus_fire = level.focus_fire > 0
 	return army
@@ -143,6 +147,11 @@ func stall_retries() -> int:
 ## stands within the defence radius of it (the answer to a stall leaves such a wave alone).
 func wave_engaged(view: PlayerView, memory: AiMemory) -> bool:
 	return memory.squad_focus[WAVE] != AiMemory.NONE or _near(view, memory, _wave_at) > 0
+
+
+## The wave's value at the last tally (cost scaled by hp), for the siege (AI2b).
+func wave_value() -> int:
+	return _wave_value
 
 
 func run(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Command]) -> void:
@@ -529,6 +538,8 @@ func _fight(view: PlayerView, memory: AiMemory, out: Array[Command], all_in: boo
 	var focused: bool = focus_fire and not assembling and _focus(view, memory, out, WAVE)
 	var goal: Vector2i = Vector2i(memory.squad_goal_x[WAVE], memory.squad_goal_y[WAVE])
 	var target: Vector2i = Vector2i(memory.base_x, memory.base_y)
+	if not focused and not assembling:
+		focused = siege.run(self, view, memory, out, goal)
 	if memory.has_base_estimate():
 		var stopped: bool = _wave_units > 0 and _wave_idle >= _wave_units
 		target = assembly.leg(view, memory, _aim(view, memory, target), stopped)
@@ -597,6 +608,7 @@ func _pull_back(view: PlayerView, memory: AiMemory, out: Array[Command]) -> bool
 		memory.squad_goal_x[WAVE] = stage.x
 		memory.squad_goal_y[WAVE] = stage.y
 		memory.squad_focus[WAVE] = AiMemory.NONE
+		memory.siege_target = AiMemory.NONE
 		retreats += 1
 		if held:
 			memory.release_owner(AiMemory.Owner.ARMY)
@@ -671,6 +683,7 @@ func _launch(
 	memory.squad_role[WAVE] = ROLE_WAVE
 	memory.squad_state[WAVE] = AiMemory.SquadState.WAVE
 	memory.squad_launch_value[WAVE] = value
+	memory.siege_target = AiMemory.NONE
 	_stall.reset()
 	memory.squad_goal_x[WAVE] = goal.x
 	memory.squad_goal_y[WAVE] = goal.y
@@ -772,6 +785,7 @@ func _disband(memory: AiMemory) -> void:
 	memory.squad_role[WAVE] = AiMemory.NONE
 	memory.squad_state[WAVE] = AiMemory.SquadState.HOME
 	memory.squad_launch_value[WAVE] = 0
+	memory.siege_target = AiMemory.NONE
 	memory.squad_goal_x[WAVE] = AiMemory.NONE
 	memory.squad_goal_y[WAVE] = AiMemory.NONE
 	memory.squad_focus[WAVE] = AiMemory.NONE

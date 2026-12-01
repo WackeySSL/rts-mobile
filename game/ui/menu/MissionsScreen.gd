@@ -8,8 +8,8 @@ extends MenuScreen
 ## button. Each row shows its number, its title, a word (NEXT, DONE or LOCKED) and, at the right
 ## end, the stars and "2/3" for a won row, "PLAY ›" for the NEXT row, or the lock glyph. A locked
 ## row explains itself ("Win mission 2 first") and a tap on it starts nothing. One column in both
-## orientations. A tap on an open row starts the mission (`open_mission`; P709 puts the briefing
-## there). No ad method is called and no banner is hosted. No Command, no sim.
+## orientations. A tap on an open row opens its briefing (`open_mission`, P709), whose START
+## starts the mission. No ad method is called and no banner is hosted. No Command, no sim.
 
 const ProgressionScript: GDScript = preload("res://game/meta/progression_service.gd")
 const LOCK_ART: Texture2D = preload("res://assets/art/svg/icons/glyph_lock.svg")
@@ -47,7 +47,6 @@ var _chapter_title: Label
 var _chapter_hook: Label
 var _rows: VBoxContainer
 var _buttons: Dictionary[StringName, Button] = {}
-var _starting: bool = false
 
 
 func _ready() -> void:
@@ -148,26 +147,21 @@ static func next_mission_id(chapter: MissionChapterDef, book: MissionBook) -> St
 	return &""
 
 
-## Back does nothing while a mission starts.
-func on_back() -> bool:
-	return _starting
-
-
 func screen_name() -> String:
 	return tr(TITLE)
 
 
-## Starts mission `def` when it is open; a locked one starts nothing (its row explains why).
+## Opens the briefing of mission `def` when it is open (P709; its START starts the mission); a
+## locked one opens nothing (its row explains why), and nor does a tap while one is on top.
 func open_mission(def: MissionDef) -> void:
-	if _starting or not _progression.missions.is_unlocked(def.id):
+	var stack: MenuStack = get_parent() as MenuStack
+	if not _progression.missions.is_unlocked(def.id) or stack == null or stack.current() != self:
 		return
-	_starting = true
-	var error: Error = await _flow().call(&"start_mission", def)
-	if error != OK:
-		push_warning(
-			"MissionsScreen: mission %s did not start (%s)" % [def.id, error_string(error)]
-		)
-		_starting = false
+	var briefing: MissionBriefing = MissionBriefing.new()
+	briefing.def = def
+	briefing.flow = flow
+	briefing.progression = progression
+	stack.push(briefing)
 
 
 func _chapter(chapter_side: StringName) -> MissionChapterDef:
@@ -262,7 +256,3 @@ func _label(parent: Control, text: String, look: StringName, wrap: bool = true) 
 	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	parent.add_child(label)
 	return label
-
-
-func _flow() -> Node:
-	return flow if flow != null else MenuFlow

@@ -5,6 +5,7 @@ extends "res://tests/view/support/damage_fx_suite.gd"
 ## building only smokes. The run is the same twice. Fixture: support/damage_fx_suite.gd with three
 ## burn points added after its five emitters.
 
+const Anchor: GDScript = preload("res://tests/view/support/coded_anchor.gd")
 const IDS: Array[int] = [1, 2, 3, 4]
 const SPAWNS: Array = [[1, 4, 4], [1, 12, 4], [1, 20, 4], [1, 4, 12]]
 const BURNS: Array[Vector2] = [Vector2(-40.0, -60.0), Vector2(30.0, -50.0), Vector2(0.0, -90.0)]
@@ -117,3 +118,14 @@ func _at_styles(spot: Vector2, names: Array) -> int:
 			if puff[0] == S[name] and (puff[1] as Vector2).distance_to(spot) < 1.0:
 				count += 1
 	return count
+
+
+func test_every_kritisk_flame_has_its_base_on_its_burn_point_and_its_glow_on_it() -> void:
+	_only(1)
+	_hp(1, 10)
+	_only(1)
+	_camera.position = _centre(1)
+	_run(START, START + 60)
+	var seen: Array[int] = Anchor.anchored(_air.damage().ring, Anchor.DAMAGE_KIND)
+	assert_int(seen[0]).is_greater(2)
+	assert_int(seen[1]).is_equal(seen[0])
