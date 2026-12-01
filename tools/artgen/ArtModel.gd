@@ -15,10 +15,14 @@ const SHADOW: StringName = &"shadow"
 ## of a building. They follow the hull's directions (a building's `anim` has none). `door` and
 ## `door_e` pose the primitives of their own part, a building's gate in its opening frames (ADR 0060
 ## section 8): frame 0 is the first opening step, and the hull draws the shut door.
-const POSE_PARTS: Array[StringName] = [&"walk", &"idle", &"anim", &"door", &"door_e"]
+## `brace` (P864, ADR 0063 section 9) poses the hull of an HQ vehicle in ONE direction, its deploy
+## heading (`brace heading <d>`, a hull direction): the frames of its fold-out, `frames` of them.
+const POSE_PARTS: Array[StringName] = [&"walk", &"idle", &"brace", &"anim", &"door", &"door_e"]
+const BRACE: StringName = &"brace"
 const POSE_SOURCE: Dictionary[StringName, StringName] = {
 	&"walk": &"hull",
 	&"idle": &"hull",
+	&"brace": &"hull",
 	&"anim": ArtPrim.ANIM,
 	&"door": ArtPrim.DOOR,
 	&"door_e": ArtPrim.DOOR_E,
@@ -380,6 +384,8 @@ func default_dir() -> int:
 ## The direction indices of a part's frames (0 to 15 as `d00` to `d15`); `[-1]` is the one view of a
 ## building body. A squad has the even ones. The shadow and the pose parts have the hull's.
 func directions(part: StringName) -> Array[int]:
+	if part == BRACE:  # One heading: the deploy heading's direction.
+		return [ArtMove.brace_heading(poses)] if pose_frames(BRACE) > 0 else []
 	var count: int = (
 		HULL_DIRECTIONS.get(category, 1)
 		if part in [&"hull", SHADOW] or part in POSE_PARTS
@@ -451,6 +457,8 @@ func _pose_problems() -> PackedStringArray:
 		var move: ArtMove = ArtMove.parse(line)
 		var words: PackedStringArray = line.split(" ", false)
 		var header: bool = words.size() == 2 and StringName(words[0]) in POSE_PARTS
+		if words.size() == 3 and StringName(words[0]) == BRACE and words[1] == "heading":
+			continue  # Checked below with the header.
 		if move != null and move.part in DAMAGE_PARTS:
 			found.append_array(_damage_problems(move, line))
 		elif move != null:
@@ -467,13 +475,17 @@ func _pose_problems() -> PackedStringArray:
 	for part: StringName in headers:
 		if headers[part] > 1:
 			found.append("%s: more than one %s header" % [art_id, part])
-		if part in ArtPrim.DOORS:
+		if part == BRACE:
+			if category != &"veh":
+				found.append("%s: a brace pose is a vehicle's" % art_id)
+		elif part in ArtPrim.DOORS:
 			if category != &"bld":
 				found.append("%s: a %s pose is a building's" % [art_id, part])
 		elif (part == ArtPrim.ANIM) == (category == &"inf"):
 			found.append(
 				"%s: walk and idle are a squad's, anim a building's or a vehicle's" % art_id
 			)
+	found.append_array(_brace_problems())
 	for part: StringName in [ArtPrim.ANIM] + ArtPrim.DOORS:
 		if (pose_frames(part) > 0) == primitives(part).is_empty():
 			found.append("%s: %s primitives and a %s pose go together" % [art_id, part, part])
@@ -627,6 +639,27 @@ func _groups(part: StringName) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	for prim: ArtPrim in primitives(POSE_SOURCE[part]):
 		found.append(prim.group)
+	return found
+
+
+## What is wrong with the brace pose: a `brace heading` line without frames or twice, or a heading
+## that is not one of the hull's directions (the view shows the frames in the one direction the
+## vehicle turns to, so the art and the view must agree on it).
+func _brace_problems() -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	var lines: int = 0
+	for line: String in poses:
+		var words: PackedStringArray = line.split(" ", false)
+		if words.size() == 3 and StringName(words[0]) == BRACE and words[1] == "heading":
+			lines += 1
+	if pose_frames(BRACE) == 0:
+		if lines > 0:
+			found.append("%s: a brace heading needs a brace pose" % art_id)
+		return found
+	if lines != 1:
+		found.append("%s: a brace pose has one `brace heading <d>` line, not %d" % [art_id, lines])
+	elif ArtMove.brace_heading(poses) not in directions(&"hull"):
+		found.append("%s: the brace heading is a hull direction (0 to 15), not a number" % art_id)
 	return found
 
 

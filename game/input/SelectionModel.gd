@@ -10,15 +10,22 @@ signal changed
 const GROUP_COUNT: int = 3
 
 var selected: PackedInt32Array = PackedInt32Array()
+## The ids no selection may take, ascending: a mission's convoy (`MatchSnapshot.mission_locked_ids`,
+## ADR 0056 section 8, P727b), which the player cannot command. PlayerController keeps it current.
+var locked: PackedInt32Array = PackedInt32Array()
 var _groups: Dictionary[int, PackedInt32Array] = {}  ## Slot -> ids. Only slots 1-3 get a key.
 
 
-## Selects `ids` (any order, duplicates allowed). The caller's array is not changed.
+## Selects `ids` (any order, duplicates allowed) but the `locked` ones. The caller's array is not
+## changed.
 func set_ids(ids: PackedInt32Array) -> void:
 	var sorted: PackedInt32Array = ids.duplicate()
 	sorted.sort()
 	var unique: PackedInt32Array = PackedInt32Array()
 	for id: int in sorted:
+		var at: int = locked.bsearch(id)
+		if at < locked.size() and locked[at] == id:
+			continue
 		if unique.is_empty() or unique[-1] != id:
 			unique.append(id)
 	if unique == selected:

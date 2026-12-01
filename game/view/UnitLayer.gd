@@ -851,21 +851,31 @@ func _show_hull(row: int, owner_id: int) -> void:
 
 
 ## Shows brace step `step` of an HQ vehicle that has turned to its deploy heading, or with a `step`
-## below 0 the hull's own frame again (P863; `DeployView.brace_part` is the seam of the art).
+## below 0 the hull's own frame again (P863). A sheet with a `brace` part (P864) shows it in its one
+## direction on the Hull dressed for it (`BraceHull`), the shadow staying on the hull's frame of the
+## heading; a sheet without one shows the hull's frame of the heading.
 func _show_brace(row: int, owner_id: int, step: int) -> void:
-	(_rigs[row] as Rig).brace = step
+	var rig: Rig = _rigs[row] as Rig
+	var was: int = rig.brace
+	rig.brace = step
 	var sheet: IsoSheetDef = _sheets[row]
-	if sheet == null or _layers[row * PARTS + HULL] == null:
+	var hull: Sprite2D = _layers[row * PARTS + HULL]
+	if sheet == null or hull == null:
 		return
+	var part: StringName = DeployView.brace_part(sheet)
+	var own: bool = part != PART_NAMES[HULL]
 	if step < 0:
 		_frames[row * 2] = NO_FRAME
+		if own and was >= 0:
+			BraceHull.dress(world_sort, rig, hull, sheet, PART_NAMES[HULL], life.damage_loose)
 		_show_hull(row, owner_id)
 		return
 	var dir: int = frame_of(_heading[row], sheet.counts[HULL])
 	_frames[row * 2] = dir
-	var part: StringName = DeployView.brace_part(sheet)
-	var frame: int = DeployView.brace_frame(sheet, step)
-	world_sort.show_frame(_layers[row * PARTS + HULL], sheet, part, dir, owner_id, frame)
+	if own and was < 0:
+		BraceHull.dress(world_sort, rig, hull, sheet, part, life.damage_loose)
+	var shown: int = DeployView.brace_dir(sheet, dir)
+	world_sort.show_frame(hull, sheet, part, shown, owner_id, DeployView.brace_frame(sheet, step))
 
 
 ## Shows the turret frame of row `row`'s turret angle, written only when the frame index changed.

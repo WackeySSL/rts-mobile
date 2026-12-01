@@ -4,7 +4,8 @@
 ; adds briefings, objectives and messages. The chapter titles, the commanders' names (Michael,
 ; 2026-11-29) and both chapter hooks are approved: Michael approved the hooks exactly as written,
 ; 2026-11-29. The mission titles are ADR 0056 section 19's. The objective card's words
-; (`mission.card.*`, P710a) are approved by Michael, 2026-12-01.
+; (`mission.card.*`, P710a) and the convoy's line and the pause menu's Leave words (P710b)
+; are approved by Michael, 2026-12-01.
 
 [ext_resource type="Script" path="res://game/ui/tutorial/TutorialTextDef.gd" id="1_text"]
 
@@ -46,7 +47,13 @@ keys = PackedStringArray(
 "mission.card.unseen",
 "mission.card.seen",
 "mission.card.signed",
-"mission.card.separator"
+"mission.card.separator",
+"mission.card.convoy",
+"mission.pause.kicker",
+"mission.pause.leave",
+"mission.pause.leave_question",
+"mission.pause.leave_detail",
+"mission.pause.leave_yes"
 )
 words = PackedStringArray(
 "The Treadline",
@@ -84,5 +91,11 @@ words = PackedStringArray(
 "Unseen",
 "Seen",
 "{0}: {1}",
-" · "
+" · ",
+"This convoy drives itself.",
+"MISSION",
+"LEAVE MISSION",
+"LEAVE THE MISSION?",
+"It starts over next time.",
+"LEAVE"
 )
