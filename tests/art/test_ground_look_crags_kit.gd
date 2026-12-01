@@ -67,8 +67,12 @@ func test_the_look_kit_is_the_standard_one_with_crags_own_ground_and_roads() -> 
 			String(key).begins_with("grass/base/")
 			or String(key).begins_with("rock/base/")
 			or _ridge(key)
+			or _own_variant(key)
 		):
 			assert_bool(look.pieces.has(key)).override_failure_message(key).is_true()
+	# P656h's edge variants of Crags' own ground: none baked yet, so one piece a side.
+	for key: StringName in look.pieces:
+		assert_bool(_own_variant(key)).override_failure_message(key).is_false()
 	for terrain: StringName in [&"grass", &"sand", &"scrub", &"rock"]:
 		assert_int(look.variants_of(terrain, &"base").size()).is_equal(BASES)
 	# No loose stones on the open ground (Michael, 2026-11-30); every rock base has its boulders.
@@ -158,6 +162,16 @@ func test_rock_and_scrub_bases_carry_boulders_and_thorn_bushes() -> void:
 		for number: int in BASES:
 			var key: StringName = StringName("%s/base/%d" % [terrain, number])
 			assert_float(_detail(look, key)).override_failure_message(key).is_greater(0.04)
+
+
+## Whether `key` is a P656h edge variant (`<mask>_1`) of a kind Crags replaces with its own ground.
+func _own_variant(key: StringName) -> bool:
+	var parts: PackedStringArray = String(key).split("/")
+	var replaced: bool = (
+		parts[0] in ["grass", "sand", "scrub"] and parts[1] in ["base", "blend", "road"]
+		or parts[0] == "rock" and parts[1] in ["base", "edge"]
+	)
+	return replaced and parts[2].ends_with("_1")
 
 
 ## Whether `key` is a raised rock piece (face, top or rim), the ridge's in the look kit.

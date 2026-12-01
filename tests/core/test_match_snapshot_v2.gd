@@ -12,7 +12,8 @@ const SEED: int = 42
 
 ## A runner plays 30 ticks of the base match in SYNC; then the World equals its published snapshot
 ## in every COPIED array, every COPIED_SCALARS int, the id lists, events, stats and the fog. No
-## COPIED array is empty there, and it is a base match: twelve buildings, the ore cells of the map
+## COPIED array is empty there but the mission's (P705: a base match has none, see `_mission_only`),
+## and it is a base match: twelve buildings, the ore cells of the map
 ## at their start amount, a producer owned by both players. The World's derived row lists are
 ## filled, and the snapshot has neither.
 func test_after_30_ticks_of_a_base_match_every_snapshot_array_equals_its_world_array() -> void:
@@ -32,7 +33,7 @@ func test_after_30_ticks_of_a_base_match_every_snapshot_array_equals_its_world_a
 		if snap.get(name) != world.get(name):
 			differ.append(name)
 	for name: StringName in MatchSnapshot.COPIED:
-		if snap.get(name).is_empty():
+		if snap.get(name).is_empty() and not _mission_only(name):
 			empty.append(name)
 	for name: StringName in FogGrid.HASHED + FogGrid.UNHASHED:
 		if snap.fog.get(name) != world.fog.get(name):
@@ -81,6 +82,8 @@ func test_every_array_and_scalar_comes_from_its_own_world_column() -> void:
 	var twins: Array[String] = []
 	for first: int in names.size():
 		for second: int in range(first + 1, names.size()):
+			if _mission_only(names[first]) or _mission_only(names[second]):
+				continue
 			var a: Variant = snap.get(names[first])
 			var b: Variant = snap.get(names[second])
 			if typeof(a) == typeof(b) and a == b:
@@ -99,12 +102,15 @@ func test_a_base_snapshot_never_changes_after_its_capture() -> void:
 	var snap: MatchSnapshot = _capture(world, previous)
 	var kept: Dictionary = {}
 	for name: StringName in MatchSnapshot.COPIED:
-		kept[name] = snap.get(name).duplicate()
+		if not _mission_only(name):
+			kept[name] = snap.get(name).duplicate()
 	for name: StringName in MatchSnapshot.COPIED_SCALARS:
 		kept[name] = snap.get(name)
 	Sim.step(world, none)
 	for name: StringName in MatchSnapshot.COPIED:
 		var column: Variant = world.get(name)
+		if _mission_only(name):
+			continue  # Empty without a mission; test_mission_snapshot covers them.
 		if typeof(column) == TYPE_PACKED_STRING_ARRAY:
 			column[0] = column[0] + "!"
 		else:
@@ -191,3 +197,9 @@ func _mark(column: Variant, number: int) -> void:
 				column[j] = (number * 37 + j) % 251 + 1
 			_:
 				column[j] = number * 100000 + j + 1
+
+
+## The mission arrays that are empty in a World without a mission (all but `mission_allowed`); their
+## copies are proven on a mission in test_mission_snapshot (P705).
+func _mission_only(name: StringName) -> bool:
+	return String(name).begins_with("mission_") and name != &"mission_allowed"

@@ -5,7 +5,7 @@ extends RefCounted
 ## writes the ids of the scenario spawns that name a group into the member table. Pure static
 ## helpers that keep nothing. Each def record is one stretch of a flat int table: the enums below
 ## name its fields, and their last entry, STRIDE, is the record size. A reference that names no
-## def is -1 (an item or a route until P722 and P725 define them).
+## def is -1 (a route until P725 defines it).
 
 ## An area: its tiles x0..x1 - 1 and y0..y1 - 1.
 enum Area { X0, Y0, X1, Y1, STRIDE }
@@ -96,6 +96,9 @@ enum Site {
 	GROUP,
 	STRIDE,
 }
+## An item (P722): its cell, the find and pick reaches (milli-tiles), the carrier class bits, the
+## taker player bits and the delivery area.
+enum Item { CELL_X, CELL_Y, FIND, PICK, CLASSES, TAKERS, AREA, STRIDE }
 
 
 ## Fills the mission tables of a prepared `world` from `scenario.mission`, which
@@ -122,16 +125,20 @@ static func copy(world: World, scenario: ScenarioDef, spawn_ids: PackedInt32Arra
 	var site_ids: Array[StringName] = []
 	for site: MissionCaptiveDef in mission.captives:
 		site_ids.append(site.id)
+	var item_ids: Array[StringName] = []
+	for item: MissionItemDef in mission.items:
+		item_ids.append(item.id)
+		_copy_item(world, item, area_ids)
 	_copy_groups(world, scenario, spawn_ids, group_ids)
 	for site: MissionCaptiveDef in mission.captives:
 		_copy_site(world, site, area_ids, group_ids)
 	for objective: MissionObjectiveDef in mission.objectives:
-		_copy_objective(world, objective, [area_ids, group_ids, site_ids])  # alloc-ok
+		_copy_objective(world, objective, [area_ids, group_ids, site_ids, item_ids])  # alloc-ok
 	var trigger_ids: Array[StringName] = []
 	for trigger: MissionTriggerDef in mission.triggers:
 		trigger_ids.append(trigger.id)
 	for trigger: MissionTriggerDef in mission.triggers:
-		var ids: Array = [area_ids, group_ids, objective_ids, trigger_ids, site_ids]  # alloc-ok
+		var ids: Array = [area_ids, group_ids, objective_ids, trigger_ids, site_ids, item_ids]  # alloc-ok
 		_copy_trigger(world, trigger, ids)
 	var players: int = world.player_count + 1
 	for entry: int in mission.forbidden_players.size():
@@ -172,7 +179,7 @@ static func _copy_groups(
 	world.mission_member_state.resize(first)  # All MemberState.LIVE (0).
 
 
-## `ids` holds the area, group and site ids, in that order.
+## `ids` holds the area, group, site and item ids, in that order.
 static func _copy_objective(world: World, objective: MissionObjectiveDef, ids: Array) -> void:
 	var area_ids: Array[StringName] = ids[0]
 	var flags: int = int(objective.buildings_only) * ObjFlag.BUILDINGS_ONLY
@@ -182,8 +189,8 @@ static func _copy_objective(world: World, objective: MissionObjectiveDef, ids: A
 		for area: StringName in objective.areas:
 			world.mission_obj_list.append(area_ids.find(area))
 	elif objective.kind == MissionObjectiveDef.Kind.DELIVER:
-		for _item: StringName in objective.items:
-			world.mission_obj_list.append(-1)  # Items are defined from P722.
+		for item: StringName in objective.items:
+			world.mission_obj_list.append(ids[3].find(item))
 	(
 		world
 		. mission_objectives
@@ -214,7 +221,7 @@ static func _copy_objective(world: World, objective: MissionObjectiveDef, ids: A
 	)
 
 
-## `ids` holds the area, group, objective, trigger and site ids, in that order.
+## `ids` holds the area, group, objective, trigger, site and item ids, in that order.
 @warning_ignore("integer_division")
 static func _copy_trigger(world: World, trigger: MissionTriggerDef, ids: Array) -> void:
 	(
@@ -233,7 +240,7 @@ static func _copy_trigger(world: World, trigger: MissionTriggerDef, ids: Array) 
 				trigger.objective_state,
 				trigger.flag,
 				ids[4].find(trigger.site),
-				-1,  # The item (P722).
+				ids[5].find(trigger.item),
 				trigger.item_state,
 				ids[3].find(trigger.after),
 				trigger.delay_ticks,
@@ -320,6 +327,31 @@ static func _copy_site(
 		world.mission_member_id[first + world.mission_group_size[group]] = world.next_id
 		world.mission_group_size[group] += 1
 		world.next_id += 1
+
+
+## An item's record and its state: LYING at its cell's centre, no holder, found by its takers
+## when it `starts_found`.
+static func _copy_item(world: World, item: MissionItemDef, area_ids: Array[StringName]) -> void:
+	(
+		world
+		. mission_items
+		. append_array(
+			[  # alloc-ok
+				item.cell.x,
+				item.cell.y,
+				item.find_reach,
+				item.pick_reach,
+				item.carrier_classes,
+				item.takers,
+				area_ids.find(item.delivery),
+			]
+		)
+	)
+	world.mission_item_state.append(MissionItemDef.State.LYING)
+	world.mission_item_x.append(item.cell.x * World.MILLI_PER_TILE + World.TILE_CENTRE)
+	world.mission_item_y.append(item.cell.y * World.MILLI_PER_TILE + World.TILE_CENTRE)
+	world.mission_item_holder.append(0)
+	world.mission_item_found.append(item.takers if item.starts_found else 0)
 
 
 ## The state that is not a def's copy: per objective its progress and start tick, per trigger its

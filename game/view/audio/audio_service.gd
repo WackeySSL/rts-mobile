@@ -1,5 +1,6 @@
 # AudioService autoload (ADR 0041). Owns the buses' volume steps, the mute reasons, the voice
-# pool and `lines`, the player of the unit voice lines on Voice (ADR 0057 section 9).
+# pool, `lines`, the player of the unit voice lines on Voice (ADR 0057 section 9), and
+# `commander_lines`, the player of the commander event lines on Commander (ADR 0057 Amendment 1).
 # Presentation only: nothing in game/sim knows it exists. No class_name (an autoload script
 # declares none, tests/project/test_autoloads.gd).
 extends Node
@@ -13,6 +14,7 @@ const BUS_MUSIC: StringName = &"Music"
 const BUS_SFX: StringName = &"Sfx"
 const BUS_UI: StringName = &"Ui"
 const BUS_VOICE: StringName = &"Voice"
+const BUS_COMMANDER: StringName = &"Commander"
 ## The mute reasons of ADR 0041 section 5. Any other id works too; each is a set member.
 const REASON_BACKGROUND: StringName = &"background"
 const REASON_AD: StringName = &"ad"
@@ -25,11 +27,28 @@ var settings: AudioSettings
 var ad_service_name: StringName = &"AdService"
 ## The unit voice lines' player (`UnitVoices` plays through it), made at `_ready`.
 var lines: LinePlayer
+## The commander event lines' player (`CommanderVoice` plays through it), made at `_ready`.
+var commander_lines: LinePlayer
 ## How far a playing line holds Sfx under its step (`LinePlayer` sets and releases it).
 var sfx_duck_db: float = 0.0:
 	set(value):
 		sfx_duck_db = value
 		_apply_volume(BUS_SFX)
+## The player's "Commander voice" switch (ADR 0057 Amendment 1): off mutes the Commander bus,
+## stops its line and keeps its step (the Commander slider is `set_step(BUS_COMMANDER, step)`).
+var commander_enabled: bool = true:
+	set(value):
+		commander_enabled = value
+		if not value and commander_lines != null:
+			commander_lines.stop_line()
+		if _steps.has(BUS_COMMANDER):
+			set_step(BUS_COMMANDER, get_step(BUS_COMMANDER))
+## How far a playing commander line holds Music under its step (`LinePlayer` sets and releases it;
+## a bus offset, so MusicDeck's own fades and ducks are untouched).
+var music_duck_db: float = 0.0:
+	set(value):
+		music_duck_db = value
+		_apply_volume(BUS_MUSIC)
 
 ## The in-match music (plan row M4): the playlist's OFF tracks (`set_off`), the shuffle and the
 ## picker's PLAY. Made at `_ready`; `main_view` starts it with the first tick.
@@ -62,10 +81,16 @@ func _ready() -> void:
 	lines.name = "LinePlayer"
 	lines.service = self
 	add_child(lines)
+	commander_lines = LinePlayer.new()
+	commander_lines.name = "CommanderLinePlayer"
+	commander_lines.bus = BUS_COMMANDER
+	commander_lines.service = self
+	add_child(commander_lines)
 	set_step(BUS_MUSIC, settings.default_music_step)
 	set_step(BUS_SFX, settings.default_sfx_step)
 	set_step(BUS_UI, settings.default_ui_step)
 	set_step(BUS_VOICE, settings.default_voice_step)
+	set_step(BUS_COMMANDER, settings.default_commander_step)
 	# AdService is Phase 6's autoload; hook it now if it is already in the tree, else when it
 	# appears, so the autoload order does not matter.
 	var ads: Node = get_tree().root.get_node_or_null(NodePath(ad_service_name))
@@ -83,7 +108,8 @@ func _notification(what: int) -> void:
 			clear_mute_reason(REASON_BACKGROUND)
 
 
-## Sets the volume step of Music, Sfx, Ui or Voice (clamped to 0..steps); step 0 mutes that bus.
+## Sets the volume step of Music, Sfx, Ui, Voice or Commander (clamped to 0..steps); step 0 mutes
+## that bus (Commander is also muted while its switch is off).
 func set_step(bus: StringName, step: int) -> void:
 	var index: int = AudioServer.get_bus_index(bus)
 	if index < 0 or bus == BUS_MASTER:
@@ -94,7 +120,11 @@ func set_step(bus: StringName, step: int) -> void:
 		_pool.stop_voices(bus)
 		if bus == BUS_VOICE and lines != null:
 			lines.stop_line()
-	AudioServer.set_bus_mute(index, clamped == 0)
+		if bus == BUS_COMMANDER and commander_lines != null:
+			commander_lines.stop_line()
+	AudioServer.set_bus_mute(
+		index, clamped == 0 or (bus == BUS_COMMANDER and not commander_enabled)
+	)
 	_apply_volume(bus)
 
 
@@ -113,13 +143,17 @@ func set_voice_step(step: int) -> void:
 	set_step(BUS_VOICE, step)
 
 
-## The bus volume for its step, Sfx minus the line duck.
+## The bus volume for its step, Sfx and Music minus their line ducks.
 func _apply_volume(bus: StringName) -> void:
 	var index: int = AudioServer.get_bus_index(bus)
 	var step: int = _steps.get(bus, 0)
 	if index < 0 or step <= 0:
 		return
-	var duck: float = sfx_duck_db if bus == BUS_SFX else 0.0
+	var duck: float = 0.0
+	if bus == BUS_SFX:
+		duck = sfx_duck_db
+	elif bus == BUS_MUSIC:
+		duck = music_duck_db
 	AudioServer.set_bus_volume_db(index, linear_to_db(float(step) / settings.steps) - duck)
 
 
@@ -142,8 +176,11 @@ func is_muted() -> bool:
 	return not _reasons.is_empty()
 
 
-## Whether a sound on `bus` would be heard now: no mute reason and the bus step above 0.
+## Whether a sound on `bus` would be heard now: no mute reason and the bus step above 0 (and, for
+## Commander, its switch on).
 func can_play(bus: StringName) -> bool:
+	if bus == BUS_COMMANDER and not commander_enabled:
+		return false
 	return _reasons.is_empty() and get_step(bus) > 0
 
 
@@ -259,6 +296,7 @@ func _set_reason(reason: StringName, on: bool) -> void:
 	if muted and not was_muted:
 		_pool.stop_all()
 		lines.stop_line()
+		commander_lines.stop_line()
 	_fade_master(muted, not instant)
 	if muted != was_muted:
 		mute_changed.emit(muted)

@@ -325,7 +325,7 @@ static func plateau_pieces(
 ) -> Array[StringName]:
 	return [
 		TerrainKit.base_key(kit, terrain, col, row),
-		TerrainKit.edge_key(kit, terrain, edges, diagonals),
+		TerrainKit.edge_key(kit, terrain, edges, diagonals, Vector2i(col, row)),
 	]
 
 

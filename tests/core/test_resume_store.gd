@@ -125,6 +125,17 @@ func test_a_mission_is_never_written_and_deletes_an_old_file() -> void:
 	assert_bool(_pointer().is_empty()).is_true()
 
 
+## A file that names a mission (made by encode, since write_from never writes one) is refused on
+## read and deleted (ADR 0056 section 13, P705).
+func test_a_file_that_names_a_mission_is_refused_on_read_and_deleted() -> void:
+	var pair: Array = _written()
+	var mission: MatchSetup = _setup()
+	mission.mission_id = &"c1m1"
+	_put(_file(mission, pair[1], TICKS, ResumeStore.app_version()))
+	assert_object(ResumeStore.read()).is_null()
+	assert_bool(FileAccess.file_exists(ResumeStore.path())).is_false()
+
+
 func test_an_ended_match_is_not_written_and_deletes_the_file() -> void:
 	var pair: Array = _written()
 	var runner: MatchRunner = pair[1]
