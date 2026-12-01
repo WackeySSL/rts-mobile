@@ -85,6 +85,32 @@ static func clock(ticks: int) -> String:
 	return "%d:%02d" % [seconds / 60, seconds % 60]
 
 
+## A whole line of objective `objective`: its state word, `text` (its words, translated) and its
+## progress, joined by " · " (the card and the pause menu's checklist read the same line).
+static func line(snap: MatchSnapshot, objective: int, text: String, words: Callable) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for part: String in [
+		state_word(snap, objective, words), text, progress_words(snap, objective, words)
+	]:
+		if part != "":
+			parts.append(part)
+	return " · ".join(parts)
+
+
+## The glyph of objective `objective` (`assets/art/svg/icons/<name>.svg`): a check when DONE, a
+## cross when FAILED, a star for an open bonus, else the objective's mark.
+static func glyph(snap: MatchSnapshot, objective: int) -> StringName:
+	match snap.mission_obj_state[objective]:
+		MissionObjectiveDef.State.DONE:
+			return &"glyph_check"
+		MissionObjectiveDef.State.FAILED:
+			return &"glyph_cross"
+	var role: int = snap.mission_objectives[
+		objective * MissionLoad.Obj.STRIDE + MissionLoad.Obj.ROLE
+	]
+	return &"glyph_star" if role == MissionObjectiveDef.Role.BONUS else &"glyph_objective"
+
+
 ## The tab's "n/N": the PRIMARY objectives DONE of those shown (not HIDDEN).
 static func tab_words(snap: MatchSnapshot) -> String:
 	var shown: int = 0

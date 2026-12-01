@@ -31,8 +31,11 @@ extends ModalFrame
 ## content does not scroll and leaves the band's room, its 16 dp gap included). It is made when the
 ## menu opens and freed when it closes, so no banner exists while the menu is closed; a resize or
 ## a turn evaluates it again. The menu is laid out from the top. No rewarded or interstitial ad.
-## The objective is one checklist line that stays open: the snapshot cannot tell "no enemy
-## Headquarters" from "none built yet" and "no production building" from "none yet" without
+## A mission (P710b, `MissionPause`) reads "MISSION" and its title, lists every objective not
+## hidden as a checklist with its state and progress, and its Exit is "LEAVE MISSION", which asks
+## first and lands on the Missions screen; the banner's room is checked the same way.
+## The skirmish's objective is one checklist line that stays open: the snapshot cannot tell "no
+## enemy Headquarters" from "none built yet" and "no production building" from "none yet" without
 ## reading past the fog, and a won match closes the menu for the result screen.
 ## The result screen is later in the scene and covers this menu; the menu does not open once the
 ## match has ended.
@@ -108,6 +111,8 @@ var _side: StringName = FALLBACK_SIDE
 var _title: Label
 var _kicker: Label
 var _objective: Label
+var _objective_row: HBoxContainer  ## The skirmish's (or a lesson's) one checklist line.
+var _mission: MissionPause  ## A mission's checklist in its place (P710b).
 var _hidden: Dictionary[Control, Color] = {}  ## The HUD controls hidden while PAUSE shows.
 var _time: Label
 var _lost: Label
@@ -235,6 +240,11 @@ func _build_card() -> void:
 	_objective = add_label(item, OBJECTIVE, &"Label")
 	_objective.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_objective_row = item
+	var checklist: VBoxContainer = VBoxContainer.new()
+	_tight.append(checklist)
+	rows.add_child(checklist)
+	_mission = MissionPause.new(checklist)
 	var foot: HBoxContainer = HBoxContainer.new()
 	_loose.append(foot)
 	rows.add_child(foot)
@@ -388,8 +398,19 @@ func _fill_card() -> void:
 		_kicker.text = tr(TutorialText.KICKER)
 		_title.text = tr(lesson.title_key).to_upper()
 		_objective.text = tr(lesson.objective_key)
-	_title.visible = _title.text != ""
 	var snap: MatchSnapshot = runner.snapshot
+	var mission: StringName = _mission_id()
+	_objective_row.visible = mission == &""
+	_mission.list.visible = mission != &""
+	if mission != &"":  # A mission reads its title and lists every objective (P710b).
+		MissionText.register()
+		_kicker.text = tr(MissionPause.KICKER)
+		_title.text = MissionPause.title(mission)
+		var defs: Array[MissionObjectiveDef] = []
+		if scenario.mission != null:
+			defs = scenario.mission.objectives
+		_mission.fill(snap, defs, func(key: StringName) -> String: return tr(String(key)))
+	_title.visible = _title.text != ""
 	var seconds: int = 0 if snap == null else snap.tick / Sim.TICK_RATE
 	_time.text = "Time %d:%02d" % [seconds / 60, seconds % 60]
 	var lost: int = 0
@@ -615,11 +636,30 @@ func _lesson_def() -> TutorialLessonDef:
 	)
 
 
-## A lesson's Exit reads "LEAVE TUTORIAL" (it goes to the menu the same way: no ad is touched).
+## The mission this match plays (MenuFlow's setup), or empty.
+func _mission_id() -> StringName:
+	return MissionPause.mission_of(
+		_flow().call(&"current_setup") as MatchSetup if _owned() else null
+	)
+
+
+## A lesson's Exit reads "LEAVE TUTORIAL" (it goes to the menu the same way: no ad is touched); a
+## mission's reads "LEAVE MISSION" and asks whether to leave a try that starts over (P710b).
 func _show_exit() -> void:
 	var lesson: bool = _is_lesson()
-	_exit_button.text = "LEAVE TUTORIAL" if lesson else "EXIT TO MENU"
-	_exit_dialog.question = "LEAVE TUTORIAL?" if lesson else "EXIT TO MENU?"
+	if _mission_id() != &"":
+		MissionText.register()
+		_exit_button.text = tr(MissionPause.LEAVE)
+		_exit_dialog.set_words(
+			tr(MissionPause.LEAVE_QUESTION),
+			tr(MissionPause.LEAVE_DETAIL),
+			tr(MissionPause.LEAVE_YES)
+		)
+	else:
+		_exit_button.text = "LEAVE TUTORIAL" if lesson else "EXIT TO MENU"
+		_exit_dialog.set_words(
+			"LEAVE TUTORIAL?" if lesson else "EXIT TO MENU?", "You lose this match.", "EXIT"
+		)
 	_settings.disabled = not _routes().has(MenuRoutes.SETTINGS)  # P526 registers the route.
 
 
@@ -756,7 +796,10 @@ func _exit_match() -> void:
 		var lesson: TutorialLessonDef = _lesson_def()
 		if lesson != null:
 			TutorialStart.note_left(lesson.id)
-		_flow().call(&"return_to_menu", TutorialStart.RETURN_SCREEN if _is_lesson() else &"")
+		var screen: StringName = TutorialStart.RETURN_SCREEN if lesson != null else &""
+		if _mission_id() != &"":
+			screen = MenuRoutes.MISSIONS  # The try ends: no award, no resume file (P710b).
+		_flow().call(&"return_to_menu", screen)
 		return
 	_open_dev_menu()
 

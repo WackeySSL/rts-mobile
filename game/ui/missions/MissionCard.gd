@@ -7,7 +7,8 @@ extends Control
 ## and folds again after `card_fold_ms` (`data/missions/hud_settings.tres`) or a tap on the tab.
 ## Each shown objective is a line: its state as a glyph and a word (DONE, FAILED, BONUS; never
 ## colour alone), its words, and its progress in words (`MissionCardWords`). The newest message is
-## the top line, signed with the side's commander. Text is written only when it changes, and no
+## the top line, signed with the side's commander; a tap on a convoy row puts the convoy's line
+## there until the card folds (P710b). Text is written only when it changes, and no
 ## node is made after the first snapshot. The body passes touches through (`MOUSE_FILTER_PASS`);
 ## only the tab takes a tap. Reduced effects: no slide.
 ## Looks from `theme.tres`: PauseCard for the card, PauseButton for the tab, no colour literal.
@@ -17,6 +18,7 @@ const GLYPHS: String = "res://assets/art/svg/icons/"
 const GLYPH_DP: float = 20.0
 const GAP_DP: float = 6.0
 const SLIDE_DP: float = 12.0  ## How far the card slides down as it unfolds.
+const CONVOY: StringName = &"mission.card.convoy"
 
 var runner: MatchRunner
 var settings: MissionHudSettingsDef = preload("res://data/missions/hud_settings.tres")
@@ -25,6 +27,14 @@ var dock: MissionDock = MissionDock.new()
 var commander_key: StringName = &""
 ## Milliseconds now; a test swaps a fake clock in.
 var clock: Callable = Time.get_ticks_msec
+## The player's taps (`unit_tapped`), for the convoy's line; set by MissionHost.
+var controller: PlayerController:
+	set(value):
+		if controller != null and controller.unit_tapped.is_connected(_on_unit_tapped):
+			controller.unit_tapped.disconnect(_on_unit_tapped)
+		controller = value
+		if controller != null:
+			controller.unit_tapped.connect(_on_unit_tapped)
 var reduced: bool = false
 var writes: int = 0  ## Label writes, for the tests (text only on change).
 
@@ -39,6 +49,8 @@ var _open: bool = true
 var _fold_at: int = 0
 var _states: PackedInt32Array = PackedInt32Array()
 var _message_key: int = -2
+var _signed: String = ""  ## The newest message as signed ("" for none).
+var _noted: bool = false  ## The top line shows the convoy's line, not `_signed`.
 var _tick: int = -1
 var _dp: float = 1.0
 var _safe: Rect2 = Rect2()
@@ -163,17 +175,9 @@ func _read(snap: MatchSnapshot) -> void:
 		_states[objective] = state
 		var line: Control = _texts[objective].get_parent() as Control
 		line.visible = state != MissionObjectiveDef.State.HIDDEN
-		var parts: PackedStringArray = PackedStringArray()
-		var stated: String = MissionCardWords.state_word(snap, objective, words)
-		if stated != "":
-			parts.append(stated)
-		if objective < defs.size():
-			parts.append(tr(String(defs[objective].text_key)))
-		var progress: String = MissionCardWords.progress_words(snap, objective, words)
-		if progress != "":
-			parts.append(progress)
-		_write(_texts[objective], " · ".join(parts))
-		var art: Texture2D = _art[_glyph_key(snap, objective)]
+		var text: String = tr(String(defs[objective].text_key)) if objective < defs.size() else ""
+		_write(_texts[objective], MissionCardWords.line(snap, objective, text, words))
+		var art: Texture2D = _art[MissionCardWords.glyph(snap, objective)]
 		if _glyphs[objective].texture != art:
 			_glyphs[objective].texture = art
 	_write(_tab.counter, MissionCardWords.tab_words(snap))
@@ -197,23 +201,34 @@ func _read_message(snap: MatchSnapshot) -> bool:
 	var messages: Array[StringName] = []
 	if runner.scenario != null and runner.scenario.mission != null:
 		messages = runner.scenario.mission.messages
-	_message.visible = newest >= 0 and newest < messages.size()
-	if _message.visible:
+	_signed = ""
+	if newest >= 0 and newest < messages.size():
 		var signed: String = tr("mission.card.signed")
-		_write(_message, signed.format([tr(String(commander_key)), tr(String(messages[newest]))]))
+		_signed = signed.format([tr(String(commander_key)), tr(String(messages[newest]))])
+	_noted = false
+	_show_message(_signed)
 	return newest >= 0
 
 
-func _glyph_key(snap: MatchSnapshot, objective: int) -> StringName:
-	match snap.mission_obj_state[objective]:
-		MissionObjectiveDef.State.DONE:
-			return &"glyph_check"
-		MissionObjectiveDef.State.FAILED:
-			return &"glyph_cross"
-	var role: int = snap.mission_objectives[
-		objective * MissionLoad.Obj.STRIDE + MissionLoad.Obj.ROLE
-	]
-	return &"glyph_star" if role == MissionObjectiveDef.Role.BONUS else &"glyph_objective"
+func _show_message(text: String) -> void:
+	_message.visible = text != ""
+	_write(_message, text)
+
+
+## A tap on a row of the mission's convoy (`mission_locked_ids`, which the selection never takes)
+## shows the convoy's line on the card's top line and opens it; the newest message comes back when
+## the card folds (ADR 0056 section 14).
+func _on_unit_tapped(id: int) -> void:
+	var snap: MatchSnapshot = runner.snapshot if runner != null else null
+	if id < 0 or snap == null or not visible:
+		return
+	var locked: PackedInt32Array = snap.mission_locked_ids
+	var at: int = locked.bsearch(id)
+	if at >= locked.size() or locked[at] != id:
+		return
+	_noted = true
+	_show_message(tr(String(CONVOY)))
+	_set_open(true)
 
 
 func _defs() -> Array[MissionObjectiveDef]:
@@ -234,6 +249,9 @@ func _set_open(open: bool) -> void:
 	if open == _open:
 		return
 	_open = open
+	if not open and _noted:
+		_noted = false
+		_show_message(_signed)
 	_lay_out()
 	if open and not reduced and settings.card_slide_ms > 0 and _card.visible:
 		var tween: Tween = create_tween()  # A short slide down into the dock.

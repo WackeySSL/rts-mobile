@@ -24,6 +24,7 @@ static func attach(main: Node, flow_node: Node = null) -> MissionCard:
 	card.dock.strike_aim = _find(main, "StrikeAim") as StrikeAim
 	card.dock.hud_root = layer
 	card.dock.settings = card.settings
+	card.controller = _find(main, "PlayerController") as PlayerController
 	if mission != null:
 		card.commander_key = StringName("mission.commander.%s.name" % mission.side)
 	layer.add_child(card)

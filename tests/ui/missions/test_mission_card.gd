@@ -145,3 +145,29 @@ func test_no_mission_no_card() -> void:
 	_publish()
 	await _open()
 	assert_bool(_card.visible).is_false()
+
+
+## A tap on a convoy row (P710b) puts "This convoy drives itself." on the top line and opens the
+## card; a tap on another own row does nothing; the fold brings the newest message back.
+func test_a_convoy_tap_shows_the_convoys_line() -> void:
+	_world.mission_msg_id[0] = 1
+	_world.mission_msg_tick[0] = 0
+	_publish()
+	_runner.snapshot.mission_locked_ids = PackedInt32Array([4, 9])
+	await _open()
+	var controller: PlayerController = auto_free(PlayerController.new())
+	_card.controller = controller
+	var signed: String = _card.message_text()
+	assert_str(signed).contains("mission.test.wave")
+	_now = _card.settings.card_fold_ms
+	_card.refresh()
+	assert_bool(_card.is_open()).is_false()
+	controller.unit_tapped.emit(5)
+	controller.unit_tapped.emit(-1)
+	assert_bool(_card.is_open()).is_false()
+	controller.unit_tapped.emit(9)
+	assert_bool(_card.is_open()).is_true()
+	assert_str(_card.message_text()).is_equal("This convoy drives itself.")
+	_card._on_tab()
+	_card._on_tab()
+	assert_str(_card.message_text()).is_equal(signed)
