@@ -203,7 +203,12 @@ func _arm_frame(
 	var out: int = door.frames - ARM_FIXED_FRAMES  # The swing frames between the fold and hose.
 	if busy:
 		if door.hold_from_ms < 0.0:
-			door.hold_from_ms = tick_ms
+			# A tanker that docks while the arm still lifts picks the swing up where the lift has
+			# brought it, so the arm turns back without a jump (no 2, 1, 2).
+			var back: float = 0.0
+			if door.close_from_ms >= 0.0:
+				back = swing - clampf(tick_ms - door.close_from_ms, 0.0, swing)
+			door.hold_from_ms = tick_ms - back
 			door.close_from_ms = -1.0
 		var age: float = LifeClock.age_ms(now_ms, door.hold_from_ms)
 		if age < swing and out > 0:

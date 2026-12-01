@@ -1360,8 +1360,8 @@ art; `MissionMarkers` keeps the outlines and target rings.
   (PlayerController sets it on each tick; a row just locked leaves the selection); `set_ids`
   never takes a locked id, so a tap, a box, a double-tap, All army and a control group never
   select a convoy row.
-- **Moved to P710** (the objective card, not built yet): the progress words of the new kinds and
-  the convoy tap line on the card.
+- **Moved to P710:** the progress words of the new kinds (P710a's card) and the convoy tap line on
+  the card (P710b).
 
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
