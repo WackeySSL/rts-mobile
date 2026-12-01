@@ -6,6 +6,8 @@ extends GdUnitTestSuite
 ## the diamond's edge on the screen; a group spaced as in Michael's sheets keeps one mark per unit;
 ## selection toggles make no object; and the page with the select sheet and the largest relief
 ## band (its 640-row cap since P742) stays within the 3584-row budget on the cross-faction page.
+## P744: the band shares the page, so the guard plans the frames and the cap band in one layout
+## (`IsoAtlas.planned_page`'s `band`), not a shelf sum plus a constant.
 
 const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
@@ -148,12 +150,42 @@ func test_the_cross_faction_page_with_the_select_sheet_and_the_band_fits_the_bud
 	# The ticks fill gaps of the last shelves when there are any, or open at most one shelf of
 	# their own (the tick sheet's own page).
 	assert_int(page - without).is_between(0, one)
-	assert_int(page + BAND_ROWS).is_less_equal(BUDGET_PX)
+	# The worst case: a page-wide piece of the cap's 640 rows, planned as the runtime plans it.
+	var joint: int = (
+		IsoAtlas
+		. planned_page(
+			sheets,
+			players,
+			1.0,
+			Callable(),
+			IsoAtlas.PAGE_SORTED,
+			[] as Array[StringName],
+			_cap_band()
+		)
+		. y
+	)
+	print("select sheet: page + the cap band in one layout %d of %d" % [joint, BUDGET_PX])
+	assert_int(joint).is_less_equal(BUDGET_PX)
 	# The ticks are on the sorted page, and none of them waits for a page of its own.
 	for part: String in mark.parts:
 		assert_int(IsoAtlas.page_of(StringName(part))).is_equal(IsoAtlas.PAGE_SORTED)
 	# Shared by every player: one slot a frame, as the damage sheet's (no key colour in a tick).
 	assert_int(IsoAtlas.planned_page([mark], players, 1.0).y).is_equal(one)
+
+
+## The cap band: one piece as wide as the page and `BAND_ROWS` tall with its gutters, which no frame
+## can share a shelf with.
+func _cap_band() -> Dictionary[StringName, Image]:
+	var cap: Dictionary[StringName, Image] = {
+		&"cap":
+		Image.create(
+			IsoAtlas.PAGE_MAX_PX - 2 * RuntimeAtlas.GUTTER_PX,
+			BAND_ROWS - 2 * RuntimeAtlas.GUTTER_PX,
+			false,
+			Image.FORMAT_RGBA8
+		)
+	}
+	return IsoAtlas.wall_band(cap)
 
 
 func _open(spawns: Array[SpawnDef]) -> void:

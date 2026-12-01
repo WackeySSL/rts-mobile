@@ -41,23 +41,15 @@ func test_perf_arena_has_battle_sounds_on_its_runner() -> void:
 	assert_bool(sounds.reveal_enemies).is_true()
 
 
-func test_main_scene_wires_ui_sounds_to_the_local_player_and_cues() -> void:
+## CV9 (ADR 0057 Amendment 1, A8): UiSounds gets the local player and the unit lines (an order a
+## line answers drops its button's click); no HUD chirp is wired any more.
+func test_main_scene_wires_ui_sounds_to_the_local_player_and_the_unit_lines() -> void:
 	var scene: Node = auto_free((load(MAIN_SCENE) as PackedScene).instantiate())
 	add_child(scene)
 	var ui: UiSounds = scene.get_node(^"UiSounds") as UiSounds
 	var runner: MatchRunner = scene.get_node(^"MatchRunner") as MatchRunner
-	var cues: AttackCues = scene.get_node(^"Hud/AttackCues") as AttackCues
 	assert_int(ui.local_player).is_equal(runner.scenario.local_player)
-	assert_bool(cues.cue_changed.is_connected(ui._on_cue_changed)).is_true()
-
-
-func test_main_scene_wires_ui_sounds_to_the_ready_chip_and_the_power_pill() -> void:
-	var scene: Node = auto_free((load(MAIN_SCENE) as PackedScene).instantiate())
-	add_child(scene)
-	var ui: UiSounds = scene.get_node(^"UiSounds") as UiSounds
-	var button: BuildButton = scene.get_node(^"Hud/BuildButton") as BuildButton
-	var pill: EconomyPill = scene.get_node(^"Hud/EconomyPill") as EconomyPill
-	assert_object(scene.build_button).is_same(button)
-	assert_object(scene.economy_pill).is_same(pill)
-	assert_bool(button.ready_changed.is_connected(ui._on_ready_changed)).is_true()
-	assert_bool(pill.low_power_started.is_connected(ui._on_low_power)).is_true()
+	assert_object(ui.unit_voices).is_same(scene.get_node(^"UnitVoices"))
+	var cues: AttackCues = scene.get_node(^"Hud/AttackCues") as AttackCues
+	for connection: Dictionary in cues.cue_changed.get_connections():
+		assert_object((connection["callable"] as Callable).get_object()).is_not_same(ui)

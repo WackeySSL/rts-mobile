@@ -25,6 +25,9 @@ var produces: int = -1
 ## above 0 a unit of this producer is born inside the doorway and drives out. 0: it appears on the
 ## exit tile as ever.
 @export var door_depth_milli: int = 0
+## The depth for a building facing EAST or WEST, whose side walls stand closer to the exit cell than
+## the south wall; 0 means it uses `door_depth_milli`.
+@export var door_depth_e_milli: int = 0
 
 ## The superweapon of a strike building (ADR 0023 section 10), all 0 and no weapon for every other
 ## building: the kind (0 none, 1 rupture, 2 blackout, 3 reveal), the ticks from completion (and
