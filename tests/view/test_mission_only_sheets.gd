@@ -11,8 +11,8 @@ extends GdUnitTestSuite
 const CAPTIVES: Array[StringName] = [&"ironward_crew", &"facet_engineers"]
 ## The cross page of the index and the neutral sheet, no captive and no select sheet (the whole
 ## match class, select sheet included, is `test_page_classes.gd`'s FLAT_CROSS): main's 2756 and
-## P858's Hubcar (+35) and P857's Spudder (+94).
-const CROSS_FRAMES: int = 2885
+## P858's Hubcar (+35) and P857's Spudder (+94), and P799b's Heavy Yard door (+4).
+const CROSS_FRAMES: int = 2889
 const FLARE_GREEN: String = "#39BF5D"
 const BAND_ROWS: int = 640  ## `IsoAtlas.WALL_BAND_ROWS_MAX` (lit only, P742).
 ## The lit-only band with the four corners n, e, w, s (404) and P656h's blend variants.
