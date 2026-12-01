@@ -97,8 +97,9 @@ func _bake(model: DetailModel, sheet: IsoSheetDef) -> int:
 	for part: StringName in nodes:
 		if sheet.has_part(part):
 			made += await _frames(model.art_id, sheet, part, nodes[part])
-	if model.art_model != "" and sheet.has_part(&"anim"):
-		made += await _anim(model, sheet, materials)
+	for element: StringName in BakeBuilding.ELEMENTS:
+		if model.art_model != "" and sheet.has_part(element):
+			made += await _element(model, sheet, materials, element)
 	if _opts.has("composite") and nodes.has(&"hull") and nodes.has(seat):
 		made += await _composite(model.art_id, sheet, nodes[&"hull"], nodes[seat], seat)
 	for node: Node3D in nodes.values():
@@ -136,7 +137,7 @@ func _shadow(model: DetailModel, sheet: IsoSheetDef) -> int:
 		BakeBuilding.build(load(model.art_model) as ArtModel, model, &"shadow", flat)
 	else:
 		for part: StringName in model.part_names():
-			if part not in [&"dmg2", &"anim"]:
+			if part != &"dmg2" and part not in BakeBuilding.ELEMENTS:
 				model.build(part, flat)
 	var black: StandardMaterial3D = StandardMaterial3D.new()
 	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -172,16 +173,19 @@ func _build(model: DetailModel, part: StringName, mesh: BakeMesh) -> void:
 		BakeBuilding.build(load(model.art_model) as ArtModel, model, part, mesh)
 
 
-## A building's `anim` element, one frame per pose frame of its `ArtModel` (`<id>_anim_f<N>`), on
-## the sheet's `anim` canvas: the element alone, as the generator draws it over the body.
-func _anim(model: DetailModel, sheet: IsoSheetDef, materials: Dictionary) -> int:
+## A building's element `part` (`anim`, a door: `BakeBuilding.ELEMENTS`), one frame per pose frame
+## of its `ArtModel` (`<id>_<part>_f<N>`), on the sheet's canvas of that part: the element alone, as
+## the generator draws it over the body.
+func _element(
+	model: DetailModel, sheet: IsoSheetDef, materials: Dictionary, part: StringName
+) -> int:
 	var art: ArtModel = load(model.art_model) as ArtModel
-	var size: Vector2i = sheet.frame_size(&"anim")
-	var origin: Vector2i = sheet.origin(&"anim")
+	var size: Vector2i = sheet.frame_size(part)
+	var origin: Vector2i = sheet.origin(part)
 	var made: int = 0
-	for frame: int in art.frames(&"anim"):
+	for frame: int in art.frames(part):
 		var mesh: BakeMesh = BakeMesh.new(model.art_id)
-		BakeBuilding.build(art, model, &"anim", mesh, frame)
+		BakeBuilding.build(art, model, part, mesh, frame)
 		var node: Node3D = mesh.to_node(materials)
 		if node == null:
 			push_error("bake_model refuses " + mesh.cap_error())
@@ -189,7 +193,7 @@ func _anim(model: DetailModel, sheet: IsoSheetDef, materials: Dictionary) -> int
 		node.rotation.y = -deg_to_rad(ArtGen.yaw(6))
 		_rig.set_node(node)
 		var image: Image = await _rig.render(size.x, size.y, origin.x, origin.y, _scale())
-		var name: String = "%s_anim_f%d.png" % [model.art_id, frame]
+		var name: String = "%s_%s_f%d.png" % [model.art_id, part, frame]
 		made += 1 if image.save_png(String(_opts.out).path_join(name)) == OK else 0
 		_rig.clear()
 		node.free()

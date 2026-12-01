@@ -76,8 +76,8 @@ const FLIPBOOKS: Array[StringName] = [&"explosion_smoke", &"dust"]  ## Indexed b
 ## 255) of frames 12 to 15 (explosion_smoke 0.698, 0.719, 0.740, 0.781; dust 0.573, 0.583, 0.594,
 ## 0.615). A quad is drawn 1 / fill times its target width, so the smoke or dust ends as wide as
 ## the target. Indexed like FLIPBOOKS; `tests/view/test_effects_layer_smoke.gd` re-measures them.
-const SMOKE_FILL: float = 0.734
-const DUST_FILL: float = 0.591
+const SMOKE_FILL: float = FxRegions.FILL[&"explosion_smoke"]
+const DUST_FILL: float = FxRegions.FILL[&"dust"]
 const FLIPBOOK_FILL: Array[float] = [SMOKE_FILL, DUST_FILL]
 ## The names of `REGIONS` on the effects page (`FxPage.effects_key`), indexed by REGION_*: FxPage
 ## packs them under these names and the layer reads them back by the same.

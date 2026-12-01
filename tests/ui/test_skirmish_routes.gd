@@ -242,7 +242,9 @@ func test_every_skirmish_scenario_gives_each_player_its_sides_colour() -> void:
 			. is_equal(second)
 		)
 		seen += 1
-	assert_int(seen).is_equal(12)
+	# Re-pinned for P691 (the four showcase scenarios; walls_enabled on in main.tscn moved nothing).
+	# Before: 12.
+	assert_int(seen).is_equal(16)
 	assert_array(WorldSort.TRIADS[BLUE]).is_equal(["#7AA2F7", "#3F6FE0", "#27479E"])
 
 
