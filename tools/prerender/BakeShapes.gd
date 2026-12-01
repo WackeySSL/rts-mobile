@@ -246,7 +246,7 @@ static func cliff(
 	height_b: float = -1.0,
 	inward: bool = false
 ) -> void:
-	const NU: int = 64
+	const NU_TILE: int = 64  ## Columns a tile of length; a shorter face (an arc's piece) fewer.
 	const NV: int = 48
 	if height <= 0.0:
 		push_error("BakeShapes.cliff: the height at a must be above 0")
@@ -257,10 +257,11 @@ static func cliff(
 	var set_in: Vector3 = out * amp if inward else Vector3.ZERO
 	var noise: FastNoiseLite = _noise(seed_value)
 	var length: float = Vector2(b.x - a.x, b.y - a.y).length()
+	var nu: int = clampi(ceili(NU_TILE * length - 0.001), 8, NU_TILE)
 	var face: Array[PackedVector3Array] = []
 	var carve: Array[PackedFloat32Array] = []
-	for i: int in NU + 1:
-		var u: float = float(i) / NU
+	for i: int in nu + 1:
+		var u: float = float(i) / nu
 		var pin: float = smoothstep(0.0, 0.1, minf(u, 1.0 - u))
 		var cap: float = 1.0 - crest_drop(noise, u)
 		var uw: float = u + 0.08 * noise.get_noise_2d(u * 5.0, 3.3)
@@ -299,7 +300,7 @@ static func cliff(
 			depths.append(groove * held)
 		face.append(column)
 		carve.append(depths)
-	for i: int in NU:
+	for i: int in nu:
 		for j: int in NV:
 			var q: Array[Vector3] = [face[i][j], face[i + 1][j], face[i + 1][j + 1], face[i][j + 1]]
 			var e: PackedFloat32Array = PackedFloat32Array(
