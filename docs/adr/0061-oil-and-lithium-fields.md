@@ -322,7 +322,10 @@ not hashed, determinism) is unchanged. The accepted text follows below as a supe
 - **AI:** `_orient` ranks only cells of its harvester's kind (its `AiDef.harvester_type`'s
   `type_harvest_kind`). The tie rule and the relief distance are unchanged. With a chequer the
   aim moves at most one tile. Nothing else in the AI reads ore. *Amended 2026-11-30: with 2 x 2
-  squares the aim moves at most 2 tiles.*
+  squares the aim moves at most 2 tiles.* *Amended 2026-12-01 (P814b): own kind first; if no
+  own-kind cell is explored at the first PLACE, the nearest explored cell of any kind, latched with
+  the turn. A base may have seen only the other kind's corner of its field then, and an own-kind
+  cell lies within 2 tiles of any field cell (§2, "Reach").*
 - **Fog:** a cell's kind is terrain, known on sight like the field itself.
 
 ### 6. Maps and the generator
