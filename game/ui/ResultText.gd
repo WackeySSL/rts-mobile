@@ -34,6 +34,8 @@ const NEW: StringName = &"RESULT_NEW"
 const STAR_COUNT: StringName = &"RESULT_STAR_COUNT"
 const RESCUED: StringName = &"RESULT_RESCUED"
 const DELIVERED: StringName = &"RESULT_DELIVERED"
+## An objective still open when the mission ended (not done, not failed).
+const MISSED: StringName = &"RESULT_MISSED"
 
 const ENGLISH: Dictionary[StringName, String] = {
 	VICTORY: "VICTORY",
@@ -61,6 +63,7 @@ const ENGLISH: Dictionary[StringName, String] = {
 	STAR_COUNT: "%d/%d",
 	RESCUED: "Rescued %d",
 	DELIVERED: "Delivered %d",
+	MISSED: "MISSED",
 }
 
 ## The stat rows, in the order of the snapshot's counters.

@@ -31,6 +31,9 @@ const XP_BAR_DP: float = 12.0
 const XP_FILL_SECONDS: float = 1.2  ## The whole fill; a rank-up gives each half its share.
 const EMBLEM_ART: String = "res://assets/art/svg/icons/glyph_%s.svg"
 const EMBLEM_DP: float = 64.0
+## Sideways a mission's objectives get a column of their own width (at most half the safe width),
+## so their lines never take the width of the star row or wrap into a tall, narrow panel.
+const MISSION_COLUMN_DP: float = 380.0
 
 @export var runner: MatchRunner
 ## Tests inject these before the match ends; null means the autoloads. `rank_xp` is the XP each
@@ -144,6 +147,12 @@ func _apply_dp() -> void:
 	_grid.add_theme_constant_override("h_separation", gap)
 	_emblem.custom_minimum_size = UiScale.dp_vec(EMBLEM_DP, EMBLEM_DP)
 	_xp_bar.custom_minimum_size.y = UiScale.dp(XP_BAR_DP)
+	if _mission != null:
+		var safe: Rect2 = SafeAreaMargin.rect_inside(
+			get_viewport().get_visible_rect(), SafeAreaMargin.DEFAULT_MARGIN_DP
+		)
+		var column_px: float = minf(UiScale.dp(MISSION_COLUMN_DP), safe.size.x * 0.5)
+		_mission.custom_minimum_size.x = 0.0 if _body.vertical else column_px
 
 
 @warning_ignore("integer_division")

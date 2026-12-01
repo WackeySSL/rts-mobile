@@ -22,6 +22,7 @@ var _main: Node
 var _flow: FakeFlow
 var _progression: FakeProgression
 var _audio: FakeAudio
+var _words: Translation  ## Real-length words for the rig's keys, for the layout case.
 
 
 func before() -> void:
@@ -42,6 +43,9 @@ func after_test() -> void:
 	CommandQueue.clear()
 	get_window().size = _window_size_before
 	_free_fakes()
+	if _words != null:
+		TranslationServer.remove_translation(_words)
+		_words = null
 
 
 func _free_fakes() -> void:
@@ -67,8 +71,9 @@ func test_a_win_shows_the_objectives_the_stars_and_next_mission() -> void:
 	assert_bool(screen._grid.visible).is_false()
 	var lines: PackedStringArray = mission.objective_lines()
 	assert_int(lines.size()).is_equal(4)  # `hold` is hidden.
-	assert_str(lines[0]).contains("mission.test.kill")
-	assert_str(lines[2]).starts_with("BONUS · ")
+	assert_str(lines[0]).starts_with("MISSED · mission.test.kill")  # Still open at the end.
+	assert_str(lines[1]).is_equal("DONE · mission.test.keep")  # A FAIL objective held to the end.
+	assert_str(lines[2]).starts_with("BONUS · MISSED · ")
 	assert_array([mission.star_lit(0), mission.star_lit(1), mission.star_lit(2)]).is_equal(
 		[true, true, false]
 	)
@@ -136,32 +141,74 @@ func test_a_skirmish_keeps_its_table_and_words() -> void:
 	assert_str(_button(screen, "BackButton").text).is_equal("BACK")
 
 
-## At the six sizes after a win: every visible button at least 48 dp and inside the window.
-func test_the_buttons_are_large_and_on_screen_at_six_sizes() -> void:
-	for size: Vector2i in ScreenSizes.ALL:
-		get_window().size = size
-		await await_idle_frame()
-		await _open(true)
-		MatchRig.end(_main, [2])
-		for i: int in 3:
+## At the six sizes, after a win and after a loss: the panel stands inside the safe area and
+## nothing scrolls; every objective line is at least 30 % of the panel wide (a narrow column wraps
+## into a tall panel); every visible button is at least 48 dp and inside the window.
+func test_the_panel_fits_at_six_sizes_after_a_win_and_a_loss() -> void:
+	_long_words()
+	for win: bool in [true, false]:
+		for size: Vector2i in ScreenSizes.ALL:
+			get_window().size = size
 			await await_idle_frame()
-		var screen: ResultScreen = _screen()
-		var shown: Rect2 = screen.get_viewport().get_visible_rect()
-		for part: String in ["NextMissionButton", "PlayAgainButton", "BackButton"]:
-			var button: Button = _button(screen, part)
-			var rect: Rect2 = button.get_global_rect()
-			var label: String = "%s %s" % [size, part]
-			assert_bool(button.is_visible_in_tree()).override_failure_message(label).is_true()
-			assert_float(rect.size.y).override_failure_message(label).is_greater_equal(
-				UiScale.dp(MIN_DP) - TOLERANCE_PX
-			)
-			(
-				assert_bool(shown.grow(TOLERANCE_PX).encloses(rect))
-				. override_failure_message(label)
-				. is_true()
-			)
-		_main.free()
-		await await_idle_frame()
+			await _open(win)
+			if not win:
+				_flow.next = null
+			MatchRig.end(_main, [2 if win else 1])
+			for i: int in 3:
+				await await_idle_frame()
+			_assert_fits("%s %s" % [size, "win" if win else "loss"], win)
+			_main.free()
+			await await_idle_frame()
+
+
+## The rig's objective keys with words as long as a real mission's (6 to 8 words).
+func _long_words() -> void:
+	_words = Translation.new()
+	_words.locale = TranslationServer.get_locale()
+	_words.add_message(&"mission.test.kill", "Destroy the power plant by the river")
+	_words.add_message(&"mission.test.keep", "Keep at least one rifle squad alive")
+	_words.add_message(&"mission.test.visit", "Visit both points with a rifle squad")
+	_words.add_message(&"mission.test.collect", "Destroy every enemy building on the map")
+	TranslationServer.add_translation(_words)
+
+
+func _assert_fits(label: String, win: bool) -> void:
+	var screen: ResultScreen = _screen()
+	var shown: Rect2 = screen.get_viewport().get_visible_rect()
+	var safe: Rect2 = SafeAreaMargin.rect_inside(shown, SafeAreaMargin.DEFAULT_MARGIN_DP)
+	var panel: Rect2 = screen.panel.get_global_rect()
+	(
+		assert_bool(safe.grow(TOLERANCE_PX).encloses(panel))
+		. override_failure_message("%s panel %s safe %s" % [label, panel, safe])
+		. is_true()
+	)
+	(
+		assert_bool(screen._scroll.get_v_scroll_bar().visible)
+		. override_failure_message(label)
+		. is_false()
+	)
+	var mission: MissionResult = screen.find_child("MissionResult", true, false)
+	for row: Node in mission.find_child("Objectives", true, false).get_children():
+		var line: Label = row.get_child(1) as Label
+		assert_float(line.size.x).override_failure_message(label).is_greater_equal(
+			panel.size.x * 0.3
+		)
+	var buttons: Array[String] = ["PlayAgainButton", "BackButton"]
+	if win:
+		buttons.append("NextMissionButton")
+	for part: String in buttons:
+		var button: Button = _button(screen, part)
+		var rect: Rect2 = button.get_global_rect()
+		var which: String = "%s %s" % [label, part]
+		assert_bool(button.is_visible_in_tree()).override_failure_message(which).is_true()
+		assert_float(rect.size.y).override_failure_message(which).is_greater_equal(
+			UiScale.dp(MIN_DP) - TOLERANCE_PX
+		)
+		(
+			assert_bool(shown.grow(TOLERANCE_PX).encloses(rect))
+			. override_failure_message(which)
+			. is_true()
+		)
 
 
 ## The battle scene on the rig's mission, the screen wired to fakes: the flow names mission
