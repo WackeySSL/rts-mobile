@@ -81,7 +81,7 @@ const _LEVELS: Dictionary[String, Array] = {
 		300,
 		8100,  # AI1: the all-in 3 min earlier (was 10800).
 		25,
-		350,
+		500,  # AI1d: Normal presses a defended base (was 350).
 		0,
 		0,
 		30,

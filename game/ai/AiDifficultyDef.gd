@@ -37,7 +37,7 @@ extends Resource
 ## A group pulls back below this percent of its launch value, or when the enemy value near it passes
 ## this percent of its own. 0 = never.
 @export var retreat_percent: int = 25
-@export var retreat_ratio_percent: int = 350
+@export var retreat_ratio_percent: int = 500
 ## Unit control: a unit under this percent of its hp steps back (0 = never), and groups focus the
 ## weakest seen enemy in reach (0 or 1).
 @export var unit_retreat_hp_percent: int = 0
