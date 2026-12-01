@@ -783,6 +783,7 @@ func _compare_draw() -> void:
 		var painted: int = 0
 		for pass_of: int in FxRing.PASSES:
 			painted += ring.drawn(pass_of)
+		painted += ring.drawn_coded()  # P771: the shader's quads, painted in the FxUber item.
 		if painted != ring.quad_count():
 			_draw_mismatches += 1
 		_quads_drawn += painted
