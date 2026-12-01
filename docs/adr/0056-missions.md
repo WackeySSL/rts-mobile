@@ -751,6 +751,11 @@ people come from `tools/artgen/`, ADR 0050).
   main's band is 3215 (2847 frames + 368), 369 under 3584. P857's Spudder, once merged, makes them
   2816 frames and 3303 (2935 + 368). Captives plus a band at the 640-row cap still fit: 3487 on
   main, 3575 with the Spudder. The same test pins the current numbers.)
+  (Note of 2026-11-30, P857 on top of P858's Hubcar and P656h's 440-row band; the notes above
+  stay as written. With both HQ vehicles in the index a mission page with the captives and main's
+  band is 3407 (2967 frames + 440), and a band at the 640-row cap would be 3607, 23 over 3584. Per
+  P743's plan the real band of each kit decides, not the cap (`test_page_classes.gd`: mission room
+  533 rows against the trigger of 504); the cap case is over budget and says so, clipping nothing.)
 - **Objects and markers** (P729, art-director, authored SVG in `assets/art/svg/missions/`): the
   flight recorder case, a supply crate per side (a steel case in Ironward's palette, a ceramic case
   in Facet's), the carried icon, the Skyhauler wreck as a flat ground decal (debris and a broken
@@ -1046,6 +1051,51 @@ version.
   gets no second star. `captives_rescued` and `items_delivered` stay 0 until P720 and P722.
 - **Resume:** a file that names a mission is refused on read and deleted (a new test; the write
   refusal was P708's).
+
+### Implementation notes (P706, 2026-11-30)
+No sim change; skirmish behaviour does not move (test_ai_determinism, test_smoke_run,
+test_demo_golden and test_golden_hashes unchanged).
+- **PlayerView:** `mission_flags`, `mission_obj_state` and `mission_areas` (copies, empty without
+  a mission) and `own_mission(id)`: MISSION_MEMBER, plus MISSION_KEEP for an AI_KEEP group, for a
+  LIVE member of the viewer's own mission groups only. No other player's group, member, captive
+  record or item is copied. **P706b** (after P720): `MISSION_HOLDING` marks the viewer's own
+  building of a captive site, and `AiEconomy`'s mend census never takes it (the AI never sells).
+- **The squad intake** (`AiIntel.refresh`, the list `AiArmy` builds its squads from): an AI_KEEP
+  member never joins; another member of the player's mission groups is left out while its scripted
+  order runs and joins from the first think that sees it IDLE, for good (`_released`). Think and
+  slot code are untouched.
+- **The economy:** `AiEconomy` passes over a forbidden step of its build order and a forbidden
+  type of its loop or power swap, and `_buildable` (the tanker's path), `AiProduction._queueable`
+  and `TutorialAi._can_queue` refuse a forbidden type, so no QUEUE is sent and none is dropped.
+  The requirements still hold: a side forbidden its power plant cannot build what needs one.
+- **TutorialAi:** triggers FLAG (`threshold` = the flag) and OBJECTIVE (`threshold` = the
+  objective, `trigger_state` its state) and the action PLACE (the ready head of `action_type` on
+  the first placement spiral slot round the target that the view accepts), appended to the enums;
+  its orders leave AI_KEEP rows alone.
+- **The grep test** (`test_ai_no_map_ids`) also fails on a `c<n>m<n>` word or a catalog mission's
+  id in `game/ai`.
+
+### Implementation notes (P711, 2026-11-30)
+P711 is split in two. **P711a** hides the build drawer's cards of forbidden types (touch-ux;
+Michael 2026-11-30, option a). **P711b** is `MissionMarkers` and the radar's outlines.
+- **Hidden cards (P711a).** `BuildSidebar` reads the snapshot's `mission_allowed`. A type the
+  mission forbids the local player has no card in the drawer, and the open tab is laid out again so
+  the grid closes up with no gap; a tab whose every card is forbidden stays, with its empty grid.
+  An ALLOW brings the card back in its place.
+- **Outlines (P711b).** Every area an ACTIVE objective names (`Obj.AREA`) is outlined on the ground
+  at z 5. That is over the fog (4), because the mission tells the player where to go, and under
+  the sorted rows (10). The line runs along the tile edges, one point per tile corner, each lifted
+  by `WorldSort.relief` at that corner: a light stroke on a dark outline, in dp. It is rebuilt only
+  when the objective states, the relief or the match change. VISIT's list of areas is outlined
+  from P723.
+- **The target ring (P711b)** goes round each living building of an ACTIVE DESTROY_GROUP's group,
+  in amber on a dark outline. It shows while the local player sees a cell of the footprint
+  (`BuildingLayer.is_seen`), or at the player's last-seen record of it (`ghost_id`); a target never
+  seen gets none. The snapshot now also copies `mission_groups`, `mission_group_size` and
+  `mission_member_id` for it.
+- **The radar (P711b).** `MinimapImage` paints the border cells of the same areas light
+  (`AREA_MARK`, a hollow rectangle: a shape no row's mark has), under the rows and whatever the fog.
+  The radar scope and the full map show the same picture.
 
 ### Implementation notes (P720, 2026-11-30)
 `MissionCaptiveDef` (`MissionRulesDef.captives`, at most `SITES_MAX` 4) and the `MissionLoad.Site`

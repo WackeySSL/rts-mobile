@@ -236,6 +236,13 @@ ADR 0051 (Figma AI art) is the pattern; it is not changed. ADR 0056 (missions, p
   `ui_voices`). The new code calls the spoken files **lines** and their sets **line sets**, and
   keeps "voice" for the pool and the bus.
 
+Note, 2026-11-30 (row UV1, Michael's lines of that day): the same own unit tapped again and again
+(the 4th tap in a row, each within 3 s of the one before; numbers in `UnitVoiceSettings`) answers
+with an annoyed line instead of nothing: a select acknowledgement, inside §1's select-and-order
+scope, under every rule of this section (one line at a time, own units only, a fixed turn). The
+lines are per side and per unit class (any, vehicle, infantry), screened as §4 says, and ship as
+Ogg (Amendment 1, A4).
+
 ## Consequences
 - Units answer with spoken lines; the battlefield feels manned. The tutorial, missions and
   menus stay text with chirps.

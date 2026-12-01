@@ -266,7 +266,9 @@ func _take_census(view: PlayerView) -> bool:
 		_buildings += 1
 		if _mend_below > 0 and left_col[row] == 0 and hp_col[row] < max_hp[type]:
 			if hp_col[row] * 100 < max_hp[type] * _mend_below and view.row_mend(row) == 0:
-				_mend_on.append(row)
+				# A building that holds captives is never mended (ADR 0056 section 11, P706b).
+				if view.own_mission(view.row_id(row)) & PlayerView.MISSION_HOLDING == 0:
+					_mend_on.append(row)
 		var at: Vector2i = view.row_pos(row)
 		if (type == _hq_type and not hq_seen) or _anchor.x < 0:
 			hq_seen = hq_seen or type == _hq_type
@@ -529,15 +531,16 @@ func _next(view: PlayerView, room: int) -> int:
 func _wanted(view: PlayerView) -> int:
 	var wish: int = _aa_need(view)
 	if wish < 0:
-		wish = _first_missing()
+		wish = _first_missing(view)
 	if wish < 0:
-		wish = _loop_need()
+		wish = _loop_need(view)
 	if wish < 0:
 		return -1
 	if (
 		_power_type != _NONE
 		and view.type_power[wish] < 0
 		and _surplus + view.type_power[wish] < _power_margin
+		and view.own_allowed(_power_type)
 	):
 		return _power_type
 	return wish
@@ -553,11 +556,15 @@ func _aa_need(view: PlayerView) -> int:
 	return _aa_type if _have[_aa_type] < wanted and _buildable(view, _aa_type) else -1
 
 
-## The first step of the order that the player has fewer of (owned or queued) than the list has.
-func _first_missing() -> int:
+## The first step of the order that the player has fewer of (owned or queued) than the list has. A
+## step the mission forbids (`own_allowed`, ADR 0056 section 11) counts as done, so the order goes
+## on past it.
+func _first_missing(view: PlayerView) -> int:
 	var counted: PackedInt32Array = PackedInt32Array()
 	counted.resize(_have.size())
 	for type: int in _order:
+		if not view.own_allowed(type):
+			continue
 		counted[type] += 1
 		if _have[type] < counted[type]:
 			var gated: bool = _tech_min > 0 and _tech[type] == 1 and _army_value < _tech_min
@@ -566,23 +573,38 @@ func _first_missing() -> int:
 
 
 ## What the loop after the order wants, -1 for nothing: power under the margin, then refineries,
-## factories and defences up to the level's caps.
-func _loop_need() -> int:
-	if _power_type != _NONE and _surplus < _power_margin:
+## factories and defences up to the level's caps; a type the mission forbids is passed over.
+func _loop_need(view: PlayerView) -> int:
+	if _power_type != _NONE and _surplus < _power_margin and view.own_allowed(_power_type):
 		return _power_type
-	if _refinery_type != _NONE and _have[_refinery_type] < _refineries_max:
+	if (
+		_refinery_type != _NONE
+		and _have[_refinery_type] < _refineries_max
+		and view.own_allowed(_refinery_type)
+	):
 		return _refinery_type
-	if _factory_type != _NONE and _have[_factory_type] < _factories_max:
+	if (
+		_factory_type != _NONE
+		and _have[_factory_type] < _factories_max
+		and view.own_allowed(_factory_type)
+	):
 		return _factory_type
-	if _defence_type != _NONE and _have[_defence_type] < _defences_max:
+	if (
+		_defence_type != _NONE
+		and _have[_defence_type] < _defences_max
+		and view.own_allowed(_defence_type)
+	):
 		return _defence_type
 	return -1
 
 
 ## Whether a QUEUE of `type` would be applied but for the credits and the queue's room: a producer
 ## of its tab and a row of its requirement. The rules' building and unit caps act at PLACE and at
-## spawn, not at QUEUE; a wish that could never be placed or spawned is not queued either.
+## spawn, not at QUEUE; a wish that could never be placed or spawned is not queued either, nor a
+## type the mission forbids (`own_allowed`), which the sim would drop.
 func _buildable(view: PlayerView, type: int) -> bool:
+	if not view.own_allowed(type):
+		return false
 	var tab: int = view.type_tab[type]
 	if tab < 0 or tab >= PlayerView.TABS or _producers[tab] == 0:
 		return false

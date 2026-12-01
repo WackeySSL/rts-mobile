@@ -64,7 +64,7 @@ func test_finishing_a_lesson_pays_its_xp_once() -> void:
 	await _finish_lesson()
 	assert_int(Progression.xp()).is_equal(before + paid)
 	assert_int(_menus).is_equal(1)
-	assert_str(_flow.take_pending_screen()).is_equal("tutorial")
+	assert_str(_flow.take_pending_screen()).is_equal("tutorial_next")
 	# A replayed lesson pays nothing more.
 	await _finish_lesson()
 	assert_int(Progression.xp()).is_equal(before + paid)

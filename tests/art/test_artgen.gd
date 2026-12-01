@@ -37,6 +37,7 @@ const ROSTER: Dictionary[String, PackedStringArray] = {
 		"fossil_bomber veh 0 hull",
 		"fossil_bunk_wagon veh 0 hull",
 		"fossil_shot_truck veh 0 hull",
+		"fossil_hq_vehicle veh 0 hull",
 	],
 	"renew":
 	[
