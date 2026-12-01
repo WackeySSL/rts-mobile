@@ -153,13 +153,13 @@ func run(view: PlayerView, memory: AiMemory, _rng: DetRandom, out: Array[Command
 	_army_value = memory.army_value
 	_resolve(view)
 	if not _take_census(view):
-		memory.reserve_credits = 0
+		memory.reserve_credits = memory.mine_reserve
 		return
 	_head_ready = view.structure_ready()
 	if _head_ready:
 		_place(view, memory, out)
 	_queue(view, memory, out)
-	memory.reserve_credits = _spent + _hold
+	memory.reserve_credits = _spent + _hold + memory.mine_reserve
 
 
 ## The types as indexes of the view's roster, once. A step the roster lacks, or no tab builds, is
@@ -266,7 +266,9 @@ func _take_census(view: PlayerView) -> bool:
 		_buildings += 1
 		if _mend_below > 0 and left_col[row] == 0 and hp_col[row] < max_hp[type]:
 			if hp_col[row] * 100 < max_hp[type] * _mend_below and view.row_mend(row) == 0:
-				_mend_on.append(row)
+				# A building that holds captives is never mended (ADR 0056 section 11, P706b).
+				if view.own_mission(view.row_id(row)) & PlayerView.MISSION_HOLDING == 0:
+					_mend_on.append(row)
 		var at: Vector2i = view.row_pos(row)
 		if (type == _hq_type and not hq_seen) or _anchor.x < 0:
 			hq_seen = hq_seen or type == _hq_type
@@ -329,7 +331,7 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 		var col: int = tile.x
 		var line: int = tile.y
 		placement_tries += 1
-		if view.placement(head, col, line, PlayerView.COMMAND_LAG_TICKS) == Placement.Reason.OK:
+		if view.placement(head, col, line, view.lag_ticks) == Placement.Reason.OK:
 			memory.spent()
 			placed += 1
 			memory.spiral_resume = 0
@@ -389,6 +391,7 @@ static func _turned(off: Vector2i, turns: int) -> Vector2i:
 ## enemy lies to the west takes the reflected frame: the turns are those of its partner (the
 ## seat to the east, whose enemy offset is this one's transposed) conjugated by the transpose,
 ## `T R^k = R^-k T`, so the first slots stay behind the base and the layouts are exact mirrors.
+## In a mixed match only cells of its harvester's kind are ranked (ADR 0061 section 5, `_own_kind`).
 func _orient(view: PlayerView, memory: AiMemory) -> void:
 	if _turns >= 0:
 		return
@@ -415,9 +418,13 @@ func _orient(view: PlayerView, memory: AiMemory) -> void:
 	var least: int = 1 << 40
 	var first: Vector2i = Vector2i.ZERO
 	var by_ground: bool = memory.relief_on() and not memory.relief.ground.is_empty()
-	for cell: int in view.ore_cells:
+	var kind: int = _own_kind(view)
+	for index: int in view.ore_cells.size():
+		var cell: int = view.ore_cells[index]
 		if not view.is_explored(cell):
 			continue  # Ore the player has not seen is not known to it (GDD pillar 4).
+		if kind >= 0 and index < view.ore_kind.size() and view.ore_kind[index] != kind:
+			continue  # The other faction's kind: its tankers would never take it.
 		var off: Vector2i = Vector2i(
 			cell % view.map_cols * 2 + 1 - centre.x, cell / view.map_cols * 2 + 1 - centre.y
 		)
@@ -438,6 +445,18 @@ func _orient(view: PlayerView, memory: AiMemory) -> void:
 			least = gap
 			first = canon
 			_ore = Vector2i(cell % view.map_cols, cell / view.map_cols)
+
+
+## The harvest kind the cells `_orient` ranks must be: its harvester type's in a mixed match
+## (`ore_mixed` 1), else -1 for any cell (one kind in the match, no harvester in the roster, or a
+## view built without the kinds).
+func _own_kind(view: PlayerView) -> int:
+	if view.ore_mixed != 1:
+		return -1
+	var kinds: PackedInt32Array = view.type_harvest_kind
+	if _harvester_type == _NONE or _harvester_type < 0 or _harvester_type >= kinds.size():
+		return -1
+	return kinds[_harvester_type]
 
 
 ## The slot indexes by distance of the footprint of `head` (its centre) from the tile `aim`, nearest
@@ -474,7 +493,7 @@ func mend(view: PlayerView, memory: AiMemory, out: Array[Command], production_sp
 
 ## QUEUE for each wish in turn while one can be queued and paid.
 func _queue(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
-	var budget: int = view.credits
+	var budget: int = view.credits - memory.mine_reserve
 	var room: int = mini(_queue_target, view.queue_slots)
 	for _step: int in room * PlayerView.TABS:
 		var type: int = _next(view, room)

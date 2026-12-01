@@ -1,0 +1,344 @@
+[gd_resource type="Resource" script_class="DetailModel" format=3]
+
+[ext_resource type="Script" path="res://tools/prerender/DetailMaterial.gd" id="1_mat"]
+[ext_resource type="Script" path="res://tools/prerender/DetailPart.gd" id="2_part"]
+[ext_resource type="Script" path="res://tools/prerender/DetailModel.gd" id="3_model"]
+
+[sub_resource type="Resource" id="m_bark"]
+script = ExtResource("1_mat")
+id = &"bark"
+base = Color(0.3300, 0.2700, 0.2200, 1)
+roughness = 0.9
+kind = 6
+
+[sub_resource type="Resource" id="m_c_dark"]
+script = ExtResource("1_mat")
+id = &"c_dark"
+base = Color(0.2000, 0.2900, 0.1900, 1)
+roughness = 0.9
+kind = 6
+grain = Vector3(0.3, 0.45, 0.55)
+
+[sub_resource type="Resource" id="m_c_mid"]
+script = ExtResource("1_mat")
+id = &"c_mid"
+base = Color(0.2500, 0.3500, 0.2300, 1)
+roughness = 0.9
+kind = 6
+grain = Vector3(0.3, 0.45, 0.55)
+
+[sub_resource type="Resource" id="m_c_light"]
+script = ExtResource("1_mat")
+id = &"c_light"
+base = Color(0.3100, 0.4100, 0.2700, 1)
+roughness = 0.9
+kind = 6
+grain = Vector3(0.3, 0.45, 0.55)
+
+[sub_resource type="Resource" id="t1"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"cylinder"
+material = &"bark"
+a = Vector3(0, 0, 0.0000)
+b = Vector3(0, 0, 0.2200)
+radius = 0.0350
+radius2 = 0.0280
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t2"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"cylinder"
+material = &"c_dark"
+a = Vector3(0, 0, 0.1540)
+b = Vector3(0, 0, 0.6193)
+radius = 0.1956
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t3"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"cylinder"
+material = &"c_mid"
+a = Vector3(0, 0, 0.3392)
+b = Vector3(0, 0, 0.7027)
+radius = 0.1467
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t4"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"cylinder"
+material = &"c_light"
+a = Vector3(0, 0, 0.5245)
+b = Vector3(0, 0, 0.7860)
+radius = 0.1031
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t5"]
+script = ExtResource("2_part")
+part = &"prop_0"
+shape = &"cylinder"
+material = &"c_light"
+a = Vector3(0, 0, 0.7097)
+b = Vector3(0, 0, 1.0000)
+radius = 0.0661
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t6"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"cylinder"
+material = &"bark"
+a = Vector3(0, 0, 0.0000)
+b = Vector3(0, 0, 0.1870)
+radius = 0.0350
+radius2 = 0.0280
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t7"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"cylinder"
+material = &"c_dark"
+a = Vector3(0, 0, 0.1309)
+b = Vector3(0, 0, 0.5264)
+radius = 0.2530
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t8"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"cylinder"
+material = &"c_mid"
+a = Vector3(0, 0, 0.3408)
+b = Vector3(0, 0, 0.6209)
+radius = 0.1735
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t9"]
+script = ExtResource("2_part")
+part = &"prop_1"
+shape = &"cylinder"
+material = &"c_light"
+a = Vector3(0, 0, 0.5508)
+b = Vector3(0, 0, 0.8500)
+radius = 0.1027
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t10"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"cylinder"
+material = &"bark"
+a = Vector3(0, 0, 0.0000)
+b = Vector3(0, 0, 0.1540)
+radius = 0.0350
+radius2 = 0.0280
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t11"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"cylinder"
+material = &"c_dark"
+a = Vector3(0, 0, 0.1078)
+b = Vector3(0, 0, 0.4335)
+radius = 0.2990
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t12"]
+script = ExtResource("2_part")
+part = &"prop_2"
+shape = &"cylinder"
+material = &"c_light"
+a = Vector3(0, 0, 0.3671)
+b = Vector3(0, 0, 0.7000)
+radius = 0.1736
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t13"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"cylinder"
+material = &"bark"
+a = Vector3(0, 0, 0.0000)
+b = Vector3(0, 0, 0.2090)
+radius = 0.0350
+radius2 = 0.0280
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t14"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"cylinder"
+material = &"c_dark"
+a = Vector3(0, 0, 0.1463)
+b = Vector3(0, 0, 0.5883)
+radius = 0.2018
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t15"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"cylinder"
+material = &"c_mid"
+a = Vector3(0, 0, 0.3810)
+b = Vector3(0, 0, 0.6939)
+radius = 0.1428
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t16"]
+script = ExtResource("2_part")
+part = &"prop_3"
+shape = &"cylinder"
+material = &"c_light"
+a = Vector3(0, 0, 0.6156)
+b = Vector3(0, 0, 0.9500)
+radius = 0.0796
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t17"]
+script = ExtResource("2_part")
+part = &"prop_4"
+shape = &"cylinder"
+material = &"bark"
+a = Vector3(0, 0, 0.0000)
+b = Vector3(0, 0, 0.1760)
+radius = 0.0350
+radius2 = 0.0280
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t18"]
+script = ExtResource("2_part")
+part = &"prop_4"
+shape = &"cylinder"
+material = &"c_dark"
+a = Vector3(0, 0, 0.1232)
+b = Vector3(0, 0, 0.4954)
+radius = 0.2465
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t19"]
+script = ExtResource("2_part")
+part = &"prop_4"
+shape = &"cylinder"
+material = &"c_mid"
+a = Vector3(0, 0, 0.3208)
+b = Vector3(0, 0, 0.5844)
+radius = 0.1839
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t20"]
+script = ExtResource("2_part")
+part = &"prop_4"
+shape = &"cylinder"
+material = &"c_light"
+a = Vector3(0, 0, 0.5184)
+b = Vector3(0, 0, 0.8000)
+radius = 0.0993
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t21"]
+script = ExtResource("2_part")
+part = &"prop_5"
+shape = &"cylinder"
+material = &"bark"
+a = Vector3(0, 0, 0.0000)
+b = Vector3(0, 0, 0.1980)
+radius = 0.0350
+radius2 = 0.0280
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t22"]
+script = ExtResource("2_part")
+part = &"prop_5"
+shape = &"cylinder"
+material = &"c_dark"
+a = Vector3(0, 0, 0.1386)
+b = Vector3(0, 0, 0.5574)
+radius = 0.3043
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t23"]
+script = ExtResource("2_part")
+part = &"prop_5"
+shape = &"cylinder"
+material = &"c_mid"
+a = Vector3(0, 0, 0.3053)
+b = Vector3(0, 0, 0.6324)
+radius = 0.2188
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t24"]
+script = ExtResource("2_part")
+part = &"prop_5"
+shape = &"cylinder"
+material = &"c_light"
+a = Vector3(0, 0, 0.4720)
+b = Vector3(0, 0, 0.7074)
+radius = 0.1568
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[sub_resource type="Resource" id="t25"]
+script = ExtResource("2_part")
+part = &"prop_5"
+shape = &"cylinder"
+material = &"c_light"
+a = Vector3(0, 0, 0.6388)
+b = Vector3(0, 0, 0.9000)
+radius = 0.1049
+radius2 = 0.0000
+segs = 8
+bevel = 0.0000
+
+[resource]
+script = ExtResource("3_model")
+art_id = &"crags_tree"
+faction = &"terrain"
+variation_seed = 689
+materials = Array[ExtResource("1_mat")]([SubResource("m_bark"), SubResource("m_c_dark"), SubResource("m_c_mid"), SubResource("m_c_light")])
+parts = Array[ExtResource("2_part")]([SubResource("t1"), SubResource("t2"), SubResource("t3"), SubResource("t4"), SubResource("t5"), SubResource("t6"), SubResource("t7"), SubResource("t8"), SubResource("t9"), SubResource("t10"), SubResource("t11"), SubResource("t12"), SubResource("t13"), SubResource("t14"), SubResource("t15"), SubResource("t16"), SubResource("t17"), SubResource("t18"), SubResource("t19"), SubResource("t20"), SubResource("t21"), SubResource("t22"), SubResource("t23"), SubResource("t24"), SubResource("t25")])

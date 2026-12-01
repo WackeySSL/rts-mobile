@@ -34,7 +34,8 @@ const MEASURED_FOG_CELLS: int = 7798
 ## arena has no building death, so MEMORY_CHECKS here is the MEMORY phase alone (28 building rows on
 ## the 600 ticks of a fog turn); a death in sight adds the in-sight drop's looks (LastSeen). They
 ## carry P49a's margin like the perf arena's measured maxima.
-const MEASURED_ORE_SCANNED: int = 72
+## P812: 96 (was 72): the fields are 4 x 3, so a look counts 48 cells (2 looks on a tick).
+const MEASURED_ORE_SCANNED: int = 96
 ## EXIT_SCANNED was 3 before P195c-1 and is 6: since the exits face the map centre (ADR 0033
 ## sections 1 and 2) a seat's barracks exit points at its neighbour, the vehicle factory standing
 ## beside it in the arena row, so that exit tile is blocked and the ring walk of exit_tile looks at

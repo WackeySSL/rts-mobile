@@ -87,14 +87,16 @@ func test_every_helper_member_is_listed_once() -> void:
 ## 15 of Phase 2, the 18 of Phase 3 (ADR 0018 section 9), the 3 of place-first construction (ADR
 ## 0026 section 12), the 4 of building sale and repair (ADR 0037 sections 3 and 4) and the
 ## passenger table size and the boarding reach (ADR 0036 sections 3 and 8) and the 5 mine
-## rules (ADR 0037 section 8) and the 4 relief rules (ADR 0055, P681), 54 in all.
+## rules (ADR 0037 section 8) and the 4 relief rules (ADR 0055, P681) and the 2 yield rules (ADR
+## 0061, P812), 58 in all with the ore square side (P811).
 func test_the_rule_scalars_are_the_rules_def_ints() -> void:
 	var rule_ints: Array[StringName] = []
 	for info: Dictionary in RulesDef.new().get_property_list():
 		if (int(info.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 and info.type == TYPE_INT:
 			rule_ints.append(StringName(info.name))
 	assert_array(World.RULE_SCALARS).contains_exactly_in_any_order(rule_ints)
-	assert_int(rule_ints.size()).is_equal(59)  # P792, P811, ECO1s2: splash_percent
+	# P792: 2 exit; P811: ore_square_cells; P812: 2 yield; ECO1s2: splash_percent.
+	assert_int(rule_ints.size()).is_equal(61)
 
 
 ## A `+` on typed constants gives an untyped Array (Godot 4.7.2), which a typed local or parameter

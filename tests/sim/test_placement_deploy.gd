@@ -375,3 +375,29 @@ func test_known_reason_reads_the_terrain_and_not_the_cost_under_a_hidden_buildin
 	Memory.build(world, 2, "power_plant", 6, 8)
 	assert_int(world.move_cost[8 * Memory.COLS + 6]).is_equal(0)
 	assert_int(_known(world, deployer, 6, 8)).is_equal(OK)
+
+
+## `PlacementKnown.build` with a kept `bare_ground` (the deploy aim's, P861) gives the same input as
+## without, and never writes the kept array: the footprints are zeroed in a copy of it.
+func test_a_kept_bare_ground_gives_the_same_input_and_stays_bare() -> void:
+	var world: World = _fog_world()
+	var deployer: int = _deployer(world)
+	Memory.build(world, 1, "power_plant", 8, 2)
+	var input: PlacementInput = PlacementInput.of_world(world)
+	var ground: PackedByteArray = PlacementKnown.bare_ground(input, world.terrain_cost)
+	var bare: PackedByteArray = ground.duplicate()
+	var known: PackedByteArray = PackedByteArray()
+	known.resize(world.unit_count())
+	known.fill(1)
+	var none: PackedInt32Array = PackedInt32Array()
+	var free: Array[Rect2i] = [Rect2i(14, 3, 3, 3)]
+	var built: PlacementInput = PlacementKnown.build(
+		input, world.terrain_cost, 1, known, none, none, none, none, free
+	)
+	var kept: PlacementInput = PlacementKnown.build(
+		input, world.terrain_cost, 1, known, none, none, none, none, free, ground
+	)
+	assert_array(kept.move_cost).is_equal(built.move_cost)
+	assert_bool(kept.move_cost == bare).is_false()  # The plant and the reserved block are zeroed.
+	assert_array(ground).is_equal(bare)  # The kept ground is untouched.
+	assert_int(deployer).is_greater_equal(0)

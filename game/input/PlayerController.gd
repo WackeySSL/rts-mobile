@@ -55,6 +55,11 @@ signal selection_changed(ids: PackedInt32Array)
 ## Emitted with every RALLY a ground tap sends: the tab it is for (a `World.Tab`) and the point as
 ## sent, in milli-tiles. `RallyLayer` shows the flag at once, before the sim has applied the order.
 signal rally_ordered(tab: int, x: int, y: int)
+## Emitted after every tap: the id of the own row it landed on (a double-tap's too), or -1 (the
+## ground, an enemy, nothing). `UnitVoices` counts repeated taps on
+## the same unit with it (UV1); a re-tap of the selected unit changes no selection, so
+## `selection_changed` cannot tell.
+signal unit_tapped(id: int)
 
 @export var runner: MatchRunner
 @export var unit_layer: UnitLayer
@@ -235,7 +240,9 @@ func _tap(pos: Vector2, second: bool = false) -> void:
 	_moved = PackedInt32Array()
 	var units: bool = _units_selected()
 	var hit: int = _pick(pos, units)
-	if hit >= 0 and _snap.owners[hit] == _local_player():
+	var own: bool = hit >= 0 and _snap.owners[hit] == _local_player()
+	unit_tapped.emit(_snap.ids[hit] if own and not second else -1)
+	if own:
 		selection.set_ids(PackedInt32Array([_snap.ids[hit]]))
 	elif hit >= 0:  # An enemy: only picked while own units are selected.
 		_attack(
@@ -325,6 +332,9 @@ func _double_tap(pos: Vector2) -> void:
 	Picker.own_of_type_in_rect(_snap, _snap.type_index[hit], on_screen, _local_player(), _found)
 	_found.append(_snap.ids[hit])  # The tapped unit counts, even with its centre off screen.
 	selection.set_ids(_found)
+	# Told after the selection: a type selection of more than this unit is a new choice and starts
+	# the annoyed count again (`selection_changed`); a lone unit's double-tap is one more tap.
+	unit_tapped.emit(_snap.ids[hit])
 
 
 ## Refreshes the snapshot and returns the Picker's index for `pos` (a World row), or -1. `units`:

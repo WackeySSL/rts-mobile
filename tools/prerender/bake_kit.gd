@@ -29,7 +29,9 @@ const SHADOW_MIN_TOP: float = 0.02
 ## keeps the top `CREST_ROWS` rows of the wall canvas; a `wall_ramp_*` or `wall_corner_*` piece is
 ## trimmed from the top to one empty row over its art (its height is 32 + the rows over the ground
 ## centre, so the origin rule (64, height - 32) holds per key and the relief band stays small).
-## Every other wall piece is the whole canvas.
+## A ridge look's face, top and fill piece (P656c2b round 3: `wall_face_l<k>_*`,
+## `wall_top_<l|c|h|f><n>_*`) is trimmed the same way, so the band holds its low pieces at their
+## own height. Every other wall piece is the whole canvas.
 const CREST_ROWS: int = KitDef.CREST_ROWS
 ## A crest piece has `CREST_HEAD` more rows over the top (P688d round 2): its canvas is
 ## `WALL_CANVAS` taller by that many, origin (64, 104 + CREST_HEAD), cut to the top `CREST_ROWS +
@@ -59,6 +61,8 @@ const PROP_FOOT: int = 40
 const PROP_CANVAS: Dictionary[StringName, Vector2i] = {
 	&"tree": Vector2i(160, 128), &"house": Vector2i(176, 160)
 }
+
+static var _ridge_piece: RegEx = RegEx.create_from_string("^wall_(face_l|top_[lchf])\\d")
 
 
 func _run() -> void:
@@ -145,6 +149,14 @@ static func save_piece(piece: Image, path: String) -> bool:
 	return save_frame(piece, path, "bake_kit")
 
 
+## The canvas of prop `art_id`: its own entry, else that of the name after a look's prefix (a look's
+## own trees, `crags_tree`, P656c2b, take the trees' canvas).
+static func prop_canvas(art_id: StringName) -> Vector2i:
+	if PROP_CANVAS.has(art_id):
+		return PROP_CANVAS[art_id]
+	return PROP_CANVAS[StringName(String(art_id).get_slice("_", String(art_id).count("_")))]
+
+
 ## The wall canvas, or the ground one: the diamond at the foot with `GROUND_HEADROOM` rows above it.
 ## The canvas's point (ax, ay) is the model's origin.
 func _render(
@@ -152,7 +164,7 @@ func _render(
 ) -> Image:
 	_rig.set_node(node)
 	if prop != &"":
-		var size: Vector2i = PROP_CANVAS[prop]
+		var size: Vector2i = prop_canvas(prop)
 		return await _rig.render(size.x, size.y, size.x / 2, size.y - PROP_FOOT, _scale())
 	if wall:
 		var o: Vector2i = KitDef.WALL_ORIGIN
@@ -295,7 +307,11 @@ func _crop_wall(raw: Image, part: StringName) -> Image:
 	if String(part).begins_with("wall_crest_"):
 		var cut_rows: int = (CREST_ROWS + CREST_HEAD) * scale
 		return raw.get_region(Rect2i(0, 0, width, cut_rows)) if box.end.y <= cut_rows else null
-	if String(part).begins_with("wall_ramp_") or String(part).begins_with("wall_corner_"):
+	if (
+		String(part).begins_with("wall_ramp_")
+		or String(part).begins_with("wall_corner_")
+		or _ridge_piece.search(String(part)) != null
+	):
 		var cut: int = maxi(box.position.y / scale - 1, 0) * scale
 		return raw.get_region(Rect2i(0, cut, width, rows - cut))
 	return raw
