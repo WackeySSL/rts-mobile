@@ -24,7 +24,7 @@ const NAMES: Dictionary[String, String] = {
 	"renew_scout": "Swift",
 	"renew_tank": "Torque",
 	"renew_artillery": "Arcline",
-	"renew_tanker": "Fuel Runner",
+	"renew_tanker": "Brine Runner",
 }
 const ACCORD: Array[String] = [
 	"renew_rifle", "renew_rocket", "renew_scout", "renew_tank", "renew_artillery", "renew_tanker"
@@ -216,7 +216,7 @@ func test_the_lumen_accord_guns_are_single_barrels_on_the_centre_line() -> void:
 
 ## Three details that were lost at 32 px in greyscale and are pinned so they stay (P102 fix round):
 ## the Torque's barrel is gunmetal, not gunsteel (gunsteel is the grey of the hull), and a thicker
-## gunmetal block stands at its muzzle; the Fuel Runner's glass tank (`brine`, its milky cargo seen
+## gunmetal block stands at its muzzle; the Brine Runner's glass tank (`brine`, its milky cargo seen
 ## through the glass, since P819) is round, not a hexagonal box, with a hatch dome standing above
 ## its top, so it is a tanker and not a white van; and the Linemen's cable-reel hub is wider than
 ## its team flanges, so a dark rim shows round each.
