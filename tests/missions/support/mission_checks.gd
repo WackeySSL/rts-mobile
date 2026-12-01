@@ -80,7 +80,7 @@ static func catalog_problems(catalog: MissionCatalog) -> PackedStringArray:
 	var problem: String = catalog.problem()
 	if problem != "":
 		out.append(problem)
-	var words: Dictionary[StringName, String] = MissionText.raw()
+	var words: Dictionary[StringName, String] = MissionText.resolved()
 	for chapter: MissionChapterDef in catalog.chapters:
 		var kinds: Array[int] = []
 		for mission: MissionDef in chapter.missions:
@@ -120,6 +120,10 @@ static func _word(
 ) -> void:
 	if not words.has(key) or words[key] == "":
 		out.append("no words for %s" % key)
+		return
+	var left: RegExMatch = RegEx.create_from_string("\\{[a-z][a-z0-9_]*\\}").search(words[key])
+	if left != null:  # A `{type_id}` no faction or mission type names.
+		out.append("%s names %s, no unit's type id" % [key, left.get_string()])
 
 
 ## A block of `spawn.count` units from `origin`, `spawn.columns` per line at `spacing`, as WorldLoad
