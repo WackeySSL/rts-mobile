@@ -36,6 +36,8 @@ var wave_jitter: int = 0
 var all_in_tick: int = 0
 var retreat_percent: int = 0
 var retreat_ratio: int = 0
+## The share of the wave a recall's threat must outweigh as well as the home squad (percent, AI2a).
+var recall_wave_percent: int = 0
 ## Hard's unit control, from the level: the hp percent a unit steps back under (0 = never) and
 ## whether groups focus the weakest enemy in reach.
 var unit_retreat_hp: int = 0
@@ -112,6 +114,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, _player_id: int) ->
 	army.all_in_tick = maxi(level.all_in_tick, 0)
 	army.retreat_percent = maxi(level.retreat_percent, 0)
 	army.retreat_ratio = maxi(level.retreat_ratio_percent, 0)
+	army.recall_wave_percent = maxi(level.recall_wave_percent, 0)
 	army._unseen.shift_tiles = maxi(def.unseen_hit_shift_tiles, 0)
 	army._stall = AiStall.create(def)
 	army.assembly = AiAssembly.create(level)
@@ -457,7 +460,7 @@ func _wave(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Comman
 		_tally(view, memory)
 		var retreating: bool = memory.squad_state[WAVE] == AiMemory.SquadState.RETREAT
 		if _wave_units > 0 and not retreating:
-			press.track(view, memory, _wave_at, defend_radius)
+			press.track(self, view, memory, _wave_at)
 			var members: PackedInt32Array = _members(memory, true, WAVE)
 			# A wave that waits at its assembly point is not stalled (AI2a).
 			var assembling: bool = memory.assembly_tick != AiMemory.NONE
@@ -516,7 +519,10 @@ func _wave_holds_army(memory: AiMemory) -> bool:
 func _fight(view: PlayerView, memory: AiMemory, out: Array[Command], all_in: bool) -> void:
 	if not all_in and _pull_back(view, memory, out):
 		return
-	var focused: bool = focus_fire and _focus(view, memory, out, WAVE)
+	# Hard's focus fire waits while the wave assembles: an ATTACK from the point would pull it into
+	# the defences before it has gathered (AI2a).
+	var assembling: bool = memory.assembly_tick != AiMemory.NONE
+	var focused: bool = focus_fire and not assembling and _focus(view, memory, out, WAVE)
 	var goal: Vector2i = Vector2i(memory.squad_goal_x[WAVE], memory.squad_goal_y[WAVE])
 	var target: Vector2i = Vector2i(memory.base_x, memory.base_y)
 	if all_in:
@@ -560,10 +566,10 @@ func _pull_back(view: PlayerView, memory: AiMemory, out: Array[Command]) -> bool
 		var near: int = _near(view, memory, _wave_at)
 		weak = press.collapsed(memory, _wave_value, memory.squad_launch_value[WAVE], near)
 		if not weak and _beaten(view, memory, near):
-			press.held += 1
+			press.hold(memory)
 	else:
 		weak = _beaten(view, memory, -1)
-	var guard: int = _home_value + (_wave_value / 2 if press.on() else 0)
+	var guard: int = _home_value + _wave_value * recall_wave_percent / 100
 	if not weak and retreat_ratio > 0:
 		# The recall: a threat at the base that outweighs the home squad calls the wave home, to
 		# defend (not a retreat).

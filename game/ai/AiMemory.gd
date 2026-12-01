@@ -184,11 +184,14 @@ var wave_climbed: int = NONE
 var assembly_x: int = NONE
 var assembly_y: int = NONE
 var assembly_tick: int = NONE
-## The wave's press (`AiPress`, AI2a): the enemy value counted as killed since the launch, and the
-## rows watched at the last ARMY think (`watch_tick`; NONE: none yet): id, type, point in
-## milli-tiles and value, at most the seen rows near the wave.
+## The wave's press (`AiPress`, AI2a): the enemy value counted as killed since the launch, 1 once
+## the press held off a pull-back of this wave, and the rows watched at the last ARMY think
+## (`watch_tick`; NONE: none yet): the first `watch_count` entries of the lists below (id, type,
+## point in milli-tiles and value), which keep their size and are reused.
 var wave_killed_value: int = 0
+var wave_held: int = 0
 var watch_tick: int = NONE
+var watch_count: int = 0
 var watch_id: PackedInt32Array = PackedInt32Array()
 var watch_type: PackedInt32Array = PackedInt32Array()
 var watch_x: PackedInt32Array = PackedInt32Array()

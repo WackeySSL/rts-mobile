@@ -33,6 +33,9 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"press_trade_percent": 0,
 	"collapse_percent": 0,
 	"collapse_ratio_percent": 0,
+	"assembly_window_percent": 0,
+	"press_sight_margin_milli": 0,
+	"recall_wave_percent": 0,
 	"search_visit_tiles": 0,  # P866, so the frozen files keep the last stand off.
 	"sweep_hold_ticks": 0,
 	"mine_target": 0,

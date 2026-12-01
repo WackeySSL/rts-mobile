@@ -1,15 +1,16 @@
 class_name AiAssembly
 extends RefCounted
 ## The wave's assembly (review row AI2a): a wave does not trickle into a defended base. At the
-## launch it is sent to an assembly point on the line from the staging point to its goal, out of
-## the reach of the seen enemy defences there: `assembly_tiles` plus the longest weapon range
-## (`type_range`, rounded up to tiles) of the seen, armed enemy buildings within twice the defence
-## radius of the goal, back from the goal. Once `assembly_percent` of the wave's value (cost scaled
-## by hp) stands within `assembly_reach_tiles` of the point, `assembly_ticks` after the launch, or
-## once every unit of the wave has stopped (all there that can get there: a wave cut off on the way
-## is then left to the stall answer, `AiStall`, which does not run while the wave assembles), the
-## whole wave goes on to the goal with one `ATTACK_MOVE`. Both legs are `ATTACK_MOVE`s of owner
-## ARMY, one goal cell at a time like every wave order, so the wave fights on the way as before.
+## launch it is sent to an assembly point on the line from the staging point to its goal, out of the
+## reach of the enemy defences there: `assembly_tiles` plus the most, over the armed enemy buildings
+## within `assembly_window_percent` of the defence radius of the goal (seen now or remembered), of
+## their distance from the goal plus their weapon range, back from the goal. Once `assembly_percent`
+## of the wave's value (cost scaled by hp) stands within `assembly_reach_tiles` of the point,
+## `assembly_ticks` after the launch, or once every unit of the wave has stopped (all there that can
+## get there: a wave cut off on the way is then left to the stall answer, `AiStall`, which does not
+## run while the wave assembles), the whole wave goes on to the goal with one `ATTACK_MOVE`. Both
+## legs are `ATTACK_MOVE`s of owner ARMY, one goal cell at a time like every wave order, so the wave
+## fights on the way as before.
 ##
 ## No assembly for the all-in (which also ends one), for a goal the plateau climb stages at
 ## (`AiArmy._aim` gathers the wave there already), or for a goal no farther from the staging point
@@ -24,6 +25,9 @@ var assembly_tiles: int = 0
 var reach_tiles: int = 0
 var release_percent: int = 0
 var timeout_ticks: int = 0
+## The window round the goal in which armed enemy buildings push the point back, in percent of the
+## defence radius (0: none counted).
+var window_percent: int = 0
 ## Over the match, for the suites: waves sent to an assembly point, and waves released from one.
 var assembled: int = 0
 var released: int = 0
@@ -35,6 +39,7 @@ static func create(level: AiDifficultyDef) -> AiAssembly:
 	assembly.reach_tiles = maxi(level.assembly_reach_tiles, 0)
 	assembly.release_percent = clampi(level.assembly_percent, 0, 100)
 	assembly.timeout_ticks = maxi(level.assembly_ticks, 0)
+	assembly.window_percent = maxi(level.assembly_window_percent, 0)
 	return assembly
 
 
@@ -45,7 +50,8 @@ static func create(level: AiDifficultyDef) -> AiAssembly:
 func first_leg(view: PlayerView, memory: AiMemory, goal: Vector2i, radius: int) -> Vector2i:
 	if assembly_tiles <= 0 or memory.wave_stage != AiMemory.NONE:
 		return goal
-	var back: int = assembly_tiles + _defence_reach(view, memory, goal, radius)
+	var window: int = radius * window_percent / 100
+	var back: int = assembly_tiles + _clearance(view, memory, goal, window)
 	var from: Vector2i = Vector2i(memory.staging_x, memory.staging_y)
 	var along: Vector2i = goal - from
 	var length: int = FixedMath.isqrt(along.x * along.x + along.y * along.y)
@@ -103,29 +109,49 @@ func _gathered(view: PlayerView, memory: AiMemory, point: Vector2i) -> bool:
 			continue
 		var value: int = AiIntel.value_at(view, view.row_type(row), view.row_hp(row))
 		total += value
-		if AiIntel._distance(AiIntel._tile(view.row_pos(row)), point) <= reach:
+		if AiIntel.distance2(AiIntel.tile_of(view.row_pos(row)), point) <= reach:
 			there += value
 	return total > 0 and there * 100 >= total * release_percent
 
 
-## The longest weapon range in whole tiles (rounded up) of the seen, armed enemy buildings within
-## twice `radius` (milli-tiles) of `goal`; 0 for none.
+## The clearance the assembly point needs from `goal` (tiles), in whole tiles rounded up: over the
+## armed enemy buildings within `window` (milli-tiles) of the goal's centre, seen now or remembered
+## (a last-seen record the fog allows, `AiIntel.remembered`), the most of their distance from the
+## goal plus their weapon range; 0 for none. A point that far back, plus `assembly_tiles`, is out of
+## every such building's reach whichever side of the goal it stands (the triangle inequality).
 @warning_ignore("integer_division")
-static func _defence_reach(view: PlayerView, memory: AiMemory, goal: Vector2i, radius: int) -> int:
-	var centre: Vector2i = goal * PlayerView.MILLI_PER_TILE
-	var window: int = 2 * radius
-	var longest: int = 0
+static func _clearance(view: PlayerView, memory: AiMemory, goal: Vector2i, window: int) -> int:
+	if window <= 0:
+		return 0
+	var centre: Vector2i = AiArmy._at(goal)
+	var most: int = 0
 	for id: int in memory.seen_site_id:
 		var row: int = view.row_of(id)
-		if row < 0 or not AiEnemyScan.armed(view, row):
+		if row >= 0 and AiEnemyScan.armed(view, row):
+			most = maxi(
+				most, _reach_from(view, centre, view.row_pos(row), view.row_type(row), window)
+			)
+	for record: int in view.ghost_count:
+		if not AiIntel.remembered(view, record):
 			continue
-		var gap: Vector2i = view.row_pos(row) - centre
-		if absi(gap.x) > window or absi(gap.y) > window:
+		var type: int = view.ghost_type[record]
+		if type < 0 or type >= view.type_weapon.size() or view.type_weapon[type] < 0:
 			continue
-		if gap.x * gap.x + gap.y * gap.y > window * window:
-			continue
-		var type: int = view.row_type(row)
-		var reach: int = view.type_range[type] if type >= 0 and type < view.type_range.size() else 0
-		longest = maxi(longest, reach)
+		most = maxi(most, _reach_from(view, centre, view.ghost_pos(record), type, window))
 	var per: int = PlayerView.MILLI_PER_TILE
-	return (longest + per - 1) / per
+	return (most + per - 1) / per
+
+
+## The distance from `centre` to an armed building of `type` at `at` plus its range (milli-tiles),
+## 0 when it stands farther than `window`.
+static func _reach_from(
+	view: PlayerView, centre: Vector2i, at: Vector2i, type: int, window: int
+) -> int:
+	var gap: Vector2i = at - centre
+	if absi(gap.x) > window or absi(gap.y) > window:
+		return 0
+	var squared: int = gap.x * gap.x + gap.y * gap.y
+	if squared > window * window:
+		return 0
+	var reach: int = view.type_range[type] if type >= 0 and type < view.type_range.size() else 0
+	return FixedMath.isqrt(squared) + reach

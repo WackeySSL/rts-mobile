@@ -39,6 +39,7 @@ func _plain(level: String) -> AiDifficultyDef:
 	plain.focus_fire = 0
 	plain.assembly_tiles = 0
 	plain.press_trade_percent = 0
+	plain.recall_wave_percent = 0
 	return plain
 
 

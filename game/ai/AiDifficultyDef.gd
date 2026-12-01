@@ -95,14 +95,21 @@ extends Resource
 @export var assembly_reach_tiles: int = 0
 @export var assembly_percent: int = 0
 @export var assembly_ticks: int = 0
-## Press (AI2a, off by default): while the wave's kills (estimated from the view) reach
-## `press_trade_percent` of its losses it is not pulled home by the retreat tests above; only a
-## collapse (`collapse_percent` of the launch value left, or foes near it over
-## `collapse_ratio_percent` of it while not winning) does, and a recall needs the threat to outweigh
-## the home squad and half the wave (`AiPress`). `press_trade_percent` 0 = off.
+## The window round the goal, in percent of the defence radius, whose armed enemy buildings (seen
+## or remembered) push the assembly point back out of their reach (0: none counted).
+@export var assembly_window_percent: int = 0
+## Press (AI2a, off by default): with `press_trade_percent` above 0 the retreat tests above are
+## dropped (winning or not) and only a collapse pulls the wave home: `collapse_percent` of the
+## launch value left, or the seen foes near it over `collapse_ratio_percent` of it while the wave
+## is not winning the trade (its kills, estimated from the view with `press_sight_margin_milli` off
+## each watcher's sight, under `press_trade_percent` of its losses; `AiPress`). 0 = off.
 @export var press_trade_percent: int = 0
 @export var collapse_percent: int = 0
 @export var collapse_ratio_percent: int = 0
+@export var press_sight_margin_milli: int = 0
+## The recall (P180b) needs the threat at the base to outweigh the home squad plus this percent of
+## the wave in the field (AI2a; 0: the home squad alone, as before).
+@export var recall_wave_percent: int = 0
 ## The last stand (plan row P866, ADR 0063 section 11; 0 by default like the fields above, so
 ## the frozen files play as before): an own row within this many tiles of the enemy HQ vehicle's
 ## last seen tile, with the vehicle not seen, clears that memory, and from then on, with no producer

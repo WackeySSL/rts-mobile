@@ -709,7 +709,7 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# are not expired and Normal seed 1 has 1, inside the limit.
 	# AI2a (the wave's assembly out of the defences' reach, and the press) moved P814b's
 	# [2, 0, 538], [0, 0, 753] and [1, 0, 352]. Every drop is expired.
-	var cases: Array = [[1, hard, [6, 6, 737]], [2, hard, [2, 2, 519]], [1, NORMAL, [0, 0, 392]]]
+	var cases: Array = [[1, hard, [3, 3, 577]], [2, hard, [0, 0, 508]], [1, NORMAL, [0, 0, 409]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

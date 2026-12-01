@@ -10,6 +10,8 @@ const BACK: int = 6
 const REACH: int = 3
 const SHARE: int = 75
 const TIMEOUT: int = 300
+## The window round the goal for the defences, in percent of the suite's defence radius (12 tiles).
+const WINDOW: int = 200
 ## (32, 32) less (21, 21) x 6 / isqrt(882) = 29, in integers: 4 tiles each way.
 const POINT: Vector2i = Vector2i(28, 28)
 
@@ -26,6 +28,7 @@ func _assembling(back: int = BACK) -> AiDifficultyDef:
 	level.assembly_reach_tiles = REACH
 	level.assembly_percent = SHARE
 	level.assembly_ticks = TIMEOUT
+	level.assembly_window_percent = WINDOW
 	return level
 
 
@@ -60,16 +63,44 @@ func test_a_wave_goes_to_the_assembly_point_first() -> void:
 	assert_int(_army.assembly.assembled).is_equal(1)
 
 
+## Asserts the assembly point (its tile's centre) stands out of reach of a turret at `turret`
+## (milli-tiles, range 5500) by more than `BACK` tiles less one (the integer step).
+func _assert_out_of_reach(turret: Vector2i) -> void:
+	var point: Vector2i = _centre(Vector2i(_memory.assembly_x, _memory.assembly_y))
+	var gap: int = (point - turret).length_squared()
+	var clear: int = 5500 + (BACK - 1) * 1000
+	assert_int(gap).override_failure_message(str(point)).is_greater(clear * clear)
+
+
 func test_the_point_stands_out_of_the_reach_of_the_seen_defences() -> void:
-	# A seen enemy turret (range 5500: 6 tiles) beside the target: 6 + 6 tiles back, 8 each way.
+	# A seen turret (range 5500) beside the target, 2828 from its centre: 9 tiles more back, so
+	# 6 + 9 = 15 tiles: 21 x 15 / 29 = 10 each way.
 	AiRig.give(_world, 2, "defence_turret", 30, 30)
 	_see_all()
 	_launched()
 	var sent: Array[Command] = _of(Command.Type.ATTACK_MOVE)
-	assert_array([_point_of(sent[0])]).is_equal([_centre(Vector2i(24, 24))])
-	# The point is out of the turret's reach.
-	var turret: Vector2i = Vector2i(_memory.assembly_x, _memory.assembly_y) * 1000
-	assert_int((turret - Vector2i(30500, 30500)).length_squared()).is_greater(5500 * 5500)
+	assert_array([_point_of(sent[0])]).is_equal([_centre(Vector2i(22, 22))])
+	_assert_out_of_reach(Vector2i(30500, 30500))
+
+
+func test_a_remembered_turret_in_the_fog_pushes_the_point_back_too() -> void:
+	# The turret was seen and is fogged now: only its last-seen record tells of it.
+	var id: int = AiRig.give(_world, 2, "defence_turret", 30, 30)
+	_write_ghost(id, "defence_turret", 30 * 40 + 30)
+	_launched()
+	assert_int(_view().row_of(id)).is_less(0)
+	assert_array([_memory.assembly_x, _memory.assembly_y]).is_equal([22, 22])
+	_assert_out_of_reach(Vector2i(30500, 30500))
+
+
+func test_a_turret_forward_of_the_goal_keeps_the_point_out_of_its_reach() -> void:
+	# A seen turret 8.5 tiles before the target (on the wave's line): its distance from the goal
+	# plus its range is 14 tiles, so 20 tiles back: 21 x 20 / 29 = 14 each way.
+	AiRig.give(_world, 2, "defence_turret", 26, 26)
+	_see_all()
+	_launched()
+	assert_array([_memory.assembly_x, _memory.assembly_y]).is_equal([18, 18])
+	_assert_out_of_reach(Vector2i(26500, 26500))
 
 
 func test_the_wave_waits_until_its_share_of_value_is_at_the_point() -> void:

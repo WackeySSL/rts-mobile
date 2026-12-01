@@ -10,6 +10,8 @@ extends "res://tests/ai/support/control_suite.gd"
 const TRADE: int = 100
 const COLLAPSE: int = 15
 const COLLAPSE_RATIO: int = 200
+## The margin off a watcher's sight (milli-tiles).
+const MARGIN: int = 500
 ## A spot well inside the map for the kill-count cases, its watcher being a heavy tank (sight 7000,
 ## cannon range 5000) and the enemy a rifle squad (speed 67, range 4000).
 const WATCHER: Vector2i = Vector2i(20500, 20500)
@@ -26,6 +28,8 @@ func _pressing(trade: int = TRADE) -> AiDifficultyDef:
 	level.press_trade_percent = trade
 	level.collapse_percent = COLLAPSE
 	level.collapse_ratio_percent = COLLAPSE_RATIO
+	level.press_sight_margin_milli = MARGIN
+	level.recall_wave_percent = 50 if trade > 0 else 0
 	return level
 
 
@@ -38,7 +42,8 @@ func _watch_pair(gap: int) -> PackedInt32Array:
 	_refresh(100)
 	_memory.member_id = PackedInt32Array([watcher])
 	_memory.member_squad = PackedInt32Array([AiArmy.WAVE])
-	_army.press.track(_view(), _memory, WATCHER, RADIUS * 1000)
+	_army.tests = 0
+	_army.press.track(_army, _view(), _memory, WATCHER)
 	assert_array(_memory.watch_id).contains([enemy])
 	return PackedInt32Array([watcher, enemy])
 
@@ -49,14 +54,17 @@ func _refresh(tick: int) -> void:
 	_intel.refresh(_view(), _memory)
 
 
+## The press's watch at `tick` with a fresh test budget, as an ARMY think starts one.
 func _track(tick: int) -> void:
 	_refresh(tick)
-	_army.press.track(_view(), _memory, WATCHER, RADIUS * 1000)
+	_army.tests = 0
+	_army.press.track(_army, _view(), _memory, WATCHER)
 
 
 func test_a_watched_row_that_dies_in_sight_counts_as_killed() -> void:
-	# 5500 east: inside the tank's sight less the squad's 15-tick travel (7000 - 1005).
-	var pair: PackedInt32Array = _watch_pair(5500)
+	# 5200 east: inside the tank's sight less the margin and the squad's 15-tick travel
+	# (7000 - 500 - 1005 = 5495), outside its cannon's 5000.
+	var pair: PackedInt32Array = _watch_pair(5200)
 	AiRig.kill(_world, _loop, _row_in_world(pair[1]))
 	_settle()
 	_track(115)
@@ -68,7 +76,7 @@ func test_a_watched_row_that_dies_in_sight_counts_as_killed() -> void:
 
 
 func test_a_row_that_walks_out_of_sight_is_not_counted() -> void:
-	# 6500 east: in sight, but a squad there can leave the 7000 sight within 15 ticks.
+	# 6500 east: in sight, but past 5495: a squad there could have left the sight by now.
 	var pair: PackedInt32Array = _watch_pair(6500)
 	_put(pair[1], WATCHER.x + 9000, WATCHER.y)
 	_settle()
@@ -79,7 +87,7 @@ func test_a_row_that_walks_out_of_sight_is_not_counted() -> void:
 
 
 func test_a_row_whose_watchers_left_is_not_counted() -> void:
-	var pair: PackedInt32Array = _watch_pair(5500)
+	var pair: PackedInt32Array = _watch_pair(5200)
 	# The watcher drives 10 tiles away; the enemy squad drops out of the view where it stands.
 	_put(pair[0], WATCHER.x - 10000, WATCHER.y)
 	_settle()
@@ -96,13 +104,46 @@ func test_an_armed_building_that_falls_in_sight_counts_at_its_value() -> void:
 	_refresh(100)
 	_memory.member_id = PackedInt32Array([watcher])
 	_memory.member_squad = PackedInt32Array([AiArmy.WAVE])
-	_army.press.track(_view(), _memory, WATCHER, RADIUS * 1000)
+	_army.press.track(_army, _view(), _memory, WATCHER)
 	assert_array(_memory.watch_id).contains([turret])
 	var value: int = AiIntel.value_of(_view(), _view().row_of(turret))
 	AiRig.kill(_world, _loop, _row_in_world(turret))
 	_settle()
 	_track(115)
 	assert_int(_memory.wave_killed_value).is_equal(value)
+
+
+func test_a_watcher_on_low_ground_does_not_count_a_row_gone_on_high_ground() -> void:
+	var pair: PackedInt32Array = _watch_pair(5200)
+	# The enemy's cell is high ground (ADR 0055): a tank below cannot see it, so a row gone from
+	# there is not counted.
+	var relief: ReliefFacts = ReliefFacts.new()
+	relief.active = true
+	relief.cols = 40
+	relief.rows = 40
+	relief.height.resize(40 * 40)
+	relief.height.fill(MapRelief.LOW)
+	relief.height[20 * 40 + 25] = MapRelief.HIGH
+	_memory.relief = relief
+	AiRig.kill(_world, _loop, _row_in_world(pair[1]))
+	_settle()
+	_track(115)
+	assert_int(_memory.wave_killed_value).is_equal(0)
+
+
+func test_the_watch_lists_are_reused_and_count_as_tests() -> void:
+	_watch_pair(5200)
+	var size: int = _memory.watch_id.size()
+	assert_int(_memory.watch_count).is_equal(1)
+	assert_int(_army.tests).is_greater(0)
+	_track(115)
+	_track(130)
+	assert_int(_memory.watch_id.size()).is_equal(size)
+	# A cap of nothing left watches nothing.
+	_refresh(145)
+	_army.tests = _army.tests_max
+	_army.press.track(_army, _view(), _memory, WATCHER)
+	assert_int(_memory.watch_count).is_equal(0)
 
 
 func test_winning_is_kills_against_value_lost() -> void:
@@ -113,7 +154,7 @@ func test_winning_is_kills_against_value_lost() -> void:
 
 
 @warning_ignore("integer_division")
-func test_a_wave_that_lost_value_but_wins_the_trade_presses_on() -> void:
+func test_with_the_press_on_a_loss_short_of_a_collapse_keeps_the_wave_out() -> void:
 	var tanks: PackedInt32Array = _two_tanks()
 	_to_field()
 	# 2200 at the launch; one tank gone and the other at 30 % leaves 500, under P180's 50 % (a
@@ -123,6 +164,10 @@ func test_a_wave_that_lost_value_but_wins_the_trade_presses_on() -> void:
 	AiRig.step(_world, _loop)
 	_think(LAUNCH + 15)
 	assert_array(_of(Command.Type.MOVE)).is_empty()
+	assert_int(_army.retreats).is_equal(0)
+	assert_int(_army.press.held).is_equal(1)
+	# Held once a wave, not once a think.
+	_think(LAUNCH + 30)
 	assert_int(_army.retreats).is_equal(0)
 	assert_int(_army.press.held).is_equal(1)
 	# Without the press the same wave goes home.
