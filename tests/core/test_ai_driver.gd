@@ -299,7 +299,13 @@ func test_collect_drops_the_slot_at_the_end_and_the_queue_hands_off_only_the_due
 		batch.queued_views.append(PlayerView.of(world, 2))
 		batch.queued_tick.append(tick)
 		batch.queued_usec.append(5)
-	assert_int(AiDriver.build_views(world, controllers, batch)).is_equal(1)
+	# The stale entry of tick 3 is a driver bug: it is dropped, and says so.
+	var made: Array[int] = []
+	(
+		assert_error(func() -> void: made.append(AiDriver.build_views(world, controllers, batch)))
+		. is_push_error("AiDriver: a view queued for tick 3 was never thought on (tick 4)")
+	)
+	assert_array(made).is_equal([1])
 	assert_array([batch.queued_tick, batch.carried_usec, batch.slot_mask]).is_equal(
 		[PackedInt32Array([6]), 5, 3]
 	)

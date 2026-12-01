@@ -175,7 +175,12 @@ static func _take_queued(tick: int, controllers: Array[AiController], batch: AiB
 				push_error("AiDriver: a queued view's controller is not seated (tick %d)" % tick)
 		else:
 			# A driver bug: a seat misses its think, and every later slot of it shifts by one.
-			push_error("AiDriver: a queued view of tick %d was never thought on" % tick)
+			push_error(
+				(
+					"AiDriver: a view queued for tick %d was never thought on (tick %d)"
+					% [batch.queued_tick[0], tick]
+				)
+			)
 		batch.queued_controllers.remove_at(0)
 		batch.queued_views.remove_at(0)
 		batch.queued_tick.remove_at(0)
