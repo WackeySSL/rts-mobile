@@ -1,0 +1,13 @@
+; A destroyed building's crater: the round pit, a full rim. (c) AppCode ApS (ADR 0046), P761.
+[gd_resource type="Resource" script_class="BakeCraterModel" format=3]
+
+[ext_resource type="Script" path="res://tools/prerender/BakeCraterModel.gd" id="1_crater"]
+
+[resource]
+script = ExtResource("1_crater")
+crater_id = &"crater_a"
+cell = Vector2i(288, 160)
+anchor = Vector2(144, 86)
+ground_milli = 1500
+grid = 128
+seed = 6011

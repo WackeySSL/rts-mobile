@@ -1,0 +1,24 @@
+; A shell's scorch: a shallow dent, a soot stain, no rim to speak of, no debris. (c) AppCode ApS (ADR 0046), P761.
+[gd_resource type="Resource" script_class="BakeCraterModel" format=3]
+
+[ext_resource type="Script" path="res://tools/prerender/BakeCraterModel.gd" id="1_crater"]
+
+[resource]
+script = ExtResource("1_crater")
+crater_id = &"scorch_shell"
+cell = Vector2i(64, 40)
+anchor = Vector2(32, 21)
+ground_milli = 340
+grid = 48
+pit_radius = 0.5
+pit_depth = 0.04
+rim_radius = 0.52
+rim_height = 0.012
+rim_width = 0.14
+ejecta = 0.0
+lumps = 0.004
+wobble = 0.1
+scorch_reach = 0.95
+fade_from = 0.45
+debris = 0
+seed = 431

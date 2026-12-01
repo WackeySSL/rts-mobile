@@ -2726,6 +2726,7 @@ in doubt, choose a plainer real-world form.
 | Brine intake | A square pale concrete pad with a white ceramic well casing, a pale brine-green band and a small grey pump head, and a pipe bending down into a low trough of brine; neutral, no team colour. | `fields/brine_intake.svg`, 112x116, anchor (56, 88); `fields/brine_intake_shadow.svg`, 140x72, anchor (56, 31) |
 | Pumpjack (P830) | The oil field's prop: the wellhead's pad with a skid, motor box and gearbox, two A-frame samson posts, a dark walking beam with a muted rust horse head, a bridle and polished rod into a stuffing box, and two cranks with sector counterweights; 12 frames of one slow nod; neutral, no team colour. | `fields/pumpjack_fNN.svg` (NN 00 to 11), 106x116, anchor (53, 87); `fields/pumpjack_shadow.svg`, 150x68, anchor (59, 34) |
 | Crater | A dark round pit seen as a 2:1 ellipse, its north-west wall in shade, inside a ragged lit ring of thrown earth with cracks and rock chips across a wide soot stain, radius 1.5 tiles. | `decals/crater.svg`, 288x144, anchor (144, 72), see "Fields" |
+| Baked crater | Three pre-rendered crater variants (a soot pit in a ring of thrown earth with debris) and a shell scorch, on one sheet; radius 1.5 tiles (the scorch 0.34). | `decals/craters.png`, 864x200, rects and anchors in `CraterRegions`, see "Fields" |
 | Life atlas | Lumpy grey and white cloud puffs of three to six round lobes in three tones with a dark rim, tall single and low three-tongue yellow-white flames with a charcoal edge, small pointed sparks and low flat heaps of dust, each on its own clear cell. | `fx/life_atlas.svg`, 552x536, import scale 0.5, see "Life effects" |
 | Strike atlas | A dark auger lance of steel with a collar, four helical flights and a swept-back yellow-white burn, falling or rising; a mint teardrop seed with a trail; a flat mint hexagon of light with a dark green edge; a yellow-white and a mint flash; a flat ground ring and a shadow. | `fx/strike_atlas.svg`, 480x472, import scale 0.5, see "Life effects" |
 
@@ -3839,6 +3840,21 @@ cell nearest it. A mirror match draws one look and one prop a field.
   Earth #6F583B, #8A6F4D and #A3865E, the pit #3A3128 and #221C17, cracks #2B241E, chips #6E6A66
   and #8C8782. At 32 px wide in greyscale it is a dark ring round a black eye on both grounds; the pit is
   more than 60 grey levels darker than grass (127) and sand (186).
+- **Baked crater sheet** (`decals/craters.png`, plan row P761, ADR 0059; drawn in the `DecalLayer`
+  from P766 and P753, `crater.svg` until then): **864 x 200** at 2x, pre-rendered by
+  `bash scripts/prerender.sh --crater` from the four models in `assets/art/models/fx/craters/`
+  (a heightfield on a square grid mesh, vertex coloured, with debris blocks, lit by the bake's sun).
+  Three crater variants of **288 x 160** in a row, `crater_a` (a round pit, a full rim), `crater_b`
+  (wider and shallower, more thrown earth) and `crater_c` (deep and narrow, a high rim), each
+  anchored at the pit's ground point **(144, 86)** with the ground circle of **radius 1.5 tiles
+  (1500 milli)** of `crater.svg`, so the view's scale `r / 1500` holds; under them the shell scorch
+  `scorch_shell`, **64 x 40**, anchor **(32, 21)**, radius **340 milli**, a shallow dent and a soot
+  stain. `game/view/CraterRegions.gd` lists the rects, anchors and radii. The pit is soot (#0F0E0D
+  to #333231) fading out to the earth of the rim (#665440 and darker), the debris #4D453B; the
+  heightfield is flat from 0.97 of the radius out and the decal is see-through at the circle, with
+  a ragged, thinning fade from about 0.8, so it lies on grass, sand and a plateau alike. No ink on
+  a rect's edge, no team-key texel (`tests/art/test_crater_sheet.gd` pins both and each ground
+  circle on its anchor).
 - **Readability** (P105, a scratch check): at 32 px for the 128 px canvas (the wellhead is 28 px wide)
   the wellhead shows as a pad with a tall tree and its shadow on grass and on sand; `tests/art`
   pins a body of 150 pixels more than 25 grey levels from the ground and a tone spread of 50.
@@ -4331,3 +4347,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-30 | v1.85 (P656c2s, lane s5, ADR 0053 section 7, no rule change): the standard kit's rock bases 0-2 carry 3 to 5 low boulders and its scrub bases 5 to 7 low shrubs (blocked ground reads blocked on every kit map); no dark seam line along a blend's or shore's full side (`post.py --ground`); every standard and Heron ground piece re-baked |
 | 2026-11-30 | v1.86 (P656h, lane s5, ADR 0053, no rule change): side variants: a second, mirrored piece of every blend side and of the shore and rock edge sides towards grass, sand or scrub, picked by a hash of the edge ("Side variants" under the kit's ground rules); 36 pieces a kit. |
 | 2026-11-30 | v1.88 (P688d, art-director, ADR 0055 R5, no rule change; Michael's answers on round 1: the s corner and the terraced se/sw ramps are kept, the crest gets another round): the plateau back-edge crest is a cliff edge: a bevelled lip, a dark drop line and a soft cast shadow that fades out (about 13 texels), joined with no break at cell joints (bands owned by screen column); crest canvases are 128 x 56 with origin (64, 112) (8 rows of head); the back corner `s` (4 pieces, the kit's 16) in the standard kit and Heron's; the `se`/`sw` ramps and `s` corner get terrace lines, a dark foot band and no stub cheeks as functions of the tone step; relief band with props 404 rows (402), cap 640 |
+| 2026-12-01 | v1.90 (P761, lane s7, ADR 0059, no rule change): the baked crater sheet `decals/craters.png` (three crater variants and the shell scorch, pre-rendered from `assets/art/models/fx/craters/`; "Fields" and the catalogue row). `crater.svg` stays the drawn crater until P766 and P753 switch the `DecalLayer`. |
