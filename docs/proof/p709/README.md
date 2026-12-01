@@ -1,11 +1,30 @@
-# P709 look page: the mission briefing
+# P709 look page: the mission briefing (after Michael's "ret")
 
 Proof only (not for main). Branch `claude/p709-mission-briefing`. The menu at the six sizes of ADR
-0015 §6, each with its phone's own UI profile, showing the Missions screen with the briefing of
-mission 1 over it. The scenario is a real skirmish map (Derrick) carrying the P701 rig's mission,
-with its places moved onto the map. The hook, the briefing text and the objective words are
-**stand-ins** registered only for these shots (P713 writes the real ones). The title (COLD START)
-and the commander's name are the approved words.
+0015 §6, each on its phone's own UI profile, with the Missions screen and the briefing of mission 1
+over it.
+
+The scenario is a real skirmish map (Derrick) carrying the P701 rig's mission. The rig's places are
+moved onto the map for the shots, which is why place 2 lies next to your start. The hook, the
+briefing and the objective words are **stand-ins** (P713 writes the real ones). The title (COLD
+START) and the commander's name are the approved words.
+
+**Michael's "ret" (2026-12-01):** "I can't see where I start, where I have to go or what I'm
+looking at" and "START MISSION or ACCEPT MISSION". What changed:
+- **Where you start:** a pin in your team colour with a **YOU** tag on a dark plate beside it. The
+  enemy's start has an **ENEMY** tag. Shape and word, not colour alone.
+- **Where you go:** each place a shown objective sends you to has a **numbered marker** (28 dp
+  across, the number at body size). The same number stands in front of that objective in the
+  list. A **dashed line** runs from YOU to marker 1, the first main objective's place.
+  - An objective with no place on the map (destroy a target you have not seen, keep a squad alive)
+    has no number.
+  - A hidden objective never has a number.
+  - Markers that would cover each other or a pin step aside, inside the picture.
+- **What the picture is:** the ground is dimmed, flattened and less saturated, so the markers
+  stand out. Water and high ground still read as such.
+- **The button** reads **START MISSION**. It stays in the footer bar, the one primary action at
+  every size.
+- The skirmish's map preview is unchanged; a test pins its pixels.
 
 | Size | Not won yet | Won (best stars and time) |
 |---|---|---|
@@ -16,28 +35,21 @@ and the commander's name are the approved words.
 | 1080x2400 | ![](p709_1080x2400_new.png) | ![](p709_1080x2400_won.png) |
 | 1536x2048 | ![](p709_1536x2048_new.png) | |
 
-What to check:
-- **START BATTLE** is the one primary action at every size: the solid amber bar at the bottom,
-  beside the back link. It stays in the footer bar, so a long briefing that scrolls never hides it.
-- The map picture shows each start (yours a square, the enemy's a plus: shape as well as colour) and
-  outlines the places the shown objectives send you to. An area only a hidden objective names is
-  never drawn, and nor is an item or a holding building.
-- The sides: your emblem with "You · IRONWARD", the enemy's with "Enemy · FACET". Since the re-shoot they are in body text: the grey note style measured 6.4:1 against the ground but read faint.
-- The map picture fills the room: sideways a square as tall as the space between the title and the footer (at most 46 % of the safe width); upright up to the column's width and 40 % of the height, so a tablet's is large too.
-- The keep-alive condition shares the objective glyph with the main objectives, as on the objective card.
-- The objectives in order: the main ones, then the conditions, then BONUS (marked with its word).
-  A hidden objective has no line.
-- Once won, the best stars (lit, with "2/3") and the best time.
-- No ad is asked for on the briefing.
+The map at 1280x720, close up (2x):
+
+![](p709_1280x720_map_closeup.png)
 
 ## New strings (for Michael's copy check)
 
 | Key | Words | Where |
 |---|---|---|
+| `START MISSION` (MissionBriefing) | START MISSION | the button (Michael's option; ACCEPT MISSION was the other) |
 | `Best time %d:%02d` (MissionBriefing) | Best time 4:12 | the fastest win, once won |
-| HOW_TO_PLAY `later-missions-briefing` | Tap an open mission on the Missions screen: Not shown yet (missions come with their first chapter): the briefing shows the mission's title and its story line, a picture of the map with each side's start and the places the objectives send you to outlined, your side and the enemy's, your commander's name over the briefing, and the objectives (the main ones first, then the conditions, then the bonus ones marked BONUS). Once you have won it, it also shows your best stars, such as 2/3, and your best time. START BATTLE at the bottom starts the mission; the back link at the bottom left returns to the list. It works the same in portrait and in landscape and shows no ad | docs/HOW_TO_PLAY.md |
+| HOW_TO_PLAY `later-missions-briefing` | Tap an open mission on the Missions screen: Not shown yet (missions come with their first chapter): the briefing shows the mission's title and its story line, and a map: a pin marked YOU where you start and one marked ENEMY where the enemy starts, a numbered marker on each place an objective sends you to, and a dashed line from YOU to marker 1. The objectives are listed under your commander's name and the briefing, the main ones first, then the conditions, then the bonus ones marked BONUS; an objective with a place on the map has the same number in front of it. Your side and the enemy's stand above them. Once you have won the mission, it also shows your best stars, such as 2/3, and your best time. START MISSION at the bottom starts the mission; the back link at the bottom left returns to the list. It works the same in portrait and in landscape and shows no ad | docs/HOW_TO_PLAY.md |
 | HOW_TO_PLAY `later-missions-screen` (changed) | "A tap on an open row starts that mission." becomes "A tap on an open row opens that mission's briefing (see `later-missions-briefing`)." | docs/HOW_TO_PLAY.md |
 
-Reused, no new copy: START BATTLE (the map select's), "You" and "Enemy" (the result screen's),
-IRONWARD and FACET with their emblems (the main menu's), BONUS (the objective card's), "2/3"
-(the Missions screen's).
+**Reused, no new copy:**
+- YOU and ENEMY on the map (the result screen's "You" / "Enemy" in capitals).
+- IRONWARD and FACET with their emblems.
+- BONUS.
+- "2/3".
