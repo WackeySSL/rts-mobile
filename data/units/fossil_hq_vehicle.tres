@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://game/sim/defs/UnitDef.gd" id="1_unit"]
+[ext_resource type="Resource" path="res://data/units/fossil_radar.tres" id="2_requires"]
+[ext_resource type="Resource" path="res://data/units/headquarters.tres" id="3_deploys"]
+
+; Ironward's HQ vehicle, the Spudder (ADR 0063 section 1, Michael's answers 1, 2 B and 7): built at
+; the Heavy Yard once the Signal Mast stands, unarmed, heavy and slow (0.7 tiles/s); it deploys into
+; a Rigworks (headquarters) in 3.0 s, one at a time. Every number is a starting value for the balance
+; run.
+[resource]
+script = ExtResource("1_unit")
+type_id = &"fossil_hq_vehicle"
+display_name = "Spudder"
+faction = &"fossil"
+speed = 47
+radius = 500
+selection_radius = 750
+formation_spacing = 1600
+max_hp = 1500
+armour = 2
+move_class = 2
+sight_range = 6000
+cost = 2500
+build_ticks = 600
+tab = 2
+requires = ExtResource("2_requires")
+deploys_to = ExtResource("3_deploys")
+deploy_ticks = 45
+owned_max = 1

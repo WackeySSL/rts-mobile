@@ -21,11 +21,12 @@ const CROSS: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
 const MIRROR_DERRICK: String = "res://data/scenarios/skirmish_kestrel_flats_fossil_mirror.tres"
 const MIRROR_LUMEN: String = "res://data/scenarios/skirmish_kestrel_flats_renew_mirror.tres"
 const LOOKS_ROOT: String = "res://assets/art/terrain/looks"
-## The frames of each class at bake scale 1.0, measured on this tree.
-const FLAT_CROSS: int = 2768
-## P644d's PNG 3x3s (test_iso_atlas_budget's TODAY_MIRROR_DERRICK).
-const FLAT_MIRROR_DERRICK: int = 2722
-const FLAT_MIRROR_LUMEN: int = 2621
+## The frames of each class at bake scale 1.0, measured on this tree. P859 rosters both HQ vehicles:
+## cross 2768 + 124, Derrick mirror 2722 + 190 (two keyed players), Lumen mirror 2621 + 95.
+const FLAT_CROSS: int = 2892
+## P644d's PNG 3x3s and P859's Spudder (test_iso_atlas_budget's TODAY_MIRROR_DERRICK).
+const FLAT_MIRROR_DERRICK: int = 2912
+const FLAT_MIRROR_LUMEN: int = 2716
 ## The standard kit's lit-only band: P742's 368, 402 with P688c's 34 ramp pieces, 404 with P688d's
 ## four back-corner pieces, 440 with P656h's blend variants (measured; the cap is 640).
 const BAND_STANDARD: int = 440
@@ -34,16 +35,15 @@ const BAND_CRAGS: int = 464
 ## Every sheet, the captives with them, and the select sheet: 2887 + 31 for P858's
 ## Hubcar, + 93 for P857's Spudder.
 const MISSION_CROSS: int = 3011
-## The kit growth room of each relief class (`_room`), measured on this tree.
-const ROOM_RELIEF_CROSS: int = 776
-const ROOM_RELIEF_MIRROR_DERRICK: int = 822
-const ROOM_RELIEF_MIRROR_LUMEN: int = 923
+## The kit growth room of each relief class (`_room`), measured on this tree (776, 822 and 923
+## before P859 rostered the HQ vehicles).
+const ROOM_RELIEF_CROSS: int = 652
+const ROOM_RELIEF_MIRROR_DERRICK: int = 632
+const ROOM_RELIEF_MIRROR_LUMEN: int = 828
 const ROOM_MISSION_CROSS: int = 533  ## 626 before P857's Spudder.
 ## Art drawn ahead of its data row: the sheet exists, the type joins a roster later. Empty again
 ## when that row lands.
-const AWAITING_ROSTER: Dictionary[StringName, String] = {
-	&"renew_hq_vehicle": "P859", &"fossil_hq_vehicle": "P859"
-}
+const AWAITING_ROSTER: Dictionary[StringName, String] = {}  ## Empty since P859.
 const P744_TRIGGER_ROWS: int = 64  ## Plan row P744: a class within 64 rows of the budget.
 
 
