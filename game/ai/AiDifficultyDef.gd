@@ -110,6 +110,12 @@ extends Resource
 ## The recall (P180b) needs the threat at the base to outweigh the home squad plus this percent of
 ## the wave in the field (AI2a; 0: the home squad alone, as before).
 @export var recall_wave_percent: int = 0
+## Siege (review row AI2b, off by default): once the wave's front is within `siege_radius_tiles` of
+## a seen enemy building, it attacks the armed building whose range covers it (fewest hp first),
+## else the nearest producer, unless the seen enemy units within half the defence radius of the
+## front are worth more than `siege_units_percent` of the wave (`AiSiege`). 0 = off.
+@export var siege_radius_tiles: int = 0
+@export var siege_units_percent: int = 0
 ## The last stand (plan row P866, ADR 0063 section 11; 0 by default like the fields above, so
 ## the frozen files play as before): an own row within this many tiles of the enemy HQ vehicle's
 ## last seen tile, with the vehicle not seen, clears that memory, and from then on, with no producer
