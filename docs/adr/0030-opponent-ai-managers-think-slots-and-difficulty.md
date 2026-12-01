@@ -607,7 +607,12 @@ is one of these fields.
   up to the item, so a lost building is wanted again at its place), then the loop of §1's economy
   row (power while the surplus is under `power_margin`, refineries, factories and defences up to
   the level's caps). The weak tier has no radar and no strike building; the strong tier gets the
-  second refinery and the factory earlier.
+  second refinery and the factory earlier. Amended 2026-12-01 (row AI2c): the strong tier opens
+  as the standard tier does (power, refinery, barracks, power, factory) and adds its second
+  refinery and its strike after that opening. With the factory and the second refinery first,
+  Hard had no unit producer for about 3 minutes and sat on 800-1300 idle credits (the economy
+  keeps its next structure's price out of production's budget): 3-6 units at tick 2700-4500
+  against Normal's 6-20 (two traced matches on main 813661630, Kestrel, cross, either seat).
 - **Building the controller:** `AiFactory.create(def: AiDef, level: AiDifficultyDef, player: int,
   rng: DetRandom) -> AiController` (`game/ai/AiFactory.gd`): an `OpponentDef` gives `OpponentAi`, a
   plain `AiDef` gives `DummyAi` (the level is ignored and may be null). `MatchRunner` gains
