@@ -412,6 +412,11 @@ unequal kinds. `MapGen.VERSION` goes to 8 (P694c, #799, took 6 and the rock pock
 Note (2026-11-30, ADR 0061 §2 amended): the chequer's squares are 2 x 2 cells. A 4 x 3 field
 still splits exactly at any position; the sizes 48, 56 and 64 keep every cell's kind under both
 symmetries.
+Note (2026-12-01, ADR 0061 §2 and §6 amended: one kind per field): a generated field must be
+nearer the first start by ADR 0061's summed Manhattan distance as well as by ground distance, and no
+other-seat ore may lie within `ore_kind_gap_tiles` (6) of it. `MapCheck` refuses ties, same-seat
+mirrors, short gaps and unequal own cells. The odd snap and the kind balance check go.
+`MapGen.VERSION` goes from 9 to 10. Row P826.
 
 ### Implementation notes (P694, P694b, 2026-11-29)
 Features and validation of the generator (§12). One PR; woods and hamlets (P694b) are a separate
