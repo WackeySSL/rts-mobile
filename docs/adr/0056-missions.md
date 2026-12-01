@@ -1311,8 +1311,8 @@ The convoy, in `MissionRoutes` (`game/sim/`), stacked on P726; §8 stands, these
   kernel sees a Command, so the twin rule of ADR 0013 does not apply here.
 - **Snapshot:** `mission_routes`, `mission_route_tiles` and `mission_route_index` are copied, and
   the snapshot-only `mission_locked_ids` lists the living LOCKED members, ascending (the view's
-  selection skip is P727). The mission part of `capture()` moved to `MissionCapture` to keep
-  `MatchSnapshot` under 1,000 lines; it is still the one `capture()` SYNC and WORKER share.
+  selection skip is P727), both in `MissionCapture` (P726), the one `capture()` SYNC and WORKER
+  share.
 - **No native change, no golden moves, no `STATE_FORMAT` step:** the route arrays have existed
   since P701 and are sized only by a mission with routes.
 
