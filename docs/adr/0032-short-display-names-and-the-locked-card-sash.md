@@ -59,6 +59,13 @@ sub-resource ids stay internal and unchanged. Widths in dp at `android_6in` (sas
 | `rifle_squad` | Derrick League rifle squad | Roustabouts | **Rig Hands** | 69.1 / 66.3 | 69.6 / 68.0 | no |
 | `power_plant` | Derrick League power | Turbine Hall | **Turbine Hall** (kept, §3) | 80.6 / 77.7 | 81.6 / 78.4 | yes |
 
+**Amendment 2026-12-01 (P820, ADR 0061 §8):** `renew_refinery` is now **Salt Hall** and
+`renew_tanker` **Brine Runner**. Re-measured with today's `ItemTile` and theme (sash and caption
+measure the same width today): Salt Hall 48.0 dp at `android_6in`, 48.8
+at worst (`web_tablet`), a requirement well inside the sash; Brine Runner 74.3 dp, 75.2 at worst,
+a caption only. Fuel Works measures 62.9 / 64.0 on the same theme, so the shorter name moves no
+pinned layout. `tests/ui/test_display_name_fit.gd` checks both on every profile.
+
 Why: Oil Works says what it takes and keeps Rigworks' "-works"; the Fuel Runner unloads at the Fuel
 Works; Motor Hall keeps "Motor" and pairs with the Crew Hall; Relay Post is the smallest change;
 the light faction brings dusk to the enemy's base; a rig hand is an oilfield trade.
