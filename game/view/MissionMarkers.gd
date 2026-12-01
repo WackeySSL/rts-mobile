@@ -206,20 +206,12 @@ func _ring_for(snap: MatchSnapshot, player: int, id: int) -> void:
 			var foot: Rect2i = BuildingLayer.footprint_of(snap, row)
 			_add_ring(snap.pos_x[row], snap.pos_y[row], foot.size)
 			return
-	var cap: int = snap.ghost_id.size() / maxi(snap.ghost_count.size(), 1)
-	if player < 0 or player >= snap.ghost_count.size():
+	var entry: int = GhostMemoryLayer.record_of(snap, player, id)
+	if entry < 0:
 		return
-	for record: int in snap.ghost_count[player]:
-		var at: int = player * cap + record
-		if snap.ghost_id[at] != id:
-			continue
-		var cell: int = snap.ghost_cell[at]
-		var cols: int = maxi(snap.map_cols, 1)
-		var type: int = snap.ghost_type[at]
-		var size: Vector2i = Vector2i(snap.type_foot_w[type], snap.type_foot_h[type])
-		var milli: int = World.MILLI_PER_TILE
-		_add_ring((cell % cols) * milli + milli / 2, (cell / cols) * milli + milli / 2, size)
-		return
+	var type: int = snap.ghost_type[entry]
+	var at: Vector2i = GhostMemoryLayer.record_point(snap, entry)
+	_add_ring(at.x, at.y, Vector2i(snap.type_foot_w[type], snap.type_foot_h[type]))
 
 
 @warning_ignore("integer_division")

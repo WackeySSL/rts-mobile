@@ -8,15 +8,18 @@ extends GdUnitTestSuite
 const Rig: GDScript = preload("res://tests/sim/mission/mission_rig.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
+const UiStateGuard: GDScript = preload("res://tests/support/ui_state_guard.gd")
 const TOLERANCE_PX: float = 1.0
 
 var _runner: MatchRunner
 var _card: MissionCard
 var _now: int = 0
 var _world: World
+var _window_size_before: Vector2i  ## Restored after each test: `_open` sets every ScreenSizes size.
 
 
 func before_test() -> void:
+	_window_size_before = get_window().size
 	_now = 0
 	_runner = auto_free(MatchRunner.new())
 	_runner.scenario = Rig.scenario()
@@ -27,7 +30,7 @@ func before_test() -> void:
 func after_test() -> void:
 	if is_instance_valid(_card):
 		_card.free()
-	UiScale.clear_override()
+	UiStateGuard.restore(get_window(), _window_size_before)
 
 
 func _publish() -> void:
@@ -239,7 +242,7 @@ func test_long_words_stay_inside_the_dock() -> void:
 	_world.mission_msg_tick[0] = 0
 	_world.mission_obj_state[1] = MissionObjectiveDef.State.ACTIVE
 	_publish()
-	await _open(Vector2i(2400, 1080))
+	await _open(ScreenSizes.LANDSCAPE[1])  # 2400x1080: the shortest dock.
 	for i: int in 4:
 		await await_idle_frame()
 	var dock: Rect2 = _card.dock.dock

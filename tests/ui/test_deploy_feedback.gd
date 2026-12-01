@@ -67,9 +67,20 @@ func test_the_toast_goes_after_deploy_refused_ms() -> void:
 	var ms: int = _feed.state.settings.deploy_refused_ms
 	assert_int(ms).is_equal(2000)
 	_refuse(1)
-	_toast._process(float(ms - 100) / 1000.0)
+	# The notice runs on the match's covered clock (B22): match time is moved tick by tick.
+	var clock: CoverClock = _main.get_node("CoverClock") as CoverClock
+	var tick_ms: float = 1000.0 / 15.0
+	clock.step()
+	_toast._process(0.0)
+	for _step: int in int(float(ms) / tick_ms):  # 1933 ms of 2000.
+		_runner.snapshot.tick += 1
+		clock.step()
+		_toast._process(0.0)
 	assert_bool(_toast.visible).is_true()
-	_toast._process(0.2)
+	for _step: int in 2:
+		_runner.snapshot.tick += 1
+		clock.step()
+		_toast._process(0.0)
 	assert_bool(_toast.visible).is_false()
 	assert_bool(_toast.notice_active()).is_false()
 

@@ -121,6 +121,21 @@ func test_the_exit_puff_does_not_need_the_travel_dust() -> void:
 
 
 # Delivers a tick with the SPAWNED record of unit `id` at `at` (milli-tiles) for `owner`.
+## A claimed vehicle coming back for the player (P724c, CLAIMED) left no factory: no exit puff;
+## a SPAWNED of it does leave one.
+func test_a_claim_leaves_no_exit_puff() -> void:
+	var snap: MatchSnapshot = _runner.snapshot
+	var type: int = snap.type_index[snap.index_of(Rig.LIGHT)]
+	var at: Vector2i = Vector2i(11500, 10500)
+	var claimed: PackedInt32Array = PackedInt32Array(
+		[World.Event.CLAIMED, Rig.LIGHT, at.x, at.y, type, 1, 0, 0]
+	)
+	Rig.deliver(_runner, claimed, START)
+	assert_int(_layer.slot_count()).is_equal(0)
+	_spawn(Rig.LIGHT, at, 1, START + 1)
+	assert_int(_layer.slot_count()).is_equal(1)
+
+
 func _spawn(id: int, at: Vector2i, owner: int, tick: int = START) -> void:
 	var snap: MatchSnapshot = _runner.snapshot
 	var type: int = snap.type_index[snap.index_of(id)]
