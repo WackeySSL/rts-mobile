@@ -4,8 +4,9 @@ extends GdUnitTestSuite
 ## objective `kill` (DESTROY_GROUP); the objective `collect` (DESTROY_ALL) names the area `yard`,
 ## tiles 9 to 11 by 9 to 10, and `hold` (hidden) names it too. MissionMarkers outlines the areas of
 ## the ACTIVE objectives, lifted on the relief, and rings a named target only while the local player
-## sees it or remembers it; MinimapImage paints the same areas' borders. Driven through `refresh`
-## on hand-made snapshots.
+## sees it or remembers it; MinimapImage paints the same areas' borders. The rig's BONUS VISIT
+## (`home`, then `yard`) adds its areas not visited yet (P723b); the other tests set it DONE. Driven
+## through `refresh` on hand-made snapshots.
 
 const Rig: GDScript = preload("res://tests/sim/mission/mission_rig.gd")
 const KILL: int = 0
@@ -62,6 +63,32 @@ func test_an_active_visit_names_its_unvisited_areas() -> void:
 	_markers.refresh()
 	assert_int(_markers.builds).is_equal(builds + 1)
 	assert_int(_markers.outline_count()).is_equal(1)  # `yard` (collect's and the visit's) only.
+
+
+## A second VISIT reads its own stretch of `mission_obj_list` (LIST_FIRST 2: `yard`), not the
+## first's; a change of its bit alone makes the outlines again.
+func test_a_second_visit_reads_its_own_list_entries() -> void:
+	var snap: MatchSnapshot = _snapshot(_world(), true)
+	var stride: int = MissionLoad.Obj.STRIDE
+	var record: PackedInt32Array = snap.mission_objectives.slice(
+		VISIT * stride, VISIT * stride + stride
+	)
+	record[MissionLoad.Obj.LIST_FIRST] = 2
+	record[MissionLoad.Obj.LIST_COUNT] = 1
+	snap.mission_objectives.append_array(record)
+	snap.mission_obj_state.append(MissionObjectiveDef.State.ACTIVE)
+	snap.mission_obj_progress.append(0)
+	snap.mission_obj_list.append(0)
+	snap.mission_obj_state[COLLECT] = MissionObjectiveDef.State.DONE
+	snap.mission_obj_progress[VISIT] = 3  # The first VISIT is all visited.
+	assert_array(MissionMarkers.active_areas(snap)).is_equal([0])
+	_runner.snapshot = snap
+	_markers.refresh()
+	var builds: int = _markers.builds
+	assert_int(_markers.outline_count()).is_equal(1)
+	snap.mission_obj_progress[snap.mission_obj_progress.size() - 1] = 1
+	_markers.refresh()
+	assert_array([_markers.builds, _markers.outline_count()]).is_equal([builds + 1, 0])
 
 
 ## The yard's border: a point per tile corner, round the three by two tiles, closed.
@@ -180,6 +207,10 @@ func test_the_radar_paints_the_active_areas_border() -> void:
 	snap.mission_obj_state[COLLECT] = MissionObjectiveDef.State.DONE
 	assert_bool(other.update(snap, 1)).is_true()
 	assert_bool(other.image().get_pixel(9, 9).is_equal_approx(light)).is_false()
+	var visiting: MinimapImage = MinimapImage.new()
+	visiting.terrain_colours = colours
+	assert_bool(visiting.update(_snapshot(_world(), true), 1)).is_true()
+	assert_bool(visiting.image().get_pixel(0, 0).is_equal_approx(light)).is_true()  # `home`.
 
 
 ## How many rings a refresh finds on `snap` at `tick` (a new tick makes it look again).

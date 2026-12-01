@@ -5,8 +5,7 @@ extends Node2D
 ## - Every area an ACTIVE objective names (`Obj.AREA`, and an ACTIVE VISIT's listed areas not yet
 ##   visited, P723b) is outlined: its border runs along the tile edges, one point per tile corner,
 ##   each lifted by the relief at that corner (`WorldSort.relief`), so the line climbs a plateau
-##   with the ground. A dark outline under a
-##   light stroke, both in dp.
+##   with the ground. A dark outline under a light stroke, both in dp.
 ## - A named target, every living building of the group of an ACTIVE DESTROY_GROUP objective, gets
 ##   a ring round its footprint only while the local player sees it (`BuildingLayer.is_seen`, any
 ##   cell of the footprint) or, out of sight, at its last-seen record (`ghost_id`). An unseen target
@@ -60,16 +59,17 @@ func refresh() -> void:
 	if snap == null:
 		return
 	var relief: int = unit_layer.world_sort.relief_version if unit_layer != null else 0
+	var visits: int = visit_key(snap)
 	if (
 		snap.match_serial != _serial
 		or relief != _relief_version
 		or snap.mission_obj_state != _states
-		or visit_key(snap) != _visits
+		or visits != _visits
 	):
 		_serial = snap.match_serial
 		_relief_version = relief
 		_states = snap.mission_obj_state
-		_visits = visit_key(snap)
+		_visits = visits
 		_build_outlines(snap)
 		queue_redraw()
 	if snap.tick != _tick:
