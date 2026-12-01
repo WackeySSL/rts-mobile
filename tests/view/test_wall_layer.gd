@@ -32,11 +32,13 @@ func after_test() -> void:
 
 
 func test_with_the_flag_off_there_is_no_wall_node_and_no_band() -> void:
-	_make(false)
+	_make(false, Callable(self, "_own_pieces"))
 	_layer._process(0.0)
 	assert_int(_sort.get_child_count()).is_equal(0)
 	assert_int(_layer.row_count()).is_equal(0)
-	assert_bool(_sort.wall_loader.is_valid()).is_false()
+	# P656c2b: the loader is wired whatever the flag, and in a match it gives nothing for a look
+	# that raises no walls, so the band stays empty.
+	assert_bool(_sort.wall_loader.is_valid()).is_true()
 	assert_int(_sort.bake(null).wall_band_rows()).is_equal(0)
 
 
@@ -145,12 +147,13 @@ func test_a_look_without_wall_pieces_draws_no_wall() -> void:
 
 
 func test_the_standard_kit_has_every_wall_piece_so_the_loader_gives_all() -> void:
-	_make(false)
 	# P656d4 baked the standard kit's wall pieces: every key loads at the full wall canvas; P688's
-	# relief keys follow, each at its own size, then P689b's sorted props.
-	var pieces: Dictionary[StringName, Image] = _layer.load_pieces(&"")
-	var relief: Array[StringName] = WallKit.relief_keys(_layer.relief_kit_for(&""))
-	var props: Array[StringName] = PropKit.sorted_keys(_layer.prop_kit_for(&""))
+	# relief keys follow, each at its own size, then P689b's sorted props. A layer outside a match
+	# (no runner) loads them all (P656c2b: in a match only a look that raises walls does).
+	var layer: WallLayer = auto_free(WallLayer.new())
+	var pieces: Dictionary[StringName, Image] = layer.load_pieces(&"")
+	var relief: Array[StringName] = WallKit.relief_keys(layer.relief_kit_for(&""))
+	var props: Array[StringName] = PropKit.sorted_keys(layer.prop_kit_for(&""))
 	assert_int(pieces.size()).is_equal(WallKit.all_keys().size() + relief.size() + props.size())
 	for key: StringName in WallKit.all_keys() + relief + props:
 		assert_object(pieces.get(key)).override_failure_message(String(key)).is_not_null()
@@ -207,6 +210,10 @@ func _make(on: bool, loader: Callable = Callable()) -> void:
 
 func _pieces(_look: StringName) -> Dictionary[StringName, Image]:
 	return Rig.pieces()
+
+
+func _own_pieces(look: StringName) -> Dictionary[StringName, Image]:
+	return _layer.load_pieces(look)
 
 
 func _no_pieces(_look: StringName) -> Dictionary[StringName, Image]:

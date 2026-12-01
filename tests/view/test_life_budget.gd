@@ -24,7 +24,9 @@ const WARM_TICKS: int = 60
 const PASS_TICKS: int = 45
 const STEP_TICKS: int = 60
 const ASSAULT_TICKS: int = 450
-const FALL_TICKS: int = 75
+## Collapse pass: a collapse lasts ceil(900 ms * 15 / 1000) = 14 ticks, the fight goes on (kills at
+## pass ticks 56, 73, 109, 118, 173): 118 + 14 = 132 <= 150 < 173, so all end inside it.
+const FALL_TICKS: int = 150
 const CRAFTED_WARM: int = 15
 ## A tick takes milliseconds: a run that makes no progress for this long is stuck in a loop of a
 ## layer, and the watchdog ends the process (a failing exit) instead of letting it wait for ever.

@@ -153,13 +153,13 @@ func run(view: PlayerView, memory: AiMemory, _rng: DetRandom, out: Array[Command
 	_army_value = memory.army_value
 	_resolve(view)
 	if not _take_census(view):
-		memory.reserve_credits = 0
+		memory.reserve_credits = memory.mine_reserve
 		return
 	_head_ready = view.structure_ready()
 	if _head_ready:
 		_place(view, memory, out)
 	_queue(view, memory, out)
-	memory.reserve_credits = _spent + _hold
+	memory.reserve_credits = _spent + _hold + memory.mine_reserve
 
 
 ## The types as indexes of the view's roster, once. A step the roster lacks, or no tab builds, is
@@ -266,7 +266,9 @@ func _take_census(view: PlayerView) -> bool:
 		_buildings += 1
 		if _mend_below > 0 and left_col[row] == 0 and hp_col[row] < max_hp[type]:
 			if hp_col[row] * 100 < max_hp[type] * _mend_below and view.row_mend(row) == 0:
-				_mend_on.append(row)
+				# A building that holds captives is never mended (ADR 0056 section 11, P706b).
+				if view.own_mission(view.row_id(row)) & PlayerView.MISSION_HOLDING == 0:
+					_mend_on.append(row)
 		var at: Vector2i = view.row_pos(row)
 		if (type == _hq_type and not hq_seen) or _anchor.x < 0:
 			hq_seen = hq_seen or type == _hq_type
@@ -329,7 +331,7 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 		var col: int = tile.x
 		var line: int = tile.y
 		placement_tries += 1
-		if view.placement(head, col, line, PlayerView.COMMAND_LAG_TICKS) == Placement.Reason.OK:
+		if view.placement(head, col, line, view.lag_ticks) == Placement.Reason.OK:
 			memory.spent()
 			placed += 1
 			memory.spiral_resume = 0
@@ -474,7 +476,7 @@ func mend(view: PlayerView, memory: AiMemory, out: Array[Command], production_sp
 
 ## QUEUE for each wish in turn while one can be queued and paid.
 func _queue(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
-	var budget: int = view.credits
+	var budget: int = view.credits - memory.mine_reserve
 	var room: int = mini(_queue_target, view.queue_slots)
 	for _step: int in room * PlayerView.TABS:
 		var type: int = _next(view, room)
