@@ -34,3 +34,27 @@ None of them is blue-grey.
 
 The backgrounds are our own terrain kit's base tiles. These sheets are put together from the
 shipped PNGs and are not in-game captures. In-game shots come at the gates of P764 and P765.
+
+## A or B (2026-12-01): Michael picks one; the other branch is dropped
+
+`p762-A-vs-B.png` puts each strip's variant A over its variant B. The strips are shown on grass,
+sand and the plateau's dark rock, then at 4x (frames 0, 5, 10 and 15).
+
+- **A** (branch `claude/p762-smoke-soot-dust`) is the bake above, unchanged. In its late frames the
+  top grows a pointed tip and the bottom right a hard diagonal tail. Its smoke's shadow side is a
+  little cool.
+- **B** (branch `claude/p762-smoke-soot-dust-b`) has rounder late frames: two or three lobes on top,
+  no single tip, and a softened tail. Frame 0's size and the growth are the same as A. The smoke's
+  shadow side is warmed. Only the fill light on the smoke is tinted; the sun-lit side keeps the rig's
+  light.
+
+Measures over the opaque texels (alpha above 128):
+
+| Strip | Variant | Mean | Darkest quarter | Share with B > R + 3 |
+| --- | --- | --- | --- | --- |
+| smoke | A | (161, 155, 147) | (116, 117, 118) | 10.3 % |
+| smoke | B | (167, 156, 139) | (124, 117, 107) | 0.0 % |
+| soot | A | (21, 19, 18) | (11, 11, 12) | 0.0 % |
+| soot | B | (21, 20, 18) | (12, 11, 12) | 0.0 % |
+| dust | A | (157, 133, 97) | (114, 100, 77) | 0.0 % |
+| dust | B | (158, 134, 98) | (115, 101, 78) | 0.0 % |
