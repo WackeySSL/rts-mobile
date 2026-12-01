@@ -1,0 +1,301 @@
+extends GdUnitTestSuite
+## The mission briefing (plan P709, ADR 0056 section 14) over the Missions screen on a crafted
+## catalog, its scenario a skirmish map with the P701 rig's mission: the title, the sides ("You" /
+## "Enemy" with the side words), the objectives told at the start (primary, the conditions, then
+## BONUS; never a hidden one), the map picture, the areas outlined only for shown objectives; the
+## best stars and time only once won; START starts once and Back returns to the list; at the six
+## sizes on each phone's own dp START is the one primary button, 64 dp or more, inside the safe
+## area.
+
+const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
+const SAVE_SCRIPT: String = "res://game/meta/save_service.gd"
+const SERVICE_SCRIPT: String = "res://game/meta/progression_service.gd"
+const Fixture: GDScript = preload("res://tests/meta/support/mission_fixture.gd")
+const Rig: GDScript = preload("res://tests/sim/mission/mission_rig.gd")
+const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
+const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
+const UiStateGuard: GDScript = preload("res://tests/support/ui_state_guard.gd")
+const SKIRMISH: String = DevRoutes.SKIRMISH_DERRICK
+const TOLERANCE_PX: float = 0.5
+
+
+class FakeFlow:
+	extends Node
+	var started: Array[StringName] = []
+	var result: Error = OK  ## What start_mission answers (ERR_BUSY: the flow was busy).
+
+	func start_mission(def: MissionDef) -> Error:
+		started.append(def.id)
+		if result != OK:  # A busy flow answers at once.
+			return result
+		await get_tree().process_frame
+		return OK
+
+
+var _window_size_before: Vector2i
+var _dir: String = ""
+var _menu: Control
+var _stack: MenuStack
+var _briefing: MissionBriefing
+var _save: Node
+var _progression: Node
+var _flow: FakeFlow
+
+
+func before() -> void:
+	_window_size_before = get_window().size
+
+
+func after() -> void:
+	UiStateGuard.restore(get_window(), _window_size_before)
+
+
+func before_test() -> void:
+	_dir = "user://test_mission_briefing_%d" % Time.get_ticks_usec()
+	DirAccess.make_dir_recursive_absolute(_dir)
+	_save = (load(SAVE_SCRIPT) as GDScript).new()
+	_save.call("set_path_override", _dir.path_join("save.cfg"))
+	_progression = (load(SERVICE_SCRIPT) as GDScript).new()
+	_progression.call("bind", _save, null, null, Fixture.catalog(6))
+	_flow = FakeFlow.new()
+	add_child(_flow)
+
+
+func after_test() -> void:
+	_close()
+	UiStateGuard.restore(get_window(), _window_size_before)
+	for node: Node in [_save, _progression, _flow]:
+		if is_instance_valid(node):
+			node.free()
+	for file_name: String in DirAccess.get_files_at(_dir):
+		DirAccess.remove_absolute(_dir.path_join(file_name))
+	DirAccess.remove_absolute(_dir)
+
+
+## The title, the sides, the objectives in order (the hidden one left out) and the picture.
+func test_the_briefing_shows_the_mission_and_its_objectives() -> void:
+	await _open(ScreenSizes.LANDSCAPE[0])
+	assert_str((_briefing.find_child("Title", true, false) as Label).text).is_equal("COLD START")
+	var sides: Array[String] = _texts(_briefing.find_child("Sides", true, false))
+	assert_array(sides).is_equal(["You · IRONWARD", "Enemy · FACET"])
+	var lines: Array[String] = _texts(_briefing.find_child("Objectives", true, false))
+	(
+		assert_array(lines)
+		. is_equal(
+			[
+				"mission.test.kill",
+				"mission.test.collect",
+				"mission.test.keep",
+				"BONUS · mission.test.visit",
+			]
+		)
+	)
+	assert_object(_briefing.find_child("MapPreview", true, false)).is_not_null()
+	assert_object(_briefing.find_child("Best", true, false)).is_null()  # Not won yet.
+	var commander: Label = _briefing.find_child("Commander", true, false)
+	assert_str(commander.text).is_equal("Commander Ada Ferrow")
+	assert_bool(_briefing.slot.has_band()).is_false()  # No ad here (ADR 0056 section 16).
+
+
+## The outlined areas are those a shown objective names; an area only a hidden objective names is
+## not drawn (the fog of the mission's plan).
+func test_only_the_shown_objectives_areas_are_outlined() -> void:
+	var rules: MissionRulesDef = Rig.mission()
+	assert_array(MissionBriefing.shown_areas(rules)).contains_exactly([&"home", &"yard"])
+	for objective: MissionObjectiveDef in rules.objectives:
+		if objective.id == &"visit":
+			objective.areas = [&"home"]
+		elif objective.id == &"collect":
+			objective.area = &""  # Now only the hidden `hold` names `yard`.
+			objective.areas = [&"yard"]  # Not a VISIT: MissionLoad keeps no areas for it.
+	assert_array(MissionBriefing.shown_areas(rules)).contains_exactly([&"home"])
+
+
+## The picture itself: with only the hidden `hold` naming `yard`, the yard's border texel is not
+## the outline's colour and `home`'s is; the skirmish's kept picture is untouched by the outlines.
+func test_the_picture_outlines_only_the_shown_areas() -> void:
+	var rules: MissionRulesDef = Rig.mission()
+	for objective: MissionObjectiveDef in rules.objectives:
+		if objective.id == &"visit":
+			objective.areas = [&"home"]
+		elif objective.id == &"collect":
+			objective.area = &""
+	await _open(ScreenSizes.LANDSCAPE[0], rules)
+	var preview: TextureRect = _briefing.find_child("MapPreview", true, false)
+	var image: Image = preview.texture.get_image()
+	for area: MissionAreaDef in rules.areas:
+		var texel: Color = image.get_pixelv(area.origin_tile * MapPreview.PX_PER_CELL)
+		var outlined: bool = _near(texel, MissionMarkers.COLOUR)
+		assert_bool(outlined).override_failure_message(String(area.id)).is_equal(area.id == &"home")
+	var kept: Image = MapPreview.image_for(SKIRMISH)
+	var before: PackedByteArray = kept.get_data()
+	var areas: Array[Rect2i] = [Rect2i(Vector2i(4, 4), Vector2i(3, 3))]
+	MapPreview.with_areas(kept, areas)
+	assert_bool(MapPreview.image_for(SKIRMISH).get_data() == before).is_true()
+
+
+## Once won: the best stars lit and "2/3", and the best time.
+func test_the_best_stars_and_time_show_once_won() -> void:
+	var progress: MissionProgress = (_progression.get("missions") as MissionBook).progress()
+	progress.record_win(&"c1m1", 2, 252 * Sim.TICK_RATE, 0, 0)
+	_save.call("set_section", MissionProgress.SECTION, progress.to_section())
+	await _open(ScreenSizes.LANDSCAPE[0])
+	var best: Array[String] = _texts(_briefing.find_child("Best", true, false))
+	assert_array(best).is_equal(["2/3", "Best time 4:12"])
+
+
+## START starts the mission once and reads STARTING meanwhile; Back is held then. The back link
+## returns to the Missions screen.
+func test_start_once_and_back_to_the_list() -> void:
+	await _open(ScreenSizes.PORTRAIT[1])
+	var start: Button = _briefing.find_child("StartButton", true, false)
+	assert_str(start.text).is_equal("START MISSION")
+	start.pressed.emit()
+	start.pressed.emit()
+	assert_bool(_briefing.on_back()).is_true()
+	assert_bool(start.disabled).is_true()
+	await await_idle_frame()
+	assert_array(_flow.started).is_equal([&"c1m1"])
+	_close()
+	await _open(ScreenSizes.PORTRAIT[1])
+	_briefing.back_link.pressed.emit()
+	for _frame: int in range(3):
+		await await_idle_frame()
+	assert_object(_stack.current() as MissionsScreen).is_not_null()
+
+
+## A flow that answers ERR_BUSY: START is enabled again with its words back, and Back is free.
+func test_a_refused_start_gives_start_and_back_again() -> void:
+	await _open(ScreenSizes.PORTRAIT[1])
+	_flow.result = ERR_BUSY
+	var start: Button = _briefing.find_child("StartButton", true, false)
+	await (
+		assert_error(func() -> void: start.pressed.emit())
+		. is_push_warning("MissionBriefing: mission c1m1 did not start (Busy)")
+	)
+	assert_array(_flow.started).is_equal([&"c1m1"])
+	assert_bool(start.disabled).is_false()
+	assert_str(start.text).is_equal("START MISSION")
+	assert_bool(_briefing.on_back()).is_false()
+
+
+## At the six sizes on each phone's dp: START is the only MenuPrimary, at least 64 dp tall, and
+## stands inside the safe area, in the footer bar beside the back link, so a long briefing that
+## scrolls never hides it.
+func test_start_is_the_one_primary_and_in_view_at_six_sizes() -> void:
+	var profiles: Array[UiMetrics] = []
+	for size: Vector2i in ScreenSizes.ALL:
+		profiles.append(_profile(size))
+	profiles.append_array(UiProfiles.notch_design().values())  # Insets: the safe rect matters.
+	for profile: UiMetrics in profiles:
+		await _open_with(profile)
+		var label: String = "%s %s" % [profile.window_size, profile.safe_area]
+		var primaries: Array[Node] = _briefing.find_children("*", "Button", true, false).filter(
+			func(node: Node) -> bool: return (node as Button).theme_type_variation == &"MenuPrimary"
+		)
+		assert_int(primaries.size()).override_failure_message(label).is_equal(1)
+		var start: Button = _briefing.find_child("StartButton", true, false)
+		var rect: Rect2 = start.get_global_rect()
+		var full: Rect2 = _briefing.get_viewport().get_visible_rect()
+		var safe: Rect2 = UiScale.safe_rect_base().intersection(full).grow(TOLERANCE_PX)
+		assert_bool(safe.encloses(rect)).override_failure_message("%s %s" % [label, rect]).is_true()
+		assert_float(rect.size.y).override_failure_message(label).is_greater_equal(
+			UiScale.dp(64.0) - TOLERANCE_PX
+		)
+		# No label wrapped to a column of letters: each shown one is wider than its widest word.
+		for node: Node in _briefing.find_children("*", "Label", true, false):
+			var line: Label = node as Label
+			if not line.is_visible_in_tree() or line.text.length() < 4:
+				continue
+			var font: Font = line.get_theme_font("font")
+			var font_size: int = line.get_theme_font_size("font_size")
+			var widest: float = 0.0
+			for word: String in line.text.split(" "):
+				widest = maxf(widest, font.get_string_size(word, 0, -1.0, font_size).x)
+			(
+				assert_float(line.size.x)
+				. override_failure_message("%s '%s'" % [label, line.text])
+				. is_greater_equal(widest - TOLERANCE_PX)
+			)
+		# Sideways the picture fills the room between the title block and the footer (at least
+		# 70 % of it); upright it is never under its least side.
+		var picture: Rect2 = (
+			(_briefing.find_child("MapPreview", true, false) as Control).get_global_rect()
+		)
+		var body_top: float = (_briefing._body as Control).get_global_rect().position.y
+		var room: float = _briefing.footer.get_global_rect().position.y - body_top
+		if profile.window_size.x > profile.window_size.y:
+			(
+				assert_float(picture.size.y)
+				. override_failure_message("%s picture %s room %s" % [label, picture.size.y, room])
+				. is_greater_equal(room * 0.7)
+			)
+		assert_float(picture.size.y).is_greater_equal(
+			UiScale.dp(MissionBriefing.PREVIEW_DP) - TOLERANCE_PX
+		)
+		# In the footer bar, beside the back link: in view however far the words scroll.
+		(
+			assert_bool(_briefing.footer.is_ancestor_of(start))
+			. override_failure_message(label)
+			. is_true()
+		)
+		_close()
+
+
+## The menu at `size` (its phone's dp), the Missions screen and over it the briefing of `c1m1`
+## with the skirmish map and the rig's mission.
+func _open(size: Vector2i, rules: MissionRulesDef = null) -> void:
+	await _open_with(_profile(size), rules)
+
+
+func _open_with(profile: UiMetrics, rules: MissionRulesDef = null) -> void:
+	UiScale.set_override(profile)
+	get_window().size = profile.window_size
+	await await_idle_frame()
+	_menu = (load(MENU_SCENE) as PackedScene).instantiate()
+	add_child(_menu)
+	_stack = _menu.get_node("MenuStack") as MenuStack
+	_stack.slide_ms = 0
+	_stack.push(MenuScreen.new())
+	var list: MissionsScreen = MissionsScreen.new()
+	list.progression = _progression
+	list.flow = _flow
+	_stack.push(list)
+	_briefing = MissionBriefing.new()
+	_briefing.def = (_progression.get("missions") as MissionBook).catalog.find(&"c1m1")
+	_briefing.flow = _flow
+	_briefing.progression = _progression
+	var scenario: ScenarioDef = (load(SKIRMISH) as ScenarioDef).duplicate()
+	scenario.mission = rules if rules != null else Rig.mission()
+	_briefing.scenario = scenario
+	_stack.push(_briefing)
+	for _frame: int in range(4):
+		await await_idle_frame()
+
+
+static func _near(a: Color, b: Color) -> bool:
+	return absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) < 0.02
+
+
+func _close() -> void:
+	if _menu != null:
+		remove_child(_menu)
+		_menu.free()
+		_menu = null
+
+
+## The visible labels under `node`, in tree order.
+func _texts(node: Node) -> Array[String]:
+	var out: Array[String] = []
+	for child: Node in node.find_children("*", "Label", true, false):
+		if (child as Label).visible:
+			out.append((child as Label).text)
+	return out
+
+
+func _profile(size: Vector2i) -> UiMetrics:
+	for profiles: Dictionary[StringName, UiMetrics] in [UiProfiles.all(), UiProfiles.portrait()]:
+		for profile_name: StringName in profiles:
+			if profiles[profile_name].window_size == size:
+				return profiles[profile_name]
+	return null
