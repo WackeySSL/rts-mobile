@@ -10,7 +10,8 @@ extends GdUnitTestSuite
 ##   * Raised corner: a quarter disc at (0, 0); its ramps, 4 wide, at (1, 10) and (10, 1).
 ##   * Central plateau about (18..35, 17..35) with a corner ramp n at its front tip, the box
 ##     (31, 31) to (35, 35), and the 8 wide ramps (22, 34) climbing north and (34, 22) west.
-##   * A lake against the plateau's back; its cliff runs down into the water at (19, 23).
+##   * A lake against the raised corner's front: its cliff drops into the water along (5, 11) to
+##     (11, 5), faces the camera sees (round (7, 9) and (9, 7)).
 ##   * A river arm each side of the spine (|row - column| 20 to 23) with a bridge at row 30, a ford
 ##     at row 42 and a bridge at row 50 (their transposes at the columns), woods, a hamlet of five
 ##     houses beside each bank, a ridge of 2 x 5 cells at (19, 46) and (46, 19).
@@ -130,10 +131,12 @@ func test_every_feature_of_the_landscape_is_on_the_map() -> void:
 		for y: int in range(ridge.position.y, ridge.end.y):
 			for x: int in range(ridge.position.x, ridge.end.x):
 				assert_int(world.height[y * SIDE + x]).is_equal(MapRelief.CLIFF)
-	# A cliff into the lake: the plateau's cliff cells with water on a side.
-	assert_int(_cliffs_over_water(map, world)).is_greater_equal(8)
-	assert_int(world.height[23 * SIDE + 19]).is_equal(MapRelief.CLIFF)
-	assert_str(map.rows[23][18]).is_equal("~")
+	# A cliff into the lake, on the raised corner's front: cliff cells whose front neighbour (column
+	# + 1 or row + 1, the faces the camera sees) is water.
+	assert_int(_front_cliffs_over_water(map, world)).is_greater_equal(7)
+	assert_int(world.height[9 * SIDE + 7]).is_equal(MapRelief.CLIFF)
+	assert_str(map.rows[9][8]).is_equal("~")
+	assert_str(map.rows[10][7]).is_equal("~")
 	# A river with its crossings: three decks each side, two bridges and a ford, none joined.
 	assert_int(_groups(map, "=").size()).is_equal(4)
 	assert_int(_groups(map, ":").size()).is_equal(2)
@@ -274,17 +277,15 @@ func _on_a_ridge(cell: int) -> bool:
 	return false
 
 
-## The cliff cells of the plateau that have a water tile on one of their four sides.
-func _cliffs_over_water(map: MapDef, world: World) -> int:
+## The cliff cells that have water at column + 1 or at row + 1.
+func _front_cliffs_over_water(map: MapDef, world: World) -> int:
 	var total: int = 0
 	for y: int in range(1, SIDE - 1):
 		for x: int in range(1, SIDE - 1):
 			if world.height[y * SIDE + x] != MapRelief.CLIFF:
 				continue
-			for step: Vector2i in Measure.EDGES:
-				if map.rows[y + step.y][x + step.x] == "~":
-					total += 1
-					break
+			if map.rows[y][x + 1] == "~" or map.rows[y + 1][x] == "~":
+				total += 1
 	return total
 
 
