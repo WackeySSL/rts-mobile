@@ -38,11 +38,18 @@ World, a path search, the words or the catalog:
   move class can use; every SPAWN arrival and order target is a ground cell.
 - Every area has a cell a ground unit (TRACKED or FOOT) reaches from the local player's first unit.
 - Per side, the scripted units (spawns and SPAWN blocks, no buildings) are at most 110, so
-  production keeps room in the 150-unit budget. With P713b the captives and carried squads join
-  the count, and an item on a house cell needs a `pick_reach` of at least 1,500.
+  production keeps room in the 150-unit budget. The captives count on the local player's side
+  (passenger records count toward the unit cap).
+- Every captive site musters on a cell a foot unit can stand on.
+- Every item has a cell within its `pick_reach` that a foot unit reaches; an item on a house cell
+  (`H`, blocked) needs a `pick_reach` of at least 1,500, so a unit beside the house takes it.
 - The files are where the table above puts them.
 - **The main goal rule:** a mission's main goal kind is the kind of its first PRIMARY objective, and
   no two missions of a chapter share one.
+
+A type forbidden to a computer side is passed over by its build order and production (P706), but
+the requirements still hold: forbid its power plant and the refinery and barracks that need one can
+never be built either. Forbid only what the side can do without.
 
 The standard producer rule stays on in every mission: losing the last producer loses, and an enemy
 with no producer left is beaten even with a primary open. Make the enemy's producers part of the
@@ -73,6 +80,9 @@ goal, or give the enemy none.
 - Triggers fire in index order; a trigger's actions run in list order; `after` and `delay_ticks`
   chain them. A SPAWN's units get one arrival order; an ORDER never moves the local player's
   units.
+- The enemy's controller takes a scripted unit into its own army the first time it sees it at rest
+  (P706). A group that must wait for a later scripted ORDER (an ambush, a guard post) is therefore
+  `AI_KEEP`, which its controller never touches.
 - Messages are text keys; the view signs them with the side's commander.
 - Every number (ticks, counts, reaches, credits) is in the scenario file.
 
