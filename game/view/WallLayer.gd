@@ -52,6 +52,12 @@ const DRAWN_PROP: int = 5  ## A low woods or house cell: its props alone (P689b)
 @export var kit: TerrainKitDef  ## The standard kit when unset.
 ## look -> the wall pieces (piece key -> image); `load_pieces` when unset. Tests replace it.
 var loader: Callable = Callable()
+## Whether this match raises its walls, the one answer every reader takes (`UnitLayer`'s
+## silhouettes): with a runner, the match's own (`relief_only` and a ridge look applied) even before
+## `_process` has resolved `walls_enabled` for it this frame; without one, the flag as set.
+var raises_walls: bool:
+	get:
+		return _raises(_look_of_runner()) if runner != null else walls_enabled
 
 var _serial: int = -1
 var _version: int = -1

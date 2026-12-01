@@ -654,7 +654,7 @@ func _make_rig(kind: int) -> Rig:
 		rig.marker = Marker.new()
 		rig.marker.name = "Marker"
 		rig.add_child(rig.marker)
-	if walls != null and walls.walls_enabled:
+	if walls != null and walls.raises_walls:
 		rig.silhouette = RigSilhouette.make(
 			rig, rig.sprites[HULL], rig.sprites[TURRET], world_sort.silhouette_material()
 		)
