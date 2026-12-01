@@ -453,11 +453,8 @@ func test_every_fire_jet_and_glow_of_a_kritisk_building_is_born_on_its_point() -
 	_only(8)
 	_camera.position = _centre(8)
 	_run(START, START + 60)
-	var coded: Array = []
-	for key: String in FLAMES + GLOWS:
-		coded.append(S[key])
 	var ring: FxRing = _air.damage().ring
-	var seen: Array[int] = Anchor.anchored(ring, coded)
+	var seen: Array[int] = Anchor.anchored(ring, Anchor.DAMAGE_KIND)
 	assert_int(seen[0]).is_greater(3)
 	assert_int(seen[1]).is_equal(seen[0])
 	# The coded kinds are the shader's, in the modes the plan names.

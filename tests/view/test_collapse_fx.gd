@@ -297,6 +297,6 @@ func test_a_collapses_flames_are_born_with_their_base_on_their_spots() -> void:
 	assert_int(ring.coded_mode(CollapseFx.K_FIRE)).is_equal(FxShade.Mode.FLAME)
 	for kind: int in [CollapseFx.K_FLASH, CollapseFx.K_DUST, CollapseFx.K_CHIP]:
 		assert_int(ring.coded_mode(kind)).is_equal(0)  # The flash, dust and chips stay sprites.
-	var seen: Array[int] = Anchor.anchored(ring, [CollapseFx.Style.FIRE])
+	var seen: Array[int] = Anchor.anchored(ring, Anchor.COLLAPSE_KIND)
 	assert_int(seen[0]).is_greater(1)
 	assert_int(seen[1]).is_equal(seen[0])

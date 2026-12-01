@@ -126,6 +126,6 @@ func test_every_kritisk_flame_has_its_base_on_its_burn_point_and_its_glow_on_it(
 	_only(1)
 	_camera.position = _centre(1)
 	_run(START, START + 60)
-	var seen: Array[int] = Anchor.anchored(_air.damage().ring, [S["fire"], S["glow_strong"]])
+	var seen: Array[int] = Anchor.anchored(_air.damage().ring, Anchor.DAMAGE_KIND)
 	assert_int(seen[0]).is_greater(2)
 	assert_int(seen[1]).is_equal(seen[0])

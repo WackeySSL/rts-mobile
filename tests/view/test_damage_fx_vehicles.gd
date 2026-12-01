@@ -263,7 +263,7 @@ func test_the_flame_of_a_burning_vehicle_has_its_base_on_the_burn_point() -> voi
 	_hurt(Rig.LIGHT, 20)
 	_run(START, START + 60)
 	var ring: FxRing = _air.damage().ring
-	var seen: Array[int] = Anchor.anchored(ring, [FIRE_CAR])
+	var seen: Array[int] = Anchor.anchored(ring, Anchor.DAMAGE_KIND)
 	assert_int(seen[0]).is_greater(0)
 	assert_int(seen[1]).is_equal(seen[0])
 	for slot: int in ring.count():
