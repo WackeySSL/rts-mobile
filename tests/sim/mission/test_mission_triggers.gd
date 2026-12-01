@@ -136,6 +136,25 @@ func test_order_moves_a_living_group_and_a_dead_group_still_fires() -> void:
 	assert_int(world.order[world.index_of(6)]).is_equal(World.Order.IDLE)  # Dead: not ordered.
 
 
+## ORDER skips a group member that sets up a deploy (`Deploy.setting_up`, ADR 0063 section 3):
+## its deploy is committed, as for a player's orders.
+func test_order_skips_a_member_in_set_up() -> void:
+	var move: MissionActionDef = _action(
+		ACT.ORDER, {"group": &"guards", "target_tile": Vector2i(3, 3)}
+	)
+	var world: World = _world([_trigger(COND.TICK, {}, [move])], 1)
+	var held: int = world.index_of(5)
+	world.carry_mode[held] = Deploy.DEPLOYING
+	world.ready_tick[held] = world.tick + 30
+	world.deploy_cell[held] = 9
+	var order: int = world.order[held]
+	Mission.check(world)
+	assert_int(world.order[world.index_of(4)]).is_equal(World.Order.MOVE)
+	assert_int(world.order[held]).is_equal(order)
+	assert_int(world.carry_mode[held]).is_equal(Deploy.DEPLOYING)
+	assert_int(world.deploy_cell[held]).is_equal(9)
+
+
 func test_reveal_marks_the_area_explored_and_flags_a_full_redraw() -> void:
 	var reveal: MissionActionDef = _action(ACT.REVEAL, {"player": 1, "area": &"yard"})
 	var world: World = _world([_trigger(COND.TICK, {}, [reveal])], 1)

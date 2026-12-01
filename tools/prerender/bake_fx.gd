@@ -63,7 +63,8 @@ func _bake(model: BakeFxModel) -> int:
 	var params: Dictionary = {
 		"sun_dir": BakeMesh.to_godot(BakeRig.sun_grid()).normalized(),
 		"sun_light": Vector3(sun.r, sun.g, sun.b),
-		"sky_light": Vector3(sky.r, sky.g, sky.b),
+		"sky_light":
+		Vector3(sky.r * model.shade_tint.r, sky.g * model.shade_tint.g, sky.b * model.shade_tint.b),
 		"albedo": Vector3(tint.r, tint.g, tint.b),
 		"density": model.density,
 		"noise_scale": model.noise_scale,
@@ -105,7 +106,11 @@ func _write_info() -> void:
 	var info: Dictionary = {
 		"scale": int(_opts.scale), "shadow_alpha": 0.0, "renderer": BakeModel.stamp()
 	}
-	var file: FileAccess = FileAccess.open(
-		String(_opts.out).path_join("bake_info.json"), FileAccess.WRITE
-	)
+	var path: String = String(_opts.out).path_join("bake_info.json")
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error(
+			"bake_fx: cannot write %s (%s)" % [path, error_string(FileAccess.get_open_error())]
+		)
+		return
 	file.store_string(JSON.stringify(info, "\t", true) + "\n")

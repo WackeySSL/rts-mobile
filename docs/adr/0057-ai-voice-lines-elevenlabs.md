@@ -236,6 +236,13 @@ ADR 0051 (Figma AI art) is the pattern; it is not changed. ADR 0056 (missions, p
   `ui_voices`). The new code calls the spoken files **lines** and their sets **line sets**, and
   keeps "voice" for the pool and the bus.
 
+Note, 2026-11-30 (row UV1, Michael's lines of that day): the same own unit tapped again and again
+(the 4th tap in a row, each within 3 s of the one before; numbers in `UnitVoiceSettings`) answers
+with an annoyed line instead of nothing: a select acknowledgement, inside §1's select-and-order
+scope, under every rule of this section (one line at a time, own units only, a fixed turn). The
+lines are per side and per unit class (any, vehicle, infantry), screened as §4 says, and ship as
+Ogg (Amendment 1, A4).
+
 ## Consequences
 - Units answer with spoken lines; the battlefield feels manned. The tutorial, missions and
   menus stay text with chirps.
@@ -315,6 +322,14 @@ mono 16-bit 22,050 Hz, -1 dBFS peak, a CREDITS row per file with the same Author
 Licence cells, the Notes naming "commander line, event `<id>`". No copyright claimed; outside ADR
 0046's reservation. All audio stays inside the audio budget of `tests/project/test_audio_assets.gd`;
 a row that would pass it stops and asks Michael.
+
+Note, 2026-11-30 (Michael: "Ogg", plan row CV7b): commander lines, and the annoyed lines of row
+UV1, ship as Ogg Vorbis instead, `<faction>_cmd_<event>_<n>.ogg` (and `<faction>_annoyed_<n>.ogg`):
+mono, 22,050 Hz, the processed WAV encoded by `ffmpeg -c:a libvorbis -q:a 3 -ac 1` with the
+bitexact flags, imported without a loop. The record of such a file is `processed_sha256` in the
+manifest, the hash of the processed WAV the tool alone makes; the Ogg's own bytes may differ by
+encoder build and are not compared. The unit lines of §5 stay WAV. As WAV the new lines would
+have passed the 20 MiB budget (about 20.75 MiB); as Ogg all audio is about 16.9 MiB.
 
 **A5. Transparency (§6).** The Licences note reads "Unit and commander voices are AI-generated with
 ElevenLabs." from the first build that holds a commander line.

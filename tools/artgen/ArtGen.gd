@@ -49,9 +49,11 @@ static func model_paths() -> Array[String]:
 	var found: Array[String] = []
 	for faction: String in DirAccess.get_directories_at(MODELS_DIR):
 		for file: String in DirAccess.get_files_at(MODELS_DIR.path_join(faction)):
-			# A `_detail.tres` is the pre-render's data (ADR 0053), not an `ArtModel`.
-			if tres_name(file) != "" and not tres_name(file).ends_with("_detail.tres"):
-				found.append(MODELS_DIR.path_join(faction).path_join(tres_name(file)))
+			# A `_detail.tres` is the pre-render's data (ADR 0053) and an `_fx.tres` an effect
+			# flipbook's model (ADR 0059 section 3), not an `ArtModel`.
+			var name: String = tres_name(file)
+			if name != "" and not name.ends_with("_detail.tres") and not name.ends_with("_fx.tres"):
+				found.append(MODELS_DIR.path_join(faction).path_join(name))
 	found.sort()
 	return found
 

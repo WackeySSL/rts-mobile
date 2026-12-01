@@ -235,7 +235,7 @@ func test_the_index_loads_every_sheet_of_both_factions() -> void:
 		per_faction[sheet.faction] += 1
 		var first: int = sheet.directions(&"hull")[0]
 		assert_bool(FileAccess.file_exists(sheet.path(&"hull", first))).is_true()
-	assert_int(per_faction[&"fossil"]).is_equal(25)  # 14 + 3 + 2 aircraft + 5 more + 1 captive
+	assert_int(per_faction[&"fossil"]).is_equal(26)  # 14 + 3 + 2 aircraft + 5 + 1 captive + Spudder
 	# 14 + 3 + 2 aircraft + 5 more + 1 captive + the Hubcar (P858).
 	assert_int(per_faction[&"renew"]).is_equal(26)
 
@@ -491,8 +491,8 @@ func _assert_every_frame_has_its_rasterised_size(
 	# minelayers (P292): another 64 frames, and the two repair buildings (P279): hull, 8 anim frames,
 	# KRITISK patch and shadow each = 2 x 11 = 22 frames, and the two medic squads (P280): hull 8,
 	# walk 32, idle 16 and shadow 8 each = 2 x 64 = 128 frames. The mission captives (P728) are
-	# mission-only: a build without `include` has none of their frames. The Hubcar (P858): 16 hull
-	# and 16 shadow frames = 32.
+	# mission-only: a build without `include` has none of their frames. The Hubcar (P858) and the
+	# Spudder (P857): 16 hull and 16 shadow frames each = 64.
 	assert_int(frames).is_equal(
-		480 + 192 + 54 + 16 + 34 + 38 + 6 + 128 + 6 + 64 + 64 + 22 + 128 + 32
+		480 + 192 + 54 + 16 + 34 + 38 + 6 + 128 + 6 + 64 + 64 + 22 + 128 + 64
 	)

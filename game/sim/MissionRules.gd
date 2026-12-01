@@ -82,6 +82,12 @@ static func problems(scenario: ScenarioDef) -> PackedStringArray:
 	for trigger: MissionTriggerDef in mission.triggers:
 		var trigger_ids: Array = [areas, groups, objectives, triggers, types, sites, items]  # alloc-ok
 		_check_trigger(trigger, trigger_ids, out)
+		var group_seen: bool = trigger.condition == MissionTriggerDef.Condition.GROUP_SEEN
+		if (
+			group_seen
+			and (not groups.has(trigger.group) or trigger.player < 1 or trigger.player > players)
+		):
+			out.append("trigger %s watches no group or from no player" % trigger.id)
 		for action: MissionActionDef in trigger.actions:
 			var ids: Array = [areas, groups, objectives, types, sites]  # alloc-ok
 			_check_action(scenario, players, action, ids, out)
@@ -98,6 +104,8 @@ static func problems(scenario: ScenarioDef) -> PackedStringArray:
 			var at: int = sites.find(objective.site)
 			if at < 0 or objective.count < 1 or objective.count > mission.captives[at].count:
 				out.append("objective %s rescues no site, or more than it holds" % objective.id)
+		if objective != null:
+			_check_watch_and_plant(scenario, players, objective, out)
 		if objective != null and objective.kind == MissionObjectiveDef.Kind.DELIVER:
 			var listed: int = objective.items.size()
 			if objective.count < 1 or objective.count > listed:
@@ -115,6 +123,119 @@ static func problems(scenario: ScenarioDef) -> PackedStringArray:
 	if not _has_base(scenario) and not _keeps_force(scenario, groups):
 		out.append("a mission with no base needs a KEEP_GROUP FAIL on the local player's group")
 	return out
+
+
+## UNSEEN's watcher is a player; PLANT names its planter type, plant ticks and damage above 0, and a
+## count of 1 up to its group's members, at most PLANT_TARGETS_MAX (P723).
+static func _check_watch_and_plant(
+	scenario: ScenarioDef, players: int, objective: MissionObjectiveDef, out: PackedStringArray
+) -> void:
+	var label: String = "objective %s" % objective.id
+	var kind: int = objective.kind
+	if (
+		kind == MissionObjectiveDef.Kind.UNSEEN
+		and (objective.watcher < 1 or objective.watcher > players)
+	):
+		out.append(label + " is watched by no player")
+	var own: bool = (
+		kind == MissionObjectiveDef.Kind.UNSEEN or kind == MissionObjectiveDef.Kind.VISIT
+	)
+	if (
+		own
+		and objective.group != &""
+		and _owner(scenario, objective.group) != scenario.local_player
+	):
+		out.append(label + " names a group that is not the local player's")
+	if (
+		kind == MissionObjectiveDef.Kind.VISIT
+		and objective.group != &""
+		and objective.unit_type != &""
+	):
+		out.append(label + " names both a group and a type")
+	if kind == MissionObjectiveDef.Kind.CLAIM:
+		_check_claim(scenario, objective, label, out)
+	if kind != MissionObjectiveDef.Kind.PLANT:
+		return
+	var targets: int = _members(scenario, objective.group)
+	if targets > MissionRulesDef.PLANT_TARGETS_MAX:
+		out.append(label + " plants on more than 4 targets")
+	if objective.count < 1 or objective.count > targets:
+		out.append(label + " counts no charge, or more than its targets")
+	var missing: bool = objective.unit_type == &"" or objective.ticks < 1
+	if missing or objective.amount < 1 or objective.reach < 1:
+		out.append(label + " has no planter type, plant ticks, charge damage or reach")
+
+
+## CLAIM (P724): a neutral group (owner 0) of 1 to CLAIM_TARGETS_MAX members, every one an unarmed
+## mobile ground unit (no building, no aircraft, no weapon: a neutral row sees the whole map and
+## fires at players, who cannot attack it); a count of 1 up to them; a reach and claim ticks above
+## 0.
+static func _check_claim(
+	scenario: ScenarioDef, objective: MissionObjectiveDef, label: String, out: PackedStringArray
+) -> void:
+	var targets: int = _members(scenario, objective.group)
+	if _owner(scenario, objective.group) != 0:
+		out.append(label + " claims a group that is not neutral")
+	if targets > MissionRulesDef.CLAIM_TARGETS_MAX:
+		out.append(label + " claims more than 8 targets")
+	if objective.count < 1 or objective.count > targets:
+		out.append(label + " counts no claim, or more than its targets")
+	if objective.ticks < 1 or objective.reach < 1:
+		out.append(label + " has no claim ticks or reach")
+	var blocks: Array[SpawnDef] = []
+	for spawn: SpawnDef in scenario.spawns:
+		if spawn != null and spawn.group == objective.group:
+			blocks.append(spawn)  # alloc-ok: a load-time check.
+	for trigger: MissionTriggerDef in scenario.mission.triggers:
+		if trigger == null:
+			continue
+		for action: MissionActionDef in trigger.actions:
+			if action != null and action.group == objective.group:
+				for block: SpawnDef in action.spawns:
+					blocks.append(block)  # alloc-ok
+	for block: SpawnDef in blocks:
+		var unit: UnitDef = block.unit if block != null else null
+		if (
+			unit == null
+			or unit is BuildingDef
+			or unit.speed <= 0
+			or unit.move_class == World.MoveClass.AIR
+			or unit.weapon != null
+		):
+			out.append(
+				label + " claims a building, an aircraft, an armed unit or one that cannot move"
+			)
+			return
+
+
+## The owner of the group `id`, or -1.
+static func _owner(scenario: ScenarioDef, id: StringName) -> int:
+	for group: MissionGroupDef in scenario.mission.groups:
+		if group != null and group.id == id:
+			return group.owner
+	return -1
+
+
+## The members `group` can have: its spawns, its captive sites and its SPAWN actions' units.
+static func _members(scenario: ScenarioDef, group: StringName) -> int:
+	var members: int = 0
+	for spawn: SpawnDef in scenario.spawns:
+		members += spawn.count if spawn != null and spawn.group == group else 0
+	for site: MissionCaptiveDef in scenario.mission.captives:
+		members += site.count if site != null and site.group == group else 0
+	for trigger: MissionTriggerDef in scenario.mission.triggers:
+		if trigger == null:
+			continue
+		for action: MissionActionDef in trigger.actions:
+			if (
+				action == null
+				or action.kind != MissionActionDef.Kind.SPAWN
+				or action.group != group
+			):
+				continue
+			for block: SpawnDef in action.spawns:
+				members += block.count if block != null else 0
+	return members
 
 
 ## The ids of `defs` (null entries reported), each set and unique; at most `cap` when above 0.

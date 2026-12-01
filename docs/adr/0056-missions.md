@@ -751,6 +751,11 @@ people come from `tools/artgen/`, ADR 0050).
   main's band is 3215 (2847 frames + 368), 369 under 3584. P857's Spudder, once merged, makes them
   2816 frames and 3303 (2935 + 368). Captives plus a band at the 640-row cap still fit: 3487 on
   main, 3575 with the Spudder. The same test pins the current numbers.)
+  (Note of 2026-11-30, P857 on top of P858's Hubcar and P656h's 440-row band; the notes above
+  stay as written. With both HQ vehicles in the index a mission page with the captives and main's
+  band is 3407 (2967 frames + 440), and a band at the 640-row cap would be 3607, 23 over 3584. Per
+  P743's plan the real band of each kit decides, not the cap (`test_page_classes.gd`: mission room
+  533 rows against the trigger of 504); the cap case is over budget and says so, clipping nothing.)
 - **Objects and markers** (P729, art-director, authored SVG in `assets/art/svg/missions/`): the
   flight recorder case, a supply crate per side (a steel case in Ironward's palette, a ceramic case
   in Facet's), the carried icon, the Skyhauler wreck as a flat ground decal (debris and a broken
@@ -1047,6 +1052,53 @@ version.
 - **Resume:** a file that names a mission is refused on read and deleted (a new test; the write
   refusal was P708's).
 
+### Implementation notes (P706, 2026-11-30)
+No sim change; skirmish behaviour does not move (test_ai_determinism, test_smoke_run,
+test_demo_golden and test_golden_hashes unchanged).
+- **PlayerView:** `mission_flags`, `mission_obj_state` and `mission_areas` (copies, empty without
+  a mission) and `own_mission(id)`: MISSION_MEMBER, plus MISSION_KEEP for an AI_KEEP group, for a
+  LIVE member of the viewer's own mission groups only. No other player's group, member, captive
+  record or item is copied. **P706b** (after P720): `MISSION_HOLDING` marks the viewer's own
+  building of a captive site, and `AiEconomy`'s mend census never takes it (the AI never sells).
+- **The squad intake** (`AiIntel.refresh`, the list `AiArmy` builds its squads from): an AI_KEEP
+  member never joins; another member of the player's mission groups is left out while its scripted
+  order runs and joins from the first think that sees it IDLE, for good (`_released`). Think and
+  slot code are untouched.
+- **The economy:** `AiEconomy` passes over a forbidden step of its build order and a forbidden
+  type of its loop or power swap, and `_buildable` (the tanker's path), `AiProduction._queueable`
+  and `TutorialAi._can_queue` refuse a forbidden type, so no QUEUE is sent and none is dropped.
+  The requirements still hold: a side forbidden its power plant cannot build what needs one.
+- **TutorialAi:** triggers FLAG (`threshold` = the flag) and OBJECTIVE (`threshold` = the
+  objective, `trigger_state` its state) and the action PLACE (the ready head of `action_type` on
+  the first placement spiral slot round the target that the view accepts), appended to the enums;
+  its orders leave AI_KEEP rows alone.
+- **The grep test** (`test_ai_no_map_ids`) also fails on a `c<n>m<n>` word or a catalog mission's
+  id in `game/ai`.
+
+### Implementation notes (P711, 2026-11-30)
+P711 is split in two. **P711a** hides the build drawer's cards of forbidden types (touch-ux;
+Michael 2026-11-30, option a). **P711b** is `MissionMarkers` and the radar's outlines.
+- **Hidden cards (P711a).** `BuildSidebar` reads the snapshot's `mission_allowed`. A type the
+  mission forbids the local player has no card in the drawer, and the open tab is laid out again so
+  the grid closes up with no gap; a tab whose every card is forbidden stays, with its empty grid.
+  An ALLOW brings the card back in its place.
+- **Outlines (P711b).** Every area an ACTIVE objective names (`Obj.AREA`) is outlined on the ground
+  at z 5. That is over the fog (4), because the mission tells the player where to go, and under
+  the sorted rows (10). The line runs along the tile edges, one point per tile corner, each lifted
+  by `WorldSort.relief` at that corner: a light stroke on a dark outline, in dp. It is rebuilt only
+  when the objective states, the relief or the match change. **P723b:** an ACTIVE VISIT's listed
+  areas that are not visited yet (bit k of its progress clear for its k-th area) are outlined too,
+  on the ground and the radar; the snapshot copies `mission_obj_list` for that, and a new VISIT bit
+  rebuilds the outlines (`MissionMarkers.visit_key`).
+- **The target ring (P711b)** goes round each living building of an ACTIVE DESTROY_GROUP's group,
+  in amber on a dark outline. It shows while the local player sees a cell of the footprint
+  (`BuildingLayer.is_seen`), or at the player's last-seen record of it (`ghost_id`); a target never
+  seen gets none. The snapshot now also copies `mission_groups`, `mission_group_size` and
+  `mission_member_id` for it.
+- **The radar (P711b).** `MinimapImage` paints the border cells of the same areas light
+  (`AREA_MARK`, a hollow rectangle: a shape no row's mark has), under the rows and whatever the fog.
+  The radar scope and the full map show the same picture.
+
 ### Implementation notes (P720, 2026-11-30)
 `MissionCaptiveDef` (`MissionRulesDef.captives`, at most `SITES_MAX` 4) and the `MissionLoad.Site`
 record in `mission_sites`; the site pass is in `Mission.check`, after the row pass and before the
@@ -1132,6 +1184,82 @@ declared are sized per item: LYING at the cell's centre, holder 0, found = the t
 - **No native change, no golden moves, no `STATE_FORMAT` step:** the item arrays were hashed since
   P701 and are sized only in a mission world; both implementations carry an item home to the same
   hash.
+
+### Implementation notes (P723, 2026-11-30)
+`VISIT`, `PLANT`, `UNSEEN` and the `GROUP_SEEN` condition, in `Mission` and `MissionTriggers`;
+§8 stands, these make it exact.
+- **VISIT** reads the row pass (an ACTIVE VISIT makes it run). Bit k of the progress is the k-th
+  listed area (`mission_obj_list`), not the area's index, and is set when a qualifying living row
+  of the local player stands in it at a check: a LIVE member of the objective's group (a binary
+  search over the group's ascending stretch, `Mission.member_slot`), else a row of its type, else
+  any unit (no footprint). Bits are never cleared; DONE when all are set.
+- **PLANT** runs in `Mission.charge_step` (REMOVE, on a check tick only, after `Carry.board` and
+  before `Carry.perish`, so a carrier a charge destroys ejects its passengers exactly as a kill by
+  fire does; extraction stays in `Mission.remove_step` after `Carry.perish`). Target k is the k-th member slot of the objective's
+  group; its count is `mission_plant_progress[objective * 4 + k]`, sized objectives x
+  `PLANT_TARGETS_MAX` (4) only by a mission with a PLANT, so a World without one keeps it at size 0.
+  On a check it counts up by `mission_period` (capped at `ticks`) while a living, complete row of
+  the local player of the planter type stands within `reach` of the target's footprint rectangle
+  (squared distance, integers; a unit target is a point), and goes back to 0 when none does. When
+  it reaches `ticks` the target loses `amount` hp once; a charge that destroys it is an ordinary
+  death in the same REMOVE (DIED flag 0, its owner's loss as for any death); a target already at
+  hp 0 takes no charge. The objective's progress is the targets whose count reached `ticks`:
+  charges, not deaths, so a target destroyed by fire first counts nothing. DONE at `count`, read
+  by `Mission.run` in PRODUCTION of the same tick (REMOVE comes first).
+- **UNSEEN and GROUP_SEEN** share `Mission.seen`: a LIVE member with a living row is seen when the
+  watcher's fog `visible` count at its cell is above 0 (`Targeting.sees`). UNSEEN's progress is 1
+  once seen, FAILED then; GROUP_SEEN holds then. **Both lag the fog:** fog updates one player per
+  tick, so a member that walks into sight is seen within `fog_period_ticks` plus one check period,
+  the same in every run and replay. Mission authors should time an alarm with that lag in mind.
+  A member aboard a carrier is no row and is never seen; the carrier is seen if it is a member.
+- **Data rules:** PLANT's group has 1 to 4 members (spawns, sites and SPAWN units), its `count` is
+  1 up to them, and it names a planter type, `ticks`, `amount` and `reach` above 0; UNSEEN's
+  watcher and a GROUP_SEEN trigger's player are players, and GROUP_SEEN names a known group; a
+  VISIT or UNSEEN group is the local player's, and a VISIT names a group or a type, not both.
+- **No native change, no golden moves, no `STATE_FORMAT` step:** `mission_plant_progress` has been
+  hashed since P701 and is sized only by a mission with a PLANT; VISIT and UNSEEN add no state.
+- The markers for VISIT's areas (the not yet visited ones) are P723b, after P711b.
+
+### Implementation notes (P724, 2026-12-01)
+`CLAIM` in `Mission` (`_claim` in `remove_step`, `claim_insert` in `Sim.step`); §8 stands, these
+make it exact.
+- **The claimer is `mission_player`,** the scenario's local player copied at load (mission data),
+  never a fixed player id; a test claims with player 2 as the mission's player.
+- **Order in REMOVE:** `Carry.board`, `Mission.charge_step`, `Carry.perish`, `Mission.remove_step`
+  (extractions, then the claim marks), `Deploy.finish`, `World.remove_dead`, then
+  `Mission.claim_insert`, before `Reveal.run`.
+- **Count:** target k is the k-th member slot of the objective's neutral group (at most
+  `CLAIM_TARGETS_MAX` 8), a LIVE row of owner 0 with hp above 0; its count is
+  `mission_claim_progress[objective * 8 + k]`, sized objectives x 8 only by a mission with a CLAIM.
+  On a check (point distances, integers, `reach` from the target's position): a living row of a
+  player other than the mission's in reach sets it back to 0 (contested, or the enemy alone); else
+  a living row of the mission's player in reach adds `mission_period` (capped at `ticks`); nobody in
+  reach pauses it. Only ground units claim or contest: neutral rows, buildings and aircraft never
+  do (an enemy turret beside the rig would contest it for ever, a hovering aircraft could claim).
+- **The claim** at `ticks`: the row gets hp 0 and `build_left` `Mission.CLAIMED` (-5), its id,
+  type, hp and position go into the scratch `mission_claim_*` arrays, and its member state becomes
+  CLAIMED (alive, §3). `remove_dead` takes it with DIED flag 5 (`Removal.FLAG_CLAIMED`); no loss
+  (`Outcome.count_losses` skips CLAIMED, and a neutral row counts for nobody anyway); the view plays
+  no burst for flag 5 (`EffectsLayer`; the claim change itself is P727's). `claim_insert` then
+  inserts it with the same id for the mission's player (`World.insert_row`: idle, its fog stamped
+  at that player's next update, the derived lists rebuilt on `rows_version` in the same tick's
+  ECONOMY, so a claimed tanker is in `harvester_rows`), writes a SPAWNED event for it and empties
+  the scratch arrays, so they are empty at every tick's end. The removal frees the row the insert
+  takes, so the insert is never refused for room.
+- **CLAIM's progress** is the group's CLAIMED members, DONE at `count`, read by `Mission.run` in the
+  same tick's PRODUCTION. Once it is DONE with `count` below the members, the remaining members
+  stay neutral and their counts freeze (as PLANT's).
+- **Data rules:** the group is neutral (owner 0) with 1 to 8 members, every one an unarmed mobile
+  ground unit (no building, no aircraft, no weapon, speed above 0; spawns and SPAWN blocks): a
+  neutral row sees the whole map and fires at players (`Targeting`), while no player may attack
+  owner 0 (`Sim._enemy_target`), so an armed rig would shoot its claimers unanswered; `count` is 1 up to them;
+  `reach` and `ticks` are above 0.
+- **No save/resume of a mission exists** (a resume file naming a mission is refused, P705/P708), so
+  the replay test runs a claim twice and compares the state hash after every tick.
+- **No native change, no golden moves, no `STATE_FORMAT` step:** `mission_claim_progress` has been
+  hashed since P701 and is sized only by a mission with a CLAIM; the scratch arrays are in
+  `RUNTIME_ARRAYS` and empty between ticks; `Removal`'s flag 5 and the skip in `count_losses` touch
+  only a row marked CLAIMED.
 
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
