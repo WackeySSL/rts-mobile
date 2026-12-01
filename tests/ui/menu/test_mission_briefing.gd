@@ -129,6 +129,94 @@ func test_the_map_and_the_list_share_the_numbers() -> void:
 	assert_array(shown).is_equal([0, 1, 0, 2])  # kill, collect, keep, BONUS visit.
 
 
+## A tag moves aside before a badge does (Michael's look, 2026-12-01): at the six sizes each tag
+## stays inside the map and covers no other tag.
+func test_the_tags_stay_on_the_map_and_apart() -> void:
+	for size: Vector2i in ScreenSizes.ALL:
+		var label: String = str(size)
+		await _open(size)
+		var labels: BriefingMap = _briefing.find_child("BriefingMap", true, false)
+		var plates: Array[Rect2] = labels.tag_plates(
+			labels.get_theme_font(&"font", &"Label"),
+			labels.get_theme_font_size(&"font_size", &"Label")
+		)
+		assert_int(plates.size()).override_failure_message(label).is_equal(2)
+		for plate: Rect2 in plates:
+			var bounds: Rect2 = Rect2(Vector2.ZERO, labels.size)
+			assert_bool(bounds.encloses(plate)).override_failure_message(label).is_true()
+		assert_bool(plates[0].intersects(plates[1])).override_failure_message(label).is_false()
+		_close()
+		await await_idle_frame()
+
+
+## A tag whose right side would cover a badge's place goes left, and the badge keeps its place;
+## with the place on the left the tag stays right; with both sides blocked it stays inside.
+func test_a_tag_moves_aside_before_a_badge() -> void:
+	await _open(ScreenSizes.LANDSCAPE[0])
+	var labels: BriefingMap = auto_free(BriefingMap.new())
+	_briefing.add_child(labels)
+	labels.set_anchors_preset(Control.PRESET_TOP_LEFT)  # A free size for the test's map.
+	labels.size = Vector2(400, 400)
+	labels.cells = Vector2i(40, 40)  # 10 px a tile.
+	labels.starts = [{"cell": Vector2(20, 20), "colour": Color.WHITE, "tag": "ENEMY"}]
+	var font: Font = labels.get_theme_font(&"font", &"Label")
+	var font_size: int = labels.get_theme_font_size(&"font_size", &"Label")
+	var pin: Vector2 = labels.to_px(Vector2(20, 20))
+	for side: int in [1, -1]:
+		var cell: Vector2 = Vector2(20 + side * 8, 20)  # 80 px beside the pin.
+		labels.places = [{"cell": cell, "number": 1}]
+		var plate: Rect2 = labels.tag_plates(font, font_size)[0]
+		var home: Vector2 = labels.to_px(cell)
+		assert_float(signf(plate.get_center().x - pin.x)).is_equal(float(-side))
+		assert_vector(labels.badge_points(font, font_size)[0]).is_equal(home)
+	labels.places = [{"cell": Vector2(28, 20), "number": 1}, {"cell": Vector2(12, 20), "number": 2}]
+	var blocked: Rect2 = labels.tag_plates(font, font_size)[0]
+	assert_float(blocked.position.x).is_greater(pin.x)  # Neither side clear: right, as before.
+	var stepped: Vector2 = labels.badge_points(font, font_size)[0]  # So badge 1 steps off it.
+	assert_vector(stepped).is_not_equal(labels.to_px(Vector2(28, 20)))
+	var width: float = UiScale.dp(BriefingMap.PIN_DP + BriefingMap.EDGE_DP) * 2.0
+	assert_float(stepped.distance_to(labels.to_px(Vector2(28, 20)))).is_less(width)  # A nudge.
+	assert_float(stepped.distance_to(stepped.clamp(blocked.position, blocked.end))).is_greater(0.0)
+	# Two tags side by side: the second takes the side the first leaves free.
+	labels.places = []
+	labels.starts.append({"cell": Vector2(20, 21), "colour": Color.WHITE, "tag": "YOU"})
+	var pair: Array[Rect2] = labels.tag_plates(font, font_size)
+	assert_float(pair[1].end.x).is_less(labels.to_px(Vector2(20, 21)).x)
+	# At the right edge with a place on the left: the left side all the same, inside the map.
+	labels.starts.resize(1)
+	labels.starts[0]["cell"] = Vector2(39, 20)
+	labels.places = [{"cell": Vector2(31, 20), "number": 1}]
+	assert_float(labels.tag_plates(font, font_size)[0].end.x).is_less(
+		labels.to_px(Vector2(39, 20)).x
+	)
+
+
+## A place between two pins: its badge moves up or down a little, not past a pin; a place at
+## the map's top edge with a pin under it stays inside the picture.
+func test_a_squeezed_badge_moves_a_little_and_stays_on_the_map() -> void:
+	await _open(ScreenSizes.LANDSCAPE[0])
+	var labels: BriefingMap = auto_free(BriefingMap.new())
+	_briefing.add_child(labels)
+	labels.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	labels.size = Vector2(400, 400)
+	labels.cells = Vector2i(40, 40)  # 10 px a tile.
+	var font: Font = labels.get_theme_font(&"font", &"Label")
+	var font_size: int = labels.get_theme_font_size(&"font_size", &"Label")
+	var radius: float = UiScale.dp(BriefingMap.PIN_DP + BriefingMap.EDGE_DP)
+	labels.starts = [
+		{"cell": Vector2(17, 20), "colour": Color.WHITE, "tag": "A"},
+		{"cell": Vector2(23, 20), "colour": Color.WHITE, "tag": "B"},
+	]
+	labels.places = [{"cell": Vector2(20, 20), "number": 1}]
+	var at: Vector2 = labels.badge_points(font, font_size)[0]
+	assert_float(absf(at.x - labels.to_px(Vector2(20, 20)).x)).is_less(radius)
+	# A place at the top edge with a pin just under it: up would be nearer, but off the map.
+	labels.starts = [{"cell": Vector2(20, 4), "colour": Color.WHITE, "tag": "A"}]
+	labels.places = [{"cell": Vector2(20, 0.5), "number": 1}]
+	at = labels.badge_points(font, font_size)[0]
+	assert_bool(labels.picture_rect().grow(-radius + TOLERANCE_PX).has_point(at)).is_true()
+
+
 ## The skirmish's map preview is untouched by the briefing's labels: the same pixels as before.
 func test_the_skirmish_preview_is_unchanged() -> void:
 	var expected: Dictionary[String, int] = {
