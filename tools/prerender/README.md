@@ -62,6 +62,25 @@ A piece's shadow (what reaches 0.02 tile high, flattened along
 shore's shadow falls beside it; the lit render shades the pieces inside themselves. The
 manifest line of a piece lists its model file only. `--check` re-bakes kit entries the same way.
 
+## The effect flipbooks
+
+```
+bash scripts/prerender.sh --fx --out /tmp/prerender-fx --publish res://assets/art/fx
+[--model res://assets/art/models/fx/smoke_fx.tres] [--scale 4] [--exposure G]
+```
+
+`--fx` (ADR 0059 section 3, plan row P760) bakes every `assets/art/models/fx/<id>_fx.tres` (a
+`BakeFxModel`, or the one `--model`) with `bake_fx.gd`: one puff of raymarched value noise
+(`fx_volume.gdshader`, a shadow march towards the rig's sun, the fill as the sky term) on the
+buildings' camera, one raw frame per age into `OUT/<id>/`. Then `post.py` posts the frames and
+`fx_strip.py` lays them side by side into `OUT/<id>/strip/<id>.png`, `frames` square cells of
+`cell` texels. A frame with ink on its cell edge is refused (exit 7). The puff sits on its base:
+the model's `anchor_px()` is the texel the game puts on the source point, and `FxRegions.ANCHORS`
+copies it (a test holds the two equal). `--publish` copies the strip and lists it in the manifest
+with its model file as the only source; `--sheet` is refused. The manifest also checks the
+flipbooks' budget, 3.4 MiB raw and 1.5 MB of PNG (`ArtManifest.FX_RAW_MAX`, `FX_PNG_MAX`), and that
+no strip has ink on a cell edge. `--check` re-bakes a listed strip from its `_fx.tres`.
+
 ## The pinned image
 
 `scripts/prerender.sh` checks it before any render and installs nothing: Ubuntu 24.04.5 LTS;
