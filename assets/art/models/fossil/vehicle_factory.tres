@@ -8,11 +8,11 @@ art_id = &"vehicle_factory"
 faction = &"fossil"
 category = &"bld"
 footprint = 3
-silhouette = "A wide concrete hangar under a sawtooth steel roof with glazed risers, a segmented roller shutter under a steel drum and a team lintel on its front wall, hazard stripes before it and a banded rust chimney behind."
+silhouette = "A wide concrete hangar under a sawtooth steel roof with glazed risers, a segmented roller shutter under a steel drum and a team lintel on its front wall and another on its east wall, hazard stripes before it and a banded rust chimney behind."
 prims = PackedStringArray(
 "box hull concrete 0 0 0 2.92 2.92 0.06",
 "box hull concrete 0 -0.15 0.06 2.2 2 0.84 group=hall",
-"box hull team 1.13 -0.15 0.42 0.04 2 0.18 group=tright",
+"box hull team 1.13 -0.875 0.42 0.04 0.55 0.18 group=tright",
 "box hull team -0.83 0.87 0.42 0.54 0.04 0.18 group=tfront",
 "box hull team 0.83 0.87 0.42 0.54 0.04 0.18 group=tfront",
 "wedge hull steel -0.733 -0.15 0.9 0.733 2 0.42 slope=-1 group=saw1",
@@ -66,13 +66,43 @@ prims = PackedStringArray(
 "prism hull steel 0 0.9 0.66 1.12 0.12 0.12 axis=x sides=8",
 "box hull iron -0.57 0.9 0.64 0.03 0.14 0.14",
 "box hull iron 0.57 0.9 0.64 0.03 0.14 0.14",
+"box hull team 1.13 0.725 0.42 0.04 0.25 0.18 group=tright",
+"box hull team 1.12 0 0.78 0.04 1.3 0.2 group=gate_e",
+"box hull iron 1.11 0 0.06 0.02 1.1 0.02 group=gate_e",
+"box hull concrete 1.11 0 0.08 0.02 1.1 0.08 group=gate_e",
+"box hull iron 1.11 0 0.16 0.02 1.1 0.02 group=gate_e",
+"box hull concrete 1.11 0 0.18 0.02 1.1 0.08 group=gate_e",
+"box hull iron 1.11 0 0.26 0.02 1.1 0.02 group=gate_e",
+"box hull concrete 1.11 0 0.28 0.02 1.1 0.08 group=gate_e",
+"box hull iron 1.11 0 0.36 0.02 1.1 0.02 group=gate_e",
+"box hull concrete 1.11 0 0.38 0.02 1.1 0.08 group=gate_e",
+"box hull iron 1.11 0 0.46 0.02 1.1 0.02 group=gate_e",
+"box hull concrete 1.11 0 0.48 0.02 1.1 0.08 group=gate_e",
+"box hull iron 1.11 0 0.56 0.02 1.1 0.02 group=gate_e",
+"box hull concrete 1.11 0 0.58 0.02 1.1 0.08 group=gate_e",
+"prism hull steel 1.15 0 0.66 0.12 1.12 0.12 axis=y sides=8 group=gate_e",
+"box hull iron 1.15 -0.57 0.64 0.14 0.03 0.14 group=gate_e",
+"box hull iron 1.15 0.57 0.64 0.14 0.03 0.14 group=gate_e",
+"box hull iron 1.2 -0.458 0.06 0.14 0.183 0.02",
+"box hull lamp 1.2 -0.275 0.06 0.14 0.183 0.02",
+"box hull iron 1.2 -0.092 0.06 0.14 0.183 0.02",
+"box hull lamp 1.2 0.092 0.06 0.14 0.183 0.02",
+"box hull iron 1.2 0.275 0.06 0.14 0.183 0.02",
+"box hull lamp 1.2 0.458 0.06 0.14 0.183 0.02",
 "box door lamp 0 0.86 0.06 1.1 0.02 0.08 group=o0",
 "box door interior 0 0.86 0.14 1.1 0.02 0.02 group=o0",
 "box door interior 0 0.86 0.16 1.1 0.02 0.1 group=o1",
 "box door interior 0 0.86 0.26 1.1 0.02 0.1 group=o2",
 "box door interior 0 0.86 0.36 1.1 0.02 0.1 group=o3",
 "box door interior 0 0.86 0.46 1.1 0.02 0.1 group=o4",
-"box door interior 0 0.86 0.56 1.1 0.02 0.1 group=o5"
+"box door interior 0 0.86 0.56 1.1 0.02 0.1 group=o5",
+"box door_e lamp 1.11 0 0.06 0.02 1.1 0.08 group=e0",
+"box door_e interior 1.11 0 0.14 0.02 1.1 0.02 group=e0",
+"box door_e interior 1.11 0 0.16 0.02 1.1 0.1 group=e1",
+"box door_e interior 1.11 0 0.26 0.02 1.1 0.1 group=e2",
+"box door_e interior 1.11 0 0.36 0.02 1.1 0.1 group=e3",
+"box door_e interior 1.11 0 0.46 0.02 1.1 0.1 group=e4",
+"box door_e interior 1.11 0 0.56 0.02 1.1 0.1 group=e5"
 )
 poses = PackedStringArray(
 "door 3",
@@ -82,6 +112,13 @@ poses = PackedStringArray(
 "door 0 o5 hide",
 "door 1 o4 hide",
 "door 1 o5 hide",
+"door_e 3",
+"door_e 0 e2 hide",
+"door_e 0 e3 hide",
+"door_e 0 e4 hide",
+"door_e 0 e5 hide",
+"door_e 1 e4 hide",
+"door_e 1 e5 hide",
 "dmg2 0 hall hide",
 "dmg2 0 tright hide",
 "dmg2 0 saw2 hide",
@@ -89,6 +126,7 @@ poses = PackedStringArray(
 "dmg2 0 riser2 hide",
 "dmg2 0 riser3 hide",
 "dmg2 0 p1 hide",
+"dmg2 0 gate_e hide",
 "dmg2 0 chtop turn y 80 -1.3 -0.9 1.3",
 "dmg2 0 chtop shift 0 0 -0.3"
 )
