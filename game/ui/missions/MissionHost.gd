@@ -10,8 +10,8 @@ static func attach(main: Node, flow_node: Node = null) -> MissionCard:
 	var service: Node = flow_node if flow_node != null else MenuFlow
 	var setup: MatchSetup = service.call(&"current_setup") as MatchSetup
 	var runner: MatchRunner = main.get_node_or_null("MatchRunner") as MatchRunner
-	if setup == null or setup.mission_id == &"" or runner == null:
-		return null
+	if setup == null or setup.mission_id == &"" or setup.lesson_id != &"" or runner == null:
+		return null  # A lesson has CoachMark: the two never stand together.
 	if service.call(&"current_runner") != runner:
 		return null  # Not the match the flow built (a dev route).
 	var mission: MissionDef = MissionCatalog.load_default().find(setup.mission_id)
@@ -27,6 +27,8 @@ static func attach(main: Node, flow_node: Node = null) -> MissionCard:
 	if mission != null:
 		card.commander_key = StringName("mission.commander.%s.name" % mission.side)
 	layer.add_child(card)
+	if feed != null:  # Under every HUD control and modal (pause, result, ✓/✗): they take taps first.
+		layer.move_child(card, feed.get_index() + 1)
 	return card
 
 

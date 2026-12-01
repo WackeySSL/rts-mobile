@@ -45,7 +45,8 @@ keys = PackedStringArray(
 "mission.card.claimed",
 "mission.card.unseen",
 "mission.card.seen",
-"mission.card.signed"
+"mission.card.signed",
+"mission.card.separator"
 )
 words = PackedStringArray(
 "The Treadline",
@@ -82,5 +83,6 @@ words = PackedStringArray(
 "Claimed {0} of {1}",
 "Unseen",
 "Seen",
-"{0}: {1}"
+"{0}: {1}",
+" · "
 )
