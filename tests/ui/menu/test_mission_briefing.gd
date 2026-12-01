@@ -170,6 +170,22 @@ func test_start_is_the_one_primary_and_in_view_at_six_sizes() -> void:
 				. override_failure_message("%s '%s'" % [label, line.text])
 				. is_greater_equal(widest - TOLERANCE_PX)
 			)
+		# Sideways the picture fills the room between the title block and the footer (at least
+		# 70 % of it); upright it is never under its least side.
+		var picture: Rect2 = (
+			(_briefing.find_child("MapPreview", true, false) as Control).get_global_rect()
+		)
+		var body_top: float = (_briefing._body as Control).get_global_rect().position.y
+		var room: float = _briefing.footer.get_global_rect().position.y - body_top
+		if size.x > size.y:
+			(
+				assert_float(picture.size.y)
+				. override_failure_message("%s picture %s room %s" % [label, picture.size.y, room])
+				. is_greater_equal(room * 0.7)
+			)
+		assert_float(picture.size.y).is_greater_equal(
+			UiScale.dp(MissionBriefing.PREVIEW_DP) - TOLERANCE_PX
+		)
 		# In the footer bar, beside the back link: in view however far the words scroll.
 		(
 			assert_bool(_briefing.footer.is_ancestor_of(start))

@@ -9,7 +9,9 @@ extends MenuScreen
 ## commander over the briefing text (`mission.<id>.brief`, shown once it has words); the
 ## objectives the player is told at the start (primary, then the conditions, then BONUS), each with
 ## its glyph and its word as on the card; and, once won, the best stars ("2/3") and the best time.
-## Sideways the picture stands left of the words; upright one column. START stands in the footer
+## Sideways the picture stands left of the words, a square as tall as the room under the title
+## (at most 46 % of the safe width); upright one column, the picture up to the column's width and
+## 40 % of the visible height, so a tablet's is no thumbnail. START stands in the footer
 ## bar beside the back link, filling the rest of it (at the bottom right sideways, the width of
 ## the screen upright), so it is in view however far a long briefing scrolls. No ad is asked for
 ## here (ADR 0056 section 16).
@@ -22,7 +24,9 @@ const TOKENS: StringName = &"HudTokens"
 ## Translator note: the fastest win, %d minutes then %02d seconds, as in "Best time 4:12".
 const BEST_TIME: String = "Best time %d:%02d"
 const START_DP: Vector2 = Vector2(0.0, 64.0)
-const PREVIEW_DP: float = 200.0
+const PREVIEW_DP: float = 200.0  ## The picture's least side; it grows to the room it has.
+const WIDE_SHARE: float = 0.46  ## Sideways the picture is at most this share of the safe width.
+const TALL_SHARE: float = 0.4  ## Upright it is at most this share of the visible height.
 const GLYPH_DP: float = 22.0
 const EMBLEM_DP: float = 28.0
 const ROLE_ORDER: Array[int] = [
@@ -129,8 +133,25 @@ func _apply() -> void:
 	var gap: int = roundi(UiScale.dp(GAP_DP))
 	for box: BoxContainer in [_body, _left, _right]:
 		box.add_theme_constant_override("separation", gap)
-	if _preview != null:
-		_preview.custom_minimum_size = Vector2.ONE * UiScale.dp(PREVIEW_DP)
+	_size_preview.call_deferred()  # After the layout: it reads the room the title leaves.
+
+
+## The picture's side: sideways the height between the title block and the footer (the scroll's
+## visible height less where the body starts), at most `WIDE_SHARE` of the safe width; upright the
+## column's width, at most `TALL_SHARE` of the visible height; never under `PREVIEW_DP`.
+func _size_preview() -> void:
+	if _preview == null or not is_inside_tree():
+		return
+	var gap: float = UiScale.dp(GAP_DP)
+	var side: float = 0.0
+	if _wide:
+		var room: float = scroll.size.y - _body.position.y - gap * 2.0
+		side = minf(room, column_room_px() * WIDE_SHARE)
+	else:
+		side = minf(column.size.x * 0.9, scroll.size.y * TALL_SHARE)
+	side = maxf(side, UiScale.dp(PREVIEW_DP))
+	if not is_equal_approx(_preview.custom_minimum_size.x, side):
+		_preview.custom_minimum_size = Vector2(side, side)
 
 
 func _build_preview(rules: MissionRulesDef) -> void:
@@ -153,6 +174,8 @@ func _build_preview(rules: MissionRulesDef) -> void:
 	_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	slot.add_child(_preview)
+	scroll.resized.connect(_size_preview, CONNECT_DEFERRED)
+	_body.item_rect_changed.connect(_size_preview, CONNECT_DEFERRED)  # The hook's wrap settled.
 
 
 ## The ids of the areas the objectives shown at the start name (never a hidden one's).
@@ -176,7 +199,7 @@ func _build_sides() -> void:
 	var enemy: StringName = MissionDef.SIDES[1 - MissionDef.SIDES.find(def.side)]
 	for pair: Array in [[def.side, ResultText.YOU], [enemy, ResultText.ENEMY]]:
 		_glyph(row, EMBLEMS.get(pair[0]), EMBLEM_DP)
-		_label(row, "%s · %s" % [tr(pair[1]), tr(SIDE_WORDS[pair[0]])], &"MenuLockNote", false)
+		_label(row, "%s · %s" % [tr(pair[1]), tr(SIDE_WORDS[pair[0]])], &"", false)
 
 
 ## The objectives told at the start, primary first, then the conditions, then BONUS.
