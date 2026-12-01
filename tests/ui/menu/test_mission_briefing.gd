@@ -116,6 +116,7 @@ func test_the_map_and_the_list_share_the_numbers() -> void:
 	for index: int in points.size():
 		for other: int in range(index + 1, points.size()):
 			assert_float(points[index].distance_to(points[other])).is_greater_equal(reach)
+		assert_bool(labels.picture_rect().has_point(points[index])).is_true()
 		for start: Dictionary in labels.starts:
 			assert_float(points[index].distance_to(labels.to_px(start["cell"]))).is_greater_equal(
 				reach

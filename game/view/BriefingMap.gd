@@ -104,7 +104,7 @@ func _plate(at: Vector2, tag: String, font: Font, font_size: int, dp: float) -> 
 
 ## Where each badge stands (local px): at its place, or stepped sideways (right, then left, a
 ## badge's width each step, at most `STEPS_MAX` each way) until it overlaps no pin, no tag and no
-## badge placed before it.
+## badge placed before it, and stays inside the picture.
 @warning_ignore("integer_division")
 func badge_points(font: Font, font_size: int) -> PackedVector2Array:
 	var dp: float = UiScale.dp(1.0)
@@ -115,14 +115,17 @@ func badge_points(font: Font, font_size: int) -> PackedVector2Array:
 	for start: Dictionary in starts:
 		discs.append(to_px(start["cell"]))
 		plates.append(_plate(to_px(start["cell"]), start["tag"], font, font_size, dp))
+	var inside: Rect2 = picture_rect().grow(-radius).abs()  # A badge never leaves the picture.
 	var points: PackedVector2Array = PackedVector2Array()
 	for place: Dictionary in places:
 		var home: Vector2 = to_px(place["cell"])
+		if inside.has_area():
+			home = home.clamp(inside.position, inside.end)  # A place at the map's edge.
 		var at: Vector2 = home
 		for tries: int in STEPS_MAX * 2 + 1:
 			var shift: int = (tries + 1) / 2 * (1 if tries % 2 == 1 else -1)
 			at = home + Vector2(step * shift, 0.0)
-			if _free(at, radius, discs, plates):
+			if (not inside.has_area() or inside.has_point(at)) and _free(at, radius, discs, plates):
 				break
 		discs.append(at)
 		points.append(at)
