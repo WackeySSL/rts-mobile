@@ -81,7 +81,7 @@ func setup(kinds: Array[StringName], styles: int) -> void:
 		_anim_ms.append(0.0)
 		_loop.append(0)
 		for frame: int in LifeRegions.FRAMES[kind]:
-			_regions.append(Rect2(LifeRegions.region(kind, frame)))
+			_regions.append(FxPage.shared().life_region(kind, frame))
 	_s_life.resize(styles)
 	_s_rise.resize(styles)
 	_s_drift.resize(styles)

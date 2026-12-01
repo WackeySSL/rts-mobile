@@ -426,8 +426,8 @@ func test_only_lines_and_atlas_quads_are_drawn() -> void:
 		at = source.find("draw_", open)
 	assert_array(calls).is_equal(["draw_line", "draw_texture_rect_region"])
 	assert_int(source.count("func _draw()")).is_equal(1)
-	assert_int(source.count("draw_texture_rect_region(ATLAS, ")).is_equal(1)
-	assert_str(source).contains('preload("res://assets/art/svg/fx/effects_atlas.svg")')
+	assert_int(source.count("draw_texture_rect_region(_page.texture(), ")).is_equal(1)
+	assert_str(source).contains("FxPage.shared()")  # The effects page, one texture.
 	# And what it painted is its plan: the lines and the quads that were planned.
 	_tick_with(Rig.shot(Vector2i(1000, 1000), Vector2i(1000, 9000), _weapon(&"rifle")))
 	_tick_with(Rig.impact(Vector2i(3000, 3000), _weapon(&"rocket")))

@@ -35,7 +35,6 @@ extends Node2D
 ## glide is the one thing kept between frames, per slot, in packed arrays. With no relief nothing
 ## of it runs.
 
-const ATLAS_ART: String = "res://assets/art/svg/fx/effects_atlas.svg"
 ## Regions of the atlas in the px of the imported texture (STYLE.md: SHELL 84,60,16,8 and ROCKET
 ## 84,72,36,12). Each sprite sits at the centre of its region and faces east.
 const SHELL_REGION: Rect2 = Rect2(84.0, 60.0, 16.0, 8.0)
@@ -57,7 +56,10 @@ const FLOATS_PER_QUAD: int = 3  ## x and y in world px, then the heading in radi
 ## Draws the projectiles on tiles the fog hides too: the perf arena, tests that are not about fog.
 @export var reveal_enemies: bool = false
 
-var _atlas: Texture2D = load(ATLAS_ART)
+## The effects page the quads are drawn from (`FxPage`), and the two regions on it.
+var _page: FxPage = FxPage.shared()
+var _shell_on_page: Rect2 = _page.region(FxPage.effects_key(&"shell"))
+var _rocket_on_page: Rect2 = _page.region(FxPage.effects_key(&"rocket"))
 ## The plan of the frame: quad `i` is projectile slot `_slots[i]`, drawn of kind `_kinds[i]` at the
 ## FLOATS_PER_QUAD floats from `i * FLOATS_PER_QUAD` of `_geometry`.
 var _slots: PackedInt32Array = PackedInt32Array()
@@ -197,7 +199,7 @@ func _draw() -> void:
 		var at: int = index * FLOATS_PER_QUAD
 		draw_set_transform(Vector2(geometry[at], geometry[at + 1]), geometry[at + 2])
 		if kinds[index] == KIND_ROCKET:
-			draw_texture_rect_region(_atlas, ROCKET_QUAD, ROCKET_REGION)
+			draw_texture_rect_region(_page.texture(), ROCKET_QUAD, _rocket_on_page)
 		else:
-			draw_texture_rect_region(_atlas, SHELL_QUAD, SHELL_REGION)
+			draw_texture_rect_region(_page.texture(), SHELL_QUAD, _shell_on_page)
 		_drawn += 1

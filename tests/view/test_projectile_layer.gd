@@ -51,9 +51,9 @@ const DRAW_BODY: Array[String] = [
 	"var at: int = index * FLOATS_PER_QUAD",
 	"draw_set_transform(Vector2(geometry[at], geometry[at + 1]), geometry[at + 2])",
 	"if kinds[index] == KIND_ROCKET:",
-	"draw_texture_rect_region(_atlas, ROCKET_QUAD, ROCKET_REGION)",
+	"draw_texture_rect_region(_page.texture(), ROCKET_QUAD, _rocket_on_page)",
 	"else:",
-	"draw_texture_rect_region(_atlas, SHELL_QUAD, SHELL_REGION)",
+	"draw_texture_rect_region(_page.texture(), SHELL_QUAD, _shell_on_page)",
 	"_drawn += 1",
 ]
 
@@ -224,8 +224,8 @@ func test_a_rocket_slot_draws_the_rocket_region_and_any_other_weapon_the_shell_r
 func test_the_regions_are_the_shell_and_the_rocket_of_an_atlas_that_keeps_its_size() -> void:
 	assert_that(ProjectileLayer.SHELL_REGION).is_equal(SHELL)
 	assert_that(ProjectileLayer.ROCKET_REGION).is_equal(ROCKET)
-	assert_str(ProjectileLayer.ATLAS_ART).is_equal(ATLAS_PATH)
-	assert_str(_layer._atlas.resource_path).is_equal(ATLAS_PATH)  # The quads are cut from it.
+	assert_str(FxPage.EFFECTS_ART).is_equal(ATLAS_PATH)  # The page cuts the regions from it.
+	assert_object(_layer._page.texture()).is_same(FxPage.shared().texture())
 	var atlas: Texture2D = load(ATLAS_PATH)
 	assert_vector(atlas.get_size()).is_equal(ATLAS_SIZE)
 	for region: Rect2 in [SHELL, ROCKET]:

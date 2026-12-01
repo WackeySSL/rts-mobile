@@ -246,7 +246,7 @@ func before() -> void:
 	_life_paths = [
 		_fx.ground.texture().resource_path,
 		_fx.strike.texture().resource_path,
-		_fx.air.texture().resource_path,
+		"fx_page" if _fx.air.texture() == FxPage.shared().texture() else "",
 	]
 	_close()
 	_life = _fresh_life()
@@ -835,9 +835,7 @@ func test_every_kind_stays_within_its_quota() -> void:
 
 
 func test_each_life_layer_draws_from_one_texture() -> void:
-	assert_array(_life_paths).is_equal(
-		[LifeRegions.LIFE_ART, LifeRegions.STRIKE_ART, LifeRegions.LIFE_ART]
-	)
+	assert_array(_life_paths).is_equal([LifeRegions.LIFE_ART, LifeRegions.STRIKE_ART, "fx_page"])
 	assert_int(_frames_drawn).is_greater(0)
 	assert_int(_quads_drawn).is_greater(0)
 	assert_int(_draw_mismatches).is_equal(0)  # The plan is painted one quad for one.

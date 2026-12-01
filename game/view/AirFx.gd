@@ -67,7 +67,7 @@ const MAX_LIFE_MS: int = 2000
 ## Says which units are shown and where their rigs are drawn (the damaged vehicles' smoke).
 @export var unit_layer: UnitLayer
 
-var _atlas: Texture2D = null
+var _page: FxPage = FxPage.shared()  ## The effects page: the one texture of this layer.
 var _regions: Array[Rect2] = []  ## The frames of every kind, kind after kind.
 var _first_region: PackedInt32Array = PackedInt32Array()  ## Per kind: first frame in `_regions`.
 var _frames: PackedInt32Array = PackedInt32Array()
@@ -118,7 +118,6 @@ func _init() -> void:
 func _ready() -> void:
 	if life == null:
 		life = DEFAULT_LIFE
-	_atlas = load(LifeRegions.texture_path(&"smoke")) as Texture2D
 	for kind: StringName in EMITTERS:  # The only place the kinds' names are used.
 		var sprite: StringName = LifeRegions.EMITTER_SPRITE[kind]
 		_first_region.append(_regions.size())
@@ -126,7 +125,7 @@ func _ready() -> void:
 		_anchors.append(LifeRegions.ANCHOR[sprite])
 		_mirror.append(1 if LifeRegions.mirrorable(sprite) else 0)
 		for frame: int in LifeRegions.FRAMES[sprite]:
-			_regions.append(Rect2(LifeRegions.region(sprite, frame)))
+			_regions.append(_page.life_region(sprite, frame))
 	_fx = FxUber.attach(self)
 	_emit_ms.resize(EMITTERS.size())
 	_life_ms.resize(EMITTERS.size())
@@ -163,7 +162,7 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	_drawn_quads = _quads
 	for ring: FxRing in _rings:  # The glow pass, under every other quad.
-		ring.draw(self, _atlas, FxRing.GLOW)
+		ring.draw(self, _page.texture(), FxRing.GLOW)
 	var mirrored: bool = false
 	for index: int in _quads:
 		var rect: Rect2 = quad_rect(index)
@@ -172,18 +171,18 @@ func _draw() -> void:
 		if _quad_flip[index] == 1:
 			# Mirrored about the vertical edge of its box: the box's right edge is the origin.
 			draw_set_transform(Vector2(rect.end.x, rect.position.y), 0.0, Vector2(-1.0, 1.0))
-			draw_texture_rect_region(_atlas, Rect2(Vector2.ZERO, rect.size), region, color)
+			draw_texture_rect_region(_page.texture(), Rect2(Vector2.ZERO, rect.size), region, color)
 			mirrored = true
 		else:
 			if mirrored:
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 				mirrored = false
-			draw_texture_rect_region(_atlas, rect, region, color)
+			draw_texture_rect_region(_page.texture(), rect, region, color)
 	if mirrored:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for pass_of: int in range(FxRing.CLOUD, FxRing.PASSES):  # Clouds, then the flames over them.
 		for ring: FxRing in _rings:
-			ring.draw(self, _atlas, pass_of)
+			ring.draw(self, _page.texture(), pass_of)
 
 
 ## The damage particles (a test hook); their ring is the first of `_rings`.
@@ -272,7 +271,7 @@ func puff_born(slot: int) -> int:
 
 ## The texture a `_draw` paints from: the only one of this layer.
 func texture() -> Texture2D:
-	return _atlas
+	return _page.texture()
 
 
 ## The tick at which an emitter of `every` ms from `phase` ms puffs: the cycle number of the match
