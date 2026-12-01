@@ -1294,6 +1294,37 @@ make it exact.
   under 1,000 lines; it is empty without a mission.
 - **No golden moves, no `STATE_FORMAT` step:** the snapshot is not sim state.
 
+### Implementation notes (P725, 2026-12-01)
+The convoy, in `MissionRoutes` (`game/sim/`), stacked on P726; §8 stands, these make it exact.
+- **Data:** `MissionRouteDef` (id, group, 1 to 8 waypoint tiles on the map, `waypoint_reach` at
+  least 1, `halt_reach` 0 or more) in `MissionRulesDef.routes` (at most 8). MissionLoad fills
+  `mission_routes` (`MissionLoad.Route`: group, first tile, count, the two reaches),
+  `mission_route_tiles` (x, y pairs) and sizes `mission_route_index` per route at -1. A ROUTE
+  action names its route. Rules: a route's group is known and, when it is the local player's,
+  LOCKED; a LOCKED group is always the local player's.
+- **State:** `mission_route_index` per route is -1 before its ROUTE action, else the waypoint it
+  drives to (the count when done), plus `ROUTE_HALTED` (256) while halted, so no new array.
+- **Steps** (`MissionRoutes.run`, in `Mission.check` after the triggers): the lead is the group's
+  lowest-id living LIVE member, so a lead that dies hands over at the same index with no new
+  order; with no living member a route stays where it is (the objectives decide). With
+  `halt_reach` above 0, a living row of a player other than the group's owner within that reach of
+  the lead halts the route: one STOP; while it stays, nothing; when none is, one MOVE to the same
+  waypoint. Otherwise, when the lead is within `waypoint_reach` of its waypoint's centre (squared,
+  integers), the index steps on and the living rows get one MOVE to the next waypoint (none after
+  the last). **Orders go out only on these transitions**, never every check, through
+  `MissionActions.point_order`.
+- **LOCKED rows take no Command:** `Sim._apply` first passes every Command through
+  `MissionRoutes.unlocked`: the same Command when it names no LIVE member of a LOCKED group (no
+  allocation), a copy without those ids when it names some, and null when it names only them,
+  which is dropped and counted in `dropped_commands`. The recorded Command is never changed. No
+  kernel sees a Command, so the twin rule of ADR 0013 does not apply here.
+- **Snapshot:** `mission_routes`, `mission_route_tiles` and `mission_route_index` are copied, and
+  the snapshot-only `mission_locked_ids` lists the living LOCKED members, ascending (the view's
+  selection skip is P727), both in `MissionCapture` (P726), the one `capture()` SYNC and WORKER
+  share.
+- **No native change, no golden moves, no `STATE_FORMAT` step:** the route arrays have existed
+  since P701 and are sized only by a mission with routes.
+
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
   sim gains one module in two steps, one hashed section, two removal marks, one event kind and one
