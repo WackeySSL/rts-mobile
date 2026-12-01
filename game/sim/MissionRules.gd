@@ -48,6 +48,7 @@ static func problems(scenario: ScenarioDef) -> PackedStringArray:
 	var triggers: Array[StringName] = _ids(mission.triggers, 0, "trigger", out)
 	var sites: Array[StringName] = _ids(mission.captives, mission.SITES_MAX, "site", out)
 	var items: Array[StringName] = _ids(mission.items, mission.ITEMS_MAX, "item", out)
+	var routes: Array[StringName] = _ids(mission.routes, mission.ROUTES_MAX, "route", out)
 	var types: Array[StringName] = _types(scenario)
 	var size: Vector2i = (
 		scenario.map.size_tiles() if scenario.map != null else scenario.map_size_tiles
@@ -77,6 +78,12 @@ static func problems(scenario: ScenarioDef) -> PackedStringArray:
 	var cap: int = scenario.rules.passenger_cap if scenario.rules != null else 0
 	if held > cap:
 		out.append("%d captives, more than passenger_cap %d" % [held, cap])
+	for route: MissionRouteDef in mission.routes:
+		_check_route(scenario, route, groups, out)
+	for group: MissionGroupDef in mission.groups:
+		var locked: bool = group != null and group.flags & MissionGroupDef.Flag.LOCKED != 0
+		if locked and group.owner != scenario.local_player:
+			out.append("group %s is LOCKED but not the local player's" % group.id)
 	for item: MissionItemDef in mission.items:
 		_check_item(scenario, item, areas, out)
 	for trigger: MissionTriggerDef in mission.triggers:
@@ -91,6 +98,9 @@ static func problems(scenario: ScenarioDef) -> PackedStringArray:
 		for action: MissionActionDef in trigger.actions:
 			var ids: Array = [areas, groups, objectives, types, sites]  # alloc-ok
 			_check_action(scenario, players, action, ids, out)
+			if action != null and action.kind == MissionActionDef.Kind.ROUTE:
+				if not routes.has(action.route):
+					out.append("a ROUTE action names no route or an unknown one")
 			if action != null and action.kind == MissionActionDef.Kind.SPAWN:
 				for block: SpawnDef in action.spawns:
 					members += block.count if block != null else 0
@@ -206,6 +216,36 @@ static func _check_claim(
 				label + " claims a building, an aircraft, an armed unit or one that cannot move"
 			)
 			return
+
+
+## A route (P725): a known group, which is LOCKED when it is the local player's; 1 to 8 waypoint
+## tiles on the map; a waypoint reach above 0 and a halt reach of 0 or more.
+static func _check_route(
+	scenario: ScenarioDef, route: MissionRouteDef, groups: Array[StringName], out: PackedStringArray
+) -> void:
+	if route == null:
+		return
+	var label: String = "route %s" % route.id
+	var at: int = groups.find(route.group)
+	if at < 0:
+		out.append(label + " names no group")
+	else:
+		var group: MissionGroupDef = scenario.mission.groups[at]
+		var free: bool = group.flags & MissionGroupDef.Flag.LOCKED == 0
+		if group.owner == scenario.local_player and free:
+			out.append(label + " drives a group of the local player that is not LOCKED")
+	var size: Vector2i = (
+		scenario.map.size_tiles() if scenario.map != null else scenario.map_size_tiles
+	)
+	var count: int = route.tiles.size()
+	if count < 1 or count > MissionRulesDef.ROUTE_TILES_MAX:
+		out.append(label + " has no waypoint or more than 8")
+	for tile: Vector2i in route.tiles:
+		if tile.x < 0 or tile.y < 0 or tile.x >= size.x or tile.y >= size.y:
+			out.append(label + " has a waypoint off the map")
+			break
+	if route.waypoint_reach < 1 or route.halt_reach < 0:
+		out.append(label + " has no waypoint reach or a negative halt reach")
 
 
 ## The owner of the group `id`, or -1.

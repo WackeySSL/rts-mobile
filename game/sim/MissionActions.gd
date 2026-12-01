@@ -19,7 +19,7 @@ extends RefCounted
 ##   an objective that is not DONE or FAILED. CREDITS: the player gains the amount (never below 0).
 ##   ALLOW: the player's type opens (1) or closes (0). END: the mission ends now, won (1) or lost.
 ## - RELEASE: the site's captives are freed now, whatever its rules say (Mission.free_site, P720).
-##   ROUTE does nothing until P725.
+## - ROUTE: the route starts (again) at its first waypoint (MissionRoutes.start_route, P725).
 
 const ACT: int = MissionLoad.Act.STRIDE
 const SPAWN: int = MissionLoad.Spawn.STRIDE
@@ -59,6 +59,8 @@ static func run(world: World, action: int) -> void:
 			Mission.end_match(world, value != 0)
 		MissionActionDef.Kind.RELEASE:
 			Mission.free_site(world, record[at + MissionLoad.Act.SITE])
+		MissionActionDef.Kind.ROUTE:
+			MissionRoutes.start_route(world, record[at + MissionLoad.Act.ROUTE])
 
 
 ## MOVE and ATTACK_MOVE (a formation slot round the point), or IDLE (STOP: stand where they are),
