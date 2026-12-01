@@ -76,7 +76,7 @@ func adopt(entry: BuildingLayer.Entry, died_tick: int, was_site: bool, flag: int
 	if entry.lift > 0:  # On relief: laid in the sorted world as the sequence ends (`_free`).
 		entry.crater_milli = radius
 	else:
-		_decals.add_crater(entry.node.position, radius)
+		_decals.add_crater(entry.node.position, radius, 0, null, entry.id)
 	if air != null and not was_site:
 		var ticks: int = (life.collapse_end_ms * Sim.TICK_RATE + 999) / 1000
 		var from: int = died_tick + ticks
@@ -311,7 +311,9 @@ func _end(slot: int) -> void:
 func _free(entry: BuildingLayer.Entry) -> void:
 	_remove_shadow(entry)
 	if entry.crater_milli > 0:  # A lifted crater, on the plateau top where the building stood.
-		_decals.add_crater(entry.node.position + entry.shift, entry.crater_milli, entry.lift, _sort)
+		_decals.add_crater(
+			entry.node.position + entry.shift, entry.crater_milli, entry.lift, _sort, entry.id
+		)
 		entry.crater_milli = 0
 	_sort.remove_child(entry.node)
 	entry.node.queue_free()
