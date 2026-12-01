@@ -6,9 +6,10 @@
 ; 2026-11-29. The mission titles are ADR 0056 section 19's. The objective card's words
 ; (`mission.card.*`, P710a) and the convoy's line and the pause menu's Leave words (P710b)
 ; are approved by Michael, 2026-12-01. The words of Cold Start and Night Crew (`mission.c1m1.*`,
-; `mission.c1m2.*`, P714) are approved by Michael, 2026-12-01 (his JA to the copy table; "Keep at
-; least 3 crew alive" and the dropped "find the post" line went to him the same day). Units and
-; buildings are named by `{type_id}` (MissionText.resolved).
+; `mission.c1m2.*`, P714) are approved by Michael, 2026-12-01 (his JA to the copy table), and so
+; are Night Crew's crew FAIL "Keep at least 3 crew alive" and dropping "Find the holding post",
+; whose moment the GROUP_SEEN message now carries (his JA, 2026-12-01). Units and buildings are
+; named by `{type_id}` (MissionText.resolved).
 
 [ext_resource type="Script" path="res://game/ui/tutorial/TutorialTextDef.gd" id="1_text"]
 
