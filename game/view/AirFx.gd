@@ -120,7 +120,8 @@ var _old_px: PackedFloat32Array = PackedFloat32Array()  ## Per kind: its sprite'
 ## Per kind: the constant scale of a flipbook kind (`FxRegions.late_scale`), read with the numbers.
 var _late: PackedFloat32Array = PackedFloat32Array()
 var _quads: int = 0
-var _drawn_quads: int = 0
+var _drawn_quads: int = 0  ## Quads the last `_draw` painted in this item.
+var _drawn_coded: int = 0  ## Ambient flames the last `_paint_coded` painted in the FxUber item.
 var _fx: FxUber = null  ## The uber material's item (ADR 0059): the flames and glow are drawn in it.
 
 
@@ -189,7 +190,7 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	_drawn_quads = _quads
+	_drawn_quads = 0
 	var page: Texture2D = _page.texture()
 	for ring: FxRing in _rings:  # The glow pass, under every other quad.
 		ring.draw(self, page, FxRing.GLOW)
@@ -197,6 +198,7 @@ func _draw() -> void:
 	for index: int in _quads:
 		if _quad_kind[index] == FLAME and not life.reduced:
 			continue  # The shader's (`_paint_coded`).
+		_drawn_quads += 1
 		var rect: Rect2 = quad_rect(index)
 		var color: Color = Color(1.0, 1.0, 1.0, _quad_alpha[index])
 		var region: Rect2 = _regions[_first_region[_quad_kind[index]] + _quad_frame[index]]
@@ -220,12 +222,14 @@ func _draw() -> void:
 ## Paints the shader's quads into the FxUber item: the ambient flames, then the rings' glow, flames
 ## and jets. Allocates nothing.
 func _paint_coded(item: CanvasItem) -> void:
+	_drawn_coded = 0
 	if life.reduced:
 		return
 	var page: Texture2D = _page.texture()
 	var uv: Rect2 = _page.uv_region()
 	for index: int in _quads:
 		if _quad_kind[index] == FLAME:
+			_drawn_coded += 1
 			var code: Color = FxShade.encode(
 				FxShade.Mode.FLAME, _quad_age[index], _quad_seed[index] & 255, _quad_alpha[index]
 			)
@@ -281,9 +285,10 @@ func quad_count() -> int:
 	return _quads
 
 
-## Quads the last `_draw` painted: the plan, one for one.
+## Quads the last frame painted: the sprites of `_draw` and the shader's flames of `_paint_coded`,
+## so a plan painted one for one gives `quad_count()`.
 func drawn_quads() -> int:
-	return _drawn_quads
+	return _drawn_quads + _drawn_coded
 
 
 ## Quad `index` of the plan: the box it is drawn in (world px), its kind (an index of `EMITTERS`),

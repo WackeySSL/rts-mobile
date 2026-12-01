@@ -267,6 +267,22 @@ func test_the_ordered_tanks_stand_idle_on_distinct_slots_around_the_point_after_
 		assert_int(world.order[30]).is_equal(World.Order.IDLE)
 
 
+## A mission's convoy (P727b): the snapshot's locked ids leave the selection on the next tick, and
+## "All army" never takes them.
+func test_a_convoys_rows_leave_and_never_join_the_selection() -> void:
+	_controller.select_all_army()
+	var all: PackedInt32Array = _controller.selection.selected.duplicate()
+	assert_int(all.size()).is_greater(2)
+	_runner.snapshot.mission_locked_ids = PackedInt32Array([all[0], all[1]])
+	_runner.ticked.emit(_runner.snapshot.tick)
+	assert_int(_controller.selection.selected.size()).is_equal(all.size() - 2)
+	assert_bool(_controller.selection.is_selected(all[0])).is_false()
+	_controller.deselect()
+	_controller.select_all_army()
+	assert_int(_controller.selection.selected.size()).is_equal(all.size() - 2)
+	_runner.snapshot.mission_locked_ids = PackedInt32Array()
+
+
 func test_a_selected_tank_that_dies_leaves_the_selection_and_the_rings_in_the_same_frame() -> void:
 	for profile: StringName in PROFILES:
 		await _fresh_match(profile)

@@ -321,7 +321,7 @@ func _heading() -> void:
 ## A row of 48 dp or more: a name, a slider of whole steps and its value (OFF while `muted`).
 func _slider(text: String, top: int, value: int, changed: Callable, muted: bool) -> HSlider:
 	var row: HBoxContainer = _row(text)
-	var slider: HSlider = HSlider.new()
+	var slider: TouchSlider = TouchSlider.new()
 	slider.theme_type_variation = &"MenuSlider"
 	slider.min_value = 0.0
 	slider.max_value = float(top)

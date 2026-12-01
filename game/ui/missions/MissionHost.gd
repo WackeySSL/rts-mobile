@@ -2,7 +2,8 @@ class_name MissionHost
 extends RefCounted
 ## Adds the objective card to a mission's match (ADR 0056 section 14, plan row P710a), as
 ## TutorialHost adds the coach to a lesson's: under the HUD layer, wired to the runner, the HUD's
-## state, the strike aim and the side's commander. Nothing for a skirmish or a lesson.
+## state, the strike aim, the side's commander and the match's CoverClock (B22) as the card's clock.
+## Nothing for a skirmish or a lesson.
 
 
 ## Adds the card under `main` when its match is a mission; returns it, or null.
@@ -24,6 +25,10 @@ static func attach(main: Node, flow_node: Node = null) -> MissionCard:
 	card.dock.strike_aim = _find(main, "StrikeAim") as StrikeAim
 	card.dock.hud_root = layer
 	card.dock.settings = card.settings
+	card.controller = _find(main, "PlayerController") as PlayerController
+	var cover: CoverClock = _find(main, "CoverClock") as CoverClock
+	if cover != null:  # B22: the fold count runs on match time, never behind the map or pause.
+		card.clock = cover.now_ms
 	if mission != null:
 		card.commander_key = StringName("mission.commander.%s.name" % mission.side)
 	layer.add_child(card)

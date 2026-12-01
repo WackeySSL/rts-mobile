@@ -668,6 +668,11 @@ The forms are written here in words before they are modelled.
   75 %).
 - **The Hubcar's running gear and emitters.** `wheels` (six); an `exhaust` at the tail, a `damage` point and the KRITISK `burn2`
   on the hub, a `hang` bracket on the camera side; `scar_milli` 500.
+- **The Hubcar's brace frames (P864).** A `brace` pose part: three hull frames in the one deploy heading (`d08`, the
+  view's 45 degrees), the fold-out in three steps, drawn from model poses (never edited frames). The four dark pads at the
+  deck's corners drop to the ground as short feet; the body settles a little onto them; the stacked solar petals on the hub
+  start to fan out, each plate turned a little further than the one under it. Nothing opens like a lid and nothing swings
+  like a crane. Team panels stay as in the hull (key band, ADR 0050).
 - **Canvas.** Hull 162 x 106, shadow 224 x 114, in 2x px. The pages count every sheet of the index, so they grow now,
   although no match bakes the Hubcar until P859 rosters it: page 1 cross-faction 2768 to 2835 and the Lumen Accord
   mirror 2621 to 2716; page 2 cross-faction 2602 to 2720 and the Lumen Accord mirror 1480 to 1596
@@ -694,6 +699,10 @@ The forms are written here in words before they are modelled.
   wide lattice of its mast, and from the Bunk Wagon by its open deck under the mast where the wagon has a tall box.
 - **The Spudder's running gear and emitters.** `tracks`; an `exhaust` and the `damage` and `burn2` points on the winch house roof
   and a `hang` bracket on the right flank. No turret, no muzzle, no damage picture (a unit shows none).
+- **The Spudder's brace frames (P864).** A `brace` pose part: three hull frames in the one deploy heading (`d08`), drawn
+  from model poses. The four outrigger beams run out sideways with their jacks (f0); the jacks reach the ground and the
+  whole hull lifts a little off its tracks (f1); the lattice drilling mast starts to rise off its rest over the winch house
+  (f2). Beams, jacks and pads keep the hull's own materials and team pads; no crane arm, no boom, no lid.
 
 ### The minelayers (P292)
 
@@ -2727,7 +2736,7 @@ in doubt, choose a plainer real-world form.
 | Ghost hatch | Bold diagonal bands rising to the right, a seamless tile. | `ui/ghost_hatch.svg`, 128x128, see "Ghosts" |
 | Ghost dots | Small round dots in a staggered lattice, a seamless tile. The game no longer draws it (the last-seen ghost is a dimmed body); the gallery's Ground page still does. | `ui/ghost_seen.svg`, 128x128, see "Ghosts" |
 | Ground diamond | One cell of ground seen at 2:1: a 128 x 64 diamond whose base colour reaches every edge, with no rim, and a few objects (tufts, ripples, bushes, boulders, swells, pits) in the middle, an a and a b for each of the six terrains. | `ground/<terrain_id>_{a,b}.svg`, 128x64, see "Iso ground tiles" |
-| Field stage | A cell of an oil or gas field as an overlay on the ore earth: a black pool with a sheen or a pale crust over a vent that fills the cell when full, shrinks to a pool clear of the sides when half and is a cracked stain or a dusty crust when dry. | `fields/<kind>_<stage>.svg`, 128x64, see "Fields" |
+| Field stage | A cell of an oil or gas field as an overlay on the ore earth: a black pool with a sheen or a dark crust over a vent that fills the cell when full, shrinks to a pool clear of the sides when half and is a cracked stain or a dusty crust when dry. | `fields/<kind>_<stage>.svg`, 128x64, see "Fields" |
 | Wellhead | A square concrete pad with a squat valve tree: a stout steel column with two flanges and two short arms that end in valves with dark hand-wheels, a small lamp on the cap, and a low flowline with a choke block running off to the south-east; neutral, no team colour. | `fields/wellhead.svg`, 112x116, anchor (56, 88); `fields/wellhead_shadow.svg`, 140x72, anchor (56, 31) |
 | Brine intake | A square pale concrete pad with a white ceramic well casing, a pale brine-green band and a small grey pump head, and a pipe bending down into a low trough of brine; neutral, no team colour. | `fields/brine_intake.svg`, 112x116, anchor (56, 88); `fields/brine_intake_shadow.svg`, 140x72, anchor (56, 31) |
 | Pumpjack (P830) | The oil field's prop: the wellhead's pad with a skid, motor box and gearbox, two A-frame samson posts, a dark walking beam with a muted rust horse head, a bridle and polished rod into a stuffing box, and two cranks with sector counterweights; 12 frames of one slow nod; neutral, no team colour. | `fields/pumpjack_fNN.svg` (NN 00 to 11), 106x116, anchor (53, 87); `fields/pumpjack_shadow.svg`, 150x68, anchor (59, 34) |
@@ -3501,6 +3510,14 @@ ground layer draws it at scale 0.5 (ADR 0053 sections 3 and 7).
   cliff face that the cell beside the ramp does not draw. A one-cell ramp towards the camera
   (`se_whole_plain`, `sw_whole_plain`) is exactly edge on (a 64-texel rise over one diamond height
   hides the surface), so it has no piece (`has_piece` is false) and its cheek stands alone.
+  **Back wall** (B21, v1.102): a ramp cut into the plateau, so that raised ground lies beside its low span, shows the
+  plateau's own cliff face over the low span too. `low_<dir>_back` is the low piece with that wall on its min lateral
+  edge (the `ne` edge for `nw`/`se` ramps, the `nw` edge for `ne`/`sw`), full plateau height at the foot to the high
+  cheek's start height at the span joint, the cliff material and seeds of `high_<dir>_cheek` so the two meet without a
+  seam; `low_<dir>_back_front` (`ne` and `nw` only) is that plus the low cheek (a one-wide ramp); `se` and `sw` have no front stub, so they have no `back_front`. The piece is chosen from the neighbour
+  heights (`RampKit`): the back wall where the cell beside the min end column is high or cliff, the front cheek where the
+  cell beside the max end column is not; a ramp that juts out over low ground keeps `low_<dir>_cheek` and
+  `high_<dir>_cheek`. The `se` and `sw` back pieces carry no front stub (P688d). 6 pieces, 128 x 126, origin y 94.
   **Corner ramps** (P688c, P688d, ADR 0055 R5; `rock/ramp_corner/<climb>_<part>`, 16 pieces; climbs `n`, `e`, `w` and,
   since P688d, the back corner `s`, the point reflection of `n`: `s_outer`, `s_side_se`, `s_side_sw`, `s_inner`). Silhouette:
   one earth-and-gravel slope that wraps a plateau's convex corner like the foot of a hill, a quarter cone
@@ -3755,7 +3772,7 @@ or `ore_b`, the stained earth) with a **stage** drawn over it. The stage is view
 two thirds of `ore_cell_max`, **half** above one third, **dry** below, so a harvested cell steps down
 and a regrowing one climbs back. **Oil or gas** is a view-only choice per field (the first cell's
 function or `MapDef.field_kinds`, P116); both kinds pay the same. The art is drawn in the oil
-and gas look of the canvas's resource board (a black pool with a sheen, a pale crust over a vent) and
+and gas look of the canvas's resource board (a black pool with a sheen, a dark crust over a vent) and
 re-authored; nothing is copied. **Brine** (P816, ADR 0061) is the third kind: the lithium brine
 cells that Facet extracts, drawn as a pale salt flat with pans of pale blue-green brine, not as
 oil; the salt-flat look is the real one of a lithium salar, not another game's resource art. In
@@ -3780,9 +3797,9 @@ cell nearest it. A mirror match draws one look and one prop a field.
 | `oil_full.svg` | full | A near-black pool that fills the whole cell and touches the middle of all four sides, so full cells run together into one lake, with a darker core, three muted teal, violet and olive sheen streaks and a pale glint on its upper left. |
 | `oil_half.svg` | half | A smaller black pool in the middle of the cell, clear of its sides, inside a wide dull film of oil that has dried back, with two sheen streaks and a pale glint. |
 | `oil_dry.svg` | dry | A dull dark stain in the middle of the cell, cut by four jagged cracks that run out from its centre, with three small black tar blobs and no standing oil. |
-| `gas_full.svg` | full | A bright chalky crust that fills the whole cell and touches the middle of all four sides, split by four dark fissures that meet in a dark vent with a pale blue glow, and two flat wisps of steam drifting up and to the left. |
-| `gas_half.svg` | half | A smaller pale crust in the middle of the cell, clear of its sides, with a dusty ring around it, four dark fissures, a small dark vent with a faint blue glow and one flat wisp of steam. |
-| `gas_dry.svg` | dry | A dull dusty crust in the middle of the cell, clear of its sides, broken by six dark cracks that run out from a small dead vent, with no glow and no steam. |
+| `gas_full.svg` | full | A dark grey-brown crust that fills the whole cell and touches the middle of all four sides, split by four black fissures that meet in a black vent with a pale grey haze, and two flat wisps of steam drifting up and to the left. |
+| `gas_half.svg` | half | A smaller dark grey-brown crust in the middle of the cell, clear of its sides, with a lighter dusty ring around it, four black fissures, a small black vent with a faint grey haze and one flat wisp of steam. |
+| `gas_dry.svg` | dry | A dull grey-brown crust in the middle of the cell, the lightest of the three but still dark, clear of its sides, broken by six black cracks that run out from a small dead vent, with no haze and no steam. |
 | `brine_full.svg` | full | A pale salt crust that fills the whole cell and touches the middle of all four sides, so full cells run together into one white flat, crossed by a net of low salt ridges, with five shallow pans of pale blue-green brine, each rimmed by a raised white salt ridge, and a light glint on each pan. |
 | `brine_half.svg` | half | A smaller pale salt crust in the middle of the cell, clear of its sides, inside a thin ring of dull dust, with three small pans of pale blue-green brine in raised white ridges. |
 | `brine_dry.svg` | dry | A pale cracked salt crust in the middle of the cell, clear of its sides, broken into plates by a net of grey cracks, with a few raised white crust edges and no standing brine. |
@@ -3790,11 +3807,12 @@ cell nearest it. A mirror match draws one look and one prop a field.
 - **Colours**: oil pool #171C20 on a deeper #1B2125 and a core of #0B0E10, the dried film #2B2822,
   the stain #4A3E31, cracks and tar #1C1712, the sheen #3E6A70, #5C4F7C and #6A6A44 (muted teal,
   violet and olive, the only saturated colours in the ground: the resource), the glints #9DB4B8 and
-  #6E8A8F. Gas crust, one set of tones for each stage (P105b, the first drawing's tones times 0.80
-  for full, 0.90 for half and 0.96 for dry): full crust #BDBA9E with a lit #C4C2B0 and a shaded
-  #A6A180; half crust #D4D1B2 with a lit #DDDAC6 inside a dust ring #ADA785; dry dust #C3BC99 and
-  #BEB794 with a darker #968F71 round the vent. In all three stages the fissures and vent are
-  #2B2620, the glow #BFE0E8 and #F4FBFC and the steam white at 40 to 55 %. None of them is a key
+  #6E8A8F. Gas crust (B28: a dark grey-brown, fossil reads dark and only lithium white), one set
+  of tones for each stage, lighter as it dries: full crust #59534C with a lit #635D55 and a shaded
+  #4E4841; half crust #716B62 with a lit #7C766D inside a lighter dust ring #777067; dry dust
+  #928B80 and #8C867B with a darker #777168 round the vent. In all three stages the fissures and
+  vent are #1F1B17, the haze #A9A69F and #D8D6D0 (light on the dark crust) and the steam white at
+  40 to 55 %. None of them is a key
   colour or in a key band (these are not faction frames). Brine (P816): the salt #ECE9E0, its
   ridges #FFFFFF over #D9D4C6 with a lit #F7F5EF, the pans #B9D6D1 with a deeper #9FC4BF, rims
   #C9C2B1 and a glint #EAF5F3; the half stage's dust ring #D6CFBC; the dry crust #E6E2D5 and
@@ -3805,16 +3823,21 @@ cell nearest it. A mirror match draws one look and one prop a field.
   full 224 (a white flat with pans), half 209, dry 197 (12 over sand). Brine is a salt flat, so its
   brightness is the look, not a slip; Michael sees it beside the oil field.
 - **Greyscale check** (P105, a stage over `ground/ore_a.svg`, 32 px wide, the mean Rec. 601 luminance of
-  the pixels with alpha above 0.9): oil full 30, half 44, dry 57 and gas full 173, half 152, dry 138 and brine full 224, half 209, dry 197
+  the pixels with alpha above 0.9): oil full 30, half 44, dry 57 and gas full 84, half 96, dry 108 and brine full 224, half 209, dry 197
   (P105b: the ground has no rim and the gas crust is duller; the first P105 drawing had 32, 44, 56
   and 207, 166, 142).
-  Oil is dark and steps up as it dries, gas is bright and steps down; the six are at least 11 grey
+  Oil is darkest and gas a dark crust, and both step up as they dry; the stages are at least 11 grey
   levels from each other and from every ground tile (the nearest are oil dry 57 and the ore earth
-  70, gas dry 138 and grass 126, gas full 173 and sand 185, gas half 152 and gas dry 138), and each gas
-  stage is at least 80 above the oil stage of its name (the dry pair is the nearest, 81 apart). At
+  70, gas full 84 and the ore earth 70, gas dry 108 and gas half 96), except gas against water,
+  scrub and rock (**B28**): all three sit in the dark band with gas (water 83, scrub 97, rock 110),
+  so a gas cell is told from them by hue and pattern (a warm grey-brown crust with black fissures and
+  a pale vent, against blue water, green scrub and cool grey rock), not by grey. Each gas stage is
+  more than 40 above the oil stage of its name (measured 51 to 54) and more than 80 under the
+  darkest brine stage (measured 89, gas dry against brine dry): fossil reads dark, lithium white. At
   32 px a full oil cell is a black diamond, a half cell a black pool in brown, a dry cell a brown
-  diamond with a dark cross; a full gas cell is a pale grey-beige diamond a little darker than sand
-  with a dark star, a half one a pale pool in brown and a dry one a dull beige pool with spokes.
+  diamond with a dark cross; a full gas cell is a dark grey-brown diamond a little lighter than the
+  ore earth with a black star, a half one a grey-brown pool in a lighter ring and a dry one a dull
+  grey-brown pool with spokes.
 - **Gas crust, one factor for each stage (P105b, Michael's choice B of 2026-10-27)**: Michael's
   phone check found the gas crust too bright (a full cell was 213 at 32 px against sand 185) and
   asked for its pale tones 10 to 15 % duller. One factor for all three stages cannot keep the rule
@@ -3824,7 +3847,7 @@ cell nearest it. A mirror match draws one look and one prop a field.
   dark fissures, the vent, its glow and the steam are as drawn. The means are 172.5, 151.9 and 138.0
   (173, 152, 138), so every check above holds: a full cell is 12 under sand, a dry cell 12 over
   grass and 81 over dry oil. The brightest stage, the full crust, is clearly the duller; the dry
-  one hardly changes, on purpose.
+  one hardly changes, on purpose. B28 replaced these tones with the dark crust above.
 - **Wellhead** (`fields/wellhead.svg` and `fields/wellhead_shadow.svg`): a neutral prop that stands
   on a field, decor and not a row. A square concrete pad carries a squat valve tree, a stout steel
   column with two flanges and a cross of two short arms that end in valves with dark hand-wheels, a
@@ -4391,5 +4414,8 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-01 | v1.98 (P764, touch-ux-dev, ADR 0059 section 3, no new art): the life rings draw the `smoke`, `soot` and `dust` flipbooks instead of the hand-drawn life sprites: damage smoke, soot and crater smoke, collapse dust, muzzle puff and stack smoke, one cell by age, base anchor on the source point, one scale (the old late width over the strip's fill), no growth; the sprites `smoke`, `soot`, `puff` and `dust_cloud` stay in the atlas, unused ("Life effects"). Look approved by Michael 2026-12-01 (damage_smoke_tint 0.40) |
 | 2026-12-01 | v1.99 (B14, lane s4, ADR 0053 section 5, no rule change; v1.94 is P798's, v1.96 P799b's, v1.97 P766's, v1.98 P764's): below bake scale 1.0 the atlas resizes a pre-rendered building frame on premultiplied alpha (`ArtResize.lanczos`, as the build cards), so the clear texels no longer darken its edge: at 0.25 about 70 % of the refinery hull's edge texels were over 0.1 darker. Every PNG building frame packed below 1.0 changes at its edge only; sizes, regions and pins stay. Look approved by Michael 2026-12-01 (`claude/b14-shots`). |
 | 2026-12-01 | v1.100 (P818, lane s5, no rule change; v1.95 is P820's, v1.96 P799b's, v1.97 P766's, v1.98 P764's, v1.99 B14's): the Salt Hall (`renew_refinery`) is a salt and battery works: a low glass hall around the kept dock mouth, three titanium evaporation pans with pale brine stepping down from west to east, a glass pump column at the back west corner, and white salt heaps and two battery racks on the open east slab. The steam rises from the two upper pans and stops at damage stage 2. The hull is 384 x 306 with its anchor at (192, 114) (was 384 x 294 and (192, 101)), the shadow 456 x 230; 63 px tall at zoom 1 and a team share of 9.8 %. The dock, the footprint and the art id are unchanged. |
+| 2026-12-01 | v1.102 (B21, art-director, ADR 0055 R6, no rule change; Michael's phone check): a ramp cut into the plateau showed an open triangle of plateau grass where the plateau's cliff face should drop to the ramp surface over the low span; `RampKit` now chooses the end columns' walls from the neighbour heights, and 6 new pieces `rock/ramp/<dir>_low_back` and `ne`/`nw_low_back_front` (the plateau face over the low span, joined to `high_<dir>_cheek`) are baked from `rock_detail.tres`; ramps that jut out keep today's keys |
+| 2026-12-01 | v1.103 (P864, art-director, ADR 0063 section 9; no rule change; v1.94 is P798's): the HQ vehicles' brace frames. A new pose part `brace` (`ArtModel.POSE_PARTS`): 3 hull frames in ONE direction, the deploy heading (`brace heading 8` in the model: `d08`, the view's 45 degrees; `IsoSheetDef.brace_dir`), with its own canvas and boxes, so the atlas holds 3 frames per side, not 48. A new pose move `stretch <axis> <factor> <px> <py> <pz>` (a jack that reaches the ground). The Spudder's outriggers run out, its jacks reach the ground and the hull lifts, its mast starts to rise; the Hubcar's pads drop, its body settles, its petals fan. Page 1 grows 49 rows (cross), 22 (Derrick mirror) and 8 (Lumen mirror). |
 | 2026-12-01 | v1.106 (P771, gameplay-dev, ADR 0059 section 2, no new art; v1.98 is P764's, v1.99 B14's, v1.100 P818's, v1.101-v1.105 taken): the flames, the glow and the jet are the shader's: the damage, collapse, vehicle and stack fire in `fx_uber.gdshader`'s FLAME mode, the gas jet as JET (a flame lying down) and the glow as a radial ramp, in `AirFx`'s FxUber item over a region-local UV cell on the effects page (`FxUvCell`); the ramp, flicker, cooling and glow colour are `data/life_settings.tres`; reduced effects draw the sprites as before ("Life effects"). Look approved by Michael 2026-12-01 |
 | 2026-12-01 | v1.107 (B26, gameplay-dev, no new art; v1.106 is P771's; the gas jet approved by Michael 2026-12-01): Michael's one exception to "SKADET is smoke only" (P754): a SKADET building's `dmg_gas` points burn the gas `jet` (nozzle on the point, away from the wall) with its weak `glow`, drawn by P771's JET shader mode; every other point stays smoke only and KRITISK is unchanged ("Life effects", sheet format). |
+| 2026-12-01 | v1.108 (B28, lane s5, a rule change in "Fields"; v1.107 is B26's): the gas field stages are a dark grey-brown crust, so everything fossil (oil and gas) reads dark and only lithium (brine) white, and a Tanker on a mixed field is not read as harvesting lithium. Colours only, by hand, the shapes as drawn: crust #59534C (full), #716B62 (half), #928B80 (dry), black fissures and vent #1F1B17 with a pale grey haze #A9A69F and #D8D6D0 in place of the blue glow. At 32 px the stages measure 84, 96 and 108 (were 173, 152 and 138) and step up as they dry. The rule change: gas shares its grey band with water (83), scrub (97) and rock (110) and is told from them by hue and pattern, not by grey; every other 11-level gap holds. Each gas stage is now more than 40 above the oil stage of its name (was 80) and more than 80 under the darkest brine stage (a new check). |

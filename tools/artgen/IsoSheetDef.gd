@@ -18,6 +18,7 @@ extends Resource
 ## A damage patch is anchored like the body (the footprint's back corner), in a canvas of its own.
 
 const ROOT: String = "res://assets/art/iso"
+const BRACE: StringName = &"brace"  ## The part of an HQ vehicle's fold-out frames, one direction.
 
 @export var art_id: StringName = &""
 ## `fossil` or `renew`, never shown in the game; `neutral` for the damage overlays' sheet.
@@ -51,6 +52,10 @@ const ROOT: String = "res://assets/art/iso"
 ## page budget of ADR 0027 section 4 do not carry it. From the model's `mission_only`.
 @export var mission_only: bool = false
 @export var icon: String = ""  ## The item card, a texture.
+## The one hull direction (`d<NN>`) the `brace` part (an HQ vehicle's fold-out frames, P864) is
+## drawn in: its deploy heading. `brace` has one direction (`counts` 1) and `directions(&"brace")`
+## is `[brace_dir]`. -1 for a sheet without a `brace` part.
+@export var brace_dir: int = -1
 ## A squad's ground travel per walk cycle in milli-tiles (the walk frame advances every quarter of
 ## it, ADR 0027 section 5); 0 without a `walk` part.
 @export var stride_milli: int = 0
@@ -181,7 +186,7 @@ func origin(part: StringName) -> Vector2i:
 ## `boxes`, so its `frame_box` is the whole canvas.
 func has_boxes(part: StringName) -> bool:
 	var at: int = parts.find(String(part))
-	return at >= 0 and counts[at] > 1 and part != &"shadow"
+	return at >= 0 and (counts[at] > 1 or part == BRACE) and part != &"shadow"
 
 
 ## Whether the sheet has frame `frame` of direction `dir` (as in `d<NN>`) of `part`.
@@ -189,6 +194,8 @@ func has_frame(part: StringName, dir: int, frame: int = 0) -> bool:
 	var at: int = parts.find(String(part))
 	if at < 0:
 		return false
+	if part == BRACE:
+		return dir == brace_dir and frame >= 0 and frame < frame_count(part)
 	var step: int = 16 / counts[at]
 	return dir >= 0 and dir <= 15 and dir % step == 0 and frame >= 0 and frame < frame_count(part)
 
@@ -214,7 +221,7 @@ func frame_box(part: StringName, dir: int, frame: int = 0) -> Rect2i:
 	for i: int in at:
 		if has_boxes(StringName(parts[i])):
 			first += counts[i] * frame_count(StringName(parts[i]))
-	var index: int = first + (dir / step) * per_part + frame
+	var index: int = first + (0 if part == BRACE else dir / step) * per_part + frame
 	return Rect2i(
 		boxes[4 * index], boxes[4 * index + 1], boxes[4 * index + 2], boxes[4 * index + 3]
 	)
@@ -225,6 +232,9 @@ func directions(part: StringName) -> PackedInt32Array:
 	var at: int = parts.find(String(part))
 	var found: PackedInt32Array = PackedInt32Array()
 	if at < 0:
+		return found
+	if part == BRACE:
+		found.append(brace_dir)
 		return found
 	for i: int in counts[at]:
 		found.append(i * (16 / counts[at]) if counts[at] > 1 else -1)

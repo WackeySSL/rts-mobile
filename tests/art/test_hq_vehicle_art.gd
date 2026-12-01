@@ -2,8 +2,9 @@ extends GdUnitTestSuite
 ## The HQ vehicles' art (ADR 0063 section 9, plan 2026-11-30-hq-vehicle, STYLE.md "The HQ
 ## vehicles"): Facet's **Hubcar** (`renew_hq_vehicle`, P858) and Ironward's **Spudder**
 ## (`fossil_hq_vehicle`, P857). Each is a detail-2 vehicle model with a hull in 16 directions, a
-## cast shadow and an item card, no turret, no damage picture (a unit shows none) and no lift. It
-## pins the sheet's parts, the running gear and the emitters, the team share at zoom 1 (30 to 65 %
+## cast shadow, a `brace` part (3 frames in the one deploy heading, P864) and an item card, no
+## turret, no damage picture (a unit shows none) and no lift. It pins the sheet's parts, the
+## running gear and the emitters, the team share at zoom 1 (30 to 65 %
 ## in the default view and 25 to 75 % in every direction, the key band, ADR 0050 A3), a shadow that
 ## is one connected mark, and the silhouette at 32 px in greyscale against its own side's ground
 ## vehicles and carrier (the ADR names the risk of mixing the Hubcar up with the Linecar at a
@@ -65,7 +66,7 @@ func test_a_sheet_is_a_hull_in_16_directions_and_a_shadow_with_a_card() -> void:
 		assert_str(model.silhouette).starts_with(NAMES[id] + ":")
 		var sheet: IsoSheetDef = _index.sheet(id)
 		assert_array(Array(sheet.parts)).override_failure_message(String(id)).is_equal(
-			["hull", "shadow"]
+			["hull", "brace", "shadow"]
 		)
 		assert_array(sheet.directions(&"hull")).is_equal(range(16))
 		assert_array(sheet.directions(&"shadow")).is_equal(range(16))

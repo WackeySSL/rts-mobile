@@ -722,6 +722,16 @@ static func _tile(pos: Vector2i) -> Vector2i:
 	return Vector2i(maxi(pos.x, 0) / per, maxi(pos.y, 0) / per)
 
 
+## The tile of a point in milli-tiles (public for the other managers).
+static func tile_of(pos: Vector2i) -> Vector2i:
+	return _tile(pos)
+
+
+## The squared distance of two points (public for the other managers).
+static func distance2(a: Vector2i, b: Vector2i) -> int:
+	return _distance(a, b)
+
+
 ## Whether `type` produces a tab (a building with a queue).
 static func is_producer(view: PlayerView, type: int) -> bool:
 	var tab: int = (
