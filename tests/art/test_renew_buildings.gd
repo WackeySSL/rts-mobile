@@ -29,7 +29,7 @@ const IDS: Array[StringName] = [
 const NAMES: Dictionary[StringName, String] = {
 	&"renew_hq": "Grid Hub",
 	&"renew_power": "Wind Park",
-	&"renew_refinery": "Fuel Works",
+	&"renew_refinery": "Salt Hall",
 	&"renew_barracks": "Crew Hall",
 	&"renew_factory": "Motor Hall",
 	&"renew_radar": "Relay Post",
