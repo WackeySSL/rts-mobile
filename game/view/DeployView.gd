@@ -36,6 +36,11 @@ const MAX_WAVES: int = 64  ## Rows of dust at most, for a set-up far longer than
 const SALT_ROW: int = 0x7A000000  ## Of `LifeClock`: the look of the rows' puffs.
 const SALT_PUFF: int = 0x79000000  ## Of `LifeClock`: the look of the reduced puff.
 
+## The vehicles whose Headquarters has no body frame for their faction, decided once in `_begin`:
+## no rise, and the hull stays shown to the swap (`hull_step`). Static, so that `UnitLayer` reads
+## what the scene's one DeployView decided; emptied with a new match.
+static var _bare: Dictionary[int, bool] = {}
+
 var _sort: WorldSort
 var _serial: int = -1
 var _stamp: int = 0
@@ -53,7 +58,6 @@ class Rise:
 	var step: int = -1  ## The trim written; 0 is hidden.
 	var tiles: Rect2i = Rect2i()
 	var centre: Vector2 = Vector2.ZERO  ## The footprint centre, world px.
-	var rise_px: float = 0.0
 	var dusted: bool = false  ## The reduced puff is born.
 	var waves: int = 0  ## The rows of dust born.
 	var foot_y: float = 0.0  ## The cut line (the footprint's front corner), world px.
@@ -91,6 +95,8 @@ static func hull_step(snap: MatchSnapshot, row: int, now_ms: float, life: LifeSe
 		return NONE
 	var done: float = progress(snap, row, now_ms)
 	if done * 100.0 >= float(life.deploy_hide_percent):
+		if _bare.has(snap.unit_id[row]):  # No Headquarters to rise: the hull holds to the swap.
+			return maxi(life.deploy_brace_frames - 1, 0)
 		return HIDDEN
 	var brace: float = maxf(float(life.deploy_brace_percent) / 100.0, 0.001)
 	return clampi(
@@ -173,7 +179,7 @@ func play(
 		if progress(snap, row, now_ms) * 100.0 < from:
 			continue
 		var rise: Rise = _find(snap.unit_id[row])
-		if rise == null:
+		if rise == null and not _bare.has(snap.unit_id[row]):
 			rise = _begin(snap, row)
 		if rise != null:
 			rise.stamp = _stamp
@@ -189,6 +195,7 @@ func play(
 func clear() -> void:
 	while not _list.is_empty():
 		_end(_list.size() - 1)
+	_bare.clear()
 
 
 # One rise at this frame: its fog, its trim, its dust or puff.
@@ -237,16 +244,22 @@ func _play_rise(
 	var gap: float = float(maxi(life.deploy_dust_gap_ms, 1))
 	var puffs: int = maxi(life.deploy_dust_puffs, 1)
 	var spread: float = rise.half_w * float(life.deploy_dust_spread_milli) / 1000.0
+	var ring: FxRing = air.collapses().ring
+	var lived: float = float(life.collapse_dust_life_ms)
 	while rise.waves < MAX_WAVES:
 		var born: float = first_ms + float(rise.waves) * gap
 		if born >= end_ms or born > now_ms:
 			break
+		rise.waves += 1
+		# A row that has lived out (a resume, an enemy first seen late) is only counted, and a row
+		# the ring has no free room for is skipped: no live puff of another sequence is overwritten.
+		if born + lived <= now_ms or ring.count() + puffs > ring.capacity():
+			continue
 		for k: int in puffs:
 			var share: float = (2.0 * float(k) / float(puffs - 1) - 1.0) if puffs > 1 else 0.0
 			var spot: Vector2 = Vector2(rise.centre.x + share * spread, rise.foot_y)
-			var look: int = LifeClock.mix(rise.id, SALT_ROW + rise.waves * puffs + k)
-			air.collapses().ring.add(CollapseFx.Style.DUST, spot, born, look)
-		rise.waves += 1
+			var look: int = LifeClock.mix(rise.id, SALT_ROW + (rise.waves - 1) * puffs + k)
+			ring.add(CollapseFx.Style.DUST, spot, born, look)
 
 
 # Shows the lower `step` of `steps` shares of the picture's rows: the foot stays on the ground, the
@@ -271,12 +284,14 @@ func _begin(snap: MatchSnapshot, row: int) -> Rise:
 	var hq: int = snap.type_deploys_to[snap.type_index[row]]
 	var sheet: IsoSheetDef = _sort.sheet(snap.type_ids[hq])
 	if sheet == null or not sheet.has_part(BODY):
+		_bare[snap.unit_id[row]] = true
 		return null
 	var body: Sprite2D = Sprite2D.new()
 	_sort.dress(body, sheet, BODY)
 	_sort.show_frame(body, sheet, BODY, NO_FRAME, snap.owner[row])
-	if not body.visible:
+	if not body.visible:  # Decided once: no Sprite2D is made for it again.
 		body.free()
+		_bare[snap.unit_id[row]] = true
 		return null
 	var rise: Rise = Rise.new()
 	rise.id = snap.unit_id[row]
@@ -298,9 +313,6 @@ func _begin(snap: MatchSnapshot, row: int) -> Rise:
 	rise.centre = rise.node.position + body.position
 	rise.foot_y = rise.centre.y + float((foot.x + foot.y) * IsoProjection.HALF_H) * 0.5
 	rise.half_w = float((foot.x + foot.y) * IsoProjection.HALF_W) * 0.5
-	rise.rise_px = maxf(
-		float(foot.x * IsoProjection.HALF_H), -body.get_rect().position.y * body.scale.y
-	)
 	rise.started = snap.ready_tick[row] - snap.type_deploy_ticks[snap.type_index[row]]
 	_sort.add_child(rise.node)
 	_list.append(rise)

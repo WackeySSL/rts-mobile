@@ -736,7 +736,8 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	var armours: PackedInt32Array = snap.type_armour
 	var orders: PackedInt32Array = snap.order
 	var reduced: bool = life.reduced
-	var now_ms: float = LifeClock.ms(snap, alpha)
+	var cells: PackedInt32Array = snap.deploy_cell  # P863: only a deploying row asks DeployView.
+	var readies: PackedInt32Array = snap.ready_tick
 	var field: ReliefField = world_sort.relief
 	var lifting: bool = not field.flat()
 	docks.begin(snap, world_sort, player, idle_ms, life)
@@ -754,7 +755,9 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 		var sorted_at: Vector2 = at + Vector2(0.0, Relief.pad_px(lift)) if lift > 0 else at
 		if rigs[row].position != sorted_at:
 			rigs[row].position = sorted_at
-		var fold: int = DeployView.hull_step(snap, row, now_ms, life)  # P863: brace, or HIDDEN.
+		var fold: int = DeployView.NONE  # P863: the brace step, or HIDDEN; on the idle clock.
+		if cells[row] > 0 and readies[row] > 0:
+			fold = DeployView.hull_step(snap, row, idle_ms, life)
 		var shown: bool = fold != DeployView.HIDDEN
 		if fogged and owners[row] != player:
 			shown = shown and counts[counts_at + snap.cell_of(cur_x[row], cur_y[row])] > 0

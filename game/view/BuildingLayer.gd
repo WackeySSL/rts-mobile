@@ -204,7 +204,7 @@ func _process(delta: float) -> void:
 		_write_stages(snap)
 	_deploy.play(
 		snap,
-		LifeClock.ms(snap, runner.alpha()),
+		_rig_life.idle_clock(snap, runner.alpha()),  # Never goes back, even after a pause.
 		FogLayer.local_player_of(runner),
 		reveal_enemies,
 		life,

@@ -522,3 +522,80 @@ func _hq_id(spot: Vector2i) -> int:
 		if snap.pos_x[row] == at.x and snap.pos_y[row] == at.y:
 			return snap.unit_id[row]
 	return -1
+
+
+## MUST of lens-2 on #951: after a pause in WORKER mode the match time steps back up to a tick
+## (`_micro_ticks` reset), but the fold-out reads the idle clock, which never goes back: a frame at
+## alpha 0.8 of the tick that crosses the hide, then the same tick at alpha 0, keeps the vehicle
+## hidden, the rise shown and its trim.
+func test_a_pause_that_steps_match_time_back_never_plays_the_fold_out_backwards() -> void:
+	_open()
+	var row: int = _arm(Rig.row_of(_runner.snapshot, &"fossil_hq_vehicle"), FOSSIL_SPOT)
+	var id: int = _runner.snapshot.unit_id[row]
+	var crossing: int = _start + ceili(float(_total) * 0.5) - 1
+	assert_bool(float(crossing - _start) / float(_total) < 0.5).is_true()
+	assert_bool((float(crossing - _start) + 0.8) / float(_total) >= 0.5).is_true()
+	Recoil.at(_runner, crossing, 0.8)
+	_buildings._process(0.0)
+	_units._process(0.8)
+	assert_bool(_units.rig(row).visible).is_false()
+	var step: int = _buildings.deploy().step_of(id)
+	assert_int(step).is_greater(0)
+	Recoil.at(_runner, crossing, 0.0)  # The resume: the same tick, its alpha back at 0.
+	_buildings._process(0.0)
+	_units._process(0.0)
+	assert_bool(_units.rig(row).visible).is_false()
+	assert_int(_buildings.deploy().step_of(id)).is_equal(step)
+	assert_bool(_buildings.deploy().node_of(id).visible).is_true()
+
+
+## SHOULD 1 of lens-2: a first frame late in the set-up (a resume, an enemy first seen at 95 %)
+## counts every past row of dust but adds only the rows still alive, so no live puff of another
+## sequence is overwritten.
+func test_a_first_frame_at_95_percent_adds_only_the_rows_still_alive() -> void:
+	_open()
+	var row: int = _arm(Rig.row_of(_runner.snapshot, &"fossil_hq_vehicle"), FOSSIL_SPOT)
+	var id: int = _runner.snapshot.unit_id[row]
+	_air.collapses().ring.clear()
+	var at: float = float(_start) + float(_total) * 0.95
+	Recoil.at(_runner, floori(at), at - floorf(at))
+	_buildings._process(0.0)  # Read before any compact: what the frame added is all there.
+	var gap: float = float(_life.deploy_dust_gap_ms)
+	var alive_rows: int = ceili(float(_life.collapse_dust_life_ms) / gap)
+	var puffs: int = _air.collapses().ring.count()
+	assert_int(puffs).is_greater(0)
+	assert_int(puffs).is_less_equal(alive_rows * _life.deploy_dust_puffs)
+	assert_int(_buildings.deploy().waves_of(id)).is_greater(alive_rows)  # The past rows counted.
+	for index: int in puffs:
+		var born: float = _air.collapses().ring.puff_born(index)
+		assert_float(born + float(_life.collapse_dust_life_ms)).is_greater(_ms(0.95))
+
+
+## SHOULD 2 of lens-2: a Headquarters with no body frame for the owner's faction is decided once:
+## no rise is made (and no sprite each frame), and the hull stays shown, on its last brace step, to
+## the swap.
+func test_a_headquarters_with_no_body_frame_keeps_the_hull_and_makes_nothing_each_frame() -> void:
+	_open()
+	var row: int = _arm(Rig.row_of(_runner.snapshot, &"fossil_hq_vehicle"), FOSSIL_SPOT)
+	var id: int = _runner.snapshot.unit_id[row]
+	var snap: MatchSnapshot = _runner.snapshot
+	# The Grid Hub has no frame for Ironward's faction.
+	snap.type_deploys_to[snap.type_index[row]] = snap.type_ids.find(&"renew_hq")
+	_frame(0.45)
+	assert_int(_buildings.deploy().count()).is_equal(0)
+	var shown: Array[bool] = [false, false, false, false, false]  # Filled in place: no asserts in the
+	var held: Array[int] = [0, 0, 0, 0, 0]  # loop, whose objects would count.
+	var nodes: Array[bool] = [true, true, true, true, true]
+	var points: Array[float] = [0.5, 0.6, 0.7, 0.8, 0.9]
+	var before: int = roundi(Performance.get_monitor(Performance.OBJECT_COUNT))
+	for at: int in points.size():
+		_frame(points[at])
+		shown[at] = _units.rig(row).visible
+		held[at] = DeployView.hull_step(snap, row, _ms(points[at]), _life)
+		nodes[at] = _buildings.deploy().node_of(id) != null
+	var after: int = roundi(Performance.get_monitor(Performance.OBJECT_COUNT))
+	assert_int(after).is_equal(before)
+	assert_array(shown).is_equal([true, true, true, true, true])
+	var last: int = _life.deploy_brace_frames - 1
+	assert_array(held).is_equal([last, last, last, last, last])
+	assert_array(nodes).is_equal([false, false, false, false, false])
