@@ -119,16 +119,25 @@ static func add(
 		return 0
 	if complete:
 		Strike.start_charge(world, world.unit_id.size() - 1)  # A strike building charges from now.
-	_write_cost(world, col, line, width, height, false)
-	Mines.clear_footprint(world, col, line, width, height)  # A placed building removes mines.
-	world.map_version += 1
-	world.flow.invalidate(world.map_version)
 	if owner >= 1 and _entry(world.type_produces, type, -1) >= 0:
 		if world.had_producer.size() <= owner:
 			world.had_producer.resize(owner + 1)  # Before prepare() sizes it; the 1 survives.
 		world.had_producer[owner] = 1
-	_repick(world, col, line, width, height)
+	block(world, col, line, width, height)
 	return id
+
+
+## Blocks the width x height tiles from (col, line) as a building's footprint: cost 0 for every
+## ground class, the mines on it cleared, `map_version` up once with the flow cache invalidated,
+## and every ATTACK row whose goal tile is now inside re-picks its approach point. `add()` ends with
+## it, and a vehicle in set-up reserves its footprint with it (`Deploy.run`, ADR 0063 section 3).
+## Event cadence: it runs once per building or arrival, never per tick.
+static func block(world: World, col: int, line: int, width: int, height: int) -> void:
+	_write_cost(world, col, line, width, height, false)
+	Mines.clear_footprint(world, col, line, width, height)  # A placed building removes mines.
+	world.map_version += 1
+	world.flow.invalidate(world.map_version)
+	_repick(world, col, line, width, height)
 
 
 ## The top-left tile of row `row`'s footprint; for a row with no footprint, the tile that holds it.
@@ -145,6 +154,9 @@ static func footprint_origin(world: World, row: int) -> Vector2i:
 ## Gives the footprint tiles of every dead building (hp of 0 or less) the cost `set_terrain` would
 ## write for their terrain, and bumps `map_version` once, with the flow cache, when there was one.
 ## World.remove_dead() calls it before the rows leave, because the origin comes from the position.
+## A dead vehicle in set-up (`Deploy.setting_up`) that did not deploy (no `Deploy.DEPLOYED` mark)
+## gives back its reserved footprint the same way, from `deploy_cell` (ADR 0063 section 3).
+@warning_ignore("integer_division")
 static func unblock_dead(world: World) -> void:
 	var alive: PackedInt32Array = world.hp
 	var types: PackedInt32Array = world.type_index
@@ -160,6 +172,26 @@ static func unblock_dead(world: World) -> void:
 		var height: int = _entry(heights, types[row], 0)
 		var origin: Vector2i = _origin(pos_x[row], pos_y[row], width, height)
 		_write_cost(world, origin.x, origin.y, width, height, true)
+		died = true
+	var modes: PackedInt32Array = world.carry_mode
+	var due: PackedInt32Array = world.ready_tick
+	var marks: PackedInt32Array = world.build_left
+	var cells: PackedInt32Array = world.deploy_cell
+	var cols: int = world.map_cols
+	for row: int in alive.size():
+		if (
+			alive[row] > 0
+			or modes[row] != Deploy.DEPLOYING
+			or due[row] <= 0
+			or marks[row] == Deploy.DEPLOYED
+			or cols <= 0
+		):
+			continue
+		var hq: int = _entry(world.type_deploys_to, types[row], -1)
+		var cell: int = cells[row] - 1
+		_write_cost(
+			world, cell % cols, cell / cols, _entry(widths, hq, 0), _entry(heights, hq, 0), true
+		)
 		died = true
 	if died:
 		world.map_version += 1
