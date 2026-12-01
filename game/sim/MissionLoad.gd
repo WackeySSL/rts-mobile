@@ -5,7 +5,7 @@ extends RefCounted
 ## writes the ids of the scenario spawns that name a group into the member table. Pure static
 ## helpers that keep nothing. Each def record is one stretch of a flat int table: the enums below
 ## name its fields, and their last entry, STRIDE, is the record size. A reference that names no
-## def is -1 (a route until P725 defines it).
+## def is -1.
 
 ## An area: its tiles x0..x1 - 1 and y0..y1 - 1.
 enum Area { X0, Y0, X1, Y1, STRIDE }
@@ -78,6 +78,9 @@ enum Act {
 	SPAWN_COUNT,
 	STRIDE,
 }
+## A route (P725): its group, its first waypoint entry in `mission_route_tiles` (x, y pairs), the
+## waypoint count, the waypoint reach and the halt reach (milli-tiles).
+enum Route { GROUP, FIRST, COUNT, WAYPOINT, HALT, STRIDE }
 ## A SPAWN action's block: the type index, the units, the columns and the spacing (milli-tiles).
 enum Spawn { TYPE, COUNT, COLUMNS, SPACING, STRIDE }
 ## A captive site (P720): the captive type, the rows held, the holding, guard and captive groups,
@@ -100,12 +103,12 @@ enum Site {
 ## taker player bits and the delivery area.
 enum Item { CELL_X, CELL_Y, FIND, PICK, CLASSES, TAKERS, AREA, STRIDE }
 
-
 ## Fills the mission tables of a prepared `world` from `scenario.mission`, which
 ## MissionRules.problems accepted. `spawn_ids` holds, per entry of `scenario.spawns`, the first id
 ## it took and the id after its last (two ints per spawn). Group stretches follow the group order;
 ## each is sized for its spawns' rows and every SPAWN action that names it, and filled with the
 ## spawns' ids now.
+@warning_ignore("integer_division")
 static func copy(world: World, scenario: ScenarioDef, spawn_ids: PackedInt32Array) -> void:
 	var mission: MissionRulesDef = scenario.mission
 	world.mission_period = mission.check_period_ticks
@@ -130,6 +133,20 @@ static func copy(world: World, scenario: ScenarioDef, spawn_ids: PackedInt32Arra
 		item_ids.append(item.id)
 		_copy_item(world, item, area_ids)
 	_copy_groups(world, scenario, spawn_ids, group_ids)
+	var route_ids: Array[StringName] = []
+	for route: MissionRouteDef in mission.routes:
+		route_ids.append(route.id)
+		var first: int = world.mission_route_tiles.size() / 2
+		for tile: Vector2i in route.tiles:
+			world.mission_route_tiles.append_array([tile.x, tile.y])  # alloc-ok
+		var record: Array = [  # alloc-ok
+			group_ids.find(route.group),
+			first,
+			route.tiles.size(),
+			route.waypoint_reach,
+			route.halt_reach,
+		]
+		world.mission_routes.append_array(record)
 	for site: MissionCaptiveDef in mission.captives:
 		_copy_site(world, site, area_ids, group_ids)
 	for objective: MissionObjectiveDef in mission.objectives:
@@ -137,8 +154,10 @@ static func copy(world: World, scenario: ScenarioDef, spawn_ids: PackedInt32Arra
 	var trigger_ids: Array[StringName] = []
 	for trigger: MissionTriggerDef in mission.triggers:
 		trigger_ids.append(trigger.id)
+	var ids: Array = [
+		area_ids, group_ids, objective_ids, trigger_ids, site_ids, item_ids, route_ids
+	]
 	for trigger: MissionTriggerDef in mission.triggers:
-		var ids: Array = [area_ids, group_ids, objective_ids, trigger_ids, site_ids, item_ids]  # alloc-ok
 		_copy_trigger(world, trigger, ids)
 	var players: int = world.player_count + 1
 	for entry: int in mission.forbidden_players.size():
@@ -272,7 +291,7 @@ static func _copy_trigger(world: World, trigger: MissionTriggerDef, ids: Array) 
 					action.objective_op,
 					world.type_ids.find(action.unit_type),
 					ids[4].find(action.site),
-					-1,  # The route (P725).
+					ids[6].find(action.route),
 					world.mission_spawns.size() / Spawn.STRIDE,
 					action.spawns.size(),
 				]
@@ -369,6 +388,8 @@ static func _size_state(world: World, mission: MissionRulesDef, players: int) ->
 	world.mission_area_count.resize(mission.areas.size() * players)
 	world.mission_site_freed.resize(mission.captives.size())
 	world.mission_site_freed.fill(-1)
+	world.mission_route_index.resize(mission.routes.size())
+	world.mission_route_index.fill(-1)  # Not started (P725).
 	for objective: MissionObjectiveDef in mission.objectives:
 		if objective.kind == MissionObjectiveDef.Kind.PLANT:  # Size 0 without a PLANT (P723).
 			var targets: int = mission.objectives.size() * MissionRulesDef.PLANT_TARGETS_MAX

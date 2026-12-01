@@ -222,6 +222,15 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"pump_frame_ms",
 		# P830: the oil field's pumpjack (pinned in test_pumpjack.gd).
 		"pumpjack_frame_ms",
+		# P863: the HQ vehicle's fold-out (pinned in test_deploy_view.gd).
+		"deploy_brace_percent",
+		"deploy_brace_frames",
+		"deploy_hide_percent",
+		"deploy_rise_steps",
+		"deploy_heading_degrees",
+		"deploy_dust_puffs",
+		"deploy_dust_spread_milli",
+		"deploy_dust_gap_ms",
 	]
 	for field: StringName in SCALARS:
 		expected.append(String(field))
