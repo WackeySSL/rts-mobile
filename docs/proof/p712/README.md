@@ -29,7 +29,7 @@ The XP box and the banner rule are the skirmish's.
 | 1536x2048 | ![](p712_1536x2048_victory.png) | |
 
 What to check:
-- Each objective line carries its glyph and its word (DONE, FAILED, BONUS), never colour alone.
+- Each objective line carries its glyph and its word (DONE, FAILED, BONUS, MISSED), never colour alone.
 - The stars are lit or dim, and "2/3" says the count in words, so colour is never the only cue.
 - NEW stands under each star earned for the first time.
 - NEXT MISSION has its own full-width row upright; sideways it shares the row with RETRY and
@@ -49,6 +49,7 @@ What to check:
 | `RESULT_STAR_COUNT` | 2/3 (`%d/%d`) | the stars earned of three, beside the stars |
 | `RESULT_RESCUED` | Rescued 2 (`Rescued %d`) | when captives were rescued |
 | `RESULT_DELIVERED` | Delivered 1 (`Delivered %d`) | when objects were delivered |
+| `RESULT_MISSED` | MISSED | an objective still open when the mission ended |
 | HOW_TO_PLAY `later-missions-result` | Finish a mission: Not shown yet (missions come with their first chapter): the result says VICTORY or DEFEAT and lists the mission's objectives, each with its mark and its word (DONE, FAILED, BONUS, or MISSED for one you did not reach in time). After a win it shows three stars and how many you have, such as 2/3: one for the win, one when every bonus objective is done and one for a fast win; a star you earn for the first time says NEW. It also says how many people you rescued and how many objects you delivered, when there were any. NEXT MISSION starts the next mission of the chapter (after a win, when there is one), RETRY plays the same mission again from the start, and MISSIONS goes back to the list | docs/HOW_TO_PLAY.md |
 
 The objective lines reuse the card's words, which Michael approved on 2026-12-01.
