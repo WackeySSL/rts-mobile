@@ -50,6 +50,8 @@ extends Node2D
 ## building is remembered while it is shown (`remembered_stage`) for the ghosts. A shown building
 ## that leaves the rows goes to `BuildingCollapse` (P165, ADR 0029 section 8): it plays the collapse
 ## on its node, lays the crater and frees the node; its writes come first in the share above.
+## Fold-out (P863, `DeployView`): the Headquarters of an HQ vehicle that sets up rises behind it as
+## a body of its own in the sort, trimmed by region and freed in the frame the real one appears.
 
 const HEAD: StringName = &"head"
 const BODY: StringName = &"hull"  ## The sheet part of a building's body.
@@ -96,6 +98,7 @@ var _anim_all_ms: float = 0.0  ## The clock of the loops of every building that 
 var _anim_own_ms: float = 0.0  ## The local player's loops' clock: slowed while short of power.
 var _anim_reach: float = 0.0  ## The highest `rise` of a building with an `Anim`, world px.
 var _collapse: BuildingCollapse = BuildingCollapse.new()
+var _deploy: DeployView = DeployView.new()  ## The Headquarters rising behind an HQ vehicle (P863).
 var _stage_queue: Array[Entry] = []  ## Stage changes to write, oldest first.
 var _last_seen: Dictionary[int, int] = {}  ## Enemy building id -> its stage when last shown.
 var _player: int = -1  ## The local player the remembered stages belong to.
@@ -179,6 +182,7 @@ func _ready() -> void:
 		life = DEFAULT_LIFE
 	_rig_life.setup(life)
 	_collapse.setup(world_sort, decals)
+	_deploy.setup(world_sort)
 	if runner != null:
 		runner.ticked.connect(_on_ticked)
 	_sync()
@@ -198,6 +202,14 @@ func _process(delta: float) -> void:
 		_doors.play(world_sort, snap, runner.alpha(), life)
 	if _collapse.running() or not _stage_queue.is_empty():
 		_write_stages(snap)
+	_deploy.play(
+		snap,
+		LifeClock.ms(snap, runner.alpha()),
+		FogLayer.local_player_of(runner),
+		reveal_enemies,
+		life,
+		_collapse.air
+	)
 
 
 ## The buildings that have a node now: no sync.
@@ -240,6 +252,11 @@ func row_of(id: int) -> int:
 ## crater's smoke).
 func collapse() -> BuildingCollapse:
 	return _collapse
+
+
+## The fold-out of the HQ vehicles (`DeployView`, P863): the Headquarters that rises behind one.
+func deploy() -> DeployView:
+	return _deploy
 
 
 ## Brings the nodes up to `runner.snapshot`: the sync a frame starts with, and the one a layer that
@@ -439,6 +456,7 @@ func _clear() -> void:
 	_stage_queue.clear()
 	_last_seen.clear()
 	_collapse.clear()  # Before the decals, which hold the shadows it removes.
+	_deploy.clear()
 	_anim_now = -1.0
 	_anim_all_ms = 0.0
 	_anim_own_ms = 0.0
