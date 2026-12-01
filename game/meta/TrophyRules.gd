@@ -75,12 +75,13 @@ static func newly_earned(
 	return found
 
 
-## Every mission of chapter `number` won; a missing or empty chapter never is.
+## Every mission of chapter `number` won, and all its `planned` missions listed; a missing or empty
+## chapter never is, nor one still growing.
 static func _chapter_won(number: int, missions: MissionProgress, chapters: MissionCatalog) -> bool:
 	if missions == null or chapters == null:
 		return false
 	var entry: MissionChapterDef = chapters.chapter(number)
-	if entry == null or entry.missions.is_empty():
+	if entry == null or entry.missions.is_empty() or entry.missions.size() < entry.planned:
 		return false
 	for mission: MissionDef in entry.missions:
 		if not missions.is_won(mission.id):

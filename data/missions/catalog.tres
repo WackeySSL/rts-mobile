@@ -10,12 +10,14 @@
 script = ExtResource("2_chapter")
 number = 1
 side = &"fossil"
+planned = 6
 missions = Array[ExtResource("3_mission")]([ExtResource("4_c1m1"), ExtResource("5_c1m2")])
 
 [sub_resource type="Resource" id="Chapter_2"]
 script = ExtResource("2_chapter")
 number = 2
 side = &"renew"
+planned = 6
 missions = Array[ExtResource("3_mission")]([])
 
 [resource]
