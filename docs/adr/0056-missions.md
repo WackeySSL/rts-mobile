@@ -1047,13 +1047,35 @@ version.
 - **Resume:** a file that names a mission is refused on read and deleted (a new test; the write
   refusal was P708's).
 
+### Implementation notes (P706, 2026-11-30)
+No sim change; skirmish behaviour does not move (test_ai_determinism, test_smoke_run,
+test_demo_golden and test_golden_hashes unchanged).
+- **PlayerView:** `mission_flags`, `mission_obj_state` and `mission_areas` (copies, empty without
+  a mission) and `own_mission(id)`: MISSION_MEMBER, plus MISSION_KEEP for an AI_KEEP group, for a
+  LIVE member of the viewer's own mission groups only. No other player's group, member, captive
+  record or item is copied. The "holding building" mark waits for P720's sites: **P706b**.
+- **The squad intake** (`AiIntel.refresh`, the list `AiArmy` builds its squads from): an AI_KEEP
+  member never joins; another member of the player's mission groups is left out while its scripted
+  order runs and joins from the first think that sees it IDLE, for good (`_released`). Think and
+  slot code are untouched.
+- **The economy:** `AiEconomy` passes over a forbidden step of its build order and a forbidden
+  type of its loop or power swap, and `_buildable` (the tanker's path), `AiProduction._queueable`
+  and `TutorialAi._can_queue` refuse a forbidden type, so no QUEUE is sent and none is dropped.
+  The requirements still hold: a side forbidden its power plant cannot build what needs one.
+- **TutorialAi:** triggers FLAG (`threshold` = the flag) and OBJECTIVE (`threshold` = the
+  objective, `trigger_state` its state) and the action PLACE (the ready head of `action_type` on
+  the first placement spiral slot round the target that the view accepts), appended to the enums;
+  its orders leave AI_KEEP rows alone.
+- **The grep test** (`test_ai_no_map_ids`) also fails on a `c<n>m<n>` word or a catalog mission's
+  id in `game/ai`.
+
 ### Implementation notes (P711, 2026-11-30)
-P711 is split in two. **P711a** is the build drawer's LOCKED card (touch-ux). **P711b** is
-`MissionMarkers` and the radar's outlines, stacked on P711a.
-- **LOCKED (P711a).** `BuildSidebar` reads the snapshot's `mission_allowed`. A forbidden type is
-  LOCKED ahead of every other state (READY too, since P704 refuses its PLACE). Its sash carries the
-  word LOCKED (`ItemTile.MISSION_LOCKED_WORD`) beside the padlock seal, and it fits the sash on
-  every profile. An ALLOW brings the card's usual state back.
+P711 is split in two. **P711a** hides the build drawer's cards of forbidden types (touch-ux;
+Michael 2026-11-30, option a). **P711b** is `MissionMarkers` and the radar's outlines.
+- **Hidden cards (P711a).** `BuildSidebar` reads the snapshot's `mission_allowed`. A type the
+  mission forbids the local player has no card in the drawer, and the open tab is laid out again so
+  the grid closes up with no gap; a tab whose every card is forbidden stays, with its empty grid.
+  An ALLOW brings the card back in its place.
 - **Outlines (P711b).** Every area an ACTIVE objective names (`Obj.AREA`) is outlined on the ground
   at z 5. That is over the fog (4), because the mission tells the player where to go, and under
   the sorted rows (10). The line runs along the tile edges, one point per tile corner, each lifted

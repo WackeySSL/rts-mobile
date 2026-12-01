@@ -26,6 +26,9 @@ const EDIT_KEYS: Array[String] = [
 	"max_seconds",
 ]
 const RADIO_KEYS: Array[String] = ["low_cut_hz", "high_cut_hz", "drive"]
+## The shipped file's container (an optional edit, "wav" when absent): commander and annoyed lines
+## ship as Ogg Vorbis (Michael, 2026-11-30; ADR 0057 Amendment 1, A4), the unit lines stay WAV.
+const CONTAINERS: Array[String] = ["wav", "ogg"]
 const FILE_KEYS: Array[String] = [
 	"faction", "model_id", "output_format", "voices", "settings", "edits", "lines"
 ]
@@ -191,6 +194,8 @@ static func _edit_problems(edits: Variant, where: String) -> Array[String]:
 	for key: String in ["trim_pad_ms", "fade_in_ms", "fade_out_ms", "max_seconds"]:
 		if float(edits[key]) < 0.0:
 			found.append("%s: %s must not be negative" % [where, key])
+	if edits.has("container") and not CONTAINERS.has(str(edits["container"])):
+		found.append("%s: container must be one of %s" % [where, CONTAINERS])
 	var radio: Variant = edits.get("radio")
 	if radio != null:
 		if not radio is Dictionary:

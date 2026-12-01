@@ -386,7 +386,7 @@ func _edge_coords(terrain: PackedByteArray, at: Vector2i) -> Vector2i:
 		differs = differs or (id != &"" and id != _ids[own])
 	if not differs:
 		return NO_COORDS
-	return _art.kit_coords(TerrainKit.edge_key(_used_kit, _ids[own], edges, diagonals))
+	return _art.kit_coords(TerrainKit.edge_key(_used_kit, _ids[own], edges, diagonals, at))
 
 
 ## The foam piece of a water cell: its ne and nw neighbours and the diagonal n are cliff cells.
