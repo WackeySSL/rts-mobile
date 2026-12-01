@@ -151,6 +151,70 @@ func test_each_host_paints_from_the_one_page_texture() -> void:
 	assert_bool(projectiles.contains("effects_atlas.svg")).is_false()
 
 
+## Each host's table of page regions names the right pictures: the shared page lays out as the one
+## built here (same inputs), and every region a host draws holds its source's pixels, so a swapped
+## name, a stale atlas rect or a wrong key shows (lens-2 of P763).
+func test_each_host_draws_its_own_pictures_from_the_page() -> void:
+	var effects_art: Image = (load(FxPage.EFFECTS_ART) as Texture2D).get_image()
+	var life_art: Image = (load(LifeRegions.LIFE_ART) as Texture2D).get_image()
+	var effects: EffectsLayer = auto_free(EffectsLayer.new())
+	assert_int(effects._page_regions.size()).is_equal(EffectsLayer.REGIONS.size())
+	for index: int in EffectsLayer.REGIONS.size():
+		assert_that(effects._page_regions[index]).is_equal(
+			_page.region(FxPage.effects_key(EffectsLayer.PAGE_KEYS[index]))
+		)
+		_assert_equal_pixels(
+			_page_pixels(effects._page_regions[index]),
+			effects_art.get_region(Rect2i(EffectsLayer.REGIONS[index]))
+		)
+	var shots: ProjectileLayer = auto_free(ProjectileLayer.new())
+	_assert_equal_pixels(
+		_page_pixels(shots._shell_on_page),
+		effects_art.get_region(Rect2i(ProjectileLayer.SHELL_REGION))
+	)
+	_assert_equal_pixels(
+		_page_pixels(shots._rocket_on_page),
+		effects_art.get_region(Rect2i(ProjectileLayer.ROCKET_REGION))
+	)
+	var air: AirFx = auto_free(AirFx.new())
+	add_child(air)  # Its table is made in `_ready`.
+	var at: int = 0
+	for kind: StringName in AirFx.EMITTERS:
+		var sprite: StringName = LifeRegions.EMITTER_SPRITE[kind]
+		for frame: int in LifeRegions.FRAMES[sprite]:
+			assert_that(air._regions[at]).is_equal(_page.life_region(sprite, frame))
+			_assert_equal_pixels(
+				_page_pixels(air._regions[at]),
+				life_art.get_region(LifeRegions.region(sprite, frame))
+			)
+			at += 1
+	assert_int(air._regions.size()).is_equal(at)
+	var ring: FxRing = FxRing.new()
+	ring.setup([&"smoke", &"soot"], 2)
+	at = 0
+	for kind: StringName in [&"smoke", &"soot"]:
+		for frame: int in LifeRegions.FRAMES[kind]:
+			assert_that(ring._regions[at]).is_equal(_page.life_region(kind, frame))
+			at += 1
+
+
+## Only a strip of FRAMES cells of CELL in a row goes on the page (`frame_region` reads it so): a
+## wider, narrower or taller one is left out and named, so the page can never grow past 2048 wide.
+func test_a_strip_of_the_wrong_size_is_left_out_and_named() -> void:
+	var wide: Image = Image.create(3000, FxRegions.CELL, false, Image.FORMAT_RGBA8)
+	var short: Image = Image.create(FxRegions.CELL * 8, FxRegions.CELL, false, Image.FORMAT_RGBA8)
+	var tall: Image = Image.create(
+		FxRegions.CELL * FxRegions.FRAMES, 120, false, Image.FORMAT_RGBA8
+	)
+	var strips: Dictionary[StringName, Image] = {&"wide": wide, &"short": short, &"tall": tall}
+	strips[&"kept"] = _strip(3)
+	var page: FxPage = FxPage.build(strips, true)
+	assert_array(page.left_out()).contains_exactly([&"wide", &"short", &"tall"])
+	assert_int(page.size().x).is_less_equal(FxPage.MAX_SIZE.x)
+	assert_bool(page.has_region(FxPage.strip_key(&"kept"))).is_true()
+	assert_that(FxPage.STRIP_SIZE).is_equal(Vector2i(1536, 96))
+
+
 func _page_pixels(region: Rect2) -> Image:
 	return _page_pixels_of(_page, region)
 

@@ -38,7 +38,7 @@ func test_every_glow_is_drawn_before_the_clouds_and_the_clouds_before_the_flames
 	# every ring's flames and sparks.
 	var text: String = FileAccess.get_file_as_string(AIR)
 	var body: String = text.substr(text.find("func _draw()"), 1800)
-	var glow: int = body.find("ring.draw(self, _page.texture(), FxRing.GLOW)")
+	var glow: int = body.find("ring.draw(self, page, FxRing.GLOW)")
 	var ambient: int = body.find("draw_texture_rect_region")
 	var rest: int = body.find("range(FxRing.CLOUD, FxRing.PASSES)")
 	assert_int(glow).is_greater(-1)

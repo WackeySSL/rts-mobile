@@ -2,9 +2,9 @@ class_name AirFx
 extends Node2D
 ## The smoke, steam and flames that rise from buildings (ADR 0027 sections 3, 4 and 9, plan P145),
 ## at absolute z 25 (over every sorted sprite, under the bars and the projectiles). A ring of
-## `life.emitter_slots` slots in packed arrays, drawn in one `_draw` from the life atlas; it costs
-## no object per puff and allocates nothing per frame. Its quota is its own: no other effect takes
-## a slot of it and it takes none of theirs.
+## `life.emitter_slots` slots in packed arrays, drawn in one `_draw` from the effects page
+## (FxPage); it costs no object per puff and allocates nothing per frame. Its quota is its own: no
+## other effect takes a slot of it and it takes none of theirs.
 ## A puff is born in `ticked` at an emitter of the sheet of a building (`smoke`, `steam` and `flame`
 ## points; a vehicle's `exhaust` is `PuffFx`'s and `launch` `StrikeFx`'s) when the building is
 ## complete (no site), online (not blacked out) and shown to the local player
@@ -161,8 +161,9 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	_drawn_quads = _quads
+	var page: Texture2D = _page.texture()
 	for ring: FxRing in _rings:  # The glow pass, under every other quad.
-		ring.draw(self, _page.texture(), FxRing.GLOW)
+		ring.draw(self, page, FxRing.GLOW)
 	var mirrored: bool = false
 	for index: int in _quads:
 		var rect: Rect2 = quad_rect(index)
@@ -171,18 +172,18 @@ func _draw() -> void:
 		if _quad_flip[index] == 1:
 			# Mirrored about the vertical edge of its box: the box's right edge is the origin.
 			draw_set_transform(Vector2(rect.end.x, rect.position.y), 0.0, Vector2(-1.0, 1.0))
-			draw_texture_rect_region(_page.texture(), Rect2(Vector2.ZERO, rect.size), region, color)
+			draw_texture_rect_region(page, Rect2(Vector2.ZERO, rect.size), region, color)
 			mirrored = true
 		else:
 			if mirrored:
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 				mirrored = false
-			draw_texture_rect_region(_page.texture(), rect, region, color)
+			draw_texture_rect_region(page, rect, region, color)
 	if mirrored:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for pass_of: int in range(FxRing.CLOUD, FxRing.PASSES):  # Clouds, then the flames over them.
 		for ring: FxRing in _rings:
-			ring.draw(self, _page.texture(), pass_of)
+			ring.draw(self, page, pass_of)
 
 
 ## The damage particles (a test hook); their ring is the first of `_rings`.

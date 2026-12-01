@@ -62,6 +62,9 @@ const REGIONS: Array[Rect2] = [BURST, PUFF, FLASH]  ## Indexed by REGION_*.
 const REGION_BURST: int = 0
 const REGION_PUFF: int = 1
 const REGION_FLASH: int = 2
+## The names of `REGIONS` on the effects page (`FxPage.effects_key`), indexed by REGION_*: FxPage
+## packs them under these names and the layer reads them back by the same.
+const PAGE_KEYS: Array[StringName] = [&"burst", &"puff", &"flash"]
 const KINDS: int = 5  ## Kind's size: the stride of a look's salt.
 
 ## STYLE.md times in ms of match time: the lifetime of each Kind (a puff's and a burst's are read
@@ -172,11 +175,7 @@ var clock: Callable
 
 ## The effects page the quads are drawn from (`FxPage`) and where each of `REGIONS` is on it.
 var _page: FxPage = FxPage.shared()
-var _page_regions: Array[Rect2] = [
-	_page.region(FxPage.effects_key(&"burst")),
-	_page.region(FxPage.effects_key(&"puff")),
-	_page.region(FxPage.effects_key(&"flash")),
-]
+var _page_regions: Array[Rect2] = _page.effects_regions(PAGE_KEYS)
 var _fx: FxUber = null  ## The uber material's item (ADR 0059; P773 draws the fireballs in it).
 var _serial: int = -1  ## match_serial the ring holds effects of.
 var _dp_px: float = 1.0  ## Base px per dp, read when the window changes.
@@ -688,8 +687,9 @@ func _draw() -> void:
 	for index: int in _lines:
 		draw_line(line_from(index), line_to(index), line_color(index), line_width(index), true)
 		_drawn_lines += 1
+	var page: Texture2D = _page.texture()
 	for index: int in _quads:
 		var tint: Color = Color(1.0, 1.0, 1.0, _quad_alpha[index])
 		var region: Rect2 = _page_regions[_quad_region[index]]
-		draw_texture_rect_region(_page.texture(), quad_rect(index), region, tint)
+		draw_texture_rect_region(page, quad_rect(index), region, tint)
 		_drawn_quads += 1

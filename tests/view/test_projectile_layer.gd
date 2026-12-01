@@ -44,6 +44,7 @@ const VIEWS: Array[Vector2] = [
 ## The lines of ProjectileLayer._draw: the painted count, then for each planned quad the transform
 ## that places and turns it and one atlas quad of its region, centred and as big as the region.
 const DRAW_BODY: Array[String] = [
+	"var page: Texture2D = _page.texture()",
 	"_drawn = 0",
 	"var geometry: PackedFloat32Array = _geometry",
 	"var kinds: PackedByteArray = _kinds",
@@ -51,9 +52,9 @@ const DRAW_BODY: Array[String] = [
 	"var at: int = index * FLOATS_PER_QUAD",
 	"draw_set_transform(Vector2(geometry[at], geometry[at + 1]), geometry[at + 2])",
 	"if kinds[index] == KIND_ROCKET:",
-	"draw_texture_rect_region(_page.texture(), ROCKET_QUAD, _rocket_on_page)",
+	"draw_texture_rect_region(page, ROCKET_QUAD, _rocket_on_page)",
 	"else:",
-	"draw_texture_rect_region(_page.texture(), SHELL_QUAD, _shell_on_page)",
+	"draw_texture_rect_region(page, SHELL_QUAD, _shell_on_page)",
 	"_drawn += 1",
 ]
 

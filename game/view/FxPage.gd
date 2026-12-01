@@ -14,6 +14,8 @@ extends RefCounted
 
 const MAX_SIZE: Vector2i = Vector2i(2048, 1024)
 const EFFECTS_ART: String = "res://assets/art/svg/fx/effects_atlas.svg"
+## The one size a strip may have: `FxRegions.FRAMES` cells of `FxRegions.CELL` in a row.
+const STRIP_SIZE: Vector2i = Vector2i(FxRegions.CELL * FxRegions.FRAMES, FxRegions.CELL)
 
 static var _shared: FxPage = null
 
@@ -26,7 +28,7 @@ static func shared() -> FxPage:
 	if _shared == null:
 		_shared = build(load_strips())
 		for kind: StringName in _shared._left_out:  # Reported here, so `build` stays quiet for tests.
-			push_warning("FxPage: strip %s left out (missing, unreadable or past MAX_SIZE)" % kind)
+			push_warning("FxPage: strip %s left out (missing, wrong size or past MAX_SIZE)" % kind)
 	return _shared
 
 
@@ -56,7 +58,8 @@ static func load_strips() -> Dictionary[StringName, Image]:
 
 
 ## A page of the life and effects pictures and `strips` (kind -> the whole strip image). A strip
-## that is null, empty or would take the page past `MAX_SIZE` is left out and listed in `left_out`.
+## that is null, not `STRIP_SIZE` or would take the page past `MAX_SIZE` (either way) is left out
+## and listed in `left_out`.
 static func build(strips: Dictionary[StringName, Image], keep_image: bool = false) -> FxPage:
 	var page: FxPage = FxPage.new()
 	var sources: Dictionary[StringName, Image] = {}
@@ -66,11 +69,12 @@ static func build(strips: Dictionary[StringName, Image], keep_image: bool = fals
 	_add_effects(sources, effects.get_image() if effects != null else null)
 	for kind: StringName in strips:
 		var image: Image = strips[kind]
-		if image == null or image.is_empty():
-			page._leave_out(kind)
+		if image == null or image.get_size() != STRIP_SIZE:
+			page._leave_out(kind)  # Missing, empty or not FRAMES cells of CELL (`frame_region`).
 			continue
 		sources[strip_key(kind)] = image
-		if _size_of(sources).y > MAX_SIZE.y:
+		var at: Vector2i = _size_of(sources)
+		if at.x > MAX_SIZE.x or at.y > MAX_SIZE.y:
 			sources.erase(strip_key(kind))
 			page._leave_out(kind)
 	page._atlas = RuntimeAtlas.build_images(sources, MAX_SIZE.x, keep_image)
@@ -107,6 +111,14 @@ func region(key: StringName) -> Rect2:
 	return Rect2(_atlas.region(key))
 
 
+## The regions of the effects `names` on the page, in their order (a host's table).
+func effects_regions(names: Array[StringName]) -> Array[Rect2]:
+	var found: Array[Rect2] = []
+	for name: StringName in names:
+		found.append(region(effects_key(name)))
+	return found
+
+
 ## Frame `frame` of life kind `kind`, in page texels (`LifeRegions.region`, moved to the page).
 func life_region(kind: StringName, frame: int = 0) -> Rect2:
 	return region(life_key(kind, frame))
@@ -137,12 +149,11 @@ static func _add_effects(sources: Dictionary[StringName, Image], image: Image) -
 		push_warning("FxPage: the effects atlas has no image to read")
 		return
 	var regions: Dictionary[StringName, Rect2] = {
-		&"burst": EffectsLayer.BURST,
-		&"puff": EffectsLayer.PUFF,
-		&"flash": EffectsLayer.FLASH,
-		&"shell": ProjectileLayer.SHELL_REGION,
-		&"rocket": ProjectileLayer.ROCKET_REGION,
+		ProjectileLayer.PAGE_SHELL: ProjectileLayer.SHELL_REGION,
+		ProjectileLayer.PAGE_ROCKET: ProjectileLayer.ROCKET_REGION,
 	}
+	for index: int in EffectsLayer.REGIONS.size():  # Named once, in EffectsLayer.PAGE_KEYS.
+		regions[EffectsLayer.PAGE_KEYS[index]] = EffectsLayer.REGIONS[index]
 	for name: StringName in regions:
 		sources[effects_key(name)] = image.get_region(Rect2i(regions[name]))
 

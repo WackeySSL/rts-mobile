@@ -5,11 +5,12 @@ extends RefCounted
 ## and the shape the collapse and hit rings of P165 and P166 take, so each adds its ring with one
 ## line. A puff is a slot of the arrays (its sprite style, birth, spot and look); a style says which
 ## sprite it is and how it lives (`set_style`). The ring plans one quad per live puff for a frame
-## and paints them into a `CanvasItem` that the owner passes, from the one life atlas. It makes no
-## object after `setup`, and reads only match time, so a run is the same on every device. A tick
-## `compact`s the puffs that have lived out away, so a full ring loses its oldest live puff only
-## when it holds nothing else. `draw` has three passes (the glow under all, then the clouds, then
-## the flames and sparks), each kind of sprite in one of them (`set_pass`). View only.
+## and paints them into a `CanvasItem` that the owner passes, from the effects page (FxPage). It
+## makes no object after `setup`, and reads only match time, so a run is the same on every
+## device. A tick `compact`s the puffs that have lived out away, so a full ring loses its oldest
+## live puff only when it holds nothing else. `draw` has three passes (the glow under all, then
+## the clouds, then the flames and sparks), each kind of sprite in one of them (`set_pass`). View
+## only.
 ## A kind may be a flipbook (plan P751, ADR 0059): each look (variant) has `frames` frames, shown
 ## by the puff's age, once over its life or looped at a frame time from a phase that
 ## `LifeClock.pick` takes from the puff's look (`set_animation`). Every kind starts with one frame,
@@ -71,6 +72,7 @@ var _q_seed: PackedInt32Array = PackedInt32Array()
 
 ## Takes the sprite `kinds` (names of `LifeRegions`) the ring draws and `styles` styles.
 func setup(kinds: Array[StringName], styles: int) -> void:
+	var page: FxPage = FxPage.shared()
 	for kind: StringName in kinds:
 		_first.append(_regions.size())
 		_frames.append(LifeRegions.FRAMES[kind])
@@ -81,7 +83,7 @@ func setup(kinds: Array[StringName], styles: int) -> void:
 		_anim_ms.append(0.0)
 		_loop.append(0)
 		for frame: int in LifeRegions.FRAMES[kind]:
-			_regions.append(FxPage.shared().life_region(kind, frame))
+			_regions.append(page.life_region(kind, frame))
 	_s_life.resize(styles)
 	_s_rise.resize(styles)
 	_s_drift.resize(styles)

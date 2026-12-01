@@ -38,6 +38,9 @@ extends Node2D
 ## Regions of the atlas in the px of the imported texture (STYLE.md: SHELL 84,60,16,8 and ROCKET
 ## 84,72,36,12). Each sprite sits at the centre of its region and faces east.
 const SHELL_REGION: Rect2 = Rect2(84.0, 60.0, 16.0, 8.0)
+## The names of the two regions on the effects page (`FxPage.effects_key`), packed and read by them.
+const PAGE_SHELL: StringName = &"shell"
+const PAGE_ROCKET: StringName = &"rocket"
 const ROCKET_REGION: Rect2 = Rect2(84.0, 72.0, 36.0, 12.0)
 ## Where a quad lands relative to its centre: the region's size, centred (no scaling).
 const SHELL_QUAD: Rect2 = Rect2(-8.0, -4.0, 16.0, 8.0)
@@ -58,8 +61,8 @@ const FLOATS_PER_QUAD: int = 3  ## x and y in world px, then the heading in radi
 
 ## The effects page the quads are drawn from (`FxPage`), and the two regions on it.
 var _page: FxPage = FxPage.shared()
-var _shell_on_page: Rect2 = _page.region(FxPage.effects_key(&"shell"))
-var _rocket_on_page: Rect2 = _page.region(FxPage.effects_key(&"rocket"))
+var _shell_on_page: Rect2 = _page.region(FxPage.effects_key(PAGE_SHELL))
+var _rocket_on_page: Rect2 = _page.region(FxPage.effects_key(PAGE_ROCKET))
 ## The plan of the frame: quad `i` is projectile slot `_slots[i]`, drawn of kind `_kinds[i]` at the
 ## FLOATS_PER_QUAD floats from `i * FLOATS_PER_QUAD` of `_geometry`.
 var _slots: PackedInt32Array = PackedInt32Array()
@@ -192,6 +195,7 @@ func _glided(slot: int, id: int, place: Vector2, ground: int) -> float:
 
 
 func _draw() -> void:
+	var page: Texture2D = _page.texture()
 	_drawn = 0
 	var geometry: PackedFloat32Array = _geometry
 	var kinds: PackedByteArray = _kinds
@@ -199,7 +203,7 @@ func _draw() -> void:
 		var at: int = index * FLOATS_PER_QUAD
 		draw_set_transform(Vector2(geometry[at], geometry[at + 1]), geometry[at + 2])
 		if kinds[index] == KIND_ROCKET:
-			draw_texture_rect_region(_page.texture(), ROCKET_QUAD, _rocket_on_page)
+			draw_texture_rect_region(page, ROCKET_QUAD, _rocket_on_page)
 		else:
-			draw_texture_rect_region(_page.texture(), SHELL_QUAD, _shell_on_page)
+			draw_texture_rect_region(page, SHELL_QUAD, _shell_on_page)
 		_drawn += 1
