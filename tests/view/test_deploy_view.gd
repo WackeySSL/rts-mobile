@@ -54,11 +54,13 @@ var _camera: RtsCamera
 var _start: int = 0  ## The tick a set-up began.
 var _total: int = 0  ## Its length in ticks.
 var _reveal: bool = true  ## Whether the layers show every enemy whatever the fog says.
+var _bake: float = 1.0  ## The sorted world's bake scale (a test may lower it before `_open`).
 
 
 func before_test() -> void:
 	UiScale.set_override(UiProfiles.by_name(&"android_6in"))
 	_life = Recoil.calmed(null)
+	_bake = 1.0
 
 
 func after_test() -> void:
@@ -451,6 +453,7 @@ func _open(reduced: bool = false, reveal: bool = true) -> void:
 func _open_layers() -> void:
 	_sort = auto_free(WorldSort.new())
 	_sort.runner = _runner
+	_sort.bake_scale = _bake
 	add_child(_sort)
 	_camera = auto_free(RtsCamera.new())
 	add_child(_camera)
@@ -630,3 +633,38 @@ func test_a_headquarters_with_no_body_frame_keeps_the_hull_and_makes_nothing_eac
 	var last: int = _life.deploy_brace_frames - 1
 	assert_array(held).is_equal([last, last, last, last, last])
 	assert_array(nodes).is_equal([false, false, false, false, false])
+
+
+## P864 (lead, before the PR): a damaged HQ vehicle keeps its damage overlays at their own size
+## through the brace (`BraceHull`): the Hull is dressed for the brace part, the overlays' scale is
+## brought along so their drawn size is the same, and their texels follow the part; the hull's
+## dressing comes back with the set-up's end.
+func test_a_damaged_vehicle_keeps_its_overlays_at_their_size_through_the_brace() -> void:
+	_bake = 0.6  # Below bake scale one the brace and the hull rasters round apart.
+	_open()
+	var row: int = Rig.row_of(_runner.snapshot, &"fossil_hq_vehicle")
+	_runner.world.hp[row] = 1  # The heaviest stage: the scar and the loose part show.
+	row = _arm(row, FOSSIL_SPOT)
+	var sheet: IsoSheetDef = _sort.sheet(&"fossil_hq_vehicle")
+	var rig: UnitLayer.Rig = _units.rig(row) as UnitLayer.Rig
+	var hull: Sprite2D = rig.get_node("Hull")
+	for frame: int in 8:  # The stage write waits for its share of the frame budget.
+		_frame(0.02, 1.0)
+	assert_object(rig.damage).is_not_null()
+	assert_bool(rig.damage.scar.visible).is_true()
+	var hull_texels: Vector2 = _sort.texels(sheet, &"hull")
+	assert_vector(_sort.texels(sheet, &"brace")).is_not_equal(hull_texels)  # Else nothing to test.
+	var drawn: Vector2 = hull.scale * rig.damage.scar.scale  # The scar's size on the screen.
+	_frame(0.2)
+	assert_int(rig.brace).is_greater_equal(0)
+	assert_vector(hull.scale).is_equal_approx(
+		Vector2.ONE * WorldSort.ART_SCALE / _sort.texels(sheet, &"brace"), Vector2.ONE * 1e-6
+	)
+	assert_vector(hull.scale * rig.damage.scar.scale).is_equal_approx(drawn, Vector2.ONE * 1e-5)
+	assert_vector(rig.damage.texels).is_equal(_sort.texels(sheet, &"brace"))
+	assert_bool(rig.damage.scar.visible).is_true()
+	_runner.snapshot.ready_tick[row] = 0  # The set-up ended: the hull's dressing again.
+	_frame(0.6)
+	assert_int(rig.brace).is_equal(-1)
+	assert_vector(hull.scale * rig.damage.scar.scale).is_equal_approx(drawn, Vector2.ONE * 1e-5)
+	assert_vector(rig.damage.texels).is_equal(hull_texels)
