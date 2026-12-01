@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dgo5mhldbka5a"
-path="res://.godot/imported/crater.svg-79eae789d0c591d28064639244d79c1d.ctex"
+uid="uid://dr8q2htdxwcuo"
+path="res://.godot/imported/refinery_door_f2.svg-71a1597e0b97c081758a9491909241e5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/svg/decals/crater.svg"
-dest_files=["res://.godot/imported/crater.svg-79eae789d0c591d28064639244d79c1d.ctex"]
+source_file="res://tests/view/fixtures/arms/refinery_door_f2.svg"
+dest_files=["res://.godot/imported/refinery_door_f2.svg-71a1597e0b97c081758a9491909241e5.ctex"]
 
 [params]
 
@@ -38,6 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=0.5
+svg/scale=1.0
 editor/scale_with_editor_scale=false
 editor/convert_colors_with_editor_theme=false

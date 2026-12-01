@@ -194,6 +194,14 @@ static func quad_rect(cell: Vector2i, margin: int) -> Rect2:
 	return Rect2(IsoProjection.cell_centre_px(cell.x, cell.y) - reach, reach * 2.0)
 
 
+## The page of the ghost's marks (wash, hatch, frame), made on the first call; `DeployMarkerLayer`
+## shares it (P862), so it is built once.
+func marks() -> RuntimeAtlas:
+	if _marks == null:
+		_marks = GhostMarks.build()
+	return _marks
+
+
 func _draw() -> void:
 	last_marks = 0
 	last_parts = 0
@@ -207,8 +215,7 @@ func _draw() -> void:
 	if placement == null or not placement.active:
 		return
 	draws += 1
-	if _marks == null:
-		_marks = GhostMarks.build()
+	marks()
 	var fits: bool = placement.fits()
 	var accent: Color = tint()
 	for cell: Vector2i in _cells:

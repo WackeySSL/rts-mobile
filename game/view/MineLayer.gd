@@ -16,10 +16,10 @@ extends Node2D
 ##
 ## The marks are the "Keep File" SVGs of `MineMarkArt`, recoloured to the player's triad with
 ## `IsoPlayerArt.recolour` (the art `WorldSort` baked), rasterised with `Image.load_svg_from_string`
-## at the sorted world's bake scale and packed by `RuntimeAtlas` once per match with the crater art
-## of `DecalLayer`, which the scorch is. Only the local player's own mark and the others' known
-## marks are baked. A mark is the art with its ground point (`MineMarkArt.ORIGIN_PX`) on the cell's
-## centre.
+## at the sorted world's bake scale and packed by `RuntimeAtlas` once per match with the shell
+## scorch of the baked crater sheet (`CraterRegions.SCORCH`, P766), which the scorch is. Only the
+## local player's own mark and the others' known marks are baked. A mark is the art with its ground
+## point (`MineMarkArt.ORIGIN_PX`) on the cell's centre.
 ## The plan of the marks is made from `mines_for` on each new tick (and for a new player or match),
 ## in packed arrays, and compared with the drawn one by value: the layer redraws only when a mark, a
 ## region or an alpha differs (an own mine arming is an alpha) or a scorch is born or fading. The
@@ -119,9 +119,10 @@ func _draw() -> void:
 	for slot: int in SCORCH_SLOTS:
 		if _scorch_born[slot] != FREE:
 			var scorch: Vector2 = scorch_size(slot)
+			var anchor: Vector2 = CraterRegions.anchor(CraterRegions.SCORCH) * _scorch_size[slot]
 			draw_texture_rect_region(
 				_texture,
-				Rect2(_scorch_at[slot] - scorch * 0.5, scorch),
+				Rect2(_scorch_at[slot] - anchor, scorch),
 				_regions[_scorch_region],
 				Color(1.0, 1.0, 1.0, scorch_alpha(slot))
 			)
@@ -176,8 +177,9 @@ func scorch_alpha(slot: int) -> float:
 	return clampf((SCORCH_MS - age) / SCORCH_FADE_MS, 0.0, 1.0) * SCORCH_ALPHA
 
 
-## The size (world px) the scorch in ring slot `slot` is drawn at: the crater art scaled to
-## `SCORCH_SCALE` of the blast's radius.
+## The size (world px) the scorch in ring slot `slot` is drawn at: the shell scorch with its ground
+## circle at `SCORCH_SCALE` of the blast's radius (`CraterRegions.draw_scale`), its anchor on the
+## blast's ground point.
 func scorch_size(slot: int) -> Vector2:
 	return _regions[_scorch_region].size * _scorch_size[slot]
 
@@ -222,8 +224,9 @@ func _follow_match(snap: MatchSnapshot) -> void:
 	_bake(FogLayer.local_player_of(runner))
 
 
-## Rasterises the local player's own mark and the others' known marks, takes the crater art for the
-## scorch, and packs them into one image. A mark whose art cannot be read has an empty region.
+## Rasterises the local player's own mark and the others' known marks, takes the crater sheet's
+## shell scorch for the scorch, and packs them into one image. A mark whose art cannot be read has
+## an empty region.
 func _bake(local: int) -> void:
 	var started: int = Time.get_ticks_usec()
 	_owners = world_sort.art_count()
@@ -231,8 +234,9 @@ func _bake(local: int) -> void:
 	for owner: int in range(1, _owners + 1):
 		var kind: int = OWN if owner == local else KNOWN
 		sources[_key(owner, kind)] = _raster(world_sort.art_of(owner), MineMarkArt.KINDS[kind])
-	var crater: Texture2D = DecalLayer.crater_art()
-	sources[&"scorch"] = crater.get_image() if crater != null else null
+	var sheet: Texture2D = CraterRegions.texture()
+	var scorch: Rect2i = CraterRegions.region(CraterRegions.SCORCH)
+	sources[&"scorch"] = sheet.get_image().get_region(scorch) if sheet != null else null
 	_atlas = RuntimeAtlas.build_images(sources, ATLAS_WIDTH_PX, false)
 	_texture = _atlas.texture()
 	_regions.clear()
@@ -383,7 +387,9 @@ func _add_scorch(snap: MatchSnapshot, at: int, player: int) -> void:
 			slot = index
 	_scorch_born[slot] = LifeClock.tick_ms(snap.tick)
 	_scorch_at[slot] = IsoProjection.ground_to_px(events[at + 2], events[at + 3])
-	_scorch_size[slot] = SCORCH_SCALE * float(radius) / DecalLayer.CRATER_ART_RADIUS_MILLI
+	_scorch_size[slot] = CraterRegions.draw_scale(
+		CraterRegions.SCORCH, roundi(SCORCH_SCALE * radius)
+	)
 	_dirty = true
 
 

@@ -80,8 +80,14 @@ func test_the_crater_is_laid_at_the_died_and_scaled_by_the_type() -> void:
 	_crater_art()
 	_kill([1])
 	var crater: Sprite2D = _layer.decals._craters.get_child(0)
-	var default_scale: float = 2.0 * BuildingLayer.CRATER_MILLI_PER_TILE / 1500.0
-	assert_float(crater.scale.x).is_equal_approx(default_scale * 1.5, 0.0001)
+	var radius: int = 2 * BuildingLayer.CRATER_MILLI_PER_TILE * 1500 / 1000
+	var scale: float = CraterRegions.draw_scale(DecalLayer.crater_variant(1), radius)
+	assert_float(crater.scale.x).is_equal_approx(scale, 0.0001)
+	# The building's id picks the variant (P766); id 1's differs from the default id 0's, so a
+	# caller that drops the id fails here.
+	var variant: StringName = DecalLayer.crater_variant(1)
+	assert_str(String(variant)).is_not_equal(String(DecalLayer.crater_variant(0)))
+	assert_that(crater.region_rect).is_equal(Rect2(CraterRegions.region(variant)))
 	assert_vector(crater.position).is_equal(_layer.collapse().node_of(1).position)
 
 
