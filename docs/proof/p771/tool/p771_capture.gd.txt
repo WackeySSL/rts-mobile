@@ -1,0 +1,167 @@
+extends Node
+## Developer tool (row P771): PNG shots of the damage, collapse, vehicle, jet and stack-flare fire
+## for Michael's look gate. Not part of the game. It adds buildings and tanks to the local player's
+## side of Kestrel Flats, pauses the match, writes hp by hand and runs ticks, so each shot shows a
+## fixed case. The same file runs on any head, for before and after.
+##   xvfb-run -a godot --rendering-driver opengl3 --resolution 1280x720 --path . \
+##     res://scenes/dev/p771_capture.tscn -- --out=<dir> --tag=landscape
+## Writes `<tag>-<scene>-zoom<100|200>.png`. The jet scene removes the `burn2` points of the weld
+## shed's sheet in memory, so it burns its damage points, a fire and a jet (no shipped sheet does).
+
+const MAIN_SCENE: String = "res://scenes/main.tscn"
+const SCENARIO: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
+const OUT_ARG: String = "--out="
+const TAG_ARG: String = "--tag="
+const ZOOMS: Array[float] = [1.0, 2.0]
+const SETTLE_FRAMES: int = 30
+const SHOT_FRAMES: int = 8
+const KRITISK_PERCENT: int = 15
+const WELD_SHED: String = "res://assets/art/iso/fossil/bld/fossil_weld_shed_sheet.tres"
+## Scene name, units (type, tile) and the tile the camera looks at.
+const BURN: Array[Array] = [
+	["fossil_engineering", 20, 8],
+	["barracks", 24, 8],
+	["power_plant", 20, 12],
+	["refinery", 24, 12],
+]
+const TANKS: Array[Array] = [["light_tank", 20, 20], ["heavy_tank", 23, 20]]
+const COLLAPSE: Array = ["barracks", 30, 8]
+const JET: Array = ["fossil_weld_shed", 30, 14]
+const FLARE: Array = ["refinery", 30, 20]
+
+var _out: String = ""
+var _tag: String = "landscape"
+var _main: Node
+
+
+func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with(OUT_ARG):
+			_out = arg.trim_prefix(OUT_ARG)
+		elif arg.begins_with(TAG_ARG):
+			_tag = arg.trim_prefix(TAG_ARG)
+	if _out.is_empty():
+		print("p771_capture: pass --out=<dir> after -- to save the shots")
+		return
+	var scenario: ScenarioDef = (load(SCENARIO) as ScenarioDef).duplicate()
+	var spawns: Array[SpawnDef] = scenario.spawns.duplicate()
+	for row: Array in BURN + TANKS + [COLLAPSE, JET, FLARE]:
+		spawns.append(_spawn(row[0], Vector2i(row[1], row[2])))
+	scenario.spawns = spawns
+	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
+	var runner: MatchRunner = _main.get_node("MatchRunner") as MatchRunner
+	runner.scenario = scenario
+	runner.tick_mode = MatchRunner.TickMode.SYNC
+	add_child(_main)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	for frame: int in SETTLE_FRAMES:
+		await get_tree().process_frame
+	(_main.get_node("FogLayer") as FogLayer).visible = false
+	_runner().paused = true
+	_runner().run_ticks(2)
+	# 1: the burning base.
+	for row: Array in BURN:
+		_hurt(row[0], Vector2i(row[1], row[2]), KRITISK_PERCENT)
+	await _aim(Vector2i(22, 10))
+	_runner().run_ticks(90)
+	await _shoot("burning-base", Vector2i(22, 10))
+	# 2: two KRITISK tanks.
+	for row: Array in TANKS:
+		_hurt(row[0], Vector2i(row[1], row[2]), KRITISK_PERCENT)
+	await _aim(Vector2i(21, 20))
+	_runner().run_ticks(90)
+	await _shoot("kritisk-tank", Vector2i(21, 20))
+	# 3: the jet.
+	_strip_burn_points(_main.find_children("*", "AirFx", true, false)[0] as AirFx)
+	_hurt(JET[0], Vector2i(JET[1], JET[2]), KRITISK_PERCENT)
+	await _aim(Vector2i(JET[1], JET[2]))
+	_runner().run_ticks(90)
+	await _shoot("gas-jet", Vector2i(JET[1], JET[2]))
+	# 4: the stack flare (a refinery at full health).
+	await _aim(Vector2i(FLARE[1], FLARE[2]))
+	_runner().run_ticks(60)
+	await _shoot("stack-flare", Vector2i(FLARE[1], FLARE[2]))
+	# 5: a collapse, two ticks after it died.
+	_hurt(COLLAPSE[0], Vector2i(COLLAPSE[1], COLLAPSE[2]), 0)
+	await _aim(Vector2i(COLLAPSE[1], COLLAPSE[2]))
+	_runner().run_ticks(2)
+	await _shoot("collapse", Vector2i(COLLAPSE[1], COLLAPSE[2]))
+	get_tree().quit()
+
+
+## Looks at `tile` before the ticks run: the layers only emit effects in view.
+func _aim(tile: Vector2i) -> void:
+	var camera: RtsCamera = _main.get_node("Camera") as RtsCamera
+	camera.zoom = Vector2.ONE
+	camera.centre_on(IsoProjection.cell_centre_px(tile.x, tile.y))
+	await get_tree().process_frame
+
+
+func _shoot(shot: String, tile: Vector2i) -> void:
+	var camera: RtsCamera = _main.get_node("Camera") as RtsCamera
+	for zoom: float in ZOOMS:
+		camera.zoom = Vector2(zoom, zoom)
+		camera.centre_on(IsoProjection.cell_centre_px(tile.x, tile.y) + Vector2(0.0, -20.0))
+		for frame: int in SHOT_FRAMES:
+			await get_tree().process_frame
+		var path: String = _out.path_join("%s-%s-zoom%03d.png" % [_tag, shot, int(zoom * 100.0)])
+		get_viewport().get_texture().get_image().save_png(path)
+		print("p771_capture: wrote ", path)
+
+
+## hp of the local player's unit of `type_id` that was spawned at `tile` to `percent` (0 kills it).
+func _hurt(type_id: String, tile: Vector2i, percent: int) -> void:
+	var world: World = _runner().world
+	var type: int = world.type_ids.find(StringName(type_id))
+	var best: int = -1
+	var near: int = 1 << 60
+	for row: int in world.unit_id.size():
+		if world.type_index[row] != type or world.owner[row] != 1:
+			continue
+		var gap: int = (
+			absi(world.pos_x[row] / World.MILLI_PER_TILE - tile.x)
+			+ absi(world.pos_y[row] / World.MILLI_PER_TILE - tile.y)
+		)
+		if gap < near:
+			near = gap
+			best = row
+	if best < 0:
+		print("p771_capture: no %s near %s" % [type_id, tile])
+		return
+	world.hp[best] = 0 if percent == 0 else maxi(world.type_max_hp[type] * percent / 100, 1)
+	print(
+		(
+			"p771_capture: %s at gap %d hp %d of %d"
+			% [type_id, near, world.hp[best], world.type_max_hp[type]]
+		)
+	)
+
+
+## Removes the `burn2` points of the weld shed's sheet as the world sort holds it, and has the air
+## layer read its damage points again.
+func _strip_burn_points(air: AirFx) -> void:
+	var sort: WorldSort = _main.get_node("WorldSort") as WorldSort
+	var sheet: IsoSheetDef = sort.sheet(&"fossil_weld_shed")
+	var at: int = sheet.emitters.find("burn2")
+	if at >= 0:
+		sheet.emitters.remove_at(at)
+		sheet.emitter_points.remove_at(at)
+		if at < sheet.emitter_quiet.size():
+			sheet.emitter_quiet.remove_at(at)
+	air._types_serial = -1  # The tables of the emitters are made again at the next tick.
+
+
+func _runner() -> MatchRunner:
+	return _main.get_node("MatchRunner") as MatchRunner
+
+
+func _spawn(unit: String, tile: Vector2i) -> SpawnDef:
+	var made: SpawnDef = SpawnDef.new()
+	made.owner = 1
+	made.unit = load("res://data/units/%s.tres" % unit)
+	made.count = 1
+	made.origin_tile = tile
+	return made
