@@ -135,6 +135,7 @@ const BUDGET_PX: int = PageBudget.ROWS  ## 7/8 of the 4096 px page.
 ## on the cross-faction page, 887 on the Derrick League mirror and 975 on the Lumen Accord mirror;
 ## page 2 has left 982, 2106 and 2104. Its colour follow-up P643b (the same four on the gunmetal
 ## and gunsteel materials, no geometry) left every page where it was, the aircraft's slots too.
+## P805: 2894 + 49 (the Oil Works' five arm frames, a slot per player);
 ## P799b: 2890 + 4 (the Heavy Yard's three door frames, a slot per player);
 ## P857: 2835 + 55 (the Spudder, 16 hull frames per player: the longest ground vehicle);
 ## P858: 2768 + 67 (the Hubcar, 16 hull directions; in a match only after P859 rosters it);
@@ -146,7 +147,8 @@ const BUDGET_PX: int = PageBudget.ROWS  ## 7/8 of the 4096 px page.
 ## 105;
 ## P249: 2314 + 53
 ## (P245b: 2252 + 62; P239b: 2167 + 85; P306: -685).
-const TODAY_CROSS: int = 2894
+const TODAY_CROSS: int = 2943
+## P805: 2919 + 22 (the Oil Works' five arm frames, for two Derrick players);
 ## P799b: 2912 + 7 (the Heavy Yard's three door frames, for two Derrick players);
 ## P857: 2722 + 190 (the Spudder: two Derrick players, so its keyed hull frames twice);
 ## P644d: 2702 + 20 (the PNG 3x3s); UF2: 2697 + 5;
@@ -157,7 +159,7 @@ const TODAY_CROSS: int = 2894
 ## + 128;
 ## P249: 2258 + 21
 ## (P245b: 2172 + 86; P239b: 2127 + 45).
-const TODAY_MIRROR_DERRICK: int = 2919
+const TODAY_MIRROR_DERRICK: int = 2941
 ## P858: 2621 + 95 (the Hubcar);
 ## UF2: 2609 + 12;
 ## P643b: 2609 + 0; P643: 2598 + 11; P658: 2596 + 2;

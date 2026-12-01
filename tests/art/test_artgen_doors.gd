@@ -7,6 +7,11 @@ extends GdUnitTestSuite
 ## three frames that opens it a third at a time, lying in the wall plane at the exit's depth.
 
 const YARD: String = "res://assets/art/models/fossil/vehicle_factory.tres"
+const OIL: String = "res://assets/art/models/fossil/refinery.tres"
+const OIL_DEF: String = "res://data/units/refinery.tres"
+const ARM_FRAMES: int = 5  ## Rest, two swings, connected, pumping (ADR 0060 section 10).
+## Above the mast's collar (z 0.6 to 0.7): what hangs from the boom.
+const ARM_LOW_FROM: float = 0.7
 const YARD_DEF: String = "res://data/units/vehicle_factory.tres"
 const DOOR_FRAMES: int = 3
 ## The depth of the Heavy Yard's door plane behind its exit cell's centre (plan P792/P796:
@@ -133,6 +138,73 @@ func test_the_heavy_yard_door_lies_in_its_wall_at_the_exit_depth() -> void:
 			. override_failure_message(label)
 			. is_true()
 		)
+
+
+## The Oil Works' arm (P805, ADR 0060 section 10): five frames on the sheet, each file on disk.
+func test_the_oil_works_sheet_has_an_arm_of_five_frames() -> void:
+	var sheet: IsoSheetDef = (load(IsoIndex.PATH) as IsoIndex).sheet(&"refinery")
+	assert_bool(sheet.has_part(ArtPrim.DOOR)).is_true()
+	assert_int(sheet.frame_count(ArtPrim.DOOR)).is_equal(ARM_FRAMES)
+	for frame: int in ARM_FRAMES:
+		var path: String = sheet.path(ArtPrim.DOOR, -1, frame)
+		assert_str(path).ends_with("refinery_door_f%d.png" % frame)
+		assert_bool(FileAccess.file_exists(path)).override_failure_message(path).is_true()
+
+
+## The lamps tell the sequence: none lit folded and swinging, the coupling lit when connected, and
+## the pump lamp and the hose pulse added in the last frame. The hose drops only when connected.
+func test_the_oil_works_arm_lights_the_coupling_then_the_pump_and_drops_its_hose_late() -> void:
+	var model: ArtModel = load(OIL) as ArtModel
+	assert_int(model.pose_frames(ArtPrim.DOOR)).is_equal(ARM_FRAMES)
+	var lamps: Array[int] = []
+	var hanging: Array[int] = []
+	for frame: int in ARM_FRAMES:
+		var lit: int = 0
+		var low: int = 0
+		for prim: ArtPrim in model.frame_prims(ArtPrim.DOOR, frame):
+			lit += 1 if prim.material == &"lamp" else 0
+			low += (
+				1 if prim.aabb().position.z > ARM_LOW_FROM and prim.aabb().position.z < 0.9 else 0
+			)
+		lamps.append(lit)
+		hanging.append(low)
+	assert_array(lamps).is_equal([0, 0, 0, 1, 3])
+	for frame: int in [0, 1, 2]:
+		assert_int(hanging[frame]).is_equal(0)
+	assert_int(hanging[3]).is_greater(0)
+
+
+## The connected arm (frames 3 and 4) ends over the bay: its coupling (the lowest primitive above
+## the mast's collar) lies in the dock cell's column and depth, and the folded arm stays over the
+## dock roof, in front of nothing behind the dock cell.
+func test_the_oil_works_arm_reaches_the_dock_cell_and_folds_over_the_roof() -> void:
+	var def: BuildingDef = load(OIL_DEF) as BuildingDef
+	var n: int = def.footprint.x
+	var from_x: float = def.dock.x - n / 2.0
+	var from_y: float = def.dock.y - n / 2.0
+	var model: ArtModel = load(OIL) as ArtModel
+	for frame: int in [3, 4]:
+		var coupling: ArtPrim = null
+		for prim: ArtPrim in model.frame_prims(ArtPrim.DOOR, frame):
+			if prim.aabb().position.z <= ARM_LOW_FROM:
+				continue
+			if coupling == null or prim.aabb().position.z < coupling.aabb().position.z:
+				coupling = prim
+		var at: Vector3 = coupling.aabb().get_center()
+		(
+			assert_bool(at.x > from_x and at.x < from_x + 1.0)
+			. override_failure_message("f%d x %f" % [frame, at.x])
+			. is_true()
+		)
+		(
+			assert_bool(at.y > from_y and at.y < from_y + 1.0)
+			. override_failure_message("f%d y %f" % [frame, at.y])
+			. is_true()
+		)
+	for prim: ArtPrim in model.frame_prims(ArtPrim.DOOR, 0):
+		var box: AABB = prim.aabb()
+		assert_bool(box.position.x >= from_x - JAMB and box.end.x <= from_x + 1.0 + JAMB).is_true()
+		assert_bool(box.end.y < from_y).override_failure_message(prim.line).is_true()
 
 
 func _model(category: StringName, extra: Array) -> ArtModel:
