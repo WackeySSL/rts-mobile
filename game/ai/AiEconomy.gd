@@ -266,7 +266,9 @@ func _take_census(view: PlayerView) -> bool:
 		_buildings += 1
 		if _mend_below > 0 and left_col[row] == 0 and hp_col[row] < max_hp[type]:
 			if hp_col[row] * 100 < max_hp[type] * _mend_below and view.row_mend(row) == 0:
-				_mend_on.append(row)
+				# A building that holds captives is never mended (ADR 0056 section 11, P706b).
+				if view.own_mission(view.row_id(row)) & PlayerView.MISSION_HOLDING == 0:
+					_mend_on.append(row)
 		var at: Vector2i = view.row_pos(row)
 		if (type == _hq_type and not hq_seen) or _anchor.x < 0:
 			hq_seen = hq_seen or type == _hq_type

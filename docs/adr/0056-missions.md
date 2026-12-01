@@ -1058,7 +1058,8 @@ test_demo_golden and test_golden_hashes unchanged).
 - **PlayerView:** `mission_flags`, `mission_obj_state` and `mission_areas` (copies, empty without
   a mission) and `own_mission(id)`: MISSION_MEMBER, plus MISSION_KEEP for an AI_KEEP group, for a
   LIVE member of the viewer's own mission groups only. No other player's group, member, captive
-  record or item is copied. The "holding building" mark waits for P720's sites: **P706b**.
+  record or item is copied. **P706b** (after P720): `MISSION_HOLDING` marks the viewer's own
+  building of a captive site, and `AiEconomy`'s mend census never takes it (the AI never sells).
 - **The squad intake** (`AiIntel.refresh`, the list `AiArmy` builds its squads from): an AI_KEEP
   member never joins; another member of the player's mission groups is left out while its scripted
   order runs and joins from the first think that sees it IDLE, for good (`_released`). Think and

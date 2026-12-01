@@ -58,8 +58,9 @@ extends RefCounted
 ## - The mission's public state (ADR 0056 section 11, P706), empty without a mission: the flags
 ##   (`mission_flags`), the objectives' states (`mission_obj_state`) and the area records
 ##   (`mission_areas`, `MissionLoad.Area`), which the player's HUD shows; and `own_mission(id)`, for
-##   a row of the player's own mission groups only, MISSION_MEMBER and MISSION_KEEP (an AI_KEEP
-##   group). Another player's groups, members, captive records and items are not copied.
+##   a row of the player's own mission groups only, MISSION_MEMBER, MISSION_KEEP (an AI_KEEP group)
+##   and MISSION_HOLDING (the building of a captive site, P706b). Another player's groups, members,
+##   captive records and items are not copied.
 ## - The rules, which no fog hides: the type tables the AI reads (`type_cost`, `type_tab`, ...),
 ##   `type_index_of(id)`, `is_refinery(type)`, and the World's constants it needs, re-exported
 ##   (`Tab`, `HarvestMode`, `Order`, `Layer`, `TABS`, `MILLI_PER_TILE`, `TILE_CENTRE`,
@@ -136,6 +137,8 @@ const ARMOUR_CLASSES: int = 4
 ## is AI_KEEP (its controller leaves it where the mission put it).
 const MISSION_MEMBER: int = 1
 const MISSION_KEEP: int = 2
+## The player's building that holds a captive site's records (P706b): never sold or mended.
+const MISSION_HOLDING: int = 4
 
 ## The player the view is for, the World's tick it was made on, and the map's size in tiles. A cell
 ## is `tile_row * map_cols + tile_col`, as `World.cell_of`.
@@ -765,9 +768,18 @@ func _take_mission(world: World) -> void:
 			var id: int = world.mission_member_id[slot]
 			if id == 0 or world.mission_member_state[slot] != MissionGroupDef.MemberState.LIVE:
 				continue
+			# MissionLoad writes each id into one group's stretch only (a spawn, a SPAWN action and a
+			# site each fill one group), so an id is inserted once.
 			var at: int = _member_id.bsearch(id)
 			_member_id.insert(at, id)
 			_member_bits.insert(at, bits)
+	var site_stride: int = MissionLoad.Site.STRIDE
+	for site: int in world.mission_site_freed.size():
+		var holding: int = world.mission_sites[site * site_stride + MissionLoad.Site.HOLDING]
+		var first_slot: int = groups[holding * stride + MissionLoad.Group.FIRST]
+		var at: int = _member_id.bsearch(world.mission_member_id[first_slot])
+		if at < _member_id.size() and _member_id[at] == world.mission_member_id[first_slot]:
+			_member_bits[at] |= MISSION_HOLDING  # Only when the holding group is the player's own.
 
 
 ## The player's block of the last-seen records, as `ghost_*` copies. A player past the World's
