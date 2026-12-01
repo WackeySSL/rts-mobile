@@ -27,8 +27,8 @@ const FLAT_CROSS: int = 2768
 const FLAT_MIRROR_DERRICK: int = 2722
 const FLAT_MIRROR_LUMEN: int = 2621
 ## The standard kit's lit-only band: P742's 368, 402 with P688c's 34 ramp pieces, 404 with P688d's
-## four back-corner pieces (measured; the cap is 640).
-const BAND_STANDARD: int = 404
+## four back-corner pieces, 440 with P656h's blend variants (measured; the cap is 640).
+const BAND_STANDARD: int = 440
 ## Every sheet, the captives with them, and the select sheet: 2887 + 31 for P858's
 ## Hubcar, + 93 for P857's Spudder.
 const MISSION_CROSS: int = 3011
