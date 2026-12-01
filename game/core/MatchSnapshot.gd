@@ -150,6 +150,9 @@ const COPIED: Array[StringName] = [
 	&"mission_claim_progress",
 	&"mission_sites",
 	&"mission_items",
+	&"mission_routes",
+	&"mission_route_tiles",
+	&"mission_route_index",
 ]
 ## Every other array of the World's ROW_ARRAYS, TYPE_ARRAYS, WEAPON_ARRAYS, PROJECTILE_ARRAYS,
 ## MAP_ARRAYS, PLAYER_ARRAYS, ORE_ARRAYS, GHOST_ARRAYS, DERIVED_ARRAYS, SETUP_ARRAYS, PAD_ARRAYS,
@@ -234,13 +237,10 @@ const NOT_COPIED: Array[StringName] = [
 	&"mission_trig_fires",
 	&"mission_trig_last",
 	&"mission_flags",
-	&"mission_route_index",
 	&"mission_triggers",
 	&"mission_actions",
 	&"mission_spawns",
 	&"mission_forbidden",
-	&"mission_routes",
-	&"mission_route_tiles",
 	&"mission_area_count",
 ]
 ## The World ints the snapshot carries besides its header (`mine_cap` is the Mine order's "n/cap"):
@@ -430,6 +430,13 @@ var mission_item_holder: PackedInt32Array = PackedInt32Array()
 var mission_item_found: PackedInt32Array = PackedInt32Array()
 var mission_plant_progress: PackedInt32Array = PackedInt32Array()
 var mission_claim_progress: PackedInt32Array = PackedInt32Array()
+## The convoys (P725): the route records (MissionLoad.Route), their waypoint tiles (x, y pairs) and
+## each route's index (MissionRoutes); `mission_locked_ids`, ascending, the ids of the living LOCKED
+## members, which the view never selects.
+var mission_routes: PackedInt32Array = PackedInt32Array()
+var mission_route_tiles: PackedInt32Array = PackedInt32Array()
+var mission_route_index: PackedInt32Array = PackedInt32Array()
+var mission_locked_ids: PackedInt32Array = PackedInt32Array()
 ## The mission's check period (0: no mission) and its local player.
 var mission_period: int = 0
 var mission_player: int = 0
