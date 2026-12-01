@@ -179,11 +179,13 @@ var relief: ReliefFacts = null
 ## staging) and the plateau it has gathered for and climbs (NONE: none). Both NONE at a launch.
 var wave_stage: int = NONE
 var wave_climbed: int = NONE
-## The wave's assembly (`AiAssembly`, AI2a): the point it is sent to first (tiles) and the launch
-## tick (NONE: not assembling).
+## The wave's assembly (`AiAssembly`, AI2a): the point it is sent to first (tiles), the launch
+## tick (NONE: not assembling) and the tick its first unit came within the reach of the point (NONE:
+## none yet), from which the timeout counts.
 var assembly_x: int = NONE
 var assembly_y: int = NONE
 var assembly_tick: int = NONE
+var assembly_arrived: int = NONE
 ## The wave's press (`AiPress`, AI2a): the enemy value counted as killed since the launch, 1 once
 ## the press held off a pull-back of this wave, and the rows watched at the last ARMY think
 ## (`watch_tick`; NONE: none yet): the first `watch_count` entries of the lists below (id, type,

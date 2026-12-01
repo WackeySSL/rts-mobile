@@ -20,8 +20,9 @@ extends RefCounted
 ## value under `collapse_percent` of the launch value, or the seen enemy value near it over
 ## `collapse_ratio_percent` of its own while it is not winning. Off (Easy, the frozen files) while
 ## `trade_percent` is 0: P180's retreat tests stay. Ints only, no draws, nothing sent; the watch
-## lists are reused (a count, not cleared), and every row the watch scans is one of the army's
-## tests (`AiArmy.tests_max`).
+## lists are reused (a count, not cleared). The count and the watch run after the pull-back and
+## recall reads (`AiArmy._fight`), and every wave unit a gone row is checked against and every row
+## the watch scans is one of the army's tests (`AiArmy.tests_max`), so they never starve them.
 
 ## Copied from the level.
 var trade_percent: int = 0
@@ -62,21 +63,25 @@ func hold(memory: AiMemory) -> void:
 		held += 1
 
 
-## The ARMY think of `army`'s wave in the field centred on `at` (milli-tiles): counts the watched
-## rows that are gone where the wave still sees, then watches the seen enemy combat units and armed
-## buildings within the defence radius of it now. Each row the watch scans is one of the army's
-## tests; a scan cut by the cap watches fewer rows.
+## The ARMY think of `army`'s wave in the field centred on `at` (milli-tiles), run after the
+## wave's pull-back and recall reads: counts the watched rows that are gone where the wave still
+## sees, then watches the seen enemy combat units and armed buildings within the defence radius of
+## it now. Each wave unit a gone row is checked against, and each row the watch scans, is one of
+## the army's tests; a count or a scan cut by the cap counts or watches fewer rows (a row not
+## checked is not counted as killed).
 func track(army: AiArmy, view: PlayerView, memory: AiMemory, at: Vector2i) -> void:
 	if not on():
 		return
 	if memory.watch_tick != AiMemory.NONE:
 		var elapsed: int = maxi(view.tick - memory.watch_tick, 0)
 		for slot: int in mini(memory.watch_count, memory.watch_id.size()):
+			if army.tests >= army.tests_max:
+				break
 			if view.row_of(memory.watch_id[slot]) >= 0:
 				continue
 			var last: Vector2i = Vector2i(memory.watch_x[slot], memory.watch_y[slot])
 			var travel: int = _travel(view, memory.watch_type[slot], elapsed)
-			if _seen_spot(view, memory, last, sight_margin + travel):
+			if _seen_spot(army, view, memory, last, sight_margin + travel, travel > 0):
 				memory.wave_killed_value += memory.watch_value[slot]
 				kills += 1
 	memory.watch_count = 0
@@ -149,21 +154,29 @@ static func _travel(view: PlayerView, type: int, ticks: int) -> int:
 
 ## Whether an own wave unit stands within its sight, less `margin`, of `spot` (milli-tiles), and
 ## can see that spot's height: a unit on low ground does not see high ground (ADR 0055 section 4).
-func _seen_spot(view: PlayerView, memory: AiMemory, spot: Vector2i, margin: int) -> bool:
-	var spot_high: bool = memory.relief_on() and _high(view, memory, spot)
+## A row that may have `moved` since it was watched may have stepped up onto the plateau from a
+## ramp, so then any spot that is not low ground counts as high. Each unit checked is one of the
+## army's tests; the cap ends the check unseen.
+func _seen_spot(
+	army: AiArmy, view: PlayerView, memory: AiMemory, spot: Vector2i, margin: int, moved: bool
+) -> bool:
+	var spot_high: bool = memory.relief_on() and _high(view, memory, spot, moved)
 	for at: int in memory.member_id.size():
 		if memory.member_squad[at] != AiArmy.WAVE:
 			continue
 		var row: int = view.row_of(memory.member_id[at])
 		if row < 0:
 			continue
+		if army.tests >= army.tests_max:
+			return false
+		army.tests += 1
 		var type: int = view.row_type(row)
 		var sight: int = view.type_sight[type] if type >= 0 and type < view.type_sight.size() else 0
 		var reach: int = sight - margin
 		if reach <= 0:
 			continue
 		var pos: Vector2i = view.row_pos(row)
-		if spot_high and not _high(view, memory, pos):
+		if spot_high and not _high(view, memory, pos, false):
 			continue
 		var gap: Vector2i = pos - spot
 		if gap.x * gap.x + gap.y * gap.y <= reach * reach:
@@ -171,8 +184,11 @@ func _seen_spot(view: PlayerView, memory: AiMemory, spot: Vector2i, margin: int)
 	return false
 
 
-## Whether the cell of `pos` (milli-tiles) is high ground or a cliff (`AiMemory.relief`).
-static func _high(view: PlayerView, memory: AiMemory, pos: Vector2i) -> bool:
+## Whether the cell of `pos` (milli-tiles) is high ground or a cliff (`AiMemory.relief`); with
+## `any`, whether it is anything but low ground (a ramp too).
+static func _high(view: PlayerView, memory: AiMemory, pos: Vector2i, any: bool) -> bool:
 	var tile: Vector2i = AiIntel.tile_of(pos)
 	var level: int = memory.relief.level_at(tile.y * view.map_cols + tile.x)
+	if any:
+		return level != MapRelief.LOW
 	return level == MapRelief.HIGH or level == MapRelief.CLIFF
