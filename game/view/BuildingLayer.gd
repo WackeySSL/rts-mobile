@@ -34,7 +34,8 @@ extends Node2D
 ## shows frame 0. A region is written only when the frame changes. `reduced` keeps them.
 ## Doors (P797, `BuildingDoors`): a building whose sheet has the door part of its side gets one
 ## `Door` child, hidden at rest, that opens with its `exit_left`, holds while a unit leaves and
-## closes on match time.
+## closes on match time; a refinery's is its arm (P801), folded at rest and driven by the layer's
+## own `DockView` (the bays with a tanker docked), asked only while an arm is dressed.
 ## A tap picks a building on its silhouette (P115b, ADR 0023 section 3): `fill_pick_snapshot` lists
 ## the shown buildings with the footprint's diamond and the height of the picture above it (the
 ## top of the Body sprite, so the atlas region and its bake scale), for the `Picker`. A selection
@@ -90,6 +91,7 @@ var _rig_life: RigLife = RigLife.new()  ## The kicks that run now (P136).
 var _shot_check: Callable = _shot_seen  ## What `note_shots` asks, made once.
 var _anims: Array[Entry] = []  ## The buildings that have an `Anim`, for the frame.
 var _doors: BuildingDoors = BuildingDoors.new()  ## The buildings that have a `Door` (P797).
+var _docks: DockView = DockView.new()  ## The bays the refinery arms follow (P801).
 var _anim_now: float = -1.0  ## The idle clock the animation clocks were last brought to; -1 none.
 var _anim_all_ms: float = 0.0  ## The clock of the loops of every building that is not the local
 ## player's, at full rate.
@@ -195,7 +197,12 @@ func _process(delta: float) -> void:
 	if not _anims.is_empty():
 		_play_anims(snap)
 	if not _doors.doors.is_empty():
-		_doors.play(world_sort, snap, runner.alpha(), life)
+		var docks: DockView = null
+		if _doors.arms > 0:
+			var player: int = FogLayer.local_player_of(runner)
+			_docks.begin(snap, world_sort, player, LifeClock.ms(snap, runner.alpha()), life)
+			docks = _docks
+		_doors.play(world_sort, snap, runner.alpha(), life, docks)
 	if _collapse.running() or not _stage_queue.is_empty():
 		_write_stages(snap)
 

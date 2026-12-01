@@ -18,6 +18,13 @@ extends RefCounted
 ## tiles) is not written, so an enemy's door moves only where the local player sees it. Ghosts get
 ## none. `reduced` keeps doors. A region is written only when the frame changes; nothing is made
 ## per frame.
+## A refinery's door part is its arm (P801, ADR 0060 sections 8 and 10: its sheet has a `dock`
+## emitter): frame 0 is the folded arm and always shown, the frames between it and the last two
+## swing it out, and the last two are the connected hose and the pump lamp. While `DockView` has a
+## tanker docked at its bay the arm swings out over `life.door_close_ms`, then shows the connected
+## hose and alternates the two last frames every `life.pump_frame_ms`; from the tick the tanker
+## leaves it lifts back over `life.door_close_ms`. Hidden by a site, a blackout and KRITISK, as a
+## door.
 
 const DOOR: StringName = &"door"  ## The +y wall's door, for a building that faces SOUTH.
 const DOOR_E: StringName = &"door_e"  ## The +x wall's door, for EAST.
@@ -28,6 +35,8 @@ const HIDDEN: int = -1  ## The frame of a door at rest: not drawn.
 var doors: Array[BuildingLayer.Entry] = []
 ## The region writes and the shows and hides so far (`BuildingLayer.life_writes` adds them).
 var writes: int = 0
+## How many of `doors` are refinery arms, which `DockView` drives (the layer asks it only then).
+var arms: int = 0
 
 
 ## One building's door: its sprite, frames and where its sequence is.
@@ -39,6 +48,7 @@ class Door:
 	var span: int = 0  ## The gate ticks of the opening under way (its largest timer); 0 shut.
 	var hold_from_ms: float = -1.0  ## The match time the hold began; -1 none.
 	var close_from_ms: float = -1.0  ## The match time the closing began; -1 none.
+	var arm: bool = false  ## A refinery's arm (P801): folded at rest, driven by the dock.
 
 
 ## The door part of a building facing `facing` (`Buildings.Facing`); empty for a hidden wall.
@@ -81,16 +91,26 @@ func dress(
 	door.sprite.name = DOOR_NODE
 	world_sort.dress(door.sprite, entry.sheet, part)
 	world_sort.show_base(door.sprite, base, 0)
-	door.sprite.visible = false
+	door.arm = entry.sheet.emitters.has(DockView.BAY_KIND)
+	door.sprite.visible = door.arm  # The folded arm is always drawn; a door hides at rest.
+	door.shown = 0 if door.arm else HIDDEN
 	door.base = base
 	door.frames = frames
 	entry.node.add_child(door.sprite)
 	entry.door = door
 	doors.append(entry)
+	arms += 1 if door.arm else 0
 
 
-## Brings every shown door to match time `now_ms` (the published tick and `alpha`).
-func play(world_sort: WorldSort, snap: MatchSnapshot, alpha: float, life: LifeSettings) -> void:
+## Brings every shown door to match time `now_ms` (the published tick and `alpha`); `docks` says
+## which bays have a tanker (null: every arm stays folded).
+func play(
+	world_sort: WorldSort,
+	snap: MatchSnapshot,
+	alpha: float,
+	life: LifeSettings,
+	docks: DockView = null
+) -> void:
 	var column: PackedInt32Array = exit_column(snap)
 	var now_ms: float = LifeClock.ms(snap, alpha)
 	var tick_ms: float = LifeClock.tick_ms(snap.tick)
@@ -106,7 +126,10 @@ func play(world_sort: WorldSort, snap: MatchSnapshot, alpha: float, life: LifeSe
 			or snap.offline_until[row] > snap.tick
 			or entry.stage_shown >= BuildingDamage.KRITISK
 		)
-		if shut:
+		if door.arm:
+			var busy: bool = docks != null and docks.bay_busy(snap.unit_id[row])
+			frame = _arm_frame(door, shut, busy, tick_ms, now_ms, life)
+		elif shut:
 			_rest(door)
 		elif gate > 0:
 			door.span = maxi(door.span, gate)
@@ -123,11 +146,14 @@ func play(world_sort: WorldSort, snap: MatchSnapshot, alpha: float, life: LifeSe
 
 
 func drop(entry: BuildingLayer.Entry) -> void:
-	doors.erase(entry)
+	if doors.has(entry):
+		arms -= 1 if entry.door.arm else 0
+		doors.erase(entry)
 
 
 func clear() -> void:
 	doors.clear()
+	arms = 0
 
 
 ## The frame of a door whose gate timer has run out: full open while a leaving unit is inside (up
@@ -150,6 +176,46 @@ func _after_open(
 		_rest(door)
 		return HIDDEN
 	return open_frame(1.0 - closing / span, door.frames)
+
+
+## The frame of a refinery's arm: hidden when `shut`; while `busy` (a tanker docked) the swing out
+## from the tick the dock began, then the pump frames; after it, the lift back from the tick the
+## tanker left, then folded (frame 0). An arm of fewer than three frames stays folded.
+func _arm_frame(
+	door: Door, shut: bool, busy: bool, tick_ms: float, now_ms: float, life: LifeSettings
+) -> int:
+	if shut:
+		_rest(door)
+		return HIDDEN
+	if door.frames < 3:
+		return 0
+	var swing: float = float(maxi(life.door_close_ms, 1))
+	var out: int = door.frames - 3  # The swing frames between the fold and the hose.
+	if busy:
+		if door.hold_from_ms < 0.0:
+			door.hold_from_ms = tick_ms
+			door.close_from_ms = -1.0
+		var age: float = LifeClock.age_ms(now_ms, door.hold_from_ms)
+		if age < swing and out > 0:
+			return 1 + mini(int(age / swing * float(out)), out - 1)
+		var pump: int = maxi(int((age - swing) / float(maxi(life.pump_frame_ms, 1))), 0)
+		return door.frames - 2 + pump % 2
+	if door.hold_from_ms >= 0.0:
+		door.hold_from_ms = -1.0
+		door.close_from_ms = tick_ms
+	return _arm_lift(door, now_ms, swing, out)
+
+
+## The arm lifting back from `close_from_ms` over `swing` ms, its frames backwards from the last
+## swing frame `out`; folded (0) once done or when no lift runs.
+func _arm_lift(door: Door, now_ms: float, swing: float, out: int) -> int:
+	if door.close_from_ms < 0.0:
+		return 0
+	var lifting: float = LifeClock.age_ms(now_ms, door.close_from_ms)
+	if lifting >= swing:
+		door.close_from_ms = -1.0
+		return 0
+	return clampi(int((1.0 - lifting / swing) * float(out + 1)), 0, out)
 
 
 ## Whether a leaving unit (a row with `exit_left` above 0 and a speed) stands inside `tiles`.

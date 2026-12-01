@@ -30,6 +30,8 @@ var _bay_owner: PackedInt32Array = PackedInt32Array()
 var _bay_x: PackedInt32Array = PackedInt32Array()
 var _bay_y: PackedInt32Array = PackedInt32Array()
 var _bay_angle: PackedFloat64Array = PackedFloat64Array()
+## Per bay, 1 while a tanker is docked at it this frame, `reduced` or not (the arm, P801).
+var _bay_busy: PackedByteArray = PackedByteArray()
 ## Per unit row: its unit id, the bay it is (or was last) docked at (NO_BAY: never), and how far it
 ## is blended in, 0 to 1. Carried by unit id when the rows change.
 var _ids: PackedInt32Array = PackedInt32Array()
@@ -55,10 +57,15 @@ func begin(
 	_clock_ms = now_ms
 	_step = 1.0 if dock_settle_ms <= 0 else elapsed / dock_settle_ms
 	var harvest: PackedInt32Array = snap.type_harvest
+	_bay_busy.fill(0)
 	for row: int in _ids.size():
 		var bay: int = NO_BAY
-		if not reduced and harvest[snap.type_index[row]] > 0 and not _bay_id.is_empty():
+		if harvest[snap.type_index[row]] > 0 and not _bay_id.is_empty():
 			bay = _bay_of(snap, row, player)
+			if bay != NO_BAY:
+				_bay_busy[bay] = 1  # The arm works under `reduced` too; only the snap stops.
+		if reduced:
+			bay = NO_BAY
 		_docked[row] = 1 if bay != NO_BAY else 0
 		if bay != NO_BAY:
 			_at[row] = bay
@@ -95,6 +102,13 @@ func heading(row: int, heading_now: float) -> float:
 ## Whether row `row` is docked this frame (a test hook and the bars' question).
 func is_docked(row: int) -> bool:
 	return row < _docked.size() and _docked[row] == 1
+
+
+## Whether a tanker is docked at the bay of building `building_id` this frame (P801: the arm
+## sequence in `BuildingDoors`). Unlike `is_docked`, `reduced` does not change it.
+func bay_busy(building_id: int) -> bool:
+	var bay: int = _bay_id.find(building_id)
+	return bay != NO_BAY and _bay_busy[bay] == 1
 
 
 ## The bay count (a test hook).
@@ -174,6 +188,7 @@ func _follow(snap: MatchSnapshot, sheets: WorldSort) -> void:
 		_bay_x.append(bay.x)
 		_bay_y.append(bay.y)
 		_bay_angle.append(0.0 if facing % 2 == 0 else PI * 0.5)
+	_bay_busy.resize(_bay_id.size())
 	var old_ids: PackedInt32Array = _ids
 	var old_at: PackedInt32Array = _at
 	var old_weight: PackedFloat64Array = _weight

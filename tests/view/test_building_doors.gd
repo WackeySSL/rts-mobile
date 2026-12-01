@@ -9,7 +9,8 @@ extends GdUnitTestSuite
 ## published snapshot's `exit_left` column (P791), set by hand. On the 32 x 32 map: player 1's
 ## Heavy Yards at (14, 3) facing SOUTH (id 1), at (3, 14) facing EAST (id 2) and at (14, 26) facing
 ## NORTH (id 4); player 2's at (20, 6) facing SOUTH (id 3); player 1's tank (id 5), the leaving
-## unit.
+## unit. The arm cases (P801) make their own match: an Oil Works (id 1) with the crafted arm sheet
+## (`DoorRig.arm_sheet`) and its tanker (id 2), docked by hand (UNLOAD, `home`).
 
 const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
 const Recoil: GDScript = preload("res://tests/view/support/recoil_rig.gd")
@@ -21,6 +22,8 @@ const ENEMY: int = 3
 const NORTH: int = 4
 const TANK: int = 5
 const TICK_MS: float = 1000.0 / 15.0
+const ARM: int = 1  ## The Oil Works of the arm cases.
+const TANKER: int = 2  ## Its tanker.
 
 var _runner: MatchRunner
 var _layer: BuildingLayer
@@ -209,6 +212,79 @@ func test_a_ghost_gets_no_door() -> void:
 	assert_object(ghost.get_node_or_null("Door")).is_null()
 
 
+## P801 (ADR 0060 section 10): a refinery's arm against scripted UNLOADs of 20 ticks (the Oil
+## Works) and 18 (the Salt Hall's): folded at rest, it swings out over `door_close_ms` from the
+## tick the tanker docks (frames 1 and 2), shows the connected hose (3) and then alternates hose
+## and pump lamp (3, 4) every `pump_frame_ms`, and from the tick the tanker leaves lifts back over
+## `door_close_ms` (2, 1) to the fold (0). The same tick and alpha give the same frame.
+func test_the_arm_swings_out_pumps_and_lifts_back_for_a_20_and_an_18_tick_unload() -> void:
+	for ticks: int in [20, 18]:
+		_make_arm()
+		var why: String = "%d-tick unload" % ticks
+		_frame(90, 0.0)
+		assert_bool(_door(ARM).visible).override_failure_message(why).is_true()
+		assert_int(_arm_frame(ARM)).override_failure_message(why).is_equal(0)
+		_dock(true)
+		var seen: Array[int] = []
+		for step: int in ticks * 4:  # Four frames a tick.
+			_frame(100 + step / 4, (step % 4) / 4.0)
+			var frame: int = _arm_frame(ARM)
+			var age: float = step * TICK_MS / 4.0
+			assert_int(frame).override_failure_message("%s at %.0f ms" % [why, age]).is_equal(
+				_arm_expected(age)
+			)
+			if seen.is_empty() or seen[-1] != frame:
+				seen.append(frame)
+		assert_array(seen.slice(0, 4)).override_failure_message(why).is_equal([1, 2, 3, 4])
+		_frame(100 + ticks - 1, 0.5)
+		var again: int = _arm_frame(ARM)
+		_frame(100 + ticks - 1, 0.5)  # The same tick and alpha: the same frame.
+		assert_int(_arm_frame(ARM)).override_failure_message(why).is_equal(again)
+		_dock(false)  # The tanker leaves at tick 100 + ticks.
+		var lifted: Array[int] = []
+		for step: int in 24:  # Six ticks, 400 ms: past `door_close_ms`.
+			_frame(100 + ticks + step / 4, (step % 4) / 4.0)
+			var frame: int = _arm_frame(ARM)
+			var since: float = step * TICK_MS / 4.0
+			(
+				assert_int(frame)
+				. override_failure_message("%s, lifting %.0f ms" % [why, since])
+				. is_equal(_lift_expected(since))
+			)
+			if lifted.is_empty() or lifted[-1] != frame:
+				lifted.append(frame)
+		assert_array(lifted).override_failure_message(why).is_equal([2, 1, 0])
+
+
+## P801: `reduced` takes away the dock's snap, not the arm; a site, a blackout and KRITISK hide it
+## and end its sequence, and it comes back folded.
+func test_the_arm_runs_under_reduced_and_hides_as_a_door() -> void:
+	_make_arm()
+	var calm: LifeSettings = _life().duplicate()
+	calm.reduced = true
+	_layer.life = calm
+	_dock(true)
+	_frame(100, 0.0)
+	_frame(105, 0.0)  # 333 ms: past the swing.
+	assert_int(_arm_frame(ARM)).is_equal(3)
+	var row: int = _snap.index_of(ARM)
+	_snap.offline_until[row] = 200
+	_frame(106, 0.0)
+	assert_bool(_door(ARM).visible).is_false()
+	_snap.offline_until[row] = 0
+	_dock(false)
+	_frame(107, 0.0)
+	assert_bool(_door(ARM).visible).is_true()
+	assert_int(_arm_frame(ARM)).is_equal(0)
+
+
+## P801: the arm's pump beat is data.
+func test_the_pump_frame_time_is_data() -> void:
+	for settings: LifeSettings in [LifeSettings.new(), load(PATH) as LifeSettings]:
+		assert_int(settings.pump_frame_ms).is_equal(180)
+	assert_str(FileAccess.get_file_as_string(PATH)).contains("\npump_frame_ms = ")
+
+
 # --- Helpers ---------------------------------------------------------------------------------
 
 
@@ -300,3 +376,56 @@ func _region(part: StringName, frame: int) -> Rect2i:
 
 func _life() -> LifeSettings:
 	return _layer.life
+
+
+## A layer over a match with player 1's Oil Works (id 1, its arm the crafted `DoorRig.arm_sheet`)
+## at (14, 3), facing SOUTH, and its tanker (id 2) parked at the bay.
+func _make_arm() -> void:
+	var spawns: Array[SpawnDef] = [
+		Rig.spawn(1, "refinery", 14, 3),
+		Rig.spawn(1, "harvester", 14, 8),
+	]
+	_runner = auto_free(Rig.runner(Rig.scenario(spawns)))
+	_snap = _runner.snapshot
+	_make_layer(DoorRig.arm_sheet())
+	assert_int(_facing(ARM)).is_equal(Buildings.Facing.SOUTH)
+
+
+## Docks the tanker at its Oil Works (UNLOAD with `home` the refinery) or sends it off.
+func _dock(on: bool) -> void:
+	var row: int = _snap.index_of(TANKER)
+	_snap.harvest_mode[row] = World.HarvestMode.UNLOAD if on else World.HarvestMode.SEEK
+	_snap.home[row] = ARM if on else 0
+
+
+## The arm frame building `id` shows (its region among the arm's frames), -1 when hidden.
+func _arm_frame(id: int) -> int:
+	var sprite: Sprite2D = _door(id)
+	if not sprite.visible:
+		return -1
+	var sort: WorldSort = _layer.world_sort
+	for frame: int in DoorRig.ARM_FRAMES:
+		if (
+			Rect2i(sprite.region_rect)
+			== sort.atlas.region(DoorRig.ARM_ID, &"door", -1, sort.slot_of(1), frame)
+		):
+			return frame
+	return -2
+
+
+## The arm frame `age_ms` after the dock began, worked out from the data: the swing over
+## `door_close_ms` (two frames), then the pump beat of `pump_frame_ms` from the hose (3).
+func _arm_expected(age_ms: float) -> int:
+	var swing: float = float(_life().door_close_ms)
+	if age_ms < swing:
+		return 1 + int(age_ms / swing * 2.0)
+	return 3 + int((age_ms - swing) / float(_life().pump_frame_ms)) % 2
+
+
+## The arm frame `since_ms` after the tanker left: the two swing frames backwards over
+## `door_close_ms`, then folded.
+func _lift_expected(since_ms: float) -> int:
+	var swing: float = float(_life().door_close_ms)
+	if since_ms >= swing:
+		return 0
+	return clampi(int((1.0 - since_ms / swing) * 3.0), 0, 2)

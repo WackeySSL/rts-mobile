@@ -217,6 +217,8 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		# P797: the doors (pinned in test_building_doors.gd).
 		"door_close_ms",
 		"door_hold_max_ms",
+		# P801: the refinery's arm (pinned in test_building_doors.gd).
+		"pump_frame_ms",
 		# P830: the oil field's pumpjack (pinned in test_pumpjack.gd).
 		"pumpjack_frame_ms",
 	]

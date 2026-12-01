@@ -198,4 +198,5 @@ impact_hold_ms = 800
 blast_hold_ms = 1200
 door_close_ms = 300
 door_hold_max_ms = 2000
+pump_frame_ms = 180
 pumpjack_frame_ms = 400
