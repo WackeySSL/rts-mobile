@@ -10,8 +10,8 @@ to the other side. Both sides get the same fields at the same distances, and no 
 From each field near your base you get exactly what you got from it before. Only your share of the
 fields near the enemy's base is gone. Matches of Ironward against Ironward, or Facet against
 Facet, stay exactly as they are. Fights over fields become raids: you hurt the enemy's income by
-attacking its tankers and refineries, not by mining its field. Two questions for you are at the
-end (who owns the middle fields, and the gap).
+attacking its tankers and refineries, not by mining its field. Michael answered both questions
+on 2026-12-01: the nearer side owns each field, and the gap is 6 tiles.
 
 *The two paragraphs below are the summary as accepted on 2026-11-29 and the 2026-11-30 amendment.
 The 2026-12-01 amendment above supersedes both; they stay as the record.*
