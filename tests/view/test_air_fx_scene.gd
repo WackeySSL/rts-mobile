@@ -74,8 +74,8 @@ func test_life_fx_makes_air_fx_at_absolute_z_25_with_the_wiring_of_the_others() 
 	assert_object(air.building_layer).is_same(_buildings)
 	assert_object(air.unit_layer).is_same(_units)
 	assert_int(_fx.get_child_count()).is_equal(3)  # GroundFx, StrikeFx and AirFx.
-	assert_str(air.texture().resource_path).is_equal(LifeRegions.LIFE_ART)
-	assert_str(air.texture().resource_path).is_equal(_fx.ground.texture().resource_path)
+	assert_object(air.texture()).is_same(FxPage.shared().texture())  # The one page, not the SVG.
+	assert_str(_fx.ground.texture().resource_path).is_equal(LifeRegions.LIFE_ART)
 
 
 func test_a_real_frame_paints_the_plan_one_quad_for_one_for_both_factions() -> void:

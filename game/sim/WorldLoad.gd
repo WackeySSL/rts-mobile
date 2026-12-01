@@ -84,7 +84,8 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 		for unit: UnitDef in faction.roster:
 			if unit != null:
 				_type_for(world, unit)
-	# Then the upgrades of the listed factions, after every type they may change (ADR 0036 section 2).
+	# Then the upgrades of the listed factions, after every type they may change (ADR 0036 section
+	# 2).
 	for faction: FactionDef in scenario.factions:
 		if faction != null:
 			for upgrade: UpgradeDef in faction.upgrades:
@@ -97,11 +98,27 @@ static func from_scenario(scenario: ScenarioDef, rng: DetRandom = null) -> World
 				for block: SpawnDef in action.spawns:
 					_type_for(world, block.unit)
 	derive_ore_kinds(world, scenario.factions)
+	apply_ore_yield(world)
 	world.prepare()
+	_grant_research(world, scenario.researched)  # Before the mission's copy: it starts researched.
 	if mission:
 		MissionLoad.copy(world, scenario, spawn_ids)
 	world.events.clear()
 	return world
+
+
+## Sets the bit of each grant (ADR 0062 section 5) and rebuilds the tables. A grant with no player
+## in the match or an upgrade the match does not hold is skipped; no charge starts.
+static func _grant_research(world: World, grants: Array[ResearchGrantDef]) -> void:
+	if grants.is_empty():
+		return
+	for grant: ResearchGrantDef in grants:
+		if grant == null or grant.upgrade == null:
+			continue
+		var up: int = world.upgrade_ids.find(grant.upgrade.id)
+		if up >= 0 and grant.player >= 1 and grant.player < world.upgrades.size():
+			world.upgrades[grant.player] |= 1 << up
+	Upgrades.rebuild(world)
 
 
 ## Writes `ore_kind` and `ore_mixed` (ADR 0061 section 2) from the harvester types of the listed
@@ -137,6 +154,21 @@ static func derive_ore_kinds(world: World, factions: Array[FactionDef]) -> void:
 		var cell: int = cells[index]
 		var parity: int = cell_kind(cell % world.map_cols, cell / world.map_cols, square)
 		world.ore_kind[index] = parity if world.ore_mixed != 0 else shared
+
+
+## The effective ore values of a MIXED match (ADR 0061 section 3): `ore_start`, `ore_cell_max` and
+## `ore_regrow_units` times `ore_mixed_percent` / 100, so each side's half of a field gives what the
+## whole field gave. A match that is not mixed keeps the rules' own values. Runs after
+## derive_ore_kinds and before prepare() fills `ore_amount`; the data test pins that each product is
+## a multiple of 100 (exact).
+@warning_ignore("integer_division")
+static func apply_ore_yield(world: World) -> void:
+	if world.ore_mixed == 0:
+		return
+	var percent: int = world.ore_mixed_percent
+	world.ore_start = world.ore_start * percent / PERCENT
+	world.ore_cell_max = world.ore_cell_max * percent / PERCENT
+	world.ore_regrow_units = world.ore_regrow_units * percent / PERCENT
 
 
 ## The kind of the cell (`col`, `row`) in a mixed match: a `World.HarvestKind` (FOSSIL 0 where
@@ -354,7 +386,8 @@ static func _upgrade_for(world: World, upgrade: UpgradeDef) -> void:
 		if unit != null:  # A null entry names no type: it is left out of the count too.
 			world.upgrade_types.append(_type_for(world, unit))
 	world.upgrade_type_count.append(world.upgrade_types.size() - first)
-	# The research item (ADR 0036 section 3): a queue-only type of the RESEARCH tab, named by the id.
+	# The research item (ADR 0036 section 3): a queue-only type of the RESEARCH tab, named by the
+	# id.
 	var item: UnitDef = UnitDef.new()
 	item.type_id = upgrade.id
 	item.display_name = upgrade.display_name
@@ -453,6 +486,8 @@ static func copy_rules(world: World, rules: RulesDef) -> void:
 	world.ore_start = rules.ore_start
 	world.ore_cell_max = rules.ore_cell_max
 	world.ore_regrow_ticks = rules.ore_regrow_ticks
+	world.ore_mixed_percent = rules.ore_mixed_percent
+	world.ore_regrow_units = rules.ore_regrow_units
 	world.credits_per_ore = rules.credits_per_ore
 	world.harvest_ticks_per_ore = rules.harvest_ticks_per_ore
 	world.unload_ticks_per_ore = rules.unload_ticks_per_ore
@@ -492,6 +527,7 @@ static func copy_rules(world: World, rules: RulesDef) -> void:
 	world.ore_square_cells = rules.ore_square_cells
 	world.exit_wait_ticks = rules.exit_wait_ticks
 	world.exit_max_ticks = rules.exit_max_ticks
+	world.splash_percent = rules.splash_percent
 
 
 ## Sets `World.income_percent` of `player`, the percent of `credits_per_ore` that player's unloads

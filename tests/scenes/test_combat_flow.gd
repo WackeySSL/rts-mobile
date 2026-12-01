@@ -13,7 +13,7 @@ extends GdUnitTestSuite
 const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const TouchEvents: GDScript = preload("res://tests/support/touch_events.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
-const Lifts: GDScript = preload("res://tests/view/support/lifts.gd")
+const EffectsRig: GDScript = preload("res://tests/view/support/effects_rig.gd")
 const PROFILE: StringName = &"android_6in"
 const MAIN_SCENE: String = "res://scenes/main.tscn"
 const BLUE: int = 1
@@ -194,17 +194,16 @@ func _assert_ordered_to_attack(ids: PackedInt32Array, target: int) -> void:
 
 
 ## The tick that destroyed a tank: its rig is gone and the layer holds one rig per unit left, and
-## a burst of the effects layer is planned on the place of its death, at the middle of a light
-## tank's frame (ADR 0023 section 2: the sheet's `pick_lift_px` above its ground point).
+## a burst of the effects layer is planned on the place of its death: its smoke's base on the
+## ground point (P765; the old burst centred on the middle of the frame).
 func _assert_death_shown(record: PackedInt32Array) -> void:
 	assert_object(_layer.get_node_or_null("Unit%d" % record[1])).is_null()
 	assert_int(_layer.rig_count()).is_equal(_runner.snapshot.unit_id.size())
-	var lift: float = Lifts.pick(&"light_tank")
-	var place: Vector2 = IsoProjection.ground_to_px(record[2], record[3]) - Vector2(0.0, lift)
+	var place: Vector2 = IsoProjection.ground_to_px(record[2], record[3])
 	var bursts: int = 0
 	for index: int in _effects.quad_count():
-		var at: Vector2 = _effects.quad_rect(index).get_center()
-		if _effects.quad_region(index) == EffectsLayer.BURST and at.distance_to(place) < 0.01:
+		var at: Vector2 = EffectsRig.base_of(_effects, index)
+		if EffectsRig.is_smoke(_effects, index) and at.distance_to(place) < 0.01:
 			bursts += 1
 	assert_int(bursts).override_failure_message("burst of unit %d" % record[1]).is_equal(1)
 

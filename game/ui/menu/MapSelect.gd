@@ -154,18 +154,26 @@ func _exit_tree() -> void:
 
 ## The setup START would send, or null when the choice has no scenario or a def is missing.
 func build_setup() -> MatchSetup:
-	var opponent_side: StringName = RENEW if side == FOSSIL else FOSSIL
-	var path: String = catalog.scenario_path(map_id, side, opponent_side)
+	return make_setup(catalog, map_id, side, level, map_spec())
+
+
+## The setup of a skirmish of `map` for `player_side` at `level` (the one START and the tutorial's
+## first-match step share), or null when there is no scenario or a def is missing.
+static func make_setup(
+	maps: MapCatalog, map: StringName, player_side: StringName, level_id: StringName, spec: MapSpec
+) -> MatchSetup:
+	var opponent_side: StringName = RENEW if player_side == FOSSIL else FOSSIL
+	var path: String = maps.scenario_path(map, player_side, opponent_side)
 	var opponent: AiDef = load(OPPONENT_PATH % opponent_side) as AiDef
-	var difficulty: AiDifficultyDef = load(LEVEL_PATH % level) as AiDifficultyDef
+	var difficulty: AiDifficultyDef = load(LEVEL_PATH % level_id) as AiDifficultyDef
 	if path.is_empty() or opponent == null or difficulty == null:
 		return null
 	var setup: MatchSetup = MatchSetup.new()
 	setup.scenario_path = path
 	setup.opponents.append(opponent)
 	setup.opponent_levels.append(difficulty)
-	setup.map_id = map_id
-	setup.map_spec = map_spec()
+	setup.map_id = map
+	setup.map_spec = spec
 	return setup
 
 
@@ -173,9 +181,13 @@ func build_setup() -> MatchSetup:
 ## skirmishes are off, or when the choice has no preset or the spec is refused: the fixed scenario
 ## is played then.
 func map_spec() -> MapSpec:
+	return spec_for(map_id, _map_seed)
+
+
+static func spec_for(map: StringName, map_seed: int) -> MapSpec:
 	if not GeneratedMatch.skirmish_enabled:
 		return null
-	var spec: MapSpec = GeneratedMatch.default_spec(map_id, _map_seed)
+	var spec: MapSpec = GeneratedMatch.default_spec(map, map_seed)
 	return spec if spec != null and GeneratedMatch.problems(spec).is_empty() else null
 
 
@@ -184,13 +196,15 @@ func is_open(kind: StringName, id: StringName) -> bool:
 	return _progression.is_unlocked(kind, id)
 
 
-## The first open map (&"" when none is open or the catalog is empty) and Normal, or the first open
-## level when Normal is closed.
+## The first open map (&"" when none is open or the catalog is empty) and Normal (the first level
+## of `ProgressionDef` for a player with no finished skirmish: Easy), or the first open level when
+## that one is closed.
 func _progression_defaults() -> void:
 	for id: StringName in catalog.map_ids():
 		if is_open(KIND_MAP, id):
 			map_id = id
 			break
+	level = StartLevel.pick(_progression, level)
 	if not is_open(KIND_LEVEL, level):
 		for id: StringName in LEVELS:
 			if is_open(KIND_LEVEL, id):

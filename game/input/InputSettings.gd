@@ -50,3 +50,6 @@ extends Resource
 ## sooner is ignored and keeps the arm; a late one arms again. Never a hold.
 @export var sell_arm_min_ms: int = 400
 @export var sell_confirm_ms: int = 3000
+## How long the deploy target's marker stays red after the sim refused the spot (ADR 0063 section 8,
+## P862), and so how long "Can't deploy here" shows.
+@export var deploy_refused_ms: int = 2000

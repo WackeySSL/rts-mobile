@@ -72,23 +72,27 @@ keys = PackedStringArray(
 "tutorial.basics.objective",
 "tutorial.strikes.objective",
 "tutorial.air.objective",
-"tutorial.support.objective"
+"tutorial.support.objective",
+"tutorial.next.title",
+"tutorial.next.body",
+"tutorial.next.play",
+"tutorial.next.lessons"
 )
 words = PackedStringArray(
 "Basics",
 "Welcome, commander. Credits, power and the menu button are up here. Tap Next.",
 "Drag one finger across the map to move the view.",
 "Pinch your fingers apart to zoom in. The view settles on one of three zoom levels.",
-"Tap the round radar. The whole map unfolds, and a tap or drag on it jumps the view there.",
+"Your power is back, and so is the radar. Tap it: the whole map unfolds, and a tap or drag on it jumps the view there. With units selected, hold a finger on it to send them there.",
 "Black ground is unexplored and dim ground is out of sight. You only see enemies where your units see now. Tap Next.",
 "Press and hold on the ground, then drag a box round your squads to select them.",
-"Tap CLEAR to drop the selection. A box on empty ground, or a tap on bare ground, does it too. Tap Next.",
+"Tap CLEAR to drop the selection. A box drawn on empty ground does it too. Tap Next.",
 "Double-tap one squad to select every squad of that kind on screen.",
 "With your squads selected, tap the marked ground to send them there.",
 "STOP halts the selected squads where they stand. Tap Next.",
 "Now send them across the ridge. Rock and water block everyone, so they walk round.",
 "Tap BUILD to open the build drawer. The game goes on behind it.",
-"The power bar is red: your {refinery} uses more than you make. Tap Next, then build a {power_plant}.",
+"Low power: your {refinery} uses more than you make; radar is off. Tap Next, then build a {power_plant}.",
 "Tap BUILD, the Structures tab, then the {power_plant} card to queue it. When it says Ready, tap it to place it.",
 "Drag the ghost to a free spot, then tap the check mark. BUILD still works while you place.",
 "Touch the map and the drawer slides away. Hold a card to cancel the last one you queued. Tap Next.",
@@ -142,5 +146,9 @@ words = PackedStringArray(
 "Follow the coach cards to learn the controls.",
 "Learn to aim a strike and to use the satellite.",
 "Learn aircraft, Home and carriers.",
-"Learn repair, sale and mines."
+"Learn repair, sale and mines.",
+"Basics done",
+"Well done. The best way to learn the rest is a real match, and Easy is gentle. Your first one starts on the first map.",
+"PLAY YOUR FIRST MATCH (EASY)",
+"LESSON LIST"
 )

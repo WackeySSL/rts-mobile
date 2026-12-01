@@ -135,6 +135,10 @@ const BUDGET_PX: int = PageBudget.ROWS  ## 7/8 of the 4096 px page.
 ## on the cross-faction page, 887 on the Derrick League mirror and 975 on the Lumen Accord mirror;
 ## page 2 has left 982, 2106 and 2104. Its colour follow-up P643b (the same four on the gunmetal
 ## and gunsteel materials, no geometry) left every page where it was, the aircraft's slots too.
+## P818: 2895 + 6 (the Salt Hall's salt and battery works);
+## P798: 2890 + 5 (the Motor Hall's door, 3 frames);
+## P857: 2835 + 55 (the Spudder, 16 hull frames per player: the longest ground vehicle);
+## P858: 2768 + 67 (the Hubcar, 16 hull directions; in a match only after P859 rosters it);
 ## UF2: 2768 + 12 (the select sheet's 14 tick frames, shared by both players: a shelf's tail);
 ## P643b: 2756 + 0; P643: 2749 + 7; P658: 2748 + 1;
 ## P641: 2744 + 4; P640: 2725 + 19; P639: 2731 - 6; P638: 2730 + 1; P280: 2628 + 102; P279: 2582
@@ -143,7 +147,8 @@ const BUDGET_PX: int = PageBudget.ROWS  ## 7/8 of the 4096 px page.
 ## 105;
 ## P249: 2314 + 53
 ## (P245b: 2252 + 62; P239b: 2167 + 85; P306: -685).
-const TODAY_CROSS: int = 2768
+const TODAY_CROSS: int = 2901
+## P857: 2722 + 190 (the Spudder: two Derrick players, so its keyed hull frames twice);
 ## P644d: 2702 + 20 (the PNG 3x3s); UF2: 2697 + 5;
 ## P643b: 2697 + 0; P643: 2697 + 0; P658: 2697 + 0;
 ## P652: 2615 + 82; P641: 2615 + 0; P640: 2582 + 33; P639: 2582 + 0; P638: 2657 - 75;
@@ -152,7 +157,10 @@ const TODAY_CROSS: int = 2768
 ## + 128;
 ## P249: 2258 + 21
 ## (P245b: 2172 + 86; P239b: 2127 + 45).
-const TODAY_MIRROR_DERRICK: int = 2722
+const TODAY_MIRROR_DERRICK: int = 2912
+## P818: 2718 + 7 (the Salt Hall's salt and battery works);
+## P798: 2716 + 2 (the Motor Hall's door, 3 frames);
+## P858: 2621 + 95 (the Hubcar);
 ## UF2: 2609 + 12;
 ## P643b: 2609 + 0; P643: 2598 + 11; P658: 2596 + 2;
 ## P652: 2536 + 60; P641: 2525 + 11; P640: 2525 + 0; P639: 2598 - 73; P280: 2502 + 96;
@@ -160,11 +168,13 @@ const TODAY_MIRROR_DERRICK: int = 2722
 ## P291: 2266 + 75; P249: 2238 +
 ## 28
 ## (P245b: 2167 + 71; P239b: 2068 + 99).
-const TODAY_MIRROR_LUMEN: int = 2621
+const TODAY_MIRROR_LUMEN: int = 2725
 ## Page 2 (the shadows and the flyers): until P204 puts a key colour in a unit's shadow a shadow is
 ## one slot for both players. The packer fills shelves tallest first and never goes back to an
 ## earlier shelf, so a shadow added pushes shorter cells on and the trailing shelves grow. An
 ## aircraft's hull carries the team colour, so it has a slot per player (P245).
+## P857: 2720 + 128 (the Spudder's 16 shadows);
+## P858: 2602 + 118 (the Hubcar's 16 shadows);
 ## P643: 2600 + 2 (the aircraft 0); P658: 2600 + 0; P642: 2594 + 6 (the aircraft 0);
 ## P641: 2516 + 78;
 ## P639: 2512 + 4; P638: 2510 + 2; P280: 2504 + 6; P279: 2486 + 18; P292: 2264 +
@@ -172,20 +182,22 @@ const TODAY_MIRROR_LUMEN: int = 2621
 ## 218;
 ## P249: 1986 + 60
 ## (P245: 1514 + 472; P203: 1116 + 398, the pads).
-const TODAY2_CROSS: int = 2602
+const TODAY2_CROSS: int = 2848
+## P857: 1478 + 128 (the Spudder's 16 shadows);
 ## P643: 1478 + 0 (the aircraft 0); P642: 1458 + 20 (the aircraft 0); P641: 1458 + 0;
 ## P639: 1458 + 0; P638: 1456 + 2; P280: 1386 + 70; P279: 1386 + 0; P292: 1264 +
 ## 122; P291: 1158 +
 ## 106;
 ## P249: 1094 + 64
 ## (P245: 782 + 312; P245b: 780 + 2).
-const TODAY2_MIRROR_DERRICK: int = 1478
+const TODAY2_MIRROR_DERRICK: int = 1606
+## P858: 1480 + 116 (the Hubcar's 16 shadows);
 ## P643: 1480 + 0 (the aircraft 0); P642: 1480 + 0; P641: 1478 + 2;
 ## P639: 1478 + 0; P280: 1408 + 70; P279: 1386 + 22; P292: 1286 + 100; P291: 1244
 ## + 42; P249: 1198 +
 ## 46
 ## (P245: 814 + 384; P203: 634 + 180).
-const TODAY2_MIRROR_LUMEN: int = 1480
+const TODAY2_MIRROR_LUMEN: int = 1596
 ## How far another pair of triads may move the page.
 const OTHER_TRIADS_PX: int = PageBudget.OTHER_TRIADS_ROWS
 const CRAFTED: String = (

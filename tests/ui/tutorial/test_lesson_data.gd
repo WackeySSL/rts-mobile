@@ -345,6 +345,7 @@ func test_queue_steps_of_one_type_keep_their_script_order() -> void:
 
 func test_every_prompt_has_its_english_text_and_no_text_is_left_over() -> void:
 	var used: Array[StringName] = [TutorialText.KICKER]
+	used.append_array(TutorialNext.KEYS)
 	for id: StringName in LESSONS:
 		var lesson: TutorialLessonDef = _lesson(id)
 		used.append(lesson.title_key)
@@ -357,6 +358,12 @@ func test_every_prompt_has_its_english_text_and_no_text_is_left_over() -> void:
 		assert_str(words.get(key, "")).override_failure_message(String(key)).is_not_empty()
 	for key: StringName in words:
 		assert_bool(used.has(key)).override_failure_message("unused " + String(key)).is_true()
+	# The CLEAR card says only what the game does: a ground tap moves units, it never clears.
+	assert_str(words[&"tutorial.basics.clear"]).contains("CLEAR")
+	assert_bool(words[&"tutorial.basics.clear"].contains("tap on bare ground")).is_false()
+	# Basics holds the red LOW POWER warning back until its power beat.
+	assert_str(String(_lesson(&"basics").low_power_beat)).is_equal("low-power")
+	assert_array(Array(_lesson(&"basics").problems())).is_empty()
 
 
 ## The director registers the table, so the card's tr() gives the English words.

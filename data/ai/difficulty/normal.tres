@@ -17,9 +17,9 @@ wave_first_tick = 4050
 wave_first_strength = 4000
 wave_growth_percent = 25
 wave_jitter_ticks = 300
-all_in_tick = 10800
-retreat_percent = 40
-retreat_ratio_percent = 200
+all_in_tick = 8100
+retreat_percent = 25
+retreat_ratio_percent = 350
 unit_retreat_hp_percent = 0
 focus_fire = 0
 counter_percent = 30
@@ -39,6 +39,8 @@ tech_army_value_min = 4000
 hold_in_waves = 1
 ; Starting values for the Phase 4b balance run (P250c), no source yet.
 search_hold_ticks = 2700
+search_visit_tiles = 4
+sweep_hold_ticks = 2700
 ; Starting values for the Phase 4b balance run (P295), no source yet.
 mine_target = 4
 mine_layers = 1

@@ -139,10 +139,29 @@ func test_the_died_flags_cancelled_is_silent_boarded_clunks_and_sold_packs_up() 
 	_deliver(_died(Removal.FLAG_SOLD))
 	assert_array(_spy.cues).is_equal([&"board", &"sold"])
 	_now_ms += 1000
+	_deliver(_died(Removal.FLAG_EXTRACTED))  # A captive lifted out (P721): no death cue.
+	assert_array(_spy.cues).is_equal([&"board", &"sold"])
+	_now_ms += 1000
+	_deliver(_died(Removal.FLAG_CLAIMED))  # A claimed vehicle changing hands (P724): none.
+	assert_array(_spy.cues).is_equal([&"board", &"sold"])
+	_now_ms += 1000
+	_deliver(_died(Removal.FLAG_DEPLOYED))  # An HQ vehicle that deployed (P855): no death cue.
+	assert_array(_spy.cues).is_equal([&"board", &"sold"])
+	_now_ms += 1000
 	_runner.snapshot.type_move_class[_tank] = World.MoveClass.FOOT
 	_sounds._serial = -1  # A new match builds the tables again.
 	_deliver(_died(0))
 	assert_array(_spy.cues).is_equal([&"board", &"sold", &"death_foot"])
+
+
+## A claimed vehicle coming back for the player (P724c, CLAIMED) is no spawn: no unit-ready cue; a
+## factory's SPAWNED of the same tank still plays it.
+func test_a_claim_plays_no_unit_ready_and_a_spawn_still_does() -> void:
+	_deliver(PackedInt32Array([World.Event.CLAIMED, 1, SEEN.x, SEEN.y, _tank, 1, 0, 0]))
+	assert_int(_spy.plays).is_equal(0)
+	_now_ms += 1000
+	_deliver(PackedInt32Array([World.Event.SPAWNED, 1, SEEN.x, SEEN.y, _tank, 1, 0, 0]))
+	assert_array(_spy.cues).is_equal([&"unit_ready"])
 
 
 func test_a_death_cue_follows_the_move_class_and_a_building_collapses() -> void:

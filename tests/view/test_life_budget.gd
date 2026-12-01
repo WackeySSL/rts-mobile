@@ -24,7 +24,9 @@ const WARM_TICKS: int = 60
 const PASS_TICKS: int = 45
 const STEP_TICKS: int = 60
 const ASSAULT_TICKS: int = 450
-const FALL_TICKS: int = 75
+## Collapse pass: a collapse lasts ceil(900 ms * 15 / 1000) = 14 ticks, the fight goes on (kills at
+## pass ticks 56, 73, 109, 118, 173): 118 + 14 = 132 <= 150 < 173, so all end inside it.
+const FALL_TICKS: int = 150
 const CRAFTED_WARM: int = 15
 ## A tick takes milliseconds: a run that makes no progress for this long is stuck in a loop of a
 ## layer, and the watchdog ends the process (a failing exit) instead of letting it wait for ever.
@@ -244,7 +246,7 @@ func before() -> void:
 	_life_paths = [
 		_fx.ground.texture().resource_path,
 		_fx.strike.texture().resource_path,
-		_fx.air.texture().resource_path,
+		"fx_page" if _fx.air.texture() == FxPage.shared().texture() else "",
 	]
 	_close()
 	_life = _fresh_life()
@@ -833,9 +835,7 @@ func test_every_kind_stays_within_its_quota() -> void:
 
 
 func test_each_life_layer_draws_from_one_texture() -> void:
-	assert_array(_life_paths).is_equal(
-		[LifeRegions.LIFE_ART, LifeRegions.STRIKE_ART, LifeRegions.LIFE_ART]
-	)
+	assert_array(_life_paths).is_equal([LifeRegions.LIFE_ART, LifeRegions.STRIKE_ART, "fx_page"])
 	assert_int(_frames_drawn).is_greater(0)
 	assert_int(_quads_drawn).is_greater(0)
 	assert_int(_draw_mismatches).is_equal(0)  # The plan is painted one quad for one.

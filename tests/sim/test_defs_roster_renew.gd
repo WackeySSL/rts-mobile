@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## The Lumen Accord's roster (plan row P108, ADR 0023 sections 6, 7 and 10, docs/GDD.md): its nine
 ## buildings (the space centre's numbers are test_defs_space_centre's), six units and the two
 ## weapons of its own as literals (the ADR's starting numbers, marked P: proposals for Phase 4's
-## balance runs), the rules that span its files (the requirement chains, the free Fuel Runner, the
+## balance runs), the rules that span its files (the requirement chains, the free Brine Runner, the
 ## dock and exit cells, the tabs) and how it differs from the Derrick
 ## League: only where the ADR's table says so. test_defs_roster pins the Derrick League's files the
 ## same way. The rules every file obeys and the faction rules are test_defs_data's and
@@ -88,6 +88,7 @@ func test_the_faction_file_lists_the_thirteen_buildings_and_the_eleven_units_in_
 		"renew_bomber",
 		"renew_linecar",
 		"renew_seeder",
+		"renew_hq_vehicle",
 	]
 	var faction: FactionDef = load(FACTION_PATH)
 	var listed: Array[String] = []
@@ -165,7 +166,7 @@ func test_the_buildings_see_around_them_and_only_the_rail_battery_acquires() -> 
 	var expected: Array = [
 		["renew_hq", "Grid Hub", 7000, 0],
 		["renew_power", "Wind Park", 5000, 0],
-		["renew_refinery", "Fuel Works", 5000, 0],
+		["renew_refinery", "Salt Hall", 5000, 0],
 		["renew_barracks", "Crew Hall", 5000, 0],
 		["renew_factory", "Motor Hall", 5000, 0],
 		["renew_radar", "Relay Post", 5000, 0],
@@ -186,7 +187,7 @@ func test_the_six_unit_files_hold_the_gdd_costs_build_times_tabs_and_ranges() ->
 	# id, tab, cost, build_ticks, weapon id ("" = unarmed), weapon range, weapon min_range. Ranges
 	# in milli-tiles: Breakers 5.5 tiles, Arcline 10 (minimum 3).
 	var expected: Array = [
-		["renew_rifle", INFANTRY, 100, 75, "rifle", 4000, 0],
+		["renew_rifle", INFANTRY, 100, 75, "facet_rifle", 4000, 0],
 		["renew_rocket", INFANTRY, 300, 150, "breaker_rocket", 5500, 0],
 		["renew_scout", VEHICLES, 600, 225, "tank_cannon", 4500, 0],
 		["renew_tank", VEHICLES, 1000, 330, "heavy_cannon", 5000, 0],
@@ -217,15 +218,15 @@ func test_the_six_unit_files_hold_the_gdd_costs_build_times_tabs_and_ranges() ->
 func test_the_six_unit_files_hold_their_body_stats() -> void:
 	# id, display_name, speed, radius, selection_radius, formation_spacing, max_hp, armour (0
 	# infantry, 1 light, 2 heavy), move_class (0 foot, 2 tracked: one field per goal for a mixed
-	# group), sight_range, acquire_range. The Fuel Runner is unarmed, so it acquires nothing;
-	# Linemen 70 hp (P192a tuning, was 80), Swift 220, Torque 520, Arcline 160 (ADR 0023 section 7).
+	# group), sight_range, acquire_range. The Brine Runner is unarmed, so it acquires nothing;
+	# Linemen 70 hp (P192a tuning, was 80), Swift 220, Torque 600 (ECO2a, was 520), Arcline 160.
 	var expected: Array = [
 		["renew_rifle", "Linemen", 73, 300, 350, 900, 70, 0, 0, 6000, 5000],
 		["renew_rocket", "Breakers", 60, 300, 350, 900, 90, 0, 0, 6000, 6000],
 		["renew_scout", "Swift", 147, 400, 500, 1200, 220, 1, 2, 7000, 5500],
-		["renew_tank", "Torque", 93, 450, 500, 1300, 520, 2, 2, 7000, 5500],
+		["renew_tank", "Torque", 93, 450, 500, 1300, 600, 2, 2, 7000, 5500],
 		["renew_artillery", "Arcline", 67, 400, 500, 1200, 160, 1, 2, 10000, 10000],
-		["renew_tanker", "Fuel Runner", 93, 450, 650, 1400, 800, 1, 2, 5000, 0],
+		["renew_tanker", "Brine Runner", 93, 450, 650, 1400, 800, 1, 2, 5000, 0],
 	]
 	var got: Array = []
 	for row: Array in expected:
@@ -256,7 +257,7 @@ func test_the_six_unit_files_hold_their_body_stats() -> void:
 @warning_ignore("integer_division")
 func test_every_speed_is_the_gdd_tiles_per_second_rounded_to_milli_tiles_per_tick() -> void:
 	# id, speed in milli-tiles per second: Linemen 1.1, Breakers 0.9, Swift 2.2, Torque 1.4,
-	# Arcline 1.0 and Fuel Runner 1.4 tiles/s.
+	# Arcline 1.0 and Brine Runner 1.4 tiles/s.
 	var per_second: Array = [
 		["renew_rifle", 1100],
 		["renew_rocket", 900],
@@ -270,20 +271,21 @@ func test_every_speed_is_the_gdd_tiles_per_second_rounded_to_milli_tiles_per_tic
 		assert_int(_unit(row[0]).speed).override_failure_message(row[0]).is_equal(rounded)
 
 
-func test_the_two_weapon_files_of_its_own_hold_their_starting_stats_and_the_rest_are_shared(
-) -> void:
+func test_the_weapon_files_of_its_own_hold_their_starting_stats_and_the_rest_are_shared() -> void:
 	# id, range, min_range, damage, cooldown_ticks, projectile_speed (0 = hitscan), then the
 	# percent of damage against infantry, light, heavy and building armour. The Breakers' rocket
-	# reaches 5.5 tiles and the Arcline's gun 10; the other four weapons are the Derrick League's
-	# own files, where the number is the same (the Rail Battery's is the one the Redoubt gave up).
+	# reaches 5.5 tiles and the Arcline's gun 10; the Linemen's rifle hits 15, not 12 (ECO2a,
+	# "precise"); the other four weapons are the Derrick League's own files, where the number is
+	# the same (the Rail Battery's is the one the Redoubt gave up).
 	var weapons: Dictionary[String, Array] = {
 		"breaker_rocket": ["breaker_rocket", 5500, 0, 50, 45, 300, [20, 100, 100, 80]],
 		"arcline_gun": ["arcline_gun", 10000, 3000, 80, 60, 300, [60, 60, 50, 150]],
+		"facet_rifle": ["facet_rifle", 4000, 0, 15, 15, 0, [100, 10, 5, 5]],
 	}
 	for id: String in weapons:
 		assert_array(_weapon_row(id)).override_failure_message(id).is_equal(weapons[id])
 	var shared: Dictionary[String, String] = {
-		"renew_rifle": "rifle",
+		"renew_rifle": "facet_rifle",
 		"renew_rocket": "breaker_rocket",
 		"renew_scout": "tank_cannon",
 		"renew_tank": "heavy_cannon",
@@ -513,6 +515,7 @@ func test_every_buildable_file_has_a_tab_that_exactly_one_building_produces() ->
 	assert_array(buildable[VEHICLES]).is_equal(
 		[
 			"renew_artillery",
+			"renew_hq_vehicle",
 			"renew_linecar",
 			"renew_scout",
 			"renew_seeder",

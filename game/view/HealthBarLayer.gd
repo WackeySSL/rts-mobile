@@ -101,6 +101,9 @@ const MAX_PIPS: int = 8  ## A cap above this shows this many pips, so the row st
 @export var pip_color: Color = Color("FFFFFF")  ## A shot left: neither health's nor cargo's colour.
 @export var pip_track_color: Color = Color("3A434D")  ## A shot used: the cargo bar's bare track.
 
+## False holds the low-power glyphs back (a tutorial lesson shows them from its power beat).
+var warn_low: bool = true
+
 var _dp_px: float = 1.0  ## Base px per dp, read when the window changes.
 ## Rect `i` of the frame: x, y, width and height in world px at 4i, and its colour. `_bars` holds
 ## the unit row of bar `k`, and `_bar_first` the first rect of bar `k` (one past the last at `k`
@@ -364,8 +367,8 @@ func _plan() -> void:
 		elif WorldSort.is_flyer(snap, type):
 			if air_layer == null or not air_layer.is_shown(snap.unit_id[row]):
 				continue  # Selected or hit like a ground unit (ADR 0036 section 15), when drawn.
-		elif not unit_layer.is_shown(row):
-			continue  # A rig the fog hides has no bar (ADR 0010 section 2).
+		elif not unit_layer.is_shown(row) or not _drawn_rig(row):
+			continue  # A rig the fog hides has no bar (ADR 0010 section 2), nor one under the dust.
 		var klass: int = INFANTRY_CLASS if armours[type] == World.Armour.INFANTRY else 0
 		if building:
 			var last: int = CLASS_WIDTH_DP.size() - BUILDING_CLASS  # The largest footprint with a width.
@@ -516,7 +519,7 @@ func _plan_power_glyphs(snap: MatchSnapshot, unit: float, local_player: int) -> 
 	var used: PackedInt32Array = snap.power_used
 	if local_player < 0 or local_player >= mini(made.size(), used.size()):
 		return
-	if used[local_player] <= made[local_player]:
+	if used[local_player] <= made[local_player] or not warn_low:
 		return
 	# Low power: every own defence, a complete building with a weapon that no blackout holds off,
 	# holds its fire (`Combat.fire` reads no `type_power`), so it wears the offline glyph and joins
@@ -613,3 +616,10 @@ func _draw() -> void:
 	for index: int in _glyphs:
 		draw_texture_rect(glyph_texture(index), glyph_rect(index), false, glyph_tint(index))
 		_drawn_glyphs += 1
+
+
+# Whether the rig of unit row `row` is not hidden (an HQ vehicle hides under the dust of its set-up,
+# P863; a rig that is not there yet counts as drawn).
+func _drawn_rig(row: int) -> bool:
+	var rig: Node2D = unit_layer.rig(row)
+	return rig == null or rig.visible

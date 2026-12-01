@@ -30,12 +30,14 @@ var harvested: int = 0
 ## The distinct type ids of the local side's rows with hit points above 0 at the end.
 var standing_types: Array[StringName] = []
 ## The mission id (ADR 0056 section 13), or empty for a skirmish or a lesson. The fields below are
-## read only for a mission; P705 fills them from the snapshot's mission state.
+## read only for a mission; `from_snapshot` fills them from the snapshot's mission state (P705).
 var mission_id: StringName = &""
 ## Each objective's end state, in the mission's objective order.
 var objective_states: PackedInt32Array = PackedInt32Array()
-## True when every bonus objective was done (the second star).
+## True when the mission has a BONUS objective and every one was DONE (the second star).
 var bonus_done: bool = false
+## The captives extracted (EXTRACTED members of the sites' captive groups) and the items DELIVERED,
+## from the snapshot's mechanics (P726).
 var captives_rescued: int = 0
 var items_delivered: int = 0
 ## True when the try started with bonus credits (the rewarded retry, ADR 0056 section 16): no
@@ -67,6 +69,8 @@ static func from_snapshot(
 	summary.mission_id = setup_mission_id
 	summary.assisted = setup_assisted and setup_mission_id != &""
 	summary._copy_facts(snapshot)
+	if setup_mission_id != &"":
+		summary._copy_mission(snapshot)
 	# The sim decides first: no end is abandoned even after a Surrender command, and a win stays
 	# a win.
 	if snapshot.match_end_tick <= 0:
@@ -103,6 +107,37 @@ static func for_lesson(
 	summary.faction = setup_faction
 	summary._copy_facts(snapshot)
 	return summary
+
+
+## The mission's end: each objective's state, and whether it has a BONUS objective and every one is
+## DONE (roles from the snapshot's copy of the objective records, MissionLoad.Obj). No BONUS, no
+## second star.
+func _copy_mission(snapshot: MatchSnapshot) -> void:
+	objective_states = snapshot.mission_obj_state.duplicate()
+	var bonuses: int = 0
+	var done: int = 0
+	var records: PackedInt32Array = snapshot.mission_objectives
+	for objective: int in objective_states.size():
+		var role: int = records[objective * MissionLoad.Obj.STRIDE + MissionLoad.Obj.ROLE]
+		if role == MissionObjectiveDef.Role.BONUS:
+			bonuses += 1
+			done += int(objective_states[objective] == MissionObjectiveDef.State.DONE)
+	bonus_done = bonuses > 0 and done == bonuses
+	captives_rescued = 0
+	var groups: PackedInt32Array = snapshot.mission_groups
+	var stride: int = MissionLoad.Site.STRIDE
+	var counted: int = 0  # One bit per group: sites may share a captive group.
+	for site: int in snapshot.mission_site_freed.size():
+		var group: int = snapshot.mission_sites[site * stride + MissionLoad.Site.GROUP]
+		if counted & (1 << group) != 0:
+			continue
+		counted |= 1 << group
+		var first: int = groups[group * MissionLoad.Group.STRIDE + MissionLoad.Group.FIRST]
+		for slot: int in range(first, first + snapshot.mission_group_size[group]):
+			captives_rescued += int(
+				snapshot.mission_member_state[slot] == MissionGroupDef.MemberState.EXTRACTED
+			)
+	items_delivered = snapshot.mission_item_state.count(MissionItemDef.State.DELIVERED)
 
 
 ## Copies the local side's stats and standing types from `snapshot` (null leaves the defaults).

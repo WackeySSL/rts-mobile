@@ -445,7 +445,8 @@ func test_the_counting_credits_kills_to_the_last_shooter_and_the_strike() -> voi
 	assert_dict(counter.lost[2]).is_equal({"rifle_squad": 4})
 	assert_int(_total(counter.kills[1])).is_equal(3)
 	# A rupture lands in tick 8 (the STRIKE record names the landing tick): a row that dies then
-	# with no shot at it is the strike building's kill; one that was shot that tick is the shooter's.
+	# with no shot at it is the strike building's kill; one that was shot that tick is the
+	# shooter's.
 	world.tick = 5
 	world.events = _events(
 		[
@@ -675,8 +676,38 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# exception 32: vehicles roll out of their gate, 11-20 ticks later) moved the matches on from
 	# [5, 5, 661], [3, 3, 629] and [0, 0, 408]; every drop is still expired. AI1 (FlowCache
 	# invalidate keeps its queue and finishes the integration in progress, so units get fresh fields
-	# sooner) moved P796's [2, 2, 648], [6, 6, 659] and [0, 0, 453].
-	var cases: Array = [[1, hard, [4, 4, 724]], [2, hard, [2, 2, 689]], [1, NORMAL, [0, 0, 434]]]
+	# sooner) moved P796's [2, 2, 648], [6, 6, 659] and [0, 0, 453]. AI1a (retreats, wave cap, no air
+	# or space tech, the all-in 3 min earlier) moved AI1b's [4, 4, 724], [2, 2, 689], [0, 0, 434].
+	# P812 (exception 31, mixed harvest: each tanker takes only its own kind, ore at 40) moved them
+	# from [5, 5, 661], [3, 3, 629] and [0, 0, 408].
+	# Re-pinned again for P812 (exception 31) on the tree with the P701 merge and the AI mine-reserve
+	# fix. Before: [2, 1, 628], [5, 5, 528] and [1, 0, 444]. Seed 2 keeps 2 stale drops that are not
+	# expired, both the lag tick's doing: an ATTACK on a unit that left the player's sight
+	# (Sim._enemy_target, tick 9182) and a MEND on a building that is gone (Mend.apply_mend, tick
+	# 10771; MEND is no unit order, so it is not counted as expired).
+	# Re-pinned for P812 (exception 31, ADR 0061) on the tree with P796 and P843. Before: [2, 2, 648],
+	# [6, 6, 659] and [0, 0, 453]. Every drop is expired again (seed 2 has no non-expired one now).
+	# Re-pinned for P812 (exception 31, ADR 0061) on the tree with AI1's FlowCache. Before:
+	# [4, 4, 724], [2, 2, 689] and [0, 0, 434]. Seed 2 has one stale drop that is not expired.
+	# Re-pinned for P812 (exception 31, ADR 0061) on the tree with ECO1s2 and V1. Before: [1, 1, 570],
+	# [1, 1, 555] and [0, 0, 405]. Seeds 1 and 2 each have one stale drop that is not expired.
+	# SEAT1 (every seat keeps one think-slot order, a tick apart) moved [1, 1, 570], [1, 1, 555] and
+	# [0, 0, 405]; seed 1 at Hard now has one stale drop that is not expired, inside the limit.
+	# Re-pinned for P812 (exception 31, ADR 0061) on the tree with SEAT1. Before: [3, 2, 612],
+	# [0, 0, 599] and [0, 0, 491]. Every drop is expired.
+	# ECO2a (Facet data: the Linemen's own rifle hits 15, Torque 600 hp) moved main's to [0, 0, 589],
+	# [1, 1, 502] and [0, 0, 393]. Re-pinned for P812 (exception 31, ADR 0061) on the tree with
+	# ECO2a. Before: [3, 3, 638], [6, 6, 680] and [0, 0, 373]. Seed 2 at Hard has one stale drop
+	# that is not expired.
+	# P814 (ADR 0061 section 5: the AI orients its base by its own kind) moved them on the tree with
+	# P812. Before: [2, 2, 676], [5, 4, 697] and [0, 0, 484]. Every drop is expired.
+	# SEAT2 (ADR 0065, plan exception 35: the seats of a slot read one view and land together)
+	# moved P814's [0, 0, 363], [1, 1, 390] and [0, 0, 379]; taken on the tree with both. Seed 2 at
+	# Hard has two stale drops that are not expired (2 of 461 sent), inside the limit.
+	# Re-pinned for P814b (the ore fallback of `_orient`: the fossil AI aims its refinery at the ore
+	# again). Before: [2, 2, 388], [5, 3, 461] and [0, 0, 364]. Hard seed 1 has 2 stale drops that
+	# are not expired and Normal seed 1 has 1, inside the limit.
+	var cases: Array = [[1, hard, [2, 0, 538]], [2, hard, [0, 0, 753]], [1, NORMAL, [1, 0, 352]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

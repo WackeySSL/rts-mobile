@@ -1,0 +1,256 @@
+[gd_resource type="Resource" script_class="DetailModel" format=3]
+
+[ext_resource type="Script" path="res://tools/prerender/DetailMaterial.gd" id="1_mat"]
+[ext_resource type="Script" path="res://tools/prerender/DetailPart.gd" id="2_part"]
+[ext_resource type="Script" path="res://tools/prerender/DetailModel.gd" id="3_model"]
+
+[sub_resource type="Resource" id="m_caster"]
+script = ExtResource("1_mat")
+id = &"caster"
+base = Color(0.5, 0.49, 0.47, 1)
+roughness = 0.9
+kind = 6
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2_part")
+part = &"shadow_nw"
+shape = &"solid"
+material = &"caster"
+bevel = 0
+planes = PackedVector4Array(0, -1, 0, 0.5, 1, 0, 0, -0.5, 0.9808, 0.1951, 0, -0.4319, 0.8315, 0.5556, 0, -0.2192, 0.5556, 0.8315, 0, 0.0567, 0.1951, 0.9808, 0, 0.3538, 0, 1, 0, 0.5, -1, 0, 0, 1.5, 0, 0, 1, 0.27, 0, 0, -1, 0)
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("2_part")
+part = &"shadow_nw"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.5025, -0.4746, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0423
+segs = 5
+radius2 = 0.7465
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("2_part")
+part = &"shadow_nw"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.4913, -0.3306, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0467
+segs = 5
+radius2 = 0.555
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("2_part")
+part = &"shadow_nw"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.5134, -0.2263, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0472
+segs = 5
+radius2 = 0.7038
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("2_part")
+part = &"shadow_nw"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.4949, -0.1001, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0377
+segs = 5
+radius2 = 0.4627
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("2_part")
+part = &"shadow_nw"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.5207, 0.0413, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0426
+segs = 5
+radius2 = 0.6678
+
+[sub_resource type="Resource" id="s7"]
+script = ExtResource("2_part")
+part = &"shadow_nw"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.4824, 0.1295, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0505
+segs = 5
+radius2 = 0.7222
+
+[sub_resource type="Resource" id="s8"]
+script = ExtResource("2_part")
+part = &"shadow_nw"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.4818, 0.2098, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0464
+segs = 5
+radius2 = 0.5351
+
+[sub_resource type="Resource" id="s9"]
+script = ExtResource("2_part")
+part = &"shadow_nw_w"
+shape = &"solid"
+material = &"caster"
+bevel = 0
+planes = PackedVector4Array(0, -1, 0, 0.5, 1, 0, 0, -0.5, 0, 1, 0, 1.5, -1, 0, 0, 1.5, 0, 0, 1, 0.27, 0, 0, -1, 0)
+
+[sub_resource type="Resource" id="s10"]
+script = ExtResource("2_part")
+part = &"shadow_nw_w"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.5012, -0.4601, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0309
+segs = 5
+radius2 = 0.4944
+
+[sub_resource type="Resource" id="s11"]
+script = ExtResource("2_part")
+part = &"shadow_nw_w"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.4867, -0.3356, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0543
+segs = 5
+radius2 = 0.6794
+
+[sub_resource type="Resource" id="s12"]
+script = ExtResource("2_part")
+part = &"shadow_nw_w"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.4975, -0.236, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0504
+segs = 5
+radius2 = 0.4763
+
+[sub_resource type="Resource" id="s13"]
+script = ExtResource("2_part")
+part = &"shadow_nw_w"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.5029, -0.1047, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0449
+segs = 5
+radius2 = 0.451
+
+[sub_resource type="Resource" id="s14"]
+script = ExtResource("2_part")
+part = &"shadow_nw_w"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.4884, 0.0437, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0423
+segs = 5
+radius2 = 0.7213
+
+[sub_resource type="Resource" id="s15"]
+script = ExtResource("2_part")
+part = &"shadow_nw_w"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.4866, 0.1616, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0327
+segs = 5
+radius2 = 0.7203
+
+[sub_resource type="Resource" id="s16"]
+script = ExtResource("2_part")
+part = &"shadow_nw_w"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.4964, 0.2778, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0345
+segs = 5
+radius2 = 0.7725
+
+[sub_resource type="Resource" id="s17"]
+script = ExtResource("2_part")
+part = &"shadow_nw_w"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.4929, 0.367, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0424
+segs = 5
+radius2 = 0.7429
+
+[sub_resource type="Resource" id="s18"]
+script = ExtResource("2_part")
+part = &"shadow_nw_w"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.5051, 0.4417, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0483
+segs = 5
+radius2 = 0.7722
+
+[sub_resource type="Resource" id="s19"]
+script = ExtResource("2_part")
+part = &"shadow_nw_w"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.501, 0.5679, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0404
+segs = 5
+radius2 = 0.6318
+
+[sub_resource type="Resource" id="s20"]
+script = ExtResource("2_part")
+part = &"shadow_nw_w"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.5132, 0.6947, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0353
+segs = 5
+radius2 = 0.6764
+
+[sub_resource type="Resource" id="s21"]
+script = ExtResource("2_part")
+part = &"shadow_nw_w"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.5194, 0.8161, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0385
+segs = 5
+radius2 = 0.6254
+
+[sub_resource type="Resource" id="s22"]
+script = ExtResource("2_part")
+part = &"shadow_nw_w"
+shape = &"dome"
+material = &"caster"
+a = Vector3(-0.5067, 0.8876, 0.255)
+b = Vector3(0, 0, 1)
+radius = 0.0546
+segs = 5
+radius2 = 0.5669
+
+[resource]
+script = ExtResource("3_model")
+art_id = &"crags_ridge"
+faction = &"terrain"
+variation_seed = 656
+materials = Array[ExtResource("1_mat")]([SubResource("m_caster")])
+parts = Array[ExtResource("2_part")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9"), SubResource("s10"), SubResource("s11"), SubResource("s12"), SubResource("s13"), SubResource("s14"), SubResource("s15"), SubResource("s16"), SubResource("s17"), SubResource("s18"), SubResource("s19"), SubResource("s20"), SubResource("s21"), SubResource("s22")])

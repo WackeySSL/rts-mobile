@@ -34,6 +34,10 @@ var commands_left: int = 0
 ## P178, which spends `maxi(view.credits - reserve_credits, 0)`): what the economy queued in it plus
 ## the price of the structure or tanker it keeps credits for. 0 = none.
 var reserve_credits: int = 0
+## The credits of the mines the own layers are on their way to lay (writer: AiMines; readers:
+## AiEconomy, whose `reserve_credits` includes it, so AiProduction too). The sim pays a mine at its
+## layer's arrival: a QUEUE sent on credits that the mine then takes is refused. 0 = none.
+var mine_reserve: int = 0
 
 ## Army: the staging point and the enemy base estimate, in tiles, (NONE, NONE) when not set.
 var staging_x: int = NONE
@@ -84,6 +88,23 @@ var search_sector: int = NONE
 var search_spent: int = 0
 var search_last: int = NONE
 var search_skipped: PackedInt32Array = PackedInt32Array()
+## The last stand (plan row P866, ADR 0063 section 11): the enemy deployer (HQ vehicle) last seen,
+## nearest the own Headquarters, by id and tile (NONE: none, or the spot was looked at and it was
+## gone), and the tick it was last seen (NONE: never; it stays set once a deployer was seen, so the
+## re-sweep knows one may still drive about). Written by AiIntel.
+var vehicle_id: int = NONE
+var vehicle_x: int = NONE
+var vehicle_y: int = NONE
+var vehicle_tick: int = NONE
+## The re-sweep of `AiSearch` (P866): the sector it now names (NONE: none), the ticks the wave has
+## marched since the pick and the tick of the last call, 1 while an own row is within
+## `search_visit_tiles` of that sector's centre (AiIntel's own pass sets it), and per sector 1 once
+## swept in this round (`sectors_max` entries; all swept starts a new round).
+var sweep_sector: int = NONE
+var sweep_spent: int = 0
+var sweep_last: int = NONE
+var sweep_visited: int = 0
+var search_swept: PackedInt32Array = PackedInt32Array()
 ## Set by AiIntel for AiProduction (P178): the type index of the scout it wants built (a trip is
 ## due, the key rule allows it and no unit of the type lives), NONE when not wanted.
 var scout_wanted: int = NONE
@@ -189,6 +210,7 @@ static func create(def: OpponentDef) -> AiMemory:
 	memory.scout_picked.resize(memory.sectors_max)
 	memory.scout_picked.fill(NONE)
 	memory.search_skipped.resize(memory.sectors_max)
+	memory.search_swept.resize(memory.sectors_max)
 	return memory
 
 

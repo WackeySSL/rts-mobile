@@ -20,17 +20,17 @@ const TOL: Vector2 = Vector2(0.001, 0.001)
 ## first three are the weapons of Phase 2 that had rows before P117d; the Redoubt's and the
 ## artillery's rows are the defaults the turret and the artillery always drew with.
 const ROWS: Dictionary[StringName, Vector3] = {
-	&"tank_cannon": Vector3(32.0, 31.0, 40.0),
-	&"rocket": Vector3(24.0, 13.0, 56.0),
+	&"tank_cannon": Vector3(32.0, 31.0, 80.0),
+	&"rocket": Vector3(24.0, 13.0, 112.0),
 	&"rifle": Vector3(16.0, 13.0, 0.0),
-	&"heavy_cannon": Vector3(24.0, 13.0, 40.0),
-	&"turret_gun": Vector3(24.0, 13.0, 40.0),
-	&"artillery_gun": Vector3(24.0, 13.0, 40.0),
-	&"breaker_rocket": Vector3(24.0, 13.0, 56.0),
-	&"redoubt_gun": Vector3(24.0, 13.0, 40.0),
-	&"arcline_gun": Vector3(24.0, 13.0, 40.0),
-	&"burst_stack_gun": Vector3(24.0, 13.0, 40.0),
-	&"sky_needle_gun": Vector3(24.0, 13.0, 40.0),
+	&"heavy_cannon": Vector3(24.0, 13.0, 80.0),
+	&"turret_gun": Vector3(24.0, 13.0, 80.0),
+	&"artillery_gun": Vector3(24.0, 13.0, 80.0),
+	&"breaker_rocket": Vector3(24.0, 13.0, 112.0),
+	&"redoubt_gun": Vector3(24.0, 13.0, 80.0),
+	&"arcline_gun": Vector3(24.0, 13.0, 80.0),
+	&"burst_stack_gun": Vector3(24.0, 13.0, 80.0),
+	&"sky_needle_gun": Vector3(24.0, 13.0, 80.0),
 	&"hoist_crew_gun": Vector3(16.0, 13.0, 0.0),
 	&"kite_crew_gun": Vector3(16.0, 13.0, 0.0),
 	&"torchjet_gun": Vector3(24.0, 13.0, 0.0),
@@ -149,25 +149,22 @@ func test_a_shot_of_each_faction_weapon_draws_its_flash_out_at_its_muzzle() -> v
 		)
 
 
-func test_an_impact_of_each_faction_weapon_draws_its_puff_at_the_height_it_flew() -> void:
+func test_an_impact_of_each_faction_weapon_draws_its_dust_on_the_ground_point() -> void:
 	var landing: Vector2i = Vector2i(12500, 9500)
 	for weapon_id: StringName in FACTION_WEAPONS:
 		var landing_px: Vector2 = IsoProjection.ground_to_px(landing.x, landing.y)
-		landing_px.y -= SpriteLift.MUZZLE_PX[weapon_id]
 		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 		_now_ms = 0
 		_tick_with(Rig.impact(landing, _weapon(weapon_id), 3, 7))
 		var note: String = String(weapon_id)
 		assert_int(_effects.quad_count()).override_failure_message(note).is_equal(1)
-		assert_that(_effects.quad_region(0)).is_equal(PUFF)
-		(
-			assert_vector(_effects.quad_rect(0).get_center())
-			. override_failure_message(note)
-			. is_equal_approx(landing_px, TOL)
+		assert_that(_effects.quad_region(0)).is_equal(FxPage.shared().frame_region(&"dust", 0))
+		assert_vector(Rig.base_of(_effects, 0)).override_failure_message(note).is_equal_approx(
+			landing_px, TOL
 		)
-		_now_ms += 200  # Grown by now.
+		_now_ms += 200  # The dust keeps its size: its flipbook swells by itself.
 		_effects._process(0.0)
-		assert_float(_effects.quad_rect(0).size.x).override_failure_message(note).is_equal_approx(
+		assert_float(Rig.target_width(_effects, 0)).override_failure_message(note).is_equal_approx(
 			ROWS[weapon_id].z, 0.001
 		)
 

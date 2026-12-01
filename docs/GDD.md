@@ -53,7 +53,7 @@ cancel) is in the sim but not used (Michael, 2026-11-05).
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Headquarters | Rigworks | Grid Hub | 3x3 | - | +20 | - | Builds structures |
 | Power | Turbine Hall | Wind Park | 2x2 | 300 (Wind Park 250) | +100 (Wind Park +80) | Headquarters | Power |
-| Refinery | Oil Works | Fuel Works | 3x3 | 1 400 | -30 | Power | Oil and gas drop-off, includes 1 tanker |
+| Refinery | Oil Works | Salt Hall | 3x3 | 1 400 | -30 | Power | Drop-off for its side's tankers (oil or brine), includes 1 tanker |
 | Barracks | Bunkhouse | Crew Hall | 2x2 | 400 | -20 | Power | Infantry |
 | Vehicle factory | Heavy Yard | Motor Hall | 3x3 | 1 800 | -40 | Refinery | Vehicles |
 | Radar | Signal Mast | Relay Post | 2x2 | 800 | -30 | Refinery | The radar map; unlocks artillery and the superweapon |
@@ -81,12 +81,13 @@ more per faction (13 in all) in the two sections named above, and ADR 0063 the H
 | Scout tank | Flarejack | Swift | 600 | 300 | 1.8 | 4.5 | Infantry | Rocket squads, tanks |
 | Tank | Bullhead | Torque | 1 000 | 650 | 1.1 | 5 | Vehicles | Massed rocket squads |
 | Artillery | Mortar Rig | Arcline | 900 | 200 | 1.0 | 9 (minimum 3) | Buildings, groups | Anything close |
-| Tanker | Tanker | Fuel Runner | 1 200 | 800 | 1.1 | - | - | Everything |
+| Tanker | Tanker | Brine Runner | 1 200 | 800 | 1.1 | - | - | Everything |
 | HQ vehicle | Spudder | Hubcar | 2 500 | 1 500 | 0.7 | - | - | Everything |
 
 The numbers are Ironward's: heavy, robust, slow. Facet is fast, precise and
-fragile: Linemen 1.1 tiles/s and 70 HP, Breakers range 5.5, Swift 2.2 tiles/s and 220 HP, Torque
-1.4 tiles/s and 520 HP, Arcline range 10 and 160 HP, Fuel Runner 1.4 tiles/s carrying 450, Hubcar
+fragile: Linemen 1.1 tiles/s and 70 HP with a rifle that hits 15 (Ironward's 12), Breakers
+range 5.5, Swift 2.2 tiles/s and 220 HP, Torque 1.4 tiles/s and 600 HP, Arcline range 10 and
+160 HP, Brine Runner 1.4 tiles/s carrying 450, Hubcar
 1.0 tiles/s and 1 100 HP. Squads show three figures. Artillery needs a radar. The HQ vehicle
 (unarmed) needs the radar too; one at a time per player, queued ones counted (ADR 0063).
 
@@ -205,17 +206,26 @@ Rules in the `svg-art-style` skill: an isometric 2:1 view (ADR 0023) in a flat-s
 look with one light from the north-west. Units, turrets and most buildings are simple 3D models that
 the in-repo generator (`tools/artgen/`) draws as SVG in every direction; team colour shows as bands
 in the player's colour.
-Audio: short radio chirps and mechanical sounds instead of voice acting, CC0 or generated.
+Audio: mechanical sounds and short spoken lines (units and a commander per side), CC0, generated
+or AI-made under ADR 0057.
 - At launch (Michael, 2026-11-15; ADR 0041): sound effects and music only under CC0 or CC-BY (each
   file with an `assets/CREDITS.md` row; CC-BY credits shown in the Licences screen) or made in this
   repository (`tools/sfxgen/`); no asset-store packs and no AI audio from outside tools. Three music
   pieces: a calm menu loop, a driving battle loop without a lead melody, and short victory and
-  defeat stings; a composed theme later. You hear only what you can see. The tutorial is text with
-  a radio chirp, no narrator.
+  defeat stings; a composed theme later. You hear only what you can see. The tutorial is text
+  only, with no sound of its own and no narrator.
 - Unit voice lines (Michael, 2026-11-29; ADR 0057): units answer the local player's selections
   and orders with short spoken lines such as "Yes, commander" (6 to 8 per side; Ironward heavy and
   industrial, Facet fast and precise), made with ElevenLabs' AI voices on a paid plan and marked
-  AI-made. Until the lines exist, an order keeps its chirp. Nothing else is voiced.
+  AI-made. Until the lines exist, an order keeps its chirp.
+- Commander voice (Michael, 2026-11-30; ADR 0057 Amendment 1): the beeps of the battle screen go.
+  An officer of your side speaks short original English lines, in that side's existing unit voice,
+  when you order a building, a unit or research, when a building is ready to place and when it is
+  placed, when units come out, when you cannot pay, when power runs low, when something of yours
+  is hit, when a building is lost, when research is done and when your strike is ready. One line at
+  a time; the music and effects dip under it. A Settings switch turns it off (then these events
+  are silent; the HUD still shows them) and a slider sets its volume. Menu clicks stay. Nothing
+  else is voiced.
 
 ## Air, anti-air, engineering centre, space centre (Phase 4b, before launch)
 Michael asked for this on 2026-11-09: an airfield and aircraft, air defence, more buildings, an

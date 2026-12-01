@@ -16,7 +16,11 @@ enum MoveClass { FOOT = 0, WHEELED = 1, TRACKED = 2, AIR = 3 }
 ## hit a row when `weapon_targets & type_layer_bit` is not 0.
 enum Layer { GROUND = 1, AIR = 2, LOW_AIR = 4 }
 ## The kinds of `events` (ADR 0007 section 10). STRIKE (ADR 0027 section 7) is `[5, building id, x,
-## y, Strike.Kind, owner, landing tick or 0, 0]`, written by an accepted SUPERWEAPON.
+## y, Strike.Kind, owner, landing tick or 0, 0]`, written by an accepted SUPERWEAPON. ITEM (ADR
+## 0056 section 7) is `[9, item index, x, y, MissionItemDef.State, holder id or 0, found bits, 0]`,
+## written when a mission item is found, picked up, dropped or delivered. CLAIMED (ADR 0056 section
+## 8, P724c) is a SPAWNED record's layout, `[12, id, x, y, type index, new owner, 0, 0]`, written
+## when a claimed row comes back for its new owner: no spawn, so no unit-ready cue or exit puff.
 enum Event {
 	SPAWNED = 1,
 	DIED = 2,
@@ -26,8 +30,10 @@ enum Event {
 	UNLOADED = 6,
 	MINE_BLAST = 7,
 	REPAIRED = 8,
+	ITEM = 9,
 	DEPLOYED = 10,
 	DEPLOY_REFUSED = 11,
+	CLAIMED = 12,
 }
 enum NavMode { NONE = 0, DIRECT = 1, FIELD = 2, HOLD = 3, CHASE = 4 }
 ## The production tabs (ADR 0017 section 3, ADR 0036 section 2): a queue, a rally point and a
@@ -40,8 +46,9 @@ enum HarvestMode { IDLE = 0, SEEK = 1, MINE = 2, RETURN = 3, UNLOAD = 4 }
 ## The indexes of `stats`: flow cells settled, line checks, separation pairs tested, targeting
 ## candidates tested, fog cells stamped, projectile steps, rows moved by a compaction, ore cells
 ## looked at, exit cells walked and last-seen checks (ADR 0017 section 3) and the rows `Repair.run`
-## scanned, the rows `Mines.run` looked up and the lays refused (ADR 0037 section 13). The native
-## kernels check `stats` against this size (`STAT_COUNT` in bind/world_access.h).
+## scanned, the rows `Mines.run` looked up and the lays refused (ADR 0037 section 13), and the rows
+## a splash tested (ADR 0064). The native kernels check `stats` against this size (`STAT_COUNT`
+## in bind/world_access.h).
 enum Stat {
 	FLOW_CELLS = 0,
 	LINE_CHECKS = 1,
@@ -56,6 +63,7 @@ enum Stat {
 	REPAIR_CHECKS = 10,
 	MINE_CHECKS = 11,
 	MINES_REFUSED = 12,
+	SPLASH_CHECKS = 13,
 }
 
 ## Same value as Sim.MILLI_PER_TILE, which P3 adds. World cannot read it from Sim (Sim reads World).
@@ -220,6 +228,10 @@ var start_credits: int = 0
 var ore_start: int = 0
 var ore_cell_max: int = 0
 var ore_regrow_ticks: int = 0
+## ADR 0061 section 3. `ore_regrow_units` is the EFFECTIVE gain per regrowth tick; with `ore_start`
+## and `ore_cell_max` it is scaled by `ore_mixed_percent` at load when `ore_mixed` is 1.
+var ore_mixed_percent: int = 0
+var ore_regrow_units: int = 0
 var credits_per_ore: int = 0
 var harvest_ticks_per_ore: int = 0
 var unload_ticks_per_ore: int = 0
@@ -273,6 +285,8 @@ var ore_square_cells: int = 0
 ## ADR 0060 section 2 (P792): the gate wait of a factory with a door, and the bound of a drive-out.
 var exit_wait_ticks: int = 0
 var exit_max_ticks: int = 0
+## ADR 0064 section 2 (ECO1s2): the share of a shell's hit its splash deals, 0 = off.
+var splash_percent: int = 0
 
 ## Per type. The index is the order of first appearance in the scenario's spawns, then its roster.
 ## The ranges named on these tables and the weapon tables hold for data that passes test_defs_data;
@@ -401,7 +415,8 @@ var weapon_projectile_speed: PackedInt32Array = PackedInt32Array()
 var weapon_vs_armour: PackedInt32Array = PackedInt32Array()
 ## The layers a weapon may hit (a Layer mask, 1..7), one per weapon.
 var weapon_targets: PackedInt32Array = PackedInt32Array()
-## Milli-tiles: a mine weapon's blast radius (read only for mine weapons).
+## Milli-tiles: a mine weapon's blast radius, or a shell gun's splash radius (ADR 0064; read with
+## `splash_percent`).
 var weapon_blast_milli: PackedInt32Array = PackedInt32Array()
 
 ## The tile grid. Columns and rows are tiles, 0 until a map is loaded or prepare() derives open

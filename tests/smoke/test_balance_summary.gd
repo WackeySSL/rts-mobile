@@ -29,10 +29,14 @@ func after_test() -> void:
 
 
 func test_the_rosters_are_the_twenty_two_unit_types_and_a_missing_roster_is_refused() -> void:
-	# Three squads (the medics, P280), four vehicles, carrier, layer, two aircraft.
-	assert_int(_fossil.size()).is_equal(11)
-	assert_int(_renew.size()).is_equal(11)
-	# Every listed id is an Infantry, Vehicles or Flight type, never a structure.
+	# Three squads (the medics, P280), four vehicles, carrier, layer, two aircraft, the HQ vehicle
+	# (P859).
+	assert_int(_fossil.size()).is_equal(12)
+	assert_int(_renew.size()).is_equal(12)
+	# Every listed id is an Infantry, Vehicles or Flight type, never a structure. A type a player may
+	# own only `owned_max` of (the HQ vehicles, P859) is listed and reported, and `ungated_of` names
+	# it: the share band and check 4 skip it.
+	var limited: Array[String] = []
 	for faction: String in FACTIONS:
 		var def: FactionDef = load("res://data/factions/%s.tres" % faction) as FactionDef
 		for unit: UnitDef in def.roster:
@@ -40,7 +44,12 @@ func test_the_rosters_are_the_twenty_two_unit_types_and_a_missing_roster_is_refu
 			var queued: bool = (
 				unit.tab in [World.Tab.INFANTRY, World.Tab.VEHICLES, World.Tab.FLIGHT]
 			)
-			assert_bool(listed).is_equal(queued)
+			assert_bool(listed).override_failure_message(String(unit.type_id)).is_equal(queued)
+			if unit.owned_max > 0:
+				limited.append(String(unit.type_id))
+	limited.sort()
+	assert_array(limited).is_equal(["fossil_hq_vehicle", "renew_hq_vehicle"])
+	assert_array(Summary.ungated_of(FACTIONS)).is_equal(limited)
 	var nobody: Array[String] = ["nobody"]
 	assert_int(Summary.rosters_of(nobody)["nobody"].size()).is_equal(0)
 	# A faction without a roster file fails the merge with a message, never a silent gap.
@@ -147,7 +156,7 @@ func test_per_type_rows_and_the_roster_fills_in_the_types_that_never_occurred() 
 	assert_int(absent["share_permille"]).is_equal(0)
 	assert_int(absent["survival_permille"]).is_equal(0)
 	assert_int(absent["matches_built"]).is_equal(0)
-	assert_int(summary["types"].size()).is_equal(22)
+	assert_int(summary["types"].size()).is_equal(24)  # The HQ vehicles are reported too (P859).
 	assert_bool(summary["types"].has("a_structure_type")).is_false()
 	assert_int(summary["types"][_renew[0]]["share_permille"]).is_equal(1000)
 	# Kills per 1000 credits round half up: 1 kill over 6 credits is 16666.67, so 16667.
@@ -303,6 +312,19 @@ func test_the_gate_passes_a_gate_set_and_each_check_fails_alone() -> void:
 	for record: Dictionary in unbuilt:
 		record["players"][0]["produced"].erase(_fossil[0])
 	assert_str(_verdict_of(_gate(unbuilt), "4")).is_equal("fail")
+	# An `owned_max` type (the HQ vehicles, P859) built in no match is reported but not gated:
+	# check 4 and the per-type share band skip it (ADR 0031, note of 2026-12-01).
+	var no_hq: Array[Dictionary] = _balanced(100)
+	for record: Dictionary in no_hq:
+		for side: int in 2:
+			for type_id: String in Summary.ungated_of(FACTIONS):
+				record["players"][side]["produced"].erase(type_id)
+	var hq_gate: Dictionary = _gate(no_hq)
+	assert_str(_verdict_of(hq_gate, "4")).is_equal("pass")
+	assert_str(hq_gate["verdict"]).is_equal("pass")
+	var hq_summary: Dictionary = _summary(no_hq)
+	assert_array(hq_summary["flags"]).is_empty()
+	assert_int(hq_summary["types"]["fossil_hq_vehicle"]["matches_built"]).is_equal(0)
 	var gdscript: Dictionary = _gate(_balanced(100), {"impl": "gdscript"})
 	assert_str(_verdict_of(gdscript, "7")).is_equal("fail")
 	assert_str(gdscript["verdict"]).is_equal("fail")

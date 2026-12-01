@@ -88,15 +88,20 @@ func test_the_first_tap_on_a_tank_selects_it() -> void:
 		await _fresh_match(profile)
 		# A unit is hit round its lifted centre (P114b): the ground point raised by the pick lift.
 		var centre: Vector2 = _layer.unit_screen_position(0) - Vector2(0.0, _lift_on_screen())
+		var tapped: Array[int] = []
+		_controller.unit_tapped.connect(func(id: int) -> void: tapped.append(id))
 		_tap(centre - Vector2(0, UiScale.dp(40)))  # Outside the hit area.
 		assert_array(_controller.selection.selected).is_empty()
 		_tap(centre - Vector2(0, UiScale.dp(20)))  # Above the top corner.
 		assert_array(_controller.selection.selected).is_equal([1])
 		assert_array(_changes).has_size(1)
 		assert_array(_changes[0]).is_equal([1])
+		_tap(centre - Vector2(0, UiScale.dp(20)))  # Again: no change, but the tap is told (UV1).
+		assert_array(_changes).has_size(1)
 		_tap(_layer.unit_screen_position(1))
 		assert_array(_controller.selection.selected).is_equal([2])
 		assert_array(_sent).is_empty()  # Selecting orders nothing.
+		assert_array(tapped).is_equal([-1, 1, 1, 2])
 
 
 func test_tap_ground_with_a_selection_sends_one_move_and_without_one_nothing() -> void:
@@ -171,8 +176,11 @@ func test_the_same_for_local_player_2_with_a_hidden_blue_tank() -> void:
 func test_double_tap_a_tank_selects_all_30_when_all_are_on_screen() -> void:
 	for profile: StringName in PROFILES:
 		await _fresh_match(profile)
+		var tapped: Array[int] = []
+		_controller.unit_tapped.connect(func(id: int) -> void: tapped.append(id))
 		_double_tap(_layer.unit_screen_position(0))
 		assert_array(_controller.selection.selected).is_equal(range(1, 31))
+		assert_array(tapped).is_equal([1, 1])  # Both taps are told; the type selection resets.
 		_double_tap(_camera.world_to_screen(GROUND))  # On ground: a move, upgraded to an attack-move.
 		assert_array(_sent).has_size(2)
 		_assert_move(_sent[0], range(1, 31), GROUND_MILLI.x, GROUND_MILLI.y)

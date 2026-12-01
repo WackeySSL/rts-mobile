@@ -8,7 +8,7 @@ art_id = &"renew_factory"
 faction = &"renew"
 category = &"bld"
 footprint = 3
-silhouette = "A wide tall white hangar with a broad team band round its walls under a long glazed roof with chamfered shoulders and team light rails, three hexagonal vents with mint lamps along its ridge, a tall dark vehicle door in the middle of its front wall under the team band with a team light post either side, and mint guide lights on the apron."
+silhouette = "A wide tall white hangar with a broad team band round its walls under a long glazed roof with chamfered shoulders and team light rails, three hexagonal vents with mint lamps along its ridge, a tall dark two-leaf sliding gate with titanium slats in the middle of its front wall under the team band with a team light post either side, and mint guide lights on the apron."
 prims = PackedStringArray(
 "box hull graphite 0 0 0 2.92 2.92 0.06",
 "box hull graphite 0 -0.2 0.06 2.74 2.34 0.14",
@@ -62,9 +62,26 @@ prims = PackedStringArray(
 "rod hull beam 0.1 -1.1 1.6 0.1 0.1 2.0 4 bend=-35 damage=2 group=k2",
 "rod hull rebar 1.0 -0.9 1.6 1.0 -0.4 1.85 3 bend=30 damage=2 group=k2",
 "broken hull interior -0.4 1.0 0.5 1.8 0.04 0.5 teeth=8 low=0.4 damage=2 group=k2",
-"broken hull interior 1.4 0.0 0.5 0.04 1.9 0.5 teeth=6 low=0.4 damage=2 group=k2"
+"broken hull interior 1.4 0.0 0.5 0.04 1.9 0.5 teeth=6 low=0.4 damage=2 group=k2",
+"box hull titanium 0 0.99 0.06 0.02 0.02 0.72",
+"box door mint -0.075 1.0 0.06 0.15 0.02 0.06 group=c1",
+"box door interior -0.075 1.0 0.12 0.15 0.02 0.66 group=c1",
+"box door mint 0.075 1.0 0.06 0.15 0.02 0.06 group=c1",
+"box door interior 0.075 1.0 0.12 0.15 0.02 0.66 group=c1",
+"box door mint -0.225 1.0 0.06 0.15 0.02 0.06 group=c2",
+"box door interior -0.225 1.0 0.12 0.15 0.02 0.66 group=c2",
+"box door mint 0.225 1.0 0.06 0.15 0.02 0.06 group=c2",
+"box door interior 0.225 1.0 0.12 0.15 0.02 0.66 group=c2",
+"box door mint -0.375 1.0 0.06 0.15 0.02 0.06 group=c3",
+"box door interior -0.375 1.0 0.12 0.15 0.02 0.66 group=c3",
+"box door mint 0.375 1.0 0.06 0.15 0.02 0.06 group=c3",
+"box door interior 0.375 1.0 0.12 0.15 0.02 0.66 group=c3"
 )
 poses = PackedStringArray(
+"door 3",
+"door 0 c2 hide",
+"door 0 c3 hide",
+"door 1 c3 hide",
 "dmg2 0 glass hide",
 "dmg2 0 lid hide",
 "dmg2 0 rail hide",

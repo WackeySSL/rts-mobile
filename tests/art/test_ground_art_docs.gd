@@ -79,7 +79,10 @@ func test_the_greyscale_numbers_of_the_style_guide_are_the_measured_means() -> v
 	var fields: RegExMatch = (
 		RegEx
 		. create_from_string(
-			"oil full (\\d+), half (\\d+), dry (\\d+) and gas full (\\d+), half (\\d+), dry (\\d+)"
+			(
+				"oil full (\\d+), half (\\d+), dry (\\d+) and gas full (\\d+), half (\\d+), dry (\\d+)"
+				+ " and brine full (\\d+), half (\\d+), dry (\\d+)"
+			)
 		)
 		. search(_flat(style))
 	)
@@ -105,10 +108,10 @@ func test_the_off_map_colour_the_canvases_and_the_anchors_are_in_the_text() -> v
 		"**(56, 88)**",
 		"**140 x 72**",
 		"**(56, 31)**",
-		"**288 x 144** at 2x",
-		"**(144, 72)**",
+		"**864 x 200** at 2x",
+		"**(144, 86)**",
 		"**radius 1.5 tiles (1500 milli)**",
-		"scale `r / 1500`",
+		"`CraterRegions.draw_scale`",
 	]:
 		assert_str(fields).override_failure_message(snippet).contains(snippet)
 	for kind: String in Support.KINDS:
@@ -116,7 +119,7 @@ func test_the_off_map_colour_the_canvases_and_the_anchors_are_in_the_text() -> v
 			assert_str(fields).contains("`%s_%s.svg`" % [kind, stage])
 	# Every colour the Fields section names is in one of the files of the row.
 	var drawn: String = ""
-	for dir: String in [Support.FIELDS_DIR, Support.DECALS_DIR]:
+	for dir: String in [Support.FIELDS_DIR]:
 		for path: String in Support.FileScan.list_files(dir, ".svg"):
 			drawn += Support.text(path).to_upper()
 	for found: RegExMatch in RegEx.create_from_string(HEX).search_all(fields):
@@ -134,7 +137,7 @@ func test_the_catalogue_lists_the_ground_the_stages_the_wellhead_and_the_crater(
 		"`fields/wellhead_shadow.svg`, 140x72, anchor (56, 31)",
 		"`fields/pumpjack_fNN.svg` (NN 00 to 11), 106x116, anchor (53, 87)",
 		"`fields/pumpjack_shadow.svg`, 150x68, anchor (59, 34)",
-		"`decals/crater.svg`, 288x144, anchor (144, 72)",
+		"`decals/craters.png`, 864x200, rects and anchors in `CraterRegions`",
 	]:
 		assert_str(style).override_failure_message(snippet).contains(snippet)
 
@@ -142,9 +145,10 @@ func test_the_catalogue_lists_the_ground_the_stages_the_wellhead_and_the_crater(
 func test_every_new_file_has_a_row_in_the_credits() -> void:
 	var credits: String = FileAccess.get_file_as_string(CREDITS_PATH)
 	var files: Array[String] = []
-	for dir: String in [Support.GROUND_DIR, Support.FIELDS_DIR, Support.DECALS_DIR]:
+	for dir: String in [Support.GROUND_DIR, Support.FIELDS_DIR]:
 		files.append_array(Support.FileScan.list_files(dir, ".svg"))
-	assert_int(files.size()).is_equal(12 + 8 + 13 + 1)  # P830's pumpjack: 12 frames, 1 shadow.
+	# P816 brine (5) and P830 pumpjack (13); P766 retired the crater SVG for the baked sheet.
+	assert_int(files.size()).is_equal(12 + 13 + 13)
 	for path: String in files:
 		var short: String = path.trim_prefix("res://")
 		assert_str(credits).override_failure_message(short).contains("`%s`" % short)

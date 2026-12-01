@@ -29,8 +29,30 @@ const SHADOW_MIN_TOP: float = 0.02
 ## keeps the top `CREST_ROWS` rows of the wall canvas; a `wall_ramp_*` or `wall_corner_*` piece is
 ## trimmed from the top to one empty row over its art (its height is 32 + the rows over the ground
 ## centre, so the origin rule (64, height - 32) holds per key and the relief band stays small).
-## Every other wall piece is the whole canvas.
-const CREST_ROWS: int = 48
+## A ridge look's face, top and fill piece (P656c2b round 3: `wall_face_l<k>_*`,
+## `wall_top_<l|c|h|f><n>_*`) is trimmed the same way, so the band holds its low pieces at their
+## own height. Every other wall piece is the whole canvas.
+const CREST_ROWS: int = KitDef.CREST_ROWS
+## A crest piece has `CREST_HEAD` more rows over the top (P688d round 2): its canvas is
+## `WALL_CANVAS` taller by that many, origin (64, 104 + CREST_HEAD), cut to the top `CREST_ROWS +
+## CREST_HEAD` rows, so the soft cast shadow may rise 8 more texels over the top's apex.
+const CREST_HEAD: int = KitDef.CREST_HEAD
+## A plateau's back-edge crest (P688d round 2): the lip the model draws, over a drop line and a soft
+## cast shadow painted here from the top plane's own geometry, so both are exact functions of the
+## distance `d` (tiles, in the grid) beyond the edge. The shadow is black at `CREST_SHADOW_ALPHA`
+## just beyond the edge, fading to none at `CREST_SHADOW_REACH` by `(1 - d / reach) ^
+## CREST_SHADOW_POW`; the drop line is the ground colour at `CREST_DROP_TONE`, `CREST_DROP` wide,
+## the cliff's dark side seen edge on. A band belongs to the cell by SCREEN COLUMN, not by where it
+## lies along the edge: the `ne` edge owns the right half of the canvas (x 64 to 127), the `nw`
+## edge the left half, so the sheared end of a band never leaves the canvas and neighbouring cells
+## join exactly (r1's bands ended along the grid and were cut at the canvas side: a dashed line).
+## The `inner_n` piece tapers each half to nothing over `CREST_INNER` of a tile.
+const CREST_SHADOW_ALPHA: float = 0.58
+const CREST_SHADOW_REACH: float = 0.21
+const CREST_SHADOW_POW: float = 1.7
+const CREST_DROP: float = 0.03
+const CREST_DROP_TONE: float = 0.30
+const CREST_INNER: float = 0.3
 ## A prop (P689a, a part named `prop_*`) is a sorted sprite: the canvas of its art id, texels, with
 ## the origin at (width / 2, height - PROP_FOOT): the diamond's south vertex is 32 below it and the
 ## shadow falls past that, so the foot keeps 8 more texels. Its shadow is baked in, with no diamond
@@ -39,6 +61,8 @@ const PROP_FOOT: int = 40
 const PROP_CANVAS: Dictionary[StringName, Vector2i] = {
 	&"tree": Vector2i(160, 128), &"house": Vector2i(176, 160)
 }
+
+static var _ridge_piece: RegEx = RegEx.create_from_string("^wall_(face_l|top_[lchf])\\d")
 
 
 func _run() -> void:
@@ -83,7 +107,13 @@ func _pieces(model: DetailModel) -> int:
 			return 0
 		var wall: bool = String(part).begins_with("wall_")
 		var prop: bool = String(part).begins_with("prop_")
-		var raw: Image = await _render(node, wall, model.art_id if prop else &"")
+		if String(part).begins_with("shadow_"):
+			node.free()
+			made += int(await _shadow_piece(model, part, mesh.triangles))
+			continue
+		var raw: Image = await _render(
+			node, wall, model.art_id if prop else &"", String(part).begins_with("wall_crest_")
+		)
 		node.free()
 		if not _fits(raw, wall or prop):
 			push_error("bake_kit: %s_%s rises over its limit" % [model.art_id, part])
@@ -104,6 +134,8 @@ func _pieces(model: DetailModel) -> int:
 			if piece == null:
 				push_error("bake_kit: %s_%s does not fit its cropped canvas" % [model.art_id, part])
 				return 0
+			if String(part).begins_with("wall_crest_"):
+				piece = _crest_shade(piece, part, model)
 		else:
 			piece = _cut(_under(raw, await _shadow_of(model, part)))
 		var name: String = "%s_%s.png" % [model.art_id, part]
@@ -115,22 +147,67 @@ func _pieces(model: DetailModel) -> int:
 	return made
 
 
+## A cast-shadow piece (P656c2b, a part named `shadow_*`): only the shadow of the part's
+## casters, which stand outside the cell (a raised neighbour), on the ground diamond, at the
+## same-scene shadow alpha, with no fade at the diamond's edge (the band starts at the edge where
+## the caster stands). The casters themselves are not drawn. False, and the model failed, when the
+## piece is empty or could not be saved.
+func _shadow_piece(model: DetailModel, part: StringName, triangles: int) -> bool:
+	var raw: Image = await _shadow_of(model, part)
+	if raw == null or raw.is_invisible():
+		push_error("bake_kit: %s_%s casts no shadow on its cell" % [model.art_id, part])
+		_save_failed = true
+		return false
+	var box: Rect2i = raw.get_used_rect()
+	for y: int in range(box.position.y, box.end.y):  # The cell's own diamond only.
+		for x: int in range(box.position.x, box.end.x):
+			if _inside_diamond(x, y, raw.get_size()) < 0.0:
+				raw.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.0))
+	var clear: Image = Image.create_empty(
+		raw.get_width(), raw.get_height(), false, raw.get_format()
+	)
+	var piece: Image = _cut(_under(clear, raw, false))
+	if piece.is_invisible():
+		push_error("bake_kit: %s_%s casts no shadow on its cell" % [model.art_id, part])
+		_save_failed = true
+		return false
+	var name: String = "%s_%s.png" % [model.art_id, part]
+	if not save_piece(piece, String(_opts.out).path_join(name)):
+		_save_failed = true
+		return false
+	print("bake_kit: %s %d triangles (shadow), %s" % [name, triangles, piece.get_size()])
+	return true
+
+
 ## Saves `piece` to `path`; a failed save prints the file and the error and fails the model (no
 ## `bake_info.json`, exit 1), so the run never exits 0 with a piece missing.
 static func save_piece(piece: Image, path: String) -> bool:
 	return save_frame(piece, path, "bake_kit")
 
 
+## The canvas of prop `art_id`: its own entry, else that of the name after a look's prefix (a look's
+## own trees, `crags_tree`, P656c2b, take the trees' canvas).
+static func prop_canvas(art_id: StringName) -> Vector2i:
+	if PROP_CANVAS.has(art_id):
+		return PROP_CANVAS[art_id]
+	return PROP_CANVAS[StringName(String(art_id).get_slice("_", String(art_id).count("_")))]
+
+
 ## The wall canvas, or the ground one: the diamond at the foot with `GROUND_HEADROOM` rows above it.
 ## The canvas's point (ax, ay) is the model's origin.
-func _render(node: Node3D, wall: bool = false, prop: StringName = &"") -> Image:
+func _render(
+	node: Node3D, wall: bool = false, prop: StringName = &"", crest: bool = false
+) -> Image:
 	_rig.set_node(node)
 	if prop != &"":
-		var size: Vector2i = PROP_CANVAS[prop]
+		var size: Vector2i = prop_canvas(prop)
 		return await _rig.render(size.x, size.y, size.x / 2, size.y - PROP_FOOT, _scale())
 	if wall:
 		var o: Vector2i = KitDef.WALL_ORIGIN
-		return await _rig.render(KitDef.WALL_CANVAS.x, KitDef.WALL_CANVAS.y, o.x, o.y, _scale())
+		var head: int = CREST_HEAD if crest else 0
+		return await _rig.render(
+			KitDef.WALL_CANVAS.x, KitDef.WALL_CANVAS.y + head, o.x, o.y + head, _scale()
+		)
 	var h: int = GROUND_HEADROOM
 	return await _rig.render(DIAMOND.x, DIAMOND.y + h, DIAMOND.x / 2, DIAMOND.y / 2 + h, _scale())
 
@@ -176,13 +253,18 @@ func _under(piece: Image, shade: Image, fade: bool = true) -> Image:
 ## diamond or within `SHADOW_CLEAR` texels (1x) of its edge, full from `SHADOW_FULL` in. A shadow
 ## that reaches the edge would show over the neighbouring cell as a dashed seam line.
 func _edge_fade(x: int, y: int, size: Vector2i) -> float:
+	return smoothstep(SHADOW_CLEAR, SHADOW_FULL, _inside_diamond(x, y, size))
+
+
+## How far raw texel (`x`, `y`) of the ground canvas lies inside the diamond's edge, texels at 1x
+## (below 0 outside it).
+func _inside_diamond(x: int, y: int, size: Vector2i) -> float:
 	var scale: float = _scale()
 	var dx: float = absf(float(x) + 0.5 - size.x * 0.5) / (DIAMOND.x * 0.5 * scale)
 	var dy: float = (
 		absf(float(y) + 0.5 - (size.y - DIAMOND.y * 0.5 * scale)) / (DIAMOND.y * 0.5 * scale)
 	)
-	var inside: float = (1.0 - dx - dy) * EDGE_TEXELS  # texels (1x) inside the diamond's edge
-	return smoothstep(SHADOW_CLEAR, SHADOW_FULL, inside)
+	return (1.0 - dx - dy) * EDGE_TEXELS
 
 
 ## Whether the render stays in its limit: a wall piece must leave the canvas's top row empty (its
@@ -213,6 +295,49 @@ func _cut(raw: Image) -> Image:
 	return raw.get_region(Rect2i(0, GROUND_HEADROOM * scale, DIAMOND.x * scale, DIAMOND.y * scale))
 
 
+func _crest_shade(lip: Image, part: StringName, model: DetailModel) -> Image:
+	var ground: Color = Color(0.5, 0.5, 0.5)
+	for material: DetailMaterial in model.materials:
+		if material.id == &"ground":
+			ground = material.base
+	var drop: Color = Color(
+		ground.r * CREST_DROP_TONE, ground.g * CREST_DROP_TONE, ground.b * CREST_DROP_TONE
+	)
+	var mask: String = String(part).trim_prefix("wall_crest_")
+	var east: bool = mask in ["n", "ne", "inner_n"]
+	var west: bool = mask in ["n", "nw", "inner_n"]
+	var scale: float = _scale()
+	var layer: Image = Image.create(lip.get_width(), lip.get_height(), false, Image.FORMAT_RGBA8)
+	for y: int in lip.get_height():
+		for x: int in lip.get_width():
+			var u: float = ((float(x) + 0.5) / scale - 64.0) / 64.0
+			var v: float = ((float(y) + 0.5) / scale - float(40 + CREST_HEAD)) / 32.0
+			var gx: float = (u + v) * 0.5
+			var gy: float = (v - u) * 0.5
+			var d: float = 0.0
+			var taper: float = 1.0
+			if u >= 0.0 and east:
+				d = -0.5 - gy
+				if mask == "inner_n":
+					taper = clampf(1.0 - u / CREST_INNER, 0.0, 1.0)
+			elif u < 0.0 and west:
+				d = -0.5 - gx
+				if mask == "inner_n":
+					taper = clampf(1.0 + u / CREST_INNER, 0.0, 1.0)
+			if d <= 0.0 or d >= CREST_SHADOW_REACH or taper <= 0.0:
+				continue
+			var shade: float = (
+				CREST_SHADOW_ALPHA * pow(1.0 - d / CREST_SHADOW_REACH, CREST_SHADOW_POW) * taper
+			)
+			var edge: float = taper if d < CREST_DROP else 0.0
+			var alpha: float = edge + shade * (1.0 - edge)
+			layer.set_pixel(
+				x, y, Color(drop.r, drop.g, drop.b, alpha) if edge > 0.0 else Color(0, 0, 0, alpha)
+			)
+	layer.blend_rect(lip, Rect2i(Vector2i.ZERO, lip.get_size()), Vector2i.ZERO)
+	return layer
+
+
 ## The wall canvas `raw` cut to its part's rows (see `CREST_ROWS`), null when the art lies outside.
 @warning_ignore("integer_division")
 func _crop_wall(raw: Image, part: StringName) -> Image:
@@ -221,12 +346,13 @@ func _crop_wall(raw: Image, part: StringName) -> Image:
 	var rows: int = KitDef.WALL_CANVAS.y * scale
 	var box: Rect2i = raw.get_used_rect()
 	if String(part).begins_with("wall_crest_"):
-		return (
-			raw.get_region(Rect2i(0, 0, width, CREST_ROWS * scale))
-			if box.end.y <= CREST_ROWS * scale
-			else null
-		)
-	if String(part).begins_with("wall_ramp_") or String(part).begins_with("wall_corner_"):
+		var cut_rows: int = (CREST_ROWS + CREST_HEAD) * scale
+		return raw.get_region(Rect2i(0, 0, width, cut_rows)) if box.end.y <= cut_rows else null
+	if (
+		String(part).begins_with("wall_ramp_")
+		or String(part).begins_with("wall_corner_")
+		or _ridge_piece.search(String(part)) != null
+	):
 		var cut: int = maxi(box.position.y / scale - 1, 0) * scale
 		return raw.get_region(Rect2i(0, cut, width, rows - cut))
 	return raw

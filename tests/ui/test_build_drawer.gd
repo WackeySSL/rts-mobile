@@ -17,6 +17,7 @@ const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const Sw: GDScript = preload("res://tests/ui/support/sidebar_world.gd")
+const AtlasCache: GDScript = preload("res://tests/ui/support/atlas_cache.gd")
 const CUTOUT_PX: int = 100
 const HANDLE_MIN_DP: float = 32.0
 const TOLERANCE_PX: float = 1.5
@@ -34,10 +35,12 @@ var _told: Array[Vector2] = []  ## (top, height) of each `zone_changed`.
 
 func before() -> void:
 	_window_size_before = get_window().size
+	AtlasCache.begin()
 
 
 func after() -> void:
 	get_window().size = _window_size_before
+	AtlasCache.end(self, 1)
 
 
 func after_test() -> void:

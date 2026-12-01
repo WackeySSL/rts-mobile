@@ -212,11 +212,25 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		# P752: the combat effects' lifetimes (pinned in test_effects_match_time.gd).
 		"impact_life_ms",
 		"blast_life_ms",
+		"impact_hold_ms",
+		"blast_hold_ms",
 		# P797: the doors (pinned in test_building_doors.gd).
 		"door_close_ms",
 		"door_hold_max_ms",
+		# P801: the refinery's arm (pinned in test_building_doors.gd).
+		"arm_swing_ms",
+		"pump_frame_ms",
 		# P830: the oil field's pumpjack (pinned in test_pumpjack.gd).
 		"pumpjack_frame_ms",
+		# P863: the HQ vehicle's fold-out (pinned in test_deploy_view.gd).
+		"deploy_brace_percent",
+		"deploy_brace_frames",
+		"deploy_hide_percent",
+		"deploy_rise_steps",
+		"deploy_heading_degrees",
+		"deploy_dust_puffs",
+		"deploy_dust_spread_milli",
+		"deploy_dust_gap_ms",
 	]
 	for field: StringName in SCALARS:
 		expected.append(String(field))

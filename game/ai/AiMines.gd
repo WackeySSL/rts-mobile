@@ -74,6 +74,13 @@ static func create(def: OpponentDef, level: AiDifficultyDef) -> AiMines:
 
 
 func run(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
+	_run(view, memory, out)
+	# After the orders of this run, so a lay just sent is kept for as well.
+	if _type >= 0:
+		memory.mine_reserve = _unpaid_lays(view) * view.type_mine_cost[_type]
+
+
+func _run(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 	if _target <= 0 or _layers_wanted <= 0 or not _resolve(view):
 		return
 	var layers: PackedInt32Array = _alive(view, memory)
@@ -91,6 +98,16 @@ func run(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 		return
 	if _scout and lull:
 		_walk(view, memory, out, free)
+
+
+## The lays not paid yet: each is paid by the sim when its layer stands on the cell, which can be
+## before the layer's wait is over, so a lay counts until its mine shows among the own mines.
+func _unpaid_lays(view: PlayerView) -> int:
+	var unpaid: int = 0
+	for at: int in _job_id.size():
+		if _job_duty[at] == Duty.LAY and not view.own_mines.has(_job_cell[at]):
+			unpaid += 1
+	return unpaid
 
 
 ## The layer type of the view's roster, once; MISSING without a mine weapon or a move speed.

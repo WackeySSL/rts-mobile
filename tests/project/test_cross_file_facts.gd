@@ -70,12 +70,18 @@ func test_credits_name_the_godot_logo_row_and_the_licence_file() -> void:
 	assert_str(flat).contains("CC BY 4.0")
 
 
-func test_the_allowlist_holds_only_the_icon_entry() -> void:
+## Each entry is narrow and named (ADR 0002): the Android icon message, and the AiDriver stale-view
+## guard that tests/core/test_ai_driver.gd asserts (SEAT2-2). A new entry needs its own line here.
+func test_the_allowlist_holds_only_the_known_entries() -> void:
 	var entries: Array[String] = []
 	for line: String in FileAccess.get_file_as_string(ALLOWLIST_PATH).split("\n"):
 		if not line.strip_edges().is_empty() and not line.begins_with("#"):
 			entries.append(line)
-	assert_array(entries).is_equal(["^ERROR: No project icon specified\\.[ ]"])
+	var known: Array[String] = [
+		"^ERROR: No project icon specified\\.[ ]",
+		"^ERROR: AiDriver: a view queued for tick 3 was never thought on \\(tick 4\\)$",
+	]
+	assert_array(entries).is_equal(known)
 
 
 ## The perf budget (tests/perf/budget.cfg) is calibrated on the units that the arena scene plays:

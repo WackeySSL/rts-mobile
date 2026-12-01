@@ -37,6 +37,7 @@ const ROSTER: Dictionary[String, PackedStringArray] = {
 		"fossil_bomber veh 0 hull",
 		"fossil_bunk_wagon veh 0 hull",
 		"fossil_shot_truck veh 0 hull",
+		"fossil_hq_vehicle veh 0 hull",
 	],
 	"renew":
 	[
@@ -65,6 +66,7 @@ const ROSTER: Dictionary[String, PackedStringArray] = {
 		"renew_bomber veh 0 hull",
 		"renew_linecar veh 0 hull",
 		"renew_seeder veh 0 hull",
+		"renew_hq_vehicle veh 0 hull",  # P858, the Hubcar (ADR 0063); rostered by P859.
 	],
 }
 ## The item cards of the six upgrades, drawn by hand beside the generated ones (P249).

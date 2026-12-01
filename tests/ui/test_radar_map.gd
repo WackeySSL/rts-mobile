@@ -24,6 +24,7 @@ const TouchEvents: GDScript = preload("res://tests/support/touch_events.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const RadarRig: GDScript = preload("res://tests/ui/support/radar_rig.gd")
+const AtlasCache: GDScript = preload("res://tests/ui/support/atlas_cache.gd")
 const ICONS: String = "res://assets/art/svg/icons/%s.svg"
 const ROSTER: Array = ["power_plant", "barracks", "vehicle_factory", "defence_turret", "light_tank"]
 const MORE: Array = [
@@ -32,7 +33,11 @@ const MORE: Array = [
 const TANK_A: int = 3
 ## A match where player 1 owns a Deep Bore: the strike button stands above BUILD.
 const STRIKE_SPAWNS: Array[Array] = [
-	[1, "fossil_strike", 6, 6], [1, "light_tank", 14, 14], [2, "renew_hq", 20, 20]
+	[1, "fossil_strike", 6, 6],
+	[1, "light_tank", 14, 14],
+	[2, "renew_hq", 20, 20],
+	[1, "fossil_radar", 2, 12],  # P842: the full map opens only while a radar works.
+	[1, "power_plant", 2, 15],
 ]
 const HOME: Vector2i = Vector2i(11, 7)
 const BORE: int = 1  ## The Deep Bore of STRIKE_SPAWNS.
@@ -74,10 +79,12 @@ var _told: int = 0  ## `map_gesture`s.
 
 func before() -> void:
 	_window_size_before = get_window().size
+	AtlasCache.begin()
 
 
 func after() -> void:
 	get_window().size = _window_size_before
+	AtlasCache.end(self, 2)
 
 
 func before_test() -> void:

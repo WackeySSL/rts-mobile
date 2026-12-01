@@ -33,6 +33,28 @@ static func setup_for(def: TutorialLessonDef) -> MatchSetup:
 	return setup
 
 
+## Where a finished lesson `id` leads: after Basics, while no skirmish was ever completed, the
+## "play your first match" step (`TutorialNext`); the lesson list otherwise. Stateless on purpose:
+## a Basics replay before any match offers the step again, one after a first match does not.
+static func finish_screen(id: StringName) -> StringName:
+	var ads: Dictionary = SaveService.get_section(&"ads")
+	if id == ORDER[0] and int(ads.get("completed_matches", 0)) == 0:
+		return MenuRoutes.TUTORIAL_NEXT
+	return RETURN_SCREEN
+
+
+## The first skirmish the step offers: the first map of the catalog (the skirmish menu's first
+## pick), the Fossil side against Renew at Easy, built by the map select's own `make_setup`.
+## `map_seed` is drawn by the caller (the flow's `seed_source`). Null when the data is unusable.
+static func first_match_setup(map_seed: int) -> MatchSetup:
+	var maps: MapCatalog = load(MapCatalog.DEFAULT_PATH) as MapCatalog
+	if maps == null or maps.map_ids().is_empty():
+		return null
+	var map: StringName = maps.map_ids()[0]
+	var spec: MapSpec = MapSelect.spec_for(map, map_seed & MapCode.SEED_MAX)
+	return MapSelect.make_setup(maps, map, MapSelect.FOSSIL, &"easy", spec)
+
+
 ## Starts lesson `id` through `flow` (MenuFlow). Always `await` it.
 static func start(flow: Node, id: StringName) -> Error:
 	var setup: MatchSetup = setup_for(lesson(id))
