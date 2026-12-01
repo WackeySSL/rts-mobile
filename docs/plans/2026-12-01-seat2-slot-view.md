@@ -1,8 +1,8 @@
 # Plan: SEAT2, the seats of one think slot read one view and land together
 
 Date: 2026-12-01. Author: architect, row SEAT2-0, on branch `claude/seat2-docs` (base `main` at
-5cb9977). Decision: `docs/adr/0065-ai-think-slots-land-together.md`, **Proposed 2026-12-01**; it
-goes to Michael for a yes. SEAT2-0 and SEAT2-1 start now; SEAT2-2 merges only after his yes.
+5cb9977). Decision: `docs/adr/0065-ai-think-slots-land-together.md`, **accepted 2026-12-01**
+(accepted by Michael 2026-12-01; proposed the same day). SEAT2-0 and SEAT2-1 start now; SEAT2-2 merges only after his yes.
 
 The lead's decisions (2026-12-01): variant A′ (one shared slot view; ADR 0065 §4), with variant A
 (hold the Commands only; ADR 0065 §13) as the fallback if A′'s stale drops pass half of ADR 0038

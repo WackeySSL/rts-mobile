@@ -210,7 +210,7 @@ layers are ai-dev.md's:
   pins players 1 to 4 (the dummy's suite pins 2 to 4 the same way,
   `tests/ai/test_ai_def_data.gd:165-174`). As a side effect no two players think on the same
   tick.
-  - **(2026-12-01, SEAT2-0; see ADR 0065, Proposed.)** The stagger stays: one think a tick, never
+  - **(2026-12-01, SEAT2-0; see ADR 0065, accepted 2026-12-01.)** The stagger stays: one think a tick, never
     on a checkpoint tick. SEAT1 (#906) made the slot order the same for every seat: the slot is
     the number of the player's own thinks before it, round the three (`OpponentAi.slot_of`, still
     worked out from the tick), not the first bullet's shifted formula, so each seat runs ECONOMY,

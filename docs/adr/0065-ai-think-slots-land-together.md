@@ -12,7 +12,8 @@ of 67 ms (200-267 ms with three or four computers). **A match against one comput
 every mode in the game today, the tutorial included, does not change at all.** One question at
 the end: yes or no.
 
-Status: **Proposed, 2026-12-01.** Written by the architect in row SEAT2-0 on branch
+Status: **accepted, 2026-12-01.** Accepted by Michael 2026-12-01 (yes to the question at the end).
+Proposed the same day. Written by the architect in row SEAT2-0 on branch
 `claude/seat2-docs` (base `main` at 5cb9977). Plan: `docs/plans/2026-12-01-seat2-slot-view.md`
 (rows SEAT2-0 to SEAT2-3). The lead's decisions (2026-12-01): variant A′ (§4, one shared view per
 slot), with variant A (§13) as the fallback if A′'s stale drops pass half of ADR 0038 §6's bound;

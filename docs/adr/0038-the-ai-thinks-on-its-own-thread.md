@@ -101,7 +101,7 @@ So the AI's Commands made from the state at tick T enter **step T+1**, after the
 T+1, stamped T+1. At most one batch is in flight at any time. A tick with no controller due posts no
 batch, and the next tick collects nothing.
 
-- **(2026-12-01, SEAT2-0; see ADR 0065, Proposed.)** Balance run 46555591324 (cross, Normal-Normal,
+- **(2026-12-01, SEAT2-0; see ADR 0065, accepted 2026-12-01.)** Balance run 46555591324 (cross, Normal-Normal,
   seeds 1-20, after SEAT1, #906) still gave the bottom seat 16 of 17 decisive matches. ADR 0065
   proposes that the seats of one think slot (the consecutive ticks of a stagger, ADR 0030 §2) read
   views built before the slot's first step and that their Commands land together, in the step of
