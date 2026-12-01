@@ -36,6 +36,8 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"assembly_window_percent": 0,
 	"press_sight_margin_milli": 0,
 	"recall_wave_percent": 0,
+	"siege_radius_tiles": 0,  # AI2b, so the frozen files keep the attack-move past buildings.
+	"siege_units_percent": 0,
 	"search_visit_tiles": 0,  # P866, so the frozen files keep the last stand off.
 	"sweep_hold_ticks": 0,
 	"mine_target": 0,
