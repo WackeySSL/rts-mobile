@@ -219,7 +219,7 @@ func test_the_regions_are_the_atlas_table_of_style_md_and_lie_inside_the_atlas()
 	assert_that(EffectsLayer.BURST).is_equal(regions[0])
 	assert_that(EffectsLayer.PUFF).is_equal(regions[1])
 	assert_that(EffectsLayer.FLASH).is_equal(regions[2])
-	assert_that(EffectsLayer.ATLAS).is_equal(atlas)
+	assert_str(FxPage.EFFECTS_ART).is_equal(ATLAS_PATH)  # The page cuts the regions from it.
 	var image: Image = atlas.get_image()
 	for region: Rect2 in regions:
 		assert_bool(Rect2(Vector2.ZERO, atlas.get_size()).encloses(region)).is_true()

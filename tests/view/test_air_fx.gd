@@ -156,7 +156,7 @@ func test_the_kinds_use_their_own_sprite_and_a_flame_is_the_flare() -> void:
 		assert_int(_air.quad_frame(index)).is_less(LifeRegions.FRAMES[sprite])
 		assert_float(_air.quad_alpha(index)).is_between(0.0, 0.851)
 	assert_array(seen.keys()).contains_exactly_in_any_order([SMOKE, STEAM, FLAME])
-	assert_str(_air.texture().resource_path).is_equal(LifeRegions.LIFE_ART)
+	assert_object(_air.texture()).is_same(FxPage.shared().texture())  # The one page.
 
 
 func test_a_puff_rises_drifts_east_grows_and_fades_the_way_the_data_says() -> void:

@@ -13,7 +13,7 @@ extends RefCounted
 ##
 ## think_all() is the lag-0 composition (the views and the Commands of one tick step at once), kept
 ## for the tests/ai rigs. The shipped path is lagged_tick() (ADR 0038 section 1, ADR 0065,
-## Proposed): every view of a slot is of the slot's first tick, and the slot's Commands enter one
+## accepted): every view of a slot is of the slot's first tick, and the slot's Commands enter one
 ## step, the first tick after its last think, after the human's; a lone seat's slot is its own
 ## tick, so its Commands still enter step T+1.
 

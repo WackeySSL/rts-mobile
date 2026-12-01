@@ -6,7 +6,8 @@ extends GdUnitTestSuite
 ## the player's known one with no reach (green far from every own building, GROUND on a building,
 ## OCCUPIED on another unit, never on the vehicle's own disc, OUTSIDE, CAP; an unseen enemy building
 ## does not count, a seen one does); the check mark sends exactly one DEPLOY (one id, the origin
-## tile's centre) and ends the aim, and a red ghost's sends nothing; a hold sends nothing; it and
+## tile's centre) and ends the aim, and a red ghost's sends nothing; a hold sends nothing; DEPLOY is
+## lit while the aim runs and a long-press on it does nothing (P861b); it and
 ## building placement and the order aims exclude each other; a turn of the phone keeps the aim and
 ## its tile, with the check mark and the X inside the safe area in both orientations. The vehicle
 ## is a fixture type (a light tank that deploys into the Headquarters; no shipped unit deploys
@@ -80,6 +81,61 @@ func test_deploy_starts_on_the_vehicle_and_a_second_tap_ends_it() -> void:
 	_press_deploy()
 	assert_bool(_placement.active).is_false()
 	assert_int(_placement.deploy.id).is_equal(0)
+	assert_array(_sent).is_empty()
+
+
+## P861b (ADR 0063 section 8): DEPLOY is lit while its aim runs, as Board, Unload and Mine are,
+## and goes dark when the aim ends by its X, a second tap or the vehicle leaving the selection.
+func test_deploy_is_lit_while_its_aim_runs() -> void:
+	await _open()
+	await _select([VEHICLE])
+	var button: Button = _bar.order_button(&"deploy")
+	assert_bool(button.button_pressed).is_false()
+	_press_deploy()
+	assert_bool(_placement.active).is_true()
+	assert_bool(button.button_pressed).is_true()
+	assert_str(String(button.theme_type_variation)).is_equal(String(CommandBar.LIT_PLATE))
+	_press_deploy()  # A second tap ends it.
+	assert_bool(button.button_pressed).is_false()
+	assert_str(String(button.theme_type_variation)).is_empty()
+	_press_deploy()
+	_placement.cancel()  # The X.
+	assert_bool(button.button_pressed).is_false()
+	_press_deploy()
+	await _select([SQUAD, VEHICLE])
+	await _select([SQUAD])  # The vehicle left the selection: the aim ends, the button is dark.
+	assert_bool(_placement.active).is_false()
+	assert_bool(button.button_pressed).is_false()
+
+
+## P861b (ADR 0063 section 8): a long-press on DEPLOY does nothing: a contact of `long_press_ms` or
+## more neither starts the aim nor ends a running one, and leaves the button as the aim is; a
+## shorter contact is a tap.
+func test_a_long_press_on_deploy_does_nothing() -> void:
+	await _open()
+	await _select([VEHICLE])
+	var now: Array[int] = [5000]
+	_bar.clock = func() -> int: return now[0]
+	var button: Button = _bar.order_button(&"deploy")
+	var hold: int = _controller.settings.long_press_ms
+	for running: bool in [false, true]:
+		var why: String = "aim running" if running else "no aim"
+		button.button_down.emit()
+		now[0] += hold
+		button.pressed.emit()
+		assert_bool(_placement.active).override_failure_message(why).is_equal(running)
+		assert_bool(button.button_pressed).override_failure_message(why).is_equal(running)
+		button.button_down.emit()
+		now[0] += hold - 1  # Short of a hold: a tap toggles.
+		button.pressed.emit()
+		assert_bool(_placement.active).override_failure_message(why).is_equal(not running)
+		assert_bool(button.button_pressed).override_failure_message(why).is_equal(not running)
+	# A contact let go off the button (no `pressed`) leaves no stale hold for a later press.
+	button.button_down.emit()
+	now[0] += hold
+	button.button_up.emit()
+	button.pressed.emit()
+	assert_bool(_placement.active).is_true()
 	assert_array(_sent).is_empty()
 
 
