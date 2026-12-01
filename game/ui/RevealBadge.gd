@@ -109,11 +109,17 @@ static func state_of(snap: MatchSnapshot, player: int) -> int:
 
 
 ## Whether the drawer, the full map or the pause menu covers the battle and this column, in
-## `state`; `shown` is a scratch it fills. The one copy of the rule: `CoverClock` (B22) asks it too.
+## `state`; `shown` is a scratch it fills.
 static func battle_covered(state: HudState, shown: HudCorners.Shown) -> bool:
 	state.fill(shown)
 	state.fill_bar(shown)
 	return shown.drawer or shown.map or state.is_open(HudState.Unfold.PAUSE)
+
+
+## Whether the battle is hidden in `state`: the full map or the pause menu is open (the drawer
+## covers only part of it). `CoverClock` (B22) stops on it.
+static func battle_hidden(state: HudState) -> bool:
+	return state.is_open(HudState.Unfold.RADAR) or state.is_open(HudState.Unfold.PAUSE)
 
 
 ## Reads the state and takes the rect; hidden while nothing shows or the column is covered.

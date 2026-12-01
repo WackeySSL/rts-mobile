@@ -30,7 +30,7 @@ const FADE_START_MS: float = 200.0  ## Full alpha up to min(this, marker_ms / 3)
 @export var pool_size: int = 4
 @export var settings: InputSettings
 
-## The match's covered clock (B22): a mark freezes behind the map, the drawer or the pause menu.
+## The match's covered clock (B22): a mark freezes behind the full map or the pause menu.
 ## Without one (a rig) the wall clock.
 @export var cover_clock: CoverClock
 

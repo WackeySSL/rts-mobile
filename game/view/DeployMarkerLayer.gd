@@ -35,7 +35,7 @@ const GLYPHS: Dictionary[int, Texture2D] = {
 @export var settings: InputSettings
 @export var world_sort: WorldSort  ## Lifts the footprint onto the plateau it stands on.
 @export var ghost_layer: GhostLayer  ## Its marks' page is shared; without one, a page of its own.
-## The match's covered clock (B22): a refusal does not run out behind the map, the drawer or the
+## The match's covered clock (B22): a refusal does not run out behind the full map or the
 ## pause menu. Without one (a rig) the wall clock.
 @export var cover_clock: CoverClock
 

@@ -32,7 +32,7 @@ const REFUSED_TEXT: String = "Can't deploy here"
 ## of this column, which starts on that line.
 @export var group_column: GroupColumn
 @export var build_button: BuildButton  ## The column's width upright depends on its Ready chip.
-## The match's covered clock (B22): the notice does not run out behind the map, the drawer or the
+## The match's covered clock (B22): the notice does not run out behind the full map or the
 ## pause menu. Without one (a rig) frame time.
 @export var cover_clock: CoverClock
 
@@ -120,7 +120,8 @@ func _gui_input(event: InputEvent) -> void:
 			jump()
 
 
-## Shows `text` for `ms` of frame time (a notice, no jump); an attack cue shows over it.
+## Shows `text` for `ms` of the covered clock (B22; frame time in a rig) (a notice, no jump); an
+## attack cue shows over it.
 func notice(text: String, ms: float) -> void:
 	_notice_text = text
 	_notice_ms = ms
