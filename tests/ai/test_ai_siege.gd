@@ -87,6 +87,28 @@ func test_a_turret_that_covers_no_unit_yields_to_the_nearest_producer() -> void:
 	assert_array(_attacked()).is_equal(PackedInt32Array([near]))
 
 
+func test_an_anti_air_gun_covering_the_wave_yields_to_a_producer() -> void:
+	_in_field()
+	# An anti-air gun 2 tiles off (it cannot hit the ground) and a barracks in the radius.
+	AiRig.give(_world, 2, "fossil_aa", 22, 20)
+	var shed: int = AiRig.give(_world, 2, "barracks", 22, 25)
+	_see_all()
+	_think(LAUNCH + 15)
+	assert_array(_attacked()).is_equal(PackedInt32Array([shed]))
+
+
+func test_the_cover_check_is_one_of_the_army_tests_and_stops_at_the_cap() -> void:
+	_in_field()
+	AiRig.give(_world, 2, "defence_turret", 24, 20)
+	_see_all()
+	_think(LAUNCH + 15)
+	_army.tests = _army.tests_max - 1
+	_memory.siege_target = AiMemory.NONE
+	# One test left: the site scan takes it, so no wave unit is checked and nothing is covered.
+	assert_int(_army.siege.pick(_army, _view(), _memory, TARGET, _army.wave_value())).is_equal(-1)
+	assert_int(_army.tests).is_equal(_army.tests_max)
+
+
 func test_a_kept_target_sends_no_new_order_and_a_dead_one_is_re_picked() -> void:
 	_in_field()
 	var turret: int = AiRig.give(_world, 2, "defence_turret", 24, 20)

@@ -3,8 +3,9 @@ extends RefCounted
 ## The wave's siege (review row AI2b): a wave at a defended base attacks the buildings that hold it
 ## off instead of walking its attack-move past them. Once the wave's front (its unit nearest the
 ## goal) stands within `siege_radius_tiles` of a seen enemy building, the target is, in turn:
-## - a seen, finished, armed enemy building whose weapon range covers a unit of the wave, the one
-##   with the fewest hp first (the soonest silenced), the lower id on a tie;
+## - a seen, finished, armed enemy building that can hit the ground and whose weapon range covers a
+##   unit of the wave, the one with the fewest hp first (the soonest silenced), the lower id on a
+##   tie;
 ## - else a seen, finished enemy producer within the radius of the front, the nearest first (the
 ##   lower id on a tie);
 ## - else none, and the wave's attack-move goes on.
@@ -13,9 +14,10 @@ extends RefCounted
 ## fights them). Unlike P197, armed buildings never call the siege off: they are its first target.
 ## `AiArmy` sends the wave one `ATTACK_MOVE` (owner ARMY) to a new target's cell and keeps it while
 ## the pick stays the same (an `ATTACK` would lock the units on the building while the defenders
-## shoot them); Hard's focus fire on units comes first. Reads
-## the seen lists only (`AiIntel`), no draws, no Command of its own; every row scanned is one of the
-## army's tests (`AiArmy.tests_max`). Off (Easy, the frozen files) while `siege_radius_tiles` is 0.
+## shoot them); Hard's focus fire on units comes first. Reads the seen lists only (`AiIntel`), no
+## draws, no Command of its own; every row scanned and every wave unit a building's reach is
+## checked against is one of the army's tests (`AiArmy.tests_max`). Off (Easy, the frozen files)
+## while `siege_radius_tiles` is 0.
 
 ## Copied from the level: the radius round the front (milli-tiles) and the share of the wave's value
 ## the seen enemy units near the front must pass to call the siege off (percent; 0: never).
@@ -101,7 +103,12 @@ func pick(army: AiArmy, view: PlayerView, memory: AiMemory, goal: Vector2i, valu
 			continue
 		var type: int = view.row_type(row)
 		if AiEnemyScan.armed(view, row):
-			if _covers(view, memory, row) and _weaker(view, row, armed):
+			# An anti-air gun cannot hurt the wave: no target (it is no producer either).
+			if (
+				AiEnemyScan.hit_mask(view, type) & PlayerView.Layer.GROUND != 0
+				and _covers(army, view, memory, row)
+				and _weaker(view, row, armed)
+			):
 				armed = row
 		elif AiIntel.is_producer(view, type) and _nearer(view, row, squared, producer, nearest):
 			producer = row
@@ -128,8 +135,9 @@ static func _front(view: PlayerView, memory: AiMemory, centre: Vector2i) -> int:
 	return found
 
 
-## Whether the weapon range of the armed building at `row` covers a unit of the wave.
-static func _covers(view: PlayerView, memory: AiMemory, row: int) -> bool:
+## Whether the weapon range of the armed building at `row` covers a unit of the wave. Each unit
+## checked is one of the army's tests; the cap ends the check uncovered.
+static func _covers(army: AiArmy, view: PlayerView, memory: AiMemory, row: int) -> bool:
 	var type: int = view.row_type(row)
 	var reach: int = view.type_range[type] if type < view.type_range.size() else 0
 	var pos: Vector2i = view.row_pos(row)
@@ -139,6 +147,9 @@ static func _covers(view: PlayerView, memory: AiMemory, row: int) -> bool:
 		var unit: int = view.row_of(memory.member_id[at])
 		if unit < 0:
 			continue
+		if army.tests >= army.tests_max:
+			return false
+		army.tests += 1
 		var gap: Vector2i = view.row_pos(unit) - pos
 		if gap.x * gap.x + gap.y * gap.y <= reach * reach:
 			return true
