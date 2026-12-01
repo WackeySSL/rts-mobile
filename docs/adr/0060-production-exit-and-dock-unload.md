@@ -187,6 +187,10 @@ should also be an animation that makes it more realistic."
     - Motor Hall 1000 (the door at 0.955-0.99, `renew_factory.tres:40-41`).
     - Every other building 0 (no drive-out).
     - `tests/art` pins each model's door plane to its data value.
+  - `BuildingDef.door_depth_e_milli` (row P809s): the same depth for a producer facing EAST or
+    WEST, whose door is the `door_e` in the +x wall; 0 means use the south depth.
+    - Heavy Yard 900, Motor Hall 650 (their east gates, P809a and P809b).
+    - NORTH and SOUTH keep `door_depth_milli`.
   - `rules.tres`: `exit_wait_ticks = 4` (the gate opens, 267 ms) and `exit_max_ticks = 30` (a
     bound: a data test refuses a building and unit pair whose drive needs more).
 

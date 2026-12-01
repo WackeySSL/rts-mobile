@@ -11,6 +11,10 @@ extends RefCounted
 ## live puff only when it holds nothing else. `draw` has three passes (the glow under all, then
 ## the clouds, then the flames and sparks), each kind of sprite in one of them (`set_pass`). View
 ## only.
+## A kind may be coded (`set_coded`, P771): its quads are the shader's flames, glow or jet, drawn by
+## `draw_coded` into the host's FxUber item over the UV cell (the box and anchor of the plan are the
+## sprite's; the flame's base is cut to the anchor, `coded_rect`). `draw` skips them unless
+## `use_sprites` is set (reduced effects: no material), when they draw as their sprites.
 ## A kind may be a flipbook (plan P751, ADR 0059): each look (variant) has `frames` frames, shown
 ## by the puff's age, once over its life or looped at a frame time from a phase that
 ## `LifeClock.pick` takes from the puff's look (`set_animation`). Every kind starts with one frame,
@@ -27,11 +31,14 @@ const PHASE_SALT: int = 0x79
 
 static var _draws: int = 0  ## Calls of `draw` so far, over all rings: the order they ran in.
 
+## The coded kinds draw as their sprites in `draw`: set with `life.reduced` (no material then).
+var use_sprites: bool = false
 var _size: int = 0
 var _head: int = 0
 var _count: int = 0
 var _quads: int = 0
 var _drawn: PackedInt32Array = PackedInt32Array([0, 0, 0])  ## Quads the last `draw` of each.
+var _drawn_coded: int = 0  ## Quads the last `draw_coded` painted.
 var _stamp: PackedInt32Array = PackedInt32Array([0, 0, 0])  ## When the last `draw` of each ran.
 # The sprite kinds: first region, frames, anchor and mirror permission of each.
 var _regions: Array[Rect2] = []
@@ -40,10 +47,15 @@ var _frames: PackedInt32Array = PackedInt32Array()
 var _anchors: PackedVector2Array = PackedVector2Array()
 var _mirror: PackedByteArray = PackedByteArray()
 var _pass: PackedByteArray = PackedByteArray()  ## The pass each kind is drawn in.
+var _coded: PackedByteArray = PackedByteArray()  ## The shader mode of each kind, 0 for a sprite.
+var _uv: Rect2 = Rect2()  ## The UV cell of the page, inset by half a texel.
 # The flipbook of each kind: frames per look, frame ms (0: once over the life), and loop or not.
 var _anim: PackedInt32Array = PackedInt32Array()
 var _anim_ms: PackedFloat32Array = PackedFloat32Array()
 var _loop: PackedByteArray = PackedByteArray()
+# The baked strip a kind was switched to (`set_flipbook`; &"" for a sprite), its old sprite's width.
+var _strip: Array[StringName] = []
+var _old_px: PackedFloat32Array = PackedFloat32Array()
 # The styles: sprite kind, life ms, rise and drift px, growth from and to, alpha, hold ms.
 var _s_kind: PackedInt32Array = PackedInt32Array()
 var _s_life: PackedFloat32Array = PackedFloat32Array()
@@ -53,6 +65,7 @@ var _s_from: PackedFloat32Array = PackedFloat32Array()
 var _s_to: PackedFloat32Array = PackedFloat32Array()
 var _s_alpha: PackedFloat32Array = PackedFloat32Array()
 var _s_hold: PackedFloat32Array = PackedFloat32Array()
+var _s_tint: PackedColorArray = PackedColorArray()  ## The colour a style multiplies its quads by.
 # The puffs.
 var _born: PackedFloat64Array = PackedFloat64Array()  ## Match ms.
 var _at: PackedVector2Array = PackedVector2Array()
@@ -66,6 +79,7 @@ var _q_kind: PackedByteArray = PackedByteArray()
 var _q_frame: PackedInt32Array = PackedInt32Array()  ## The region after the kind's first.
 var _q_flip: PackedByteArray = PackedByteArray()
 var _q_alpha: PackedFloat32Array = PackedFloat32Array()
+var _q_tint: PackedColorArray = PackedColorArray()
 var _q_age: PackedFloat32Array = PackedFloat32Array()
 var _q_seed: PackedInt32Array = PackedInt32Array()
 
@@ -73,15 +87,19 @@ var _q_seed: PackedInt32Array = PackedInt32Array()
 ## Takes the sprite `kinds` (names of `LifeRegions`) the ring draws and `styles` styles.
 func setup(kinds: Array[StringName], styles: int) -> void:
 	var page: FxPage = FxPage.shared()
+	_uv = page.uv_region()
 	for kind: StringName in kinds:
 		_first.append(_regions.size())
 		_frames.append(LifeRegions.FRAMES[kind])
 		_anchors.append(LifeRegions.ANCHOR[kind])
 		_mirror.append(1 if LifeRegions.mirrorable(kind) else 0)
 		_pass.append(FLAME)
+		_coded.append(0)
 		_anim.append(1)
 		_anim_ms.append(0.0)
 		_loop.append(0)
+		_strip.append(&"")
+		_old_px.append(page.life_region(kind, 0).size.x)
 		for frame: int in LifeRegions.FRAMES[kind]:
 			_regions.append(page.life_region(kind, frame))
 	_s_life.resize(styles)
@@ -91,12 +109,20 @@ func setup(kinds: Array[StringName], styles: int) -> void:
 	_s_to.resize(styles)
 	_s_alpha.resize(styles)
 	_s_hold.resize(styles)
+	_s_tint.resize(styles)
+	_s_tint.fill(Color.WHITE)
 	_s_kind.resize(styles)
 
 
 ## Kind `kind` (an index of `setup`'s list) is drawn in pass `pass_of`.
 func set_pass(kind: int, pass_of: int) -> void:
 	_pass[kind] = pass_of
+
+
+## Kind `kind` is drawn by the shader in `mode` (`FxShade.Mode`: FLAME, GLOW or JET) when
+## `draw_coded` runs. Setup only.
+func set_coded(kind: int, mode: int) -> void:
+	_coded[kind] = mode
 
 
 ## Kind `kind` becomes a flipbook of `frames` frames per look. `regions` holds them look by look
@@ -114,6 +140,31 @@ func set_animation(
 	_anim[kind] = frames
 	_anim_ms[kind] = maxf(frame_ms, 0.0)
 	_loop[kind] = 1 if loop else 0
+
+
+## Kind `kind` becomes the baked flipbook `strip` of the page (P764), played once over each puff's
+## life, its base anchor (`FxRegions.anchor`) on the puff's spot, never mirrored (the light is
+## baked). Returns false and leaves the sprite when the page left the strip out. Setup only.
+func set_flipbook(kind: int, strip: StringName) -> bool:
+	var regions: Array[Rect2] = []
+	for frame: int in FxRegions.FRAMES:
+		regions.append(FxPage.shared().frame_region(strip, frame))
+	if regions[0].size == Vector2.ZERO:
+		return false
+	set_animation(kind, regions, FxRegions.FRAMES, 0.0, false)
+	_anchors[kind] = FxRegions.anchor(strip)
+	_mirror[kind] = 0
+	_strip[kind] = strip
+	return true
+
+
+## The growth to give a style of `kind` that was meant for its sprite over `grow`: for a kind
+## switched to a flipbook, a constant growth that ends as wide as the sprite did (the flipbook
+## swells by itself, `FxRegions.late_scale`); else `grow`.
+func flip_grow(kind: int, grow: Vector2) -> Vector2:
+	if _strip[kind] == &"":
+		return grow
+	return Vector2.ONE * FxRegions.late_scale(_strip[kind], _old_px[kind], grow)
 
 
 ## Style `style` is sprite `kind`; a puff lives `life_ms`, rises `rise` px and drifts east `drift`
@@ -139,6 +190,12 @@ func set_style(
 	_s_hold[style] = hold_ms
 
 
+## Style `style` draws its quads multiplied by `tint` (rgb; the alpha stays the puff's), white by
+## default. Setup or a tick's `read`: allocates nothing.
+func set_tint(style: int, tint: Color) -> void:
+	_s_tint[style] = Color(tint.r, tint.g, tint.b, 1.0)
+
+
 ## Sets the slots of the ring (any change empties it): the guard, which a frame path may call.
 func size_to(slots: int) -> void:
 	if maxi(slots, 0) != _size:
@@ -159,6 +216,7 @@ func _resize(slots: int) -> void:
 	_q_frame.resize(slots)
 	_q_flip.resize(slots)
 	_q_alpha.resize(slots)
+	_q_tint.resize(slots)
 	_q_age.resize(slots)
 	_q_seed.resize(slots)
 	clear()
@@ -252,6 +310,7 @@ func plan(now_ms: float) -> void:
 		if hold > 0.0:
 			fade = clampf((span - age) / maxf(span - hold, 1.0), 0.0, 1.0)
 		_q_alpha[_quads] = _s_alpha[style] * fade
+		_q_tint[_quads] = _s_tint[style]
 		_quads += 1
 
 
@@ -274,10 +333,11 @@ func draw(item: CanvasItem, atlas: Texture2D, pass_of: int) -> void:
 	var mirrored: bool = false
 	var painted: int = 0
 	for index: int in _quads:
-		if _pass[_q_kind[index]] != pass_of:
+		if _pass[_q_kind[index]] != pass_of or (_coded[_q_kind[index]] != 0 and not use_sprites):
 			continue
 		var rect: Rect2 = quad_rect(index)
-		var color: Color = Color(1.0, 1.0, 1.0, _q_alpha[index])
+		var tint: Color = _q_tint[index]
+		var color: Color = Color(tint.r, tint.g, tint.b, _q_alpha[index])
 		var region: Rect2 = _regions[_first[_q_kind[index]] + _q_frame[index]]
 		painted += 1
 		if _q_flip[index] == 1:  # About the vertical edge of its box: the right edge is the origin.
@@ -292,6 +352,69 @@ func draw(item: CanvasItem, atlas: Texture2D, pass_of: int) -> void:
 	if mirrored:
 		item.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_drawn[pass_of] = painted
+
+
+## Paints the coded quads of the plan into `item` (the host's FxUber, its shader material on), the
+## glow first, then the flames and jets: each is the UV cell's region with the vertex colour
+## `FxShade.encode(mode, age, seed, alpha)`. Nothing under `use_sprites`. Allocates nothing.
+func draw_coded(item: CanvasItem, atlas: Texture2D) -> void:
+	_drawn_coded = 0
+	if use_sprites:
+		return
+	for sweep: int in 2:  # 0: the glow, 1: the flames and jets.
+		for index: int in _quads:
+			var mode: int = _coded[_q_kind[index]]
+			if mode == 0 or (mode == FxShade.Mode.GLOW) != (sweep == 0):
+				continue
+			_drawn_coded += 1
+			var code: Color = FxShade.encode(
+				mode, _q_age[index], _q_seed[index] & 255, _q_alpha[index]
+			)
+			if mode == FxShade.Mode.JET and _q_flip[index] == 1:  # Lies leftwards: base at the right.
+				var rect: Rect2 = coded_rect(index)
+				item.draw_set_transform(
+					Vector2(rect.end.x, rect.position.y), 0.0, Vector2(-1.0, 1.0)
+				)
+				item.draw_texture_rect_region(atlas, Rect2(Vector2.ZERO, rect.size), _uv, code)
+				item.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			else:
+				item.draw_texture_rect_region(atlas, coded_rect(index), _uv, code)
+
+
+## The box of coded quad `index`: the plan's box cut at the sprite's anchor, so the flame's base
+## edge (the bottom, or for a jet the left, right when mirrored) lies on the puff's point.
+func coded_rect(index: int) -> Rect2:
+	var rect: Rect2 = quad_rect(index)
+	var kind: int = _q_kind[index]
+	var sprite: Vector2 = _regions[_first[kind]].size
+	if _coded[kind] == FxShade.Mode.FLAME:
+		rect.size.y *= _anchors[kind].y / sprite.y
+	elif _coded[kind] == FxShade.Mode.JET:
+		var reach: float = rect.size.x * _anchors[kind].x / sprite.x
+		rect.size.x -= reach
+		if _q_flip[index] == 0:
+			rect.position.x += reach
+	return rect
+
+
+## Where coded quad `index` stands on its point: the middle of its base edge.
+func quad_base(index: int) -> Vector2:
+	var rect: Rect2 = coded_rect(index)
+	if _coded[_q_kind[index]] == FxShade.Mode.FLAME:
+		return Vector2(rect.get_center().x, rect.end.y)
+	if _coded[_q_kind[index]] == FxShade.Mode.JET:
+		return Vector2(rect.end.x if _q_flip[index] == 1 else rect.position.x, rect.get_center().y)
+	return rect.get_center()
+
+
+## Quads the last `draw_coded` painted.
+func drawn_coded() -> int:
+	return _drawn_coded
+
+
+## The shader mode of kind `kind`, 0 for a sprite.
+func coded_mode(kind: int) -> int:
+	return _coded[kind]
 
 
 ## The puffs in the ring (alive, or not yet compacted away).
@@ -315,6 +438,11 @@ func quad_rect(index: int) -> Rect2:
 	return Rect2(_q_rect[at], _q_rect[at + 1], _q_rect[at + 2], _q_rect[at + 3])
 
 
+## The page region quad `index` is drawn from.
+func quad_region(index: int) -> Rect2:
+	return _regions[_first[_q_kind[index]] + _q_frame[index]]
+
+
 func quad_kind(index: int) -> int:
 	return _q_kind[index]
 
@@ -335,6 +463,12 @@ func quad_flipped(index: int) -> bool:
 
 func quad_alpha(index: int) -> float:
 	return _q_alpha[index]
+
+
+## The colour quad `index` is drawn with: its style's tint, its alpha.
+func quad_color(index: int) -> Color:
+	var tint: Color = _q_tint[index]
+	return Color(tint.r, tint.g, tint.b, _q_alpha[index])
 
 
 ## The frame of quad `index`: its region after the kind's first (look x frames + flipbook frame).

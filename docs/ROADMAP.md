@@ -175,13 +175,13 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
       waves, and a check of `FlowCache.invalidate` (units pressing on walls). Done when a 100-seed
       balance run ends at least 80 % of Normal-vs-Normal matches before the 15-minute cap and
       Easy < Normal < Hard holds
-  - [ ] TUT1, the first ten minutes: the Basics text on a ground tap (`text_en.tres` line 85), the
+  - [x] TUT1, the first ten minutes: the Basics text on a ground tap (`text_en.tres` line 85), the
       hand and card never cover a price, the progress bar or the confirm and cancel buttons, LOW
       POWER shown only after power is taught, the camera back on the lesson's subject, a "Play your
       first match (Easy)" step after Basics and Easy as the first skirmish's default
-  - [ ] ADS1: consent asked again from the menu when the first try failed or the start was offline,
+  - [x] ADS1: consent asked again from the menu when the first try failed or the start was offline,
       and a release guard that fails a Play build on fake billing or Google's test ad units
-  - [ ] CTRL1: long press 300 → 400 ms, and a double-tap on ground with units selected sends an
+  - [x] CTRL1: long press 300 → 400 ms, and a double-tap on ground with units selected sends an
       attack-move (Michael, 2026-11-30); its `HOW_TO_PLAY` row and `touch-ui-rules` table row
   - [ ] CI1: docs-only PRs skip the test shards, branches are deleted on merge, a nightly full run
       on `main`, the preview history pruned. Michael turns on branch protection for `main`

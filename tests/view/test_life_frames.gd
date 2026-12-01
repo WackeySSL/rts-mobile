@@ -53,12 +53,16 @@ const FRAME_PATH: Dictionary[String, Array] = {
 		"cycle",
 		"phase_ms",
 		"quad_rect",
+		"quad_region",
 		"_emit_ambient",
 		"_stage_of",
 		"add_crater_source",
 		"end_crater_sources_on",
 		"collapses",
+		"_paint_coded",  # P771: the flames and glow, into the FxUber item.
+		"coded_rect",
 	],
+	"res://game/view/FxUber.gd": ["_draw", "follow"],
 	# P148: the damage particles' ring and rules, and the ambient emitters beside them.
 	"res://game/view/FxRing.gd":
 	[
@@ -71,7 +75,16 @@ const FRAME_PATH: Dictionary[String, Array] = {
 		"_anim_frame",
 		"draw",
 		"quad_rect",
+		"quad_region",
+		"flip_grow",  # P764: read once a tick, a few numbers.
+		"draw_coded",  # P771: the coded quads, every frame.
+		"coded_rect",
+		"quad_base",
+		"coded_mode",
+		"drawn_coded",
 	],
+	# P764: the flipbook rules the rings and AirFx plan with, each puff.
+	"res://game/view/FxRegions.gd": ["once_frame", "anchor", "late_scale"],
 	"res://game/view/DamageFx.gd":
 	[
 		"read",

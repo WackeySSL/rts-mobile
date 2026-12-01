@@ -39,6 +39,19 @@ tech_army_value_min = 5000
 hold_in_waves = 1
 ; Starting values for the Phase 4b balance run (P250c), no source yet.
 search_hold_ticks = 2700
+assembly_tiles = 4
+assembly_reach_tiles = 3
+assembly_percent = 80
+assembly_ticks = 450
+press_trade_percent = 80
+collapse_percent = 15
+collapse_ratio_percent = 175
+assembly_window_percent = 200
+press_sight_margin_milli = 1800
+recall_wave_percent = 50
+; AI2b starting values, tuned by the balance run.
+siege_radius_tiles = 9
+siege_units_percent = 60
 search_visit_tiles = 4
 sweep_hold_ticks = 2700
 ; Starting values for the Phase 4b balance run (P295), no source yet.
