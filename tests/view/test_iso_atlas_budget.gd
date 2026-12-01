@@ -148,7 +148,8 @@ const BUDGET_PX: int = PageBudget.ROWS  ## 7/8 of the 4096 px page.
 ## P249: 2314 + 53
 ## (P245b: 2252 + 62; P239b: 2167 + 85; P306: -685). P799b: 2901 + 3 (the Heavy Yard's door).
 ## P864: 2904 + 57 (the HQ vehicles' brace frames, on P744's joint layout).
-const TODAY_CROSS: int = 2961
+## P809a: 2961 + 2 (the Heavy Yard's east door).
+const TODAY_CROSS: int = 2963
 ## P857: 2722 + 190 (the Spudder: two Derrick players, so its keyed hull frames twice);
 ## P644d: 2702 + 20 (the PNG 3x3s); UF2: 2697 + 5;
 ## P643b: 2697 + 0; P643: 2697 + 0; P658: 2697 + 0;
@@ -157,8 +158,8 @@ const TODAY_CROSS: int = 2961
 ## P292: 2407 + 119; P291: 2279
 ## + 128;
 ## P249: 2258 + 21
-## (P245b: 2172 + 86; P239b: 2127 + 45).
-const TODAY_MIRROR_DERRICK: int = 2939
+## (P245b: 2172 + 86; P239b: 2127 + 45). P809a: 2939 + 14 (the Heavy Yard's east door).
+const TODAY_MIRROR_DERRICK: int = 2953
 ## P864: 2919 + 20 (the Spudder's brace frames, two Derrick players);
 ## P799b: 2912 + 7 (the Heavy Yard's door);
 ## P818: 2718 + 7 (the Salt Hall's salt and battery works);
