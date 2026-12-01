@@ -17,11 +17,12 @@ const CROSS_FRAMES: int = 2917
 const FLARE_GREEN: String = "#39BF5D"
 const BAND_ROWS: int = 640  ## `IsoAtlas.WALL_BAND_ROWS_MAX` (lit only, P742).
 ## The lit-only band with the four corners n, e, w, s (404) and P656h's blend variants.
-const MAIN_BAND_ROWS: int = 440
+const MAIN_BAND_ROWS: int = 468  # Re-pinned for B21 (the ramps' back wall pieces). Before: 440.
 ## The cross-faction sorted page with the captives and main's band: 2974 frames + 440, measured
 ## (2968 + 440 = 3408 before P818's Salt Hall; 2967 + 440 = 3407 before P798's Motor Hall door;
 ## 2910 + 440 = 3350 before P857's Spudder; 2847 + 402 = 3249 before P858's Hubcar).
-const MISSION_PAGE_ROWS: int = 3359  ## 3351 before P864; 3419 before P744's joint layout.
+## Re-pinned for B21 (the ramps' back wall pieces, one layout since P744). Before: 3359.
+const MISSION_PAGE_ROWS: int = 3375  ## 3351 before P864; 3419 before P744's joint layout.
 
 
 func test_only_the_captive_sheets_are_mission_only() -> void:
