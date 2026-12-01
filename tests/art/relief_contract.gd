@@ -113,7 +113,8 @@ static func origin_of(terrain: StringName, kind: StringName, mask: String) -> Ve
 
 ## The ramp masks the kit must list: `<dir>_<span>_<col>`, 22 of them (no `whole_plain` towards se
 ## or sw: that ramp is edge-on to the camera and draws nothing), then B21's `<dir>_low_back` and
-## `<dir>_low_back_front` of every way (the plateau's face over a recessed ramp's low span, 30 in all).
+## `<dir>_low_back_front` of every way (the plateau's face over a recessed ramp's low span; 30 in
+## all).
 static func ramp_masks() -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	for dir: String in RAMP_DIRS:

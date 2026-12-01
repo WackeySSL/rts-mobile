@@ -19,7 +19,8 @@ const BAND_ROWS: int = 640  ## `IsoAtlas.WALL_BAND_ROWS_MAX` (lit only, P742).
 const MAIN_BAND_ROWS: int = 476  # Re-pinned for B21 (the ramps' back wall pieces). Before: 440.
 ## The cross-faction sorted page with the captives and main's band: 2967 frames + 440, measured
 ## (2910 + 440 = 3350 before P857's Spudder; 2847 + 402 = 3249 before P858's Hubcar).
-const MISSION_PAGE_ROWS: int = 3443  # Re-pinned for B21 (the ramps' back wall pieces). Before: 3407.
+## Re-pinned for B21 (the ramps' back wall pieces). Before: 3407.
+const MISSION_PAGE_ROWS: int = 3443
 
 
 func test_only_the_captive_sheets_are_mission_only() -> void:
