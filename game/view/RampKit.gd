@@ -5,8 +5,11 @@ extends RefCounted
 ## A straight ramp cell takes `rock/ramp/<way>_<span>_<col>` of P688: the way is the screen name of
 ## the direction it climbs (N ne, E se, S sw, W nw), the span follows the cell's row along the axis
 ## (low in the lower half, high in the upper, whole for a one-cell ramp), and the cheek stands on
-## the one end column that carries a wall: the max side (south or east) for low, the min side
-## (north or west) for high and whole.
+## the end columns that carry a wall, from the heights beside them (B21): the back wall B on the
+## min side (north or west) where the cell beside is raised, the front face F on the max side
+## (south or east) where it is not. Low takes `back_front` (`ne`, `nw`), `back`, `cheek` (F) or
+## `plain`; high `cheek` (B) or `plain`; whole `cheek` on the min column. Without heights a ramp
+## is taken to jut out of the plateau.
 ## A corner ramp (R2): its D x D square at the outer corner takes `rock/ramp_corner/<climb>_<part>`
 ## (climb n, e, s, w from `CORNER_NW`, `CORNER_NE`, `CORNER_SE`, `CORNER_SW`; part outer, inner and
 ## the two side cells named by the arm they continue). The other cells are arm cells: the arm's
@@ -31,12 +34,19 @@ const _DEPTH: int = 6
 
 
 ## The key the cell wants, `&""` for a corner of a depth with no pieces.
-static func wanted(ramps: PackedInt32Array, index: int, col: int, row: int) -> StringName:
+static func wanted(
+	ramps: PackedInt32Array,
+	index: int,
+	col: int,
+	row: int,
+	height: PackedByteArray = PackedByteArray(),
+	cols: int = 0
+) -> StringName:
 	var at: int = index * MapRelief.RAMP_STRIDE
 	var dir: int = ramps[at + _DIR]
 	if ramps[at + _SHAPE] != MapRelief.SHAPE_CORNER:
 		var length: int = ramps[at + (_HEIGHT if dir % 2 == 0 else _WIDTH)]
-		return _straight(ramps, at, dir, length, col, row, true)
+		return _straight(ramps, at, dir, length, col, row, true, height, cols)
 	var arms: Vector2i = MapRelief.corner_arms(dir)
 	var depth: int = ramps[at + _DEPTH]
 	var u: int = _along(ramps, at, arms.x, col, row)
@@ -53,15 +63,23 @@ static func wanted(ramps: PackedInt32Array, index: int, col: int, row: int) -> S
 		)
 	# An arm cell: the arm that climbs `arms.y` has its depth across the columns (v), the other
 	# across the rows (u); the cell is in the arm whose depth it is inside.
-	return _straight(ramps, at, arms.y if v < depth else arms.x, depth, col, row, true)
+	return _straight(
+		ramps, at, arms.y if v < depth else arms.x, depth, col, row, true, height, cols
+	)
 
 
 ## The key drawn: `wanted` when the kit has it, else the arm's plain straight piece of the cell's
 ## band when it has that, else `&""` (nothing).
 static func piece(
-	kit: TerrainKitDef, ramps: PackedInt32Array, index: int, col: int, row: int
+	kit: TerrainKitDef,
+	ramps: PackedInt32Array,
+	index: int,
+	col: int,
+	row: int,
+	height: PackedByteArray = PackedByteArray(),
+	cols: int = 0
 ) -> StringName:
-	var key: StringName = wanted(ramps, index, col, row)
+	var key: StringName = wanted(ramps, index, col, row, height, cols)
 	if kit.pieces.has(key):
 		return key
 	var plain: StringName = _plain(ramps, index, col, row)
@@ -70,9 +88,15 @@ static func piece(
 
 ## Whether the cell's wanted piece is missing from `kit` (and is not the deliberate edge-on gap).
 static func is_fallback(
-	kit: TerrainKitDef, ramps: PackedInt32Array, index: int, col: int, row: int
+	kit: TerrainKitDef,
+	ramps: PackedInt32Array,
+	index: int,
+	col: int,
+	row: int,
+	height: PackedByteArray = PackedByteArray(),
+	cols: int = 0
 ) -> bool:
-	var key: StringName = wanted(ramps, index, col, row)
+	var key: StringName = wanted(ramps, index, col, row, height, cols)
 	return not kit.pieces.has(key) and not String(key).ends_with("_whole_plain")
 
 
@@ -100,7 +124,15 @@ static func _plain(ramps: PackedInt32Array, index: int, col: int, row: int) -> S
 ## `rock/ramp/<way>_<span>_<col>` of cell (`col`, `row`) of the ramp box at `at`, climbing `dir` for
 ## `length` cells; `cheeks` false forces the plain piece.
 static func _straight(
-	ramps: PackedInt32Array, at: int, dir: int, length: int, col: int, row: int, cheeks: bool
+	ramps: PackedInt32Array,
+	at: int,
+	dir: int,
+	length: int,
+	col: int,
+	row: int,
+	cheeks: bool,
+	height: PackedByteArray = PackedByteArray(),
+	cols: int = 0
 ) -> StringName:
 	var k: int = _along(ramps, at, dir, col, row)
 	var span: String = "whole" if length == 1 else ("low" if k * 2 < length else "high")
@@ -108,12 +140,43 @@ static func _straight(
 	var lateral: int = col if vertical else row
 	var first: int = ramps[at + (_COL if vertical else _ROW)]
 	var last: int = first + ramps[at + (_WIDTH if vertical else _HEIGHT)] - 1
-	var cheek: bool = cheeks and (lateral == last if span == "low" else lateral == first)
-	return TerrainKitDef.key(
-		TERRAIN,
-		STRAIGHT,
-		StringName("%s_%s_%s" % [SCREEN[dir], span, "cheek" if cheek else "plain"])
-	)
+	var kind: String = "plain"
+	if cheeks:
+		var known: bool = not height.is_empty() and cols > 0
+		var back: bool = (
+			lateral == first
+			and (_raised(height, cols, vertical, col, row, -1) if known else span != "low")
+		)
+		var front: bool = (
+			lateral == last
+			and not (_raised(height, cols, vertical, col, row, 1) if known else false)
+		)
+		# The `se` and `sw` ramps have no front stub (P688d): their back wall alone is the piece.
+		var stub: bool = dir == MapRelief.DIR_N or dir == MapRelief.DIR_W
+		if span == "low":
+			kind = (
+				"back_front"
+				if back and front and stub
+				else ("back" if back else ("cheek" if front else "plain"))
+			)
+		elif span == "high":
+			kind = "cheek" if back else "plain"
+		elif lateral == first:
+			kind = "cheek"  # whole: the wall over the slope, as before
+	return TerrainKitDef.key(TERRAIN, STRAIGHT, StringName("%s_%s_%s" % [SCREEN[dir], span, kind]))
+
+
+## Whether the cell beside (`col`, `row`) across the ramp's lateral axis (`side` -1 the min side, 1
+## the max side) is raised ground (HIGH or CLIFF); off the map it is not.
+static func _raised(
+	height: PackedByteArray, cols: int, vertical: bool, col: int, row: int, side: int
+) -> bool:
+	var c: int = col + (side if vertical else 0)
+	var r: int = row + (0 if vertical else side)
+	var at: int = r * cols + c
+	if c < 0 or c >= cols or r < 0 or at >= height.size():
+		return false
+	return height[at] >= MapRelief.HIGH
 
 
 ## The cells climbed from the low edge of climb `dir` of the box at `at` to the cell, 0 for the

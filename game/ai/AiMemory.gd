@@ -199,6 +199,8 @@ var watch_type: PackedInt32Array = PackedInt32Array()
 var watch_x: PackedInt32Array = PackedInt32Array()
 var watch_y: PackedInt32Array = PackedInt32Array()
 var watch_value: PackedInt32Array = PackedInt32Array()
+## The building the wave's siege attacks (`AiSiege`, AI2b; NONE: none).
+var siege_target: int = NONE
 ## Per ramp of `relief`, the tick the scout was last sent to its top (NONE: never), sized on first
 ## use (`AiIntel`).
 var top_picked: PackedInt32Array = PackedInt32Array()

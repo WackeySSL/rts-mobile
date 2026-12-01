@@ -6,6 +6,7 @@ extends "res://tests/view/support/damage_fx_suite.gd"
 ## Fixture: support/damage_fx_suite.gd (Barracks 1 to 4 on a crafted sheet). The kinds of puff in
 ## the ring and its draw order are in test_damage_fx_kinds.gd.
 
+const Anchor: GDScript = preload("res://tests/view/support/coded_anchor.gd")
 const IDS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8]
 const SPAWNS: Array = [
 	[1, 4, 4], [1, 12, 4], [1, 20, 4], [1, 4, 12], [1, 12, 12], [1, 20, 12], [1, 4, 20], [1, 12, 20]
@@ -442,3 +443,24 @@ func _soot_log(ids: Array[int], slots: int) -> Array:
 				live.append([ring.puff_born(index), ring.puff_at(index)])
 		log.append([live, oldest])
 	return log
+
+
+func test_every_fire_jet_and_glow_of_a_kritisk_building_is_born_on_its_point() -> void:
+	# P771: the shader's flames stand with their base on the damage point (within a pixel), the
+	# glow's middle on it, whichever of the three points burns.
+	_only(8)
+	_hp(8, 10)
+	_only(8)
+	_camera.position = _centre(8)
+	_run(START, START + 60)
+	var ring: FxRing = _air.damage().ring
+	var seen: Array[int] = Anchor.anchored(ring, Anchor.DAMAGE_KIND)
+	assert_int(seen[0]).is_greater(3)
+	assert_int(seen[1]).is_equal(seen[0])
+	# The coded kinds are the shader's, in the modes the plan names.
+	assert_int(ring.coded_mode(DamageFx.K_FIRE)).is_equal(FxShade.Mode.FLAME)
+	assert_int(ring.coded_mode(DamageFx.K_JET)).is_equal(FxShade.Mode.JET)
+	assert_int(ring.coded_mode(DamageFx.K_GLOW)).is_equal(FxShade.Mode.GLOW)
+	for kind: int in [DamageFx.K_SMOKE, DamageFx.K_SOOT, DamageFx.K_SPARK, DamageFx.K_EMBER]:
+		assert_int(ring.coded_mode(kind)).is_equal(0)
+	assert_int(ring.coded_mode(DamageFx.K_EXHAUST)).is_equal(0)

@@ -48,6 +48,9 @@ collapse_ratio_percent = 0
 assembly_window_percent = 200
 press_sight_margin_milli = 0
 recall_wave_percent = 0
+; AI2b: Easy does not siege.
+siege_radius_tiles = 0
+siege_units_percent = 0
 search_visit_tiles = 6
 sweep_hold_ticks = 2700
 ; Starting values for the Phase 4b balance run (P295), no source yet.

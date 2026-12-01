@@ -55,9 +55,9 @@ func test_the_coded_modes_on_fixed_inputs() -> void:
 	assert_float(added.a).is_equal(0.0)  # Alpha 0 adds under premultiplied blending.
 	var probe: Color = FxShade.shade(FxShade.encode(3, 0.0, 0, 1.0), tex, uv, 0.0)
 	assert_float(probe.a).is_equal(0.0)
-	# The probe's first texel by hand: x = 0.5 * 4 + 0.0009765625 = 2.0009765625 -> texel 256,
-	# y = 2.0 -> texel 256, both wrapped to 0 of 128.
-	assert_float(probe.r).is_equal_approx(FxNoise.texel(0, 0), 1e-6)
+	# The probe's first texel by hand: the local UV of 0.5 is 0.5 (the cell's bytes 125 and 130 meet
+	# at 127.5), so x = 0.5 * 0.25 + 0.0009765625 = 0.1259765625 -> texel 16, y = 0.125 -> texel 16.
+	assert_float(probe.r).is_equal_approx(FxNoise.texel(16, 16), 1e-6)
 	# Match time scrolls it: 1000 ms is one noise tile, so the same texel (the wrap).
 	var later: Color = FxShade.shade(FxShade.encode(3, 0.0, 0, 1.0), tex, uv, 1000.0)
 	assert_float(later.r).is_equal_approx(probe.r, 1e-6)
