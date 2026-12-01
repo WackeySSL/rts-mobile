@@ -11,3 +11,7 @@ part's three opening frames `vehicle_factory_door_f0-f2.png`. Proof only, not fo
 - `p799b-ingame-landscape-sequence.png`, `p799b-ingame-portrait-sequence.png`: in the match view,
   a Heavy Yard facing SOUTH building a light tank: shut, opening f0, f1, f2 (the tank in the
   gate), then closing f1, f0 behind it. Zoom 2. The full screens are `ingame-<orientation>-*.png`.
+- `p799b-dmg2-main-first-fixed-diff.png`: the KRITISK frame (2x nearest): main | the first bake
+  (the shutter lines inserted before the `broken` lines re-rolled the rubble) | the shipped bake
+  (the added lines after them) | the texels the shipped bake changes from main, red: only the
+  shutter and the drum's end plate. Look approved by Michael 2026-12-01 (the lighter drum kept).
