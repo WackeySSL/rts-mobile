@@ -2961,8 +2961,8 @@ camera zoom 1 are world px, and the SVG is twice as large.
   (about #2D2520 over its opaque texels), dense at birth, growing from about a third to two thirds of
   its cell and thinning as it rises; smoke only, the hot core is P773's fireball shader.
   `smoke` (P762): light warm grey (about #A79C8B over its opaque
-  texels), soft, growing and rising; `soot` (P762): near-black (about #151312), dense and rising;
-  `dust` (P762): tan (about #9D8561), low, spreading wide. Each is toned to its row of the FX1 spike.
+  texels), soft, growing and rising; `soot` (P762): near-black (about #151412), dense and rising;
+  `dust` (P762): tan (about #9E8662), low, spreading wide. Each is toned to its row of the FX1 spike.
 
 A layer draws a frame as a quad of its region, with `modulate` Color(1, 1, 1, alpha) and no other
 tint (the colours are baked in), growing and fading as its own rows say (the numbers are in
