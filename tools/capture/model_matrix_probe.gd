@@ -3,7 +3,8 @@ extends Node
 ## when sprites of one texture and one material batch on the Compatibility renderer. Eight sprites
 ## share one texture and one material; the vertex stage hands each sprite's origin to the fragment
 ## stage, which paints it as a colour. Each sprite's pixel must equal its own origin.
-##   xvfb-run -a godot --rendering-driver opengl3 --path . res://scenes/dev/model_matrix_probe.tscn
+##   xvfb-run -a godot --rendering-driver opengl3 --path . \
+##     res://tools/capture/model_matrix_probe.tscn
 ## Prints `model_matrix_probe: PASS` or `FAIL` and quits with exit code 0 or 1. Opened without a
 ## real renderer (the scene scan) it does nothing.
 

@@ -4,7 +4,7 @@ extends Node
 ## airfield and four bombers to the local player's base, pauses the match and writes the cargo and
 ## the shots into the sim by hand (as the harvest and `Air` would), so each shot shows a fixed case.
 ##   xvfb-run -a godot --rendering-driver opengl3 --resolution 2560x1440 --path . \
-##     res://scenes/dev/uf1_capture.tscn -- --out=<dir> [--tag=landscape]
+##     res://tools/capture/uf1_capture.tscn -- --out=<dir> [--tag=landscape]
 ## 2560 x 1440 is the 1280 x 720 base at a device scale of 2; 1440 x 2560 is the portrait one.
 ## Writes `<tag>-tankers-<zoom>.png`, `<tag>-bombers-<zoom>.png` and
 ## `<tag>-bomber-rearmed-<zoom>.png` at zoom 1 and the farthest zoom (0.75).

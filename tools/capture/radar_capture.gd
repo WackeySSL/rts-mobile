@@ -6,7 +6,7 @@ extends Node
 ## the local player's `radar_state` and `radar_dark_until` of the published snapshot by hand for the
 ## other two faces (as the capture would after a power dip or a Dusk Array).
 ##   xvfb-run -a godot --rendering-driver opengl3 --resolution 2400x912 --path . \
-##     res://scenes/dev/radar_capture.tscn -- --out=<dir> --profile=web_phone_small
+##     res://tools/capture/radar_capture.tscn -- --out=<dir> --profile=web_phone_small
 ## Profiles (the numbers of `tests/support/ui_profiles.gd`): web_phone_small (2400 x 912, the
 ## shortest phone screen), web_phone_portrait (1080 x 2100, the smallest upright), android_6in
 ## (2400 x 1080) and android_6in_portrait (1080 x 2400). Writes `<profile>-<shot>.png` for none,
