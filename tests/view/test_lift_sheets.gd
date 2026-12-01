@@ -2,8 +2,9 @@ extends GdUnitTestSuite
 ## The lifts of the sorted world (plan P114b, ADR 0023 sections 2 and 3): with a `WorldSort` the
 ## layers lift by the sheets of its atlas, the numbers `SpriteLift` otherwise takes from its tables
 ## and class defaults (test_sprite_lift.gd). A bar stands over the sheet's `bar_lift_px`, a shot
-## leaves the sheet's `muzzle_lift_px` of the weapon's shooter, a burst is centred on the sheet's
-## `pick_lift_px`, and a tap picks a unit round that same lifted centre. The sheets are generated
+## leaves the sheet's `muzzle_lift_px` of the weapon's shooter, an infantry fade is centred on
+## the sheet's `pick_lift_px` (a vehicle's burst and a shell's dust stand on the ground point,
+## P765), and a tap picks a unit round that same lifted centre. The sheets are generated
 ## data, so their numbers are read from the index (`Lifts`), never typed here.
 
 const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
@@ -76,27 +77,38 @@ func test_a_shot_and_a_puff_leave_the_muzzle_of_the_sheet_and_without_a_sorted_w
 		_deliver(layer, Fx.shot(shooter, target, rifle))
 		var lifted: Vector2 = IsoProjection.ground_to_px(target.x, target.y) - Vector2(0.0, case[1])
 		assert_vector(layer.line_to(1)).is_equal_approx(lifted, TOL)
+		# The shell's dust is a flipbook whose base anchor stands on the ground point (P765), not
+		# lifted by the muzzle.
 		_deliver(layer, Fx.impact(target, rifle))
-		assert_vector(layer.quad_rect(0).get_center()).is_equal_approx(lifted, TOL)
+		var ground: Vector2 = IsoProjection.ground_to_px(target.x, target.y)
+		assert_bool(Fx.is_dust(layer, 0)).is_true()
+		assert_vector(Fx.base_of(layer, 0)).is_equal_approx(ground, TOL)
 
 
-func test_a_death_is_centred_on_the_sheets_pick_lift_and_a_type_with_no_sheet_gets_its_class(
+func test_an_infantry_fade_is_centred_on_the_sheets_pick_lift_a_vehicle_bursts_on_the_ground(
 ) -> void:
 	_start(Fx.battle())
 	var snap: MatchSnapshot = _runner.snapshot
 	var at: Vector2i = Vector2i(15000, 8000)
 	var layer: EffectsLayer = _effects(_sort)
 	var ground: Vector2 = IsoProjection.ground_to_px(at.x, at.y)
-	for type_id: StringName in [&"light_tank", &"rifle_squad", &"rocket_squad"]:
+	# A vehicle's smoke rises from the ground point (P765): its base anchor is there.
+	_deliver(layer, Fx.died(at, snap.type_ids.find(&"light_tank")))
+	assert_bool(Fx.is_smoke(layer, 0)).is_true()
+	assert_vector(Fx.base_of(layer, 0)).is_equal_approx(ground, TOL)
+	for type_id: StringName in [&"rifle_squad", &"rocket_squad"]:
 		_deliver(layer, Fx.died(at, snap.type_ids.find(type_id)))
 		(
 			assert_vector(layer.quad_rect(0).get_center())
 			. override_failure_message(String(type_id))
 			. is_equal_approx(ground - Vector2(0.0, Lifts.pick(type_id)), TOL)
 		)
-	snap.type_ids[snap.type_ids.find(&"light_tank")] = &"bullhead"  # A name no sheet has.
+	snap.type_ids[snap.type_ids.find(&"rifle_squad")] = &"bullhead"  # A name no sheet has.
 	_deliver(layer, Fx.died(at, snap.type_ids.find(&"bullhead")))
-	assert_vector(layer.quad_rect(0).get_center()).is_equal_approx(ground - Vector2(0.0, 13.0), TOL)
+	var class_lift: float = SpriteLift.centre_lift_px(null, World.Armour.INFANTRY)
+	assert_vector(layer.quad_rect(0).get_center()).is_equal_approx(
+		ground - Vector2(0.0, class_lift), TOL
+	)
 
 
 func test_a_shell_flies_at_the_muzzle_height_of_its_weapons_sheet() -> void:

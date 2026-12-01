@@ -262,7 +262,7 @@ func _anim_frame(kind: int, age: float, t: float, look: int) -> int:
 	if frames <= 1:
 		return 0
 	if _loop[kind] == 0 or _anim_ms[kind] <= 0.0:
-		return mini(floori(t * frames), frames - 1)
+		return FxRegions.once_frame(t, frames)
 	return (floori(age / _anim_ms[kind]) + LifeClock.pick(look, PHASE_SALT, frames)) % frames
 
 
