@@ -23,6 +23,7 @@ const IDS: PackedStringArray = [
 	"RankUp",
 	"PlayAgainButton",
 	"BackButton",
+	"NextMissionButton",
 	"ResultScreen",
 	"separation",
 	"h_separation",
