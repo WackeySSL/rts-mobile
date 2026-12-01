@@ -524,7 +524,7 @@ body = "When Ironward plays Facet, each field is a chessboard of squares, two ti
 script = ExtResource("3_ent")
 id = &"economy-credits"
 title = "Tankers carry credits"
-body = "Every tanker has a small bar under it, yours and the enemy's. It is empty at first and fills with gold as the tanker loads. When it is full, the tanker drives to the refinery and unloads. Then the bar is empty again. Credits are what you spend on buildings and units. The credits and the power you have are shown in the pill at the top left."
+body = "Select one of your tankers and a small bar under it shows how full it is; it goes when you deselect it, and an enemy tanker never shows one. It is empty at first and fills with gold as the tanker loads. When it is full, the tanker drives to the refinery and unloads. Then the bar is empty again. Credits are what you spend on buildings and units. The credits and the power you have are shown in the pill at the top left."
 
 [sub_resource type="Resource" id="e156"]
 script = ExtResource("3_ent")
