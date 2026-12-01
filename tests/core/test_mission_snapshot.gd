@@ -21,6 +21,17 @@ const MISSION_FIELDS: Array[StringName] = [
 	&"mission_group_size",
 	&"mission_member_id",
 	&"mission_obj_list",  # VISIT's areas for the markers (P723b).
+	&"mission_member_state",  # The mechanics (P726).
+	&"mission_site_freed",
+	&"mission_item_state",
+	&"mission_item_x",
+	&"mission_item_y",
+	&"mission_item_holder",
+	&"mission_item_found",
+	&"mission_plant_progress",
+	&"mission_claim_progress",
+	&"mission_sites",
+	&"mission_items",
 ]
 
 

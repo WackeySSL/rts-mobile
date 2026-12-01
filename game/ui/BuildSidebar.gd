@@ -336,6 +336,8 @@ func set_selected(ids: PackedInt32Array) -> void:
 	var snap: MatchSnapshot = null if runner == null else runner.snapshot
 	if snap == null or ids.size() != 1:
 		return
+	if controller != null and controller.handing_over and is_open():
+		return  # A deploy's handover keeps an open drawer's tab under the thumb (P862).
 	var row: int = snap.index_of(ids[0])
 	if row >= 0 and snap.owner[row] == _local_player():
 		var produces: int = snap.type_produces[snap.type_index[row]]

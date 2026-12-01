@@ -461,7 +461,8 @@ marks.
 - **No new `World.Stat`.** A stat would move `STAT_COUNT` in `native/sim_kernels/bind/
   world_access.h` and make the row a native one. The mission's cost is pinned by a bound test
   instead (§10).
-- **Removal marks and events:** `Mission.EXTRACTED` (-4) and `Mission.CLAIMED` (-5) join
+- **Removal marks and events** (P724c appends the event kind `CLAIMED` (12) after these):
+  `Mission.EXTRACTED` (-4) and `Mission.CLAIMED` (-5) join
   `Production.CANCELLED`, `Carry.BOARDED` and `Production.SOLD` in `Removal.died_flag` (flags 4 and
   5) and in `Outcome.count_losses`'s skip list; the event kind `ITEM` (9) is appended. None of them
   is hashed or read by a kernel.
@@ -994,8 +995,9 @@ Row P707 (mission meta), monetization-dev, branch `claude/p707-mission-meta`.
 - **HOLD_AREA and AREA_LOST.** A held check adds `check_period_ticks`. With `consecutive`,
   HOLD_AREA pauses on a contested check and goes back to 0 on any other one (the enemy's alone or
   nobody's). Without it, only the held checks count. AREA_LOST always counts in a row.
-- **Alive:** a member that is EXTRACTED or CLAIMED, or LIVE with a row whose hp is above 0.
-  REACH_AREA by group counts only LIVE rows in the area.
+- **Alive:** a member that is EXTRACTED, or CLAIMED or LIVE with a row whose hp is above 0
+  (CLAIMED by its row since P724b). REACH_AREA by group counts only LIVE and CLAIMED rows in the
+  area.
 - **The end.** A loss makes player 2 the winner, or player 1 when the local player is 2. A win
   marks every other player still playing defeated on the same stamp.
 - **`Mission.activate`** is the seam for P703's OBJECTIVE action: HIDDEN becomes ACTIVE from that
@@ -1043,7 +1045,7 @@ version.
   `mission_obj_progress` and `mission_obj_start` (the card and its timer), `mission_msg_id` and
   `mission_msg_tick` (the message line), and `mission_allowed` (the build drawer's LOCKED card,
   P711). It also copies the scalars `mission_period` (0: no mission) and `mission_player`. The
-  captives', items' and other mechanics' arrays stay in `NOT_COPIED` until P726. Every field
+  captives', items' and other mechanics' arrays stayed in `NOT_COPIED` until P726. Every field
   goes through the one `capture()`, so SYNC and WORKER agree; the WORKER lockstep compares every
   copied field.
 - **`MatchSummary.from_snapshot`**, for a mission only, copies `objective_states`. `bonus_done` is
@@ -1180,7 +1182,7 @@ declared are sized per item: LYING at the cell's centre, holder 0, found = the t
   only; takers exactly the local player (version 1); a known delivery area; at most 8; DELIVER's
   items known and `count` 1..listed; an ITEM trigger names a known item and CARRIED, DELIVERED or
   FOUND. A house cell's `pick_reach` of at least 1,500 needs the terrain and stays the mission
-  data test's (P713). Not in the snapshot before it is found: P726.
+  data test's (P713). Not in the snapshot before it is found (P726: copied masked).
 - **No native change, no golden moves, no `STATE_FORMAT` step:** the item arrays were hashed since
   P701 and are sized only in a mission world; both implementations carry an item home to the same
   hash.
@@ -1243,9 +1245,16 @@ make it exact.
   no burst for flag 5 (`EffectsLayer`; the claim change itself is P727's). `claim_insert` then
   inserts it with the same id for the mission's player (`World.insert_row`: idle, its fog stamped
   at that player's next update, the derived lists rebuilt on `rows_version` in the same tick's
-  ECONOMY, so a claimed tanker is in `harvester_rows`), writes a SPAWNED event for it and empties
-  the scratch arrays, so they are empty at every tick's end. The removal frees the row the insert
+  ECONOMY, so a claimed tanker is in `harvester_rows`), writes a CLAIMED event for it
+  (`World.Event.CLAIMED`, 12, a SPAWNED record's layout; P724c, 2026-12-01: not a SPAWNED, so no
+  unit-ready cue, voice or exit puff; events are not hashed) and empties the scratch arrays, so they are empty at every tick's end. The removal frees the row the insert
   takes, so the insert is never refused for room.
+- **A CLAIMED member counts alive only while its row lives** (P724b, 2026-12-01; it changes §3's
+  "alive" for CLAIMED): `alive_members` (KEEP_GROUP, DESTROY_GROUP, GROUP_LOST, REACH_AREA by
+  group) and `seen` (UNSEEN, GROUP_SEEN) read the re-inserted row, as for a LIVE member, so a
+  claimed vehicle that dies is lost and one driven into an area counts there. Ids are never reused
+  in a match, so a removed row's id maps to no row. RESCUE, CLAIM's own count, PlayerView's
+  `own_mission` and the AI's intake keep reading the member state.
 - **CLAIM's progress** is the group's CLAIMED members, DONE at `count`, read by `Mission.run` in the
   same tick's PRODUCTION. Once it is DONE with `count` below the members, the remaining members
   stay neutral and their counts freeze (as PLANT's).
@@ -1260,6 +1269,30 @@ make it exact.
   hashed since P701 and is sized only by a mission with a CLAIM; the scratch arrays are in
   `RUNTIME_ARRAYS` and empty between ticks; `Removal`'s flag 5 and the skip in `count_losses` touch
   only a row marked CLAIMED.
+
+### Implementation notes (P726, 2026-12-01)
+`MatchSnapshot` and `MatchSummary` for the mechanics; no sim change.
+- **Copied** (out of `NOT_COPIED`, into `COPIED`, in the one `capture()` that SYNC and WORKER
+  share, so the WORKER lockstep compares them too): `mission_member_state`, `mission_sites`,
+  `mission_site_freed`, `mission_items` and the `mission_item_*` state, x, y, holder and found
+  bits, `mission_plant_progress` and `mission_claim_progress`.
+- **The fog holds in every list.** An item the mission's player (`mission_player`) has not found
+  is copied masked: state -1, x, y and holder 0, and the cell in its `mission_items` record 0 (it
+  lies on that cell). Every item's found bits, and an ITEM event's, are only that player's bit, so
+  another player's find tells nothing; an ITEM event of an item the player has not found carries no
+  state, place or holder either. The snapshot-only
+  `mission_site_holding` names a site's holding building only while that player's fog shows a
+  cell of its footprint or the player keeps a last-seen record of it (`ghost_id`), else 0; so a
+  holding building seen once stays named on its record, and one never seen is not named.
+  `mission_member_id` (P711b) still holds every member's id, the holding building's too, on
+  purpose: the view gates on fog there, as the target ring does; a later multiplayer fog pass can
+  mask both lists together.
+- **The summary** (`from_snapshot`, a mission only): `captives_rescued` counts the EXTRACTED
+  members of the sites' captive groups, each group once (two sites may share one),
+  `items_delivered` the DELIVERED items.
+- The mission part of `capture()` is `MissionCapture` (`game/core/`), so `MatchSnapshot` stays
+  under 1,000 lines; it is empty without a mission.
+- **No golden moves, no `STATE_FORMAT` step:** the snapshot is not sim state.
 
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the

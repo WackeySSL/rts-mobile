@@ -8,6 +8,11 @@ extends RefCounted
 const FIXTURES: String = "res://tests/view/fixtures/doors"
 const ART_ID: StringName = &"vehicle_factory"
 const DOOR_FRAMES: int = 3
+const ARM_FIXTURES: String = "res://tests/view/fixtures/arms"
+const ARM_ID: StringName = &"refinery"
+## The arm's frames (P801, ADR 0060 section 10): folded, two swing steps, the connected hose and
+## the pump lamp, as P802's art will have them.
+const ARM_FRAMES: int = 5
 
 
 ## The crafted sheet; `with_east` false leaves `door_e` out (a sheet with one door).
@@ -33,4 +38,16 @@ static func sheet(with_east: bool = true) -> IsoSheetDef:
 	made.bar_lift_px = 124
 	made.pick_lift_px = 62
 	made.cuts = PackedInt32Array([0, 309])
+	return made
+
+
+## A crafted Oil Works sheet (`refinery`, Derrick League) whose `door` part is its arm, with the
+## shipped sheet's `dock` emitter point (the bay on the south wall). No art: plain shapes.
+static func arm_sheet() -> IsoSheetDef:
+	var made: IsoSheetDef = sheet(false)
+	made.art_id = ARM_ID
+	made.root = ARM_FIXTURES
+	made.frames = PackedInt32Array([1, ARM_FRAMES, 1, 1])
+	made.emitters = PackedStringArray(["dock"])
+	made.emitter_points = PackedVector2Array([Vector2(-121.6, 60.8)])
 	return made

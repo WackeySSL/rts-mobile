@@ -34,7 +34,8 @@ extends Node2D
 ## shows frame 0. A region is written only when the frame changes. `reduced` keeps them.
 ## Doors (P797, `BuildingDoors`): a building whose sheet has the door part of its side gets one
 ## `Door` child, hidden at rest, that opens with its `exit_left`, holds while a unit leaves and
-## closes on match time.
+## closes on match time; a refinery's is its arm (P801), folded at rest and driven by the unit
+## layer's `DockView` (the bays with a tanker docked), asked only while an arm is dressed.
 ## A tap picks a building on its silhouette (P115b, ADR 0023 section 3): `fill_pick_snapshot` lists
 ## the shown buildings with the footprint's diamond and the height of the picture above it (the
 ## top of the Body sprite, so the atlas region and its bake scale), for the `Picker`. A selection
@@ -50,6 +51,8 @@ extends Node2D
 ## building is remembered while it is shown (`remembered_stage`) for the ghosts. A shown building
 ## that leaves the rows goes to `BuildingCollapse` (P165, ADR 0029 section 8): it plays the collapse
 ## on its node, lays the crater and frees the node; its writes come first in the share above.
+## Fold-out (P863, `DeployView`): the Headquarters of an HQ vehicle that sets up rises behind it as
+## a body of its own in the sort, trimmed by region and freed in the frame the real one appears.
 
 const HEAD: StringName = &"head"
 const BODY: StringName = &"hull"  ## The sheet part of a building's body.
@@ -72,6 +75,9 @@ const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
 @export var world_sort: WorldSort
 ## The layer for the cast shadows and the craters; without one the layer makes its own.
 @export var decals: DecalLayer
+## The unit layer whose `docks` the refinery arms follow (P801); it runs before this layer in the
+## scene, so its bays are this frame's. Without one (a rig) the layer asks a DockView of its own.
+@export var unit_layer: UnitLayer
 ## Shows every enemy building whatever the fog says: the perf arena, and tests whose subject is not
 ## fog.
 @export var reveal_enemies: bool = false
@@ -90,12 +96,14 @@ var _rig_life: RigLife = RigLife.new()  ## The kicks that run now (P136).
 var _shot_check: Callable = _shot_seen  ## What `note_shots` asks, made once.
 var _anims: Array[Entry] = []  ## The buildings that have an `Anim`, for the frame.
 var _doors: BuildingDoors = BuildingDoors.new()  ## The buildings that have a `Door` (P797).
+var _docks: DockView = DockView.new()  ## The arms' bays without a `unit_layer` (P801).
 var _anim_now: float = -1.0  ## The idle clock the animation clocks were last brought to; -1 none.
 var _anim_all_ms: float = 0.0  ## The clock of the loops of every building that is not the local
 ## player's, at full rate.
 var _anim_own_ms: float = 0.0  ## The local player's loops' clock: slowed while short of power.
 var _anim_reach: float = 0.0  ## The highest `rise` of a building with an `Anim`, world px.
 var _collapse: BuildingCollapse = BuildingCollapse.new()
+var _deploy: DeployView = DeployView.new()  ## The Headquarters rising behind an HQ vehicle (P863).
 var _stage_queue: Array[Entry] = []  ## Stage changes to write, oldest first.
 var _last_seen: Dictionary[int, int] = {}  ## Enemy building id -> its stage when last shown.
 var _player: int = -1  ## The local player the remembered stages belong to.
@@ -179,6 +187,7 @@ func _ready() -> void:
 		life = DEFAULT_LIFE
 	_rig_life.setup(life)
 	_collapse.setup(world_sort, decals)
+	_deploy.setup(world_sort)
 	if runner != null:
 		runner.ticked.connect(_on_ticked)
 	_sync()
@@ -195,9 +204,25 @@ func _process(delta: float) -> void:
 	if not _anims.is_empty():
 		_play_anims(snap)
 	if not _doors.doors.is_empty():
-		_doors.play(world_sort, snap, runner.alpha(), life)
+		var docks: DockView = null
+		if _doors.arms > 0 and unit_layer != null:
+			docks = unit_layer.docks  # Begun this frame: the unit layer runs first.
+		elif _doors.arms > 0:
+			var player: int = FogLayer.local_player_of(runner)
+			var now_ms: float = LifeClock.ms(snap, runner.alpha())
+			_docks.begin(snap, world_sort, player, now_ms, life, reveal_enemies)
+			docks = _docks
+		_doors.play(world_sort, snap, runner.alpha(), life, docks)
 	if _collapse.running() or not _stage_queue.is_empty():
 		_write_stages(snap)
+	_deploy.play(
+		snap,
+		_rig_life.idle_clock(snap, runner.alpha()),  # Never goes back, even after a pause.
+		FogLayer.local_player_of(runner),
+		reveal_enemies,
+		life,
+		_collapse.air
+	)
 
 
 ## The buildings that have a node now: no sync.
@@ -240,6 +265,11 @@ func row_of(id: int) -> int:
 ## crater's smoke).
 func collapse() -> BuildingCollapse:
 	return _collapse
+
+
+## The fold-out of the HQ vehicles (`DeployView`, P863): the Headquarters that rises behind one.
+func deploy() -> DeployView:
+	return _deploy
 
 
 ## Brings the nodes up to `runner.snapshot`: the sync a frame starts with, and the one a layer that
@@ -439,6 +469,7 @@ func _clear() -> void:
 	_stage_queue.clear()
 	_last_seen.clear()
 	_collapse.clear()  # Before the decals, which hold the shadows it removes.
+	_deploy.clear()
 	_anim_now = -1.0
 	_anim_all_ms = 0.0
 	_anim_own_ms = 0.0
