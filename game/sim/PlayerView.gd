@@ -55,6 +55,12 @@ extends RefCounted
 ##   rupture is pending") and the rule caps `unit_cap` and `building_cap`; and, from P233, every
 ##   player's map sweep as the field `reveal_state` (0 off, 1 on, 2 paused: public, ADR 0036
 ##   section 11). No enemy order, cargo, charge, credits or queue is exposed.
+## - The mission's public state (ADR 0056 section 11, P706), empty without a mission: the flags
+##   (`mission_flags`), the objectives' states (`mission_obj_state`) and the area records
+##   (`mission_areas`, `MissionLoad.Area`), which the player's HUD shows; and `own_mission(id)`, for
+##   a row of the player's own mission groups only, MISSION_MEMBER, MISSION_KEEP (an AI_KEEP group)
+##   and MISSION_HOLDING (the building of a captive site, P706b). Another player's groups, members,
+##   captive records and items are not copied.
 ## - The rules, which no fog hides: the type tables the AI reads (`type_cost`, `type_tab`, ...),
 ##   `type_index_of(id)`, `is_refinery(type)`, and the World's constants it needs, re-exported
 ##   (`Tab`, `HarvestMode`, `Order`, `Layer`, `TABS`, `MILLI_PER_TILE`, `TILE_CENTRE`,
@@ -127,11 +133,20 @@ const _SEEN: int = 2
 const _MAX_ID: int = 0x7FFFFFFF
 ## The armour classes of `World.Armour` (a test pins them equal), the width of `type_vs_armour`.
 const ARMOUR_CLASSES: int = 4
+## `own_mission`'s bits: the row is a member of one of the player's mission groups, and that group
+## is AI_KEEP (its controller leaves it where the mission put it).
+const MISSION_MEMBER: int = 1
+const MISSION_KEEP: int = 2
+## The player's building that holds a captive site's records (P706b): never sold or mended.
+const MISSION_HOLDING: int = 4
 
 ## The player the view is for, the World's tick it was made on, and the map's size in tiles. A cell
 ## is `tile_row * map_cols + tile_col`, as `World.cell_of`.
 var player: int = 0
 var tick: int = 0
+## Ticks from this view to the step that applies a Command made from it: `COMMAND_LAG_TICKS` (1)
+## unless the AI driver sets more (ADR 0065, Proposed: the seats of a think slot land together).
+var lag_ticks: int = COMMAND_LAG_TICKS
 var map_cols: int = 0
 var map_rows: int = 0
 ## The map's own symmetry (`MapRelief.SYM_HALF_TURN` or `SYM_TRANSPOSE`, ADR 0055 section 8): static
@@ -179,6 +194,10 @@ var queue_progress: PackedInt32Array = PackedInt32Array()
 var queue_type: PackedInt32Array = PackedInt32Array()
 var rally_x: PackedInt32Array = PackedInt32Array()
 var rally_y: PackedInt32Array = PackedInt32Array()
+## The mission's public state (see the header), copies.
+var mission_flags: PackedInt32Array = PackedInt32Array()
+var mission_obj_state: PackedInt32Array = PackedInt32Array()
+var mission_areas: PackedInt32Array = PackedInt32Array()
 ## The player's last-seen records: how many, and the four columns, one entry per record, in the
 ## order of the World's block (`LastSeen`). Copies; a column is as long as `ghost_count`.
 var ghost_count: int = 0
@@ -315,6 +334,9 @@ var _known: PlacementInput = null
 var _terrain_cost: PackedByteArray = PackedByteArray()
 ## The player's own slice of `mission_allowed`, one byte per type (`own_allowed`).
 var _allowed: PackedByteArray = PackedByteArray()
+## The LIVE members of the player's own mission groups, ids ascending, and their MISSION_* bits.
+var _member_id: PackedInt32Array = PackedInt32Array()
+var _member_bits: PackedInt32Array = PackedInt32Array()
 
 
 ## The view of `player` on `world` as it stands. One pass over the rows (`_take_rows`) and a few
@@ -338,8 +360,16 @@ static func of(world: World, player: int) -> PlayerView:
 	view._take_warned(world)
 	view.reveal_state = world.reveal.duplicate()
 	view.upgrades = world.upgrades[player] if player < world.upgrades.size() else 0
+	view._take_mission(world)
 	view._take_rows(world)
 	return view
+
+
+## The MISSION_* bits of the row with id `id`: 0 for a row in none of the player's own mission
+## groups, and for any id that is not the player's (another player's groups are not copied).
+func own_mission(id: int) -> int:
+	var at: int = _member_id.bsearch(id)
+	return _member_bits[at] if at < _member_id.size() and _member_id[at] == id else 0
 
 
 ## The row of unit `id`, or MISSING when no row of the player's view has that id.
@@ -497,19 +527,19 @@ func is_explored(cell: int) -> bool:
 
 ## `Placement.reason` for this player: the `Placement.Reason` that a building of `type_index` with
 ## its top-left tile at (`col`, `row`) gets now, 0 (OK) when a PLACE there would be applied. With
-## `lag_ticks` above 0 a mobile row counts as far as it can move in that many ticks
-## (`COMMAND_LAG_TICKS` for a Command sent from this view), so OK holds when the PLACE lands later.
-func placement(type_index: int, col: int, row: int, lag_ticks: int = 0) -> int:
-	return Placement.reason(_input, player, type_index, col, row, lag_ticks)
+## `lag` above 0 a mobile row counts as far as it can move in that many ticks (`lag_ticks` for a
+## Command sent from this view), so OK holds when the PLACE lands later.
+func placement(type_index: int, col: int, row: int, lag: int = 0) -> int:
+	return Placement.reason(_input, player, type_index, col, row, lag)
 
 
 ## The Reason for the building the own vehicle `vehicle_row` becomes (`type_deploys_to`) with its
 ## top-left tile at (`col`, `row`), judged by what the player knows (ADR 0063 section 6,
 ## `Placement.known_reason`): no reach, the vehicle's own disc ignored, the ground from the terrain
 ## and the known footprints, OCCUPIED from own and seen rows only. MISSING for a row that is not an
-## own deployer. The answer a DEPLOY applied after `lag_ticks` gets from the sim, unless something
+## own deployer. The answer a DEPLOY applied after `lag` ticks gets from the sim, unless something
 ## unseen is in the way (the arrival check then refuses it).
-func deploy_placement(vehicle_row: int, col: int, row: int, lag_ticks: int = 0) -> int:
+func deploy_placement(vehicle_row: int, col: int, row: int, lag: int = 0) -> int:
 	if _level(vehicle_row) != _OWN or _type[vehicle_row] >= type_deploys_to.size():
 		return MISSING
 	var target: int = type_deploys_to[_type[vehicle_row]]
@@ -517,7 +547,7 @@ func deploy_placement(vehicle_row: int, col: int, row: int, lag_ticks: int = 0) 
 		return MISSING
 	if _known == null:
 		_known = _known_input()
-	return Placement.known_reason(_known, player, target, col, row, lag_ticks, vehicle_row)
+	return Placement.known_reason(_known, player, target, col, row, lag, vehicle_row)
 
 
 ## The input `deploy_placement` reads: the known rows, the last-seen buildings and the footprints
@@ -717,6 +747,42 @@ func _take_player(world: World) -> void:
 	var types: int = world.type_ids.size()
 	if (player + 1) * types <= world.mission_allowed.size():
 		_allowed = world.mission_allowed.slice(player * types, (player + 1) * types)
+
+
+## The mission's public state and the player's own group members (see the header); nothing without
+## a mission. At most `MissionRulesDef.MEMBERS_MAX` members, kept ascending by id as they come.
+func _take_mission(world: World) -> void:
+	if world.mission_period == 0:
+		return
+	mission_flags = world.mission_flags.duplicate()
+	mission_obj_state = world.mission_obj_state.duplicate()
+	mission_areas = world.mission_areas.duplicate()
+	var stride: int = MissionLoad.Group.STRIDE
+	var groups: PackedInt32Array = world.mission_groups
+	for group: int in world.mission_group_size.size():
+		if groups[group * stride + MissionLoad.Group.OWNER] != player:
+			continue
+		var keep: bool = (
+			groups[group * stride + MissionLoad.Group.FLAGS] & MissionGroupDef.Flag.AI_KEEP != 0
+		)
+		var bits: int = MISSION_MEMBER | (MISSION_KEEP if keep else 0)
+		var first: int = groups[group * stride + MissionLoad.Group.FIRST]
+		for slot: int in range(first, first + world.mission_group_size[group]):
+			var id: int = world.mission_member_id[slot]
+			if id == 0 or world.mission_member_state[slot] != MissionGroupDef.MemberState.LIVE:
+				continue
+			# MissionLoad writes each id into one group's stretch only (a spawn, a SPAWN action and a
+			# site each fill one group), so an id is inserted once.
+			var at: int = _member_id.bsearch(id)
+			_member_id.insert(at, id)
+			_member_bits.insert(at, bits)
+	var site_stride: int = MissionLoad.Site.STRIDE
+	for site: int in world.mission_site_freed.size():
+		var holding: int = world.mission_sites[site * site_stride + MissionLoad.Site.HOLDING]
+		var first_slot: int = groups[holding * stride + MissionLoad.Group.FIRST]
+		var at: int = _member_id.bsearch(world.mission_member_id[first_slot])
+		if at < _member_id.size() and _member_id[at] == world.mission_member_id[first_slot]:
+			_member_bits[at] |= MISSION_HOLDING  # Only when the holding group is the player's own.
 
 
 ## The player's block of the last-seen records, as `ghost_*` copies. A player past the World's

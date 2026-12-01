@@ -81,6 +81,7 @@ const COPIED: Array[StringName] = [
 	&"terrain",
 	&"move_cost",
 	&"terrain_buildable",
+	&"terrain_cost",
 	&"height",
 	&"ore_cell",
 	&"ore_kind",
@@ -133,6 +134,10 @@ const COPIED: Array[StringName] = [
 	&"mission_msg_id",
 	&"mission_msg_tick",
 	&"mission_allowed",
+	&"mission_groups",
+	&"mission_group_size",
+	&"mission_member_id",
+	&"mission_obj_list",
 ]
 ## Every other array of the World's ROW_ARRAYS, TYPE_ARRAYS, WEAPON_ARRAYS, PROJECTILE_ARRAYS,
 ## MAP_ARRAYS, PLAYER_ARRAYS, ORE_ARRAYS, GHOST_ARRAYS, DERIVED_ARRAYS, SETUP_ARRAYS, PAD_ARRAYS,
@@ -146,8 +151,7 @@ const COPIED: Array[StringName] = [
 ## `weapon_targets`, `reveal_site`, `reveal`, `type_upgrade`, `upgrades`, `type_pads` and
 ## `type_repair_classes` (the command bar's Repair, P282) and `type_mine_weapon` (the Mine order,
 ## P294), which the view and input read (ADR
-## 0036 sections 11 and 14, P248). `terrain_cost` is here (the view needs `terrain`, `terrain_ids`
-## and `move_cost`), and so are the derived `building_rows`
+## 0036 sections 11 and 14, P248). The derived `building_rows`
 ## and `harvester_rows` (ADR 0016: row indexes the sim rebuilds when `rows_version` moves; a view
 ## finds buildings by `type_foot_w` and harvesters by `type_harvest`).
 const NOT_COPIED: Array[StringName] = [
@@ -208,7 +212,6 @@ const NOT_COPIED: Array[StringName] = [
 	&"proj_aim_y",
 	&"proj_ticks",
 	&"proj_free",
-	&"terrain_cost",
 	&"building_rows",
 	&"harvester_rows",
 	&"air_rows",
@@ -220,8 +223,6 @@ const NOT_COPIED: Array[StringName] = [
 	&"mission_trig_fires",
 	&"mission_trig_last",
 	&"mission_flags",
-	&"mission_group_size",
-	&"mission_member_id",
 	&"mission_member_state",
 	&"mission_site_freed",
 	&"mission_item_state",
@@ -232,8 +233,6 @@ const NOT_COPIED: Array[StringName] = [
 	&"mission_plant_progress",
 	&"mission_claim_progress",
 	&"mission_route_index",
-	&"mission_groups",
-	&"mission_obj_list",
 	&"mission_triggers",
 	&"mission_actions",
 	&"mission_spawns",
@@ -398,10 +397,17 @@ var mission_areas: PackedInt32Array = PackedInt32Array()
 var mission_objectives: PackedInt32Array = PackedInt32Array()
 var mission_obj_state: PackedInt32Array = PackedInt32Array()
 var mission_obj_progress: PackedInt32Array = PackedInt32Array()
+## VISIT's areas (P723b): an objective's LIST_FIRST .. + LIST_COUNT entries, for the markers.
+var mission_obj_list: PackedInt32Array = PackedInt32Array()
 var mission_obj_start: PackedInt32Array = PackedInt32Array()
 var mission_msg_id: PackedInt32Array = PackedInt32Array()
 var mission_msg_tick: PackedInt32Array = PackedInt32Array()
 var mission_allowed: PackedByteArray = PackedByteArray()
+## The group records (MissionLoad.Group), the filled size of each group's member stretch and the
+## member ids (P711b): a named target's ring finds its rows by these.
+var mission_groups: PackedInt32Array = PackedInt32Array()
+var mission_group_size: PackedInt32Array = PackedInt32Array()
+var mission_member_id: PackedInt32Array = PackedInt32Array()
 ## The mission's check period (0: no mission) and its local player.
 var mission_period: int = 0
 var mission_player: int = 0
@@ -436,6 +442,9 @@ var terrain: PackedByteArray = PackedByteArray()
 var terrain_ids: Array[StringName] = []
 var move_cost: PackedByteArray = PackedByteArray()
 var terrain_buildable: PackedByteArray = PackedByteArray()
+## The move cost per terrain kind and class (`World.terrain_cost`, static per match): the deploy
+## ghost's known ground, which must not read `move_cost` under an unseen building (P861).
+var terrain_cost: PackedByteArray = PackedByteArray()
 ## The height level per cell (ADR 0055 section 1; `MapRelief.LOW` to `CLIFF`), static per match.
 var height: PackedByteArray = PackedByteArray()
 var ore_cell: PackedInt32Array = PackedInt32Array()
@@ -586,6 +595,8 @@ func placement_input() -> PlacementInput:
 	input.type_index = type_index
 	input.pos_x = pos_x
 	input.pos_y = pos_y
+	input.deploy_cell = deploy_cell
+	input.ready_tick = ready_tick
 	input.type_speed = type_speed
 	input.type_radius = type_radius
 	input.type_foot_w = type_foot_w
@@ -740,6 +751,10 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	mission_msg_id = world.mission_msg_id.duplicate()
 	mission_msg_tick = world.mission_msg_tick.duplicate()
 	mission_allowed = world.mission_allowed.duplicate()
+	mission_groups = world.mission_groups.duplicate()
+	mission_group_size = world.mission_group_size.duplicate()
+	mission_member_id = world.mission_member_id.duplicate()
+	mission_obj_list = world.mission_obj_list.duplicate()
 	weapon_targets = world.weapon_targets.duplicate()
 	weapon_projectile_speed = world.weapon_projectile_speed.duplicate()
 	weapon_blast_milli = world.weapon_blast_milli.duplicate()
@@ -751,6 +766,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	terrain = world.terrain.duplicate()
 	move_cost = world.move_cost.duplicate()
 	terrain_buildable = world.terrain_buildable.duplicate()
+	terrain_cost = world.terrain_cost.duplicate()
 	height = world.height.duplicate()
 	ore_cell = world.ore_cell.duplicate()
 	ore_kind = world.ore_kind.duplicate()

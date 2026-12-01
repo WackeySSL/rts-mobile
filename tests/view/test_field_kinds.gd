@@ -42,8 +42,10 @@ func test_a_cross_match_draws_each_cell_by_its_kind_in_the_two_by_two_block_cheq
 		assert_that(_tile_at(index)).override_failure_message(str(cell)).is_equal(
 			_ground.atlas().coords(key)
 		)
-	# A brine cell steps down in brine, an oil cell in oil.
-	await _set_ore([5, 20, 20, 10])  # Cells 10 (brine) and 18 (oil).
+	# A brine cell steps down in brine, an oil cell in oil. The amounts follow the match's effective
+	# cap (P812, ADR 0061 section 3: 40 in a mixed match): a quarter is dry, a half is half.
+	var cap: int = snap.ore_cell_max
+	await _set_ore([cap / 4, cap, cap, cap / 2])  # Cells 10 (brine) and 18 (oil).
 	assert_that(_tile_at(0)).is_equal(_ground.atlas().coords(&"brine_dry"))
 	assert_that(_tile_at(3)).is_equal(_ground.atlas().coords(&"oil_half"))
 

@@ -207,7 +207,8 @@ static func _covers(rect: Rect2i, origin: Vector2i, offset: Vector2i, n: int, si
 ## TOO_FAR when no own building is within `build_reach_tiles` of the footprint (the Chebyshev gap:
 ## the larger of the empty tiles between the two rectangles on either axis, 0 when they touch; not
 ## tested with `no_reach`, a deploy), else CAP when the player has `building_cap` buildings or
-## more, else OK.
+## more, else OK. An own vehicle setting up (`deploy_cell` and `ready_tick` above 0, ADR 0063
+## section 3) counts as a building for CAP, as its Headquarters will, but gives no reach.
 @warning_ignore("integer_division")
 static func _reach_and_cap(
 	input: PlacementInput, player: int, col: int, line: int, width: int, height: int, no_reach: bool
@@ -219,7 +220,7 @@ static func _reach_and_cap(
 	var foot_w: PackedInt32Array = input.type_foot_w
 	var foot_h: PackedInt32Array = input.type_foot_h
 	var reach: int = input.build_reach_tiles
-	var count: int = 0
+	var count: int = _setting_up(input, player)
 	var near: bool = false
 	for row: int in mini(owners.size(), mini(types.size(), mini(pos_x.size(), pos_y.size()))):
 		var wide: int = _entry(foot_w, types[row])
@@ -235,6 +236,17 @@ static func _reach_and_cap(
 	if not near and not no_reach:
 		return Reason.TOO_FAR
 	return Reason.CAP if count >= input.building_cap else Reason.OK
+
+
+## How many own rows of `player` set up a deploy (`deploy_cell` and `ready_tick` above 0).
+static func _setting_up(input: PlacementInput, player: int) -> int:
+	var owners: PackedInt32Array = input.owner
+	var cells: PackedInt32Array = input.deploy_cell
+	var due: PackedInt32Array = input.ready_tick
+	var count: int = 0
+	for row: int in mini(owners.size(), mini(cells.size(), due.size())):
+		count += int(owners[row] == player and cells[row] > 0 and due[row] > 0)
+	return count
 
 
 ## `table[index]`, or 0 past the table.

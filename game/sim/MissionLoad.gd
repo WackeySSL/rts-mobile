@@ -369,3 +369,8 @@ static func _size_state(world: World, mission: MissionRulesDef, players: int) ->
 	world.mission_area_count.resize(mission.areas.size() * players)
 	world.mission_site_freed.resize(mission.captives.size())
 	world.mission_site_freed.fill(-1)
+	for objective: MissionObjectiveDef in mission.objectives:
+		if objective.kind == MissionObjectiveDef.Kind.PLANT:  # Size 0 without a PLANT (P723).
+			var targets: int = mission.objectives.size() * MissionRulesDef.PLANT_TARGETS_MAX
+			world.mission_plant_progress.resize(targets)
+			break

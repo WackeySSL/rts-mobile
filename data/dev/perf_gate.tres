@@ -90,8 +90,16 @@ golden_hex = PackedStringArray("eba8aef4c762b3ac", "770ee79fbd3be493", "cb956180
 ; (docks and exits face the map centre). The comment sits above the ticks line because the golden-hash test wants the
 ; ticks and hex lines adjacent. Twin and kernel end on the same hashes.
 ; Before: feb5d0302777e816 360f08cb64612295 4fa7bcadcc63d38e ce6037ef45537892 26d040f75b5d0364 4f1b4973efe6377c
+; Re-pinned for P812 (plan exception 31, ADR 0061 sections 3 and 4): the base arena is a cross match (Ironward against Facet),
+; so its ore is at 40 a cell and each tanker takes only its own kind; its fields are 4 x 3. The arena and the air arena
+; (one kind, `ore_mixed` 0) do not move. Twin and kernel end on the same hashes.
+; Before: b40a03a1f1c07b45 d1044c23b6542004 073566742876a2cf a20af3291772a1aa 621f26e0e43273ef f6d2f0607da83d7b
+; Re-pinned again for P812 (plan exception 31, ADR 0061) on the tree with the P701 merge and the AI mine-reserve fix (the
+; AI keeps the price of its mines out of the QUEUE budget). Twin and kernel end on the same hashes.
+; Before: b40a03a1f1c07b45 d1044c23b6542004 073566742876a2cf a20af3291772a1aa 621f26e0e43273ef f6d2f0607da83d7b
+; Re-pinned for P812 (exception 31, ADR 0061) on the tree with STATE_FORMAT 11 (P852). Before: b2289ed4e36601c6 3eada2687db30c8e 39279154aa2756ef 2ad60e03b88028e2 24fd7ec56b4c0a20 91f97aa09e90993a
 bases_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-bases_golden_hex = PackedStringArray("b2289ed4e36601c6", "3eada2687db30c8e", "39279154aa2756ef", "2ad60e03b88028e2", "24fd7ec56b4c0a20", "91f97aa09e90993a")
+bases_golden_hex = PackedStringArray("38d68c4a638fdf44", "b264294d446ab448", "15816f30b560986d", "bbcbf253cc23d7c1", "3a54444c43b845fb", "e2ed7566c2632709")
 ; The air arena (plan P253, ADR 0013 section 1): perf_air.tres on its frozen defs. Twin and kernel end on the same hashes.
 ; Re-pinned for P852 (plan exceptions 10 and 34: STATE_FORMAT 11, ADR 0063 section 12), the same reason as the arena's above.
 ; Before: 10736aa6d3a435af ec353289cc56820a 7a4b1e8dcf929390 aba65c43f9cefd48 36a972f0ee274b83 0539fc1974e50817

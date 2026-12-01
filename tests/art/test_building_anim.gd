@@ -101,6 +101,7 @@ const VEHICLES: Dictionary[StringName, StringName] = {
 	&"renew_hq_vehicle": &"wheels",
 	&"fossil_shot_truck": &"wheels",
 	&"renew_seeder": &"wheels",
+	&"fossil_hq_vehicle": &"tracks",
 }
 
 var _index: IsoIndex = null
@@ -428,7 +429,7 @@ func test_every_vehicle_model_has_marks_from_its_running_gear_and_nothing_else_h
 		else:
 			assert_str(String(model.marks)).override_failure_message(path).is_empty()
 	assert_int(seen).is_equal(VEHICLES.size())
-	assert_int(seen).is_equal(13)  # P858's Hubcar is the 13th.
+	assert_int(seen).is_equal(14)  # P858's Hubcar is the 13th, P857's Spudder the 14th.
 
 
 func _model(id: StringName) -> ArtModel:

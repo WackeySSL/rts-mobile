@@ -26,6 +26,7 @@ const MUZZLE_PX: Dictionary[StringName, float] = {
 	&"artillery_gun": 18.0,
 	&"rocket": 13.0,
 	&"rifle": 11.0,
+	&"facet_rifle": 11.0,
 	&"hoist_crew_gun": 11.0,
 	&"kite_crew_gun": 11.0,
 	&"turret_gun": 30.0,

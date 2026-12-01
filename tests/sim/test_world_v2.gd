@@ -15,6 +15,8 @@ const PHASE_3_RULES: Dictionary[String, int] = {
 	"ore_start": 20,
 	"ore_cell_max": 20,
 	"ore_regrow_ticks": 150,
+	"ore_mixed_percent": 200,
+	"ore_regrow_units": 1,
 	"credits_per_ore": 25,
 	"harvest_ticks_per_ore": 3,
 	"unload_ticks_per_ore": 1,
