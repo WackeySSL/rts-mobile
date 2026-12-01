@@ -20,8 +20,8 @@ extends Control
 ## selected) and Mine (minelayers selected; its word is "n/cap", dim at the cap) are order aims
 ## (`CarryAim`, P265, P294): a tap starts the aim, a second tap on the lit button ends it, and the
 ## slot stays frozen while it runs. A carrier's chip shows its seats as pips, filled for each squad
-## aboard. Deploy (an own HQ vehicle not setting up, `DeployOrder`) only emits
-## `order_pressed(&"deploy")`: its aim is P861's; a setting-up vehicle's chip wears `DeployRing`.
+## aboard. Deploy (an own HQ vehicle not setting up, `DeployOrder`) starts or ends the deploy aim
+## (`DeployAim.toggle`, placement's deploy mode); a setting-up vehicle's chip wears `DeployRing`.
 ## A row that adds an order adds an `ORDERS` entry with its `for`, its glyph and its HOW_TO_PLAY
 ## line, and one arm of `_order` (the tap) and, for a building order, one of `_building_order`
 ## (whether it shows, and its state); `_sync_toggle` and `_fix_width(id)` serve a lit order and a
@@ -455,6 +455,8 @@ func _order(id: StringName) -> void:
 				controller.mend(not on)
 		&"sell":
 			_sell_pressed()
+		&"deploy":
+			DeployAim.toggle(placement, controller.selection.selected)
 
 
 func _sell_down() -> void:

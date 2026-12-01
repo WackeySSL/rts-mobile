@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 
 const Rig: GDScript = preload("res://tests/view/support/ground_rig.gd")
 const KIT: String = "res://assets/art/terrain/kit.tres"
+const NO_LOOK_KITS: String = "res://no_look_kits"  ## A folder that does not exist.
 const MAPS: Array[String] = [
 	"kestrel_flats", "curlew_crags", "heron_fords", "tutorial_basics", "tutorial_drills"
 ]
@@ -223,9 +224,13 @@ func test_without_a_kit_the_layers_are_empty_and_the_ground_is_the_svg_diamonds(
 
 func test_a_map_look_with_no_kit_of_its_own_uses_the_svg_diamonds() -> void:
 	var scenario: ScenarioDef = Rig.scenario()
-	scenario.map.ground_look = &"crags"  # No kit of its own until P656c2b.
+	scenario.map.ground_look = &"crags"  # Its SVG diamonds; its kit is hidden below (P656c2b).
 	var runner: MatchRunner = auto_free(Rig.runner(scenario))
-	var ground: GroundLayer = _add_ground(runner, load(KIT) as TerrainKitDef)
+	var ground: GroundLayer = auto_free(GroundLayer.new())
+	ground.runner = runner
+	ground.kit = load(KIT) as TerrainKitDef
+	ground.kit_look_root = NO_LOOK_KITS  # A root with no look kit: the look has none of its own.
+	add_child(ground)
 	assert_int(ground.get_used_cells().size()).is_equal(48)
 	assert_int(ground.base_layer().get_used_cells().size()).is_equal(0)
 	assert_bool(ground.covers_map()).is_true()

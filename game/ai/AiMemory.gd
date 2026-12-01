@@ -34,6 +34,10 @@ var commands_left: int = 0
 ## P178, which spends `maxi(view.credits - reserve_credits, 0)`): what the economy queued in it plus
 ## the price of the structure or tanker it keeps credits for. 0 = none.
 var reserve_credits: int = 0
+## The credits of the mines the own layers are on their way to lay (writer: AiMines; readers:
+## AiEconomy, whose `reserve_credits` includes it, so AiProduction too). The sim pays a mine at its
+## layer's arrival: a QUEUE sent on credits that the mine then takes is refused. 0 = none.
+var mine_reserve: int = 0
 
 ## Army: the staging point and the enemy base estimate, in tiles, (NONE, NONE) when not set.
 var staging_x: int = NONE
