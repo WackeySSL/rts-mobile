@@ -111,6 +111,31 @@ func test_a_restart_with_a_held_part_plays_the_same_match_again() -> void:
 	assert_array(runner.replay.commands).is_equal(reference.replay.commands)
 
 
+## think_usec is stamped in the snapshot of the tick after each think, whether that tick lands the
+## slot or holds it: two seats on residues 0 and 1 stamp ticks 1 and 2 of every five.
+func test_think_usec_is_stamped_after_each_think() -> void:
+	for mode: int in [SYNC, WORKER]:
+		var runner: MatchRunner = _runner(mode, 2)
+		var stamped: Array[int] = []
+		runner.ticked.connect(
+			func(_tick: int) -> void:
+				if runner.snapshot.think_usec > 0:
+					stamped.append(runner.snapshot.tick)
+		)
+		var frames: int = 0
+		while runner.snapshot.tick < 30 and frames < 400:
+			runner._process(FRAMES[frames % FRAMES.size()])
+			frames += 1
+			assert_bool(runner.wait_idle()).is_true()
+		assert_int(stamped.size()).is_greater(8)
+		for tick: int in stamped:
+			(
+				assert_bool(tick % 5 == 2 or tick % 5 == 3)
+				. override_failure_message(str(tick))
+				. is_true()
+			)
+
+
 func _check_two_seats(mode: int) -> void:
 	var played: Array = _play(mode, 2, [11, 26, 41, 53])
 	var runner: MatchRunner = played[0]
