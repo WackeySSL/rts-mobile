@@ -101,6 +101,18 @@ So the AI's Commands made from the state at tick T enter **step T+1**, after the
 T+1, stamped T+1. At most one batch is in flight at any time. A tick with no controller due posts no
 batch, and the next tick collects nothing.
 
+- **(2026-12-01, SEAT2-0; see ADR 0065, Proposed.)** Balance run 46555591324 (cross, Normal-Normal,
+  seeds 1-20, after SEAT1, #906) still gave the bottom seat 16 of 17 decisive matches. ADR 0065
+  proposes that the seats of one think slot (the consecutive ticks of a stagger, ADR 0030 §2) read
+  views built before the slot's first step and that their Commands land together, in the step of
+  the first tick after the slot's last think, after the human's Commands of that tick, in think
+  order. A lone seat's slot is its own tick, so its Commands still enter step T+1, as above; that
+  is every shipped mode. Once ADR 0065 is accepted it supersedes, for a slot of more than one seat,
+  the paragraph above ("step T+1 ... At most one batch is in flight") and step 1's "A batch is
+  collected exactly once, in the job of the tick after its views": at most one slot is open (one
+  think on the AI thread, the Commands held from the slot's earlier thinks, the views waiting for
+  their tick), and the lag of a view is `PlayerView.lag_ticks`. Until then this section stands.
+
 - **The order inside a batch** is the order of the thinks (ascending player, then list order) and,
   inside one think, the order the controller appended them. `Sim.step`'s sort by (tick, player,
   sequence) is unchanged.
