@@ -474,7 +474,7 @@
 			"approved": "Text approved by Michael 2026-11-30",
 			"edits": {
 				"container": "ogg",
-				"max_seconds": 2.5
+				"max_seconds": 3.0
 			},
 			"id": "renew_annoyed_5",
 			"kind": "annoyed",
@@ -487,7 +487,7 @@
 			"approved": "Text approved by Michael 2026-11-30",
 			"edits": {
 				"container": "ogg",
-				"max_seconds": 2.5
+				"max_seconds": 3.0
 			},
 			"id": "renew_annoyed_6",
 			"kind": "annoyed",
@@ -500,7 +500,7 @@
 			"approved": "Text approved by Michael 2026-11-30",
 			"edits": {
 				"container": "ogg",
-				"max_seconds": 2.5
+				"max_seconds": 3.0
 			},
 			"id": "renew_annoyed_7",
 			"kind": "annoyed",
