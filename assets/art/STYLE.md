@@ -2731,7 +2731,6 @@ in doubt, choose a plainer real-world form.
 | Wellhead | A square concrete pad with a squat valve tree: a stout steel column with two flanges and two short arms that end in valves with dark hand-wheels, a small lamp on the cap, and a low flowline with a choke block running off to the south-east; neutral, no team colour. | `fields/wellhead.svg`, 112x116, anchor (56, 88); `fields/wellhead_shadow.svg`, 140x72, anchor (56, 31) |
 | Brine intake | A square pale concrete pad with a white ceramic well casing, a pale brine-green band and a small grey pump head, and a pipe bending down into a low trough of brine; neutral, no team colour. | `fields/brine_intake.svg`, 112x116, anchor (56, 88); `fields/brine_intake_shadow.svg`, 140x72, anchor (56, 31) |
 | Pumpjack (P830) | The oil field's prop: the wellhead's pad with a skid, motor box and gearbox, two A-frame samson posts, a dark walking beam with a muted rust horse head, a bridle and polished rod into a stuffing box, and two cranks with sector counterweights; 12 frames of one slow nod; neutral, no team colour. | `fields/pumpjack_fNN.svg` (NN 00 to 11), 106x116, anchor (53, 87); `fields/pumpjack_shadow.svg`, 150x68, anchor (59, 34) |
-| Crater | A dark round pit seen as a 2:1 ellipse, its north-west wall in shade, inside a ragged lit ring of thrown earth with cracks and rock chips across a wide soot stain, radius 1.5 tiles. | `decals/crater.svg`, 288x144, anchor (144, 72), see "Fields" |
 | Baked crater | Three pre-rendered crater variants (a soot pit in a ring of thrown earth with debris) and a shell scorch, on one sheet; radius 1.5 tiles (the scorch 0.34). | `decals/craters.png`, 864x200, rects and anchors in `CraterRegions`, see "Fields" |
 | Life atlas | Lumpy grey and white cloud puffs of three to six round lobes in three tones with a dark rim, tall single and low three-tongue yellow-white flames with a charcoal edge, small pointed sparks and low flat heaps of dust, each on its own clear cell. | `fx/life_atlas.svg`, 552x536, import scale 0.5, see "Life effects" |
 | Strike atlas | A dark auger lance of steel with a collar, four helical flights and a swept-back yellow-white burn, falling or rising; a mint teardrop seed with a trail; a flat mint hexagon of light with a dark green edge; a yellow-white and a mint flash; a flat ground ring and a shadow. | `fx/strike_atlas.svg`, 480x472, import scale 0.5, see "Life effects" |
@@ -3843,26 +3842,16 @@ cell nearest it. A mirror match draws one look and one prop a field.
   (every FOSSIL cell 0) and under Reduced effects. **Readability**: at 32 px each frame on grass and on
   sand has a body of at least 150 pixels more than 25 grey levels from the ground and a tone spread
   of 50 (`tests/art/test_field_art.gd`).
-- **Crater** (`decals/crater.svg`): the decal a destroyed building and the rupture leave (ADR 0023
-  sections 2 and 10; P115 and P112b draw it in the `DecalLayer`). **288 x 144** at 2x, anchored at the
-  middle of the pit, **(144, 72)**: a ground circle of **radius 1.5 tiles (1500 milli)**, which is a
-  2:1 ellipse of 136 x 68 px at 2x. The view scales it as a whole, so the circle stays a circle: a
-  rupture of radius `r` milli at the scale `r / 1500` (3000 milli, scale 2), a destroyed building at
-  the scale its row chooses (the gallery shows scales 1 and 0.5). A dark round pit seen as a 2:1
-  ellipse, its north-west wall in shade and a lit lip on its south-east edge, inside a ragged ring of
-  thrown earth that is lit on the north-west, with eight cracks and ten rock chips running out across
-  a wide soot stain (black at 30 % and 25 % as two flat groups, so it shows on grass and on sand).
-  Earth #6F583B, #8A6F4D and #A3865E, the pit #3A3128 and #221C17, cracks #2B241E, chips #6E6A66
-  and #8C8782. At 32 px wide in greyscale it is a dark ring round a black eye on both grounds; the pit is
-  more than 60 grey levels darker than grass (127) and sand (186).
+- **Crater** (`decals/crater.svg`, P105): retired by P766 (v1.97); the game, `MineLayer`'s scorch
+  and the gallery draw the baked crater sheet below.
 - **Baked crater sheet** (`decals/craters.png`, plan row P761, ADR 0059; drawn in the `DecalLayer`
-  from P766 and P753, `crater.svg` until then): **864 x 200** at 2x, pre-rendered by
+  from P766, a variant per crater by its id, and in `MineLayer` as the mine's scorch): **864 x 200** at 2x, pre-rendered by
   `bash scripts/prerender.sh --crater` from the four models in `assets/art/models/fx/craters/`
   (a heightfield on a square grid mesh, vertex coloured, with debris blocks, lit by the bake's sun).
   Three crater variants of **288 x 160** in a row, `crater_a` (a round pit, a full rim), `crater_b`
   (wider and shallower, more thrown earth) and `crater_c` (deep and narrow, a high rim), each
   anchored at the pit's ground point **(144, 86)** with the ground circle of **radius 1.5 tiles
-  (1500 milli)** of `crater.svg`, so the view's scale `r / 1500` holds; under them the shell scorch
+  (1500 milli)**, drawn at `CraterRegions.draw_scale` (the art is at 2x); under them the shell scorch
   `scorch_shell`, **64 x 40**, anchor **(32, 21)**, radius **340 milli**, a shallow dent and a soot
   stain. `game/view/CraterRegions.gd` lists the rects, anchors and radii. The pit is soot (RGB 15, 14, 13
   to 51, 50, 49) fading out to the earth of the rim (RGB 102, 84, 64 and darker), the debris
@@ -4370,4 +4359,5 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-01 | v1.93 (P656c2b, lane s5, ADR 0053 section 7, no rule change; v1.91 is P761's): Curlew Crags' ridges cast a shadow on the ground at their sunny-side foot: the low edge step (0.27 tall) shades a band about 0.22 tile wide, as the bake's sun casts (0.8 tile a tile of height, towards +x), so a ridge has a lit and a shaded side. Two flat ground pieces `rock/shadow/<nw, nw_w>` from `crags_ridge_detail.tres` on `GroundLayer`'s shade layer, a `raised_walls` kit only; the Crags ground page stays at 408 rows, the wall band at 464. |
 | 2026-11-30 | v1.94 (P798, art-director, ADR 0060 section 8, Michael's look of 2026-11-30): the Motor Hall's sliding-slat gate, a titanium seam making the shut gate two leaves in the hull and a `door` of 3 frames that opens it from the middle out over a mint guide strip ("Doors" under "Buildings"). |
 | 2026-12-01 | v1.95 (P820, ADR 0061 section 8, lane s10, no rule change; v1.94 is P798's): Facet's refinery and harvester are now called the Salt Hall (`renew_refinery`) and the Brine Runner (`renew_tanker`) in the tables and the text above; ids, art ids, models and art unchanged. The change log keeps the old names where they were written. |
+| 2026-12-01 | v1.97 (P766, lane s5, ADR 0059, no rule change; v1.95 is P820's, v1.96 P799b's): the game draws its craters from the baked crater sheet `decals/craters.png` (P761): a variant per crater by its id (`DecalLayer.crater_variant`, `LifeClock.pick`), its pit's ground point (the variant's anchor) on the crater's point, its ground circle at `CraterRegions.draw_scale`, lifted craters as before; `MineLayer`'s scorch is the sheet's `scorch_shell`; the gallery's craters are `crater_a`. `decals/crater.svg` and its CREDITS row are deleted (nothing reads it). |
 | 2026-12-01 | v1.100 (P818, lane s5, no rule change; v1.95 is P820's, v1.96 P799b's, v1.97 P766's, v1.98 P764's, v1.99 B14's): the Salt Hall (`renew_refinery`) is a salt and battery works: a low glass hall around the kept dock mouth, three titanium evaporation pans with pale brine stepping down from west to east, a glass pump column at the back west corner, and white salt heaps and two battery racks on the open east slab. The steam rises from the two upper pans and stops at damage stage 2. The hull is 384 x 306 with its anchor at (192, 114) (was 384 x 294 and (192, 101)), the shadow 456 x 230; 63 px tall at zoom 1 and a team share of 9.8 %. The dock, the footprint and the art id are unchanged. |
