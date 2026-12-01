@@ -335,7 +335,7 @@ func test_the_band_and_the_sorted_page_still_fit_with_the_ramps_and_corners() ->
 	assert_int(_sort.atlas.wall_band_rows()).is_between(1, BAND_ROWS_MAX)
 	assert_int(_sort.atlas.page_px(IsoAtlas.PAGE_SORTED).y).is_less_equal(IsoAtlas.PAGE_MAX_PX)
 	# The cross-faction page.
-	assert_int(_sort.atlas.wall_band_rows() + 2756).is_less_equal(PageBudget.ROWS)
+	assert_int(_sort.atlas.wall_band_rows() + 2816).is_less_equal(PageBudget.ROWS)
 
 
 ## The standard kit has the back-corner (s) art since P688d: the sandbox's s corner draws its own

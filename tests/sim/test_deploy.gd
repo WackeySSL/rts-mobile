@@ -390,8 +390,9 @@ func test_a_whole_deploy_runs_through_the_sim_and_two_runs_agree() -> void:
 			_step(world)
 			run_hashes.append(world.state_hash())
 			var row: int = world.index_of(id)
-			if started < 0 and world.ready_tick[row] > 0:
+			if world.ready_tick[row] > 0:
 				started = world.tick
+				break  # The set-up has begun; the swap is `test_deploy_swap.gd`'s (P855).
 		assert_int(started).is_greater(0)
 		var row_now: int = world.index_of(id)
 		assert_int(world.carry_mode[row_now]).is_equal(Deploy.DEPLOYING)

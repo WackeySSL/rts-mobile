@@ -21,7 +21,8 @@ const MILLI_PER_TILE: int = 1000
 ## P110; then `Mines.run` blasts the triggered mines),
 ## dead rows leave (REMOVE: boarding squads first, `Carry.board`, then a mission's PLANT charges,
 ## `Mission.charge_step`, then a dead carrier's squads, ejected or killed, `Carry.perish`, then the
-## mission's captives at their extraction areas, `Mission.remove_step`) and their vision ends,
+## mission's captives at their extraction areas, `Mission.remove_step`, then the HQ vehicles whose
+## set-up ended, `Deploy.finish`) and their vision ends,
 ## then a space centre's sweep follows its building (REMOVE: `Reveal.run`, P233), the players
 ## whose turn it is move their fog (FOG: `FogUpdate.run`, every `fog_period_ticks`, after
 ## `FogUpdate.begin` emptied their dirty lists), the economy runs (ECONOMY: `Power.run`,
@@ -88,6 +89,7 @@ static func step(world: World, commands: Array[Command], probe: SimProbe = null)
 	Mission.charge_step(world)  # PLANT charges, before a killed carrier ejects (ADR 0056 s. 8).
 	Carry.perish(world)  # A dying carrier ejects its squads, the rest die.
 	Mission.remove_step(world)  # Captives at their pick-up leave (ADR 0056 section 6).
+	Deploy.finish(world)  # Set-up vehicles become their Headquarters (ADR 0063 section 5).
 	world.remove_dead()
 	Reveal.run(world)  # The space centre's sweep follows its building (ADR 0036 section 11).
 	if probe != null:

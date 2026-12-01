@@ -1,9 +1,10 @@
 class_name Deploy
 extends RefCounted
-## The HQ vehicle's deploy (ADR 0063 sections 2 and 3): the DEPLOY command (`apply_deploy`, in
-## COMMANDS) and the arrival and set-up (`run`, ECONOMY after `Mines.lay`). The swap into the
-## Headquarters at `ready_tick` (`finish`, P855) comes in a later row; until then a row in set-up
-## waits on its reserved footprint. Integers only; `run` allocates only on an arrival.
+## The HQ vehicle's deploy (ADR 0063 sections 2, 3 and 5): the DEPLOY command (`apply_deploy`, in
+## COMMANDS), the arrival and set-up (`run`, ECONOMY after `Mines.lay`), the swap into the
+## Headquarters at `ready_tick` (`finish`, REMOVE right before `remove_dead`) and the one-at-a-time
+## limit of a QUEUE (`queue_refused`, `type_owned_max`). Integers only; `run` and `finish` allocate
+## only on an arrival or a swap.
 
 ## `carry_mode` of a vehicle that drives to its spot and sets up there (after `Carry` 1 UNLOAD and
 ## `Mines` 2 LAYING and 3 SWEEPING).
@@ -155,3 +156,82 @@ static func _can_deploy(world: World, row: int, player: int) -> bool:
 ## `table[type]`, or 0 for a type past the table.
 static func _entry(table: PackedInt32Array, type: int) -> int:
 	return table[type] if type >= 0 and type < table.size() else 0
+
+
+## REMOVE, right before `World.remove_dead` (ADR 0063 section 5): every row in set-up whose
+## `ready_tick` has come (<= stamp) and whose hp is above 0 (one killed in this tick's FIRE does not
+## deploy) becomes its Headquarters. The HQ is appended complete at the footprint through
+## `Buildings.add` (SPAWNED, `had_producer`, the tiles stay blocked), with the vehicle's share of
+## hit points, `ceil(hq_max_hp * hp / vehicle_max_hp)`, at least 1; then the vehicle gets hp 0 and
+## the mark `DEPLOYED`, so `remove_dead` takes it out with DIED flag 6 and no loss, and event
+## `[DEPLOYED, vehicle id, HQ id, x, y, owner, 0, 0]` (the HQ's centre). `stat_built` does not count
+## it again. A full row table refuses the HQ: the vehicle then waits and tries again next tick. Rows
+## appended here are past `count` and not visited.
+static func finish(world: World) -> void:
+	var modes: PackedInt32Array = world.carry_mode
+	var due: PackedInt32Array = world.ready_tick
+	var alive: PackedInt32Array = world.hp
+	var count: int = mini(modes.size(), world.unit_id.size())
+	var stamp: int = world.tick + 1
+	for row: int in count:
+		if modes[row] != DEPLOYING:
+			continue
+		if due[row] <= 0 or due[row] > stamp or alive[row] <= 0:
+			continue
+		_swap(world, row)
+
+
+## Whether `player` may not queue one more of `type` (ADR 0063 section 1): its `type_owned_max` is
+## above 0 and the player already owns that many, living rows and queued entries (every tab)
+## counted together.
+static func queue_refused(world: World, player: int, type: int) -> bool:
+	if type < 0 or type >= world.type_owned_max.size() or world.type_owned_max[type] <= 0:
+		return false
+	var owned: int = 0
+	var owners: PackedInt32Array = world.owner
+	var types: PackedInt32Array = world.type_index
+	var alive: PackedInt32Array = world.hp
+	for row: int in mini(owners.size(), types.size()):
+		owned += int(owners[row] == player and types[row] == type and alive[row] > 0)
+	var queued: PackedInt32Array = world.queue_type
+	var slots: int = world.queue_slots
+	for tab: int in World.TABS:
+		var queue: int = player * World.TABS + tab
+		if queue >= world.queue_count.size():
+			break
+		for slot: int in world.queue_count[queue]:
+			owned += int(queued[queue * slots + slot] == type)
+	return owned >= world.type_owned_max[type]
+
+
+## The swap of row `row` (see `finish`). Reads the World afresh: `Buildings.add` appends a row.
+@warning_ignore("integer_division")
+static func _swap(world: World, row: int) -> void:
+	var owner: int = world.owner[row]
+	var type: int = world.type_index[row]
+	var hq: int = world.type_deploys_to[type]
+	var cell: int = world.deploy_cell[row] - 1
+	var cols: int = world.map_cols
+	if hq < 0 or cols <= 0 or cell < 0:
+		return
+	# `add` blocks the footprint again: its tiles are 0 since the set-up, so only `map_version` moves.
+	var hq_id: int = Buildings.add(world, owner, hq, cell % cols, cell / cols, true)
+	if hq_id == 0:
+		# The row table is full: the vehicle waits for room. A factory's waiting spawn may take a freed
+		# row first; unreachable with 2 players today (at most 230 of 256 rows, review of #924).
+		return
+	var hq_row: int = world.unit_id.size() - 1
+	var hq_max: int = maxi(_entry(world.type_max_hp, hq), 1)
+	var vehicle_max: int = maxi(_entry(world.type_max_hp, type), 1)
+	world.hp[hq_row] = maxi((hq_max * world.hp[row] + vehicle_max - 1) / vehicle_max, 1)
+	world.hp[row] = 0
+	world.build_left[row] = DEPLOYED
+	var events: PackedInt32Array = world.events
+	var at: int = events.size()
+	events.resize(at + World.EVENT_STRIDE)  # The last two ints of the record stay 0.
+	events[at] = World.Event.DEPLOYED
+	events[at + 1] = world.unit_id[row]
+	events[at + 2] = hq_id
+	events[at + 3] = world.pos_x[hq_row]
+	events[at + 4] = world.pos_y[hq_row]
+	events[at + 5] = owner

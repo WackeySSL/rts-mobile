@@ -642,16 +642,18 @@ the aircraft in each faction's roster (Vehicles tab). The minelayers follow them
 ### The HQ vehicles (ADR 0063, P857 and P858)
 
 The vehicle each side builds to found another Headquarters (ADR 0063 sections 1 and 9): Facet's **Hubcar**
-(`renew_hq_vehicle`, P858); Ironward's Spudder joins this table with P857. Each is a `veh` model at detail 2 with a
+(`renew_hq_vehicle`, P858) and Ironward's **Spudder** (`fossil_hq_vehicle`, P857). Each is a `veh` model at detail 2 with a
 hull in 16 directions, a cast shadow and an item card, no turret, no damage picture and no lift; P859 puts it at the
 end of its side's roster. **Not C&C's MCV** (ADR 0063 section 9, Michael 2026-11-30): no cab-forward truck with a boxy
-rear body, no crane boom or folded crane arm, no yellow-grey construction livery, no lid that opens like a box.
+rear body, no crane boom, jib, hook or folded crane arm, no yellow-grey construction livery, no lid that opens like a box.
+The forms are written here in words before they are modelled.
 
 | Model | Silhouette |
 | --- | --- |
 | `renew_hq_vehicle` | Hubcar: a low, long six-wheeled flatbed with faceted corners, its lower body, sloped nose and deck in team-colour panels between white rails and thin white sills, a low glass canopy set into the nose with a team plate behind it and a mint light strip below it, and on the deck a tall folded hexagonal glass hub, belted in team colour, on a team-colour ring under a white cap, its solar petals stacked flat on top (team colour and blue-grey in turn) round a small mint core, with four folded dark pads at the deck's corners and a team plate at the tail. |
+| `fossil_hq_vehicle` | A long low crawler on two long dark tracks with seven road wheels each, a flat dark gunmetal hull under a team-coloured deck, a low sloped armoured nose with a dark slit window and a lamp bar and no cab, a squat winch house with team-coloured flanks on the rear half and a fat steel cable drum lying across its front, a square lattice drilling mast folded flat along the whole back from a hinge on the winch house roof to a crown block resting in a small A-frame over the nose, and four stowed outrigger beams at the deck corners, each with a jack and a round foot pad held up. |
 
-- **Words first** (ADR 0063 section 9): "a low six-wheeled white-ceramic flatbed carrying a folded hexagonal glass hub
+- **The Hubcar's words first** (ADR 0063 section 9): "a low six-wheeled white-ceramic flatbed carrying a folded hexagonal glass hub
   with solar petals stacked flat; it settles on four pads and the petals start to fan out" (the brace, P864). The
   deck is team colour rather than white: the detail-2 team band (30 to 65 % of the default view, ADR 0050 A3) cannot
   be met with a white deck under a glass hub (a white deck measured 12.8 %). The white stays on the canopy pod, the
@@ -661,15 +663,37 @@ rear body, no crane boom or folded crane arm, no yellow-grey construction livery
   it overlaps the Linecar 0.81, the Fuel Runner 0.75 and 0.74, the Swift 0.69, the Torque 0.65 and the Arcline 0.60
   in d10 and d06 (`tests/art/test_hq_vehicle_art.gd` holds every pair under 0.85; the first, lower hub gave 0.86
   against the Linecar).
-- **Team colour.** The lower body, nose, deck, the hub's ring, belt and two of its petals, a plate behind the canopy
+- **The Hubcar's team colour.** The lower body, nose, deck, the hub's ring, belt and two of its petals, a plate behind the canopy
   and one at the tail: 36.1 % of the default view (d10) and 35.4 to 48.6 % in every direction (30 to 65 % and 25 to
   75 %).
-- **Running gear and emitters.** `wheels` (six); an `exhaust` at the tail, a `damage` point and the KRITISK `burn2`
+- **The Hubcar's running gear and emitters.** `wheels` (six); an `exhaust` at the tail, a `damage` point and the KRITISK `burn2`
   on the hub, a `hang` bracket on the camera side; `scar_milli` 500.
 - **Canvas.** Hull 162 x 106, shadow 224 x 114, in 2x px. The pages count every sheet of the index, so they grow now,
   although no match bakes the Hubcar until P859 rosters it: page 1 cross-faction 2768 to 2835 and the Lumen Accord
   mirror 2621 to 2716; page 2 cross-faction 2602 to 2720 and the Lumen Accord mirror 1480 to 1596
   (`test_iso_atlas_budget.gd`); every page inside 3584.
+- **The Spudder's form, in words (P857).** An oilfield crawler rig, not a truck: the body is one long flat tracked
+  deck (about 1.7 tiles, the longest ground vehicle), and what stands on it is a tool, not a box. The drilling mast
+  is a tapered square derrick of steel chords and zigzag lacing, lying down nose-first: wide and deep at its hinge on
+  the winch house, narrow at the crown block (a steel block with a team-coloured sheave) that rests in a slim A-frame
+  over the nose. Nothing hangs from it (no hook, no line), it has no cab or operator's seat of its own and it never
+  swings: in P864's brace frames the four jacks come down on their pads and the mast starts to lift about its hinge,
+  as a land rig raises its derrick, and then the Rigworks rises in its place. The driver sits in the armoured nose
+  behind a slit window; there is no cab block. The winch house is low and chamfered with a vent grille on its roof
+  and a fat cable drum across its front, so the mast foot, the drum and the house read as the rig's draw-works.
+- **The Spudder's team colour.** The deck, the sloped nose, the winch house flanks, the four jack pads and the crown sheave; the
+  hull, the tracks, the mast and the drum stay dark gunmetal and steel (Ironward's L2 look: large team panels over a
+  dark body, as the Bullhead and the Bunk Wagon). Measured at zoom 1: 34.0 % of the default view (d06) and 26.9 to
+  36.2 % in every direction (the key band's 30 to 65 % and 25 to 75 %, `tests/art/test_hq_vehicle_art.gd`).
+- **The Spudder's size and height.** The longest ground vehicle (about 1.8 tiles with the crown block over the nose, longer than the
+  Tanker), no wider than 1.1 tiles: the stowed jacks stand inside the deck's width. The mast lies low enough that the
+  health bar stands 44 px over the ground point at zoom 1 (the vehicles' 14 to 45 px); its hull canvas is 188 x 140.
+- **The Spudder apart from its neighbours.** At 32 px in greyscale (default view, hulls only) the Spudder overlaps the Flarejack
+  0.50, the Bullhead, the Mortar Rig and the Tanker 0.79, the Bunk Wagon 0.76 and the Shot Truck 0.71 (the test holds
+  0.85). It is told from the Shot Truck, whose drill mast also lies on its bed, by its tracks, its missing cab and the
+  wide lattice of its mast, and from the Bunk Wagon by its open deck under the mast where the wagon has a tall box.
+- **The Spudder's running gear and emitters.** `tracks`; an `exhaust` and the `damage` and `burn2` points on the winch house roof
+  and a `hang` bracket on the right flank. No turret, no muzzle, no damage picture (a unit shows none).
 
 ### The minelayers (P292)
 
@@ -2657,6 +2681,7 @@ in doubt, choose a plainer real-world form.
 | Bunk Wagon (`fossil_bunk_wagon`) | A tall riveted crew box in Ironward orange on two long dark tracks, an orange deck and sloped nose under it, a steel roof edge round an orange roof with a round hatch, a vent and a lamp, a small rimmed team plate on the roof, three dark slit windows down each side, a dark rear door and a thin iron ladder up the right flank. | `iso/fossil/veh/fossil_bunk_wagon_{hull,shadow}_d<NN>.svg`, 16 + 16 frames, 158x124 |
 | Linecar (`renew_linecar`) | A low, long car with cut corners on four dark wheels, its whole lower body and sloped nose in team-colour panels with a thin white sill on each flank, two dark door seams, a long glass roof under a white lid with a team plate, a mint light strip on its blunt nose, a dark bumper at each end and a small mint beacon at the tail. | `iso/renew/veh/renew_linecar_{hull,shadow}_d<NN>.svg`, 16 + 16 frames, 150x92 |
 | Shot Truck (`fossil_shot_truck`) | A low flatbed truck on six dark wheels with orange hubs, an orange boxed cab with a rimmed team plate on its roof and a lamp bar, and on the orange bed a long steel drill mast on an orange housing laid slantwise on two iron cradles with its bit reaching past the tail, four fat orange shot cans with steel caps standing beside it, and orange rails down the bed. | `iso/fossil/veh/fossil_shot_truck_{hull,shadow}_d<NN>.svg`, 16 + 16 frames, 190x138 |
+| Spudder (`fossil_hq_vehicle`) | A long low crawler on two long dark tracks, a flat dark gunmetal hull under a team-coloured deck, a sloped armoured nose with a slit window and no cab, a squat winch house with a fat cable drum, a tapered square lattice drilling mast folded flat along the whole back to a crown block resting in an A-frame over the nose, and four stowed outrigger jacks at the corners. | `iso/fossil/veh/fossil_hq_vehicle_{hull,shadow}_d<NN>.svg`, 16 + 16 frames, 188x140 |
 | Seeder (`renew_seeder`) | A four-wheeled planter on a dark gunmetal chassis with a team-colour cab and deck, a small glass windscreen and a mint light on its nose, behind the cab a tall hexagonal glass hopper standing in a deep team-colour collar with a white band and a white cap with a mint light, and at the tail a jointed dark gunmetal planting arm that drops a white spike towards the ground. | `iso/renew/veh/renew_seeder_{hull,shadow}_d<NN>.svg`, 16 + 16 frames, 152x118 |
 | Shot charge and pulse seed marks (`assets/art/svg/marks/mine_<faction>_<own\|known>.svg`) | A squat steel can with an orange cap, and a flat white hexagonal plate with a team ring under a tall white spike with a mint light; the known enemy marks add a ring of dark dashes with a pale inner edge. | `svg/marks/mine_<faction>_<own\|known>.svg`, 144x96, ground point (72, 60), Keep File |
 | Patchers (`fossil_patchers`) | Two stocky olive figures under round steel pot helmets with a warm goggle strip, one with a wide steel kit chest and a warm lamp on its back under a team lid, the other with a long rust roll of patch line over its shoulders with a team cap at each end, a team yoke across each chest. | `iso/fossil/inf/fossil_patchers_{hull,shadow}_d<NN>.svg` and `_{walk,idle}_d<NN>_f<K>.svg`, 8 + 8 + 32 + 16 frames, 72x62, from `models/fossil/fossil_patchers.tres` |
@@ -2929,6 +2954,12 @@ camera zoom 1 are world px, and the SVG is twice as large.
   the repair drone and its shadow (`drone`, `drone_shadow`) of the Drone Dock's repairs.
 - `fx/strike_atlas.svg`, 480 x 472 at 2x (240 x 236 px, about 10 KB): the sprites of `StrikeFx` (z 55), the
   two superweapon looks.
+- `assets/art/fx/<kind>.png` (ADR 0059 section 3, plan rows P760 and P762): baked flipbooks, one strip of
+  16 square cells of 96 px per kind, rendered by `scripts/prerender.sh --fx` from
+  `assets/art/models/fx/<kind>_fx.tres`; the base anchor of a cell (`FxRegions.ANCHORS`) is the ground
+  point the game puts on the source. `explosion_smoke` (P762e): the smoke of a blast, warm dark grey
+  (about #2D2520 over its opaque texels), dense at birth, growing from about a third to two thirds of
+  its cell and thinning as it rises; smoke only, the hot core is P773's fireball shader.
 
 A layer draws a frame as a quad of its region, with `modulate` Color(1, 1, 1, alpha) and no other
 tint (the colours are baked in), growing and fading as its own rows say (the numbers are in
@@ -4301,7 +4332,9 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-11-29 | v1.80 (P688c trim, art-director, ADR 0055 R5, no look change): every straight ramp and corner piece is trimmed from the top to one empty row over its art (per-key heights 66 to 130, origin (64, height - 32)), and the relief band stays under main's lit-only cap of 640 (P742): with the 34 ramp pieces and the props it is 402 rows. The back corner `s` is not shipped (P688d owns it) |
 | 2026-11-30 | v1.81 (P688c slope light, art-director, Michael 2026-11-30 "with the slope light back"): `track_g0..g64` x (1.15 + 0.75 i / 64) on the round-2 colours, `track_lip` pale again, no rut stripes; straights and corners checked to the same hue and height tone; relief band rows unchanged (pixels only) |
 | 2026-11-30 | v1.82 (P858, art-director, ADR 0063 section 9, approved by Michael 2026-11-30; v1.77 to v1.81 are P830's and #868's): Facet's HQ vehicle, the Hubcar, a low six-wheeled team-colour flatbed carrying a tall folded hexagonal glass hub under a white cap with its solar petals stacked flat (section "The HQ vehicles"). |
+| 2026-11-30 | v1.83 (P857, art-director, ADR 0063 section 9): the Spudder (`fossil_hq_vehicle`), Ironward's HQ vehicle, as a detail 2 `veh` model in 16 directions with a shadow and an item card; its form is written in words first ("The HQ vehicles") and keeps off C&C's MCV look; approved by Michael 2026-11-30 |
 | 2026-11-30 | v1.84 (P816, art-director, ADR 0061): the brine field (`fields/brine_{full,half,dry}.svg`, a pale salt flat with brine pans, above sand in greyscale) and the brine intake prop with its shadow. |
 | 2026-11-30 | v1.85 (P656c2s, lane s5, ADR 0053 section 7, no rule change): the standard kit's rock bases 0-2 carry 3 to 5 low boulders and its scrub bases 5 to 7 low shrubs (blocked ground reads blocked on every kit map); no dark seam line along a blend's or shore's full side (`post.py --ground`); every standard and Heron ground piece re-baked |
 | 2026-11-30 | v1.86 (P656h, lane s5, ADR 0053, no rule change): side variants: a second, mirrored piece of every blend side and of the shore and rock edge sides towards grass, sand or scrub, picked by a hash of the edge ("Side variants" under the kit's ground rules); 36 pieces a kit. |
 | 2026-11-30 | v1.88 (P688d, art-director, ADR 0055 R5, no rule change; Michael's answers on round 1: the s corner and the terraced se/sw ramps are kept, the crest gets another round): the plateau back-edge crest is a cliff edge: a bevelled lip, a dark drop line and a soft cast shadow that fades out (about 13 texels), joined with no break at cell joints (bands owned by screen column); crest canvases are 128 x 56 with origin (64, 112) (8 rows of head); the back corner `s` (4 pieces, the kit's 16) in the standard kit and Heron's; the `se`/`sw` ramps and `s` corner get terrace lines, a dark foot band and no stub cheeks as functions of the tone step; relief band with props 404 rows (402), cap 640 |
+| 2026-11-30 | v1.89 (P762e, art-director, ADR 0059 section 3): the first baked flipbook, `fx/explosion_smoke.png` (16 x 96 px, warm dark grey smoke of a blast, no fire), and its line in "Life effects". Look approved by Michael 2026-11-30 |

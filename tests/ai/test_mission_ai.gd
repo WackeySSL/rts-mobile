@@ -210,3 +210,70 @@ func _step(id: StringName, trigger: int, threshold: int, action: int) -> Tutoria
 	step.action_type = &"heavy_tank"
 	step.target = TutorialStepDef.Target.HOME
 	return step
+
+
+## P706b: player 2 holds two of player 1's rifle squads in a lockup (a site of P720). The view marks
+## the lockup MISSION_HOLDING to its owner only, and the opponent mends its damaged Headquarters but
+## never the damaged lockup.
+func test_a_building_that_holds_captives_is_never_mended() -> void:
+	var scenario: ScenarioDef = _scenario()
+	var lockup: BuildingDef = BuildingDef.new()
+	lockup.type_id = &"test_lockup"
+	lockup.cost = 500
+	lockup.max_hp = 1000
+	lockup.armour = World.Armour.BUILDING
+	lockup.sight_range = 3000
+	lockup.footprint = Vector2i(2, 2)
+	lockup.carry_slots = 2
+	var hold: SpawnDef = Mission.spawn(2, Mission.BARRACKS, 1, Vector2i(14, 10), &"hold")
+	hold.unit = lockup
+	scenario.spawns.append(hold)
+	scenario.mission.groups.append(Mission.group(&"hold", 2, 0))
+	scenario.mission.groups.append(Mission.group(&"crew", 1, 0))
+	var site: MissionCaptiveDef = MissionCaptiveDef.new()
+	site.id = &"cells"
+	site.unit_type = &"rifle_squad"
+	site.count = 2
+	site.holding_group = &"hold"
+	site.release = 0
+	site.muster_tile = Vector2i(5, 5)
+	site.extraction = &"home"
+	site.group = &"crew"
+	scenario.mission.areas = [Mission.area(&"home", Vector2i.ZERO)]
+	scenario.mission.captives = [site]
+	assert_array(MissionRules.problems(scenario)).is_empty()
+	var world: World = World.from_scenario(scenario, DetRandom.create(7, DetRandom.STREAM_SIM))
+	var lockup_id: int = _holding(world)
+	var hq_id: int = 9
+	(
+		assert_int(PlayerView.of(world, 2).own_mission(lockup_id) & PlayerView.MISSION_HOLDING)
+		. is_not_equal(0)
+	)
+	assert_int(PlayerView.of(world, 1).own_mission(lockup_id)).is_equal(0)
+	assert_int(PlayerView.of(world, 2).own_mission(hq_id)).is_equal(0)
+	world.hp[world.index_of(lockup_id)] = 200
+	world.hp[world.index_of(hq_id)] = world.type_max_hp[world.type_index[world.index_of(hq_id)]] / 5
+	world.credits[2] = 5000
+	var controllers: Array[AiController] = [Rig.opponent("fossil", "normal", 2, 5)]
+	var commands: Array[Command] = []
+	var batch: AiBatch = AiBatch.new()
+	var mended: Array[int] = []
+	for _tick: int in 120:
+		AiDriver.lagged_tick(world, controllers, commands, batch)
+		for command: Command in commands:
+			if command.type == Command.Type.MEND:
+				mended.append(command.target_id)
+			command.tick = world.tick
+		Sim.step(world, commands)
+		commands.clear()
+	assert_bool(mended.has(hq_id)).is_true()
+	assert_bool(mended.has(lockup_id)).is_false()
+
+
+## The id of player 2's lockup: its only `test_lockup` row.
+func _holding(world: World) -> int:
+	var type: int = world.type_ids.find(&"test_lockup")
+	for row: int in world.unit_count():
+		if world.type_index[row] == type:
+			return world.unit_id[row]
+	return 0
