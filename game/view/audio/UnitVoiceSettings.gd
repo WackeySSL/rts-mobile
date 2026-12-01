@@ -16,6 +16,11 @@ extends Resource
 ## The Sfx bus is lowered by this much while a line plays, and comes back over the release.
 @export var duck_db: float = 4.0
 @export var duck_release_ms: int = 120
+## UV1: the tap on the same own unit, each within `annoyed_window_ms` of the one before, from which
+## on an annoyed line answers instead of a select line; a longer pause, another unit or a new
+## selection starts the count again.
+@export var annoyed_after_taps: int = 4
+@export var annoyed_window_ms: int = 3000
 ## `Command.Type` values that speak an order line (one per frame, whatever the count).
 @export var order_commands: PackedInt32Array = PackedInt32Array()
 ## The subset of `order_commands` that speaks an attack line.
