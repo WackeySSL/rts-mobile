@@ -15,9 +15,9 @@ const OWN: String = "looks/heron/heron_"
 const PAGE_ROWS: int = 512
 const GRASS_BASES: int = 4  ## ADR 0053: at most 4 variants of a terrain a look replaces.
 ## Heron's own pieces: 4 grass, 4 sand and 4 water bases, 8 sand blends, 12 shores, 4 foam pieces
-## 6 roads each on grass and sand, 4 rock and 4 scrub bases, and P656g's 36 shores and 36 rock
-## edges by neighbour.
-const OWN_PIECES: int = 4 + 4 + 4 + 8 + 12 + 4 + 12 + 4 + 4 + 36 + 36
+## 6 roads each on grass and sand, 4 rock and 4 scrub bases, P656g's 36 shores and 36 rock edges
+## by neighbour, and P656h's second side pieces: 4 sand blends, 12 shores and 12 rock edges.
+const OWN_PIECES: int = 4 + 4 + 4 + 8 + 12 + 4 + 12 + 4 + 4 + 36 + 36 + 4 + 12 + 12
 
 
 func after_test() -> void:
