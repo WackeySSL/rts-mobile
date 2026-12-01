@@ -20,6 +20,7 @@ const FILLED: Array[StringName] = [
 	&"type_ids",
 	&"weapon_ids",
 	&"terrain_ids",
+	&"mission_site_holding",
 ]
 
 

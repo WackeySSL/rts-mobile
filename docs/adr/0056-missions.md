@@ -1268,7 +1268,10 @@ make it exact.
   `mission_site_freed`, `mission_items` and the `mission_item_*` state, x, y, holder and found
   bits, `mission_plant_progress` and `mission_claim_progress`.
 - **The fog holds in every list.** An item the mission's player (`mission_player`) has not found
-  is copied masked: state -1, x, y and holder 0, its found bits kept. The snapshot-only
+  is copied masked: state -1, x, y and holder 0, and the cell in its `mission_items` record 0 (it
+  lies on that cell). Every item's found bits, and an ITEM event's, are only that player's bit, so
+  another player's find tells nothing; an ITEM event of an item the player has not found carries no
+  state, place or holder either. The snapshot-only
   `mission_site_holding` names a site's holding building only while that player's fog shows a
   cell of its footprint or the player keeps a last-seen record of it (`ghost_id`), else 0; so a
   holding building seen once stays named on its record, and one never seen is not named.
@@ -1276,7 +1279,10 @@ make it exact.
   purpose: the view gates on fog there, as the target ring does; a later multiplayer fog pass can
   mask both lists together.
 - **The summary** (`from_snapshot`, a mission only): `captives_rescued` counts the EXTRACTED
-  members of the sites' captive groups, `items_delivered` the DELIVERED items.
+  members of the sites' captive groups, each group once (two sites may share one),
+  `items_delivered` the DELIVERED items.
+- The mission part of `capture()` is `MissionCapture` (`game/core/`), so `MatchSnapshot` stays
+  under 1,000 lines; it is empty without a mission.
 - **No golden moves, no `STATE_FORMAT` step:** the snapshot is not sim state.
 
 ## Consequences

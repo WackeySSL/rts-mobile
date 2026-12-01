@@ -53,24 +53,47 @@ func _capture(world: World) -> MatchSnapshot:
 	return snap
 
 
-## An item the mission's player has not found is copied masked (state -1, no place, no holder),
-## its found bits kept; once found it is copied as it stands.
+## An item the mission's player has not found is copied masked: state -1, no place, no holder, no
+## cell in its record, and no other player's found bit; once found it is copied as it stands, with
+## the player's own found bit only.
 func test_an_unfound_item_is_masked() -> void:
 	var world: World = _world()
 	world.mission_item_found[0] = 1 << 2  # Player 2 has found it, player 1 not.
 	var snap: MatchSnapshot = _capture(world)
+	var cell: int = MissionLoad.Item.CELL_X
 	var masked: Array = [
 		snap.mission_item_state[0],
 		snap.mission_item_x[0],
 		snap.mission_item_y[0],
 		snap.mission_item_holder[0],
 		snap.mission_item_found[0],
+		snap.mission_items[cell],
+		snap.mission_items[MissionLoad.Item.CELL_Y],
 	]
-	assert_array(masked).is_equal([-1, 0, 0, 0, 4])
+	assert_array(masked).is_equal([-1, 0, 0, 0, 0, 0, 0])
+	assert_array(Array(world.mission_items.slice(0, 2))).is_equal([5, 8])  # The World keeps it.
 	world.mission_item_found[0] |= 1 << 1
 	snap = _capture(world)
 	var shown: Array = [snap.mission_item_state[0], snap.mission_item_x[0], snap.mission_item_y[0]]
 	assert_array(shown).is_equal([MissionItemDef.State.LYING, 5500, 8500])
+	assert_array([snap.mission_items[cell], snap.mission_item_found[0]]).is_equal([5, 2])
+
+
+## The ITEM events go under the same fog: an enemy's find of an item the player has not found
+## carries no state, place, holder or found bit; one the player has found keeps them but the
+## enemy's bit.
+func test_item_events_are_masked_like_the_items() -> void:
+	var world: World = _world()
+	var event: PackedInt32Array = PackedInt32Array([World.Event.ITEM, 0, 5500, 8500, 0, 0, 4, 0])
+	world.events.append_array(event)
+	var snap: MatchSnapshot = _capture(world)
+	var at: int = snap.events.size() - World.EVENT_STRIDE
+	assert_array(Array(snap.events.slice(at))).is_equal([World.Event.ITEM, 0, 0, 0, -1, 0, 0, 0])
+	world.events[world.events.size() - 2] = 6  # Players 1 and 2.
+	snap = _capture(world)
+	assert_array(Array(snap.events.slice(at))).is_equal(
+		[World.Event.ITEM, 0, 5500, 8500, 0, 0, 2, 0]
+	)
 
 
 ## A site's holding building: 0 while the mission's player sees no cell of it, its id once a cell
@@ -175,3 +198,22 @@ func test_the_summary_counts_rescued_captives_and_delivered_items() -> void:
 	assert_array([summary.captives_rescued, summary.items_delivered]).is_equal([1, 1])
 	var skirmish: MatchSummary = MatchSummary.from_snapshot(snap, &"normal", &"m", 1, false)
 	assert_array([skirmish.captives_rescued, skirmish.items_delivered]).is_equal([0, 0])
+
+
+## Two sites sharing one captive group count its EXTRACTED members once.
+func test_two_sites_on_one_group_count_its_rescued_once() -> void:
+	var scenario: ScenarioDef = _scenario()
+	var second: MissionCaptiveDef = scenario.mission.captives[0].duplicate()
+	second.id = &"annex"
+	scenario.mission.captives.append(second)
+	scenario.spawns[scenario.spawns.size() - 1].unit.carry_slots = 4
+	assert_array(MissionRules.problems(scenario)).is_empty()
+	var world: World = World.from_scenario(scenario, DetRandom.create(5, DetRandom.STREAM_SIM))
+	var crew: int = world.mission_sites[MissionLoad.Site.GROUP]
+	var first: int = world.mission_groups[crew * MissionLoad.Group.STRIDE + MissionLoad.Group.FIRST]
+	for slot: int in range(first, first + world.mission_group_size[crew]):
+		world.mission_member_state[slot] = MissionGroupDef.MemberState.EXTRACTED
+	var summary: MatchSummary = MatchSummary.from_snapshot(
+		_capture(world), &"normal", &"m", 1, false, &"", &"fossil", &"c1m1"
+	)
+	assert_int(summary.captives_rescued).is_equal(4)
