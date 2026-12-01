@@ -235,7 +235,10 @@ before it either.
 - **The salt fields' ground:** a whole brine field on the dark ore ground may read wrong; the look
   gate decides, and P829 is ready.
 
-## Questions for Michael (at most 2)
+## Questions for Michael (answered 2026-12-01)
+**Michael's answers (2026-12-01, relayed by the lead): (a) nearest seat, and a gap of 6.** P825
+builds option (a) with `ore_kind_gap_tiles` 6; `ore_front_pairs` (option (b)) is not built.
+The questions as asked:
 1. **Who owns the middle fields?** (a) The side whose base is nearer: your fields are all on your
    half, and you fight by raiding the enemy's (recommended). (b) The middle pair is swapped, so
    your one forward field lies on the enemy's half and you must hold ground there (it needs map

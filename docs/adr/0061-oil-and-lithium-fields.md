@@ -820,7 +820,10 @@ digest. The P811 and P815 items below about halves, squares and `D` are supersed
 ## Questions for Michael
 All answered on 2026-11-29 (above). The names were screened on 2026-11-29 (web search, no hit; plan, Still open). The look gates remain.
 
-### Questions of 2026-12-01 (open)
+### Questions of 2026-12-01 (answered)
+**Michael's answers (2026-12-01, relayed by the lead): (a), and a gap of 6.** Each field belongs to
+the side whose base is nearer; at least 6 empty tiles between an oil or gas field and a salt field.
+The questions as asked:
 1. **Who owns the middle fields?** (a) Each field belongs to the side whose base is nearer, so
    your fields are all on your half and you fight by raiding the enemy's (recommended: simple,
    readable, no map edit, and the AI and the lessons need nothing new). (b) The middle pair is
