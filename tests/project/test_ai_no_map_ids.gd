@@ -48,3 +48,25 @@ func test_the_ai_names_no_map() -> void:
 			if text.contains(id.to_lower()):
 				fail("%s names the map %s" % [file, id])
 	assert_int(scanned).is_greater(20)
+
+
+## ADR 0056 section 11 (P706): no mission id either — no `c<chapter>m<place>` word, no catalog
+## mission's id and no `mission_<id>` file name, comments included.
+func test_the_ai_names_no_mission() -> void:
+	var pattern: RegEx = RegEx.create_from_string("\\bc[0-9]+m[0-9]+\\b")
+	var ids: Array[String] = ["mission_c"]
+	for id: StringName in MissionCatalog.load_default().mission_ids():
+		ids.append(String(id))
+	var scanned: int = 0
+	for file: String in DirAccess.get_files_at(AI_DIR):
+		if not file.ends_with(".gd"):
+			continue
+		scanned += 1
+		var text: String = FileAccess.get_file_as_string(AI_DIR + file).to_lower()
+		if pattern.search(text) != null:
+			fail("%s names a mission id" % file)
+		for id: String in ids:
+			if text.contains(id):
+				fail("%s names the mission %s" % [file, id])
+	assert_int(scanned).is_greater(20)
+	assert_object(pattern.search("the wave of c1m3 comes")).is_not_null()

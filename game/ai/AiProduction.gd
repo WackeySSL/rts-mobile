@@ -475,10 +475,12 @@ func _type_of(view: PlayerView, role: int) -> int:
 
 ## Whether a QUEUE of `type` would be applied and its unit placed: a unit tab with a producer that
 ## the scout's hold has not closed, its requirement owned, room in the queue (counting this
-## think's) and under the cap, and with `priced` also within the budget.
+## think's) and under the cap, and with `priced` also within the budget; never a type the mission
+## forbids (`own_allowed`, ADR 0056 section 11), which the sim would drop.
 func _queueable(view: PlayerView, type: int, priced: bool) -> bool:
 	var tab: int = view.type_tab[type]
-	if tab != PlayerView.Tab.INFANTRY and tab != PlayerView.Tab.VEHICLES:
+	var unit_tab: bool = tab == PlayerView.Tab.INFANTRY or tab == PlayerView.Tab.VEHICLES
+	if not unit_tab or not view.own_allowed(type):
 		return false
 	if _producers[tab] == 0 or (priced and tab == _closed_tab):
 		return false
