@@ -93,16 +93,42 @@ func test_a_flame_is_deterministic_and_only_match_time_changes_its_flicker() -> 
 
 func test_the_flame_has_its_base_at_the_bottom_and_tapers_and_the_jet_lies_down() -> void:
 	var code: Color = FxShade.encode(FxShade.Mode.FLAME, 0.0, 12, 1.0)
-	var base: float = _lit_width(code, 0.95)
+	var base: float = _lit_width(code, 0.75)
 	var tip: float = _lit_width(code, 0.3)
 	assert_float(base).is_greater(tip)
 	assert_float(_lit_width(code, 0.0)).is_less(base)  # Nothing at the very top.
 	var jet: Color = FxShade.encode(FxShade.Mode.JET, 0.0, 12, 1.0)
-	# The same flame turned: bright near u = 0 (its base), gone at u = 1.
-	var near: Color = FxShade.shade_local(jet, Color.BLACK, Vector2(0.05, 0.5), 0.0, LOOK)
+	# The same flame turned: bright near u = 0 (its base, past its fading foot), gone at u = 1.
+	var near: Color = FxShade.shade_local(jet, Color.BLACK, Vector2(0.4, 0.5), 0.0, LOOK)
 	var far: Color = FxShade.shade_local(jet, Color.BLACK, Vector2(0.98, 0.5), 0.0, LOOK)
 	assert_float(maxf(near.r, maxf(near.g, near.b))).is_greater(0.3)
 	assert_float(maxf(far.r, maxf(far.g, far.b))).is_less(0.1)
+
+
+func test_the_base_of_a_fresh_flame_fades_out_irregularly_with_no_bright_straight_edge() -> void:
+	# The quad is cut at the anchor, so its lowest rows must not hold a bright band across the body.
+	var worst_row: float = 0.0
+	var longest: int = 0
+	var core: float = 0.0
+	for seed_byte: int in [3, 90, 177, 250]:
+		var code: Color = FxShade.encode(FxShade.Mode.FLAME, 0.0, seed_byte, 1.0)
+		for ms: float in [0.0, 400.0, 1234.0]:
+			var run: int = 0
+			for x: int in 64:
+				var luv: Vector2 = Vector2((x + 0.5) / 64.0, 1.0 - 0.5 / 64.0)  # The bottom row.
+				var out: Color = FxShade.shade_local(code, Color.BLACK, luv, ms, LOOK)
+				var top: float = maxf(out.r, maxf(out.g, out.b))
+				worst_row = maxf(worst_row, top)
+				run = run + 1 if top > 0.5 else 0
+				longest = maxi(longest, run)
+			for y: int in 64:
+				var mid: Color = FxShade.shade_local(
+					code, Color.BLACK, Vector2(0.5, (y + 0.5) / 64.0), ms, LOOK
+				)
+				core = maxf(core, maxf(mid.r, maxf(mid.g, mid.b)))
+	assert_float(core).is_greater(0.95)
+	assert_float(worst_row).is_less(0.4)  # Well below the core's.
+	assert_int(longest).is_less(4)  # Never a run of bright texels along the foot.
 
 
 func test_the_glow_is_a_radial_ramp_in_the_looks_colour() -> void:

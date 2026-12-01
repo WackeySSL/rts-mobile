@@ -27,7 +27,7 @@ uniform vec3 ramp1 = vec3(0.85, 0.12, 0.02);
 uniform vec3 ramp2 = vec3(1.0, 0.42, 0.05);
 uniform vec3 ramp3 = vec3(1.0, 0.88, 0.32);
 uniform vec3 ramp4 = vec3(1.0, 0.97, 0.78);
-uniform vec3 glow_color = vec3(1.0, 0.5, 0.12);
+uniform vec3 glow_color = vec3(0.8, 0.32, 0.06);
 uniform float flicker = 0.35;
 uniform float cool = 0.25;
 
@@ -88,9 +88,9 @@ vec3 flame(highp vec2 luv, float age, float seed, highp float ms) {
 	float r = mix(0.85, 0.15, h) * (1.0 + flicker * flick * 2.0);
 	float body = 1.0 - abs(x - sway) / r;
 	float bite = (n3 * 0.6 + n4 * 0.4 - 0.5) * (0.4 + h);
-	float inten = clamp((body + bite - h * 0.35) * 4.4, 0.0, 1.0) * clamp((1.0 - h) * 3.0, 0.0, 1.0);
-	float heat = clamp(inten * (1.2 - 0.4 * h) - age * cool, 0.0, 1.0);
-	return ramp(heat) * (min(inten * 1.5, 1.0) * clamp(h * 10.0 + 0.3, 0.0, 1.0));
+	float inten = clamp((body + bite - h * 0.35) * 5.6, 0.0, 1.0) * clamp((1.0 - h) * 3.0, 0.0, 1.0);
+	float heat = clamp(inten * (1.4 - 0.4 * h) - age * cool, 0.0, 1.0);
+	return ramp(heat) * (min(inten * 1.5, 1.0) * clamp(h * 10.0 - 0.8 + (n4 - 0.5) * 2.0, 0.0, 1.0));
 }
 
 void vertex() {

@@ -418,4 +418,4 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 )
 @export var flame_flicker: float = 0.35
 @export var flame_cool: float = 0.25
-@export var glow_color: Color = Color(1.0, 0.5, 0.12)
+@export var glow_color: Color = Color(0.8, 0.32, 0.06)

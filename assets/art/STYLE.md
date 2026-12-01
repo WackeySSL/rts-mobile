@@ -3059,13 +3059,13 @@ the sky to the ground (the originality list bans a beam or column from orbit).
 and vehicle fire (a vehicle at KRITISK only), the stack flare, the gas jet and the glow under them are no
 longer the sprites below but `fx_uber.gdshader` (its twin `FxShade.gd`), painted into the FxUber item of
 `AirFx` over the UV cell of the effects page. A flame is a tapering body, its base on the source point
-(the quad is cut at the sprite's anchor), that sways and is bitten by four octaves of value noise
+(the quad is cut at the sprite's anchor, and its lowest tenth fades out bitten by noise, so no straight edge shows), that sways and is bitten by four octaves of value noise
 flowing up with match time and flickering from it; a jet is the same flame lying down from its pipe. The
 colour is a blackbody ramp of five stops, `LifeSettings.flame_ramp`: deep red #590500, red #D91F05,
 orange #FF6B0D, yellow #FFE052 (hue 49) and yellow-white #FFF7C7 at the core; age cools a flame by
 `flame_cool`. Michael's answer 2 holds: at most 25 % of a flame's opaque texels lie in the 1.6 to 45.3
 degree band at saturation 0.30 or more (the test measures 22 %), and the core is yellow-white. The glow is
-a radial ramp in `glow_color` #FF801F, squared, with no noise. Under reduced effects the shader is off and
+a radial ramp in `glow_color` #CC520F, squared, with no noise. Under reduced effects the shader is off and
 the sprites below are drawn as before; the sprites stay in the atlas for it.
 
 **Colours.** Life effects carry no team colour (ADR 0027 §4): none of the six key hexes
