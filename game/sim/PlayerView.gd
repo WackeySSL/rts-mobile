@@ -74,7 +74,7 @@ extends RefCounted
 ## are copies of their own). A copy of a packed array shares its storage until
 ## one side writes, so a view costs reference counts, and the World forks an array on its next
 ## write to it. So a view, or a column taken from one, is made, read and dropped within one think,
-## never kept across a tick (Note 2026-12-01, ADR 0065, Proposed: a later seat's view of a think
+## never kept across a tick (Note 2026-12-01, ADR 0065, accepted: a later seat's view of a think
 ## slot is kept from the slot's first tick to its own think, at most the slot's length; the copies
 ## make that safe), and a write to the World after `of` changes no answer of the view; a
 ## row index is good only for the tick it was made on (the table compacts when a row dies). The
@@ -147,7 +147,7 @@ const MISSION_HOLDING: int = 4
 var player: int = 0
 var tick: int = 0
 ## Ticks from this view to the step that applies a Command made from it: `COMMAND_LAG_TICKS` (1)
-## unless the AI driver sets more (ADR 0065, Proposed: the seats of a think slot land together).
+## unless the AI driver sets more (ADR 0065, accepted: the seats of a think slot land together).
 var lag_ticks: int = COMMAND_LAG_TICKS
 var map_cols: int = 0
 var map_rows: int = 0

@@ -95,7 +95,7 @@ func think(view: PlayerView, out: Array[Command]) -> void:
 	memory.unit_cap = view.unit_cap
 	_take_relief(view)
 	# The first think's slot from its view's tick, each later think the next of the three (ADR 0065,
-	# Proposed): a seat may think on a view built a tick before its think. The driver runs a
+	# accepted): a seat may think on a view built a tick before its think. The driver runs a
 	# controller on every tick it is due, so this equals `slot_of(view.tick)` on its think ticks,
 	# also for a rig that starts mid-match. The rule assumes the driver calls think() on every due
 	# tick: a skipped think would shift every later slot by one.
