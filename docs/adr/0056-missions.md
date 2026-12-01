@@ -1043,7 +1043,7 @@ version.
   `mission_obj_progress` and `mission_obj_start` (the card and its timer), `mission_msg_id` and
   `mission_msg_tick` (the message line), and `mission_allowed` (the build drawer's LOCKED card,
   P711). It also copies the scalars `mission_period` (0: no mission) and `mission_player`. The
-  captives', items' and other mechanics' arrays stay in `NOT_COPIED` until P726. Every field
+  captives', items' and other mechanics' arrays stayed in `NOT_COPIED` until P726. Every field
   goes through the one `capture()`, so SYNC and WORKER agree; the WORKER lockstep compares every
   copied field.
 - **`MatchSummary.from_snapshot`**, for a mission only, copies `objective_states`. `bonus_done` is
@@ -1180,7 +1180,7 @@ declared are sized per item: LYING at the cell's centre, holder 0, found = the t
   only; takers exactly the local player (version 1); a known delivery area; at most 8; DELIVER's
   items known and `count` 1..listed; an ITEM trigger names a known item and CARRIED, DELIVERED or
   FOUND. A house cell's `pick_reach` of at least 1,500 needs the terrain and stays the mission
-  data test's (P713). Not in the snapshot before it is found: P726.
+  data test's (P713). Not in the snapshot before it is found (P726: copied masked).
 - **No native change, no golden moves, no `STATE_FORMAT` step:** the item arrays were hashed since
   P701 and are sized only in a mission world; both implementations carry an item home to the same
   hash.
@@ -1260,6 +1260,30 @@ make it exact.
   hashed since P701 and is sized only by a mission with a CLAIM; the scratch arrays are in
   `RUNTIME_ARRAYS` and empty between ticks; `Removal`'s flag 5 and the skip in `count_losses` touch
   only a row marked CLAIMED.
+
+### Implementation notes (P726, 2026-12-01)
+`MatchSnapshot` and `MatchSummary` for the mechanics; no sim change.
+- **Copied** (out of `NOT_COPIED`, into `COPIED`, in the one `capture()` that SYNC and WORKER
+  share, so the WORKER lockstep compares them too): `mission_member_state`, `mission_sites`,
+  `mission_site_freed`, `mission_items` and the `mission_item_*` state, x, y, holder and found
+  bits, `mission_plant_progress` and `mission_claim_progress`.
+- **The fog holds in every list.** An item the mission's player (`mission_player`) has not found
+  is copied masked: state -1, x, y and holder 0, and the cell in its `mission_items` record 0 (it
+  lies on that cell). Every item's found bits, and an ITEM event's, are only that player's bit, so
+  another player's find tells nothing; an ITEM event of an item the player has not found carries no
+  state, place or holder either. The snapshot-only
+  `mission_site_holding` names a site's holding building only while that player's fog shows a
+  cell of its footprint or the player keeps a last-seen record of it (`ghost_id`), else 0; so a
+  holding building seen once stays named on its record, and one never seen is not named.
+  `mission_member_id` (P711b) still holds every member's id, the holding building's too, on
+  purpose: the view gates on fog there, as the target ring does; a later multiplayer fog pass can
+  mask both lists together.
+- **The summary** (`from_snapshot`, a mission only): `captives_rescued` counts the EXTRACTED
+  members of the sites' captive groups, each group once (two sites may share one),
+  `items_delivered` the DELIVERED items.
+- The mission part of `capture()` is `MissionCapture` (`game/core/`), so `MatchSnapshot` stays
+  under 1,000 lines; it is empty without a mission.
+- **No golden moves, no `STATE_FORMAT` step:** the snapshot is not sim state.
 
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the

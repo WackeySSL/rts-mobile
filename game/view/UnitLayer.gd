@@ -767,7 +767,7 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	var reduced: bool = life.reduced
 	var field: ReliefField = world_sort.relief
 	var lifting: bool = not field.flat()
-	docks.begin(snap, world_sort, player, idle_ms, life)
+	docks.begin(snap, world_sort, player, idle_ms, life, reveal_enemies)
 	_poses.begin(snap.tick, alpha, idle_ms, _walk, ids, targets)
 	for row: int in rigs.size():
 		if rigs[row] == null:
