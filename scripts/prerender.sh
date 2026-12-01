@@ -31,9 +31,10 @@
 #                 has ink on its cell edge); --publish copies and lists the strip. The source of a
 #                 strip is its model file only, so --sheet is refused (exit 2).
 #   --crater      the crater sheet (plan row P761, tools/prerender/bake_crater.gd): bakes every
-#                 assets/art/models/fx/craters/*.tres together into OUT, one raw frame per
-#                 model, posts them, and tools/prerender/crater_sheet.py lays them at the rects
-#                 of game/view/CraterRegions.gd in OUT/strip/craters.png (refused, exit 7, when a
+#                 assets/art/models/fx/craters/*.tres together into OUT/craters (its own dir,
+#                 so a frame another bake left in OUT is never laid), one raw frame per model, posts
+#                 them, and tools/prerender/crater_sheet.py lays them at the rects of
+#                 game/view/CraterRegions.gd in OUT/craters/strip/craters.png (refused, exit 7, when a
 #                 frame has ink on its edge or does not fit its rect); --publish copies and lists
 #                 the sheet with every model as its source. --sheet and --model are refused (exit 2).
 #   --preflight   check the image and stop (exit 0 when it is the pinned one)
@@ -71,7 +72,8 @@
 #          Error, or no frame was written
 #        2 bad usage (no flags, a flag without its value, an --out that resolves to / or to the
 #          project dir or a dir above it, --kit or --fx with --sheet, or --kit or --fx with no
-#          model to bake; the message says which)
+#          model to bake, more than one of --kit, --fx, --card and --crater; the message says
+#          which)
 #        3 a tool is missing; the message names it and what to install
 #        4 the image differs from the pin; one line per package: expected, found
 #        5 --check: the machine's renderer stamp is not the manifest's; nothing is compared
@@ -188,8 +190,7 @@ if [ "$1" = "--check" ]; then
       here="$tmp/craters-$exposure"
       if [ ! -d "$here/post" ]; then
         PRERENDER_SKIP_IMPORT=1 bash "${BASH_SOURCE[0]}" --crater --out "$here" --exposure "$exposure" >/dev/null || exit $?
-        rm -rf "$here/post"
-        mv "$here/strip" "$here/post"
+        mv "$here/craters/strip" "$here/post"
       fi
     elif [ -z "$model" ] && [ -n "$sheet" ] && [ "${png#*/icons/item_}" != "$png" ]; then
       here="$tmp/card-$(basename "$png" .png)"
@@ -226,11 +227,23 @@ fi
 kit=0
 fx=0
 card=0
-if [ "$1" = "--kit" ]; then kit=1; shift; fi
-if [ "$1" = "--fx" ]; then fx=1; shift; fi
-if [ "$1" = "--card" ]; then card=1; shift; fi
 crater=0
-if [ "$1" = "--crater" ]; then crater=1; shift; fi
+modes=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --kit) kit=1 ;;
+    --fx) fx=1 ;;
+    --card) card=1 ;;
+    --crater) crater=1 ;;
+    *) break ;;
+  esac
+  modes="$modes $1"
+  shift
+done
+if [ "$(wc -w <<<"$modes")" -gt 1 ]; then
+  echo "prerender: one mode at a time, not${modes}. Nothing was rendered." >&2
+  exit 2
+fi
 args=()
 exposure=1.0
 publish=""
@@ -351,6 +364,7 @@ if [ "$crater" -eq 1 ]; then
     exit 2
   fi
   passed=("${args[@]}")
+  out="$out/craters"  # Its own dir: a frame left by another bake in OUT is never laid.
   args=(--models "$model" --out "$out")
   for i in "${!passed[@]}"; do
     if [ "${passed[$i]}" = "--scale" ]; then args+=(--scale "${passed[$((i + 1))]}"); fi

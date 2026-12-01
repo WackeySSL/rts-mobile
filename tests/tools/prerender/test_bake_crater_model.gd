@@ -24,7 +24,10 @@ func test_the_ground_circle_is_the_view_s_ellipse_at_the_art_scale() -> void:
 		var view: Vector2 = IsoProjection.ellipse_px(model.ground_milli) / WorldSort.ART_SCALE
 		assert_vector(model.ground_half_px()).is_equal_approx(view, Vector2(0.01, 0.01))
 	# The craters' circle is the crater art's: radius 1500, as `DecalLayer` scales the art.
-	assert_int(_model().ground_milli).is_equal(DecalLayer.CRATER_ART_RADIUS_MILLI)
+	for id: String in ["crater_a", "crater_b", "crater_c"]:
+		assert_int(_model(id).ground_milli).override_failure_message(id).is_equal(
+			DecalLayer.CRATER_ART_RADIUS_MILLI
+		)
 
 
 func test_the_ground_is_flat_from_the_circle_out_and_see_through_at_it() -> void:
@@ -92,3 +95,24 @@ func test_the_mesh_is_a_square_grid_with_the_see_through_corners_left_out() -> v
 	assert_int(count % 6).is_equal(0)
 	assert_int(count).is_less(model.grid * model.grid * 6)  # The corners outside the circle.
 	assert_int(count).is_greater(model.grid * model.grid * 6 / 2)
+
+
+func test_every_model_file_writes_every_export_so_the_manifest_hash_sees_it() -> void:
+	# A value left at the script's default is not in the file, so changing that default would move
+	# no source hash in the manifest and `--check` could miss a stale sheet.
+	var names: PackedStringArray = []
+	for property: Dictionary in BakeCraterModel.new().get_property_list():
+		if (
+			property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE
+			and property.usage & PROPERTY_USAGE_EDITOR
+		):
+			names.append(property.name)
+	assert_array(names).contains(["earth", "soot", "rock", "rim_height", "seed"])
+	for file: String in DirAccess.get_files_at(MODELS):
+		if not file.ends_with(".tres"):
+			continue
+		var text: String = FileAccess.get_file_as_string(MODELS.path_join(file))
+		for name: String in names:
+			assert_str(text).override_failure_message("%s: %s" % [file, name]).contains(
+				"\n%s = " % name
+			)

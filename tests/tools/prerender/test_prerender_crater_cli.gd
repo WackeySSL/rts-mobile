@@ -30,6 +30,17 @@ func test_crater_refuses_a_sheet_or_a_model_because_its_sources_are_the_crater_d
 		assert_str(run.text).not_contains("bake_").not_contains("FAILED")
 
 
+func test_two_mode_flags_are_refused_before_any_bake() -> void:
+	var out: String = ProjectSettings.globalize_path(_private_dir())
+	for modes: Array in [["--fx", "--crater"], ["--kit", "--crater"], ["--crater", "--fx"]]:
+		var args: Array[String] = []
+		args.assign(modes + ["--out", out])
+		var run: Dictionary = _cli(args)
+		assert_int(run.code).override_failure_message(run.text).is_equal(2)
+		assert_str(run.text).contains("one mode at a time")
+		assert_str(run.text).not_contains("bake_")
+
+
 func test_an_empty_crater_dir_exits_2_and_names_the_directory() -> void:
 	var empty: String = ProjectSettings.globalize_path(_private_dir())
 	var out: String = ProjectSettings.globalize_path(_private_dir())

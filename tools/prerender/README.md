@@ -93,7 +93,7 @@ a heightfield on a square grid mesh, vertex coloured, with seeded debris blocks)
 `bake_crater.gd`, one raw frame per model on the buildings' rig, its origin (the pit's ground
 point) on its anchor. It refuses models that disagree with the game's table `CraterRegions`
 (rect size, anchor, ground radius). `post.py` posts the frames and `crater_sheet.py` lays them at
-the table's rects into `OUT/strip/craters.png`; a frame with ink on its edge or one that misfits
+the table's rects into `OUT/craters/strip/craters.png`; a frame with ink on its edge or one that misfits
 its rect is refused (exit 7). `--publish` lists the sheet with all four models as its sources, so
 `--check` re-bakes the whole sheet when any of them moves. `--sheet` and `--model` are refused.
 The ground circle of `ground_milli` is the 2:1 ellipse round the anchor that the view draws for that
