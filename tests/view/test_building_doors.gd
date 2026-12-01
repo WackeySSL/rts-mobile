@@ -15,6 +15,7 @@ extends GdUnitTestSuite
 const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
 const Recoil: GDScript = preload("res://tests/view/support/recoil_rig.gd")
 const DoorRig: GDScript = preload("res://tests/view/support/door_rig.gd")
+const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const PATH: String = "res://data/life_settings.tres"
 const SOUTH: int = 1
 const EAST: int = 2
@@ -337,6 +338,19 @@ func test_a_collapse_hides_the_arm() -> void:
 	_runner.run_ticks(1)
 	_layer._process(0.0)
 	assert_bool(is_instance_valid(arm) and arm.visible).is_false()
+
+
+## P801: in the match scene the arms follow the unit layer's `DockView`, which runs first, so the
+## bays are this frame's (a rig without one keeps a DockView of its own, as the cases above).
+func test_the_match_scene_shares_the_unit_layers_docks_and_runs_it_first() -> void:
+	MenuRig.begin()
+	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	var buildings: BuildingLayer = main.get_node("BuildingLayer") as BuildingLayer
+	var units: UnitLayer = main.get_node("UnitLayer") as UnitLayer
+	assert_object(buildings.unit_layer).is_same(units)
+	assert_int(units.get_index()).is_less(buildings.get_index())
+	main.free()
+	MenuRig.end()
 
 
 ## P801: the arm's swing and pump beat are data.

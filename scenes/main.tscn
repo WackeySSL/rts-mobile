@@ -121,12 +121,13 @@ camera = NodePath("../Camera")
 world_sort = NodePath("../WorldSort")
 walls = NodePath("../WallLayer")
 
-[node name="BuildingLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "camera", "world_sort", "decals")]
+[node name="BuildingLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "camera", "world_sort", "decals", "unit_layer")]
 script = ExtResource("31_buildings")
 runner = NodePath("../MatchRunner")
 camera = NodePath("../Camera")
 world_sort = NodePath("../WorldSort")
 decals = NodePath("../DecalLayer")
+unit_layer = NodePath("../UnitLayer")
 
 [node name="HealthBarLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "unit_layer", "building_layer", "air_layer")]
 z_index = 30

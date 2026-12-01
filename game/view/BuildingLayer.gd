@@ -34,8 +34,8 @@ extends Node2D
 ## shows frame 0. A region is written only when the frame changes. `reduced` keeps them.
 ## Doors (P797, `BuildingDoors`): a building whose sheet has the door part of its side gets one
 ## `Door` child, hidden at rest, that opens with its `exit_left`, holds while a unit leaves and
-## closes on match time; a refinery's is its arm (P801), folded at rest and driven by the layer's
-## own `DockView` (the bays with a tanker docked), asked only while an arm is dressed.
+## closes on match time; a refinery's is its arm (P801), folded at rest and driven by the unit
+## layer's `DockView` (the bays with a tanker docked), asked only while an arm is dressed.
 ## A tap picks a building on its silhouette (P115b, ADR 0023 section 3): `fill_pick_snapshot` lists
 ## the shown buildings with the footprint's diamond and the height of the picture above it (the
 ## top of the Body sprite, so the atlas region and its bake scale), for the `Picker`. A selection
@@ -73,6 +73,9 @@ const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
 @export var world_sort: WorldSort
 ## The layer for the cast shadows and the craters; without one the layer makes its own.
 @export var decals: DecalLayer
+## The unit layer whose `docks` the refinery arms follow (P801); it runs before this layer in the
+## scene, so its bays are this frame's. Without one (a rig) the layer asks a DockView of its own.
+@export var unit_layer: UnitLayer
 ## Shows every enemy building whatever the fog says: the perf arena, and tests whose subject is not
 ## fog.
 @export var reveal_enemies: bool = false
@@ -91,7 +94,7 @@ var _rig_life: RigLife = RigLife.new()  ## The kicks that run now (P136).
 var _shot_check: Callable = _shot_seen  ## What `note_shots` asks, made once.
 var _anims: Array[Entry] = []  ## The buildings that have an `Anim`, for the frame.
 var _doors: BuildingDoors = BuildingDoors.new()  ## The buildings that have a `Door` (P797).
-var _docks: DockView = DockView.new()  ## The bays the refinery arms follow (P801).
+var _docks: DockView = DockView.new()  ## The arms' bays without a `unit_layer` (P801).
 var _anim_now: float = -1.0  ## The idle clock the animation clocks were last brought to; -1 none.
 var _anim_all_ms: float = 0.0  ## The clock of the loops of every building that is not the local
 ## player's, at full rate.
@@ -198,7 +201,9 @@ func _process(delta: float) -> void:
 		_play_anims(snap)
 	if not _doors.doors.is_empty():
 		var docks: DockView = null
-		if _doors.arms > 0:
+		if _doors.arms > 0 and unit_layer != null:
+			docks = unit_layer.docks  # Begun this frame: the unit layer runs first.
+		elif _doors.arms > 0:
 			var player: int = FogLayer.local_player_of(runner)
 			var now_ms: float = LifeClock.ms(snap, runner.alpha())
 			_docks.begin(snap, world_sort, player, now_ms, life, reveal_enemies)
