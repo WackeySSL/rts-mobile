@@ -6,7 +6,6 @@ extends RefCounted
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 const GROUND_DIR: String = "res://assets/art/svg/ground"
 const FIELDS_DIR: String = "res://assets/art/svg/fields"
-const DECALS_DIR: String = "res://assets/art/svg/decals"
 const TERRAIN_SET: String = "res://data/terrain/standard.tres"
 ## The six terrain ids of `data/terrain/standard.tres`, in its order.
 const TERRAIN_IDS: Array[StringName] = [&"grass", &"sand", &"scrub", &"rock", &"water", &"ore"]

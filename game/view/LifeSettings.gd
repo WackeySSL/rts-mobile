@@ -369,8 +369,32 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## is inside the footprint. Starting points for Michael's gates (P798, P799).
 @export var door_close_ms: int = 300
 @export var door_hold_max_ms: int = 2000
+## A refinery's arm (P801, ADR 0060 section 10): it swings out and lifts back over `arm_swing_ms`
+## of match time (4 ticks), and while a tanker pumps its last two frames (the connected hose and the
+## pump lamp) alternate every `pump_frame_ms`.
+@export var arm_swing_ms: int = 267
+@export var pump_frame_ms: int = 180
 
 ## The oil field's pumpjack (P830): how long each of its `GroundAtlas.PUMPJACK_FRAMES` frames shows,
 ## ms of match time, so one slow nod takes 12 x this. It nods while its field holds oil and stands
 ## still when the field is dry and under `reduced`.
 @export var pumpjack_frame_ms: int = 400
+
+## The HQ vehicle's fold-out (P863, ADR 0063 section 9, `DeployView`), a function of the set-up's
+## progress (`ready_tick` against the type's deploy ticks): the first `deploy_brace_percent` of it
+## the vehicle turns, view only, to the grid angle `deploy_heading_degrees` (45: toward the camera)
+## and plays `deploy_brace_frames` brace frames in that heading; the collapse dust ring starts
+## where the bracing ends; at `deploy_hide_percent` the vehicle hides under the dust and the
+## Headquarters' own picture rises in `deploy_rise_steps` region trims to the swap, where it stands
+## whole. `reduced` has no steps: the picture shows whole at the hide, with one dust puff.
+@export var deploy_brace_percent: int = 40
+@export var deploy_brace_frames: int = 3
+@export var deploy_hide_percent: int = 50
+@export var deploy_rise_steps: int = 6
+@export var deploy_heading_degrees: int = 45
+## The rise's dust (P863 round 2): a row of `deploy_dust_puffs` dust puffs on the cut line (the
+## footprint's front corner), across `deploy_dust_spread_milli` of the footprint's width, born
+## every `deploy_dust_gap_ms` from the end of the bracing to the swap.
+@export var deploy_dust_puffs: int = 7
+@export var deploy_dust_spread_milli: int = 700
+@export var deploy_dust_gap_ms: int = 150

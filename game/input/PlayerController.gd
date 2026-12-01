@@ -76,6 +76,8 @@ signal unit_tapped(id: int)
 ## The raised rock walls: a ground tap on a wall's top or face means the wall's cell (ADR 0053 A8).
 @export var walls: WallLayer
 
+## True while a DEPLOYED hands the selection to the new Headquarters (`_hand_over`, P862).
+var handing_over: bool = false
 var selection: SelectionModel = SelectionModel.new()
 ## Taps refused so far: an enemy none of the selected units can hit (P244). For the tests.
 var refusals: int = 0
@@ -392,7 +394,9 @@ func _on_ticked(_tick: int) -> void:
 	_boarded.clear()
 	var unloaded: bool = false
 	for at: int in range(0, events.size(), World.EVENT_STRIDE):
-		if events[at] == World.Event.UNLOADED:
+		if events[at] == World.Event.DEPLOYED:
+			_hand_over(events, at)
+		elif events[at] == World.Event.UNLOADED:
 			unloaded = true
 		elif events[at] != World.Event.DIED:
 			continue
@@ -404,6 +408,21 @@ func _on_ticked(_tick: int) -> void:
 	selection.drop_live(_boarded)
 	if unloaded or not _dead.is_empty() or not _boarded.is_empty():
 		_show_groups()  # A group counts the squads on the map: aboard ones leave, unloaded return.
+
+
+## A DEPLOYED record (ADR 0063 section 8): a selected own vehicle hands its selection to the new
+## Headquarters, as a tap on a producer does (`_select_building`), except that an open drawer keeps
+## its tab (`handing_over`, read by `BuildSidebar.set_selected`: a card under the thumb must not
+## change); a closed drawer's tab follows, and the drawer stays as it is. Only a vehicle selected
+## alone hands over: one selected with other units leaves them selected (a building never joins a
+## selection), and an unselected one changes nothing; its DIED record then only cleans the
+## selection and the groups (`_dead`).
+func _hand_over(events: PackedInt32Array, at: int) -> void:
+	var alone: PackedInt32Array = PackedInt32Array([events[at + 1]])
+	if events[at + 5] == _local_player() and selection.selected == alone:
+		handing_over = true
+		_select_building(events[at + 2])
+		handing_over = false
 
 
 ## Tells the group column the counts of the groups and whether "+" can save (units are selected and

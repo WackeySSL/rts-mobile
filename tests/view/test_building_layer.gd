@@ -243,9 +243,8 @@ func test_a_destroyed_building_loses_its_nodes_the_others_keep_theirs_and_a_crat
 	assert_int(_layer.decals.crater_count()).is_equal(1)
 	var mark: Sprite2D = _layer.decals.find_child("Crater", true, false)
 	assert_that(mark.position).is_equal(IsoProjection.ground_to_px(11000, 5000))
-	assert_vector(mark.scale).is_equal_approx(
-		Vector2.ONE * (1000.0 / 1500.0), Vector2(0.001, 0.001)
-	)
+	var drawn: float = CraterRegions.draw_scale(&"crater_a", 1000)  # Every variant is 1500.
+	assert_vector(mark.scale).is_equal_approx(Vector2.ONE * drawn, Vector2(0.001, 0.001))
 	assert_object(mark.texture).is_same(crater)
 
 

@@ -23,7 +23,7 @@ extends RefCounted
 ## at once (hidden and freed; its crater stays). No node is made. Not a Node: it is called by the
 ## layer that owns it.
 
-const START_WRITES: int = 2  ## `Anim` and `Head` hidden.
+const START_WRITES: int = 2  ## `Anim` and `Head` hidden; a `Door` (an arm, P801) adds one.
 const STEP_WRITES: int = 4
 const HIDE_WRITES: int = 2  ## The node and the shadow.
 const PENDING: int = 0  ## States of a collapse: its start not written,
@@ -76,7 +76,7 @@ func adopt(entry: BuildingLayer.Entry, died_tick: int, was_site: bool, flag: int
 	if entry.lift > 0:  # On relief: laid in the sorted world as the sequence ends (`_free`).
 		entry.crater_milli = radius
 	else:
-		_decals.add_crater(entry.node.position, radius)
+		_decals.add_crater(entry.node.position, radius, 0, null, entry.id)
 	if air != null and not was_site:
 		var ticks: int = (life.collapse_end_ms * Sim.TICK_RATE + 999) / 1000
 		var from: int = died_tick + ticks
@@ -192,15 +192,18 @@ func _play(slot: int, t: float, left: int) -> int:
 	var entry: BuildingLayer.Entry = _entry[slot]
 	var used: int = 0
 	if _state[slot] == PENDING:
-		if left < START_WRITES:
+		var start: int = START_WRITES + (1 if entry.door != null else 0)
+		if left < start:
 			_blocked = true
 			return 0
 		if entry.anim != null:
 			entry.anim.visible = false
 		if entry.head != null:
 			entry.head.visible = false
+		if entry.door != null:
+			entry.door.sprite.visible = false  # A refinery's arm is drawn at rest (P801).
 		_state[slot] = SINKING
-		used += START_WRITES
+		used += start
 	if t >= float(life.collapse_hide_ms):
 		if _state[slot] != HIDDEN:
 			if left - used < HIDE_WRITES:
@@ -308,7 +311,9 @@ func _end(slot: int) -> void:
 func _free(entry: BuildingLayer.Entry) -> void:
 	_remove_shadow(entry)
 	if entry.crater_milli > 0:  # A lifted crater, on the plateau top where the building stood.
-		_decals.add_crater(entry.node.position + entry.shift, entry.crater_milli, entry.lift, _sort)
+		_decals.add_crater(
+			entry.node.position + entry.shift, entry.crater_milli, entry.lift, _sort, entry.id
+		)
 		entry.crater_milli = 0
 	_sort.remove_child(entry.node)
 	entry.node.queue_free()
