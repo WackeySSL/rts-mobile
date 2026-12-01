@@ -1,0 +1,153 @@
+extends Node
+## Developer tool (row B26): PNG shots of the SKADET gas jet, born by DamageFx itself (nothing is
+## added by hand). It adds refineries and weld sheds to the local player's side of Kestrel Flats,
+## pauses the match, sets their hp to SKADET, runs ticks, and shoots the buildings whose burning
+## point (`LifeClock.pick`) is a `dmg_gas` point, at zoom 1 and 2. Not part of the game.
+##   xvfb-run -a godot --rendering-driver opengl3 --resolution 1280x720 --path . \
+##     res://scenes/dev/b26_capture.tscn -- --out=<dir> --tag=landscape
+## Writes `<tag>-<type>-<id>-zoom<100|200>.png` and prints, per building, its burning point.
+
+const MAIN_SCENE: String = "res://scenes/main.tscn"
+const SCENARIO: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
+const OUT_ARG: String = "--out="
+const TAG_ARG: String = "--tag="
+const ZOOMS: Array[float] = [1.0, 2.0]
+const SETTLE_FRAMES: int = 30
+const SHOT_FRAMES: int = 8
+const SKADET_PERCENT: int = 55
+const MAX_SHOTS: int = 3
+## Unit type and tile.
+const SPAWNS: Array[Array] = [
+	["refinery", 20, 8],
+	["refinery", 25, 8],
+	["refinery", 30, 8],
+	["fossil_weld_shed", 20, 14],
+	["fossil_weld_shed", 24, 14],
+	["fossil_weld_shed", 28, 14],
+	["fossil_weld_shed", 32, 14],
+]
+
+var _out: String = ""
+var _tag: String = "landscape"
+var _main: Node
+
+
+func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with(OUT_ARG):
+			_out = arg.trim_prefix(OUT_ARG)
+		elif arg.begins_with(TAG_ARG):
+			_tag = arg.trim_prefix(TAG_ARG)
+	if _out.is_empty():
+		print("b26_capture: pass --out=<dir> after -- to save the shots")
+		return
+	var scenario: ScenarioDef = (load(SCENARIO) as ScenarioDef).duplicate()
+	var spawns: Array[SpawnDef] = scenario.spawns.duplicate()
+	for row: Array in SPAWNS:
+		spawns.append(_spawn(row[0], Vector2i(row[1], row[2])))
+	scenario.spawns = spawns
+	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
+	var runner: MatchRunner = _main.get_node("MatchRunner") as MatchRunner
+	runner.scenario = scenario
+	runner.tick_mode = MatchRunner.TickMode.SYNC
+	add_child(_main)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	for frame: int in SETTLE_FRAMES:
+		await get_tree().process_frame
+	(_main.get_node("FogLayer") as FogLayer).visible = false
+	_runner().paused = true
+	_runner().run_ticks(2)
+	var found: Array[Array] = []  ## [type id, tile, unit id, the burning point's emitter name]
+	for row: Array in SPAWNS:
+		found.append(_hurt(row[0], Vector2i(row[1], row[2])))
+	_runner().run_ticks(2)
+	var shots: int = 0
+	for entry: Array in found:
+		print("b26_capture: %s id %d burns %s" % [entry[0], entry[2], entry[3]])
+		if entry[3] != "dmg_gas" or shots >= MAX_SHOTS:
+			continue
+		shots += 1
+		var tile: Vector2i = entry[1]
+		await _aim(tile)
+		_runner().run_ticks(90)
+		await _shoot("%s-%d" % [entry[0], entry[2]], tile)
+		_count_jets()
+	get_tree().quit()
+
+
+## Looks at `tile` before the ticks run: the layers only emit effects in view.
+func _aim(tile: Vector2i) -> void:
+	var camera: RtsCamera = _main.get_node("Camera") as RtsCamera
+	camera.zoom = Vector2.ONE
+	camera.centre_on(IsoProjection.cell_centre_px(tile.x, tile.y))
+	await get_tree().process_frame
+
+
+## Prints how many shader quads of the damage ring are jets and glows (the game's own births).
+func _count_jets() -> void:
+	var air: AirFx = _main.find_children("*", "AirFx", true, false)[0] as AirFx
+	var ring: FxRing = air.damage().ring
+	var jets: int = 0
+	var glows: int = 0
+	for index: int in ring.quad_count():
+		jets += 1 if ring.quad_kind(index) == DamageFx.K_JET else 0
+		glows += 1 if ring.quad_kind(index) == DamageFx.K_GLOW else 0
+	print("b26_capture: jet quads %d, glow quads %d" % [jets, glows])
+
+
+func _shoot(shot: String, tile: Vector2i) -> void:
+	var camera: RtsCamera = _main.get_node("Camera") as RtsCamera
+	for zoom: float in ZOOMS:
+		camera.zoom = Vector2(zoom, zoom)
+		camera.centre_on(IsoProjection.cell_centre_px(tile.x, tile.y) + Vector2(0.0, -20.0))
+		for frame: int in SHOT_FRAMES:
+			await get_tree().process_frame
+		var path: String = _out.path_join("%s-%s-zoom%03d.png" % [_tag, shot, int(zoom * 100.0)])
+		get_viewport().get_texture().get_image().save_png(path)
+		print("b26_capture: wrote ", path)
+
+
+## Sets the hp of the local player's `type_id` spawned nearest `tile` to SKADET and returns
+## [type id, tile, unit id, the emitter name of the damage point that burns first].
+func _hurt(type_id: String, tile: Vector2i) -> Array:
+	var world: World = _runner().world
+	var type: int = world.type_ids.find(StringName(type_id))
+	var best: int = -1
+	var near: int = 1 << 60
+	for row: int in world.unit_id.size():
+		if world.type_index[row] != type or world.owner[row] != 1:
+			continue
+		var gap: int = (
+			absi(world.pos_x[row] / World.MILLI_PER_TILE - tile.x)
+			+ absi(world.pos_y[row] / World.MILLI_PER_TILE - tile.y)
+		)
+		if gap < near:
+			near = gap
+			best = row
+	if best < 0:
+		return [type_id, tile, -1, "none"]
+	world.hp[best] = maxi(world.type_max_hp[type] * SKADET_PERCENT / 100, 1)
+	var sheet: IsoSheetDef = (_main.get_node("WorldSort") as WorldSort).sheet(StringName(type_id))
+	var typed: Array[String] = []
+	for name: String in sheet.emitters:
+		if DamageFx.POINTS.has(StringName(name)) and typed.size() < DamageFx.MAX_POINTS:
+			typed.append(name)
+	var id: int = world.unit_id[best]
+	var burning: String = typed[LifeClock.pick(id, DamageFx.SALT_BURN, typed.size())]
+	return [type_id, tile, id, burning]
+
+
+func _runner() -> MatchRunner:
+	return _main.get_node("MatchRunner") as MatchRunner
+
+
+func _spawn(unit: String, tile: Vector2i) -> SpawnDef:
+	var made: SpawnDef = SpawnDef.new()
+	made.owner = 1
+	made.unit = load("res://data/units/%s.tres" % unit)
+	made.count = 1
+	made.origin_tile = tile
+	return made
