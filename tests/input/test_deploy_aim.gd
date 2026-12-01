@@ -14,6 +14,7 @@ extends GdUnitTestSuite
 ## squad 4, the enemy's HQ 5, a light tank 6.
 
 const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
+const PlacementRig: GDScript = preload("res://tests/input/support/placement_rig.gd")
 const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const HQ: int = 1
@@ -143,6 +144,67 @@ func test_the_verdict_is_the_known_one_with_no_reach() -> void:
 	assert_array(_sent).is_empty()
 
 
+## A light tank (radius 400, speed 120) on the tile next to the footprint's edge: OCCUPIED with
+## the command lag (where it may be when the DEPLOY lands), free without it.
+func test_the_verdict_counts_the_command_lag() -> void:
+	await _open()
+	await _select([VEHICLE])
+	_press_deploy()
+	assert_array([_type(TANK)]).is_equal([&"light_tank"])
+	_ghost_to(Vector2i(12, 22))  # Rows 21-23 below the tank's tile (12, 20).
+	assert_int(_placement.reason).is_equal(Placement.Reason.OCCUPIED)
+	var snap: MatchSnapshot = _snap()
+	var hq: int = snap.type_ids.find(&"headquarters")
+	var row: int = snap.index_of(VEHICLE)
+	var known: PlacementInput = DeployAim.known_input(snap, 1)
+	assert_int(Placement.known_reason(known, 1, hq, 11, 21, 0, row)).is_equal(Placement.Reason.OK)
+
+
+## While the vehicle still rolls out of its factory the sim drops a DEPLOY: the check mark waits.
+func test_the_check_mark_waits_while_the_vehicle_rolls_out() -> void:
+	await _open()
+	await _select([VEHICLE])
+	_press_deploy()
+	_ghost_to(Vector2i(22, 8))
+	var snap: MatchSnapshot = _snap()
+	snap.exit_left[snap.index_of(VEHICLE)] = 12
+	_placement.refresh()
+	assert_bool(_placement.active).is_true()
+	assert_bool(_placement.rolling_out).is_true()
+	assert_bool(_placement.fits()).is_true()  # Green, but not yet confirmable.
+	assert_bool(_placement.can_confirm()).is_false()
+	assert_bool(_placement.confirm()).is_false()
+	snap.exit_left[snap.index_of(VEHICLE)] = 0
+	_placement.refresh()
+	assert_bool(_placement.can_confirm()).is_true()
+	assert_array(_sent).is_empty()
+	_placement.cancel()
+	snap.exit_left[snap.index_of(VEHICLE)] = 12
+	_press_deploy()  # Begun while rolling out: dimmed from the start.
+	assert_bool(_placement.rolling_out).is_true()
+	assert_bool(_placement.can_confirm()).is_false()
+
+
+## A PLACE in flight holds the ghost: neither the DEPLOY button nor `begin_deploy` takes it over.
+func test_no_deploy_aim_while_a_place_is_pending() -> void:
+	await _open()
+	await _select([VEHICLE])
+	var snap: MatchSnapshot = _snap()
+	var plant: int = snap.type_ids.find(&"power_plant")
+	PlacementRig.make_ready(snap, plant)
+	assert_bool(_placement.begin(plant)).is_true()
+	_ghost_to(Vector2i(11, 7))
+	assert_bool(_placement.confirm()).is_true()
+	assert_bool(_placement.pending).is_true()
+	assert_bool(_placement.begin_deploy(VEHICLE)).is_false()
+	_press_deploy()
+	assert_int(_placement.deploy.id).is_equal(0)
+	assert_int(_placement.type_index).is_equal(plant)
+	assert_bool(_placement.pending).is_true()
+	assert_array(_sent).has_size(1)
+	assert_int(_sent[0].type).is_equal(Command.Type.PLACE)
+
+
 func test_an_unseen_enemy_building_does_not_count_and_a_seen_one_does() -> void:
 	await _open()
 	await _select([VEHICLE])
@@ -155,7 +217,7 @@ func test_an_unseen_enemy_building_does_not_count_and_a_seen_one_does() -> void:
 	_ghost_to(Vector2i(25, 25))
 	assert_int(_placement.reason).is_equal(Placement.Reason.OK)  # Unknown: the arrival refuses it.
 	snap.fog.visible[cell] = 1
-	_placement.refresh()  # The input is built once per snapshot: this one's is kept.
+	_placement.refresh()  # A tick does not judge it again: once per tile change.
 	assert_int(_placement.reason).is_equal(Placement.Reason.OK)
 	_rejudge()  # Seen now.
 	assert_int(_placement.reason).is_equal(Placement.Reason.GROUND)
@@ -327,11 +389,16 @@ func _ghost_to(tile: Vector2i) -> void:
 	assert_vector(_placement.tile).is_equal(tile)
 
 
-## Judges the ghost again on a fresh known input, as the next snapshot would.
+## Judges the ghost again on a fresh known input, as the next snapshot would, by moving it one tile
+## away and back (it is judged once per tile change, never per tick).
 func _rejudge() -> void:
+	var tile: Vector2i = _placement.tile
 	_placement.deploy.clear()
 	_placement.deploy.id = VEHICLE
-	_placement.refresh()
+	_ghost_to(tile + Vector2i(0, 1) if tile.y < 20 else tile - Vector2i(0, 1))
+	_placement.deploy.clear()
+	_placement.deploy.id = VEHICLE
+	_ghost_to(tile)
 
 
 func _screen_of(tile: Vector2i) -> Vector2:

@@ -9,6 +9,8 @@ extends GdUnitTestSuite
 
 const Worlds: GDScript = preload("res://tests/sim/support/building_worlds.gd")
 const Memory: GDScript = preload("res://tests/sim/support/memory_worlds.gd")
+const GridWorld: GDScript = preload("res://tests/sim/support/grid_world.gd")
+const OPEN: int = 20  ## The open world's side, tiles.
 
 
 func _world() -> World:
@@ -28,6 +30,8 @@ func _see(world: World, col: int, line: int, width: int, height: int) -> void:
 
 ## Every origin of the map (and a ring outside it) judged both ways for the deployer `id`.
 func _agree(world: World, id: int, why: String) -> void:
+	var cols: int = world.map_cols
+	var lines: int = world.map_rows
 	var view: PlayerView = PlayerView.of(world, 1)
 	var snap: MatchSnapshot = MatchSnapshot.new()
 	snap.capture(world, null)
@@ -37,8 +41,8 @@ func _agree(world: World, id: int, why: String) -> void:
 	var lag: int = PlayerView.COMMAND_LAG_TICKS
 	var differ: Array[String] = []
 	var answers: Dictionary = {}
-	for line: int in range(-1, Memory.ROWS + 1):
-		for col: int in range(-1, Memory.COLS + 1):
+	for line: int in range(-1, lines + 1):
+		for col: int in range(-1, cols + 1):
 			var want: int = view.deploy_placement(view.row_of(id), col, line, lag)
 			var got: int = aim.judge(snap, 1, row, Vector2i(col, line))
 			answers[want] = true
@@ -83,3 +87,37 @@ func test_the_snapshot_verdict_equals_the_player_view_everywhere() -> void:
 	_agree(world, id, "rock")
 	world.building_cap = 3
 	_agree(world, id, "cap")
+
+
+## The command lag (S2 of the review): a light tank (radius 400, speed 120) on the tile next to the
+## footprint's edge is OCCUPIED with `COMMAND_LAG_TICKS` and free without it, in the snapshot
+## verdict as in the view's; everything visible.
+func test_the_lag_widens_a_moving_unit_as_in_the_player_view() -> void:
+	var roster: Array[String] = ["headquarters", "light_tank", "rifle_squad"]
+	var world: World = Worlds.world(GridWorld.grass(OPEN, OPEN), roster, true)
+	world.building_cap = 40
+	var rifle: int = Worlds.type_of(world, "rifle_squad")
+	world.type_deploys_to[rifle] = Worlds.type_of(world, "headquarters")
+	var id: int = world.add_unit(1, rifle, 2500, 2500)
+	var tank: int = Worlds.type_of(world, "light_tank")
+	assert_array([world.type_radius[tank], world.type_speed[tank]]).is_equal([400, 120])
+	world.add_unit(2, tank, 10500, 10500)  # Tile (10, 10).
+	_agree(world, id, "light tank")
+	var snap: MatchSnapshot = MatchSnapshot.new()
+	snap.capture(world, null)
+	var hq: int = Worlds.type_of(world, "headquarters")
+	var row: int = snap.index_of(id)
+	var known: PlacementInput = DeployAim.known_input(snap, 1)
+	for origin: Vector2i in [Vector2i(11, 9), Vector2i(7, 9), Vector2i(9, 11), Vector2i(9, 7)]:
+		var why: String = str(origin)
+		var lag: int = PlayerView.COMMAND_LAG_TICKS
+		(
+			assert_int(Placement.known_reason(known, 1, hq, origin.x, origin.y, lag, row))
+			. override_failure_message(why)
+			. is_equal(Placement.Reason.OCCUPIED)
+		)
+		(
+			assert_int(Placement.known_reason(known, 1, hq, origin.x, origin.y, 0, row))
+			. override_failure_message(why)
+			. is_equal(Placement.Reason.OK)
+		)

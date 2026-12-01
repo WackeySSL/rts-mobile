@@ -64,6 +64,8 @@ var blocked: bool = false  ## The sim refused the last PLACE; the ghost is red u
 ## mark and the X hide meanwhile, so the ghost's edge pan and its lifted point have the screen.
 var dragging: bool = false
 var deploy: DeployAim = DeployAim.new()  ## Deploy mode's vehicle (`deploy.id`, 0 otherwise).
+## Deploy mode: the vehicle still rolls out of its factory, and the sim would drop a DEPLOY.
+var rolling_out: bool = false
 
 var _serial: int = -1  ## match_serial the mode began in.
 var _command: Command = null  ## The PLACE in flight; the runner stamps its `tick`.
@@ -142,7 +144,7 @@ func fits() -> bool:
 
 ## Whether the check mark would send a PLACE: the ghost fits and none is in flight.
 func can_confirm() -> bool:
-	return active and not pending and fits()
+	return active and not pending and fits() and not rolling_out
 
 
 ## The check mark: one PLACE for the origin tile. The mode stays, the ghost pending until the
@@ -174,10 +176,12 @@ func cancel() -> void:
 		active = false
 		_forget_place()
 		deploy.clear()
+		rolling_out = false
 		changed.emit()
 
 
-## Judges the ghost again on the latest snapshot; a new match ends the mode, and so does a
+## Judges the ghost again on the latest snapshot (deploy mode: `_refresh_deploy`, no new verdict);
+## a new match ends the mode, and so does a
 ## structure that is no longer ready at the head of the queue (a hold on its card cancelled it, or
 ## an earlier PLACE used it up). While a PLACE is pending it reads the sim's answer instead, once
 ## the snapshot is past the Command's tick. It runs
@@ -194,7 +198,10 @@ func refresh() -> void:
 	if pending:
 		_answer(snap)
 		return
-	if not (_ready_head(snap) if deploy.id == 0 else _deploy_row(snap) >= 0):
+	if deploy.id != 0:
+		_refresh_deploy(snap)
+		return
+	if not _ready_head(snap):
 		cancel()
 		return
 	var next: int = _judge(snap)
@@ -400,6 +407,7 @@ func _start(snap: MatchSnapshot, type: int, vehicle_id: int) -> void:
 	_forget_place()
 	deploy.clear()
 	deploy.id = vehicle_id
+	rolling_out = vehicle_id != 0 and DeployAim.rolling_out(snap, snap.index_of(vehicle_id))
 	type_index = type
 	foot = Vector2i(snap.type_foot_w[type], snap.type_foot_h[type])
 	_serial = snap.match_serial
@@ -422,6 +430,19 @@ func _judge(snap: MatchSnapshot) -> int:
 	return Placement.reason(
 		snap.placement_input(), runner.scenario.local_player, type_index, at.x, at.y
 	)
+
+
+## Deploy mode on a new snapshot: it ends when the vehicle is gone from it; the check mark waits
+## while the vehicle rolls out. The ghost is judged once per tile change only (ADR 0063 section 8).
+func _refresh_deploy(snap: MatchSnapshot) -> void:
+	var row: int = _deploy_row(snap)
+	if row < 0:
+		cancel()
+		return
+	var rolling: bool = DeployAim.rolling_out(snap, row)
+	if rolling != rolling_out:
+		rolling_out = rolling
+		changed.emit()
 
 
 ## Deploy mode ends at once when the vehicle leaves the selection (not only on the next tick).

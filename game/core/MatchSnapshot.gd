@@ -436,8 +436,7 @@ var terrain_ids: Array[StringName] = []
 var move_cost: PackedByteArray = PackedByteArray()
 var terrain_buildable: PackedByteArray = PackedByteArray()
 ## The move cost per terrain kind and class (`World.terrain_cost`, static per match): the deploy
-## ghost's known ground, which must not read `move_cost` under an unseen building (P861). Copied
-## once per match: a capture of the same `match_serial` takes the previous snapshot's array.
+## ghost's known ground, which must not read `move_cost` under an unseen building (P861).
 var terrain_cost: PackedByteArray = PackedByteArray()
 ## The height level per cell (ADR 0055 section 1; `MapRelief.LOW` to `CLIFF`), static per match.
 var height: PackedByteArray = PackedByteArray()
@@ -754,7 +753,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	terrain = world.terrain.duplicate()
 	move_cost = world.move_cost.duplicate()
 	terrain_buildable = world.terrain_buildable.duplicate()
-	terrain_cost = _terrain_cost(world, previous)
+	terrain_cost = world.terrain_cost.duplicate()
 	height = world.height.duplicate()
 	ore_cell = world.ore_cell.duplicate()
 	ore_kind = world.ore_kind.duplicate()
@@ -893,15 +892,3 @@ func _align_prev(
 			out_y[row] = ys[row]
 	prev_pos_x = out_x
 	prev_pos_y = out_y
-
-
-## `World.terrain_cost` for this capture: the previous snapshot's copy while the match (and the
-## table's size) is the same, else a fresh copy. The table is static per match.
-func _terrain_cost(world: World, previous: MatchSnapshot) -> PackedByteArray:
-	if (
-		previous != null
-		and previous.match_serial == match_serial
-		and previous.terrain_cost.size() == world.terrain_cost.size()
-	):
-		return previous.terrain_cost
-	return world.terrain_cost.duplicate()

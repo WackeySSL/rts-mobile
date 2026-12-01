@@ -9,14 +9,19 @@ extends RefCounted
 ## selection) and the verdict. The verdict is `PlayerView.deploy_placement`'s, worked out from the
 ## snapshot: `Placement.known_reason` over what the local player knows (`known_input`, the same
 ## input `PlayerView._known_input` builds from the World: own and seen rows, the last-seen records,
-## the footprints of own vehicles that set up), with `PlayerView.COMMAND_LAG_TICKS`. No reach. The
-## input is built once per snapshot, so a drag judges each tile against the same one.
+## the footprints of own vehicles that set up), with `PlayerView.COMMAND_LAG_TICKS`. No reach. It is
+## judged once per tile change (ADR 0063 section 8), never per tick; the input is built at most once
+## per snapshot, on the bare-terrain ground kept for the match (`PlacementKnown.bare_ground`).
+## While the vehicle still rolls out of its factory (`exit_left` above 0) the sim drops a DEPLOY
+## (`Deploy._can_deploy`), so the check mark waits (`rolling_out`).
 ## View state only: the Command leaves through `PlacementController.confirm`, one DEPLOY.
 
 var id: int = 0  ## The vehicle the aim deploys, 0 while no aim runs.
 
 var _input: PlacementInput = null  ## `known_input` of the snapshot `_from`.
 var _from: MatchSnapshot = null
+var _ground: PackedByteArray = PackedByteArray()  ## The bare ground of match `_ground_serial`.
+var _ground_serial: int = -1
 
 
 ## The DEPLOY button: starts the aim for the selection's vehicle, or ends the one that runs.
@@ -65,13 +70,21 @@ func judge(snap: MatchSnapshot, player: int, at: int, origin: Vector2i) -> int:
 	var target: int = snap.type_deploys_to[snap.type_index[at]]
 	if _from != snap:
 		_from = snap
-		_input = known_input(snap, player)
+		if _ground_serial != snap.match_serial or _ground.is_empty():
+			_ground_serial = snap.match_serial
+			_ground = PlacementKnown.bare_ground(snap.placement_input(), snap.terrain_cost)
+		_input = known_input(snap, player, _ground)
 	return Placement.known_reason(
 		_input, player, target, origin.x, origin.y, PlayerView.COMMAND_LAG_TICKS, at
 	)
 
 
-## Forgets the vehicle and the input.
+## Whether the vehicle in row `at` still rolls out of its factory: the sim drops a DEPLOY then.
+static func rolling_out(snap: MatchSnapshot, at: int) -> bool:
+	return at >= 0 and at < snap.exit_left.size() and snap.exit_left[at] > 0
+
+
+## Forgets the vehicle and the input (the match's ground stays).
 func clear() -> void:
 	id = 0
 	_input = null
@@ -80,73 +93,100 @@ func clear() -> void:
 
 ## What `player` knows of the snapshot's map, as `PlayerView._known_input` builds it from the World
 ## (`PlacementKnown.build`): the rows it owns or sees now (`Targeting.sees`' cell rule over the
-## snapshot's fog), its last-seen records (`ghost_*`, the centre of each footprint) and the
-## footprints its own vehicles hold while they set up.
+## snapshot's fog, inlined), its last-seen records (`ghost_*`, the centre of each footprint) and the
+## footprints its own vehicles hold while they set up. `ground` is the match's bare ground, or
+## empty to work it out.
 @warning_ignore("integer_division")
-static func known_input(snap: MatchSnapshot, player: int) -> PlacementInput:
+static func known_input(
+	snap: MatchSnapshot, player: int, ground: PackedByteArray = PackedByteArray()
+) -> PlacementInput:
 	var input: PlacementInput = snap.placement_input()
-	var shown: PackedByteArray = PackedByteArray()
-	shown.resize(snap.unit_count())
-	var reserved: Array[Rect2i] = []
-	for at: int in snap.unit_count():
-		if snap.owner[at] != player:
-			shown[at] = 1 if _sees(snap.fog, player, snap.pos_x[at], snap.pos_y[at]) else 0
-			continue
-		shown[at] = 1
-		var spot: int = snap.deploy_cell[at] - 1
-		var target: int = _entry(snap.type_deploys_to, snap.type_index[at])
-		if spot >= 0 and target >= 0 and snap.ready_tick[at] > 0 and snap.map_cols > 0:
-			reserved.append(
-				Rect2i(
-					spot % snap.map_cols,
-					spot / snap.map_cols,
-					_entry(snap.type_foot_w, target),
-					_entry(snap.type_foot_h, target)
-				)
-			)
-	var kinds: PackedInt32Array = PackedInt32Array()
-	var owners: PackedInt32Array = PackedInt32Array()
-	var xs: PackedInt32Array = PackedInt32Array()
-	var ys: PackedInt32Array = PackedInt32Array()
-	var counts: PackedInt32Array = snap.ghost_count
-	if player >= 1 and player < counts.size() and snap.map_cols > 0:
-		var cap: int = snap.ghost_id.size() / counts.size()
-		for record: int in range(player * cap, player * cap + clampi(counts[player], 0, cap)):
-			var type: int = snap.ghost_type[record]
-			var wide: int = _entry(snap.type_foot_w, type)
-			var high: int = _entry(snap.type_foot_h, type)
-			if wide < 1 or high < 1:
-				continue
-			var cell: int = snap.ghost_cell[record]
-			kinds.append(type)
-			owners.append(snap.ghost_owner[record])
-			xs.append(cell % snap.map_cols * World.MILLI_PER_TILE + wide % 2 * World.TILE_CENTRE)
-			ys.append(cell / snap.map_cols * World.MILLI_PER_TILE + high % 2 * World.TILE_CENTRE)
-	return PlacementKnown.build(
-		input, snap.terrain_cost, player, shown, kinds, owners, xs, ys, reserved
-	)
-
-
-## `Targeting.sees` over a fog copy: the cell holding the point is visible to `player` now; a
-## player the fog has no block for sees everything.
-@warning_ignore("integer_division")
-static func _sees(fog: FogGrid, player: int, x: int, y: int) -> bool:
+	var count: int = snap.unit_count()
+	var owners: PackedInt32Array = snap.owner
+	var types: PackedInt32Array = snap.type_index
+	var xs: PackedInt32Array = snap.pos_x
+	var ys: PackedInt32Array = snap.pos_y
+	var spots: PackedInt32Array = snap.deploy_cell
+	var readies: PackedInt32Array = snap.ready_tick
+	var deploys_to: PackedInt32Array = snap.type_deploys_to
+	var foot_w: PackedInt32Array = snap.type_foot_w
+	var foot_h: PackedInt32Array = snap.type_foot_h
+	var map_cols: int = snap.map_cols
+	var fog: FogGrid = snap.fog
+	var visible: PackedInt32Array = fog.visible
 	var cols: int = fog.cols
 	var lines: int = fog.rows
-	if (
+	var tile: int = World.MILLI_PER_TILE
+	var sees_all: bool = (
 		player < 1
 		or player > fog.player_count
 		or cols < 1
 		or lines < 1
 		or fog.cells != cols * lines
-	):
-		return true
-	var tile: int = World.MILLI_PER_TILE
-	var cell: int = (
-		clampi(FixedMath.centre_side(y, lines * tile) / tile, 0, lines - 1) * cols
-		+ clampi(FixedMath.centre_side(x, cols * tile) / tile, 0, cols - 1)
 	)
-	return fog.visible[(player - 1) * fog.cells + cell] > 0
+	var block: int = (player - 1) * fog.cells
+	var shown: PackedByteArray = PackedByteArray()
+	shown.resize(count)
+	var reserved: Array[Rect2i] = []
+	for at: int in count:
+		if owners[at] != player:
+			if sees_all:
+				shown[at] = 1
+				continue
+			# `Targeting.sees`, inlined: the cell holding the point, the border taken off past the
+			# middle of the map (`FixedMath.centre_side`).
+			var x: int = xs[at]
+			var y: int = ys[at]
+			if x % tile == 0 and x * 2 > cols * tile:
+				x -= 1
+			if y % tile == 0 and y * 2 > lines * tile:
+				y -= 1
+			var cell: int = clampi(y / tile, 0, lines - 1) * cols + clampi(x / tile, 0, cols - 1)
+			shown[at] = 1 if visible[block + cell] > 0 else 0
+			continue
+		shown[at] = 1
+		var spot: int = spots[at] - 1
+		var type: int = types[at]
+		var target: int = deploys_to[type] if type >= 0 and type < deploys_to.size() else -1
+		if spot >= 0 and target >= 0 and readies[at] > 0 and map_cols > 0:
+			reserved.append(
+				Rect2i(
+					spot % map_cols, spot / map_cols, _entry(foot_w, target), _entry(foot_h, target)
+				)
+			)
+	var kinds: PackedInt32Array = PackedInt32Array()
+	var ghost_owners: PackedInt32Array = PackedInt32Array()
+	var ghost_xs: PackedInt32Array = PackedInt32Array()
+	var ghost_ys: PackedInt32Array = PackedInt32Array()
+	var counts: PackedInt32Array = snap.ghost_count
+	if player >= 1 and player < counts.size() and map_cols > 0:
+		var cap: int = snap.ghost_id.size() / counts.size()
+		var ghost_types: PackedInt32Array = snap.ghost_type
+		var ghost_cells: PackedInt32Array = snap.ghost_cell
+		var ghost_by: PackedInt32Array = snap.ghost_owner
+		for record: int in range(player * cap, player * cap + clampi(counts[player], 0, cap)):
+			var type: int = ghost_types[record]
+			var wide: int = _entry(foot_w, type)
+			var high: int = _entry(foot_h, type)
+			if wide < 1 or high < 1:
+				continue
+			var cell: int = ghost_cells[record]
+			kinds.append(type)
+			ghost_owners.append(ghost_by[record])
+			ghost_xs.append(cell % map_cols * tile + wide % 2 * World.TILE_CENTRE)
+			ghost_ys.append(cell / map_cols * tile + high % 2 * World.TILE_CENTRE)
+	return PlacementKnown.build(
+		input,
+		snap.terrain_cost,
+		player,
+		shown,
+		kinds,
+		ghost_owners,
+		ghost_xs,
+		ghost_ys,
+		reserved,
+		ground
+	)
 
 
 static func _entry(table: PackedInt32Array, index: int) -> int:
