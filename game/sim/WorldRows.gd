@@ -117,7 +117,8 @@ static func push_unit_event(world: World, kind: int, row: int) -> void:
 	write_unit_event(world, at, kind, row)
 
 
-## Writes the SPAWNED or DIED record of row `row` at `events[at]`, which is already sized.
+## Writes the SPAWNED, DIED, UNLOADED or CLAIMED record of row `row` at `events[at]`, which is
+## already sized.
 static func write_unit_event(world: World, at: int, kind: int, row: int) -> void:
 	world.events[at] = kind
 	world.events[at + 1] = world.unit_id[row]

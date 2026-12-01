@@ -9,10 +9,11 @@ extends RefCounted
 ##
 ## Docked: the local player's own tanker in UNLOAD whose `home` is the refinery; any other tanker
 ## only on public facts, standing still (`prev == cur`) within `dock_view_milli` of the bay of a
-## refinery of its own owner. The bay point is the sheet's `dock` emitter (a ground point, z 0, on
-## the art's south wall), turned with the building's facing like the sim's dock tile
-## (`Buildings.turned`). The bays are cached per `rows_version`; a frame reads them and allocates
-## nothing.
+## refinery of its own owner, and only on a cell the local player sees now (P801). The bay point is
+## the sheet's `dock` emitter (a ground point, z 0, on the art's south wall), turned with the
+## building's facing like the sim's dock tile (`Buildings.turned`). The bays are cached per
+## `rows_version`; a frame reads them and allocates nothing. `bay_busy` tells `BuildingDoors`
+## which arms work (P801).
 
 const BAY_KIND: String = "dock"
 const NO_BAY: int = -1
@@ -30,6 +31,8 @@ var _bay_owner: PackedInt32Array = PackedInt32Array()
 var _bay_x: PackedInt32Array = PackedInt32Array()
 var _bay_y: PackedInt32Array = PackedInt32Array()
 var _bay_angle: PackedFloat64Array = PackedFloat64Array()
+## Per bay, 1 while a tanker is docked at it this frame, `reduced` or not (the arm, P801).
+var _bay_busy: PackedByteArray = PackedByteArray()
 ## Per unit row: its unit id, the bay it is (or was last) docked at (NO_BAY: never), and how far it
 ## is blended in, 0 to 1. Carried by unit id when the rows change.
 var _ids: PackedInt32Array = PackedInt32Array()
@@ -37,6 +40,9 @@ var _at: PackedInt32Array = PackedInt32Array()
 var _weight: PackedFloat64Array = PackedFloat64Array()
 var _docked: PackedByteArray = PackedByteArray()
 var _clock_ms: float = 0.0
+## Where the local player's block starts in the fog's visible counts; -1 when the fog does not
+## cover the player or the layer reveals enemies (then every tanker counts).
+var _fog_at: int = -1
 var _step: float = 0.0  ## The weight one frame may move by.
 
 
@@ -44,8 +50,15 @@ var _step: float = 0.0  ## The weight one frame may move by.
 ## this frame, for `player` (the local player) at match time `now_ms`, with `settings`' numbers and
 ## its `reduced` flag.
 func begin(
-	snap: MatchSnapshot, sheets: WorldSort, player: int, now_ms: float, settings: LifeSettings
+	snap: MatchSnapshot,
+	sheets: WorldSort,
+	player: int,
+	now_ms: float,
+	settings: LifeSettings,
+	reveal_enemies: bool = false
 ) -> void:
+	var fogged: bool = not reveal_enemies and FogLayer.covers(snap.fog, player)
+	_fog_at = (player - 1) * snap.fog.cells if fogged else -1
 	dock_view_milli = settings.dock_view_milli
 	dock_settle_ms = settings.dock_settle_ms
 	var reduced: bool = settings.reduced
@@ -55,10 +68,15 @@ func begin(
 	_clock_ms = now_ms
 	_step = 1.0 if dock_settle_ms <= 0 else elapsed / dock_settle_ms
 	var harvest: PackedInt32Array = snap.type_harvest
+	_bay_busy.fill(0)
 	for row: int in _ids.size():
 		var bay: int = NO_BAY
-		if not reduced and harvest[snap.type_index[row]] > 0 and not _bay_id.is_empty():
+		if harvest[snap.type_index[row]] > 0 and not _bay_id.is_empty():
 			bay = _bay_of(snap, row, player)
+			if bay != NO_BAY:
+				_bay_busy[bay] = 1  # The arm works under `reduced` too; only the snap stops.
+		if reduced:
+			bay = NO_BAY
 		_docked[row] = 1 if bay != NO_BAY else 0
 		if bay != NO_BAY:
 			_at[row] = bay
@@ -95,6 +113,13 @@ func heading(row: int, heading_now: float) -> float:
 ## Whether row `row` is docked this frame (a test hook and the bars' question).
 func is_docked(row: int) -> bool:
 	return row < _docked.size() and _docked[row] == 1
+
+
+## Whether a tanker is docked at the bay of building `building_id` this frame (P801: the arm
+## sequence in `BuildingDoors`). Unlike `is_docked`, `reduced` does not change it.
+func bay_busy(building_id: int) -> bool:
+	var bay: int = _bay_id.find(building_id)
+	return bay != NO_BAY and _bay_busy[bay] == 1
 
 
 ## The bay count (a test hook).
@@ -134,6 +159,8 @@ func _bay_of(snap: MatchSnapshot, row: int, player: int) -> int:
 	var y: int = snap.pos_y[row]
 	if x != snap.prev_pos_x[row] or y != snap.prev_pos_y[row]:
 		return NO_BAY
+	if _fog_at >= 0 and snap.fog.visible[_fog_at + snap.cell_of(x, y)] <= 0:
+		return NO_BAY  # Life uses only what the player sees (ADR 0027 section 6).
 	var best: int = NO_BAY
 	var best_d2: int = dock_view_milli * dock_view_milli
 	for bay: int in _bay_id.size():
@@ -174,6 +201,7 @@ func _follow(snap: MatchSnapshot, sheets: WorldSort) -> void:
 		_bay_x.append(bay.x)
 		_bay_y.append(bay.y)
 		_bay_angle.append(0.0 if facing % 2 == 0 else PI * 0.5)
+	_bay_busy.resize(_bay_id.size())
 	var old_ids: PackedInt32Array = _ids
 	var old_at: PackedInt32Array = _at
 	var old_weight: PackedFloat64Array = _weight

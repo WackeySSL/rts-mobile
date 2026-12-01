@@ -77,11 +77,13 @@ extends RefCounted
 ##   type, else any unit) and never cleared; DONE at all bits.
 ## - PLANT (P723): the targets whose charge has gone off (see Charges); DONE at `count`.
 ## - CLAIM (P724): the group's members that are CLAIMED (see Claims); DONE at `count`.
-## - UNSEEN (P723): 1 when the watcher sees a living LIVE member of the group (`seen`), FAILED then.
+## - UNSEEN (P723): 1 when the watcher sees a living LIVE or CLAIMED member (`seen`), FAILED then.
 ## A unit is a row whose type has no footprint; an enemy is any player but the local one and
-## neutral 0. A member is alive when it is EXTRACTED or CLAIMED, or LIVE with a row whose hp is
-## above 0 or a passenger record (held, or aboard a carrier; the area count takes rows only). DONE
-## and FAILED are final, and a HIDDEN objective is not checked until `activate`.
+## neutral 0. A member is alive when it is EXTRACTED, CLAIMED with its re-inserted row's hp above 0
+## (P724b: a claimed vehicle that dies is lost; ids are never reused, so a removed row's id maps to
+## no row), or LIVE with a row whose hp is above 0 or a passenger record (held, or aboard a
+## carrier; the area count takes rows only). DONE and FAILED are final, and a HIDDEN objective is
+## not checked until `activate`.
 ##
 ## Items (ADR 0056 section 7, P722). A CARRIED item copies its holder's position each check; it is
 ## DELIVERED (holder 0) when the holder stands in its delivery area, and LYING again at its last
@@ -249,8 +251,9 @@ static func remove_step(world: World) -> void:
 
 ## Right after `World.remove_dead`: the rows `_claim` marked this tick come back with their ids as
 ## rows of the mission's player (`World.insert_row`, idle; its fog starts at that player's next
-## update, the derived lists rebuild on `rows_version`), each with a SPAWNED event. The scratch
-## `mission_claim_*` arrays are empty again afterwards. Allocates at event cadence only.
+## update, the derived lists rebuild on `rows_version`), each with a CLAIMED event (P724c, not a
+## SPAWNED: no unit-ready cue, no exit puff). The scratch `mission_claim_*` arrays are empty again
+## afterwards. Allocates at event cadence only.
 static func claim_insert(world: World) -> void:
 	var ids: PackedInt32Array = world.mission_claim_id
 	if ids.is_empty():
@@ -265,7 +268,7 @@ static func claim_insert(world: World) -> void:
 			world.mission_claim_y[at]
 		)
 		if row >= 0:
-			WorldRows.push_unit_event(world, World.Event.SPAWNED, row)
+			WorldRows.push_unit_event(world, World.Event.CLAIMED, row)
 	world.mission_claim_id.clear()
 	world.mission_claim_type.clear()
 	world.mission_claim_hp.clear()
@@ -556,11 +559,13 @@ static func alive_members(world: World, group: int, area: int) -> int:
 	var member_states: PackedInt32Array = world.mission_member_state
 	var alive: int = 0
 	for slot: int in range(first, first + world.mission_group_size[group]):
-		if member_states[slot] != MissionGroupDef.MemberState.LIVE:
+		var state: int = member_states[slot]
+		if state == MissionGroupDef.MemberState.EXTRACTED:
 			alive += int(area < 0)
 			continue
 		var row: int = world.index_of(ids[slot])
 		if row < 0:
+			# A claimed vehicle never boards, so a record is a LIVE member's.
 			alive += int(area < 0 and _aboard(world, ids[slot]))
 			continue
 		if world.hp[row] <= 0:
@@ -659,15 +664,15 @@ static func member_slot(world: World, group: int, id: int) -> int:
 	return low if world.mission_member_state[low] == MissionGroupDef.MemberState.LIVE else -1
 
 
-## Whether `watcher` sees a living LIVE member of `group` (see the header): its fog `visible` count
-## at the member's cell is above 0, the `Targeting.sees` rule.
+## Whether `watcher` sees a living LIVE or CLAIMED member of `group` (see the header): its fog
+## `visible` count at the member's cell is above 0, the `Targeting.sees` rule.
 static func seen(world: World, group: int, watcher: int) -> bool:
 	if group < 0:
 		return false
 	var first: int = world.mission_groups[group * GROUP + MissionLoad.Group.FIRST]
 	for slot: int in range(first, first + world.mission_group_size[group]):
-		if world.mission_member_state[slot] != MissionGroupDef.MemberState.LIVE:
-			continue
+		if world.mission_member_state[slot] == MissionGroupDef.MemberState.EXTRACTED:
+			continue  # A CLAIMED member is seen by its row, as a LIVE one is (P724b).
 		var row: int = world.index_of(world.mission_member_id[slot])
 		if row >= 0 and world.hp[row] > 0:
 			if Targeting.sees(world, watcher, world.pos_x[row], world.pos_y[row]):
