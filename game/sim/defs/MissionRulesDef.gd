@@ -19,6 +19,8 @@ const ITEMS_MAX: int = 8
 const PLANT_TARGETS_MAX: int = 4
 ## A CLAIM objective's targets: the members of its neutral group (one claim count each).
 const CLAIM_TARGETS_MAX: int = 8
+const ROUTES_MAX: int = 8
+const ROUTE_TILES_MAX: int = 8
 
 ## Conditions are checked every this many ticks, 1..15.
 @export var check_period_ticks: int = 5
@@ -28,6 +30,8 @@ const CLAIM_TARGETS_MAX: int = 8
 @export var objectives: Array[MissionObjectiveDef] = []
 @export var triggers: Array[MissionTriggerDef] = []
 @export var items: Array[MissionItemDef] = []
+## The convoys' routes (P725).
+@export var routes: Array[MissionRouteDef] = []
 ## Text keys; a MESSAGE action names one by index. The view reads them, the sim only the index.
 @export var messages: Array[StringName] = []
 ## Entry `i` forbids type `forbidden_types[i]` to player `forbidden_players[i]` at the start.
