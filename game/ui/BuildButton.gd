@@ -151,7 +151,7 @@ func refresh(snap: MatchSnapshot) -> void:
 	var least: int = 1 << 30
 	var waiting: bool = false  ## Some queue is not empty and is not a structure waiting to be placed.
 	var moved: bool = false  ## And some such head advanced (a new queue or a finished item counts).
-	var finished: int = -1
+	var finished: int = CommanderWatch.ready_structure(snap, player)  # The one rule (CV4).
 	for tab: int in World.TABS:
 		var queue: int = player * World.TABS + tab
 		var filled: int = BuildSidebar._entry(snap.queue_count, queue)
@@ -164,9 +164,8 @@ func refresh(snap: MatchSnapshot) -> void:
 			if goal - done < least:
 				least = goal - done
 				share = clampf(float(done) / goal, 0.0, 1.0)
-			if tab == World.Tab.STRUCTURES and done >= goal:
-				finished = type
-			else:
+			# A finished structure waiting to be placed is not stalled.
+			if tab != World.Tab.STRUCTURES or finished < 0:
 				waiting = true
 				moved = moved or _before_count[tab] == 0 or filled < _before_count[tab]
 				moved = moved or done > _before_done[tab]
