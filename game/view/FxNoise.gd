@@ -36,3 +36,16 @@ static func texture() -> ImageTexture:
 static func texel(x: int, y: int) -> float:
 	image()
 	return float(_bytes[posmod(y, SIDE) * SIDE + posmod(x, SIDE)]) / 255.0
+
+
+## The value at (`x`, `y`) in noise tiles (1 = `SIDE` texels): the bilinear sample the shader's
+## linear, repeating `texture(noise, p)` takes, which turns the white noise into value noise.
+static func value(x: float, y: float) -> float:
+	var fx: float = x * SIDE - 0.5
+	var fy: float = y * SIDE - 0.5
+	var x0: int = floori(fx)
+	var y0: int = floori(fy)
+	var tx: float = fx - x0
+	var top: float = lerpf(texel(x0, y0), texel(x0 + 1, y0), tx)
+	var low: float = lerpf(texel(x0, y0 + 1), texel(x0 + 1, y0 + 1), tx)
+	return lerpf(top, low, fy - y0)

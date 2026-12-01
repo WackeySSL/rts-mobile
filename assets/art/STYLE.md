@@ -3055,6 +3055,19 @@ seam. A layer stretches a strip to at most 2 times its region's length (128 px),
 at the far end, so the fall or the rise stays a short streak and never becomes a bright column from
 the sky to the ground (the originality list bans a beam or column from orbit).
 
+**Flames, glow and jet (P771, ADR 0059 section 2; look pending Michael's approval).** The damage, collapse
+and vehicle fire (a vehicle at KRITISK only), the stack flare, the gas jet and the glow under them are no
+longer the sprites below but `fx_uber.gdshader` (its twin `FxShade.gd`), painted into the FxUber item of
+`AirFx` over the UV cell of the effects page. A flame is a tapering body, its base on the source point
+(the quad is cut at the sprite's anchor), that sways and is bitten by four octaves of value noise
+flowing up with match time and flickering from it; a jet is the same flame lying down from its pipe. The
+colour is a blackbody ramp of five stops, `LifeSettings.flame_ramp`: deep red #590500, red #D91F05,
+orange #FF6B0D, yellow #FFE052 (hue 49) and yellow-white #FFF7C7 at the core; age cools a flame by
+`flame_cool`. Michael's answer 2 holds: at most 25 % of a flame's opaque texels lie in the 1.6 to 45.3
+degree band at saturation 0.30 or more (the test measures 22 %), and the core is yellow-white. The glow is
+a radial ramp in `glow_color` #FF801F, squared, with no noise. Under reduced effects the shader is off and
+the sprites below are drawn as before; the sprites stay in the atlas for it.
+
 **Colours.** Life effects carry no team colour (ADR 0027 §4): none of the six key hexes
 (#FF9446, #E8681F, #B04B12, #62D6EE, #1FA6C8, #137C99) is in either file, and no colour of
 saturation 0.30 or more lies within 20 degrees of a key colour's hue (1.6 to 45.3 degrees for the
@@ -4375,3 +4388,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-01 | v1.95 (P820, ADR 0061 section 8, lane s10, no rule change; v1.94 is P798's): Facet's refinery and harvester are now called the Salt Hall (`renew_refinery`) and the Brine Runner (`renew_tanker`) in the tables and the text above; ids, art ids, models and art unchanged. The change log keeps the old names where they were written. |
 | 2026-12-01 | v1.97 (P766, lane s5, ADR 0059, no rule change; v1.95 is P820's, v1.96 P799b's): the game draws its craters from the baked crater sheet `decals/craters.png` (P761): a variant per crater by its id (`DecalLayer.crater_variant`, `LifeClock.pick`), its pit's ground point (the variant's anchor) on the crater's point, its ground circle at `CraterRegions.draw_scale`, lifted craters as before; `MineLayer`'s scorch is the sheet's `scorch_shell`; the gallery's craters are `crater_a`. `decals/crater.svg` and its CREDITS row are deleted (nothing reads it). |
 | 2026-12-01 | v1.98 (P764, touch-ux-dev, ADR 0059 section 3, no new art): the life rings draw the `smoke`, `soot` and `dust` flipbooks instead of the hand-drawn life sprites: damage smoke, soot and crater smoke, collapse dust, muzzle puff and stack smoke, one cell by age, base anchor on the source point, one scale (the old late width over the strip's fill), no growth; the sprites `smoke`, `soot`, `puff` and `dust_cloud` stay in the atlas, unused ("Life effects"). Look approved by Michael 2026-12-01 (damage_smoke_tint 0.40) |
+| 2026-12-01 | v1.99 (P771, gameplay-dev, ADR 0059 section 2, no new art; v1.98 is P764's): the flames, the glow and the jet are the shader's: the damage, collapse, vehicle and stack fire in `fx_uber.gdshader`'s FLAME mode, the gas jet as JET (a flame lying down) and the glow as a radial ramp, in `AirFx`'s FxUber item over a region-local UV cell on the effects page (`FxUvCell`); the ramp, flicker, cooling and glow colour are `data/life_settings.tres`; reduced effects draw the sprites as before ("Life effects"). Look pending Michael's approval |

@@ -24,6 +24,10 @@ extends Node2D
 ## births), so the fire does not pulse. Which frame a puff shows, and whether a flame is
 ## mirrored (the only kind that may be, `LifeRegions.mirrorable`), is `LifeClock.mix` of the id and
 ## the tick.
+## The flames (the stack flare here, the damage, collapse and jet flames of the rings) are the
+## shader's (P771): their quads are painted into the FxUber child with `fx_uber.gdshader`'s FLAME
+## mode, the glow with GLOW; `life.reduced` has no material and draws them as the sprites, in this
+## item, exactly as before the shader.
 ## The ambient is dropped by `life.reduced`: nothing is born and the ring is emptied on the switch;
 ## a new match empties it too. An ambient emitter stops from the stage its sheet's `emitter_quiet`
 ## names (an empty one reads as all zeros: it never stops), when the building is that damaged.
@@ -100,6 +104,7 @@ var _count: int = 0
 var _born: PackedInt32Array = PackedInt32Array()
 var _at: PackedVector2Array = PackedVector2Array()  ## World px of the puff's birth.
 var _kind: PackedByteArray = PackedByteArray()
+var _seed: PackedInt32Array = PackedInt32Array()  ## The look each puff was given (shader seed).
 var _frame: PackedByteArray = PackedByteArray()
 var _flip: PackedByteArray = PackedByteArray()
 ## The frame's plan, one quad per live puff: its bounding rect at 4i, kind, frame, flip and alpha.
@@ -108,13 +113,15 @@ var _quad_kind: PackedByteArray = PackedByteArray()
 var _quad_frame: PackedByteArray = PackedByteArray()
 var _quad_flip: PackedByteArray = PackedByteArray()
 var _quad_alpha: PackedFloat32Array = PackedFloat32Array()
+var _quad_age: PackedFloat32Array = PackedFloat32Array()  ## How far through its life (the shader).
+var _quad_seed: PackedInt32Array = PackedInt32Array()
 var _strips: Array[StringName] = []  ## Per kind: the flipbook strip it plays, &"" for a sprite.
 var _old_px: PackedFloat32Array = PackedFloat32Array()  ## Per kind: its sprite's width.
 ## Per kind: the constant scale of a flipbook kind (`FxRegions.late_scale`), read with the numbers.
 var _late: PackedFloat32Array = PackedFloat32Array()
 var _quads: int = 0
 var _drawn_quads: int = 0
-var _fx: FxUber = null  ## The uber material's item (ADR 0059; P771 draws the flames in it).
+var _fx: FxUber = null  ## The uber material's item (ADR 0059): the flames and glow are drawn in it.
 
 
 func _init() -> void:
@@ -145,6 +152,7 @@ func _ready() -> void:
 		for frame: int in LifeRegions.FRAMES[sprite]:
 			_regions.append(_page.life_region(sprite, frame))
 	_fx = FxUber.attach(self)
+	_fx.painter = _paint_coded
 	_emit_ms.resize(EMITTERS.size())
 	_life_ms.resize(EMITTERS.size())
 	_late.resize(EMITTERS.size())
@@ -170,12 +178,14 @@ func _process(_delta: float) -> void:
 		_plan(snap)
 	_ring_quads = 0
 	var now_ms: float = LifeClock.ms(snap, minf(runner.alpha(), MAX_PLAN_ALPHA))
-	_fx.follow(now_ms, life.reduced)
+	_fx.follow(now_ms, life.reduced, life)
 	for ring: FxRing in _rings:
+		ring.use_sprites = life.reduced
 		ring.plan(now_ms)
 		_ring_quads += ring.quad_count()
 	if had_plan or _quads > 0 or _ring_quads > 0:
 		queue_redraw()
+		_fx.queue_redraw()
 
 
 func _draw() -> void:
@@ -185,6 +195,8 @@ func _draw() -> void:
 		ring.draw(self, page, FxRing.GLOW)
 	var mirrored: bool = false
 	for index: int in _quads:
+		if _quad_kind[index] == FLAME and not life.reduced:
+			continue  # The shader's (`_paint_coded`).
 		var rect: Rect2 = quad_rect(index)
 		var color: Color = Color(1.0, 1.0, 1.0, _quad_alpha[index])
 		var region: Rect2 = _regions[_first_region[_quad_kind[index]] + _quad_frame[index]]
@@ -203,6 +215,23 @@ func _draw() -> void:
 	for pass_of: int in range(FxRing.CLOUD, FxRing.PASSES):  # Clouds, then the flames over them.
 		for ring: FxRing in _rings:
 			ring.draw(self, page, pass_of)
+
+
+## Paints the shader's quads into the FxUber item: the ambient flames, then the rings' glow, flames
+## and jets. Allocates nothing.
+func _paint_coded(item: CanvasItem) -> void:
+	if life.reduced:
+		return
+	var page: Texture2D = _page.texture()
+	var uv: Rect2 = _page.uv_region()
+	for index: int in _quads:
+		if _quad_kind[index] == FLAME:
+			var code: Color = FxShade.encode(
+				FxShade.Mode.FLAME, _quad_age[index], _quad_seed[index] & 255, _quad_alpha[index]
+			)
+			item.draw_texture_rect_region(page, coded_rect(index), uv, code)
+	for ring: FxRing in _rings:
+		ring.draw_coded(item, page)
 
 
 ## The damage particles (a test hook); their ring is the first of `_rings`.
@@ -266,6 +295,16 @@ func quad_rect(index: int) -> Rect2:
 
 func quad_kind(index: int) -> int:
 	return _quad_kind[index]
+
+
+## The box a flame quad is painted in by the shader: the plan's box cut at the sprite's anchor,
+## so the flame's base is on the emitter's point (the bottom edge's middle). Other quads: their box.
+func coded_rect(index: int) -> Rect2:
+	var rect: Rect2 = quad_rect(index)
+	var kind: int = _quad_kind[index]
+	if kind == FLAME:
+		rect.size.y *= _anchors[kind].y / _regions[_first_region[kind]].size.y
+	return rect
 
 
 func quad_frame(index: int) -> int:
@@ -337,6 +376,7 @@ func _make_ring_if_resized() -> void:
 	_born.resize(_size)
 	_at.resize(_size)
 	_kind.resize(_size)
+	_seed.resize(_size)
 	_frame.resize(_size)
 	_flip.resize(_size)
 	_quad_rect.resize(_size * 4)
@@ -344,6 +384,8 @@ func _make_ring_if_resized() -> void:
 	_quad_frame.resize(_size)
 	_quad_flip.resize(_size)
 	_quad_alpha.resize(_size)
+	_quad_age.resize(_size)
+	_quad_seed.resize(_size)
 	_empty()
 
 
@@ -498,6 +540,7 @@ func _add(spot: Vector2, tick: int, kind: int, look: int) -> void:
 	_born[_head] = tick
 	_at[_head] = spot
 	_kind[_head] = kind
+	_seed[_head] = look & LifeClock.MASK31
 	_frame[_head] = look % _frames[kind]
 	_flip[_head] = (look >> 16) & _mirror[kind]
 	_head = (_head + 1) % _size
@@ -547,6 +590,8 @@ func _plan(snap: MatchSnapshot) -> void:
 		_quad_kind[_quads] = kind
 		_quad_frame[_quads] = frame
 		_quad_flip[_quads] = _flip[slot]
+		_quad_age[_quads] = t
+		_quad_seed[_quads] = _seed[slot]
 		var fade: float = 1.0 - t
 		if kind == FLAME:
 			fade = clampf((span - age) / maxf(span - float(_emit_ms[kind]), 1.0), 0.0, 1.0)

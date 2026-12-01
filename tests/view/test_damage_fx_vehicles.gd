@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 ## in the world; a squad, a hidden enemy and a source out of view emit nothing; `reduced` drops the
 ## sparks. Fixture: recoil_rig.gd (a light tank, a heavy tank, a squad, a Redoubt, a far tank).
 
+const Anchor: GDScript = preload("res://tests/view/support/coded_anchor.gd")
 const Rig: GDScript = preload("res://tests/view/support/recoil_rig.gd")
 const Buildings: GDScript = preload("res://tests/view/support/building_rig.gd")
 const DATA: LifeSettings = preload("res://data/life_settings.tres")
@@ -256,3 +257,17 @@ func _fire_width() -> float:
 			return ring.quad_rect(index).size.x
 	fail("no fire quad")
 	return 0.0
+
+
+func test_the_flame_of_a_burning_vehicle_has_its_base_on_the_burn_point() -> void:
+	_hurt(Rig.LIGHT, 20)
+	_run(START, START + 60)
+	var ring: FxRing = _air.damage().ring
+	var seen: Array[int] = Anchor.anchored(ring, [FIRE_CAR])
+	assert_int(seen[0]).is_greater(0)
+	assert_int(seen[1]).is_equal(seen[0])
+	for slot: int in ring.count():
+		if ring.puff_style(slot) == FIRE_CAR:
+			assert_vector(ring.puff_at(slot)).is_equal_approx(
+				_point(Rig.LIGHT), Vector2(0.01, 0.01)
+			)
