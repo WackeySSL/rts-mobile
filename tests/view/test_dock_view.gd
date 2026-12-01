@@ -1,10 +1,10 @@
 extends GdUnitTestSuite
 ## The tanker at its bay (ADR 0060 section 10, plan P800): the bay point of both refineries turned
 ## with the four facings next to the sim's dock tile, the docked rule (the own tanker by its UNLOAD
-## and `home`, any other only standing still near a bay of its own owner), the snap bound, the
-## side-on heading, the blend in and out on match time, `reduced`, the rig and its cargo bar in
-## the unit layer, and a frame path that allocates nothing. View only: the tests write the
-## published snapshot as the sim would have left it and never step a rule.
+## and `home`, any other only standing still near a bay of its own owner on a seen cell), the snap
+## bound, the side-on heading, the blend in and out on match time, `reduced`, the rig and its
+## cargo bar in the unit layer, and a frame path that allocates nothing. View only: the tests write
+## the published snapshot as the sim would have left it and never step a rule.
 
 const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
 const SourceScan: GDScript = preload("res://tests/view/support/source_scan.gd")
@@ -128,17 +128,20 @@ func test_a_tanker_that_is_not_the_players_docks_only_on_public_facts() -> void:
 	var other_bay: Vector2i = _docks.bay_point(0)
 	snap.harvest_mode[tanker] = World.HarvestMode.IDLE  # Its mode is not read.
 	_stand(snap, tanker, own_bay + Vector2i(0, 400))
-	_docks.begin(snap, _sort, 1, 100.0, _life)
+	_docks.begin(snap, _sort, 1, 100.0, _life, true)
 	assert_bool(_docks.is_docked(tanker)).is_true()
+	Rig.see(snap, 1, [])  # Under the fog, on a cell the player does not see (P801): not docked.
+	_docks.begin(snap, _sort, 1, 150.0, _life)
+	assert_bool(_docks.is_docked(tanker)).is_false()
 	snap.prev_pos_y[tanker] -= 100  # It moved in the last tick.
-	_docks.begin(snap, _sort, 1, 200.0, _life)
+	_docks.begin(snap, _sort, 1, 200.0, _life, true)
 	assert_bool(_docks.is_docked(tanker)).is_false()
 	_stand(snap, tanker, own_bay + Vector2i(0, 700))  # Too far.
-	_docks.begin(snap, _sort, 1, 300.0, _life)
+	_docks.begin(snap, _sort, 1, 300.0, _life, true)
 	assert_bool(_docks.is_docked(tanker)).is_false()
 	_stand(snap, tanker, other_bay)  # Player 1's bay.
 	snap.harvest_mode[tanker] = World.HarvestMode.UNLOAD
-	_docks.begin(snap, _sort, 1, 400.0, _life)
+	_docks.begin(snap, _sort, 1, 400.0, _life, true)
 	assert_bool(_docks.is_docked(tanker)).is_false()
 
 
