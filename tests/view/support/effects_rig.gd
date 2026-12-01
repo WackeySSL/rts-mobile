@@ -61,7 +61,10 @@ static func shot(
 ## (`FxRegions.anchor` as a share of the quad, P765).
 static func base_of(layer: EffectsLayer, index: int) -> Vector2:
 	var rect: Rect2 = layer.quad_rect(index)
-	return rect.position + rect.size * FxRegions.anchor(&"explosion_smoke") / float(FxRegions.CELL)
+	return (
+		rect.position
+		+ rect.size * FxRegions.anchor(layer.quad_flipbook(index)) / float(FxRegions.CELL)
+	)
 
 
 ## The width the late frames of flipbook quad `index` end at: its quad's side times the strip's

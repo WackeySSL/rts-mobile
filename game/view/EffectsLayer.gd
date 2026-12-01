@@ -101,9 +101,10 @@ const TRACER_STEP_MILLI: int = 250  ## A quarter tile: how far a clipped tracer 
 ## A blast's burst (a rupture's, P112b, a mine's and a splash's) is a smoke quad whose late frames
 ## are as wide as the damage circle on the ground; its base anchor stands on the ground point.
 
-## Ring slots; the setter makes a new, empty ring. 256 since P765: the flipbook lifetimes (a burst
-## lives 2600 ms) let the base arena's fight overwrite 11 live effects at 128 (none at 192).
-@export var capacity: int = 256:
+## Ring slots; the setter makes a new, empty ring. 320 since P765: the flipbook lifetimes (a burst
+## lives 2600 ms) let the fights of perf_bases (11 live effects overwritten at 128, none at 192),
+## perf_air (7 at 256) and perf_arena overwrite live effects; at 320 none of the three does.
+@export var capacity: int = 320:
 	set(value):
 		capacity = maxi(value, 1)
 		_make_ring()
@@ -190,7 +191,7 @@ var _page: FxPage = FxPage.shared()
 var _page_regions: Array[Rect2] = _page.effects_regions(PAGE_KEYS)
 ## The anchor of a flipbook cell as a share of its side (`FxRegions.anchor`), per FLIPBOOKS entry.
 var _anchor_share: PackedVector2Array = PackedVector2Array()
-## Each FLIPBOOKS strip on the page (empty: left out, draws nothing).
+## Each FLIPBOOKS strip on the page (empty: left out, `_add_flipbook` plans no quad for it).
 var _strips: Array[Rect2] = []
 var _fx: FxUber = null  ## The uber material's item (ADR 0059; P773 draws the fireballs in it).
 var _serial: int = -1  ## match_serial the ring holds effects of.
@@ -713,20 +714,20 @@ func _add_line(x: float, y: float, end_x: float, end_y: float, width: float, col
 	_lines += 1
 
 
-## The flipbook cell at `age` ms of a `life_ms` life: `floor(age / life * FRAMES)`, as `FxRing`
-## picks a once-over-the-life frame, clamped to the strip.
+## The flipbook cell at `age` ms of a `life_ms` life: `FxRegions.once_frame`, the rule `FxRing`
+## picks a once-over-the-life frame by.
 static func flipbook_frame(age: int, life_ms: int) -> int:
-	return clampi(
-		floori(float(age) / float(life_ms) * float(FxRegions.FRAMES)), 0, FxRegions.FRAMES - 1
-	)
+	return FxRegions.once_frame(float(age) / float(life_ms))
 
 
 ## A square quad whose flipbook's base anchor (a share of the cell, `_anchor_share`) is on (x, y):
 ## the smoke or dust rises from the point. `target` is the width the late frames end at; the quad
-## is 1 / the strip's fill times it (`FLIPBOOK_FILL`).
+## is 1 / the strip's fill times it (`FLIPBOOK_FILL`). A strip left out of the page adds no quad.
 func _add_flipbook(
 	region: int, frame: int, x: float, y: float, target: float, alpha: float
 ) -> void:
+	if _strips[region - REGION_SMOKE].size == Vector2.ZERO:
+		return
 	var share: Vector2 = _anchor_share[region - REGION_SMOKE]
 	var size: float = target / FLIPBOOK_FILL[region - REGION_SMOKE]
 	_add_quad(region, x - share.x * size + 0.5 * size, y - share.y * size + 0.5 * size, size, alpha)

@@ -2920,8 +2920,8 @@ with #F5A524, #FFD84D; outlines #1C2127. A layer turns shell and rocket by the f
 leaves the others unturned. Sizes are world px (they scale with the zoom). The Effects layer's times
 run on match time (P752, ADR 0059: `LifeClock`, born at the event's tick, so a pause freezes them);
 a puff's and a burst's lifetimes are `impact_life_ms` and `blast_life_ms` in
-`data/life_settings.tres`. The Projectiles layer follows the interpolated slots. Thin parts (flash points, flame) have a 2 px outline (new), fins 1.5 px, the rest 3 px (at 2x); the muzzle flash has none (P765).
-`PUFF` holds the largest puff (56), so the smaller ones scale it down and none is stretched.
+`data/life_settings.tres`. The Projectiles layer follows the interpolated slots. Thin parts (the rocket flame) have a 2 px outline (new), fins 1.5 px, the rest 3 px (at 2x); the muzzle flash has no outline (P765).
+`PUFF` (56) is now only the infantry-death fade (24 px, scaled down); a shell's puff is the `dust` flipbook and a burst the `explosion_smoke` flipbook (`assets/art/fx/`, P765), drawn to the `puff_px` target widths (80 px, 112 px for a rocket) and `BURST_PX` (80 px), their late frames as wide as the target.
 
 Every rule keys on a snapshot column (ADR 0012 section 3). A weapon is `weapon_ids[i]` for the weapon
 index `i` of the event or slot (`tank_cannon`, `rocket`, `rifle`); hitscan is `weapon_projectile_speed[i]

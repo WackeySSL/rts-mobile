@@ -32,5 +32,12 @@ static func region(frame: int) -> Rect2i:
 	return Rect2i(clampi(frame, 0, FRAMES - 1) * CELL, 0, CELL, CELL)
 
 
+## The cell of a flipbook played once over its life, `t` = age / life (0 to 1, clamped):
+## `floor(t * frames)`, at most the last. The one rule of `FxRing` (its once-over kinds) and of
+## `EffectsLayer.flipbook_frame`; `frames` is `FRAMES` for the strips of this table.
+static func once_frame(t: float, frames: int = FRAMES) -> int:
+	return clampi(floori(t * float(frames)), 0, frames - 1)
+
+
 static func anchor(kind: StringName) -> Vector2:
 	return ANCHORS.get(kind, Vector2(CELL, CELL) * 0.5)

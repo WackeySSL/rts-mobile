@@ -29,6 +29,10 @@ const FRAME_PATH: Array[String] = [
 	"_push",
 	"_follow_match",
 	"_empty",
+	"_add_flipbook",
+	"_cell",
+	"flipbook_frame",
+	"hold_ms",
 ]
 const ALLOCATING: Array[String] = [
 	"Array(",
@@ -217,7 +221,7 @@ func test_the_frame_path_makes_no_array_and_grows_none() -> void:
 	# once, in `_make_ring`.
 	for func_name: String in FRAME_PATH:
 		var code: String = _code_of(func_name)
-		assert_int(code.count("\n")).is_greater(2)  # The function and not its first line.
+		assert_int(code.count("\n")).is_greater(1)  # The function and not its first line alone.
 		for token: String in ALLOCATING:
 			var note: String = "%s makes an array or grows one with %s" % [func_name, token]
 			assert_bool(code.contains(token)).override_failure_message(note).is_false()
@@ -233,6 +237,7 @@ func test_draw_hands_every_field_of_the_plan_to_its_draw_call() -> void:
 	var quad_args: String = "page,quad_rect(index),region,tint"
 	assert_str(code).contains("draw_line(" + line_args + ")")
 	assert_str(code).contains("draw_texture_rect_region(" + quad_args + ")")
+	assert_str(code).contains("_cell(which,index)")  # A flipbook quad's cell of its own strip.
 	assert_str(code).contains("varpage:Texture2D=_page.texture()")  # Read once per frame.
 	assert_str(code).contains("vartint:Color=Color(1.0,1.0,1.0,_quad_alpha[index])")
 
@@ -328,7 +333,7 @@ func test_the_main_scene_has_the_layer_at_z_50_between_the_health_bars_and_the_m
 	assert_int(layer.z_index).is_equal(50)  # ADR 0023 section 2.
 	assert_bool(layer.z_as_relative).is_false()
 	assert_object(layer.runner).is_same(runner)
-	assert_int(layer.capacity).is_equal(256)
+	assert_int(layer.capacity).is_equal(320)
 	# The fog lies on the ground at z 4, under every effect, so it cannot cover a tracer: the layer
 	# clips one with a single end seen itself (ADR 0023 section 2, test_fog_hiding.gd).
 	var fog: Node2D = main.get_node("FogLayer")

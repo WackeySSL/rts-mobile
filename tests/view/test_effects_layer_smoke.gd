@@ -3,17 +3,25 @@ extends GdUnitTestSuite
 ## the `dust` flipbook, a cell chosen by the effect's age (`floor(age / life * 16)`, as `FxRing`
 ## picks a once-over-the-life frame), the cell's base anchor on the ground point (the smoke rises
 ## from it), their lifetimes the flipbooks' (1600 and 2600 ms of match time), and reduced effects
-## keep the bursts. The ring (`capacity`, 256 slots since P765) is also held against the busiest
-## fight of the repo, the base arena. The plan is read through `quad_*`, painted one for one.
+## keep the bursts. The ring (`capacity`, 320 slots since P765) is also held against the busiest
+## fights of the repo: perf_bases, perf_air and perf_arena. The plan is read through `quad_*`,
+## painted one for one.
 
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const Rig: GDScript = preload("res://tests/view/support/effects_rig.gd")
 const LIFE: String = "res://data/life_settings.tres"
-const BASES: String = "res://data/scenarios/perf_bases.tres"
+const ARENAS: Array[String] = [
+	"res://data/scenarios/perf_bases.tres",
+	"res://data/scenarios/perf_air.tres",
+	"res://data/scenarios/perf_arena.tres",
+]
+const FX_REGIONS_PATH: String = "res://game/view/FxRegions.gd"
+const FX_RING_PATH: String = "res://game/view/FxRing.gd"
+const LAYER_PATH: String = "res://game/view/EffectsLayer.gd"
 const SMOKE: StringName = &"explosion_smoke"
 const DUST: StringName = &"dust"
 const TOL: Vector2 = Vector2(0.001, 0.001)
-const BASE_TICKS: int = 900
+const ARENA_TICKS: int = 1800
 const AT: Vector2i = Vector2i(12500, 9500)
 
 var _now_ms: int = 0
@@ -63,16 +71,52 @@ func test_a_shells_puff_is_the_dust_cell_of_its_age() -> void:
 	assert_int(_layer.quad_count()).is_equal(0)
 
 
-func test_the_cell_rule_clamps_and_is_the_rings_once_over_the_life_rule() -> void:
-	assert_int(EffectsLayer.flipbook_frame(0, 2600)).is_equal(0)
-	assert_int(EffectsLayer.flipbook_frame(1300, 2600)).is_equal(8)
-	assert_int(EffectsLayer.flipbook_frame(2600, 2600)).is_equal(15)
-	assert_int(EffectsLayer.flipbook_frame(9000, 2600)).is_equal(15)
-	assert_int(EffectsLayer.flipbook_frame(-5, 2600)).is_equal(0)
-	# FxRing: `mini(floori(t * frames), frames - 1)` with t = age / span.
-	for age: int in range(0, 2600, 37):
-		var expected: int = mini(floori(float(age) / 2600.0 * 16.0), 15)
+func test_the_cell_rule_is_one_helper_with_its_edges_and_both_callers_use_it() -> void:
+	var step: float = 1.0 / 16.0
+	for case: Array in [
+		[0.0, 0],
+		[step - 0.0001, 0],
+		[step, 1],
+		[0.5, 8],
+		[1.0 - 0.0001, 15],
+		[1.0, 15],
+		[3.5, 15],
+		[-0.5, 0],
+	]:
+		var note: String = "t %f" % case[0]
+		assert_int(FxRegions.once_frame(case[0])).override_failure_message(note).is_equal(case[1])
+	assert_int(FxRegions.once_frame(0.5, 4)).is_equal(2)  # FxRing's kinds of other frame counts.
+	assert_int(FxRegions.once_frame(1.0, 4)).is_equal(3)
+	# The layer's cell is the helper's of age / life.
+	for age: int in range(0, 2800, 37):
+		var expected: int = FxRegions.once_frame(float(age) / 2600.0)
 		assert_int(EffectsLayer.flipbook_frame(age, 2600)).is_equal(expected)
+	assert_int(EffectsLayer.flipbook_frame(1300, 2600)).is_equal(8)
+	assert_int(EffectsLayer.flipbook_frame(-5, 2600)).is_equal(0)
+	# Both callers call it, and neither keeps a copy of the rule.
+	var ring: String = FileAccess.get_file_as_string(FX_RING_PATH)
+	var layer: String = FileAccess.get_file_as_string(LAYER_PATH)
+	assert_str(ring).contains("FxRegions.once_frame(t, frames)")
+	assert_str(layer).contains("FxRegions.once_frame(float(age) / float(life_ms))")
+	assert_str(ring).not_contains("floori(t * frames)")
+	assert_str(layer).not_contains("floori(float(age)")
+	assert_str(FileAccess.get_file_as_string(FX_REGIONS_PATH)).contains("floori(t * float(frames))")
+
+
+func test_a_flipbook_whose_strip_is_left_out_of_the_page_plans_no_quad() -> void:
+	var strips: Dictionary[StringName, Image] = FxPage.load_strips()
+	strips[DUST] = null
+	var page: FxPage = FxPage.build(strips, true)
+	assert_array(page.left_out()).contains_exactly([DUST])
+	_layer._page = page
+	for index: int in EffectsLayer.FLIPBOOKS.size():
+		_layer._strips[index] = page.region(FxPage.strip_key(EffectsLayer.FLIPBOOKS[index]))
+	_tick_with(Rig.impact(AT, _weapon(&"tank_cannon"), 3, 7))  # A shell's dust.
+	assert_int(_layer.active_count()).is_greater(0)
+	assert_int(_layer.quad_count()).is_equal(0)
+	_tick_with(Rig.died(AT, _type(&"light_tank")))  # The smoke strip is still there.
+	assert_int(_layer.quad_count()).is_equal(1)
+	assert_bool(Rig.is_smoke(_layer, 0)).is_true()
 
 
 func test_a_death_burst_has_its_base_on_the_ground_point_at_birth() -> void:
@@ -242,30 +286,39 @@ func test_the_draw_reads_the_cell_of_the_plan_from_the_page() -> void:
 	assert_that(cell).is_equal(page.frame_region(SMOKE, 8))
 	_at(0)
 	assert_that(_layer._cell(EffectsLayer.REGION_SMOKE, 0)).is_equal(page.frame_region(SMOKE, 0))
+	# A shell's dust reads its own strip, not the smoke's.
+	_runner.snapshot.tick += 60  # 4 s of match time: the burst is gone.
+	_now_ms = 0
+	_tick_with(Rig.impact(AT, _weapon(&"tank_cannon"), 3, 7))
+	_at(800)
+	assert_bool(Rig.is_dust(_layer, 0)).is_true()
+	assert_that(_layer._cell(EffectsLayer.REGION_DUST, 0)).is_equal(page.frame_region(DUST, 8))
+	assert_that(_layer._cell(EffectsLayer.REGION_DUST, 0)).is_not_equal(page.frame_region(SMOKE, 8))
 
 
-## The bound test (plan row P765): the ring holds the base arena's 900 ticks of fighting with the
-## flipbook lifetimes, so no live effect is overwritten by a newer one. The ring is a FIFO and
-## lifetimes differ (a flash 100 ms, a burst 2600), so a live burst is lost when `capacity` newer
-## effects are born within its life. Counted in slots and match time, never in wall time. A failure
-## says to raise `capacity`.
-func test_the_ring_never_overwrites_a_live_effect_in_the_base_arena() -> void:
-	var played: Vector2i = _play_bases(_layer.capacity)
-	(
-		assert_int(played.y)
-		. override_failure_message(
-			"%d live effects overwritten (peak alive %d)" % [played.y, played.x]
+## The bound test (plan row P765): the ring holds the 1800 ticks of fighting of perf_bases,
+## perf_air and perf_arena with the flipbook lifetimes, so no live effect is overwritten by a newer
+## one. The ring is a FIFO and lifetimes differ (a flash 100 ms, a burst 2600), so a live burst is
+## lost when `capacity` newer effects are born within its life. Counted in slots and match time,
+## never in wall time. A failure says to raise `capacity`.
+func test_the_ring_never_overwrites_a_live_effect_in_the_three_arenas() -> void:
+	for path: String in ARENAS:
+		var played: Vector2i = _play_arena(path, _layer.capacity)
+		(
+			assert_int(played.y)
+			. override_failure_message(
+				"%s: %d live effects overwritten (peak alive %d)" % [path, played.y, played.x]
+			)
+			. is_equal(0)
 		)
-		. is_equal(0)
-	)
-	assert_int(played.x).is_greater(0)
+		assert_int(played.x).override_failure_message(path).is_greater(0)
 
 
-## The base arena for `BASE_TICKS` ticks through an EffectsLayer of `slots` slots: the peak of
+## The arena `path` for `ARENA_TICKS` ticks through an EffectsLayer of `slots` slots: the peak of
 ## effects alive at once (x) and the number of live effects a newer one overwrote (y).
-func _play_bases(slots: int) -> Vector2i:
+func _play_arena(path: String, slots: int) -> Vector2i:
 	var runner: MatchRunner = auto_free(MatchRunner.new())
-	runner.scenario = load(BASES) as ScenarioDef
+	runner.scenario = load(path) as ScenarioDef
 	runner.start()
 	var layer: EffectsLayer = auto_free(EffectsLayer.new())
 	layer.capacity = slots
@@ -275,7 +328,7 @@ func _play_bases(slots: int) -> Vector2i:
 	layer.set_process(false)
 	var overwritten: int = 0
 	var peak: int = 0
-	for _tick: int in BASE_TICKS:
+	for _tick: int in ARENA_TICKS:
 		var head: int = layer._head
 		var free: int = layer._size - layer._count
 		var born: PackedInt64Array = layer._born.duplicate()
