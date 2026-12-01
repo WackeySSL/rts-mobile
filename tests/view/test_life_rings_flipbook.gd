@@ -153,6 +153,29 @@ func test_a_strip_left_out_of_the_page_keeps_the_sprite_and_its_growth() -> void
 	assert_bool(switched).is_false()
 	assert_that(ring.flip_grow(0, Vector2(0.6, 1.2))).is_equal(Vector2(0.6, 1.2))
 	assert_int(ring._anim[0]).is_equal(1)
+	# Without the strip DamageFx keeps the dark life sprite, which the tint would turn black.
+	FxPage._shared = FxPage.build(strips)
+	var fx: DamageFx = DamageFx.new()
+	fx.read(DATA)
+	FxPage._shared = held
+	for style: int in [DamageFx.Style.SMOKE, DamageFx.Style.CRATER_SMOKE]:
+		assert_that(fx.ring._s_tint[style]).is_equal(Color.WHITE)
+
+
+## A mirrorable sprite kind (the fire) that is switched to a strip stops being mirrored, though
+## its look asks for it: the light of a flipbook is baked.
+func test_a_mirrorable_kind_switched_to_a_strip_is_never_mirrored() -> void:
+	var ring: FxRing = FxRing.new()
+	ring.setup([&"fire"], 1)
+	ring.set_style(0, 0, 1000.0, 0.0, 0.0, Vector2.ONE, 1.0, 0.0)
+	ring.size_to(4)
+	assert_int(ring._mirror[0]).is_equal(1)  # A sprite of this kind may be mirrored.
+	assert_bool(ring.set_flipbook(0, &"smoke")).is_true()
+	assert_int(ring._mirror[0]).is_equal(0)
+	ring.add(0, Vector2.ZERO, 0.0, 0x10000, 1)  # Its look and the caller both ask for a mirror.
+	ring.plan(100.0)
+	assert_int(ring.quad_count()).is_equal(1)
+	assert_bool(ring.quad_flipped(0)).is_false()
 
 
 ## At a SKADET building the smoke is born with its base on the damage point.

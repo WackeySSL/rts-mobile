@@ -2969,7 +2969,9 @@ camera zoom 1 are world px, and the SVG is twice as large.
   strip's base anchor on the puff's source point at birth (the damage point, the roof emitter, the
   ground point of the collapse, the muzzle). `DamageFx` smoke and crater smoke are `smoke`, soot is
   `soot`; `CollapseFx` dust is `dust`; `PuffFx` muzzle puff and `AirFx` stack smoke are `smoke`.
-  Damage smoke (SKADET) and crater smoke are the smoke strip darkened by `damage_smoke_tint`, so the damaged-state cue reads on every ground.
+  Damage smoke (SKADET) and crater smoke are the smoke strip darkened by `damage_smoke_tint`, so the damaged-state cue reads on every ground (only when the page has the strip: without it the
+  dark life sprite stays untinted). Vehicles keep their exhaust trail at SKADET, unchanged by P764,
+  and get soot at KRITISK; neither is tinted.
   A quad keeps one scale and does not grow (a flipbook swells by itself): the sprite's width times its
   growth at 0.875 of its life (the middle of frames 12 to 15), over the strip's fill
   (`FxRegions.FILL`, the late frames' opaque width as a share of the cell: smoke 0.602, soot 0.604,

@@ -19,8 +19,8 @@ const ANCHORS: Dictionary[StringName, Vector2] = {
 }
 ## Kind -> its fill (P765, P764): the late frames' (12 to 15) visible width as a share of the cell,
 ## the mean width of the opaque extent (alpha above 32 of 255) over those frames, measured from the
-## strips in `DIR` (`tests/view/test_fx_fill.gd` re-measures them). A quad is drawn 1 / fill times
-## the width the late frames should end at, so the smoke ends as wide as its target.
+## strips in `DIR` (`tests/view/test_life_rings_flipbook.gd` re-measures them). A quad is drawn
+## 1 / fill times the width the late frames should end at, so the smoke ends as wide as its target.
 const FILL: Dictionary[StringName, float] = {
 	&"explosion_smoke": 0.734,
 	&"smoke": 0.602,

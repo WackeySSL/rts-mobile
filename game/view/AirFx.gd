@@ -110,6 +110,8 @@ var _quad_flip: PackedByteArray = PackedByteArray()
 var _quad_alpha: PackedFloat32Array = PackedFloat32Array()
 var _strips: Array[StringName] = []  ## Per kind: the flipbook strip it plays, &"" for a sprite.
 var _old_px: PackedFloat32Array = PackedFloat32Array()  ## Per kind: its sprite's width.
+## Per kind: the constant scale of a flipbook kind (`FxRegions.late_scale`), read with the numbers.
+var _late: PackedFloat32Array = PackedFloat32Array()
 var _quads: int = 0
 var _drawn_quads: int = 0
 var _fx: FxUber = null  ## The uber material's item (ADR 0059; P771 draws the flames in it).
@@ -145,6 +147,7 @@ func _ready() -> void:
 	_fx = FxUber.attach(self)
 	_emit_ms.resize(EMITTERS.size())
 	_life_ms.resize(EMITTERS.size())
+	_late.resize(EMITTERS.size())
 	if building_layer != null:  # The layer starts the collapse puffs and the crater smoke here.
 		building_layer.collapse().air = self
 	if runner != null:
@@ -184,7 +187,7 @@ func _draw() -> void:
 	for index: int in _quads:
 		var rect: Rect2 = quad_rect(index)
 		var color: Color = Color(1.0, 1.0, 1.0, _quad_alpha[index])
-		var region: Rect2 = quad_region(index)
+		var region: Rect2 = _regions[_first_region[_quad_kind[index]] + _quad_frame[index]]
 		if _quad_flip[index] == 1:
 			# Mirrored about the vertical edge of its box: the box's right edge is the origin.
 			draw_set_transform(Vector2(rect.end.x, rect.position.y), 0.0, Vector2(-1.0, 1.0))
@@ -351,6 +354,9 @@ func _read_numbers() -> void:
 		var every: int = life.emit_ms.get(sprite, 0)
 		_emit_ms[kind] = maxi(every, MIN_EMIT_MS) if every > 0 else 0
 		_life_ms[kind] = clampi(life.emit_life_ms.get(sprite, 0), 0, MAX_LIFE_MS)
+		if _strips[kind] != &"":  # A flipbook swells by itself: one scale, the same for every puff.
+			var grown: Vector2 = Vector2(life.emit_grow_from, life.emit_grow_to)
+			_late[kind] = FxRegions.late_scale(_strips[kind], _old_px[kind], grown)
 
 
 ## Makes the table of the emitters of each building type, once a match: the sheet's `smoke`,
@@ -525,7 +531,7 @@ func _plan(snap: MatchSnapshot) -> void:
 		)
 		var frame: int = _frame[slot]
 		if _strips[kind] != &"":  # A flipbook: a cell by age, a constant scale, no growth.
-			grow = FxRegions.late_scale(_strips[kind], _old_px[kind], Vector2(grow_from, grow_to))
+			grow = _late[kind]
 			frame = FxRegions.once_frame(t)
 		var anchor: Vector2 = _anchors[kind]
 		var size: Vector2 = _regions[_first_region[kind] + frame].size * grow

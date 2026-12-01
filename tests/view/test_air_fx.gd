@@ -214,6 +214,35 @@ func test_the_stack_smoke_is_born_on_its_emitter_and_plays_the_smoke_strip_over_
 	assert_float(visible / (42.0 * lerpf(0.6, 1.2, 0.875))).is_between(0.9, 1.1)
 
 
+## A page without the `smoke` strip leaves the stack smoke on its life sprite and its old growth.
+func test_a_page_without_the_smoke_strip_keeps_the_stack_smoke_sprite_and_its_growth() -> void:
+	var strips: Dictionary[StringName, Image] = FxPage.load_strips()
+	strips[&"smoke"] = null
+	var held: FxPage = FxPage._shared
+	FxPage._shared = FxPage.build(strips)
+	var bare: AirFx = auto_free(AirFx.new())
+	FxPage._shared = held
+	bare.runner = _runner
+	bare.camera = _camera
+	bare.life = _life
+	bare.building_layer = _buildings
+	add_child(bare)
+	bare.set_process(false)
+	_air = bare
+	assert_str(String(bare._strips[SMOKE])).is_empty()
+	var born: int = _lone(HQ, 450)
+	_frame(born + 6, 0.0)
+	assert_int(_air.quad_count()).is_equal(1)
+	var page: FxPage = FxPage.shared()
+	var frame: int = _air.quad_frame(0)
+	assert_int(frame).is_less(LifeRegions.FRAMES[&"smoke"])
+	assert_that(_air.quad_region(0)).is_equal(page.life_region(&"smoke", frame))
+	var region: Rect2 = _air.quad_region(0)
+	var ratio: float = _air.quad_rect(0).size.x / region.size.x  # The old growth: 0.6 to 1.2.
+	assert_float(ratio).is_between(0.6, 1.2001)
+	assert_float(ratio).is_greater(0.9)  # Late in its life, not a flipbook's constant scale.
+
+
 func test_a_flame_stays_on_its_stack_and_shrinks_and_steam_grows() -> void:
 	_life.emit_ms = {&"smoke": 700, &"steam": 0, &"flare": 500}  # The Refinery's flame alone.
 	var born: int = _lone(REFINERY, 450)

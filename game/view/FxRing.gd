@@ -321,7 +321,7 @@ func draw(item: CanvasItem, atlas: Texture2D, pass_of: int) -> void:
 		var rect: Rect2 = quad_rect(index)
 		var tint: Color = _q_tint[index]
 		var color: Color = Color(tint.r, tint.g, tint.b, _q_alpha[index])
-		var region: Rect2 = quad_region(index)
+		var region: Rect2 = _regions[_first[_q_kind[index]] + _q_frame[index]]
 		painted += 1
 		if _q_flip[index] == 1:  # About the vertical edge of its box: the right edge is the origin.
 			item.draw_set_transform(Vector2(rect.end.x, rect.position.y), 0.0, Vector2(-1.0, 1.0))
