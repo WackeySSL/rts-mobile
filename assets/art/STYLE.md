@@ -2919,7 +2919,7 @@ with #F5A524, #FFD84D; outlines #1C2127. A layer turns shell and rocket by the f
 leaves the others unturned. Sizes are world px (they scale with the zoom). The Effects layer's times
 run on match time (P752, ADR 0059: `LifeClock`, born at the event's tick, so a pause freezes them);
 a puff's and a burst's lifetimes are `impact_life_ms` and `blast_life_ms` in
-`data/life_settings.tres`. The Projectiles layer follows the interpolated slots. Thin parts (flash points, flame) have a 2 px outline (new), fins 1.5 px, the rest 3 px (at 2x).
+`data/life_settings.tres`. The Projectiles layer follows the interpolated slots. Thin parts (flash points, flame) have a 2 px outline (new), fins 1.5 px, the rest 3 px (at 2x); the muzzle flash has none (P765).
 `PUFF` holds the largest puff (56), so the smaller ones scale it down and none is stretched.
 
 Every rule keys on a snapshot column (ADR 0012 section 3). A weapon is `weapon_ids[i]` for the weapon
@@ -2935,8 +2935,8 @@ index `i` of the event or slot (`tank_cannon`, `rocket`, `rifle`); hitscan is `w
 | Rocket | live slot of the weapon `rocket` | `ROCKET` 84,72,36,12 | 36x12 | As the shell; the quad centre is the body centre, the flame trails behind it | z 120 |
 | Muzzle flash | `SHOT` | `FLASH` 144,0,32,32 | 32 (`tank_cannon`), 24 (`rocket`), 16 (`rifle`) | At the muzzle point: the shooter's position plus 31 px (`tank_cannon`) or 13 px (`rocket`, `rifle`) towards the event's target position. Alpha 1 until 40 ms, then linear to 0 at 100 ms | Effects, z 130 |
 | Tracer | `SHOT` of a hitscan weapon (the rifle) | none, a line | #FFD84D 1.5 dp over #1C2127 3.5 dp (the marker stroke rule) | From the muzzle point to the event's target position. Alpha a from 1 to 0 over 120 ms: outline pass at a squared, colour pass at a (the marker fade rule) | z 130 |
-| Impact puff | `IMPACT` (projectiles only) | `PUFF` 84,0,56,56 | 40 (`tank_cannon`), 56 (`rocket`) | At the event position, 0.6x growing to 1.0x. Alpha 1 until 150 ms, then linear to 0 at 350 ms | z 130 |
-| Vehicle death | `DIED` of a type that is not infantry | `BURST` 0,0,80,80 | 80 | At the event position, 0.5x to 1.0x in 150 ms (ease-out). Alpha 1 until 350 ms, then linear to 0 at 600 ms | z 130 |
+| Impact puff | `IMPACT` (projectiles only) | the `dust` flipbook (P765) | 80 (`tank_cannon`), 112 (`rocket`): the late frames' width | The dust's base on the ground point, one cell by age. Alpha 1 until `impact_hold_ms` (800 ms), then linear to 0 at `impact_life_ms` (1600 ms) | z 130 |
+| Vehicle death | `DIED` of a type that is not infantry | the `explosion_smoke` flipbook (P765) | 80: the late frames' width | The smoke's base on the ground point, one cell by age. Alpha 1 until `blast_hold_ms` (1200 ms), then linear to 0 at `blast_life_ms` (2600 ms) | z 130 |
 | Infantry death | `DIED` of an infantry type | `PUFF` | 24, no growth | At the event position, alpha 0.7 linear to 0 over 700 ms | z 130 |
 
 The regions have 4 px of clear space between them and no ink outside (the rocket's ends at the

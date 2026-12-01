@@ -64,6 +64,13 @@ static func base_of(layer: EffectsLayer, index: int) -> Vector2:
 	return rect.position + rect.size * FxRegions.anchor(&"explosion_smoke") / float(FxRegions.CELL)
 
 
+## The width the late frames of flipbook quad `index` end at: its quad's side times the strip's
+## fill (`EffectsLayer.FLIPBOOK_FILL`), the target the layer was given (P765 round 2).
+static func target_width(layer: EffectsLayer, index: int) -> float:
+	var which: int = EffectsLayer.FLIPBOOKS.find(layer.quad_flipbook(index))
+	return layer.quad_rect(index).size.x * EffectsLayer.FLIPBOOK_FILL[which]
+
+
 ## Whether quad `index` of `layer` is a burst's smoke and a shell's dust.
 static func is_smoke(layer: EffectsLayer, index: int) -> bool:
 	return layer.quad_flipbook(index) == &"explosion_smoke"

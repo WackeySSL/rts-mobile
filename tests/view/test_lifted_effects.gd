@@ -159,7 +159,9 @@ func test_an_impact_on_the_plateau_puffs_on_its_top() -> void:
 	assert_int(_effects.quad_count()).is_equal(1)
 	var lifted: Rect2 = _effects.quad_rect(0)
 	var flat: Rect2 = _flat_effects.quad_rect(0)
-	assert_vector(flat.position - lifted.position).is_equal(Vector2(0.0, LIFT))
+	assert_vector(flat.position - lifted.position).is_equal_approx(
+		Vector2(0.0, LIFT), Vector2(0.001, 0.001)
+	)
 	_tick_with(Effects.impact(Vector2i(5000, 12500), _weapon(&"rocket")))
 	assert_vector(_effects.quad_rect(0).position).is_equal(_flat_effects.quad_rect(0).position)
 

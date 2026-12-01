@@ -360,6 +360,9 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## STYLE.md lifetimes in `EffectsLayer`.
 @export var impact_life_ms: int = 1600
 @export var blast_life_ms: int = 2600
+## How long they hold full alpha before a linear fade to the end of the life (P765 round 2).
+@export var impact_hold_ms: int = 800
+@export var blast_hold_ms: int = 1200
 
 ## Doors (P797, ADR 0060 sections 6 and 8, `BuildingDoors`): a gate closes over `door_close_ms` of
 ## match time once no unit leaves through it, and holds open at most `door_hold_max_ms` while one

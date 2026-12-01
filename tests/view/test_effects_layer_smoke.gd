@@ -79,11 +79,13 @@ func test_a_death_burst_has_its_base_on_the_ground_point_at_birth() -> void:
 	var ground: Vector2 = IsoProjection.ground_to_px(AT.x, AT.y)
 	_tick_with(Rig.died(AT, _type(&"light_tank")))
 	assert_bool(Rig.is_smoke(_layer, 0)).is_true()
-	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(EffectsLayer.BURST_PX, 0.001)
+	assert_float(Rig.target_width(_layer, 0)).is_equal_approx(EffectsLayer.BURST_PX, 0.001)
 	assert_float(Rig.base_of(_layer, 0).distance_to(ground)).is_less(1.0)
 	# The base is the cell's anchor texel (48, 82.56) of 96: the box starts 0.86 of a side above it.
+	var side: float = _layer.quad_rect(0).size.x
+	assert_float(side).is_equal_approx(EffectsLayer.BURST_PX / EffectsLayer.SMOKE_FILL, 0.001)
 	assert_float(_layer.quad_rect(0).position.y).is_equal_approx(
-		ground.y - 82.56 / 96.0 * EffectsLayer.BURST_PX, 0.001
+		ground.y - 82.56 / 96.0 * side, 0.001
 	)
 
 
@@ -94,7 +96,7 @@ func test_a_mine_blast_and_a_splash_burst_have_their_base_on_the_ground_point() 
 	assert_int(_layer.quad_count()).is_equal(1)
 	assert_bool(Rig.is_smoke(_layer, 0)).is_true()
 	var side: float = 2.0 * IsoProjection.ellipse_px(1000).x  # The whole damage circle.
-	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(side, 0.01)
+	assert_float(Rig.target_width(_layer, 0)).is_equal_approx(side, 0.01)
 	assert_float(Rig.base_of(_layer, 0).distance_to(ground)).is_less(1.0)
 	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 	_now_ms = 0
@@ -104,7 +106,7 @@ func test_a_mine_blast_and_a_splash_burst_have_their_base_on_the_ground_point() 
 	var smoke: int = 0 if Rig.is_smoke(_layer, 0) else 1
 	var wide: float = 2.0 * IsoProjection.ellipse_px(1500).x
 	assert_bool(Rig.is_smoke(_layer, smoke)).is_true()
-	assert_float(_layer.quad_rect(smoke).size.x).is_equal_approx(wide, 0.01)
+	assert_float(Rig.target_width(_layer, smoke)).is_equal_approx(wide, 0.01)
 	assert_float(Rig.base_of(_layer, smoke).distance_to(ground)).is_less(1.0)
 
 
@@ -116,25 +118,91 @@ func test_a_flyers_crash_burst_has_its_base_on_the_point_it_is_given() -> void:
 	assert_int(_layer.quad_count()).is_equal(1)
 	assert_bool(Rig.is_smoke(_layer, 0)).is_true()
 	assert_float(Rig.base_of(_layer, 0).distance_to(place)).is_less(1.0)
-	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(EffectsLayer.BURST_PX, 0.001)
+	assert_float(Rig.target_width(_layer, 0)).is_equal_approx(EffectsLayer.BURST_PX, 0.001)
 
 
-func test_a_shells_dust_has_its_base_on_the_landing_point_and_keeps_its_size() -> void:
+func test_a_shells_dust_has_its_base_on_the_ground_point_not_the_flight_height() -> void:
 	var cannon: int = _weapon(&"tank_cannon")
-	var landing: Vector2 = IsoProjection.ground_to_px(AT.x, AT.y)
-	landing.y -= SpriteLift.muzzle_lift_px(_runner.snapshot.weapon_ids, cannon, 0.0)
+	var ground: Vector2 = IsoProjection.ground_to_px(AT.x, AT.y)
+	assert_float(SpriteLift.muzzle_lift_px(_runner.snapshot.weapon_ids, cannon, 0.0)).is_greater(
+		0.0
+	)
 	_tick_with(Rig.impact(AT, cannon, 3, 7))
-	assert_float(Rig.base_of(_layer, 0).distance_to(landing)).is_less(1.0)
-	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(40.0, 0.001)  # Its row, no growth.
+	assert_float(Rig.base_of(_layer, 0).distance_to(ground)).is_less(1.0)
+	# Twice the old 40 px row, the late frames' width; the quad is 1 / the dust's fill of it.
+	assert_float(Rig.target_width(_layer, 0)).is_equal_approx(80.0, 0.001)
+	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(80.0 / EffectsLayer.DUST_FILL, 0.001)
 	_at(1000)
-	assert_float(Rig.base_of(_layer, 0).distance_to(landing)).is_less(1.0)
-	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(40.0, 0.001)
+	assert_float(Rig.base_of(_layer, 0).distance_to(ground)).is_less(1.0)
+	assert_float(Rig.target_width(_layer, 0)).is_equal_approx(80.0, 0.001)
+
+
+func test_the_fill_consts_are_what_the_strips_measure() -> void:
+	for kind: StringName in EffectsLayer.FLIPBOOKS:
+		var fill: float = _late_fill(kind)
+		var want: float = EffectsLayer.FLIPBOOK_FILL[EffectsLayer.FLIPBOOKS.find(kind)]
+		(
+			assert_float(want)
+			. override_failure_message("%s measures %.4f" % [kind, fill])
+			. is_equal_approx(fill, 0.005)
+		)
+
+
+func test_the_late_frames_of_a_blast_and_a_death_are_as_wide_as_their_target() -> void:
+	# The visible width of the drawn quad at the last frame: its side times the strip's own
+	# measured fill. Within 10% of the damage circle (a blast) or BURST_PX (a death).
+	var fill: float = _late_fill(SMOKE)
+	for radius: int in [1000, 1500]:
+		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
+		_now_ms = 0
+		_tick_with(Rig.impact(AT, _weapon(&"tank_cannon"), 3, 7, radius))
+		var smoke: int = 0 if Rig.is_smoke(_layer, 0) else 1
+		_at(2599)
+		var wide: float = _layer.quad_rect(smoke).size.x * fill
+		var circle: float = 2.0 * IsoProjection.ellipse_px(radius).x
+		(
+			assert_float(wide / circle)
+			. override_failure_message("r%d: %.1f px of %.1f" % [radius, wide, circle])
+			. is_between(0.9, 1.1)
+		)
+	_runner.snapshot.tick += 60
+	_now_ms = 0
+	_tick_with(Rig.died(AT, _type(&"light_tank")))
+	_at(2599)
+	var death: float = _layer.quad_rect(0).size.x * fill
+	assert_float(death / EffectsLayer.BURST_PX).is_between(0.9, 1.1)
+	_runner.snapshot.tick += 60
+	_now_ms = 0
+	_tick_with(Rig.impact(AT, _weapon(&"tank_cannon"), 3, 7))
+	_at(1599)
+	assert_float(_layer.quad_rect(0).size.x * _late_fill(DUST) / 80.0).is_between(0.9, 1.1)
+
+
+## The mean visible width of frames 12 to 15 of strip `kind` as a share of the cell: the opaque
+## extent, alpha above 32 of 255, read from the strip's own image.
+func _late_fill(kind: StringName) -> float:
+	var image: Image = (load(FxRegions.path(kind)) as Texture2D).get_image()
+	var total: float = 0.0
+	for frame: int in range(12, FxRegions.FRAMES):
+		var first: int = FxRegions.CELL
+		var last: int = -1
+		for x: int in FxRegions.CELL:
+			for y: int in FxRegions.CELL:
+				if image.get_pixel(frame * FxRegions.CELL + x, y).a8 > 32:
+					first = mini(first, x)
+					last = maxi(last, x)
+		total += float(last - first + 1) / float(FxRegions.CELL)
+	return total / float(FxRegions.FRAMES - 12)
 
 
 func test_the_lifetimes_are_the_flipbooks_in_data_and_in_the_layer() -> void:
 	var settings: LifeSettings = load(LIFE) as LifeSettings
 	assert_int(settings.impact_life_ms).is_equal(1600)
 	assert_int(settings.blast_life_ms).is_equal(2600)
+	assert_int(settings.impact_hold_ms).is_equal(800)
+	assert_int(settings.blast_hold_ms).is_equal(1200)
+	assert_int(_layer.hold_ms(EffectsLayer.Kind.PUFF)).is_equal(800)
+	assert_int(_layer.hold_ms(EffectsLayer.Kind.BURST)).is_equal(1200)
 	assert_int(_layer.lifetime_ms(EffectsLayer.Kind.PUFF)).is_equal(1600)
 	assert_int(_layer.lifetime_ms(EffectsLayer.Kind.BURST)).is_equal(2600)
 	assert_int(_layer.lifetime_ms(EffectsLayer.Kind.FLASH)).is_equal(100)  # The rest are STYLE.md's.

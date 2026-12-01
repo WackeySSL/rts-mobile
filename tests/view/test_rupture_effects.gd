@@ -54,7 +54,7 @@ func test_a_rupture_landing_on_seen_ground_bursts_and_leaves_a_crater_of_its_rad
 	var side: float = 2.0 * IsoProjection.ellipse_px(radius).x  # The whole damage circle.
 	var ground: Vector2 = IsoProjection.ground_to_px(AT.x, AT.y)
 	var rect: Rect2 = _layer.quad_rect(0)
-	assert_float(rect.size.x).is_equal_approx(side, 0.01)
+	assert_float(EffectsRig.target_width(_layer, 0)).is_equal_approx(side, 0.01)
 	# The smoke rises from the ground point.
 	assert_vector(EffectsRig.base_of(_layer, 0)).is_equal_approx(ground, TOL)
 	assert_int(_decals.crater_count()).is_equal(1)
@@ -79,7 +79,7 @@ func test_a_smaller_radius_is_a_smaller_burst_and_crater() -> void:
 	var crater: Sprite2D = _decals.find_child("Crater", true, false) as Sprite2D
 	assert_vector(crater.scale).is_equal_approx(Vector2.ONE, TOL)
 	var side: float = 2.0 * IsoProjection.ellipse_px(1500).x
-	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(side, 0.01)
+	assert_float(EffectsRig.target_width(_layer, 0)).is_equal_approx(side, 0.01)
 
 
 func test_a_landing_on_ground_the_player_does_not_see_shows_nothing() -> void:

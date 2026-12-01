@@ -166,12 +166,11 @@ func test_a_target_nearer_than_the_muzzle_leaves_the_muzzle_on_the_target() -> v
 
 func test_an_impact_draws_a_puff_where_the_shell_came_down() -> void:
 	var landing: Vector2i = Vector2i(12500, 9500)
-	# STYLE.md: 40 px for a tank shell and 56 for a rocket, at the height the shell flew, the
-	# dust's base on the landing point. The first shell hit a unit (7), the second came down on nothing
-	# (0): both show a puff.
-	for case: Array in [[&"tank_cannon", 40.0, 7], [&"rocket", 56.0, 0]]:
+	# 80 px of dust for a tank shell and 112 for a rocket (P765 round 2), the dust's base on the
+	# ground point, not the height the shell flew. The first shell hit a unit (7), the second came
+	# down on nothing (0): both show a puff.
+	for case: Array in [[&"tank_cannon", 80.0, 7], [&"rocket", 112.0, 0]]:
 		var landing_px: Vector2 = IsoProjection.ground_to_px(landing.x, landing.y)
-		landing_px.y -= MUZZLE_LIFT[case[0]]
 		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 		_now_ms = 0
 		_tick_with(Rig.impact(landing, _weapon(case[0]), 3, case[2]))
@@ -179,10 +178,10 @@ func test_an_impact_draws_a_puff_where_the_shell_came_down() -> void:
 		assert_int(_layer.quad_count()).is_equal(1)
 		assert_that(_layer.quad_region(0)).is_equal(FxPage.shared().frame_region(&"dust", 0))
 		assert_vector(Rig.base_of(_layer, 0)).is_equal_approx(landing_px, TOL)
-		assert_float(_layer.quad_rect(0).size.x).is_equal_approx(case[1], 0.001)
+		assert_float(Rig.target_width(_layer, 0)).is_equal_approx(case[1], 0.001)
 		_now_ms += 200  # The flipbook grows by itself: the quad keeps its size, on its point.
 		_layer._process(0.0)
-		assert_float(_layer.quad_rect(0).size.x).is_equal_approx(case[1], 0.001)
+		assert_float(Rig.target_width(_layer, 0)).is_equal_approx(case[1], 0.001)
 		assert_vector(Rig.base_of(_layer, 0)).is_equal_approx(landing_px, TOL)
 
 
@@ -197,7 +196,7 @@ func test_a_vehicle_death_bursts_and_an_infantry_death_fades() -> void:
 	assert_int(_layer.quad_count()).is_equal(1)
 	assert_bool(Rig.is_smoke(_layer, 0)).is_true()  # A burst, 80 px, its base on the ground.
 	assert_vector(Rig.base_of(_layer, 0)).is_equal_approx(ground_px, TOL)
-	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(80.0, 0.001)
+	assert_float(Rig.target_width(_layer, 0)).is_equal_approx(80.0, 0.001)
 	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 	_now_ms = 0
 	_tick_with(Rig.died(place, squad))
@@ -257,7 +256,10 @@ func test_the_lift_follows_the_weapon_id_and_the_armour_of_the_snapshots_tables(
 	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 	_now_ms = 0
 	_tick_with(Rig.impact(target, rifle))
-	assert_vector(Rig.base_of(_layer, 0)).is_equal_approx(lifted, TOL)
+	# The dust stands on the ground point, not at the weapon's height.
+	assert_vector(Rig.base_of(_layer, 0)).is_equal_approx(
+		IsoProjection.ground_to_px(target.x, target.y), TOL
+	)
 	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 	_now_ms = 0
 	_tick_with(Rig.died(target, tank))
@@ -491,7 +493,7 @@ func test_a_mine_blast_bursts_at_its_cell_only_where_the_player_sees_it() -> voi
 	assert_int(_layer.quad_count()).is_equal(1)
 	assert_bool(Rig.is_smoke(_layer, 0)).is_true()
 	var side: float = 2.0 * IsoProjection.ellipse_px(1000).x  # The whole circle.
-	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(side, 0.01)
+	assert_float(Rig.target_width(_layer, 0)).is_equal_approx(side, 0.01)
 	# An own unit killed by it, on a cell that is dark once its sight is gone, still shows it.
 	snap.fog.visible.fill(0)
 	_layer._empty()
@@ -532,7 +534,7 @@ func test_a_splash_impact_adds_a_burst_as_wide_as_its_circle_beside_the_puff() -
 		var side: float = 2.0 * IsoProjection.ellipse_px(radius).x  # The circle's full width.
 		for index: int in _layer.quad_count():
 			if Rig.is_smoke(_layer, index):
-				assert_float(_layer.quad_rect(index).size.x).is_equal_approx(side, 0.01)
+				assert_float(Rig.target_width(_layer, index)).is_equal_approx(side, 0.01)
 				var ground: Vector2 = IsoProjection.ground_to_px(landing.x, landing.y)
 				assert_vector(Rig.base_of(_layer, index)).is_equal_approx(ground, TOL)
 	_layer._empty()

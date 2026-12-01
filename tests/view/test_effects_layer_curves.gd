@@ -89,27 +89,28 @@ func test_a_tracer_fades_colour_by_a_and_outline_by_a_squared_over_120_ms() -> v
 	assert_int(_layer.line_count()).is_equal(0)
 
 
-func test_a_puff_holds_150_ms_and_fades_by_1600_ms_at_one_size() -> void:
+func test_a_puff_holds_800_ms_and_fades_by_1600_ms_at_one_size() -> void:
 	_deliver(Rig.impact(Vector2i(5000, 5000), _weapon(&"tank_cannon")))
-	# The dust flipbook swells by itself (P765): the quad keeps its 40 px, and the alpha holds 150 ms.
-	for case: Array in [[0, 1.0], [75, 1.0], [150, 1.0], [875, 0.5]]:
+	# The dust flipbook swells by itself (P765): the quad keeps its size (80 px of dust at the end),
+	# and the alpha holds 800 ms, then falls linearly to 0 at 1600 ms.
+	for case: Array in [[0, 1.0], [400, 1.0], [800, 1.0], [1200, 0.5]]:
 		_at(case[0])
-		assert_float(_layer.quad_rect(0).size.x).is_equal_approx(40.0, SIZE_TOL)
+		assert_float(Rig.target_width(_layer, 0)).is_equal_approx(80.0, SIZE_TOL)
 		assert_float(_layer.quad_alpha(0)).is_equal_approx(case[1], ALPHA_TOL)
 	_at(1599)
-	assert_float(_layer.quad_alpha(0)).is_equal_approx(1.0 / 1450.0, ALPHA_TOL)
+	assert_float(_layer.quad_alpha(0)).is_equal_approx(1.0 / 800.0, ALPHA_TOL)
 	_at(1600)
 	assert_int(_layer.quad_count()).is_equal(0)
 
 
-func test_a_burst_holds_350_ms_and_fades_by_2600_ms_at_one_size() -> void:
+func test_a_burst_holds_1200_ms_and_fades_by_2600_ms_at_one_size() -> void:
 	_deliver(Rig.died(Vector2i(5000, 5000), _type(&"light_tank")))
-	for case: Array in [[0, 1.0], [75, 1.0], [150, 1.0], [350, 1.0], [1475, 0.5]]:
+	for case: Array in [[0, 1.0], [350, 1.0], [800, 1.0], [1200, 1.0], [1900, 0.5]]:
 		_at(case[0])
-		assert_float(_layer.quad_rect(0).size.x).is_equal_approx(80.0, SIZE_TOL)
+		assert_float(Rig.target_width(_layer, 0)).is_equal_approx(80.0, SIZE_TOL)
 		assert_float(_layer.quad_alpha(0)).is_equal_approx(case[1], ALPHA_TOL)
 	_at(2599)
-	assert_float(_layer.quad_alpha(0)).is_equal_approx(1.0 / 2250.0, ALPHA_TOL)
+	assert_float(_layer.quad_alpha(0)).is_equal_approx(1.0 / 1400.0, ALPHA_TOL)
 	_at(2600)
 	assert_int(_layer.quad_count()).is_equal(0)
 

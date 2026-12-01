@@ -264,8 +264,8 @@ func test_records_the_tables_do_not_know_draw_something_sane_and_other_kinds_not
 		_deliver(Rig.impact(at, weapon))
 		_layer._process(0.0)
 		assert_bool(Rig.is_dust(_layer, 0)).is_true()
-		assert_float(_layer.quad_rect(0).size.x).is_equal_approx(40.0, 0.001)
-		assert_vector(Rig.base_of(_layer, 0)).is_equal_approx(shooter, Vector2(0.001, 0.001))
+		assert_float(Rig.target_width(_layer, 0)).is_equal_approx(80.0, 0.001)
+		assert_vector(Rig.base_of(_layer, 0)).is_equal_approx(ground, Vector2(0.001, 0.001))
 	for type_index: int in [99, -1]:
 		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 		_now_ms = 0
