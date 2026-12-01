@@ -4,24 +4,35 @@ extends GdUnitTestSuite
 ## ext-resources a `scenes/dev` file would fail to load in that build. In game code a `scenes/dev`
 ## or `data/dev` path is named only by DevRoutes, whose routes open behind `is_enabled()` and check
 ## `ResourceLoader.exists` first, and no game script preloads one (a preload is a hard dependency).
-## data/dev stays in every build (main.tscn's default scenario loads data/dev/arena files), so a
-## resource may still depend on data/dev; only game code is held to DevRoutes for it.
+## B32: the Play build also leaves out data/dev and the dev scenarios built on it, so no shipped
+## scene or resource may depend on those either (main.tscn names its default scenario by path).
 
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 const DEV_SCENES: String = "res://scenes/dev/"
 const DEV_DATA: String = "res://data/dev/"
 const ROUTES_FILE: String = "res://game/ui/DevRoutes.gd"
-## Folders that never ship, or are the dev files themselves.
+## The scenarios only the dev routes open, left out of the Play build with data/dev (B32).
+const DEV_SCENARIOS: Array[String] = [
+	"res://data/scenarios/controls_test.tres",
+	"res://data/scenarios/dev_",
+	"res://data/scenarios/perf_",
+	"res://data/scenarios/walls_sandbox.tres",
+]
+## Folders and files that never ship in the Play build, or are the dev files themselves.
 const UNSHIPPED: Array[String] = [
 	"res://scenes/dev/",
 	"res://data/dev/",
+	"res://data/scenarios/controls_test.tres",
+	"res://data/scenarios/dev_",
+	"res://data/scenarios/perf_",
+	"res://data/scenarios/walls_sandbox.tres",
 	"res://tests/",
 	"res://tools/",
 	"res://addons/gdUnit4/",
 ]
 
 
-func test_no_shipped_scene_or_resource_depends_on_a_dev_scene() -> void:
+func test_no_shipped_scene_or_resource_depends_on_dev_files() -> void:
 	var offenders: Array[String] = []
 	var scanned: int = 0
 	for root: String in ["res://scenes", "res://data", "res://game", "res://assets"]:
@@ -30,8 +41,10 @@ func test_no_shipped_scene_or_resource_depends_on_a_dev_scene() -> void:
 				if _unshipped(path):
 					continue
 				scanned += 1
-				if FileAccess.get_file_as_string(path).contains('path="' + DEV_SCENES):
-					offenders.append(path)
+				var text: String = FileAccess.get_file_as_string(path)
+				for dev: String in [DEV_SCENES, DEV_DATA] + DEV_SCENARIOS:
+					if text.contains('path="' + dev):
+						offenders.append("%s -> %s" % [path, dev])
 	assert_int(scanned).is_greater(100)
 	assert_array(offenders).is_empty()
 
