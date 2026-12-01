@@ -154,10 +154,10 @@ static func copy(world: World, scenario: ScenarioDef, spawn_ids: PackedInt32Arra
 	var trigger_ids: Array[StringName] = []
 	for trigger: MissionTriggerDef in mission.triggers:
 		trigger_ids.append(trigger.id)
+	var ids: Array = [
+		area_ids, group_ids, objective_ids, trigger_ids, site_ids, item_ids, route_ids
+	]
 	for trigger: MissionTriggerDef in mission.triggers:
-		var ids: Array = [
-			area_ids, group_ids, objective_ids, trigger_ids, site_ids, item_ids, route_ids  # alloc-ok
-		]
 		_copy_trigger(world, trigger, ids)
 	var players: int = world.player_count + 1
 	for entry: int in mission.forbidden_players.size():
