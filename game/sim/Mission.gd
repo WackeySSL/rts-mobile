@@ -4,9 +4,8 @@ extends RefCounted
 ## the end. `Sim.step` calls `run` inside PRODUCTION, after `Production.run` and before
 ## `Outcome.run`. Pure static functions over the World's mission tables (MissionLoad's records);
 ## GDScript only, no kernel. Triggers and actions are in MissionTriggers and MissionActions
-## (P703); the captive sites are freed here (P720) and the items move here (P722); the other
-## mechanics' kinds come from P721 on, and an objective of a kind this file does not know stays as
-## it is.
+## (P703), the convoys' routes in MissionRoutes (P725); the captive sites are freed here (P720)
+## and the items move here (P722); an objective of a kind this file does not know stays as it is.
 ##
 ## Cadence. Without a mission (`mission_period` 0) and after the end, `run` is one comparison. With
 ## one, a check runs on every tick that is a multiple of `mission_period`, tick 0 included, so a
@@ -145,6 +144,7 @@ static func check(world: World) -> int:
 	cost += MissionTriggers.run(world)
 	if world.match_end_tick > 0:
 		return cost  # An END action.
+	cost += MissionRoutes.run(world)
 	var states: PackedInt32Array = world.mission_obj_state
 	for objective: int in states.size():
 		if states[objective] == MissionObjectiveDef.State.ACTIVE:
