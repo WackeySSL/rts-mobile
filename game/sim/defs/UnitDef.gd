@@ -7,6 +7,10 @@ extends Resource
 ## merges definitions with the same type_id into one type, and the first one it meets wins.
 
 @export var type_id: StringName = &""
+## View only (P714): the type whose art this one wears, empty for its own `type_id`. A mission's
+## holding building wears its side's barracks. The sim never copies it (not in World, not in
+## `defs_hash`).
+@export var art_type_id: StringName = &""
 ## Shown in the UI. Empty reads as type_id capitalised.
 @export var display_name: String = ""
 ## The faction that owns the type (ADR 0023 section 6): a FactionDef `id`. Empty = any faction, so

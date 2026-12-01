@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_building")
 type_id = &"mission_facet_post"
+art_type_id = &"renew_barracks"
 display_name = "Crew Hall"
 faction = &"renew"
 max_hp = 1000

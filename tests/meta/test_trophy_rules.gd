@@ -197,8 +197,8 @@ func test_mission_trophies_need_missions_and_a_catalog() -> void:
 	var full: MissionProgress = _progress(catalog, 12, MissionDef.MAX_STARS)
 	assert_bool(_mission_met(&"the_treadline", full, null)).is_false()
 	assert_bool(_mission_met(&"full_marks", null, catalog)).is_false()
-	# The shipped catalog has no missions yet: an empty chapter is never won.
-	assert_bool(_mission_met(&"the_treadline", full, MissionCatalog.load_default())).is_false()
+	# The shipped catalog's chapter 2 has no missions yet: an empty chapter is never won.
+	assert_bool(_mission_met(&"still_air", full, MissionCatalog.load_default())).is_false()
 
 
 func test_a_mission_win_never_earns_a_match_trophy() -> void:

@@ -69,7 +69,7 @@ func _check_defaults() -> void:
 			"SETTINGS"
 		]
 	)
-	assert_bool(main._missions.visible).is_false()  # The shipped catalog has no mission yet.
+	assert_bool(main._missions.visible).is_true()  # Chapter 1 ships its first missions (P714).
 	for button: Button in main.items():
 		if button.text == "HOW TO PLAY":
 			button.emit_signal("pressed")

@@ -113,7 +113,7 @@ func test_everything_is_inside_the_safe_area_with_48_dp_targets_at_the_six_sizes
 				. override_failure_message(label)
 				. is_greater_equal(UiScale.dp(48.0) - TOLERANCE_PX)
 			)
-		assert_int(shown).override_failure_message(label).is_equal(6)
+		assert_int(shown).override_failure_message(label).is_equal(7)  # With MISSIONS (P714).
 		_close()
 		UiScale.clear_override()
 	# Every upright size fits; at least one sideways size scrolls and is checked by scrolling.
@@ -282,10 +282,11 @@ func _profile_with_window(size: Vector2i) -> UiMetrics:
 func test_missions_hides_with_an_empty_catalog_and_shows_first_under_continue() -> void:
 	_resume[0] = true
 	_routes.register(MenuRoutes.MISSIONS, MenuScreen.new)
-	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]), false)
-	assert_bool(_main._missions.visible).is_false()  # The shipped catalog has no mission yet.
-	_close()
 	var fixture: GDScript = load("res://tests/meta/support/mission_fixture.gd")
+	_progression.call("bind", _save, null, null, fixture.call("catalog", 0))
+	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]), false)
+	assert_bool(_main._missions.visible).is_false()  # A catalog with no mission.
+	_close()
 	_progression.call("bind", _save, null, null, fixture.call("catalog", 1))
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]), false)
 	var words: Array[String] = []
@@ -308,16 +309,27 @@ func test_the_rows_are_in_order_and_there_is_no_rank_block() -> void:
 	for item: Button in _main.items():
 		words.append(item.text)
 		numbers.append(_main._numbers[item].text)
-	assert_array(words).is_equal(
-		["CONTINUE", "SKIRMISH", "TUTORIAL", "RANK · RECRUIT", "HOW TO PLAY", "SETTINGS"]
+	(
+		assert_array(words)
+		. is_equal(  # MISSIONS shows with the shipped chapter 1 (P714).
+			[
+				"CONTINUE",
+				"MISSIONS",
+				"SKIRMISH",
+				"TUTORIAL",
+				"RANK · RECRUIT",
+				"HOW TO PLAY",
+				"SETTINGS",
+			]
+		)
 	)
-	assert_array(numbers).is_equal(["01", "02", "03", "04", "05", "06"])
+	assert_array(numbers).is_equal(["01", "02", "03", "04", "05", "06", "07"])
 	assert_array(_all_of(_main.column, ProgressBar)).is_empty()  # No XP bar on the front page.
 	for text: String in _label_texts():
 		assert_bool(text.begins_with("RANK ") or text.ends_with(" XP")).is_false()
 	_resume[0] = false
 	_main._refresh()
-	assert_int(_main.items().size()).is_equal(5)
+	assert_int(_main.items().size()).is_equal(6)
 	assert_str(_main._numbers[_main.items()[0]].text).is_equal("01")
 
 

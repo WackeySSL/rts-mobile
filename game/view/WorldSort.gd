@@ -88,6 +88,8 @@ var silhouette_look: int = WallCover.LOOK_B
 var relief: ReliefField = ReliefField.new()
 var relief_version: int = 0
 var _sheets: Dictionary[StringName, IsoSheetDef] = {}  ## The baked art ids.
+## Type id to the art id it wears, for the types that wear another's (`UnitDef.art_type_id`).
+var _art_alias: Dictionary[StringName, StringName] = {}
 var _silhouette: ShaderMaterial = null  ## The one material of every silhouette, made on demand.
 var _arts: Array[IsoPlayerArt] = []  ## Owner n is entry n - 1.
 var _muzzles: PackedFloat32Array = PackedFloat32Array()  ## Per weapon index of the match, px.
@@ -171,6 +173,7 @@ func sync() -> void:
 ## art and the player's triad. Nothing is baked again when that is what the atlas already holds.
 func bake(scenario: ScenarioDef) -> IsoAtlas:
 	var ids: Dictionary[StringName, bool] = art_ids(scenario)
+	_art_alias = art_aliases(scenario)
 	var sheets: Array[IsoSheetDef] = []
 	var replaced: Dictionary[StringName, bool] = {}  # An extra sheet stands for the shipped one.
 	for sheet: IsoSheetDef in extra_sheets:
@@ -276,7 +279,7 @@ func mark_sheet() -> IsoSheetDef:
 
 ## The sheet of art id `art_id` in the atlas, null for a type without one.
 func sheet(art_id: StringName) -> IsoSheetDef:
-	return _sheets.get(art_id)
+	return _sheets.get(_art_alias.get(art_id, art_id))
 
 
 ## The muzzle height of weapon index `weapon` of the match's snapshot, world px at zoom 1: the
@@ -445,8 +448,27 @@ static func art_ids(scenario: ScenarioDef) -> Dictionary[StringName, bool]:
 			units.append_array(faction.roster)
 	for unit: UnitDef in units:
 		if unit != null:
-			ids[unit.type_id] = true
+			ids[art_id_of(unit)] = true
 	return ids
+
+
+## The art id `unit` wears: its `art_type_id`, else its own type id.
+static func art_id_of(unit: UnitDef) -> StringName:
+	return unit.art_type_id if unit.art_type_id != &"" else unit.type_id
+
+
+## The types of `scenario` that wear another type's art: type id to art id.
+static func art_aliases(scenario: ScenarioDef) -> Dictionary[StringName, StringName]:
+	var found: Dictionary[StringName, StringName] = {}
+	if scenario == null:
+		return found
+	var units: Array[UnitDef] = scenario.roster.duplicate()
+	for spawn: SpawnDef in scenario.spawns:
+		units.append(spawn.unit)
+	for unit: UnitDef in units:
+		if unit != null and unit.art_type_id != &"":
+			found[unit.type_id] = unit.art_type_id
+	return found
 
 
 ## The art of players 1..N, N the larger of the scenario's player count, its factions and the
@@ -477,7 +499,7 @@ static func _faction_of(
 			if (
 				spawn.owner == player
 				and spawn.unit != null
-				and spawn.unit.type_id == sheet_def.art_id
+				and art_id_of(spawn.unit) == sheet_def.art_id
 			):
 				return load(FACTION_FILE % sheet_def.faction) as FactionDef
 	return load(FACTION_FILE % DEFAULT_FACTION) as FactionDef
@@ -489,7 +511,7 @@ func _muzzle_table(snap: MatchSnapshot) -> PackedFloat32Array:
 	table.resize(snap.weapon_ids.size())
 	for type: int in mini(snap.type_ids.size(), snap.type_weapon.size()):
 		var weapon: int = snap.type_weapon[type]
-		var found: IsoSheetDef = _sheets.get(snap.type_ids[type])
+		var found: IsoSheetDef = sheet(snap.type_ids[type])
 		if found != null and weapon >= 0 and weapon < table.size() and table[weapon] == 0.0:
 			table[weapon] = float(found.muzzle_lift_px)
 	return table
