@@ -51,7 +51,7 @@ jar_ok() { [ -s "$BT_JAR" ] && [ "$(sha256sum <"$BT_JAR" | cut -d' ' -f1)" = "$B
 if ! jar_ok; then
   command -v curl >/dev/null 2>&1 || die 3 "curl is missing (bundletool has to be downloaded)"
   mkdir -p "$(dirname "$BT_JAR")"
-  curl -fsSL --retry 3 --retry-delay 2 -o "$tmp/bt.jar" "$BT_URL" || die 1 "download of $BT_URL failed"
+  curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o "$tmp/bt.jar" "$BT_URL" || die 1 "download of $BT_URL failed"
   actual="$(sha256sum <"$tmp/bt.jar" | cut -d' ' -f1)"
   [ "$actual" = "$BT_SHA256" ] || die 1 "SHA-256 mismatch for bundletool $BT_VERSION (pinned $BT_SHA256, got $actual)"
   mv "$tmp/bt.jar" "$BT_JAR"

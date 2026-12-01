@@ -114,14 +114,15 @@ static func apply_unload(world: World, command: Command) -> bool:
 	return true
 
 
-## A MOVE, ATTACK_MOVE, STOP, REPAIR or LAY_MINE on `rows` takes the "board on arrival" mark off the
-## ones that carry it (an `order_target` that names an own row; an ATTACK's names an enemy) and
-## ends a pending unload (`carry_mode` 0). Sim calls it with the rows it accepted, as
-## `Harvest.release`.
+## A MOVE, ATTACK_MOVE, STOP, REPAIR, LAY_MINE or DEPLOY on `rows` takes the "board on arrival"
+## mark off the ones that carry it (an `order_target` that names an own row; an ATTACK's names an
+## enemy) and ends a pending unload or deploy (`carry_mode` 0, `deploy_cell` 0; ADR 0063 section
+## 2). Sim calls it with the rows it accepted, as `Harvest.release`.
 static func release(world: World, rows: PackedInt32Array) -> void:
 	var targets: PackedInt32Array = world.order_target
 	for row: int in rows:
-		world.carry_mode[row] = 0  # A new order cancels a pending unload.
+		world.carry_mode[row] = 0  # A new order cancels a pending unload or deploy.
+		world.deploy_cell[row] = 0
 		if targets[row] != 0:
 			var other: int = world.index_of(targets[row])
 			if other >= 0 and world.owner[other] == world.owner[row]:
@@ -313,8 +314,16 @@ static func passengers_of(world: World, player: int) -> int:
 ## the records aboard `carrier_id` with `percent` of their hp, then brings the derived building
 ## lists up to date (the inserts moved the rows above them; a no-op when nothing was inserted).
 static func unload_from(world: World, carrier_id: int, percent: int) -> void:
+	var before: int = world.pass_count
 	_unload(world, carrier_id, percent)
-	Buildings.rebuild_lists(world)
+	if world.pass_count != before:
+		Buildings.rebuild_lists(world)
+
+
+## The public seam of `_drop` for a mission's extraction (ADR 0056 section 6, P721): takes record
+## `at` out of the passenger table, keeping the order of the others, with no row and no event.
+static func drop_extracted(world: World, at: int) -> void:
+	_drop(world, at)
 
 
 ## Unloads the squads aboard carrier `carrier_id` (mode 1, stopped; `perish` also calls it for a

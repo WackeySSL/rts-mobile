@@ -8,16 +8,30 @@ extends SceneTree
 ##                                         writes the manifest; --check writes nothing and names
 ##                                         every file that differs (no network call)
 ##   --lines DIR, --raw DIR, --out DIR, --manifest PATH   other places (tests use them)
+##   --ffmpeg PATH                         the Ogg Vorbis encoder (default `ffmpeg`, or the
+##                                         VOICEGEN_FFMPEG variable)
+##
+## A line whose `container` edit is "ogg" (commander and annoyed lines, ADR 0057 Amendment 1, A4)
+## ships as Ogg Vorbis, mono, at its `out_rate`: the processed WAV goes through `ffmpeg -c:a
+## libvorbis -q:a 3` with the bitexact flags. Its record is `processed_sha256`, the processed WAV's
+## hash, which the tool alone makes and so always repeats; `--check` compares that and that the Ogg
+## exists, never the Ogg's bytes (another encoder build may differ by a byte), and needs no
+## encoder. A processed WAV that is unchanged keeps its Ogg as it is.
 ##
 ## Exit: 0 done, 1 a line file is invalid or a raw file cannot be processed or written, 2 a wrong
-## argument or an unknown --line, 4 `--check` found a difference.
+## argument or an unknown --line, 4 `--check` found a difference, 5 an Ogg line needs encoding and
+## ffmpeg or its libvorbis encoder is missing.
 
 const VoiceLines: GDScript = preload("res://tools/voicegen/VoiceLines.gd")
 const VoiceProcess: GDScript = preload("res://tools/voicegen/VoiceProcess.gd")
 const USAGE: String = (
 	"usage: voicegen.gd requests --body-dir DIR [--line ID] | process [--check]"
-	+ " [--lines DIR] [--raw DIR] [--out DIR] [--manifest PATH]"
+	+ " [--lines DIR] [--raw DIR] [--out DIR] [--manifest PATH] [--ffmpeg PATH]"
 )
+## The encoder's arguments after `-i <wav>` (the musgen precedent, plus bitexact for repeats).
+const OGG_ARGS: Array[String] = [
+	"-c:a", "libvorbis", "-q:a", "3", "-ac", "1", "-fflags", "+bitexact", "-flags:a", "+bitexact"
+]
 const DEFAULTS: Dictionary = {
 	"lines": "res://tools/voicegen/lines",
 	"raw": "res://tools/voicegen/raw",
@@ -25,6 +39,7 @@ const DEFAULTS: Dictionary = {
 	"manifest": "res://tools/voicegen/manifest.json",
 	"body-dir": "",
 	"line": "",
+	"ffmpeg": "",
 }
 
 
@@ -62,6 +77,8 @@ func _parse(args: PackedStringArray) -> Dictionary:
 	var options: Dictionary = DEFAULTS.duplicate()
 	options["mode"] = args[0]
 	options["check"] = false
+	var env: String = OS.get_environment("VOICEGEN_FFMPEG")
+	options["ffmpeg"] = env if env != "" else "ffmpeg"
 	var i: int = 1
 	while i < args.size():
 		var key: String = args[i].trim_prefix("--")
@@ -70,7 +87,7 @@ func _parse(args: PackedStringArray) -> Dictionary:
 		elif args[i].begins_with("--") and DEFAULTS.has(key) and i + 1 < args.size():
 			i += 1
 			options[key] = args[i] if args[i].contains("://") else _path(args[i])
-			if key == "line":
+			if key == "line" or key == "ffmpeg":
 				options[key] = args[i]
 		else:
 			return {}
@@ -112,6 +129,8 @@ func _requests(configs: Array[Dictionary], body_dir: String) -> int:
 
 func _process_lines(configs: Array[Dictionary], options: Dictionary) -> int:
 	var check: bool = options["check"]
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(options["manifest"]))
+	var old: Dictionary = parsed.get("entries", {}) if parsed is Dictionary else {}
 	var entries: Dictionary = {}
 	var expected: Dictionary = {}
 	var differs: int = 0
@@ -131,9 +150,33 @@ func _process_lines(configs: Array[Dictionary], options: Dictionary) -> int:
 			print("voicegen: %s/%s: %s" % [c["faction"], c["line"], result["error"]])
 			return 1
 		var wav: PackedByteArray = result["wav"]
-		var out: String = options["out"].path_join(c["faction"]).path_join(c["line"] + ".wav")
+		var key: String = "%s/%s" % [c["faction"], c["line"]]
+		var ogg: bool = str(c["edits"].get("container", "wav")) == "ogg"
+		var out: String = options["out"].path_join(c["faction"]).path_join(
+			c["line"] + (".ogg" if ogg else ".wav")
+		)
 		expected[out] = true
-		entries["%s/%s" % [c["faction"], c["line"]]] = _entry(c, meta, raw, wav, out)
+		if ogg:
+			var was: Dictionary = old.get(key, {}) if old.get(key) is Dictionary else {}
+			var same: bool = (
+				FileAccess.file_exists(out)
+				and str(was.get("processed_sha256", "")) == VoiceProcess.sha256(wav)
+			)
+			if not same:
+				differs += 1
+				if check:
+					print("voicegen: differs: " + out)
+				else:
+					var made: int = _encode(wav, out, options["ffmpeg"])
+					if made != OK:
+						return made
+			var shipped: PackedByteArray = (
+				FileAccess.get_file_as_bytes(out) if FileAccess.file_exists(out) else wav
+			)
+			entries[key] = _entry(c, meta, raw, shipped, out)
+			entries[key]["processed_sha256"] = VoiceProcess.sha256(wav)
+			continue
+		entries[key] = _entry(c, meta, raw, wav, out)
 		if FileAccess.file_exists(out) and FileAccess.get_file_as_bytes(out) == wav:
 			continue
 		differs += 1
@@ -181,14 +224,43 @@ func _write(path: String, bytes: PackedByteArray) -> Error:
 	return OK
 
 
-## Every WAV one level of faction folders below `root`.
+## Encodes the processed `wav` to the Ogg Vorbis file `out` through `ffmpeg` (OK, 1 or 5).
+func _encode(wav: PackedByteArray, out: String, ffmpeg: String) -> int:
+	var listed: Array = []
+	if OS.execute(ffmpeg, ["-hide_banner", "-encoders"], listed) != OK:
+		print(
+			"voicegen: FFMPEG MISSING: '%s' did not run (set --ffmpeg or VOICEGEN_FFMPEG)" % ffmpeg
+		)
+		return 5
+	if listed.is_empty() or not str(listed[0]).contains("libvorbis"):
+		print("voicegen: LIBVORBIS MISSING: '%s' has no libvorbis encoder" % ffmpeg)
+		return 5
+	var temp: String = "user://voicegen_%s.wav" % out.get_file().get_basename()
+	if _write(temp, wav) != OK:
+		return 1
+	DirAccess.make_dir_recursive_absolute(out.get_base_dir())
+	var args: Array[String] = [
+		"-loglevel", "error", "-y", "-i", ProjectSettings.globalize_path(temp)
+	]
+	args.append_array(OGG_ARGS)
+	args.append(ProjectSettings.globalize_path(out))
+	var code: int = OS.execute(ffmpeg, args)
+	DirAccess.remove_absolute(temp)
+	if code != 0 or not FileAccess.file_exists(out):
+		print("voicegen: ffmpeg could not write " + out)
+		return 1
+	print("voicegen: wrote " + out)
+	return OK
+
+
+## Every WAV and Ogg one level of faction folders below `root`.
 func _wavs(root: String) -> Array[String]:
 	var found: Array[String] = []
 	if not DirAccess.dir_exists_absolute(root):
 		return found
 	for faction: String in DirAccess.get_directories_at(root):
 		for name: String in DirAccess.get_files_at(root.path_join(faction)):
-			if name.ends_with(".wav"):
+			if name.ends_with(".wav") or name.ends_with(".ogg"):
 				found.append(root.path_join(faction).path_join(name))
 	found.sort()
 	return found
