@@ -83,6 +83,7 @@ func test_from_scenario_copies_the_unit_weapon_and_terrain_tables_of_the_arena()
 		&"type_radar": [0, 0, 0],
 		&"type_harvest_kind": [0, 0, 0],
 		&"type_door_depth": [0, 0, 0],
+		&"type_door_depth_e": [0, 0, 0],
 		# No HQ vehicle in the arena: the three deploy tables pad (P852, ADR 0063).
 		&"type_deploys_to": [-1, -1, -1],
 		&"type_deploy_ticks": [0, 0, 0],

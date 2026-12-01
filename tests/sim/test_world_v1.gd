@@ -246,6 +246,7 @@ func test_prepare_pads_every_type_table_to_the_type_count_and_keeps_entries() ->
 		&"type_radar": [0, 0, 0],
 		&"type_harvest_kind": [0, 0, 0],
 		&"type_door_depth": [0, 0, 0],
+		&"type_door_depth_e": [0, 0, 0],
 		&"type_deploys_to": [-1, -1, -1],  # P852.
 		&"type_deploy_ticks": [0, 0, 0],
 		&"type_owned_max": [0, 0, 0],
@@ -419,8 +420,9 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 		else:
 			others.append(column)
 	# P285's 152, P246's three mod_*, P276's repair_rows, P286's stance, nine mine arrays, mine_at.
-	# packed: P574 type_radar, P681 height, P791 2, P792 type_door_depth, P701 39; P811 2; P852 4.
-	assert_int(packed.size()).is_equal(218)
+	# packed: P574 type_radar, P681 height, P791 2, P792 type_door_depth, P701 39; P811 2; P852 4;
+	# P809s type_door_depth_e.
+	assert_int(packed.size()).is_equal(219)
 	# ints: P286, P512, P573, P681, P681b; P792 the two exit rules; P701 the two mission ints;
 	# P811 ore_square_cells; P812 the two yield rules; ECO1s2 splash_percent.
 	assert_int(ints.size()).is_equal(88)
