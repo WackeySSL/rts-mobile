@@ -14,6 +14,7 @@ const Fixture: GDScript = preload("res://tests/meta/support/mission_fixture.gd")
 const Rig: GDScript = preload("res://tests/sim/mission/mission_rig.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
+const UiStateGuard: GDScript = preload("res://tests/support/ui_state_guard.gd")
 const SKIRMISH: String = DevRoutes.SKIRMISH_DERRICK
 const TOLERANCE_PX: float = 0.5
 
@@ -21,9 +22,12 @@ const TOLERANCE_PX: float = 0.5
 class FakeFlow:
 	extends Node
 	var started: Array[StringName] = []
+	var result: Error = OK  ## What start_mission answers (ERR_BUSY: the flow was busy).
 
 	func start_mission(def: MissionDef) -> Error:
 		started.append(def.id)
+		if result != OK:  # A busy flow answers at once.
+			return result
 		await get_tree().process_frame
 		return OK
 
@@ -43,7 +47,7 @@ func before() -> void:
 
 
 func after() -> void:
-	get_window().size = _window_size_before
+	UiStateGuard.restore(get_window(), _window_size_before)
 
 
 func before_test() -> void:
@@ -58,9 +62,8 @@ func before_test() -> void:
 
 
 func after_test() -> void:
-	UiScale.clear_override()
-	get_window().size = _window_size_before
 	_close()
+	UiStateGuard.restore(get_window(), _window_size_before)
 	for node: Node in [_save, _progression, _flow]:
 		if is_instance_valid(node):
 			node.free()
@@ -91,6 +94,7 @@ func test_the_briefing_shows_the_mission_and_its_objectives() -> void:
 	assert_object(_briefing.find_child("Best", true, false)).is_null()  # Not won yet.
 	var commander: Label = _briefing.find_child("Commander", true, false)
 	assert_str(commander.text).is_equal("Commander Ada Ferrow")
+	assert_bool(_briefing.slot.has_band()).is_false()  # No ad here (ADR 0056 section 16).
 
 
 ## The outlined areas are those a shown objective names; an area only a hidden objective names is
@@ -103,7 +107,31 @@ func test_only_the_shown_objectives_areas_are_outlined() -> void:
 			objective.areas = [&"home"]
 		elif objective.id == &"collect":
 			objective.area = &""  # Now only the hidden `hold` names `yard`.
+			objective.areas = [&"yard"]  # Not a VISIT: MissionLoad keeps no areas for it.
 	assert_array(MissionBriefing.shown_areas(rules)).contains_exactly([&"home"])
+
+
+## The picture itself: with only the hidden `hold` naming `yard`, the yard's border texel is not
+## the outline's colour and `home`'s is; the skirmish's kept picture is untouched by the outlines.
+func test_the_picture_outlines_only_the_shown_areas() -> void:
+	var rules: MissionRulesDef = Rig.mission()
+	for objective: MissionObjectiveDef in rules.objectives:
+		if objective.id == &"visit":
+			objective.areas = [&"home"]
+		elif objective.id == &"collect":
+			objective.area = &""
+	await _open(ScreenSizes.LANDSCAPE[0], rules)
+	var preview: TextureRect = _briefing.find_child("MapPreview", true, false)
+	var image: Image = preview.texture.get_image()
+	for area: MissionAreaDef in rules.areas:
+		var texel: Color = image.get_pixelv(area.origin_tile * MapPreview.PX_PER_CELL)
+		var outlined: bool = _near(texel, MissionMarkers.COLOUR)
+		assert_bool(outlined).override_failure_message(String(area.id)).is_equal(area.id == &"home")
+	var kept: Image = MapPreview.image_for(SKIRMISH)
+	var before: PackedByteArray = kept.get_data()
+	var areas: Array[Rect2i] = [Rect2i(Vector2i(4, 4), Vector2i(3, 3))]
+	MapPreview.with_areas(kept, areas)
+	assert_bool(MapPreview.image_for(SKIRMISH).get_data() == before).is_true()
 
 
 ## Once won: the best stars lit and "2/3", and the best time.
@@ -136,13 +164,32 @@ func test_start_once_and_back_to_the_list() -> void:
 	assert_object(_stack.current() as MissionsScreen).is_not_null()
 
 
+## A flow that answers ERR_BUSY: START is enabled again with its words back, and Back is free.
+func test_a_refused_start_gives_start_and_back_again() -> void:
+	await _open(ScreenSizes.PORTRAIT[1])
+	_flow.result = ERR_BUSY
+	var start: Button = _briefing.find_child("StartButton", true, false)
+	await (
+		assert_error(func() -> void: start.pressed.emit())
+		. is_push_warning("MissionBriefing: mission c1m1 did not start (Busy)")
+	)
+	assert_array(_flow.started).is_equal([&"c1m1"])
+	assert_bool(start.disabled).is_false()
+	assert_str(start.text).is_equal("START MISSION")
+	assert_bool(_briefing.on_back()).is_false()
+
+
 ## At the six sizes on each phone's dp: START is the only MenuPrimary, at least 64 dp tall, and
 ## stands inside the safe area, in the footer bar beside the back link, so a long briefing that
 ## scrolls never hides it.
 func test_start_is_the_one_primary_and_in_view_at_six_sizes() -> void:
+	var profiles: Array[UiMetrics] = []
 	for size: Vector2i in ScreenSizes.ALL:
-		await _open(size)
-		var label: String = str(size)
+		profiles.append(_profile(size))
+	profiles.append_array(UiProfiles.notch_design().values())  # Insets: the safe rect matters.
+	for profile: UiMetrics in profiles:
+		await _open_with(profile)
+		var label: String = "%s %s" % [profile.window_size, profile.safe_area]
 		var primaries: Array[Node] = _briefing.find_children("*", "Button", true, false).filter(
 			func(node: Node) -> bool: return (node as Button).theme_type_variation == &"MenuPrimary"
 		)
@@ -177,7 +224,7 @@ func test_start_is_the_one_primary_and_in_view_at_six_sizes() -> void:
 		)
 		var body_top: float = (_briefing._body as Control).get_global_rect().position.y
 		var room: float = _briefing.footer.get_global_rect().position.y - body_top
-		if size.x > size.y:
+		if profile.window_size.x > profile.window_size.y:
 			(
 				assert_float(picture.size.y)
 				. override_failure_message("%s picture %s room %s" % [label, picture.size.y, room])
@@ -197,8 +244,11 @@ func test_start_is_the_one_primary_and_in_view_at_six_sizes() -> void:
 
 ## The menu at `size` (its phone's dp), the Missions screen and over it the briefing of `c1m1`
 ## with the skirmish map and the rig's mission.
-func _open(size: Vector2i) -> void:
-	var profile: UiMetrics = _profile(size)
+func _open(size: Vector2i, rules: MissionRulesDef = null) -> void:
+	await _open_with(_profile(size), rules)
+
+
+func _open_with(profile: UiMetrics, rules: MissionRulesDef = null) -> void:
 	UiScale.set_override(profile)
 	get_window().size = profile.window_size
 	await await_idle_frame()
@@ -216,11 +266,15 @@ func _open(size: Vector2i) -> void:
 	_briefing.flow = _flow
 	_briefing.progression = _progression
 	var scenario: ScenarioDef = (load(SKIRMISH) as ScenarioDef).duplicate()
-	scenario.mission = Rig.mission()
+	scenario.mission = rules if rules != null else Rig.mission()
 	_briefing.scenario = scenario
 	_stack.push(_briefing)
 	for _frame: int in range(4):
 		await await_idle_frame()
+
+
+static func _near(a: Color, b: Color) -> bool:
+	return absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) < 0.02
 
 
 func _close() -> void:
