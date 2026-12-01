@@ -2,8 +2,8 @@ extends "res://tests/view/support/damage_fx_suite.gd"
 ## The burn points (P754, Michael 2026-11-29): at KRITISK the fire comes from the broken parts. A
 ## sheet's `burn2` points each burn one small fire with a strong glow, soot and sparks, the
 ## `damage` and `dmg_gas` points no longer burn, and a `dmg_spark` point still sparks; at SKADET a
-## building only smokes. The run is the same twice. Fixture: support/damage_fx_suite.gd with three
-## burn points added after its five emitters.
+## building only smokes (B26: a gas point also burns its jet). The run is the same twice. Fixture:
+## support/damage_fx_suite.gd with three burn points added after its five emitters.
 
 const Anchor: GDScript = preload("res://tests/view/support/coded_anchor.gd")
 const IDS: Array[int] = [1, 2, 3, 4]
@@ -76,7 +76,7 @@ func test_the_kritisk_flame_count_per_point_is_one_burning_fire_and_one_glow() -
 	assert_bool(lit_at[0] == lit_at[1] and lit_at[1] == lit_at[2]).is_false()
 
 
-func test_at_skadet_a_building_with_burn_points_only_smokes() -> void:
+func test_at_skadet_a_building_with_burn_points_only_smokes_and_a_gas_point_adds_its_jet() -> void:
 	for id: int in IDS:
 		_air.damage().clear()
 		_only(id)
@@ -86,9 +86,13 @@ func test_at_skadet_a_building_with_burn_points_only_smokes() -> void:
 		var styles: Dictionary = {}
 		for puff: Array in _puffs():
 			styles[puff[0]] = true
-		assert_array(styles.keys()).override_failure_message("id %d" % id).is_equal(
-			[DamageFx.Style.SMOKE]
-		)
+		var want: Array = [DamageFx.Style.SMOKE]
+		if _first_point(id) in GAS:  # B26: the one exception, a gas point's jet and its glow.
+			want.append_array([DamageFx.Style.JET, DamageFx.Style.GLOW_JET])
+		want.sort()
+		var got: Array = styles.keys()
+		got.sort()
+		assert_array(got).override_failure_message("id %d" % id).is_equal(want)
 		for k: int in BURNS.size():  # The broken part is not drawn yet: nothing from it.
 			assert_array(_styles_at(_spot(id, FIRST_BURN + k))).is_empty()
 
