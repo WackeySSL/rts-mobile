@@ -236,6 +236,8 @@ func test_the_dust_ring_starts_where_the_bracing_ends_and_reduced_has_no_steps_a
 	assert_int(_air.collapses().count()).is_equal(0)
 	_frame(0.41)
 	assert_int(_air.collapses().count()).is_equal(1)
+	_frame(0.8)  # One more ring when the first has lived out: the rise stays behind dust.
+	assert_int(_air.collapses().count()).is_equal(2)
 	_runner.snapshot.tick = _start + roundi(_total * 0.55)
 	_air.collapses().emit(_runner.snapshot, _life, Rect2(-9000.0, -9000.0, 18000.0, 18000.0))
 	assert_int(_air.collapses().ring.count()).is_between(2, 8)  # Dust only: no flash or fire.

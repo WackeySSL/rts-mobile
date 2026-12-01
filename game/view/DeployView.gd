@@ -8,7 +8,8 @@ extends RefCounted
 ## Numbers: `LifeSettings.deploy_*`, never here.
 ## - The first `deploy_brace_percent` of the set-up: `UnitLayer` turns the vehicle (view only) to
 ##   `deploy_heading_degrees` and shows `deploy_brace_frames` brace frames in that heading
-##   (`hull_step`). The collapse dust ring (`CollapseFx`, quiet: dust only) starts where it ends.
+##   (`hull_step`). The collapse dust ring (`CollapseFx`, quiet: dust only) starts where it ends and
+##   again each time it has lived out (`collapse_dust_ms`), so the rise stands behind dust.
 ## - From `deploy_hide_percent`: the vehicle is hidden under the dust (`hull_step` HIDDEN) and the
 ##   Headquarters' own body rises in `deploy_rise_steps` region trims (`rise_step`; ADR 0029's sink,
 ##   reversed: the foot stays on the ground, `BuildingCollapse._cut_body`'s whole texel rows, so no
@@ -29,6 +30,7 @@ const HIDDEN: int = -2  ## `hull_step`: under the dust.
 const BODY: StringName = &"hull"  ## The sheet part of a building's body (`BuildingLayer.BODY`).
 const BRACE: StringName = &"brace"  ## The sheet part of the brace frames (P864).
 const NO_FRAME: int = -1
+const MAX_WAVES: int = 8  ## Rings of dust at most, for a set-up far longer than the data has.
 const SALT_PUFF: int = 0x79000000  ## Of `LifeClock`: the look of the reduced puff.
 
 var _sort: WorldSort
@@ -49,7 +51,8 @@ class Rise:
 	var tiles: Rect2i = Rect2i()
 	var centre: Vector2 = Vector2.ZERO  ## The footprint centre, world px.
 	var rise_px: float = 0.0
-	var dusted: bool = false
+	var dusted: bool = false  ## The reduced puff is born.
+	var waves: int = 0  ## The rings of dust started.
 	var started: int = 0  ## The tick the set-up began.
 
 
@@ -200,11 +203,11 @@ func _play_rise(
 	var shown: bool = seen and step > 0
 	if rise.node.visible != shown:
 		rise.node.visible = shown
-	if rise.dusted or not seen or air == null:
+	if not seen or air == null:
 		return
 	var total: int = snap.type_deploy_ticks[snap.type_index[row]]
 	if life.reduced:
-		if step > 0:  # One puff where the vehicle hides.
+		if step > 0 and not rise.dusted:  # One puff where the vehicle hides.
 			rise.dusted = true
 			var hide: int = rise.started + total * life.deploy_hide_percent / 100
 			air.collapses().ring.add(
@@ -214,16 +217,19 @@ func _play_rise(
 				LifeClock.mix(rise.id, SALT_PUFF)
 			)
 		return
-	rise.dusted = true  # The ring of dust starts where the bracing ends.
-	var ends: int = rise.started + (total * life.deploy_brace_percent + 99) / 100
-	air.collapses().start(
-		rise.id,
-		rise.centre,
-		rise.rise_px,
-		snap.type_foot_w[snap.type_deploys_to[snap.type_index[row]]],
-		ends,
-		true
+	# Rings of dust, the first where the bracing ends and one more each time the last has lived
+	# out, until the set-up does: the rise stands behind dust all the way up.
+	var first: int = rise.started + (total * life.deploy_brace_percent + 99) / 100
+	var gap: int = (
+		((life.collapse_dust_ms[1] - life.collapse_dust_ms[0]) * Sim.TICK_RATE + 999) / 1000
 	)
+	while rise.waves < MAX_WAVES:
+		var from: int = first + rise.waves * maxi(gap, 1)
+		if from >= rise.started + total or LifeClock.tick_ms(from) > now_ms:
+			break
+		rise.waves += 1
+		var foot: int = snap.type_foot_w[snap.type_deploys_to[snap.type_index[row]]]
+		air.collapses().start(rise.id, rise.centre, rise.rise_px, foot, from, true)
 
 
 # Shows the lower `step` of `steps` shares of the picture's rows: the foot stays on the ground, the
