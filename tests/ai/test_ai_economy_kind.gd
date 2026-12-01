@@ -109,6 +109,40 @@ func test_a_mirror_match_ranks_the_nearer_cell_whatever_its_kind() -> void:
 	assert_object(_latch(world, "fossil", 1)._ore).is_equal(_tile(near))
 
 
+func test_the_fallback_cell_is_latched_with_the_turn_and_not_recomputed() -> void:
+	var world: World = _world(SmokeRun.FLATS)
+	var economy: AiEconomy = _latch(world, "fossil", 1)
+	var other: int = _nearest_cell(world, economy, 1, -1)
+	_explore_only(world, 1, [other])
+	var fresh: AiEconomy = _latch(world, "fossil", 1)
+	assert_object(fresh._ore).is_equal(_tile(other))
+	# Later the fog opens on an own-kind cell: the aim and the turn stay as they were latched.
+	AiRig.explore_all(world)
+	var turns: int = fresh._turns
+	_place_again(world, fresh, "fossil", 1)
+	assert_object(fresh._ore).is_equal(_tile(other))
+	assert_int(fresh._turns).is_equal(turns)
+
+
+func test_the_tie_rule_of_the_fallback_picks_mirrored_cells_for_both_seats() -> void:
+	# Two other-kind cells at the same distance from each Headquarters (as the layout suite's tie
+	# test), the only ones explored: both seats take the mirrored one.
+	var ring: Array[Vector2i] = [Vector2i(14, 8), Vector2i(8, 14)]
+	for entry: Array in [["fossil", 1, 1], ["renew", 2, 0]]:
+		var world: World = _world(SmokeRun.FLATS)
+		var cells: PackedInt32Array = PackedInt32Array()
+		for cell: Vector2i in ring:
+			if entry[1] == 1:
+				cells.append(cell.y * SIDE + cell.x)
+			else:
+				cells.append((SIDE - 1 - cell.y) * SIDE + SIDE - 1 - cell.x)
+		world.ore_cell = cells
+		world.ore_kind = PackedByteArray([entry[2], entry[2]])
+		var latched: AiEconomy = _latch(world, entry[0], entry[1])
+		var want: Vector2i = ring[0] if entry[1] == 1 else Vector2i(SIDE - 15, SIDE - 9)
+		assert_object(latched._ore).override_failure_message(entry[0]).is_equal(want)
+
+
 ## P814b on the real scenario: Kestrel Flats cross, the full controllers, the real start fog. Each
 ## economy aims at an ore cell (before the fix the fossil one stayed at (-1, -1) and its refinery
 ## went by the plain spiral), and the two first refineries are point mirrors of each other.
@@ -232,3 +266,22 @@ func _nearest_cell(world: World, economy: AiEconomy, kind: int, beyond: int) -> 
 			least = gap
 			best = cell
 	return best
+
+
+## Runs `economy` (already latched) again until it PLACEs its refinery.
+func _place_again(world: World, economy: AiEconomy, faction: String, player: int) -> void:
+	var type: int = AiRig.type_of(world, REFINERY[faction])
+	var queue: int = player * World.TABS + World.Tab.STRUCTURES
+	world.queue_type[queue * world.queue_slots] = type
+	world.queue_count[queue] = 1
+	world.queue_progress[queue] = world.type_build_ticks[type] * Production.PROGRESS_PER_TICK
+	var memory: AiMemory = AiMemory.create(Rig.def_of(faction))
+	for _think: int in 12:
+		memory.commands_left = 99
+		var out: Array[Command] = []
+		economy.run(
+			PlayerView.of(world, player), memory, DetRandom.create(1, DetRandom.STREAM_AI_BASE), out
+		)
+		for command: Command in out:
+			if command.type == Command.Type.PLACE:
+				return
