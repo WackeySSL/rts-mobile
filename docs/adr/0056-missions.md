@@ -1086,8 +1086,10 @@ Michael 2026-11-30, option a). **P711b** is `MissionMarkers` and the radar's out
   at z 5. That is over the fog (4), because the mission tells the player where to go, and under
   the sorted rows (10). The line runs along the tile edges, one point per tile corner, each lifted
   by `WorldSort.relief` at that corner: a light stroke on a dark outline, in dp. It is rebuilt only
-  when the objective states, the relief or the match change. VISIT's list of areas is outlined
-  from P723.
+  when the objective states, the relief or the match change. **P723b:** an ACTIVE VISIT's listed
+  areas that are not visited yet (bit k of its progress clear for its k-th area) are outlined too,
+  on the ground and the radar; the snapshot copies `mission_obj_list` for that, and a new VISIT bit
+  rebuilds the outlines (`MissionMarkers.visit_key`).
 - **The target ring (P711b)** goes round each living building of an ACTIVE DESTROY_GROUP's group,
   in amber on a dark outline. It shows while the local player sees a cell of the footprint
   (`BuildingLayer.is_seen`), or at the player's last-seen record of it (`ghost_id`); a target never
