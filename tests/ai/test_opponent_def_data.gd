@@ -305,7 +305,7 @@ func test_only_the_strong_tier_has_the_strike_and_only_the_weak_tier_has_no_rada
 		assert_int(def.role_weight(tier, OpponentDef.Role.ARTILLERY)).is_greater(0)
 
 
-func test_the_strong_tier_builds_the_factory_earlier(
+func test_the_strong_tier_builds_the_factory_and_second_refinery_earlier(
 	faction: String, _test_parameters := _factions()
 ) -> void:
 	var def: OpponentDef = Rig.def_of(faction)
@@ -315,8 +315,7 @@ func test_the_strong_tier_builds_the_factory_earlier(
 	assert_int(strong).is_between(0, standard - 1)
 	var refinery: StringName = &"refinery" if faction == "fossil" else &"renew_refinery"
 	assert_int(def.build_orders[1].steps.count(refinery)).is_equal(1)
-	# AI1c: Hard's second refinery comes from the economy loop, as Normal's does.
-	assert_int(def.build_orders[2].steps.count(refinery)).is_equal(1)
+	assert_int(def.build_orders[2].steps.count(refinery)).is_equal(2)
 	assert_int(def.build_orders[0].steps.count(refinery)).is_equal(1)
 
 

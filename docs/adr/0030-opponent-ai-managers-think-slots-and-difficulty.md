@@ -607,8 +607,7 @@ is one of these fields.
   up to the item, so a lost building is wanted again at its place), then the loop of §1's economy
   row (power while the surplus is under `power_margin`, refineries, factories and defences up to
   the level's caps). The weak tier has no radar and no strike building; the strong tier gets the
-  factory earlier (row AI1c dropped its second refinery step: Hard spent too much on structures
-  and lost to Normal, so the economy loop builds that refinery as it does for Normal).
+  second refinery and the factory earlier.
 - **Building the controller:** `AiFactory.create(def: AiDef, level: AiDifficultyDef, player: int,
   rng: DetRandom) -> AiController` (`game/ai/AiFactory.gd`): an `OpponentDef` gives `OpponentAi`, a
   plain `AiDef` gives `DummyAi` (the level is ignored and may be null). `MatchRunner` gains

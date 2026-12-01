@@ -7,5 +7,4 @@ script = ExtResource("1_order")
 id = &"fossil_strong"
 tier = 2
 ; The airfield, engineering centre and space centre are left out until the AI can use them (P251, P252, P295b; AI1).
-; AI1c: no second refinery step; the economy loop adds it up to refineries_max, as for Normal.
-steps = Array[StringName]([&"power_plant", &"refinery", &"vehicle_factory", &"barracks", &"power_plant", &"fossil_radar", &"defence_turret", &"power_plant", &"fossil_strike", &"defence_turret"])
+steps = Array[StringName]([&"power_plant", &"refinery", &"vehicle_factory", &"barracks", &"refinery", &"power_plant", &"fossil_radar", &"defence_turret", &"power_plant", &"fossil_strike", &"defence_turret"])
