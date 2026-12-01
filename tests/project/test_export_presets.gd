@@ -24,6 +24,8 @@ const BAKE_INPUTS: String = (
 	+ ", tools/capture/*"
 	+ ", tools/missions/*"
 )
+## Plan row B31: what only the Play build leaves out.
+const DEV_SCENES: String = "scenes/dev/*"
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 
 const SECTION: String = "preset.1"
@@ -160,7 +162,9 @@ func test_android_internal_preset_is_the_gradle_aab_play_build() -> void:
 		"build/android/rts-mobile-internal.aab"
 	)
 	var exclude: String = config.get_value(INTERNAL, "exclude_filter")
-	assert_str(exclude).is_equal("tests/*, addons/gdUnit4/*, assets/art/brand/*" + BAKE_INPUTS)
+	assert_str(exclude).is_equal(
+		"tests/*, addons/gdUnit4/*, assets/art/brand/*" + BAKE_INPUTS + ", " + DEV_SCENES
+	)
 	assert_bool(_filter_matches(exclude, "res://addons/admob/admob.gd")).is_false()
 	assert_bool(_filter_matches(exclude, "res://native/sim_kernels.gdextension")).is_false()
 	assert_str(config.get_value(INTERNAL_OPTIONS, "package/unique_name")).is_equal("dk.appcode.rts")
@@ -177,6 +181,22 @@ func test_android_internal_preset_is_the_gradle_aab_play_build() -> void:
 		var gradle: bool = config.get_value(section + ".options", "gradle_build/use_gradle_build")
 		assert_bool(gradle).is_false()
 		assert_str(config.get_value(section, "exclude_filter")).contains("addons/admob/*")
+
+
+## Plan row B31: the Play build (release, no `dev_menu` feature, so `DevRoutes.is_enabled()` is
+## false) leaves the developer routes out. The debug Android preset opens the dev menu through
+## OS.is_debug_build(), Android perf and Web through the `dev_menu` feature: they keep them.
+## data/dev stays in every preset: scenes/main.tscn's default scenario (controls_test) loads
+## data/dev/arena files, so the Play build needs them. scripts/ci/check-aab.sh checks the bundle.
+func test_only_the_play_build_leaves_the_dev_scenes_out() -> void:
+	var config: ConfigFile = _config()
+	var dev_scene: String = DevRoutes.DEV_MENU_SCENE
+	var dev_data: String = DevRoutes.PERF_AI_LEVEL
+	for section: String in ALL_PRESETS:
+		var exclude: String = config.get_value(section, "exclude_filter", "")
+		var dropped: bool = _filter_matches(exclude, dev_scene)
+		assert_bool(dropped).override_failure_message(section).is_equal(section == INTERNAL)
+		assert_bool(_filter_matches(exclude, dev_data)).override_failure_message(section).is_false()
 
 
 func test_android_presets_name_the_three_icon_files() -> void:
