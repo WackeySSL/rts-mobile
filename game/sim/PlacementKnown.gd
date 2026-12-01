@@ -29,6 +29,8 @@ static func build(
 	out.type_index = input.type_index.duplicate()
 	out.pos_x = input.pos_x.duplicate()
 	out.pos_y = input.pos_y.duplicate()
+	out.deploy_cell = input.deploy_cell.duplicate()
+	out.ready_tick = input.ready_tick.duplicate()
 	for row: int in out.type_index.size():
 		if row >= known.size() or known[row] == 0:
 			out.type_index[row] = -1

@@ -586,6 +586,8 @@ func placement_input() -> PlacementInput:
 	input.type_index = type_index
 	input.pos_x = pos_x
 	input.pos_y = pos_y
+	input.deploy_cell = deploy_cell
+	input.ready_tick = ready_tick
 	input.type_speed = type_speed
 	input.type_radius = type_radius
 	input.type_foot_w = type_foot_w
