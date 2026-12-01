@@ -2,23 +2,32 @@ class_name MissionObjects
 extends Node2D
 ## The mission mechanics on the map (ADR 0056 section 14, plan row P727a), from the snapshot's
 ## mechanics (P726, P725) and P729's art; MissionMarkers draws the area outlines and target rings.
-## Two layers: this node on the ground at z 3 (with the selection rings, under the rows) and its
+## Three layers: this node on the ground at z 3 (with the selection rings, under the rows), its
+## `shown` child over the shroud at z 5 (as MissionMarkers: the mission tells where) and its
 ## `overhead` child over the rows and their bars (z 31). The fog rules hold:
 ## - the captive sign floats over a site's holding building only once the snapshot names it
-##   (`mission_site_holding`: seen, or its last-seen record, where the sign then stays);
+##   (`mission_site_holding`: seen, or its last-seen record, where the sign then stays, at the
+##   point the ghost is drawn), until the site's captives are freed;
 ## - an item is drawn only once the player has found it (an unfound one is masked, state -1):
 ##   lying at its last place, or as the carried icon over its holder; a delivered one not at all;
 ## - the extraction flare (ground mark and smoke) stands in each site's extraction area while a
-##   captive of the site is still LIVE;
+##   captive of the site is still to bring out (`mission_site_left`; dead ones do not count);
 ## - a charge or claim ring fills round a target the player sees, one of nine steps per check;
-## - while an UNSEEN objective is ACTIVE, every enemy row the player sees shows its sight as a
-##   watch ring (P729's ring is drawn at 4 tiles and scaled by sight / 4 tiles);
-## - a started convoy shows the dots of its route from its waypoint on.
+## - while an UNSEEN objective is ACTIVE, every row of its watcher that the player sees shows its
+##   sight as a watch ring (P729's ring is drawn at 4 tiles and scaled by sight / 4 tiles); a
+##   blacked-out building has no sight disc and no ring;
+## - a started route of the player's own group (a convoy) shows its dots from its waypoint on; an
+##   enemy's route never does.
 ## The marks are found again on a new snapshot tick only; a frame between draws what it holds and
-## allocates nothing.
+## allocates nothing. A mark on a moving row (the carried icon, a watch ring) keeps the row and is
+## drawn each frame at its blended point (`runner.alpha()`), as HealthBarLayer draws its bars.
 
 const Z_GROUND: int = 3
+const Z_SHOWN: int = 5
 const Z_OVERHEAD: int = 31
+const GROUND: int = 0
+const OVERHEAD: int = 1
+const SHOWN: int = 2
 const ART: String = "res://assets/art/svg/missions/"
 const SIGN: Texture2D = preload(ART + "captive_sign.svg")
 const CARRIED: Texture2D = preload(ART + "carried.svg")
@@ -32,7 +41,9 @@ const CARRIED_ANCHOR: Vector2 = Vector2(40, 80)
 const SMOKE_ANCHOR: Vector2 = Vector2(88, 328)
 const SMOKE_FRAMES: int = 4
 const SMOKE_TICKS: int = 4  ## Ticks per smoke frame.
-const RING_STEPS: int = 8  ## Steps 0 to 8: nine ring frames.
+## A ring shows step `count * 8 / ticks`; a target is done once `count` reaches `ticks`, so steps 0
+## to 7 show and P729's ninth frame (full) is never drawn: it stays loaded for the art's set.
+const RING_STEPS: int = 8
 const WATCH_TILES: int = 4  ## The watch ring art's radius.
 const DOT_SPACING: int = 700  ## Milli-tiles between route dots.
 const LIFT_SIGN: float = 56.0  ## Px over a building's ground point for the sign's tip.
@@ -44,15 +55,20 @@ const LIFT_CARRIED: float = 30.0  ## Px over a unit's ground point for the carri
 
 var builds: int = 0  ## Mark rebuilds, for the tests.
 var overhead: Node2D
+var shown: Node2D
 
 var _smoke: Array[Texture2D] = []
 var _charge: Array[Texture2D] = []
 var _claim: Array[Texture2D] = []
 var _items: Dictionary[StringName, Texture2D] = {}
 ## The marks of the last tick: per layer a texture and its rect (world px); `_count` per layer.
-var _tex: Array = [[], []]
-var _rect: Array = [PackedVector2Array(), PackedVector2Array()]
-var _count: PackedInt32Array = PackedInt32Array([0, 0])
+## A mark on a moving row keeps the row (`_row`, -1 for a still mark) and its offset from the row's
+## lifted ground point in place of the rect's position.
+var _tex: Array = [[], [], []]
+var _rect: Array = [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
+var _row: Array = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+var _count: PackedInt32Array = PackedInt32Array([0, 0, 0])
+var _moving: int = 0  ## Marks on moving rows this tick: then every frame redraws.
 var _tick: int = -1
 var _serial: int = -1
 
@@ -63,8 +79,13 @@ func _init() -> void:
 	overhead = Node2D.new()
 	overhead.z_index = Z_OVERHEAD
 	overhead.z_as_relative = false
-	overhead.draw.connect(_draw_layer.bind(1, overhead))
+	overhead.draw.connect(_draw_layer.bind(OVERHEAD, overhead))
 	add_child(overhead)
+	shown = Node2D.new()
+	shown.z_index = Z_SHOWN
+	shown.z_as_relative = false
+	shown.draw.connect(_draw_layer.bind(SHOWN, shown))
+	add_child(shown)
 	for frame: int in SMOKE_FRAMES:
 		_smoke.append(load(ART + "flare_smoke_f%d.svg" % frame) as Texture2D)
 	for step: int in RING_STEPS + 1:
@@ -81,6 +102,9 @@ func _init() -> void:
 
 func _process(_delta: float) -> void:
 	refresh()
+	if _moving > 0:  # The rows glide between ticks: their marks follow every frame.
+		queue_redraw()
+		overhead.queue_redraw()
 
 
 ## Finds the marks again on a new snapshot tick or match (what each frame checks).
@@ -91,20 +115,22 @@ func refresh() -> void:
 	_tick = snap.tick
 	_serial = snap.match_serial
 	builds += 1
-	_count[0] = 0
-	_count[1] = 0
+	_count.fill(0)
+	_moving = 0
 	if snap.mission_period != 0:
 		var player: int = FogLayer.local_player_of(runner)
 		_find_sites(snap, player)
 		_find_items(snap)
 		_find_rings(snap, player)
 		_find_watch(snap, player)
-		_find_routes(snap)
+		_find_routes(snap, player)
 	queue_redraw()
 	overhead.queue_redraw()
+	shown.queue_redraw()
 
 
-## How many marks each layer holds (0 ground, 1 overhead), and mark `index`'s texture and rect.
+## How many marks each layer holds (GROUND, OVERHEAD, SHOWN), and mark `index`'s texture and rect
+## (a moving row's at the runner's blend now).
 func mark_count(layer: int) -> int:
 	return _count[layer]
 
@@ -114,8 +140,7 @@ func mark_texture(layer: int, index: int) -> Texture2D:
 
 
 func mark_rect(layer: int, index: int) -> Rect2:
-	var rects: PackedVector2Array = _rect[layer]
-	return Rect2(rects[index * 2], rects[index * 2 + 1])
+	return _rect_now(layer, index, runner.alpha() if runner != null else 1.0)
 
 
 ## The sign over each named holding building, at its row when seen, else at its last-seen record;
@@ -123,17 +148,19 @@ func mark_rect(layer: int, index: int) -> Rect2:
 @warning_ignore("integer_division")
 func _find_sites(snap: MatchSnapshot, player: int) -> void:
 	for site: int in snap.mission_site_freed.size():
+		if snap.mission_site_freed[site] >= 0:
+			continue  # Freed: the sign has done its work.
 		var id: int = (
 			snap.mission_site_holding[site] if site < snap.mission_site_holding.size() else 0
 		)
 		var at: Vector2i = _building_at(snap, player, id)
 		if at.x >= 0:
-			_add_anchored(1, SIGN, at, SIGN_ANCHOR * 0.5, LIFT_SIGN)
+			_add_anchored(OVERHEAD, SIGN, at, SIGN_ANCHOR * 0.5, LIFT_SIGN)
 	for point: Vector2 in flare_points(snap):
 		var at: Vector2i = Vector2i(point)
-		_add_centred(0, FLARE, at, 1.0)
+		_add_centred(SHOWN, FLARE, at, 1.0)
 		var frame: int = (snap.tick / SMOKE_TICKS) % SMOKE_FRAMES
-		_add_anchored(1, _smoke[frame], at, SMOKE_ANCHOR * 0.5, 0.0)
+		_add_anchored(OVERHEAD, _smoke[frame], at, SMOKE_ANCHOR * 0.5, 0.0)
 
 
 ## Found items: lying at their place, or the carried icon over their holder.
@@ -147,12 +174,12 @@ func _find_items(snap: MatchSnapshot) -> void:
 			var look: StringName = defs[item].look if item < defs.size() else &""
 			var art: Texture2D = _items.get(look, _items[&"crate"])
 			var at: Vector2i = Vector2i(snap.mission_item_x[item], snap.mission_item_y[item])
-			_add_centred(0, art, at, 0.5)
+			_add_centred(GROUND, art, at, 0.5)
 		elif state == MissionItemDef.State.CARRIED:
 			var row: int = snap.index_of(snap.mission_item_holder[item])
 			if row >= 0:
-				var held: Vector2i = Vector2i(snap.pos_x[row], snap.pos_y[row])
-				_add_anchored(1, CARRIED, held, CARRIED_ANCHOR * 0.5, LIFT_CARRIED)
+				var offset: Vector2 = CARRIED_ANCHOR * 0.5 + Vector2(0.0, LIFT_CARRIED)
+				_add_moving(OVERHEAD, CARRIED, row, offset, CARRIED.get_size())
 
 
 ## A ring per PLANT or CLAIM target part way, on a target the player sees.
@@ -184,39 +211,48 @@ func _find_rings(snap: MatchSnapshot, player: int) -> void:
 			if not FogLayer.is_seen(snap, player, snap.pos_x[row], snap.pos_y[row]):
 				continue
 			var art: Texture2D = (_charge if plant else _claim)[count * RING_STEPS / ticks]
-			_add_centred(0, art, Vector2i(snap.pos_x[row], snap.pos_y[row]), 1.0)
+			_add_centred(GROUND, art, Vector2i(snap.pos_x[row], snap.pos_y[row]), 1.0)
 
 
-## While an UNSEEN objective is ACTIVE: a watch ring round every enemy row the player sees.
+## While an UNSEEN objective is ACTIVE: a watch ring round every row of its watcher the player
+## sees, but a blacked-out building's (no sight disc while the rules cut it, as FogUpdate does).
 func _find_watch(snap: MatchSnapshot, player: int) -> void:
 	var records: PackedInt32Array = snap.mission_objectives
-	var watching: bool = false
+	var watchers: int = 0  ## A bit per watching player.
 	for objective: int in snap.mission_obj_state.size():
-		var kind: int = records[objective * MissionLoad.Obj.STRIDE + MissionLoad.Obj.KIND]
-		watching = (
-			watching
-			or (
-				kind == MissionObjectiveDef.Kind.UNSEEN
-				and snap.mission_obj_state[objective] == MissionObjectiveDef.State.ACTIVE
-			)
-		)
-	if not watching:
+		var at: int = objective * MissionLoad.Obj.STRIDE
+		if (
+			records[at + MissionLoad.Obj.KIND] == MissionObjectiveDef.Kind.UNSEEN
+			and snap.mission_obj_state[objective] == MissionObjectiveDef.State.ACTIVE
+		):
+			watchers |= 1 << records[at + MissionLoad.Obj.WATCHER]
+	if watchers == 0:
 		return
+	var rules: RulesDef = runner.scenario.rules if runner.scenario != null else null
+	var cut: bool = rules != null and rules.blackout_sight_cut == 1
 	for row: int in snap.unit_id.size():
 		var owner: int = snap.owner[row]
-		if owner == 0 or owner == player or snap.hp[row] <= 0:
+		if owner == player or watchers & (1 << owner) == 0 or snap.hp[row] <= 0:
+			continue
+		var type: int = snap.type_index[row]
+		if cut and snap.type_foot_w[type] > 0 and snap.offline_until[row] > snap.tick:
 			continue
 		if not FogLayer.is_seen(snap, player, snap.pos_x[row], snap.pos_y[row]):
 			continue
-		var sight: int = snap.type_sight[snap.type_index[row]]
-		var scale: float = float(sight) / float(WATCH_TILES * World.MILLI_PER_TILE)
-		_add_centred(0, WATCH, Vector2i(snap.pos_x[row], snap.pos_y[row]), scale)
+		var scale: float = float(snap.type_sight[type]) / float(WATCH_TILES * World.MILLI_PER_TILE)
+		var size: Vector2 = WATCH.get_size() * scale
+		_add_moving(GROUND, WATCH, row, size * 0.5, size)
 
 
-## The dots of each started, unfinished route, from its current waypoint's predecessor on.
-func _find_routes(snap: MatchSnapshot) -> void:
+## The dots of each started, unfinished route of the player's own group (a convoy), from its
+## current waypoint's predecessor on; an enemy's route is never drawn (fog).
+func _find_routes(snap: MatchSnapshot, player: int) -> void:
 	var stride: int = MissionLoad.Route.STRIDE
+	var group_stride: int = MissionLoad.Group.STRIDE
 	for route: int in snap.mission_route_index.size():
+		var group: int = snap.mission_routes[route * stride + MissionLoad.Route.GROUP]
+		if snap.mission_groups[group * group_stride + MissionLoad.Group.OWNER] != player:
+			continue
 		var state: int = snap.mission_route_index[route]
 		var count: int = snap.mission_routes[route * stride + MissionLoad.Route.COUNT]
 		var index: int = state & (MissionRoutes.ROUTE_HALTED - 1)
@@ -228,7 +264,7 @@ func _find_routes(snap: MatchSnapshot) -> void:
 			var to: Vector2i = _tile(snap, first + leg)
 			var steps: int = maxi(int((to - from).length()) / DOT_SPACING, 1)
 			for step: int in steps:
-				_add_centred(0, DOT, from + (to - from) * step / steps, 0.5)
+				_add_centred(SHOWN, DOT, from + (to - from) * step / steps, 0.5)
 
 
 func _tile(snap: MatchSnapshot, entry: int) -> Vector2i:
@@ -238,14 +274,14 @@ func _tile(snap: MatchSnapshot, entry: int) -> Vector2i:
 
 
 ## The ground points (milli-tiles) of the extraction flares: each site's extraction area centre
-## while the site has a LIVE captive left; the radar marks them too (MinimapImage).
+## while the site has a captive left to bring out; the radar marks them too (MinimapImage).
 @warning_ignore("integer_division")
 static func flare_points(snap: MatchSnapshot) -> PackedVector2Array:
 	var points: PackedVector2Array = PackedVector2Array()
 	var stride: int = MissionLoad.Site.STRIDE
 	var milli: int = World.MILLI_PER_TILE
 	for site: int in snap.mission_site_freed.size():
-		if not _has_live(snap, snap.mission_sites[site * stride + MissionLoad.Site.GROUP]):
+		if site >= snap.mission_site_left.size() or snap.mission_site_left[site] <= 0:
 			continue
 		var a: int = (
 			snap.mission_sites[site * stride + MissionLoad.Site.EXTRACTION]
@@ -257,15 +293,6 @@ static func flare_points(snap: MatchSnapshot) -> PackedVector2Array:
 	return points
 
 
-## Whether `group` has a LIVE member left (a captive still to bring out).
-static func _has_live(snap: MatchSnapshot, group: int) -> bool:
-	var first: int = snap.mission_groups[group * MissionLoad.Group.STRIDE + MissionLoad.Group.FIRST]
-	for slot: int in range(first, first + snap.mission_group_size[group]):
-		if snap.mission_member_state[slot] == MissionGroupDef.MemberState.LIVE:
-			return true
-	return false
-
-
 ## Where building `id` stands for `player`: its row when seen, else its last-seen record's cell;
 ## (-1, -1) for none or id 0.
 @warning_ignore("integer_division")
@@ -275,16 +302,9 @@ func _building_at(snap: MatchSnapshot, player: int, id: int) -> Vector2i:
 	var row: int = snap.index_of(id)
 	if row >= 0 and BuildingLayer.is_seen(snap, player, row):
 		return Vector2i(snap.pos_x[row], snap.pos_y[row])
-	if player < 0 or player >= snap.ghost_count.size():
-		return Vector2i(-1, -1)
-	var cap: int = snap.ghost_id.size() / maxi(snap.ghost_count.size(), 1)
-	var milli: int = World.MILLI_PER_TILE
-	for record: int in snap.ghost_count[player]:
-		var at: int = player * cap + record
-		if snap.ghost_id[at] == id:
-			var cell: int = snap.ghost_cell[at]
-			var cols: int = maxi(snap.map_cols, 1)
-			return Vector2i((cell % cols) * milli + milli / 2, (cell / cols) * milli + milli / 2)
+	var entry: int = GhostMemoryLayer.record_of(snap, player, id)
+	if entry >= 0:
+		return GhostMemoryLayer.record_point(snap, entry)
 	return Vector2i(-1, -1)
 
 
@@ -304,28 +324,57 @@ func _add_anchored(layer: int, art: Texture2D, at: Vector2i, anchor: Vector2, li
 	_add(layer, art, _lifted(at) - Vector2(0.0, lift) - anchor, art.get_size())
 
 
-func _add(layer: int, art: Texture2D, from: Vector2, size: Vector2) -> void:
+func _add(layer: int, art: Texture2D, from: Vector2, size: Vector2, row: int = -1) -> void:
 	var index: int = _count[layer]
 	var textures: Array = _tex[layer]
 	var rects: PackedVector2Array = _rect[layer]
+	var rows: PackedInt32Array = _row[layer]
 	if textures.size() <= index:
-		textures.resize(index + 8)  # Grows a few times in a match, never per frame.
-		rects.resize((index + 8) * 2)
+		var room: int = maxi(8, textures.size() * 2)  # Grows a few times in a match, never per frame.
+		textures.resize(room)
+		rects.resize(room * 2)
+		rows.resize(room)
 	textures[index] = art
 	rects[index * 2] = from
 	rects[index * 2 + 1] = size
+	rows[index] = row
 	_rect[layer] = rects
+	_row[layer] = rows
 	_count[layer] = index + 1
 
 
+## A mark of `size` on row `row`, its top-left `offset` px up and left of the row's lifted ground
+## point, which the draw blends between ticks.
+func _add_moving(layer: int, art: Texture2D, row: int, offset: Vector2, size: Vector2) -> void:
+	_add(layer, art, offset, size, row)
+	_moving += 1
+
+
+## Mark `index`'s rect at blend `alpha`: a still mark's own, a moving row's from its blended point.
+func _rect_now(layer: int, index: int, alpha: float) -> Rect2:
+	var rects: PackedVector2Array = _rect[layer]
+	var row: int = (_row[layer] as PackedInt32Array)[index]
+	if row < 0:
+		return Rect2(rects[index * 2], rects[index * 2 + 1])
+	var snap: MatchSnapshot = runner.snapshot
+	var place: Vector2 = (
+		IsoProjection
+		. ground_to_px(snap.prev_pos_x[row], snap.prev_pos_y[row])
+		. lerp(IsoProjection.ground_to_px(snap.pos_x[row], snap.pos_y[row]), alpha)
+	)
+	if unit_layer != null and not unit_layer.world_sort.relief.flat():
+		place.y -= unit_layer.world_sort.relief.lift_between(
+			snap.prev_pos_x[row], snap.prev_pos_y[row], snap.pos_x[row], snap.pos_y[row], alpha
+		)
+	return Rect2(place - rects[index * 2], rects[index * 2 + 1])
+
+
 func _draw() -> void:
-	_draw_layer(0, self)
+	_draw_layer(GROUND, self)
 
 
 func _draw_layer(layer: int, canvas: CanvasItem) -> void:
 	var textures: Array = _tex[layer]
-	var rects: PackedVector2Array = _rect[layer]
+	var alpha: float = runner.alpha() if runner != null else 1.0
 	for index: int in _count[layer]:
-		canvas.draw_texture_rect(
-			textures[index], Rect2(rects[index * 2], rects[index * 2 + 1]), false
-		)
+		canvas.draw_texture_rect(textures[index], _rect_now(layer, index, alpha), false)

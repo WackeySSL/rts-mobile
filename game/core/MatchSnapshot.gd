@@ -439,6 +439,9 @@ var mission_routes: PackedInt32Array = PackedInt32Array()
 var mission_route_tiles: PackedInt32Array = PackedInt32Array()
 var mission_route_index: PackedInt32Array = PackedInt32Array()
 var mission_locked_ids: PackedInt32Array = PackedInt32Array()
+## Per captive site, its captives still to bring out (LIVE and alive, aboard included; P727a's
+## flare): the player's own people, so no fog applies. Snapshot only.
+var mission_site_left: PackedInt32Array = PackedInt32Array()
 ## The mission's check period (0: no mission) and its local player.
 var mission_period: int = 0
 var mission_player: int = 0
