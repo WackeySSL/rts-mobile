@@ -517,13 +517,34 @@ func _show_tile(tile: ItemTile, snap: MatchSnapshot, player: int, slots: int) ->
 		state = ItemTile.State.LOCKED
 	elif _entry(snap.credits, player) < snap.type_cost[type]:
 		state = ItemTile.State.UNAFFORDABLE
-	elif count >= slots:
+	elif count >= slots or _at_owned_max(snap, player, type, slots):
 		state = ItemTile.State.FULL
 	tile.show_state(state, queued, done)
 	var lacks: int = -1
 	if state == ItemTile.State.LOCKED:
 		lacks = _makers[tile.tab] if _producers[tile.tab] == 0 else requires
 	tile.set_needs(snap.type_names[lacks] if lacks >= 0 else "")
+
+
+## Whether `player` owns `type_owned_max` of `type` or more, living rows and queued entries of
+## every tab counted, as `Deploy.queue_refused` judges a QUEUE (ADR 0063 section 1): the card shows
+## FULL and a tap shakes it. False for a type with no limit (0), so other cards pay nothing.
+func _at_owned_max(snap: MatchSnapshot, player: int, type: int, slots: int) -> bool:
+	var limit: int = _entry(snap.type_owned_max, type)
+	if limit <= 0:
+		return false
+	var owned: int = 0
+	var owners: PackedInt32Array = snap.owner
+	var types: PackedInt32Array = snap.type_index
+	var alive: PackedInt32Array = snap.hp
+	for row: int in mini(owners.size(), mini(types.size(), alive.size())):
+		owned += int(owners[row] == player and types[row] == type and alive[row] > 0)
+	var queued: PackedInt32Array = snap.queue_type
+	for tab: int in World.TABS:
+		var queue: int = player * World.TABS + tab
+		for slot: int in _entry(snap.queue_count, queue):
+			owned += int(queued[queue * slots + slot] == type)
+	return owned >= limit
 
 
 ## Writes `_hidden` from the snapshot; true when it changed (the open tab is laid out again, so the

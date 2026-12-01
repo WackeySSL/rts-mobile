@@ -237,6 +237,36 @@ func test_a_full_queue_shows_the_stripes_and_only_five_items_fill_it() -> void:
 ## Only a finished structure at the head is ready: a unit waiting at 100 % to spawn is not, a
 ## structure behind the head is not, and a structure that is ready stays so when its requirement is
 ## gone (the PLACE needs the ready head only).
+## A type with `type_owned_max` (the HQ vehicles, ADR 0063 section 1; here the light tank, by hand)
+## shows FULL once the player owns that many, living and queued counted (`Deploy.queue_refused`'s
+## rule): a tap would only be dropped. Another player's does not count, nor does a dead row.
+func test_a_type_at_its_owned_max_shows_full() -> void:
+	await _open()
+	var world: World = Sw.world()
+	Sw.own(world, BASE)
+	var tank: int = Sw.type_of(world, "light_tank")
+	world.type_owned_max[tank] = 1
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)  # None owned.
+	world.add_unit(2, tank, 20000, 14000)  # The enemy's: not counted.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)
+	var own: int = world.index_of(world.add_unit(1, tank, 20000, 12000))
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(FULL)
+	assert_int(_state("heavy_tank")).is_equal(AVAILABLE)  # A type with no limit.
+	world.hp[own] = 0  # Dead (between FIRE and REMOVE): not counted.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)
+	world.remove_dead()
+	Sw.enqueue(world, World.Tab.VEHICLES, ["light_tank"])  # Queued: counted.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(FULL)
+	world.type_owned_max[tank] = 0  # No limit.
+	_publish(world)
+	assert_int(_state("light_tank")).is_equal(AVAILABLE)
+
+
 func test_a_structure_finished_at_the_head_of_its_queue_is_ready() -> void:
 	await _open()
 	var world: World = Sw.world()

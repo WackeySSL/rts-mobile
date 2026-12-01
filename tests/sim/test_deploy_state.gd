@@ -138,10 +138,14 @@ func test_the_type_tables_feed_the_definitions_hash() -> void:
 
 ## The snapshot lists and copies what the view reads, not views of the World's arrays.
 func test_the_snapshot_copies_what_copied_lists() -> void:
-	for column: StringName in [&"deploy_cell", &"type_deploys_to", &"type_deploy_ticks"]:
+	# `type_owned_max` too since P859: the build drawer shows the limit (FULL).
+	for column: StringName in TYPE_TABLES + [&"deploy_cell"]:
 		assert_bool(MatchSnapshot.COPIED.has(column)).override_failure_message(column).is_true()
-	assert_bool(MatchSnapshot.NOT_COPIED.has(&"type_owned_max")).is_true()
-	assert_bool(MatchSnapshot.COPIED.has(&"type_owned_max")).is_false()
+		(
+			assert_bool(MatchSnapshot.NOT_COPIED.has(column))
+			. override_failure_message(column)
+			. is_false()
+		)
 	var world: World = World.new()
 	world.type_ids.append(&"tank")
 	world.prepare()
@@ -150,11 +154,13 @@ func test_the_snapshot_copies_what_copied_lists() -> void:
 	world.deploy_cell[1] = 9
 	world.type_deploys_to[0] = 5
 	world.type_deploy_ticks[0] = 45
+	world.type_owned_max[0] = 1
 	var snap: MatchSnapshot = MatchSnapshot.new()
 	snap.capture(world, null)
 	assert_array(snap.deploy_cell).is_equal([0, 9])
 	assert_array(snap.type_deploys_to).is_equal([5])
 	assert_array(snap.type_deploy_ticks).is_equal([45])
+	assert_array(snap.type_owned_max).is_equal([1])
 	world.deploy_cell[1] = 0
 	assert_array(snap.deploy_cell).is_equal([0, 9])
 

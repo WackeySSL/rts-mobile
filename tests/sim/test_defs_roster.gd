@@ -55,6 +55,7 @@ func test_the_faction_file_lists_the_roster_in_the_adr_order() -> void:
 		"fossil_bomber",
 		"fossil_bunk_wagon",
 		"fossil_shot_truck",
+		"fossil_hq_vehicle",
 	]
 	var faction: FactionDef = load("res://data/factions/fossil.tres")
 	var listed: Array[String] = []
@@ -92,6 +93,7 @@ func test_the_data_holds_the_thirteen_buildings_and_the_eleven_units() -> void:
 		"fossil_bomber",
 		"fossil_bunk_wagon",
 		"fossil_shot_truck",
+		"fossil_hq_vehicle",
 	]
 	assert_array(ids).contains_exactly_in_any_order(wanted)
 	for id: String in wanted:
@@ -495,6 +497,7 @@ func test_every_buildable_file_has_a_tab_that_exactly_one_building_produces() ->
 		[
 			"artillery",
 			"fossil_bunk_wagon",
+			"fossil_hq_vehicle",
 			"fossil_shot_truck",
 			"harvester",
 			"heavy_tank",

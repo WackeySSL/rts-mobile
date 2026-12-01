@@ -88,6 +88,7 @@ func test_the_faction_file_lists_the_thirteen_buildings_and_the_eleven_units_in_
 		"renew_bomber",
 		"renew_linecar",
 		"renew_seeder",
+		"renew_hq_vehicle",
 	]
 	var faction: FactionDef = load(FACTION_PATH)
 	var listed: Array[String] = []
@@ -514,6 +515,7 @@ func test_every_buildable_file_has_a_tab_that_exactly_one_building_produces() ->
 	assert_array(buildable[VEHICLES]).is_equal(
 		[
 			"renew_artillery",
+			"renew_hq_vehicle",
 			"renew_linecar",
 			"renew_scout",
 			"renew_seeder",
