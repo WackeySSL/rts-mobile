@@ -180,6 +180,9 @@ func test_the_guard_keeps_the_first_commands_in_order_and_counts_the_cut() -> vo
 	assert_array(_unit_ids(sent)).is_equal([99, 1, 2, 3])
 	assert_array([probe.commands, probe.commands_cut]).is_equal([3, 2])
 	probe.extra = 2
+	# A later think takes the next slot (ADR 0065, Proposed): start again as a first think, so this
+	# one is ECONOMY too, the slot the probe sends from.
+	probe.last_slot = -1
 	probe.think(PlayerView.of(world, 1), sent)
 	assert_array(_unit_ids(sent)).is_equal([99, 1, 2, 3, 1, 2])
 	assert_array([probe.commands, probe.commands_cut]).is_equal([5, 2])
@@ -197,7 +200,8 @@ func test_a_manager_that_checks_the_budget_is_never_cut() -> void:
 	assert_array([probe.commands, probe.commands_cut, probe.memory.commands_left]).is_equal(
 		[3, 0, 0]
 	)
-	# The budget is set again at the start of the next think.
+	# The budget is set again at the start of the next think (an ECONOMY think again, as above).
+	probe.last_slot = -1
 	probe.think(PlayerView.of(world, 1), sent)
 	assert_int(sent.size()).is_equal(6)
 	assert_int(probe.commands_cut).is_equal(0)

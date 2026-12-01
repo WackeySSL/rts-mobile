@@ -34,6 +34,17 @@ extends RefCounted
 ## rides a living carrier of the local player that stands there (the record is dropped). Its member
 ## state becomes EXTRACTED, which counts as alive; RESCUE counts only those.
 ##
+## Charges (P723, `charge_step`, in REMOVE after `Carry.board` and before `Carry.perish`, on a check
+## tick only). Target k of an ACTIVE PLANT is its group's k-th member slot
+## (at most PLANT_TARGETS); its count in `mission_plant_progress` adds `mission_period` per check
+## while a living, complete row of the local player of the planter type stands within `reach` of the
+## target's footprint rectangle, and goes back to 0 when none does. At `ticks` the target loses
+## `amount` hp once, so a charge that destroys it is an ordinary death in the same tick, and a
+## carrier it destroys ejects its passengers as a kill by fire does.
+## Seen (`seen`, UNSEEN and GROUP_SEEN) is the watcher's fog `visible` count at the member's cell
+## above 0, so it lags the fog by up to `fog_period_ticks`. A member aboard a carrier is no row and
+## is never seen (the carrier is).
+##
 ## The kinds of revision 1 and their progress (the HUD reads it, P705):
 ## - DESTROY_ALL: the owner's rows with hp above 0 that are left (buildings only, in the area when
 ##   it has one); DONE at 0.
@@ -53,6 +64,11 @@ extends RefCounted
 ##   player's; contested pauses, anything else sets it back to 0); FAILED at `ticks`.
 ## - RESCUE: the site's captives that are EXTRACTED; DONE at `count`.
 ## - DELIVER: the listed items that are DELIVERED; DONE at `count`.
+## - VISIT (P723): a bit mask, bit k for the k-th listed area, set in the row pass when a qualifying
+##   living row of the local player stands in it (a LIVE member of the group, else a row of the
+##   type, else any unit) and never cleared; DONE at all bits.
+## - PLANT (P723): the targets whose charge has gone off (see Charges); DONE at `count`.
+## - UNSEEN (P723): 1 when the watcher sees a living LIVE member of the group (`seen`), FAILED then.
 ## A unit is a row whose type has no footprint; an enemy is any player but the local one and
 ## neutral 0. A member is alive when it is EXTRACTED or CLAIMED, or LIVE with a row whose hp is
 ## above 0 or a passenger record (held, or aboard a carrier; the area count takes rows only). DONE
@@ -86,6 +102,7 @@ const EXTRACTED: int = -4
 const ITEM: int = MissionLoad.Item.STRIDE
 const LYING: int = MissionItemDef.State.LYING
 const CARRIED: int = MissionItemDef.State.CARRIED
+const PLANT_TARGETS: int = MissionRulesDef.PLANT_TARGETS_MAX
 
 
 static func run(world: World) -> void:
@@ -136,6 +153,8 @@ static func _needs_pass(world: World) -> bool:
 			return true
 		if states[objective] == MissionObjectiveDef.State.ACTIVE and _reads_areas(world, objective):
 			return true
+		if states[objective] == MissionObjectiveDef.State.ACTIVE and _visits(world, objective):
+			return true
 	for site: int in world.mission_site_freed.size():
 		var bits: int = world.mission_sites[site * SITE + MissionLoad.Site.RELEASE]
 		if world.mission_site_freed[site] < 0 and bits & MissionCaptiveDef.Release.GUARDS != 0:
@@ -182,12 +201,30 @@ static func free_site(world: World, site: int) -> void:
 	MissionActions.point_order(world, rows, World.Order.MOVE, x, y)
 
 
-## REMOVE's step for the captives (see Extraction): on a check tick of a world with a site. No
+## REMOVE's charges (see Charges), on a check tick of a world with a PLANT: after `Carry.board` and
+## before `Carry.perish`, so a carrier a charge destroys ejects its passengers as a kill by fire
+## does. No allocation: the rows against each PLANT target.
+static func charge_step(world: World) -> void:
+	if world.mission_plant_progress.is_empty() or world.match_end_tick > 0:
+		return
+	if world.tick % world.mission_period != 0:
+		return
+	_plant(world)
+
+
+## REMOVE's step for the captives (see Extraction), on a check tick, after `Carry.perish`. No
 ## allocation: the member slots of each captive group, and the passenger table for a missing row.
 static func remove_step(world: World) -> void:
-	var freed: PackedInt32Array = world.mission_site_freed
-	if freed.is_empty() or world.match_end_tick > 0 or world.tick % world.mission_period != 0:
+	if world.mission_period == 0 or world.match_end_tick > 0:
 		return
+	if world.tick % world.mission_period != 0:
+		return
+	_extract(world)
+
+
+## The captive members at their extraction areas (see Extraction).
+static func _extract(world: World) -> void:
+	var freed: PackedInt32Array = world.mission_site_freed
 	var areas: PackedInt32Array = world.mission_areas
 	for site: int in freed.size():
 		var area: int = world.mission_sites[site * SITE + MissionLoad.Site.EXTRACTION]
@@ -303,6 +340,12 @@ static func _row_pass(world: World) -> int:
 				cost += 1
 				if _row_counts(world, objective, row, inside):
 					progress[objective] += 1
+			elif (
+				states[objective] == MissionObjectiveDef.State.ACTIVE and _visits(world, objective)
+			):
+				cost += 1
+				if owner == world.mission_player:
+					_visit_row(world, objective, row, inside, types[row], unit)
 		cost += _item_row(world, row)
 	_pick_items(world)
 	return cost
@@ -371,6 +414,17 @@ static func _check_objective(world: World, objective: int) -> int:
 					world.mission_item_state[item] == MissionItemDef.State.DELIVERED
 				)
 			done = progress[objective] >= count
+		MissionObjectiveDef.Kind.VISIT:
+			var listed: int = record[at + MissionLoad.Obj.LIST_COUNT]
+			done = progress[objective] == (1 << listed) - 1
+		MissionObjectiveDef.Kind.PLANT:
+			cost = _group_size(world, group)
+			progress[objective] = _charges(world, objective)
+			done = progress[objective] >= count
+		MissionObjectiveDef.Kind.UNSEEN:
+			cost = _group_size(world, group)
+			progress[objective] = int(seen(world, group, record[at + MissionLoad.Obj.WATCHER]))
+			failed = progress[objective] > 0
 	if failed:
 		world.mission_obj_state[objective] = MissionObjectiveDef.State.FAILED
 	elif done:
@@ -495,6 +549,152 @@ static func _counts_rows(world: World, objective: int) -> bool:
 static func _reads_areas(world: World, objective: int) -> bool:
 	var kind: int = world.mission_objectives[objective * OBJ + MissionLoad.Obj.KIND]
 	return kind == MissionObjectiveDef.Kind.HOLD_AREA or kind == MissionObjectiveDef.Kind.AREA_LOST
+
+
+## VISIT reads the row pass, but its progress (a bit mask) is never set back to 0.
+static func _visits(world: World, objective: int) -> bool:
+	var kind: int = world.mission_objectives[objective * OBJ + MissionLoad.Obj.KIND]
+	return kind == MissionObjectiveDef.Kind.VISIT
+
+
+## VISIT's step for a living row (see the header): bit k of the progress when the row qualifies and
+## stands in the objective's k-th listed area; `inside` holds one bit per area.
+static func _visit_row(
+	world: World, objective: int, row: int, inside: int, type_of: int, unit: bool
+) -> void:
+	if inside == 0:
+		return
+	var at: int = objective * OBJ
+	var record: PackedInt32Array = world.mission_objectives
+	var group: int = record[at + MissionLoad.Obj.GROUP]
+	var type: int = record[at + MissionLoad.Obj.TYPE]
+	if group >= 0:
+		if member_slot(world, group, world.unit_id[row]) < 0:
+			return
+	elif type >= 0:
+		if type_of != type:
+			return
+	elif not unit:
+		return
+	var first: int = record[at + MissionLoad.Obj.LIST_FIRST]
+	var listed: PackedInt32Array = world.mission_obj_list
+	var bits: int = world.mission_obj_progress[objective]
+	for entry: int in record[at + MissionLoad.Obj.LIST_COUNT]:
+		if inside & (1 << listed[first + entry]) != 0:
+			bits |= 1 << entry
+	world.mission_obj_progress[objective] = bits
+
+
+## The slot of the LIVE member `id` of `group`, or -1: a binary search over the group's stretch,
+## which is ascending (the table as a whole is not).
+@warning_ignore("integer_division")
+static func member_slot(world: World, group: int, id: int) -> int:
+	var ids: PackedInt32Array = world.mission_member_id
+	var low: int = world.mission_groups[group * GROUP + MissionLoad.Group.FIRST]
+	var end: int = low + world.mission_group_size[group]
+	var high: int = end
+	while low < high:
+		var middle: int = (low + high) / 2
+		if ids[middle] < id:
+			low = middle + 1
+		else:
+			high = middle
+	if low >= end or ids[low] != id:
+		return -1
+	return low if world.mission_member_state[low] == MissionGroupDef.MemberState.LIVE else -1
+
+
+## Whether `watcher` sees a living LIVE member of `group` (see the header): its fog `visible` count
+## at the member's cell is above 0, the `Targeting.sees` rule.
+static func seen(world: World, group: int, watcher: int) -> bool:
+	if group < 0:
+		return false
+	var first: int = world.mission_groups[group * GROUP + MissionLoad.Group.FIRST]
+	for slot: int in range(first, first + world.mission_group_size[group]):
+		if world.mission_member_state[slot] != MissionGroupDef.MemberState.LIVE:
+			continue
+		var row: int = world.index_of(world.mission_member_id[slot])
+		if row >= 0 and world.hp[row] > 0:
+			if Targeting.sees(world, watcher, world.pos_x[row], world.pos_y[row]):
+				return true
+	return false
+
+
+## PLANT's charges gone off: the target slots whose count reached the plant ticks.
+static func _charges(world: World, objective: int) -> int:
+	var ticks: int = world.mission_objectives[objective * OBJ + MissionLoad.Obj.TICKS]
+	var gone: int = 0
+	for target: int in PLANT_TARGETS:
+		gone += int(world.mission_plant_progress[objective * PLANT_TARGETS + target] >= ticks)
+	return gone
+
+
+## REMOVE's step for every ACTIVE PLANT objective (see Charges). No allocation.
+static func _plant(world: World) -> void:
+	var states: PackedInt32Array = world.mission_obj_state
+	var record: PackedInt32Array = world.mission_objectives
+	var plant: PackedInt32Array = world.mission_plant_progress
+	for objective: int in states.size():
+		var at: int = objective * OBJ
+		if (
+			states[objective] != MissionObjectiveDef.State.ACTIVE
+			or record[at + MissionLoad.Obj.KIND] != MissionObjectiveDef.Kind.PLANT
+		):
+			continue
+		var group: int = record[at + MissionLoad.Obj.GROUP]
+		var ticks: int = record[at + MissionLoad.Obj.TICKS]
+		var first: int = world.mission_groups[group * GROUP + MissionLoad.Group.FIRST]
+		for target: int in mini(world.mission_group_size[group], PLANT_TARGETS):
+			var entry: int = objective * PLANT_TARGETS + target
+			var row: int = world.index_of(world.mission_member_id[first + target])
+			if plant[entry] >= ticks or row < 0 or world.hp[row] <= 0:
+				continue
+			if not _planter_near(
+				world, row, record[at + MissionLoad.Obj.TYPE], record[at + MissionLoad.Obj.REACH]
+			):
+				plant[entry] = 0
+				continue
+			plant[entry] = mini(plant[entry] + world.mission_period, ticks)
+			if plant[entry] >= ticks:
+				world.hp[row] -= record[at + MissionLoad.Obj.AMOUNT]
+
+
+## Whether a living, complete row of the local player of `type` stands within `reach` of `row`'s
+## footprint rectangle (squared distances, integers; a row with no footprint is a point).
+static func _planter_near(world: World, row: int, type: int, reach: int) -> bool:
+	var milli: int = World.MILLI_PER_TILE
+	var kind: int = world.type_index[row]
+	var x0: int = world.pos_x[row]
+	var y0: int = world.pos_y[row]
+	var x1: int = x0
+	var y1: int = y0
+	if world.type_foot_w[kind] > 0:
+		var origin: Vector2i = Buildings.footprint_origin(world, row)
+		x0 = origin.x * milli
+		y0 = origin.y * milli
+		x1 = x0 + world.type_foot_w[kind] * milli
+		y1 = y0 + world.type_foot_h[kind] * milli
+	var local: int = world.mission_player
+	var alive: PackedInt32Array = world.hp
+	var owners: PackedInt32Array = world.owner
+	var types: PackedInt32Array = world.type_index
+	var building: PackedInt32Array = world.build_left
+	var xs: PackedInt32Array = world.pos_x
+	var ys: PackedInt32Array = world.pos_y
+	var limit: int = reach * reach
+	for other: int in alive.size():
+		if (
+			alive[other] <= 0
+			or owners[other] != local
+			or types[other] != type
+			or building[other] != 0
+		):
+			continue
+		var dx: int = maxi(maxi(x0 - xs[other], xs[other] - x1), 0)
+		var dy: int = maxi(maxi(y0 - ys[other], ys[other] - y1), 0)
+		if dx * dx + dy * dy <= limit:
+			return true
+	return false
 
 
 ## Whether a living row counts for a counting objective; `inside` holds one bit per area.

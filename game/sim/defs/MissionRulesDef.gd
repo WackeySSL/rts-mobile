@@ -15,6 +15,8 @@ const MESSAGE_RING: int = 4
 const CHECK_PERIOD_MAX: int = 15
 const SITES_MAX: int = 4
 const ITEMS_MAX: int = 8
+## A PLANT objective's targets: the members of its group (one plant count each).
+const PLANT_TARGETS_MAX: int = 4
 
 ## Conditions are checked every this many ticks, 1..15.
 @export var check_period_ticks: int = 5

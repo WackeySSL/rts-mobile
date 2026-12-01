@@ -12,7 +12,9 @@ extends RefCounted
 ## World's terrain cost table, `known` one byte a row (0 = hidden: own and seen rows are not),
 ## the `ghost_*` columns the last-seen buildings (type, owner, centre in milli-tiles) and `reserved`
 ## the footprints own vehicles hold while they set up. A record of the player's own is skipped (the
-## rows hold it), as is one of a type without a footprint.
+## rows hold it), as is one of a type without a footprint. `ground`, when given, is `bare_ground` of
+## the same map, kept by a caller that builds more than once a match (the deploy aim, P861): it is
+## static per match, and the copy taken of it is copy-on-write.
 static func build(
 	input: PlacementInput,
 	terrain_cost: PackedByteArray,
@@ -22,13 +24,16 @@ static func build(
 	ghost_owner: PackedInt32Array,
 	ghost_x: PackedInt32Array,
 	ghost_y: PackedInt32Array,
-	reserved: Array[Rect2i]
+	reserved: Array[Rect2i],
+	ground: PackedByteArray = PackedByteArray()
 ) -> PlacementInput:
 	var out: PlacementInput = _shell(input)
 	out.owner = input.owner.duplicate()
 	out.type_index = input.type_index.duplicate()
 	out.pos_x = input.pos_x.duplicate()
 	out.pos_y = input.pos_y.duplicate()
+	out.deploy_cell = input.deploy_cell.duplicate()
+	out.ready_tick = input.ready_tick.duplicate()
 	for row: int in out.type_index.size():
 		if row >= known.size() or known[row] == 0:
 			out.type_index[row] = -1
@@ -40,7 +45,7 @@ static func build(
 		out.type_index.append(ghost_type[at])
 		out.pos_x.append(ghost_x[at])
 		out.pos_y.append(ghost_y[at])
-	out.move_cost = _ground(input, terrain_cost)
+	out.move_cost = _ground(input, terrain_cost) if ground.is_empty() else ground.duplicate()
 	_block_rows(out)
 	for rect: Rect2i in reserved:
 		_zero(out, rect.position.x, rect.position.y, rect.size.x, rect.size.y)
@@ -75,7 +80,11 @@ static func _shell(input: PlacementInput) -> PlacementInput:
 
 ## The move cost array with the foot block of the bare terrain (what `WorldLoad.set_terrain`
 ## writes: the terrain's foot cost, 0 on a cliff, 0 for a terrain with no cost row); `Placement`
-## reads no other class.
+## reads no other class. `bare_ground` is the same for a caller that keeps it.
+static func bare_ground(input: PlacementInput, terrain_cost: PackedByteArray) -> PackedByteArray:
+	return _ground(input, terrain_cost)
+
+
 static func _ground(input: PlacementInput, terrain_cost: PackedByteArray) -> PackedByteArray:
 	var classes: int = World.GROUND_CLASSES
 	var cells: int = input.map_cols * input.map_rows

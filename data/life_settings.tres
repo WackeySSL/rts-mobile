@@ -158,6 +158,7 @@ muzzle_reach_px = Dictionary[StringName, float]({
 &"breaker_rocket": 13.0,
 &"burst_stack_gun": 13.0,
 &"drillhead_bombs": 13.0,
+&"facet_rifle": 13.0,
 &"glint_gun": 13.0,
 &"heavy_cannon": 13.0,
 &"hoist_crew_gun": 13.0,
