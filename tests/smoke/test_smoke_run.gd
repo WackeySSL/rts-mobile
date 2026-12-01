@@ -707,10 +707,9 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# Re-pinned for P814b (the ore fallback of `_orient`: the fossil AI aims its refinery at the ore
 	# again). Before: [2, 2, 388], [5, 3, 461] and [0, 0, 364]. Hard seed 1 has 2 stale drops that
 	# are not expired and Normal seed 1 has 1, inside the limit.
-	# AI1c (Hard holds out, one defence fewer, Normal's mines, one factory) moved Hard's
-	# [2, 0, 538] and [0, 0, 753]. Hard seed 1 has 1 stale drop that is not expired and seed 2
-	# has 1, inside the limit.
-	var cases: Array = [[1, hard, [5, 4, 484]], [2, hard, [6, 5, 622]], [1, NORMAL, [1, 0, 352]]]
+	# AI1c (Hard builds one factory and lays Normal's mines) moved Hard's [2, 0, 538] and
+	# [0, 0, 753]. Hard seed 1 has 1 stale drop that is not expired, inside the limit.
+	var cases: Array = [[1, hard, [4, 3, 633]], [2, hard, [2, 2, 470]], [1, NORMAL, [1, 0, 352]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0
