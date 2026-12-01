@@ -130,6 +130,12 @@ func test_a_long_press_on_deploy_does_nothing() -> void:
 		button.pressed.emit()
 		assert_bool(_placement.active).override_failure_message(why).is_equal(not running)
 		assert_bool(button.button_pressed).override_failure_message(why).is_equal(not running)
+	# A contact let go off the button (no `pressed`) leaves no stale hold for a later press.
+	button.button_down.emit()
+	now[0] += hold
+	button.button_up.emit()
+	button.pressed.emit()
+	assert_bool(_placement.active).is_true()
 	assert_array(_sent).is_empty()
 
 

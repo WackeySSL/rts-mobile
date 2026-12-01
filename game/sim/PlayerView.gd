@@ -566,7 +566,9 @@ func _known_input() -> PlacementInput:
 	for known: int in known_rows:
 		var spot: int = _deploy_cell[known] - 1
 		var type: int = _type[known]
-		var target: int = type_deploys_to[type] if type < type_deploys_to.size() else -1
+		var target: int = (
+			type_deploys_to[type] if type >= 0 and type < type_deploys_to.size() else -1
+		)
 		if spot < 0 or target < 0 or not _setting_up(known) or map_cols < 1:
 			continue
 		reserved.append(

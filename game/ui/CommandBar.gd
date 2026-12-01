@@ -327,6 +327,7 @@ func _ready() -> void:
 	_buttons[&"mine"].toggle_mode = true
 	_buttons[&"deploy"].toggle_mode = true  # Lit while the deploy aim runs.
 	_buttons[&"deploy"].button_down.connect(func() -> void: _deploy_down_ms = int(clock.call()))
+	_buttons[&"deploy"].button_up.connect(func() -> void: _deploy_down_ms = -1)  # After `pressed`.
 	_buttons[&"sell"].button_down.connect(_sell_down)
 	_buttons[&"sell"].button_up.connect(func() -> void: _sell_down_now = false)
 	if sell_card != null:

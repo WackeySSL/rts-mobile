@@ -4,17 +4,18 @@ extends RefCounted
 ## a copy of the full input in which a hidden row is inert (type -1, so no rule reads it, and the
 ## row indexes stay the World's), the last-seen buildings are appended as rows, and the foot move
 ## cost is rebuilt from the terrain alone, then zeroed under the known footprints only: own
-## buildings and the reserved footprints of own vehicles setting up, seen enemy buildings and
-## last-seen records. Run once per view and cached there; never in a per-tick loop. Integers only.
+## buildings and the reserved footprints of own and seen vehicles setting up, seen enemy buildings
+## and last-seen records. Run once per view and cached there; never in a per-tick loop. Integers
+## only.
 
 
 ## `input` is the view's full input (its arrays are shared, never written), `terrain_cost` the
 ## World's terrain cost table, `known` one byte a row (0 = hidden: own and seen rows are not),
 ## the `ghost_*` columns the last-seen buildings (type, owner, centre in milli-tiles) and `reserved`
-## the footprints own vehicles hold while they set up. A record of the player's own is skipped (the
-## rows hold it), as is one of a type without a footprint. `ground`, when given, is `bare_ground` of
-## the same map, kept by a caller that builds more than once a match (the deploy aim, P861): it is
-## static per match, and the copy taken of it is copy-on-write.
+## the footprints own and seen vehicles hold while they set up. A record of the player's own is
+## skipped (the rows hold it), as is one of a type without a footprint. `ground`, when given, is
+## `bare_ground` of the same map, kept by a caller that builds more than once a match (the deploy
+## aim, P861): it is static per match, and the copy taken of it is copy-on-write.
 static func build(
 	input: PlacementInput,
 	terrain_cost: PackedByteArray,
