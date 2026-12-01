@@ -1,12 +1,15 @@
 class_name MissionBriefing
 extends MenuScreen
 ## The mission briefing (ADR 0056 section 14, plan row P709): a tap on an open row of the Missions
-## screen pushes it; START (the one primary action, MapSelect's "START BATTLE") starts the mission
-## through `MenuFlow.start_mission`, once, and the back link returns to the list. It shows the
-## mission's title and hook; the map's picture (`MapPreview`: the terrain and each start) with the
-## areas the shown objectives name outlined, never a hidden objective's area, an item or a holding
-## site; the player's side and the enemy's (emblem and name, "You" and "Enemy"); the side's
-## commander over the briefing text (`mission.<id>.brief`, shown once it has words); the
+## screen pushes it; START MISSION (the one primary action) starts the mission through
+## `MenuFlow.start_mission`, once, and the back link returns to the list. It shows the mission's
+## title and hook; the map (Michael's "ret" of 2026-12-01: where you start, where you go, what the
+## picture is): the quiet ground (`MapPreview.quiet`) with the areas the shown objectives name
+## outlined, never a hidden objective's area, an item or a holding site, and over it `BriefingMap`:
+## a "YOU" and an "ENEMY" pin at the starts, a numbered badge on each place (the same number in
+## front of that objective in the list; an objective with no place has none) and a dashed line from
+## YOU to badge 1; the player's side and the enemy's (emblem and name, "You" and "Enemy"); the
+## side's commander over the briefing text (`mission.<id>.brief`, shown once it has words); the
 ## objectives the player is told at the start (primary, then the conditions, then BONUS), each with
 ## its glyph and its word as on the card; and, once won, the best stars ("2/3") and the best time.
 ## Sideways the picture stands left of the words, a square as tall as the room under the title
@@ -23,6 +26,7 @@ const SIDE_WORDS: Dictionary[StringName, StringName] = MissionsScreen.SIDE_WORDS
 const TOKENS: StringName = &"HudTokens"
 ## Translator note: the fastest win, %d minutes then %02d seconds, as in "Best time 4:12".
 const BEST_TIME: String = "Best time %d:%02d"
+const START_MISSION: String = "START MISSION"
 const START_DP: Vector2 = Vector2(0.0, 64.0)
 const PREVIEW_DP: float = 200.0  ## The picture's least side; it grows to the room it has.
 const WIDE_SHARE: float = 0.46  ## Sideways the picture is at most this share of the safe width.
@@ -79,7 +83,7 @@ func _ready() -> void:
 	_start = Button.new()
 	_start.name = &"StartButton"
 	_start.theme_type_variation = &"MenuPrimary"
-	_start.text = tr(MapSelectText.START)
+	_start.text = tr(START_MISSION)
 	_start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var floor_dp: DpMinSize = DpMinSize.new()
 	floor_dp.min_dp = START_DP
@@ -116,7 +120,7 @@ func _on_start() -> void:
 
 
 func _show_start() -> void:
-	_start.text = tr(MapSelectText.STARTING if _starting else MapSelectText.START)
+	_start.text = tr(MapSelectText.STARTING) if _starting else tr(START_MISSION)
 	_start.disabled = _starting
 	UiWait.hold(_start, _starting)
 
@@ -169,13 +173,66 @@ func _build_preview(rules: MissionRulesDef) -> void:
 	_left.add_child(slot)
 	_preview = TextureRect.new()
 	_preview.name = &"MapPreview"
-	_preview.texture = MapPreview.with_areas(image, areas)
+	_preview.texture = MapPreview.with_areas(MapPreview.quiet(image), areas)
 	_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	slot.add_child(_preview)
+	_preview.add_child(_labels(rules))
 	scroll.resized.connect(_size_preview, CONNECT_DEFERRED)
 	_body.item_rect_changed.connect(_size_preview, CONNECT_DEFERRED)  # The hook's wrap settled.
+
+
+## The map's labels: the starts (yours first, "YOU", then "ENEMY") and a badge per place of each
+## numbered objective, the dashed line to badge 1's first place when it is a primary's.
+func _labels(rules: MissionRulesDef) -> BriefingMap:
+	var labels: BriefingMap = BriefingMap.new()
+	var played: ScenarioDef = _scenario()
+	labels.cells = played.map.size_tiles()
+	var found: Dictionary[int, Vector2i] = MapPreview.starts(played)
+	var owners: Array = found.keys()
+	owners.erase(played.local_player)
+	owners.push_front(played.local_player)
+	for owner: int in owners:
+		if not found.has(owner):
+			continue
+		var tag: String = tr(ResultText.YOU if owner == played.local_player else ResultText.ENEMY)
+		(
+			labels
+			. starts
+			. append(
+				{
+					"cell": Vector2(found[owner]) + Vector2.ONE * 0.5,
+					"colour": MapPreview.mark_colour(played, owner),
+					"tag": tag.to_upper(),
+				}
+			)
+		)
+	var objectives: Array[MissionObjectiveDef] = numbered(rules)
+	for number: int in objectives.size():
+		for id: StringName in [objectives[number].area] + objectives[number].areas:
+			for area: MissionAreaDef in rules.areas:
+				if area.id == id:
+					var middle: Vector2 = Vector2(area.origin_tile) + Vector2(area.size_tiles) * 0.5
+					labels.places.append({"cell": middle, "number": number + 1})
+	var first_primary: bool = (
+		not objectives.is_empty() and objectives[0].role == MissionObjectiveDef.Role.PRIMARY
+	)
+	labels.route_to = 0 if first_primary and not labels.places.is_empty() else -1
+	return labels
+
+
+## The objectives with a place (an area) in the list's order, the shown ones only: objective `i` of
+## the result wears number `i + 1`, on the map and in the list.
+static func numbered(rules: MissionRulesDef) -> Array[MissionObjectiveDef]:
+	var found: Array[MissionObjectiveDef] = []
+	for role: int in ROLE_ORDER:
+		for objective: MissionObjectiveDef in rules.objectives if rules != null else []:
+			if objective.role != role or objective.starts_hidden:
+				continue
+			if objective.area != &"" or not objective.areas.is_empty():
+				found.append(objective)
+	return found
 
 
 ## The ids of the areas the objectives shown at the start name (never a hidden one's).
@@ -207,6 +264,7 @@ func _build_objectives(rules: MissionRulesDef) -> void:
 	var list: VBoxContainer = VBoxContainer.new()
 	list.name = &"Objectives"
 	_right.add_child(list)
+	var numbers: Array[MissionObjectiveDef] = numbered(rules)
 	for role: int in ROLE_ORDER:
 		for objective: MissionObjectiveDef in rules.objectives if rules != null else []:
 			if objective.role != role or objective.starts_hidden:
@@ -214,6 +272,12 @@ func _build_objectives(rules: MissionRulesDef) -> void:
 			var row: HBoxContainer = HBoxContainer.new()
 			row.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
 			list.add_child(row)
+			var number: int = numbers.find(objective) + 1
+			var badge: NumberBadge = NumberBadge.new(number)  # Its room kept, unnumbered too.
+			badge.name = StringName("Number%d" % number)
+			badge.visible = true
+			badge.modulate.a = float(number > 0)
+			row.add_child(badge)
 			var bonus: bool = role == MissionObjectiveDef.Role.BONUS
 			_glyph(row, load(GLYPHS % ("glyph_star" if bonus else "glyph_objective")), GLYPH_DP)
 			var text: String = tr(String(objective.text_key))
@@ -287,9 +351,7 @@ func _scenario() -> ScenarioDef:
 func _map_image() -> Image:
 	if _scenario() == null:
 		return null
-	if def.scenario_path != "" and _scenario().resource_path == def.scenario_path:
-		return MapPreview.image_for(def.scenario_path)  # The kept picture.
-	return MapPreview.build(_scenario())
+	return MapPreview.build(_scenario(), false)  # The starts are the labels' pins.
 
 
 func _flow() -> Node:

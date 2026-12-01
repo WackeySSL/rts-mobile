@@ -93,6 +93,39 @@ func test_the_briefing_shows_the_mission_and_its_objectives() -> void:
 	assert_str(commander.text).is_equal("Commander Ada Ferrow")
 
 
+## The map's labels (Michael's "ret"): a YOU and an ENEMY pin at the starts; a badge per place of
+## each shown objective with an area, numbered in the list's order (collect 1; visit 2 on both its
+## places), the hidden `hold` none, and objectives with no place none; the list carries the same
+## numbers; the dashed line runs from YOU to badge 1.
+func test_the_map_and_the_list_share_the_numbers() -> void:
+	await _open(ScreenSizes.LANDSCAPE[0])
+	var labels: BriefingMap = _briefing.find_child("BriefingMap", true, false)
+	var tags: Array = labels.starts.map(func(start: Dictionary) -> String: return start["tag"])
+	assert_array(tags).is_equal(["YOU", "ENEMY"])
+	var numbers: Array = labels.places.map(func(place: Dictionary) -> int: return place["number"])
+	assert_array(numbers).is_equal([1, 2, 2])
+	var yard: Vector2 = Vector2(9, 9) + Vector2(3, 2) * 0.5
+	assert_vector(labels.places[0]["cell"]).is_equal(yard)
+	assert_int(labels.route_to).is_equal(0)
+	var rows: Array[Node] = (_briefing.find_child("Objectives", true, false) as Node).get_children()
+	var shown: Array = []
+	for row: Node in rows:
+		var badge: NumberBadge = row.get_child(0) as NumberBadge
+		shown.append(badge.number if badge.modulate.a > 0.0 else 0)
+	assert_array(shown).is_equal([0, 1, 0, 2])  # kill, collect, keep, BONUS visit.
+
+
+## The skirmish's map preview is untouched by the briefing's labels: the same pixels as before.
+func test_the_skirmish_preview_is_unchanged() -> void:
+	var expected: Dictionary[String, int] = {
+		DevRoutes.SKIRMISH_DERRICK: 294433588,
+		DevRoutes.SKIRMISH_LUMEN: 1383613635,
+	}
+	for path: String in expected:
+		var image: Image = MapPreview.build(load(path) as ScenarioDef)
+		assert_int(hash(image.get_data())).override_failure_message(path).is_equal(expected[path])
+
+
 ## The outlined areas are those a shown objective names; an area only a hidden objective names is
 ## not drawn (the fog of the mission's plan).
 func test_only_the_shown_objectives_areas_are_outlined() -> void:
@@ -121,7 +154,7 @@ func test_the_best_stars_and_time_show_once_won() -> void:
 func test_start_once_and_back_to_the_list() -> void:
 	await _open(ScreenSizes.PORTRAIT[1])
 	var start: Button = _briefing.find_child("StartButton", true, false)
-	assert_str(start.text).is_equal("START BATTLE")
+	assert_str(start.text).is_equal("START MISSION")
 	start.pressed.emit()
 	start.pressed.emit()
 	assert_bool(_briefing.on_back()).is_true()
