@@ -14,7 +14,10 @@ extends GdUnitTestSuite
 ## before P791). P843 (plan 2026-11-30-radar-and-satellite, exception 33 (a)) gave Basics player 1
 ## a Signal Mast, a new row, so the Basics entry was re-taken on P843's tree (parent 018eae4e plus
 ## the mast; before: cbdaf54f79b7a1cc); every other entry is unchanged. P852 merged with P843:
-## the Basics entry re-taken on the merged tree (97ad5558ec8adda8 before).
+## the Basics entry re-taken on the merged tree (97ad5558ec8adda8 before). ECO2a (Facet data: the
+## Linemen's own rifle hits 15, Torque 600 hp) re-took the four entries with Facet units in them
+## (before: 3b5ef71f54b92812, 664d16725df3722d, f8ac1dc72413965a, acd96011236018ad); the three
+## perf arenas, which read `data/dev/arena/`, did not move.
 
 const SEED: int = 42
 const TICKS: int = 600
@@ -24,10 +27,10 @@ const BEFORE: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "cf9904460b68a99d",
 	"res://data/scenarios/perf_bases.tres": "a74f85d74d556525",
 	"res://data/scenarios/perf_air.tres": "aecb7d8112dcd0c9",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "3b5ef71f54b92812",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "664d16725df3722d",
-	"res://data/scenarios/skirmish_heron_fords.tres": "f8ac1dc72413965a",
-	"res://data/scenarios/tutorial_basics.tres": "acd96011236018ad",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "2ddaa31d1a3138d5",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "e47d84f5e338d787",
+	"res://data/scenarios/skirmish_heron_fords.tres": "3442a3ba8b5bd627",
+	"res://data/scenarios/tutorial_basics.tres": "3796468faaf0e4de",
 }
 
 

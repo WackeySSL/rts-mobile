@@ -140,7 +140,8 @@ static func _order(world: World, action: int) -> void:
 		if world.mission_member_state[slot] != MissionGroupDef.MemberState.LIVE:
 			continue
 		var row: int = world.index_of(world.mission_member_id[slot])
-		if row >= 0 and world.hp[row] > 0:
+		# A vehicle in set-up takes no orders (`Deploy.setting_up`, ADR 0063 section 3).
+		if row >= 0 and world.hp[row] > 0 and not Deploy.setting_up(world, row):
 			rows.append(row)  # alloc-ok
 	var order: int = record[at + MissionLoad.Act.ORDER]
 	point_order(world, rows, order, _target_x(record, at), _target_y(record, at))

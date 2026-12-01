@@ -17,6 +17,9 @@ const MISSION_FIELDS: Array[StringName] = [
 	&"mission_msg_id",
 	&"mission_msg_tick",
 	&"mission_allowed",
+	&"mission_groups",
+	&"mission_group_size",
+	&"mission_member_id",
 ]
 
 
@@ -66,8 +69,9 @@ func test_a_capture_without_a_mission_has_empty_fields_and_every_type_allowed() 
 	Sim.step(world, [])
 	var snapshot: MatchSnapshot = MatchSnapshot.new()
 	snapshot.capture(world, null)
-	for name: StringName in MISSION_FIELDS.slice(0, -1):
-		assert_array(snapshot.get(name)).override_failure_message(name).is_empty()
+	for name: StringName in MISSION_FIELDS:
+		if name != &"mission_allowed":
+			assert_array(snapshot.get(name)).override_failure_message(name).is_empty()
 	assert_int(snapshot.mission_allowed.count(1)).is_equal(snapshot.mission_allowed.size())
 	assert_int(snapshot.mission_allowed.size()).is_greater(0)
 	assert_int(snapshot.mission_period).is_equal(0)

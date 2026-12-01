@@ -9,7 +9,9 @@ extends RefCounted
 ## "generated"; "professional" (and any clone) is refused. The fetch script also checks each
 ## voice's live category against its type here.
 const ALLOWED_VOICE_TYPES: Array[String] = ["premade", "generated"]
-const KINDS: Array[String] = ["select", "order", "commander"]
+const KINDS: Array[String] = ["select", "order", "commander", "annoyed"]
+## An annoyed line (UV1: the same own unit tapped again and again) names which units speak it.
+const UNITS: Array[String] = ["any", "vehicle", "infantry"]
 ## A commander line (ADR 0057 Amendment 1) names its event; `unit_ready` lines may also name the
 ## smallest merged count they answer (1 to 4, 4 = four and more).
 const CommanderEvents: GDScript = preload("res://game/view/audio/CommanderEventDef.gd")
@@ -99,6 +101,11 @@ static func problems(file: Dictionary, stem: String) -> Array[String]:
 		if not KINDS.has(str(line.get("kind", ""))):
 			found.append("line %s: kind must be one of %s" % [id, KINDS])
 		found.append_array(_event_problems(line, id))
+		var annoyed: bool = str(line.get("kind", "")) == "annoyed"
+		if annoyed and not UNITS.has(str(line.get("units", ""))):
+			found.append("line %s: an annoyed line's units must be one of %s" % [id, UNITS])
+		if not annoyed and line.has("units"):
+			found.append("line %s: only an annoyed line names its units" % id)
 		if not file["voices"].has(str(line.get("voice_id", ""))):
 			found.append("line %s: voice_id is not in voices" % id)
 		if str(file["model_id"]) == "":
@@ -138,6 +145,8 @@ static func config(file: Dictionary, line: Dictionary) -> Dictionary:
 		"settings": settings,
 		"edits": edits,
 	}
+	if out["kind"] == "annoyed":
+		out["units"] = str(line["units"])
 	if out["kind"] == "commander":  # Unit lines keep their manifest entries as they are.
 		out["event"] = str(line["event"])
 		out["count_min"] = int(line.get("count_min", 1))

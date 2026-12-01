@@ -679,9 +679,12 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# or space tech, the all-in 3 min earlier) moved AI1b's [4, 4, 724], [2, 2, 689], [0, 0, 434].
 	# SEAT1 (every seat keeps one think-slot order, a tick apart) moved [1, 1, 570], [1, 1, 555] and
 	# [0, 0, 405]; seed 1 at Hard now has one stale drop that is not expired, inside the limit.
+	# ECO2a (Facet data: the Linemen's own rifle hits 15, Torque 600 hp) moved them on from SEAT1's
+	# [3, 2, 612], [0, 0, 599] and [0, 0, 491]; every drop is expired again.
 	# SEAT2 (ADR 0065, plan exception 35: the seats of a slot read one view and land together) moved
-	# [3, 2, 612], [0, 0, 599] and [0, 0, 491]; every drop is expired again, none stale.
-	var cases: Array = [[1, hard, [5, 5, 522]], [2, hard, [0, 0, 642]], [1, NORMAL, [0, 0, 330]]]
+	# ECO2a's [0, 0, 589], [1, 1, 502] and [0, 0, 393]; taken on the tree with both. Each Hard seed
+	# has one stale drop that is not expired, inside the limit.
+	var cases: Array = [[1, hard, [5, 4, 535]], [2, hard, [4, 3, 620]], [1, NORMAL, [0, 0, 350]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

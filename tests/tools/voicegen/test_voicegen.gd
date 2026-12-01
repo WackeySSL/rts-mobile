@@ -211,6 +211,32 @@ func test_a_commander_line_names_a_known_event_and_its_count() -> void:
 	assert_array(VoiceLines.problems(unit_with_event, "fossil")).is_not_empty()
 
 
+## An annoyed line (UV1) names its units (any, vehicle or infantry), which its config carries; no
+## other kind names units.
+func test_an_annoyed_line_names_its_units() -> void:
+	var file: Dictionary = _fixture_file()
+	var line: Dictionary = file["lines"][0]
+	line["kind"] = "annoyed"
+	line["units"] = "vehicle"
+	line["edits"] = {"max_seconds": 2.5, "container": "ogg"}
+	assert_array(VoiceLines.problems(file, "fossil")).is_empty()
+	assert_str(VoiceLines.config(file, line)["units"]).is_equal("vehicle")
+	assert_bool(VoiceLines.config(file, file["lines"][1]).has("units")).is_false()
+	for units: Variant in [null, "", "aircraft"]:
+		var bad: Dictionary = _fixture_file()
+		bad["lines"][0]["kind"] = "annoyed"
+		if units != null:
+			bad["lines"][0]["units"] = units
+		(
+			assert_array(VoiceLines.problems(bad, "fossil"))
+			. override_failure_message(str(units))
+			. is_not_empty()
+		)
+	var select_with_units: Dictionary = _fixture_file()
+	select_with_units["lines"][0]["units"] = "any"
+	assert_array(VoiceLines.problems(select_with_units, "fossil")).is_not_empty()
+
+
 func test_requests_write_one_body_per_line_and_refuse_an_unknown_line() -> void:
 	var bodies: String = _dir + "/bodies"
 	var run: Array = _cli(["requests", "--lines", FIXTURE_LINES, "--body-dir", bodies])
