@@ -21,10 +21,10 @@ extends RefCounted
 ## - The vehicle's DIED with flag 6 draws nothing (`EffectsLayer`; a unit leaves no corpse).
 ## - `reduced`: no steps. At the hide the body shows whole and one dust puff is born.
 ## An enemy's rise shows only where its footprint is seen (or `reveal`), and its dust starts then.
-## THE SEAM FOR THE BRACE ART (P864): the brace frames are fixtures until then, the hull's frame of
-## the deploy heading for every step. `brace_part` and `brace_frame` name what `UnitLayer` shows:
-## give the vehicle's sheet a `brace` part with `deploy_brace_frames` frames per direction (dressed
-## like the hull) and both answer with it, nothing else changes.
+## THE BRACE ART (P864): a sheet with a `brace` part (`deploy_brace_frames` frames, one direction,
+## the deploy heading) shows it; one without keeps the hull's frame of the heading for every step.
+## `brace_part`, `brace_dir` and `brace_frame` name what `UnitLayer` shows, `BraceHull` dresses the
+## Hull for it.
 ## Allocates nothing per frame; nodes are made once per vehicle, in `_begin`.
 
 const NONE: int = -1  ## `hull_step`: not setting up, the hull shows its heading as usual.
@@ -136,6 +136,12 @@ static func brace_part(sheet: IsoSheetDef) -> StringName:
 ## hull's one.
 static func brace_frame(sheet: IsoSheetDef, step: int) -> int:
 	return step if sheet.has_part(BRACE) else 0
+
+
+## The direction (`d<NN>`) the brace frames are shown in: the one the `brace` part has (its deploy
+## heading, `IsoSheetDef.brace_dir`), else `hull_dir`, the hull's frame of the heading.
+static func brace_dir(sheet: IsoSheetDef, hull_dir: int) -> int:
+	return sheet.brace_dir if sheet.has_part(BRACE) else hull_dir
 
 
 ## The risen bodies that stand now.

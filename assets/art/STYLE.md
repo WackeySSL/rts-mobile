@@ -668,6 +668,11 @@ The forms are written here in words before they are modelled.
   75 %).
 - **The Hubcar's running gear and emitters.** `wheels` (six); an `exhaust` at the tail, a `damage` point and the KRITISK `burn2`
   on the hub, a `hang` bracket on the camera side; `scar_milli` 500.
+- **The Hubcar's brace frames (P864).** A `brace` pose part: three hull frames in the one deploy heading (`d08`, the
+  view's 45 degrees), the fold-out in three steps, drawn from model poses (never edited frames). The four dark pads at the
+  deck's corners drop to the ground as short feet; the body settles a little onto them; the stacked solar petals on the hub
+  start to fan out, each plate turned a little further than the one under it. Nothing opens like a lid and nothing swings
+  like a crane. Team panels stay as in the hull (key band, ADR 0050).
 - **Canvas.** Hull 162 x 106, shadow 224 x 114, in 2x px. The pages count every sheet of the index, so they grow now,
   although no match bakes the Hubcar until P859 rosters it: page 1 cross-faction 2768 to 2835 and the Lumen Accord
   mirror 2621 to 2716; page 2 cross-faction 2602 to 2720 and the Lumen Accord mirror 1480 to 1596
@@ -694,6 +699,10 @@ The forms are written here in words before they are modelled.
   wide lattice of its mast, and from the Bunk Wagon by its open deck under the mast where the wagon has a tall box.
 - **The Spudder's running gear and emitters.** `tracks`; an `exhaust` and the `damage` and `burn2` points on the winch house roof
   and a `hang` bracket on the right flank. No turret, no muzzle, no damage picture (a unit shows none).
+- **The Spudder's brace frames (P864).** A `brace` pose part: three hull frames in the one deploy heading (`d08`), drawn
+  from model poses. The four outrigger beams run out sideways with their jacks (f0); the jacks reach the ground and the
+  whole hull lifts a little off its tracks (f1); the lattice drilling mast starts to rise off its rest over the winch house
+  (f2). Beams, jacks and pads keep the hull's own materials and team pads; no crane arm, no boom, no lid.
 
 ### The minelayers (P292)
 
@@ -4362,3 +4371,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-01 | v1.91 (P761, lane s7, ADR 0059, no rule change): the baked crater sheet `decals/craters.png` (three crater variants and the shell scorch, pre-rendered from `assets/art/models/fx/craters/`; "Fields" and the catalogue row). `crater.svg` stays the drawn crater until P766 and P753 switch the `DecalLayer`. Look approved by Michael 2026-12-01. |
 | 2026-12-01 | v1.92 (P762, art-director, ADR 0059 section 3; variant B: rounder late frames, warm shade on the smoke): the smoke, soot and dust flipbooks, `fx/smoke.png`, `fx/soot.png` and `fx/dust.png` (16 x 96 px each), and their line in "Life effects". Look approved by Michael 2026-12-01 (variant B) |
 | 2026-12-01 | v1.93 (P656c2b, lane s5, ADR 0053 section 7, no rule change; v1.91 is P761's): Curlew Crags' ridges cast a shadow on the ground at their sunny-side foot: the low edge step (0.27 tall) shades a band about 0.22 tile wide, as the bake's sun casts (0.8 tile a tile of height, towards +x), so a ridge has a lit and a shaded side. Two flat ground pieces `rock/shadow/<nw, nw_w>` from `crags_ridge_detail.tres` on `GroundLayer`'s shade layer, a `raised_walls` kit only; the Crags ground page stays at 408 rows, the wall band at 464. |
+| 2026-12-01 | v1.94 (P864, art-director, ADR 0063 section 9; no rule change): the HQ vehicles' brace frames. A new pose part `brace` (`ArtModel.POSE_PARTS`): 3 hull frames in ONE direction, the deploy heading (`brace heading 8` in the model: `d08`, the view's 45 degrees; `IsoSheetDef.brace_dir`), with its own canvas and boxes, so the atlas holds 3 frames per side, not 48. A new pose move `stretch <axis> <factor> <px> <py> <pz>` (a jack that reaches the ground). The Spudder's outriggers run out, its jacks reach the ground and the hull lifts, its mast starts to rise; the Hubcar's pads drop, its body settles, its petals fan. Page 1 grows 49 rows (cross), 22 (Derrick mirror) and 8 (Lumen mirror). |
