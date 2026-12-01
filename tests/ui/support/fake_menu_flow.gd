@@ -13,6 +13,11 @@ var last_screen: StringName = &"unset"
 var leaves: int = 0
 ## Not OK: `restart` returns it at once and `leave_match` returns at once (a refused, busy call).
 var refuse: Error = OK
+## A mission's result (P712): the summary and the next mission it hands out, and the missions
+## `start_mission` was asked to start (it waits for `release` too).
+var summary: MatchSummary
+var next: MissionDef
+var started: Array[StringName] = []
 
 
 func current_runner() -> MatchRunner:
@@ -41,3 +46,19 @@ func leave_match(screen: StringName = &"") -> void:
 	if refuse != OK:
 		return
 	await release
+
+
+func last_summary() -> MatchSummary:
+	return summary
+
+
+func next_mission() -> MissionDef:
+	return next
+
+
+func start_mission(def: MissionDef) -> Error:
+	started.append(def.id)
+	if refuse != OK:
+		return refuse
+	await release
+	return OK
