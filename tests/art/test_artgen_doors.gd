@@ -3,16 +3,16 @@ extends GdUnitTestSuite
 ## and `door_e` (the +x wall) are pose parts of a building, drawn only in their opening frames over
 ## the hull, which keeps the shut door; a frame `hide`s the rows of the opening not open yet. A
 ## door lies in its wall and casts no shadow. The gates themselves are P798 (the Motor Hall) and
-## P799b (the Heavy Yard). The Motor Hall's sliding-slat gate (P798, Michael, 2026-11-30, from
-## `docs/proof/p798/` on `claude/p798-slats-proof`): two leaves that slide into the walls, opening
-## from the middle out over three frames over a mint guide strip, at the exit's depth.
+## P799b (the Heavy Yard). The Motor Hall's sliding-slat gate (P798, approved by Michael
+## 2026-11-30): two leaves that slide into the walls, opening from the middle out over three frames
+## over a mint guide strip, at the exit's depth.
 
 const HALL: String = "res://assets/art/models/renew/renew_factory.tres"
 const HALL_DEF: String = "res://data/units/renew_factory.tres"
 const DOOR_FRAMES: int = 3
-## The depth of the Motor Hall's door plane behind its exit cell's centre (plan P792/P796:
-## `BuildingDef.door_depth_milli` 1000). The data's own value once P796 sets it above 0.
-const HALL_DOOR_DEPTH_MILLI: int = 1000
+## The Motor Hall's six columns of the opening (0.15 each, three a side), and how many each frame
+## shows: two, four, six, from the middle out.
+const HALL_COLUMNS: Array[int] = [2, 4, 6]
 const PLANE_TOLERANCE: float = 0.02  ## Tiles: the door's boxes are 0.02 deep.
 const BASE: Array[String] = ["box hull concrete 0 0 0 1 1 0.5"]
 
@@ -82,29 +82,35 @@ func test_the_motor_hall_sheet_has_a_door_of_three_frames() -> void:
 
 
 ## Each frame of the Motor Hall's gate opens it wider from the middle out, the leaves sliding into
-## the walls: symmetric about the middle, a mint guide strip in every frame, the last all of it.
+## the walls: each frame shows the columns of the one before and two more, symmetric about the
+## middle, a mint guide strip in every column.
 func test_the_motor_hall_gate_slides_open_from_the_middle_out() -> void:
 	var model: ArtModel = load(HALL) as ArtModel
 	assert_int(model.pose_frames(ArtPrim.DOOR)).is_equal(DOOR_FRAMES)
-	var full: float = 0.0
-	for prim: ArtPrim in model.primitives(ArtPrim.DOOR):
-		full = maxf(full, prim.aabb().end.x)
-	var reach: Array[float] = []
+	var before: Dictionary[float, bool] = {}
 	for frame: int in DOOR_FRAMES:
-		var low: float = INF
-		var high: float = -INF
-		var mint: bool = false
-		for prim: ArtPrim in model.frame_prims(ArtPrim.DOOR, frame):
-			low = minf(low, prim.aabb().position.x)
-			high = maxf(high, prim.aabb().end.x)
-			mint = mint or prim.material == &"mint"
 		var label: String = "f%d" % frame
-		assert_float(low + high).override_failure_message(label).is_equal_approx(0.0, 0.001)
-		assert_bool(mint).override_failure_message(label + " has no guide strip").is_true()
-		reach.append(high / full)
-	assert_float(reach[0]).is_between(0.25, 0.4)
-	assert_float(reach[1]).is_between(0.6, 0.75)
-	assert_float(reach[2]).is_equal_approx(1.0, 0.001)
+		var columns: Dictionary[float, bool] = {}  # Column centre x -> has a mint strip.
+		var sum: float = 0.0
+		for prim: ArtPrim in model.frame_prims(ArtPrim.DOOR, frame):
+			var x: float = snappedf(prim.aabb().get_center().x, 0.001)
+			columns[x] = columns.get(x, false) or prim.material == &"mint"
+		for x: float in columns:
+			sum += x
+			(
+				assert_bool(columns[x])
+				. override_failure_message("%s %s has no strip" % [label, x])
+				. is_true()
+			)
+		assert_int(columns.size()).override_failure_message(label).is_equal(HALL_COLUMNS[frame])
+		assert_float(sum).override_failure_message(label).is_equal_approx(0.0, 0.001)
+		for x: float in before:
+			(
+				assert_bool(columns.has(x))
+				. override_failure_message("%s lost %s" % [label, x])
+				. is_true()
+			)
+		before = columns
 
 
 ## The gate lies in the +y wall in the exit cell's column, at the exit's depth: the exit cell's
@@ -113,9 +119,8 @@ func test_the_motor_hall_gate_slides_open_from_the_middle_out() -> void:
 func test_the_motor_hall_door_lies_in_its_wall_at_the_exit_depth() -> void:
 	var def: BuildingDef = load(HALL_DEF) as BuildingDef
 	var n: int = def.footprint.x
-	# 0 until P796 turns the drive-out on; then the data's own depth.
-	var depth: int = def.door_depth_milli if def.door_depth_milli > 0 else HALL_DOOR_DEPTH_MILLI
-	var want: float = depth / 1000.0
+	assert_int(def.door_depth_milli).is_greater(0)  # P796 turned the drive-out on.
+	var want: float = def.door_depth_milli / 1000.0
 	var exit_y: float = def.exit.y + 0.5 - n / 2.0
 	var from_x: float = def.exit.x - n / 2.0
 	for prim: ArtPrim in (load(HALL) as ArtModel).primitives(ArtPrim.DOOR):
