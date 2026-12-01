@@ -50,6 +50,14 @@ const ROCKET_ID: StringName = &"rocket"
 const BREAKER_ROCKET_ID: StringName = &"breaker_rocket"
 const KIND_SHELL: int = 0
 const KIND_ROCKET: int = 1
+## PROOF (P880, docs/plans/2026-12-01-projectile-look.md): the Breakers' missile is drawn as a lit,
+## shaded body with a hot exhaust, a fading smoke trail and a ground shadow, in code. The final
+## look is artgen frames plus the uber shader (rows P881-P885); this only shows the direction.
+const KIND_BREAKER: int = 2
+const TRAIL_POINTS: int = 14
+const TRAIL_STEP_PX: float = 5.0
+const BODY_LEN: float = 30.0
+const BODY_R: float = 3.4
 const FLOATS_PER_QUAD: int = 3  ## x and y in world px, then the heading in radians.
 
 @export var runner: MatchRunner
@@ -74,6 +82,11 @@ var _drawn: int = 0  ## Quads the last _draw painted.
 var _glide_id: PackedInt32Array = PackedInt32Array()
 var _glide_lift: PackedFloat32Array = PackedFloat32Array()
 var _glide_at: PackedVector2Array = PackedVector2Array()
+## Proof: per slot a ring of the last TRAIL_POINTS places, how many it holds and the next to write.
+var _trail: PackedVector2Array = PackedVector2Array()
+var _trail_id: PackedInt32Array = PackedInt32Array()
+var _trail_n: PackedInt32Array = PackedInt32Array()
+var _trail_head: PackedInt32Array = PackedInt32Array()
 
 
 func _process(_delta: float) -> void:
@@ -129,6 +142,10 @@ func _plan() -> void:
 		_glide_id.resize(slots)
 		_glide_lift.resize(slots)
 		_glide_at.resize(slots)
+		_trail.resize(slots * TRAIL_POINTS)
+		_trail_id.resize(slots)
+		_trail_n.resize(slots)
+		_trail_head.resize(slots)
 	var field: ReliefField = world_sort.relief if world_sort != null else null
 	var lifting: bool = field != null and not field.flat()
 	var weapons: PackedInt32Array = snap.proj_weapon
@@ -177,7 +194,12 @@ func _plan() -> void:
 		geometry[out + 1] = y
 		geometry[out + 2] = IsoProjection.screen_angle(float(to_x - from_x), float(to_y - from_y))
 		_slots[_quads] = slot
-		_kinds[_quads] = KIND_ROCKET if weapon == rocket or weapon == breaker else KIND_SHELL
+		_kinds[_quads] = KIND_SHELL
+		if weapon == breaker:
+			_kinds[_quads] = KIND_BREAKER
+			_push_trail(slot, id, Vector2(geometry[out], y))
+		elif weapon == rocket:
+			_kinds[_quads] = KIND_ROCKET
 		_quads += 1
 
 
@@ -194,6 +216,104 @@ func _glided(slot: int, id: int, place: Vector2, ground: int) -> float:
 	return lift
 
 
+## Proof: adds `at` to slot `slot`'s trail ring when it moved TRAIL_STEP_PX from the last point.
+func _push_trail(slot: int, id: int, at: Vector2) -> void:
+	if _trail_id[slot] != id:
+		_trail_id[slot] = id
+		_trail_n[slot] = 0
+		_trail_head[slot] = 0
+	var n: int = _trail_n[slot]
+	var head: int = _trail_head[slot]
+	if n > 0:
+		var last: int = slot * TRAIL_POINTS + (head + TRAIL_POINTS - 1) % TRAIL_POINTS
+		if _trail[last].distance_to(at) < TRAIL_STEP_PX:
+			return
+	_trail[slot * TRAIL_POINTS + head] = at
+	_trail_head[slot] = (head + 1) % TRAIL_POINTS
+	_trail_n[slot] = mini(n + 1, TRAIL_POINTS)
+
+
+## Proof: the Breaker missile at quad `index`: shadow on the ground, a smoke trail, then a body of
+## shaded strips (light from the upper left of the screen), nose, fins, a warm band and the exhaust.
+func _draw_breaker(index: int) -> void:
+	var at: int = index * FLOATS_PER_QUAD
+	var slot: int = _slots[index]
+	var centre: Vector2 = Vector2(_geometry[at], _geometry[at + 1])
+	var angle: float = _geometry[at + 2]
+	# Smoke trail, oldest first, in layer coordinates (the transform is reset for it).
+	draw_set_transform(Vector2.ZERO, 0.0)
+	var n: int = _trail_n[slot]
+	var head: int = _trail_head[slot]
+	var back: Vector2 = Vector2.from_angle(angle + PI) * (BODY_LEN * 0.5)
+	for k: int in n:
+		var p: Vector2 = _trail[slot * TRAIL_POINTS + (head - n + k + TRAIL_POINTS) % TRAIL_POINTS]
+		var t: float = float(k + 1) / float(n + 1)  # 0 old .. 1 new
+		var grow: float = 1.2 + (1.0 - t) * 4.5
+		draw_circle(p + back, grow, Color(0.62, 0.6, 0.57, 0.6 * t))
+		draw_circle(p + back, grow * 0.55, Color(0.82, 0.8, 0.76, 0.4 * t))
+	# Ground shadow: a flat ellipse straight below, softer than the body.
+	var shadow: Vector2 = centre + Vector2(0.0, 13.0)
+	draw_set_transform(shadow, 0.0, Vector2(1.0, 0.45))
+	draw_circle(Vector2.ZERO, 6.0, Color(0.0, 0.0, 0.0, 0.16))
+	draw_circle(Vector2.ZERO, 3.8, Color(0.0, 0.0, 0.0, 0.16))
+	# Body, foreshortened along its length by how much it points at or away from the camera.
+	var fore: float = lerpf(0.78, 1.0, absf(cos(angle)))
+	draw_set_transform(centre, angle, Vector2(fore, 1.0))
+	var h: float = BODY_LEN * 0.5
+	var r: float = BODY_R
+	# The light comes from the upper left: the strip towards screen-up is lit, so which side of the
+	# body that is depends on the heading.
+	var flip: float = 1.0 if absf(angle) > PI * 0.5 else -1.0
+	var tones: Array[Color] = [
+		Color("#3F4952"), Color("#6C7883"), Color("#A9B4BE"), Color("#D6DEE5")
+	]
+	for strip: int in 4:
+		var y0: float = (-r + 2.0 * r * float(strip) / 4.0) * flip
+		var y1: float = (-r + 2.0 * r * float(strip + 1) / 4.0) * flip
+		draw_rect(Rect2(-h + 3.0, minf(y0, y1), BODY_LEN - 11.0, absf(y1 - y0)), tones[strip])
+	# Warm band and a thin dark seam.
+	draw_rect(Rect2(-h + 9.0, -r, 3.0, 2.0 * r), Color("#E0891B"))
+	draw_rect(Rect2(h - 12.0, -r, 1.0, 2.0 * r), Color(0.1, 0.12, 0.14, 0.55))
+	# Nose: an ogive of three steps, the tip dark.
+	var nose: PackedVector2Array = PackedVector2Array(
+		[
+			Vector2(h - 8.0, -r),
+			Vector2(h - 3.0, -r * 0.7),
+			Vector2(h + 3.0, 0.0),
+			Vector2(h - 3.0, r * 0.7),
+			Vector2(h - 8.0, r)
+		]
+	)
+	draw_colored_polygon(nose, Color("#8793A0"))
+	draw_colored_polygon(
+		PackedVector2Array(
+			[Vector2(h - 1.0, -r * 0.35), Vector2(h + 3.0, 0.0), Vector2(h - 1.0, r * 0.35)]
+		),
+		Color("#2A3138")
+	)
+	# Tail fins: two swept wedges, one each side.
+	for side: float in [-1.0, 1.0]:
+		var fin: PackedVector2Array = PackedVector2Array(
+			[
+				Vector2(-h + 3.0, r * side),
+				Vector2(-h + 9.0, r * side),
+				Vector2(-h - 1.0, (r + 3.2) * side)
+			]
+		)
+		draw_colored_polygon(fin, Color("#3F4952"))
+	# Exhaust: a bright core, a warm halo and a short flame, soft and hot rather than outlined.
+	var tail: Vector2 = Vector2(-h - 0.5, 0.0)
+	draw_circle(tail, 6.5, Color(1.0, 0.55, 0.12, 0.16))
+	draw_circle(tail, 4.4, Color(1.0, 0.62, 0.15, 0.30))
+	draw_colored_polygon(
+		PackedVector2Array(
+			[tail + Vector2(1.0, -2.2), tail + Vector2(-9.0, 0.0), tail + Vector2(1.0, 2.2)]
+		),
+		Color(1.0, 0.7, 0.2, 0.85)
+	)
+	draw_circle(tail + Vector2(-0.5, 0.0), 2.3, Color(1.0, 0.95, 0.75, 1.0))
+
+
 func _draw() -> void:
 	var page: Texture2D = _page.texture()
 	_drawn = 0
@@ -201,6 +321,10 @@ func _draw() -> void:
 	var kinds: PackedByteArray = _kinds
 	for index: int in _quads:
 		var at: int = index * FLOATS_PER_QUAD
+		if kinds[index] == KIND_BREAKER:
+			_draw_breaker(index)
+			_drawn += 1
+			continue
 		draw_set_transform(Vector2(geometry[at], geometry[at + 1]), geometry[at + 2])
 		if kinds[index] == KIND_ROCKET:
 			draw_texture_rect_region(page, ROCKET_QUAD, _rocket_on_page)
