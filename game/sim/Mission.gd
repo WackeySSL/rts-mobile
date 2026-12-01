@@ -45,6 +45,14 @@ extends RefCounted
 ## above 0, so it lags the fog by up to `fog_period_ticks`. A member aboard a carrier is no row and
 ## is never seen (the carrier is).
 ##
+## Claims (P724, in `remove_step` after the extractions; `claim_insert` after `World.remove_dead`).
+## Target k of an ACTIVE CLAIM is its neutral group's k-th member slot (at most CLAIM_TARGETS), a
+## LIVE neutral row; its count in `mission_claim_progress` adds `mission_period` per check while a
+## living row of the mission's player (`mission_player`) stands within `reach` of it and none of
+## another player does; a row of another player in reach sets it back to 0 (contested); nobody in
+## reach pauses it. At `ticks` the row is marked CLAIMED (hp 0, DIED flag 5, no loss) and its
+## member state becomes CLAIMED; `claim_insert` brings it back with its id for the mission's player.
+##
 ## The kinds of revision 1 and their progress (the HUD reads it, P705):
 ## - DESTROY_ALL: the owner's rows with hp above 0 that are left (buildings only, in the area when
 ##   it has one); DONE at 0.
@@ -68,6 +76,7 @@ extends RefCounted
 ##   living row of the local player stands in it (a LIVE member of the group, else a row of the
 ##   type, else any unit) and never cleared; DONE at all bits.
 ## - PLANT (P723): the targets whose charge has gone off (see Charges); DONE at `count`.
+## - CLAIM (P724): the group's members that are CLAIMED (see Claims); DONE at `count`.
 ## - UNSEEN (P723): 1 when the watcher sees a living LIVE member of the group (`seen`), FAILED then.
 ## A unit is a row whose type has no footprint; an enemy is any player but the local one and
 ## neutral 0. A member is alive when it is EXTRACTED or CLAIMED, or LIVE with a row whose hp is
@@ -99,10 +108,22 @@ const SITE: int = MissionLoad.Site.STRIDE
 ## so REMOVE takes it in the same tick with DIED flag `Removal.FLAG_EXTRACTED`, and
 ## `Outcome.count_losses` counts no loss.
 const EXTRACTED: int = -4
+## The `build_left` mark of a neutral row a CLAIM takes (P724): hp 0 as well, so REMOVE takes it
+## with DIED flag `Removal.FLAG_CLAIMED` and no loss; `claim_insert` brings it back with the same id
+## as a row of the mission's player right after `World.remove_dead`.
+const CLAIMED: int = -5
 const ITEM: int = MissionLoad.Item.STRIDE
 const LYING: int = MissionItemDef.State.LYING
 const CARRIED: int = MissionItemDef.State.CARRIED
 const PLANT_TARGETS: int = MissionRulesDef.PLANT_TARGETS_MAX
+const CLAIM_TARGETS: int = MissionRulesDef.CLAIM_TARGETS_MAX
+const CLAIM_SCRATCH: Array[StringName] = [
+	&"mission_claim_id",
+	&"mission_claim_type",
+	&"mission_claim_hp",
+	&"mission_claim_x",
+	&"mission_claim_y",
+]
 
 
 static func run(world: World) -> void:
@@ -212,14 +233,43 @@ static func charge_step(world: World) -> void:
 	_plant(world)
 
 
-## REMOVE's step for the captives (see Extraction), on a check tick, after `Carry.perish`. No
-## allocation: the member slots of each captive group, and the passenger table for a missing row.
+## REMOVE's step, on a check tick, after `Carry.perish`: the captives (see Extraction), then the
+## claim marks (see Claims). No allocation but a completed claim's scratch row: the member slots of
+## each captive group, the passenger table for a missing row, the rows against each CLAIM target.
 static func remove_step(world: World) -> void:
 	if world.mission_period == 0 or world.match_end_tick > 0:
 		return
 	if world.tick % world.mission_period != 0:
 		return
 	_extract(world)
+	if not world.mission_claim_progress.is_empty():
+		_claim(world)
+
+
+## Right after `World.remove_dead`: the rows `_claim` marked this tick come back with their ids as
+## rows of the mission's player (`World.insert_row`, idle; its fog starts at that player's next
+## update, the derived lists rebuild on `rows_version`), each with a SPAWNED event. The scratch
+## `mission_claim_*` arrays are empty again afterwards. Allocates at event cadence only.
+static func claim_insert(world: World) -> void:
+	var ids: PackedInt32Array = world.mission_claim_id
+	if ids.is_empty():
+		return
+	for at: int in ids.size():
+		var row: int = world.insert_row(
+			ids[at],
+			world.mission_player,
+			world.mission_claim_type[at],
+			world.mission_claim_hp[at],
+			world.mission_claim_x[at],
+			world.mission_claim_y[at]
+		)
+		if row >= 0:
+			WorldRows.push_unit_event(world, World.Event.SPAWNED, row)
+	world.mission_claim_id.clear()
+	world.mission_claim_type.clear()
+	world.mission_claim_hp.clear()
+	world.mission_claim_x.clear()
+	world.mission_claim_y.clear()
 
 
 ## The captive members at their extraction areas (see Extraction).
@@ -421,6 +471,10 @@ static func _check_objective(world: World, objective: int) -> int:
 			cost = _group_size(world, group)
 			progress[objective] = _charges(world, objective)
 			done = progress[objective] >= count
+		MissionObjectiveDef.Kind.CLAIM:
+			cost = _group_size(world, group)
+			progress[objective] = _claimed(world, group)
+			done = progress[objective] >= count
 		MissionObjectiveDef.Kind.UNSEEN:
 			cost = _group_size(world, group)
 			progress[objective] = int(seen(world, group, record[at + MissionLoad.Obj.WATCHER]))
@@ -618,6 +672,91 @@ static func seen(world: World, group: int, watcher: int) -> bool:
 			if Targeting.sees(world, watcher, world.pos_x[row], world.pos_y[row]):
 				return true
 	return false
+
+
+## The members of `group` that are CLAIMED.
+static func _claimed(world: World, group: int) -> int:
+	var first: int = world.mission_groups[group * GROUP + MissionLoad.Group.FIRST]
+	var found: int = 0
+	for slot: int in range(first, first + world.mission_group_size[group]):
+		found += int(world.mission_member_state[slot] == MissionGroupDef.MemberState.CLAIMED)
+	return found
+
+
+## REMOVE's claim marks for every ACTIVE CLAIM (see Claims). No allocation but the scratch rows of a
+## claim that completes.
+static func _claim(world: World) -> void:
+	var states: PackedInt32Array = world.mission_obj_state
+	var record: PackedInt32Array = world.mission_objectives
+	var claim: PackedInt32Array = world.mission_claim_progress
+	for objective: int in states.size():
+		var at: int = objective * OBJ
+		if (
+			states[objective] != MissionObjectiveDef.State.ACTIVE
+			or record[at + MissionLoad.Obj.KIND] != MissionObjectiveDef.Kind.CLAIM
+		):
+			continue
+		var group: int = record[at + MissionLoad.Obj.GROUP]
+		var ticks: int = record[at + MissionLoad.Obj.TICKS]
+		var reach: int = record[at + MissionLoad.Obj.REACH]
+		var first: int = world.mission_groups[group * GROUP + MissionLoad.Group.FIRST]
+		for target: int in mini(world.mission_group_size[group], CLAIM_TARGETS):
+			var slot: int = first + target
+			var row: int = world.index_of(world.mission_member_id[slot])
+			if (
+				world.mission_member_state[slot] != MissionGroupDef.MemberState.LIVE
+				or row < 0
+				or world.hp[row] <= 0
+				or world.owner[row] != 0
+			):
+				continue
+			var entry: int = objective * CLAIM_TARGETS + target
+			var near: int = _claimers(world, row, reach)
+			if near == 2:
+				claim[entry] = 0  # Another player's row is in reach: contested.
+				continue
+			if near == 0:
+				continue
+			claim[entry] = mini(claim[entry] + world.mission_period, ticks)
+			if claim[entry] >= ticks:
+				_take(world, row, slot)
+
+
+## Who stands within `reach` of neutral row `row`: 2 when a living row of a player other than the
+## mission's does, else 1 when a living row of the mission's player does, else 0.
+static func _claimers(world: World, row: int, reach: int) -> int:
+	var local: int = world.mission_player
+	var alive: PackedInt32Array = world.hp
+	var owners: PackedInt32Array = world.owner
+	var xs: PackedInt32Array = world.pos_x
+	var ys: PackedInt32Array = world.pos_y
+	var x: int = xs[row]
+	var y: int = ys[row]
+	var limit: int = reach * reach
+	var found: int = 0
+	for other: int in alive.size():
+		if alive[other] <= 0 or owners[other] == 0:
+			continue
+		var dx: int = xs[other] - x
+		var dy: int = ys[other] - y
+		if dx * dx + dy * dy > limit:
+			continue
+		if owners[other] != local:
+			return 2
+		found = 1
+	return found
+
+
+## Marks neutral row `row` CLAIMED (hp 0, `build_left` CLAIMED) and keeps what `claim_insert` needs.
+static func _take(world: World, row: int, slot: int) -> void:
+	world.mission_claim_id.append(world.unit_id[row])  # alloc-ok: one claim, event cadence.
+	world.mission_claim_type.append(world.type_index[row])  # alloc-ok
+	world.mission_claim_hp.append(world.hp[row])  # alloc-ok
+	world.mission_claim_x.append(world.pos_x[row])  # alloc-ok
+	world.mission_claim_y.append(world.pos_y[row])  # alloc-ok
+	world.hp[row] = 0
+	world.build_left[row] = CLAIMED
+	world.mission_member_state[slot] = MissionGroupDef.MemberState.CLAIMED
 
 
 ## PLANT's charges gone off: the target slots whose count reached the plant ticks.

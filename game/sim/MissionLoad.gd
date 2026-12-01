@@ -374,3 +374,8 @@ static func _size_state(world: World, mission: MissionRulesDef, players: int) ->
 			var targets: int = mission.objectives.size() * MissionRulesDef.PLANT_TARGETS_MAX
 			world.mission_plant_progress.resize(targets)
 			break
+	for objective: MissionObjectiveDef in mission.objectives:
+		if objective.kind == MissionObjectiveDef.Kind.CLAIM:  # Size 0 without a CLAIM (P724).
+			var claims: int = mission.objectives.size() * MissionRulesDef.CLAIM_TARGETS_MAX
+			world.mission_claim_progress.resize(claims)
+			break

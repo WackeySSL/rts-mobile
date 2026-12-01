@@ -17,6 +17,8 @@ const SITES_MAX: int = 4
 const ITEMS_MAX: int = 8
 ## A PLANT objective's targets: the members of its group (one plant count each).
 const PLANT_TARGETS_MAX: int = 4
+## A CLAIM objective's targets: the members of its neutral group (one claim count each).
+const CLAIM_TARGETS_MAX: int = 8
 
 ## Conditions are checked every this many ticks, 1..15.
 @export var check_period_ticks: int = 5

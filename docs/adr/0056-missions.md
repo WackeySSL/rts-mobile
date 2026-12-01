@@ -1220,6 +1220,43 @@ declared are sized per item: LYING at the cell's centre, holder 0, found = the t
   hashed since P701 and is sized only by a mission with a PLANT; VISIT and UNSEEN add no state.
 - The markers for VISIT's areas (the not yet visited ones) are P723b, after P711b.
 
+### Implementation notes (P724, 2026-12-01)
+`CLAIM` in `Mission` (`_claim` in `remove_step`, `claim_insert` in `Sim.step`); §8 stands, these
+make it exact.
+- **The claimer is `mission_player`,** the scenario's local player copied at load (mission data),
+  never a fixed player id; a test claims with player 2 as the mission's player.
+- **Order in REMOVE:** `Carry.board`, `Mission.charge_step`, `Carry.perish`, `Mission.remove_step`
+  (extractions, then the claim marks), `Deploy.finish`, `World.remove_dead`, then
+  `Mission.claim_insert`, before `Reveal.run`.
+- **Count:** target k is the k-th member slot of the objective's neutral group (at most
+  `CLAIM_TARGETS_MAX` 8), a LIVE row of owner 0 with hp above 0; its count is
+  `mission_claim_progress[objective * 8 + k]`, sized objectives x 8 only by a mission with a CLAIM.
+  On a check (point distances, integers, `reach` from the target's position): a living row of a
+  player other than the mission's in reach sets it back to 0 (contested, or the enemy alone); else
+  a living row of the mission's player in reach adds `mission_period` (capped at `ticks`); nobody in
+  reach pauses it. Neutral rows never claim or contest.
+- **The claim** at `ticks`: the row gets hp 0 and `build_left` `Mission.CLAIMED` (-5), its id,
+  type, hp and position go into the scratch `mission_claim_*` arrays, and its member state becomes
+  CLAIMED (alive, §3). `remove_dead` takes it with DIED flag 5 (`Removal.FLAG_CLAIMED`); no loss
+  (`Outcome.count_losses` skips CLAIMED, and a neutral row counts for nobody anyway); the view plays
+  no burst for flag 5 (`EffectsLayer`; the claim change itself is P727's). `claim_insert` then
+  inserts it with the same id for the mission's player (`World.insert_row`: idle, its fog stamped
+  at that player's next update, the derived lists rebuilt on `rows_version` in the same tick's
+  ECONOMY, so a claimed tanker is in `harvester_rows`), writes a SPAWNED event for it and empties
+  the scratch arrays, so they are empty at every tick's end. The removal frees the row the insert
+  takes, so the insert is never refused for room.
+- **CLAIM's progress** is the group's CLAIMED members, DONE at `count`, read by `Mission.run` in the
+  same tick's PRODUCTION.
+- **Data rules:** the group is neutral (owner 0) with 1 to 8 members, every one a mobile ground
+  unit (no building, no aircraft, speed above 0; spawns and SPAWN blocks); `count` is 1 up to them;
+  `reach` and `ticks` are above 0.
+- **No save/resume of a mission exists** (a resume file naming a mission is refused, P705/P708), so
+  the replay test runs a claim twice and compares the state hash after every tick.
+- **No native change, no golden moves, no `STATE_FORMAT` step:** `mission_claim_progress` has been
+  hashed since P701 and is sized only by a mission with a CLAIM; the scratch arrays are in
+  `RUNTIME_ARRAYS` and empty between ticks; `Removal`'s flag 5 and the skip in `count_losses` touch
+  only a row marked CLAIMED.
+
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the
   sim gains one module in two steps, one hashed section, two removal marks, one event kind and one
