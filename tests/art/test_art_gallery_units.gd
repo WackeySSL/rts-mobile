@@ -24,7 +24,7 @@ const ACCORD_IDS: Array[String] = [
 	"renew_rifle", "renew_rocket", "renew_scout", "renew_tank", "renew_artillery", "renew_tanker"
 ]
 const ACCORD_NAMES: Array[String] = [
-	"Linemen", "Breakers", "Swift", "Torque", "Arcline", "Fuel Runner"
+	"Linemen", "Breakers", "Swift", "Torque", "Arcline", "Brine Runner"
 ]
 ## The four lines of a ground, top to bottom: the Derrick League's for team A and team B, then the
 ## Lumen Accord's (the names of a faction are under its team B line).
