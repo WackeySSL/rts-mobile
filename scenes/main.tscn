@@ -80,11 +80,6 @@ scenario = ExtResource("8_scenario")
 sim_impl = 2
 tick_mode = 2
 
-[node name="CoverClock" type="Node" parent="." node_paths=PackedStringArray("runner", "feed")]
-script = ExtResource("80_cover_clock")
-runner = NodePath("../MatchRunner")
-feed = NodePath("../Hud/HudStateFeed")
-
 [node name="MapView" type="Node2D" parent="." node_paths=PackedStringArray("runner", "ground")]
 script = ExtResource("1_map")
 runner = NodePath("../MatchRunner")
@@ -528,6 +523,13 @@ anchor_bottom = 1.0
 theme = ExtResource("16_theme")
 script = ExtResource("90_result")
 runner = NodePath("../../MatchRunner")
+
+; The feedback layers' covered clock (B22). Last child on purpose: it draws nothing, and its
+; process_priority (-100), not its place, makes it tick before the layers that read it.
+[node name="CoverClock" type="Node" parent="." node_paths=PackedStringArray("runner", "feed")]
+script = ExtResource("80_cover_clock")
+runner = NodePath("../MatchRunner")
+feed = NodePath("../Hud/HudStateFeed")
 
 [connection signal="selection_changed" from="PlayerController" to="UnitLayer" method="set_selected"]
 [connection signal="selection_changed" from="PlayerController" to="BuildingLayer" method="set_selected"]
