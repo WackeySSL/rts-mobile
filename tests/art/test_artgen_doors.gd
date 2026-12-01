@@ -83,72 +83,85 @@ func test_a_frame_leaves_out_its_hidden_rows_and_the_shadow_has_no_door() -> voi
 		assert_str(prim.part).is_equal("hull")
 
 
-## The shipped sheet has the part the view reads (P797's `BuildingDoors`: `door`, frames `_f<K>`),
-## three frames, each file on disk.
-func test_the_motor_hall_sheet_has_a_door_of_three_frames() -> void:
+## The shipped sheet has the parts the view reads (P797's `BuildingDoors`: `door` for SOUTH,
+## `door_e` for EAST, frames `_f<K>`), three frames each, every file on disk.
+func test_the_motor_hall_sheet_has_both_gates_of_three_frames() -> void:
 	var sheet: IsoSheetDef = (load(IsoIndex.PATH) as IsoIndex).sheet(&"renew_factory")
-	assert_bool(sheet.has_part(ArtPrim.DOOR)).is_true()
-	assert_bool(sheet.has_part(ArtPrim.DOOR_E)).is_false()
-	assert_int(sheet.frame_count(ArtPrim.DOOR)).is_equal(DOOR_FRAMES)
-	for frame: int in DOOR_FRAMES:
-		var path: String = sheet.path(ArtPrim.DOOR, -1, frame)
-		assert_str(path).ends_with("renew_factory_door_f%d.svg" % frame)
-		assert_bool(FileAccess.file_exists(path)).override_failure_message(path).is_true()
+	for part: StringName in ArtPrim.DOORS:
+		assert_bool(sheet.has_part(part)).override_failure_message(part).is_true()
+		assert_int(sheet.frame_count(part)).override_failure_message(part).is_equal(DOOR_FRAMES)
+		for frame: int in DOOR_FRAMES:
+			var path: String = sheet.path(part, -1, frame)
+			assert_str(path).ends_with("renew_factory_%s_f%d.svg" % [part, frame])
+			assert_bool(FileAccess.file_exists(path)).override_failure_message(path).is_true()
 
 
-## Each frame of the Motor Hall's gate opens it wider from the middle out, the leaves sliding into
+## Each frame of each Motor Hall gate opens it wider from the middle out, the leaves sliding into
 ## the walls: each frame shows the columns of the one before and two more, symmetric about the
-## middle, a mint guide strip in every column.
-func test_the_motor_hall_gate_slides_open_from_the_middle_out() -> void:
+## middle of its wall (x for the +y wall's `door`, y for the +x wall's `door_e`, P809b), a mint
+## guide strip in every column.
+func test_the_motor_hall_gates_slide_open_from_the_middle_out() -> void:
 	var model: ArtModel = load(HALL) as ArtModel
-	assert_int(model.pose_frames(ArtPrim.DOOR)).is_equal(DOOR_FRAMES)
-	var before: Dictionary[float, bool] = {}
-	for frame: int in DOOR_FRAMES:
-		var label: String = "f%d" % frame
-		var columns: Dictionary[float, bool] = {}  # Column centre x -> has a mint strip.
-		var sum: float = 0.0
-		for prim: ArtPrim in model.frame_prims(ArtPrim.DOOR, frame):
-			var x: float = snappedf(prim.aabb().get_center().x, 0.001)
-			columns[x] = columns.get(x, false) or prim.material == &"mint"
-		for x: float in columns:
-			sum += x
-			(
-				assert_bool(columns[x])
-				. override_failure_message("%s %s has no strip" % [label, x])
-				. is_true()
-			)
-		assert_int(columns.size()).override_failure_message(label).is_equal(HALL_COLUMNS[frame])
-		assert_float(sum).override_failure_message(label).is_equal_approx(0.0, 0.001)
-		for x: float in before:
-			(
-				assert_bool(columns.has(x))
-				. override_failure_message("%s lost %s" % [label, x])
-				. is_true()
-			)
-		before = columns
+	for part: StringName in ArtPrim.DOORS:
+		assert_int(model.pose_frames(part)).override_failure_message(part).is_equal(DOOR_FRAMES)
+		var along: int = 0 if part == ArtPrim.DOOR else 1  # The axis the wall runs along.
+		var before: Dictionary[float, bool] = {}
+		for frame: int in DOOR_FRAMES:
+			var label: String = "%s f%d" % [part, frame]
+			var columns: Dictionary[float, bool] = {}  # Column centre -> has a mint strip.
+			var sum: float = 0.0
+			for prim: ArtPrim in model.frame_prims(part, frame):
+				var at: float = snappedf(prim.aabb().get_center()[along], 0.001)
+				columns[at] = columns.get(at, false) or prim.material == &"mint"
+			for at: float in columns:
+				sum += at
+				(
+					assert_bool(columns[at])
+					. override_failure_message("%s %s has no strip" % [label, at])
+					. is_true()
+				)
+			assert_int(columns.size()).override_failure_message(label).is_equal(HALL_COLUMNS[frame])
+			assert_float(sum).override_failure_message(label).is_equal_approx(0.0, 0.001)
+			for at: float in before:
+				(
+					assert_bool(columns.has(at))
+					. override_failure_message("%s lost %s" % [label, at])
+					. is_true()
+				)
+			before = columns
 
 
-## The gate lies in the +y wall in the exit cell's column, at the exit's depth: the exit cell's
-## centre is `door_depth_milli` in front of the door plane, so a tank born in the doorway drives out
-## of the gate the art draws.
-func test_the_motor_hall_door_lies_in_its_wall_at_the_exit_depth() -> void:
+## Each gate lies in its wall in the exit cell's column, at that facing's depth: the SOUTH exit
+## cell's centre is `door_depth_milli` in front of the `door`, the EAST exit cell's (the exit
+## turned, ADR 0060 section 9) `door_depth_e_milli` in front of the `door_e` (P809s), so a tank
+## born in either doorway drives out of the gate the art draws.
+func test_the_motor_hall_gates_lie_in_their_walls_at_the_exit_depths() -> void:
 	var def: BuildingDef = load(HALL_DEF) as BuildingDef
 	var n: int = def.footprint.x
 	assert_int(def.door_depth_milli).is_greater(0)  # P796 turned the drive-out on.
-	var want: float = def.door_depth_milli / 1000.0
-	var exit_y: float = def.exit.y + 0.5 - n / 2.0
-	var from_x: float = def.exit.x - n / 2.0
-	for prim: ArtPrim in (load(HALL) as ArtModel).primitives(ArtPrim.DOOR):
-		var box: AABB = prim.aabb()
-		var label: String = prim.line
-		assert_float(exit_y - box.get_center().y).override_failure_message(label).is_equal_approx(
-			want, PLANE_TOLERANCE
-		)
-		(
-			assert_bool(box.position.x >= from_x and box.end.x <= from_x + 1.0)
-			. override_failure_message(label)
-			. is_true()
-		)
+	assert_int(def.door_depth_e_milli).is_greater(0)  # P809s: the east wall's own depth.
+	var model: ArtModel = load(HALL) as ArtModel
+	# [part, the exit centre across the wall, the column's start along it, the depth, the axes].
+	var gates: Array[Array] = [
+		[ArtPrim.DOOR, def.exit.y + 0.5 - n / 2.0, def.exit.x - n / 2.0, def.door_depth_milli, 1],
+		[ArtPrim.DOOR_E, n + 0.5 - n / 2.0, def.exit.x - n / 2.0, def.door_depth_e_milli, 0],
+	]
+	for gate: Array in gates:
+		var across: int = gate[4]
+		var along: int = 1 - across
+		for prim: ArtPrim in model.primitives(gate[0]):
+			var box: AABB = prim.aabb()
+			var label: String = prim.line
+			(
+				assert_float(gate[1] - box.get_center()[across])
+				. override_failure_message(label)
+				. is_equal_approx(gate[3] / 1000.0, PLANE_TOLERANCE)
+			)
+			(
+				assert_bool(box.position[along] >= gate[2] and box.end[along] <= gate[2] + 1.0)
+				. override_failure_message(label)
+				. is_true()
+			)
 
 
 ## The Heavy Yard's sheet has the parts the view reads: `door` and `door_e` (P809a), three

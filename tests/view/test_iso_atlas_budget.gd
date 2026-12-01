@@ -148,8 +148,8 @@ const BUDGET_PX: int = PageBudget.ROWS  ## 7/8 of the 4096 px page.
 ## P249: 2314 + 53
 ## (P245b: 2252 + 62; P239b: 2167 + 85; P306: -685). P799b: 2901 + 3 (the Heavy Yard's door).
 ## P864: 2904 + 57 (the HQ vehicles' brace frames, on P744's joint layout).
-## P809a: 2961 + 2 (the Heavy Yard's east door).
-const TODAY_CROSS: int = 2963
+## P809a: 2961 + 2 (the Heavy Yard's east door); P809b: 2963 + 6 (the Motor Hall's east door).
+const TODAY_CROSS: int = 2969
 ## P857: 2722 + 190 (the Spudder: two Derrick players, so its keyed hull frames twice);
 ## P644d: 2702 + 20 (the PNG 3x3s); UF2: 2697 + 5;
 ## P643b: 2697 + 0; P643: 2697 + 0; P658: 2697 + 0;
@@ -172,8 +172,8 @@ const TODAY_MIRROR_DERRICK: int = 2953
 ## P291: 2266 + 75; P249: 2238 +
 ## 28
 ## (P245b: 2167 + 71; P239b: 2068 + 99).
-## P864: 2725 + 11 (the Hubcar's brace frames);
-const TODAY_MIRROR_LUMEN: int = 2736
+## P864: 2725 + 11 (the Hubcar's brace frames); P809b: 2736 + 4 (the Motor Hall's east door).
+const TODAY_MIRROR_LUMEN: int = 2740
 ## Page 2 (the shadows and the flyers): until P204 puts a key colour in a unit's shadow a shadow is
 ## one slot for both players. The packer fills shelves tallest first and never goes back to an
 ## earlier shelf, so a shadow added pushes shorter cells on and the trailing shelves grow. An
