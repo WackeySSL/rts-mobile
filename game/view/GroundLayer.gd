@@ -27,6 +27,9 @@ extends TileMapLayer
 ## a road cell's base piece is the road piece of its terrain instead (`TerrainKit.road_key`), the
 ## same one write; a cell whose terrain has no road piece keeps its base. Only the look; the sim has
 ## no road.
+## `Shade` (P656c2b) is a kit layer over the edges, in the tree only for a ridge look
+## (`raised_walls` with shadow pieces): a cell beside raised rock at its nw takes the rock's cast
+## shadow (`_shade_coords`).
 
 const OFF_MAP_COLOR: Color = Color("16191D")
 const NO_COORDS: Vector2i = Vector2i(-1, -1)  ## What `GroundAtlas.coords` says for no tile.
@@ -307,7 +310,7 @@ func _fill(snap: MatchSnapshot) -> void:
 			if _foam != null and _put(_foam, at, _foam_coords(terrain, at)):
 				_foam_writes += 1
 			if _shade != null:
-				_put(_shade, at, _shade_coords(terrain, at))
+				_put(_shade, at, _shade_coords(terrain, at, rows))
 			bridged = bridged or terrain[cell] == _bridge
 		if bridged:
 			_put_bridges(terrain)
@@ -425,16 +428,15 @@ func _begin_shade(chosen: TerrainKitDef) -> void:
 	_rock = _ids.find(WallKit.TERRAIN)
 
 
-## The shadow piece of a cell that is not rock: the sun casts towards +x (`ArtShadow.REACH`), so
-## a raised rock neighbour at nw (x - 1) shades a band along this cell's nw edge, `nw_w` when the
-## w diagonal is rock too (the band runs on to the w corner). NO_COORDS for none.
-@warning_ignore("integer_division")
-func _shade_coords(terrain: PackedByteArray, at: Vector2i) -> Vector2i:
+## The shadow piece of a cell that is not rock on a map of `rows` rows: the sun casts towards +x
+## (`ArtShadow.REACH`), so a raised rock neighbour at nw (x - 1) shades a band along this cell's nw
+## edge, `nw_w` when the w diagonal is rock too (the band runs on to the w corner). NO_COORDS for
+## none.
+func _shade_coords(terrain: PackedByteArray, at: Vector2i, rows: int) -> Vector2i:
 	if _rock < 0 or at.x == 0 or terrain[at.y * _cols + at.x] == _rock:
 		return NO_COORDS
 	if terrain[at.y * _cols + at.x - 1] != _rock:
 		return NO_COORDS
-	var rows: int = terrain.size() / _cols
 	var w: bool = at.y + 1 < rows and terrain[(at.y + 1) * _cols + at.x - 1] == _rock
 	return _art.kit_coords(
 		TerrainKitDef.key(WallKit.TERRAIN, WallKit.SHADOW, &"nw_w" if w else &"nw")
