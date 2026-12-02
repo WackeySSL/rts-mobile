@@ -37,6 +37,11 @@ funded by optional rewarded ads and capped post-match interstitials.
 ## Economy
 - Oil and gas fields regrow slowly (1 unit per field cell per 10 seconds, capped); a field shows
   full, half or dry. Oil and gas pay the same.
+- Ironward's tankers take oil and gas, Facet's take lithium brine (ADR 0061). When the two meet,
+  each field is one side's whole, the side whose base is nearer: oil or gas throughout, or brine
+  throughout, and a side's tankers take only its own fields. Fields of the two kinds keep at least
+  6 empty tiles between them (`ore_kind_gap_tiles`). In a match of one faction every field is that
+  faction's kind (Michael, 2026-12-01; ADR 0061 section 2 as amended).
 - A tanker carries 500 credits per trip; every refinery comes with one free tanker.
 - Buildings produce or consume power. Low power: production at 50% speed, defences offline, and
   the radar dark (Michael, 2026-11-30; ADR 0062).
@@ -137,8 +142,10 @@ taps its button and a spot and confirms:
 No freeze weapons. The Phase 3 dummy opponent never builds or fires one; Phase 4's AI does.
 
 ## Maps (MVP)
-Three 2-player maps of 56x56 to 64x64 tiles. Each base has 2 safe oil or gas fields; the middle has
-2 contested fields and chokepoints. Fog of war: unexplored is a very dark blue-grey (Michael,
+Three 2-player maps of 56x56 to 64x64 tiles. Each base has 2 safe fields of its own kind; the middle has
+2 contested fields and chokepoints. Each field is the nearer base's (Economy); a map gives both seats
+equal own cells, no field as near one base as the other, and the gap between kinds (the generator
+and `MapCheck`, ADR 0055 section 12). Fog of war: unexplored is a very dark blue-grey (Michael,
 2026-11-09; ADR 0035), explored but not visible shows the last known buildings, and the map's edge
 fades into a mist.
 - Kestrel Flats (64x64) is map 1. Map 2 is a river valley of 60x60 (sand and scrub, two crossings as

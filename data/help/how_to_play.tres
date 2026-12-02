@@ -409,8 +409,8 @@ body = "Select a barracks or a vehicle factory, then tap the ground. A flag stan
 [sub_resource type="Resource" id="e58"]
 script = ExtResource("3_ent")
 id = &"orders-tanker-field"
-title = "Send tankers to an oil field"
-body = "With only tankers selected, tap an oil field. They drive there and load. A tap on bare ground only moves them. A field that has run dry also only moves them. A tanker you sent away goes back to work by itself after a few seconds."
+title = "Send tankers to a field"
+body = "With only tankers selected, tap one of your side's fields: oil or gas for Ironward, brine for Facet. They drive there and load. A tap on bare ground only moves them. A tap on the other side's field, or on a field that has run dry, also only moves them. A tanker you sent away goes back to work by itself after a few seconds."
 
 [sub_resource type="Resource" id="e59"]
 script = ExtResource("3_ent")
@@ -524,7 +524,7 @@ body = "An oil field is a patch of dark ground with a pumpjack that nods slowly 
 script = ExtResource("3_ent")
 id = &"economy-brine-field"
 title = "Brine fields"
-body = "When Ironward plays Facet, each field is a chessboard of squares, two tiles by two. Dark oil (or a gas crust) is for Ironward, a pale salt flat with blue-green brine pans is for Facet. A pumpjack stands on an oil square (a wellhead on gas) and a white brine intake on a brine square. Brine dries like oil, in three steps. When both sides are Ironward the fields are all oil or gas; when both are Facet they are all brine."
+body = "When Ironward plays Facet, each field belongs to the side whose base is nearer. An Ironward field is dark oil (or a gas crust) all over, with a pumpjack (a wellhead on gas). A Facet field is a pale salt flat with blue-green brine pans all over, with a white brine intake. The two kinds never lie side by side. Brine dries like oil, in three steps. When both sides are Ironward the fields are all oil or gas; when both are Facet they are all brine."
 
 [sub_resource type="Resource" id="e71"]
 script = ExtResource("3_ent")

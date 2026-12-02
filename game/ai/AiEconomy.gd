@@ -61,9 +61,10 @@ var _refineries_max: int = 0
 var _factories_max: int = 0
 var _defences_max: int = 0
 var _spiral: PackedInt32Array = PackedInt32Array()
-## The base's layout, found by the first PLACE and kept (`_orient`): the quarter turns (0 to 3,
-## clockwise on the screen) of the spiral, so that its first slots lie behind the base as seen from
-## the enemy (-1: not yet), and the nearest ore cell to the Headquarters as a tile (-1: no ore).
+## The base's layout, kept once found (`_orient`): the quarter turns (0 to 3, clockwise on the
+## screen) of the spiral, found by the first PLACE, so that its first slots lie behind the base as
+## seen from the enemy (-1: not yet), and the nearest explored own-kind ore cell to the
+## Headquarters as a tile, looked for at each PLACE until found (-1: none seen yet).
 var _turns: int = -1
 ## True on a transpose map for the seat whose enemy lies to the west (ADR 0055 section 8): its
 ## layout is the reflected one, the canonical offset transposed before the quarter turns, so that
@@ -399,25 +400,33 @@ static func _turned(off: Vector2i, turns: int) -> Vector2i:
 	return off
 
 
-## Once, at the first PLACE: the quarter turns that put the first slots behind the base (the
+## At the first PLACE, once: the quarter turns that put the first slots behind the base (the
 ## spiral starts at its top-left corner, which is behind a base whose enemy lies south-east; a tie
-## keeps that corner) and the ore cell nearest the Headquarters, which is static terrain. The enemy
-## is where `AiMemory` estimates its base, else at the Headquarters' point mirror (as `AiIntel`
-## starts its estimate). On a transpose map the enemy is at the transposed tile, and the seat whose
-## enemy lies to the west takes the reflected frame: the turns are those of its partner (the
-## seat to the east, whose enemy offset is this one's transposed) conjugated by the transpose,
-## `T R^k = R^-k T`, so the first slots stay behind the base and the layouts are exact mirrors.
-## In a mixed match the cells of its harvester's kind are ranked first (ADR 0061 section 5,
-## `_own_kind`). If there are none, the nearest explored cell of any kind is taken: at the first
-## PLACE a base may have seen only the other kind's cells of its field, and an own-kind cell lies
-## within 2 tiles of any field cell (ADR 0061 section 2, "Reach"). The fallback cell is latched
-## with the turn and kept after own-kind cells come into view.
+## keeps that corner). The enemy is where `AiMemory` estimates its base, else at the Headquarters'
+## point mirror (as `AiIntel` starts its estimate). On a transpose map the enemy is at the
+## transposed tile, and the seat whose enemy lies to the west takes the reflected frame: the turns
+## are those of its partner (the seat to the east, whose enemy offset is this one's transposed)
+## conjugated by the transpose, `T R^k = R^-k T`, so the first slots stay behind the base and the
+## layouts are exact mirrors.
+## At each PLACE until it is set: the explored ore cell nearest the Headquarters, which is static
+## terrain. In a mixed match only cells of its harvester's kind are ranked (ADR 0061 sections 2
+## and 5, `_own_kind`): a field is one side's whole, and the other side's field is never the aim
+## (P827 withdrew P814b's any-kind fallback). With no own cell explored yet the aim stays unset (a
+## refinery goes by the plain spiral) and is taken at the first later PLACE that sees one; once
+## set it is kept.
 func _orient(view: PlayerView, memory: AiMemory) -> void:
-	if _turns >= 0:
+	if _turns >= 0 and _ore.x >= 0:
 		return
 	var wide: int = view.type_foot_w[_hq_type] if _hq_type != _NONE else 1
 	var tall: int = view.type_foot_h[_hq_type] if _hq_type != _NONE else 1
 	var centre: Vector2i = Vector2i(_anchor.x * 2 + wide, _anchor.y * 2 + tall)
+	if _turns < 0:
+		_latch_turns(view, memory, centre)
+	_ore = _nearest_ore(view, memory, centre, _own_kind(view), _turns, _reflect)
+
+
+## The quarter turns and the frame of `_orient`, from the Headquarters' half-tile `centre`.
+func _latch_turns(view: PlayerView, memory: AiMemory, centre: Vector2i) -> void:
 	var enemy: Vector2i = Vector2i(view.map_cols * 2 - centre.x, view.map_rows * 2 - centre.y)
 	var transpose: bool = view.map_symmetry == MapRelief.SYM_TRANSPOSE
 	if transpose and view.map_cols == view.map_rows:
@@ -433,12 +442,6 @@ func _orient(view: PlayerView, memory: AiMemory) -> void:
 	_turns = (2 if north else 1) if west else (3 if north else 0)
 	if _reflect:
 		_turns = (4 - _turns) % 4
-	# Own kind first; a base that has seen only the other kind's cells of its field falls back to
-	# the nearest explored cell of any kind (the rule before P814b).
-	var kind: int = _own_kind(view)
-	_ore = _nearest_ore(view, memory, centre, kind, _turns, _reflect)
-	if _ore.x < 0 and kind >= 0:
-		_ore = _nearest_ore(view, memory, centre, -1, _turns, _reflect)
 
 
 ## The explored ore cell of `kind` (-1: any kind) nearest the half-tile `centre`, a tie going to the

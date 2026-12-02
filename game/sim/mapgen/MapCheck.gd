@@ -47,7 +47,8 @@ static func run(
 		return out
 	tracked = walk(r, top, terrain, World.MoveClass.TRACKED)
 	var reached: PackedInt32Array = distance(tracked, size, r.starts[0])
-	out.append_array(_ore_problems(r, preset, reached, distance(tracked, size, r.starts[1])))
+	var from_b: PackedInt32Array = distance(tracked, size, r.starts[1])
+	out.append_array(_ore_problems(r, preset, reached, from_b, gap_of(rules)))
 	out.append_array(_build_problems(r, preset, terrain, rules))
 	if out.is_empty():
 		out.append_array(map_of(r, preset, terrain).validate(rules, r.starts))
@@ -108,18 +109,37 @@ static func _fill(
 	return true
 
 
-## Ore: every field reachable, the nearest-tile ground
-## distances of the seats equal as lists, and at least `ore_safe` fields within `ore_safe_dist` of
-## each start.
+## Ore: every field reachable, the nearest-tile ground distances of the seats equal as lists, and
+## at least `ore_safe` fields within `ore_safe_dist` of each start. And each field one seat's (ADR
+## 0061 section 2, as amended 2026-12-01): no tie by the straight sum (`seat_of`, the load's rule),
+## the same seat by ground distance, not its own mirror and its mirror the other seat's, at least
+## `gap` empty tiles from every field of the other seat, and the same number of own cells per seat.
+@warning_ignore("integer_division")
 static func _ore_problems(
-	r: MapGen.Result, preset: MapGenPresetDef, from_a: PackedInt32Array, from_b: PackedInt32Array
+	r: MapGen.Result,
+	preset: MapGenPresetDef,
+	from_a: PackedInt32Array,
+	from_b: PackedInt32Array,
+	gap: int
 ) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	var list_a: PackedInt32Array = PackedInt32Array()
 	var list_b: PackedInt32Array = PackedInt32Array()
 	var safe_a: int = 0
 	var safe_b: int = 0
-	for cells: PackedInt32Array in fields(r.ground, r.cols):
+	var size: int = r.cols
+	var all: Array[PackedInt32Array] = fields(r.ground, size)
+	var label: PackedInt32Array = PackedInt32Array()
+	label.resize(size * size)
+	label.fill(-1)
+	for at: int in all.size():
+		for cell: int in all[at]:
+			label[cell] = at
+	var seats: PackedInt32Array = PackedInt32Array()
+	var own: PackedInt32Array = PackedInt32Array([0, 0])
+	for cells: PackedInt32Array in all:
+		var seat: int = seat_of(cells, size, r.starts)
+		seats.append(seat)
 		var near_a: int = _least(from_a, cells)
 		var near_b: int = _least(from_b, cells)
 		if near_a < 0 or near_b < 0:
@@ -129,6 +149,25 @@ static func _ore_problems(
 		list_b.append(near_b)
 		safe_a += 1 if near_a <= preset.ore_safe_dist else 0
 		safe_b += 1 if near_b <= preset.ore_safe_dist else 0
+		if seat < 0:
+			out.append("an ore field is as near one start as the other")  # alloc-ok
+			continue
+		own[seat] += cells.size()
+		if near_a == near_b or (seat == 0) != (near_a < near_b):
+			out.append("an ore field is one seat's by distance and the other's by ground")  # alloc-ok
+	for at: int in all.size():
+		var mirror: int = label[MapSym.partner(all[at][0], size, size, preset.symmetry)]
+		if mirror == at:
+			out.append("an ore field is its own mirror")  # alloc-ok
+		elif seats[at] >= 0 and mirror >= 0 and seats[mirror] == seats[at]:
+			out.append("an ore field and its mirror are one seat's")  # alloc-ok
+		for other: int in range(at + 1, all.size()):
+			if seats[at] < 0 or seats[other] < 0 or seats[at] == seats[other]:
+				continue
+			if closer_than(all[at], all[other], size, gap):
+				out.append("two fields of the two seats are closer than the gap")  # alloc-ok
+	if own[0] != own[1]:
+		out.append("the seats' own ore cells differ")
 	list_a.sort()
 	list_b.sort()
 	if list_a != list_b:
@@ -136,6 +175,41 @@ static func _ore_problems(
 	if safe_a < preset.ore_safe or safe_b < preset.ore_safe:
 		out.append("a seat has too few safe ore fields")
 	return out
+
+
+## The seat whose start is nearer the tiles `cells` (indices on a map `size` wide) by the sum of
+## their Manhattan distances to the start tile (`starts[0]` gives 0, `starts[1]` 1), -1 on a tie:
+## the rule `WorldLoad.derive_ore_kinds` reads from the Headquarters the match centres there.
+@warning_ignore("integer_division")
+static func seat_of(cells: PackedInt32Array, size: int, starts: PackedInt32Array) -> int:
+	var sums: PackedInt32Array = PackedInt32Array([0, 0])
+	for seat: int in 2:
+		var sx: int = starts[seat] % size
+		var sy: int = starts[seat] / size
+		for cell: int in cells:
+			sums[seat] += absi(cell % size - sx) + absi(cell / size - sy)
+	if sums[0] == sums[1]:
+		return -1
+	return 0 if sums[0] < sums[1] else 1
+
+
+## Whether some tile of `a` and some tile of `b` have fewer than `gap` empty tiles between them
+## (the larger axis distance less 1); it stops at the first such pair, so a check that passes
+## scans every pair once and a refusal stops early.
+@warning_ignore("integer_division")
+static func closer_than(a: PackedInt32Array, b: PackedInt32Array, size: int, gap: int) -> bool:
+	for one: int in a:
+		for two: int in b:
+			var dx: int = absi(one % size - two % size)
+			var dy: int = absi(one / size - two / size)
+			if maxi(dx, dy) - 1 < gap:
+				return true
+	return false
+
+
+## The rules' least gap between the two seats' fields (the shipped rules when none are given).
+static func gap_of(rules: RulesDef) -> int:
+	return rules.ore_kind_gap_tiles if rules != null else RulesDef.new().ore_kind_gap_tiles
 
 
 ## The buildable square round each start: buildable ground, low, and no ramp within the rules'

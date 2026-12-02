@@ -44,8 +44,19 @@ class Shot:
 	var cut: int = 0  ## A damage patch: the stage's cut row in the body's canvas.
 
 
-## The model files, sorted.
+## The model files, sorted: every `ArtModel` but the projectiles (`proj_paths`).
 static func model_paths() -> Array[String]:
+	return _model_files(false)
+
+
+## The projectile model files (`ArtModel.PROJ`, `proj_*.tres`), sorted. `model_paths` leaves them
+## out: they are no unit or building, so the roster, the index and the item cards skip them.
+static func proj_paths() -> Array[String]:
+	return _model_files(true)
+
+
+## The `ArtModel` files under `MODELS_DIR`, sorted: the projectiles' when `proj`, else the rest.
+static func _model_files(proj: bool) -> Array[String]:
 	var found: Array[String] = []
 	for faction: String in DirAccess.get_directories_at(MODELS_DIR):
 		for file: String in DirAccess.get_files_at(MODELS_DIR.path_join(faction)):
@@ -53,7 +64,8 @@ static func model_paths() -> Array[String]:
 			# flipbook's model (ADR 0059 section 3), not an `ArtModel`.
 			var name: String = tres_name(file)
 			if name != "" and not name.ends_with("_detail.tres") and not name.ends_with("_fx.tres"):
-				found.append(MODELS_DIR.path_join(faction).path_join(name))
+				if name.begins_with(ArtModel.PROJ_PREFIX) == proj:
+					found.append(MODELS_DIR.path_join(faction).path_join(name))
 	found.sort()
 	return found
 
@@ -129,14 +141,15 @@ static func build(
 				files[path] = ArtSvg.frame(comment, shot.layout.size, shot.layout.origin, polys)
 			files[path + ".import"] = IMPORT_TEXT
 	files[sheet_path(model)] = ArtSheet.text(ArtSheet.of(model, shots, false))
-	files[icon_path(model, false)] = ArtIcon.card(model)
+	if model.category != ArtModel.PROJ:
+		files[icon_path(model, false)] = ArtIcon.card(model)
 	return files
 
 
 ## Every file of every model, and the index of the sheets.
 static func build_all() -> Dictionary[String, String]:
 	var files: Dictionary[String, String] = {}
-	for path: String in model_paths():
+	for path: String in model_paths() + proj_paths():
 		files.merge(build(load(path) as ArtModel))
 	files[IsoIndex.PATH] = index_text()
 	return files

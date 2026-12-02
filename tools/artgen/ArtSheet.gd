@@ -63,7 +63,8 @@ static func of(
 	sheet.faction = model.faction
 	sheet.category = model.category
 	sheet.footprint = model.footprint
-	sheet.icon = ArtGen.icon_path(model, png)
+	# A projectile has no item card (`ArtGen.build`), so its sheet names none.
+	sheet.icon = "" if model.category == ArtModel.PROJ else ArtGen.icon_path(model, png)
 	sheet.png = png
 	for part: StringName in shots:
 		var layout: ArtGen.Layout = shots[part].layout

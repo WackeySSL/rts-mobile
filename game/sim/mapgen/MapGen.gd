@@ -7,7 +7,7 @@ extends RefCounted
 
 ## Moves with every change to the output: the generator code and the preset data together (the
 ## digest test in tests/sim/mapgen pins both). An app generates only its own version.
-const VERSION: int = 9
+const VERSION: int = 10
 
 const REFUSE_VERSION: String = "made with another version of the game"
 
@@ -95,7 +95,7 @@ static func generate(
 	while attempts < preset.attempts_max and not budget.exceeded:
 		result = _landforms(spec, preset, rng, budget)
 		if result.ok:
-			MapFeatures.apply(result, preset, rng, terrain, budget)
+			MapFeatures.apply(result, preset, rng, terrain, budget, MapCheck.gap_of(rules))
 			result.problems = MapCheck.run(result, preset, terrain, rules, budget)
 			result.ok = result.problems.is_empty() and not budget.exceeded
 		result.visits = budget.visits
@@ -144,7 +144,7 @@ static func _flat(
 	result.levels.resize(spec.size * spec.size)
 	result.water.resize(spec.size * spec.size)
 	result.mask.resize(spec.size * spec.size)
-	MapFeatures.apply(result, preset, rng, terrain, budget)
+	MapFeatures.apply(result, preset, rng, terrain, budget, MapCheck.gap_of(rules))
 	result.problems = MapCheck.run(result, preset, terrain, rules, budget)
 	result.ok = result.problems.is_empty()
 	result.visits = budget.visits
