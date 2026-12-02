@@ -125,8 +125,8 @@ func test_an_unknown_mission_or_no_mission_catalog_gives_no_award() -> void:
 	var shipped: Node = auto_free(load(SERVICE_SCRIPT).new())
 	shipped.set("error_sink", _sink)
 	shipped.call("bind", _save(), null)
-	assert_object(_award(shipped, _try(&"c1m1", 3))).is_null()
-	assert_bool(_book(shipped).is_unlocked(&"c1m1")).is_false()
+	assert_object(_award(shipped, _try(&"c2m1", 3))).is_null()  # Chapter 2 has none yet.
+	assert_bool(_book(shipped).is_unlocked(&"c2m1")).is_false()
 
 
 func test_a_paying_mission_award_takes_double_xp_once() -> void:

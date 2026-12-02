@@ -1,7 +1,8 @@
 extends "res://tests/view/support/damage_fx_suite.gd"
 ## The particles of damaged buildings (plan P148, ADR 0029 section 6; P754): the burning points
 ## that `LifeClock.pick` names, what each stage and each type of point emits (SKADET only smokes,
-## KRITISK falls back to the damage points on a sheet with no `burn2`), who emits
+## but a gas point also burns a jet (B26); KRITISK falls back to the damage points on a sheet with
+## no `burn2`), who emits
 ## (a site, a hidden enemy, a source out of view do not; a blackout does not stop it), the ring.
 ## Fixture: support/damage_fx_suite.gd (Barracks 1 to 4 on a crafted sheet). The kinds of puff in
 ## the ring and its draw order are in test_damage_fx_kinds.gd.
@@ -35,8 +36,10 @@ func test_the_burning_point_is_the_pick_of_the_id_and_three_buildings_burn_the_p
 
 
 func test_at_skadet_one_point_only_smokes_whatever_its_type() -> void:
-	# P754 (Michael, 2026-11-29): SKADET is grey smoke only, no fire, glow, jet or sparks.
-	var want: Dictionary = {1: ["smoke"], 2: ["smoke"], 3: ["smoke"], 4: ["smoke"]}
+	# P754 (Michael, 2026-11-29): SKADET is grey smoke only, no fire, glow or sparks; B26 (Michael,
+	# 2026-12-01): a gas point also burns its jet and the weak glow of it.
+	var gas: Array = ["glow_jet", "jet", "smoke"]
+	var want: Dictionary = {1: ["smoke"], 2: gas, 3: gas, 4: ["smoke"]}
 	for id: int in IDS:
 		_air.damage().clear()
 		_only(id)
@@ -88,17 +91,21 @@ func test_at_kritisk_up_to_three_points_burn_from_the_first_with_soot_a_big_fire
 			assert_bool(styles.has("smoke")).is_false()
 
 
-func test_skadet_spawns_no_flame_glow_jet_or_spark_at_any_point() -> void:
+func test_skadet_spawns_no_flame_spark_or_strong_glow_and_a_jet_only_at_a_gas_point() -> void:
 	for id: int in IDS:
 		_air.damage().clear()
 		_only(id)
 		_hp(id, 60)
 		_only(id)
 		_run(START, START + 60)
+		var burning: int = _first_point(id)
 		for puff: Array in _puffs():
-			assert_int(puff[0]).override_failure_message("id %d" % id).is_equal(
-				DamageFx.Style.SMOKE
-			)
+			var style: int = puff[0]
+			var gas: bool = burning == 2 or burning == 3
+			var allowed: Array[int] = [DamageFx.Style.SMOKE]
+			if gas:
+				allowed.append_array([DamageFx.Style.JET, DamageFx.Style.GLOW_JET])
+			assert_array(allowed).override_failure_message("id %d" % id).contains([style])
 
 
 func test_an_intact_building_a_site_and_a_hidden_enemy_emit_nothing() -> void:
@@ -305,14 +312,15 @@ func test_when_burning_stops_no_glow_outlives_its_flame() -> void:
 
 
 func test_a_gas_point_from_skadet_to_kritisk_goes_from_no_glow_to_one_strong_glow() -> void:
-	# Building 1 picks the gas point 2 first: smoke only at SKADET (P754), then a fire with a strong
-	# glow at KRITISK, and never two glows at once.
+	# Building 1 picks the gas point 2 first: smoke, a jet and its weak glow at SKADET (B26), then a
+	# fire with a strong glow at KRITISK, and never two glows at once.
 	_only(1)
 	_hp(1, 60)
 	_only(1)
 	var spot: Vector2 = _spot(1, 2)
 	_run(START, START + 40)
-	assert_int(_at(spot, GLOWS)).is_equal(0)
+	assert_int(_at(spot, ["glow_jet"])).is_less_equal(1)
+	assert_int(_at(spot, ["glow_strong", "glow_weak"])).is_equal(0)
 	_live_hp(1, 10)
 	var strong: bool = false
 	for tick: int in range(START + 40, START + 120):

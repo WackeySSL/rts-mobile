@@ -7,6 +7,9 @@ extends Resource
 ## The faction id of the chapter (`MissionDef.SIDES`).
 @export var side: StringName = &"fossil"
 @export var missions: Array[MissionDef] = []
+## How many missions the chapter will have (P714: the catalog grows a row at a time); its trophy
+## needs that many listed and won. 0: as many as are listed.
+@export var planned: int = 0
 
 
 func title_key() -> String:

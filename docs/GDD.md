@@ -104,7 +104,7 @@ Buildings show the damage in their shape, not only in their colour:
 | Stage | Hp left | Shape | Surface | Fire and smoke |
 | --- | --- | --- | --- | --- |
 | Whole | above 2/3 | whole | clean | none |
-| Damaged | 2/3 down to 1/3 | no picture of its own: it looks whole (ADR 0034) | clean | one fire with a weak glow, thin grey smoke; a cracked gas tank burns as a jet |
+| Damaged | 2/3 down to 1/3 | no picture of its own: it looks whole (ADR 0034) | clean | thin grey smoke only (P754), except that a cracked gas tank also burns as a jet with a weak glow (Michael, 2026-12-01) |
 | Critical | under 1/3 | a part has collapsed and the inside shows: floors, rebar, beams, dark rooms | soot over the breaks; little team colour left | fire lit from inside, thick black smoke |
 
 - **Materials break their own way:** concrete along its joints with rebar sticking out, steel bends

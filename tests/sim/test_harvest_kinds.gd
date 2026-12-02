@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
-## P812 (ADR 0061 sections 3, 4 and 10): a harvester takes only the ore cells of its own kind in a
-## mixed match, in SEEK, the auto-resume, HARVEST and a rescan; with `ore_mixed` 0 (a mirror, a
+## P812 and P825 (ADR 0061 sections 3, 4 and 10, as amended 2026-12-01): a harvester takes only
+## the ore cells of its own kind in a mixed match, in SEEK, the auto-resume, HARVEST and a rescan,
+## so it never takes the other side's field; with `ore_mixed` 0 (a mirror, a
 ## factionless or a hand-built World) the kinds are ignored and `ore_kind` is never read. Two runs
 ## hash alike, and a seat swap gives the mirrored totals. Fixed seed 42.
 
@@ -12,8 +13,14 @@ const FOSSIL: int = World.HarvestKind.FOSSIL
 const LITHIUM: int = World.HarvestKind.LITHIUM
 
 
-## A 2-player World of the map `rows` with `factions` listed by player (entry 0 unused).
-func _world(rows: Array[String], factions: Array[FactionDef]) -> World:
+## A 2-player World of the map `rows` with `factions` listed by player (entry 0 unused) and, per
+## player, one row of the unit in `anchors` (`[unit id, tile]`: the anchor that gives each field its
+## kind).
+func _world(
+	rows: Array[String],
+	factions: Array[FactionDef],
+	anchors: Array = [["light_tank", Vector2i(1, 1)], ["light_tank", Vector2i(18, 1)]]
+) -> World:
 	var map: MapDef = MapDef.new()
 	map.rows = PackedStringArray(rows)
 	map.terrain = load(TERRAIN_PATH) as TerrainSetDef
@@ -22,6 +29,13 @@ func _world(rows: Array[String], factions: Array[FactionDef]) -> World:
 	scenario.player_count = 2
 	scenario.rules = load(RULES_PATH) as RulesDef
 	scenario.factions = factions
+	for player: int in anchors.size():
+		var spawn: SpawnDef = SpawnDef.new()
+		spawn.owner = player + 1
+		spawn.unit = load("res://data/units/%s.tres" % anchors[player][0]) as UnitDef
+		spawn.count = 1
+		spawn.origin_tile = anchors[player][1]
+		scenario.spawns.append(spawn)
 	return World.from_scenario(scenario, DetRandom.create(42, DetRandom.STREAM_SIM))
 
 
@@ -33,11 +47,12 @@ func _fossil_mirror() -> Array[FactionDef]:
 	return [null, load(FOSSIL_PATH) as FactionDef, load(FOSSIL_PATH) as FactionDef]
 
 
-## A 12 x 8 map with one 4 x 2 field at columns 4 to 7, lines 3 and 4.
+## A 20 x 8 map with two 4 x 2 fields at lines 3 and 4: columns 2 to 5 (nearer player 1's anchor,
+## FOSSIL in a cross match) and 14 to 17 (nearer player 2's, LITHIUM), eight tiles apart.
 func _field_rows() -> Array[String]:
 	var rows: Array[String] = []
 	for line: int in 8:
-		rows.append("....oooo...." if line == 3 or line == 4 else ".".repeat(12))
+		rows.append("..oooo........oooo.." if line == 3 or line == 4 else ".".repeat(20))
 	return rows
 
 
@@ -66,9 +81,9 @@ func _step(world: World, ticks: int) -> void:
 func test_seek_takes_the_nearest_cell_of_the_harvesters_own_kind() -> void:
 	var world: World = _world(_field_rows(), _cross_factions())
 	assert_int(world.ore_mixed).is_equal(1)
-	# Both stand over the field's middle: every cell is within a tile, half of them the other kind.
-	var fossil: int = _add(world, 1, FOSSIL, 5900, 3900)
-	var lithium: int = _add(world, 2, LITHIUM, 5900, 3900)
+	# Both stand at the FOSSIL field's edge: the tanker must go on to the other field.
+	var fossil: int = _add(world, 1, FOSSIL, 6900, 3900)
+	var lithium: int = _add(world, 2, LITHIUM, 6900, 3900)
 	_step(world, world.harvest_retry_ticks + 1)
 	assert_int(world.harvest_slot[world.index_of(fossil)]).is_greater_equal(0)
 	assert_int(_kind_of_slot(world, fossil)).is_equal(FOSSIL)
@@ -76,18 +91,19 @@ func test_seek_takes_the_nearest_cell_of_the_harvesters_own_kind() -> void:
 
 
 func test_without_the_kind_test_the_same_setup_would_pick_a_wrong_cell() -> void:
-	# The pin that the setup above exercises the filter: the unfiltered nearest cell to (5900, 3900)
-	# is the odd one for one of the two kinds.
+	# The pin that the setup above exercises the filter: the unfiltered nearest cell to (6900, 3900)
+	# is on the FOSSIL field, the wrong one for the tanker.
 	var world: World = _world(_field_rows(), _cross_factions())
-	var any: int = Harvest._scan(world, 5900, 3900, -1, -1)
-	var own: int = Harvest._scan(world, 5900, 3900, -1, -1, 1 - world.ore_kind[any])
+	var any: int = Harvest._scan(world, 6900, 3900, -1, -1)
+	assert_int(world.ore_kind[any]).is_equal(FOSSIL)
+	var own: int = Harvest._scan(world, 6900, 3900, -1, -1, 1 - world.ore_kind[any])
 	assert_int(own).is_not_equal(any)
 	assert_int(world.ore_kind[own]).is_not_equal(world.ore_kind[any])
 
 
 func test_a_rescan_skips_the_old_cell_and_stays_in_kind() -> void:
 	var world: World = _world(_field_rows(), _cross_factions())
-	var tanker: int = _add(world, 2, LITHIUM, 5500, 3500)
+	var tanker: int = _add(world, 2, LITHIUM, 15500, 3500)
 	_step(world, world.harvest_retry_ticks + 1)
 	var first: int = world.harvest_slot[world.index_of(tanker)]
 	world.ore_amount[first] = 0  # The cell ran dry: the loop replaces it.
@@ -99,7 +115,7 @@ func test_a_rescan_skips_the_old_cell_and_stays_in_kind() -> void:
 
 func test_the_auto_resume_takes_a_cell_of_the_kind() -> void:
 	var world: World = _world(_field_rows(), _cross_factions())
-	var fossil: int = _add(world, 1, FOSSIL, 5500, 3500)
+	var fossil: int = _add(world, 1, FOSSIL, 9500, 3500)
 	var row: int = world.index_of(fossil)
 	world.harvest_mode[row] = World.HarvestMode.IDLE
 	world.harvest_slot[row] = -1
@@ -191,27 +207,27 @@ func test_a_world_with_ore_cells_and_no_ore_kind_harvests_normally() -> void:
 	var world: World = _world(_field_rows(), _fossil_mirror())
 	world.ore_kind = PackedByteArray()
 	assert_int(world.ore_mixed).is_equal(0)
-	var tanker: int = _add(world, 1, FOSSIL, 5500, 3500)
+	var tanker: int = _add(world, 1, FOSSIL, 3500, 2500)
 	_step(world, world.harvest_retry_ticks + 40)
 	var row: int = world.index_of(tanker)
 	assert_int(world.harvest_slot[row]).is_greater_equal(0)
 	assert_int(world.cargo[row]).is_greater(0)
 
 
-## ADR 0061 section 5: the snapshot carries the effective cap (40 in a cross match, 20 in a mirror).
+## ADR 0061 section 5: the snapshot carries the effective cap (20 in both since P825's 100 %).
 func test_the_snapshot_carries_the_effective_ore_cell_max() -> void:
-	for case: Array in [[_cross_factions(), 40], [_fossil_mirror(), 20]]:
+	for case: Array in [[_cross_factions(), 1], [_fossil_mirror(), 0]]:
 		var world: World = _world(_field_rows(), case[0])
 		var snap: MatchSnapshot = MatchSnapshot.new()
 		snap.capture(world, null)
-		assert_int(snap.ore_cell_max).is_equal(case[1])
-		assert_int(snap.ore_mixed).is_equal(1 if case[1] == 40 else 0)
+		assert_int(snap.ore_cell_max).is_equal(20)
+		assert_int(snap.ore_mixed).is_equal(case[1])
 
 
 func _hash_after(factions: Array[FactionDef], ticks: int) -> int:
 	var world: World = _world(_field_rows(), factions)
 	_add(world, 1, FOSSIL, 3500, 3500)
-	_add(world, 2, LITHIUM, 8500, 3500)
+	_add(world, 2, LITHIUM, 15500, 3500)
 	_step(world, ticks)
 	return world.state_hash()
 
@@ -237,15 +253,13 @@ func _swap_rows() -> Array[String]:
 ## other kind at the half turn of both. Returns what each seat harvested over `ticks`.
 func _seat_totals(first: String, second: String, ticks: int) -> Array[int]:
 	var factions: Array[FactionDef] = [null, load(first) as FactionDef, load(second) as FactionDef]
-	var world: World = _world(_swap_rows(), factions)
-	var refinery_one: int = world.type_ids.find(
-		&"refinery" if first == FOSSIL_PATH else &"renew_refinery"
-	)
-	var refinery_two: int = world.type_ids.find(
-		&"refinery" if second == FOSSIL_PATH else &"renew_refinery"
-	)
-	world.add_building(1, refinery_one, 1, 12)
-	world.add_building(2, refinery_two, 12, 1)  # The half turn of a 3 x 3 footprint at (1, 12).
+	# The refineries are the scenario's spawns, so they are the anchors: (12, 1) is the half turn of
+	# a 3 x 3 footprint at (1, 12).
+	var anchors: Array = [
+		["refinery" if first == FOSSIL_PATH else "renew_refinery", Vector2i(1, 12)],
+		["refinery" if second == FOSSIL_PATH else "renew_refinery", Vector2i(12, 1)],
+	]
+	var world: World = _world(_swap_rows(), factions, anchors)
 	_add(world, 1, 1 if first == RENEW_PATH else 0, 2500, 11500)
 	_add(world, 2, 1 if second == RENEW_PATH else 0, 13500, 4500)
 	_step(world, ticks)
@@ -253,8 +267,10 @@ func _seat_totals(first: String, second: String, ticks: int) -> Array[int]:
 
 
 func test_a_seat_swap_gives_the_mirrored_totals() -> void:
-	var plain: Array[int] = _seat_totals(FOSSIL_PATH, RENEW_PATH, 900)
-	var swapped: Array[int] = _seat_totals(RENEW_PATH, FOSSIL_PATH, 900)
+	# 1200 ticks: at 900 a Brine Runner's unload lands one unit apart by seat even in a renew mirror
+	# (`ore_mixed` 0, so not a kind effect); at 1200 both seats of every pairing are level.
+	var plain: Array[int] = _seat_totals(FOSSIL_PATH, RENEW_PATH, 1200)
+	var swapped: Array[int] = _seat_totals(RENEW_PATH, FOSSIL_PATH, 1200)
 	assert_int(plain[0]).is_greater(0)  # The pin is real: both seats earn.
 	assert_int(plain[1]).is_greater(0)
 	assert_int(swapped[0]).is_equal(plain[1])

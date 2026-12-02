@@ -1,0 +1,176 @@
+[gd_resource type="Resource" script_class="ScenarioDef" format=3]
+
+[ext_resource type="Script" path="res://game/sim/defs/FactionDef.gd" id="1_0lbjd"]
+[ext_resource type="Resource" path="res://data/factions/fossil.tres" id="2_755mw"]
+[ext_resource type="Resource" path="res://data/maps/mission_c1m1.tres" id="3_sisv4"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionAreaDef.gd" id="4_p6arc"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionCaptiveDef.gd" id="5_0idmj"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionGroupDef.gd" id="6_q4okw"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionItemDef.gd" id="7_3jfsn"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionObjectiveDef.gd" id="8_fgetd"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionRouteDef.gd" id="9_cupeo"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionRulesDef.gd" id="10_si2d4"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionTriggerDef.gd" id="11_8qt5g"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionActionDef.gd" id="12_kbml1"]
+[ext_resource type="Script" path="res://game/sim/defs/SpawnDef.gd" id="13_4ul86"]
+[ext_resource type="Resource" path="res://data/units/renew_scout.tres" id="14_inbad"]
+[ext_resource type="Resource" path="res://data/units/renew_rifle.tres" id="15_e16g5"]
+[ext_resource type="Script" path="res://game/sim/defs/OrderDef.gd" id="16_488h6"]
+[ext_resource type="Script" path="res://game/sim/defs/ResearchGrantDef.gd" id="17_wssxd"]
+[ext_resource type="Script" path="res://game/sim/defs/UnitDef.gd" id="18_6jjw4"]
+[ext_resource type="Resource" path="res://data/rules.tres" id="19_kf3jn"]
+[ext_resource type="Script" path="res://game/sim/defs/ScenarioDef.gd" id="20_dj2wc"]
+[ext_resource type="Resource" path="res://data/units/headquarters.tres" id="21_btn1p"]
+[ext_resource type="Resource" path="res://data/units/rifle_squad.tres" id="22_17v1d"]
+
+[sub_resource type="Resource" id="Resource_y043x"]
+script = ExtResource("4_p6arc")
+id = &"camp"
+origin_tile = Vector2i(3, 27)
+size_tiles = Vector2i(11, 10)
+
+[sub_resource type="Resource" id="Resource_7begu"]
+script = ExtResource("6_q4okw")
+id = &"crews"
+owner = 1
+
+[sub_resource type="Resource" id="Resource_jctdm"]
+script = ExtResource("6_q4okw")
+id = &"scouts"
+owner = 2
+
+[sub_resource type="Resource" id="Resource_x012m"]
+script = ExtResource("8_fgetd")
+id = &"power"
+text_key = &"mission.c1m1.obj.power"
+kind = 6
+unit_type = &"power_plant"
+count = 1
+
+[sub_resource type="Resource" id="Resource_fqpa0"]
+script = ExtResource("8_fgetd")
+id = &"oil"
+text_key = &"mission.c1m1.obj.oil"
+kind = 6
+unit_type = &"refinery"
+count = 1
+
+[sub_resource type="Resource" id="Resource_81mok"]
+script = ExtResource("8_fgetd")
+id = &"credits"
+text_key = &"mission.c1m1.obj.credits"
+kind = 5
+amount = 1500
+
+[sub_resource type="Resource" id="Resource_5rwaw"]
+script = ExtResource("8_fgetd")
+id = &"frost"
+text_key = &"mission.c1m1.obj.frost"
+role = 2
+kind = 8
+ticks = 10800
+
+[sub_resource type="Resource" id="Resource_6xc5c"]
+script = ExtResource("8_fgetd")
+id = &"no_loss"
+text_key = &"mission.c1m1.obj.no_loss"
+role = 1
+kind = 7
+group = &"crews"
+count = 2
+
+[sub_resource type="Resource" id="Resource_3ve8i"]
+script = ExtResource("12_kbml1")
+
+[sub_resource type="Resource" id="Resource_2jirg"]
+script = ExtResource("11_8qt5g")
+id = &"start"
+tick = 1
+actions = Array[ExtResource("12_kbml1")]([SubResource("Resource_3ve8i")])
+
+[sub_resource type="Resource" id="Resource_xuu3q"]
+script = ExtResource("12_kbml1")
+index = 1
+
+[sub_resource type="Resource" id="Resource_4u3bg"]
+script = ExtResource("11_8qt5g")
+id = &"lit"
+condition = 3
+objective = &"power"
+actions = Array[ExtResource("12_kbml1")]([SubResource("Resource_xuu3q")])
+
+[sub_resource type="Resource" id="Resource_srk2i"]
+script = ExtResource("13_4ul86")
+owner = 2
+unit = ExtResource("14_inbad")
+count = 2
+origin_tile = Vector2i(37, 18)
+columns = 2
+group = &"scouts"
+
+[sub_resource type="Resource" id="Resource_kp8t2"]
+script = ExtResource("13_4ul86")
+owner = 2
+unit = ExtResource("15_e16g5")
+count = 1
+origin_tile = Vector2i(37, 21)
+columns = 2
+group = &"scouts"
+
+[sub_resource type="Resource" id="Resource_xvnas"]
+script = ExtResource("12_kbml1")
+kind = 0
+group = &"scouts"
+spawns = Array[ExtResource("13_4ul86")]([SubResource("Resource_srk2i"), SubResource("Resource_kp8t2")])
+tile = Vector2i(37, 19)
+target_tile = Vector2i(11, 31)
+order = 1
+
+[sub_resource type="Resource" id="Resource_xdfch"]
+script = ExtResource("12_kbml1")
+index = 2
+
+[sub_resource type="Resource" id="Resource_k82xn"]
+script = ExtResource("11_8qt5g")
+id = &"scouts"
+tick = 2700
+actions = Array[ExtResource("12_kbml1")]([SubResource("Resource_xvnas"), SubResource("Resource_xdfch")])
+
+[sub_resource type="Resource" id="Resource_nswmi"]
+script = ExtResource("10_si2d4")
+areas = Array[ExtResource("4_p6arc")]([SubResource("Resource_y043x")])
+groups = Array[ExtResource("6_q4okw")]([SubResource("Resource_7begu"), SubResource("Resource_jctdm")])
+objectives = Array[ExtResource("8_fgetd")]([SubResource("Resource_x012m"), SubResource("Resource_fqpa0"), SubResource("Resource_81mok"), SubResource("Resource_5rwaw"), SubResource("Resource_6xc5c")])
+triggers = Array[ExtResource("11_8qt5g")]([SubResource("Resource_2jirg"), SubResource("Resource_4u3bg"), SubResource("Resource_k82xn")])
+messages = Array[StringName]([&"mission.c1m1.msg.start", &"mission.c1m1.msg.power", &"mission.c1m1.msg.scouts"])
+forbidden_players = PackedInt32Array()
+
+[sub_resource type="Resource" id="Resource_hqko7"]
+script = ExtResource("13_4ul86")
+owner = 1
+unit = ExtResource("21_btn1p")
+count = 1
+origin_tile = Vector2i(5, 30)
+columns = 2
+
+[sub_resource type="Resource" id="Resource_ln3f8"]
+script = ExtResource("13_4ul86")
+owner = 1
+unit = ExtResource("22_17v1d")
+count = 2
+origin_tile = Vector2i(10, 33)
+columns = 2
+group = &"crews"
+
+[resource]
+script = ExtResource("20_dj2wc")
+map_size_tiles = Vector2i(40, 40)
+camera_start_tile = Vector2i(9, 31)
+spawns = Array[ExtResource("13_4ul86")]([SubResource("Resource_hqko7"), SubResource("Resource_ln3f8")])
+map = ExtResource("3_sisv4")
+rules = ExtResource("19_kf3jn")
+player_count = 2
+roster = Array[ExtResource("18_6jjw4")]([ExtResource("14_inbad"), ExtResource("15_e16g5")])
+factions = Array[ExtResource("1_0lbjd")]([null, ExtResource("2_755mw")])
+team_triads = PackedInt32Array(0, 0, 3)
+mission = SubResource("Resource_nswmi")

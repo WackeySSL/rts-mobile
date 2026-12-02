@@ -44,10 +44,10 @@ extends Resource
 @export var ore_cell_max: int = 20
 @export var ore_regrow_ticks: int = 150
 ## ADR 0061 section 3: the units a cell gains on a regrowth tick, and the percent of ore_start,
-## ore_cell_max and that gain a MIXED match (two harvest kinds) uses, so a side that may take half
-## of a field earns what the whole field gave. WorldLoad.apply_ore_yield writes the effective
-## values.
-@export var ore_mixed_percent: int = 200
+## ore_cell_max and that gain a MIXED match (two harvest kinds) uses. 100 since fields are whole
+## (2026-12-01): a side mines its own fields whole. WorldLoad.apply_ore_yield writes the effective
+## values; the percent stays as the data lever.
+@export var ore_mixed_percent: int = 100
 @export var ore_regrow_units: int = 1
 ## One unit of ore is worth this many credits.
 @export var credits_per_ore: int = 25
@@ -125,9 +125,10 @@ extends Resource
 ## A corner ramp (ADR 0055 amendment R2) is `ramp_corner_depth_min` to `ramp_length_max` cells deep;
 ## each of its arms is `maxi(ramp_width_min, depth + 1)` to `ramp_width_max` long.
 @export var ramp_corner_depth_min: int = 2
-## Mixed ore fields (ADR 0061 section 2): the block chequer that gives an ore cell its harvest kind
-## has squares of `ore_square_cells` x `ore_square_cells` cells (>= 1; 1 is the one-cell chequer).
-@export var ore_square_cells: int = 2
+## Whole fields (ADR 0061 section 2, as amended 2026-12-01): a field is all one harvest kind, and
+## two fields of different kinds keep at least `ore_kind_gap_tiles` empty tiles between them (the
+## fixed-map data test and the generator's check read it; the sim does not).
+@export var ore_kind_gap_tiles: int = 6
 ## The gate of a factory with a door (ADR 0060 section 2): ticks the gate takes to open before the
 ## waiting unit is born, and the most drive-out steps any building and unit pair may need.
 @export var exit_wait_ticks: int = 4

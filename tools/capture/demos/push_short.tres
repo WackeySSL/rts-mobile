@@ -61,5 +61,6 @@ cards = Array[Resource]([SubResource("Card_place"), SubResource("Card_ironward")
 ; Re-pinned for P812 (exception 31, ADR 0061) on the tree with ECO1s2 and V1. Before: -6188540360643437839
 ; Re-pinned for P812 (exception 31, ADR 0061) on the tree with SEAT1. Before: 8251559552712378568
 ; P859 (ADR 0063, exception 34): every Facet type index +1. Before: -1817836853830297
-; AI2d (Hard opens like Normal, spend priority, later first wave). Before: -9075428507773485231
-golden_hash = 140473532486370423
+; P825 (exception 36, ADR 0061 as amended 2026-12-01: whole fields). Before: -9075428507773485231
+; AI2d on P825 (Hard opens like Normal, spend priority, later first wave). Before: 3031232257077627025
+golden_hash = -4046034206000007438

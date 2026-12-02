@@ -79,6 +79,12 @@ func test_broken_catalogs_report_a_problem() -> void:
 	var bad_par: MissionCatalog = crafted(2)
 	bad_par.chapters[1].missions[0].par_ticks = -1
 	assert_str(bad_par.problem()).contains("par_ticks")
+	var over: MissionCatalog = crafted(2)
+	over.chapters[0].planned = 1  # Two listed, one planned.
+	assert_str(over.problem()).contains("more missions than planned")
+	over.chapters[0].planned = 6
+	assert_str(over.problem()).is_empty()
+	assert_int(MissionCatalog.load_default().chapters[0].planned).is_equal(6)
 
 
 func test_stars_win_bonus_and_par() -> void:

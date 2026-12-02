@@ -39,6 +39,8 @@ static func problems(
 		_word(StringName(mission.text_key(part)), words, out)
 	for objective: MissionObjectiveDef in rules.objectives:
 		_word(objective.text_key, words, out)
+		if words.has(objective.text_key):
+			_numbers(objective, rules, words[objective.text_key], out)
 	for message: StringName in rules.messages:
 		_word(message, words, out)
 	var world: World = World.from_scenario(scenario, DetRandom.create(1, DetRandom.STREAM_SIM))
@@ -80,7 +82,7 @@ static func catalog_problems(catalog: MissionCatalog) -> PackedStringArray:
 	var problem: String = catalog.problem()
 	if problem != "":
 		out.append(problem)
-	var words: Dictionary[StringName, String] = MissionText.raw()
+	var words: Dictionary[StringName, String] = MissionText.resolved()
 	for chapter: MissionChapterDef in catalog.chapters:
 		var kinds: Array[int] = []
 		for mission: MissionDef in chapter.missions:
@@ -115,11 +117,34 @@ static func main_goal_problems(number: int, kinds: Array[int]) -> PackedStringAr
 	return out
 
 
+## Each number written in digits in an objective's line ("Collect 1,500 credits", "Bring 3 of the
+## 4 crew") is one of its targets in data: its count, its amount, its captive site's count or its
+## time in whole minutes, so the line and the data cannot drift (P714).
+@warning_ignore("integer_division")
+static func _numbers(
+	objective: MissionObjectiveDef, rules: MissionRulesDef, line: String, out: PackedStringArray
+) -> void:
+	var targets: Array[int] = [objective.count, objective.amount]
+	if objective.ticks > 0:
+		targets.append(objective.ticks / (60 * Sim.TICK_RATE))
+	for site: MissionCaptiveDef in rules.captives:
+		if site.id == objective.site:
+			targets.append(site.count)
+	for found: RegExMatch in RegEx.create_from_string("\\d[\\d,]*").search_all(line):
+		var number: int = int(found.get_string().replace(",", ""))
+		if number not in targets:
+			out.append("%s says %d, not a target of its objective" % [objective.text_key, number])
+
+
 static func _word(
 	key: StringName, words: Dictionary[StringName, String], out: PackedStringArray
 ) -> void:
 	if not words.has(key) or words[key] == "":
 		out.append("no words for %s" % key)
+		return
+	var left: RegExMatch = RegEx.create_from_string("\\{[a-z][a-z0-9_]*\\}").search(words[key])
+	if left != null:  # A `{type_id}` no faction or mission type names.
+		out.append("%s names %s, no unit's type id" % [key, left.get_string()])
 
 
 ## A block of `spawn.count` units from `origin`, `spawn.columns` per line at `spacing`, as WorldLoad

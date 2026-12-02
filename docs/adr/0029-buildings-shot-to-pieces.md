@@ -391,7 +391,7 @@ with its test (ADR 0034, Consequences).
 
   | Stage | Burning points | Smoke | Fire and light by point type | Other |
   | --- | --- | --- | --- | --- |
-  | SKADET | 1 | `smoke`, grey and thin | `damage`: a small `fire` and a weak `glow`; `dmg_gas`: a `jet` (the burning gas jet from the hole) and a weak `glow`; `dmg_spark`: sparks, no fire | - |
+  | SKADET | 1 | `smoke`, grey and thin | `damage` and `dmg_spark`: smoke only (P754: no fire, glow or sparks at SKADET); `dmg_gas`: a `jet` (the burning gas jet from the hole) and a weak `glow`, the one exception to P754's rule (Michael, 2026-12-01, row B26) | - |
   | KRITISK | up to 3 | `soot`, black and thick | `damage` and `dmg_gas`: a large `fire` and a strong `glow` (lit from inside; for a sphere, from its torn-open flower); `dmg_spark`: sparks, no fire | sparks at every burning point |
   | after the collapse | every damage point, at ground height | `smoke`, thin and grey, for 8 s | `ember` for 15 s, a faint `glow` | - |
 
@@ -724,6 +724,11 @@ too; the text above stays as accepted). P148b is on `claude/p148b-crater-sources
 - (P148b) **A gas point keeps the fire's grid at both stages.** Its SKADET `jet` (life 600 ms) is
   born on that grid, as its KRITISK fire is, so the two glows follow each other with no gap.
   `damage_emit_ms[jet]` is removed; "`jet` 300 / 600" above keeps only its life.
+- (B26) **Gas tanks are the one exception to P754's "SKADET is smoke only"** (Michael, 2026-12-01).
+  A SKADET building's `dmg_gas` point burns the `jet` (nozzle on the point, lying away from the
+  wall: leftwards at a point left of the footprint centre) and its weak `glow`, on the fire's grid
+  as in the entry above; `damage` and `dmg_spark` points stay smoke only. KRITISK is P754's: no jet,
+  fire from the `burn2` points.
 - (P148b) **The rings are planned at alpha at most 0.98** (`AirFx.MAX_PLAN_ALPHA`), so the view
   never draws time at or past a tick that is not yet published (a glow vanished at alpha 1.0 while
   the worker held a tick).
