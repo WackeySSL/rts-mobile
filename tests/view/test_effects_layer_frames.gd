@@ -18,6 +18,7 @@ const SCRIPT_PATH: String = "res://game/view/EffectsLayer.gd"
 const FRAME_PATH: Array[String] = [
 	"_process",
 	"_plan",
+	"_paint_coded",
 	"_plan_effect",
 	"_add_line",
 	"_add_quad",

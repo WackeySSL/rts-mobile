@@ -284,6 +284,33 @@ func test_a_projectile_on_a_tile_the_player_does_not_see_is_not_drawn() -> void:
 	assert_array(_shell_slots()).is_equal([6])
 
 
+func test_a_missiles_exhaust_follows_its_projectile_into_and_out_of_the_fog() -> void:
+	var names: Array[StringName] = [&"rocket"]  # P883: a missile has an exhaust, a shell none.
+	_runner.snapshot.weapon_ids = names
+	_set_slot(0, 11, SEEN, SEEN + Vector2i(100, 0))
+	_set_slot(1, 12, DARK, DARK + Vector2i(100, 0))
+	_set_slot(2, 13, SEEN, DARK)  # Flies into the dark: judged by the tile it is on now.
+	_set_slot(3, 14, DARK, SEEN)  # Flies into sight.
+	_shells._process(0.0)
+	assert_array(_shell_slots()).is_equal([0, 3])
+	assert_int(_shells.exhaust_count()).is_equal(2)  # One for each missile drawn, none for the rest.
+	for index: int in 2:
+		var body: Vector2 = _shells.quad_position(index)
+		assert_float(_shells.exhaust().nozzle(index).distance_to(body)).is_between(5.0, 20.0)
+	_shells.reveal_enemies = true
+	_shells._process(0.0)
+	assert_int(_shells.exhaust_count()).is_equal(4)
+	_shells.reveal_enemies = false
+	Rig.set_seen(_runner.snapshot, 1, Vector2i(34, 10), true)  # The dark tile comes into sight.
+	_set_slot(4, 15, Vector2i(34000, 10500), Vector2i(34100, 10500))
+	_shells._process(0.0)
+	var with_seen: int = _shells.exhaust_count()
+	Rig.set_seen(_runner.snapshot, 1, Vector2i(34, 10), false)
+	_shells._process(0.0)
+	assert_int(_shells.exhaust_count()).is_equal(with_seen - 1)  # Gone with its missile.
+	assert_int(_shells.exhaust_count()).is_equal(_shells.active_count())
+
+
 func test_a_shot_shows_its_tracer_when_either_end_is_seen_and_its_flash_when_the_shooter_is(
 ) -> void:
 	_runner.snapshot.weapon_projectile_speed[0] = 0  # tank_cannon as a hitscan weapon.

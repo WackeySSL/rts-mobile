@@ -132,6 +132,27 @@ func test_both_hosts_carry_one_item_and_reduced_follows_life() -> void:
 		assert_object((items[0] as FxUber).material).is_not_null()
 
 
+func test_the_missile_exhaust_adds_no_uber_item_it_paints_into_the_effects_layers() -> void:
+	# P883: the draw-call forecast (PerfBases 20, 21, 27) holds the two items of P770 and no more:
+	# only AirFx and EffectsLayer make one, and the projectile layer hands its exhaust to the latter.
+	var makers: Array[String] = []
+	var dir: DirAccess = DirAccess.open("res://game/view")
+	for file: String in dir.get_files():
+		if (
+			file.ends_with(".gd")
+			and FileAccess.get_file_as_string("res://game/view/" + file).contains("FxUber.attach(")
+		):
+			makers.append(file)
+	makers.sort()
+	assert_array(makers).is_equal(["AirFx.gd", "EffectsLayer.gd"])
+	var layer: ProjectileLayer = auto_free(ProjectileLayer.new())
+	add_child(layer)
+	assert_int(layer.get_child_count()).is_equal(0)
+	assert_int(PerfBases.CALLS_FORECAST).is_equal(20)
+	assert_int(PerfBases.CALLS_STRIKE).is_equal(21)
+	assert_int(PerfBases.CALLS_WORST).is_equal(27)
+
+
 func test_the_warm_up_runs_once() -> void:
 	var host: Node = auto_free(Node.new())
 	add_child(host)
