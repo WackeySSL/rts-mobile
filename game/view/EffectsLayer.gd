@@ -47,16 +47,13 @@ extends Node2D
 ## for), everything else as quads of one atlas (ADR 0011 section 3, z 50 in ADR 0023 section 2).
 ##
 ## A bomber's hitscan SHOT drops a falling bomb instead of a tracer (P887, `BombFall`): the baked
-## bomb body falls from under the bomber to the target over `bomb_fall_ms`, drawn from the same
-## page after the quads; the flash at the bomber stays.
+## bomb body falls to the target over `bomb_fall_ms`, drawn after the quads; the flash stays.
 ##
-## A shell that overflowed the slot pool (P42b) has a SHOT and no IMPACT. The snapshot has no
-## overflow count and STYLE.md names no look for it, so it gets what any projectile SHOT gets: the
-## flash and no puff. Its damage shows in the health bar. The shipped data keeps that count at 0.
+## A shell that overflowed the slot pool (P42b) has a SHOT and no IMPACT: it gets the flash and no
+## puff, and its damage shows in the health bar. The shipped data keeps that count at 0.
 
-## MUZZLE, IMPACT_FLASH and BOMB: the first two are P888's, a shot's muzzle flash through the uber
-## shader (the FLASH sprite stays for a claim and for reduced effects) and an impact's flash; BOMB is
-## P887's falling bomb body.
+## P888's MUZZLE and IMPACT_FLASH (the FLASH sprite stays for a claim and for reduced effects) and
+## P887's BOMB (the falling bomb body).
 enum Kind { FLASH, TRACER, PUFF, BURST, FADE, MUZZLE, IMPACT_FLASH, BOMB }
 
 const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
@@ -91,9 +88,7 @@ const FLIPBOOK_FILL: Array[float] = [SMOKE_FILL, DUST_FILL]
 const PAGE_KEYS: Array[StringName] = [&"burst", &"puff", &"flash"]
 const KINDS: int = 8  ## Kind's size: the stride of a look's salt.
 
-## STYLE.md times in ms of match time: the lifetime of each Kind (a puff's and a burst's, and
-## P888's muzzle flash and impact flash, and P887's bomb, are read from `life`, `lifetime_ms`), then
-## the times inside it.
+## STYLE.md times in ms of match time: the lifetime of each Kind (0: read from `life`).
 const LIFETIME_MS: PackedInt32Array = [100, 120, 0, 0, 700, 0, 0, 0]
 ## The coded quads (shader modes) one ring slot adds: a flash's halo and its core.
 const CODED_PER_SLOT: int = 2
@@ -113,11 +108,10 @@ const TRACER_STEP_MILLI: int = 250  ## A quarter tile: how far a clipped tracer 
 ## A blast's burst (a rupture's, P112b, a mine's and a splash's) is a smoke quad whose late frames
 ## are as wide as the damage circle on the ground; its base anchor stands on the ground point.
 
-## Ring slots; the setter makes a new, empty ring. 320 since P765: the flipbook lifetimes (a burst
-## lives 2600 ms) let the fights of perf_bases (11 live effects overwritten at 128, none at 192),
-## perf_air (7 at 256) and perf_arena overwrite live effects; at 320 none of the three did. 416
-## since P888 and P887: an impact's flash and a falling bomb are slots of their own (at 320 perf_air
-## overwrote 7 live effects and perf_arena 2, at 384 perf_air still 2; at 416 none).
+## Ring slots; the setter makes a new, empty ring. 320 since P765 (the flipbook lifetimes, a burst
+## lives 2600 ms, make perf_bases, perf_air and perf_arena overwrite live effects below it), 416
+## since P888 and P887: an impact's flash and a falling bomb are slots of their own (at 384
+## perf_air still overwrote 2 live effects; at 416 none).
 @export var capacity: int = 416:
 	set(value):
 		capacity = maxi(value, 1)
@@ -202,8 +196,7 @@ const TRACER_STEP_MILLI: int = 250  ## A quarter tile: how far a clipped tracer 
 
 ## Match time in ms that effects age and expire by (`_match_ms`, set in `_init`). Tests replace it.
 var clock: Callable
-## The frame's flash quads in shader modes (P888), painted into the FxUber item by `_paint_coded`.
-## Public so the tests read the plan from it.
+## The frame's flash quads in shader modes (P888), painted by `_paint_coded`; public for the tests.
 var flashes: FlashPlan = FlashPlan.new()
 
 ## The effects page the quads are drawn from (`FxPage`) and where each of `REGIONS` is on it.
@@ -286,8 +279,7 @@ func _process(_delta: float) -> void:
 		_fx.queue_redraw()  # The missiles' exhaust (P883) and the flashes (P888), and the clearing.
 
 
-## Paints the shader's quads into the FxUber item: the missiles' exhaust (P883), then the flashes
-## (P888). Reduced effects have no material and no sprite for them, so nothing.
+## Paints the shader's quads into the FxUber item: the exhaust (P883), then the flashes (P888).
 func _paint_coded(item: CanvasItem) -> void:
 	if life.reduced:
 		if projectiles != null:
@@ -406,8 +398,7 @@ func lifetime_ms(kind: int) -> int:
 	return LIFETIME_MS[kind]
 
 
-## How long Kind `kind` (a puff, a burst, a muzzle flash or an impact flash) stays at
-## full alpha before it fades, ms of match time.
+## How long Kind `kind` stays at full alpha before it fades, ms of match time.
 func hold_ms(kind: int) -> int:
 	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
 	match kind:
@@ -869,9 +860,8 @@ func _plan_effect(slot: int, kind: int, age: int, unit: float) -> void:
 
 
 ## The muzzle flash of `slot` (`size`: the weapon's `flash_px`), `age` ms old (P888): a GLOW halo
-## round the muzzle and a JET core along the shot's heading (the slot's end x), hot at age 0, both
-## held at full alpha for `muzzle_hold_ms` and faded to 0 at `muzzle_life_ms`. Reduced effects have
-## no material: the old FLASH sprite, which gives the same information.
+## round the muzzle and a JET core along the shot's heading (the slot's end x), hot at age 0.
+## Reduced effects have no material: the old FLASH sprite.
 func _plan_muzzle(slot: int, age: int, size: float) -> void:
 	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
 	var alpha: float = hold_then_fade(age, settings.muzzle_hold_ms, settings.muzzle_life_ms)
@@ -907,8 +897,7 @@ func _plan_muzzle(slot: int, age: int, size: float) -> void:
 
 
 ## The impact flash of `slot` (`size`: its base side), `age` ms old (P888): a GLOW halo and a
-## smaller GLOW core on the landing point (a radial burst, no hard edge), the timing from the
-## `impact_flash_*` data. Reduced effects have no material and no sprite for it: nothing.
+## smaller GLOW core on the landing point (a radial burst, no hard edge). Reduced: nothing.
 func _plan_impact_flash(slot: int, age: int, size: float) -> void:
 	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
 	if settings.reduced:
