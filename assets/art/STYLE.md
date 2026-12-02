@@ -476,6 +476,11 @@ generator is GDScript in `tools/artgen/` and runs in the pinned Godot headless.
   defaults are struck: white or red panels over 30 to 65 % of a unit would lose Facet's ceramic
   body (Sne) or fall outside the same-scene classifier (Karmin). Signal and Arktisk are no longer
   any faction's key.
+- **The neutral triad** (B36, Michael 2026-12-02): a mission's neutral unit (owner 0) wears a
+  neutral grey, light #C9CDD1, mid #9AA0A6, dark #6B7178 (`neutral_triad` in
+  `data/team_look.tres`), in its own faction's art, until it is claimed; then it wears the
+  claimer's triad. It is no player's triad, so a player never wears it. A skirmish has no neutral
+  unit and no grey art.
 
 ### Palette per faction
 The mid tone of each material (ADR 0023 section 6 as changed by the key band). Four colours of the
@@ -4500,3 +4505,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-02 | v1.113 (P828, lane s9, ADR 0061 section 2 as amended 2026-12-01, a rule change in "Fields"; v1.110 is P881's, v1.111 P882's, v1.112 P883's): a field is one kind, the nearer seat's (P825), so a cross match draws one look and one prop a field, as a mirror match does; the 2 x 2 squares are retired, and oil or gas and brine keep at least `ore_kind_gap_tiles` (6) empty tiles apart. No art changes. |
 | 2026-12-02 | v1.114 (P887, lane s7, v1.113 is P828's; plan `docs/plans/2026-12-01-projectile-look.md` section 2 point 7, "Combat effects"): a bomber's shot drops the baked bomb body of P881 (`proj/bomb/<NN>` on the effects page) instead of the tracer line: it falls from under the bomber to the target over `bomb_fall_ms`, at the heading of its ground track, tumbling slightly (`bomb_tumble_deg`), and the target's burst and hit start at its landing; the weapon to kind map and the numbers in `data/life_settings.tres` (`bomb_kind`, `bomb_fall_ms`, `bomb_drop_power`, `proj_px`). Please re-number if another lane took v1.114. |
 | 2026-12-02 | v1.115 (P885b, lane s11, v1.110 is P881's, v1.111 P882's, v1.112 P883's, v1.113 P828's, v1.114 P887's; plan `docs/plans/2026-12-01-projectile-look.md`, "Combat effects"): the artillery's shells lob in an arc and the two missiles climb for a quarter second and sink to the aim, drawn at a height above their ground path by the share of the flight flown; the body tilts by the arc's slope, the missile's exhaust follows its tail, and a soft ground shadow (a generated region of the effects page, no new draw call) lies under them, dropped under reduced effects. Heights, profiles, shadow sizes and the pitch are in `data/life_settings.tres` (`proj_arc`, `proj_arc_height`, `proj_shadow`, `proj_shadow_fade`, `proj_pitch`, `proj_pitch_max`). Direct-fire shells stay flat. Look approved by Michael 2026-12-02. |
+| 2026-12-02 | v1.117 (B36, lane s7, v1.114 is P887's, v1.115 and v1.116 s11's; a new rule under "Triads"): "The neutral triad": a mission's neutral unit wears a grey (`neutral_triad` in `data/team_look.tres`) in its own faction's art until it is claimed, then its claimer's triad. No new art. |
