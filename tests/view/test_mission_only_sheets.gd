@@ -8,7 +8,11 @@ extends GdUnitTestSuite
 ## P857's Spudder joined P858's Hubcar the cap case is 2967 + 640 = 3607 > 3584; P743's guard
 ## (`test_page_classes.gd`) decides, not the cap (lead 2026-11-30).
 
+const AtlasCache: GDScript = preload("res://tests/ui/support/atlas_cache.gd")
 const CAPTIVES: Array[StringName] = [&"ironward_crew", &"facet_engineers"]
+const NIGHT_CREW: String = "res://data/scenarios/mission_c1m2.tres"
+const SKIRMISH: String = "res://data/scenarios/skirmish_heron_fords.tres"
+const TUTORIAL: String = "res://data/scenarios/tutorial_basics.tres"
 ## The cross page of the index and the neutral sheet, no captive and no select sheet (the whole
 ## match class, select sheet included, is `test_page_classes.gd`'s FLAT_CROSS): main's 2756 and
 ## P858's Hubcar (+35) and P857's Spudder (+94), P798's Motor Hall door (+5), P818's Salt Hall (+6),
@@ -124,6 +128,57 @@ func test_a_mission_page_with_the_captives_and_a_band_at_the_cap_reports_its_bud
 			var base: int = atlas.base(id, &"walk", dir, player)
 			for frame: int in atlas.frame_count_at(base):
 				assert_bool(page.encloses(atlas.frame_region(base, frame))).is_true()
+
+
+## The battle's own bake (B34): `WorldSort.bake` includes the captive sheets the scenario's types
+## wear, so Night Crew's Pump Crew are on its page and drawn; no other captive is.
+func test_the_world_sort_bakes_a_missions_own_captives() -> void:
+	var atlas: IsoAtlas = _baked(NIGHT_CREW)
+	for dir: int in _sheet(&"ironward_crew").directions(&"hull"):
+		assert_int(atlas.base(&"ironward_crew", &"hull", dir)).is_not_equal(-1)
+		assert_int(atlas.base(&"facet_engineers", &"hull", dir)).is_equal(-1)
+	assert_array(WorldSort.mission_only_ids(IsoAtlas.load_sheets())).is_equal(
+		[&"facet_engineers", &"ironward_crew"]
+	)
+
+
+## A skirmish and the tutorial register no captive type, so their pages carry none.
+func test_a_skirmish_and_the_tutorial_bake_no_captive() -> void:
+	for path: String in [SKIRMISH, TUTORIAL]:
+		var atlas: IsoAtlas = _baked(path)
+		for id: StringName in CAPTIVES:
+			assert_int(atlas.base(id, &"hull", 0)).override_failure_message(path).is_equal(-1)
+
+
+## Through the shared cache (`WorldSort.bake_through`, B17): a skirmish baked first is not handed
+## back for the mission; the mission is a new bake that holds its captives, and its key names them.
+func test_a_mission_after_a_skirmish_is_a_new_bake_through_the_cache() -> void:
+	var cache: RefCounted = AtlasCache.new()
+	WorldSort.bake_through = cache.through
+	var skirmish: WorldSort = _sort()
+	var first: IsoAtlas = skirmish.bake(load(SKIRMISH) as ScenarioDef)
+	var mission: WorldSort = _sort()
+	var second: IsoAtlas = mission.bake(load(NIGHT_CREW) as ScenarioDef)
+	WorldSort.bake_through = Callable()
+	assert_object(second).is_not_same(first)
+	assert_int(cache.bakes).is_equal(2)
+	assert_int(second.base(&"ironward_crew", &"hull", 0)).is_not_equal(-1)
+	assert_str(mission._cache_key()).contains('include [&"ironward_crew"]')
+	assert_str(skirmish._cache_key()).contains("include []")
+
+
+func after_test() -> void:
+	WorldSort.bake_through = Callable()
+
+
+func _sort() -> WorldSort:
+	var sort: WorldSort = auto_free(WorldSort.new())
+	add_child(sort)
+	return sort
+
+
+func _baked(path: String) -> IsoAtlas:
+	return _sort().bake(load(path) as ScenarioDef)
 
 
 func _sheet(id: StringName) -> IsoSheetDef:
