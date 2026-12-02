@@ -127,6 +127,11 @@ static func add(
 	return id
 
 
+## P195g-1 DIAGNOSTIC (never merged).
+static var p195_defer: bool = false
+static var p195_pending: bool = false
+
+
 ## Blocks the width x height tiles from (col, line) as a building's footprint: cost 0 for every
 ## ground class, the mines on it cleared, `map_version` up once with the flow cache invalidated,
 ## and every ATTACK row whose goal tile is now inside re-picks its approach point. `add()` ends with
@@ -135,8 +140,11 @@ static func add(
 static func block(world: World, col: int, line: int, width: int, height: int) -> void:
 	_write_cost(world, col, line, width, height, false)
 	Mines.clear_footprint(world, col, line, width, height)  # A placed building removes mines.
-	world.map_version += 1
-	world.flow.invalidate(world.map_version)
+	if p195_defer:  # P195g-1 DIAGNOSTIC: one bump after all of the tick's Commands.
+		p195_pending = true
+	else:
+		world.map_version += 1
+		world.flow.invalidate(world.map_version)
 	_repick(world, col, line, width, height)
 
 

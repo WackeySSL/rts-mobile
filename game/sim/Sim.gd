@@ -48,11 +48,18 @@ static func step(world: World, commands: Array[Command], probe: SimProbe = null)
 		commands.erase(null)
 		world.dropped_commands += 1
 	commands.sort_custom(Command.compare)
+	Buildings.p195_defer = true
+	Buildings.p195_pending = false
 	for command: Command in commands:
 		if command.tick == world.tick:
 			_apply(world, command)
 		else:
 			world.dropped_commands += 1
+	Buildings.p195_defer = false
+	if Buildings.p195_pending:
+		Buildings.p195_pending = false
+		world.map_version += 1
+		world.flow.invalidate(world.map_version)
 	if probe != null:
 		probe.mark(SimProbe.Phase.COMMANDS)
 	# MatchLoop hashes after this step, on the tick this one counts last: no flow slice on that step
