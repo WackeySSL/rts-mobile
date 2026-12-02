@@ -197,7 +197,7 @@ void Pass::run() {
 		max_x = (rules_.map_w < cols * MILLI_PER_TILE ? rules_.map_w : cols * MILLI_PER_TILE) - 1;
 		max_y = (rules_.map_h < rules_.map_rows * MILLI_PER_TILE ? rules_.map_h : rules_.map_rows * MILLI_PER_TILE) - 1;
 	}
-	for (int64_t row = 0; row < count; row++) {
+	for (int64_t row = count - 1; row >= 0; row--) {
 		const int64_t order = rows_.order.get(row);
 		int64_t step_x = rows_.intent_x.get(row) + rows_.push_x.get(row);
 		int64_t step_y = rows_.intent_y.get(row) + rows_.push_y.get(row);
