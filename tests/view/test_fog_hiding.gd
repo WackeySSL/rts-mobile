@@ -354,11 +354,11 @@ func test_a_shot_shows_its_tracer_when_either_end_is_seen_and_its_flash_when_the
 	_tick_with(EffectsRig.shot(SEEN, DARK, 0))  # A shooter in sight: the tracer and the flash.
 	assert_int(_effects.active_count()).is_equal(2)
 	assert_int(_effects.line_count()).is_equal(2)  # The outline pass and the colour pass.
-	assert_int(_effects.quad_count()).is_equal(1)
+	assert_int(_effects.flashes.count()).is_equal(2)  # The muzzle flash: a halo and a core.
 	_tick_with(EffectsRig.shot(DARK, SEEN, 0))  # An enemy shoots at an own unit from the dark.
 	assert_int(_effects.active_count()).is_equal(3)  # The tracer, which reaches the seen end.
 	assert_int(_effects.line_count()).is_equal(4)
-	assert_int(_effects.quad_count()).is_equal(1)  # No new flash: its tile is dark.
+	assert_int(_effects.flashes.count()).is_equal(2)  # No new flash: its tile is dark.
 	_tick_with(EffectsRig.shot(DARK, DARK + Vector2i(2000, 0), 0))
 	assert_int(_effects.active_count()).is_equal(3)  # Neither end seen: nothing.
 	_tick_with(EffectsRig.shot(SEEN, SEEN + Vector2i(1500, 0), 0))
@@ -441,18 +441,18 @@ func test_a_projectile_shot_from_the_dark_shows_nothing_until_it_lands_in_sight(
 	assert_int(speed).is_greater(0)  # The cannon fires a shell.
 	_tick_with(EffectsRig.shot(SEEN, DARK, 0))  # Fired from sight: the flash.
 	assert_int(_effects.line_count()).is_equal(0)
-	assert_int(_effects.quad_count()).is_equal(1)
+	assert_int(_effects.flashes.count()).is_equal(2)
 	_tick_with(EffectsRig.shot(DARK, SEEN, 0))  # Fired from the dark at an own unit: no flash.
 	assert_int(_effects.active_count()).is_equal(1)
-	_tick_with(EffectsRig.impact(SEEN, 0))  # The shell comes down in sight: a puff.
-	assert_int(_effects.active_count()).is_equal(2)
+	_tick_with(EffectsRig.impact(SEEN, 0))  # The shell comes down in sight: a puff and its flash.
+	assert_int(_effects.active_count()).is_equal(3)
 	_tick_with(EffectsRig.impact(DARK, 0))  # And one in the dark does not.
-	assert_int(_effects.active_count()).is_equal(2)
+	assert_int(_effects.active_count()).is_equal(3)
 	_runner.scenario.local_player = 2  # Red sees tile (34, 10) and not tank 1's tile.
 	_tick_with(EffectsRig.impact(SEEN, 0))
-	assert_int(_effects.active_count()).is_equal(2)
-	_tick_with(EffectsRig.impact(RED_31, 0))
 	assert_int(_effects.active_count()).is_equal(3)
+	_tick_with(EffectsRig.impact(RED_31, 0))
+	assert_int(_effects.active_count()).is_equal(5)
 
 
 func test_a_death_in_the_dark_shows_no_burst_unless_the_unit_was_the_players_own() -> void:
@@ -476,7 +476,7 @@ func test_a_death_in_the_dark_shows_no_burst_unless_the_unit_was_the_players_own
 func test_a_fight_in_the_dark_takes_no_slot_of_the_ring() -> void:
 	_effects.capacity = 4
 	_tick_with(EffectsRig.impact(SEEN, 0) + EffectsRig.impact(SEEN + Vector2i(1000, 0), 0))
-	assert_int(_effects.active_count()).is_equal(2)
+	assert_int(_effects.active_count()).is_equal(4)  # Each: its puff and its flash.
 	for _tick: int in 60:  # An unseen battle that would overwrite a ring of four many times over.
 		_tick_with(
 			(
@@ -485,7 +485,7 @@ func test_a_fight_in_the_dark_takes_no_slot_of_the_ring() -> void:
 				+ EffectsRig.died(DARK, 0, 9, 2)
 			)
 		)
-	assert_int(_effects.active_count()).is_equal(2)  # Both puffs in sight are still there.
+	assert_int(_effects.active_count()).is_equal(4)  # Both puffs in sight are still there.
 	assert_int(_effects.quad_count()).is_equal(2)
 
 

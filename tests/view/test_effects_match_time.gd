@@ -57,7 +57,13 @@ func test_the_same_tick_and_alpha_give_the_same_plan_and_the_same_looks() -> voi
 		_layers[index]._process(0.0)
 	var one: EffectsLayer = _layers[0]
 	var two: EffectsLayer = _layers[1]
-	assert_int(one.quad_count()).is_greater(2)
+	assert_int(one.quad_count()).is_equal(2)  # The dust and the burst; the flashes are coded.
+	assert_int(one.flashes.count()).is_equal(6)  # Two muzzle flashes and an impact's, two each.
+	assert_int(two.flashes.count()).is_equal(one.flashes.count())
+	for coded: int in one.flashes.count():
+		assert_object(two.flashes.code(coded)).is_equal(one.flashes.code(coded))
+		assert_object(two.flashes.rect(coded)).is_equal(one.flashes.rect(coded))
+		assert_object(two.flashes.origin(coded)).is_equal(one.flashes.origin(coded))
 	assert_int(two.quad_count()).is_equal(one.quad_count())
 	assert_int(two.line_count()).is_equal(one.line_count())
 	var looks: Dictionary[int, bool] = {}
@@ -71,8 +77,11 @@ func test_the_same_tick_and_alpha_give_the_same_plan_and_the_same_looks() -> voi
 		assert_object(two.line_color(line)).is_equal(one.line_color(line))
 	# A look is `LifeClock.mix` of the event's id, its tick and its kind.
 	var shooter_id: int = _battle_events(0)[1]
-	var salt: int = 100 * EffectsLayer.KINDS + EffectsLayer.Kind.FLASH
-	assert_int(one.quad_look(0)).is_equal(LifeClock.mix(shooter_id, salt))
+	var salt: int = 100 * EffectsLayer.KINDS + EffectsLayer.Kind.MUZZLE
+	# The muzzle flash's coded quads take the look's low byte as their seed (P888).
+	assert_int(one.flashes.code(0).b8).is_equal(LifeClock.mix(shooter_id, salt) & 255)
+	var puff_salt: int = 100 * EffectsLayer.KINDS + EffectsLayer.Kind.PUFF
+	assert_int(one.quad_look(0)).is_equal(LifeClock.mix(1, puff_salt))  # The impact's id is 1.
 
 
 func test_a_pause_freezes_a_hit_and_a_blast_over_60_frames() -> void:

@@ -483,6 +483,31 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## `flame_cool` times this, orange at its tip where the core (age 0) is white-yellow.
 @export_range(0.0, 1.0) var proj_flame_age: float = 0.3
 
+## Muzzle and impact flashes (P888, plan `docs/plans/2026-12-01-projectile-look.md` section 2 point
+## 8, `EffectsLayer`), through the FX uber shader. A muzzle flash (every SHOT of a weapon with a
+## `flash_px` row) holds full alpha for `muzzle_hold_ms` of match time, then fades linearly to 0 at
+## `muzzle_life_ms` (STYLE.md: 40 and 100). It is a GLOW halo and a JET core along the shot's
+## heading, white-yellow at age 0; the sizes are shares of the weapon's `flash_px` side:
+## `muzzle_halo` (x diameter, y alpha, z how far along the core its centre lies, a share of the
+## core's length) and `muzzle_core` (x length, y width, z alpha). The core's base stands on the
+## barrel tip: `EffectsLayer.muzzle_px` is where the old star's centre stood, so the tip is
+## `muzzle_back_px` (per weapon id, else `muzzle_back_default_px`) px nearer the shooter.
+@export var muzzle_hold_ms: int = 40
+@export var muzzle_life_ms: int = 100
+@export var muzzle_halo: Vector3 = Vector3(1.6, 0.8, 0.25)
+@export var muzzle_core: Vector3 = Vector3(0.7, 0.6, 1.0)
+@export var muzzle_back_px: Dictionary[StringName, float] = {&"tank_cannon": 15.0}
+@export var muzzle_back_default_px: float = 2.0
+## The short bright flash where a projectile lands (an IMPACT), on top of the dust: a radial burst
+## of two GLOWs on the ground point (no jet, so no hard edge), held for `impact_flash_hold_ms` and
+## gone at `impact_flash_life_ms`. Its base side is the dust's width (`EffectsLayer.puff_px`) or,
+## for a splash, the damage circle's, times `impact_flash_scale`; `impact_flash_halo` and
+## `impact_flash_core` (x diameter, y alpha) are shares of that side.
+@export var impact_flash_hold_ms: int = 20
+@export var impact_flash_life_ms: int = 80
+@export var impact_flash_scale: float = 0.45
+@export var impact_flash_halo: Vector2 = Vector2(1.0, 0.8)
+@export var impact_flash_core: Vector2 = Vector2(0.5, 1.0)
 ## The climb and arc of a shot (P885b, plan `docs/plans/2026-12-01-projectile-look.md` section 2
 ## point 5), read by `ProjectileArc`. `proj_arc` names a profile per weapon id: the artillery's
 ## shells `lob`, the two missiles `climb`, every other weapon none (a flat, level flight). A
