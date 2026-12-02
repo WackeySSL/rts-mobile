@@ -167,11 +167,13 @@ static func build(
 	walls: Dictionary[StringName, Image] = {},
 	_wall_shade: int = 0,
 	recolour: Callable = Callable(),
-	include: Array[StringName] = []
+	include: Array[StringName] = [],
+	cross: Dictionary[StringName, PackedInt32Array] = {}
 ) -> IsoAtlas:
 	var started: int = Time.get_ticks_usec()
 	var atlas: IsoAtlas = IsoAtlas.new()
-	var plan: Plan = _collect(sheets, players, reader if reader.is_valid() else read_text, include)
+	var read: Callable = reader if reader.is_valid() else read_text
+	var plan: Plan = _collect(sheets, players, read, include, cross)
 	var band: Dictionary[StringName, Image] = wall_band(walls)
 	var rows: int = band_rows(band)
 	if rows > WALL_BAND_ROWS_MAX:
@@ -198,9 +200,11 @@ static func planned_page(
 	reader: Callable = Callable(),
 	page: int = PAGE_SORTED,
 	include: Array[StringName] = [],
-	band: Dictionary[StringName, Image] = {}
+	band: Dictionary[StringName, Image] = {},
+	cross: Dictionary[StringName, PackedInt32Array] = {}
 ) -> Vector2i:
-	var plan: Plan = _collect(sheets, players, reader if reader.is_valid() else read_text, include)
+	var read: Callable = reader if reader.is_valid() else read_text
+	var plan: Plan = _collect(sheets, players, read, include, cross)
 	var order: Array[StringName] = _packing_order(plan, page)
 	if order.is_empty() and page != PAGE_SORTED:
 		return Vector2i.ZERO
@@ -531,12 +535,15 @@ static func read_text(path: String) -> String:
 	return FileAccess.get_file_as_string(path)
 
 
-## What to rasterise, found before anything is: a slot per distinct baked frame.
+## What to rasterise, found before anything is: a slot per distinct baked frame. A player bakes the
+## sheets of its own faction and the neutral ones, and a sheet of another faction where `cross`
+## names the player for its art id (B35: a mission's neutral or claimed vehicle of the other side).
 static func _collect(
 	sheets: Array[IsoSheetDef],
 	players: Array[IsoPlayerArt],
 	read: Callable,
-	include: Array[StringName] = []
+	include: Array[StringName] = [],
+	cross: Dictionary[StringName, PackedInt32Array] = {}
 ) -> Plan:
 	var plan: Plan = Plan.new()
 	for player: int in players.size():
@@ -547,7 +554,8 @@ static func _collect(
 		for sheet: IsoSheetDef in sheets:
 			if sheet.mission_only and sheet.art_id not in include:
 				continue
-			if sheet.faction == art.faction or sheet.faction == NEUTRAL:
+			var crossed: bool = cross.has(sheet.art_id) and player in cross[sheet.art_id]
+			if sheet.faction == art.faction or sheet.faction == NEUTRAL or crossed:
 				_collect_sheet(plan, sheet, art, player, read)
 	return plan
 

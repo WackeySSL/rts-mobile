@@ -216,7 +216,38 @@ const FRAME_PATH: Dictionary[String, Array] = {
 	# P882: the projectile layer's frame (the plan, the per-frame kinds and the draw). `_grow` and
 	# `_grow_weapons` run when a snapshot has more slots or weapons than before, not every frame.
 	"res://game/view/ProjectileLayer.gd":
-	["_process", "_plan", "_refresh_kinds", "_glided", "_draw"],
+	[
+		"_process",
+		"_plan",
+		"_plan_exhaust",
+		"_refresh_kinds",
+		"_glided",
+		"_draw",
+		"paint_exhaust",
+		"exhaust_count",
+		"drawn_exhaust",
+	],
+	# P883: the missiles' exhaust plan and its paint, per frame, into EffectsLayer's FxUber item.
+	"res://game/view/ProjectileExhaust.gd":
+	[
+		"refresh",
+		"begin",
+		"tail_tiles",
+		"rim_px",
+		"add",
+		"count",
+		"drawn",
+		"skip",
+		"nozzle",
+		"back_angle",
+		"kind",
+		"part_drawn",
+		"part_code",
+		"part_origin",
+		"part_angle",
+		"part_rect",
+		"paint",
+	],
 	"res://game/view/VehicleDamage.gd":
 	["follow", "_place_loose", "_point", "apply", "cost", "stage_of"],
 	"res://game/view/BuildingAnims.gd": ["phase_ms", "frame_at", "low_power"],

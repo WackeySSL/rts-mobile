@@ -122,6 +122,9 @@ const TRACER_STEP_MILLI: int = 250  ## A quarter tile: how far a clipped tracer 
 @export var reveal_enemies: bool = false
 ## Where the crater of a landed rupture goes (P112b); null: the burst only.
 @export var decals: DecalLayer
+## The projectile layer whose missile exhausts (P883) this layer paints into its FxUber item; null:
+## none are drawn.
+@export var projectiles: ProjectileLayer
 ## The look: palette colours, exports of this world-space layer like the other view layers'.
 @export var tracer_color: Color = Color("FFD84D")
 @export var edge_color: Color = FeedbackStyle.OUTLINE
@@ -237,6 +240,7 @@ func _ready() -> void:
 	if life == null:
 		life = DEFAULT_LIFE
 	_fx = FxUber.attach(self)
+	_fx.painter = _paint_coded
 	get_viewport().size_changed.connect(_read_dp)
 	_read_dp()
 	if runner != null:
@@ -248,10 +252,25 @@ func _process(_delta: float) -> void:
 	var snap: MatchSnapshot = runner.snapshot if runner != null else null
 	if snap != null:
 		_follow_match(snap)
-		_fx.follow(LifeClock.ms(snap, runner.alpha()), life.reduced)
+		_fx.follow(LifeClock.ms(snap, runner.alpha()), life.reduced, life)  # The data's ramp.
 	_plan()
 	if had_plan or _lines > 0 or _quads > 0:
 		queue_redraw()
+	# ProjectileLayer is processed before this layer (its node comes first in main.tscn and
+	# perf_arena.tscn), so the exhaust painted below is this frame's plan, not the last one.
+	if projectiles != null and (projectiles.exhaust_count() > 0 or projectiles.drawn_exhaust() > 0):
+		_fx.queue_redraw()  # The missiles' exhaust (P883), and the frame that clears it.
+
+
+## Paints the shader's quads into the FxUber item: the missiles' exhaust (P883). Reduced effects
+## have no material and no sprite for it, so nothing.
+func _paint_coded(item: CanvasItem) -> void:
+	if projectiles == null:
+		return
+	if life.reduced:
+		projectiles.exhaust().skip()
+	else:
+		projectiles.paint_exhaust(item)
 
 
 ## The kind (`Kind`) of the newest effect, -1 for none; for the tests.
