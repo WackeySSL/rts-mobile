@@ -14,8 +14,8 @@
 ; 2026-12-01). The words of Ridge Watch and Ford Run (`mission.c1m3.*`, `mission.c1m4.*`, P715)
 ; are approved by Michael, 2026-12-02 (his yes to the copy table and the mission tuning). Units
 ; and buildings are named by `{type_id}` (MissionText.resolved). The words of Black Box and The
-; Treadline (`mission.c1m5.*`, `mission.c1m6.*`, P716) are the copy table sent to Michael on
-; 2026-12-02 with the lead's two corrections, his answer pending.
+; Treadline (`mission.c1m5.*`, `mission.c1m6.*`, P716) are approved by Michael, 2026-12-02 (his yes
+; to the copy with the lead's two corrections, the help title, the tuning and the look).
 
 [ext_resource type="Script" path="res://game/ui/tutorial/TutorialTextDef.gd" id="1_text"]
 
