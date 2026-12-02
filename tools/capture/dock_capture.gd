@@ -6,7 +6,7 @@ extends Node
 ## cargo bar shows).
 ##   xvfb-run -a -s "-screen 0 2560x1440x24" godot --rendering-driver opengl3 \
 ##     --resolution 2560x1440 --path . \
-##     res://scenes/dev/dock_capture.tscn -- --out=<dir> --faction=fossil|renew [--tag=landscape]
+##     res://tools/capture/dock_capture.tscn -- --out=<dir> --faction=fossil|renew [--tag=landscape]
 ## The Xvfb screen must match the resolution (1440x2560 for portrait): the HUD keeps to the
 ## display's safe area, and Xvfb's default 1280x1024 screen squeezes it mid-window.
 ## Writes `<tag>-<faction>-arriving.png` and `<tag>-<faction>-docked.png` at zoom 1.

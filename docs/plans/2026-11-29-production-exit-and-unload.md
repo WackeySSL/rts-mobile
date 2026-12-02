@@ -267,6 +267,13 @@ kernels" checklist where it touches `native/`.
 | P822 | **Income proof:** cross and mirror sets on the three maps in GitHub Actions; per-faction income against today's baseline; ADR 0033's top-share band; ROADMAP box | qa-engineer | P812, P814, P815, P796 | ~40 | CI report; lead |
 | P823 | *Conditional:* **jamb overlay**, the door frame drawn over the emerging tank, only if Michael finds the overlap wrong at P798/P799 | touch-ux-dev | P798, P799 | ~120 | sort and overlay tests; **Gate: Michael** |
 
+Note (2026-12-01, P824, ADR 0061 §2 amended: one kind per field; the rows above stay as written):
+- **P821 is withdrawn.** A field holds one kind, so there is nothing inside it to tell apart.
+- **P822 is re-scoped** to the whole-field rule. It depends on P825 and P827 of
+  `docs/plans/2026-12-01-separate-fields.md` (and on P796 as before), not on P812, P814 and P815.
+  It measures per-seat income against the pre-P825 baseline on the fields nearer each seat. Its
+  acceptance is in that plan.
+
 All rows are under about 400 production lines. Split seams if a row grows: P792 into the door
 timer and hold versus the birth and deferral skips; P793 into the INTENTS part and the INTEGRATE
 twin (only together with its kernel); P812 into the scan and the yields.

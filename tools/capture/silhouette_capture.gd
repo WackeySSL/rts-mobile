@@ -4,7 +4,7 @@ extends Node
 ## four tanks are put round one wall: an own and an enemy tank behind it (their silhouettes show
 ## through it) and an own and an enemy tank in front of it. Not part of the game.
 ##   xvfb-run -a -s "-screen 0 1400x1400x24" godot --rendering-driver opengl3 --path . \
-##     res://scenes/dev/silhouette_capture.tscn -- --out=<dir>
+##     res://tools/capture/silhouette_capture.tscn -- --out=<dir>
 ## Writes `sil-<landscape|portrait>-<zoom>x-<A|B>.png` (`--look=a` for A, B by default), at zoom
 ## 0.75, 1.0 and 2.0.
 

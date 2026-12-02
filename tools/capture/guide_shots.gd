@@ -3,7 +3,7 @@ extends Node
 ## It drives the real main scene to the state of one beat, as the chain sweep does (the sweep's
 ## `ChainRig` and the mid-play fixtures of `tests/ui/tutorial/support/`), at the six sizes of
 ## ADR 0015 (`tests/support/screen_sizes.gd`), and saves the viewport as a PNG at 1x:
-##   xvfb-run -a godot --rendering-driver opengl3 --path . res://scenes/dev/guide_shots.tscn \
+##   xvfb-run -a godot --rendering-driver opengl3 --path . res://tools/capture/guide_shots.tscn \
 ##     -- --out=<dir>
 ## The shots (`specs()`): four beats at each of the six sizes, one more with Reduced effects on, and
 ## `support/mine` on the Web phone of 2400x912, where the truck stands under the card's Next and the

@@ -3,7 +3,7 @@ extends Node
 ## compares every pixel's coverage with the GDScript twin `WallCover.covered`, for two unit ground
 ## heights, and its colour and alpha with `WallCover.silhouette_colour`, in both looks (A and B).
 ## The shader's output is not headless; this is the render test, to run under a real renderer:
-##   xvfb-run -a godot --rendering-driver opengl3 --path . res://scenes/dev/silhouette_probe.tscn
+##   xvfb-run -a godot --rendering-driver opengl3 --path . res://tools/capture/silhouette_probe.tscn
 ## Prints `silhouette_probe: PASS` or `FAIL` and quits with code 0 or 1. A pixel whose centre lies
 ## within a hair of a cell edge may round either way: up to MISMATCH_MAX_PER_MILLE per thousand of
 ## the pixels may differ. Opened without a real renderer (the scene scan) it does nothing.
