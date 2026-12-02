@@ -113,7 +113,7 @@ script = ExtResource("14_mygsh")
 owner = 1
 unit = ExtResource("21_r0wru")
 count = 1
-origin_tile = Vector2i(12, 52)
+origin_tile = Vector2i(14, 51)
 columns = 2
 
 [sub_resource type="Resource" id="Resource_vwp8j"]
@@ -145,7 +145,7 @@ script = ExtResource("14_mygsh")
 owner = 1
 unit = ExtResource("25_524xp")
 count = 1
-origin_tile = Vector2i(14, 46)
+origin_tile = Vector2i(17, 46)
 columns = 2
 
 [sub_resource type="Resource" id="Resource_3a5j8"]
