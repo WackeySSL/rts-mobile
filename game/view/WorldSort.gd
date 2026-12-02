@@ -42,6 +42,7 @@ const Z_BARS: int = 30
 const ART_SCALE: float = 0.5  ## World px per px of the 2x art, before the bake scale.
 const FACTION_FILE: String = "res://data/factions/%s.tres"
 const DEFAULT_FACTION: StringName = &"fossil"
+const TEAM_LOOK: String = "res://data/team_look.tres"  ## The neutral triad (B36).
 ## The triads a player can wear (ADR 0023 section 5): player 1 the first, player 2 the second,
 ## unless the scenario says otherwise (`ScenarioDef.team_triads`, `triad_index`).
 const TRIADS: Array[Array] = [
@@ -91,7 +92,11 @@ var _sheets: Dictionary[StringName, IsoSheetDef] = {}  ## The baked art ids.
 ## Type id to the art id it wears, for the types that wear another's (`UnitDef.art_type_id`).
 var _art_alias: Dictionary[StringName, StringName] = {}
 var _silhouette: ShaderMaterial = null  ## The one material of every silhouette, made on demand.
-var _arts: Array[IsoPlayerArt] = []  ## Owner n is entry n - 1.
+var _arts: Array[IsoPlayerArt] = []  ## Owner n is entry n - 1; the neutral arts after them (B36).
+var _players: int = 0  ## The owners' arts at the front of `_arts`.
+## A mission's neutral art per faction (B36): the atlas player an owner of 0 draws a sheet of that
+## faction with, in the grey `neutral_triad`.
+var _neutral_slots: Dictionary[StringName, int] = {}
 var _muzzles: PackedFloat32Array = PackedFloat32Array()  ## Per weapon index of the match, px.
 var _neutral: IsoSheetDef  ## The neutral sheet of this bake, null when there is none.
 var _mark: IsoSheetDef  ## The select sheet of this bake, null when there is none.
@@ -188,7 +193,10 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 			sheets.append(sheet)
 	var include: Array[StringName] = mission_only_ids(sheets)
 	var arts: Array[IsoPlayerArt] = player_arts(scenario, sheets)
-	var cross: Dictionary[StringName, PackedInt32Array] = cross_players(scenario, arts.size())
+	var players: int = arts.size()
+	var neutrals: Array[StringName] = neutral_factions(scenario, sheets)
+	arts.append_array(neutral_arts(neutrals))
+	var cross: Dictionary[StringName, PackedInt32Array] = cross_players(scenario, players, sheets)
 	# After the art-id filter and after `player_arts`, whose faction lookup reads the type sheets.
 	var neutral: IsoSheetDef = IsoAtlas.load_neutral_sheet(neutral_path)
 	var mark: IsoSheetDef = IsoAtlas.load_neutral_sheet(mark_path)
@@ -203,6 +211,10 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 	if key != _key:
 		_key = key
 		_arts = arts
+		_players = players
+		_neutral_slots.clear()
+		for index: int in neutrals.size():
+			_neutral_slots[neutrals[index]] = players + index
 		_sheets.clear()
 		for sheet: IsoSheetDef in sheets:
 			_sheets[sheet.art_id] = sheet
@@ -307,7 +319,7 @@ func muzzle_px(weapon: int) -> float:
 
 ## The atlas player of `owner_id`: owners 1..N in order, the nearest for one past the ends.
 func slot_of(owner_id: int) -> int:
-	return clampi(owner_id - 1, 0, maxi(_arts.size() - 1, 0))
+	return clampi(owner_id - 1, 0, maxi(_players - 1, 0))
 
 
 ## The art of `owner_id` (its faction and triad), as `slot_of` picks it; null before the first bake.
@@ -316,9 +328,9 @@ func art_of(owner_id: int) -> IsoPlayerArt:
 	return _arts[slot_of(owner_id)] if not _arts.is_empty() else null
 
 
-## How many players the atlas holds art for.
+## How many players (owners 1..N) the atlas holds art for; a neutral grey art (B36) is no owner's.
 func art_count() -> int:
-	return _arts.size()
+	return _players
 
 
 ## The mid colour of `owner_id`'s triad, for what stands in for art that is not in the atlas.
@@ -375,7 +387,10 @@ func show_frame(
 ## owner's faction lacks the frames. A base belongs to the atlas it came from: `sync` makes a new
 ## one for a new match's art, so ask again after a `sync`, when the sprites are dressed.
 func base_of(sheet_def: IsoSheetDef, part: StringName, dir: int, owner_id: int) -> int:
-	return atlas.base(sheet_def.art_id, part, dir, slot_of(owner_id))
+	var slot: int = slot_of(owner_id)
+	if owner_id == 0 and _neutral_slots.has(sheet_def.faction):
+		slot = _neutral_slots[sheet_def.faction]  # A mission's neutral wears grey (B36).
+	return atlas.base(sheet_def.art_id, part, dir, slot)
 
 
 ## How many frames the group at `base_index` (`base_of`) has: what a layer wraps its frame number
@@ -469,25 +484,78 @@ static func art_ids(scenario: ScenarioDef) -> Dictionary[StringName, bool]:
 
 ## The atlas players (0 is owner 1) that must hold the art of a mission's neutral vehicles though
 ## their faction may differ (B35): per art id that a neutral spawn of the mission wears (in its
-## spawns or a trigger's), player 0, whose art an owner of 0 draws with (`slot_of`), and the seat
-## (`local_player`), who may claim it. A scenario with no mission has none, so a skirmish bakes as
-## before.
+## spawns or a trigger's), its faction's grey art after the `players` owners' (B36,
+## `neutral_factions`; player 0, whose art `slot_of` gives an owner of 0, when `sheets` lacks its
+## sheet) and the seat (`local_player`), who may claim it. A scenario with no mission has none, so
+## a skirmish bakes as before.
 static func cross_players(
-	scenario: ScenarioDef, players: int
+	scenario: ScenarioDef, players: int, sheets: Array[IsoSheetDef] = []
 ) -> Dictionary[StringName, PackedInt32Array]:
 	var found: Dictionary[StringName, PackedInt32Array] = {}
 	if scenario == null or scenario.mission == null or players <= 0:
 		return found
+	var neutrals: Array[StringName] = neutral_factions(scenario, sheets)
+	var seat: int = clampi(scenario.local_player - 1, 0, players - 1)
+	for spawn: SpawnDef in _neutral_spawns(scenario):
+		var id: StringName = art_id_of(spawn.unit)
+		# Its grey art (B36) where the sheet is known, else player 0's; and the seat's, who claims it.
+		var neutral: int = neutrals.find(_faction_of_id(sheets, id))
+		var slots: PackedInt32Array = PackedInt32Array([0 if neutral < 0 else players + neutral])
+		if seat != slots[0]:
+			slots.append(seat)
+		found[id] = slots
+	return found
+
+
+## The factions of the sheets that a mission's neutral spawns wear, sorted: one grey art each (B36),
+## at the atlas players after the owners', in this order. None without a mission.
+static func neutral_factions(
+	scenario: ScenarioDef, sheets: Array[IsoSheetDef]
+) -> Array[StringName]:
+	var found: Array[StringName] = []
+	if scenario == null or scenario.mission == null:
+		return found
+	for spawn: SpawnDef in _neutral_spawns(scenario):
+		var faction: StringName = _faction_of_id(sheets, art_id_of(spawn.unit))
+		if faction != &"" and faction not in found:
+			found.append(faction)
+	found.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	return found
+
+
+## The grey arts of `factions` (`neutral_factions`): each faction's key triad recoloured to the
+## `neutral_triad` of `TEAM_LOOK`, under a faction name no sheet has, so only the sheets
+## `cross_players` names bake for it.
+static func neutral_arts(factions: Array[StringName]) -> Array[IsoPlayerArt]:
+	var arts: Array[IsoPlayerArt] = []
+	var look: TeamLookDef = load(TEAM_LOOK) as TeamLookDef
+	for faction: StringName in factions:
+		var def: FactionDef = load(FACTION_FILE % faction) as FactionDef
+		var art: IsoPlayerArt = IsoPlayerArt.make(def.id, def.key_triad, look.neutral_triad)
+		art.faction = StringName("neutral_%s" % faction)
+		arts.append(art)
+	return arts
+
+
+## Every neutral spawn of the mission of `scenario`: its own and its triggers'.
+static func _neutral_spawns(scenario: ScenarioDef) -> Array[SpawnDef]:
+	var found: Array[SpawnDef] = []
 	var spawns: Array[SpawnDef] = scenario.spawns.duplicate()
 	for trigger: MissionTriggerDef in scenario.mission.triggers:
 		for action: MissionActionDef in trigger.actions:
 			spawns.append_array(action.spawns)
-	var seat: int = clampi(scenario.local_player - 1, 0, players - 1)
 	for spawn: SpawnDef in spawns:
 		if spawn != null and spawn.owner == 0 and spawn.unit != null:
-			var slots: PackedInt32Array = PackedInt32Array([0] if seat == 0 else [0, seat])
-			found[art_id_of(spawn.unit)] = slots
+			found.append(spawn)
 	return found
+
+
+## The faction of the sheet of art id `id` among `sheets`, `&""` for none.
+static func _faction_of_id(sheets: Array[IsoSheetDef], id: StringName) -> StringName:
+	for sheet: IsoSheetDef in sheets:
+		if sheet.art_id == id:
+			return sheet.faction
+	return &""
 
 
 ## The art ids of the mission-only sheets among `sheets` (a scenario's own), sorted: what

@@ -92,6 +92,7 @@ var docks: DockView = DockView.new()  ## The docked tankers (P800); the health b
 var _serial: int = -1  ## match_serial the rigs were made for.
 var _rows_version: int = -1  ## rows_version the rigs follow.
 var _ids: PackedInt32Array = PackedInt32Array()  ## Unit id of rig `i`.
+var _owners: PackedInt32Array = PackedInt32Array()  ## Owner of rig `i` as dressed (B36: a CLAIM).
 var _rigs: Array[Node2D] = []  ## Null for a building.
 var _live: int = 0  ## The rigs that are not null.
 ## Hull, Turret and Shadow of rig `i` at 3i, 3i + 1 and 3i + 2; null for a type without a turret.
@@ -314,6 +315,7 @@ func _clear_rigs() -> void:
 		if node != null:
 			_pool_rig(node)
 	_ids.clear()
+	_owners.clear()
 	_rigs.clear()
 	_live = 0
 	_layers.clear()
@@ -351,6 +353,7 @@ func _merge(snap: MatchSnapshot) -> void:
 	var turret: PackedFloat64Array = PackedFloat64Array()
 	var last_hp: PackedInt32Array = PackedInt32Array()
 	var hit_ms: PackedInt64Array = PackedInt64Array()
+	var claimed: PackedInt32Array = PackedInt32Array()  # Rows dressed anew for a new owner (B36).
 	rings.resize(count)
 	heading.resize(count)
 	aim.resize(count)
@@ -361,6 +364,13 @@ func _merge(snap: MatchSnapshot) -> void:
 	for row: int in count:
 		while old < old_count and old_ids[old] < ids[row]:
 			_drop_rig(old)
+			old += 1
+		if old < old_count and old_ids[old] == ids[row] and _owners[old] != snap.owner[row]:
+			_drop_rig(old)  # Claimed (`Mission.CLAIMED`): the same id, a new owner, a new rig (B36).
+			heading[row] = _heading[old]
+			aim[row] = _aim[old]
+			turret[row] = _turret[old]
+			claimed.append(row)
 			old += 1
 		if old < old_count and old_ids[old] == ids[row]:
 			rigs.append(_rigs[old])
@@ -398,6 +408,7 @@ func _merge(snap: MatchSnapshot) -> void:
 		_drop_rig(old)
 		old += 1
 	_ids = ids.duplicate()  # Not the snapshot's own array: _clear_rigs() writes it.
+	_owners = snap.owner.duplicate()
 	_rigs = rigs
 	_live = rigs.size() - rigs.count(null)
 	_layers = layers
@@ -411,6 +422,10 @@ func _merge(snap: MatchSnapshot) -> void:
 	_turret = turret
 	_last_hp = last_hp
 	_hit_ms = hit_ms
+	for row: int in claimed:  # A new rig faces d06: turn it to the heading the unit had.
+		if _rigs[row] != null:
+			_show_hull(row, snap.owner[row])
+			_show_turret(row, snap.owner[row])
 	_update_rigs(snap, 0.0)
 
 

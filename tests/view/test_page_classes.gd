@@ -88,7 +88,7 @@ func test_the_mission_page_holds_every_sheet_and_the_band_inside_the_budget() ->
 
 
 ## B35: every shipped mission bakes its own page the way `WorldSort.bake` does, its captives
-## (`include`) and the other faction's sheets of its neutral vehicles (`cross_players`) with them,
+## (`include`) and the sheets of its neutral vehicles (`cross_players`, B36's grey arts) with them,
 ## and that page with today's band stays inside the budget.
 func test_every_mission_page_with_its_neutral_vehicles_fits_the_budget() -> void:
 	for file: String in DirAccess.get_files_at("res://data/scenarios"):
@@ -103,8 +103,10 @@ func test_every_mission_page_with_its_neutral_vehicles_fits_the_budget() -> void
 		var players: Array[IsoPlayerArt] = WorldSort.player_arts(scenario, sheets)
 		var include: Array[StringName] = WorldSort.mission_only_ids(sheets)
 		var cross: Dictionary[StringName, PackedInt32Array] = WorldSort.cross_players(
-			scenario, players.size()
+			scenario, players.size(), sheets
 		)
+		# The grey arts of its neutrals (B36), after the owners', as `WorldSort.bake` lays them.
+		players.append_array(WorldSort.neutral_arts(WorldSort.neutral_factions(scenario, sheets)))
 		for path: String in [IsoAtlas.NEUTRAL_SHEET, IsoAtlas.MARK_SHEET]:
 			sheets.append(IsoAtlas.load_neutral_sheet(path))
 		var page: Vector2i = IsoAtlas.planned_page(
