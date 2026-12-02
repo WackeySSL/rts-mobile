@@ -12,7 +12,9 @@ const SEEDS_PER_CELL: int = 3
 ## The cell visits of each type at 56 and seed 42 (attempts, re-rolls and checks included).
 ## B11b: kestrel_flats takes 9 attempts there now (2 before), map_2 1 (2 before): 547,651,
 ## 384,783 and 249,058 before. All stay under the 3,000,000 budget.
-const PINNED_VISITS: Array[int] = [2221625, 211042, 250434]
+## P826 (the seat and gap checks): kestrel_flats 2,221,625 -> 1,051,986 (its attempts re-roll on
+## the moved stream and one passes sooner); map_2 and map_3 unchanged.
+const PINNED_VISITS: Array[int] = [1051986, 211042, 250434]
 
 
 func _terrain() -> TerrainSetDef:
@@ -257,11 +259,12 @@ func test_when_the_attempts_run_out_the_fallback_recipe_is_built_and_valid() -> 
 
 ## Highlands 64 at seed 6 spent the attempts' whole 3 M visit budget (2,999,032 visits before B8)
 ## before an attempt passed. With the outline pass (P694c) it needs 7 attempts and 2,465,346 visits
-## and no longer runs out, so the preset's budget is cut to 1 M here: the attempts run out again
-## and the fallback recipe comes back, valid, not an empty result (ADR 0055, P694).
+## and no longer runs out, so the preset's budget is cut here: the attempts run out again and the
+## fallback recipe comes back, valid, not an empty result (ADR 0055, P694). P826 (map_3's
+## `ore_tries` 200 and the seat and gap checks) lets it pass within 1 M, so the cut is 400 000.
 func test_when_the_budget_runs_out_the_fallback_recipe_is_built_and_valid() -> void:
 	var preset: MapGenPresetDef = _preset("map_3")
-	preset.visit_budget = 1000000
+	preset.visit_budget = 400000
 	var result: MapGen.Result = _make(preset, 64, 6)
 	assert_bool(result.fallback).is_true()
 	assert_bool(result.ok).is_true()

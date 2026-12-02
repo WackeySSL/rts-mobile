@@ -173,10 +173,7 @@ static func derive_ore_kinds(world: World, factions: Array[FactionDef]) -> void:
 	var count: int = 0
 	for index: int in field.size():
 		count = maxi(count, field[index] + 1)
-	var owner: PackedInt32Array = PackedInt32Array()
-	owner.resize(count)
-	for label: int in count:
-		owner[label] = _nearest_player(world, field, label, anchors)
+	var owner: PackedInt32Array = _nearest_players(world, field, count, anchors)
 	for index: int in cells.size():
 		world.ore_kind[index] = kinds[owner[field[index]]]
 
@@ -206,31 +203,41 @@ static func _anchors(world: World, kinds: PackedInt32Array) -> Array[Vector2i]:
 	return first
 
 
-## The player whose anchor is nearest the field `label` of `field` (per `ore_cell` entry): the least
-## sum over its cells of the Manhattan distance (milli-tiles) from each cell's centre; the lower
-## player on a tie.
-static func _nearest_player(
-	world: World, field: PackedInt32Array, label: int, anchors: Array[Vector2i]
-) -> int:
-	var best: int = -1
-	var least: int = 0
-	for player: int in anchors.size():
-		var anchor: Vector2i = anchors[player]
-		if anchor == NO_ANCHOR:
-			continue
-		var sum: int = 0
-		for index: int in field.size():
-			if field[index] != label:
+## Per field label (0 to `count` - 1 of `field`, per `ore_cell` entry), the player whose anchor
+## is nearest it: the least sum over its cells of the Manhattan distance (milli-tiles) from each
+## cell's centre; the lower player on a tie. One pass over the cells sums every anchored player's
+## distance into a table of `count` times the players, made once.
+@warning_ignore("integer_division")
+static func _nearest_players(
+	world: World, field: PackedInt32Array, count: int, anchors: Array[Vector2i]
+) -> PackedInt32Array:
+	var players: int = anchors.size()
+	var sums: PackedInt64Array = PackedInt64Array()
+	sums.resize(count * players)
+	sums.fill(0)
+	for index: int in field.size():
+		var cell: int = world.ore_cell[index]
+		var x: int = (cell % world.map_cols) * World.MILLI_PER_TILE + World.TILE_CENTRE
+		var y: int = (cell / world.map_cols) * World.MILLI_PER_TILE + World.TILE_CENTRE
+		var row: int = field[index] * players
+		for player: int in players:
+			var anchor: Vector2i = anchors[player]
+			if anchor != NO_ANCHOR:
+				sums[row + player] += absi(x - anchor.x) + absi(y - anchor.y)
+	var owner: PackedInt32Array = PackedInt32Array()
+	owner.resize(count)
+	for label: int in count:
+		var best: int = -1
+		var least: int = 0
+		for player: int in players:
+			if anchors[player] == NO_ANCHOR:
 				continue
-			var cell: int = world.ore_cell[index]
-			var x: int = (cell % world.map_cols) * World.MILLI_PER_TILE + World.TILE_CENTRE
-			@warning_ignore("integer_division")
-			var y: int = (cell / world.map_cols) * World.MILLI_PER_TILE + World.TILE_CENTRE
-			sum += absi(x - anchor.x) + absi(y - anchor.y)
-		if best < 0 or sum < least:
-			best = player
-			least = sum
-	return best
+			var sum: int = sums[label * players + player]
+			if best < 0 or sum < least:
+				best = player
+				least = sum
+		owner[label] = best
+	return owner
 
 
 ## The field of each `ore_cell` entry: 8-connected groups of ore cells, numbered 0, 1, ... in the
