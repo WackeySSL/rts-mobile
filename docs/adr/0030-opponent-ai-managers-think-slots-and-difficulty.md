@@ -814,6 +814,19 @@ Note (2026-12-01, row AI1c, measured and dropped): Hard with `factories_max` 1 a
 (main's Hard: 2-5 with 13 timeouts); its unit spend fell, not rose. Earlier AI1c steps (no
 second refinery step, `defences_max` 2, retreats 25 %, no unit step-back) lost as well. None
 ships: Hard's gap is that no AI wave breaks a defended base, which is code (row AI2a).
+Note (2026-12-02, row AI3, measured and not shipped; Michael's decision): after P825's whole fields
+Normal-vs-Normal ended only about 70 % of matches before the cap (run 46829303175 on 886df8aa9:
+70 of 100, median decided 11833 ticks, about 13 min). A side that lost a big base fight now
+rebuilds in time, so the old collapse-and-counter ending stalls (traces on seeds 1-2 and 11-12;
+no tanker used a middle field before or after P825). Two counters were measured on
+`claude/ai3-counter` (kept as the reference branch, head 829d0b5f0): AI3, a counter once the
+threat at the base is over (run 46855893135: 73 of 100), and AI3b, a counter once the enemy value
+near the base falls under 40 % of its peak (run 46875283743: 69 of 100, about 3 counters per
+player a match). Neither moved the rate: a counter wave breaks a defended base no better than a
+timed one. Michael accepted the post-P825 AI-vs-AI rate as the new reference (about 70 % decided,
+median decided about 13 min); his 8-10 min target (P556) is for matches against a human. Raids on
+the enemy's tankers (the next lever) wait for a human playtest that shows matches against Normal
+dragging.
 With Michael's yes to item B (2026-11-10), row P192b drops the strike building from Normal's
 standard orders. This overturns answer 2 A ("Normal and Hard build and fire") for Normal: Normal's
 `uses_strike` 1 is left with nothing to fire, and Hard keeps its strike.
