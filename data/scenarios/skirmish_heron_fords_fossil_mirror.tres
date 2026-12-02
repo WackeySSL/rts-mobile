@@ -37,9 +37,9 @@ script = ExtResource("2_spawn")
 owner = 2
 unit = ExtResource("9_rifle")
 count = 2
-origin_tile = Vector2i(46, 48)
+origin_tile = Vector2i(48, 48)
 columns = 2
-spacing = 2000
+spacing = -2000
 
 [resource]
 script = ExtResource("1_scenario")
