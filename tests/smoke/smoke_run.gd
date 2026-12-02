@@ -315,7 +315,28 @@ static func run(
 		commands.clear()
 		if counter != null:
 			counter.after_step(world)
+		_p822_sample(world)
 	return expired
+
+
+# --- P822 DIAGNOSTIC (never merged): harvested credits per player at fixed ticks ---
+const P822_TICKS: Array[int] = [2700, 4500, 6750, 9000, 13500]
+static var _p822: Dictionary = {}
+
+
+static func _p822_sample(world: World) -> void:
+	if world.tick == 1:
+		_p822.clear()
+	var at: int = P822_TICKS.find(world.tick)
+	if at < 0:
+		return
+	for player: int in world.stat_harvested.size():
+		if not _p822.has(player):
+			var row: Array[int] = []
+			row.resize(P822_TICKS.size())
+			row.fill(-1)
+			_p822[player] = row
+		_p822[player][at] = world.stat_harvested[player]
 
 
 ## How many of `commands` the sim must drop at the start of this tick because their subject or their
@@ -609,4 +630,7 @@ static func _player(
 		"dusk_fires_radar_chosen": controller.dusk_fires_radar_chosen,
 	}
 	data.merge(counter.player_counts(world, player))
+	data["p822_ticks"] = P822_TICKS
+	data["p822_harvested_at"] = _p822.get(player, [])
+	data["p822_end_tick"] = world.match_end_tick
 	return data
