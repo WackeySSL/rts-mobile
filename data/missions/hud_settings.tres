@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MissionHudSettingsDef" format=3]
+
+; The mission objective card's numbers (ADR 0056 section 14, plan row P710a).
+
+[ext_resource type="Script" path="res://game/ui/missions/MissionHudSettingsDef.gd" id="1_settings"]
+
+[resource]
+script = ExtResource("1_settings")
+card_fold_ms = 6000
+card_max_width_dp = 560.0
+card_max_height_pct = 45
+card_slide_ms = 160

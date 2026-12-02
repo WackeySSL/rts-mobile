@@ -64,7 +64,9 @@ var _quiet: PackedByteArray = PackedByteArray()  ## 1 for a sale's collapse: dus
 
 func _init() -> void:
 	ring.setup(KINDS, Style.DEBRIS + MAX_DIRECTIONS)
+	ring.set_coded(K_FIRE, FxShade.Mode.FLAME)  # P771: the shader's flame.
 	ring.set_pass(K_DUST, FxRing.CLOUD)  # Under the fire and the flash.
+	ring.set_flipbook(K_DUST, &"dust")  # P764: the baked dust, a cell by age, standing on the ground.
 
 
 ## Takes the ring's size, the collapse table's and the looks from `life`.
@@ -78,7 +80,7 @@ func read(life: LifeSettings) -> void:
 	ring.set_style(Style.FIRE, K_FIRE, flash_ms, 0.0, 0.0, life.collapse_fire_grow, alpha, 0.0)
 	var dust: float = float(life.collapse_dust_life_ms)
 	var rise: float = life.collapse_dust_rise_px
-	var grow: Vector2 = life.collapse_dust_grow
+	var grow: Vector2 = ring.flip_grow(K_DUST, life.collapse_dust_grow)
 	ring.set_style(Style.DUST, K_DUST, dust, rise, 0.0, grow, life.collapse_dust_alpha, 0.0)
 	for dir: int in mini(life.collapse_debris_fly_px.size(), MAX_DIRECTIONS):
 		var fly: Vector2 = life.collapse_debris_fly_px[dir]

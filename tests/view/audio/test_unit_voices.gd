@@ -1,11 +1,12 @@
 extends GdUnitTestSuite
 ## UnitVoices (ADR 0057 section 9, row V1): one line per group order, the select and order
 ## cooldowns, the rotation without a repeat, one line at a time (dropped, never cut in, except an
-## order over a fresh select line), an alert wins, the local player's own units only, silence on a
-## deselect or a shrink, the order chirp while a set is empty and none once it has lines, the Sfx
-## duck, Voices step 0, and no object growth over many orders. The service, the queue and the
-## streams are the test's own (short AudioStreamWAVs made here: fixtures, not shipped assets), and
-## `clock` is the test's, so a line's length and the cooldowns do not depend on the audio driver.
+## order over a fresh select line), the local player's own units only, silence on a deselect or a
+## shrink, the unit orders of CV9 (stop, load, unload, repair, mine, stance, deploy) speaking too,
+## an empty set speaking nothing, the Sfx duck, Voices step 0, and no object growth over many
+## orders. The service, the queue and the streams are the test's own (short AudioStreamWAVs made
+## here: fixtures, not shipped assets), and `clock` is the test's, so a line's length and the
+## cooldowns do not depend on the audio driver.
 
 const SERVICE_SCRIPT: String = "res://game/view/audio/audio_service.gd"
 const QUEUE_SCRIPT: String = "res://game/core/command_queue_service.gd"
@@ -40,18 +41,14 @@ var _attack: Array[AudioStream] = []
 var _renew_select: Array[AudioStream] = []
 
 
-## A mono 8-bit clip of `seconds` at 1000 Hz (its length is exact); `looped` for the chirps, so a
-## started chirp stays active for the pool's count.
-func _clip(seconds: float, looped: bool = false) -> AudioStreamWAV:
+## A mono 8-bit clip of `seconds` at 1000 Hz (its length is exact).
+func _clip(seconds: float) -> AudioStreamWAV:
 	var wav: AudioStreamWAV = AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_8_BITS
 	wav.mix_rate = 1000
 	var data: PackedByteArray = PackedByteArray()
 	data.resize(roundi(seconds * 1000.0))
 	wav.data = data
-	if looped:
-		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		wav.loop_end = data.size()
 	return wav
 
 
@@ -109,8 +106,6 @@ func before_test() -> void:
 
 func _make(filled: bool) -> void:
 	var def: UiSoundsDef = (load("res://data/audio_ui_sounds.tres") as UiSoundsDef).duplicate()
-	def.order_streams = [_clip(0.2, true)]
-	def.power_stream = _clip(0.2, true)
 	_ui = UiSounds.new()
 	_ui.def = def
 	_ui.audio = _service
@@ -121,7 +116,6 @@ func _make(filled: bool) -> void:
 	_voices.audio = _service
 	_voices.queue = _queue
 	_voices.controller = _controller
-	_voices.ui_sounds = _ui
 	_voices.snapshot = _snapshot()
 	_voices.local_player = LOCAL
 	_voices.clock = func() -> int: return _now[0]
@@ -148,10 +142,6 @@ func _lines() -> LinePlayer:
 
 func _playing() -> AudioStream:
 	return _lines().stream if _lines().playing else null
-
-
-func _chirps() -> int:
-	return (_service.call(&"get_pool_for_tests") as VoicePool).active_of(UiSounds.CUE_ORDER)
 
 
 ## A new frame `ms` later: each tap is its own frame.
@@ -192,7 +182,6 @@ func test_the_order_cooldown_holds() -> void:
 	assert_bool(_voices.is_speaking()).is_false()
 	_move()
 	assert_int(_voices.lines_played).is_equal(1)
-	assert_int(_chirps()).is_equal(0)  # A voiced order never chirps, inside the cooldown too.
 	await _later(450)
 	_move()
 	assert_int(_voices.lines_played).is_equal(2)
@@ -250,18 +239,22 @@ func test_an_order_replaces_only_a_fresh_select_line() -> void:
 	assert_object(_playing()).is_same(_select[0])
 
 
-func test_an_alert_stops_the_line_and_keeps_a_new_one_out_while_it_plays() -> void:
-	_move()
-	assert_bool(_voices.is_speaking()).is_true()
-	_ui.call(&"_on_low_power")  # The low-power warning: an alert.
-	assert_bool(_voices.is_speaking()).is_false()
-	assert_bool(_lines().playing).is_false()
-	await _later(100)
-	_select_ids(OWN_MIXED)
+## CV9 (ADR 0057 Amendment 1, A8): the order chirp is gone, so the other unit orders speak too.
+func test_the_other_unit_orders_speak_an_order_line() -> void:
+	var shipped: UnitVoiceSettings = load(VOICE_SETTINGS) as UnitVoiceSettings
+	for type: int in [
+		Command.Type.STOP,
+		Command.Type.LOAD,
+		Command.Type.UNLOAD,
+		Command.Type.REPAIR,
+		Command.Type.LAY_MINE,
+		Command.Type.STANCE,
+		Command.Type.DEPLOY,
+	]:
+		assert_bool(shipped.order_commands.has(type)).override_failure_message(str(type)).is_true()
+	_queue.call(&"submit", Command.stop(LOCAL, OWN_FOSSIL))
 	assert_int(_voices.lines_played).is_equal(1)
-	await _later(1300)
-	_select_ids(PackedInt32Array([3]))
-	assert_int(_voices.lines_played).is_equal(2)
+	assert_object(_playing()).is_same(_order[0])
 
 
 func test_only_the_local_players_own_units_speak() -> void:
@@ -269,7 +262,6 @@ func test_only_the_local_players_own_units_speak() -> void:
 	_select_ids(PackedInt32Array([10]))  # An enemy (for its info): not ours.
 	_select_ids(PackedInt32Array([4]))  # An own building: not a unit.
 	assert_int(_voices.lines_played).is_equal(0)
-	assert_int(_chirps()).is_equal(0)
 
 
 func test_a_deselect_or_a_shrink_is_silent() -> void:
@@ -284,19 +276,17 @@ func test_a_deselect_or_a_shrink_is_silent() -> void:
 	assert_int(_voices.lines_played).is_equal(1)
 
 
-func test_rally_and_other_orders_keep_their_sound_and_speak_no_line() -> void:
+func test_rally_speaks_no_line() -> void:
 	_queue.call(&"submit", Command.rally(LOCAL, 4, 1000, 1000))
 	assert_int(_voices.lines_played).is_equal(0)
-	assert_int(_chirps()).is_equal(1)
 
 
-func test_an_empty_set_keeps_the_order_chirp_and_speaks_nothing() -> void:
+func test_an_empty_set_speaks_nothing() -> void:
 	_remake(false)  # Both sets empty, as before a faction's lines exist.
 	_select_ids(OWN_FOSSIL)
 	_move()
 	assert_int(_voices.lines_played).is_equal(0)
 	assert_bool(_voices.speaks(Command.move(LOCAL, OWN_FOSSIL, 0, 0))).is_false()
-	assert_int(_chirps()).is_equal(1)
 
 
 ## Plan row V2b: the shipped sets hold each side's 3 select, 4 order and 1 attack lines.
@@ -311,12 +301,6 @@ func test_the_shipped_sets_hold_the_generated_lines() -> void:
 			lines.select_streams + lines.order_streams + lines.attack_streams
 		):
 			assert_str(stream.resource_path).starts_with("res://assets/audio/voice/%s/" % faction)
-
-
-func test_a_filled_set_replaces_the_chirp() -> void:
-	_move()
-	assert_int(_voices.lines_played).is_equal(1)
-	assert_int(_chirps()).is_equal(0)
 
 
 func test_a_line_ducks_the_effects_and_lets_them_back() -> void:
@@ -335,7 +319,6 @@ func test_voices_step_0_mutes_the_bus_and_plays_no_line() -> void:
 	assert_bool(AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Voice"))).is_true()
 	_move()
 	assert_int(_voices.lines_played).is_equal(0)
-	assert_int(_chirps()).is_equal(0)  # The set has lines: the player turned them down.
 	_service.call(&"set_voice_step", 5)
 	await _later(1000)
 	_move()

@@ -412,6 +412,11 @@ unequal kinds. `MapGen.VERSION` goes to 8 (P694c, #799, took 6 and the rock pock
 Note (2026-11-30, ADR 0061 §2 amended): the chequer's squares are 2 x 2 cells. A 4 x 3 field
 still splits exactly at any position; the sizes 48, 56 and 64 keep every cell's kind under both
 symmetries.
+Note (2026-12-01, ADR 0061 §2 and §6 amended: one kind per field): a generated field must be
+nearer the first start by ADR 0061's summed Manhattan distance as well as by ground distance, and no
+other-seat ore may lie within `ore_kind_gap_tiles` (6) of it. `MapCheck` refuses ties, same-seat
+mirrors, short gaps and unequal own cells. The odd snap and the kind balance check go.
+`MapGen.VERSION` goes from 9 to 10. Row P826.
 
 ### Implementation notes (P694, P694b, 2026-11-29)
 Features and validation of the generator (§12). One PR; woods and hamlets (P694b) are a separate
@@ -1395,6 +1400,17 @@ now); part `outer` (O), `inner` (I) and the two side cells named by the arm they
   the quality suite's 0-fallback count holds.
 - The cliff-face rule ("a ramp neighbour counts as raised") is unchanged. `walls_sandbox` gets an
   8-wide ramp and the corners n, e, w and s.
+
+- **The end columns' walls from the neighbour heights (B21, 2026-12-01).** Shipped. R6's cheek by span alone
+  assumed every ramp's low span juts out of the plateau, so a ramp cut into the plateau for its whole depth
+  (the showcase's, and the far ends of corner arms) left the plateau's cliff face over the low span undrawn: an
+  open triangle of plateau grass. `RampKit` now reads the height layer (`wanted`, `piece` and `is_fallback` take
+  `height` and `cols`; empty heights give the old keys). For each end column of a straight ramp or corner arm:
+  back wall B when the cell beside the min end column is HIGH or CLIFF, front face F when the cell beside the max
+  end column is not. Low span: B and F `back_front`, B `back`, F `cheek`, none `plain`; high span: B `cheek`, else
+  `plain`; whole as before. Ramps that jut out give today's keys. Six new pieces,
+  `rock/ramp/<dir>_low_back` and `ne`/`nw_low_back_front` (128 x 126), join `high_<dir>_cheek`. P688d's rule stands:
+  the `se` and `sw` pieces have no front stub, so they have no `back_front` and `RampKit` gives `back`.
 
 ### R7. AI (§11, P683)
 - `PlayerView`'s ramp facts come from `MapRelief.ramps`, shape included, as **mouths** (a foot

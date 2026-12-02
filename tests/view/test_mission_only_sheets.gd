@@ -4,25 +4,28 @@ extends GdUnitTestSuite
 ## captive packs like any squad (every direction, its walk and idle frames, one slot for every
 ## player because it carries no team colour); a mission page with the captives and main's relief
 ## band (402 rows lit only, P742 and P688c) fits the budget; and a band at the cap (640, P742) is
-## over it and says so, keeping its scale, the band and every frame. Since P857's Spudder joined
-## P858's Hubcar the cap case is 2967 + 640 = 3607 > 3584; P743's real-band guard
+## over it when stacked (P744 needs less) and reports it, keeping its scale and every frame. Since
+## P857's Spudder joined P858's Hubcar the cap case is 2967 + 640 = 3607 > 3584; P743's guard
 ## (`test_page_classes.gd`) decides, not the cap (lead 2026-11-30).
 
 const CAPTIVES: Array[StringName] = [&"ironward_crew", &"facet_engineers"]
 ## The cross page of the index and the neutral sheet, no captive and no select sheet (the whole
 ## match class, select sheet included, is `test_page_classes.gd`'s FLAT_CROSS): main's 2756 and
 ## P858's Hubcar (+35) and P857's Spudder (+94), P798's Motor Hall door (+5), P818's Salt Hall (+6),
-## P799b's Heavy Yard door (+4).
-const CROSS_FRAMES: int = 2900
+## P799b's Heavy Yard door (+4), P864's brace frames (+17), P809a's Heavy Yard east door (+1),
+## P809b's Motor Hall east door (+43: a shelf falls a row).
+const CROSS_FRAMES: int = 2976  ## 2961 before P805 (the Oil Works' arm).
 const FLARE_GREEN: String = "#39BF5D"
 const BAND_ROWS: int = 640  ## `IsoAtlas.WALL_BAND_ROWS_MAX` (lit only, P742).
 ## The lit-only band with the four corners n, e, w, s (404) and P656h's blend variants.
-const MAIN_BAND_ROWS: int = 440
-## The cross-faction sorted page with the captives and main's band: 2979 frames + 440, measured
-## (2974 + 440 = 3414 before P799b's Heavy Yard door; 2968 + 440 = 3408 before P818's Salt Hall;
-## 2967 + 440 = 3407 before P798's Motor Hall door; 2910 + 440 = 3350 before P857's Spudder; 2847 +
-## 402 = 3249 before P858's Hubcar).
-const MISSION_PAGE_ROWS: int = 3419
+const MAIN_BAND_ROWS: int = 468  # Re-pinned for B21 (the ramps' back wall pieces). Before: 440.
+## The cross-faction sorted page with the captives and main's band: 2974 frames + 440, measured
+## (2968 + 440 = 3408 before P818's Salt Hall; 2967 + 440 = 3407 before P798's Motor Hall door;
+## 2910 + 440 = 3350 before P857's Spudder; 2847 + 402 = 3249 before P858's Hubcar).
+## Re-pinned for B21 (the ramps' back wall pieces, one layout since P744). Before: 3359.
+## 3384 before P809b's east door, 3375 before P809a's; 3351 before P864; 3419 before P744's joint
+## layout.
+const MISSION_PAGE_ROWS: int = 3403  ## 3389 before P805.
 
 
 func test_only_the_captive_sheets_are_mission_only() -> void:
@@ -86,23 +89,30 @@ func test_every_captive_frame_is_flare_green_and_no_triad_recolours_it() -> void
 						assert_str(_player(sheet.faction, triad).recolour(text)).is_equal(text)
 
 
-func test_a_mission_page_with_the_captives_and_a_band_at_the_cap_is_over_budget_and_says_so(
+func test_a_mission_page_with_the_captives_and_a_band_at_the_cap_reports_its_budget_and_keeps_all(
 ) -> void:
 	var sheets: Array[IsoSheetDef] = _cross_sheets()
 	var players: Array[IsoPlayerArt] = _cross_players()
 	var frames: int = IsoAtlas.planned_page(sheets, players, 1.0, Callable(), 0, CAPTIVES).y
 	assert_int(frames).is_greater(CROSS_FRAMES)
-	# Over the budget at the cap (3607 > 3584 with both HQ vehicles); the real band fits (below).
+	# Stacked under the shelves the cap is over the budget (3607 > 3584 with both HQ vehicles); in
+	# one layout (P744) the page is what the skyline makes of it and `over_budget` says which side.
 	assert_int(frames + BAND_ROWS).is_greater(IsoAtlas.PAGE_BUDGET_PX)
 	var walls: Dictionary[StringName, Image] = {
 		&"band":
-		Image.create(1000, BAND_ROWS - 2 * RuntimeAtlas.GUTTER_PX, false, Image.FORMAT_RGBA8)
+		Image.create(
+			IsoAtlas.PAGE_MAX_PX - 2 * RuntimeAtlas.GUTTER_PX,
+			BAND_ROWS - 2 * RuntimeAtlas.GUTTER_PX,
+			false,
+			Image.FORMAT_RGBA8
+		)
 	}
 	assert_int(IsoAtlas.band_rows(IsoAtlas.wall_band(walls))).is_equal(BAND_ROWS)
 	var atlas: IsoAtlas = IsoAtlas.build(
 		sheets, players, 1.0, false, Callable(), walls, 0, Callable(), CAPTIVES
 	)
-	assert_bool(atlas.over_budget()).is_true()
+	assert_bool(atlas.over_budget()).is_equal(atlas.page_px().y > IsoAtlas.PAGE_BUDGET_PX)
+	assert_int(atlas.page_px().y).is_less_equal(frames + BAND_ROWS)
 	# Reported, not clipped: the bake keeps its scale and the band, and every captive frame is on
 	# the page.
 	assert_float(atlas.bake_scale()).is_equal(1.0)

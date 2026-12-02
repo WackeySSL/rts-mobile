@@ -24,6 +24,18 @@ const RANK_LINE: StringName = &"RESULT_RANK_LINE"
 const XP_TOTAL: StringName = &"RESULT_XP_TOTAL"
 ## Translator note: the first %d is the current XP, the second the XP the next rank needs.
 const XP_PROGRESS: StringName = &"RESULT_XP_PROGRESS"
+## A mission's result (P712).
+const NEXT_MISSION: StringName = &"RESULT_NEXT_MISSION"
+const RETRY: StringName = &"RESULT_RETRY"
+const MISSIONS: StringName = &"RESULT_MISSIONS"
+## The tag under a star earned for the first time on this try.
+const NEW: StringName = &"RESULT_NEW"
+## Translator note: the stars earned, then the stars a mission has, as in "2/3".
+const STAR_COUNT: StringName = &"RESULT_STAR_COUNT"
+const RESCUED: StringName = &"RESULT_RESCUED"
+const DELIVERED: StringName = &"RESULT_DELIVERED"
+## An objective still open when the mission ended (not done, not failed).
+const MISSED: StringName = &"RESULT_MISSED"
 
 const ENGLISH: Dictionary[StringName, String] = {
 	VICTORY: "VICTORY",
@@ -44,6 +56,14 @@ const ENGLISH: Dictionary[StringName, String] = {
 	RANK_LINE: "RANK %d  %s",
 	XP_TOTAL: "%d XP",
 	XP_PROGRESS: "%d / %d XP",
+	NEXT_MISSION: "NEXT MISSION",
+	RETRY: "RETRY",
+	MISSIONS: "MISSIONS",
+	NEW: "NEW",
+	STAR_COUNT: "%d/%d",
+	RESCUED: "Rescued %d",
+	DELIVERED: "Delivered %d",
+	MISSED: "MISSED",
 }
 
 ## The stat rows, in the order of the snapshot's counters.

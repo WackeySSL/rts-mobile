@@ -50,6 +50,7 @@ game/meta/   progression, save data
 native/      C++ sim kernels (GDExtension) and their build; godot-cpp is fetched, not committed
 data/        unit/building/AI definitions (.tres) - all balance numbers live here
 assets/art/svg/, assets/audio/   see assets/CREDITS.md
+tools/capture/ capture director and dev shot tools (never exported)
 tools/artgen/ the art generator: simple 3D models to SVG frames (ADR 0023)
 tools/prerender/ the bake: our 3D models to pre-rendered terrain, building and effect PNGs (ADR 0053, 0059)
 scenes/dev/  developer scenes (art gallery, sandbox maps)

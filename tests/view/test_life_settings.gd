@@ -68,6 +68,7 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"glow_weak_alpha": 0.3,
 	&"glow_strong_alpha": 0.55,
 	&"glow_faint_alpha": 0.2,
+	&"damage_smoke_tint": Color(0.4, 0.38, 0.36),  # P764 round 2 (Michael 2026-12-01: 0.40)
 	&"crater_smoke_ms": 8000,
 	&"crater_ember_ms": 15000,
 	&"crater_sources": 16,
@@ -231,6 +232,11 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"deploy_dust_puffs",
 		"deploy_dust_spread_milli",
 		"deploy_dust_gap_ms",
+		# P771: the flame ramp, flicker, cooling and the glow colour (test_fx_flames.gd).
+		"flame_ramp",
+		"flame_flicker",
+		"flame_cool",
+		"glow_color",
 	]
 	for field: StringName in SCALARS:
 		expected.append(String(field))

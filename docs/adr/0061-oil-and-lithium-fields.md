@@ -1,5 +1,21 @@
 # ADR 0061: Mixed fields: Ironward pumps oil and gas, Facet extracts lithium brine
 
+**Amended 2026-12-01. In short, for Michael:** oil and salt no longer share a field. Every field
+is now all one kind. In a match of Ironward against Facet, each field belongs to the side whose
+base is nearer: it holds oil or gas if that side is Ironward, or salt pans with lithium brine if
+it is Facet. Each field has one prop: a pumpjack or a wellhead, or a brine intake. An oil or gas
+field and a salt field never touch: at least 6 empty tiles lie between them on every map. The maps
+are symmetric, so every field near one base has a twin near the other base, and the twin belongs
+to the other side. Both sides get the same fields at the same distances, and no map needs an edit.
+From each field near your base you get exactly what you got from it before. Only your share of the
+fields near the enemy's base is gone. Matches of Ironward against Ironward, or Facet against
+Facet, stay exactly as they are. Fights over fields become raids: you hurt the enemy's income by
+attacking its tankers and refineries, not by mining its field. Michael answered both questions
+on 2026-12-01: the nearer side owns each field, and the gap is 6 tiles.
+
+*The two paragraphs below are the summary as accepted on 2026-11-29 and the 2026-11-30 amendment.
+The 2026-12-01 amendment above supersedes both; they stay as the record.*
+
 **In short, for Michael:** every resource field now holds two kinds of cells side by side, dark
 oil pools and white salt pans, in a chequer. Ironward's tankers take only the oil cells and Facet's
 only the salt (lithium brine) cells. So both sides still fight over the same fields, and each side
@@ -16,11 +32,19 @@ fields. The three maps and both tutorials keep their fields unchanged (§2, as a
 said yes to the 2 x 2 proof picture on 2026-11-30.
 
 Status: **accepted, 2026-11-29; §2 amended 2026-11-30** (the block chequer; notes in §3, §5, §6,
-§10, Consequences and Alternatives). Michael's answers are below (relayed by the lead). He chose the
-direction the same day ("Same fields, lithium", refined: "each resource area mixes oil cells and
-lithium-brine cells, so both factions still fight over the same areas"). Written by the architect
-on branch `claude/exit-unload-plan` (base `main` at 23ad621b). Plan:
-`docs/plans/2026-11-29-production-exit-and-unload.md`, part 3 (rows P810-P822).
+§10, Consequences and Alternatives); **§2 amended again 2026-12-01** (below). Michael's answers
+are below (relayed by the lead). He chose the direction the same day ("Same fields, lithium",
+refined: "each resource area mixes oil cells and lithium-brine cells, so both factions still fight
+over the same areas"). Written by the architect on branch `claude/exit-unload-plan` (base `main`
+at 23ad621b). Plan: `docs/plans/2026-11-29-production-exit-and-unload.md`, part 3 (rows
+P810-P822).
+
+Amendment of 2026-12-01: one kind per field, and fields of different kinds apart (§2; notes in §3,
+§4, §5, §6, §7, §10, Consequences, Alternatives and Questions). The principle is Michael's
+decision. The rule for the middle fields, the gap of 6 tiles and the yield of 100 % are proposed by
+the architect (row P824, branch `claude/separate-fields-plan`, base `main` at c7c31bcd3). They
+stand once the lead and Michael answer the 2026-12-01 questions at the end. Plan:
+`docs/plans/2026-12-01-separate-fields.md`.
 
 Number check: 0058 (`claude/s17-intro-video-plan`) and 0059 (`claude/fx-plan`) are taken on open
 branches, 0060 is this plan's part 1-2 ADR, and no branch has an 0061.
@@ -38,6 +62,17 @@ branches, 0060 is this plan's part 1-2 ADR, and no branch has an 0061.
 5. **Contested fields:** that a field can no longer be emptied to starve the enemy is OK (§3).
 6. **Lithium look:** as proposed in §7. Michael sees screenshots before each art row merges.
 
+*Notes 2026-12-01 to the answers above:* answer 3 (the pattern) is superseded by Michael's decision
+below; answer 4's hint (P821) is withdrawn, because a field holds one kind and there is nothing
+inside it to tell apart; answer 5 holds more strongly: a side never mines the other side's fields
+at all. Answers 1, 2 and 6 stand.
+
+## Michael's decision (2026-12-01)
+"olie/gas og salt/lithium. jeg har besluttet at de ikke må stå sammen, det er for underligt og
+unaturligt." In English: oil/gas and salt/lithium must not stand together; it is too strange and
+unnatural. Relayed by the lead. It supersedes answer 3 and §2's chequer: a field is all one kind,
+and fields of different kinds never touch (§2, as amended 2026-12-01).
+
 It amends, by dated notes in P810 (the accepted texts stay):
 - ADR 0017 §5 and ADR 0018 §2-§3 (one ore terrain, any harvester takes any cell): a cell has a
   kind and a harvester a kind (§1, §4).
@@ -45,6 +80,10 @@ It amends, by dated notes in P810 (the accepted texts stay):
 - ADR 0055 §12 (the map generator's ore fields and its VERSION): fields of an even size
   with exact halves, VERSION 8 (§6; P694c, #799, took 6 and the rock pockets, #807, take 7).
 - GDD "Economy", "Buildings" and "Maps" (§9).
+- *Added 2026-12-01 (P824, dated notes; the accepted texts stay):* ADR 0017 §5 and ADR 0018 §3
+  (a field, not a cell, has a kind; the yield is the rules' own), ADR 0055 §12 (the generator's
+  seat and gap checks, `MapGen.VERSION` 10), the missions plan's note on mission fields, and the
+  exit plan's rows P821 (withdrawn) and P822 (re-scoped).
 
 ## Context
 
@@ -114,6 +153,9 @@ Every field (8-connected `o` cells) on every map a player sees has an even size.
   rectangle with a side of 4 (4 x 3, 3 x 4, 4 x 4, 4 x 2), so the block chequer splits each one
   exactly too, at any position; `perf_bases`' 3 x 3 fields still do not split and become 4 x 3 in
   P812. The symmetry condition for squares of 2 is in §2.
+- *Note 2026-12-01 (§2 amended to one kind per field):* the exact halves no longer matter. A field
+  goes whole to the seat whose Headquarters is nearer; §2 has the per-seat table, and no field of
+  any map maps onto itself.
 
 ## Decision
 
@@ -124,116 +166,213 @@ Every field (8-connected `o` cells) on every map a player sees has an even size.
   `type_harvest_kind` (`TYPE_ARRAYS`, so in `defs_hash`).
 - Ids stay (§8).
 
-### 2. A cell's kind is derived at load, not stored in the map
-**Amended 2026-11-30 (Michael: clumps instead of the chequer; then "the chessboard is fine, just
-bigger").** The single-cell chequer is replaced by a **block chequer** of 2 x 2 cell squares on
-the map's own grid. The rest of the section (what is derived, the mirror and factionless rules,
-not hashed, determinism) is unchanged. The accepted text follows below as a superseded note.
+### 2. A field's kind is derived at load, not stored in the map
+**Amended 2026-12-01 (Michael: "olie/gas og salt/lithium. jeg har besluttet at de ikke må stå
+sammen, det er for underligt og unaturligt", that is, oil/gas and salt/lithium must not stand
+together; it is too strange and unnatural).** A field is all one kind, and fields of different
+kinds never touch. The block chequer (§2 as amended 2026-11-30) and the single-cell chequer (§2 as
+accepted 2026-11-29) are superseded; both follow below as the record. What stays: the kinds are
+derived once at load, the mirror and factionless rules, "not hashed", and determinism. Plan:
+`docs/plans/2026-12-01-separate-fields.md` (rows P824-P829, P822 re-scoped).
 
-- **The rule.** `WorldLoad` writes `ore_kind` (a PackedByteArray, one per `ore_cell` entry) and
-  `ore_mixed` (0 or 1) after `_load_map`:
-  - The match's kinds are the distinct `harvest_kind`s of the harvester types in the scenario's
-    listed factions' rosters (unchanged).
-  - **Two kinds:** `ore_mixed = 1`. With `S` = the rule `ore_square_cells` (2), a cell at
-    `(col, row)` is FOSSIL when `(col / S + row / S) % 2 == 0` (integer division), the others
-    LITHIUM. The squares are aligned to the map's corner `(0, 0)`, not to each field. `S = 1` is the
-    superseded chequer.
-  - **One kind** (a mirror match, answer 2), or a scenario that lists no faction: unchanged,
-    `ore_mixed = 0` and every cell holds that kind (FOSSIL when none is listed).
-- **The data.** `RulesDef.ore_square_cells = 2` in `data/rules.tres`, a `RULE_SCALARS` entry, so in
-  `defs_hash`. It is a rule number, not a look number: it decides which cells a side may mine.
-  The name is confirmed (the lead, 2026-11-30).
-- **Why squares of 2, not 3** (measured on every fixed map with a throwaway script, P811 pins it):
-  - A field is 3 or 4 cells on a side. A 3 x 3 square fills most of a 12-cell field, so it splits
-    9/3 or 7/5 (two of kestrel's 12-cell fields 9/3, one 4 x 4 field 6/10, curlew's 4 x 2
-    field 2/6). Not a chequer, not fair.
-  - The map's grid only stays symmetric when the map's sides are multiples of `S` (below):
-    64, 56 and 32 are not multiples of 3.
-- **Why the map's grid, not one per field** (a grid anchored at each field's top-left corner):
-  - A half turn takes a field's top-left corner to its mirror's bottom-right corner. On a 4 x 3
-    field the third row is a half square, so the mirror field's half row lands on the other side
-    and its kinds differ: 16 of kestrel's 80 mirrored ore cells, 40 of curlew's 88 and 16 of
-    heron's 80 change kind.
-  - The lead's argument holds only when both sides of a field are multiples of `S` and the square
-    counts per side `nx + ny` are even (square `(bx, by)` goes to `(nx-1-bx, ny-1-by)`, parity
-    `nx + ny - 2 - (bx + by)`). It fails for every 4 x 3 and 3 x 4 field, and under a left-right
-    mirror (`perf_bases`) whenever `nx` is even (every cell of its 4 x 3 fields flips).
-  - The field grid needs a field labelling at load; the map grid is one expression per cell.
-- **Symmetry.** With `W x H` the map in tiles:
-  - **Half turn** `(c, r) -> (W-1-c, H-1-r)`: when `W % S == 0` and `H % S == 0`, square
-    `(bx, by)` goes to `(W/S-1-bx, H/S-1-by)`, so each cell keeps its kind exactly when
-    `W/S + H/S` is even.
-  - **Transpose** `(c, r) -> (r, c)` (square maps): the expression is symmetric in `col` and
-    `row`, so every cell keeps its kind on any size.
-  - **Left-right mirror** (`perf_bases`, not a `map_symmetry` value): needs `W % S == 0` and `W/S`
-    odd.
-  - Every fixed map passes: `kestrel_flats` 32 + 32, `curlew_crags` 28 + 28, `heron_fords`
-    30 + 30, `tutorial_basics` 18 + 18, `tutorial_drills` 16 + 16 squares, all even; `perf_bases`
-    54 wide, 27 squares, odd. The generator's sizes 48, 56 and 64 are square, so both of its
-    symmetries pass. Measured on the fixed maps: 0 of the mirrored ore cells change kind.
-  - So a seat swap changes nothing: a cell and its mirror hold one kind, and both seats' fields have
-    the same layout turned.
-- **Exact halves.** Any run of `2S` = 4 cells in a row or column holds 2 of each kind, wherever
-  it lies. So every rectangle with a side of 4 (4 x 2, 4 x 3, 4 x 4, 3 x 4) splits exactly, at any
-  position. Every field on every fixed map is such a rectangle and splits exactly (the table below).
-  - **Partial squares.** A 4 x 3 field cuts its squares at its edges. At an even start column and
-    row it holds two whole squares and two half squares: `OOLL / OOLL / LLOO`, that is 4 + 2 oil
-    and 4 + 2 salt cells. At an odd start column it holds one whole column of squares and two half
-    columns: `OLLO / OLLO / LOOL`, again 6 and 6. Every row of 4 is 2 and 2 either way.
-  - **Other sizes.** A rectangle's surplus is the product of its two sides' surpluses: 0 for a side
-    of 4 or 8, 1 for an odd side, 0 or 2 for a side of 2 or 6 (depending on where it lies). So a
-    3 x 3 field is 5/4, a 2 x 2 one 4/0 or 2/2, a single cell 1/0.
-  - **Odd and tiny fields.** The extra cell takes the grid's kind at its place. The rule is
-    symmetric, so the mirror field's extra cell takes the same kind, and a pair of odd fields
-    gives one kind 2 cells more over the map. The "at most 1 cell" slack is therefore never used:
-    **every field of a map a player sees splits exactly**, as §3's per-field income needs. The
-    fixed maps by a data test (P811), generated maps by `MapCheck` (P815), mission maps by their
-    data test (missions plan note). No shipped field has fewer than 8 cells.
-- **Fairness: distance sums.**
-  - The metric, per field and start: `D = sum of Manhattan distances (in tiles) from the start's
-    Headquarters centre to the field's FOSSIL cells, minus the same sum to its LITHIUM cells`.
-    Negative means oil is nearer. Ironward's own-minus-other sum is `D`, Facet's is `-D`; a seat
-    swap leaves `D` per field as it is (the symmetry).
-  - **The bound, proven** for a rectangle with a side of 4 (the argument for a 4-wide field; a
-    4-tall one is its transpose):
-    - every row holds 2 and 2, so the distances across the rows cancel;
-    - along a row, one start gives every row of one square row the same term `a`, and every row of
-      the next square row `-a`, with `|a| <= 4` (`|a| <= 2` at an odd start column);
-    - so `D = a x (rows in one square row - rows in the other)`: `|D| <= 4` for a 4 x 3 field,
-      0 for a 4 x 4 field, and 0 or up to 8 for a 4 x 2 field (0 when it starts on an odd row, as
-      curlew's two do).
-    - For a 12-cell field that is at most 0.67 tile per own cell. A 4 x 3 field at an odd start
-      column (3 x 4 at an odd start row) gives exactly 0 from a start whose centre lies outside its
-      4 columns (4 rows for 3 x 4); the other axis cancels. From a centre inside them, `|D| <= 2`.
-  - The superseded chequer gave 0 or 2 per field on the same maps; the field grid gave up to 32 per
-    map (curlew).
-  - Measured (Chebyshev distances in brackets where they differ):
+- **Fields.** A field is an 8-connected group of ore cells, as `MapCheck.fields` and `FieldLayer`
+  group them. `WorldLoad` labels them once at load, in ascending `ore_cell` order.
+- **Seat anchors.** For each player `p` whose listed faction's roster has a harvester, the anchor
+  is the position (milli) of `p`'s first spawned building row: the lowest row index whose type has
+  a footprint. A building's position is its footprint centre (`game/sim/Buildings.gd:7`). If `p`
+  has no building, the anchor is its first spawned row; with no row at all, `p` has no anchor.
+  - The scenario's spawns are placed before the kinds are derived (`WorldLoad.gd:60-100`). A
+    mission's SPAWN actions come later and do not count.
+  - On every shipped skirmish, tutorial and perf scenario the anchor is the Headquarters.
+  - `GeneratedMatch._moved` centres a template's buildings on the start tile, so a generated
+    match's anchors are the start tiles' centres.
+- **The rule (option (a) of the plan, recommended).** In a cross match (`ore_mixed` 1), field `f`
+  takes the harvest kind of the anchored player with the least `S_p(f)`.
+  - `S_p(f)` is the sum, over `f`'s cells, of the Manhattan distance in milli from the cell's
+    centre to `p`'s anchor (an int).
+  - Equal sums go to the lower player number. No map a player sees has one: a data test (fixed
+    maps) and `MapCheck` (generated maps) refuse a tie.
+  - No anchored player at all (a hand-built World with factions but no spawns): `ore_mixed` 0 and
+    every cell FOSSIL, the factionless rule.
+  - Option (b) of the plan (not proposed) changes one clause: the one mirror pair of fields whose
+    two sums are closest takes the kind of the seat each field is farther from.
+- **Mirror and factionless matches:** unchanged. One kind on every cell, `ore_mixed` 0.
+- **Fair by construction.**
+  - A half turn, a transpose and a left-right mirror all keep Manhattan distances. The two anchors
+    are partners under the map's symmetry: a data test checks this over every two-seat scenario
+    and `GeneratedMatch`.
+  - So `S_1(f) = S_2(m(f))` and `S_2(f) = S_1(m(f))` for a field `f` and its mirror `m(f)`, and the
+    two go to opposite seats unless `S_1(f) = S_2(f)`.
+  - A field that maps onto itself always ties, so it is refused, never resolved.
+  - A seat swap (the `*_mirrored` scenarios) swaps every field's kind: the map with its kinds is
+    the mirror image.
+  - No size, side or grid condition is left. Any field shape works, and missions may use any.
+- **Self-mirrored fields: none, so no fix.** Measured on `main` (f5e932bff) with a throwaway script:
+  - `kestrel_flats`, `curlew_crags` and `heron_fords` (half turn), `perf_bases` (left-right) and
+    `highland_showcase` (dev only, transpose): every field pairs with another field; none maps onto
+    itself.
+  - `tutorial_basics` and `tutorial_drills` are not seat-symmetric: each side has one field, nearer
+    its own base, and no field has a mirror field. Fairness is not asked of a lesson.
+  - The generator never makes one: `MapFeatures._free` refuses a field whose ring meets its
+    mirror's, and `_ore` takes only a field strictly nearer the first start. On 180 generated maps
+    (3 presets x 2 symmetries x 3 sizes x 10 seeds) no field ties and none maps onto itself.
+  - The tie refusal guards future maps.
+- **Each seat's own fields** under option (a): cells per field, at the mean Manhattan distance in
+  tiles from the own Headquarters' centre to the field's cells.
 
-    | Map | Fields | Oil / salt per field | `D` per field from seat 1 | `D` per field from seat 2 | Map total, each seat |
-    | --- | --- | --- | --- | --- | --- |
-    | `kestrel_flats` | 12, 12, 16, 16, 12, 12 | all exact | -4, -4, 0, 0, +4, +4 | +4, +4, 0, 0, -4, -4 | 0 (-8) |
-    | `curlew_crags` | 12, 12, 12, 8, 8, 12, 12, 12 | all exact | 0, -4, -4, 0, 0, -4, +4, 0 | 0, +4, -4, 0, 0, -4, -4, 0 | -8 (-12) |
-    | `heron_fords` | 16, 12, 12, 12, 12, 16 | all exact | 0 on every field | 0 on every field | 0 |
-    | `tutorial_basics` | 12, 12 | 6/6 | +4, 0 | -4, 0 | +4 / -4 |
-    | `tutorial_drills` | 12, 12 | 6/6 | +4, -4 | -4, +4 | 0 |
-    | `perf_bases` (4 x 3, P812) | 12 x 4 | 6/6 | -4, +4, -4, +4 | +4, -4, +4, -4 | 0 |
+  | Map | Seat 1 | Seat 2 | Least gap between the two seats' fields |
+  | --- | --- | --- | --- |
+  | `kestrel_flats` | 40: 12 at 12.5, 12 at 12.5, 16 at 45.0 | the same | 20 tiles |
+  | `curlew_crags` | 44: 12 at 9.5, 12 at 9.5, 8 at 31.0, 12 at 32.5 | the same | 14 |
+  | `heron_fords` | 40: 16 at 10.0, 12 at 12.5, 12 at 28.5 | the same | 16 |
+  | `tutorial_basics` | 12 at 9.5 (Ironward, the player) | 12 at 4.5 (Facet) | 18 |
+  | `tutorial_drills` | 12 at 13.5 (Ironward) | 12 at 6.5 (Facet) | 15 |
+  | `perf_bases` | 24: 12 at 9.5, 12 at 15.5 | the same | 30 |
+  | `highland_showcase` (dev) | 36: 12 at 9.0, 12 at 9.5, 12 at 30.5 | the same | 7 |
 
-    A seat's home fields are its nearest ones: on `kestrel_flats` oil is nearer by 4 on both
-    seats' two home fields (Ironward's own nearer, Facet's farther, whichever seat), on
-    `curlew_crags` on one home field of each seat. This residual (at most 0.67 tile per
-    own cell) is accepted for now instead of a one-tile map edit (the lead, 2026-11-30; Questions).
-- **A square edge in every field.** Any run of 3 cells along a row or column crosses a square
-  edge, so every field with a side of 3 or more has side-by-side cells of both kinds inside it
-  (each fixed field has 6 to 10 such pairs). On a 4 x 3 field at an even start column and row the
-  edges run between its 2nd and 3rd columns and between its 2nd and 3rd rows: its middle four cells
-  each touch both kinds. A harvester on either cell of an edge has both kinds within one tile.
-- **Reach.** From any cell of any fixed field the nearest cell of each kind is at most 2 tiles away
-  (Chebyshev), inside `harvest_pick_milli` (3 000).
-- **Not hashed:** unchanged. `ore_kind` and `ore_mixed` are pure functions of `ore_cell` (map
-  digest), `map_cols`, the registered factions, `type_harvest_kind` and `ore_square_cells` (all
-  in `defs_hash` or the digest). No `STATE_FORMAT` bump; the map digest does not move.
-- **Determinism:** unchanged. Integers only, decided once at load, no randomness.
-- **On screen:** diamonds of 2 x 2 cells, 128 x 64 px at zoom 1 (96 x 48 at 0.75).
+  - On the three skirmish maps each seat gets its two home fields and the middle field (or two on
+    curlew) nearer it. The middle pair is nearly even on kestrel (45 against 49 tiles) and leans
+    more on curlew and heron.
+  - Before, the block chequer gave each seat the same number of cells, spread over every field
+    (kestrel: 6 + 6 at home, 8 + 8 in the middle, 6 + 6 in the enemy's home fields).
+- **The gap.** `ore_kind_gap_tiles = 6` in `data/rules.tres`: at least 6 empty tiles (Chebyshev
+  distance minus 1) between any cell of one seat's field and any cell of another seat's field.
+  - **Why 6:**
+    - a HARVEST tap or Command looks `harvest_pick_milli` (3 tiles) round its point, and 6 is
+      twice that, so no tap near one side's field reaches the other's;
+    - at zoom 1 (0.75) six tiles are 384 (288) px along a screen axis, more than a 4-tile field's
+      own width, so two fields read as two places;
+    - every fixed map passes with no edit (least 14 on a map a player sees, 7 on the dev map);
+    - 9 of the 180 generated maps have a smaller gap today (least 2), so few draws change (P826).
+  - The tick never reads it. A data test checks the fixed maps, `MapCheck` the generated ones.
+  - It is a `RulesDef` int, so it is a `RULE_SCALARS` entry (the coverage test,
+    `tests/sim/test_world_hash.gd:91`) and in `defs_hash`.
+- **Retired:** `ore_square_cells` (`RulesDef`, `World`, `RULE_SCALARS`), `WorldLoad.cell_kind`,
+  `MapCheck.kinds_balanced` and the distance sum `D`. `defs_hash` moves once, in P825, for the
+  retired and the new rule together.
+- **Not hashed:** unchanged in principle.
+  - `ore_kind` and `ore_mixed` are pure functions of `ore_cell` (map digest), the rows' owners,
+    types and positions at load (the tick-0 state, hashed), the listed factions and
+    `type_harvest_kind` (`defs_hash`).
+  - They are decided once at load: a Headquarters that later dies changes nothing.
+  - No `STATE_FORMAT` bump (it stays 11). The map digest does not move. No `MapDef` field is added.
+- **Determinism:** int sums, a fixed labelling order, ties to the lower player, once at load. A
+  replay and a resume (which replays the log from load, ADR 0042) derive the same kinds.
+- **Cost:** at load only. One labelling pass over the ore cells (8 neighbours each) and one sum per
+  field and anchored player. Nothing per tick, and no new per-tick allocation.
+- **On screen:** a field is one look, oil, gas or brine, with one prop (§7).
+
+*Superseded 2026-12-01 (the block chequer; §2 as amended 2026-11-30, kept as the record):*
+
+> **Amended 2026-11-30 (Michael: clumps instead of the chequer; then "the chessboard is fine, just
+> bigger").** The single-cell chequer is replaced by a **block chequer** of 2 x 2 cell squares on
+> the map's own grid. The rest of the section (what is derived, the mirror and factionless rules,
+> not hashed, determinism) is unchanged. The accepted text follows below as a superseded note.
+>
+> - **The rule.** `WorldLoad` writes `ore_kind` (a PackedByteArray, one per `ore_cell` entry) and
+>   `ore_mixed` (0 or 1) after `_load_map`:
+>   - The match's kinds are the distinct `harvest_kind`s of the harvester types in the scenario's
+>     listed factions' rosters (unchanged).
+>   - **Two kinds:** `ore_mixed = 1`. With `S` = the rule `ore_square_cells` (2), a cell at
+>     `(col, row)` is FOSSIL when `(col / S + row / S) % 2 == 0` (integer division), the others
+>     LITHIUM. The squares are aligned to the map's corner `(0, 0)`, not to each field. `S = 1` is the
+>     superseded chequer.
+>   - **One kind** (a mirror match, answer 2), or a scenario that lists no faction: unchanged,
+>     `ore_mixed = 0` and every cell holds that kind (FOSSIL when none is listed).
+> - **The data.** `RulesDef.ore_square_cells = 2` in `data/rules.tres`, a `RULE_SCALARS` entry, so in
+>   `defs_hash`. It is a rule number, not a look number: it decides which cells a side may mine.
+>   The name is confirmed (the lead, 2026-11-30).
+> - **Why squares of 2, not 3** (measured on every fixed map with a throwaway script, P811 pins it):
+>   - A field is 3 or 4 cells on a side. A 3 x 3 square fills most of a 12-cell field, so it splits
+>     9/3 or 7/5 (two of kestrel's 12-cell fields 9/3, one 4 x 4 field 6/10, curlew's 4 x 2
+>     field 2/6). Not a chequer, not fair.
+>   - The map's grid only stays symmetric when the map's sides are multiples of `S` (below):
+>     64, 56 and 32 are not multiples of 3.
+> - **Why the map's grid, not one per field** (a grid anchored at each field's top-left corner):
+>   - A half turn takes a field's top-left corner to its mirror's bottom-right corner. On a 4 x 3
+>     field the third row is a half square, so the mirror field's half row lands on the other side
+>     and its kinds differ: 16 of kestrel's 80 mirrored ore cells, 40 of curlew's 88 and 16 of
+>     heron's 80 change kind.
+>   - The lead's argument holds only when both sides of a field are multiples of `S` and the square
+>     counts per side `nx + ny` are even (square `(bx, by)` goes to `(nx-1-bx, ny-1-by)`, parity
+>     `nx + ny - 2 - (bx + by)`). It fails for every 4 x 3 and 3 x 4 field, and under a left-right
+>     mirror (`perf_bases`) whenever `nx` is even (every cell of its 4 x 3 fields flips).
+>   - The field grid needs a field labelling at load; the map grid is one expression per cell.
+> - **Symmetry.** With `W x H` the map in tiles:
+>   - **Half turn** `(c, r) -> (W-1-c, H-1-r)`: when `W % S == 0` and `H % S == 0`, square
+>     `(bx, by)` goes to `(W/S-1-bx, H/S-1-by)`, so each cell keeps its kind exactly when
+>     `W/S + H/S` is even.
+>   - **Transpose** `(c, r) -> (r, c)` (square maps): the expression is symmetric in `col` and
+>     `row`, so every cell keeps its kind on any size.
+>   - **Left-right mirror** (`perf_bases`, not a `map_symmetry` value): needs `W % S == 0` and `W/S`
+>     odd.
+>   - Every fixed map passes: `kestrel_flats` 32 + 32, `curlew_crags` 28 + 28, `heron_fords`
+>     30 + 30, `tutorial_basics` 18 + 18, `tutorial_drills` 16 + 16 squares, all even; `perf_bases`
+>     54 wide, 27 squares, odd. The generator's sizes 48, 56 and 64 are square, so both of its
+>     symmetries pass. Measured on the fixed maps: 0 of the mirrored ore cells change kind.
+>   - So a seat swap changes nothing: a cell and its mirror hold one kind, and both seats' fields have
+>     the same layout turned.
+> - **Exact halves.** Any run of `2S` = 4 cells in a row or column holds 2 of each kind, wherever
+>   it lies. So every rectangle with a side of 4 (4 x 2, 4 x 3, 4 x 4, 3 x 4) splits exactly, at any
+>   position. Every field on every fixed map is such a rectangle and splits exactly (the table below).
+>   - **Partial squares.** A 4 x 3 field cuts its squares at its edges. At an even start column and
+>     row it holds two whole squares and two half squares: `OOLL / OOLL / LLOO`, that is 4 + 2 oil
+>     and 4 + 2 salt cells. At an odd start column it holds one whole column of squares and two half
+>     columns: `OLLO / OLLO / LOOL`, again 6 and 6. Every row of 4 is 2 and 2 either way.
+>   - **Other sizes.** A rectangle's surplus is the product of its two sides' surpluses: 0 for a side
+>     of 4 or 8, 1 for an odd side, 0 or 2 for a side of 2 or 6 (depending on where it lies). So a
+>     3 x 3 field is 5/4, a 2 x 2 one 4/0 or 2/2, a single cell 1/0.
+>   - **Odd and tiny fields.** The extra cell takes the grid's kind at its place. The rule is
+>     symmetric, so the mirror field's extra cell takes the same kind, and a pair of odd fields
+>     gives one kind 2 cells more over the map. The "at most 1 cell" slack is therefore never used:
+>     **every field of a map a player sees splits exactly**, as §3's per-field income needs. The
+>     fixed maps by a data test (P811), generated maps by `MapCheck` (P815), mission maps by their
+>     data test (missions plan note). No shipped field has fewer than 8 cells.
+> - **Fairness: distance sums.**
+>   - The metric, per field and start: `D = sum of Manhattan distances (in tiles) from the start's
+>     Headquarters centre to the field's FOSSIL cells, minus the same sum to its LITHIUM cells`.
+>     Negative means oil is nearer. Ironward's own-minus-other sum is `D`, Facet's is `-D`; a seat
+>     swap leaves `D` per field as it is (the symmetry).
+>   - **The bound, proven** for a rectangle with a side of 4 (the argument for a 4-wide field; a
+>     4-tall one is its transpose):
+>     - every row holds 2 and 2, so the distances across the rows cancel;
+>     - along a row, one start gives every row of one square row the same term `a`, and every row of
+>       the next square row `-a`, with `|a| <= 4` (`|a| <= 2` at an odd start column);
+>     - so `D = a x (rows in one square row - rows in the other)`: `|D| <= 4` for a 4 x 3 field,
+>       0 for a 4 x 4 field, and 0 or up to 8 for a 4 x 2 field (0 when it starts on an odd row, as
+>       curlew's two do).
+>     - For a 12-cell field that is at most 0.67 tile per own cell. A 4 x 3 field at an odd start
+>       column (3 x 4 at an odd start row) gives exactly 0 from a start whose centre lies outside its
+>       4 columns (4 rows for 3 x 4); the other axis cancels. From a centre inside them, `|D| <= 2`.
+>   - The superseded chequer gave 0 or 2 per field on the same maps; the field grid gave up to 32 per
+>     map (curlew).
+>   - Measured (Chebyshev distances in brackets where they differ):
+>
+>     | Map | Fields | Oil / salt per field | `D` per field from seat 1 | `D` per field from seat 2 | Map total, each seat |
+>     | --- | --- | --- | --- | --- | --- |
+>     | `kestrel_flats` | 12, 12, 16, 16, 12, 12 | all exact | -4, -4, 0, 0, +4, +4 | +4, +4, 0, 0, -4, -4 | 0 (-8) |
+>     | `curlew_crags` | 12, 12, 12, 8, 8, 12, 12, 12 | all exact | 0, -4, -4, 0, 0, -4, +4, 0 | 0, +4, -4, 0, 0, -4, -4, 0 | -8 (-12) |
+>     | `heron_fords` | 16, 12, 12, 12, 12, 16 | all exact | 0 on every field | 0 on every field | 0 |
+>     | `tutorial_basics` | 12, 12 | 6/6 | +4, 0 | -4, 0 | +4 / -4 |
+>     | `tutorial_drills` | 12, 12 | 6/6 | +4, -4 | -4, +4 | 0 |
+>     | `perf_bases` (4 x 3, P812) | 12 x 4 | 6/6 | -4, +4, -4, +4 | +4, -4, +4, -4 | 0 |
+>
+>     A seat's home fields are its nearest ones: on `kestrel_flats` oil is nearer by 4 on both
+>     seats' two home fields (Ironward's own nearer, Facet's farther, whichever seat), on
+>     `curlew_crags` on one home field of each seat. This residual (at most 0.67 tile per
+>     own cell) is accepted for now instead of a one-tile map edit (the lead, 2026-11-30; Questions).
+> - **A square edge in every field.** Any run of 3 cells along a row or column crosses a square
+>   edge, so every field with a side of 3 or more has side-by-side cells of both kinds inside it
+>   (each fixed field has 6 to 10 such pairs). On a 4 x 3 field at an even start column and row the
+>   edges run between its 2nd and 3rd columns and between its 2nd and 3rd rows: its middle four cells
+>   each touch both kinds. A harvester on either cell of an edge has both kinds within one tile.
+> - **Reach.** From any cell of any fixed field the nearest cell of each kind is at most 2 tiles away
+>   (Chebyshev), inside `harvest_pick_milli` (3 000).
+> - **Not hashed:** unchanged. `ore_kind` and `ore_mixed` are pure functions of `ore_cell` (map
+>   digest), `map_cols`, the registered factions, `type_harvest_kind` and `ore_square_cells` (all
+>   in `defs_hash` or the digest). No `STATE_FORMAT` bump; the map digest does not move.
+> - **Determinism:** unchanged. Integers only, decided once at load, no randomness.
+> - **On screen:** diamonds of 2 x 2 cells, 128 x 64 px at zoom 1 (96 x 48 at 0.75).
 
 *Superseded 2026-11-30 (the chequer; §2 as accepted 2026-11-29, kept as the record):*
 
@@ -259,6 +398,33 @@ not hashed, determinism) is unchanged. The accepted text follows below as a supe
 >   faction walks farther. On screen it is a diamond chequer of 64 x 32 px cells at zoom 1.
 
 ### 3. The yield doubles in a mixed match, so income per field is unchanged
+**Amended 2026-12-01 (whole fields, §2): `ore_mixed_percent` 200 → 100.** The 200 % made up for
+a side owning half of every field. With whole fields a side owns every cell of the fields nearer
+its base, so 200 % would double what it mines near home. Measured on Kestrel Flats, seat 1 (seat 2
+is the same):
+
+| | Before (block chequer, 200 %) | Whole fields at 200 % | Whole fields at 100 % |
+| --- | --- | --- | --- |
+| Own cells | 40, in all six fields | 40, in its three fields | 40 |
+| Stock in the fields nearer the seat | 20 cells x 40 x 25 = 20 000 cr | 40 x 40 x 25 = 40 000 cr | 40 x 20 x 25 = 20 000 cr |
+| Stock over the whole map | 40 000 cr | 40 000 cr | 20 000 cr |
+| Regrowth at most, the two home fields | 12 cells x 2 x 25 cr / 10 s = 60 cr/s | 120 cr/s | 60 cr/s |
+
+- **The check the lead asked for:** 200 % on whole fields gives each side the same total over the
+  map as before. But the stock moves from the fields near the enemy to the fields near home, so
+  the income a side can reach doubles. 200 % is therefore not "unchanged"; 100 % is.
+- **At 100 % it is exact on every map.** Every fixed field split in exact halves before, so a field
+  of N cells gave its nearer seat N/2 x 40 = 20N units of ore, and gives it N x 20 = 20N whole. Each
+  seat keeps exactly what it could mine from every field nearer it. It loses only its half of the
+  fields nearer the enemy: 20 of kestrel's 40 own cells, the ones next to the enemy's base.
+- A cross match then uses the rules' own numbers, like a mirror match (20, 20, +1).
+  `ore_mixed_percent` and `apply_ore_yield` stay, as a no-op at 100, so P822 can tune it in data.
+- The tutorials: the lesson field holds 12 x 20 = 240 units for the player, as its 6 own cells
+  x 40 did.
+- The balance harness proves it in Actions (P822, re-scoped); no session runs it.
+
+*The 2026-11-29 text of §3 follows; its 200 % is superseded by the paragraph above.*
+
 - **The new data** (`data/rules.tres`, `RULE_SCALARS`):
   - `ore_mixed_percent = 200`: a cell's stock and regrowth in a mixed match, as a percent of the
     rule values;
@@ -294,6 +460,12 @@ not hashed, determinism) is unchanged. The accepted text follows below as a supe
   stay). This follows from Michael's choice, and he confirmed it (answer 5).
 
 ### 4. Harvesters take only their kind
+*Note 2026-12-01 (§2, one kind per field):* no code change. `_scan` still skips the other kind's
+cells, and now those are whole fields. Two sides' tankers never share a field, and §2's
+superseded "both kinds within one tile" spots are gone. An `apply_harvest` near the other side's
+field finds no own-kind cell within `harvest_pick_milli` (3 tiles, under the 6-tile gap) and is
+dropped, as today.
+
 - `Harvest._scan` gains a kind argument. With `ore_mixed` 1 it skips cells of another kind; with 0
   it looks at every cell, as today. `Stat.ORE_SCANNED` still counts every cell looked at.
 - `_pick`, `_resume` and the SEEK rescans pass the row's `type_harvest_kind`.
@@ -312,6 +484,18 @@ not hashed, determinism) is unchanged. The accepted text follows below as a supe
   Full, half and dry stay per cell, by thirds of the effective cap.
 
 ### 5. What the view, the input and the AI get
+*Notes 2026-12-01 (§2, one kind per field):*
+- **Input:** no code change. A tap on the other side's field with only tankers selected finds no
+  own-kind cell within reach, so it is a move, as on bare ground (`orders-tanker-field`). P828
+  tests it.
+- **AI:** own kind only. P814b's any-kind fallback is withdrawn: it would now aim the refinery at
+  a field its tankers never take. If no own-kind cell is explored at the first PLACE, `_orient`
+  latches the turns and leaves the ore aim unset. It tries the aim again at each later PLACE
+  until an own-kind cell is explored: one pass over `ore_cells`, about 100 cells, only while it
+  is unset. The "aim moves at most 2 tiles" notes below no longer apply. Row P827.
+- **Hint:** P821 is withdrawn (answer 4); a field holds one kind.
+- **Snapshot and PlayerView:** unchanged. `ore_kind` is whole per field.
+
 - **Snapshot:** `ore_kind`, `ore_mixed` and the effective `ore_cell_max`. Fixes
   `GroundLayer.gd:266`, which would otherwise draw a mixed field's stages against 20.
 - **PlayerView:** `ore_kind` beside `ore_cells`. It is static, public map data.
@@ -329,6 +513,22 @@ not hashed, determinism) is unchanged. The accepted text follows below as a supe
 - **Fog:** a cell's kind is terrain, known on sight like the field itself.
 
 ### 6. Maps and the generator
+*Notes 2026-12-01 (§2, one kind per field):*
+- **Fixed maps:** no edit. No field maps onto itself, each seat's own cells are equal on every
+  symmetric map, and every map meets the 6-tile gap (§2's table).
+- **The generator (P826):**
+  - `MapFeatures._ore` takes a field only when it is nearer the first start by §2's sum as well as
+    by ground distance, and when no other-seat ore lies within `ore_kind_gap_tiles` of it (its own
+    mirror included). 6 of the 180 measured maps have a field where the two distances disagree,
+    and 9 have a smaller gap; those draws are retried.
+  - The odd snap and `kinds_balanced` go: they served only the chequer.
+  - `MapCheck._ore_problems` refuses a tie, a field whose mirror is on the same seat, a gap under
+    `ore_kind_gap_tiles`, and unequal own cells. The ground-distance list check stays.
+  - `MapGen.VERSION` goes from 9 (`main` at c7c31bcd3) to 10, or to the next free version when P826
+    merges. Older codes and replays of generated maps are refused, as with 8.
+- **Mission maps:** any field shape. Fields go to the nearer anchor (§2). Different seats' fields
+  keep the gap, and no field ties. The missions plan's note (P824) replaces the side-of-4 note.
+
 - **Fixed maps:** no edit. Every field is already exact under the chequer (the table).
   *Amended 2026-11-30: still no edit. Every fixed field is a rectangle with a side of 4, so the
   block chequer splits it exactly too, and every fixed map meets §2's size condition. `perf_bases`'
@@ -374,6 +574,16 @@ not hashed, determinism) is unchanged. The accepted text follows below as a supe
     back under 161 with the outline-miss landform rule.
 
 ### 7. Art
+*Note 2026-12-01 (§2, one kind per field):* a field shows one look.
+- An Ironward field is oil or gas throughout (per `field_kinds`), with its pumpjack or wellhead.
+- A Facet field is brine throughout, with its intake.
+- So each field has one prop, on its cell nearest the field's middle. `FieldLayer` already does
+  this: a field with no cell of a kind gets no prop of it (`game/view/FieldLayer.gd:21`). No view
+  code changes.
+- The two-prop clause below is superseded.
+- The ground under a brine field stays the baked `ore` pieces. A white salt-flat ground under brine
+  fields is a conditional row (P829), only if Michael's look gate asks for it.
+
 - **Fields:** distinct cells of one field: dark oil pools (or gas crust, per `field_kinds`) beside
   white salt pans with pale blue-green brine.
   - **Pipeline:** the per-cell stage overlays stay hand SVG in `assets/art/svg/fields/`:
@@ -470,6 +680,11 @@ All of the following were found by a search of the repository:
   names.
 
 ### 10. Tests and pins
+*Note 2026-12-01 (§2, one kind per field):* the tests and pins of the new rule are in
+`docs/plans/2026-12-01-separate-fields.md`. P825 re-pins the cross-match goldens under exception
+36 (the list is in the plan) and no mirror-match golden; P826 re-pins the generator's version
+digest. The P811 and P815 items below about halves, squares and `D` are superseded.
+
 - **P811 (derive, no behaviour):**
   - every shipped map's fields are exact halves;
   - the chequer is invariant under each map's symmetry;
@@ -514,6 +729,19 @@ All of the following were found by a search of the repository:
   the first, with the combined tree verified once before the push.
 
 ## Consequences
+*Added 2026-12-01 (§2, one kind per field):*
+- A field is one kind, and fields of different kinds stand at least 6 tiles apart, as Michael
+  asked.
+- Each side mines only fields on its own side of the map. Fights over fields are raids and denial
+  by force: tankers, refineries and the fields' approaches. Mining can no longer race the enemy for
+  a field.
+- Fairness holds by construction on any symmetric map, for any field shape, with no grid, size or
+  snap rule. A tie (a self-mirrored field) is refused.
+- Income from each field near a seat is what it was (100 %); the seat's half of the fields near
+  the enemy is gone. P822 measures what this does to match length and AI wins in Actions.
+- Cross-match goldens move once more (P825, exception 36); mirror matches do not move.
+- The first 2026-11-29 bullet below ("the same fields") is superseded.
+
 - Both sides keep fighting over the same fields, and every field is fair by construction.
 - Income per side per field is today's, in cross and mirror matches alike. The balance harness
   confirms it in CI.
@@ -530,6 +758,29 @@ All of the following were found by a search of the repository:
 - Generated map codes of version 5 stop working (none are in players' hands yet).
 
 ## Alternatives considered
+*Added 2026-12-01 (§2, one kind per field):*
+- **Option (b), a front pair** (the plan): the one mirror pair of fields whose seat distances are
+  closest takes the kind of the seat each is farther from, so each side has one own field forward
+  to fight over.
+  - It keeps a field worth pushing for, but on `heron_fords` that pair sits 28.5 tiles from one
+    base and 57.5 from the other: the forward field would lie inside the enemy's base area
+    (curlew: 32.5 and 47.5).
+  - Making (b) fair to play needs map edits on both, which move the map digest and the mirror-match
+    goldens too.
+  - Not proposed. It can be added later as one rule without breaking (a).
+- **Halves, revisited:** still rejected, now because both kinds would stand in one field.
+- **Seat positions in `MapDef`** (`seat_tiles`, or a per-field seat list): explicit, but a new
+  `MAP_ARRAYS` entry moves the map digest and every golden, mirror matches too. The spawns already
+  carry the seats into the hashed start state. Rejected.
+- **Ground (walking) distance at load:** nearer to a tanker's real trip, but a search per seat at
+  load and relief rules inside the kinds. The generator instead requires that the straight sum
+  agrees with the walking distance (P826). Rejected.
+- **The nearest tile instead of the sum:** ties more often (two fields equally near at one tile).
+  Rejected.
+- **Keeping 200 %:** doubles the income a side can reach (§3). Rejected, subject to P822.
+- **A second terrain `brine` in the map rows** (the old fallback): it would fix in the map which
+  seat is Facet, but seats swap between matches. Rejected.
+
 - **Reflavour only** (Michael's first pick, replaced the same day): the same cells, Facet's art
   says lithium. No rule change, but Michael wants both kinds side by side.
 - **Halves** (each field split into an oil half and a salt half): readable, but the half nearer a
@@ -569,6 +820,24 @@ All of the following were found by a search of the repository:
 ## Questions for Michael
 All answered on 2026-11-29 (above). The names were screened on 2026-11-29 (web search, no hit; plan, Still open). The look gates remain.
 
+### Questions of 2026-12-01 (answered)
+**Michael's answers (2026-12-01, relayed by the lead): (a), and a gap of 6.** Each field belongs to
+the side whose base is nearer; at least 6 empty tiles between an oil or gas field and a salt field.
+The questions as asked:
+1. **Who owns the middle fields?** (a) Each field belongs to the side whose base is nearer, so
+   your fields are all on your half and you fight by raiding the enemy's (recommended: simple,
+   readable, no map edit, and the AI and the lessons need nothing new). (b) The middle pair is
+   swapped: your one forward field lies on the enemy's half, and you must hold ground there to
+   mine it (it needs map edits on Heron Fords and Curlew Crags). The lead may answer this if
+   Michael leaves it to the lead.
+2. **The gap:** at least 6 empty tiles between an oil or gas field and a salt field (recommended;
+   every map already has 14 or more, and Michael sees it in P825's proof picture). A larger gap
+   would make some generated maps redraw their fields more often.
+
+*Superseded 2026-12-01:* answers 1 and 2 of 2026-11-30 below (the residual distance and the odd
+snap) lapse with the chequer; 3 is replaced by `ore_kind_gap_tiles`; 4's look gate moves to P825.
+
+### Earlier answers (the record)
 Decided with the 2026-11-30 amendment (the lead, 2026-11-30):
 1. **The residual distance difference** of at most 4 tiles per 12-cell field (§2's table) is
    accepted for now; no fixed map is edited. P822's income proof in Actions measures it; if a

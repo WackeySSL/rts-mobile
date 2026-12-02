@@ -17,7 +17,7 @@ extends Node
 ## bus cannot play (an ad, the background, a restore, step 0, the switch off) offers are dropped.
 ## A line plays only while no unit line does, unless its event cuts in; `line_started` tells
 ## `UnitVoices`, which then stops its own line and starts none until this one ends. While the side
-## has no lines (`CommanderLineSet.is_empty`) nothing plays and the old chirps stay (`UiSounds`).
+## has no lines (`CommanderLineSet.is_empty`) nothing plays.
 ## Times come from `clock` (ms).
 
 ## A commander line started, of `priority` (1-5).
@@ -216,7 +216,7 @@ func _play(slot: int, now: int) -> void:
 	var player: LinePlayer = audio.get(&"commander_lines") as LinePlayer if audio != null else null
 	var stream: AudioStream = _queue.next_line(_lines, slot, _queue.picked_count())
 	if player == null or stream == null:
-		return  # No lines for it yet: the old chirps still speak for the side.
+		return  # No line for it: the side stays silent.
 	if not player.play_line(
 		stream,
 		_lines.volume_db,

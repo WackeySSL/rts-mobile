@@ -378,6 +378,48 @@ func test_projectile_prevs_are_the_previous_snapshots_slots() -> void:
 	assert_array(other.prev_proj_y).is_equal(other.proj_y)
 
 
+## Plan row P885a (ADR 0012 addendum 2026-12-01): a slot's aim point and remaining flight ticks are
+## copied from the sim, a slot reused by a new shot carries the new shot's values (never the old
+## one's), and a capture leaves the sim state, and so its hash, as it was.
+func test_projectile_aim_and_ticks_are_copied_and_a_reused_slot_carries_the_new_shot() -> void:
+	_play(2)
+	_put_projectile(0, 7, 500, 1500)
+	_aim_projectile(0, 4000, 5000, 9)
+	_put_projectile(1, 6, 2000, 3000)
+	_aim_projectile(1, 2500, 3500, 3)
+	var first: MatchSnapshot = _capture(null, 1)
+	assert_array([first.proj_aim_x[0], first.proj_aim_y[0], first.proj_ticks[0]]).is_equal(
+		[4000, 5000, 9]
+	)
+	assert_array([first.proj_aim_x[1], first.proj_aim_y[1], first.proj_ticks[1]]).is_equal(
+		[2500, 3500, 3]
+	)
+	assert_bool(is_same(first.proj_ticks, _world.proj_ticks)).is_false()  # A copy.
+	# Slot 1's shot lands; a new shot (id 8) takes the slot with its own aim and flight.
+	_play(1)
+	_put_projectile(1, 8, 9000, 9000)
+	_aim_projectile(1, 100, 200, 12)
+	var second: MatchSnapshot = _capture(first, 1)
+	assert_array([second.proj_id[1], second.prev_proj_id[1]]).is_equal([8, 6])
+	assert_array([second.proj_aim_x[1], second.proj_aim_y[1], second.proj_ticks[1]]).is_equal(
+		[100, 200, 12]
+	)
+	# The first snapshot keeps the old shot's values.
+	assert_array([first.proj_aim_x[1], first.proj_ticks[1]]).is_equal([2500, 3])
+
+
+func test_a_capture_with_the_projectile_columns_leaves_the_sim_hash_alone() -> void:
+	_play(3)
+	_put_projectile(0, 7, 500, 1500)
+	_aim_projectile(0, 4000, 5000, 9)
+	var before: int = _world.state_hash()
+	var snap: MatchSnapshot = _capture(null, 1)
+	snap.proj_ticks[0] = 1  # A view that wrote its copy changes nothing in the sim.
+	snap.proj_aim_x[0] = 0
+	assert_int(_world.state_hash()).is_equal(before)
+	assert_int(_world.proj_ticks[0]).is_equal(9)
+
+
 ## Units 1, 2, 77 and 150 die, so the rows hold ids 3-76 and 78-149.
 func test_index_of_finds_rows_across_gaps_and_minus_one_for_absent_ids() -> void:
 	for id: int in [1, 2, 77, 150]:
@@ -519,6 +561,12 @@ func _put_projectile(slot: int, id: int, x: int, y: int) -> void:
 	_world.proj_weapon[slot] = id % 3
 	_world.proj_x[slot] = x
 	_world.proj_y[slot] = y
+
+
+func _aim_projectile(slot: int, aim_x: int, aim_y: int, ticks: int) -> void:
+	_world.proj_aim_x[slot] = aim_x
+	_world.proj_aim_y[slot] = aim_y
+	_world.proj_ticks[slot] = ticks
 
 
 ## The names of the World's shape lists, in list order.

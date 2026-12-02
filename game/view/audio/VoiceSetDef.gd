@@ -3,7 +3,7 @@ extends Resource
 ## One faction's spoken unit lines (ADR 0057 section 9): what `UnitVoices` plays when the local
 ## player selects own units of that side or gives them an order. View data only, never loaded by
 ## `game/sim` and not in `defs_hash`. The instances are `res://data/audio/voices_<faction id>.tres`
-## (CLAUDE.md rule 5). An empty list means "no lines yet": an order then keeps the order chirp.
+## (CLAUDE.md rule 5). An empty list means "no lines": an order then keeps its button's click.
 
 ## Played when the selection changes to own units of this side.
 @export var select_streams: Array[AudioStream] = []

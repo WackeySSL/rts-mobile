@@ -88,11 +88,17 @@ var _c_foot: PackedInt32Array = PackedInt32Array()  ## x, y, w, h of the footpri
 var _c_at: PackedVector2Array = PackedVector2Array()
 var _c_n: PackedByteArray = PackedByteArray()  ## Points of the source; 0 for a free slot.
 var _c_off: PackedVector2Array = PackedVector2Array()
+var _smoke_baked: bool = false  ## The page had the `smoke` strip, so the smoke is tinted (P764).
 
 
 func _init() -> void:
 	ring.setup(KINDS, Style.size())
 	ring.set_pass(K_GLOW, FxRing.GLOW)
+	ring.set_coded(K_GLOW, FxShade.Mode.GLOW)  # P771: the shader's flames, jet and glow.
+	ring.set_coded(K_FIRE, FxShade.Mode.FLAME)
+	ring.set_coded(K_JET, FxShade.Mode.JET)
+	_smoke_baked = ring.set_flipbook(K_SMOKE, &"smoke")  # P764: the baked smoke, a cell by age.
+	ring.set_flipbook(K_SOOT, &"soot")
 	for kind: int in [K_SMOKE, K_SOOT, K_EXHAUST]:
 		ring.set_pass(kind, FxRing.CLOUD)  # Under the fire, which they would otherwise cover.
 	_every.resize(Style.size())
@@ -252,9 +258,14 @@ func read(life: LifeSettings) -> void:
 	var drift: float = life.emit_drift_px
 	var big: float = life.damage_fire_scale
 	var one: Vector2 = Vector2.ONE
-	_style(Style.SMOKE, K_SMOKE, &"smoke", Vector2(rise, drift), grown, a, false)
-	_style(Style.SOOT, K_SOOT, &"soot", Vector2(rise, drift), grown, a, false)
-	_style(Style.CRATER_SMOKE, K_SMOKE, &"crater_smoke", Vector2(rise, drift), grown, a, false)
+	var smoke: Vector2 = ring.flip_grow(K_SMOKE, grown)  # A flipbook swells by itself: no growth.
+	var soot: Vector2 = ring.flip_grow(K_SOOT, grown)
+	_style(Style.SMOKE, K_SMOKE, &"smoke", Vector2(rise, drift), smoke, a, false)
+	_style(Style.SOOT, K_SOOT, &"soot", Vector2(rise, drift), soot, a, false)
+	_style(Style.CRATER_SMOKE, K_SMOKE, &"crater_smoke", Vector2(rise, drift), smoke, a, false)
+	if _smoke_baked:  # Darker than the pale strip: SKADET's cue. The life sprite is dark already.
+		ring.set_tint(Style.SMOKE, life.damage_smoke_tint)
+		ring.set_tint(Style.CRATER_SMOKE, life.damage_smoke_tint)
 	_style(Style.TRAIL, K_EXHAUST, &"exhaust", Vector2(rise, drift), grown, a, false)
 	_style(Style.FIRE, K_FIRE, &"fire", Vector2.ZERO, flame, a, true, &"fire")
 	_style(Style.FIRE_BIG, K_FIRE, &"fire", Vector2.ZERO, flame * big, a, true, &"fire")

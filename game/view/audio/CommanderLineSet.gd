@@ -1,8 +1,8 @@
 class_name CommanderLineSet
 extends Resource
 ## One faction's commander lines (ADR 0057 Amendment 1): its lists per event and count bucket. The
-## instances are `res://data/audio/commander_<faction id>.tres`. An empty set means "no lines yet":
-## the commander says nothing and the old chirps still play (plan row CV5b).
+## instances are `res://data/audio/commander_<faction id>.tres`. An empty set means "no lines": the
+## commander says nothing.
 
 @export var lists: Array[CommanderLineList] = []
 @export var volume_db: float = 0.0
