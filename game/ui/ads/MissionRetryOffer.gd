@@ -15,6 +15,8 @@ extends RewardedOffer
 ## come from `data/ads_settings.tres`.
 
 const PLACEMENT: StringName = &"mission_retry"
+## The ad mark's and the line's look: the banner caption's.
+const CAPTION_VARIATION: StringName = &"AdCaption"
 
 ## Milliseconds clock for the arm delay; tests replace it with a fake one.
 var now_ms: Callable = Time.get_ticks_msec
@@ -41,11 +43,11 @@ func _init() -> void:
 	var mark: Label = Label.new()
 	mark.name = &"AdMark"
 	mark.text = settings.reward_retry_mark
-	mark.theme_type_variation = AdBannerBand.CAPTION_VARIATION
+	mark.theme_type_variation = CAPTION_VARIATION
 	line.add_child(mark)
 	_note.name = &"Note"
 	_note.text = settings.reward_retry_note
-	_note.theme_type_variation = AdBannerBand.CAPTION_VARIATION
+	_note.theme_type_variation = CAPTION_VARIATION
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(_note)
