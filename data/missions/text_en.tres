@@ -12,8 +12,8 @@
 ; (his JA to the copy table), and so are Night Crew's crew FAIL "Keep at least 3 crew alive"
 ; and dropping "Find the holding post", whose moment the GROUP_SEEN message now carries (his JA,
 ; 2026-12-01). The words of Ridge Watch and Ford Run (`mission.c1m3.*`, `mission.c1m4.*`, P715)
-; are the copy table sent to Michael on 2026-12-01, his answer pending. Units and buildings are
-; named by `{type_id}` (MissionText.resolved).
+; are approved by Michael, 2026-12-02 (his yes to the copy table and the mission tuning). Units
+; and buildings are named by `{type_id}` (MissionText.resolved).
 
 [ext_resource type="Script" path="res://game/ui/tutorial/TutorialTextDef.gd" id="1_text"]
 
