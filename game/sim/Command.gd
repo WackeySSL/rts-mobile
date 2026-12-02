@@ -281,7 +281,7 @@ static func compare(a: Command, b: Command) -> bool:
 	if a.tick != b.tick:
 		return a.tick < b.tick
 	if a.player_id != b.player_id:
-		return a.player_id < b.player_id
+		return a.player_id > b.player_id  # P195g-1 DIAGNOSTIC: the higher player first
 	return a.sequence < b.sequence
 
 
