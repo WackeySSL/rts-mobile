@@ -144,9 +144,9 @@ static func _ore(
 				mirror.append(MapSym.partner(by * size + bx, size, size, preset.symmetry))
 		if MapCheck.seat_of(block, size, r.starts) != 0:
 			continue
-		if MapCheck.gap_between(block, mirror, size) < gap:
+		if MapCheck.closer_than(block, mirror, size, gap):
 			continue
-		if not second.is_empty() and MapCheck.gap_between(block, second, size) < gap:
+		if MapCheck.closer_than(block, second, size, gap):
 			continue
 		for by: int in range(y, y + h):
 			for bx: int in range(x, x + w):

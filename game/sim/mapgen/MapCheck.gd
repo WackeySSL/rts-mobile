@@ -164,7 +164,7 @@ static func _ore_problems(
 		for other: int in range(at + 1, all.size()):
 			if seats[at] < 0 or seats[other] < 0 or seats[at] == seats[other]:
 				continue
-			if gap_between(all[at], all[other], size) < gap:
+			if closer_than(all[at], all[other], size, gap):
 				out.append("two fields of the two seats are closer than the gap")  # alloc-ok
 	if own[0] != own[1]:
 		out.append("the seats' own ore cells differ")
@@ -193,16 +193,18 @@ static func seat_of(cells: PackedInt32Array, size: int, starts: PackedInt32Array
 	return 0 if sums[0] < sums[1] else 1
 
 
-## The least gap, in empty tiles, between the tiles `a` and `b` (the larger axis distance less 1).
+## Whether some tile of `a` and some tile of `b` have fewer than `gap` empty tiles between them
+## (the larger axis distance less 1); it stops at the first such pair, so a check that passes
+## scans every pair once and a refusal stops early.
 @warning_ignore("integer_division")
-static func gap_between(a: PackedInt32Array, b: PackedInt32Array, size: int) -> int:
-	var least: int = size
+static func closer_than(a: PackedInt32Array, b: PackedInt32Array, size: int, gap: int) -> bool:
 	for one: int in a:
 		for two: int in b:
 			var dx: int = absi(one % size - two % size)
 			var dy: int = absi(one / size - two / size)
-			least = mini(least, maxi(dx, dy) - 1)
-	return least
+			if maxi(dx, dy) - 1 < gap:
+				return true
+	return false
 
 
 ## The rules' least gap between the two seats' fields (the shipped rules when none are given).
