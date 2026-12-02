@@ -741,6 +741,23 @@ digest. The P811 and P815 items below about halves, squares and `D` are supersed
   the enemy is gone. P822 measures what this does to match length and AI wins in Actions.
 - Cross-match goldens move once more (P825, exception 36); mirror matches do not move.
 - The first 2026-11-29 bullet below ("the same fields") is superseded.
+- *Added 2026-12-02 (P825 follow-up, S1): what the kind layout reveals.* A field's kind names the
+  seat whose anchor is nearer, so a player who sees a field of the other kind learns that the
+  other-kind seat started nearer that field than it, and the set of such fields bounds where.
+  - In a two-seat skirmish this tells nothing new: the maps are seat-symmetric and the enemy's
+    start is the mirror of one's own, which the AI's estimate already assumes (`AiIntel`).
+  - It can tell something on a map that is not seat-symmetric or has more seats (a mission,
+    ADR 0056, or a later mode): the explored fields' kinds narrow down where the other side began.
+    A mission that wants its enemy hidden should give that side no field near the player's path,
+    or keep the match one kind.
+  - What a player sees follows the fog: unexplored ground is drawn dark, and the AI ranks only
+    explored cells (`AiEconomy._nearest_ore`). The snapshot and `PlayerView` carry `ore_kind` for
+    every cell, as they carry `ore_cell`: static terrain. The view draws it and the AI ranks it only
+    through the fog. One reader does not: a tanker tap (`OrderRules`) reads the tapped cell's kind
+    whether it is explored or not, as it already reads whether ore lies there at all (P87). A tap
+    into the dark with only tankers selected can therefore tell an own-kind field (HARVEST) from the
+    other kind's (MOVE). It is the same small leak the tap has always had for ore itself; this note
+    records it and changes nothing.
 
 - Both sides keep fighting over the same fields, and every field is fair by construction.
 - Income per side per field is today's, in cross and mirror matches alike. The balance harness

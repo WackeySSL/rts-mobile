@@ -199,8 +199,9 @@ func test_only_explored_ore_is_known_to_the_ai_and_the_real_start_fog_is_mirrore
 	assert_int(first._ore.x).is_greater_equal(0)
 	assert_object(second._ore).is_equal(Vector2i(SIDE - 1 - first._ore.x, SIDE - 1 - first._ore.y))
 	assert_object(two).is_equal(Vector2i(SIDE - one.x - 3, SIDE - one.y - 3))
-	# Ore nobody has explored is left out: with the fog closed at the first PLACE nothing is latched,
-	# and it is not latched later either, so the refinery keeps the plain spiral order.
+	# Ore nobody has explored is left out: with the fog closed at the first PLACE nothing is aimed
+	# at. P827: the aim is retried at each later PLACE, so once the fog is open the refinery goes
+	# where a base that saw the ore at its first PLACE puts it.
 	var blind: World = SmokeRun.world_of(1, SmokeRun.FOSSIL_MIRROR)
 	blind.fog.explored.fill(0)
 	var economy: AiEconomy = AiEconomy.create(Rig.def_of("fossil"), Rig.level_of("normal"), 1)
@@ -215,16 +216,15 @@ func test_only_explored_ore_is_known_to_the_ai_and_the_real_start_fog_is_mirrore
 	economy.run(
 		PlayerView.of(blind, 1), memory, DetRandom.create(1, DetRandom.STREAM_AI_BASE), none
 	)
+	assert_int(economy._turns).is_greater_equal(0)
 	assert_object(economy._ore).is_equal(Vector2i(-1, -1))
 	AiRig.explore_all(blind)
-	var plain: Vector2i = _place_with(economy, blind, 1, "refinery")
-	var view: PlayerView = PlayerView.of(blind, 1)
-	var cells: PackedInt32Array = PlacementSpiral.cells(Rig.def_of("fossil").spiral_slots)
-	for slot: int in cells.size() / 2:
-		var tile: Vector2i = HQ_1 + Vector2i(cells[slot * 2], cells[slot * 2 + 1]) * STRIDE
-		if view.placement(refinery, tile.x, tile.y) == Placement.Reason.OK or tile == plain:
-			assert_object(plain).is_equal(tile)
-			break
+	var later: Vector2i = _place_with(economy, blind, 1, "refinery")
+	var seeing: AiEconomy = AiEconomy.create(Rig.def_of("fossil"), Rig.level_of("normal"), 1)
+	var at_once: Vector2i = _place_with(seeing, _flats(), 1, "refinery")
+	assert_int(seeing._ore.x).is_greater_equal(0)
+	assert_object(economy._ore).is_equal(seeing._ore)
+	assert_object(later).is_equal(at_once)
 
 
 # --- Helpers ---------------------------------------------------------------------------------

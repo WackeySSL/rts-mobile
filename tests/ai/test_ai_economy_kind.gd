@@ -1,7 +1,9 @@
 extends GdUnitTestSuite
 ## P814 (ADR 0061 section 5): in a cross match (`ore_mixed` 1) `AiEconomy._orient` ranks only the
 ## ore cells of its harvester's kind (its `harvester_type`'s `type_harvest_kind`), so the refinery
-## goes by a cell its tankers will take. The tie rule and the distance are unchanged. Seats are
+## goes by a cell its tankers will take; P827 withdrew P814b's any-kind fallback, so a base that has
+## seen no own cell yet leaves the aim unset and takes it at a later PLACE. The tie rule and the
+## distance are unchanged. Seats are
 ## mirrored: Kestrel Flats with Fossil on seat 1 and Renew on seat 2, and the same map with the
 ## seats swapped, give each faction the half turn of its cell. A match of one kind, and a view
 ## without the kinds, rank every cell as before. The fog is opened in every case.
@@ -67,11 +69,10 @@ func test_a_match_of_one_kind_or_a_view_without_kinds_ranks_every_cell() -> void
 	assert_int(_gap(cross, own, own._ore)).is_greater_equal(_least_gap(cross, own, -1))
 
 
-func test_a_base_that_has_explored_only_the_other_kind_still_aims_at_its_cell() -> void:
-	# P814b: at the first PLACE a base may have seen one cell of its field, of the other kind. The
-	# nearest explored cell of any kind is the aim then, not (-1, -1). A second other-kind cell, the
-	# one nearest the enemy's Headquarters, is explored too: the fallback ranks from its own
-	# Headquarters, so the nearer of the two wins.
+func test_an_explored_field_of_the_other_side_is_never_the_aim() -> void:
+	# P827 (withdrawing P814b's any-kind fallback): a base that has explored only cells of the other
+	# side's kind, the one nearest its Headquarters among them, keeps its aim unset. The turn is
+	# latched all the same.
 	for entry: Array in [["fossil", 1, "renew"], ["renew", 2, "fossil"]]:
 		var world: World = _world(SmokeRun.FLATS)
 		var own: int = world.type_harvest_kind[AiRig.type_of(world, REFINERY_HARVESTER[entry[0]])]
@@ -80,10 +81,11 @@ func test_a_base_that_has_explored_only_the_other_kind_still_aims_at_its_cell() 
 		var enemy: AiEconomy = _latch(world, entry[2], 3 - entry[1])
 		var cell: int = _nearest_cell(world, economy, other, -1)
 		var far: int = _nearest_cell(world, enemy, other, -1)
-		assert_int(_gap(world, economy, _tile(far))).is_greater(_gap(world, economy, _tile(cell)))
 		_explore_only(world, entry[1], [far, cell])
 		var latched: AiEconomy = _latch(world, entry[0], entry[1])
-		assert_object(latched._ore).override_failure_message(entry[0]).is_equal(_tile(cell))
+		var note: String = String(entry[0])
+		assert_int(latched._turns).override_failure_message(note).is_equal(economy._turns)
+		assert_object(latched._ore).override_failure_message(note).is_equal(Vector2i(-1, -1))
 
 
 func test_an_own_kind_cell_beats_a_nearer_cell_of_the_other_kind() -> void:
@@ -113,25 +115,43 @@ func test_a_mirror_match_ranks_the_nearer_cell_whatever_its_kind() -> void:
 	assert_object(_latch(world, "fossil", 1)._ore).is_equal(_tile(near))
 
 
-func test_the_fallback_cell_is_latched_with_the_turn_and_not_recomputed() -> void:
-	var world: World = _world(SmokeRun.FLATS)
-	var economy: AiEconomy = _latch(world, "fossil", 1)
-	var other: int = _nearest_cell(world, economy, 1, -1)
-	_explore_only(world, 1, [other])
-	var fresh: AiEconomy = _latch(world, "fossil", 1)
-	assert_object(fresh._ore).is_equal(_tile(other))
-	# Later the fog opens on an own-kind cell: the aim and the turn stay as they were latched.
-	AiRig.explore_all(world)
-	var turns: int = fresh._turns
-	_place_again(world, fresh, "fossil", 1)
-	assert_object(fresh._ore).is_equal(_tile(other))
-	assert_int(fresh._turns).is_equal(turns)
+func test_with_no_own_cell_explored_the_aim_is_taken_at_the_first_later_place_that_sees_one(
+) -> void:
+	for entry: Array in [["fossil", 1], ["renew", 2]]:
+		var world: World = _world(SmokeRun.FLATS)
+		var own: int = world.type_harvest_kind[AiRig.type_of(world, REFINERY_HARVESTER[entry[0]])]
+		var economy: AiEconomy = _latch(world, entry[0], entry[1])
+		var other: int = _nearest_cell(world, economy, 1 - own, -1)
+		var near: int = _nearest_cell(world, economy, own, -1)
+		var far: int = _nearest_cell(world, economy, own, _gap(world, economy, _tile(near)))
+		var note: String = String(entry[0])
+		_explore_only(world, entry[1], [other])
+		var fresh: AiEconomy = _latch(world, entry[0], entry[1])
+		var turns: int = fresh._turns
+		assert_int(turns).override_failure_message(note).is_greater_equal(0)
+		assert_object(fresh._ore).override_failure_message(note).is_equal(Vector2i(-1, -1))
+		# A later PLACE still sees no own cell: the aim stays unset. It estimates the enemy at its own
+		# corner, behind it: the turn is not found again.
+		var corner: Vector2i = Vector2i(0, 0) if entry[1] == 1 else Vector2i(SIDE - 1, SIDE - 1)
+		_place_again(world, fresh, entry[0], entry[1], corner)
+		assert_int(fresh._turns).override_failure_message(note).is_equal(turns)
+		assert_object(fresh._ore).override_failure_message(note).is_equal(Vector2i(-1, -1))
+		# The fog opens on the farther own cell: the next PLACE takes it, with the turn as latched.
+		_explore_only(world, entry[1], [other, far])
+		_place_again(world, fresh, entry[0], entry[1])
+		assert_object(fresh._ore).override_failure_message(note).is_equal(_tile(far))
+		assert_int(fresh._turns).override_failure_message(note).is_equal(turns)
+		# Once set it is kept: a nearer own cell seen later does not move it.
+		AiRig.explore_all(world)
+		_place_again(world, fresh, entry[0], entry[1])
+		assert_object(fresh._ore).override_failure_message(note).is_equal(_tile(far))
+		assert_int(fresh._turns).override_failure_message(note).is_equal(turns)
 
 
-func test_the_tie_rule_of_the_fallback_picks_mirrored_cells_for_both_seats() -> void:
-	# Two other-kind cells at the same distance from each Headquarters (as the layout suite's tie
-	# test), the only ones explored: both seats take the mirrored one.
-	var ring: Array[Vector2i] = [Vector2i(14, 8), Vector2i(8, 14)]
+func test_the_tie_rule_picks_mirrored_own_cells_for_both_seats() -> void:
+	# Two own-kind cells at the same distance from each Headquarters (as the layout suite's tie
+	# test), with two other-kind cells nearer still: both seats take the mirrored own cell.
+	var ring: Array[Vector2i] = [Vector2i(14, 8), Vector2i(8, 14), Vector2i(11, 9), Vector2i(9, 11)]
 	for entry: Array in [["fossil", 1], ["renew", 2]]:
 		var world: World = _world(SmokeRun.FLATS)
 		var own: int = world.type_harvest_kind[AiRig.type_of(world, REFINERY_HARVESTER[entry[0]])]
@@ -143,16 +163,19 @@ func test_the_tie_rule_of_the_fallback_picks_mirrored_cells_for_both_seats() -> 
 			else:
 				cells.append((SIDE - 1 - cell.y) * SIDE + SIDE - 1 - cell.x)
 		world.ore_cell = cells
-		world.ore_kind = PackedByteArray([other, other])
-		var latched: AiEconomy = _latch(world, entry[0], entry[1])
+		world.ore_kind = PackedByteArray([own, own, other, other])
+		var economy: AiEconomy = _latch(world, entry[0], entry[1])
+		assert_int(_gap(world, economy, ring[2] if entry[1] == 1 else _tile(cells[2]))).is_less(
+			_gap(world, economy, ring[0] if entry[1] == 1 else _tile(cells[0]))
+		)
 		var want: Vector2i = ring[0] if entry[1] == 1 else Vector2i(SIDE - 15, SIDE - 9)
-		assert_object(latched._ore).override_failure_message(entry[0]).is_equal(want)
+		assert_object(economy._ore).override_failure_message(entry[0]).is_equal(want)
 
 
-## P814b on the real scenario: Kestrel Flats cross, the full controllers, the real start fog. Each
-## economy aims at an ore cell (before the fix the fossil one stayed at (-1, -1) and its refinery
-## went by the plain spiral), and the two first refineries are point mirrors of each other.
-func test_each_cross_ai_aims_its_first_refinery_at_ore_and_the_two_are_mirrors() -> void:
+## The real scenario (P814b's, kept under P827): Kestrel Flats cross, the full controllers, the
+## real start fog. Each economy aims at a cell of its own kind by 1500 ticks, and the two aims and
+## the two first refineries are point mirrors of each other.
+func test_each_cross_ai_aims_its_first_refinery_at_its_own_ore_and_the_two_are_mirrors() -> void:
 	var levels: Array[String] = ["normal", "normal"]
 	var match_setup: Dictionary = SmokeRun.start(1, "cross", levels)
 	var world: World = match_setup["world"]
@@ -177,7 +200,11 @@ func test_each_cross_ai_aims_its_first_refinery_at_ore_and_the_two_are_mirrors()
 		)
 	var aims: Dictionary[int, Vector2i] = {}
 	for controller: AiController in controllers:
-		aims[(controller as OpponentAi).player_id] = (controller as OpponentAi).economy._ore
+		var economy: AiEconomy = (controller as OpponentAi).economy
+		aims[(controller as OpponentAi).player_id] = economy._ore
+		assert_int(_kind_of(world, economy._ore)).is_equal(
+			world.type_harvest_kind[economy._harvester_type]
+		)
 	assert_object(aims[2]).is_equal(Vector2i(SIDE - 1 - aims[1].x, SIDE - 1 - aims[1].y))
 	assert_int(wide[1]).is_equal(wide[2])
 	assert_object(sites[2]).is_equal(
@@ -185,22 +212,28 @@ func test_each_cross_ai_aims_its_first_refinery_at_ore_and_the_two_are_mirrors()
 	)
 
 
-## P814b on a transpose map (the P684 fixture, its seat 2 in the reflected frame), made a cross
-## match with every ore cell of the other kind: the fallback ranks them, and its tie (the fixture's
-## field and its extra cell are as near the Headquarters) goes the same way in both frames, so
-## seat 2's aim is the transpose of seat 1's.
-func test_on_a_transpose_map_the_fallback_tie_gives_transposed_cells() -> void:
+## On a transpose map (the P684 fixture, its seat 2 in the reflected frame), made a cross match:
+## with every ore cell of the other kind neither seat aims at all; with every cell of its own kind
+## the tie (the fixture's field and its extra cell are as near the Headquarters) goes the same way
+## in both frames, so seat 2's aim is the transpose of seat 1's.
+func test_on_a_transpose_map_the_seats_take_transposed_own_cells_and_never_the_other_kind() -> void:
 	var aims: Array[Vector2i] = []
 	for player: int in [1, 2]:
-		var world: World = TransposeMatch.start(1, ["normal", "normal"] as Array[String])["world"]
-		assert_int(world.map_symmetry).is_equal(MapRelief.SYM_TRANSPOSE)
-		AiRig.explore_all(world)
-		world.ore_mixed = 1
-		var own: int = world.type_harvest_kind[AiRig.type_of(world, "harvester")]
-		world.ore_kind.fill(1 - own)
-		var economy: AiEconomy = _latch(world, "fossil", player)
-		assert_bool(economy._reflect).is_equal(player == 2)
-		aims.append(economy._ore)
+		for same: bool in [false, true]:
+			var world: World = (
+				TransposeMatch.start(1, ["normal", "normal"] as Array[String])["world"]
+			)
+			assert_int(world.map_symmetry).is_equal(MapRelief.SYM_TRANSPOSE)
+			AiRig.explore_all(world)
+			world.ore_mixed = 1
+			var own: int = world.type_harvest_kind[AiRig.type_of(world, "harvester")]
+			world.ore_kind.fill(own if same else 1 - own)
+			var economy: AiEconomy = _latch(world, "fossil", player)
+			assert_bool(economy._reflect).is_equal(player == 2)
+			if same:
+				aims.append(economy._ore)
+			else:
+				assert_object(economy._ore).is_equal(Vector2i(-1, -1))
 	assert_int(aims[0].x).is_greater_equal(0)
 	assert_object(aims[1]).is_equal(Vector2i(aims[0].y, aims[0].x))
 
@@ -298,14 +331,23 @@ func _nearest_cell(world: World, economy: AiEconomy, kind: int, beyond: int) -> 
 	return best
 
 
-## Runs `economy` (already latched) again until it PLACEs its refinery.
-func _place_again(world: World, economy: AiEconomy, faction: String, player: int) -> void:
+## Runs `economy` (already latched) again until it PLACEs its refinery, with the enemy base
+## estimated at `estimate` (none by default).
+func _place_again(
+	world: World,
+	economy: AiEconomy,
+	faction: String,
+	player: int,
+	estimate: Vector2i = Vector2i(AiMemory.NONE, AiMemory.NONE)
+) -> void:
 	var type: int = AiRig.type_of(world, REFINERY[faction])
 	var queue: int = player * World.TABS + World.Tab.STRUCTURES
 	world.queue_type[queue * world.queue_slots] = type
 	world.queue_count[queue] = 1
 	world.queue_progress[queue] = world.type_build_ticks[type] * Production.PROGRESS_PER_TICK
 	var memory: AiMemory = AiMemory.create(Rig.def_of(faction))
+	memory.base_x = estimate.x
+	memory.base_y = estimate.y
 	for _think: int in 12:
 		memory.commands_left = 99
 		var out: Array[Command] = []
