@@ -49,6 +49,9 @@ sweep_hold_ticks = 0
 mine_target = 0
 mine_layers = 0
 mine_scout_ahead = 0
+; AI3: off, so the frozen files play as before.
+counter_loss_percent = 0
+counter_min_value = 0
 commands_per_think_max = 8
 income_percent = 100
 mend_below_percent = 50

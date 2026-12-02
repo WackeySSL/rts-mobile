@@ -188,6 +188,11 @@ var wave_climbed: int = NONE
 var assembly_x: int = NONE
 var assembly_y: int = NONE
 var assembly_tick: int = NONE
+## The counter after a won defence (AI3, `AiCounter`): the enemy units noted near the threat at the
+## base and their values, and whether the next launch goes at once.
+var counter_ids: PackedInt32Array = PackedInt32Array()
+var counter_values: PackedInt32Array = PackedInt32Array()
+var counter_due: bool = false
 var assembly_arrived: int = NONE
 ## The wave's press (`AiPress`, AI2a): the enemy value counted as killed since the launch, 1 once
 ## the press held off a pull-back of this wave, and the rows watched at the last ARMY think

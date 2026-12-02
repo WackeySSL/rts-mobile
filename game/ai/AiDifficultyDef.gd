@@ -141,6 +141,12 @@ extends Resource
 ## budget only for the next step of its build order, not for the loop's extras or anti-air.
 @export var rebuild_army_percent: int = 0
 @export var hold_order_only: int = 0
+## The counter after a won defence (review row AI3; off by default like the fields above, so Easy
+## and the frozen files play as before): when a threat at the base is over and the enemy units seen
+## near it lost at least `counter_loss_percent` of their value, that value being at least
+## `counter_min_value`, the next wave launches at once with the home squad (`AiCounter`). 0 = off.
+@export var counter_loss_percent: int = 0
+@export var counter_min_value: int = 0
 ## The most Commands one think sends: Easy's slow hands.
 @export var commands_per_think_max: int = 8
 ## Income of the player in percent. 100 at every level (ADR 0030 section 8, answer 1 C).

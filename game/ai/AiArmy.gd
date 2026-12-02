@@ -101,6 +101,8 @@ var _low: PackedInt32Array = PackedInt32Array()
 var _threat_on: bool = false
 ## Whether this level keeps `memory.threat_value` for the economy's rebuild rule (AI2d).
 var _keeps_threat_value: bool = false
+## AI3's counter after a won defence: (loss percent, least value); x 0 = off (`AiCounter`).
+var _counter: Vector2i = Vector2i.ZERO
 var _threat_at: Vector2i = Vector2i.ZERO
 
 
@@ -128,6 +130,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, _player_id: int) ->
 	army.unit_retreat_hp = clampi(level.unit_retreat_hp_percent, 0, 100)
 	army.focus_fire = level.focus_fire > 0
 	army._keeps_threat_value = level.rebuild_army_percent > 0
+	army._counter = Vector2i(maxi(level.counter_loss_percent, 0), maxi(level.counter_min_value, 0))
 	return army
 
 
@@ -170,6 +173,8 @@ func run(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Command]
 	if _keeps_threat_value:
 		memory.threat_value = _near(view, memory, view.row_pos(threat)) if threat >= 0 else 0
 	_unseen.run(self, view, memory, out, threat < 0 and memory.threat_first_tick == AiMemory.NONE)
+	if _counter.x > 0:
+		AiCounter.run(view, memory, threat, defend_radius, _counter)
 	if threat < 0:
 		memory.threat_first_tick = AiMemory.NONE
 		memory.squad_focus[HOME] = AiMemory.NONE
@@ -661,16 +666,17 @@ func _launch(
 ) -> void:
 	if memory.threat_first_tick != AiMemory.NONE and not all_in:
 		return
+	var wait: bool = not all_in and not memory.counter_due
 	if memory.wave_start_tick == AiMemory.NONE:
 		var jitter: int = rng.next_int(wave_jitter + 1) if wave_jitter > 0 else 0
 		memory.wave_start_tick = maxi(wave_first_tick, view.tick) + jitter
-	if (not all_in and view.tick < memory.wave_start_tick) or not memory.has_base_estimate():
+	if (wait and view.tick < memory.wave_start_tick) or not memory.has_base_estimate():
 		return
 	_tally(view, memory)
 	var ids: PackedInt32Array = _members(memory, true, HOME, not all_in)
 	# What marches: the value of the units that go (a withdrawn one goes only in the all-in).
 	var value: int = _home_value if all_in else _ready_value
-	if ids.is_empty() or (not all_in and value < _strength(memory.wave_count)):
+	if ids.is_empty() or (wait and value < _strength(memory.wave_count)):
 		return
 	var capped: bool = false
 	if not all_in and wave_max_value > 0 and value > wave_max_value:
@@ -694,6 +700,7 @@ func _launch(
 	memory.squad_goal_y[WAVE] = goal.y
 	memory.squad_focus[WAVE] = AiMemory.NONE
 	memory.wave_count += 1
+	memory.counter_due = false
 	waves += 1
 
 

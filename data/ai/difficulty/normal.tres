@@ -59,5 +59,7 @@ sweep_hold_ticks = 2700
 mine_target = 4
 mine_layers = 1
 mine_scout_ahead = 0
+counter_loss_percent = 60
+counter_min_value = 3000
 commands_per_think_max = 8
 income_percent = 100

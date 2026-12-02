@@ -40,6 +40,8 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"siege_units_percent": 0,
 	"search_visit_tiles": 0,  # P866, so the frozen files keep the last stand off.
 	"sweep_hold_ticks": 0,
+	"counter_loss_percent": 0,  # AI3, so Easy and the frozen files keep waiting for the wave tick.
+	"counter_min_value": 0,
 	"mine_target": 0,
 	"mine_layers": 0,
 }
