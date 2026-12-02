@@ -280,8 +280,10 @@ static func _of(type: int, player_id: int, unit_ids: PackedInt32Array) -> Comman
 static func compare(a: Command, b: Command) -> bool:
 	if a.tick != b.tick:
 		return a.tick < b.tick
-	if a.player_id != b.player_id:
-		return a.player_id < b.player_id
+	var ra: int = _p195_rank(a)
+	var rb: int = _p195_rank(b)
+	if ra != rb:
+		return ra < rb
 	return a.sequence < b.sequence
 
 
@@ -348,3 +350,11 @@ static func decode(data: PackedInt32Array, at: int, out: Command) -> int:
 
 static func _fit(value: int) -> int:
 	return clampi(value, INT32_MIN, INT32_MAX)
+
+
+## P195g-1 DIAGNOSTIC (never merged): the player rank, reversed for the types in the probed set.
+static func _p195_rank(c: Command) -> int:
+	var t: int = c.type
+	if t == Type.MOVE or t == Type.ATTACK or t == Type.ATTACK_MOVE:
+		return 3 - c.player_id
+	return c.player_id
