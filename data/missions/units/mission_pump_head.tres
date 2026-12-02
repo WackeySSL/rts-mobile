@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+; Quiet Charge (c2m5, P732): one of the two pump heads that feed the Deep Bore. A PLANT target with no
+; build tab and no power, and it sees only its own footprint (planting beside it is not
+; being seen). It wears the Turbine Hall's art.
+
+[ext_resource type="Script" path="res://game/sim/defs/BuildingDef.gd" id="1_building"]
+
+[resource]
+script = ExtResource("1_building")
+type_id = &"mission_pump_head"
+art_type_id = &"power_plant"
+display_name = "Pump Head"
+faction = &"fossil"
+max_hp = 1200
+armour = 3
+sight_range = 1000
+cost = 0
+build_ticks = 0
+tab = -1
+footprint = Vector2i(2, 2)
+power = 0

@@ -20,7 +20,8 @@
 ; 2026-12-02 (his yes to the copy, the reveal per visit, the column warning, the help line and the
 ; tuning). The words of Glass Farm and Salvage (`mission.c2m3.*`, `mission.c2m4.*`, P731) are
 ; approved by Michael, 2026-12-02 (his yes to the copy with the Bore Rig's keep line and the two
-; help titles).
+; help titles). The words of Quiet Charge and Still Air (`mission.c2m5.*`, `mission.c2m6.*`, P732)
+; wait for Michael's yes.
 
 [ext_resource type="Script" path="res://game/ui/tutorial/TutorialTextDef.gd" id="1_text"]
 
@@ -156,7 +157,26 @@ keys = PackedStringArray(
 "mission.c2m4.obj.wagon",
 "mission.c2m4.msg.start",
 "mission.c2m4.msg.team",
-"mission.c2m4.msg.claimed"
+"mission.c2m4.msg.claimed",
+"mission.c2m5.hook",
+"mission.c2m5.brief",
+"mission.c2m5.obj.plant",
+"mission.c2m5.obj.out",
+"mission.c2m5.obj.keep",
+"mission.c2m5.obj.unseen",
+"mission.c2m5.msg.start",
+"mission.c2m5.msg.alarm",
+"mission.c2m5.msg.set",
+"mission.c2m5.msg.done",
+"mission.c2m6.hook",
+"mission.c2m6.brief",
+"mission.c2m6.obj.bore",
+"mission.c2m6.obj.clock",
+"mission.c2m6.obj.masts",
+"mission.c2m6.msg.start",
+"mission.c2m6.msg.half",
+"mission.c2m6.msg.last",
+"mission.c2m6.msg.down"
 )
 words = PackedStringArray(
 "The Treadline",
@@ -288,5 +308,24 @@ words = PackedStringArray(
 "Destroy the salvage team's {fossil_bunk_wagon}",
 "The rig is past the ford, in the woods. Move.",
 "Their salvage team is over the ridge.",
-"The rig is ours. Bring it home."
+"The rig is ours. Bring it home.",
+"The rig's logs point to two pump heads that feed the Deep Bore.",
+"The Bore Rig's logs name two pump heads that feed Ironward's Deep Bore: one in the hamlet by the road, one in their outpost on the hill. You go with {renew_rifle} and two {renew_menders}: no base, no tanks. Keep to the woods, set charges on both pump heads and get out the way you came. If their guards or their {fossil_radar} see you, they will call out the {heavy_tank}s.",
+"Set charges on both {mission_pump_head}s",
+"Get the {renew_rifle} out the way you came",
+"Keep at least one squad of {renew_rifle}",
+"Never be seen by Ironward",
+"Keep to the trees. They must not see you.",
+"They have seen you. Bullheads are coming up the road.",
+"One pump head is down.",
+"Both charges went off. Get out.",
+"The Deep Bore at the heart of the Treadline is charging; when it fires, the highland splits.",
+"The {fossil_strike} stands in the middle of Ironward's base on the plateau, and it is charging. In twelve minutes it fires, and the highland splits along the Treadline. You have a working base and an army. You do not have to take the whole base: break through to the {fossil_strike} and bring it down. Their {fossil_radar}s see everything you send; take them out too if you can.",
+"Destroy the {fossil_strike}",
+"Destroy it within 12 minutes",
+"Destroy both {fossil_radar}s",
+"Twelve minutes. Everything we have goes up that hill.",
+"The Deep Bore is half charged.",
+"Two minutes until it fires.",
+"The Deep Bore is down. The air is still."
 )
