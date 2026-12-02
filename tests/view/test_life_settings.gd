@@ -237,6 +237,9 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"flame_flicker",
 		"flame_cool",
 		"glow_color",
+		# P882: the projectile bodies (their values are pinned in test_projectile_layer.gd).
+		"proj_kind",
+		"proj_px",
 	]
 	for field: StringName in SCALARS:
 		expected.append(String(field))

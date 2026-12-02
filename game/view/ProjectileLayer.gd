@@ -2,13 +2,21 @@ class_name ProjectileLayer
 extends Node2D
 ## Draws the projectiles of the runner's published snapshot (assets/art/STYLE.md "Combat effects",
 ## ADR 0012 section 3, z 40 in ADR 0023 section 2): every live slot is one quad of the effects
-## atlas, the SHELL region for a shot of any weapon but a rocket, the ROCKET region for the two
-## launchers' (`rocket` and `breaker_rocket`; the weapon is `weapon_ids[proj_weapon]`). A quad
-## stands at lerp(prev_proj, proj, alpha) projected by `IsoProjection` (ADR 0023 section 1) and
-## lifted by the muzzle height of its weapon (`SpriteLift.muzzle_lift_px`, the `muzzle_lift_px` of
-## the weapon's shooter's sheet, from `world_sort`: a shell flies straight and level in Phase 3),
-## turned along the move from prev_proj to proj as that move looks on the screen, and is as big in
-## world px as its region, so it scales with the zoom.
+## page. A weapon with a row in `LifeSettings.proj_kind` (P882, plan
+## `docs/plans/2026-12-01-projectile-look.md`: `breaker_rocket` to the breaker missile, `rocket` to
+## the wildcatter rocket) shows the baked body of its kind: the frame of the 16 headings
+## (`proj/<kind>/<NN>`, P881) that the shot's move points to, picked as the units pick theirs
+## (`UnitLayer.frame_of` of the move's grid angle), turned only by the remainder: the screen angle
+## of the move minus the screen angle of that frame's own heading (at most half a step, 11.25
+## degrees on the grid; the 2:1 projection stretches it on the screen). The frame is anchored at
+## its canvas centre, the body's centre, and drawn `proj_px[kind]` world px wide (its height at the
+## frame's aspect), so it scales with the zoom. Every other weapon with a projectile (the cannons
+## and guns: tank_cannon, heavy_cannon, turret_gun, redoubt_gun, artillery_gun, arcline_gun,
+## burst_stack_gun, sky_needle_gun) keeps the SHELL region of the effects atlas until P886: the
+## 16x8 quad turned by the whole screen angle of the move. A quad stands at
+## lerp(prev_proj, proj, alpha) projected by `IsoProjection` (ADR 0023 section 1) and lifted by the
+## muzzle height of its weapon (`SpriteLift.muzzle_lift_px`, the `muzzle_lift_px` of the weapon's
+## shooter's sheet, from `world_sort`: a shell flies straight and level in Phase 3).
 ## Whose shell it is does not matter: a slot of owner 0 (a neutral armed unit) is drawn like any.
 ##
 ## A slot whose `proj_id` differs from `prev_proj_id` is new in the last tick: it has no heading, so
@@ -25,8 +33,9 @@ extends Node2D
 ## its plan, which `_process` rebuilds from the snapshot, so a new match (another `match_serial`)
 ## starts from an empty plan. `_process` writes the plan into reused packed arrays and `_draw`
 ## paints the same arrays, so a frame creates no object. Tests read the plan through `active_count`
-## and the accessors `quad_slot`, `quad_position`, `quad_angle` and `quad_region`, and what was
-## painted through `drawn_count`. Only atlas quads are painted, in one `_draw()`.
+## and the accessors `quad_slot`, `quad_position`, `quad_angle` (the remainder turn), `quad_frame`,
+## `quad_kind` (`SHELL_KIND` for a shell), `quad_region` and `quad_size`, and what was painted
+## through `drawn_count`. Only page quads are painted, in one `_draw()` from the one page texture.
 ##
 ## On relief (ADR 0055 section 9, plan P687b) a quad is lifted too, by the lift of its ground point
 ## (`ReliefField.lift_between`), glided: from frame to frame the drawn lift moves towards the ground
@@ -35,22 +44,17 @@ extends Node2D
 ## glide is the one thing kept between frames, per slot, in packed arrays. With no relief nothing
 ## of it runs.
 
-## Regions of the atlas in the px of the imported texture (STYLE.md: SHELL 84,60,16,8 and ROCKET
-## 84,72,36,12). Each sprite sits at the centre of its region and faces east.
+const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
+## x and y in world px, then the heading (a missile: the remainder turn) in radians.
+const FLOATS_PER_QUAD: int = 3
+## The SHELL region of the effects atlas, in the px of the imported texture (STYLE.md: SHELL
+## 84,60,16,8), facing east at the centre of its region; it is on the page under `PAGE_SHELL`
+## (`FxPage.effects_key`) and lands as `SHELL_QUAD`: the region's size, centred (no scaling).
 const SHELL_REGION: Rect2 = Rect2(84.0, 60.0, 16.0, 8.0)
-## The names of the two regions on the effects page (`FxPage.effects_key`), packed and read by them.
 const PAGE_SHELL: StringName = &"shell"
-const PAGE_ROCKET: StringName = &"rocket"
-const ROCKET_REGION: Rect2 = Rect2(84.0, 72.0, 36.0, 12.0)
-## Where a quad lands relative to its centre: the region's size, centred (no scaling).
 const SHELL_QUAD: Rect2 = Rect2(-8.0, -4.0, 16.0, 8.0)
-const ROCKET_QUAD: Rect2 = Rect2(-18.0, -6.0, 36.0, 12.0)
-## The two weapons drawn as a rocket (P117d): the Wildcatters' and the Breakers' launchers.
-const ROCKET_ID: StringName = &"rocket"
-const BREAKER_ROCKET_ID: StringName = &"breaker_rocket"
-const KIND_SHELL: int = 0
-const KIND_ROCKET: int = 1
-const FLOATS_PER_QUAD: int = 3  ## x and y in world px, then the heading in radians.
+## What `quad_kind` says of a shell quad.
+const SHELL_KIND: StringName = &"shell"
 
 @export var runner: MatchRunner
 ## The sorted world, whose sheets say how high a weapon's muzzle stands; without one the table of
@@ -59,14 +63,31 @@ const FLOATS_PER_QUAD: int = 3  ## x and y in world px, then the heading in radi
 ## Draws the projectiles on tiles the fog hides too: the perf arena, tests that are not about fog.
 @export var reveal_enemies: bool = false
 
-## The effects page the quads are drawn from (`FxPage`), and the two regions on it.
+## The look numbers (`proj_kind`, `proj_px`); the data file when unset.
+@export var life: LifeSettings = null
+
+## The effects page the quads are drawn from (`FxPage`).
 var _page: FxPage = FxPage.shared()
+## The kinds in `FxPage.PROJ_FACTION` order: a kind's index is `_kinds`'s value.
+var _kind_names: Array[StringName] = FxPage.PROJ_FACTION.keys()
+## The shell's kind index in the plan, after the missile kinds.
+var _shell: int = _kind_names.size()
+## The SHELL region on the page.
 var _shell_on_page: Rect2 = _page.region(FxPage.effects_key(PAGE_SHELL))
-var _rocket_on_page: Rect2 = _page.region(FxPage.effects_key(PAGE_ROCKET))
-## The plan of the frame: quad `i` is projectile slot `_slots[i]`, drawn of kind `_kinds[i]` at the
-## FLOATS_PER_QUAD floats from `i * FLOATS_PER_QUAD` of `_geometry`.
+## Frame `f` of kind `k` on the page, at `k * PROJ_FRAMES + f`, and the screen angle of the heading
+## that frame was baked for (by frame; the same for every kind).
+var _frame_regions: Array[Rect2] = _frame_table(_page, _kind_names)
+var _frame_turn: PackedFloat32Array = _turn_table()
+## Per kind, the rect a frame is drawn into (centred, `proj_px` wide), made at the start of a plan.
+var _rects: Array[Rect2] = []
+## Per weapon index of the snapshot, its kind's index or `_shell`, made at the start of a plan.
+var _weapon_kind: PackedInt32Array = PackedInt32Array()
+## The plan of the frame: quad `i` is projectile slot `_slots[i]`, drawn of kind `_kinds[i]` (a
+## shell is `_shell`) at heading frame `_frames[i]` (0 for a shell) and at the FLOATS_PER_QUAD
+## floats from `i * FLOATS_PER_QUAD` of `_geometry`.
 var _slots: PackedInt32Array = PackedInt32Array()
 var _kinds: PackedByteArray = PackedByteArray()
+var _frames: PackedByteArray = PackedByteArray()
 var _geometry: PackedFloat32Array = PackedFloat32Array()
 var _quads: int = 0
 var _drawn: int = 0  ## Quads the last _draw painted.
@@ -74,6 +95,10 @@ var _drawn: int = 0  ## Quads the last _draw painted.
 var _glide_id: PackedInt32Array = PackedInt32Array()
 var _glide_lift: PackedFloat32Array = PackedFloat32Array()
 var _glide_at: PackedVector2Array = PackedVector2Array()
+
+
+func _init() -> void:
+	_rects.resize(_kind_names.size())
 
 
 func _process(_delta: float) -> void:
@@ -93,8 +118,9 @@ func drawn_count() -> int:
 	return _drawn
 
 
-## The projectile slot of quad `index`, its centre in layer coordinates (world px), its heading
-## (east is 0) and its atlas region.
+## The projectile slot of quad `index`, its centre in layer coordinates (world px), the remainder
+## turn of its frame (radians, 0 when the move points exactly along the frame's heading), the
+## heading frame (0 to 15), its kind, its region on the page and the size it is drawn at.
 func quad_slot(index: int) -> int:
 	return _slots[index]
 
@@ -108,8 +134,25 @@ func quad_angle(index: int) -> float:
 	return _geometry[index * FLOATS_PER_QUAD + 2]
 
 
+func quad_frame(index: int) -> int:
+	return _frames[index]
+
+
+func quad_kind(index: int) -> StringName:
+	var kind: int = _kinds[index]
+	return SHELL_KIND if kind == _shell else _kind_names[kind]
+
+
 func quad_region(index: int) -> Rect2:
-	return ROCKET_REGION if _kinds[index] == KIND_ROCKET else SHELL_REGION
+	var kind: int = _kinds[index]
+	if kind == _shell:
+		return _shell_on_page
+	return _frame_regions[kind * FxPage.PROJ_FRAMES + _frames[index]]
+
+
+func quad_size(index: int) -> Vector2:
+	var kind: int = _kinds[index]
+	return SHELL_QUAD.size if kind == _shell else _rects[kind].size
 
 
 ## Plans the quads of the frame from the snapshot. Allocates nothing in steady state: the arrays
@@ -123,12 +166,7 @@ func _plan() -> void:
 	var prev_ids: PackedInt32Array = snap.prev_proj_id
 	var slots: int = mini(ids.size(), prev_ids.size())
 	if _slots.size() < slots:
-		_slots.resize(slots)
-		_kinds.resize(slots)
-		_geometry.resize(slots * FLOATS_PER_QUAD)
-		_glide_id.resize(slots)
-		_glide_lift.resize(slots)
-		_glide_at.resize(slots)
+		_grow(slots)
 	var field: ReliefField = world_sort.relief if world_sort != null else null
 	var lifting: bool = field != null and not field.flat()
 	var weapons: PackedInt32Array = snap.proj_weapon
@@ -136,10 +174,8 @@ func _plan() -> void:
 	var prev_y: PackedInt32Array = snap.prev_proj_y
 	var cur_x: PackedInt32Array = snap.proj_x
 	var cur_y: PackedInt32Array = snap.proj_y
-	var weapon_ids: Array[StringName] = snap.weapon_ids
-	var rocket: int = weapon_ids.find(ROCKET_ID)  # -1 without one: no slot is a rocket.
-	var breaker: int = weapon_ids.find(BREAKER_ROCKET_ID)
 	var alpha: float = runner.alpha()
+	var weapon_count: int = snap.weapon_ids.size()
 	var geometry: PackedFloat32Array = _geometry
 	var player: int = FogLayer.local_player_of(runner)
 	var fog: FogGrid = snap.fog
@@ -149,6 +185,8 @@ func _plan() -> void:
 	# The scan stops at the last live slot, so a quiet frame costs one count and a fight the
 	# slots up to its highest one (the sim hands out the lowest never-used slot first).
 	var live: int = slots - ids.count(0)
+	if live > 0:
+		_refresh_kinds(life if life != null else DEFAULT_LIFE, snap)
 	for slot: int in slots:
 		if live == 0:
 			break
@@ -158,6 +196,8 @@ func _plan() -> void:
 		live -= 1
 		if id != prev_ids[slot]:
 			continue  # New in the last tick: no heading yet.
+		var weapon: int = weapons[slot]
+		var kind: int = _weapon_kind[weapon] if weapon < weapon_count else _shell
 		var from_x: int = prev_x[slot]
 		var from_y: int = prev_y[slot]
 		var to_x: int = cur_x[slot]
@@ -169,16 +209,66 @@ func _plan() -> void:
 			IsoProjection.ground_to_px(to_x, to_y), alpha
 		)
 		geometry[out] = place.x
-		var weapon: int = weapons[slot]
 		var sheet_px: float = world_sort.muzzle_px(weapon) if world_sort != null else 0.0
-		var y: float = place.y - SpriteLift.muzzle_lift_px(weapon_ids, weapon, sheet_px)
+		var y: float = place.y - SpriteLift.muzzle_lift_px(snap.weapon_ids, weapon, sheet_px)
 		if lifting:
 			y -= _glided(slot, id, place, field.lift_between(from_x, from_y, to_x, to_y, alpha))
 		geometry[out + 1] = y
-		geometry[out + 2] = IsoProjection.screen_angle(float(to_x - from_x), float(to_y - from_y))
+		var move_x: float = float(to_x - from_x)
+		var move_y: float = float(to_y - from_y)
+		var frame: int = 0
+		var turn: float = IsoProjection.screen_angle(move_x, move_y)
+		if kind != _shell:
+			frame = UnitLayer.frame_of(atan2(move_y, move_x), FxPage.PROJ_FRAMES)
+			turn = wrapf(turn - _frame_turn[frame], -PI, PI)
+			if move_x == 0.0 and move_y == 0.0:
+				turn = 0.0  # No move, no heading: the frame of angle 0 as it is, not turned.
+		geometry[out + 2] = turn
 		_slots[_quads] = slot
-		_kinds[_quads] = KIND_ROCKET if weapon == rocket or weapon == breaker else KIND_SHELL
+		_kinds[_quads] = kind
+		_frames[_quads] = frame
 		_quads += 1
+
+
+## Makes `_rects` (each kind's drawn rect from `proj_px`, the frame's own width at the 2x art
+## without a row) and `_weapon_kind` (per weapon index, the kind of its `proj_kind` row, else the
+## shell) for this frame. Allocates nothing once the arrays have their size.
+func _refresh_kinds(settings: LifeSettings, snap: MatchSnapshot) -> void:
+	for kind: int in _kind_names.size():
+		var shown: Vector2 = _frame_regions[kind * FxPage.PROJ_FRAMES].size
+		var width: float = settings.proj_px.get(_kind_names[kind], shown.x * WorldSort.ART_SCALE)
+		var height: float = width * shown.y / shown.x if shown.x > 0.0 else 0.0
+		_rects[kind] = Rect2(-0.5 * width, -0.5 * height, width, height)
+	if _weapon_kind.size() < snap.weapon_ids.size():
+		_grow_weapons(snap.weapon_ids.size())
+	for weapon: int in snap.weapon_ids.size():
+		var kind: int = _kind_names.find(settings.proj_kind.get(snap.weapon_ids[weapon], &""))
+		_weapon_kind[weapon] = kind if kind >= 0 and _drawable(kind) else _shell
+
+
+## Whether every heading frame of `kind` is on the page: a kind missing any one of them is drawn as
+## the shell, never as an empty source rect (which would stretch one texel over the quad).
+func _drawable(kind: int) -> bool:
+	var first: int = kind * FxPage.PROJ_FRAMES
+	for frame: int in FxPage.PROJ_FRAMES:
+		if not _frame_regions[first + frame].has_area():
+			return false
+	return true
+
+
+## Gives the plan's arrays room for `slots` slots (only when the snapshot has more than before).
+func _grow(slots: int) -> void:
+	_slots.resize(slots)
+	_kinds.resize(slots)
+	_frames.resize(slots)
+	_geometry.resize(slots * FLOATS_PER_QUAD)
+	_glide_id.resize(slots)
+	_glide_lift.resize(slots)
+	_glide_at.resize(slots)
+
+
+func _grow_weapons(count: int) -> void:
+	_weapon_kind.resize(count)
 
 
 ## The lift (px) slot `slot`, projectile `id` at the world px `place`, is drawn at this frame: the
@@ -199,11 +289,34 @@ func _draw() -> void:
 	_drawn = 0
 	var geometry: PackedFloat32Array = _geometry
 	var kinds: PackedByteArray = _kinds
+	var frames: PackedByteArray = _frames
 	for index: int in _quads:
 		var at: int = index * FLOATS_PER_QUAD
+		var kind: int = kinds[index]
 		draw_set_transform(Vector2(geometry[at], geometry[at + 1]), geometry[at + 2])
-		if kinds[index] == KIND_ROCKET:
-			draw_texture_rect_region(page, ROCKET_QUAD, _rocket_on_page)
-		else:
+		if kind == _shell:
 			draw_texture_rect_region(page, SHELL_QUAD, _shell_on_page)
+		else:
+			draw_texture_rect_region(
+				page, _rects[kind], _frame_regions[kind * FxPage.PROJ_FRAMES + frames[index]]
+			)
 		_drawn += 1
+
+
+## The page region of every frame of every kind, kind-major (`_frame_regions`).
+static func _frame_table(page: FxPage, kind_names: Array[StringName]) -> Array[Rect2]:
+	var table: Array[Rect2] = []
+	for kind: StringName in kind_names:
+		for frame: int in FxPage.PROJ_FRAMES:
+			table.append(page.proj_region(kind, frame))
+	return table
+
+
+## The screen angle of each frame's heading: the grid angle `frame` was baked for (`d06` faces +x,
+## a step is a 16th of a turn), as the projection shows it.
+static func _turn_table() -> PackedFloat32Array:
+	var turns: PackedFloat32Array = PackedFloat32Array()
+	for frame: int in FxPage.PROJ_FRAMES:
+		var grid: float = float(frame - UnitLayer.D_EAST) * TAU / FxPage.PROJ_FRAMES
+		turns.append(IsoProjection.screen_angle(cos(grid), sin(grid)))
+	return turns
