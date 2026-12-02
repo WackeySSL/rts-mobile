@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+; Salvage (c2m4, P731): Ironward's test bore rig, left in the woods. A neutral row until claimed
+; (CLAIM), so unarmed and with no deploy; it wears the Spudder's art. Heavy and slow, as the Spudder.
+
+[ext_resource type="Script" path="res://game/sim/defs/UnitDef.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+type_id = &"mission_bore_rig"
+art_type_id = &"fossil_hq_vehicle"
+display_name = "Bore Rig"
+faction = &"fossil"
+speed = 47
+radius = 500
+selection_radius = 750
+formation_spacing = 1600
+max_hp = 1500
+armour = 2
+move_class = 2
+sight_range = 4000
+cost = 0
+build_ticks = 0
+tab = -1
