@@ -126,11 +126,16 @@ func test_a_shot_of_a_projectile_weapon_draws_only_a_flash_out_at_its_muzzle() -
 		var halo: float = cases[weapon_id].x * _layer.life.muzzle_halo.x
 		assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(halo, 0.001)
 		assert_float(_layer.flashes.rect(0).size.y).is_equal_approx(halo, 0.001)
-		var centre: Vector2 = _layer.flashes.origin(0)
+		# The core's base is on the barrel tip: the old reach less `muzzle_back_px`; the halo is
+		# centred a share of the core's length ahead of it.
+		var tip: Vector2 = _layer.flashes.origin(1)
 		var to_px: Vector2 = IsoProjection.ground_to_px(target.x, target.y) + lift
 		var along: Vector2 = (to_px - from_px).normalized()
-		assert_vector(centre).is_equal_approx(from_px + along * cases[weapon_id].y, TOL)
-		assert_vector(_layer.flashes.origin(1)).is_equal(centre)  # The core, on the same point.
+		var reach: float = cases[weapon_id].y - Rig.muzzle_back(_layer, weapon_id)
+		assert_vector(tip).is_equal_approx(from_px + along * reach, TOL)
+		var ahead: float = halo / _layer.life.muzzle_halo.x * _layer.life.muzzle_core.x
+		ahead *= _layer.life.muzzle_halo.z
+		assert_vector(_layer.flashes.origin(0)).is_equal_approx(tip + along * ahead, TOL)
 		assert_float(_layer.flashes.turn(1)).is_equal_approx(along.angle(), 0.0001)
 
 
@@ -171,7 +176,8 @@ func test_a_target_nearer_than_the_muzzle_leaves_the_muzzle_on_the_target() -> v
 	_tick_with(Rig.shot(shooter, shooter, _weapon(&"tank_cannon")))  # On top of each other.
 	var on_shooter: Vector2 = IsoProjection.ground_to_px(shooter.x, shooter.y)
 	on_shooter.y -= MUZZLE_LIFT[&"tank_cannon"]
-	assert_vector(_layer.flashes.origin(0)).is_equal_approx(on_shooter, TOL)
+	var back: float = Rig.muzzle_back(_layer, &"tank_cannon")
+	assert_vector(_layer.flashes.origin(1)).is_equal_approx(on_shooter - Vector2(back, 0.0), TOL)
 
 
 func test_an_impact_draws_a_puff_where_the_shell_came_down() -> void:
@@ -360,7 +366,9 @@ func test_the_ring_never_grows_past_its_capacity_and_the_oldest_effect_is_overwr
 	# Planned oldest first, so the newest is painted on top: shots 2 to 5 at x 4000 to 10000.
 	for index: int in 4:
 		var expected: Vector2 = _cannon_muzzle(Vector2i(2000 * (index + 2), 1000))
-		assert_vector(_layer.flashes.origin(2 * index)).is_equal_approx(expected, TOL)
+		var tip: Vector2 = _layer.flashes.origin(2 * index + 1)
+		var back: float = Rig.muzzle_back(_layer, &"tank_cannon")
+		assert_float(tip.distance_to(expected)).is_equal_approx(back, 0.01)
 	# A tick with more events than the ring holds keeps the newest ones.
 	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 	_now_ms = 0
@@ -371,10 +379,13 @@ func test_the_ring_never_grows_past_its_capacity_and_the_oldest_effect_is_overwr
 		)
 	_tick_with(many)
 	assert_int(_layer.active_count()).is_equal(4)
-	var first: Vector2 = _layer.flashes.origin(0)
-	var last: Vector2 = _layer.flashes.origin(6)
-	assert_vector(first).is_equal_approx(_cannon_muzzle(Vector2i(5000, 1000)), TOL)
-	assert_vector(last).is_equal_approx(_cannon_muzzle(Vector2i(8000, 1000)), TOL)
+	var first: Vector2 = _layer.flashes.origin(1)
+	var last: Vector2 = _layer.flashes.origin(7)
+	var back: float = Rig.muzzle_back(_layer, &"tank_cannon")
+	assert_float(first.distance_to(_cannon_muzzle(Vector2i(5000, 1000)))).is_equal_approx(
+		back, 0.01
+	)
+	assert_float(last.distance_to(_cannon_muzzle(Vector2i(8000, 1000)))).is_equal_approx(back, 0.01)
 	_layer.capacity = 0  # A ring has a slot at least, and a new ring is empty.
 	assert_int(_layer.capacity).is_equal(1)
 	assert_int(_layer.active_count()).is_equal(0)

@@ -56,7 +56,7 @@ func test_a_muzzle_flash_is_a_glow_halo_and_a_hot_jet_core_in_the_uber_item() ->
 	var core: Rect2 = flashes.rect(1)
 	assert_float(core.size.x).is_equal_approx(side * _layer.life.muzzle_core.x, 0.001)
 	assert_float(core.size.y).is_equal_approx(side * _layer.life.muzzle_core.y, 0.001)
-	assert_float(core.position.x).is_equal(0.0)  # A jet's base is on the muzzle.
+	assert_float(core.position.x).is_equal(0.0)  # A jet's base is on its origin, the barrel tip.
 	assert_float(core.get_center().y).is_equal_approx(0.0, 0.001)
 	await await_idle_frame()
 	assert_int(flashes.drawn()).is_equal(2)  # Painted into the item of the layer.
@@ -64,15 +64,53 @@ func test_a_muzzle_flash_is_a_glow_halo_and_a_hot_jet_core_in_the_uber_item() ->
 
 func test_the_looks_and_rows_are_the_pinned_data() -> void:
 	var settings: LifeSettings = load("res://data/life_settings.tres") as LifeSettings
-	assert_that(settings.muzzle_halo).is_equal(Vector2(1.6, 0.7))
-	assert_that(settings.muzzle_core).is_equal(Vector3(0.9, 0.45, 1.0))
+	assert_that(settings.muzzle_halo).is_equal(Vector3(1.6, 0.8, 0.25))
+	assert_that(settings.muzzle_core).is_equal(Vector3(0.7, 0.6, 1.0))
+	assert_float(settings.muzzle_back_px[&"tank_cannon"]).is_equal(15.0)
 	assert_that(settings.impact_flash_halo).is_equal(Vector2(1.0, 0.8))
-	assert_that(settings.impact_flash_core).is_equal(Vector3(0.6, 0.5, 1.0))
-	assert_float(settings.launch_px[&"breaker_rocket"]).is_equal(26.0)
-	assert_float(settings.launch_px[&"rocket"]).is_equal(22.0)
+	assert_that(settings.impact_flash_core).is_equal(Vector2(0.5, 1.0))
+	assert_that(settings.launch_tint).is_equal(Color(0.58, 0.6, 0.62))
+	assert_float(settings.launch_px[&"breaker_rocket"]).is_equal(19.0)
+	assert_float(settings.launch_px[&"rocket"]).is_equal(18.0)
 	assert_int(settings.launch_px.size()).is_equal(2)
 	assert_that(LifeSettings.new().muzzle_halo).is_equal(settings.muzzle_halo)  # Defaults = file.
 	assert_that(LifeSettings.new().impact_flash_core).is_equal(settings.impact_flash_core)
+
+
+func test_the_cores_base_is_on_the_barrel_tip_of_each_weapon() -> void:
+	# The tip is the old star's reach (`muzzle_px`) less `muzzle_back_px`, along the heading, at
+	# the weapon's muzzle height: within 1 px.
+	for weapon_id: StringName in [&"tank_cannon", &"breaker_rocket", &"arcline_gun", &"rifle"]:
+		_runner.snapshot.tick += 60
+		_now_ms = 0
+		_tick_with(Rig.shot(AT, FAR, _weapon(weapon_id)))
+		var lift: Vector2 = Vector2(0.0, -SpriteLift.MUZZLE_PX[weapon_id])
+		var from_px: Vector2 = IsoProjection.ground_to_px(AT.x, AT.y) + lift
+		var to_px: Vector2 = IsoProjection.ground_to_px(FAR.x, FAR.y) + lift
+		var along: Vector2 = (to_px - from_px).normalized()
+		var reach: float = _layer.muzzle_px[weapon_id] - Rig.muzzle_back(_layer, weapon_id)
+		var tip: Vector2 = from_px + along * reach
+		var note: String = String(weapon_id)
+		var core: Vector2 = _layer.flashes.origin(1)
+		assert_float(core.distance_to(tip)).override_failure_message(note).is_less(1.0)
+		assert_float(_layer.flashes.turn(1)).is_equal_approx(along.angle(), 0.0001)
+		assert_float(_layer.flashes.rect(1).position.x).is_equal(0.0)  # A jet starts at its origin.
+
+
+func test_the_launch_puff_is_grey_and_stands_just_behind_the_tip() -> void:
+	_tick_with(Rig.shot(AT, FAR, _weapon(&"breaker_rocket")))
+	var lift: Vector2 = Vector2(0.0, -SpriteLift.MUZZLE_PX[&"breaker_rocket"])
+	var from_px: Vector2 = IsoProjection.ground_to_px(AT.x, AT.y) + lift
+	var to_px: Vector2 = IsoProjection.ground_to_px(FAR.x, FAR.y) + lift
+	var along: Vector2 = (to_px - from_px).normalized()
+	var tip: Vector2 = _layer.flashes.origin(1)
+	var base: Vector2 = tip - along * _layer.life.launch_back_px
+	assert_vector(Rig.base_of(_layer, 0)).is_equal_approx(base, TOL)
+	var tint: Color = _layer.life.launch_tint
+	assert_float(maxf(tint.r, maxf(tint.g, tint.b)) - minf(tint.r, minf(tint.g, tint.b))).is_less(
+		0.08
+	)  # Neutral: no colour cast.
+	assert_str(SourceScan.function(LAYER_PATH, "_draw")).contains("launch_tint")
 
 
 func test_the_item_paints_the_exhaust_first_and_then_the_flashes() -> void:
@@ -138,7 +176,7 @@ func test_an_impact_adds_a_bright_flash_and_keeps_its_dust() -> void:
 	var flashes: FlashPlan = _layer.flashes
 	assert_int(flashes.count()).is_equal(2)
 	assert_int(FxShade.mode_of(flashes.code(0))).is_equal(FxShade.Mode.GLOW)
-	assert_int(FxShade.mode_of(flashes.code(1))).is_equal(FxShade.Mode.JET)
+	assert_int(FxShade.mode_of(flashes.code(1))).is_equal(FxShade.Mode.GLOW)  # Radial: no jet.
 	# Sized from the data: the dust's width times `impact_flash_scale`, the halo and core shares of it.
 	var side: float = 80.0 * _layer.life.impact_flash_scale
 	assert_float(flashes.rect(0).size.x).is_equal_approx(
@@ -148,18 +186,18 @@ func test_an_impact_adds_a_bright_flash_and_keeps_its_dust() -> void:
 		side * _layer.life.impact_flash_core.x, 0.001
 	)
 	assert_vector(flashes.origin(0)).is_equal_approx(ground, TOL)  # On the landing point.
-	assert_float(flashes.turn(1)).is_equal_approx(-0.5 * PI, 0.0001)  # The core stands up.
+	assert_vector(flashes.origin(1)).is_equal_approx(ground, TOL)
 	# A rocket's dust is wider, so is its flash; a splash is as wide as its circle if that is more.
 	_runner.snapshot.tick += 60
 	_now_ms = 0
 	_tick_with(Rig.impact(AT, _weapon(&"rocket")))
-	assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(112.0 * 0.6, 0.001)
+	assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(112.0 * 0.35, 0.001)
 	_runner.snapshot.tick += 60
 	_now_ms = 0
 	_tick_with(Rig.impact(AT, _weapon(&"tank_cannon"), 3, 7, 3000))
 	var circle: float = 2.0 * IsoProjection.ellipse_px(3000).x
 	assert_float(circle).is_greater(80.0)
-	assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(circle * 0.6, 0.001)
+	assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(circle * 0.35, 0.001)
 
 
 func test_reduced_effects_keep_the_old_flash_sprite_and_drop_the_rest() -> void:

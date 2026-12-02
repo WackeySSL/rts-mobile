@@ -74,6 +74,12 @@ static func target_width(layer: EffectsLayer, index: int) -> float:
 	return layer.quad_rect(index).size.x * EffectsLayer.FLIPBOOK_FILL[which]
 
 
+## How far the barrel tip stands nearer the shooter than the old flash star's centre (the reach
+## `muzzle_px`), px, for weapon id `weapon_id`: the base of a muzzle flash's core (P888).
+static func muzzle_back(layer: EffectsLayer, weapon_id: StringName) -> float:
+	return layer.life.muzzle_back_px.get(weapon_id, layer.life.muzzle_back_default_px)
+
+
 ## Whether quad `index` of `layer` is a burst's smoke and a shell's dust.
 static func is_smoke(layer: EffectsLayer, index: int) -> bool:
 	return layer.quad_flipbook(index) == &"explosion_smoke"
