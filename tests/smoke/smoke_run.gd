@@ -311,10 +311,12 @@ static func run(
 		gone_at_view += expired_at(view_ids, view_owners, batch.commands)
 		if counter != null:
 			counter.before_step(world, commands)
+		_tr_tick(world)
 		loop.step(world, commands)
 		commands.clear()
 		if counter != null:
 			counter.after_step(world)
+	_tr_end(world)
 	return expired
 
 
@@ -610,3 +612,81 @@ static func _player(
 	}
 	data.merge(counter.player_counts(world, player))
 	return data
+
+
+# --- TRACE (diagnostic branch only, never merged) ---
+static var _tr_alive: Dictionary = {}
+static var _tr_contact: int = -1
+static var _tr_tanker_contact: int = -1
+static var _tr_deaths: Dictionary = {}
+static var _tr_ore: Dictionary = {}
+
+
+static func _tr_quad(world: World, x: int, y: int) -> int:
+	var half: int = maxi(world.map_w / 2, 1)
+	return mini(x / half, 1) + 2 * mini(y / half, 1)
+
+
+static func _tr_tick(world: World) -> void:
+	if world.tick == 0:
+		_tr_alive.clear()
+		_tr_deaths.clear()
+		_tr_contact = -1
+		_tr_tanker_contact = -1
+		_tr_ore.clear()
+		var w: int = world.map_w / 1000
+		for i: int in world.ore_cell.size():
+			var c: int = world.ore_cell[i]
+			_tr_ore[c] = world.ore_kind[i] if i < world.ore_kind.size() else -1
+	var now: Dictionary = {}
+	for r: int in world.unit_id.size():
+		now[world.unit_id[r]] = [world.owner[r], world.type_index[r], world.pos_x[r], world.pos_y[r]]
+	for id: int in _tr_alive:
+		if not now.has(id):
+			var v: Array = _tr_alive[id]
+			var foot: int = world.type_foot_w[v[1]]
+			var key: String = "p%d_%s_q%d_b%d" % [v[0], "bld" if foot > 0 else ("tank" if world.type_harvest[v[1]] > 0 else "unit"), _tr_quad(world, v[2], v[3]), world.tick / 1500]
+			_tr_deaths[key] = int(_tr_deaths.get(key, 0)) + 1
+	_tr_alive = now
+	if world.tick % 30 == 0 and (_tr_contact < 0 or _tr_tanker_contact < 0) and world.tick > 0:
+		var w: int = world.map_w / 1000
+		for a: int in world.unit_id.size():
+			if world.owner[a] != 1 or world.type_foot_w[world.type_index[a]] > 0:
+				continue
+			for b: int in world.unit_id.size():
+				if world.owner[b] != 2 or world.type_foot_w[world.type_index[b]] > 0:
+					continue
+				var dx: int = (world.pos_x[a] - world.pos_x[b]) / 1000
+				var dy: int = (world.pos_y[a] - world.pos_y[b]) / 1000
+				if dx * dx + dy * dy <= 64:
+					var tanker: bool = world.type_harvest[world.type_index[a]] > 0 or world.type_harvest[world.type_index[b]] > 0
+					if _tr_contact < 0:
+						_tr_contact = world.tick
+						print("run-sim-smoke: TRACE contact t=%d q=%d" % [world.tick, _tr_quad(world, world.pos_x[a], world.pos_y[a])])
+					if tanker and _tr_tanker_contact < 0:
+						_tr_tanker_contact = world.tick
+						print("run-sim-smoke: TRACE tanker_contact t=%d q=%d" % [world.tick, _tr_quad(world, world.pos_x[a], world.pos_y[a])])
+	if world.tick % 300 == 0 and world.tick > 0:
+		var w: int = world.map_w / 1000
+		var counts: Dictionary = {}
+		for r: int in world.unit_id.size():
+			var t: int = world.type_index[r]
+			if world.type_harvest[t] <= 0:
+				continue
+			var tx: int = world.pos_x[r] / 1000
+			var ty: int = world.pos_y[r] / 1000
+			var kind: int = -2
+			for dy: int in range(-2, 3):
+				for dx: int in range(-2, 3):
+					var c: int = (ty + dy) * w + (tx + dx)
+					if _tr_ore.has(c):
+						kind = int(_tr_ore[c])
+			if kind == -2:
+				continue
+			var key: String = "p%d_q%d_k%d" % [world.owner[r], _tr_quad(world, world.pos_x[r], world.pos_y[r]), kind]
+			counts[key] = int(counts.get(key, 0)) + 1
+		print("run-sim-smoke: TRACE tankers t=%d %s" % [world.tick, str(counts)])
+
+
+static func _tr_end(world: World) -> void:
+	print("run-sim-smoke: TRACE end t=%d winner=%d contact=%d tanker_contact=%d deaths=%s" % [world.tick, world.winner, _tr_contact, _tr_tanker_contact, str(_tr_deaths)])
