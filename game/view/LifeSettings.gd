@@ -433,7 +433,21 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var proj_px: Dictionary[StringName, float] = {
 	&"breaker_missile": 29.0,
 	&"wildcatter_rocket": 27.0,
+	&"bomb": 22.0,
 }
+## The falling bomb (P887, `BombFall`): which body a bomber's hitscan weapon drops instead of its
+## tracer, per weapon id (a kind of `FxPage.PROJ_FACTION`; a weapon without a row keeps the
+## tracer), how long it falls from the bomber to the target, ms of match time, and how far it
+## tumbles either way while it falls, degrees.
+@export var bomb_kind: Dictionary[StringName, StringName] = {
+	&"drillhead_bombs": &"bomb",
+	&"sunfall_bombs": &"bomb",
+}
+@export var bomb_fall_ms: int = 450
+@export var bomb_tumble_deg: float = 6.0
+## The bomb's drop: its height is the release height times 1 - t ^ this, t the share of the fall
+## (2 would be a free fall from rest; 1.5 leaves the belly sooner and reads as a bomb, not a lob).
+@export var bomb_drop_power: float = 1.5
 
 ## The hot exhaust of a missile (P883, plan `docs/plans/2026-12-01-projectile-look.md` section 2,
 ## point 3), per kind of `proj_px`. `proj_tail` is how far behind the body's centre its nozzle is,
