@@ -31,7 +31,7 @@ func test_the_minimap_reads_the_same_rule() -> void:
 	assert_int(MinimapImage.team_slot(2)).is_equal(1)
 	assert_int(MinimapImage.team_slot(1, swapped)).is_equal(1)
 	assert_int(MinimapImage.team_slot(2, swapped)).is_equal(0)
-	assert_int(MinimapImage.team_slot(0, swapped)).is_equal(MinimapImage.NEUTRAL_SLOT)  # #222.
+	assert_int(MinimapImage.team_slot(0, swapped)).is_equal(MinimapImage.NEUTRAL_SLOT)  # B36b.
 
 
 ## The atlas bakes the swap: the two players of a scenario wear the triads its `team_triads` name
@@ -44,7 +44,7 @@ func test_the_atlas_players_wear_the_triads_the_scenario_names() -> void:
 	assert_bool(atlas.is_empty()).is_false()
 	assert_str(sorted.mid_colour(1).to_html(false)).is_equal(Color("3F6FE0").to_html(false))
 	assert_str(sorted.mid_colour(2).to_html(false)).is_equal(Color("E8681F").to_html(false))
-	# Owner 0 stands in in the neutral grey (#222), not in player 1's colour.
+	# Owner 0 stands in in the neutral grey (B36b), not in player 1's colour.
 	assert_str(sorted.mid_colour(0).to_html(false)).is_equal(
 		Color(WorldSort.neutral_triad()[1]).to_html(false)
 	)

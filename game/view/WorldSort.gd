@@ -158,7 +158,7 @@ static func is_rigless(snap: MatchSnapshot, type: int) -> bool:
 
 ## The index into TRIADS of the triad `player` wears: its entry of the scenario's `team_triads`,
 ## else its own place (player 1 the first, wrapping after eight). The neutral player answers
-## player 1's here; its units, its minimap marks and its markers wear the grey (B36, #222).
+## player 1's here; its units, its minimap marks and its markers wear the grey (B36, B36b).
 static func triad_index(triads: PackedInt32Array, player: int) -> int:
 	var at: int = maxi(player, 1)
 	return posmod(triads[at] if at < triads.size() else at - 1, TRIADS.size())
@@ -334,7 +334,7 @@ func art_count() -> int:
 
 
 ## The mid colour of `owner_id`'s triad, for what stands in for art that is not in the atlas; the
-## neutral grey's for owner 0 (#222).
+## neutral grey's for owner 0 (B36b).
 func mid_colour(owner_id: int) -> Color:
 	if owner_id == 0:
 		return Color(neutral_triad()[1])

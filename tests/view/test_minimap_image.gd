@@ -272,7 +272,7 @@ func test_the_period_is_at_least_one_tick_so_a_tick_is_never_painted_twice() -> 
 
 func test_a_team_takes_the_slot_the_atlas_gives_its_player() -> void:
 	# WorldSort gives players 1..N the triads in order, wrapping after eight; owner 0 the grey
-	# after them (#222), as its units wear it (B36).
+	# after them (B36b), as its units wear it (B36).
 	assert_int(MinimapImage.NEUTRAL_SLOT).is_equal(WorldSort.TRIADS.size())
 	assert_int(MinimapImage.team_slot(0)).is_equal(MinimapImage.NEUTRAL_SLOT)
 	for owner_id: int in range(1, 25):
