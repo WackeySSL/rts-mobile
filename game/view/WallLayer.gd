@@ -234,7 +234,8 @@ func _look_of_runner() -> StringName:
 	return scenario.map.ground_look if scenario != null and scenario.map != null else &""
 
 
-## Wall nodes alive (row nodes): 0 with the flag off and for a look without pieces.
+## Wall nodes alive (row nodes, one per diagonal that holds a drawn cell; the ground nodes of B33
+## are not counted): 0 with the flag off and for a look without pieces.
 func row_count() -> int:
 	return _rows.size()
 
@@ -563,10 +564,9 @@ func _add_cell(cell: int, col: int, row: int, d: int) -> void:
 		)
 
 
-## Adds piece `key` to row `d` for cell `cell` at `at` (row-local px), hidden until its first
-## state; false when the band does not hold the piece, which draws nothing.
-## Adds piece `key` of cell `cell` at `at`, relative to `holder` (the row node of diagonal `d` when
-## null).
+## Adds piece `key` of cell `cell` at `at`, in px local to `holder` (the row node of diagonal `d`
+## when null), hidden until its first state; false when the band does not hold the piece, which
+## draws nothing.
 func _add_piece(cell: int, d: int, key: StringName, at: Vector2, holder: Node2D = null) -> bool:
 	var size: Vector2i = _atlas.wall_region(key).size if key != &"" else Vector2i.ZERO
 	if size == Vector2i.ZERO:
