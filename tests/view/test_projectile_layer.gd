@@ -333,8 +333,12 @@ func test_every_mapped_weapon_has_a_kind_whose_sixteen_frames_are_on_the_page() 
 	assert_array(projectile_weapons).contains_exactly_in_any_order(flying)
 	assert_dict(DEFAULTS.proj_kind).is_equal(KIND_OF)
 	var page: FxPage = FxPage.shared()
-	assert_array(FxPage.PROJ_FACTION.keys()).contains_exactly_in_any_order(KIND_OF.values())
-	assert_array(DEFAULTS.proj_px.keys()).contains_exactly_in_any_order(KIND_OF.values())
+	# The page's kinds are the missiles' and the bomb's, which a bomber drops (P887, `BombFall`).
+	var kinds: Array[StringName] = []
+	kinds.assign(KIND_OF.values())
+	kinds.append(&"bomb")
+	assert_array(FxPage.PROJ_FACTION.keys()).contains_exactly_in_any_order(kinds)
+	assert_array(DEFAULTS.proj_px.keys()).contains_exactly_in_any_order(kinds)
 	for kind: StringName in FxPage.PROJ_FACTION:
 		assert_bool(DEFAULTS.proj_px.has(kind)).override_failure_message(kind).is_true()
 		for frame: int in HEADINGS:

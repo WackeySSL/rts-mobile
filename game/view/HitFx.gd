@@ -86,7 +86,8 @@ func emit(snap: MatchSnapshot, life: LifeSettings, buildings: BuildingLayer, vie
 		elif kind == World.Event.SHOT:
 			var weapon: int = events[at + 5]
 			if weapon >= 0 and weapon < speeds.size() and speeds[weapon] == 0:
-				_hit(snap, at, LifeClock.mix(events[at + 1], snap.tick), 6, life, buildings, view)
+				var id: int = LifeClock.mix(events[at + 1], snap.tick)
+				_hit(snap, at, id, 6, life, buildings, view, BombFall.delay_ms(snap, weapon, life))
 		elif kind == World.Event.STRIKE and events[at + 4] == Strike.Kind.BLACKOUT:
 			_sparks(snap, at, life, buildings, view)
 
@@ -131,7 +132,8 @@ func _hit(
 	point: int,
 	life: LifeSettings,
 	buildings: BuildingLayer,
-	view: Rect2
+	view: Rect2,
+	delay_ms: int = 0
 ) -> void:
 	var events: PackedInt32Array = snap.events
 	var target: int = events[at + 4]
@@ -157,13 +159,16 @@ func _hit(
 	)
 	if not view.has_point(spot):
 		return
-	_burst(id, spot, snap.tick, life, false)
+	_burst(id, spot, snap.tick, life, false, delay_ms)
 
 
-# The flash of hit `id` at `spot` and, unless `reduced`, its chips, born at tick `tick`. With
-# `spare` the chips stop when the ring is full, so they never push out an earlier flash.
-func _burst(id: int, spot: Vector2, tick: int, life: LifeSettings, spare: bool) -> void:
-	var born: float = LifeClock.tick_ms(tick)
+# The flash of hit `id` at `spot` and, unless `reduced`, its chips, born at tick `tick` plus
+# `delay_ms` (a bomb's hit starts where it lands, P887). With `spare` the chips stop when the ring
+# is full, so they never push out an earlier flash.
+func _burst(
+	id: int, spot: Vector2, tick: int, life: LifeSettings, spare: bool, delay_ms: int = 0
+) -> void:
+	var born: float = LifeClock.tick_ms(tick) + delay_ms
 	ring.add(Style.FLASH, spot, born, LifeClock.mix(id, SALT_LOOK))
 	if life.reduced:
 		return

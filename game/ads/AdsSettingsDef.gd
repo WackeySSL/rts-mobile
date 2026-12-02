@@ -70,7 +70,7 @@ static var _default: AdsSettingsDef
 @export_range(_MIN_CREDITS, _MAX_CREDITS) var reward_retry_credits: int = 500
 ## The retry button ("%d" is `reward_retry_credits`), the ad mark and the line beside the mark.
 @export var reward_retry_text: String = "Retry with +%d credits"
-@export var reward_retry_mark: String = "AD"
+@export var reward_retry_mark: String = "AD ·"
 @export var reward_retry_note: String = "No third star on this try"
 ## One rewarded offer per screen.
 @export_range(_MIN_OFFERS, _MAX_OFFERS) var rewarded_offers_per_screen: int = 1
