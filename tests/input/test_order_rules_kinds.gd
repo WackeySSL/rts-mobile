@@ -8,9 +8,7 @@ extends GdUnitTestSuite
 ## cross-match cases ask the sim.
 
 const RULES_PATH: String = "res://data/rules.tres"
-const MAP_PATH: String = "res://data/maps/kestrel_flats.tres"
-const FOSSIL_PATH: String = "res://data/factions/fossil.tres"
-const RENEW_PATH: String = "res://data/factions/renew.tres"
+const SCENARIO_PATH: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
 const FOSSIL: int = 1 << World.HarvestKind.FOSSIL
 const LITHIUM: int = 1 << World.HarvestKind.LITHIUM
 ## Types 0 tank, 1 a FOSSIL tanker, 2 a LITHIUM tanker; ids 1 tank, 2 and 3 FOSSIL tankers, 4 a
@@ -120,14 +118,9 @@ func _ids(ids: Array[int]) -> PackedInt32Array:
 	return PackedInt32Array(ids)
 
 
+## The shipped Kestrel Flats cross match: its spawns anchor the fields (P825: whole fields).
 func _cross() -> World:
-	var scenario: ScenarioDef = ScenarioDef.new()
-	scenario.map = load(MAP_PATH) as MapDef
-	scenario.rules = load(RULES_PATH) as RulesDef
-	scenario.player_count = 2
-	var factions: Array[FactionDef] = [null, load(FOSSIL_PATH), load(RENEW_PATH)]
-	scenario.factions = factions
-	return World.from_scenario(scenario)
+	return World.from_scenario(load(SCENARIO_PATH) as ScenarioDef)
 
 
 func _first_of(world: World, kind: int) -> int:

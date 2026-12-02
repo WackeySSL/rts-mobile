@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="TutorialScriptDef" format=3]
+
+[ext_resource type="Script" path="res://game/ai/TutorialScriptDef.gd" id="1_50qh2"]
+[ext_resource type="Script" path="res://game/ai/TutorialStepDef.gd" id="2_o0n42"]
+
+[sub_resource type="Resource" id="Resource_qvlg7"]
+script = ExtResource("2_o0n42")
+id = &"go"
+target = 0
+target_tile = Vector2i(34, 12)
+
+[sub_resource type="Resource" id="Resource_pq31h"]
+script = ExtResource("2_o0n42")
+id = &"walk"
+trigger = 3
+trigger_type = &"ironward_crew"
+threshold = 4
+action = 2
+action_type = &"ironward_crew"
+target = 0
+target_tile = Vector2i(5, 37)
+
+[sub_resource type="Resource" id="Resource_4maas"]
+script = ExtResource("2_o0n42")
+id = &"escort"
+after_step = &"walk"
+target = 0
+target_tile = Vector2i(24, 20)
+
+[sub_resource type="Resource" id="Resource_ye2kb"]
+script = ExtResource("2_o0n42")
+id = &"home"
+after_step = &"escort"
+delay_ticks = 600
+target = 0
+target_tile = Vector2i(6, 36)
+
+[resource]
+script = ExtResource("1_50qh2")
+steps = Array[ExtResource("2_o0n42")]([SubResource("Resource_qvlg7"), SubResource("Resource_pq31h"), SubResource("Resource_4maas"), SubResource("Resource_ye2kb")])
+id = &"c1m2_bot"
+think_period = 5

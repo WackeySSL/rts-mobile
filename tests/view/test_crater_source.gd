@@ -16,7 +16,8 @@ func _open(
 	spawns: Array,
 	quiet: Array[int] = [QUIET, 0, 0, 0, 0],
 	reveal: bool = true,
-	_burns: Array[Vector2] = []
+	_burns: Array[Vector2] = [],
+	_shipped: IsoSheetDef = null
 ) -> void:
 	_life = DATA.duplicate() as LifeSettings
 	_def = Dmg.sheet()

@@ -44,6 +44,42 @@ func test_each_rule_fails_a_fixture_broken_for_it() -> void:
 	var words: Dictionary[StringName, String] = Fixture.words()
 	words.erase(&"mission.fixture.brief")
 	assert_array(Checks.problems(Fixture.mission(), Fixture.scenario(), words)).is_not_empty()
+	words = Fixture.words()
+	words[&"mission.fixture.brief"] = "Take the {no_such_unit} home."
+	var named: PackedStringArray = Checks.problems(Fixture.mission(), Fixture.scenario(), words)
+	assert_array(Array(named)).contains(
+		["mission.fixture.brief names {no_such_unit}, no unit's type id"]
+	)
+	words = Fixture.words()
+	words[&"mission.fixture.keep"] = "Keep 2 of your 4 tanks"  # The data says 1.
+	var counted: PackedStringArray = Checks.problems(Fixture.mission(), Fixture.scenario(), words)
+	assert_array(Array(counted)).contains(
+		["mission.fixture.keep says 2, not a target of its objective"]
+	)
+	words[&"mission.fixture.keep"] = "Keep 1 tank of 4, within 1,000 ticks"
+	counted = Checks.problems(Fixture.mission(), Fixture.scenario(), words)
+	(
+		assert_array(Array(counted))
+		. contains(
+			[
+				"mission.fixture.keep says 4, not a target of its objective",
+				"mission.fixture.keep says 1000, not a target of its objective",
+			]
+		)
+	)
+
+
+## `{type_id}` becomes the display name, from both factions; the card's `{0}` stays.
+func test_type_ids_become_display_names() -> void:
+	var names: Dictionary[String, String] = MissionText.names()
+	assert_str(names["power_plant"]).is_equal("Turbine Hall")
+	assert_str(names["renew_barracks"]).is_equal("Crew Hall")
+	var table: Dictionary[StringName, String] = {
+		&"a": "Build a {power_plant}, then {0} more.", &"b": "{light_tank}{light_tank}"
+	}
+	var out: Dictionary[StringName, String] = MissionText.resolve(table, names)
+	assert_str(out[&"a"]).is_equal("Build a Turbine Hall, then {0} more.")
+	assert_str(out[&"b"]).is_equal("FlarejackFlarejack")
 
 
 ## No two missions of a chapter share a main goal kind (the first PRIMARY's).

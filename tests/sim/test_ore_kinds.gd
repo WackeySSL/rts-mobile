@@ -1,35 +1,46 @@
+# gdlint: ignore=max-public-methods
 extends GdUnitTestSuite
-## P811 (ADR 0061 sections 1, 2 and 10): the harvest kind of a unit type and of every ore cell,
-## derived at load with no behaviour. A cross match (two kinds among the listed factions'
-## harvesters) gets the block chequer `(col / S + row / S) % 2` on the map's own grid (even FOSSIL,
-## odd LITHIUM; `S` = the rule `ore_square_cells`, 2, integer division); a mirror match gives
-## every cell the shared kind, and a scenario that lists no faction gives every cell FOSSIL, both
-## with `ore_mixed` 0. The kinds are in no hash.
+## P811 and P825 (ADR 0061 sections 1, 2 and 10, as amended 2026-12-01): the harvest kind of a unit
+## type and of every ore cell, derived at load with no behaviour. A cross match (two kinds among the
+## listed factions' harvesters) gives each field (8-connected ore cells) the kind of the anchored
+## player nearest it: the least sum of Manhattan distances from the field's cell centres to the
+## player's anchor (its first spawned building, else its first spawned row), the lower player on a
+## tie. A mirror match gives every cell the shared kind, and a scenario that lists no faction, or
+## whose players of a kind have no row, gives every cell FOSSIL, both with `ore_mixed` 0. The kinds
+## are in no hash.
 
 const RULES_PATH: String = "res://data/rules.tres"
 const FOSSIL_PATH: String = "res://data/factions/fossil.tres"
 const RENEW_PATH: String = "res://data/factions/renew.tres"
 const MAP_DIR: String = "res://data/maps/"
 const SCENARIO_DIR: String = "res://data/scenarios/"
-## The maps a player sees, and the sorted sizes of their fields (8-connected ore cells): ADR 0061's
-## table, measured on `main`. Every field has a side of 4, so the block chequer splits each exactly.
-const FIELD_SIZES: Dictionary[String, Array] = {
-	"kestrel_flats": [12, 12, 12, 12, 16, 16],
-	"curlew_crags": [8, 8, 12, 12, 12, 12, 12, 12],
-	"heron_fords": [12, 12, 12, 12, 16, 16],
-	"tutorial_basics": [12, 12],
-	"tutorial_drills": [12, 12],
+## The two-seat cross scenarios of the maps a player sees, and the symmetry that maps one seat onto
+## the other ("half_turn", "transpose", "left_right"; "" for a tutorial, which is not symmetric).
+const CROSS: Dictionary[String, String] = {
+	"skirmish_kestrel_flats": "half_turn",
+	"skirmish_kestrel_flats_mirrored": "half_turn",
+	"skirmish_curlew_crags": "half_turn",
+	"skirmish_curlew_crags_mirrored": "half_turn",
+	"skirmish_heron_fords": "half_turn",
+	"skirmish_heron_fords_mirrored": "half_turn",
+	"skirmish_highland_showcase": "transpose",
+	"skirmish_highland_showcase_mirrored": "transpose",
+	"perf_bases": "left_right",
+	"perf_ai": "left_right",
+	"perf_ai_4b": "left_right",
+	"tutorial_basics": "",
+	"tutorial_strikes": "",
+	"tutorial_support": "",
+	"tutorial_air": "",
 }
-const SKIRMISH_MAPS: Array[String] = ["kestrel_flats", "curlew_crags", "heron_fords"]
-const SKIRMISH_SCENARIOS: Array[String] = [
-	"skirmish_kestrel_flats",
-	"skirmish_kestrel_flats_mirrored",
-	"skirmish_curlew_crags",
-	"skirmish_curlew_crags_mirrored",
-	"skirmish_heron_fords",
-	"skirmish_heron_fords_mirrored",
-	"tutorial_basics",
-]
+## Own ore cells per seat on each symmetric map (ADR 0061 section 2's table).
+const OWN_CELLS: Dictionary[String, int] = {
+	"skirmish_kestrel_flats": 40,
+	"skirmish_curlew_crags": 44,
+	"skirmish_heron_fords": 40,
+	"skirmish_highland_showcase": 36,
+	"perf_bases": 24,
+}
 const NEIGHBOURS: Array[Vector2i] = [
 	Vector2i(-1, -1),
 	Vector2i(0, -1),
@@ -46,6 +57,10 @@ func _faction(path: String) -> FactionDef:
 	return load(path) as FactionDef
 
 
+func _load(name: String) -> World:
+	return World.from_scenario(load("%s%s.tres" % [SCENARIO_DIR, name]) as ScenarioDef)
+
+
 ## A scenario on `map_name` with `factions` listed by player (entry 0 unused) and no spawns.
 func _scenario(map_name: String, factions: Array[FactionDef]) -> ScenarioDef:
 	var scenario: ScenarioDef = ScenarioDef.new()
@@ -56,6 +71,17 @@ func _scenario(map_name: String, factions: Array[FactionDef]) -> ScenarioDef:
 	return scenario
 
 
+## One row of the unit `unit_id` for `owner` at `tile` in `scenario` (a building is an anchor).
+func _anchor(scenario: ScenarioDef, owner: int, unit_id: String, tile: Vector2i) -> void:
+	var spawn: SpawnDef = SpawnDef.new()
+	spawn.owner = owner
+	spawn.unit = load("res://data/units/%s.tres" % unit_id) as UnitDef
+	spawn.count = 1
+	spawn.origin_tile = tile
+	scenario.spawns.append(spawn)
+
+
+## A cross match on `map_name` with no spawns: no anchor.
 func _cross(map_name: String) -> World:
 	var factions: Array[FactionDef] = [null, _faction(FOSSIL_PATH), _faction(RENEW_PATH)]
 	return World.from_scenario(_scenario(map_name, factions))
@@ -68,7 +94,8 @@ func _stock(world: World) -> Dictionary[int, int]:
 	return kinds
 
 
-## The fields of a World as lists of `ore_cell` indexes: 8-connected components of the ore cells.
+## The fields of a World as lists of `ore_cell` indexes: 8-connected components of the ore cells
+## (an independent count, not `WorldLoad.ore_fields`).
 func _fields(world: World) -> Array[PackedInt32Array]:
 	var index_of: Dictionary[int, int] = {}
 	for index: int in world.ore_cell.size():
@@ -88,12 +115,60 @@ func _fields(world: World) -> Array[PackedInt32Array]:
 			var col: int = cell % world.map_cols
 			var row: int = cell / world.map_cols
 			for step: Vector2i in NEIGHBOURS:
-				var next: int = (row + step.y) * world.map_cols + col + step.x
+				var x: int = col + step.x
+				var y: int = row + step.y
+				if x < 0 or y < 0 or x >= world.map_cols or y >= world.map_rows:
+					continue
+				var next: int = y * world.map_cols + x
 				if index_of.has(next) and not seen.has(index_of[next]):
 					seen[index_of[next]] = true
 					open.append(index_of[next])
+		field.sort()
 		fields.append(field)
 	return fields
+
+
+## The first spawned building row of `owner` (its footprint centre), in milli-tiles.
+func _first_building(world: World, owner: int) -> Vector2i:
+	for row: int in world.unit_id.size():
+		if world.owner[row] == owner and world.type_foot_w[world.type_index[row]] > 0:
+			return Vector2i(world.pos_x[row], world.pos_y[row])
+	return Vector2i(-1, -1)
+
+
+## The sum of the Manhattan distances (milli) from the cell centres of `field` to `at`.
+func _sum(world: World, field: PackedInt32Array, at: Vector2i) -> int:
+	var sum: int = 0
+	for index: int in field:
+		var cell: int = world.ore_cell[index]
+		var x: int = cell % world.map_cols * 1000 + 500
+		var y: int = cell / world.map_cols * 1000 + 500
+		sum += absi(x - at.x) + absi(y - at.y)
+	return sum
+
+
+## The partner of cell `cell` under `symmetry`.
+func _partner(world: World, cell: int, symmetry: String) -> int:
+	var col: int = cell % world.map_cols
+	var row: int = cell / world.map_cols
+	match symmetry:
+		"transpose":
+			return col * world.map_cols + row
+		"left_right":
+			return row * world.map_cols + world.map_cols - 1 - col
+	return (world.map_rows - 1 - row) * world.map_cols + world.map_cols - 1 - col
+
+
+## The partner of the milli-tile point `at` under `symmetry`.
+func _partner_point(world: World, at: Vector2i, symmetry: String) -> Vector2i:
+	var w: int = world.map_cols * 1000
+	var h: int = world.map_rows * 1000
+	match symmetry:
+		"transpose":
+			return Vector2i(at.y, at.x)
+		"left_right":
+			return Vector2i(w - at.x, at.y)
+	return Vector2i(w - at.x, h - at.y)
 
 
 # --- Data ----------------------------------------------------------------------------------------
@@ -132,161 +207,263 @@ func test_type_harvest_kind_follows_the_unit_data_and_pads_to_zero() -> void:
 	assert_array(plain.type_harvest_kind).is_equal([0])
 
 
-# --- The block chequer ---------------------------------------------------------------------------
+# --- Whole fields --------------------------------------------------------------------------------
 
 
-## The kind grid of the `w` x `h` box whose top-left cell is `origin`, rows joined by "/": "O" for
-## FOSSIL (oil), "L" for LITHIUM (salt brine), "." for a cell that is not ore.
-func _grid(world: World, origin: Vector2i, w: int, h: int) -> String:
-	var kind_at: Dictionary[int, int] = {}
-	for index: int in world.ore_cell.size():
-		kind_at[world.ore_cell[index]] = world.ore_kind[index]
-	var rows: PackedStringArray = PackedStringArray()
-	for row: int in range(origin.y, origin.y + h):
-		var line: String = ""
-		for col: int in range(origin.x, origin.x + w):
-			var cell: int = row * world.map_cols + col
-			if not kind_at.has(cell):
-				line += "."
-			else:
-				line += "O" if kind_at[cell] == World.HarvestKind.FOSSIL else "L"
-		rows.append(line)
-	return "/".join(rows)
-
-
-func _with_squares(map_name: String, square: int) -> World:
-	var rules: RulesDef = (load(RULES_PATH) as RulesDef).duplicate() as RulesDef
-	rules.ore_square_cells = square
-	var factions: Array[FactionDef] = [null, _faction(FOSSIL_PATH), _faction(RENEW_PATH)]
-	var scenario: ScenarioDef = _scenario(map_name, factions)
-	scenario.rules = rules
-	return World.from_scenario(scenario)
-
-
-@warning_ignore("integer_division")
-func test_a_cross_match_gives_every_cell_the_parity_of_its_square() -> void:
-	var world: World = _cross("kestrel_flats")
-	assert_int(world.ore_square_cells).is_equal(2)
-	assert_int(world.ore_mixed).is_equal(1)
-	assert_int(world.ore_kind.size()).is_equal(world.ore_cell.size())
-	for index: int in world.ore_cell.size():
-		var cell: int = world.ore_cell[index]
-		var parity: int = (cell % world.map_cols / 2 + cell / world.map_cols / 2) % 2
-		assert_int(world.ore_kind[index]).override_failure_message(str(cell)).is_equal(parity)
-
-
-## Literal pins (ADR 0061 section 2), read off the real map data, not recomputed. The squares are
-## anchored to the map's corner, not to the field: a field at an even start column holds two whole
-## squares and two half squares, and one at an odd column the mirror image.
-func test_the_literal_grids_of_two_known_fields_match_the_adr() -> void:
-	var kestrel: World = _cross("kestrel_flats")
-	assert_str(_grid(kestrel, Vector2i(16, 4), 4, 3)).is_equal("OOLL/OOLL/LLOO")
-	var curlew: World = _cross("curlew_crags")
-	assert_str(_grid(curlew, Vector2i(11, 2), 4, 3)).is_equal("OLLO/OLLO/LOOL")
-
-
-func test_every_field_of_every_shipped_map_splits_in_exact_halves() -> void:
-	for map_name: String in FIELD_SIZES:
-		var world: World = _cross(map_name)
-		var sizes: Array[int] = []
-		for field: PackedInt32Array in _fields(world):
-			var fossil: int = 0
-			for index: int in field:
-				fossil += 1 if world.ore_kind[index] == World.HarvestKind.FOSSIL else 0
-			sizes.append(field.size())
-			assert_int(fossil * 2).override_failure_message(map_name).is_equal(field.size())
-		sizes.sort()
-		assert_array(sizes).override_failure_message(map_name).is_equal(FIELD_SIZES[map_name])
-		var kinds: Dictionary[int, int] = _stock(world)
-		assert_int(kinds[0]).override_failure_message(map_name).is_equal(kinds[1])
-
-
-func test_the_real_scenarios_derive_the_same_halves() -> void:
-	for name: String in SKIRMISH_SCENARIOS:
-		var world: World = World.from_scenario(load("%s%s.tres" % [SCENARIO_DIR, name]))
+func test_every_field_of_every_cross_scenario_is_one_kind_and_the_nearer_seats() -> void:
+	for name: String in CROSS:
+		var world: World = _load(name)
 		assert_int(world.ore_mixed).override_failure_message(name).is_equal(1)
-		var kinds: Dictionary[int, int] = _stock(world)
-		assert_int(kinds[0]).override_failure_message(name).is_greater(0)
-		assert_int(kinds[0]).override_failure_message(name).is_equal(kinds[1])
-
-
-## S = 1 is the old single-cell chequer `(col + row) % 2`.
-func test_one_cell_squares_give_the_single_cell_chequer() -> void:
-	var world: World = _with_squares("kestrel_flats", 1)
-	assert_int(world.ore_square_cells).is_equal(1)
-	for index: int in world.ore_cell.size():
-		var cell: int = world.ore_cell[index]
-		var parity: int = (cell % world.map_cols + cell / world.map_cols) % 2
-		assert_int(world.ore_kind[index]).override_failure_message(str(cell)).is_equal(parity)
-
-
-## The square size comes from the rules data: another value gives another pattern, and the value is
-## in `defs_hash`. The shipped and both dev-arena rules files say 2.
-func test_the_square_size_is_read_from_the_rules_data() -> void:
-	var base: World = _cross("kestrel_flats")
-	for square: int in [1, 3, 4]:
-		var world: World = _with_squares("kestrel_flats", square)
-		assert_int(world.ore_square_cells).is_equal(square)
-		assert_array(world.ore_kind).override_failure_message(str(square)).is_not_equal(
-			base.ore_kind
+		var kind_1: int = world.type_harvest_kind[world.type_ids.find(&"harvester")]
+		var kind_2: int = world.type_harvest_kind[world.type_ids.find(&"renew_tanker")]
+		var factions: Array[FactionDef] = (
+			(load("%s%s.tres" % [SCENARIO_DIR, name]) as ScenarioDef).factions
 		)
-		assert_int(world.defs_hash()).override_failure_message(str(square)).is_not_equal(
-			base.defs_hash()
-		)
-	assert_bool(World.RULE_SCALARS.has(&"ore_square_cells")).is_true()
-	for path: String in [RULES_PATH, "res://data/dev/arena/rules.tres"]:
-		assert_int((load(path) as RulesDef).ore_square_cells).is_equal(2)
-	var arena_4b: RulesDef = load("res://data/dev/arena/arena_4b/rules.tres") as RulesDef
-	assert_int(arena_4b.ore_square_cells).is_equal(2)
+		if factions[1].id == &"renew":
+			var swap: int = kind_1
+			kind_1 = kind_2
+			kind_2 = swap
+		var one: Vector2i = _first_building(world, 1)
+		var two: Vector2i = _first_building(world, 2)
+		for field: PackedInt32Array in _fields(world):
+			var sum_1: int = _sum(world, field, one)
+			var sum_2: int = _sum(world, field, two)
+			assert_int(sum_1).override_failure_message(name + ": a tie").is_not_equal(sum_2)
+			var expected: int = kind_1 if sum_1 < sum_2 else kind_2
+			for index: int in field:
+				assert_int(world.ore_kind[index]).override_failure_message(name).is_equal(expected)
 
 
-## A half turn maps (c, r) to (W-1-c, H-1-r) and a transpose to (r, c). A map whose sides are
-## multiples of S with W/S + H/S even keeps each cell's kind under the half turn; the expression is
-## symmetric in col and row, so the transpose keeps it on any size. 0 flips on every fixed map.
-@warning_ignore("integer_division")
-func test_the_chequer_is_invariant_under_both_symmetries_of_every_map() -> void:
-	for map_name: String in FIELD_SIZES:
-		var world: World = _cross(map_name)
-		var square: int = world.ore_square_cells
-		assert_int(world.map_cols % square).is_equal(0)
-		assert_int(world.map_rows % square).is_equal(0)
-		assert_int((world.map_cols / square + world.map_rows / square) % 2).is_equal(0)
+## Literal pins, read off the real map data (ADR 0061 section 2's table): on Kestrel Flats with
+## Ironward at seat 1, the three fields of the top-left half are oil and the three of the
+## bottom-right half salt; the seat swap turns every one.
+func test_the_literal_kinds_of_kestrel_flats_and_its_seat_swap() -> void:
+	var cells: Array[int] = [
+		4 * 64 + 16, 16 * 64 + 4, 40 * 64 + 18, 20 * 64 + 42, 44 * 64 + 57, 57 * 64 + 44
+	]
+	var straight: Array[int] = [0, 0, 0, 1, 1, 1]
+	for pair: Array in [
+		["skirmish_kestrel_flats", straight], ["skirmish_kestrel_flats_mirrored", null]
+	]:
+		var world: World = _load(pair[0])
+		for at: int in cells.size():
+			var index: int = world.ore_cell.bsearch(cells[at])
+			assert_int(world.ore_cell[index]).is_equal(cells[at])
+			var want: int = straight[at] if pair[1] != null else 1 - straight[at]
+			assert_int(world.ore_kind[index]).override_failure_message(str(cells[at])).is_equal(
+				want
+			)
+
+
+func test_a_seat_swap_gives_the_mirror_image_of_the_kinds() -> void:
+	for map_name: String in ["kestrel_flats", "curlew_crags", "heron_fords", "highland_showcase"]:
+		var straight: World = _load("skirmish_" + map_name)
+		var swapped: World = _load("skirmish_%s_mirrored" % map_name)
+		assert_array(swapped.ore_cell).is_equal(straight.ore_cell)
+		for index: int in straight.ore_kind.size():
+			assert_int(swapped.ore_kind[index]).override_failure_message(map_name).is_equal(
+				1 - straight.ore_kind[index]
+			)
+
+
+func test_no_field_maps_onto_itself_and_mirror_fields_go_to_opposite_seats() -> void:
+	for name: String in CROSS:
+		var symmetry: String = CROSS[name]
+		if symmetry.is_empty():
+			continue
+		var world: World = _load(name)
 		var kind_at: Dictionary[int, int] = {}
 		for index: int in world.ore_cell.size():
 			kind_at[world.ore_cell[index]] = world.ore_kind[index]
-		var pairs: int = 0
-		var flips: int = 0
-		for cell: int in kind_at:
-			var col: int = cell % world.map_cols
-			var row: int = cell / world.map_cols
-			var half_turn: int = (
-				(world.map_rows - 1 - row) * world.map_cols + world.map_cols - 1 - col
-			)
-			if kind_at.has(half_turn):
-				pairs += 1
-				flips += 1 if kind_at[half_turn] != kind_at[cell] else 0
-			if world.map_cols == world.map_rows:
-				var flipped: int = col * world.map_cols + row
-				if kind_at.has(flipped):
-					pairs += 1
-					flips += 1 if kind_at[flipped] != kind_at[cell] else 0
-		assert_int(flips).override_failure_message(map_name).is_equal(0)
-		# The skirmish maps are mirrored for two seats, so the pairs exist; a tutorial map is not.
-		if SKIRMISH_MAPS.has(map_name):
-			assert_int(pairs).override_failure_message(map_name).is_greater(0)
+		for field: PackedInt32Array in _fields(world):
+			var cells: Array[int] = []
+			for index: int in field:
+				cells.append(world.ore_cell[index])
+			for cell: int in cells:
+				var other: int = _partner(world, cell, symmetry)
+				assert_bool(kind_at.has(other)).override_failure_message(name).is_true()
+				assert_bool(cells.has(other)).override_failure_message(name + ": self").is_false()
+				assert_int(kind_at[other]).override_failure_message(name).is_not_equal(
+					kind_at[cell]
+				)
 
 
-## The seats are not read: swapping the listed factions (the `*_mirrored` scenarios) leaves every
-## cell's kind as it was.
-func test_a_seat_swap_leaves_every_cell_kind_unchanged() -> void:
-	for map_name: String in ["kestrel_flats", "curlew_crags", "heron_fords"]:
-		var factions: Array[FactionDef] = [null, _faction(RENEW_PATH), _faction(FOSSIL_PATH)]
-		var swapped: World = World.from_scenario(_scenario(map_name, factions))
-		var straight: World = _cross(map_name)
-		assert_array(swapped.ore_kind).override_failure_message(map_name).is_equal(
-			straight.ore_kind
+func test_the_anchors_of_every_two_seat_scenario_are_partners() -> void:
+	for name: String in CROSS:
+		var symmetry: String = CROSS[name]
+		if symmetry.is_empty():
+			continue
+		var world: World = _load(name)
+		var one: Vector2i = _first_building(world, 1)
+		assert_bool(one.x >= 0).override_failure_message(name).is_true()
+		(
+			assert_array([_partner_point(world, one, symmetry)])
+			. override_failure_message(name)
+			. is_equal([_first_building(world, 2)])
 		)
-		assert_int(swapped.ore_mixed).is_equal(1)
+
+
+func test_own_cells_per_seat_are_equal_on_every_symmetric_map() -> void:
+	for name: String in OWN_CELLS:
+		var world: World = _load(name)
+		assert_dict(_stock(world)).override_failure_message(name).is_equal(
+			{0: OWN_CELLS[name], 1: OWN_CELLS[name]}
+		)
+
+
+## The least gap, in empty tiles, between two cells of different kinds (Chebyshev distance less 1)
+## is at least `ore_kind_gap_tiles` on every map a player sees.
+func test_fields_of_different_kinds_keep_the_gap() -> void:
+	var gap: int = (load(RULES_PATH) as RulesDef).ore_kind_gap_tiles
+	assert_int(gap).is_equal(6)
+	for name: String in CROSS:
+		var world: World = _load(name)
+		var least: int = 1 << 30
+		for i: int in world.ore_cell.size():
+			for j: int in range(i + 1, world.ore_cell.size()):
+				if world.ore_kind[i] == world.ore_kind[j]:
+					continue
+				var a: int = world.ore_cell[i]
+				var b: int = world.ore_cell[j]
+				var dx: int = absi(a % world.map_cols - b % world.map_cols)
+				var dy: int = absi(a / world.map_cols - b / world.map_cols)
+				least = mini(least, maxi(dx, dy) - 1)
+		assert_int(least).override_failure_message(name).is_greater_equal(gap)
+
+
+func test_the_tutorials_lesson_field_is_oil_and_the_enemys_brine() -> void:
+	for name: String in ["tutorial_basics", "tutorial_strikes", "tutorial_support", "tutorial_air"]:
+		var world: World = _load(name)
+		var player: Vector2i = _first_building(world, 1)
+		var fields: Array[PackedInt32Array] = _fields(world)
+		assert_int(fields.size()).override_failure_message(name).is_equal(2)
+		var near: int = 0 if _sum(world, fields[0], player) < _sum(world, fields[1], player) else 1
+		assert_int(world.ore_kind[fields[near][0]]).override_failure_message(name).is_equal(
+			World.HarvestKind.FOSSIL
+		)
+		assert_int(world.ore_kind[fields[1 - near][0]]).override_failure_message(name).is_equal(
+			World.HarvestKind.LITHIUM
+		)
+
+
+## The anchor is the FIRST BUILDING row: a unit spawned before it and a building spawned after it
+## do not move it. Player 1 (Facet) spawns a tanker at the bottom right, then a barracks at the top
+## left and another at the bottom right; player 2 (Ironward) a barracks in the middle. The top-left
+## field is player 1's (LITHIUM); an anchor on the first row or on the last building would give it
+## to player 2. Both anchors on one spot: every field ties and goes to the lower player.
+func test_the_anchor_is_the_first_building_and_a_tie_goes_to_the_lower_player() -> void:
+	var factions: Array[FactionDef] = [null, _faction(RENEW_PATH), _faction(FOSSIL_PATH)]
+	var scenario: ScenarioDef = _scenario("kestrel_flats", factions)
+	_anchor(scenario, 1, "renew_tanker", Vector2i(60, 60))
+	_anchor(scenario, 1, "barracks", Vector2i(2, 2))
+	_anchor(scenario, 1, "barracks", Vector2i(56, 60))
+	_anchor(scenario, 2, "barracks", Vector2i(40, 40))
+	var world: World = World.from_scenario(scenario)
+	assert_int(world.ore_mixed).is_equal(1)
+	var top_left: int = world.ore_cell.bsearch(4 * 64 + 16)
+	assert_int(world.ore_kind[top_left]).is_equal(World.HarvestKind.LITHIUM)
+	var tied: ScenarioDef = _scenario("kestrel_flats", factions)
+	_anchor(tied, 1, "barracks", Vector2i(30, 30))
+	_anchor(tied, 2, "barracks", Vector2i(30, 30))
+	var both: World = World.from_scenario(tied)
+	assert_dict(_stock(both)).is_equal({World.HarvestKind.LITHIUM: both.ore_cell.size()})
+
+
+## The distance is Manhattan (the sum of the two axes), not the larger axis: a one-cell field 4
+## tiles across and 4 down from player 1's tank (8) and 6 across from player 2's (6) is player 2's,
+## though the larger axis would give it to player 1 (4 against 6).
+func test_the_distance_is_manhattan() -> void:
+	var map: MapDef = MapDef.new()
+	var rows: Array[String] = []
+	for line: int in 20:
+		rows.append(".......o............" if line == 10 else ".".repeat(20))
+	map.rows = PackedStringArray(rows)
+	map.terrain = load("res://data/terrain/standard.tres") as TerrainSetDef
+	var scenario: ScenarioDef = ScenarioDef.new()
+	scenario.map = map
+	scenario.rules = load(RULES_PATH) as RulesDef
+	scenario.player_count = 2
+	scenario.factions = [null, _faction(FOSSIL_PATH), _faction(RENEW_PATH)] as Array[FactionDef]
+	_anchor(scenario, 1, "light_tank", Vector2i(11, 14))
+	_anchor(scenario, 2, "light_tank", Vector2i(1, 10))
+	var world: World = World.from_scenario(scenario)
+	var tank: int = world.type_ids.find(&"light_tank")
+	for row: int in world.unit_id.size():
+		if world.type_index[row] == tank:
+			var at: Vector2i = Vector2i(world.pos_x[row], world.pos_y[row])
+			assert_array([at]).is_equal(
+				[Vector2i(11500, 14500) if world.owner[row] == 1 else Vector2i(1500, 10500)]
+			)
+	assert_int(world.ore_mixed).is_equal(1)
+	assert_array(world.ore_kind).is_equal(PackedByteArray([World.HarvestKind.LITHIUM]))
+
+
+## A player of a kind with no row anchors nothing and owns no field: with no anchor at all, or with
+## only one side anchored though the other kind is listed (a side a mission spawns later), the match
+## is not mixed, and every cell holds the anchored side's kind (FOSSIL with none).
+func test_no_anchor_or_one_anchored_side_gives_ore_mixed_zero() -> void:
+	var world: World = _cross("kestrel_flats")
+	assert_int(world.ore_mixed).is_equal(0)
+	assert_dict(_stock(world)).is_equal({World.HarvestKind.FOSSIL: world.ore_cell.size()})
+	var factions: Array[FactionDef] = [null, _faction(FOSSIL_PATH), _faction(RENEW_PATH)]
+	for case: Array in [[2, World.HarvestKind.LITHIUM], [1, World.HarvestKind.FOSSIL]]:
+		var scenario: ScenarioDef = _scenario("kestrel_flats", factions)
+		_anchor(scenario, case[0], "barracks", Vector2i(2, 2))
+		var one: World = World.from_scenario(scenario)
+		assert_int(one.ore_mixed).override_failure_message(str(case)).is_equal(0)
+		assert_dict(_stock(one)).override_failure_message(str(case)).is_equal(
+			{case[1]: one.ore_cell.size()}
+		)
+
+
+## The fields `WorldLoad.ore_fields` labels are the 8-connected components, numbered in the order of
+## their lowest cell.
+func test_ore_fields_labels_the_8_connected_fields_in_order() -> void:
+	for name: String in ["skirmish_kestrel_flats", "skirmish_curlew_crags", "perf_bases"]:
+		var world: World = _load(name)
+		var labels: PackedInt32Array = WorldLoad.ore_fields(world)
+		var fields: Array[PackedInt32Array] = _fields(world)
+		var firsts: Array[int] = []
+		for field: PackedInt32Array in fields:
+			firsts.append(field[0])
+		firsts.sort()
+		for field: PackedInt32Array in fields:
+			for index: int in field:
+				assert_int(labels[index]).override_failure_message(name).is_equal(
+					firsts.find(field[0])
+				)
+	# Two cells that touch only at a corner are one field.
+	var world: World = World.new()
+	world.map_cols = 4
+	world.map_rows = 4
+	world.ore_cell = PackedInt32Array([0, 5, 15])
+	assert_array(WorldLoad.ore_fields(world)).is_equal([0, 0, 1])
+
+
+## The gap is read from the rules data and is in `defs_hash`; the shipped and both dev-arena rules
+## files say 6. `ore_square_cells` is gone.
+func test_the_gap_is_a_rule_in_defs_hash() -> void:
+	assert_bool(World.RULE_SCALARS.has(&"ore_kind_gap_tiles")).is_true()
+	assert_bool(World.RULE_SCALARS.has(&"ore_square_cells")).is_false()
+	for path: String in [
+		RULES_PATH, "res://data/dev/arena/rules.tres", "res://data/dev/arena/arena_4b/rules.tres"
+	]:
+		(
+			assert_int((load(path) as RulesDef).ore_kind_gap_tiles)
+			. override_failure_message(path)
+			. is_equal(6)
+		)
+	var base: World = _load("skirmish_kestrel_flats")
+	var scenario: ScenarioDef = (
+		(load("%sskirmish_kestrel_flats.tres" % SCENARIO_DIR) as ScenarioDef).duplicate()
+		as ScenarioDef
+	)
+	scenario.rules = (scenario.rules.duplicate() as RulesDef)
+	scenario.rules.ore_kind_gap_tiles = 7
+	var other: World = World.from_scenario(scenario)
+	assert_int(other.ore_kind_gap_tiles).is_equal(7)
+	assert_int(other.defs_hash()).is_not_equal(base.defs_hash())
+	assert_array(other.ore_kind).is_equal(base.ore_kind)
 
 
 # --- Mirror and factionless ----------------------------------------------------------------------
@@ -309,7 +486,12 @@ func test_a_renew_mirror_gives_every_cell_lithium_and_ore_mixed_zero() -> void:
 
 
 func test_the_shipped_mirror_scenarios_are_not_mixed() -> void:
-	for name: String in ["skirmish_heron_fords_fossil_mirror", "skirmish_heron_fords_renew_mirror"]:
+	for name: String in [
+		"skirmish_heron_fords_fossil_mirror",
+		"skirmish_heron_fords_renew_mirror",
+		"skirmish_kestrel_flats_fossil_mirror",
+		"skirmish_kestrel_flats_renew_mirror",
+	]:
 		var world: World = World.from_scenario(load("%s%s.tres" % [SCENARIO_DIR, name]))
 		var kind: int = World.HarvestKind.LITHIUM if name.contains("renew") else 0
 		assert_int(world.ore_mixed).override_failure_message(name).is_equal(0)
@@ -360,7 +542,8 @@ func test_a_world_with_no_map_has_no_ore_kinds() -> void:
 	var world: World = World.from_scenario(scenario)
 	assert_int(world.ore_cell.size()).is_equal(0)
 	assert_int(world.ore_kind.size()).is_equal(0)
-	assert_int(world.ore_mixed).is_equal(1)
+	# No row: no anchor, so not mixed.
+	assert_int(world.ore_mixed).is_equal(0)
 
 
 # --- Not in the hash -----------------------------------------------------------------------------
@@ -404,7 +587,7 @@ func test_scrambling_the_kinds_leaves_both_hashes_equal() -> void:
 ## The type tables are in `defs_hash`, so a changed `harvest_kind` is the one thing that moves it;
 ## the state hash does not read the table.
 func test_defs_hash_moves_through_the_type_kind_alone() -> void:
-	var world: World = _cross("kestrel_flats")
+	var world: World = _load("skirmish_kestrel_flats")
 	var state: int = world.state_hash()
 	var defs: int = world.defs_hash()
 	assert_bool(World.TYPE_ARRAYS.has(&"type_harvest_kind")).is_true()
@@ -418,14 +601,14 @@ func test_defs_hash_moves_through_the_type_kind_alone() -> void:
 
 
 func test_the_snapshot_and_the_player_view_carry_the_kinds() -> void:
-	var world: World = _cross("kestrel_flats")
+	var world: World = _load("skirmish_kestrel_flats")
 	var snapshot: MatchSnapshot = MatchSnapshot.new()
 	snapshot.capture(world, null)
 	assert_array(snapshot.ore_kind).is_equal(world.ore_kind)
 	assert_int(snapshot.ore_mixed).is_equal(1)
 	assert_int(snapshot.ore_cell_max).is_equal(world.ore_cell_max)
-	# The effective cap of a mixed match (P812, ADR 0061 section 5): the rule's 20 at 200 percent.
-	assert_int(snapshot.ore_cell_max).is_equal(40)
+	# The effective cap of a mixed match (ADR 0061 section 3): the rule's 20 at 100 percent (P825).
+	assert_int(snapshot.ore_cell_max).is_equal(20)
 	assert_array(snapshot.type_harvest_kind).is_equal(world.type_harvest_kind)
 	var view: PlayerView = PlayerView.of(world, 1)
 	assert_array(view.ore_kind).is_equal(world.ore_kind)

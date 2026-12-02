@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="TutorialScriptDef" format=3]
+
+[ext_resource type="Script" path="res://game/ai/TutorialScriptDef.gd" id="1_07ocd"]
+[ext_resource type="Script" path="res://game/ai/TutorialStepDef.gd" id="2_ilq18"]
+
+[sub_resource type="Resource" id="Resource_cnyp1"]
+script = ExtResource("2_ilq18")
+id = &"queue_power"
+action = 0
+action_type = &"power_plant"
+count = 1
+
+[sub_resource type="Resource" id="Resource_lck55"]
+script = ExtResource("2_ilq18")
+id = &"place_power"
+after_step = &"queue_power"
+action = 4
+action_type = &"power_plant"
+count = 1
+target_tile = Vector2i(5, -2)
+
+[sub_resource type="Resource" id="Resource_t41ys"]
+script = ExtResource("2_ilq18")
+id = &"queue_oil"
+after_step = &"place_power"
+action = 0
+action_type = &"refinery"
+count = 1
+
+[sub_resource type="Resource" id="Resource_p07o8"]
+script = ExtResource("2_ilq18")
+id = &"place_oil"
+after_step = &"queue_oil"
+action = 4
+action_type = &"refinery"
+count = 1
+target = 0
+target_tile = Vector2i(12, 27)
+
+[sub_resource type="Resource" id="Resource_ahdne"]
+script = ExtResource("2_ilq18")
+id = &"guard"
+trigger = 1
+threshold = 1
+trigger_radius_tiles = 12
+target = 2
+
+[resource]
+script = ExtResource("1_07ocd")
+steps = Array[ExtResource("2_ilq18")]([SubResource("Resource_cnyp1"), SubResource("Resource_lck55"), SubResource("Resource_t41ys"), SubResource("Resource_p07o8"), SubResource("Resource_ahdne")])
+id = &"c1m1_bot"
+think_period = 5
+think_tick = 0

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://game/sim/defs/BuildingDef.gd" id="1_building"]
+
+[resource]
+script = ExtResource("1_building")
+type_id = &"mission_facet_post"
+art_type_id = &"renew_barracks"
+display_name = "Crew Hall"
+faction = &"renew"
+max_hp = 1000
+armour = 3
+sight_range = 5000
+cost = 0
+build_ticks = 0
+tab = -1
+footprint = Vector2i(2, 2)
+power = 0
+carry_slots = 4
+carry_eject_percent = 0
