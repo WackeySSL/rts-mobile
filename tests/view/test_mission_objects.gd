@@ -383,7 +383,7 @@ func test_a_map_decal_lies_on_an_explored_cell() -> void:
 		IsoProjection.ground_to_px(6500, 9500), Vector2(0.01, 0.01)
 	)
 	var art: Texture2D = load("res://assets/art/svg/missions/wreck.svg")
-	assert_vector(_objects.mark_rect(GROUND, at).size).is_equal(art.get_size() * 0.5)
+	assert_vector(_objects.mark_rect(GROUND, at).size).is_equal(art.get_size())  # Full size.
 	# A fog that does not cover the local player (a spectator, an unsized fog) draws the decal, as
 	# the other layers draw what the fog does not cover, and reads no cell of another player.
 	snap = _snapshot(3)

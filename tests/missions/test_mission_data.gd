@@ -75,6 +75,38 @@ func test_each_rule_fails_a_fixture_broken_for_it() -> void:
 	assert_array(said).is_empty()
 
 
+## A scenario's buildings stand where a player could build: on the map, on buildable ground, on
+## no ore, on one level and off ramps, and never on each other (P716).
+func test_buildings_stand_on_clear_buildable_ground() -> void:
+	var scenario: ScenarioDef = ScenarioDef.new()
+	var map: MapDef = MapDef.new()
+	map.rows = PackedStringArray(["....^", ".....", "....o", "....."])
+	map.heights = PackedStringArray(["00000", "00000", "00000", "11rr0"])
+	map.terrain = load("res://data/terrain/standard.tres") as TerrainSetDef
+	scenario.map = map
+	var hq: String = "res://data/units/headquarters.tres"
+	var plant: String = "res://data/units/power_plant.tres"
+	var cases: Dictionary[String, Array] = {
+		"": [[hq, Vector2i(0, 0)]],
+		"spans two levels": [[hq, Vector2i(0, 1)]],
+		"is on a ramp": [[plant, Vector2i(2, 2)]],
+		"is not buildable ground": [[plant, Vector2i(3, 0)]],
+		"cell (4, 2) is not buildable ground": [[plant, Vector2i(3, 1)]],
+		"is under": [[hq, Vector2i(0, 0)], [plant, Vector2i(2, 1)]],
+		"is off the map": [[plant, Vector2i(4, 3)]],
+	}
+	for want: String in cases:
+		scenario.spawns = []
+		for block: Array in cases[want]:
+			scenario.spawns.append(Fixture.spawn(1, block[0], 1, block[1], &""))
+		var out: PackedStringArray = PackedStringArray()
+		Checks._check_buildings(scenario, out)
+		if want == "":
+			assert_array(Array(out)).override_failure_message(str(out)).is_empty()
+		else:
+			assert_str(" ".join(out)).override_failure_message(want).contains(want)
+
+
 ## `{type_id}` becomes the display name, from both factions; the card's `{0}` stays.
 func test_type_ids_become_display_names() -> void:
 	var names: Dictionary[String, String] = MissionText.names()

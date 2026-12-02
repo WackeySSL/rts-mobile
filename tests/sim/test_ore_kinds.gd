@@ -32,6 +32,7 @@ const CROSS: Dictionary[String, String] = {
 	"tutorial_strikes": "",
 	"tutorial_support": "",
 	"tutorial_air": "",
+	"mission_c1m6": "",  ## The Treadline: Facet's full base harvests salt (P716).
 }
 ## Own ore cells per seat on each symmetric map (ADR 0061 section 2's table).
 const OWN_CELLS: Dictionary[String, int] = {

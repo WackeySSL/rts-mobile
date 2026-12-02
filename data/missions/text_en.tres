@@ -13,7 +13,9 @@
 ; and dropping "Find the holding post", whose moment the GROUP_SEEN message now carries (his JA,
 ; 2026-12-01). The words of Ridge Watch and Ford Run (`mission.c1m3.*`, `mission.c1m4.*`, P715)
 ; are approved by Michael, 2026-12-02 (his yes to the copy table and the mission tuning). Units
-; and buildings are named by `{type_id}` (MissionText.resolved).
+; and buildings are named by `{type_id}` (MissionText.resolved). The words of Black Box and The
+; Treadline (`mission.c1m5.*`, `mission.c1m6.*`, P716) are approved by Michael, 2026-12-02 (his yes
+; to the copy with the lead's two corrections, the help title, the tuning and the look).
 
 [ext_resource type="Script" path="res://game/ui/tutorial/TutorialTextDef.gd" id="1_text"]
 
@@ -99,7 +101,21 @@ keys = PackedStringArray(
 "mission.c1m4.obj.force",
 "mission.c1m4.obj.all",
 "mission.c1m4.msg.start",
-"mission.c1m4.msg.ambush"
+"mission.c1m4.msg.ambush",
+"mission.c1m5.hook",
+"mission.c1m5.brief",
+"mission.c1m5.obj.deliver",
+"mission.c1m5.obj.mast",
+"mission.c1m5.obj.party",
+"mission.c1m5.msg.start",
+"mission.c1m5.msg.found",
+"mission.c1m5.msg.hunters",
+"mission.c1m6.hook",
+"mission.c1m6.brief",
+"mission.c1m6.obj.destroy",
+"mission.c1m6.obj.base",
+"mission.c1m6.msg.start",
+"mission.c1m6.msg.half"
 )
 words = PackedStringArray(
 "The Treadline",
@@ -181,5 +197,19 @@ words = PackedStringArray(
 "Keep at least one unit alive",
 "Get all 3 {mission_convoy_tanker}s to the depot",
 "The tankers roll in one minute. Clear the bridge before they get there.",
-"Facet in the woods by the ford. Protect the tankers."
+"Facet in the woods by the ford. Protect the tankers.",
+"An Ironward Skyhauler came down in the Facet hills; its flight recorder holds the only chart of the deep fields.",
+"The Skyhauler went down past the woods. Its crew got out, but its flight recorder is still out there, somewhere in the hamlet beyond the wreck. It holds the only chart of the deep fields. Find it and carry it back to our {fossil_radar}. Facet will know the moment you lift it.",
+"Bring the flight recorder to the {fossil_radar}",
+"Keep the {fossil_radar} standing",
+"Lose none of your search party",
+"The wreck is east of the woods. Search the houses past it.",
+"You have the recorder. Get it home, fast.",
+"Facet hunters are after the carrier.",
+"Facet's forward base guards the deep fields; Ferrow wants the line held for good.",
+"This is their forward base, the last thing between us and the deep fields. Build up, take their {renew_hq} apart and leave nothing standing. Guard the {headquarters}: if it falls, so does the line.",
+"Destroy every Facet building",
+"Keep the {headquarters} standing",
+"The deep fields are past their base. Dig in, then go through it.",
+"Half their base is down. Keep the pressure on."
 )
