@@ -254,8 +254,8 @@ proj_arc_height = Dictionary[StringName, Vector3]({
 &"lob": Vector3(0.2, 70, 0)
 })
 proj_shadow = Dictionary[StringName, Vector2]({
-&"climb": Vector2(14, 0.32),
-&"lob": Vector2(22, 0.4)
+&"climb": Vector2(16, 0.5),
+&"lob": Vector2(28, 0.6)
 })
 proj_shadow_fade = 0.35
 proj_pitch = 0.6

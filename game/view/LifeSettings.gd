@@ -490,8 +490,8 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 	&"climb": Vector3(0.09, 20.0, 250.0),
 }
 @export var proj_shadow: Dictionary[StringName, Vector2] = {
-	&"lob": Vector2(22.0, 0.4),
-	&"climb": Vector2(14.0, 0.32),
+	&"lob": Vector2(28.0, 0.6),
+	&"climb": Vector2(16.0, 0.5),
 }
 @export_range(0.0, 1.0) var proj_shadow_fade: float = 0.35
 @export_range(0.0, 1.0) var proj_pitch: float = 0.6

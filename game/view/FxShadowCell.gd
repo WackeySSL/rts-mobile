@@ -1,20 +1,20 @@
 class_name FxShadowCell
 extends RefCounted
-## The soft ground shadow of the effects page (P885b): a round, black blob whose alpha falls from
-## the middle to nothing at the rim, `SIDE` texels square, generated at runtime like `FxUvCell`.
+## The soft ground shadow of the effects page (P885b): a round, black blob, solid in its core and
+## easing to nothing at the rim, `SIDE` texels square, generated at runtime like `FxUvCell`.
 ## The projectile layer draws it squashed to a 2:1 ellipse under a shell or missile from the one
 ## page texture, so a shadow costs no texture and no draw call of its own. View code only.
 
 const SIDE: int = 32
-## How fast the alpha falls towards the rim: alpha = (1 - distance) ^ this.
-const FALLOFF: float = 1.6
+## The share of the radius that is solid black; from there the alpha eases to 0 at the rim.
+const CORE: float = 0.4
 
 
 ## The alpha (0 to 1) of texel (`x`, `y`): 1 at the middle, 0 at and past the rim.
 static func alpha_of(x: int, y: int) -> float:
 	var middle: float = 0.5 * (SIDE - 1)
 	var distance: float = Vector2(x - middle, y - middle).length() / (0.5 * SIDE)
-	return pow(clampf(1.0 - distance, 0.0, 1.0), FALLOFF)
+	return 1.0 - smoothstep(CORE, 1.0, distance)
 
 
 ## The cell's image: black, RGBA8, alpha by `alpha_of`.

@@ -2991,8 +2991,8 @@ that lands at 0, flat at the top and at the landing. The direct-fire shells (`ta
 `heavy_cannon`, `turret_gun`, `redoubt_gun`, `burst_stack_gun`, `sky_needle_gun`) fly flat, as
 before, with no shadow. The body (a shell pill too) tilts by 0.6 of the arc's slope on the screen,
 at most 25 degrees, and a missile's exhaust follows the tilted tail. Under it a soft black ellipse
-(the page's `effects/shadow` region, a generated 32 px blob, drawn 2:1 at 22 px wide for the lob and
-14 px for the missiles, alpha 0.4 and 0.32) sits on the ground path point without the muzzle lift
+(the page's `effects/shadow` region, a generated 32 px blob, solid in the inner 40 percent, drawn 2:1 at 28 px wide for the lob and
+16 px for the missiles, alpha 0.6 and 0.5) sits on the ground path point without the muzzle lift
 or the height; it shrinks and fades by up to 35 percent at the peak. It is drawn in the same `_draw`
 before every body, from the page texture, so it costs no draw call. It goes with its body in the
 fog and with reduced effects (the arc stays: it carries information).
