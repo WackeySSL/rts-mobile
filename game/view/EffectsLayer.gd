@@ -252,7 +252,7 @@ func _process(_delta: float) -> void:
 	var snap: MatchSnapshot = runner.snapshot if runner != null else null
 	if snap != null:
 		_follow_match(snap)
-		_fx.follow(LifeClock.ms(snap, runner.alpha()), life.reduced)
+		_fx.follow(LifeClock.ms(snap, runner.alpha()), life.reduced, life)  # The data's ramp.
 	_plan()
 	if had_plan or _lines > 0 or _quads > 0:
 		queue_redraw()

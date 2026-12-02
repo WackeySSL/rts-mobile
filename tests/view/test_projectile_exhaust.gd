@@ -184,6 +184,24 @@ func test_the_flame_flickers_on_match_time_only() -> void:
 	assert_float(item.material.get_shader_parameter(&"now_ms")).is_equal(1234.0)
 
 
+## The exhaust is painted in EffectsLayer's uber item: its flame ramp and flicker are the data's
+## (life_settings), as AirFx's, not the shader's defaults.
+func test_the_effects_item_the_exhaust_is_painted_in_takes_the_datas_look() -> void:
+	var look: LifeSettings = DEFAULTS.duplicate() as LifeSettings
+	look.flame_flicker = 0.7
+	look.glow_color = Color(0.2, 0.4, 0.6)
+	var effects: EffectsLayer = auto_free(EffectsLayer.new())
+	effects.runner = _runner
+	effects.life = look
+	add_child(effects)
+	effects.set_process(false)
+	effects._process(0.0)
+	var item: FxUber = effects.get_node("FxUber") as FxUber
+	var made: ShaderMaterial = item.material as ShaderMaterial
+	assert_float(made.get_shader_parameter(&"flicker")).is_equal(0.7)
+	assert_that(made.get_shader_parameter(&"glow_color")).is_equal(Vector3(0.2, 0.4, 0.6))
+
+
 func test_a_shell_has_no_exhaust_and_a_missile_beside_it_has_one() -> void:
 	var names: Array[StringName] = SHELL_WEAPONS.duplicate()
 	names.append(&"rocket")
