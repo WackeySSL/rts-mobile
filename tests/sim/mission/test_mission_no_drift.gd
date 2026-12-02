@@ -33,6 +33,11 @@ extends GdUnitTestSuite
 ## Re-pinned for P812 (exception 31, ADR 0061) on the tree with ECO2a. Before (main's): kestrel
 ## 2ddaa31d1a3138d5, curlew e47d84f5e338d787, heron 3442a3ba8b5bd627, tutorial_basics
 ## 3796468faaf0e4de.
+## Re-pinned for P825 (exception 36, ADR 0061 as amended 2026-12-01: whole fields, 100 %): the
+## five cross scenarios moved; the skirmish maps and Basics are back at main's values before P812
+## (above), and the perf arena and the air arena (one kind) did not move. Before: perf_bases
+## 7bbf6f035c1392b0, kestrel 9f0b73a31c47e494, curlew d9e96c40b13b8160, heron d6b3b0e8f50c7827,
+## tutorial_basics 3c9a4e349289f558.
 
 const SEED: int = 42
 const TICKS: int = 600
@@ -40,12 +45,12 @@ const TICKS: int = 600
 ## as 16 hex digits, on the base commit.
 const BEFORE: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "cf9904460b68a99d",
-	"res://data/scenarios/perf_bases.tres": "7bbf6f035c1392b0",
+	"res://data/scenarios/perf_bases.tres": "3e21c82519633d08",
 	"res://data/scenarios/perf_air.tres": "aecb7d8112dcd0c9",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "9f0b73a31c47e494",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "d9e96c40b13b8160",
-	"res://data/scenarios/skirmish_heron_fords.tres": "d6b3b0e8f50c7827",
-	"res://data/scenarios/tutorial_basics.tres": "3c9a4e349289f558",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "2ddaa31d1a3138d5",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "e47d84f5e338d787",
+	"res://data/scenarios/skirmish_heron_fords.tres": "3442a3ba8b5bd627",
+	"res://data/scenarios/tutorial_basics.tres": "3796468faaf0e4de",
 }
 
 
