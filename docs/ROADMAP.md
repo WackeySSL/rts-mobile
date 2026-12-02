@@ -174,7 +174,11 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
       or space centre in the AI build orders until P251/P252/P295b use them, smaller early Easy
       waves, and a check of `FlowCache.invalidate` (units pressing on walls). Done when a 100-seed
       balance run ends at least 80 % of Normal-vs-Normal matches before the 15-minute cap and
-      Easy < Normal < Hard holds
+      Easy < Normal < Hard holds. Amended 2026-12-02 (Michael, row AI3): after P825 the reference
+      is about 70 % of Normal-vs-Normal decided (run 46829303175, median decided about 13 min);
+      AI3's counters did not raise it (runs 46855893135, 46875283743; branch `claude/ai3-counter`,
+      ADR 0030's AI3 note). Tanker raids wait for a human playtest that shows matches against
+      Normal dragging
   - [x] TUT1, the first ten minutes: the Basics text on a ground tap (`text_en.tres` line 85), the
       hand and card never cover a price, the progress bar or the confirm and cancel buttons, LOW
       POWER shown only after power is taught, the camera back on the lesson's subject, a "Play your

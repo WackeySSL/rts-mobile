@@ -1200,11 +1200,17 @@ id = &"missions-convoy"
 title = "Convoys"
 body = "A convoy drives itself along its dotted route and stops while an enemy is near it. You cannot select or command it; guard it"
 
+[sub_resource type="Resource" id="e166"]
+script = ExtResource("3_ent")
+id = &"missions-items"
+title = "Finding objects"
+body = "An object shows only once one of your units has come near it. A unit that walks over it picks it up and carries it, with a small tag over its head; bring it to the marked area"
+
 [sub_resource type="Resource" id="s20"]
 script = ExtResource("2_sec")
 id = &"missions"
 title = "Missions"
-entries = Array[ExtResource("3_ent")]([SubResource("e157"), SubResource("e158"), SubResource("e159"), SubResource("e160"), SubResource("e161"), SubResource("e162"), SubResource("e163"), SubResource("e164"), SubResource("e165")])
+entries = Array[ExtResource("3_ent")]([SubResource("e157"), SubResource("e158"), SubResource("e159"), SubResource("e160"), SubResource("e161"), SubResource("e162"), SubResource("e163"), SubResource("e164"), SubResource("e165"), SubResource("e166")])
 
 [resource]
 script = ExtResource("1_def")
