@@ -77,13 +77,10 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"proj_flame_age": 0.3,  # P883: the exhaust flame's code age.
 	&"muzzle_hold_ms": 40,  # P888: the flashes' times (shares and rows: test_effects_layer_flashes).
 	&"muzzle_life_ms": 100,
-	&"launch_life_ms": 500,
-	&"launch_hold_ms": 100,
 	&"impact_flash_hold_ms": 20,
 	&"impact_flash_life_ms": 80,
-	&"impact_flash_scale": 0.35,
+	&"impact_flash_scale": 0.45,
 	&"muzzle_back_default_px": 2.0,
-	&"launch_back_px": 3.0,
 }
 const RECOIL: Dictionary[StringName, float] = {
 	&"tank_cannon": 3.0,
@@ -256,12 +253,10 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"proj_flame",
 		"proj_core",
 		"proj_halo",
-		# P888: the flashes' looks and the launch puff's rows (pinned in test_effects_layer_flashes).
+		# P888: the flashes' looks and rows (pinned in test_effects_layer_flashes).
 		"muzzle_halo",
 		"muzzle_back_px",
-		"launch_tint",
 		"muzzle_core",
-		"launch_px",
 		"impact_flash_halo",
 		"impact_flash_core",
 	]

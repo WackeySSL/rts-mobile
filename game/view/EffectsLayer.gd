@@ -50,10 +50,9 @@ extends Node2D
 ## overflow count and STYLE.md names no look for it, so it gets what any projectile SHOT gets: the
 ## flash and no puff. Its damage shows in the health bar. The shipped data keeps that count at 0.
 
-## MUZZLE, LAUNCH and IMPACT_FLASH are P888's: a shot's muzzle flash through the uber shader (the
-## FLASH sprite stays for a claim and for reduced effects), a missile's launch puff and an impact's
-## flash.
-enum Kind { FLASH, TRACER, PUFF, BURST, FADE, MUZZLE, LAUNCH, IMPACT_FLASH }
+## MUZZLE and IMPACT_FLASH are P888's: a shot's muzzle flash through the uber shader (the FLASH
+## sprite stays for a claim and for reduced effects) and an impact's flash.
+enum Kind { FLASH, TRACER, PUFF, BURST, FADE, MUZZLE, IMPACT_FLASH }
 
 const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
 ## Regions of the effects atlas in px of the imported texture (STYLE.md); a quad is square, drawn at
@@ -73,8 +72,7 @@ const REGION_FLASH: int = 2
 ## `_quad_region`; `REGIONS` stays the flat three.
 const REGION_SMOKE: int = 3
 const REGION_DUST: int = 4
-const REGION_PLUME: int = 5  ## A missile's launch puff: the `smoke` strip (P888).
-const FLIPBOOKS: Array[StringName] = [&"explosion_smoke", &"dust", &"smoke"]  ## By REGION - 3.
+const FLIPBOOKS: Array[StringName] = [&"explosion_smoke", &"dust"]  ## Indexed by REGION_SMOKE - 3.
 ## A flipbook's fill: the late frames' visible width as a share of the cell (P765 round 2), measured
 ## from the strips in assets/art/fx/ as the mean width of the opaque extent (alpha above 32, 8 of
 ## 255) of frames 12 to 15 (explosion_smoke 0.698, 0.719, 0.740, 0.781; dust 0.573, 0.583, 0.594,
@@ -82,17 +80,16 @@ const FLIPBOOKS: Array[StringName] = [&"explosion_smoke", &"dust", &"smoke"]  ##
 ## the target. Indexed like FLIPBOOKS; `tests/view/test_effects_layer_smoke.gd` re-measures them.
 const SMOKE_FILL: float = FxRegions.FILL[&"explosion_smoke"]
 const DUST_FILL: float = FxRegions.FILL[&"dust"]
-const PLUME_FILL: float = FxRegions.FILL[&"smoke"]
-const FLIPBOOK_FILL: Array[float] = [SMOKE_FILL, DUST_FILL, PLUME_FILL]
+const FLIPBOOK_FILL: Array[float] = [SMOKE_FILL, DUST_FILL]
 ## The names of `REGIONS` on the effects page (`FxPage.effects_key`), indexed by REGION_*: FxPage
 ## packs them under these names and the layer reads them back by the same.
 const PAGE_KEYS: Array[StringName] = [&"burst", &"puff", &"flash"]
-const KINDS: int = 8  ## Kind's size: the stride of a look's salt.
+const KINDS: int = 7  ## Kind's size: the stride of a look's salt.
 
 ## STYLE.md times in ms of match time: the lifetime of each Kind (a puff's and a burst's, and
-## P888's muzzle flash, launch puff and impact flash, are read from `life`, `lifetime_ms`), then the
+## P888's muzzle flash and impact flash, are read from `life`, `lifetime_ms`), then the
 ## times inside it.
-const LIFETIME_MS: PackedInt32Array = [100, 120, 0, 0, 700, 0, 0, 0]
+const LIFETIME_MS: PackedInt32Array = [100, 120, 0, 0, 700, 0, 0]
 ## The coded quads (shader modes) one ring slot adds: a flash's halo and its core.
 const CODED_PER_SLOT: int = 2
 const FLASH_FULL_MS: int = 40  ## Alpha 1 up to here, then linear to 0 at the lifetime.
@@ -387,14 +384,12 @@ func lifetime_ms(kind: int) -> int:
 		return settings.blast_life_ms
 	if kind == Kind.MUZZLE:
 		return settings.muzzle_life_ms
-	if kind == Kind.LAUNCH:
-		return settings.launch_life_ms
 	if kind == Kind.IMPACT_FLASH:
 		return settings.impact_flash_life_ms
 	return LIFETIME_MS[kind]
 
 
-## How long Kind `kind` (a puff, a burst, a muzzle flash, a launch puff or an impact flash) stays at
+## How long Kind `kind` (a puff, a burst, a muzzle flash or an impact flash) stays at
 ## full alpha before it fades, ms of match time.
 func hold_ms(kind: int) -> int:
 	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
@@ -403,8 +398,6 @@ func hold_ms(kind: int) -> int:
 			return settings.impact_hold_ms
 		Kind.MUZZLE:
 			return settings.muzzle_hold_ms
-		Kind.LAUNCH:
-			return settings.launch_hold_ms
 		Kind.IMPACT_FLASH:
 			return settings.impact_flash_hold_ms
 	return settings.blast_hold_ms
@@ -588,18 +581,6 @@ func _add_shot(snap: MatchSnapshot, at: int, now: int) -> void:
 		var settings: LifeSettings = life if life != null else DEFAULT_LIFE
 		var back: float = settings.muzzle_back_px.get(weapon_id, settings.muzzle_back_default_px)
 		_push(Kind.MUZZLE, now, muzzle, Vector2(heading, back), side)
-		_add_launch_puff(now, muzzle - Vector2.from_angle(heading) * back, heading, weapon_id)
-
-
-## A missile's launch puff (P888): a soft `smoke` flipbook quad at the muzzle for a weapon with a
-## `launch_px` row (the two missiles), `launch_px` wide at its late frames, its base just behind the
-## barrel tip `tip` (the heading reversed); none under reduced.
-func _add_launch_puff(now: int, tip: Vector2, heading: float, weapon_id: StringName) -> void:
-	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
-	if settings.reduced or not settings.launch_px.has(weapon_id):
-		return
-	var base: Vector2 = tip - Vector2.from_angle(heading) * settings.launch_back_px
-	_push(Kind.LAUNCH, now, base, Vector2.ZERO, settings.launch_px[weapon_id])
 
 
 ## The world px of the ground point `at` (milli-tiles, rounded to the milli) lifted `lift` px, and
@@ -807,11 +788,6 @@ func _plan_effect(slot: int, kind: int, age: int, unit: float) -> void:
 		_add_quad(REGION_FLASH, x, y, size, alpha)
 	elif kind == Kind.MUZZLE:
 		_plan_muzzle(slot, age, size)
-	elif kind == Kind.LAUNCH:
-		if not (life != null and life.reduced):  # Reduced effects drop the launch puff.
-			var life_ms: int = lifetime_ms(Kind.LAUNCH)
-			var alpha: float = hold_then_fade(age, hold_ms(Kind.LAUNCH), life_ms)
-			_add_flipbook(REGION_PLUME, flipbook_frame(age, life_ms), x, y, size, alpha)
 	elif kind == Kind.IMPACT_FLASH:
 		_plan_impact_flash(slot, age, size)
 	elif kind == Kind.PUFF:
@@ -963,8 +939,6 @@ func _draw() -> void:
 	for index: int in _quads:
 		var tint: Color = Color(1.0, 1.0, 1.0, _quad_alpha[index])
 		var which: int = _quad_region[index]
-		if which == REGION_PLUME:  # The launch puff is a neutral grey (`launch_tint`, P888).
-			tint = Color(life.launch_tint, tint.a)
 		var region: Rect2 = _page_regions[which] if which < REGION_SMOKE else _cell(which, index)
 		draw_texture_rect_region(page, quad_rect(index), region, tint)
 		_drawn_quads += 1

@@ -251,16 +251,8 @@ muzzle_back_px = Dictionary[StringName, float]({
 &"tank_cannon": 15.0
 })
 muzzle_back_default_px = 2.0
-launch_tint = Color(0.8, 0.82, 0.84, 1)
-launch_back_px = 3.0
-launch_px = Dictionary[StringName, float]({
-&"breaker_rocket": 19.0,
-&"rocket": 18.0
-})
-launch_life_ms = 500
-launch_hold_ms = 100
 impact_flash_hold_ms = 20
 impact_flash_life_ms = 80
-impact_flash_scale = 0.35
+impact_flash_scale = 0.45
 impact_flash_halo = Vector2(1, 0.8)
 impact_flash_core = Vector2(0.5, 1)

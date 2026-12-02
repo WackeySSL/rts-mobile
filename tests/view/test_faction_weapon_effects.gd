@@ -138,9 +138,8 @@ func test_a_shot_of_each_faction_weapon_draws_its_flash_out_at_its_muzzle() -> v
 		_tick_with(Rig.shot(shooter, target, _weapon(weapon_id)))
 		var note: String = String(weapon_id)
 		assert_int(_effects.line_count()).override_failure_message(note).is_equal(0)  # Projectile.
-		# The flash is a halo and a core in shader modes; a missile adds its launch puff (a quad).
-		var puffs: int = int(_effects.life.launch_px.has(weapon_id))
-		assert_int(_effects.quad_count()).override_failure_message(note).is_equal(puffs)
+		# The flash is a halo and a core in shader modes, no quad.
+		assert_int(_effects.quad_count()).override_failure_message(note).is_equal(0)
 		assert_int(_effects.flashes.count()).override_failure_message(note).is_equal(2)
 		var halo: float = ROWS[weapon_id].x * _effects.life.muzzle_halo.x
 		assert_float(_effects.flashes.rect(0).size.x).is_equal_approx(halo, 0.001)

@@ -36,7 +36,6 @@ const FRAME_PATH: Array[String] = [
 	"lifetime_ms",
 	"_plan_muzzle",
 	"_plan_impact_flash",
-	"_add_launch_puff",
 ]
 const ALLOCATING: Array[String] = [
 	"Array(",
@@ -398,8 +397,6 @@ func _note_tick(tick: int) -> void:
 		if kind == World.Event.SHOT:
 			var hitscan: bool = snap.weapon_projectile_speed[snap.events[at + 5]] == 0
 			effects += 2 if hitscan else 1
-			var weapon_id: StringName = snap.weapon_ids[snap.events[at + 5]]
-			effects += int(_layer.life.launch_px.has(weapon_id))  # A missile's launch puff.
 		elif kind == World.Event.IMPACT:
 			effects += 2  # The dust and its flash (P888).
 		elif kind == World.Event.DIED:

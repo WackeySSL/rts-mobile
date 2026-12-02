@@ -469,7 +469,7 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## `flame_cool` times this, orange at its tip where the core (age 0) is white-yellow.
 @export_range(0.0, 1.0) var proj_flame_age: float = 0.3
 
-## Launch and impact flashes (P888, plan `docs/plans/2026-12-01-projectile-look.md` section 2 point
+## Muzzle and impact flashes (P888, plan `docs/plans/2026-12-01-projectile-look.md` section 2 point
 ## 8, `EffectsLayer`), through the FX uber shader. A muzzle flash (every SHOT of a weapon with a
 ## `flash_px` row) holds full alpha for `muzzle_hold_ms` of match time, then fades linearly to 0 at
 ## `muzzle_life_ms` (STYLE.md: 40 and 100). It is a GLOW halo and a JET core along the shot's
@@ -484,18 +484,6 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var muzzle_core: Vector3 = Vector3(0.7, 0.6, 1.0)
 @export var muzzle_back_px: Dictionary[StringName, float] = {&"tank_cannon": 15.0}
 @export var muzzle_back_default_px: float = 2.0
-## A missile's launch puff: a soft `smoke` flipbook quad at the muzzle, per weapon id with its
-## target width in world px (only the rockets have a row), living `launch_life_ms` and holding full
-## alpha for `launch_hold_ms` of match time. It is drawn in `launch_tint` (a neutral grey-brown
-## smoke) and its base stands `launch_back_px` behind the barrel tip, along the reversed heading.
-@export var launch_tint: Color = Color(0.8, 0.82, 0.84)
-@export var launch_back_px: float = 3.0
-@export var launch_px: Dictionary[StringName, float] = {
-	&"breaker_rocket": 19.0,
-	&"rocket": 18.0,
-}
-@export var launch_life_ms: int = 500
-@export var launch_hold_ms: int = 100
 ## The short bright flash where a projectile lands (an IMPACT), on top of the dust: a radial burst
 ## of two GLOWs on the ground point (no jet, so no hard edge), held for `impact_flash_hold_ms` and
 ## gone at `impact_flash_life_ms`. Its base side is the dust's width (`EffectsLayer.puff_px`) or,
@@ -503,6 +491,6 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## `impact_flash_core` (x diameter, y alpha) are shares of that side.
 @export var impact_flash_hold_ms: int = 20
 @export var impact_flash_life_ms: int = 80
-@export var impact_flash_scale: float = 0.35
+@export var impact_flash_scale: float = 0.45
 @export var impact_flash_halo: Vector2 = Vector2(1.0, 0.8)
 @export var impact_flash_core: Vector2 = Vector2(0.5, 1.0)

@@ -1,9 +1,9 @@
 extends GdUnitTestSuite
 ## P888 (plan docs/plans/2026-12-01-projectile-look.md section 2 point 8): the muzzle flash, the
-## missile's launch puff and the impact flash of EffectsLayer. The flashes are coded quads of the
-## FX uber shader, a GLOW halo and a JET core each, planned in `layer.flashes` and painted into the
-## FxUber item beside the missiles' exhaust; the launch puff is a `smoke` flipbook quad of the
-## layer's normal pass; the old FLASH sprite stays for a claim and for reduced effects. The times
+## impact flash of EffectsLayer. The flashes are coded quads of the FX uber shader, a GLOW halo
+## and a JET core each, planned in `layer.flashes` and painted into the FxUber item beside the
+## missiles' exhaust; a missile has no puff (Michael dropped it, 2026-12-02); the old FLASH
+## sprite stays for a claim and for reduced effects. The times
 ## of the curve are pinned in test_effects_layer_curves.gd, the fog in test_fog_hiding.gd.
 
 const Rig: GDScript = preload("res://tests/view/support/effects_rig.gd")
@@ -69,10 +69,8 @@ func test_the_looks_and_rows_are_the_pinned_data() -> void:
 	assert_float(settings.muzzle_back_px[&"tank_cannon"]).is_equal(15.0)
 	assert_that(settings.impact_flash_halo).is_equal(Vector2(1.0, 0.8))
 	assert_that(settings.impact_flash_core).is_equal(Vector2(0.5, 1.0))
-	assert_that(settings.launch_tint).is_equal(Color(0.8, 0.82, 0.84))
-	assert_float(settings.launch_px[&"breaker_rocket"]).is_equal(19.0)
-	assert_float(settings.launch_px[&"rocket"]).is_equal(18.0)
-	assert_int(settings.launch_px.size()).is_equal(2)
+	assert_float(settings.impact_flash_scale).is_equal(0.45)
+	assert_float(LifeSettings.new().impact_flash_scale).is_equal(0.45)
 	assert_that(LifeSettings.new().muzzle_halo).is_equal(settings.muzzle_halo)  # Defaults = file.
 	assert_that(LifeSettings.new().impact_flash_core).is_equal(settings.impact_flash_core)
 
@@ -97,22 +95,6 @@ func test_the_cores_base_is_on_the_barrel_tip_of_each_weapon() -> void:
 		assert_float(_layer.flashes.rect(1).position.x).is_equal(0.0)  # A jet starts at its origin.
 
 
-func test_the_launch_puff_is_grey_and_stands_just_behind_the_tip() -> void:
-	_tick_with(Rig.shot(AT, FAR, _weapon(&"breaker_rocket")))
-	var lift: Vector2 = Vector2(0.0, -SpriteLift.MUZZLE_PX[&"breaker_rocket"])
-	var from_px: Vector2 = IsoProjection.ground_to_px(AT.x, AT.y) + lift
-	var to_px: Vector2 = IsoProjection.ground_to_px(FAR.x, FAR.y) + lift
-	var along: Vector2 = (to_px - from_px).normalized()
-	var tip: Vector2 = _layer.flashes.origin(1)
-	var base: Vector2 = tip - along * _layer.life.launch_back_px
-	assert_vector(Rig.base_of(_layer, 0)).is_equal_approx(base, TOL)
-	var tint: Color = _layer.life.launch_tint
-	assert_float(maxf(tint.r, maxf(tint.g, tint.b)) - minf(tint.r, minf(tint.g, tint.b))).is_less(
-		0.08
-	)  # Neutral: no colour cast.
-	assert_str(SourceScan.function(LAYER_PATH, "_draw")).contains("launch_tint")
-
-
 func test_the_item_paints_the_exhaust_first_and_then_the_flashes() -> void:
 	var code: String = SourceScan.function(LAYER_PATH, "_paint_coded")
 	var exhaust: int = code.find("projectiles.paint_exhaust(item)")
@@ -125,45 +107,16 @@ func test_the_item_paints_the_exhaust_first_and_then_the_flashes() -> void:
 	assert_str(shot).not_contains("Kind.FLASH")
 
 
-func test_only_the_two_missiles_have_a_launch_puff() -> void:
-	var settings: LifeSettings = _layer.life
-	var missiles: Array = settings.proj_kind.keys()
-	var puffed: Array = settings.launch_px.keys()
-	missiles.sort()
-	puffed.sort()
-	assert_array(puffed).is_equal(missiles)  # The rows are the weapons with a missile body.
-	assert_array(puffed).contains_exactly_in_any_order([&"breaker_rocket", &"rocket"])
-	for weapon_id: StringName in [&"breaker_rocket", &"rocket"]:
+func test_a_shot_is_a_flash_only_and_no_weapon_has_a_launch_puff() -> void:
+	for weapon_id: StringName in [
+		&"breaker_rocket", &"rocket", &"tank_cannon", &"redoubt_gun", &"arcline_gun", &"rifle"
+	]:
 		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 		_now_ms = 0
 		_tick_with(Rig.shot(AT, FAR, _weapon(weapon_id)))
-		assert_int(_layer.quad_count()).override_failure_message(String(weapon_id)).is_equal(1)
-		assert_bool(_layer.quad_flipbook(0) == &"smoke").is_true()
-		assert_int(_layer.flashes.count()).is_equal(2)  # The flash is there too.
-	for weapon_id: StringName in [&"tank_cannon", &"redoubt_gun", &"arcline_gun", &"rifle"]:
-		_runner.snapshot.tick += 60
-		_now_ms = 0
-		_tick_with(Rig.shot(AT, FAR, _weapon(weapon_id)))
 		assert_int(_layer.quad_count()).override_failure_message(String(weapon_id)).is_equal(0)
-		assert_int(_layer.flashes.count()).is_equal(2)
-
-
-func test_the_launch_puff_sits_on_the_muzzle_and_plays_the_smoke_strip_over_its_life() -> void:
-	var rocket: int = _weapon(&"rocket")
-	_tick_with(Rig.shot(AT, FAR, rocket))
-	var settings: LifeSettings = _layer.life
-	assert_int(_layer.lifetime_ms(EffectsLayer.Kind.LAUNCH)).is_equal(settings.launch_life_ms)
-	# The late frames are as wide as the data says: a quad is that over the strip's fill.
-	assert_float(Rig.target_width(_layer, 0)).is_equal_approx(settings.launch_px[&"rocket"], 0.001)
-	var cases: Array = [[0, 1.0, 0], [100, 1.0, 3], [300, 0.5, 9], [499, 0.0, 15]]
-	for case: Array in cases:
-		_at(case[0])
-		assert_int(_layer.quad_count()).is_equal(1)
-		assert_float(_layer.quad_alpha(0)).is_equal_approx(case[1], 0.01)
-		assert_int(_layer.quad_frame(0)).is_equal(case[2])
-	_at(settings.launch_life_ms)
-	assert_int(_layer.quad_count()).is_equal(0)
-	assert_int(_layer.flashes.count()).is_equal(0)  # The flash went long before.
+		assert_int(_layer.flashes.count()).override_failure_message(String(weapon_id)).is_equal(2)
+	assert_bool(EffectsLayer.FLIPBOOKS.has(&"smoke")).is_false()
 
 
 func test_an_impact_adds_a_bright_flash_and_keeps_its_dust() -> void:
@@ -191,13 +144,13 @@ func test_an_impact_adds_a_bright_flash_and_keeps_its_dust() -> void:
 	_runner.snapshot.tick += 60
 	_now_ms = 0
 	_tick_with(Rig.impact(AT, _weapon(&"rocket")))
-	assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(112.0 * 0.35, 0.001)
+	assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(112.0 * 0.45, 0.001)
 	_runner.snapshot.tick += 60
 	_now_ms = 0
 	_tick_with(Rig.impact(AT, _weapon(&"tank_cannon"), 3, 7, 3000))
 	var circle: float = 2.0 * IsoProjection.ellipse_px(3000).x
 	assert_float(circle).is_greater(80.0)
-	assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(circle * 0.35, 0.001)
+	assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(circle * 0.45, 0.001)
 
 
 func test_reduced_effects_keep_the_old_flash_sprite_and_drop_the_rest() -> void:
@@ -205,7 +158,7 @@ func test_reduced_effects_keep_the_old_flash_sprite_and_drop_the_rest() -> void:
 	_layer.life.reduced = true
 	_tick_with(Rig.shot(AT, FAR, _weapon(&"breaker_rocket")))
 	assert_int(_layer.flashes.count()).is_equal(0)  # No material: no coded quad.
-	assert_int(_layer.quad_count()).is_equal(1)  # The sprite flash, no launch puff.
+	assert_int(_layer.quad_count()).is_equal(1)  # The sprite flash, no puff.
 	assert_that(_layer.quad_region(0)).is_equal(FLASH)
 	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(24.0, 0.001)
 	assert_float(_layer.quad_alpha(0)).is_equal(1.0)
