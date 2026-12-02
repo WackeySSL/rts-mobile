@@ -120,14 +120,14 @@ static func main_goal_problems(number: int, kinds: Array[int]) -> PackedStringAr
 
 ## Each number written in digits in an objective's line ("Collect 1,500 credits", "Bring 3 of the
 ## 4 crew", "Get 2 of the 3 Tankers") is one of its targets in data: its count, its amount, its
-## captive site's count, its group's size at the start or its time in whole minutes, so the line
-## and the data cannot drift (P714).
+## captive site's count, its group's size at the start, its time in whole minutes or its number of
+## areas (a VISIT, P730), so the line and the data cannot drift (P714).
 @warning_ignore("integer_division")
 static func _numbers(
 	objective: MissionObjectiveDef, scenario: ScenarioDef, line: String, out: PackedStringArray
 ) -> void:
 	var rules: MissionRulesDef = scenario.mission
-	var targets: Array[int] = [objective.count, objective.amount]
+	var targets: Array[int] = [objective.count, objective.amount, objective.areas.size()]
 	if objective.group != &"":
 		var size: int = 0
 		for spawn: SpawnDef in scenario.spawns:

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="TutorialScriptDef" format=3]
+
+[ext_resource type="Script" path="res://game/ai/TutorialScriptDef.gd" id="1_gc0ii"]
+[ext_resource type="Script" path="res://game/ai/TutorialStepDef.gd" id="2_7bwjw"]
+
+[sub_resource type="Resource" id="Resource_bcyai"]
+script = ExtResource("2_7bwjw")
+id = &"go"
+target = 0
+target_tile = Vector2i(38, 19)
+
+[sub_resource type="Resource" id="Resource_bef3l"]
+script = ExtResource("2_7bwjw")
+id = &"walk"
+trigger = 3
+trigger_type = &"facet_engineers"
+threshold = 3
+action = 2
+action_type = &"facet_engineers"
+target = 0
+target_tile = Vector2i(1, 22)
+
+[sub_resource type="Resource" id="Resource_xxqrg"]
+script = ExtResource("2_7bwjw")
+id = &"cover"
+after_step = &"walk"
+target = 0
+target_tile = Vector2i(20, 22)
+
+[resource]
+script = ExtResource("1_gc0ii")
+steps = Array[ExtResource("2_7bwjw")]([SubResource("Resource_bcyai"), SubResource("Resource_bef3l"), SubResource("Resource_xxqrg")])
+id = &"c2m2_bot"
+think_period = 5

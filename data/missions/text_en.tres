@@ -15,7 +15,8 @@
 ; are approved by Michael, 2026-12-02 (his yes to the copy table and the mission tuning). Units
 ; and buildings are named by `{type_id}` (MissionText.resolved). The words of Black Box and The
 ; Treadline (`mission.c1m5.*`, `mission.c1m6.*`, P716) are approved by Michael, 2026-12-02 (his yes
-; to the copy with the lead's two corrections, the help title, the tuning and the look).
+; to the copy with the lead's two corrections, the help title, the tuning and the look). The words of
+; Silent Parks and Open the Yard (`mission.c2m1.*`, `mission.c2m2.*`, P730) wait for Michael's yes.
 
 [ext_resource type="Script" path="res://game/ui/tutorial/TutorialTextDef.gd" id="1_text"]
 
@@ -115,7 +116,25 @@ keys = PackedStringArray(
 "mission.c1m6.obj.destroy",
 "mission.c1m6.obj.base",
 "mission.c1m6.msg.start",
-"mission.c1m6.msg.half"
+"mission.c1m6.msg.half",
+"mission.c2m1.hook",
+"mission.c2m1.brief",
+"mission.c2m1.obj.visit",
+"mission.c2m1.obj.post",
+"mission.c2m1.obj.scouts",
+"mission.c2m1.obj.all",
+"mission.c2m1.msg.start",
+"mission.c2m1.msg.park",
+"mission.c2m1.msg.post",
+"mission.c2m2.hook",
+"mission.c2m2.brief",
+"mission.c2m2.obj.rescue",
+"mission.c2m2.obj.time",
+"mission.c2m2.obj.force",
+"mission.c2m2.obj.all",
+"mission.c2m2.msg.start",
+"mission.c2m2.msg.freed",
+"mission.c2m2.msg.column"
 )
 words = PackedStringArray(
 "The Treadline",
@@ -211,5 +230,23 @@ words = PackedStringArray(
 "Destroy every Facet building",
 "Keep the {headquarters} standing",
 "The deep fields are past their base. Dig in, then go through it.",
-"Half their base is down. Keep the pressure on."
+"Half their base is down. Keep the pressure on.",
+"Three wind parks on the ridge went quiet in one night.",
+"Three of our wind parks on the ridge stopped in the same night, and none of them answers the Grid Hub. Take your {renew_scout}s out to all three and see what happened. Then put up a {renew_radar} so we can watch the ridge ourselves. Ironward survey crews may still be about.",
+"Visit the 3 silent parks with a {renew_scout}",
+"Build a {renew_radar}",
+"Keep at least one {renew_scout}",
+"Lose none of your {renew_scout}s",
+"Three parks, three valleys. Go and look.",
+"Cracked footings, and Ironward stakes in the ground. Someone has been digging here.",
+"All three parks seen. Now a {renew_radar}, so this does not happen unseen again.",
+"Ironward took three line engineers who know the fault lines of the Treadline, to guide their bore.",
+"Ironward holds three of our line engineers in the {mission_fossil_post} at their lakeside outpost. Their column reaches the outpost in seven minutes. Break the {mission_fossil_post} open, get the engineers to the pick-up at the edge of the map, and be gone before the column arrives. A {renew_linecar} carries them faster than they can walk.",
+"Get 2 of the 3 engineers to the pick-up",
+"Get out within 7 minutes",
+"Keep at least one unit alive",
+"Get all 3 engineers out",
+"The outpost is by the lake. Seven minutes. Move.",
+"The wall is down. Load them up and go.",
+"Their column is close. Get the last of them out now."
 )
