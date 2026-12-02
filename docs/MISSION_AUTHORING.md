@@ -105,5 +105,9 @@ and the ticks played. Every mission needs:
   cap.
 
 `tests/missions/test_mission_harness.gd` shows both on the crafted fixture
-(`tests/missions/support/fixture_mission.gd`). P718's Actions job plays every mission's bot on a
-few seeds with the same harness and reports win, length and stalls; sessions never run it.
+(`tests/missions/support/fixture_mission.gd`). The **Mission bots** workflow
+(`.github/workflows/missions.yml`, P718) plays every mission's bot on its own seed and seeds 1-2
+(more by hand: Run workflow, seeds up to 20) under both sims with the same harness, on a PR or a
+push to `main` that touches the missions, and reports each mission's wins, losses, stalls, shortest
+and longest win and par time in the job summary. A mission with no bot at
+`tests/missions/bots/<id>.tres` fails it. Sessions never run it.
