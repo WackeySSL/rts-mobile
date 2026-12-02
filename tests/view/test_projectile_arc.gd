@@ -1,3 +1,4 @@
+# gdlint: ignore=max-public-methods
 extends GdUnitTestSuite
 ## The climb and arc of the projectiles (plan row P885b, `docs/plans/2026-12-01-projectile-look.md`
 ## section 2 point 5), headless: `ProjectileLayer` draws a shot `quad_height` px above its ground
@@ -357,9 +358,9 @@ func test_the_shadow_sits_on_the_ground_path_point_and_the_body_above_it() -> vo
 	var high: float = _layer.quad_height(0)
 	assert_float(high).is_equal_approx(_layer.arc().peak(0), 0.01)
 	assert_vector(_layer.quad_shadow_position(0)).is_equal_approx(ground, Vector2(0.001, 0.001))
-	# No muzzle lift and no height in the shadow; both in the body.
+	# No muzzle lift and no height in the shadow; both in the body (half the lift left at t = 0.5).
 	assert_vector(_layer.quad_position(0)).is_equal_approx(
-		ground - Vector2(0.0, ARTILLERY_LIFT + high), Vector2(0.001, 0.001)
+		ground - Vector2(0.0, ARTILLERY_LIFT * 0.5 + high), Vector2(0.001, 0.001)
 	)
 	assert_float(_layer.quad_position(0).x).is_equal(_layer.quad_shadow_position(0).x)
 	# At the peak the shadow has shrunk and faded by the data's share; a 2:1 ellipse.
@@ -381,6 +382,31 @@ func test_the_shadow_sits_on_the_ground_path_point_and_the_body_above_it() -> vo
 		var wide: float = _layer.quad_shadow_size(0).x
 		assert_bool(wide > 0.0).override_failure_message("weapon %d" % weapon).is_equal(
 			weapon != FLAT
+		)
+
+
+func test_an_arc_shot_leaves_the_muzzle_and_lands_on_its_shadow_by_a_linear_lift() -> void:
+	for weapon: int in [LOB, CLIMB, CLIMB_B]:
+		var lift: float = [ARTILLERY_LIFT, ROCKET_LIFT, ROCKET_LIFT][weapon]
+		var aim: Vector2i = FROM + Vector2i(0, 6000)
+		_launch(0, 20 + weapon, weapon, FROM, aim, 12)
+		var note: String = "weapon %d" % weapon
+		# t = 0: out of the muzzle at its lift, as before, with no height yet.
+		_fly(0, 20 + weapon, weapon, FROM, aim, 12, 1, 0.0)
+		var gap: float = _layer.quad_shadow_position(0).y - _layer.quad_position(0).y
+		assert_float(gap).override_failure_message(note).is_equal_approx(lift, 0.001)
+		# Between: the lift shrinks linearly, the arc adds its height.
+		for flown: int in range(1, 12):
+			_fly(0, 20 + weapon, weapon, FROM, aim, 12, flown, 1.0)
+			var t: float = flown / 12.0
+			gap = _layer.quad_shadow_position(0).y - _layer.quad_position(0).y
+			assert_float(gap).override_failure_message("%s t %.2f" % [note, t]).is_equal_approx(
+				lift * (1.0 - t) + _layer.quad_height(0), 0.001
+			)
+		# t = 1 (the impact tick, which the layer never draws): on its shadow, to the pixel.
+		_fly(0, 20 + weapon, weapon, FROM, aim, 12, 12, 1.0)
+		assert_vector(_layer.quad_position(0)).override_failure_message(note).is_equal_approx(
+			_layer.quad_shadow_position(0), Vector2(1.0, 1.0)
 		)
 
 

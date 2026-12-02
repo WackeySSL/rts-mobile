@@ -57,11 +57,12 @@ extends Node2D
 ## its flight it has flown: `proj_ticks` is the ticks still to fly (ADR 0012's addendum), so the
 ## layer notes the whole flight when it first sees a projectile id (the launch tick, which it does
 ## not draw) and divides. The body tilts by the slope of the arc, and a missile's exhaust follows
-## the tilted tail. Under the body a soft ground ellipse (`FxShadowCell`, a region of the same page)
-## sits at the ground path point, without the muzzle lift or the height, smaller and fainter the
-## higher the body is; it is drawn before every body, in the same `_draw`, and goes with its quad
-## (fog) and with `life.reduced` (the arc stays: it carries information). Direct-fire shells fly
-## flat and have no shadow.
+## the tilted tail. An arc shot also sheds its muzzle lift linearly over the flight, so it comes
+## down on its shadow and the impact point. Under the body a soft ground ellipse (`FxShadowCell`, a
+## region of the same page) sits at the ground path point, without the muzzle lift or the height,
+## smaller and fainter the higher the body is; it is drawn before every body, in the same `_draw`,
+## and goes with its quad (fog) and with `life.reduced` (the arc stays: it carries information).
+## Direct-fire shells fly flat, keep their muzzle lift and have no shadow.
 
 const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
 ## x and y in world px, then the heading (a missile: the remainder turn, both with the arc's tilt)
@@ -310,21 +311,23 @@ func _plan() -> void:
 			IsoProjection.ground_to_px(to_x, to_y), alpha
 		)
 		geometry[out] = place.x
+		var sheet_px: float = world_sort.muzzle_px(weapon) if world_sort != null else 0.0
+		var muzzle: float = SpriteLift.muzzle_lift_px(snap.weapon_ids, weapon, sheet_px)
 		var high: float = 0.0
 		var rise: float = 0.0
 		if arcs:
 			_arc.adopt(slot, id)
-			if _arc.flies(slot):
+			if _arc.flies(slot):  # An arc shot sheds its muzzle lift as it flies: it lands low.
 				var flown: float = _arc.fraction(slot, ticks[slot], alpha)
 				high = _arc.height(slot, flown)
-				rise = _arc.rise_per_tick(slot, flown)
-		var sheet_px: float = world_sort.muzzle_px(weapon) if world_sort != null else 0.0
+				rise = _arc.rise_per_tick(slot, flown) - muzzle * _arc.tick_share(slot)
+				muzzle *= 1.0 - flown
 		var ground: float = place.y
 		if lifting:
 			ground -= _glided(
 				slot, id, place, field.lift_between(from_x, from_y, to_x, to_y, alpha)
 			)
-		var y: float = ground - SpriteLift.muzzle_lift_px(snap.weapon_ids, weapon, sheet_px) - high
+		var y: float = ground - muzzle - high
 		geometry[out + 1] = y
 		geometry[out + 3] = high
 		var shadow: Vector2 = (
