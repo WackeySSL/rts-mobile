@@ -331,6 +331,29 @@ func test_the_exhaust_is_painted_in_the_effects_layers_uber_item_and_costs_no_it
 	assert_int(_layer.drawn_exhaust()).is_equal(0)
 
 
+func test_the_effects_item_the_exhaust_is_painted_in_runs_on_match_time() -> void:
+	# The flame's flicker is the shader's `now_ms`, which EffectsLayer sets from LifeClock (match
+	# time, never TIME): it is the clock of the snapshot and moves only as the match does.
+	var effects: EffectsLayer = auto_free(EffectsLayer.new())
+	effects.runner = _runner
+	effects.projectiles = _layer
+	add_child(effects)
+	effects.set_process(false)
+	var item: FxUber = (
+		effects.get_children().filter(func(n: Node) -> bool: return n is FxUber)[0] as FxUber
+	)
+	effects._process(0.0)
+	var first: float = item.material.get_shader_parameter(&"now_ms")
+	assert_float(first).is_equal(LifeClock.ms(_runner.snapshot, _runner.alpha()))
+	effects._process(0.0)  # Another frame at the same match time: the same flicker.
+	assert_float(item.material.get_shader_parameter(&"now_ms")).is_equal(first)
+	_runner.run_ticks(3)
+	effects._process(0.0)
+	var later: float = item.material.get_shader_parameter(&"now_ms")
+	assert_float(later).is_equal(LifeClock.ms(_runner.snapshot, _runner.alpha()))
+	assert_float(later).is_greater(first)
+
+
 func test_the_scenes_wire_the_exhaust_and_the_layer_comes_before_the_effects_layer() -> void:
 	# Read as text (the main scene needs the menu rig): the effects layer is told which layer's
 	# exhaust it paints, and that layer is earlier in the tree, so its plan is the frame's.
