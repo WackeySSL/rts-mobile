@@ -325,7 +325,7 @@ static func run(world: World) -> void:
 						percent > best_percent
 						or (
 							percent == best_percent
-							and (d2 < best_d2 or (d2 == best_d2 and other < best))
+							and (d2 < best_d2 or (d2 == best_d2 and other > best))
 						)
 					):
 						best = other

@@ -246,7 +246,7 @@ int64_t Pass::acquire() {
 					if (veil >= 0 && !seen(veil, pos_x.get(other), pos_y.get(other))) {
 						continue;
 					}
-					if (percent > best_percent || (percent == best_percent && (d2 < best_d2 || (d2 == best_d2 && other < best)))) {
+					if (percent > best_percent || (percent == best_percent && (d2 < best_d2 || (d2 == best_d2 && other > best)))) {
 						best = other;
 						best_percent = percent;
 						best_d2 = d2;
