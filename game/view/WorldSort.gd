@@ -158,7 +158,7 @@ static func is_rigless(snap: MatchSnapshot, type: int) -> bool:
 
 ## The index into TRIADS of the triad `player` wears: its entry of the scenario's `team_triads`,
 ## else its own place (player 1 the first, wrapping after eight). The neutral player answers
-## player 1's here (the minimap reads this rule); its units' art is a mission's grey (B36).
+## player 1's here; its units, its minimap marks and its markers wear the grey (B36, #222).
 static func triad_index(triads: PackedInt32Array, player: int) -> int:
 	var at: int = maxi(player, 1)
 	return posmod(triads[at] if at < triads.size() else at - 1, TRIADS.size())
@@ -333,10 +333,18 @@ func art_count() -> int:
 	return _players
 
 
-## The mid colour of `owner_id`'s triad, for what stands in for art that is not in the atlas.
+## The mid colour of `owner_id`'s triad, for what stands in for art that is not in the atlas; the
+## neutral grey's for owner 0 (#222).
 func mid_colour(owner_id: int) -> Color:
+	if owner_id == 0:
+		return Color(neutral_triad()[1])
 	var art: IsoPlayerArt = art_of(owner_id)
 	return Color(art.triad[1]) if art != null else Color.WHITE
+
+
+## The neutral grey (`TEAM_LOOK`'s `neutral_triad`): light, mid and dark.
+static func neutral_triad() -> PackedStringArray:
+	return (load(TEAM_LOOK) as TeamLookDef).neutral_triad
 
 
 ## Makes `sprite` the sprite of `part` of `sheet` on the atlas, white, whose origin is the part's
@@ -528,10 +536,9 @@ static func neutral_factions(
 ## `cross_players` names bake for it.
 static func neutral_arts(factions: Array[StringName]) -> Array[IsoPlayerArt]:
 	var arts: Array[IsoPlayerArt] = []
-	var look: TeamLookDef = load(TEAM_LOOK) as TeamLookDef
 	for faction: StringName in factions:
 		var def: FactionDef = load(FACTION_FILE % faction) as FactionDef
-		var art: IsoPlayerArt = IsoPlayerArt.make(def.id, def.key_triad, look.neutral_triad)
+		var art: IsoPlayerArt = IsoPlayerArt.make(def.id, def.key_triad, neutral_triad())
 		art.faction = StringName("neutral_%s" % faction)
 		arts.append(art)
 	return arts

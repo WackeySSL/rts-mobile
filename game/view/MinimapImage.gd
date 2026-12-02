@@ -8,8 +8,9 @@ extends RefCounted
 ## it now (a unit by its cell, a building by any cell of its footprint, the view's rule), and a
 ## last-seen record dimmed where no cell of its footprint is seen (`GhostMemoryLayer`'s rule). A
 ## hidden enemy is never written. Rows take the mid and light tone of their owner's triad
-## (`WorldSort.TRIADS`, the slot rule of the atlas's players): a building fills its footprint, a
-## unit is one cell.
+## (`WorldSort.TRIADS`, the slot rule of the atlas's players), a neutral row (owner 0) the neutral
+## grey of `data/team_look.tres` (#222, as its units wear it, B36): a building fills its footprint,
+## a unit is one cell.
 ## Own and enemy marks differ in shape as well as in colour (the two teams' tones are about as
 ## bright as each other, so in greyscale colour tells nothing; `touch-ui-rules`: never colour
 ## alone): an enemy mark, a last-seen one too, is its cells grown by one cell on every side with
@@ -40,6 +41,8 @@ const MISSING: Color = Color.MAGENTA  ## A terrain id the palette lacks.
 const AREA_MARK: Color = Color("F2F4F5")
 ## An extraction flare's cell (P727a): the flare smoke's signal green, a hue no team wears.
 const FLARE_MARK: Color = Color("5CC86E")
+## The slot of the neutral grey in `_team`, after the eight triads (#222).
+const NEUTRAL_SLOT: int = 8
 ## The tones of a team in `_team`: units, buildings, and a building remembered.
 const LIGHT: int = 0
 const MID: int = 1
@@ -183,7 +186,9 @@ func _begin(snap: MatchSnapshot, player: int) -> bool:
 			var level: int = snap.height[cell]
 			_tone[cell] = 1 if level == MapRelief.HIGH else (2 if level == MapRelief.CLIFF else 0)
 	_team.clear()
-	for triad: Array in WorldSort.TRIADS:
+	var triads: Array = WorldSort.TRIADS.duplicate()
+	triads.append(Array(WorldSort.neutral_triad()))  # NEUTRAL_SLOT, owner 0's (#222).
+	for triad: Array in triads:
 		_add_rgb(_team, Color(triad[0]), ALPHA_MAX)  # LIGHT
 		_add_rgb(_team, Color(triad[1]), ALPHA_MAX)  # MID
 		_add_rgb(_team, Color(triad[1]), keep)  # GHOST
@@ -335,9 +340,10 @@ func _seen_foot(foot: Rect2i) -> bool:
 
 
 ## The team slot of `owner_id`, as the atlas gives its players their triads (`WorldSort`): owners
-## 1..N take the triads in order and wrap after eight, owner 0 takes the first.
+## 1..N take the triads in order and wrap after eight; owner 0 takes `NEUTRAL_SLOT`, the grey
+## (#222).
 static func team_slot(owner_id: int, triads: PackedInt32Array = PackedInt32Array()) -> int:
-	return WorldSort.triad_index(triads, owner_id)
+	return NEUTRAL_SLOT if owner_id == 0 else WorldSort.triad_index(triads, owner_id)
 
 
 ## Writes the tone of `owner`'s team over the cells of `foot`, grown by `grow` cells on every side

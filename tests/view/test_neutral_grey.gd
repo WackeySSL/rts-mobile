@@ -137,3 +137,11 @@ func _hull_region(layer: UnitLayer, row: int) -> Rect2:
 func _region(layer: UnitLayer, sheet: IsoSheetDef, owner: int, dir: int) -> Rect2:
 	var base: int = layer.world_sort.base_of(sheet, &"hull", dir, owner)
 	return Rect2(layer.world_sort.atlas.frame_region(base, 0))
+
+
+func test_a_neutral_markers_stand_in_colour_is_the_grey_and_an_owners_is_its_own() -> void:
+	var sort: WorldSort = _sort()
+	sort.bake(_facet_mission())
+	assert_that(sort.mid_colour(0)).is_equal(Color((load(LOOK) as TeamLookDef).neutral_triad[1]))
+	assert_that(sort.mid_colour(1)).is_equal(Color(sort.art_of(1).triad[1]))
+	assert_that(sort.mid_colour(0)).is_not_equal(sort.mid_colour(1))

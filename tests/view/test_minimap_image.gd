@@ -271,12 +271,31 @@ func test_the_period_is_at_least_one_tick_so_a_tick_is_never_painted_twice() -> 
 
 
 func test_a_team_takes_the_slot_the_atlas_gives_its_player() -> void:
-	# WorldSort gives players 1..N the triads in order, wrapping after eight; owner 0 is the first.
-	assert_int(MinimapImage.team_slot(0)).is_equal(0)
+	# WorldSort gives players 1..N the triads in order, wrapping after eight; owner 0 the grey
+	# after them (#222), as its units wear it (B36).
+	assert_int(MinimapImage.NEUTRAL_SLOT).is_equal(WorldSort.TRIADS.size())
+	assert_int(MinimapImage.team_slot(0)).is_equal(MinimapImage.NEUTRAL_SLOT)
 	for owner_id: int in range(1, 25):
 		assert_int(MinimapImage.team_slot(owner_id)).is_equal(
 			(owner_id - 1) % WorldSort.TRIADS.size()
 		)
+
+
+func test_a_neutral_row_is_drawn_in_the_neutral_grey_not_in_player_1s_tones() -> void:
+	var spawns: Array[SpawnDef] = [
+		Rig.spawn(1, "headquarters", FIRST_HQ.x, FIRST_HQ.y),
+		Rig.spawn(1, "light_tank", 10, 4),
+		Rig.spawn(0, "light_tank", 12, 4),  # Neutral, in the tank's sight.
+	]
+	_runner = auto_free(Rig.runner(Rig.scenario(spawns)))
+	_runner.run_ticks(1)  # The tank's sight is stamped: the neutral is seen.
+	_snap = _runner.snapshot
+	_picture = _new_picture()
+	assert_bool(_picture.update(_snap, 1)).is_true()
+	var grey: Vector3i = _rgb(Color(WorldSort.neutral_triad()[0]))  # A unit's tone: the light.
+	assert_int(_count_color(grey)).is_equal(5)  # Not the player's own: a plus of five cells.
+	assert_int(_count_team(1)).is_greater(0)  # The player's own marks keep their tones.
+	assert_bool(grey == _rgb(Color(WorldSort.TRIADS[0][0]))).is_false()
 
 
 func test_a_march_is_painted_at_the_fog_cadence_and_equals_a_fresh_picture_at_every_paint() -> void:
