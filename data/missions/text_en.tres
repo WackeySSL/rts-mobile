@@ -19,8 +19,8 @@
 ; Silent Parks and Open the Yard (`mission.c2m1.*`, `mission.c2m2.*`, P730) are approved by Michael,
 ; 2026-12-02 (his yes to the copy, the reveal per visit, the column warning, the help line and the
 ; tuning). The words of Glass Farm and Salvage (`mission.c2m3.*`, `mission.c2m4.*`, P731) are
-; approved by Michael, 2026-12-02 (his yes to the copy with the Bore Rig's keep line, the two help
-; titles and the tuning).
+; approved by Michael, 2026-12-02 (his yes to the copy with the Bore Rig's keep line and the two
+; help titles).
 
 [ext_resource type="Script" path="res://game/ui/tutorial/TutorialTextDef.gd" id="1_text"]
 
