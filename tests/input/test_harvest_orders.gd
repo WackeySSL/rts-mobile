@@ -8,6 +8,8 @@ extends GdUnitTestSuite
 ## field or past that reach, or with any other unit among the selection, moves as before. The
 ## field is `OrdersRig`'s: a 2 x 2 block of ore at tiles (16, 16) to (17, 17), whose lowest corner
 ## is the ground point (18000, 18000) at world px (0, 576).
+## In a cross match (ADR 0061, P813 and P828) the tap asks for the tankers' own kind: a tap on the
+## other side's field is a move.
 
 const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
@@ -16,6 +18,7 @@ const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const FIELD_CELL: Vector2 = Vector2(0.0, 528.0)  ## The middle of tile (16, 16).
 const FIELD_BOTTOM: Vector2 = Vector2(0.0, 576.0)  ## The block's lowest corner.
 const TANKERS: Array[int] = [Rig.TANKER_A, Rig.TANKER_B]
+const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
 
 var _window_size_before: Vector2i
 var _rig: Rig = Rig.new()
@@ -34,7 +37,7 @@ func before_test() -> void:
 	get_window().size = ScreenSizes.LANDSCAPE[0]
 	await await_idle_frame()
 	_rig = Rig.new()
-	var scene: Node2D = auto_free((load("res://scenes/main.tscn") as PackedScene).instantiate())
+	var scene: Node2D = auto_free(MAIN_SCENE.instantiate())
 	(scene.get_node("MatchRunner") as MatchRunner).scenario = Rig.scenario()
 	add_child(scene)
 	await await_idle_frame()
@@ -246,6 +249,35 @@ func _show(size: Vector2i) -> void:
 	_rig.reset()
 
 
+## The rig's scenario as a cross match: Ironward for player 1 and Facet for player 2, whose
+## Headquarters stands at `enemy_hq`.
+func _cross(enemy_hq: Vector2i) -> ScenarioDef:
+	var scenario: ScenarioDef = Rig.scenario()
+	var factions: Array[FactionDef] = [
+		null,
+		load("res://data/factions/fossil.tres") as FactionDef,
+		load("res://data/factions/renew.tres") as FactionDef
+	]
+	scenario.factions = factions
+	for spawn: SpawnDef in scenario.spawns:
+		if spawn.owner == 2 and spawn.origin_tile == Vector2i(24, 24):
+			spawn.origin_tile = enemy_hq
+	return scenario
+
+
+## Puts the main scene of `before_test` away and starts one on `scenario`, bound to a fresh rig.
+func _rebuild(scenario: ScenarioDef) -> void:
+	_rig.main.queue_free()
+	await await_idle_frame()
+	CommandQueue.clear()
+	_rig = Rig.new()
+	var scene: Node2D = auto_free(MAIN_SCENE.instantiate())
+	(scene.get_node("MatchRunner") as MatchRunner).scenario = scenario
+	add_child(scene)
+	await await_idle_frame()
+	_rig.bind(scene)
+
+
 func _select_tankers() -> void:
 	_rig.controller.selection.set_ids(PackedInt32Array(TANKERS))
 
@@ -324,6 +356,32 @@ func test_in_a_mixed_match_a_tap_harvests_only_a_field_of_the_tankers_kind() -> 
 	_rig.tap_world(FIELD_CELL)  # Tile (16, 16): FOSSIL, dry.
 	assert_array(_rig.sent).has_size(1)
 	assert_int((_rig.sent[0] as Command).type).is_equal(Command.Type.MOVE)
+
+
+## P828 (ADR 0061 sections 2 and 5, as amended 2026-12-01): a cross match loaded the real way,
+## the rig's factions set to Ironward (player 1) and Facet (player 2). `WorldLoad` gives the field
+## to the nearer base: Facet's Headquarters at (24, 24) is nearer, so the field is brine, the other
+## side's, and a tap on it with only the Ironward tankers selected is a move. With Facet's
+## Headquarters moved to (29, 29), Ironward's is nearer: the field is oil and the same tap harvests.
+func test_in_a_cross_match_a_tap_on_the_other_sides_field_with_only_tankers_is_a_move() -> void:
+	for entry: Array in [
+		[Vector2i(24, 24), Command.Type.MOVE], [Vector2i(29, 29), Command.Type.HARVEST]
+	]:
+		await _rebuild(_cross(entry[0]))
+		await _show(ScreenSizes.LANDSCAPE[0])
+		var snap: MatchSnapshot = _rig.runner.snapshot
+		var note: String = "Facet's Headquarters at %s" % entry[0]
+		assert_int(snap.ore_mixed).override_failure_message(note).is_equal(1)
+		var tanker_type: int = snap.type_index[snap.index_of(Rig.TANKER_A)]
+		var own: int = snap.type_harvest_kind[tanker_type]
+		assert_int(own).is_equal(World.HarvestKind.FOSSIL)
+		var want: int = World.HarvestKind.LITHIUM if entry[1] == Command.Type.MOVE else own
+		for kind: int in snap.ore_kind:
+			assert_int(kind).override_failure_message(note).is_equal(want)
+		_select_tankers()
+		_rig.tap_world(FIELD_CELL)
+		assert_array(_rig.sent).override_failure_message(note).has_size(1)
+		assert_int((_rig.sent[0] as Command).type).override_failure_message(note).is_equal(entry[1])
 
 
 ## P813 (ADR 0061 section 5): the kinds narrow only `ore_within`; the field is every kind's. Zoomed
