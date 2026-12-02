@@ -316,19 +316,28 @@ func test_the_oil_works_arm_reaches_the_dock_cell_and_folds_over_the_roof() -> v
 		assert_bool(box.end.y < from_y).override_failure_message(prim.line).is_true()
 
 
-## In KRITISK the Heavy Yard's south shutter chars like the lintel over it, and stays (B24,
-## the lead's rule of 2026-12-01: a gate burns like the wall it sits in): every hull prim of the
-## shut shutter, its seams, drum, end plates and lintel is in `gate_s`, and dmg2 chars that group
-## 100 and never hides it.
+## In KRITISK the Heavy Yard's south shutter chars and stays (B24, the lead's rule of 2026-12-01:
+## a gate burns like the wall it sits in): every hull prim of the shut shutter, its seams, drum and
+## end plates is in `gate_s`, which dmg2 chars 100 and never hides. The team lintel over it stays
+## out of `gate_s` and keeps its colour, so KRITISK keeps the owner's key share (P163's band).
 func test_the_heavy_yard_south_shutter_chars_with_its_wall_in_kritisk() -> void:
 	var model: ArtModel = load(YARD) as ArtModel
 	var shutter: int = 0
+	var lintel: int = 0
 	for prim: ArtPrim in model.primitives(&"hull"):
 		var centre: Vector3 = prim.aabb().get_center()
-		if absf(centre.y - 0.88) <= 0.04 and absf(centre.x) <= 0.65:
+		if absf(centre.y - 0.88) > 0.04 or absf(centre.x) > 0.65:
+			continue
+		if prim.material == &"team":
+			lintel += 1
+			assert_str(String(prim.group)).override_failure_message(prim.line).is_not_equal(
+				"gate_s"
+			)
+		else:
 			shutter += 1
 			assert_str(String(prim.group)).override_failure_message(prim.line).is_equal("gate_s")
-	assert_int(shutter).is_equal(16)  # 6 slats, 6 seams, the drum, 2 end plates, the lintel.
+	assert_int(shutter).is_equal(15)  # 6 slats, 6 seams, the drum, 2 end plates.
+	assert_int(lintel).is_equal(1)
 	var charred: bool = false
 	for line: String in model.poses:
 		var move: ArtMove = ArtMove.parse(line)
