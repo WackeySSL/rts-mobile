@@ -39,6 +39,9 @@ var _bound: AdServiceScript = null
 var _scope: Node = null
 var _claimed_scope: Node = null
 var _busy: bool = false
+## True for an offer in an `OfferSlot`: the slot hides itself while the offer is hidden, so the
+## parent test would never let it show; the offer follows the screen (the slot's owner) instead.
+var _follows_screen: bool = false
 var _done: bool = false
 var _button: Button = Button.new()
 var _timer: Timer = Timer.new()
@@ -198,15 +201,20 @@ func _on_service_event(_arg: Variant) -> void:
 
 
 func _bind_parent() -> void:
-	var parent: CanvasItem = get_parent() as CanvasItem
-	if parent != null and not parent.visibility_changed.is_connected(refresh):
-		parent.visibility_changed.connect(refresh)
+	var watched: CanvasItem = _watched()
+	if watched != null and not watched.visibility_changed.is_connected(refresh):
+		watched.visibility_changed.connect(refresh)
 
 
 func _unbind_parent() -> void:
-	var parent: CanvasItem = get_parent() as CanvasItem
-	if parent != null and parent.visibility_changed.is_connected(refresh):
-		parent.visibility_changed.disconnect(refresh)
+	var watched: CanvasItem = _watched()
+	if watched != null and watched.visibility_changed.is_connected(refresh):
+		watched.visibility_changed.disconnect(refresh)
+
+
+## What the offer follows: its parent, or with `_follows_screen` the screen (the slot's owner).
+func _watched() -> CanvasItem:
+	return (_find_scope() if _follows_screen else get_parent()) as CanvasItem
 
 
 func _start_timer() -> void:
@@ -216,8 +224,8 @@ func _start_timer() -> void:
 
 ## False while an ancestor screen is hidden (the offer's own `visible` is its own business).
 func _screen_shown() -> bool:
-	var parent: CanvasItem = get_parent() as CanvasItem
-	return is_inside_tree() and (parent == null or parent.is_visible_in_tree())
+	var watched: CanvasItem = _watched()
+	return is_inside_tree() and (watched == null or watched.is_visible_in_tree())
 
 
 func _find_scope() -> Node:
