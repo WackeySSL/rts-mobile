@@ -234,7 +234,7 @@ const GHOST_ARRAYS: Array[StringName] = [
 ## State that follows from the hashed state (ADR 0016), rebuilt when `rows_version` moves and in
 ## no hash section: the power totals per player and the ascending rows of buildings, harvesters and
 ## aircraft; and, from ADR 0061 section 2, `ore_kind`: derived once at load from `ore_cell`, the
-## registered factions and `type_harvest_kind`, all of them already in a hash.
+## tick-0 rows, the registered factions and `type_harvest_kind`, all of them already in a hash.
 const DERIVED_ARRAYS: Array[StringName] = [
 	&"power_made",
 	&"power_used",

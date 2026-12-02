@@ -125,15 +125,17 @@ static func _grant_research(world: World, grants: Array[ResearchGrantDef]) -> vo
 
 ## Writes `ore_kind` and `ore_mixed` (ADR 0061 section 2, as amended 2026-12-01: one kind per field)
 ## from the harvester types of the listed factions' rosters, by player. With two kinds among the
-## players (a cross match), each field (8-connected ore cells, `ore_fields`) takes the kind of the
-## anchored player nearest it: the least sum, over the field's cell centres, of the Manhattan
+## anchored players (a cross match), each field (8-connected ore cells, `ore_fields`) takes the kind
+## of the anchored player nearest it: the least sum, over the field's cell centres, of the Manhattan
 ## distance (milli-tiles) to the player's anchor (`_anchors`: its first spawned building's footprint
-## centre, else its first spawned row); a tie goes to the lower player. With no anchored player of a
-## kind, or one kind (a mirror match), every cell holds the one kind (FOSSIL when there is none),
-## with `ore_mixed` 0. The kinds are in no hash: they follow from `ore_cell` (map digest),
-## `map_cols`, the tick-0 rows (hashed), the rosters and `type_harvest_kind` (`defs_hash`). Needs
-## the rosters registered and the scenario's spawns placed (a mission's later spawns never count),
-## so it runs after both and before prepare().
+## centre, else its first spawned row); a tie goes to the lower player. A player with no row at tick
+## 0 (one a mission spawns later) owns no field. With fewer than two kinds among the anchored
+## players (a mirror match, one side anchored, or no anchored player at all) every cell holds the
+## one kind (the anchored players', else the rosters', FOSSIL when there is none), with `ore_mixed`
+## 0. The kinds are in no hash: they follow from `ore_cell` (map digest), `map_cols`, the tick-0
+## rows (hashed), the rosters and `type_harvest_kind` (`defs_hash`). Needs the rosters registered
+## and the scenario's spawns placed (a mission's later spawns never count), so it runs after both
+## and before prepare().
 static func derive_ore_kinds(world: World, factions: Array[FactionDef]) -> void:
 	var kinds: PackedInt32Array = PackedInt32Array()
 	kinds.resize(factions.size())
@@ -153,12 +155,15 @@ static func derive_ore_kinds(world: World, factions: Array[FactionDef]) -> void:
 	var fossil: int = 1 << World.HarvestKind.FOSSIL
 	var lithium: int = 1 << World.HarvestKind.LITHIUM
 	var anchors: Array[Vector2i] = _anchors(world, kinds)
-	var anchored: bool = false
-	for at: Vector2i in anchors:
-		anchored = anchored or at != NO_ANCHOR
-	var cross: bool = seen & fossil != 0 and seen & lithium != 0
-	world.ore_mixed = 1 if cross and anchored else 0
-	var shared: int = World.HarvestKind.LITHIUM if seen == lithium else World.HarvestKind.FOSSIL
+	# The kinds the fields can take are the anchored players' (a side that arrives later by a
+	# mission spawn owns no field): two of them make a cross match.
+	var anchored: int = 0
+	for player: int in anchors.size():
+		if anchors[player] != NO_ANCHOR:
+			anchored |= 1 << kinds[player]
+	world.ore_mixed = 1 if anchored & fossil != 0 and anchored & lithium != 0 else 0
+	var one: int = anchored if anchored != 0 else seen
+	var shared: int = World.HarvestKind.LITHIUM if one == lithium else World.HarvestKind.FOSSIL
 	var cells: PackedInt32Array = world.ore_cell
 	world.ore_kind.resize(cells.size())
 	world.ore_kind.fill(shared)

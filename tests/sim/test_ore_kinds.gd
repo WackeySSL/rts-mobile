@@ -398,18 +398,22 @@ func test_the_distance_is_manhattan() -> void:
 	assert_array(world.ore_kind).is_equal(PackedByteArray([World.HarvestKind.LITHIUM]))
 
 
-## A player of a kind with no row anchors nothing: with no anchor at all the match is not mixed and
-## every cell FOSSIL; with one anchored player every field is that player's.
-func test_no_anchor_gives_ore_mixed_zero_and_one_anchor_takes_every_field() -> void:
+## A player of a kind with no row anchors nothing and owns no field: with no anchor at all, or with
+## only one side anchored though the other kind is listed (a side a mission spawns later), the match
+## is not mixed, and every cell holds the anchored side's kind (FOSSIL with none).
+func test_no_anchor_or_one_anchored_side_gives_ore_mixed_zero() -> void:
 	var world: World = _cross("kestrel_flats")
 	assert_int(world.ore_mixed).is_equal(0)
 	assert_dict(_stock(world)).is_equal({World.HarvestKind.FOSSIL: world.ore_cell.size()})
 	var factions: Array[FactionDef] = [null, _faction(FOSSIL_PATH), _faction(RENEW_PATH)]
-	var scenario: ScenarioDef = _scenario("kestrel_flats", factions)
-	_anchor(scenario, 2, "barracks", Vector2i(2, 2))
-	var one: World = World.from_scenario(scenario)
-	assert_int(one.ore_mixed).is_equal(1)
-	assert_dict(_stock(one)).is_equal({World.HarvestKind.LITHIUM: one.ore_cell.size()})
+	for case: Array in [[2, World.HarvestKind.LITHIUM], [1, World.HarvestKind.FOSSIL]]:
+		var scenario: ScenarioDef = _scenario("kestrel_flats", factions)
+		_anchor(scenario, case[0], "barracks", Vector2i(2, 2))
+		var one: World = World.from_scenario(scenario)
+		assert_int(one.ore_mixed).override_failure_message(str(case)).is_equal(0)
+		assert_dict(_stock(one)).override_failure_message(str(case)).is_equal(
+			{case[1]: one.ore_cell.size()}
+		)
 
 
 ## The fields `WorldLoad.ore_fields` labels are the 8-connected components, numbered in the order of
