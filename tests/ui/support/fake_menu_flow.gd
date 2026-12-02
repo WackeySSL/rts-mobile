@@ -18,6 +18,8 @@ var refuse: Error = OK
 var summary: MatchSummary
 var next: MissionDef
 var started: Array[StringName] = []
+## The mission `current_mission` names (P733's retry), or null.
+var mission: MissionDef
 
 
 func current_runner() -> MatchRunner:
@@ -50,6 +52,10 @@ func leave_match(screen: StringName = &"") -> void:
 
 func last_summary() -> MatchSummary:
 	return summary
+
+
+func current_mission() -> MissionDef:
+	return mission
 
 
 func next_mission() -> MissionDef:

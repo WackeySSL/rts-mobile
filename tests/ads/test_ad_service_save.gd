@@ -81,6 +81,8 @@ func test_all_five_fields_round_trip_through_the_file() -> void:
 		"last_interstitial_match": 3,
 		"remove_ads": true,
 		"pending_start_credits": 300,
+		"retry_mission": "",
+		"retry_credits": 0,
 	}
 	(
 		assert_dict(_section_in_file())

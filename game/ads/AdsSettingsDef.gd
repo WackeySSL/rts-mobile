@@ -65,6 +65,14 @@ static var _default: AdsSettingsDef
 ## One pending bonus, no stacking: the most the ledger holds.
 @export_range(_MIN_CREDITS, _MAX_CREDITS) var start_credits_bonus_max: int = 500
 ## One rewarded offer per screen.
+## The rewarded retry after a lost mission (P733): the credits its try starts with, at most
+## `start_credits_bonus_max` (the same cap as the start-credits bonus, which equals the rules'
+## `bonus_credits_max`).
+@export_range(_MIN_CREDITS, _MAX_CREDITS) var reward_retry_credits: int = 500
+## The retry button ("%d" is `reward_retry_credits`), the ad mark and the line beside the mark.
+@export var reward_retry_text: String = "Retry with +%d credits"
+@export var reward_retry_mark: String = "AD"
+@export var reward_retry_note: String = "No third star on this try"
 @export_range(_MIN_OFFERS, _MAX_OFFERS) var rewarded_offers_per_screen: int = 1
 ## The least air between a banner and any control (dp).
 @export_range(_MIN_GAP_DP, _MAX_GAP_DP) var banner_gap_dp: int = 16
@@ -124,6 +132,7 @@ func validate() -> PackedStringArray:
 	_check(
 		out, "start_credits_bonus_max", start_credits_bonus_max, reward_start_credits, _MAX_CREDITS
 	)
+	_check(out, "reward_retry_credits", reward_retry_credits, _MIN_CREDITS, start_credits_bonus_max)
 	_check(out, "rewarded_offers_per_screen", rewarded_offers_per_screen, _MIN_OFFERS, _MAX_OFFERS)
 	_check(out, "banner_gap_dp", banner_gap_dp, _MIN_GAP_DP, _MAX_GAP_DP)
 	_check(out, "start_banner_gap_dp", start_banner_gap_dp, _MIN_GAP_DP, _MAX_GAP_DP)
@@ -131,9 +140,13 @@ func validate() -> PackedStringArray:
 	_check(out, "reward_arm_ms", reward_arm_ms, _MIN_ARM_MS, _MAX_ARM_MS)
 	if reward_xp_text.count("%") != 1 or reward_xp_text.count("%d") != 1:
 		out.append("reward_xp_text must hold exactly one %d and no other %")
-	for text: String in [reward_credits_text, reward_credits_pending_text]:
+	for text: String in [reward_credits_text, reward_credits_pending_text, reward_retry_text]:
 		if text.count("%") != 1 or text.count("%d") != 1:
 			out.append("the credits texts must hold exactly one %d and no other %")
+			break
+	for text: String in [reward_retry_mark, reward_retry_note]:
+		if text.strip_edges().is_empty() or text.contains("%"):
+			out.append("the retry mark and note must be words with no %")
 			break
 	if remove_ads_product_id.strip_edges().is_empty():
 		out.append("remove_ads_product_id is empty")

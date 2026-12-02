@@ -11,7 +11,8 @@ const PLACEMENT_POST_MATCH: StringName = &"post_match"
 
 ## True only for `&"post_match"`, without Remove ads, with consent, after more than
 ## `interstitial_free_matches` completed matches, after `interstitial_min_play_s` of play since the
-## last one, and not beyond `interstitial_per_match` for the latest completed match.
+## last one, not beyond `interstitial_per_match` for the latest completed match, and never while a
+## mission retry grant is pending (the player has just watched the rewarded retry's ad, P733).
 static func may_show_interstitial(
 	settings: AdsSettingsDef,
 	ledger: AdLedger,
@@ -34,6 +35,8 @@ static func denial_reason(
 		return &"remove_ads"
 	if not can_request_ads:
 		return &"consent"
+	if ledger.retry_mission != &"":
+		return &"retry_pending"
 	if ledger.completed_matches <= settings.interstitial_free_matches:
 		return &"free_matches"
 	if ledger.play_s_since_interstitial < settings.interstitial_min_play_s:

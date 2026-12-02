@@ -20,6 +20,10 @@ extends ModalFrame
 ## earned) and the rescued and delivered counts. Its buttons are NEXT MISSION (its own row, only
 ## while `MenuFlow.next_mission()` names one; `start_mission`), RETRY (`restart`, the mission's own
 ## seed) and MISSIONS (`leave_match` to the Missions screen). The banner rule is the skirmish's.
+## A lost mission (P733) puts the `MissionRetryOffer` in the slot in place of the Double XP offer
+## (a loss pays no XP, and the screen keeps one offer): "RETRY WITH +500 CREDITS", only while the
+## ad is ready. Its grant runs in the reward callback (AdService saves it); the screen then starts
+## the mission through `MenuFlow.start_mission`, which takes the grant, as RETRY's buttons wait.
 
 ## The phone's Back button was used on the shown result (UiSounds plays the back cue).
 signal back_requested
@@ -45,6 +49,8 @@ var audio: AudioServiceScript = null
 var rank_xp: PackedInt32Array = PackedInt32Array()
 ## The Double XP offer in the slot; tests give it their own ad backend.
 var offer: DoubleXpOffer
+## The rewarded retry of a lost mission (P733); in the slot only while the screen shows one.
+var retry_offer: MissionRetryOffer
 
 var _xp_box: VBoxContainer
 var _gained: Label
@@ -109,6 +115,8 @@ func _ready() -> void:
 	_offer_slot = OfferSlot.add_to(column, self)
 	offer = DoubleXpOffer.new()
 	_offer_slot.add_child(offer)
+	retry_offer = MissionRetryOffer.new()  # Joins the slot for a lost mission (`_use_offer`).
+	retry_offer.granted.connect(_on_retry_granted)
 	_next = add_button(column, tr(ResultText.NEXT_MISSION), _next_mission)
 	_next.name = &"NextMissionButton"
 	_next.visible = false
@@ -201,6 +209,9 @@ func _on_match_ended(winner: int) -> void:
 	_mission.visible = mission != &""
 	_next.visible = false
 	_back_button.text = tr(ResultText.MISSIONS if mission != &"" else ResultText.BACK)
+	var lost: StringName = mission if result != "victory" else &""
+	_use_offer(lost != &"")
+	retry_offer.set_mission(lost)
 	_again.text = _again_text()
 	if mission != &"":
 		var defs: Array[MissionObjectiveDef] = []
@@ -214,6 +225,34 @@ func _on_match_ended(winner: int) -> void:
 	_show_xp()
 	_play_sting(result)
 	show_over(_again)
+
+
+## The slot holds the retry offer (a lost mission) or the Double XP offer, never both; the one out
+## of the slot gives up its claim on the screen's one offer.
+func _use_offer(retry: bool) -> void:
+	var shown: RewardedOffer = retry_offer if retry else offer
+	var other: RewardedOffer = offer if retry else retry_offer
+	if other.get_parent() == _offer_slot:
+		_offer_slot.remove_child(other)
+	if shown.get_parent() == null:
+		_offer_slot.add_child(shown)
+
+
+## The retry's reward callback has run (the grant is saved): once the callback is over, start the
+## mission; its start takes the grant and waits for the ad to close.
+func _on_retry_granted() -> void:
+	_retry_mission.call_deferred()
+
+
+func _retry_mission() -> void:
+	var def: MissionDef = flow.current_mission() if _owns() and not _leaving else null
+	if def == null:
+		return
+	_set_leaving(true, false)
+	var error: Error = await flow.start_mission(def)
+	if error != OK:  # Refused: the grant stays for this mission's next start; the buttons return.
+		push_warning("ResultScreen: retry refused (%s)" % error_string(error))
+	_set_leaving(false, false)
 
 
 ## Whether `MenuFlow` owns this match (started from the menu), not the dev routes.
@@ -436,8 +475,14 @@ func _mission_id() -> StringName:
 	return setup.mission_id if setup != null else &""
 
 
-## The phone's Back button on the shown result is the Back button.
+## The phone's Back button on the shown result is the Back button. The offer out of the slot is in
+## no tree: it goes with the screen.
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for held: RewardedOffer in [offer, retry_offer]:
+			if is_instance_valid(held) and held.get_parent() == null:
+				held.free()
+		return
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_visible_in_tree():
 		if not _leaving:
 			back_requested.emit()

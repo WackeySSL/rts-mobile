@@ -43,14 +43,16 @@ func test_out_of_range_values_are_reported() -> void:
 	bad.remove_ads_product_id = " "
 	bad.billing_timeout_ms = 999
 	var messages: PackedStringArray = bad.validate()
-	assert_int(messages.size()).is_equal(5)
+	# 499 also puts the retry's 500 over its cap (P733): six lines.
+	assert_int(messages.size()).is_equal(6)
 	var joined: String = "\n".join(messages)
 	for field: String in [
 		"interstitial_per_match",
 		"banner_gap_dp",
 		"start_credits_bonus_max",
 		"remove_ads_product_id",
-		"billing_timeout_ms"
+		"billing_timeout_ms",
+		"reward_retry_credits",
 	]:
 		assert_str(joined).override_failure_message("missing %s" % field).contains(field)
 
