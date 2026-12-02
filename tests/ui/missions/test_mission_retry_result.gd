@@ -88,8 +88,11 @@ func _open(mission: bool = true) -> void:
 	screen.progression = _progression
 	screen.audio = _audio
 	screen.rank_xp = PackedInt32Array([0, 100, 250, 500])
-	screen.retry_offer.use_service(_service)
-	screen.retry_offer.now_ms = func() -> int: return _clock
+	screen.retry_factory = func() -> MissionRetryOffer:
+		var made: MissionRetryOffer = MissionRetryOffer.new()
+		made.use_service(_service)
+		made.now_ms = func() -> int: return _clock
+		return made
 	screen.offer.use_service(_service)
 
 
@@ -124,7 +127,7 @@ func test_a_loss_offers_the_retry_in_place_of_double_xp() -> void:
 	MatchRig.end(_main, LOSS)
 	var slot: OfferSlot = _screen().find_child("OfferSlot", true, false)
 	assert_object(_retry().get_parent()).is_same(slot)
-	assert_object(_screen().offer.get_parent()).is_null()
+	assert_object(_screen().offer).is_null()  # Freed: never kept out of the tree.
 	assert_int(slot.get_child_count()).is_equal(1)
 	assert_bool(_retry().is_offered()).is_true()
 	assert_str(_offer_button().text).is_equal("RETRY WITH +500 CREDITS")
@@ -139,15 +142,13 @@ func test_a_loss_offers_the_retry_in_place_of_double_xp() -> void:
 func test_a_win_and_a_skirmish_loss_never_offer_it() -> void:
 	await _open()
 	MatchRig.end(_main, WIN)
-	assert_object(_retry().get_parent()).is_null()
-	assert_bool(_retry().is_offered()).is_false()
+	assert_object(_retry()).is_null()  # Never made for a win.
 	assert_object(_screen().offer.get_parent()).is_not_null()
 	_main.free()
 	CommandQueue.clear()
 	await _open(false)
 	MatchRig.end(_main, LOSS)
-	assert_object(_retry().get_parent()).is_null()
-	assert_bool(_retry().is_offered()).is_false()
+	assert_object(_retry()).is_null()
 
 
 func test_a_tap_grants_in_the_callback_and_starts_the_mission_once() -> void:
