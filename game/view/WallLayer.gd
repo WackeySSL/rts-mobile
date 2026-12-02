@@ -42,6 +42,14 @@ const DRAWN_HIGH: int = 2
 const DRAWN_CLIFF: int = 3
 const DRAWN_RAMP: int = 4  ## A ramp cell of a ramp the view lifts (`RampKit` picks its piece).
 const DRAWN_PROP: int = 5  ## A low woods or house cell: its props alone (P689b).
+## How far an interior high cell's ground sorts behind its diagonal (B33): its base and blend hang
+## from a ground node `GROUND_SINK_PX` above the row's, so the plateau's ground lies under what
+## stands on it. A building sorts at its footprint centre plus `Relief.SORT_PAD_PX`, which is
+## (n - 2) diagonals before its front cell's row for an n x n footprint: 16 px for a 3 x 3, the
+## largest (`test_relief_ground_sort`). The sink stays under 32, so the plateau's top still covers
+## a low unit beside the back of its rim, as it did. Props and the cliff and ramp pieces keep the
+## row's key: they stand up, and a cliff's crest is what hides the low ground behind it.
+const GROUND_SINK_PX: int = 24
 
 @export var runner: MatchRunner
 @export var world_sort: WorldSort
@@ -93,6 +101,8 @@ var _count: PackedByteArray = PackedByteArray()  ## Cell -> how many pieces it h
 ## The pieces as canvas items under their row nodes (P741), not `Sprite2D` nodes.
 var _pieces: WallPieces = WallPieces.new()
 var _rows: Dictionary[int, Node2D] = {}  ## Diagonal -> its row node.
+## Diagonal -> the node of its interior high cells' ground, `GROUND_SINK_PX` above the row's (B33).
+var _grounds: Dictionary[int, Node2D] = {}
 var _writes: int = 0
 var _atlas: IsoAtlas
 var _kit: TerrainKitDef = null  ## The kit the walls were built from (its stone rule).
@@ -224,7 +234,8 @@ func _look_of_runner() -> StringName:
 	return scenario.map.ground_look if scenario != null and scenario.map != null else &""
 
 
-## Wall nodes alive (row nodes): 0 with the flag off and for a look without pieces.
+## Wall nodes alive (row nodes, one per diagonal that holds a drawn cell; the ground nodes of B33
+## are not counted): 0 with the flag off and for a look without pieces.
 func row_count() -> int:
 	return _rows.size()
 
@@ -473,10 +484,11 @@ func _flush_mask() -> void:
 
 func _clear() -> void:
 	_pieces.clear()  # Before the rows: each item hangs from a row's canvas item.
-	for row: Node2D in _rows.values():
+	for row: Node2D in _rows.values() + _grounds.values():
 		row.get_parent().remove_child(row)
 		row.queue_free()
 	_rows.clear()
+	_grounds.clear()
 	_fallbacks = 0
 	_prop_count = 0
 	_props = PackedByteArray()
@@ -484,6 +496,15 @@ func _clear() -> void:
 	_drawn = PackedByteArray()
 	_solid = PackedByteArray()
 	_writes = 0
+
+
+## A sort node of the sorted world at `y`, named `name`.
+func _new_row(name: String, y: int) -> Node2D:
+	var node: Node2D = Node2D.new()
+	node.name = name
+	node.position = Vector2(0.0, float(y))
+	world_sort.add_child(node)
+	return node
 
 
 func _build(map_rows: int) -> void:
@@ -508,17 +529,19 @@ func _build(map_rows: int) -> void:
 
 func _add_cell(cell: int, col: int, row: int, d: int) -> void:
 	if not _rows.has(d):
-		var node: Node2D = Node2D.new()
-		node.name = "Row%d" % d
-		node.position = Vector2(0.0, float((d + 1) * IsoProjection.HALF_H))
-		world_sort.add_child(node)
-		_rows[d] = node
+		_rows[d] = _new_row("Row%d" % d, (d + 1) * IsoProjection.HALF_H)
 	var centre: Vector2 = IsoProjection.cell_centre_px(col, row) - _rows[d].position
 	_first[cell] = _pieces.count()
-	var lift: int = Relief.LIFT_PX if _drawn[cell] == DRAWN_HIGH else 0
-	if _drawn[cell] != DRAWN_PROP:
+	if _drawn[cell] == DRAWN_HIGH:
+		if not _grounds.has(d):
+			var y: int = (d + 1) * IsoProjection.HALF_H - GROUND_SINK_PX
+			_grounds[d] = _new_row("Ground%d" % d, y)
+		var top: Vector2 = IsoProjection.cell_centre_px(col, row) - Vector2(0.0, Relief.LIFT_PX)
 		for key: StringName in _cell_keys(cell, col, row):
-			_add_piece(cell, d, key, centre - Vector2(0.0, float(lift)))
+			_add_piece(cell, d, key, top - _grounds[d].position, _grounds[d])
+	elif _drawn[cell] != DRAWN_PROP:
+		for key: StringName in _cell_keys(cell, col, row):
+			_add_piece(cell, d, key, centre)
 	if _props.is_empty() or _props[cell] == 0 or _drawn[cell] == DRAWN_RAMP:
 		return  # No props on a ramp's slope.
 	var top: Vector2 = (
@@ -541,13 +564,16 @@ func _add_cell(cell: int, col: int, row: int, d: int) -> void:
 		)
 
 
-## Adds piece `key` to row `d` for cell `cell` at `at` (row-local px), hidden until its first
-## state; false when the band does not hold the piece, which draws nothing.
-func _add_piece(cell: int, d: int, key: StringName, at: Vector2) -> bool:
+## Adds piece `key` of cell `cell` at `at`, in px local to `holder` (the row node of diagonal `d`
+## when null), hidden until its first state; false when the band does not hold the piece, which
+## draws nothing.
+func _add_piece(cell: int, d: int, key: StringName, at: Vector2, holder: Node2D = null) -> bool:
 	var size: Vector2i = _atlas.wall_region(key).size if key != &"" else Vector2i.ZERO
 	if size == Vector2i.ZERO:
 		return false
-	_pieces.add(_rows[d], key, at, -Vector2(WallKit.origin(key, size)))
+	_pieces.add(
+		holder if holder != null else _rows[d], key, at, -Vector2(WallKit.origin(key, size))
+	)
 	_count[cell] += 1
 	return true
 
