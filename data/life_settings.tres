@@ -220,8 +220,16 @@ proj_kind = Dictionary[StringName, StringName]({
 })
 proj_px = Dictionary[StringName, float]({
 &"breaker_missile": 29.0,
-&"wildcatter_rocket": 27.0
+&"wildcatter_rocket": 27.0,
+&"bomb": 22.0
 })
+bomb_kind = Dictionary[StringName, StringName]({
+&"drillhead_bombs": &"bomb",
+&"sunfall_bombs": &"bomb"
+})
+bomb_fall_ms = 450
+bomb_tumble_deg = 6.0
+bomb_drop_power = 1.5
 proj_tail = Dictionary[StringName, float]({
 &"breaker_missile": 0.27,
 &"wildcatter_rocket": 0.25
