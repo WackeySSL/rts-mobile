@@ -81,6 +81,9 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"impact_flash_life_ms": 80,
 	&"impact_flash_scale": 0.45,
 	&"muzzle_back_default_px": 2.0,
+	&"bomb_fall_ms": 450,  # P887: the falling bomb (`test_bomb_fall.gd`).
+	&"bomb_tumble_deg": 6.0,
+	&"bomb_drop_power": 1.5,
 }
 const RECOIL: Dictionary[StringName, float] = {
 	&"tank_cannon": 3.0,
@@ -259,6 +262,8 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"muzzle_core",
 		"impact_flash_halo",
 		"impact_flash_core",
+		# P887: the weapons that drop a bomb (pinned in test_bomb_fall.gd).
+		"bomb_kind",
 	]
 	for field: StringName in SCALARS:
 		expected.append(String(field))

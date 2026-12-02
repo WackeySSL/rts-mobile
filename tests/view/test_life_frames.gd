@@ -251,6 +251,19 @@ const FRAME_PATH: Dictionary[String, Array] = {
 	# P888: the flashes' coded quads, planned and painted per frame beside the exhaust.
 	"res://game/view/FlashPlan.gd":
 	["begin", "add", "count", "drawn", "origin", "turn", "code", "rect", "skip", "paint"],
+	# P887: the falling bombs of EffectsLayer (its `_add_bomb` is in test_effects_layer_frames.gd).
+	"res://game/view/BombFall.gd":
+	[
+		"kind_index",
+		"set_slot",
+		"begin",
+		"plan",
+		"draw",
+		"count",
+		"drawn",
+		"release_px",
+		"delay_ms",
+	],
 	"res://game/view/VehicleDamage.gd":
 	["follow", "_place_loose", "_point", "apply", "cost", "stage_of"],
 	"res://game/view/BuildingAnims.gd": ["phase_ms", "frame_at", "low_power"],

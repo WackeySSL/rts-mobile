@@ -210,6 +210,8 @@ Michael, 2026-11-29: ADR 0056, accepted 2026-11-29. Plan: `docs/plans/2026-11-29
 - [ ] Mission rules in the sim: objectives, triggers, scripted events, captives, hidden objects,
   charges, claims, staying unseen and the convoy as data, in the state hash; a replay and a restart
   of every mission reproduce its checkpoints under both sim implementations; no mission is resumed
+  (P717: chapter 1's six missions are proven, `tests/missions/test_mission_proof.gd`; left: chapter
+  2's missions, P730-P732, which the suite takes from the catalog with their bots)
 - [ ] The Missions screen with a tab per side, the briefing, the objectives in battle and the
   mission result with the rewarded retry, in portrait and landscape at the six sizes of ADR 0015
   §6; missions unlock in order within a chapter; stars, best times and the XP paid are saved

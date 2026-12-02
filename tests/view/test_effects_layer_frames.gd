@@ -24,10 +24,13 @@ const FRAME_PATH: Array[String] = [
 	"_draw",
 	"_on_ticked",
 	"_add_shot",
+	"_add_bomb",
+	"_life",
 	"_add_impact",
 	"_add_death",
 	"_push",
 	"_follow_match",
+	"_bombed_ms",
 	"_empty",
 	"_add_flipbook",
 	"_cell",
@@ -344,7 +347,7 @@ func test_the_main_scene_has_the_layer_at_z_50_between_the_health_bars_and_the_m
 	assert_int(layer.z_index).is_equal(50)  # ADR 0023 section 2.
 	assert_bool(layer.z_as_relative).is_false()
 	assert_object(layer.runner).is_same(runner)
-	assert_int(layer.capacity).is_equal(384)
+	assert_int(layer.capacity).is_equal(416)
 	# The fog lies on the ground at z 4, under every effect, so it cannot cover a tracer: the layer
 	# clips one with a single end seen itself (ADR 0023 section 2, test_fog_hiding.gd).
 	var fog: Node2D = main.get_node("FogLayer")

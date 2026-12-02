@@ -46,13 +46,18 @@ extends Node2D
 ## plan: tracers as straight lines (butt caps: draw_line has no round ones, which STYLE.md asks
 ## for), everything else as quads of one atlas (ADR 0011 section 3, z 50 in ADR 0023 section 2).
 ##
+## A bomber's hitscan SHOT drops a falling bomb instead of a tracer (P887, `BombFall`): the baked
+## bomb body falls from under the bomber to the target over `bomb_fall_ms`, drawn from the same
+## page after the quads; the flash at the bomber stays.
+##
 ## A shell that overflowed the slot pool (P42b) has a SHOT and no IMPACT. The snapshot has no
 ## overflow count and STYLE.md names no look for it, so it gets what any projectile SHOT gets: the
 ## flash and no puff. Its damage shows in the health bar. The shipped data keeps that count at 0.
 
-## MUZZLE and IMPACT_FLASH are P888's: a shot's muzzle flash through the uber shader (the FLASH
-## sprite stays for a claim and for reduced effects) and an impact's flash.
-enum Kind { FLASH, TRACER, PUFF, BURST, FADE, MUZZLE, IMPACT_FLASH }
+## MUZZLE, IMPACT_FLASH and BOMB: the first two are P888's, a shot's muzzle flash through the uber
+## shader (the FLASH sprite stays for a claim and for reduced effects) and an impact's flash; BOMB is
+## P887's falling bomb body.
+enum Kind { FLASH, TRACER, PUFF, BURST, FADE, MUZZLE, IMPACT_FLASH, BOMB }
 
 const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
 ## Regions of the effects atlas in px of the imported texture (STYLE.md); a quad is square, drawn at
@@ -84,12 +89,12 @@ const FLIPBOOK_FILL: Array[float] = [SMOKE_FILL, DUST_FILL]
 ## The names of `REGIONS` on the effects page (`FxPage.effects_key`), indexed by REGION_*: FxPage
 ## packs them under these names and the layer reads them back by the same.
 const PAGE_KEYS: Array[StringName] = [&"burst", &"puff", &"flash"]
-const KINDS: int = 7  ## Kind's size: the stride of a look's salt.
+const KINDS: int = 8  ## Kind's size: the stride of a look's salt.
 
 ## STYLE.md times in ms of match time: the lifetime of each Kind (a puff's and a burst's, and
-## P888's muzzle flash and impact flash, are read from `life`, `lifetime_ms`), then the
-## times inside it.
-const LIFETIME_MS: PackedInt32Array = [100, 120, 0, 0, 700, 0, 0]
+## P888's muzzle flash and impact flash, and P887's bomb, are read from `life`, `lifetime_ms`), then
+## the times inside it.
+const LIFETIME_MS: PackedInt32Array = [100, 120, 0, 0, 700, 0, 0, 0]
 ## The coded quads (shader modes) one ring slot adds: a flash's halo and its core.
 const CODED_PER_SLOT: int = 2
 const FLASH_FULL_MS: int = 40  ## Alpha 1 up to here, then linear to 0 at the lifetime.
@@ -110,10 +115,10 @@ const TRACER_STEP_MILLI: int = 250  ## A quarter tile: how far a clipped tracer 
 
 ## Ring slots; the setter makes a new, empty ring. 320 since P765: the flipbook lifetimes (a burst
 ## lives 2600 ms) let the fights of perf_bases (11 live effects overwritten at 128, none at 192),
-## perf_air (7 at 256) and perf_arena overwrite live effects; at 320 none of the three did. 384
-## since P888: an impact's flash and a missile's launch puff are slots of their own (perf_air
-## overwrote 12 live effects and perf_arena 5 at 320).
-@export var capacity: int = 384:
+## perf_air (7 at 256) and perf_arena overwrite live effects; at 320 none of the three did. 416
+## since P888 and P887: an impact's flash and a falling bomb are slots of their own (at 320 perf_air
+## overwrote 7 live effects and perf_arena 2, at 384 perf_air still 2; at 416 none).
+@export var capacity: int = 416:
 	set(value):
 		capacity = maxi(value, 1)
 		_make_ring()
@@ -209,6 +214,7 @@ var _anchor_share: PackedVector2Array = PackedVector2Array()
 ## Each FLIPBOOKS strip on the page (empty: left out, `_add_flipbook` plans no quad for it).
 var _strips: Array[Rect2] = []
 var _fx: FxUber = null  ## The uber material's item (ADR 0059; P773 draws the fireballs in it).
+var _bombs: BombFall = BombFall.new(_page)  ## The falling bombs' frames, turns and plan (P887).
 var _serial: int = -1  ## match_serial the ring holds effects of.
 var _dp_px: float = 1.0  ## Base px per dp, read when the window changes.
 var _size: int = 0  ## Slots in the ring (capacity when it was made).
@@ -219,6 +225,9 @@ var _landings: StrikeLandings = StrikeLandings.new()  ## Finds the ruptures that
 var _kind: PackedInt32Array = PackedInt32Array()
 var _born: PackedInt64Array = PackedInt64Array()
 var _look: PackedInt32Array = PackedInt32Array()  ## Per slot, `LifeClock.mix` of its event.
+## Per slot, 1 for an effect that starts later than its tick (a bomb's target, P887): it is not
+## drawn before its birth. Any other effect's age clamps at 0, as before.
+var _later: PackedByteArray = PackedByteArray()
 var _look_id: int = 0  ## The id and the salt `_push` mixes into a new slot's look.
 var _look_salt: int = 0
 var _geo: PackedFloat32Array = PackedFloat32Array()
@@ -250,6 +259,7 @@ func _init() -> void:
 func _ready() -> void:
 	if life == null:
 		life = DEFAULT_LIFE
+	_bombs.refresh(life)
 	_fx = FxUber.attach(self)
 	_fx.painter = _paint_coded
 	get_viewport().size_changed.connect(_read_dp)
@@ -259,13 +269,13 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var had_plan: bool = _lines > 0 or _quads > 0
+	var had_plan: bool = _lines > 0 or _quads > 0 or _bombs.count() > 0
 	var snap: MatchSnapshot = runner.snapshot if runner != null else null
 	if snap != null:
 		_follow_match(snap)
 		_fx.follow(LifeClock.ms(snap, runner.alpha()), life.reduced, life)  # The data's ramp.
 	_plan()
-	if had_plan or _lines > 0 or _quads > 0:
+	if had_plan or _lines > 0 or _quads > 0 or _bombs.count() > 0:
 		queue_redraw()
 	# ProjectileLayer is processed before this layer (its node comes first in main.tscn and
 	# perf_arena.tscn), so the exhaust painted below is this frame's plan, not the last one.
@@ -287,6 +297,11 @@ func _paint_coded(item: CanvasItem) -> void:
 	if projectiles != null:
 		projectiles.paint_exhaust(item)
 	flashes.paint(item, _page.texture(), _uv)
+
+
+## The falling bombs' plan (P887): `count`, and per quad `position`, `turn`, `frame` and `size`.
+func bombs() -> BombFall:
+	return _bombs
 
 
 ## The kind (`Kind`) of the newest effect, -1 for none; for the tests.
@@ -386,6 +401,8 @@ func lifetime_ms(kind: int) -> int:
 		return settings.muzzle_life_ms
 	if kind == Kind.IMPACT_FLASH:
 		return settings.impact_flash_life_ms
+	if kind == Kind.BOMB:
+		return maxi(settings.bomb_fall_ms, 1)
 	return LIFETIME_MS[kind]
 
 
@@ -410,6 +427,11 @@ func _match_ms() -> int:
 	return int(LifeClock.ms(runner.snapshot, runner.alpha()))
 
 
+## The look numbers: `life`, the data file when unset.
+func _life() -> LifeSettings:
+	return life if life != null else DEFAULT_LIFE
+
+
 ## 1 until `full_ms`, then linear to 0 at `end_ms`.
 static func hold_then_fade(age_ms: int, full_ms: int, end_ms: int) -> float:
 	if age_ms <= full_ms:
@@ -422,6 +444,7 @@ func _make_ring() -> void:
 	_kind.resize(_size)
 	_born.resize(_size)
 	_look.resize(_size)
+	_later.resize(_size)
 	_geo.resize(_size * GEO_STRIDE)
 	_line_points.resize(_size * 8)  # Two lines of four numbers for each slot.
 	_line_width.resize(_size * 2)
@@ -432,6 +455,7 @@ func _make_ring() -> void:
 	_quad_alpha.resize(_size)
 	_quad_look.resize(_size)
 	flashes.ensure(_size * CODED_PER_SLOT)
+	_bombs.resize(_size)
 	_empty()
 
 
@@ -443,6 +467,7 @@ func _empty() -> void:
 	_lines = 0
 	_quads = 0
 	flashes.begin()
+	_bombs.begin()
 
 
 func _read_dp() -> void:  # dp changes with the window.
@@ -546,7 +571,9 @@ func _seen(snap: MatchSnapshot, x: int, y: int) -> bool:
 ## the muzzle, which is on the way to the target and no farther than it, and for a hitscan weapon
 ## a tracer from there to the target's position. The ends are the event's, not the rows', lifted to
 ## the weapon's muzzle height. The flash needs the shooter's tile seen, the tracer either end's: a
-## tracer with one end seen is clipped to the seen tiles (`_last_seen_point`).
+## tracer with one end seen is clipped to the seen tiles (`_last_seen_point`). A bomber's weapon
+## (a row in `LifeSettings.bomb_kind`) drops a bomb instead of the tracer (`BombFall`, P887), where
+## the target's tile is seen.
 func _add_shot(snap: MatchSnapshot, at: int, now: int) -> void:
 	var events: PackedInt32Array = snap.events
 	var shooter_at: Vector2 = Vector2(events[at + 2], events[at + 3])  # Milli-tiles.
@@ -565,7 +592,11 @@ func _add_shot(snap: MatchSnapshot, at: int, now: int) -> void:
 	var along: float = 1.0 if span <= reach else reach / span  # The muzzle's share of the line.
 	var muzzle: Vector2 = shooter.lerp(target, along)
 	var speeds: PackedInt32Array = snap.weapon_projectile_speed
-	if weapon >= 0 and weapon < speeds.size() and speeds[weapon] == 0:
+	var bomb: int = _bombs.kind_index(_life().bomb_kind.get(weapon_id, &""))
+	if bomb >= 0:
+		if target_seen:  # A bomb falls onto the target: its tile is the one the fog tests.
+			_add_bomb(snap, at, now, bomb, along)
+	elif weapon >= 0 and weapon < speeds.size() and speeds[weapon] == 0:
 		var from: Vector2 = muzzle
 		var to: Vector2 = target
 		var muzzle_at: Vector2 = shooter_at.lerp(target_at, along)  # The muzzle's ground point.
@@ -581,6 +612,19 @@ func _add_shot(snap: MatchSnapshot, at: int, now: int) -> void:
 		var settings: LifeSettings = life if life != null else DEFAULT_LIFE
 		var back: float = settings.muzzle_back_px.get(weapon_id, settings.muzzle_back_default_px)
 		_push(Kind.MUZZLE, now, muzzle, Vector2(heading, back), side)
+
+
+## A bomb of kind `bomb` (`BombFall.kind_index`) for the SHOT at `at`: it falls from under the
+## shooter, `along` of the way to the target (the muzzle's share), to the target's ground point.
+## The slot keeps both ground points (with their relief) and the release height (`BombFall`).
+func _add_bomb(snap: MatchSnapshot, at: int, now: int, bomb: int, along: float) -> void:
+	var events: PackedInt32Array = snap.events
+	var shooter_at: Vector2 = Vector2(events[at + 2], events[at + 3])
+	var target_at: Vector2 = Vector2(events[at + 6], events[at + 7])
+	var release_at: Vector2 = shooter_at.lerp(target_at, along)
+	var drop: float = BombFall.release_px(snap, world_sort, snap.index_of(events[at + 1]))
+	_push(Kind.BOMB, now, _lifted(release_at, 0.0), _lifted(target_at, 0.0), drop)
+	_bombs.set_slot((_head - 1 + _size) % _size, bomb, release_at, target_at, _look_id)
 
 
 ## The world px of the ground point `at` (milli-tiles, rounded to the milli) lifted `lift` px, and
@@ -678,10 +722,24 @@ func _add_death(snap: MatchSnapshot, at: int, now: int) -> void:
 		sheet, World.Armour.INFANTRY if infantry else World.Armour.LIGHT
 	)
 	var at_ground: Vector2 = Vector2(events[at + 2], events[at + 3])
+	var delay: int = _bombed_ms(snap, events[at + 1])  # A bomb's target: at its landing.
 	if infantry:
-		_push(Kind.FADE, now, _lifted(at_ground, lift), Vector2.ZERO, FADE_PX)
+		_push(Kind.FADE, now + delay, _lifted(at_ground, lift), Vector2.ZERO, FADE_PX)
 	else:
-		_push(Kind.BURST, now, _lifted(at_ground, 0.0), Vector2.ZERO, BURST_PX)
+		_push(Kind.BURST, now + delay, _lifted(at_ground, 0.0), Vector2.ZERO, BURST_PX)
+	_later[(_head - 1 + _size) % _size] = int(delay > 0)
+
+
+## How long after this tick the bomb that killed unit `id` lands (`BombFall.delay_ms`): the delay of
+## the first SHOT of this tick's events aimed at it by a weapon that drops a bomb, 0 for none.
+func _bombed_ms(snap: MatchSnapshot, id: int) -> int:
+	var events: PackedInt32Array = snap.events
+	for at: int in range(0, events.size(), World.EVENT_STRIDE):
+		if events[at] == World.Event.SHOT and events[at + 4] == id:
+			var delay: int = BombFall.delay_ms(snap, events[at + 5], _life())
+			if delay > 0:
+				return delay
+	return 0
 
 
 ## [DIED, id, x, y, type, owner, 4, 0], a captive lifted out at its pick-up (ADR 0056 section 6):
@@ -733,6 +791,7 @@ func _push(kind: int, now: int, from: Vector2, to: Vector2, size: float) -> void
 	_count = mini(_count + 1, _size)
 	_kind[slot] = kind
 	_born[slot] = now
+	_later[slot] = 0
 	_look[slot] = LifeClock.mix(_look_id, _look_salt * KINDS + kind)
 	var at: int = slot * GEO_STRIDE
 	_geo[at] = from.x
@@ -749,6 +808,7 @@ func _plan() -> void:
 	_lines = 0
 	_quads = 0
 	flashes.begin()
+	_bombs.begin()
 	if _count == 0:
 		return
 	var now: int = int(clock.call())
@@ -762,7 +822,9 @@ func _plan() -> void:
 	for _step: int in _count:
 		var kind: int = _kind[slot]
 		var age: int = maxi(now - _born[slot], 0)
-		if age < lifetime_ms(kind):
+		# A bomb's target starts at the landing (P887): not drawn before it.
+		var started: bool = now >= _born[slot] or _later[slot] == 0
+		if started and age < lifetime_ms(kind):
 			_plan_effect(slot, kind, age, unit)
 		slot += 1
 		if slot == _size:
@@ -798,6 +860,9 @@ func _plan_effect(slot: int, kind: int, age: int, unit: float) -> void:
 		var life_ms: int = lifetime_ms(Kind.BURST)
 		var alpha: float = hold_then_fade(age, hold_ms(Kind.BURST), life_ms)
 		_add_flipbook(REGION_SMOKE, flipbook_frame(age, life_ms), x, y, size, alpha)
+	elif kind == Kind.BOMB:
+		var fall: float = float(age) / float(lifetime_ms(Kind.BOMB))
+		_bombs.plan(slot, Vector2(x, y), Vector2(_geo[at + 2], _geo[at + 3]), size, fall)
 	else:
 		var left: float = 1.0 - float(age) / float(lifetime_ms(Kind.FADE))
 		_add_quad(REGION_PUFF, x, y, size, FADE_ALPHA * left)
@@ -942,3 +1007,4 @@ func _draw() -> void:
 		var region: Rect2 = _page_regions[which] if which < REGION_SMOKE else _cell(which, index)
 		draw_texture_rect_region(page, quad_rect(index), region, tint)
 		_drawn_quads += 1
+	_bombs.draw(self, page)  # The falling bombs, over the flashes and the dust (P887).

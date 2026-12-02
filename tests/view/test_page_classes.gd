@@ -87,6 +87,32 @@ func test_the_mission_page_holds_every_sheet_and_the_band_inside_the_budget() ->
 	_assert_class("mission cross", page, -1)
 
 
+## B35: every shipped mission bakes its own page the way `WorldSort.bake` does, its captives
+## (`include`) and the other faction's sheets of its neutral vehicles (`cross_players`) with them,
+## and that page with today's band stays inside the budget.
+func test_every_mission_page_with_its_neutral_vehicles_fits_the_budget() -> void:
+	for file: String in DirAccess.get_files_at("res://data/scenarios"):
+		if not file.begins_with("mission_") or not file.ends_with(".tres"):
+			continue
+		var scenario: ScenarioDef = load("res://data/scenarios/" + file) as ScenarioDef
+		var ids: Dictionary[StringName, bool] = WorldSort.art_ids(scenario)
+		var sheets: Array[IsoSheetDef] = []
+		for sheet: IsoSheetDef in IsoAtlas.load_sheets():
+			if ids.has(sheet.art_id):
+				sheets.append(sheet)
+		var players: Array[IsoPlayerArt] = WorldSort.player_arts(scenario, sheets)
+		var include: Array[StringName] = WorldSort.mission_only_ids(sheets)
+		var cross: Dictionary[StringName, PackedInt32Array] = WorldSort.cross_players(
+			scenario, players.size()
+		)
+		for path: String in [IsoAtlas.NEUTRAL_SHEET, IsoAtlas.MARK_SHEET]:
+			sheets.append(IsoAtlas.load_neutral_sheet(path))
+		var page: Vector2i = IsoAtlas.planned_page(
+			sheets, players, 1.0, Callable(), IsoAtlas.PAGE_SORTED, include, _band(&""), cross
+		)
+		_assert_class("mission %s %s" % [file.get_basename(), cross.keys()], page.y, -1)
+
+
 func test_every_relief_class_leaves_a_kit_room_of_todays_band_plus_the_p744_trigger() -> void:
 	var rooms: Array[Array] = [
 		["relief cross", _joint(CROSS, false), ROOM_RELIEF_CROSS],
