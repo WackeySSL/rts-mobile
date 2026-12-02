@@ -31,6 +31,14 @@ const GROUND: int = 0
 const OVERHEAD: int = 1
 const SHOWN: int = 2
 const ART: String = "res://assets/art/svg/missions/"
+## The looks an item or a map decal may name, each to its art file under `ART`.
+const ITEM_LOOKS: Dictionary[StringName, String] = {
+	&"recorder": "recorder.svg",
+	&"crate": "crate_fossil.svg",
+	&"crate_renew": "crate_renew.svg",
+	&"core": "crate_renew.svg",
+	&"wreck": "wreck.svg",
+}
 const SIGN: Texture2D = preload(ART + "captive_sign.svg")
 const CARRIED: Texture2D = preload(ART + "carried.svg")
 const FLARE: Texture2D = preload(ART + "flare_mark.svg")
@@ -93,13 +101,8 @@ func _init() -> void:
 	for step: int in RING_STEPS + 1:
 		_charge.append(load(ART + "ring_charge_%d.svg" % step) as Texture2D)
 		_claim.append(load(ART + "ring_claim_%d.svg" % step) as Texture2D)
-	_items = {
-		&"recorder": load(ART + "recorder.svg"),
-		&"crate": load(ART + "crate_fossil.svg"),
-		&"crate_renew": load(ART + "crate_renew.svg"),
-		&"core": load(ART + "crate_renew.svg"),
-		&"wreck": load(ART + "wreck.svg"),
-	}
+	for look: StringName in ITEM_LOOKS:
+		_items[look] = load(ART + ITEM_LOOKS[look])
 
 
 func _process(_delta: float) -> void:
@@ -174,7 +177,8 @@ func _find_decals(snap: MatchSnapshot, player: int) -> void:
 		return
 	for index: int in mini(map.decal_looks.size(), map.decal_cells.size()):
 		var cell: Vector2i = map.decal_cells[index]
-		if snap.fog.is_explored(player, cell.y * snap.map_cols + cell.x):
+		var cell_index: int = cell.y * snap.map_cols + cell.x
+		if not FogLayer.covers(snap.fog, player) or snap.fog.is_explored(player, cell_index):
 			var at: Vector2i = (
 				cell * World.MILLI_PER_TILE + Vector2i.ONE * (World.MILLI_PER_TILE / 2)
 			)
