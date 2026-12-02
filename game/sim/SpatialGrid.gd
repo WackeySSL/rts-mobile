@@ -83,7 +83,7 @@ func rebuild(xs: PackedInt32Array, ys: PackedInt32Array, count: int) -> void:
 	var cell: int = cell_milli
 	var width: int = cols
 	var total: int = clampi(count, 0, _capacity) if width > 0 else 0
-	for row: int in range(total - 1, -1, -1):
+	for row: int in range(total):  # P195g-1 DIAGNOSTIC: lists in descending row order
 		var column: int = xs[row] / cell
 		var line: int = ys[row] / cell
 		if column < 0:
