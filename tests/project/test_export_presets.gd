@@ -24,8 +24,12 @@ const BAKE_INPUTS: String = (
 	+ ", tools/capture/*"
 	+ ", tools/missions/*"
 )
-## Plan row B31: what only the Play build leaves out.
-const DEV_SCENES: String = "scenes/dev/*"
+## Plan rows B31 and B32: what only the Play build leaves out: the developer scenes, the developer
+## data and the scenarios built on it (main.tscn names its default scenario by path since B32).
+const DEV_SCENES: String = (
+	"scenes/dev/*, data/dev/*, data/scenarios/controls_test.tres, data/scenarios/dev_*"
+	+ ", data/scenarios/perf_*, data/scenarios/walls_sandbox.tres"
+)
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 
 const SECTION: String = "preset.1"
@@ -186,17 +190,27 @@ func test_android_internal_preset_is_the_gradle_aab_play_build() -> void:
 ## Plan row B31: the Play build (release, no `dev_menu` feature, so `DevRoutes.is_enabled()` is
 ## false) leaves the developer routes out. The debug Android preset opens the dev menu through
 ## OS.is_debug_build(), Android perf and Web through the `dev_menu` feature: they keep them.
-## data/dev stays in every preset: scenes/main.tscn's default scenario (controls_test) loads
-## data/dev/arena files, so the Play build needs them. scripts/ci/check-aab.sh checks the bundle.
+## B32: the same for data/dev and the dev scenarios (controls_test, dev_*, perf_*, walls_sandbox),
+## which the dev routes open; scenes/main.tscn names controls_test by path, not as a dependency.
+## The shipped skirmish scenario stays in every preset. scripts/ci/check-aab.sh checks the bundle.
 func test_only_the_play_build_leaves_the_dev_scenes_out() -> void:
 	var config: ConfigFile = _config()
-	var dev_scene: String = DevRoutes.DEV_MENU_SCENE
-	var dev_data: String = DevRoutes.PERF_AI_LEVEL
+	var dev_paths: Array[String] = [
+		DevRoutes.DEV_MENU_SCENE,
+		DevRoutes.PERF_AI_LEVEL,
+		DevRoutes.PERF_BASES_SCENARIO,
+		DevRoutes.STRIKE_TEST_SCENARIO,
+		"res://data/scenarios/controls_test.tres",
+		"res://data/scenarios/walls_sandbox.tres",
+	]
 	for section: String in ALL_PRESETS:
 		var exclude: String = config.get_value(section, "exclude_filter", "")
-		var dropped: bool = _filter_matches(exclude, dev_scene)
-		assert_bool(dropped).override_failure_message(section).is_equal(section == INTERNAL)
-		assert_bool(_filter_matches(exclude, dev_data)).override_failure_message(section).is_false()
+		for path: String in dev_paths:
+			var dropped: bool = _filter_matches(exclude, path)
+			var where: String = "%s %s" % [section, path]
+			assert_bool(dropped).override_failure_message(where).is_equal(section == INTERNAL)
+		var shipped: bool = _filter_matches(exclude, DevRoutes.SKIRMISH_DERRICK)
+		assert_bool(shipped).override_failure_message(section).is_false()
 
 
 func test_android_presets_name_the_three_icon_files() -> void:

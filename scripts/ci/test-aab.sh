@@ -6,7 +6,8 @@
 # the real Godot, Gradle and bundletool print is the android-aab job's to prove.
 # Part 1 (check-aab.sh): a good bundle passes; one failing bundle per check (package, debuggable, permission, screen
 #   orientation, App ID not Google's test ID, no App ID, a missing library, another ABI, a test path, a scenes/dev
-#   path, library bytes, unsigned, ELF or alignment verdict, a bundletool jar of another SHA-256) and the usage errors.
+#   or data/dev path, library bytes, unsigned, ELF or alignment verdict, a bundletool jar of another SHA-256) and the
+#   usage errors.
 # Part 2 (export-android.sh --aab): the Godot call, the plugin install before it, [editor_plugins] present during the
 #   export and gone after it (also after a failed export, a failed check and a plugin that saves settings), a dirty
 #   project.godot kept as it was, an existing [editor_plugins] refused, --release with --aab refused, the exit codes
@@ -211,6 +212,12 @@ check "a tests/ path fails" 1 "the bundle holds test files"
 bundle devscene assetPackInstallTime/assets/scenes/dev/dev_menu.tscn.remap
 chk devscene
 check "a scenes/dev path fails (B31)" 1 "the bundle holds developer scenes: assetPackInstallTime/assets/scenes/dev/dev_menu.tscn.remap"
+bundle devdata assetPackInstallTime/assets/data/dev/arena/rules.tres.remap
+chk devdata
+check "a data/dev path fails (B32)" 1 "the bundle holds developer data: assetPackInstallTime/assets/data/dev/arena/rules.tres.remap"
+bundle devscenario assetPackInstallTime/assets/data/scenarios/perf_bases.tres.remap
+chk devscenario
+check "a dev scenario fails (B32)" 1 "the bundle holds developer data: assetPackInstallTime/assets/data/scenarios/perf_bases.tres.remap"
 bundle noscene -assetPackInstallTime/assets/scenes/main.tscn.remap
 chk noscene
 check "a bundle without the boot scene fails" 1 "the bundle lacks assets/scenes/main.tscn.remap in base/ or assetPackInstallTime/"
