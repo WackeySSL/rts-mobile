@@ -1212,11 +1212,23 @@ id = &"missions-retry"
 title = "Retry with an ad"
 body = "When an ad is ready, the result shows one more button: RETRY WITH +500 CREDITS, with the AD mark and the line \"No third star on this try\" under it. It is your choice: tap it to watch a short ad, and once the ad has paid, the same mission starts again with 500 more credits. That try can win you the first two stars, never the third; a restart of that try from the pause menu keeps the bonus. Close the ad early and nothing changes; RETRY still plays the mission without the bonus. With no ad ready the button does not show, and there is never an ad in the battle itself"
 
+[sub_resource type="Resource" id="e168"]
+script = ExtResource("3_ent")
+id = &"missions-closed-types"
+title = "Closed buildings and units"
+body = "A mission may close some buildings or units for you. Their cards are not in the drawer at all, and the other cards close up with no gap; a tab whose every card is closed stays, with no cards on it. Something that happens in the mission can open them; the card then appears in its place"
+
+[sub_resource type="Resource" id="e169"]
+script = ExtResource("3_ent")
+id = &"missions-claim"
+title = "Claiming vehicles"
+body = "A ring fills round the vehicle while only your units are near; an enemy nearby empties it. When it is full the vehicle is yours, with a flash"
+
 [sub_resource type="Resource" id="s20"]
 script = ExtResource("2_sec")
 id = &"missions"
 title = "Missions"
-entries = Array[ExtResource("3_ent")]([SubResource("e157"), SubResource("e158"), SubResource("e159"), SubResource("e160"), SubResource("e161"), SubResource("e162"), SubResource("e163"), SubResource("e164"), SubResource("e167"), SubResource("e165"), SubResource("e166")])
+entries = Array[ExtResource("3_ent")]([SubResource("e157"), SubResource("e158"), SubResource("e159"), SubResource("e160"), SubResource("e161"), SubResource("e162"), SubResource("e163"), SubResource("e164"), SubResource("e167"), SubResource("e165"), SubResource("e166"), SubResource("e168"), SubResource("e169")])
 
 [resource]
 script = ExtResource("1_def")

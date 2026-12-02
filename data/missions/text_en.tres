@@ -18,7 +18,9 @@
 ; to the copy with the lead's two corrections, the help title, the tuning and the look). The words of
 ; Silent Parks and Open the Yard (`mission.c2m1.*`, `mission.c2m2.*`, P730) are approved by Michael,
 ; 2026-12-02 (his yes to the copy, the reveal per visit, the column warning, the help line and the
-; tuning).
+; tuning). The words of Glass Farm and Salvage (`mission.c2m3.*`, `mission.c2m4.*`, P731) are
+; approved by Michael, 2026-12-02 (his yes to the copy with the Bore Rig's keep line and the two
+; help titles).
 
 [ext_resource type="Script" path="res://game/ui/tutorial/TutorialTextDef.gd" id="1_text"]
 
@@ -136,7 +138,25 @@ keys = PackedStringArray(
 "mission.c2m2.obj.all",
 "mission.c2m2.msg.start",
 "mission.c2m2.msg.freed",
-"mission.c2m2.msg.column"
+"mission.c2m2.msg.column",
+"mission.c2m3.hook",
+"mission.c2m3.brief",
+"mission.c2m3.obj.survive",
+"mission.c2m3.obj.parks",
+"mission.c2m3.obj.all",
+"mission.c2m3.msg.start",
+"mission.c2m3.msg.hall",
+"mission.c2m3.msg.last",
+"mission.c2m4.hook",
+"mission.c2m4.brief",
+"mission.c2m4.obj.claim",
+"mission.c2m4.obj.home",
+"mission.c2m4.obj.lost",
+"mission.c2m4.obj.keep",
+"mission.c2m4.obj.wagon",
+"mission.c2m4.msg.start",
+"mission.c2m4.msg.team",
+"mission.c2m4.msg.claimed"
 )
 words = PackedStringArray(
 "The Treadline",
@@ -250,5 +270,23 @@ words = PackedStringArray(
 "Get all 3 engineers out",
 "The outpost is by the lake. Seven minutes. Move.",
 "The wall is down. Load them up and go.",
-"Their column is close. Get the last of them out now."
+"Their column is close. Get the last of them out now.",
+"Ironward tanks are coming for the valley's wind parks while the Motor Hall is still being rebuilt.",
+"Six {renew_power}s feed the Glass Farm, and Ironward means to flatten them. Our {renew_factory} is still being rebuilt and will not open for four minutes; until then, hold with what you have. Keep at least four of the parks turning for eight minutes and Ironward will give up the valley.",
+"Hold the valley for 8 minutes",
+"Keep at least 4 of the 6 {renew_power}s standing",
+"Lose none of the {renew_power}s",
+"Tanks on the ridge road. Guard the parks.",
+"The {renew_factory} can be built again. Get tanks out.",
+"Two minutes left. They are sending everything.",
+"Ironward left a test bore rig in the woods when the ground gave way under it.",
+"When the ground gave way under Ironward's test bore rig, its crew left it in a clearing in the woods past the ford. Their salvage team is on the way. Get there first and keep your units round the {mission_bore_rig} until it is ours, then drive it home to our {renew_factory}. If they hold it for forty seconds, they tow it away.",
+"Claim the {mission_bore_rig}",
+"Drive the {mission_bore_rig} to the {renew_factory}",
+"Keep Ironward off the {mission_bore_rig}",
+"Keep the {mission_bore_rig} in one piece",
+"Destroy the salvage team's {fossil_bunk_wagon}",
+"The rig is past the ford, in the woods. Move.",
+"Their salvage team is over the ridge.",
+"The rig is ours. Bring it home."
 )

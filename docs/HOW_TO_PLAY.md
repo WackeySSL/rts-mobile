@@ -279,14 +279,14 @@ and never changed; when a row is deleted, add its id to `RETIRED` in
 | missions-retry | Lose a mission | When an ad is ready, the result shows one more button: RETRY WITH +500 CREDITS, with the AD mark and the line "No third star on this try" under it. It is your choice: tap it to watch a short ad, and once the ad has paid, the same mission starts again with 500 more credits. That try can win you the first two stars, never the third; a restart of that try from the pause menu keeps the bonus. Close the ad early and nothing changes; RETRY still plays the mission without the bonus. With no ad ready the button does not show, and there is never an ad in the battle itself | |
 | missions-convoy | Watch a convoy in a mission | A convoy drives itself along its dotted route and stops while an enemy is near it. You cannot select or command it; guard it | |
 | missions-items | Find an object in a mission | An object shows only once one of your units has come near it. A unit that walks over it picks it up and carries it, with a small tag over its head; bring it to the marked area |  |
+| missions-closed-types | Open the build drawer in a mission | A mission may close some buildings or units for you. Their cards are not in the drawer at all, and the other cards close up with no gap; a tab whose every card is closed stays, with no cards on it. Something that happens in the mission can open them; the card then appears in its place |  |
+| missions-claim | Stand a unit next to an abandoned vehicle in a mission | A ring fills round the vehicle while only your units are near; an enemy nearby empties it. When it is full the vehicle is yours, with a flash |  |
 
 ## Not yet in the game
 Menus and rewards get their entries when their phase ships them (ROADMAP Phases 5-6).
 
 | Id | Action | Result | Teach |
 |---|---|---|---|
-| later-mission-closed-types | Open the build drawer in a mission | Not shown yet (missions come with their first chapter): a mission may close some buildings or units for you. Their cards are not in the drawer at all, and the other cards close up with no gap; a tab whose every card is closed stays, with no cards on it. Something that happens in the mission can open them; the card then appears in its place | |
 | later-mission-charges | Stand a charge-setting unit next to a target in a mission | Not shown yet: a ring fills round the target while your unit stays; leave and it empties. When it is full the charge goes off | yes |
-| later-mission-claim | Stand a unit next to an abandoned vehicle in a mission | Not shown yet: a ring fills round the vehicle while only your units are near; an enemy nearby empties it. When it is full the vehicle is yours, with a flash | yes |
 | later-mission-unseen | Stay unseen in a mission | Not shown yet: while you must stay unseen, every enemy you can see shows how far it sees as a faint red ring. Keep your units outside the rings | yes |
 | later-gas-fields | Gas fields | Not shown yet: every field is oil. Once a map names its gas fields, one shows a pale crust with a glowing vent instead of a black pool, with the same full, half and dry steps | |

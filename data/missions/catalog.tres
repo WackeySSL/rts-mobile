@@ -11,6 +11,8 @@
 [ext_resource type="Resource" path="res://data/missions/c1m6.tres" id="9_c1m6"]
 [ext_resource type="Resource" path="res://data/missions/c2m1.tres" id="10_c2m1"]
 [ext_resource type="Resource" path="res://data/missions/c2m2.tres" id="11_c2m2"]
+[ext_resource type="Resource" path="res://data/missions/c2m3.tres" id="12_c2m3"]
+[ext_resource type="Resource" path="res://data/missions/c2m4.tres" id="13_c2m4"]
 
 [sub_resource type="Resource" id="Chapter_1"]
 script = ExtResource("2_chapter")
@@ -24,7 +26,7 @@ script = ExtResource("2_chapter")
 number = 2
 side = &"renew"
 planned = 6
-missions = Array[ExtResource("3_mission")]([ExtResource("10_c2m1"), ExtResource("11_c2m2")])
+missions = Array[ExtResource("3_mission")]([ExtResource("10_c2m1"), ExtResource("11_c2m2"), ExtResource("12_c2m3"), ExtResource("13_c2m4")])
 
 [resource]
 script = ExtResource("1_cat")

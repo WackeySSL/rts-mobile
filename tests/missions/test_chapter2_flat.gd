@@ -52,7 +52,7 @@ func test_a_seed_plays_the_same_twice_and_the_setup_applies() -> void:
 		assert_int(MenuFlow.mission_setup(mission).apply(runner)).is_equal(OK)
 
 
-func test_neither_is_a_mixed_match_and_chapter_2_lists_both() -> void:
+func test_neither_is_a_mixed_match_and_chapter_2_opens_with_both() -> void:
 	for id: StringName in IDS:
 		var world: World = World.from_scenario(
 			load(_mission(id).scenario_path) as ScenarioDef,
@@ -62,7 +62,7 @@ func test_neither_is_a_mixed_match_and_chapter_2_lists_both() -> void:
 	var catalog: MissionCatalog = load("res://data/missions/catalog.tres") as MissionCatalog
 	var chapter: MissionChapterDef = catalog.chapters[1]
 	assert_str(String(chapter.side)).is_equal("renew")
-	assert_int(chapter.missions.size()).is_equal(2)
+	assert_int(chapter.missions.size()).is_greater_equal(IDS.size())
 	for i: int in IDS.size():
 		assert_str(String(chapter.missions[i].id)).is_equal(String(IDS[i]))
 		assert_int(chapter.missions[i].place).is_equal(i + 1)

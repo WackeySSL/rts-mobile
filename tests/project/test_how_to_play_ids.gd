@@ -48,6 +48,8 @@ const RETIRED: Array[String] = [
 	"later-missions-result",
 	"later-mission-convoy",  ## Moved to Missions as `missions-convoy` with Ford Run (P715).
 	"later-mission-items",  ## Moved to Missions as `missions-items` with Black Box (P716).
+	"later-mission-closed-types",  ## Moved to Missions as `missions-closed-types` (Glass Farm, P731).
+	"later-mission-claim",  ## Moved to Missions as `missions-claim` with Salvage (P731).
 ]
 
 

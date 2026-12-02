@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="TutorialScriptDef" format=3]
+
+[ext_resource type="Script" path="res://game/ai/TutorialScriptDef.gd" id="1_vv4rd"]
+[ext_resource type="Script" path="res://game/ai/TutorialStepDef.gd" id="2_0t55a"]
+
+[sub_resource type="Resource" id="Resource_1hseu"]
+script = ExtResource("2_0t55a")
+id = &"breakers"
+action = 0
+action_type = &"renew_rocket"
+count = 30
+target = 0
+
+[sub_resource type="Resource" id="Resource_2iuo2"]
+script = ExtResource("2_0t55a")
+id = &"hall"
+threshold = 3615
+action = 0
+action_type = &"renew_factory"
+count = 1
+target = 0
+
+[sub_resource type="Resource" id="Resource_caecc"]
+script = ExtResource("2_0t55a")
+id = &"place"
+after_step = &"hall"
+action = 4
+action_type = &"renew_factory"
+target_tile = Vector2i(7, -1)
+
+[sub_resource type="Resource" id="Resource_5l7b6"]
+script = ExtResource("2_0t55a")
+id = &"tanks"
+after_step = &"place"
+action = 0
+action_type = &"renew_tank"
+count = 10
+target = 0
+
+[sub_resource type="Resource" id="Resource_0cikh"]
+script = ExtResource("2_0t55a")
+id = &"meet_0"
+threshold = 600
+target = 0
+target_tile = Vector2i(33, 12)
+
+[sub_resource type="Resource" id="Resource_x4m55"]
+script = ExtResource("2_0t55a")
+id = &"meet_1"
+threshold = 1950
+target = 0
+target_tile = Vector2i(32, 32)
+
+[sub_resource type="Resource" id="Resource_5nkuy"]
+script = ExtResource("2_0t55a")
+id = &"meet_2"
+threshold = 3300
+target = 0
+target_tile = Vector2i(38, 23)
+
+[sub_resource type="Resource" id="Resource_ug8b1"]
+script = ExtResource("2_0t55a")
+id = &"meet_3"
+threshold = 4650
+target = 0
+target_tile = Vector2i(32, 32)
+
+[sub_resource type="Resource" id="Resource_71f3r"]
+script = ExtResource("2_0t55a")
+id = &"meet_4"
+threshold = 5775
+target = 0
+target_tile = Vector2i(33, 12)
+
+[resource]
+script = ExtResource("1_vv4rd")
+steps = Array[ExtResource("2_0t55a")]([SubResource("Resource_1hseu"), SubResource("Resource_2iuo2"), SubResource("Resource_caecc"), SubResource("Resource_5l7b6"), SubResource("Resource_0cikh"), SubResource("Resource_x4m55"), SubResource("Resource_5nkuy"), SubResource("Resource_ug8b1"), SubResource("Resource_71f3r")])
+id = &"c2m3_bot"
+think_period = 5

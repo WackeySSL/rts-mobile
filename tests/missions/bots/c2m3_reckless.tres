@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TutorialScriptDef" format=3]
+
+[ext_resource type="Script" path="res://game/ai/TutorialScriptDef.gd" id="1_wrfjb"]
+[ext_resource type="Script" path="res://game/ai/TutorialStepDef.gd" id="2_l1xn1"]
+
+[sub_resource type="Resource" id="Resource_61t8x"]
+script = ExtResource("2_l1xn1")
+id = &"away"
+action = 2
+target = 0
+target_tile = Vector2i(2, 42)
+
+[resource]
+script = ExtResource("1_wrfjb")
+steps = Array[ExtResource("2_l1xn1")]([SubResource("Resource_61t8x")])
+id = &"c2m3_reckless"
+think_period = 5
