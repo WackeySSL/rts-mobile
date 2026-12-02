@@ -67,7 +67,8 @@ func test_a_bomber_shot_drops_a_bomb_and_no_tracer_and_keeps_its_flash() -> void
 		_layer._plan()
 		assert_int(_layer.bombs().count()).override_failure_message(weapon_id).is_equal(1)
 		assert_int(_layer.line_count()).is_equal(0)  # No tracer.
-		assert_int(_layer.quad_count()).is_equal(1)  # The flash at the bomber.
+		assert_int(_layer.quad_count()).is_equal(0)  # The flash is coded (P888), not a quad.
+		assert_int(_layer.flashes.count()).is_equal(2)  # The flash at the bomber: halo and core.
 		assert_vector(_layer.bombs().size(0)).is_equal_approx(
 			Vector2(22.0, _layer.bombs().size(0).y), Vector2(0.001, 0.0)
 		)

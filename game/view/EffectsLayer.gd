@@ -47,14 +47,14 @@ extends Node2D
 ## for), everything else as quads of one atlas (ADR 0011 section 3, z 50 in ADR 0023 section 2).
 ##
 ## A bomber's hitscan SHOT drops a falling bomb instead of a tracer (P887, `BombFall`): the baked
-## bomb body falls from under the bomber to the target over `bomb_fall_ms`, drawn from the same
-## page after the quads; the flash at the bomber stays.
+## bomb body falls to the target over `bomb_fall_ms`, drawn after the quads; the flash stays.
 ##
-## A shell that overflowed the slot pool (P42b) has a SHOT and no IMPACT. The snapshot has no
-## overflow count and STYLE.md names no look for it, so it gets what any projectile SHOT gets: the
-## flash and no puff. Its damage shows in the health bar. The shipped data keeps that count at 0.
+## A shell that overflowed the slot pool (P42b) has a SHOT and no IMPACT: it gets the flash and no
+## puff, and its damage shows in the health bar. The shipped data keeps that count at 0.
 
-enum Kind { FLASH, TRACER, PUFF, BURST, FADE, BOMB }
+## P888's MUZZLE and IMPACT_FLASH (the FLASH sprite stays for a claim and for reduced effects) and
+## P887's BOMB (the falling bomb body).
+enum Kind { FLASH, TRACER, PUFF, BURST, FADE, MUZZLE, IMPACT_FLASH, BOMB }
 
 const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
 ## Regions of the effects atlas in px of the imported texture (STYLE.md); a quad is square, drawn at
@@ -86,11 +86,12 @@ const FLIPBOOK_FILL: Array[float] = [SMOKE_FILL, DUST_FILL]
 ## The names of `REGIONS` on the effects page (`FxPage.effects_key`), indexed by REGION_*: FxPage
 ## packs them under these names and the layer reads them back by the same.
 const PAGE_KEYS: Array[StringName] = [&"burst", &"puff", &"flash"]
-const KINDS: int = 6  ## Kind's size: the stride of a look's salt.
+const KINDS: int = 8  ## Kind's size: the stride of a look's salt.
 
-## STYLE.md times in ms of match time: the lifetime of each Kind (a puff's and a burst's are read
-## from `life`, `lifetime_ms`), then the times inside it.
-const LIFETIME_MS: PackedInt32Array = [100, 120, 0, 0, 700, 0]
+## STYLE.md times in ms of match time: the lifetime of each Kind (0: read from `life`).
+const LIFETIME_MS: PackedInt32Array = [100, 120, 0, 0, 700, 0, 0, 0]
+## The coded quads (shader modes) one ring slot adds: a flash's halo and its core.
+const CODED_PER_SLOT: int = 2
 const FLASH_FULL_MS: int = 40  ## Alpha 1 up to here, then linear to 0 at the lifetime.
 ## A shell's dust and a burst's smoke do not grow here: their flipbooks swell by themselves (P765).
 ## They hold full alpha for `hold_ms` and then fade linearly to the end of their life.
@@ -107,10 +108,11 @@ const TRACER_STEP_MILLI: int = 250  ## A quarter tile: how far a clipped tracer 
 ## A blast's burst (a rupture's, P112b, a mine's and a splash's) is a smoke quad whose late frames
 ## are as wide as the damage circle on the ground; its base anchor stands on the ground point.
 
-## Ring slots; the setter makes a new, empty ring. 320 since P765: the flipbook lifetimes (a burst
-## lives 2600 ms) let the fights of perf_bases (11 live effects overwritten at 128, none at 192),
-## perf_air (7 at 256) and perf_arena overwrite live effects; at 320 none of the three does.
-@export var capacity: int = 320:
+## Ring slots; the setter makes a new, empty ring. 320 since P765 (the flipbook lifetimes, a burst
+## lives 2600 ms, make perf_bases, perf_air and perf_arena overwrite live effects below it), 416
+## since P888 and P887: an impact's flash and a falling bomb are slots of their own (at 384
+## perf_air still overwrote 2 live effects; at 416 none).
+@export var capacity: int = 416:
 	set(value):
 		capacity = maxi(value, 1)
 		_make_ring()
@@ -194,6 +196,8 @@ const TRACER_STEP_MILLI: int = 250  ## A quarter tile: how far a clipped tracer 
 
 ## Match time in ms that effects age and expire by (`_match_ms`, set in `_init`). Tests replace it.
 var clock: Callable
+## The frame's flash quads in shader modes (P888), painted by `_paint_coded`; public for the tests.
+var flashes: FlashPlan = FlashPlan.new()
 
 ## The effects page the quads are drawn from (`FxPage`) and where each of `REGIONS` is on it.
 var _page: FxPage = FxPage.shared()
@@ -230,6 +234,7 @@ var _quad_region: PackedInt32Array = PackedInt32Array()
 var _quad_frame: PackedInt32Array = PackedInt32Array()  ## A flipbook quad's cell, else 0.
 var _quad_alpha: PackedFloat32Array = PackedFloat32Array()
 var _quad_look: PackedInt32Array = PackedInt32Array()
+var _uv: Rect2 = _page.uv_region()  ## The page's UV cell the coded quads draw.
 var _lines: int = 0
 var _quads: int = 0
 var _drawn_lines: int = 0
@@ -267,19 +272,23 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 	# ProjectileLayer is processed before this layer (its node comes first in main.tscn and
 	# perf_arena.tscn), so the exhaust painted below is this frame's plan, not the last one.
-	if projectiles != null and (projectiles.exhaust_count() > 0 or projectiles.drawn_exhaust() > 0):
-		_fx.queue_redraw()  # The missiles' exhaust (P883), and the frame that clears it.
+	var exhaust: bool = (
+		projectiles != null and (projectiles.exhaust_count() > 0 or projectiles.drawn_exhaust() > 0)
+	)
+	if exhaust or flashes.count() > 0 or flashes.drawn() > 0:
+		_fx.queue_redraw()  # The missiles' exhaust (P883) and the flashes (P888), and the clearing.
 
 
-## Paints the shader's quads into the FxUber item: the missiles' exhaust (P883). Reduced effects
-## have no material and no sprite for it, so nothing.
+## Paints the shader's quads into the FxUber item: the exhaust (P883), then the flashes (P888).
 func _paint_coded(item: CanvasItem) -> void:
-	if projectiles == null:
-		return
 	if life.reduced:
-		projectiles.exhaust().skip()
-	else:
+		if projectiles != null:
+			projectiles.exhaust().skip()
+		flashes.skip()
+		return
+	if projectiles != null:
 		projectiles.paint_exhaust(item)
+	flashes.paint(item, _page.texture(), _uv)
 
 
 ## The falling bombs' plan (P887): `count`, and per quad `position`, `turn`, `frame` and `size`.
@@ -380,15 +389,26 @@ func lifetime_ms(kind: int) -> int:
 		return settings.impact_life_ms
 	if kind == Kind.BURST:
 		return settings.blast_life_ms
+	if kind == Kind.MUZZLE:
+		return settings.muzzle_life_ms
+	if kind == Kind.IMPACT_FLASH:
+		return settings.impact_flash_life_ms
 	if kind == Kind.BOMB:
 		return maxi(settings.bomb_fall_ms, 1)
 	return LIFETIME_MS[kind]
 
 
-## How long Kind `kind` (a puff or a burst) stays at full alpha before it fades, ms of match time.
+## How long Kind `kind` stays at full alpha before it fades, ms of match time.
 func hold_ms(kind: int) -> int:
 	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
-	return settings.impact_hold_ms if kind == Kind.PUFF else settings.blast_hold_ms
+	match kind:
+		Kind.PUFF:
+			return settings.impact_hold_ms
+		Kind.MUZZLE:
+			return settings.muzzle_hold_ms
+		Kind.IMPACT_FLASH:
+			return settings.impact_flash_hold_ms
+	return settings.blast_hold_ms
 
 
 ## Match time now, in whole ms: the runner's published tick and alpha; 0 before a snapshot.
@@ -425,6 +445,7 @@ func _make_ring() -> void:
 	_quad_frame.resize(_size)
 	_quad_alpha.resize(_size)
 	_quad_look.resize(_size)
+	flashes.ensure(_size * CODED_PER_SLOT)
 	_bombs.resize(_size)
 	_empty()
 
@@ -436,6 +457,7 @@ func _empty() -> void:
 	_live_until = 0
 	_lines = 0
 	_quads = 0
+	flashes.begin()
 	_bombs.begin()
 
 
@@ -575,7 +597,12 @@ func _add_shot(snap: MatchSnapshot, at: int, now: int) -> void:
 			to = _lifted(_last_seen_point(snap, muzzle_at, target_at), lift)
 		_push(Kind.TRACER, now, from, to, 0.0)
 	if from_seen:
-		_push(Kind.FLASH, now, muzzle, Vector2.ZERO, flash_px.get(weapon_id, FLASH_DEFAULT_PX))
+		# The flash looks along the shot (the slot's end x holds the screen angle), P888.
+		var heading: float = (target - shooter).angle() if span > 0.0 else 0.0
+		var side: float = flash_px.get(weapon_id, FLASH_DEFAULT_PX)
+		var settings: LifeSettings = life if life != null else DEFAULT_LIFE
+		var back: float = settings.muzzle_back_px.get(weapon_id, settings.muzzle_back_default_px)
+		_push(Kind.MUZZLE, now, muzzle, Vector2(heading, back), side)
 
 
 ## A bomb of kind `bomb` (`BombFall.kind_index`) for the SHOT at `at`: it falls from under the
@@ -633,8 +660,15 @@ func _add_impact(snap: MatchSnapshot, at: int, now: int) -> void:
 	var weapon_id: StringName = _weapon_id(snap, events[at + 5])
 	# The dust rises from the ground point (with its relief), not from the height the shell flew at.
 	var landing: Vector2 = _lifted(Vector2(events[at + 2], events[at + 3]), 0.0)
-	_push(Kind.PUFF, now, landing, Vector2.ZERO, puff_px.get(weapon_id, PUFF_DEFAULT_PX))
+	var puff: float = puff_px.get(weapon_id, PUFF_DEFAULT_PX)
+	_push(Kind.PUFF, now, landing, Vector2.ZERO, puff)
 	var radius: int = events[at + 7]
+	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
+	if not settings.reduced:  # The short bright flash over the dust (P888): the larger of the two.
+		var side: float = puff
+		if radius > 0:
+			side = maxf(side, 2.0 * IsoProjection.ellipse_px(radius).x)
+		_push(Kind.IMPACT_FLASH, now, landing, Vector2.ZERO, side * settings.impact_flash_scale)
 	if radius > 0:
 		# The whole circle: ellipse_px is the half-width and a quad's size is its full side.
 		var side: float = 2.0 * IsoProjection.ellipse_px(radius).x
@@ -764,6 +798,7 @@ func _push(kind: int, now: int, from: Vector2, to: Vector2, size: float) -> void
 func _plan() -> void:
 	_lines = 0
 	_quads = 0
+	flashes.begin()
 	_bombs.begin()
 	if _count == 0:
 		return
@@ -804,6 +839,10 @@ func _plan_effect(slot: int, kind: int, age: int, unit: float) -> void:
 	elif kind == Kind.FLASH:
 		var alpha: float = hold_then_fade(age, FLASH_FULL_MS, lifetime_ms(Kind.FLASH))
 		_add_quad(REGION_FLASH, x, y, size, alpha)
+	elif kind == Kind.MUZZLE:
+		_plan_muzzle(slot, age, size)
+	elif kind == Kind.IMPACT_FLASH:
+		_plan_impact_flash(slot, age, size)
 	elif kind == Kind.PUFF:
 		var life_ms: int = lifetime_ms(Kind.PUFF)
 		var alpha: float = hold_then_fade(age, hold_ms(Kind.PUFF), life_ms)
@@ -818,6 +857,77 @@ func _plan_effect(slot: int, kind: int, age: int, unit: float) -> void:
 	else:
 		var left: float = 1.0 - float(age) / float(lifetime_ms(Kind.FADE))
 		_add_quad(REGION_PUFF, x, y, size, FADE_ALPHA * left)
+
+
+## The muzzle flash of `slot` (`size`: the weapon's `flash_px`), `age` ms old (P888): a GLOW halo
+## round the muzzle and a JET core along the shot's heading (the slot's end x), hot at age 0.
+## Reduced effects have no material: the old FLASH sprite.
+func _plan_muzzle(slot: int, age: int, size: float) -> void:
+	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
+	var alpha: float = hold_then_fade(age, settings.muzzle_hold_ms, settings.muzzle_life_ms)
+	var at: int = slot * GEO_STRIDE
+	var origin: Vector2 = Vector2(_geo[at], _geo[at + 1])
+	if settings.reduced:
+		_add_quad(REGION_FLASH, origin.x, origin.y, size, alpha)
+		return
+	var seed_byte: int = _look[slot] & 255
+	var turn: float = _geo[at + 2]
+	var length: float = size * settings.muzzle_core.x
+	var width: float = size * settings.muzzle_core.y
+	var tip: Vector2 = origin - Vector2.from_angle(turn) * _geo[at + 3]  # The core's base.
+	var halo: float = size * settings.muzzle_halo.x
+	flashes.add(
+		FxShade.Mode.GLOW,
+		tip + Vector2.from_angle(turn) * (length * settings.muzzle_halo.z),
+		0.0,
+		Rect2(-0.5 * halo, -0.5 * halo, halo, halo),
+		0.0,
+		seed_byte,
+		alpha * settings.muzzle_halo.y
+	)
+	flashes.add(
+		FxShade.Mode.JET,
+		tip,
+		turn,
+		Rect2(0.0, -0.5 * width, length, width),
+		0.0,
+		(seed_byte + ProjectileExhaust.SEED_CORE) & 255,
+		alpha * settings.muzzle_core.z
+	)
+
+
+## The impact flash of `slot` (`size`: its base side), `age` ms old (P888): a GLOW halo and a
+## smaller GLOW core on the landing point (a radial burst, no hard edge). Reduced: nothing.
+func _plan_impact_flash(slot: int, age: int, size: float) -> void:
+	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
+	if settings.reduced:
+		return
+	var alpha: float = hold_then_fade(
+		age, settings.impact_flash_hold_ms, settings.impact_flash_life_ms
+	)
+	var at: int = slot * GEO_STRIDE
+	var origin: Vector2 = Vector2(_geo[at], _geo[at + 1])
+	var seed_byte: int = _look[slot] & 255
+	var halo: float = size * settings.impact_flash_halo.x
+	flashes.add(
+		FxShade.Mode.GLOW,
+		origin,
+		0.0,
+		Rect2(-0.5 * halo, -0.5 * halo, halo, halo),
+		0.0,
+		seed_byte,
+		alpha * settings.impact_flash_halo.y
+	)
+	var core: float = size * settings.impact_flash_core.x
+	flashes.add(
+		FxShade.Mode.GLOW,
+		origin,
+		0.0,
+		Rect2(-0.5 * core, -0.5 * core, core, core),
+		0.0,
+		(seed_byte + ProjectileExhaust.SEED_CORE) & 255,
+		alpha * settings.impact_flash_core.y
+	)
 
 
 func _add_line(x: float, y: float, end_x: float, end_y: float, width: float, color: Color) -> void:

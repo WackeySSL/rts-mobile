@@ -177,7 +177,7 @@ func test_a_tracer_from_the_plateau_to_the_low_ground_slopes_with_the_relief() -
 		assert_float(to_up.y).is_equal_approx(0.0, 0.0001)  # The target stands low.
 		assert_float(from_up.y).is_greater(0.0)  # The muzzle, near the shooter on the plateau.
 		assert_float(from_up.y).is_less_equal(LIFT)
-	var flash: Vector2 = _flat_effects.quad_rect(0).position - _effects.quad_rect(0).position
+	var flash: Vector2 = _flat_effects.flashes.origin(0) - _effects.flashes.origin(0)
 	assert_float(flash.y).is_greater(0.0)
 
 

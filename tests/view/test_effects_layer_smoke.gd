@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## the `dust` flipbook, a cell chosen by the effect's age (`floor(age / life * 16)`, as `FxRing`
 ## picks a once-over-the-life frame), the cell's base anchor on the ground point (the smoke rises
 ## from it), their lifetimes the flipbooks' (1600 and 2600 ms of match time), and reduced effects
-## keep the bursts. The ring (`capacity`, 320 slots since P765) is also held against the busiest
+## keep the bursts. The ring (`capacity`, 416 since P888, 320 from P765) is held against the busiest
 ## fights of the repo: perf_bases, perf_air and perf_arena. The plan is read through `quad_*`,
 ## painted one for one.
 
