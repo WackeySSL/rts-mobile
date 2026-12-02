@@ -46,16 +46,19 @@ bad() {
 
 case "$suite" in
   balance)
-    sets=(tuning ladder-easy ladder-hard fossil-mirror renew-mirror baseline)
-    for s in 1 26 51 76; do add tuning normal,normal cross "$s" 25; done
-    add ladder-easy easy,normal cross 1 10
-    add ladder-easy normal,easy cross 1 10
-    add ladder-hard hard,normal cross 1 10
-    add ladder-hard normal,hard cross 1 10
-    add fossil-mirror normal,normal fossil-mirror 1 20
-    add renew-mirror normal,normal renew-mirror 1 20
-    add baseline easy,dummy cross 1 5
-    add baseline dummy,easy cross 1 5
+    # P822 DIAGNOSTIC (never merged): cross and both mirrors on the three maps.
+    sets=(k-cross h-cross c-cross k-fm k-rm h-fm h-rm c-fm c-rm)
+    for s in 1 26 51 76; do add k-cross normal,normal cross "$s" 25 kestrel; done
+    for s in 1 26; do
+      add h-cross normal,normal cross "$s" 25 heron
+      add c-cross normal,normal cross "$s" 25 curlew
+    done
+    add k-fm normal,normal fossil-mirror 1 20 kestrel
+    add k-rm normal,normal renew-mirror 1 20 kestrel
+    add h-fm normal,normal fossil-mirror 1 20 heron
+    add h-rm normal,normal renew-mirror 1 20 heron
+    add c-fm normal,normal fossil-mirror 1 20 curlew
+    add c-rm normal,normal renew-mirror 1 20 curlew
     ;;
   gate)
     sets=(gate)
