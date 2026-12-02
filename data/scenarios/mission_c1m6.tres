@@ -1,0 +1,265 @@
+[gd_resource type="Resource" script_class="ScenarioDef" format=3]
+
+[ext_resource type="Script" path="res://game/sim/defs/FactionDef.gd" id="1_c03l6"]
+[ext_resource type="Resource" path="res://data/factions/fossil.tres" id="2_qaefr"]
+[ext_resource type="Resource" path="res://data/factions/renew.tres" id="3_8gu32"]
+[ext_resource type="Resource" path="res://data/maps/mission_c1m6.tres" id="4_st7nx"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionAreaDef.gd" id="5_wpn8i"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionCaptiveDef.gd" id="6_npmdc"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionGroupDef.gd" id="7_jbjvq"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionItemDef.gd" id="8_00e15"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionObjectiveDef.gd" id="9_o0rno"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionRouteDef.gd" id="10_cu4np"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionRulesDef.gd" id="11_uhn4u"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionTriggerDef.gd" id="12_4vrs8"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionActionDef.gd" id="13_nkyoj"]
+[ext_resource type="Script" path="res://game/sim/defs/SpawnDef.gd" id="14_mygsh"]
+[ext_resource type="Script" path="res://game/sim/defs/OrderDef.gd" id="15_a6l6v"]
+[ext_resource type="Script" path="res://game/sim/defs/ResearchGrantDef.gd" id="16_nh4is"]
+[ext_resource type="Script" path="res://game/sim/defs/UnitDef.gd" id="17_x13ke"]
+[ext_resource type="Resource" path="res://data/rules.tres" id="18_l8r2s"]
+[ext_resource type="Script" path="res://game/sim/defs/ScenarioDef.gd" id="19_78vtd"]
+[ext_resource type="Resource" path="res://data/units/headquarters.tres" id="20_vkbye"]
+[ext_resource type="Resource" path="res://data/units/power_plant.tres" id="21_r0wru"]
+[ext_resource type="Resource" path="res://data/units/refinery.tres" id="22_6uevi"]
+[ext_resource type="Resource" path="res://data/units/harvester.tres" id="23_g0tpk"]
+[ext_resource type="Resource" path="res://data/units/barracks.tres" id="24_0f2hv"]
+[ext_resource type="Resource" path="res://data/units/vehicle_factory.tres" id="25_524xp"]
+[ext_resource type="Resource" path="res://data/units/rifle_squad.tres" id="26_76q8m"]
+[ext_resource type="Resource" path="res://data/units/light_tank.tres" id="27_7dxgu"]
+[ext_resource type="Resource" path="res://data/units/renew_hq.tres" id="28_lsdp8"]
+[ext_resource type="Resource" path="res://data/units/renew_power.tres" id="29_ciksp"]
+[ext_resource type="Resource" path="res://data/units/renew_refinery.tres" id="30_6c3ou"]
+[ext_resource type="Resource" path="res://data/units/renew_barracks.tres" id="31_xooic"]
+[ext_resource type="Resource" path="res://data/units/renew_factory.tres" id="32_sdlfq"]
+[ext_resource type="Resource" path="res://data/units/renew_defence.tres" id="33_mcnmt"]
+[ext_resource type="Resource" path="res://data/units/renew_tanker.tres" id="34_3aj1a"]
+[ext_resource type="Resource" path="res://data/units/renew_rifle.tres" id="35_0jnbq"]
+
+[sub_resource type="Resource" id="Resource_7ylqq"]
+script = ExtResource("7_jbjvq")
+id = &"rigworks"
+owner = 1
+
+[sub_resource type="Resource" id="Resource_b3qvn"]
+script = ExtResource("7_jbjvq")
+id = &"base"
+owner = 2
+
+[sub_resource type="Resource" id="Resource_6k5mc"]
+script = ExtResource("9_o0rno")
+id = &"destroy"
+text_key = &"mission.c1m6.obj.destroy"
+owner = 2
+buildings_only = true
+
+[sub_resource type="Resource" id="Resource_3dsb8"]
+script = ExtResource("9_o0rno")
+id = &"base"
+text_key = &"mission.c1m6.obj.base"
+role = 1
+kind = 7
+group = &"rigworks"
+count = 1
+
+[sub_resource type="Resource" id="Resource_0kco8"]
+script = ExtResource("13_nkyoj")
+
+[sub_resource type="Resource" id="Resource_pwiuy"]
+script = ExtResource("12_4vrs8")
+id = &"start"
+tick = 1
+actions = Array[ExtResource("13_nkyoj")]([SubResource("Resource_0kco8")])
+
+[sub_resource type="Resource" id="Resource_2oukm"]
+script = ExtResource("13_nkyoj")
+index = 1
+
+[sub_resource type="Resource" id="Resource_v5yky"]
+script = ExtResource("12_4vrs8")
+id = &"half"
+condition = 2
+count = 4
+group = &"base"
+actions = Array[ExtResource("13_nkyoj")]([SubResource("Resource_2oukm")])
+
+[sub_resource type="Resource" id="Resource_olf1j"]
+script = ExtResource("11_uhn4u")
+groups = Array[ExtResource("7_jbjvq")]([SubResource("Resource_7ylqq"), SubResource("Resource_b3qvn")])
+objectives = Array[ExtResource("9_o0rno")]([SubResource("Resource_6k5mc"), SubResource("Resource_3dsb8")])
+triggers = Array[ExtResource("12_4vrs8")]([SubResource("Resource_pwiuy"), SubResource("Resource_v5yky")])
+messages = Array[StringName]([&"mission.c1m6.msg.start", &"mission.c1m6.msg.half"])
+forbidden_players = PackedInt32Array()
+
+[sub_resource type="Resource" id="Resource_q63q6"]
+script = ExtResource("14_mygsh")
+owner = 1
+unit = ExtResource("20_vkbye")
+count = 1
+origin_tile = Vector2i(8, 46)
+columns = 2
+group = &"rigworks"
+
+[sub_resource type="Resource" id="Resource_dnd6s"]
+script = ExtResource("14_mygsh")
+owner = 1
+unit = ExtResource("21_r0wru")
+count = 1
+origin_tile = Vector2i(4, 50)
+columns = 2
+
+[sub_resource type="Resource" id="Resource_pgps5"]
+script = ExtResource("14_mygsh")
+owner = 1
+unit = ExtResource("21_r0wru")
+count = 1
+origin_tile = Vector2i(14, 51)
+columns = 2
+
+[sub_resource type="Resource" id="Resource_vwp8j"]
+script = ExtResource("14_mygsh")
+owner = 1
+unit = ExtResource("22_6uevi")
+count = 1
+origin_tile = Vector2i(13, 40)
+columns = 2
+
+[sub_resource type="Resource" id="Resource_dgw1b"]
+script = ExtResource("14_mygsh")
+owner = 1
+unit = ExtResource("23_g0tpk")
+count = 2
+origin_tile = Vector2i(17, 42)
+columns = 2
+
+[sub_resource type="Resource" id="Resource_vlt6h"]
+script = ExtResource("14_mygsh")
+owner = 1
+unit = ExtResource("24_0f2hv")
+count = 1
+origin_tile = Vector2i(4, 44)
+columns = 2
+
+[sub_resource type="Resource" id="Resource_6rbro"]
+script = ExtResource("14_mygsh")
+owner = 1
+unit = ExtResource("25_524xp")
+count = 1
+origin_tile = Vector2i(17, 46)
+columns = 2
+
+[sub_resource type="Resource" id="Resource_3a5j8"]
+script = ExtResource("14_mygsh")
+owner = 1
+unit = ExtResource("26_76q8m")
+count = 2
+origin_tile = Vector2i(18, 49)
+columns = 2
+
+[sub_resource type="Resource" id="Resource_hbg67"]
+script = ExtResource("14_mygsh")
+owner = 1
+unit = ExtResource("27_7dxgu")
+count = 2
+origin_tile = Vector2i(20, 47)
+columns = 2
+
+[sub_resource type="Resource" id="Resource_m034e"]
+script = ExtResource("14_mygsh")
+owner = 2
+unit = ExtResource("28_lsdp8")
+count = 1
+origin_tile = Vector2i(46, 6)
+columns = 2
+group = &"base"
+
+[sub_resource type="Resource" id="Resource_ne1sq"]
+script = ExtResource("14_mygsh")
+owner = 2
+unit = ExtResource("29_ciksp")
+count = 1
+origin_tile = Vector2i(41, 3)
+columns = 2
+group = &"base"
+
+[sub_resource type="Resource" id="Resource_nxwad"]
+script = ExtResource("14_mygsh")
+owner = 2
+unit = ExtResource("29_ciksp")
+count = 1
+origin_tile = Vector2i(51, 3)
+columns = 2
+group = &"base"
+
+[sub_resource type="Resource" id="Resource_ohk7y"]
+script = ExtResource("14_mygsh")
+owner = 2
+unit = ExtResource("30_6c3ou")
+count = 1
+origin_tile = Vector2i(41, 15)
+columns = 2
+group = &"base"
+
+[sub_resource type="Resource" id="Resource_mao1s"]
+script = ExtResource("14_mygsh")
+owner = 2
+unit = ExtResource("31_xooic")
+count = 1
+origin_tile = Vector2i(50, 11)
+columns = 2
+group = &"base"
+
+[sub_resource type="Resource" id="Resource_xjwn1"]
+script = ExtResource("14_mygsh")
+owner = 2
+unit = ExtResource("32_sdlfq")
+count = 1
+origin_tile = Vector2i(45, 13)
+columns = 2
+group = &"base"
+
+[sub_resource type="Resource" id="Resource_0jteo"]
+script = ExtResource("14_mygsh")
+owner = 2
+unit = ExtResource("33_mcnmt")
+count = 1
+origin_tile = Vector2i(39, 9)
+columns = 2
+group = &"base"
+
+[sub_resource type="Resource" id="Resource_3n33j"]
+script = ExtResource("14_mygsh")
+owner = 2
+unit = ExtResource("33_mcnmt")
+count = 1
+origin_tile = Vector2i(46, 18)
+columns = 2
+group = &"base"
+
+[sub_resource type="Resource" id="Resource_g33eq"]
+script = ExtResource("14_mygsh")
+owner = 2
+unit = ExtResource("34_3aj1a")
+count = 1
+origin_tile = Vector2i(40, 24)
+columns = 2
+
+[sub_resource type="Resource" id="Resource_1sxnj"]
+script = ExtResource("14_mygsh")
+owner = 2
+unit = ExtResource("35_0jnbq")
+count = 3
+origin_tile = Vector2i(42, 22)
+columns = 2
+
+[resource]
+script = ExtResource("19_78vtd")
+map_size_tiles = Vector2i(56, 56)
+camera_start_tile = Vector2i(10, 46)
+spawns = Array[ExtResource("14_mygsh")]([SubResource("Resource_q63q6"), SubResource("Resource_dnd6s"), SubResource("Resource_pgps5"), SubResource("Resource_vwp8j"), SubResource("Resource_dgw1b"), SubResource("Resource_vlt6h"), SubResource("Resource_6rbro"), SubResource("Resource_3a5j8"), SubResource("Resource_hbg67"), SubResource("Resource_m034e"), SubResource("Resource_ne1sq"), SubResource("Resource_nxwad"), SubResource("Resource_ohk7y"), SubResource("Resource_mao1s"), SubResource("Resource_xjwn1"), SubResource("Resource_0jteo"), SubResource("Resource_3n33j"), SubResource("Resource_g33eq"), SubResource("Resource_1sxnj")])
+map = ExtResource("4_st7nx")
+rules = ExtResource("18_l8r2s")
+player_count = 2
+factions = Array[ExtResource("1_c03l6")]([null, ExtResource("2_qaefr"), ExtResource("3_8gu32")])
+team_triads = PackedInt32Array(0, 0, 3)
+mission = SubResource("Resource_olf1j")

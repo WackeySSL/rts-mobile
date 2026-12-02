@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="TutorialScriptDef" format=3]
+
+[ext_resource type="Script" path="res://game/ai/TutorialScriptDef.gd" id="1_o3kwu"]
+[ext_resource type="Script" path="res://game/ai/TutorialStepDef.gd" id="2_wlvu5"]
+
+[sub_resource type="Resource" id="Resource_oghlo"]
+script = ExtResource("2_wlvu5")
+id = &"go"
+target = 0
+target_tile = Vector2i(39, 10)
+
+[sub_resource type="Resource" id="Resource_jc8dk"]
+script = ExtResource("2_wlvu5")
+id = &"train"
+action = 0
+action_type = &"rifle_squad"
+count = 6
+target = 0
+
+[sub_resource type="Resource" id="Resource_jfb3r"]
+script = ExtResource("2_wlvu5")
+id = &"back"
+threshold = 1800
+action = 2
+target = 0
+target_tile = Vector2i(10, 37)
+
+[resource]
+script = ExtResource("1_o3kwu")
+steps = Array[ExtResource("2_wlvu5")]([SubResource("Resource_oghlo"), SubResource("Resource_jc8dk"), SubResource("Resource_jfb3r")])
+id = &"c1m5_bot"
+think_period = 5
