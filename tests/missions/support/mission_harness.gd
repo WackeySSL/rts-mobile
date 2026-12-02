@@ -10,12 +10,19 @@ extends RefCounted
 ## `ticks` (ticks played), `winner` and `seed`.
 
 const SmokeRun: GDScript = preload("res://tests/smoke/smoke_run.gd")
+const Impls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 
 
 ## Plays `scenario` (the mission's own, or a test's) with `bot` (null: the player gives no order)
-## on `match_seed` for at most `ticks` ticks.
+## on `match_seed` for at most `ticks` ticks, under `impl` (`SimImpls.Impl`: 0 GDSCRIPT, the
+## suites' default; P718's job also plays 1, NATIVE).
 static func play(
-	mission: MissionDef, scenario: ScenarioDef, bot: AiDef, match_seed: int, ticks: int
+	mission: MissionDef,
+	scenario: ScenarioDef,
+	bot: AiDef,
+	match_seed: int,
+	ticks: int,
+	impl: int = 0
 ) -> Dictionary:
 	var played: ScenarioDef = scenario
 	if mission.local_seat > 0 and mission.local_seat != scenario.local_player:
@@ -25,6 +32,7 @@ static func play(
 	var world: World = World.from_scenario(
 		played, DetRandom.create(match_seed, DetRandom.STREAM_SIM)
 	)
+	Impls.use(world, impl)
 	var loop: MatchLoop = MatchLoop.create(played, played.resource_path, match_seed, world)
 	var controllers: Array[AiController] = []
 	var seat: int = 0

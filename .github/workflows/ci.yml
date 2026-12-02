@@ -164,6 +164,10 @@ jobs:
           bash scripts/ci/test-docs-only.sh
           bash scripts/ci/test-pages-squash.sh
 
+      # The mission bot report (P718): its table and verdict on hand-made reports (missions.yml plays the bots).
+      - name: Offline test of the mission bot report
+        run: bash scripts/ci/test-mission-report.sh
+
       # The render tests' runner (P769): every tests/render/render_*.gd, its case floor and its exits, against a
       # stub Godot (the render job itself runs the real scripts under xvfb).
       - name: Offline test of the render test runner
