@@ -11,21 +11,27 @@ extends RefCounted
 ## `state_hash` and the match's `replay`, and plays either implementation.
 
 const SmokeRun: GDScript = preload("res://tests/smoke/smoke_run.gd")
-const SimImpls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
+const Impls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 
 
 ## Plays `scenario` (the mission's own, or a test's) with `bot` (null: the player gives no order)
-## on `match_seed` for at most `ticks` ticks, on the GDScript phases.
+## on `match_seed` for at most `ticks` ticks, under `impl` (`SimImpls.Impl`: 0 GDSCRIPT, the
+## suites' default; P718's job also plays 1, NATIVE).
 static func play(
-	mission: MissionDef, scenario: ScenarioDef, bot: AiDef, match_seed: int, ticks: int
+	mission: MissionDef,
+	scenario: ScenarioDef,
+	bot: AiDef,
+	match_seed: int,
+	ticks: int,
+	impl: int = 0
 ) -> Dictionary:
-	var logged: Dictionary = play_logged(mission, scenario, bot, match_seed, ticks)
+	var logged: Dictionary = play_logged(mission, scenario, bot, match_seed, ticks, impl)
 	logged.erase("replay")
 	logged.erase("state_hash")
 	return logged
 
 
-## `play` under `impl` (SimImpls.Impl: the GDScript phases or the native kernels; P717), with two
+## `play` under `impl` (Impls.Impl: the GDScript phases or the native kernels; P717), with two
 ## more keys: `state_hash` (16 hex digits at the end) and `replay` (the loop's log, finished:
 ## its checkpoints every Replay.CHECKPOINT_PERIOD ticks and every Command the bots gave). A native
 ## run with no library asserts nothing here: it returns `end` "no_native", so a test fails on it.
@@ -35,12 +41,12 @@ static func play_logged(
 	bot: AiDef,
 	match_seed: int,
 	ticks: int,
-	impl: int = SimImpls.Impl.GDSCRIPT
+	impl: int = Impls.Impl.GDSCRIPT
 ) -> Dictionary:
 	var played: ScenarioDef = played_scenario(mission, scenario)
 	var local: int = played.local_player
 	var world: World = world_of(mission, scenario, match_seed)
-	if not SimImpls.use(world, impl).is_empty():
+	if not Impls.use(world, impl).is_empty():
 		return {"end": "no_native", "ticks": 0, "winner": 0, "seed": match_seed}
 	var loop: MatchLoop = MatchLoop.create(played, played.resource_path, match_seed, world)
 	var controllers: Array[AiController] = []

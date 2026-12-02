@@ -74,6 +74,7 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"crater_sources": 16,
 	&"dock_view_milli": 600,
 	&"dock_settle_ms": 200,
+	&"proj_flame_age": 0.3,  # P883: the exhaust flame's code age.
 }
 const RECOIL: Dictionary[StringName, float] = {
 	&"tank_cannon": 3.0,
@@ -240,6 +241,12 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		# P882: the projectile bodies (their values are pinned in test_projectile_layer.gd).
 		"proj_kind",
 		"proj_px",
+		# P883: the missiles' exhaust (pinned in test_projectile_exhaust.gd).
+		"proj_tail",
+		"proj_rim",
+		"proj_flame",
+		"proj_core",
+		"proj_halo",
 	]
 	for field: StringName in SCALARS:
 		expected.append(String(field))
