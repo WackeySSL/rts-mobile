@@ -1,8 +1,9 @@
 extends GdUnitTestSuite
 ## P733: the rewarded retry's grant in the ads layer. AdLedger keeps one grant (mission id and
 ## credits) in the `ads` section; a start of that mission takes it once and a start of another drops
-## it; AdService saves a grant at once and caps it; no interstitial while one is pending (AdCaps);
-## the data holds 500, inside both caps.
+## it; AdService saves a grant at once and caps it; a pending grant never blocks an interstitial (a
+## stale one must not switch them off: only the retry's own start skips one, MenuFlow); the data
+## holds 500, inside both caps.
 
 const MISSION: StringName = &"c1m3"
 const OTHER: StringName = &"c1m4"
@@ -84,16 +85,12 @@ func test_the_grant_round_trips_and_a_broken_one_loads_as_none() -> void:
 		assert_int(loaded.retry_credits).override_failure_message(msg).is_equal(0)
 
 
-func test_no_interstitial_while_a_grant_is_pending() -> void:
+func test_a_pending_grant_never_blocks_an_interstitial() -> void:
 	var settings: AdsSettingsDef = AdsSettingsDef.load_default()
 	var ledger: AdLedger = AdLedger.new()
 	ledger.completed_matches = settings.interstitial_free_matches + 5
 	ledger.play_s_since_interstitial = settings.interstitial_min_play_s + 60
-	assert_bool(AdCaps.may_show_interstitial(settings, ledger, &"post_match", true)).is_true()
-	ledger.grant_mission_retry(MISSION, 500, 500)
-	var why: StringName = AdCaps.denial_reason(settings, ledger, &"post_match", true)
-	assert_str(String(why)).is_equal("retry_pending")
-	ledger.take_mission_retry(MISSION, 500)
+	ledger.grant_mission_retry(&"a_mission_an_update_removed", 500, 500)
 	assert_bool(AdCaps.may_show_interstitial(settings, ledger, &"post_match", true)).is_true()
 
 

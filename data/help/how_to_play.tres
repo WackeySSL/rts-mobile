@@ -1210,7 +1210,7 @@ body = "An object shows only once one of your units has come near it. A unit tha
 script = ExtResource("3_ent")
 id = &"missions-retry"
 title = "Retry with an ad"
-body = "When an ad is ready, the result shows one more button: RETRY WITH +500 CREDITS, with the AD mark and the line \"No third star on this try\" under it. It is your choice: tap it to watch a short ad, and once the ad has paid, the same mission starts again with 500 more credits. That try can win you the first two stars, never the third. Close the ad early and nothing changes; RETRY still plays the mission without the bonus. With no ad ready the button does not show, and there is never an ad in the battle itself"
+body = "When an ad is ready, the result shows one more button: RETRY WITH +500 CREDITS, with the AD mark and the line \"No third star on this try\" under it. It is your choice: tap it to watch a short ad, and once the ad has paid, the same mission starts again with 500 more credits. That try can win you the first two stars, never the third; a restart of that try from the pause menu keeps the bonus. Close the ad early and nothing changes; RETRY still plays the mission without the bonus. With no ad ready the button does not show, and there is never an ad in the battle itself"
 
 [sub_resource type="Resource" id="s20"]
 script = ExtResource("2_sec")

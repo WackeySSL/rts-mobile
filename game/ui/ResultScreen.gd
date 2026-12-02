@@ -250,7 +250,7 @@ func _retry_mission() -> void:
 	if def == null:
 		return
 	_set_leaving(true, false)
-	var error: Error = await flow.start_mission(def)
+	var error: Error = await flow.start_mission(def, true)  # No interstitial after the ad.
 	if error != OK:  # Refused: the grant stays for this mission's next start; the buttons return.
 		push_warning("ResultScreen: retry refused (%s)" % error_string(error))
 	_set_leaving(false, false)

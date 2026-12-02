@@ -64,7 +64,6 @@ static var _default: AdsSettingsDef
 @export_range(_MIN_CREDITS, _MAX_CREDITS) var reward_start_credits: int = 500
 ## One pending bonus, no stacking: the most the ledger holds.
 @export_range(_MIN_CREDITS, _MAX_CREDITS) var start_credits_bonus_max: int = 500
-## One rewarded offer per screen.
 ## The rewarded retry after a lost mission (P733): the credits its try starts with, at most
 ## `start_credits_bonus_max` (the same cap as the start-credits bonus, which equals the rules'
 ## `bonus_credits_max`).
@@ -73,6 +72,7 @@ static var _default: AdsSettingsDef
 @export var reward_retry_text: String = "Retry with +%d credits"
 @export var reward_retry_mark: String = "AD"
 @export var reward_retry_note: String = "No third star on this try"
+## One rewarded offer per screen.
 @export_range(_MIN_OFFERS, _MAX_OFFERS) var rewarded_offers_per_screen: int = 1
 ## The least air between a banner and any control (dp).
 @export_range(_MIN_GAP_DP, _MAX_GAP_DP) var banner_gap_dp: int = 16

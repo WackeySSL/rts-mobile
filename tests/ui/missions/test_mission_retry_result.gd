@@ -163,6 +163,7 @@ func test_a_tap_grants_in_the_callback_and_starts_the_mission_once() -> void:
 		"c1m1"
 	)
 	assert_array(_flow.started).is_equal([&"c1m1"])
+	assert_array(_flow.rewarded_starts).is_equal([true])  # No interstitial after the ad.
 	assert_bool(_retry().is_offered()).is_false()
 	assert_bool((_screen().find_child("BackButton", true, false) as Button).disabled).is_true()
 	_flow.release.emit()
