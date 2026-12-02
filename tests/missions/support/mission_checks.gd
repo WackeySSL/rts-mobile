@@ -40,7 +40,7 @@ static func problems(
 	for objective: MissionObjectiveDef in rules.objectives:
 		_word(objective.text_key, words, out)
 		if words.has(objective.text_key):
-			_numbers(objective, rules, words[objective.text_key], out)
+			_numbers(objective, scenario, words[objective.text_key], out)
 	for message: StringName in rules.messages:
 		_word(message, words, out)
 	var world: World = World.from_scenario(scenario, DetRandom.create(1, DetRandom.STREAM_SIM))
@@ -118,13 +118,21 @@ static func main_goal_problems(number: int, kinds: Array[int]) -> PackedStringAr
 
 
 ## Each number written in digits in an objective's line ("Collect 1,500 credits", "Bring 3 of the
-## 4 crew") is one of its targets in data: its count, its amount, its captive site's count or its
-## time in whole minutes, so the line and the data cannot drift (P714).
+## 4 crew", "Get 2 of the 3 Tankers") is one of its targets in data: its count, its amount, its
+## captive site's count, its group's size at the start or its time in whole minutes, so the line
+## and the data cannot drift (P714).
 @warning_ignore("integer_division")
 static func _numbers(
-	objective: MissionObjectiveDef, rules: MissionRulesDef, line: String, out: PackedStringArray
+	objective: MissionObjectiveDef, scenario: ScenarioDef, line: String, out: PackedStringArray
 ) -> void:
+	var rules: MissionRulesDef = scenario.mission
 	var targets: Array[int] = [objective.count, objective.amount]
+	if objective.group != &"":
+		var size: int = 0
+		for spawn: SpawnDef in scenario.spawns:
+			if spawn.group == objective.group:
+				size += spawn.count
+		targets.append(size)
 	if objective.ticks > 0:
 		targets.append(objective.ticks / (60 * Sim.TICK_RATE))
 	for site: MissionCaptiveDef in rules.captives:

@@ -1194,11 +1194,17 @@ id = &"missions-result"
 title = "The mission result"
 body = "The result says VICTORY or DEFEAT and lists the mission's objectives, each with its mark and its word (DONE, FAILED, BONUS, or MISSED for one you did not reach in time). After a win it shows three stars and how many you have, such as 2/3: one for the win, one when every bonus objective is done and one for a fast win; a star you earn for the first time says NEW. It also says how many people you rescued and how many objects you delivered, when there were any. NEXT MISSION starts the next mission of the chapter (after a win, when there is one), RETRY plays the same mission again from the start, and MISSIONS goes back to the list"
 
+[sub_resource type="Resource" id="e165"]
+script = ExtResource("3_ent")
+id = &"missions-convoy"
+title = "Convoys"
+body = "A convoy drives itself along its dotted route and stops while an enemy is near it. You cannot select or command it; guard it"
+
 [sub_resource type="Resource" id="s20"]
 script = ExtResource("2_sec")
 id = &"missions"
 title = "Missions"
-entries = Array[ExtResource("3_ent")]([SubResource("e157"), SubResource("e158"), SubResource("e159"), SubResource("e160"), SubResource("e161"), SubResource("e162"), SubResource("e163"), SubResource("e164")])
+entries = Array[ExtResource("3_ent")]([SubResource("e157"), SubResource("e158"), SubResource("e159"), SubResource("e160"), SubResource("e161"), SubResource("e162"), SubResource("e163"), SubResource("e164"), SubResource("e165")])
 
 [resource]
 script = ExtResource("1_def")

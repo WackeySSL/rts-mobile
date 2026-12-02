@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TutorialScriptDef" format=3]
+
+[ext_resource type="Script" path="res://game/ai/TutorialScriptDef.gd" id="1_3x3cy"]
+[ext_resource type="Script" path="res://game/ai/TutorialStepDef.gd" id="2_6awdn"]
+
+[sub_resource type="Resource" id="Resource_q4ky2"]
+script = ExtResource("2_6awdn")
+id = &"go"
+target = 0
+target_tile = Vector2i(24, 10)
+
+[sub_resource type="Resource" id="Resource_bxvvv"]
+script = ExtResource("2_6awdn")
+id = &"back"
+after_step = &"go"
+delay_ticks = 1200
+action = 2
+target = 0
+target_tile = Vector2i(10, 42)
+
+[resource]
+script = ExtResource("1_3x3cy")
+steps = Array[ExtResource("2_6awdn")]([SubResource("Resource_q4ky2"), SubResource("Resource_bxvvv")])
+id = &"c1m3_reckless"
+think_period = 5

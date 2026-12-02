@@ -11,7 +11,9 @@
 ; and Night Crew (`mission.c1m1.*`, `mission.c1m2.*`, P714) are approved by Michael, 2026-12-01
 ; (his JA to the copy table), and so are Night Crew's crew FAIL "Keep at least 3 crew alive"
 ; and dropping "Find the holding post", whose moment the GROUP_SEEN message now carries (his JA,
-; 2026-12-01). Units and buildings are named by `{type_id}` (MissionText.resolved).
+; 2026-12-01). The words of Ridge Watch and Ford Run (`mission.c1m3.*`, `mission.c1m4.*`, P715)
+; are approved by Michael, 2026-12-02 (his yes to the copy table and the mission tuning). Units
+; and buildings are named by `{type_id}` (MissionText.resolved).
 
 [ext_resource type="Script" path="res://game/ui/tutorial/TutorialTextDef.gd" id="1_text"]
 
@@ -80,7 +82,24 @@ keys = PackedStringArray(
 "mission.c1m2.obj.all",
 "mission.c1m2.msg.start",
 "mission.c1m2.msg.found",
-"mission.c1m2.msg.freed"
+"mission.c1m2.msg.freed",
+"mission.c1m3.hook",
+"mission.c1m3.brief",
+"mission.c1m3.obj.hold",
+"mission.c1m3.obj.lost",
+"mission.c1m3.obj.redoubts",
+"mission.c1m3.msg.start",
+"mission.c1m3.msg.taken",
+"mission.c1m3.msg.wave",
+"mission.c1m3.msg.last",
+"mission.c1m4.hook",
+"mission.c1m4.brief",
+"mission.c1m4.obj.arrive",
+"mission.c1m4.obj.tankers",
+"mission.c1m4.obj.force",
+"mission.c1m4.obj.all",
+"mission.c1m4.msg.start",
+"mission.c1m4.msg.ambush"
 )
 words = PackedStringArray(
 "The Treadline",
@@ -145,5 +164,22 @@ words = PackedStringArray(
 "Bring all 4 crew home",
 "They went north into the woods. Search them, and stay together.",
 "There's the post. Clear the guards or break the {mission_facet_post}'s door.",
-"The crew are out. Get them to the flare."
+"The crew are out. Get them to the flare.",
+"Facet is moving onto the ridge above the camp; from up there they would see every move.",
+"Facet has dug in on the ridge over our camp. Whoever holds that height sees every truck we send out. Take it with your {rifle_squad} and {light_tank}s, then hold it for five minutes. They will come back up the ramps in waves. Your two {defence_turret}s cover the foot of the ramps. Keep them standing.",
+"Hold the ridge for 5 minutes",
+"Do not let Facet hold the ridge",
+"Lose neither {defence_turret}",
+"Their post is on the ridge. Go up and take it.",
+"The ridge is ours. Now hold it.",
+"Facet at the ramps. Here they come.",
+"That's their last push. Hold on.",
+"The camp's oil must reach the forward depot across the river, and the bridge is watched.",
+"Three {mission_convoy_tanker}s are taking the camp's oil to the forward depot across the river. They drive the road on their own and stop when they are shot at. Facet watches the bridge, and the woods by the ford are too quiet. Go ahead of them and clear the way.",
+"Get 2 of the 3 {mission_convoy_tanker}s to the depot",
+"Keep at least 2 {mission_convoy_tanker}s alive",
+"Keep at least one unit alive",
+"Get all 3 {mission_convoy_tanker}s to the depot",
+"The tankers roll in one minute. Clear the bridge before they get there.",
+"Facet in the woods by the ford. Protect the tankers."
 )

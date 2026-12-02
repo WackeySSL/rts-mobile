@@ -18,6 +18,8 @@ extends Node2D
 ##   blacked-out building has no sight disc and no ring;
 ## - a started route of the player's own group (a convoy) shows its dots from its waypoint on; an
 ##   enemy's route never does.
+## The map's decals (`MapDef.decal_looks`, the `wreck`) lie on the ground like an item, on a cell
+## the player has explored, in any match (P716w).
 ## The marks are found again on a new snapshot tick only; a frame between draws what it holds and
 ## allocates nothing. A mark on a moving row (the carried icon, a watch ring) keeps the row and is
 ## drawn each frame at its blended point (`runner.alpha()`), as HealthBarLayer draws its bars.
@@ -29,6 +31,14 @@ const GROUND: int = 0
 const OVERHEAD: int = 1
 const SHOWN: int = 2
 const ART: String = "res://assets/art/svg/missions/"
+## The looks an item or a map decal may name, each to its art file under `ART`.
+const ITEM_LOOKS: Dictionary[StringName, String] = {
+	&"recorder": "recorder.svg",
+	&"crate": "crate_fossil.svg",
+	&"crate_renew": "crate_renew.svg",
+	&"core": "crate_renew.svg",
+	&"wreck": "wreck.svg",
+}
 const SIGN: Texture2D = preload(ART + "captive_sign.svg")
 const CARRIED: Texture2D = preload(ART + "carried.svg")
 const FLARE: Texture2D = preload(ART + "flare_mark.svg")
@@ -91,13 +101,8 @@ func _init() -> void:
 	for step: int in RING_STEPS + 1:
 		_charge.append(load(ART + "ring_charge_%d.svg" % step) as Texture2D)
 		_claim.append(load(ART + "ring_claim_%d.svg" % step) as Texture2D)
-	_items = {
-		&"recorder": load(ART + "recorder.svg"),
-		&"crate": load(ART + "crate_fossil.svg"),
-		&"crate_renew": load(ART + "crate_renew.svg"),
-		&"core": load(ART + "crate_renew.svg"),
-		&"wreck": load(ART + "wreck.svg"),
-	}
+	for look: StringName in ITEM_LOOKS:
+		_items[look] = load(ART + ITEM_LOOKS[look])
 
 
 func _process(_delta: float) -> void:
@@ -117,6 +122,7 @@ func refresh() -> void:
 	builds += 1
 	_count.fill(0)
 	_moving = 0
+	_find_decals(snap, FogLayer.local_player_of(runner))
 	if snap.mission_period != 0:
 		var player: int = FogLayer.local_player_of(runner)
 		_find_sites(snap, player)
@@ -161,6 +167,22 @@ func _find_sites(snap: MatchSnapshot, player: int) -> void:
 		_add_centred(SHOWN, FLARE, at, 1.0)
 		var frame: int = (snap.tick / SMOKE_TICKS) % SMOKE_FRAMES
 		_add_anchored(OVERHEAD, _smoke[frame], at, SMOKE_ANCHOR * 0.5, 0.0)
+
+
+## The map's decals on the cells `player` has explored, as an item lies.
+@warning_ignore("integer_division")
+func _find_decals(snap: MatchSnapshot, player: int) -> void:
+	var map: MapDef = runner.scenario.map if runner.scenario != null else null
+	if map == null or snap.map_cols == 0:
+		return
+	for index: int in mini(map.decal_looks.size(), map.decal_cells.size()):
+		var cell: Vector2i = map.decal_cells[index]
+		var cell_index: int = cell.y * snap.map_cols + cell.x
+		if not FogLayer.covers(snap.fog, player) or snap.fog.is_explored(player, cell_index):
+			var at: Vector2i = (
+				cell * World.MILLI_PER_TILE + Vector2i.ONE * (World.MILLI_PER_TILE / 2)
+			)
+			_add_centred(GROUND, _items.get(map.decal_looks[index], _items[&"wreck"]), at, 0.5)
 
 
 ## Found items: lying at their place, or the carried icon over their holder.

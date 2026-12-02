@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="TutorialScriptDef" format=3]
+
+[ext_resource type="Script" path="res://game/ai/TutorialScriptDef.gd" id="1_r6v4y"]
+[ext_resource type="Script" path="res://game/ai/TutorialStepDef.gd" id="2_1m4ui"]
+
+[resource]
+script = ExtResource("1_r6v4y")
+id = &"c1m3_facet"

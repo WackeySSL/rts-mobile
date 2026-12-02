@@ -109,6 +109,14 @@ var _mend_floor: int = 0
 var _mend_on: PackedInt32Array = PackedInt32Array()
 ## Whether the level uses the repair building (`repair_retreat_percent` above 0), P283.
 var _repair_wanted: bool = false
+## Spend priority (AI2d): the level's `rebuild_army_percent` (0 = rebuild at once) and
+## `hold_order_only`; the most of each type owned at once so far (a step at or under it is a
+## rebuild); the threat value the army keeps; whether this run's wish keeps its price on hold.
+var _rebuild_percent: int = 0
+var _hold_order_only: bool = false
+var _peak: PackedInt32Array = PackedInt32Array()
+var _threat_value: int = 0
+var _keeps_hold: bool = true
 
 
 ## An economy for `player_id` on `def` at `level`, which it copies and does not keep.
@@ -139,6 +147,8 @@ static func create(def: OpponentDef, level: AiDifficultyDef, player_id: int) -> 
 	economy._mend_below = maxi(level.mend_below_percent, 0)
 	economy._mend_floor = maxi(level.mend_floor, 0)
 	economy._repair_wanted = level.repair_retreat_percent > 0
+	economy._rebuild_percent = maxi(level.rebuild_army_percent, 0)
+	economy._hold_order_only = level.hold_order_only > 0
 	economy._spiral = PlacementSpiral.cells(def.spiral_slots)
 	return economy
 
@@ -151,6 +161,7 @@ func run(view: PlayerView, memory: AiMemory, _rng: DetRandom, out: Array[Command
 	_mend_on.clear()
 	_air_peak = memory.seen_air_peak
 	_army_value = memory.army_value
+	_threat_value = memory.threat_value
 	_resolve(view)
 	if not _take_census(view):
 		memory.reserve_credits = memory.mine_reserve
@@ -283,6 +294,11 @@ func _take_census(view: PlayerView) -> bool:
 		if view.is_refinery(type):
 			_refineries += 1
 	passes = 1
+	if _rebuild_percent > 0:
+		if _peak.size() != types:
+			_peak.resize(types)
+		for type: int in types:
+			_peak[type] = maxi(_peak[type], _owned[type])
 	_have = _owned.duplicate()
 	for tab: int in tabs:
 		for slot: int in view.queue_count[tab]:
@@ -517,7 +533,8 @@ func _queue(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 		if type < 0:
 			return
 		if view.type_cost[type] > budget:
-			_hold = view.type_cost[type]
+			if _keeps_hold:
+				_hold = view.type_cost[type]
 			return
 		if not memory.can_send():
 			return
@@ -537,6 +554,7 @@ func _queue(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 ## (also right after a PLACE of this run, whose view still shows the head; a head that is ready and
 ## cannot be placed keeps nothing: the credits would sit idle).
 func _next(view: PlayerView, room: int) -> int:
+	_keeps_hold = true
 	var tanker: int = _harvester_type
 	if (
 		tanker != _NONE
@@ -549,11 +567,11 @@ func _next(view: PlayerView, room: int) -> int:
 	if wish < 0:
 		return -1
 	if not _buildable(view, wish):
-		if _waits_for_requirement(view, wish):
+		if _keeps_hold and _waits_for_requirement(view, wish):
 			_hold = view.type_cost[wish]
 		return -1
 	if not _has_room(view, wish, room):
-		if view.type_tab[wish] == PlayerView.Tab.STRUCTURES and not _head_ready:
+		if _keeps_hold and view.type_tab[wish] == PlayerView.Tab.STRUCTURES and not _head_ready:
 			_hold = view.type_cost[wish]
 		return -1
 	return wish
@@ -564,10 +582,13 @@ func _next(view: PlayerView, room: int) -> int:
 ## under the margin.
 func _wanted(view: PlayerView) -> int:
 	var wish: int = _aa_need(view)
+	var from_order: bool = false
 	if wish < 0:
 		wish = _first_missing(view)
+		from_order = wish >= 0
 	if wish < 0:
 		wish = _loop_need(view)
+	_keeps_hold = not _hold_order_only or from_order
 	if wish < 0:
 		return -1
 	if (
@@ -601,6 +622,8 @@ func _first_missing(view: PlayerView) -> int:
 			continue
 		counted[type] += 1
 		if _have[type] < counted[type]:
+			if _deferred(view, type, counted[type]):
+				continue
 			var gated: bool = _tech_min > 0 and _tech[type] == 1 and _army_value < _tech_min
 			return -1 if gated else type
 	return -1
@@ -627,9 +650,21 @@ func _loop_need(view: PlayerView) -> int:
 		_defence_type != _NONE
 		and _have[_defence_type] < _defences_max
 		and view.own_allowed(_defence_type)
+		and not _deferred(view, _defence_type, _have[_defence_type] + 1)
 	):
 		return _defence_type
 	return -1
+
+
+## Whether the `nth` of `type` is a rebuild that waits for the army (AI2d): the player owned that
+## many before, it is no producer, refinery or power plant, a threat stands at the base and the army
+## is worth under `rebuild_army_percent` of the enemy near it.
+func _deferred(view: PlayerView, type: int, nth: int) -> bool:
+	if _rebuild_percent <= 0 or nth > _peak[type]:
+		return false
+	if view.type_produces[type] >= 0 or view.is_refinery(type) or view.type_power[type] > 0:
+		return false
+	return _threat_value > 0 and _army_value * 100 < _threat_value * _rebuild_percent
 
 
 ## Whether a QUEUE of `type` would be applied but for the credits and the queue's room: a producer
