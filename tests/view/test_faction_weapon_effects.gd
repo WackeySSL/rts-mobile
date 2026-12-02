@@ -145,8 +145,9 @@ func test_a_shot_of_each_faction_weapon_draws_its_flash_out_at_its_muzzle() -> v
 		var halo: float = ROWS[weapon_id].x * _effects.life.muzzle_halo.x
 		assert_float(_effects.flashes.rect(0).size.x).is_equal_approx(halo, 0.001)
 		var along: Vector2 = (to_px - from_px).normalized()
-		assert_vector(_effects.flashes.origin(0)).override_failure_message(note).is_equal_approx(
-			from_px + along * ROWS[weapon_id].y, TOL
+		var reach: float = ROWS[weapon_id].y - Rig.muzzle_back(_effects, weapon_id)
+		assert_vector(_effects.flashes.origin(1)).override_failure_message(note).is_equal_approx(
+			from_px + along * reach, TOL
 		)
 
 

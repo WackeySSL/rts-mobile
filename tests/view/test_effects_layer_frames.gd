@@ -268,11 +268,14 @@ func test_records_the_tables_do_not_know_draw_something_sane_and_other_kinds_not
 		assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(
 			24.0 * _layer.life.muzzle_halo.x, 0.001
 		)
-		var muzzle: Vector2 = _layer.flashes.origin(0)
-		assert_float(muzzle.distance_to(shooter)).is_equal_approx(13.0, 0.001)
+		var back: float = _layer.life.muzzle_back_default_px  # No row: the default.
+		var muzzle: Vector2 = _layer.flashes.origin(1)  # The core's base, on the barrel tip.
+		assert_float(muzzle.distance_to(shooter)).is_equal_approx(13.0 - back, 0.001)
 		var towards: Vector2 = IsoProjection.ground_to_px(9000, 5000) - ground
 		var offset: Vector2 = muzzle - shooter
-		assert_vector(offset).is_equal_approx(towards.normalized() * 13.0, Vector2(0.001, 0.001))
+		assert_vector(offset).is_equal_approx(
+			towards.normalized() * (13.0 - back), Vector2(0.001, 0.001)
+		)
 		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 		_now_ms = 0
 		_deliver(Rig.impact(at, weapon))

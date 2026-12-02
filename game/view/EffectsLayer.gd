@@ -585,17 +585,21 @@ func _add_shot(snap: MatchSnapshot, at: int, now: int) -> void:
 		# The flash looks along the shot (the slot's end x holds the screen angle), P888.
 		var heading: float = (target - shooter).angle() if span > 0.0 else 0.0
 		var side: float = flash_px.get(weapon_id, FLASH_DEFAULT_PX)
-		_push(Kind.MUZZLE, now, muzzle, Vector2(heading, 0.0), side)
-		_add_launch_puff(now, muzzle, weapon_id)
+		var settings: LifeSettings = life if life != null else DEFAULT_LIFE
+		var back: float = settings.muzzle_back_px.get(weapon_id, settings.muzzle_back_default_px)
+		_push(Kind.MUZZLE, now, muzzle, Vector2(heading, back), side)
+		_add_launch_puff(now, muzzle - Vector2.from_angle(heading) * back, heading, weapon_id)
 
 
 ## A missile's launch puff (P888): a soft `smoke` flipbook quad at the muzzle for a weapon with a
-## `launch_px` row (the two missiles), `launch_px` wide at its late frames; none under reduced.
-func _add_launch_puff(now: int, muzzle: Vector2, weapon_id: StringName) -> void:
+## `launch_px` row (the two missiles), `launch_px` wide at its late frames, its base just behind the
+## barrel tip `tip` (the heading reversed); none under reduced.
+func _add_launch_puff(now: int, tip: Vector2, heading: float, weapon_id: StringName) -> void:
 	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
 	if settings.reduced or not settings.launch_px.has(weapon_id):
 		return
-	_push(Kind.LAUNCH, now, muzzle, Vector2.ZERO, settings.launch_px[weapon_id])
+	var base: Vector2 = tip - Vector2.from_angle(heading) * settings.launch_back_px
+	_push(Kind.LAUNCH, now, base, Vector2.ZERO, settings.launch_px[weapon_id])
 
 
 ## The world px of the ground point `at` (milli-tiles, rounded to the milli) lifted `lift` px, and
@@ -836,22 +840,24 @@ func _plan_muzzle(slot: int, age: int, size: float) -> void:
 		_add_quad(REGION_FLASH, origin.x, origin.y, size, alpha)
 		return
 	var seed_byte: int = _look[slot] & 255
+	var turn: float = _geo[at + 2]
+	var length: float = size * settings.muzzle_core.x
+	var width: float = size * settings.muzzle_core.y
+	var tip: Vector2 = origin - Vector2.from_angle(turn) * _geo[at + 3]  # The core's base.
 	var halo: float = size * settings.muzzle_halo.x
 	flashes.add(
 		FxShade.Mode.GLOW,
-		origin,
+		tip + Vector2.from_angle(turn) * (length * settings.muzzle_halo.z),
 		0.0,
 		Rect2(-0.5 * halo, -0.5 * halo, halo, halo),
 		0.0,
 		seed_byte,
 		alpha * settings.muzzle_halo.y
 	)
-	var length: float = size * settings.muzzle_core.x
-	var width: float = size * settings.muzzle_core.y
 	flashes.add(
 		FxShade.Mode.JET,
-		origin,
-		_geo[at + 2],
+		tip,
+		turn,
 		Rect2(0.0, -0.5 * width, length, width),
 		0.0,
 		(seed_byte + ProjectileExhaust.SEED_CORE) & 255,
@@ -859,8 +865,8 @@ func _plan_muzzle(slot: int, age: int, size: float) -> void:
 	)
 
 
-## The impact flash of `slot` (`size`: its base side), `age` ms old (P888): a GLOW halo on the
-## landing point and a JET core standing up from it, the muzzle flash's look and timing from the
+## The impact flash of `slot` (`size`: its base side), `age` ms old (P888): a GLOW halo and a
+## smaller GLOW core on the landing point (a radial burst, no hard edge), the timing from the
 ## `impact_flash_*` data. Reduced effects have no material and no sprite for it: nothing.
 func _plan_impact_flash(slot: int, age: int, size: float) -> void:
 	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
@@ -882,16 +888,15 @@ func _plan_impact_flash(slot: int, age: int, size: float) -> void:
 		seed_byte,
 		alpha * settings.impact_flash_halo.y
 	)
-	var length: float = size * settings.impact_flash_core.x
-	var width: float = size * settings.impact_flash_core.y
+	var core: float = size * settings.impact_flash_core.x
 	flashes.add(
-		FxShade.Mode.JET,
+		FxShade.Mode.GLOW,
 		origin,
-		-0.5 * PI,
-		Rect2(0.0, -0.5 * width, length, width),
+		0.0,
+		Rect2(-0.5 * core, -0.5 * core, core, core),
 		0.0,
 		(seed_byte + ProjectileExhaust.SEED_CORE) & 255,
-		alpha * settings.impact_flash_core.z
+		alpha * settings.impact_flash_core.y
 	)
 
 
@@ -958,6 +963,8 @@ func _draw() -> void:
 	for index: int in _quads:
 		var tint: Color = Color(1.0, 1.0, 1.0, _quad_alpha[index])
 		var which: int = _quad_region[index]
+		if which == REGION_PLUME:  # The launch puff is a neutral grey (`launch_tint`, P888).
+			tint = Color(life.launch_tint, tint.a)
 		var region: Rect2 = _page_regions[which] if which < REGION_SMOKE else _cell(which, index)
 		draw_texture_rect_region(page, quad_rect(index), region, tint)
 		_drawn_quads += 1

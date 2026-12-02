@@ -164,7 +164,7 @@ func test_a_flash_is_drawn_over_the_effects_that_are_older_than_it() -> void:
 	assert_that(_layer.quad_region(1)).is_equal(page.frame_region(&"dust", 0))
 	# The impact's flash, then the muzzle flash, the newest, in shader modes (halo and core each).
 	assert_int(_layer.flashes.count()).is_equal(4)
-	assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(112.0 * 0.6, SIZE_TOL)  # The rocket's.
+	assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(112.0 * 0.35, SIZE_TOL)
 	assert_float(_layer.flashes.rect(2).size.x).is_equal_approx(
 		32.0 * _layer.life.muzzle_halo.x, SIZE_TOL
 	)

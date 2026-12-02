@@ -81,7 +81,9 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"launch_hold_ms": 100,
 	&"impact_flash_hold_ms": 20,
 	&"impact_flash_life_ms": 80,
-	&"impact_flash_scale": 0.6,
+	&"impact_flash_scale": 0.35,
+	&"muzzle_back_default_px": 2.0,
+	&"launch_back_px": 3.0,
 }
 const RECOIL: Dictionary[StringName, float] = {
 	&"tank_cannon": 3.0,
@@ -256,6 +258,8 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"proj_halo",
 		# P888: the flashes' looks and the launch puff's rows (pinned in test_effects_layer_flashes).
 		"muzzle_halo",
+		"muzzle_back_px",
+		"launch_tint",
 		"muzzle_core",
 		"launch_px",
 		"impact_flash_halo",
