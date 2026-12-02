@@ -1,0 +1,142 @@
+name: Mission bots
+
+# The mission bot run (plan row P718, ADR 0056 section 16): every mission's bot (tests/missions/bots/<id>.tres) on the
+# mission's own seed and seeds 1..N, under the GDScript sim and the native one, through the clear harness. The report
+# (scripts/ci/mission-report.py) gives each mission's wins, losses, stalls, shortest and longest win and par time in the
+# job summary and the job log; the job fails when a run is not a win or the two implementations disagree. A tool for the
+# mission rows and the par times (P719): never a required check, and never run in a session (CLAUDE.md, Token budget).
+# The clears suites (tests/missions/test_chapter1_*.gd) stay in verify.sh: CI's own timing (run 46916513039, PR #1009)
+# was 53 s for the three in a 23 to 33 min shard.
+on:
+  pull_request:
+    paths:
+      - "data/missions/**"
+      - "data/maps/mission_*"
+      - "data/scenarios/mission_*"
+      - "game/sim/Mission*.gd"
+      - "game/sim/Carry.gd"
+      - "game/ai/Tutorial*.gd"
+      - "tests/missions/**"
+      - "scripts/run-mission-bots.sh"
+      - "scripts/ci/mission-report.py"
+      - ".github/workflows/missions.yml"
+  push:
+    branches: [main]
+    # The same list as pull_request's.
+    paths:
+      - "data/missions/**"
+      - "data/maps/mission_*"
+      - "data/scenarios/mission_*"
+      - "game/sim/Mission*.gd"
+      - "game/sim/Carry.gd"
+      - "game/ai/Tutorial*.gd"
+      - "tests/missions/**"
+      - "scripts/run-mission-bots.sh"
+      - "scripts/ci/mission-report.py"
+      - ".github/workflows/missions.yml"
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "Seeds 1..N besides each mission's own (1 to 20)"
+        type: string
+        default: "2"
+
+permissions: {}
+
+# A newer push to the same branch replaces the run in progress: only the newest commit's report matters.
+concurrency:
+  group: missions-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GODOT_VERSION: "4.7.2"
+  SCONS_VERSION: "4.9.1"
+  SCONS_CACHE: /home/runner/.cache/rts-mobile-scons
+
+jobs:
+  bots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Checked before anything is built, so a bad input fails at once.
+      - name: Read the seed count
+        id: seeds
+        env:
+          SEEDS: ${{ inputs.seeds || '2' }}
+        run: |
+          case "$SEEDS" in
+            [1-9] | 1[0-9] | 20) echo "seeds=$SEEDS" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::seeds must be 1 to 20, got '$SEEDS'"; exit 1 ;;
+          esac
+
+      - name: Install the native toolchain (SCons, binutils)
+        run: |
+          pipx install "scons==${SCONS_VERSION}"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends binutils
+
+      - name: Read the native cache key
+        id: native-key
+        run: echo "key=$(bash scripts/build-native.sh --print-cache-key)" >> "$GITHUB_OUTPUT"
+
+      # Restore only: ci.yml's checks job and tests shards save this key on every push to main.
+      - name: Restore godot-cpp and the SCons object cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            native/godot-cpp
+            ${{ env.SCONS_CACHE }}
+          key: ${{ steps.native-key.outputs.key }}
+
+      - name: Build the library (build-native.sh)
+        run: bash scripts/build-native.sh
+
+      - name: Restore the Godot editor and web export templates
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.local/opt/godot-${{ env.GODOT_VERSION }}
+            ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64-web-${{ hashFiles('scripts/ci/install-godot.sh', 'scripts/ci/remote_zip.py') }}
+
+      - name: Install Godot (editor + web no-threads templates only)
+        run: bash scripts/ci/install-godot.sh
+
+      - name: Play every mission's bot (run-mission-bots.sh)
+        env:
+          SEEDS: ${{ steps.seeds.outputs.seeds }}
+        run: bash scripts/run-mission-bots.sh --seeds "$SEEDS" --report build/missions/report.json
+
+      # Both implementations must have played: a run that fell back to GDScript alone is no full report.
+      - name: Check the native sim played
+        run: |
+          if ! grep -q '"impl": "native"' build/missions/report.json; then
+            echo "::error::no native run in the report (the library did not load)"
+            exit 1
+          fi
+
+      - name: Report (mission-report.py)
+        run: |
+          code=0
+          python3 -I scripts/ci/mission-report.py build/missions/report.json --out build/missions/report.md || code=$?
+          { echo "### Mission bots"; echo; cat build/missions/report.md; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+
+      - name: Upload the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mission-bots-${{ github.sha }}
+          path: build/missions/
+          if-no-files-found: warn
+          retention-days: 30
