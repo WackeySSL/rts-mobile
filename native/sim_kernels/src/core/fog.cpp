@@ -123,7 +123,7 @@ int64_t run(Grid &grid, Rows &rows, const Rules &rules) {
 	for (int64_t row = 0; row < rows.count; row++) {
 		const int64_t player = rows.owner.get(row);
 		// The left side is negative for a player past the tick, and % truncates toward zero as in GDScript.
-		if (player < 1 || player > grid.player_count || (rules.tick - player + 1) % period != 0) {
+		if (player < 1 || player > grid.player_count || (rules.tick - (3 - player) + 1) % period != 0) {
 			continue;
 		}
 		int64_t cell = clamp(fixed_math::centre_side(rows.pos_y.get(row), grid.rows * MILLI_PER_TILE) / MILLI_PER_TILE, 0, grid.rows - 1) * grid.cols + clamp(fixed_math::centre_side(rows.pos_x.get(row), grid.cols * MILLI_PER_TILE) / MILLI_PER_TILE, 0, grid.cols - 1);

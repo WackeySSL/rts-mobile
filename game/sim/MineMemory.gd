@@ -31,7 +31,7 @@ static func run(world: World) -> void:
 	var tick: int = world.tick
 	var checks: int = 0
 	for player: int in range(1, mini(world.fog.player_count, world.mine_seen_count.size() - 1) + 1):
-		if (tick - player + 1) % period == 0:
+		if (tick - (3 - player) + 1) % period == 0:
 			_forget(world, player)
 			checks += _remember(world, player)
 	world.stats[World.Stat.MINE_CHECKS] += checks
