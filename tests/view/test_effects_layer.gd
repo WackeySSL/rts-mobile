@@ -119,15 +119,19 @@ func test_a_shot_of_a_projectile_weapon_draws_only_a_flash_out_at_its_muzzle() -
 		_now_ms = 0
 		_tick_with(Rig.shot(shooter, target, _weapon(weapon_id)))
 		assert_int(_layer.line_count()).is_equal(2 if weapon_id == &"rifle" else 0)  # Rifle only.
-		assert_int(_layer.quad_count()).is_equal(1)
-		assert_that(_layer.quad_region(0)).is_equal(FLASH)
-		assert_float(_layer.quad_alpha(0)).is_equal(1.0)
-		assert_float(_layer.quad_rect(0).size.x).is_equal_approx(cases[weapon_id].x, 0.001)
-		assert_float(_layer.quad_rect(0).size.y).is_equal_approx(cases[weapon_id].x, 0.001)
-		var centre: Vector2 = _layer.quad_rect(0).get_center()
+		# The flash is two shader quads (P888), not a sprite: its halo is `flash_px` times the data's
+		# share wide and centred on the muzzle; the core is full alpha at the start.
+		assert_int(_layer.flashes.count()).is_equal(2)
+		assert_float(_layer.flashes.code(1).a).is_equal(1.0)
+		var halo: float = cases[weapon_id].x * _layer.life.muzzle_halo.x
+		assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(halo, 0.001)
+		assert_float(_layer.flashes.rect(0).size.y).is_equal_approx(halo, 0.001)
+		var centre: Vector2 = _layer.flashes.origin(0)
 		var to_px: Vector2 = IsoProjection.ground_to_px(target.x, target.y) + lift
 		var along: Vector2 = (to_px - from_px).normalized()
 		assert_vector(centre).is_equal_approx(from_px + along * cases[weapon_id].y, TOL)
+		assert_vector(_layer.flashes.origin(1)).is_equal(centre)  # The core, on the same point.
+		assert_float(_layer.flashes.turn(1)).is_equal_approx(along.angle(), 0.0001)
 
 
 func test_a_shot_has_a_tracer_when_its_weapons_projectile_speed_is_0_whatever_it_is_named() -> void:
@@ -139,13 +143,19 @@ func test_a_shot_has_a_tracer_when_its_weapons_projectile_speed_is_0_whatever_it
 	_runner.snapshot.weapon_projectile_speed[cannon] = 0
 	_tick_with(Rig.shot(Vector2i(10000, 20000), Vector2i(14000, 20000), rifle))
 	assert_int(_layer.line_count()).is_equal(0)
-	assert_int(_layer.quad_count()).is_equal(1)  # Its flash only, with the rifle's size.
+	assert_int(_layer.quad_count()).is_equal(0)
+	assert_int(_layer.flashes.count()).is_equal(2)  # Its flash only, with the rifle's size.
+	assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(
+		16.0 * _layer.life.muzzle_halo.x, 0.001
+	)
 	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 	_now_ms = 0
 	_tick_with(Rig.shot(Vector2i(10000, 20000), Vector2i(14000, 20000), cannon))
 	assert_int(_layer.line_count()).is_equal(2)
-	assert_int(_layer.quad_count()).is_equal(1)
-	assert_float(_layer.quad_rect(0).size.x).is_equal_approx(32.0, 0.001)  # The cannon's flash.
+	assert_int(_layer.quad_count()).is_equal(0)
+	assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(
+		32.0 * _layer.life.muzzle_halo.x, 0.001
+	)  # The cannon's.
 
 
 func test_a_target_nearer_than_the_muzzle_leaves_the_muzzle_on_the_target() -> void:
@@ -161,7 +171,7 @@ func test_a_target_nearer_than_the_muzzle_leaves_the_muzzle_on_the_target() -> v
 	_tick_with(Rig.shot(shooter, shooter, _weapon(&"tank_cannon")))  # On top of each other.
 	var on_shooter: Vector2 = IsoProjection.ground_to_px(shooter.x, shooter.y)
 	on_shooter.y -= MUZZLE_LIFT[&"tank_cannon"]
-	assert_vector(_layer.quad_rect(0).get_center()).is_equal_approx(on_shooter, TOL)
+	assert_vector(_layer.flashes.origin(0)).is_equal_approx(on_shooter, TOL)
 
 
 func test_an_impact_draws_a_puff_where_the_shell_came_down() -> void:
@@ -332,7 +342,8 @@ func test_a_shell_that_overflowed_the_pool_has_a_shot_and_no_impact_and_shows_a_
 	assert_int(snap.proj_id.size()).is_equal(1)
 	assert_int(snap.proj_id[0]).is_not_equal(0)
 	assert_int(cannon_shots).is_greater(0)
-	assert_int(_count_regions(FLASH)).is_equal(shots)  # A flash for every shot, overflowed or not.
+	# A flash for every shot, overflowed or not (two shader quads each), and one for every impact.
+	assert_int(_layer.flashes.count()).is_equal(2 * (shots + impacts))
 	assert_int(_dusts()).is_equal(impacts)  # And a dust per IMPACT.
 	assert_int(_count_regions(PUFF)).is_equal(infantry_deaths)  # And a fade per infantry death.
 	assert_int(_layer.line_count()).is_equal(2 * (shots - cannon_shots))  # Tracers: rifles only.
@@ -345,11 +356,11 @@ func test_the_ring_never_grows_past_its_capacity_and_the_oldest_effect_is_overwr
 	for index: int in 6:  # Six flashes, 2 tiles apart in x: the first two are overwritten.
 		_tick_with(Rig.shot(Vector2i(2000 * index, 1000), Vector2i(2000 * index, 9000), cannon))
 		assert_int(_layer.active_count()).is_equal(mini(index + 1, 4))
-	assert_int(_layer.quad_count()).is_equal(4)
+	assert_int(_layer.flashes.count()).is_equal(8)  # Halo and core of each of the four.
 	# Planned oldest first, so the newest is painted on top: shots 2 to 5 at x 4000 to 10000.
 	for index: int in 4:
 		var expected: Vector2 = _cannon_muzzle(Vector2i(2000 * (index + 2), 1000))
-		assert_vector(_layer.quad_rect(index).get_center()).is_equal_approx(expected, TOL)
+		assert_vector(_layer.flashes.origin(2 * index)).is_equal_approx(expected, TOL)
 	# A tick with more events than the ring holds keeps the newest ones.
 	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 	_now_ms = 0
@@ -360,8 +371,8 @@ func test_the_ring_never_grows_past_its_capacity_and_the_oldest_effect_is_overwr
 		)
 	_tick_with(many)
 	assert_int(_layer.active_count()).is_equal(4)
-	var first: Vector2 = _layer.quad_rect(0).get_center()
-	var last: Vector2 = _layer.quad_rect(3).get_center()
+	var first: Vector2 = _layer.flashes.origin(0)
+	var last: Vector2 = _layer.flashes.origin(6)
 	assert_vector(first).is_equal_approx(_cannon_muzzle(Vector2i(5000, 1000)), TOL)
 	assert_vector(last).is_equal_approx(_cannon_muzzle(Vector2i(8000, 1000)), TOL)
 	_layer.capacity = 0  # A ring has a slot at least, and a new ring is empty.
@@ -377,7 +388,7 @@ func test_effects_expire_after_their_lifetime_in_match_time() -> void:
 	var cases: Array = [
 		[
 			Rig.shot(Vector2i(1000, 1000), Vector2i(1000, 9000), _weapon(&"tank_cannon")),
-			EffectsLayer.Kind.FLASH
+			EffectsLayer.Kind.MUZZLE
 		],
 		[Rig.shot(Vector2i(1000, 1000), Vector2i(1000, 9000), rifle), EffectsLayer.Kind.TRACER],
 		[Rig.impact(Vector2i(3000, 3000), _weapon(&"tank_cannon")), EffectsLayer.Kind.PUFF],
@@ -393,11 +404,13 @@ func test_effects_expire_after_their_lifetime_in_match_time() -> void:
 		_now_ms = lifetime - 1
 		_layer._process(0.0)
 		assert_int(_layer.active_count()).is_greater(0)
-		assert_int(_layer.line_count() + _layer.quad_count()).is_greater(0)
+		var planned: int = _layer.line_count() + _layer.quad_count() + _layer.flashes.count()
+		assert_int(planned).is_greater(0)
 		_now_ms = lifetime
 		_layer._process(0.0)
 		assert_int(_layer.active_count()).is_equal(0)
-		assert_int(_layer.line_count() + _layer.quad_count()).is_equal(0)
+		planned = _layer.line_count() + _layer.quad_count() + _layer.flashes.count()
+		assert_int(planned).is_equal(0)
 	# The rifle's flash goes at 100 ms and its tracer stays to 120.
 	_runner.snapshot.tick += 75
 	_now_ms = 0
@@ -434,9 +447,10 @@ func test_only_lines_and_atlas_quads_are_drawn() -> void:
 	_tick_with(Rig.impact(Vector2i(3000, 3000), _weapon(&"rocket")))
 	await await_idle_frame()
 	assert_int(_layer.drawn_lines()).is_equal(2)
-	assert_int(_layer.drawn_quads()).is_equal(2)  # The flash and the puff.
+	assert_int(_layer.drawn_quads()).is_equal(1)  # The puff; the flashes are shader quads (P888).
 	assert_int(_layer.line_count()).is_equal(2)
-	assert_int(_layer.quad_count()).is_equal(2)
+	assert_int(_layer.quad_count()).is_equal(1)
+	assert_int(_layer.flashes.count()).is_equal(4)  # The rifle's muzzle and the rocket's impact.
 
 
 func test_a_new_match_empties_the_ring() -> void:
@@ -448,12 +462,12 @@ func test_a_new_match_empties_the_ring() -> void:
 	assert_int(_layer.active_count()).is_equal(0)
 	assert_int(_layer.line_count() + _layer.quad_count()).is_equal(0)
 	_tick_with(Rig.impact(Vector2i(3000, 3000), _weapon(&"rocket")))  # The new match fills it.
-	assert_int(_layer.active_count()).is_equal(1)
+	assert_int(_layer.active_count()).is_equal(2)  # Its dust and its flash (P888).
 	# When the first thing the new match sends is a tick, the old match goes before its events.
 	_runner.start()
 	_runner.snapshot.events = Rig.impact(Vector2i(4000, 4000), _weapon(&"rocket"))
 	_runner.ticked.emit(_runner.snapshot.tick)
-	assert_int(_layer.active_count()).is_equal(1)
+	assert_int(_layer.active_count()).is_equal(2)
 
 
 ## Frees the runner and the layer and makes them anew for `scenario`: the runner started, the

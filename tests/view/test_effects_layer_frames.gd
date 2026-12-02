@@ -12,7 +12,6 @@ const Rig: GDScript = preload("res://tests/view/support/effects_rig.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const MAIN_SCENE: String = "res://scenes/main.tscn"
 const BASE_SIZE: Vector2i = ScreenSizes.LANDSCAPE[0]
-const FLASH: Rect2 = Rect2(144, 0, 32, 32)
 const SCRIPT_PATH: String = "res://game/view/EffectsLayer.gd"
 ## What runs every frame or every tick, and the calls that make or grow an array or a container.
 const FRAME_PATH: Array[String] = [
@@ -34,6 +33,10 @@ const FRAME_PATH: Array[String] = [
 	"_cell",
 	"flipbook_frame",
 	"hold_ms",
+	"lifetime_ms",
+	"_plan_muzzle",
+	"_plan_impact_flash",
+	"_add_launch_puff",
 ]
 const ALLOCATING: Array[String] = [
 	"Array(",
@@ -142,9 +145,10 @@ func test_each_ticks_effects_are_born_at_the_match_time_of_their_own_tick() -> v
 	assert_int(_layer._born[1]).is_equal(int(LifeClock.tick_ms(31)))
 	_now_ms = 0
 	_layer._process(0.0)
-	assert_int(_layer.quad_count()).is_equal(2)  # Oldest first.
-	assert_float(_layer.quad_alpha(0)).is_equal_approx(34.0 / 60.0, 0.0001)  # 66 ms: 26 in its fade.
-	assert_float(_layer.quad_alpha(1)).is_equal_approx(1.0, 0.0001)  # Born this tick.
+	assert_int(_layer.flashes.count()).is_equal(4)  # Oldest first: a halo and a core each.
+	# The cores carry the curve itself (alpha bytes): 66 ms is 26 in the fade.
+	assert_float(_layer.flashes.code(1).a).is_equal_approx(34.0 / 60.0, 0.003)
+	assert_float(_layer.flashes.code(3).a).is_equal_approx(1.0, 0.003)  # Born this tick.
 
 
 func test_the_default_clock_is_match_time_so_a_pause_freezes_a_flash() -> void:
@@ -162,11 +166,11 @@ func test_the_default_clock_is_match_time_so_a_pause_freezes_a_flash() -> void:
 	OS.delay_msec(150)  # The frame clock runs past a flash's 100 ms; match time does not.
 	layer._process(0.0)
 	assert_int(layer.active_count()).is_equal(1)
-	assert_int(layer.quad_count()).is_equal(1)
+	assert_int(layer.flashes.count()).is_equal(2)
 	_runner.snapshot.tick = 46  # And then the match moves on: 133 ms.
 	layer._process(0.0)
 	assert_int(layer.active_count()).is_equal(0)
-	assert_int(layer.quad_count()).is_equal(0)
+	assert_int(layer.flashes.count()).is_equal(0)
 
 
 func test_draw_paints_the_plan_and_paints_nothing_once_the_last_effect_is_gone() -> void:
@@ -177,12 +181,14 @@ func test_draw_paints_the_plan_and_paints_nothing_once_the_last_effect_is_gone()
 	_layer._process(0.0)
 	await await_idle_frame()
 	assert_int(_layer.drawn_lines()).is_equal(2)
-	assert_int(_layer.drawn_quads()).is_equal(2)
-	_now_ms = 120  # The tracer and the flash are gone, the puff is not.
+	assert_int(_layer.drawn_quads()).is_equal(1)  # The puff; the flashes are shader quads (P888).
+	assert_int(_layer.flashes.drawn()).is_equal(4)  # The muzzle flash and the impact flash.
+	_now_ms = 120  # The tracer and the flashes are gone, the puff is not.
 	_layer._process(0.0)
 	await await_idle_frame()
 	assert_int(_layer.drawn_lines()).is_equal(0)
 	assert_int(_layer.drawn_quads()).is_equal(1)
+	assert_int(_layer.flashes.drawn()).is_equal(0)  # The frame that clears them redraws too.
 	_now_ms = 1600  # The last one goes: a frame with nothing planned redraws too.
 	_layer._process(0.0)
 	await await_idle_frame()
@@ -257,10 +263,12 @@ func test_records_the_tables_do_not_know_draw_something_sane_and_other_kinds_not
 		_deliver(Rig.shot(at, Vector2i(9000, 5000), weapon))
 		_layer._process(0.0)
 		assert_int(_layer.line_count()).is_equal(0)
-		assert_int(_layer.quad_count()).is_equal(1)
-		assert_that(_layer.quad_region(0)).is_equal(FLASH)
-		assert_float(_layer.quad_rect(0).size.x).is_equal_approx(24.0, 0.001)
-		var muzzle: Vector2 = _layer.quad_rect(0).get_center()
+		assert_int(_layer.quad_count()).is_equal(0)
+		assert_int(_layer.flashes.count()).is_equal(2)
+		assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(
+			24.0 * _layer.life.muzzle_halo.x, 0.001
+		)
+		var muzzle: Vector2 = _layer.flashes.origin(0)
 		assert_float(muzzle.distance_to(shooter)).is_equal_approx(13.0, 0.001)
 		var towards: Vector2 = IsoProjection.ground_to_px(9000, 5000) - ground
 		var offset: Vector2 = muzzle - shooter
@@ -305,7 +313,7 @@ func test_a_weapon_of_minus_one_is_no_hitscan_weapon_even_when_the_last_one_is()
 	_deliver(Rig.shot(at, Vector2i(9000, 5000), -1))
 	_layer._process(0.0)
 	assert_int(_layer.line_count()).is_equal(0)
-	assert_int(_layer.quad_count()).is_equal(1)  # Its flash, no tracer.
+	assert_int(_layer.quad_count()).is_equal(0)  # No tracer; its flash is two shader quads.
 
 
 func test_a_layer_without_a_runner_or_before_its_match_plans_nothing_and_raises_nothing() -> void:
@@ -334,7 +342,7 @@ func test_the_main_scene_has_the_layer_at_z_50_between_the_health_bars_and_the_m
 	assert_int(layer.z_index).is_equal(50)  # ADR 0023 section 2.
 	assert_bool(layer.z_as_relative).is_false()
 	assert_object(layer.runner).is_same(runner)
-	assert_int(layer.capacity).is_equal(320)
+	assert_int(layer.capacity).is_equal(384)
 	# The fog lies on the ground at z 4, under every effect, so it cannot cover a tracer: the layer
 	# clips one with a single end seen itself (ADR 0023 section 2, test_fog_hiding.gd).
 	var fog: Node2D = main.get_node("FogLayer")
@@ -353,7 +361,7 @@ func test_the_main_scene_has_the_layer_at_z_50_between_the_health_bars_and_the_m
 	runner.ticked.emit(runner.snapshot.tick)
 	assert_int(layer.active_count()).is_equal(1)
 	layer._process(0.0)
-	assert_int(layer.quad_count()).is_equal(1)
+	assert_int(layer.flashes.count()).is_equal(2)
 	assert_int(layer.line_count()).is_equal(0)
 
 
@@ -387,7 +395,11 @@ func _note_tick(tick: int) -> void:
 		if kind == World.Event.SHOT:
 			var hitscan: bool = snap.weapon_projectile_speed[snap.events[at + 5]] == 0
 			effects += 2 if hitscan else 1
-		elif kind == World.Event.IMPACT or kind == World.Event.DIED:
+			var weapon_id: StringName = snap.weapon_ids[snap.events[at + 5]]
+			effects += int(_layer.life.launch_px.has(weapon_id))  # A missile's launch puff.
+		elif kind == World.Event.IMPACT:
+			effects += 2  # The dust and its flash (P888).
+		elif kind == World.Event.DIED:
 			effects += 1
 	_expected.append(effects)
 	_ticks.append(tick)

@@ -13,6 +13,7 @@ const Rig: GDScript = preload("res://tests/view/support/effects_rig.gd")
 const ATLAS_PATH: String = "res://assets/art/svg/fx/effects_atlas.svg"
 const ALPHA_TOL: float = 0.0001
 const SIZE_TOL: float = 0.001
+const CODE_TOL: float = 0.003  ## The alpha is a byte of the vertex colour.
 ## The six screens (ScreenSizes.ALL, entry by entry), each with its profile and the base px of one
 ## dp on it. A screen held upright has the dp of the same screen held flat (ADR 0015 section 2).
 const SCREENS: Array[Array] = [
@@ -62,14 +63,36 @@ func after_test() -> void:
 
 
 func test_a_flash_holds_full_alpha_for_40_ms_then_fades_to_nothing_at_100_ms() -> void:
+	# The muzzle flash is a halo and a core in shader modes (P888); its times are the data's
+	# (`muzzle_hold_ms` 40, `muzzle_life_ms` 100, STYLE.md) on match time. The core's alpha is the
+	# curve itself (share 1), the halo's the curve times its share.
+	assert_int(_layer.life.muzzle_hold_ms).is_equal(40)
+	assert_int(_layer.life.muzzle_life_ms).is_equal(100)
 	_deliver(Rig.shot(Vector2i(5000, 5000), Vector2i(5000, 9000), _weapon(&"tank_cannon")))
 	for case: Array in [[0, 1.0], [40, 1.0], [41, 59.0 / 60.0], [70, 0.5], [99, 1.0 / 60.0]]:
 		_at(case[0])
-		assert_int(_layer.quad_count()).is_equal(1)
-		assert_float(_layer.quad_alpha(0)).is_equal_approx(case[1], ALPHA_TOL)
-		assert_float(_layer.quad_rect(0).size.x).is_equal_approx(32.0, SIZE_TOL)  # No growth.
+		assert_int(_layer.quad_count()).is_equal(0)  # No sprite.
+		assert_int(_layer.flashes.count()).is_equal(2)
+		assert_float(_layer.flashes.code(1).a).is_equal_approx(case[1], CODE_TOL)
+		var halo: float = case[1] * _layer.life.muzzle_halo.y
+		assert_float(_layer.flashes.code(0).a).is_equal_approx(halo, CODE_TOL)
+		var side: float = 32.0 * _layer.life.muzzle_halo.x  # No growth.
+		assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(side, SIZE_TOL)
 	_at(100)
-	assert_int(_layer.quad_count()).is_equal(0)
+	assert_int(_layer.flashes.count()).is_equal(0)
+
+
+func test_an_impact_flash_holds_20_ms_and_is_gone_at_80_ms() -> void:
+	assert_int(_layer.life.impact_flash_hold_ms).is_equal(20)
+	assert_int(_layer.life.impact_flash_life_ms).is_equal(80)
+	_deliver(Rig.impact(Vector2i(5000, 5000), _weapon(&"tank_cannon")))
+	for case: Array in [[0, 1.0], [20, 1.0], [50, 0.5], [79, 1.0 / 60.0]]:
+		_at(case[0])
+		assert_int(_layer.flashes.count()).is_equal(2)
+		assert_float(_layer.flashes.code(1).a).is_equal_approx(case[1], CODE_TOL)
+	_at(80)
+	assert_int(_layer.flashes.count()).is_equal(0)
+	assert_int(_layer.quad_count()).is_equal(1)  # The dust lives on.
 
 
 func test_a_tracer_fades_colour_by_a_and_outline_by_a_squared_over_120_ms() -> void:
@@ -132,13 +155,19 @@ func test_a_flash_is_drawn_over_the_effects_that_are_older_than_it() -> void:
 	_deliver(Rig.impact(Vector2i(5000, 5000), _weapon(&"rocket")))
 	_now_ms = 80
 	_deliver(Rig.shot(Vector2i(5000, 5000), Vector2i(5000, 9000), _weapon(&"tank_cannon")))
+	_now_ms = 70  # Every one is born at its tick's time; the impact's flash lives to 80 ms.
 	_layer._process(0.0)
-	assert_int(_layer.quad_count()).is_equal(3)
+	assert_int(_layer.quad_count()).is_equal(2)
 	var page: FxPage = FxPage.shared()
 	# The burst's smoke, the oldest, then the rocket's dust: the first cells of their strips.
 	assert_that(_layer.quad_region(0)).is_equal(page.frame_region(&"explosion_smoke", 0))
 	assert_that(_layer.quad_region(1)).is_equal(page.frame_region(&"dust", 0))
-	assert_that(_layer.quad_region(2)).is_equal(Rect2(144, 0, 32, 32))  # The flash, the newest.
+	# The impact's flash, then the muzzle flash, the newest, in shader modes (halo and core each).
+	assert_int(_layer.flashes.count()).is_equal(4)
+	assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(112.0 * 0.6, SIZE_TOL)  # The rocket's.
+	assert_float(_layer.flashes.rect(2).size.x).is_equal_approx(
+		32.0 * _layer.life.muzzle_halo.x, SIZE_TOL
+	)
 
 
 ## The table pairs each profile with a size by position: it stays in step with the shared list.
@@ -181,7 +210,8 @@ func test_the_tracer_keeps_its_dp_width_at_every_zoom_on_every_screen() -> void:
 				. is_equal_approx(3.5 * screen[2], SIZE_TOL)
 			)
 			# The flash is 16 world px whatever the screen and the zoom: it grows with the map.
-			assert_float(_layer.quad_rect(0).size.x).is_equal_approx(16.0, SIZE_TOL)
+			var halo: float = 16.0 * _layer.life.muzzle_halo.x
+			assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(halo, SIZE_TOL)
 
 
 func test_one_layer_follows_the_dp_when_the_window_changes_under_it() -> void:

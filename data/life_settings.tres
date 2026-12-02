@@ -243,3 +243,18 @@ proj_halo = Dictionary[StringName, Vector3]({
 &"wildcatter_rocket": Vector3(17, 0.6, 3)
 })
 proj_flame_age = 0.3
+muzzle_hold_ms = 40
+muzzle_life_ms = 100
+muzzle_halo = Vector2(1.6, 0.7)
+muzzle_core = Vector3(0.9, 0.45, 1)
+launch_px = Dictionary[StringName, float]({
+&"breaker_rocket": 26.0,
+&"rocket": 22.0
+})
+launch_life_ms = 500
+launch_hold_ms = 100
+impact_flash_hold_ms = 20
+impact_flash_life_ms = 80
+impact_flash_scale = 0.6
+impact_flash_halo = Vector2(1, 0.8)
+impact_flash_core = Vector3(0.6, 0.5, 1)

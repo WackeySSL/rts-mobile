@@ -10,7 +10,6 @@ const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 const Rig: GDScript = preload("res://tests/view/support/effects_rig.gd")
 const UNITS_DIR: String = "res://data/units/"
 ## STYLE.md "Combat effects": the atlas regions of the flash, the puff and the shell.
-const FLASH: Rect2 = Rect2(144, 0, 32, 32)
 const PUFF: Rect2 = Rect2(84, 0, 56, 56)
 const SHELL: Rect2 = Rect2(84.0, 60.0, 16.0, 8.0)
 ## The bodies a launcher's shot is drawn as (P882); any other weapon's shot is the SHELL quad.
@@ -139,14 +138,15 @@ func test_a_shot_of_each_faction_weapon_draws_its_flash_out_at_its_muzzle() -> v
 		_tick_with(Rig.shot(shooter, target, _weapon(weapon_id)))
 		var note: String = String(weapon_id)
 		assert_int(_effects.line_count()).override_failure_message(note).is_equal(0)  # Projectile.
-		assert_int(_effects.quad_count()).override_failure_message(note).is_equal(1)
-		assert_that(_effects.quad_region(0)).is_equal(FLASH)
-		assert_float(_effects.quad_rect(0).size.x).is_equal_approx(ROWS[weapon_id].x, 0.001)
+		# The flash is a halo and a core in shader modes; a missile adds its launch puff (a quad).
+		var puffs: int = int(_effects.life.launch_px.has(weapon_id))
+		assert_int(_effects.quad_count()).override_failure_message(note).is_equal(puffs)
+		assert_int(_effects.flashes.count()).override_failure_message(note).is_equal(2)
+		var halo: float = ROWS[weapon_id].x * _effects.life.muzzle_halo.x
+		assert_float(_effects.flashes.rect(0).size.x).is_equal_approx(halo, 0.001)
 		var along: Vector2 = (to_px - from_px).normalized()
-		(
-			assert_vector(_effects.quad_rect(0).get_center())
-			. override_failure_message(note)
-			. is_equal_approx(from_px + along * ROWS[weapon_id].y, TOL)
+		assert_vector(_effects.flashes.origin(0)).override_failure_message(note).is_equal_approx(
+			from_px + along * ROWS[weapon_id].y, TOL
 		)
 
 

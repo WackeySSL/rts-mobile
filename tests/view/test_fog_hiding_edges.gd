@@ -109,9 +109,9 @@ func test_a_local_player_the_fog_has_no_grid_for_sees_everything_in_every_layer(
 	_shells._process(0.0)
 	assert_int(_shells.active_count()).is_equal(1)
 	_tick_with(EffectsRig.impact(DARK, 0))
-	assert_int(_effects.active_count()).is_equal(1)
+	assert_int(_effects.active_count()).is_equal(2)  # Its puff and its flash.
 	_tick_with(EffectsRig.died(DARK, 0, 5, 2))
-	assert_int(_effects.active_count()).is_equal(2)
+	assert_int(_effects.active_count()).is_equal(3)
 
 
 func test_a_layer_whose_runner_never_started_shows_no_row() -> void:
