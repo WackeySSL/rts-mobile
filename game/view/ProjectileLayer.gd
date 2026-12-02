@@ -257,6 +257,8 @@ func _plan() -> void:
 		if kind != _shell:
 			frame = UnitLayer.frame_of(atan2(move_y, move_x), FxPage.PROJ_FRAMES)
 			turn = wrapf(turn - _frame_turn[frame], -PI, PI)
+			if move_x == 0.0 and move_y == 0.0:
+				turn = 0.0  # No move, no heading: the frame of angle 0 as it is, not turned.
 		geometry[out + 2] = turn
 		if burning and kind != _shell and _exhaust.tail_tiles(kind) > 0.0:
 			_plan_exhaust(Vector2(place.x, y), kind, id, move_x, move_y)
@@ -294,8 +296,17 @@ func _refresh_kinds(settings: LifeSettings, snap: MatchSnapshot) -> void:
 		_grow_weapons(snap.weapon_ids.size())
 	for weapon: int in snap.weapon_ids.size():
 		var kind: int = _kind_names.find(settings.proj_kind.get(snap.weapon_ids[weapon], &""))
-		var drawable: bool = kind >= 0 and _frame_regions[kind * FxPage.PROJ_FRAMES].size.x > 0.0
-		_weapon_kind[weapon] = kind if drawable else _shell
+		_weapon_kind[weapon] = kind if kind >= 0 and _drawable(kind) else _shell
+
+
+## Whether every heading frame of `kind` is on the page: a kind missing any one of them is drawn as
+## the shell, never as an empty source rect (which would stretch one texel over the quad).
+func _drawable(kind: int) -> bool:
+	var first: int = kind * FxPage.PROJ_FRAMES
+	for frame: int in FxPage.PROJ_FRAMES:
+		if not _frame_regions[first + frame].has_area():
+			return false
+	return true
 
 
 ## Gives the plan's arrays room for `slots` slots (only when the snapshot has more than before).

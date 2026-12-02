@@ -349,6 +349,34 @@ func test_every_mapped_weapon_has_a_kind_whose_sixteen_frames_are_on_the_page() 
 		assert_bool(FxPage.PROJ_FACTION.has(kind)).override_failure_message(kind).is_true()
 
 
+## A kind is drawn only when all 16 of its frames are on the page: one missing frame, not only frame
+## 0, sends its weapon to the shell pill, never to an empty source rect.
+func test_a_kind_missing_any_one_frame_is_drawn_as_the_shell_pill() -> void:
+	_missiles()
+	_set_slot(0, 7, Vector2i(1000, 1000), Vector2i(2000, 1000))
+	_frame()
+	assert_str(_layer.quad_kind(0)).is_equal(&"wildcatter_rocket")
+	var kind: int = _layer._kind_names.find(&"wildcatter_rocket")
+	var blanked: int = kind * FxPage.PROJ_FRAMES + 11
+	var kept: Rect2 = _layer._frame_regions[blanked]
+	_layer._frame_regions[blanked] = Rect2()
+	_frame()
+	assert_str(_layer.quad_kind(0)).is_equal(&"shell")
+	_layer._frame_regions[blanked] = kept
+	_frame()
+	assert_str(_layer.quad_kind(0)).is_equal(&"wildcatter_rocket")
+
+
+## A missile that did not move this tick has no heading: its frame is not turned at all.
+func test_a_missile_with_no_move_is_not_turned() -> void:
+	_missiles()
+	_set_slot(0, 7, Vector2i(3000, 3000), Vector2i(3000, 3000))
+	_frame()
+	assert_int(_layer.active_count()).is_equal(1)
+	assert_str(_layer.quad_kind(0)).is_equal(&"wildcatter_rocket")
+	assert_float(_layer.quad_angle(0)).is_equal(0.0)
+
+
 func test_the_quad_is_the_frame_of_the_page_drawn_at_the_width_of_its_kind_in_the_data() -> void:
 	var snap: MatchSnapshot = _runner.snapshot
 	var names: Array[StringName] = [&"breaker_rocket", &"rocket", &"tank_cannon"]
