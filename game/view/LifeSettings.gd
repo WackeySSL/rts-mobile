@@ -468,3 +468,31 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## The age the exhaust's flame is coded with (`FxShade.encode`, 0 to 1): it cools the flame by
 ## `flame_cool` times this, orange at its tip where the core (age 0) is white-yellow.
 @export_range(0.0, 1.0) var proj_flame_age: float = 0.3
+
+## The climb and arc of a shot (P885b, plan `docs/plans/2026-12-01-projectile-look.md` section 2
+## point 5), read by `ProjectileArc`. `proj_arc` names a profile per weapon id: the artillery's
+## shells `lob`, the two missiles `climb`, every other weapon none (a flat, level flight). A
+## profile's row in `proj_arc_height` is (height in px per px of the shot's range on the screen,
+## cap in px, climb time in ms): with a climb time of 0 the shell lobs in a parabola, peaking at the
+## middle of its flight; above 0 the missile rises for that long and then sinks gently to the aim.
+## `proj_shadow` is the ground ellipse under it, per profile: (width in px, alpha); it is as high as
+## the ground flatten makes it (a 2:1 ellipse) and shrinks and fades by `proj_shadow_fade` at the
+## peak. The body tilts by `proj_pitch` times the slope of its arc on the screen, at most
+## `proj_pitch_max` degrees. The shadow is skipped under reduced effects, the arc is not.
+@export var proj_arc: Dictionary[StringName, StringName] = {
+	&"artillery_gun": &"lob",
+	&"arcline_gun": &"lob",
+	&"breaker_rocket": &"climb",
+	&"rocket": &"climb",
+}
+@export var proj_arc_height: Dictionary[StringName, Vector3] = {
+	&"lob": Vector3(0.2, 70.0, 0.0),
+	&"climb": Vector3(0.09, 20.0, 250.0),
+}
+@export var proj_shadow: Dictionary[StringName, Vector2] = {
+	&"lob": Vector2(22.0, 0.4),
+	&"climb": Vector2(14.0, 0.32),
+}
+@export_range(0.0, 1.0) var proj_shadow_fade: float = 0.35
+@export_range(0.0, 1.0) var proj_pitch: float = 0.6
+@export_range(0.0, 90.0) var proj_pitch_max: float = 25.0

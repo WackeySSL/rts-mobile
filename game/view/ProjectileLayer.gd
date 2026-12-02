@@ -51,10 +51,22 @@ extends Node2D
 ## `paint_exhaust` draws it into the FxUber item of `EffectsLayer` (`projectiles` there), so it
 ## costs no draw call of this layer's: the exhaust is additive, over the body's tail at z 50.
 ## `life.reduced` plans none (there is no sprite for it; the body is drawn as before).
+##
+## Climb and arc (P885b, `ProjectileArc`): a weapon with a row in `LifeSettings.proj_arc` (the
+## artillery's lob, the missiles' climb) is drawn `height` px above its ground path, by the share of
+## its flight it has flown: `proj_ticks` is the ticks still to fly (ADR 0012's addendum), so the
+## layer notes the whole flight when it first sees a projectile id (the launch tick, which it does
+## not draw) and divides. The body tilts by the slope of the arc, and a missile's exhaust follows
+## the tilted tail. Under the body a soft ground ellipse (`FxShadowCell`, a region of the same page)
+## sits at the ground path point, without the muzzle lift or the height, smaller and fainter the
+## higher the body is; it is drawn before every body, in the same `_draw`, and goes with its quad
+## (fog) and with `life.reduced` (the arc stays: it carries information). Direct-fire shells fly
+## flat and have no shadow.
 
 const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
-## x and y in world px, then the heading (a missile: the remainder turn) in radians.
-const FLOATS_PER_QUAD: int = 3
+## x and y in world px, then the heading (a missile: the remainder turn, both with the arc's tilt)
+## in radians, the arc's height in px, and the shadow: its y, width and alpha (width 0: none).
+const FLOATS_PER_QUAD: int = 7
 ## The SHELL region of the effects atlas, in the px of the imported texture (STYLE.md: SHELL
 ## 84,60,16,8), facing east at the centre of its region; it is on the page under `PAGE_SHELL`
 ## (`FxPage.effects_key`) and lands as `SHELL_QUAD`: the region's size, centred (no scaling).
@@ -93,6 +105,9 @@ var _rects: Array[Rect2] = []
 var _kind_scale: PackedFloat32Array = PackedFloat32Array()
 ## The page's UV cell for the exhaust's coded quads, made once (FxRing caches its own the same way).
 var _uv: Rect2 = _page.uv_region()
+## The soft shadow's region on the page (`FxShadowCell`), and the arc's per-slot state (P885b).
+var _shadow_on_page: Rect2 = _page.region(FxPage.effects_key(&"shadow"))
+var _arc: ProjectileArc = ProjectileArc.new()
 ## Per weapon index of the snapshot, its kind's index or `_shell`, made at the start of a plan.
 var _weapon_kind: PackedInt32Array = PackedInt32Array()
 ## The plan of the frame: quad `i` is projectile slot `_slots[i]`, drawn of kind `_kinds[i]` (a
@@ -104,6 +119,7 @@ var _frames: PackedByteArray = PackedByteArray()
 var _geometry: PackedFloat32Array = PackedFloat32Array()
 var _quads: int = 0
 var _drawn: int = 0  ## Quads the last _draw painted.
+var _shadows: int = 0  ## Shadows the last _draw painted.
 ## Per slot, on relief: the projectile id its glide is for, its drawn lift (px) and its last place.
 var _glide_id: PackedInt32Array = PackedInt32Array()
 var _glide_lift: PackedFloat32Array = PackedFloat32Array()
@@ -190,6 +206,35 @@ func quad_region(index: int) -> Rect2:
 	return _frame_regions[kind * FxPage.PROJ_FRAMES + _frames[index]]
 
 
+## The arc's height above the ground path (px) of quad `index`, its shadow's centre (world px), its
+## size (px; 0 wide: none) and its alpha.
+func quad_height(index: int) -> float:
+	return _geometry[index * FLOATS_PER_QUAD + 3]
+
+
+func quad_shadow_position(index: int) -> Vector2:
+	var at: int = index * FLOATS_PER_QUAD
+	return Vector2(_geometry[at], _geometry[at + 4])
+
+
+func quad_shadow_size(index: int) -> Vector2:
+	var wide: float = _geometry[index * FLOATS_PER_QUAD + 5]
+	return Vector2(wide, wide * IsoProjection.GROUND_FLATTEN)
+
+
+func quad_shadow_alpha(index: int) -> float:
+	return _geometry[index * FLOATS_PER_QUAD + 6]
+
+
+## Shadows the last `_draw` painted, and the arc state, for the tests.
+func drawn_shadows() -> int:
+	return _shadows
+
+
+func arc() -> ProjectileArc:
+	return _arc
+
+
 func quad_size(index: int) -> Vector2:
 	var kind: int = _kinds[index]
 	return SHELL_QUAD.size if kind == _shell else _rects[kind].size
@@ -215,6 +260,10 @@ func _plan() -> void:
 	var prev_y: PackedInt32Array = snap.prev_proj_y
 	var cur_x: PackedInt32Array = snap.proj_x
 	var cur_y: PackedInt32Array = snap.proj_y
+	var aim_x: PackedInt32Array = snap.proj_aim_x
+	var aim_y: PackedInt32Array = snap.proj_aim_y
+	var ticks: PackedInt32Array = snap.proj_ticks
+	var arcs: bool = aim_x.size() >= slots and aim_y.size() >= slots and ticks.size() >= slots
 	var alpha: float = runner.alpha()
 	var weapon_count: int = snap.weapon_ids.size()
 	var geometry: PackedFloat32Array = _geometry
@@ -237,9 +286,18 @@ func _plan() -> void:
 		if id == 0:
 			continue
 		live -= 1
-		if id != prev_ids[slot]:
-			continue  # New in the last tick: no heading yet.
 		var weapon: int = weapons[slot]
+		if id != prev_ids[slot]:
+			if arcs:  # New in the last tick: its whole flight is `proj_ticks` now.
+				var range_px: float = (
+					IsoProjection
+					. ground_to_px(cur_x[slot], cur_y[slot])
+					. distance_to(IsoProjection.ground_to_px(aim_x[slot], aim_y[slot]))
+				)
+				_arc.launch(
+					slot, id, weapon if weapon < weapon_count else -1, ticks[slot], range_px
+				)
+			continue  # No heading yet.
 		var kind: int = _weapon_kind[weapon] if weapon < weapon_count else _shell
 		var from_x: int = prev_x[slot]
 		var from_y: int = prev_y[slot]
@@ -252,11 +310,29 @@ func _plan() -> void:
 			IsoProjection.ground_to_px(to_x, to_y), alpha
 		)
 		geometry[out] = place.x
+		var high: float = 0.0
+		var rise: float = 0.0
+		if arcs:
+			_arc.adopt(slot, id)
+			if _arc.flies(slot):
+				var flown: float = _arc.fraction(slot, ticks[slot], alpha)
+				high = _arc.height(slot, flown)
+				rise = _arc.rise_per_tick(slot, flown)
 		var sheet_px: float = world_sort.muzzle_px(weapon) if world_sort != null else 0.0
-		var y: float = place.y - SpriteLift.muzzle_lift_px(snap.weapon_ids, weapon, sheet_px)
+		var ground: float = place.y
 		if lifting:
-			y -= _glided(slot, id, place, field.lift_between(from_x, from_y, to_x, to_y, alpha))
+			ground -= _glided(
+				slot, id, place, field.lift_between(from_x, from_y, to_x, to_y, alpha)
+			)
+		var y: float = ground - SpriteLift.muzzle_lift_px(snap.weapon_ids, weapon, sheet_px) - high
 		geometry[out + 1] = y
+		geometry[out + 3] = high
+		var shadow: Vector2 = (
+			_arc.shadow(slot, weapon, high) if burning and high > 0.0 else Vector2.ZERO
+		)
+		geometry[out + 4] = ground
+		geometry[out + 5] = shadow.x
+		geometry[out + 6] = shadow.y
 		var move_x: float = float(to_x - from_x)
 		var move_y: float = float(to_y - from_y)
 		var frame: int = 0
@@ -266,9 +342,13 @@ func _plan() -> void:
 			turn = wrapf(turn - _frame_turn[frame], -PI, PI)
 			if move_x == 0.0 and move_y == 0.0:
 				turn = 0.0  # No move, no heading: the frame of angle 0 as it is, not turned.
-		geometry[out + 2] = turn
+		var flat: Vector2 = (
+			IsoProjection.ground_to_px(to_x, to_y) - IsoProjection.ground_to_px(from_x, from_y)
+		)
+		var tilt: float = _arc.tilt(flat, rise)
+		geometry[out + 2] = turn + tilt
 		if burning and kind != _shell and _exhaust.tail_tiles(kind) > 0.0:
-			_plan_exhaust(Vector2(place.x, y), kind, id, move_x, move_y)
+			_plan_exhaust(Vector2(place.x, y), kind, id, move_x, move_y, tilt)
 		_slots[_quads] = slot
 		_kinds[_quads] = kind
 		_frames[_quads] = frame
@@ -277,8 +357,11 @@ func _plan() -> void:
 
 ## Plans the exhaust of the missile of kind `kind` and projectile `id` at `centre`: the nozzle
 ## `tail_tiles` (and the rim) behind it along the move (`move_x`, `move_y` milli), as the
-## projection shows it. A missile that did not move has no heading and none. Allocates nothing.
-func _plan_exhaust(centre: Vector2, kind: int, id: int, move_x: float, move_y: float) -> void:
+## projection shows it, then turned by the body's `tilt`. A missile that did not move has no heading
+## and none. Allocates nothing.
+func _plan_exhaust(
+	centre: Vector2, kind: int, id: int, move_x: float, move_y: float, tilt: float
+) -> void:
 	var length: float = sqrt(move_x * move_x + move_y * move_y)
 	if length <= 0.0:
 		return
@@ -287,7 +370,8 @@ func _plan_exhaust(centre: Vector2, kind: int, id: int, move_x: float, move_y: f
 	)
 	var scale: float = _kind_scale[kind]  # The body drawn larger or smaller moves its tail.
 	var back: Vector2 = -along * (_exhaust.tail_tiles(kind) * scale / length)
-	_exhaust.add(centre, back + back.normalized() * _exhaust.rim_px(kind) * scale, kind, id)
+	back += back.normalized() * _exhaust.rim_px(kind) * scale
+	_exhaust.add(centre, back.rotated(tilt), kind, id)
 
 
 ## Makes `_rects` (each kind's drawn rect from `proj_px`, the frame's own width at the 2x art
@@ -304,6 +388,7 @@ func _refresh_kinds(settings: LifeSettings, snap: MatchSnapshot) -> void:
 	_exhaust.refresh(settings)
 	if _weapon_kind.size() < snap.weapon_ids.size():
 		_grow_weapons(snap.weapon_ids.size())
+	_arc.refresh(settings, snap)
 	for weapon: int in snap.weapon_ids.size():
 		var kind: int = _kind_names.find(settings.proj_kind.get(snap.weapon_ids[weapon], &""))
 		_weapon_kind[weapon] = kind if kind >= 0 and _drawable(kind) else _shell
@@ -329,10 +414,12 @@ func _grow(slots: int) -> void:
 	_glide_lift.resize(slots)
 	_glide_at.resize(slots)
 	_exhaust.ensure(slots)
+	_arc.ensure(slots)
 
 
 func _grow_weapons(count: int) -> void:
 	_weapon_kind.resize(count)
+	_arc.ensure_weapons(count)
 
 
 ## The lift (px) slot `slot`, projectile `id` at the world px `place`, is drawn at this frame: the
@@ -351,9 +438,23 @@ func _glided(slot: int, id: int, place: Vector2, ground: int) -> float:
 func _draw() -> void:
 	var page: Texture2D = _page.texture()
 	_drawn = 0
+	_shadows = 0
 	var geometry: PackedFloat32Array = _geometry
 	var kinds: PackedByteArray = _kinds
 	var frames: PackedByteArray = _frames
+	for index: int in _quads:  # The shadows first, under every body.
+		var at: int = index * FLOATS_PER_QUAD
+		var wide: float = geometry[at + 5]
+		if wide > 0.0:
+			var tall: float = wide * IsoProjection.GROUND_FLATTEN
+			draw_set_transform(Vector2(geometry[at], geometry[at + 4]))
+			draw_texture_rect_region(
+				page,
+				Rect2(-0.5 * wide, -0.5 * tall, wide, tall),
+				_shadow_on_page,
+				Color(1.0, 1.0, 1.0, geometry[at + 6])
+			)
+			_shadows += 1
 	for index: int in _quads:
 		var at: int = index * FLOATS_PER_QUAD
 		var kind: int = kinds[index]

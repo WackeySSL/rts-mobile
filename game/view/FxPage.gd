@@ -97,6 +97,7 @@ static func build(strips: Dictionary[StringName, Image], keep_image: bool = fals
 	_add_effects(sources, effects.get_image() if effects != null else null)
 	_add_projectiles(sources)
 	sources[effects_key(&"uv")] = FxUvCell.image()
+	sources[effects_key(&"shadow")] = FxShadowCell.image()  # P885b: the projectiles' ground shadow.
 	for kind: StringName in strips:
 		var image: Image = strips[kind]
 		if image == null or image.get_size() != STRIP_SIZE:

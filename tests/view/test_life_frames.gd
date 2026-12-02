@@ -227,6 +227,21 @@ const FRAME_PATH: Dictionary[String, Array] = {
 		"exhaust_count",
 		"drawn_exhaust",
 	],
+	# P885b: the arc of a shot, per frame: its launch note, fraction, height, slope, tilt, shadow.
+	"res://game/view/ProjectileArc.gd":
+	[
+		"refresh",
+		"launch",
+		"adopt",
+		"flies",
+		"peak",
+		"fraction",
+		"height",
+		"rise_per_tick",
+		"tilt",
+		"shadow",
+		"height_at",
+	],
 	# P883: the missiles' exhaust plan and its paint, per frame, into EffectsLayer's FxUber item.
 	"res://game/view/ProjectileExhaust.gd":
 	[
