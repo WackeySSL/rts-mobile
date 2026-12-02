@@ -150,10 +150,10 @@ static func scenario_path(kind: String, match_seed: int, map: String = MAP_KESTR
 			return pattern % [stem, ""]
 		"lumen":
 			return pattern % [stem, "_mirrored"]
-		"fossil-mirror":
-			return pattern % [stem, "_fossil_mirror"]
+		"fossil-mirror":  # P195e DIAGNOSTIC (never merged): the player indices swapped.
+			return pattern % [stem, "_fossil_mirror_swapped"]
 		"renew-mirror":
-			return pattern % [stem, "_renew_mirror"]
+			return pattern % [stem, "_renew_mirror_swapped"]
 		_:
 			return pattern % [stem, "" if match_seed % 2 == 1 else "_mirrored"]
 
