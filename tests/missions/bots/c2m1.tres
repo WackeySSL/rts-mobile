@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="TutorialScriptDef" format=3]
+
+[ext_resource type="Script" path="res://game/ai/TutorialScriptDef.gd" id="1_wqvkd"]
+[ext_resource type="Script" path="res://game/ai/TutorialStepDef.gd" id="2_fpm7b"]
+
+[sub_resource type="Resource" id="Resource_dpu7w"]
+script = ExtResource("2_fpm7b")
+id = &"a"
+action = 2
+action_type = &"renew_scout"
+target = 0
+target_tile = Vector2i(8, 6)
+
+[sub_resource type="Resource" id="Resource_m50eu"]
+script = ExtResource("2_fpm7b")
+id = &"b"
+threshold = 450
+action = 2
+action_type = &"renew_scout"
+target = 0
+target_tile = Vector2i(22, 8)
+
+[sub_resource type="Resource" id="Resource_1tlfn"]
+script = ExtResource("2_fpm7b")
+id = &"c"
+threshold = 900
+action = 2
+action_type = &"renew_scout"
+target = 0
+target_tile = Vector2i(37, 17)
+
+[sub_resource type="Resource" id="Resource_65rlw"]
+script = ExtResource("2_fpm7b")
+id = &"home"
+threshold = 1500
+action = 2
+action_type = &"renew_scout"
+target = 0
+target_tile = Vector2i(12, 34)
+
+[sub_resource type="Resource" id="Resource_uqj5m"]
+script = ExtResource("2_fpm7b")
+id = &"queue"
+action = 0
+action_type = &"renew_radar"
+count = 1
+target = 0
+
+[sub_resource type="Resource" id="Resource_gip0b"]
+script = ExtResource("2_fpm7b")
+id = &"place"
+after_step = &"queue"
+action = 4
+action_type = &"renew_radar"
+target_tile = Vector2i(6, -4)
+
+[resource]
+script = ExtResource("1_wqvkd")
+steps = Array[ExtResource("2_fpm7b")]([SubResource("Resource_dpu7w"), SubResource("Resource_m50eu"), SubResource("Resource_1tlfn"), SubResource("Resource_65rlw"), SubResource("Resource_uqj5m"), SubResource("Resource_gip0b")])
+id = &"c2m1_bot"
+think_period = 5

@@ -1,0 +1,363 @@
+[gd_resource type="Resource" script_class="ScenarioDef" format=3]
+
+[ext_resource type="Script" path="res://game/sim/defs/FactionDef.gd" id="1_wskm8"]
+[ext_resource type="Resource" path="res://data/factions/renew.tres" id="2_xgi8s"]
+[ext_resource type="Resource" path="res://data/maps/mission_c2m1.tres" id="3_xcn0k"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionAreaDef.gd" id="4_o1ob8"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionCaptiveDef.gd" id="5_bbakd"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionGroupDef.gd" id="6_ybqge"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionItemDef.gd" id="7_xs1mc"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionObjectiveDef.gd" id="8_kq5th"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionRouteDef.gd" id="9_a3lty"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionRulesDef.gd" id="10_f48hr"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionTriggerDef.gd" id="11_o2abl"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionActionDef.gd" id="12_uvjg8"]
+[ext_resource type="Script" path="res://game/sim/defs/SpawnDef.gd" id="13_l0ea0"]
+[ext_resource type="Script" path="res://game/sim/defs/OrderDef.gd" id="14_po6dq"]
+[ext_resource type="Script" path="res://game/sim/defs/ResearchGrantDef.gd" id="15_l4qea"]
+[ext_resource type="Script" path="res://game/sim/defs/UnitDef.gd" id="16_3g5ym"]
+[ext_resource type="Resource" path="res://data/missions/units/mission_silent_park.tres" id="17_pwolf"]
+[ext_resource type="Resource" path="res://data/units/rifle_squad.tres" id="18_214sr"]
+[ext_resource type="Resource" path="res://data/units/defence_turret.tres" id="19_b7qie"]
+[ext_resource type="Resource" path="res://data/units/light_tank.tres" id="20_jyjsv"]
+[ext_resource type="Resource" path="res://data/rules.tres" id="21_67an0"]
+[ext_resource type="Script" path="res://game/sim/defs/ScenarioDef.gd" id="22_eojfb"]
+[ext_resource type="Resource" path="res://data/units/renew_hq.tres" id="23_cixpv"]
+[ext_resource type="Resource" path="res://data/units/renew_power.tres" id="24_g6rn5"]
+[ext_resource type="Resource" path="res://data/units/renew_refinery.tres" id="25_p85f7"]
+[ext_resource type="Resource" path="res://data/units/renew_scout.tres" id="26_aa2ff"]
+[ext_resource type="Resource" path="res://data/units/renew_rifle.tres" id="27_b2kch"]
+[ext_resource type="Resource" path="res://data/units/heavy_tank.tres" id="28_uvuin"]
+
+[sub_resource type="Resource" id="Resource_cdpe0"]
+script = ExtResource("4_o1ob8")
+id = &"park_a"
+origin_tile = Vector2i(6, 4)
+size_tiles = Vector2i(4, 4)
+
+[sub_resource type="Resource" id="Resource_1i3t7"]
+script = ExtResource("4_o1ob8")
+id = &"valley_a"
+origin_tile = Vector2i(2, 1)
+size_tiles = Vector2i(12, 10)
+
+[sub_resource type="Resource" id="Resource_10iuo"]
+script = ExtResource("4_o1ob8")
+id = &"park_b"
+origin_tile = Vector2i(21, 7)
+size_tiles = Vector2i(4, 4)
+
+[sub_resource type="Resource" id="Resource_mfbe7"]
+script = ExtResource("4_o1ob8")
+id = &"valley_b"
+origin_tile = Vector2i(17, 3)
+size_tiles = Vector2i(12, 10)
+
+[sub_resource type="Resource" id="Resource_3rcwq"]
+script = ExtResource("4_o1ob8")
+id = &"park_c"
+origin_tile = Vector2i(36, 16)
+size_tiles = Vector2i(4, 4)
+
+[sub_resource type="Resource" id="Resource_v0oeq"]
+script = ExtResource("4_o1ob8")
+id = &"valley_c"
+origin_tile = Vector2i(31, 11)
+size_tiles = Vector2i(12, 10)
+
+[sub_resource type="Resource" id="Resource_u5srv"]
+script = ExtResource("6_ybqge")
+id = &"swifts"
+owner = 1
+
+[sub_resource type="Resource" id="Resource_i52ss"]
+script = ExtResource("6_ybqge")
+id = &"crews"
+owner = 2
+flags = 1
+
+[sub_resource type="Resource" id="Resource_5mxli"]
+script = ExtResource("6_ybqge")
+id = &"camp"
+owner = 2
+flags = 1
+
+[sub_resource type="Resource" id="Resource_raqb7"]
+script = ExtResource("8_kq5th")
+id = &"visit"
+text_key = &"mission.c2m1.obj.visit"
+kind = 12
+areas = Array[StringName]([&"park_a", &"park_b", &"park_c"])
+unit_type = &"renew_scout"
+
+[sub_resource type="Resource" id="Resource_cihv6"]
+script = ExtResource("8_kq5th")
+id = &"post"
+text_key = &"mission.c2m1.obj.post"
+kind = 6
+starts_hidden = true
+unit_type = &"renew_radar"
+count = 1
+
+[sub_resource type="Resource" id="Resource_npu1o"]
+script = ExtResource("8_kq5th")
+id = &"scouts"
+text_key = &"mission.c2m1.obj.scouts"
+role = 2
+kind = 7
+group = &"swifts"
+count = 1
+
+[sub_resource type="Resource" id="Resource_0fd40"]
+script = ExtResource("8_kq5th")
+id = &"all"
+text_key = &"mission.c2m1.obj.all"
+role = 1
+kind = 7
+group = &"swifts"
+count = 3
+
+[sub_resource type="Resource" id="Resource_gbl3y"]
+script = ExtResource("12_uvjg8")
+
+[sub_resource type="Resource" id="Resource_pu2b4"]
+script = ExtResource("11_o2abl")
+id = &"start"
+tick = 1
+actions = Array[ExtResource("12_uvjg8")]([SubResource("Resource_gbl3y")])
+
+[sub_resource type="Resource" id="Resource_djx0d"]
+script = ExtResource("12_uvjg8")
+kind = 2
+player = 1
+area = &"valley_a"
+
+[sub_resource type="Resource" id="Resource_y7e78"]
+script = ExtResource("12_uvjg8")
+kind = 4
+value = 1
+
+[sub_resource type="Resource" id="Resource_srf5y"]
+script = ExtResource("11_o2abl")
+id = &"seen_a"
+condition = 1
+player = 1
+unit_type = &"renew_scout"
+count = 1
+area = &"park_a"
+actions = Array[ExtResource("12_uvjg8")]([SubResource("Resource_djx0d"), SubResource("Resource_y7e78")])
+
+[sub_resource type="Resource" id="Resource_fb5ts"]
+script = ExtResource("12_uvjg8")
+kind = 2
+player = 1
+area = &"valley_b"
+
+[sub_resource type="Resource" id="Resource_837gx"]
+script = ExtResource("12_uvjg8")
+kind = 4
+value = 1
+
+[sub_resource type="Resource" id="Resource_8fpjc"]
+script = ExtResource("11_o2abl")
+id = &"seen_b"
+condition = 1
+player = 1
+unit_type = &"renew_scout"
+count = 1
+area = &"park_b"
+actions = Array[ExtResource("12_uvjg8")]([SubResource("Resource_fb5ts"), SubResource("Resource_837gx")])
+
+[sub_resource type="Resource" id="Resource_8y75n"]
+script = ExtResource("12_uvjg8")
+kind = 2
+player = 1
+area = &"valley_c"
+
+[sub_resource type="Resource" id="Resource_tyrcr"]
+script = ExtResource("12_uvjg8")
+kind = 4
+value = 1
+
+[sub_resource type="Resource" id="Resource_xctbd"]
+script = ExtResource("11_o2abl")
+id = &"seen_c"
+condition = 1
+player = 1
+unit_type = &"renew_scout"
+count = 1
+area = &"park_c"
+actions = Array[ExtResource("12_uvjg8")]([SubResource("Resource_8y75n"), SubResource("Resource_tyrcr")])
+
+[sub_resource type="Resource" id="Resource_6d4k3"]
+script = ExtResource("12_uvjg8")
+index = 1
+
+[sub_resource type="Resource" id="Resource_cs8d8"]
+script = ExtResource("11_o2abl")
+id = &"first"
+condition = 4
+actions = Array[ExtResource("12_uvjg8")]([SubResource("Resource_6d4k3")])
+
+[sub_resource type="Resource" id="Resource_qjmna"]
+script = ExtResource("12_uvjg8")
+kind = 5
+objective = &"post"
+
+[sub_resource type="Resource" id="Resource_104vv"]
+script = ExtResource("12_uvjg8")
+index = 2
+
+[sub_resource type="Resource" id="Resource_4no5n"]
+script = ExtResource("11_o2abl")
+id = &"visited"
+condition = 3
+objective = &"visit"
+actions = Array[ExtResource("12_uvjg8")]([SubResource("Resource_qjmna"), SubResource("Resource_104vv")])
+
+[sub_resource type="Resource" id="Resource_5uivk"]
+script = ExtResource("10_f48hr")
+areas = Array[ExtResource("4_o1ob8")]([SubResource("Resource_cdpe0"), SubResource("Resource_1i3t7"), SubResource("Resource_10iuo"), SubResource("Resource_mfbe7"), SubResource("Resource_3rcwq"), SubResource("Resource_v0oeq")])
+groups = Array[ExtResource("6_ybqge")]([SubResource("Resource_u5srv"), SubResource("Resource_i52ss"), SubResource("Resource_5mxli")])
+objectives = Array[ExtResource("8_kq5th")]([SubResource("Resource_raqb7"), SubResource("Resource_cihv6"), SubResource("Resource_npu1o"), SubResource("Resource_0fd40")])
+triggers = Array[ExtResource("11_o2abl")]([SubResource("Resource_pu2b4"), SubResource("Resource_srf5y"), SubResource("Resource_8fpjc"), SubResource("Resource_xctbd"), SubResource("Resource_cs8d8"), SubResource("Resource_4no5n")])
+messages = Array[StringName]([&"mission.c2m1.msg.start", &"mission.c2m1.msg.park", &"mission.c2m1.msg.post"])
+forbidden_players = PackedInt32Array()
+
+[sub_resource type="Resource" id="Resource_7m3kr"]
+script = ExtResource("13_l0ea0")
+owner = 1
+unit = ExtResource("23_cixpv")
+count = 1
+origin_tile = Vector2i(4, 37)
+columns = 2
+
+[sub_resource type="Resource" id="Resource_vmvnb"]
+script = ExtResource("13_l0ea0")
+owner = 1
+unit = ExtResource("24_g6rn5")
+count = 1
+origin_tile = Vector2i(9, 40)
+columns = 2
+
+[sub_resource type="Resource" id="Resource_ffo6b"]
+script = ExtResource("13_l0ea0")
+owner = 1
+unit = ExtResource("25_p85f7")
+count = 1
+origin_tile = Vector2i(14, 39)
+columns = 2
+
+[sub_resource type="Resource" id="Resource_ldo2p"]
+script = ExtResource("13_l0ea0")
+owner = 1
+unit = ExtResource("26_aa2ff")
+count = 3
+origin_tile = Vector2i(10, 34)
+columns = 2
+group = &"swifts"
+
+[sub_resource type="Resource" id="Resource_f7h20"]
+script = ExtResource("13_l0ea0")
+owner = 1
+unit = ExtResource("27_b2kch")
+count = 2
+origin_tile = Vector2i(13, 37)
+columns = 2
+
+[sub_resource type="Resource" id="Resource_s2x7l"]
+script = ExtResource("13_l0ea0")
+owner = 1
+unit = ExtResource("17_pwolf")
+count = 1
+origin_tile = Vector2i(7, 5)
+
+[sub_resource type="Resource" id="Resource_lyxyi"]
+script = ExtResource("13_l0ea0")
+owner = 1
+unit = ExtResource("17_pwolf")
+count = 1
+origin_tile = Vector2i(22, 8)
+
+[sub_resource type="Resource" id="Resource_gs2ku"]
+script = ExtResource("13_l0ea0")
+owner = 1
+unit = ExtResource("17_pwolf")
+count = 1
+origin_tile = Vector2i(37, 17)
+
+[sub_resource type="Resource" id="Resource_n628e"]
+script = ExtResource("13_l0ea0")
+owner = 2
+unit = ExtResource("18_214sr")
+count = 2
+origin_tile = Vector2i(24, 13)
+columns = 2
+group = &"crews"
+
+[sub_resource type="Resource" id="Resource_5v1e3"]
+script = ExtResource("13_l0ea0")
+owner = 2
+unit = ExtResource("18_214sr")
+count = 2
+origin_tile = Vector2i(33, 22)
+columns = 2
+group = &"crews"
+
+[sub_resource type="Resource" id="Resource_jmfqd"]
+script = ExtResource("13_l0ea0")
+owner = 2
+unit = ExtResource("19_b7qie")
+count = 1
+origin_tile = Vector2i(41, 21)
+columns = 2
+group = &"crews"
+
+[sub_resource type="Resource" id="Resource_gw11u"]
+script = ExtResource("13_l0ea0")
+owner = 2
+unit = ExtResource("19_b7qie")
+count = 1
+origin_tile = Vector2i(38, 3)
+columns = 2
+group = &"camp"
+
+[sub_resource type="Resource" id="Resource_gcc5l"]
+script = ExtResource("13_l0ea0")
+owner = 2
+unit = ExtResource("19_b7qie")
+count = 1
+origin_tile = Vector2i(41, 6)
+columns = 2
+group = &"camp"
+
+[sub_resource type="Resource" id="Resource_d2717"]
+script = ExtResource("13_l0ea0")
+owner = 2
+unit = ExtResource("20_jyjsv")
+count = 2
+origin_tile = Vector2i(39, 5)
+columns = 2
+group = &"camp"
+
+[sub_resource type="Resource" id="Resource_25ft5"]
+script = ExtResource("13_l0ea0")
+owner = 2
+unit = ExtResource("28_uvuin")
+count = 1
+origin_tile = Vector2i(37, 6)
+columns = 2
+group = &"camp"
+
+[resource]
+script = ExtResource("22_eojfb")
+map_size_tiles = Vector2i(44, 44)
+camera_start_tile = Vector2i(8, 38)
+spawns = Array[ExtResource("13_l0ea0")]([SubResource("Resource_7m3kr"), SubResource("Resource_vmvnb"), SubResource("Resource_ffo6b"), SubResource("Resource_ldo2p"), SubResource("Resource_f7h20"), SubResource("Resource_s2x7l"), SubResource("Resource_lyxyi"), SubResource("Resource_gs2ku"), SubResource("Resource_n628e"), SubResource("Resource_5v1e3"), SubResource("Resource_jmfqd"), SubResource("Resource_gw11u"), SubResource("Resource_gcc5l"), SubResource("Resource_d2717"), SubResource("Resource_25ft5")])
+map = ExtResource("3_xcn0k")
+rules = ExtResource("21_67an0")
+player_count = 2
+roster = Array[ExtResource("16_3g5ym")]([ExtResource("17_pwolf"), ExtResource("18_214sr"), ExtResource("19_b7qie"), ExtResource("20_jyjsv")])
+factions = Array[ExtResource("1_wskm8")]([null, ExtResource("2_xgi8s")])
+team_triads = PackedInt32Array(3, 3, 0)
+mission = SubResource("Resource_5uivk")

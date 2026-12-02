@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="TutorialScriptDef" format=3]
+
+[ext_resource type="Script" path="res://game/ai/TutorialScriptDef.gd" id="1_gg1cd"]
+[ext_resource type="Script" path="res://game/ai/TutorialStepDef.gd" id="2_o08r4"]
+
+[resource]
+script = ExtResource("1_gg1cd")
+id = &"c2m2_ironward"

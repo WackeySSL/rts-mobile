@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+; Silent Parks (c2m1, P730): a Wind Park that went quiet. It makes no power and sees no further
+; than its own footprint, so its valley stays dark until a Swift drives in.
+
+[ext_resource type="Script" path="res://game/sim/defs/BuildingDef.gd" id="1_building"]
+
+[resource]
+script = ExtResource("1_building")
+type_id = &"mission_silent_park"
+art_type_id = &"renew_power"
+display_name = "Wind Park"
+faction = &"renew"
+max_hp = 800
+armour = 3
+sight_range = 1000
+cost = 0
+build_ticks = 0
+tab = -1
+footprint = Vector2i(2, 2)
+power = 0
