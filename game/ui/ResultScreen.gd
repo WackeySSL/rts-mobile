@@ -15,6 +15,11 @@ extends ModalFrame
 ## no visible child; its one child is the `DoubleXpOffer` (game/ui/ads/, plan P432), which owns
 ## every ad call and shows only for a scored award. This script calls no ad; it hands the offer
 ## the award and follows `Progression.xp_changed`, so a Double XP bonus moves the bar.
+## A mission (P712, ADR 0056 section 14; MenuFlow's setup names it) shows `MissionResult` in place
+## of the units table: the objectives as the match ended, the stars once scored (NEW on each first
+## earned) and the rescued and delivered counts. Its buttons are NEXT MISSION (its own row, only
+## while `MenuFlow.next_mission()` names one; `start_mission`), RETRY (`restart`, the mission's own
+## seed) and MISSIONS (`leave_match` to the Missions screen). The banner rule is the skirmish's.
 
 ## The phone's Back button was used on the shown result (UiSounds plays the back cue).
 signal back_requested
@@ -26,6 +31,9 @@ const XP_BAR_DP: float = 12.0
 const XP_FILL_SECONDS: float = 1.2  ## The whole fill; a rank-up gives each half its share.
 const EMBLEM_ART: String = "res://assets/art/svg/icons/glyph_%s.svg"
 const EMBLEM_DP: float = 64.0
+## Sideways a mission's objectives get a column of their own width (at most half the safe width),
+## so their lines never take the width of the star row or wrap into a tall, narrow panel.
+const MISSION_COLUMN_DP: float = 460.0
 
 @export var runner: MatchRunner
 ## Tests inject these before the match ends; null means the autoloads. `rank_xp` is the XP each
@@ -60,6 +68,9 @@ var _grid: GridContainer
 var _again: Button
 var _back_button: Button
 var _scroll: ScrollContainer  ## The panel's scroll; its bar takes width while it shows.
+var _mission: MissionResult
+var _next: Button  ## Upright a row of its own over the buttons; sideways first in their row.
+var _buttons: HBoxContainer
 
 
 func _ready() -> void:
@@ -93,11 +104,17 @@ func _ready() -> void:
 	_rank_up.name = &"RankUp"
 	_rank_up.visible = false
 	_body.add_child(_grid)
+	_mission = MissionResult.new()
+	_body.add_child(_mission)
 	_offer_slot = OfferSlot.add_to(column, self)
 	offer = DoubleXpOffer.new()
 	_offer_slot.add_child(offer)
+	_next = add_button(column, tr(ResultText.NEXT_MISSION), _next_mission)
+	_next.name = &"NextMissionButton"
+	_next.visible = false
 	var row: HBoxContainer = HBoxContainer.new()
 	column.add_child(row)
+	_buttons = row
 	MapSelectText.register()
 	_again = add_button(row, _again_text(), _play_again)
 	_again.name = &"PlayAgainButton"
@@ -132,6 +149,22 @@ func _apply_dp() -> void:
 	_grid.add_theme_constant_override("h_separation", gap)
 	_emblem.custom_minimum_size = UiScale.dp_vec(EMBLEM_DP, EMBLEM_DP)
 	_xp_bar.custom_minimum_size.y = UiScale.dp(XP_BAR_DP)
+	if _mission != null:
+		_mission.apply_dp()
+	if _mission != null and _next != null:
+		var safe: Rect2 = SafeAreaMargin.rect_inside(
+			get_viewport().get_visible_rect(), SafeAreaMargin.DEFAULT_MARGIN_DP
+		)
+		var column_px: float = minf(UiScale.dp(MISSION_COLUMN_DP), safe.size.x * 0.5)
+		_mission.custom_minimum_size.x = 0.0 if _body.vertical else column_px
+		# Sideways height is short: NEXT MISSION joins RETRY and MISSIONS in their row.
+		var home: Container = column if _body.vertical else _buttons
+		if _next.get_parent() != home:
+			_next.reparent(home, false)
+		if home == column:
+			column.move_child(_next, _buttons.get_index())
+		else:
+			_buttons.move_child(_next, 0)
 
 
 @warning_ignore("integer_division")
@@ -163,6 +196,19 @@ func _on_match_ended(winner: int) -> void:
 		for player: int in range(1, players + 1):
 			var number: Label = add_label(_grid, str(counts[line][player]), &"NumberLabel")
 			number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var mission: StringName = _mission_id()
+	_grid.visible = mission == &""
+	_mission.visible = mission != &""
+	_next.visible = false
+	_back_button.text = tr(ResultText.MISSIONS if mission != &"" else ResultText.BACK)
+	_again.text = _again_text()
+	if mission != &"":
+		var defs: Array[MissionObjectiveDef] = []
+		if runner.scenario.mission != null:
+			defs = runner.scenario.mission.objectives
+		var words: Callable = func(key: StringName) -> String: return tr(String(key))
+		_mission.show_objectives(snap, defs, local, words)
+	_pin_again()
 	_apply_dp()
 	_xp_shown = false
 	_show_xp()
@@ -206,12 +252,18 @@ func _show_xp() -> void:
 		award == null and _owns() and not _score_seen and flow.last_summary() == null
 	)
 	offer.set_award(award, progression, pending)
+	if _mission.visible:  # The stars and counts, and NEXT MISSION once the flow names one.
+		_mission.show_score(flow.last_summary() if _owns() else null, award)
+		_next.visible = _owns() and flow.next_mission() != null
+		_pin_again()  # Sideways NEXT MISSION shares RETRY's row.
 	# The XP box holds its space too (invisible) while the score is pending, so a late award that
 	# fills it moves nothing; a score that pays nothing collapses it.
 	if not _xp_shown:
 		_xp_box.visible = pending
 		_xp_box.modulate.a = float(not pending)  # Not a colour: 0 while it only holds space.
 	if _xp_shown or award == null:
+		return
+	if _mission.visible and award.base_xp == 0:  # A replay with no new star: the stars, no box.
 		return
 	if _xp_source != progression:
 		if _xp_source != null:
@@ -345,6 +397,19 @@ func _play_again() -> void:
 	_set_leaving(false, true)
 
 
+## NEXT MISSION: the flow starts the next mission of the chapter (as its row on the Missions screen
+## would); a second tap while it runs does nothing.
+func _next_mission() -> void:
+	var def: MissionDef = flow.next_mission() if _owns() and not _leaving else null
+	if def == null:
+		return
+	_set_leaving(true, false)
+	var error: Error = await flow.start_mission(def)
+	if error != OK:  # Refused (busy, a bad setup): the buttons come back live.
+		push_warning("ResultScreen: next mission refused (%s)" % error_string(error))
+	_set_leaving(false, false)
+
+
 func _back() -> void:
 	if _leaving:
 		return
@@ -359,8 +424,16 @@ func _back() -> void:
 ## Where Back lands: a lesson (P544) returns to the Tutorial screen, a skirmish to the main menu
 ## (&""). Play again after a lesson still restarts the lesson.
 func _back_screen() -> StringName:
+	if _mission_id() != &"":
+		return MenuRoutes.MISSIONS  # MISSIONS: back to the chapter's list.
 	var setup: MatchSetup = flow.current_setup()
 	return TutorialStart.RETURN_SCREEN if setup != null and setup.lesson_id != &"" else &""
+
+
+## The mission the flow's match plays, or empty (a skirmish, a lesson, a dev-route match).
+func _mission_id() -> StringName:
+	var setup: MatchSetup = flow.current_setup() if _owns() else null
+	return setup.mission_id if setup != null else &""
 
 
 ## The phone's Back button on the shown result is the Back button.
@@ -380,12 +453,14 @@ func _set_leaving(leaving: bool, again_path: bool) -> void:
 		_again.text = tr(MapSelectText.STARTING) if leaving else _again_text()
 	_again.disabled = leaving
 	_back_button.disabled = leaving
+	_next.disabled = leaving
 	UiWait.hold(_again, leaving)
 	UiWait.hold(_back_button, leaving)
+	UiWait.hold(_next, leaving)
 
 
 func _again_text() -> String:
-	return tr(ResultText.PLAY_AGAIN)
+	return tr(ResultText.RETRY if flow != null and _mission_id() != &"" else ResultText.PLAY_AGAIN)
 
 
 ## Pins the minimum width to the wider of the idle and the STARTING text (and the dp floor) with
@@ -427,5 +502,7 @@ func _pin_again() -> void:
 	)
 	_back_button.custom_minimum_size.x = UiScale.dp(back_dp)
 	room -= _back_button.get_combined_minimum_size().x + row.get_theme_constant("separation")
+	if _next != null and _next.visible and _next.get_parent() == row:  # Sideways, beside them.
+		room -= _next.get_combined_minimum_size().x + row.get_theme_constant("separation")
 	_again.custom_minimum_size.x = clampf(wide, floor_px, maxf(floor_px, room))
 	_again.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

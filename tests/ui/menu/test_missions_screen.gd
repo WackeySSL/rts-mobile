@@ -2,8 +2,9 @@ extends GdUnitTestSuite
 ## The Missions screen (plan P708, ADR 0056 section 14) on a crafted 6 + 6 catalog: the tabs open
 ## on `last_side` and save a pick, each tab reads its word and progress, NEXT is the first unwon
 ## open mission, DONE and LOCKED rows carry their word and glyph, a locked tap starts nothing, an
-## open tap starts its mission once, and at the six sizes upright and sideways the rows stay
-## inside the column with tabs of 48 dp and rows of 64 dp and no label clipped.
+## open tap opens its briefing, whose START starts the mission once (P709), and at the six sizes
+## upright and sideways the rows stay inside the column with tabs of 48 dp and rows of 64 dp and no
+## label clipped.
 
 const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
 const SAVE_SCRIPT: String = "res://game/meta/save_service.gd"
@@ -118,7 +119,16 @@ func test_a_locked_tap_starts_nothing_and_an_open_tap_starts_once() -> void:
 	await await_idle_frame()
 	assert_array(_flow.started).is_empty()
 	_screen.row(&"c1m1").pressed.emit()
-	_screen.row(&"c1m1").pressed.emit()  # A second tap while it starts does nothing.
+	_screen.row(&"c1m1").pressed.emit()  # A second tap while the briefing is on top opens none.
+	await await_idle_frame()
+	var briefing: MissionBriefing = _stack.current() as MissionBriefing
+	assert_object(briefing).is_not_null()  # P709: an open tap opens the briefing.
+	assert_str(String(briefing.def.id)).is_equal("c1m1")
+	assert_int(_stack.depth()).is_equal(3)
+	assert_array(_flow.started).is_empty()
+	var start: Button = briefing.find_child("StartButton", true, false) as Button
+	start.pressed.emit()
+	start.pressed.emit()  # A second tap while it starts does nothing.
 	await await_idle_frame()
 	assert_array(_flow.started).is_equal([&"c1m1"])
 

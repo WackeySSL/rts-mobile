@@ -494,6 +494,29 @@ func _assert_every_frame_has_its_rasterised_size(
 	# mission-only: a build without `include` has none of their frames. The Hubcar (P858) and the
 	# Spudder (P857): 16 hull and 16 shadow frames each = 64. The Motor Hall's door (P798): 3 frames.
 	# The Heavy Yard's door (P799b): 3 frames. The HQ vehicles' brace frames (P864): 3 each = 6.
+	# The Heavy Yard's east door (P809a): 3 frames, and the Motor Hall's (P809b): 3 frames. The Oil
+	# Works' dock arm (P805): 5 frames.
 	assert_int(frames).is_equal(
-		480 + 192 + 54 + 16 + 34 + 38 + 6 + 128 + 6 + 64 + 64 + 22 + 128 + 64 + 3 + 3 + 6
+		(
+			480
+			+ 192
+			+ 54
+			+ 16
+			+ 34
+			+ 38
+			+ 6
+			+ 128
+			+ 6
+			+ 64
+			+ 64
+			+ 22
+			+ 128
+			+ 64
+			+ 3
+			+ 3
+			+ 6
+			+ 3
+			+ 3
+			+ 5
+		)
 	)

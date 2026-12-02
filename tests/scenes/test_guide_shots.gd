@@ -1,14 +1,14 @@
 extends GdUnitTestSuite
-## Plan row P595: the developer scene `scenes/dev/guide_shots.tscn` (the guide's PNG shots for a
+## Plan row P595: the developer scene `tools/capture/guide_shots.tscn` (the guide's PNG shots for a
 ## PR) keeps its list of shots: four beats at each of the six sizes of ScreenSizes, one more with
 ## Reduced effects on at the first landscape size (25), and `support/mine` on the Web phone of
 ## 2400x912 (26). Every shot names a beat that exists, and the PNG names are unique. The scene
 ## itself saves nothing without `--out`, so the scene scan can open it.
 
-const Shots: GDScript = preload("res://scenes/dev/guide_shots.gd")
+const Shots: GDScript = preload("res://tools/capture/guide_shots.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
-const SCENE: String = "res://scenes/dev/guide_shots.tscn"
+const SCENE: String = "res://tools/capture/guide_shots.tscn"
 const LESSON_DIR: String = "res://data/tutorial/"
 const SHOTS: int = 26
 

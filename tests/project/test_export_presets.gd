@@ -24,6 +24,12 @@ const BAKE_INPUTS: String = (
 	+ ", tools/capture/*"
 	+ ", tools/missions/*"
 )
+## Plan rows B31 and B32: what only the Play build leaves out: the developer scenes, the developer
+## data and the scenarios built on it (main.tscn names its default scenario by path since B32).
+const DEV_SCENES: String = (
+	"scenes/dev/*, data/dev/*, data/scenarios/controls_test.tres, data/scenarios/dev_*"
+	+ ", data/scenarios/perf_*, data/scenarios/walls_sandbox.tres"
+)
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 
 const SECTION: String = "preset.1"
@@ -160,7 +166,9 @@ func test_android_internal_preset_is_the_gradle_aab_play_build() -> void:
 		"build/android/rts-mobile-internal.aab"
 	)
 	var exclude: String = config.get_value(INTERNAL, "exclude_filter")
-	assert_str(exclude).is_equal("tests/*, addons/gdUnit4/*, assets/art/brand/*" + BAKE_INPUTS)
+	assert_str(exclude).is_equal(
+		"tests/*, addons/gdUnit4/*, assets/art/brand/*" + BAKE_INPUTS + ", " + DEV_SCENES
+	)
 	assert_bool(_filter_matches(exclude, "res://addons/admob/admob.gd")).is_false()
 	assert_bool(_filter_matches(exclude, "res://native/sim_kernels.gdextension")).is_false()
 	assert_str(config.get_value(INTERNAL_OPTIONS, "package/unique_name")).is_equal("dk.appcode.rts")
@@ -177,6 +185,32 @@ func test_android_internal_preset_is_the_gradle_aab_play_build() -> void:
 		var gradle: bool = config.get_value(section + ".options", "gradle_build/use_gradle_build")
 		assert_bool(gradle).is_false()
 		assert_str(config.get_value(section, "exclude_filter")).contains("addons/admob/*")
+
+
+## Plan row B31: the Play build (release, no `dev_menu` feature, so `DevRoutes.is_enabled()` is
+## false) leaves the developer routes out. The debug Android preset opens the dev menu through
+## OS.is_debug_build(), Android perf and Web through the `dev_menu` feature: they keep them.
+## B32: the same for data/dev and the dev scenarios (controls_test, dev_*, perf_*, walls_sandbox),
+## which the dev routes open; scenes/main.tscn names controls_test by path, not as a dependency.
+## The shipped skirmish scenario stays in every preset. scripts/ci/check-aab.sh checks the bundle.
+func test_only_the_play_build_leaves_the_dev_scenes_out() -> void:
+	var config: ConfigFile = _config()
+	var dev_paths: Array[String] = [
+		DevRoutes.DEV_MENU_SCENE,
+		DevRoutes.PERF_AI_LEVEL,
+		DevRoutes.PERF_BASES_SCENARIO,
+		DevRoutes.STRIKE_TEST_SCENARIO,
+		"res://data/scenarios/controls_test.tres",
+		"res://data/scenarios/walls_sandbox.tres",
+	]
+	for section: String in ALL_PRESETS:
+		var exclude: String = config.get_value(section, "exclude_filter", "")
+		for path: String in dev_paths:
+			var dropped: bool = _filter_matches(exclude, path)
+			var where: String = "%s %s" % [section, path]
+			assert_bool(dropped).override_failure_message(where).is_equal(section == INTERNAL)
+		var shipped: bool = _filter_matches(exclude, DevRoutes.SKIRMISH_DERRICK)
+		assert_bool(shipped).override_failure_message(section).is_false()
 
 
 func test_android_presets_name_the_three_icon_files() -> void:
