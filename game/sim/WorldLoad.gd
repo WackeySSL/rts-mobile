@@ -360,6 +360,9 @@ static func _air_for(world: World, unit: UnitDef, building: BuildingDef) -> void
 	world.type_door_depth.append(
 		building.door_depth_milli if building != null else World.TYPE_PAD_V0
 	)
+	world.type_door_depth_e.append(
+		building.door_depth_e_milli if building != null else World.TYPE_PAD_V0
+	)
 	world.type_deploys_to.append(World.TYPE_PAD_NONE)  # `_type_for` sets it, after the type.
 	world.type_deploy_ticks.append(unit.deploy_ticks)
 	world.type_owned_max.append(unit.owned_max)
@@ -722,6 +725,7 @@ static func pad_types(world: World, types: int) -> void:
 		world.type_detect_milli,
 		world.type_radar,
 		world.type_door_depth,
+		world.type_door_depth_e,
 		world.type_deploy_ticks,
 		world.type_owned_max,
 	]:

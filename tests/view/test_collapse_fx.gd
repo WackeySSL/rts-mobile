@@ -4,6 +4,7 @@ extends "res://tests/view/support/damage_fx_suite.gd"
 ## the ring between the collapses that run, the view gate, `reduced`, and determinism. (The crater
 ## sources are test_crater_source.gd's.) Fixture: support/damage_fx_suite.gd.
 
+const Anchor: GDScript = preload("res://tests/view/support/coded_anchor.gd")
 const ROW: Array = [
 	[1, 4, 4], [1, 6, 4], [1, 8, 4], [1, 10, 4], [1, 12, 4], [1, 14, 4], [1, 16, 4], [1, 18, 4]
 ]
@@ -287,3 +288,15 @@ func test_a_late_collapse_takes_only_what_the_dust_already_born_leaves() -> void
 
 func test_a_late_collapse_after_eight_loses_no_live_puff() -> void:
 	_late_one([1, 2, 3, 4, 5, 6, 7, 8], 5)
+
+
+func test_a_collapses_flames_are_born_with_their_base_on_their_spots() -> void:
+	_kill([1])
+	_runner.run_ticks(1)
+	var ring: FxRing = _ring()
+	assert_int(ring.coded_mode(CollapseFx.K_FIRE)).is_equal(FxShade.Mode.FLAME)
+	for kind: int in [CollapseFx.K_FLASH, CollapseFx.K_DUST, CollapseFx.K_CHIP]:
+		assert_int(ring.coded_mode(kind)).is_equal(0)  # The flash, dust and chips stay sprites.
+	var seen: Array[int] = Anchor.anchored(ring, Anchor.COLLAPSE_KIND)
+	assert_int(seen[0]).is_greater(1)
+	assert_int(seen[1]).is_equal(seen[0])

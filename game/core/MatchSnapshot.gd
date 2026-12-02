@@ -79,6 +79,9 @@ const COPIED: Array[StringName] = [
 	&"proj_weapon",
 	&"proj_x",
 	&"proj_y",
+	&"proj_aim_x",
+	&"proj_aim_y",
+	&"proj_ticks",
 	&"terrain",
 	&"move_cost",
 	&"terrain_buildable",
@@ -172,6 +175,7 @@ const COPIED: Array[StringName] = [
 ## finds buildings by `type_foot_w` and harvesters by `type_harvest`).
 const NOT_COPIED: Array[StringName] = [
 	&"type_door_depth",
+	&"type_door_depth_e",
 	&"carry_mode",
 	&"stance",
 	&"mine_weapon",
@@ -222,9 +226,6 @@ const NOT_COPIED: Array[StringName] = [
 	&"weapon_cooldown",
 	&"weapon_vs_armour",
 	&"proj_target",
-	&"proj_aim_x",
-	&"proj_aim_y",
-	&"proj_ticks",
 	&"proj_free",
 	&"building_rows",
 	&"harvester_rows",
@@ -460,6 +461,12 @@ var proj_owner: PackedInt32Array = PackedInt32Array()
 var proj_weapon: PackedInt32Array = PackedInt32Array()
 var proj_x: PackedInt32Array = PackedInt32Array()
 var proj_y: PackedInt32Array = PackedInt32Array()
+## Where a slot's shot lands (milli-tiles) and the ticks it still flies, 1 in its last tick: the
+## sim's own columns (Combat), copied for the view's climb and arc (plan P885, ADR 0012 addendum
+## 2026-12-01). A free slot keeps its last values; read them only where `proj_id` is not 0.
+var proj_aim_x: PackedInt32Array = PackedInt32Array()
+var proj_aim_y: PackedInt32Array = PackedInt32Array()
+var proj_ticks: PackedInt32Array = PackedInt32Array()
 var prev_proj_id: PackedInt32Array = PackedInt32Array()
 var prev_proj_x: PackedInt32Array = PackedInt32Array()
 var prev_proj_y: PackedInt32Array = PackedInt32Array()
@@ -800,6 +807,9 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	proj_weapon = world.proj_weapon.duplicate()
 	proj_x = world.proj_x.duplicate()
 	proj_y = world.proj_y.duplicate()
+	proj_aim_x = world.proj_aim_x.duplicate()
+	proj_aim_y = world.proj_aim_y.duplicate()
+	proj_ticks = world.proj_ticks.duplicate()
 	terrain = world.terrain.duplicate()
 	move_cost = world.move_cost.duplicate()
 	terrain_buildable = world.terrain_buildable.duplicate()

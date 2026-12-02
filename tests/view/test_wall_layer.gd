@@ -229,8 +229,11 @@ func _key_of(sprite: Dictionary) -> String:
 	return ""
 
 
-func test_the_flag_is_off_in_the_main_scene_until_a_map_opts_in() -> void:
+func test_the_flag_is_on_in_the_main_scene_for_the_maps_that_opt_in() -> void:
 	var main: Node = auto_free((load("res://scenes/main.tscn") as PackedScene).instantiate())
 	var layer: WallLayer = main.get_node("WallLayer") as WallLayer
 	assert_object(layer).is_not_null()
-	assert_bool(layer.walls_enabled).is_false()  # Rock stays flat on today's maps (P680, P691).
+	# P691: on, but only where a map has `MapDef.relief` (`relief_only`), so rock stays flat on today's
+	# maps (test_relief_draw.gd plays both kinds).
+	assert_bool(layer.walls_enabled).is_true()
+	assert_bool(layer.relief_only).is_true()

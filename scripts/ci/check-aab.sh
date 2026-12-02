@@ -81,6 +81,10 @@ other_abis="$(grep '^base/lib/' <<<"$listing" | grep -v "^$ABI_DIR/" || true)"
 [ -z "$other_abis" ] || problem "the bundle holds libraries for other ABIs (arm64-v8a only): $(head -n 3 <<<"$other_abis" | tr '\n' ' ')"
 test_files="$(grep -E '^[^/]+/assets/(tests|addons/gdUnit4)/' <<<"$listing" || true)"
 [ -z "$test_files" ] || problem "the bundle holds test files: $(head -n 3 <<<"$test_files" | tr '\n' ' ')"
+# The Play build leaves the developer routes out (B31: preset "Android internal" excludes scenes/dev/*; the build is
+# release, so no dev route can open).
+dev_files="$(grep -E '^[^/]+/assets/scenes/dev/' <<<"$listing" || true)"
+[ -z "$dev_files" ] || problem "the bundle holds developer scenes: $(head -n 3 <<<"$dev_files" | tr '\n' ' ')"
 # The OFL.txt of every font folder travels in the bundle (the preset's include_filter, P118b).
 fonts_list="$(bash scripts/ci/font-notice.sh --list)" || die 1 "a font licence text is missing (scripts/ci/font-notice.sh says which)"
 while IFS= read -r ofl; do

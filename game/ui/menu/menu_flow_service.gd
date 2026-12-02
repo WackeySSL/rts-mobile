@@ -191,11 +191,24 @@ func start_match(setup: MatchSetup) -> Error:
 
 
 ## Starts mission `def` (ADR 0056 section 13): its scenario, seat, opponents, levels and fixed
-## seed. Always `await` it.
+## seed. From a scored match (the result's NEXT MISSION) the ended match is counted for the ad
+## caps first, as `restart` counts it (ADR 0056 section 16). Always `await` it.
 func start_mission(def: MissionDef) -> Error:
 	var setup: MatchSetup = mission_setup(def)
 	if setup == null:
 		return ERR_INVALID_PARAMETER
+	if _busy:
+		return ERR_BUSY
+	if _scored:
+		var refused: Error = _check(setup)
+		if refused != OK:
+			return refused
+		_busy = true
+		var serial: int = _serial
+		await _count_end()
+		_busy = false
+		if serial != _serial:
+			return ERR_BUSY
 	return await start_match(setup)
 
 

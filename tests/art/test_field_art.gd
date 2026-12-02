@@ -3,9 +3,11 @@ extends GdUnitTestSuite
 ## lithium brine of P816 (ADR 0061): the nine stages and the neutral wellhead and brine intake with
 ## their shadows (the crater decal is the baked sheet since P766: `test_crater_sheet.gd`). Brine is
 ## a pale salt flat, brighter than sand. The stages are overlays on the ore ground that run together
-## when full; they are told apart from the six terrains and from each other at 32 px in greyscale
-## (oil is dark, gas bright). The wellhead stands on its anchor, carries no team colour and has one
-## cast shadow.
+## when full; they are told apart from each other and from the six terrains at 32 px in greyscale
+## (oil darkest, gas a dark crust, brine white). Gas sits in the dark band among water, scrub and
+## rock (B28: everything fossil reads dark, only lithium white); against those
+## three it is told apart by hue and pattern, not by grey. The wellhead stands on its anchor,
+## carries no team colour and has one cast shadow.
 
 const Support: GDScript = preload("res://tests/art/ground_art_support.gd")
 ## Rec. 601 luminance of a stage over `ore_a` at 32 px, as STYLE.md ("Fields") lists them.
@@ -13,13 +15,20 @@ const FIELD_GREY: Dictionary[String, int] = {
 	"oil_full": 30,
 	"oil_half": 44,
 	"oil_dry": 57,
-	"gas_full": 173,
-	"gas_half": 152,
-	"gas_dry": 138,
+	"gas_full": 84,
+	"gas_half": 96,
+	"gas_dry": 108,
 	"brine_full": 224,
 	"brine_half": 209,
 	"brine_dry": 197,
 }
+## The terrains whose grey a gas stage may share (B28): its warm grey-brown crust with fissures and
+## a pale vent is told from blue water, green scrub and cool grey rock by hue and pattern.
+const GAS_HUE_ONLY: Array[String] = ["water", "scrub", "rock"]
+## Gas over the oil stage of its name (B28; measured 54, 52 and 51) and under the darkest brine
+## stage (measured 89 for dry gas): a clear step to each side.
+const GAS_OVER_OIL: float = 40.0
+const GAS_UNDER_BRINE: float = 80.0
 const WELLHEAD: Vector2i = Vector2i(112, 116)  ## Canvas at 2x.
 const WELLHEAD_ANCHOR: Vector2i = Vector2i(56, 88)  ## The middle of the pad on the ground.
 const SHADOW: Vector2i = Vector2i(140, 72)
@@ -118,16 +127,25 @@ func test_the_stages_are_told_apart_from_the_terrains_and_from_each_other_at_32_
 	var problems: Array[String] = []
 	for key: String in FIELD_GREY:
 		for other: String in means:
+			if key.begins_with("gas_") and other.get_slice("_", 0) in GAS_HUE_ONLY:
+				continue
 			if other != key and absf(means[key] - means[other]) < Support.GAP:
 				problems.append("%s %.1f and %s %.1f" % [key, means[key], other, means[other]])
 	assert_array(problems).is_empty()
-	# Oil is dark and gas bright, and each kind is ordered by its stage.
+	# Oil is darkest and gas a dark crust; both step up as they dry.
 	assert_float(means["oil_full"]).is_less(means["oil_half"])
 	assert_float(means["oil_half"]).is_less(means["oil_dry"])
-	assert_float(means["gas_dry"]).is_less(means["gas_half"])
-	assert_float(means["gas_half"]).is_less(means["gas_full"])
+	assert_float(means["gas_full"]).is_less(means["gas_half"])
+	assert_float(means["gas_half"]).is_less(means["gas_dry"])
+	var brine_low: float = minf(minf(means["brine_full"], means["brine_half"]), means["brine_dry"])
 	for stage: String in Support.STAGES:
-		assert_float(means["gas_" + stage] - means["oil_" + stage]).is_greater(80.0)
+		assert_float(means["gas_" + stage] - means["oil_" + stage]).is_greater(GAS_OVER_OIL)
+		# Fossil reads dark and lithium white (B28): every gas stage well under every brine stage.
+		(
+			assert_float(brine_low - means["gas_" + stage])
+			. override_failure_message("gas_" + stage)
+			. is_greater(GAS_UNDER_BRINE)
+		)
 	# Brine is a pale salt flat that steps down as it dries, and every stage is brighter than sand.
 	assert_float(means["brine_dry"]).is_less(means["brine_half"])
 	assert_float(means["brine_half"]).is_less(means["brine_full"])

@@ -25,7 +25,9 @@ func before_test() -> void:
 	_main = auto_free((load("res://scenes/main.tscn") as PackedScene).instantiate())
 	_walls = _main.get_node("WallLayer") as WallLayer
 	_walls.loader = Callable(self, "_pieces")
+	# The flag on for this flat map: `relief_only` off, as before P691 turned it on for relief maps.
 	_walls.walls_enabled = true
+	_walls.relief_only = false
 	add_child(_main)
 	await await_idle_frame()
 	await await_idle_frame()

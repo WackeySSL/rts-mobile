@@ -5,8 +5,10 @@ extends GdUnitTestSuite
 
 const BAND_WIDTH: int = IsoAtlas.PAGE_MAX_PX
 ## Relief and props with the four corners and P656h's blend variants (lifted too), on shelves.
-const MAIN_SHELF_ROWS: int = 514
-const MAIN_BAND_ROWS: int = 440  ## The same on `band_layout`'s skyline (B9, lit only, measured).
+const MAIN_SHELF_ROWS: int = 528  # Re-pinned for B21 (the ramps' back wall pieces). Before: 514.
+## The same on `band_layout`'s skyline (B9, lit only, measured).
+## Re-pinned for B21 (the ramps' back wall pieces). Before: 440.
+const MAIN_BAND_ROWS: int = 468
 
 
 func test_eight_tall_cells_and_nine_short_ones_need_no_extra_shelf() -> void:
@@ -81,19 +83,107 @@ func test_the_real_band_does_not_grow_and_the_page_places_it_as_measured() -> vo
 	assert_int(page.y).is_equal(MAIN_BAND_ROWS)
 	assert_int(IsoAtlas.band_rows(band)).is_equal(page.y)
 	_assert_packed(cells, places, page)
-	# The page's band lies where `band_layout` put it, under a frame of 40 rows.
+	# One layout (P744): the page holds the frame and the band on one skyline, no taller than the
+	# frame's shelf with the band stacked under it, and no two cells overlap.
 	var frames: Dictionary[StringName, Image] = {
 		&"frame": Image.create(36, 36, false, Image.FORMAT_RGBA8)
 	}
 	var atlas: RuntimeAtlas = RuntimeAtlas.build_images(frames, BAND_WIDTH, false, band)
-	assert_that(atlas.region(&"frame")).is_equal(Rect2i(2, 2, 36, 36))
-	var gutter: Vector2i = Vector2i(RuntimeAtlas.GUTTER_PX, RuntimeAtlas.GUTTER_PX)
-	var at: int = 0
+	var size: Vector2i = Vector2i(atlas.texture().get_size())
+	assert_int(size.y).is_less_equal(40 + page.y)
+	var all_cells: Array[Vector2i] = [Vector2i(40, 40)]
+	var all_places: Array[Vector2i] = [atlas.region(&"frame").position - Vector2i(2, 2)]
 	for key: StringName in band:
-		var region: Rect2i = Rect2i(places[at] + Vector2i(0, 40) + gutter, band[key].get_size())
-		assert_that(atlas.region(key)).is_equal(region)
-		at += 1
-	assert_that(atlas.texture().get_size()).is_equal(Vector2(BAND_WIDTH, 40 + page.y))
+		all_cells.append(RuntimeAtlas.cell_size(band[key].get_size()))
+		all_places.append(atlas.region(key).position - Vector2i(2, 2))
+		assert_that(atlas.region(key).size).is_equal(band[key].get_size())
+	_assert_packed(all_cells, all_places, size)
+
+
+func test_every_region_keeps_its_pixels_whether_or_not_the_band_shares_the_page() -> void:
+	# P744's look rule: only the placement moves. Each region, gutter included (what the filter
+	# samples), is the same texels on the plain page, on the joint page, and in the source image.
+	var sources: Dictionary[StringName, Image] = {}
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 744
+	for at: int in 40:
+		sources[StringName("f%02d" % at)] = _noise(rng, 60 + rng.randi() % 200, 20 + at * 5)
+	var band: Dictionary[StringName, Image] = {}
+	for at: int in 30:
+		band[StringName("b%02d" % at)] = _noise(rng, 30 + rng.randi() % 100, 10 + at * 3)
+	band = IsoAtlas.wall_band(band)
+	var plain: RuntimeAtlas = RuntimeAtlas.build_images(_copy(sources), 1024, true)
+	var joint: RuntimeAtlas = RuntimeAtlas.build_images(_copy(sources), 1024, true, band)
+	var gutter: Vector2i = Vector2i(RuntimeAtlas.GUTTER_PX, RuntimeAtlas.GUTTER_PX)
+	assert_int(joint.image().get_height()).is_less(
+		plain.image().get_height() + IsoAtlas.band_rows(band)
+	)
+	var moved: int = 0
+	for key: StringName in sources:
+		var was: Rect2i = plain.region(key)
+		var now: Rect2i = joint.region(key)
+		moved += int(was != now)
+		_assert_same(plain.image(), was, joint.image(), now, gutter, String(key))
+	for key: StringName in band:
+		var now: Rect2i = joint.region(key)
+		var alone: RuntimeAtlas = RuntimeAtlas.build_images({key: band[key]}, 1024, true)
+		_assert_same(alone.image(), alone.region(key), joint.image(), now, gutter, String(key))
+	print("P744: %d of %d source regions moved with the band" % [moved, sources.size()])
+
+
+func test_the_joint_layout_fills_the_free_room_beside_the_sources() -> void:
+	# Two 100-row cells fill the first shelf's height; a 20-wide band cell goes under the 10-row one.
+	var cells: Array[Vector2i] = [Vector2i(40, 100), Vector2i(40, 100), Vector2i(20, 10)]
+	var band_cells: Array[Vector2i] = [Vector2i(20, 20)]
+	var places: Array[Vector2i] = []
+	var band_places: Array[Vector2i] = []
+	var page: Vector2i = RuntimeAtlas.joint_layout(cells, band_cells, 100, places, band_places)
+	assert_that(page).is_equal(Vector2i(100, 100))
+	var stacked: Vector2i = RuntimeAtlas.layout(cells, 100, [] as Array[Vector2i])
+	assert_int(stacked.y + 20).is_greater(page.y)
+	assert_int(places.size()).is_equal(3)
+	assert_int(band_places.size()).is_equal(1)
+	var all: Array[Vector2i] = places.duplicate()
+	all.append_array(band_places)
+	var every: Array[Vector2i] = cells.duplicate()
+	every.append_array(band_cells)
+	_assert_packed(every, all, page)
+	var none: Array[Vector2i] = []
+	assert_that(RuntimeAtlas.joint_layout(cells, none, 100, places, band_places)).is_equal(
+		Vector2i(100, 100)
+	)
+	assert_array(band_places).is_empty()
+
+
+func _noise(rng: RandomNumberGenerator, width: int, height: int) -> Image:
+	var image: Image = Image.create(width, height, false, Image.FORMAT_RGBA8)
+	for y: int in height:
+		for x: int in width:
+			image.set_pixel(
+				x, y, Color8(rng.randi() % 256, rng.randi() % 256, 90, 255 - (x + y) % 90)
+			)
+	return image
+
+
+func _copy(images: Dictionary[StringName, Image]) -> Dictionary[StringName, Image]:
+	var made: Dictionary[StringName, Image] = {}
+	for key: StringName in images:
+		made[key] = images[key].duplicate()
+	return made
+
+
+## `a` of `region_a` (grown by the gutter) equals `b` of `region_b`, texel for texel.
+func _assert_same(
+	a: Image, region_a: Rect2i, b: Image, region_b: Rect2i, gutter: Vector2i, name: String
+) -> void:
+	var grow: int = gutter.x
+	var left: Image = a.get_region(region_a.grow(grow))
+	var right: Image = b.get_region(region_b.grow(grow))
+	(
+		assert_bool(left.get_data() == right.get_data())
+		. override_failure_message("%s: pixels changed with the layout" % name)
+		. is_true()
+	)
 
 
 ## No two padded cells overlap and every one lies inside `page`.

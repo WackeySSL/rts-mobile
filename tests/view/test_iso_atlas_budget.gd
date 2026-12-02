@@ -147,8 +147,9 @@ const BUDGET_PX: int = PageBudget.ROWS  ## 7/8 of the 4096 px page.
 ## 105;
 ## P249: 2314 + 53
 ## (P245b: 2252 + 62; P239b: 2167 + 85; P306: -685). P799b: 2901 + 3 (the Heavy Yard's door).
-## P805: 2904 + 52 (the Oil Works' five arm frames, a slot per player).
-const TODAY_CROSS: int = 2956
+## P864: 2904 + 57 (the HQ vehicles' brace frames, on P744's joint layout).
+## P809a: 2961 + 2 (the Heavy Yard's east door); P809b: 2963 + 6 (the Motor Hall's east door).
+const TODAY_CROSS: int = 2969
 ## P857: 2722 + 190 (the Spudder: two Derrick players, so its keyed hull frames twice);
 ## P644d: 2702 + 20 (the PNG 3x3s); UF2: 2697 + 5;
 ## P643b: 2697 + 0; P643: 2697 + 0; P658: 2697 + 0;
@@ -157,9 +158,10 @@ const TODAY_CROSS: int = 2956
 ## P292: 2407 + 119; P291: 2279
 ## + 128;
 ## P249: 2258 + 21
-## (P245b: 2172 + 86; P239b: 2127 + 45).
-## P805: 2919 + 22 (the Oil Works' five arm frames, for two Derrick players).
-const TODAY_MIRROR_DERRICK: int = 2941  ## P799b: 2912 + 7 (the Heavy Yard's door).
+## (P245b: 2172 + 86; P239b: 2127 + 45). P809a: 2939 + 14 (the Heavy Yard's east door).
+const TODAY_MIRROR_DERRICK: int = 2953
+## P864: 2919 + 20 (the Spudder's brace frames, two Derrick players);
+## P799b: 2912 + 7 (the Heavy Yard's door);
 ## P818: 2718 + 7 (the Salt Hall's salt and battery works);
 ## P798: 2716 + 2 (the Motor Hall's door, 3 frames);
 ## P858: 2621 + 95 (the Hubcar);
@@ -170,7 +172,8 @@ const TODAY_MIRROR_DERRICK: int = 2941  ## P799b: 2912 + 7 (the Heavy Yard's doo
 ## P291: 2266 + 75; P249: 2238 +
 ## 28
 ## (P245b: 2167 + 71; P239b: 2068 + 99).
-const TODAY_MIRROR_LUMEN: int = 2725
+## P864: 2725 + 11 (the Hubcar's brace frames); P809b: 2736 + 4 (the Motor Hall's east door).
+const TODAY_MIRROR_LUMEN: int = 2740
 ## Page 2 (the shadows and the flyers): until P204 puts a key colour in a unit's shadow a shadow is
 ## one slot for both players. The packer fills shelves tallest first and never goes back to an
 ## earlier shelf, so a shadow added pushes shorter cells on and the trailing shelves grow. An

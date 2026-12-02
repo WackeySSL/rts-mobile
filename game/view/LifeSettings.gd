@@ -208,6 +208,9 @@ var emit_life_ms: Dictionary[StringName, int] = {&"smoke": 1800, &"steam": 1200,
 @export var glow_weak_alpha: float = 0.3
 @export var glow_strong_alpha: float = 0.55
 @export var glow_faint_alpha: float = 0.2
+## The colour `DamageFx` multiplies its smoke and crater smoke by (the pale baked `smoke` strip is
+## nearly invisible on olive ground, and SKADET's smoke is that building's only damage cue).
+@export var damage_smoke_tint: Color = Color(0.4, 0.38, 0.36)
 @export var crater_smoke_ms: int = 8000
 @export var crater_ember_ms: int = 15000
 @export var crater_sources: int = 16
@@ -398,3 +401,21 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var deploy_dust_puffs: int = 7
 @export var deploy_dust_spread_milli: int = 700
 @export var deploy_dust_gap_ms: int = 150
+
+## The flames, the glow and the jet (P771, ADR 0059, `fx_uber.gdshader`): the blackbody ramp's five
+## stops from cold to hot (deep red, red, orange, yellow, yellow-white), how much the flicker may
+## widen or narrow a flame (a share of its width), how fast a flame's age cools it (heat lost over
+## its life) and the glow's colour. Look numbers, held to the colour rule of ADR 0059 (at most
+## 25 % of a flame's opaque texels in the 1.6 to 45.3 degree hue band at saturation 0.30 or more).
+@export var flame_ramp: PackedColorArray = PackedColorArray(
+	[
+		Color(0.35, 0.02, 0.0),
+		Color(0.85, 0.12, 0.02),
+		Color(1.0, 0.42, 0.05),
+		Color(1.0, 0.88, 0.32),
+		Color(1.0, 0.97, 0.78),
+	]
+)
+@export var flame_flicker: float = 0.35
+@export var flame_cool: float = 0.25
+@export var glow_color: Color = Color(0.8, 0.32, 0.06)

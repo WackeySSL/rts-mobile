@@ -81,7 +81,7 @@ these videos.
   fonts are Roboto Condensed and Inter (OFL).
 - **Our own music** (`tools/musgen`): `menu.ogg`, `battle.ogg`, and the `victory.ogg` and
   `defeat.ogg` stings.
-- **Capture tools that already work.** `scenes/dev/guide_shots.gd` and `walls_capture.gd` run the
+- **Capture tools that already work.** `tools/capture/guide_shots.gd` and `walls_capture.gd` run the
   real main scene under `xvfb-run` with `--rendering-driver opengl3` and save PNGs.
 - **Proven in this lane (proof branch).** `scenes/dev/intro_storyboard.gd`:
   - It runs Curlew Crags with the computer on both seats (Hard, seed 7, `TickMode.SYNC`).

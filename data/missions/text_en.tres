@@ -3,7 +3,11 @@
 ; The missions' English words (ADR 0056 section 15; MissionText). P708 made this skeleton; P713
 ; adds briefings, objectives and messages. The chapter titles, the commanders' names (Michael,
 ; 2026-11-29) and both chapter hooks are approved: Michael approved the hooks exactly as written,
-; 2026-11-29. The mission titles are ADR 0056 section 19's.
+; 2026-11-29. The mission titles are ADR 0056 section 19's. The objective card's words
+; (`mission.card.*`, P710a) and the convoy's line and the pause menu's Leave words (P710b)
+; are approved by Michael, 2026-12-01, and so are the briefing's START MISSION and best time
+; (P709, Michael's JA of 2026-12-01). Translator note for `mission.briefing.best_time`: the
+; fastest win, %d minutes then %02d seconds, as in "Best time 4:12".
 
 [ext_resource type="Script" path="res://game/ui/tutorial/TutorialTextDef.gd" id="1_text"]
 
@@ -29,7 +33,31 @@ keys = PackedStringArray(
 "mission.c2m3.title",
 "mission.c2m4.title",
 "mission.c2m5.title",
-"mission.c2m6.title"
+"mission.c2m6.title",
+"mission.card.state.done",
+"mission.card.state.failed",
+"mission.card.state.bonus",
+"mission.card.left",
+"mission.card.of",
+"mission.card.built",
+"mission.card.collected",
+"mission.card.rescued",
+"mission.card.delivered",
+"mission.card.points",
+"mission.card.charges",
+"mission.card.claimed",
+"mission.card.unseen",
+"mission.card.seen",
+"mission.card.signed",
+"mission.card.separator",
+"mission.card.convoy",
+"mission.pause.kicker",
+"mission.pause.leave",
+"mission.pause.leave_question",
+"mission.pause.leave_detail",
+"mission.pause.leave_yes",
+"mission.briefing.start",
+"mission.briefing.best_time"
 )
 words = PackedStringArray(
 "The Treadline",
@@ -51,5 +79,29 @@ words = PackedStringArray(
 "Glass Farm",
 "Salvage",
 "Quiet Charge",
-"Still Air"
+"Still Air",
+"DONE",
+"FAILED",
+"BONUS",
+"{0} left",
+"{0} of {1}",
+"Built {0} of {1}",
+"{0} of {1} credits",
+"Rescued {0} of {1}",
+"Delivered {0} of {1}",
+"Points {0} of {1}",
+"Charges {0} of {1}",
+"Claimed {0} of {1}",
+"Unseen",
+"Seen",
+"{0}: {1}",
+" · ",
+"This convoy drives itself.",
+"MISSION",
+"LEAVE MISSION",
+"LEAVE THE MISSION?",
+"It starts over next time.",
+"LEAVE",
+"START MISSION",
+"Best time %d:%02d"
 )

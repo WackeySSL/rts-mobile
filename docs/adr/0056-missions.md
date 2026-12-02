@@ -587,7 +587,9 @@ marks.
   (today's `MapPreview` with the starts and the mission's known areas outlined; never a hidden item
   or an unfound holding site), the player's side and the enemy's, and one primary START button at
   the bottom right of the safe area (upright: full width at the bottom), plus the back link. The
-  best stars and time show when the mission was won.
+  best stars and time show when the mission was won. (2026-12-01, P709: the approved placement is
+  the footer bar in both orientations: START MISSION fills the bar beside the back link, the look
+  Michael approved that day.)
 - **The objective card in battle:** docked where the tutorial's card docks (`GuideDock.place`,
   ADR 0048 §1), so it never covers the corners. It folds to a 48 dp tab showing "1/3" (primaries
   done of all shown) and unfolds on the mission start, a new or changed objective and a message;
@@ -1350,6 +1352,18 @@ art; `MissionMarkers` keeps the outlines and target rings.
   but a mark on a moving row (the carried icon, a watch ring) keeps the row and is drawn each frame
   at its blended point (`runner.alpha()`, relief included), as HealthBarLayer's bars.
   An item's look (`MissionItemDef.look`) comes from the scenario, as the sim never copies it.
+
+### Implementation notes (P727b, 2026-12-01)
+- **Lift-out:** a DIED record with flag 4 leaves one soft fade (the squad's leaving fade) where the
+  player sees it or for the player's own; no burst, no death sound.
+- **Claim change:** the CLAIMED event (P724c) leaves one flash on the vehicle where the player sees
+  it. It is silent: no cue of the table fits a change of hands, and no new audio was made.
+- **Convoy selection:** `SelectionModel.locked` holds the snapshot's `mission_locked_ids`
+  (PlayerController sets it on each tick; a row just locked leaves the selection); `set_ids`
+  never takes a locked id, so a tap, a box, a double-tap, All army and a control group never
+  select a convoy row.
+- **Moved to P710:** the progress words of the new kinds (P710a's card) and the convoy tap line on
+  the card (P710b).
 
 ## Consequences
 - Missions become possible with no new Command, no kernel change and no new probe phase; the

@@ -132,14 +132,24 @@ func test_a_real_frame_paints_each_pass_exactly_its_planned_quads_by_kind() -> v
 		DamageFx.K_SOOT: FxRing.CLOUD,
 		DamageFx.K_EXHAUST: FxRing.CLOUD,
 	}
+	var coded: int = 0
+	var sprites: Array[int] = [0, 0, 0]
 	for index: int in ring.quad_count():
-		by_pass[pass_of.get(ring.quad_kind(index), FxRing.FLAME)] += 1
+		var pass_index: int = pass_of.get(ring.quad_kind(index), FxRing.FLAME)
+		by_pass[pass_index] += 1
+		if ring.coded_mode(ring.quad_kind(index)) == 0:
+			sprites[pass_index] += 1
+		else:
+			coded += 1
 	for pass_index: int in FxRing.PASSES:
 		var note: String = "pass %d" % pass_index
 		assert_int(by_pass[pass_index]).override_failure_message(note).is_greater(0)
+		# The flames, jets and glow are the shader's (P771): `draw` paints the sprites of the pass.
 		assert_int(ring.drawn(pass_index)).override_failure_message(note).is_equal(
-			by_pass[pass_index]
+			sprites[pass_index]
 		)
+	assert_int(coded).is_greater(0)
+	assert_int(ring.drawn_coded()).is_equal(coded)
 
 
 func test_an_ambient_emitter_goes_quiet_from_the_stage_of_its_sheet_and_not_before() -> void:
