@@ -9,12 +9,12 @@ extends GdUnitTestSuite
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 const Rig: GDScript = preload("res://tests/view/support/effects_rig.gd")
 const UNITS_DIR: String = "res://data/units/"
-## STYLE.md "Combat effects": the atlas regions of the flash and the puff.
+## STYLE.md "Combat effects": the atlas regions of the flash, the puff and the shell.
 const FLASH: Rect2 = Rect2(144, 0, 32, 32)
 const PUFF: Rect2 = Rect2(84, 0, 56, 56)
-## The bodies a launcher's shot and any other weapon's shot are drawn as (P882).
+const SHELL: Rect2 = Rect2(84.0, 60.0, 16.0, 8.0)
+## The bodies a launcher's shot is drawn as (P882); any other weapon's shot is the SHELL quad.
 const ROCKET_KINDS: Array[StringName] = [&"wildcatter_rocket", &"breaker_missile"]
-const SHELL_KINDS: Array[StringName] = [&"tank_shell", &"artillery_shell", &"aa_shell"]
 const TOL: Vector2 = Vector2(0.001, 0.001)
 ## Per weapon id: x the flash's side, y the muzzle's reach, z the puff's side (0: no puff row, the
 ## rifle is hitscan and lands no IMPACT), all in world px, typed again so a wrong table fails. The
@@ -172,15 +172,12 @@ func test_an_impact_of_each_faction_weapon_draws_its_dust_on_the_ground_point() 
 
 func test_every_rocket_kind_weapon_draws_as_a_rocket_and_every_other_as_a_shell() -> void:
 	# The kind is read from the data: a weapon that flies (projectile_speed above 0) and is fired
-	# by infantry is a launcher's. The cannons and the guns are not, and a hitscan weapon (the
-	# rifles, the fighters' guns, the bombs) has no slot and no body (P882).
+	# by infantry is a launcher's. The cannons, the guns and the hitscan rifle are not.
 	var fired: Dictionary[StringName, UnitDef] = _fired()
 	var snap: MatchSnapshot = _runner.snapshot
 	assert_int(snap.proj_id.size()).is_greater_equal(fired.size())
 	var slot: int = 0
-	var flying: int = 0
 	for weapon_id: StringName in fired:
-		flying += int(fired[weapon_id].weapon.projectile_speed > 0)
 		(
 			assert_int(snap.weapon_ids.find(weapon_id))
 			. override_failure_message(String(weapon_id))
@@ -191,8 +188,7 @@ func test_every_rocket_kind_weapon_draws_as_a_rocket_and_every_other_as_a_shell(
 		)
 		slot += 1
 	_projectiles._process(0.0)
-	assert_int(flying).is_less(fired.size())  # The hitscan ones are in the table.
-	assert_int(_projectiles.active_count()).is_equal(flying)
+	assert_int(_projectiles.active_count()).is_equal(fired.size())
 	var rockets: Array[StringName] = []
 	for index: int in _projectiles.active_count():
 		var weapon_id: StringName = snap.weapon_ids[snap.proj_weapon[_projectiles.quad_slot(index)]]
@@ -202,10 +198,17 @@ func test_every_rocket_kind_weapon_draws_as_a_rocket_and_every_other_as_a_shell(
 		)
 		if is_rocket:
 			rockets.append(weapon_id)
-		var kinds: Array[StringName] = ROCKET_KINDS if is_rocket else SHELL_KINDS
-		assert_array(kinds).override_failure_message(String(weapon_id)).contains(
-			[_projectiles.quad_kind(index)]
-		)
+		if is_rocket:
+			assert_array(ROCKET_KINDS).override_failure_message(String(weapon_id)).contains(
+				[_projectiles.quad_kind(index)]
+			)
+		else:
+			(
+				assert_str(_projectiles.quad_kind(index))
+				. override_failure_message(String(weapon_id))
+				. is_equal(&"shell")
+			)
+			assert_vector(_projectiles.quad_size(index)).is_equal(SHELL.size)
 	# Both launchers are found, so the loop cannot pass by finding none.
 	assert_array(rockets).contains_exactly_in_any_order([&"rocket", &"breaker_rocket"])
 

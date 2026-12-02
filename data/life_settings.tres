@@ -215,22 +215,10 @@ flame_flicker = 0.35
 flame_cool = 0.25
 glow_color = Color(0.8, 0.32, 0.06, 1)
 proj_kind = Dictionary[StringName, StringName]({
-&"arcline_gun": &"artillery_shell",
-&"artillery_gun": &"artillery_shell",
 &"breaker_rocket": &"breaker_missile",
-&"burst_stack_gun": &"aa_shell",
-&"heavy_cannon": &"tank_shell",
-&"redoubt_gun": &"tank_shell",
-&"rocket": &"wildcatter_rocket",
-&"sky_needle_gun": &"aa_shell",
-&"tank_cannon": &"tank_shell",
-&"turret_gun": &"tank_shell"
+&"rocket": &"wildcatter_rocket"
 })
 proj_px = Dictionary[StringName, float]({
-&"aa_shell": 15.0,
-&"artillery_shell": 17.0,
-&"bomb": 26.0,
 &"breaker_missile": 29.0,
-&"tank_shell": 15.0,
 &"wildcatter_rocket": 27.0
 })

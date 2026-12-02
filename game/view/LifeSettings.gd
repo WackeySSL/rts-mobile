@@ -421,27 +421,16 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var glow_color: Color = Color(0.8, 0.32, 0.06)
 
 ## The projectile bodies (P882, plan `docs/plans/2026-12-01-projectile-look.md`): which body a
-## weapon's shot is drawn as, per weapon id, a kind of `FxPage.PROJ_FACTION`; every weapon with a
-## projectile has a row (a data test), a hitscan weapon has none. Then how big each kind is drawn,
-## per kind: the width of its frame in world px at zoom 1 (the frame's height follows at its
-## aspect); the defaults are the frame's own size at the 2x art, half its canvas.
+## weapon's shot is drawn as, per weapon id, a kind of `FxPage.PROJ_FACTION`. Only the two missiles
+## have one: every other weapon with a projectile is the SHELL quad of the effects atlas until P886
+## (a hitscan weapon has no slot). Then how big each kind is drawn, per kind: the width of its
+## frame in world px at zoom 1 (the frame's height follows at its aspect); the defaults are the
+## frame's own size at the 2x art, half its canvas.
 @export var proj_kind: Dictionary[StringName, StringName] = {
 	&"breaker_rocket": &"breaker_missile",
 	&"rocket": &"wildcatter_rocket",
-	&"tank_cannon": &"tank_shell",
-	&"heavy_cannon": &"tank_shell",
-	&"turret_gun": &"tank_shell",
-	&"redoubt_gun": &"tank_shell",
-	&"artillery_gun": &"artillery_shell",
-	&"arcline_gun": &"artillery_shell",
-	&"burst_stack_gun": &"aa_shell",
-	&"sky_needle_gun": &"aa_shell",
 }
 @export var proj_px: Dictionary[StringName, float] = {
 	&"breaker_missile": 29.0,
 	&"wildcatter_rocket": 27.0,
-	&"tank_shell": 15.0,
-	&"artillery_shell": 17.0,
-	&"aa_shell": 15.0,
-	&"bomb": 26.0,
 }

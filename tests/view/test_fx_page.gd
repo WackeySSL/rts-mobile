@@ -33,6 +33,7 @@ func test_every_effects_region_is_its_source_pixels() -> void:
 		&"burst": EffectsLayer.BURST,
 		&"puff": EffectsLayer.PUFF,
 		&"flash": EffectsLayer.FLASH,
+		&"shell": ProjectileLayer.SHELL_REGION,  # Stays until P886.
 	}
 	for name: StringName in regions:
 		var key: StringName = FxPage.effects_key(name)
@@ -43,10 +44,15 @@ func test_every_effects_region_is_its_source_pixels() -> void:
 
 
 func test_every_projectile_frame_is_its_svg_at_the_bake_scale_of_the_units() -> void:
-	# P882: six kinds of 16 headings (P881), rasterised once per run at the units' bake scale 1.0:
-	# a texel per px of the 2x art, so half a world px, two per screen px on a 2x phone at zoom 1.
+	# P882: the two missile kinds of 16 headings (P881), rasterised once per run at the units' bake
+	# scale 1.0: a texel per px of the 2x art, so half a world px, two per screen px on a 2x phone
+	# at zoom 1. The shell and bomb bodies are not on the page until P886 and P887.
 	assert_float(FxPage.PROJ_BAKE_SCALE).is_equal(1.0)
-	assert_int(FxPage.PROJ_FACTION.size()).is_equal(6)
+	assert_array(FxPage.PROJ_FACTION.keys()).contains_exactly_in_any_order(
+		[&"breaker_missile", &"wildcatter_rocket"]
+	)
+	for left_out: StringName in [&"tank_shell", &"artillery_shell", &"aa_shell", &"bomb"]:
+		assert_bool(_page.has_region(FxPage.proj_key(left_out, 0))).is_false()
 	var checked: int = 0
 	for kind: StringName in FxPage.PROJ_FACTION:
 		for frame: int in FxPage.PROJ_FRAMES:
@@ -60,8 +66,8 @@ func test_every_projectile_frame_is_its_svg_at_the_bake_scale_of_the_units() -> 
 			assert_that(on_page.size).is_equal(Vector2(want.get_size()))
 			_assert_equal_pixels(_page_pixels(on_page), want)
 			checked += 1
-	assert_int(checked).is_equal(96)
-	assert_str(FxPage.proj_key(&"tank_shell", 3)).is_equal(&"proj/tank_shell/03")
+	assert_int(checked).is_equal(32)
+	assert_str(FxPage.proj_key(&"wildcatter_rocket", 3)).is_equal(&"proj/wildcatter_rocket/03")
 	assert_str(FxPage.proj_key(&"breaker_missile", 15)).is_equal(&"proj/breaker_missile/15")
 
 
@@ -211,6 +217,10 @@ func test_each_host_draws_its_own_pictures_from_the_page() -> void:
 			effects_art.get_region(Rect2i(EffectsLayer.REGIONS[index]))
 		)
 	var shots: ProjectileLayer = auto_free(ProjectileLayer.new())
+	_assert_equal_pixels(
+		_page_pixels(shots._shell_on_page),
+		effects_art.get_region(Rect2i(ProjectileLayer.SHELL_REGION))
+	)
 	var at_frame: int = 0
 	for kind: StringName in shots._kind_names:  # Kind-major, the page's own regions.
 		for frame: int in FxPage.PROJ_FRAMES:
