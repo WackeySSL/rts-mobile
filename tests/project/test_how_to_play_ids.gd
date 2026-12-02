@@ -30,11 +30,23 @@ const PREFIXES: Dictionary = {
 	"Winning": "winning",
 	"Menus (the menu frame)": "menus",
 	"The intro": "the-intro",
+	"Missions": "missions",
 	"Not yet in the game": "later",
 }
 
 ## Where the id of a deleted row goes, so that no later row takes it. Never remove an entry.
-const RETIRED: Array[String] = ["later-deploy"]  ## Moved to Orders as `orders-deploy` (P859).
+const RETIRED: Array[String] = [
+	"later-deploy",  ## Moved to Orders as `orders-deploy` (P859).
+	## Moved to Missions as `missions-*` when the missions went live (P714).
+	"later-missions-screen",
+	"later-missions-briefing",
+	"later-mission-markers",
+	"later-missions-objectives",
+	"later-missions-messages",
+	"later-missions-restart",
+	"later-mission-captives",
+	"later-missions-result",
+]
 
 
 ## Every table row as {"id", "section", "line"}; an `id` of "" is a row without one.
