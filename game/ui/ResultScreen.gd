@@ -48,10 +48,14 @@ var flow: MenuFlowScript = null:
 var progression: ProgressionScript = null
 var audio: AudioServiceScript = null
 var rank_xp: PackedInt32Array = PackedInt32Array()
-## The Double XP offer in the slot; tests give it their own ad backend.
+## The Double XP offer in the slot; tests give it their own ad backend. Freed (null) once a lost
+## mission puts the retry offer in its place.
 var offer: DoubleXpOffer
 ## The rewarded retry of a lost mission (P733); in the slot only while the screen shows one.
 var retry_offer: MissionRetryOffer
+## Makes the retry offer when a lost mission needs it (tests give theirs an ad backend); unset
+## means `MissionRetryOffer.new()`.
+var retry_factory: Callable = Callable()
 
 var _xp_box: VBoxContainer
 var _gained: Label
@@ -116,8 +120,6 @@ func _ready() -> void:
 	_offer_slot = OfferSlot.add_to(column, self)
 	offer = DoubleXpOffer.new()
 	_offer_slot.add_child(offer)
-	retry_offer = MissionRetryOffer.new()  # Joins the slot for a lost mission (`_use_offer`).
-	retry_offer.granted.connect(_on_retry_granted)
 	_next = add_button(column, tr(ResultText.NEXT_MISSION), _next_mission)
 	_next.name = &"NextMissionButton"
 	_next.visible = false
@@ -211,8 +213,10 @@ func _on_match_ended(winner: int) -> void:
 	_next.visible = false
 	_back_button.text = tr(ResultText.MISSIONS if mission != &"" else ResultText.BACK)
 	var lost: StringName = mission if result != "victory" else &""
-	_use_offer(lost != &"")
-	retry_offer.set_mission(lost)
+	if lost != &"":
+		_use_retry_offer()
+	if retry_offer != null:
+		retry_offer.set_mission(lost)
 	_again.text = _again_text()
 	if mission != &"":
 		var defs: Array[MissionObjectiveDef] = []
@@ -228,15 +232,18 @@ func _on_match_ended(winner: int) -> void:
 	show_over(_again)
 
 
-## The slot holds the retry offer (a lost mission) or the Double XP offer, never both; the one out
-## of the slot gives up its claim on the screen's one offer.
-func _use_offer(retry: bool) -> void:
-	var shown: RewardedOffer = retry_offer if retry else offer
-	var other: RewardedOffer = offer if retry else retry_offer
-	if other.get_parent() == _offer_slot:
-		_offer_slot.remove_child(other)
-	if shown.get_parent() == null:
-		_offer_slot.add_child(shown)
+## A lost mission: the retry offer takes the slot and the Double XP offer goes (a loss pays no XP),
+## so the screen keeps one offer and no offer is ever kept out of the tree.
+func _use_retry_offer() -> void:
+	if retry_offer != null:
+		return
+	if offer != null:
+		offer.free()  # Leaves the tree first, so its claim on the screen is given up.
+		offer = null
+	var made: Variant = retry_factory.call() if retry_factory.is_valid() else null
+	retry_offer = made as MissionRetryOffer if made != null else MissionRetryOffer.new()
+	retry_offer.granted.connect(_on_retry_granted)
+	_offer_slot.add_child(retry_offer)
 
 
 ## The retry's reward callback has run (the grant is saved): once the callback is over, start the
@@ -291,7 +298,8 @@ func _show_xp() -> void:
 	var pending: bool = (
 		award == null and _owns() and not _score_seen and flow.last_summary() == null
 	)
-	offer.set_award(award, progression, pending)
+	if offer != null:
+		offer.set_award(award, progression, pending)
 	if _mission.visible:  # The stars and counts, and NEXT MISSION once the flow names one.
 		_mission.show_score(flow.last_summary() if _owns() else null, award)
 		_next.visible = _owns() and flow.next_mission() != null
@@ -476,14 +484,8 @@ func _mission_id() -> StringName:
 	return setup.mission_id if setup != null else &""
 
 
-## The phone's Back button on the shown result is the Back button. The offer out of the slot is in
-## no tree: it goes with the screen.
+## The phone's Back button on the shown result is the Back button.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE:
-		for held: RewardedOffer in [offer, retry_offer]:
-			if is_instance_valid(held) and held.get_parent() == null:
-				held.free()
-		return
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_visible_in_tree():
 		if not _leaving:
 			back_requested.emit()

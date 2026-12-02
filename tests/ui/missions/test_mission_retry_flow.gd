@@ -73,8 +73,11 @@ func _enter_main(main: Node) -> Error:
 	screen.flow = _flow
 	screen.audio = _audio
 	add_child(main)  # The offers are built in the screen's `_ready`.
-	screen.retry_offer.use_service(_service)
-	screen.retry_offer.now_ms = func() -> int: return _clock
+	screen.retry_factory = func() -> MissionRetryOffer:
+		var made: MissionRetryOffer = MissionRetryOffer.new()
+		made.use_service(_service)
+		made.now_ms = func() -> int: return _clock
+		return made
 	screen.offer.use_service(_service)
 	return OK
 
