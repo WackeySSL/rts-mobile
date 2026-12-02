@@ -105,6 +105,11 @@ func fraction(slot: int, ticks: int, alpha: float) -> float:
 	return clampf((float(total - ticks) - (1.0 - alpha)) / float(total), 0.0, 1.0)
 
 
+## The share of the flight one tick is (1 / the flight in ticks; 0 when flat).
+func tick_share(slot: int) -> float:
+	return 1.0 / float(_total[slot]) if _total[slot] > 0 else 0.0
+
+
 ## The height in px of the slot's arc at flight fraction `t`.
 func height(slot: int, t: float) -> float:
 	return height_at(t, _peak[slot], _climb[slot])

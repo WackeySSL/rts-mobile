@@ -2989,7 +2989,7 @@ px of the shot's range on the screen, capped at 70 px; `climb` for `breaker_rock
 quarter-sine rise for the first 250 ms to H = 0.09 of the range (cap 20 px), then a smoothstep sink
 that lands at 0, flat at the top and at the landing. The direct-fire shells (`tank_cannon`,
 `heavy_cannon`, `turret_gun`, `redoubt_gun`, `burst_stack_gun`, `sky_needle_gun`) fly flat, as
-before, with no shadow. The body (a shell pill too) tilts by 0.6 of the arc's slope on the screen,
+before, with no shadow. An arc shot also sheds its muzzle lift linearly over the flight (height = lift x (1 - t) + arc(t)), so it leaves the muzzle as before and comes down on its shadow at the impact point; direct fire keeps its constant lift. The body (a shell pill too) tilts by 0.6 of the arc's slope on the screen,
 at most 25 degrees, and a missile's exhaust follows the tilted tail. Under it a soft black ellipse
 (the page's `effects/shadow` region, a generated 32 px blob, solid in the inner 40 percent, drawn 2:1 at 28 px wide for the lob and
 16 px for the missiles, alpha 0.6 and 0.5) sits on the ground path point without the muzzle lift
