@@ -2972,7 +2972,7 @@ index `i` of the event or slot (`tank_cannon`, `rocket`, `rifle`); hitscan is `w
 | Effect | Trigger | Region | Size (world px) | Motion and lifetime | Layer |
 | --- | --- | --- | --- | --- | --- |
 | Shell | live slot (`proj_weapon`) of a weapon other than `rocket` | `SHELL` 84,60,16,8 | 16x8 | At the interpolated position, turned along `prev_proj` to the position, for as long as the slot lives. A new slot (its `proj_id` differs from `prev_proj_id`) has no heading: it is not drawn until it has moved, one tick (67 ms), which the muzzle flash covers | Projectiles, z 120 |
-| Rocket | live slot of a weapon whose `proj_kind` row is `wildcatter_rocket` (`rocket`) or `breaker_missile` (`breaker_rocket`) | the page frame `proj/<kind>/<NN>`, 16 headings, 60x40 canvas at most (P881) | 27 and 29 wide | At the interpolated position, the frame of the 16 headings of the move `prev_proj` to the position (`UnitLayer.frame_of` of the grid angle), turned only by the remainder (at most 11.25 degrees on the grid, 22.5 on the screen); the quad centre is the body centre. A new slot has no heading and is not drawn until it has moved, as the shell; no flame, trail or shadow yet (P883, P884, P885). Look pending Michael's approval | z 120 |
+| Rocket | live slot of a weapon whose `proj_kind` row is `wildcatter_rocket` (`rocket`) or `breaker_missile` (`breaker_rocket`) | the page frame `proj/<kind>/<NN>`, 16 headings, 60x40 canvas at most (P881) | 27 and 29 wide | At the interpolated position, the frame of the 16 headings of the move `prev_proj` to the position (`UnitLayer.frame_of` of the grid angle), turned only by the remainder (at most 11.25 degrees on the grid, 22.5 on the screen); the quad centre is the body centre. A new slot has no heading and is not drawn until it has moved, as the shell; a hot exhaust behind the nozzle (P883, "Missile exhaust" under "Life effects"); no trail or shadow yet (P884, P885). Look pending Michael's approval | z 120 |
 | Muzzle flash | `SHOT` | `FLASH` 144,0,32,32 | 32 (`tank_cannon`), 24 (`rocket`), 16 (`rifle`) | At the muzzle point: the shooter's position plus 31 px (`tank_cannon`) or 13 px (`rocket`, `rifle`) towards the event's target position. Alpha 1 until 40 ms, then linear to 0 at 100 ms | Effects, z 130 |
 | Tracer | `SHOT` of a hitscan weapon (the rifle) | none, a line | #FFD84D 1.5 dp over #1C2127 3.5 dp (the marker stroke rule) | From the muzzle point to the event's target position. Alpha a from 1 to 0 over 120 ms: outline pass at a squared, colour pass at a (the marker fade rule) | z 130 |
 | Impact puff | `IMPACT` (projectiles only) | the `dust` flipbook (P765) | 80 (`tank_cannon`), 112 (`rocket`): the late frames' width | The dust's base on the ground point, one cell by age. Alpha 1 until `impact_hold_ms` (800 ms), then linear to 0 at `impact_life_ms` (1600 ms) | z 130 |
@@ -3106,6 +3106,26 @@ orange #FF6B0D, yellow #FFE052 (hue 49) and yellow-white #FFF7C7 at the core; ag
 degree band at saturation 0.30 or more (the test measures 22 %), and the core is yellow-white. The glow is
 a radial ramp in `glow_color` #CC520F, squared, with no noise. Under reduced effects the shader is off and
 the sprites below are drawn as before; the sprites stay in the atlas for it.
+
+**Missile exhaust (glow rows, P883, plan `docs/plans/2026-12-01-projectile-look.md` section 2 point 3; look
+pending Michael's approval).** Each drawn missile (`breaker_missile`, `wildcatter_rocket`; a shell has none, its
+streak is P886) has three coded quads at the tail of its body, drawn additive by the same shader and the same
+UV cell as the flames above, into the FxUber item of `EffectsLayer` (`ProjectileLayer` plans them,
+`ProjectileExhaust`; the item is the one P770 made, so the draw-call forecast of 20, 21 and 27 does not move,
+and the exhaust is over the body's tail, z 50 against 40, adding light and hiding nothing). No new mode:
+- the halo is the radial GLOW in `glow_color` (orange #CC520F), squared, 17 to 18 px across at alpha 0.6,
+  centred 3 px behind the nozzle;
+- the flame is a JET lying back along the heading, 12 to 13 px by 6 at alpha 0.95, its base on the nozzle, cooled
+  by age 0.3 so it runs orange at its tip, and it flickers on match time as every shader flame does;
+- the core is a shorter and fatter JET of age 0, 5 to 6 px by 4 at alpha 1, whose hottest ramp stop (yellow-white
+  #FFF7C7) is on the nozzle.
+The nozzle is `proj_tail` tiles behind the body's centre along the move (0.27 and 0.25, the end of the P881
+models' nozzle ring) plus `proj_rim` px (2.3: the ring's end cap is an ellipse on the screen, which reaches 1.4
+to 2.6 px past the cap's centre), projected as the body is, so it stays on the body's tail within 1 px at every
+heading (`test_projectile_exhaust.gd` measures the opaque pixels of the baked frames). The numbers are
+`proj_tail`, `proj_rim`, `proj_halo`, `proj_flame` and `proj_core` in `data/life_settings.tres`. The exhaust
+follows its missile exactly: none for a missile the fog hides, a new slot, a missile that did not move or a hidden
+layer. Reduced effects have no material and no sprite for it: no exhaust, and the body is drawn as before.
 
 **Colours.** Life effects carry no team colour (ADR 0027 §4): none of the six key hexes
 (#FF9446, #E8681F, #B04B12, #62D6EE, #1FA6C8, #137C99) is in either file, and no colour of
@@ -4455,3 +4475,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-01 | v1.109 (B24, lane s6, ADR 0060 section 8, no rule change; v1.104 is P809a's, v1.105 P809b's, v1.106 P771's, v1.107 B26's, v1.108 B28's): in KRITISK the Heavy Yard's south roller shutter chars with its wall. Its slats, seams, drum, end plates and team lintel are one group, `gate_s`, which `vehicle_factory_dmg2.png` chars 100 and keeps (a gate burns like the wall it sits in; an east gate in a torn wall is hidden with it, P809a). Re-baked by s4; only the dmg2 frame's pixels change, its size stays. Look approved by Michael 2026-12-01 (`claude/b24-proof`). |
 | 2026-12-01 | v1.110 (P881, lane s7, v1.107 is B26's, v1.108 B28's, v1.109 B24's; plan `docs/plans/2026-12-01-projectile-look.md`, a new rule in "Generated art"): "Projectile frames": category `proj`, six lit bodies in 16 headings with an edge shade and no outline (`ArtPalette.lit`). Nothing in the game draws them yet (P882). |
 | 2026-12-02 | v1.111 (P882, lane s7, v1.110 is P881's; plan `docs/plans/2026-12-01-projectile-look.md`, "Combat effects"): the rocket leaves `fx/effects_atlas.svg` (four sprites now, same canvas) and the Projectiles layer draws the two baked missile bodies of P881 (`breaker_missile`, `wildcatter_rocket`) from the effects page by heading, with sizes and the weapon to kind map in `data/life_settings.tres`. The shell keeps its yellow pill (the `SHELL` region, unchanged) until P886. Look pending Michael's approval. |
+| 2026-12-02 | v1.112 (P883, lane s7, v1.110 is P881's, v1.111 P882's; plan `docs/plans/2026-12-01-projectile-look.md`, "Life effects", glow rows): the missiles get a hot exhaust at the tail of their body: a halo (the shader's GLOW), a flame and a white-yellow core (two JETs), additive in the FxUber item of `EffectsLayer` (no new draw call, no new shader mode), the sizes, alphas and nozzle offsets per kind in `data/life_settings.tres` (`proj_tail`, `proj_rim`, `proj_halo`, `proj_flame`, `proj_core`). Shells have none (P886). Look pending Michael's approval. |

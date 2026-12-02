@@ -240,6 +240,12 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		# P882: the projectile bodies (their values are pinned in test_projectile_layer.gd).
 		"proj_kind",
 		"proj_px",
+		# P883: the missiles' exhaust (pinned in test_projectile_exhaust.gd).
+		"proj_tail",
+		"proj_rim",
+		"proj_flame",
+		"proj_core",
+		"proj_halo",
 	]
 	for field: StringName in SCALARS:
 		expected.append(String(field))

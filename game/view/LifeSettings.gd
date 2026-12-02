@@ -434,3 +434,34 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 	&"breaker_missile": 29.0,
 	&"wildcatter_rocket": 27.0,
 }
+
+## The hot exhaust of a missile (P883, plan `docs/plans/2026-12-01-projectile-look.md` section 2,
+## point 3), per kind of `proj_px`. `proj_tail` is how far behind the body's centre its nozzle is,
+## in tiles along the heading (the P881 models: the nozzle ring's end, 0.27 and 0.25). Three parts
+## hang on that point, drawn additive through the FX uber shader (`ProjectileExhaust`), sizes in
+## world px at zoom 1: the flame (x length, y width, z alpha), a JET lying back along the heading;
+## the core (x length, y width, z alpha), a shorter, fatter, hotter JET at the nozzle, white-yellow
+## by the shader's ramp; the halo (x diameter, y alpha, z how far behind the nozzle its centre
+## lies), the shader's radial GLOW in `glow_color`. A kind without a row has no exhaust.
+@export var proj_tail: Dictionary[StringName, float] = {
+	&"breaker_missile": 0.27,
+	&"wildcatter_rocket": 0.25,
+}
+## `proj_rim` is what the body's visible tail reaches past that point on the screen, px: the nozzle
+## ring's end cap is an ellipse that sticks out past its centre, 1.4 to 2.6 px at 16 headings.
+@export var proj_rim: Dictionary[StringName, float] = {
+	&"breaker_missile": 2.3,
+	&"wildcatter_rocket": 2.3,
+}
+@export var proj_flame: Dictionary[StringName, Vector3] = {
+	&"breaker_missile": Vector3(13.0, 6.0, 0.95),
+	&"wildcatter_rocket": Vector3(12.0, 6.0, 0.95),
+}
+@export var proj_core: Dictionary[StringName, Vector3] = {
+	&"breaker_missile": Vector3(6.0, 4.0, 1.0),
+	&"wildcatter_rocket": Vector3(5.0, 4.0, 1.0),
+}
+@export var proj_halo: Dictionary[StringName, Vector3] = {
+	&"breaker_missile": Vector3(18.0, 0.6, 3.0),
+	&"wildcatter_rocket": Vector3(17.0, 0.6, 3.0),
+}

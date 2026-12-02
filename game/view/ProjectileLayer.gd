@@ -43,6 +43,14 @@ extends Node2D
 ## or climbs at 45 degrees instead of jumping, and one on a ramp follows the ramp exactly. The
 ## glide is the one thing kept between frames, per slot, in packed arrays. With no relief nothing
 ## of it runs.
+##
+## Each drawn missile also plans a hot exhaust behind its nozzle (P883, `ProjectileExhaust`): the
+## nozzle is `LifeSettings.proj_tail` tiles behind the body's centre along the move, projected as
+## the move is (so it follows the body at every heading), and the exhaust follows its quad's fog
+## test, so a hidden missile has none and a shell never has one. The layer plans it and
+## `paint_exhaust` draws it into the FxUber item of `EffectsLayer` (`projectiles` there), so it
+## costs no draw call of this layer's: the exhaust is additive, over the body's tail at z 50.
+## `life.reduced` plans none (there is no sprite for it; the body is drawn as before).
 
 const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
 ## x and y in world px, then the heading (a missile: the remainder turn) in radians.
@@ -95,6 +103,8 @@ var _drawn: int = 0  ## Quads the last _draw painted.
 var _glide_id: PackedInt32Array = PackedInt32Array()
 var _glide_lift: PackedFloat32Array = PackedFloat32Array()
 var _glide_at: PackedVector2Array = PackedVector2Array()
+## The missiles' exhausts of the frame (P883), planned beside the quads, painted by `EffectsLayer`.
+var _exhaust: ProjectileExhaust = ProjectileExhaust.new(_kind_names)
 
 
 func _init() -> void:
@@ -116,6 +126,29 @@ func active_count() -> int:
 ## Quads the last `_draw` painted: the plan of the frame it ran after.
 func drawn_count() -> int:
 	return _drawn
+
+
+## Exhausts in the plan of the last frame, and the coded quads `paint_exhaust` last drew (P883).
+func exhaust_count() -> int:
+	return _exhaust.count() if is_visible_in_tree() else 0
+
+
+func drawn_exhaust() -> int:
+	return _exhaust.drawn()
+
+
+## The exhaust plan, for the tests.
+func exhaust() -> ProjectileExhaust:
+	return _exhaust
+
+
+## Paints the frame's exhausts into `item` (the FxUber item of `EffectsLayer`, material on). Nothing
+## when the layer is hidden. Allocates nothing.
+func paint_exhaust(item: CanvasItem) -> void:
+	if is_visible_in_tree():
+		_exhaust.paint(item, _page.texture(), _page.uv_region())
+	else:
+		_exhaust.skip()
 
 
 ## The projectile slot of quad `index`, its centre in layer coordinates (world px), the remainder
@@ -159,6 +192,7 @@ func quad_size(index: int) -> Vector2:
 ## are only resized when the snapshot has more slots than before.
 func _plan() -> void:
 	_quads = 0
+	_exhaust.begin()
 	var snap: MatchSnapshot = runner.snapshot if runner != null else null
 	if snap == null:
 		return
@@ -185,8 +219,10 @@ func _plan() -> void:
 	# The scan stops at the last live slot, so a quiet frame costs one count and a fight the
 	# slots up to its highest one (the sim hands out the lowest never-used slot first).
 	var live: int = slots - ids.count(0)
+	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
+	var burning: bool = not settings.reduced
 	if live > 0:
-		_refresh_kinds(life if life != null else DEFAULT_LIFE, snap)
+		_refresh_kinds(settings, snap)
 	for slot: int in slots:
 		if live == 0:
 			break
@@ -222,10 +258,26 @@ func _plan() -> void:
 			frame = UnitLayer.frame_of(atan2(move_y, move_x), FxPage.PROJ_FRAMES)
 			turn = wrapf(turn - _frame_turn[frame], -PI, PI)
 		geometry[out + 2] = turn
+		if burning and kind != _shell and _exhaust.tail_tiles(kind) > 0.0:
+			_plan_exhaust(Vector2(place.x, y), kind, id, move_x, move_y)
 		_slots[_quads] = slot
 		_kinds[_quads] = kind
 		_frames[_quads] = frame
 		_quads += 1
+
+
+## Plans the exhaust of the missile of kind `kind` and projectile `id` at `centre`: the nozzle
+## `tail_tiles` (and the rim) behind it along the move (`move_x`, `move_y` milli), as the
+## projection shows it. A missile that did not move has no heading and none. Allocates nothing.
+func _plan_exhaust(centre: Vector2, kind: int, id: int, move_x: float, move_y: float) -> void:
+	var length: float = sqrt(move_x * move_x + move_y * move_y)
+	if length <= 0.0:
+		return
+	var along: Vector2 = Vector2(
+		IsoProjection.HALF_W * (move_x - move_y), IsoProjection.HALF_H * (move_x + move_y)
+	)
+	var back: Vector2 = -along * (_exhaust.tail_tiles(kind) / length)
+	_exhaust.add(centre, back + back.normalized() * _exhaust.rim_px(kind), kind, id)
 
 
 ## Makes `_rects` (each kind's drawn rect from `proj_px`, the frame's own width at the 2x art
@@ -237,6 +289,7 @@ func _refresh_kinds(settings: LifeSettings, snap: MatchSnapshot) -> void:
 		var width: float = settings.proj_px.get(_kind_names[kind], shown.x * WorldSort.ART_SCALE)
 		var height: float = width * shown.y / shown.x if shown.x > 0.0 else 0.0
 		_rects[kind] = Rect2(-0.5 * width, -0.5 * height, width, height)
+	_exhaust.refresh(settings)
 	if _weapon_kind.size() < snap.weapon_ids.size():
 		_grow_weapons(snap.weapon_ids.size())
 	for weapon: int in snap.weapon_ids.size():
@@ -254,6 +307,7 @@ func _grow(slots: int) -> void:
 	_glide_id.resize(slots)
 	_glide_lift.resize(slots)
 	_glide_at.resize(slots)
+	_exhaust.ensure(slots)
 
 
 func _grow_weapons(count: int) -> void:

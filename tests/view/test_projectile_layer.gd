@@ -480,7 +480,8 @@ func test_the_draw_code_paints_nothing_but_page_quads_from_the_one_texture() -> 
 		["draw_set_transform", "draw_texture_rect_region", "draw_texture_rect_region"]
 	)
 	assert_int(source.count("func _draw()")).is_equal(1)
-	assert_int(source.count("_page.texture()")).is_equal(1)
+	# The page texture: in _draw, and in paint_exhaust (P883: the exhaust goes to EffectsLayer).
+	assert_int(source.count("_page.texture()")).is_equal(2)
 	assert_bool(source.contains("= load(")).is_false()  # No texture of its own: the page is it.
 	assert_object(_layer._page.texture()).is_same(FxPage.shared().texture())
 	# _draw is this loop and nothing else: one quad per planned quad, in the plan's order, centred
