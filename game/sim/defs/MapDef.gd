@@ -20,6 +20,11 @@ const _COST_MAX: int = 40
 ## a terrain at a time (`GroundAtlas`). WorldLoad never reads it, so no hash or digest depends on
 ## it. Empty = the standard tiles.
 @export var ground_look: StringName = &""
+## For the view only, like `ground_look` (WorldLoad never reads it; plan row P716w): scenery laid on
+## the ground, a look of `MissionObjects` (the `wreck`) per cell of `decal_cells`, drawn once the
+## player has explored its cell. The two lists have one entry per decal.
+@export var decal_looks: Array[StringName] = []
+@export var decal_cells: Array[Vector2i] = []
 ## The height layer (ADR 0055 section 2): one string per tile row like `rows`, one character per
 ## tile, `0` low, `1` high, `r` ramp. Empty = every tile is low, so a flat map's file is unchanged.
 ## `MapRelief` validates it and derives the cliffs at load.
