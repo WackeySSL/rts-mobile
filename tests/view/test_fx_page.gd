@@ -33,8 +33,6 @@ func test_every_effects_region_is_its_source_pixels() -> void:
 		&"burst": EffectsLayer.BURST,
 		&"puff": EffectsLayer.PUFF,
 		&"flash": EffectsLayer.FLASH,
-		&"shell": ProjectileLayer.SHELL_REGION,
-		&"rocket": ProjectileLayer.ROCKET_REGION,
 	}
 	for name: StringName in regions:
 		var key: StringName = FxPage.effects_key(name)
@@ -42,6 +40,29 @@ func test_every_effects_region_is_its_source_pixels() -> void:
 		var on_page: Rect2 = _page.region(key)
 		assert_that(on_page.size).is_equal(regions[name].size)
 		_assert_equal_pixels(_page_pixels(on_page), source.get_region(Rect2i(regions[name])))
+
+
+func test_every_projectile_frame_is_its_svg_at_the_bake_scale_of_the_units() -> void:
+	# P882: six kinds of 16 headings (P881), rasterised once per run at the units' bake scale 1.0:
+	# a texel per px of the 2x art, so half a world px, two per screen px on a 2x phone at zoom 1.
+	assert_float(FxPage.PROJ_BAKE_SCALE).is_equal(1.0)
+	assert_int(FxPage.PROJ_FACTION.size()).is_equal(6)
+	var checked: int = 0
+	for kind: StringName in FxPage.PROJ_FACTION:
+		for frame: int in FxPage.PROJ_FRAMES:
+			var want: Image = Image.new()
+			var path: String = FxPage.proj_path(kind, frame)
+			(
+				assert_int(want.load_svg_from_string(FileAccess.get_file_as_string(path), 1.0))
+				. is_equal(OK)
+			)
+			var on_page: Rect2 = _page.proj_region(kind, frame)
+			assert_that(on_page.size).is_equal(Vector2(want.get_size()))
+			_assert_equal_pixels(_page_pixels(on_page), want)
+			checked += 1
+	assert_int(checked).is_equal(96)
+	assert_str(FxPage.proj_key(&"tank_shell", 3)).is_equal(&"proj/tank_shell/03")
+	assert_str(FxPage.proj_key(&"breaker_missile", 15)).is_equal(&"proj/breaker_missile/15")
 
 
 func test_the_uv_cell_is_on_the_page_and_its_inset_region_reads_zero_to_one() -> void:
@@ -190,14 +211,12 @@ func test_each_host_draws_its_own_pictures_from_the_page() -> void:
 			effects_art.get_region(Rect2i(EffectsLayer.REGIONS[index]))
 		)
 	var shots: ProjectileLayer = auto_free(ProjectileLayer.new())
-	_assert_equal_pixels(
-		_page_pixels(shots._shell_on_page),
-		effects_art.get_region(Rect2i(ProjectileLayer.SHELL_REGION))
-	)
-	_assert_equal_pixels(
-		_page_pixels(shots._rocket_on_page),
-		effects_art.get_region(Rect2i(ProjectileLayer.ROCKET_REGION))
-	)
+	var at_frame: int = 0
+	for kind: StringName in shots._kind_names:  # Kind-major, the page's own regions.
+		for frame: int in FxPage.PROJ_FRAMES:
+			assert_that(shots._frame_regions[at_frame]).is_equal(_page.proj_region(kind, frame))
+			at_frame += 1
+	assert_int(shots._frame_regions.size()).is_equal(at_frame)
 	var air: AirFx = auto_free(AirFx.new())
 	add_child(air)  # Its table is made in `_ready`.
 	var at: int = 0

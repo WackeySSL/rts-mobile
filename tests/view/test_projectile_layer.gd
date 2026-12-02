@@ -1,11 +1,13 @@
+# gdlint: ignore=max-public-methods
 extends GdUnitTestSuite
 ## What ProjectileLayer plans and draws (plan P44a, assets/art/STYLE.md "Combat effects", ADR 0012
-## sections 3 and 6): a live slot of the published snapshot as one atlas quad at the lerp of its two
-## positions, projected and lifted to its weapon's muzzle height, turned along the move; the SHELL
-## or ROCKET region by `weapon_ids[proj_weapon]`; a new slot (its `proj_id` differs from
-## `prev_proj_id`) not drawn in its tick. Pixels cannot be read headless, so the tests read the
-## layer's plan (`active_count`, `quad_*`), which `_draw` paints one for one (`drawn_count`), and
-## `test_the_draw_code_paints_nothing_but_atlas_quads` reads the script.
+## sections 3 and 6, plan P882): a live slot of the published snapshot as one page quad at the lerp
+## of its two positions, projected and lifted to its weapon's muzzle height, showing the baked
+## frame (`proj/<kind>/<NN>`) of the 16 headings that its move points to, turned by the remainder;
+## the kind by `LifeSettings.proj_kind[weapon_ids[proj_weapon]]`, its width by `proj_px`; a new slot
+## (its `proj_id` differs from `prev_proj_id`) not drawn in its tick. Pixels cannot be read
+## headless, so the tests read the layer's plan (`active_count`, `quad_*`), which `_draw` paints
+## one for one (`drawn_count`), and the draw test reads the script.
 ## Exact cases write slots into the published snapshot, which ADR 0012 section 3 allows in SYNC
 ## mode; the others run the real sim: two light tanks 3 tiles apart on open grass fire at each other
 ## (flight time ceil(3000 / 600) = 5 ticks). The runner is not in the tree, so only the calls here
@@ -17,11 +19,30 @@ const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const SCRIPT_PATH: String = "res://game/view/ProjectileLayer.gd"
 const ATLAS_PATH: String = "res://assets/art/svg/fx/effects_atlas.svg"
 const MAIN_SCENE: String = "res://scenes/main.tscn"
-## STYLE.md "Combat effects": the regions of the shell and the rocket in the atlas, in the px of
-## the imported texture, and the size that the atlas keeps (typed again so a wrong layer fails).
-const SHELL: Rect2 = Rect2(84.0, 60.0, 16.0, 8.0)
-const ROCKET: Rect2 = Rect2(84.0, 72.0, 36.0, 12.0)
+## The size that the effects atlas keeps (typed again so a wrong file fails), and the corner where
+## the shell (84,60,16,8) and the rocket (84,72,36,12) were: it is clear now (P882).
 const ATLAS_SIZE: Vector2 = Vector2(176.0, 84.0)
+const RETIRED: Rect2i = Rect2i(84, 60, 36, 24)
+const HEADINGS: int = 16
+## A heading frame is a 16th of a turn: the move is off its frame's heading by half a step at most
+## on the grid (11.25 degrees). On the screen the 2:1 projection stretches an angle by up to 2
+## (the singular values of the projection are 2.83 and 1.41), so the turn is at most 22.5 degrees.
+const GRID_REMAINDER: float = 11.25
+const SCREEN_REMAINDER: float = 22.5
+## Each weapon with a projectile and the kind it is drawn as (typed again from the plan).
+const KIND_OF: Dictionary[StringName, StringName] = {
+	&"breaker_rocket": &"breaker_missile",
+	&"rocket": &"wildcatter_rocket",
+	&"tank_cannon": &"tank_shell",
+	&"heavy_cannon": &"tank_shell",
+	&"turret_gun": &"tank_shell",
+	&"redoubt_gun": &"tank_shell",
+	&"artillery_gun": &"artillery_shell",
+	&"arcline_gun": &"artillery_shell",
+	&"burst_stack_gun": &"aa_shell",
+	&"sky_needle_gun": &"aa_shell",
+}
+const DEFAULTS: LifeSettings = preload("res://data/life_settings.tres")
 const FRAME_QUARTER: float = 1.0 / 60.0  ## Seconds: a quarter of a 15 Hz tick.
 ## The height a shell flies at, the muzzle height of its weapon in world px above the ground point
 ## (ADR 0023 section 2; `SpriteLift`, test_sprite_lift.gd), typed again: cannon 14, rocket 13.
@@ -42,19 +63,20 @@ const VIEWS: Array[Vector2] = [
 	Vector2(960, 1280),
 ]
 ## The lines of ProjectileLayer._draw: the painted count, then for each planned quad the transform
-## that places and turns it and one atlas quad of its region, centred and as big as the region.
+## that places and turns it and one page quad of its frame, centred and `proj_px` wide.
 const DRAW_BODY: Array[String] = [
 	"var page: Texture2D = _page.texture()",
 	"_drawn = 0",
 	"var geometry: PackedFloat32Array = _geometry",
 	"var kinds: PackedByteArray = _kinds",
+	"var frames: PackedByteArray = _frames",
 	"for index: int in _quads:",
 	"var at: int = index * FLOATS_PER_QUAD",
+	"var kind: int = kinds[index]",
 	"draw_set_transform(Vector2(geometry[at], geometry[at + 1]), geometry[at + 2])",
-	"if kinds[index] == KIND_ROCKET:",
-	"draw_texture_rect_region(page, ROCKET_QUAD, _rocket_on_page)",
-	"else:",
-	"draw_texture_rect_region(page, SHELL_QUAD, _shell_on_page)",
+	"draw_texture_rect_region(",
+	"page, _rects[kind], _frame_regions[kind * FxPage.PROJ_FRAMES + frames[index]]",
+	")",
 	"_drawn += 1",
 ]
 
@@ -89,7 +111,7 @@ func after_test() -> void:
 	CommandQueue.clear()
 
 
-func test_a_slot_is_drawn_at_the_lerp_of_its_two_positions_and_turned_along_the_move() -> void:
+func test_a_slot_is_drawn_at_the_lerp_of_its_positions_and_shows_the_frame_of_its_move() -> void:
 	_set_slot(3, 11, Vector2i(7000, 24000), Vector2i(10000, 20000))  # Up and to the right.
 	_set_slot(5, 12, Vector2i(30000, 4000), Vector2i(27000, 4000))  # Due west.
 	_set_slot(9, 13, Vector2i(2000, 1000), Vector2i(2000, 5000))  # Due south.
@@ -101,18 +123,18 @@ func test_a_slot_is_drawn_at_the_lerp_of_its_two_positions_and_turned_along_the_
 	assert_float(_runner.alpha()).is_equal(0.25)
 	_frame()
 	var expected: Array[Vector2] = [Vector2(7750, 23000), Vector2(29250, 4000), Vector2(2000, 2000)]
-	var angles: Array[float] = [  # The three moves as they look on the screen.
-		IsoProjection.screen_angle(3000.0, -4000.0),
-		IsoProjection.screen_angle(-3000.0, 0.0),
-		IsoProjection.screen_angle(0.0, 4000.0),
-	]
+	# The three moves: frame 4 (up and to the right, -53 degrees on the grid), 14 (due west, 180) and
+	# 10 (due south, 90), and the turn each is left with: none for the two on a frame's own heading.
+	var frames: Array[int] = [4, 14, 10]
+	var turns: Array[float] = [IsoProjection.screen_angle(3000.0, -4000.0) - _turn_of(4), 0.0, 0.0]
 	for index: int in 3:
 		var note: String = "quad %d" % index
 		assert_vector(_layer.quad_position(index)).override_failure_message(note).is_equal_approx(
 			_px(expected[index]), _eps()
 		)
+		assert_int(_layer.quad_frame(index)).override_failure_message(note).is_equal(frames[index])
 		assert_float(_layer.quad_angle(index)).override_failure_message(note).is_equal_approx(
-			angles[index], 0.0001
+			turns[index], 0.0001
 		)
 	_runner._process(FRAME_QUARTER)  # Alpha 0.5.
 	_frame()
@@ -161,8 +183,10 @@ func test_a_new_slot_is_not_drawn_in_its_tick_and_is_drawn_from_the_next() -> vo
 		var to: Vector2 = Vector2(snap.proj_x[slot], snap.proj_y[slot])
 		assert_bool(to != from).is_true()
 		assert_vector(_layer.quad_position(index)).is_equal_approx(_px(from), _eps())
-		var heading: float = IsoProjection.screen_angle(to.x - from.x, to.y - from.y)
-		assert_float(_layer.quad_angle(index)).is_equal_approx(heading, 0.0001)
+		var frame: int = UnitLayer.frame_of(atan2(to.y - from.y, to.x - from.x), HEADINGS)
+		assert_int(_layer.quad_frame(index)).is_equal(frame)
+		var turn: float = IsoProjection.screen_angle(to.x - from.x, to.y - from.y) - _turn_of(frame)
+		assert_float(_layer.quad_angle(index)).is_equal_approx(wrapf(turn, -PI, PI), 0.0001)
 
 
 func test_every_tick_of_a_fight_draws_exactly_the_live_slots_that_are_not_new() -> void:
@@ -201,50 +225,180 @@ func test_the_tick_a_shell_lands_its_slot_is_free_and_nothing_is_drawn_for_it() 
 	assert_int(landed).is_greater(1)
 
 
-func test_a_rocket_slot_draws_the_rocket_region_and_any_other_weapon_the_shell_region() -> void:
+func test_each_weapon_with_a_projectile_is_drawn_as_its_kind_and_a_hitscan_one_not_at_all() -> void:
 	var snap: MatchSnapshot = _runner.snapshot
-	var by_name: Array[StringName] = [&"rocket", &"tank_cannon", &"rifle"]
-	snap.weapon_ids = by_name
-	_set_slot(0, 31, Vector2i(1000, 1000), Vector2i(2000, 1000), 1, 0)  # `rocket`.
-	_set_slot(1, 32, Vector2i(1000, 2000), Vector2i(2000, 2000), 1, 1)  # `tank_cannon`.
-	_set_slot(2, 33, Vector2i(1000, 3000), Vector2i(2000, 3000), 1, 2)  # `rifle`, not a shell.
-	_set_slot(3, 34, Vector2i(1000, 4000), Vector2i(2000, 4000), 1, 7)  # Past the table.
+	var names: Array[StringName] = [&"rifle"]  # Index 0: a hitscan weapon, which has no slot.
+	for weapon: StringName in KIND_OF:
+		names.append(weapon)
+	snap.weapon_ids = names
+	for index: int in names.size():
+		var row: int = 1000 + index * 1000
+		_set_slot(index, 31 + index, Vector2i(1000, row), Vector2i(2000, row), 1, index)
+	var past: int = names.size()  # A weapon index past the table.
+	_set_slot(past, 99, Vector2i(1000, 1000), Vector2i(2000, 1000), 1, past + 3)
 	_frame()
-	assert_array(_regions()).is_equal([ROCKET, SHELL, SHELL, SHELL])
+	assert_int(_layer.active_count()).is_equal(KIND_OF.size())
+	for quad: int in _layer.active_count():
+		var weapon: StringName = names[_layer.quad_slot(quad)]
+		assert_str(_layer.quad_kind(quad)).override_failure_message(weapon).is_equal(
+			KIND_OF[weapon]
+		)
 	# The weapon is found by its id and not by a fixed index: the same slots, the table reordered.
-	var reordered: Array[StringName] = [&"tank_cannon", &"rifle", &"rocket"]
-	snap.weapon_ids = reordered  # Index 2 is the rocket now, and index 0 is not.
+	var reordered: Array[StringName] = [&"rocket", &"rifle", &"tank_cannon"]
+	snap.weapon_ids = reordered
 	_frame()
-	assert_array(_regions()).is_equal([SHELL, SHELL, ROCKET, SHELL])
+	var drawn: Array[StringName] = []
+	for quad: int in _layer.active_count():
+		drawn.append(_layer.quad_kind(quad))
+	assert_array(_slots()).is_equal([0, 2])
+	assert_array(drawn).is_equal([&"wildcatter_rocket", &"tank_shell"])
 	var none: Array[StringName] = []
-	snap.weapon_ids = none  # No weapon table: every slot is a shell, and nothing fails.
+	snap.weapon_ids = none  # No weapon table: nothing is drawn, and nothing fails.
 	_frame()
-	assert_array(_regions()).is_equal([SHELL, SHELL, SHELL, SHELL])
+	assert_int(_layer.active_count()).is_equal(0)
 
 
-func test_the_regions_are_the_shell_and_the_rocket_of_an_atlas_that_keeps_its_size() -> void:
-	assert_that(ProjectileLayer.SHELL_REGION).is_equal(SHELL)
-	assert_that(ProjectileLayer.ROCKET_REGION).is_equal(ROCKET)
+func test_every_weapon_with_a_projectile_has_a_kind_whose_sixteen_frames_are_on_the_page() -> void:
+	var projectile_weapons: Array[StringName] = []
+	var dir: DirAccess = DirAccess.open("res://data/weapons")
+	for file: String in dir.get_files():
+		if not file.ends_with(".tres"):
+			continue
+		var weapon: WeaponDef = load("res://data/weapons/" + file) as WeaponDef
+		var mapped: bool = DEFAULTS.proj_kind.has(weapon.id)
+		if weapon.projectile_speed > 0:
+			projectile_weapons.append(weapon.id)
+			assert_bool(mapped).override_failure_message(file).is_true()
+		elif weapon.projectile_speed == 0:  # Hitscan: no slot, so no row.
+			assert_bool(mapped).override_failure_message(file).is_false()
+	assert_array(projectile_weapons).contains_exactly_in_any_order(KIND_OF.keys())
+	assert_dict(DEFAULTS.proj_kind).is_equal(KIND_OF)
+	var page: FxPage = FxPage.shared()
+	for kind: StringName in FxPage.PROJ_FACTION:
+		assert_bool(DEFAULTS.proj_px.has(kind)).override_failure_message(kind).is_true()
+		for frame: int in HEADINGS:
+			var note: String = "%s %d" % [kind, frame]
+			(
+				assert_bool(page.has_region(FxPage.proj_key(kind, frame)))
+				. override_failure_message(note)
+				. is_true()
+			)
+			assert_that(page.proj_region(kind, frame).size).is_not_equal(Vector2.ZERO)
+	for kind: StringName in DEFAULTS.proj_kind.values():
+		assert_bool(FxPage.PROJ_FACTION.has(kind)).override_failure_message(kind).is_true()
+
+
+func test_the_quad_is_the_frame_of_the_page_drawn_at_the_width_of_its_kind_in_the_data() -> void:
+	var snap: MatchSnapshot = _runner.snapshot
+	var names: Array[StringName] = [&"breaker_rocket", &"tank_cannon"]
+	snap.weapon_ids = names
+	_set_slot(0, 31, Vector2i(1000, 1000), Vector2i(2000, 1000), 1, 0)
+	_set_slot(1, 32, Vector2i(1000, 3000), Vector2i(1000, 4000), 1, 1)
+	_frame()
+	var page: FxPage = FxPage.shared()
+	var kinds: Array[StringName] = [&"breaker_missile", &"tank_shell"]
+	for quad: int in 2:
+		var frame: int = _layer.quad_frame(quad)
+		var region: Rect2 = _layer.quad_region(quad)
+		assert_that(region).is_equal(page.region(FxPage.proj_key(kinds[quad], frame)))
+		# The width is the data's, the height follows the frame's aspect.
+		var width: float = DEFAULTS.proj_px[kinds[quad]]
+		assert_vector(_layer.quad_size(quad)).is_equal_approx(
+			Vector2(width, width * region.size.y / region.size.x), _eps()
+		)
+	# East is frame 6 and south frame 10; the canvases are 58x40 and 30x20 px of the 2x art.
+	assert_int(_layer.quad_frame(0)).is_equal(6)
+	assert_int(_layer.quad_frame(1)).is_equal(10)
+	assert_vector(_layer.quad_size(0)).is_equal_approx(Vector2(29.0, 20.0), _eps())
+	assert_vector(_layer.quad_size(1)).is_equal_approx(Vector2(15.0, 10.0), _eps())
+	# Another width in the data is another size, for that kind only.
+	var life: LifeSettings = DEFAULTS.duplicate() as LifeSettings
+	life.proj_px = life.proj_px.duplicate()
+	life.proj_px[&"tank_shell"] = 40.0
+	_layer.life = life
+	_frame()
+	assert_vector(_layer.quad_size(0)).is_equal_approx(Vector2(29.0, 20.0), _eps())
+	assert_vector(_layer.quad_size(1)).is_equal_approx(Vector2(40.0, 40.0 * 20.0 / 30.0), _eps())
+	# And another kind in the data is another body.
+	life.proj_kind = life.proj_kind.duplicate()
+	life.proj_kind[&"tank_cannon"] = &"aa_shell"
+	_frame()
+	assert_str(_layer.quad_kind(1)).is_equal(&"aa_shell")
+
+
+func test_the_frame_is_the_one_of_16_headings_that_the_move_points_to_at_every_boundary() -> void:
+	# Frame f faces the grid angle (f - 6) * 22.5 degrees (frame 6 faces +x); a move 11 degrees to
+	# either side of it is still frame f, one 11.5 degrees on is the next. 4000 milli long, so the
+	# integer rounding of the move is under a quarter of a degree.
+	for frame: int in HEADINGS:
+		var centre: float = float(frame - 6) * 22.5
+		var cases: Array[Vector2] = [
+			Vector2(centre, frame),
+			Vector2(centre - 11.0, frame),
+			Vector2(centre + 11.0, frame),
+			Vector2(centre + 11.5, posmod(frame + 1, HEADINGS)),
+			Vector2(centre - 11.5, posmod(frame - 1, HEADINGS)),
+		]
+		for at: int in cases.size():
+			var from: Vector2i = Vector2i(10000, 10000)
+			_set_slot(at, 40 + at, from, from + _move(cases[at].x))
+		_frame()
+		assert_int(_layer.active_count()).is_equal(cases.size())
+		for at: int in cases.size():
+			var note: String = "frame %d, %.1f degrees" % [frame, cases[at].x]
+			assert_int(_layer.quad_frame(at)).override_failure_message(note).is_equal(
+				int(cases[at].y)
+			)
+
+
+func test_the_turn_left_over_is_within_half_a_step_on_the_grid_and_none_on_a_frames_own_line(
+) -> void:
+	var widest: float = 0.0
+	var from: Vector2i = Vector2i(10000, 10000)
+	for tenth: int in range(0, 3600, 7):  # Headings all round the circle, off the 22.5 steps.
+		var degrees: float = float(tenth) / 10.0
+		var move: Vector2i = _move(degrees)
+		_set_slot(0, 70, from, from + move)
+		_frame()
+		var frame: int = _layer.quad_frame(0)
+		var heading: float = deg_to_rad(float(frame - 6) * 22.5)
+		var grid_off: float = rad_to_deg(
+			angle_difference(atan2(float(move.y), float(move.x)), heading)
+		)
+		assert_float(absf(grid_off)).override_failure_message("%.1f" % degrees).is_less_equal(
+			GRID_REMAINDER
+		)
+		# The turn is the screen angle of the move less the one the frame was baked at.
+		var want: float = IsoProjection.screen_angle(float(move.x), float(move.y)) - _turn_of(frame)
+		assert_float(_layer.quad_angle(0)).is_equal_approx(wrapf(want, -PI, PI), 0.0001)
+		widest = maxf(widest, absf(rad_to_deg(_layer.quad_angle(0))))
+	assert_float(widest).is_less_equal(SCREEN_REMAINDER)
+	assert_float(widest).is_greater(5.0)  # The turn is really used.
+	for frame: int in HEADINGS:  # A move along a frame's own heading is not turned.
+		_set_slot(0, 71 + frame, from, from + _move(float(frame - 6) * 22.5))
+		_frame()
+		assert_int(_layer.quad_frame(0)).is_equal(frame)
+		assert_float(absf(_layer.quad_angle(0))).is_less(deg_to_rad(0.6))
+
+
+func test_the_effects_atlas_keeps_its_size_and_the_shell_and_the_rocket_are_gone_from_it() -> void:
 	assert_str(FxPage.EFFECTS_ART).is_equal(ATLAS_PATH)  # The page cuts the regions from it.
 	assert_object(_layer._page.texture()).is_same(FxPage.shared().texture())
 	var atlas: Texture2D = load(ATLAS_PATH)
 	assert_vector(atlas.get_size()).is_equal(ATLAS_SIZE)
-	for region: Rect2 in [SHELL, ROCKET]:
-		assert_bool(Rect2(Vector2.ZERO, ATLAS_SIZE).encloses(region)).is_true()
-	# The quad is the size of its region in world px (16x8 and 36x12), centred on the shell.
-	assert_that(ProjectileLayer.SHELL_QUAD).is_equal(Rect2(-8.0, -4.0, 16.0, 8.0))
-	assert_that(ProjectileLayer.ROCKET_QUAD).is_equal(Rect2(-18.0, -6.0, 36.0, 12.0))
-	assert_that(ProjectileLayer.SHELL_QUAD.size).is_equal(SHELL.size)
-	assert_that(ProjectileLayer.ROCKET_QUAD.size).is_equal(ROCKET.size)
-	assert_that(ProjectileLayer.SHELL_QUAD.get_center()).is_equal(Vector2.ZERO)
-	assert_that(ProjectileLayer.ROCKET_QUAD.get_center()).is_equal(Vector2.ZERO)
+	var image: Image = atlas.get_image()
+	for y: int in range(RETIRED.position.y, RETIRED.end.y):
+		for x: int in range(RETIRED.position.x, RETIRED.end.x):
+			assert_float(image.get_pixel(x, y).a).is_equal(0.0)
+	assert_bool(FxPage.shared().has_region(FxPage.effects_key(&"shell"))).is_false()
+	assert_bool(FxPage.shared().has_region(FxPage.effects_key(&"rocket"))).is_false()
 
 
-func test_the_draw_code_paints_nothing_but_atlas_quads() -> void:
-	# ADR 0011 section 3: one _draw(), atlas quads only. Pixels cannot be read headless, so the
+func test_the_draw_code_paints_nothing_but_page_quads_from_the_one_texture() -> void:
+	# ADR 0011 section 3: one _draw(), page quads only. Pixels cannot be read headless, so the
 	# script is: every draw call it makes is draw_texture_rect_region, after the draw_set_transform
-	# that turns it (the shell and the rocket are turned, which a plain rect cannot be), and there
-	# is one _draw().
+	# that turns it (a body is turned by its remainder, which a plain rect cannot be), and there
+	# is one _draw() and one texture, the effects page's.
 	var source: String = ""
 	for line: String in FileAccess.get_file_as_string(SCRIPT_PATH).split("\n"):
 		source += line.get_slice("#", 0) + "\n"
@@ -254,9 +408,11 @@ func test_the_draw_code_paints_nothing_but_atlas_quads() -> void:
 		var open: int = source.find("(", at)
 		calls.append(source.substr(at, open - at))
 		at = source.find("draw_", open)
-	var quad: String = "draw_texture_rect_region"  # One call for each of the two regions.
-	assert_array(calls).is_equal(["draw_set_transform", quad, quad])
+	assert_array(calls).is_equal(["draw_set_transform", "draw_texture_rect_region"])
 	assert_int(source.count("func _draw()")).is_equal(1)
+	assert_int(source.count("_page.texture()")).is_equal(1)
+	assert_bool(source.contains("= load(")).is_false()  # No texture of its own: the page is it.
+	assert_object(_layer._page.texture()).is_same(FxPage.shared().texture())
 	# _draw is this loop and nothing else: one quad per planned quad, in the plan's order, centred
 	# on its place and as big as its region.
 	assert_array(_body_lines(source, "_draw")).is_equal(DRAW_BODY)
@@ -287,6 +443,7 @@ func test_a_full_pool_of_live_shells_is_planned_and_drawn_slot_for_slot() -> voi
 	# weapon and the odd ones the rocket; slot s goes from (10 s, 4 s) milli 100 east and 50 north.
 	var snap: MatchSnapshot = _runner.snapshot
 	var by_name: Array[StringName] = [&"tank_cannon", &"rocket"]
+	var kinds: Array[StringName] = [&"tank_shell", &"wildcatter_rocket"]
 	snap.weapon_ids = by_name
 	var pool: int = snap.proj_id.size()
 	assert_int(pool).is_equal(_runner.world.max_projectiles)
@@ -295,7 +452,8 @@ func test_a_full_pool_of_live_shells_is_planned_and_drawn_slot_for_slot() -> voi
 		_set_slot(slot, 100 + slot, from, from + Vector2i(100, -50), 1, slot % 2)
 	_frame()
 	assert_int(_layer.active_count()).is_equal(pool)
-	var heading: float = IsoProjection.screen_angle(100.0, -50.0)
+	var turn: float = IsoProjection.screen_angle(100.0, -50.0) - _turn_of(5)  # Frame 5.
+	var page: FxPage = FxPage.shared()
 	var wrong: Array[int] = []  # The quads that are not their slot's own, so that one assertion
 	for index: int in pool:  # covers all 512 of them.
 		var lift: float = ROCKET_LIFT if index % 2 == 1 else TANK_LIFT
@@ -303,8 +461,9 @@ func test_a_full_pool_of_live_shells_is_planned_and_drawn_slot_for_slot() -> voi
 		if (
 			_layer.quad_slot(index) != index
 			or _layer.quad_position(index).distance_to(expected) > 0.01
-			or absf(_layer.quad_angle(index) - heading) > 0.0001
-			or _layer.quad_region(index) != (ROCKET if index % 2 == 1 else SHELL)
+			or _layer.quad_frame(index) != 5
+			or absf(_layer.quad_angle(index) - turn) > 0.0001
+			or _layer.quad_region(index) != page.proj_region(kinds[index % 2], 5)
 		):
 			wrong.append(index)
 	assert_array(wrong).is_empty()
@@ -314,7 +473,7 @@ func test_a_full_pool_of_live_shells_is_planned_and_drawn_slot_for_slot() -> voi
 	assert_vector(_layer.quad_position(last)).is_equal_approx(
 		_px(Vector2(10 * last, 4 * last), last_lift), _eps()
 	)
-	assert_float(_layer.quad_angle(last)).is_equal_approx(heading, 0.0001)
+	assert_float(_layer.quad_angle(last)).is_equal_approx(turn, 0.0001)
 	await await_idle_frame()
 	assert_int(_layer.drawn_count()).is_equal(pool)
 
@@ -454,6 +613,8 @@ func _small_snapshot(slots: int, live: int) -> MatchSnapshot:
 	snap.proj_y.resize(slots)
 	snap.prev_proj_x.resize(slots)
 	snap.prev_proj_y.resize(slots)
+	var weapons: Array[StringName] = [&"tank_cannon"]
+	snap.weapon_ids = weapons
 	snap.proj_id[live] = 9
 	snap.prev_proj_id[live] = 9
 	snap.proj_x[live] = 2000
@@ -463,6 +624,18 @@ func _small_snapshot(slots: int, live: int) -> MatchSnapshot:
 
 func _frame() -> void:
 	_layer._process(0.0)
+
+
+## The screen angle that frame `frame` was baked for: its grid heading, projected.
+func _turn_of(frame: int) -> float:
+	var grid: float = deg_to_rad(float(frame - 6) * 22.5)
+	return IsoProjection.screen_angle(cos(grid), sin(grid))
+
+
+## A move of 4000 milli along grid angle `degrees` (+x is 0, towards +y 90), in whole milli.
+func _move(degrees: float) -> Vector2i:
+	var radians: float = deg_to_rad(degrees)
+	return Vector2i(roundi(4000.0 * cos(radians)), roundi(4000.0 * sin(radians)))
 
 
 func _eps() -> Vector2:
@@ -480,13 +653,6 @@ func _slots() -> Array[int]:
 	for index: int in _layer.active_count():
 		slots.append(_layer.quad_slot(index))
 	return slots
-
-
-func _regions() -> Array[Rect2]:
-	var regions: Array[Rect2] = []
-	for index: int in _layer.active_count():
-		regions.append(_layer.quad_region(index))
-	return regions
 
 
 ## The slots that hold a shell in both the last snapshot and the one before (drawn), and those

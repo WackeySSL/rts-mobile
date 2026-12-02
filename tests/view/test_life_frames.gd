@@ -213,6 +213,10 @@ const FRAME_PATH: Dictionary[String, Array] = {
 	],
 	# P161: `_queue_damage` (appends to the queue) and `_pool_rig` (erases from it) run on events,
 	# not every frame, and are exempt like P159's `_queue_stage`.
+	# P882: the projectile layer's frame (the plan, the per-frame kinds and the draw). `_grow` and
+	# `_grow_weapons` run when a snapshot has more slots or weapons than before, not every frame.
+	"res://game/view/ProjectileLayer.gd":
+	["_process", "_plan", "_refresh_kinds", "_glided", "_draw"],
 	"res://game/view/VehicleDamage.gd":
 	["follow", "_place_loose", "_point", "apply", "cost", "stage_of"],
 	"res://game/view/BuildingAnims.gd": ["phase_ms", "frame_at", "low_power"],
