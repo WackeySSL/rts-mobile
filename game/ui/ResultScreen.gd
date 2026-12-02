@@ -20,6 +20,11 @@ extends ModalFrame
 ## earned) and the rescued and delivered counts. Its buttons are NEXT MISSION (its own row, only
 ## while `MenuFlow.next_mission()` names one; `start_mission`), RETRY (`restart`, the mission's own
 ## seed) and MISSIONS (`leave_match` to the Missions screen). The banner rule is the skirmish's.
+## A lost mission (P733) puts the `MissionRetryOffer` in the slot in place of the Double XP offer
+## (a loss pays no XP, and the screen keeps one offer): "RETRY WITH +500 CREDITS", only while the
+## ad is ready. Its grant runs in the reward callback (the ads layer saves it); the screen then
+## starts the mission through `MenuFlow.start_mission`, which takes the grant, as RETRY's buttons
+## wait.
 
 ## The phone's Back button was used on the shown result (UiSounds plays the back cue).
 signal back_requested
@@ -43,8 +48,14 @@ var flow: MenuFlowScript = null:
 var progression: ProgressionScript = null
 var audio: AudioServiceScript = null
 var rank_xp: PackedInt32Array = PackedInt32Array()
-## The Double XP offer in the slot; tests give it their own ad backend.
+## The Double XP offer in the slot; tests give it their own ad backend. Freed (null) once a lost
+## mission puts the retry offer in its place.
 var offer: DoubleXpOffer
+## The rewarded retry of a lost mission (P733); in the slot only while the screen shows one.
+var retry_offer: MissionRetryOffer
+## Makes the retry offer when a lost mission needs it (tests give theirs an ad backend); unset
+## means `MissionRetryOffer.new()`.
+var retry_factory: Callable = Callable()
 
 var _xp_box: VBoxContainer
 var _gained: Label
@@ -201,6 +212,11 @@ func _on_match_ended(winner: int) -> void:
 	_mission.visible = mission != &""
 	_next.visible = false
 	_back_button.text = tr(ResultText.MISSIONS if mission != &"" else ResultText.BACK)
+	var lost: StringName = mission if result != "victory" else &""
+	if lost != &"":
+		_use_retry_offer()
+	if retry_offer != null:
+		retry_offer.set_mission(lost)
 	_again.text = _again_text()
 	if mission != &"":
 		var defs: Array[MissionObjectiveDef] = []
@@ -214,6 +230,37 @@ func _on_match_ended(winner: int) -> void:
 	_show_xp()
 	_play_sting(result)
 	show_over(_again)
+
+
+## A lost mission: the retry offer takes the slot and the Double XP offer goes (a loss pays no XP),
+## so the screen keeps one offer and no offer is ever kept out of the tree.
+func _use_retry_offer() -> void:
+	if retry_offer != null:
+		return
+	if offer != null:
+		offer.free()  # Leaves the tree first, so its claim on the screen is given up.
+		offer = null
+	var made: Variant = retry_factory.call() if retry_factory.is_valid() else null
+	retry_offer = made as MissionRetryOffer if made != null else MissionRetryOffer.new()
+	retry_offer.granted.connect(_on_retry_granted)
+	_offer_slot.add_child(retry_offer)
+
+
+## The retry's reward callback has run (the grant is saved): once the callback is over, start the
+## mission; its start takes the grant and waits for the ad to close.
+func _on_retry_granted() -> void:
+	_retry_mission.call_deferred()
+
+
+func _retry_mission() -> void:
+	var def: MissionDef = flow.current_mission() if _owns() and not _leaving else null
+	if def == null:
+		return
+	_set_leaving(true, false)
+	var error: Error = await flow.start_mission(def, true)  # `after_rewarded`: see MenuFlow.
+	if error != OK:  # Refused: the grant stays for this mission's next start; the buttons return.
+		push_warning("ResultScreen: retry refused (%s)" % error_string(error))
+	_set_leaving(false, false)
 
 
 ## Whether `MenuFlow` owns this match (started from the menu), not the dev routes.
@@ -251,7 +298,8 @@ func _show_xp() -> void:
 	var pending: bool = (
 		award == null and _owns() and not _score_seen and flow.last_summary() == null
 	)
-	offer.set_award(award, progression, pending)
+	if offer != null:
+		offer.set_award(award, progression, pending)
 	if _mission.visible:  # The stars and counts, and NEXT MISSION once the flow names one.
 		_mission.show_score(flow.last_summary() if _owns() else null, award)
 		_next.visible = _owns() and flow.next_mission() != null

@@ -28,8 +28,9 @@ const METHODS: Dictionary = {
 	"take_start_credits_bonus": [[], TYPE_INT],
 }
 ## Internal methods Phase 6's widgets may call, pinned like METHODS: P403's rewarded API and
-## banner show and hide, P406's Remove ads price with P445's store state, and P409's MenuFlow wait.
-## Phase 5 never calls these.
+## banner show and hide, P406's Remove ads price with P445's store state, P409's MenuFlow wait and
+## P733's mission retry grant (which MenuFlow takes at a mission's start). Phase 5 never calls the
+## rest.
 const WIDGET_METHODS: Dictionary = {
 	"rewarded_ready": [[["placement", TYPE_STRING_NAME]], TYPE_BOOL],
 	"show_rewarded": [[["placement", TYPE_STRING_NAME], ["on_reward", TYPE_CALLABLE]], TYPE_BOOL],
@@ -41,6 +42,8 @@ const WIDGET_METHODS: Dictionary = {
 	"pending_start_credits": [[], TYPE_INT],
 	"consent_state": [[], TYPE_INT],
 	"settle_fullscreen": [[], TYPE_NIL],
+	"grant_mission_retry": [[["mission_id", TYPE_STRING_NAME]], TYPE_BOOL],
+	"take_mission_retry": [[["mission_id", TYPE_STRING_NAME]], TYPE_INT],
 }
 
 var _script: GDScript = load(SCRIPT_PATH) as GDScript

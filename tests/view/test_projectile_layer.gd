@@ -74,9 +74,23 @@ const VIEWS: Array[Vector2] = [
 const DRAW_BODY: Array[String] = [
 	"var page: Texture2D = _page.texture()",
 	"_drawn = 0",
+	"_shadows = 0",
 	"var geometry: PackedFloat32Array = _geometry",
 	"var kinds: PackedByteArray = _kinds",
 	"var frames: PackedByteArray = _frames",
+	"for index: int in _quads:",
+	"var at: int = index * FLOATS_PER_QUAD",
+	"var wide: float = geometry[at + 5]",
+	"if wide > 0.0:",
+	"var tall: float = wide * IsoProjection.GROUND_FLATTEN",
+	"draw_set_transform(Vector2(geometry[at], geometry[at + 4]))",
+	"draw_texture_rect_region(",
+	"page,",
+	"Rect2(-0.5 * wide, -0.5 * tall, wide, tall),",
+	"_shadow_on_page,",
+	"Color(1.0, 1.0, 1.0, geometry[at + 6])",
+	")",
+	"_shadows += 1",
 	"for index: int in _quads:",
 	"var at: int = index * FLOATS_PER_QUAD",
 	"var kind: int = kinds[index]",
@@ -507,9 +521,18 @@ func test_the_draw_code_paints_nothing_but_page_quads_from_the_one_texture() -> 
 		var open: int = source.find("(", at)
 		calls.append(source.substr(at, open - at))
 		at = source.find("draw_", open)
-	# The two branches of _draw: the shell's quad and a missile's frame.
-	assert_array(calls).is_equal(
-		["draw_set_transform", "draw_texture_rect_region", "draw_texture_rect_region"]
+	# The shadow's quad (P885b), then the two branches of the bodies: the shell and a missile.
+	(
+		assert_array(calls)
+		. is_equal(
+			[
+				"draw_set_transform",
+				"draw_texture_rect_region",
+				"draw_set_transform",
+				"draw_texture_rect_region",
+				"draw_texture_rect_region",
+			]
+		)
 	)
 	assert_int(source.count("func _draw()")).is_equal(1)
 	# The page texture: in _draw, and in paint_exhaust (P883: the exhaust goes to EffectsLayer).

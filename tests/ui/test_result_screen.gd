@@ -317,7 +317,8 @@ func test_back_opens_the_dev_menu() -> void:
 
 
 ## No banner, no interstitial and no ad call on the result screen (admob-policy), narrowed by
-## P432: the one rewarded offer is the `DoubleXpOffer` in the `OfferSlot`. The screen's scripts name
+## P432: the one rewarded offer is the `DoubleXpOffer` in the `OfferSlot`, or P733's
+## `MissionRetryOffer` in its place after a lost mission. The screen's scripts name
 ## no ad service and no banner; only the offer's script knows the rewarded flow, and it has no
 ## banner or interstitial either.
 func test_the_screen_has_no_banner_no_interstitial_and_only_the_double_xp_offer() -> void:
@@ -325,13 +326,14 @@ func test_the_screen_has_no_banner_no_interstitial_and_only_the_double_xp_offer(
 		"res://game/ui/ResultScreen.gd",
 		"res://game/ui/ModalFrame.gd",
 		"res://game/ui/ConfirmDialog.gd",
-		"res://game/ui/ads/DoubleXpOffer.gd"
+		"res://game/ui/ads/DoubleXpOffer.gd",
+		"res://game/ui/ads/MissionRetryOffer.gd",
 	]:
 		var text: String = FileAccess.get_file_as_string(path).to_lower()
 		for word: String in [
 			"adservice", "admob", "interstitial", "adbanner", "show_banner", "show_rewarded"
 		]:
-			if path.ends_with("DoubleXpOffer.gd") and word == "adservice":
+			if path.ends_with("Offer.gd") and word == "adservice":
 				continue  # The base offer's typed service handle.
 			(
 				assert_bool(text.contains(word))
@@ -340,6 +342,7 @@ func test_the_screen_has_no_banner_no_interstitial_and_only_the_double_xp_offer(
 			)
 	var screen: String = FileAccess.get_file_as_string("res://game/ui/ResultScreen.gd")
 	assert_bool(screen.contains("DoubleXpOffer.new()")).is_true()
+	assert_bool(screen.contains("MissionRetryOffer.new()")).is_true()
 
 
 ## The screen's panel, emblem and buttons inside the safe rect, the buttons at least 48 dp each way

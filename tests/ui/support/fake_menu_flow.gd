@@ -18,6 +18,10 @@ var refuse: Error = OK
 var summary: MatchSummary
 var next: MissionDef
 var started: Array[StringName] = []
+## The mission `current_mission` names (P733's retry), or null.
+var mission: MissionDef
+## `start_mission`'s `after_rewarded`, per call.
+var rewarded_starts: Array[bool] = []
 
 
 func current_runner() -> MatchRunner:
@@ -52,12 +56,17 @@ func last_summary() -> MatchSummary:
 	return summary
 
 
+func current_mission() -> MissionDef:
+	return mission
+
+
 func next_mission() -> MissionDef:
 	return next
 
 
-func start_mission(def: MissionDef) -> Error:
+func start_mission(def: MissionDef, after_rewarded: bool = false) -> Error:
 	started.append(def.id)
+	rewarded_starts.append(after_rewarded)
 	if refuse != OK:
 		return refuse
 	await release

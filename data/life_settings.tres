@@ -264,3 +264,20 @@ impact_flash_life_ms = 80
 impact_flash_scale = 0.45
 impact_flash_halo = Vector2(1, 0.8)
 impact_flash_core = Vector2(0.5, 1)
+proj_arc = Dictionary[StringName, StringName]({
+&"artillery_gun": &"lob",
+&"arcline_gun": &"lob",
+&"breaker_rocket": &"climb",
+&"rocket": &"climb"
+})
+proj_arc_height = Dictionary[StringName, Vector3]({
+&"climb": Vector3(0.09, 20, 250),
+&"lob": Vector3(0.2, 70, 0)
+})
+proj_shadow = Dictionary[StringName, Vector2]({
+&"climb": Vector2(16, 0.5),
+&"lob": Vector2(28, 0.6)
+})
+proj_shadow_fade = 0.35
+proj_pitch = 0.6
+proj_pitch_max = 25.0
