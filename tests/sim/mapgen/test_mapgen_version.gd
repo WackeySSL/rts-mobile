@@ -10,7 +10,7 @@ const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 ## P826 (plan 2026-12-01-separate-fields): the generator's seat and gap checks, the odd snap gone,
 ## map_3's `ore_tries` 200. Before: 9 and 3e1f3f161659bc6a (P825 moved the digest alone).
 const PINNED_VERSION: int = 10
-const PINNED_DIGEST: String = "4fdd755461905cc3"
+const PINNED_DIGEST: String = "acef47fab1a022bc"
 const SOURCES: Array[String] = ["res://game/sim/mapgen", "res://data/mapgen"]
 const BUMP_NOTE: String = (
 	"The generator code or a preset changed: bump MapGen.VERSION, then update"

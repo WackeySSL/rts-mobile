@@ -126,6 +126,11 @@ static func _ore(
 	var reach: int = preset.ore_safe_dist / 10 if safe else size
 	var home_x: int = r.starts[0] % size
 	var home_y: int = r.starts[0] / size
+	# A draw's block and its mirror, refilled at each try that reaches the seat check.
+	var block: PackedInt32Array = PackedInt32Array()
+	var mirror: PackedInt32Array = PackedInt32Array()
+	block.resize(w * h)
+	mirror.resize(w * h)
 	for _try: int in preset.ore_tries:
 		var x: int = clampi(home_x + rng.next_int(2 * reach + 1) - reach, 0, size - w)
 		var y: int = clampi(home_y + rng.next_int(2 * reach + 1) - reach, 0, size - h)
@@ -136,12 +141,12 @@ static func _ore(
 			continue
 		if not _free(r, preset, x, y, w, h):
 			continue
-		var block: PackedInt32Array = PackedInt32Array()
-		var mirror: PackedInt32Array = PackedInt32Array()
+		var at: int = 0
 		for by: int in range(y, y + h):
 			for bx: int in range(x, x + w):
-				block.append(by * size + bx)
-				mirror.append(MapSym.partner(by * size + bx, size, size, preset.symmetry))
+				block[at] = by * size + bx
+				mirror[at] = MapSym.partner(by * size + bx, size, size, preset.symmetry)
+				at += 1
 		if MapCheck.seat_of(block, size, r.starts) != 0:
 			continue
 		if MapCheck.closer_than(block, mirror, size, gap):
