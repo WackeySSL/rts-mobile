@@ -23,12 +23,13 @@ const STRIP_SIZE: Vector2i = Vector2i(FxRegions.CELL * FxRegions.FRAMES, FxRegio
 ## The projectile bodies on the page (P881,
 ## `assets/art/iso/<faction>/proj/proj_<kind>_hull_d<NN>.svg`): each kind's faction folder,
 ## and the frames per kind (the vehicles' 16 headings, as `UnitLayer`).
-## The one list of what is rasterised: the two missiles. The shell bodies (`tank_shell`,
-## `artillery_shell`, `aa_shell`) join it in P886 and the `bomb` in P887; until then the shells are
-## the SHELL quad of the effects atlas.
+## The one list of what is rasterised: the two missiles and the bomb (P887, `BombFall`; both
+## factions' bombers drop it). The shell bodies (`tank_shell`, `artillery_shell`, `aa_shell`) join
+## it in P886; until then the shells are the SHELL quad of the effects atlas.
 const PROJ_FACTION: Dictionary[StringName, StringName] = {
 	&"breaker_missile": &"renew",
 	&"wildcatter_rocket": &"fossil",
+	&"bomb": &"fossil",
 }
 const PROJ_FRAMES: int = 16
 ## Texels per px of the 2x art, the units' bake scale (`WorldSort.bake_scale` 1.0): a frame is drawn

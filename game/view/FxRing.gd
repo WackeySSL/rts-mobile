@@ -285,6 +285,8 @@ func plan(now_ms: float) -> void:
 		var slot: int = (oldest + step) % _size
 		var style: int = _style[slot]
 		var span: float = _s_life[style]
+		if now_ms < _born[slot]:
+			continue  # Born later (a bomb's hit starts at its landing, P887): not drawn yet.
 		var age: float = LifeClock.age_ms(now_ms, _born[slot])
 		if age >= span:
 			continue
