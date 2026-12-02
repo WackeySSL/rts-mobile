@@ -357,6 +357,35 @@ func test_marks_are_found_on_a_new_tick_only_and_none_without_a_mission() -> voi
 	)
 
 
+## A map decal (P716w) lies on the ground like an item, at its cell's centre, once player 1 has
+## explored that cell; not before.
+func test_a_map_decal_lies_on_an_explored_cell() -> void:
+	var map: MapDef = MapDef.new()
+	var rows: PackedStringArray = PackedStringArray()
+	for _row: int in 16:
+		rows.append(".".repeat(16))
+	map.rows = rows
+	map.terrain = load("res://data/terrain/standard.tres") as TerrainSetDef
+	map.decal_looks = [&"wreck"]
+	map.decal_cells = [Vector2i(6, 9)]
+	_runner.scenario.map = map
+	var snap: MatchSnapshot = _snapshot(1)
+	snap.fog.explored.fill(0)
+	_show(snap)
+	assert_bool(_textures(GROUND).has("wreck.svg")).is_false()
+	snap = _snapshot(2)
+	snap.fog.explored.fill(0)
+	snap.fog.explored[snap.cell_of(6500, 9500)] = 1
+	_show(snap)
+	var at: int = _textures(GROUND).find("wreck.svg")
+	assert_int(at).is_greater_equal(0)
+	assert_vector(_objects.mark_rect(GROUND, at).get_center()).is_equal_approx(
+		IsoProjection.ground_to_px(6500, 9500), Vector2(0.01, 0.01)
+	)
+	var art: Texture2D = load("res://assets/art/svg/missions/wreck.svg")
+	assert_vector(_objects.mark_rect(GROUND, at).size).is_equal(art.get_size() * 0.5)
+
+
 ## The radar marks each flare's cell green (MinimapImage).
 func test_the_radar_marks_the_flare() -> void:
 	var snap: MatchSnapshot = _snapshot()
