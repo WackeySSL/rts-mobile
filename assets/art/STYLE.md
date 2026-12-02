@@ -3801,11 +3801,12 @@ and gas look of the canvas's resource board (a black pool with a sheen, a dark c
 re-authored; nothing is copied. **Brine** (P816, ADR 0061) is the third kind: the lithium brine
 cells that Facet extracts, drawn as a pale salt flat with pans of pale blue-green brine, not as
 oil; the salt-flat look is the real one of a lithium salar, not another game's resource art. In
-a cross match (P817) every cell is drawn by its kind, `ore_kind`, in the 2 x 2 squares of ADR
-0061 section 2: FOSSIL cells in their field's oil or gas, LITHIUM cells as brine. A field's
-FOSSIL prop (the pumpjack on oil, the wellhead on gas) stands on its FOSSIL cell nearest the
-field's middle and its brine intake on its LITHIUM
-cell nearest it. A mirror match draws one look and one prop a field.
+a cross match (P817) every cell is drawn by its kind, `ore_kind`. A field is one kind (ADR 0061
+section 2 as amended 2026-12-01, P825: the nearer seat's), so every field draws **one look and one
+prop**, as in a mirror match: an oil or gas field its FOSSIL prop (the pumpjack on oil, the
+wellhead on gas) on its cell nearest the field's middle, a brine field its brine intake there.
+Oil or gas and brine never stand side by side: at least `ore_kind_gap_tiles` (6) empty tiles lie
+between them, so a picture never shows a mixed field.
 - **Files**: `fields/<kind>_<stage>.svg` with kind `oil`, `gas` or `brine` and stage `full`, `half`
   or `dry`: nine files of **128 x 64 at 2x** (64 x 32 px in game), normal imports at scale 0.5, anchored at the
   cell's centre like a ground tile, drawn in the fields-and-props layer (ADR 0023 section 2) over
@@ -4449,3 +4450,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-01 | v1.108 (B28, lane s5, a rule change in "Fields"; v1.107 is B26's): the gas field stages are a dark grey-brown crust, so everything fossil (oil and gas) reads dark and only lithium (brine) white, and a Tanker on a mixed field is not read as harvesting lithium. Colours only, by hand, the shapes as drawn: crust #59534C (full), #716B62 (half), #928B80 (dry), black fissures and vent #1F1B17 with a pale grey haze #A9A69F and #D8D6D0 in place of the blue glow. At 32 px the stages measure 84, 96 and 108 (were 173, 152 and 138) and step up as they dry. The rule change: gas shares its grey band with water (83), scrub (97) and rock (110) and is told from them by hue and pattern, not by grey; every other 11-level gap holds. Each gas stage is now more than 40 above the oil stage of its name (was 80) and more than 80 under the darkest brine stage (a new check). |
 | 2026-12-01 | v1.109 (B24, lane s6, ADR 0060 section 8, no rule change; v1.104 is P809a's, v1.105 P809b's, v1.106 P771's, v1.107 B26's, v1.108 B28's): in KRITISK the Heavy Yard's south roller shutter chars with its wall. Its slats, seams, drum, end plates and team lintel are one group, `gate_s`, which `vehicle_factory_dmg2.png` chars 100 and keeps (a gate burns like the wall it sits in; an east gate in a torn wall is hidden with it, P809a). Re-baked by s4; only the dmg2 frame's pixels change, its size stays. Look approved by Michael 2026-12-01 (`claude/b24-proof`). |
 | 2026-12-01 | v1.110 (P881, lane s7, v1.107 is B26's, v1.108 B28's, v1.109 B24's; plan `docs/plans/2026-12-01-projectile-look.md`, a new rule in "Generated art"): "Projectile frames": category `proj`, six lit bodies in 16 headings with an edge shade and no outline (`ArtPalette.lit`). Nothing in the game draws them yet (P882). |
+| 2026-12-02 | v1.113 (P828, lane s9, ADR 0061 section 2 as amended 2026-12-01, a rule change in "Fields"; v1.110 is P881's, v1.111 P882's, v1.112 P883's): a field is one kind, the nearer seat's (P825), so a cross match draws one look and one prop a field, as a mirror match does; the 2 x 2 squares are retired, and oil or gas and brine keep at least `ore_kind_gap_tiles` (6) empty tiles apart. No art changes. |

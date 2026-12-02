@@ -10,6 +10,8 @@ extends GdUnitTestSuite
 const Rig: GDScript = preload("res://tests/view/support/ground_rig.gd")
 const FOSSIL_PATH: String = "res://data/factions/fossil.tres"
 const RENEW_PATH: String = "res://data/factions/renew.tres"
+const KESTREL: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
+const KESTREL_MIRRORED: String = "res://data/scenarios/skirmish_kestrel_flats_mirrored.tres"
 ## The fixture's fields in a cross match with the anchors of `_with_factions` (player 1, Ironward,
 ## at tile (0, 0); player 2, Facet, at (7, 5)): field 0 (10, 11 | 18, 19) is nearer player 1, so
 ## oil; the lone cell 15 and the line (33, 34, 35, 44) are nearer player 2, so brine. Each prop
@@ -160,6 +162,57 @@ func test_a_cross_match_draws_a_gas_field_as_gas_and_the_others_fields_as_brine(
 	# A lookup that names brine for a field draws its FOSSIL cells as oil: brine is LITHIUM's.
 	_build(scenario, func(_field: int) -> StringName: return GroundAtlas.BRINE)
 	assert_that(_tile_at(3)).is_equal(_ground.atlas().coords(&"oil_full"))  # Cell 18, FOSSIL.
+
+
+## P828 (ADR 0061 section 2 as amended 2026-12-01): Kestrel Flats as a cross match in both seat
+## orders, loaded the real way. Every field draws one look (every cell in one kind's stage tiles,
+## brine for a LITHIUM field) and stands exactly one prop: a pumpjack or a wellhead on an oil or gas
+## field, an intake on a brine field. The seats split the fields evenly, and swapping the seats
+## swaps the kind of every field.
+@warning_ignore("integer_division")
+func test_kestrel_flats_cross_in_both_seat_orders_draws_one_look_and_one_prop_a_field() -> void:
+	var kind_at: Dictionary[Vector2i, StringName] = {}
+	var brine_by_seat: Array[PackedByteArray] = []
+	for path: String in [KESTREL, KESTREL_MIRRORED]:
+		_build(load(path) as ScenarioDef)
+		var snap: MatchSnapshot = _runner.snapshot
+		assert_int(snap.ore_mixed).override_failure_message(path).is_equal(1)
+		if kind_at.is_empty():
+			for kind: StringName in GroundAtlas.KINDS:
+				for stage: StringName in GroundAtlas.STAGES:
+					kind_at[_ground.atlas().coords(StringName("%s_%s" % [kind, stage]))] = kind
+		var fields: Array[PackedInt32Array] = _fields.fields()
+		assert_int(fields.size()).override_failure_message(path).is_greater(0)
+		var brine: PackedByteArray = PackedByteArray()
+		var props: int = 0
+		for field: int in fields.size():
+			var note: String = "%s field %d" % [path, field]
+			var looks: Dictionary[StringName, bool] = {}
+			for index: int in fields[field]:
+				var cell: int = snap.ore_cell[index]
+				var at: Vector2i = Vector2i(cell % snap.map_cols, cell / snap.map_cols)
+				looks[kind_at.get(_fields.get_cell_atlas_coords(at), &"none")] = true
+			assert_int(looks.size()).override_failure_message(note).is_equal(1)
+			var look: StringName = looks.keys()[0]
+			var lithium: bool = look == GroundAtlas.BRINE
+			assert_bool(look == &"none").override_failure_message(note).is_false()
+			var wellhead: int = _fields.wellhead_cells()[field]
+			var intake: int = _fields.intake_cells()[field]
+			assert_bool(intake != FieldLayer.NO_CELL).override_failure_message(note).is_equal(
+				lithium
+			)
+			assert_bool(wellhead != FieldLayer.NO_CELL).override_failure_message(note).is_equal(
+				not lithium
+			)
+			props += 1
+			brine.append(1 if lithium else 0)
+		assert_int(_props().size()).override_failure_message(path).is_equal(props * 2)
+		assert_int(brine.count(1)).override_failure_message(path).is_equal(fields.size() / 2)
+		brine_by_seat.append(brine)
+	# The mirrored scenario is the same map with the seats swapped: each field's kind flips.
+	assert_int(brine_by_seat[0].size()).is_equal(brine_by_seat[1].size())
+	for field: int in brine_by_seat[0].size():
+		assert_int(brine_by_seat[1][field]).is_equal(1 - brine_by_seat[0][field])
 
 
 func test_the_stages_count_against_the_snapshots_effective_cap_not_the_rules() -> void:
