@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MissionDef" format=3]
+
+[ext_resource type="Script" path="res://game/ai/AiDifficultyDef.gd" id="1_swclp"]
+[ext_resource type="Script" path="res://game/ai/AiDef.gd" id="2_37k05"]
+[ext_resource type="Resource" path="res://data/missions/ai/c2m2_ironward.tres" id="3_ykfwa"]
+[ext_resource type="Script" path="res://game/meta/MissionDef.gd" id="4_apcth"]
+
+[resource]
+script = ExtResource("4_apcth")
+id = &"c2m2"
+chapter = 2
+place = 2
+side = &"renew"
+scenario_path = "res://data/scenarios/mission_c2m2.tres"
+opponents = Array[ExtResource("2_37k05")]([ExtResource("3_ykfwa")])
+match_seed = 202

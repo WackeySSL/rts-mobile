@@ -1180,7 +1180,7 @@ body = "The area an objective sends you to is outlined on the ground (for a scou
 script = ExtResource("3_ent")
 id = &"missions-captives"
 title = "Freeing your people"
-body = "Once you have seen it, a sign floats over the building, and it stays on the spot you last saw it. Free them, then walk them into the green flare; they lift out there"
+body = "Once you have seen it, a sign floats over the building, and it stays on the spot you last saw it. Free them by beating its guards or by breaking the building open, then walk them into the green flare, or let a carrier such as a Linecar board them and unload them there; they lift out there"
 
 [sub_resource type="Resource" id="e163"]
 script = ExtResource("3_ent")

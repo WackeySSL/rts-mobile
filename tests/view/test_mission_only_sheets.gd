@@ -142,6 +142,14 @@ func test_the_world_sort_bakes_a_missions_own_captives() -> void:
 	)
 
 
+## Open the Yard's Line Crew (P730) bake the same way, and Night Crew's do not.
+func test_open_the_yard_bakes_its_line_crew() -> void:
+	var atlas: IsoAtlas = _baked("res://data/scenarios/mission_c2m2.tres")
+	for dir: int in _sheet(&"facet_engineers").directions(&"hull"):
+		assert_int(atlas.base(&"facet_engineers", &"hull", dir)).is_not_equal(-1)
+		assert_int(atlas.base(&"ironward_crew", &"hull", dir)).is_equal(-1)
+
+
 ## A skirmish and the tutorial register no captive type, so their pages carry none.
 func test_a_skirmish_and_the_tutorial_bake_no_captive() -> void:
 	for path: String in [SKIRMISH, TUTORIAL]:
