@@ -222,3 +222,24 @@ proj_px = Dictionary[StringName, float]({
 &"breaker_missile": 29.0,
 &"wildcatter_rocket": 27.0
 })
+proj_tail = Dictionary[StringName, float]({
+&"breaker_missile": 0.27,
+&"wildcatter_rocket": 0.25
+})
+proj_rim = Dictionary[StringName, float]({
+&"breaker_missile": 2.3,
+&"wildcatter_rocket": 2.3
+})
+proj_flame = Dictionary[StringName, Vector3]({
+&"breaker_missile": Vector3(13, 6, 0.95),
+&"wildcatter_rocket": Vector3(12, 6, 0.95)
+})
+proj_core = Dictionary[StringName, Vector3]({
+&"breaker_missile": Vector3(6, 4, 1),
+&"wildcatter_rocket": Vector3(5, 4, 1)
+})
+proj_halo = Dictionary[StringName, Vector3]({
+&"breaker_missile": Vector3(18, 0.6, 3),
+&"wildcatter_rocket": Vector3(17, 0.6, 3)
+})
+proj_flame_age = 0.3

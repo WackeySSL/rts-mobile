@@ -134,6 +134,9 @@ func test_a_captive_in_the_area_is_lifted_out_on_a_check_tick() -> void:
 	assert_array(_states(world)).is_equal([0, EXTRACTED, 0])
 	assert_int(world.index_of(6)).is_greater_equal(0)  # Away: not extracted.
 	assert_int(Mission.alive_members(world, 2, -1)).is_equal(3)
+	# In an area only LIVE members count (P717's mutant): the extracted one is not in `home`.
+	assert_bool(Mission.in_area(world.mission_areas, 0, HOME.x, HOME.y)).is_true()
+	assert_int(Mission.alive_members(world, 2, 0)).is_equal(0)
 
 
 ## A captive aboard an own carrier in the area leaves with its record; not aboard a carrier outside.

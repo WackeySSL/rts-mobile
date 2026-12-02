@@ -170,7 +170,9 @@ func sync() -> void:
 
 
 ## The atlas of `scenario`: every sheet of a type it registers, for each player in its faction's
-## art and the player's triad. Nothing is baked again when that is what the atlas already holds.
+## art and the player's triad. A mission-only sheet (a captive, `IsoSheetDef.mission_only`) bakes
+## only when one of the scenario's types wears it: its art id goes to the build's `include` and to
+## the key (B34). Nothing is baked again when that is what the atlas already holds.
 func bake(scenario: ScenarioDef) -> IsoAtlas:
 	var ids: Dictionary[StringName, bool] = art_ids(scenario)
 	_art_alias = art_aliases(scenario)
@@ -184,7 +186,9 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 	for sheet: IsoSheetDef in extra_sheets:
 		if ids.has(sheet.art_id):
 			sheets.append(sheet)
+	var include: Array[StringName] = mission_only_ids(sheets)
 	var arts: Array[IsoPlayerArt] = player_arts(scenario, sheets)
+	var cross: Dictionary[StringName, PackedInt32Array] = cross_players(scenario, arts.size())
 	# After the art-id filter and after `player_arts`, whose faction lookup reads the type sheets.
 	var neutral: IsoSheetDef = IsoAtlas.load_neutral_sheet(neutral_path)
 	var mark: IsoSheetDef = IsoAtlas.load_neutral_sheet(mark_path)
@@ -194,6 +198,8 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 	var walls: Dictionary[StringName, Image] = _wall_pieces(scenario)
 	if not walls.is_empty():
 		key += "|walls %s %d" % [_look_of(scenario), walls.size()]
+	key += "|include %s" % [include]  # `_cache_key` reads `_key`, so both keys hold it.
+	key += "|cross %s" % [cross]
 	if key != _key:
 		_key = key
 		_arts = arts
@@ -209,7 +215,16 @@ func bake(scenario: ScenarioDef) -> IsoAtlas:
 			baked.append(mark)
 		var build: Callable = func() -> IsoAtlas:
 			var made: IsoAtlas = IsoAtlas.build(
-				baked, arts, bake_scale, false, Callable(), walls, wall_shade, _recolour_player
+				baked,
+				arts,
+				bake_scale,
+				false,
+				Callable(),
+				walls,
+				wall_shade,
+				_recolour_player,
+				include,
+				cross
 			)
 			print(made.report())  # `atlas_bake_ms` for the log of CI and the web preview's console.
 			return made
@@ -450,6 +465,40 @@ static func art_ids(scenario: ScenarioDef) -> Dictionary[StringName, bool]:
 		if unit != null:
 			ids[art_id_of(unit)] = true
 	return ids
+
+
+## The atlas players (0 is owner 1) that must hold the art of a mission's neutral vehicles though
+## their faction may differ (B35): per art id that a neutral spawn of the mission wears (in its
+## spawns or a trigger's), player 0, whose art an owner of 0 draws with (`slot_of`), and the seat
+## (`local_player`), who may claim it. A scenario with no mission has none, so a skirmish bakes as
+## before.
+static func cross_players(
+	scenario: ScenarioDef, players: int
+) -> Dictionary[StringName, PackedInt32Array]:
+	var found: Dictionary[StringName, PackedInt32Array] = {}
+	if scenario == null or scenario.mission == null or players <= 0:
+		return found
+	var spawns: Array[SpawnDef] = scenario.spawns.duplicate()
+	for trigger: MissionTriggerDef in scenario.mission.triggers:
+		for action: MissionActionDef in trigger.actions:
+			spawns.append_array(action.spawns)
+	var seat: int = clampi(scenario.local_player - 1, 0, players - 1)
+	for spawn: SpawnDef in spawns:
+		if spawn != null and spawn.owner == 0 and spawn.unit != null:
+			var slots: PackedInt32Array = PackedInt32Array([0] if seat == 0 else [0, seat])
+			found[art_id_of(spawn.unit)] = slots
+	return found
+
+
+## The art ids of the mission-only sheets among `sheets` (a scenario's own), sorted: what
+## `IsoAtlas.build` must `include` for them to bake (B34).
+static func mission_only_ids(sheets: Array[IsoSheetDef]) -> Array[StringName]:
+	var found: Array[StringName] = []
+	for sheet: IsoSheetDef in sheets:
+		if sheet.mission_only and sheet.art_id not in found:
+			found.append(sheet.art_id)
+	found.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	return found
 
 
 ## The art id `unit` wears: its `art_type_id`, else its own type id.
