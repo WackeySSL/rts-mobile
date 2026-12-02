@@ -84,33 +84,21 @@ func test_the_nozzle_is_the_tail_of_the_body_along_its_move_at_every_heading() -
 func test_the_nozzle_is_on_the_baked_bodys_tail_within_a_pixel() -> void:
 	# Against the art itself: a frame's own heading is turned by nothing, so the nozzle must lie on
 	# the far end of the opaque pixels of the page frame along its axis, centred on the quad.
-	var page: FxPage = FxPage.shared()
-	var image: Image = page.texture().get_image()
-	for weapon: int in MISSILES.size():
-		var kind: StringName = KIND_OF[MISSILES[weapon]]
-		for frame: int in [6, 10, 0, 2, 13]:
-			var grid: float = float(frame - 6) * 22.5
-			_set_slot(0, 10, FROM, FROM + _move(grid), weapon)
-			_frame()
-			assert_int(_layer.quad_frame(0)).is_equal(frame)
-			var region: Rect2i = Rect2i(page.proj_region(kind, frame))
-			var scale: float = _layer.quad_size(0).x / float(region.size.x)
-			var axis: Vector2 = Vector2.from_angle(_turn_of(frame))
-			var reach: float = 0.0  # The farthest opaque pixel behind the centre, world px.
-			var middle: Vector2 = Vector2(region.size) * 0.5
-			for y: int in region.size.y:
-				for x: int in region.size.x:
-					if image.get_pixel(region.position.x + x, region.position.y + y).a > 0.5:
-						var along: float = (Vector2(x + 0.5, y + 0.5) - middle).dot(axis) * scale
-						reach = minf(reach, along)
-			var nozzle: float = (_layer.exhaust().nozzle(0) - _layer.quad_position(0)).length()
-			(
-				assert_float(absf(-reach - nozzle))
-				. override_failure_message(
-					"%s frame %d: body tail %.2f, nozzle %.2f" % [kind, frame, -reach, nozzle]
-				)
-				. is_less(1.0)
-			)
+	_assert_nozzles_on_the_tail(1.0)
+
+
+## Lens 2: the body drawn at another `proj_px` (here 1.5 times and 0.75 times its natural width)
+## keeps its exhaust on its tail, because the nozzle's offset scales with the drawn width. The
+## fit's small error at the natural width (under 1 px) scales with it: the bound is 1 px x factor.
+func test_the_nozzle_follows_the_tail_when_proj_px_changes() -> void:
+	for factor: float in [1.5, 0.75]:
+		var look: LifeSettings = DEFAULTS.duplicate() as LifeSettings
+		var widths: Dictionary[StringName, float] = {}
+		for kind: StringName in DEFAULTS.proj_px:
+			widths[kind] = DEFAULTS.proj_px[kind] * factor
+		look.proj_px = widths
+		_layer.life = look
+		_assert_nozzles_on_the_tail(maxf(1.0, factor))
 
 
 func test_each_exhaust_is_a_halo_of_glow_and_a_flame_and_core_of_jet_from_the_data() -> void:
@@ -436,3 +424,36 @@ func _duel() -> ScenarioDef:
 		spawns.append(spawn)
 	scenario.spawns = spawns
 	return scenario
+
+
+## For each missile and five headings on a frame's own line: the nozzle is within 1 px of the far
+## end of the opaque pixels of its page frame (within `bound` px), as drawn at the layer's current
+## `proj_px`.
+func _assert_nozzles_on_the_tail(bound: float) -> void:
+	var page: FxPage = FxPage.shared()
+	var image: Image = page.texture().get_image()
+	for weapon: int in MISSILES.size():
+		var kind: StringName = KIND_OF[MISSILES[weapon]]
+		for frame: int in [6, 10, 0, 2, 13]:
+			var grid: float = float(frame - 6) * 22.5
+			_set_slot(0, 10, FROM, FROM + _move(grid), weapon)
+			_frame()
+			assert_int(_layer.quad_frame(0)).is_equal(frame)
+			var region: Rect2i = Rect2i(page.proj_region(kind, frame))
+			var scale: float = _layer.quad_size(0).x / float(region.size.x)
+			var axis: Vector2 = Vector2.from_angle(_turn_of(frame))
+			var reach: float = 0.0  # The farthest opaque pixel behind the centre, world px.
+			var middle: Vector2 = Vector2(region.size) * 0.5
+			for y: int in region.size.y:
+				for x: int in region.size.x:
+					if image.get_pixel(region.position.x + x, region.position.y + y).a > 0.5:
+						var along: float = (Vector2(x + 0.5, y + 0.5) - middle).dot(axis) * scale
+						reach = minf(reach, along)
+			var nozzle: float = (_layer.exhaust().nozzle(0) - _layer.quad_position(0)).length()
+			(
+				assert_float(absf(-reach - nozzle))
+				. override_failure_message(
+					"%s frame %d: body tail %.2f, nozzle %.2f" % [kind, frame, -reach, nozzle]
+				)
+				. is_less(bound)
+			)

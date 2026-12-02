@@ -12,7 +12,7 @@ extends RefCounted
 ##   nozzle;
 ## - the flame, `FxShade.Mode.JET`: a flame lying back along the heading, its base on the nozzle,
 ##   which flickers on match time as every shader flame does (the uniform `now_ms` of the item;
-##   nothing here reads a clock) and is cooled by `FLAME_AGE` towards orange;
+##   nothing here reads a clock) and is cooled by `LifeSettings.proj_flame_age` towards orange;
 ## - the core, a shorter, fatter JET at age 0: its hottest stop, white-yellow, on the flame's base.
 ## The sizes, alphas and the nozzle's place per kind are `LifeSettings.proj_tail`, `proj_flame`,
 ## `proj_core` and `proj_halo`. Planning and painting allocate nothing once `ensure` has sized the
@@ -20,9 +20,6 @@ extends RefCounted
 
 enum Part { HALO, FLAME, CORE }
 
-## The age of the flame's code (`FxShade.encode`): it cools the flame by `flame_cool` x this, so the
-## flame is orange where the core is white-yellow. The core's is 0.
-const FLAME_AGE: float = 0.3
 ## Floats per kind in the table: the nozzle's distance in tiles and the rim's px, then (from
 ## `FIRST`) three per part (the halo's diameter, alpha and offset behind the nozzle; the length,
 ## width and alpha of the flame and of the core).
@@ -32,6 +29,7 @@ const PARTS: int = 3  ## Coded quads of one exhaust.
 const SEED_CORE: int = 97  ## Added to the seed byte, so the core's noise is not the flame's.
 
 var _names: Array[StringName] = []
+var _flame_age: float = 0.3  ## LifeSettings.proj_flame_age, read in `refresh`.
 var _table: PackedFloat32Array = PackedFloat32Array()
 var _count: int = 0
 var _drawn: int = 0
@@ -59,6 +57,7 @@ func ensure(slots: int) -> void:
 ## Fills the table from `settings` for the kinds of `_init` (the layer's kind order). A kind with no
 ## `proj_tail` row has a nozzle at 0 and no exhaust. Allocates nothing.
 func refresh(settings: LifeSettings) -> void:
+	_flame_age = settings.proj_flame_age
 	for kind: int in _names.size():
 		var name: StringName = _names[kind]
 		var at: int = kind * STRIDE
@@ -143,7 +142,7 @@ func part_code(index: int, part: int) -> Color:
 		Part.HALO:
 			return FxShade.encode(FxShade.Mode.GLOW, 0.0, seed_byte, _table[at + 1])
 		Part.FLAME:
-			return FxShade.encode(FxShade.Mode.JET, FLAME_AGE, seed_byte, _table[at + 2])
+			return FxShade.encode(FxShade.Mode.JET, _flame_age, seed_byte, _table[at + 2])
 	return FxShade.encode(FxShade.Mode.JET, 0.0, (seed_byte + SEED_CORE) & 255, _table[at + 2])
 
 

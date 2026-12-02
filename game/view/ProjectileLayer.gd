@@ -88,6 +88,11 @@ var _frame_regions: Array[Rect2] = _frame_table(_page, _kind_names)
 var _frame_turn: PackedFloat32Array = _turn_table()
 ## Per kind, the rect a frame is drawn into (centred, `proj_px` wide), made at the start of a plan.
 var _rects: Array[Rect2] = []
+## Per kind, `proj_px` over the frame's own drawn width (1 at the data's defaults): the nozzle's
+## offset scales with it, so the exhaust stays on the tail of a body drawn larger or smaller.
+var _kind_scale: PackedFloat32Array = PackedFloat32Array()
+## The page's UV cell for the exhaust's coded quads, made once (FxRing caches its own the same way).
+var _uv: Rect2 = _page.uv_region()
 ## Per weapon index of the snapshot, its kind's index or `_shell`, made at the start of a plan.
 var _weapon_kind: PackedInt32Array = PackedInt32Array()
 ## The plan of the frame: quad `i` is projectile slot `_slots[i]`, drawn of kind `_kinds[i]` (a
@@ -109,6 +114,8 @@ var _exhaust: ProjectileExhaust = ProjectileExhaust.new(_kind_names)
 
 func _init() -> void:
 	_rects.resize(_kind_names.size())
+	_kind_scale.resize(_kind_names.size())
+	_kind_scale.fill(1.0)
 
 
 func _process(_delta: float) -> void:
@@ -146,7 +153,7 @@ func exhaust() -> ProjectileExhaust:
 ## when the layer is hidden. Allocates nothing.
 func paint_exhaust(item: CanvasItem) -> void:
 	if is_visible_in_tree():
-		_exhaust.paint(item, _page.texture(), _page.uv_region())
+		_exhaust.paint(item, _page.texture(), _uv)
 	else:
 		_exhaust.skip()
 
@@ -278,8 +285,9 @@ func _plan_exhaust(centre: Vector2, kind: int, id: int, move_x: float, move_y: f
 	var along: Vector2 = Vector2(
 		IsoProjection.HALF_W * (move_x - move_y), IsoProjection.HALF_H * (move_x + move_y)
 	)
-	var back: Vector2 = -along * (_exhaust.tail_tiles(kind) / length)
-	_exhaust.add(centre, back + back.normalized() * _exhaust.rim_px(kind), kind, id)
+	var scale: float = _kind_scale[kind]  # The body drawn larger or smaller moves its tail.
+	var back: Vector2 = -along * (_exhaust.tail_tiles(kind) * scale / length)
+	_exhaust.add(centre, back + back.normalized() * _exhaust.rim_px(kind) * scale, kind, id)
 
 
 ## Makes `_rects` (each kind's drawn rect from `proj_px`, the frame's own width at the 2x art
@@ -291,6 +299,8 @@ func _refresh_kinds(settings: LifeSettings, snap: MatchSnapshot) -> void:
 		var width: float = settings.proj_px.get(_kind_names[kind], shown.x * WorldSort.ART_SCALE)
 		var height: float = width * shown.y / shown.x if shown.x > 0.0 else 0.0
 		_rects[kind] = Rect2(-0.5 * width, -0.5 * height, width, height)
+		var natural: float = shown.x * WorldSort.ART_SCALE
+		_kind_scale[kind] = width / natural if natural > 0.0 else 1.0
 	_exhaust.refresh(settings)
 	if _weapon_kind.size() < snap.weapon_ids.size():
 		_grow_weapons(snap.weapon_ids.size())

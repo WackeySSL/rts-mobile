@@ -242,3 +242,4 @@ proj_halo = Dictionary[StringName, Vector3]({
 &"breaker_missile": Vector3(18, 0.6, 3),
 &"wildcatter_rocket": Vector3(17, 0.6, 3)
 })
+proj_flame_age = 0.3

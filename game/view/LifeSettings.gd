@@ -465,3 +465,6 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 	&"breaker_missile": Vector3(18.0, 0.6, 3.0),
 	&"wildcatter_rocket": Vector3(17.0, 0.6, 3.0),
 }
+## The age the exhaust's flame is coded with (`FxShade.encode`, 0 to 1): it cools the flame by
+## `flame_cool` times this, orange at its tip where the core (age 0) is white-yellow.
+@export_range(0.0, 1.0) var proj_flame_age: float = 0.3

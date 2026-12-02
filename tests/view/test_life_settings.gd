@@ -74,6 +74,7 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"crater_sources": 16,
 	&"dock_view_milli": 600,
 	&"dock_settle_ms": 200,
+	&"proj_flame_age": 0.3,  # P883: the exhaust flame's code age.
 }
 const RECOIL: Dictionary[StringName, float] = {
 	&"tank_cannon": 3.0,

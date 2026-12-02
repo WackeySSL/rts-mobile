@@ -256,6 +256,8 @@ func _process(_delta: float) -> void:
 	_plan()
 	if had_plan or _lines > 0 or _quads > 0:
 		queue_redraw()
+	# ProjectileLayer is processed before this layer (its node comes first in main.tscn and
+	# perf_arena.tscn), so the exhaust painted below is this frame's plan, not the last one.
 	if projectiles != null and (projectiles.exhaust_count() > 0 or projectiles.drawn_exhaust() > 0):
 		_fx.queue_redraw()  # The missiles' exhaust (P883), and the frame that clears it.
 
