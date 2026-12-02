@@ -82,7 +82,7 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"impact_flash_hold_ms": 20,
 	&"impact_flash_life_ms": 80,
 	&"impact_flash_scale": 0.35,
-	&"muzzle_back_default_px": 6.0,
+	&"muzzle_back_default_px": 2.0,
 	&"launch_back_px": 3.0,
 }
 const RECOIL: Dictionary[StringName, float] = {

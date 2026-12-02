@@ -250,8 +250,8 @@ muzzle_core = Vector3(0.7, 0.6, 1)
 muzzle_back_px = Dictionary[StringName, float]({
 &"tank_cannon": 15.0
 })
-muzzle_back_default_px = 6.0
-launch_tint = Color(0.58, 0.6, 0.62, 1)
+muzzle_back_default_px = 2.0
+launch_tint = Color(0.8, 0.82, 0.84, 1)
 launch_back_px = 3.0
 launch_px = Dictionary[StringName, float]({
 &"breaker_rocket": 19.0,

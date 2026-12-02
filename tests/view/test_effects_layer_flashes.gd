@@ -69,7 +69,7 @@ func test_the_looks_and_rows_are_the_pinned_data() -> void:
 	assert_float(settings.muzzle_back_px[&"tank_cannon"]).is_equal(15.0)
 	assert_that(settings.impact_flash_halo).is_equal(Vector2(1.0, 0.8))
 	assert_that(settings.impact_flash_core).is_equal(Vector2(0.5, 1.0))
-	assert_that(settings.launch_tint).is_equal(Color(0.58, 0.6, 0.62))
+	assert_that(settings.launch_tint).is_equal(Color(0.8, 0.82, 0.84))
 	assert_float(settings.launch_px[&"breaker_rocket"]).is_equal(19.0)
 	assert_float(settings.launch_px[&"rocket"]).is_equal(18.0)
 	assert_int(settings.launch_px.size()).is_equal(2)

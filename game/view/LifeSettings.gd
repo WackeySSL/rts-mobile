@@ -483,12 +483,12 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var muzzle_halo: Vector3 = Vector3(1.6, 0.8, 0.25)
 @export var muzzle_core: Vector3 = Vector3(0.7, 0.6, 1.0)
 @export var muzzle_back_px: Dictionary[StringName, float] = {&"tank_cannon": 15.0}
-@export var muzzle_back_default_px: float = 6.0
+@export var muzzle_back_default_px: float = 2.0
 ## A missile's launch puff: a soft `smoke` flipbook quad at the muzzle, per weapon id with its
 ## target width in world px (only the rockets have a row), living `launch_life_ms` and holding full
 ## alpha for `launch_hold_ms` of match time. It is drawn in `launch_tint` (a neutral grey-brown
 ## smoke) and its base stands `launch_back_px` behind the barrel tip, along the reversed heading.
-@export var launch_tint: Color = Color(0.58, 0.6, 0.62)
+@export var launch_tint: Color = Color(0.8, 0.82, 0.84)
 @export var launch_back_px: float = 3.0
 @export var launch_px: Dictionary[StringName, float] = {
 	&"breaker_rocket": 19.0,
