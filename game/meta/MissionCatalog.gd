@@ -73,9 +73,18 @@ func problem() -> String:
 		if not MissionDef.SIDES.has(entry.side) or sides.has(entry.side):
 			return "chapter %d: unknown side or a second chapter for it" % entry.number
 		sides[entry.side] = true
-		var found: String = _missions_problem(entry)
+		var found: String = _planned_problem(entry)
+		if found == "":
+			found = _missions_problem(entry)
 		if found != "":
 			return "chapter %d: %s" % [entry.number, found]
+	return ""
+
+
+## A chapter lists at most the missions it plans (`planned` 0: no plan).
+static func _planned_problem(entry: MissionChapterDef) -> String:
+	if entry.planned < 0 or (entry.planned > 0 and entry.missions.size() > entry.planned):
+		return "more missions than planned (%d)" % entry.planned
 	return ""
 
 

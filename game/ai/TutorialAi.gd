@@ -478,15 +478,23 @@ func _can_queue(view: PlayerView, type: int, tab: int) -> bool:
 
 
 ## The combat units (ids ascending) the step orders, the `count` lowest when `count` is set; never a
-## row of an AI_KEEP mission group.
+## row of an AI_KEEP mission group. A MOVE that names its type orders every own mobile row of that
+## type, armed or not (P714: a mission's bot walks freed captives home); an empty type keeps the
+## combat-only rule.
 func _units(index: int, view: PlayerView) -> PackedInt32Array:
 	var type: int = _type_of(_action_type[index], view)
 	var ids: PackedInt32Array = PackedInt32Array()
 	if type == ABSENT:
 		return ids
+	var named_move: bool = (
+		type != PlayerView.MISSING and _action[index] == TutorialStepDef.Action.MOVE
+	)
 	for row: int in view.own_rows:
 		var kind: int = view.row_type(row)
-		if view.type_foot_w[kind] > 0 or not DummyDefence.is_combat(view, kind):
+		if view.type_foot_w[kind] > 0:
+			continue
+		var unarmed_walker: bool = named_move and kind == type and view.type_speed[kind] > 0
+		if not unarmed_walker and not DummyDefence.is_combat(view, kind):
 			continue
 		if view.own_mission(view.row_id(row)) & PlayerView.MISSION_KEEP != 0:
 			continue  # An AI_KEEP guard stays where the mission put it (ADR 0056 section 11).

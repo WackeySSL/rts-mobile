@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MissionDef" format=3]
+
+[ext_resource type="Script" path="res://game/ai/AiDifficultyDef.gd" id="1_w3f8o"]
+[ext_resource type="Script" path="res://game/ai/AiDef.gd" id="2_drhki"]
+[ext_resource type="Resource" path="res://data/missions/ai/c1m1_facet.tres" id="3_0v63l"]
+[ext_resource type="Script" path="res://game/meta/MissionDef.gd" id="4_pmgqx"]
+
+[resource]
+script = ExtResource("4_pmgqx")
+id = &"c1m1"
+scenario_path = "res://data/scenarios/mission_c1m1.tres"
+opponents = Array[ExtResource("2_drhki")]([ExtResource("3_0v63l")])
+match_seed = 101
