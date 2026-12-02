@@ -1,10 +1,12 @@
 class_name MapFeatures
 extends RefCounted
 ## The features of the map generator (ADR 0055 sections 7 and 12): the two starts, bridges and fords
-## over the river, woods and hamlets, then ore fields (safe and contested, equal by ground
-## distance). They are written into the ground grid (one ASCII symbol of the standard terrain
-## per cell) through `MapSym`, so both halves stay exact images. Roads are decoration the terrain
-## set has no symbol for, so none are made.
+## over the river, woods and hamlets, then ore fields (safe and contested, equal by ground distance;
+## each one seat's, the first start's by the straight sum and by ground distance, and its mirror the
+## second's, at least the rules' `ore_kind_gap_tiles` apart: ADR 0061 section 2 as amended
+## 2026-12-01). They are written into the ground grid (one ASCII symbol of the standard terrain per
+## cell) through `MapSym`, so both halves stay exact images. Roads are decoration the terrain set
+## has no symbol for, so none are made.
 
 const GRASS: int = 46  # "."
 const SAND: int = 58  # ":"
@@ -18,13 +20,15 @@ const BRIDGE: int = 61  # "="
 const _KEEP: int = 2
 
 
-## Fills `r.ground`, `r.ore_kind` and `r.starts` from the landforms already in `r`.
+## Fills `r.ground`, `r.ore_kind` and `r.starts` from the landforms already in `r`. `gap` is the
+## least gap, in empty tiles, between the two seats' fields (`MapCheck.gap_of`).
 static func apply(
 	r: MapGen.Result,
 	preset: MapGenPresetDef,
 	rng: DetRandom,
 	terrain: TerrainSetDef,
-	budget: MapBudget
+	budget: MapBudget,
+	gap: int
 ) -> void:
 	var size: int = r.cols
 	if not budget.charge(size * size * 8):
@@ -46,8 +50,9 @@ static func apply(
 	var walk: PackedByteArray = MapCheck.walk(r, top, terrain, World.MoveClass.TRACKED)
 	var from_a: PackedInt32Array = MapCheck.distance(walk, size, r.starts[0])
 	var from_b: PackedInt32Array = MapCheck.distance(walk, size, r.starts[1])
+	var second: PackedInt32Array = PackedInt32Array()  # The second seat's ore cells so far.
 	for n: int in preset.ore_safe + preset.ore_contested:
-		_ore(r, preset, rng, from_a, from_b, n < preset.ore_safe)
+		_ore(r, preset, rng, from_a, from_b, n < preset.ore_safe, gap, second)
 
 
 ## The two start tiles: `start_inset` from a corner of the anti-diagonal, partners of each other.
@@ -99,7 +104,10 @@ static func _cross(r: MapGen.Result, preset: MapGenPresetDef, rng: DetRandom, sy
 ## ground distance of a field is its nearest tile's. A safe field is drawn near the first start
 ## (ground distance is at least ten per tile of straight reach), a contested one anywhere. A field
 ## needs free ground all round it (so no ore stands in ring 1 behind a raised cell) and must miss
-## its own mirror. Up to `ore_tries` draws.
+## its own mirror. It is the first start's by the straight sum of its cells (`MapCheck.seat_of`,
+## the rule the load reads) as well as by ground distance, and it keeps `gap` empty tiles from its
+## own mirror and from the second seat's cells so far (`second`, which takes the mirror). Up to
+## `ore_tries` draws.
 @warning_ignore("integer_division")
 static func _ore(
 	r: MapGen.Result,
@@ -107,7 +115,9 @@ static func _ore(
 	rng: DetRandom,
 	from_a: PackedInt32Array,
 	from_b: PackedInt32Array,
-	safe: bool
+	safe: bool,
+	gap: int,
+	second: PackedInt32Array
 ) -> void:
 	var size: int = r.cols
 	var w: int = preset.ore_w
@@ -119,12 +129,6 @@ static func _ore(
 	for _try: int in preset.ore_tries:
 		var x: int = clampi(home_x + rng.next_int(2 * reach + 1) - reach, 0, size - w)
 		var y: int = clampi(home_y + rng.next_int(2 * reach + 1) - reach, 0, size - h)
-		# The long side starts on an odd tile, so a half turn or a transpose keeps it odd (an even
-		# map) and the field's distance sum is 0 (ADR 0061 section 6).
-		if w >= h:
-			x = _odd(x, size - w)
-		else:
-			y = _odd(y, size - h)
 		var near: int = MapCheck.nearest(from_a, size, x, y, w, h)
 		var other: int = MapCheck.nearest(from_b, size, x, y, w, h)
 		var in_range: bool = near <= preset.ore_safe_dist if safe else near > preset.ore_safe_dist
@@ -132,18 +136,24 @@ static func _ore(
 			continue
 		if not _free(r, preset, x, y, w, h):
 			continue
+		var block: PackedInt32Array = PackedInt32Array()
+		var mirror: PackedInt32Array = PackedInt32Array()
+		for by: int in range(y, y + h):
+			for bx: int in range(x, x + w):
+				block.append(by * size + bx)
+				mirror.append(MapSym.partner(by * size + bx, size, size, preset.symmetry))
+		if MapCheck.seat_of(block, size, r.starts) != 0:
+			continue
+		if MapCheck.gap_between(block, mirror, size) < gap:
+			continue
+		if not second.is_empty() and MapCheck.gap_between(block, second, size) < gap:
+			continue
 		for by: int in range(y, y + h):
 			for bx: int in range(x, x + w):
 				MapSym.set_byte(r.ground, size, size, preset.symmetry, bx, by, ORE)
 				MapSym.set_byte(r.ore_kind, size, size, preset.symmetry, bx, by, oil_or_gas)
+		second.append_array(mirror)
 		return
-
-
-## `value` made odd within `0..high`: one up, or one down at the top.
-static func _odd(value: int, high: int) -> int:
-	if value % 2 == 1:
-		return value
-	return value + 1 if value + 1 <= high else value - 1
 
 
 ## Whether the block and a ring of `_KEEP` free tiles round it is clear, and its mirror misses it.
