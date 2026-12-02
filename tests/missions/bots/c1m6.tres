@@ -1,0 +1,129 @@
+[gd_resource type="Resource" script_class="TutorialScriptDef" format=3]
+
+[ext_resource type="Script" path="res://game/ai/TutorialScriptDef.gd" id="1_nesr5"]
+[ext_resource type="Script" path="res://game/ai/TutorialStepDef.gd" id="2_0ntve"]
+
+[sub_resource type="Resource" id="Resource_l1jgk"]
+script = ExtResource("2_0ntve")
+id = &"tanks"
+action = 0
+action_type = &"light_tank"
+count = 60
+
+[sub_resource type="Resource" id="Resource_2bhv3"]
+script = ExtResource("2_0ntve")
+id = &"squads"
+action = 0
+action_type = &"rifle_squad"
+count = 40
+
+[sub_resource type="Resource" id="Resource_ycx83"]
+script = ExtResource("2_0ntve")
+id = &"wave_3600"
+threshold = 3600
+target = 0
+target_tile = Vector2i(46, 10)
+
+[sub_resource type="Resource" id="Resource_p35p7"]
+script = ExtResource("2_0ntve")
+id = &"wave_5400"
+threshold = 5400
+target = 0
+target_tile = Vector2i(46, 10)
+
+[sub_resource type="Resource" id="Resource_qudjt"]
+script = ExtResource("2_0ntve")
+id = &"wave_7200"
+threshold = 7200
+target = 0
+target_tile = Vector2i(46, 10)
+
+[sub_resource type="Resource" id="Resource_pbjvf"]
+script = ExtResource("2_0ntve")
+id = &"wave_9000"
+threshold = 9000
+target = 0
+target_tile = Vector2i(46, 10)
+
+[sub_resource type="Resource" id="Resource_5l536"]
+script = ExtResource("2_0ntve")
+id = &"wave_10800"
+threshold = 10800
+target = 0
+target_tile = Vector2i(46, 10)
+
+[sub_resource type="Resource" id="Resource_10ctv"]
+script = ExtResource("2_0ntve")
+id = &"wave_12600"
+threshold = 12600
+target = 0
+target_tile = Vector2i(46, 10)
+
+[sub_resource type="Resource" id="Resource_kdbl6"]
+script = ExtResource("2_0ntve")
+id = &"wave_14400"
+threshold = 14400
+target = 0
+target_tile = Vector2i(46, 10)
+
+[sub_resource type="Resource" id="Resource_b83n2"]
+script = ExtResource("2_0ntve")
+id = &"wave_16200"
+threshold = 16200
+target = 0
+target_tile = Vector2i(46, 10)
+
+[sub_resource type="Resource" id="Resource_oma4o"]
+script = ExtResource("2_0ntve")
+id = &"wave_18000"
+threshold = 18000
+target = 0
+target_tile = Vector2i(46, 10)
+
+[sub_resource type="Resource" id="Resource_4fo7b"]
+script = ExtResource("2_0ntve")
+id = &"wave_19800"
+threshold = 19800
+target = 0
+target_tile = Vector2i(46, 10)
+
+[sub_resource type="Resource" id="Resource_ckeua"]
+script = ExtResource("2_0ntve")
+id = &"wave_21600"
+threshold = 21600
+target = 0
+target_tile = Vector2i(46, 10)
+
+[sub_resource type="Resource" id="Resource_xlgcv"]
+script = ExtResource("2_0ntve")
+id = &"wave_23400"
+threshold = 23400
+target = 0
+target_tile = Vector2i(46, 10)
+
+[sub_resource type="Resource" id="Resource_gmfem"]
+script = ExtResource("2_0ntve")
+id = &"wave_25200"
+threshold = 25200
+target = 0
+target_tile = Vector2i(46, 10)
+
+[sub_resource type="Resource" id="Resource_0jlyx"]
+script = ExtResource("2_0ntve")
+id = &"wave_27000"
+threshold = 27000
+target = 0
+target_tile = Vector2i(46, 10)
+
+[sub_resource type="Resource" id="Resource_mooae"]
+script = ExtResource("2_0ntve")
+id = &"wave_28800"
+threshold = 28800
+target = 0
+target_tile = Vector2i(46, 10)
+
+[resource]
+script = ExtResource("1_nesr5")
+steps = Array[ExtResource("2_0ntve")]([SubResource("Resource_l1jgk"), SubResource("Resource_2bhv3"), SubResource("Resource_ycx83"), SubResource("Resource_p35p7"), SubResource("Resource_qudjt"), SubResource("Resource_pbjvf"), SubResource("Resource_5l536"), SubResource("Resource_10ctv"), SubResource("Resource_kdbl6"), SubResource("Resource_b83n2"), SubResource("Resource_oma4o"), SubResource("Resource_4fo7b"), SubResource("Resource_ckeua"), SubResource("Resource_xlgcv"), SubResource("Resource_gmfem"), SubResource("Resource_0jlyx"), SubResource("Resource_mooae")])
+id = &"c1m6_bot"
+think_period = 5
