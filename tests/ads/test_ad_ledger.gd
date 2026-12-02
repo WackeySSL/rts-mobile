@@ -29,6 +29,8 @@ func test_to_dict_has_exactly_the_ads_section_keys() -> void:
 				"pending_start_credits",
 				"play_s_since_interstitial",
 				"remove_ads",
+				"retry_credits",
+				"retry_mission",
 			]
 		)
 	)

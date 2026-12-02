@@ -1,3 +1,4 @@
+# gdlint: ignore=max-public-methods
 extends GdUnitTestSuite
 ## What the fog hides in the draw layers (plan P47, ADR 0010 section 2). An enemy rig, a projectile
 ## and an effect on a tile the local player does not see is not drawn, an own unit always is, and
@@ -309,6 +310,42 @@ func test_a_missiles_exhaust_follows_its_projectile_into_and_out_of_the_fog() ->
 	_shells._process(0.0)
 	assert_int(_shells.exhaust_count()).is_equal(with_seen - 1)  # Gone with its missile.
 	assert_int(_shells.exhaust_count()).is_equal(_shells.active_count())
+
+
+func test_a_lobbed_shells_shadow_hides_and_shows_with_its_body_in_the_fog() -> void:
+	var names: Array[StringName] = [&"artillery_gun"]  # P885b: an arc, so a shadow.
+	_runner.snapshot.weapon_ids = names
+	var snap: MatchSnapshot = _runner.snapshot
+	var aim: Vector2i = Vector2i(34000, 14000)
+	for slot: int in 2:  # Slot 0 over the seen tile, slot 1 over the dark one: both just launched.
+		var from: Vector2i = SEEN if slot == 0 else DARK
+		snap.proj_id[slot] = 11 + slot
+		snap.prev_proj_id[slot] = 0
+		snap.proj_x[slot] = from.x
+		snap.proj_y[slot] = from.y
+		snap.proj_aim_x[slot] = aim.x
+		snap.proj_aim_y[slot] = aim.y
+		snap.proj_ticks[slot] = 12
+	_shells._process(0.0)
+	for slot: int in 2:  # The next tick: 3 of 12 flown, a little east of each.
+		var from: Vector2i = SEEN if slot == 0 else DARK
+		snap.prev_proj_id[slot] = 11 + slot
+		snap.prev_proj_x[slot] = from.x
+		snap.prev_proj_y[slot] = from.y
+		snap.proj_x[slot] = from.x + 100
+		snap.proj_ticks[slot] = 9
+	_shells._process(0.0)
+	assert_array(_shell_slots()).is_equal([0])  # Only the one in sight: its body and its shadow.
+	assert_float(_shells.quad_height(0)).is_greater(0.0)
+	assert_float(_shells.quad_shadow_size(0).x).is_greater(0.0)
+	_shells.reveal_enemies = true
+	_shells._process(0.0)
+	assert_array(_shell_slots()).is_equal([0, 1])
+	assert_float(_shells.quad_shadow_size(1).x).is_greater(0.0)  # Shown with its body.
+	_shells.reveal_enemies = false
+	Rig.set_seen(snap, 1, Vector2i(40, 40), true)  # The dark tile is seen: the shadow comes back.
+	_shells._process(0.0)
+	assert_array(_shell_slots()).is_equal([0, 1])
 
 
 func test_a_shot_shows_its_tracer_when_either_end_is_seen_and_its_flash_when_the_shooter_is(

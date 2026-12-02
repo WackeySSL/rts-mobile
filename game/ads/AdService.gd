@@ -1,3 +1,4 @@
+# gdlint: ignore=max-public-methods
 extends Node
 ## The one facade for ads, consent and the Remove ads purchase (ADR 0039 section 1).
 ## Phase 5 calls only what is declared here; the signals, methods and their types are the
@@ -292,6 +293,28 @@ func grant_start_credits_bonus(amount: int) -> bool:
 	if granted:
 		_save_ledger(true)
 	return granted
+
+
+## Internal (P733's retry offer, in the reward callback). Records the one pending retry grant for
+## `mission_id` (`reward_retry_credits`, at most `start_credits_bonus_max`) and saves it at once, so
+## it survives an app kill under the ad. A new grant replaces an earlier one; false for an empty id.
+func grant_mission_retry(mission_id: StringName) -> bool:
+	var granted: bool = _ledger.grant_mission_retry(
+		mission_id, _settings.reward_retry_credits, _settings.start_credits_bonus_max
+	)
+	if granted:
+		_save_ledger(true)
+	return granted
+
+
+## Internal (P733; MenuFlow at a mission's start). The pending retry credits when the grant is for
+## `mission_id`, once; a start of another mission drops the grant and gets 0.
+func take_mission_retry(mission_id: StringName) -> int:
+	var had: bool = _ledger.retry_mission != &""
+	var taken: int = _ledger.take_mission_retry(mission_id, _settings.start_credits_bonus_max)
+	if had:
+		_save_ledger(true)
+	return taken
 
 
 ## Internal (Phase 6 widgets). True when a rewarded ad is loaded and may be requested; an offer

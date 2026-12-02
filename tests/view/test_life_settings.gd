@@ -75,6 +75,9 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"dock_view_milli": 600,
 	&"dock_settle_ms": 200,
 	&"proj_flame_age": 0.3,  # P883: the exhaust flame's code age.
+	&"proj_shadow_fade": 0.35,  # P885b
+	&"proj_pitch": 0.6,
+	&"proj_pitch_max": 25.0,
 	&"bomb_fall_ms": 450,  # P887: the falling bomb (`test_bomb_fall.gd`).
 	&"bomb_tumble_deg": 6.0,
 	&"bomb_drop_power": 1.5,
@@ -250,6 +253,10 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"proj_flame",
 		"proj_core",
 		"proj_halo",
+		# P885b: the climb, arc, shadow and pitch (pinned in test_projectile_arc.gd).
+		"proj_arc",
+		"proj_arc_height",
+		"proj_shadow",
 		# P887: the weapons that drop a bomb (pinned in test_bomb_fall.gd).
 		"bomb_kind",
 	]
