@@ -86,7 +86,9 @@ class Quad:
 static func render(
 	model: ArtModel, prims: Array[ArtPrim], yaw: float, rest: Array[ArtPrim] = []
 ) -> Array[ArtRender.Poly]:
-	var base: Array[ArtRender.Poly] = ArtRender.render(prims, yaw, model.faction, rest)
+	var base: Array[ArtRender.Poly] = ArtRender.render(
+		prims, yaw, model.faction, rest, model.category == ArtModel.PROJ
+	)
 	var top: int = model.detail
 	for prim: ArtPrim in prims:
 		top = maxi(top, prim.detail)

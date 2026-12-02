@@ -4,9 +4,22 @@ extends Resource
 ## `assets/art/models/<faction>/<type_id>.tres`; `bash scripts/gen-art.sh` turns it into
 ## `assets/art/iso/<faction>/<category>/<type_id>_<part>_d<NN>.svg`. Edit the model, never a frame.
 
-const CATEGORIES: Array[StringName] = [&"veh", &"inf", &"bld", &"fx"]
-## The directions of the hull by category: a vehicle has 16, a squad 8, a building none (one view).
-const HULL_DIRECTIONS: Dictionary[StringName, int] = {&"veh": 16, &"inf": 8, &"bld": 1, &"fx": 1}
+const CATEGORIES: Array[StringName] = [&"veh", &"inf", &"bld", &"fx", &"proj"]
+## The directions of the hull by category: a vehicle has 16, a squad 8, a building none (one view),
+## a projectile 16 headings.
+const HULL_DIRECTIONS: Dictionary[StringName, int] = {
+	&"veh": 16, &"inf": 8, &"bld": 1, &"fx": 1, &"proj": 16
+}
+## A projectile's body in flight (plan row P881, `docs/plans/2026-12-01-projectile-look.md`): a
+## hull only, centred on the shot's point (its origin), faces +x like a unit, 16 headings, lit by
+## `ArtPalette.lit` with no outline (`ArtRender.render`'s `lit`). It has no cast shadow, no item
+## card and no team colour, and it is not in `IsoIndex` (the effects page carries it, P882). Its
+## file is `assets/art/models/<faction>/proj_<name>.tres` (`ArtGen.proj_paths`).
+const PROJ: StringName = &"proj"
+const PROJ_PREFIX: String = "proj_"
+## The shapes the baked light draws (`ArtRender.render`, `lit`); `sphere`, `rod` and `broken`
+## keep the units' three tones.
+const PROJ_SHAPES: Array[StringName] = [&"box", &"wedge", &"prism"]
 const TURNING_DIRECTIONS: int = 16  ## A turret and a head turn in 16 steps.
 ## The cast shadow is a frame set of its own (P99b): one frame per hull frame, never authored.
 const SHADOW: StringName = &"shadow"
@@ -131,7 +144,8 @@ func frame_parts() -> Array[StringName]:
 	var found: Array[StringName] = parts()
 	found.append_array(pose_parts())
 	found.append_array(damage_parts())
-	found.append(SHADOW)
+	if category != PROJ:
+		found.append(SHADOW)
 	return found
 
 
@@ -402,6 +416,7 @@ func problems() -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	if art_id == &"" or not ArtPalette.KEYS.has(faction) or category not in CATEGORIES:
 		found.append("%s: art_id, faction or category is not valid" % art_id)
+	found.append_array(_proj_problems())
 	if (footprint > 0) != (category == &"bld") or footprint > 3:
 		found.append("%s: only a building has a footprint, 1 to 3" % art_id)
 	for line: String in prims:
@@ -689,4 +704,32 @@ func _burn_problems() -> PackedStringArray:
 			found.append(
 				"%s: burn2 %s needs a group of stage 2's damage geometry" % [art_id, emitter[1]]
 			)
+	return found
+
+
+## A projectile's rules: its id starts with `PROJ_PREFIX` (and only a projectile's does), it is a
+## hull with no team colour, no pose (so no `char`), no emitter and no lift (`PROJ`), and it holds
+## only what `ArtRender`'s baked light draws: boxes, wedges and prisms of a lit material, with no
+## detail level, decal or damage stage (each of those adds the units' three tones).
+func _proj_problems() -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	if String(art_id).begins_with(PROJ_PREFIX) != (category == PROJ):
+		found.append(
+			"%s: a %s id is a projectile's and only a projectile's" % [art_id, PROJ_PREFIX]
+		)
+	if category != PROJ:
+		return found
+	if parts() != [&"hull"] or not poses.is_empty() or not emitters.is_empty() or flies():
+		found.append("%s: a projectile is a hull, with no pose, emitter or lift" % art_id)
+	if detail > 0 or not decals.is_empty():
+		found.append("%s: a projectile has no detail level or decal" % art_id)
+	for prim: ArtPrim in _parsed():
+		if prim.material == ArtPalette.TEAM:
+			found.append("%s: a projectile has no team colour" % art_id)
+		elif prim.material == ArtPalette.INTERIOR:
+			found.append("%s: a projectile has no interior: %s" % [art_id, prim.line])
+		if prim.shape not in PROJ_SHAPES:
+			found.append("%s: a projectile is boxes, wedges and prisms: %s" % [art_id, prim.line])
+		if prim.detail >= 0 or prim.damage > 0:
+			found.append("%s: a projectile prim has no detail or damage: %s" % [art_id, prim.line])
 	return found

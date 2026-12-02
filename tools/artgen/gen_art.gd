@@ -25,6 +25,7 @@ func _run(args: PackedStringArray) -> int:
 		print("gen-art: " + USAGE)
 		return 2
 	var paths: Array[String] = ArtGen.model_paths()
+	paths.append_array(ArtGen.proj_paths())
 	var only: String = options["model"]
 	if only != "":
 		if not FileAccess.file_exists(only):

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ArtModel" format=3]
+
+[ext_resource type="Script" path="res://tools/artgen/ArtModel.gd" id="1_model"]
+
+[resource]
+script = ExtResource("1_model")
+art_id = &"proj_aa_shell"
+faction = &"renew"
+category = &"proj"
+silhouette = "Anti-air shell: a needle-thin titanium dart with a pale ceramic band, a long graphite point and a tiny ceramic base ring."
+prims = PackedStringArray(
+"prism hull ceramic -0.1025 0 -0.025 0.025 0.05 0.05 axis=x sides=12",
+"prism hull titanium -0.02 0 -0.022 0.14 0.044 0.044 axis=x sides=12",
+"prism hull ceramic -0.0275 0 -0.0245 0.025 0.049 0.049 axis=x sides=12",
+"prism hull graphite 0.095 0 -0.022 0.09 0.044 0.044 axis=x sides=12 taper=0.15"
+)

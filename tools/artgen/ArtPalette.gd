@@ -78,6 +78,19 @@ const BAND_SATURATION: float = 0.30  ## ... and the least saturation of a colour
 ## cast, outside both factions' key bands.
 const CHAR: String = "#2A2522"
 const DARK_EDGE: float = 0.45  ## The edge of a material: its mid tone at this factor.
+## A projectile's baked light (plan row P881): a face's shade (`ArtRender.LIGHT_BASE` plus its
+## normal on `ArtRender.LIGHT`, about 0.42 to 1.02) runs through `LIT_SHADE` and gives a tone of the
+## material's mid tone at a factor in `LIT_FACTOR`, with no three-tone cut, so a round body reads
+## round. The side away from the light leans towards `LIT_COOL` (up to `LIT_COOL_MIX`), the faces
+## nearest the light towards white from `LIT_HIGH_FROM` on (up to `LIT_HIGH_MIX`). Its edge is the
+## face's own tone at `LIT_EDGE`, not a dark outline.
+const LIT_SHADE: Vector2 = Vector2(0.45, 1.0)
+const LIT_FACTOR: Vector2 = Vector2(0.55, 1.22)
+const LIT_COOL: String = "#2E3A4A"
+const LIT_COOL_MIX: float = 0.38
+const LIT_HIGH_FROM: float = 0.8
+const LIT_HIGH_MIX: float = 0.3
+const LIT_EDGE: float = 0.72
 const LIGHT_EDGE: float = 0.4  ## The thin light edge on top faces: top tone towards white.
 
 
@@ -109,6 +122,23 @@ static func edge(faction: StringName, material: StringName, light: bool) -> Stri
 		return _hex(_channels(faction, material, DARK_EDGE))
 	var top: Vector3 = _channels(faction, material, SHADES[TOP] / SHADES[LEFT])
 	return _hex(top + (Vector3(255.0, 255.0, 255.0) - top) * LIGHT_EDGE)
+
+
+## The baked light of a projectile's face of `material` at `shade` (see `LIT_SHADE`), "#RRGGBB".
+static func lit(faction: StringName, material: StringName, shade: float) -> String:
+	var t: float = clampf(inverse_lerp(LIT_SHADE.x, LIT_SHADE.y, shade), 0.0, 1.0)
+	var channels: Vector3 = _channels(faction, material, lerpf(LIT_FACTOR.x, LIT_FACTOR.y, t))
+	var cool: Color = Color(LIT_COOL)
+	channels = channels.lerp(Vector3(cool.r8, cool.g8, cool.b8), LIT_COOL_MIX * (1.0 - t))
+	var high: float = clampf(inverse_lerp(LIT_HIGH_FROM, 1.0, t), 0.0, 1.0) * LIT_HIGH_MIX
+	channels = channels.lerp(Vector3(255.0, 255.0, 255.0), high)
+	return _hex(channels.clamp(Vector3.ZERO, Vector3(255.0, 255.0, 255.0)))
+
+
+## A lit face's edge: its own fill `hex` at `LIT_EDGE`.
+static func lit_edge(hex: String) -> String:
+	var fill: Color = Color(hex)
+	return _hex(Vector3(fill.r8, fill.g8, fill.b8) * LIT_EDGE)
 
 
 ## `hex` mixed `percent` of the way (0 to 100) towards `CHAR`.
