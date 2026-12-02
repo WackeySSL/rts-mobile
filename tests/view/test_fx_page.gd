@@ -46,12 +46,12 @@ func test_every_effects_region_is_its_source_pixels() -> void:
 func test_every_projectile_frame_is_its_svg_at_the_bake_scale_of_the_units() -> void:
 	# P882: the two missile kinds of 16 headings (P881), rasterised once per run at the units' bake
 	# scale 1.0: a texel per px of the 2x art, so half a world px, two per screen px on a 2x phone
-	# at zoom 1. The shell and bomb bodies are not on the page until P886 and P887.
+	# at zoom 1; the bomb since P887. The shell bodies are not on the page until P886.
 	assert_float(FxPage.PROJ_BAKE_SCALE).is_equal(1.0)
 	assert_array(FxPage.PROJ_FACTION.keys()).contains_exactly_in_any_order(
-		[&"breaker_missile", &"wildcatter_rocket"]
+		[&"breaker_missile", &"wildcatter_rocket", &"bomb"]
 	)
-	for left_out: StringName in [&"tank_shell", &"artillery_shell", &"aa_shell", &"bomb"]:
+	for left_out: StringName in [&"tank_shell", &"artillery_shell", &"aa_shell"]:
 		assert_bool(_page.has_region(FxPage.proj_key(left_out, 0))).is_false()
 	var checked: int = 0
 	for kind: StringName in FxPage.PROJ_FACTION:
@@ -66,7 +66,7 @@ func test_every_projectile_frame_is_its_svg_at_the_bake_scale_of_the_units() -> 
 			assert_that(on_page.size).is_equal(Vector2(want.get_size()))
 			_assert_equal_pixels(_page_pixels(on_page), want)
 			checked += 1
-	assert_int(checked).is_equal(32)
+	assert_int(checked).is_equal(48)
 	assert_str(FxPage.proj_key(&"wildcatter_rocket", 3)).is_equal(&"proj/wildcatter_rocket/03")
 	assert_str(FxPage.proj_key(&"breaker_missile", 15)).is_equal(&"proj/breaker_missile/15")
 

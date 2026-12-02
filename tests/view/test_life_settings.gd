@@ -75,6 +75,8 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"dock_view_milli": 600,
 	&"dock_settle_ms": 200,
 	&"proj_flame_age": 0.3,  # P883: the exhaust flame's code age.
+	&"bomb_fall_ms": 450,  # P887: the falling bomb (`test_bomb_fall.gd`).
+	&"bomb_tumble_deg": 6.0,
 }
 const RECOIL: Dictionary[StringName, float] = {
 	&"tank_cannon": 3.0,
@@ -247,6 +249,8 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"proj_flame",
 		"proj_core",
 		"proj_halo",
+		# P887: the weapons that drop a bomb (pinned in test_bomb_fall.gd).
+		"bomb_kind",
 	]
 	for field: StringName in SCALARS:
 		expected.append(String(field))

@@ -25,6 +25,8 @@ const FRAME_PATH: Array[String] = [
 	"_draw",
 	"_on_ticked",
 	"_add_shot",
+	"_add_bomb",
+	"_life",
 	"_add_impact",
 	"_add_death",
 	"_push",
