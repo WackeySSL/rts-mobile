@@ -77,6 +77,7 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"proj_flame_age": 0.3,  # P883: the exhaust flame's code age.
 	&"bomb_fall_ms": 450,  # P887: the falling bomb (`test_bomb_fall.gd`).
 	&"bomb_tumble_deg": 6.0,
+	&"bomb_drop_power": 1.5,
 }
 const RECOIL: Dictionary[StringName, float] = {
 	&"tank_cannon": 3.0,

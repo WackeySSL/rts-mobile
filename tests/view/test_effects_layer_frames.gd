@@ -31,6 +31,7 @@ const FRAME_PATH: Array[String] = [
 	"_add_death",
 	"_push",
 	"_follow_match",
+	"_bombed_ms",
 	"_empty",
 	"_add_flipbook",
 	"_cell",

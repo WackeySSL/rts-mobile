@@ -445,6 +445,9 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 }
 @export var bomb_fall_ms: int = 450
 @export var bomb_tumble_deg: float = 6.0
+## The bomb's drop: its height is the release height times 1 - t ^ this, t the share of the fall
+## (2 would be a free fall from rest; 1.5 leaves the belly sooner and reads as a bomb, not a lob).
+@export var bomb_drop_power: float = 1.5
 
 ## The hot exhaust of a missile (P883, plan `docs/plans/2026-12-01-projectile-look.md` section 2,
 ## point 3), per kind of `proj_px`. `proj_tail` is how far behind the body's centre its nozzle is,

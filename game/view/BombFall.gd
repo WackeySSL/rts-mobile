@@ -6,10 +6,13 @@ extends RefCounted
 ## with a row in `LifeSettings.bomb_kind` draws a bomb instead: the baked body of that kind (P881,
 ## `proj/<kind>/<NN>` on the effects page, as `ProjectileLayer`'s missiles) falls from under the
 ## bomber to the target's ground point over `bomb_fall_ms` of match time. It moves level at a steady
-## pace from the release point to the target (the ground track) and drops as a body falls, slowly
-## at first: its height over the target's ground is the release height times 1 - t * t, t the
-## share of the fall gone. The release height is the bomber's own (`fly_px` of its sheet, or
-## `AirLayer`'s default), so the bomb leaves the hull where the hull is drawn.
+## pace from the release point to the target (the ground track) and drops, slowly at first: its
+## height over the target's ground is the release height times 1 - t ^ `bomb_drop_power` (1.5), t
+## the share of the fall gone, so it leaves the belly at once and does not fly level for long. The
+## release height is the bomber's own (`fly_px` of its sheet, or `AirLayer`'s default), so the bomb
+## leaves the hull where the hull is drawn. The target's own effects (its hit flash, its death's
+## burst) start at the landing, `delay_ms` after the SHOT; its health bar and the kill stay at the
+## release, where the sim has them.
 ##
 ## The body shows its heading: the frame of the 16 whose grid heading is nearest to the ground
 ## track's (`UnitLayer.frame_of`), turned by the remainder of the track's screen angle (at most half
@@ -44,6 +47,7 @@ var _plan_kind: PackedByteArray = PackedByteArray()
 var _quads: int = 0
 var _drawn: int = 0
 var _tumble: float = 0.0  ## Radians, `bomb_tumble_deg`.
+var _power: float = 1.5  ## `bomb_drop_power`.
 
 
 func _init(page: FxPage = FxPage.shared()) -> void:
@@ -73,6 +77,7 @@ func resize(slots: int) -> void:
 func refresh(life: LifeSettings) -> void:
 	var settings: LifeSettings = life if life != null else EffectsLayer.DEFAULT_LIFE
 	_tumble = deg_to_rad(settings.bomb_tumble_deg)
+	_power = settings.bomb_drop_power
 	for kind: int in _kind_names.size():
 		var shown: Vector2 = _regions[kind * FxPage.PROJ_FRAMES].size
 		var width: float = settings.proj_px.get(_kind_names[kind], shown.x * WorldSort.ART_SCALE)
@@ -116,7 +121,7 @@ func begin() -> void:
 ## px) to `to`, `drop` px above the ground at the release.
 func plan(slot: int, from: Vector2, to: Vector2, drop: float, t: float) -> void:
 	var at: int = _quads * FLOATS_PER_QUAD
-	var place: Vector2 = from.lerp(to, t) - Vector2(0.0, drop * (1.0 - t * t))
+	var place: Vector2 = from.lerp(to, t) - Vector2(0.0, drop * (1.0 - pow(t, _power)))
 	_plan[at] = place.x
 	_plan[at + 1] = place.y
 	_plan[at + 2] = _slot_turn[slot] + _tumble * sin(TAU * t + _slot_phase[slot])
@@ -165,6 +170,16 @@ func frame(index: int) -> int:
 
 func size(index: int) -> Vector2:
 	return _rects[_plan_kind[index]].size
+
+
+## How long after its SHOT weapon `weapon` of `snap` lands: `bomb_fall_ms` for a weapon with a
+## `bomb_kind` row, 0 for any other. The effects at the target (its hit, its death's burst) start
+## then (`EffectsLayer`, `HitFx`); the damage and a kill are the sim's, at the release.
+static func delay_ms(snap: MatchSnapshot, weapon: int, life: LifeSettings) -> int:
+	var settings: LifeSettings = life if life != null else EffectsLayer.DEFAULT_LIFE
+	if weapon < 0 or weapon >= snap.weapon_ids.size():
+		return 0
+	return settings.bomb_fall_ms if settings.bomb_kind.has(snap.weapon_ids[weapon]) else 0
 
 
 ## The release height of a bomb of the shooter in row `row` of `snap`: how high its hull hovers

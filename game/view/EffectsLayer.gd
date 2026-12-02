@@ -214,6 +214,9 @@ var _landings: StrikeLandings = StrikeLandings.new()  ## Finds the ruptures that
 var _kind: PackedInt32Array = PackedInt32Array()
 var _born: PackedInt64Array = PackedInt64Array()
 var _look: PackedInt32Array = PackedInt32Array()  ## Per slot, `LifeClock.mix` of its event.
+## Per slot, 1 for an effect that starts later than its tick (a bomb's target, P887): it is not
+## drawn before its birth. Any other effect's age clamps at 0, as before.
+var _later: PackedByteArray = PackedByteArray()
 var _look_id: int = 0  ## The id and the salt `_push` mixes into a new slot's look.
 var _look_salt: int = 0
 var _geo: PackedFloat32Array = PackedFloat32Array()
@@ -412,6 +415,7 @@ func _make_ring() -> void:
 	_kind.resize(_size)
 	_born.resize(_size)
 	_look.resize(_size)
+	_later.resize(_size)
 	_geo.resize(_size * GEO_STRIDE)
 	_line_points.resize(_size * 8)  # Two lines of four numbers for each slot.
 	_line_width.resize(_size * 2)
@@ -675,10 +679,24 @@ func _add_death(snap: MatchSnapshot, at: int, now: int) -> void:
 		sheet, World.Armour.INFANTRY if infantry else World.Armour.LIGHT
 	)
 	var at_ground: Vector2 = Vector2(events[at + 2], events[at + 3])
+	var delay: int = _bombed_ms(snap, events[at + 1])  # A bomb's target: at its landing.
 	if infantry:
-		_push(Kind.FADE, now, _lifted(at_ground, lift), Vector2.ZERO, FADE_PX)
+		_push(Kind.FADE, now + delay, _lifted(at_ground, lift), Vector2.ZERO, FADE_PX)
 	else:
-		_push(Kind.BURST, now, _lifted(at_ground, 0.0), Vector2.ZERO, BURST_PX)
+		_push(Kind.BURST, now + delay, _lifted(at_ground, 0.0), Vector2.ZERO, BURST_PX)
+	_later[(_head - 1 + _size) % _size] = int(delay > 0)
+
+
+## How long after this tick the bomb that killed unit `id` lands (`BombFall.delay_ms`): the delay of
+## the first SHOT of this tick's events aimed at it by a weapon that drops a bomb, 0 for none.
+func _bombed_ms(snap: MatchSnapshot, id: int) -> int:
+	var events: PackedInt32Array = snap.events
+	for at: int in range(0, events.size(), World.EVENT_STRIDE):
+		if events[at] == World.Event.SHOT and events[at + 4] == id:
+			var delay: int = BombFall.delay_ms(snap, events[at + 5], _life())
+			if delay > 0:
+				return delay
+	return 0
 
 
 ## [DIED, id, x, y, type, owner, 4, 0], a captive lifted out at its pick-up (ADR 0056 section 6):
@@ -730,6 +748,7 @@ func _push(kind: int, now: int, from: Vector2, to: Vector2, size: float) -> void
 	_count = mini(_count + 1, _size)
 	_kind[slot] = kind
 	_born[slot] = now
+	_later[slot] = 0
 	_look[slot] = LifeClock.mix(_look_id, _look_salt * KINDS + kind)
 	var at: int = slot * GEO_STRIDE
 	_geo[at] = from.x
@@ -759,7 +778,9 @@ func _plan() -> void:
 	for _step: int in _count:
 		var kind: int = _kind[slot]
 		var age: int = maxi(now - _born[slot], 0)
-		if age < lifetime_ms(kind):
+		# A bomb's target starts at the landing (P887): not drawn before it.
+		var started: bool = now >= _born[slot] or _later[slot] == 0
+		if started and age < lifetime_ms(kind):
 			_plan_effect(slot, kind, age, unit)
 		slot += 1
 		if slot == _size:

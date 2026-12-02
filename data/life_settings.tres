@@ -229,6 +229,7 @@ bomb_kind = Dictionary[StringName, StringName]({
 })
 bomb_fall_ms = 450
 bomb_tumble_deg = 6.0
+bomb_drop_power = 1.5
 proj_tail = Dictionary[StringName, float]({
 &"breaker_missile": 0.27,
 &"wildcatter_rocket": 0.25

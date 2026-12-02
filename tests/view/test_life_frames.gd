@@ -259,6 +259,7 @@ const FRAME_PATH: Dictionary[String, Array] = {
 		"count",
 		"drawn",
 		"release_px",
+		"delay_ms",
 	],
 	"res://game/view/VehicleDamage.gd":
 	["follow", "_place_loose", "_point", "apply", "cost", "stage_of"],
