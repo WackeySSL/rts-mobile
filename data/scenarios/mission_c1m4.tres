@@ -1,0 +1,255 @@
+[gd_resource type="Resource" script_class="ScenarioDef" format=3]
+
+[ext_resource type="Script" path="res://game/sim/defs/FactionDef.gd" id="1_aweed"]
+[ext_resource type="Resource" path="res://data/factions/fossil.tres" id="2_0bnqo"]
+[ext_resource type="Resource" path="res://data/maps/mission_c1m4.tres" id="3_ua56m"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionAreaDef.gd" id="4_i3f6s"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionCaptiveDef.gd" id="5_eamku"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionGroupDef.gd" id="6_mh72y"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionItemDef.gd" id="7_n53nu"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionObjectiveDef.gd" id="8_s1rjd"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionRouteDef.gd" id="9_g7hyn"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionRulesDef.gd" id="10_sm7h3"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionTriggerDef.gd" id="11_jnskm"]
+[ext_resource type="Script" path="res://game/sim/defs/MissionActionDef.gd" id="12_660s8"]
+[ext_resource type="Script" path="res://game/sim/defs/SpawnDef.gd" id="13_f0rcc"]
+[ext_resource type="Script" path="res://game/sim/defs/OrderDef.gd" id="14_g4fvl"]
+[ext_resource type="Script" path="res://game/sim/defs/ResearchGrantDef.gd" id="15_jl556"]
+[ext_resource type="Script" path="res://game/sim/defs/UnitDef.gd" id="16_41ukb"]
+[ext_resource type="Resource" path="res://data/units/renew_rifle.tres" id="17_3yt1c"]
+[ext_resource type="Resource" path="res://data/units/renew_tank.tres" id="18_vdhq6"]
+[ext_resource type="Resource" path="res://data/units/renew_rocket.tres" id="19_5735s"]
+[ext_resource type="Resource" path="res://data/missions/units/mission_convoy_tanker.tres" id="20_16kid"]
+[ext_resource type="Resource" path="res://data/rules.tres" id="21_p5pr2"]
+[ext_resource type="Script" path="res://game/sim/defs/ScenarioDef.gd" id="22_fw613"]
+[ext_resource type="Resource" path="res://data/units/rifle_squad.tres" id="23_hi2ia"]
+[ext_resource type="Resource" path="res://data/units/light_tank.tres" id="24_0nfyk"]
+
+[sub_resource type="Resource" id="Resource_20i46"]
+script = ExtResource("4_i3f6s")
+id = &"depot"
+origin_tile = Vector2i(39, 38)
+size_tiles = Vector2i(7, 7)
+
+[sub_resource type="Resource" id="Resource_wng03"]
+script = ExtResource("4_i3f6s")
+id = &"ford_road"
+origin_tile = Vector2i(33, 19)
+size_tiles = Vector2i(7, 6)
+
+[sub_resource type="Resource" id="Resource_ig64u"]
+script = ExtResource("4_i3f6s")
+id = &"bridge_road"
+origin_tile = Vector2i(12, 9)
+size_tiles = Vector2i(8, 8)
+
+[sub_resource type="Resource" id="Resource_8p1nr"]
+script = ExtResource("6_mh72y")
+id = &"convoy"
+owner = 1
+flags = 2
+
+[sub_resource type="Resource" id="Resource_pnwl5"]
+script = ExtResource("6_mh72y")
+id = &"force"
+owner = 1
+
+[sub_resource type="Resource" id="Resource_k3nhb"]
+script = ExtResource("6_mh72y")
+id = &"bridge"
+owner = 2
+flags = 1
+
+[sub_resource type="Resource" id="Resource_dfbpn"]
+script = ExtResource("6_mh72y")
+id = &"ambush"
+owner = 2
+flags = 1
+
+[sub_resource type="Resource" id="Resource_c7g2b"]
+script = ExtResource("8_s1rjd")
+id = &"arrive"
+text_key = &"mission.c1m4.obj.arrive"
+kind = 4
+area = &"depot"
+group = &"convoy"
+count = 2
+
+[sub_resource type="Resource" id="Resource_qkxo0"]
+script = ExtResource("8_s1rjd")
+id = &"tankers"
+text_key = &"mission.c1m4.obj.tankers"
+role = 2
+kind = 7
+group = &"convoy"
+count = 2
+
+[sub_resource type="Resource" id="Resource_4v5fn"]
+script = ExtResource("8_s1rjd")
+id = &"force"
+text_key = &"mission.c1m4.obj.force"
+role = 2
+kind = 7
+group = &"force"
+count = 1
+
+[sub_resource type="Resource" id="Resource_d0h3l"]
+script = ExtResource("8_s1rjd")
+id = &"all"
+text_key = &"mission.c1m4.obj.all"
+role = 1
+kind = 4
+area = &"depot"
+group = &"convoy"
+count = 3
+
+[sub_resource type="Resource" id="Resource_1ae5x"]
+script = ExtResource("9_g7hyn")
+id = &"road"
+group = &"convoy"
+tiles = Array[Vector2i]([Vector2i(6, 22), Vector2i(12, 15), Vector2i(19, 11), Vector2i(27, 11), Vector2i(31, 17), Vector2i(36, 24), Vector2i(36, 33), Vector2i(42, 41)])
+halt_reach = 6000
+
+[sub_resource type="Resource" id="Resource_ejhdk"]
+script = ExtResource("12_660s8")
+
+[sub_resource type="Resource" id="Resource_d86na"]
+script = ExtResource("11_jnskm")
+id = &"start"
+tick = 1
+actions = Array[ExtResource("12_660s8")]([SubResource("Resource_ejhdk")])
+
+[sub_resource type="Resource" id="Resource_m2rrf"]
+script = ExtResource("12_660s8")
+kind = 10
+route = &"road"
+
+[sub_resource type="Resource" id="Resource_1by2v"]
+script = ExtResource("11_jnskm")
+id = &"roll"
+tick = 900
+actions = Array[ExtResource("12_660s8")]([SubResource("Resource_m2rrf")])
+
+[sub_resource type="Resource" id="Resource_i0ai2"]
+script = ExtResource("12_660s8")
+kind = 1
+group = &"ambush"
+target_tile = Vector2i(36, 24)
+order = 1
+
+[sub_resource type="Resource" id="Resource_fcoih"]
+script = ExtResource("12_660s8")
+index = 1
+
+[sub_resource type="Resource" id="Resource_bcqq4"]
+script = ExtResource("11_jnskm")
+id = &"ambush"
+condition = 1
+player = 1
+unit_type = &"mission_convoy_tanker"
+count = 1
+area = &"ford_road"
+actions = Array[ExtResource("12_660s8")]([SubResource("Resource_i0ai2"), SubResource("Resource_fcoih")])
+
+[sub_resource type="Resource" id="Resource_oxyvu"]
+script = ExtResource("12_660s8")
+kind = 1
+group = &"bridge"
+target_tile = Vector2i(14, 13)
+order = 1
+
+[sub_resource type="Resource" id="Resource_a0oln"]
+script = ExtResource("11_jnskm")
+id = &"sally"
+condition = 1
+player = 1
+unit_type = &"mission_convoy_tanker"
+count = 1
+area = &"bridge_road"
+actions = Array[ExtResource("12_660s8")]([SubResource("Resource_oxyvu")])
+
+[sub_resource type="Resource" id="Resource_7cunb"]
+script = ExtResource("10_sm7h3")
+areas = Array[ExtResource("4_i3f6s")]([SubResource("Resource_20i46"), SubResource("Resource_wng03"), SubResource("Resource_ig64u")])
+groups = Array[ExtResource("6_mh72y")]([SubResource("Resource_8p1nr"), SubResource("Resource_pnwl5"), SubResource("Resource_k3nhb"), SubResource("Resource_dfbpn")])
+objectives = Array[ExtResource("8_s1rjd")]([SubResource("Resource_c7g2b"), SubResource("Resource_qkxo0"), SubResource("Resource_4v5fn"), SubResource("Resource_d0h3l")])
+triggers = Array[ExtResource("11_jnskm")]([SubResource("Resource_d86na"), SubResource("Resource_1by2v"), SubResource("Resource_bcqq4"), SubResource("Resource_a0oln")])
+routes = Array[ExtResource("9_g7hyn")]([SubResource("Resource_1ae5x")])
+messages = Array[StringName]([&"mission.c1m4.msg.start", &"mission.c1m4.msg.ambush"])
+forbidden_players = PackedInt32Array()
+
+[sub_resource type="Resource" id="Resource_5gt8x"]
+script = ExtResource("13_f0rcc")
+owner = 1
+unit = ExtResource("20_16kid")
+count = 3
+origin_tile = Vector2i(3, 22)
+spacing = 1600
+group = &"convoy"
+
+[sub_resource type="Resource" id="Resource_jnpjb"]
+script = ExtResource("13_f0rcc")
+owner = 1
+unit = ExtResource("23_hi2ia")
+count = 2
+origin_tile = Vector2i(8, 18)
+columns = 2
+group = &"force"
+
+[sub_resource type="Resource" id="Resource_gvocn"]
+script = ExtResource("13_f0rcc")
+owner = 1
+unit = ExtResource("24_0nfyk")
+count = 3
+origin_tile = Vector2i(10, 21)
+columns = 2
+group = &"force"
+
+[sub_resource type="Resource" id="Resource_8fcqq"]
+script = ExtResource("13_f0rcc")
+owner = 2
+unit = ExtResource("17_3yt1c")
+count = 2
+origin_tile = Vector2i(28, 9)
+columns = 2
+group = &"bridge"
+
+[sub_resource type="Resource" id="Resource_atj7t"]
+script = ExtResource("13_f0rcc")
+owner = 2
+unit = ExtResource("19_5735s")
+count = 1
+origin_tile = Vector2i(29, 12)
+columns = 2
+group = &"bridge"
+
+[sub_resource type="Resource" id="Resource_psu3x"]
+script = ExtResource("13_f0rcc")
+owner = 2
+unit = ExtResource("17_3yt1c")
+count = 3
+origin_tile = Vector2i(30, 26)
+columns = 2
+group = &"ambush"
+
+[sub_resource type="Resource" id="Resource_ccsnf"]
+script = ExtResource("13_f0rcc")
+owner = 2
+unit = ExtResource("19_5735s")
+count = 1
+origin_tile = Vector2i(32, 27)
+columns = 2
+group = &"ambush"
+
+[resource]
+script = ExtResource("22_fw613")
+map_size_tiles = Vector2i(48, 48)
+camera_start_tile = Vector2i(8, 22)
+spawns = Array[ExtResource("13_f0rcc")]([SubResource("Resource_5gt8x"), SubResource("Resource_jnpjb"), SubResource("Resource_gvocn"), SubResource("Resource_8fcqq"), SubResource("Resource_atj7t"), SubResource("Resource_psu3x"), SubResource("Resource_ccsnf")])
+map = ExtResource("3_ua56m")
+rules = ExtResource("21_p5pr2")
+player_count = 2
+roster = Array[ExtResource("16_41ukb")]([ExtResource("17_3yt1c"), ExtResource("18_vdhq6"), ExtResource("19_5735s"), ExtResource("20_16kid")])
+factions = Array[ExtResource("1_aweed")]([null, ExtResource("2_0bnqo")])
+team_triads = PackedInt32Array(0, 0, 3)
+mission = SubResource("Resource_7cunb")

@@ -5,13 +5,15 @@
 [ext_resource type="Script" path="res://game/meta/MissionDef.gd" id="3_mission"]
 [ext_resource type="Resource" path="res://data/missions/c1m1.tres" id="4_c1m1"]
 [ext_resource type="Resource" path="res://data/missions/c1m2.tres" id="5_c1m2"]
+[ext_resource type="Resource" path="res://data/missions/c1m3.tres" id="6_c1m3"]
+[ext_resource type="Resource" path="res://data/missions/c1m4.tres" id="7_c1m4"]
 
 [sub_resource type="Resource" id="Chapter_1"]
 script = ExtResource("2_chapter")
 number = 1
 side = &"fossil"
 planned = 6
-missions = Array[ExtResource("3_mission")]([ExtResource("4_c1m1"), ExtResource("5_c1m2")])
+missions = Array[ExtResource("3_mission")]([ExtResource("4_c1m1"), ExtResource("5_c1m2"), ExtResource("6_c1m3"), ExtResource("7_c1m4")])
 
 [sub_resource type="Resource" id="Chapter_2"]
 script = ExtResource("2_chapter")
