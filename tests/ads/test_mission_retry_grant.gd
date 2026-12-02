@@ -119,7 +119,7 @@ func test_the_data_holds_500_inside_both_caps() -> void:
 	assert_str(settings.reward_retry_text % settings.reward_retry_credits).is_equal(
 		"Retry with +500 credits"
 	)
-	assert_str(settings.reward_retry_mark).is_equal("AD")
+	assert_str(settings.reward_retry_mark).is_equal("AD ·")  # Michael, 2026-12-02.
 	assert_str(settings.reward_retry_note).is_equal("No third star on this try")
 	assert_array(Array(settings.validate())).is_empty()
 	var bad: AdsSettingsDef = settings.duplicate() as AdsSettingsDef

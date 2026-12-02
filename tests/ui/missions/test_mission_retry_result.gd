@@ -131,7 +131,7 @@ func test_a_loss_offers_the_retry_in_place_of_double_xp() -> void:
 	assert_int(slot.get_child_count()).is_equal(1)
 	assert_bool(_retry().is_offered()).is_true()
 	assert_str(_offer_button().text).is_equal("RETRY WITH +500 CREDITS")
-	assert_str((_retry().find_child("AdMark", true, false) as Label).text).is_equal("AD")
+	assert_str((_retry().find_child("AdMark", true, false) as Label).text).is_equal("AD ·")
 	var note: Label = _retry().find_child("Note", true, false)
 	assert_str(note.text).is_equal("No third star on this try")
 	assert_float(_offer_button().get_global_rect().size.y).is_greater_equal(
