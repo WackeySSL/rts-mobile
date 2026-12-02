@@ -48,8 +48,8 @@ func _init() -> void:
 	_note.name = &"Note"
 	_note.text = settings.reward_retry_note
 	_note.theme_type_variation = CAPTION_VARIATION
-	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# One short line, centred with the mark under the button (no wrap: a wrapped Label in a box
+	# has no width of its own).
 	line.add_child(_note)
 	_line = line
 	var gap: Control = Control.new()
