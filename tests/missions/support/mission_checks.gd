@@ -146,8 +146,8 @@ static func _numbers(
 
 
 ## Every building the scenario places (a SPAWN never places one: MissionRules) stands where a
-## player could build it: each footprint cell on the map, on `buildable` terrain and on no ore,
-## and no two footprints overlap (P716).
+## player could build it: each footprint cell on the map, on `buildable` terrain and on no ore, all
+## its cells on one level and none on a ramp, and no two footprints overlap (P716).
 static func _check_buildings(scenario: ScenarioDef, out: PackedStringArray) -> void:
 	var map: MapDef = scenario.map
 	if map == null:
@@ -164,6 +164,7 @@ static func _check_buildings(scenario: ScenarioDef, out: PackedStringArray) -> v
 		var label: String = "%s at %s" % [building.type_id, spawn.origin_tile]
 		if spawn.count != 1:
 			out.append("%s: a building block of %d" % [label, spawn.count])
+		var levels: Dictionary[String, bool] = {}
 		for dy: int in building.footprint.y:
 			for dx: int in building.footprint.x:
 				var cell: Vector2i = spawn.origin_tile + Vector2i(dx, dy)
@@ -173,9 +174,17 @@ static func _check_buildings(scenario: ScenarioDef, out: PackedStringArray) -> v
 				var def: TerrainDef = terrain.get(map.rows[cell.y][cell.x])
 				if def == null or not def.buildable or def.id == &"ore":
 					out.append("%s: cell %s is not buildable ground" % [label, cell])
+				var level: String = (
+					map.heights[cell.y][cell.x] if cell.y < map.heights.size() else "0"
+				)
+				levels[level] = true
+				if level == "r":
+					out.append("%s: cell %s is on a ramp" % [label, cell])
 				if taken.has(cell):
 					out.append("%s: cell %s is under %s too" % [label, cell, taken[cell]])
 				taken[cell] = label
+		if levels.size() > 1:
+			out.append("%s: its footprint spans two levels" % label)
 
 
 static func _word(

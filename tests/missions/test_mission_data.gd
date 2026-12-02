@@ -76,20 +76,23 @@ func test_each_rule_fails_a_fixture_broken_for_it() -> void:
 
 
 ## A scenario's buildings stand where a player could build: on the map, on buildable ground, on
-## no ore, and never on each other (P716).
+## no ore, on one level and off ramps, and never on each other (P716).
 func test_buildings_stand_on_clear_buildable_ground() -> void:
 	var scenario: ScenarioDef = ScenarioDef.new()
 	var map: MapDef = MapDef.new()
 	map.rows = PackedStringArray(["....^", ".....", "....o", "....."])
+	map.heights = PackedStringArray(["00000", "00000", "00000", "11rr0"])
 	map.terrain = load("res://data/terrain/standard.tres") as TerrainSetDef
 	scenario.map = map
 	var hq: String = "res://data/units/headquarters.tres"
 	var plant: String = "res://data/units/power_plant.tres"
 	var cases: Dictionary[String, Array] = {
-		"": [[hq, Vector2i(0, 1)]],
+		"": [[hq, Vector2i(0, 0)]],
+		"spans two levels": [[hq, Vector2i(0, 1)]],
+		"is on a ramp": [[plant, Vector2i(2, 2)]],
 		"is not buildable ground": [[plant, Vector2i(3, 0)]],
 		"cell (4, 2) is not buildable ground": [[plant, Vector2i(3, 1)]],
-		"is under": [[hq, Vector2i(0, 1)], [plant, Vector2i(2, 2)]],
+		"is under": [[hq, Vector2i(0, 0)], [plant, Vector2i(2, 1)]],
 		"is off the map": [[plant, Vector2i(4, 3)]],
 	}
 	for want: String in cases:
