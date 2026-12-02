@@ -8,7 +8,8 @@ extends Node
 ##   xvfb-run -a godot --rendering-driver opengl3 --resolution 2560x1440 --path . \
 ##     res://tools/capture/projectile_capture.tscn -- --out=<dir> --case=<name> [--tag=now]
 ## Cases: breaker, wildcatter, tank, heavy, artillery, turret. 2560 x 1440 is the 1280 x 720 base at
-## a device scale of 2. Writes `<tag>-<case>-<phase>-<zoom>.png` for the phases `launch` and `mid`.
+## a device scale of 2. Writes `<tag>-<case>-<phase>-<zoom>.png` for the phases `launch`, `mid` and
+## `late` (P885b: the ticks of flight before the shot is photographed, per case below).
 
 const MAIN_SCENE: String = "res://scenes/main.tscn"
 const SCENARIO: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
@@ -16,20 +17,21 @@ const OUT_ARG: String = "--out="
 const CASE_ARG: String = "--case="
 const TAG_ARG: String = "--tag="
 const ZOOMS: Array[float] = [1.0, 0.75]
+const PHASES: Array[String] = ["launch", "mid", "late"]
 const SETTLE_FRAMES: int = 20
 const SHOT_FRAMES: int = 8
 const TICK_GUARD: int = 600
 const ORIGIN: Vector2i = Vector2i(20, 30)
 ## The target of every case: unarmed, so the attacker's shot is the only one in the air.
 const TARGET: String = "harvester"
-## Case -> [attacker unit, gap in tiles, ticks in flight at the "mid" shot].
+## Case -> [attacker unit, gap in tiles, ticks in flight at the "mid" shot, and at the "late" one].
 const CASES: Dictionary[String, Array] = {
-	"breaker": ["renew_rocket", 3, 7],
-	"wildcatter": ["rocket_squad", 3, 6],
-	"tank": ["light_tank", 3, 3],
-	"heavy": ["heavy_tank", 3, 3],
-	"artillery": ["artillery", 6, 12],
-	"turret": ["defence_turret", 3, 4],
+	"breaker": ["renew_rocket", 3, 4, 8],
+	"wildcatter": ["rocket_squad", 3, 3, 6],
+	"tank": ["light_tank", 3, 3, 5],
+	"heavy": ["heavy_tank", 3, 3, 5],
+	"artillery": ["artillery", 6, 14, 25],
+	"turret": ["defence_turret", 3, 4, 6],
 }
 
 var _out: String = ""
@@ -37,7 +39,7 @@ var _tag: String = "now"
 var _case: String = "breaker"
 var _main: Node
 var _frames: int = 0
-var _phase: int = 0  ## 0 launch, 1 mid.
+var _phase: int = 0  ## 0 launch, 1 mid, 2 late.
 var _flight: int = 0
 var _wait: int = 0
 var _shot_name: String = ""
@@ -90,7 +92,7 @@ func _process(_delta: float) -> void:
 				_phase += 1
 				_flight = 0
 				_guard = 0
-				if _phase > 1:
+				if _phase > 2:
 					get_tree().quit()
 		return
 	if _step == 0 and not _advance():
@@ -101,7 +103,7 @@ func _process(_delta: float) -> void:
 ## Runs one tick per frame (so the layer's trail fills) until the shot has flown the ticks this
 ## phase wants; true when it has. Fails the run when no shot flies.
 func _advance() -> bool:
-	var want: int = 1 if _phase == 0 else int(CASES[_case][2])
+	var want: int = 1 if _phase == 0 else int(CASES[_case][1 + _phase])
 	if _flight >= want:
 		return true
 	_runner().run_ticks(1)
@@ -131,7 +133,7 @@ func _pose(zoom: float) -> void:
 	var camera: RtsCamera = _main.get_node("Camera") as RtsCamera
 	camera.zoom = Vector2(zoom, zoom)
 	camera.centre_on(_at - Vector2(0.0, 14.0))
-	_shot_name = "%s-zoom%03d" % ["launch" if _phase == 0 else "mid", int(round(zoom * 100.0))]
+	_shot_name = "%s-zoom%03d" % [PHASES[_phase], int(round(zoom * 100.0))]
 	_wait = SHOT_FRAMES
 
 
