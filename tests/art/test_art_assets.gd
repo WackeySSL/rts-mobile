@@ -46,17 +46,16 @@ const PATCH_TILES: Array[Array] = [
 	[&"grass", &"grass_b", &"scrub", &"scrub", &"grass", &"rock", &"water", &"sand"],
 	[&"grass_b", &"grass", &"scrub", &"scrub", &"grass_b", &"rock", &"water", &"sand"],
 ]
-## Atlas regions in imported px (STYLE.md, Combat effects): burst, puff, flash, shell, rocket.
+## Atlas regions in imported px (STYLE.md, Combat effects): burst, puff, flash, shell.
 const REGIONS: Array[Rect2i] = [
 	Rect2i(0, 0, 80, 80),
 	Rect2i(84, 0, 56, 56),
 	Rect2i(144, 0, 32, 32),
 	Rect2i(84, 60, 16, 8),
-	Rect2i(84, 72, 36, 12),
 ]
 ## The colours the atlas bakes in (STYLE.md): palette colours, no team colour.
 const ATLAS_COLOURS: PackedStringArray = [
-	"#1C2127", "#5B6670", "#7D8893", "#A9B4BE", "#F2B705", "#F5A524", "#FFD84D", "#FFFFFF"
+	"#1C2127", "#7D8893", "#A9B4BE", "#F2B705", "#F5A524", "#FFD84D", "#FFFFFF"
 ]
 
 
@@ -133,7 +132,7 @@ func test_the_ring_texture_has_the_centre_line_radius_and_stroke_of_the_style_gu
 		assert_str(along).override_failure_message(str(step)).is_equal(want)
 
 
-func test_the_effects_atlas_has_ink_at_the_centre_of_its_five_regions_and_nowhere_else() -> void:
+func test_the_effects_atlas_has_ink_at_the_centre_of_its_four_regions_and_nowhere_else() -> void:
 	var texture: Texture2D = load(ATLAS_PATH)
 	assert_vector(texture.get_size()).is_equal(Vector2(176, 84))
 	var image: Image = texture.get_image()
@@ -153,18 +152,13 @@ func test_the_effects_atlas_has_ink_at_the_centre_of_its_five_regions_and_nowher
 	assert_array(hollow).is_empty()
 
 
-func test_the_effects_atlas_bakes_in_palette_colours_only_and_the_rocket_faces_east() -> void:
+func test_the_effects_atlas_bakes_in_palette_colours_only() -> void:
 	var foreign: PackedStringArray = PackedStringArray()
 	var hex: RegEx = RegEx.create_from_string("#[0-9A-Fa-f]{6}")
 	for found: RegExMatch in hex.search_all(FileAccess.get_file_as_string(ATLAS_PATH)):
 		if not ATLAS_COLOURS.has(found.get_string().to_upper()):
 			foreign.append(found.get_string())
 	assert_array(foreign).is_empty()
-	# The yellow flame core trails 7 px behind the rocket's centre, the orange nose leads 7 px.
-	var image: Image = (load(ATLAS_PATH) as Texture2D).get_image()
-	var centre: Vector2i = REGIONS[4].get_center()
-	assert_that(image.get_pixelv(centre - Vector2i(7, 0))).is_equal(Color("FFD84D"))
-	assert_that(image.get_pixelv(centre + Vector2i(7, 0))).is_equal(Color("F5A524"))
 
 
 func test_each_ground_carries_the_atlas_at_scale_1_clear_of_the_back_button_and_the_sprites(

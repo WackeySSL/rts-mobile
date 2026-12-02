@@ -2950,16 +2950,16 @@ gallery's zoom row shows the Flarejack so at 0.75, 1.0 and 1.5. Phase 1 targets 
 need no other cue.
 
 ## Combat effects (new)
-Five sprites share one sheet, `fx/effects_atlas.svg` (352x168 at 2x, import scale 0.5, so 176x84 px).
+Four sprites share one sheet, `fx/effects_atlas.svg` (352x168 at 2x, import scale 0.5, so 176x84 px; the corner at 84,72, where the rocket was until P882, is clear).
 Quads are drawn in one `_draw()` per layer from these regions (x, y, w, h in px of the imported
 texture), each sprite at the centre of its region, facing east, with `modulate` Color(1, 1, 1, alpha).
 The colours are baked in, all palette colours and none a team colour: burst #F5A524, #FFD84D, #FFFFFF;
-puff #7D8893, #A9B4BE with a #F5A524, #FFD84D core; shell #F2B705, #FFD84D; rocket #A9B4BE, #5B6670
-with #F5A524, #FFD84D; outlines #1C2127. A layer turns shell and rocket by the flight direction and
-leaves the others unturned. Sizes are world px (they scale with the zoom). The Effects layer's times
+puff #7D8893, #A9B4BE with a #F5A524, #FFD84D core; shell #F2B705, #FFD84D; outlines #1C2127. The
+rocket is not in the atlas: it is the baked missile frames of "Projectile frames" (P882), drawn from
+the effects page. A layer turns the shell by the flight direction and leaves the others unturned. Sizes are world px (they scale with the zoom). The Effects layer's times
 run on match time (P752, ADR 0059: `LifeClock`, born at the event's tick, so a pause freezes them);
 a puff's and a burst's lifetimes are `impact_life_ms` and `blast_life_ms` in
-`data/life_settings.tres`. The Projectiles layer follows the interpolated slots. Thin parts (the rocket flame) have a 2 px outline (new), fins 1.5 px, the rest 3 px (at 2x); the muzzle flash has no outline (P765).
+`data/life_settings.tres`. The Projectiles layer follows the interpolated slots. The sprites of the atlas have a 3 px outline at 2x (the muzzle flash none, P765).
 `PUFF` (56) is now only the infantry-death fade (24 px, scaled down); a shell's puff is the `dust` flipbook and a burst the `explosion_smoke` flipbook (`assets/art/fx/`, P765), drawn to the `puff_px` target widths (80 px, 112 px for a rocket) and `BURST_PX` (80 px), their late frames as wide as the target.
 
 Every rule keys on a snapshot column (ADR 0012 section 3). A weapon is `weapon_ids[i]` for the weapon
@@ -2972,17 +2972,22 @@ index `i` of the event or slot (`tank_cannon`, `rocket`, `rifle`); hitscan is `w
 | Effect | Trigger | Region | Size (world px) | Motion and lifetime | Layer |
 | --- | --- | --- | --- | --- | --- |
 | Shell | live slot (`proj_weapon`) of a weapon other than `rocket` | `SHELL` 84,60,16,8 | 16x8 | At the interpolated position, turned along `prev_proj` to the position, for as long as the slot lives. A new slot (its `proj_id` differs from `prev_proj_id`) has no heading: it is not drawn until it has moved, one tick (67 ms), which the muzzle flash covers | Projectiles, z 120 |
-| Rocket | live slot of the weapon `rocket` | `ROCKET` 84,72,36,12 | 36x12 | As the shell; the quad centre is the body centre, the flame trails behind it | z 120 |
+| Rocket | live slot of a weapon whose `proj_kind` row is `wildcatter_rocket` (`rocket`) or `breaker_missile` (`breaker_rocket`) | the page frame `proj/<kind>/<NN>`, 16 headings, 60x40 canvas at most (P881) | 27 and 29 wide | At the interpolated position, the frame of the 16 headings of the move `prev_proj` to the position (`UnitLayer.frame_of` of the grid angle), turned only by the remainder (at most 11.25 degrees on the grid, 22.5 on the screen); the quad centre is the body centre. A new slot has no heading and is not drawn until it has moved, as the shell; no flame, trail or shadow yet (P883, P884, P885). Look approved by Michael 2026-12-02 | z 120 |
 | Muzzle flash | `SHOT` | `FLASH` 144,0,32,32 | 32 (`tank_cannon`), 24 (`rocket`), 16 (`rifle`) | At the muzzle point: the shooter's position plus 31 px (`tank_cannon`) or 13 px (`rocket`, `rifle`) towards the event's target position. Alpha 1 until 40 ms, then linear to 0 at 100 ms | Effects, z 130 |
 | Tracer | `SHOT` of a hitscan weapon (the rifle) | none, a line | #FFD84D 1.5 dp over #1C2127 3.5 dp (the marker stroke rule) | From the muzzle point to the event's target position. Alpha a from 1 to 0 over 120 ms: outline pass at a squared, colour pass at a (the marker fade rule) | z 130 |
 | Impact puff | `IMPACT` (projectiles only) | the `dust` flipbook (P765) | 80 (`tank_cannon`), 112 (`rocket`): the late frames' width | The dust's base on the ground point, one cell by age. Alpha 1 until `impact_hold_ms` (800 ms), then linear to 0 at `impact_life_ms` (1600 ms) | z 130 |
 | Vehicle death | `DIED` of a type that is not infantry | the `explosion_smoke` flipbook (P765) | 80: the late frames' width | The smoke's base on the ground point, one cell by age. Alpha 1 until `blast_hold_ms` (1200 ms), then linear to 0 at `blast_life_ms` (2600 ms) | z 130 |
 | Infantry death | `DIED` of an infantry type | `PUFF` | 24, no growth | At the event position, alpha 0.7 linear to 0 over 700 ms | z 130 |
 
-The regions have 4 px of clear space between them and no ink outside (the rocket's ends at the
-sheet's edge). On grass and sand, in colour and in greyscale, all five read apart by shape at zoom
-0.75 / 1.0 / 1.5; the dark outline keeps the shell body (luminance 180, sand 186) and the cloud (134,
-grass 127) readable.
+The regions have 4 px of clear space between them and no ink outside. On grass and sand, in colour and
+in greyscale, the four read apart by shape at zoom 0.75 / 1.0 / 1.5; the dark outline keeps the shell
+body (luminance 180, sand 186) and the cloud (134, grass 127) readable. The missile frames go on the
+effects page (`FxPage`, keys `proj/<kind>/<NN>`, the kinds `breaker_missile` and `wildcatter_rocket`)
+rasterised once per run at the units' bake scale 1.0 (a texel per px of the 2x art, two per screen px
+on a 2x phone at zoom 1); a kind's width in world px is `proj_px[kind]` in `data/life_settings.tres`,
+0.5 per art px by default. Only `breaker_rocket` and `rocket` have a `proj_kind` row: every other
+weapon with a projectile keeps the SHELL quad above, which changes in P886 (the bomb in P887). A
+hitscan weapon has no slot.
 
 ## Life effects (plan row P135, ADR 0027)
 The effects of the unit-life layers are two hand-written atlases, no team colour. Both are imported at
@@ -4450,4 +4455,5 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-01 | v1.108 (B28, lane s5, a rule change in "Fields"; v1.107 is B26's): the gas field stages are a dark grey-brown crust, so everything fossil (oil and gas) reads dark and only lithium (brine) white, and a Tanker on a mixed field is not read as harvesting lithium. Colours only, by hand, the shapes as drawn: crust #59534C (full), #716B62 (half), #928B80 (dry), black fissures and vent #1F1B17 with a pale grey haze #A9A69F and #D8D6D0 in place of the blue glow. At 32 px the stages measure 84, 96 and 108 (were 173, 152 and 138) and step up as they dry. The rule change: gas shares its grey band with water (83), scrub (97) and rock (110) and is told from them by hue and pattern, not by grey; every other 11-level gap holds. Each gas stage is now more than 40 above the oil stage of its name (was 80) and more than 80 under the darkest brine stage (a new check). |
 | 2026-12-01 | v1.109 (B24, lane s6, ADR 0060 section 8, no rule change; v1.104 is P809a's, v1.105 P809b's, v1.106 P771's, v1.107 B26's, v1.108 B28's): in KRITISK the Heavy Yard's south roller shutter chars with its wall. Its slats, seams, drum, end plates and team lintel are one group, `gate_s`, which `vehicle_factory_dmg2.png` chars 100 and keeps (a gate burns like the wall it sits in; an east gate in a torn wall is hidden with it, P809a). Re-baked by s4; only the dmg2 frame's pixels change, its size stays. Look approved by Michael 2026-12-01 (`claude/b24-proof`). |
 | 2026-12-01 | v1.110 (P881, lane s7, v1.107 is B26's, v1.108 B28's, v1.109 B24's; plan `docs/plans/2026-12-01-projectile-look.md`, a new rule in "Generated art"): "Projectile frames": category `proj`, six lit bodies in 16 headings with an edge shade and no outline (`ArtPalette.lit`). Nothing in the game draws them yet (P882). |
+| 2026-12-02 | v1.111 (P882, lane s7, v1.110 is P881's; plan `docs/plans/2026-12-01-projectile-look.md`, "Combat effects"): the rocket leaves `fx/effects_atlas.svg` (four sprites now, same canvas) and the Projectiles layer draws the two baked missile bodies of P881 (`breaker_missile`, `wildcatter_rocket`) from the effects page by heading, with sizes and the weapon to kind map in `data/life_settings.tres`. The shell keeps its yellow pill (the `SHELL` region, unchanged) until P886. Look approved by Michael 2026-12-02. |
 | 2026-12-02 | v1.113 (P828, lane s9, ADR 0061 section 2 as amended 2026-12-01, a rule change in "Fields"; v1.110 is P881's, v1.111 P882's, v1.112 P883's): a field is one kind, the nearer seat's (P825), so a cross match draws one look and one prop a field, as a mirror match does; the 2 x 2 squares are retired, and oil or gas and brine keep at least `ore_kind_gap_tiles` (6) empty tiles apart. No art changes. |

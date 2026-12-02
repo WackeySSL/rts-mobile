@@ -419,3 +419,18 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var flame_flicker: float = 0.35
 @export var flame_cool: float = 0.25
 @export var glow_color: Color = Color(0.8, 0.32, 0.06)
+
+## The projectile bodies (P882, plan `docs/plans/2026-12-01-projectile-look.md`): which body a
+## weapon's shot is drawn as, per weapon id, a kind of `FxPage.PROJ_FACTION`. Only the two missiles
+## have one: every other weapon with a projectile is the SHELL quad of the effects atlas until P886
+## (a hitscan weapon has no slot). Then how big each kind is drawn, per kind: the width of its
+## frame in world px at zoom 1 (the frame's height follows at its aspect); the defaults are the
+## frame's own size at the 2x art, half its canvas.
+@export var proj_kind: Dictionary[StringName, StringName] = {
+	&"breaker_rocket": &"breaker_missile",
+	&"rocket": &"wildcatter_rocket",
+}
+@export var proj_px: Dictionary[StringName, float] = {
+	&"breaker_missile": 29.0,
+	&"wildcatter_rocket": 27.0,
+}
