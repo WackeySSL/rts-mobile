@@ -17,5 +17,5 @@ mounts = PackedVector2Array()
 bar_lift_px = 8
 pick_lift_px = 4
 muzzle_lift_px = 0
-icon = "res://assets/art/iso/icons/item_proj_wildcatter_rocket.svg"
+icon = ""
 boxes = PackedInt32Array(16, 7, 22, 33, 9, 7, 29, 33, 4, 10, 41, 28, 1, 11, 48, 23, 0, 10, 50, 20, 1, 6, 48, 23, 4, 2, 41, 28, 9, 0, 29, 33, 16, 0, 22, 33, 16, 0, 29, 33, 9, 2, 41, 28, 5, 6, 48, 23, 4, 10, 50, 20, 5, 11, 48, 23, 9, 10, 41, 28, 16, 7, 29, 33)

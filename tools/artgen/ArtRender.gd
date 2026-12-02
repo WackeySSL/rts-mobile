@@ -48,10 +48,15 @@ static func project(p: Vector3) -> Vector2:
 
 ## The face level for a normal in the world: ArtPalette.TOP, LEFT or RIGHT.
 static func level(normal: Vector3) -> int:
-	var shade: float = LIGHT_BASE + normal.dot(LIGHT)
-	if shade >= CUT_TOP:
+	var light: float = shade(normal)
+	if light >= CUT_TOP:
 		return ArtPalette.TOP
-	return ArtPalette.LEFT if shade >= CUT_LEFT else ArtPalette.RIGHT
+	return ArtPalette.LEFT if light >= CUT_LEFT else ArtPalette.RIGHT
+
+
+## The light on a face with this normal in the world: `LIGHT_BASE` plus its dot with `LIGHT`.
+static func shade(normal: Vector3) -> float:
+	return LIGHT_BASE + normal.dot(LIGHT)
 
 
 ## The polygons of `prims` turned by `yaw` degrees about the origin, back to front. `rest` (the
@@ -102,12 +107,13 @@ static func render(
 			poly.prim = i
 			for point: Vector3 in face.points:
 				poly.points.append(project(_turn(point, turn)))
-			poly.fill = _scorch(prim, ArtPalette.tone(faction, prim.material, level(normal)))
-			poly.stroke = _scorch(prim, ArtPalette.edge(faction, prim.material, is_top))
 			if lit:
-				poly.fill = ArtPalette.lit(faction, prim.material, LIGHT_BASE + normal.dot(LIGHT))
+				poly.fill = ArtPalette.lit(faction, prim.material, shade(normal))
 				poly.stroke = ArtPalette.lit_edge(poly.fill)
 				poly.stroke_px = LIT_EDGE_PX
+			else:
+				poly.fill = _scorch(prim, ArtPalette.tone(faction, prim.material, level(normal)))
+				poly.stroke = _scorch(prim, ArtPalette.edge(faction, prim.material, is_top))
 			if broken:
 				(tops if is_top else sides).append(poly)
 				if is_top:

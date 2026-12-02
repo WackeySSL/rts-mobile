@@ -23,7 +23,8 @@ const BRACE: StringName = &"brace"  ## The part of an HQ vehicle's fold-out fram
 @export var art_id: StringName = &""
 ## `fossil` or `renew`, never shown in the game; `neutral` for the damage overlays' sheet.
 @export var faction: StringName = &""
-@export var category: StringName = &"veh"  ## `veh`, `inf` or `bld`; a neutral sheet's is `dmg`.
+## `veh`, `inf`, `bld` or `proj` (a projectile); a neutral sheet's is `dmg`.
+@export var category: StringName = &"veh"
 @export var footprint: int = 0  ## n of an n x n building, 0 for a unit.
 @export var parts: PackedStringArray = PackedStringArray()  ## In file order, `shadow` last.
 @export var counts: PackedInt32Array = PackedInt32Array()  ## Directions per part: 16, 8 or 1.

@@ -17,6 +17,9 @@ const HULL_DIRECTIONS: Dictionary[StringName, int] = {
 ## file is `assets/art/models/<faction>/proj_<name>.tres` (`ArtGen.proj_paths`).
 const PROJ: StringName = &"proj"
 const PROJ_PREFIX: String = "proj_"
+## The shapes the baked light draws (`ArtRender.render`, `lit`); `sphere`, `rod` and `broken`
+## keep the units' three tones.
+const PROJ_SHAPES: Array[StringName] = [&"box", &"wedge", &"prism"]
 const TURNING_DIRECTIONS: int = 16  ## A turret and a head turn in 16 steps.
 ## The cast shadow is a frame set of its own (P99b): one frame per hull frame, never authored.
 const SHADOW: StringName = &"shadow"
@@ -705,7 +708,9 @@ func _burn_problems() -> PackedStringArray:
 
 
 ## A projectile's rules: its id starts with `PROJ_PREFIX` (and only a projectile's does), it is a
-## hull with no team colour, no pose, no emitter and no lift (`PROJ`).
+## hull with no team colour, no pose (so no `char`), no emitter and no lift (`PROJ`), and it holds
+## only what `ArtRender`'s baked light draws: boxes, wedges and prisms of a lit material, with no
+## detail level, decal or damage stage (each of those adds the units' three tones).
 func _proj_problems() -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	if String(art_id).begins_with(PROJ_PREFIX) != (category == PROJ):
@@ -716,8 +721,15 @@ func _proj_problems() -> PackedStringArray:
 		return found
 	if parts() != [&"hull"] or not poses.is_empty() or not emitters.is_empty() or flies():
 		found.append("%s: a projectile is a hull, with no pose, emitter or lift" % art_id)
-	for prim: ArtPrim in primitives(&"hull"):
+	if detail > 0 or not decals.is_empty():
+		found.append("%s: a projectile has no detail level or decal" % art_id)
+	for prim: ArtPrim in _parsed():
 		if prim.material == ArtPalette.TEAM:
 			found.append("%s: a projectile has no team colour" % art_id)
-			break
+		elif prim.material == ArtPalette.INTERIOR:
+			found.append("%s: a projectile has no interior: %s" % [art_id, prim.line])
+		if prim.shape not in PROJ_SHAPES:
+			found.append("%s: a projectile is boxes, wedges and prisms: %s" % [art_id, prim.line])
+		if prim.detail >= 0 or prim.damage > 0:
+			found.append("%s: a projectile prim has no detail or damage: %s" % [art_id, prim.line])
 	return found

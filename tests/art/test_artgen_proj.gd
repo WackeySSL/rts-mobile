@@ -15,11 +15,12 @@ const IDS: Array[String] = [
 ## SHA-256 of every file the six models make, path and text, in path order. A change to a model, to
 ## `ArtPalette.lit` or to the renderer moves it: regenerate (`bash scripts/gen-art.sh`), look at the
 ## frames on the gallery sheet, then pin the new value.
-const GOLDEN: String = "8ab51c522769354e1844b4c54da81dc1ee2eb1901c225f076405ef8e62b26a3a"
+const GOLDEN: String = "a7fc60e372bc23625417b0c865404a19881179cff9063901745bfcc2dbd6300d"
 const SIDE_PX: int = 32
 ## A projectile is a thin body, not a squad: at 32 px along its long side it covers fewer pixels
 ## than a unit (`test_artgen_readability`'s 150) and is mostly one material, so its spread of
-## tones comes from the light alone. Measured lows at P881: 104 px (AA shell) and 53 (tank shell).
+## tones comes from the light alone. Measured lows at P881: 104 body px (AA shell) and a spread of
+## 53 (tank shell).
 const MIN_BODY_PX: int = 90
 const MIN_SPREAD: float = 45.0  ## Luminance, 5th to 95th percentile, 0 to 255.
 const MIN_ZOOM1_PX: int = 16  ## Opaque px at zoom 1 (scale 0.5) in every heading.
@@ -113,20 +114,62 @@ func test_the_light_runs_from_a_cool_shade_to_a_white_lit_face() -> void:
 
 
 func test_a_projectile_has_no_team_colour_no_pose_and_a_proj_id() -> void:
-	var model: ArtModel = (load(IDS[5]) as ArtModel).duplicate() as ArtModel
-	model.prims = PackedStringArray(
-		["prism hull team 0 0 -0.03 0.3 0.06 0.06 axis=x"] + Array(model.prims)
+	assert_str(_refusals(["prism hull team 0 0 -0.03 0.3 0.06 0.06 axis=x"])).contains(
+		"no team colour"
 	)
-	assert_str("\n".join(model.problems())).contains("no team colour")
-	model = (load(IDS[5]) as ArtModel).duplicate() as ArtModel
+	var model: ArtModel = _missile()
 	model.emitters = PackedStringArray(["exhaust -0.3 0 0"])
 	assert_str("\n".join(model.problems())).contains("no pose, emitter or lift")
-	model = (load(IDS[5]) as ArtModel).duplicate() as ArtModel
+	model = _missile()
+	model.poses = PackedStringArray(["dmg2 0 hull char 60"])
+	assert_str("\n".join(model.problems())).contains("no pose, emitter or lift")
+	model = _missile()
+	model.fly_px = 8
+	assert_str("\n".join(model.problems())).contains("no pose, emitter or lift")
+	assert_str(_refusals(["box turret graphite 0 0 0 0.05 0.05 0.05"])).contains(
+		"no pose, emitter or lift"
+	)
+	model = _missile()
 	model.art_id = &"breaker_missile"
 	assert_str("\n".join(model.problems())).contains("a projectile's and only")
 	model.art_id = &"proj_breaker_missile"
 	model.category = &"veh"
 	assert_str("\n".join(model.problems())).contains("a projectile's and only")
+
+
+func test_a_projectile_holds_only_what_the_baked_light_draws() -> void:
+	assert_str(_refusals(["box hull interior 0 0 -0.03 0.1 0.06 0.06"])).contains("no interior")
+	for line: String in [
+		"sphere hull ceramic 0 0 -0.03 0.06 0.06 0.06",
+		"rod hull graphite -0.1 0 0 0.1 0 0 4",
+		"broken hull ceramic -0.05 0 -0.03 0.1 0.06 0.06 teeth=3 low=0.3",
+	]:
+		assert_str(_refusals([line])).override_failure_message(line).contains(
+			"boxes, wedges and prisms"
+		)
+	for line: String in [
+		"box hull graphite 0 0 -0.03 0.1 0.06 0.06 detail=1",
+		"box hull graphite 0 0 -0.03 0.1 0.06 0.06 damage=1 group=p1",
+	]:
+		assert_str(_refusals([line])).override_failure_message(line).contains("no detail or damage")
+	var model: ArtModel = _missile()
+	model.detail = 1
+	assert_str("\n".join(model.problems())).contains("no detail level or decal")
+	model = _missile()
+	model.decals = PackedStringArray(["hazard 6 front 0.5 0.55 0.5"])
+	assert_str("\n".join(model.problems())).contains("no detail level or decal")
+
+
+## A fresh copy of the Breaker missile, valid until a test changes it.
+func _missile() -> ArtModel:
+	return (load(IDS[5]) as ArtModel).duplicate() as ArtModel
+
+
+## The problems of the Breaker missile with `lines` added to its primitives, one per line.
+func _refusals(lines: Array[String]) -> String:
+	var model: ArtModel = _missile()
+	model.prims = PackedStringArray(lines + Array(model.prims))
+	return "\n".join(model.problems())
 
 
 func test_every_heading_reads_at_32_px_in_greyscale_and_shows_at_zoom_1() -> void:

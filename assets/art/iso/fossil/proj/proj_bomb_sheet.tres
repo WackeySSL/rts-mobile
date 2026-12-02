@@ -17,5 +17,5 @@ mounts = PackedVector2Array()
 bar_lift_px = 8
 pick_lift_px = 4
 muzzle_lift_px = 0
-icon = "res://assets/art/iso/icons/item_proj_bomb.svg"
+icon = ""
 boxes = PackedInt32Array(16, 8, 20, 32, 8, 8, 29, 32, 2, 10, 39, 27, 0, 11, 44, 23, 1, 11, 44, 18, 0, 6, 44, 23, 2, 3, 39, 27, 8, 0, 29, 32, 16, 0, 20, 32, 15, 0, 29, 32, 11, 3, 39, 27, 8, 6, 44, 23, 7, 11, 44, 18, 8, 11, 44, 23, 11, 10, 39, 27, 15, 8, 29, 32)

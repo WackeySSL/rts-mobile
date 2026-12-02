@@ -44,8 +44,19 @@ class Shot:
 	var cut: int = 0  ## A damage patch: the stage's cut row in the body's canvas.
 
 
-## The model files, sorted.
+## The model files, sorted: every `ArtModel` but the projectiles (`proj_paths`).
 static func model_paths() -> Array[String]:
+	return _model_files(false)
+
+
+## The projectile model files (`ArtModel.PROJ`, `proj_*.tres`), sorted. `model_paths` leaves them
+## out: they are no unit or building, so the roster, the index and the item cards skip them.
+static func proj_paths() -> Array[String]:
+	return _model_files(true)
+
+
+## The `ArtModel` files under `MODELS_DIR`, sorted: the projectiles' when `proj`, else the rest.
+static func _model_files(proj: bool) -> Array[String]:
 	var found: Array[String] = []
 	for faction: String in DirAccess.get_directories_at(MODELS_DIR):
 		for file: String in DirAccess.get_files_at(MODELS_DIR.path_join(faction)):
@@ -53,21 +64,8 @@ static func model_paths() -> Array[String]:
 			# flipbook's model (ADR 0059 section 3), not an `ArtModel`.
 			var name: String = tres_name(file)
 			if name != "" and not name.ends_with("_detail.tres") and not name.ends_with("_fx.tres"):
-				if not name.begins_with(ArtModel.PROJ_PREFIX):
+				if name.begins_with(ArtModel.PROJ_PREFIX) == proj:
 					found.append(MODELS_DIR.path_join(faction).path_join(name))
-	found.sort()
-	return found
-
-
-## The projectile model files (`ArtModel.PROJ`, `proj_*.tres`), sorted. `model_paths` leaves them
-## out: they are no unit or building, so the roster, the index and the item cards skip them.
-static func proj_paths() -> Array[String]:
-	var found: Array[String] = []
-	for faction: String in DirAccess.get_directories_at(MODELS_DIR):
-		for file: String in DirAccess.get_files_at(MODELS_DIR.path_join(faction)):
-			var name: String = tres_name(file)
-			if name.begins_with(ArtModel.PROJ_PREFIX):
-				found.append(MODELS_DIR.path_join(faction).path_join(name))
 	found.sort()
 	return found
 
