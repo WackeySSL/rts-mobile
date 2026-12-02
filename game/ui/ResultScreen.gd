@@ -22,8 +22,9 @@ extends ModalFrame
 ## seed) and MISSIONS (`leave_match` to the Missions screen). The banner rule is the skirmish's.
 ## A lost mission (P733) puts the `MissionRetryOffer` in the slot in place of the Double XP offer
 ## (a loss pays no XP, and the screen keeps one offer): "RETRY WITH +500 CREDITS", only while the
-## ad is ready. Its grant runs in the reward callback (the ads layer saves it); the screen then starts
-## the mission through `MenuFlow.start_mission`, which takes the grant, as RETRY's buttons wait.
+## ad is ready. Its grant runs in the reward callback (the ads layer saves it); the screen then
+## starts the mission through `MenuFlow.start_mission`, which takes the grant, as RETRY's buttons
+## wait.
 
 ## The phone's Back button was used on the shown result (UiSounds plays the back cue).
 signal back_requested
