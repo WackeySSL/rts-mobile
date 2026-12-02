@@ -18,3 +18,7 @@ frame and its shadow on it.
 Read: the artillery shell stands about 80 px above its shadow at the top of the lob and comes down
 nose-first, the shadow shrinking and fading at the top; the missile rises over its first quarter
 second, tilts a little and keeps its exhaust on the tail; the shadow is a soft dark ellipse.
+
+The late phase is not the impact frame (artillery 25 of about 29 ticks; the missiles 8 and 6): the body is
+still some px above its shadow there, and the layer never draws the impact tick itself. The tests pin
+the landing: at t = 1 the body is on its shadow to the pixel.
