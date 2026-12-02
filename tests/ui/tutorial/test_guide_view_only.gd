@@ -84,9 +84,12 @@ const GOLDEN_TICKS: int = 1193
 ## every tick of Basics equal to main's once types are compared by id, with no HQ vehicle in it;
 ## ticks and words did not move. Before: 4815221206743213995 landscape and
 ## -5700302159556662139 portrait.
-const GOLDEN_HASH: int = 3059407895444157266
+## Re-pinned for P825 (exception 36, ADR 0061 as amended 2026-12-01): Basics is a cross match, and
+## its lesson field is now the player's oil throughout and the enemy's field brine; the ticks and
+## the words did not move. Before: 3059407895444157266 landscape and -123151905391845645 portrait.
+const GOLDEN_HASH: int = -7689414321166958455
 const GOLDEN_TICKS_PORTRAIT: int = 1195
-const GOLDEN_HASH_PORTRAIT: int = -123151905391845645
+const GOLDEN_HASH_PORTRAIT: int = -2854302848956694413
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

@@ -1,0 +1,46 @@
+extends GdUnitTestSuite
+## P825 (ADR 0061 section 2, as amended 2026-12-01; plan 2026-12-01-separate-fields, "Harvest and
+## yield"): mirror matches are untouched by whole fields. The seed-42 trajectory of each shipped
+## mirror scenario, every mobile row but the harvesters of both players sent to the map centre at
+## tick 0 (the harvesters work their fields), and played for 900 ticks, ends on the state hash it
+## gave on `main` before P825. The pins were taken on `origin/main` at ef30cd64d with this file
+## alone (the run on this tree gives the same four hashes).
+
+const SEED: int = 42
+const TICKS: int = 900
+const BEFORE: Dictionary[String, int] = {
+	"res://data/scenarios/skirmish_kestrel_flats_fossil_mirror.tres": 3761639883923837411,
+	"res://data/scenarios/skirmish_kestrel_flats_renew_mirror.tres": 8394807321502105371,
+	"res://data/scenarios/skirmish_curlew_crags_fossil_mirror.tres": 3510035112849468906,
+	"res://data/scenarios/skirmish_heron_fords_renew_mirror.tres": -3366028778219846336,
+}
+
+
+func test_every_mirror_scenario_ends_on_its_hash_from_before_whole_fields() -> void:
+	for path: String in BEFORE:
+		var world: World = _play(path)
+		assert_int(world.state_hash()).override_failure_message(path).is_equal(BEFORE[path])
+
+
+@warning_ignore("integer_division")
+func _play(path: String) -> World:
+	var scenario: ScenarioDef = load(path) as ScenarioDef
+	var world: World = World.from_scenario(scenario, DetRandom.create(SEED, DetRandom.STREAM_SIM))
+	var loop: MatchLoop = MatchLoop.create(scenario, path, SEED, world)
+	var queued: Array[Command] = []
+	for player: int in [1, 2]:
+		var ids: PackedInt32Array = PackedInt32Array()
+		for row: int in world.unit_id.size():
+			var type: int = world.type_index[row]
+			if (
+				world.owner[row] == player
+				and world.type_speed[type] > 0
+				and world.type_harvest[type] == 0
+			):
+				ids.append(world.unit_id[row])
+		if not ids.is_empty():
+			queued.append(Command.move(player, ids, world.map_w / 2, world.map_h / 2))
+	for _tick: int in TICKS:
+		loop.step(world, queued)
+		queued = []
+	return world

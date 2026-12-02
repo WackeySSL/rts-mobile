@@ -87,7 +87,7 @@ func test_rules_file_holds_the_starting_ints_and_the_defaults_equal_the_frozen_f
 		"ore_start": 20,
 		"ore_cell_max": 20,
 		"ore_regrow_ticks": 150,
-		"ore_mixed_percent": 200,
+		"ore_mixed_percent": 100,  # P825 (whole fields).
 		"ore_regrow_units": 1,
 		"credits_per_ore": 25,
 		"harvest_ticks_per_ore": 3,
@@ -129,7 +129,7 @@ func test_rules_file_holds_the_starting_ints_and_the_defaults_equal_the_frozen_f
 		"ramp_width_max": 8,
 		"ramp_length_max": 2,
 		"ramp_corner_depth_min": 2,
-		"ore_square_cells": 2,  # P811 (ADR 0061 section 2).
+		"ore_kind_gap_tiles": 6,  # P825 (ADR 0061 section 2; was ore_square_cells).
 		"exit_wait_ticks": 4,
 		"exit_max_ticks": 30,
 		"splash_percent": 0,  # ECO1s2 (ADR 0064 section 2): splash off.

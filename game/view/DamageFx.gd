@@ -3,7 +3,9 @@ extends RefCounted
 ## The damage particles of `AirFx` (ADR 0029 section 6, ADR 0028 section 6, plan P148): which
 ## damaged building or vehicle puffs what, into the `FxRing` of 80 slots (`life.damage_slots`). A
 ## shown, complete building at SKADET only smokes: grey `smoke` from the one of its damage points
-## that `LifeClock.pick` names, no fire, glow, jet or sparks (Michael, 2026-11-29, P754). At KRITISK
+## that `LifeClock.pick` names, no fire, glow or sparks (Michael, 2026-11-29, P754), but a `dmg_gas`
+## point also burns its `jet` (nozzle on the point, away from the wall: leftwards at a point left of
+## the centre) with a weak `glow` (Michael, 2026-12-01, B26; the one exception). At KRITISK
 ## the fire comes from the broken parts: every `burn2` point of its sheet (P754, up to
 ## `damage_burning_points[1]`) burns with black `soot`, a small `fire`, a strong `glow` and sparks,
 ## and its `dmg_spark` points spark. A sheet with no `burn2` point burns the picked damage point and
@@ -17,9 +19,9 @@ extends RefCounted
 ## tile emit nothing; a blackout does not stop a fire. `reduced` keeps smoke, fire and glow and
 ## drops sparks, embers and the crater's smoke. A glow is steady: one per burning point, and the
 ## flame it lights is born with it: a point has a grid of `span` ticks (`ceil(damage_emit_ms[fire] x
-## 15 / 1000)`, 8) with a phase of its own, and on every grid tick the fire (or the jet, at a gas
-## point: it takes the fire's cycle at both stages, so the SKADET and the KRITISK glow follow each
-## other with no gap and no overlap) and its glow are born together; a glow lives exactly `span`
+## 15 / 1000)`, 8) with a phase of its own, and on every grid tick the fire (or the jet, at a
+## SKADET gas point: it takes the fire's cycle, so its glow and the KRITISK glow follow each other
+## with no gap and no overlap) and its glow are born together; a glow lives exactly `span`
 ## ticks and a flame holds its alpha as long. A crater's embers ride the grid of the ember's rate
 ## with the faint glow.
 
@@ -348,8 +350,12 @@ func _burn(
 			continue
 		var code: int = _p_type[first + point]
 		var kinds: int = point * 8
-		if stage == 1:  # SKADET only smokes (P754): no fire, glow, jet or sparks.
+		if stage == 1:  # SKADET only smokes (P754); a gas point also burns a jet (B26).
 			_cloud(Style.SMOKE, id, spot, tick, kinds)
+			if code == GAS and _on_grid(Style.GLOW_JET, id, tick, kinds + 1):
+				# It points away from the wall: leftwards at a point left of the centre.
+				_birth(Style.JET, spot, tick, id, 1 if _p_at[first + point].x < 0.0 else 0)
+				_birth(Style.GLOW_JET, spot, tick, id, 0)
 			continue
 		_cloud(Style.SOOT, id, spot, tick, kinds)
 		if code != SPARKS:

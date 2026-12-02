@@ -47,15 +47,7 @@ static func run(
 		return out
 	tracked = walk(r, top, terrain, World.MoveClass.TRACKED)
 	var reached: PackedInt32Array = distance(tracked, size, r.starts[0])
-	out.append_array(
-		_ore_problems(
-			r,
-			preset,
-			reached,
-			distance(tracked, size, r.starts[1]),
-			rules.ore_square_cells if rules != null else RulesDef.new().ore_square_cells
-		)
-	)
+	out.append_array(_ore_problems(r, preset, reached, distance(tracked, size, r.starts[1])))
 	out.append_array(_build_problems(r, preset, terrain, rules))
 	if out.is_empty():
 		out.append_array(map_of(r, preset, terrain).validate(rules, r.starts))
@@ -116,15 +108,11 @@ static func _fill(
 	return true
 
 
-## Ore: every field reachable and with balanced kinds (`kinds_balanced`), the nearest-tile ground
+## Ore: every field reachable, the nearest-tile ground
 ## distances of the seats equal as lists, and at least `ore_safe` fields within `ore_safe_dist` of
 ## each start.
 static func _ore_problems(
-	r: MapGen.Result,
-	preset: MapGenPresetDef,
-	from_a: PackedInt32Array,
-	from_b: PackedInt32Array,
-	square: int
+	r: MapGen.Result, preset: MapGenPresetDef, from_a: PackedInt32Array, from_b: PackedInt32Array
 ) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	var list_a: PackedInt32Array = PackedInt32Array()
@@ -139,8 +127,6 @@ static func _ore_problems(
 			continue
 		list_a.append(near_a)
 		list_b.append(near_b)
-		if not kinds_balanced(cells, r.cols, square):
-			out.append("an ore field does not split its two kinds evenly")  # alloc-ok
 		safe_a += 1 if near_a <= preset.ore_safe_dist else 0
 		safe_b += 1 if near_b <= preset.ore_safe_dist else 0
 	list_a.sort()
@@ -150,16 +136,6 @@ static func _ore_problems(
 	if safe_a < preset.ore_safe or safe_b < preset.ore_safe:
 		out.append("a seat has too few safe ore fields")
 	return out
-
-
-## Whether the field `cells` (tile indices on a map `cols` wide) holds both kinds in equal number
-## under the block chequer of `square` cells (`WorldLoad.cell_kind`, ADR 0061 section 2).
-@warning_ignore("integer_division")
-static func kinds_balanced(cells: PackedInt32Array, cols: int, square: int) -> bool:
-	var lithium: int = 0
-	for cell: int in cells:
-		lithium += WorldLoad.cell_kind(cell % cols, cell / cols, square)
-	return 2 * lithium == len(cells)
 
 
 ## The buildable square round each start: buildable ground, low, and no ramp within the rules'

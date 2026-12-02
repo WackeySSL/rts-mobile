@@ -1019,6 +1019,13 @@ and KRITISK.**
   re-baked hull and dmg2 and its three door frames. `BuildingDoors` shows them as it showed the SVG
   frames. Look approved by Michael 2026-12-01 (the lighter drum kept; `claude/p799b-shots`).
 
+**Implementation note (P805, 2026-12-01): the Oil Works' arm is the second element door.**
+- `refinery`'s `door` part is five frames `refinery_door_f0-f4.png` from the same `_element` path:
+  the arm (mast, boom, hose, coupling, pump lamp) alone on its canvas, with no hull copy, so the
+  hull, dmg2, shadow and item card are byte-identical to before. Its prims follow the model's last
+  `broken` line, so no earlier prim's seed moved. `BuildingDoors` shows frame 0 always (ADR 0060
+  section 10).
+
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
   - The manifest and budgets (§5, §7).

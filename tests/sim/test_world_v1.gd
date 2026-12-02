@@ -41,7 +41,7 @@ const RULES: Dictionary[String, int] = {
 	"ore_start": 20,
 	"ore_cell_max": 20,
 	"ore_regrow_ticks": 150,
-	"ore_mixed_percent": 200,
+	"ore_mixed_percent": 100,  # P825 (whole fields).
 	"ore_regrow_units": 1,
 	"credits_per_ore": 25,
 	"harvest_ticks_per_ore": 3,
@@ -79,7 +79,7 @@ const RULES: Dictionary[String, int] = {
 	"ramp_width_max": 8,
 	"ramp_length_max": 2,
 	"ramp_corner_depth_min": 2,
-	"ore_square_cells": 2,  # P811 (ADR 0061 section 2).
+	"ore_kind_gap_tiles": 6,  # P825 (ADR 0061 section 2; was ore_square_cells).
 	"exit_wait_ticks": 4,
 	"exit_max_ticks": 30,
 	"splash_percent": 0,  # ECO1s2 (ADR 0064 section 2): splash off.
@@ -146,7 +146,7 @@ func test_a_hand_built_world_has_the_rule_defaults_and_the_default_stream() -> v
 	for info: Dictionary in defaults.get_property_list():
 		if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
 			fields.append(String(info["name"]))
-	# P792: 2 exit; P811: ore_square_cells; P812: 2 yield; ECO1s2: splash_percent.
+	# P792: 2 exit; P825: ore_kind_gap_tiles; P812: 2 yield; ECO1s2: splash_percent.
 	assert_int(fields.size()).is_equal(61)
 	for field: String in fields:
 		assert_that(world.get(field)).override_failure_message(field).is_equal(defaults.get(field))
@@ -424,7 +424,7 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	# P809s type_door_depth_e.
 	assert_int(packed.size()).is_equal(219)
 	# ints: P286, P512, P573, P681, P681b; P792 the two exit rules; P701 the two mission ints;
-	# P811 ore_square_cells; P812 the two yield rules; ECO1s2 splash_percent.
+	# P825 ore_kind_gap_tiles; P812 the two yield rules; ECO1s2 splash_percent.
 	assert_int(ints.size()).is_equal(88)
 	# Every Packed*Array is an int32 table but the byte map tables and the names. Members that are
 	# neither an int nor a Packed*Array sit in no list: the id tables, the stream, the four helper

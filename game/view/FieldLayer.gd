@@ -5,16 +5,16 @@ extends TileMapLayer
 ## field is a group of ore cells joined side to side or corner to corner (`snap.ore_cell`, fixed for
 ## the match), numbered by its lowest cell: the field of `MapDef.field_kinds` (plan P79). Each cell
 ## shows a stage tile over its `ore` ground in its own look: a FOSSIL cell (`snap.ore_kind`) in its
-## field's kind, oil or gas, and a LITHIUM cell as brine, so a cross match draws the block chequer
-## and a mirror match one look. The stage is full above two thirds of `ore_cell_max` (the
-## snapshot's, the World's effective value), half above one third, else dry, and written only when
-## it changes, on a new tick. Each field stands its FOSSIL prop on its FOSSIL cell nearest the
-## field's middle and a brine intake on its LITHIUM cell nearest it (the lowest of equals; none for
-## a kind the field lacks), each with its cast shadow, in `Props` at z 1: all the shadows, then the
-## bodies. An oil field's FOSSIL prop is a pumpjack (P830) that nods on match time (`animate`,
-## `LifeClock`, so it freezes with the match) from a phase of its own, while the field's FOSSIL
-## cells hold oil; it stands still when they are dry and under `life.reduced`. A gas field keeps the
-## wellhead. A frame's region is written only when the frame changes.
+## field's kind, oil or gas, and a LITHIUM cell as brine; a field is one kind (ADR 0061 section 2,
+## as amended 2026-12-01), so every field draws one look. The stage is full above two thirds of
+## `ore_cell_max` (the snapshot's, the World's effective value), half above one third, else dry, and
+## written only when it changes, on a new tick. Each field stands its FOSSIL prop on its FOSSIL cell
+## nearest the field's middle and a brine intake on its LITHIUM cell nearest it (the lowest of
+## equals; none for a kind the field lacks), each with its cast shadow, in `Props` at z 1: all the
+## shadows, then the bodies. An oil field's FOSSIL prop is a pumpjack (P830) that nods on match time
+## (`animate`, `LifeClock`, so it freezes with the match) from a phase of its own, while the field's
+## FOSSIL cells hold oil; it stands still when they are dry and under `life.reduced`. A gas field
+## keeps the wellhead. A frame's region is written only when the frame changes.
 
 const Z_PROPS: int = 1  ## With the decals: over the ground, under the unit shadows (2).
 const STAGE_NONE: int = 255

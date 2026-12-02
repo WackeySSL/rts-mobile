@@ -8,7 +8,12 @@ extends GdUnitTestSuite
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 
 const PINNED_VERSION: int = 9
-const PINNED_DIGEST: String = "52b3cd845c08446b"
+## P825 (plan 2026-12-01-separate-fields; ADR 0061 section 2, as amended 2026-12-01) took
+## `MapCheck.kinds_balanced` and its rule argument out of the check: code, but no generated output
+## (the check never refused a map of the grid, and the generated-map pins of tests/sim/mapgen hold),
+## so the digest moves and VERSION stays 9; P826 bumps it to 10 with the seat and gap checks.
+## Before: 52b3cd845c08446b.
+const PINNED_DIGEST: String = "3e1f3f161659bc6a"
 const SOURCES: Array[String] = ["res://game/sim/mapgen", "res://data/mapgen"]
 const BUMP_NOTE: String = (
 	"The generator code or a preset changed: bump MapGen.VERSION, then update"
