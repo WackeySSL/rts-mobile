@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TutorialScriptDef" format=3]
+
+[ext_resource type="Script" path="res://game/ai/TutorialScriptDef.gd" id="1_uhblo"]
+[ext_resource type="Script" path="res://game/ai/TutorialStepDef.gd" id="2_a0o5r"]
+
+[sub_resource type="Resource" id="Resource_2igbv"]
+script = ExtResource("2_a0o5r")
+id = &"go"
+target = 0
+target_tile = Vector2i(39, 10)
+
+[sub_resource type="Resource" id="Resource_pc7m0"]
+script = ExtResource("2_a0o5r")
+id = &"away"
+threshold = 1800
+action = 2
+target = 0
+target_tile = Vector2i(46, 2)
+
+[resource]
+script = ExtResource("1_uhblo")
+steps = Array[ExtResource("2_a0o5r")]([SubResource("Resource_2igbv"), SubResource("Resource_pc7m0")])
+id = &"c1m5_reckless"
+think_period = 5

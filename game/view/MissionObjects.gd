@@ -31,6 +31,9 @@ const GROUND: int = 0
 const OVERHEAD: int = 1
 const SHOWN: int = 2
 const ART: String = "res://assets/art/svg/missions/"
+## A map decal's art scale: full size, so the wreck reads as a crashed aircraft (Michael,
+## 2026-12-02); a lying item stays at half.
+const DECAL_SCALE: float = 1.0
 ## The looks an item or a map decal may name, each to its art file under `ART`.
 const ITEM_LOOKS: Dictionary[StringName, String] = {
 	&"recorder": "recorder.svg",
@@ -182,7 +185,9 @@ func _find_decals(snap: MatchSnapshot, player: int) -> void:
 			var at: Vector2i = (
 				cell * World.MILLI_PER_TILE + Vector2i.ONE * (World.MILLI_PER_TILE / 2)
 			)
-			_add_centred(GROUND, _items.get(map.decal_looks[index], _items[&"wreck"]), at, 0.5)
+			_add_centred(
+				GROUND, _items.get(map.decal_looks[index], _items[&"wreck"]), at, DECAL_SCALE
+			)
 
 
 ## Found items: lying at their place, or the carried icon over their holder.
