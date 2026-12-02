@@ -118,8 +118,8 @@ const _LEVELS: Dictionary[String, Array] = {
 		3,
 		1350,
 		1800,
-		3600,
-		5000,
+		4500,  # AI2d: Hard waits for a bigger army (was 3600).
+		7000,  # AI2d (was 5000).
 		30,
 		150,
 		7200,  # AI1: the all-in 3 min earlier (was 9900).

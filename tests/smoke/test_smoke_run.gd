@@ -720,8 +720,9 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# AI2b (the wave's siege of the buildings that hold it off) moved AI2a's [1, 1, 423],
 	# [2, 2, 669] and [1, 1, 407]. Every drop is expired.
 	# AI2d (Hard opens like Normal; it rebuilds support after the army and holds credits only
-	# for its order) moved Hard's [1, 1, 426] and [1, 1, 712]. Every drop is expired.
-	var cases: Array = [[1, hard, [3, 3, 497]], [2, hard, [0, 0, 655]], [1, NORMAL, [1, 1, 421]]]
+	# for its order; its first wave waits for 7000 from tick 4500) moved Hard's [1, 1, 426] and
+	# [1, 1, 712]. Hard seed 1 has 1 stale drop that is not expired, inside the limit.
+	var cases: Array = [[1, hard, [2, 1, 473]], [2, hard, [5, 5, 614]], [1, NORMAL, [1, 1, 421]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0
