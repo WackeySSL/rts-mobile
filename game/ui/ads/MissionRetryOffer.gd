@@ -30,6 +30,7 @@ var _armed_at_ms: int = 1 << 60
 
 func _init() -> void:
 	super()
+	_follows_screen = true  # It sits in an OfferSlot.
 	name = &"MissionRetryOffer"
 	configure(
 		null, PLACEMENT, settings.reward_retry_text % settings.reward_retry_credits, Callable()
@@ -106,22 +107,3 @@ func _on_pressed() -> void:
 		return
 	on_reward = svc.grant_mission_retry.bind(_mission)
 	super()
-
-
-## The slot hides itself while this offer is hidden, so the base's parent test would never let the
-## offer show: the offer follows the screen (the slot's owner) instead.
-func _screen_shown() -> bool:
-	var screen: CanvasItem = _find_scope() as CanvasItem
-	return is_inside_tree() and (screen == null or screen.is_visible_in_tree())
-
-
-func _bind_parent() -> void:
-	var screen: CanvasItem = _find_scope() as CanvasItem
-	if screen != null and not screen.visibility_changed.is_connected(refresh):
-		screen.visibility_changed.connect(refresh)
-
-
-func _unbind_parent() -> void:
-	var screen: CanvasItem = _find_scope() as CanvasItem
-	if screen != null and screen.visibility_changed.is_connected(refresh):
-		screen.visibility_changed.disconnect(refresh)
