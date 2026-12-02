@@ -20,6 +20,7 @@ corner_raise = 10
 corner_wobble = 3
 ore_w = 4
 ore_h = 3
+ore_tries = 200
 ridge_count = 3
 ridge_length = 16
 start_clear = 12

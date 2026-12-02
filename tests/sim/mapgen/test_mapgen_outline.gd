@@ -18,17 +18,28 @@ const EXTRA_SEEDS: int = 20
 ## decor changes the stream after the landforms, so attempts fail and re-roll on other seeds, and
 ## the grid's bases moved (31 -> 34, 5000 -> 5001) off two maps that now fall back: a new sample of
 ## landforms, not a new rule. Before B11b (old grid): 22, 62, 78; the old grid on B11b: 19, 58, 87.
-const MAPS_WITH_DEFECT: Dictionary[String, int] = {"water": 21, "raised": 54, "rock": 73}
+## P826 (the generator's seat and gap checks, ADR 0061 section 2 as amended 2026-12-01; map_3's
+## `ore_tries` 200): its extra ore draws move the shared stream, so later attempts re-roll other
+## landforms; the seat and gap rules themselves refused no draw in the replay of the failing seeds.
+## The margin is to be won back in the parked follow-up "P815 outline ratchets (where ridge meets
+## water)". Raised 54 -> 58 (plateau outlines of the re-rolled seeds), rock 73 -> 76 (rock growth on
+## them); water held at 20 of 21.
+const MAPS_WITH_DEFECT: Dictionary[String, int] = {"water": 21, "raised": 58, "rock": 76}
 ## Measured: 602 rock cells (both halves) outside the 37 (before B11b 583; P694c had 1,150, before
 ## rock growth). Rock growth lays 2 x 2 blocks where no round blob fits, and their corners are
 ## square turns, so the rock O3 is pinned apart (measured: 123 per mille, before B11b 118, P694c
 ## had 64, rock growth 109), above the plan's 100.
 const ROCK_O3_PERMILLE: int = 123
-const ROCK_CELLS_OUTSIDE: int = 602
+## P826: 602 -> 623 (rock growth on the re-rolled landforms; see MAPS_WITH_DEFECT).
+const ROCK_CELLS_OUTSIDE: int = 623
 ## Measured O4: water 57, raised 188, rock 63 blobs (before B11b: 50, 185, 79).
-const O4_BLOBS: Dictionary[String, int] = {"water": 57, "raised": 188, "rock": 63}
+## P826: water 57 -> 60 (river and lake blobs of the re-rolled seeds), raised 188 -> 198 (plateau
+## blobs); rock held at 58 of 63.
+const O4_BLOBS: Dictionary[String, int] = {"water": 60, "raised": 198, "rock": 63}
 ## Measured O5: water 0, raised 33, rock 4 blobs (before B11b: 1, 36, 7).
-const O5_BLOBS: Dictionary[String, int] = {"water": 0, "raised": 33, "rock": 4}
+## P826: water 0 -> 1 (one straight water blob), raised 33 -> 43 (straight plateau blobs); rock
+## held at 3 of 4.
+const O5_BLOBS: Dictionary[String, int] = {"water": 1, "raised": 43, "rock": 4}
 
 var _cache: Dictionary[String, MapGen.Result] = {}
 ## The cell visits the last `_craft` charged.
