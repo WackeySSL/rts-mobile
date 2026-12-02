@@ -2,7 +2,8 @@ extends GdUnitTestSuite
 ## The silhouettes of unit rigs behind raised rock walls (ADR 0053 amendment A7, plan P656d3) on
 ## controls_test (`fog_rig.gd`): 30 own tanks in a block from (8, 18) and 10 red ones, the nearest,
 ## tank 31, at (34.5, 10.5). Rock is made on the published snapshot's terrain, with placeholder
-## wall pieces (`wall_rig.gd`). The shader's output is not headless: `scenes/dev/silhouette_probe`.
+## wall pieces (`wall_rig.gd`). The shader's output is not headless:
+## `tools/capture/silhouette_probe`.
 
 const Rig: GDScript = preload("res://tests/view/support/wall_rig.gd")
 const FogRig: GDScript = preload("res://tests/view/support/fog_rig.gd")

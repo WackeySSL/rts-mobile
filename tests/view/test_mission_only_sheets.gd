@@ -12,8 +12,9 @@ const CAPTIVES: Array[StringName] = [&"ironward_crew", &"facet_engineers"]
 ## The cross page of the index and the neutral sheet, no captive and no select sheet (the whole
 ## match class, select sheet included, is `test_page_classes.gd`'s FLAT_CROSS): main's 2756 and
 ## P858's Hubcar (+35) and P857's Spudder (+94), P798's Motor Hall door (+5), P818's Salt Hall (+6),
-## P799b's Heavy Yard door (+4), P864's brace frames (+17), P809a's Heavy Yard east door (+1).
-const CROSS_FRAMES: int = 2918
+## P799b's Heavy Yard door (+4), P864's brace frames (+17), P809a's Heavy Yard east door (+1),
+## P809b's Motor Hall east door (+43: a shelf falls a row).
+const CROSS_FRAMES: int = 2976  ## 2961 before P805 (the Oil Works' arm).
 const FLARE_GREEN: String = "#39BF5D"
 const BAND_ROWS: int = 640  ## `IsoAtlas.WALL_BAND_ROWS_MAX` (lit only, P742).
 ## The lit-only band with the four corners n, e, w, s (404) and P656h's blend variants.
@@ -22,8 +23,9 @@ const MAIN_BAND_ROWS: int = 468  # Re-pinned for B21 (the ramps' back wall piece
 ## (2968 + 440 = 3408 before P818's Salt Hall; 2967 + 440 = 3407 before P798's Motor Hall door;
 ## 2910 + 440 = 3350 before P857's Spudder; 2847 + 402 = 3249 before P858's Hubcar).
 ## Re-pinned for B21 (the ramps' back wall pieces, one layout since P744). Before: 3359.
-## 3375 before P809a's east door; 3351 before P864; 3419 before P744's joint layout.
-const MISSION_PAGE_ROWS: int = 3384
+## 3384 before P809b's east door, 3375 before P809a's; 3351 before P864; 3419 before P744's joint
+## layout.
+const MISSION_PAGE_ROWS: int = 3403  ## 3389 before P805.
 
 
 func test_only_the_captive_sheets_are_mission_only() -> void:

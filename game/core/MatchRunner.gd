@@ -121,6 +121,11 @@ const HAND_OFF_TABLE: Array[Array] = [
 static var _live_workers: int = 0
 
 @export var scenario: ScenarioDef
+## The scenario a runner plays when nothing set `scenario` before it entered the tree (plan B32):
+## a path, loaded then, so the scene that names it does not depend on it. scenes/main.tscn names
+## the controls_test sandbox for the dev "Test map" route, perf_boot and the tests; every shipped
+## match sets `scenario` first (MatchSetup.apply), so the Play build never loads it.
+@export_file("*.tres") var default_scenario_path: String = ""
 ## The seed of the match, 0 to 2^31-1 (DetRandom masks it). start() makes the sim stream from it
 ## and records it in the replay.
 @export var match_seed: int = 1
@@ -268,6 +273,11 @@ var _world: World
 var _loop: MatchLoop
 var _replay: Replay
 var _probe: SimProbe
+
+
+func _enter_tree() -> void:
+	if scenario == null and not restored and not default_scenario_path.is_empty():
+		scenario = load(default_scenario_path) as ScenarioDef
 
 
 func _ready() -> void:

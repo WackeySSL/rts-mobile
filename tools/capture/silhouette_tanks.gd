@@ -4,7 +4,8 @@ extends Node
 ## snapshot, an own and an enemy tank stand behind it (their silhouettes show through it, the enemy
 ## because the fog is off) and one of each in front. `--walls=off` is the same frame with the flag
 ## off. `--look=a` is the first silhouette look (A), the default is B. Not part of the game.
-##   xvfb-run -a godot --rendering-driver opengl3 --path . res://scenes/dev/silhouette_tanks.tscn \
+##   xvfb-run -a godot --rendering-driver opengl3 --path . \
+##     res://tools/capture/silhouette_tanks.tscn \
 ##     -- --out=<dir> [--walls=off]
 ## Writes `tanks-walls-A.png`, `tanks-walls-B.png` or `tanks-walls-off.png`.
 

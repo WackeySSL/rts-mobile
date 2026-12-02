@@ -162,6 +162,9 @@ Note (2026-11-29, P810, ADR 0061 §1-§4; the text above stays as accepted, Mich
 mixed match every cell holds 200 % of `ore_start` and regrows at 200 % (`ore_mixed_percent` 200 in
 `data/rules.tres`), so a side's income per field equals today's; a mirror match keeps today's
 numbers. Fields can no longer be emptied to starve the enemy (accepted). Rows P811-P814, P822.
+Amended 2026-12-01 (ADR 0061 §2-§3, Michael's decision): a field is all one kind and belongs to
+the nearer side, so a side never mines the other side's fields; `ore_mixed_percent` goes to 100,
+which keeps each side's income from every field nearer it. Rows P825, P827, P822 (re-scoped).
 
 ### 4. Power
 - `power_made` is the sum of the positive `type_power` of a player's buildings, `power_used` the
