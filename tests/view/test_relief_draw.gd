@@ -71,8 +71,18 @@ func test_every_drawn_cell_is_a_child_of_its_diagonals_row_node_at_the_centre_y(
 		assert_float(row.position.y).is_equal((d + 1) * 16.0)
 		assert_bool(row.y_sort_enabled).is_false()
 		for sprite: Dictionary in sprites:
-			assert_object(sprite["row"]).is_same(row)
 			assert_object(sprite["texture"]).is_same(_sort.atlas.texture(IsoAtlas.PAGE_SORTED))
+			if _layer.drawn_at(cell) != WallLayer.DRAWN_HIGH or _is_prop(sprite):
+				assert_object(sprite["row"]).is_same(row)
+				continue
+			# An interior high cell's ground hangs from its diagonal's ground node (B33), one per
+			# diagonal, sunk under the row; its trees and houses stand in the row:
+			# `test_relief_ground_sort.gd`.
+			var ground: Node2D = sprite["row"]
+			assert_object(ground).is_not_same(row)
+			assert_object(ground.get_parent()).is_same(_sort)
+			assert_float(ground.position.y).is_equal((d + 1) * 16.0 - WallLayer.GROUND_SINK_PX)
+			assert_bool(ground.y_sort_enabled).is_false()
 
 
 func test_a_high_cell_lies_32_px_up_and_a_cliff_cell_on_its_ground_centre() -> void:
@@ -343,6 +353,15 @@ func _keys_of(cell: int) -> String:
 
 
 ## The kit key of the piece a sprite shows, found from its region on the band.
+## Whether a piece is a prop (a tree or a house, P689b), not ground.
+func _is_prop(sprite: Dictionary) -> bool:
+	var key: String = String(sprite["key"])
+	return (
+		key.begins_with(String(PropKit.HOUSE) + "/")
+		or key.get_slice("/", 1) == String(PropKit.TREE)
+	)
+
+
 func _key_of(sprite: Dictionary) -> StringName:
 	var keys: Array[StringName] = WallKit.all_keys(_kit) + WallKit.relief_keys(_kit)
 	for key: StringName in keys:
