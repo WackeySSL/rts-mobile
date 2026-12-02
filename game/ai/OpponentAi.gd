@@ -151,6 +151,7 @@ func _run_army_slot(view: PlayerView, out: Array[Command]) -> void:
 	army.run(view, memory, rng, out)
 	waves = army.waves
 	retreats = army.retreats
+	counters = memory.counters
 	repairer.run(view, memory, out)
 	holder.run(view, memory, out)
 

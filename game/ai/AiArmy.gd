@@ -174,7 +174,8 @@ func run(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Command]
 		memory.threat_value = _near(view, memory, view.row_pos(threat)) if threat >= 0 else 0
 	_unseen.run(self, view, memory, out, threat < 0 and memory.threat_first_tick == AiMemory.NONE)
 	if _counter.x > 0:
-		AiCounter.run(view, memory, threat, defend_radius, _counter)
+		var near: int = _near(view, memory, view.row_pos(threat)) if threat >= 0 else 0
+		AiCounter.run(memory, threat >= 0, near, _counter)
 	if threat < 0:
 		memory.threat_first_tick = AiMemory.NONE
 		memory.squad_focus[HOME] = AiMemory.NONE

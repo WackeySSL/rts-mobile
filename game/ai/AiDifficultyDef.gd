@@ -142,9 +142,9 @@ extends Resource
 @export var rebuild_army_percent: int = 0
 @export var hold_order_only: int = 0
 ## The counter after a won defence (review row AI3; off by default like the fields above, so Easy
-## and the frozen files play as before): when a threat at the base is over and the enemy units seen
-## near it lost at least `counter_loss_percent` of their value, that value being at least
-## `counter_min_value`, the next wave launches at once with the home squad (`AiCounter`). 0 = off.
+## and the frozen files play as before): when the seen enemy value near a threat at the base falls
+## under `counter_loss_percent` of its peak, the peak being at least `counter_min_value`, the next
+## wave launches at once with the home squad (`AiCounter`). 0 = off.
 @export var counter_loss_percent: int = 0
 @export var counter_min_value: int = 0
 ## The most Commands one think sends: Easy's slow hands.

@@ -188,10 +188,11 @@ var wave_climbed: int = NONE
 var assembly_x: int = NONE
 var assembly_y: int = NONE
 var assembly_tick: int = NONE
-## The counter after a won defence (AI3, `AiCounter`): the enemy units noted near the threat at the
-## base and their values, and whether the next launch goes at once.
-var counter_ids: PackedInt32Array = PackedInt32Array()
-var counter_values: PackedInt32Array = PackedInt32Array()
+## The counter after a won defence (AI3, `AiCounter`): the peak of the seen enemy value near the
+## threat at the base, and whether the next launch goes at once.
+var counter_peak: int = 0
+## How many counters fell due over the match (a report counter, outside the sim).
+var counters: int = 0
 var counter_due: bool = false
 var assembly_arrived: int = NONE
 ## The wave's press (`AiPress`, AI2a): the enemy value counted as killed since the launch, 1 once

@@ -600,6 +600,7 @@ static func _player(
 		"defeated_tick": world.defeated_tick[player],
 		"waves": controller.waves,
 		"retreats": controller.retreats,
+		"counters": controller.counters,
 		"scouts": controller.scouts,
 		"strikes": controller.strikes,
 		"commands": controller.commands,

@@ -62,6 +62,7 @@ const PLAYER_KEYS: Array[String] = [
 	"buildings",
 	"built",
 	"commands",
+	"counters",
 	"credits",
 	"defeated_tick",
 	"dusk_fires_radar_chosen",

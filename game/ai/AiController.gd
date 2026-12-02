@@ -29,6 +29,8 @@ var work: int = 0
 var work_max: int = 0
 var waves: int = 0
 var retreats: int = 0
+## Counters after a won defence fallen due (AI3, `OpponentAi` only).
+var counters: int = 0
 var scouts: int = 0
 var strikes: int = 0
 ## Dusk Array diagnostics (P577c, read by the smoke harness): fires with a known enemy radar, with
