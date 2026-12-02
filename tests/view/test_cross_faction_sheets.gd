@@ -39,17 +39,25 @@ func test_a_facet_missions_neutral_ironward_vehicle_bakes_for_its_grey_art_and_t
 				)
 
 
-func test_a_neutral_spawned_by_a_trigger_counts_and_a_player_owned_one_does_not() -> void:
+func test_a_trigger_spawn_is_neutral_by_its_groups_owner_as_the_sim_reads_it() -> void:
 	var scenario: ScenarioDef = _facet_mission(1)
-	var neutral: SpawnDef = scenario.spawns.pop_back()  # The rig, now spawned by a trigger.
+	var spawned: SpawnDef = scenario.spawns.pop_back()  # The rig, now spawned by a trigger.
+	spawned.owner = 2  # Not read for a trigger's spawn (`MissionActions._spawn`): the group's is.
+	var group: MissionGroupDef = MissionGroupDef.new()
+	group.id = &"rigs"
+	group.owner = 0
+	scenario.mission.groups.assign([group])
 	var action: MissionActionDef = MissionActionDef.new()
-	action.spawns.assign([neutral])
+	action.group = &"rigs"
+	action.spawns.assign([spawned])
 	var trigger: MissionTriggerDef = MissionTriggerDef.new()
-	trigger.actions = [action]
+	trigger.actions.assign([action])
 	scenario.mission.triggers.assign([trigger])
 	assert_dict(WorldSort.cross_players(scenario, 2)).contains_keys([&"light_tank"])
-	neutral.owner = 2  # The enemy's own: its faction's sheets cover it.
+	spawned.owner = 0
+	group.owner = 2  # The enemy's group: its faction's sheets cover it, no grey art.
 	assert_dict(WorldSort.cross_players(scenario, 2)).is_empty()
+	assert_array(WorldSort.neutral_factions(scenario, IsoAtlas.load_sheets())).is_empty()
 
 
 func test_a_skirmish_has_no_cross_bake_and_its_key_says_so() -> void:

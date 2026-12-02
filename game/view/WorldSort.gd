@@ -157,8 +157,8 @@ static func is_rigless(snap: MatchSnapshot, type: int) -> bool:
 
 
 ## The index into TRIADS of the triad `player` wears: its entry of the scenario's `team_triads`,
-## else its own place (player 1 the first, wrapping after eight). The neutral player wears player
-## 1's, as `slot_of` gives it art. The minimap reads the same rule.
+## else its own place (player 1 the first, wrapping after eight). The neutral player answers
+## player 1's here (the minimap reads this rule); its units' art is a mission's grey (B36).
 static func triad_index(triads: PackedInt32Array, player: int) -> int:
 	var at: int = maxi(player, 1)
 	return posmod(triads[at] if at < triads.size() else at - 1, TRIADS.size())
@@ -537,16 +537,23 @@ static func neutral_arts(factions: Array[StringName]) -> Array[IsoPlayerArt]:
 	return arts
 
 
-## Every neutral spawn of the mission of `scenario`: its own and its triggers'.
+## Every neutral spawn of the mission of `scenario`: its own (owner 0) and its triggers' whose group
+## is neutral, by the group's owner as the sim reads it (`MissionActions._spawn`), not the spawn's.
 static func _neutral_spawns(scenario: ScenarioDef) -> Array[SpawnDef]:
 	var found: Array[SpawnDef] = []
-	var spawns: Array[SpawnDef] = scenario.spawns.duplicate()
-	for trigger: MissionTriggerDef in scenario.mission.triggers:
-		for action: MissionActionDef in trigger.actions:
-			spawns.append_array(action.spawns)
-	for spawn: SpawnDef in spawns:
+	for spawn: SpawnDef in scenario.spawns:
 		if spawn != null and spawn.owner == 0 and spawn.unit != null:
 			found.append(spawn)
+	var owners: Dictionary[StringName, int] = {}
+	for group: MissionGroupDef in scenario.mission.groups:
+		owners[group.id] = group.owner
+	for trigger: MissionTriggerDef in scenario.mission.triggers:
+		for action: MissionActionDef in trigger.actions:
+			if owners.get(action.group, -1) != 0:
+				continue
+			for spawn: SpawnDef in action.spawns:
+				if spawn != null and spawn.unit != null:
+					found.append(spawn)
 	return found
 
 

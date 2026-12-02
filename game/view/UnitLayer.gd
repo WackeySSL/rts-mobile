@@ -332,9 +332,9 @@ func _clear_rigs() -> void:
 	_hp_tick = -1
 
 
-## Makes the rigs the rows of `snap` by a merge walk over the ascending ids: a unit that is still
-## there keeps its rig (position, heading, ring), one that is gone loses it, and a new one gets a
-## rig at its position, with the heading 0, no ring, its hp as the last one seen and no hit.
+## Makes the rigs the rows of `snap` by a merge walk over the ascending ids: a unit still there
+## keeps its rig (position, heading, ring) unless claimed (a new rig, facing as it was, B36), one
+## gone loses it, a new one gets a rig at its position, heading 0, no ring, its hp, no hit.
 func _merge(snap: MatchSnapshot) -> void:
 	var ids: PackedInt32Array = snap.unit_id
 	var types: PackedInt32Array = snap.type_index
@@ -423,8 +423,8 @@ func _merge(snap: MatchSnapshot) -> void:
 	_last_hp = last_hp
 	_hit_ms = hit_ms
 	for row: int in claimed:  # A new rig faces d06: turn it to the heading the unit had.
-		if _rigs[row] != null:
-			_show_hull(row, snap.owner[row])
+		_show_hull(row, snap.owner[row])  # A claimed row is a vehicle: it has a rig and a sheet.
+		if _layers[row * PARTS + TURRET] != null:
 			_show_turret(row, snap.owner[row])
 	_update_rigs(snap, 0.0)
 

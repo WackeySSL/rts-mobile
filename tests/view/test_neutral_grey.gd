@@ -68,12 +68,22 @@ func test_a_claimed_vehicle_is_dressed_again_in_the_owners_art() -> void:
 	var row: int = snap.owner.find(0)
 	assert_int(row).is_greater_equal(0)
 	var sheet: IsoSheetDef = layer.world_sort.sheet(&"light_tank")
-	assert_that(_hull_region(layer, row)).is_equal(_region(layer, sheet, 0))
+	assert_that(_hull_region(layer, row)).is_equal(_region(layer, sheet, 0, UnitLayer.D_EAST))
+	# Turned away from d06 (a new rig's frame) before the claim, so the claim must keep the turn.
+	layer._heading[row] = PI / 2.0
+	layer._aim[row] = PI / 2.0
+	layer._show_hull(row, 0)
+	var dir: int = UnitLayer.frame_of(PI / 2.0, sheet.counts[UnitLayer.HULL])
+	assert_int(dir).is_not_equal(UnitLayer.D_EAST)
+	assert_that(_hull_region(layer, row)).is_equal(_region(layer, sheet, 0, dir))
+	var made: int = layer.rigs_made()
 	snap.owner[row] = 1  # The CLAIM: the same id, the seat's now (`Mission.CLAIMED`).
 	snap.rows_version += 1
 	layer.sync_rows()
-	assert_that(_hull_region(layer, row)).is_equal(_region(layer, sheet, 1))
-	assert_that(_hull_region(layer, row)).is_not_equal(_region(layer, sheet, 0))
+	assert_that(_hull_region(layer, row)).is_equal(_region(layer, sheet, 1, dir))
+	assert_that(_hull_region(layer, row)).is_not_equal(_region(layer, sheet, 0, dir))
+	assert_float(layer.heading(row)).is_equal(PI / 2.0)
+	assert_int(layer.rigs_made()).is_equal(made)  # The rig came back out of the pool.
 
 
 func test_a_skirmish_has_no_grey_art() -> void:
@@ -123,7 +133,7 @@ func _hull_region(layer: UnitLayer, row: int) -> Rect2:
 	return rig.sprites[UnitLayer.HULL].region_rect
 
 
-## The region the hull of `sheet` shows at d06 (a new rig's) for `owner`.
-func _region(layer: UnitLayer, sheet: IsoSheetDef, owner: int) -> Rect2:
-	var base: int = layer.world_sort.base_of(sheet, &"hull", UnitLayer.D_EAST, owner)
+## The region the hull of `sheet` shows at frame `dir` for `owner`.
+func _region(layer: UnitLayer, sheet: IsoSheetDef, owner: int, dir: int) -> Rect2:
+	var base: int = layer.world_sort.base_of(sheet, &"hull", dir, owner)
 	return Rect2(layer.world_sort.atlas.frame_region(base, 0))
