@@ -260,7 +260,8 @@ func test_the_how_to_play_row_says_what_a_damaged_building_looks_like() -> void:
 		. contains(
 			(
 				"| A building is badly damaged | Under two thirds of its health a building keeps its "
-				+ "picture and only smokes (see the row above); under a third it shows "
+				+ "picture and only smokes, except that a cracked gas tank also burns as a jet "
+				+ "(see the row above); under a third it shows "
 				+ "blown windows, soot and a broken corner, mast or wing, and part of it has "
 				+ "collapsed, you can see inside, and it burns where it is broken. A building under "
 				+ "construction does not show it. An enemy building shows its damage only while you see "
