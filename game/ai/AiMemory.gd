@@ -123,6 +123,9 @@ var seen_air_peak: int = 0
 ## The own army value (the home and the wave squad, cost scaled by hp), refreshed every ARMY think
 ## by `AiArmy`; 0 before the first think. `AiEconomy` reads it for the tech gate (P250b).
 var army_value: int = 0
+## The seen enemy value near the threat at the base on the last ARMY think (0: no threat), kept
+## by `AiArmy` only when the level's `rebuild_army_percent` is above 0 (AI2d); `AiEconomy` reads it.
+var threat_value: int = 0
 ## What `AiIntel.refresh` fills for `AiArmy` in its own and seen pass (P179; walking is no pass):
 ## the own Headquarters' tile (lowest id), own buildings (centres in milli-tiles), own combat units
 ## but the scout type and the aircraft (P250: they join no ground squad until P251 orders them),

@@ -607,7 +607,19 @@ is one of these fields.
   up to the item, so a lost building is wanted again at its place), then the loop of §1's economy
   row (power while the surplus is under `power_margin`, refineries, factories and defences up to
   the level's caps). The weak tier has no radar and no strike building; the strong tier gets the
-  second refinery and the factory earlier.
+  second refinery and the factory earlier. Amended 2026-12-01 (row AI2c): the strong tier opens
+  as the standard tier does (power, refinery, barracks, power, factory) and adds its second
+  refinery and its strike after that opening. With the factory and the second refinery first,
+  Hard had no unit producer for about 3 minutes and sat on 800-1300 idle credits (the economy
+  keeps its next structure's price out of production's budget): 3-6 units at tick 2700-4500
+  against Normal's 6-20 (two traced matches on main 813661630, Kestrel, cross, either seat).
+  Amended 2026-12-01 (row AI2d): the opening alone did not give Hard an army (balance run
+  46742584980: Hard vs Normal 1-16; Hard spent 32k on structures, rebuilding about 19 lost
+  buildings a match, against Normal's 8.6k). Two level fields set the economy's priority:
+  `rebuild_army_percent` (Hard 100) keeps a lost building that is no producer, refinery or power
+  plant unwanted while a threat stands at the base and the army is worth under that percent of
+  the enemy near it; `hold_order_only` (Hard 1) keeps credits from production only for the order's
+  next step. Both are 0 at Easy and Normal and in the frozen copies.
 - **Building the controller:** `AiFactory.create(def: AiDef, level: AiDifficultyDef, player: int,
   rng: DetRandom) -> AiController` (`game/ai/AiFactory.gd`): an `OpponentDef` gives `OpponentAi`, a
   plain `AiDef` gives `DummyAi` (the level is ignored and may be null). `MatchRunner` gains

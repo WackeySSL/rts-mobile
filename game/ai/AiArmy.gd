@@ -99,6 +99,8 @@ var _kept: PackedInt32Array = PackedInt32Array()
 var _low: PackedInt32Array = PackedInt32Array()
 ## This think's standing threat after `reaction_ticks` (before the all-in), for the wave's recall.
 var _threat_on: bool = false
+## Whether this level keeps `memory.threat_value` for the economy's rebuild rule (AI2d).
+var _keeps_threat_value: bool = false
 var _threat_at: Vector2i = Vector2i.ZERO
 
 
@@ -125,6 +127,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, _player_id: int) ->
 	army.siege = AiSiege.create(level)
 	army.unit_retreat_hp = clampi(level.unit_retreat_hp_percent, 0, 100)
 	army.focus_fire = level.focus_fire > 0
+	army._keeps_threat_value = level.rebuild_army_percent > 0
 	return army
 
 
@@ -164,6 +167,8 @@ func run(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Command]
 	_stage(view, memory, out)
 	_step_back(view, memory, out)
 	var threat: int = _threat(view, memory)
+	if _keeps_threat_value:
+		memory.threat_value = _near(view, memory, view.row_pos(threat)) if threat >= 0 else 0
 	_unseen.run(self, view, memory, out, threat < 0 and memory.threat_first_tick == AiMemory.NONE)
 	if threat < 0:
 		memory.threat_first_tick = AiMemory.NONE
