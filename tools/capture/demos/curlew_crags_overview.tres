@@ -43,4 +43,5 @@ camera_keys = Array[Resource]([SubResource("Key_start"), SubResource("Key_facet"
 ; SEAT2 (ADR 0065, exception 35) on the tree with P812 and P814. Before: -3297738406519203148
 ; P859 (ADR 0063, exception 34) on the tree with SEAT2: every Facet type index +1. Before: 2427609652464584776
 ; P825 (exception 36, ADR 0061 as amended 2026-12-01: whole fields). Before: -379462511033225008
-golden_hash = 43261486379191947
+; AI2d on P825 (Hard opens like Normal, spend priority, later first wave). Before: 43261486379191947
+golden_hash = -1053982031558845044
