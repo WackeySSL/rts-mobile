@@ -2,7 +2,9 @@ extends GdUnitTestSuite
 ## MenuFlow and missions (plan P708, ADR 0056 sections 13 and 16): `start_mission` builds the setup
 ## from the `MissionDef` and keeps its seed, takes no menu start bonus, counts for the ad caps and
 ## shows the interstitial like a skirmish, a restart keeps the seed, the summary carries the
-## mission id, and `next_mission` names the next open mission after a win only.
+## mission id, and `next_mission` names the next open mission after a win only. The rewarded
+## retry (P733): every mission start takes the grant for that mission into the setup's bonus and
+## drops one for another mission; the try is `assisted`; a skirmish leaves the grant alone.
 
 const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const Fixture: GDScript = preload("res://tests/meta/support/mission_fixture.gd")
@@ -22,6 +24,14 @@ class FakeAds:
 	var completed_calls: int = 0
 	var interstitial_calls: int = 0
 	var pending_bonus: int = 0
+	var retry_mission: StringName = &""
+	var retry_takes: Array[StringName] = []
+
+	func take_mission_retry(mission_id: StringName) -> int:
+		retry_takes.append(mission_id)
+		var taken: int = BONUS if retry_mission == mission_id else 0
+		retry_mission = &""
+		return taken
 
 	func take_start_credits_bonus() -> int:
 		bonus_calls += 1
@@ -193,3 +203,57 @@ func test_a_skirmish_has_no_next_mission() -> void:
 	await _flow.start_match(setup)
 	_end_with(true)
 	assert_object(_flow.next_mission()).is_null()
+
+
+func test_a_mission_start_takes_its_retry_grant_and_the_try_is_assisted() -> void:
+	_ads.retry_mission = &"c1m1"
+	assert_int(await _flow.start_mission(_mission())).is_equal(OK)
+	assert_int(_flow.current_setup().bonus_starting_credits).is_equal(BONUS)
+	assert_int(_flow.current_runner().bonus_credits).is_equal(BONUS)
+	assert_array(_ads.retry_takes).is_equal([&"c1m1"])
+	assert_str(String(_ads.retry_mission)).is_empty()
+	assert_int(_ads.bonus_calls).is_equal(0)  # Never the menu's start-credits bonus.
+	_end_with(false)
+	assert_bool(_flow.last_summary().assisted).is_true()
+
+
+func test_another_missions_start_drops_the_grant() -> void:
+	_ads.retry_mission = &"c1m2"
+	assert_int(await _flow.start_mission(_mission(1))).is_equal(OK)
+	assert_int(_flow.current_setup().bonus_starting_credits).is_equal(0)
+	assert_str(String(_ads.retry_mission)).is_empty()
+	_end_with(false)
+	assert_bool(_flow.last_summary().assisted).is_false()
+
+
+## RETRY after an ended assisted try starts with no bonus; the retry grant taken by RETRY counts;
+## a mid-try restart (the pause menu) keeps the try's credits.
+func test_restarts_and_the_retry_bonus() -> void:
+	_ads.retry_mission = &"c1m1"
+	await _flow.start_mission(_mission())
+	assert_int(await _flow.restart()).is_equal(OK)  # Mid-try.
+	assert_int(_flow.current_setup().bonus_starting_credits).is_equal(BONUS)
+	_end_with(false)
+	assert_int(await _flow.restart()).is_equal(OK)  # After the end: used.
+	assert_int(_flow.current_setup().bonus_starting_credits).is_equal(0)
+	_end_with(false)
+	_ads.retry_mission = &"c1m1"
+	assert_int(await _flow.restart()).is_equal(OK)
+	assert_int(_flow.current_setup().bonus_starting_credits).is_equal(BONUS)
+
+
+func test_a_skirmish_leaves_the_grant_alone_and_names_no_mission() -> void:
+	_ads.retry_mission = &"c1m1"
+	var setup: MatchSetup = MatchSetup.new()
+	setup.scenario_path = SKIRMISH
+	setup.opponents = [load(DUMMY) as AiDef]
+	await _flow.start_match(setup)
+	assert_array(_ads.retry_takes).is_empty()
+	assert_str(String(_ads.retry_mission)).is_equal("c1m1")
+	assert_object(_flow.current_mission()).is_null()
+
+
+func test_current_mission_names_the_mission_played() -> void:
+	assert_object(_flow.current_mission()).is_null()
+	await _flow.start_mission(_mission(2))
+	assert_str(String(_flow.current_mission().id)).is_equal("c1m2")

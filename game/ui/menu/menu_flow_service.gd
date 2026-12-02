@@ -30,12 +30,17 @@ extends Node
 ##   map seed is separate, so the same generated map is played again).
 ## A mission (`start_mission`, ADR 0056 section 16) plays as a skirmish for the ad caps and the
 ## interstitial, but keeps its own seed, takes no menu start-credits bonus and is never resumed.
+## Every mission start (START, NEXT MISSION, RETRY) takes the rewarded retry's grant when it is for
+## that mission and drops it when it is for another (P733), and gives it back when that start fails;
+## the retry's own start shows no interstitial for the ended try (the player has just watched the
+## rewarded ad). A pause-menu restart of the assisted try keeps its credits, as a skirmish's does.
 ## A tutorial lesson (a setup with a lesson id) touches none of `take_start_credits_bonus`,
 ## `note_match_completed` and `maybe_show_interstitial`, so lessons never count toward Phase 6's
 ## new-player ad grace or its caps.
 ## The seams of other rows, which never edit this file: `current_runner()`, `current_setup()`,
 ## `match_loading`, `mark_surrendered()`, `last_award()`, `take_pending_screen()`,
-## `take_pending_notice()`, `cancel_restore()`, `next_mission()`; `continue_match()` is P515's.
+## `take_pending_notice()`, `cancel_restore()`, `next_mission()`, `current_mission()`;
+## `continue_match()` is P515's.
 ## It also sets the frame cap on every scene change (`FrameCap`: 60 in a match, 30 on the menu).
 ## No game rule and no number lives here, and no Command is sent.
 
@@ -193,7 +198,9 @@ func start_match(setup: MatchSetup) -> Error:
 ## Starts mission `def` (ADR 0056 section 13): its scenario, seat, opponents, levels and fixed
 ## seed. From a scored match (the result's NEXT MISSION) the ended match is counted for the ad
 ## caps first, as `restart` counts it (ADR 0056 section 16). Always `await` it.
-func start_mission(def: MissionDef) -> Error:
+## `after_rewarded`: the result's rewarded retry starts it, so the ended match is counted but shows
+## no interstitial (ADR 0056 section 16: none after the rewarded ad on the same result).
+func start_mission(def: MissionDef, after_rewarded: bool = false) -> Error:
 	var setup: MatchSetup = mission_setup(def)
 	if setup == null:
 		return ERR_INVALID_PARAMETER
@@ -205,7 +212,7 @@ func start_mission(def: MissionDef) -> Error:
 			return refused
 		_busy = true
 		var serial: int = _serial
-		await _count_end()
+		await _count_end(not after_rewarded)
 		_busy = false
 		if serial != _serial:
 			return ERR_BUSY
@@ -224,6 +231,14 @@ static func mission_setup(def: MissionDef) -> MatchSetup:
 	setup.opponent_levels = def.opponent_levels.duplicate()
 	setup.mission_id = def.id
 	return setup
+
+
+## The mission the current match plays (the result's rewarded retry, P733), or null.
+func current_mission() -> MissionDef:
+	var book: MissionBook = _progression().get(&"missions") as MissionBook
+	if _setup == null or _setup.mission_id == &"" or book == null or book.catalog == null:
+		return null
+	return book.catalog.find(_setup.mission_id)
 
 
 ## The mission after the one that has just ended, for the result's NEXT MISSION (P712): null
@@ -399,7 +414,7 @@ func return_to_menu(screen: StringName = &"") -> void:
 
 
 ## Counts an ended skirmish once for the ad caps, then awaits the post-match interstitial.
-func _count_end() -> void:
+func _count_end(show_ad: bool = true) -> void:
 	if _counted:
 		return
 	_counted = true
@@ -407,7 +422,8 @@ func _count_end() -> void:
 	@warning_ignore("integer_division")
 	var seconds: int = _summary.ticks / Sim.TICK_RATE
 	ads.note_match_completed(seconds)
-	await ads.maybe_show_interstitial(PLACEMENT_POST_MATCH)
+	if show_ad:
+		await ads.maybe_show_interstitial(PLACEMENT_POST_MATCH)
 
 
 ## A probe runner checks the setup before anything is taken or built, so a refused setup costs
@@ -437,8 +453,17 @@ func _build(setup: MatchSetup, take_bonus: bool) -> Error:
 	if take_bonus:
 		# After the settle: a rewarded ad that opened late and paid meanwhile counts for this match.
 		setup.bonus_starting_credits = int(ads.take_start_credits_bonus())
+	var retry: int = 0
+	if not take_bonus and setup.mission_id != &"":
+		# The rewarded retry (P733), also after the settle: this mission takes its grant, another
+		# mission drops it. A try that takes none keeps what its setup holds. A start that fails
+		# from here on gives a taken grant back, so a paid retry is never lost.
+		retry = int(ads.take_mission_retry(setup.mission_id))
+		if retry > 0:
+			setup.bonus_starting_credits = retry
 	await loading_frame.call()
 	if serial != _serial:
+		_give_back(setup, retry)
 		match_start_finished.emit(ERR_BUSY)
 		return ERR_BUSY
 	apply_reduced()
@@ -447,6 +472,7 @@ func _build(setup: MatchSetup, take_bonus: bool) -> Error:
 	var error: Error = setup.apply(runner)
 	if error != OK:
 		main.free()
+		_give_back(setup, retry)
 		match_start_finished.emit(error)
 		return error
 	_forget_match()
@@ -458,8 +484,15 @@ func _build(setup: MatchSetup, take_bonus: bool) -> Error:
 	if error != OK:
 		_forget_match()
 		main.free()
+		_give_back(setup, retry)
 	match_start_finished.emit(error)
 	return error
+
+
+## A start that failed after it took the retry grant puts it back for the same mission.
+func _give_back(setup: MatchSetup, retry: int) -> void:
+	if retry > 0:
+		ads.grant_mission_retry(setup.mission_id)
 
 
 ## The boot's main scene and every `IntroPlayer` and `MenuStack` that enters the tree take the
@@ -484,7 +517,8 @@ func _on_match_ended(_winner: int) -> void:
 		_surrendered,
 		_setup.lesson_id,
 		_faction_id(),
-		_setup.mission_id
+		_setup.mission_id,
+		_setup.bonus_starting_credits > 0  # A mission takes credits only from the retry grant.
 	)
 	_award = _progression().call(&"award_match", _summary) as XpAward
 	match_scored.emit(_summary, _award)
