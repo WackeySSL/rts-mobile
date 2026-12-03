@@ -1,18 +1,16 @@
 class_name BuildButton
 extends Button
-## BUILD (ADR 0025 section 4, plan P120): the 64 dp button at the bottom right that opens the
-## build drawer (`HudState` DRAWER). Square since P609 (ADR 0049 section 3, the Figma file has no
-## round control): the accent face of the local player's faction carries the glyph
-## `glyph_menu_open` over the word "BUILD" inside a 4 dp `border` edge; a bar along the bottom edge
-## fills from left to right with the item that finishes first among the heads of the player's
-## queues (the least work left; `ring_*` names it, as before), and a light square at the top right
-## counts the items in all the queues (hidden at 0). It reads the
+## BUILD (ADR 0025 section 4, plan P120): the 64 dp round button at the bottom right that opens the
+## build drawer (`HudState` DRAWER). The accent disc of the local player's faction carries the
+## glyph `glyph_menu_open` over the word "BUILD"; a 4 dp ring round it fills clockwise from the top
+## with the item that finishes first among the heads of the player's queues (the least work left),
+## and a white disc at the top right counts the items in all the queues (hidden at 0). It reads the
 ## published snapshot only, redraws when the ring or the count changes (a tick, never per frame at
 ## rest) and sends nothing. It hides while the drawer or the pause menu is open, and takes the rect
 ## `HudCorners.place` gives BUILD on `_ready` and on every resize.
 ## Stalled (P120c, ADR 0025 section 4): when the heads of the queues did not advance between the
-## last two published snapshots while some queue is not empty, the bar turns grey and stops and a
-## "!" square shows at the top left. A queue head that is a finished structure waiting to be placed
+## last two published snapshots while some queue is not empty, the ring turns grey and stops and a
+## "!" badge shows at the top left. A queue head that is a finished structure waiting to be placed
 ## is not stalled (the Ready chip shows it). Low power is no exception and none is needed: every
 ## head with a producer still gains its share per tick, so it advances; a producer blacked out or
 ## destroyed on low power is a stall like any other.
@@ -34,6 +32,7 @@ const WORD: String = "BUILD"
 const RING_DP: float = 4.0
 const GLYPH_DP: float = 26.0
 const BADGE_DP: float = 12.5  ## The badge's radius: 18 sp digits fit it.
+const ARC_POINTS: int = 48
 const STALLED: StringName = &"BuildButton"  ## The theme type that holds the stalled ring's grey.
 const CHIP_ICON_DP: float = 28.0
 const MARK: String = "!"
@@ -230,20 +229,22 @@ func _draw() -> void:
 	var dp: float = _dp
 	var middle: Vector2 = size * 0.5
 	var ring: float = RING_DP * dp
+	var outer: float = minf(size.x, size.y) * 0.5
 	var accent: StringName = ACCENTS[_side]
-	# The square plate (P609): a `border` edge of RING_DP round the accent face, and the progress
-	# as a bar along the bottom edge that fills from left to right.
-	draw_rect(Rect2(Vector2.ZERO, size), get_theme_color(&"border", TOKENS))
+	draw_arc(
+		middle, outer - ring * 0.5, 0.0, TAU, ARC_POINTS, get_theme_color(&"border", TOKENS), ring
+	)
 	if progress > 0.0:
+		var to: float = -PI * 0.5 + TAU * progress
 		ring_color = (
 			get_theme_color(&"ring_stalled", STALLED)
 			if stalled
 			else get_theme_color(&"light", accent)
 		)
-		draw_rect(Rect2(0.0, size.y - ring, size.x * progress, ring), ring_color)
+		draw_arc(middle, outer - ring * 0.5, -PI * 0.5, to, ARC_POINTS, ring_color, ring)
 		ring_drawn = true
 	disc_color = get_theme_color(&"accent", accent)
-	draw_rect(Rect2(Vector2(ring, ring), size - Vector2(ring, ring) * 2.0), disc_color)
+	draw_circle(middle, outer - ring, disc_color)
 	var side: float = GLYPH_DP * dp
 	draw_texture_rect(
 		_glyph,
@@ -265,7 +266,7 @@ func _draw() -> void:
 	if stalled:  # A shape besides the grey: the "!" disc at the top left.
 		mark_drawn = true
 		var mark: Vector2 = Vector2(BADGE_DP * dp, BADGE_DP * dp)
-		draw_rect(_badge_rect(mark, BADGE_DP * dp), get_theme_color(&"danger", TOKENS))
+		draw_circle(mark, BADGE_DP * dp, get_theme_color(&"danger", TOKENS))
 		var face: Font = get_theme_font(&"font", NUMBER_FONT)
 		var face_size: int = get_theme_font_size(&"font_size", NUMBER_FONT)
 		var wide: float = face.get_string_size(MARK, HORIZONTAL_ALIGNMENT_LEFT, -1, face_size).x
@@ -280,7 +281,7 @@ func _draw() -> void:
 		)
 	if count > 0:
 		var at: Vector2 = Vector2(size.x - BADGE_DP * dp, BADGE_DP * dp)
-		draw_rect(_badge_rect(at, BADGE_DP * dp), get_theme_color(&"text", TOKENS))
+		draw_circle(at, BADGE_DP * dp, get_theme_color(&"text", TOKENS))
 		badge_font = get_theme_font(&"font", NUMBER_FONT)  # One place: drawn and recorded.
 		badge_font_size = get_theme_font_size(&"font_size", NUMBER_FONT)
 		var text: String = str(count)
@@ -296,8 +297,3 @@ func _draw() -> void:
 			badge_font_size,
 			get_theme_color(&"on_accent", accent)
 		)
-
-
-## A square badge of half-side `half` round `at` (the file has no circle on a control, P609).
-static func _badge_rect(at: Vector2, half: float) -> Rect2:
-	return Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0)

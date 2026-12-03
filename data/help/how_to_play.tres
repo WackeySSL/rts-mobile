@@ -752,7 +752,7 @@ body = "Tap the arrow, swipe the drawer back toward its edge, or touch the map. 
 script = ExtResource("3_ent")
 id = &"build-menu-ready-chip"
 title = "A building is ready"
-body = "A Ready chip with the building's picture shows near BUILD while a finished building waits to be placed. Tap it to open the drawer with that building's card in view. The bar along BUILD's bottom edge fills as your first queued item gets done. A grey bar with a ! on BUILD means nothing you queued is moving, for example because the factory is gone or you have as many units as you may. Low power only slows the bar."
+body = "A Ready chip with the building's picture shows near BUILD while a finished building waits to be placed. Tap it to open the drawer with that building's card in view. A grey ring with a ! on BUILD means nothing you queued is moving, for example because the factory is gone or you have as many units as you may. Low power only slows the ring."
 
 [sub_resource type="Resource" id="e102"]
 script = ExtResource("3_ent")
