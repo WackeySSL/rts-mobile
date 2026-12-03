@@ -5,7 +5,8 @@ extends GdUnitTestSuite
 ## of its two positions, projected and lifted to its weapon's muzzle height. A missile (a weapon of
 ## `LifeSettings.proj_kind[weapon_ids[proj_weapon]]`, its width by `proj_px`) shows the baked frame
 ## (`proj/<kind>/<NN>`) of the 16 headings that its move points to, turned by the remainder; every
-## other weapon with a projectile keeps the SHELL quad of the effects atlas until P886; a new slot
+## other weapon with a projectile is a shell with no body: a hot streak (P886, `ShellStreak`, its
+## own suite is test_shell_streak.gd) and its plan is read here; a new slot
 ## (its `proj_id` differs from `prev_proj_id`) not drawn in its tick. Pixels cannot be read
 ## headless, so the tests read the layer's plan (`active_count`, `quad_*`), which `_draw` paints
 ## one for one (`drawn_count`), and the draw test reads the script.
@@ -20,12 +21,11 @@ const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const SCRIPT_PATH: String = "res://game/view/ProjectileLayer.gd"
 const ATLAS_PATH: String = "res://assets/art/svg/fx/effects_atlas.svg"
 const MAIN_SCENE: String = "res://scenes/main.tscn"
-## The size that the effects atlas keeps (typed again so a wrong file fails), the SHELL region it
-## keeps (84,60,16,8) and the one where the rocket (84,72,36,12) was: it is clear now (P882).
+## The size that the effects atlas keeps (typed again so a wrong file fails), and the regions where
+## the rocket (84,72,36,12; P882) and the shell pill (84,60,16,8; P886) were: both are clear now.
 const ATLAS_SIZE: Vector2 = Vector2(176.0, 84.0)
-const SHELL_REGION: Rect2i = Rect2i(84, 60, 16, 8)
 const RETIRED: Rect2i = Rect2i(84, 72, 36, 12)
-const SHELL_SIZE: Vector2 = Vector2(16.0, 8.0)
+const RETIRED_SHELL: Rect2i = Rect2i(84, 60, 16, 8)
 const HEADINGS: int = 16
 ## A heading frame is a 16th of a turn: the move is off its frame's heading by half a step at most
 ## on the grid (11.25 degrees). On the screen the 2:1 projection stretches an angle by up to 2
@@ -37,7 +37,7 @@ const KIND_OF: Dictionary[StringName, StringName] = {
 	&"breaker_rocket": &"breaker_missile",
 	&"rocket": &"wildcatter_rocket",
 }
-## The weapons with a projectile that keep the SHELL quad until P886 (typed again).
+## The weapons with a projectile that are shells (typed again).
 const SHELL_WEAPONS: Array[StringName] = [
 	&"tank_cannon",
 	&"heavy_cannon",
@@ -69,8 +69,8 @@ const VIEWS: Array[Vector2] = [
 	Vector2(960, 1280),
 ]
 ## The lines of ProjectileLayer._draw: the painted count, then for each planned quad the transform
-## that places and turns it and one page quad: the SHELL region as it is, or the frame of a missile,
-## centred and `proj_px` wide.
+## that places and turns it and, for a missile (a shell has no body), one page quad: its frame,
+## centred and `proj_px` wide; then the shells' plain lines under reduced effects.
 const DRAW_BODY: Array[String] = [
 	"var page: Texture2D = _page.texture()",
 	"_drawn = 0",
@@ -95,13 +95,13 @@ const DRAW_BODY: Array[String] = [
 	"var at: int = index * FLOATS_PER_QUAD",
 	"var kind: int = kinds[index]",
 	"draw_set_transform(Vector2(geometry[at], geometry[at + 1]), geometry[at + 2])",
-	"if kind == _shell:",
-	"draw_texture_rect_region(page, SHELL_QUAD, _shell_on_page)",
-	"else:",
+	"if kind != _shell:",
 	"draw_texture_rect_region(",
 	"page, _rects[kind], _frame_regions[kind * FxPage.PROJ_FRAMES + frames[index]]",
 	")",
 	"_drawn += 1",
+	"if _plain:",
+	"shells.paint_plain(self)",
 ]
 
 var _window_size_before: Vector2i
@@ -298,34 +298,35 @@ func test_each_missile_weapon_is_drawn_as_its_kind_and_any_other_as_the_shell() 
 		assert_str(_layer.quad_kind(quad)).is_equal(&"shell")
 
 
-func test_every_shell_weapon_still_draws_the_shell_pill_of_the_effects_atlas() -> void:
-	# The cannons and guns keep today's look until P886: the SHELL region (84,60,16,8), 16x8 world
-	# px, centred, turned by the whole screen angle of the move (no frame, no remainder).
+func test_every_shell_weapon_draws_the_streak_and_none_draws_the_pill() -> void:
+	# The cannons and guns have no body since P886: no region, no size, no frame, the whole screen
+	# angle of the move, and one planned streak each, heading back along that move.
 	var snap: MatchSnapshot = _runner.snapshot
 	snap.weapon_ids = SHELL_WEAPONS.duplicate()
-	var page: FxPage = FxPage.shared()
-	var shell_on_page: Rect2 = page.region(FxPage.effects_key(&"shell"))
-	assert_that(shell_on_page.size).is_equal(SHELL_SIZE)
 	for index: int in SHELL_WEAPONS.size():
 		var row: int = 1000 + index * 1000
 		_set_slot(index, 31 + index, Vector2i(1000, row), Vector2i(1900, row - 500), 1, index)
 	_frame()
 	assert_int(_layer.active_count()).is_equal(SHELL_WEAPONS.size())
+	assert_int(_layer.shells.count()).is_equal(SHELL_WEAPONS.size())
 	for quad: int in _layer.active_count():
 		var note: String = SHELL_WEAPONS[_layer.quad_slot(quad)]
 		assert_str(_layer.quad_kind(quad)).override_failure_message(note).is_equal(&"shell")
-		assert_that(_layer.quad_region(quad)).override_failure_message(note).is_equal(shell_on_page)
-		assert_vector(_layer.quad_size(quad)).override_failure_message(note).is_equal(SHELL_SIZE)
+		assert_bool(_layer.quad_region(quad).has_area()).override_failure_message(note).is_false()
+		assert_vector(_layer.quad_size(quad)).override_failure_message(note).is_equal(Vector2.ZERO)
 		assert_int(_layer.quad_frame(quad)).override_failure_message(note).is_equal(0)
 		assert_float(_layer.quad_angle(quad)).override_failure_message(note).is_equal_approx(
 			IsoProjection.screen_angle(900.0, -500.0), 0.0001
 		)
-	# The page region is the atlas' own pixels, so the pill looks as it did.
-	var source: Image = (load(ATLAS_PATH) as Texture2D).get_image()
-	assert_that(Rect2(SHELL_REGION)).is_equal(ProjectileLayer.SHELL_REGION)
-	assert_float(source.get_pixelv(SHELL_REGION.get_center()).a).is_greater(0.9)
+		assert_bool(_layer.shells.part_drawn(quad, ShellStreak.Part.STREAK)).is_true()
+		assert_bool(_layer.shells.part_drawn(quad, ShellStreak.Part.CORE)).is_true()
+	# No body is painted: the draw count is the missiles' only, and the page has no pill region.
 	await await_idle_frame()
-	assert_int(_layer.drawn_count()).is_equal(SHELL_WEAPONS.size())
+	assert_int(_layer.drawn_count()).is_equal(0)
+	assert_bool(FxPage.shared().has_region(FxPage.effects_key(&"shell"))).is_false()
+	var source: String = FileAccess.get_file_as_string(SCRIPT_PATH)
+	for gone: String in ["SHELL_QUAD", "SHELL_REGION", "PAGE_SHELL", "_shell_on_page"]:
+		assert_bool(source.contains(gone)).override_failure_message(gone).is_false()
 
 
 func test_every_mapped_weapon_has_a_kind_whose_sixteen_frames_are_on_the_page() -> void:
@@ -338,7 +339,7 @@ func test_every_mapped_weapon_has_a_kind_whose_sixteen_frames_are_on_the_page() 
 		var mapped: bool = DEFAULTS.proj_kind.has(weapon.id)
 		if weapon.projectile_speed > 0:
 			projectile_weapons.append(weapon.id)
-			# Only a missile has a body; the shells wait for P886.
+			# Only a missile has a body; the shells are streaks (P886).
 			assert_bool(mapped).override_failure_message(file).is_equal(KIND_OF.has(weapon.id))
 		elif weapon.projectile_speed == 0:  # Hitscan: no slot, so no row.
 			assert_bool(mapped).override_failure_message(file).is_false()
@@ -368,8 +369,8 @@ func test_every_mapped_weapon_has_a_kind_whose_sixteen_frames_are_on_the_page() 
 
 
 ## A kind is drawn only when all 16 of its frames are on the page: one missing frame, not only frame
-## 0, sends its weapon to the shell pill, never to an empty source rect.
-func test_a_kind_missing_any_one_frame_is_drawn_as_the_shell_pill() -> void:
+## 0, sends its weapon to the shell streak, never to an empty source rect.
+func test_a_kind_missing_any_one_frame_is_drawn_as_a_shell_streak() -> void:
 	_missiles()
 	_set_slot(0, 7, Vector2i(1000, 1000), Vector2i(2000, 1000))
 	_frame()
@@ -418,9 +419,9 @@ func test_the_quad_is_the_frame_of_the_page_drawn_at_the_width_of_its_kind_in_th
 	assert_int(_layer.quad_frame(0)).is_equal(6)
 	assert_int(_layer.quad_frame(1)).is_equal(10)
 	assert_vector(_layer.quad_size(0)).is_equal_approx(Vector2(29.0, 20.0), _eps())
-	# The cannon's shell is the pill: its own region and size, whatever the data says of kinds.
-	assert_that(_layer.quad_region(2)).is_equal(page.region(FxPage.effects_key(&"shell")))
-	assert_vector(_layer.quad_size(2)).is_equal(SHELL_SIZE)
+	# The cannon's shell has no body, whatever the data says of kinds.
+	assert_bool(_layer.quad_region(2).has_area()).is_false()
+	assert_vector(_layer.quad_size(2)).is_equal(Vector2.ZERO)
 	# Another width in the data is another size, for that kind only.
 	var life: LifeSettings = DEFAULTS.duplicate() as LifeSettings
 	life.proj_px = life.proj_px.duplicate()
@@ -494,16 +495,17 @@ func test_the_turn_left_over_is_within_half_a_step_on_the_grid_and_none_on_a_fra
 		assert_float(absf(_layer.quad_angle(0))).is_less(deg_to_rad(0.6))
 
 
-func test_the_effects_atlas_keeps_its_size_and_the_shell_and_loses_the_rocket() -> void:
+func test_the_effects_atlas_keeps_its_size_and_loses_the_rocket_and_the_shell_pill() -> void:
 	assert_str(FxPage.EFFECTS_ART).is_equal(ATLAS_PATH)  # The page cuts the regions from it.
 	assert_object(_layer._page.texture()).is_same(FxPage.shared().texture())
 	var atlas: Texture2D = load(ATLAS_PATH)
 	assert_vector(atlas.get_size()).is_equal(ATLAS_SIZE)
 	var image: Image = atlas.get_image()
-	for y: int in range(RETIRED.position.y, RETIRED.end.y):
-		for x: int in range(RETIRED.position.x, RETIRED.end.x):
-			assert_float(image.get_pixel(x, y).a).is_equal(0.0)
-	assert_bool(FxPage.shared().has_region(FxPage.effects_key(&"shell"))).is_true()
+	for gone: Rect2i in [RETIRED, RETIRED_SHELL]:
+		for y: int in range(gone.position.y, gone.end.y):
+			for x: int in range(gone.position.x, gone.end.x):
+				assert_float(image.get_pixel(x, y).a).is_equal(0.0)
+	assert_bool(FxPage.shared().has_region(FxPage.effects_key(&"shell"))).is_false()
 	assert_bool(FxPage.shared().has_region(FxPage.effects_key(&"rocket"))).is_false()
 
 
@@ -521,7 +523,7 @@ func test_the_draw_code_paints_nothing_but_page_quads_from_the_one_texture() -> 
 		var open: int = source.find("(", at)
 		calls.append(source.substr(at, open - at))
 		at = source.find("draw_", open)
-	# The shadow's quad (P885b), then the two branches of the bodies: the shell and a missile.
+	# The shadow's quad (P885b), then a missile's body (a shell has none, P886).
 	(
 		assert_array(calls)
 		. is_equal(
@@ -530,13 +532,13 @@ func test_the_draw_code_paints_nothing_but_page_quads_from_the_one_texture() -> 
 				"draw_texture_rect_region",
 				"draw_set_transform",
 				"draw_texture_rect_region",
-				"draw_texture_rect_region",
 			]
 		)
 	)
 	assert_int(source.count("func _draw()")).is_equal(1)
-	# The page texture: in _draw, and in paint_exhaust (P883: the exhaust goes to EffectsLayer).
-	assert_int(source.count("_page.texture()")).is_equal(2)
+	# The page texture: in _draw, and twice in paint_exhaust (P883, P886: the exhaust and the shell
+	# streaks go to EffectsLayer).
+	assert_int(source.count("_page.texture()")).is_equal(3)
 	assert_bool(source.contains("= load(")).is_false()  # No texture of its own: the page is it.
 	assert_object(_layer._page.texture()).is_same(FxPage.shared().texture())
 	# _draw is this loop and nothing else: one quad per planned quad, in the plan's order, centred
@@ -545,6 +547,7 @@ func test_the_draw_code_paints_nothing_but_page_quads_from_the_one_texture() -> 
 
 
 func test_draw_paints_every_planned_quad_and_none_once_the_last_slot_is_gone() -> void:
+	_missiles()  # A shell has no body to paint (P886); a missile has.
 	await await_idle_frame()  # The first draw of the new layer is behind us.
 	assert_int(_layer.drawn_count()).is_equal(0)
 	_set_slot(0, 41, Vector2i(1000, 1000), Vector2i(2000, 1000))
@@ -580,13 +583,12 @@ func test_a_full_pool_of_live_shells_is_planned_and_drawn_slot_for_slot() -> voi
 	var full_turn: float = IsoProjection.screen_angle(100.0, -50.0)
 	var turn: float = full_turn - _turn_of(5)  # A rocket is frame 5, turned by the rest.
 	var page: FxPage = FxPage.shared()
-	var shell_region: Rect2 = page.region(FxPage.effects_key(&"shell"))
 	var wrong: Array[int] = []  # The quads that are not their slot's own, so that one assertion
 	for index: int in pool:  # covers all 512 of them.
 		var rocket: bool = index % 2 == 1
 		var lift: float = ROCKET_LIFT if rocket else TANK_LIFT
 		var expected: Vector2 = _px(Vector2(10 * index, 4 * index), lift)
-		var region: Rect2 = page.proj_region(&"wildcatter_rocket", 5) if rocket else shell_region
+		var region: Rect2 = page.proj_region(&"wildcatter_rocket", 5) if rocket else Rect2()
 		if (
 			_layer.quad_slot(index) != index
 			or _layer.quad_position(index).distance_to(expected) > 0.01
@@ -603,7 +605,8 @@ func test_a_full_pool_of_live_shells_is_planned_and_drawn_slot_for_slot() -> voi
 	)
 	assert_float(_layer.quad_angle(last)).is_equal_approx(turn, 0.0001)
 	await await_idle_frame()
-	assert_int(_layer.drawn_count()).is_equal(pool)
+	assert_int(_layer.drawn_count()).is_equal(pool / 2)  # The rockets' bodies,
+	assert_int(_layer.shells.count()).is_equal(pool / 2)  # and the shells' streaks.
 
 
 func test_the_plan_grows_when_a_later_snapshot_has_more_slots_than_the_first() -> void:

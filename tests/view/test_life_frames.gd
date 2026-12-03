@@ -220,6 +220,7 @@ const FRAME_PATH: Dictionary[String, Array] = {
 		"_process",
 		"_plan",
 		"_plan_exhaust",
+		"_plan_shell",
 		"_refresh_kinds",
 		"_glided",
 		"_draw",
@@ -265,7 +266,39 @@ const FRAME_PATH: Dictionary[String, Array] = {
 	],
 	# P888: the flashes' coded quads, planned and painted per frame beside the exhaust.
 	"res://game/view/FlashPlan.gd":
-	["begin", "add", "count", "drawn", "origin", "turn", "code", "rect", "skip", "paint"],
+	[
+		"begin",
+		"add",
+		"add_glow",
+		"count",
+		"drawn",
+		"origin",
+		"turn",
+		"code",
+		"rect",
+		"skip",
+		"paint",
+	],
+	# P886: the shells' streaks, planned per frame beside the exhaust and painted with it (or as
+	# plain lines under reduced effects).
+	"res://game/view/ShellStreak.gd":
+	[
+		"refresh",
+		"begin",
+		"add",
+		"count",
+		"drawn",
+		"skip",
+		"head",
+		"back_angle",
+		"length",
+		"weapon",
+		"part_drawn",
+		"part_code",
+		"part_rect",
+		"paint",
+		"paint_plain",
+	],
 	# P887: the falling bombs of EffectsLayer (its `_add_bomb` is in test_effects_layer_frames.gd).
 	"res://game/view/BombFall.gd":
 	[

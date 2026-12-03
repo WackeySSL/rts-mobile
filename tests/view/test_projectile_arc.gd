@@ -447,7 +447,6 @@ func test_the_shadow_is_a_soft_dark_region_of_the_same_page_painted_before_every
 	var draw: String = source.substr(source.find("func _draw()"))
 	draw = draw.substr(0, draw.find("\n\n\n"))
 	assert_int(draw.find("_shadow_on_page")).is_greater(0)
-	assert_int(draw.find("_shadow_on_page")).is_less(draw.find("SHELL_QUAD"))
 	assert_int(draw.find("_shadow_on_page")).is_less(draw.find("_rects[kind]"))
 	assert_int(draw.count("_page.texture()")).is_equal(1)
 	assert_int(source.count("= load(")).is_equal(0)
@@ -465,7 +464,8 @@ func test_draw_paints_a_shadow_for_each_arc_quad_and_none_for_a_flat_one() -> vo
 		_fly(slot, 5 + slot, weapon, FROM, aim, 12, 4, 0.0)
 	assert_int(_layer.active_count()).is_equal(3)
 	await await_idle_frame()
-	assert_int(_layer.drawn_count()).is_equal(3)
+	assert_int(_layer.drawn_count()).is_equal(1)  # Only the climbing missile has a body (P886).
+	assert_int(_layer.shells.count()).is_equal(2)  # The two shells are streaks.
 	assert_int(_layer.drawn_shadows()).is_equal(2)
 
 
