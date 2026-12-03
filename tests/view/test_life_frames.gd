@@ -158,6 +158,16 @@ const FRAME_PATH: Dictionary[String, Array] = {
 		"_sites",
 		"_across",
 	],
+	# P281: the repair effects. `_sync_table` runs once a match or when the settings change.
+	"res://game/view/RepairFx.gd":
+	[
+		"read",
+		"follow_reduced",
+		"emit",
+		"_record",
+		"_weld",
+		"_jitter",
+	],
 	"res://game/view/GroundFx.gd":
 	["_process", "_draw", "_plan", "_on_ticked", "_exit_puffs", "_add", "_empty", "quad_rect"],
 	"res://game/view/StrikeFx.gd":

@@ -419,6 +419,10 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var flame_flicker: float = 0.35
 @export var flame_cool: float = 0.25
 @export var glow_color: Color = Color(0.8, 0.32, 0.06)
+## The stops of the tinted glow (P281, shader mode 7): warm gold, mint, white-blue.
+@export var glow_tints: PackedColorArray = PackedColorArray(
+	[Color(1.0, 0.72, 0.3), Color(0.35, 0.95, 0.72), Color(0.85, 0.93, 1.0)]
+)
 
 ## The projectile bodies (P882, plan `docs/plans/2026-12-01-projectile-look.md`): which body a
 ## weapon's shot is drawn as, per weapon id, a kind of `FxPage.PROJ_FACTION`. Only the two missiles
@@ -605,3 +609,49 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export_range(0.0, 1.0) var proj_trail_alpha: float = 0.55
 @export var proj_trail_tint: Color = Color(0.55, 0.5, 0.46)
 @export_range(0, 15) var proj_trail_frame_from: int = 8
+
+## Repair effects (P281, `RepairFx`): what a `REPAIRED` record of a seen unit draws, by its
+## repairer's type (`repair_looks`: `weld` or `glow`; `repair_glow_blend` places a medic's tint
+## on `glow_tints`). Pools of their own; a burst that does not fit is dropped. A weld burst:
+## `repair_weld_flashes` flashes over `repair_weld_ms`, each a warm halo and a white-blue core
+## (diameters from x to y px, every other one dimmed to `repair_weld_dim`, moved up to
+## `repair_weld_jitter_px`), and `repair_spark_count` JET streaks flying `repair_spark_fly_px`
+## (east, up; at most 8). A glow is one halo. `reduced`: weld cores only.
+@export var repair_looks: Dictionary[StringName, StringName] = {
+	&"fossil_weld_shed": &"weld",
+	&"fossil_patchers": &"glow",
+	&"renew_menders": &"glow",
+}
+@export var repair_glow_blend: Dictionary[StringName, float] = {
+	&"fossil_patchers": 0.0,
+	&"renew_menders": 0.5,
+}
+@export var repair_weld_slots: int = 64
+@export var repair_glow_slots: int = 32
+@export var repair_lift_px: float = 10.0
+@export var repair_weld_ms: int = 600
+@export var repair_weld_flashes: int = 4
+@export var repair_weld_flash_ms: int = 120
+@export var repair_weld_halo_px: Vector2 = Vector2(64.0, 28.0)
+@export var repair_weld_halo_alpha: float = 1.0
+@export var repair_weld_core_px: Vector2 = Vector2(28.0, 12.0)
+@export var repair_weld_core_alpha: float = 1.0
+@export var repair_weld_dim: float = 0.5
+@export var repair_weld_jitter_px: float = 6.0
+@export var repair_spark_count: Vector2i = Vector2i(5, 8)
+@export var repair_spark_ms: int = 260
+@export var repair_spark_grow: Vector2 = Vector2(1.1, 0.5)
+@export var repair_spark_alpha: float = 1.0
+@export var repair_spark_fly_px: Array[Vector2] = [
+	Vector2(30.0, -18.0),
+	Vector2(-28.0, -22.0),
+	Vector2(46.0, 6.0),
+	Vector2(-44.0, 4.0),
+	Vector2(10.0, -42.0),
+	Vector2(-12.0, -40.0),
+	Vector2(38.0, 18.0),
+	Vector2(-36.0, 16.0),
+]
+@export var repair_glow_ms: int = 1100
+@export var repair_glow_px: Vector2 = Vector2(56.0, 92.0)
+@export var repair_glow_alpha: float = 0.85
