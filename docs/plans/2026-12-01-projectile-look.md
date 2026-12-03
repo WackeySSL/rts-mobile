@@ -101,3 +101,8 @@ right proposed; top zoom 1, bottom zoom 0.75).
 
 P881 depends on nothing; P882 on P881; P883-P888 on P882 and run in parallel except P886 and P887
 after P883. Each row removes the code it replaces.
+
+**Status (2026-12-03):** rows P881 to P889 are done and the shot set is complete. P889 added the
+gallery's Shots page (`game/view/art_gallery_shots.gd`), rewrote STYLE.md "Combat effects" as the
+current spec (change log v1.120) and re-ran the deterministic perf pins (golden hashes and draw-call
+counts unchanged; no timing run). The look of the whole set waits for Michael's approval.
