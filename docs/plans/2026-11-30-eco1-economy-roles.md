@@ -7,6 +7,10 @@ ECO1r1-r3. Michael answered the four questions on 2026-11-30 ("ja til anbefaling
 each); the splash ADR is ADR 0064 (ECO1s1). The regrowth rule (ECO1r1) stays conditional on
 round 1's outcome and takes the next free ADR number when it is written.
 
+**Status, 2026-12-03: closed as dropped.** Michael chose no economy changes (2026-12-01,
+confirmed 2026-12-03). Done: ECO1a, ECO1s1, ECO1s2 (dormant). Parked: ECO1a2-ECO1j, ECO1s3,
+ECO1r1-r3.
+
 No session ran a match for this plan. Every number comes from a GitHub Actions balance run, a
 report in `docs/balance/`, a file in `data/` or an ADR, cited where it is used.
 
