@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## The team recolour twin on real bakes (plan row P644b, ADR 0053 sections 4 and 9): crops of the
-## Ironward 3x3 buildings' frames (P644b and P644c; `hull` and the `dmg2` patch) in the sentinel,
+## Ironward 3x3 buildings' frames (P644b and P644c) and the Facet headquarters' (P645a; `hull` and
+## the `dmg2` patch) in the sentinel,
 ## against a re-bake of the same frame with the team paint in Signal and in Kobolt, under the
 ## building lights (`BakeRig.BUILDING_LIGHT`). P644a's own fixtures are synthetic; these hold the
 ## formula to what the bake really gives, with section 9's bounds (one rule for every building; the
@@ -22,7 +23,9 @@ const CROPS: Array[String] = [
 	"fossil_space_hull",
 	"fossil_space_dmg2",
 	"fossil_strike_hull",
-	"fossil_strike_dmg2"
+	"fossil_strike_dmg2",
+	"renew_hq_hull",
+	"renew_hq_dmg2"
 ]
 const TARGETS: Dictionary[String, Color] = {"signal": Color("#E8681F"), "kobolt": Color("#3F6FE0")}
 
