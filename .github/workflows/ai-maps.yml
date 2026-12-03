@@ -31,6 +31,10 @@ on:
         description: "Map sizes, a comma list of 48, 56 and 64"
         type: string
         default: "56"
+      ticks:
+        description: "Ticks a generated match (empty: 9000); the control always plays 13500"
+        type: string
+        default: ""
 
 permissions: {}
 
@@ -75,6 +79,9 @@ jobs:
         env:
           SEEDS: ${{ inputs.seeds || '30' }}
           SIZES: ${{ inputs.sizes || '56' }}
+          TICKS_IN: ${{ inputs.ticks || '' }}
+          TYPE: ${{ matrix.type }}
+          TICKS_MATRIX: ${{ matrix.ticks }}
         run: |
           case "$SEEDS" in
             [1-9] | [1-5][0-9] | 60) echo "seeds=$SEEDS" >> "$GITHUB_OUTPUT" ;;
@@ -87,6 +94,14 @@ jobs:
             esac
           done
           echo "sizes=$SIZES" >> "$GITHUB_OUTPUT"
+          ticks="$TICKS_MATRIX"
+          if [ -n "$TICKS_IN" ] && [ "$TYPE" != authored ]; then
+            case "$TICKS_IN" in
+              [1-9][0-9][0-9][0-9] | [1-9][0-9][0-9][0-9][0-9]) ticks="$TICKS_IN" ;;
+              *) echo "::error::ticks must be 1000 to 99999, got '$TICKS_IN'"; exit 1 ;;
+            esac
+          fi
+          echo "ticks=$ticks" >> "$GITHUB_OUTPUT"
 
       - name: Install the native toolchain (SCons, binutils)
         run: |
@@ -126,7 +141,7 @@ jobs:
           TYPE: ${{ matrix.type }}
           SEEDS: ${{ steps.inputs.outputs.seeds }}
           SIZES: ${{ steps.inputs.outputs.sizes }}
-          TICKS: ${{ matrix.ticks }}
+          TICKS: ${{ steps.inputs.outputs.ticks }}
         run: >-
           bash scripts/run-ai-generated.sh --types "$TYPE" --sizes "$SIZES" --seeds "$SEEDS"
           --ticks "$TICKS" --report "build/ai-maps/$TYPE.json"

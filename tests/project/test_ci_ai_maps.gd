@@ -44,6 +44,9 @@ func test_it_runs_by_hand_and_on_ai_or_generator_changes_only() -> void:
 	matrix.append(RUNNER.CONTROL)
 	assert_bool(text.contains("        type: [%s]\n" % ", ".join(matrix))).is_true()
 	assert_bool(text.contains('          - type: authored\n            ticks: "13500"\n')).is_true()
+	# A dispatch may lengthen the generated matches only; the control keeps its 13500.
+	assert_bool(text.contains('if [ -n "$TICKS_IN" ] && [ "$TYPE" != authored ]; then')).is_true()
+	assert_bool(text.contains("TICKS: ${{ steps.inputs.outputs.ticks }}")).is_true()
 
 
 ## Report-only until the fix row P697b: continue-on-error on the report step and nowhere else, and
