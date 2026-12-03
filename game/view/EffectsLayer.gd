@@ -28,19 +28,18 @@ extends Node2D
 ##
 ## The fog layer lies on the ground at z 4, under this layer (ADR 0023 section 2), so it does not
 ## cover what a tracer draws over a tile the player does not see: a tracer with both ends seen is
-## drawn whole, and one with a single end seen is clipped at birth to the seen tiles (ADR 0022
-## section 4, kept by ADR 0023). It runs on the ground from the seen end towards the other and stops
-## at the last point of a TRACER_STEP_MILLI step whose tile the local player sees in that tick's
-## fog, so it ends within one step of the first dark tile and the slot keeps the clipped end;
-## `_draw` does not change.
+## drawn whole, one with a single end seen is clipped at birth to the seen tiles (ADR 0022 section
+## 4, kept by ADR 0023): it runs from the seen end and stops at the last point of a
+## TRACER_STEP_MILLI step whose tile the local player sees in that tick's fog, and the slot keeps
+## the clipped end; `_draw` does not change.
 ##
 ## Every effect is placed by `IsoProjection` (ADR 0023 section 1) and lifted by `SpriteLift`: a
 ## flash and a tracer by the muzzle height of the shot's weapon (a shell flies level, so a tracer's
-## two ends stand at that height), a puff and a burst on the ground point, a fade at the
-## middle of the frame of the unit that died. The heights are the sheets' (`world_sort`, the sorted
-## world's); a layer without one lifts by the defaults of `SpriteLift`. On relief every point is
-## lifted by its own ground lift too (`WorldSort.relief`, ADR 0055 section 9): a tracer from a
-## plateau to the low ground slopes, and its muzzle flash, on the line, follows (P687b).
+## two ends stand at that height), a puff and a burst on the ground point, a fade at the middle of
+## the frame of the unit that died. The heights are the sheets' (`world_sort`; without one, the
+## defaults of `SpriteLift`). On relief every point is lifted by its own ground lift too
+## (`WorldSort.relief`, ADR 0055 section 9): a tracer from a plateau to the low ground slopes
+## (P687b).
 ##
 ## `_process` plans the frame's lines and quads into reused packed arrays and `_draw` paints that
 ## plan: tracers as straight lines (butt caps: draw_line has no round ones, which STYLE.md asks
@@ -98,7 +97,8 @@ const FLASH_FULL_MS: int = 40  ## Alpha 1 up to here, then linear to 0 at the li
 const BURST_PX: float = 80.0  ## Target widths in world px: a vehicle's burst and an infantry fade.
 const FADE_PX: float = 24.0
 const FADE_ALPHA: float = 0.7  ## Linear to 0 over the whole lifetime.
-const TRACER_DP: float = 1.5  ## Colour pass; the outline pass is FeedbackStyle.OUTLINE_DP wider.
+## Colour pass; the outline pass (not a fighter's plain tracer, P886) is OUTLINE_DP wider.
+const TRACER_DP: float = 1.5
 ## What a weapon id that the tables below lack gets.
 const FLASH_DEFAULT_PX: float = 24.0
 const PUFF_DEFAULT_PX: float = 80.0
@@ -225,7 +225,8 @@ var _look_id: int = 0  ## The id and the salt `_push` mixes into a new slot's lo
 var _look_salt: int = 0
 var _geo: PackedFloat32Array = PackedFloat32Array()
 ## The frame's plan. Line `i` has x, y, end x and end y at 4i; a tracer is two lines, the
-## outline pass and then the colour pass. Quad `i` has its dst rect at 4i and its region.
+## outline pass and then the colour pass (a plain one, P886: the colour pass only). Quad `i` has
+## its dst rect at 4i and its region.
 var _line_points: PackedFloat32Array = PackedFloat32Array()
 var _line_width: PackedFloat32Array = PackedFloat32Array()
 var _line_color: PackedColorArray = PackedColorArray()
@@ -273,13 +274,21 @@ func _process(_delta: float) -> void:
 	# ProjectileLayer is processed before this layer (its node comes first in main.tscn and
 	# perf_arena.tscn), so the exhaust painted below is this frame's plan, not the last one.
 	var exhaust: bool = (
-		projectiles != null and (projectiles.exhaust_count() > 0 or projectiles.drawn_exhaust() > 0)
+		projectiles != null
+		and (
+			projectiles.exhaust_count() > 0
+			or projectiles.drawn_exhaust() > 0
+			or projectiles.shells.count() > 0
+			or projectiles.shells.drawn() > 0
+		)
 	)
 	if exhaust or flashes.count() > 0 or flashes.drawn() > 0:
-		_fx.queue_redraw()  # The missiles' exhaust (P883) and the flashes (P888), and the clearing.
+		_fx.queue_redraw()  # Exhausts (P883), shell streaks (P886), flashes (P888), the clearing.
 
 
-## Paints the shader's quads into the FxUber item: the exhaust (P883), then the flashes (P888).
+## Paints the shader's quads into the FxUber item: the missiles' exhaust (P883), the shells'
+## streaks (P886), then the flashes (P888). Reduced effects have no material: the projectile layer
+## draws a shell's plain lines itself.
 func _paint_coded(item: CanvasItem) -> void:
 	if life.reduced:
 		if projectiles != null:
@@ -595,7 +604,8 @@ func _add_shot(snap: MatchSnapshot, at: int, now: int) -> void:
 			from = _lifted(_last_seen_point(snap, target_at, muzzle_at), lift)
 		elif not target_seen:
 			to = _lifted(_last_seen_point(snap, muzzle_at, target_at), lift)
-		_push(Kind.TRACER, now, from, to, 0.0)
+		var plain: bool = _life().tracer_plain.has(weapon_id)  # The fighters': no outline pass.
+		_push(Kind.TRACER, now, from, to, 1.0 if plain else 0.0)
 	if from_seen:
 		# The flash looks along the shot (the slot's end x holds the screen angle), P888.
 		var heading: float = (target - shooter).angle() if span > 0.0 else 0.0
@@ -833,9 +843,13 @@ func _plan_effect(slot: int, kind: int, age: int, unit: float) -> void:
 		var fade: float = 1.0 - float(age) / float(lifetime_ms(Kind.TRACER))
 		var end_x: float = _geo[at + 2]
 		var end_y: float = _geo[at + 3]
-		var outline: float = (TRACER_DP + FeedbackStyle.OUTLINE_DP) * unit
-		_add_line(x, y, end_x, end_y, outline, Color(edge_color, fade * fade))
-		_add_line(x, y, end_x, end_y, TRACER_DP * unit, Color(tracer_color, fade))
+		if size > 0.0:  # A plain tracer (P886): one bright line, a little whiter, no outline pass.
+			var hot: Color = tracer_color.lerp(Color.WHITE, _life().tracer_plain_white)
+			_add_line(x, y, end_x, end_y, TRACER_DP * unit, Color(hot, fade))
+		else:
+			var outline: float = (TRACER_DP + FeedbackStyle.OUTLINE_DP) * unit
+			_add_line(x, y, end_x, end_y, outline, Color(edge_color, fade * fade))
+			_add_line(x, y, end_x, end_y, TRACER_DP * unit, Color(tracer_color, fade))
 	elif kind == Kind.FLASH:
 		var alpha: float = hold_then_fade(age, FLASH_FULL_MS, lifetime_ms(Kind.FLASH))
 		_add_quad(REGION_FLASH, x, y, size, alpha)
@@ -876,15 +890,8 @@ func _plan_muzzle(slot: int, age: int, size: float) -> void:
 	var width: float = size * settings.muzzle_core.y
 	var tip: Vector2 = origin - Vector2.from_angle(turn) * _geo[at + 3]  # The core's base.
 	var halo: float = size * settings.muzzle_halo.x
-	flashes.add(
-		FxShade.Mode.GLOW,
-		tip + Vector2.from_angle(turn) * (length * settings.muzzle_halo.z),
-		0.0,
-		Rect2(-0.5 * halo, -0.5 * halo, halo, halo),
-		0.0,
-		seed_byte,
-		alpha * settings.muzzle_halo.y
-	)
+	var centre: Vector2 = tip + Vector2.from_angle(turn) * (length * settings.muzzle_halo.z)
+	flashes.add_glow(centre, halo, seed_byte, alpha * settings.muzzle_halo.y)
 	flashes.add(
 		FxShade.Mode.JET,
 		tip,
@@ -909,25 +916,10 @@ func _plan_impact_flash(slot: int, age: int, size: float) -> void:
 	var origin: Vector2 = Vector2(_geo[at], _geo[at + 1])
 	var seed_byte: int = _look[slot] & 255
 	var halo: float = size * settings.impact_flash_halo.x
-	flashes.add(
-		FxShade.Mode.GLOW,
-		origin,
-		0.0,
-		Rect2(-0.5 * halo, -0.5 * halo, halo, halo),
-		0.0,
-		seed_byte,
-		alpha * settings.impact_flash_halo.y
-	)
+	flashes.add_glow(origin, halo, seed_byte, alpha * settings.impact_flash_halo.y)
 	var core: float = size * settings.impact_flash_core.x
-	flashes.add(
-		FxShade.Mode.GLOW,
-		origin,
-		0.0,
-		Rect2(-0.5 * core, -0.5 * core, core, core),
-		0.0,
-		(seed_byte + ProjectileExhaust.SEED_CORE) & 255,
-		alpha * settings.impact_flash_core.y
-	)
+	var core_seed: int = (seed_byte + ProjectileExhaust.SEED_CORE) & 255
+	flashes.add_glow(origin, core, core_seed, alpha * settings.impact_flash_core.y)
 
 
 func _add_line(x: float, y: float, end_x: float, end_y: float, width: float, color: Color) -> void:

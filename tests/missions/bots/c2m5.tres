@@ -1,0 +1,98 @@
+[gd_resource type="Resource" script_class="TutorialScriptDef" format=3]
+
+[ext_resource type="Script" path="res://game/ai/TutorialScriptDef.gd" id="1_ejejm"]
+[ext_resource type="Script" path="res://game/ai/TutorialStepDef.gd" id="2_qv8at"]
+
+[sub_resource type="Resource" id="Resource_i1o8v"]
+script = ExtResource("2_qv8at")
+id = &"leg_0"
+action = 2
+action_type = &"renew_rifle"
+target = 0
+target_tile = Vector2i(28, 36)
+
+[sub_resource type="Resource" id="Resource_lgdtu"]
+script = ExtResource("2_qv8at")
+id = &"heal_0"
+action = 2
+action_type = &"renew_menders"
+target = 0
+target_tile = Vector2i(26, 37)
+
+[sub_resource type="Resource" id="Resource_w83ha"]
+script = ExtResource("2_qv8at")
+id = &"leg_1"
+threshold = 900
+action = 2
+action_type = &"renew_rifle"
+target = 0
+target_tile = Vector2i(32, 20)
+
+[sub_resource type="Resource" id="Resource_tbg6i"]
+script = ExtResource("2_qv8at")
+id = &"heal_1"
+threshold = 900
+action = 2
+action_type = &"renew_menders"
+target = 0
+target_tile = Vector2i(30, 21)
+
+[sub_resource type="Resource" id="Resource_sjw6i"]
+script = ExtResource("2_qv8at")
+id = &"leg_2"
+threshold = 1500
+action = 2
+action_type = &"renew_rifle"
+target = 0
+target_tile = Vector2i(40, 8)
+
+[sub_resource type="Resource" id="Resource_c6mve"]
+script = ExtResource("2_qv8at")
+id = &"heal_2"
+threshold = 1500
+action = 2
+action_type = &"renew_menders"
+target = 0
+target_tile = Vector2i(38, 9)
+
+[sub_resource type="Resource" id="Resource_65cu5"]
+script = ExtResource("2_qv8at")
+id = &"leg_3"
+threshold = 2400
+action = 2
+action_type = &"renew_rifle"
+target = 0
+target_tile = Vector2i(30, 22)
+
+[sub_resource type="Resource" id="Resource_xl1us"]
+script = ExtResource("2_qv8at")
+id = &"heal_3"
+threshold = 2400
+action = 2
+action_type = &"renew_menders"
+target = 0
+target_tile = Vector2i(28, 23)
+
+[sub_resource type="Resource" id="Resource_mjx6a"]
+script = ExtResource("2_qv8at")
+id = &"leg_4"
+threshold = 3000
+action = 2
+action_type = &"renew_rifle"
+target = 0
+target_tile = Vector2i(4, 44)
+
+[sub_resource type="Resource" id="Resource_mp5mo"]
+script = ExtResource("2_qv8at")
+id = &"heal_4"
+threshold = 3000
+action = 2
+action_type = &"renew_menders"
+target = 0
+target_tile = Vector2i(2, 45)
+
+[resource]
+script = ExtResource("1_ejejm")
+steps = Array[ExtResource("2_qv8at")]([SubResource("Resource_i1o8v"), SubResource("Resource_lgdtu"), SubResource("Resource_w83ha"), SubResource("Resource_tbg6i"), SubResource("Resource_sjw6i"), SubResource("Resource_c6mve"), SubResource("Resource_65cu5"), SubResource("Resource_xl1us"), SubResource("Resource_mjx6a"), SubResource("Resource_mp5mo")])
+id = &"c2m5_bot"
+think_period = 5

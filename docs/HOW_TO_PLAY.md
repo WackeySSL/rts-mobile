@@ -281,12 +281,12 @@ and never changed; when a row is deleted, add its id to `RETIRED` in
 | missions-items | Find an object in a mission | An object shows only once one of your units has come near it. A unit that walks over it picks it up and carries it, with a small tag over its head; bring it to the marked area |  |
 | missions-closed-types | Open the build drawer in a mission | A mission may close some buildings or units for you. Their cards are not in the drawer at all, and the other cards close up with no gap; a tab whose every card is closed stays, with no cards on it. Something that happens in the mission can open them; the card then appears in its place |  |
 | missions-claim | Stand a unit next to an abandoned vehicle in a mission | A ring fills round the vehicle while only your units are near; an enemy nearby empties it. When it is full the vehicle is yours, with a flash |  |
+| missions-charges | Stand a charge-setting unit next to a target in a mission | A ring fills round the target while your unit stays; leave and it empties. When it is full the charge goes off |  |
+| missions-unseen | Stay unseen in a mission | While you must stay unseen, every enemy you can see shows how far it sees as a faint red ring. Keep your units outside the rings |  |
 
 ## Not yet in the game
 Menus and rewards get their entries when their phase ships them (ROADMAP Phases 5-6).
 
 | Id | Action | Result | Teach |
 |---|---|---|---|
-| later-mission-charges | Stand a charge-setting unit next to a target in a mission | Not shown yet: a ring fills round the target while your unit stays; leave and it empties. When it is full the charge goes off | yes |
-| later-mission-unseen | Stay unseen in a mission | Not shown yet: while you must stay unseen, every enemy you can see shows how far it sees as a faint red ring. Keep your units outside the rings | yes |
 | later-gas-fields | Gas fields | Not shown yet: every field is oil. Once a map names its gas fields, one shows a pale crust with a glowing vent instead of a black pool, with the same full, half and dry steps | |

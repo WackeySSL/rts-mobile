@@ -279,6 +279,17 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		# P884: the smoke trail's life and sizes per kind (the scalars are above).
 		"proj_trail_ms",
 		"proj_trail_size",
+		# P886: the shells' hot streak (pinned in test_shell_streak.gd).
+		"proj_shell",
+		"shell_default",
+		"shell_streak",
+		"shell_core",
+		"shell_glow",
+		"shell_age",
+		"shell_streak_ms",
+		# P886: the fighters' plain tracer (pinned in test_tracer_plain.gd).
+		"tracer_plain",
+		"tracer_plain_white",
 	]
 	for field: StringName in SCALARS:
 		expected.append(String(field))
