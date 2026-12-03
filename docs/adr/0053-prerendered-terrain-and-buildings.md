@@ -1125,3 +1125,10 @@ and KRITISK.**
 7. **The ground in the same-scene check** gets its own bands (§8): calmer than the units, at most
    5 % of it in the orange or blue hue, and no magenta. Recommended: yes.
    **Answered:** "Godkend alle 7 (anbefalet)". Yes: separate, calmer ground bands in `same_scene_ground.tres`.
+
+## The look check (P659, answered 2026-12-03)
+Michael's answers, relayed by the lead on 2026-12-03, confirm his decision of 2026-11-27:
+1. **Keep the pre-rendered 3D buildings:** yes. P645 starts (P645a, the Facet 3x3 part 1, first);
+   P644's ids stay in `tools/prerender/owned.tres`.
+2. **3D units:** not now. Units stay generator SVG with P658's look. 3D tanks may be revisited
+   after Michael has seen all the buildings; until then no unit ADR or plan is opened.
