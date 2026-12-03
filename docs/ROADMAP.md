@@ -207,18 +207,20 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
 ## Phase 5b: Missions (before launch)
 Michael, 2026-11-29: ADR 0056, accepted 2026-11-29. Plan: `docs/plans/2026-11-29-missions.md`
 (rows P700-P733). It runs beside Phase 6 and ends before Phase 7.
-- [ ] Mission rules in the sim: objectives, triggers, scripted events, captives, hidden objects,
+- [x] Mission rules in the sim: objectives, triggers, scripted events, captives, hidden objects,
   charges, claims, staying unseen and the convoy as data, in the state hash; a replay and a restart
   of every mission reproduce its checkpoints under both sim implementations; no mission is resumed
-  (P717: chapter 1's six missions are proven, `tests/missions/test_mission_proof.gd`; left: chapter
-  2's missions, P730-P732, which the suite takes from the catalog with their bots)
-- [ ] The Missions screen with a tab per side, the briefing, the objectives in battle and the
+  (2026-12-03: P717's `tests/missions/test_mission_proof.gd` proves all twelve, chapter 2 from
+  P730-P732)
+- [x] The Missions screen with a tab per side, the briefing, the objectives in battle and the
   mission result with the rewarded retry, in portrait and landscape at the six sizes of ADR 0015
   §6; missions unlock in order within a chapter; stars, best times and the XP paid are saved
-- [ ] Two chapters on fixed maps, Ironward's "The Treadline" and Facet's "Still Air", six missions
+  (2026-12-03: P707, P708, P709, P710, P711, P712 and P733)
+- [x] Two chapters on fixed maps, Ironward's "The Treadline" and Facet's "Still Air", six missions
   each, no two missions of a chapter with the same main goal; each mission is cleared headless by
   its bot and lost by its loss test; the Actions report shows every mission won by its bot on each
-  seed it runs
+  seed it runs (2026-12-03: P714-P716 and P730-P732; Mission bots run 47104777126 on 1dcf37c73,
+  every mission 6 of 6; par times from it, P719)
 - [ ] Gate: Michael plays both chapters through on his phone, upright and sideways, without help,
   finds what to tap on the Missions screen at once, and passes the art look checks of ADR 0056 §18
 
@@ -244,5 +246,5 @@ Michael, 2026-11-29: ADR 0056, accepted 2026-11-29. Plan: `docs/plans/2026-11-29
 ## Phase 7: Release
 - [ ] `release.yml` (workflow_dispatch with a version input) tags `main` and calls the Android and iOS workflows as reusable workflows
 - [ ] `ios-testflight.yml` with the iOS AdMob plugin and an App Store Connect API key
-- [ ] Trademark search for the name (ADR 0006), the logo and every chosen faction, unit, building and upgrade name (ADR 0006's 2026-10-26 note, ADR 0032, ADR 0036 §16, ADR 0037 §14; "Zenith" first); English store texts and screenshots in `docs/store/`
+- [ ] Trademark search for the name (ADR 0006), the logo and every chosen faction, unit, building and upgrade name (ADR 0006's 2026-10-26 note, ADR 0032, ADR 0036 §16, ADR 0037 §14; "Zenith" first), and the missions' names (ADR 0056 §19: the chapter names "The Treadline" and "Still Air", the twelve mission titles, the commanders Ada Ferrow and Teo Saarel, the mission-only Line Crew, Pump Crew, Bore Rig and Pump Head); English store texts and screenshots in `docs/store/`
 - [ ] Gate: live on Google Play and an approved TestFlight build

@@ -198,10 +198,12 @@ missions, for both sides, at launch. Decision: ADR 0056, accepted 2026-11-29. Pl
   Treadline" and Facet's "Still Air". Missions unlock in order within a chapter and give up to three
   stars (win, all bonus goals, a fast win). The first win of a mission pays XP once (ADR 0045).
 - A mission left halfway starts over; it is not resumed.
+- The fast-win star's par time is the mission bots' longest win plus half, rounded up to the minute
+  (P719, 2026-12-03); a mission's own clock caps it, and Glass Farm, which lasts 8:00, has par 8:00.
 - After a lost mission the player may choose a rewarded "Retry with +500 credits"; that try cannot
   earn the third star.
-- Text only. Each side's messages are signed by its own commander: proposed Ada Ferrow (Ironward)
-  and Teo Saarel (Facet), for Michael to confirm and Phase 7 to screen.
+- Text only. Each side's messages are signed by its own commander: Ada Ferrow (Ironward) and
+  Teo Saarel (Facet), approved by Michael 2026-11-29, for Phase 7 to screen.
 
 ## Monetization
 Rules in the `admob-policy` skill: no ads in battle but one banner at the foot of the open pause

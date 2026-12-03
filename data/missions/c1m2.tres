@@ -12,3 +12,4 @@ place = 2
 scenario_path = "res://data/scenarios/mission_c1m2.tres"
 opponents = Array[ExtResource("2_r2lcm")]([ExtResource("3_qgo38")])
 match_seed = 102
+par_ticks = 2700

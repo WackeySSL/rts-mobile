@@ -16,3 +16,4 @@ scenario_path = "res://data/scenarios/mission_c2m6.tres"
 opponents = Array[ExtResource("3_0xwcy")]([ExtResource("4_f3w4y")])
 opponent_levels = Array[ExtResource("1_j4a54")]([ExtResource("2_v0r25")])
 match_seed = 206
+par_ticks = 9900
