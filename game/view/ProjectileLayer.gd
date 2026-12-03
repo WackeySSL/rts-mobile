@@ -415,16 +415,9 @@ func _plan_exhaust(
 ## The vector from a missile's centre to its nozzle on the screen (`ZERO` for a missile that did
 ## not move: no heading): `tail_tiles` (and the rim) back along the move, then turned by `tilt`.
 func _nozzle_back(kind: int, move_x: float, move_y: float, tilt: float) -> Vector2:
-	var length: float = sqrt(move_x * move_x + move_y * move_y)
-	if length <= 0.0 or _exhaust.tail_tiles(kind) <= 0.0:
-		return Vector2.ZERO
-	var along: Vector2 = Vector2(
-		IsoProjection.HALF_W * (move_x - move_y), IsoProjection.HALF_H * (move_x + move_y)
+	return ProjectileExhaust.nozzle_back(
+		_exhaust.tail_tiles(kind), _exhaust.rim_px(kind), _kind_scale[kind], move_x, move_y, tilt
 	)
-	var scale: float = _kind_scale[kind]  # The body drawn larger or smaller moves its tail.
-	var back: Vector2 = -along * (_exhaust.tail_tiles(kind) * scale / length)
-	back += back.normalized() * _exhaust.rim_px(kind) * scale
-	return back.rotated(tilt)
 
 
 ## Spawns the smoke puffs (P884) of the missile of kind `kind` and projectile `id` in slot `slot`,

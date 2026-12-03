@@ -249,6 +249,7 @@ func _assert_page(gallery: Control, page: int) -> void:
 	assert_bool(gallery.get_node("TerrainPage").visible).is_equal(page == 5)
 	assert_bool(gallery.get_node("HudPage").visible).is_equal(page == 6)
 	assert_bool(gallery.get_node("LifePage").visible).is_equal(page == 7)
+	assert_bool(gallery.get_node("ShotsPage").visible).is_equal(page == 8)
 
 
 func _turn_to(gallery: Control, page: int) -> void:

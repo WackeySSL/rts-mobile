@@ -28,7 +28,7 @@ func after() -> void:
 
 func test_the_hud_page_is_the_seventh_of_eight_and_the_button_reaches_it() -> void:
 	assert_array(Gallery.PAGES).is_equal(
-		["Units", "Build", "Ground", "Icons", "Iso", "Terrain", "Hud", "Life"]
+		["Units", "Build", "Ground", "Icons", "Iso", "Terrain", "Hud", "Life", "Shots"]
 	)
 	var gallery: Control = await _open_gallery()
 	var button: Button = gallery.get_node("%PageButton")
