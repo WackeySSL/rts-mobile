@@ -212,6 +212,26 @@ func test_the_tint_the_shader_blends_is_mint_for_the_menders_and_warm_for_the_pa
 	assert_float(edge.g).is_equal(0.0)  # Soft to nothing at the rim: no outline.
 
 
+func test_a_look_with_fewer_tint_stops_falls_back_to_the_shaders_defaults() -> void:
+	var short: LifeSettings = (load("res://data/life_settings.tres") as LifeSettings).duplicate()
+	short.glow_tints = PackedColorArray([Color(1.0, 0.0, 0.0)])  # One stop only.
+	var code: Color = FxShade.encode(FxShade.Mode.GLOW_TINT, 0.0, 255, 1.0)
+	var cold: Color = FxShade.shade_local(code, Color.WHITE, Vector2(0.5, 0.5), 0.0, short)
+	var want: Vector3 = FxShade.TINT_DEFAULTS[2]  # Stop 2 is missing: the shader's default.
+	assert_float(cold.r).is_equal_approx(want.x, 0.001)
+	assert_float(cold.b).is_equal_approx(want.z, 0.001)
+	var warm: Color = FxShade.shade_local(
+		FxShade.encode(FxShade.Mode.GLOW_TINT, 0.0, 0, 1.0),
+		Color.WHITE,
+		Vector2(0.5, 0.5),
+		0.0,
+		short
+	)
+	assert_float(warm.g).is_equal(0.0)  # Stop 0 is the look's own red.
+	short.glow_tints = PackedColorArray()
+	FxShade.shade_local(code, Color.WHITE, Vector2(0.5, 0.5), 0.0, short)  # No stops: no crash.
+
+
 func test_the_drone_flies_out_hovers_while_records_come_and_flies_back() -> void:
 	var life: LifeSettings = _life
 	var tick_ms: float = LifeClock.tick_ms(START)
