@@ -281,6 +281,7 @@ and never changed; when a row is deleted, add its id to `RETIRED` in
 | missions-items | Find an object in a mission | An object shows only once one of your units has come near it. A unit that walks over it picks it up and carries it, with a small tag over its head; bring it to the marked area |  |
 | missions-closed-types | Open the build drawer in a mission | A mission may close some buildings or units for you. Their cards are not in the drawer at all, and the other cards close up with no gap; a tab whose every card is closed stays, with no cards on it. Something that happens in the mission can open them; the card then appears in its place |  |
 | missions-claim | Stand a unit next to an abandoned vehicle in a mission | A ring fills round the vehicle while only your units are near; an enemy nearby empties it. When it is full the vehicle is yours, with a flash |  |
+| missions-no-base | Play a mission with no base | A mission that gives you no base (only units, no building and no HQ vehicle) has nothing to build or pay for, so the screen shows no credits, no power and no BUILD button, sideways and upright alike: the pill in the top left corner is only the menu button. If you get a base during the mission (a building of yours, or an HQ vehicle), the credits, the power and BUILD come back at once and stay for the rest of the mission. A skirmish and a mission that starts with a base always show them | |
 
 ## Not yet in the game
 Menus and rewards get their entries when their phase ships them (ROADMAP Phases 5-6).

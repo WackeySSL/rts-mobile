@@ -1224,11 +1224,17 @@ id = &"missions-claim"
 title = "Claiming vehicles"
 body = "A ring fills round the vehicle while only your units are near; an enemy nearby empties it. When it is full the vehicle is yours, with a flash"
 
+[sub_resource type="Resource" id="e170"]
+script = ExtResource("3_ent")
+id = &"missions-no-base"
+title = "Missions without a base"
+body = "A mission with only units has nothing to build or pay for, so the screen shows no credits, no power and no BUILD button; the top left corner holds only the menu button. If you get a building or an HQ vehicle during the mission, they come back and stay"
+
 [sub_resource type="Resource" id="s20"]
 script = ExtResource("2_sec")
 id = &"missions"
 title = "Missions"
-entries = Array[ExtResource("3_ent")]([SubResource("e157"), SubResource("e158"), SubResource("e159"), SubResource("e160"), SubResource("e161"), SubResource("e162"), SubResource("e163"), SubResource("e164"), SubResource("e167"), SubResource("e165"), SubResource("e166"), SubResource("e168"), SubResource("e169")])
+entries = Array[ExtResource("3_ent")]([SubResource("e157"), SubResource("e158"), SubResource("e159"), SubResource("e160"), SubResource("e161"), SubResource("e162"), SubResource("e163"), SubResource("e164"), SubResource("e167"), SubResource("e165"), SubResource("e166"), SubResource("e168"), SubResource("e169"), SubResource("e170")])
 
 [resource]
 script = ExtResource("1_def")
