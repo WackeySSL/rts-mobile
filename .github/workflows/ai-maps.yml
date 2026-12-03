@@ -1,7 +1,8 @@
 name: AI on generated maps
 
 # The AI on generated maps (plan row P697, ADR 0055 section 15): for each landscape type (one job per type), seeds 1..N
-# make a map through GeneratedMatch, the path P698's skirmish takes, and two Normal opponents play it for 6000 ticks.
+# make a map through GeneratedMatch, the path P698's skirmish takes, and two Normal opponents play it for 9000 ticks,
+# judged at tick 7500.
 # The report (scripts/ci/ai-generated-report.py) gives per type and size the matches, refused maps, matches that passed
 # (both sides expanded, sent a wave and met), matches that ended and the AI's stall answers; the job fails on a broken
 # rule, or on a refused map at size 56 (report-only until P697b: see the Report step). A fourth job plays the
@@ -57,10 +58,10 @@ jobs:
       fail-fast: false
       matrix:
         type: [kestrel_flats, map_2, map_3, authored]
-        # The control (`authored`): the authored skirmish maps the AI is tuned on, judged at the same bar (tick 6000)
+        # The control (`authored`): the authored skirmish maps the AI is tuned on, judged at the same bar (tick 7500)
         # but played to 13500 ticks, so the report also says when they meet it.
         include:
-          - ticks: "6000"
+          - ticks: "9000"
           - type: authored
             ticks: "13500"
     steps:

@@ -1,6 +1,7 @@
 extends RefCounted
 ## The pass rules of the AI on generated maps (plan row P697, ADR 0055 section 15: "30 seeds per
-## type, Normal against Normal, 6000 ticks: no stall, both sides expand"), for one match record of
+## type, Normal against Normal, 6000 ticks: no stall, both sides expand"; the bar is now 7500,
+## see BAR_TICK), for one match record of
 ## `tests/ai/run_generated_ai.gd`. Pure and static, so `test_generated_ai_rules.gd` checks them on
 ## crafted records without playing a match. Each rule is read from the first tick it held (the
 ## runner's watch), against the bar `BAR_TICK`, so a longer match (the authored control) is judged
@@ -15,7 +16,10 @@ extends RefCounted
 ## Not a GdUnitTestSuite.
 
 const REFINERIES: int = 2
-const BAR_TICK: int = 6000
+## The bar (lead, 2026-12-03): 6000 in the highland plan, but the authored control (ai-maps run
+## 47206361945) met every rule at a median of 6180-6390 and at the latest 6375-6585, so 6000 failed
+## the maps the AI is tuned on. 7500 is the authored latest plus a margin.
+const BAR_TICK: int = 7500
 ## The first-tick keys of a player and the words of their problem.
 const FIRSTS: Dictionary = {
 	"first_refineries_tick": "had fewer than 2 refineries",

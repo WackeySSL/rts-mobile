@@ -82,7 +82,7 @@ func test_every_action_is_pinned_by_sha_and_the_native_sim_must_play() -> void:
 	assert_bool(text.contains("python3 -I scripts/ci/ai-generated-report.py")).is_true()
 
 
-func test_the_runner_is_no_suite_and_plays_normal_against_normal_for_6000_ticks() -> void:
+func test_the_runner_is_no_suite_and_plays_normal_against_normal_for_9000_ticks() -> void:
 	assert_array(RUNNER.TYPES).is_equal(["kestrel_flats", "map_2", "map_3"])
 	for type: String in RUNNER.TYPES:
 		(
@@ -91,7 +91,7 @@ func test_the_runner_is_no_suite_and_plays_normal_against_normal_for_6000_ticks(
 			. is_true()
 		)
 	assert_int(RUNNER.SEEDS).is_equal(30)
-	assert_int(RUNNER.TICKS).is_equal(6000)
+	assert_int(RUNNER.TICKS).is_equal(9000)
 	assert_str(RUNNER.CONTROL).is_equal("authored")
 	assert_array(RUNNER.LEVELS).is_equal(["normal", "normal"])
 	var text: String = (RUNNER as Script).source_code

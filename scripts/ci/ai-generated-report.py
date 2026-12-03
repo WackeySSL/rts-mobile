@@ -17,7 +17,9 @@ import json
 import sys
 
 STRICT_SIZE = 56
-BAR_TICK = 6000  # tests/ai/support/generated_ai_rules.gd's BAR_TICK.
+# tests/ai/support/generated_ai_rules.gd's BAR_TICK: 7500 since the authored control (run 47206361945:
+# median 6180-6390, latest 6375-6585), lead 2026-12-03.
+BAR_TICK = 7500
 
 
 def verdict(report):

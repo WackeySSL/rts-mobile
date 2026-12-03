@@ -32,7 +32,7 @@ const TYPES: Array[String] = ["kestrel_flats", "map_2", "map_3"]
 const CONTROL: String = "authored"
 const SIZES: Array[int] = [56]
 const SEEDS: int = 30
-const TICKS: int = 6000
+const TICKS: int = 9000  ## Past the bar (7500): "never" means "not by 9000".
 const LEVELS: Array[String] = ["normal", "normal"]
 
 

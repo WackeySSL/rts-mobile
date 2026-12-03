@@ -22,7 +22,7 @@ check() { # name, expected exit, report file, text the output must hold
   fi
 }
 report() { # file, matches JSON
-  printf '{"schema":1,"commit":"abc1234","impl":"native","ticks":6000,"tick_rate":15,"matches":[%s]}' "$2" >"$work/$1"
+  printf '{"schema":1,"commit":"abc1234","impl":"native","ticks":9000,"tick_rate":15,"matches":[%s]}' "$2" >"$work/$1"
 }
 player() { printf '{"player":%d,"stall_attacks":%d,"stall_scouts":%d}' "$@"; }
 played() { # type, size, seed, end, problems JSON, pass tick
@@ -33,11 +33,11 @@ refused() { printf '{"type":"%s","size":%d,"seed":%d,"refused":true,"problems":[
 
 report good.json "$(played map_3 56 1 timeout '[]' 4800),$(played map_3 56 2 victory '[]' 5100),$(played map_3 56 3 timeout '[]' 4500)"
 check "all passed" 0 good.json "| map_3 | 56 | 3 | 0 | 3 | 4800 | 5100 | 0 | 1 | 3 | 6 |"
-report bad.json "$(played map_2 56 3 timeout '["player 1 (fossil) sent no wave by tick 6000"]' -1)"
-check "a broken rule" 1 bad.json "map_2 56 seed 3: player 1 (fossil) sent no wave by tick 6000"
+report bad.json "$(played map_2 56 3 timeout '["player 1 (fossil) sent no wave by tick 7500"]' -1)"
+check "a broken rule" 1 bad.json "map_2 56 seed 3: player 1 (fossil) sent no wave by tick 7500"
 check "a never" 1 bad.json "| map_2 | 56 | 1 | 0 | 0 | - | - | 1 |"
-report late.json "$(played authored 64 1 timeout '["player 2 (renew) sent no wave by tick 6000"]' 7350)"
-check "met after the bar" 1 late.json "| authored | 64 | 1 | 0 | 0 | 7350 | 7350 | 0 |"
+report late.json "$(played authored 64 1 timeout '["player 2 (renew) sent no wave by tick 7500"]' 7800)"
+check "met after the bar" 1 late.json "| authored | 64 | 1 | 0 | 0 | 7800 | 7800 | 0 |"
 report refused56.json "$(refused kestrel_flats 56 4),$(played kestrel_flats 56 5 timeout '[]' 5000)"
 check "refused at 56" 1 refused56.json "kestrel_flats 56: 1 maps refused"
 report refused48.json "$(refused kestrel_flats 48 4),$(played kestrel_flats 48 5 timeout '[]' 5000)"

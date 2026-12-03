@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## The pass rules of the AI on generated maps (plan row P697, `support/generated_ai_rules.gd`) on
 ## crafted match records, with no match played: a match where both players reached two refineries,
-## a wave and a kill by the bar (tick 6000) and harvested passes; each rule broken alone (never, or
+## a wave and a kill by the bar (tick 7500) and harvested passes; each rule broken alone (never, or
 ## after the bar) is one problem naming the player; a refused map is no problem; whether a match
 ## ended never matters; the pass tick is the latest first tick, -1 when one never came. And the
 ## refinery count on a real World: complete docked buildings of the player only.
@@ -19,15 +19,15 @@ func test_a_match_where_both_expanded_and_met_passes_ended_or_not() -> void:
 
 func test_each_rule_broken_alone_is_one_problem() -> void:
 	var cases: Array = [
-		["first_refineries_tick", -1, "player 2 (renew) had fewer than 2 refineries by tick 6000"],
+		["first_refineries_tick", -1, "player 2 (renew) had fewer than 2 refineries by tick 7500"],
 		[
 			"first_refineries_tick",
-			6015,
-			"player 2 (renew) had fewer than 2 refineries by tick 6000"
+			7515,
+			"player 2 (renew) had fewer than 2 refineries by tick 7500"
 		],
-		["first_wave_tick", -1, "player 2 (renew) sent no wave by tick 6000"],
-		["first_wave_tick", 7200, "player 2 (renew) sent no wave by tick 6000"],
-		["first_kill_tick", -1, "player 2 (renew) killed nothing by tick 6000"],
+		["first_wave_tick", -1, "player 2 (renew) sent no wave by tick 7500"],
+		["first_wave_tick", 7800, "player 2 (renew) sent no wave by tick 7500"],
+		["first_kill_tick", -1, "player 2 (renew) killed nothing by tick 7500"],
 		["harvested", 0, "player 2 (renew) harvested nothing"],
 	]
 	for case: Array in cases:

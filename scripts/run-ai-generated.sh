@@ -10,7 +10,7 @@
 #   --types a,b    landscape types: kestrel_flats, map_2, map_3 (default all three)
 #   --sizes 48,56  map sizes: 48, 56, 64 (default 56)
 #   --seeds N      seeds 1..N per type and size (default 30)
-#   --ticks T      ticks a match (default 6000)
+#   --ticks T      ticks a match (default 9000; the rules are judged at tick 7500)
 # Env:   GODOT=<binary> (default: godot); GITHUB_SHA is stored in the report as `commit`.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
