@@ -30,8 +30,8 @@ const CASES: Dictionary[String, Array] = {
 	"heavy": ["heavy_tank", 3, 3],
 	"artillery": ["artillery", 6, 12],
 	"turret": ["defence_turret", 3, 4],
-	# P886 proof cases (proof branch only): an AA gun shoots a drone, and a fighter (air to air, hitscan, so the
-	# frame is taken on the tick of its SHOT, the tracer at full alpha) shoots the other faction's fighter.
+	# P886 proof cases (proof branch only): an AA gun shoots a drone, and a fighter (air to air,
+	# hitscan, so the frame is taken on the tick of its SHOT) shoots the other faction's fighter.
 	"aa": ["fossil_aa", 3, 4, "fossil_drone"],
 	"aa_renew": ["renew_aa", 3, 4, "fossil_drone"],
 	"fighter": ["fossil_fighter", 3, 1, "renew_fighter", true],
