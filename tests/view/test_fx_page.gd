@@ -33,7 +33,6 @@ func test_every_effects_region_is_its_source_pixels() -> void:
 		&"burst": EffectsLayer.BURST,
 		&"puff": EffectsLayer.PUFF,
 		&"flash": EffectsLayer.FLASH,
-		&"shell": ProjectileLayer.SHELL_REGION,  # Stays until P886.
 	}
 	for name: StringName in regions:
 		var key: StringName = FxPage.effects_key(name)
@@ -217,10 +216,7 @@ func test_each_host_draws_its_own_pictures_from_the_page() -> void:
 			effects_art.get_region(Rect2i(EffectsLayer.REGIONS[index]))
 		)
 	var shots: ProjectileLayer = auto_free(ProjectileLayer.new())
-	_assert_equal_pixels(
-		_page_pixels(shots._shell_on_page),
-		effects_art.get_region(Rect2i(ProjectileLayer.SHELL_REGION))
-	)
+	assert_bool(_page.has_region(FxPage.effects_key(&"shell"))).is_false()  # The pill left (P886).
 	var at_frame: int = 0
 	for kind: StringName in shots._kind_names:  # Kind-major, the page's own regions.
 		for frame: int in FxPage.PROJ_FRAMES:

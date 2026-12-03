@@ -114,6 +114,7 @@ var _shown: Vector3i = Vector3i(-1, -1, -1)  ## Credits, power made and power us
 var _seen: Vector2i = Vector2i(-1, -1)  ## Serial and tick of the snapshot last read.
 var _ring: IncomeRing = IncomeRing.new()  ## The card's income, fed from every snapshot.
 var _sync_queued: bool = false
+var _pill_min: DpMinSize  ## The pill's least size: `PILL_DP`, its height alone with no base (B37).
 var _defaults: InputSettings = InputSettings.new()  ## The flash time when there is no feed.
 var _chip: PanelContainer = PanelContainer.new()  ## The flash: a coloured chip under the credits.
 var _chip_text: DigitRow = DigitRow.new()
@@ -157,7 +158,7 @@ class TapArea:
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP  # A touch on the pill is never a gesture on the map.
 	theme_type_variation = VARIATION
-	_min_dp(self, HudCorners.PILL_DP)
+	_pill_min = _min_dp(self, HudCorners.PILL_DP)
 	_line.name = "Line"
 	add_child(_line)
 	_menu.name = "Menu"
@@ -187,6 +188,7 @@ func _ready() -> void:
 	if feed != null:
 		economy_pressed.connect(feed.state.open.bind(HudState.Unfold.ECONOMY))
 		feed.state.changed.connect(_on_unfold_changed)
+		feed.base_changed.connect(_show_base)
 	get_viewport().size_changed.connect(_apply_dp)
 	minimum_size_changed.connect(place)
 	_apply_dp()
@@ -255,7 +257,17 @@ func refresh() -> void:
 ## The menu button and its divider show or hide (shown from `_ready` on, P124).
 func set_menu_shown(shown: bool) -> void:
 	_menu.visible = shown
-	_divider.visible = shown and not _is_tight()
+	_divider.visible = shown and not _is_tight() and _credits_tap.visible
+
+
+## The credits and the power show or hide with the base (B37, `HudStateFeed.base_shown`): with no
+## base the pill is the menu button alone, and the layout takes the room back.
+func _show_base() -> void:
+	_credits_tap.visible = feed.base_shown
+	_power_tap.visible = feed.base_shown
+	_pill_min.min_dp = HudCorners.PILL_DP if feed.base_shown else Vector2(0.0, HudCorners.PILL_DP.y)
+	set_menu_shown(_menu.visible)
+	place()
 
 
 ## Whether the pill shows low power.
@@ -272,6 +284,7 @@ func place() -> void:
 	var dp: float = UiScale.base_px_per_dp()
 	var shown: HudCorners.Shown = HudCorners.Shown.new()
 	shown.pill_width = _wanted_dp()
+	shown.menu_only = not _power_tap.visible
 	shown.drawer = feed != null and feed.state.is_open(HudState.Unfold.DRAWER)
 	shown.card = card != null and card.visible
 	if shown.card:
@@ -426,6 +439,8 @@ func _update_chip() -> void:
 func _wanted_dp() -> float:
 	var content: float = _line.get_combined_minimum_size().x
 	content += get_theme_stylebox(&"panel").get_minimum_size().x
+	if not _power_tap.visible:  # No base (B37): no room for the numbers.
+		return content / UiScale.base_px_per_dp()
 	var text: Control = _word if _low else _numbers
 	var needs: float = maxf(text.get_combined_minimum_size().x, _numbers.width_of(WIDEST_POWER))
 	var more: float = needs + 2.0 * UiScale.dp(TEXT_PAD_DP)
@@ -462,10 +477,11 @@ static func _entry(values: PackedInt32Array, player: int) -> int:
 	return values[player] if player >= 0 and player < values.size() else 0
 
 
-static func _min_dp(control: Control, size_dp: Vector2) -> void:
+static func _min_dp(control: Control, size_dp: Vector2) -> DpMinSize:
 	var min_size: DpMinSize = DpMinSize.new()
 	min_size.min_dp = size_dp
 	control.add_child(min_size)
+	return min_size
 
 
 ## One tap area: its name, the glyph in front, at least 48 dp each way.
