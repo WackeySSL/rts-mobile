@@ -16,6 +16,11 @@ extends Node
 ##   scene starts with a fresh state anyway; `MatchRunner.start()` in the same scene is this case.
 ## A turn of the phone is no event here: the state is kept. The pause menu (P124) opens `PAUSE`
 ## through `state`; while it is open every touch is its own.
+## It also says whether the base parts show (`base_shown`, B37): in a mission the local player has
+## no base in (`BaseHud.has_base`), the credits, the power and BUILD hide until one appears, read
+## once a tick while they are hidden; `base_changed` tells the pill and BUILD.
+
+signal base_changed  ## `base_shown` turned (B37).
 
 @export var settings: InputSettings  ## None: the script defaults (the file's table).
 @export var touch_input: TouchInput
@@ -25,6 +30,8 @@ extends Node
 
 ## The state of the HUD. Made with the node, not in `_ready`, so a part that is ready before this
 ## node still finds it; read-only, so that nothing replaces the object the signals are wired to.
+## Whether the HUD shows the credits, the power and BUILD (B37): always outside a mission.
+var base_shown: bool = true
 var state: HudState:
 	get:
 		return _state
@@ -36,6 +43,7 @@ var _fingers: Dictionary[int, bool] = {}  ## The fingers down, by index. The val
 var _serial: int = -1  ## match_serial of the snapshot last seen.
 var _placing: bool = false  ## Placement was on at the last `placement.changed`.
 var _aiming: bool = false  ## The strike aim was on at the last `strike_aim.changed`.
+var _base_seen: Vector2i = Vector2i(-1, -1)  ## Serial and tick `base_shown` was last read for.
 
 
 func _ready() -> void:
@@ -74,6 +82,23 @@ func _process(delta: float) -> void:
 		_serial = serial
 		_state.reset()
 	_state.advance(delta * 1000.0)
+	_follow_base()
+
+
+## Reads `base_shown` once a new match or, while it is hidden, a new tick is published.
+func _follow_base() -> void:
+	var snap: MatchSnapshot = null if runner == null else runner.snapshot
+	if snap == null:
+		return
+	var seen: Vector2i = Vector2i(snap.match_serial, snap.tick)
+	if seen == _base_seen or (base_shown and seen.x == _base_seen.x):
+		return
+	_base_seen = seen
+	var mission: bool = runner.scenario != null and runner.scenario.mission != null
+	var shown: bool = not mission or BaseHud.has_base(snap, FogLayer.local_player_of(runner))
+	if shown != base_shown:
+		base_shown = shown
+		base_changed.emit()
 
 
 func _snapshot_serial() -> int:

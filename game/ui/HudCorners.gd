@@ -77,6 +77,7 @@ class Shown:
 	extends RefCounted
 
 	var pill_width: float = 0.0  ## The pill's content width; 0 is its least.
+	var menu_only: bool = false  ## No base (B37): the pill is its menu button, no wider.
 	var bar: bool = false  ## The command bar (a selection, or the slot a mode keeps).
 	var bar_width: float = 0.0  ## Content width; 0 is the least.
 	var bar_tall: bool = true  ## The bar is `BAR_DP.y` high (else `BAR_SHORT_DP`).
@@ -161,7 +162,8 @@ static func place(
 	if side:
 		edge = open.position.x
 	var room: float = minf(PILL_MAX_DP, edge - GAP_DP)
-	var pill_w: float = minf(maxf(shown.pill_width, PILL_DP.x), room)
+	var least: float = shown.pill_width if shown.menu_only else PILL_DP.x
+	var pill_w: float = minf(maxf(shown.pill_width, least), room)
 	out[PILL] = Rect2(0.0, 0.0, pill_w, PILL_DP.y)
 	if shown.card and not shown.drawer:
 		out[CARD] = Rect2(0.0, PILL_DP.y + GAP_DP, minf(CARD_W_DP, w), shown.card_height)

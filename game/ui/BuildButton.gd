@@ -85,6 +85,7 @@ func _ready() -> void:
 	pressed.connect(func() -> void: feed.state.open(HudState.Unfold.DRAWER))
 	_chip.pressed.connect(func() -> void: sidebar.show_ready())
 	feed.state.changed.connect(_on_changed)
+	feed.base_changed.connect(_on_changed.bind(HudState.Unfold.NONE))
 	if strike_aim != null:
 		strike_aim.changed.connect(_on_strike_changed)
 	get_viewport().size_changed.connect(place)
@@ -215,9 +216,10 @@ func _on_strike_changed() -> void:
 
 
 func _on_changed(_previous: HudState.Unfold) -> void:
-	visible = not (
+	var unfolded: bool = (
 		feed.state.is_open(HudState.Unfold.DRAWER) or feed.state.is_open(HudState.Unfold.PAUSE)
 	)
+	visible = feed.base_shown and not unfolded  # No base, no BUILD (B37).
 
 
 func _draw() -> void:
