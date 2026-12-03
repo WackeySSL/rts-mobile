@@ -14,3 +14,4 @@ side = &"renew"
 scenario_path = "res://data/scenarios/mission_c2m4.tres"
 opponents = Array[ExtResource("2_gboy1")]([ExtResource("3_yu17a")])
 match_seed = 204
+par_ticks = 1800
