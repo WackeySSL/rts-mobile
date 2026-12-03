@@ -61,6 +61,16 @@ var _refineries_max: int = 0
 var _factories_max: int = 0
 var _defences_max: int = 0
 var _spiral: PackedInt32Array = PackedInt32Array()
+## The dense fallback (P697b): every tile offset within the spiral's own reach (the stride times its
+## outermost ring), ring by ring as `PlacementSpiral.cells` walks them, made once in `create`. It is
+## tried only after the head has missed a full cycle of spiral slots (`_misses`), so a base the
+## spiral serves (every authored map) never reaches it and plays as before; a generated base by a
+## map corner, whose slots fall off the map or on rough ground, finds the nearest buildable tile.
+## `_dense_resume` is where the next think's checks start, as `spiral_resume` for the spiral.
+var _dense: PackedInt32Array = PackedInt32Array()
+var _misses: int = 0
+var _miss_head: int = -1
+var _dense_resume: int = 0
 ## The base's layout, kept once found (`_orient`): the quarter turns (0 to 3, clockwise on the
 ## screen) of the spiral, found by the first PLACE, so that its first slots lie behind the base as
 ## seen from the enemy (-1: not yet), and the nearest explored own-kind ore cell to the
@@ -151,6 +161,11 @@ static func create(def: OpponentDef, level: AiDifficultyDef, player_id: int) -> 
 	economy._rebuild_percent = maxi(level.rebuild_army_percent, 0)
 	economy._hold_order_only = level.hold_order_only > 0
 	economy._spiral = PlacementSpiral.cells(def.spiral_slots)
+	var reach: int = 0
+	for value: int in economy._spiral:
+		reach = maxi(reach, absi(value))
+	reach *= economy._stride
+	economy._dense = PlacementSpiral.cells((reach * 2 + 1) * (reach * 2 + 1) - 1)
 	return economy
 
 
@@ -312,13 +327,22 @@ func _take_census(view: PlayerView) -> bool:
 
 ## PLACE for the built STRUCTURES head: at most `_tries_max` `placement` calls from the resume
 ## index of the memory, the first slot that answers OK wins and the next search starts at the
-## first slot again; a search that finds none moves the resume index on by the calls made.
+## first slot again; a search that finds none moves the resume index on by the calls made. Only
+## after the head has missed a full cycle of slots does a think try the dense fallback instead
+## (`_place_dense`, the same budget), so a base the spiral serves plays exactly as before.
 func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 	var slots: int = _spiral.size() / 2
 	if _anchor.x < 0 or slots == 0 or not memory.can_send():
 		return
 	var head: int = view.queue_type[PlayerView.Tab.STRUCTURES * view.queue_slots]
+	if head != _miss_head:
+		_miss_head = head
+		_misses = 0
+		_dense_resume = 0
 	_orient(view, memory)
+	if _misses >= slots and not _dense.is_empty():
+		_place_dense(view, head, memory, out)
+		return
 	var order: PackedInt32Array = PackedInt32Array()
 	var near: bool = head == _defence_type and memory.has_staging()
 	var ore: bool = view.is_refinery(head) and _ore.x >= 0
@@ -349,19 +373,46 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 		var line: int = tile.y
 		placement_tries += 1
 		if view.placement(head, col, line, view.lag_ticks) == Placement.Reason.OK:
-			memory.spent()
-			placed += 1
 			memory.spiral_resume = 0
-			_head_ready = false  # The view still shows the head; the next tick it is gone.
-			out.append(
-				Command.place(
-					_player,
-					col * PlayerView.MILLI_PER_TILE + PlayerView.TILE_CENTRE,
-					line * PlayerView.MILLI_PER_TILE + PlayerView.TILE_CENTRE
-				)
-			)
+			_placed_at(memory, col, line, out)
 			return
 	memory.spiral_resume = (start + tries) % slots
+	_misses += tries
+
+
+## The dense fallback's think: at most `_tries_max` `placement` calls over the tile offsets of
+## `_dense` from `_dense_resume`, each turned into the base's own frame (`_frame_tile`, as a spiral
+## slot is), so mirrored and transposed bases try mirrored tiles in the same order. The first OK
+## wins; a think that finds none moves the resume index on by the calls made.
+func _place_dense(view: PlayerView, head: int, memory: AiMemory, out: Array[Command]) -> void:
+	var count: int = _dense.size() / 2
+	var start: int = posmod(_dense_resume, count)
+	var tries: int = mini(_tries_max, count)
+	for step: int in tries:
+		var at: int = (start + step) % count
+		var tile: Vector2i = _frame_tile(view, head, Vector2i(_dense[at * 2], _dense[at * 2 + 1]))
+		placement_tries += 1
+		if view.placement(head, tile.x, tile.y, view.lag_ticks) == Placement.Reason.OK:
+			memory.spiral_resume = 0
+			_placed_at(memory, tile.x, tile.y, out)
+			return
+	_dense_resume = (start + tries) % count
+
+
+## The PLACE of the head at tile (`col`, `line`), and the search state reset for the next head.
+func _placed_at(memory: AiMemory, col: int, line: int, out: Array[Command]) -> void:
+	memory.spent()
+	placed += 1
+	_misses = 0
+	_dense_resume = 0
+	_head_ready = false  # The view still shows the head; the next tick it is gone.
+	out.append(
+		Command.place(
+			_player,
+			col * PlayerView.MILLI_PER_TILE + PlayerView.TILE_CENTRE,
+			line * PlayerView.MILLI_PER_TILE + PlayerView.TILE_CENTRE
+		)
+	)
 
 
 ## The top-left tile of the footprint of `head` on spiral slot `slot`: the base's origin plus the
@@ -371,7 +422,13 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 ## the right seat's offset is transposed first (`_reflect`), and then two footprints are mirror
 ## images across the map's main diagonal.
 func _slot_tile(view: PlayerView, head: int, slot: int) -> Vector2i:
-	var cell: Vector2i = Vector2i(_spiral[slot * 2], _spiral[slot * 2 + 1]) * _stride
+	return _frame_tile(view, head, Vector2i(_spiral[slot * 2], _spiral[slot * 2 + 1]) * _stride)
+
+
+## The top-left tile of the footprint of `head` at the tile offset `cell` from the base's origin in
+## the base's own frame (`_turns`, `_reflect`): a spiral slot's cell times the stride, or a dense
+## fallback offset.
+func _frame_tile(view: PlayerView, head: int, cell: Vector2i) -> Vector2i:
 	if _turns <= 0 and not _reflect:
 		return _anchor + cell
 	var wide: int = view.type_foot_w[head]

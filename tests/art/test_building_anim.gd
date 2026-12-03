@@ -344,6 +344,18 @@ func test_the_blinking_lamps_are_a_lit_bar_that_turns_on_its_housing() -> void:
 		assert_bool(model.pose_moves(&"anim", 0).is_empty()).is_true()
 		# Both frames carry the lit bar: mint polygons in each, in different places.
 		var sheet: IsoSheetDef = _index.sheet(id)
+		if sheet.png:
+			# A pre-rendered lamp is lit shaded, not in an exact tone: its two frames differ as bytes.
+			(
+				assert_bool(
+					(
+						FileAccess.get_sha256(sheet.path(&"anim", -1, 0))
+						!= FileAccess.get_sha256(sheet.path(&"anim", -1, 1))
+					)
+				)
+				. is_true()
+			)
+			continue
 		var mint: String = ArtPalette.tone(model.faction, &"mint", ArtPalette.TOP)
 		var texts: Array[String] = [
 			FileAccess.get_file_as_string(sheet.path(&"anim", -1, 0)),
