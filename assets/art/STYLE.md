@@ -3177,6 +3177,23 @@ heading (`test_projectile_exhaust.gd` measures the opaque pixels of the baked fr
 follows its missile exactly: none for a missile the fog hides, a new slot, a missile that did not move or a hidden
 layer. Reduced effects have no material and no sprite for it: no exhaust, and the body is drawn as before.
 
+**Missile smoke trail (P884, plan `docs/plans/2026-12-01-projectile-look.md` section 2 point 4; look approved
+by Michael 2026-12-03).** Behind each drawn missile (`breaker_missile`, `wildcatter_rocket`; a shell has none, its
+streak is P886) a soft, continuous ribbon of warm-grey smoke, not dots (the proof's dotted trail was too weak).
+Puffs of the baked `smoke` flipbook's late frames (8 to 15, the wide ones) are drawn in normal alpha from the FX
+page, the one texture of `ProjectileLayer`, into the layer's own `_draw` after the ground shadows and before every
+body, so the layer stays the one draw and the forecast of 20, 21 and 27 does not move (`ProjectileTrail`):
+- a puff is born every 5 px (`proj_trail_gap_px`) the nozzle moves, at the exhaust nozzle above (the lift and the
+  tilt of the arc included); none while the missile stands still;
+- it grows from 9 to 20 px (`wildcatter_rocket` 8 to 18) wide at zoom 1 and fades from alpha 0.55 over 420 ms
+  (380), tinted #8C8075 so the grey strip reads warm; the puffs overlap by more than half, so the trail is a ribbon
+  at zoom 1.0 and 0.75;
+- a ring of 14 puffs per projectile slot in packed arrays, the oldest overwritten; `life.reduced` halves the ring
+  to 7 and doubles the gap (it keeps the trail: the aim is readable by it);
+- a landed missile's puffs fade out over the trail time; a slot taken by a new id keeps the old puffs fading and
+  starts its own run at its own nozzle; none for a missile the fog hides, and a puff on an unseen tile is not drawn.
+The numbers are `proj_trail_*` in `data/life_settings.tres`.
+
 **Colours.** Life effects carry no team colour (ADR 0027 §4): none of the six key hexes
 (#FF9446, #E8681F, #B04B12, #62D6EE, #1FA6C8, #137C99) is in either file, and no colour of
 saturation 0.30 or more lies within 20 degrees of a key colour's hue (1.6 to 45.3 degrees for the
@@ -4533,3 +4550,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-02 | v1.116 (P888, lane s7, v1.114 is P887's, v1.115 P885b's; plan `docs/plans/2026-12-01-projectile-look.md`, "Combat effects", flash row): the muzzle flash is a hot glow through the FX uber shader, a `GLOW` halo and a white-yellow `JET` core along the shot from the barrel tip, in the FxUber item of `EffectsLayer` beside the missiles' exhaust (no new draw call, no new shader mode; hold 40 ms and gone at 100 ms as before); an impact adds a short, soft radial flash (80 ms) over its dust. Sizes, times and rows in `data/life_settings.tres` (`muzzle_*`, `impact_flash_*`); reduced effects keep the old `FLASH` sprite for the muzzle and drop the impact flash. A launch puff for the rockets was tried and dropped (Michael, 2026-12-02); `muzzle_smoke` is unchanged. The `FLASH` region stays (a claim's flash, reduced). The ring is 416 slots (320 before; the impact flash and P887's bomb are slots of their own). Look approved by Michael 2026-12-02. |
 | 2026-12-02 | v1.117 (B36, lane s7, v1.114 is P887's, v1.115 and v1.116 s11's; a new rule under "Triads"): "The neutral triad": a mission's neutral unit wears a grey (`neutral_triad` in `data/team_look.tres`) in its own faction's art until it is claimed, then its claimer's triad. No new art. |
 | 2026-12-02 | v1.118 (P886, lane s7, v1.116 is P888's, v1.117 B36's; plan `docs/plans/2026-12-01-projectile-look.md`, "Combat effects"): the shells (every weapon with a projectile and no `proj_kind` row) lose the outlined yellow pill: each is a small white-yellow core and, behind it along its heading, an orange streak (a glow and a flame) as long as the distance it flies in three frames at 60 fps (at least 30 px; 26 for the AA guns), fading to its tail, no outline, drawn by the FX uber shader in the FxUber item (no draw call); the two AA guns' are thinner, brighter and hotter; an artillery shell's streak follows its lifted, tilted place. `fx/effects_atlas.svg` loses the shell sprite (three sprites now, same canvas). The fighters' tracers (`glint_gun`, `torchjet_gun`) lose the dark outline pass and are one whiter line; the rifles keep theirs. Classes, sizes and lengths are in `data/life_settings.tres`. Look approved by Michael 2026-12-03. |
+| 2026-12-03 | v1.119 (P884, lane s7, v1.117 is B36's, v1.118 is P886's; plan `docs/plans/2026-12-01-projectile-look.md` section 2 point 4, "Life effects", trail row): each drawn missile leaves a soft continuous ribbon of warm-grey smoke (late `smoke` flipbook frames from the FX page, a ring of 14 puffs per slot, one per 5 px from the exhaust nozzle, 420 ms), drawn in `ProjectileLayer`'s own `_draw` before the bodies: no new draw call. Look approved by Michael 2026-12-03. |

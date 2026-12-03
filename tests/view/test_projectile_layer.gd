@@ -91,6 +91,7 @@ const DRAW_BODY: Array[String] = [
 	"Color(1.0, 1.0, 1.0, geometry[at + 6])",
 	")",
 	"_shadows += 1",
+	"_trail.paint(self, page)",  # P884: the smoke, over the shadows and under every body.
 	"for index: int in _quads:",
 	"var at: int = index * FLOATS_PER_QUAD",
 	"var kind: int = kinds[index]",

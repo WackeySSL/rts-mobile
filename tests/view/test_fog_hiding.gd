@@ -339,6 +339,39 @@ func test_a_shells_streak_follows_its_projectile_into_and_out_of_the_fog() -> vo
 	assert_int(_shells.shells.count()).is_equal(_shells.active_count())
 
 
+func test_a_missiles_smoke_trail_is_hidden_on_unseen_tiles_and_a_hidden_missile_spawns_none(
+) -> void:
+	var names: Array[StringName] = [&"rocket"]  # P884: a missile leaves a trail, a shell none.
+	_runner.snapshot.weapon_ids = names
+	var trail: ProjectileTrail = _shells.trail()
+	_set_slot(0, 11, SEEN, SEEN + Vector2i(100, 0))
+	_set_slot(1, 12, DARK, DARK + Vector2i(100, 0))  # In the dark: no quad, no puff.
+	_shells._process(0.0)
+	assert_int(trail.count()).is_equal(1)
+	assert_int(trail.held(0)).is_equal(1)
+	assert_int(trail.held(1)).is_equal(0)  # Never spawned: it was not drawn.
+	# The tile goes dark: the puff stays in its ring but is not planned, so not drawn.
+	Rig.set_seen(_runner.snapshot, 1, Vector2i(8, 18), false)
+	var held: int = trail.held(0)
+	_shells._process(0.0)
+	assert_int(trail.count()).is_equal(0)
+	assert_int(trail.held(0)).is_equal(held)
+	Rig.set_seen(_runner.snapshot, 1, Vector2i(8, 18), true)  # Back in sight: it shows again.
+	_shells._process(0.0)
+	assert_int(trail.count()).is_equal(1)
+	# A landed missile's tail is judged by the ground it hangs over, too.
+	_runner.snapshot.proj_id[0] = 0
+	_runner.snapshot.prev_proj_id[0] = 0
+	_shells._process(0.0)
+	assert_int(trail.count()).is_equal(1)
+	Rig.set_seen(_runner.snapshot, 1, Vector2i(8, 18), false)
+	_shells._process(0.0)
+	assert_int(trail.count()).is_equal(0)
+	_shells.reveal_enemies = true  # The perf arena shows everything: the tail and the dark one.
+	_shells._process(0.0)
+	assert_int(trail.count()).is_equal(2)
+
+
 func test_a_lobbed_shells_shadow_hides_and_shows_with_its_body_in_the_fog() -> void:
 	var names: Array[StringName] = [&"artillery_gun"]  # P885b: an arc, so a shadow.
 	_runner.snapshot.weapon_ids = names

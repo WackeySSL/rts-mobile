@@ -72,6 +72,13 @@ extends Node2D
 ## draws them into the FxUber item of `EffectsLayer` (JET quads, additive, like the exhaust: the
 ## glow needs the shader's heat ramp, and it costs no draw call of this layer's). `life.reduced`
 ## has no material: `_draw` paints the same two parts as plain lines instead.
+##
+## Each drawn missile also leaves a soft smoke trail (P884, `ProjectileTrail`): puffs of the baked
+## `smoke` strip spawned from the same nozzle as the exhaust (`_plan_trail`, with the arc's lift and
+## tilt), a ring per slot that keeps fading after the missile has landed. They are painted by
+## `_draw` from the same page, after the shadows and before every body, so a body sits on its trail
+## and the layer is still the one draw. A shell has none (its streak is P886's); `life.reduced`
+## halves the ring; a hidden missile spawns none and a puff on an unseen tile is not drawn.
 
 const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
 ## x and y in world px, then the heading (a missile: the remainder turn, both with the arc's tilt)
@@ -132,6 +139,8 @@ var _glide_lift: PackedFloat32Array = PackedFloat32Array()
 var _glide_at: PackedVector2Array = PackedVector2Array()
 ## The missiles' exhausts of the frame (P883), planned beside the quads, painted by `EffectsLayer`.
 var _exhaust: ProjectileExhaust = ProjectileExhaust.new(_kind_names)
+## The missiles' smoke trails (P884): a ring per slot, planned beside the quads, painted by `_draw`.
+var _trail: ProjectileTrail = ProjectileTrail.new(_kind_names, _page)
 var _plain: bool = false  ## The plan was made under reduced effects: `_draw` paints plain lines.
 
 
@@ -142,9 +151,9 @@ func _init() -> void:
 
 
 func _process(_delta: float) -> void:
-	var had_quads: bool = _quads > 0
+	var had_quads: bool = _quads > 0 or _trail.count() > 0
 	_plan()
-	if had_quads or _quads > 0:
+	if had_quads or _quads > 0 or _trail.count() > 0:
 		queue_redraw()
 
 
@@ -170,6 +179,11 @@ func drawn_exhaust() -> int:
 ## The exhaust plan, for the tests.
 func exhaust() -> ProjectileExhaust:
 	return _exhaust
+
+
+## The smoke trails (P884), for the tests: `count()` puffs planned, `drawn()` painted by `_draw`.
+func trail() -> ProjectileTrail:
+	return _trail
 
 
 ## Paints the frame's exhausts, then its shell streaks (P886), into `item` (the FxUber item of
@@ -254,6 +268,7 @@ func quad_size(index: int) -> Vector2:
 func _plan() -> void:
 	_quads = 0
 	_exhaust.begin()
+	_trail.begin()
 	shells.begin()
 	var snap: MatchSnapshot = runner.snapshot if runner != null else null
 	if snap == null:
@@ -275,6 +290,7 @@ func _plan() -> void:
 	var ticks: PackedInt32Array = snap.proj_ticks
 	var arcs: bool = aim_x.size() >= slots and aim_y.size() >= slots and ticks.size() >= slots
 	var alpha: float = runner.alpha()
+	var now_ms: int = int(LifeClock.ms(snap, alpha))
 	var weapon_count: int = snap.weapon_ids.size()
 	var geometry: PackedFloat32Array = _geometry
 	var player: int = FogLayer.local_player_of(runner)
@@ -365,10 +381,23 @@ func _plan() -> void:
 			_plan_shell(Vector2(place.x, y), weapon, id, move_x, move_y, path, tilt)
 		elif burning and _exhaust.tail_tiles(kind) > 0.0:
 			_plan_exhaust(Vector2(place.x, y), kind, id, move_x, move_y, tilt)
+		if kind != _shell:
+			_plan_trail(
+				slot,
+				id,
+				kind,
+				Vector2(place.x, y),
+				Vector2(move_x, move_y),
+				tilt,
+				Vector2i(to_x, to_y),
+				now_ms,
+				snap
+			)
 		_slots[_quads] = slot
 		_kinds[_quads] = kind
 		_frames[_quads] = frame
 		_quads += 1
+	_trail.plan(now_ms, fogged, counts, counts_at)
 
 
 ## Plans the exhaust of the missile of kind `kind` and projectile `id` at `centre`: the nozzle
@@ -378,16 +407,47 @@ func _plan() -> void:
 func _plan_exhaust(
 	centre: Vector2, kind: int, id: int, move_x: float, move_y: float, tilt: float
 ) -> void:
+	var back: Vector2 = _nozzle_back(kind, move_x, move_y, tilt)
+	if back != Vector2.ZERO:
+		_exhaust.add(centre, back, kind, id)
+
+
+## The vector from a missile's centre to its nozzle on the screen (`ZERO` for a missile that did
+## not move: no heading): `tail_tiles` (and the rim) back along the move, then turned by `tilt`.
+func _nozzle_back(kind: int, move_x: float, move_y: float, tilt: float) -> Vector2:
 	var length: float = sqrt(move_x * move_x + move_y * move_y)
-	if length <= 0.0:
-		return
+	if length <= 0.0 or _exhaust.tail_tiles(kind) <= 0.0:
+		return Vector2.ZERO
 	var along: Vector2 = Vector2(
 		IsoProjection.HALF_W * (move_x - move_y), IsoProjection.HALF_H * (move_x + move_y)
 	)
 	var scale: float = _kind_scale[kind]  # The body drawn larger or smaller moves its tail.
 	var back: Vector2 = -along * (_exhaust.tail_tiles(kind) * scale / length)
 	back += back.normalized() * _exhaust.rim_px(kind) * scale
-	_exhaust.add(centre, back.rotated(tilt), kind, id)
+	return back.rotated(tilt)
+
+
+## Spawns the smoke puffs (P884) of the missile of kind `kind` and projectile `id` in slot `slot`,
+## its body at `centre`: from the nozzle `_nozzle_back` finds, over the fog cell of the ground
+## under it (the shot's tick position `to` milli, the nozzle `tail_tiles` behind it along the
+## move). Also with reduced effects (the ring is halved there). Allocates nothing.
+func _plan_trail(
+	slot: int,
+	id: int,
+	kind: int,
+	centre: Vector2,
+	move: Vector2,
+	tilt: float,
+	to: Vector2i,
+	now_ms: int,
+	snap: MatchSnapshot
+) -> void:
+	var back: Vector2 = _nozzle_back(kind, move.x, move.y, tilt)
+	if back == Vector2.ZERO or not _trail.has_trail(kind):
+		return
+	var milli: float = _exhaust.tail_tiles(kind) * float(World.MILLI_PER_TILE) / move.length()
+	var cell: int = snap.cell_of(to.x - roundi(move.x * milli), to.y - roundi(move.y * milli))
+	_trail.emit(slot, id, kind, centre + back, cell, now_ms)
 
 
 ## Plans the streak of the shell of weapon index `weapon` and projectile `id` at `place`: back along
@@ -416,6 +476,7 @@ func _refresh_kinds(settings: LifeSettings, snap: MatchSnapshot) -> void:
 		var natural: float = shown.x * WorldSort.ART_SCALE
 		_kind_scale[kind] = width / natural if natural > 0.0 else 1.0
 	_exhaust.refresh(settings)
+	_trail.refresh(settings)
 	if _weapon_kind.size() < snap.weapon_ids.size():
 		_grow_weapons(snap.weapon_ids.size())
 	_arc.refresh(settings, snap)
@@ -445,6 +506,7 @@ func _grow(slots: int) -> void:
 	_glide_lift.resize(slots)
 	_glide_at.resize(slots)
 	_exhaust.ensure(slots)
+	_trail.ensure(slots, (life if life != null else DEFAULT_LIFE).proj_trail_points)
 	shells.ensure(slots)
 	_arc.ensure(slots)
 
@@ -488,6 +550,7 @@ func _draw() -> void:
 				Color(1.0, 1.0, 1.0, geometry[at + 6])
 			)
 			_shadows += 1
+	_trail.paint(self, page)  # The smoke over the shadows and under every body.
 	for index: int in _quads:  # A shell has no body: its streak is the shader's, or plain lines.
 		var at: int = index * FLOATS_PER_QUAD
 		var kind: int = kinds[index]

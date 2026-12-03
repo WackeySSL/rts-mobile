@@ -311,3 +311,16 @@ proj_shadow = Dictionary[StringName, Vector2]({
 proj_shadow_fade = 0.35
 proj_pitch = 0.6
 proj_pitch_max = 25.0
+proj_trail_ms = Dictionary[StringName, int]({
+&"breaker_missile": 420,
+&"wildcatter_rocket": 380
+})
+proj_trail_size = Dictionary[StringName, Vector2]({
+&"breaker_missile": Vector2(9, 20),
+&"wildcatter_rocket": Vector2(8, 18)
+})
+proj_trail_gap_px = 5.0
+proj_trail_points = 14
+proj_trail_alpha = 0.55
+proj_trail_tint = Color(0.55, 0.5, 0.46, 1)
+proj_trail_frame_from = 8

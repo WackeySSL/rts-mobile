@@ -220,6 +220,8 @@ const FRAME_PATH: Dictionary[String, Array] = {
 		"_process",
 		"_plan",
 		"_plan_exhaust",
+		"_nozzle_back",
+		"_plan_trail",
 		"_plan_shell",
 		"_refresh_kinds",
 		"_glided",
@@ -263,6 +265,29 @@ const FRAME_PATH: Dictionary[String, Array] = {
 		"part_angle",
 		"part_rect",
 		"paint",
+	],
+	# P884: the missiles' smoke trail, spawned, planned and painted per frame (`ensure` runs when the
+	# snapshot has more slots or the data longer rings, not every frame).
+	"res://game/view/ProjectileTrail.gd":
+	[
+		"refresh",
+		"begin",
+		"has_trail",
+		"emit",
+		"_write",
+		"plan",
+		"_seen_by",
+		"paint",
+		"count",
+		"drawn",
+		"held",
+		"points",
+		"gap_px",
+		"at",
+		"side",
+		"turn",
+		"alpha",
+		"region",
 	],
 	# P888: the flashes' coded quads, planned and painted per frame beside the exhaust.
 	"res://game/view/FlashPlan.gd":

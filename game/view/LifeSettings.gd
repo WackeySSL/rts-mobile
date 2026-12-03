@@ -581,3 +581,27 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export_range(0.0, 1.0) var proj_shadow_fade: float = 0.35
 @export_range(0.0, 1.0) var proj_pitch: float = 0.6
 @export_range(0.0, 90.0) var proj_pitch_max: float = 25.0
+
+## The smoke trail of a missile (P884, plan `docs/plans/2026-12-01-projectile-look.md` section 2
+## point 4, `ProjectileTrail`), per kind of `proj_tail`: `proj_trail_ms` is how long a puff lasts,
+## from its spawn to its last frame (a kind without a row, or 0, has no trail); `proj_trail_size`
+## the visible width of a puff in world px at zoom 1 at its birth (x) and at its end (y). Then for
+## every kind: a puff is spawned each `proj_trail_gap_px` the nozzle moves, `proj_trail_points` of
+## them are kept per projectile slot (the ring; the oldest are overwritten), `proj_trail_alpha` is
+## the alpha of a fresh puff (it fades to 0 over the life and along the ring), `proj_trail_tint`
+## multiplies the baked grey `smoke` strip into a warm grey, and the puff plays the strip from
+## `proj_trail_frame_from` (its late frames, the wide ones) to the last. `reduced` halves the
+## points and doubles the gap.
+@export var proj_trail_ms: Dictionary[StringName, int] = {
+	&"breaker_missile": 420,
+	&"wildcatter_rocket": 380,
+}
+@export var proj_trail_size: Dictionary[StringName, Vector2] = {
+	&"breaker_missile": Vector2(9.0, 20.0),
+	&"wildcatter_rocket": Vector2(8.0, 18.0),
+}
+@export_range(1.0, 32.0) var proj_trail_gap_px: float = 5.0
+@export_range(2, 32) var proj_trail_points: int = 14
+@export_range(0.0, 1.0) var proj_trail_alpha: float = 0.55
+@export var proj_trail_tint: Color = Color(0.55, 0.5, 0.46)
+@export_range(0, 15) var proj_trail_frame_from: int = 8
