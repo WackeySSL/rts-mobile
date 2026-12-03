@@ -28,9 +28,10 @@ uniform vec3 ramp2 = vec3(1.0, 0.42, 0.05);
 uniform vec3 ramp3 = vec3(1.0, 0.88, 0.32);
 uniform vec3 ramp4 = vec3(1.0, 0.97, 0.78);
 uniform vec3 glow_color = vec3(0.8, 0.32, 0.06);
-// The two ends of a tinted glow (mode 7): the seed byte blends from the first to the second.
+// The three stops of a tinted glow (mode 7): the seed byte blends from the first through the second.
 uniform vec3 glow_tint0 = vec3(1.0, 0.72, 0.3);
 uniform vec3 glow_tint1 = vec3(0.35, 0.95, 0.72);
+uniform vec3 glow_tint2 = vec3(0.85, 0.93, 1.0);
 uniform float flicker = 0.35;
 uniform float cool = 0.25;
 
@@ -126,7 +127,9 @@ void fragment() {
 			COLOR = vec4(glow_color * (g * g * alpha), 0.0);
 		} else if (mode == 7) { // a tinted glow, added: the radial ramp in a colour from the seed byte
 			float g = clamp(1.0 - length((tex.rg - 0.5) * 2.0), 0.0, 1.0);
-			COLOR = vec4(mix(glow_tint0, glow_tint1, seed / 255.0) * (g * g * alpha), 0.0);
+			float s = seed / 255.0 * 2.0;
+			vec3 tint = mix(mix(glow_tint0, glow_tint1, clamp(s, 0.0, 1.0)), glow_tint2, clamp(s - 1.0, 0.0, 1.0));
+			COLOR = vec4(tint * (g * g * alpha), 0.0);
 		} else if (mode == 6) { // a jet, added: a flame lying down, its base at u = 0
 			COLOR = vec4(flame(vec2(tex.g, 1.0 - tex.r), age, seed, mod(now_ms, FLOW_MS)) * alpha, 0.0);
 		} else {

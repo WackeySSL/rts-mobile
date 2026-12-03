@@ -324,7 +324,7 @@ proj_trail_points = 14
 proj_trail_alpha = 0.55
 proj_trail_tint = Color(0.55, 0.5, 0.46, 1)
 proj_trail_frame_from = 8
-glow_tints = PackedColorArray(1, 0.72, 0.3, 1, 0.35, 0.95, 0.72, 1)
+glow_tints = PackedColorArray(1, 0.72, 0.3, 1, 0.35, 0.95, 0.72, 1, 0.85, 0.93, 1, 1)
 repair_looks = Dictionary[StringName, StringName]({
 &"fossil_patchers": &"glow",
 &"fossil_weld_shed": &"weld",
@@ -333,31 +333,40 @@ repair_looks = Dictionary[StringName, StringName]({
 })
 repair_glow_blend = Dictionary[StringName, float]({
 &"fossil_patchers": 0.0,
-&"renew_menders": 1.0
+&"renew_menders": 0.5
 })
-repair_weld_slots = 48
-repair_glow_slots = 24
+repair_weld_slots = 64
+repair_glow_slots = 32
 repair_drone_slots = 8
 repair_lift_px = 10.0
 repair_weld_ms = 600
 repair_weld_flashes = 4
-repair_weld_flash_ms = 140
-repair_weld_flash_px = Vector2(30, 14)
-repair_weld_flash_alpha = 0.85
-repair_weld_dim = 0.55
-repair_weld_jitter_px = 5.0
-repair_spark_count = Vector2i(3, 5)
-repair_spark_ms = 300
+repair_weld_flash_ms = 120
+repair_weld_halo_px = Vector2(64, 28)
+repair_weld_halo_alpha = 1.0
+repair_weld_core_px = Vector2(28, 12)
+repair_weld_core_alpha = 1.0
+repair_weld_dim = 0.5
+repair_weld_jitter_px = 6.0
+repair_spark_count = Vector2i(5, 8)
+repair_spark_ms = 260
+repair_spark_grow = Vector2(1.1, 0.5)
 repair_spark_alpha = 1.0
-repair_spark_fly_px = Array[Vector2]([Vector2(12, 14), Vector2(-10, 18), Vector2(20, 4), Vector2(-18, 8), Vector2(3, 22)])
+repair_spark_fly_px = Array[Vector2]([Vector2(30, -18), Vector2(-28, -22), Vector2(46, 6), Vector2(-44, 4), Vector2(10, -42), Vector2(-12, -40), Vector2(38, 18), Vector2(-36, 16)])
 repair_glow_ms = 1100
-repair_glow_px = Vector2(34, 52)
-repair_glow_alpha = 0.5
+repair_glow_px = Vector2(56, 92)
+repair_glow_alpha = 0.85
+repair_work_flashes = 4
+repair_work_span_ms = 1000
+repair_work_ms = 220
+repair_work_px = Vector2(60, 40)
+repair_work_alpha = 0.9
 repair_drone_out_ms = 600
 repair_drone_hold_ms = 1300
 repair_drone_back_ms = 600
-repair_drone_dock_lift_px = 26.0
-repair_drone_lift_px = 36.0
+repair_drone_scale = 1.8
+repair_drone_dock_lift_px = 70.0
+repair_drone_lift_px = 66.0
 repair_drone_bob_px = 2.5
 repair_drone_bob_ms = 800
 repair_drone_fade_ms = 150

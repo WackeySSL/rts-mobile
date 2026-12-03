@@ -68,6 +68,7 @@ var _s_to: PackedFloat32Array = PackedFloat32Array()
 var _s_alpha: PackedFloat32Array = PackedFloat32Array()
 var _s_hold: PackedFloat32Array = PackedFloat32Array()
 var _s_tint: PackedColorArray = PackedColorArray()  ## The colour a style multiplies its quads by.
+var _s_turn: PackedByteArray = PackedByteArray()  ## 1: its coded jets point along their move.
 # The puffs.
 var _born: PackedFloat64Array = PackedFloat64Array()  ## Match ms.
 var _at: PackedVector2Array = PackedVector2Array()
@@ -82,6 +83,7 @@ var _q_frame: PackedInt32Array = PackedInt32Array()  ## The region after the kin
 var _q_flip: PackedByteArray = PackedByteArray()
 var _q_alpha: PackedFloat32Array = PackedFloat32Array()
 var _q_tint: PackedColorArray = PackedColorArray()
+var _q_angle: PackedFloat32Array = PackedFloat32Array()  ## A turned jet's heading, radians.
 var _q_age: PackedFloat32Array = PackedFloat32Array()
 var _q_seed: PackedInt32Array = PackedInt32Array()
 
@@ -114,6 +116,7 @@ func setup(kinds: Array[StringName], styles: int) -> void:
 	_s_tint.resize(styles)
 	_s_tint.fill(Color.WHITE)
 	_s_kind.resize(styles)
+	_s_turn.resize(styles)
 
 
 ## Kind `kind` (an index of `setup`'s list) is drawn in pass `pass_of`.
@@ -198,6 +201,12 @@ func set_tint(style: int, tint: Color) -> void:
 	_s_tint[style] = Color(tint.r, tint.g, tint.b, 1.0)
 
 
+## Style `style`'s coded jets point along their move (`drift` east, `rise` up): a streak flying off.
+## Call after `set_style`. Allocates nothing.
+func set_turn(style: int, on: bool) -> void:
+	_s_turn[style] = 1 if on else 0
+
+
 ## Sets the slots of the ring (any change empties it): the guard, which a frame path may call.
 func size_to(slots: int) -> void:
 	if maxi(slots, 0) != _size:
@@ -219,6 +228,7 @@ func _resize(slots: int) -> void:
 	_q_flip.resize(slots)
 	_q_alpha.resize(slots)
 	_q_tint.resize(slots)
+	_q_angle.resize(slots)
 	_q_age.resize(slots)
 	_q_seed.resize(slots)
 	clear()
@@ -315,6 +325,9 @@ func plan(now_ms: float) -> void:
 			fade = clampf((span - age) / maxf(span - hold, 1.0), 0.0, 1.0)
 		_q_alpha[_quads] = _s_alpha[style] * fade
 		_q_tint[_quads] = _s_tint[style]
+		_q_angle[_quads] = (
+			Vector2(_s_drift[style], -_s_rise[style]).angle() if _s_turn[style] == 1 else NAN
+		)
 		_quads += 1
 
 
@@ -374,7 +387,16 @@ func draw_coded(item: CanvasItem, atlas: Texture2D) -> void:
 			var code: Color = FxShade.encode(
 				mode, _q_age[index], _q_seed[index] & 255, _q_alpha[index]
 			)
-			if mode == FxShade.Mode.JET and _q_flip[index] == 1:  # Lies leftwards: base at the right.
+			if mode == FxShade.Mode.JET and not is_nan(_q_angle[index]):  # Turned: base on its point.
+				var turned: Rect2 = coded_rect(index)
+				item.draw_set_transform(
+					Vector2(turned.position.x, turned.get_center().y), _q_angle[index], Vector2.ONE
+				)
+				item.draw_texture_rect_region(
+					atlas, Rect2(Vector2(0.0, -turned.size.y * 0.5), turned.size), _uv, code
+				)
+				item.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			elif mode == FxShade.Mode.JET and _q_flip[index] == 1:  # Lies leftwards: base at the right.
 				var rect: Rect2 = coded_rect(index)
 				item.draw_set_transform(
 					Vector2(rect.end.x, rect.position.y), 0.0, Vector2(-1.0, 1.0)

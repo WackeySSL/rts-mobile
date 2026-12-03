@@ -45,7 +45,7 @@ static func set_look(made: ShaderMaterial, look: LifeSettings) -> void:
 	made.set_shader_parameter(
 		&"glow_color", Vector3(look.glow_color.r, look.glow_color.g, look.glow_color.b)
 	)
-	for end: int in mini(look.glow_tints.size(), 2):
+	for end: int in mini(look.glow_tints.size(), 3):
 		var tint: Color = look.glow_tints[end]
 		made.set_shader_parameter(StringName("glow_tint%d" % end), Vector3(tint.r, tint.g, tint.b))
 	made.set_shader_parameter(&"flicker", look.flame_flicker)

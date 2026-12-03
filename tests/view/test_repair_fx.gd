@@ -57,16 +57,25 @@ func _repair() -> RepairFx:
 	return _air.repairs()
 
 
-func _flashes() -> int:
+## Weld puffs of the styles in `first` to `last` (a `RepairFx.WeldStyle` range).
+func _styles(first: int, last: int) -> int:
 	var found: int = 0
 	for slot: int in _repair().weld.count():
 		var style: int = _repair().weld.puff_style(slot)
-		found += 1 if style < RepairFx.WeldStyle.SPARK else 0
+		found += 1 if style >= first and style <= last else 0
 	return found
 
 
+func _flashes() -> int:  ## Halos.
+	return _styles(RepairFx.WeldStyle.HALO, RepairFx.WeldStyle.HALO_DIM)
+
+
+func _cores() -> int:
+	return _styles(RepairFx.WeldStyle.CORE, RepairFx.WeldStyle.CORE_DIM)
+
+
 func _sparks() -> int:
-	return _repair().weld.count() - _flashes()
+	return _styles(RepairFx.WeldStyle.SPARK, 99)
 
 
 func _dock_px() -> Vector2:
@@ -79,8 +88,8 @@ func _target_px() -> Vector2:
 
 
 func test_the_numbers_are_the_data_file() -> void:
-	assert_int(DATA.repair_weld_slots).is_equal(48)
-	assert_int(DATA.repair_glow_slots).is_equal(24)
+	assert_int(DATA.repair_weld_slots).is_equal(64)
+	assert_int(DATA.repair_glow_slots).is_equal(32)
 	assert_int(DATA.repair_drone_slots).is_equal(8)
 	assert_dict(DATA.repair_looks).is_equal(
 		{
@@ -91,15 +100,15 @@ func test_the_numbers_are_the_data_file() -> void:
 		}
 	)
 	assert_int(DATA.repair_spark_fly_px.size()).is_between(1, RepairFx.MAX_DIRECTIONS)
-	assert_int(DATA.repair_spark_count.y).is_less_equal(DATA.repair_spark_fly_px.size())
+	assert_int(DATA.glow_tints.size()).is_equal(3)
 	assert_int(DATA.repair_drone_hold_ms).is_greater_equal(DATA.repair_drone_out_ms)
-	assert_int(DATA.glow_tints.size()).is_equal(2)
 
 
 func test_a_weld_shed_record_is_a_burst_of_flashes_and_sparks_at_the_unit() -> void:
 	_deliver(_repaired(SHED))
 	var weld: FxRing = _repair().weld
 	assert_int(_flashes()).is_equal(DATA.repair_weld_flashes)
+	assert_int(_cores()).is_equal(DATA.repair_weld_flashes)  # A core in each halo.
 	assert_int(_sparks()).is_between(DATA.repair_spark_count.x, DATA.repair_spark_count.y)
 	var born: float = LifeClock.tick_ms(START)
 	for slot: int in weld.count():
@@ -112,22 +121,23 @@ func test_a_weld_shed_record_is_a_burst_of_flashes_and_sparks_at_the_unit() -> v
 	# The flashes are born one after the other over the burst.
 	var starts: Array[float] = []
 	for slot: int in weld.count():
-		if weld.puff_style(slot) < RepairFx.WeldStyle.SPARK:
+		if weld.puff_style(slot) <= RepairFx.WeldStyle.HALO_DIM:
 			starts.append(weld.puff_born(slot) - born)
-	assert_array(starts).is_equal([0.0, 150.0, 300.0, 450.0])
+	assert_array(starts).is_equal([0.0, 150.0, 300.0, 450.0])  # 600 ms over four flashes.
 
 
-func test_the_flashes_are_the_shaders_additive_glow_and_the_sparks_are_sprites() -> void:
+func test_the_light_is_the_shaders_additive_glow_and_the_sparks_are_turned_jets() -> void:
 	_deliver(_repaired(SHED))
 	_frame(START + 5, 0.0)  # 333 ms in: flashes and sparks are up.
 	var weld: FxRing = _repair().weld
-	assert_int(weld.coded_mode(RepairFx.K_FLASH)).is_equal(FxShade.Mode.GLOW)
-	assert_int(weld.coded_mode(RepairFx.K_SPARK)).is_equal(0)
+	assert_int(weld.coded_mode(RepairFx.K_HALO)).is_equal(FxShade.Mode.GLOW)
+	assert_int(weld.coded_mode(RepairFx.K_CORE)).is_equal(FxShade.Mode.GLOW_TINT)
+	assert_int(weld.coded_mode(RepairFx.K_SPARK)).is_equal(FxShade.Mode.JET)
 	assert_int(weld.quad_count()).is_greater(0)
 	await await_idle_frame()  # The item paints the shader's quads in its own draw.
 	await await_idle_frame()
 	assert_int(weld.drawn_coded()).is_greater(0)
-	assert_int(weld.drawn(FxRing.FLAME)).is_greater(0)  # The sparks are the host's sprites.
+	assert_int(weld.drawn(FxRing.FLAME)).is_equal(0)  # No mixed-blend sprite is left.
 
 
 func test_the_flash_light_flickers_on_match_time_alone() -> void:
@@ -137,7 +147,7 @@ func test_the_flash_light_flickers_on_match_time_alone() -> void:
 		_frame(START + step, 0.5)  # Mid-tick, every 66.7 ms of match time.
 		var sum: float = 0.0
 		for index: int in _repair().weld.quad_count():
-			if _repair().weld.quad_kind(index) == RepairFx.K_FLASH:
+			if _repair().weld.quad_kind(index) == RepairFx.K_HALO:
 				sum += _repair().weld.quad_alpha(index)
 		alphas.append(sum)
 	assert_float(alphas.max()).is_greater(alphas.min())  # It changes ...
@@ -161,7 +171,7 @@ func test_a_medic_record_is_one_soft_glow_in_the_types_tint() -> void:
 	_frame(START + 1, 0.5)
 	assert_int(heal.quad_count()).is_equal(2)
 	assert_int(heal.quad_seed(0) & 255).is_equal(0)  # Patchers: the warm end.
-	assert_int(heal.quad_seed(1) & 255).is_equal(255)  # Menders: the mint end.
+	assert_int(heal.quad_seed(1) & 255).is_equal(128)  # Menders: the middle stop, mint.
 	var spot: Vector2 = heal.puff_at(0)
 	assert_vector(spot).is_equal(_target_px() - Vector2(0.0, DATA.repair_lift_px))
 	assert_float(heal.quad_alpha(0)).is_between(0.0, DATA.repair_glow_alpha)
@@ -173,8 +183,13 @@ func test_the_tint_the_shader_blends_is_mint_for_the_menders_and_warm_for_the_pa
 		FxShade.encode(FxShade.Mode.GLOW_TINT, 0.0, 0, 1.0), Color.WHITE, Vector2(0.5, 0.5), 0.0
 	)
 	var mint: Color = FxShade.shade_local(
+		FxShade.encode(FxShade.Mode.GLOW_TINT, 0.0, 128, 1.0), Color.WHITE, Vector2(0.5, 0.5), 0.0
+	)
+	var cold: Color = FxShade.shade_local(
 		FxShade.encode(FxShade.Mode.GLOW_TINT, 0.0, 255, 1.0), Color.WHITE, Vector2(0.5, 0.5), 0.0
 	)
+	assert_float(cold.b).is_greater(cold.r)  # The weld's core: white-blue.
+	assert_float(cold.r).is_greater(0.7)
 	assert_float(warm.r).is_greater(warm.b)  # Gold: red above blue.
 	assert_float(mint.g).is_greater(mint.r)  # Mint: green above red.
 	assert_float(warm.a).is_equal(0.0)  # Added, not mixed.
@@ -320,7 +335,7 @@ func test_a_flood_of_records_stays_inside_the_quotas_and_leaves_the_combat_rings
 	assert_int(_air.damage().ring.count()).is_equal(0)
 	assert_int(_air.slot_count()).is_equal(0)  # Nor the ambient ring.
 	# Whole bursts only: the weld ring holds as many as fit, never half of one.
-	var burst_max: int = DATA.repair_weld_flashes + DATA.repair_spark_count.y
+	var burst_max: int = 2 * DATA.repair_weld_flashes + DATA.repair_spark_count.y
 	assert_int(_repair().weld.capacity() - _repair().weld.count()).is_less(burst_max)
 	# Later records fill the slots the first ones free, and the ring never grows.
 	_run(START + 1, START + 60)
@@ -337,7 +352,7 @@ func test_a_combat_flash_is_not_evicted_by_a_flood_in_the_same_tick() -> void:
 	assert_int(_air.hits().ring.puff_style(0)).is_equal(HitFx.Style.FLASH)
 
 
-func test_reduced_keeps_sparks_and_the_drone_and_drops_the_flashes_and_the_glow() -> void:
+func test_reduced_keeps_the_cores_and_the_drone_and_drops_the_rest() -> void:
 	_deliver(_repaired(SHED))
 	_deliver(_repaired(MENDERS), START)
 	assert_int(_flashes()).is_greater(0)
@@ -345,21 +360,38 @@ func test_reduced_keeps_sparks_and_the_drone_and_drops_the_flashes_and_the_glow(
 	_life.reduced = true
 	_frame(START + 1, 0.0)  # The switch empties what reduced drops, once.
 	_deliver(PackedInt32Array(), START + 1)
-	assert_int(_flashes()).is_equal(0)
+	assert_int(_flashes() + _sparks()).is_equal(0)
+	assert_int(_cores()).is_greater(0)  # The cores that were alive stay.
 	assert_int(_repair().heal.count()).is_equal(0)
-	assert_int(_sparks()).is_greater(0)  # The sparks that were alive stay.
 	_deliver(_repaired(SHED), START + 2)
 	_deliver(_repaired(MENDERS), START + 2)
 	_deliver(_repaired(DOCK), START + 2)
-	assert_int(_flashes()).is_equal(0)
-	assert_int(_sparks()).is_greater(DATA.repair_spark_count.x - 1)
-	assert_int(_repair().heal.count()).is_equal(0)
+	assert_int(_flashes() + _sparks()).is_equal(0)
+	assert_int(_cores()).is_greater(DATA.repair_weld_flashes - 1)
+	assert_int(_repair().heal.count()).is_equal(0)  # No glow and no mint flicker.
 	assert_int(_repair().drone_count()).is_equal(1)
 	_frame(START + 14, 0.0)
 	assert_int(_repair().quad_count()).is_equal(1)
 	assert_int(_repair().quad_frame(0)).is_equal(0)  # One frame, no bob.
 	await await_idle_frame()
 	assert_int(_repair().drawn()).is_equal(1)  # No shadow.
+
+
+func test_a_working_drone_flickers_mint_on_the_unit_once_it_is_there() -> void:
+	_deliver(_repaired(DOCK))
+	var heal: FxRing = _repair().heal
+	assert_int(heal.count()).is_equal(DATA.repair_work_flashes)
+	var born: float = LifeClock.tick_ms(START)
+	var arrive: float = born + float(DATA.repair_drone_out_ms)
+	for slot: int in heal.count():
+		assert_int(heal.puff_style(slot)).is_equal(RepairFx.HealStyle.WORK)
+		assert_float(heal.puff_born(slot)).is_greater_equal(arrive)  # Not before it is over the unit.
+	_frame(START + 11, 0.0)
+	assert_int(heal.quad_count()).is_greater(0)
+	assert_int(heal.quad_seed(0) & 255).is_equal(RepairFx.WORK_SEED)
+	_deliver(_repaired(DOCK), START + 15)  # The next record: a second flicker, no new drone.
+	assert_int(_repair().drone_count()).is_equal(1)
+	assert_int(heal.count()).is_greater(DATA.repair_work_flashes - 1)
 
 
 func test_a_new_match_forgets_everything() -> void:

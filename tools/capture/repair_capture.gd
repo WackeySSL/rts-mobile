@@ -14,9 +14,11 @@ const LIFE_PAGE: int = 7
 const OUT_ARG: String = "--out="
 const TAG_ARG: String = "--tag="
 const REDUCED_ARG: String = "--reduced"
+const SCROLL_ARG: String = "--scroll="  ## Px more, to bring the lower rows up.
 ## The moments, in ms of the clock: the weld burst mid-flicker and the drone out, the drone
 ## hovering, the drone flying back, a medic's glow at its fullest.
 const MOMENTS: Dictionary[String, int] = {
+	"t0250": 250,
 	"t0400": 400,
 	"t0900": 900,
 	"t1450": 1450,
@@ -28,6 +30,7 @@ const SETTLE_FRAMES: int = 6
 var _out: String = ""
 var _tag: String = "now"
 var _reduced: bool = false
+var _scroll_by: int = 0
 var _gallery: Control = null
 var _stages: Array[RepairStage] = []
 var _clock: float = 0.0
@@ -43,6 +46,8 @@ func _ready() -> void:
 			_out = arg.trim_prefix(OUT_ARG)
 		elif arg.begins_with(TAG_ARG):
 			_tag = arg.trim_prefix(TAG_ARG)
+		elif arg.begins_with(SCROLL_ARG):
+			_scroll_by = int(arg.trim_prefix(SCROLL_ARG))
 		elif arg == REDUCED_ARG:
 			_reduced = true
 	if _out.is_empty():
@@ -64,7 +69,7 @@ func _process(_delta: float) -> void:
 		_find_stages()
 		var scroll: ScrollContainer = _gallery.get_node("LifePage/Scroll")
 		var weld: Control = _gallery.get_node("LifePage/Scroll/Rows/RowRepairWeld")
-		scroll.scroll_vertical = int(weld.position.y)
+		scroll.scroll_vertical = int(weld.position.y) - 210 + _scroll_by
 	if _stages.is_empty():
 		return
 	if _waiting > 0:
