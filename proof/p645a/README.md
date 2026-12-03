@@ -18,3 +18,9 @@ The same layout as above: Ironward left (Signal), Facet right (Kobolt). The oran
 Ironward refinery is the game's low-power marker: the capture scene has no power plant. No
 `same_scene.png` here: the sheet's fixed scene has no refinery (see above); the audit's roster
 measured `renew_refinery` with 0 bands missed.
+
+## `factory/`: the Facet factory (`renew_factory`, Assembly Hall) beside Ironward's `vehicle_factory`
+The same layout: Ironward left (Signal), Facet right (Kobolt); the orange marker is the low-power
+marker (no power plant in the scene). Both doors (`door` on +y, `door_e` on +x) are shut, as the
+hull bakes them. The flat roof is dark against the white walls; its tones are set inside the frozen
+value band (ADR 0053's P645a note).
