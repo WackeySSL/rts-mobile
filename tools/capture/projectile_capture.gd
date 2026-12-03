@@ -30,6 +30,12 @@ const CASES: Dictionary[String, Array] = {
 	"heavy": ["heavy_tank", 3, 3],
 	"artillery": ["artillery", 6, 12],
 	"turret": ["defence_turret", 3, 4],
+	# P886 proof cases (proof branch only): an AA gun shoots a drone, and a fighter (air to air, hitscan, so the
+	# frame is taken on the tick of its SHOT, the tracer at full alpha) shoots the other faction's fighter.
+	"aa": ["fossil_aa", 3, 4, "fossil_drone"],
+	"aa_renew": ["renew_aa", 3, 4, "fossil_drone"],
+	"fighter": ["fossil_fighter", 3, 1, "renew_fighter", true],
+	"fighter_renew": ["renew_fighter", 3, 1, "fossil_fighter", true],
 }
 
 var _out: String = ""
@@ -44,6 +50,7 @@ var _shot_name: String = ""
 var _at: Vector2 = Vector2.ZERO
 var _step: int = 0
 var _guard: int = 0
+var _ordered: bool = false
 
 
 func _ready() -> void:
@@ -63,7 +70,8 @@ func _ready() -> void:
 	var scenario: ScenarioDef = (load(SCENARIO) as ScenarioDef).duplicate()
 	var spawns: Array[SpawnDef] = scenario.spawns.duplicate()
 	spawns.append(_spawn(1, plan[0], ORIGIN))
-	spawns.append(_spawn(2, TARGET, ORIGIN + Vector2i(gap, -gap)))
+	var target: String = plan[3] if plan.size() > 3 else TARGET
+	spawns.append(_spawn(2, target, ORIGIN + Vector2i(gap, -gap)))
 	scenario.spawns = spawns
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	var runner: MatchRunner = _main.get_node("MatchRunner") as MatchRunner
@@ -111,6 +119,8 @@ func _advance() -> bool:
 		get_tree().quit(1)
 		return false
 	var snap: MatchSnapshot = _runner().snapshot
+	if CASES[_case].size() > 4:  # Hitscan: the frame of the tick that holds a SHOT event.
+		return _shot_frame(snap, want)
 	var slot: int = _live_slot(snap)
 	if slot < 0:
 		_flight = 0
@@ -118,6 +128,37 @@ func _advance() -> bool:
 	_flight += 1
 	_at = IsoProjection.ground_to_px(snap.proj_x[slot], snap.proj_y[slot])
 	return _flight >= want
+
+
+## Fighters do not pick targets by themselves: the first call orders the attack.
+func _order_attack(snap: MatchSnapshot) -> void:
+	if _ordered:
+		return
+	var mine: int = -1
+	var theirs: int = -1
+	for row: int in snap.unit_id.size():
+		var type_id: String = String(snap.type_ids[snap.type_index[row]])
+		if snap.owner[row] == 1 and type_id == CASES[_case][0]:
+			mine = snap.unit_id[row]
+		elif snap.owner[row] == 2 and type_id == CASES[_case][3]:
+			theirs = snap.unit_id[row]
+	if mine >= 0 and theirs >= 0:
+		CommandQueue.submit(Command.attack(1, PackedInt32Array([mine]), theirs))
+		_ordered = true
+
+
+func _shot_frame(snap: MatchSnapshot, want: int) -> bool:
+	_order_attack(snap)
+	for at: int in range(0, snap.events.size(), World.EVENT_STRIDE):
+		if snap.events[at] != World.Event.SHOT:
+			continue
+		var from: Vector2 = IsoProjection.ground_to_px(snap.events[at + 2], snap.events[at + 3])
+		var to: Vector2 = IsoProjection.ground_to_px(snap.events[at + 6], snap.events[at + 7])
+		_at = from.lerp(to, 0.5)
+		_flight = want
+		return true
+	_flight = 0
+	return false
 
 
 func _live_slot(snap: MatchSnapshot) -> int:
