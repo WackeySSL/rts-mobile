@@ -189,9 +189,9 @@ func test_flipbooks_over_their_budget_are_named() -> void:
 	)
 
 
-## Plan rows P644d and P645a: the six Ironward 3x3 and the Facet headquarters are owned, each
-## frame of their sheets and their card is a listed PNG, and none keeps an SVG frame or card
-## (ADR 0053 section 5).
+## Plan rows P644d and P645a: the six Ironward 3x3 and the Facet headquarters and refinery are
+## owned, each frame of their sheets and their card is a listed PNG, and none keeps an SVG frame
+## or card (ADR 0053 section 5).
 func test_the_owned_buildings_ship_only_listed_pngs() -> void:
 	var owned: PackedStringArray = OwnedIds.read()
 	assert_array(Array(owned)).contains_exactly(
@@ -202,7 +202,8 @@ func test_the_owned_buildings_ship_only_listed_pngs() -> void:
 			"fossil_airfield",
 			"fossil_space",
 			"fossil_strike",
-			"renew_hq"
+			"renew_hq",
+			"renew_refinery"
 		]
 	)
 	assert_array(ArtManifest.svg_leftovers(owned)).is_empty()

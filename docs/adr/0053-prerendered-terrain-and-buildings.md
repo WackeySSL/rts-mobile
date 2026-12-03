@@ -1026,7 +1026,7 @@ and KRITISK.**
   `broken` line, so no earlier prim's seed moved. `BuildingDoors` shows frame 0 always (ADR 0060
   section 10).
 
-**Implementation note (P645a, 2026-12-03): the Facet headquarters, first of the Facet 3x3 batch.**
+**Implementation note (P645a, 2026-12-03): the Facet headquarters and refinery, first of the Facet 3x3 batch.**
 - `renew_hq` (the Grid Hub) is pre-rendered in ADR 0050 section 2's faceted form: white ceramic and
   graphite panels on the `ArtModel`'s hexagonal hall and drum (its silhouette, so the frames overlay
   today's canvases). `assets/art/models/renew/renew_hq_detail.tres` adds, as detail parts, graphite
@@ -1059,10 +1059,33 @@ and KRITISK.**
   | --- | --- | --- | --- | --- |
   | `renew_hq` | 2.84 / 11 / 0.1 % | 2.70 / 12 / 0.3 % | 1.93 / 11 / 0.6 % | 1.99 / 10 / 0.1 % |
 
-- **In the game**: `tools/artgen/owned.tres` lists `renew_hq`; its sheet is `png`; the frames and the
+- **In the game**: `tools/artgen/owned.tres` lists `renew_hq` and `renew_refinery`; its sheet is `png`; the frames and the
   card are published with the manifest and its SVG frames, card and imports are deleted. One fix in
   `ArtManifest.svg_leftovers`: it matched any file starting with `<id>_`, so `renew_hq` also named
   `renew_hq_vehicle`'s SVG frames; it now matches `<id>_<part>` only.
+- **`renew_refinery`** (the Salt Hall, 2026-12-03) follows the same recipe:
+  `renew_refinery_detail.tres` adds graphite coping and ribs on the three brine pans, weirs across the
+  brine, glass mullions and a faceted lantern on the hall, ribs on the glass column, hatches and a
+  vent on the tanks and slats on the racks (9,660 triangles hull, 7,624 `dmg2`; frames `hull`,
+  `dmg2`, `shadow`; the ArtModel has no `door` or `anim` element). **The dock side is left free**
+  for the later dock arm (P803): the +y side, the middle column of the footprint (x from -0.5 to
+  0.5, the `dock` cell 1, 3 and the emitter at (0, 1.9)), the dock mouth, its rails and mint lights
+  (the ArtModel's own) and the ground in front carry no added part: no lintel, rib or glass
+  mullion in that column.
+  - TEAM_SHARE 13.7 % against the SVG key-band share 15.7 % + 2 = 17.7 %.
+  - KRITISK 51.2 % at first (the pans' middle team band and the hall's band stay at `dmg2`); with
+    `kritisk_char` on `tb_b` it is **33.6 %**.
+  - Frames: hull 106,673 bytes, `dmg2` 58,180, shadow 1,648 (128 KB = 131,072).
+  - Pair `renew_refinery` against `refinery`: 0.670 in d06 and in d10 (bound 0.85;
+    `tests/art/test_prerender_pairs.gd`).
+  - Same scene green (0 bands missed); 32 px spread 154 on every kit terrain (bound 80).
+  - The twin on the real bakes (mean / p99 / share over 12; fringe 0 except 2 on the Signal hull,
+    the bound; no clipped sentinel):
+
+    | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
+    | --- | --- | --- | --- | --- |
+    | `renew_refinery` | 2.80 / 9 / 0.43 % | 2.13 / 6 / 0.27 % | 1.97 / 9 / 0.40 % | 1.46 / 7 / 0.27 % |
+
 - Michael's look check of the Facet building is a gate before the merge (proof sheets: the pair on
   grass and sand, both orientations, zoom 0.75, 1 and 1.5).
 
