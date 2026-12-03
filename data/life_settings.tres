@@ -235,16 +235,16 @@ proj_shell = Dictionary[StringName, StringName]({
 })
 shell_default = &"ground"
 shell_streak = Dictionary[StringName, Vector4]({
-&"aa": Vector4(1.8, 1, 12, 30),
-&"ground": Vector4(2.6, 0.9, 10, 28)
+&"aa": Vector4(2.4, 1, 26, 38),
+&"ground": Vector4(4, 1, 30, 40)
 })
 shell_core = Dictionary[StringName, Vector3]({
-&"aa": Vector3(5, 2.2, 1),
-&"ground": Vector3(5, 2.8, 1)
+&"aa": Vector3(7, 3.4, 1),
+&"ground": Vector3(9, 4.5, 1)
 })
 shell_glow = Dictionary[StringName, Vector2]({
-&"aa": Vector2(7, 1),
-&"ground": Vector2(10, 0.9)
+&"aa": Vector2(14, 1),
+&"ground": Vector2(20, 1)
 })
 shell_age = Dictionary[StringName, float]({
 &"aa": 0.15,

@@ -460,16 +460,16 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 }
 @export var shell_default: StringName = &"ground"
 @export var shell_streak: Dictionary[StringName, Vector4] = {
-	&"ground": Vector4(2.6, 0.9, 10.0, 28.0),
-	&"aa": Vector4(1.8, 1.0, 12.0, 30.0),
+	&"ground": Vector4(4.0, 1.0, 30.0, 40.0),
+	&"aa": Vector4(2.4, 1.0, 26.0, 38.0),
 }
 @export var shell_core: Dictionary[StringName, Vector3] = {
-	&"ground": Vector3(5.0, 2.8, 1.0),
-	&"aa": Vector3(5.0, 2.2, 1.0),
+	&"ground": Vector3(9.0, 4.5, 1.0),
+	&"aa": Vector3(7.0, 3.4, 1.0),
 }
 @export var shell_glow: Dictionary[StringName, Vector2] = {
-	&"ground": Vector2(10.0, 0.9),
-	&"aa": Vector2(7.0, 1.0),
+	&"ground": Vector2(20.0, 1.0),
+	&"aa": Vector2(14.0, 1.0),
 }
 @export var shell_age: Dictionary[StringName, float] = {
 	&"ground": 1.0,
