@@ -21,7 +21,8 @@
 ; tuning). The words of Glass Farm and Salvage (`mission.c2m3.*`, `mission.c2m4.*`, P731) are
 ; approved by Michael, 2026-12-02 (his yes to the copy with the Bore Rig's keep line and the two
 ; help titles). The words of Quiet Charge and Still Air (`mission.c2m5.*`, `mission.c2m6.*`, P732)
-; wait for Michael's yes.
+; are approved by Michael, 2026-12-03 (his yes to the copy, the two help titles and the tuning,
+; with Still Air's 12:00 clock).
 
 [ext_resource type="Script" path="res://game/ui/tutorial/TutorialTextDef.gd" id="1_text"]
 
