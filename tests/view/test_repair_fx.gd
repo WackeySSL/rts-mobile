@@ -1,3 +1,4 @@
+# gdlint: ignore=max-public-methods
 extends "res://tests/view/support/damage_fx_suite.gd"
 ## What a REPAIRED record draws (plan P281, `RepairFx` in `AirFx`): the Weld Shed's flashes and
 ## sparks, the Drone Dock's drone out, hovering and back, a medic's glow, seen-only, the quotas that

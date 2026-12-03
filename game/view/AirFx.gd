@@ -37,9 +37,9 @@ extends Node2D
 ## fourth holds the small puffs (`PuffFx`, plans P149 and P150: the muzzle smoke of a shot and the
 ## exhaust of a vehicle, which `reduced` takes out of it, and the sparks of a construction site,
 ## which it keeps).
-## The repair effects (`RepairFx`, plan P281: weld sparks, a medic's glow, the Drone Dock's drone, from
-## the `REPAIRED` records of seen units) have two rings of their own, planned and drawn with the
-## others, and a drone pool drawn at the end of `_draw`.
+## The repair effects (`RepairFx`, plan P281: weld sparks, a medic's glow, the Drone Dock's drone,
+## from the `REPAIRED` records of seen units) have two rings of their own, planned and drawn
+## with the others, and a drone pool drawn at the end of `_draw`.
 ## The damage ring (`DamageFx`, `FxRing`, ADR 0029 section 6) is a second ring of its own, planned
 ## and drawn in the same `_draw` from the same texture; every glow of it is drawn before every
 ## other quad, and a switch to `reduced` leaves its puffs alive.

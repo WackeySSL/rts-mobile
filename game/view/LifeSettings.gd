@@ -611,24 +611,26 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var proj_trail_tint: Color = Color(0.55, 0.5, 0.46)
 @export_range(0, 15) var proj_trail_frame_from: int = 8
 
-## Repair effects (P281, plan `docs/plans/2026-11-09-ground-support.md`, `RepairFx`): what a `REPAIRED`
-## record of a seen unit draws, by the look of the repairer's type (`repair_looks`: `weld` sparks,
-## `drone` or `glow`; a type without a row draws nothing). Three pools of their own, so a mass repair
-## fills only its own and never a combat ring: `repair_weld_slots` and `repair_glow_slots` puffs, and
-## `repair_drone_slots` drones; a burst that does not fit whole is not drawn. A weld burst lasts
-## `repair_weld_ms`: `repair_weld_flashes` hot flashes of `repair_weld_flash_ms` (diameter from x to y
-## px, alpha `repair_weld_flash_alpha`, every other one at `repair_weld_dim` of it, each moved up to
-## `repair_weld_jitter_px`) and `repair_spark_count.x` to `.y` sparks that fly `repair_spark_fly_px`
-## (east, up; at most five) for `repair_spark_ms`; both start `repair_lift_px` above the unit's ground
-## point. A glow (a medic) is one soft halo of `repair_glow_ms` growing over `repair_glow_px` (diameter
-## from x to y) from `repair_glow_alpha`, in the tint `repair_glow_blend` gives its type (0 the first of
-## `glow_tints`, 1 the second). A drone flies from its building to the unit in `repair_drone_out_ms`,
-## hovers `repair_drone_hold_ms` after the last record (it bobs `repair_drone_bob_px` over
-## `repair_drone_bob_ms`), flies back in `repair_drone_back_ms` and is gone; it is
-## `repair_drone_dock_lift_px` high at the dock and `repair_drone_lift_px` over the unit, fades in over
-## `repair_drone_fade_ms`, shows a rotor frame for `repair_drone_frame_ms`, and its shadow is
-## `repair_drone_shadow_alpha`. A drone shows only where the cell under it is seen. `reduced`: the
-## sparks and the drone stay (no shadow, no bob, one frame), the flashes and the glow are not drawn.
+## Repair effects (P281, plan `docs/plans/2026-11-09-ground-support.md`, `RepairFx`): what a
+## `REPAIRED` record of a seen unit draws, by the look of the repairer's type (`repair_looks`:
+## `weld` sparks, `drone` or `glow`; a type without a row draws nothing). Three pools of their
+## own, so a mass repair fills only its own and never a combat ring: `repair_weld_slots` and
+## `repair_glow_slots` puffs, and `repair_drone_slots` drones; a burst that does not fit whole is
+## not drawn. A weld burst lasts `repair_weld_ms`: `repair_weld_flashes` hot flashes of
+## `repair_weld_flash_ms` (diameter from x to y px, alpha `repair_weld_flash_alpha`, every other
+## one at `repair_weld_dim` of it, each moved up to `repair_weld_jitter_px`) and
+## `repair_spark_count.x` to `.y` sparks that fly `repair_spark_fly_px` (east, up; at most five)
+## for `repair_spark_ms`; both start `repair_lift_px` above the unit's ground point. A glow (a
+## medic) is one soft halo of `repair_glow_ms` growing over `repair_glow_px` (diameter from x to
+## y) from `repair_glow_alpha`, in the tint `repair_glow_blend` gives its type (0 the first of
+## `glow_tints`, 1 the second). A drone flies from its building to the unit in
+## `repair_drone_out_ms`, hovers `repair_drone_hold_ms` after the last record (it bobs
+## `repair_drone_bob_px` over `repair_drone_bob_ms`), flies back in `repair_drone_back_ms` and is
+## gone; it is `repair_drone_dock_lift_px` high at the dock and `repair_drone_lift_px` over the
+## unit, fades in over `repair_drone_fade_ms`, shows a rotor frame for `repair_drone_frame_ms`,
+## and its shadow is `repair_drone_shadow_alpha`. A drone shows only where the cell under it is
+## seen. `reduced`: the sparks and the drone stay (no shadow, no bob, one frame), the flashes and
+## the glow are not drawn.
 @export var repair_looks: Dictionary[StringName, StringName] = {
 	&"fossil_weld_shed": &"weld",
 	&"renew_drone_dock": &"drone",
