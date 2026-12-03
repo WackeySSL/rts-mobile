@@ -9,13 +9,19 @@ const IDS: Array[StringName] = [
 	&"vehicle_factory",
 	&"fossil_airfield",
 	&"fossil_space",
-	&"fossil_strike"
+	&"fossil_strike",
+	&"renew_hq"
 ]
-const DETAIL: String = "res://assets/art/models/fossil/%s_detail.tres"
+const DETAIL: String = "res://assets/art/models/%s/%s_detail.tres"
+const FACET: Array[StringName] = [&"renew_hq"]  ## The Facet ids (P645a); every other is Ironward.
+
+
+func _path(id: StringName) -> String:
+	return DETAIL % [&"renew" if id in FACET else &"fossil", id]
 
 
 func _built(id: StringName, part: StringName) -> BakeMesh:
-	var detail: DetailModel = DetailModel.read(DETAIL % id)
+	var detail: DetailModel = DetailModel.read(_path(id))
 	var m: BakeMesh = BakeMesh.new(id)
 	BakeBuilding.build(load(detail.art_model) as ArtModel, detail, part, m)
 	return m
@@ -27,9 +33,9 @@ func _move(line: String) -> ArtMove:
 
 func test_every_building_reads_sound_and_names_its_art_model() -> void:
 	for id: StringName in IDS:
-		var detail: DetailModel = DetailModel.read(DETAIL % id)
+		var detail: DetailModel = DetailModel.read(_path(id))
 		assert_array(detail.problems()).override_failure_message(String(id)).is_empty()
-		assert_str(detail.art_model).is_equal("res://assets/art/models/fossil/%s.tres" % id)
+		assert_str(detail.art_model).is_equal(_path(id).replace("_detail.tres", ".tres"))
 		assert_str(String(detail.art_id)).is_equal(String(id))
 
 
@@ -76,7 +82,7 @@ func test_a_part_follows_its_groups_move() -> void:
 
 
 func test_a_building_missing_a_material_of_its_art_model_is_named() -> void:
-	var detail: DetailModel = DetailModel.read(DETAIL % &"refinery").duplicate(true)
+	var detail: DetailModel = DetailModel.read(_path(&"refinery")).duplicate(true)
 	var kept: Array[DetailMaterial] = []
 	for m: DetailMaterial in detail.materials:
 		if m.id not in [&"rust", BakeBuilding.CHAR]:
@@ -93,8 +99,10 @@ func test_a_building_missing_a_material_of_its_art_model_is_named() -> void:
 ## the team paint; `team` is the sentinel's mid exactly.
 func test_only_the_team_material_is_in_the_key_band() -> void:
 	for id: StringName in IDS:
-		for m: DetailMaterial in DetailModel.read(DETAIL % id).materials:
-			var keyed: bool = ArtPalette.in_key_band(&"fossil", "#" + m.base.to_html(false))
+		for m: DetailMaterial in DetailModel.read(_path(id)).materials:
+			var keyed: bool = ArtPalette.in_key_band(
+				DetailModel.read(_path(id)).faction, "#" + m.base.to_html(false)
+			)
 			assert_bool(keyed).override_failure_message("%s %s" % [id, m.id]).is_equal(
 				m.id == &"team"
 			)
@@ -117,7 +125,7 @@ func test_a_sphere_is_closed_and_smooth() -> void:
 ## `kritisk_char` (vehicle_factory: the lintel) chars those groups at dmg2 only: the lintel's team
 ## faces move from `team` to CHAR, so the stage keeps less of the intact key coverage.
 func test_the_kritisk_char_groups_are_charred_at_dmg2_only() -> void:
-	var detail: DetailModel = DetailModel.read(DETAIL % &"vehicle_factory")
+	var detail: DetailModel = DetailModel.read(_path(&"vehicle_factory"))
 	assert_array(Array(detail.kritisk_char)).is_equal(["lintel"])
 	var art: ArtModel = load(detail.art_model) as ArtModel
 	var plain: DetailModel = detail.duplicate(true)
@@ -161,7 +169,7 @@ func test_a_building_bakes_under_neutral_lights() -> void:
 ## P644c: a building with an `anim` element builds each pose frame of it alone, the element moves
 ## between frames, and its shadow casts the element at rest with the body.
 func test_an_anim_element_builds_per_frame_and_casts_its_shadow_at_rest() -> void:
-	var detail: DetailModel = DetailModel.read(DETAIL % &"fossil_space")
+	var detail: DetailModel = DetailModel.read(_path(&"fossil_space"))
 	var art: ArtModel = load(detail.art_model) as ArtModel
 	assert_int(art.frames(&"anim")).is_equal(16)
 	var first: BakeMesh = BakeMesh.new(&"a")

@@ -113,6 +113,7 @@ corner_radius_bottom_left = 8
 ; The economy pill (EconomyPill.gd, P119): the HUD panel's colour and edge with 4 dp at the sides and
 ; none above and below, so its tap areas are the pill's whole 48 dp height. On low power the edge is
 ; danger red and 2 dp thick, a shape as well as a colour (the word and the triangle are the others).
+; Square since P609 (ADR 0049 section 3, the file has no radius); the attack toast wears the low look.
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pill"]
 content_margin_left = 4.0
 content_margin_top = 0.0
@@ -124,10 +125,6 @@ border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.2, 0.2627451, 0.29019608, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
 
 ; The chips of the economy pill (EconomyPill.gd, EconomyCard.gd, P119b): a spend chip in the danger
 ; red and an income chip in the ok green under the credits, with 6 dp corners; the card's consumer
@@ -177,10 +174,6 @@ border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
 border_color = Color(1, 0.27058824, 0.37647059, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_backdrop"]
 content_margin_left = 8.0
@@ -276,18 +269,14 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
 ; The power bar: a dark track with a green fill, and a danger red fill on low power (HudTokens danger,
-; ADR 0025 section 3).
+; ADR 0025 section 3). Since P609 (ADR 0049 section 3): square, the deepest plate with the 1 px line.
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_track"]
-bg_color = Color(0.11, 0.13, 0.15, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.3, 0.3, 0.3, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+bg_color = Color(0.01960784, 0.03529412, 0.04705882, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_power"]
 bg_color = Color(0.18823529, 0.64313725, 0.42352941, 1)
@@ -296,19 +285,17 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+; The power bar's fill since P609: the hue of the file's good green (HudTokens ok, #AFC58D, 83.6
+; degrees) at lightness 0.40, #6D8745, so the white digits read on it (4.0:1) and their dark edge too
+; (4.6:1); the file's own light green carries white text at only 1.9:1. Square.
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_power_ok"]
+bg_color = Color(0.42745098, 0.52941176, 0.27058824, 1)
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_neutral_power"]
-bg_color = Color(0.42, 0.47, 0.52, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+bg_color = Color(0.36078431, 0.44705882, 0.48235294, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_low_power"]
 bg_color = Color(1, 0.27058824, 0.37647059, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
 
 ; A build item tile (ItemTile) is the tab's plate, and the open tab's while the finger is on it. The cost
 ; and the count sit on a dark plate; the "Ready" banner is the power bar's green.
@@ -1147,11 +1134,11 @@ SelectionFrame/colors/edge = Color(0.10980392, 0.12941176, 0.15294118, 1)
 ; The perf card's backdrop (PerfHud.gd, a developer tool): the same box as the command bar chip's.
 PerfCard/base_type = &"PanelContainer"
 PerfCard/styles/panel = SubResource("StyleBoxFlat_backdrop")
-; The minimap's camera frame (Minimap.gd, plan P88; RadarScope.gd draws the same frame, P121): a white line
-; on a dark edge, so it reads on every terrain. The picture's tint is white, so the texels show as painted.
+; The minimap's camera frame (Minimap.gd, plan P88; RadarScope.gd draws the same frame, P121): a light line
+; on a dark edge, so it reads on every terrain; since P609 the file's secondary grey on its ground. The picture's tint is white, so the texels show as painted.
 Minimap/base_type = &"Control"
-Minimap/colors/frame = Color(1, 1, 1, 1)
-Minimap/colors/frame_edge = Color(0.06, 0.08, 0.11, 0.9)
+Minimap/colors/frame = Color(0.58039216, 0.65098039, 0.67058824, 1)
+Minimap/colors/frame_edge = Color(0.03137255, 0.05490196, 0.07058824, 0.9)
 Minimap/colors/picture = Color(1, 1, 1, 1)
 ; The three tabs: the icon is tinted #9AA5B1 at rest and white when the tab is open.
 SidebarTab/base_type = &"Button"
@@ -1258,7 +1245,7 @@ StrikeConfirm/colors/icon_pressed_color = Color(0.18823529, 0.64313725, 0.423529
 ; The power bar and its low-power look.
 PowerBar/base_type = &"ProgressBar"
 PowerBar/styles/background = SubResource("StyleBoxFlat_track")
-PowerBar/styles/fill = SubResource("StyleBoxFlat_power")
+PowerBar/styles/fill = SubResource("StyleBoxFlat_power_ok")
 ; The held-back look (a tutorial lesson before it teaches power): a neutral fill, neither green nor red.
 PowerBarNeutral/base_type = &"ProgressBar"
 PowerBarNeutral/styles/background = SubResource("StyleBoxFlat_track")
