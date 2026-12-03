@@ -158,8 +158,7 @@ class TapArea:
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP  # A touch on the pill is never a gesture on the map.
 	theme_type_variation = VARIATION
-	_min_dp(self, HudCorners.PILL_DP)
-	_pill_min = get_child(get_child_count() - 1) as DpMinSize
+	_pill_min = _min_dp(self, HudCorners.PILL_DP)
 	_line.name = "Line"
 	add_child(_line)
 	_menu.name = "Menu"
@@ -478,10 +477,11 @@ static func _entry(values: PackedInt32Array, player: int) -> int:
 	return values[player] if player >= 0 and player < values.size() else 0
 
 
-static func _min_dp(control: Control, size_dp: Vector2) -> void:
+static func _min_dp(control: Control, size_dp: Vector2) -> DpMinSize:
 	var min_size: DpMinSize = DpMinSize.new()
 	min_size.min_dp = size_dp
 	control.add_child(min_size)
+	return min_size
 
 
 ## One tap area: its name, the glyph in front, at least 48 dp each way.
