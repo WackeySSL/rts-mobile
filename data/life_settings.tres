@@ -223,6 +223,36 @@ proj_px = Dictionary[StringName, float]({
 &"wildcatter_rocket": 27.0,
 &"bomb": 22.0
 })
+proj_shell = Dictionary[StringName, StringName]({
+&"tank_cannon": &"ground",
+&"heavy_cannon": &"ground",
+&"turret_gun": &"ground",
+&"redoubt_gun": &"ground",
+&"artillery_gun": &"ground",
+&"arcline_gun": &"ground",
+&"burst_stack_gun": &"aa",
+&"sky_needle_gun": &"aa"
+})
+shell_default = &"ground"
+shell_streak = Dictionary[StringName, Vector4]({
+&"aa": Vector4(2.4, 1, 26, 38),
+&"ground": Vector4(4, 1, 30, 40)
+})
+shell_core = Dictionary[StringName, Vector3]({
+&"aa": Vector3(7, 3.4, 1),
+&"ground": Vector3(9, 4.5, 1)
+})
+shell_glow = Dictionary[StringName, Vector2]({
+&"aa": Vector2(14, 1),
+&"ground": Vector2(20, 1)
+})
+shell_age = Dictionary[StringName, float]({
+&"aa": 0.15,
+&"ground": 1.0
+})
+shell_streak_ms = 50
+tracer_plain = Array[StringName]([&"glint_gun", &"torchjet_gun"])
+tracer_plain_white = 0.5
 bomb_kind = Dictionary[StringName, StringName]({
 &"drillhead_bombs": &"bomb",
 &"sunfall_bombs": &"bomb"

@@ -46,6 +46,20 @@ func add(
 	_count += 1
 
 
+## Adds a round `FxShade.Mode.GLOW` quad of `diameter` centred on `origin`, at age 0.
+func add_glow(origin: Vector2, diameter: float, seed_byte: int, alpha: float) -> void:
+	var half: float = 0.5 * diameter
+	add(
+		FxShade.Mode.GLOW,
+		origin,
+		0.0,
+		Rect2(-half, -half, diameter, diameter),
+		0.0,
+		seed_byte,
+		alpha
+	)
+
+
 ## Quads in the plan, and the ones the last `paint` drew.
 func count() -> int:
 	return _count

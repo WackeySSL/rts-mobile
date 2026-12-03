@@ -208,7 +208,7 @@ func test_every_rocket_kind_weapon_draws_as_a_rocket_and_every_other_as_a_shell(
 				. override_failure_message(String(weapon_id))
 				. is_equal(&"shell")
 			)
-			assert_vector(_projectiles.quad_size(index)).is_equal(SHELL.size)
+			assert_vector(_projectiles.quad_size(index)).is_equal(Vector2.ZERO)  # No body (P886).
 	# Both launchers are found, so the loop cannot pass by finding none.
 	assert_array(rockets).contains_exactly_in_any_order([&"rocket", &"breaker_rocket"])
 

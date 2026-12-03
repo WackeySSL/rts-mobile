@@ -12,8 +12,8 @@ extends Node2D
 ## its canvas centre, the body's centre, and drawn `proj_px[kind]` world px wide (its height at the
 ## frame's aspect), so it scales with the zoom. Every other weapon with a projectile (the cannons
 ## and guns: tank_cannon, heavy_cannon, turret_gun, redoubt_gun, artillery_gun, arcline_gun,
-## burst_stack_gun, sky_needle_gun) keeps the SHELL region of the effects atlas until P886: the
-## 16x8 quad turned by the whole screen angle of the move. A quad stands at
+## burst_stack_gun, sky_needle_gun, and any weapon without a row) is a shell and has no body
+## since P886: it is a hot streak (`ShellStreak`, below). A quad stands at
 ## lerp(prev_proj, proj, alpha) projected by `IsoProjection` (ADR 0023 section 1) and lifted by the
 ## muzzle height of its weapon (`SpriteLift.muzzle_lift_px`, the `muzzle_lift_px` of the weapon's
 ## shooter's sheet, from `world_sort`: a shell flies straight and level in Phase 3).
@@ -34,8 +34,9 @@ extends Node2D
 ## starts from an empty plan. `_process` writes the plan into reused packed arrays and `_draw`
 ## paints the same arrays, so a frame creates no object. Tests read the plan through `active_count`
 ## and the accessors `quad_slot`, `quad_position`, `quad_angle` (the remainder turn), `quad_frame`,
-## `quad_kind` (`SHELL_KIND` for a shell), `quad_region` and `quad_size`, and what was painted
-## through `drawn_count`. Only page quads are painted, in one `_draw()` from the one page texture.
+## `quad_kind` (`SHELL_KIND` for a shell), `quad_region` and `quad_size` (empty and 0 for a shell:
+## no body), and what was painted through `drawn_count`. Only page quads are painted, in one
+## `_draw()` from the one page texture, and under reduced effects a shell's two plain lines.
 ##
 ## On relief (ADR 0055 section 9, plan P687b) a quad is lifted too, by the lift of its ground point
 ## (`ReliefField.lift_between`), glided: from frame to frame the drawn lift moves towards the ground
@@ -63,17 +64,19 @@ extends Node2D
 ## smaller and fainter the higher the body is; it is drawn before every body, in the same `_draw`,
 ## and goes with its quad (fog) and with `life.reduced` (the arc stays: it carries information).
 ## Direct-fire shells fly flat, keep their muzzle lift and have no shadow.
+##
+## Shell streak (P886, `ShellStreak`): each drawn shell plans a bright core on its place and, behind
+## it along its heading, a streak as long as the distance it flies in `shell_streak_ms` (three
+## frames at 60 fps), turned by the arc's tilt like a missile's exhaust, so an artillery shell's
+## streak follows its lifted, tilted place. The streak follows its quad's fog test. `paint_exhaust`
+## draws them into the FxUber item of `EffectsLayer` (JET quads, additive, like the exhaust: the
+## glow needs the shader's heat ramp, and it costs no draw call of this layer's). `life.reduced`
+## has no material: `_draw` paints the same two parts as plain lines instead.
 
 const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
 ## x and y in world px, then the heading (a missile: the remainder turn, both with the arc's tilt)
 ## in radians, the arc's height in px, and the shadow: its y, width and alpha (width 0: none).
 const FLOATS_PER_QUAD: int = 7
-## The SHELL region of the effects atlas, in the px of the imported texture (STYLE.md: SHELL
-## 84,60,16,8), facing east at the centre of its region; it is on the page under `PAGE_SHELL`
-## (`FxPage.effects_key`) and lands as `SHELL_QUAD`: the region's size, centred (no scaling).
-const SHELL_REGION: Rect2 = Rect2(84.0, 60.0, 16.0, 8.0)
-const PAGE_SHELL: StringName = &"shell"
-const SHELL_QUAD: Rect2 = Rect2(-8.0, -4.0, 16.0, 8.0)
 ## What `quad_kind` says of a shell quad.
 const SHELL_KIND: StringName = &"shell"
 
@@ -87,14 +90,16 @@ const SHELL_KIND: StringName = &"shell"
 ## The look numbers (`proj_kind`, `proj_px`); the data file when unset.
 @export var life: LifeSettings = null
 
+## The shells' streaks of the frame (P886), planned beside the quads and painted by `EffectsLayer`
+## (`paint_exhaust`); public for it and the tests.
+var shells: ShellStreak = ShellStreak.new()
+
 ## The effects page the quads are drawn from (`FxPage`).
 var _page: FxPage = FxPage.shared()
 ## The kinds in `FxPage.PROJ_FACTION` order: a kind's index is `_kinds`'s value.
 var _kind_names: Array[StringName] = FxPage.PROJ_FACTION.keys()
 ## The shell's kind index in the plan, after the missile kinds.
 var _shell: int = _kind_names.size()
-## The SHELL region on the page.
-var _shell_on_page: Rect2 = _page.region(FxPage.effects_key(PAGE_SHELL))
 ## Frame `f` of kind `k` on the page, at `k * PROJ_FRAMES + f`, and the screen angle of the heading
 ## that frame was baked for (by frame; the same for every kind).
 var _frame_regions: Array[Rect2] = _frame_table(_page, _kind_names)
@@ -127,6 +132,7 @@ var _glide_lift: PackedFloat32Array = PackedFloat32Array()
 var _glide_at: PackedVector2Array = PackedVector2Array()
 ## The missiles' exhausts of the frame (P883), planned beside the quads, painted by `EffectsLayer`.
 var _exhaust: ProjectileExhaust = ProjectileExhaust.new(_kind_names)
+var _plain: bool = false  ## The plan was made under reduced effects: `_draw` paints plain lines.
 
 
 func _init() -> void:
@@ -166,13 +172,15 @@ func exhaust() -> ProjectileExhaust:
 	return _exhaust
 
 
-## Paints the frame's exhausts into `item` (the FxUber item of `EffectsLayer`, material on). Nothing
-## when the layer is hidden. Allocates nothing.
+## Paints the frame's exhausts, then its shell streaks (P886), into `item` (the FxUber item of
+## `EffectsLayer`, material on). Nothing when the layer is hidden. Allocates nothing.
 func paint_exhaust(item: CanvasItem) -> void:
 	if is_visible_in_tree():
 		_exhaust.paint(item, _page.texture(), _uv)
+		shells.paint(item, _page.texture(), _uv)
 	else:
 		_exhaust.skip()
+		shells.skip()
 
 
 ## The projectile slot of quad `index`, its centre in layer coordinates (world px), the remainder
@@ -203,7 +211,7 @@ func quad_kind(index: int) -> StringName:
 func quad_region(index: int) -> Rect2:
 	var kind: int = _kinds[index]
 	if kind == _shell:
-		return _shell_on_page
+		return Rect2()  # No body: the streak is coded.
 	return _frame_regions[kind * FxPage.PROJ_FRAMES + _frames[index]]
 
 
@@ -238,7 +246,7 @@ func arc() -> ProjectileArc:
 
 func quad_size(index: int) -> Vector2:
 	var kind: int = _kinds[index]
-	return SHELL_QUAD.size if kind == _shell else _rects[kind].size
+	return Vector2.ZERO if kind == _shell else _rects[kind].size
 
 
 ## Plans the quads of the frame from the snapshot. Allocates nothing in steady state: the arrays
@@ -246,6 +254,7 @@ func quad_size(index: int) -> Vector2:
 func _plan() -> void:
 	_quads = 0
 	_exhaust.begin()
+	shells.begin()
 	var snap: MatchSnapshot = runner.snapshot if runner != null else null
 	if snap == null:
 		return
@@ -278,6 +287,7 @@ func _plan() -> void:
 	var live: int = slots - ids.count(0)
 	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
 	var burning: bool = not settings.reduced
+	_plain = not burning
 	if live > 0:
 		_refresh_kinds(settings, snap)
 	for slot: int in slots:
@@ -350,7 +360,10 @@ func _plan() -> void:
 		)
 		var tilt: float = _arc.tilt(flat, rise)
 		geometry[out + 2] = turn + tilt
-		if burning and kind != _shell and _exhaust.tail_tiles(kind) > 0.0:
+		if kind == _shell:
+			var path: float = Vector2(flat.length(), rise).length()  # The arc's slope adds to it.
+			_plan_shell(Vector2(place.x, y), weapon, id, move_x, move_y, path, tilt)
+		elif burning and _exhaust.tail_tiles(kind) > 0.0:
 			_plan_exhaust(Vector2(place.x, y), kind, id, move_x, move_y, tilt)
 		_slots[_quads] = slot
 		_kinds[_quads] = kind
@@ -377,6 +390,20 @@ func _plan_exhaust(
 	_exhaust.add(centre, back.rotated(tilt), kind, id)
 
 
+## Plans the streak of the shell of weapon index `weapon` and projectile `id` at `place`: back along
+## the move as the projection shows it, turned by the body's `tilt`, `path` px of flight per tick.
+## A shell that did not move has no heading and none. Allocates nothing.
+func _plan_shell(
+	place: Vector2, weapon: int, id: int, move_x: float, move_y: float, path: float, tilt: float
+) -> void:
+	if move_x == 0.0 and move_y == 0.0:
+		return
+	var along: Vector2 = Vector2(
+		IsoProjection.HALF_W * (move_x - move_y), IsoProjection.HALF_H * (move_x + move_y)
+	)
+	shells.add(place, (-along.normalized()).rotated(tilt), path, weapon, id)
+
+
 ## Makes `_rects` (each kind's drawn rect from `proj_px`, the frame's own width at the 2x art
 ## without a row) and `_weapon_kind` (per weapon index, the kind of its `proj_kind` row, else the
 ## shell) for this frame. Allocates nothing once the arrays have their size.
@@ -392,6 +419,7 @@ func _refresh_kinds(settings: LifeSettings, snap: MatchSnapshot) -> void:
 	if _weapon_kind.size() < snap.weapon_ids.size():
 		_grow_weapons(snap.weapon_ids.size())
 	_arc.refresh(settings, snap)
+	shells.refresh(settings, snap)
 	for weapon: int in snap.weapon_ids.size():
 		var kind: int = _kind_names.find(settings.proj_kind.get(snap.weapon_ids[weapon], &""))
 		_weapon_kind[weapon] = kind if kind >= 0 and _drawable(kind) else _shell
@@ -417,11 +445,13 @@ func _grow(slots: int) -> void:
 	_glide_lift.resize(slots)
 	_glide_at.resize(slots)
 	_exhaust.ensure(slots)
+	shells.ensure(slots)
 	_arc.ensure(slots)
 
 
 func _grow_weapons(count: int) -> void:
 	_weapon_kind.resize(count)
+	shells.ensure_weapons(count)
 	_arc.ensure_weapons(count)
 
 
@@ -458,17 +488,17 @@ func _draw() -> void:
 				Color(1.0, 1.0, 1.0, geometry[at + 6])
 			)
 			_shadows += 1
-	for index: int in _quads:
+	for index: int in _quads:  # A shell has no body: its streak is the shader's, or plain lines.
 		var at: int = index * FLOATS_PER_QUAD
 		var kind: int = kinds[index]
 		draw_set_transform(Vector2(geometry[at], geometry[at + 1]), geometry[at + 2])
-		if kind == _shell:
-			draw_texture_rect_region(page, SHELL_QUAD, _shell_on_page)
-		else:
+		if kind != _shell:
 			draw_texture_rect_region(
 				page, _rects[kind], _frame_regions[kind * FxPage.PROJ_FRAMES + frames[index]]
 			)
-		_drawn += 1
+			_drawn += 1
+	if _plain:  # No material under reduced effects; the coded streaks are `EffectsLayer`'s.
+		shells.paint_plain(self)
 
 
 ## The page region of every frame of every kind, kind-major (`_frame_regions`).

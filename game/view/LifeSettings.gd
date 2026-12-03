@@ -422,10 +422,10 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 
 ## The projectile bodies (P882, plan `docs/plans/2026-12-01-projectile-look.md`): which body a
 ## weapon's shot is drawn as, per weapon id, a kind of `FxPage.PROJ_FACTION`. Only the two missiles
-## have one: every other weapon with a projectile is the SHELL quad of the effects atlas until P886
-## (a hitscan weapon has no slot). Then how big each kind is drawn, per kind: the width of its
-## frame in world px at zoom 1 (the frame's height follows at its aspect); the defaults are the
-## frame's own size at the 2x art, half its canvas.
+## have one: every other weapon with a projectile is a shell, drawn as a hot streak (`proj_shell`
+## below, P886; a hitscan weapon has no slot). Then how big each kind is drawn, per kind: the
+## width of its frame in world px at zoom 1 (the frame's height follows at its aspect); the
+## defaults are the frame's own size at the 2x art, half its canvas.
 @export var proj_kind: Dictionary[StringName, StringName] = {
 	&"breaker_rocket": &"breaker_missile",
 	&"rocket": &"wildcatter_rocket",
@@ -435,6 +435,52 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 	&"wildcatter_rocket": 27.0,
 	&"bomb": 22.0,
 }
+## The shell's hot streak (P886, plan `docs/plans/2026-12-01-projectile-look.md` section 2 point
+## 6; `ShellStreak`), which every weapon with a projectile and no `proj_kind` row is drawn as: a
+## small bright core on the shell's position and, behind it along the heading, a streak that fades
+## towards its tail, both coded quads of the FX uber shader (`JET`, hot at its base). `proj_shell`
+## names a class per weapon id (the ground cannons `ground`, the two AA guns `aa`); a weapon without
+## a row has `shell_default`. Per class, sizes in world px at zoom 1: `shell_streak` is (width,
+## alpha, shortest and longest length): the length is the distance the shell flies in
+## `shell_streak_ms` of match time (50 ms, three frames at 60 fps) on the screen, held between the
+## two; `shell_core` is (length, width, alpha) of the white-yellow core; `shell_glow` is (width,
+## alpha) of the orange glow (the shader's GLOW in `glow_color`) laid over the streak's length,
+## which gives the streak its colour; `shell_age` cools the streak's flame (`FxShade.encode`, 0
+## hot to 1): the AA class is thinner, brighter and hotter. Under reduced effects (no material) the
+## same sizes are two plain lines in the ramp's orange and white-yellow stops.
+@export var proj_shell: Dictionary[StringName, StringName] = {
+	&"tank_cannon": &"ground",
+	&"heavy_cannon": &"ground",
+	&"turret_gun": &"ground",
+	&"redoubt_gun": &"ground",
+	&"artillery_gun": &"ground",
+	&"arcline_gun": &"ground",
+	&"burst_stack_gun": &"aa",
+	&"sky_needle_gun": &"aa",
+}
+@export var shell_default: StringName = &"ground"
+@export var shell_streak: Dictionary[StringName, Vector4] = {
+	&"ground": Vector4(4.0, 1.0, 30.0, 40.0),
+	&"aa": Vector4(2.4, 1.0, 26.0, 38.0),
+}
+@export var shell_core: Dictionary[StringName, Vector3] = {
+	&"ground": Vector3(9.0, 4.5, 1.0),
+	&"aa": Vector3(7.0, 3.4, 1.0),
+}
+@export var shell_glow: Dictionary[StringName, Vector2] = {
+	&"ground": Vector2(20.0, 1.0),
+	&"aa": Vector2(14.0, 1.0),
+}
+@export var shell_age: Dictionary[StringName, float] = {
+	&"ground": 1.0,
+	&"aa": 0.15,
+}
+@export var shell_streak_ms: int = 50
+## Weapons whose tracer (a hitscan shot's line, `EffectsLayer`) is one bright line with no dark
+## outline pass (P886: the fighters'), and how far towards white that line's colour is blended, so
+## it holds on sand without the outline. The other hitscan weapons keep the outlined line.
+@export var tracer_plain: Array[StringName] = [&"glint_gun", &"torchjet_gun"]
+@export_range(0.0, 1.0) var tracer_plain_white: float = 0.5
 ## The falling bomb (P887, `BombFall`): which body a bomber's hitscan weapon drops instead of its
 ## tracer, per weapon id (a kind of `FxPage.PROJ_FACTION`; a weapon without a row keeps the
 ## tracer), how long it falls from the bomber to the target, ms of match time, and how far it

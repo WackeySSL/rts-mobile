@@ -4,8 +4,8 @@ extends RefCounted
 ## draw, packed once per app run into ONE RGBA8 texture (`RuntimeAtlas`), so AirFx (and the rings
 ## it draws), EffectsLayer and ProjectileLayer each paint a batch from one texture and the draw
 ## calls stay where PerfBases pins them. It holds every frame of every `LifeRegions` kind of the
-## life atlas, the four regions of the effects atlas (`EffectsLayer` BURST, PUFF, FLASH;
-## `ProjectileLayer` SHELL, which stays until P886), the 16 heading frames of each missile kind
+## life atlas, the three regions of the effects atlas (`EffectsLayer` BURST, PUFF, FLASH; the
+## shell pill left it in P886), the 16 heading frames of each missile kind
 ## (P882, `proj/<kind>/<NN>`), and each `FxRegions` flipbook strip on disk, one cell per strip, and
 ## one generated region, the UV cell (`FxUvCell`, key `effects/uv`) that the shader's coded quads
 ## (P771) read their region-local UV from. The pictures are the imported textures' pixels (px of
@@ -24,8 +24,8 @@ const STRIP_SIZE: Vector2i = Vector2i(FxRegions.CELL * FxRegions.FRAMES, FxRegio
 ## `assets/art/iso/<faction>/proj/proj_<kind>_hull_d<NN>.svg`): each kind's faction folder,
 ## and the frames per kind (the vehicles' 16 headings, as `UnitLayer`).
 ## The one list of what is rasterised: the two missiles and the bomb (P887, `BombFall`; both
-## factions' bombers drop it). The shell bodies (`tank_shell`, `artillery_shell`, `aa_shell`) join
-## it in P886; until then the shells are the SHELL quad of the effects atlas.
+## factions' bombers drop it). A shell has no body on the page: since P886 it is a coded streak
+## (`ShellStreak`), so the `tank_shell`, `artillery_shell` and `aa_shell` frames stay unused.
 const PROJ_FACTION: Dictionary[StringName, StringName] = {
 	&"breaker_missile": &"renew",
 	&"wildcatter_rocket": &"fossil",
@@ -56,7 +56,7 @@ static func life_key(kind: StringName, frame: int = 0) -> StringName:
 	return StringName("life/%s/%d" % [kind, frame])
 
 
-## The key of effects region `name` (`burst`, `puff`, `flash`, `shell` or `uv`).
+## The key of effects region `name` (`burst`, `puff`, `flash` or `uv`).
 static func effects_key(name: StringName) -> StringName:
 	return StringName("effects/%s" % name)
 
@@ -191,9 +191,7 @@ static func _add_effects(sources: Dictionary[StringName, Image], image: Image) -
 	if image == null or image.is_empty():
 		push_warning("FxPage: the effects atlas has no image to read")
 		return
-	var regions: Dictionary[StringName, Rect2] = {
-		ProjectileLayer.PAGE_SHELL: ProjectileLayer.SHELL_REGION,
-	}
+	var regions: Dictionary[StringName, Rect2] = {}
 	for index: int in EffectsLayer.REGIONS.size():  # Named once, in EffectsLayer.PAGE_KEYS.
 		regions[EffectsLayer.PAGE_KEYS[index]] = EffectsLayer.REGIONS[index]
 	for name: StringName in regions:
