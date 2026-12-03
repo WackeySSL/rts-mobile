@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://siwbsr4lqfpm"
-path="res://.godot/imported/item_renew_hq.svg-7ae4a426a601cc7ff7c0cf6d87bbd81e.ctex"
+uid="uid://bp4y8x0v3iwvy"
+path="res://.godot/imported/truth_kobolt_renew_hq_dmg2.png-8db21ba18f2a7cbe0d4315e203cb0dca.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/iso/icons/item_renew_hq.svg"
-dest_files=["res://.godot/imported/item_renew_hq.svg-7ae4a426a601cc7ff7c0cf6d87bbd81e.ctex"]
+source_file="res://tests/art/fixtures/prerender/recolour/truth_kobolt_renew_hq_dmg2.png"
+dest_files=["res://.godot/imported/truth_kobolt_renew_hq_dmg2.png-8db21ba18f2a7cbe0d4315e203cb0dca.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false
