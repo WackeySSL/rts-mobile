@@ -3237,6 +3237,19 @@ white tongues and the fire a low comb of them. The one faint pairing is the dust
 in luminance, the heap's own rim carries it); the seed's trail and the net's faint hexagons are
 meant to be faint.
 
+**Repair effects** (P281, plan `docs/plans/2026-11-09-ground-support.md`; look pending Michael's
+approval). A `REPAIRED` record of a unit the player sees draws, by the repairer's type (`repair_looks`
+in `data/life_settings.tres`): the Weld Shed's hot welding light, a burst of additive flashes (the
+shader's GLOW, born one after the other and alternately dim, so it flickers on match time) and a few
+`spark` sprites that fly off; the Drone Dock's drone (`drone`, two rotor frames, with its `drone_shadow`)
+flying from the dock to the unit, hovering with a slight bob while records keep coming, and flying back;
+a medic squad's soft halo on the healed unit, the shader's tinted glow (mode 7, `glow_tints`: warm gold
+for the Patchers, mint for the Menders). No cross, no symbol (ADR 0037 section 6), no outline on any
+light. All in AirFx's rings and FxUber item: no new draw call. Each has a pool of its own
+(`repair_weld_slots`, `repair_glow_slots`, `repair_drone_slots`), so a mass repair cannot take a combat
+slot. Reduced effects keep the sparks and the drone (no shadow, no bob, one frame) and drop the flashes
+and the glow. The gallery's Life page has a live row per look.
+
 The Life page of the gallery shows every kind at the three camera zooms on grass and on sand (see
 "Gallery"). The numbers of a life effect (sizes, lifetimes, rates, the quotas of ADR 0027 §3) are in
 `data/life_settings.tres`; this section owns only the looks and the regions. Not drawn yet: the track
@@ -4551,3 +4564,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-02 | v1.117 (B36, lane s7, v1.114 is P887's, v1.115 and v1.116 s11's; a new rule under "Triads"): "The neutral triad": a mission's neutral unit wears a grey (`neutral_triad` in `data/team_look.tres`) in its own faction's art until it is claimed, then its claimer's triad. No new art. |
 | 2026-12-02 | v1.118 (P886, lane s7, v1.116 is P888's, v1.117 B36's; plan `docs/plans/2026-12-01-projectile-look.md`, "Combat effects"): the shells (every weapon with a projectile and no `proj_kind` row) lose the outlined yellow pill: each is a small white-yellow core and, behind it along its heading, an orange streak (a glow and a flame) as long as the distance it flies in three frames at 60 fps (at least 30 px; 26 for the AA guns), fading to its tail, no outline, drawn by the FX uber shader in the FxUber item (no draw call); the two AA guns' are thinner, brighter and hotter; an artillery shell's streak follows its lifted, tilted place. `fx/effects_atlas.svg` loses the shell sprite (three sprites now, same canvas). The fighters' tracers (`glint_gun`, `torchjet_gun`) lose the dark outline pass and are one whiter line; the rifles keep theirs. Classes, sizes and lengths are in `data/life_settings.tres`. Look approved by Michael 2026-12-03. |
 | 2026-12-03 | v1.119 (P884, lane s7, v1.117 is B36's, v1.118 is P886's; plan `docs/plans/2026-12-01-projectile-look.md` section 2 point 4, "Life effects", trail row): each drawn missile leaves a soft continuous ribbon of warm-grey smoke (late `smoke` flipbook frames from the FX page, a ring of 14 puffs per slot, one per 5 px from the exhaust nozzle, 420 ms), drawn in `ProjectileLayer`'s own `_draw` before the bodies: no new draw call. Look approved by Michael 2026-12-03. |
+| 2026-12-03 | v1.120 (P281, lane s7, v1.119 is P884's; plan `docs/plans/2026-11-09-ground-support.md`, "Life effects", "Repair effects"): the repair buildings and medics get their effects from `REPAIRED`: welding flashes and sparks, the Drone Dock's drone out and back, a warm or mint glow on a healed unit; a new shader mode (7, tinted glow) and `glow_tints`; numbers in `data/life_settings.tres` (`repair_*`); live rows on the gallery's Life page. Look pending Michael's approval. |

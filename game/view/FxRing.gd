@@ -28,6 +28,8 @@ const FLAME: int = 2
 const PASSES: int = 3
 ## The salt of a looping flipbook's start frame: `LifeClock.pick(look, PHASE_SALT, frames)`.
 const PHASE_SALT: int = 0x79
+## The coded modes drawn first, with the glow (P281: the tinted glow is one).
+const GLOWS: Array[int] = [FxShade.Mode.GLOW, FxShade.Mode.GLOW_TINT]
 
 static var _draws: int = 0  ## Calls of `draw` so far, over all rings: the order they ran in.
 
@@ -366,7 +368,7 @@ func draw_coded(item: CanvasItem, atlas: Texture2D) -> void:
 	for sweep: int in 2:  # 0: the glow, 1: the flames and jets.
 		for index: int in _quads:
 			var mode: int = _coded[_q_kind[index]]
-			if mode == 0 or (mode == FxShade.Mode.GLOW) != (sweep == 0):
+			if mode == 0 or (mode in GLOWS) != (sweep == 0):
 				continue
 			_drawn_coded += 1
 			var code: Color = FxShade.encode(

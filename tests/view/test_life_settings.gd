@@ -92,6 +92,33 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"proj_trail_alpha": 0.55,
 	&"proj_trail_tint": Color(0.55, 0.5, 0.46),
 	&"proj_trail_frame_from": 8,
+	&"repair_weld_slots": 48,  # P281: the repair effects (test_repair_fx.gd pins the behaviour).
+	&"repair_glow_slots": 24,
+	&"repair_drone_slots": 8,
+	&"repair_lift_px": 10.0,
+	&"repair_weld_ms": 600,
+	&"repair_weld_flashes": 4,
+	&"repair_weld_flash_ms": 140,
+	&"repair_weld_flash_px": Vector2(30.0, 14.0),
+	&"repair_weld_flash_alpha": 0.85,
+	&"repair_weld_dim": 0.55,
+	&"repair_weld_jitter_px": 5.0,
+	&"repair_spark_count": Vector2i(3, 5),
+	&"repair_spark_ms": 300,
+	&"repair_spark_alpha": 1.0,
+	&"repair_glow_ms": 1100,
+	&"repair_glow_px": Vector2(34.0, 52.0),
+	&"repair_glow_alpha": 0.5,
+	&"repair_drone_out_ms": 600,
+	&"repair_drone_hold_ms": 1300,
+	&"repair_drone_back_ms": 600,
+	&"repair_drone_dock_lift_px": 26.0,
+	&"repair_drone_lift_px": 36.0,
+	&"repair_drone_bob_px": 2.5,
+	&"repair_drone_bob_ms": 800,
+	&"repair_drone_fade_ms": 150,
+	&"repair_drone_frame_ms": 60,
+	&"repair_drone_shadow_alpha": 0.5,
 }
 const RECOIL: Dictionary[StringName, float] = {
 	&"tank_cannon": 3.0,
@@ -290,6 +317,11 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		# P886: the fighters' plain tracer (pinned in test_tracer_plain.gd).
 		"tracer_plain",
 		"tracer_plain_white",
+		# P281: the repair effects' lists and rows (pinned in test_repair_fx.gd).
+		"glow_tints",
+		"repair_looks",
+		"repair_glow_blend",
+		"repair_spark_fly_px",
 	]
 	for field: StringName in SCALARS:
 		expected.append(String(field))
