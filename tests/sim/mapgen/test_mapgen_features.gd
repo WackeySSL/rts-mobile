@@ -14,7 +14,10 @@ const SEEDS_PER_CELL: int = 3
 ## 384,783 and 249,058 before. All stay under the 3,000,000 budget.
 ## P826 (the seat and gap checks): kestrel_flats 2,221,625 -> 1,051,986 (its attempts re-roll on
 ## the moved stream and one passes sooner); map_2 and map_3 unchanged.
-const PINNED_VISITS: Array[int] = [1051986, 211042, 250434]
+## P697c (the home field within `ore_home_dist`, every safe field drawn from all the tiles of its
+## reach that fit): kestrel_flats 1,051,986 -> 680,104 and map_2 211,042 -> 404,980 (their
+## attempts re-roll on the moved stream); map_3 unchanged.
+const PINNED_VISITS: Array[int] = [680104, 404980, 250434]
 
 
 func _terrain() -> TerrainSetDef:
@@ -130,6 +133,8 @@ func test_ore_is_equal_by_ground_distance_for_both_seats() -> void:
 			for dist: int in a_side:
 				safe += 1 if dist <= preset.ore_safe_dist else 0
 			assert_int(safe).is_greater_equal(preset.ore_safe)
+			# P697c: each seat's nearest field is its home field, within `ore_home_dist`.
+			assert_int(a_side[0]).is_less_equal(preset.ore_home_dist)
 			assert_int(a_side.size()).is_greater_equal(2 * preset.ore_safe)
 
 
