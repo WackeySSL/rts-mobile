@@ -6,10 +6,15 @@ Captures of `scenes/main.tscn` (fog and HUD off): Ironward HQ (Signal) left, Fac
   In each, grass is the top row and sand the bottom; zoom 0.75, 1.0 and 1.5 run left to right.
 - `full/`: the twelve full captures, `{land,port}_{grass,sand}_z{075,10,15}.png`.
 - `v_hull.png`, `v_dmg2.png`: the baked hull and damage stage at 2x, in the sentinel key colour.
-- `same_scene.png`: the same-scene sheet (frozen audit and ground bands green).
+- `same_scene.png`: the same-scene sheet. It draws a fixed scene (`tools/artgen/same_scene.tres`'s
+  `scene`: `heavy_tank`, `headquarters`, `renew_tank`, `renew_hq`), so it shows the HQ pair only.
+  The audit behind it (`bash scripts/same-scene.sh`, frozen bands and ground bands: 0 missed) measures
+  every `roster` sprite at zoom 1.0, and the roster includes `renew_refinery` and `renew_factory`.
 
 Branch for review only; never merged.
 
 ## `refinery/`: the Facet refinery (`renew_refinery`, Salt Hall) beside Ironward's `refinery`
 The same layout as above: Ironward left (Signal), Facet right (Kobolt). The orange marker over the
-Ironward refinery is the game's low-power marker: the capture scene has no power plant.
+Ironward refinery is the game's low-power marker: the capture scene has no power plant. No
+`same_scene.png` here: the sheet's fixed scene has no refinery (see above); the audit's roster
+measured `renew_refinery` with 0 bands missed.
