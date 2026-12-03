@@ -255,16 +255,25 @@ func test_a_search_asks_at_most_the_budget_and_resumes_where_it_stopped() -> voi
 	var economy: AiEconomy = _economy("fossil", "normal")
 	var memory: AiMemory = _memory("fossil")
 	var resumes: Array[int] = []
-	for _think: int in 10:
+	var dense: Array[int] = []
+	var cycle: int = def.spiral_slots / def.place_tries_per_think  # Thinks to miss every slot.
+	for _think: int in cycle + 3:
 		var sent: Array[Command] = _run(economy, memory, world)
-		# The rock leaves no slot: nothing is placed, and a search asks 8 slots and no more.
+		# The rock leaves no tile: nothing is placed, and a search asks 8 places and no more, on
+		# the spiral and, after a full cycle of misses, on the dense fallback (P697b) alike.
 		assert_array(sent).is_empty()
 		assert_int(economy.placement_tries).is_equal(def.place_tries_per_think)
 		resumes.append(memory.spiral_resume)
+		dense.append(economy.get("_dense_resume"))
 	var expected: Array[int] = []
-	for think: int in 10:
-		expected.append((think + 1) * def.place_tries_per_think % def.spiral_slots)
+	var expected_dense: Array[int] = []
+	for think: int in cycle + 3:
+		var after: int = think + 1 - cycle  # Thinks spent on the dense fallback.
+		expected.append(0 if after > 0 else (think + 1) * def.place_tries_per_think)
+		expected_dense.append(maxi(after, 0) * def.place_tries_per_think)
+	expected[cycle - 1] = 0  # The cycle's last think wraps the spiral to its first slot.
 	assert_array(resumes).is_equal(expected)
+	assert_array(dense).is_equal(expected_dense)
 	assert_int(economy.placed).is_equal(0)
 
 
