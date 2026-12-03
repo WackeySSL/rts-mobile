@@ -308,6 +308,8 @@ func test_each_type_is_as_tall_as_spec_05_says() -> void:
 
 func test_the_team_share_of_each_default_view_is_about_a_twelfth() -> void:
 	for id: StringName in IDS:
+		if ArtGen.owned(id):
+			continue  # Exact SVG key tones; a PNG's share is the coverage gate (ADR 0053, P645a).
 		var picture: Image = Support.default_picture(_index.sheet(id), HEAD_DIR)
 		var share: float = Support.team_share(picture, &"renew")
 		assert_float(share).override_failure_message("%s team share %.3f" % [id, share]).is_between(

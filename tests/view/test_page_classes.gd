@@ -49,7 +49,8 @@ const MISSION_CROSS: int = 3026
 const ROOM_RELIEF_CROSS: int = 687  ## 695 before P805.
 ## 658 before P805; 671 before P809a; 701 before P864; 692 before B21.
 const ROOM_RELIEF_MIRROR_DERRICK: int = 631
-const ROOM_RELIEF_MIRROR_LUMEN: int = 857  ## 872 before P809b; 910 before P864; 860 before B21.
+## 857 before P645a's renew_hq; 872 before P809b; 910 before P864; 860 before B21.
+const ROOM_RELIEF_MIRROR_LUMEN: int = 863
 ## 591 before P809b, 626 before P809a, 618 before B21, 625 before P864, 636 before #952.
 const ROOM_MISSION_CROSS: int = 577  ## 579 before P805.
 ## Art drawn ahead of its data row: the sheet exists, the type joins a roster later. Empty again

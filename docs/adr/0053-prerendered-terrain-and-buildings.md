@@ -1026,6 +1026,48 @@ and KRITISK.**
   `broken` line, so no earlier prim's seed moved. `BuildingDoors` shows frame 0 always (ADR 0060
   section 10).
 
+**Implementation note (P645a, 2026-12-03): the Facet headquarters, first of the Facet 3x3 batch.**
+- **Approved.** Michael approved the look on 2026-12-03 ("begge bygninger ja, de er ok", with the
+  refinery's; shots on `claude/p645a-shots`, `proof/p645a/`).
+- `renew_hq` (the Grid Hub) is pre-rendered in ADR 0050 section 2's faceted form: white ceramic and
+  graphite panels on the `ArtModel`'s hexagonal hall and drum (its silhouette, so the frames overlay
+  today's canvases). `assets/art/models/renew/renew_hq_detail.tres` adds, as detail parts, graphite
+  panel seams, louvred vent plates, glass mullions, a titanium ledge, roof copings, a six-facet
+  graphite crown on the drum, mast collars and a cross arm, a roof plate and door header on the
+  entrance pavilion, and slats on the three battery cabinets. No part is in the team material, so the
+  team area is the `ArtModel`'s own (option A). Parts on the drum follow their pose groups, so
+  `dmg2` hides them with the drum's upper stage. Hull 9,872 triangles, `dmg2` 7,728. Frames: `hull`,
+  `dmg2`, `shadow` and the beacon's two `anim` frames; the card is baked with `prerender.sh --card`.
+  The building lights are P644b's (neutral, sun 0.90); no tooling changed for Facet.
+- **TEAM_SHARE** (coverage on the intact hull frame; SVG key-band share + 2 points, at least 2 %):
+
+  | Id | SVG key-band share | Bake coverage | Gate (SVG + 2) |
+  | --- | --- | --- | --- |
+  | `renew_hq` | 13.6 % | 11.9 % | 15.6 % |
+
+- **KRITISK** on the composed stage: 45.0 % (body from the cut row 280, 280 + `dmg2` patch at
+  1 / `DAMAGE_SCALE`, 3,115; of 7,546 intact), inside 20 to 50 %. Frames: hull 120,494 bytes, `dmg2`
+  57,735, against 131,072 for a 3x3.
+- **The pair** with its P644 counterpart, 32 px silhouettes (`tests/art/test_prerender_pairs.gd`, on
+  the PNG frames): `renew_hq` against `headquarters` 0.695 in d06 and in d10 (a building has one
+  view), bound 0.85. Against the old SVG `renew_hq` it read 0.759.
+- **Same scene and 32 px spread**: the frozen audit and the ground bands are green with `renew_hq`
+  on PNG frames (`bash scripts/same-scene.sh`: 0 bands missed); the spread is 148 on grass, sand,
+  water, scrub and rock (bound 80).
+- **The twin on the real bakes** (full frames, under the building lights; mean / p99 / share over
+  12; fringe 0 and no clipped sentinel). The crops are in `tests/art/test_recolour_real_bakes.gd`:
+
+  | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
+  | --- | --- | --- | --- | --- |
+  | `renew_hq` | 2.84 / 11 / 0.1 % | 2.70 / 12 / 0.3 % | 1.93 / 11 / 0.6 % | 1.99 / 10 / 0.1 % |
+
+- **In the game**: `tools/artgen/owned.tres` lists `renew_hq`; its sheet is `png`; the frames and the
+  card are published with the manifest and its SVG frames, card and imports are deleted. One fix in
+  `ArtManifest.svg_leftovers`: it matched any file starting with `<id>_`, so `renew_hq` also named
+  `renew_hq_vehicle`'s SVG frames; it now matches `<id>_<part>` only.
+- Michael's look check of the Facet building is a gate before the merge (proof sheets: the pair on
+  grass and sand, both orientations, zoom 0.75, 1 and 1.5).
+
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
   - The manifest and budgets (§5, §7).
@@ -1125,3 +1167,10 @@ and KRITISK.**
 7. **The ground in the same-scene check** gets its own bands (§8): calmer than the units, at most
    5 % of it in the orange or blue hue, and no magenta. Recommended: yes.
    **Answered:** "Godkend alle 7 (anbefalet)". Yes: separate, calmer ground bands in `same_scene_ground.tres`.
+
+## The look check (P659, answered 2026-12-03)
+Michael's answers, relayed by the lead on 2026-12-03, confirm his decision of 2026-11-27:
+1. **Keep the pre-rendered 3D buildings:** yes. P645 starts (P645a, the Facet 3x3 part 1, first);
+   P644's ids stay in `tools/prerender/owned.tres`.
+2. **3D units:** not now. Units stay generator SVG with P658's look. 3D tanks may be revisited
+   after Michael has seen all the buildings; until then no unit ADR or plan is opened.
