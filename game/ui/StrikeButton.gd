@@ -1,7 +1,9 @@
 class_name StrikeButton
 extends Button
-## The strike button (plan P112, ADR 0023 section 10): a plate with the strike building's item card
-## inside a ring, the charge as a share of a turn from the top, clockwise. While the strike cannot
+## The strike button (plan P112, ADR 0023 section 10): a square plate with the strike building's
+## item card, the charge as a bar along the bottom edge that fills from left to right (P609b, ADR
+## 0049 section 3: the Figma file's square controls; the foot's labels stand above the bar, so the
+## "Ready" banner no longer crosses it). While the strike cannot
 ## fire the foot shows the time left (m:ss); when it can, the ring is full and green and the foot
 ## says "Ready": a number against a word, never colour alone. A toggle, pressed while the player
 ## aims; a tap on one that cannot fire only nudges it. `StrikeControls` tells it what to show.
@@ -11,7 +13,6 @@ const RING_DP: float = 6.0
 const CARD_DP: float = 40.0
 const FOOT_DP: float = 10.0  ## The foot's distance from the plate's edge.
 const VARIATION: StringName = &"StrikeButton"
-const RING_POINTS: int = 64
 const NUDGE_S: float = 0.06
 const DIM_ALPHA: float = 0.4  ## The card's alpha while the strike is refused or the sweep paused.
 const GLYPH_DP: float = 32.0
@@ -62,7 +63,6 @@ func _ready() -> void:
 func _draw() -> void:
 	var middle: Vector2 = size * 0.5
 	var width: float = UiScale.dp(RING_DP)
-	var reach: float = minf(size.x, size.y) * 0.5 - width * 0.5
 	var dim: bool = dimmed()
 	if _card != null:
 		var half: Vector2 = Vector2.ONE * UiScale.dp(CARD_DP) * 0.5
@@ -73,12 +73,12 @@ func _draw() -> void:
 		var span: Vector2 = Vector2.ONE * UiScale.dp(GLYPH_DP)
 		draw_texture_rect(_glyph, Rect2(middle - span * 0.5, span), false)
 	var track: Color = get_theme_color(&"ring_track", VARIATION)
-	draw_arc(middle, reach, 0.0, TAU, RING_POINTS, track, width, true)
+	draw_rect(Rect2(0.0, size.y - width, size.x, width), track)
 	if charge > 0.0:
 		var fill: Color = get_theme_color(&"ring_ready" if fires else &"ring_charge", VARIATION)
-		draw_arc(middle, reach, -PI * 0.5, -PI * 0.5 + TAU * charge, RING_POINTS, fill, width, true)
+		draw_rect(Rect2(0.0, size.y - width, size.x * charge, width), fill)
 	if sweep != 0:
-		_draw_sweep()  # After the ring, so the ring's edge does not cut it.
+		_draw_sweep()
 
 
 ## Whether the card is drawn dim: the strike is refused for low power, or the button shows the
@@ -150,7 +150,7 @@ func nudge() -> void:
 	tween.tween_property(self, "scale", Vector2.ONE, NUDGE_S)
 
 
-## The foot sits inside the ring, so its offset is dp.
+## The foot stands above the charge bar, so its offset is dp (FOOT_DP clears RING_DP).
 func _apply_dp() -> void:
 	for label: Label in [_time, _banner]:
 		label.offset_bottom = -UiScale.dp(FOOT_DP)

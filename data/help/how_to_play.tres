@@ -848,7 +848,7 @@ entries = Array[ExtResource("3_ent")]([SubResource("e98"), SubResource("e99"), S
 script = ExtResource("3_ent")
 id = &"superweapon-own"
 title = "The strike button"
-body = "When you own a Deep Bore or a Dusk Array, a round button with its picture stands above BUILD at the right edge. A ring fills while the strike charges, and the time left shows on the button. When the ring is full and green, the button says Ready."
+body = "When you own a Deep Bore or a Dusk Array, a square button with its picture stands above BUILD at the right edge. A bar along its bottom fills while the strike charges, and the time left shows on the button. When the bar is full and green, the button says Ready."
 
 [sub_resource type="Resource" id="e117"]
 script = ExtResource("3_ent")
