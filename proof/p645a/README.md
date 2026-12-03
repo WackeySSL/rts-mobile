@@ -9,3 +9,7 @@ Captures of `scenes/main.tscn` (fog and HUD off): Ironward HQ (Signal) left, Fac
 - `same_scene.png`: the same-scene sheet (frozen audit and ground bands green).
 
 Branch for review only; never merged.
+
+## `refinery/`: the Facet refinery (`renew_refinery`, Salt Hall) beside Ironward's `refinery`
+The same layout as above: Ironward left (Signal), Facet right (Kobolt). The orange marker over the
+Ironward refinery is the game's low-power marker: the capture scene has no power plant.
