@@ -1,0 +1,179 @@
+name: AI on generated maps
+
+# The AI on generated maps (plan row P697, ADR 0055 section 15): for each landscape type (one job per type), seeds 1..N
+# make a map through GeneratedMatch, the path P698's skirmish takes, and two Normal opponents play it for 9000 ticks,
+# judged at tick 7500.
+# The report (scripts/ci/ai-generated-report.py) gives per type and size the matches, refused maps, matches that passed
+# (both sides expanded, sent a wave and met), matches that ended and the AI's stall answers; the job fails on a broken
+# rule, or on a refused map at size 56 (report-only until P697b: see the Report step). A fourth job plays the
+# control: the authored maps, judged at the same bar. Never a required check, and never run in a session (CLAUDE.md,
+# Token budget).
+on:
+  pull_request:
+    paths:
+      - "game/ai/**"
+      - "game/sim/mapgen/**"
+      - "data/ai/**"
+      - "data/mapgen/**"
+      - "tests/ai/run_generated_ai.gd"
+      - "tests/ai/run_generated_ai.tscn"
+      - "tests/ai/support/generated_ai_rules.gd"
+      - "scripts/run-ai-generated.sh"
+      - "scripts/ci/ai-generated-report.py"
+      - ".github/workflows/ai-maps.yml"
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "Seeds 1..N per type and size (1 to 60)"
+        type: string
+        default: "30"
+      sizes:
+        description: "Map sizes, a comma list of 48, 56 and 64"
+        type: string
+        default: "56"
+      ticks:
+        description: "Ticks a generated match (empty: 9000); the control always plays 13500"
+        type: string
+        default: ""
+
+permissions: {}
+
+# A newer push to the same branch replaces the run in progress: only the newest commit's report matters.
+concurrency:
+  group: ai-maps-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GODOT_VERSION: "4.7.2"
+  SCONS_VERSION: "4.9.1"
+  SCONS_CACHE: /home/runner/.cache/rts-mobile-scons
+
+jobs:
+  maps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        type: [kestrel_flats, map_2, map_3, authored]
+        # The control (`authored`): the authored skirmish maps the AI is tuned on, judged at the same bar (tick 7500)
+        # but played to 13500 ticks, so the report also says when they meet it.
+        include:
+          - ticks: "9000"
+          - type: authored
+            ticks: "13500"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Checked before anything is built, so a bad input fails at once.
+      - name: Read the inputs
+        id: inputs
+        env:
+          SEEDS: ${{ inputs.seeds || '30' }}
+          SIZES: ${{ inputs.sizes || '56' }}
+          TICKS_IN: ${{ inputs.ticks || '' }}
+          TYPE: ${{ matrix.type }}
+          TICKS_MATRIX: ${{ matrix.ticks }}
+        run: |
+          case "$SEEDS" in
+            [1-9] | [1-5][0-9] | 60) echo "seeds=$SEEDS" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::seeds must be 1 to 60, got '$SEEDS'"; exit 1 ;;
+          esac
+          for size in ${SIZES//,/ }; do
+            case "$size" in
+              48 | 56 | 64) ;;
+              *) echo "::error::sizes must be a comma list of 48, 56 and 64, got '$SIZES'"; exit 1 ;;
+            esac
+          done
+          echo "sizes=$SIZES" >> "$GITHUB_OUTPUT"
+          ticks="$TICKS_MATRIX"
+          if [ -n "$TICKS_IN" ] && [ "$TYPE" != authored ]; then
+            case "$TICKS_IN" in
+              [1-9][0-9][0-9][0-9] | [1-9][0-9][0-9][0-9][0-9]) ticks="$TICKS_IN" ;;
+              *) echo "::error::ticks must be 1000 to 99999, got '$TICKS_IN'"; exit 1 ;;
+            esac
+          fi
+          echo "ticks=$ticks" >> "$GITHUB_OUTPUT"
+
+      - name: Install the native toolchain (SCons, binutils)
+        run: |
+          pipx install "scons==${SCONS_VERSION}"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends binutils
+
+      - name: Read the native cache key
+        id: native-key
+        run: echo "key=$(bash scripts/build-native.sh --print-cache-key)" >> "$GITHUB_OUTPUT"
+
+      # Restore only: ci.yml's checks job and tests shards save this key on every push to main.
+      - name: Restore godot-cpp and the SCons object cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            native/godot-cpp
+            ${{ env.SCONS_CACHE }}
+          key: ${{ steps.native-key.outputs.key }}
+
+      - name: Build the library (build-native.sh)
+        run: bash scripts/build-native.sh
+
+      - name: Restore the Godot editor and web export templates
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.local/opt/godot-${{ env.GODOT_VERSION }}
+            ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64-web-${{ hashFiles('scripts/ci/install-godot.sh', 'scripts/ci/remote_zip.py') }}
+
+      - name: Install Godot (editor + web no-threads templates only)
+        run: bash scripts/ci/install-godot.sh
+
+      - name: Play the generated maps (run-ai-generated.sh)
+        env:
+          TYPE: ${{ matrix.type }}
+          SEEDS: ${{ steps.inputs.outputs.seeds }}
+          SIZES: ${{ steps.inputs.outputs.sizes }}
+          TICKS: ${{ steps.inputs.outputs.ticks }}
+        run: >-
+          bash scripts/run-ai-generated.sh --types "$TYPE" --sizes "$SIZES" --seeds "$SEEDS"
+          --ticks "$TICKS" --report "build/ai-maps/$TYPE.json"
+
+      # The native sim must have played: a run that fell back to GDScript is not the phone's sim.
+      - name: Check the native sim played
+        env:
+          TYPE: ${{ matrix.type }}
+        run: |
+          if ! grep -q '"impl": "native"' "build/ai-maps/$TYPE.json"; then
+            echo "::error::the report's sim is not native (the library did not load)"
+            exit 1
+          fi
+
+      # Report-only for now (continue-on-error on this step alone): the first run found real gaps on generated maps
+      # (P697a's PR). The fix row P697b turns the gate back on by removing continue-on-error here; the P697 ROADMAP
+      # box stays open until this step gates and is green.
+      - name: Report (ai-generated-report.py)
+        continue-on-error: true
+        env:
+          TYPE: ${{ matrix.type }}
+        run: |
+          code=0
+          python3 -I scripts/ci/ai-generated-report.py "build/ai-maps/$TYPE.json" --out "build/ai-maps/$TYPE.md" || code=$?
+          { echo "### AI on generated maps: $TYPE"; echo; cat "build/ai-maps/$TYPE.md"; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+
+      - name: Upload the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ai-maps-${{ matrix.type }}-${{ github.sha }}
+          path: build/ai-maps/
+          if-no-files-found: warn
+          retention-days: 30
