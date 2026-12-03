@@ -11,3 +11,4 @@ id = &"c1m1"
 scenario_path = "res://data/scenarios/mission_c1m1.tres"
 opponents = Array[ExtResource("2_drhki")]([ExtResource("3_0v63l")])
 match_seed = 101
+par_ticks = 2700
