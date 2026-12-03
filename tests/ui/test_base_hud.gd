@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 
 const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
+const UiStateGuard: GDScript = preload("res://tests/support/ui_state_guard.gd")
 const RULES: String = "res://data/rules.tres"
 const NO_BASE: String = "res://data/scenarios/mission_c1m2.tres"  ## Night Crew: units only.
 const BASE: String = "res://data/scenarios/mission_c1m1.tres"  ## Cold Start: a building.
@@ -15,6 +16,11 @@ const SKIRMISH: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
 var _main: Node2D
 var _runner: MatchRunner
 var _feed: HudStateFeed
+var _window_size_before: Vector2i
+
+
+func before() -> void:
+	_window_size_before = get_window().size
 
 
 func before_test() -> void:
@@ -24,6 +30,7 @@ func before_test() -> void:
 func after_test() -> void:
 	MenuRig.end()
 	CommandQueue.clear()
+	UiStateGuard.restore(get_window(), _window_size_before)  # The sizes `_open` set (B37 CI).
 
 
 func test_a_base_is_a_building_or_a_unit_that_deploys_into_one_of_the_player() -> void:
