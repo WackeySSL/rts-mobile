@@ -240,7 +240,7 @@ and frame cycling) or direct region draws in `AirFx._draw`; two rows on the gall
 
 **Plan note (P281 as built; touch-ux-dev, 2026-12-03).** `RepairFx` (a helper of `AirFx`, no node of its own)
 draws the `REPAIRED` records of seen units. It differs from the 2026-11-09 wording after the realistic-FX work
-(ADR 0059, STYLE.md "Repair effects", look pending Michael's approval):
+(ADR 0059, STYLE.md "Repair effects", look approved by Michael 2026-12-03):
 - **Sparks**: a burst of additive flashes (a white-blue core in a warm halo, flickering on match time) and
   short JET streaks flying off (`FxRing.set_turn` points a coded jet along its move); no sprite.
 - **Drone**: not an `FxRing` extension but its own small pool (`repair_drone_slots`) drawn at the end of
