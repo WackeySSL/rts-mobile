@@ -220,7 +220,7 @@ Michael, 2026-11-29: ADR 0056, accepted 2026-11-29. Plan: `docs/plans/2026-11-29
   each, no two missions of a chapter with the same main goal; each mission is cleared headless by
   its bot and lost by its loss test; the Actions report shows every mission won by its bot on each
   seed it runs (2026-12-03: P714-P716 and P730-P732; Mission bots run 47104777126 on 1dcf37c73,
-  every mission 6 of 6; par times from it, P719)
+  every mission 6 of 6; par times from it, P719, approved by Michael 2026-12-03)
 - [ ] Gate: Michael plays both chapters through on his phone, upright and sideways, without help,
   finds what to tap on the Missions screen at once, and passes the art look checks of ADR 0056 §18
 

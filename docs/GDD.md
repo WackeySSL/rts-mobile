@@ -199,7 +199,8 @@ missions, for both sides, at launch. Decision: ADR 0056, accepted 2026-11-29. Pl
   stars (win, all bonus goals, a fast win). The first win of a mission pays XP once (ADR 0045).
 - A mission left halfway starts over; it is not resumed.
 - The fast-win star's par time is the mission bots' longest win plus half, rounded up to the minute
-  (P719, 2026-12-03); a mission's own clock caps it, and Glass Farm, which lasts 8:00, has par 8:00.
+  (P719; approved by Michael 2026-12-03); a mission's own clock caps it (Still Air 11:00 of 12:00),
+  and Glass Farm, which lasts 8:00, has par 8:00.
 - After a lost mission the player may choose a rewarded "Retry with +500 credits"; that try cannot
   earn the third star.
 - Text only. Each side's messages are signed by its own commander: Ada Ferrow (Ironward) and
