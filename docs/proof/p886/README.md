@@ -45,3 +45,40 @@ px of `mid` at 1.0 and 0.75, enlarged 3x with nearest neighbour, before | after.
 If the streak is too faint for Michael's taste, the knobs are data only: `shell_glow` (width,
 alpha), `shell_core`, `shell_streak` (width, alpha, shortest and longest length) and
 `shell_streak_ms` in `data/life_settings.tres`.
+
+## Visibility pass (tuned)
+
+Folder `tuned/`: three-column sheets, before (`origin/main`: the pill; tank, heavy, fighter and
+portrait from 0cece1f04, artillery and AA re-shot on c8bd9f562) | current (`70a97402e`, the first
+streak) | tuned (the head of `claude/p886-tune-wt`, data only). Same tool, same crop (560x348
+device px, portrait 360x548), rows `mid 1.0`, `mid 0.75`, `launch 1.0`, `launch 0.75`.
+`crop3x_artillery*.png` and `crop3x_aa*.png` are 220x140 device px of `mid 0.75`, enlarged 3x, on
+grass (`crop3x_<case>.png`) and on the sand patch (`_sand`; shot with an `--origin` flag that is
+not committed: artillery from tile 17,24, AA from 19,22). The camera follows the shot, so the
+three columns have the shell at the centre; the tool is real-time, so the flight phase differs by
+a tick or two between versions (the AA turret is in the tuned frame, not in the others).
+
+Values (`data/life_settings.tres`, before the pass -> after):
+
+| | ground | AA |
+| --- | --- | --- |
+| `shell_streak` (width, alpha, min, max) | 2.6, 0.9, 10, 28 -> 4, 1, 30, 40 | 1.8, 1, 12, 30 -> 2.4, 1, 26, 38 |
+| `shell_core` (length, width, alpha) | 5, 2.8, 1 -> 9, 4.5, 1 | 5, 2.2, 1 -> 7, 3.4, 1 |
+| `shell_glow` (width, alpha) | 10, 0.9 -> 20, 1 | 7, 1 -> 14, 1 |
+
+`shell_age` (1.0, 0.15) and `shell_streak_ms` (50) are unchanged.
+
+### Honest read at zoom 0.75
+
+- Tank and heavy: an orange glow round a white-yellow core with a bright streak behind, about
+  40 px long on screen. Findable at a glance on grass; it is a hot tracer, not a pill.
+- Artillery: the lob's streak is now the same size as the others (the old 10 px minimum made it a
+  dot). On grass it is findable at a glance; on sand the white core and the orange glow still
+  stand out from the pale ground, a little less than on grass.
+- AA: thinner (2.4 against 4 px), a smaller glow (14 against 20) and the hotter age, so it reads
+  as a finer, brighter dash than the ground shell. Findable on grass and sand; the least striking
+  of the three at 0.75, because it is the smallest.
+- Fighters: unchanged by this pass (the tracer is `tracer_plain`, not a shell): a one-pixel cream
+  line that reads at a glance only because it is long. Not touched; a follow-up if Michael finds
+  it faint.
+- Look still pending Michael's approval.
