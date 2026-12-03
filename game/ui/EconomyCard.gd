@@ -9,7 +9,7 @@ extends PanelContainer
 ## written only when it changes. The look is the theme's (`HudPanel`, `NumberLabel`).
 
 const ICON_ART: String = "res://assets/art/svg/icons/%s.svg"
-const PANEL_VARIATION: StringName = &"HudPanel"
+const PANEL_VARIATION: StringName = &"HudPlate"  ## The square HUD plate (P609b).
 const NUMBER_VARIATION: StringName = &"NumberLabel"
 const TOKENS: StringName = &"HudTokens"
 const GLYPH_DP: float = 24.0

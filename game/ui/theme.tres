@@ -139,10 +139,6 @@ content_margin_top = 2.0
 content_margin_right = 6.0
 content_margin_bottom = 2.0
 bg_color = Color(1, 0.27058824, 0.37647059, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip_gain"]
 content_margin_left = 6.0
@@ -150,10 +146,6 @@ content_margin_top = 2.0
 content_margin_right = 6.0
 content_margin_bottom = 2.0
 bg_color = Color(0.68627451, 0.77254902, 0.55294118, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_consumer"]
 content_margin_left = 6.0
@@ -161,10 +153,6 @@ content_margin_top = 2.0
 content_margin_right = 6.0
 content_margin_bottom = 2.0
 bg_color = Color(0.2, 0.2627451, 0.29019608, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pill_low"]
 content_margin_left = 4.0
@@ -1113,6 +1101,39 @@ height = 4
 fill_from = Vector2(0, 0.5)
 fill_to = Vector2(1, 0.5)
 
+; P609b (ADR 0049 section 3, the Figma read-out): the square HUD plate the HUD's own panels share
+; (the economy card now; the drawer, pause and result rows may take it): the panel colour, a 1 px
+; line, no radius.
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_plate"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.0627451, 0.10196078, 0.1254902, 0.84)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+
+; The group column's keys (P609b): the file's touch plate over the map (ground at 50 %, 1 px line);
+; held or pressed, the raised plate.
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_group_key"]
+bg_color = Color(0.03137255, 0.05490196, 0.07058824, 0.5)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_group_key_pressed"]
+bg_color = Color(0.09411765, 0.14901961, 0.17647059, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+
 [resource]
 ; The body face: Inter Regular (the file's header says where the other faces go).
 default_font = ExtResource("1_inter_400")
@@ -1301,6 +1322,16 @@ HudTokens/colors/text_dim = Color(0.58039216, 0.65098039, 0.67058824, 1)
 HudTokens/colors/text_mute = Color(0.36078431, 0.44705882, 0.48235294, 1)
 HudTokens/colors/touch = Color(0.1372549, 0.20784314, 0.24313725, 1)
 HudTokens/colors/warning = Color(0.96078431, 0.64705882, 0.14117647, 1)
+HudPlate/base_type = &"PanelContainer"
+HudPlate/styles/panel = SubResource("StyleBoxFlat_hud_plate")
+GroupKey/base_type = &"Button"
+GroupKey/font_sizes/font_size = 18
+GroupKey/styles/disabled = SubResource("StyleBoxFlat_group_key")
+GroupKey/styles/focus = SubResource("StyleBoxEmpty_focus")
+GroupKey/styles/hover = SubResource("StyleBoxFlat_group_key")
+GroupKey/styles/hover_pressed = SubResource("StyleBoxFlat_group_key_pressed")
+GroupKey/styles/normal = SubResource("StyleBoxFlat_group_key")
+GroupKey/styles/pressed = SubResource("StyleBoxFlat_group_key_pressed")
 HudPanel/base_type = &"PanelContainer"
 HudPanel/styles/panel = SubResource("StyleBoxFlat_hud_panel")
 ; The accent of each side (ADR 0025 section 13; ADR 0050 section 3): the faction of the local player's
