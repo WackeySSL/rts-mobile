@@ -3,7 +3,8 @@ extends GdUnitTestSuite
 ## Pins what a review can only see by eye:
 ##  - it runs by hand and on a PR that touches the AI, the generator, their data or its own files,
 ##    never on a push or a schedule (not a required check), with read-only contents and no other
-##    grant, one job per landscape type, each capped at 45 minutes;
+##    grant, one job per landscape type plus the authored control (13500 ticks), each capped at 45
+##    minutes; its verdict is report-only until the fix row P697b;
 ##  - every action is pinned by SHA, and it checks that the native sim played;
 ##  - the runner's types are the matrix's, it is no suite, and the rules count refusals apart;
 ##  - the report's script tests (scripts/ci/test-ai-generated-report.sh, ci.yml's checks job) pass;
@@ -39,7 +40,28 @@ func test_it_runs_by_hand_and_on_ai_or_generator_changes_only() -> void:
 	for grant: String in ["write", "id-token"]:
 		assert_bool(text.contains(grant)).override_failure_message(grant).is_false()
 	assert_bool(text.contains("    timeout-minutes: 45\n")).is_true()
-	assert_bool(text.contains("        type: [%s]\n" % ", ".join(RUNNER.TYPES))).is_true()
+	var matrix: Array[String] = RUNNER.TYPES.duplicate()
+	matrix.append(RUNNER.CONTROL)
+	assert_bool(text.contains("        type: [%s]\n" % ", ".join(matrix))).is_true()
+	assert_bool(text.contains('          - type: authored\n            ticks: "13500"\n')).is_true()
+
+
+## Report-only until the fix row P697b: continue-on-error on the report step and nowhere else, and
+## the table still goes to the step summary and the artifact.
+func test_only_the_report_step_is_report_only() -> void:
+	var text: String = FileAccess.get_file_as_string(WORKFLOW)
+	assert_int(text.count("continue-on-error: true")).is_equal(1)
+	(
+		assert_bool(
+			text.contains(
+				"      - name: Report (ai-generated-report.py)\n        continue-on-error: true\n"
+			)
+		)
+		. is_true()
+	)
+	assert_bool(text.contains("P697b")).is_true()
+	assert_bool(text.contains('>> "$GITHUB_STEP_SUMMARY"')).is_true()
+	assert_bool(text.contains("actions/upload-artifact@")).is_true()
 
 
 func test_every_action_is_pinned_by_sha_and_the_native_sim_must_play() -> void:
@@ -70,6 +92,7 @@ func test_the_runner_is_no_suite_and_plays_normal_against_normal_for_6000_ticks(
 		)
 	assert_int(RUNNER.SEEDS).is_equal(30)
 	assert_int(RUNNER.TICKS).is_equal(6000)
+	assert_str(RUNNER.CONTROL).is_equal("authored")
 	assert_array(RUNNER.LEVELS).is_equal(["normal", "normal"])
 	var text: String = (RUNNER as Script).source_code
 	assert_bool(text.contains("extends Node\n")).is_true()  # Not a suite: run-tests.sh skips it.

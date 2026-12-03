@@ -278,13 +278,15 @@ static func controllers_of(
 ## Steps `world` through `loop` for at most `ticks` ticks, each one `AiDriver.lagged_tick` (the AI's
 ## Commands of the tick before, then the thinks on this tick's views) and then `MatchLoop.step`
 ## (ADR 0038 section 1), and stops after the tick that ends the match. A `counter` (made and started
-## by the caller) reads each step.
+## by the caller) reads each step, and `each_tick` (P697: the generated-map AI runner's first-tick
+## watch) is called with the World after each step; neither writes to the World.
 static func run(
 	world: World,
 	loop: MatchLoop,
 	controllers: Array[AiController],
 	ticks: int,
-	counter: SmokeCount = null
+	counter: SmokeCount = null,
+	each_tick: Callable = Callable()
 ) -> int:
 	var commands: Array[Command] = []
 	var batch: AiBatch = AiBatch.new()
@@ -315,6 +317,8 @@ static func run(
 		commands.clear()
 		if counter != null:
 			counter.after_step(world)
+		if each_tick.is_valid():
+			each_tick.call(world)
 	return expired
 
 

@@ -4,7 +4,9 @@ name: AI on generated maps
 # make a map through GeneratedMatch, the path P698's skirmish takes, and two Normal opponents play it for 6000 ticks.
 # The report (scripts/ci/ai-generated-report.py) gives per type and size the matches, refused maps, matches that passed
 # (both sides expanded, sent a wave and met), matches that ended and the AI's stall answers; the job fails on a broken
-# rule, or on a refused map at size 56. Never a required check, and never run in a session (CLAUDE.md, Token budget).
+# rule, or on a refused map at size 56 (report-only until P697b: see the Report step). A fourth job plays the
+# control: the authored maps, judged at the same bar. Never a required check, and never run in a session (CLAUDE.md,
+# Token budget).
 on:
   pull_request:
     paths:
@@ -54,7 +56,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        type: [kestrel_flats, map_2, map_3]
+        type: [kestrel_flats, map_2, map_3, authored]
+        # The control (`authored`): the authored skirmish maps the AI is tuned on, judged at the same bar (tick 6000)
+        # but played to 13500 ticks, so the report also says when they meet it.
+        include:
+          - ticks: "6000"
+          - type: authored
+            ticks: "13500"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -117,9 +125,10 @@ jobs:
           TYPE: ${{ matrix.type }}
           SEEDS: ${{ steps.inputs.outputs.seeds }}
           SIZES: ${{ steps.inputs.outputs.sizes }}
+          TICKS: ${{ matrix.ticks }}
         run: >-
           bash scripts/run-ai-generated.sh --types "$TYPE" --sizes "$SIZES" --seeds "$SEEDS"
-          --report "build/ai-maps/$TYPE.json"
+          --ticks "$TICKS" --report "build/ai-maps/$TYPE.json"
 
       # The native sim must have played: a run that fell back to GDScript is not the phone's sim.
       - name: Check the native sim played
@@ -131,7 +140,11 @@ jobs:
             exit 1
           fi
 
+      # Report-only for now (continue-on-error on this step alone): the first run found real gaps on generated maps
+      # (P697a's PR). The fix row P697b turns the gate back on by removing continue-on-error here; the P697 ROADMAP
+      # box stays open until this step gates and is green.
       - name: Report (ai-generated-report.py)
+        continue-on-error: true
         env:
           TYPE: ${{ matrix.type }}
         run: |

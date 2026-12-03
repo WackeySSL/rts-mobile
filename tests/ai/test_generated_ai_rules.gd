@@ -1,9 +1,10 @@
 extends GdUnitTestSuite
 ## The pass rules of the AI on generated maps (plan row P697, `support/generated_ai_rules.gd`) on
-## crafted match records, with no match played: a match where both players expanded to two
-## refineries, harvested, sent a wave and killed something passes; each rule broken alone is one
-## problem naming the player; a refused map is no problem; whether a match ended never matters.
-## And the refinery count on a real World: complete docked buildings of the player only.
+## crafted match records, with no match played: a match where both players reached two refineries,
+## a wave and a kill by the bar (tick 6000) and harvested passes; each rule broken alone (never, or
+## after the bar) is one problem naming the player; a refused map is no problem; whether a match
+## ended never matters; the pass tick is the latest first tick, -1 when one never came. And the
+## refinery count on a real World: complete docked buildings of the player only.
 
 const Rules: GDScript = preload("res://tests/ai/support/generated_ai_rules.gd")
 const BASES: String = "res://data/scenarios/mission_c2m6.tres"
@@ -18,10 +19,16 @@ func test_a_match_where_both_expanded_and_met_passes_ended_or_not() -> void:
 
 func test_each_rule_broken_alone_is_one_problem() -> void:
 	var cases: Array = [
-		["refineries", 1, "player 2 (renew) has 1 of 2 refineries"],
+		["first_refineries_tick", -1, "player 2 (renew) had fewer than 2 refineries by tick 6000"],
+		[
+			"first_refineries_tick",
+			6015,
+			"player 2 (renew) had fewer than 2 refineries by tick 6000"
+		],
+		["first_wave_tick", -1, "player 2 (renew) sent no wave by tick 6000"],
+		["first_wave_tick", 7200, "player 2 (renew) sent no wave by tick 6000"],
+		["first_kill_tick", -1, "player 2 (renew) killed nothing by tick 6000"],
 		["harvested", 0, "player 2 (renew) harvested nothing"],
-		["waves", 0, "player 2 (renew) sent no wave"],
-		["kills", {}, "player 2 (renew) killed nothing"],
 	]
 	for case: Array in cases:
 		var record: Dictionary = _record()
@@ -29,12 +36,21 @@ func test_each_rule_broken_alone_is_one_problem() -> void:
 		assert_array(Array(Rules.problems(record))).is_equal([case[2]])
 
 
+func test_the_pass_tick_is_the_latest_first_tick_or_never() -> void:
+	var record: Dictionary = _record()
+	assert_int(Rules.pass_tick(record)).is_equal(4500)
+	record["players"][0]["first_kill_tick"] = 8100
+	assert_int(Rules.pass_tick(record)).is_equal(8100)
+	record["players"][1]["first_wave_tick"] = -1
+	assert_int(Rules.pass_tick(record)).is_equal(-1)
+
+
 func test_a_refused_map_is_no_problem() -> void:
 	var record: Dictionary = _record()
 	record["refused"] = true
 	for player: Dictionary in record["players"]:
-		player["refineries"] = 0
-		player["waves"] = 0
+		player["first_refineries_tick"] = -1
+		player["first_wave_tick"] = -1
 	assert_array(Array(Rules.problems(record))).is_empty()
 
 
@@ -62,10 +78,10 @@ func _record() -> Dictionary:
 				{
 					"player": player,
 					"faction": "fossil" if player == 1 else "renew",
-					"refineries": 2,
 					"harvested": 400,
-					"waves": 1,
-					"kills": {"rifle_squad": 2},
+					"first_refineries_tick": 3000,
+					"first_wave_tick": 4050,
+					"first_kill_tick": 4500 if player == 1 else 4200,
 				}
 			)
 		)

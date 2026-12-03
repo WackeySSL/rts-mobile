@@ -6,9 +6,10 @@ extends Node
 ## holds each seat), and two Normal opponents play it for `--ticks` ticks through `SmokeRun.run`
 ## (the loop of run-sim-smoke.sh and the phone). One line per match, then the report JSON at
 ## `--report PATH`: a record per match with the spec, `refused` when no map was made, smoke_run's
-## record otherwise (each player with its complete `refineries` and the AI's stall answers added),
-## and the rules' `problems` (`support/generated_ai_rules.gd`). scripts/ci/ai-generated-report.py
-## tabulates and gates it.
+## record otherwise (each player with its complete `refineries`, its first ticks and the AI's stall
+## answers added), the rules' `problems` and its `pass_tick` (`support/generated_ai_rules.gd`).
+## `--types authored` plays the control instead: the authored skirmish maps (see CONTROL).
+## scripts/ci/ai-generated-report.py tabulates and gates it.
 ##
 ## Run: godot --headless --path . res://tests/ai/run_generated_ai.tscn -- --report PATH
 ##      [--types a,b] [--sizes 48,56] [--seeds N] [--ticks T]   (PATH is absolute)
@@ -25,6 +26,10 @@ const SmokeCount: GDScript = preload("res://tests/smoke/smoke_count.gd")
 const Rules: GDScript = preload("res://tests/ai/support/generated_ai_rules.gd")
 const PREFIX: String = "ai-generated: "
 const TYPES: Array[String] = ["kestrel_flats", "map_2", "map_3"]
+## The control (P697): the authored skirmish maps the AI is tuned on (Kestrel Flats, Heron Fords,
+## Curlew Crags in turn by seed, `SmokeRun.MAP_ALL`), played and judged the same way, so the bar
+## itself is checked. Its size is the map's.
+const CONTROL: String = "authored"
 const SIZES: Array[int] = [56]
 const SEEDS: int = 30
 const TICKS: int = 6000
@@ -50,7 +55,7 @@ func _run(args: PackedStringArray) -> int:
 			ticks = int(value)
 		elif args[index] == "--report" and value.is_absolute_path():
 			report_path = value
-		elif args[index] == "--types" and _types_ok(value):
+		elif args[index] == "--types" and _types_ok(value):  # The control counts as a type.
 			types.assign(Array(value.split(",")))
 		elif args[index] == "--sizes" and _sizes_ok(value):
 			sizes.clear()
@@ -76,7 +81,8 @@ func _run(args: PackedStringArray) -> int:
 		return 1
 	var matches: Array[Dictionary] = []
 	for type: String in types:
-		for size: int in sizes:
+		# The control's maps have their own size: it plays each seed once.
+		for size: int in [0] if type == CONTROL else sizes:
 			for match_seed: int in range(1, seeds + 1):
 				matches.append(_play(type, size, match_seed, ticks))
 	var report: Dictionary = {
@@ -97,16 +103,25 @@ func _run(args: PackedStringArray) -> int:
 	return 0
 
 
-## One match: the generated map of (`type`, `size`, `match_seed`) on the seed's cross template,
-## Normal against Normal for `ticks` ticks. A record with `refused` true when no map was made.
+## One match: the generated map of (`type`, `size`, `match_seed`) on the seed's cross template, or
+## the control's authored map of the seed, Normal against Normal for `ticks` ticks. A record with
+## `refused` true when no map was made. Each player gets its first tick of two refineries, of a
+## wave and of a kill (-1 = never), read every second by the watch; the match its `pass_tick`.
 func _play(type: String, size: int, match_seed: int, ticks: int) -> Dictionary:
-	var template_path: String = Smoke.scenario_path(Smoke.KIND_CROSS, match_seed)
+	var control: bool = type == CONTROL
+	var template_path: String = Smoke.scenario_path(
+		Smoke.KIND_CROSS, match_seed, Smoke.MAP_ALL if control else Smoke.MAP_KESTREL
+	)
 	var template: ScenarioDef = load(template_path) as ScenarioDef
-	var spec: MapSpec = MapGen.spec_for(match_seed, StringName(type), size)
-	var head: Dictionary = {
-		"type": type, "size": size, "seed": match_seed, "template": template_path.get_file()
-	}
-	var scenario: ScenarioDef = GeneratedMatch.scenario_for(template, spec)
+	var head: Dictionary = {"type": type, "seed": match_seed, "template": template_path.get_file()}
+	var scenario: ScenarioDef = template
+	if control:
+		size = template.map_size_tiles.x
+	else:
+		scenario = GeneratedMatch.scenario_for(
+			template, MapGen.spec_for(match_seed, StringName(type), size)
+		)
+	head["size"] = size
 	if scenario == null:
 		head["refused"] = true
 		head["problems"] = []
@@ -122,12 +137,30 @@ func _play(type: String, size: int, match_seed: int, ticks: int) -> Dictionary:
 	var counter: SmokeCount = SmokeCount.new(seats.size())
 	counter.start(world)
 	var controllers: Array[AiController] = Smoke.controllers_of(match_seed, template_path, LEVELS)
-	Smoke.run(world, loop, controllers, ticks, counter)
+	var firsts: Array[Dictionary] = []
+	for _index: int in controllers.size():
+		firsts.append({"first_refineries_tick": -1, "first_wave_tick": -1, "first_kill_tick": -1})
+	var watch: Callable = func(at: World) -> void:
+		if at.tick % Sim.TICK_RATE != 0:
+			return
+		for index: int in controllers.size():
+			var first: Dictionary = firsts[index]
+			if (
+				int(first["first_refineries_tick"]) < 0
+				and Rules.refineries(at, index + 1) >= Rules.REFINERIES
+			):
+				first["first_refineries_tick"] = at.tick
+			if int(first["first_wave_tick"]) < 0 and controllers[index].waves > 0:
+				first["first_wave_tick"] = at.tick
+			if int(first["first_kill_tick"]) < 0 and Rules.kills_of(counter.kills[index + 1]) > 0:
+				first["first_kill_tick"] = at.tick
+	Smoke.run(world, loop, controllers, ticks, counter, watch)
 	var record: Dictionary = Smoke.record_of(
 		world, match_seed, template_path, seats, controllers, counter
 	)
 	for index: int in controllers.size():
 		var player: Dictionary = record["players"][index]
+		player.merge(firsts[index], true)
 		player["refineries"] = Rules.refineries(world, index + 1)
 		var army: AiArmy = controllers[index].get("army") as AiArmy
 		player["stall_attacks"] = army.stall_attacks() if army != null else 0
@@ -135,9 +168,10 @@ func _play(type: String, size: int, match_seed: int, ticks: int) -> Dictionary:
 	record.merge(head, true)
 	record["refused"] = false
 	record["problems"] = Array(Rules.problems(record))
+	record["pass_tick"] = Rules.pass_tick(record)
 	print(
 		(
-			"%s%s %d seed %d: %s at tick %d, %d problems"
+			"%s%s %d seed %d: %s at tick %d, %d problems, pass tick %d"
 			% [
 				PREFIX,
 				type,
@@ -145,7 +179,8 @@ func _play(type: String, size: int, match_seed: int, ticks: int) -> Dictionary:
 				match_seed,
 				record["end"],
 				record["ticks"],
-				record["problems"].size()
+				record["problems"].size(),
+				record["pass_tick"]
 			]
 		)
 	)
@@ -156,7 +191,7 @@ func _types_ok(value: String) -> bool:
 	if value.is_empty():
 		return false
 	for type: String in value.split(","):
-		if not TYPES.has(type):
+		if not TYPES.has(type) and type != CONTROL:
 			return false
 	return true
 

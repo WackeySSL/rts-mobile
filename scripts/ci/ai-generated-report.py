@@ -1,7 +1,9 @@
 """The verdict of the AI on generated maps (plan row P697): reads the report JSON that
 scripts/run-ai-generated.sh writes and prints a markdown table, one row per landscape type and
-size: matches, maps refused, matches that passed the rules, matches that ended (information only),
-and the AI's stall answers (attacks and scouts, both players). Each match's broken rules
+size (and the `authored` control): matches, maps refused, matches that passed the rules by the
+bar, the median and the latest tick a match met every rule (information: when the bar would be
+met) and how many never did, matches that ended (information only), and the AI's stall answers
+(attacks and scouts, both players). Each match's broken rules
 (`problems`, worked out by tests/ai/support/generated_ai_rules.gd) are listed under the table.
 A refused map is no AI failure; a type with any refused map at size 56 is (the generator promises
 no fallback there).
@@ -15,6 +17,7 @@ import json
 import sys
 
 STRICT_SIZE = 56
+BAR_TICK = 6000  # tests/ai/support/generated_ai_rules.gd's BAR_TICK.
 
 
 def verdict(report):
@@ -22,13 +25,17 @@ def verdict(report):
     for match in report["matches"]:
         key = (match["type"], match["size"])
         row = rows.setdefault(key, {"matches": 0, "refused": 0, "passed": 0, "ended": 0,
-                                    "stall_attacks": 0, "stall_scouts": 0})
+                                    "stall_attacks": 0, "stall_scouts": 0, "pass": [], "never": 0})
         row["matches"] += 1
         if match["refused"]:
             row["refused"] += 1
             continue
         if not match["problems"]:
             row["passed"] += 1
+        if match["pass_tick"] >= 0:
+            row["pass"].append(match["pass_tick"])
+        else:
+            row["never"] += 1
         if match.get("end") in ("victory", "draw"):
             row["ended"] += 1
         for player in match["players"]:
@@ -40,15 +47,19 @@ def verdict(report):
         if size == STRICT_SIZE and row["refused"]:
             problems.append("%s %d: %d maps refused (the generator promises none at size %d)"
                             % (kind, size, row["refused"], STRICT_SIZE))
-    lines = ["| Type | Size | Matches | Refused | Passed | Ended | Stall attacks | Stall scouts |",
-             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    lines = ["| Type | Size | Matches | Refused | Passed | Pass tick median | Pass tick latest | Never"
+             " | Ended | Stall attacks | Stall scouts |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for (kind, size), row in sorted(rows.items()):
-        lines.append("| %s | %d | %d | %d | %d | %d | %d | %d |" % (
-            kind, size, row["matches"], row["refused"], row["passed"], row["ended"],
-            row["stall_attacks"], row["stall_scouts"]))
+        ticks = sorted(row["pass"])
+        median = str(ticks[len(ticks) // 2]) if ticks else "-"
+        latest = str(ticks[-1]) if ticks else "-"
+        lines.append("| %s | %d | %d | %d | %d | %s | %s | %d | %d | %d | %d |" % (
+            kind, size, row["matches"], row["refused"], row["passed"], median, latest,
+            row["never"], row["ended"], row["stall_attacks"], row["stall_scouts"]))
     lines.append("")
-    lines.append("Commit `%s`, %s sim, %d ticks a match (Normal against Normal)."
-                 % (report["commit"], report["impl"], report["ticks"]))
+    lines.append("Commit `%s`, %s sim, %d ticks a match (Normal against Normal); the rules are"
+                 " judged at tick %d." % (report["commit"], report["impl"], report["ticks"], BAR_TICK))
     lines.append("")
     if problems:
         lines.append("**Problems:**")
