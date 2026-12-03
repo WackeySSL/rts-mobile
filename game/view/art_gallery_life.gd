@@ -25,10 +25,10 @@ const ROW_GAP_PX: float = 10.0  ## Ground under the sprites of a row, so the row
 const MIN_HALF_PX: float = 600.0  ## The widest row (dust at three zooms) needs 588 px.
 const REPAIR_LOOKS: Array[StringName] = [&"weld", &"drone", &"glow_warm", &"glow_mint"]
 const REPAIR_ZOOMS: Array[float] = [0.75, 1.0]  ## Two stages fit a half; 1.5 is the kinds' rows.
-const REPAIR_ROW_PX: float = 130.0  ## The room of a stage under the label, at zoom 1.
-const REPAIR_ABOVE_PX: float = 90.0  ## Its ground point's distance under the label.
-const REPAIR_LEFT_PX: float = 150.0  ## The room left of the ground point at zoom 1 (the dock).
-const REPAIR_RIGHT_PX: float = 60.0
+const REPAIR_GAP_PX: float = 190.0  ## Clear ground over the section, under the corner buttons.
+const REPAIR_ROW_PX: float = 250.0  ## The room of a stage under the label, at zoom 1.
+const REPAIR_ABOVE_PX: float = 200.0  ## Its ground point's distance under the label.
+const REPAIR_RIGHT_PX: float = 60.0  ## The room right of the ground point at zoom 1.
 
 var grass_color: Color = Color("6F8F57")
 var sand_color: Color = Color("CDB98F")
@@ -71,6 +71,10 @@ func _build() -> void:
 	_add_atlas_row(rows)
 	for kind: StringName in LifeRegions.ATLAS:
 		_add_kind_row(rows, kind)
+	var gap: Array[ColorRect] = _row(rows, "RepairGap", REPAIR_GAP_PX)
+	_label(
+		gap[0], "Repair effects: the real AirFx and RepairFx on real art", Vector2(GAP_PX, 150.0)
+	)
 	for look: StringName in REPAIR_LOOKS:
 		_add_repair_row(rows, look)
 
@@ -153,9 +157,11 @@ func _add_repair_row(rows: VBoxContainer, look: StringName) -> void:
 			stage.name = "Z%03d" % roundi(zoom * 100.0)
 			stage.look = look
 			stage.scale = Vector2.ONE * zoom
-			stage.position = Vector2(left + REPAIR_LEFT_PX * zoom, LABEL_PX + REPAIR_ABOVE_PX)
+			stage.position = Vector2(
+				left + RepairStage.LEFT_PX[look] * zoom, LABEL_PX + REPAIR_ABOVE_PX
+			)
 			half.add_child(stage)
-			left += (REPAIR_LEFT_PX + REPAIR_RIGHT_PX) * zoom + GROUP_GAP_PX
+			left += (RepairStage.LEFT_PX[look] + REPAIR_RIGHT_PX) * zoom + GROUP_GAP_PX
 
 
 ## The biggest of the camera zoom levels.

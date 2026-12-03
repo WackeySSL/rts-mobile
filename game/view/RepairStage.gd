@@ -1,12 +1,11 @@
 class_name RepairStage
 extends Node2D
 ## One live demo of a repair effect for the Life page of the art gallery (plan P281): the real
-## `AirFx` (its rings, its FxUber item, its drone draw) and the real `RepairFx` planner, fed the
-## `REPAIRED` records a repairer of the look `look` would write once a second, on a stand-in
-## vehicle (a dark box: the units' art is not this page's). A demo clock of its own (the gallery has
-## no match) steps whole ticks and gives `AirFx` the fraction through a runner that only says it.
-## `look` is `weld`, `drone`, `glow_warm` (Patchers) or `glow_mint` (Menders). A drone gets records
-## for three seconds, then none for five, so it flies out, hovers and returns. View only.
+## `AirFx` and `RepairFx`, fed the `REPAIRED` records a repairer of `look` writes once a second, on
+## the real art (`RepairArt`): a repair building or a medic squad beside a tank. A demo clock steps
+## whole ticks and gives `AirFx` the fraction through a runner that only says it. `look` is `weld`,
+## `drone`, `glow_warm` (Patchers) or `glow_mint` (Menders). A drone gets records for three seconds,
+## then none for five, so it flies out, hovers and returns. View only.
 
 const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
 const TYPES: Dictionary[StringName, StringName] = {
@@ -21,10 +20,20 @@ const UNIT_ID: int = 2
 const PERIOD_TICKS: int = 15  ## The shipped repairers' `repair_period_ticks`.
 const DRONE_ACTIVE_TICKS: int = 45
 const DRONE_CYCLE_TICKS: int = 120
-## Where the repairer stands against the unit, in world px (a dock is a building to the left).
-const REPAIRER_PX: Vector2 = Vector2(-120.0, -14.0)
-const BOX_COLOR: Color = Color(0.22, 0.25, 0.22)
-const BOX_TOP: Color = Color(0.36, 0.4, 0.34)
+## The faction of each look's art, the repairer's place against the unit (at the origin, world px)
+## and the room left of the origin the stage needs at zoom 1.
+const FACTION: Dictionary[StringName, StringName] = {
+	&"weld": &"fossil", &"drone": &"renew", &"glow_warm": &"fossil", &"glow_mint": &"renew"
+}
+const REPAIRER_PX: Dictionary[StringName, Vector2] = {
+	&"weld": Vector2(-96.0, -30.0),
+	&"drone": Vector2(-150.0, -46.0),
+	&"glow_warm": Vector2(-84.0, 4.0),
+	&"glow_mint": Vector2(-84.0, 4.0),
+}
+const LEFT_PX: Dictionary[StringName, float] = {
+	&"weld": 200.0, &"drone": 245.0, &"glow_warm": 130.0, &"glow_mint": 130.0
+}
 
 var look: StringName = &"weld"
 var life: LifeSettings = DEFAULT_LIFE.duplicate() as LifeSettings
@@ -51,7 +60,8 @@ func _ready() -> void:
 	_snap.type_ids = [TYPES[look]] as Array[StringName]
 	_snap.type_index = PackedInt32Array([0])
 	_snap.unit_id = PackedInt32Array([REPAIRER_ID])
-	var at: Vector2i = IsoProjection.px_to_ground(REPAIRER_PX if _has_building() else Vector2.ZERO)
+	var at: Vector2i = IsoProjection.px_to_ground(REPAIRER_PX[look])
+	_dress()
 	_snap.pos_x = PackedInt32Array([at.x])
 	_snap.pos_y = PackedInt32Array([at.y])
 	_air = AirFx.new()
@@ -61,6 +71,11 @@ func _ready() -> void:
 	add_child(_air)
 	_air._process(0.0)  # It takes the match, so the first records are not cleared with the last.
 	advance(0.0)
+
+
+## The `AirFx` the stage drives.
+func air() -> AirFx:
+	return _air
 
 
 func _exit_tree() -> void:
@@ -83,9 +98,18 @@ func advance(ms: float) -> void:
 	_runner.fraction = now - float(_tick)
 
 
-## Whether the repairer is a building (a dock or a shed), not a medic squad.
-func _has_building() -> bool:
-	return look == &"weld" or look == &"drone"
+## The art: the repairer and the tank, y-sorted, under `AirFx`.
+func _dress() -> void:
+	var faction: StringName = FACTION[look]
+	var ids: Array = RepairArt.IDS[faction]
+	var rigs: Node2D = Node2D.new()
+	rigs.name = "Art"
+	rigs.y_sort_enabled = true
+	add_child(rigs)
+	var repairer: Node2D = RepairArt.rig(faction, ids[0] if look in [&"weld", &"drone"] else ids[1])
+	repairer.position = REPAIRER_PX[look]
+	rigs.add_child(repairer)
+	rigs.add_child(RepairArt.rig(faction, ids[2]))
 
 
 func _records(tick: int) -> bool:
@@ -102,17 +126,3 @@ func _publish() -> void:
 	_snap.events = events
 	_air.repairs().read(life)
 	_air.repairs().emit(_snap, life, VIEW, 1, true)
-
-
-func _draw() -> void:
-	var tank: PackedVector2Array = PackedVector2Array(
-		[Vector2(-22, 4), Vector2(0, -6), Vector2(22, 4), Vector2(0, 14)]
-	)
-	draw_colored_polygon(tank, BOX_COLOR)
-	draw_colored_polygon(Transform2D(0.0, Vector2(0, -8)) * tank, BOX_TOP)
-	if _has_building():
-		var base: PackedVector2Array = PackedVector2Array(
-			[Vector2(-24, 6), Vector2(0, -6), Vector2(24, 6), Vector2(0, 18)]
-		)
-		draw_colored_polygon(Transform2D(0.0, REPAIRER_PX) * base, BOX_COLOR)
-		draw_colored_polygon(Transform2D(0.0, REPAIRER_PX + Vector2(0, -14)) * base, BOX_TOP)

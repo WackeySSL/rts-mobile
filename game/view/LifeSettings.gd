@@ -419,10 +419,9 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var flame_flicker: float = 0.35
 @export var flame_cool: float = 0.25
 @export var glow_color: Color = Color(0.8, 0.32, 0.06)
-## The two ends of the tinted glow (P281, the shader's mode 7): a quad's seed byte blends from the
-## first (warm gold) to the second (mint).
+## The stops of the tinted glow (P281, shader mode 7): warm gold, mint, white-blue.
 @export var glow_tints: PackedColorArray = PackedColorArray(
-	[Color(1.0, 0.72, 0.3), Color(0.35, 0.95, 0.72)]
+	[Color(1.0, 0.72, 0.3), Color(0.35, 0.95, 0.72), Color(0.85, 0.93, 1.0)]
 )
 
 ## The projectile bodies (P882, plan `docs/plans/2026-12-01-projectile-look.md`): which body a
@@ -611,26 +610,16 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var proj_trail_tint: Color = Color(0.55, 0.5, 0.46)
 @export_range(0, 15) var proj_trail_frame_from: int = 8
 
-## Repair effects (P281, plan `docs/plans/2026-11-09-ground-support.md`, `RepairFx`): what a
-## `REPAIRED` record of a seen unit draws, by the look of the repairer's type (`repair_looks`:
-## `weld` sparks, `drone` or `glow`; a type without a row draws nothing). Three pools of their
-## own, so a mass repair fills only its own and never a combat ring: `repair_weld_slots` and
-## `repair_glow_slots` puffs, and `repair_drone_slots` drones; a burst that does not fit whole is
-## not drawn. A weld burst lasts `repair_weld_ms`: `repair_weld_flashes` hot flashes of
-## `repair_weld_flash_ms` (diameter from x to y px, alpha `repair_weld_flash_alpha`, every other
-## one at `repair_weld_dim` of it, each moved up to `repair_weld_jitter_px`) and
-## `repair_spark_count.x` to `.y` sparks that fly `repair_spark_fly_px` (east, up; at most five)
-## for `repair_spark_ms`; both start `repair_lift_px` above the unit's ground point. A glow (a
-## medic) is one soft halo of `repair_glow_ms` growing over `repair_glow_px` (diameter from x to
-## y) from `repair_glow_alpha`, in the tint `repair_glow_blend` gives its type (0 the first of
-## `glow_tints`, 1 the second). A drone flies from its building to the unit in
-## `repair_drone_out_ms`, hovers `repair_drone_hold_ms` after the last record (it bobs
-## `repair_drone_bob_px` over `repair_drone_bob_ms`), flies back in `repair_drone_back_ms` and is
-## gone; it is `repair_drone_dock_lift_px` high at the dock and `repair_drone_lift_px` over the
-## unit, fades in over `repair_drone_fade_ms`, shows a rotor frame for `repair_drone_frame_ms`,
-## and its shadow is `repair_drone_shadow_alpha`. A drone shows only where the cell under it is
-## seen. `reduced`: the sparks and the drone stay (no shadow, no bob, one frame), the flashes and
-## the glow are not drawn.
+## Repair effects (P281, `RepairFx`): what a `REPAIRED` record of a seen unit draws, by its
+## repairer's type (`repair_looks`: `weld`, `drone` or `glow`; `repair_glow_blend` places a
+## medic's tint on `glow_tints`). Pools of their own (puffs, puffs, drones); a burst that does
+## not fit is dropped. A weld burst: `repair_weld_flashes` flashes over `repair_weld_ms`, each a
+## warm halo and a white-blue core (diameters from x to y px, every other one dimmed to
+## `repair_weld_dim`, moved up to `repair_weld_jitter_px`), and `repair_spark_count` JET streaks
+## flying `repair_spark_fly_px` (east, up; at most 8). A glow is one halo. A drone flies out,
+## hovers `repair_drone_hold_ms` after the last record and flies back, `*_lift_px` high, and
+## works the unit with `repair_work_flashes` mint flickers per `repair_work_span_ms`. `reduced`:
+## weld cores and the drone only.
 @export var repair_looks: Dictionary[StringName, StringName] = {
 	&"fossil_weld_shed": &"weld",
 	&"renew_drone_dock": &"drone",
@@ -639,37 +628,49 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 }
 @export var repair_glow_blend: Dictionary[StringName, float] = {
 	&"fossil_patchers": 0.0,
-	&"renew_menders": 1.0,
+	&"renew_menders": 0.5,
 }
-@export var repair_weld_slots: int = 48
-@export var repair_glow_slots: int = 24
+@export var repair_weld_slots: int = 64
+@export var repair_glow_slots: int = 32
 @export var repair_drone_slots: int = 8
 @export var repair_lift_px: float = 10.0
 @export var repair_weld_ms: int = 600
 @export var repair_weld_flashes: int = 4
-@export var repair_weld_flash_ms: int = 140
-@export var repair_weld_flash_px: Vector2 = Vector2(30.0, 14.0)
-@export var repair_weld_flash_alpha: float = 0.85
-@export var repair_weld_dim: float = 0.55
-@export var repair_weld_jitter_px: float = 5.0
-@export var repair_spark_count: Vector2i = Vector2i(3, 5)
-@export var repair_spark_ms: int = 300
+@export var repair_weld_flash_ms: int = 120
+@export var repair_weld_halo_px: Vector2 = Vector2(64.0, 28.0)
+@export var repair_weld_halo_alpha: float = 1.0
+@export var repair_weld_core_px: Vector2 = Vector2(28.0, 12.0)
+@export var repair_weld_core_alpha: float = 1.0
+@export var repair_weld_dim: float = 0.5
+@export var repair_weld_jitter_px: float = 6.0
+@export var repair_spark_count: Vector2i = Vector2i(5, 8)
+@export var repair_spark_ms: int = 260
+@export var repair_spark_grow: Vector2 = Vector2(1.1, 0.5)
 @export var repair_spark_alpha: float = 1.0
 @export var repair_spark_fly_px: Array[Vector2] = [
-	Vector2(12.0, 14.0),
-	Vector2(-10.0, 18.0),
-	Vector2(20.0, 4.0),
-	Vector2(-18.0, 8.0),
-	Vector2(3.0, 22.0),
+	Vector2(30.0, -18.0),
+	Vector2(-28.0, -22.0),
+	Vector2(46.0, 6.0),
+	Vector2(-44.0, 4.0),
+	Vector2(10.0, -42.0),
+	Vector2(-12.0, -40.0),
+	Vector2(38.0, 18.0),
+	Vector2(-36.0, 16.0),
 ]
 @export var repair_glow_ms: int = 1100
-@export var repair_glow_px: Vector2 = Vector2(34.0, 52.0)
-@export var repair_glow_alpha: float = 0.5
+@export var repair_glow_px: Vector2 = Vector2(56.0, 92.0)
+@export var repair_glow_alpha: float = 0.85
+@export var repair_work_flashes: int = 4
+@export var repair_work_span_ms: int = 1000
+@export var repair_work_ms: int = 220
+@export var repair_work_px: Vector2 = Vector2(60.0, 40.0)
+@export var repair_work_alpha: float = 0.9
 @export var repair_drone_out_ms: int = 600
 @export var repair_drone_hold_ms: int = 1300
 @export var repair_drone_back_ms: int = 600
-@export var repair_drone_dock_lift_px: float = 26.0
-@export var repair_drone_lift_px: float = 36.0
+@export var repair_drone_scale: float = 1.8
+@export var repair_drone_dock_lift_px: float = 70.0
+@export var repair_drone_lift_px: float = 66.0
 @export var repair_drone_bob_px: float = 2.5
 @export var repair_drone_bob_ms: int = 800
 @export var repair_drone_fade_ms: int = 150

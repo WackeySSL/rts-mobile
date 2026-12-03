@@ -44,7 +44,8 @@ func test_the_repair_rows_follow_the_kinds_and_keep_to_the_width_of_the_page() -
 		for row: Node in rows.get_children():
 			names.append(String(row.name))
 		assert_int(names.find("RowRepairWeld")).is_equal(names.size() - 4)
-		assert_str(names[names.size() - 5]).is_equal("RowLaunchRing")
+		assert_str(names[names.size() - 6]).is_equal("RowLaunchRing")
+		assert_str(names[names.size() - 5]).is_equal("RepairGap")
 		var scroll: ScrollContainer = gallery.get_node("LifePage/Scroll")
 		assert_float(scroll.get_h_scroll_bar().max_value).is_less_equal(
 			scroll.get_h_scroll_bar().page

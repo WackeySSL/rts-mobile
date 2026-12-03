@@ -1,60 +1,52 @@
 class_name RepairFx
 extends RefCounted
-## What a `REPAIRED` record looks like (plan P281, ADR 0037, STYLE.md), planned and drawn by
-## `AirFx` with its other rings: no node, no new draw call (the hot light is painted into AirFx's
-## FxUber item, the drones in its own item). The look is the repairer type's (`life.repair_looks`):
-## - `weld` (the Weld Shed): a burst of hot flashes (the shader's GLOW, additive, born one after
-##   the other and alternately dim, so the light flickers on match time) and a few `spark`s that
-##   fly off, at the repaired unit.
-## - `glow` (Patchers, Menders): one soft halo on the healed unit, the shader's tinted glow, the
-##   tint from `life.repair_glow_blend` (warm gold to mint). No cross, no symbol (ADR 0037 s6).
-## - `drone` (the Drone Dock): a drone of the life atlas flies from the dock to the unit, hovers
-##   and bobs while records keep coming, and flies back; its two rotor frames alternate and a soft
-##   shadow lies on the ground under it.
-## Seen-only: a record draws when the repaired unit's cell is seen by the local player (or
-## `reveal`), and a drone only while the cell under it is seen, tested every frame. Quotas: the
-## weld ring and the glow ring have `repair_weld_slots` and `repair_glow_slots` puffs and the
-## drones `repair_drone_slots` slots, all their own, and a burst that does not fit whole is
-## dropped (nothing live is overwritten), so a mass repair cannot take a slot of a combat ring.
-## Match time only; allocates nothing after `read` and `forget` (the type table is made once a
-## match). View only.
+## What a `REPAIRED` record looks like (plan P281, STYLE.md "Repair effects"), planned and drawn by
+## `AirFx` with its rings; no new draw call. By the repairer's type (`life.repair_looks`): `weld`
+## (flickering white-blue cores in warm halos and JET streaks flying off), `glow` (a medic's soft
+## tinted halo, no symbol, ADR 0037 s6) or `drone` (the life atlas drone flies from the dock to the
+## unit, hovers working it with a mint flicker, and flies back). Seen-only: the repaired unit's cell
+## must be seen (a drone is also tested at every frame on the cell under it). Each pool is its own
+## (`repair_*_slots`) and a burst that does not fit whole is dropped, so a mass repair never takes a
+## combat slot. Match time only; allocates nothing after `read` (tables are made once a match).
 
 enum Look { NONE, WELD, DRONE, GLOW }
-## The weld ring's styles: a flash, a dim flash, then a spark per direction (`SPARK + direction`).
-enum WeldStyle { FLASH, FLASH_DIM, SPARK }
+## The weld ring's styles: halo and core, each also dimmed, then a streak per direction.
+enum WeldStyle { HALO, HALO_DIM, CORE, CORE_DIM, SPARK }
+enum HealStyle { GLOW, WORK }
 const LOOKS: Dictionary[StringName, int] = {
 	&"weld": Look.WELD, &"drone": Look.DRONE, &"glow": Look.GLOW
 }
-const WELD_KINDS: Array[StringName] = [&"glow", &"spark"]
-const K_FLASH: int = 0
-const K_SPARK: int = 1
-const HEAL_KINDS: Array[StringName] = [&"glow"]
-const MAX_DIRECTIONS: int = 5
-## Salts of `LifeClock`, far from the other life layers' (up to 0x7F.. in PuffFx, AirFx 0x6..).
+const WELD_KINDS: Array[StringName] = [&"glow", &"glow", &"jet"]
+const K_HALO: int = 0
+const K_CORE: int = 1
+const K_SPARK: int = 2
+const MAX_DIRECTIONS: int = 8
+const CORE_SEED: int = 255  ## The white-blue stop of `glow_tints`.
+const WORK_SEED: int = 128  ## The mint one.
+## Salts of `LifeClock`, far from the other life layers'.
 const SALT_JITTER: int = 0x80000000
 const SALT_FLASH: int = 0x81000000
 const SALT_SPARK_AT: int = 0x82000000
 const SALT_SPARK_N: int = 0x83000000
 const SALT_SPARK_DIR: int = 0x84000000
-const SALT_DRONE: int = 0x85000000
 
 var weld: FxRing = FxRing.new()
 var heal: FxRing = FxRing.new()
 var _look_of: PackedByteArray = PackedByteArray()  ## Per type: its `Look`.
-var _blend: PackedByteArray = PackedByteArray()  ## Per type: the glow's tint, 0 to 255.
+var _blend: PackedByteArray = PackedByteArray()  ## Per type: a medic's tint, 0 to 255.
 var _table_serial: int = -1
 var _table_life: LifeSettings = null
 var _reduced: bool = false
-# The drones: slot i flies from the dock (`from`, milli-tiles) to the unit (`to`).
+# The drones: slot i flies from the dock (`_from`, milli-tiles) to the unit (`_to`).
 var _cap: int = 0
 var _n: int = 0
 var _rep: PackedInt32Array = PackedInt32Array()
 var _tgt: PackedInt32Array = PackedInt32Array()
-var _from: PackedInt32Array = PackedInt32Array()  ## x, y per slot.
+var _from: PackedInt32Array = PackedInt32Array()
 var _to: PackedInt32Array = PackedInt32Array()
 var _born: PackedFloat64Array = PackedFloat64Array()
 var _hover_until: PackedFloat64Array = PackedFloat64Array()
-# The plan of the frame: per drone quad the body and ground points (world px), frame and alpha.
+# The plan of the frame, per drone quad: body and ground point (world px), rotor frame, alpha.
 var _quads: int = 0
 var _q_body: PackedVector2Array = PackedVector2Array()
 var _q_ground: PackedVector2Array = PackedVector2Array()
@@ -65,14 +57,18 @@ var _shadow: Rect2 = Rect2()
 var _body_anchor: Vector2 = LifeRegions.ANCHOR[&"drone"]
 var _shadow_anchor: Vector2 = LifeRegions.ANCHOR[&"drone_shadow"]
 var _shadow_alpha: float = 0.0
+var _scale: float = 1.0
 var _drawn: int = 0
 
 
 func _init() -> void:
 	weld.setup(WELD_KINDS, WeldStyle.SPARK + MAX_DIRECTIONS)
-	weld.set_coded(K_FLASH, FxShade.Mode.GLOW)
-	weld.set_pass(K_FLASH, FxRing.GLOW)
-	heal.setup(HEAL_KINDS, 1)
+	weld.set_coded(K_HALO, FxShade.Mode.GLOW)
+	weld.set_coded(K_CORE, FxShade.Mode.GLOW_TINT)
+	weld.set_coded(K_SPARK, FxShade.Mode.JET)
+	weld.set_pass(K_HALO, FxRing.GLOW)
+	weld.set_pass(K_CORE, FxRing.GLOW)
+	heal.setup([&"glow"], HealStyle.size())
 	heal.set_coded(0, FxShade.Mode.GLOW_TINT)
 	heal.set_pass(0, FxRing.GLOW)
 	var page: FxPage = FxPage.shared()
@@ -87,44 +83,39 @@ func read(life: LifeSettings) -> void:
 	heal.size_to(life.repair_glow_slots)
 	_size_drones(maxi(life.repair_drone_slots, 0))
 	_shadow_alpha = life.repair_drone_shadow_alpha
+	_scale = life.repair_drone_scale
 	var base: float = float(LifeRegions.FIRST[&"glow"].size.x)
-	var flash: Vector2 = life.repair_weld_flash_px / base
 	var flash_ms: float = float(life.repair_weld_flash_ms)
-	weld.set_style(
-		WeldStyle.FLASH, K_FLASH, flash_ms, 0.0, 0.0, flash, life.repair_weld_flash_alpha, 0.0
-	)
-	weld.set_style(
-		WeldStyle.FLASH_DIM,
-		K_FLASH,
-		flash_ms,
-		0.0,
-		0.0,
-		flash,
-		life.repair_weld_flash_alpha * life.repair_weld_dim,
-		0.0
-	)
+	var halo: Vector2 = life.repair_weld_halo_px / base
+	var core: Vector2 = life.repair_weld_core_px / base
+	var dim: float = life.repair_weld_dim
+	var h_a: float = life.repair_weld_halo_alpha
+	var c_a: float = life.repair_weld_core_alpha
+	weld.set_style(WeldStyle.HALO, K_HALO, flash_ms, 0.0, 0.0, halo, h_a, 0.0)
+	weld.set_style(WeldStyle.HALO_DIM, K_HALO, flash_ms, 0.0, 0.0, halo, h_a * dim, 0.0)
+	weld.set_style(WeldStyle.CORE, K_CORE, flash_ms, 0.0, 0.0, core, c_a, 0.0)
+	weld.set_style(WeldStyle.CORE_DIM, K_CORE, flash_ms, 0.0, 0.0, core, c_a * dim, 0.0)
 	for dir: int in mini(life.repair_spark_fly_px.size(), MAX_DIRECTIONS):
 		var fly: Vector2 = life.repair_spark_fly_px[dir]
+		var style: int = WeldStyle.SPARK + dir
+		var grow: Vector2 = life.repair_spark_grow
 		weld.set_style(
-			WeldStyle.SPARK + dir,
+			style,
 			K_SPARK,
 			float(life.repair_spark_ms),
-			fly.y,
+			-fly.y,
 			fly.x,
-			Vector2.ONE,
+			grow,
 			life.repair_spark_alpha,
 			0.0
 		)
-	heal.set_style(
-		0,
-		0,
-		float(life.repair_glow_ms),
-		0.0,
-		0.0,
-		life.repair_glow_px / base,
-		life.repair_glow_alpha,
-		0.0
-	)
+		weld.set_turn(style, true)
+	var glow: Vector2 = life.repair_glow_px / base
+	var g_a: float = life.repair_glow_alpha
+	heal.set_style(HealStyle.GLOW, 0, float(life.repair_glow_ms), 0.0, 0.0, glow, g_a, 0.0)
+	var work_ms: float = float(life.repair_work_ms)
+	var work: Vector2 = life.repair_work_px / base
+	heal.set_style(HealStyle.WORK, 0, work_ms, 0.0, 0.0, work, life.repair_work_alpha, 0.0)
 
 
 ## A new match: nothing of the last one stays, and the type table is made again.
@@ -136,11 +127,11 @@ func forget() -> void:
 	_table_serial = -1
 
 
-## Tells whether reduced effects are on. At the switch to on the flashes and the glow are taken out
-## of the rings once (reduced draws sparks and the drone only); nothing of them is born after.
+## At the switch to reduced effects the halos, the streaks and the glow go once.
 func follow_reduced(on: bool) -> void:
 	if on and not _reduced:
-		weld.compact(-1.0, K_FLASH)
+		weld.compact(-1.0, K_HALO)
+		weld.compact(-1.0, K_SPARK)
 		heal.clear()
 	_reduced = on
 
@@ -159,13 +150,11 @@ func emit(snap: MatchSnapshot, life: LifeSettings, view: Rect2, local: int, reve
 			_record(snap, at, life, view, local, reveal)
 
 
-## Drones alive (flying out, hovering or back).
 func drone_count() -> int:
 	return _n
 
 
-## Drone quads of the last plan, and the box, frame and alpha of one: the body (world px) and its
-## ground point.
+## Drone quads of the last plan: body and ground point (world px), rotor frame, alpha.
 func quad_count() -> int:
 	return _quads
 
@@ -191,13 +180,13 @@ func drawn() -> int:
 	return _drawn
 
 
-## The rotor frame of a drone at match time `now_ms`: a function of the time alone.
+## The rotor frame of a drone at match time `now_ms`.
 static func rotor_frame(now_ms: float, frame_ms: int, frames: int, phase: int) -> int:
 	return (floori(now_ms / float(maxi(frame_ms, 1))) + phase) % maxi(frames, 1)
 
 
-## How far from the dock a drone is (0 at the dock, 1 over the unit) at `now_ms`: out until
-## `born + out_ms`, over the unit until `hover_until`, then back for `back_ms`, eased. -1 once gone.
+## How far from the dock a drone is (0 dock, 1 over the unit) at `now_ms`: out until `born+out_ms`,
+## over the unit until `hover_until`, then back for `back_ms`, eased. -1 once gone.
 static func progress(
 	now_ms: float, born: float, hover_until: float, out_ms: int, back_ms: int
 ) -> float:
@@ -212,7 +201,7 @@ static func progress(
 	return 1.0 - smoothstep(0.0, 1.0, gone)
 
 
-## The frame's drone quads at match time `now_ms`: those whose cell is seen. Allocates nothing.
+## The frame's drone quads at `now_ms`: those whose cell is seen. Allocates nothing.
 func plan(now_ms: float, snap: MatchSnapshot, life: LifeSettings, local: int, reveal: bool) -> void:
 	_quads = 0
 	var fade: float = float(maxi(life.repair_drone_fade_ms, 1))
@@ -250,21 +239,21 @@ func plan(now_ms: float, snap: MatchSnapshot, life: LifeSettings, local: int, re
 		_quads += 1
 
 
-## Paints the planned drones into `item` from `atlas`: every shadow first, then the bodies (reduced:
-## no shadow). Allocates nothing.
+## Paints the planned drones into `item` from `atlas`: the shadows first (not under reduced), then
+## the bodies. Allocates nothing.
 func draw(item: CanvasItem, atlas: Texture2D) -> void:
 	_drawn = 0
 	if not _reduced:
 		for index: int in _quads:
-			var at: Vector2 = _q_ground[index] - _shadow_anchor
+			var at: Vector2 = _q_ground[index] - _shadow_anchor * _scale
 			var color: Color = Color(1.0, 1.0, 1.0, _q_alpha[index] * _shadow_alpha)
-			item.draw_texture_rect_region(atlas, Rect2(at, _shadow.size), _shadow, color)
+			item.draw_texture_rect_region(atlas, Rect2(at, _shadow.size * _scale), _shadow, color)
 			_drawn += 1
 	for index: int in _quads:
 		var region: Rect2 = _frames[_q_frame[index]]
-		var at: Vector2 = _q_body[index] - _body_anchor
+		var at: Vector2 = _q_body[index] - _body_anchor * _scale
 		var color: Color = Color(1.0, 1.0, 1.0, _q_alpha[index])
-		item.draw_texture_rect_region(atlas, Rect2(at, region.size), region, color)
+		item.draw_texture_rect_region(atlas, Rect2(at, region.size * _scale), region, color)
 		_drawn += 1
 
 
@@ -312,44 +301,41 @@ func _record(
 	var y: int = events[at + 3]
 	var seen: bool = reveal or FogLayer.is_seen(snap, local, x, y)
 	var spot: Vector2 = IsoProjection.ground_to_px(x, y)
+	spot.y -= life.repair_lift_px
 	if look == Look.DRONE:
 		var dock: Vector2 = IsoProjection.ground_to_px(snap.pos_x[row], snap.pos_y[row])
-		if view.has_point(spot) or view.has_point(dock):
-			var dock_seen: bool = (
-				reveal or FogLayer.is_seen(snap, local, snap.pos_x[row], snap.pos_y[row])
-			)
-			if seen or dock_seen:
-				_drone(snap, at, row, life)
+		var dock_seen: bool = (
+			reveal or FogLayer.is_seen(snap, local, snap.pos_x[row], snap.pos_y[row])
+		)
+		if (view.has_point(spot) or view.has_point(dock)) and (seen or dock_seen):
+			_drone(snap, at, row, life, spot if seen else Vector2(INF, INF))
 		return
 	if not seen or not view.has_point(spot):
 		return
-	spot.y -= life.repair_lift_px
 	if look == Look.WELD:
 		_weld(snap, events[at + 4], spot, life)
-	elif look == Look.GLOW and not life.reduced:
-		if heal.capacity() - heal.count() > 0:
-			heal.add(0, spot, LifeClock.tick_ms(snap.tick), _blend[snap.type_index[row]])
+	elif look == Look.GLOW and not life.reduced and heal.capacity() > heal.count():
+		heal.add(HealStyle.GLOW, spot, LifeClock.tick_ms(snap.tick), _blend[snap.type_index[row]])
 
 
-# A weld burst of the repaired unit `target`: flashes (not under reduced) and sparks, born over
-# `repair_weld_ms`. It needs room for all of it, or it is dropped.
+# A weld burst on the repaired unit `target`: flashes (a halo and a core each; under reduced the
+# cores only) and streaks, born over `repair_weld_ms`. All of it fits or none is drawn.
 func _weld(snap: MatchSnapshot, target: int, spot: Vector2, life: LifeSettings) -> void:
-	var flashes: int = 0 if life.reduced else maxi(life.repair_weld_flashes, 0)
-	var sparks: int = life.repair_spark_count.y
+	var flashes: int = maxi(life.repair_weld_flashes, 0)
 	var dirs: int = clampi(life.repair_spark_fly_px.size(), 0, MAX_DIRECTIONS)
-	if dirs == 0:
-		sparks = 0
-	if weld.capacity() - weld.count() < flashes + sparks:
+	var sparks: int = 0 if life.reduced or dirs == 0 else life.repair_spark_count.y
+	if weld.capacity() - weld.count() < flashes * (1 if life.reduced else 2) + sparks:
 		return
 	var id: int = LifeClock.mix(target, snap.tick)
 	var born: float = LifeClock.tick_ms(snap.tick)
 	var span: int = maxi(life.repair_weld_ms, 1)
 	for k: int in flashes:
 		var at: Vector2 = spot + _jitter(id, k, life.repair_weld_jitter_px)
-		var style: int = WeldStyle.FLASH_DIM if LifeClock.pick(id, SALT_FLASH + k, 2) == 1 else 0
-		weld.add(
-			style, at, born + float(k * span) / float(flashes), LifeClock.mix(id, SALT_FLASH + k)
-		)
+		var dim: int = LifeClock.pick(id, SALT_FLASH + k, 2)
+		var when: float = born + float(k * span) / float(flashes)
+		if not life.reduced:
+			weld.add(WeldStyle.HALO + dim, at, when, 0)
+		weld.add(WeldStyle.CORE + dim, at, when, CORE_SEED)
 	if sparks == 0:
 		return
 	var count: int = life.repair_spark_count.x
@@ -359,7 +345,7 @@ func _weld(snap: MatchSnapshot, target: int, spot: Vector2, life: LifeSettings) 
 		var at: Vector2 = spot + _jitter(id, k + 8, life.repair_weld_jitter_px)
 		var when: float = born + float(LifeClock.pick(id, SALT_SPARK_AT + k, span))
 		weld.add(
-			WeldStyle.SPARK + (first + k) % dirs, at, when, LifeClock.mix(id, SALT_SPARK_AT + k)
+			WeldStyle.SPARK + (first + k) % dirs, at, when, LifeClock.mix(id, SALT_SPARK_AT + k), 0
 		)
 
 
@@ -371,20 +357,22 @@ func _jitter(id: int, k: int, px: float) -> Vector2:
 
 
 # A record of a dock: its drone to that unit flies on (and hovers longer), or a new one leaves.
-func _drone(snap: MatchSnapshot, at: int, row: int, life: LifeSettings) -> void:
+# `spot` is where the unit's mint flicker goes once the drone is over it (INF: the unit is unseen).
+func _drone(snap: MatchSnapshot, at: int, row: int, life: LifeSettings, spot: Vector2) -> void:
 	var events: PackedInt32Array = snap.events
 	var now: float = LifeClock.tick_ms(snap.tick)
 	var hold: float = float(maxi(life.repair_drone_hold_ms, life.repair_drone_out_ms))
+	var delay: float = float(life.repair_drone_out_ms)
 	for slot: int in _n:
 		if _rep[slot] != events[at + 1] or _tgt[slot] != events[at + 4]:
 			continue
 		if now >= _hover_until[slot]:  # On its way back: it turns round where it is.
 			var back: float = (now - _hover_until[slot]) / float(maxi(life.repair_drone_back_ms, 1))
-			var here: float = 1.0 - clampf(back, 0.0, 1.0)
-			_born[slot] = now - here * float(life.repair_drone_out_ms)
+			_born[slot] = now - (1.0 - clampf(back, 0.0, 1.0)) * float(life.repair_drone_out_ms)
 		_to[slot * 2] = events[at + 2]
 		_to[slot * 2 + 1] = events[at + 3]
 		_hover_until[slot] = maxf(now + hold, _born[slot] + float(life.repair_drone_out_ms))
+		_work(now, spot, life, maxf(_born[slot] + delay - now, 0.0))
 		return
 	if _n >= _cap:
 		return
@@ -397,6 +385,19 @@ func _drone(snap: MatchSnapshot, at: int, row: int, life: LifeSettings) -> void:
 	_born[_n] = now
 	_hover_until[_n] = now + hold
 	_n += 1
+	_work(now, spot, life, delay)
+
+
+# The drone's mint flicker on the unit: `repair_work_flashes` over `repair_work_span_ms`.
+func _work(now: float, spot: Vector2, life: LifeSettings, delay: float) -> void:
+	var flashes: int = maxi(life.repair_work_flashes, 0)
+	if life.reduced or spot.x == INF or heal.capacity() - heal.count() < flashes:
+		return
+	var span: float = float(life.repair_work_span_ms)
+	for k: int in flashes:
+		var when: float = now + delay + span * float(k) / float(maxi(flashes, 1))
+		var at: Vector2 = spot + _jitter(int(now), k + 16, life.repair_weld_jitter_px)
+		heal.add(HealStyle.WORK, at, when, WORK_SEED)
 
 
 # Frees the drones that are back by `now`: the last takes the freed slot.

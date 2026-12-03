@@ -12,7 +12,7 @@ func _stage(look: StringName) -> RepairStage:
 
 
 func _repair(stage: RepairStage) -> RepairFx:
-	return (stage.get_child(0) as AirFx).repairs()
+	return stage.air().repairs()
 
 
 func test_the_weld_shed_stage_throws_sparks_and_flashes_every_second() -> void:
@@ -47,8 +47,8 @@ func test_the_medic_stages_glow_in_their_tints() -> void:
 	_air_frame(warm)
 	_air_frame(mint)
 	assert_int(heal_warm.quad_seed(0) & 255).is_equal(0)
-	assert_int(heal_mint.quad_seed(0) & 255).is_equal(255)
+	assert_int(heal_mint.quad_seed(0) & 255).is_equal(128)
 
 
 func _air_frame(stage: RepairStage) -> void:
-	(stage.get_child(0) as AirFx)._process(0.0)
+	stage.air()._process(0.0)
