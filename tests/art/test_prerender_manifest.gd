@@ -237,3 +237,23 @@ func test_a_leftover_svg_of_an_owned_id_is_named() -> void:
 		PackedStringArray(["headquarters", "refinery"]), _dir
 	)
 	assert_array(Array(found)).contains_exactly_in_any_order(leftovers)
+
+
+## P645a: an owned id is not a prefix match. `renew_hq` owns its own frames and card, never the
+## frames of `renew_hq_vehicle`, a unit whose id starts with it.
+func test_an_owned_id_does_not_claim_the_frames_of_an_id_that_starts_with_it() -> void:
+	var leftovers: Array[String] = [
+		_dir.path_join("renew/bld/renew_hq_hull.svg"),
+		_dir.path_join("renew/bld/renew_hq_anim_f0.svg"),
+		_dir.path_join("icons/item_renew_hq.svg")
+	]
+	var others: Array[String] = [
+		_dir.path_join("renew/veh/renew_hq_vehicle_hull_d06.svg"),
+		_dir.path_join("renew/veh/renew_hq_vehicle_brace_d08_f0.svg"),
+		_dir.path_join("icons/item_renew_hq_vehicle.svg")
+	]
+	for path: String in leftovers + others:
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		FileAccess.open(path, FileAccess.WRITE).store_string("<svg/>")
+	var found: PackedStringArray = ArtManifest.svg_leftovers(PackedStringArray(["renew_hq"]), _dir)
+	assert_array(Array(found)).contains_exactly_in_any_order(leftovers)

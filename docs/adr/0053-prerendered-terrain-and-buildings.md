@@ -1027,6 +1027,8 @@ and KRITISK.**
   section 10).
 
 **Implementation note (P645a, 2026-12-03): the Facet headquarters, first of the Facet 3x3 batch.**
+- **Approved.** Michael approved the look on 2026-12-03 ("begge bygninger ja, de er ok", with the
+  refinery's; shots on `claude/p645a-shots`, `proof/p645a/`).
 - `renew_hq` (the Grid Hub) is pre-rendered in ADR 0050 section 2's faceted form: white ceramic and
   graphite panels on the `ArtModel`'s hexagonal hall and drum (its silhouette, so the frames overlay
   today's canvases). `assets/art/models/renew/renew_hq_detail.tres` adds, as detail parts, graphite
