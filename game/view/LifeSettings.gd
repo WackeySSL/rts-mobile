@@ -611,14 +611,18 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export_range(0, 15) var proj_trail_frame_from: int = 8
 
 ## Repair effects (P281, `RepairFx`): what a `REPAIRED` record of a seen unit draws, by its
-## repairer's type (`repair_looks`: `weld` or `glow`; `repair_glow_blend` places a medic's tint
-## on `glow_tints`). Pools of their own; a burst that does not fit is dropped. A weld burst:
-## `repair_weld_flashes` flashes over `repair_weld_ms`, each a warm halo and a white-blue core
-## (diameters from x to y px, every other one dimmed to `repair_weld_dim`, moved up to
-## `repair_weld_jitter_px`), and `repair_spark_count` JET streaks flying `repair_spark_fly_px`
-## (east, up; at most 8). A glow is one halo. `reduced`: weld cores only.
+## repairer's type (`repair_looks`: `weld`, `drone` or `glow`; `repair_glow_blend` places a
+## medic's tint on `glow_tints`). Pools of their own (puffs, puffs, drones); a burst that does
+## not fit is dropped. A weld burst: `repair_weld_flashes` flashes over `repair_weld_ms`, each a
+## warm halo and a white-blue core (diameters from x to y px, every other one dimmed to
+## `repair_weld_dim`, moved up to `repair_weld_jitter_px`), and `repair_spark_count` JET streaks
+## flying `repair_spark_fly_px` (east, up; at most 8). A glow is one halo. A drone flies out,
+## hovers `repair_drone_hold_ms` after the last record and flies back, `*_lift_px` high, and
+## works the unit with `repair_work_flashes` mint flickers per `repair_work_span_ms`. `reduced`:
+## weld cores and the drone only.
 @export var repair_looks: Dictionary[StringName, StringName] = {
 	&"fossil_weld_shed": &"weld",
+	&"renew_drone_dock": &"drone",
 	&"fossil_patchers": &"glow",
 	&"renew_menders": &"glow",
 }
@@ -628,6 +632,7 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 }
 @export var repair_weld_slots: int = 64
 @export var repair_glow_slots: int = 32
+@export var repair_drone_slots: int = 8
 @export var repair_lift_px: float = 10.0
 @export var repair_weld_ms: int = 600
 @export var repair_weld_flashes: int = 4
@@ -655,3 +660,19 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var repair_glow_ms: int = 1100
 @export var repair_glow_px: Vector2 = Vector2(56.0, 92.0)
 @export var repair_glow_alpha: float = 0.85
+@export var repair_work_flashes: int = 4
+@export var repair_work_span_ms: int = 1000
+@export var repair_work_ms: int = 220
+@export var repair_work_px: Vector2 = Vector2(60.0, 40.0)
+@export var repair_work_alpha: float = 0.9
+@export var repair_drone_out_ms: int = 600
+@export var repair_drone_hold_ms: int = 1300
+@export var repair_drone_back_ms: int = 600
+@export var repair_drone_scale: float = 1.8
+@export var repair_drone_dock_lift_px: float = 70.0
+@export var repair_drone_lift_px: float = 66.0
+@export var repair_drone_bob_px: float = 2.5
+@export var repair_drone_bob_ms: int = 800
+@export var repair_drone_fade_ms: int = 150
+@export var repair_drone_frame_ms: int = 60
+@export var repair_drone_shadow_alpha: float = 0.5

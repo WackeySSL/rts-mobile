@@ -158,15 +158,22 @@ const FRAME_PATH: Dictionary[String, Array] = {
 		"_sites",
 		"_across",
 	],
-	# P281: the repair effects. `_sync_table` runs once a match or when the settings change.
+	# P281: the repair effects. `_sync_table` and `_size_drones` run once a match or when the pools'
+	# size changes.
 	"res://game/view/RepairFx.gd":
 	[
 		"read",
 		"follow_reduced",
 		"emit",
+		"plan",
+		"draw",
+		"progress",
+		"rotor_frame",
 		"_record",
 		"_weld",
 		"_jitter",
+		"_drone",
+		"_compact_drones",
 	],
 	"res://game/view/GroundFx.gd":
 	["_process", "_draw", "_plan", "_on_ticked", "_exit_puffs", "_add", "_empty", "quad_rect"],
