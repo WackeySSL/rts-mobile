@@ -187,8 +187,9 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
       and a release guard that fails a Play build on fake billing or Google's test ad units
   - [x] CTRL1: long press 300 → 400 ms, and a double-tap on ground with units selected sends an
       attack-move (Michael, 2026-11-30); its `HOW_TO_PLAY` row and `touch-ui-rules` table row
-  - [ ] CI1: docs-only PRs skip the test shards, branches are deleted on merge, a nightly full run
-      on `main`, the preview history pruned. Michael turns on branch protection for `main`
+  - [x] CI1: docs-only PRs skip the test shards, branches are deleted on merge, a nightly full run
+      on `main`, the preview history pruned. Michael turned on branch protection for `main`
+      (required check `verify`, no approvals) and auto-delete of head branches, 2026-12-03
   - [x] PERF1: a frame cap of 60 in a match and 30 in menus, and a cache for the SVG pages baked at
       match start. The frame cap is done (`FrameCap`, set by MenuFlow on every scene change). The
       SVG page cache was dropped on CI's numbers: `atlas_bake_ms` is about 1.2 s now against about
