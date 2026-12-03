@@ -1026,10 +1026,12 @@ and KRITISK.**
   `broken` line, so no earlier prim's seed moved. `BuildingDoors` shows frame 0 always (ADR 0060
   section 10).
 
-**Implementation note (P645a, 2026-12-03): the Facet headquarters and refinery, first of the Facet
-3x3 batch.**
-- **Approved.** Michael approved the look of both on 2026-12-03 ("begge bygninger ja, de er ok";
-  shots on `claude/p645a-shots`, `proof/p645a/` and `proof/p645a/refinery/`).
+**Implementation note (P645a, 2026-12-03): the Facet headquarters, refinery and factory, first of
+the Facet 3x3 batch.**
+- **Approved.** Michael approved the look of the headquarters and the refinery on 2026-12-03
+  ("begge bygninger ja, de er ok") and of the factory the same day ("fabrik ok", the dark roof
+  included); shots on `claude/p645a-shots`, `proof/p645a/`, `proof/p645a/refinery/` and
+  `proof/p645a/factory/`.
 - `renew_hq` (the Grid Hub) is pre-rendered in ADR 0050 section 2's faceted form: white ceramic and
   graphite panels on the `ArtModel`'s hexagonal hall and drum (its silhouette, so the frames overlay
   today's canvases). `assets/art/models/renew/renew_hq_detail.tres` adds, as detail parts, graphite
@@ -1062,7 +1064,7 @@ and KRITISK.**
   | --- | --- | --- | --- | --- |
   | `renew_hq` | 2.84 / 11 / 0.1 % | 2.70 / 12 / 0.3 % | 1.93 / 11 / 0.6 % | 1.99 / 10 / 0.1 % |
 
-- **In the game**: `tools/artgen/owned.tres` lists `renew_hq` and `renew_refinery`; its sheet is `png`; the frames and the
+- **In the game**: `tools/artgen/owned.tres` lists `renew_hq`, `renew_refinery` and `renew_factory`; its sheet is `png`; the frames and the
   card are published with the manifest and its SVG frames, card and imports are deleted. One fix in
   `ArtManifest.svg_leftovers`: it matched any file starting with `<id>_`, so `renew_hq` also named
   `renew_hq_vehicle`'s SVG frames; it now matches `<id>_<part>` only.
@@ -1088,6 +1090,34 @@ and KRITISK.**
     | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
     | --- | --- | --- | --- | --- |
     | `renew_refinery` | 2.80 / 9 / 0.43 % | 2.13 / 6 / 0.27 % | 1.97 / 9 / 0.40 % | 1.46 / 7 / 0.27 % |
+
+- **`renew_factory`** (the Assembly Hall, 2026-12-03): `renew_factory_detail.tres` adds graphite
+  vent plates with ceramic slats on the two walls, ribs on the upper walls, a ledge under the roof,
+  copings on the lid, glazing bars on the flat roof strip and graphite caps on the three vents (about 5,600 triangles hull, 5,200 `dmg2`;
+  to 6,000 triangles; frames `hull`, `dmg2`, `shadow`). **The two doors are elements, as in P799b**:
+  `door` (the +y door, `renew_factory_door_f0-f2.png`) and `door_e` (the +x door,
+  `renew_factory_door_e_f0-f2.png`) are baked alone on their sheet canvases from
+  `ArtModel.frame_prims`, with no detail part; the hull keeps both doors shut and the shadow leaves
+  them out. The two door columns, x within 0.55 on +y and y within 0.55 on +x (the `exit` cell 1, 3),
+  carry no added part.
+  - **The roof glass is `GROUND` kind** (a model-data choice, no tooling change): flat glass with
+    a small mottle (`grain` 0.2 / 0.12 / 0.06) keeps the hull's PNG under the 128 KB bound, where the
+    glass kind's plate noise made it 132 to 134 KB. Ceramic 0.95, glass 0.27 / 0.35 / 0.36 and
+    graphite 0.42 / 0.46 / 0.49 are the values that bring the frozen `value` band (0.45 to 0.75)
+    over its floor (0.395 with the first, darker roof) without a recolour miss: a brighter roof read
+    2.2 to 2.6 % of Kobolt team pixels over 12, because the thin team rails sit on it.
+  - TEAM_SHARE 9.86 % against the SVG key-band share 11.23 % + 2 = 13.23 %.
+  - KRITISK 51.5 % at first; with `kritisk_char` on `post_r` it is **48.4 %**, a thin margin (the
+    broad team band stays at `dmg2`).
+  - Frames: hull 124,566 bytes, `dmg2` 75,566, shadow 1,615, doors 1,529 to 4,074 (128 KB =
+    131,072).
+  - Pair `renew_factory` against `vehicle_factory`: 0.658 in d06 and in d10 (bound 0.85).
+  - Same scene green (0 bands missed); 32 px spread 119 on every kit terrain (bound 80).
+  - The twin on the real bakes (mean / p99 / share over 12; fringe 0; no clipped sentinel):
+
+    | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
+    | --- | --- | --- | --- | --- |
+    | `renew_factory` | 2.59 / 11 / 0.08 % | 2.69 / 9 / 0 | 2.00 / 14 / 1.69 % | 1.54 / 5 / 0 |
 
 - Michael's look check of the Facet building is a gate before the merge (proof sheets: the pair on
   grass and sand, both orientations, zoom 0.75, 1 and 1.5).
