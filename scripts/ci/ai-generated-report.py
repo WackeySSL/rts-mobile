@@ -1,0 +1,82 @@
+"""The verdict of the AI on generated maps (plan row P697): reads the report JSON that
+scripts/run-ai-generated.sh writes and prints a markdown table, one row per landscape type and
+size: matches, maps refused, matches that passed the rules, matches that ended (information only),
+and the AI's stall answers (attacks and scouts, both players). Each match's broken rules
+(`problems`, worked out by tests/ai/support/generated_ai_rules.gd) are listed under the table.
+A refused map is no AI failure; a type with any refused map at size 56 is (the generator promises
+no fallback there).
+
+Usage: python3 -I scripts/ci/ai-generated-report.py REPORT.json [--out FILE.md]
+Exit:  0 every played match passed and size 56 refused nothing; 1 a problem (listed);
+       2 the report is missing or malformed.
+"""
+
+import json
+import sys
+
+STRICT_SIZE = 56
+
+
+def verdict(report):
+    rows, problems = {}, []
+    for match in report["matches"]:
+        key = (match["type"], match["size"])
+        row = rows.setdefault(key, {"matches": 0, "refused": 0, "passed": 0, "ended": 0,
+                                    "stall_attacks": 0, "stall_scouts": 0})
+        row["matches"] += 1
+        if match["refused"]:
+            row["refused"] += 1
+            continue
+        if not match["problems"]:
+            row["passed"] += 1
+        if match.get("end") in ("victory", "draw"):
+            row["ended"] += 1
+        for player in match["players"]:
+            row["stall_attacks"] += player["stall_attacks"]
+            row["stall_scouts"] += player["stall_scouts"]
+        for problem in match["problems"]:
+            problems.append("%s %d seed %d: %s" % (match["type"], match["size"], match["seed"], problem))
+    for (kind, size), row in rows.items():
+        if size == STRICT_SIZE and row["refused"]:
+            problems.append("%s %d: %d maps refused (the generator promises none at size %d)"
+                            % (kind, size, row["refused"], STRICT_SIZE))
+    lines = ["| Type | Size | Matches | Refused | Passed | Ended | Stall attacks | Stall scouts |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for (kind, size), row in sorted(rows.items()):
+        lines.append("| %s | %d | %d | %d | %d | %d | %d | %d |" % (
+            kind, size, row["matches"], row["refused"], row["passed"], row["ended"],
+            row["stall_attacks"], row["stall_scouts"]))
+    lines.append("")
+    lines.append("Commit `%s`, %s sim, %d ticks a match (Normal against Normal)."
+                 % (report["commit"], report["impl"], report["ticks"]))
+    lines.append("")
+    if problems:
+        lines.append("**Problems:**")
+        lines.extend("- " + problem for problem in problems)
+    else:
+        lines.append("Every played match passed: both sides expanded, sent a wave and met.")
+    return "\n".join(lines) + "\n", 1 if problems else 0
+
+
+def main(argv):
+    out = None
+    if len(argv) == 4 and argv[2] == "--out":
+        out = argv[3]
+    elif len(argv) != 2:
+        print("usage: ai-generated-report.py REPORT.json [--out FILE.md]", file=sys.stderr)
+        return 2
+    try:
+        with open(argv[1], encoding="utf-8") as handle:
+            text, code = verdict(json.load(handle))
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print("ai-generated-report: cannot read %s: %r" % (argv[1], error), file=sys.stderr)
+        return 2
+    sys.stdout.write(text)
+    if out:
+        with open(out, "w", encoding="utf-8") as handle:
+            handle.write(text)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
