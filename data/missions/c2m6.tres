@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MissionDef" format=3]
+
+[ext_resource type="Script" path="res://game/ai/AiDifficultyDef.gd" id="1_j4a54"]
+[ext_resource type="Resource" path="res://data/ai/difficulty/easy.tres" id="2_v0r25"]
+[ext_resource type="Script" path="res://game/ai/AiDef.gd" id="3_0xwcy"]
+[ext_resource type="Resource" path="res://data/ai/opponent_fossil.tres" id="4_f3w4y"]
+[ext_resource type="Script" path="res://game/meta/MissionDef.gd" id="5_xqr3a"]
+
+[resource]
+script = ExtResource("5_xqr3a")
+id = &"c2m6"
+chapter = 2
+place = 6
+side = &"renew"
+scenario_path = "res://data/scenarios/mission_c2m6.tres"
+opponents = Array[ExtResource("3_0xwcy")]([ExtResource("4_f3w4y")])
+opponent_levels = Array[ExtResource("1_j4a54")]([ExtResource("2_v0r25")])
+match_seed = 206

@@ -204,8 +204,10 @@ func test_mission_trophies_need_missions_and_a_catalog() -> void:
 	assert_bool(_mission_met(&"the_treadline", both, growing)).is_false()
 	growing.chapters[0].planned = 2
 	assert_bool(_mission_met(&"the_treadline", both, growing)).is_true()
-	# The shipped catalog's chapter 2 has no missions yet: an empty chapter is never won.
-	assert_bool(_mission_met(&"still_air", full, MissionCatalog.load_default())).is_false()
+	# An empty chapter is never won, whatever the progress holds.
+	var empty: MissionCatalog = Fixture.catalog(6)
+	empty.chapters[1].missions = []
+	assert_bool(_mission_met(&"still_air", full, empty)).is_false()
 
 
 func test_a_mission_win_never_earns_a_match_trophy() -> void:
