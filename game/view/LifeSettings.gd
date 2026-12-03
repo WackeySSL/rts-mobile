@@ -443,10 +443,11 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## a row has `shell_default`. Per class, sizes in world px at zoom 1: `shell_streak` is (width,
 ## alpha, shortest and longest length): the length is the distance the shell flies in
 ## `shell_streak_ms` of match time (50 ms, three frames at 60 fps) on the screen, held between the
-## two; `shell_core` is (length, width, alpha) of the white-yellow core; `shell_age` cools the
-## streak towards orange (`FxShade.encode`, 0 hot to 1): the AA class is thinner, brighter and
-## hotter. Under reduced effects (no material) the same sizes are two plain lines in the ramp's
-## orange and white-yellow stops.
+## two; `shell_core` is (length, width, alpha) of the white-yellow core; `shell_glow` is (width,
+## alpha) of the orange glow (the shader's GLOW in `glow_color`) laid over the streak's length,
+## which gives the streak its colour; `shell_age` cools the streak's flame (`FxShade.encode`, 0
+## hot to 1): the AA class is thinner, brighter and hotter. Under reduced effects (no material) the
+## same sizes are two plain lines in the ramp's orange and white-yellow stops.
 @export var proj_shell: Dictionary[StringName, StringName] = {
 	&"tank_cannon": &"ground",
 	&"heavy_cannon": &"ground",
@@ -459,15 +460,19 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 }
 @export var shell_default: StringName = &"ground"
 @export var shell_streak: Dictionary[StringName, Vector4] = {
-	&"ground": Vector4(3.4, 0.9, 6.0, 28.0),
-	&"aa": Vector4(2.2, 1.0, 8.0, 30.0),
+	&"ground": Vector4(2.6, 0.9, 10.0, 28.0),
+	&"aa": Vector4(1.8, 1.0, 12.0, 30.0),
 }
 @export var shell_core: Dictionary[StringName, Vector3] = {
 	&"ground": Vector3(5.0, 2.8, 1.0),
 	&"aa": Vector3(5.0, 2.2, 1.0),
 }
+@export var shell_glow: Dictionary[StringName, Vector2] = {
+	&"ground": Vector2(10.0, 0.9),
+	&"aa": Vector2(7.0, 1.0),
+}
 @export var shell_age: Dictionary[StringName, float] = {
-	&"ground": 0.55,
+	&"ground": 1.0,
 	&"aa": 0.15,
 }
 @export var shell_streak_ms: int = 50

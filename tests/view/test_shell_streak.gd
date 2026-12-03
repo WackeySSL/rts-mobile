@@ -93,7 +93,7 @@ func test_a_weapon_without_a_row_takes_the_default_class() -> void:
 	_set_slot(1, 11, FROM, FROM + Vector2i(600, 0), 1)
 	_frame()
 	assert_int(_layer.shells.count()).is_equal(2)
-	for part: int in 2:
+	for part: int in ShellStreak.PARTS:
 		assert_that(_layer.shells.part_rect(0, part)).is_equal(_layer.shells.part_rect(1, part))
 		var first: Color = _layer.shells.part_code(0, part)
 		var second: Color = _layer.shells.part_code(1, part)  # Only the noise seed differs.
@@ -134,7 +134,14 @@ func test_the_aa_shell_is_thinner_and_brighter_than_the_ground_shell() -> void:
 	assert_int(_layer.shells.count()).is_equal(3)
 	var streak: int = ShellStreak.Part.STREAK
 	var core: int = ShellStreak.Part.CORE
+	var glow: int = ShellStreak.Part.GLOW
 	for aa: int in [1, 2]:
+		assert_float(_layer.shells.part_rect(aa, glow).size.y).is_less(
+			_layer.shells.part_rect(0, glow).size.y
+		)
+		assert_int(_layer.shells.part_code(aa, glow).a8).is_greater_equal(
+			_layer.shells.part_code(0, glow).a8
+		)
 		# Thinner: the streak and the core are narrower.
 		assert_float(_layer.shells.part_rect(aa, streak).size.y).is_less(
 			_layer.shells.part_rect(0, streak).size.y
@@ -285,7 +292,7 @@ func test_reduced_effects_draw_a_plain_line_for_the_streak_and_one_for_the_core(
 	assert_int(_layer.shells.drawn()).is_equal(4)  # Two plain lines for each shell.
 
 
-func test_the_effects_layer_paints_two_coded_quads_for_each_shell_into_its_uber_item() -> void:
+func test_the_effects_layer_paints_three_coded_quads_for_each_shell_into_its_uber_item() -> void:
 	var effects: EffectsLayer = auto_free(EffectsLayer.new())
 	effects.runner = _runner
 	effects.projectiles = _layer
@@ -297,7 +304,7 @@ func test_the_effects_layer_paints_two_coded_quads_for_each_shell_into_its_uber_
 	effects._process(0.0)
 	await await_idle_frame()
 	assert_int(_layer.shells.count()).is_equal(2)
-	assert_int(_layer.shells.drawn()).is_equal(4)  # A streak and a core each, in the one item.
+	assert_int(_layer.shells.drawn()).is_equal(6)  # A glow, a streak and a core each, one item.
 	assert_int(_layer.drawn_count()).is_equal(0)  # No body: the layer's own item paints none.
 	_runner.snapshot.proj_id[0] = 0
 	_runner.snapshot.proj_id[1] = 0
@@ -451,7 +458,7 @@ func _picture(weapon: StringName, degrees: float, ground: Color, id: int = 10) -
 	for y: int in PICTURE:
 		for x: int in PICTURE:
 			var seen: Color = ground
-			for part: int in 2:
+			for part: int in ShellStreak.PARTS:
 				var local: Vector2 = (Vector2(x + 0.5, y + 0.5) - middle).rotated(-turn)
 				var rect: Rect2 = shells.part_rect(0, part)
 				if rect.has_point(local):

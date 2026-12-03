@@ -2,10 +2,13 @@ class_name ShellStreak
 extends RefCounted
 ## The hot streak of the shells (P886, plan `docs/plans/2026-12-01-projectile-look.md` section 2
 ## point 6): a shell is no body but a small bright core on its position and, behind it along its
-## heading, a short orange streak that fades towards its tail, and no outline. Both are coded
-## quads of the FX uber shader (`FxShade.Mode.JET`, a flame lying down with its base at u = 0, hot
-## at the base and cooled by `LifeSettings.shell_age`), painted additive into the FxUber item that
-## `EffectsLayer` owns, so a shell costs no draw call of its own. `ProjectileLayer` plans one per
+## heading, a short orange streak that fades towards its tail, and no outline. Three coded quads of
+## the FX uber shader, painted additive into the FxUber item that `EffectsLayer` owns, so a shell
+## costs no draw call of its own, in this order: the glow (`FxShade.Mode.GLOW`, the data's orange,
+## an ellipse over the streak's length, which gives the streak its colour: a flame alone saturates
+## to white-yellow at this size), the streak (`Mode.JET`, a flame lying down with its base at
+## u = 0, hot at the base, cooled by `LifeSettings.shell_age`) and the core (a shorter, fatter JET
+## at age 0, white-yellow). `ProjectileLayer` plans one per
 ## drawn shell (`begin`, `add`: the shell's place, the screen direction back along its move, the
 ## move's length on the screen) and the layer paints them with the exhausts of the missiles.
 ## A shell's streak is the distance it flies in `LifeSettings.shell_streak_ms` (three frames at 60
@@ -15,12 +18,12 @@ extends RefCounted
 ## parts as plain lines. Planning and painting allocate nothing once `ensure` and `ensure_weapons`
 ## have sized the arrays. View code only.
 
-enum Part { STREAK, CORE }
+enum Part { GLOW, STREAK, CORE }
 
 ## Floats per weapon in the table: the streak's width, alpha, shortest and longest length, the
-## core's length, width and alpha, and the streak's age.
-const STRIDE: int = 8
-const PARTS: int = 2  ## Coded quads of one shell.
+## core's length, width and alpha, the streak's age, and the glow's width and alpha.
+const STRIDE: int = 10
+const PARTS: int = 3  ## Coded quads of one shell.
 const SEED_CORE: int = 97  ## Added to the seed byte, so the core's noise is not the streak's.
 ## How much of the core's length lies ahead of the shell's position (the rest is behind it): the
 ## shader's flame fades in over its base, so the bright body of the core is put on the position.
@@ -74,6 +77,7 @@ func refresh(settings: LifeSettings, snap: MatchSnapshot) -> void:
 		)
 		var streak: Vector4 = settings.shell_streak.get(shell, Vector4.ZERO)
 		var core: Vector3 = settings.shell_core.get(shell, Vector3.ZERO)
+		var glow: Vector2 = settings.shell_glow.get(shell, Vector2.ZERO)
 		var at: int = weapon * STRIDE
 		_table[at] = streak.x
 		_table[at + 1] = streak.y
@@ -83,6 +87,8 @@ func refresh(settings: LifeSettings, snap: MatchSnapshot) -> void:
 		_table[at + 5] = core.y
 		_table[at + 6] = core.z
 		_table[at + 7] = settings.shell_age.get(shell, 0.0)
+		_table[at + 8] = glow.x
+		_table[at + 9] = glow.y
 
 
 ## Starts a frame's plan.
@@ -141,6 +147,8 @@ func weapon(index: int) -> int:
 ## Whether part `part` of shell `index` is drawn: its size and alpha are above 0.
 func part_drawn(index: int, part: int) -> bool:
 	var at: int = _weapon[index] * STRIDE
+	if part == Part.GLOW:
+		return _table[at + 8] > 0.0 and _table[at + 9] > 0.0 and _length[index] > 0.0
 	if part == Part.STREAK:
 		return _table[at] > 0.0 and _table[at + 1] > 0.0 and _length[index] > 0.0
 	return _table[at + 4] > 0.0 and _table[at + 5] > 0.0 and _table[at + 6] > 0.0
@@ -151,6 +159,8 @@ func part_drawn(index: int, part: int) -> bool:
 func part_code(index: int, part: int) -> Color:
 	var at: int = _weapon[index] * STRIDE
 	var seed_byte: int = _seed[index]
+	if part == Part.GLOW:
+		return FxShade.encode(FxShade.Mode.GLOW, 0.0, seed_byte, _table[at + 9])
 	if part == Part.STREAK:
 		return FxShade.encode(FxShade.Mode.JET, _table[at + 7], seed_byte, _table[at + 1])
 	return FxShade.encode(FxShade.Mode.JET, 0.0, (seed_byte + SEED_CORE) & 255, _table[at + 6])
@@ -161,6 +171,8 @@ func part_code(index: int, part: int) -> Color:
 ## ahead of the place.
 func part_rect(index: int, part: int) -> Rect2:
 	var at: int = _weapon[index] * STRIDE
+	if part == Part.GLOW:  # The ellipse inscribed in it runs from the place to the tail.
+		return Rect2(0.0, -0.5 * _table[at + 8], _length[index], _table[at + 8])
 	if part == Part.STREAK:
 		return Rect2(0.0, -0.5 * _table[at], _length[index], _table[at])
 	var tall: float = _table[at + 5]
@@ -168,8 +180,8 @@ func part_rect(index: int, part: int) -> Rect2:
 
 
 ## Paints the plan into `item`, the FxUber item with its material on, from the page `page` over
-## the UV cell `uv` (`FxPage.uv_region`): per shell the streak, then the core over it. Leaves the
-## item's transform at identity. Allocates nothing.
+## the UV cell `uv` (`FxPage.uv_region`): per shell the glow, the streak, then the core over it.
+## Leaves the item's transform at identity. Allocates nothing.
 func paint(item: CanvasItem, page: Texture2D, uv: Rect2) -> void:
 	_drawn = 0
 	for index: int in _count:
