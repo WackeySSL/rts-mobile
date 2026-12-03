@@ -87,6 +87,11 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"bomb_fall_ms": 450,  # P887: the falling bomb (`test_bomb_fall.gd`).
 	&"bomb_tumble_deg": 6.0,
 	&"bomb_drop_power": 1.5,
+	&"proj_trail_gap_px": 5.0,  # P884: the smoke trail (test_projectile_trail.gd).
+	&"proj_trail_points": 14,
+	&"proj_trail_alpha": 0.55,
+	&"proj_trail_tint": Color(0.55, 0.5, 0.46),
+	&"proj_trail_frame_from": 8,
 }
 const RECOIL: Dictionary[StringName, float] = {
 	&"tank_cannon": 3.0,
@@ -271,6 +276,9 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"proj_shadow",
 		# P887: the weapons that drop a bomb (pinned in test_bomb_fall.gd).
 		"bomb_kind",
+		# P884: the smoke trail's life and sizes per kind (the scalars are above).
+		"proj_trail_ms",
+		"proj_trail_size",
 	]
 	for field: StringName in SCALARS:
 		expected.append(String(field))
