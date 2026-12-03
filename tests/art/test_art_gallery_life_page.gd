@@ -27,9 +27,9 @@ func after() -> void:
 	_assert_quit_on_go_back_restored()
 
 
-func test_the_life_page_is_the_last_of_eight_and_is_built_when_the_button_first_shows_it() -> void:
+func test_the_life_page_is_the_eighth_of_nine_and_is_built_when_the_button_first_shows_it() -> void:
 	assert_array(Gallery.PAGES).is_equal(
-		["Units", "Build", "Ground", "Icons", "Iso", "Terrain", "Hud", "Life"]
+		["Units", "Build", "Ground", "Icons", "Iso", "Terrain", "Hud", "Life", "Shots"]
 	)
 	var gallery: Control = await _open_gallery()
 	var page: Control = gallery.get_node("LifePage")
@@ -40,7 +40,7 @@ func test_the_life_page_is_the_last_of_eight_and_is_built_when_the_button_first_
 	assert_bool(page.visible).is_true()
 	assert_array(page.get_children().map(_node_name)).is_equal(["Scroll"])
 	_turn_to(gallery, 1)
-	assert_str((gallery.get_node("%PageButton") as Button).text).is_equal("Units")
+	assert_str((gallery.get_node("%PageButton") as Button).text).is_equal("Shots")
 	assert_bool(page.visible).is_false()
 
 

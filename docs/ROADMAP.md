@@ -195,8 +195,10 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
       SVG page cache was dropped on CI's numbers: `atlas_bake_ms` is about 1.2 s now against about
       1.0 s at ADR 0050's budget, 1.2x of the 2x allowed. In-memory reuse across a restart and a
       rematch is the first step if it is ever needed (Michael told, 2026-11-30)
-  - [ ] ECO1, after P812: economy and unit roles from balance runs (regrowth, splash, the
-      dead-weight units)
+  - [x] ECO1, after P812: economy and unit roles from balance runs (regrowth, splash, the
+      dead-weight units). Dropped: Michael chose no economy changes (2026-12-01, confirmed
+      2026-12-03). ECO1a (support-unit counters), ECO1s1 (ADR 0064) and ECO1s2 (the splash in the
+      sim, dormant at `splash_percent` 0) are in; ECO1a2-ECO1j, ECO1s3 and ECO1r1-r3 stay parked
   - PR previews on GitHub Pages may carry the `creator-dev` music while their links stay within the
     team (Michael, 2026-11-30); the release build is gated by R1
 

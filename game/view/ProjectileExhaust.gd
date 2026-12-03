@@ -88,6 +88,24 @@ func rim_px(kind: int) -> float:
 	return _table[kind * STRIDE + 1]
 
 
+## The vector from a missile's centre to its nozzle on the screen: `tail_tiles` (and `rim_px`) back
+## along the move (`move_x`, `move_y`, any unit) as the projection shows it, then turned by `tilt`.
+## `scale` is the body's drawn width over its natural one, so a body drawn larger moves its tail.
+## `ZERO` for a missile that did not move (no heading) or a kind with no exhaust.
+static func nozzle_back(
+	tail_tiles: float, rim_px: float, scale: float, move_x: float, move_y: float, tilt: float
+) -> Vector2:
+	var length: float = sqrt(move_x * move_x + move_y * move_y)
+	if length <= 0.0 or tail_tiles <= 0.0:
+		return Vector2.ZERO
+	var along: Vector2 = Vector2(
+		IsoProjection.HALF_W * (move_x - move_y), IsoProjection.HALF_H * (move_x + move_y)
+	)
+	var back: Vector2 = -along * (tail_tiles * scale / length)
+	back += back.normalized() * rim_px * scale
+	return back.rotated(tilt)
+
+
 ## Plans the exhaust of a missile of kind `kind` whose body stands at `centre` (layer px), its
 ## nozzle `tail` px from it (the vector from the centre to the nozzle). `seed_byte` varies the
 ## noise from one missile to the next.
