@@ -13,8 +13,8 @@ extends Control
 ## player as the match-start bake does. `_add_atlas` adds the effects atlas at scale 1 to each
 ## ground, and `_add_terrain_row` a patch of map tiles with the explored fog over its second row.
 ##
-## The button at the top right turns the pages: Units, Build, Ground, Icons, Iso, Terrain, Hud
-## and Life.
+## The button at the top right turns the pages: Units, Build, Ground, Icons, Iso, Terrain, Hud,
+## Life and Shots.
 ## Build (`_add_build_page`, `art_gallery_build.gd`, plan row P103, STYLE.md "Buildings") shows each
 ## building of both factions on the iso ground with a tank in front of it and one behind it at the
 ## camera zooms in two triads, the faction's emblem beside the item card. Iso (`_add_iso_page`,
@@ -31,8 +31,11 @@ extends Control
 ## eighteen at 32 and 24 dp, and each faction's vehicle factory with the construction badge and the
 ## offline glyph over it.
 ## Life (`_add_life_page`, `art_gallery_life.gd`, plan row P135, ADR 0027) shows the two life
-## atlases and every sprite of them at the three camera zooms on grass and sand. The pages after
-## Units are built in code and start hidden.
+## atlases and every sprite of them at the three camera zooms on grass and sand. Shots
+## (`_add_shots_page`, `art_gallery_shots.gd`, plan row P889, STYLE.md "Combat effects") shows the
+## finished shot set: the missile and bomb bodies, a missile in flight, the shell streaks, the
+## fighters' tracer, the falling bomb and the muzzle and impact flashes, drawn by the match's own
+## planners from `LifeSettings`. The pages after Units are built in code and start hidden.
 ##
 ## To add a unit: its model goes under `assets/art/models/` (STYLE.md "Generated art") and its art
 ## id into `ROSTER_IDS` (Derrick League) or `ACCORD_IDS` (Lumen Accord). A building goes into the
@@ -112,12 +115,15 @@ const FRAME_PX: float = 4.0  ## The dark frame around the patch, so every tile e
 const FRAME_COLOR: Color = Color("1C2127")
 const TERRAIN_ROW_TOP: float = 0.02
 ## The pages the button at the top right cycles through; the button shows the page it is on.
-const PAGES: Array[String] = ["Units", "Build", "Ground", "Icons", "Iso", "Terrain", "Hud", "Life"]
+const PAGES: Array[String] = [
+	"Units", "Build", "Ground", "Icons", "Iso", "Terrain", "Hud", "Life", "Shots"
+]
 const BuildPage: GDScript = preload("res://game/view/art_gallery_build.gd")
 const Units: GDScript = preload("res://game/view/art_gallery_units.gd")
 const IsoPage: GDScript = preload("res://game/view/art_gallery_iso.gd")
 const TerrainPage: GDScript = preload("res://game/view/art_gallery_ground.gd")
 const LifePage: GDScript = preload("res://game/view/art_gallery_life.gd")
+const ShotsPage: GDScript = preload("res://game/view/art_gallery_shots.gd")
 const ORE_ART: String = "res://assets/art/svg/ore/ore_%s.svg"
 ## Ore tiles by `ore_<name>.svg`: the five fill levels, two variants of each from level 1 up. A
 ## row of a patch is one string of names, left to right (STYLE.md, "Ore").
@@ -165,6 +171,7 @@ var _iso_page: Control = null
 var _terrain_page: Control = null
 var _hud_page: Control = null
 var _life_page: Control = null
+var _shots_page: Control = null
 
 @onready var _back_button: Button = %BackButton
 @onready var _page_button: Button = %PageButton
@@ -197,6 +204,7 @@ func _ready() -> void:
 	_add_terrain_page()
 	_hud_page = IconsPage.build_hud_page(self, TERRAIN_COLORS)
 	_add_life_page()
+	_add_shots_page()
 	_tint_team_layers(TEAM_A_GROUP, team_a_color)
 	_tint_team_layers(TEAM_B_GROUP, team_b_color)
 	for node: Node in find_children(TURRET_LAYER, "Sprite2D", true, false):
@@ -391,6 +399,14 @@ func _add_life_page() -> void:
 	add_child(_life_page)
 
 
+## The Shots page (plan row P889): the shot set, built by `art_gallery_shots.gd` on first show.
+func _add_shots_page() -> void:
+	_shots_page = ShotsPage.new()
+	_shots_page.grass_color = TERRAIN_COLORS[&"grass_b"]
+	_shots_page.sand_color = TERRAIN_COLORS[&"sand"]
+	add_child(_shots_page)
+
+
 ## The Ground page: ore by level and as a field, the ghost looks and the two pattern tiles.
 func _add_ground_page() -> void:
 	_ground_page = IconsPage.page_root(self, "GroundPage")
@@ -578,6 +594,7 @@ func _show_page(index: int) -> void:
 	_terrain_page.visible = index == 5
 	_hud_page.visible = index == 6
 	_life_page.visible = index == 7
+	_shots_page.visible = index == 8
 	_page_button.text = PAGES[index]
 
 

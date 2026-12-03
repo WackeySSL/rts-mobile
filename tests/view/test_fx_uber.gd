@@ -138,6 +138,8 @@ func test_the_missile_exhaust_adds_no_uber_item_it_paints_into_the_effects_layer
 	var makers: Array[String] = []
 	var dir: DirAccess = DirAccess.open("res://game/view")
 	for file: String in dir.get_files():
+		if file.begins_with("art_gallery"):
+			continue  # The dev art gallery's pages (P889 Shots) never run in a match.
 		if (
 			file.ends_with(".gd")
 			and FileAccess.get_file_as_string("res://game/view/" + file).contains("FxUber.attach(")
