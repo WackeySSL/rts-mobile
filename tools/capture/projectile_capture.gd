@@ -15,6 +15,8 @@ const SCENARIO: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
 const OUT_ARG: String = "--out="
 const CASE_ARG: String = "--case="
 const TAG_ARG: String = "--tag="
+const TICKS_ARG: String = "--ticks="  # proof branch only: mid flight ticks override
+const AFTER_ARG: String = "--after="  # proof branch only: ticks run after the shot has landed
 const ZOOMS: Array[float] = [1.0, 0.75]
 const SETTLE_FRAMES: int = 20
 const SHOT_FRAMES: int = 8
@@ -44,6 +46,9 @@ var _shot_name: String = ""
 var _at: Vector2 = Vector2.ZERO
 var _step: int = 0
 var _guard: int = 0
+var _ticks: int = 0
+var _after: int = 0
+var _gone: int = 0
 
 
 func _ready() -> void:
@@ -52,6 +57,10 @@ func _ready() -> void:
 			_out = arg.trim_prefix(OUT_ARG)
 		elif arg.begins_with(CASE_ARG):
 			_case = arg.trim_prefix(CASE_ARG)
+		elif arg.begins_with(TICKS_ARG):
+			_ticks = int(arg.trim_prefix(TICKS_ARG))
+		elif arg.begins_with(AFTER_ARG):
+			_after = int(arg.trim_prefix(AFTER_ARG))
 		elif arg.begins_with(TAG_ARG):
 			_tag = arg.trim_prefix(TAG_ARG)
 	if _out.is_empty() or not CASES.has(_case):
@@ -101,7 +110,11 @@ func _process(_delta: float) -> void:
 ## Runs one tick per frame (so the layer's trail fills) until the shot has flown the ticks this
 ## phase wants; true when it has. Fails the run when no shot flies.
 func _advance() -> bool:
-	var want: int = 1 if _phase == 0 else int(CASES[_case][2])
+	var want: int = 1 if _phase == 0 else (_ticks if _ticks > 0 else int(CASES[_case][2]))
+	if _after > 0 and _phase == 1:
+		want = 1000
+		if _gone >= _after:
+			return true
 	if _flight >= want:
 		return true
 	_runner().run_ticks(1)
@@ -113,6 +126,9 @@ func _advance() -> bool:
 	var snap: MatchSnapshot = _runner().snapshot
 	var slot: int = _live_slot(snap)
 	if slot < 0:
+		if _after > 0 and _phase == 1 and _flight > 0:
+			_gone += 1
+			return _gone >= _after
 		_flight = 0
 		return false
 	_flight += 1
@@ -131,7 +147,7 @@ func _pose(zoom: float) -> void:
 	var camera: RtsCamera = _main.get_node("Camera") as RtsCamera
 	camera.zoom = Vector2(zoom, zoom)
 	camera.centre_on(_at - Vector2(0.0, 14.0))
-	_shot_name = "%s-zoom%03d" % ["launch" if _phase == 0 else "mid", int(round(zoom * 100.0))]
+	_shot_name = "%s-zoom%03d" % ["launch" if _phase == 0 else ("after%d" % _after if _after > 0 else ("t%d" % _ticks if _ticks > 0 else "mid")), int(round(zoom * 100.0))]
 	_wait = SHOT_FRAMES
 
 
