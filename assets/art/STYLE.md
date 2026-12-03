@@ -2954,37 +2954,74 @@ default Arktisk (player 2), its hull and turret keeping their olive and metal. T
 gallery's zoom row shows the Flarejack so at 0.75, 1.0 and 1.5. Phase 1 targets stand still, so they
 need no other cue.
 
-## Combat effects (new)
-Three sprites share one sheet, `fx/effects_atlas.svg` (352x168 at 2x, import scale 0.5, so 176x84 px; the corner at 84,72, where the rocket was until P882, and the strip at 84,60, where the shell pill was until P886, are clear).
-Quads are drawn in one `_draw()` per layer from these regions (x, y, w, h in px of the imported
-texture), each sprite at the centre of its region, facing east, with `modulate` Color(1, 1, 1, alpha).
-The colours are baked in, all palette colours and none a team colour: burst #F5A524, #FFD84D, #FFFFFF;
-puff #7D8893, #A9B4BE with a #F5A524, #FFD84D core; outlines #1C2127. The
-rocket is not in the atlas: it is the baked missile frames of "Projectile frames" (P882), drawn from
-the effects page, and the shell is not either: it is a coded streak (P886, "Shell streak" below). Sizes are world px (they scale with the zoom). The Effects layer's times
-run on match time (P752, ADR 0059: `LifeClock`, born at the event's tick, so a pause freezes them);
-a puff's and a burst's lifetimes are `impact_life_ms` and `blast_life_ms` in
-`data/life_settings.tres`. The Projectiles layer follows the interpolated slots. The sprites of the atlas have a 3 px outline at 2x (the muzzle flash none, P765).
-`PUFF` (56) is now only the infantry-death fade (24 px, scaled down); a shell's puff is the `dust` flipbook and a burst the `explosion_smoke` flipbook (`assets/art/fx/`, P765), drawn to the `puff_px` target widths (80 px, 112 px for a rocket) and `BURST_PX` (80 px), their late frames as wide as the target.
+## Combat effects
+The projectile look set (plan `docs/plans/2026-12-01-projectile-look.md`, rows P881 to P889) is
+complete: every shot is a body or streak, a launch, a flight and an impact of its own, and nothing
+here is a placeholder. The art gallery's **Shots** page (`game/view/art_gallery_shots.gd`) shows each
+piece on grass and sand at the three zooms, drawn by the match's own planners from
+`data/life_settings.tres`; the web preview opens it from the dev menu. Moving things (the flicker, a
+trail growing, an arc) are judged in a fight, not on that page.
 
-Every rule keys on a snapshot column (ADR 0012 section 3). A weapon is `weapon_ids[i]` for the weapon
-index `i` of the event or slot (`tank_cannon`, `rocket`, `rifle`); hitscan is `weapon_projectile_speed[i]
-== 0`. A type is infantry when `type_armour[type_index] == World.Armour.INFANTRY`; any other armour
-(light, heavy, building) is a vehicle. ADR 0011 section 1 and ADR 0012 section 3 list neither
-`weapon_ids` nor `type_armour`, so an addendum must add both to the view's read list and to
-`MatchSnapshot.COPIED` before P44 and P45 can follow this spec.
+**Sheet and layers.** Three sprites share `fx/effects_atlas.svg` (352x168 at 2x, import scale 0.5, so
+176x84 px): the `BURST` (#F5A524, #FFD84D, #FFFFFF), the `PUFF` (#7D8893, #A9B4BE with a #F5A524,
+#FFD84D core) and the old `FLASH` (144,0,32,32, kept for a claimed vehicle's flash and for reduced
+effects); all palette colours, none a team colour, outlines #1C2127 (3 px at 2x; the flash has none).
+The ground shadow is a generated region of the page (`effects/shadow`, `FxShadowCell`). Quads are drawn in one `_draw()` per layer from regions of the effects page
+(`FxPage`, one texture), each at the centre of its region facing east with `modulate` Color(1, 1, 1,
+alpha). Missile and bomb bodies are not in the atlas: they are the baked frames of "Projectile
+frames" (`proj/<kind>/<NN>`, 16 headings, rasterised once per run at bake scale 1.0); the hot parts
+(exhaust, streaks, flashes) are coded quads of the FX uber shader painted additive into the FxUber
+item, so they cost no draw call; the smoke trail and the ground shadow are page quads in the
+Projectiles layer's own `_draw`. Sizes are world px (they scale with the zoom). The Effects layer's
+times run on match time (`LifeClock`, born at the event's tick, so a pause freezes them). The
+Projectiles layer follows the interpolated slots. Every rule keys on a snapshot column (ADR 0012 section
+3 and its addenda): a weapon is `weapon_ids[i]` for the weapon index `i` of the event or slot
+(`tank_cannon`, `rocket`, `rifle`); hitscan is `weapon_projectile_speed[i] == 0`; a type is infantry
+when `type_armour[type_index] == World.Armour.INFANTRY`, any other armour is a vehicle. Everything
+below hides in the fog with its shooter or target as the layers' fog rules say, and reduced effects
+(`LifeSettings.reduced`) drop the shader's quads for plain ones as each row says. All numbers live in
+`data/life_settings.tres` (`LifeSettings`) unless a row names code.
+
+**The shot classes**, in the order they appear in a fight. The detail sits where it is named; this
+table says only what the player sees and which fields set it.
+
+| Class (weapons) | At launch | In flight | At impact | Data |
+| --- | --- | --- | --- | --- |
+| Rifle tracer (`rifle`, `facet_rifle`, the crews' guns: hitscan, infantry) | a small muzzle flash | one yellow line, #FFD84D 1.5 dp over a #1C2127 3.5 dp outline (the marker stroke rule), fading from alpha 1 to 0 over 120 ms (the outline squared); it keeps the outline because its yellow is 26 luminance off sand | none (the shot lands in the tick it is fired) | `flash_px`, `muzzle_*` (below) |
+| Fighter tracer (`glint_gun`, `torchjet_gun`) | muzzle flash | one line of 1.5 dp, no outline, #FFD84D half way to white (#FFEBA6), alpha 1 to 0 over 120 ms | none | `tracer_plain`, `tracer_plain_white` |
+| Cannon shell (`tank_cannon`, `heavy_cannon`, `turret_gun`, `redoubt_gun`; air class `burst_stack_gun`, `sky_needle_gun`) | muzzle flash (32 px for `tank_cannon`), the shell appears one tick later | a hot streak, no body and no outline: orange glow, a `JET` streak fading to its tail and a white-yellow core; the air class is thinner and hotter. Flies level at its muzzle height | impact flash on the ground point over the `dust` puff | `proj_shell`, `shell_default`, `shell_streak`, `shell_core`, `shell_glow`, `shell_age`, `shell_streak_ms`; the paragraph "Shell streak" |
+| Artillery shell (`artillery_gun`, `arcline_gun`) | muzzle flash; the shell rises | the same streak on a lob, tilted with the arc, a soft ground shadow under it that shrinks at the peak | impact flash and dust, as the cannon's, on the shadow | the cannon's fields plus `proj_arc`, `proj_arc_height`, `proj_shadow`, `proj_shadow_fade`, `proj_pitch`, `proj_pitch_max`; "Climb, arc and shadow" |
+| Missile (`breaker_rocket` as `breaker_missile`, 29 px; `rocket` as `wildcatter_rocket`, 27 px) | muzzle flash (24 px); no launch puff (tried and dropped, Michael 2026-12-02); the body appears one tick later | the baked body of the heading's frame (16 headings, turned by the remainder), a hot exhaust at the nozzle, a soft warm-grey smoke trail behind it, a climb then a gentle sink with a ground shadow | impact flash and dust (112 px for a rocket's dust) | `proj_kind`, `proj_px`, `proj_tail`, `proj_rim`, `proj_flame`, `proj_core`, `proj_halo`, `proj_flame_age` ("Missile exhaust"), `proj_trail_*` ("Missile smoke trail"), the `climb` profile of `proj_arc` |
+| Bomb (`drillhead_bombs`, `sunfall_bombs`; hitscan) | the bomb leaves the belly of the bomber at once; the muzzle flash stays at the bomber | the baked `bomb` body falls level along the ground track and drops as 1 - t ^ 1.5 of the release height over 450 ms, tumbling 6 degrees either way, its frame the nearest heading of the track | the target's own effects (burst or fade of a kill, a building's hit flash and chips) start at the landing; its health bar and the kill are the sim's, at the release | `bomb_kind`, `bomb_fall_ms`, `bomb_tumble_deg`, `bomb_drop_power`, `proj_px[bomb]` (22) |
+
+**Flashes (P888).** The muzzle flash of a `SHOT` of a weapon with a `flash_px` row is two coded quads
+in the FxUber item: a `GLOW` halo in `glow_color` (orange) and a short, fat `JET` core along the shot's
+heading at age 0 (white-yellow by the ramp), its base on the barrel tip (`FlashPlan.add_muzzle`, which
+the gallery calls too). `flash_px` is the side: 32 (`tank_cannon`), 24 (`rocket`), 16 (`rifle`); the halo
+is `muzzle_halo.x` (1.6) times it, centred `muzzle_halo.z` (0.25) of the core's length ahead of the tip,
+alpha `muzzle_halo.y` (0.8); the core is `muzzle_core.x` and `.y` (0.7 and 0.6) of it. The core's base is
+the old star's centre (the shooter's position plus 31 px for `tank_cannon`, 13 px for the others,
+towards the target) less `muzzle_back_px` (15 for `tank_cannon`, else `muzzle_back_default_px` 2).
+Alpha 1 until `muzzle_hold_ms` (40 ms), then linear to 0 at `muzzle_life_ms` (100 ms). Reduced
+effects: the `FLASH` sprite at the old centre, same size and times. The impact flash of an `IMPACT` of
+a projectile is two coded `GLOW` quads on the ground point, a halo and a smaller core, a soft radial
+burst with no jet and no hard edge (`FlashPlan.add_impact`): `impact_flash_scale` (0.45) of the dust's
+width (80, 112) or of a splash's circle if that is wider, the halo `impact_flash_halo.x` (1.0) and
+the core `impact_flash_core.x` (0.5) of it, alpha 1 until `impact_flash_hold_ms` (20 ms) then linear to
+0 at `impact_flash_life_ms` (80 ms); the dust under it is unchanged. None under reduced effects.
+
+**Impacts and deaths** (not shots, drawn by the same layer, unchanged):
 
 | Effect | Trigger | Region | Size (world px) | Motion and lifetime | Layer |
 | --- | --- | --- | --- | --- | --- |
-| Shell | live slot (`proj_weapon`) of a weapon with no `proj_kind` row (`tank_cannon`, `heavy_cannon`, `turret_gun`, `redoubt_gun`, `artillery_gun`, `arcline_gun`, `burst_stack_gun`, `sky_needle_gun`; a weapon the data does not know too) | none, no body and no outline: three coded quads of the FX uber shader in the FxUber item (P886, `ShellStreak`): an orange `GLOW` ellipse (`glow_color`) from the shell's place back over the streak's length, a `JET` streak along the same line, hot at the shell and fading towards its tail, and over them a short bright `JET` core, white-yellow at age 0, on the shell's place. Reduced effects have no material: two plain lines in the ramp's orange and white-yellow | Ground class: core 9 x 4.5 px, streak 4 px wide (alpha 1, age 1.0), glow 20 px wide (alpha 1). AA class (`burst_stack_gun`, `sky_needle_gun`): core 7 x 3.4, streak 2.4 wide (alpha 1, age 0.15), glow 14 wide (alpha 1): thinner, brighter and hotter. The streak is as long as the shell flies in `shell_streak_ms` (50 ms: three frames at 60 fps, 0.75 of a tick) on the screen, held between 30 and 40 px (AA 26 and 38), so a slow lob still shows a dash. Class per weapon in `proj_shell`, default `shell_default` (`ground`), all in `data/life_settings.tres` | At the interpolated position, back along the move `prev_proj` to the position as the projection shows it, turned by the arc's tilt (an artillery shell's streak follows its lifted, tilted place; its ground shadow stays). A new slot has no heading and is not drawn until it has moved, one tick (67 ms), which the muzzle flash covers; a shell that did not move has none. Gone with its slot and in the fog with its shell. Look approved by Michael 2026-12-03 | Effects, z 130 (the FxUber item) |
-| Rocket | live slot of a weapon whose `proj_kind` row is `wildcatter_rocket` (`rocket`) or `breaker_missile` (`breaker_rocket`) | the page frame `proj/<kind>/<NN>`, 16 headings, 60x40 canvas at most (P881) | 27 and 29 wide | At the interpolated position, the frame of the 16 headings of the move `prev_proj` to the position (`UnitLayer.frame_of` of the grid angle), turned only by the remainder (at most 11.25 degrees on the grid, 22.5 on the screen); the quad centre is the body centre. A new slot has no heading and is not drawn until it has moved, as the shell; a hot exhaust behind the nozzle (P883, "Missile exhaust" under "Life effects"); climb, tilt and ground shadow (P885b, "Climb, arc and shadow" below); no trail yet (P884). Look approved by Michael 2026-12-02 | z 120 |
-| Muzzle flash | `SHOT` of a weapon with a `flash_px` row | two coded quads of the FX uber shader in the FxUber item (P888): a `GLOW` halo in `glow_color`, orange, and a short, fat `JET` core along the shot's heading at age 0, white-yellow by the ramp, its base on the barrel tip. No sprite; `FLASH` 144,0,32,32 stays for a claimed vehicle's flash and for reduced effects | `flash_px` is the side: 32 (`tank_cannon`), 24 (`rocket`), 16 (`rifle`); the halo is `muzzle_halo.x` (1.6) times it, centred `muzzle_halo.z` (0.25) of the core's length ahead of the tip, and the core `muzzle_core.x` and `.y` (0.7 and 0.6) | The core's base is the barrel tip: the old star's centre (the shooter's position plus 31 px for `tank_cannon`, 13 px for the others, towards the event's target position) less `muzzle_back_px` (15 for `tank_cannon`, else `muzzle_back_default_px` 2). Alpha 1 until `muzzle_hold_ms` (40 ms), then linear to 0 at `muzzle_life_ms` (100 ms); the halo's alpha is `muzzle_halo.y` (0.8) of that. Reduced effects: the `FLASH` sprite at the old centre, same size and times. Look approved by Michael 2026-12-02 | Effects, z 130 (the FxUber item) |
-| Impact flash | `IMPACT` (projectiles only), with the dust | two coded `GLOW` quads on the ground point, a halo and a smaller core: a soft radial burst with no jet and no hard edge | `impact_flash_scale` (0.45) of the dust's width (80, 112), or of a splash's circle if that is wider; the halo `impact_flash_halo.x` (1.0) and the core `impact_flash_core.x` (0.5) of it | Alpha 1 until `impact_flash_hold_ms` (20 ms), then linear to 0 at `impact_flash_life_ms` (80 ms); the dust is unchanged. None under reduced effects. Look approved by Michael 2026-12-02 | z 130 (the FxUber item) |
-| Tracer | `SHOT` of a hitscan weapon (the rifle, the fighters' `glint_gun` and `torchjet_gun`) | none, a line | The rifles: #FFD84D 1.5 dp over #1C2127 3.5 dp (the marker stroke rule). The fighters' (`LifeSettings.tracer_plain`, P886): one line of 1.5 dp, no dark outline pass, #FFD84D blended half way to white (`tracer_plain_white` 0.5, #FFEBA6) so it holds on sand without its outline. Look approved by Michael 2026-12-03 | From the muzzle point to the event's target position. Alpha a from 1 to 0 over 120 ms: the rifles' outline pass at a squared, colour pass at a (the marker fade rule); the fighters' one line at a. A rifle keeps its outline: its yellow is 212 in luminance against 186 on sand, 26 apart, and only the outline holds it there | z 130 |
-| Falling bomb | `SHOT` of a weapon with a `bomb_kind` row (`drillhead_bombs`, `sunfall_bombs`), instead of its tracer, where the target's tile is seen (P887, `BombFall`) | the page frame `proj/bomb/<NN>`, 16 headings (P881) | 22 wide (`proj_px`) | From under the bomber (the muzzle's share of the way to the target, at the bomber's `fly_px`) to the target's ground point over `bomb_fall_ms` (450 ms) of match time: level at a steady pace along the ground track, dropping as 1 - t ^ `bomb_drop_power` (1.5) of the release height, so it leaves the belly at once. The frame of the 16 headings nearest the ground track's, turned by the remainder and tumbling `bomb_tumble_deg` (6) either way, one swing over the fall; a drop straight down faces `d06`. Gone at the impact; the flash at the bomber stays. The target's own effects (the burst or fade of a kill, the hit flash and chips on a building) start at the landing; its health bar and the kill are the sim's, at the release | z 130 |
 | Impact puff | `IMPACT` (projectiles only) | the `dust` flipbook (P765) | 80 (`tank_cannon`), 112 (`rocket`): the late frames' width | The dust's base on the ground point, one cell by age. Alpha 1 until `impact_hold_ms` (800 ms), then linear to 0 at `impact_life_ms` (1600 ms) | z 130 |
 | Vehicle death | `DIED` of a type that is not infantry | the `explosion_smoke` flipbook (P765) | 80: the late frames' width | The smoke's base on the ground point, one cell by age. Alpha 1 until `blast_hold_ms` (1200 ms), then linear to 0 at `blast_life_ms` (2600 ms) | z 130 |
 | Infantry death | `DIED` of an infantry type | `PUFF` | 24, no growth | At the event position, alpha 0.7 linear to 0 over 700 ms | z 130 |
+
+`PUFF` (56) is now only the infantry-death fade (24 px, scaled down); a shell's puff is the `dust`
+flipbook and a burst the `explosion_smoke` flipbook (`assets/art/fx/`, P765), drawn to the `puff_px`
+target widths (80 px, 112 px for a rocket) and `BURST_PX` (80 px), their late frames as wide as the
+target. A slot's lifetimes are `impact_life_ms` and `blast_life_ms`.
 
 **Climb, arc and shadow (P885b, plan `docs/plans/2026-12-01-projectile-look.md` section 2 point 5;
 look approved by Michael 2026-12-02).** A shot's flight is drawn at a height above its ground path,
@@ -3029,15 +3066,12 @@ streak's length stands 18 or more off either. Reduced effects have no material: 
 and draw one line, whiter by `tracer_plain_white`; the rifles keep theirs (Tracer row).
 
 The regions have 4 px of clear space between them and no ink outside. On grass and sand, in colour and
-in greyscale, the three read apart by shape at zoom 0.75 / 1.0 / 1.5; the dark outline keeps the
-cloud (134, grass 127) readable. The missile frames go on the
-effects page (`FxPage`, keys `proj/<kind>/<NN>`, the kinds `breaker_missile`, `wildcatter_rocket` and `bomb`)
-rasterised once per run at the units' bake scale 1.0 (a texel per px of the 2x art, two per screen px
-on a 2x phone at zoom 1); a kind's width in world px is `proj_px[kind]` in `data/life_settings.tres`,
-0.5 per art px by default. Only `breaker_rocket` and `rocket` have a `proj_kind` row: every other
-weapon with a projectile is a shell, drawn as the hot streak of the Shell row (P886). A hitscan weapon has no
-slot; a bomber's (`bomb_kind` in `data/life_settings.tres`) drops the `bomb` frames (P887), which the page
-carries beside the missiles'.
+in greyscale, the shots read apart by shape at zoom 0.75 / 1.0 / 1.5 (a streak is a line, a missile a
+body with a flame, a bomb a short finned shape, a flash a round glow); the dark outline keeps the
+cloud (134, grass 127) readable. Only `breaker_rocket` and `rocket` have a `proj_kind` row: every
+other weapon with a projectile is a shell, drawn as the hot streak. A hitscan weapon has no slot; a
+bomber's (`bomb_kind`) drops the `bomb` frames, which the page carries beside the missiles' (`FxPage`
+keys `proj/<kind>/<NN>`, the kinds `breaker_missile`, `wildcatter_rocket` and `bomb`).
 
 ## Life effects (plan row P135, ADR 0027)
 The effects of the unit-life layers are two hand-written atlases, no team colour. Both are imported at
@@ -4036,10 +4070,10 @@ between them, so a picture never shows a mixed field.
 `scenes/dev/art_gallery.tscn` (opened from the dev menu, also in the web preview) shows every asset
 at gameplay zoom on grass and sand, in team A and team B. The grass half is the left half of the
 screen, the sand half the right. A button at the top right (120x120 base px, labelled with the page
-it is on) turns the pages: **Units**, **Build**, **Ground**, **Icons**, **Iso**, **Terrain**, **Hud** and
-**Life**, and the Back button leaves from any of them. The pages after Units are built by
+it is on) turns the pages: **Units**, **Build**, **Ground**, **Icons**, **Iso**, **Terrain**, **Hud**,
+**Life** and **Shots**, and the Back button leaves from any of them. The pages after Units are built by
 `art_gallery.gd` (Build by `art_gallery_build.gd`, Iso by `art_gallery_iso.gd`, Terrain by
-`art_gallery_ground.gd`, Life by `art_gallery_life.gd`, the last four on first show; Icons and Hud
+`art_gallery_ground.gd`, Life by `art_gallery_life.gd`, Shots by `art_gallery_shots.gd`, the last five on first show; Icons and Hud
 by `art_gallery_icons.gd`, P308) and start hidden, so the Units page is as it was.
 - **Units** (the page the gallery opens on) shows the six Derrick League units and the six Lumen
   Accord units as the generator draws them (`art_gallery_units.gd`, "Derrick League units" and "Lumen
@@ -4143,6 +4177,17 @@ by `art_gallery_icons.gd`, P308) and start hidden, so the Units page is as it wa
   at its size in world px times the zoom, standing on one ground line. Everything lies inside its
   half at 1280 x 720, 1600 x 720 and 1280 x 960. It is where Michael judges on his phone whether
   the smoke, the flames, the dust, the lance and the net read on both grounds and at every zoom.
+- **Shots** (the ninth page, plan row P889, built by `art_gallery_shots.gd` on first show, "Combat
+  effects") is one scrolling list laid out as Life (grass left, sand right, each half at least 600 px,
+  stages `Z075`, `Z100` and `Z150`). Its rows, each drawn by the match's own planners from
+  `data/life_settings.tres` and never from art of its own: `RowBody<Kind>` (the baked body of
+  `breaker_missile`, `wildcatter_rocket` and `bomb` at four headings), `RowMissile<Kind>` (a missile
+  in flight at two headings: ground shadow, smoke trail, body, exhaust), `RowShells` (the ground and
+  the air shell streak at two headings each), `RowTracer` (the fighters' plain tracer), `RowBomb`
+  (the falling bomb at 0, 50 and 90 percent of its fall), `RowMuzzle` (the muzzle flash of a tank
+  cannon and a rocket at 0, 40 and 70 ms) and `RowImpact` (the impact flash at 0, 20 and 50 ms). A
+  row's coded quads (exhaust, streaks, flashes) are painted into an `FxUber` child of each stage. It
+  is a still: the flicker, the trail's growth and the arc are judged in a fight.
 
 To add an asset:
 - A unit: add its model under `assets/art/models/` (see "Generated art", the generator writes its
@@ -4551,3 +4596,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-02 | v1.117 (B36, lane s7, v1.114 is P887's, v1.115 and v1.116 s11's; a new rule under "Triads"): "The neutral triad": a mission's neutral unit wears a grey (`neutral_triad` in `data/team_look.tres`) in its own faction's art until it is claimed, then its claimer's triad. No new art. |
 | 2026-12-02 | v1.118 (P886, lane s7, v1.116 is P888's, v1.117 B36's; plan `docs/plans/2026-12-01-projectile-look.md`, "Combat effects"): the shells (every weapon with a projectile and no `proj_kind` row) lose the outlined yellow pill: each is a small white-yellow core and, behind it along its heading, an orange streak (a glow and a flame) as long as the distance it flies in three frames at 60 fps (at least 30 px; 26 for the AA guns), fading to its tail, no outline, drawn by the FX uber shader in the FxUber item (no draw call); the two AA guns' are thinner, brighter and hotter; an artillery shell's streak follows its lifted, tilted place. `fx/effects_atlas.svg` loses the shell sprite (three sprites now, same canvas). The fighters' tracers (`glint_gun`, `torchjet_gun`) lose the dark outline pass and are one whiter line; the rifles keep theirs. Classes, sizes and lengths are in `data/life_settings.tres`. Look approved by Michael 2026-12-03. |
 | 2026-12-03 | v1.119 (P884, lane s7, v1.117 is B36's, v1.118 is P886's; plan `docs/plans/2026-12-01-projectile-look.md` section 2 point 4, "Life effects", trail row): each drawn missile leaves a soft continuous ribbon of warm-grey smoke (late `smoke` flipbook frames from the FX page, a ring of 14 puffs per slot, one per 5 px from the exhaust nozzle, 420 ms), drawn in `ProjectileLayer`'s own `_draw` before the bodies: no new draw call. Look approved by Michael 2026-12-03. |
+| 2026-12-03 | v1.120 (P889, lane s7, v1.119 is P884's; plan `docs/plans/2026-12-01-projectile-look.md`, "Combat effects", final version note): the projectile look set P881 to P889 is complete. The "Combat effects" section is rewritten as one current spec (the shot classes with launch, flight and impact and the data fields that set them; the retired shell pill and rocket sticker are gone from it) and the gallery gets a **Shots** page showing each piece by the match's own planners (`FlashPlan.add_muzzle`, `add_impact` and `ProjectileExhaust.nozzle_back` moved out of the layers for it, no change of look). Approvals recorded in the rows above: P882, P883, P885b and P888 by Michael on 2026-12-02, P886 and P884 on 2026-12-03; P881 (the bodies, judged through P882) and P887 (the bomb) carry no approval line of their own. Look of the whole set (P881–P889) approved by Michael 2026-12-03, which covers P881 and P887 too. |

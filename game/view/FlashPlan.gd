@@ -60,6 +60,52 @@ func add_glow(origin: Vector2, diameter: float, seed_byte: int, alpha: float) ->
 	)
 
 
+## The muzzle flash (P888) of `settings` at `origin`, the shot's heading `turn` (radians), the
+## core's base `back_px` behind `origin` (the weapon's `muzzle_back_px`): a GLOW halo round the core
+## and a JET core along the heading, hot at age 0, both at `alpha` times their own. `size` is the
+## weapon's `flash_px`.
+func add_muzzle(
+	settings: LifeSettings,
+	origin: Vector2,
+	turn: float,
+	back_px: float,
+	size: float,
+	alpha: float,
+	seed_byte: int
+) -> void:
+	var length: float = size * settings.muzzle_core.x
+	var width: float = size * settings.muzzle_core.y
+	var tip: Vector2 = origin - Vector2.from_angle(turn) * back_px  # The core's base.
+	var halo: float = size * settings.muzzle_halo.x
+	var centre: Vector2 = tip + Vector2.from_angle(turn) * (length * settings.muzzle_halo.z)
+	add_glow(centre, halo, seed_byte, alpha * settings.muzzle_halo.y)
+	add(
+		FxShade.Mode.JET,
+		tip,
+		turn,
+		Rect2(0.0, -0.5 * width, length, width),
+		0.0,
+		(seed_byte + ProjectileExhaust.SEED_CORE) & 255,
+		alpha * settings.muzzle_core.z
+	)
+
+
+## The impact flash (P888) of `settings` on the landing point `origin`: a GLOW halo and a smaller
+## GLOW core (a radial burst, no hard edge); `size` is its base side (`impact_flash_scale` applied).
+func add_impact(
+	settings: LifeSettings, origin: Vector2, size: float, alpha: float, seed_byte: int
+) -> void:
+	add_glow(
+		origin, size * settings.impact_flash_halo.x, seed_byte, alpha * settings.impact_flash_halo.y
+	)
+	add_glow(
+		origin,
+		size * settings.impact_flash_core.x,
+		(seed_byte + ProjectileExhaust.SEED_CORE) & 255,
+		alpha * settings.impact_flash_core.y
+	)
+
+
 ## Quads in the plan, and the ones the last `paint` drew.
 func count() -> int:
 	return _count

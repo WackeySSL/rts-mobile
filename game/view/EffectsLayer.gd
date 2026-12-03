@@ -884,23 +884,7 @@ func _plan_muzzle(slot: int, age: int, size: float) -> void:
 	if settings.reduced:
 		_add_quad(REGION_FLASH, origin.x, origin.y, size, alpha)
 		return
-	var seed_byte: int = _look[slot] & 255
-	var turn: float = _geo[at + 2]
-	var length: float = size * settings.muzzle_core.x
-	var width: float = size * settings.muzzle_core.y
-	var tip: Vector2 = origin - Vector2.from_angle(turn) * _geo[at + 3]  # The core's base.
-	var halo: float = size * settings.muzzle_halo.x
-	var centre: Vector2 = tip + Vector2.from_angle(turn) * (length * settings.muzzle_halo.z)
-	flashes.add_glow(centre, halo, seed_byte, alpha * settings.muzzle_halo.y)
-	flashes.add(
-		FxShade.Mode.JET,
-		tip,
-		turn,
-		Rect2(0.0, -0.5 * width, length, width),
-		0.0,
-		(seed_byte + ProjectileExhaust.SEED_CORE) & 255,
-		alpha * settings.muzzle_core.z
-	)
+	flashes.add_muzzle(settings, origin, _geo[at + 2], _geo[at + 3], size, alpha, _look[slot] & 255)
 
 
 ## The impact flash of `slot` (`size`: its base side), `age` ms old (P888): a GLOW halo and a
@@ -914,12 +898,7 @@ func _plan_impact_flash(slot: int, age: int, size: float) -> void:
 	)
 	var at: int = slot * GEO_STRIDE
 	var origin: Vector2 = Vector2(_geo[at], _geo[at + 1])
-	var seed_byte: int = _look[slot] & 255
-	var halo: float = size * settings.impact_flash_halo.x
-	flashes.add_glow(origin, halo, seed_byte, alpha * settings.impact_flash_halo.y)
-	var core: float = size * settings.impact_flash_core.x
-	var core_seed: int = (seed_byte + ProjectileExhaust.SEED_CORE) & 255
-	flashes.add_glow(origin, core, core_seed, alpha * settings.impact_flash_core.y)
+	flashes.add_impact(settings, origin, size, alpha, _look[slot] & 255)
 
 
 func _add_line(x: float, y: float, end_x: float, end_y: float, width: float, color: Color) -> void:
