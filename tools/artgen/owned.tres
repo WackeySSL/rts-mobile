@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("1")
-ids = PackedStringArray("headquarters", "refinery", "vehicle_factory", "fossil_airfield", "fossil_space", "fossil_strike")
+ids = PackedStringArray("headquarters", "refinery", "vehicle_factory", "fossil_airfield", "fossil_space", "fossil_strike", "renew_hq")
