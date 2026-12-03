@@ -124,6 +124,18 @@ func test_the_light_is_the_shaders_additive_glow_and_the_sparks_are_turned_jets(
 	await await_idle_frame()
 	assert_int(weld.drawn_coded()).is_greater(0)
 	assert_int(weld.drawn(FxRing.FLAME)).is_equal(0)  # No mixed-blend sprite is left.
+	# Each streak points along its move (east, up from the data), the flashes are not turned.
+	var headings: Array[float] = []
+	for fly: Vector2 in DATA.repair_spark_fly_px:
+		headings.append(fly.angle())
+	var turned: int = 0
+	for index: int in weld.quad_count():
+		if weld.quad_kind(index) == RepairFx.K_SPARK:
+			turned += 1
+			assert_array(headings).contains([weld.quad_angle(index)])
+		else:
+			assert_bool(is_nan(weld.quad_angle(index))).is_true()
+	assert_int(turned).is_greater(0)
 
 
 func test_the_flash_light_flickers_on_match_time_alone() -> void:

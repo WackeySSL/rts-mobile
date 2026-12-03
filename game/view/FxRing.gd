@@ -491,6 +491,11 @@ func quad_alpha(index: int) -> float:
 	return _q_alpha[index]
 
 
+## A turned jet's heading in radians (`set_turn`); NAN for any other quad.
+func quad_angle(index: int) -> float:
+	return _q_angle[index]
+
+
 ## The colour quad `index` is drawn with: its style's tint, its alpha.
 func quad_color(index: int) -> Color:
 	var tint: Color = _q_tint[index]
