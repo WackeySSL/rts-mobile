@@ -210,6 +210,44 @@ func test_a_field_reintegrated_at_a_higher_cost_does_not_make_its_units_yield(
 	assert_int(world.pos_y[row]).is_greater(11000)
 
 
+## The reset itself, in FLOW (both implementations): when a slot's field completes, every row whose
+## `field` is that slot gets the values of a new field (no best cost, no record, no count); a row on
+## no slot keeps its own.
+func test_a_completed_field_restarts_the_yield_of_the_rows_on_its_slot(
+	impl: int, _test_parameters := _both()
+) -> void:
+	var world: World = Worlds.world(Worlds.grass(22, 22))
+	assert_array(SimImpls.attach(world, impl, SimProbe.Phase.FLOW)).is_empty()
+	var on_slot: int = world.index_of(
+		Worlds.add_harvester(world, 1, 2500, 2500, World.HarvestMode.IDLE)
+	)
+	var off_slot: int = world.index_of(
+		Worlds.add_harvester(world, 1, 4500, 2500, World.HarvestMode.IDLE)
+	)
+	var move_class: int = world.type_move_class[world.type_index[on_slot]]
+	var slot: int = world.flow.acquire(10 * 22 + 15, move_class, world.map_version, world.tick)
+	assert_int(slot).is_greater_equal(0)
+	world.field[on_slot] = slot
+	for row: int in [on_slot, off_slot]:
+		world.field_best[row] = 40
+		world.field_near[row] = 300
+		world.field_stall[row] = 17
+	FlowCache.run(world, 100000)
+	assert_bool(world.flow.fields[slot].complete).is_true()
+	(
+		assert_array(
+			[world.field_best[on_slot], world.field_near[on_slot], world.field_stall[on_slot]]
+		)
+		. is_equal([FlowField.UNREACHED, FlowField.UNREACHED, 0])
+	)
+	(
+		assert_array(
+			[world.field_best[off_slot], world.field_near[off_slot], world.field_stall[off_slot]]
+		)
+		. is_equal([40, 300, 17])
+	)
+
+
 ## A unit that has partly counted a field yield and then drops to DIRECT (its line clears) starts
 ## its DIRECT stall count from 0 and keeps no yield count: the two counts are separate columns, and
 ## the yield's starts again whenever the field slot changes.
