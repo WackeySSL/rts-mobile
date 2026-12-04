@@ -42,6 +42,9 @@ const ROW_ARRAYS: Array[StringName] = [
 	&"exit_left",
 	&"exit_dir",
 	&"deploy_cell",
+	&"field_best",
+	&"field_stall",
+	&"field_near",
 ]
 ## The per-type tables, one entry per type_ids entry once prepare() has run.
 const TYPE_ARRAYS: Array[StringName] = [
@@ -306,6 +309,7 @@ const RULE_SCALARS: Array[StringName] = [
 	&"separation_coincident_divisor",
 	&"stall_ticks",
 	&"stall_range_spacings",
+	&"field_stall_tiles",
 	&"attack_rekey_milli",
 	&"max_projectiles",
 	&"max_rows",
@@ -386,6 +390,7 @@ const UNHASHED_SCALARS: Array[StringName] = [
 	&"separation_coincident_divisor",
 	&"stall_ticks",
 	&"stall_range_spacings",
+	&"field_stall_tiles",
 	&"attack_rekey_milli",
 	&"max_projectiles",
 	&"max_rows",

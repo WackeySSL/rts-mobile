@@ -59,6 +59,7 @@ namespace targeting {
 struct Rows {
 	ArrayView<const int32_t> unit_id, owner, type_index, pos_x, pos_y, stance, exit_left;
 	ArrayView<int32_t> goal_x, goal_y, order, order_target, target, nav_mode, nav_cell, field, nav_next, best_dist, stall;
+	ArrayView<int32_t> field_best, field_stall, field_near; // the field yield (P697f), reset with the rest
 };
 
 // The per-type tables (World.type_*): the speed (a target of speed 0 keeps the goal an ATTACK gave the row: P71b), the armour

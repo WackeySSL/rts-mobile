@@ -6,13 +6,19 @@ extends GdUnitTestSuite
 ## gave on `main` before P825. The pins were taken on `origin/main` at ef30cd64d with this file
 ## alone (the run on this tree gives the same four hashes).
 
+## Re-taken for P697f (STATE_FORMAT 12, a layout re-pin): the row sections "field_best",
+## "field_stall" and "field_near" joined the hash and every later section is fed under an index
+## three higher. Each
+## section's content hashed without its tag is equal to `origin/main`'s at 942d6ed85 after the 900
+## ticks on all four maps; only the three new columns differ. Before: 3761639883923837411,
+## 8394807321502105371, 3510035112849468906, -3366028778219846336.
 const SEED: int = 42
 const TICKS: int = 900
 const BEFORE: Dictionary[String, int] = {
-	"res://data/scenarios/skirmish_kestrel_flats_fossil_mirror.tres": 3761639883923837411,
-	"res://data/scenarios/skirmish_kestrel_flats_renew_mirror.tres": 8394807321502105371,
-	"res://data/scenarios/skirmish_curlew_crags_fossil_mirror.tres": 3510035112849468906,
-	"res://data/scenarios/skirmish_heron_fords_renew_mirror.tres": -3366028778219846336,
+	"res://data/scenarios/skirmish_kestrel_flats_fossil_mirror.tres": -6563198393201562020,
+	"res://data/scenarios/skirmish_kestrel_flats_renew_mirror.tres": -5340506452915374988,
+	"res://data/scenarios/skirmish_curlew_crags_fossil_mirror.tres": -4177142749026109532,
+	"res://data/scenarios/skirmish_heron_fords_renew_mirror.tres": 6396323866777948913,
 }
 
 
