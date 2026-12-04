@@ -176,7 +176,7 @@ void Pass::refresh_next(int64_t row, int64_t cell, int64_t move_class) {
 	const flow::Served field = slots_.served(slot);
 	int64_t next = -1;
 	if (field.complete) {
-		next = flow::best_neighbour(field, cell);
+		next = flow::best_neighbour(field, cell, rules_.transpose);
 		// The field yield's progress (P697f; Movement._refresh_next): a cell of a lower field cost than any the unit
 		// entered on this field starts its yield count again.
 		const int64_t here = field.cost.get((cell / field.grid_cols + 1) * field.stride + cell % field.grid_cols + 1);

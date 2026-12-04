@@ -470,7 +470,7 @@ void random_scenes(Tally &tally) {
 // the rock splits the field behind it: seven cells have two neighbours of the same cost, west and east of the rock,
 // and best_neighbour breaks those by the dot and cross products toward the goal (the half-turn rule); the same
 // field with no goal cell takes the first of the eight in order. A unit on every tile follows the field, so the refresh
-// of `nav_next` asks best_neighbour for each cell.
+// of `nav_next` asks best_neighbour for each cell. The third play is the field on a transpose map (P697f).
 void tied_field(Tally &tally) {
 	Stream stream = { 5 };
 	const int64_t cols = 9, rows = 9, cells = cols * rows, goal = 2 * cols + 4;
@@ -523,8 +523,12 @@ void tied_field(Tally &tally) {
 	}
 	State unaimed = state;
 	unaimed.slots[0].goal_cell = -1;
+	// P697f: the same field on a transpose map, where the cells below the main diagonal take the other tie.
+	State turned = state;
+	turned.rules.transpose = true;
 	play(state, 12, tally);
 	play(unaimed, 12, tally);
+	play(turned, 12, tally);
 }
 
 // More slots than the pass keeps an answer for (MEMOISED): the slots past them are asked on each use, and the ones

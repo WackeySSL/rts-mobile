@@ -107,10 +107,12 @@ struct Served {
 
 // FlowField.best_neighbour: the neighbour with the lowest served cost strictly below this cell's; among equals
 // the larger dot product of the step (DX, DY) with (goal - cell), then the larger cross product DX * goal_dy - DY *
-// goal_dx (both turn-invariant, so a half-turned field picks the half-turned step), else, with the goal on the cell
+// goal_dx (both turn-invariant, so a half-turned field picks the half-turned step; with `transpose`, a cell below the main
+// diagonal (line > column) takes the smaller cross product instead, so a transposed field picks the transposed step, P697f),
+// else, with the goal on the cell
 // or goal_cell unset, the first of NW, N, NE, W, E, SW, S, SE. A diagonal only past two reached orthogonal cells; -1 at
 // the goal and at an unreached or outside cell. Cells are plain cells, as in the twin.
-int64_t best_neighbour(const Served &field, int64_t cell);
+int64_t best_neighbour(const Served &field, int64_t cell, bool transpose);
 
 // FlowCache's slot columns and counters as acquire() reads and writes them (the `requests` counter is stored back by
 // the kernel after the call).

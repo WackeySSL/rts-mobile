@@ -297,7 +297,7 @@ static func _refresh_next(
 	var field: FlowField = slots[slot]
 	var next: int = -1
 	if field.complete:
-		next = field.best_neighbour(cell)
+		next = field.best_neighbour(cell, world.map_symmetry == MapRelief.SYM_TRANSPOSE)
 		# The field yield's progress (P697f): a cell of a lower field cost than any the unit entered
 		# on this field starts its yield count again.
 		var here: int = field.cost[

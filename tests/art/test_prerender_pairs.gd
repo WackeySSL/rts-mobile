@@ -6,7 +6,11 @@ extends GdUnitTestSuite
 
 const MAX_OVERLAP: float = 0.85
 const PAIR_DIRS: Array[int] = [6, 10]
-const PAIRS: Array[Array] = [[&"headquarters", &"renew_hq"], [&"refinery", &"renew_refinery"]]
+const PAIRS: Array[Array] = [
+	[&"headquarters", &"renew_hq"],
+	[&"refinery", &"renew_refinery"],
+	[&"vehicle_factory", &"renew_factory"]
+]
 const Pictures: GDScript = preload("res://tests/art/building_picture_support.gd")
 
 
