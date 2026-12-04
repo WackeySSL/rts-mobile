@@ -13,12 +13,13 @@ const IDS: Array[StringName] = [
 	&"renew_hq",
 	&"renew_refinery",
 	&"renew_factory",
-	&"renew_airfield"
+	&"renew_airfield",
+	&"renew_space"
 ]
 const DETAIL: String = "res://assets/art/models/%s/%s_detail.tres"
 ## The Facet ids (P645a); every other is Ironward.
 const FACET: Array[StringName] = [
-	&"renew_hq", &"renew_refinery", &"renew_factory", &"renew_airfield"
+	&"renew_hq", &"renew_refinery", &"renew_factory", &"renew_airfield", &"renew_space"
 ]
 
 
