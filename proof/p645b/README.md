@@ -12,3 +12,11 @@
   airfields' silhouettes are too alike (pair 0.854 against the 0.85 bound); with it, 0.825.
 
 Branch for review only; never merged.
+
+## `space/`: `renew_space` beside `fossil_space`
+- `sheet_land.png`, `sheet_port.png`, `full/`: the same layout (Ironward left, Facet right).
+- `v_hull.png`: the final hull bake at 2x; `cmp.png`: the two hull frames side by side (the lift is
+  an `anim` element, drawn apart: not in the hull frames).
+- `anim_strip.png`: the lift's 12 frames (`renew_space_anim_f0-f11`), one PNG each.
+- **For Michael:** the graphite brackets across the three blue tower bands are detail data; they
+  also keep the damaged stage's team share (KRITISK) at 48.4 % under its 50 % bound.
