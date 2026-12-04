@@ -7,7 +7,10 @@ extends RefCounted
 ## `reduced` keeps the sim's place and heading. View only: the sim's position, the cargo bar and
 ## the unload's ticks are untouched.
 ##
-## Docked: the local player's own tanker in UNLOAD whose `home` is the refinery; any other tanker
+## Docked: the local player's own tanker in UNLOAD whose `home` is the refinery and whose dock
+## tile is open for its move class (B40: with the tile blocked, P697e unloads it on a ring tile
+## instead, plainly, with no snap, turn or arm; the view reads `move_cost` as the sim's `_dock`
+## does); any other tanker
 ## only on public facts, standing still (`prev == cur`) within `dock_view_milli` of the bay of a
 ## refinery of its own owner, and only on a cell the local player sees now (P801). The bay point is
 ## the sheet's `dock` emitter (a ground point, z 0, on the art's south wall), turned with the
@@ -31,6 +34,8 @@ var _bay_owner: PackedInt32Array = PackedInt32Array()
 var _bay_x: PackedInt32Array = PackedInt32Array()
 var _bay_y: PackedInt32Array = PackedInt32Array()
 var _bay_angle: PackedFloat64Array = PackedFloat64Array()
+## Per bay, the map cell of the refinery's sim dock tile (B40: open or blocked, read per frame).
+var _bay_cell: PackedInt32Array = PackedInt32Array()
 ## Per bay, 1 while a tanker is docked at it this frame, `reduced` or not (the arm, P801).
 var _bay_busy: PackedByteArray = PackedByteArray()
 ## Per unit row: its unit id, the bay it is (or was last) docked at (NO_BAY: never), and how far it
@@ -122,6 +127,11 @@ func bay_busy(building_id: int) -> bool:
 	return bay != NO_BAY and _bay_busy[bay] == 1
 
 
+## The map cell of bay `index`'s sim dock tile, -1 off the map (a test hook).
+func dock_cell(index: int) -> int:
+	return _bay_cell[index]
+
+
 ## The bay count (a test hook).
 func bay_count() -> int:
 	return _bay_id.size()
@@ -154,7 +164,10 @@ func _bay_of(snap: MatchSnapshot, row: int, player: int) -> int:
 		if snap.harvest_mode[row] != World.HarvestMode.UNLOAD:
 			return NO_BAY
 		var home: int = _bay_id.find(snap.home[row])
-		return home if home != NO_BAY and _bay_owner[home] == owner_id else NO_BAY
+		if home == NO_BAY or _bay_owner[home] != owner_id:
+			return NO_BAY
+		var move_class: int = snap.type_move_class[snap.type_index[row]]
+		return home if _dock_open(snap, home, move_class) else NO_BAY
 	var x: int = snap.pos_x[row]
 	var y: int = snap.pos_y[row]
 	if x != snap.prev_pos_x[row] or y != snap.prev_pos_y[row]:
@@ -185,6 +198,7 @@ func _follow(snap: MatchSnapshot, sheets: WorldSort) -> void:
 	_bay_x.clear()
 	_bay_y.clear()
 	_bay_angle.clear()
+	_bay_cell.clear()
 	for row: int in snap.unit_id.size():
 		var type: int = snap.type_index[row]
 		if not WorldSort.is_building(snap, type) or snap.hp[row] <= 0:
@@ -201,6 +215,7 @@ func _follow(snap: MatchSnapshot, sheets: WorldSort) -> void:
 		_bay_x.append(bay.x)
 		_bay_y.append(bay.y)
 		_bay_angle.append(0.0 if facing % 2 == 0 else PI * 0.5)
+		_bay_cell.append(_dock_cell(snap, row, facing))
 	_bay_busy.resize(_bay_id.size())
 	var old_ids: PackedInt32Array = _ids
 	var old_at: PackedInt32Array = _at
@@ -221,6 +236,33 @@ func _follow(snap: MatchSnapshot, sheets: WorldSort) -> void:
 			continue
 		_at[row] = _bay_id.find(old_bay_ids[old_at[was]])  # NO_BAY when the refinery is gone.
 		_weight[row] = old_weight[was] if _at[row] != NO_BAY else 0.0
+
+
+## The map cell of building row `row`'s sim dock tile: its footprint's origin plus the type's dock
+## offset turned to `facing` (`Harvest._dock_tile`); -1 off the map.
+@warning_ignore("integer_division")
+static func _dock_cell(snap: MatchSnapshot, row: int, facing: int) -> int:
+	var type: int = snap.type_index[row]
+	var size: int = snap.type_foot_w[type]
+	var origin: Vector2i = Vector2i(
+		(snap.pos_x[row] - size * World.TILE_CENTRE) / World.MILLI_PER_TILE,
+		(snap.pos_y[row] - snap.type_foot_h[type] * World.TILE_CENTRE) / World.MILLI_PER_TILE
+	)
+	var dock: Vector2i = Vector2i(snap.type_dock_x[type], snap.type_dock_y[type])
+	var tile: Vector2i = origin + Buildings.turned(dock, size, facing)
+	if tile.x < 0 or tile.y < 0 or tile.x >= snap.map_cols or tile.y >= snap.map_rows:
+		return -1
+	return tile.y * snap.map_cols + tile.x
+
+
+## Whether bay `bay`'s dock tile is open for `move_class` now, as `World.is_passable` reads it: no
+## map or no cell counts as open, so a hand-built snapshot docks as before.
+func _dock_open(snap: MatchSnapshot, bay: int, move_class: int) -> bool:
+	var cell: int = _bay_cell[bay]
+	var cells: int = snap.map_cols * snap.map_rows
+	if cell < 0 or cells == 0 or move_class < 0 or snap.move_cost.size() < (move_class + 1) * cells:
+		return true
+	return snap.move_cost[move_class * cells + cell] > 0
 
 
 ## The world px of a ground offset `milli` in milli-tiles (fractions kept).
