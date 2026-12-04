@@ -41,7 +41,7 @@ func test_every_rules_file_has_a_stall_of_a_tick_or_more_and_a_yield_of_zero_or_
 
 ## The corner pairs: with the yield every pair has ended both orders after 900 ticks (no unit is
 ## left nose to nose with its order open); with it off some pairs hold for good. Every second start
-## of the 392 the probe measured (16 of these 196 jammed with the yield off, none with it on).
+## of the 392 the probe measured (16 of these 98 jammed with the yield off, none with it on).
 func test_corner_pairs_never_hold_nose_to_nose_with_the_yield(
 	impl: int, _test_parameters := _both()
 ) -> void:

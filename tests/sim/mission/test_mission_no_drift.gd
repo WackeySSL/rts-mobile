@@ -39,10 +39,10 @@ extends GdUnitTestSuite
 ## 7bbf6f035c1392b0, kestrel 9f0b73a31c47e494, curlew d9e96c40b13b8160, heron d6b3b0e8f50c7827,
 ## tutorial_basics 3c9a4e349289f558.
 
-## Re-taken for P697f (STATE_FORMAT 12): "field_best" and "field_stall" joined the row sections
-## after "deploy_cell" and every later section is fed under an index two higher, so `BEFORE` moved
-## on all seven; that no run moved is test_relief_flat_maps' `ROWS` and its note (every old
-## section's content equal to main's at 546489164). Before: perf_arena cf9904460b68a99d,
+## Re-taken for P697f (STATE_FORMAT 12): "field_best", "field_stall" and "field_near" joined the
+## row sections after "deploy_cell" and every later section is fed under an index three higher, so
+## `BEFORE` moved on all seven; that no run moved is test_relief_flat_maps' `ROWS` and its note
+## (every old section's content equal to main's at 942d6ed85). Before: perf_arena cf9904460b68a99d,
 ## perf_bases 3e21c82519633d08, perf_air aecb7d8112dcd0c9, kestrel 2ddaa31d1a3138d5, curlew
 ## e47d84f5e338d787, heron 3442a3ba8b5bd627, tutorial_basics 3796468faaf0e4de.
 const SEED: int = 42
@@ -50,13 +50,13 @@ const TICKS: int = 600
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 1 (the map) to "mines",
 ## as 16 hex digits, on the base commit.
 const BEFORE: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "bd6f7036b8a832ab",
-	"res://data/scenarios/perf_bases.tres": "bbaf315c955b5991",
-	"res://data/scenarios/perf_air.tres": "5d5d896319daaf06",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "bc4d6a8ab943e739",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "beaf08dbd7050906",
-	"res://data/scenarios/skirmish_heron_fords.tres": "0e574568e7edfcfa",
-	"res://data/scenarios/tutorial_basics.tres": "57b69e3fc3131906",
+	"res://data/scenarios/perf_arena.tres": "a848fcdf0261df36",
+	"res://data/scenarios/perf_bases.tres": "94ea80cbc61e1d8f",
+	"res://data/scenarios/perf_air.tres": "24470511e683414b",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "79dc883f5c3e3022",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "fbf7acc9c7075c75",
+	"res://data/scenarios/skirmish_heron_fords.tres": "2eed109aa3116f31",
+	"res://data/scenarios/tutorial_basics.tres": "1b0c83cf0d519802",
 }
 
 

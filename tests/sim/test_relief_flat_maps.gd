@@ -46,12 +46,13 @@ extends GdUnitTestSuite
 ## curlew 15d0f94b3ce46d1c, heron 087dc88ba6a073b0, tutorial_basics 334c7709a052215f; ROWS
 ## perf_bases d45e55cb52d70249, tutorial_basics 33c6c632ab67aa26.
 ## Re-pinned for P697f (a layout re-pin, as P852's): STATE_FORMAT 12 adds the row sections
-## "field_best" and "field_stall" after "deploy_cell", so every later section's tag moved by two and
-## REST moved on all seven maps. Each section's content hashed without its tag is equal to main's
-## at 546489164 at tick 600 on all seven, the header scalars and the map included; only the two new
-## columns differ; ROWS did not move. Before: REST perf_arena 4f7769e243c7d81a, perf_bases
-## 31b7836907aec081, perf_air 3f5a869996bf6e49, kestrel a0491564144c3f7a, curlew c6de008412fc8b60,
-## heron 9558c5babdf124f2, tutorial_basics c3174dff59bb68ff.
+## "field_best", "field_stall" and "field_near" after "deploy_cell", so every later section's tag
+## moved by three and REST moved on all seven maps. Each section's content hashed without its tag
+## is equal to main's at 942d6ed85 at tick 600 on all seven, the header scalars and the map
+## included; only the three new columns differ; ROWS did not move. Before: REST perf_arena
+## 4f7769e243c7d81a, perf_bases 31b7836907aec081, perf_air 3f5a869996bf6e49, kestrel
+## a0491564144c3f7a, curlew c6de008412fc8b60, heron 9558c5babdf124f2, tutorial_basics
+## c3174dff59bb68ff.
 
 const SEED: int = 42
 ## The row sections P791 added: all zeros on these maps.
@@ -62,13 +63,13 @@ const TICKS: int = 600
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 2 to the last (every
 ## section after the header and the map), as 16 hex digits, on the base commit.
 const REST: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "ad259072dfea0888",
-	"res://data/scenarios/perf_bases.tres": "4c13d123bd95a785",
-	"res://data/scenarios/perf_air.tres": "6b63f1deec16dc36",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "abbab7121120a1cb",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "db965eb3cf13ca65",
-	"res://data/scenarios/skirmish_heron_fords.tres": "6524b5d989c874f0",
-	"res://data/scenarios/tutorial_basics.tres": "189a13b6df289377",
+	"res://data/scenarios/perf_arena.tres": "7b73d34edcce6145",
+	"res://data/scenarios/perf_bases.tres": "538252a54fc2c37b",
+	"res://data/scenarios/perf_air.tres": "0d2cb2fc820d7e47",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "1a98a8381ffef133",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "1200a87b9d91ba9c",
+	"res://data/scenarios/skirmish_heron_fords.tres": "3bc1100e14f7d2fa",
+	"res://data/scenarios/tutorial_basics.tres": "f66f739842bda043",
 }
 ## path -> the same digest of the parts of sections 2 to 33 only (the 32 row columns before P852,
 ## the exit pair included), equal on `origin/main` at 018eae4e and on P852's tree: the proof that
