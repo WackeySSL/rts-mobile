@@ -16,7 +16,9 @@ const SHEETS: Array[String] = [
 ]
 const MODEL: ArtModel = preload("res://assets/art/models/fossil/refinery.tres")
 const DOCK: Vector2i = Vector2i(1, 3)  ## `data/units/refinery.tres`' dock, south side.
-const FRAME_PATH: Array[String] = ["begin", "offset_px", "heading", "_bay_of", "is_docked"]
+const FRAME_PATH: Array[String] = [
+	"begin", "offset_px", "heading", "_bay_of", "_dock_open", "is_docked"
+]
 const ALLOCATING: Array[String] = [
 	"Array(",
 	".new(",
@@ -94,6 +96,47 @@ func test_the_own_tanker_in_unload_at_its_home_docks_and_turns_side_on() -> void
 	snap.home[tanker] = snap.unit_id[Rig.row_of(snap, &"renew_refinery")]
 	_docks.begin(snap, _sort, 1, 1200.0, _life)
 	assert_bool(_docks.is_docked(tanker)).is_false()  # Not its home.
+
+
+func test_an_own_tanker_unloading_on_a_ring_tile_by_a_blocked_dock_gets_no_snap_and_no_arm(
+) -> void:
+	# B40: with the dock tile blocked, P697e unloads the tanker on a ring tile instead.
+	var snap: MatchSnapshot = _runner.snapshot
+	var tanker: int = Rig.row_of(snap, &"harvester")
+	var refinery: int = Rig.row_of(snap, &"refinery")
+	var enemy: int = Rig.row_of(snap, &"renew_tanker")
+	_docks_after(snap, 0.0)
+	var bay: Vector2i = _docks.bay_point(0)
+	var facing: int = Buildings.facing(
+		snap.map_cols, snap.map_rows, snap.pos_x[refinery], snap.pos_y[refinery], snap.map_symmetry
+	)
+	var tile: Vector2i = Buildings.turned(DOCK, 3, facing) + Vector2i(4, 4)
+	assert_int(_docks.dock_cell(0)).is_equal(tile.y * snap.map_cols + tile.x)
+	var cells: int = snap.map_cols * snap.map_rows
+	var at: int = snap.type_move_class[snap.type_index[tanker]] * cells + _docks.dock_cell(0)
+	assert_int(snap.move_cost[at]).is_greater(0)  # The fixture's dock is open.
+	_stand(snap, tanker, bay + Vector2i(2000, 0))  # Two tiles off: the ring tile it unloads on.
+	snap.harvest_mode[tanker] = World.HarvestMode.UNLOAD
+	snap.home[tanker] = snap.unit_id[refinery]
+	var px: Vector2 = IsoProjection.ground_to_px(bay.x + 2000, bay.y)
+	var settle: float = float(_life.dock_settle_ms)
+	snap.move_cost[at] = 0  # A cliff, water or an older footprint on the dock tile.
+	var enemy_at: int = snap.type_move_class[snap.type_index[enemy]] * cells
+	snap.move_cost[enemy_at + _docks.dock_cell(1)] = 0  # Player 2's dock blocked too.
+	_stand(snap, enemy, _docks.bay_point(1) + Vector2i(0, 400))
+	_docks.begin(snap, _sort, 1, settle * 3.0, _life, true)
+	assert_bool(_docks.is_docked(tanker)).is_false()
+	assert_that(_docks.offset_px(tanker, px)).is_equal(Vector2.ZERO)
+	assert_float(_docks.heading(tanker, 0.3)).is_equal(0.3)  # No side-on turn.
+	assert_bool(_docks.bay_busy(snap.unit_id[refinery])).is_false()  # No arm.
+	assert_bool(_docks.is_docked(enemy)).is_true()  # The enemy path reads public facts only.
+	snap.move_cost[at] = 1  # The dock opens again: it docks exactly as before.
+	_docks.begin(snap, _sort, 1, settle * 6.0, _life, true)
+	assert_bool(_docks.is_docked(tanker)).is_true()
+	assert_bool(_docks.bay_busy(snap.unit_id[refinery])).is_true()
+	assert_float(_milli(_docks.offset_px(tanker, px))).is_equal_approx(
+		float(_life.dock_view_milli), 0.5
+	)
 
 
 func test_the_snap_is_bounded_and_blends_in_and_out_over_the_settle_time() -> void:
