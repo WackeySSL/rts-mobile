@@ -3277,7 +3277,9 @@ in `data/life_settings.tres`): the Weld Shed's welding, flickering flashes (a wh
 halo, the shader's GLOW and tinted glow, additive) and short hot streaks flying off (the shader's JET,
 pointed along their move, cooling and fading, no sprite); the Drone Dock's drone (`drone`, two rotor
 frames, with its `drone_shadow`) flying from the dock to the unit, hovering with a slight bob while
-records keep coming, working the unit with a faint mint flicker, and flying back; a medic squad's soft
+records keep coming, working the unit with a faint mint flicker, and flying back (it takes each
+record's unit position as is, so over a unit that moves it would jump to the new spot; repaired units
+stand still, a known simplification); a medic squad's soft
 halo on the healed unit, the shader's tinted glow (mode 7, `glow_tints`: gold, mint, white-blue; warm
 for the Patchers, mint for the Menders). No cross, no symbol (ADR 0037 section 6), no outline on any
 light. All in AirFx's rings and FxUber item: no new draw call. Each has a pool of its own, so a mass
