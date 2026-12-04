@@ -31,6 +31,22 @@ func test_a_slot_with_no_walk_to_ore_is_left_for_a_reachable_tile() -> void:
 	assert_int(economy._tile_walk(after, head, placed)).is_greater_equal(0)
 
 
+## With no tile of the dense set reaching known ore either (Highlands seed 30: the only known
+## field lies beyond the base's reach), a slot with no walk keeps the spiral: leaving it would only
+## delay the refinery.
+func test_a_slot_with_no_walk_stays_when_no_tile_in_reach_has_one() -> void:
+	var open_place: Vector2i = _place_refinery(_flats(), 1)
+	var world: World = _moated(open_place)
+	var economy: AiEconomy = _economy(1)
+	_place_with(world, economy, 1)
+	var view: PlayerView = PlayerView.of(world, 1)
+	var head: int = view.type_index_of(&"refinery")
+	assert_bool(economy._no_walk(view, head, open_place)).is_true()
+	assert_bool(economy._dense_reaches).is_true()
+	economy._dense_reaches = false
+	assert_bool(economy._no_walk(view, head, open_place)).is_false()
+
+
 ## `_no_walk` answers false for a head that is no refinery, and for a refinery slot whose dock the
 ## walk reaches; the dense order is empty for a head that is no refinery.
 func test_only_a_refinery_with_no_walk_leaves_the_spiral() -> void:

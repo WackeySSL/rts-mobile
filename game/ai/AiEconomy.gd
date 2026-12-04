@@ -71,16 +71,19 @@ var _dense: PackedInt32Array = PackedInt32Array()
 var _misses: int = 0
 var _miss_head: int = -1
 var _dense_resume: int = 0
-## The dense fallback's order for a refinery head (plan row P697i, docs/plans/2026-12-04-p697i-
-## refinery-slot-reach.md): `_dense`'s indexes by the walk from the dock point a refinery would have
-## on each tile to the nearest known own-kind ore, made for `_dense_for` (the head, the buildings
-## placed and the ore cells known) and kept until one of those changes. Empty for any other head.
+## The dense set's order for a refinery head that left its spiral slot (plan row P697i, docs/plans/
+## 2026-12-04-p697i-refinery-slot-reach.md): `_dense`'s indexes by the walk from the dock point a
+## refinery would have on each tile to the nearest known own-kind ore, made for `_dense_for` (the
+## head, the buildings placed and the ore cells known) and kept until one of those changes. Empty
+## for any other head.
 var _dense_order: PackedInt32Array = PackedInt32Array()
 var _dense_for: Vector3i = Vector3i(-1, -1, -1)
 ## What `_dense_order` was ranked with: the known costs of the tanker's class and the walk from the
-## known own-kind ore cells over them (empty when none is known).
+## known own-kind ore cells over them (empty when none is known); `_dense_reaches` is true when the
+## walk reaches the dock point of at least one tile of the dense set.
 var _walk_costs: PackedByteArray = PackedByteArray()
 var _walk_ground: PackedInt32Array = PackedInt32Array()
+var _dense_reaches: bool = false
 ## True while the head searches the dense set because its spiral slot had no walk (`_no_walk`).
 var _dense_now: bool = false
 ## The base's layout, kept once found (`_orient`): the quarter turns (0 to 3, clockwise on the
@@ -403,14 +406,14 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 ## The dense fallback's think: at most `_tries_max` `placement` calls over the tile offsets of
 ## `_dense` from `_dense_resume`, each turned into the base's own frame (`_frame_tile`, as a spiral
 ## slot is), so mirrored and transposed bases try mirrored tiles in the same order. The first OK
-## wins; a think that finds none moves the resume index on by the calls made. A refinery head tries
-## them in `_dense_by_walk`'s order (P697i), every other head ring by ring. A refinery head also
-## comes here, before a full cycle of misses, when its spiral slot has no walk (`_dense_now`).
+## wins; a think that finds none moves the resume index on by the calls made. A refinery head whose
+## spiral slot had no walk comes here before a full cycle of misses (`_dense_now`, P697i) and tries
+## the tiles in `_dense_by_walk`'s order; every other search goes ring by ring, as before.
 func _place_dense(view: PlayerView, head: int, memory: AiMemory, out: Array[Command]) -> void:
 	var count: int = _dense.size() / 2
 	var start: int = posmod(_dense_resume, count)
 	var tries: int = mini(_tries_max, count)
-	var order: PackedInt32Array = _dense_by_walk(view, head)
+	var order: PackedInt32Array = _dense_by_walk(view, head) if _dense_now else PackedInt32Array()
 	for step: int in tries:
 		var at: int = (start + step) % count
 		if not order.is_empty():
@@ -450,6 +453,7 @@ func _dense_by_walk(view: PlayerView, head: int) -> PackedInt32Array:
 	_dense_for = key
 	_dense_order = PackedInt32Array()
 	_walk_ground = PackedInt32Array()
+	_dense_reaches = false
 	if ore.is_empty():
 		return _dense_order
 	var move_class: int = view.type_move_class[_harvester_type]
@@ -463,6 +467,7 @@ func _dense_by_walk(view: PlayerView, head: int) -> PackedInt32Array:
 		var tile: Vector2i = _frame_tile(view, head, Vector2i(_dense[at * 2], _dense[at * 2 + 1]))
 		var steps: int = _tile_walk(view, head, tile)
 		var far: int = 1 if steps < 0 else 0
+		_dense_reaches = _dense_reaches or steps >= 0
 		keys.append((((far << 24) + maxi(steps, 0)) * count) + at)
 	keys.sort()
 	for value: int in keys:
@@ -471,9 +476,11 @@ func _dense_by_walk(view: PlayerView, head: int) -> PackedInt32Array:
 
 
 ## True when a refinery `head` on `tile` would have no walk from any known own-kind ore to its dock
-## point (P697i, `_tile_walk` -1); false for any other head, or with no such ore known.
+## point (P697i, `_tile_walk` -1) while some tile of the dense set has one; false for any other
+## head, with no such ore known, or when no tile in reach has a walk either (the known ore lies
+## beyond what the base can reach, and leaving the spiral would gain nothing).
 func _no_walk(view: PlayerView, head: int, tile: Vector2i) -> bool:
-	if _dense_by_walk(view, head).is_empty():
+	if _dense_by_walk(view, head).is_empty() or not _dense_reaches:
 		return false
 	return _tile_walk(view, head, tile) < 0
 

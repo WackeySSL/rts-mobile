@@ -69,7 +69,12 @@ The authored maps use the same spiral, so a fix must be kept off them by a condi
 ### A. Rank the dense fallback's tiles by the dock walk (built, does not help)
 
 A built alone placed the tail cases exactly as before, because the dense fallback is never reached
-there (see the correction above). Its order is kept, as the dense set A′ falls back to.
+there (see the correction above). Its order is kept only for the search A′ starts; the plain
+fallback (after a full cycle of spiral misses) keeps its ring order. With the walk order there too,
+a corner base's first refinery moved on Highlands: seed 27 gained (harvested 3,000 → 31,500 a
+side), but seed 30 lost (one side 24,750 → 8,100: its first refinery stood 150 ticks later at a
+site whose field ran dry, and it never built a second). The AI knows little ore that early, so the
+walk order is not used there.
 
 When the refinery head reaches the dense fallback, order `_dense`'s offsets by the walk from the
 dock point each would have to the nearest known own-kind ore cell, instead of ring by ring. The
@@ -115,8 +120,9 @@ Change `place_stride_tiles` (4) or `spiral_slots` (64) for every base.
 
 ### A′. Leave the spiral when its legal slot has no walk to ore (no new number)
 For a refinery head: when the first legal spiral slot's dock has **no walk** to any known own-kind
-ore cell (-1), do not take it; try the legal tiles within the spiral's reach in A's walk order
-(dense set, ranked by the dock walk). Otherwise the spiral places as today.
+ore cell (-1), while some tile within the spiral's reach has one, do not take it; try the legal
+tiles within the spiral's reach in A's walk order (dense set, ranked by the dock walk). Otherwise
+the spiral places as today.
 - **Fixes** River Valley s3 (unreachable). **Does not fix** Highlands s3 (reachable, 26–30 tiles).
 - **Authored openings:** an authored refinery slot with no walk to ore would be a broken map; the
   merge guard (identical authored hashes) shows none moves.
