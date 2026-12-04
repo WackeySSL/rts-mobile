@@ -128,23 +128,36 @@ func test_a_stack_splits_as_mirror_images_on_a_transpose_map(
 
 
 ## Mirrored refineries with a free tanker twice each earn the same in 3000 ticks on the transpose
-## fixture, within 1 %. The cadences that hang on a row's id ((tick + id) % period: the retry, the
-## ore and unload ticks and the line check) would shift one seat against the other by the gap of
-## their ids, so the test sets them to 1; the rest is geometry, the ties above.
+## fixture, within one load (a tanker's capacity, `type_harvest`) at every sample of 150 ticks and
+## at the end. The cadences that hang on a row's id ((tick + id) % period: the retry, the ore and
+## unload ticks and the line check) would shift one seat against the other by the gap of their ids,
+## so the test sets them to 1; the rest is geometry, the ties above. Not to the credit: FlowCache
+## integrates fields in request order, so the second seat's first field can complete a tick later
+## and one load can land a sample apart. That order bias is the P195g family (the lead's log row
+## 99), not this rule's.
 func test_mirrored_refineries_earn_the_same_on_a_transpose_map() -> void:
 	for origin: Vector2i in ORIGINS:
-		var earned: Vector2i = _harvest(origin)
+		var run: Dictionary = _harvest(origin)
+		var earned: Vector2i = run["earned"]
+		var load: int = run["load"]
 		assert_int(earned.x).is_greater(3000)
 		(
-			assert_int(absi(earned.x - earned.y) * 100)
+			assert_int(absi(earned.x - earned.y))
 			. override_failure_message("%s: %s" % [origin, earned])
-			. is_less_equal(earned.x)
+			. is_less_equal(load)
+		)
+		(
+			assert_int(run["worst"])
+			. override_failure_message("%s: worst gap at a sample" % origin)
+			. is_less_equal(load)
 		)
 
 
-## The credits harvested after 3000 ticks by (player 1, player 2) with the refinery of player 1 at
-## `origin` and player 2's on the transpose, the cadences of the id switched off.
-func _harvest(origin: Vector2i) -> Vector2i:
+## After 3000 ticks with the refinery of player 1 at `origin` and player 2's on the transpose, the
+## cadences of the id switched off: "earned", the credits harvested by (player 1, player 2);
+## "worst", the largest gap between the two at a sample every 150 ticks; "load", a tanker's
+## capacity.
+func _harvest(origin: Vector2i) -> Dictionary:
 	var world: World = _fixture()
 	world.harvest_retry_ticks = 1
 	world.harvest_resume_ticks = 0
@@ -156,7 +169,17 @@ func _harvest(origin: Vector2i) -> Vector2i:
 	var second: int = world.index_of(world.add_building(2, type, origin.y, origin.x))
 	for row: int in [first, first, second, second]:
 		assert_bool(ProductionSpawn.spawn_free(world, row)).is_true()
+	var load: int = 0
+	for row: int in world.unit_count():
+		load = maxi(load, world.type_harvest[world.type_index[row]])
 	var none: Array[Command] = []
-	for _tick: int in 3000:
+	var worst: int = 0
+	for tick: int in range(1, 3001):
 		Sim.step(world, none)
-	return Vector2i(world.stat_harvested[1], world.stat_harvested[2])
+		if tick % 150 == 0:
+			worst = maxi(worst, absi(world.stat_harvested[1] - world.stat_harvested[2]))
+	return {
+		"earned": Vector2i(world.stat_harvested[1], world.stat_harvested[2]),
+		"worst": worst,
+		"load": load,
+	}
