@@ -12,11 +12,14 @@ const IDS: Array[StringName] = [
 	&"fossil_strike",
 	&"renew_hq",
 	&"renew_refinery",
-	&"renew_factory"
+	&"renew_factory",
+	&"renew_airfield"
 ]
 const DETAIL: String = "res://assets/art/models/%s/%s_detail.tres"
 ## The Facet ids (P645a); every other is Ironward.
-const FACET: Array[StringName] = [&"renew_hq", &"renew_refinery", &"renew_factory"]
+const FACET: Array[StringName] = [
+	&"renew_hq", &"renew_refinery", &"renew_factory", &"renew_airfield"
+]
 
 
 func _path(id: StringName) -> String:
