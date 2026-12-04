@@ -159,14 +159,16 @@ static func run(world: World, budget: int) -> void:
 		world.kernels.flow(world, budget)
 		return
 	world.flow.recount(world.field, world.unit_count())
-	world.stats[World.Stat.FLOW_CELLS] += world.flow.advance(world.move_cost, budget)
+	world.stats[World.Stat.FLOW_CELLS] += world.flow.advance(world.move_cost, budget, world)
 
 
 ## Settles at most `budget_cells` cells and returns how many it settled. The field with the
 ## lowest request number keeps the whole budget until it completes; a field that completes at
 ## once (a key `costs` cannot integrate) settles nothing, so the next one is served in the same
-## call. `costs` is the World's `move_cost`.
-func advance(costs: PackedByteArray, budget_cells: int) -> int:
+## call. `costs` is the World's `move_cost`. With `world` (run() passes it), a field that completes
+## swaps in costs its units have not measured their progress on: every row on that slot starts the
+## field yield's record again (P697f-3, ADR 0008 section 2's note), as on a new field.
+func advance(costs: PackedByteArray, budget_cells: int, world: World = null) -> int:
 	var settled: int = 0
 	while settled < budget_cells:
 		var slot: int = _oldest_request()
@@ -176,9 +178,27 @@ func advance(costs: PackedByteArray, budget_cells: int) -> int:
 			fields[slot].begin(key_goal[slot], key_class[slot], costs, cols, rows)
 			status[slot] = Status.ACTIVE
 		settled += fields[slot].advance(budget_cells - settled)
+		# A pick is a WAITING slot (begun here) or an ACTIVE one with cells left, so a field with
+		# none left after the pick has just swapped its buffers.
+		if fields[slot].pending == 0 and world != null:
+			_restart_yield(world, slot)
 		if fields[slot].pending == 0 and again[slot] != 0:
 			_request(slot)
 	return settled
+
+
+## The field yield's record of every row on `slot` starts again (`Movement.reset_nav`'s values):
+## the costs it was measured against are gone. Event cadence: once per completed field.
+static func _restart_yield(world: World, slot: int) -> void:
+	var slot_of: PackedInt32Array = world.field
+	var field_best: PackedInt32Array = world.field_best
+	var field_near: PackedInt32Array = world.field_near
+	var field_stall: PackedInt32Array = world.field_stall
+	for row: int in world.unit_count():
+		if slot_of[row] == slot:
+			field_best[row] = FlowField.UNREACHED
+			field_near[row] = FlowField.UNREACHED
+			field_stall[row] = 0
 
 
 ## The map is now `map_version`: a referenced slot of another version re-integrates under the new

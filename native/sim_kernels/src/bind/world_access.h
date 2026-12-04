@@ -153,9 +153,9 @@ struct Entry {
 	X(WORLD, nav_next, I32, ROWS, PH_T | PH_I) \
 	X(WORLD, best_dist, I32, ROWS, PH_T | PH_I) \
 	X(WORLD, stall, I32, ROWS, PH_T | PH_I) \
-	X(WORLD, field_best, I32, ROWS, PH_T | PH_I) \
-	X(WORLD, field_stall, I32, ROWS, PH_T | PH_I) \
-	X(WORLD, field_near, I32, ROWS, PH_T | PH_I) \
+	X(WORLD, field_best, I32, ROWS, PH_F | PH_T | PH_I) \
+	X(WORLD, field_stall, I32, ROWS, PH_F | PH_T | PH_I) \
+	X(WORLD, field_near, I32, ROWS, PH_F | PH_T | PH_I) \
 	X(WORLD, fog_cell, I32, ROWS, PH_G) \
 	X(WORLD, offline_until, I32, ROWS, PH_G) \
 	X(WORLD, intent_x, I32, MAX_ROWS, PH_S | PH_I) \

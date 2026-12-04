@@ -37,11 +37,12 @@ const SLOTS: int = 8
 ## INTEGRATE's list is 57 (P793: `exit_left`, ADR 0060 section 3; AI1: `again`; P697f:
 ## `map_symmetry`, best_neighbour's transpose tie, and `field_stall_tiles`, `field_best`,
 ## `field_stall` and `field_near`, the field yield) and TARGETING's 48 with P697f's three
-## columns, which its reset_row clears; FLOW's is 28
-## (AI1: `again`, and `requests`, which its re-request writes).
+## columns, which its reset_row clears; FLOW's is 31
+## (AI1: `again`, and `requests`, which its re-request writes; P697f-3: the three field yield
+## columns, which a completed field restarts).
 ## FOG's list is 30 (P573: `blackout_sight_cut` and `offline_until`, ADR 0047 section 2, made
 ## it 27; P682: `raised`, `mask_flies` and `height`, ADR 0055 section 4).
-const LIST_SIZES: Dictionary[int, int] = {1: 28, 3: 48, 5: 22, 6: 57, 10: 30}
+const LIST_SIZES: Dictionary[int, int] = {1: 31, 3: 48, 5: 22, 6: 57, 10: 30}
 ## A status is the table index of the first bad name times FAULT_COUNT, plus its fault.
 const FAULT_PHASE: int = 1
 const FAULT_OWNER: int = 2
@@ -80,6 +81,9 @@ const ANY_NAMES: Array[String] = [
 const FLOW_NAMES: Array[String] = [
 	"WORLD.unit_id",
 	"WORLD.field",
+	"WORLD.field_best",
+	"WORLD.field_stall",
+	"WORLD.field_near",
 	"WORLD.stats",
 	"WORLD.move_cost",
 	"FLOW.cols",
