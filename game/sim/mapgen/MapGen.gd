@@ -7,7 +7,7 @@ extends RefCounted
 
 ## Moves with every change to the output: the generator code and the preset data together (the
 ## digest test in tests/sim/mapgen pins both). An app generates only its own version.
-const VERSION: int = 10
+const VERSION: int = 11
 
 const REFUSE_VERSION: String = "made with another version of the game"
 
