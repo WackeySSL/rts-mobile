@@ -2,7 +2,10 @@ extends GdUnitTestSuite
 ## FlowField.best_neighbour breaks an equal-cost tie by the goal, not by the scan order (seat
 ## symmetry, ADR 0033): the larger dot product of the step with (goal - cell), then the larger cross
 ## product. Both are unchanged by a turn of the map, so a field turned by a half turn (or a quarter
-## turn on a square map) names the turned step from the turned cell. Random terrain with many
+## turn on a square map) names the turned step from the turned cell. A transpose is a reflection and
+## turns the cross product's sense, so on a transpose map a cell below the main diagonal takes the
+## smaller cross product (P697f): a transposed field then names the transposed step from every cell
+## off the diagonal. Random terrain with many
 ## equal-cost neighbours, fixed seeds, 64 x 64 and a wide map; the C++ kernel runs the same rule
 ## (tests/sim/native/test_flow_tiebreak_lockstep.gd).
 
@@ -51,6 +54,70 @@ func _agree(field: FlowField, turned: FlowField, to_turned: Callable, cells: int
 		)
 		named += int(step != -1)
 	return named
+
+
+## P697f: on a transpose map a field and its transpose name transposed steps from every cell off the
+## main diagonal, rocky or open, for several goals. Without the transpose rule (the half-turn tie on
+## both sides) some cells disagree, so the test sees the rule.
+func test_a_transposed_field_names_the_transposed_step_off_the_diagonal() -> void:
+	var side: int = 64
+	var cells: int = side * side
+	var flip: Callable = func(cell: int) -> int: return (cell % side) * side + cell / side
+	var differ: int = 0
+	for seed: int in SEEDS:
+		for rocky: bool in [false, true]:
+			for goal: int in [seed * 7 % cells, 31 * 64 + 17, 5 * 64 + 40]:
+				var costs: PackedByteArray = _terrain(seed, side, side, goal, rocky)
+				var turned: PackedByteArray = PackedByteArray()
+				turned.resize(cells)
+				for cell: int in cells:
+					turned[flip.call(cell)] = costs[cell]
+				var field: FlowField = _field(costs, side, side, goal)
+				var other: FlowField = _field(turned, side, side, flip.call(goal))
+				var named: int = 0
+				for cell: int in cells:
+					if cell / side == cell % side:
+						# The diagonal maps onto itself: no tie rule mirrors there, so it keeps the
+						# half-turn tie.
+						(
+							assert_int(field.best_neighbour(cell, true))
+							. override_failure_message("diagonal cell %d" % cell)
+							. is_equal(field.best_neighbour(cell))
+						)
+						continue
+					var step: int = field.best_neighbour(cell, true)
+					var expected: int = -1 if step == -1 else int(flip.call(step))
+					(
+						assert_int(other.best_neighbour(int(flip.call(cell)), true))
+						. override_failure_message("seed %d goal %d cell %d" % [seed, goal, cell])
+						. is_equal(expected)
+					)
+					named += int(step != -1)
+					var plain: int = other.best_neighbour(int(flip.call(cell)))
+					differ += int(
+						(
+							field.best_neighbour(cell) != -1
+							and (
+								plain
+								!= (
+									-1
+									if field.best_neighbour(cell) == -1
+									else int(flip.call(field.best_neighbour(cell)))
+								)
+							)
+						)
+					)
+				assert_int(named).is_greater(cells / 2)
+				# With no goal every tie is level and goes to the first step in scan order, on
+				# either side of the diagonal.
+				field.goal_cell = -1
+				for cell: int in cells:
+					(
+						assert_int(field.best_neighbour(cell, true))
+						. override_failure_message("unaimed cell %d" % cell)
+						. is_equal(field.best_neighbour(cell))
+					)
+	assert_int(differ).is_greater(0)
 
 
 func test_a_half_turned_field_names_the_half_turned_step_on_64_by_64() -> void:

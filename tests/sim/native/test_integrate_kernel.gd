@@ -36,6 +36,7 @@ const INTEGRATE_NAMES: Array[String] = [
 	"WORLD.stall_ticks",
 	"WORLD.stall_range_spacings",
 	"WORLD.attack_rekey_milli",
+	"WORLD.map_symmetry",
 	"WORLD.unit_id",
 	"WORLD.type_index",
 	"WORLD.pos_x",
