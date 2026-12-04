@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "cases.h"
+#include "flow.h"
 #include "targeting.h"
 #include "views.h"
 

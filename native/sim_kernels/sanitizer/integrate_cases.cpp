@@ -578,13 +578,15 @@ void no_map(Tally &tally) {
 }
 
 // The rules at their edges: a period of 0 and 1, stall_ticks 0 and 1, no reach, no re-key distance, and rows of no
-// units at all.
+// units at all. stall_ticks 0 is not a valid rule while the field yield is on (its window divides by 2 * stall_ticks;
+// P697f, test_movement_field_yield pins the shipped rules), so that edge runs with field_stall_tiles 0.
 void rule_edges(Tally &tally) {
 	Stream stream = { 99 };
 	for (const int64_t value : { int64_t(0), int64_t(1), int64_t(2) }) {
 		State state = make_scene(stream, 20, 12, 4, 60, 9);
 		state.rules.line_check_period_ticks = value;
 		state.rules.stall_ticks = value;
+		state.rules.field_stall_tiles = value == 0 ? 0 : state.rules.field_stall_tiles;
 		state.rules.stall_range_spacings = value;
 		state.rules.attack_rekey_milli = value * 600;
 		play(state, 40, tally);
