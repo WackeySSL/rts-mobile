@@ -62,6 +62,8 @@ static func walk_from(
 ## over `costs` for `move_class`; -1 where it cannot walk. 10 a straight step and 14 a diagonal one
 ## that cuts no closed corner, as ReliefFacts' ground distance counts. A start is 0 whatever its own
 ## cost. Dial's buckets: the steps are 10 or 14, so the cells are settled in order of distance.
+## The buckets allocate inside the loop (`# alloc-ok`): this runs at event cadence, once per
+## refinery search, never in a tick.
 @warning_ignore("integer_division")
 static func walk_from_cells(
 	costs: PackedByteArray, move_class: int, cols: int, lines: int, starts: PackedInt32Array
@@ -82,7 +84,7 @@ static func walk_from_cells(
 	var level: int = 0
 	var top: int = 0
 	while level <= top:
-		var bucket: Array = buckets.get(level, [])
+		var bucket: Array = buckets.get(level, [])  # alloc-ok
 		buckets.erase(level)
 		for here: int in bucket:
 			if dist[here] != level:
@@ -106,7 +108,7 @@ static func walk_from_cells(
 				if dist[next] < 0 or through < dist[next]:
 					dist[next] = through
 					if not buckets.has(through):
-						buckets[through] = []  # alloc-ok: event cadence, once per refinery search
+						buckets[through] = []  # alloc-ok
 					(buckets[through] as Array).append(next)
 					top = maxi(top, through)
 		level += 1
