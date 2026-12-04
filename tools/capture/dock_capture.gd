@@ -9,7 +9,8 @@ extends Node
 ##     res://tools/capture/dock_capture.tscn -- --out=<dir> --faction=fossil|renew [--tag=landscape]
 ## The Xvfb screen must match the resolution (1440x2560 for portrait): the HUD keeps to the
 ## display's safe area, and Xvfb's default 1280x1024 screen squeezes it mid-window.
-## Writes `<tag>-<faction>-arriving.png` and `<tag>-<faction>-docked.png` at zoom 1.
+## Writes `<tag>-<faction>-arriving.png` and `<tag>-<faction>-docked.png` at zoom 1. `--block` (B40)
+## makes the dock tile impassable first, so the tanker unloads on a ring tile (P697e).
 
 const MAIN_SCENE: String = "res://scenes/main.tscn"
 const SCENARIO: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
@@ -26,6 +27,7 @@ var _frames: int = 0
 var _phase: int = 0
 var _wait: int = 0
 var _shot: String = ""
+var _block: bool = false
 
 
 func _ready() -> void:
@@ -34,6 +36,8 @@ func _ready() -> void:
 			_out = arg.trim_prefix("--out=")
 		elif arg.begins_with("--tag="):
 			_tag = arg.trim_prefix("--tag=")
+		elif arg == "--block":
+			_block = true
 		elif arg.begins_with("--faction="):
 			_faction = arg.trim_prefix("--faction=")
 	if _out.is_empty():
@@ -93,6 +97,14 @@ func _process(_delta: float) -> void:
 func _start() -> void:
 	var world: World = _runner().world
 	var row: int = _tanker()
+	if _block:  # The first terrain the tanker cannot cross, on the dock tile.
+		var cell: int = (REFINERY_TILE.y + 3) * world.map_cols + REFINERY_TILE.x + 1
+		var move_class: int = world.type_move_class[world.type_index[row]]
+		for kind: int in world.terrain_ids.size():
+			world.set_terrain(cell, kind)
+			if not world.is_passable(cell, move_class):
+				break
+		print("dock_capture: dock tile blocked: ", not world.is_passable(cell, move_class))
 	world.cargo[row] = world.type_harvest[world.type_index[row]]
 	world.harvest_mode[row] = World.HarvestMode.RETURN
 	_runner().run_ticks(1)
