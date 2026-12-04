@@ -195,13 +195,30 @@ jobs:
           bash scripts/ci/test-shard-tests.sh
           python3 -I scripts/ci/shard-tests.py --check 4
 
+      # B39: ffmpeg's 87 packages come from the runner cache, not a slow mirror; saved right after the
+      # install (not at job end), so a later failing suite still keeps them.
+      - name: Restore the cached .deb files
+        id: apt-debs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/apt-debs
+          key: apt-${{ runner.os }}-${{ runner.arch }}-binutils-ffmpeg-v1
+          restore-keys: apt-${{ runner.os }}-${{ runner.arch }}-
+
       # verify.sh builds the C++ kernels first and checks their format last (ADR 0013 section 10).
       - name: Install the native toolchain (SCons, clang-format, binutils)
         timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min
         run: |
           pipx install "scons==${SCONS_VERSION}"
           pipx install "clang-format==${CLANG_FORMAT_VERSION}"
-          bash scripts/ci/apt-install.sh binutils ffmpeg
+          APT_DEB_CACHE="$HOME/.cache/apt-debs" bash scripts/ci/apt-install.sh binutils ffmpeg
+
+      - name: Save the .deb files
+        if: steps.apt-debs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/apt-debs
+          key: apt-${{ runner.os }}-${{ runner.arch }}-binutils-ffmpeg-v1
 
       # The native caches (ADR 0013 section 8). build-native.sh owns the pins and prints the key. The key
       # is assigned first, so a failing build-native.sh fails this step with its own message (inside
@@ -329,13 +346,30 @@ jobs:
       - name: Install Godot (editor + web no-threads templates only)
         run: bash scripts/ci/install-godot.sh
 
+      # B39: ffmpeg's 87 packages come from the runner cache, not a slow mirror; saved right after the
+      # install (not at job end), so a later failing suite still keeps them.
+      - name: Restore the cached .deb files
+        id: apt-debs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/apt-debs
+          key: apt-${{ runner.os }}-${{ runner.arch }}-binutils-ffmpeg-v1
+          restore-keys: apt-${{ runner.os }}-${{ runner.arch }}-
+
       # The suites need the kernel library (SCons, binutils) and ffmpeg (the music generator's test); not
       # gdtoolkit or clang-format, which the checks job uses.
       - name: Install the native toolchain (SCons, binutils, ffmpeg)
         timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min
         run: |
           pipx install "scons==${SCONS_VERSION}"
-          bash scripts/ci/apt-install.sh binutils ffmpeg
+          APT_DEB_CACHE="$HOME/.cache/apt-debs" bash scripts/ci/apt-install.sh binutils ffmpeg
+
+      - name: Save the .deb files
+        if: steps.apt-debs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/apt-debs
+          key: apt-${{ runner.os }}-${{ runner.arch }}-binutils-ffmpeg-v1
 
       - name: Read the native cache key
         id: native-key

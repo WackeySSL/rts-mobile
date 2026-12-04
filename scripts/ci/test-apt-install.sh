@@ -67,6 +67,15 @@ run 1 "three failed tries give up" fail fail fail -- binutils
 what_check="... with a clear message"
 check grep -q "giving up on 'binutils' after 3 tries" "$root/out"
 
+mkdir -p "$root/debs" "$root/archives"
+touch "$root/debs/ffmpeg_1.deb" "$root/archives/binutils_1.deb"
+APT_DEB_CACHE="$root/debs" APT_ARCHIVES="$root/archives" run 0 "cached debs go in first and the archive back after" -- binutils ffmpeg
+what_check="... the same install call, the cached deb in the archive, the archive's debs in the cache"
+check grep -Fxq "apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y --no-install-recommends binutils ffmpeg" "$root/log"
+check test "$(calls)" = 2
+check test -e "$root/archives/ffmpeg_1.deb"
+check test -e "$root/debs/binutils_1.deb"
+
 run 2 "no package named" --
 
 [ "$fails" -eq 0 ] && echo "test-apt-install: all cases pass" || exit 1
