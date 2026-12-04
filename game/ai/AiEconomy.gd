@@ -86,6 +86,10 @@ var _ore: Vector2i = Vector2i(-1, -1)
 ## depends only on the head's footprint, `_ore` and `_turns`, which do not change.
 var _ore_head: int = -1
 var _ore_order: PackedInt32Array = PackedInt32Array()
+## What `_ore_order` was ranked for besides the head (P697g): the aim and the buildings placed, so a
+## new aim or a new building of the base (one can block a dock or the walk) ranks the slots again.
+var _ore_aim: Vector2i = Vector2i(-1, -1)
+var _ore_placed: int = -1
 
 ## The types as indexes of the view's roster (MISSING: the roster lacks it), found on the first run
 ## (the rules never change in a match): the steps that a tab builds, the tanker, the defence and, of
@@ -359,9 +363,11 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 	if near:
 		order = _nearest_first(view, head, aim, slots)
 	elif ore:
-		if _ore_head != head:
+		if _ore_head != head or _ore_aim != aim or _ore_placed != placed:
 			_ore_head = head
-			_ore_order = _nearest_first(view, head, aim, slots)
+			_ore_aim = aim
+			_ore_placed = placed
+			_ore_order = _walk_first(view, head, aim, slots)
 		order = _ore_order
 	var start: int = posmod(memory.spiral_resume, slots)
 	var tries: int = mini(_tries_max, slots)
@@ -550,6 +556,90 @@ func _own_kind(view: PlayerView) -> int:
 	if _harvester_type == _NONE or _harvester_type < 0 or _harvester_type >= kinds.size():
 		return -1
 	return kinds[_harvester_type]
+
+
+## The refinery head's slot indexes by the tankers' walk (plan row P697g, docs/plans/2026-12-04-
+## p697g-refinery-walk.md): for each slot, the point its tankers would unload at there (the sim's
+## own rule, `Harvest.dock_point`: the dock turned to the slot's facing, P697e's ring tile when it
+## is closed) and the walk from the ore cell `aim` to it over the ground the player knows
+## (`KnownGround`). The walk goes round the slot's own footprint: the least, over the slot's ring
+## tiles, of the walk to the tile plus the steps along the ring from it to the point. Order: slots
+## whose point the walk reaches first, by walk, then by `_nearest_first`'s distance, then the lower
+## index; slots it cannot reach after those, by distance and index. The slots are in the base's
+## own frame, so mirrored seats rank mirrored slots alike. With no harvester type the order is
+## `_nearest_first`'s.
+@warning_ignore("integer_division")
+func _walk_first(view: PlayerView, head: int, aim: Vector2i, slots: int) -> PackedInt32Array:
+	if _harvester_type == _NONE or _harvester_type < 0:
+		return _nearest_first(view, head, aim, slots)
+	var move_class: int = view.type_move_class[_harvester_type]
+	var cols: int = view.map_cols
+	var lines: int = view.map_rows
+	var costs: PackedByteArray = KnownGround.costs_of(view, move_class)
+	var walk: PackedInt32Array = KnownGround.walk_from(
+		costs, move_class, cols, lines, aim.y * cols + aim.x
+	)
+	var size: Vector2i = Vector2i(view.type_foot_w[head], view.type_foot_h[head])
+	var dock: Vector2i = view.dock_of(head)
+	var keys: PackedInt64Array = PackedInt64Array()
+	for slot: int in slots:
+		var tile: Vector2i = _slot_tile(view, head, slot)
+		var facing: int = Buildings.facing(
+			cols,
+			lines,
+			tile.x * PlayerView.MILLI_PER_TILE + size.x * PlayerView.TILE_CENTRE,
+			tile.y * PlayerView.MILLI_PER_TILE + size.y * PlayerView.TILE_CENTRE,
+			view.map_symmetry
+		)
+		var back: bool = (
+			view.map_symmetry == MapRelief.SYM_TRANSPOSE
+			and (facing == Buildings.Facing.EAST or facing == Buildings.Facing.NORTH)
+		)
+		var point: Vector3i = Harvest.dock_point(
+			tile, size, Buildings.turned(dock, size.x, facing), back, costs, move_class, cols, lines
+		)
+		var steps: int = _ring_walk_to(walk, tile, size, Vector2i(point.x, point.y), cols, lines)
+		var dx: int = tile.x * 2 + size.x - (aim.x * 2 + 1)
+		var dy: int = tile.y * 2 + size.y - (aim.y * 2 + 1)
+		var far: int = 1 if steps < 0 else 0
+		keys.append((((far << 20) + maxi(steps, 0)) << 29) + (dx * dx + dy * dy) * slots + slot)
+	keys.sort()
+	var order: PackedInt32Array = PackedInt32Array()
+	for key: int in keys:
+		order.append(key % slots)
+	return order
+
+
+## The walk to `point`, a tile on the ring of the footprint at `origin` of `size`, that goes round
+## the footprint: the least, over the ring tiles the walk reaches, of the walk there plus 10 a ring
+## step from there to `point` (the shorter way round). -1 when none is reached or `point` is not
+## on the ring (a dock with no open ring tile keeps its own tile, which `walk` gives then).
+static func _ring_walk_to(
+	walk: PackedInt32Array, origin: Vector2i, size: Vector2i, point: Vector2i, cols: int, lines: int
+) -> int:
+	var length: int = ProductionSpawn.ring_length(size)
+	var at_point: int = -1
+	for at: int in length:
+		if ProductionSpawn.ring_tile(origin, size, at) == point:
+			at_point = at
+			break
+	if at_point < 0:
+		if point.x < 0 or point.y < 0 or point.x >= cols or point.y >= lines:
+			return -1
+		return walk[point.y * cols + point.x]
+	var best: int = -1
+	for at: int in length:
+		var tile: Vector2i = ProductionSpawn.ring_tile(origin, size, at)
+		if tile.x < 0 or tile.y < 0 or tile.x >= cols or tile.y >= lines:
+			continue
+		var there: int = walk[tile.y * cols + tile.x]
+		if there < 0:
+			continue
+		var round: int = absi(at - at_point)
+		var steps: int = there + 10 * mini(round, length - round)
+		if best < 0 or steps < best:
+			best = steps
+	return best
 
 
 ## The slot indexes by distance of the footprint of `head` (its centre) from the tile `aim`, nearest

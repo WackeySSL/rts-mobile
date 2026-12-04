@@ -18,7 +18,10 @@ const NoArmy: GDScript = preload("res://tests/ai/support/no_army.gd")
 ## tree with SEAT1 (one think-slot order per seat). Before: 3895.
 ## P825 (exception 36, whole fields: each side mines only the fields nearer its base) moved it from
 ## 3880 back to 3745, P812's value before it.
-const SCOUT_MOVE_TICK: int = 3745
+## P697g (the refinery site by the tankers' walk, an authored-play change the lead takes to Michael
+## before merge) moved it from 3745: the first refinery stands on another slot, so the build and
+## the reserve run on a slightly different clock.
+const SCOUT_MOVE_TICK: int = 3730
 const MATCH_TICKS: int = 6000
 
 # --- The scout ---------------------------------------------------------------------------------
