@@ -42,6 +42,7 @@ struct Types {
 struct Rules {
 	int64_t map_cols = 0, map_rows = 0, map_w = 0, map_h = 0, map_version = 0, tick = 0;
 	int64_t line_check_period_ticks = 0, stall_ticks = 0, stall_range_spacings = 0, attack_rekey_milli = 0;
+	int64_t field_stall_tiles = 0; // P697f: the field stall, in tiles of the unit's own speed (0: off)
 };
 
 // The slot objects of FlowCache.fields as the pass reaches them: the bind layer over the Godot objects, the sanitizer

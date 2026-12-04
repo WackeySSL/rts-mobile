@@ -219,6 +219,7 @@ var separation_push_max: int = 0
 var separation_coincident_divisor: int = 0
 var stall_ticks: int = 0
 var stall_range_spacings: int = 0
+var field_stall_tiles: int = 0
 var attack_rekey_milli: int = 0
 var max_projectiles: int = 0
 var max_rows: int = 0

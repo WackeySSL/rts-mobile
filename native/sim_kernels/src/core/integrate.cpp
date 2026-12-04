@@ -171,6 +171,14 @@ void Pass::refresh_next(int64_t row, int64_t cell, int64_t move_class) {
 	int64_t next = -1;
 	if (field.complete) {
 		next = flow::best_neighbour(field, cell);
+		// The field stall's progress mark (P697f; Movement._refresh_next): best_dist holds -1 - the lowest field cost of a
+		// cell the unit entered on this field; a lower one starts the stall count again, and a mark of 0 or more (a
+		// distance, or the reset of a new field) is replaced.
+		const int64_t mark = -1 - field.cost.get((cell / field.grid_cols + 1) * field.stride + cell % field.grid_cols + 1);
+		if (rows_.best_dist.get(row) >= 0 || mark > rows_.best_dist.get(row)) {
+			rows_.best_dist.set(row, mark);
+			rows_.stall.set(row, 0);
+		}
 		if (next == keys_.key_goal.get(slot) && !is_passable(next, move_class)) {
 			next = -1;
 		}
@@ -237,7 +245,8 @@ void Pass::run() {
 				const int64_t span = types_.spacing.get(type) * rules_.stall_range_spacings;
 				if (mode == NAV_FIELD || to_goal <= span * span) {
 					const int64_t nearest = fixed_math::isqrt(to_goal);
-					if (nearest < rows_.best_dist.get(row)) {
+					// A mark below 0 is a field cost (refresh_next): a new count starts.
+					if (nearest < rows_.best_dist.get(row) || rows_.best_dist.get(row) < 0) {
 						rows_.best_dist.set(row, nearest);
 						rows_.stall.set(row, 0);
 					} else {
@@ -253,6 +262,20 @@ void Pass::run() {
 							mode = NAV_NONE;
 						}
 					}
+				}
+			} else if (speed > 0 && rules_.field_stall_tiles > 0 && cell >= 0 && rows_.nav_next.get(row) >= 0) {
+				// P697f: a FIELD unit with a next tile counts the ticks since it last entered a cell of a lower field cost
+				// (refresh_next marks it and starts the count again).
+				rows_.stall.set(row, rows_.stall.get(row) + 1);
+				if (rows_.stall.get(row) >= rules_.field_stall_tiles * MILLI_PER_TILE / speed) {
+					rows_.goal_x.set(row, x);
+					rows_.goal_y.set(row, y);
+					rows_.intent_x.set(row, 0);
+					rows_.intent_y.set(row, 0);
+					step_x = rows_.push_x.get(row);
+					step_y = rows_.push_y.get(row);
+					end_order(row);
+					mode = NAV_NONE;
 				}
 			}
 		}

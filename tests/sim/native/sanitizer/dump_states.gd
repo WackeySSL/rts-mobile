@@ -42,7 +42,8 @@ extends SceneTree
 ## the five key columns and the cost, grid_cols, cell_count, stride and complete of each slot) and
 ## adds, in _write_integrate:
 ##   world.map_cols, .map_rows, .map_w, .map_h, .map_version, .tick, .line_check_period_ticks,
-##   .stall_ticks, .stall_range_spacings, .attack_rekey_milli, flow.classes, flow.requests (S);
+##   .stall_ticks, .stall_range_spacings, .field_stall_tiles (P697f), .attack_rekey_milli,
+##   flow.classes, flow.requests (S);
 ##   world.unit_id, .type_index, .pos_x, .pos_y, .goal_x, .goal_y, .group_cell, .order, .nav_mode,
 ##   .nav_cell, .nav_next, .best_dist, .stall, .intent_x, .intent_y, .push_x, .push_y,
 ##   .type_speed, .type_spacing, .type_move_class, flow.key_version, flow.last_used (I).
@@ -113,6 +114,7 @@ const INTEGRATE_SCALARS: Array[StringName] = [
 	&"line_check_period_ticks",
 	&"stall_ticks",
 	&"stall_range_spacings",
+	&"field_stall_tiles",
 	&"attack_rekey_milli"
 ]
 const SEPARATION_SCALARS: Array[StringName] = [

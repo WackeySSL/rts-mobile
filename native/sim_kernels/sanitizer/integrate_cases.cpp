@@ -230,6 +230,7 @@ State from_dump(const Dump &dump) {
 	rules.line_check_period_ticks = dump.scalar("world.line_check_period_ticks");
 	rules.stall_ticks = dump.scalar("world.stall_ticks");
 	rules.stall_range_spacings = dump.scalar("world.stall_range_spacings");
+	rules.field_stall_tiles = dump.scalar("world.field_stall_tiles");
 	rules.attack_rekey_milli = dump.scalar("world.attack_rekey_milli");
 	state.cols = dump.scalar("flow.cols");
 	state.rows = dump.scalar("flow.rows");
@@ -364,6 +365,7 @@ State make_scene(Stream &stream, int64_t cols, int64_t rows, int64_t slots, int6
 	state.rules.line_check_period_ticks = 5;
 	state.rules.stall_ticks = 6;
 	state.rules.stall_range_spacings = 2;
+	state.rules.field_stall_tiles = 3;
 	state.rules.attack_rekey_milli = 2500;
 	for (int64_t cls = 0; cls < GROUND_CLASSES; cls++) {
 		for (int64_t cell = 0; cell < cells; cell++) {

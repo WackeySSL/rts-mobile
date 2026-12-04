@@ -151,6 +151,7 @@ void SimKernels::integrate(Object *world) const {
 	rules.stall_ticks = access.int_in(world, ID_WORLD_stall_ticks);
 	rules.stall_range_spacings = access.int_in(world, ID_WORLD_stall_range_spacings);
 	rules.attack_rekey_milli = access.int_in(world, ID_WORLD_attack_rekey_milli);
+	rules.field_stall_tiles = access.int_in(world, ID_WORLD_field_stall_tiles);
 	flow::Keys keys;
 	keys.key_goal = key_goal.view;
 	keys.key_class = key_class.view;

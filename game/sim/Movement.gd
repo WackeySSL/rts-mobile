@@ -276,6 +276,16 @@ static func _refresh_next(
 	var next: int = -1
 	if field.complete:
 		next = field.best_neighbour(cell)
+		# The field stall's progress mark (P697f): `best_dist` holds -1 - the lowest field cost of a
+		# cell the unit entered on this field, and a lower one starts the stall count again. A mark
+		# of 0 or more is a distance (the arrival stall, or the reset of a new field): replaced.
+		var mark: int = (
+			-1
+			- field.cost[(cell / field.grid_cols + 1) * field.stride + cell % field.grid_cols + 1]
+		)
+		if world.best_dist[row] >= 0 or mark > world.best_dist[row]:
+			world.best_dist[row] = mark
+			world.stall[row] = 0
 		if next == world.flow.key_goal[slot] and not world.is_passable(next, move_class):
 			next = -1
 		if next < 0:
@@ -417,6 +427,7 @@ static func integrate(world: World) -> void:
 	var tick: int = world.tick
 	var stall_ticks: int = world.stall_ticks
 	var reach: int = world.stall_range_spacings
+	var field_stall: int = world.field_stall_tiles * tile
 	var max_x: int = NO_BOUND
 	var max_y: int = NO_BOUND
 	if cells > 0:
@@ -486,7 +497,8 @@ static func integrate(world: World) -> void:
 				var span: int = spacings[type] * reach
 				if mode == World.NavMode.FIELD or to_goal <= span * span:
 					var near: int = FixedMath.isqrt(to_goal)
-					if near < best_of[row]:
+					# A mark below 0 is a field cost (`_refresh_next`): a new count starts.
+					if near < best_of[row] or best_of[row] < 0:
 						best_of[row] = near
 						stall_of[row] = 0
 					else:
@@ -500,6 +512,19 @@ static func integrate(world: World) -> void:
 							step_y = push_y[row]
 							_end_order(world, row)
 							mode = World.NavMode.NONE
+			elif speed > 0 and field_stall > 0 and cell >= 0 and next_of[row] >= 0:
+				# P697f: a FIELD unit with a next tile counts the ticks since it last entered a
+				# cell of a lower field cost (`_refresh_next` marks it and starts the count again).
+				stall_of[row] += 1
+				if stall_of[row] >= field_stall / speed:
+					goal_x[row] = x
+					goal_y[row] = y
+					intent_x[row] = 0
+					intent_y[row] = 0
+					step_x = push_x[row]
+					step_y = push_y[row]
+					_end_order(world, row)
+					mode = World.NavMode.NONE
 		if step_x == 0 and step_y == 0:
 			continue
 		var new_x: int = clampi(x + step_x, 0, max_x)
