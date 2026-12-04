@@ -93,7 +93,7 @@ func test_a_blocked_dock_hands_the_tanker_a_transposed_tile() -> void:
 				. override_failure_message("origin (%d, %d)" % [column, line])
 				. is_equal(Vector2i(one.y, one.x))
 			)
-			var dock: Vector2i = Harvest._dock(world, world.index_of(a)) / 1000
+			var dock: Vector2i = Harvest._dock_tile(world, world.index_of(a))
 			shut += 1 if dock != one else 0
 			checked += 1
 	assert_int(checked).is_greater(100)

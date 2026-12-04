@@ -373,13 +373,9 @@ static func _choose(world: World, row: int) -> void:
 ## (P697e). Both RETURN's order and its `dock_reach_milli` test read this point. With no passable
 ## ring tile the dock itself is kept. An open dock walks nothing and counts no `EXIT_SCANNED`.
 static func _dock(world: World, at: int, move_class: int) -> Vector2i:
-	var origin: Vector2i = Buildings.footprint_origin(world, at)
-	var type: int = world.type_index[at]
-	var offset: Vector2i = Buildings.turned_at(
-		world, at, Vector2i(world.type_dock_x[type], world.type_dock_y[type])
-	)
-	var tile: Vector2i = origin + offset
+	var tile: Vector2i = _dock_tile(world, at)
 	if not world.is_passable(tile.y * world.map_cols + tile.x, move_class):
+		var offset: Vector2i = tile - Buildings.footprint_origin(world, at)
 		var ring: Vector2i = ProductionSpawn.tile_from(world, at, move_class, offset)
 		if ring.x >= 0:
 			tile = ring
@@ -387,6 +383,16 @@ static func _dock(world: World, at: int, move_class: int) -> Vector2i:
 		tile.x * World.MILLI_PER_TILE + World.TILE_CENTRE,
 		tile.y * World.MILLI_PER_TILE + World.TILE_CENTRE
 	)
+
+
+## The raw dock tile of row `at`: its footprint's origin plus the type's dock offset turned to the
+## building's facing, open or not (`_dock` adds the P697e fallback).
+static func _dock_tile(world: World, at: int) -> Vector2i:
+	var type: int = world.type_index[at]
+	var offset: Vector2i = Buildings.turned_at(
+		world, at, Vector2i(world.type_dock_x[type], world.type_dock_y[type])
+	)
+	return Buildings.footprint_origin(world, at) + offset
 
 
 ## The centre of the map cell `cell` (`line * cols + column`) in milli-tiles.
