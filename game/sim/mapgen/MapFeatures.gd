@@ -52,7 +52,11 @@ static func apply(
 	var from_b: PackedInt32Array = MapCheck.distance(walk, size, r.starts[1])
 	var second: PackedInt32Array = PackedInt32Array()  # The second seat's ore cells so far.
 	for n: int in preset.ore_safe + preset.ore_contested:
-		_ore(r, preset, rng, from_a, from_b, n < preset.ore_safe, gap, second)
+		if _ore(r, preset, rng, from_a, from_b, n < preset.ore_safe, gap, second, n == 0):
+			# The home field cleared woods or houses: the ground distances are measured again.
+			walk = MapCheck.walk(r, top, terrain, World.MoveClass.TRACKED)
+			from_a = MapCheck.distance(walk, size, r.starts[0])
+			from_b = MapCheck.distance(walk, size, r.starts[1])
 
 
 ## The two start tiles: `start_inset` from a corner of the anti-diagonal, partners of each other.
@@ -107,7 +111,11 @@ static func _cross(r: MapGen.Result, preset: MapGenPresetDef, rng: DetRandom, sy
 ## its own mirror. It is the first start's by the straight sum of its cells (`MapCheck.seat_of`,
 ## the rule the load reads) as well as by ground distance, and it keeps `gap` empty tiles from its
 ## own mirror and from the second seat's cells so far (`second`, which takes the mirror). Up to
-## `ore_tries` draws.
+## `ore_tries` draws for a contested field. A safe field (P697c) tries every top-left tile within
+## its reach and draws one of those that fit, so it is laid whenever one fits; the `home` field
+## (each seat's first) is a safe one within `ore_home_dist`, and when none fits on clear ground,
+## woods and houses count as clear and it takes their place, its ring and its mirror's cleared to
+## grass. True when it cleared any (the distances then change).
 @warning_ignore("integer_division")
 static func _ore(
 	r: MapGen.Result,
@@ -117,30 +125,120 @@ static func _ore(
 	from_b: PackedInt32Array,
 	safe: bool,
 	gap: int,
-	second: PackedInt32Array
-) -> void:
+	second: PackedInt32Array,
+	home: bool = false
+) -> bool:
 	var size: int = r.cols
 	var w: int = preset.ore_w
 	var h: int = preset.ore_h
 	var oil_or_gas: int = rng.next_int(2) + 1
-	var reach: int = preset.ore_safe_dist / 10 if safe else size
+	var limit: int = preset.ore_home_dist if home else preset.ore_safe_dist
+	var near_only: bool = safe or home
+	var reach: int = limit / 10 if near_only else size
 	var home_x: int = r.starts[0] % size
 	var home_y: int = r.starts[0] / size
-	# A draw's block and its mirror, refilled at each try that reaches the seat check.
-	var block: PackedInt32Array = PackedInt32Array()
-	var mirror: PackedInt32Array = PackedInt32Array()
-	block.resize(w * h)
-	mirror.resize(w * h)
+	var fit: _Fit = _Fit.new(r, preset, from_a, from_b, near_only, limit, gap, second)
+	if near_only:
+		var fits: PackedInt32Array = PackedInt32Array()
+		for over_decor: bool in [false, true] if home else [false]:
+			fit.decor = over_decor
+			for y: int in range(maxi(home_y - reach, 0), mini(home_y + reach, size - h) + 1):
+				for x: int in range(maxi(home_x - reach, 0), mini(home_x + reach, size - w) + 1):
+					if fit.fits(x, y):
+						fits.append(y * size + x)
+			if not fits.is_empty():
+				var pick: int = fits[rng.next_int(fits.size())]
+				fit.fits(pick % size, pick / size)  # Refills the block's mirror for `second`.
+				if over_decor:
+					_bare(r, preset, pick % size, pick / size)
+				_lay(r, preset, pick % size, pick / size, oil_or_gas, fit.mirror, second)
+				return over_decor
+		return false
 	for _try: int in preset.ore_tries:
 		var x: int = clampi(home_x + rng.next_int(2 * reach + 1) - reach, 0, size - w)
 		var y: int = clampi(home_y + rng.next_int(2 * reach + 1) - reach, 0, size - h)
+		if fit.fits(x, y):
+			_lay(r, preset, x, y, oil_or_gas, fit.mirror, second)
+			return false
+	return false
+
+
+## Clears the woods and houses of the field at (`x`, `y`) and its ring, and their mirrors, to grass.
+static func _bare(r: MapGen.Result, preset: MapGenPresetDef, x: int, y: int) -> void:
+	var size: int = r.cols
+	for by: int in range(y - 1, y + preset.ore_h + 1):
+		for bx: int in range(x - 1, x + preset.ore_w + 1):
+			if _decor(r, preset, bx, by):
+				MapSym.set_byte(r.ground, size, size, preset.symmetry, bx, by, GRASS)
+
+
+## Lays the field at (`x`, `y`) and its mirror (`mirror`, the mirror's cells) as ore of `kind`.
+static func _lay(
+	r: MapGen.Result,
+	preset: MapGenPresetDef,
+	x: int,
+	y: int,
+	kind: int,
+	mirror: PackedInt32Array,
+	second: PackedInt32Array
+) -> void:
+	var size: int = r.cols
+	for by: int in range(y, y + preset.ore_h):
+		for bx: int in range(x, x + preset.ore_w):
+			MapSym.set_byte(r.ground, size, size, preset.symmetry, bx, by, ORE)
+			MapSym.set_byte(r.ore_kind, size, size, preset.symmetry, bx, by, kind)
+	second.append_array(mirror)
+
+
+## The rules a field's top-left tile must meet in `_ore`, with the block and mirror it fills.
+class _Fit:
+	var r: MapGen.Result
+	var preset: MapGenPresetDef
+	var from_a: PackedInt32Array
+	var from_b: PackedInt32Array
+	var near_only: bool
+	var limit: int
+	var gap: int
+	var second: PackedInt32Array
+	var block: PackedInt32Array = PackedInt32Array()
+	var mirror: PackedInt32Array = PackedInt32Array()
+	## Woods and houses count as clear ground (the home field's second pass).
+	var decor: bool = false
+
+	func _init(
+		result: MapGen.Result,
+		with_preset: MapGenPresetDef,
+		a: PackedInt32Array,
+		b: PackedInt32Array,
+		near: bool,
+		within: int,
+		least_gap: int,
+		taken: PackedInt32Array
+	) -> void:
+		r = result
+		preset = with_preset
+		from_a = a
+		from_b = b
+		near_only = near
+		limit = within
+		gap = least_gap
+		second = taken
+		block.resize(preset.ore_w * preset.ore_h)
+		mirror.resize(preset.ore_w * preset.ore_h)
+
+	## Whether a field with its top-left tile at (`x`, `y`) may be laid; fills `block` and
+	## `mirror` once it reaches the seat check.
+	func fits(x: int, y: int) -> bool:
+		var size: int = r.cols
+		var w: int = preset.ore_w
+		var h: int = preset.ore_h
 		var near: int = MapCheck.nearest(from_a, size, x, y, w, h)
 		var other: int = MapCheck.nearest(from_b, size, x, y, w, h)
-		var in_range: bool = near <= preset.ore_safe_dist if safe else near > preset.ore_safe_dist
+		var in_range: bool = near <= limit if near_only else near > preset.ore_safe_dist
 		if near < 0 or near >= other or not in_range or near > preset.ore_far_dist:
-			continue
-		if not _free(r, preset, x, y, w, h):
-			continue
+			return false
+		if not MapFeatures._free(r, preset, x, y, w, h, decor):
+			return false
 		var at: int = 0
 		for by: int in range(y, y + h):
 			for bx: int in range(x, x + w):
@@ -148,30 +246,23 @@ static func _ore(
 				mirror[at] = MapSym.partner(by * size + bx, size, size, preset.symmetry)
 				at += 1
 		if MapCheck.seat_of(block, size, r.starts) != 0:
-			continue
+			return false
 		if MapCheck.closer_than(block, mirror, size, gap):
-			continue
-		if MapCheck.closer_than(block, second, size, gap):
-			continue
-		for by: int in range(y, y + h):
-			for bx: int in range(x, x + w):
-				MapSym.set_byte(r.ground, size, size, preset.symmetry, bx, by, ORE)
-				MapSym.set_byte(r.ore_kind, size, size, preset.symmetry, bx, by, oil_or_gas)
-		second.append_array(mirror)
-		return
+			return false
+		return not MapCheck.closer_than(block, second, size, gap)
 
 
 ## Whether the block and a ring of `_KEEP` free tiles round it is clear, and its mirror misses it.
 @warning_ignore("integer_division")
 static func _free(
-	r: MapGen.Result, preset: MapGenPresetDef, x: int, y: int, w: int, h: int
+	r: MapGen.Result, preset: MapGenPresetDef, x: int, y: int, w: int, h: int, decor: bool = false
 ) -> bool:
 	var size: int = r.cols
 	if x < 1 or y < 1 or x + w >= size or y + h >= size:
 		return false
 	for by: int in range(y - 1, y + h + 1):
 		for bx: int in range(x - 1, x + w + 1):
-			if not clear(r, preset, bx, by):
+			if not clear(r, preset, bx, by) and not (decor and _decor(r, preset, bx, by)):
 				return false
 			var other: int = MapSym.partner(by * size + bx, size, size, preset.symmetry)
 			if other % size >= x - 1 and other % size <= x + w and other / size >= y - 1:
@@ -208,12 +299,28 @@ static func _scatter(
 		r.ground[MapSym.partner(cell, size, size, preset.symmetry)] = symbol
 
 
+## Whether (x, y) holds woods or a house on low ground outside the buildable squares of both starts
+## and their keep: a cell the home field may clear (`_ore`).
+static func _decor(r: MapGen.Result, preset: MapGenPresetDef, x: int, y: int) -> bool:
+	var cell: int = r.ground[y * r.cols + x]
+	if (cell != WOODS and cell != HOUSE) or r.levels[y * r.cols + x] != MapRelief.LOW:
+		return false
+	return _outside_starts(r, preset, x, y)
+
+
 ## Whether (x, y) is plain low grass outside the buildable squares of both starts and their keep.
 @warning_ignore("integer_division")
 static func clear(r: MapGen.Result, preset: MapGenPresetDef, x: int, y: int) -> bool:
 	var size: int = r.cols
 	if r.ground[y * size + x] != GRASS or r.levels[y * size + x] != MapRelief.LOW:
 		return false
+	return _outside_starts(r, preset, x, y)
+
+
+## Whether (x, y) lies outside the buildable squares of both starts and their keep.
+@warning_ignore("integer_division")
+static func _outside_starts(r: MapGen.Result, preset: MapGenPresetDef, x: int, y: int) -> bool:
+	var size: int = r.cols
 	for start: int in r.starts:
 		var reach: int = preset.build_reach + _KEEP
 		if absi(x - start % size) <= reach and absi(y - start / size) <= reach:

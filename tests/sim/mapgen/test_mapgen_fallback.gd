@@ -43,9 +43,12 @@ func _first(preset: MapGenPresetDef, size: int, map_seed: int) -> MapGen.Result:
 
 ## Re-pinned for B11b: seed 9 at the shipped woods passes now; twelve clusters (four times the
 ## shipped three) and seed 0 still crowd the safe ore out, so the bare build is reached.
+## Re-pinned for P697c: every safe field now tries each tile of its reach, so twelve and twenty
+## clusters leave every seat its ore; thirty (ten times the shipped three) and seed 0 wall the
+## starts apart, so the bare build is still reached.
 func test_a_fallback_its_woods_break_is_built_again_bare_and_valid() -> void:
 	var preset: MapGenPresetDef = _preset("kestrel_flats", MapRelief.SYM_TRANSPOSE)
-	preset.wood_clusters = 12
+	preset.wood_clusters = 30
 	assert_bool(_first(preset, 48, 0).ok).is_false()
 	var result: MapGen.Result = _fallback(preset, 48, 0)
 	assert_bool(result.ok).is_true()
