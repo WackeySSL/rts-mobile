@@ -25,7 +25,14 @@ of them):
 ## Why the spiral can't reach a closer site
 A scratch probe stopped each side at the tick its second refinery appeared and asked `Placement`
 about every tile of the map for a refinery footprint, then took each tile's dock point
-(`Harvest.dock_point`) and its walk to own-kind ore:
+(`Harvest.dock_point`) and its walk to own-kind ore.
+
+**Correction (2026-12-04, after building option A):** the probe ran the tick *after* placement, so
+the refinery itself occupies the slot it took; "spiral slots OK now" therefore counts one slot too
+few. A second probe checked the AI's own state: every second refinery below stands **on a spiral
+slot** (slots 33, 39, 60 and 62) with `_misses` 0. **The dense fallback placed none of them.** The
+spiral had one to four legal slots left, and its walk-blind order took one across water or a
+ridge. Points 1 and 2 below and option A are corrected accordingly.
 
 | Case | Chosen site's walk | Spiral slots OK now | Best OK spiral slot | Best OK tile anywhere | Best tile refused only by reach |
 |---|---|---|---|---|---|
@@ -42,25 +49,29 @@ OUTSIDE 220, OCCUPIED 5, **OK 83**.
 What this says:
 1. **The spiral is used up.** The base stands in a map corner (anchor (51, 2) or (2, 51)), so the
    spiral's 64 slots (stride 4, rings 1 to 4, at most 16 tiles out) fall off the map (OUTSIDE), on
-   rough ground or water (GROUND), or under the first buildings. By the second refinery none or one
-   of them is still legal.
-2. **The dense fallback then takes the nearest legal tile to the base, not to the ore.** After a
-   full cycle of misses (`_misses >= slots`), `_place_dense` walks every tile offset within the
-   spiral's reach, ring by ring from the Headquarters, 8 `placement` calls a think, and the first OK
-   wins. The chosen sites fit that: legal and nearer the HQ, with the ore on the other side of water
-   or a ridge (the code row confirms from the AI's own `_misses` which path placed each).
+   rough ground or water (GROUND), or under the first buildings. By the second refinery only one to
+   four of them are still legal, deep in rings 3 and 4.
+2. **The spiral's order then takes the first legal slot, not the one nearest the ore.** The slots
+   are tried in ring order (P697g's walk order is parked), so the first legal slot left wins, with
+   the ore on the other side of water or a ridge. The dense fallback is not reached: the spiral
+   still answers OK within a cycle.
 3. **Reach is not the limit.** There are already 80 to 120 legal tiles, and the best of them puts
    the dock on ore (walk 0) in both cases. The reach rule (`build_reach_tiles` 4) only matters
    for tiles further out, and those are not better here.
-4. **The tries budget is not the limit either.** It only spreads the dense walk over more thinks;
-   the order is what picks the far tile.
+4. **The tries budget is not the limit either.** It only spreads the search over more thinks; the
+   order is what picks the far tile.
 
-So the generated tail is an ordering problem in the dense fallback, plus, in the control cases,
-the spiral's own order when a few slots are still legal.
+So the generated tail is an ordering problem of the spiral itself when only a few slots are left.
+The authored maps use the same spiral, so a fix must be kept off them by a condition.
 
 ## Options
 
-### A. Rank the dense fallback's tiles by the dock walk (recommended)
+### A. Rank the dense fallback's tiles by the dock walk (built, does not help)
+
+Built on `claude/p697i-dense-walk` (WIP c4188cba5): the tail cases place exactly as before,
+because the dense fallback is never reached there (see the correction above). Kept as written for
+the record; A′ and A″ below are what can work.
+
 When the refinery head reaches the dense fallback, order `_dense`'s offsets by the walk from the
 dock point each would have to the nearest known own-kind ore cell, instead of ring by ring. The
 walk is one multi-source walk from the known own-kind ore cells over `KnownGround`'s costs (the
@@ -103,24 +114,36 @@ Change `place_stride_tiles` (4) or `spiral_slots` (64) for every base.
   ground. Not recommended.
 - **New numbers** (stride, slots): **need Michael's yes**.
 
-## Recommendation
-**A.** It targets exactly the cases that make the tail (no spiral slot left), leaves the authored
-maps alone by construction, and needs no new number. B is the next step only if A's run shows that
-the control-type cases (a few legal slots, a far one chosen) still dominate the tail.
+### A′. Leave the spiral when its legal slot has no walk to ore (no new number)
+For a refinery head: when the first legal spiral slot's dock has **no walk** to any known own-kind
+ore cell (-1), do not take it; try the legal tiles within the spiral's reach in A's walk order
+(dense set, ranked by the dock walk). Otherwise the spiral places as today.
+- **Fixes** River Valley s3 (unreachable). **Does not fix** Highlands s3 (reachable, 26–30 tiles).
+- **Authored openings:** an authored refinery slot with no walk to ore would be a broken map; the
+  merge guard (identical authored hashes) shows none moves.
 
-If a cap on how far from the HQ a dense refinery may stand is wanted (A's second risk), it is a new
-number and **needs Michael's yes**; the note proposes none until a run shows refineries being lost.
+### A″. The same, also when that walk is longer than a cap (one new number)
+As A′, and also when the first legal slot's dock walk exceeds **`refinery_walk_cap`** (a new
+number, **needs Michael's yes**; probe value 150, i.e. 15 tiles, in data/).
+- **Fixes** both tail cases (264, 298 and -1 are all over 150). River Valley s1's 116 stays.
+- **Authored openings:** the authored sides' dock walks at tick 7500 are at most 108 (ai-maps on
+  main), so a cap above that should leave them alone; the merge guard proves it or the row stops.
+
+## Recommendation
+**A″**, with the cap as a probe value until Michael says yes. A′ alone fixes only one of the two
+cases. B and C move authored play and are not recommended. A is dropped.
 
 ## Proof (Actions only)
-- **Unit tests:** on a corner base whose spiral is all refused, the refinery's dense order puts a
-  tile whose dock is on ore first; mirrored seats get mirrored orders; a non-refinery head keeps the
-  ring order.
+- **Unit tests:** a refinery whose first legal spiral slot has no walk (A′) or a walk over the cap
+  (A″) is placed on the best-walk legal tile instead; mirrored seats get mirrored orders; a
+  non-refinery head and a refinery with a good first slot keep the spiral; the two tail cases
+  (River Valley s3, Highlands s3) at their second refinery.
 - **ai-maps** once on the head against main (a4611d41f), from P697g-0's columns:
   - "Dock walk" p90 and max per type (today 90/144, 76/152, 130/468);
   - sides with no reachable dock (today 2 on Open Plains);
   - sides short of 2 refineries by tick 7500 (today 7 on Open Plains, 4 on Highlands);
   - pass counts;
-  - the authored rows: identical state hashes and lengths (A's no-touch check).
+  - the authored rows: identical state hashes and lengths (the no-touch check).
 - **Balance** (suite balance and suite maps) and **mission bots** once each: identical to main.
 - The at-placement probe on River Valley s3 and Highlands s3: the second refinery's walk.
 
