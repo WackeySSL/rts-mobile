@@ -47,6 +47,73 @@ func test_a_slot_with_no_walk_stays_when_no_tile_in_reach_has_one() -> void:
 	assert_bool(economy._no_walk(view, head, open_place)).is_false()
 
 
+## With the only known ore cell walled in by water far from the base, no tile of the dense set has
+## a walk (`_dense_reaches` false), so no slot is left for it.
+@warning_ignore("integer_division")
+func test_no_tile_reaches_ore_that_is_walled_in_far_away() -> void:
+	var world: World = _flats()
+	var economy: AiEconomy = _economy(1)
+	var placed: Vector2i = _place_with(world, economy, 1)
+	var cols: int = world.map_cols
+	var far: int = -1
+	var most: int = -1
+	for cell: int in world.ore_cell:
+		var gap: int = absi(cell % cols - placed.x) + absi(cell / cols - placed.y)
+		if gap > most:
+			most = gap
+			far = cell
+	assert_int(most).is_greater(40)
+	for cell: int in world.ore_cell:
+		if cell != far:
+			world.fog.explored[cell] = 0
+	var water: int = world.terrain_ids.find(&"water")
+	for dy: int in range(-1, 2):
+		for dx: int in range(-1, 2):
+			var x: int = far % cols + dx
+			var y: int = far / cols + dy
+			if (dx != 0 or dy != 0) and x >= 0 and y >= 0 and x < cols and y < world.map_rows:
+				world.set_terrain(y * cols + x, water)
+	var view: PlayerView = PlayerView.of(world, 1)
+	var head: int = view.type_index_of(&"refinery")
+	economy._dense_for = Vector3i(-1, -1, -1)
+	assert_bool(economy._dense_by_walk(view, head).is_empty()).is_false()
+	assert_bool(economy._dense_reaches).is_false()
+	assert_bool(economy._no_walk(view, head, placed)).is_false()
+
+
+## A refinery that reaches the plain dense fallback (a full cycle of spiral misses, as a corner base
+## on Highlands) tries the tiles ring by ring as before, not in walk order: the AI knows little ore
+## that early in a match.
+@warning_ignore("integer_division")
+func test_the_plain_dense_fallback_keeps_its_ring_order_for_a_refinery() -> void:
+	var scout: AiEconomy = _economy(1)
+	_place_with(_flats(), scout, 1)
+	var world: World = _flats()
+	var view: PlayerView = PlayerView.of(world, 1)
+	var head: int = view.type_index_of(&"refinery")
+	var expected: Vector2i = Vector2i(-1, -1)
+	for at: int in scout._dense.size() / 2:
+		var offset: Vector2i = Vector2i(scout._dense[at * 2], scout._dense[at * 2 + 1])
+		var tile: Vector2i = scout._frame_tile(view, head, offset)
+		if view.placement(head, tile.x, tile.y) == Placement.Reason.OK:
+			expected = tile
+			break
+	assert_int(expected.x).is_greater_equal(0)
+	var economy: AiEconomy = _economy(1)
+	economy._miss_head = head
+	economy._misses = 1 << 20
+	var placed: Vector2i = _place_with(world, economy, 1)
+	assert_bool(economy._dense_now).is_false()
+	assert_array([placed.x, placed.y]).is_equal([expected.x, expected.y])
+	scout._dense_for = Vector3i(-1, -1, -1)
+	var by_walk: PackedInt32Array = scout._dense_by_walk(view, head)
+	var first: int = by_walk[0]
+	var walk_first: Vector2i = scout._frame_tile(
+		view, head, Vector2i(scout._dense[first * 2], scout._dense[first * 2 + 1])
+	)
+	assert_bool(walk_first == expected).is_false()
+
+
 ## `_no_walk` answers false for a head that is no refinery, and for a refinery slot whose dock the
 ## walk reaches; the dense order is empty for a head that is no refinery.
 func test_only_a_refinery_with_no_walk_leaves_the_spiral() -> void:
