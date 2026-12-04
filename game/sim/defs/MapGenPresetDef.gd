@@ -77,6 +77,9 @@ extends Resource
 @export var ore_w: int = 3
 @export var ore_h: int = 3
 @export var ore_safe_dist: int = 260
+## The first safe field of each seat lies within this ground distance of its start (P697c): near
+## enough that a refinery beside the Headquarters reaches it, as on the authored maps.
+@export var ore_home_dist: int = 100
 @export var ore_far_dist: int = 520
 @export var ore_tries: int = 100
 ## Woods clusters (a square of `wood_reach` each way, `wood_draws` cells tried) and hamlets (2 to
@@ -173,6 +176,7 @@ func _feature_problems() -> PackedStringArray:
 		"bridge_width": Vector3i(bridge_width, 2, 4),
 		"ore_w": Vector3i(ore_w, 1, 6),
 		"ore_h": Vector3i(ore_h, 1, 6),
+		"ore_home_dist": Vector3i(ore_home_dist, 10, ore_safe_dist),
 		"ore_far_dist": Vector3i(ore_far_dist, ore_safe_dist, 4000),
 		"ore_tries": Vector3i(ore_tries, 1, 400),
 		"wood_reach": Vector3i(wood_reach, 1, 8),
