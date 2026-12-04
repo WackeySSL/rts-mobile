@@ -45,6 +45,13 @@ extends GdUnitTestSuite
 ## (one kind) did not move. Before: REST perf_bases 188e3a7523eaa95f, kestrel 8105c4f8a0371526,
 ## curlew 15d0f94b3ce46d1c, heron 087dc88ba6a073b0, tutorial_basics 334c7709a052215f; ROWS
 ## perf_bases d45e55cb52d70249, tutorial_basics 33c6c632ab67aa26.
+## Re-pinned for P697f (a layout re-pin, as P852's): STATE_FORMAT 12 adds the row sections
+## "field_best" and "field_stall" after "deploy_cell", so every later section's tag moved by two and
+## REST moved on all seven maps. Each section's content hashed without its tag is equal to main's
+## at 546489164 at tick 600 on all seven, the header scalars and the map included; only the two new
+## columns differ; ROWS did not move. Before: REST perf_arena 4f7769e243c7d81a, perf_bases
+## 31b7836907aec081, perf_air 3f5a869996bf6e49, kestrel a0491564144c3f7a, curlew c6de008412fc8b60,
+## heron 9558c5babdf124f2, tutorial_basics c3174dff59bb68ff.
 
 const SEED: int = 42
 ## The row sections P791 added: all zeros on these maps.
@@ -55,13 +62,13 @@ const TICKS: int = 600
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 2 to the last (every
 ## section after the header and the map), as 16 hex digits, on the base commit.
 const REST: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "4f7769e243c7d81a",
-	"res://data/scenarios/perf_bases.tres": "31b7836907aec081",
-	"res://data/scenarios/perf_air.tres": "3f5a869996bf6e49",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "a0491564144c3f7a",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "c6de008412fc8b60",
-	"res://data/scenarios/skirmish_heron_fords.tres": "9558c5babdf124f2",
-	"res://data/scenarios/tutorial_basics.tres": "c3174dff59bb68ff",
+	"res://data/scenarios/perf_arena.tres": "ad259072dfea0888",
+	"res://data/scenarios/perf_bases.tres": "4c13d123bd95a785",
+	"res://data/scenarios/perf_air.tres": "6b63f1deec16dc36",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "abbab7121120a1cb",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "db965eb3cf13ca65",
+	"res://data/scenarios/skirmish_heron_fords.tres": "6524b5d989c874f0",
+	"res://data/scenarios/tutorial_basics.tres": "189a13b6df289377",
 }
 ## path -> the same digest of the parts of sections 2 to 33 only (the 32 row columns before P852,
 ## the exit pair included), equal on `origin/main` at 018eae4e and on P852's tree: the proof that
@@ -93,7 +100,7 @@ func test_the_header_and_the_map_part_moved_with_the_format_and_the_height_array
 	# What the re-pin changes: STATE_FORMAT is in the header, `height` and the terrain tables are
 	# in the map digest. A flat map's height is all zeros, but the array is hashed all the same.
 	var world: World = _play("res://data/scenarios/perf_arena.tres")
-	assert_int(World.STATE_FORMAT).is_equal(11)  # 8 at P681, 9 at P791, 10 at P701; 11 since P852.
+	assert_int(World.STATE_FORMAT).is_equal(12)  # 8 P681, 9 P791, 10 P701, 11 P852; 12 since P697f.
 	assert_array(World.MAP_ARRAYS.slice(-1)).is_equal([&"height"])
 	assert_int(world.height.size()).is_equal(world.map_cols * world.map_rows)
 	for level: int in world.height:

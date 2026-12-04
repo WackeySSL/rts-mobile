@@ -108,6 +108,8 @@ static func _append_columns(
 	world.exit_left.append(0)
 	world.exit_dir.append(0)
 	world.deploy_cell.append(0)
+	world.field_best.append(0x3FFFFFFF)  # No field cost yet; equals FlowField.UNREACHED.
+	world.field_stall.append(0)
 
 
 ## Appends the `kind` record (SPAWNED) of row `row` to `events` (ADR 0007 section 10), in place.

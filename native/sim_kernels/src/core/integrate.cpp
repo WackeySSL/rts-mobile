@@ -120,6 +120,8 @@ void Pass::end_order(int64_t row) {
 	rows_.nav_next.set(row, -1);
 	rows_.best_dist.set(row, flow::UNREACHED);
 	rows_.stall.set(row, 0);
+	rows_.field_best.set(row, flow::UNREACHED);
+	rows_.field_stall.set(row, 0);
 }
 
 // Movement._take_own_field: a unit whose complete field names no next tile, on a field keyed on a tile other than its
@@ -136,6 +138,8 @@ bool Pass::take_own_field(int64_t row, int64_t slot, int64_t move_class) {
 	rows_.field.set(row, fresh);
 	rows_.best_dist.set(row, flow::UNREACHED);
 	rows_.stall.set(row, 0);
+	rows_.field_best.set(row, flow::UNREACHED);
+	rows_.field_stall.set(row, 0);
 	return true;
 }
 
@@ -156,6 +160,8 @@ int64_t Pass::rekey(int64_t row, int64_t slot, int64_t move_class) {
 		return slot;
 	}
 	rows_.field.set(row, fresh);
+	rows_.field_best.set(row, flow::UNREACHED);
+	rows_.field_stall.set(row, 0);
 	return fresh;
 }
 
@@ -171,13 +177,12 @@ void Pass::refresh_next(int64_t row, int64_t cell, int64_t move_class) {
 	int64_t next = -1;
 	if (field.complete) {
 		next = flow::best_neighbour(field, cell);
-		// The field stall's progress mark (P697f; Movement._refresh_next): best_dist holds -1 - the lowest field cost of a
-		// cell the unit entered on this field; a lower one starts the stall count again, and a mark of 0 or more (a
-		// distance, or the reset of a new field) is replaced.
-		const int64_t mark = -1 - field.cost.get((cell / field.grid_cols + 1) * field.stride + cell % field.grid_cols + 1);
-		if (rows_.best_dist.get(row) >= 0 || mark > rows_.best_dist.get(row)) {
-			rows_.best_dist.set(row, mark);
-			rows_.stall.set(row, 0);
+		// The field yield's progress (P697f; Movement._refresh_next): a cell of a lower field cost than any the unit
+		// entered on this field starts its yield count again.
+		const int64_t here = field.cost.get((cell / field.grid_cols + 1) * field.stride + cell % field.grid_cols + 1);
+		if (here < rows_.field_best.get(row)) {
+			rows_.field_best.set(row, here);
+			rows_.field_stall.set(row, 0);
 		}
 		if (next == keys_.key_goal.get(slot) && !is_passable(next, move_class)) {
 			next = -1;
@@ -245,8 +250,7 @@ void Pass::run() {
 				const int64_t span = types_.spacing.get(type) * rules_.stall_range_spacings;
 				if (mode == NAV_FIELD || to_goal <= span * span) {
 					const int64_t nearest = fixed_math::isqrt(to_goal);
-					// A mark below 0 is a field cost (refresh_next): a new count starts.
-					if (nearest < rows_.best_dist.get(row) || rows_.best_dist.get(row) < 0) {
+					if (nearest < rows_.best_dist.get(row)) {
 						rows_.best_dist.set(row, nearest);
 						rows_.stall.set(row, 0);
 					} else {
@@ -264,22 +268,23 @@ void Pass::run() {
 					}
 				}
 			} else if (speed > 0 && rules_.field_stall_tiles > 0 && cell >= 0 && rows_.nav_next.get(row) >= 0) {
-				// The field yield (P697f; Movement.integrate): the ticks since the unit last entered a cell of a lower field
-				// cost (refresh_next marks it and starts the count again). At the limit the count jumps so that the yield
+				// The field yield (P697f; Movement.integrate): field_stall counts the ticks since the unit last entered a cell
+				// of a lower field cost (refresh_next keeps the lowest in field_best and starts the count again). At the limit the count jumps so that the yield
 				// window lasts stall_ticks + cost % (2 * stall_ticks) ticks (the cost of its cell, read once here); INTENTS
 				// gives it no intent while the count is at or past the limit, and the window ends at limit + 3 * stall_ticks.
 				const int64_t by_speed = rules_.field_stall_tiles * MILLI_PER_TILE / speed;
 				const int64_t limit = by_speed > 1 ? by_speed : 1;
-				const int64_t window = rules_.stall_ticks > 1 ? rules_.stall_ticks : 1;
-				int64_t counted = rows_.stall.get(row) + 1;
+				const int64_t window = rules_.stall_ticks; // at least 1: test_defs_data pins the shipped rules
+				int64_t counted = rows_.field_stall.get(row) + 1;
 				if (counted == limit) {
+					// The cost of a field that is not complete reads as 0, as in the twin.
 					const flow::Served field = slots_.served(rows_.field.get(row));
-					const int64_t here = field.cost.get((cell / field.grid_cols + 1) * field.stride + cell % field.grid_cols + 1);
+					const int64_t here = field.complete ? field.cost.get((cell / field.grid_cols + 1) * field.stride + cell % field.grid_cols + 1) : 0;
 					counted = limit + 2 * window - here % (2 * window);
 				} else if (counted >= limit + 3 * window) {
 					counted = 0;
 				}
-				rows_.stall.set(row, counted);
+				rows_.field_stall.set(row, counted);
 			}
 		}
 		if (step_x == 0 && step_y == 0) {

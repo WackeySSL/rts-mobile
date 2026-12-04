@@ -56,7 +56,11 @@ const ARENA_PATH: String = "res://data/scenarios/perf_arena.tres"
 ## "deploy_cell" joined the hash after "exit_dir" (all 0), and the three deploy type tables joined
 ## the definitions digest, so the header and one new row section changed; the digest changed from
 ## 3277dc57d63c79af (no row, rule or run moved).
-const TICK_0_SEED_1: String = "dc023710671ba128"
+## P697f: STATE_FORMAT became 12 and the row columns "field_best" (all 0x3FFFFFFF) and "field_stall"
+## (all 0) joined the hash after "deploy_cell", and the rule int field_stall_tiles joined the
+## definitions digest, so the header and two new row sections changed; the digest changed from
+## dc023710671ba128 (no row moved at tick 0).
+const TICK_0_SEED_1: String = "5237cbf98629decd"
 
 
 ## Every int, bool and Packed array member of a helper, private ones too, is in HASHED or UNHASHED
@@ -96,7 +100,7 @@ func test_the_rule_scalars_are_the_rules_def_ints() -> void:
 			rule_ints.append(StringName(info.name))
 	assert_array(World.RULE_SCALARS).contains_exactly_in_any_order(rule_ints)
 	# P792: 2 exit; P825: ore_kind_gap_tiles; P812: 2 yield; ECO1s2: splash_percent.
-	assert_int(rule_ints.size()).is_equal(61)
+	assert_int(rule_ints.size()).is_equal(62)  # P697f: field_stall_tiles.
 
 
 ## A `+` on typed constants gives an untyped Array (Godot 4.7.2), which a typed local or parameter
@@ -274,10 +278,11 @@ func test_the_sections_are_named_in_hash_order() -> void:
 	assert_array(names.slice(0, 4)).is_equal(["header", "map", "unit_id", "owner"])
 	var tail: Array[String] = ["home", "ready_tick", "offline_until", "build_left", "ammo"]
 	tail.append_array(["carry_mode", "stance", "exit_left", "exit_dir", "deploy_cell"])
+	tail.append_array(["field_best", "field_stall"])  # P697f.
 	tail.append_array(["projectiles", "fog", "players", "ore", "ghosts"])
 	tail.append_array(["passengers", "mines", "mission"])
 	assert_array(names.slice(25)).is_equal(tail)
-	assert_array(names.slice(2, 35)).is_equal(World.ROW_ARRAYS)
+	assert_array(names.slice(2, 37)).is_equal(World.ROW_ARRAYS)
 	assert_int(_world().hash_parts().size()).is_equal(names.size())
 
 

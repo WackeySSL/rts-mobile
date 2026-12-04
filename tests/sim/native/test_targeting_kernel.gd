@@ -65,6 +65,8 @@ const TARGETING_NAMES: Array[String] = [
 	"WORLD.nav_next",
 	"WORLD.best_dist",
 	"WORLD.stall",
+	"WORLD.field_best",
+	"WORLD.field_stall",
 	"WORLD.stats",
 	"WORLD.move_cost",
 	"WORLD.type_speed",

@@ -25,7 +25,8 @@ const TYPE_COLUMNS: Array[StringName] = [
 
 
 func test_the_layout_version_and_the_new_arrays_are_the_contract() -> void:
-	assert_array([World.STATE_FORMAT, World.HASH_OTHER_SECTIONS]).is_equal([11, 10])  # P701, P852
+	# P701, P852; 12 since P697f.
+	assert_array([World.STATE_FORMAT, World.HASH_OTHER_SECTIONS]).is_equal([12, 10])
 	# build_left (P128) and ammo (P232) follow the row columns, reveal_site, reveal and upgrades the
 	# player arrays, and the thirteen air and repair tables (P232) the type tables.
 	for pair: Array in [
@@ -37,10 +38,10 @@ func test_the_layout_version_and_the_new_arrays_are_the_contract() -> void:
 		assert_int(at).is_greater_equal(0)
 		assert_array(pair[0].slice(at, at + pair[1].size())).is_equal(pair[1])
 	var tail: Array[String] = ["offline_until", "build_left", "ammo", "carry_mode", "stance"]
-	tail.append_array(["exit_left", "exit_dir", "deploy_cell"])
+	tail.append_array(["exit_left", "exit_dir", "deploy_cell", "field_best", "field_stall"])
 	tail.append_array(["projectiles", "fog", "players", "ore", "ghosts", "passengers", "mines"])
 	tail.append("mission")  # P701.
-	assert_array(World.hash_section_names().slice(-16)).is_equal(tail)
+	assert_array(World.hash_section_names().slice(-18)).is_equal(tail)
 	assert_int(World.hash_section_names().size()).is_equal(
 		World.ROW_ARRAYS.size() + World.HASH_OTHER_SECTIONS
 	)

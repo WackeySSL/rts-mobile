@@ -93,8 +93,9 @@ const UPGRADES_MAX: int = 30
 ## mission state joined it (ADR 0056 section 9, P701, exceptions 10 and 29): the section `mission`,
 ## all empty without a mission but `mission_allowed`. 11: the deploy state joined it (ADR 0063
 ## section 12, P852, exceptions 10 and 34): the row column `deploy_cell` and the type tables
-## `type_deploys_to`, `type_deploy_ticks` and `type_owned_max`.
-const STATE_FORMAT: int = 11
+## `type_deploys_to`, `type_deploy_ticks` and `type_owned_max`. 12: the field yield's row columns
+## `field_best` and `field_stall` joined it (P697f).
+const STATE_FORMAT: int = 12
 ## The hash sections that are not a ROW_ARRAYS column: header, map, projectiles, fog, players, ore,
 ## ghosts, passengers, mines and mission.
 const HASH_OTHER_SECTIONS: int = 10
@@ -499,6 +500,12 @@ var nav_next: PackedInt32Array = PackedInt32Array()
 var best_dist: PackedInt32Array = PackedInt32Array()
 ## 0..stall_ticks.
 var stall: PackedInt32Array = PackedInt32Array()
+## The field yield (P697f, ADR 0008 section 2's note): the lowest field cost of a cell the unit
+## entered on its present field (0x3FFFFFFF = FlowField.UNREACHED, none yet), and the ticks since it
+## last went lower, which run past the yield limit through the yield window. Both start again
+## whenever the unit's field slot changes.
+var field_best: PackedInt32Array = PackedInt32Array()
+var field_stall: PackedInt32Array = PackedInt32Array()
 ## The cell last stamped into the fog, -1 = not stamped.
 var fog_cell: PackedInt32Array = PackedInt32Array()
 ## A HarvestMode (IDLE for every row until the harvest rows), the cargo in credits, the index into

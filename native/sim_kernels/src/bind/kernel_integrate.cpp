@@ -104,6 +104,8 @@ void SimKernels::integrate(Object *world) const {
 	const Borrowed<int32_t> nav_next = access.write_i32(world, ID_WORLD_nav_next);
 	const Borrowed<int32_t> best_dist = access.write_i32(world, ID_WORLD_best_dist);
 	const Borrowed<int32_t> stall = access.write_i32(world, ID_WORLD_stall);
+	const Borrowed<int32_t> field_best = access.write_i32(world, ID_WORLD_field_best);
+	const Borrowed<int32_t> field_stall = access.write_i32(world, ID_WORLD_field_stall);
 	const Borrowed<int32_t> intent_x = access.write_i32(world, ID_WORLD_intent_x);
 	const Borrowed<int32_t> intent_y = access.write_i32(world, ID_WORLD_intent_y);
 	// The columns of the flow cache, which acquire() writes.
@@ -134,6 +136,8 @@ void SimKernels::integrate(Object *world) const {
 	rows.nav_next = nav_next.view;
 	rows.best_dist = best_dist.view;
 	rows.stall = stall.view;
+	rows.field_best = field_best.view;
+	rows.field_stall = field_stall.view;
 	rows.intent_x = intent_x.view;
 	rows.intent_y = intent_y.view;
 	integrate::Types types;

@@ -42,6 +42,8 @@ const ROW_ARRAYS: Array[StringName] = [
 	&"exit_left",
 	&"exit_dir",
 	&"deploy_cell",
+	&"field_best",
+	&"field_stall",
 ]
 ## The per-type tables, one entry per type_ids entry once prepare() has run.
 const TYPE_ARRAYS: Array[StringName] = [
