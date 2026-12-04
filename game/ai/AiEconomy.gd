@@ -77,6 +77,12 @@ var _dense_resume: int = 0
 ## placed and the ore cells known) and kept until one of those changes. Empty for any other head.
 var _dense_order: PackedInt32Array = PackedInt32Array()
 var _dense_for: Vector3i = Vector3i(-1, -1, -1)
+## What `_dense_order` was ranked with: the known costs of the tanker's class and the walk from the
+## known own-kind ore cells over them (empty when none is known).
+var _walk_costs: PackedByteArray = PackedByteArray()
+var _walk_ground: PackedInt32Array = PackedInt32Array()
+## True while the head searches the dense set because its spiral slot had no walk (`_no_walk`).
+var _dense_now: bool = false
 ## The base's layout, kept once found (`_orient`): the quarter turns (0 to 3, clockwise on the
 ## screen) of the spiral, found by the first PLACE, so that its first slots lie behind the base as
 ## seen from the enemy (-1: not yet), and the nearest explored own-kind ore cell to the
@@ -345,8 +351,9 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 		_miss_head = head
 		_misses = 0
 		_dense_resume = 0
+		_dense_now = false
 	_orient(view, memory)
-	if _misses >= slots and not _dense.is_empty():
+	if (_misses >= slots or _dense_now) and not _dense.is_empty():
 		_place_dense(view, head, memory, out)
 		return
 	var order: PackedInt32Array = PackedInt32Array()
@@ -379,6 +386,13 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 		var line: int = tile.y
 		placement_tries += 1
 		if view.placement(head, col, line, view.lag_ticks) == Placement.Reason.OK:
+			if _no_walk(view, head, tile):
+				# A refinery its tankers could not walk to from any known own-kind ore (P697i): the
+				# head leaves the spiral for the dense set in walk order until it is placed.
+				_dense_now = true
+				_dense_resume = 0
+				_place_dense(view, head, memory, out)
+				return
 			memory.spiral_resume = 0
 			_placed_at(memory, col, line, out)
 			return
@@ -390,7 +404,8 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 ## `_dense` from `_dense_resume`, each turned into the base's own frame (`_frame_tile`, as a spiral
 ## slot is), so mirrored and transposed bases try mirrored tiles in the same order. The first OK
 ## wins; a think that finds none moves the resume index on by the calls made. A refinery head tries
-## them in `_dense_by_walk`'s order (P697i), every other head ring by ring.
+## them in `_dense_by_walk`'s order (P697i), every other head ring by ring. A refinery head also
+## comes here, before a full cycle of misses, when its spiral slot has no walk (`_dense_now`).
 func _place_dense(view: PlayerView, head: int, memory: AiMemory, out: Array[Command]) -> void:
 	var count: int = _dense.size() / 2
 	var start: int = posmod(_dense_resume, count)
@@ -434,49 +449,66 @@ func _dense_by_walk(view: PlayerView, head: int) -> PackedInt32Array:
 		return _dense_order
 	_dense_for = key
 	_dense_order = PackedInt32Array()
+	_walk_ground = PackedInt32Array()
 	if ore.is_empty():
 		return _dense_order
 	var move_class: int = view.type_move_class[_harvester_type]
-	var cols: int = view.map_cols
-	var lines: int = view.map_rows
-	var costs: PackedByteArray = KnownGround.costs_of(view, move_class)
-	var walk: PackedInt32Array = KnownGround.walk_from_cells(costs, move_class, cols, lines, ore)
-	var size: Vector2i = Vector2i(view.type_foot_w[head], view.type_foot_h[head])
-	var dock: Vector2i = view.dock_of(head)
+	_walk_costs = KnownGround.costs_of(view, move_class)
+	_walk_ground = KnownGround.walk_from_cells(
+		_walk_costs, move_class, view.map_cols, view.map_rows, ore
+	)
 	var count: int = _dense.size() / 2
 	var keys: PackedInt64Array = PackedInt64Array()
 	for at: int in count:
 		var tile: Vector2i = _frame_tile(view, head, Vector2i(_dense[at * 2], _dense[at * 2 + 1]))
-		var steps: int = -1
-		if tile.x >= 0 and tile.y >= 0 and tile.x + size.x <= cols and tile.y + size.y <= lines:
-			var facing: int = Buildings.facing(
-				cols,
-				lines,
-				tile.x * PlayerView.MILLI_PER_TILE + size.x * PlayerView.TILE_CENTRE,
-				tile.y * PlayerView.MILLI_PER_TILE + size.y * PlayerView.TILE_CENTRE,
-				view.map_symmetry
-			)
-			var back: bool = (
-				view.map_symmetry == MapRelief.SYM_TRANSPOSE
-				and (facing == Buildings.Facing.EAST or facing == Buildings.Facing.NORTH)
-			)
-			var point: Vector3i = Harvest.dock_point(
-				tile,
-				size,
-				Buildings.turned(dock, size.x, facing),
-				back,
-				costs,
-				move_class,
-				cols,
-				lines
-			)
-			steps = _ring_walk_to(walk, tile, size, Vector2i(point.x, point.y), cols, lines)
+		var steps: int = _tile_walk(view, head, tile)
 		var far: int = 1 if steps < 0 else 0
 		keys.append((((far << 24) + maxi(steps, 0)) * count) + at)
 	keys.sort()
 	for value: int in keys:
 		_dense_order.append(value % count)
 	return _dense_order
+
+
+## True when a refinery `head` on `tile` would have no walk from any known own-kind ore to its dock
+## point (P697i, `_tile_walk` -1); false for any other head, or with no such ore known.
+func _no_walk(view: PlayerView, head: int, tile: Vector2i) -> bool:
+	if _dense_by_walk(view, head).is_empty():
+		return false
+	return _tile_walk(view, head, tile) < 0
+
+
+## The walk from the known own-kind ore to the dock point of a refinery `head` on `tile` (the sim's
+## own rule, `Harvest.dock_point`, over `_walk_costs`), going round the footprint
+## (`_ring_walk_to`); -1 off the map or where no walk reaches. Needs `_dense_by_walk` first.
+func _tile_walk(view: PlayerView, head: int, tile: Vector2i) -> int:
+	var cols: int = view.map_cols
+	var lines: int = view.map_rows
+	var size: Vector2i = Vector2i(view.type_foot_w[head], view.type_foot_h[head])
+	if tile.x < 0 or tile.y < 0 or tile.x + size.x > cols or tile.y + size.y > lines:
+		return -1
+	var facing: int = Buildings.facing(
+		cols,
+		lines,
+		tile.x * PlayerView.MILLI_PER_TILE + size.x * PlayerView.TILE_CENTRE,
+		tile.y * PlayerView.MILLI_PER_TILE + size.y * PlayerView.TILE_CENTRE,
+		view.map_symmetry
+	)
+	var back: bool = (
+		view.map_symmetry == MapRelief.SYM_TRANSPOSE
+		and (facing == Buildings.Facing.EAST or facing == Buildings.Facing.NORTH)
+	)
+	var point: Vector3i = Harvest.dock_point(
+		tile,
+		size,
+		Buildings.turned(view.dock_of(head), size.x, facing),
+		back,
+		_walk_costs,
+		view.type_move_class[_harvester_type],
+		cols,
+		lines
+	)
+	return _ring_walk_to(_walk_ground, tile, size, Vector2i(point.x, point.y), cols, lines)
 
 
 ## The walk to `point`, a tile on the ring of the footprint at `origin` of `size`, that goes round
@@ -517,6 +549,7 @@ func _placed_at(memory: AiMemory, col: int, line: int, out: Array[Command]) -> v
 	placed += 1
 	_misses = 0
 	_dense_resume = 0
+	_dense_now = false
 	_head_ready = false  # The view still shows the head; the next tick it is gone.
 	out.append(
 		Command.place(
