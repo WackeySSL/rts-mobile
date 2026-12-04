@@ -174,11 +174,15 @@ func test_a_unit_that_drops_to_direct_keeps_no_yield_count() -> void:
 	world.goal_y[row] = 2500
 	world.field_best[row] = 40
 	world.field_stall[row] = 20
+	world.field_near[row] = -700
 	assert_int(Movement._check_line(world, row, 2500, 2500, 12500, 2500, 2)).is_equal(
 		World.NavMode.DIRECT
 	)
-	assert_array([world.stall[row], world.field_stall[row], world.field_best[row]]).is_equal(
-		[0, 0, FlowField.UNREACHED]
+	(
+		assert_array(
+			[world.stall[row], world.field_stall[row], world.field_best[row], world.field_near[row]]
+		)
+		. is_equal([0, 0, FlowField.UNREACHED, FlowField.UNREACHED])
 	)
 
 
