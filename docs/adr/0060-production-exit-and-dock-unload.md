@@ -295,6 +295,13 @@ building's turned exit or dock tile, any owner, because the deploy form runs ins
 `Placement.reason`; `Placement.known_reason` tests the exit and dock tiles of the buildings the
 player knows. Rows P853 and P854.
 
+Note (2026-12-04, P697e; the text above stays as accepted): a blocked dock falls back to the first
+passable ring tile. When the refinery's own turned dock tile cannot be entered by the harvester's
+move class (water, scrub, or an older building's footprint, which "no new building may close it"
+does not cover), RETURN's order and its `dock_reach_milli` test both use the first passable tile of
+the footprint's ring walked from the dock (`ProductionSpawn.tile_from`, the free harvester's walk,
+the same transpose rule). An open dock is unchanged, and a ring with no passable tile keeps the dock.
+
 ### 6. What the view does
 - **The rig is drawn at the unit's real, interpolated position.** No slide and no offset; pick,
   ring and bars are as for any unit.
