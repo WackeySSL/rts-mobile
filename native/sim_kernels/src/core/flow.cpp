@@ -161,7 +161,7 @@ Run run(Call &call, int64_t budget, Turns &turns) {
 	return result;
 }
 
-int64_t best_neighbour(const Served &field, int64_t cell) {
+int64_t best_neighbour(const Served &field, int64_t cell, bool transpose) {
 	// The twin divides by grid_cols and stride, which a begun field has above 0; a slot never begun has no cells.
 	if (cell < 0 || cell >= field.cell_count || field.grid_cols <= 0 || field.stride <= 0) {
 		return -1;
@@ -177,6 +177,8 @@ int64_t best_neighbour(const Served &field, int64_t cell) {
 	int64_t to_x = 0;
 	int64_t to_y = 0;
 	bool aimed = false;
+	// FlowField.best_neighbour's `flip`: below the main diagonal of a transpose map the cross product turns (P697f).
+	const bool flip = transpose && cell / field.grid_cols > cell % field.grid_cols;
 	for (int64_t k = 0; k < NEIGHBOURS; k++) {
 		const int64_t other = here + DY[k] * field.stride + DX[k];
 		const int64_t through = field.cost.get(other);
@@ -201,8 +203,12 @@ int64_t best_neighbour(const Served &field, int64_t cell) {
 			if (dot < held) {
 				continue;
 			}
-			if (dot == held && DX[k] * to_y - DY[k] * to_x <= DX[pick_k] * to_y - DY[pick_k] * to_x) {
-				continue;
+			if (dot == held) {
+				const int64_t turn = DX[k] * to_y - DY[k] * to_x;
+				const int64_t kept = DX[pick_k] * to_y - DY[pick_k] * to_x;
+				if (flip ? turn >= kept : turn <= kept) {
+					continue;
+				}
 			}
 		}
 		best = through;

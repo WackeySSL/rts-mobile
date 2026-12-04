@@ -275,7 +275,7 @@ static func _refresh_next(
 	var field: FlowField = slots[slot]
 	var next: int = -1
 	if field.complete:
-		next = field.best_neighbour(cell)
+		next = field.best_neighbour(cell, world.map_symmetry == MapRelief.SYM_TRANSPOSE)
 		if next == world.flow.key_goal[slot] and not world.is_passable(next, move_class):
 			next = -1
 		if next < 0:

@@ -131,7 +131,7 @@ struct Entry {
 	X(WORLD, separation_idle_share, INT, NONE, PH_S) \
 	X(WORLD, separation_push_max, INT, NONE, PH_S) \
 	X(WORLD, separation_coincident_divisor, INT, NONE, PH_S) \
-	X(WORLD, map_symmetry, INT, NONE, PH_S) \
+	X(WORLD, map_symmetry, INT, NONE, PH_S | PH_I) \
 	X(WORLD, unit_id, I32, ROWS_CAP, PH_ALL) \
 	X(WORLD, owner, I32, ROWS, PH_T | PH_G) \
 	X(WORLD, type_index, I32, ROWS, PH_T | PH_S | PH_I | PH_G) \

@@ -170,7 +170,7 @@ void Pass::refresh_next(int64_t row, int64_t cell, int64_t move_class) {
 	const flow::Served field = slots_.served(slot);
 	int64_t next = -1;
 	if (field.complete) {
-		next = flow::best_neighbour(field, cell);
+		next = flow::best_neighbour(field, cell, rules_.transpose);
 		if (next == keys_.key_goal.get(slot) && !is_passable(next, move_class)) {
 			next = -1;
 		}

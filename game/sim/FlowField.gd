@@ -18,8 +18,9 @@ const UNREACHED: int = 0x3FFFFFFF
 const BUCKETS: int = 512
 const BUCKET_MASK: int = BUCKETS - 1
 ## The 8 neighbours in ascending padded-index order: NW, N, NE, W, E, SW, S, SE. A tie in
-## best_neighbour goes to the step most aligned with the goal, then the larger cross product, and
-## only when the goal is the cell itself to the first of them (see best_neighbour).
+## best_neighbour goes to the step most aligned with the goal, then the larger cross product (the
+## smaller one below the main diagonal of a transpose map, P697f), and only when the goal is the
+## cell itself to the first of them (see best_neighbour).
 const DX: Array[int] = [-1, 0, 1, -1, 1, -1, 0, 1]
 const DY: Array[int] = [-1, -1, -1, 0, 0, 1, 1, 1]
 ## A step costs the terrain cost of the cell it labels (the cell a unit leaves) times
@@ -198,9 +199,13 @@ func advance(budget_cells: int) -> int:
 ## half turn (or quarter turn) pick mirrored steps (ADR 0033). With the goal on the cell, which
 ## has no lower neighbour, a tie would fall to the first in DX/DY order. The maths runs on ties.
 @warning_ignore("integer_division")
-func best_neighbour(cell: int) -> int:
+func best_neighbour(cell: int, transpose: bool = false) -> int:
 	if cell < 0 or cell >= cell_count:
 		return -1
+	# A transpose is a reflection: it turns the cross product's sense. A cell below the main
+	# diagonal (line > column) takes the smaller cross product, so a field and its transpose pick
+	# transposed steps (P697f, as Separation's T108 rule); a cell on the diagonal keeps the larger.
+	var flip: bool = transpose and cell / grid_cols > cell % grid_cols
 	var served: PackedInt32Array = cost
 	var here: int = (cell / grid_cols + 1) * stride + cell % grid_cols + 1
 	var below: int = served[here]
@@ -230,8 +235,11 @@ func best_neighbour(cell: int) -> int:
 			var held: int = DX[pick_k] * to_x + DY[pick_k] * to_y
 			if dot < held:
 				continue
-			if dot == held and DX[k] * to_y - DY[k] * to_x <= DX[pick_k] * to_y - DY[pick_k] * to_x:
-				continue
+			if dot == held:
+				var turn: int = DX[k] * to_y - DY[k] * to_x
+				var kept: int = DX[pick_k] * to_y - DY[pick_k] * to_x
+				if (turn >= kept) if flip else (turn <= kept):
+					continue
 		best = through
 		pick = other
 		pick_k = k

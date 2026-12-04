@@ -42,6 +42,8 @@ struct Types {
 struct Rules {
 	int64_t map_cols = 0, map_rows = 0, map_w = 0, map_h = 0, map_version = 0, tick = 0;
 	int64_t line_check_period_ticks = 0, stall_ticks = 0, stall_range_spacings = 0, attack_rekey_milli = 0;
+	// World.map_symmetry == MapRelief.SYM_TRANSPOSE (1): best_neighbour's tie turns below the main diagonal (P697f).
+	bool transpose = false;
 };
 
 // The slot objects of FlowCache.fields as the pass reaches them: the bind layer over the Godot objects, the sanitizer
