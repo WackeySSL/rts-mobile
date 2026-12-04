@@ -31,6 +31,9 @@ const _NO_FACTION: int = -2
 const _NONE: int = PlayerView.MISSING
 ## `Strike.Kind.REVEAL`, the map sweep of the space centre (a test pins it).
 const _REVEAL_KIND: int = 3
+## PROBE ONLY (P697g+h, never merged): provisional numbers that need Michael's yes (`_second_aim`).
+const _SERVE_WALK: int = 80
+const _SECOND_FIELD_MAX: int = 300
 
 ## Passes over the view's own rows the last run made (`OpponentAi` adds it to `work`).
 var passes: int = 0
@@ -90,6 +93,8 @@ var _ore_order: PackedInt32Array = PackedInt32Array()
 ## new aim or a new building of the base (one can block a dock or the walk) ranks the slots again.
 var _ore_aim: Vector2i = Vector2i(-1, -1)
 var _ore_placed: int = -1
+var _second_key: Vector3i = Vector3i(-1, -1, -1)
+var _second: Vector2i = Vector2i(-1, -1)
 
 ## The types as indexes of the view's roster (MISSING: the roster lacks it), found on the first run
 ## (the rules never change in a match): the steps that a tab builds, the tanker, the defence and, of
@@ -355,6 +360,10 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 		aim = Vector2i(memory.staging_x, memory.staging_y)
 	elif ore:
 		aim = _ore
+		if _refineries > 0:
+			var second: Vector2i = _second_aim(view)
+			if second.x >= 0:
+				aim = second
 	if memory.spiral_for_x != aim.x or memory.spiral_for_y != aim.y:
 		# The resume index belongs to one order of the slots; a new order starts at its first slot.
 		memory.spiral_for_x = aim.x
@@ -367,7 +376,10 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 			_ore_head = head
 			_ore_aim = aim
 			_ore_placed = placed
-			_ore_order = _walk_first(view, head, aim, slots)
+			if _refineries > 0:
+				_ore_order = _walk_first(view, head, aim, slots)
+			else:
+				_ore_order = _nearest_first(view, head, aim, slots)
 		order = _ore_order
 	var start: int = posmod(memory.spiral_resume, slots)
 	var tries: int = mini(_tries_max, slots)
@@ -556,6 +568,132 @@ func _own_kind(view: PlayerView) -> int:
 	if _harvester_type == _NONE or _harvester_type < 0 or _harvester_type >= kinds.size():
 		return -1
 	return kinds[_harvester_type]
+
+
+## PROBE ONLY (P697g+h): the aim of a refinery after the first: the explored own-kind ore cell
+## nearest an own dock by the known walk, in a field (8-connected cells) no own dock reaches within
+## `_SERVE_WALK`, at most `_SECOND_FIELD_MAX` away; (-1, -1) when none (the caller keeps `_ore`).
+@warning_ignore("integer_division")
+func _second_aim(view: PlayerView) -> Vector2i:
+	if _harvester_type == _NONE or _harvester_type < 0 or _refinery_type == _NONE:
+		return Vector2i(-1, -1)
+	var kind: int = _own_kind(view)
+	var cols: int = view.map_cols
+	var lines: int = view.map_rows
+	var known: PackedInt32Array = PackedInt32Array()
+	for index: int in view.ore_cells.size():
+		var cell: int = view.ore_cells[index]
+		if not view.is_explored(cell):
+			continue
+		if kind >= 0 and index < view.ore_kind.size() and view.ore_kind[index] != kind:
+			continue
+		known.append(cell)
+	var key: Vector3i = Vector3i(placed, _refineries, known.size())
+	if key == _second_key:
+		return _second
+	_second_key = key
+	_second = Vector2i(-1, -1)
+	if known.is_empty():
+		return _second
+	var move_class: int = view.type_move_class[_harvester_type]
+	var costs: PackedByteArray = KnownGround.costs_of(view, move_class)
+	var cells: int = cols * lines
+	var near: PackedInt32Array = PackedInt32Array()
+	near.resize(cells)
+	near.fill(-1)
+	var type_col: PackedInt32Array = view.columns()[PlayerView.Column.TYPE]
+	for row: int in view.own_rows:
+		var type: int = type_col[row]
+		if not view.is_refinery(type):
+			continue
+		var size: Vector2i = Vector2i(view.type_foot_w[type], view.type_foot_h[type])
+		var at: Vector2i = view.row_pos(row)
+		var tile: Vector2i = Vector2i(
+			(at.x - size.x * PlayerView.TILE_CENTRE) / PlayerView.MILLI_PER_TILE,
+			(at.y - size.y * PlayerView.TILE_CENTRE) / PlayerView.MILLI_PER_TILE
+		)
+		var facing: int = Buildings.facing(cols, lines, at.x, at.y, view.map_symmetry)
+		var back: bool = (
+			view.map_symmetry == MapRelief.SYM_TRANSPOSE
+			and (facing == Buildings.Facing.EAST or facing == Buildings.Facing.NORTH)
+		)
+		var point: Vector3i = Harvest.dock_point(
+			tile,
+			size,
+			Buildings.turned(view.dock_of(type), size.x, facing),
+			back,
+			costs,
+			move_class,
+			cols,
+			lines
+		)
+		var walk: PackedInt32Array = KnownGround.walk_from(
+			costs, move_class, cols, lines, point.y * cols + point.x
+		)
+		for cell: int in cells:
+			if walk[cell] >= 0 and (near[cell] < 0 or walk[cell] < near[cell]):
+				near[cell] = walk[cell]
+	# Group the known cells into fields (8-connected), as `WorldLoad.ore_fields` does.
+	known.sort()
+	var field: PackedInt32Array = PackedInt32Array()
+	field.resize(known.size())
+	field.fill(-1)
+	var fields: int = 0
+	var queue: PackedInt32Array = PackedInt32Array()
+	for start: int in known.size():
+		if field[start] >= 0:
+			continue
+		field[start] = fields
+		queue.clear()
+		queue.append(start)
+		var head_at: int = 0
+		while head_at < queue.size():
+			var index: int = queue[head_at]
+			head_at += 1
+			var x: int = known[index] % cols
+			var y: int = known[index] / cols
+			for dy: int in range(-1, 2):
+				for dx: int in range(-1, 2):
+					var nx: int = x + dx
+					var ny: int = y + dy
+					if (dx == 0 and dy == 0) or nx < 0 or ny < 0 or nx >= cols or ny >= lines:
+						continue
+					var other: int = known.bsearch(ny * cols + nx)
+					if other < known.size() and known[other] == ny * cols + nx and field[other] < 0:
+						field[other] = fields
+						queue.append(other)
+		fields += 1
+	var served: PackedByteArray = PackedByteArray()
+	served.resize(fields)
+	for index: int in known.size():
+		var walk_here: int = near[known[index]]
+		if walk_here >= 0 and walk_here <= _SERVE_WALK:
+			served[field[index]] = 1
+	var least: int = _SECOND_FIELD_MAX + 1
+	var first: Vector2i = Vector2i.ZERO
+	var wide: int = view.type_foot_w[_hq_type] if _hq_type != _NONE else 1
+	var tall: int = view.type_foot_h[_hq_type] if _hq_type != _NONE else 1
+	var centre: Vector2i = Vector2i(_anchor.x * 2 + wide, _anchor.y * 2 + tall)
+	for index: int in known.size():
+		var walk_here: int = near[known[index]]
+		if served[field[index]] == 1 or walk_here < 0 or walk_here > _SECOND_FIELD_MAX:
+			continue
+		var cell: int = known[index]
+		var off: Vector2i = Vector2i(cell % cols * 2 + 1 - centre.x, cell / cols * 2 + 1 - centre.y)
+		var canon: Vector2i = _turned(off, 4 - _turns)
+		if _reflect:
+			canon = Vector2i(canon.y, canon.x)
+		if (
+			walk_here < least
+			or (
+				walk_here == least
+				and (canon.y < first.y or (canon.y == first.y and canon.x < first.x))
+			)
+		):
+			least = walk_here
+			first = canon
+			_second = Vector2i(cell % cols, cell / cols)
+	return _second
 
 
 ## The refinery head's slot indexes by the tankers' walk (plan row P697g, docs/plans/2026-12-04-
