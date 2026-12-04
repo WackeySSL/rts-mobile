@@ -39,6 +39,11 @@ const NO_BOUND: int = 0x7FFFFFFF
 ## yet (the field is pending, or the order is new). The mark keeps `best_neighbour` from running on
 ## every tick of such a unit (ADR 0008 section 2: no per-tick call).
 const NO_NEXT: int = -2
+## The field yield's window (P697f, ADR 0008 section 2): it lasts `stall_ticks + cost %
+## (YIELD_SPREAD * stall_ticks)` ticks and ends when the count reaches the limit plus `YIELD_END *
+## stall_ticks`. Shapes of the rule, not tuning: `stall_ticks` (rules) is the tuning number.
+const YIELD_SPREAD: int = 2
+const YIELD_END: int = 3
 
 
 ## The navigation state a new order or a STOP gives `rows`: `mode` (DIRECT for an order, NONE for a
@@ -588,8 +593,8 @@ static func integrate(world: World) -> void:
 						here = field.cost[
 							(cell / field.grid_cols + 1) * field.stride + cell % field.grid_cols + 1
 						]
-					count = limit + 2 * window - here % (2 * window)
-				elif count >= limit + 3 * window:
+					count = limit + YIELD_SPREAD * window - here % (YIELD_SPREAD * window)
+				elif count >= limit + YIELD_END * window:
 					count = 0
 				field_stall_of[row] = count
 		if step_x == 0 and step_y == 0:

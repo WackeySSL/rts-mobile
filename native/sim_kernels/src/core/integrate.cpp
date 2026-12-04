@@ -11,6 +11,8 @@ constexpr int64_t MILLI_PER_TILE = 1000; // World.MILLI_PER_TILE
 constexpr int64_t TILE_CENTRE = 500; // World.TILE_CENTRE
 constexpr int64_t NO_BOUND = 0x7FFFFFFF; // Movement.NO_BOUND
 constexpr int64_t NO_NEXT = -2; // Movement.NO_NEXT
+constexpr int64_t YIELD_SPREAD = 2; // Movement.YIELD_SPREAD
+constexpr int64_t YIELD_END = 3; // Movement.YIELD_END
 constexpr int64_t MOVE_CLASSES = 4; // World.MoveClass.size()
 constexpr int64_t ORDER_IDLE = 0; // World.Order.IDLE
 constexpr int64_t ORDER_ATTACK = 3; // World.Order.ATTACK
@@ -298,8 +300,8 @@ void Pass::run() {
 					// The cost of a field that is not complete reads as 0, as in the twin.
 					const flow::Served field = slots_.served(rows_.field.get(row));
 					const int64_t here = field.complete ? field.cost.get((cell / field.grid_cols + 1) * field.stride + cell % field.grid_cols + 1) : 0;
-					counted = limit + 2 * window - here % (2 * window);
-				} else if (counted >= limit + 3 * window) {
+					counted = limit + YIELD_SPREAD * window - here % (YIELD_SPREAD * window);
+				} else if (counted >= limit + YIELD_END * window) {
 					counted = 0;
 				}
 				rows_.field_stall.set(row, counted);

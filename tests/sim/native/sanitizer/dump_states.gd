@@ -49,8 +49,8 @@ extends SceneTree
 ##   .type_speed, .type_spacing, .type_move_class, flow.key_version, flow.last_used (I).
 ## P793 (ADR 0060 section 3): format 9 adds world.exit_left (I, one entry per row) to the INTEGRATE
 ## records, which the harness requires from format 9 on (older dumps are read with no leaving row).
-## P697f: format 12 adds world.field_best, world.field_stall and world.field_near (I, one entry per row), the field
-## yield's columns, read from format 12 on (older dumps start every row with none).
+## P697f: format 12 adds world.field_best, world.field_stall and world.field_near (I, one entry per
+## row), the field yield's columns, read from format 12 on (older dumps start every row with none).
 ## The SEPARATION kernel (P39n) reads the unit_id, type_index, pos_x, pos_y, intent_x, intent_y,
 ## push_x and push_y records of the INTEGRATE kernel, and adds, in _write_separation:
 ##   world.separation_neighbours, .separation_scan, .separation_idle_share, .separation_push_max,
