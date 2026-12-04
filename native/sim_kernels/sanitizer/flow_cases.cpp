@@ -32,6 +32,7 @@ struct FlowState {
 	int64_t cols = 0, rows = 0, units = 0, rule_budget = 512;
 	int64_t requests = 0;
 	std::vector<int32_t> field, key_goal, key_class, requested, ref_count, status, again, key_version;
+	std::vector<int32_t> field_best, field_near, field_stall; // the field yield's row columns, which FLOW restarts (P697f-3)
 	std::vector<uint8_t> move_cost;
 	std::vector<SlotData> slots;
 };
@@ -98,12 +99,21 @@ private:
 
 // One call of the FLOW kernel with `budget` cells; returns the cells it settled.
 int64_t call(FlowState &state, int64_t budget) {
+	// A scene that names no field yield: every row with a record and a count (any value: a completed field restarts it).
+	for (std::vector<int32_t> *column : { &state.field_best, &state.field_near, &state.field_stall }) {
+		if (column->size() != state.field.size()) {
+			column->assign(state.field.size(), 7);
+		}
+	}
 	flow::Call args;
 	args.ref_count = view(state.ref_count);
 	args.status = view(state.status);
 	args.field = cview(state.field);
 	args.requested = view(state.requested);
 	args.again = view(state.again);
+	args.field_best = view(state.field_best);
+	args.field_near = view(state.field_near);
+	args.field_stall = view(state.field_stall);
 	args.key_goal = cview(state.key_goal);
 	args.key_class = cview(state.key_class);
 	args.costs = cview(state.move_cost);
