@@ -31,7 +31,7 @@ inline constexpr int64_t MEMO_SLOTS = std::numeric_limits<int64_t>::digits;
 struct Rows {
 	ArrayView<const int32_t> unit_id, type_index, push_x, push_y, exit_left;
 	ArrayView<int32_t> pos_x, pos_y, goal_x, goal_y, group_cell, order, nav_mode, nav_cell, field, nav_next, best_dist, stall, intent_x, intent_y;
-	ArrayView<int32_t> field_best, field_stall; // the field yield (P697f)
+	ArrayView<int32_t> field_best, field_stall, field_near; // the field yield (P697f)
 };
 
 // The per-type tables (World.type_*).

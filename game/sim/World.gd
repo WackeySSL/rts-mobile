@@ -94,7 +94,7 @@ const UPGRADES_MAX: int = 30
 ## all empty without a mission but `mission_allowed`. 11: the deploy state joined it (ADR 0063
 ## section 12, P852, exceptions 10 and 34): the row column `deploy_cell` and the type tables
 ## `type_deploys_to`, `type_deploy_ticks` and `type_owned_max`. 12: the field yield's row columns
-## `field_best` and `field_stall` joined it (P697f).
+## `field_best`, `field_stall` and `field_near` joined it (P697f).
 const STATE_FORMAT: int = 12
 ## The hash sections that are not a ROW_ARRAYS column: header, map, projectiles, fog, players, ore,
 ## ghosts, passengers, mines and mission.
@@ -506,6 +506,7 @@ var stall: PackedInt32Array = PackedInt32Array()
 ## whenever the unit's field slot changes.
 var field_best: PackedInt32Array = PackedInt32Array()
 var field_stall: PackedInt32Array = PackedInt32Array()
+var field_near: PackedInt32Array = PackedInt32Array()
 ## The cell last stamped into the fog, -1 = not stamped.
 var fog_cell: PackedInt32Array = PackedInt32Array()
 ## A HarvestMode (IDLE for every row until the harvest rows), the cargo in credits, the index into

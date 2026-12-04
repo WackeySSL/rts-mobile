@@ -40,7 +40,7 @@ struct State {
 	int64_t cols = 0, rows = 0, cell_milli = 4000;
 	std::vector<int32_t> unit_id, owner, type_index, pos_x, pos_y, goal_x, goal_y, order, order_target, target, nav_mode, nav_cell, field, nav_next, best_dist, stall, stance;
 	std::vector<int32_t> exit_left; // the drive-out steps left per row (P794, format 9): a row above 0 is no shooter
-	std::vector<int32_t> field_best, field_stall; // the field yield's columns (P697f), which reset_row clears
+	std::vector<int32_t> field_best, field_stall, field_near; // the field yield's columns (P697f), which reset_row clears
 	std::vector<int32_t> speed, armour, acquire, weapon, move_class, layer_bit, range, min_range, vs_armour, targets;
 	std::vector<uint8_t> move_cost;
 	std::vector<int32_t> head, next;
@@ -76,6 +76,7 @@ targeting::Counts call(State &state) {
 	state.exit_left.resize(state.unit_id.size(), 0); // nor a leaving row (P794)
 	state.field_best.resize(state.unit_id.size(), static_cast<int32_t>(flow::UNREACHED)); // nor a field yield (P697f)
 	state.field_stall.resize(state.unit_id.size(), 0);
+	state.field_near.resize(state.unit_id.size(), static_cast<int32_t>(flow::UNREACHED));
 	targeting::Rows rows;
 	rows.unit_id = cview(state.unit_id);
 	rows.owner = cview(state.owner);
@@ -97,6 +98,7 @@ targeting::Counts call(State &state) {
 	rows.stall = view(state.stall);
 	rows.field_best = view(state.field_best);
 	rows.field_stall = view(state.field_stall);
+	rows.field_near = view(state.field_near);
 	targeting::Types types;
 	types.speed = cview(state.speed);
 	types.armour = cview(state.armour);

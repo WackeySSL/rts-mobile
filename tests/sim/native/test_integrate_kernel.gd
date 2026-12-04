@@ -55,6 +55,7 @@ const INTEGRATE_NAMES: Array[String] = [
 	"WORLD.stall",
 	"WORLD.field_best",
 	"WORLD.field_stall",
+	"WORLD.field_near",
 	"WORLD.intent_x",
 	"WORLD.intent_y",
 	"WORLD.push_x",

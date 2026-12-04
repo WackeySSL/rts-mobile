@@ -298,6 +298,7 @@ func test_add_unit_writes_every_column_at_its_spawn_value_and_one_spawned_record
 		&"deploy_cell": [0],  # P852.
 		&"field_best": [0x3FFFFFFF],  # P697f: no field cost yet.
 		&"field_stall": [0],  # P697f.
+		&"field_near": [0x3FFFFFFF],  # P697f: no nearness record yet.
 	}
 	assert_array(World.ROW_ARRAYS).is_equal(expected.keys())
 	assert_int(world.add_unit(2, 0, 3500, 4500)).is_equal(1)
@@ -425,8 +426,8 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 			others.append(column)
 	# P285's 152, P246's three mod_*, P276's repair_rows, P286's stance, nine mine arrays, mine_at.
 	# packed: P574 type_radar, P681 height, P791 2, P792 type_door_depth, P701 39; P811 2; P852 4;
-	# P809s type_door_depth_e; P697f field_best and field_stall.
-	assert_int(packed.size()).is_equal(221)
+	# P809s type_door_depth_e; P697f field_best, field_stall and field_near.
+	assert_int(packed.size()).is_equal(222)
 	# ints: P286, P512, P573, P681, P681b; P792 the two exit rules; P701 the two mission ints;
 	# P825 ore_kind_gap_tiles; P812 the two yield rules; ECO1s2 splash_percent; P697f
 	# field_stall_tiles.

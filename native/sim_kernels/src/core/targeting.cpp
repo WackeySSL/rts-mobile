@@ -85,6 +85,7 @@ void Pass::reset_row(int64_t row, int64_t mode) {
 	rows_.best_dist.set(row, flow::UNREACHED);
 	rows_.stall.set(row, 0);
 	rows_.field_best.set(row, flow::UNREACHED);
+	rows_.field_near.set(row, flow::UNREACHED);
 	rows_.field_stall.set(row, 0);
 }
 

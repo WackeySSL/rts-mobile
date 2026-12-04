@@ -13,6 +13,7 @@ extends GdUnitTestSuite
 
 const Worlds: GDScript = preload("res://tests/sim/support/harvest_worlds.gd")
 const SimImpls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
+const HandPushProbe: GDScript = preload("res://tests/sim/support/hand_push_probe.gd")
 
 const GOAL_A: Vector2i = Vector2i(14500, 9500)
 const GOAL_B: Vector2i = Vector2i(8500, 11500)
@@ -70,10 +71,11 @@ func test_twenty_tanks_through_a_one_tile_bridge_all_arrive(
 		for x: int in 44:
 			line += "#" if x == 22 and y != 10 else "."
 		rows.append(line)
-	var world: World = Worlds.world(rows)
+	var world: World = Worlds.world(rows, ["light_tank"])
 	assert_array(SimImpls.attach(world, impl, SimProbe.Phase.INTEGRATE)).is_empty()
 	assert_int(world.field_stall_tiles).is_equal(3)
 	var tank: int = Worlds.type_of(world, "light_tank")
+	assert_int(tank).is_greater_equal(0)
 	var ids: PackedInt32Array = PackedInt32Array()
 	for k: int in 20:
 		ids.append(world.add_unit(1, tank, 2500 + (k % 5) * 1500, 4500 + (k / 5) * 2500))
@@ -85,36 +87,78 @@ func test_twenty_tanks_through_a_one_tile_bridge_all_arrive(
 	assert_int(arrived).is_equal(20)
 
 
-## The equal window: the pair that starts at (7 500, 9 000) and (9 000, 7 500) first yields in
-## cells of the field costs 88 and 50 (ticks 57 and 58), which differ by 38, so with `stall_ticks`
-## 19 both windows are 19 + 12 = 31 ticks. The two still part: they reach the limit a tick apart,
-## nose to nose but not mirrored.
+## The equal window, crafted: the corner pair at tick 50, nose to nose, each set one tick short of
+## its yield with a nearness record of 0 (no point of its cell beats it), so both yield on tick 51,
+## in the field costs 78 and 50, which differ by 28: with `stall_ticks` 14 both windows are 14 + 22
+## = 36 ticks. The two resume together and still part: the pair yields again a tick apart, and both
+## reach their goals.
 func test_two_units_with_equal_yield_windows_still_part(
 	impl: int, _test_parameters := _both()
 ) -> void:
 	var world: World = _corner(impl, 9000, 9000, 0, 3)
-	world.stall_ticks = 19
+	Worlds.step(world, 50)
+	world.stall_ticks = 14
+	for row: int in [1, 2]:
+		world.field_stall[row] = _limit(world, row) - 1
+		world.field_near[row] = 0
 	var windows: Array[int] = []
-	var before: Array[int] = [0, 0]
+	var before: Array[int] = [0, world.field_stall[1], world.field_stall[2]]
 	var parted: int = -1
-	# Row 0 is the refinery; the two harvesters are rows 1 and 2.
-	for tick: int in 1500:
+	for tick: int in range(51, 1500):
 		Worlds.step(world)
 		for row: int in [1, 2]:
-			var limit: int = maxi(3000 / world.type_speed[world.type_index[row]], 1)
-			if before[row - 1] < limit and world.field_stall[row] >= limit:
-				windows.append(limit + 3 * 19 - world.field_stall[row])
-			before[row - 1] = world.field_stall[row]
+			var limit: int = _limit(world, row)
+			if before[row] < limit and world.field_stall[row] >= limit:
+				windows.append_array([tick, limit + 3 * 14 - world.field_stall[row]])
+			before[row] = world.field_stall[row]
 		if world.order[1] == World.Order.IDLE and world.order[2] == World.Order.IDLE:
 			parted = tick
 			break
-	assert_array(windows.slice(0, 2)).is_equal([31, 31])
-	assert_int(parted).is_between(0, 600)
+	assert_array(windows.slice(0, 4)).is_equal([51, 36, 51, 36])
+	assert_int(parted).is_between(51, 600)
 	for row: int in [1, 2]:
 		var goal: Vector2i = GOAL_A if row == 1 else GOAL_B
 		var dx: int = world.pos_x[row] - goal.x
 		var dy: int = world.pos_y[row] - goal.y
 		assert_int(dx * dx + dy * dy).is_less_equal(REACH * REACH)
+
+
+## Progress inside a cell (perf_bases' harvester 87 at t621): a tank pushed back against its own
+## intent so that it creeps 8 milli-tiles a tick through one tile (125 ticks for the tile, far past
+## its limit of 3000 / 120 = 25) never yields, because every tick brings it nearer to its next
+## tile's centre than before. Held still by the same push (creep 0) it yields.
+func test_a_unit_pushed_slowly_through_one_tile_does_not_yield(
+	impl: int, _test_parameters := _both()
+) -> void:
+	for creep: int in [8, 0]:
+		var rows: Array[String] = []
+		for y: int in 22:
+			var line: String = ""
+			for x: int in 22:
+				line += "#" if y == 10 and x != 2 else "."
+			rows.append(line)
+		var world: World = Worlds.world(rows, ["light_tank"])
+		assert_array(SimImpls.attach(world, impl, SimProbe.Phase.INTEGRATE)).is_empty()
+		var tank: int = Worlds.type_of(world, "light_tank")
+		var speed: int = world.type_speed[tank]
+		assert_int(speed).is_equal(120)
+		var id: int = world.add_unit(1, tank, 2500, 2500)
+		Worlds.send(world, [Command.move(1, PackedInt32Array([id]), 8500, 18500)])
+		var row: int = world.index_of(id)
+		var probe: SimProbe = HandPushProbe.new(world)
+		var top: int = 0
+		for _tick: int in 200:
+			world.push_x[row] = 0
+			world.push_y[row] = 0
+			if world.nav_mode[row] == World.NavMode.FIELD and world.pos_y[row] >= 4000:
+				world.push_y[row] = creep - speed
+			Sim.step(world, [] as Array[Command], probe)
+			top = maxi(top, world.field_stall[row])
+		if creep > 0:
+			assert_int(top).is_equal(0)
+			assert_int(world.pos_y[row]).is_greater(5500)
+		else:
+			assert_int(top).is_greater_equal(_limit(world, row))
 
 
 ## A unit that has partly counted a field yield and then drops to DIRECT (its line clears) starts
@@ -156,3 +200,10 @@ func _corner(impl: int, a_y: int, b_x: int, off: int, tiles: int) -> World:
 		]
 	)
 	return world
+
+
+## The yield's limit of row `row`: `field_stall_tiles` tiles of its own travel time.
+func _limit(world: World, row: int) -> int:
+	return maxi(
+		world.field_stall_tiles * World.MILLI_PER_TILE / world.type_speed[world.type_index[row]], 1
+	)

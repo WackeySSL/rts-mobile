@@ -78,6 +78,7 @@ void SimKernels::targeting(Object *world) const {
 	const Borrowed<int32_t> stall = access.write_i32(world, ID_WORLD_stall);
 	const Borrowed<int32_t> field_best = access.write_i32(world, ID_WORLD_field_best);
 	const Borrowed<int32_t> field_stall = access.write_i32(world, ID_WORLD_field_stall);
+	const Borrowed<int32_t> field_near = access.write_i32(world, ID_WORLD_field_near);
 	Borrowed<int32_t> stats = access.write_i32(world, ID_WORLD_stats);
 
 	targeting::Rows rows;
@@ -101,6 +102,7 @@ void SimKernels::targeting(Object *world) const {
 	rows.stall = stall.view;
 	rows.field_best = field_best.view;
 	rows.field_stall = field_stall.view;
+	rows.field_near = field_near.view;
 	targeting::Types types;
 	types.speed = type_speed.view;
 	types.armour = type_armour.view;

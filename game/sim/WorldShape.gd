@@ -44,6 +44,7 @@ const ROW_ARRAYS: Array[StringName] = [
 	&"deploy_cell",
 	&"field_best",
 	&"field_stall",
+	&"field_near",
 ]
 ## The per-type tables, one entry per type_ids entry once prepare() has run.
 const TYPE_ARRAYS: Array[StringName] = [

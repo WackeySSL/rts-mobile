@@ -39,9 +39,10 @@ func test_the_layout_version_and_the_new_arrays_are_the_contract() -> void:
 		assert_array(pair[0].slice(at, at + pair[1].size())).is_equal(pair[1])
 	var tail: Array[String] = ["offline_until", "build_left", "ammo", "carry_mode", "stance"]
 	tail.append_array(["exit_left", "exit_dir", "deploy_cell", "field_best", "field_stall"])
+	tail.append_array(["field_near"])
 	tail.append_array(["projectiles", "fog", "players", "ore", "ghosts", "passengers", "mines"])
 	tail.append("mission")  # P701.
-	assert_array(World.hash_section_names().slice(-18)).is_equal(tail)
+	assert_array(World.hash_section_names().slice(-19)).is_equal(tail)
 	assert_int(World.hash_section_names().size()).is_equal(
 		World.ROW_ARRAYS.size() + World.HASH_OTHER_SECTIONS
 	)
