@@ -7,9 +7,14 @@ extends RefCounted
 ## mixes). View code only: it holds floats, and nothing in `game/sim` reads it.
 
 ## The vertex-colour modes (`r` byte = mode * MODE_STEP). NONE draws nothing.
-## FLAME and GLOW are P771's; a JET is a flame lying down (its base at u = 0).
-enum Mode { NONE, SPRITE, SPRITE_ADD, PROBE, FLAME, GLOW, JET }
+## FLAME and GLOW are P771's; a JET is a flame lying down (its base at u = 0); GLOW_TINT (P281) is
+## the glow in a colour along the look's three `glow_tints` (the seed byte, 0 to 255, is the place).
+enum Mode { NONE, SPRITE, SPRITE_ADD, PROBE, FLAME, GLOW, JET, GLOW_TINT }
 const MODE_STEP: int = 32
+## The shader's `glow_tint0..2` defaults, for a look with fewer than three `glow_tints`.
+const TINT_DEFAULTS: Array[Vector3] = [
+	Vector3(1.0, 0.72, 0.3), Vector3(0.35, 0.95, 0.72), Vector3(0.85, 0.93, 1.0)
+]
 const PROBE_BIAS: float = 0.0009765625  ## A quarter-texel-safe nudge, 1 / 1024 (as the shader).
 ## Noise tiles over the quad: 32 texels, so a texel is a pixel at 32 px.
 const PROBE_SCALE: float = 0.25
@@ -83,6 +88,14 @@ static func shade_local(
 			var at: Vector2 = (luv - Vector2(0.5, 0.5)) * 2.0
 			var g: float = clampf(1.0 - at.length(), 0.0, 1.0)
 			return _added(_rgb(look_of.glow_color) * (g * g), alpha)
+		Mode.GLOW_TINT:
+			var tints: PackedColorArray = _look(look).glow_tints
+			var at: Vector2 = (luv - Vector2(0.5, 0.5)) * 2.0
+			var g: float = clampf(1.0 - at.length(), 0.0, 1.0)
+			var s: float = float(code.b8) / 255.0 * 2.0
+			var tint: Vector3 = _tint(tints, 0).lerp(_tint(tints, 1), clampf(s, 0.0, 1.0))
+			tint = tint.lerp(_tint(tints, 2), clampf(s - 1.0, 0.0, 1.0))
+			return _added(tint * (g * g), alpha)
 	return Color(0.0, 0.0, 0.0, 0.0)
 
 
@@ -140,6 +153,12 @@ static func _look(look: LifeSettings) -> LifeSettings:
 	if _default_look == null:
 		_default_look = LifeSettings.new()
 	return _default_look
+
+
+## Stop `end` of `tints`, or the shader's default when the look has fewer (`FxUber.set_look` sets
+## only the stops there are, at most three).
+static func _tint(tints: PackedColorArray, end: int) -> Vector3:
+	return _rgb(tints[end]) if end < tints.size() else TINT_DEFAULTS[end]
 
 
 static func _rgb(color: Color) -> Vector3:

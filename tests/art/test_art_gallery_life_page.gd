@@ -52,9 +52,12 @@ func test_the_rows_are_the_atlases_then_every_kind_of_the_table_in_order() -> vo
 	var want: Array[String] = ["Spacer", "RowAtlases"]
 	for row: Dictionary in Support.table():
 		want.append("Row" + String(row["kind"]).to_pascal_case())
+	want.append("RepairGap")  # P281: clear ground, then the live repair rows.
+	for look: String in ["Weld", "Drone", "GlowWarm", "GlowMint"]:
+		want.append("RowRepair" + look)
 	var rows: Node = gallery.get_node("LifePage/Scroll/Rows")
 	assert_array(rows.get_children().map(_node_name)).is_equal(want)
-	assert_int(want.size()).is_equal(31)
+	assert_int(want.size()).is_equal(36)
 	for row: Node in rows.get_children():
 		assert_array(row.get_children().map(_node_name)).is_equal(["Grass", "Sand"])
 		assert_that((row.get_node("Grass") as ColorRect).color).is_equal(

@@ -324,7 +324,10 @@ func _random_world(index: int) -> World:
 	world.flow_cache_size = slots
 	world.flow.configure(cols, rows, World.MoveClass.size(), slots)
 	world.line_check_period_ticks = rng.range_int(-2, 7)
-	world.stall_ticks = rng.range_int(-1, 6)
+	# At least 1 (P697f: the field yield's window divides by it; test_defs_data pins the shipped
+	# rules), and the field yield on or off.
+	world.stall_ticks = rng.range_int(1, 6)
+	world.field_stall_tiles = rng.range_int(0, 4)
 	world.stall_range_spacings = rng.range_int(0, 5)
 	world.attack_rekey_milli = rng.range_int(0, 6000)
 	world.tick = rng.range_int(-30, 400)

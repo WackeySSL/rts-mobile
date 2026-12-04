@@ -10,10 +10,13 @@ const IDS: Array[StringName] = [
 	&"fossil_airfield",
 	&"fossil_space",
 	&"fossil_strike",
-	&"renew_hq"
+	&"renew_hq",
+	&"renew_refinery",
+	&"renew_factory"
 ]
 const DETAIL: String = "res://assets/art/models/%s/%s_detail.tres"
-const FACET: Array[StringName] = [&"renew_hq"]  ## The Facet ids (P645a); every other is Ironward.
+## The Facet ids (P645a); every other is Ironward.
+const FACET: Array[StringName] = [&"renew_hq", &"renew_refinery", &"renew_factory"]
 
 
 func _path(id: StringName) -> String:

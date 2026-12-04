@@ -8,7 +8,7 @@ var lookups: int = 0
 var counted: bool = true
 
 
-func best_neighbour(cell: int) -> int:
+func best_neighbour(cell: int, transpose: bool = false) -> int:
 	if counted:
 		lookups += 1
-	return super(cell)
+	return super(cell, transpose)

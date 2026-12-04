@@ -596,6 +596,7 @@ static func copy_rules(world: World, rules: RulesDef) -> void:
 	world.separation_push_max = rules.separation_push_max
 	world.separation_coincident_divisor = rules.separation_coincident_divisor
 	world.stall_ticks = rules.stall_ticks
+	world.field_stall_tiles = rules.field_stall_tiles
 	world.stall_range_spacings = rules.stall_range_spacings
 	world.attack_rekey_milli = rules.attack_rekey_milli
 	world.max_projectiles = rules.max_projectiles

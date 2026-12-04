@@ -107,8 +107,9 @@ func test_from_scenario_copies_the_unit_weapon_and_terrain_tables_of_the_arena()
 
 func test_the_rules_come_from_the_scenario_else_the_defaults_and_size_the_fixed_arrays() -> void:
 	var fields: Array[String] = _rule_fields()
-	# P792: 2 exit; P825: ore_kind_gap_tiles; P812: 2 yield; ECO1s2: splash_percent.
-	assert_int(fields.size()).is_equal(61)
+	# P792: 2 exit; P825: ore_kind_gap_tiles; P812: 2 yield; ECO1s2: splash_percent; P697f:
+	# field_stall_tiles.
+	assert_int(fields.size()).is_equal(62)
 	var defaults: RulesDef = RulesDef.new()
 	var rules: RulesDef = RulesDef.new()
 	for i: int in fields.size():
@@ -118,8 +119,9 @@ func test_the_rules_come_from_the_scenario_else_the_defaults_and_size_the_fixed_
 	var world: World = World.from_scenario(scenario)
 	for i: int in fields.size():
 		assert_int(int(world.get(fields[i]))).override_failure_message(fields[i]).is_equal(101 + i)
-	# max_projectiles is the 14th field and max_rows the 15th: prepare() sizes with the scenario's.
-	assert_array([world.proj_id.size(), world.intent_x.size()]).is_equal([114, 115])
+	# max_projectiles is the 15th field and max_rows the 16th (P697f's field_stall_tiles comes
+	# before them): prepare() sizes with the scenario's.
+	assert_array([world.proj_id.size(), world.intent_x.size()]).is_equal([115, 116])
 	scenario.rules = null
 	var plain: World = World.from_scenario(scenario)
 	for field: String in fields:

@@ -1026,16 +1026,19 @@ and KRITISK.**
   `broken` line, so no earlier prim's seed moved. `BuildingDoors` shows frame 0 always (ADR 0060
   section 10).
 
-**Implementation note (P645a, 2026-12-03): the Facet headquarters, first of the Facet 3x3 batch.**
-- **Approved.** Michael approved the look on 2026-12-03 ("begge bygninger ja, de er ok", with the
-  refinery's; shots on `claude/p645a-shots`, `proof/p645a/`).
+**Implementation note (P645a, 2026-12-03): the Facet headquarters, refinery and factory, first of
+the Facet 3x3 batch.**
+- **Approved.** Michael approved the look of the headquarters and the refinery on 2026-12-03
+  ("begge bygninger ja, de er ok") and of the factory the same day ("fabrik ok", the dark roof
+  included); shots on `claude/p645a-shots`, `proof/p645a/`, `proof/p645a/refinery/` and
+  `proof/p645a/factory/`.
 - `renew_hq` (the Grid Hub) is pre-rendered in ADR 0050 section 2's faceted form: white ceramic and
   graphite panels on the `ArtModel`'s hexagonal hall and drum (its silhouette, so the frames overlay
   today's canvases). `assets/art/models/renew/renew_hq_detail.tres` adds, as detail parts, graphite
   panel seams, louvred vent plates, glass mullions, a titanium ledge, roof copings, a six-facet
   graphite crown on the drum, mast collars and a cross arm, a roof plate and door header on the
-  entrance pavilion, and slats on the three battery cabinets. No part is in the team material, so the
-  team area is the `ArtModel`'s own (option A). Parts on the drum follow their pose groups, so
+  entrance pavilion, and slats on the three battery cabinets. No part is in the team material, so
+  the team area is the `ArtModel`'s own (option A). Parts on the drum follow their pose groups, so
   `dmg2` hides them with the drum's upper stage. Hull 9,872 triangles, `dmg2` 7,728. Frames: `hull`,
   `dmg2`, `shadow` and the beacon's two `anim` frames; the card is baked with `prerender.sh --card`.
   The building lights are P644b's (neutral, sun 0.90); no tooling changed for Facet.
@@ -1061,10 +1064,62 @@ and KRITISK.**
   | --- | --- | --- | --- | --- |
   | `renew_hq` | 2.84 / 11 / 0.1 % | 2.70 / 12 / 0.3 % | 1.93 / 11 / 0.6 % | 1.99 / 10 / 0.1 % |
 
-- **In the game**: `tools/artgen/owned.tres` lists `renew_hq`; its sheet is `png`; the frames and the
-  card are published with the manifest and its SVG frames, card and imports are deleted. One fix in
+- **In the game**: `tools/artgen/owned.tres` lists `renew_hq`, `renew_refinery` and
+  `renew_factory`; their sheets are `png`; the frames and the cards are published with the manifest
+  and their SVG frames, cards and imports are deleted. One fix in
   `ArtManifest.svg_leftovers`: it matched any file starting with `<id>_`, so `renew_hq` also named
   `renew_hq_vehicle`'s SVG frames; it now matches `<id>_<part>` only.
+- **`renew_refinery`** (the Salt Hall, 2026-12-03) follows the same recipe:
+  `renew_refinery_detail.tres` adds graphite coping and ribs on the three brine pans, weirs across
+  the brine, glass mullions and a faceted lantern on the hall, ribs on the glass column, hatches and
+  a vent on the tanks and slats on the racks (9,660 triangles hull, 7,624 `dmg2`; frames `hull`,
+  `dmg2`, `shadow`; the ArtModel has no `door` or `anim` element). **The dock side is left free**
+  for the later dock arm (P803): the +y side, the middle column of the footprint (x from -0.5 to
+  0.5, the `dock` cell 1, 3 and the emitter at (0, 1.9)), the dock mouth, its rails and mint lights
+  (the ArtModel's own) and the ground in front carry no added part: no lintel, rib or glass mullion
+  in that column.
+  - TEAM_SHARE 13.7 % against the SVG key-band share 15.7 % + 2 = 17.7 %.
+  - KRITISK 51.2 % at first (the pans' middle team band and the hall's band stay at `dmg2`); with
+    `kritisk_char` on `tb_b` it is **33.6 %**.
+  - Frames: hull 106,673 bytes, `dmg2` 58,180, shadow 1,648 (128 KB = 131,072).
+  - Pair `renew_refinery` against `refinery`: 0.670 in d06 and in d10 (bound 0.85;
+    `tests/art/test_prerender_pairs.gd`).
+  - Same scene green (0 bands missed); 32 px spread 154 on every kit terrain (bound 80).
+  - The twin on the real bakes (mean / p99 / share over 12; fringe 0 except 2 on the Signal hull,
+    the bound; no clipped sentinel):
+
+    | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
+    | --- | --- | --- | --- | --- |
+    | `renew_refinery` | 2.80 / 9 / 0.43 % | 2.13 / 6 / 0.27 % | 1.97 / 9 / 0.40 % | 1.46 / 7 / 0.27 % |
+
+- **`renew_factory`** (the Assembly Hall, 2026-12-03): `renew_factory_detail.tres` adds graphite
+  vent plates with ceramic slats on the two walls, ribs on the upper walls, a ledge under the roof,
+  copings on the lid, glazing bars on the flat roof strip and graphite caps on the three vents
+  (about 5,600 triangles hull, 5,200 `dmg2`; to 6,000 triangles; frames `hull`, `dmg2`, `shadow`).
+  **The two doors are elements, as in P799b**: `door` (the +y door, `renew_factory_door_f0-f2.png`)
+  and `door_e` (the +x door, `renew_factory_door_e_f0-f2.png`) are baked alone on their sheet
+  canvases from `ArtModel.frame_prims`, with no detail part; the hull keeps both doors shut and the
+  shadow leaves them out. The two door columns, x within 0.55 on +y and y within 0.55 on +x (the
+  `exit` cell 1, 3), carry no added part.
+  - **The roof glass is `GROUND` kind** (a model-data choice, no tooling change): flat glass with a
+    small mottle (`grain` 0.2 / 0.12 / 0.06) keeps the hull's PNG under the 128 KB bound, where the
+    glass kind's plate noise made it 132 to 134 KB. Ceramic 0.95, glass 0.27 / 0.35 / 0.36 and
+    graphite 0.42 / 0.46 / 0.49 are the values that bring the frozen `value` band (0.45 to 0.75)
+    over its floor (0.395 with the first, darker roof) without a recolour miss: a brighter roof read
+    2.2 to 2.6 % of Kobolt team pixels over 12, because the thin team rails sit on it.
+  - TEAM_SHARE 9.86 % against the SVG key-band share 11.23 % + 2 = 13.23 %.
+  - KRITISK 51.5 % at first; with `kritisk_char` on `post_r` it is **48.4 %**, a thin margin (the
+    broad team band stays at `dmg2`).
+  - Frames: hull 124,566 bytes, `dmg2` 75,566, shadow 1,615, doors 1,529 to 4,074 (128 KB =
+    131,072).
+  - Pair `renew_factory` against `vehicle_factory`: 0.658 in d06 and in d10 (bound 0.85).
+  - Same scene green (0 bands missed); 32 px spread 119 on every kit terrain (bound 80).
+  - The twin on the real bakes (mean / p99 / share over 12; fringe 0; no clipped sentinel):
+
+    | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
+    | --- | --- | --- | --- | --- |
+    | `renew_factory` | 2.59 / 11 / 0.08 % | 2.69 / 9 / 0 | 2.00 / 14 / 1.69 % | 1.54 / 5 / 0 |
+
 - Michael's look check of the Facet building is a gate before the merge (proof sheets: the pair on
   grass and sand, both orientations, zoom 0.75, 1 and 1.5).
 
@@ -1145,11 +1200,10 @@ and KRITISK.**
 1. **Accept this ADR as written**: 1x only, team colour by one GPU pass at match start, a pinned
    bake container, and CI checking hashes without re-rendering. Recommended: yes.
    **Answered:** "Godkend alle 7 (anbefalet)". Accepted as written.
-2. **CLAUDE.md**: allow "PNG rendered in this repo by `tools/prerender/` from our own model data"
-   in Legal, add `tools/prerender/` to Layout, and note in Stack that Forward+ is used only in the
-   bake tool (§6). Recommended: yes. The lead edits CLAUDE.md.
-   **Answered:** "Godkend alle 7 (anbefalet)". Yes; the lead edits the three lines (#686) before any PNG art merges
-   (P656 / P644).
+2. **CLAUDE.md**: allow "PNG rendered in this repo by `tools/prerender/` from our own model data" in
+   Legal, add `tools/prerender/` to Layout, and note in Stack that Forward+ is used only in the bake
+   tool (§6). Recommended: yes. The lead edits CLAUDE.md. **Answered:** "Godkend alle 7
+   (anbefalet)". Yes; the lead edits the three lines (#686) before any PNG art merges (P656 / P644).
 3. **Size**: the APK and the web build grow by about 7.5 MB, capped at 10 MB. Recommended: yes.
    **Answered:** "Godkend alle 7 (anbefalet)". Yes: about +7.5 MB, at most +10 MB.
 4. **Roads**: decoration only in the map looks, with no speed change (recommended). The
@@ -1164,9 +1218,9 @@ and KRITISK.**
    Ironward first, Facet in its own white and graphite. The gate measure already passes every
    frozen same-scene band (§1), so no band moves. Recommended: yes.
    **Answered:** "Godkend alle 7 (anbefalet)". Yes: P658's steel look, as one row.
-7. **The ground in the same-scene check** gets its own bands (§8): calmer than the units, at most
-   5 % of it in the orange or blue hue, and no magenta. Recommended: yes.
-   **Answered:** "Godkend alle 7 (anbefalet)". Yes: separate, calmer ground bands in `same_scene_ground.tres`.
+7. **The ground in the same-scene check** gets its own bands (§8): calmer than the units, at most 5
+   % of it in the orange or blue hue, and no magenta. Recommended: yes. **Answered:** "Godkend alle
+   7 (anbefalet)". Yes: separate, calmer ground bands in `same_scene_ground.tres`.
 
 ## The look check (P659, answered 2026-12-03)
 Michael's answers, relayed by the lead on 2026-12-03, confirm his decision of 2026-11-27:
