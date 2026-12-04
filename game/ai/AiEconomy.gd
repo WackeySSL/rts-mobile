@@ -31,6 +31,8 @@ const _NO_FACTION: int = -2
 const _NONE: int = PlayerView.MISSING
 ## `Strike.Kind.REVEAL`, the map sweep of the space centre (a test pins it).
 const _REVEAL_KIND: int = 3
+## PROBE ONLY (P697i A'', measurement branch, never merged): the dock walk cap; needs Michael's yes.
+const _PROBE_WALK_CAP: int = 150
 
 ## Passes over the view's own rows the last run made (`OpponentAi` adds it to `work`).
 var passes: int = 0
@@ -475,7 +477,8 @@ func _dense_by_walk(view: PlayerView, head: int) -> PackedInt32Array:
 func _no_walk(view: PlayerView, head: int, tile: Vector2i) -> bool:
 	if _dense_by_walk(view, head).is_empty():
 		return false
-	return _tile_walk(view, head, tile) < 0
+	var steps: int = _tile_walk(view, head, tile)
+	return steps < 0 or steps > _PROBE_WALK_CAP
 
 
 ## The walk from the known own-kind ore to the dock point of a refinery `head` on `tile` (the sim's
