@@ -17,7 +17,6 @@ const TYPES: Dictionary[StringName, StringName] = {
 const VIEW: Rect2 = Rect2(-4000.0, -4000.0, 8000.0, 8000.0)
 const REPAIRER_ID: int = 1
 const UNIT_ID: int = 2
-const PERIOD_TICKS: int = 15  ## The shipped repairers' `repair_period_ticks`.
 const DRONE_ACTIVE_TICKS: int = 45
 const DRONE_CYCLE_TICKS: int = 120
 ## The faction of each look's art, the repairer's place against the unit (at the origin, world px)
@@ -38,24 +37,18 @@ const LEFT_PX: Dictionary[StringName, float] = {
 var look: StringName = &"weld"
 var life: LifeSettings = DEFAULT_LIFE.duplicate() as LifeSettings
 
-var _runner: StageRunner = null
+var _runner: RepairStageRunner = null
+var _period: int = 1  ## The repairer's `repair_period_ticks`, from its def.
 var _snap: MatchSnapshot = MatchSnapshot.new()
 var _air: AirFx = null
 var _ms: float = 0.0
 var _tick: int = -1
 
 
-## `MatchRunner.alpha()` as the stage says it.
-class StageRunner:
-	extends MatchRunner
-	var fraction: float = 0.0
-
-	func alpha() -> float:
-		return fraction
-
-
 func _ready() -> void:
-	_runner = StageRunner.new()
+	_runner = RepairStageRunner.new()
+	var def: UnitDef = load("res://data/units/%s.tres" % TYPES[look]) as UnitDef
+	_period = maxi(def.repair_period_ticks, 1)
 	_runner.snapshot = _snap
 	_snap.type_ids = [TYPES[look]] as Array[StringName]
 	_snap.type_index = PackedInt32Array([0])
@@ -85,7 +78,8 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	advance(delta * 1000.0)
+	if is_visible_in_tree():  # A hidden gallery page keeps its stages but does not run them.
+		advance(delta * 1000.0)
 
 
 ## Moves the demo clock on by `ms` and publishes the ticks it passes.
@@ -113,7 +107,7 @@ func _dress() -> void:
 
 
 func _records(tick: int) -> bool:
-	if tick % PERIOD_TICKS != 0:
+	if tick % _period != 0:
 		return false
 	return look != &"drone" or tick % DRONE_CYCLE_TICKS < DRONE_ACTIVE_TICKS
 

@@ -50,5 +50,16 @@ func test_the_medic_stages_glow_in_their_tints() -> void:
 	assert_int(heal_mint.quad_seed(0) & 255).is_equal(128)
 
 
+func test_a_hidden_stage_does_not_run_its_clock() -> void:
+	var stage: RepairStage = _stage(&"weld")
+	var snap: MatchSnapshot = stage.air().runner.snapshot
+	stage.hide()
+	stage._process(1.0)  # A second of frames while the page is hidden.
+	assert_int(snap.tick).is_equal(0)
+	stage.show()
+	stage._process(1.0)
+	assert_int(snap.tick).is_equal(Sim.TICK_RATE)
+
+
 func _air_frame(stage: RepairStage) -> void:
 	stage.air()._process(0.0)

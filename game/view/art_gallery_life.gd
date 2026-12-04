@@ -10,7 +10,7 @@ extends Control
 ## page scrolls (drag it) and is built on first show; view-only.
 ## Under the kinds come the repair effects (plan P281), a live row for each look: the Weld Shed's
 ## sparks, the Drone Dock's drone out and back, and the warm and the mint glow of the two medic
-## squads. Each is a `RepairStage` (the real `AirFx` and `RepairFx` on a stand-in vehicle) at the
+## squads. Each is a `RepairStage` (the real `AirFx` and `RepairFx` on the real art) at the
 ## two zooms (0.75 and 1.0) on both grounds.
 
 const ZOOMS: Array[float] = [0.75, 1.0, 1.5]
