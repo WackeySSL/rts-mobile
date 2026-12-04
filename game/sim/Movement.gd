@@ -133,6 +133,8 @@ static func run(world: World) -> void:
 	var slot_count: int = world.flow.fields.size()
 	var count: int = ids.size()
 	var period: int = maxi(world.line_check_period_ticks, 1)
+	var stall_of: PackedInt32Array = world.stall
+	var field_stall: int = world.field_stall_tiles * World.MILLI_PER_TILE
 	var tick: int = world.tick
 	var tile: int = World.MILLI_PER_TILE
 	var cols: int = world.map_cols
@@ -210,6 +212,16 @@ static func run(world: World) -> void:
 				if cell != checked[row]:
 					mode = _check_line(world, row, x, y, aim_x, aim_y, classes[type])
 				if mode == World.NavMode.FIELD and next_of[row] >= 0:
+					if (
+						field_stall > 0
+						and speed > 0
+						and orders[row] != World.Order.ATTACK
+						and stall_of[row] >= maxi(field_stall / speed, 1)
+					):
+						# The field yield (P697f, counted in integrate): no intent this tick.
+						intent_x[row] = 0
+						intent_y[row] = 0
+						continue
 					aim_x = next_of[row] % cols * tile + World.TILE_CENTRE
 					aim_y = next_of[row] / cols * tile + World.TILE_CENTRE
 		var dx: int = aim_x - x
@@ -513,18 +525,28 @@ static func integrate(world: World) -> void:
 							_end_order(world, row)
 							mode = World.NavMode.NONE
 			elif speed > 0 and field_stall > 0 and cell >= 0 and next_of[row] >= 0:
-				# P697f: a FIELD unit with a next tile counts the ticks since it last entered a
-				# cell of a lower field cost (`_refresh_next` marks it and starts the count again).
-				stall_of[row] += 1
-				if stall_of[row] >= field_stall / speed:
-					goal_x[row] = x
-					goal_y[row] = y
-					intent_x[row] = 0
-					intent_y[row] = 0
-					step_x = push_x[row]
-					step_y = push_y[row]
-					_end_order(world, row)
-					mode = World.NavMode.NONE
+				# The field yield (P697f): a FIELD unit with a next tile counts the ticks since it
+				# last entered a cell of a lower field cost (`_refresh_next` marks it and starts the
+				# count again). At the limit it yields: the count jumps so that the window that
+				# follows lasts `stall_ticks + cost % (2 * stall_ticks)` ticks (the field cost of its
+				# cell, read once here), and while the count is at or past the limit INTENTS gives it
+				# no intent, so separation treats it as idle and the other unit shoulders past. It
+				# keeps its order and its field. The window ends at limit + 3 * stall_ticks, where
+				# the count starts again. Two units nose to nose at a corner come from opposite
+				# sides, so their costs differ and one resumes first; a transpose mirrors the
+				# costs, so the two seats yield alike.
+				var limit: int = maxi(field_stall / speed, 1)
+				var window: int = maxi(stall_ticks, 1)
+				var count: int = stall_of[row] + 1
+				if count == limit:
+					var field: FlowField = slots[slot_of[row]]
+					var here: int = field.cost[
+						(cell / field.grid_cols + 1) * field.stride + cell % field.grid_cols + 1
+					]
+					count = limit + 2 * window - here % (2 * window)
+				elif count >= limit + 3 * window:
+					count = 0
+				stall_of[row] = count
 		if step_x == 0 and step_y == 0:
 			continue
 		var new_x: int = clampi(x + step_x, 0, max_x)

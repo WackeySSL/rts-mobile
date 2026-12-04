@@ -264,19 +264,22 @@ void Pass::run() {
 					}
 				}
 			} else if (speed > 0 && rules_.field_stall_tiles > 0 && cell >= 0 && rows_.nav_next.get(row) >= 0) {
-				// P697f: a FIELD unit with a next tile counts the ticks since it last entered a cell of a lower field cost
-				// (refresh_next marks it and starts the count again).
-				rows_.stall.set(row, rows_.stall.get(row) + 1);
-				if (rows_.stall.get(row) >= rules_.field_stall_tiles * MILLI_PER_TILE / speed) {
-					rows_.goal_x.set(row, x);
-					rows_.goal_y.set(row, y);
-					rows_.intent_x.set(row, 0);
-					rows_.intent_y.set(row, 0);
-					step_x = rows_.push_x.get(row);
-					step_y = rows_.push_y.get(row);
-					end_order(row);
-					mode = NAV_NONE;
+				// The field yield (P697f; Movement.integrate): the ticks since the unit last entered a cell of a lower field
+				// cost (refresh_next marks it and starts the count again). At the limit the count jumps so that the yield
+				// window lasts stall_ticks + cost % (2 * stall_ticks) ticks (the cost of its cell, read once here); INTENTS
+				// gives it no intent while the count is at or past the limit, and the window ends at limit + 3 * stall_ticks.
+				const int64_t by_speed = rules_.field_stall_tiles * MILLI_PER_TILE / speed;
+				const int64_t limit = by_speed > 1 ? by_speed : 1;
+				const int64_t window = rules_.stall_ticks > 1 ? rules_.stall_ticks : 1;
+				int64_t counted = rows_.stall.get(row) + 1;
+				if (counted == limit) {
+					const flow::Served field = slots_.served(rows_.field.get(row));
+					const int64_t here = field.cost.get((cell / field.grid_cols + 1) * field.stride + cell % field.grid_cols + 1);
+					counted = limit + 2 * window - here % (2 * window);
+				} else if (counted >= limit + 3 * window) {
+					counted = 0;
 				}
+				rows_.stall.set(row, counted);
 			}
 		}
 		if (step_x == 0 && step_y == 0) {

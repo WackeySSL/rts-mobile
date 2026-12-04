@@ -27,11 +27,12 @@ extends Resource
 ## goes idle where it stands.
 @export var stall_ticks: int = 15
 @export var stall_range_spacings: int = 2
-## Stall on a field (P697f): a unit that follows a field and has a next tile goes idle where it
-## stands when it has not entered a cell nearer its goal (a lower field cost) for as long as it
-## takes to cross this many tiles at its own speed (`field_stall_tiles * 1000 / speed` ticks): two
-## units nose to nose at a building's corner, each one's intent cancelled by the other's push,
-## never end otherwise. 0 turns it off.
+## Yield on a field (P697f): a unit that follows a field and has a next tile yields when it has not
+## entered a cell nearer its goal (a lower field cost) for as long as it takes to cross this many
+## tiles at its own speed (`field_stall_tiles * 1000 / speed` ticks): for `stall_ticks` plus its
+## cell's cost modulo `stall_ticks` ticks it has no intent, keeps its order, and resumes. Two units
+## nose to nose at a building's corner, each one's intent cancelled by the other's push, never part
+## otherwise. 0 turns it off.
 @export var field_stall_tiles: int = 3
 ## An attack field is re-keyed when the target moves this far (milli-tiles) from its goal.
 @export var attack_rekey_milli: int = 4000
