@@ -373,16 +373,51 @@ static func _choose(world: World, row: int) -> void:
 ## (P697e). Both RETURN's order and its `dock_reach_milli` test read this point. With no passable
 ## ring tile the dock itself is kept. An open dock walks nothing and counts no `EXIT_SCANNED`.
 static func _dock(world: World, at: int, move_class: int) -> Vector2i:
-	var tile: Vector2i = _dock_tile(world, at)
-	if not world.is_passable(tile.y * world.map_cols + tile.x, move_class):
-		var offset: Vector2i = tile - Buildings.footprint_origin(world, at)
-		var ring: Vector2i = ProductionSpawn.tile_from(world, at, move_class, offset)
-		if ring.x >= 0:
-			tile = ring
+	var type: int = world.type_index[at]
+	var origin: Vector2i = Buildings.footprint_origin(world, at)
+	var walked: Vector3i = dock_point(
+		origin,
+		Vector2i(world.type_foot_w[type], world.type_foot_h[type]),
+		_dock_tile(world, at) - origin,
+		Buildings.walks_back(world, at),
+		world.move_cost,
+		move_class,
+		world.map_cols,
+		world.map_rows
+	)
+	world.stats[World.Stat.EXIT_SCANNED] += walked.z
+	var tile: Vector2i = Vector2i(walked.x, walked.y)
 	return Vector2i(
 		tile.x * World.MILLI_PER_TILE + World.TILE_CENTRE,
 		tile.y * World.MILLI_PER_TILE + World.TILE_CENTRE
 	)
+
+
+## The pure rule of `_dock` (P697g: the AI ranks a refinery's sites by it, over the costs it
+## knows): the dock tile `origin + dock` of a footprint at `origin` of `size` (the dock offset
+## already turned to the building's facing), or, when that tile is closed for `move_class` in
+## `costs` (`ProductionSpawn.open_at`), the first open tile of the ring walked from it
+## (`ProductionSpawn.ring_walk`, counter-clockwise when `back`), or the dock itself when the ring
+## has none. (x, y) is the tile; z the ring tiles looked at (0 for an open dock).
+static func dock_point(
+	origin: Vector2i,
+	size: Vector2i,
+	dock: Vector2i,
+	back: bool,
+	costs: PackedByteArray,
+	move_class: int,
+	cols: int,
+	lines: int
+) -> Vector3i:
+	var tile: Vector2i = origin + dock
+	if ProductionSpawn.open_at(costs, move_class, cols, lines, tile.y * cols + tile.x):
+		return Vector3i(tile.x, tile.y, 0)
+	var ring: Vector3i = ProductionSpawn.ring_walk(
+		origin, size, dock, back, costs, move_class, cols, lines
+	)
+	if ring.x >= 0:
+		return ring
+	return Vector3i(tile.x, tile.y, ring.z)
 
 
 ## The raw dock tile of row `at`: its footprint's origin plus the type's dock offset turned to the
