@@ -10,19 +10,20 @@ root="$(mktemp -d)"
 trap 'rm -rf "$root"' EXIT
 mkdir -p "$root/bin"
 # The stub logs each call and takes one line of $root/fail per call while it has any: "ok" passes,
-# "hang" sleeps past the timeout, anything else fails.
+# "slow" passes after 2 s, "hang" sleeps past every cap, anything else fails.
 cat >"$root/bin/apt-get" <<'STUB'
 #!/usr/bin/env bash
 echo "apt-get $*" >>"$STUB_ROOT/log"
 if [ -s "$STUB_ROOT/fail" ]; then
   what="$(head -n 1 "$STUB_ROOT/fail")"; sed -i 1d "$STUB_ROOT/fail"
   [ "$what" = ok ] && exit 0
+  [ "$what" = slow ] && { sleep 2; exit 0; }
   [ "$what" = hang ] && sleep 30
   exit 1
 fi
 STUB
 chmod +x "$root/bin/apt-get"
-export PATH="$root/bin:$PATH" STUB_ROOT="$root" SUDO="" APT_BACKOFF=0 APT_TIMEOUT=2
+export PATH="$root/bin:$PATH" STUB_ROOT="$root" SUDO="" APT_BACKOFF=0 APT_UPDATE_TIMEOUT=1 APT_INSTALL_TIMEOUT=4
 fails=0
 
 # run <want exit> <what> [fail lines...] -- <args...>
@@ -52,6 +53,15 @@ run 0 "a hanging install is cut by the timeout and retried" ok hang -- binutils
 what_check="... the hang cost at most the timeout and the next try installed"
 check test "$(calls)" = 4
 check grep -q "installed binutils (try 2 of 3)" "$root/out"
+
+run 0 "an install slower than the update cap but within its own cap passes on try 1" ok slow -- binutils
+what_check="... no retry: two calls"
+check test "$(calls)" = 2
+check grep -q "installed binutils (try 1 of 3)" "$root/out"
+
+run 0 "a hanging update is cut by the short update cap and retried" hang -- binutils
+what_check="... the next try updated and installed"
+check test "$(calls)" = 3
 
 run 1 "three failed tries give up" fail fail fail -- binutils
 what_check="... with a clear message"

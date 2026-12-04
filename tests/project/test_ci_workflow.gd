@@ -72,7 +72,7 @@ const ARM64_CACHE_KEY: String = (
 )
 const ARM64_GODOT_STEP: String = "Install Godot (arm64 editor + web no-threads templates only)"
 const ARM64_INSTALL_RUN: Array[String] = [
-	"timeout-minutes: 15  # B38: a hung apt-get fails here, not at the job limit",
+	"timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min",
 	"run: |",
 	'pipx install "scons==${SCONS_VERSION}"',
 	"bash scripts/ci/apt-install.sh binutils clang",
@@ -122,7 +122,7 @@ const NDK_STEP: String = "Install the Android NDK (install-ndk.sh)"
 const NDK_RUN: String = "run: bash scripts/ci/install-ndk.sh"
 const ANDROID_INSTALL_STEP: String = "Install the native toolchain (SCons, binutils)"
 const ANDROID_INSTALL_RUN: Array[String] = [
-	"timeout-minutes: 15  # B38: a hung apt-get fails here, not at the job limit",
+	"timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min",
 	"run: |",
 	'pipx install "scons==${SCONS_VERSION}"',
 	"bash scripts/ci/apt-install.sh binutils",

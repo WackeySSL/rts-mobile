@@ -80,7 +80,7 @@ jobs:
           esac
 
       - name: Install the native toolchain (SCons, binutils)
-        timeout-minutes: 15  # B38: a hung apt-get fails here, not at the job limit
+        timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min
         run: |
           pipx install "scons==${SCONS_VERSION}"
           bash scripts/ci/apt-install.sh binutils
