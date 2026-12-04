@@ -37,8 +37,9 @@ extends Node2D
 ## fourth holds the small puffs (`PuffFx`, plans P149 and P150: the muzzle smoke of a shot and the
 ## exhaust of a vehicle, which `reduced` takes out of it, and the sparks of a construction site,
 ## which it keeps).
-## The repair effects (`RepairFx`, plan P281: weld sparks and a medic's glow, from the `REPAIRED`
-## records of seen units) have two rings of their own, planned and drawn with the others.
+## The repair effects (`RepairFx`, plan P281: weld sparks, a medic's glow, the Drone Dock's drone,
+## from the `REPAIRED` records of seen units) have two rings of their own, planned and drawn
+## with the others, and a drone pool drawn at the end of `_draw`.
 ## The damage ring (`DamageFx`, `FxRing`, ADR 0029 section 6) is a second ring of its own, planned
 ## and drawn in the same `_draw` from the same texture; every glow of it is drawn before every
 ## other quad, and a switch to `reduced` leaves its puffs alive.
@@ -190,6 +191,8 @@ func _process(_delta: float) -> void:
 		ring.use_sprites = life.reduced
 		ring.plan(now_ms)
 		_ring_quads += ring.quad_count()
+	_repair.plan(now_ms, snap, life, FogLayer.local_player_of(runner), reveal_enemies)
+	_ring_quads += _repair.quad_count()
 	if had_plan or _quads > 0 or _ring_quads > 0:
 		queue_redraw()
 		_fx.queue_redraw()
@@ -223,6 +226,7 @@ func _draw() -> void:
 	for pass_of: int in range(FxRing.CLOUD, FxRing.PASSES):  # Clouds, then the flames over them.
 		for ring: FxRing in _rings:
 			ring.draw(self, page, pass_of)
+	_repair.draw(self, page)  # The drones, over everything else of the item.
 
 
 ## Paints the shader's quads into the FxUber item: the ambient flames, then the rings' glow, flames
