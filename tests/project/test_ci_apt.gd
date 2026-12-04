@@ -47,6 +47,26 @@ func test_every_step_that_installs_packages_has_a_timeout_above_the_helpers_wors
 	assert_array(missing).is_empty()
 
 
+func test_every_ffmpeg_install_restores_and_saves_the_deb_cache() -> void:
+	# B39: a slow mirror cost a 22-minute give-up; ffmpeg's packages come from the runner cache.
+	var lines: PackedStringArray = _lines("ci.yml")
+	var installs: int = 0
+	for number: int in lines.size():
+		if not lines[number].contains(HELPER + "binutils ffmpeg"):
+			continue
+		installs += 1
+		assert_str(lines[number]).contains('APT_DEB_CACHE="$HOME/.cache/apt-debs"')
+		var before: String = "\n".join(lines.slice(maxi(number - 20, 0), number))
+		var after: String = "\n".join(lines.slice(number, number + 8))
+		assert_str(before).contains("uses: actions/cache/restore@")
+		assert_str(before).contains(
+			"key: apt-${{ runner.os }}-${{ runner.arch }}-binutils-ffmpeg-v1"
+		)
+		assert_str(after).contains("uses: actions/cache/save@")
+		assert_str(after).contains("if: steps.apt-debs.outputs.cache-hit != 'true'")
+	assert_int(installs).is_equal(2)  # The checks job and the tests shards.
+
+
 func test_the_helpers_offline_test_passes_and_ci_runs_it() -> void:
 	var output: Array = []
 	var path: String = ProjectSettings.globalize_path("res://scripts/ci/test-apt-install.sh")
