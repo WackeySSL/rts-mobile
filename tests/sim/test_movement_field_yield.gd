@@ -5,8 +5,9 @@ extends GdUnitTestSuite
 ## field) and resumes. Two units nose to nose at a building's corner, each one's intent cancelled by
 ## the other's push, held there for good before (stall 0: neither was a stall case).
 ##
-## The rigs are 22 x 22 grass with a refinery's footprint at tiles 8..10 x 8..10, on a transpose
-## map (the generated maps' symmetry). Unit A comes up the west side and goes round the north-west
+## The rigs are 22 x 22 grass with a refinery's footprint at tiles 8..10 x 8..10, on a half-turn
+## map: on a transpose map best_neighbour's transpose tie (P697f's first fix) already parts these
+## pairs without the yield. Unit A comes up the west side and goes round the north-west
 ## corner to (14 500, 9 500); unit B comes along the north wall and goes round it to
 ## (8 500, 11 500).
 
@@ -39,7 +40,7 @@ func test_every_rules_file_has_a_stall_of_a_tick_or_more_and_a_yield_of_zero_or_
 
 ## The corner pairs: with the yield every pair has ended both orders after 900 ticks (no unit is
 ## left nose to nose with its order open); with it off some pairs hold for good. Every second start
-## of the 392 the probe measured (54 of them jammed with the yield off, none with it on).
+## of the 392 the probe measured (16 of these 196 jammed with the yield off, none with it on).
 func test_corner_pairs_never_hold_nose_to_nose_with_the_yield(
 	impl: int, _test_parameters := _both()
 ) -> void:
@@ -142,7 +143,7 @@ func _corner(impl: int, a_y: int, b_x: int, off: int, tiles: int) -> World:
 	var world: World = Worlds.world(Worlds.grass(22, 22))
 	assert_array(SimImpls.attach(world, impl, SimProbe.Phase.INTEGRATE)).is_empty()
 	world.line_check_period_ticks = 1
-	world.map_symmetry = MapRelief.SYM_TRANSPOSE
+	world.map_symmetry = MapRelief.SYM_HALF_TURN
 	world.field_stall_tiles = tiles
 	Worlds.add_refinery(world, 1, 8, 8)
 	var a: int = Worlds.add_harvester(world, 1, 7500 + off, a_y, World.HarvestMode.IDLE)
