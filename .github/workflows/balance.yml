@@ -131,10 +131,10 @@ jobs:
           { echo "sha=$sha"; echo "matrix=$matrix"; echo "sets=$sets"; } >> "$GITHUB_OUTPUT"
 
       - name: Install the native toolchain (SCons, binutils)
+        timeout-minutes: 15  # B38: a hung apt-get fails here, not at the job limit
         run: |
           pipx install "scons==${SCONS_VERSION}"
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends binutils
+          bash scripts/ci/apt-install.sh binutils
 
       - name: Read the native cache key
         id: native-key

@@ -98,10 +98,10 @@ func test_perf_job_builds_the_host_and_release_libraries_before_the_release_inst
 		job,
 		TOOLCHAIN_STEP,
 		[
+			"timeout-minutes: 15  # B38: a hung apt-get fails here, not at the job limit",
 			"run: |",
 			'pipx install "scons==${SCONS_VERSION}"',
-			"sudo apt-get update",
-			"sudo apt-get install -y --no-install-recommends binutils",
+			"bash scripts/ci/apt-install.sh binutils",
 		]
 	)
 	_assert_step(job, KEYS_STEP, KEY_LINES)
