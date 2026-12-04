@@ -65,6 +65,8 @@ int64_t oldest_request(const ArrayView<int32_t> &status, const ArrayView<int32_t
 // `status`, `ref_count`, `requested` and `again` are written (`requests` is stored back by the kernel), the rest is read.
 struct Call {
 	ArrayView<int32_t> ref_count, status, requested, again;
+	// The field yield's row columns (P697f-3): a field that completes restarts the record of the rows on its slot.
+	ArrayView<int32_t> field_best, field_near, field_stall;
 	ArrayView<const int32_t> field, key_goal, key_class;
 	ArrayView<const uint8_t> costs;
 	int64_t units = 0, cols = 0, rows = 0, requests = 0;
