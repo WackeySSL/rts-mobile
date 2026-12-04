@@ -59,6 +59,7 @@ def verdict(report):
         lines.append("| %s | %d | %d | %d | %d | %s | %s | %d | %d | %d | %d |" % (
             kind, size, row["matches"], row["refused"], row["passed"], median, latest,
             row["never"], row["ended"], row["stall_attacks"], row["stall_scouts"]))
+    lines.extend(trip_table(report))
     lines.append("")
     lines.append("Commit `%s`, %s sim, %d ticks a match (Normal against Normal); the rules are"
                  " judged at tick %d." % (report["commit"], report["impl"], report["ticks"], BAR_TICK))
@@ -69,6 +70,46 @@ def verdict(report):
     else:
         lines.append("Every played match passed: both sides expanded, sent a wave and met.")
     return "\n".join(lines) + "\n", 1 if problems else 0
+
+
+def spread(values):
+    """Median and range of `values` as "median (min-max)", or "-" when empty."""
+    if not values:
+        return "-"
+    values = sorted(values)
+    return "%s (%s-%s)" % (values[len(values) // 2], values[0], values[-1])
+
+
+def trip_table(report):
+    """P697c (a), information only: per type and size, each player's first refinery trip (dock
+    to the nearest own ore cell, straight in tiles and walked in tiles), how many docks face away
+    from that cell, and the credits harvested by tick 4500. Empty when no match carries them."""
+    rows = {}
+    for match in report["matches"]:
+        if match["refused"]:
+            continue
+        for player in match["players"]:
+            if "trip_tenths" not in player:
+                continue
+            row = rows.setdefault((match["type"], match["size"]),
+                                  {"straight": [], "route": [], "away": 0, "sides": 0, "harvest": []})
+            if player["trip_tenths"] >= 0:
+                row["straight"].append(player["trip_tenths"] / 10.0)
+                row["sides"] += 1
+                row["away"] += 1 if player["dock_away"] == 1 else 0
+            if player["trip_route"] >= 0:
+                row["route"].append(player["trip_route"] / 10.0)
+            if player["harvested_4500"] >= 0:
+                row["harvest"].append(player["harvested_4500"])
+    if not rows:
+        return []
+    lines = ["", "| Type | Size | Dock to ore (tiles) | Walk (tiles) | Docks facing away | Harvested by"
+             " t4500 |", "| --- | --- | --- | --- | --- | --- |"]
+    for (kind, size), row in sorted(rows.items()):
+        lines.append("| %s | %d | %s | %s | %d of %d | %s |" % (
+            kind, size, spread(row["straight"]), spread(row["route"]), row["away"], row["sides"],
+            spread(row["harvest"])))
+    return lines
 
 
 def main(argv):
