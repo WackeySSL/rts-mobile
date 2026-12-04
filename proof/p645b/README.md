@@ -20,3 +20,10 @@ Branch for review only; never merged.
 - `anim_strip.png`: the lift's 12 frames (`renew_space_anim_f0-f11`), one PNG each.
 - **For Michael:** the graphite brackets across the three blue tower bands are detail data; they
   also keep the damaged stage's team share (KRITISK) at 48.4 % under its 50 % bound.
+
+## `strike/`: `renew_strike` beside `fossil_strike`
+- `sheet_land.png`, `sheet_port.png`, `full/`: the same layout (Ironward left, Facet right).
+- `v_hull.png`: the final hull bake at 2x; `cmp.png`: the two final hull frames side by side.
+- `anim_strip.png`: the spark's 4 frames (`renew_strike_anim_f0-f3`).
+- **For Michael:** the graphite straps across the column team rings (detail data, as on the space
+  centre), and the frame's square cast shadow on the ground.
