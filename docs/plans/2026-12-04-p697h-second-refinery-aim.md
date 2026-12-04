@@ -61,15 +61,17 @@ side's aim cell at that moment, over the ground the side knows, in tenths of a t
    cell is at most **`serve_walk`** (a new number, **needs Michael's yes**; a first guess to
    probe: 80, i.e. 8 tiles, about the authored maps' first-refinery walk). The walk is P697g's
    `KnownGround` walk, from the field's cells.
-3. **The aim.** When the head is a refinery and at least one own refinery already exists, the aim
-   is the cell of the nearest unserved field: the field whose nearest cell has the smallest walk
-   from the Headquarters' centre (the relief walk on relief maps, as `_nearest_ore`; straight
-   distance otherwise), that cell being the aim. Ties go to the base's own frame.
+3. **The aim.** When the head is a refinery and at least one own refinery already exists (a site
+   counts), the aim is the known own-kind ore cell of an unserved field that is nearest an own
+   dock by the same walk as step 2 (the least over the own docks). Ties go to the base's own
+   frame. "Nearest" is the docks' walk, not the Headquarters': the HQ's footprint blocks a walk
+   from its own cell, and the walk from the docks is what the tankers pay (the lead agreed,
+   2026-12-04; the P697g+h probe measures it this way).
 4. **The ranking.** The slots are ranked by P697g's walk from that aim (`_walk_first`), with the
    same key (reachable first, walk, straight distance, slot). P697g's `_ore_order` cache is
    already keyed on the aim, so a new aim ranks the slots again.
-5. **Too far.** A field whose nearest cell is further than **`second_field_max`** from the
-   Headquarters (a new number, **needs Michael's yes**) is not an aim: a refinery far from the
+5. **Too far.** A field whose nearest cell is further than **`second_field_max`** from every own
+   dock by that walk (probe value 300, i.e. 30 tiles) (a new number, **needs Michael's yes**) is not an aim: a refinery far from the
    base is hard to defend and its build slots run out (the spiral has a fixed size). Without
    this cap the AI could send a site toward the map's middle.
 
@@ -98,8 +100,8 @@ they are, it comes back as a question with numbers.
 
 ## Cost and risk
 - Production code: about 80–150 lines in `game/ai/AiEconomy.gd` (fields, served test, the aim),
-  plus the shared grouping core. One Dijkstra per field for the served test is avoided by one
-  multi-source walk from all own docks.
+  plus the shared grouping core. One walk per own refinery (at most `refineries_max`, 2 today)
+  serves both the served test and the aim.
 - Authored maps: where a side knows a second own field within the cap, its second refinery
   moves, so authored AI play (Curlew, Heron, Kestrel) may move. Goldens of AI play (the capture demos,
   the scout tick) are expected to move and are re-pinned with a note, as in P697g.
