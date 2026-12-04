@@ -161,6 +161,55 @@ func test_a_unit_pushed_slowly_through_one_tile_does_not_yield(
 			assert_int(top).is_greater_equal(_limit(world, row))
 
 
+## A field that re-integrates mid-route (P697f-3; Curlew s11's shot truck on P697e's tree): a tank
+## follows its field south to a wall's only gap; when it is close, the gap shuts and another opens
+## at the far end, so the field completes again in the same slot with costs far above the record
+## the tank took on the old one. Its record starts again at the swap: driving on along the new
+## field is progress, and it never yields.
+func test_a_field_reintegrated_at_a_higher_cost_does_not_make_its_units_yield(
+	impl: int, _test_parameters := _both()
+) -> void:
+	var rows: Array[String] = []
+	for y: int in 22:
+		var line: String = ""
+		for x: int in 22:
+			line += "#" if y == 10 and x != 2 else "."
+		rows.append(line)
+	var world: World = Worlds.world(rows, ["light_tank"])
+	assert_array(SimImpls.attach(world, impl, SimProbe.Phase.INTEGRATE)).is_empty()
+	var tank: int = Worlds.type_of(world, "light_tank")
+	assert_int(tank).is_greater_equal(0)
+	var id: int = world.add_unit(1, tank, 2500, 2500)
+	Worlds.send(world, [Command.move(1, PackedInt32Array([id]), 8500, 18500)])
+	var row: int = world.index_of(id)
+	var wall: int = world.terrain[10 * 22 + 0]
+	var open: int = world.terrain[10 * 22 + 2]
+	var limit: int = _limit(world, row)
+	var shut_at: int = -1
+	var record: int = -1
+	var raised: bool = false
+	var top: int = 0
+	for tick: int in 900:
+		if shut_at < 0 and world.nav_mode[row] == World.NavMode.FIELD and world.pos_y[row] >= 7000:
+			shut_at = tick
+			record = world.field_best[row]
+			world.set_terrain(10 * 22 + 2, wall)
+			world.set_terrain(10 * 22 + 20, open)
+		Worlds.step(world)
+		if shut_at >= 0 and not raised and world.field[row] >= 0:
+			var field: FlowField = world.flow.fields[world.field[row]]
+			var cell: int = world.cell_of(world.pos_x[row], world.pos_y[row])
+			raised = (
+				field.complete
+				and field.cost[(cell / 22 + 1) * field.stride + cell % 22 + 1] > record
+			)
+		top = maxi(top, world.field_stall[row])
+	assert_int(shut_at).is_greater(0)
+	assert_bool(raised).is_true()  # The rig reached the rule: the new field costs more.
+	assert_int(top).is_less(limit)
+	assert_int(world.pos_y[row]).is_greater(11000)
+
+
 ## A unit that has partly counted a field yield and then drops to DIRECT (its line clears) starts
 ## its DIRECT stall count from 0 and keeps no yield count: the two counts are separate columns, and
 ## the yield's starts again whenever the field slot changes.

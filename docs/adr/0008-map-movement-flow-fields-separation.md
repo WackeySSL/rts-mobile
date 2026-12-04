@@ -272,6 +272,16 @@ Measurements (Godot 4.7.2 headless, 2026-10-11, Xeon cloud VM; mock code, not th
     slot, `_end_order`, `_take_own_field`, the `ATTACK` re-key and a line-check switch. They do
     not reset when the next tile changes. `ATTACK` units, units of speed 0 and `DIRECT` units do
     not yield. `field_stall_tiles` 0 turns the yield off; `stall_ticks` is at least 1.
+
+  Status note (2026-12-04, P697f-3, the lead's decision of 2026-12-04): **a field that
+  re-integrates is a new field for the yield.** When a slot's field completes (its buffers swap
+  in new costs: a re-integration after a map change, or a first integration), the three columns
+  of every row whose `field` is that slot reset, as at a new field. Without it a unit that follows
+  a field re-integrated at higher costs (a wall shut on its way) never beats the record it took on
+  the old costs, and yields while it drives on (Curlew Crags seed 11's shot truck, P697e's tree).
+  FLOW writes these three row columns, the only row columns it writes: `FlowCache.advance` with
+  the World (`FlowCache.run` passes it) and the FLOW kernel, which declares them for its phase.
+  Event cadence: one pass over the rows per completed field.
 - FixedMath gains no sine table and no `dir_to` in Phase 2: no sim rule needs a direction (there
   is no facing; turret aim is view-only). They come with the first rule that needs facing.
 

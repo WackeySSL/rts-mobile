@@ -145,6 +145,17 @@ Run run(Call &call, int64_t budget, Turns &turns) {
 		}
 		const int64_t advanced = advance(slot, budget - result.settled);
 		result.settled += advanced;
+		// FlowCache._restart_yield: a pick is a WAITING slot or an ACTIVE one with cells left, so a field with none left
+		// has just swapped its buffers, and the rows on its slot start the field yield's record again.
+		if (slot.pending == 0) {
+			for (int64_t row = 0; row < call.units; row++) {
+				if (call.field.get(row) == pick) {
+					call.field_best.set(row, UNREACHED);
+					call.field_near.set(row, UNREACHED);
+					call.field_stall.set(row, 0);
+				}
+			}
+		}
 		// FlowCache.advance: an integration that finished under a map since changed is requested again, at the back.
 		if (slot.pending == 0 && call.again.get(pick) != 0) {
 			call.requests += 1;
