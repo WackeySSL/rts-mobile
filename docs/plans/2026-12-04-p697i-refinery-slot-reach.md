@@ -132,8 +132,9 @@ number, **needs Michael's yes**; probe value 150, i.e. 15 tiles, in data/).
 **A″** was recommended, with the cap as a probe value until Michael says yes; A′ alone fixes only
 one of the two cases. B and C move authored play and are not recommended. **The lead chose A′ for
 this row** (no new number, and it fixes the robustness bug: a refinery its tankers cannot reach).
-A″ runs as a measurement on a separate branch, with cap 150 as a probe value, and goes to Michael
-with its numbers only if authored play, balance and missions stay identical.
+A″ ran as a measurement (`claude/p697i-cap-probe`, cap 150 as a probe value; kept as reference):
+authored play, balance and missions stayed identical, but it added only 2 Highlands passes and
+about 3 % harvested over A′, so it is parked and no number goes to Michael.
 
 ## Why P697g and P697g+h were parked
 P697g ranked every refinery's slots by the tankers' walk; P697g+h kept the first refinery as on
@@ -174,6 +175,9 @@ The branches stay as reference: `claude/p697g-refinery-walk` and `claude/p697gh-
 - The at-placement probe on River Valley s3 and Highlands s3: the second refinery's walk.
 
 ## Not in P697i
+- Ranking toward mined-out ore: the AI ranks by the explored own-kind ore cells, and the view has
+  no ore amounts, so a site can aim at a field already emptied (Open Plains seed 3: 17.8 tiles by
+  the AI's measure, 54 to ore with ore left). The spiral does the same today; a follow-up on the log.
 - Moving a refinery once placed.
 - The second refinery's aim (P697g+h showed it does not help).
 - Tanker assignment between fields.
