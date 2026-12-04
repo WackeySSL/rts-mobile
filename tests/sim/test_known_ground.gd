@@ -51,3 +51,16 @@ func test_the_walk_from_several_cells_is_the_least_of_their_walks() -> void:
 			least = right[cell]
 		assert_int(both[cell]).override_failure_message("cell %d" % cell).is_equal(least)
 	assert_int(left[2 * cols + 8]).is_greater(60)
+
+
+## The first and the last cell of the map are starts like any other.
+func test_the_corner_cells_start_a_walk() -> void:
+	var world: World = Worlds.world(Worlds.grass(6, 5))
+	var cells: int = world.map_cols * world.map_rows
+	var walk: PackedInt32Array = KnownGround.walk_from_cells(
+		world.move_cost, 1, world.map_cols, world.map_rows, PackedInt32Array([0, cells - 1])
+	)
+	assert_int(walk[0]).is_equal(0)
+	assert_int(walk[cells - 1]).is_equal(0)
+	assert_int(walk[1]).is_equal(10)
+	assert_int(walk[cells - 2]).is_equal(10)
