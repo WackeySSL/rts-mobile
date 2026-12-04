@@ -426,6 +426,21 @@ func test_a_working_drone_flickers_mint_on_the_unit_once_it_is_there() -> void:
 	assert_int(heal.count()).is_greater(DATA.repair_work_flashes - 1)
 
 
+func test_a_drones_flicker_that_does_not_fit_whole_is_dropped() -> void:
+	var fill: PackedInt32Array = PackedInt32Array()
+	for k: int in DATA.repair_glow_slots - 1:  # One slot left, fewer than the flicker needs.
+		fill.append_array(_repaired(MENDERS, TARGET, 300 + k))
+	_deliver(fill)
+	var heal: FxRing = _repair().heal
+	assert_int(heal.count()).is_equal(DATA.repair_glow_slots - 1)
+	assert_int(DATA.repair_work_flashes).is_greater(1)
+	_deliver(_repaired(DOCK), START + 1)
+	assert_int(_repair().drone_count()).is_equal(1)  # The drone still flies.
+	assert_int(heal.count()).is_equal(DATA.repair_glow_slots - 1)  # No part of its flicker.
+	for slot: int in heal.count():
+		assert_int(heal.puff_style(slot)).is_equal(RepairFx.HealStyle.GLOW)
+
+
 func test_a_new_match_forgets_everything() -> void:
 	_deliver(_repaired(SHED))
 	_deliver(_repaired(DOCK))
