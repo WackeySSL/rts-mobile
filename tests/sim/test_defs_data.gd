@@ -79,6 +79,7 @@ func test_rules_file_holds_the_starting_ints_and_the_defaults_equal_the_frozen_f
 		"separation_coincident_divisor": 4,
 		"stall_ticks": 15,
 		"stall_range_spacings": 2,
+		"field_stall_tiles": 3,  # P697f: the field yield.
 		"attack_rekey_milli": 4000,
 		"max_projectiles": 512,
 		"max_rows": 256,

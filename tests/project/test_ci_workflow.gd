@@ -72,10 +72,10 @@ const ARM64_CACHE_KEY: String = (
 )
 const ARM64_GODOT_STEP: String = "Install Godot (arm64 editor + web no-threads templates only)"
 const ARM64_INSTALL_RUN: Array[String] = [
+	"timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min",
 	"run: |",
 	'pipx install "scons==${SCONS_VERSION}"',
-	"sudo apt-get update",
-	"sudo apt-get install -y --no-install-recommends binutils clang",
+	"bash scripts/ci/apt-install.sh binutils clang",
 ]
 const ARM64_BUILD_STEP: String = "Build the library (arm64, clang, optimize=speed)"
 const ARM64_RUN_STEP: String = "Run the determinism suites (gdUnit4)"
@@ -122,10 +122,10 @@ const NDK_STEP: String = "Install the Android NDK (install-ndk.sh)"
 const NDK_RUN: String = "run: bash scripts/ci/install-ndk.sh"
 const ANDROID_INSTALL_STEP: String = "Install the native toolchain (SCons, binutils)"
 const ANDROID_INSTALL_RUN: Array[String] = [
+	"timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min",
 	"run: |",
 	'pipx install "scons==${SCONS_VERSION}"',
-	"sudo apt-get update",
-	"sudo apt-get install -y --no-install-recommends binutils",
+	"bash scripts/ci/apt-install.sh binutils",
 ]
 ## P57 (ADR 0013 section 10): the sanitizer jobs.
 const CHANGES_JOB: String = "  sanitizer-changes:"

@@ -238,6 +238,24 @@ and frame cycling) or direct region draws in `AirFx._draw`; two rows on the gall
 - **Atlas pins** (cross-faction, Derrick League mirror, Lumen Accord mirror): page 1 2628, 2552, 2502 to 2730, 2657,
   2598; page 2 2504, 1386, 1408 to 2510, 1456, 1478 (both pages under the 3,584 budget).
 
+**Plan note (P281 as built; touch-ux-dev, 2026-12-03).** `RepairFx` (a helper of `AirFx`, no node of its own)
+draws the `REPAIRED` records of seen units. It differs from the 2026-11-09 wording after the realistic-FX work
+(ADR 0059, STYLE.md "Repair effects", look approved by Michael 2026-12-03):
+- **Sparks**: a burst of additive flashes (a white-blue core in a warm halo, flickering on match time) and
+  short JET streaks flying off (`FxRing.set_turn` points a coded jet along its move); no sprite.
+- **Drone**: not an `FxRing` extension but its own small pool (`repair_drone_slots`) drawn at the end of
+  `AirFx._draw` (direct region draws of `drone` and `drone_shadow`, rotor frames by match time). It flies out,
+  hovers while records come (1 s apart, hold 1.3 s) and flies back; it shows only where the cell under it is
+  seen, tested every frame.
+- **Medic glow** is a soft halo, not a symbol, and needs a colour per faction: the shader got one new mode
+  (7, tinted glow, the seed byte places the colour on three `glow_tints`), the only shader change. The drone
+  also works the unit with a faint mint flicker.
+- **Quotas**: three pools (weld 48 puffs, glow 24, drones 8) of their own; a burst that does not fit whole is
+  dropped, nothing live is overwritten, no combat ring is touched.
+- **Reduced**: sparks and the drone stay (plain), flashes and glow go.
+- **Gallery**: four live rows (`RepairStage`: the real `AirFx` and `RepairFx` on the real art of `RepairArt`) at zooms 0.75
+  and 1.0 on grass and sand, not the static sprite rows. `tools/capture/repair_capture.tscn` saves them.
+
 **Note (2026-11-15, P290 as built; the lead's decision after the review, as P26bw did for P242, P247 and
 P264).** P290 ships data and tests only: the four units and two mines are not in the rosters, and
 **P290 writes no HOW_TO_PLAY row** (its row's "HOW_TO_PLAY Units, Orders, Fog rows" move to the rows

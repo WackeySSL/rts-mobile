@@ -125,13 +125,14 @@ struct Entry {
 	X(WORLD, line_check_period_ticks, INT, NONE, PH_T | PH_I) \
 	X(WORLD, stall_ticks, INT, NONE, PH_I) \
 	X(WORLD, stall_range_spacings, INT, NONE, PH_I) \
+	X(WORLD, field_stall_tiles, INT, NONE, PH_I) \
 	X(WORLD, attack_rekey_milli, INT, NONE, PH_I) \
 	X(WORLD, separation_neighbours, INT, NONE, PH_S) \
 	X(WORLD, separation_scan, INT, NONE, PH_S) \
 	X(WORLD, separation_idle_share, INT, NONE, PH_S) \
 	X(WORLD, separation_push_max, INT, NONE, PH_S) \
 	X(WORLD, separation_coincident_divisor, INT, NONE, PH_S) \
-	X(WORLD, map_symmetry, INT, NONE, PH_S) \
+	X(WORLD, map_symmetry, INT, NONE, PH_S | PH_I) \
 	X(WORLD, unit_id, I32, ROWS_CAP, PH_ALL) \
 	X(WORLD, owner, I32, ROWS, PH_T | PH_G) \
 	X(WORLD, type_index, I32, ROWS, PH_T | PH_S | PH_I | PH_G) \
@@ -152,6 +153,9 @@ struct Entry {
 	X(WORLD, nav_next, I32, ROWS, PH_T | PH_I) \
 	X(WORLD, best_dist, I32, ROWS, PH_T | PH_I) \
 	X(WORLD, stall, I32, ROWS, PH_T | PH_I) \
+	X(WORLD, field_best, I32, ROWS, PH_F | PH_T | PH_I) \
+	X(WORLD, field_stall, I32, ROWS, PH_F | PH_T | PH_I) \
+	X(WORLD, field_near, I32, ROWS, PH_F | PH_T | PH_I) \
 	X(WORLD, fog_cell, I32, ROWS, PH_G) \
 	X(WORLD, offline_until, I32, ROWS, PH_G) \
 	X(WORLD, intent_x, I32, MAX_ROWS, PH_S | PH_I) \

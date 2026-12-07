@@ -251,6 +251,37 @@ Measurements (Godot 4.7.2 headless, 2026-10-11, Xeon cloud VM; mock code, not th
   stall sets the goal to the unit's position and its intent to 0, and `Movement._end_order` ends
   the order (also on arrival), clearing `group_cell`, the navigation state, `field`, `best_dist`
   and `stall`.
+
+  Status note (2026-12-04, P697f, the lead's decisions of 2026-12-03 and 2026-12-04): a **field
+  yield** joins the stall, for a `FIELD` unit that has a next tile (the stall above only covers a
+  field with none). Two units nose to nose at a building's corner each cancel the other's intent
+  with their push; neither one's distance stalls, so they held there for good.
+  - *Progress* is a cell of a lower field cost than any the unit entered on this field (row column
+    `field_best`, kept at event cadence in `Movement._refresh_next`), or, in that best cell, a point
+    nearer to the centre of its next tile (Manhattan, in milli) than its record (`field_near`).
+    `field_near` is below 0 (as -record - 1) while the unit stands in a costlier cell, so a unit
+    that wobbles across a cell border earns nothing by coming back, and one that creeps forward
+    under a push makes progress every tick.
+  - `field_stall` counts the ticks since the last progress. At `field_stall_tiles` (rules, 3)
+    tiles of the unit's own travel time (`field_stall_tiles * 1000 / speed`, at least 1) the unit
+    yields: INTENTS gives it no intent for `stall_ticks + cost % (2 * stall_ticks)` ticks (`cost`:
+    the field cost of its cell), separation treats it as idle and the other unit shoulders past.
+    It keeps its order and its field, and counts again after the window. Two units at a corner come
+    from opposite sides, so their costs, and with them their windows, differ.
+  - The three columns reset where `best_dist` and `stall` reset: a new order, a new field or field
+    slot, `_end_order`, `_take_own_field`, the `ATTACK` re-key and a line-check switch. They do
+    not reset when the next tile changes. `ATTACK` units, units of speed 0 and `DIRECT` units do
+    not yield. `field_stall_tiles` 0 turns the yield off; `stall_ticks` is at least 1.
+
+  Status note (2026-12-04, P697f-3, the lead's decision of 2026-12-04): **a field that
+  re-integrates is a new field for the yield.** When a slot's field completes (its buffers swap
+  in new costs: a re-integration after a map change, or a first integration), the three columns
+  of every row whose `field` is that slot reset, as at a new field. Without it a unit that follows
+  a field re-integrated at higher costs (a wall shut on its way) never beats the record it took on
+  the old costs, and yields while it drives on (Curlew Crags seed 11's shot truck, P697e's tree).
+  FLOW writes these three row columns, the only row columns it writes: `FlowCache.advance` with
+  the World (`FlowCache.run` passes it) and the FLOW kernel, which declares them for its phase.
+  Event cadence: one pass over the rows per completed field.
 - FixedMath gains no sine table and no `dir_to` in Phase 2: no sim rule needs a direction (there
   is no facing; turret aim is view-only). They come with the first rule that needs facing.
 
@@ -420,7 +451,8 @@ above. A leaving unit takes no push; a unit in its way is pushed as usual. Rows 
 - `separation_neighbours` 8, `separation_scan` 16, `separation_idle_share` 75,
   `separation_push_max` 60, `separation_coincident_divisor` 4 (sets the near-coincident distance
   `R / divisor` and caps that push at `min(R / divisor, separation_push_max)`);
-- `stall_ticks` 15, `stall_range_spacings` 2;
+- `stall_ticks` 15, `stall_range_spacings` 2 (and, since P697f, `field_stall_tiles` 3, §2's
+  field yield);
 - `attack_rekey_milli` 4000.
 
 ADRs 0007, 0009 and 0010 add to the same file. No such number is a constant in code (CLAUDE.md

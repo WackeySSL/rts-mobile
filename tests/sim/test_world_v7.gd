@@ -14,7 +14,7 @@ const AIR: int = World.MoveClass.AIR
 
 
 func test_the_layout_version_the_lists_and_the_section_are_the_contract() -> void:
-	assert_int(World.STATE_FORMAT).is_equal(11)  # 7 at P262; 8 P681; 9 P791; 10 P701; 11 P852
+	assert_int(World.STATE_FORMAT).is_equal(12)  # 7 P262; 8 P681; 9 P791; 10 P701; 11 P852; 12 P697f
 	assert_int(World.HASH_OTHER_SECTIONS).is_equal(10)
 	# Adjacent pairs, found by name, so that a later row moves nothing here.
 	assert_int(World.ROW_ARRAYS.find(&"carry_mode")).is_equal(World.ROW_ARRAYS.find(&"ammo") + 1)

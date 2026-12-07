@@ -11,7 +11,7 @@ shader_type canvas_item;
 // and the render test compare against the plain draw.
 // use_code = true reads the quad from its vertex colour (8 bits a channel): r = mode * 32,
 // g = age (0 to 255 for 0 to 1), b = seed (0 to 255), a = alpha. Mode 0 draws nothing.
-// The procedural modes (3 probe, 4 flame, 5 glow, 6 jet; P771) take their local UV (0..1 over the quad)
+// The procedural modes (3 probe, 4 flame, 5 glow, 6 jet, 7 tinted glow; P771, P281) take their local UV (0..1 over the quad)
 // from the red and green of the texture: the quad draws FxPage's UV cell (UV itself is page space).
 // A flame has its base at v = 1; a jet is the same flame lying down, its base at u = 0.
 render_mode blend_premul_alpha;
@@ -28,6 +28,10 @@ uniform vec3 ramp2 = vec3(1.0, 0.42, 0.05);
 uniform vec3 ramp3 = vec3(1.0, 0.88, 0.32);
 uniform vec3 ramp4 = vec3(1.0, 0.97, 0.78);
 uniform vec3 glow_color = vec3(0.8, 0.32, 0.06);
+// The three stops of a tinted glow (mode 7): the seed byte blends from the first through the second.
+uniform vec3 glow_tint0 = vec3(1.0, 0.72, 0.3);
+uniform vec3 glow_tint1 = vec3(0.35, 0.95, 0.72);
+uniform vec3 glow_tint2 = vec3(0.85, 0.93, 1.0);
 uniform float flicker = 0.35;
 uniform float cool = 0.25;
 
@@ -121,6 +125,11 @@ void fragment() {
 		} else if (mode == 5) { // a glow, added: a radial ramp
 			float g = clamp(1.0 - length((tex.rg - 0.5) * 2.0), 0.0, 1.0);
 			COLOR = vec4(glow_color * (g * g * alpha), 0.0);
+		} else if (mode == 7) { // a tinted glow, added: the radial ramp in a colour from the seed byte
+			float g = clamp(1.0 - length((tex.rg - 0.5) * 2.0), 0.0, 1.0);
+			float s = seed / 255.0 * 2.0;
+			vec3 tint = mix(mix(glow_tint0, glow_tint1, clamp(s, 0.0, 1.0)), glow_tint2, clamp(s - 1.0, 0.0, 1.0));
+			COLOR = vec4(tint * (g * g * alpha), 0.0);
 		} else if (mode == 6) { // a jet, added: a flame lying down, its base at u = 0
 			COLOR = vec4(flame(vec2(tex.g, 1.0 - tex.r), age, seed, mod(now_ms, FLOW_MS)) * alpha, 0.0);
 		} else {

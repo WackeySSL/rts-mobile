@@ -45,6 +45,7 @@ struct SlotData {
 struct State {
 	integrate::Rules rules;
 	std::vector<int32_t> unit_id, type_index, push_x, push_y, pos_x, pos_y, goal_x, goal_y, group_cell, order, nav_mode, nav_cell, field, nav_next, best_dist, stall, intent_x, intent_y;
+	std::vector<int32_t> field_best, field_stall, field_near; // the field yield's columns (P697f, format 12)
 	std::vector<int32_t> exit_left; // the drive-out steps left per row (P793, format 9); INTENTS counts it down, so play() does
 	std::vector<int32_t> type_speed, type_spacing, type_move_class;
 	std::vector<uint8_t> move_cost;
@@ -118,6 +119,9 @@ int64_t changed(const Mark &before, const State &state) {
 
 // One call of the INTEGRATE kernel.
 void call(State &state) {
+	state.field_best.resize(state.unit_id.size(), static_cast<int32_t>(flow::UNREACHED)); // a crafted scene that names no field yield (P697f)
+	state.field_stall.resize(state.unit_id.size(), 0);
+	state.field_near.resize(state.unit_id.size(), static_cast<int32_t>(flow::UNREACHED));
 	integrate::Rows rows;
 	rows.unit_id = cview(state.unit_id);
 	rows.type_index = cview(state.type_index);
@@ -136,6 +140,9 @@ void call(State &state) {
 	rows.nav_next = view(state.nav_next);
 	rows.best_dist = view(state.best_dist);
 	rows.stall = view(state.stall);
+	rows.field_best = view(state.field_best);
+	rows.field_stall = view(state.field_stall);
+	rows.field_near = view(state.field_near);
 	rows.intent_x = view(state.intent_x);
 	rows.intent_y = view(state.intent_y);
 	integrate::Types types;
@@ -219,6 +226,10 @@ State from_dump(const Dump &dump) {
 	}
 	// The drive-out column (P793, ADR 0060 section 3) is a record of format 9 on; older dumps hold no leaving row.
 	state.exit_left = dump.format >= 9 ? dump.ints("world.exit_left") : std::vector<int32_t>(state.unit_id.size(), 0);
+	// The field yield's columns (P697f) are records of format 12 on; older dumps start every row with none.
+	state.field_best = dump.format >= 12 ? dump.ints("world.field_best") : std::vector<int32_t>(state.unit_id.size(), static_cast<int32_t>(flow::UNREACHED));
+	state.field_stall = dump.format >= 12 ? dump.ints("world.field_stall") : std::vector<int32_t>(state.unit_id.size(), 0);
+	state.field_near = dump.format >= 12 ? dump.ints("world.field_near") : std::vector<int32_t>(state.unit_id.size(), static_cast<int32_t>(flow::UNREACHED));
 	state.move_cost = dump.bytes("world.move_cost");
 	integrate::Rules &rules = state.rules;
 	rules.map_cols = dump.scalar("world.map_cols");
@@ -230,6 +241,7 @@ State from_dump(const Dump &dump) {
 	rules.line_check_period_ticks = dump.scalar("world.line_check_period_ticks");
 	rules.stall_ticks = dump.scalar("world.stall_ticks");
 	rules.stall_range_spacings = dump.scalar("world.stall_range_spacings");
+	rules.field_stall_tiles = dump.scalar("world.field_stall_tiles");
 	rules.attack_rekey_milli = dump.scalar("world.attack_rekey_milli");
 	state.cols = dump.scalar("flow.cols");
 	state.rows = dump.scalar("flow.rows");
@@ -238,7 +250,7 @@ State from_dump(const Dump &dump) {
 	const int64_t units = dump.scalar("world.unit_count");
 	const int64_t slots = dump.scalar("flow.slots");
 	const int64_t padded = (state.cols + flow::PAD) * (state.rows + flow::PAD);
-	for (const std::vector<int32_t> *column : { &state.unit_id, &state.type_index, &state.pos_x, &state.pos_y, &state.goal_x, &state.goal_y, &state.group_cell, &state.order, &state.nav_mode, &state.nav_cell, &state.field, &state.nav_next, &state.best_dist, &state.stall, &state.exit_left }) {
+	for (const std::vector<int32_t> *column : { &state.unit_id, &state.type_index, &state.pos_x, &state.pos_y, &state.goal_x, &state.goal_y, &state.group_cell, &state.order, &state.nav_mode, &state.nav_cell, &state.field, &state.nav_next, &state.best_dist, &state.stall, &state.field_best, &state.field_stall, &state.field_near, &state.exit_left }) {
 		if (static_cast<int64_t>(column->size()) != units) {
 			throw std::runtime_error("a row column of the dump does not have one entry per unit");
 		}
@@ -364,6 +376,7 @@ State make_scene(Stream &stream, int64_t cols, int64_t rows, int64_t slots, int6
 	state.rules.line_check_period_ticks = 5;
 	state.rules.stall_ticks = 6;
 	state.rules.stall_range_spacings = 2;
+	state.rules.field_stall_tiles = 3;
 	state.rules.attack_rekey_milli = 2500;
 	for (int64_t cls = 0; cls < GROUND_CLASSES; cls++) {
 		for (int64_t cell = 0; cell < cells; cell++) {
@@ -431,6 +444,9 @@ State make_scene(Stream &stream, int64_t cols, int64_t rows, int64_t slots, int6
 		state.nav_next.push_back(static_cast<int32_t>(stream.next(4) == 0 ? -1 : stream.next(cells + 2) - 2));
 		state.best_dist.push_back(static_cast<int32_t>(stream.next(2) == 0 ? flow::UNREACHED : stream.next(3000)));
 		state.stall.push_back(static_cast<int32_t>(stream.next(6)));
+		state.field_best.push_back(static_cast<int32_t>(stream.next(2) == 0 ? flow::UNREACHED : stream.next(3000)));
+		state.field_stall.push_back(static_cast<int32_t>(stream.next(120))); // the count, the yield window and past it (P697f)
+		state.field_near.push_back(static_cast<int32_t>(stream.next(2) == 0 ? flow::UNREACHED : stream.next(6000) - 3000)); // a record in the best cell or, below 0, out of it
 		state.exit_left.push_back(static_cast<int32_t>(row % 6 == 5 ? 1 + row % 4 : 0)); // every sixth row is driving out (P793)
 		state.intent_x[static_cast<size_t>(row)] = static_cast<int32_t>(stream.next(241) - 120);
 		state.intent_y[static_cast<size_t>(row)] = static_cast<int32_t>(stream.next(241) - 120);
@@ -458,7 +474,7 @@ void random_scenes(Tally &tally) {
 // the rock splits the field behind it: seven cells have two neighbours of the same cost, west and east of the rock,
 // and best_neighbour breaks those by the dot and cross products toward the goal (the half-turn rule); the same
 // field with no goal cell takes the first of the eight in order. A unit on every tile follows the field, so the refresh
-// of `nav_next` asks best_neighbour for each cell.
+// of `nav_next` asks best_neighbour for each cell. The third play is the field on a transpose map (P697f).
 void tied_field(Tally &tally) {
 	Stream stream = { 5 };
 	const int64_t cols = 9, rows = 9, cells = cols * rows, goal = 2 * cols + 4;
@@ -511,8 +527,12 @@ void tied_field(Tally &tally) {
 	}
 	State unaimed = state;
 	unaimed.slots[0].goal_cell = -1;
+	// P697f: the same field on a transpose map, where the cells below the main diagonal take the other tie.
+	State turned = state;
+	turned.rules.transpose = true;
 	play(state, 12, tally);
 	play(unaimed, 12, tally);
+	play(turned, 12, tally);
 }
 
 // More slots than the pass keeps an answer for (MEMOISED): the slots past them are asked on each use, and the ones
@@ -558,13 +578,15 @@ void no_map(Tally &tally) {
 }
 
 // The rules at their edges: a period of 0 and 1, stall_ticks 0 and 1, no reach, no re-key distance, and rows of no
-// units at all.
+// units at all. stall_ticks 0 is not a valid rule while the field yield is on (its window divides by 2 * stall_ticks;
+// P697f, test_movement_field_yield pins the shipped rules), so that edge runs with field_stall_tiles 0.
 void rule_edges(Tally &tally) {
 	Stream stream = { 99 };
 	for (const int64_t value : { int64_t(0), int64_t(1), int64_t(2) }) {
 		State state = make_scene(stream, 20, 12, 4, 60, 9);
 		state.rules.line_check_period_ticks = value;
 		state.rules.stall_ticks = value;
+		state.rules.field_stall_tiles = value == 0 ? 0 : state.rules.field_stall_tiles;
 		state.rules.stall_range_spacings = value;
 		state.rules.attack_rekey_milli = value * 600;
 		play(state, 40, tally);

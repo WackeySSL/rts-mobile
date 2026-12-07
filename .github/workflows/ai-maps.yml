@@ -104,10 +104,10 @@ jobs:
           echo "ticks=$ticks" >> "$GITHUB_OUTPUT"
 
       - name: Install the native toolchain (SCons, binutils)
+        timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min
         run: |
           pipx install "scons==${SCONS_VERSION}"
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends binutils
+          bash scripts/ci/apt-install.sh binutils
 
       - name: Read the native cache key
         id: native-key
