@@ -2,8 +2,8 @@
 # The report-only lines of a verify.sh log, for a job's step summary and its job log (ci.yml).
 # Usage: bash scripts/ci/job-summary.sh --summary [--perf] <verify.log>   markdown for $GITHUB_STEP_SUMMARY
 #        bash scripts/ci/job-summary.sh --groups  [--perf] <verify.log>   ::group:: blocks for the job log
-# The VERIFY SUMMARY block is always shown. --perf adds the PERF sim, PERF bases, PERF air, PERF restore
-# and WATCH ai lines (tests/perf, report only: nothing gates on them); a section whose lines the log does
+# The VERIFY SUMMARY block is always shown. --perf adds the PERF sim, PERF bases, PERF air, PERF restore,
+# PERF mapgen (P692) and WATCH ai lines (tests/perf, report only: nothing gates on them); a section whose lines the log does
 # not hold says so, since in a sharded run only the shard that holds the suite prints them. Never fails.
 set -u
 
@@ -26,6 +26,7 @@ sections=(
   "PERF bases~^PERF bases (units=|impl=native units=)~PERF bases (the base arena, report only)~no PERF bases line in this log"
   "PERF air~^PERF air (units=|impl=native units=)~PERF air (the air arena, report only)~no PERF air line in this log"
   "PERF restore~^PERF restore ~PERF restore (the resume restore, report only)~no PERF restore line in this log"
+  "PERF mapgen~^PERF mapgen ~PERF mapgen (the map generator, report only)~no PERF mapgen line in this log"
   "WATCH ai~^WATCH ai ~WATCH ai (the opponent AI, report-only lines)~no WATCH ai line in this log"
 )
 

@@ -16,6 +16,10 @@ const ARENA_AI_4B: String = "ai_4b"
 ## The air arena (plan P253): `perf_air.tres`, 16 aircraft among 150 units; its pair is the gate's
 ## `air_golden_*`.
 const ARENA_AIR: String = "air"
+## The relief showcase (plan P692, ADR 0055): the Highland showcase map (P691) with a Normal
+## computer on each seat, so the card measures a relief map in play. No golden pair; it has the AI
+## line (its computers think) and the relief line.
+const ARENA_SHOWCASE: String = "showcase"
 ## The gate fields of the base arena's pair, named in a mismatch so a re-pin goes to the right one.
 const FIELDS: String = " (bases_golden_ticks, bases_golden_hex)"
 const AIR_FIELDS: String = " (air_golden_ticks, air_golden_hex)"
@@ -28,6 +32,8 @@ const AIR_FIELDS: String = " (air_golden_ticks, air_golden_hex)"
 ## wall: 25 in the worst moment (the ordinary 18 and the strike's 19 do not count them).
 ## ADR 0059 §2 (P770): `AirFx` and `EffectsLayer` each own one more canvas item (the FX uber
 ## material, premultiplied alpha, so flames add and smoke mixes in one call): +2, so 20, 21 and 27.
+## ADR 0055 (P692): the base arena's relief (tops, faces, ramps, trees) draws from `PAGE_SORTED`
+## with no material, in the sorted world's batch: +0, so the three numbers stay 20, 21 and 27.
 ## Printed beside the measured p95 with no verdict; the gate's ceiling is `draw_calls_max`.
 const CALLS_FORECAST: int = 20
 const CALLS_STRIKE: int = 21
@@ -52,9 +58,10 @@ static func has_golden(kind: String) -> bool:
 	return not is_ai(kind)
 
 
-## Whether `kind` is one of the two AI arenas (they share the card's AI line and have no pair).
+## Whether `kind` is one of the arenas the computers play (the two AI arenas and the showcase): they
+## share the card's AI line and have no pair.
 static func is_ai(kind: String) -> bool:
-	return kind == ARENA_AI or kind == ARENA_AI_4B
+	return kind == ARENA_AI or kind == ARENA_AI_4B or kind == ARENA_SHOWCASE
 
 
 static func ai_line(

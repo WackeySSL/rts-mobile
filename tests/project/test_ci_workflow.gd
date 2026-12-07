@@ -111,6 +111,10 @@ const AIR_PATTERN: String = "^PERF air (units=|impl=native units=)"
 ## restore (tests/perf/test_restore_perf.gd) under a heading of its own. Report only.
 const RESTORE_HEADING: String = "PERF restore (the resume restore, report only)"
 const RESTORE_PATTERN: String = "^PERF restore "
+## P692: after the restore block, the one `PERF mapgen` line of the generator
+## (tests/perf/test_mapgen_perf.gd) under a heading of its own. Report only.
+const MAPGEN_HEADING: String = "PERF mapgen (the map generator, report only)"
+const MAPGEN_PATTERN: String = "^PERF mapgen "
 ## P190: after the bases block, the same step copies every `WATCH ai ` line (P189's think, flow
 ## and peaks lines, P188's determinism lines) under a heading of their own. Report only.
 const WATCH_AI_HEADING: String = "WATCH ai (the opponent AI, report-only lines)"
@@ -769,6 +773,7 @@ func _assert_summary_script_selectors(script: String) -> void:
 		["PERF bases", BASES_PATTERN],
 		["PERF air", AIR_PATTERN],
 		["PERF restore", RESTORE_PATTERN],
+		["PERF mapgen", MAPGEN_PATTERN],
 		["WATCH ai", WATCH_AI_PATTERN],
 	]:
 		var at: int = script.find('"%s~%s~' % entry)
@@ -839,7 +844,8 @@ func _assert_perf_air_summary(script: String) -> void:
 ## `PERF air` block, before the WATCH ai block. No other selector reaches it, nor this one theirs.
 func _assert_perf_restore_summary(script: String) -> void:
 	assert_int(script.find(RESTORE_HEADING)).is_greater(script.find(AIR_HEADING))
-	assert_int(script.find(WATCH_AI_HEADING)).is_greater(script.find(RESTORE_HEADING))
+	assert_int(script.find(MAPGEN_HEADING)).is_greater(script.find(RESTORE_HEADING))
+	assert_int(script.find(WATCH_AI_HEADING)).is_greater(script.find(MAPGEN_HEADING))
 	var line: String = "PERF restore impl=auto ticks=3000 restore_ticks_per_s=3333.3 file_bytes=9000"
 	assert_bool(_perf_selected(line, RESTORE_PATTERN)).is_true()
 	assert_bool(_perf_selected(line)).is_false()

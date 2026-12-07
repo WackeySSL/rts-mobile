@@ -28,7 +28,7 @@
 [ext_resource type="Script" path="res://game/view/GhostMemoryLayer.gd" id="32_ghosts"]
 [ext_resource type="Resource" path="res://assets/art/terrain/kit.tres" id="33_kit"]
 
-[node name="PerfArena" type="Node2D" node_paths=PackedStringArray("runner", "map_view", "world_sort", "unit_layer", "air_layer", "building_layer", "bar_layer", "projectile_layer", "effects_layer", "fog_layer", "camera", "hud", "back_button", "layers_button", "layout", "bar")]
+[node name="PerfArena" type="Node2D" node_paths=PackedStringArray("runner", "map_view", "world_sort", "unit_layer", "air_layer", "building_layer", "wall_layer", "bar_layer", "projectile_layer", "effects_layer", "fog_layer", "camera", "hud", "back_button", "layers_button", "layout", "bar")]
 script = ExtResource("1_arena")
 scenario = ExtResource("2_scenario")
 runner = NodePath("MatchRunner")
@@ -37,6 +37,7 @@ world_sort = NodePath("WorldSort")
 unit_layer = NodePath("UnitLayer")
 air_layer = NodePath("AirLayer")
 building_layer = NodePath("BuildingLayer")
+wall_layer = NodePath("WallLayer")
 bar_layer = NodePath("HealthBarLayer")
 projectile_layer = NodePath("ProjectileLayer")
 effects_layer = NodePath("EffectsLayer")
