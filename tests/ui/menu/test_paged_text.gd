@@ -186,6 +186,20 @@ func test_a_block_taller_than_a_page_goes_on_to_the_next() -> void:
 	assert_array(joined.split(" ", false)).is_equal(WORDS.repeat(80).split(" ", false))
 
 
+func test_a_replan_keeps_the_continuation_page_of_a_cut_block() -> void:
+	# A cut block's first piece ends where its continuation starts; the anchor (block, X) sits on
+	# the continuation page, and a replan that keeps the same cut must not step back a page.
+	await _open(&"smallest", _blocks(1, 80))
+	assert_int(_text.pages()).is_greater(2)
+	_text.go(1)
+	var page: int = _text.page()
+	var first_text: String = _text.body_labels()[0].text
+	_text.notification(Control.NOTIFICATION_THEME_CHANGED)  # Same room, same cut.
+	await _settle()
+	assert_int(_text.page()).is_equal(page)
+	assert_str(_text.body_labels()[0].text).is_equal(first_text)
+
+
 func test_a_turn_keeps_the_text_in_view() -> void:
 	var blocks: Array[PagedText.Block] = _blocks(14, 3)
 	await _open(&"smallest", blocks)
@@ -266,3 +280,30 @@ func test_the_look_comes_from_theme_variations() -> void:
 	assert_float(_text.get_combined_minimum_size().y).is_less_equal(
 		_stage.page_room_px().y - _text.reserved_px + TOLERANCE_PX
 	)
+
+
+func test_titles_are_measured_with_their_own_font() -> void:
+	# Long titles in the default big CapsTitle under a small heading: titles measured with the
+	# heading's font would come out too short and push the page past its room.
+	var blocks: Array[PagedText.Block] = []
+	for i: int in 8:
+		blocks.append(PagedText.Block.new(WORDS.repeat(2).strip_edges(), "Short body %d." % i))
+	await _open(&"smallest_portrait", blocks, "Heading")
+	_text.heading_variation = &"MenuFooterHint"
+	await _settle()
+	_text.go(-1000)
+	var room_y: float = _stage.page_room_px().y - _text.reserved_px
+	for page: int in _text.pages():
+		await _settle()
+		var bottom: float = 0.0  # Labels are laid out in order: none may overlap the one above.
+		for child: Node in _text.get_children():
+			var label: Label = child as Label
+			if label == null or not label.visible:
+				continue
+			var note: String = "page %d: %s" % [page, label.text.left(20)]
+			assert_float(label.position.y).override_failure_message(note).is_greater_equal(
+				bottom - TOLERANCE_PX
+			)
+			bottom = label.position.y + label.size.y
+			assert_float(bottom).override_failure_message(note).is_less_equal(room_y + TOLERANCE_PX)
+		_text.go(1)
