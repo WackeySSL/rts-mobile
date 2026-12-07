@@ -19,8 +19,27 @@ His screenshot was the web preview's main menu, in landscape, in an Android brow
 viewport was about 2000x660 px, so about 762x251 dp. Only the title, the tagline, the rank line, the
 art and the test banner showed; every menu item was below the fold. §1 reproduces that headless.
 
-Decisions this plan needs: a new ADR 0066, proposed in row NS1 (see "ADRs this changes"), and the
-open choices at the end.
+Decisions this plan needs: a new ADR 0066, proposed in row NS1 (see "ADRs this changes"). The open
+choices at the end are answered below.
+
+## Michael's answers (2026-12-07)
+
+Michael answered "ja til alle" on 2026-12-07: every recommendation, plus the licence exception (5b).
+1. **The tree**: CONTINUE / PLAY (Missions, Skirmish, Tutorial) / MORE (Rank, How to play,
+   Settings, Credits & licences), as two panes sideways.
+2. **The main menu's banner air** goes from 48 to 16 dp, the admob-policy floor. NS10 checks it for
+   accidental clicks on a real phone.
+3. **Long text is paged** with `‹ n / N ›`. **The one named exception (5b): the licence texts only
+   may scroll, with a visible scrollbar.** No other menu scrolls. The guard allows only this scroll
+   and pins that its bar shows (§3).
+4. **Settings tabs**: SOUND, VOICES, GAME, ACCOUNT.
+5. **Skirmish**: SIDE, MAP and LEVEL steppers, with START in the footer.
+6. **Pause upright**: [Restart | Surrender | Exit] in one row; the banner shows only where it fits.
+7. **The web preview**: fullscreen on the first tap plus the FULL SCREEN chip. The scroll fallback
+   shows only in a browser tab before that tap, never in the app. iPhone gets the "Add to Home
+   Screen" hint.
+8. **Tutorial under PLAY**; the tagline and the rank line stay sideways; mission rows are 56 dp, with
+   the chapter hook moved to the briefing.
 
 ## Goal
 
@@ -172,7 +191,7 @@ Main menu                     (header pane | up to 3 items; the profile line in 
    |- RANK         -> Rank (tabs: RANK | TROPHIES | RECORD)
    |- HOW TO PLAY  -> 4 groups -> up to 6 sections -> pages
    |- SETTINGS     -> tabs: SOUND | VOICES | GAME | ACCOUNT   (SOUND: Battle music -> paged picker)
-   `- CREDITS & LICENCES -> CREDITS | LICENCES (paged list) -> paged text
+   `- CREDITS & LICENCES -> CREDITS | LICENCES (paged list) -> licence text (scrolls, visible bar: 5b)
 ```
 
 Each level is a `MenuScreen` with a footer back link, as today. Back (the Android button and the
@@ -324,10 +343,12 @@ Today Settings has 13 rows (14 in debug). Proposed tabs, at most 3 rows each:
 
 - The level: CREDITS (Game art and audio, Asset credits (CC BY), Voices, AI music: one page) and
   LICENCES (the other 26 entries: a paged list, 8 a page, so 4 pages in both orientations).
-- Texts are paged (`PagedText`). They are measured: **281 pages sideways, 210 upright** in total.
-  The longest are Godot copyright (50 / 30), MPL-2.0 (33 / 26) and CC-BY-4.0 (28 / 22). These are
-  legal notices that must ship (ADR 0043 §7), not reading matter. The pager shows `n / N` so the
-  length is honest. Holding › repeats.
+- **The licence texts scroll, with a visible scrollbar** (Michael's exception 5b, 2026-12-07). They
+  are legal notices that must ship (ADR 0043 §7), not reading matter: paged, they would be 281 pages
+  sideways and 210 upright (Godot copyright alone 50 / 30). The text view is a `ScrollContainer`
+  whose vertical bar is always shown (`SCROLL_MODE_SHOW_ALWAYS`), at least 8 dp wide, so the player
+  can see that it scrolls. Its title, Back and the footer stay outside the scroll and fit the screen.
+  This is the only scroll in any menu.
 
 ### Tutorial and the step after Basics
 
@@ -417,6 +438,14 @@ knowing the screen:
 - for How to play and Licences, it opens every group, section and entry.
 A paged case also asserts that each item appears on exactly one page.
 
+**The one allowed scroll** (Michael's exception 5b): `const ALLOWED_SCROLL: Dictionary[StringName,
+StringName] = {&"licence_text": &"5b"}` once NS18 lands, pinned to at most that one entry. For that case, check 1
+below is replaced by:
+- the text's `ScrollContainer` may scroll vertically, never horizontally;
+- its vertical bar is visible (`vertical_scroll_mode == SCROLL_MODE_SHOW_ALWAYS` and the bar is
+  shown), at least 8 dp wide;
+- everything outside that one `ScrollContainer` (title, Back, footer) fits, as on every other screen.
+
 **How it finds overflow** (after 2 settled frames):
 1. Every visible `ScrollContainer` under the screen: `scroll.get_child(0).get_combined_minimum_size()`
    is at most `scroll.size` + 0.5 px in both axes, and neither bar has a range (`max_value <= page +
@@ -435,7 +464,8 @@ STILL_SCROLLS". NS4 lands it with today's failing cases:
 - `main`, `main_banner`;
 - `skirmish`, `missions`, `briefing`, `rank`;
 - `settings`, `settings_dev`, `music_picker`, `tutorial`;
-- `how_to_play_list`, `how_to_play_section`, `licences_list`, `licence_text`;
+- `how_to_play_list`, `how_to_play_section`, `licences_list`, and `licence_text` until NS18 gives
+  it its visible bar (it then moves to `ALLOWED_SCROLL`, never off the guard);
 - `pause`, `pause_mission`;
 - `result_mission`, `result_worst` (the notch and worst cases).
 Each screen row removes its own entries. NS23 pins the list empty.
@@ -464,9 +494,9 @@ screenshots of every changed screen, at both floor sizes, before it merges.
 | Row | Owner | Depends | What | Tests | HOW_TO_PLAY | Prod. lines |
 |---|---|---|---|---|---|---|
 | NS1 | lead (docs) | - | ADR 0066 (proposed): menus fit one screen; the level tree; tabs; pages; 16 dp banner air on the main menu; mission rows 56 dp; the floor and its fallback; web fullscreen. ROADMAP Phase 5 box: "Every menu fits one screen at 640x360 and 360x640 dp, no scrolling (Michael, 2026-12-07)". On Michael's answers: accepted, with dated notes in ADR 0015 §5, ADR 0025 §12, ADR 0039 §6, ADR 0043 §3 and §5, ADR 0044 §3, ADR 0052 §3 and ADR 0056 §14 | docs lens | - | 0 |
-| NS2 | lead (docs) | NS1 accepted, Michael's yes to the exact text | CLAUDE.md "Mobile UX rules": "Menus never scroll: every menu shows everything on one screen in both orientations at 640x360 dp and 360x640 dp; long lists become levels, tabs or pages (Michael, 2026-12-07)." | docs lens | - | 0 |
+| NS2 | lead (docs) | NS1 accepted, Michael's yes to the exact text | CLAUDE.md "Mobile UX rules": "Menus never scroll: every menu shows everything on one screen in both orientations at 640x360 dp and 360x640 dp; long lists become levels, tabs or pages. The one exception is the licence texts, which scroll with a visible scrollbar (Michael, 2026-12-07)." | docs lens | - | 0 |
 | NS3 | touch-ux-dev | NS1 accepted | Skill `touch-ui-rules`: a "Menus" section (the budget rules of §2, the level tree, pager and tabs, the floor, the guard's name). In "Layout in both orientations": the battle HUD's scrolls stay; menus never scroll. Skill `admob-policy`: the pause row reads "none where it does not fit" in place of "none while the menu scrolls"; the start page's air is 16 dp | docs lens | - | 0 |
-| NS4 | qa-engineer | - (lands first) | The guard (§3): both suites, the case table, `UiProfiles.smallest_phone()`, the class, route and CanvasLayer scans, `STILL_SCROLLS` with today's failing cases. An injectable `flow` on `RestoreScreen` (its `_ready` calls the real MenuFlow today) | the guard itself; a fixture `MenuScreen` subclass with no case makes the scan fail | - | ~10 |
+| NS4 | qa-engineer | - (lands first) | The guard (§3): both suites, the case table, `UiProfiles.smallest_phone()`, the class, route and CanvasLayer scans, `STILL_SCROLLS` with today's failing cases, `ALLOWED_SCROLL` (empty until NS18 adds `licence_text`, 5b; it never holds more). An injectable `flow` on `RestoreScreen` (its `_ready` calls the real MenuFlow today). Also the four cases §1 could not measure: the restore screen, the confirm dialogs and the quit question, the result with the Double XP offer plus the unlock card, and the banner at the real adaptive height (about 54 dp on a 360 dp tall phone, not the fake's 50) | the guard itself; a fixture `MenuScreen` subclass with no case makes the scan fail | - | ~10 |
 | NS5 | art-director | NS1 | Mockups at 640x360 and 360x640 (Figma, ADR 0052's look): the main menu sideways (two panes) and upright, PLAY, MORE, Skirmish, Settings (one tab), Missions, Briefing (both tabs), Rank (one tab), a How to play page, a licence page with the pager, the pause menu, the result. **Look gate**: Michael picks before NS10 and later rows start | - | - | 0 |
 | NS6 | touch-ux-dev | NS1 | `PagedList` (`game/ui/menu/`): fixed-height rows into pages and columns from the measured room. The pager `‹ n / N ›` in `MenuScreen`'s footer (`use_pager`). A turn keeps the first item of the page in view. Retire `menus-scroll-page`, add `menus-page-turn` | units: every item on exactly one page, in order; the page count follows the room; turn clamping; 48 dp targets | `menus-page-turn` | ~250 |
 | NS7 | touch-ux-dev | NS6 | `PagedText`: paragraphs (and a too-long paragraph, by its lines) onto pages by measured height; a heading never ends a page | units: no text lost or doubled, a page never taller than its room, the same page count from a cold start and after a turn | - | ~200 |
@@ -481,7 +511,7 @@ screenshots of every changed screen, at both floor sizes, before it merges.
 | NS15 | touch-ux-dev | NS8, NS14 | Briefing tabs MAP & GOALS and BRIEFING (the hook and the commander text there, paged when long); START unchanged | guard: `briefing` out; `test_mission_briefing.gd` | `missions-briefing` | ~150 |
 | NS16 | touch-ux-dev | NS6, NS8, NS10 | Rank tabs RANK, TROPHIES (paged grid), RECORD | guard: `rank` out; `test_rank_*.gd` | `menus-rank` | ~200 |
 | NS17 | touch-ux-dev | NS6, NS7, NS10 | How to play: the group level (a `group` on `HelpSectionDef`, data), sections in two columns, paged section text; the same screen from the pause menu | guard: `how_to_play_list`, `how_to_play_section` out; `test_how_to_play_*.gd` (every section in exactly one group) | `menus-how-to-play`, `pause-how-to-play` | ~200 |
-| NS18 | touch-ux-dev | NS6, NS7, NS10 | CREDITS & LICENCES level: the CREDITS page, the paged LICENCES list, paged texts | guard: `licences_list`, `licence_text` out; `test_licences_*.gd` | `menus-licences` | ~150 |
+| NS18 | touch-ux-dev | NS6, NS7, NS10 | CREDITS & LICENCES level: the CREDITS page, the paged LICENCES list; the licence texts scroll with an always-visible bar (5b), and `licence_text` moves from `STILL_SCROLLS` to `ALLOWED_SCROLL` | guard: `licences_list`, `licence_text` out; `test_licences_*.gd` | `menus-licences` | ~150 |
 | NS19 | touch-ux-dev | NS6, NS10 | Tutorial lessons in two columns where the width allows; paged fallback | guard: `tutorial` out; `test_tutorial_screen.gd`, the six-sizes turn test | `menus-tutorial` | ~60 |
 | NS20 | touch-ux-dev | NS5 | Pause menu: 48 dp buttons; the rows [How to play \| Settings] and [Restart \| Surrender \| Exit]; the banner only where it fits | guard: `pause`, `pause_mission` out; `test_pause_banner.gd` ("where it fits"), `test_pause_menu*.gd` | `pause-menu`, `pause-confirm` | ~200 |
 | NS21 | touch-ux-dev | NS5 | Result: one 48 dp button row; the unlock card in the XP line; one offer | guard: `result_mission`, `result_worst` out; `test_result_screen*.gd`, `test_mission_result.gd` | `winning-result`, `missions-result` | ~200 |
@@ -614,7 +644,7 @@ go into the accepted ADRs; their text stays as accepted:
 6. **Scope.** The Skirmish redo can grow into P698's generator UI. NS13 builds only the steppers and
    the layout; P698 adds its own stepper and "New map" into the budget shown here.
 
-## Open choices for Michael
+## Open choices for Michael (answered 2026-12-07: all A, plus 5C for the licence texts; see "Michael's answers")
 
 1. **The main menu tree**: A) CONTINUE / PLAY / MORE, with PLAY = Missions, Skirmish, Tutorial and
    MORE = Rank, How to play, Settings, Credits & licences. B) CONTINUE / MISSIONS / SKIRMISH / MORE
