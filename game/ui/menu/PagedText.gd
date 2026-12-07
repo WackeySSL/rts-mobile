@@ -13,12 +13,26 @@ extends PagedView
 ## title. A title never ends a page. Heights are measured with the theme's real fonts through
 ## `TextParagraph`, wrapped as the labels wrap (word smart), never by characters.
 
-const TITLE_VARIATION: StringName = &"CapsTitle"
 const WRAP_FLAGS: int = (
 	TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
 )
 ## Lines of a long block that must follow its title on a page that already holds something.
 const MIN_START_LINES: int = 2
+## Theme type variations of the three kinds of label, so the look lives in `theme.tres`. The
+## defaults are what `HowToPlayScreen` shows today: the section name and the entry titles in
+## `CapsTitle`, the body in the plain Label. A screen may set other ones before `set_blocks`.
+@export var heading_variation: StringName = &"CapsTitle":
+	set(value):
+		heading_variation = value
+		_restyle()
+@export var title_variation: StringName = &"CapsTitle":
+	set(value):
+		title_variation = value
+		_restyle()
+@export var body_variation: StringName = &"":
+	set(value):
+		body_variation = value
+		_restyle()
 @export var block_gap_dp: float = 16.0
 @export var title_gap_dp: float = 4.0
 
@@ -66,9 +80,9 @@ class Piece:
 
 
 func _init() -> void:
-	_heading_label = _make_label(TITLE_VARIATION)
+	_heading_label = _make_label(heading_variation)
 	_heading_label.visible = false
-	_probe = _make_label()
+	_probe = _make_label(body_variation)
 	_probe.visible = false
 
 
@@ -155,6 +169,18 @@ func _sort() -> void:
 		slot += 1
 
 
+func _restyle() -> void:
+	if _heading_label == null:
+		return
+	_heading_label.theme_type_variation = heading_variation
+	_probe.theme_type_variation = body_variation
+	for label: Label in _title_labels:
+		label.theme_type_variation = title_variation
+	for label: Label in _body_labels:
+		label.theme_type_variation = body_variation
+	_replan()
+
+
 func _make_label(variation: StringName = &"") -> Label:
 	var label: Label = Label.new()
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -181,8 +207,8 @@ func _replan() -> void:
 	for page_pieces: Array in _pages:
 		most = maxi(most, page_pieces.size())
 	while _title_labels.size() < most:
-		_title_labels.append(_make_label(TITLE_VARIATION))
-		_body_labels.append(_make_label())
+		_title_labels.append(_make_label(title_variation))
+		_body_labels.append(_make_label(body_variation))
 	_page = _page_of(_first_block, _first_char)  # The anchor stays, so turns never drift.
 	_show()
 	page_changed.emit(_page, pages())

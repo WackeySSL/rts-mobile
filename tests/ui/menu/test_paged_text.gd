@@ -117,7 +117,11 @@ func _read_all() -> Array[String]:
 		var titles: Array[String] = []
 		for child: Node in _text.get_children():
 			var label: Label = child as Label
-			if label != null and label.visible and label.theme_type_variation == &"CapsTitle":
+			if (
+				label != null
+				and label.visible
+				and label.theme_type_variation == _text.title_variation
+			):
 				titles.append(label.text)
 		seen.append_array(titles)
 		for label: Label in _text.body_labels():
@@ -196,7 +200,7 @@ func test_a_turn_keeps_the_text_in_view() -> void:
 	var titles: Array[String] = []
 	for child: Node in _text.get_children():
 		var label: Label = child as Label
-		if label != null and label.visible and label.theme_type_variation == &"CapsTitle":
+		if label != null and label.visible and label.theme_type_variation == _text.title_variation:
 			titles.append(label.text)
 	# Block 4 (ENTRY 5) opened the page before the turn; the new page still holds it.
 	assert_bool(titles.has("ENTRY %d" % (first + 1))).is_true()
@@ -223,7 +227,11 @@ func test_a_title_never_ends_a_page() -> void:
 		assert_int(bodies).is_greater(0)
 		for child: Node in _text.get_children():
 			var label: Label = child as Label
-			if label != null and label.visible and label.theme_type_variation == &"CapsTitle":
+			if (
+				label != null
+				and label.visible
+				and label.theme_type_variation == _text.title_variation
+			):
 				assert_bool(label.position.y < _text.body_labels()[bodies - 1].position.y).is_true()
 		_text.go(1)
 
@@ -243,3 +251,18 @@ func test_turning_pages_allocates_no_object() -> void:
 		_text.queue_sort()
 		await await_idle_frame()
 	assert_float(Performance.get_monitor(Performance.OBJECT_COUNT)).is_less_equal(objects)
+
+
+func test_the_look_comes_from_theme_variations() -> void:
+	await _open(&"smallest", _blocks(14, 3), "Heading")
+	assert_str(_text.heading_variation).is_equal("CapsTitle")  # What How to play shows today.
+	assert_str(_text.title_variation).is_equal("CapsTitle")
+	assert_str(_text.body_variation).is_equal("")
+	var before: int = _text.pages()
+	_text.body_variation = &"MenuFooterHint"  # A smaller body: the plan is made again.
+	await _settle()
+	assert_str(_text.body_labels()[0].theme_type_variation).is_equal("MenuFooterHint")
+	assert_int(_text.pages()).is_less_equal(before)
+	assert_float(_text.get_combined_minimum_size().y).is_less_equal(
+		_stage.page_room_px().y - _text.reserved_px + TOLERANCE_PX
+	)
