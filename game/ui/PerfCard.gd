@@ -137,6 +137,8 @@ func card_lines() -> PackedStringArray:
 	lines.append(
 		"PERF run %d | %s | %s build | %s" % [hud._runs, s["tick_mode"], _build(), hud.layer_mode]
 	)
+	if hud.mapgen_ms > 0.0 or hud.relief_sprites > 0:
+		lines.append(PerfRelief.line(s))  # P692: the relief arenas' numbers on top, for the phone.
 	lines.append_array(PackedStringArray(s["verdicts"]))
 	lines.append("held_ticks %d (no verdict)" % hud.held_ticks)
 	var lockstep: String = "not run"

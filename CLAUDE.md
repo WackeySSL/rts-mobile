@@ -82,6 +82,9 @@ sensor, the web preview turns with the phone; UI code never assumes width > heig
 respect safe areas. One finger drag = pan, pinch = zoom,
 tap = select, tap ground = move (stops an attack), long-press + drag = box select, double-tap = all of that type,
 double-tap ground with units selected = attack-move (Michael, 2026-11-30; row CTRL1).
+Menus never scroll: every menu shows everything on one screen in both orientations at 640x360 dp
+and 360x640 dp; long lists become levels, tabs or pages. The one exception is the licence texts,
+which scroll with a visible scrollbar (Michael, 2026-12-07).
 Details: skill `touch-ui-rules`.
 
 ## Monetization rules
