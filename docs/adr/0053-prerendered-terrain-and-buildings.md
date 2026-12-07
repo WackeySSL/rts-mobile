@@ -1135,6 +1135,11 @@ rest of the Facet 3x3 batch.**
   slim floodlight mast with a graphite head over the left corner. The mast is detail data only, not
   in the `ArtModel`. Without it the pair with `fossil_airfield` read 0.854, over the 0.85 bound.
   The frames are `hull`, `dmg2` and `shadow`.
+  The airfield's mint (the four pad marks, a small light and the floodlight head) bakes as plain
+  lit colour (`kind` GLASS, as Ironward's `lamp`), not as an emissive LAMP. LAMP emission
+  (`base * 1.6`) clipped the mint to white, so `test_airfield_art`'s check that each pad shows its
+  mark tone in the default view found none. Ironward's lamp tone is near-white, so it passed by
+  coincidence.
 - **`renew_space` (Zenith)** is redrawn in the `ArtModel` as a control centre. It has a two-storey
   ceramic and glass lab wing and a lower office block with a glass lobby. A lattice antenna mast
   stands beside them, and a large dish sits on a pedestal above the roof. There is no tower, rocket
@@ -1159,7 +1164,7 @@ rest of the Facet 3x3 batch.**
 
   | Id | SVG share | Coverage (gate) | KRITISK | Hull / `dmg2` / shadow bytes | Pair | Spread |
   | --- | --- | --- | --- | --- | --- | --- |
-  | `renew_airfield` | 15.76 % | 13.82 % (17.76) | 39.7 % | 87,625 / 48,596 / 2,317 | 0.825 | 148-151 |
+  | `renew_airfield` | 15.76 % | 13.82 % (17.76) | 39.7 % | 88,348 / 48,948 / 2,317 | 0.825 | 141-144 |
   | `renew_space` | 15.33 % | 13.84 % (17.33) | 40.8 % | 107,305 / 64,851 / 2,759 | 0.518 | 169 |
   | `renew_strike` | 11.83 % | 10.90 % (13.83) | 40.7 % | 95,042 / 53,001 / 2,237 | 0.519 | 129-130 |
 

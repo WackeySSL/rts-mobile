@@ -51,7 +51,7 @@ id = &"mint"
 base = Color(0.6588, 0.9608, 0.6902, 1)
 metallic = 0
 roughness = 0.5
-kind = 4
+kind = 3
 dirt = 0.35
 
 [sub_resource type="Resource" id="m_rebar"]
