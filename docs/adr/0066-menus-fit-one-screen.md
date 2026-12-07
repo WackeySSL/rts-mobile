@@ -23,6 +23,7 @@ other branch holds a 0066.
 - **ADR 0015 §5** ("a single column that fits the short side is the default" for menus): columns
   and panes from the measured width; no scroll at the floor (§2, §10).
 - **ADR 0025 §12** (the start page's 48 dp of air): 16 dp (§8).
+- **ADR 0039 §5** (`start_banner_gap_dp` 48): 16 from NS10 (§8).
 - **ADR 0039 §6** (no pause banner "whenever the menu scrolls"): none where it does not fit (§8).
 - **ADR 0043 §3** ("one column on the short side, a scroll when too short"): levels, tabs and pages
   (§2, §5, §6). **§5** (the main menu's content and its 48 dp of air): CONTINUE, PLAY, MORE and
