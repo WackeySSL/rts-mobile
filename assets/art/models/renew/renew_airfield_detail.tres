@@ -779,39 +779,6 @@ a = Vector3(-1.15, -0.138, 0.19)
 size = Vector3(0.3, 0.02, 0.08)
 bevel = 0.004
 
-[sub_resource type="Resource" id="p70"]
-script = ExtResource("2_part")
-part = &"hull"
-shape = &"cylinder"
-material = &"titanium"
-a = Vector3(-1.28, 1.28, 0.12)
-b = Vector3(-1.28, 1.28, 1.2)
-radius = 0.06
-segs = 8
-bevel = 0.004
-
-[sub_resource type="Resource" id="p71"]
-script = ExtResource("2_part")
-part = &"hull"
-shape = &"cylinder"
-material = &"graphite"
-a = Vector3(-1.28, 1.28, 1.2)
-b = Vector3(-1.28, 1.28, 1.3)
-radius = 0.26
-segs = 6
-bevel = 0.01
-
-[sub_resource type="Resource" id="p72"]
-script = ExtResource("2_part")
-part = &"hull"
-shape = &"cylinder"
-material = &"mint"
-a = Vector3(-1.28, 1.28, 1.3)
-b = Vector3(-1.28, 1.28, 1.315)
-radius = 0.14
-segs = 6
-bevel = 0.003
-
 [resource]
 script = ExtResource("3_model")
 art_id = &"renew_airfield"
@@ -819,4 +786,4 @@ faction = &"renew"
 art_model = "res://assets/art/models/renew/renew_airfield.tres"
 variation_seed = 648
 materials = Array[ExtResource("1_mat")]([SubResource("m_beam"), SubResource("m_ceramic"), SubResource("m_char"), SubResource("m_glass"), SubResource("m_graphite"), SubResource("m_mint"), SubResource("m_rebar"), SubResource("m_seam"), SubResource("m_team"), SubResource("m_titanium")])
-parts = Array[ExtResource("2_part")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p15"), SubResource("p16"), SubResource("p17"), SubResource("p18"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23"), SubResource("p24"), SubResource("p25"), SubResource("p26"), SubResource("p27"), SubResource("p28"), SubResource("p29"), SubResource("p30"), SubResource("p31"), SubResource("p32"), SubResource("p33"), SubResource("p34"), SubResource("p35"), SubResource("p36"), SubResource("p37"), SubResource("p38"), SubResource("p39"), SubResource("p40"), SubResource("p41"), SubResource("p42"), SubResource("p43"), SubResource("p44"), SubResource("p45"), SubResource("p46"), SubResource("p47"), SubResource("p48"), SubResource("p49"), SubResource("p50"), SubResource("p51"), SubResource("p52"), SubResource("p53"), SubResource("p54"), SubResource("p55"), SubResource("p56"), SubResource("p57"), SubResource("p58"), SubResource("p59"), SubResource("p60"), SubResource("p61"), SubResource("p62"), SubResource("p63"), SubResource("p64"), SubResource("p65"), SubResource("p66"), SubResource("p67"), SubResource("p68"), SubResource("p69"), SubResource("p70"), SubResource("p71"), SubResource("p72")])
+parts = Array[ExtResource("2_part")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p15"), SubResource("p16"), SubResource("p17"), SubResource("p18"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23"), SubResource("p24"), SubResource("p25"), SubResource("p26"), SubResource("p27"), SubResource("p28"), SubResource("p29"), SubResource("p30"), SubResource("p31"), SubResource("p32"), SubResource("p33"), SubResource("p34"), SubResource("p35"), SubResource("p36"), SubResource("p37"), SubResource("p38"), SubResource("p39"), SubResource("p40"), SubResource("p41"), SubResource("p42"), SubResource("p43"), SubResource("p44"), SubResource("p45"), SubResource("p46"), SubResource("p47"), SubResource("p48"), SubResource("p49"), SubResource("p50"), SubResource("p51"), SubResource("p52"), SubResource("p53"), SubResource("p54"), SubResource("p55"), SubResource("p56"), SubResource("p57"), SubResource("p58"), SubResource("p59"), SubResource("p60"), SubResource("p61"), SubResource("p62"), SubResource("p63"), SubResource("p64"), SubResource("p65"), SubResource("p66"), SubResource("p67"), SubResource("p68"), SubResource("p69")])

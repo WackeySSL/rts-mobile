@@ -1125,25 +1125,30 @@ the Facet 3x3 batch.**
 
 **Implementation note (P645b, 2026-12-07): the Facet airfield, space centre and strike site, the
 rest of the Facet 3x3 batch.**
-- **Approved.** Michael approved the airfield with its floodlight mast on 2026-12-07. The first
+- **Approved.** Michael approved the airfield on 2026-12-07, its light on the tower and no mast by
+  its pads (see below). The first
   space centre and strike site (a launch tower and a spark column) he sent back the same day:
   **grounded, down-to-earth buildings that show what they do** (look only; gameplay and names
   unchanged). He approved the redrawn pair on 2026-12-07 ("Ja det ser godt ud"). The shots are on
   `claude/p645a-shots`: `proof/p645b/airfield/` and `proof/p645b/v2/` (62c1e3cc).
 - **`renew_airfield`**: `renew_airfield_detail.tres` puts white ceramic and graphite panels on the
-  `ArtModel`'s four pads, its hexagonal terminal, its control pylon and its two cells, and adds a
-  slim floodlight mast with a graphite head over the left corner. The mast is detail data only, not
-  in the `ArtModel`. Without it the pair with `fossil_airfield` read 0.854, over the 0.85 bound.
-  The frames are `hull`, `dmg2` and `shadow`.
+  `ArtModel`'s four pads, its hexagonal terminal, its control pylon and its two cells. The frames
+  are `hull`, `dmg2` and `shadow`. A slim floodlight mast over the left pad, added first to bring
+  the pair with `fossil_airfield` from 0.854 under the 0.85 bound, is gone again: Michael,
+  2026-12-07, "Fint med lys på tårnet, så skal masten der står ude i landingspladsen bare fjernes"
+  (the light is on the tower, so the mast out on the landing area goes). The tower's beacon keeps
+  the pair at 0.821.
   **No lamp stands on a landing pad** (Michael, 2026-12-07): the pads keep their ring, their cross
   and their team band, and the light sits on top of the control tower (the pylon) as a mint beacon
   on its lid (`ArtModel`), which makes the hull canvas 6 rows taller (384 x 218).
   `test_airfield_art` pins the rule: no mint part on a pad, and the pylon's topmost part is mint.
   Its check that no pad is hidden reads the Glide Deck's own team ring round each pad centre (half
   its 12 points at least: the back pad shows 7, behind the terminal's front, the others 12; a spot
-  with no pad shows 1 to 4); the Derrick pads keep their lamp-mark check. The airfield's mint (the
-  beacon, a small light and the floodlight head) bakes as plain lit colour (`kind` GLASS, as
-  Ironward's `lamp`), not as an emissive LAMP, whose emission (`base * 1.6`) clips mint to white.
+  with no pad shows 1 to 4); the Derrick pads keep their lamp-mark check. A second test keeps
+  every part of the model and its detail data under 0.3 tile within 0.6 tile of a pad's centre,
+  so no mast or lamp stands on or by a pad. The airfield's mint (the beacon and a small light)
+  bakes as plain lit colour (`kind` GLASS, as Ironward's `lamp`), not as an emissive LAMP, whose
+  emission (`base * 1.6`) clips mint to white.
 - **`renew_space` (Zenith)** is redrawn in the `ArtModel` as a control centre. It has a two-storey
   ceramic and glass lab wing and a lower office block with a glass lobby. A lattice antenna mast
   stands beside them, and a large dish sits on a pedestal above the roof. There is no tower, rocket
@@ -1168,7 +1173,7 @@ rest of the Facet 3x3 batch.**
 
   | Id | SVG share | Coverage (gate) | KRITISK | Hull / `dmg2` / shadow bytes | Pair | Spread |
   | --- | --- | --- | --- | --- | --- | --- |
-  | `renew_airfield` | 15.76 % | 13.79 % (17.76) | 39.6 % | 88,986 / 48,906 / 2,317 | 0.799 | 138-141 |
+  | `renew_airfield` | 15.76 % | 14.54 % (17.76) | 40.6 % | 85,598 / 47,348 / 2,261 | 0.821 | 140-144 |
   | `renew_space` | 15.33 % | 13.84 % (17.33) | 40.8 % | 107,305 / 64,851 / 2,759 | 0.518 | 169 |
   | `renew_strike` | 11.83 % | 10.90 % (13.83) | 40.7 % | 95,042 / 53,001 / 2,237 | 0.519 | 129-130 |
 
@@ -1180,7 +1185,7 @@ rest of the Facet 3x3 batch.**
 
   | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
   | --- | --- | --- | --- | --- |
-  | `renew_airfield` | 2.34 / 9 / 0 | 2.33 / 10 / 0 | 2.79 / 10 / 0.04 % | 3.38 / 10 / 0 |
+  | `renew_airfield` | 2.24 / 9 / 0 | 2.09 / 9 / 0 | 2.75 / 10 / 0.04 % | 3.27 / 10 / 0 |
   | `renew_space` | 2.86 / 11 / 0.15 % | 2.99 / 10 / 0.36 % | 1.73 / 8 / 0 | 1.68 / 7 / 0 |
   | `renew_strike` | 2.69 / 10 / 0.13 % | 2.10 / 10 / 0 | 2.24 / 12 / 0.74 % | 1.73 / 7 / 0 |
 

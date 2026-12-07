@@ -25,6 +25,11 @@ const MARK_Z: Dictionary[StringName, float] = {&"fossil": 0.13}
 ## show all 12), so half the ring is the bound: a pad behind a building shows none of it.
 const RING_RADII: Array[float] = [0.36, 0.39, 0.42]
 const RING_Z: float = 0.17
+## Nothing rises over this height (tiles) within this distance of a Glide Deck pad's centre: the
+## pad (0.5 across its rim) and a hand's breadth round it.
+const PAD_CLEAR_R: float = 0.6
+const PAD_CLEAR_Z: float = 0.3
+const DETAIL: String = "res://assets/art/models/renew/renew_airfield_detail.tres"
 const RING_SEEN: float = 0.5
 const SHARE: Vector2 = Vector2(0.08, 0.12)
 const MAX_OVERLAP: float = 0.85
@@ -91,6 +96,36 @@ func test_the_glide_decks_light_is_on_its_tower_and_not_on_a_pad() -> void:
 			top = prim
 	assert_object(top).is_not_null()
 	assert_str(String(top.material)).is_equal("mint")
+
+
+## Michael, 2026-12-07: nothing stands on or by a Glide Deck pad (its old light and the mast it
+## sat on are gone; the light is the tower's beacon). No part of the model or of its detail data
+## rises over `PAD_CLEAR_Z` within `PAD_CLEAR_R` of a pad's centre.
+func test_no_part_stands_on_or_by_a_glide_deck_pad() -> void:
+	var model: ArtModel = load(MODEL % ["renew", "renew_airfield"]) as ArtModel
+	var tall: Array[Array] = []  # [x, y, top]
+	for prim: ArtPrim in model.primitives(&"hull"):
+		tall.append([prim.centre.x, prim.centre.y, prim.z0 + prim.size.z])
+	var detail: DetailModel = load(DETAIL) as DetailModel
+	for part: DetailPart in detail.parts:
+		var lift: float = 0.0
+		if part.shape == &"box":
+			lift = part.size.z * 0.5
+		elif part.shape == &"bar":
+			lift = part.size.z
+		var top: float = maxf(part.a.z, part.b.z) + lift
+		tall.append([part.a.x, part.a.y, top])
+		if part.shape in [&"bar", &"cylinder"]:
+			tall.append([part.b.x, part.b.y, top])
+	for cell: Vector2i in PAD_CELLS:
+		var pad: Vector2 = Vector2(cell) - Vector2(1.0, 1.0)
+		for item: Array in tall:
+			if Vector2(item[0], item[1]).distance_to(pad) < PAD_CLEAR_R:
+				(
+					assert_float(item[2])
+					. override_failure_message("%s by pad %s" % [item, cell])
+					. is_less_equal(PAD_CLEAR_Z)
+				)
 
 
 ## Each pad is seen in the default view at zoom 1, so no pad is hidden behind the hangar, the
