@@ -7,7 +7,13 @@ extends GdUnitTestSuite
 ## economy, the queues and, once the charge has ended and inside the 900-tick run, a strike each.
 ## What these data do when played is test_base_arena_run's and test_base_arena_strikes'. The layout
 ## numbers are literals (the data are layout); every rule number is read from the data files and the
-## World.
+## World. P692 (ADR 0055 section 15, exception 28) gave the map relief: a plateau of 8 x 4 tiles
+## a side on the south edge (clear of the north route that test_life_budget's assault takes), each
+## with a 2-wide ramp cut into its edge, and woods (on the low ground and on each plateau), mirrored
+## left to right like the rest of the map (`MapDef.symmetry` stays half_turn, the default: the
+## arena is not a fairness map, and its mirror is neither half_turn nor transpose). No unit walks
+## there in the run: it is
+## unchanged, only the map and the fog sections of the hash moved.
 
 const BaseArena: GDScript = preload("res://tests/sim/support/base_arena.gd")
 const MAP_PATH: String = "res://data/maps/perf_bases.tres"
@@ -20,6 +26,11 @@ const RIDGE: int = 26
 const GAP_ROWS: Array[int] = [6, 7, 11, 12, 13, 17, 18]
 ## The buildings of a side by role, in the order a faction's roster lists them (ADR 0023 section 7):
 ## Headquarters, power, refinery, barracks, factory, radar, defence, strike.
+## The relief (P692): high, ramp and woods tiles in all, each side one plateau with one ramp.
+const HIGH_TILES: int = 2 * (8 * 4 - 2)
+const RAMP_TILES: int = 2 * 2
+const WOODS_TILES: int = 2 * 15
+const RAMPS: int = 2
 const PER_ROLE: Array[int] = [1, 4, 1, 1, 1, 1, 4, 1]
 const HARVESTERS: int = 4
 ## Tiles per ore field, and fields a side.
@@ -50,6 +61,10 @@ func test_the_map_is_a_mirror_image_with_a_ridge_three_gaps_and_two_ore_fields_a
 		var row: String = map.rows[y]
 		var mirrored: String = row.reverse()
 		assert_str(mirrored).override_failure_message("row %d" % y).is_equal(row)
+		var levels_mirrored: String = map.heights[y].reverse()
+		assert_str(levels_mirrored).override_failure_message("heights %d" % y).is_equal(
+			map.heights[y]
+		)
 		var ridge: String = row.substr(RIDGE, 2)
 		if ridge == "..":
 			gap_rows.append(y)
@@ -59,6 +74,14 @@ func test_the_map_is_a_mirror_image_with_a_ridge_three_gaps_and_two_ore_fields_a
 			0 if ridge == ".." else 2
 		)
 	assert_array(gap_rows).is_equal(GAP_ROWS)
+	assert_bool(map.relief).is_true()
+	var levels: String = "".join(map.heights)
+	assert_int(levels.count("1")).is_equal(HIGH_TILES)
+	assert_int(levels.count("r")).is_equal(RAMP_TILES)
+	assert_int("".join(map.rows).count("^")).is_equal(WOODS_TILES)
+	var low: PackedByteArray = MapRelief.levels(map)
+	var ramps: PackedInt32Array = MapRelief.ramps(low, SIZE.x, SIZE.y)
+	assert_int(ramps.size()).is_equal(RAMPS * MapRelief.RAMP_STRIDE)
 	# Two fields of twelve (4 x 3) ore tiles a side, as the World lists them (the cells of terrain
 	# `ore`).
 	assert_int(_world.ore_cell.size()).is_equal(2 * ORE_FIELDS * ORE_FIELD)

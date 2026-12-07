@@ -18,6 +18,9 @@ const PERF_BASES_SCENARIO: String = "res://data/scenarios/perf_bases.tres"
 ## The air arena of the perf arena scene (plan P253): 16 aircraft among 150 units, checked against
 ## `air_golden_*`.
 const PERF_AIR_SCENARIO: String = "res://data/scenarios/perf_air.tres"
+## The relief showcase of the perf arena scene (plan P692): P691's Highland showcase skirmish, with
+## a computer on each seat, no golden pair.
+const PERF_SHOWCASE_SCENARIO: String = "res://data/scenarios/skirmish_highland_showcase.tres"
 ## The AI arena of the perf arena scene (plan P185, ADR 0030 section 4): the two mirror bases of
 ## `perf_ai.tres` on frozen defs, a Normal `OpponentAi` on each player, no golden pair. The "Perf AI
 ## base" route (plan P304; the "Perf AI" route plays `perf_ai_4b` below).
@@ -103,6 +106,19 @@ static func open_perf_air(tree: SceneTree) -> Error:
 		return ERR_FILE_NOT_FOUND
 	var arena: Node = (load(PERF_ARENA_SCENE) as PackedScene).instantiate()
 	arena.arena_kind = PerfHud.ARENA_AIR
+	return tree.change_scene_to_node(arena)
+
+
+## Changes to the perf arena scene with the relief showcase (plan P692), as `open_perf_bases` does.
+static func open_perf_showcase(tree: SceneTree) -> Error:
+	if (
+		not ResourceLoader.exists(PERF_ARENA_SCENE)
+		or not ResourceLoader.exists(PERF_SHOWCASE_SCENARIO)
+	):
+		push_error("DevRoutes: perf arena scene or showcase scenario not found")
+		return ERR_FILE_NOT_FOUND
+	var arena: Node = (load(PERF_ARENA_SCENE) as PackedScene).instantiate()
+	arena.arena_kind = PerfHud.ARENA_SHOWCASE
 	return tree.change_scene_to_node(arena)
 
 

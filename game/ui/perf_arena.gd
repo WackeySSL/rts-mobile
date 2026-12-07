@@ -46,6 +46,14 @@ extends Node2D
 ## Normal computer player on each, `perf_ai_4b.tres` (plan P304, Phase 4b's rows at tick 0; the
 ## default) or `perf_ai.tres` (arena `ai`); the card adds the AI's think time (no verdict) and
 ## has no golden comparison. Framed as the scenario says, like the seed-42 arena.
+## The web's display server does not keep the screen on, so from each run's start to its end the
+## arena also asks the browser for a Screen Wake Lock (`wake_sink`, `ScreenWake`; P692).
+## Relief (plan P692, ADR 0055): the base arena's map has a plateau, a ramp and woods a side, and a
+## fifth scenario (`arena_kind` showcase, `DevRoutes.open_perf_showcase`) plays the Highland
+## showcase with a Normal computer on each seat (the shipped defs) and no golden pair, framed at
+## zoom 1 on its central plateau (`SHOWCASE_CELL`). On a relief
+## map the card prints the relief line (`PerfRelief`): the relief sprites the `WallLayer` made and
+## `mapgen_ms`, one generation timed while the scene loads, before the preflight.
 ## The look is the theme's (`game/ui/theme.tres`): the scene sets it on the margin the controls sit
 ## in, and this script sets no colour, font or style.
 
@@ -72,6 +80,10 @@ const ATLAS_SCALE: float = 1.0  ## The scale the arena asks the atlas for.
 const RIG_BOX_PX: Vector2 = Vector2(64.0, 48.0)
 ## Room grown round the union of the boxes, world px.
 const FRAME_MARGIN_PX: float = 32.0
+## The showcase's fixed view (P692): zoom 1 on the middle of its central plateau (the cell
+## `highland_showcase.gd` calls "plateau"), so each run measures the same plateaus, ramps and woods.
+const SHOWCASE_CELL: Vector2i = Vector2i(27, 27)
+const SHOWCASE_ZOOM: float = 1.0
 
 @export var scenario: ScenarioDef
 ## The frame cap of the arena (ADR 0011 section 5).
@@ -88,11 +100,12 @@ const FRAME_MARGIN_PX: float = 32.0
 @export var effects_layer: EffectsLayer
 @export var fog_layer: FogLayer
 @export var building_layer: BuildingLayer
+@export var wall_layer: WallLayer  ## Its relief sprites go on the card (P692).
 @export var camera: RtsCamera
 @export var hud: PerfHud
 ## `PerfHud.ARENA_UNITS` (the scene's scenario), `PerfHud.ARENA_BASES` (P80's) or
 ## `PerfHud.ARENA_AI` (P174's, with its computers) or `PerfHud.ARENA_AI_4B` (P304's, the same with
-## Phase 4b's rows); loaded in `_ready`.
+## Phase 4b's rows) or `PerfHud.ARENA_SHOWCASE` (P692's relief showcase); loaded in `_ready`.
 @export var arena_kind: String = PerfHud.ARENA_UNITS
 @export var back_button: Button
 @export var layers_button: Button
@@ -114,6 +127,10 @@ var orientation_feature: Callable = DisplayServer.has_feature.bind(
 )
 var orientation_source: Callable = DisplayServer.screen_get_orientation
 var orientation_sink: Callable = DisplayServer.screen_set_orientation
+## Keeps a phone browser's screen on while a run records (P692, `ScreenWake`: the web's Screen Wake
+## Lock; a no-op elsewhere): true at each run start, false when the run ends and on leaving. Tests
+## replace it with a spy.
+var wake_sink: Callable = ScreenWake.set_on
 ## Bakes the atlases and returns the card's (a test replaces it with a stub: the real bake
 ## rasterises every frame).
 var atlas_source: Callable = _bake_atlas
@@ -147,6 +164,7 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	Engine.max_fps = _max_fps_before
 	keep_on_sink.call(_keep_on_before)
+	wake_sink.call(false)
 	if _orientation_locked:
 		orientation_sink.call(_orientation_before)
 		_orientation_locked = false
@@ -158,6 +176,9 @@ func _ready() -> void:
 		scenario = load(DevRoutes.PERF_BASES_SCENARIO) as ScenarioDef
 	elif arena_kind == PerfHud.ARENA_AIR:
 		scenario = load(DevRoutes.PERF_AIR_SCENARIO) as ScenarioDef
+	elif arena_kind == PerfHud.ARENA_SHOWCASE:
+		scenario = load(DevRoutes.PERF_SHOWCASE_SCENARIO) as ScenarioDef
+		_seat_showcase_computers()
 	elif PerfBases.is_ai(arena_kind):
 		var path: String = (
 			DevRoutes.PERF_AI_4B_SCENARIO
@@ -176,8 +197,13 @@ func _ready() -> void:
 	hud.rigs_source = drawn_rigs
 	hud.fog_source = fog_update_usec
 	hud.camera_source = camera.visible_world_rect
-	hud.before_restart = frame_camera
+	hud.before_restart = _before_run
+	hud.run_finished.connect(_on_run_finished)
 	set_layer_mode(MODE_ALL)
+	if scenario != null and scenario.map != null and scenario.map.relief:
+		var timed: Dictionary = PerfRelief.time_mapgen()
+		hud.mapgen_ms = timed["ms"]
+		hud.mapgen_attempts = timed["attempts"]
 	# The runner has no scenario in the scene, so its own _ready started nothing: the preflight
 	# sees no World and no job.
 	hud.preflight(runner)
@@ -204,12 +230,29 @@ func _seat_computers() -> void:
 	runner.first_opponent = 1
 
 
+## The showcase's computers (plan P692): the shipped Normal `OpponentAi` of each side, the Derrick
+## League's on player 1 (the view stays player 1's) and the Lumen Accord's on player 2, as the
+## showcase's play route seats player 2's (`highland_showcase.gd`).
+func _seat_showcase_computers() -> void:
+	var opponents: Array[AiDef] = [
+		load(DevRoutes.OPPONENT_FOSSIL) as AiDef, load(DevRoutes.OPPONENT_RENEW) as AiDef
+	]
+	var normal: AiDifficultyDef = load(DevRoutes.LEVEL_NORMAL) as AiDifficultyDef
+	var levels: Array[AiDifficultyDef] = [normal, normal]
+	runner.opponents = opponents
+	runner.opponent_levels = levels
+	runner.first_opponent = 1
+
+
 func _process(_delta: float) -> void:
 	if _wait_left > 0:
 		_wait_left -= 1
 		if _wait_left == 0:
 			_start_first_run()
 	hud.zoom = camera.zoom.x
+	if wall_layer != null:
+		hud.relief_sprites = PerfRelief.sprites(wall_layer)
+		hud.relief_props = wall_layer.prop_count()
 	_select_own_units()
 
 
@@ -235,6 +278,10 @@ func frame_camera() -> void:
 	camera.set_map_rect(map_view.map_diamond_px())
 	if arena_kind == PerfHud.ARENA_BASES:
 		_frame_sprites()
+		return
+	if arena_kind == PerfHud.ARENA_SHOWCASE:
+		camera.zoom = Vector2.ONE * SHOWCASE_ZOOM
+		camera.centre_on(IsoProjection.cell_centre_px(SHOWCASE_CELL.x, SHOWCASE_CELL.y))
 		return
 	camera.zoom = Vector2.ONE * start_zoom
 	camera.centre_on(
@@ -306,7 +353,19 @@ func _start_first_run() -> void:
 	runner.start()
 	frame_camera()
 	_select_own_units()
+	wake_sink.call(true)
 	hud.restart()
+
+
+## The run ended: the screen may sleep again.
+func _on_run_finished() -> void:
+	wake_sink.call(false)
+
+
+## "Run again" (`PerfHud.before_restart`): the scenario's framing, and the screen kept on again.
+func _before_run() -> void:
+	frame_camera()
+	wake_sink.call(true)
 
 
 ## Whether the card would judge the view portrait now: its own seam and rule, so the arena waits

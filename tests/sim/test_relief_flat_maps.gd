@@ -53,6 +53,10 @@ extends GdUnitTestSuite
 ## 4f7769e243c7d81a, perf_bases 31b7836907aec081, perf_air 3f5a869996bf6e49, kestrel
 ## a0491564144c3f7a, curlew c6de008412fc8b60, heron 9558c5babdf124f2, tutorial_basics
 ## c3174dff59bb68ff.
+## Re-pinned for P692 (exception 28, ADR 0055 section 15): `perf_bases` is no longer flat (a plateau
+## with a ramp and woods a side). Its REST moved by the fog section alone (low ground does not see
+## onto the plateaus); its ROWS did not move, so no run moved. Before: REST perf_bases
+## 538252a54fc2c37b.
 
 const SEED: int = 42
 ## The row sections P791 added: all zeros on these maps.
@@ -64,7 +68,7 @@ const TICKS: int = 600
 ## section after the header and the map), as 16 hex digits, on the base commit.
 const REST: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "7b73d34edcce6145",
-	"res://data/scenarios/perf_bases.tres": "538252a54fc2c37b",
+	"res://data/scenarios/perf_bases.tres": "d28002a269a3a938",
 	"res://data/scenarios/perf_air.tres": "0d2cb2fc820d7e47",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "1a98a8381ffef133",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "1200a87b9d91ba9c",
