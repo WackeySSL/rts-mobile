@@ -167,7 +167,8 @@ func test_the_scans_name_a_screen_that_has_no_case() -> void:
 			]
 		)
 	)
-	assert_array(Cases.uncovered_routes([&"zz_route", &"rank"], Cases.CASES)).is_equal(["zz_route"])
+	var routes: Array[StringName] = [&"zz_route", &"rank"]
+	assert_array(Cases.uncovered_routes(routes, Cases.CASES)).is_equal(["zz_route"])
 	var sources: Dictionary[String, String] = {
 		"res://game/ads/Zz.gd": "class_name Zz\nextends CanvasLayer\n",
 		"res://game/ads/Zz2.gd": "extends Node\n# extends CanvasLayer\n",
@@ -265,9 +266,9 @@ func test_the_allowed_scroll_rules_hold_and_a_forbidden_scroll_fails() -> void:
 	assert_str("\n".join(Cases.find(host, scroll))).contains("not SHOW_ALWAYS")
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	scroll.get_v_scroll_bar().custom_minimum_size.x = 0.0
-	scroll.get_v_scroll_bar().size.x = 2.0
 	await Cases.frames(SETTLE_FRAMES)
-	assert_str("\n".join(Cases.find(host, scroll))).is_empty()  # The theme's bar is wide enough.
+	# The theme's own bar is 8 px, under 8 dp at this phone: too narrow to be the visible cue.
+	assert_str("\n".join(Cases.find(host, scroll))).contains("under 8 dp")
 	tall.custom_minimum_size.x = UiScale.dp(400.0)  # Wider than the view: it scrolls sideways.
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	await Cases.frames(SETTLE_FRAMES)

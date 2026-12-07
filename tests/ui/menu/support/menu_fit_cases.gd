@@ -115,7 +115,33 @@ const EXEMPT: Dictionary[String, String] = {
 ## Case id -> the row that makes it fit. A listed case must still overflow; the first one that no
 ## longer does fails its test with "remove <case> from STILL_SCROLLS". Each screen row removes its
 ## own entries, and NS23 pins the list empty.
-const STILL_SCROLLS: Dictionary[StringName, StringName] = {}
+const STILL_SCROLLS: Dictionary[StringName, StringName] = {
+	&"main": &"NS10",
+	&"main_banner": &"NS10",
+	&"main_banner_54": &"NS10",
+	# The plan has no row for the restore screen: its title is one unwrapped line that is wider
+	# than the 360 dp upright phone. NS10 owns Continue, so it takes this one too.
+	&"restore": &"NS10",
+	&"skirmish": &"NS13",
+	&"missions": &"NS14",
+	&"briefing": &"NS15",
+	&"rank": &"NS16",
+	&"settings": &"NS11",
+	&"settings_dev": &"NS11",
+	&"music_picker": &"NS12",
+	&"tutorial": &"NS19",
+	&"how_to_play_list": &"NS17",
+	&"how_to_play_section": &"NS17",
+	&"licences_list": &"NS18",
+	&"licence_text": &"NS18",
+	&"pause": &"NS20",
+	&"pause_mission": &"NS20",
+	# The sell question of the command bar is wider than the upright phone (NS20 owns the dialogs).
+	&"confirm": &"NS20",
+	&"result_skirmish_offer": &"NS21",
+	&"result_mission": &"NS21",
+	&"result_worst": &"NS21",
+}
 
 ## The one named exception (Michael, 2026-12-07, answer 5b): the licence texts may scroll, with a
 ## visible bar. NS18 adds `licence_text` here and takes it off STILL_SCROLLS. It never holds more.
@@ -200,7 +226,9 @@ static func find(root: Node, allowed: ScrollContainer = null) -> Array[String]:
 				out.append_array(allowed_problems(control as ScrollContainer, name_in))
 			else:
 				out.append_array(_scroll_problems(control as ScrollContainer, name_in))
-		if not _fills(rect, view) and not inside_allowed and not safe.encloses(rect):
+		# A rotated control (the backdrop's scrim) has an unrotated rect that says nothing.
+		var turned: bool = not is_zero_approx(control.rotation)
+		if not turned and not _fills(rect, view) and not inside_allowed and not safe.encloses(rect):
 			out.append("%s %s is outside the safe rect %s" % [name_in, rect, safe])
 		if control is BaseButton or control is Slider:
 			if rect.size.x < floor_px or rect.size.y < floor_px:
@@ -258,7 +286,7 @@ static func allowed_problems(scroll: ScrollContainer, label: String) -> Array[St
 ## is a coroutine taking a label and returning the problems of the state it stands in. A paged
 ## walk also fails when a button appears on two pages: each item is on exactly one page. Returns
 ## every problem found; a screen with neither tabs nor a pager has nothing to walk and returns [].
-static func walk_states(screen: Control, label: String, visit: Callable) -> Array[String]:
+static func walk_states(screen: Node, label: String, visit: Callable) -> Array[String]:
 	var out: Array[String] = []
 	for tabs: Node in _tab_bars(screen):
 		for tab: Node in tabs.get_children():
@@ -277,7 +305,7 @@ static func walk_states(screen: Control, label: String, visit: Callable) -> Arra
 
 
 static func _walk_pages(
-	screen: Control, next: BaseButton, label: String, visit: Callable
+	screen: Node, next: BaseButton, label: String, visit: Callable
 ) -> Array[String]:
 	var out: Array[String] = []
 	var seen: Dictionary[String, int] = {}
@@ -296,7 +324,7 @@ static func _walk_pages(
 	return out
 
 
-static func _button_texts(screen: Control) -> Array[String]:
+static func _button_texts(screen: Node) -> Array[String]:
 	var out: Array[String] = []
 	var column: Node = screen.get("column") as Node
 	var root: Node = column if column != null else screen
