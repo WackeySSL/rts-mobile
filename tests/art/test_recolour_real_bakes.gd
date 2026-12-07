@@ -38,7 +38,7 @@ const CROPS: Array[String] = [
 	"renew_strike_hull",
 	"renew_strike_dmg2"
 ]
-## The most the twin may miss on `renew_strike`'s three bevel pixels (23 and 24/255 today).
+## The most the twin may miss on `renew_strike`'s three bevel pixels (24 and 25/255 today).
 const BEVEL_MAX: float = 30.0 / 255.0
 const TARGETS: Dictionary[String, Color] = {"signal": Color("#E8681F"), "kobolt": Color("#3F6FE0")}
 
@@ -98,7 +98,7 @@ func test_each_truth_differs_from_its_source_only_on_the_team_paint() -> void:
 
 ## `renew_strike`'s hull crop (103, 143) leaves out three highlight pixels on the left wall of the
 ## bunker (full frame (88, 214), (88, 215) and (88, 217); the densest-team window held them): the
-## key weight reads 0 there, so the twin leaves them as they are, 23 and 24/255 from the Signal
+## key weight reads 0 there, so the twin leaves them as they are, 24 and 25/255 from the Signal
 ## truth, over the shared 20/255 rule of the test above. This 16 x 16 crop of the same bake, from
 ## (80, 207), holds them at crop (8, 7), (8, 8) and (8, 10), and the twin's error there stays
 ## within `BEVEL_MAX`.

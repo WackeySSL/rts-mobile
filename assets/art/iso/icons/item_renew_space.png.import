@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d4jwv6uy2mtfg"
-path="res://.godot/imported/item_renew_strike.svg-405ddb7475eef2debf1a19aaa32412d8.ctex"
+uid="uid://bv3wsenth652r"
+path="res://.godot/imported/item_renew_space.png-426c524ad03d7ac0d93d1fc1b6add8fb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/iso/icons/item_renew_strike.svg"
-dest_files=["res://.godot/imported/item_renew_strike.svg-405ddb7475eef2debf1a19aaa32412d8.ctex"]
+source_file="res://assets/art/iso/icons/item_renew_space.png"
+dest_files=["res://.godot/imported/item_renew_space.png-426c524ad03d7ac0d93d1fc1b6add8fb.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

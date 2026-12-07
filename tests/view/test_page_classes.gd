@@ -32,7 +32,7 @@ const LOOKS_ROOT: String = "res://assets/art/terrain/looks"
 const FLAT_CROSS: int = 2978  ## 2981 before P645b's grounded Dusk Array and Zenith (-3).
 ## P644d's PNG 3x3s and P859's Spudder (test_iso_atlas_budget's TODAY_MIRROR_DERRICK).
 const FLAT_MIRROR_DERRICK: int = 3007  ## 2953 before P805.
-const FLAT_MIRROR_LUMEN: int = 2755  ## 2784 before P645b (-29); 2740 before P645a's renew_factory.
+const FLAT_MIRROR_LUMEN: int = 2855  ## 2784 before P645b (+71); 2740 before P645a's renew_factory.
 ## The standard kit's lit-only band: P742's 368, 402 with P688c's 34 ramp pieces, 404 with P688d's
 ## four back-corner pieces, 440 with P656h's blend variants (measured; the cap is 640).
 const BAND_STANDARD: int = 468  # Re-pinned for B21 (the ramps' back wall pieces). Before: 440.
@@ -53,7 +53,7 @@ const ROOM_RELIEF_CROSS: int = 646  ## 653 before P645b.
 const ROOM_RELIEF_MIRROR_DERRICK: int = 631
 ## 863 before P645a's renew_factory; 857 before P645a's renew_hq; 872 before P809b; 910 before
 ## P864; 860 before B21.
-const ROOM_RELIEF_MIRROR_LUMEN: int = 854  ## 845 before P645b.
+const ROOM_RELIEF_MIRROR_LUMEN: int = 691  ## 845 before P645b.
 ## 591 before P809b, 626 before P809a, 618 before B21, 625 before P864, 636 before #952.
 ## 577 before P645a's renew_factory; 579 before P805.
 const ROOM_MISSION_CROSS: int = 566  ## 570 before P645b.

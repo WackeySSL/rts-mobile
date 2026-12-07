@@ -1123,6 +1123,80 @@ the Facet 3x3 batch.**
 - Michael's look check of the Facet building is a gate before the merge (proof sheets: the pair on
   grass and sand, both orientations, zoom 0.75, 1 and 1.5).
 
+**Implementation note (P645b, 2026-12-07): the Facet airfield, space centre and strike site, the
+rest of the Facet 3x3 batch.**
+- **Approved.** Michael approved the airfield with its floodlight mast on 2026-12-07. The first
+  space centre and strike site (a launch tower and a spark column) he sent back the same day:
+  **grounded, down-to-earth buildings that show what they do** (look only; gameplay and names
+  unchanged). He approved the redrawn pair on 2026-12-07 ("Ja det ser godt ud"). The shots are on
+  `claude/p645a-shots`: `proof/p645b/airfield/` and `proof/p645b/v2/` (62c1e3cc).
+- **`renew_airfield`**: `renew_airfield_detail.tres` puts white ceramic and graphite panels on the
+  `ArtModel`'s four pads, its hexagonal terminal, its control pylon and its two cells, and adds a
+  slim floodlight mast with a graphite head over the left corner. The mast is detail data only, not
+  in the `ArtModel`. Without it the pair with `fossil_airfield` read 0.854, over the 0.85 bound.
+  The frames are `hull`, `dmg2` and `shadow`.
+- **`renew_space` (Zenith)** is redrawn in the `ArtModel` as a control centre. It has a two-storey
+  ceramic and glass lab wing and a lower office block with a glass lobby. A lattice antenna mast
+  stands beside them, and a large dish sits on a pedestal above the roof. There is no tower, rocket
+  or craft. The footprint and the emitter order are kept. The `launch` emitter is now at the dish
+  face. The 12 `anim` frames turn the dish 0 to 30 degrees and back; an `anim` element may not
+  hide a part, so it is no longer a blinking lamp. `dmg2` blows the glass, chars the bands, drops
+  the pedestal and bends the mast.
+- **`renew_strike` (Dusk Array)** is redrawn as a launch site on the ground. A ceramic missile
+  (team band, nose cone, four fins) stands ready on a hardened graphite pad, with walls and a ramp.
+  Beside it are a lattice gantry with an arm, a control bunker and two fuel tanks. The `launch`
+  emitter is at the missile's tip, so StrikeFx's light seed leaves from it; the effect is
+  unchanged. The 4 `anim` frames run one light along the pad. `dmg2` drops the nose and the arm
+  and bends the gantry. The hull canvas grows to 384 x 314 for the missile.
+- The style guide's section "Grounded Facet buildings" (`assets/art/STYLE.md`) records the rule for
+  the Facet buildings. Ironward's Skyrig and Deep Bore (`fossil_space`, `fossil_strike`) follow it
+  when they are next built, as their own row.
+- **The gates** (TEAM_SHARE against the SVG key-band share + 2; KRITISK on the composed stage; the
+  frames against 131,072 bytes for a 3x3; the pair at 32 px in d06 and d10, bound 0.85; the 32 px
+  spread on every kit terrain, bound 80):
+
+  | Id | SVG share | Coverage (gate) | KRITISK | Hull / `dmg2` / shadow bytes | Pair | Spread |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `renew_airfield` | 15.76 % | 13.82 % (17.76) | 39.7 % | 87,625 / 48,596 / 2,317 | 0.825 | 148-151 |
+  | `renew_space` | 15.33 % | 14.03 % (17.33) | 40.8 % | 107,713 / 65,193 / 2,881 | 0.526 | 169 |
+  | `renew_strike` | 11.83 % | 10.90 % (13.83) | 40.7 % | 95,042 / 53,001 / 2,237 | 0.519 | 129-130 |
+
+  The `anim` frames are 15,302 to 19,497 bytes (space) and 346 to 367 (strike). The pairs are
+  against `fossil_airfield`, `fossil_space` and `fossil_strike`. Same scene green
+  (`bash scripts/same-scene.sh`: 0 bands missed).
+- **The twin on the real bakes** (full frames, under the building lights; mean / p99 / share over
+  12; fringe 0 except 1 on the Signal strike hull, bound 2; no clipped sentinel):
+
+  | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
+  | --- | --- | --- | --- | --- |
+  | `renew_airfield` | 2.33 / 9 / 0 | 2.34 / 10 / 0 | 2.79 / 10 / 0.04 % | 3.38 / 10 / 0 |
+  | `renew_space` | 2.86 / 11 / 0.15 % | 3.01 / 10 / 0.36 % | 1.73 / 8 / 0 | 1.69 / 7 / 0 |
+  | `renew_strike` | 2.69 / 10 / 0.13 % | 2.10 / 10 / 0 | 2.24 / 12 / 0.74 % | 1.73 / 7 / 0 |
+
+- **The hull crop of `renew_strike`.** The real-bake suite takes the hull crop at (103, 143), not
+  at the densest-team window, which held three highlight pixels on the bunker's left wall: full
+  frame (88, 214), (88, 215) and (88, 217). There the Signal truth differs from the sentinel render
+  by 25, 25 and 24/255. Their key weight reads 0 (a pale grey-blue highlight, not paint the twin
+  can find), so the twin leaves them as they are. That is over the shared 20/255 rule for a pixel
+  with no key (`test_each_truth_differs_from_its_source_only_on_the_team_paint`), and the rule
+  stays as it is for every building. The three pixels are not hidden:
+  - the full-frame contract above counts them and passes;
+  - a 16 x 16 crop of the same bake from (80, 207) (`src_renew_strike_hull_bevel.png`,
+    `truth_signal_renew_strike_hull_bevel.png`) pins them at crop (8, 7), (8, 8) and (8, 10). The
+    twin's error there must stay at most 30/255
+    (`test_the_three_bevel_pixels_of_the_strike_hull_stay_within_their_bound`), so a regression
+    in that bevel still shows.
+- **In the game**: `tools/artgen/owned.tres` lists the three. Their sheets are `png`. The frames
+  and the cards are published with the manifest, and their SVG frames, cards and imports are
+  deleted.
+- **The pages.** PNG frames are keyed per player (`IsoSheetDef.keyed()`), so a building's
+  unkeyed `anim` frames gain a copy in their own faction's mirror class when it moves to PNG.
+  Canvases that are kept therefore still move the Lumen mirror page. The flat Lumen mirror page
+  goes from 2784 to 2855 rows. The relief pages are 3366 (cross), 3381 (Derrick) and 3321 (Lumen),
+  all under the 3544-row bound. The kit rooms are 646 (relief cross), 631 (relief Derrick), 691
+  (relief Lumen, from 845) and 566 (mission cross), all at least the 532 floor (`BAND_STANDARD`
+  468 + P744's 64).
+
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
   - The manifest and budgets (§5, §7).
