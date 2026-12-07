@@ -420,6 +420,14 @@ text and the notes above stay as accepted and as dated):
 - **Tab names** show beside the icons only in landscape and only where all three tabs fit the
   zone with them (`BuildSidebar._fit_names`); the portrait band shows icons only, however wide.
 
+Note (2026-12-07, NS1; ADR 0066 accepted 2026-12-07; the text and the notes above stay as accepted
+and as dated): for menus, "a single column that fits the short side is the default" gives way to
+ADR 0066 §2. Columns and panes come from the measured width, never the orientation; sideways a menu
+uses its width (a header pane beside an action pane). Every menu fits one screen with no scroll at
+640x360 and 360x640 dp with their safe areas (ADR 0066 §10) and at §6's sizes. Long lists become
+levels, tabs or pages. The licence texts are the one exception (ADR 0066 §7). The battle HUD's
+scrolls are not menus and stay. The general rules of this section hold.
+
 ### 6. Tests
 - Window sizes for UI and layout tests: landscape 1280x720, 2400x1080 and 2048x1536 (today's),
   and portrait 720x1280, 1080x2400 and 1536x2048 (their transposes). P60 (qa-engineer) puts the

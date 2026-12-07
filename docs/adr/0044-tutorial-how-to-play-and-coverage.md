@@ -95,6 +95,13 @@ as accepted): ADR 0048 (tutorial guide v2) amends the `CoachMark` bullet above.
   title and a body, in English through translation keys, question 12), not generated from the
   Markdown: the Markdown stays the developers' list, with data names and file paths.
 
+Note (2026-12-07, NS1; ADR 0066 accepted 2026-12-07; the text above stays as accepted): the screen
+has three levels. First 4 groups: CONTROLS, BATTLE, BASE, and MATCH & MENUS. Then up to 6 sections
+in each. Then each section's text on pages with `‹ n / N ›` (ADR 0066 §6). The group is a field on
+each `HelpSectionDef` in `data/help/how_to_play.tres`, and a data test pins every section to exactly
+one group (row NS17). It opens from the main menu's MORE level and from the pause menu; Settings no
+longer opens it. The player text and its source stay as above.
+
 ### 4. Ids
 - P530 (after the 4b gate, when the stream of 4b rows has stopped) adds an `Id` column to every
   table of `HOW_TO_PLAY.md`: kebab case, unique, never reused, the section's prefix

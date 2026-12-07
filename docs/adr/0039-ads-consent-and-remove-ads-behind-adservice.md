@@ -291,6 +291,14 @@ keeps it), not only on Remove ads or lost consent. So closing the pause menu lea
 banner object in battle, as this section says. `banner_height_preview_dp()` now answers from the
 adaptive size before the load, so the pause foot's first fit check is real in AdMob mode too.
 
+Note (2026-12-07, NS1; ADR 0066 accepted 2026-12-07, Michael's answer 6; the text and the notes
+above stay as accepted and as dated): no menu scrolls at the floor any more (ADR 0066 §1), so
+"whenever the menu scrolls" reads "wherever the band does not fit under the content". The P435 fit
+check above is that rule. Sideways there is still no banner (answer 5 A stands). Upright, row NS20
+brings the buttons to 48 dp (Resume 56) and puts [Restart | Surrender | Exit] in one row, so the
+band fits in a skirmish at 360x640 dp. With a mission's checklist it does not fit on the smallest
+phone, and the fit check leaves it out (ADR 0066 §8).
+
 ### 7. Rewards enter meta and the match only through Phase 5's paths
 - **Where** (Michael's answer 1 A): Double XP on the result screen; "+500 credits next match" on
   map select only; no offer on the main menu or settings. One offer per screen.

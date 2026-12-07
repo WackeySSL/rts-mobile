@@ -946,6 +946,13 @@ match exists (ADR 0042 §6); Skirmish opens the map select, beside Tutorial, How
 Settings, the rank badge and the version line. The banner sits in the `AdBannerSlot` at the foot
 with the 48 dp gap kept here; Phase 6's `AdBannerBand` (P430) fills it.
 
+Note (2026-12-07, NS1; ADR 0066 accepted 2026-12-07, Michael's answer 2; the text and the notes
+above stay as accepted and as dated): the start page's banner air drops from 48 dp to 16 dp, the
+admob-policy floor (ADR 0066 §8). "Stricter than admob-policy's floor of 16 dp, so it is kept" no
+longer holds. Row NS10 sets `start_banner_gap_dp` in `data/ads_settings.tres` to 16. The start
+page's items become CONTINUE, PLAY and MORE (ADR 0066 §4); Skirmish and Settings move one level
+down.
+
 ### 13. Look: theme, fonts and the accent
 Status (2026-11-25): the colour values in this section are superseded by tokens v3 (STYLE.md "Tokens v3
 (P604)", ADR 0049, row P604); the checks (15 degrees, 4.5:1) hold.

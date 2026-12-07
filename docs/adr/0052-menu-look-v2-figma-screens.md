@@ -115,6 +115,14 @@ Note (2026-11-29, plan row SP1; ADR 0058 decision 2; the text below stays as acc
 backdrop picture is now the splash key art, `keyart_dawn.png` (Figma AI, node 24:2, the dawn
 plateau with both camps). `menu_wide.png` (1024 x 576) and `menu_tall.png` (576 x 1024) are its
 crops. `MenuBackdrop`, the scrim and the Cover fit are unchanged.
+
+Note (2026-12-07, NS1; ADR 0066 accepted 2026-12-07, Michael's answers 1 and 8; the text below and
+the note above stay as accepted and as dated): the Main menu's items are CONTINUE (only while a
+resume exists), PLAY and MORE (ADR 0066 §4). Skirmish, Tutorial, How to play and Settings move into
+the PLAY and MORE levels, in the same pattern: a number, the word, an arrow. The first item shown
+keeps the amber bar, and items stay at least 48 dp. PLAY's rows add one muted hint line. The look is
+unchanged. Sideways, the logo, tagline and side names form the left pane and the items the right,
+from the measured width. NS5's mockups and Michael's look gate come before the screen rows.
 - **Main menu (P664).**
   - The file's pattern for each item: a number, the word, an arrow. The word carries the
     meaning. The number is decoration in `text_mute` and counts the items shown. The arrow is
