@@ -5,6 +5,11 @@ extends MenuScreen
 ## `Restorer`'s `progressed` and asks `MenuFlow.cancel_restore()` on Cancel (the file stays). On
 ## success the match replaces the menu; on a failure the menu comes back with a notice.
 
+const MenuFlowScript: GDScript = preload("res://game/ui/menu/menu_flow_service.gd")
+
+## Tests inject a flow before the screen is pushed; null means the MenuFlow autoload.
+var flow: MenuFlowScript = null
+
 var _bar: ProgressBar
 var _started: bool = false
 
@@ -22,22 +27,23 @@ func _ready() -> void:
 	_bar.show_percentage = false
 	_bar.custom_minimum_size.y = UiScale.dp(RankScreen.XP_BAR_DP)
 	column.add_child(_bar)
-	add_button(tr(MainMenuText.RESTORE_CANCEL), MenuFlow.cancel_restore)
-	MenuFlow.restore_started.connect(_on_started)
+	flow = flow if flow != null else (MenuFlow as MenuFlowScript)
+	add_button(tr(MainMenuText.RESTORE_CANCEL), flow.cancel_restore)
+	flow.restore_started.connect(_on_started)
 	if not _started:
 		_started = true
-		MenuFlow.continue_match()  # A coroutine nobody awaits: this screen is gone when it ends.
+		flow.continue_match()  # A coroutine nobody awaits: this screen is gone when it ends.
 
 
 ## Back stops the restore like Cancel; the file stays.
 func on_back() -> bool:
-	MenuFlow.cancel_restore()
+	flow.cancel_restore()
 	return true
 
 
 func _exit_tree() -> void:
-	if MenuFlow.restore_started.is_connected(_on_started):
-		MenuFlow.restore_started.disconnect(_on_started)
+	if flow != null and flow.restore_started.is_connected(_on_started):
+		flow.restore_started.disconnect(_on_started)
 
 
 func _on_started(restorer: Restorer) -> void:
