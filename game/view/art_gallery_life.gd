@@ -8,6 +8,10 @@ extends Control
 ## scale and fade. Each half of a row is its own ground, at least `MIN_HALF_PX` wide, so on a
 ## narrow screen the page scrolls sideways to the sand. The kind is named on the grass half. The
 ## page scrolls (drag it) and is built on first show; view-only.
+## Under the kinds come the repair effects (plan P281), a live row for each look: the Weld Shed's
+## sparks, the Drone Dock's drone out and back, and the warm and the mint glow of the two medic
+## squads. Each is a `RepairStage` (the real `AirFx` and `RepairFx` on the real art) at the
+## two zooms (0.75 and 1.0) on both grounds.
 
 const ZOOMS: Array[float] = [0.75, 1.0, 1.5]
 const FIRST_TOP_PX: float = 160.0  ## Clear of the corner buttons, which cover 24 to 144 px.
@@ -19,6 +23,12 @@ const LABEL_FONT_PX: int = 20
 const LABEL_COLOR: Color = Color("1C2127")
 const ROW_GAP_PX: float = 10.0  ## Ground under the sprites of a row, so the rows do not touch.
 const MIN_HALF_PX: float = 600.0  ## The widest row (dust at three zooms) needs 588 px.
+const REPAIR_LOOKS: Array[StringName] = [&"weld", &"drone", &"glow_warm", &"glow_mint"]
+const REPAIR_ZOOMS: Array[float] = [0.75, 1.0]  ## Two stages fit a half; 1.5 is the kinds' rows.
+const REPAIR_GAP_PX: float = 190.0  ## Clear ground over the section, under the corner buttons.
+const REPAIR_ROW_PX: float = 250.0  ## The room of a stage under the label, at zoom 1.
+const REPAIR_ABOVE_PX: float = 200.0  ## Its ground point's distance under the label.
+const REPAIR_RIGHT_PX: float = 60.0  ## The room right of the ground point at zoom 1.
 
 var grass_color: Color = Color("6F8F57")
 var sand_color: Color = Color("CDB98F")
@@ -61,9 +71,15 @@ func _build() -> void:
 	_add_atlas_row(rows)
 	for kind: StringName in LifeRegions.ATLAS:
 		_add_kind_row(rows, kind)
+	var gap: Array[ColorRect] = _row(rows, "RepairGap", REPAIR_GAP_PX)
+	_label(
+		gap[0], "Repair effects: the real AirFx and RepairFx on real art", Vector2(GAP_PX, 150.0)
+	)
+	for look: StringName in REPAIR_LOOKS:
+		_add_repair_row(rows, look)
 
 
-## A row of two equal halves, the grass one first and the sand one second, each its ground and at
+## A row of two equal halves, the grass one first and the sand one second, each its ground, at
 ## least `min_height` high.
 func _row(rows: VBoxContainer, row_name: String, min_height: float) -> Array[ColorRect]:
 	var row: HBoxContainer = HBoxContainer.new()
@@ -126,6 +142,26 @@ func _add_kind_row(rows: VBoxContainer, kind: StringName) -> void:
 				group.add_child(rect)
 				at += rect.size.x + FRAME_GAP_PX
 			left += at - FRAME_GAP_PX + GROUP_GAP_PX
+
+
+## One repair look: a live `RepairStage` at each of two zooms on each ground.
+func _add_repair_row(rows: VBoxContainer, look: StringName) -> void:
+	var halves: Array[ColorRect] = _row(
+		rows, "RowRepair" + String(look).to_pascal_case(), LABEL_PX + REPAIR_ROW_PX
+	)
+	_label(halves[0], "repair: %s (live)" % look, Vector2(GAP_PX, 0.0))
+	for half: ColorRect in halves:
+		var left: float = GAP_PX
+		for zoom: float in REPAIR_ZOOMS:
+			var stage: RepairStage = RepairStage.new()
+			stage.name = "Z%03d" % roundi(zoom * 100.0)
+			stage.look = look
+			stage.scale = Vector2.ONE * zoom
+			stage.position = Vector2(
+				left + RepairStage.LEFT_PX[look] * zoom, LABEL_PX + REPAIR_ABOVE_PX
+			)
+			half.add_child(stage)
+			left += (RepairStage.LEFT_PX[look] + REPAIR_RIGHT_PX) * zoom + GROUP_GAP_PX
 
 
 ## The biggest of the camera zoom levels.

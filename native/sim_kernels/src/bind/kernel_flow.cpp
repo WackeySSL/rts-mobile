@@ -118,6 +118,9 @@ void SimKernels::flow(Object *world, int64_t budget) const {
 	const Borrowed<int32_t> refs = access.write_i32(cache, ID_FLOW_ref_count);
 	const Borrowed<int32_t> state = access.write_i32(cache, ID_FLOW_status);
 	Borrowed<int32_t> stats = access.write_i32(world, ID_WORLD_stats);
+	const Borrowed<int32_t> field_best = access.write_i32(world, ID_WORLD_field_best);
+	const Borrowed<int32_t> field_near = access.write_i32(world, ID_WORLD_field_near);
+	const Borrowed<int32_t> field_stall = access.write_i32(world, ID_WORLD_field_stall);
 
 	flow::Call call;
 	call.ref_count = refs.view;
@@ -125,6 +128,9 @@ void SimKernels::flow(Object *world, int64_t budget) const {
 	call.field = field.view;
 	call.requested = requested.view;
 	call.again = again.view;
+	call.field_best = field_best.view;
+	call.field_near = field_near.view;
+	call.field_stall = field_stall.view;
 	call.requests = access.int_in(cache, ID_FLOW_requests);
 	call.key_goal = key_goal.view;
 	call.key_class = key_class.view;

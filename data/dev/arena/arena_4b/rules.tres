@@ -16,6 +16,7 @@ separation_idle_share = 75
 separation_push_max = 60
 separation_coincident_divisor = 4
 stall_ticks = 15
+field_stall_tiles = 3
 stall_range_spacings = 2
 attack_rekey_milli = 4000
 max_projectiles = 512

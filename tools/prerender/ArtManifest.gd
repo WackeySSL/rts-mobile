@@ -16,6 +16,10 @@ const OWNED: PackedStringArray = [
 ## PNG in all; each strip is square cells of its height, with no ink on a cell's edge.
 const FX_RAW_MAX: int = 3565158
 const FX_PNG_MAX: int = 1500000
+## The sheet parts a frame file is named after (`<id>_<part>...`).
+const FRAME_PARTS: PackedStringArray = [
+	"hull", "dmg1", "dmg2", "shadow", "anim", "door", "door_e", "head", "turret"
+]
 ## ADR 0050 section 1, by footprint: 3x3, 2x2, 1x1.
 const FRAME_BYTES: Dictionary[int, int] = {3: 128 * 1024, 2: 80 * 1024, 1: 48 * 1024}
 
@@ -185,9 +189,18 @@ static func svg_leftovers(
 	for path: String in _files(root, ".svg"):
 		var name: String = path.get_file()
 		for id: String in owned_ids:
-			if name.begins_with(id + "_") or name == "item_%s.svg" % id:
+			if _is_frame_of(name, id) or name == "item_%s.svg" % id:
 				found.append(path)
 	return found
+
+
+## `name` is a frame file of `id` (`<id>_<part>...`), not of an id that merely starts with it
+## (`renew_hq` and `renew_hq_vehicle`).
+static func _is_frame_of(name: String, id: String) -> bool:
+	for part: String in FRAME_PARTS:
+		if name.begins_with("%s_%s_" % [id, part]) or name.begins_with("%s_%s." % [id, part]):
+			return true
+	return false
 
 
 static func _pngs(dir: String) -> PackedStringArray:

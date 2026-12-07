@@ -189,8 +189,9 @@ func test_flipbooks_over_their_budget_are_named() -> void:
 	)
 
 
-## Plan row P644d: the six Ironward 3x3 buildings are owned, each frame of their sheets and their
-## card is a listed PNG, and none of them keeps an SVG frame or card (ADR 0053 section 5).
+## Plan rows P644d and P645a: the six Ironward 3x3 and the Facet headquarters, refinery and factory
+## are owned, each frame of their sheets and their card is a listed PNG, and none keeps an SVG frame
+## or card (ADR 0053 section 5).
 func test_the_owned_buildings_ship_only_listed_pngs() -> void:
 	var owned: PackedStringArray = OwnedIds.read()
 	assert_array(Array(owned)).contains_exactly(
@@ -200,7 +201,10 @@ func test_the_owned_buildings_ship_only_listed_pngs() -> void:
 			"vehicle_factory",
 			"fossil_airfield",
 			"fossil_space",
-			"fossil_strike"
+			"fossil_strike",
+			"renew_hq",
+			"renew_refinery",
+			"renew_factory"
 		]
 	)
 	assert_array(ArtManifest.svg_leftovers(owned)).is_empty()
@@ -234,4 +238,24 @@ func test_a_leftover_svg_of_an_owned_id_is_named() -> void:
 	var found: PackedStringArray = ArtManifest.svg_leftovers(
 		PackedStringArray(["headquarters", "refinery"]), _dir
 	)
+	assert_array(Array(found)).contains_exactly_in_any_order(leftovers)
+
+
+## P645a: an owned id is not a prefix match. `renew_hq` owns its own frames and card, never the
+## frames of `renew_hq_vehicle`, a unit whose id starts with it.
+func test_an_owned_id_does_not_claim_the_frames_of_an_id_that_starts_with_it() -> void:
+	var leftovers: Array[String] = [
+		_dir.path_join("renew/bld/renew_hq_hull.svg"),
+		_dir.path_join("renew/bld/renew_hq_anim_f0.svg"),
+		_dir.path_join("icons/item_renew_hq.svg")
+	]
+	var others: Array[String] = [
+		_dir.path_join("renew/veh/renew_hq_vehicle_hull_d06.svg"),
+		_dir.path_join("renew/veh/renew_hq_vehicle_brace_d08_f0.svg"),
+		_dir.path_join("icons/item_renew_hq_vehicle.svg")
+	]
+	for path: String in leftovers + others:
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		FileAccess.open(path, FileAccess.WRITE).store_string("<svg/>")
+	var found: PackedStringArray = ArtManifest.svg_leftovers(PackedStringArray(["renew_hq"]), _dir)
 	assert_array(Array(found)).contains_exactly_in_any_order(leftovers)

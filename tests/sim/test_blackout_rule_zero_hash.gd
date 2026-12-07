@@ -20,7 +20,11 @@ const SimImpls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 ## test_mission_no_drift): it was fa6edfb0fb2500bc before. Re-taken for P852
 ## (exceptions 10 and 34, STATE_FORMAT 11: the row column `deploy_cell`, all 0, and the deploy type
 ## tables joined): it was 8c236974303b463c before, and the same rig on main 018eae4e still gives it.
-const MAIN_HASH: String = "3e9e7652bb3db60e"
+## Re-taken for P697f (STATE_FORMAT 12: the row columns `field_best`, `field_stall` and
+## `field_near` joined the hash): it was 3e9e7652bb3db60e before, which the rig still gives on
+## `origin/main` at 942d6ed85; each section's content without its tag is equal there in both
+## implementations, only the three new columns differ.
+const MAIN_HASH: String = "113e91b7c167a2cb"
 const TICKS: int = 61
 
 

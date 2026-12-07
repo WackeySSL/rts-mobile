@@ -110,7 +110,8 @@ static func _fill(
 
 
 ## Ore: every field reachable, the nearest-tile ground distances of the seats equal as lists, and
-## at least `ore_safe` fields within `ore_safe_dist` of each start. And each field one seat's (ADR
+## at least `ore_safe` fields within `ore_safe_dist` of each start, one of them within
+## `ore_home_dist` (P697c). And each field one seat's (ADR
 ## 0061 section 2, as amended 2026-12-01): no tie by the straight sum (`seat_of`, the load's rule),
 ## the same seat by ground distance, not its own mirror and its mirror the other seat's, at least
 ## `gap` empty tiles from every field of the other seat, and the same number of own cells per seat.
@@ -127,6 +128,8 @@ static func _ore_problems(
 	var list_b: PackedInt32Array = PackedInt32Array()
 	var safe_a: int = 0
 	var safe_b: int = 0
+	var home_a: int = 0
+	var home_b: int = 0
 	var size: int = r.cols
 	var all: Array[PackedInt32Array] = fields(r.ground, size)
 	var label: PackedInt32Array = PackedInt32Array()
@@ -149,6 +152,8 @@ static func _ore_problems(
 		list_b.append(near_b)
 		safe_a += 1 if near_a <= preset.ore_safe_dist else 0
 		safe_b += 1 if near_b <= preset.ore_safe_dist else 0
+		home_a += 1 if near_a <= preset.ore_home_dist else 0
+		home_b += 1 if near_b <= preset.ore_home_dist else 0
 		if seat < 0:
 			out.append("an ore field is as near one start as the other")  # alloc-ok
 			continue
@@ -174,6 +179,8 @@ static func _ore_problems(
 		out.append("the seats' ore fields are not equal by ground distance")
 	if safe_a < preset.ore_safe or safe_b < preset.ore_safe:
 		out.append("a seat has too few safe ore fields")
+	if home_a < 1 or home_b < 1:
+		out.append("a seat has no ore field within ore_home_dist")
 	return out
 
 

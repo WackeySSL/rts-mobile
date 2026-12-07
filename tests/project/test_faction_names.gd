@@ -2,12 +2,13 @@ extends GdUnitTestSuite
 ## Plan P607 (ADR 0049 section 2): the factions are Ironward (orange, id `fossil`) and Facet (blue,
 ## id `renew`). `FactionDef.display_name` is the one source; the menus' side names are its upper
 ## case (the two translation tables keep their keys, ADR 0049 section 2). No player text still
-## holds the old names. The lesson text (`data/tutorial/`) is P608's and is not scanned here.
+## holds the old names. P608b: the lesson text (every file under `data/tutorial/`) is scanned too.
 
 const FACTIONS: Dictionary[StringName, String] = {
 	&"fossil": "res://data/factions/fossil.tres", &"renew": "res://data/factions/renew.tres"
 }
 const OLD_NAMES: Array[String] = ["derrick league", "lumen accord"]
+const TUTORIAL: String = "res://data/tutorial/"
 ## Player text: the help, the how-to-play list, the GDD, the menu tables and the dev menu's buttons.
 const PLAYER_TEXT: Array[String] = [
 	"res://data/help/how_to_play.tres",
@@ -37,7 +38,12 @@ func test_the_side_names_are_the_faction_names_in_upper_case() -> void:
 
 
 func test_no_player_text_holds_an_old_name() -> void:
-	for path: String in PLAYER_TEXT:
+	var paths: Array[String] = PLAYER_TEXT.duplicate()
+	for file_name: String in DirAccess.get_files_at(TUTORIAL):
+		if file_name.ends_with(".tres"):
+			paths.append(TUTORIAL + file_name)
+	assert_array(paths).contains([TUTORIAL + "text_en.tres"])  # The lessons' player text.
+	for path: String in paths:
 		var text: String = FileAccess.get_file_as_string(path).replace("\n", " ").to_lower()
 		for old: String in OLD_NAMES:
 			(

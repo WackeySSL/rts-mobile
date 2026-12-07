@@ -81,16 +81,24 @@ func test_a_sprite_lit_from_the_south_east_fails_the_light_bands() -> void:
 		assert_array(_problems(id)).is_empty()
 	# The Swift's own light is a thin 0.042 left over right since its body went gunmetal (P658): its
 	# flip reads -0.036, above the band's floor, so a unit and a building with a clear lead are
-	# flipped: the Facet artillery (0.064, flipped -0.065) and the Facet HQ (0.099). The tanker's
-	# lead fell to 0.027 when its tank took the dark sight bands (P819).
+	# flipped: the Facet artillery (0.064, flipped -0.065) and the Facet HQ (0.135 since its 3D bake,
+	# P645a; flipped -0.135). The tanker's lead fell to 0.027 when its tank took the dark sight bands
+	# (P819).
 	for id: StringName in [ARTILLERY, HQ]:
 		var mirrored: SameScene.Sprite = SameScene.sprite(id, _bands, 1.0)
 		mirrored.body.flip_x()
 		assert_str("\n".join(_problems_of(mirrored))).override_failure_message(id).contains(
 			"left_right"
 		)
+	# Up and down: no roster sprite clears the floor (-0.16) with margin when flipped (P645a, on the
+	# baked HQ: renew_hq 0.045, flipped -0.045; heavy_tank 0.154, flipped -0.154). So the HQ is lit
+	# from below in the test: flipped, and its upper half at half its brightness (the sun's top faces
+	# turned to shade): -0.238, under the floor with 0.078 to spare.
 	var flipped: SameScene.Sprite = SameScene.sprite(HQ, _bands, 1.0)
 	flipped.body.flip_y()
+	_shade_upper_half(flipped.body, 0.5)
+	var lead: float = SameScene.measure(flipped)[&"up_down"]
+	assert_float(lead).is_less(_bands.light_up_min - 0.05)
 	assert_str("\n".join(_problems_of(flipped))).contains("up_down")
 
 
@@ -167,3 +175,12 @@ func _is_rim(image: Image, x: int, y: int) -> bool:
 		if image.get_pixelv(Vector2i(x, y) + step).a < 0.5:
 			return true
 	return false
+
+
+## Scales the colour of the upper half of `image`'s used rect by `factor` (alpha kept).
+func _shade_upper_half(image: Image, factor: float) -> void:
+	var box: Rect2i = image.get_used_rect()
+	for y: int in range(box.position.y, box.position.y + box.size.y / 2):
+		for x: int in range(box.position.x, box.end.x):
+			var c: Color = image.get_pixel(x, y)
+			image.set_pixel(x, y, Color(c.r * factor, c.g * factor, c.b * factor, c.a))

@@ -37,6 +37,9 @@ extends Node2D
 ## fourth holds the small puffs (`PuffFx`, plans P149 and P150: the muzzle smoke of a shot and the
 ## exhaust of a vehicle, which `reduced` takes out of it, and the sparks of a construction site,
 ## which it keeps).
+## The repair effects (`RepairFx`, plan P281: weld sparks, a medic's glow, the Drone Dock's drone,
+## from the `REPAIRED` records of seen units) have two rings of their own, planned and drawn
+## with the others, and a drone pool drawn at the end of `_draw`.
 ## The damage ring (`DamageFx`, `FxRing`, ADR 0029 section 6) is a second ring of its own, planned
 ## and drawn in the same `_draw` from the same texture; every glow of it is drawn before every
 ## other quad, and a switch to `reduced` leaves its puffs alive.
@@ -96,7 +99,10 @@ var _dmg: DamageFx = DamageFx.new()
 var _hit: HitFx = HitFx.new()
 var _collapse: CollapseFx = CollapseFx.new()
 var _puff: PuffFx = PuffFx.new()
-var _rings: Array[FxRing] = [_dmg.ring, _hit.ring, _collapse.ring, _puff.ring]
+var _repair: RepairFx = RepairFx.new()
+var _rings: Array[FxRing] = [
+	_dmg.ring, _hit.ring, _collapse.ring, _puff.ring, _repair.weld, _repair.heal
+]
 var _ring_quads: int = 0  ## Quads of the rings' plans.
 var _size: int = 0  ## Slots in the ring (`life.emitter_slots` when it was made).
 var _head: int = 0
@@ -170,6 +176,7 @@ func _process(_delta: float) -> void:
 		return
 	_follow_match(snap)
 	_puff.follow_reduced(life.reduced)
+	_repair.follow_reduced(life.reduced)
 	if life.reduced:
 		if _count > 0 or _quads > 0:  # The switch to reduced: nothing stays frozen mid-life.
 			_empty()
@@ -184,6 +191,8 @@ func _process(_delta: float) -> void:
 		ring.use_sprites = life.reduced
 		ring.plan(now_ms)
 		_ring_quads += ring.quad_count()
+	_repair.plan(now_ms, snap, life, FogLayer.local_player_of(runner), reveal_enemies)
+	_ring_quads += _repair.quad_count()
 	if had_plan or _quads > 0 or _ring_quads > 0:
 		queue_redraw()
 		_fx.queue_redraw()
@@ -217,6 +226,7 @@ func _draw() -> void:
 	for pass_of: int in range(FxRing.CLOUD, FxRing.PASSES):  # Clouds, then the flames over them.
 		for ring: FxRing in _rings:
 			ring.draw(self, page, pass_of)
+	_repair.draw(self, page)  # The drones, over everything else of the item.
 
 
 ## Paints the shader's quads into the FxUber item: the ambient flames, then the rings' glow, flames
@@ -273,6 +283,11 @@ func hits() -> HitFx:
 ## `_rings`.
 func puffs() -> PuffFx:
 	return _puff
+
+
+## The repair effects (`RepairFx`, P281: a test hook); its rings are the last two of `_rings`.
+func repairs() -> RepairFx:
+	return _repair
 
 
 ## Puffs in the ring, alive or not yet overwritten.
@@ -365,6 +380,7 @@ func _follow_match(snap: MatchSnapshot) -> void:
 		_dmg.end_craters()
 		_collapse.end_all()
 		_puff.forget()
+		_repair.forget()
 
 
 func _empty() -> void:
@@ -494,6 +510,8 @@ func _on_ticked(_tick: int) -> void:
 		FogLayer.local_player_of(runner),
 		reveal_enemies
 	)
+	_repair.read(life)
+	_repair.emit(snap, life, view, FogLayer.local_player_of(runner), reveal_enemies)
 	_collapse.read(life)
 	_collapse.emit(snap, life, view)
 

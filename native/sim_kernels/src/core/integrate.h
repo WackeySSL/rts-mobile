@@ -31,6 +31,7 @@ inline constexpr int64_t MEMO_SLOTS = std::numeric_limits<int64_t>::digits;
 struct Rows {
 	ArrayView<const int32_t> unit_id, type_index, push_x, push_y, exit_left;
 	ArrayView<int32_t> pos_x, pos_y, goal_x, goal_y, group_cell, order, nav_mode, nav_cell, field, nav_next, best_dist, stall, intent_x, intent_y;
+	ArrayView<int32_t> field_best, field_stall, field_near; // the field yield (P697f)
 };
 
 // The per-type tables (World.type_*).
@@ -42,6 +43,9 @@ struct Types {
 struct Rules {
 	int64_t map_cols = 0, map_rows = 0, map_w = 0, map_h = 0, map_version = 0, tick = 0;
 	int64_t line_check_period_ticks = 0, stall_ticks = 0, stall_range_spacings = 0, attack_rekey_milli = 0;
+	int64_t field_stall_tiles = 0; // P697f: the field stall, in tiles of the unit's own speed (0: off)
+	// World.map_symmetry == MapRelief.SYM_TRANSPOSE (1): best_neighbour's tie turns below the main diagonal (P697f).
+	bool transpose = false;
 };
 
 // The slot objects of FlowCache.fields as the pass reaches them: the bind layer over the Godot objects, the sanitizer

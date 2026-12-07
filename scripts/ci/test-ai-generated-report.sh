@@ -2,7 +2,8 @@
 # Offline tests of scripts/ci/ai-generated-report.py (plan row P697) on hand-made reports: an
 # all-passed report passes with its table and its pass ticks; a match with a problem (never met,
 # or met after the bar), and a refused map at size 56, are each a problem (exit 1); a refused map
-# at size 48 is counted and passes; a missing or malformed report is exit 2.
+# at size 48 is counted and passes; a missing or malformed report is exit 2; the dock walk column
+# (P697g-0) is the lower median of the sides' walks.
 # Usage: bash scripts/ci/test-ai-generated-report.sh   (ci.yml's checks job)
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -33,6 +34,16 @@ refused() { printf '{"type":"%s","size":%d,"seed":%d,"refused":true,"problems":[
 
 report good.json "$(played map_3 56 1 timeout '[]' 4800),$(played map_3 56 2 victory '[]' 5100),$(played map_3 56 3 timeout '[]' 4500)"
 check "all passed" 0 good.json "| map_3 | 56 | 3 | 0 | 3 | 4800 | 5100 | 0 | 1 | 3 | 6 |"
+# The dock walk (P697g-0): the lower median of the sides' walks, a side with none (-1) left out;
+# a report from before the column (no `dock_walk`) shows "-".
+walker() { printf '{"player":%d,"stall_attacks":0,"stall_scouts":0,"dock_walk":%d}' "$@"; }
+walked() { # seed, walk of player 1, walk of player 2
+  printf '{"type":"map_2","size":56,"seed":%d,"refused":false,"end":"timeout","problems":[],"pass_tick":5000,"players":[%s,%s]}' \
+    "$1" "$(walker 1 "$2")" "$(walker 2 "$3")"
+}
+report walk.json "$(walked 1 140 -1),$(walked 2 90 300),$(walked 3 200 60)"
+check "the dock walk" 0 walk.json "| map_2 | 56 | 3 | 0 | 3 | 5000 | 5000 | 0 | 0 | 0 | 0 | 140 |"
+check "no dock walk" 0 good.json "| map_3 | 56 | 3 | 0 | 3 | 4800 | 5100 | 0 | 1 | 3 | 6 | - |"
 report bad.json "$(played map_2 56 3 timeout '["player 1 (fossil) sent no wave by tick 7500"]' -1)"
 check "a broken rule" 1 bad.json "map_2 56 seed 3: player 1 (fossil) sent no wave by tick 7500"
 check "a never" 1 bad.json "| map_2 | 56 | 1 | 0 | 0 | - | - | 1 |"
