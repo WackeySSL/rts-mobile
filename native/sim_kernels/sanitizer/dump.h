@@ -36,7 +36,7 @@
 // reads, so a 10 dump holds the same records as 9.
 // P852 (ADR 0063 section 12, plan exceptions 10 and 34): format 11 adds the hashed row column deploy_cell and the type tables
 // type_deploys_to, type_deploy_ticks and type_owned_max; no kernel reads them, so a 11 dump holds the same records as 10.
-inline constexpr uint32_t KNOWN_FORMATS[] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };
+inline constexpr uint32_t KNOWN_FORMATS[] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 };
 
 class Dump {
 public:

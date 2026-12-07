@@ -121,16 +121,16 @@ reserved; P200b is the lead's.
 | P206 | V1 | touch-ux-dev | view: the ring baked once per match in the local player's triad (`RingArt.gd`) | 90 | P205 | 2 |
 | P207 | V2 | touch-ux-dev | view: health-bar ticks (one line pass) and the owner's pip (`BarMarks.gd`) | 140 | P205, P201 | 2 |
 | P208 | G | touch-ux-dev | ui: build cards: faction rail, cost chip, two-tone face; ADR 0032's locked card kept | 180 + theme | P200b (Q1) | 1 |
-| P209 | A3 | art-director | art: ground variants `c` and `d` for the six terrains, STYLE.md "Iso ground tiles" | SVG + 0 | P200b | 1 |
-| P210 | V3 | touch-ux-dev | view: ground variant by an integer coordinate hash (`GroundPick.gd`), c/d with fallback | 70 | P200b | 1 |
-| P211 | A3 | art-director | art: transition pieces (edges and corners) and patch blotches on the ground page | SVG + 0 | P209 | 2 |
-| P212 | V3 | touch-ux-dev | view: `GroundEdges.gd`: the pieces and blotches per cell, static, one canvas item | 200 | P210, P211 | 3 |
+| P209 | A3 | art-director | **Superseded by ADR 0053** (pre-rendered 3D terrain: roads, cliff edges, shores and variety baked by `tools/prerender/`). Was: art: ground variants `c` and `d` for the six terrains, STYLE.md "Iso ground tiles" | SVG + 0 | P200b | 1 |
+| P210 | V3 | touch-ux-dev | **Superseded by ADR 0053** (pre-rendered 3D terrain: roads, cliff edges, shores and variety baked by `tools/prerender/`). Was: view: ground variant by an integer coordinate hash (`GroundPick.gd`), c/d with fallback | 70 | P200b | 1 |
+| P211 | A3 | art-director | **Superseded by ADR 0053** (pre-rendered 3D terrain: roads, cliff edges, shores and variety baked by `tools/prerender/`). Was: art: transition pieces (edges and corners) and patch blotches on the ground page | SVG + 0 | P209 | 2 |
+| P212 | V3 | touch-ux-dev | **Superseded by ADR 0053** (pre-rendered 3D terrain: roads, cliff edges, shores and variety baked by `tools/prerender/`). Was: view: `GroundEdges.gd`: the pieces and blotches per cell, static, one canvas item | 200 | P210, P211 | 3 |
 | P213 | A4 | art-director | art: STYLE.md "Grade, fog and map edge": the colours and their greyscale checks | 0 | P200b | 1 |
 | P214 | V4 | touch-ux-dev | view: `LookSettings` + `data/look_settings.tres` (whole), `WorldGrade` (CanvasModulate + gradient layer 1, Hud to layer 2) in both scenes | 150 | P213 | 2 |
 | P215 | V4 | touch-ux-dev | view: fog texels in `fog_rgb` (only if Q2 = B) | 40 | P214, ADR 0035 accepted | 3 |
 | P216 | V4 | touch-ux-dev | view: `MapEdge.gd`: the map-edge mask and mist band; the card's forecast constants 18 / 19 / 25 (`PerfBases.gd`) | 190 | P215 (or P214 if Q2 = A), P207 | 4 |
-| P217 | A4 | art-director | art: flash frame 2 and core in `effects_atlas.svg`; impact dust frames in `life_atlas.svg` (`LifeRegions`) | SVG + 20 | P213 | 2 |
-| P218 | V1 | touch-ux-dev | view: the flash's second frame (`EffectsLayer`), impact dust in `GroundFx`'s dust ring | 120 | P206, P217 | 3 |
+| P217 | A4 | art-director | **Superseded by ADR 0059** (P888 #1024: muzzle and impact flashes in the FX uber shader; P762e #918 and P764 #956: baked smoke and dust flipbooks in the life rings). Was: art: flash frame 2 and core in `effects_atlas.svg`; impact dust frames in `life_atlas.svg` (`LifeRegions`) | SVG + 20 | P213 | 2 |
+| P218 | V1 | touch-ux-dev | **Superseded by ADR 0059** (P888 #1024: muzzle and impact flashes in the FX uber shader; P762e #918 and P764 #956: baked smoke and dust flipbooks in the life rings). Was: view: the flash's second frame (`EffectsLayer`), impact dust in `GroundFx`'s dust ring | 120 | P206, P217 | 3 |
 | P219 | H | qa-engineer | tests: the polish guard (draw calls per layer on both scenes, the forecast of 18, page pins, grade bounds) and the base-arena card read | tests | P201-P218 | 5 |
 
 P200b note (2026-11-13, the lead): dated notes placed in ADR 0029 (top, §3, §4, §5, §10), ADR

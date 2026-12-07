@@ -87,9 +87,14 @@ const GOLDEN_TICKS: int = 1193
 ## Re-pinned for P825 (exception 36, ADR 0061 as amended 2026-12-01): Basics is a cross match, and
 ## its lesson field is now the player's oil throughout and the enemy's field brine; the ticks and
 ## the words did not move. Before: 3059407895444157266 landscape and -123151905391845645 portrait.
-const GOLDEN_HASH: int = -7689414321166958455
+## Re-pinned for P697f (STATE_FORMAT 12): the row columns `field_best`, `field_stall` and
+## `field_near` joined the hash, so only the hash moved. A probe played the lesson on this tree and
+## on `origin/main` at 942d6ed85: the ticks and the words are equal, and every old section's
+## content, hashed without its tag, is equal in both sizes. Before: -7689414321166958455 landscape
+## and -2854302848956694413 portrait.
+const GOLDEN_HASH: int = 6972233278649758614
 const GOLDEN_TICKS_PORTRAIT: int = 1195
-const GOLDEN_HASH_PORTRAIT: int = -2854302848956694413
+const GOLDEN_HASH_PORTRAIT: int = 4772164611252919885
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

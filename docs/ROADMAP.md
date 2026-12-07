@@ -250,4 +250,7 @@ Michael, 2026-11-29: ADR 0056, accepted 2026-11-29. Plan: `docs/plans/2026-11-29
 - [ ] `release.yml` (workflow_dispatch with a version input) tags `main` and calls the Android and iOS workflows as reusable workflows
 - [ ] `ios-testflight.yml` with the iOS AdMob plugin and an App Store Connect API key
 - [ ] Trademark search for the name (ADR 0006), the logo and every chosen faction, unit, building and upgrade name (ADR 0006's 2026-10-26 note, ADR 0032, ADR 0036 §16, ADR 0037 §14; "Zenith" first), and the missions' names (ADR 0056 §19: the chapter names "The Treadline" and "Still Air", the twelve mission titles, the commanders Ada Ferrow and Teo Saarel, the mission-only Line Crew, Pump Crew, Bore Rig and Pump Head); English store texts and screenshots in `docs/store/`
+- [ ] New splash with key art and a real loading bar (ADR 0058 §2: the key art under Cover as the boot splash and the menu's backdrop)
+- [ ] Intro on first launch, skippable, with a replay (ADR 0058 §3: still pictures with pan and zoom under the menu track, no AI video, no voice)
+- [ ] Play promo video linked (ADR 0058 §6: at least 80 % real gameplay, gameplay within the first 10 s; the URL in Play, plan row V5)
 - [ ] Gate: live on Google Play and an approved TestFlight build

@@ -607,6 +607,12 @@ func is_refinery(type: int) -> bool:
 	return _entry(_dock_x, type) != 0 or _entry(_dock_y, type) != 0
 
 
+## The dock offset of `type` as authored, for the SOUTH side ((0, 0): none). P697g's site ranking
+## turns it to a slot's facing (`Buildings.turned`), as the sim does for a placed refinery.
+func dock_of(type: int) -> Vector2i:
+	return Vector2i(_entry(_dock_x, type), _entry(_dock_y, type))
+
+
 ## The record of the building `id` in the player's memory, MISSING when it has none (an id is a
 ## positive 32-bit int; a wider one would be compared by its low 32 bits, so it has no record).
 func ghost_of(id: int) -> int:

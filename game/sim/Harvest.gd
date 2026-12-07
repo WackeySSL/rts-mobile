@@ -127,7 +127,7 @@ static func run(world: World) -> void:
 				if home_id != 0 or (tick + ids[row]) % retry == 0:
 					_choose(world, row)
 			elif orders[row] == World.Order.IDLE:
-				var dock: Vector2i = _dock(world, at)
+				var dock: Vector2i = _dock(world, at, world.type_move_class[type])
 				var dx: int = dock.x - pos_x[row]
 				var dy: int = dock.y - pos_y[row]
 				if dx * dx + dy * dy <= dock_reach * dock_reach:
@@ -224,7 +224,7 @@ static func _go_home(world: World, row: int) -> void:
 	if world.type_dock_x[type] == 0 and world.type_dock_y[type] == 0:
 		_choose(world, row)
 		return
-	var dock: Vector2i = _dock(world, at)
+	var dock: Vector2i = _dock(world, at, world.type_move_class[world.type_index[row]])
 	var dx: int = dock.x - world.pos_x[row]
 	var dy: int = dock.y - world.pos_y[row]
 	var reach: int = world.dock_reach_milli
@@ -361,21 +361,73 @@ static func _choose(world: World, row: int) -> void:
 		world.home[row] = 0
 		return
 	world.home[row] = world.unit_id[best]
-	_order(world, row, _dock(world, best))
+	_order(world, row, _dock(world, best, world.type_move_class[world.type_index[row]]))
 
 
-## The point of row `at`'s dock: its footprint's origin plus the type's dock offset turned to the
-## building's facing (Buildings.facing, the side toward the map's centre), a tile centre.
-static func _dock(world: World, at: int) -> Vector2i:
+## The point of row `at`'s dock for a harvester of `move_class`: its footprint's origin plus the
+## type's dock offset turned to the building's facing (Buildings.facing, the side toward the map's
+## centre), a tile centre. A dock tile the class cannot enter (water, scrub for a vehicle, another
+## building's footprint) falls back to the first passable tile of the footprint's ring walked from
+## the dock, as the free harvester's spawn does (`ProductionSpawn.tile_from`: the same ring order,
+## the same transpose rule), so a refinery whose dock faces a corner's water still takes its loads
+## (P697e). Both RETURN's order and its `dock_reach_milli` test read this point. With no passable
+## ring tile the dock itself is kept. An open dock walks nothing and counts no `EXIT_SCANNED`.
+static func _dock(world: World, at: int, move_class: int) -> Vector2i:
+	var type: int = world.type_index[at]
 	var origin: Vector2i = Buildings.footprint_origin(world, at)
+	var walked: Vector3i = dock_point(
+		origin,
+		Vector2i(world.type_foot_w[type], world.type_foot_h[type]),
+		_dock_tile(world, at) - origin,
+		Buildings.walks_back(world, at),
+		world.move_cost,
+		move_class,
+		world.map_cols,
+		world.map_rows
+	)
+	world.stats[World.Stat.EXIT_SCANNED] += walked.z
+	var tile: Vector2i = Vector2i(walked.x, walked.y)
+	return Vector2i(
+		tile.x * World.MILLI_PER_TILE + World.TILE_CENTRE,
+		tile.y * World.MILLI_PER_TILE + World.TILE_CENTRE
+	)
+
+
+## The pure rule of `_dock` (P697g: the AI ranks a refinery's sites by it, over the costs it
+## knows): the dock tile `origin + dock` of a footprint at `origin` of `size` (the dock offset
+## already turned to the building's facing), or, when that tile is closed for `move_class` in
+## `costs` (`ProductionSpawn.open_at`), the first open tile of the ring walked from it
+## (`ProductionSpawn.ring_walk`, counter-clockwise when `back`), or the dock itself when the ring
+## has none. (x, y) is the tile; z the ring tiles looked at (0 for an open dock).
+static func dock_point(
+	origin: Vector2i,
+	size: Vector2i,
+	dock: Vector2i,
+	back: bool,
+	costs: PackedByteArray,
+	move_class: int,
+	cols: int,
+	lines: int
+) -> Vector3i:
+	var tile: Vector2i = origin + dock
+	if ProductionSpawn.open_at(costs, move_class, cols, lines, tile.y * cols + tile.x):
+		return Vector3i(tile.x, tile.y, 0)
+	var ring: Vector3i = ProductionSpawn.ring_walk(
+		origin, size, dock, back, costs, move_class, cols, lines
+	)
+	if ring.x >= 0:
+		return ring
+	return Vector3i(tile.x, tile.y, ring.z)
+
+
+## The raw dock tile of row `at`: its footprint's origin plus the type's dock offset turned to the
+## building's facing, open or not (`_dock` adds the P697e fallback).
+static func _dock_tile(world: World, at: int) -> Vector2i:
 	var type: int = world.type_index[at]
 	var offset: Vector2i = Buildings.turned_at(
 		world, at, Vector2i(world.type_dock_x[type], world.type_dock_y[type])
 	)
-	return Vector2i(
-		(origin.x + offset.x) * World.MILLI_PER_TILE + World.TILE_CENTRE,
-		(origin.y + offset.y) * World.MILLI_PER_TILE + World.TILE_CENTRE
-	)
+	return Buildings.footprint_origin(world, at) + offset
 
 
 ## The centre of the map cell `cell` (`line * cols + column`) in milli-tiles.

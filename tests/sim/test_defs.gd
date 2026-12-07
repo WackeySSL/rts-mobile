@@ -42,6 +42,7 @@ func test_rules_def_has_exactly_the_starting_ints() -> void:
 		"separation_coincident_divisor": 4,
 		"stall_ticks": 15,
 		"stall_range_spacings": 2,
+		"field_stall_tiles": 3,  # P697f: the field yield.
 		"attack_rekey_milli": 4000,
 		"max_projectiles": 512,
 		"max_rows": 256,
@@ -98,8 +99,9 @@ func test_rules_def_has_exactly_the_starting_ints() -> void:
 		if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
 			fields.append(String(info["name"]))
 			assert_int(int(info["type"])).is_equal(TYPE_INT)
-	# P792: 2 exit; P825: ore_kind_gap_tiles; P812: 2 yield; ECO1s2: splash_percent.
-	assert_int(fields.size()).is_equal(61)
+	# P792: 2 exit; P825: ore_kind_gap_tiles; P812: 2 yield; ECO1s2: splash_percent; P697f:
+	# field_stall_tiles.
+	assert_int(fields.size()).is_equal(62)
 	assert_array(fields).contains_exactly_in_any_order(expected.keys())
 	for field: String in expected:
 		assert_that(rules.get(field)).override_failure_message(field).is_equal(expected[field])

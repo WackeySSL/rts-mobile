@@ -227,7 +227,35 @@ static func exit_tile(world: World, producer: int, move_class: int) -> Vector2i:
 static func tile_from(world: World, building: int, move_class: int, start: Vector2i) -> Vector2i:
 	var type: int = world.type_index[building]
 	var size: Vector2i = Vector2i(world.type_foot_w[type], world.type_foot_h[type])
-	var origin: Vector2i = world.footprint_origin(building)
+	var walked: Vector3i = ring_walk(
+		world.footprint_origin(building),
+		size,
+		start,
+		Buildings.walks_back(world, building),
+		world.move_cost,
+		move_class,
+		world.map_cols,
+		world.map_rows
+	)
+	world.stats[World.Stat.EXIT_SCANNED] += walked.z
+	return Vector2i(walked.x, walked.y)
+
+
+## The pure walk of `tile_from` (P697g: the AI ranks a refinery's sites by the same rule): the ring
+## of a footprint at `origin` of `size`, from the ring tile `origin + start`, clockwise or (`back`)
+## counter-clockwise, to the first tile on the map whose cost for `move_class` in `costs` (class
+## planes of `cols * lines` cells, as `World.move_cost`) is above 0. (x, y) is that tile, (-1, -1)
+## when none is; z is how many tiles on the map the walk looked at (`EXIT_SCANNED`).
+static func ring_walk(
+	origin: Vector2i,
+	size: Vector2i,
+	start: Vector2i,
+	back: bool,
+	costs: PackedByteArray,
+	move_class: int,
+	cols: int,
+	lines: int
+) -> Vector3i:
 	var from: Vector2i = origin + start
 	var length: int = ring_length(size)
 	var first: int = 0
@@ -235,19 +263,31 @@ static func tile_from(world: World, building: int, move_class: int, start: Vecto
 		if ring_tile(origin, size, at) == from:
 			first = at
 			break
-	var cols: int = world.map_cols
-	var lines: int = world.map_rows
-	var stats: PackedInt32Array = world.stats
-	var back: bool = Buildings.walks_back(world, building)
+	var scanned: int = 0
 	for step: int in length:
 		var at: int = (first + length - step) % length if back else (first + step) % length
 		var tile: Vector2i = ring_tile(origin, size, at)
 		if tile.x < 0 or tile.y < 0 or tile.x >= cols or tile.y >= lines:
 			continue
-		stats[World.Stat.EXIT_SCANNED] += 1
-		if world.is_passable(tile.y * cols + tile.x, move_class):
-			return tile
-	return Vector2i(-1, -1)
+		scanned += 1
+		if open_at(costs, move_class, cols, lines, tile.y * cols + tile.x):
+			return Vector3i(tile.x, tile.y, scanned)
+	return Vector3i(-1, -1, scanned)
+
+
+## `World.is_passable` over a cost array (`costs` as `World.move_cost`) and a map of `cols` x
+## `lines`: every cell of a map with no columns, else a cell on the map whose cost for `move_class`
+## is above 0 (a class outside the planes, or a cell outside the map, is not).
+static func open_at(
+	costs: PackedByteArray, move_class: int, cols: int, lines: int, cell: int
+) -> bool:
+	if cols == 0:
+		return true
+	var cells: int = cols * lines
+	if cell < 0 or cell >= cells or move_class < 0 or move_class >= World.MoveClass.size():
+		return false
+	var at: int = move_class * cells + cell
+	return at < costs.size() and costs[at] > 0
 
 
 ## The number of tiles in the ring around a footprint of `size` tiles: the 8-neighbours of the

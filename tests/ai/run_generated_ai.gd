@@ -6,8 +6,12 @@ extends Node
 ## holds each seat), and two Normal opponents play it for `--ticks` ticks through `SmokeRun.run`
 ## (the loop of run-sim-smoke.sh and the phone). One line per match, then the report JSON at
 ## `--report PATH`: a record per match with the spec, `refused` when no map was made, smoke_run's
-## record otherwise (each player with its complete `refineries`, its first ticks and the AI's stall
-## answers added), the rules' `problems` and its `pass_tick` (`support/generated_ai_rules.gd`).
+## record otherwise (each player with its complete `refineries`, its first ticks, the AI's stall
+## answers and its `dock_walk` added), the rules' `problems` and its `pass_tick`
+## (`support/generated_ai_rules.gd`). `dock_walk` (P697g-0, report only) is the lower median over
+## the side's complete refineries of the ground walk from the unload point to its nearest ore
+## (`support/dock_walk.gd`, 10 a tile), taken at the bar tick (or at the end of a match that ends
+## before it); -1 when the side has none.
 ## `--types authored` plays the control instead: the authored skirmish maps (see CONTROL).
 ## scripts/ci/ai-generated-report.py tabulates and gates it.
 ##
@@ -24,6 +28,7 @@ extends Node
 const Smoke: GDScript = preload("res://tests/smoke/smoke_run.gd")
 const SmokeCount: GDScript = preload("res://tests/smoke/smoke_count.gd")
 const Rules: GDScript = preload("res://tests/ai/support/generated_ai_rules.gd")
+const DockWalk: GDScript = preload("res://tests/ai/support/dock_walk.gd")
 const PREFIX: String = "ai-generated: "
 const TYPES: Array[String] = ["kestrel_flats", "map_2", "map_3"]
 ## The control (P697): the authored skirmish maps the AI is tuned on (Kestrel Flats, Heron Fords,
@@ -139,12 +144,26 @@ func _play(type: String, size: int, match_seed: int, ticks: int) -> Dictionary:
 	var controllers: Array[AiController] = Smoke.controllers_of(match_seed, template_path, LEVELS)
 	var firsts: Array[Dictionary] = []
 	for _index: int in controllers.size():
-		firsts.append({"first_refineries_tick": -1, "first_wave_tick": -1, "first_kill_tick": -1})
+		(
+			firsts
+			. append(
+				{
+					"first_refineries_tick": -1,
+					"first_wave_tick": -1,
+					"first_kill_tick": -1,
+					"dock_walk": -1,
+					"dock_walked": false,
+				}
+			)
+		)
 	var watch: Callable = func(at: World) -> void:
 		if at.tick % Sim.TICK_RATE != 0:
 			return
 		for index: int in controllers.size():
 			var first: Dictionary = firsts[index]
+			if at.tick == Rules.BAR_TICK:
+				first["dock_walk"] = DockWalk.median_of(at, index + 1)
+				first["dock_walked"] = true
 			if (
 				int(first["first_refineries_tick"]) < 0
 				and Rules.refineries(at, index + 1) >= Rules.REFINERIES
@@ -159,8 +178,12 @@ func _play(type: String, size: int, match_seed: int, ticks: int) -> Dictionary:
 		world, match_seed, template_path, seats, controllers, counter
 	)
 	for index: int in controllers.size():
+		var first: Dictionary = firsts[index]
+		if not first["dock_walked"]:
+			first["dock_walk"] = DockWalk.median_of(world, index + 1)  # Ended before the bar.
+		first.erase("dock_walked")
 		var player: Dictionary = record["players"][index]
-		player.merge(firsts[index], true)
+		player.merge(first, true)
 		player["refineries"] = Rules.refineries(world, index + 1)
 		var army: AiArmy = controllers[index].get("army") as AiArmy
 		player["stall_attacks"] = army.stall_attacks() if army != null else 0

@@ -135,6 +135,11 @@ jobs:
       - name: Offline test of the cloud Android installer
         run: bash scripts/ci/test-install-android.sh
 
+      # Every workflow installs Debian packages through apt-install.sh (B38): retries, apt's HTTP timeouts
+      # and a cap per command, offline against a stub apt-get.
+      - name: Offline test of the apt helper
+        run: bash scripts/ci/test-apt-install.sh
+
       # The AdMob plugin's Android libraries are fetched by pin (P410): the SHA-256 refusal, the extraction and
       # the iOS marker, offline, against a fixture archive.
       - name: Offline test of the AdMob plugin installer
@@ -190,13 +195,30 @@ jobs:
           bash scripts/ci/test-shard-tests.sh
           python3 -I scripts/ci/shard-tests.py --check 4
 
+      # B39: ffmpeg's 87 packages come from the runner cache, not a slow mirror; saved right after the
+      # install (not at job end), so a later failing suite still keeps them.
+      - name: Restore the cached .deb files
+        id: apt-debs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/apt-debs
+          key: apt-${{ runner.os }}-${{ runner.arch }}-binutils-ffmpeg-v1
+          restore-keys: apt-${{ runner.os }}-${{ runner.arch }}-
+
       # verify.sh builds the C++ kernels first and checks their format last (ADR 0013 section 10).
       - name: Install the native toolchain (SCons, clang-format, binutils)
+        timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min
         run: |
           pipx install "scons==${SCONS_VERSION}"
           pipx install "clang-format==${CLANG_FORMAT_VERSION}"
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends binutils ffmpeg
+          APT_DEB_CACHE="$HOME/.cache/apt-debs" bash scripts/ci/apt-install.sh binutils ffmpeg
+
+      - name: Save the .deb files
+        if: steps.apt-debs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/apt-debs
+          key: apt-${{ runner.os }}-${{ runner.arch }}-binutils-ffmpeg-v1
 
       # The native caches (ADR 0013 section 8). build-native.sh owns the pins and prints the key. The key
       # is assigned first, so a failing build-native.sh fails this step with its own message (inside
@@ -324,13 +346,30 @@ jobs:
       - name: Install Godot (editor + web no-threads templates only)
         run: bash scripts/ci/install-godot.sh
 
+      # B39: ffmpeg's 87 packages come from the runner cache, not a slow mirror; saved right after the
+      # install (not at job end), so a later failing suite still keeps them.
+      - name: Restore the cached .deb files
+        id: apt-debs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/apt-debs
+          key: apt-${{ runner.os }}-${{ runner.arch }}-binutils-ffmpeg-v1
+          restore-keys: apt-${{ runner.os }}-${{ runner.arch }}-
+
       # The suites need the kernel library (SCons, binutils) and ffmpeg (the music generator's test); not
       # gdtoolkit or clang-format, which the checks job uses.
       - name: Install the native toolchain (SCons, binutils, ffmpeg)
+        timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min
         run: |
           pipx install "scons==${SCONS_VERSION}"
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends binutils ffmpeg
+          APT_DEB_CACHE="$HOME/.cache/apt-debs" bash scripts/ci/apt-install.sh binutils ffmpeg
+
+      - name: Save the .deb files
+        if: steps.apt-debs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/apt-debs
+          key: apt-${{ runner.os }}-${{ runner.arch }}-binutils-ffmpeg-v1
 
       - name: Read the native cache key
         id: native-key
@@ -456,10 +495,10 @@ jobs:
         run: bash scripts/ci/install-godot.sh
 
       - name: Install the native toolchain (SCons, clang, binutils)
+        timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min
         run: |
           pipx install "scons==${SCONS_VERSION}"
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends binutils clang
+          bash scripts/ci/apt-install.sh binutils clang
 
       - name: Read the native cache key
         id: native-key
@@ -520,10 +559,10 @@ jobs:
         run: bash scripts/ci/install-godot.sh
 
       - name: Install the native toolchain (SCons, clang, binutils)
+        timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min
         run: |
           pipx install "scons==${SCONS_VERSION}"
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends binutils clang
+          bash scripts/ci/apt-install.sh binutils clang
 
       # --arch arm64 is the host's architecture: build-native.sh exits 2 on another one, so a runner that
       # is not arm64 fails here and not in the editor.
@@ -622,10 +661,10 @@ jobs:
 
       # g++ with libasan and libubsan is on the runner image.
       - name: Install the native toolchain (SCons, binutils)
+        timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min
         run: |
           pipx install "scons==${SCONS_VERSION}"
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends binutils
+          bash scripts/ci/apt-install.sh binutils
 
       - name: Read the native cache key
         id: native-key
@@ -684,9 +723,9 @@ jobs:
         run: bash scripts/ci/install-godot.sh
 
       - name: Install xvfb and Mesa's software GL
+        timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libglx-mesa0
+          bash scripts/ci/apt-install.sh xvfb libgl1-mesa-dri libglx-mesa0
 
       - name: Run the render tests (every tests/render/render_*.gd, xvfb-run, Compatibility)
         run: bash scripts/ci/run-render-tests.sh
@@ -735,10 +774,10 @@ jobs:
         run: bash scripts/ci/install-ndk.sh
 
       - name: Install the native toolchain (SCons, binutils)
+        timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min
         run: |
           pipx install "scons==${SCONS_VERSION}"
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends binutils
+          bash scripts/ci/apt-install.sh binutils
 
       # The ELF and libc++ symbol checks that export-android.sh runs on the packed library (ADR 0013 section 10),
       # offline on gcc-built fixtures, once with binutils and once with the llvm tools of the NDK installed above
@@ -905,10 +944,10 @@ jobs:
         run: bash scripts/ci/install-ndk.sh
 
       - name: Install the native toolchain (SCons, binutils)
+        timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min
         run: |
           pipx install "scons==${SCONS_VERSION}"
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends binutils
+          bash scripts/ci/apt-install.sh binutils
 
       - name: Read the native cache keys
         id: native-keys
@@ -1068,10 +1107,10 @@ jobs:
         run: bash scripts/ci/install-ndk.sh
 
       - name: Install the native toolchain (SCons, binutils)
+        timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min
         run: |
           pipx install "scons==${SCONS_VERSION}"
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends binutils
+          bash scripts/ci/apt-install.sh binutils
 
       # The generated .gdextension names all six libraries, so the host's Linux library comes first (as in
       # android-debug-apk), then the one library this export packs: android.release.arm64 (template_release).

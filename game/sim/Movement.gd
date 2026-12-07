@@ -39,6 +39,11 @@ const NO_BOUND: int = 0x7FFFFFFF
 ## yet (the field is pending, or the order is new). The mark keeps `best_neighbour` from running on
 ## every tick of such a unit (ADR 0008 section 2: no per-tick call).
 const NO_NEXT: int = -2
+## The field yield's window (P697f, ADR 0008 section 2): it lasts `stall_ticks + cost %
+## (YIELD_SPREAD * stall_ticks)` ticks and ends when the count reaches the limit plus `YIELD_END *
+## stall_ticks`. Shapes of the rule, not tuning: `stall_ticks` (rules) is the tuning number.
+const YIELD_SPREAD: int = 2
+const YIELD_END: int = 3
 
 
 ## The navigation state a new order or a STOP gives `rows`: `mode` (DIRECT for an order, NONE for a
@@ -53,6 +58,9 @@ static func reset_nav(world: World, rows: PackedInt32Array, mode: int) -> void:
 	var next_of: PackedInt32Array = world.nav_next
 	var best_of: PackedInt32Array = world.best_dist
 	var stall_of: PackedInt32Array = world.stall
+	var field_best: PackedInt32Array = world.field_best
+	var field_near: PackedInt32Array = world.field_near
+	var field_stall: PackedInt32Array = world.field_stall
 	for row: int in rows:
 		modes[row] = mode
 		checked[row] = -1
@@ -60,6 +68,9 @@ static func reset_nav(world: World, rows: PackedInt32Array, mode: int) -> void:
 		next_of[row] = -1
 		best_of[row] = FlowField.UNREACHED
 		stall_of[row] = 0
+		field_best[row] = FlowField.UNREACHED
+		field_near[row] = FlowField.UNREACHED
+		field_stall[row] = 0
 
 
 ## The navigation state combat gives unit `row` when it changes the unit's mode (P41b,
@@ -80,6 +91,9 @@ static func reset_row(world: World, row: int, mode: int) -> void:
 	world.nav_next[row] = -1
 	world.best_dist[row] = FlowField.UNREACHED
 	world.stall[row] = 0
+	world.field_best[row] = FlowField.UNREACHED
+	world.field_near[row] = FlowField.UNREACHED
+	world.field_stall[row] = 0
 
 
 ## The INTENTS phase: writes `intent_x` and `intent_y` of every row (the scratch arrays are not
@@ -133,6 +147,8 @@ static func run(world: World) -> void:
 	var slot_count: int = world.flow.fields.size()
 	var count: int = ids.size()
 	var period: int = maxi(world.line_check_period_ticks, 1)
+	var field_stall_of: PackedInt32Array = world.field_stall
+	var field_stall: int = world.field_stall_tiles * World.MILLI_PER_TILE
 	var tick: int = world.tick
 	var tile: int = World.MILLI_PER_TILE
 	var cols: int = world.map_cols
@@ -210,6 +226,16 @@ static func run(world: World) -> void:
 				if cell != checked[row]:
 					mode = _check_line(world, row, x, y, aim_x, aim_y, classes[type])
 				if mode == World.NavMode.FIELD and next_of[row] >= 0:
+					if (
+						field_stall > 0
+						and speed > 0
+						and orders[row] != World.Order.ATTACK
+						and field_stall_of[row] >= maxi(field_stall / speed, 1)
+					):
+						# The field yield (P697f, counted in integrate): no intent this tick.
+						intent_x[row] = 0
+						intent_y[row] = 0
+						continue
 					aim_x = next_of[row] % cols * tile + World.TILE_CENTRE
 					aim_y = next_of[row] / cols * tile + World.TILE_CENTRE
 		var dx: int = aim_x - x
@@ -238,6 +264,9 @@ static func _check_line(
 		world.nav_mode[row] = World.NavMode.DIRECT
 		world.field[row] = -1
 		world.nav_next[row] = -1
+		world.field_best[row] = FlowField.UNREACHED
+		world.field_near[row] = FlowField.UNREACHED
+		world.field_stall[row] = 0
 		return World.NavMode.DIRECT
 	if world.field[row] < 0:
 		var key: int = world.group_cell[row]
@@ -248,6 +277,9 @@ static func _check_line(
 			world.nav_cell[row] = -1
 			return World.NavMode.DIRECT
 		world.field[row] = slot
+		world.field_best[row] = FlowField.UNREACHED
+		world.field_near[row] = FlowField.UNREACHED
+		world.field_stall[row] = 0
 	world.nav_mode[row] = World.NavMode.FIELD
 	return World.NavMode.FIELD
 
@@ -275,7 +307,22 @@ static func _refresh_next(
 	var field: FlowField = slots[slot]
 	var next: int = -1
 	if field.complete:
-		next = field.best_neighbour(cell)
+		next = field.best_neighbour(cell, world.map_symmetry == MapRelief.SYM_TRANSPOSE)
+		# The field yield's progress (P697f), at a cell: a cell of a lower field cost than any the
+		# unit entered on this field is progress (its count starts again, with no nearness record).
+		# `field_near` keeps the record of the best cell, below 0 (as -record - 1) while the unit
+		# stands in a costlier one, so INTEGRATE counts nearness only in the best cell; the sign flips
+		# when the unit leaves or re-enters its best cell.
+		var here: int = field.cost[
+			(cell / field.grid_cols + 1) * field.stride + cell % field.grid_cols + 1
+		]
+		var near: int = world.field_near[row]
+		if here < world.field_best[row]:
+			world.field_best[row] = here
+			world.field_near[row] = FlowField.UNREACHED
+			world.field_stall[row] = 0
+		elif (here > world.field_best[row]) == (near >= 0):
+			world.field_near[row] = -near - 1
 		if next == world.flow.key_goal[slot] and not world.is_passable(next, move_class):
 			next = -1
 		if next < 0:
@@ -303,6 +350,9 @@ static func _rekey(world: World, row: int, slot: int, move_class: int) -> int:
 	if fresh < 0:
 		return slot
 	world.field[row] = fresh
+	world.field_best[row] = FlowField.UNREACHED
+	world.field_near[row] = FlowField.UNREACHED
+	world.field_stall[row] = 0
 	return fresh
 
 
@@ -322,6 +372,9 @@ static func _take_own_field(world: World, row: int, slot: int, move_class: int) 
 	world.field[row] = fresh
 	world.best_dist[row] = FlowField.UNREACHED
 	world.stall[row] = 0
+	world.field_best[row] = FlowField.UNREACHED
+	world.field_near[row] = FlowField.UNREACHED
+	world.field_stall[row] = 0
 	return true
 
 
@@ -336,6 +389,9 @@ static func _end_order(world: World, row: int) -> void:
 	world.nav_next[row] = -1
 	world.best_dist[row] = FlowField.UNREACHED
 	world.stall[row] = 0
+	world.field_best[row] = FlowField.UNREACHED
+	world.field_near[row] = FlowField.UNREACHED
+	world.field_stall[row] = 0
 
 
 ## The INTEGRATE phase: every unit moves by its intent plus its push, clamped to the map. When the
@@ -416,7 +472,10 @@ static func integrate(world: World) -> void:
 	var period: int = maxi(world.line_check_period_ticks, 1)
 	var tick: int = world.tick
 	var stall_ticks: int = world.stall_ticks
+	var field_stall_of: PackedInt32Array = world.field_stall
+	var field_near_of: PackedInt32Array = world.field_near
 	var reach: int = world.stall_range_spacings
+	var field_stall: int = world.field_stall_tiles * tile
 	var max_x: int = NO_BOUND
 	var max_y: int = NO_BOUND
 	if cells > 0:
@@ -500,6 +559,44 @@ static func integrate(world: World) -> void:
 							step_y = push_y[row]
 							_end_order(world, row)
 							mode = World.NavMode.NONE
+			elif speed > 0 and field_stall > 0 and cell >= 0 and next_of[row] >= 0:
+				# The field yield (P697f): a FIELD unit with a next tile counts in `field_stall` the
+				# ticks since its last progress. Progress is a cell of a lower field cost than any
+				# it entered on this field (`_refresh_next` keeps the lowest in `field_best`), or, in
+				# that cell, a point nearer to its next tile's centre (Manhattan) than its record in
+				# `field_near`: a unit that creeps forward under a push makes progress. At the limit
+				# it yields: the count jumps so that the window that follows lasts `stall_ticks +
+				# cost % (2 * stall_ticks)` ticks (the field cost of its cell, read once here), and
+				# while the count is at or past the limit INTENTS gives it no intent, so separation
+				# treats it as idle and the other unit shoulders past. It keeps its order and its
+				# field. The window ends at limit + 3 * stall_ticks, where the count starts again.
+				# Two units nose to nose at a corner come from opposite sides, so their costs differ
+				# and one resumes first; a transpose mirrors the costs, so the two seats yield alike.
+				# `stall_ticks` is at least 1 (test_defs_data pins the shipped rules).
+				var limit: int = maxi(field_stall / speed, 1)
+				var window: int = stall_ticks
+				var count: int = field_stall_of[row] + 1
+				var next_cell: int = next_of[row]
+				var near: int = (
+					absi(x - (next_cell % cols * tile + World.TILE_CENTRE))
+					+ absi(y - (next_cell / cols * tile + World.TILE_CENTRE))
+				)
+				if near < field_near_of[row]:
+					field_near_of[row] = near
+					count = 0
+				elif count == limit:
+					# The cost of a field that is not complete reads as 0 (a held next tile can
+					# outlive its field's completion only in a crafted state).
+					var field: FlowField = slots[slot_of[row]]
+					var here: int = 0
+					if field.complete:
+						here = field.cost[
+							(cell / field.grid_cols + 1) * field.stride + cell % field.grid_cols + 1
+						]
+					count = limit + YIELD_SPREAD * window - here % (YIELD_SPREAD * window)
+				elif count >= limit + YIELD_END * window:
+					count = 0
+				field_stall_of[row] = count
 		if step_x == 0 and step_y == 0:
 			continue
 		var new_x: int = clampi(x + step_x, 0, max_x)

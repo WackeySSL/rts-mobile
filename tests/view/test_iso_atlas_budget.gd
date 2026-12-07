@@ -174,8 +174,9 @@ const TODAY_MIRROR_DERRICK: int = 3007
 ## P291: 2266 + 75; P249: 2238 +
 ## 28
 ## (P245b: 2167 + 71; P239b: 2068 + 99).
+## P645a: 2740 + 44 (the PNG Facet 3x3s);
 ## P864: 2725 + 11 (the Hubcar's brace frames); P809b: 2736 + 4 (the Motor Hall's east door).
-const TODAY_MIRROR_LUMEN: int = 2740
+const TODAY_MIRROR_LUMEN: int = 2784
 ## Page 2 (the shadows and the flyers): until P204 puts a key colour in a unit's shadow a shadow is
 ## one slot for both players. The packer fills shelves tallest first and never goes back to an
 ## earlier shelf, so a shadow added pushes shorter cells on and the trailing shelves grow. An

@@ -97,7 +97,9 @@ func test_the_motor_hall_sheet_has_both_gates_of_three_frames() -> void:
 		assert_int(sheet.frame_count(part)).override_failure_message(part).is_equal(DOOR_FRAMES)
 		for frame: int in DOOR_FRAMES:
 			var path: String = sheet.path(part, -1, frame)
-			assert_str(path).ends_with("renew_factory_%s_f%d.svg" % [part, frame])
+			# A pre-rendered building's frames are `.png` (ADR 0053 section 5, P645a).
+			var ext: String = "png" if sheet.png else "svg"
+			assert_str(path).ends_with("renew_factory_%s_f%d.%s" % [part, frame, ext])
 			assert_bool(FileAccess.file_exists(path)).override_failure_message(path).is_true()
 
 

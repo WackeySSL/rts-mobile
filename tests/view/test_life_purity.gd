@@ -21,6 +21,7 @@ const LIFE_FILES: Array[String] = [
 	"res://game/view/DamageFx.gd",
 	"res://game/view/HitFx.gd",
 	"res://game/view/PuffFx.gd",
+	"res://game/view/RepairFx.gd",  # P281: the repair effects on match time.
 	"res://game/view/CollapseFx.gd",
 	"res://game/view/StrikeNet.gd",
 	"res://game/view/RigLife.gd",
