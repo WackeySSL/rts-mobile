@@ -46,6 +46,8 @@ extends Node2D
 ## Normal computer player on each, `perf_ai_4b.tres` (plan P304, Phase 4b's rows at tick 0; the
 ## default) or `perf_ai.tres` (arena `ai`); the card adds the AI's think time (no verdict) and
 ## has no golden comparison. Framed as the scenario says, like the seed-42 arena.
+## The web's display server does not keep the screen on, so from each run's start to its end the
+## arena also asks the browser for a Screen Wake Lock (`wake_sink`, `ScreenWake`; P692).
 ## Relief (plan P692, ADR 0055): the base arena's map has a plateau, a ramp and woods a side, and a
 ## fifth scenario (`arena_kind` showcase, `DevRoutes.open_perf_showcase`) plays the Highland
 ## showcase with a Normal computer on each seat (the shipped defs) and no golden pair, framed at
@@ -125,6 +127,10 @@ var orientation_feature: Callable = DisplayServer.has_feature.bind(
 )
 var orientation_source: Callable = DisplayServer.screen_get_orientation
 var orientation_sink: Callable = DisplayServer.screen_set_orientation
+## Keeps a phone browser's screen on while a run records (P692, `ScreenWake`: the web's Screen Wake
+## Lock; a no-op elsewhere): true at each run start, false when the run ends and on leaving. Tests
+## replace it with a spy.
+var wake_sink: Callable = ScreenWake.set_on
 ## Bakes the atlases and returns the card's (a test replaces it with a stub: the real bake
 ## rasterises every frame).
 var atlas_source: Callable = _bake_atlas
@@ -158,6 +164,7 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	Engine.max_fps = _max_fps_before
 	keep_on_sink.call(_keep_on_before)
+	wake_sink.call(false)
 	if _orientation_locked:
 		orientation_sink.call(_orientation_before)
 		_orientation_locked = false
@@ -190,7 +197,8 @@ func _ready() -> void:
 	hud.rigs_source = drawn_rigs
 	hud.fog_source = fog_update_usec
 	hud.camera_source = camera.visible_world_rect
-	hud.before_restart = frame_camera
+	hud.before_restart = _before_run
+	hud.run_finished.connect(_on_run_finished)
 	set_layer_mode(MODE_ALL)
 	if scenario != null and scenario.map != null and scenario.map.relief:
 		var timed: Dictionary = PerfRelief.time_mapgen()
@@ -345,7 +353,19 @@ func _start_first_run() -> void:
 	runner.start()
 	frame_camera()
 	_select_own_units()
+	wake_sink.call(true)
 	hud.restart()
+
+
+## The run ended: the screen may sleep again.
+func _on_run_finished() -> void:
+	wake_sink.call(false)
+
+
+## "Run again" (`PerfHud.before_restart`): the scenario's framing, and the screen kept on again.
+func _before_run() -> void:
+	frame_camera()
+	wake_sink.call(true)
 
 
 ## Whether the card would judge the view portrait now: its own seam and rule, so the arena waits

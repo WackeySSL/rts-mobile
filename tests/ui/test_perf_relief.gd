@@ -156,6 +156,29 @@ func test_the_showcase_frames_its_plateau_at_zoom_1() -> void:
 		assert_float(centre.distance_to(want)).is_less(1.0)
 
 
+## The screen stays on while a run records (P692): the arena asks at the first run's start and at
+## each "Run again", and lets it sleep when the run ends and when the arena is left. Headless (and
+## off the web) `ScreenWake` is a no-op and says it cannot ask.
+func test_the_screen_is_kept_on_from_run_start_to_run_end() -> void:
+	var wakes: Array[bool] = []
+	var arena: Node2D = ArenaRig.make(_calls)
+	arena.arena_kind = PerfHud.ARENA_SHOWCASE
+	arena.wake_sink = func(on: bool) -> void: wakes.append(on)
+	add_child(arena)
+	_arenas.append(arena)
+	await await_idle_frame()
+	assert_array(wakes).is_equal([true])
+	arena.hud.run_finished.emit()
+	assert_array(wakes).is_equal([true, false])
+	arena.hud.before_restart.call()  # "Run again".
+	assert_array(wakes).is_equal([true, false, true])
+	ArenaRig.close(self, arena)
+	assert_array(wakes).is_equal([true, false, true, false])
+	assert_bool(ScreenWake.available()).is_false()
+	ScreenWake.set_on(true)  # Nothing to ask headless: no error.
+	ScreenWake.set_on(false)
+
+
 ## The timed map is a real one: the preset exists, the size is one of its sizes and it generates.
 func test_the_timed_generation_makes_its_map() -> void:
 	var preset: MapGenPresetDef = GeneratedMatch.preset_of(PerfRelief.MAPGEN_TYPE)

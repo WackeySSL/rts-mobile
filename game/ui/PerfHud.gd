@@ -15,7 +15,12 @@ extends PanelContainer
 ## the clipboard) and "Run again" (the burst again, then a new match and a new run). P50b is the
 ## scene that sets the seams below.
 
+## The run reached `run_ticks` and the card shows its verdict (P692: the arena lets the screen
+## sleep again).
+signal run_finished
+
 ## Aliases of PerfCard.PASS and PerfCard.FAIL (the suites read them here).
+
 const PASS: String = PerfCard.PASS
 const FAIL: String = PerfCard.FAIL
 const SYNC: String = "SYNC"
@@ -375,6 +380,7 @@ func record_snapshot(snap: MatchSnapshot) -> void:
 		_finished = true
 		refresh_hz_end = float(refresh_source.call())
 		_show_card()
+		run_finished.emit()
 
 
 ## The preflight before a run (ADR 0013 section 3, ADR 0014 section 3), on the main thread with no
