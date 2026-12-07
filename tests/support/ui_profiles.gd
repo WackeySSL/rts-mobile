@@ -12,6 +12,9 @@ extends RefCounted
 ## `notch_design()` is the 6-inch phone with the insets of Michael's HUD design (ADR 0025 section
 ## 2, plan HUD v2): landscape 59 dp at the sides and 21 at the bottom, portrait 59 at the top and 34
 ## at the bottom. It is a profile of its own, so the suites that walk `all()` are unchanged.
+## `smallest_phone()` is the smallest phone the menus must fit on without scrolling: 640x360 dp
+## sideways and 360x640 dp upright, and the same two with a 32 dp camera cutout. Its own function,
+## like `review_phone()`.
 
 
 ## Fresh metrics for every profile: profile name -> UiMetrics.
@@ -73,12 +76,36 @@ static func review_phone() -> Dictionary[StringName, UiMetrics]:
 	}
 
 
+## The smallest supported phone: Android at 480 dpi (3 window px per dp), a 1920x1080 window held
+## both ways (stretch 1.5, so 640x360 dp sideways and 360x640 dp upright with no cutout). The `_cut`
+## twins have a 32 dp camera cutout: at the sides sideways (safe 576x360 dp) and at the top upright
+## (safe 360x608 dp). `SafeAreaMargin` takes the larger inset of an axis' two sides.
+## Plan 2026-12-07-no-scroll-menus, section 3: the menus fit one screen at these four.
+static func smallest_phone() -> Dictionary[StringName, UiMetrics]:
+	var land: UiMetrics = UiMetrics.create("Android", 480, 1.0, 1.5, Vector2i(1920, 1080), Rect2i())
+	var upright: UiMetrics = UiMetrics.create(
+		"Android", 480, 1.0, 1.5, Vector2i(1080, 1920), Rect2i()
+	)
+	var cut: int = roundi(UiScale.window_px_per_dp(land) * 32.0)
+	var land_safe: Rect2i = Rect2i(cut, 0, land.window_size.x - 2 * cut, land.window_size.y)
+	var port_safe: Rect2i = Rect2i(0, cut, upright.window_size.x, upright.window_size.y - cut)
+	return {
+		&"smallest": land,
+		&"smallest_portrait": upright,
+		&"smallest_cut": with_safe_area(land, land_safe),
+		&"smallest_cut_portrait": with_safe_area(upright, port_safe),
+	}
+
+
 static func by_name(profile_name: StringName) -> UiMetrics:
 	var landscape: Dictionary[StringName, UiMetrics] = all()
 	if landscape.has(profile_name):
 		return landscape[profile_name]
 	var upright: Dictionary[StringName, UiMetrics] = portrait()
-	return upright[profile_name] if upright.has(profile_name) else notch_design()[profile_name]
+	if upright.has(profile_name):
+		return upright[profile_name]
+	var phone: Dictionary[StringName, UiMetrics] = smallest_phone()
+	return phone[profile_name] if phone.has(profile_name) else notch_design()[profile_name]
 
 
 ## A copy of `m` with another safe area (window px).

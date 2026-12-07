@@ -1124,9 +1124,9 @@ body = "When you finish the last card, tap Skip lesson on the first card, or tap
 
 [sub_resource type="Resource" id="e153"]
 script = ExtResource("3_ent")
-id = &"menus-scroll-page"
-title = "Scrolling a page"
-body = "When a menu page is longer than the screen, drag it up or down with one finger. It follows your finger and carries on a little when you let go. A quick tap still presses a button, and a drag that starts on a button scrolls the page without pressing it."
+id = &"menus-page-turn"
+title = "Turning a page"
+body = "When a list has more rows than fit the screen, the foot shows a page counter such as 2 / 5 between two buttons. Tap \u203a for the next page and \u2039 for the previous one; \u2039 is off on the first page and \u203a on the last. A wide screen shows two columns and a narrow one shows one, and a bigger screen shows more rows on each page. Turn the phone and the list fits itself to the new room, keeping the page with the row you were looking at."
 
 [sub_resource type="Resource" id="s18"]
 script = ExtResource("2_sec")

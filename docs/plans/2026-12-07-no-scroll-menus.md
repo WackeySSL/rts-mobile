@@ -514,6 +514,7 @@ screenshots of every changed screen, at both floor sizes, before it merges.
 | NS18 | touch-ux-dev | NS6, NS7, NS10 | CREDITS & LICENCES level: the CREDITS page, the paged LICENCES list; the licence texts scroll with an always-visible bar (5b), and `licence_text` moves from `STILL_SCROLLS` to `ALLOWED_SCROLL` | guard: `licences_list`, `licence_text` out; `test_licences_*.gd` | `menus-licences` | ~150 |
 | NS19 | touch-ux-dev | NS6, NS10 | Tutorial lessons in two columns where the width allows; paged fallback | guard: `tutorial` out; `test_tutorial_screen.gd`, the six-sizes turn test | `menus-tutorial` | ~60 |
 | NS20 | touch-ux-dev | NS5 | Pause menu: 48 dp buttons; the rows [How to play \| Settings] and [Restart \| Surrender \| Exit]; the banner only where it fits | guard: `pause`, `pause_mission` out; `test_pause_banner.gd` ("where it fits"), `test_pause_menu*.gd` | `pause-menu`, `pause-confirm` | ~200 |
+| NS20b | touch-ux-dev | NS4 | The command bar's sell question (`SellCard`, a `ConfirmDialog` on `CommandBar.sell_card`) fits an upright 360 dp phone: NS4's guard finds it wider than the upright phone (360 dp). The dialog's width follows the measured safe width (the question wraps, the buttons share the row), never a fixed one; its look and wording stay. The guard case `confirm` moves here from NS20 (lead, 2026-12-07); the pause menu's three dialogs already fit (§2) and stay under the same case | guard: `confirm` out; `test_confirm_dialog*.gd`, the sell-question tests of `test_command_bar*.gd` | `buildings-sell-last` (wording unchanged) | ~80 |
 | NS21 | touch-ux-dev | NS5 | Result: one 48 dp button row; the unlock card in the XP line; one offer | guard: `result_mission`, `result_worst` out; `test_result_screen*.gd`, `test_mission_result.gd` | `winning-result`, `missions-result` | ~200 |
 | NS22 | art-director | NS10 to NS21 | Look pass at both floors and the six sizes (contrast, alignment, ADR 0052's tokens); screenshots for Michael | screenshots | - | 0 |
 | NS23 | qa-engineer | NS10 to NS21 | `STILL_SCROLLS` pinned empty; the floor fallback's tests are the only ones that scroll a menu. Tick the ROADMAP box | the guard | - | 0 |
@@ -530,7 +531,7 @@ screenshots of every changed screen, at both floor sizes, before it merges.
    - lane D: NS16;
    - lane E: NS17 -> NS18;
    - lane F: NS19;
-   - lane G: NS20 and NS21 (battle modals, independent of the menu frame).
+   - lane G: NS20, NS20b and NS21 (battle modals, independent of the menu frame).
    Each row removes its cases from `STILL_SCROLLS`.
 4. **Wave 4**: NS22, then NS23.
 
