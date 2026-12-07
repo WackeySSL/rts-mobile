@@ -1,5 +1,5 @@
 class_name PagedList
-extends Container
+extends PagedView
 ## Fixed-height rows put onto pages and columns from the room measured at runtime (ADR 0066
 ## section 6, plan row NS6). A screen adds its rows with `set_items`, gives the room with
 ## `set_room` (`MenuScreen.bind_pager` does both on every resize and turn) and shows a pager that
@@ -10,14 +10,10 @@ extends Container
 ## Nothing here runs per frame: the page plan is made on a room, item or turn change and the sort
 ## only moves rectangles. A tablet holds more per page, so the same screen never scrolls.
 
-signal page_changed(page: int, pages: int)
-
 @export var row_dp: float = 48.0
 @export var gap_dp: float = 12.0
 @export var min_column_dp: float = 264.0
 @export var max_columns: int = 2
-## Height (px) the screen uses above and below the list inside the same room: taken off the room.
-var reserved_px: float = 0.0
 
 var _items: Array[Control] = []
 var _room: Vector2 = Vector2.ZERO
@@ -41,12 +37,13 @@ static func grid_for(
 ## Replaces the rows (they become children; the old ones are freed) and opens the first page.
 func set_items(items: Array[Control]) -> void:
 	for old: Control in _items:
-		if is_instance_valid(old):
+		if is_instance_valid(old) and not items.has(old):
 			remove_child(old)
 			old.queue_free()
 	_items = items.duplicate()
 	for item: Control in _items:
-		add_child(item)
+		if item.get_parent() != self:
+			add_child(item)
 	_first = 0
 	_replan()
 
