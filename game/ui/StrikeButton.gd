@@ -55,6 +55,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_apply_dp)
+	resized.connect(_place_foot)
 	_apply_dp()
 
 
@@ -122,6 +123,7 @@ func show_state(
 	_time.text = "%d:%02d" % [seconds / 60, seconds % 60]
 	_time.visible = not can_fire
 	_banner.visible = can_fire
+	_place_foot()
 	queue_redraw()
 
 
@@ -138,6 +140,7 @@ func show_mark(sweep_state: int, low: bool, foot: String = "", shows_sweep: bool
 		_time.visible = false
 	elif low:  # The glyph and the dim say it; a "0:00" would not.
 		_time.visible = false
+	_place_foot()
 	queue_redraw()
 
 
@@ -152,6 +155,18 @@ func nudge() -> void:
 
 ## The foot sits inside the ring, so its offset is dp.
 func _apply_dp() -> void:
-	for label: Label in [_time, _banner]:
-		label.offset_bottom = -UiScale.dp(FOOT_DP)
+	_place_foot()
 	queue_redraw()
+
+
+## Each foot label stands at least FOOT_DP above the plate's edge and high enough that its
+## corners stay inside the ring's inner edge, so the "Ready" banner's plate never crosses the ring
+## (P609b): a wider label stands higher.
+func _place_foot() -> void:
+	var inner: float = minf(size.x, size.y) * 0.5 - UiScale.dp(RING_DP)
+	for label: Label in [_time, _banner]:
+		var half: float = label.get_combined_minimum_size().x * 0.5
+		var lift: float = UiScale.dp(FOOT_DP)
+		if half < inner:
+			lift = maxf(lift, size.y * 0.5 - sqrt(inner * inner - half * half))
+		label.offset_bottom = -lift

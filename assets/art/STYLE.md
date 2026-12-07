@@ -2506,6 +2506,20 @@ square item look. The tokens test pins the new text pairs at 4.5:1 and `test_men
 48 dp height, the 14 sp eyebrow, the square plates and the scrim stops.
 
 
+### HUD corners v3 (P609, P609b)
+The battle HUD's own controls in the file's square look (`game/ui/theme.tres`; geometry, tap areas
+and `HudCorners` unchanged):
+- **P609, look approved by Michael 2026-12-03** (round BUILD kept as on main; power green #6D8745):
+  the economy pill and its low look (so the attack toast) square; the power bar a square
+  `ground_deep` track with the 1 px `border` line and a #6D8745 fill (the `ok` hue at lightness
+  0.40, so the white digits read at 4.0:1); the camera frame on the scope and the full map
+  `text_dim` #94A6AB on `ground`. BUILD keeps its round disc and ring.
+- **P609b, look approved by Michael 2026-12-07** ("P609b ja, start den"): the strike button keeps
+  its round ring, and its foot ("Ready", the time) stands high enough that the label's corners stay
+  inside the ring's inner edge; the group column's keys are `GroupKey` (`ground` at 50 %, 1 px
+  line; pressed `panel_raised`); the economy card is the shared square `HudPlate` (panel, 1 px
+  line), and the pill's chips are square.
+
 ### Type scale
 **Shipped (P605, Michael's choice of 2026-11-25, ADR 0049 amendment):** the three faces below are the
 game's UI type, as unmodified static upstream files under `assets/art/fonts/<family>/`: Roboto
@@ -4613,3 +4627,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-03 | v1.119 (P884, lane s7, v1.117 is B36's, v1.118 is P886's; plan `docs/plans/2026-12-01-projectile-look.md` section 2 point 4, "Life effects", trail row): each drawn missile leaves a soft continuous ribbon of warm-grey smoke (late `smoke` flipbook frames from the FX page, a ring of 14 puffs per slot, one per 5 px from the exhaust nozzle, 420 ms), drawn in `ProjectileLayer`'s own `_draw` before the bodies: no new draw call. Look approved by Michael 2026-12-03. |
 | 2026-12-03 | v1.120 (P889, lane s7, v1.119 is P884's; plan `docs/plans/2026-12-01-projectile-look.md`, "Combat effects", final version note): the projectile look set P881 to P889 is complete. The "Combat effects" section is rewritten as one current spec (the shot classes with launch, flight and impact and the data fields that set them; the retired shell pill and rocket sticker are gone from it) and the gallery gets a **Shots** page showing each piece by the match's own planners (`FlashPlan.add_muzzle`, `add_impact` and `ProjectileExhaust.nozzle_back` moved out of the layers for it, no change of look). Approvals recorded in the rows above: P882, P883, P885b and P888 by Michael on 2026-12-02, P886 and P884 on 2026-12-03; P881 (the bodies, judged through P882) and P887 (the bomb) carry no approval line of their own. Look of the whole set (P881–P889) approved by Michael 2026-12-03, which covers P881 and P887 too. |
 | 2026-12-03 | v1.121 (P281, lane s7, v1.120 is P889's; plan `docs/plans/2026-11-09-ground-support.md`, "Life effects", "Repair effects"): the repair buildings and medics get their effects from `REPAIRED`: welding flashes and sparks, the Drone Dock's drone out and back, a warm or mint glow on a healed unit; a new shader mode (7, tinted glow), `glow_tints` and turned JET streaks; numbers in `data/life_settings.tres` (`repair_*`); live rows on the gallery's Life page. Look approved by Michael 2026-12-03. |
+| 2026-12-07 | v1.122 (P609 and P609b, lane s10, v1.121 is P281's; "Treadline UI look", new subsection "HUD corners v3"): the battle HUD's own controls in the file's square look, with Michael's approvals (P609 2026-12-03: round BUILD kept, power green #6D8745; P609b 2026-12-07: the strike foot inside its ring, `GroupKey`, `HudPlate`). |
