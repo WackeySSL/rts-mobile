@@ -1,0 +1,261 @@
+extends GdUnitTestSuite
+## Plan row NS6 (ADR 0066 section 6): `PagedList` and the footer pager of `MenuScreen`. Every item
+## is on exactly one page, in order; the page count follows the measured room (both floor phones
+## and a tall tablet); a turn of the phone keeps the page of the first item in view; the pager
+## clamps at the ends; its targets are 48 dp; it never overlaps Back or the banner; and turning
+## pages and relaying out allocate no object.
+
+const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
+const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
+const PrefsRig: GDScript = preload("res://tests/support/prefs_rig.gd")
+const Stage: GDScript = preload("res://tests/ui/menu/support/paged_stage_screen.gd")
+const NamedRoot: GDScript = preload("res://tests/ui/menu/support/named_root_screen.gd")
+const TOLERANCE_PX: float = 0.5
+const BANNER_AIR_DP: float = 16.0
+const MANY: int = 31
+
+var _window_size_before: Vector2i
+var _menu: Control
+var _stack: MenuStack
+var _stage: MenuScreen
+var _list: PagedList
+var _harness: RefCounted
+var _service: Node
+
+
+func before() -> void:
+	_window_size_before = get_window().size
+
+
+func after() -> void:
+	get_window().size = _window_size_before
+
+
+func before_test() -> void:
+	PrefsRig.begin()
+
+
+func after_test() -> void:
+	UiScale.clear_override()
+	_close()
+	if is_instance_valid(_service):
+		remove_child(_service)
+		_service.free()
+	_service = null
+	if _harness != null:
+		_harness.dispose()  # Frees the harness's own SaveService and its temp files.
+		_harness = null
+	PrefsRig.end()
+
+
+func test_every_item_is_on_exactly_one_page_in_order() -> void:
+	for key: StringName in _keys():
+		await _open(key, MANY)
+		var seen: Array[String] = []
+		for page: int in _list.pages():
+			assert_int(_list.page()).override_failure_message(key).is_equal(page)
+			for item: Control in _items():
+				if item.visible:
+					seen.append((item as Button).text)
+			_list.go(1)
+		var want: Array[String] = []
+		for i: int in MANY:
+			want.append("ITEM %d" % (i + 1))
+		assert_array(seen).override_failure_message(key).is_equal(want)
+		_close()
+
+
+func test_the_page_count_follows_the_room() -> void:
+	var pages: Dictionary[StringName, int] = {}
+	for key: StringName in _keys():
+		await _open(key, MANY)
+		assert_int(_list.per_page()).override_failure_message(key).is_equal(
+			_list.columns() * _list.rows()
+		)
+		assert_int(_list.pages()).override_failure_message(key).is_equal(
+			ceili(float(MANY) / float(_list.per_page()))
+		)
+		var room: Vector2 = _stage.page_room_px()
+		assert_float(_list.get_minimum_size().y).override_failure_message(key).is_less_equal(
+			room.y - _list.reserved_px + TOLERANCE_PX
+		)
+		pages[key] = _list.pages()
+		if key == &"smallest":  # Two columns sideways, from the measured width.
+			assert_int(_list.columns()).is_equal(2)
+		if key == &"smallest_portrait":  # One column upright.
+			assert_int(_list.columns()).is_equal(1)
+		_close()
+	# The tall tablet holds more per page than either phone, so it needs fewer pages.
+	assert_int(pages[&"tablet"]).is_less(pages[&"smallest"])
+	assert_int(pages[&"tablet_portrait"]).is_less(pages[&"smallest_portrait"])
+
+
+func test_a_turn_keeps_the_page_of_the_first_item_in_view() -> void:
+	await _open(&"smallest", MANY)
+	_list.go(2)
+	var first: int = _list.first_index()
+	assert_int(first).is_greater(0)
+	for key: StringName in [&"smallest_portrait", &"smallest", &"tablet", &"smallest_portrait"]:
+		var profile: UiMetrics = _profile(key)
+		UiScale.set_override(profile)
+		get_window().size = profile.window_size
+		await _settle()
+		assert_int(_list.page()).override_failure_message(key).is_equal(_list.page_of(first))
+		assert_bool(_items()[first].is_visible_in_tree()).override_failure_message(key).is_true()
+
+
+func test_the_arrows_clamp_at_the_ends_and_are_disabled_there() -> void:
+	await _open(&"smallest", MANY)
+	assert_int(_list.page()).is_equal(0)
+	assert_bool(_stage.pager_prev.disabled).is_true()
+	assert_bool(_stage.pager_next.disabled).is_false()
+	_stage.pager_prev.pressed.emit()  # A press at the start goes nowhere.
+	assert_int(_list.page()).is_equal(0)
+	for _i: int in _list.pages() + 3:
+		_stage.pager_next.pressed.emit()
+	var last: int = _list.pages()
+	assert_int(_list.page()).is_equal(last - 1)
+	assert_bool(_stage.pager_next.disabled).is_true()
+	assert_bool(_stage.pager_prev.disabled).is_false()
+	assert_str(_stage.pager_label.text.strip_edges()).is_equal("%d / %d" % [last, last])
+	_stage.pager_prev.pressed.emit()
+	assert_str(_stage.pager_label.text.strip_edges()).is_equal("%d / %d" % [last - 1, last])
+	_list.go(-100)
+	assert_int(_list.page()).is_equal(0)
+
+
+func test_an_empty_list_has_one_page_and_both_arrows_off() -> void:
+	await _open(&"smallest", 0)
+	assert_int(_list.pages()).is_equal(1)
+	assert_bool(_stage.pager_prev.disabled).is_true()
+	assert_bool(_stage.pager_next.disabled).is_true()
+	assert_str(_stage.pager_label.text.strip_edges()).is_equal("1 / 1")
+
+
+func test_the_targets_are_48_dp() -> void:
+	for key: StringName in _keys():
+		await _open(key, MANY)
+		var floor_px: float = UiScale.dp(48.0) - TOLERANCE_PX
+		var controls: Array[Control] = [_stage.pager_prev, _stage.pager_next, _stage.back_link]
+		for item: Control in _items():
+			if item.visible:
+				controls.append(item)
+		for control: Control in controls:
+			var rect: Rect2 = control.get_global_rect()
+			assert_float(rect.size.x).override_failure_message(key).is_greater_equal(floor_px)
+			assert_float(rect.size.y).override_failure_message(key).is_greater_equal(floor_px)
+		_close()
+
+
+func test_the_pager_does_not_touch_back_and_stays_16_dp_above_the_banner() -> void:
+	for key: StringName in _keys():
+		await _open(key, MANY)
+		assert_bool(_stage.slot.host(_real_band())).is_true()
+		await _settle()
+		var pager: Rect2 = _stage.pager.get_global_rect()
+		var back: Rect2 = _stage.back_link.get_global_rect()
+		assert_bool(pager.intersects(back)).override_failure_message(key).is_false()
+		assert_float(pager.position.x).override_failure_message(key).is_greater_equal(
+			back.end.x - TOLERANCE_PX
+		)
+		assert_bool(_stage.footer.get_global_rect().grow(TOLERANCE_PX).encloses(pager)).is_true()
+		assert_bool(UiScale.safe_rect_base().grow(TOLERANCE_PX).encloses(pager)).is_true()
+		var band: AdBannerBand = _stage.slot.get_child(0) as AdBannerBand
+		var banner: Rect2 = band.global_banner_rect()
+		(
+			assert_float(banner.position.y - pager.end.y)
+			. override_failure_message(key)
+			. is_greater_equal(UiScale.dp(BANNER_AIR_DP) - TOLERANCE_PX)
+		)
+		_close()
+
+
+func test_turning_pages_and_relaying_out_allocate_no_object() -> void:
+	await _open(&"smallest", MANY)
+	for _warm: int in 3:
+		_list.go(1)
+		await await_idle_frame()
+	_list.go(-100)
+	await _settle()
+	var objects: float = Performance.get_monitor(Performance.OBJECT_COUNT)
+	for _turn: int in 40:
+		_list.go(1 if _list.has_next() else -100)
+		await await_idle_frame()
+	for _frame: int in 30:
+		_list.queue_sort()
+		await await_idle_frame()
+	# Never more than before (the engine may free a leftover of an earlier suite meanwhile).
+	assert_float(Performance.get_monitor(Performance.OBJECT_COUNT)).is_less_equal(objects)
+
+
+func test_the_grid_is_a_pure_function_of_the_room() -> void:
+	var sideways: Vector2i = PagedList.grid_for(Vector2(616.0, 287.0), 48.0, 12.0, 264.0, 2)
+	assert_that(sideways).is_equal(Vector2i(2, 4))
+	var narrow: Vector2i = PagedList.grid_for(Vector2(539.0, 287.0), 48.0, 12.0, 264.0, 2)
+	assert_that(narrow).is_equal(Vector2i(1, 4))
+	var upright: Vector2i = PagedList.grid_for(Vector2(336.0, 535.0), 48.0, 12.0, 264.0, 2)
+	assert_that(upright).is_equal(Vector2i(1, 9))
+	var tiny: Vector2i = PagedList.grid_for(Vector2(10.0, 10.0), 48.0, 12.0, 264.0, 2)
+	assert_that(tiny).is_equal(Vector2i(1, 1))
+
+
+## The two floor phones (640x360 and 360x640 dp) and a tall tablet, both ways.
+func _keys() -> Array[StringName]:
+	return [&"smallest", &"smallest_portrait", &"tablet", &"tablet_portrait"]
+
+
+func _profile(key: StringName) -> UiMetrics:
+	match key:
+		&"tablet":
+			return UiProfiles.all()[&"web_tablet"]
+		&"tablet_portrait":
+			return UiProfiles.portrait()[&"web_tablet_portrait"]
+	return UiProfiles.smallest_phone()[key]
+
+
+func _items() -> Array[Control]:
+	var out: Array[Control] = []
+	for child: Node in _list.get_children():
+		out.append(child as Control)
+	return out
+
+
+func _open(key: StringName, count: int) -> void:
+	var profile: UiMetrics = _profile(key)
+	UiScale.set_override(profile)
+	get_window().size = profile.window_size
+	await await_idle_frame()
+	_menu = (load(MENU_SCENE) as PackedScene).instantiate()
+	add_child(_menu)
+	_stack = _menu.get_node("MenuStack") as MenuStack
+	_stack.slide_ms = 0
+	_stack.push(NamedRoot.new())
+	await await_idle_frame()
+	_stage = Stage.new()
+	_stage.set("count", count)
+	_stack.push(_stage)
+	await _settle()
+	_list = _stage.get("list") as PagedList
+
+
+func _settle() -> void:
+	for _frame: int in 4:
+		await await_idle_frame()
+
+
+func _close() -> void:
+	if _menu != null:
+		remove_child(_menu)
+		_menu.free()
+		_menu = null
+
+
+func _real_band() -> AdBannerBand:
+	if not is_instance_valid(_service):
+		_harness = (load("res://tests/ads/ad_service_harness.gd") as GDScript).new()
+		_service = _harness.make(true)
+		_service.fake_auto_close = false
+		add_child(_service)
+	var band: AdBannerBand = AdBannerBand.new()
+	band.service = _service
+	return band
