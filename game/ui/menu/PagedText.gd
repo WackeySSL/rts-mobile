@@ -51,6 +51,7 @@ var _first_char: int = 0
 var _used_px: float = 0.0
 var _heading_label: Label
 var _probe: Label  # Hidden: its theme font is the body's.
+var _title_probe: Label  # Hidden: its theme font is the titles'.
 var _heading_px: float = 0.0
 var _title_labels: Array[Label] = []
 var _body_labels: Array[Label] = []
@@ -84,6 +85,8 @@ func _init() -> void:
 	_heading_label.visible = false
 	_probe = _make_label(body_variation)
 	_probe.visible = false
+	_title_probe = _make_label(title_variation)
+	_title_probe.visible = false
 
 
 ## Replaces the text (a title and a body per block) and opens the first page.
@@ -174,6 +177,7 @@ func _restyle() -> void:
 		return
 	_heading_label.theme_type_variation = heading_variation
 	_probe.theme_type_variation = body_variation
+	_title_probe.theme_type_variation = title_variation
 	for label: Label in _title_labels:
 		label.theme_type_variation = title_variation
 	for label: Label in _body_labels:
@@ -210,8 +214,7 @@ func _replan() -> void:
 		_title_labels.append(_make_label(title_variation))
 		_body_labels.append(_make_label(body_variation))
 	_page = _page_of(_first_block, _first_char)  # The anchor stays, so turns never drift.
-	_show()
-	page_changed.emit(_page, pages())
+	_show()  # It emits page_changed.
 
 
 ## Puts the labels' texts and visibility on the open page and refreshes the minimum height.
@@ -252,9 +255,18 @@ func _remember_first() -> void:
 func _page_of(block: int, at: int) -> int:
 	for i: int in _pages.size():
 		for piece: Piece in _pages[i]:
-			if piece.block == block and piece.start <= at and (at < piece.end or piece.end == at):
+			if piece.block == block and _holds(piece, at):
 				return i
 	return 0
+
+
+## Whether `piece` holds character `at`. Pieces of one block are contiguous ([s, X) then [X, e)),
+## so the end is exclusive: a cut's first character belongs to the continuation. Only an empty
+## block (start == end) holds its own start.
+static func _holds(piece: Piece, at: int) -> bool:
+	if piece.start == piece.end:
+		return at == piece.start
+	return piece.start <= at and at < piece.end
 
 
 ## The page plan for `room_y` px: the break rules above.
@@ -268,7 +280,7 @@ func _flow(room_y: float) -> Array[Array]:
 		var block: Block = _blocks[b]
 		var title_px: float = 0.0
 		if not block.title.is_empty():
-			title_px = _measure(_heading_label, block.title.to_upper()).y + title_gap
+			title_px = _measure(_title_probe, block.title.to_upper()).y + title_gap
 		var lines: Array[Vector2i] = _lines(block.body)
 		var line_px: float = _line_px()
 		var at: int = 0  # The first line of the block not yet placed.
