@@ -165,7 +165,7 @@ func _build_footer(rows: VBoxContainer) -> void:
 func _pager_button(button_name: StringName, glyph: String, step: int) -> Button:
 	var button: Button = Button.new()
 	button.name = button_name
-	button.theme_type_variation = &"MenuFooterLink"
+	button.theme_type_variation = &"MenuPagerButton"
 	button.text = glyph
 	var floor_dp: DpMinSize = DpMinSize.new()
 	floor_dp.min_dp = Vector2(48.0, 48.0)
