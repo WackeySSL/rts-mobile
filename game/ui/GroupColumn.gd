@@ -23,6 +23,7 @@ signal laid_out  ## The column took another rect (a change of its items, an unfo
 
 const ICON_ART: String = "res://assets/art/svg/icons/glyph_%s.svg"
 const ICON_DP: float = 24.0
+const KEY_VARIATION: StringName = &"GroupKey"
 
 @export var settings: InputSettings
 @export var feed: HudStateFeed
@@ -206,6 +207,7 @@ func _make(button: Button, node_name: String, label: String, glyph: String) -> v
 	button.name = node_name
 	button.text = label
 	button.focus_mode = Control.FOCUS_NONE  # No focus ring left behind after a tap.
+	button.theme_type_variation = KEY_VARIATION  # The square key plate (P609b).
 	if glyph != "":
 		button.icon = load(ICON_ART % glyph)
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
