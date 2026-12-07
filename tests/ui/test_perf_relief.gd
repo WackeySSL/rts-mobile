@@ -110,12 +110,50 @@ func test_the_relief_line_over_fixed_numbers() -> void:
 	hud.mapgen_attempts = 2
 	var s: Dictionary = hud.summary()
 	var want: String = (
-		"relief | fps %.1f | frame p95 %.1f ms | draw calls p95 %d | relief sprites 412 (props 30) "
-		+ "| mapgen_ms 87.2 (map_2 64, 2 attempts; target 150 typical, 400 worst) (no verdict)"
+		"relief | fps %.1f | frame p95 %.1f ms | all frames p95: draw calls 40, view 3.00 ms, "
+		+ "render CPU 1.00 ms | relief sprites 412 (props 30) | mapgen_ms 87.2 (map_2 64, 2 "
+		+ "attempts; target 150 typical, 400 worst) (no verdict)"
 	)
-	want = want % [s["fps_avg"], s["frame_p95_ms"], s["draw_calls_p95"]]
+	want = want % [s["fps_avg"], s["frame_p95_ms"]]
 	assert_str(PerfRelief.line(s)).is_equal(want)
 	assert_str(hud.card_lines()[1]).is_equal(want)
+
+
+## A relief arena whose rigs never fill the heavy window (the showcase's match start: 12 units)
+## still reports draw calls, view and render CPU on the relief line, over every recorded frame; the
+## heavy-window keys and their verdicts stay as they were (0, and the work rows fail for it).
+func test_zero_heavy_frames_still_give_all_frame_figures_on_the_relief_line() -> void:
+	var hud: PerfHud = auto_free(Rig.hud())
+	hud.arena_kind = PerfHud.ARENA_SHOWCASE
+	hud.relief_sprites = 1394
+	hud.mapgen_ms = 1.0
+	# 600 frames with 3 rigs in view: none is heavy.
+	Rig.frames(hud, 600, {"rigs": 3, "calls": 11, "process": 4000, "render": 2000})
+	var s: Dictionary = hud.summary()
+	assert_int(s["heavy_frames"]).is_equal(0)
+	assert_int(s["draw_calls_p95"]).is_equal(0)
+	assert_int(s["draw_calls_all_p95"]).is_equal(11)
+	assert_float(s["view_all_p95_ms"]).is_equal_approx(4.0, 0.001)
+	assert_float(s["render_cpu_all_p95_ms"]).is_equal_approx(2.0, 0.001)
+	var line: String = hud.card_lines()[1]
+	assert_str(line).contains("all frames p95: draw calls 11, view 4.00 ms, render CPU 2.00 ms")
+	assert_str(line).contains("relief sprites 1394")
+
+
+## The showcase frames a fixed view: zoom 1 on its central plateau, the same at every run start.
+func test_the_showcase_frames_its_plateau_at_zoom_1() -> void:
+	var arena: Node2D = _open(PerfHud.ARENA_SHOWCASE)
+	await await_idle_frame()
+	var cell: Vector2i = arena.SHOWCASE_CELL
+	var map: MapDef = arena.scenario.map
+	assert_str(map.heights[cell.y][cell.x]).is_equal("1")  # High ground.
+	for run: int in 2:
+		arena.camera.zoom = Vector2(1.7, 1.7)  # Wherever a finger left it.
+		arena.frame_camera()
+		assert_float(arena.camera.zoom.x).is_equal(1.0)
+		var centre: Vector2 = arena.camera.get_screen_center_position()
+		var want: Vector2 = IsoProjection.cell_centre_px(cell.x, cell.y)
+		assert_float(centre.distance_to(want)).is_less(1.0)
 
 
 ## The timed map is a real one: the preset exists, the size is one of its sizes and it generates.

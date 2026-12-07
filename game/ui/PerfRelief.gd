@@ -15,9 +15,12 @@ const MAPGEN_SEED: int = 692
 const TERRAIN_PATH: String = GeneratedMatch.TERRAIN_PATH
 const MAPGEN_TYPICAL_MS: float = 150.0
 const MAPGEN_WORST_MS: float = 400.0
+## The figures of every recorded frame, not of the heavy window (which a relief arena with few
+## rigs never reaches): draw calls, the main thread's process time and the render CPU, p95.
 const LINE: String = (
-	"relief | fps %.1f | frame p95 %.1f ms | draw calls p95 %d | relief sprites %d (props %d) | "
-	+ "mapgen_ms %.1f (%s %d, %d attempts; target %.0f typical, %.0f worst) (no verdict)"
+	"relief | fps %.1f | frame p95 %.1f ms | all frames p95: draw calls %d, view %.2f ms, render "
+	+ "CPU %.2f ms | relief sprites %d (props %d) | mapgen_ms %.1f (%s %d, %d attempts; target "
+	+ "%.0f typical, %.0f worst) (no verdict)"
 )
 
 
@@ -51,7 +54,9 @@ static func line(s: Dictionary) -> String:
 		% [
 			s["fps_avg"],
 			s["frame_p95_ms"],
-			s["draw_calls_p95"],
+			s["draw_calls_all_p95"],
+			s["view_all_p95_ms"],
+			s["render_cpu_all_p95_ms"],
 			s["relief_sprites"],
 			s["relief_props"],
 			s["mapgen_ms"],

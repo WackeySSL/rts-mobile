@@ -48,7 +48,8 @@ extends Node2D
 ## has no golden comparison. Framed as the scenario says, like the seed-42 arena.
 ## Relief (plan P692, ADR 0055): the base arena's map has a plateau, a ramp and woods a side, and a
 ## fifth scenario (`arena_kind` showcase, `DevRoutes.open_perf_showcase`) plays the Highland
-## showcase with a Normal computer on each seat (the shipped defs) and no golden pair. On a relief
+## showcase with a Normal computer on each seat (the shipped defs) and no golden pair, framed at
+## zoom 1 on its central plateau (`SHOWCASE_CELL`). On a relief
 ## map the card prints the relief line (`PerfRelief`): the relief sprites the `WallLayer` made and
 ## `mapgen_ms`, one generation timed while the scene loads, before the preflight.
 ## The look is the theme's (`game/ui/theme.tres`): the scene sets it on the margin the controls sit
@@ -77,6 +78,10 @@ const ATLAS_SCALE: float = 1.0  ## The scale the arena asks the atlas for.
 const RIG_BOX_PX: Vector2 = Vector2(64.0, 48.0)
 ## Room grown round the union of the boxes, world px.
 const FRAME_MARGIN_PX: float = 32.0
+## The showcase's fixed view (P692): zoom 1 on the middle of its central plateau (the cell
+## `highland_showcase.gd` calls "plateau"), so each run measures the same plateaus, ramps and woods.
+const SHOWCASE_CELL: Vector2i = Vector2i(27, 27)
+const SHOWCASE_ZOOM: float = 1.0
 
 @export var scenario: ScenarioDef
 ## The frame cap of the arena (ADR 0011 section 5).
@@ -265,6 +270,10 @@ func frame_camera() -> void:
 	camera.set_map_rect(map_view.map_diamond_px())
 	if arena_kind == PerfHud.ARENA_BASES:
 		_frame_sprites()
+		return
+	if arena_kind == PerfHud.ARENA_SHOWCASE:
+		camera.zoom = Vector2.ONE * SHOWCASE_ZOOM
+		camera.centre_on(IsoProjection.cell_centre_px(SHOWCASE_CELL.x, SHOWCASE_CELL.y))
 		return
 	camera.zoom = Vector2.ONE * start_zoom
 	camera.centre_on(

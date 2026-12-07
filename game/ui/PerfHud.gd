@@ -590,6 +590,11 @@ func summary() -> Dictionary:
 		"atlas_bake_ms": atlas_bake_ms,
 		"atlas_page": atlas_page,
 		"atlas_page2": atlas_page2,
+		# P692, report-only: over every recorded frame, not the heavy window, so a relief arena
+		# with few rigs (the showcase's match start) still reports its draw calls and CPU.
+		"draw_calls_all_p95": roundi(_p(_col(&"calls"), 95)),
+		"view_all_p95_ms": _p(_col(&"process"), 95),
+		"render_cpu_all_p95_ms": _p(_col(&"render"), 95),
 		"relief_sprites": relief_sprites,
 		"relief_props": relief_props,
 		"mapgen_ms": mapgen_ms,

@@ -72,6 +72,7 @@ GATE: PASS
     }
   ],
   "debug": false,
+  "draw_calls_all_p95": 40,
   "draw_calls_p95": 40,
   "drawn_rigs_max": 140,
   "drawn_rigs_p50": 140,
@@ -170,6 +171,7 @@ GATE: PASS
   "refresh_hz_start": 60.0,
   "relief_props": 0,
   "relief_sprites": 0,
+  "render_cpu_all_p95_ms": 1.0,
   "render_cpu_p95_ms": 1.0,
   "runs": 1,
   "screen": "<screen>",
@@ -200,6 +202,7 @@ GATE: PASS
     "impl: n/a (only Android requires the library)",
     "golden_hashes: PASS (MATCH, 6 checkpoints)"
   ],
+  "view_all_p95_ms": 3.0,
   "view_p95_ms": 3.0,
   "work_other_p95_ms": 4.0,
   "work_other_p95_norm_ms": 4.0,
@@ -284,6 +287,7 @@ GATE: FAIL
     }
   ],
   "debug": true,
+  "draw_calls_all_p95": 40,
   "draw_calls_p95": 40,
   "drawn_rigs_max": 140,
   "drawn_rigs_p50": 140,
@@ -384,6 +388,7 @@ GATE: FAIL
   "refresh_hz_start": 60.0,
   "relief_props": 0,
   "relief_sprites": 0,
+  "render_cpu_all_p95_ms": 1.0,
   "render_cpu_p95_ms": 1.0,
   "runs": 1,
   "screen": "<screen>",
@@ -415,6 +420,7 @@ GATE: FAIL
     "impl: n/a (only Android requires the library)",
     "golden_hashes: PASS (MATCH, 6 checkpoints)"
   ],
+  "view_all_p95_ms": 3.0,
   "view_p95_ms": 3.0,
   "work_other_p95_ms": 4.0,
   "work_other_p95_norm_ms": 4.0,
@@ -499,6 +505,7 @@ GATE: FAIL
     }
   ],
   "debug": false,
+  "draw_calls_all_p95": 40,
   "draw_calls_p95": 40,
   "drawn_rigs_max": 140,
   "drawn_rigs_p50": 140,
@@ -597,6 +604,7 @@ GATE: FAIL
   "refresh_hz_start": 60.0,
   "relief_props": 0,
   "relief_sprites": 0,
+  "render_cpu_all_p95_ms": 1.0,
   "render_cpu_p95_ms": 1.0,
   "runs": 1,
   "screen": "<screen>",
@@ -627,6 +635,7 @@ GATE: FAIL
     "impl: n/a (only Android requires the library)",
     "golden_hashes: FAIL (no golden checkpoint up to tick 900 (bases_golden_ticks, bases_golden_hex))"
   ],
+  "view_all_p95_ms": 3.0,
   "view_p95_ms": 3.0,
   "work_other_p95_ms": 4.0,
   "work_other_p95_norm_ms": 4.0,
@@ -710,6 +719,7 @@ GATE: PASS
     }
   ],
   "debug": false,
+  "draw_calls_all_p95": 40,
   "draw_calls_p95": 40,
   "drawn_rigs_max": 140,
   "drawn_rigs_p50": 140,
@@ -811,6 +821,7 @@ GATE: PASS
   "refresh_hz_start": 60.0,
   "relief_props": 0,
   "relief_sprites": 0,
+  "render_cpu_all_p95_ms": 1.0,
   "render_cpu_p95_ms": 1.0,
   "runs": 1,
   "screen": "<screen>",
@@ -841,6 +852,7 @@ GATE: PASS
     "impl: PASS (self-check match)",
     "golden_hashes: PASS (MATCH, 6 checkpoints)"
   ],
+  "view_all_p95_ms": 3.0,
   "view_p95_ms": 3.0,
   "work_other_p95_ms": 4.0,
   "work_other_p95_norm_ms": 4.0,
@@ -924,6 +936,7 @@ GATE: FAIL
     }
   ],
   "debug": false,
+  "draw_calls_all_p95": 40,
   "draw_calls_p95": 40,
   "drawn_rigs_max": 140,
   "drawn_rigs_p50": 140,
@@ -1022,6 +1035,7 @@ GATE: FAIL
   "refresh_hz_start": 60.0,
   "relief_props": 0,
   "relief_sprites": 0,
+  "render_cpu_all_p95_ms": 1.0,
   "render_cpu_p95_ms": 1.0,
   "runs": 1,
   "screen": "<screen>",
@@ -1052,6 +1066,7 @@ GATE: FAIL
     "impl: FAIL (gdscript)",
     "golden_hashes: PASS (MATCH, 6 checkpoints)"
   ],
+  "view_all_p95_ms": 3.0,
   "view_p95_ms": 3.0,
   "work_other_p95_ms": 4.0,
   "work_other_p95_norm_ms": 4.0,
@@ -1136,6 +1151,7 @@ GATE: PASS
     }
   ],
   "debug": false,
+  "draw_calls_all_p95": 40,
   "draw_calls_p95": 40,
   "drawn_rigs_max": 140,
   "drawn_rigs_p50": 140,
@@ -1234,6 +1250,7 @@ GATE: PASS
   "refresh_hz_start": 60.0,
   "relief_props": 0,
   "relief_sprites": 0,
+  "render_cpu_all_p95_ms": 1.0,
   "render_cpu_p95_ms": 1.0,
   "runs": 1,
   "screen": "<screen>",
@@ -1264,6 +1281,7 @@ GATE: PASS
     "impl: n/a (only Android requires the library)",
     "golden_hashes: n/a (this arena has no golden pair)"
   ],
+  "view_all_p95_ms": 3.0,
   "view_p95_ms": 3.0,
   "work_other_p95_ms": 4.0,
   "work_other_p95_norm_ms": 4.0,
