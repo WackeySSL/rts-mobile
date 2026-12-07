@@ -38,7 +38,7 @@ const CROPS: Array[String] = [
 	"renew_strike_hull",
 	"renew_strike_dmg2"
 ]
-## The most the twin may miss on `renew_strike`'s two bevel pixels (24 and 25/255 today).
+## The most the twin may miss on `renew_strike`'s three bevel pixels (23 and 24/255 today).
 const BEVEL_MAX: float = 30.0 / 255.0
 const TARGETS: Dictionary[String, Color] = {"signal": Color("#E8681F"), "kobolt": Color("#3F6FE0")}
 
@@ -96,16 +96,17 @@ func test_each_truth_differs_from_its_source_only_on_the_team_paint() -> void:
 			assert_float(share).override_failure_message("%s %s" % [crop, name]).is_less(0.005)
 
 
-## `renew_strike`'s hull crop (101, 111) leaves out two highlight pixels on a column's bevel (full
-## frame (261, 124) and (263, 123); the densest-team window held them): the key weight reads 0
-## there, so the twin leaves them as they are, 24 and 25/255 from the Signal truth, over the shared
-## 20/255 rule of the test above. This 16 x 16 crop of the same bake, from (253, 116), holds them
-## at crop (8, 8) and (10, 7), and the twin's error there stays within `BEVEL_MAX`.
-func test_the_two_bevel_pixels_of_the_strike_hull_stay_within_their_bound() -> void:
+## `renew_strike`'s hull crop (103, 143) leaves out three highlight pixels on the left wall of the
+## bunker (full frame (88, 214), (88, 215) and (88, 217); the densest-team window held them): the
+## key weight reads 0 there, so the twin leaves them as they are, 23 and 24/255 from the Signal
+## truth, over the shared 20/255 rule of the test above. This 16 x 16 crop of the same bake, from
+## (80, 207), holds them at crop (8, 7), (8, 8) and (8, 10), and the twin's error there stays
+## within `BEVEL_MAX`.
+func test_the_three_bevel_pixels_of_the_strike_hull_stay_within_their_bound() -> void:
 	var src: Image = RecolourStats.load_fixture("src_renew_strike_hull_bevel.png")
 	var truth: Image = RecolourStats.load_fixture("truth_signal_renew_strike_hull_bevel.png")
 	var out: Image = TeamRecolour.recolour(src, TARGETS["signal"])
-	for at: Vector2i in [Vector2i(8, 8), Vector2i(10, 7)]:
+	for at: Vector2i in [Vector2i(8, 7), Vector2i(8, 8), Vector2i(8, 10)]:
 		var got: Color = out.get_pixel(at.x, at.y)
 		var want: Color = truth.get_pixel(at.x, at.y)
 		var error: float = maxf(
