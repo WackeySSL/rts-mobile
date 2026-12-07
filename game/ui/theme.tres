@@ -1312,7 +1312,6 @@ HudTokens/colors/warning = Color(0.96078431, 0.64705882, 0.14117647, 1)
 HudPlate/base_type = &"PanelContainer"
 HudPlate/styles/panel = SubResource("StyleBoxFlat_hud_plate")
 GroupKey/base_type = &"Button"
-GroupKey/font_sizes/font_size = 18
 GroupKey/styles/disabled = SubResource("StyleBoxFlat_group_key")
 GroupKey/styles/focus = SubResource("StyleBoxEmpty_focus")
 GroupKey/styles/hover = SubResource("StyleBoxFlat_group_key")
