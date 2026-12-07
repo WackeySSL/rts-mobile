@@ -123,6 +123,30 @@ func test_a_crowded_row_falls_back_like_the_drawer() -> void:
 		)
 
 
+func test_a_tab_without_an_icon_keeps_its_word_when_the_row_is_crowded() -> void:
+	await _open(UiProfiles.smallest_phone()[&"smallest"], 5)
+	var icons: Array[Texture2D] = [
+		MenuTabs.icon(&"glyph_alert"), null, MenuTabs.icon(&"glyph_star")
+	]
+	icons.append(MenuTabs.icon(&"glyph_lock"))
+	icons.append(MenuTabs.icon(&"glyph_credits"))
+	_tabs.set_tabs(_stage.call("words"), icons)  # Tab 1 has no icon.
+	_tabs.room_px = UiScale.dp(TOUCH_DP) * 5.0 + UiScale.dp(MenuTabs.GAP_DP) * 4.0
+	_tabs.select(3)
+	await _settle()
+	var words: Array[Label] = _words()
+	assert_bool(words[1].visible).is_true()  # No icon: its word stays, never a blank tab.
+	assert_bool(words[0].visible).is_false()  # Icons carry the rest.
+	for node: Node in _tabs.get_children():
+		var tab: Control = node as Control
+		var shows: bool = false
+		for child: Node in tab.find_children("*", "Control", true, false):
+			var part: Control = child as Control
+			if part.is_visible_in_tree() and (part is Label or (part as TextureRect) != null):
+				shows = shows or (part is Label) or (part as TextureRect).texture != null
+		assert_bool(shows).override_failure_message(tab.name + " is blank").is_true()
+
+
 func test_the_open_tab_differs_by_more_than_colour() -> void:
 	await _open(UiProfiles.smallest_phone()[&"smallest"], 4)
 	var open: Button = _tabs.get_child(0) as Button

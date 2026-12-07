@@ -37,8 +37,9 @@ func _ready() -> void:
 	_fit()
 
 
-## Builds the tabs: `words` in order, and an icon for each (a missing or null one leaves the
-## tab with its word alone). Replaces any earlier tabs; the first one is open.
+## Builds the tabs: `words` in order, and an icon for each. A missing or null icon leaves the
+## tab with its word alone, and the fit never drops that word. Replaces any earlier tabs; the
+## first one is open.
 func set_tabs(words: PackedStringArray, icons: Array[Texture2D] = []) -> void:
 	for button: Button in _buttons:
 		remove_child(button)
@@ -120,6 +121,11 @@ func _room() -> float:
 	return UiScale.safe_rect_base().size.x
 
 
+## Whether tab `index` has an icon to show when its word is dropped.
+func _has_icon(index: int) -> bool:
+	return _icons[index].texture != null
+
+
 ## Picks the level (every word, the open tab's, none) that fits the room, measured, and sets the
 ## tabs' widths to it. A tab is never narrower than 48 dp or shorter than 56 dp.
 func _fit() -> void:
@@ -142,12 +148,13 @@ func _fit() -> void:
 		)
 		named.append(width)
 		all_named += width
-		open_named += width if index == selected else bare
+		open_named += width if index == selected or not _has_icon(index) else bare
 	var gaps: float = (_buttons.size() - 1) * gap
 	var room: float = _room()
 	var level: int = 0 if all_named + gaps <= room else (1 if open_named + gaps <= room else 2)
 	for index: int in _buttons.size():
 		var show_word: bool = level == 0 or (level == 1 and index == selected)
+		show_word = show_word or not _has_icon(index)  # A tab with no icon keeps its word.
 		_words[index].visible = show_word
 		var width: float = named[index] if show_word else bare
 		_buttons[index].custom_minimum_size = Vector2(width, UiScale.dp(TAB_DP))

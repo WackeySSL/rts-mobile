@@ -21,6 +21,7 @@ const GAP_DP: float = 12.0
 const BUTTON_DP: Vector2 = Vector2(0.0, 48.0)
 const FLOOR_DP: float = 360.0  ## The short side of the safe rect at the smallest supported phone.
 const CUE_DP: float = 48.0
+const CUE_ICON_DP: float = 32.0  ## The chevron, low in the fade, clear of the row text above.
 const CUE_VARIATION: StringName = &"MenuScrollCue"
 const CUE_ART: String = "res://assets/art/svg/icons/glyph_chevron.svg"
 
@@ -132,8 +133,14 @@ func _build_cue() -> void:
 	more.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	more.rotation = PI / 2.0  # Points down.
 	scroll_cue.add_child(more)
-	more.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	more.resized.connect(func() -> void: more.pivot_offset = more.size / 2.0)
+	var icon: float = UiScale.dp(CUE_ICON_DP)
+	more.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	more.custom_minimum_size = Vector2(icon, icon)
+	more.offset_left = -icon / 2.0
+	more.offset_right = icon / 2.0
+	more.offset_top = -icon
+	more.offset_bottom = 0.0
+	more.pivot_offset = Vector2(icon, icon) / 2.0
 	var bar: VScrollBar = scroll.get_v_scroll_bar()
 	bar.changed.connect(_update_cue)
 	bar.value_changed.connect(func(_value: float) -> void: _update_cue())
