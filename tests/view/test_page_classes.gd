@@ -48,15 +48,15 @@ const MISSION_CROSS: int = 3026
 ## 702 before P809b's east door, 709 before P809a's; 705 before P864's brace frames; 695 before
 ## B21's band.
 ## 687 before P645a's renew_factory; 695 before P805.
-const ROOM_RELIEF_CROSS: int = 646  ## 653 before P645b.
+const ROOM_RELIEF_CROSS: int = 698  ## 653 before P645b.
 ## 658 before P805; 671 before P809a; 701 before P864; 692 before B21.
 const ROOM_RELIEF_MIRROR_DERRICK: int = 631
 ## 863 before P645a's renew_factory; 857 before P645a's renew_hq; 872 before P809b; 910 before
 ## P864; 860 before B21.
-const ROOM_RELIEF_MIRROR_LUMEN: int = 691  ## 845 before P645b.
+const ROOM_RELIEF_MIRROR_LUMEN: int = 689  ## 845 before P645b.
 ## 591 before P809b, 626 before P809a, 618 before B21, 625 before P864, 636 before #952.
 ## 577 before P645a's renew_factory; 579 before P805.
-const ROOM_MISSION_CROSS: int = 566  ## 570 before P645b.
+const ROOM_MISSION_CROSS: int = 586  ## 570 before P645b.
 ## Art drawn ahead of its data row: the sheet exists, the type joins a roster later. Empty again
 ## when that row lands.
 const AWAITING_ROSTER: Dictionary[StringName, String] = {}  ## Empty since P859.

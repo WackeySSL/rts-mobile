@@ -1135,11 +1135,15 @@ rest of the Facet 3x3 batch.**
   slim floodlight mast with a graphite head over the left corner. The mast is detail data only, not
   in the `ArtModel`. Without it the pair with `fossil_airfield` read 0.854, over the 0.85 bound.
   The frames are `hull`, `dmg2` and `shadow`.
-  The airfield's mint (the four pad marks, a small light and the floodlight head) bakes as plain
-  lit colour (`kind` GLASS, as Ironward's `lamp`), not as an emissive LAMP. LAMP emission
-  (`base * 1.6`) clipped the mint to white, so `test_airfield_art`'s check that each pad shows its
-  mark tone in the default view found none. Ironward's lamp tone is near-white, so it passed by
-  coincidence.
+  **No lamp stands on a landing pad** (Michael, 2026-12-07): the pads keep their ring, their cross
+  and their team band, and the light sits on top of the control tower (the pylon) as a mint beacon
+  on its lid (`ArtModel`), which makes the hull canvas 6 rows taller (384 x 218).
+  `test_airfield_art` pins the rule: no mint part on a pad, and the pylon's topmost part is mint.
+  Its check that no pad is hidden reads the Glide Deck's own team ring round each pad centre (half
+  its 12 points at least: the back pad shows 7, behind the terminal's front, the others 12; a spot
+  with no pad shows 1 to 4); the Derrick pads keep their lamp-mark check. The airfield's mint (the
+  beacon, a small light and the floodlight head) bakes as plain lit colour (`kind` GLASS, as
+  Ironward's `lamp`), not as an emissive LAMP, whose emission (`base * 1.6`) clips mint to white.
 - **`renew_space` (Zenith)** is redrawn in the `ArtModel` as a control centre. It has a two-storey
   ceramic and glass lab wing and a lower office block with a glass lobby. A lattice antenna mast
   stands beside them, and a large dish sits on a pedestal above the roof. There is no tower, rocket
@@ -1164,7 +1168,7 @@ rest of the Facet 3x3 batch.**
 
   | Id | SVG share | Coverage (gate) | KRITISK | Hull / `dmg2` / shadow bytes | Pair | Spread |
   | --- | --- | --- | --- | --- | --- | --- |
-  | `renew_airfield` | 15.76 % | 13.82 % (17.76) | 39.7 % | 88,348 / 48,948 / 2,317 | 0.825 | 141-144 |
+  | `renew_airfield` | 15.76 % | 13.79 % (17.76) | 39.6 % | 88,986 / 48,906 / 2,317 | 0.799 | 138-141 |
   | `renew_space` | 15.33 % | 13.84 % (17.33) | 40.8 % | 107,305 / 64,851 / 2,759 | 0.518 | 169 |
   | `renew_strike` | 11.83 % | 10.90 % (13.83) | 40.7 % | 95,042 / 53,001 / 2,237 | 0.519 | 129-130 |
 
@@ -1176,7 +1180,7 @@ rest of the Facet 3x3 batch.**
 
   | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
   | --- | --- | --- | --- | --- |
-  | `renew_airfield` | 2.33 / 9 / 0 | 2.34 / 10 / 0 | 2.79 / 10 / 0.04 % | 3.38 / 10 / 0 |
+  | `renew_airfield` | 2.34 / 9 / 0 | 2.33 / 10 / 0 | 2.79 / 10 / 0.04 % | 3.38 / 10 / 0 |
   | `renew_space` | 2.86 / 11 / 0.15 % | 2.99 / 10 / 0.36 % | 1.73 / 8 / 0 | 1.68 / 7 / 0 |
   | `renew_strike` | 2.69 / 10 / 0.13 % | 2.10 / 10 / 0 | 2.24 / 12 / 0.74 % | 1.73 / 7 / 0 |
 
@@ -1199,9 +1203,9 @@ rest of the Facet 3x3 batch.**
 - **The pages.** PNG frames are keyed per player (`IsoSheetDef.keyed()`), so a building's
   unkeyed `anim` frames gain a copy in their own faction's mirror class when it moves to PNG.
   Canvases that are kept therefore still move the Lumen mirror page. The flat Lumen mirror page
-  goes from 2784 to 2855 rows. The relief pages are 3366 (cross), 3381 (Derrick) and 3321 (Lumen),
-  all under the 3544-row bound. The kit rooms are 646 (relief cross), 631 (relief Derrick), 691
-  (relief Lumen, from 845) and 566 (mission cross), all at least the 532 floor (`BAND_STANDARD`
+  goes from 2784 to 2855 rows. The relief pages are 3314 (cross), 3381 (Derrick) and 3323 (Lumen),
+  all under the 3544-row bound. The kit rooms are 698 (relief cross), 631 (relief Derrick), 689
+  (relief Lumen, from 845) and 586 (mission cross), all at least the 532 floor (`BAND_STANDARD`
   468 + P744's 64).
 
 ### 9. Tests (what is proven headless, and what is not)

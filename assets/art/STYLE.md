@@ -1850,17 +1850,17 @@ follow the anti-air building in each faction's roster (Structures tab; each need
 | Model | Silhouette |
 | --- | --- |
 | `fossil_airfield` | A flat concrete apron with four square landing pads ringed in team orange at its corners, a long low concrete hangar under a rust roof with a wide team band between them, and a slim open steel mast with a team-banded lamp cab at its edge, beside two olive fuel drums with team rings. |
-| `renew_airfield` | A raised graphite and white deck with four round landing discs ringed in team cyan at its corners, a low white hexagonal terminal with a glass ribbon and a team band at its centre, a slim white pylon with a flat-lidded glass cab beside it, and two white battery cabinets with team stripes. |
+| `renew_airfield` | A raised graphite and white deck with four round landing discs ringed in team cyan at its corners, a low white hexagonal terminal with a glass ribbon and a team band at its centre, a slim white pylon with a flat-lidded glass cab beside it and a mint beacon on its lid, and two white battery cabinets with team stripes. |
 
 - **Four pads are the point.** `BuildingDef.pad_offsets` puts the pads on the four corner cells of the footprint,
   so each model has one flat pad at the centre of each corner cell, ringed in team colour (the group `padring`;
   `tests/art/test_airfield_art.gd` pins the four centres against the data). The Flight Yard's pads are concrete
-  squares in an iron frame with a lamp cross; the Glide Deck's are round white discs on a titanium rim with a mint
-  lamp. A pad is flat (0.1 to 0.2 tile), so an aircraft that stands on it hides nothing of the building.
+  squares in an iron frame with a lamp cross; the Glide Deck's are round white discs on a titanium rim with a dark
+  cross and no lamp (Michael, 2026-12-07: a lamp does not stand on a landing pad; its light is the tower's beacon). A pad is flat (0.1 to 0.2 tile), so an aircraft that stands on it hides nothing of the building.
 - **What stands between the pads.** The Flight Yard has a long low concrete hangar under a rust roof with a wide team
   band between two wall segments, an open four-legged steel mast with a team-banded lamp cab, and two olive fuel
   drums with team rings. The Glide Deck has a low white hexagonal terminal with a glass ribbon and a team band, one
-  slim white pylon with a flat-lidded glass cab (no tip light, no spire) and two white battery cabinets with team
+  slim white pylon with a flat-lidded glass cab and a mint beacon on its lid (no spire) and two white battery cabinets with team
   stripes, all on a graphite plinth deck.
 - **Team colour.** The pad rings, the hangar and cab bands (Flight Yard), the terminal band, pylon ring and cabinet
   stripes (Glide Deck). Team share of the default view at zoom 1: 8.8 % (Flight Yard) and 10.2 % (Glide Deck), in the
@@ -2771,7 +2771,7 @@ in doubt, choose a plainer real-world form.
 | Burst Stack | A tall poured-concrete pedestal on a wide pad with a team band and a ladder stub, carrying a round drum head whose top holds a close bundle of four steel barrels slanted steeply skyward, bound by a rust collar and a team ring. | `iso/fossil/bld/fossil_aa_{hull,shadow}.svg`, `fossil_aa_head_d00..d15.svg`, 128 wide |
 | Sky Needle | A slim white hexagonal column with a team band and a mint lamp, carrying a small hexagonal head from which one very long thin glass needle leans steeply skyward, braced by a ceramic strut and ringed by three graphite collars. | `iso/renew/bld/renew_aa_{hull,shadow}.svg`, `renew_aa_head_d00..d15.svg`, 128 wide |
 | Flight Yard | A flat concrete apron with four square landing pads ringed in team orange at its corners, a long low concrete hangar under a rust roof with a wide team band between them, and a slim open steel mast with a team-banded lamp cab at its edge, beside two olive fuel drums with team rings. | `iso/fossil/bld/fossil_airfield_{hull,dmg2,shadow}.svg`, 384 wide, 3 x 3 |
-| Glide Deck | A raised graphite and white deck with four round landing discs ringed in team cyan at its corners, a low white hexagonal terminal with a glass ribbon and a team band at its centre, a slim white pylon with a flat-lidded glass cab beside it, and two white battery cabinets with team stripes. | `iso/renew/bld/renew_airfield_{hull,dmg2,shadow}.svg`, 384 wide, 3 x 3 |
+| Glide Deck | A raised graphite and white deck with four round landing discs ringed in team cyan at its corners, a low white hexagonal terminal with a glass ribbon and a team band at its centre, a slim white pylon with a flat-lidded glass cab beside it and a mint beacon on its lid, and two white battery cabinets with team stripes. | `iso/renew/bld/renew_airfield_{hull,dmg2,shadow}.svg`, 384 wide, 3 x 3 |
 | Draft Shop | A low concrete drafting hall under a long barrel-vault rust roof with a wide team band between its wall segments, and in front of it an open steel test cradle that holds a fat olive bomb casing with two team rings and a rust fin, beside a squat round concrete pressure tank with a team band. | `iso/fossil/bld/fossil_engineering_{hull,dmg2,shadow}.svg`, 256 wide, 2 x 2 |
 | Lens Works | A low round white workshop drum with a glass ribbon, a wide team band and a stepped lid, and beside it a long white optical bench with a team band carrying one large round glass lens in a team-coloured ring on a slim titanium pedestal. | `iso/renew/bld/renew_engineering_{hull,dmg2,shadow}.svg`, 256 wide, 2 x 2 |
 | Weld Shed | An open steel gantry bay on four riveted posts under a shallow steel roof on a rust rim with a team fascia, a welding arm hanging in front of the fascia that swings an arc-bright torch over a dark service plate, and in front of it a rack of three tall olive gas bottles with team collars beside a slim lamp post. | `iso/fossil/bld/fossil_weld_shed_{hull,anim_f<K>,dmg2,shadow}.svg`, 256 wide, 2 x 2, 8 anim frames |

@@ -17,8 +17,15 @@ const FACTION: Dictionary[StringName, StringName] = {
 }
 const VIEW_DIR: Dictionary[StringName, int] = {&"fossil": 6, &"renew": 10}
 ## The top mark of a pad and the height of its top, which the pad's centre pixel shows.
-const MARK: Dictionary[StringName, StringName] = {&"fossil": &"lamp", &"renew": &"mint"}
-const MARK_Z: Dictionary[StringName, float] = {&"fossil": 0.13, &"renew": 0.2}
+const MARK: Dictionary[StringName, StringName] = {&"fossil": &"lamp"}
+const MARK_Z: Dictionary[StringName, float] = {&"fossil": 0.13}
+## The Glide Deck's team pad ring: three radii across it (between the ceramic disc and its rim),
+## its top height, and the share of its 12 points that must show the team key. The back pad's
+## front half sits behind the terminal in the approved view (7 of 12 points show; the other pads
+## show all 12), so half the ring is the bound: a pad behind a building shows none of it.
+const RING_RADII: Array[float] = [0.36, 0.39, 0.42]
+const RING_Z: float = 0.17
+const RING_SEEN: float = 0.5
 const SHARE: Vector2 = Vector2(0.08, 0.12)
 const MAX_OVERLAP: float = 0.85
 ## The pad cells of the data, 3 x 3 with the centre of the footprint at the origin.
@@ -69,12 +76,40 @@ func test_the_four_pads_sit_on_the_pad_cells_of_the_data() -> void:
 			assert_bool(cell in PAD_CELLS).is_true()
 
 
-## Each pad's lamp mark (the top of its centre) is seen in the default view at zoom 1: a pixel of
-## the mark's colour lies within 2 px of where the pad's centre projects, so no pad is hidden
-## behind the hangar, the drums or the terminal.
+## Michael, 2026-12-07: a lamp does not stand on a landing pad; the Glide Deck's light sits on top
+## of its control tower (the pylon). No mint part is on a pad, and the pylon's topmost part is a
+## mint beacon.
+func test_the_glide_decks_light_is_on_its_tower_and_not_on_a_pad() -> void:
+	var model: ArtModel = load(MODEL % ["renew", "renew_airfield"]) as ArtModel
+	var top: ArtPrim = null
+	for prim: ArtPrim in model.primitives(&"hull"):
+		if prim.material == &"mint":
+			for cell: Vector2i in PAD_CELLS:
+				var pad: Vector2 = Vector2(cell) - Vector2(1.0, 1.0)
+				assert_bool(prim.centre.distance_to(pad) > 0.5).is_true()
+		if prim.group == &"pylon" and (top == null or prim.z0 + prim.size.z > top.z0 + top.size.z):
+			top = prim
+	assert_object(top).is_not_null()
+	assert_str(String(top.material)).is_equal("mint")
+
+
+## Each pad is seen in the default view at zoom 1, so no pad is hidden behind the hangar, the
+## drums or the terminal. The Derrick pad's lamp mark (the top of its centre): a pixel of the
+## mark's colour lies within 2 px of where the pad's centre projects. The Glide Deck's pads carry
+## no lamp (Michael, 2026-12-07: a lamp does not stand on a landing pad), so each shows its own
+## team ring round that centre instead (`_ring_shows`).
 func test_each_of_the_four_pads_shows_in_the_default_view() -> void:
 	for id: StringName in IDS:
 		var faction: StringName = FACTION[id]
+		if faction == &"renew":
+			var deck: Image = Support.default_picture(_index.sheet(id), VIEW_DIR[faction])
+			for cell: Vector2i in PAD_CELLS:
+				(
+					assert_bool(_ring_shows(deck, Vector2(cell) - Vector2(1.0, 1.0)))
+					. override_failure_message("%s pad %s" % [id, cell])
+					. is_true()
+				)
+			continue
 		var sheet: IsoSheetDef = _index.sheet(id)
 		var picture: Image = Support.default_picture(sheet, VIEW_DIR[faction])
 		var mark: StringName = MARK[faction]
@@ -156,3 +191,33 @@ func test_each_reads_apart_from_every_other_building_at_32_px_in_greyscale() -> 
 				. override_failure_message("%s against %s: %.2f" % [id, other, overlap])
 				. is_less(MAX_OVERLAP)
 			)
+
+
+## True when at least `RING_SEEN` of 12 points round the pad's ring at `at` (the footprint's centre
+## at the origin) show the team key (weight over 0.5, opaque) within 1 px of where one of its
+## `RING_RADII` projects.
+func _ring_shows(picture: Image, at: Vector2) -> bool:
+	var source: Vector3 = TeamRecolour.albedo(TeamRecolour.SENTINEL_MID)
+	var seen: int = 0
+	for step: int in 12:
+		var angle: float = TAU * step / 12.0
+		var keyed: bool = false
+		for radius: float in RING_RADII:
+			var point: Vector3 = Vector3(
+				at.x + radius * cos(angle), at.y + radius * sin(angle), RING_Z
+			)
+			var centre: Vector2i = (
+				Support.GROUND_POINT + Vector2i(ArtRender.project(point) * Support.SCALE)
+			)
+			for dy: int in range(-1, 2):
+				for dx: int in range(-1, 2):
+					var pixel: Color = picture.get_pixel(centre.x + dx, centre.y + dy)
+					var weight: float = TeamRecolour.key_weight(
+						TeamRecolour.to_linear(pixel.r),
+						TeamRecolour.to_linear(pixel.g),
+						TeamRecolour.to_linear(pixel.b),
+						source
+					)
+					keyed = keyed or (pixel.a > 0.95 and weight > 0.5)
+		seen += int(keyed)
+	return float(seen) / 12.0 >= RING_SEEN

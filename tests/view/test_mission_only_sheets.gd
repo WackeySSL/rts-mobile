@@ -29,7 +29,7 @@ const MAIN_BAND_ROWS: int = 468  # Re-pinned for B21 (the ramps' back wall piece
 ## Re-pinned for B21 (the ramps' back wall pieces, one layout since P744). Before: 3359.
 ## 3384 before P809b's east door, 3375 before P809a's; 3351 before P864; 3419 before P744's joint
 ## layout.
-const MISSION_PAGE_ROWS: int = 3405  ## 3404 before P645b (Zenith, Dusk Array); 3403 before P645a.
+const MISSION_PAGE_ROWS: int = 3395  ## 3404 before P645b; 3403 before P645a.
 
 
 func test_only_the_captive_sheets_are_mission_only() -> void:
