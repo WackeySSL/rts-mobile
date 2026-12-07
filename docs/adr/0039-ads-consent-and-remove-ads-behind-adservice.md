@@ -262,6 +262,12 @@ for a turn") is settled, and so is the first point of the §4 P400d note ("a tur
 without that gap"); the §4 note's late-fill point stays true, and the device checks in the §5 P400d
 note stay open (P410b, P422).
 
+Note (2026-12-07, NS1; ADR 0066 accepted 2026-12-07, Michael's answer 2; the text above stays as
+accepted): the start page's air becomes 16 dp, the same `banner_gap_dp` floor as every other menu.
+From row NS10, `start_banner_gap_dp` in `data/ads_settings.tres` is 16, and the table's 48 above
+and the "(48, ADR 0025 §12)" in this section read 16. NS10 checks it on a real phone for accidental
+clicks (skill `admob-policy`).
+
 ### 6. The pause menu's foot (P127 decided)
 - Upright, where the foot is free (below the Vibration chip, with 16 dp to it), the foot holds the
   band while the menu is open.
