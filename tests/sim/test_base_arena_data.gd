@@ -7,11 +7,12 @@ extends GdUnitTestSuite
 ## economy, the queues and, once the charge has ended and inside the 900-tick run, a strike each.
 ## What these data do when played is test_base_arena_run's and test_base_arena_strikes'. The layout
 ## numbers are literals (the data are layout); every rule number is read from the data files and the
-## World. P692 (ADR 0055 section 15, exception 28) gave the map relief: a plateau of 8 x 4 tiles a
-## side on the far edge from its base's harvest lane, each with a 2-wide ramp cut into its edge, and
-## woods (on the low ground and on each plateau), mirrored left to right like the rest of the map
-## (`MapDef.symmetry` stays half_turn, the default: the arena is not a fairness map, and its mirror
-## is neither half_turn nor transpose). No unit walks there: the run is
+## World. P692 (ADR 0055 section 15, exception 28) gave the map relief: a plateau of 8 x 4 tiles
+## a side on the south edge (clear of the north route that test_life_budget's assault takes), each
+## with a 2-wide ramp cut into its edge, and woods (on the low ground and on each plateau), mirrored
+## left to right like the rest of the map (`MapDef.symmetry` stays half_turn, the default: the
+## arena is not a fairness map, and its mirror is neither half_turn nor transpose). No unit walks
+## there in the run: it is
 ## unchanged, only the map and the fog sections of the hash moved.
 
 const BaseArena: GDScript = preload("res://tests/sim/support/base_arena.gd")

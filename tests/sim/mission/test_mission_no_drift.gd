@@ -54,7 +54,7 @@ const TICKS: int = 600
 ## as 16 hex digits, on the base commit.
 const BEFORE: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "a848fcdf0261df36",
-	"res://data/scenarios/perf_bases.tres": "af4e081f094c8f0a",
+	"res://data/scenarios/perf_bases.tres": "021ee985fcab7a28",
 	"res://data/scenarios/perf_air.tres": "24470511e683414b",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "79dc883f5c3e3022",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "fbf7acc9c7075c75",

@@ -68,7 +68,7 @@ const TICKS: int = 600
 ## section after the header and the map), as 16 hex digits, on the base commit.
 const REST: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "7b73d34edcce6145",
-	"res://data/scenarios/perf_bases.tres": "430df353d61142f5",
+	"res://data/scenarios/perf_bases.tres": "d28002a269a3a938",
 	"res://data/scenarios/perf_air.tres": "0d2cb2fc820d7e47",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "1a98a8381ffef133",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "1200a87b9d91ba9c",
