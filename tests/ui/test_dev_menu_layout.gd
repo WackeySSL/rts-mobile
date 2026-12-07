@@ -7,7 +7,9 @@ extends GdUnitTestSuite
 ## in three columns sideways, two where three do not fit, and one upright, so that they fit a phone
 ## browser held sideways without a scroll), with the cutouts of Michael's phone and of the ADR's
 ## portrait phone, and after a turn. A window that is too short for them scrolls, so no button is
-## out of reach. Which scene a button opens is test_dev_routes.gd's.
+## out of reach: upright, the twelve buttons of P692 (the perf showcase joined) are taller than a
+## phone browser, so the column scrolls there and each button is checked scrolled into view.
+## Which scene a button opens is test_dev_routes.gd's.
 
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
@@ -29,7 +31,8 @@ const BUTTONS: Array[String] = [
 	"PerfBasesButton",
 	"PerfAiButton",
 	"PerfAirButton",
-	"PerfAiBaseButton"
+	"PerfAiBaseButton",
+	"PerfShowcaseButton"
 ]
 ## Michael's phone in landscape (a cutout on the left) and the ADR's phone in portrait (a cutout at
 ## the top, the gesture bar at the bottom), as window px of the profile they are put on.
@@ -143,7 +146,8 @@ func test_a_window_too_short_for_the_column_scrolls_to_every_button() -> void:
 			"PerfBasesButton": true,
 			"PerfAiButton": true,
 			"PerfAirButton": true,
-			"PerfAiBaseButton": true
+			"PerfAiBaseButton": true,
+			"PerfShowcaseButton": true
 		}
 	)
 
@@ -179,6 +183,7 @@ func test_the_menu_follows_a_turn_of_the_window() -> void:
 			visible_rect.get_center().x, 1.0
 		)  # The block stays in the middle of the turn.
 		for button_name: String in BUTTONS:
+			await _scroll_to(menu, button_name)
 			var rect: Rect2 = _control(menu, button_name).get_global_rect()
 			var label: String = "%s at %s: %s" % [button_name, size, rect]
 			(
@@ -190,11 +195,11 @@ func test_the_menu_follows_a_turn_of_the_window() -> void:
 	_close(menu)
 
 
-## The hand-over of P112d, widened by P185 and P304: eleven 48 dp buttons do not fit a phone browser
-## held sideways in one column (the menu has 331 dp there), nor in two (six rows), so they stand in
-## three, and nothing scrolls at web_phone; upright there is one column, which has the height (its
-## rows are 4 dp apart, so nothing scrolls at web_phone_portrait either).
-func test_the_eleven_buttons_stand_in_three_columns_sideways_and_in_one_upright() -> void:
+## The hand-over of P112d, widened by P185, P304 and P692: twelve 48 dp buttons do not fit a phone
+## browser held sideways in one column (the menu has 331 dp there), nor in two (six rows), so they
+## stand in three, and nothing scrolls at web_phone; upright there is one column (its rows 4 dp
+## apart), which scrolls at web_phone_portrait since P692's twelfth button (about 43 dp short).
+func test_the_twelve_buttons_stand_in_three_columns_sideways_and_in_one_upright() -> void:
 	for profile_name: StringName in [&"web_phone", &"android_6in", &"web_tablet", &"desktop"]:
 		var menu: Control = await _open(UiProfiles.by_name(profile_name))
 		var label: String = str(profile_name)
@@ -213,10 +218,6 @@ func test_the_eleven_buttons_stand_in_three_columns_sideways_and_in_one_upright(
 	for profile_name: StringName in [&"web_phone_portrait", &"android_6in_portrait"]:
 		var menu: Control = await _open(UiProfiles.by_name(profile_name))
 		assert_int((_control(menu, "Grid") as GridContainer).columns).is_equal(1)
-		var upright_bar: VScrollBar = (
-			(_control(menu, "Scroll") as ScrollContainer).get_v_scroll_bar()
-		)
-		assert_float(upright_bar.max_value).is_less_equal(upright_bar.page + 0.5)
 		_close(menu)
 		UiScale.clear_override()
 
@@ -231,13 +232,16 @@ func _check_layout(profile: UiMetrics, label: String) -> void:
 	var scroll: ScrollContainer = _control(menu, "Scroll") as ScrollContainer
 	var reach: Rect2 = safe.intersection(scroll.get_global_rect())
 	var bar: VScrollBar = scroll.get_v_scroll_bar()
-	(
-		assert_float(bar.max_value)
-		. override_failure_message(
-			"%s: the menu scrolls (%s of %s)" % [label, bar.page, bar.max_value]
+	# Upright the one column may scroll (P692); sideways nothing scrolls.
+	var upright: bool = safe.size.y > safe.size.x
+	if not upright:
+		(
+			assert_float(bar.max_value)
+			. override_failure_message(
+				"%s: the menu scrolls (%s of %s)" % [label, bar.page, bar.max_value]
+			)
+			. is_less_equal(bar.page + 0.5)
 		)
-		. is_less_equal(bar.page + 0.5)
-	)
 	var floor_px: float = UiScale.dp(MIN_DP) - TOLERANCE_PX
 	var text_floor: int = roundi(UiScale.dp(14.0))  # 14 sp: the text of the HUD is dp.
 	var rects: Array[Rect2] = [_control(menu, "Title").get_global_rect()]
@@ -255,6 +259,7 @@ func _check_layout(profile: UiMetrics, label: String) -> void:
 	)
 	for button_name: String in BUTTONS:
 		var button: Button = _control(menu, button_name) as Button
+		await _scroll_to(menu, button_name)
 		var rect: Rect2 = button.get_global_rect()
 		var where: String = "%s: %s %s in %s" % [label, button_name, rect, safe]
 		(
@@ -277,7 +282,7 @@ func _check_layout(profile: UiMetrics, label: String) -> void:
 			. override_failure_message(where)
 			. is_greater_equal(text_floor)
 		)
-		rects.append(rect)
+		rects.append(Rect2(rect.position + Vector2(0.0, scroll.scroll_vertical), rect.size))
 	for first: int in rects.size():
 		for second: int in range(first + 1, rects.size()):
 			var why: String = "%s: %s overlaps %s" % [label, rects[first], rects[second]]
@@ -304,6 +309,13 @@ func _instance() -> Control:
 	await await_idle_frame()
 	await await_idle_frame()
 	return menu
+
+
+## Scrolls the menu until `button_name` is in view (a no-op when nothing scrolls), then lays out.
+func _scroll_to(menu: Control, button_name: String) -> void:
+	var scroll: ScrollContainer = _control(menu, "Scroll") as ScrollContainer
+	scroll.ensure_control_visible(_control(menu, button_name))
+	await await_idle_frame()
 
 
 func _close(menu: Control) -> void:

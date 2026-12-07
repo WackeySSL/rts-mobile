@@ -62,6 +62,7 @@ const ARENA_BASES: String = PerfBases.ARENA_BASES
 const ARENA_AI: String = PerfBases.ARENA_AI
 const ARENA_AI_4B: String = PerfBases.ARENA_AI_4B
 const ARENA_AIR: String = PerfBases.ARENA_AIR
+const ARENA_SHOWCASE: String = PerfBases.ARENA_SHOWCASE
 
 @export var runner: MatchRunner
 @export var gate: PerfGateDef = PerfGateDef.new()
@@ -74,6 +75,12 @@ var zoom: float = 1.0
 var atlas_bake_ms: float = 0.0  ## P113, report-only: the scene's atlas bake (0: none) ...
 var atlas_page: String = "none"  ## ... and its page, "4096x2258 at 1.000"; `restart()` keeps both.
 var atlas_page2: String = "none"  ## The unsorted page (P237), "4096x1040"; kept like the others.
+## P692, report-only (PerfRelief): the relief sprites the map draws (pieces and props, and the props
+## alone) and one generation's wall time and attempts, 0 where the arena does not measure them.
+var relief_sprites: int = 0
+var relief_props: int = 0
+var mapgen_ms: float = 0.0
+var mapgen_attempts: int = 0
 ## Seams: clock (us), ref_step (one reference run), refresh_source (the panel rate in Hz, -1
 ## headless), max_fps_source, burst_step (the kept second half of a burst, in us), render_source
 ## (the viewport's render CPU time of the frame just drawn, in ms: 0 headless) and calls_source
@@ -583,6 +590,10 @@ func summary() -> Dictionary:
 		"atlas_bake_ms": atlas_bake_ms,
 		"atlas_page": atlas_page,
 		"atlas_page2": atlas_page2,
+		"relief_sprites": relief_sprites,
+		"relief_props": relief_props,
+		"mapgen_ms": mapgen_ms,
+		"mapgen_attempts": mapgen_attempts,
 		"screen": "%dx%d" % [screen.x, screen.y],
 		"zoom": zoom,
 		"model": OS.get_model_name(),

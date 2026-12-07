@@ -107,8 +107,12 @@ golden_hex = PackedStringArray("f0ec6b31e3de5a70", "644a7c85cf6488f5", "cb03f491
 ; Re-pinned for P812 (exception 31, ADR 0061) on the tree with STATE_FORMAT 11 (P852). Before: b2289ed4e36601c6 3eada2687db30c8e 39279154aa2756ef 2ad60e03b88028e2 24fd7ec56b4c0a20 91f97aa09e90993a
 ; Re-pinned for P825 (exception 36, ADR 0061 as amended 2026-12-01: whole fields, 100 %). Twin and kernel end on the same hashes.
 ; Before: 38d68c4a638fdf44 b264294d446ab448 15816f30b560986d bbcbf253cc23d7c1 3a54444c43b845fb e2ed7566c2632709
+; Re-pinned for P692 (plan exception 28, ADR 0055 section 15): perf_bases.tres has relief (a plateau with a ramp and woods a
+; side), so the map section moves, and the fog section with it (low ground does not see onto the plateaus); every row and the
+; run are unchanged. Twin and kernel end on the same hashes.
+; Before: 3bc7ad41f1a4a455 903c4232857fc87d 819b7a7dd297a209 49c2b621b3bad847 10fdf102af7f3956 48e70afbd9038584
 bases_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-bases_golden_hex = PackedStringArray("3bc7ad41f1a4a455", "903c4232857fc87d", "819b7a7dd297a209", "49c2b621b3bad847", "10fdf102af7f3956", "48e70afbd9038584")
+bases_golden_hex = PackedStringArray("ae4ec23fadc9c75b", "44396a8928f3b54d", "64201307a3ef52e7", "8cf5e2e0fc675290", "1e1a8872d806648f", "fe14ec926389979d")
 ; The air arena (plan P253, ADR 0013 section 1): perf_air.tres on its frozen defs. Twin and kernel end on the same hashes.
 ; Re-pinned for P697f (STATE_FORMAT 12), the same reason as the arena's above. Twin and kernel end on the same hashes.
 ; Before: 5e5d511dd9da92da 7c795085524d61de d0bddb9c978a690b e8c88943bc1e27bc a44319a7ef6963a2 ca6afb2c52c7c148

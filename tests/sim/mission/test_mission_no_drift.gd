@@ -47,11 +47,14 @@ extends GdUnitTestSuite
 ## e47d84f5e338d787, heron 3442a3ba8b5bd627, tutorial_basics 3796468faaf0e4de.
 const SEED: int = 42
 const TICKS: int = 600
+## Re-pinned for P692 (exception 28, ADR 0055 section 15): `perf_bases` has relief, so its map and
+## fog sections moved and no row did (test_relief_flat_maps' ROWS). Before: perf_bases
+## 94ea80cbc61e1d8f.
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 1 (the map) to "mines",
 ## as 16 hex digits, on the base commit.
 const BEFORE: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "a848fcdf0261df36",
-	"res://data/scenarios/perf_bases.tres": "94ea80cbc61e1d8f",
+	"res://data/scenarios/perf_bases.tres": "af4e081f094c8f0a",
 	"res://data/scenarios/perf_air.tres": "24470511e683414b",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "79dc883f5c3e3022",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "fbf7acc9c7075c75",
