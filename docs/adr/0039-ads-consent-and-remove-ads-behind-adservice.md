@@ -262,6 +262,12 @@ for a turn") is settled, and so is the first point of the §4 P400d note ("a tur
 without that gap"); the §4 note's late-fill point stays true, and the device checks in the §5 P400d
 note stay open (P410b, P422).
 
+Note (2026-12-07, NS1; ADR 0066 accepted 2026-12-07, Michael's answer 2; the text above stays as
+accepted): the start page's air becomes 16 dp, the same `banner_gap_dp` floor as every other menu.
+From row NS10, `start_banner_gap_dp` in `data/ads_settings.tres` is 16, and the table's 48 above
+and the "(48, ADR 0025 §12)" in this section read 16. NS10 checks it on a real phone for accidental
+clicks (skill `admob-policy`).
+
 ### 6. The pause menu's foot (P127 decided)
 - Upright, where the foot is free (below the Vibration chip, with 16 dp to it), the foot holds the
   band while the menu is open.
@@ -290,6 +296,14 @@ Note (2026-11-17, P400g docs; P405c, #523): settled. `AdService` destroys the na
 keeps it), not only on Remove ads or lost consent. So closing the pause menu leaves no native
 banner object in battle, as this section says. `banner_height_preview_dp()` now answers from the
 adaptive size before the load, so the pause foot's first fit check is real in AdMob mode too.
+
+Note (2026-12-07, NS1; ADR 0066 accepted 2026-12-07, Michael's answer 6; the text and the notes
+above stay as accepted and as dated): no menu scrolls at the floor any more (ADR 0066 §1), so
+"whenever the menu scrolls" reads "wherever the band does not fit under the content". The P435 fit
+check above is that rule. Sideways there is still no banner (answer 5 A stands). Upright, row NS20
+brings the buttons to 48 dp (Resume 56) and puts [Restart | Surrender | Exit] in one row, so the
+band fits in a skirmish at 360x640 dp. With a mission's checklist it does not fit on the smallest
+phone, and the fit check leaves it out (ADR 0066 §8).
 
 ### 7. Rewards enter meta and the match only through Phase 5's paths
 - **Where** (Michael's answer 1 A): Double XP on the result screen; "+500 credits next match" on

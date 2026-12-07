@@ -152,6 +152,15 @@ same frame. The deploying card gets one still tip line and no bar (ADR 0052 §3,
   (ADR 0044), **Restore** (ADR 0042 §6). The dev menu stays as it is, reached from Settings ->
   Developer and from the pause menu, in debug and `dev_menu` builds only.
 
+Note (2026-12-07, NS1; ADR 0066 accepted 2026-12-07; the text above stays as accepted): a
+`MenuScreen` is no longer "one column on the short side, a scroll when too short". Columns and panes
+come from the measured width. Content that does not fit becomes a level, tabs or pages
+(`‹ n / N ›` in the footer), never a scroll (ADR 0066 §2, §5, §6). The licence texts are the one
+exception (ADR 0066 §7); below the floor the scroll is a fallback with a fade and a chevron (ADR
+0066 §10). So a turn keeps each screen's tab and page, not its scroll: the page's first item stays in
+view. The PLAY and MORE levels join the screens (one `MenuLevel` screen, routes `PLAY` and `MORE`,
+row NS10).
+
 ### 4. Back on Android
 `application/config/quit_on_go_back` = false; `NOTIFICATION_WM_GO_BACK_REQUEST`:
 | Where | Back does |
@@ -186,6 +195,20 @@ as accepted): the main menu keeps this content and takes the Figma file's look (
   unlock), beside the list where the measured width allows, else above it.
 - The banner keeps its 48 dp of air. Campaign and Multiplayer stay hidden.
 - The side names are Nordværn and Facet since P607 (ADR 0049).
+
+Note (2026-12-07, NS1; ADR 0066 accepted 2026-12-07, Michael's answers 1, 2, 4, 5 and 8; the text
+and the note above stay as accepted and as dated):
+- The main menu holds CONTINUE (only while a valid resume file exists), PLAY and MORE (ADR 0066 §3,
+  §4). PLAY opens Missions, Skirmish (MapSelect) and Tutorial. MORE opens Rank, How to play,
+  Settings and Credits & licences.
+- Sideways it is two panes: TREADLINE, the tagline, the sides and the version line left, the items
+  right. Upright, one column. The tagline and the commander's profile line stay in both.
+- The banner's air is 16 dp, not 48 (ADR 0066 §8).
+- **MapSelect** becomes one screen of SIDE, MAP and LEVEL steppers, the preview, and START in the
+  footer (ADR 0066 §4).
+- **Settings** becomes four tabs, SOUND, VOICES, GAME and ACCOUNT (ADR 0066 §5). How to play and
+  Licences leave Settings for MORE. ACCOUNT holds Privacy options and the Remove ads / Restore slot,
+  and is hidden in a battle.
 
 ### 6. MenuFlow
 Autoload **`MenuFlow`** (`game/ui/menu/menu_flow_service.gd`): the one owner of scene changes.

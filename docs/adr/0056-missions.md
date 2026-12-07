@@ -623,6 +623,22 @@ marks.
 - All of it in portrait and landscape at the six sizes of ADR 0015 §6, inside the safe areas,
   touch targets at least 48 dp.
 
+Note (2026-12-07, NS1; ADR 0066 accepted 2026-12-07, Michael's answer 8; the text above stays as
+accepted):
+- **The Missions screen** opens from the main menu's PLAY level. Its mission rows are 56 dp tall,
+  not "at least 64 dp". They stand in two columns sideways where the measured width holds them, and
+  one column upright, so "one column in both orientations" gives way. The whole row stays the
+  button.
+- The chapter's hook leaves the list for the briefing's BRIEFING tab. The chapter title stays, as
+  one line.
+- Sideways the screen title and the two side tabs share one 48 dp row.
+- A chapter that grows past what fits goes onto pages with `‹ n / N ›` (ADR 0066 §6). Row NS14.
+- **The briefing** gets two tabs. MAP & GOALS holds the map, the title, the hook and the objectives.
+  BRIEFING holds the sides, the commander, the briefing text and the best stars and time. START
+  MISSION stays in the footer bar on both tabs (P709). A briefing text longer than its tab goes onto
+  pages (ADR 0066 §9). Row NS15.
+- Every screen here fits one screen with no scroll at 640x360 and 360x640 dp (ADR 0066 §1).
+
 ### 15. Words
 - English text in `data/missions/text_en.tres` with the `TutorialTextDef` script (keys and words),
   registered by a `MissionText` class (the pattern of `TutorialText`): one string per key, keys
