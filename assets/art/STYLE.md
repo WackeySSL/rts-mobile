@@ -1770,7 +1770,8 @@ is on, paused or not yet fired. Each is placed from primitives in
 - **The Zenith is a grounded control centre (Michael, 2026-12-07).** The satellite's ground station:
   a three-storey white lab wing at the back with a glass ribbon and a team band, a long two-storey
   office block in front with its glass ribbon, a team band and a glazed entrance under a canopy, a
-  plant room with louvres and a lattice antenna mast with two mint-lit platforms on the right, and
+  plant room with louvres and a lattice antenna mast with two mint-lit platforms on the right
+  (a slim graphite core up the lattice, so the mast holds together at 32 px), and
   on the lab roof, on a short pedestal, a large white satellite dish (a bowl 1.3 tiles across with a
   blue-grey face and a feed horn on a boom). White ceramic, glass and blue-grey, real-world
   architecture; no tower, no rocket and nothing of a spacecraft. The dish is the `anim` part: it

@@ -1141,7 +1141,9 @@ rest of the Facet 3x3 batch.**
   or craft. The footprint and the emitter order are kept. The `launch` emitter is now at the dish
   face. The 12 `anim` frames turn the dish 0 to 30 degrees and back; an `anim` element may not
   hide a part, so it is no longer a blinking lamp. `dmg2` blows the glass, chars the bands, drops
-  the pedestal and bends the mast.
+  the pedestal and bends the mast. A slim graphite core runs up the lattice mast (detail data,
+  in the mast's two pose groups): without it the thin rods break into dots at 32 px, and the
+  default view read as 5 pieces against the bound of 3 (`test_space_centres.gd`); with it, 1.
 - **`renew_strike` (Dusk Array)** is redrawn as a launch site on the ground. A ceramic missile
   (team band, nose cone, four fins) stands ready on a hardened graphite pad, with walls and a ramp.
   Beside it are a lattice gantry with an arm, a control bunker and two fuel tanks. The `launch`
@@ -1158,7 +1160,7 @@ rest of the Facet 3x3 batch.**
   | Id | SVG share | Coverage (gate) | KRITISK | Hull / `dmg2` / shadow bytes | Pair | Spread |
   | --- | --- | --- | --- | --- | --- | --- |
   | `renew_airfield` | 15.76 % | 13.82 % (17.76) | 39.7 % | 87,625 / 48,596 / 2,317 | 0.825 | 148-151 |
-  | `renew_space` | 15.33 % | 14.03 % (17.33) | 40.8 % | 107,713 / 65,193 / 2,881 | 0.526 | 169 |
+  | `renew_space` | 15.33 % | 13.84 % (17.33) | 40.8 % | 107,305 / 64,851 / 2,759 | 0.518 | 169 |
   | `renew_strike` | 11.83 % | 10.90 % (13.83) | 40.7 % | 95,042 / 53,001 / 2,237 | 0.519 | 129-130 |
 
   The `anim` frames are 15,302 to 19,497 bytes (space) and 346 to 367 (strike). The pairs are
@@ -1170,7 +1172,7 @@ rest of the Facet 3x3 batch.**
   | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
   | --- | --- | --- | --- | --- |
   | `renew_airfield` | 2.33 / 9 / 0 | 2.34 / 10 / 0 | 2.79 / 10 / 0.04 % | 3.38 / 10 / 0 |
-  | `renew_space` | 2.86 / 11 / 0.15 % | 3.01 / 10 / 0.36 % | 1.73 / 8 / 0 | 1.69 / 7 / 0 |
+  | `renew_space` | 2.86 / 11 / 0.15 % | 2.99 / 10 / 0.36 % | 1.73 / 8 / 0 | 1.68 / 7 / 0 |
   | `renew_strike` | 2.69 / 10 / 0.13 % | 2.10 / 10 / 0 | 2.24 / 12 / 0.74 % | 1.73 / 7 / 0 |
 
 - **The hull crop of `renew_strike`.** The real-bake suite takes the hull crop at (103, 143), not
