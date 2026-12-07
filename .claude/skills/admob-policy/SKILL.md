@@ -17,9 +17,9 @@ AdMob account.
 | Screen | Banner | Interstitial | Rewarded |
 | --- | --- | --- | --- |
 | Battle screen, but the open pause menu | Never | Never | Never |
-| Pause menu (Michael, 2026-11-05) | Adaptive banner at its foot where the foot is free (upright), never within 16 dp of a control; shown only while the menu is open; none sideways and none while the menu scrolls (ADR 0039 §6; Michael, 2026-11-17) | Never | Never |
+| Pause menu (Michael, 2026-11-05) | Adaptive banner at its foot where the foot is free (upright), never within 16 dp of a control; shown only while the menu is open; none sideways and none where it does not fit under the content (ADR 0039 §6; Michael, 2026-11-17; ADR 0066 §8, Michael, 2026-12-07) | Never | Never |
 | Match result | Never | After the player taps Continue, capped | Offer "Double XP" |
-| Main menu, map select, settings | Adaptive banner at the bottom, at least 16 dp from any button | Never | Offer "+500 starting credits next match" |
+| Main menu, map select, settings | Adaptive banner at the bottom, at least 16 dp from any button. The main menu (start page) is the only menu that hosts one, with 16 dp of air (`start_banner_gap_dp`, 48 -> 16 in row NS10, which checks for accidental clicks on a real phone; ADR 0066 §8, Michael, 2026-12-07) | Never | Offer "+500 starting credits next match" |
 | App start and loading | Never | Never | Never |
 
 AdMob's own guidance rejects banners on gameplay screens where players tap continuously
