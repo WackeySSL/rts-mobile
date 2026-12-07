@@ -311,6 +311,65 @@ plan's "Interim places" say where each part stands meanwhile.
   chip scrolls that card inside the safe area (Michael, 2026-11-05, P120i).
 - A turn keeps the camera centre and the world size per dp (ADR 0015 §4) and cancels gestures in
   flight; it never issues a Command.
+- The battle HUD's own scrolls stay: the build drawer's card grid, the command bar's orders and the
+  tutorial guide card's prompt. Menus never scroll (next section; ADR 0066 §1, Michael,
+  2026-12-07).
+
+## Menus (ADR 0066; Michael, 2026-12-07)
+Every menu shows all of its content and controls on one screen, with no scroll, in both
+orientations, inside the safe rect and with the banner where one shows. Long content becomes a
+level, tabs or pages, never a scroll.
+- **What is a menu:** every `MenuScreen` and `ModalFrame` (the pause menu, the result screen), the
+  confirm dialogs and the quit question, `RestoreScreen`, and our full-screen `CanvasLayer`s
+  (`FakeConsentForm`, `DeployCard`). Not menus: the battle HUD's scrolls (above). Exempt: the
+  developer screens (`scenes/dev/`, the dev menu, `tools/`) and Google's UMP forms.
+- **The one exception (5b):** a licence or credits text (the screen behind one LICENCES or CREDITS
+  entry) may scroll vertically, never sideways. Its `ScrollContainer` shows its bar always
+  (`SCROLL_MODE_SHOW_ALWAYS`), at least 8 dp wide; its title, Back and footer stay outside the scroll
+  and fit. No other menu scrolls; another exception needs Michael's yes and a new ADR.
+- **The floor:** the smallest supported phone, **640x360 dp sideways and 360x640 dp upright**, with
+  its safe areas (a 32 dp cutout, and `notch_design`'s insets). At and above it no menu scrolls.
+  Below it (a browser tab before the first tap) a screen falls back to its scroll with a fade at the
+  cut edge and a "more" chevron; never in the app on a supported phone.
+- **Budget rules** (measured on the real theme at 640x360: footer bar 49 dp, gaps 12 dp top and
+  bottom, a screen title 31 dp plus a 12 dp gap, a row 48 dp, the column gap 12 dp):
+  - Sideways the content room is 360 - 49 - 24 = **287 dp**: one column holds **at most 4 rows** of
+    48 dp with the title.
+  - Upright, at the 32 dp cutout (360x608): **535 dp**, so **at most 8 rows**; 336 dp wide, one
+    column.
+  - **A level shows at most 4 rows in one column, or 8 items in two columns where the measured width
+    holds two** (540 dp). Anything longer becomes a level, tabs or pages.
+  - Columns and panes come from the measured width, never from the orientation: sideways a header
+    pane and an action pane stand side by side wherever the width holds both.
+  - Pages are cut from the measured room, never from a fixed count (a tablet shows more a page).
+  - Touch targets stay at least 48 dp. No code compares width and height (ADR 0015 §2).
+- **The level tree** (each level a `MenuScreen` with the footer back link; Back, the Android button
+  and the link, goes up one level):
+  ```
+  Main menu   (header pane | up to 3 items; the profile line in the footer -> Rank)
+  |- CONTINUE   only while a resume file exists (ADR 0042 §6)
+  |- PLAY       MISSIONS (chapter tabs -> Briefing: MAP & GOALS | BRIEFING), SKIRMISH (SIDE, MAP,
+  |             LEVEL steppers, START in the footer), TUTORIAL (two columns sideways)
+  `- MORE       RANK (RANK | TROPHIES | RECORD), HOW TO PLAY (4 groups -> sections -> pages),
+                SETTINGS (SOUND | VOICES | GAME | ACCOUNT), CREDITS & LICENCES (CREDITS | LICENCES,
+                paged list -> licence text: scrolls, visible bar)
+  ```
+  The pause menu keeps its own How to play and Settings, which open the same screens.
+- **Tabs** (`MenuTabs`): one row of 48 dp. A tab shows its word where the measured row fits all of
+  them, else its icon (the build drawer's rule). The open tab is marked by fill, pressed state and
+  word, never by colour alone. A tab's content must fit, or the tab is split, never scrolled.
+- **Pager:** `‹  n / N  ›` in the footer bar, right of the back link: three 48 dp targets (144 dp),
+  which fit beside the back link at 336 dp. `PagedList` puts fixed-height rows onto pages and
+  columns; `PagedText` puts paragraphs onto pages by measured height (a heading never ends a page).
+  Every item is on exactly one page, in order; a turn keeps the page's first item in view.
+- **Banner:** only the main menu hosts one (`admob-policy`), with 16 dp of air; sub-levels host
+  none. Every button stays at least 16 dp from it.
+- **The guard:** `tests/ui/menu/test_menu_fits_one_screen.gd` (every `MenuScreen`, every state) and
+  `tests/ui/test_modal_fits_one_screen.gd` (pause, result, confirm, quit), over the case table
+  `tests/ui/menu/support/menu_fit_cases.gd`, on `UiProfiles.smallest_phone()`, the `notch_design()`
+  pair and every size of `ScreenSizes.ALL` (never the web phone profiles). A new `MenuScreen` or
+  `ModalFrame`, route or full-screen layer without a case fails it. `ALLOWED_SCROLL` holds only the
+  licence text; `STILL_SCROLLS` is the ratchet of cases not yet fixed, each naming its row.
 
 ## Text and feedback
 - At least 14 sp body text and 18 sp HUD numbers. Never use colour alone for meaning; team
