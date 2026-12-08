@@ -1,10 +1,10 @@
 extends GdUnitTestSuite
 ## The Battle music playlist of plan row M4: the prefs round trip of the OFF list (all ON when
 ## nothing or junk is saved), the Settings entry only while an in-match track is in the build and
-## reading "n OF m ON", the rows (one per track, PLAY and ON/OFF, 48 dp), multi-select that saves
-## and reaches `MatchMusic`, the last-ON guard and its note, PLAY/STOP/switch in the menu (the menu
-## music returns on STOP and on close) and in a match. No orphan node and no running tween after
-## a case. The six sizes are in test_menu_six_sizes.gd.
+## reading "BATTLE MUSIC", the rows (one per track, PLAY and ON/OFF, 48 dp), multi-select that
+## saves and reaches `MatchMusic`, the last-ON guard and its note, PLAY/STOP/switch in the menu
+## (the menu music returns on STOP and on close) and in a match. No orphan node and no running
+## tween after a case. The six sizes are in test_menu_six_sizes.gd.
 
 const Fixtures: GDScript = preload("res://tests/view/audio/support/music_fixtures.gd")
 const PrefsRig: GDScript = preload("res://tests/support/prefs_rig.gd")
@@ -110,11 +110,11 @@ func test_settings_shows_the_entry_only_while_a_track_is_in_the_build() -> void:
 	assert_object(bare.match_music_button).is_null()
 	_stack.free()
 	_service.free()
-	MenuPrefs.set_match_music_off([&"t99"])  # Unknown: ignored in the count.
+	MenuPrefs.set_match_music_off([&"t99"])  # Unknown ids are ignored.
 	_boot(3)
 	var screen: SettingsScreen = _settings()
 	await await_idle_frame()
-	assert_str(screen.match_music_button.text).is_equal("BATTLE MUSIC: 3 OF 3 ON")
+	assert_str(screen.match_music_button.text).is_equal("BATTLE MUSIC \u203a")
 	screen.match_music_button.pressed.emit()
 	await await_idle_frame()
 	var picker: MusicPickerScreen = _stack.current() as MusicPickerScreen
@@ -122,7 +122,7 @@ func test_settings_shows_the_entry_only_while_a_track_is_in_the_build() -> void:
 	_toggle(picker, &"t02")
 	_stack.back()
 	await await_idle_frame()
-	assert_str(screen.match_music_button.text).is_equal("BATTLE MUSIC: 2 OF 3 ON")
+	assert_str(screen.match_music_button.text).is_equal("BATTLE MUSIC \u203a")
 
 
 func test_the_rows_show_play_and_on_off_at_48_dp_with_all_on_by_default() -> void:

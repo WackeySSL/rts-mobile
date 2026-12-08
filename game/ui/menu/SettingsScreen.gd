@@ -24,6 +24,8 @@ extends MenuScreen
 const ROW_DP: Vector2 = Vector2(0.0, 48.0)
 const TOGGLE_DP: Vector2 = Vector2(88.0, 48.0)
 const CHIP_DP: Vector2 = Vector2(56.0, 48.0)
+const SLIDER_MIN_DP: float = 120.0  ## A slider stays a usable target however long a name is.
+const WIDE_DP: float = 540.0  ## From this measured width a slider row sizes its name to its word.
 const MAX_DP: float = 720.0  ## The widest the column grows (a tablet); the floor phone is 592.
 const CHIP_GAP_DP: float = 4.0  ## Inside a chip and between two of them: its word needs the room.
 const VALUE_DP: Vector2 = Vector2(32.0, 0.0)
@@ -111,6 +113,7 @@ func _ready() -> void:
 	var tracks: MusicCatalog = _match_catalog()
 	if tracks != null and not tracks.available().is_empty():
 		match_music_button = _into_pane(add_button("", _open_music))
+		match_music_button.alignment = HORIZONTAL_ALIGNMENT_LEFT  # A row that opens a level.
 	_pane = panes[1]
 	var voice: int = _initial(&"Voice", MenuPrefs.voice_step)
 	voice_slider = _slider(
@@ -148,6 +151,7 @@ func _ready() -> void:
 		remove_rows.service = ad_service
 		purchase_slot.add_child(remove_rows)  # P434: hides itself with no store (or no AdService).
 	_show_pane(0)
+	_fit_labels()
 	use_footer()  # The back link: the web has no back event (P672a).
 	_built = true
 	_listen()
@@ -160,6 +164,32 @@ func _apply() -> void:
 	super()
 	if column != null:
 		column.custom_minimum_size.x = minf(column_room_px(), UiScale.dp(MAX_DP))
+		_fit_labels()
+
+
+## Where the room is wide (`WIDE_DP`, measured, never the orientation) the name of a slider row is
+## as wide as the widest name on its tab plus the gap, and the slider takes the rest of the row;
+## narrower, the name and the slider share the row as before. The words are measured as drawn.
+func _fit_labels() -> void:
+	var wide: bool = column.custom_minimum_size.x >= UiScale.dp(WIDE_DP)
+	for pane: VBoxContainer in panes:
+		var names: Array[Label] = []
+		for row: Node in pane.get_children():
+			var name_label: Label = row.get_child(1) as Label if row is HBoxContainer else null
+			if name_label != null and row.get_child(row.get_child_count() - 2) is TouchSlider:
+				names.append(name_label)
+		var widest: float = 0.0
+		for name_label: Label in names:
+			var font: Font = name_label.get_theme_font("font")
+			var size: int = name_label.get_theme_font_size("font_size")
+			widest = maxf(widest, font.get_string_size(name_label.text, 0, -1.0, size).x)
+		for name_label: Label in names:
+			var floor_dp: DpMinSize = name_label.get_child(0) as DpMinSize
+			var dp_now: float = UiScale.dp(1.0)
+			floor_dp.min_dp.x = (widest / dp_now + GAP_DP) if wide else LABEL_DP.x
+			name_label.size_flags_horizontal = (
+				Control.SIZE_FILL if wide else Control.SIZE_EXPAND_FILL
+			)
 
 
 func _notification(what: int) -> void:
@@ -187,9 +217,7 @@ func _listen() -> void:
 
 func _refresh() -> void:
 	if match_music_button != null:
-		match_music_button.text = (
-			"%s: %s" % [tr(BATTLE_MUSIC), MusicPickerScreen.summary(_match_catalog())]
-		)
+		match_music_button.text = tr(BATTLE_MUSIC) + " \u203a"
 	for button: Button in _routed:
 		button.disabled = not routes.has(_routed[button])
 	if privacy_button != null:
@@ -391,7 +419,7 @@ func _slider(text: String, top: int, value: int, changed: Callable, muted: bool)
 	slider.value = float(value)
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_floor(slider, ROW_DP)
+	_floor(slider, Vector2(SLIDER_MIN_DP, ROW_DP.y))
 	row.add_child(slider)
 	var number: Label = Label.new()
 	number.name = &"Value"
