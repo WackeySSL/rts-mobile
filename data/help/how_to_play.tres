@@ -1040,7 +1040,19 @@ body = "Press Back on the main menu and the game asks if you want to quit. Stay,
 script = ExtResource("3_ent")
 id = &"menus-main"
 title = "The main menu"
-body = "The main menu is a numbered list of big buttons, each with its arrow: Continue, when a game can be resumed, then Skirmish, Tutorial, Rank, How to play and Settings. The numbers count the buttons shown, and the first is amber. They stand in two columns where the screen is wide enough. A thin line at the foot shows your rank and XP; tap it, or Rank, to open your commander screen. On a short screen the column scrolls."
+body = "The main menu is three big numbered buttons, each with its arrow: Continue, when a game can be resumed, then Play and More. The numbers count the buttons shown, and the first is amber. Held sideways they stand in a second pane beside the title; held upright they stand under it. A thin line at the foot shows your rank and XP; tap it to open your commander screen. Nothing on the main menu scrolls."
+
+[sub_resource type="Resource" id="e_play"]
+script = ExtResource("3_ent")
+id = &"menus-play"
+title = "Play"
+body = "Play on the main menu opens a list of three big buttons, each with a line saying what it is: Missions, with how many missions you have done and shown only while a chapter has a mission; Skirmish, you against the computer; and Tutorial, with the number of lessons. Tap one to open it. The back link at the bottom left, or the phone's Back button, returns to the main menu."
+
+[sub_resource type="Resource" id="e_more"]
+script = ExtResource("3_ent")
+id = &"menus-more"
+title = "More"
+body = "More on the main menu opens a list of four big buttons: Rank, with your title; How to play; Settings; and Credits and licences. Tap one to open it. The back link at the bottom left, or the phone's Back button, returns to the main menu."
 
 [sub_resource type="Resource" id="e154"]
 script = ExtResource("3_ent")
@@ -1052,7 +1064,7 @@ body = "Rank on the main menu opens your commander screen: your rank with its st
 script = ExtResource("3_ent")
 id = &"menus-continue"
 title = "Continue a match"
-body = "The match is saved when the game goes to the background. If the game was closed meanwhile, the main menu shows CONTINUE above Skirmish. It shows only while there is a match to resume. Tap it and a bar shows the match being played again, which takes longer for a longer match. CANCEL stops it and keeps the match for later. The match then opens paused: tap Resume to go on. If the saved match cannot be rebuilt, because the game was updated or the file is damaged, it is thrown away and the menu says so. You lose no XP."
+body = "The match is saved when the game goes to the background. If the game was closed meanwhile, the main menu shows CONTINUE as its first button. It shows only while there is a match to resume. Tap it and a bar shows the match being played again, which takes longer for a longer match. CANCEL stops it and keeps the match for later. The match then opens paused: tap Resume to go on. If the saved match cannot be rebuilt, because the game was updated or the file is damaged, it is thrown away and the menu says so. You lose no XP."
 
 [sub_resource type="Resource" id="e145"]
 script = ExtResource("3_ent")
@@ -1138,7 +1150,7 @@ body = "In a phone's browser, the first tap on a menu page makes the game fill t
 script = ExtResource("2_sec")
 id = &"menus"
 title = "Menus"
-entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e153"), SubResource("e_fs1")])
+entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e_play"), SubResource("e_more"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e153"), SubResource("e_fs1")])
 
 [sub_resource type="Resource" id="e150"]
 script = ExtResource("3_ent")

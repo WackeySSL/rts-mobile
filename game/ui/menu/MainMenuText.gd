@@ -9,6 +9,12 @@ const SIDE_FOSSIL: StringName = &"MAIN_SIDE_FOSSIL"
 const SIDE_RENEW: StringName = &"MAIN_SIDE_RENEW"
 const VS: StringName = &"MAIN_VS"
 const CONTINUE: StringName = &"MAIN_CONTINUE"
+const PLAY: StringName = &"MAIN_PLAY"
+const MORE: StringName = &"MAIN_MORE"
+const CREDITS: StringName = &"MAIN_CREDITS"
+const MISSIONS_HINT: StringName = &"MAIN_MISSIONS_HINT"
+const SKIRMISH_HINT: StringName = &"MAIN_SKIRMISH_HINT"
+const TUTORIAL_HINT: StringName = &"MAIN_TUTORIAL_HINT"
 const MISSIONS: StringName = &"MAIN_MISSIONS"
 const SKIRMISH: StringName = &"MAIN_SKIRMISH"
 const TUTORIAL: StringName = &"MAIN_TUTORIAL"
@@ -41,6 +47,12 @@ const ENGLISH: Dictionary[StringName, String] = {
 	SIDE_RENEW: "FACET",
 	VS: "vs",
 	CONTINUE: "CONTINUE",
+	PLAY: "PLAY",
+	MORE: "MORE",
+	CREDITS: "CREDITS & LICENCES",
+	MISSIONS_HINT: "%d / %d done",
+	SKIRMISH_HINT: "You against the computer",
+	TUTORIAL_HINT: "%d lessons",
 	MISSIONS: "MISSIONS",
 	SKIRMISH: "SKIRMISH",
 	TUTORIAL: "TUTORIAL",

@@ -35,7 +35,7 @@ const SETTLE_FRAMES: int = 2
 const BANNER_FRAMES: int = 4
 const MAP_ID: StringName = &"kestrel_flats"
 const PRICE: String = "kr 19,00"
-const MAIN_CASES: Array[StringName] = [&"main", &"main_banner", &"main_banner_54"]
+const MAIN_CASES: Array[StringName] = [&"main", &"main_banner", &"main_banner_54", &"play", &"more"]
 const PLAY_CASES: Array[StringName] = [
 	&"skirmish", &"missions", &"briefing", &"tutorial", &"tutorial_next"
 ]
@@ -292,6 +292,8 @@ func _make_screen(id: StringName) -> MenuScreen:
 			made = _main_menu(true, 0)
 		&"main_banner_54":
 			made = _main_menu(true, Cases.ADAPTIVE_BANNER_DP)
+		&"play", &"more":
+			made = _level(id)
 		&"skirmish":
 			var maps: MapSelect = MapSelect.new()
 			maps.progression = _rank
@@ -366,6 +368,23 @@ func _main_menu(banner: bool, banner_dp: int) -> MainMenu:
 	main.resume_check = func() -> bool: return true
 	main.take_notice = func() -> StringName: return &""
 	return main
+
+
+## PLAY and MORE with the real routes and the six missions of the fixture.
+func _level(id: StringName) -> MenuLevel:
+	var routes: MenuRoutes = MenuRoutes.new()
+	MenuRoutesDefaults.register(routes)
+	var level: MenuLevel = null
+	if id == &"play":
+		var play: PlayLevel = PlayLevel.new()
+		play.progression = _progression
+		level = play
+	else:
+		var more: MoreLevel = MoreLevel.new()
+		more.progression = _progression
+		level = more
+	level.routes = routes
+	return level
 
 
 func _settings(dev: bool) -> SettingsScreen:

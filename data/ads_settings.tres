@@ -25,6 +25,6 @@ reward_retry_mark = "AD ·"
 reward_retry_note = "No third star on this try"
 rewarded_offers_per_screen = 1
 banner_gap_dp = 16
-start_banner_gap_dp = 48
+start_banner_gap_dp = 16
 banner_reload_min_ms = 30000
 remove_ads_product_id = "remove_ads"

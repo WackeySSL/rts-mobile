@@ -1781,6 +1781,11 @@ MenuOptionNameLocked/base_type = &"MenuOptionName"
 MenuOptionNameLocked/colors/font_color = Color(0.60392157, 0.64705882, 0.69411765, 1)
 MenuLockNote/base_type = &"MenuEyebrow"
 MenuLockNote/colors/font_color = Color(0.60392157, 0.64705882, 0.69411765, 1)
+; MenuOptionNameOn and MenuLockNoteOn: the word and the hint line of the amber first row of a level (NS10), ground_deep.
+MenuOptionNameOn/base_type = &"MenuOptionName"
+MenuOptionNameOn/colors/font_color = Color(0.01960784, 0.03529412, 0.04705882, 1)
+MenuLockNoteOn/base_type = &"MenuLockNote"
+MenuLockNoteOn/colors/font_color = Color(0.01960784, 0.03529412, 0.04705882, 0.8)
 MenuCardTagFossil/base_type = &"MenuEyebrow"
 MenuCardTagFossil/colors/font_color = Color(1, 0.62745098, 0.41568627, 1)
 MenuCardTagRenew/base_type = &"MenuEyebrow"
