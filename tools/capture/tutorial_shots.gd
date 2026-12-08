@@ -16,6 +16,13 @@ func _ready() -> void:
 	var size: Vector2i = get_window().size
 	var portrait: bool = size.y > size.x
 	UiScale.set_override(UiMetrics.create("Android", 320, 1.0, 1.0, size, Rect2i()))
+	var dir: String = "user://tutorial_shots_%d" % Time.get_ticks_usec()
+	DirAccess.make_dir_recursive_absolute(dir)
+	SaveService.set_path_override(dir.path_join("save.cfg"))
+	var done: bool = OS.get_environment("SHOT_DONE") != ""
+	if done:
+		SaveService.set_section(&"tutorial", {"done": PackedStringArray(["basics"])})
+		SaveService.set_section(&"progress", {"xp": 40, "lessons": ["basics"]})
 	var menu: Control = (load(MENU_SCENE) as PackedScene).instantiate()
 	add_child(menu)
 	var stack: MenuStack = menu.get_node("MenuStack") as MenuStack
@@ -26,7 +33,7 @@ func _ready() -> void:
 	stack.push(screen)
 	for _f: int in 6:
 		await get_tree().process_frame
-	var tag: String = "portrait" if portrait else "landscape"
+	var tag: String = ("portrait" if portrait else "landscape") + ("-basics-done" if done else "")
 	var page: int = 0
 	while true:
 		await RenderingServer.frame_post_draw
