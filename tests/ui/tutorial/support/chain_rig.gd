@@ -238,10 +238,18 @@ func ring_problems(label: String, step: TutorialLeadInDef) -> Array[String]:
 			lines.append("%s: no unit under the ring (selector %s)" % [label, step.unit.type_id])
 		elif unit.in_field and not ring.grow(ring.size.y / 4.0).has_point(unit.point):
 			lines.append("%s: the ring %s is not on the unit at %s" % [label, ring, unit.point])
-	if mark.card_open() and not mark.see_through():
+	# Over a modal the plate stays opaque and the ring is drawn above it (row 113).
+	if mark.card_open() and not mark.see_through() and not _in_modal(mark.target_control()):
 		if mark.card_rect().intersection(ring).get_area() > OVERLAP_PX2:
 			lines.append("%s: the card %s hides the ring %s" % [label, mark.card_rect(), ring])
 	return lines
+
+
+## Whether `node` stands in a modal (the pause menu): its card is never see-through there.
+func _in_modal(node: Node) -> bool:
+	while node != null and not node is ModalFrame:
+		node = node.get_parent()
+	return node != null
 
 
 ## Does what the player does to pass `step`; false when the sweep has no hand for its kind.

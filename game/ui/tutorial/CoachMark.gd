@@ -33,8 +33,9 @@ extends Control
 ## When the beat is `stalled()` the card shows a hint line and the ring turns amber and doubles (a
 ## shape change as well as a colour). The ring blinks unless `reduced` (the Reduced effects
 ## switch): then there is no Tween at all.
-## Looks come from `theme.tres`: PauseCard (GuideCardThrough while see-through), PauseButton,
-## PausePrimary and PauseMuted for the card, GuideTokens for the ring. No colour literal.
+## Looks come from `theme.tres`: PauseCard (GuideCardThrough while see-through, never over a
+## modal), PauseButton, PausePrimary and PauseMuted for the card, GuideTokens for the ring. No
+## colour literal.
 
 ## The foot of an icon-over-word button that holds its word (the hand leaves it uncovered).
 const BUTTON_WORD_SHARE: float = 0.4
@@ -581,7 +582,7 @@ func _move_ring(ring: Rect2) -> void:
 	if ring != _ring_now:
 		_ring_now = ring
 		_show_ring()
-	var through: bool = _meets(ring)
+	var through: bool = _meets(ring) and not _modal_now
 	if through != _through_now:
 		_set_through(through)
 
@@ -682,10 +683,13 @@ func _dock_over_modal(roomy: bool) -> Rect2:
 	return cut if GuideDock.has_room(cut, _dp) else _dock
 
 
-## The card's look and touch for see-through or not: the variation and the mouse filters only.
+## The card's look and touch for see-through or not: the variation and the mouse filters only. Over
+## a modal (the pause menu) the plate is never see-through: the card would print over the menu's own
+## text (the lesson's goal), so it hides that text while it shows (row 113, option A); the ring and
+## the hand still point at the target, and the body still lets every touch through.
 func _set_through(through: bool) -> void:
-	_through_now = through
-	_card.theme_type_variation = THROUGH_VARIATION if through else CARD_VARIATION
+	_through_now = through and not _modal_now  # Over a modal the plate stays opaque (row 113).
+	_card.theme_type_variation = THROUGH_VARIATION if _through_now else CARD_VARIATION
 	var filter: Control.MouseFilter = (
 		Control.MOUSE_FILTER_IGNORE if through or _modal_now else Control.MOUSE_FILTER_STOP
 	)

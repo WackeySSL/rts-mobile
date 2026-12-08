@@ -525,7 +525,7 @@ func _through(label: String, beat: TutorialBeatDef, card: Rect2, scope: Node) ->
 	var overlap: Rect2 = card.intersection(_on_screen(target))
 	if overlap.get_area() <= OVERLAP_PX2:
 		return lines
-	if not _mark.see_through():
+	if not _mark.see_through() and scope == _layer:  # Over a modal the plate stays opaque (row 113).
 		lines.append("%s: the card covers %s but is not see-through" % [label, _path(target)])
 	var body: Control = _mark.find_child("Card", true, false) as Control
 	if body.mouse_filter != Control.MOUSE_FILTER_IGNORE:
