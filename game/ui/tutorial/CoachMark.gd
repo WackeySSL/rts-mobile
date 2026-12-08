@@ -614,7 +614,8 @@ func _layout_card(ring: Rect2) -> void:
 		_arm_open = false
 		_open = roomy  # A new beat or a stall opens the card; with no room only the tab shows.
 	_tab.visible = roomy or slotted
-	_tab.place(roomy, _dock, _tab_slot, mirror, _dp)
+	var dock: Rect2 = _dock_over_modal(roomy)
+	_tab.place(roomy, dock, _tab_slot, mirror, _dp)
 	_tab.show_open(_open)
 	var shown: bool = not _gap and (_open or not _tab.visible)
 	_card.visible = shown
@@ -622,7 +623,7 @@ func _layout_card(ring: Rect2) -> void:
 		_card_box = Rect2()
 		_through_now = false
 		return
-	var stand: Rect2 = _dock
+	var stand: Rect2 = dock
 	if not roomy:
 		var width: float = minf(settings.card_max_width_dp * _dp, _room.size.x)
 		stand = Rect2(
@@ -653,6 +654,32 @@ func _layout_card(ring: Rect2) -> void:
 		_fit.next.visible = false  # Next shows over a modal only where it clears every button of it.
 	if not roomy:
 		_tab.place(false, _dock, _tab_slot, mirror, _dp)
+
+
+## The dock the card stands in: `_dock`, cut over a modal so the card ends 8 dp before the first of
+## the modal's buttons that reach into it, while the cut keeps room for the card (NS20: the pause
+## menu's RESUME stands under the dock's scope-side corner sideways). The tab always takes touches
+## and the prompt would run into the button's word, so the card stays off the menu where it can;
+## where the cut has no room it stands in the whole dock, see-through over the button.
+func _dock_over_modal(roomy: bool) -> Rect2:
+	var modal: Node = _modal_of(_target) if _modal_now else null
+	if modal == null or not roomy:
+		return _dock
+	var gap: float = 8.0 * _dp
+	var start: float = _dock.position.x
+	var end: float = _dock.end.x
+	var band: Rect2 = _dock.grow(gap)
+	for node: Node in modal.find_children("*", "BaseButton", true, false):
+		var button: Control = node as Control
+		var box: Rect2 = button.get_global_rect()
+		if not button.is_visible_in_tree() or not band.intersects(box):
+			continue
+		if mirror:
+			start = maxf(start, box.end.x + gap)
+		else:
+			end = minf(end, box.position.x - gap)
+	var cut: Rect2 = Rect2(start, _dock.position.y, end - start, _dock.size.y)
+	return cut if GuideDock.has_room(cut, _dp) else _dock
 
 
 ## The card's look and touch for see-through or not: the variation and the mouse filters only.

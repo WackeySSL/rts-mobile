@@ -126,8 +126,6 @@ const STILL_SCROLLS: Dictionary[StringName, StringName] = {
 	&"settings_dev": &"NS11",
 	&"music_picker": &"NS12",
 	&"tutorial": &"NS19",
-	&"pause": &"NS20",
-	&"pause_mission": &"NS20",
 	# The sell question of the command bar is wider than the upright phone (NS20 owns the dialogs).
 	&"confirm": &"NS20b",
 	&"result_skirmish_offer": &"NS21",
