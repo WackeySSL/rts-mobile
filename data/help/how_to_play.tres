@@ -1010,7 +1010,7 @@ body = "Tap Surrender in the pause menu. A question appears. Keep playing closes
 script = ExtResource("3_ent")
 id = &"winning-result"
 title = "The result screen"
-body = "When the match ends, a screen shows VICTORY, DEFEAT or DRAW and the time the match took. It lists the units built, units lost, buildings lost and credits harvested, for you and the enemy. A match from the main menu also shows the XP you earned and your rank bar filling up. Play again starts a new match with the same setup. Back, or the phone's Back button, returns to the main menu. After a lesson it returns to the Tutorial screen, and Play again plays that lesson again."
+body = "When the match ends, a screen shows VICTORY, DEFEAT or DRAW and the time the match took. It lists the units built, units lost, buildings lost and credits harvested, for you and the enemy. A match from the main menu also shows the XP you earned and your rank bar filling up, with RANK UP in front of the XP when you reach a new rank. Play again starts a new match with the same setup. Back, or the phone's Back button, returns to the main menu. After a lesson it returns to the Tutorial screen, and Play again plays that lesson again."
 
 [sub_resource type="Resource" id="e140"]
 script = ExtResource("3_ent")
@@ -1192,7 +1192,7 @@ body = "The pause menu says MISSION and the mission's title, and lists every obj
 script = ExtResource("3_ent")
 id = &"missions-result"
 title = "The mission result"
-body = "The result says VICTORY or DEFEAT and lists the mission's objectives, each with its mark and its word (DONE, FAILED, BONUS, or MISSED for one you did not reach in time). After a win it shows three stars and how many you have, such as 2/3: one for the win, one when every bonus objective is done and one for a fast win; a star you earn for the first time says NEW. It also says how many people you rescued and how many objects you delivered, when there were any. NEXT MISSION starts the next mission of the chapter (after a win, when there is one), RETRY plays the same mission again from the start, and MISSIONS goes back to the list"
+body = "The result says VICTORY or DEFEAT and lists the mission's objectives, each with its mark and its word (DONE, FAILED, BONUS, or MISSED for one you did not reach in time). After a win it shows three stars and how many you have, such as 2/3: one for the win, one when every bonus objective is done and one for a fast win; a star you earn for the first time says NEW. It also says how many people you rescued and how many objects you delivered, when there were any. NEXT MISSION starts the next mission of the chapter (after a win, when there is one), RETRY plays the same mission again from the start, and MISSIONS goes back to the list. The three buttons stand in one row at the bottom."
 
 [sub_resource type="Resource" id="e165"]
 script = ExtResource("3_ent")
