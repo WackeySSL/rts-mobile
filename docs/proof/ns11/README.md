@@ -9,4 +9,4 @@ Renders at 3x of the floor phones: 1920x1080 = 640x360 dp (`smallest`), 1080x192
   names the pause menu.)
 
 Deviations from the mockups: word-only tabs (no icons yet), the build drawer's tab look, a GAME tab
-the mockups did not draw, sliders narrower than the mockup's.
+the mockups did not draw. Round 2: sideways each tab's name column is as wide as its widest name, the slider takes the rest; the Battle music row reads "BATTLE MUSIC ›", left-aligned.
