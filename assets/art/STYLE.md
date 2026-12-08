@@ -1855,10 +1855,11 @@ follow the anti-air building in each faction's roster (Structures tab; each need
 - **Four pads are the point.** `BuildingDef.pad_offsets` puts the pads on the four corner cells of the footprint,
   so each model has one flat pad at the centre of each corner cell, ringed in team colour (the group `padring`;
   `tests/art/test_airfield_art.gd` pins the four centres against the data). The Flight Yard's pads are concrete
-  squares in an iron frame with a lamp cross; the Glide Deck's are round white discs on a titanium rim with a dark
-  cross and no lamp (Michael, 2026-12-07: a lamp does not stand on a landing pad; its light is the tower's beacon). A pad is flat (0.1 to 0.2 tile), so an aircraft that stands on it hides nothing of the building.
+  squares in an iron frame with a dark iron cross; the Glide Deck's are round white discs on a titanium rim with a
+  dark cross. No pad carries a lamp, and no mast or light stands on or by one (Michael, 2026-12-07: a lamp does not
+  stand on a landing pad; each airfield's light is on its tower). A pad is flat (0.1 to 0.2 tile), so an aircraft that stands on it hides nothing of the building.
 - **What stands between the pads.** The Flight Yard has a long low concrete hangar under a rust roof with a wide team
-  band between two wall segments, an open four-legged steel mast with a team-banded lamp cab, and two olive fuel
+  band between two wall segments, an open four-legged steel mast with a team-banded cab and a lamp on its roof, and two olive fuel
   drums with team rings. The Glide Deck has a low white hexagonal terminal with a glass ribbon and a team band, one
   slim white pylon with a flat-lidded glass cab and a mint beacon on its lid (no spire) and two white battery cabinets with team
   stripes, all on a graphite plinth deck.
@@ -4644,3 +4645,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-03 | v1.121 (P281, lane s7, v1.120 is P889's; plan `docs/plans/2026-11-09-ground-support.md`, "Life effects", "Repair effects"): the repair buildings and medics get their effects from `REPAIRED`: welding flashes and sparks, the Drone Dock's drone out and back, a warm or mint glow on a healed unit; a new shader mode (7, tinted glow), `glow_tints` and turned JET streaks; numbers in `data/life_settings.tres` (`repair_*`); live rows on the gallery's Life page. Look approved by Michael 2026-12-03. |
 | 2026-12-07 | v1.122 (P609 and P609b, lane s10, v1.121 is P281's; "Treadline UI look", new subsection "HUD corners v3"): the battle HUD's own controls in the file's square look, with Michael's approvals (P609 2026-12-03: round BUILD kept, power green #6D8745; P609b 2026-12-07: the strike foot inside its ring, `GroupKey`, `HudPlate`). |
 | 2026-12-07 | v1.123 (P645b, art-director, Michael's grounded-buildings rule): the Zenith (`renew_space`) is a grounded control centre (lab wing, office block, a large slewing dish on the roof, a lattice mast; the lift is gone, the dish is the `anim`, 12 frames at 200 ms) and the Dusk Array (`renew_strike`) a launch site with a missile standing ready (its `launch` emitter at the tip; the `anim` is one ready light climbing the gantry, 4 frames at 220 ms). STYLE: the Buildings and space-centre rows, the canvas rows, the Dusk Array and Zenith bullets, "Grounded Facet buildings". |
+| 2026-12-08 | v1.124 (row 109, lane s7, v1.123 is P645b's; "The airfields"): the Flight Yard (`fossil_airfield`) follows Michael's airfield rule of 2026-12-07: its pad crosses are dark iron, not lamps, its 16 pad-edge lamps are gone, and its light is the lamp on the steel mast's cab roof, made larger (0.18 tile) so it reads at zoom 1. `test_airfield_art` keeps both airfields' lights on their towers and every pad clear of lights and masts. |
