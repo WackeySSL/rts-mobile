@@ -122,7 +122,9 @@ var _glyphed: Array[Button] = []  ## Every button with a glyph, for the dp step.
 var _emblem: TextureRect
 var _badge: PanelContainer
 var _side: StringName = FALLBACK_SIDE
-var _title: Label
+## The card's title (the map's, the lesson's or the mission's), one line that runs where it is
+## longer than the card (Michael's rule for lines that cannot stand in full; NS20).
+var _title: TickerLabel
 var _kicker: Label
 var _objective: Label
 var _objective_row: HBoxContainer  ## The skirmish's (or a lesson's) one checklist line.
@@ -243,9 +245,10 @@ func _build_card() -> void:
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(words)
 	_kicker = add_label(words, KICKER, &"PauseMuted")
-	_title = add_label(words, "", &"CapsTitle")
-	_title.clip_text = true
-	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_title = TickerLabel.new()
+	_title.name = &"CardTitle"
+	_title.label_variation = &"CapsTitle"
+	words.add_child(_title)
 	var item: HBoxContainer = HBoxContainer.new()
 	_loose.append(item)
 	rows.add_child(item)
@@ -725,6 +728,7 @@ func _on_help_changed(_screen: MenuScreen) -> void:
 		_close_help()
 		_show_chips()  # The Settings screen may have changed the audio steps,
 		_mission.follow_prefs()  # and Reduced effects (a long objective line stops or runs).
+		_title.follow_prefs()
 		_place_banner()
 		if visible and _resume != null:
 			_resume.grab_focus()

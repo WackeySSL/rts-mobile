@@ -146,6 +146,8 @@ func test_the_card_shows_the_map_the_goal_the_time_and_the_losses() -> void:
 	var texts: Array[String] = []
 	for label: Node in _menu().find_children("*", "Label", true, false):
 		texts.append((label as Label).text)
+	for line: Node in _menu().find_children("*", "TickerLabel", true, false):
+		texts.append((line as TickerLabel).text)  # The card's title runs where it is long (NS20).
 	assert_array(texts).contains(["SKIRMISH", "KESTREL FLATS", "Time 1:05", "Units lost: 3"])
 	assert_array(texts).contains([PauseMenu.OBJECTIVE])
 
