@@ -51,6 +51,7 @@ func _ready() -> void:
 	add_child(menu)
 	var stack: MenuStack = menu.get_node("MenuStack") as MenuStack
 	stack.slide_ms = 0
+	MenuBackdrop.attach(stack)
 	var below: MenuScreen = MoreLevel.new()
 	stack.push(below)
 	var rank: RankScreen = RankScreen.new()
