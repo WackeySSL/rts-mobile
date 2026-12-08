@@ -109,7 +109,9 @@ func test_next_done_and_locked_rows() -> void:
 	_won({&"c1m1": 2})
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
 	assert_str(_text(&"c1m1", &"State")).is_equal("DONE")
-	assert_str(_text(&"c1m1", &"Stars")).is_equal("2/3")
+	# The stars alone, no "2/3" beside them (NS14): two lit, one empty.
+	assert_str(_text(&"c1m1", &"Stars")).is_equal("")
+	assert_int(_end(&"c1m1").get_child_count()).is_equal(MissionDef.MAX_STARS)
 	assert_str(_text(&"c1m2", &"State")).is_equal("NEXT")
 	assert_str(_text(&"c1m2", &"Play")).is_equal("PLAY ›")
 	assert_str(_text(&"c1m3", &"State")).is_equal("Win mission 2 first")
@@ -239,6 +241,67 @@ func test_a_long_chapter_pages_at_the_floors() -> void:
 	_progression.call("bind", _save, null, null, Fixture.catalog(6))
 	await _open(UiProfiles.smallest_phone()[&"smallest"])
 	assert_bool(_screen.pager.visible).is_false()  # Six missions: one page sideways.
+
+
+## The rows fill down each column (the mockup): on every page the left column holds the page's
+## first `rows` missions in order, top to bottom, the right column the next ones (NS14), at both
+## floors and with a chapter of 6 and of 9.
+func test_rows_fill_down_each_column_page_by_page() -> void:
+	for count: int in [6, 9]:
+		_progression.call("bind", _save, null, null, Fixture.catalog(count))
+		for key: StringName in [&"smallest", &"smallest_portrait"]:
+			await _open(UiProfiles.smallest_phone()[key])
+			var list: PagedList = _screen.find_child("Rows", true, false) as PagedList
+			var ids: Array = Fixture.catalog(count).chapter(1).missions.map(
+				func(def: MissionDef) -> StringName: return def.id
+			)
+			for page: int in list.pages():
+				await await_idle_frame()
+				var first: int = page * list.per_page()
+				for slot: int in mini(list.per_page(), ids.size() - first):
+					var label: String = "%d %s p%d slot %d" % [count, key, page, slot]
+					var here: Rect2 = _screen.row(ids[first + slot]).get_global_rect()
+					var top: Rect2 = _screen.row(ids[first]).get_global_rect()
+					var column: int = slot / list.rows()
+					var row: int = slot % list.rows()
+					var step: Vector2 = here.position - top.position
+					assert_bool(column == 0).override_failure_message(label).is_equal(
+						is_zero_approx(step.x)
+					)
+					var row_px: float = UiScale.dp(56.0) + UiScale.dp(MissionsScreen.ROW_GAP_DP)
+					assert_float(step.y).override_failure_message(label).is_equal_approx(
+						row * row_px, 1.0
+					)
+				_screen.pager_next.pressed.emit()
+			_close()
+			UiScale.clear_override()
+	_progression.call("bind", _save, null, null, Fixture.catalog(6))
+
+
+## Every shipped chapter fits one page at the four floor profiles (with and without a cutout, both
+## ways): no pager, every mission shown (NS14).
+func test_every_shipped_chapter_fits_one_page_at_the_floors() -> void:
+	_progression.call("bind", _save, null)  # The shipped catalog.
+	var book: MissionBook = _progression.get("missions") as MissionBook
+	for key: StringName in [
+		&"smallest", &"smallest_portrait", &"smallest_cut", &"smallest_cut_portrait"
+	]:
+		await _open(UiProfiles.smallest_phone()[key])
+		for chapter: MissionChapterDef in book.catalog.chapters:
+			_screen.pick_side(chapter.side)
+			await await_idle_frame()
+			var list: PagedList = _screen.find_child("Rows", true, false) as PagedList
+			var label: String = "%s %s" % [key, chapter.side]
+			assert_int(list.pages()).override_failure_message(label).is_equal(1)
+			assert_bool(_screen.pager.visible).override_failure_message(label).is_false()
+			for def: MissionDef in chapter.missions:
+				(
+					assert_bool(_screen.row(def.id).is_visible_in_tree())
+					. override_failure_message("%s %s" % [label, def.id])
+					. is_true()
+				)
+		_close()
+		UiScale.clear_override()
 
 
 func _open(profile: UiMetrics) -> void:
