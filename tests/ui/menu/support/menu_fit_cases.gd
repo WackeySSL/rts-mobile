@@ -119,7 +119,6 @@ const EXEMPT: Dictionary[String, String] = {
 ## own entries, and NS23 pins the list empty.
 const STILL_SCROLLS: Dictionary[StringName, StringName] = {
 	&"skirmish": &"NS13",
-	&"briefing": &"NS15",
 	&"rank": &"NS16",
 	&"settings": &"NS11",
 	&"settings_dev": &"NS11",

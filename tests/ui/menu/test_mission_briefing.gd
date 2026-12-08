@@ -335,7 +335,7 @@ func test_start_is_the_one_primary_and_in_view_at_six_sizes() -> void:
 		var safe: Rect2 = UiScale.safe_rect_base().intersection(full).grow(TOLERANCE_PX)
 		assert_bool(safe.encloses(rect)).override_failure_message("%s %s" % [label, rect]).is_true()
 		assert_float(rect.size.y).override_failure_message(label).is_greater_equal(
-			UiScale.dp(64.0) - TOLERANCE_PX
+			UiScale.dp(MissionBriefing.START_DP.y) - TOLERANCE_PX
 		)
 		# No label wrapped to a column of letters: each shown one is wider than its widest word.
 		for node: Node in _briefing.find_children("*", "Label", true, false):
@@ -379,6 +379,52 @@ func test_start_is_the_one_primary_and_in_view_at_six_sizes() -> void:
 
 ## The menu at `size` (its phone's dp), the Missions screen and over it the briefing of `c1m1`
 ## with the skirmish map and the rig's mission.
+## Two tabs (NS15): MAP & GOALS open first with the map, the title, the hook and the objectives;
+## BRIEFING with the sides, the commander and the paged text, which carries the briefing and the
+## chapter's title and hook (moved from the Missions screen). The pager shows only on BRIEFING and
+## only while its text has two pages or more, and turns that text.
+func test_the_two_tabs_split_the_briefing() -> void:
+	await _open_with(UiProfiles.smallest_phone()[&"smallest"])
+	var words: Array[String] = []
+	for button: Node in _briefing.tabs.get_children():
+		words.append((button as Button).tooltip_text)
+	assert_array(words).is_equal(["MAP & GOALS", "BRIEFING"])
+	assert_int(_briefing.tabs.selected).is_equal(0)
+	var goals: Control = _briefing.panes[0]
+	var brief: Control = _briefing.panes[1]
+	for part: String in ["MapPreview", "Title", "Hook", "Objectives"]:
+		assert_bool(goals.is_ancestor_of(goals.find_child(part, true, false))).is_true()
+	for part: String in ["Sides", "Commander", "BriefText"]:
+		assert_bool(brief.is_ancestor_of(brief.find_child(part, true, false))).is_true()
+	assert_bool(goals.visible and not brief.visible).is_true()
+	assert_bool(_briefing.pager.visible).is_false()
+	_briefing.tabs.select(1)
+	await await_idle_frame()
+	assert_bool(brief.visible and not goals.visible).is_true()
+	var text: PagedText = _briefing.brief_text
+	assert_bool(_briefing.pager.visible).is_equal(text.pages() > 1)
+	var shown: Array[String] = []
+	for page: int in text.pages():
+		for label: Label in text.body_labels():
+			if label.visible:
+				shown.append(label.text)
+		_briefing.pager_next.pressed.emit()
+	var chapter_hook: String = tr(MissionText.chapter_key(1, "hook"))
+	assert_bool(" ".join(shown).contains(chapter_hook.left(20))).is_true()
+	_briefing.tabs.select(0)
+	assert_bool(_briefing.pager.visible).is_false()
+
+
+## An objective line is 24 dp (the plan's budget): the list's badge is drawn 24 dp across, the
+## map's stays 32.
+func test_an_objective_line_is_24_dp() -> void:
+	await _open(ScreenSizes.LANDSCAPE[0])
+	for row: Node in (_briefing.find_child("Objectives", true, false) as Node).get_children():
+		var badge: NumberBadge = row.get_child(0) as NumberBadge
+		assert_float(badge.size.y).is_equal_approx(UiScale.dp(24.0), 0.5)
+		assert_float((row as Control).size.y).is_less_equal(UiScale.dp(24.0) + 0.5)
+
+
 func _open(size: Vector2i, rules: MissionRulesDef = null) -> void:
 	await _open_with(_profile(size), rules)
 

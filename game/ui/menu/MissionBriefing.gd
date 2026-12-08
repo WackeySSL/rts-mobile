@@ -1,23 +1,27 @@
 class_name MissionBriefing
 extends MenuScreen
-## The mission briefing (ADR 0056 section 14, plan row P709): a tap on an open row of the Missions
-## screen pushes it; START MISSION (the one primary action) starts the mission through
-## `MenuFlow.start_mission`, once, and the back link returns to the list. It shows the mission's
-## title and hook; the map (Michael's "ret" of 2026-12-01: where you start, where you go, what the
-## picture is): the quiet ground (`MapPreview.quiet`) with the areas the shown objectives name
-## outlined, never a hidden objective's area, an item or a holding site, and over it `BriefingMap`:
-## a "YOU" and an "ENEMY" pin at the starts, a numbered badge on each place (the same number in
-## front of that objective in the list; an objective with no place has none) and a dashed line from
-## YOU to badge 1; the player's side and the enemy's (emblem and name, "You" and "Enemy"); the
-## side's commander over the briefing text (`mission.<id>.brief`, shown once it has words); the
-## objectives the player is told at the start (primary, then the conditions, then BONUS), each with
-## its glyph and its word as on the card; and, once won, the best stars ("2/3") and the best time.
-## Sideways the picture stands left of the words, a square as tall as the room under the title
-## (at most 46 % of the safe width); upright one column, the picture up to the column's width and
-## 40 % of the visible height, so a tablet's is no thumbnail. START stands in the footer bar beside
-## the back link and fills the rest of the bar, in both orientations (the look Michael approved,
-## 2026-12-01), so it is in view however far a long briefing scrolls. Its words and the best time's
-## are in `data/missions/text_en.tres`. No ad is asked for here (ADR 0056 section 16).
+## The mission briefing (ADR 0056 section 14, plan rows P709 and NS15, ADR 0066): a tap on an open
+## row of the Missions screen pushes it; START MISSION (the one primary action) starts the mission
+## through `MenuFlow.start_mission`, once, and the back link returns to the list. Two tabs on a
+## `MenuTabs` row, so it never scrolls:
+## - MAP & GOALS: the map (Michael's "ret" of 2026-12-01: where you start, where you go, what the
+##   picture is): the quiet ground (`MapPreview.quiet`) with the areas the shown objectives name
+##   outlined, never a hidden objective's area, an item or a holding site, and over it
+##   `BriefingMap`: a "YOU" and an "ENEMY" pin at the starts, a numbered badge on each place (the
+##   same number in front of that objective in the list; an objective with no place has none) and
+##   a dashed line from YOU to badge 1; beside it (under it upright) the mission's title and hook
+##   and the objectives the player is told at the start (primary, then the conditions, then BONUS),
+##   each with its glyph and its word as on the card. Sideways the picture is a square as tall as
+##   the room under the tabs (at most 46 % of the safe width); upright up to the column's width
+##   and 40 % of the visible height, so a tablet's is no thumbnail.
+## - BRIEFING: the player's side and the enemy's (emblem and name, "You" and "Enemy") and, once
+##   won, the best stars ("2/3") and the best time; beside them (under them upright) the side's
+##   commander over the briefing text (`mission.<id>.brief`, shown once it has words) and the
+##   chapter's title and hook (moved here from the Missions screen), on a `PagedText` that the
+##   footer pager turns when it is longer than the room.
+## START stands in the footer bar beside the back link and fills the rest of the bar on both tabs
+## (the look Michael approved, 2026-12-01). Its words and the best time's are in
+## `data/missions/text_en.tres`. No ad is asked for here (ADR 0056 section 16).
 
 const GLYPHS: String = "res://assets/art/svg/icons/%s.svg"
 const STAR_ART: Texture2D = preload("res://assets/art/svg/icons/glyph_star.svg")
@@ -26,11 +30,15 @@ const SIDE_WORDS: Dictionary[StringName, StringName] = MissionsScreen.SIDE_WORDS
 const TOKENS: StringName = &"HudTokens"
 const BEST_TIME: StringName = &"mission.briefing.best_time"  ## "Best time %d:%02d".
 const START_MISSION: StringName = &"mission.briefing.start"
-const START_DP: Vector2 = Vector2(0.0, 64.0)
+const TAB_GOALS: String = "MAP & GOALS"
+const TAB_BRIEF: String = "BRIEFING"
+## The NS5 mockup's footer: 48 dp (64 before NS15) leaves MAP & GOALS its room sideways.
+const START_DP: Vector2 = Vector2(0.0, 48.0)
 const PREVIEW_DP: float = 200.0  ## The picture's least side; it grows to the room it has.
 const WIDE_SHARE: float = 0.46  ## Sideways the picture is at most this share of the safe width.
 const TALL_SHARE: float = 0.4  ## Upright it is at most this share of the visible height.
 const GLYPH_DP: float = 22.0
+const LIST_PIN_DP: float = 10.0  ## The list's badge: 24 dp across, so an objective line is 24 dp.
 const EMBLEM_DP: float = 28.0
 const ROLE_ORDER: Array[int] = [
 	MissionObjectiveDef.Role.PRIMARY,
@@ -45,9 +53,18 @@ var flow: Node = null
 var progression: Node = null
 var scenario: ScenarioDef = null
 
+## The tab row and its two panes (MAP & GOALS, BRIEFING).
+var tabs: MenuTabs
+var panes: Array[BoxContainer] = []
+## The BRIEFING tab's text: the commander's briefing and the chapter's hook, paged.
+var brief_text: PagedText
+
 var _body: BoxContainer
 var _left: VBoxContainer
 var _right: VBoxContainer
+var _brief_left: VBoxContainer
+var _sides: BoxContainer
+var _commander: Label
 var _preview: TextureRect
 var _start: Button
 var _starting: bool = false
@@ -55,30 +72,38 @@ var _wide: bool = false
 
 
 func _ready() -> void:
+	top_left = true  # The tabs stand at the top left, as a `MenuLevel`'s title does.
 	super()
 	MissionText.register()
 	MapSelectText.register()
 	MainMenuText.register()
 	ResultText.register()
 	var rules: MissionRulesDef = _scenario().mission if _scenario() != null else null
-	_label(column, tr(def.text_key("title")).to_upper(), &"CapsTitle").name = &"Title"
-	_body = BoxContainer.new()
-	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_child(_body)
-	_left = VBoxContainer.new()
-	_right = VBoxContainer.new()
-	_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_child(_left)
-	_body.add_child(_right)
-	_words(column, def.text_key("hook"), &"").name = &"Hook"
-	column.move_child(_body, column.get_child_count() - 1)  # The hook stands over the body.
+	tabs = MenuTabs.new()
+	tabs.name = &"Tabs"
+	column.add_child(tabs)
+	tabs.set_tabs(PackedStringArray([tr(TAB_GOALS), tr(TAB_BRIEF)]))  # Words only, as Settings'.
+	_body = _pane(&"Goals")
+	_left = _part(_body, false)
+	_right = _part(_body, true)
 	_build_preview(rules)
-	_build_sides()
-	var commander: StringName = StringName("mission.commander.%s.name" % def.side)
-	_words(_right, commander, &"CapsTitle").name = &"Commander"
-	_words(_right, def.text_key("brief"), &"").name = &"Brief"
+	_label(_right, tr(def.text_key("title")).to_upper(), &"CapsTitle").name = &"Title"
+	_words(_right, def.text_key("hook"), &"").name = &"Hook"
 	_build_objectives(rules)
+	var brief: BoxContainer = _pane(&"Brief")
+	_brief_left = _part(brief, false)
+	var brief_right: VBoxContainer = _part(brief, true)
+	_build_sides()
 	_build_best()
+	var commander: StringName = StringName("mission.commander.%s.name" % def.side)
+	_commander = _words(brief_right, commander, &"CapsTitle")
+	_commander.name = &"Commander"
+	brief_text = PagedText.new()
+	brief_text.name = &"BriefText"
+	brief_text.title_variation = &"MenuEyebrow"
+	brief_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	brief_right.add_child(brief_text)
+	brief_text.set_blocks(_brief_blocks())
 	_start = Button.new()
 	_start.name = &"StartButton"
 	_start.theme_type_variation = &"MenuPrimary"
@@ -91,7 +116,12 @@ func _ready() -> void:
 	use_footer()
 	hint_label.visible = false  # START takes the bar's free width.
 	back_link.get_parent().add_child(_start)
+	tabs.tab_changed.connect(_show_tab)
+	brief_text.page_changed.connect(_on_page_changed)
+	for part: Control in [tabs, _brief_left, _commander]:
+		part.minimum_size_changed.connect(_feed_brief)  # Text and turns settle a frame late.
 	_apply()
+	_show_tab(0)
 
 
 func screen_name() -> String:
@@ -124,19 +154,105 @@ func _show_start() -> void:
 	UiWait.hold(_start, _starting)
 
 
-## Sideways the whole safe width with the picture left of the words; upright the base column.
+## The whole safe width; sideways the picture left of the goals and the sides left of the text,
+## upright one column each.
 func _apply() -> void:
 	super()
 	if _body == null or _start == null:
 		return
 	_wide = not HudLayout.is_portrait()
-	if _wide:
-		column.custom_minimum_size.x = column_room_px()
-	_body.vertical = not _wide
+	column.custom_minimum_size.x = column_room_px()
 	var gap: int = roundi(UiScale.dp(GAP_DP))
-	for box: BoxContainer in [_body, _left, _right]:
+	for pane: BoxContainer in panes:
+		pane.vertical = not _wide
+		pane.add_theme_constant_override("separation", gap)
+	_sides.vertical = _wide  # Sideways the two sides stand one over the other.
+	for box: BoxContainer in [_left, _right, _brief_left, _sides]:
 		box.add_theme_constant_override("separation", gap)
-	_size_preview.call_deferred()  # After the layout: it reads the room the title leaves.
+	_feed_brief()
+	_size_preview.call_deferred()  # After the layout: it reads the room the tabs leave.
+
+
+## The room the briefing text may fill: sideways the width right of the sides.
+func page_room_px() -> Vector2:
+	var room: Vector2 = super()
+	if _wide and _brief_left != null:
+		var left: float = _brief_left.get_combined_minimum_size().x + UiScale.dp(GAP_DP)
+		room.x = maxf(room.x - left, 0.0)
+	return room
+
+
+## Shows the pane of tab `index`; BRIEFING takes the pager, shown while its text has 2+ pages.
+func _show_tab(index: int) -> void:
+	for at: int in panes.size():
+		panes[at].visible = at == index
+	if index == 1:
+		bind_pager(brief_text, _brief_reserved_px())
+		show_page(brief_text.page(), brief_text.pages())
+	_on_page_changed(brief_text.page(), brief_text.pages())
+
+
+func _on_page_changed(_page: int, pages: int) -> void:
+	pager.visible = tabs.selected == 1 and pages > 1
+
+
+## The height over the briefing text inside the room: the tabs, upright the sides and the best,
+## and the commander's name, each with its gap.
+func _brief_reserved_px() -> float:
+	var gap: float = UiScale.dp(GAP_DP)
+	var high: float = tabs.get_combined_minimum_size().y
+	high += float(column.get_theme_constant(&"separation"))
+	if not _wide:
+		high += _brief_left.get_combined_minimum_size().y + gap
+	if _commander.visible:
+		high += _commander.get_combined_minimum_size().y + gap
+	return high
+
+
+func _feed_brief() -> void:
+	if brief_text != null:
+		brief_text.reserved_px = _brief_reserved_px()
+
+
+## The text's blocks: the commander's briefing (once it has words), then the chapter's title and
+## hook (the Missions screen's before NS15).
+func _brief_blocks() -> Array[PagedText.Block]:
+	var blocks: Array[PagedText.Block] = []
+	var brief: String = tr(def.text_key("brief"))
+	if brief != String(def.text_key("brief")):
+		blocks.append(PagedText.Block.new("", brief))
+	var chapter: MissionChapterDef = _chapter()
+	if chapter != null:
+		var title: String = tr(MissionText.chapter_key(chapter.number, "title")).to_upper()
+		var hook_key: StringName = MissionText.chapter_key(chapter.number, "hook")
+		if tr(hook_key) != String(hook_key):
+			blocks.append(PagedText.Block.new(title, tr(hook_key)))
+	return blocks
+
+
+func _chapter() -> MissionChapterDef:
+	var book: MissionBook = _progression().get(&"missions") as MissionBook
+	var catalog: MissionCatalog = book.catalog if book != null else null
+	return catalog.chapter_for_side(def.side) if catalog != null else null
+
+
+## A tab's pane under the tabs (hidden until its tab opens).
+func _pane(pane_name: StringName) -> BoxContainer:
+	var pane: BoxContainer = BoxContainer.new()
+	pane.name = pane_name
+	pane.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_child(pane)
+	panes.append(pane)
+	return pane
+
+
+## A column of a pane: the one at the right takes the rest of the width.
+func _part(pane: BoxContainer, rest: bool) -> VBoxContainer:
+	var part: VBoxContainer = VBoxContainer.new()
+	if rest:
+		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pane.add_child(part)
+	return part
 
 
 ## The picture's side: sideways the height between the title block and the footer (the scroll's
@@ -148,7 +264,9 @@ func _size_preview() -> void:
 	var gap: float = UiScale.dp(GAP_DP)
 	var side: float = 0.0
 	if _wide:
-		var room: float = scroll.size.y - _body.position.y - gap * 2.0
+		var top: float = _body.global_position.y - column.global_position.y
+		var frame: float = _preview.get_parent().get_theme_stylebox(&"panel").get_minimum_size().y
+		var room: float = scroll.size.y - top - gap * 2.0 - frame
 		side = minf(room, column_room_px() * WIDE_SHARE)
 	else:
 		side = minf(column.size.x * 0.9, scroll.size.y * TALL_SHARE)
@@ -181,7 +299,7 @@ func _build_preview(rules: MissionRulesDef) -> void:
 	slot.add_child(_preview)
 	_preview.add_child(_labels(rules))
 	scroll.resized.connect(_size_preview, CONNECT_DEFERRED)
-	_body.item_rect_changed.connect(_size_preview, CONNECT_DEFERRED)  # The hook's wrap settled.
+	_body.item_rect_changed.connect(_size_preview, CONNECT_DEFERRED)  # The tabs settled.
 
 
 ## The map's labels: the starts (yours first, "YOU", then "ENEMY") and a badge per place of each
@@ -253,12 +371,14 @@ static func shown_areas(rules: MissionRulesDef) -> Array[StringName]:
 
 ## The player's side and the enemy's: emblem, name and "You" / "Enemy".
 func _build_sides() -> void:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.name = &"Sides"
-	row.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
-	_right.add_child(row)
+	_sides = BoxContainer.new()
+	_sides.name = &"Sides"
+	_brief_left.add_child(_sides)
 	var enemy: StringName = MissionDef.SIDES[1 - MissionDef.SIDES.find(def.side)]
 	for pair: Array in [[def.side, ResultText.YOU], [enemy, ResultText.ENEMY]]:
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
+		_sides.add_child(row)
 		_glyph(row, EMBLEMS.get(pair[0]), EMBLEM_DP)
 		var words: PackedStringArray = PackedStringArray([tr(pair[1]), tr(SIDE_WORDS[pair[0]])])
 		_label(row, tr(MissionCardWords.SEPARATOR).join(words), &"", false)
@@ -268,6 +388,7 @@ func _build_sides() -> void:
 func _build_objectives(rules: MissionRulesDef) -> void:
 	var list: VBoxContainer = VBoxContainer.new()
 	list.name = &"Objectives"
+	list.add_theme_constant_override("separation", 0)  # Lines of 24 dp (plan NS15's budget).
 	_right.add_child(list)
 	var numbers: Array[MissionObjectiveDef] = numbered(rules)
 	for role: int in ROLE_ORDER:
@@ -278,7 +399,7 @@ func _build_objectives(rules: MissionRulesDef) -> void:
 			row.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
 			list.add_child(row)
 			var number: int = numbers.find(objective) + 1
-			var badge: NumberBadge = NumberBadge.new(number)  # Its room kept, unnumbered too.
+			var badge: NumberBadge = NumberBadge.new(number, LIST_PIN_DP)  # Kept, unnumbered too.
 			badge.name = StringName("Number%d" % number)
 			badge.visible = true
 			badge.modulate.a = float(number > 0)
@@ -301,7 +422,7 @@ func _build_best() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.name = &"Best"
 	row.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
-	_right.add_child(row)
+	_brief_left.add_child(row)
 	var stars: int = book.stars(def.id)
 	for index: int in MissionDef.MAX_STARS:
 		var star: TextureRect = _glyph(row, STAR_ART, GLYPH_DP)
