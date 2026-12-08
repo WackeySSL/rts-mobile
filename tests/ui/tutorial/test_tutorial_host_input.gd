@@ -84,7 +84,7 @@ func test_a_tap_on_leave_tutorial_lands_on_the_tutorial_screen_and_ends_the_offe
 		await _stage(size)
 		var label: String = str(size)
 		var exit: Button = _hud.find_child("ExitButton", true, false) as Button
-		assert_str(exit.text).is_equal("LEAVE TUTORIAL")
+		assert_str(exit.text).is_equal("LEAVE")
 		_tap(_center(&"ExitButton"))
 		await await_idle_frame()
 		_tap(_visible_yes().get_global_rect().get_center())

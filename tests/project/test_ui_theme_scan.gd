@@ -721,7 +721,7 @@ func test_every_pause_button_look_defines_its_disabled_plate_and_colours() -> vo
 			. override_failure_message("%s disabled word over its plate" % look)
 			. is_greater_equal(3.0)
 		)
-	assert_int(checked).is_equal(8)
+	assert_int(checked).is_equal(12)  # NS20: PausePair, PauseRow, PauseRowDanger, PauseRowStarting.
 
 
 ## WCAG 2 contrast ratio of two opaque colours.

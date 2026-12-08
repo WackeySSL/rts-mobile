@@ -182,6 +182,70 @@ func test_a_rig_that_walks_off_the_plateau_comes_back_to_the_ground() -> void:
 	)
 
 
+## P687d: on a map with a band, a lifted rig's shadow is the sorted copy, so it batches with the
+## hulls; it turns in 8 directions, and back on low ground it is the unsorted 16-direction shadow.
+func test_a_lifted_rig_on_a_band_map_draws_its_sorted_shadow_and_lands_on_the_unsorted() -> void:
+	_rebake_with_a_band()
+	_lift_on()
+	var row: int = _tank(TANK_HIGH)
+	var rig: UnitLayer.Rig = _units.rig(row) as UnitLayer.Rig
+	var atlas: IsoAtlas = _sort.atlas
+	var sorted: Texture2D = atlas.texture(IsoAtlas.PAGE_SORTED)
+	var shadow: Sprite2D = rig.sprites[UnitLayer.SHADOW]
+	assert_object(shadow.texture).is_same(sorted)
+	assert_object(shadow.texture).is_same(rig.sprites[UnitLayer.HULL].texture)
+	var sheet: IsoSheetDef = _sort.sheet(&"light_tank")
+	var owner: int = _runner.snapshot.owner[row]
+	var texels: Vector2 = _sort.texels(sheet, IsoAtlas.SORTED_SHADOW)
+	assert_vector(shadow.scale).is_equal(
+		Vector2(WorldSort.ART_SCALE / texels.x, WorldSort.ART_SCALE / texels.y)
+	)
+	for step: int in 16:  # Every heading shows the nearest of the 8 sorted directions.
+		_units._heading[row] = step * TAU / 16.0 + 0.01
+		_units._frames[row * 2] = UnitLayer.NO_FRAME
+		_units._show_hull(row, owner)
+		var near: int = UnitLayer.frame_of(_units._heading[row], 8)
+		assert_int(near % 2).is_equal(0)
+		var base: int = _sort.base_of(sheet, IsoAtlas.SORTED_SHADOW, near, owner)
+		assert_that(shadow.region_rect).is_equal(Rect2(atlas.frame_region(base, 0)))
+		assert_object(shadow.texture).is_same(sorted)
+	var snap: MatchSnapshot = _runner.snapshot
+	for x: int in [8300, 7900, 7500]:  # Off the plateau's west edge.
+		snap.pos_x[row] = x
+		snap.prev_pos_x[row] = x
+		_frame()
+	assert_int(rig.lift).is_equal(0)
+	assert_object(shadow.texture).is_same(atlas.texture(IsoAtlas.PAGE_UNSORTED))
+	var dir: int = UnitLayer.frame_of(_units._heading[row], 16)
+	var low: Rect2i = atlas.region(&"light_tank", IsoAtlas.SHADOW, dir, _sort.slot_of(owner))
+	assert_that(shadow.region_rect).is_equal(Rect2(low))
+	texels = _sort.texels(sheet, IsoAtlas.SHADOW)
+	assert_vector(shadow.scale).is_equal(
+		Vector2(WorldSort.ART_SCALE / texels.x, WorldSort.ART_SCALE / texels.y)
+	)
+
+
+## A band (one wall piece) makes the bake a relief map's, with the sorted shadows (P687d); the rigs
+## are made again on that atlas.
+func _rebake_with_a_band() -> void:
+	_sort.wall_loader = func(_look: StringName) -> Dictionary[StringName, Image]:
+		var piece: Image = Image.create_empty(64, 48, false, Image.FORMAT_RGBA8)
+		piece.fill(Color.GRAY)
+		var walls: Dictionary[StringName, Image] = {&"piece": piece}
+		return walls
+	_sort.bake(_runner.scenario)
+	assert_int(_sort.atlas.wall_band_rows()).is_greater(0)
+	_units.free()  # Its rigs hold the old atlas.
+	_units = auto_free(UnitLayer.new())
+	_units.runner = _runner
+	_units.camera = _camera
+	_units.world_sort = _sort
+	add_child(_units)
+	_units.set_process(false)
+	_bars.unit_layer = _units
+	_frame()
+
+
 func test_a_tap_and_a_pick_read_the_lifted_picture_of_the_rig() -> void:
 	var row: int = _tank(TANK_HIGH)
 	var id: int = _runner.snapshot.unit_id[row]
