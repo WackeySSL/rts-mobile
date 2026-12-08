@@ -6,9 +6,11 @@ extends ModalFrame
 ## no Command, nothing in the replay or the hash) and the menu is the one thing that takes a touch.
 ## Resume (or a new match) closes it and unpauses.
 ## The look: the usual dim over the field and the HUD's own controls hidden under it (ADR 0025's
-## layout table: "under the drawer and pause"), "PAUSED" top left, a card (the faction's emblem,
-## "SKIRMISH", the map's name, the objective as a checklist line, the match time and the units
-## lost) and a column of 48 dp rows that fits one screen at the floor (ADR 0066, plan row NS20,
+## layout table: "under the drawer and pause"), "PAUSED" top left with the top strip to itself
+## (sideways the buttons start level with the card's top; Michael, 2026-12-08), a card (the
+## faction's emblem, "SKIRMISH", the map's name, the objective as a checklist line, the match
+## time and the units lost) and a column of 48 dp rows that fits one screen at the floor (ADR
+## 0066, plan row NS20,
 ## Michael's NS5 mockup of 2026-12-07): Resume (the accent's fill, 56 dp); How to play and Settings
 ## side by side (a `MenuStack` over the battle holds P527's screen and Back returns here; Settings
 ## is the `settings` route of `MenuRoutes` when a row registered it, else disabled: TODO P526);
@@ -108,7 +110,7 @@ var audio: Node = null
 var routes: MenuRoutes = null  ## Null means `MenuRoutes.shared`, read when used.
 
 var _body: BoxContainer  ## The card's column and the button column.
-var _left: VBoxContainer  ## "PAUSED" and the card.
+var _left: VBoxContainer  ## The card ("PAUSED" stands over both columns).
 var _actions: VBoxContainer  ## The buttons, and the toggle chips under them.
 var _toggles: HBoxContainer  ## The three chips in one row.
 var _pair: HBoxContainer  ## How to play and Settings side by side: one row of the column.
@@ -158,10 +160,12 @@ func _ready() -> void:
 	_trio = HBoxContainer.new()
 	super()
 	_unframe()
+	# "PAUSED" has the top strip to itself, over both columns: sideways Resume lines up with the
+	# card's top edge (Michael, 2026-12-08).
+	add_label(column, "PAUSED", &"CapsBigTitle")
 	column.add_child(_body)
 	_body.add_child(_left)
 	_body.add_child(_actions)
-	add_label(_left, "PAUSED", &"CapsBigTitle")
 	_build_card()
 	var top: HBoxContainer = HBoxContainer.new()  # Resume, and the Developer menu beside it.
 	_actions.add_child(top)
