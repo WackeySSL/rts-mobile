@@ -24,3 +24,7 @@ menu at the four floor profiles (`smallest`, `smallest_cut`, `smallest_portrait`
 `smallest_cut_portrait`, 2x their dp), taken by `tools/capture/pause_dev.gd` (env `SHOT_PROFILE`).
 No button word is cut (each word measured against its button's inner width; DEV MENU, SURRENDER and
 VIBRATION fit exactly, the button takes its word's width). `test_pause_menu_look.gd` pins it.
+
+`pause_dev_title_ticker-smallest_cut.png` (lead, 2026-12-08): the card's title is a TickerLabel, so
+"KESTREL FLATS" at the cut sideways floor runs instead of ending in "…" (shot 2.6 s after opening,
+mid-run; `--ticker`).
