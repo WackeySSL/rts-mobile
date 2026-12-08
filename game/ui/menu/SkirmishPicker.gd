@@ -92,6 +92,7 @@ class Option:
 
 
 var heading: String = ""  ## The title: the stepper's caption.
+var help: String = ""  ## The help line under the title ("" for none).
 var options: Array[Option] = []
 var current: StringName = &""
 var list: PagedList
@@ -102,6 +103,7 @@ var faces: Dictionary[StringName, BoxContainer] = {}
 var words: Array[Label] = []
 
 var _title: Label
+var _help: Label
 
 
 func _ready() -> void:
@@ -112,6 +114,14 @@ func _ready() -> void:
 	_title.theme_type_variation = &"CapsTitle"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	column.add_child(_title)
+	if help != "":
+		_help = Label.new()
+		_help.name = &"Help"
+		_help.text = help
+		_help.theme_type_variation = &"MenuFooterHint"  # The small muted body face of the hints.
+		_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_help.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		column.add_child(_help)
 	list = PagedList.new()
 	list.fill = true
 	list.row_dp = TILE_MIN_DP
@@ -134,7 +144,16 @@ func screen_name() -> String:
 
 
 func _reserved_px() -> float:
-	return _title.get_combined_minimum_size().y + UiScale.dp(GAP_DP)
+	var reserved: float = _title.get_combined_minimum_size().y + UiScale.dp(GAP_DP)
+	if _help != null:
+		# The wrapped height at the column's width, so a second line is paid for too.
+		var font: Font = _help.get_theme_font("font")
+		var size: int = _help.get_theme_font_size("font_size")
+		var wrapped: Vector2 = font.get_multiline_string_size(
+			_help.text, HORIZONTAL_ALIGNMENT_LEFT, maxf(column_room_px(), 1.0), size
+		)
+		reserved += wrapped.y + UiScale.dp(GAP_DP)
+	return reserved
 
 
 func _apply() -> void:

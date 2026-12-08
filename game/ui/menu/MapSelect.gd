@@ -250,6 +250,7 @@ func _open_picker(key: StringName) -> void:
 		return
 	var picker: SkirmishPicker = SkirmishPicker.new()
 	picker.heading = tr(CAPTIONS[key])
+	picker.help = tr(MapSelectText.HELP[key])
 	picker.current = _current(key)
 	for id: StringName in _ids(key):
 		picker.options.append(_option(key, id))

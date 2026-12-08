@@ -233,6 +233,53 @@ func test_a_locked_tile_is_disabled_and_shows_rank_over_its_dim_picture() -> voi
 	assert_float((hard.find_child("Stage", true, false) as Control).modulate.a).is_less(1.0)
 
 
+## The help line under each title (what to do here): its words, at most two lines, never cut, and
+## the tiles stand under it with no overlap at every floor.
+func test_every_level_shows_a_help_line_under_its_title() -> void:
+	var words: Dictionary[StringName, String] = {
+		&"side": "Select side", &"map": "Select map", &"level": "Select level"
+	}
+	for profile: UiMetrics in UiProfiles.smallest_phone().values():
+		await _open(profile)
+		for key: StringName in HEADINGS:
+			var picker: SkirmishPicker = await _tap_value(key)
+			var label: String = "%s @ %s" % [key, profile.window_size]
+			var help: Label = picker.find_child("Help", true, false) as Label
+			assert_object(help).override_failure_message(label).is_not_null()
+			assert_str(help.text).is_equal(words[key])
+			assert_bool(help.is_visible_in_tree()).override_failure_message(label).is_true()
+			assert_str(String(help.theme_type_variation)).is_equal("MenuFooterHint")
+			assert_bool(help.clip_text).is_false()
+			var font: Font = help.get_theme_font("font")
+			var size: int = help.get_theme_font_size("font_size")
+			var lines: float = (
+				font
+				. get_multiline_string_size(help.text, HORIZONTAL_ALIGNMENT_LEFT, help.size.x, size)
+				. y
+			)
+			assert_float(lines).override_failure_message(label).is_less_equal(
+				2.0 * font.get_height(size) + TOLERANCE_PX
+			)
+			assert_float(help.size.y).override_failure_message(label).is_greater_equal(
+				lines - TOLERANCE_PX
+			)
+			(
+				assert_float(help.get_global_rect().position.y)
+				. override_failure_message(label)
+				. is_greater_equal(picker._title.get_global_rect().end.y - TOLERANCE_PX)
+			)
+			for card: Button in picker.cards.values():
+				(
+					assert_float(card.get_global_rect().position.y)
+					. override_failure_message(label)
+					. is_greater_equal(help.get_global_rect().end.y - TOLERANCE_PX)
+				)
+			_stack.pop()
+			await _settle()
+		_close()
+		UiScale.clear_override()
+
+
 func _tap_value(key: StringName) -> SkirmishPicker:
 	_screen._steppers[key].value.pressed.emit()
 	await _settle()
