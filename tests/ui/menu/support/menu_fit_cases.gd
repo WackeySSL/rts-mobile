@@ -125,7 +125,6 @@ const STILL_SCROLLS: Dictionary[StringName, StringName] = {
 	&"settings": &"NS11",
 	&"settings_dev": &"NS11",
 	&"music_picker": &"NS12",
-	&"tutorial": &"NS19",
 	&"how_to_play_list": &"NS17",
 	&"how_to_play_section": &"NS17",
 	&"licences_list": &"NS18",

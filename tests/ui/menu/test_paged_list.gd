@@ -234,6 +234,28 @@ func test_the_grid_is_a_pure_function_of_the_room() -> void:
 	assert_that(tiny).is_equal(Vector2i(1, 1))
 
 
+## A reserved height that changes after the first plan plans again (plan row NS16): fewer rows a
+## page, more pages, the word told; the same value again plans nothing.
+func test_a_new_reserved_height_plans_the_pages_again() -> void:
+	var list: PagedList = auto_free(PagedList.new())
+	list.max_columns = 1
+	var items: Array[Control] = []
+	for index: int in 10:
+		items.append(Control.new())
+	list.set_items(items)
+	var row: float = UiScale.dp(list.row_dp) + UiScale.dp(list.gap_dp)
+	list.set_room(Vector2(UiScale.dp(300.0), 5.0 * row))
+	var told: Array[int] = []
+	list.page_changed.connect(func(_page: int, pages: int) -> void: told.append(pages))
+	var rows: int = list.rows()
+	list.reserved_px = 2.0 * row
+	assert_int(list.rows()).is_equal(rows - 2)
+	assert_int(told.size()).is_equal(1)
+	assert_int(told[0]).is_equal(list.pages())
+	list.reserved_px = 2.0 * row  # The same: no new plan.
+	assert_int(told.size()).is_equal(1)
+
+
 ## The two floor phones (640x360 and 360x640 dp) and a tall tablet, both ways.
 func _keys() -> Array[StringName]:
 	return [&"smallest", &"smallest_portrait", &"tablet", &"tablet_portrait"]

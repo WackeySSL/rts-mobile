@@ -9,6 +9,10 @@ extends MenuScreen
 ## replay); a lesson's end, Skip and Leave tutorial return here (`TutorialStart.RETURN_SCREEN`). The
 ## main menu and Settings open it through `MenuRoutes.TUTORIAL`. It hosts no banner: its foot slot
 ## stays empty. No Command, no sim.
+## It never scrolls (plan row NS19, ADR 0066): the title stands at the top left, the hint line is
+## the footer's, and the rows are a `PagedList` of `ROW_DP` rows (a title wraps to two lines at
+## most): two columns where the measured width holds two of `COLUMN_DP`, one otherwise, and the
+## footer pager where they do not all fit.
 
 const TITLE: String = "TUTORIAL"
 const DONE_MARK: String = "DONE"
@@ -21,6 +25,8 @@ const TAG_ROOM_DP: float = 72.0  ## Kept at each row's right end, so the title n
 const TAG_EDGE_DP: float = 12.0
 const HINT: String = "Each lesson is a short match. Finished ones can be played again."
 const HEADING_VARIATION: StringName = &"CapsTitle"
+const ROW_DP: float = 72.0  ## A title of two lines and its mark, with the row's margins.
+const COLUMN_DP: float = 264.0
 
 ## Tests inject the flow before the screen is pushed; null means the MenuFlow autoload.
 var flow: Node = null
@@ -28,29 +34,59 @@ var flow: Node = null
 var _buttons: Dictionary[StringName, Button] = {}
 var _tags: Dictionary[StringName, Label] = {}
 var _starting: bool = false
+var _heading: Label
+var _list: PagedList
 
 
 func _ready() -> void:
+	top_left = true  # The title and the rows stand at the top left, as a `MenuLevel`'s do.
 	super()
 	TutorialText.register()
-	var heading: Label = Label.new()
-	heading.text = tr(TITLE)
-	heading.theme_type_variation = HEADING_VARIATION
-	column.add_child(heading)
-	var hint: Label = Label.new()
-	hint.text = tr(HINT)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_child(hint)
+	_heading = Label.new()
+	_heading.text = tr(TITLE)
+	_heading.theme_type_variation = HEADING_VARIATION
+	column.add_child(_heading)
+	_list = PagedList.new()
+	_list.name = &"Lessons"
+	_list.row_dp = ROW_DP
+	_list.min_column_dp = COLUMN_DP
+	column.add_child(_list)
+	var rows: Array[Control] = []
 	for id: StringName in TutorialStart.ORDER:
 		var def: TutorialLessonDef = TutorialStart.lesson(id)
 		if def == null:
 			push_warning("TutorialScreen: no lesson file for %s" % id)
 			continue
 		_buttons[id] = add_button("", _on_lesson.bind(id))
+		column.remove_child(_buttons[id])  # The list holds it.
+		rows.append(_buttons[id])
 		_add_tag(id)
-	use_footer()
+	_list.set_items(rows)
+	use_footer(tr(HINT))
+	bind_pager(_list, _reserved_px())
+	_list.page_changed.connect(_on_page_changed)
+	_heading.minimum_size_changed.connect(_on_heading_changed)
 	refresh()
+
+
+## The column takes the safe width; the list's room is under the title.
+func _apply() -> void:
+	super()
+	if _list != null:
+		column.custom_minimum_size.x = column_room_px()
+		_list.reserved_px = _reserved_px()
+
+
+func _reserved_px() -> float:
+	return _heading.get_combined_minimum_size().y + float(column.get_theme_constant(&"separation"))
+
+
+func _on_heading_changed() -> void:
+	_list.reserved_px = _reserved_px()
+
+
+func _on_page_changed(_page: int, pages: int) -> void:
+	pager.visible = pages > 1
 
 
 func _notification(what: int) -> void:

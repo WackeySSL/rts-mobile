@@ -207,6 +207,32 @@ func test_a_paid_lesson_loses_its_tag_and_keeps_done() -> void:
 	assert_bool((_buttons()[1].get_node("XpTag") as Label).visible).is_true()
 
 
+## The lessons never scroll (NS19): at the four floor profiles every lesson is on one page, in
+## order, inside the column and 72 dp tall, two columns sideways and one upright; the hint line is
+## the footer's.
+func test_the_lessons_fit_one_page_at_the_floors() -> void:
+	for key: StringName in [
+		&"smallest", &"smallest_portrait", &"smallest_cut", &"smallest_cut_portrait"
+	]:
+		await _open(UiProfiles.smallest_phone()[key])
+		var list: PagedList = _screen.find_child("Lessons", true, false) as PagedList
+		assert_int(list.pages()).override_failure_message(key).is_equal(1)
+		assert_bool(_screen.pager.visible).override_failure_message(key).is_false()
+		var upright: bool = key.ends_with("portrait")
+		assert_int(list.columns()).override_failure_message(key).is_equal(1 if upright else 2)
+		var column: Rect2 = _screen.column.get_global_rect().grow(TOLERANCE_PX)
+		for button: Button in _buttons():
+			assert_bool(button.is_visible_in_tree()).override_failure_message(key).is_true()
+			var rect: Rect2 = button.get_global_rect()
+			assert_bool(column.encloses(rect)).override_failure_message(key).is_true()
+			assert_float(rect.size.y).override_failure_message(key).is_equal_approx(
+				UiScale.dp(TutorialScreen.ROW_DP), 1.0
+			)
+		assert_str(_screen.hint_label.text).is_equal(TutorialScreen.HINT)
+		_close()
+		UiScale.clear_override()
+
+
 func _open(profile: UiMetrics) -> void:
 	UiScale.set_override(profile)
 	get_window().size = profile.window_size
@@ -233,9 +259,11 @@ func _close() -> void:
 	_menu = null
 
 
+## The lesson rows, in order (they stand on the screen's `PagedList`, NS19).
 func _buttons() -> Array[Button]:
 	var found: Array[Button] = []
-	for child: Node in _screen.column.get_children():
+	var list: Node = _screen.find_child("Lessons", true, false)
+	for child: Node in list.get_children() if list != null else []:
 		if child is Button:
 			found.append(child as Button)
 	return found
