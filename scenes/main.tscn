@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://game/view/MapView.gd" id="1_map"]
+[ext_resource type="Script" path="res://game/ui/WebFullscreen.gd" id="999_fullscreen"]
 [ext_resource type="Script" path="res://game/view/LifeFx.gd" id="138_life_fx"]
 [ext_resource type="Script" path="res://game/view/GroundLayer.gd" id="23_ground"]
 [ext_resource type="Script" path="res://game/view/RtsCamera.gd" id="2_cam"]
@@ -536,6 +537,9 @@ runner = NodePath("../../MatchRunner")
 script = ExtResource("80_cover_clock")
 runner = NodePath("../MatchRunner")
 feed = NodePath("../Hud/HudStateFeed")
+
+[node name="WebFullscreen" type="Node" parent="."]
+script = ExtResource("999_fullscreen")
 
 [connection signal="selection_changed" from="PlayerController" to="UnitLayer" method="set_selected"]
 [connection signal="selection_changed" from="PlayerController" to="BuildingLayer" method="set_selected"]

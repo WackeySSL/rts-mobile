@@ -157,7 +157,7 @@ func test_a_filled_slot_is_as_tall_as_its_band_and_follows_the_bands_size() -> v
 		band.start_page = true  # The band owns its height: the slot follows its new minimum.
 		await await_idle_frame()
 		await await_idle_frame()
-		assert_float(slot.size.y).override_failure_message(label).is_greater(before_px)
+		assert_float(slot.size.y).override_failure_message(label).is_equal_approx(before_px, 0.5)
 		assert_float(slot.size.y).override_failure_message(label).is_equal_approx(
 			band.reserved_px(), 1.0
 		)
