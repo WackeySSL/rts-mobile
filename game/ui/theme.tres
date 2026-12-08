@@ -1072,6 +1072,8 @@ corner_radius_bottom_left = 5
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_licence_grab"]
 content_margin_left = 5.0
 content_margin_right = 5.0
+content_margin_top = 40.0
+content_margin_bottom = 40.0
 bg_color = Color(0.96078431, 0.70588235, 0.30588235, 1)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
