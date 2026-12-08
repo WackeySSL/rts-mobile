@@ -139,6 +139,44 @@ func test_the_foot_stays_free_upright() -> void:
 		await await_idle_frame()
 
 
+## No button word is cut at the four floor profiles (both ways, with and without a cutout) in a
+## debug build, the Developer menu included: each visible button's word, in its own font, fits
+## the button's width inside its plate's margins.
+func test_no_button_word_is_cut_at_the_floors_with_the_developer_menu() -> void:
+	assert_bool(DevRoutes.is_enabled()).is_true()
+	for key: StringName in UiProfiles.smallest_phone():
+		var profile: UiMetrics = UiProfiles.smallest_phone()[key]
+		UiScale.set_override(profile)
+		get_window().size = profile.window_size
+		await await_idle_frame()
+		await _open_menu()
+		await await_idle_frame()
+		(
+			assert_bool(_button("DevMenuButton").is_visible_in_tree())
+			. override_failure_message(key)
+			. is_true()
+		)
+		for node: Node in _menu().find_children("*", "Button", true, false):
+			var button: Button = node as Button
+			if not button.is_visible_in_tree() or button.text.is_empty():
+				continue
+			var font: Font = button.get_theme_font(&"font")
+			var size: int = button.get_theme_font_size(&"font_size")
+			var word: float = (
+				font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+			)
+			var room: float = (
+				button.size.x - button.get_theme_stylebox(&"normal").get_minimum_size().x
+			)
+			(
+				assert_float(word)
+				. override_failure_message("%s %s '%s'" % [key, button.name, button.text])
+				. is_less_equal(room + TOLERANCE_PX)
+			)
+		_main.free()
+		await await_idle_frame()
+
+
 ## The HUD's controls are gone while PAUSE shows (the pill, the scope, the group column, BUILD, the
 ## command bar) and are back after Resume; the menu itself stays.
 func test_the_hud_is_hidden_under_the_menu_and_back_after_resume() -> void:
