@@ -16,11 +16,14 @@ var _below: Array[bool] = [true]
 var _mode: Array[int] = [WINDOWED]
 var _mobile: Array[bool] = [true]
 var _refused_before: bool
+var _asked_before: bool
 
 
 func before_test() -> void:
 	_refused_before = WebFullscreen.refused
 	WebFullscreen.refused = false
+	_asked_before = WebFullscreen.auto_asked
+	WebFullscreen.auto_asked = false
 	_asks[0] = 0
 	_below[0] = true
 	_mode[0] = WINDOWED
@@ -36,26 +39,28 @@ func before_test() -> void:
 func after_test() -> void:
 	UiScale.clear_override()
 	WebFullscreen.refused = _refused_before
+	WebFullscreen.auto_asked = _asked_before
 	remove_child(_node)
 	_node.free()
 
 
 func test_the_decision_table() -> void:
-	# [mobile web, mode, below the floor, refused before, asks]
+	# [mobile web, mode, below the floor, refused before, a tap asked before, asks]
 	var table: Array[Array] = [
-		[true, WINDOWED, true, false, true],  # The case: a phone tab below the floor.
-		[true, WINDOWED, false, false, false],  # At the floor there is nothing to gain.
-		[true, FULL, true, false, false],  # Already fullscreen.
-		[true, EXCLUSIVE, true, false, false],
-		[true, WINDOWED, true, true, false],  # The browser refused this session.
-		[false, WINDOWED, true, false, false],  # Desktop web or the app.
-		[false, FULL, false, true, false],
+		[true, WINDOWED, true, false, false, true],  # The case: a phone tab below the floor.
+		[true, WINDOWED, false, false, false, false],  # At the floor there is nothing to gain.
+		[true, FULL, true, false, false, false],  # Already fullscreen.
+		[true, EXCLUSIVE, true, false, false, false],
+		[true, WINDOWED, true, true, false, false],  # The browser refused this session.
+		[true, WINDOWED, true, false, true, false],  # The player left fullscreen: stay windowed.
+		[false, WINDOWED, true, false, false, false],  # Desktop web or the app.
+		[false, FULL, false, true, true, false],
 	]
 	for row: Array in table:
 		(
-			assert_bool(WebFullscreen.should_request(row[0], row[1], row[2], row[3]))
+			assert_bool(WebFullscreen.should_request(row[0], row[1], row[2], row[3], row[4]))
 			. override_failure_message(str(row))
-			. is_equal(row[4])
+			. is_equal(row[5])
 		)
 
 
@@ -97,6 +102,27 @@ func test_a_request_that_took_is_not_refused() -> void:
 	_mode[0] = FULL
 	await get_tree().create_timer(float(WebFullscreen.CHECK_MS) / 1000.0 + 0.2).timeout
 	assert_bool(WebFullscreen.refused).is_false()
+
+
+func test_a_player_who_leaves_fullscreen_stays_windowed_until_the_chip() -> void:
+	TouchEvents.press(get_viewport(), 0, AT)
+	TouchEvents.release(get_viewport(), 0, AT)
+	assert_int(_asks[0]).is_equal(1)
+	_mode[0] = FULL  # The request took.
+	await get_tree().create_timer(float(WebFullscreen.CHECK_MS) / 1000.0 + 0.2).timeout
+	assert_bool(WebFullscreen.refused).is_false()
+	_mode[0] = WINDOWED  # The back swipe left fullscreen.
+	TouchEvents.press(get_viewport(), 0, AT)
+	TouchEvents.release(get_viewport(), 0, AT)
+	assert_int(_asks[0]).is_equal(1)
+	var menu: MainMenu = MainMenu.new()
+	var chip_asks: Array[int] = [0]
+	menu.fullscreen_ask = func() -> void: chip_asks[0] += 1
+	menu.fullscreen_mode = func() -> int: return _mode[0]
+	menu.is_ios = func() -> bool: return false
+	menu._on_chip()  # The chip's press handler still asks.
+	assert_int(chip_asks[0]).is_equal(1)
+	menu.free()
 
 
 func test_the_floor_test_is_the_menu_screens_at_the_web_and_floor_profiles() -> void:

@@ -6,8 +6,9 @@ extends Node
 ## `WINDOW_MODE_FULLSCREEN` asks the Fullscreen API for the canvas. A browser allows that only
 ## inside a user activation, so the call is made inside `_input` of the release itself, never later
 ## (not in a timer or a deferred call). A refusal leaves a console error and no mode change, so the
-## node watches the mode `CHECK_MS` later; when it is still not fullscreen the session is `refused`
-## and the taps stop asking. The FULL SCREEN chip of the main menu still asks (`ask_browser`). Only
+## node watches the mode `CHECK_MS` later; when it is still not fullscreen the session is `refused`.
+## A tap asks at most once a session (`auto_asked`), so a player who leaves fullscreen stays
+## windowed; after that only the FULL SCREEN chip of the main menu asks (`ask_browser`). Only
 ## the menu root and the battle scene carry it; nothing here touches the sim or a Command. If the
 ## browser refuses Godot's call on a phone, the fallback is a `pointerup` listener in the preset's
 ## `html/head_include` that calls `canvas.requestFullscreen()` (not added: plan section 5).
@@ -16,6 +17,8 @@ const CHECK_MS: int = 1500  ## How long a request has to take before it counts a
 
 ## Set once a request did not take; for the rest of the session the taps do not ask again.
 static var refused: bool = false
+## Set by the first request a tap made; taps never ask again this session.
+static var auto_asked: bool = false
 static var _asked_at_ms: int = 0
 
 ## Tests replace these.
@@ -26,11 +29,18 @@ var ask: Callable = WebFullscreen.ask_browser
 
 
 ## The decision, pure: ask for fullscreen on this release only on the mobile web, below the floor,
-## while the window is not fullscreen and the browser has not refused this session.
+## while the window is not fullscreen, the browser has not refused this session and no tap has
+## asked before.
 static func should_request(
-	mobile_web: bool, mode: int, below_the_floor: bool, was_refused: bool
+	mobile_web: bool, mode: int, below_the_floor: bool, was_refused: bool, was_asked: bool
 ) -> bool:
-	return mobile_web and below_the_floor and not is_fullscreen(mode) and not was_refused
+	return (
+		mobile_web
+		and below_the_floor
+		and not is_fullscreen(mode)
+		and not was_refused
+		and not was_asked
+	)
 
 
 static func is_fullscreen(mode: int) -> bool:
@@ -64,7 +74,10 @@ func _input(event: InputEvent) -> void:
 	var touch: InputEventScreenTouch = event as InputEventScreenTouch
 	if touch == null or touch.pressed:
 		return  # The release: the button under the finger has finished its press.
-	if should_request(is_mobile_web.call(), mode_of.call(), below_floor.call(), refused):
+	if should_request(
+		is_mobile_web.call(), mode_of.call(), below_floor.call(), refused, auto_asked
+	):
+		auto_asked = true
 		ask.call()
 
 

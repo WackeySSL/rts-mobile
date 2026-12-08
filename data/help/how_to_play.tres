@@ -1132,7 +1132,7 @@ body = "When a menu page is longer than the screen, drag it up or down with one 
 script = ExtResource("3_ent")
 id = &"menus-full-screen"
 title = "Full screen in the browser"
-body = "In a phone's browser, the first tap on a menu page makes the game fill the whole screen, so the menus have room. While the page is still too short, FULL SCREEN shows at the right end of the bar at the foot of the main menu; tap it to ask again, for example after you left full screen with the phone's back swipe. If the browser says no, the game stops asking at every tap. On an iPhone, Safari cannot show a game full screen: the button reads ADD TO HOME SCREEN, and a tap on it tells you to tap Share, then Add to Home Screen, which opens the game without Safari's bars. In the app nothing shows."
+body = "In a phone's browser, the first tap on a menu page makes the game fill the whole screen, so the menus have room. While the page is still too short, FULL SCREEN shows at the right end of the bar at the foot of the main menu; tap it to ask again, for example after you left full screen with the phone's back swipe. Only that first tap asks, so if you leave full screen you stay out of it until you tap FULL SCREEN. On an iPhone, Safari cannot show a game full screen: the button reads ADD TO HOME SCREEN, and a tap on it tells you to tap Share, then Add to Home Screen, which opens the game without Safari's bars. In the app nothing shows."
 
 [sub_resource type="Resource" id="s18"]
 script = ExtResource("2_sec")
