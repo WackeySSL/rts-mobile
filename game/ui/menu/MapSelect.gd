@@ -234,7 +234,10 @@ func _step(delta: int, key: StringName) -> void:
 	var ids: Array[StringName] = _ids(key)
 	if ids.size() < 2:
 		return
-	var to: StringName = ids[posmod(ids.find(_current(key)) + delta, ids.size())]
+	var at: int = ids.find(_current(key))
+	if at < 0:  # A value not in the list: step onto the first or the last.
+		at = 0 if delta < 0 else -1
+	var to: StringName = ids[posmod(at + delta, ids.size())]
 	match key:
 		&"side":
 			side = to
@@ -355,7 +358,7 @@ func _show_preview() -> void:
 	)
 	_preview.texture = texture
 	_aspect = 1.0 if texture == null else float(texture.get_width()) / texture.get_height()
-	_preview_dim.visible = map_id != &"" and not is_open(KIND_MAP, map_id)
+	_preview_dim.visible = map_id != &"" and not _can_start()  # A locked map or level.
 	_fit_later()
 
 

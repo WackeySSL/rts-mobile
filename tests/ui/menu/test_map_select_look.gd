@@ -129,11 +129,16 @@ func test_each_stepper_shows_its_choice_and_the_summary_follows_it() -> void:
 func _assert_one_line(label: String) -> void:
 	for stepper: MenuStepper in _screen._steppers.values():
 		var word: Label = stepper.name_label
-		assert_int(word.get_line_count()).override_failure_message(label + word.text).is_equal(1)
+		# The value clips rather than wrap, so its minimum says nothing: its string must fit.
+		var font: Font = word.get_theme_font("font")
+		var font_size: int = word.get_theme_font_size("font_size")
+		var word_px: float = (
+			font.get_string_size(word.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+		)
 		(
-			assert_bool(word.size.x + 0.5 >= word.get_minimum_size().x)
+			assert_float(word_px)
 			. override_failure_message("%s %s clipped" % [label, word.text])
-			. is_true()
+			. is_less_equal(word.size.x + 0.5)
 		)
 		assert_int(stepper.caption.get_line_count()).override_failure_message(label).is_equal(1)
 	assert_int(_screen._title.get_line_count()).override_failure_message(label).is_equal(1)

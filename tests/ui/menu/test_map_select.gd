@@ -7,7 +7,6 @@ extends GdUnitTestSuite
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
-const AdBandAsserts: GDScript = preload("res://tests/ui/support/ad_band_asserts.gd")
 const FakeRank: GDScript = preload("res://tests/ui/support/fake_rank_progression.gd")
 const FakeFlow: GDScript = preload("res://tests/ui/support/fake_start_flow.gd")
 const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
