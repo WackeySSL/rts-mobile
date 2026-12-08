@@ -2,10 +2,10 @@ extends GdUnitTestSuite
 ## The ids the pre-render owns (ADR 0053 section 5, plan P644a2): for such an id `ArtGen.build`
 ## writes only the sheet, with `png` set and `.png` frame and card paths, and no SVG frame or card;
 ## every other id is written as before. The pre-render owns the six Ironward 3x3 buildings (P644d)
-## and the Facet headquarters, refinery and factory (P645a).
+## and the Facet 3x3 buildings (P645a, P645b), and the five Ironward 2x2 buildings (P646a).
 
 const MODEL: String = "res://assets/art/models/fossil/headquarters.tres"
-const NOT_OWNED: String = "res://assets/art/models/fossil/barracks.tres"  ## A 2x2, still SVG.
+const NOT_OWNED: String = "res://assets/art/models/renew/renew_barracks.tres"  ## Still SVG.
 
 
 func test_the_pre_render_owns_the_ironward_3x3_buildings_and_the_facet_headquarters() -> void:
@@ -23,7 +23,12 @@ func test_the_pre_render_owns_the_ironward_3x3_buildings_and_the_facet_headquart
 			"renew_factory",
 			"renew_airfield",
 			"renew_space",
-			"renew_strike"
+			"renew_strike",
+			"barracks",
+			"power_plant",
+			"fossil_engineering",
+			"fossil_radar",
+			"fossil_weld_shed"
 		]
 	)
 	assert_bool(ArtGen.owned(&"headquarters")).is_true()
@@ -32,7 +37,10 @@ func test_the_pre_render_owns_the_ironward_3x3_buildings_and_the_facet_headquart
 	assert_bool(ArtGen.owned(&"renew_factory")).is_true()
 	for id: StringName in [&"renew_airfield", &"renew_space", &"renew_strike"]:
 		assert_bool(ArtGen.owned(id)).is_true()
-	assert_bool(ArtGen.owned(&"barracks")).is_false()
+	for id: StringName in [&"barracks", &"power_plant", &"fossil_engineering", &"fossil_radar"]:
+		assert_bool(ArtGen.owned(id)).is_true()
+	assert_bool(ArtGen.owned(&"fossil_weld_shed")).is_true()
+	assert_bool(ArtGen.owned(&"renew_barracks")).is_false()
 
 
 func test_an_owned_id_gets_only_its_sheet_with_png_paths() -> void:

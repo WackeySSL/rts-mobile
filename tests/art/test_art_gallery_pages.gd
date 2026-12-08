@@ -175,7 +175,9 @@ func test_the_three_ghosts_are_drawn_as_the_style_guide_says() -> void:
 		assert_that(glyph.modulate).is_equal(Gallery.GHOST_DANGER)
 		assert_that(glyph.modulate).is_equal(IconsPage.GLYPH_TINTS["glyph_reason_occupied"])
 		# Own building in the Signal triad of the Derrick League's frames, the last seen one in the
-		# other player's Arktisk (the bake's replacement of the key triad).
+		# other player's Arktisk (the bake's replacement of the key triad). The barracks is
+		# pre-rendered (P646a), so its team paint is lit and shaded: the count is of strong pixels
+		# in the team colour's hue, not of its exact tone.
 		var own: int = _pixels_near((valid.get_node("Rig/Hull") as Sprite2D).texture, "E8681F")
 		var theirs: int = _pixels_near((seen.get_node("Rig/Hull") as Sprite2D).texture, "E8681F")
 		assert_int(own).is_greater(50)
@@ -280,7 +282,7 @@ func _clashes(
 	return found
 
 
-## How many opaque pixels of `texture` lie within a few units of `hex` in every channel.
+## How many opaque, strong pixels of `texture` lie within 0.04 of `hex` in hue.
 func _pixels_near(texture: Texture2D, hex: String) -> int:
 	var image: Image = texture.get_image()
 	var want: Color = Color(hex)
@@ -288,10 +290,10 @@ func _pixels_near(texture: Texture2D, hex: String) -> int:
 	for y: int in image.get_height():
 		for x: int in image.get_width():
 			var pixel: Color = image.get_pixel(x, y)
-			if (
-				pixel.a > 0.95
-				and absf(pixel.r - want.r) + absf(pixel.g - want.g) + absf(pixel.b - want.b) < 0.06
-			):
+			if pixel.a <= 0.95 or pixel.s < 0.5 or pixel.v < 0.25:
+				continue
+			var hue: float = absf(pixel.h - want.h)
+			if minf(hue, 1.0 - hue) < 0.04:
 				count += 1
 	return count
 

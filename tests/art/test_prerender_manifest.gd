@@ -207,7 +207,12 @@ func test_the_owned_buildings_ship_only_listed_pngs() -> void:
 			"renew_factory",
 			"renew_airfield",
 			"renew_space",
-			"renew_strike"
+			"renew_strike",
+			"barracks",
+			"power_plant",
+			"fossil_engineering",
+			"fossil_radar",
+			"fossil_weld_shed"
 		]
 	)
 	assert_array(ArtManifest.svg_leftovers(owned)).is_empty()
