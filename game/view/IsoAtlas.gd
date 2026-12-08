@@ -81,6 +81,11 @@ const SHADOW: StringName = &"shadow"
 const SORTED_SHADOW: StringName = &"shadow_sorted"
 const SORTED_SHADOW_FACTOR: float = 0.375
 const SORTED_SHADOW_DIRECTIONS: int = 8
+## The lifted buildings' shadows (P687e): one soft blob per footprint on `PAGE_SORTED`, art id
+## `BLOB_ART`, part `SORTED_SHADOW`, direction the footprint (1, 2 or 3). Each blob is the mean of
+## the shadows of the build's buildings of that footprint, aligned at their origins, so it has
+## their size, place and darkness but no one building's shape (`ShadowBlob`).
+const BLOB_ART: StringName = &"_shadow_blob"
 
 ## The damage patches (`dmg1`, `dmg2`, ADR 0028 section 3, amended 2026-11-03) are rasterised at
 ## `bake_scale * DAMAGE_SCALE` so that their large frames keep the page in its budget; every other
@@ -112,6 +117,9 @@ const WALL_LIT: String = "lit:"
 static var _keys_built: int = 0
 static var _shadow_boxes: Dictionary[String, Rect2i] = {}  ## `shadow_box` per frame file.
 
+## Footprint -> the canvas (2x art px) of its blob (P687e), set at the bake; empty without blobs.
+## What a sprite showing a blob is sized by (`ShadowBlob.dress`). Read it, never write it.
+var blob_canvases: Dictionary[int, Vector2i] = {}
 var _pages: Array[RuntimeAtlas] = []  ## By page; filled in `_init`.
 var _page_textures: Array[ImageTexture] = []  ## By page, set at the bake: one lookup per frame.
 var _table_page: PackedByteArray = PackedByteArray()  ## Parallel to `_table`: the entry's page.
@@ -581,14 +589,57 @@ static func _collect(
 			var crossed: bool = cross.has(sheet.art_id) and player in cross[sheet.art_id]
 			if sheet.faction == art.faction or sheet.faction == NEUTRAL or crossed:
 				_collect_sheet(plan, sheet, art, player, read)
-				if sorted_shadows and has_sorted_shadow(sheet):
+				if sorted_shadows and _has_sorted_shadow(sheet):
 					_collect_sorted_shadow(plan, sheet, art, player, read)
+	if sorted_shadows:
+		_collect_blobs(plan, sheets, players.size(), read, include)
 	return plan
+
+
+## The `BLOB_ART` frames (P687e): one blob per footprint among `sheets`' grounded buildings, a
+## slot of its own shared by all `players`, keyed for each player like a frame of a neutral sheet.
+static func _collect_blobs(
+	plan: Plan, sheets: Array[IsoSheetDef], players: int, read: Callable, include: Array[StringName]
+) -> void:
+	var by_foot: Dictionary[int, Array] = {}
+	for sheet: IsoSheetDef in sheets:
+		if sheet.footprint <= 0 or sheet.flies() or not sheet.has_part(SHADOW):
+			continue
+		if sheet.mission_only and sheet.art_id not in include:
+			continue
+		if not by_foot.has(sheet.footprint):
+			by_foot[sheet.footprint] = []
+		by_foot[sheet.footprint].append(sheet)
+	var feet: Array[int] = by_foot.keys()
+	feet.sort()
+	for foot: int in feet:
+		var shadows: Array[Image] = []
+		var origins: Array[Vector2i] = []
+		for sheet: IsoSheetDef in by_foot[foot]:
+			var image: Image = ShadowBlob.shadow_image(sheet, read)
+			if image != null:
+				shadows.append(image)
+				origins.append(sheet.origin(SHADOW))
+		if shadows.is_empty():
+			continue
+		var blob: Image = ShadowBlob.image(shadows, origins)
+		var slot: StringName = StringName("blob:%d" % foot)
+		plan.images[slot] = blob
+		plan.sizes[slot] = blob.get_size()
+		var used: Rect2i = blob.get_used_rect()
+		plan.boxes[slot] = used.grow(1).intersection(Rect2i(Vector2i.ZERO, blob.get_size()))
+		plan.origins[slot] = ShadowBlob.origin(shadows, origins)
+		plan.parts[slot] = SORTED_SHADOW
+		plan.pages[slot] = PAGE_SORTED
+		for player: int in players:
+			plan.keys.append(_key(player, BLOB_ART, SORTED_SHADOW, foot))
+			plan.spans.append(1)
+			plan.slots.append(slot)
 
 
 ## Whether a build with sorted shadows bakes a `SORTED_SHADOW` copy for `sheet`: a ground rig (no
 ## footprint, not a flyer) with a `SHADOW` part.
-static func has_sorted_shadow(sheet: IsoSheetDef) -> bool:
+static func _has_sorted_shadow(sheet: IsoSheetDef) -> bool:
 	return sheet.footprint == 0 and not sheet.flies() and sheet.has_part(SHADOW)
 
 
@@ -599,7 +650,7 @@ static func has_sorted_shadow(sheet: IsoSheetDef) -> bool:
 static func _collect_sorted_shadow(
 	plan: Plan, sheet: IsoSheetDef, art: IsoPlayerArt, player: int, read: Callable
 ) -> void:
-	for dir: int in sorted_shadow_dirs():
+	for dir: int in _sorted_shadow_dirs():
 		plan.keys.append(_key(player, sheet.art_id, SORTED_SHADOW, dir))
 		plan.spans.append(1)
 		var path: String = sheet.path(SHADOW, dir) if sheet.has_frame(SHADOW, dir) else ""
@@ -620,7 +671,7 @@ static func _collect_sorted_shadow(
 
 
 ## The `d<NN>` directions of a sorted shadow: every `DIRECTIONS / SORTED_SHADOW_DIRECTIONS`-th.
-static func sorted_shadow_dirs() -> PackedInt32Array:
+static func _sorted_shadow_dirs() -> PackedInt32Array:
 	var dirs: PackedInt32Array = PackedInt32Array()
 	for at: int in SORTED_SHADOW_DIRECTIONS:
 		@warning_ignore("integer_division")
@@ -811,6 +862,8 @@ func _bake(
 	for page: int in PAGES:
 		_page_textures[page] = texture(page)
 	var offsets: Dictionary[StringName, Vector2] = _slot_offsets(plan, scale)
+	for slot: StringName in plan.images:
+		blob_canvases[int(String(slot).trim_prefix("blob:"))] = plan.sizes[slot]
 	var at: int = 0
 	for group: int in plan.keys.size():
 		var span: int = plan.spans[group]
@@ -845,7 +898,11 @@ static func _rasterise(
 	for slot: StringName in order:
 		var image: Image = Image.new()
 		var factor_scale: float = scale * part_factor(plan.parts[slot])
-		if plan.pngs.has(slot):
+		if plan.images.has(slot):  # A blob (P687e): made at 1.0, sized like a PNG frame.
+			var source: Image = plan.images[slot]
+			var raster: Vector2i = raster_size(plan.sizes[slot], factor_scale)
+			image = source if source.get_size() == raster else ArtResize.lanczos(source, raster)
+		elif plan.pngs.has(slot):
 			image = _sized_png(
 				decoded.get(slot), raster_size(plan.sizes[slot], factor_scale), scale
 			)
@@ -876,6 +933,7 @@ static func _sized_png(image: Image, raster: Vector2i, scale: float) -> Image:
 class Plan:
 	var texts: Dictionary[StringName, String] = {}
 	var pngs: Dictionary[StringName, String] = {}  ## A PNG slot -> its file.
+	var images: Dictionary[StringName, Image] = {}  ## A slot made in memory (a blob) -> its image.
 	var owners: Dictionary[StringName, int] = {}  ## A PNG slot -> its player, -1 when shared.
 	var sizes: Dictionary[StringName, Vector2i] = {}
 	var parts: Dictionary[StringName, StringName] = {}  ## Slot -> the part it is a frame of.
