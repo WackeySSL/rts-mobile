@@ -45,8 +45,8 @@ const BAND_CRAGS: int = 464
 ## The relief pages of the cross pair and both mirrors on the standard kit, the sorted shadows
 ## (P687d) with them: 3314, 3385 and 3323 before P687d; at factor 0.5 they were 3499, 3476 and 3421,
 ## and the crags look's cross 3534, too near the budget (the class table in P687d's PR).
-const RELIEF_CROSS: int = 3422
-const RELIEF_MIRROR_DERRICK: int = 3448
+const RELIEF_CROSS: int = 3425  ## 3422 before P646b.
+const RELIEF_MIRROR_DERRICK: int = 3437  ## 3448 before P646b.
 const RELIEF_MIRROR_LUMEN: int = 3367
 ## What the sorted shadows (P687d) add over a relief page's bound of frames + band: their cells
 ## fill the shelves the band leaves, so the most measured is 44 (Lumen mirror, crags look).
@@ -61,9 +61,9 @@ const MISSION_CROSS: int = 3026
 ## 702 before P809b's east door, 709 before P809a's; 705 before P864's brace frames; 695 before
 ## B21's band.
 ## 687 before P645a's renew_factory; 695 before P805.
-const ROOM_RELIEF_CROSS: int = 590  ## 698 before P687d's sorted shadows; 653 before P645b.
+const ROOM_RELIEF_CROSS: int = 587  ## 590 before P646b; 698 before P687d's sorted shadows.
 ## 658 before P805; 671 before P809a; 701 before P864; 692 before B21.
-const ROOM_RELIEF_MIRROR_DERRICK: int = 564  ## 627 before P687d; 631 before P646a.
+const ROOM_RELIEF_MIRROR_DERRICK: int = 575  ## 564 before P646b; 627 before P687d.
 ## 863 before P645a's renew_factory; 857 before P645a's renew_hq; 872 before P809b; 910 before
 ## P864; 860 before B21.
 const ROOM_RELIEF_MIRROR_LUMEN: int = 645  ## 689 before P687d; 845 before P645b.
