@@ -9,4 +9,4 @@ approved NS5 frames (`claude/ns5-menu-mockups`, 221a366e0) for side-by-side comp
   16 dp (`start_banner_gap_dp` 48 -> 16).
 - `play-*`, `more-*`: the new levels.
 
-Rank shows 1 here where the mockups show rank 3; otherwise the frames match the mockups.
+Round 2 (Michael, 2026-12-08): in two panes the buttons start level with the tagline, the strip beside TREADLINE is free; the profile line is gone and the footer bar shows only for the web FULL SCREEN chip. Rank shows 1 here where the mockups show rank 3.
