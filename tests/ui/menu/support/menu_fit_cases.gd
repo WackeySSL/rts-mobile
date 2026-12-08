@@ -122,7 +122,6 @@ const STILL_SCROLLS: Dictionary[StringName, StringName] = {
 	&"skirmish": &"NS13",
 	&"briefing": &"NS15",
 	&"rank": &"NS16",
-	&"music_picker": &"NS12",
 	&"tutorial": &"NS19",
 	&"how_to_play_list": &"NS17",
 	&"how_to_play_section": &"NS17",
@@ -324,7 +323,9 @@ static func _button_texts(screen: Node) -> Array[String]:
 		var button: Button = node as Button
 		var is_item: bool = button.name != PAGER_NEXT and not _is_tab_bar(button.get_parent())
 		if button.is_visible_in_tree() and is_item and not button.text.is_empty():
-			out.append(button.text)
+			# A button the screen named is told by its name (many rows read ON); any other by its word.
+			var named: bool = not String(button.name).begins_with("@")
+			out.append(String(button.name) if named else button.text)
 	return out
 
 
