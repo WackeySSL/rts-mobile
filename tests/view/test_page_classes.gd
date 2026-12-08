@@ -33,10 +33,12 @@ const LOOKS_ROOT: String = "res://assets/art/terrain/looks"
 ## layout): cross + 57, Derrick mirror + 20, Lumen mirror + 11; P809a's Heavy Yard east door:
 ## cross + 2, Derrick mirror + 14; P809b's Motor Hall east door: cross + 6, Lumen mirror + 4;
 ## P645a's Assembly Hall (the PNG renew_factory, its six door frames): Lumen mirror + 44.
-const FLAT_CROSS: int = 2978  ## 2981 before P645b's grounded Dusk Array and Zenith (-3).
+## Row 98: the pre-rendered loops and doors trimmed frame by frame; 2974 before it.
+const FLAT_CROSS: int = 2710  ## 2978 before P646b; 2981 before P645b's grounded buildings.
 ## P644d's PNG 3x3s and P859's Spudder (test_iso_atlas_budget's TODAY_MIRROR_DERRICK).
-const FLAT_MIRROR_DERRICK: int = 3016  ## 3007 before P646a; 2953 before P805.
-const FLAT_MIRROR_LUMEN: int = 2855  ## 2784 before P645b (+71); 2740 before P645a's renew_factory.
+const FLAT_MIRROR_DERRICK: int = 2671  ## 3015 before row 98; 3016 before P646b; 3007 before P646a.
+## 2855 before row 98; 2784 before P645b (+71); 2740 before P645a's renew_factory.
+const FLAT_MIRROR_LUMEN: int = 2705
 ## The standard kit's lit-only band: P742's 368, 402 with P688c's 34 ramp pieces, 404 with P688d's
 ## four back-corner pieces, 440 with P656h's blend variants (measured; the cap is 640).
 const BAND_STANDARD: int = 468  # Re-pinned for B21 (the ramps' back wall pieces). Before: 440.
@@ -45,9 +47,9 @@ const BAND_CRAGS: int = 464
 ## The relief pages of the cross pair and both mirrors on the standard kit, the sorted shadows
 ## (P687d) with them: 3314, 3385 and 3323 before P687d; at factor 0.5 they were 3499, 3476 and 3421,
 ## and the crags look's cross 3534, too near the budget (the class table in P687d's PR).
-const RELIEF_CROSS: int = 3422
-const RELIEF_MIRROR_DERRICK: int = 3448
-const RELIEF_MIRROR_LUMEN: int = 3367
+const RELIEF_CROSS: int = 3199  ## 3425 before row 98; 3422 before P646b.
+const RELIEF_MIRROR_DERRICK: int = 3117  ## 3437 before row 98; 3448 before P646b.
+const RELIEF_MIRROR_LUMEN: int = 3191  ## 3367 before row 98.
 ## What the sorted shadows (P687d) add over a relief page's bound of frames + band: their cells
 ## fill the shelves the band leaves, so the most measured is 44 (Lumen mirror, crags look).
 const SORTED_SHADOWS_OVER_BOUND: int = 48
@@ -61,18 +63,20 @@ const MISSION_CROSS: int = 3026
 ## 702 before P809b's east door, 709 before P809a's; 705 before P864's brace frames; 695 before
 ## B21's band.
 ## 687 before P645a's renew_factory; 695 before P805.
-const ROOM_RELIEF_CROSS: int = 590  ## 698 before P687d's sorted shadows; 653 before P645b.
+## 587 before row 98; 590 before P646b; 698 before P687d's sorted shadows.
+const ROOM_RELIEF_CROSS: int = 813
 ## 658 before P805; 671 before P809a; 701 before P864; 692 before B21.
-const ROOM_RELIEF_MIRROR_DERRICK: int = 564  ## 627 before P687d; 631 before P646a.
+## 575 before row 98; 564 before P646b; 627 before P687d.
+const ROOM_RELIEF_MIRROR_DERRICK: int = 895
 ## 863 before P645a's renew_factory; 857 before P645a's renew_hq; 872 before P809b; 910 before
 ## P864; 860 before B21.
-const ROOM_RELIEF_MIRROR_LUMEN: int = 645  ## 689 before P687d; 845 before P645b.
+const ROOM_RELIEF_MIRROR_LUMEN: int = 821  ## 645 before row 98; 689 before P687d; 845 before P645b.
 ## 591 before P809b, 626 before P809a, 618 before B21, 625 before P864, 636 before #952.
 ## 577 before P645a's renew_factory; 579 before P805.
-## P687d (its sheet row): the every-sheet mission class is no shipped mission, and with the sorted
-## shadows its room is under P744's floor, so its floor is this measured room and no lower; the
-## shipped missions are held to P744's floor in `test_every_mission_page_with_its_neutral_...`.
-const ROOM_MISSION_CROSS: int = 505  ## 587 before P687d; 586 before P646a; 570 before P645b.
+## P687d to P646b held this class to its measured room, under P744's floor (sorted shadows, then the
+## Ironward heads' keyed PNG frames: 475); row 98's trim brings it back over the floor, so P744's
+## floor holds for it again like every other class (lead, 2026-12-08).
+const ROOM_MISSION_CROSS: int = 733  ## 475 before row 98; 505 before P646b; 587 before P687d.
 ## Art drawn ahead of its data row: the sheet exists, the type joins a roster later. Empty again
 ## when that row lands.
 const AWAITING_ROSTER: Dictionary[StringName, String] = {}  ## Empty since P859.
@@ -153,8 +157,7 @@ func test_every_relief_class_leaves_a_kit_room_of_todays_band_plus_the_p744_trig
 		["mission cross", _joint(CROSS, true), ROOM_MISSION_CROSS],
 	]
 	for case: Array in rooms:
-		# P687d: the every-sheet mission class is held to its measured room (`ROOM_MISSION_CROSS`).
-		var floor_rows: int = case[2] if case[0] == "mission cross" else _p744_floor()
+		var floor_rows: int = _p744_floor()  # Every class again since row 98 (P687d had an exception).
 		var room: int = _room(case[1])
 		print("P743 kit room %s: %d rows (today's band %d)" % [case[0], room, BAND_STANDARD])
 		assert_int(room).override_failure_message("%s: room %d" % [case[0], room]).is_equal(case[2])
