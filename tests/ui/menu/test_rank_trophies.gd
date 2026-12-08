@@ -3,8 +3,8 @@ extends GdUnitTestSuite
 ## NS16): the heading count equals `earned_count()`, lit cells read EARNED, dim cells read their
 ## hint and progress, entering the screen stamps a back-filled lesson trophy, every trophy is on
 ## exactly one page and each page's cells stay inside the column at the six sizes, at least
-## `CELL_DP` wide and with no label cut short, cells are `MOUSE_FILTER_PASS`, and a missing glyph
-## draws the frame alone.
+## `CELL_DP` wide and with no label cut short (a long name or hint runs, NS20), cells are
+## `MOUSE_FILTER_PASS`, and a missing glyph draws the frame alone.
 
 const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
 const SAVE_SCRIPT: String = "res://game/meta/save_service.gd"
@@ -12,6 +12,7 @@ const SERVICE_SCRIPT: String = "res://game/meta/progression_service.gd"
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const TOLERANCE_PX: float = 0.5
+const LONG_HINT: String = "Win a skirmish on every map against every difficulty, one after another"
 
 var _window_size_before: Vector2i
 var _dir: String = ""
@@ -126,6 +127,47 @@ func test_every_trophy_is_on_one_page_and_each_page_fits_the_column_at_the_six_s
 		UiScale.clear_override()
 
 
+## NS20's rule (Michael, 2026-12-08): a line that does not fit runs, it is never cut. At the four
+## floor profiles the name and the hint of every cell are `TickerLabel`s, no label of a cell
+## trims or clips, and a hint longer than its cell runs (and stands still, ending in "…", only
+## under Reduced effects).
+func test_a_long_hint_runs_at_the_floors_and_no_cell_line_is_cut() -> void:
+	for profile: UiMetrics in UiProfiles.smallest_phone().values():
+		await _open(profile)
+		await await_idle_frame()
+		for row: Node in _rows():
+			if not (row as Control).visible:
+				continue
+			for part: String in ["Name", "Hint"]:
+				var line: TickerLabel = row.find_child(part, true, false) as TickerLabel
+				(
+					assert_object(line)
+					. override_failure_message("%s %s" % [row.name, part])
+					. is_not_null()
+				)
+			for text: Label in _labels(row):
+				(
+					assert_bool(text.clip_text or text.text_overrun_behavior != 0)
+					. override_failure_message("%s %s is cut" % [row.name, text.name])
+					. is_false()
+				)
+		# Today's hints all fit a cell at the floors: a longer one (a translation) runs.
+		var first: Node = _rows().filter(func(row: Node) -> bool: return (row as Control).visible)[0]
+		var hint: TickerLabel = first.find_child("Hint", true, false) as TickerLabel
+		hint.forced_reduced = 0
+		hint.text = LONG_HINT
+		await await_idle_frame()
+		var label: String = "%s %s" % [profile.window_size, first.name]
+		assert_float(hint.overflow_px()).override_failure_message(label).is_greater(0.0)
+		assert_bool(hint.is_running()).override_failure_message(label).is_true()
+		assert_bool(hint.is_trimmed()).is_false()
+		hint.forced_reduced = 1
+		assert_bool(hint.is_trimmed()).override_failure_message(label).is_true()
+		assert_bool(hint.is_running()).is_false()
+		_close()
+		UiScale.clear_override()
+
+
 func test_a_missing_glyph_draws_the_frame_alone() -> void:
 	var badge: TrophyBadge = auto_free(TrophyBadge.new())
 	(
@@ -202,13 +244,15 @@ func _row(id: StringName) -> Node:
 
 ## The text of the label `label_name` in the row of trophy `id`.
 func _text(id: StringName, label_name: StringName) -> String:
-	return (_row(id).find_child(String(label_name), true, false) as Label).text
+	return str(_row(id).find_child(String(label_name), true, false).get("text"))
 
 
 func _label_texts() -> Array[String]:
 	var texts: Array[String] = []
 	for label: Label in _labels(_screen.column):
 		texts.append(label.text)
+	for line: Node in _screen.column.find_children("*", "TickerLabel", true, false):
+		texts.append((line as TickerLabel).text)
 	return texts
 
 
