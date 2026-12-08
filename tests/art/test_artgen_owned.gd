@@ -20,13 +20,18 @@ func test_the_pre_render_owns_the_ironward_3x3_buildings_and_the_facet_headquart
 			"fossil_strike",
 			"renew_hq",
 			"renew_refinery",
-			"renew_factory"
+			"renew_factory",
+			"renew_airfield",
+			"renew_space",
+			"renew_strike"
 		]
 	)
 	assert_bool(ArtGen.owned(&"headquarters")).is_true()
 	assert_bool(ArtGen.owned(&"renew_hq")).is_true()
 	assert_bool(ArtGen.owned(&"renew_refinery")).is_true()
 	assert_bool(ArtGen.owned(&"renew_factory")).is_true()
+	for id: StringName in [&"renew_airfield", &"renew_space", &"renew_strike"]:
+		assert_bool(ArtGen.owned(id)).is_true()
 	assert_bool(ArtGen.owned(&"barracks")).is_false()
 
 

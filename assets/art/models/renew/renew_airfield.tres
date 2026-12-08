@@ -8,26 +8,22 @@ art_id = &"renew_airfield"
 faction = &"renew"
 category = &"bld"
 footprint = 3
-silhouette = "A raised graphite and white deck with four round landing discs ringed in team cyan at its corners, a low white hexagonal terminal with a glass ribbon and a team band at its centre, a slim white pylon with a flat-lidded glass cab beside it, and two white battery cabinets with team stripes."
+silhouette = "A raised graphite and white deck with four round landing discs ringed in team cyan at its corners, a low white hexagonal terminal with a glass ribbon and a team band at its centre, a slim white pylon with a flat-lidded glass cab beside it and a mint beacon on its lid, and two white battery cabinets with team stripes."
 prims = PackedStringArray(
 "box hull graphite 0 0 0 2.92 2.92 0.06",
 "box hull ceramic 0 0 0.06 2.7 2.7 0.06",
 "prism hull titanium -1 -1 0.12 1.0 1.0 0.03 sides=12",
 "prism hull team -1 -1 0.15 0.9 0.9 0.02 sides=12 group=padring2",
 "prism hull ceramic -1 -1 0.17 0.66 0.66 0.02 sides=12",
-"prism hull mint -1 -1 0.19 0.2 0.2 0.01 sides=6",
 "prism hull titanium -1 1 0.12 1.0 1.0 0.03 sides=12",
 "prism hull team -1 1 0.15 0.9 0.9 0.02 sides=12 group=padring",
 "prism hull ceramic -1 1 0.17 0.66 0.66 0.02 sides=12",
-"prism hull mint -1 1 0.19 0.2 0.2 0.01 sides=6",
 "prism hull titanium 1 -1 0.12 1.0 1.0 0.03 sides=12",
 "prism hull team 1 -1 0.15 0.9 0.9 0.02 sides=12 group=padring",
 "prism hull ceramic 1 -1 0.17 0.66 0.66 0.02 sides=12",
-"prism hull mint 1 -1 0.19 0.2 0.2 0.01 sides=6",
 "prism hull titanium 1 1 0.12 1.0 1.0 0.03 sides=12",
 "prism hull team 1 1 0.15 0.9 0.9 0.02 sides=12 group=padring2",
 "prism hull ceramic 1 1 0.17 0.66 0.66 0.02 sides=12",
-"prism hull mint 1 1 0.19 0.2 0.2 0.01 sides=6",
 "prism hull ceramic 0 0 0.12 1.0 1.0 0.14 sides=6 group=term",
 "prism hull glass 0 0 0.26 1.04 1.04 0.1 sides=6 group=term",
 "prism hull team 0 0 0.36 1.08 1.08 0.1 sides=6 group=termband",
@@ -38,6 +34,8 @@ prims = PackedStringArray(
 "prism hull glass 1.1 0 1.42 0.5 0.5 0.24 sides=6 group=pylon",
 "prism hull ceramic 1.1 0 1.66 0.56 0.56 0.06 sides=6 group=pylon",
 "box hull titanium 1.1 0 1.44 0.62 0.05 0.04 group=pylon",
+"prism hull graphite 1.1 0 1.72 0.24 0.24 0.04 sides=6 group=pylon",
+"prism hull mint 1.1 0 1.76 0.2 0.2 0.14 sides=6 group=pylon",
 "box hull ceramic -1.15 -0.35 0.12 0.5 0.4 0.14 group=cells",
 "box hull team -1.15 -0.35 0.26 0.52 0.42 0.08 group=cellband",
 "box hull ceramic -1.15 -0.35 0.34 0.5 0.4 0.08 group=cells",

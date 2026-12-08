@@ -9,7 +9,10 @@ const PAIR_DIRS: Array[int] = [6, 10]
 const PAIRS: Array[Array] = [
 	[&"headquarters", &"renew_hq"],
 	[&"refinery", &"renew_refinery"],
-	[&"vehicle_factory", &"renew_factory"]
+	[&"vehicle_factory", &"renew_factory"],
+	[&"fossil_airfield", &"renew_airfield"],
+	[&"fossil_space", &"renew_space"],
+	[&"fossil_strike", &"renew_strike"]
 ]
 const Pictures: GDScript = preload("res://tests/art/building_picture_support.gd")
 

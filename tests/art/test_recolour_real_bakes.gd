@@ -1,11 +1,12 @@
 extends GdUnitTestSuite
 ## The team recolour twin on real bakes (plan row P644b, ADR 0053 sections 4 and 9): crops of the
-## Ironward 3x3 buildings' frames (P644b and P644c) and the Facet headquarters', refinery's and
-## factory's (P645a; `hull` and the `dmg2` patch) in the sentinel, against a re-bake of the same
-## frame with the team paint in Signal and in Kobolt, under the building lights
-## (`BakeRig.BUILDING_LIGHT`). P644a's own fixtures are synthetic; these hold the formula to what
-## the bake really gives, with section 9's bounds (one rule for every building; the measured
-## numbers are in ADR 0053's P644b, P644c and P645a notes, so a drift shows there too).
+## Ironward 3x3 buildings' frames (P644b and P644c) and the Facet headquarters', refinery's,
+## factory's, airfield's, space centre's and strike's (P645a, P645b; `hull` and the `dmg2` patch)
+## in the sentinel, against a re-bake of the same frame with the team paint in Signal and in
+## Kobolt, under the building lights (`BakeRig.BUILDING_LIGHT`). P644a's own fixtures are
+## synthetic; these hold the formula to what the bake really gives, with section 9's bounds (one
+## rule for every building; the measured numbers are in ADR 0053's P644b, P644c and P645a notes, so
+## a drift shows there too).
 
 const MEAN_MAX: float = 3.5
 const P99_MAX: float = 40.0
@@ -29,8 +30,16 @@ const CROPS: Array[String] = [
 	"renew_refinery_hull",
 	"renew_refinery_dmg2",
 	"renew_factory_hull",
-	"renew_factory_dmg2"
+	"renew_factory_dmg2",
+	"renew_airfield_hull",
+	"renew_airfield_dmg2",
+	"renew_space_hull",
+	"renew_space_dmg2",
+	"renew_strike_hull",
+	"renew_strike_dmg2"
 ]
+## The most the twin may miss on `renew_strike`'s three bevel pixels (24 and 25/255 today).
+const BEVEL_MAX: float = 30.0 / 255.0
 const TARGETS: Dictionary[String, Color] = {"signal": Color("#E8681F"), "kobolt": Color("#3F6FE0")}
 
 
@@ -85,3 +94,26 @@ func test_each_truth_differs_from_its_source_only_on_the_team_paint() -> void:
 						assert_float(gap).is_less_equal(20.5 / 255.0)
 			var share: float = float(stray) / maxi(opaque, 1)
 			assert_float(share).override_failure_message("%s %s" % [crop, name]).is_less(0.005)
+
+
+## `renew_strike`'s hull crop (103, 143) leaves out three highlight pixels on the left wall of the
+## bunker (full frame (88, 214), (88, 215) and (88, 217); the densest-team window held them): the
+## key weight reads 0 there, so the twin leaves them as they are, 24 and 25/255 from the Signal
+## truth, over the shared 20/255 rule of the test above. This 16 x 16 crop of the same bake, from
+## (80, 207), holds them at crop (8, 7), (8, 8) and (8, 10), and the twin's error there stays
+## within `BEVEL_MAX`.
+func test_the_three_bevel_pixels_of_the_strike_hull_stay_within_their_bound() -> void:
+	var src: Image = RecolourStats.load_fixture("src_renew_strike_hull_bevel.png")
+	var truth: Image = RecolourStats.load_fixture("truth_signal_renew_strike_hull_bevel.png")
+	var out: Image = TeamRecolour.recolour(src, TARGETS["signal"])
+	for at: Vector2i in [Vector2i(8, 7), Vector2i(8, 8), Vector2i(8, 10)]:
+		var got: Color = out.get_pixel(at.x, at.y)
+		var want: Color = truth.get_pixel(at.x, at.y)
+		var error: float = maxf(
+			absf(got.r - want.r), maxf(absf(got.g - want.g), absf(got.b - want.b))
+		)
+		(
+			assert_float(error)
+			. override_failure_message("%s %.1f/255" % [at, error * 255.0])
+			. is_less_equal(BEVEL_MAX)
+		)
