@@ -16,7 +16,8 @@ extends RefCounted
 ## The economy card and the full map are one unfold at a time (ADR 0025 section 1), and the card
 ## and the strike aim's row are not shown together either; a pinned full map does stay open
 ## through the aim (`_map` keeps it clear of the row and the pill). The card is a transient overlay
-## (any next touch closes it): it may cover the toast, the group column and, on the short landscape
+## (any next touch closes it): it stands right of the group column's first column (All army stays
+## in reach, row 107), and it may cover the toast, further group columns and, on the short landscape
 ## screens, the command bar (its tallest content is about 220 dp, the room under the pill on the
 ## 800 x 304 dp screen is 224 dp).
 
@@ -165,8 +166,6 @@ static func place(
 	var least: float = shown.pill_width if shown.menu_only else PILL_DP.x
 	var pill_w: float = minf(maxf(shown.pill_width, least), room)
 	out[PILL] = Rect2(0.0, 0.0, pill_w, PILL_DP.y)
-	if shown.card and not shown.drawer:
-		out[CARD] = Rect2(0.0, PILL_DP.y + GAP_DP, minf(CARD_W_DP, w), shown.card_height)
 	if bar_on:
 		out[BAR] = _bar(w, h, portrait, shown, open, side)
 	var column_end: float = 0.0  # Where the group column ends (0 for none), for the toast and the map.
@@ -181,6 +180,8 @@ static func place(
 	var held: int = _groups(out, h, shown, bar_on, columns, open.position.y if sheet else -1.0)
 	for index: int in held:
 		column_end = maxf(column_end, out[group_key(index)].end.x)
+	if shown.card and not shown.drawer:
+		out[CARD] = _card(w, shown, held)
 	if shown.map and not shown.drawer:
 		var row: Rect2 = out.get(STRIKE_ROW, Rect2())
 		var next: Rect2 = strike if shown.strike else build
@@ -339,6 +340,14 @@ static func _map(
 	out[MAP_HEAD] = Rect2(box.position.x, box.position.y - MAP_HEAD_DP, box.size.x, MAP_HEAD_DP)
 	out[MAP_BOX] = box
 	out[MAP] = out[MAP_HEAD].merge(box)
+
+
+## The economy card under the pill, a gap right of the group column's first column, so "All army"
+## stays in reach while it is open (row 107; a further column of groups may stay under it), and at
+## the left edge when no column shows. On a screen too narrow for its 280 dp there it is narrower.
+static func _card(w: float, shown: Shown, held: int) -> Rect2:
+	var x: float = GROUP_DP + GAP_DP if held > 0 else 0.0
+	return Rect2(x, PILL_DP.y + GAP_DP, minf(CARD_W_DP, w - x), shown.card_height)
 
 
 ## The group column at the left edge, under the pill in both orientations (Michael, 2026-11-05):
