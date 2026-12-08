@@ -80,6 +80,8 @@ static func of(
 	# An aircraft's frames are on page 2, which is not trimmed (P306): no box is written for them.
 	if not model.flies():
 		sheet.boxes = _boxes(shots)
+		if png:
+			sheet.boxes = _png_boxes(sheet, shots)
 	sheet.stride_milli = model.stride_milli
 	sheet.anim_ms = model.anim_ms
 	sheet.marks = model.marks
@@ -153,6 +155,48 @@ static func _boxes(shots: Dictionary[StringName, ArtGen.Shot]) -> PackedInt32Arr
 			rect.position += shot.layout.origin
 			rect = rect.intersection(canvas)
 			found.append_array([rect.position.x, rect.position.y, rect.size.x, rect.size.y])
+	return found
+
+
+## The boxes of a pre-rendered sheet (P646b and row 98; plan rows P646b and P647b), in the order
+## `IsoSheetDef.frame_box` reads them: `sheet.boxes` (the SVG's, `_boxes`) with each one-frame
+## directional part's box taken from its published PNG instead, so the atlas never trims a baked
+## head that reaches past its SVG outline, and a box for every frame of a one-view part with several
+## frames (an `anim`, a door; `IsoSheetDef.has_boxes`), so its frames pack tight. A PNG box is the
+## alpha bounds plus `BOX_CLEAR_PX` inside the canvas: every inked px stays, so the art is the same
+## px. A frame with no PNG yet keeps its SVG box, or the whole canvas for one with none.
+static func _png_boxes(
+	sheet: IsoSheetDef, shots: Dictionary[StringName, ArtGen.Shot]
+) -> PackedInt32Array:
+	var found: PackedInt32Array = PackedInt32Array()
+	var svg_at: int = 0
+	for part: StringName in shots:
+		var shot: ArtGen.Shot = shots[part]
+		var directional: bool = shot.dirs.size() > 1 or part == ArtModel.BRACE
+		if part == ArtModel.SHADOW or not (directional or shot.frames > 1):
+			continue
+		var canvas: Rect2i = Rect2i(Vector2i.ZERO, shot.layout.size)
+		for i: int in shot.polys.size():
+			var box: Rect2i = canvas
+			if directional:
+				box = Rect2i(
+					sheet.boxes[svg_at],
+					sheet.boxes[svg_at + 1],
+					sheet.boxes[svg_at + 2],
+					sheet.boxes[svg_at + 3]
+				)
+				svg_at += 4
+			var dir: int = shot.dirs[i / shot.frames]
+			var file: String = (
+				sheet.path(part, dir)
+				if shot.frames == 1
+				else ("" if directional else sheet.path(part, dir, i % shot.frames))
+			)
+			if file != "" and FileAccess.file_exists(file):
+				var image: Image = IsoAtlas.read_png(file)
+				if image != null and image.get_size() == shot.layout.size:
+					box = image.get_used_rect().grow(BOX_CLEAR_PX).intersection(canvas)
+			found.append_array([box.position.x, box.position.y, box.size.x, box.size.y])
 	return found
 
 

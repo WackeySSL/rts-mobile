@@ -183,11 +183,15 @@ func origin(part: StringName) -> Vector2i:
 	return anchor(part) + (Vector2i(0, 32 * footprint) if body else Vector2i.ZERO)
 
 
-## Whether a part is trimmable: several directions, not the shadow. An aircraft's sheet writes no
-## `boxes`, so its `frame_box` is the whole canvas.
+## Whether a part is trimmable: several directions, not the shadow; on a pre-rendered sheet also a
+## one-view part with several frames, an `anim` or a door (row 98: each frame its PNG's alpha box,
+## so the art does not change). An aircraft's sheet writes no `boxes`, so its `frame_box` is the
+## whole canvas.
 func has_boxes(part: StringName) -> bool:
 	var at: int = parts.find(String(part))
-	return at >= 0 and (counts[at] > 1 or part == BRACE) and part != &"shadow"
+	if at < 0 or part == &"shadow":
+		return false
+	return counts[at] > 1 or part == BRACE or (png and frame_count(part) > 1)
 
 
 ## Whether the sheet has frame `frame` of direction `dir` (as in `d<NN>`) of `part`.
@@ -197,8 +201,12 @@ func has_frame(part: StringName, dir: int, frame: int = 0) -> bool:
 		return false
 	if part == BRACE:
 		return dir == brace_dir and frame >= 0 and frame < frame_count(part)
+	if frame < 0 or frame >= frame_count(part):
+		return false
+	if counts[at] == 1 and dir == -1:  # The one view of a building's part.
+		return true
 	var step: int = 16 / counts[at]
-	return dir >= 0 and dir <= 15 and dir % step == 0 and frame >= 0 and frame < frame_count(part)
+	return dir >= 0 and dir <= 15 and dir % step == 0
 
 
 ## The tight box of one frame of a part in canvas px (`boxes`); the whole canvas for a part without
@@ -222,7 +230,7 @@ func frame_box(part: StringName, dir: int, frame: int = 0) -> Rect2i:
 	for i: int in at:
 		if has_boxes(StringName(parts[i])):
 			first += counts[i] * frame_count(StringName(parts[i]))
-	var index: int = first + (0 if part == BRACE else dir / step) * per_part + frame
+	var index: int = first + (0 if part == BRACE else maxi(dir, 0) / step) * per_part + frame
 	return Rect2i(
 		boxes[4 * index], boxes[4 * index + 1], boxes[4 * index + 2], boxes[4 * index + 3]
 	)

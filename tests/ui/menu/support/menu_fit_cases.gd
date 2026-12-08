@@ -120,7 +120,6 @@ const EXEMPT: Dictionary[String, String] = {
 ## longer does fails its test with "remove <case> from STILL_SCROLLS". Each screen row removes its
 ## own entries, and NS23 pins the list empty.
 const STILL_SCROLLS: Dictionary[StringName, StringName] = {
-	&"missions": &"NS14",
 	&"briefing": &"NS15",
 	&"rank": &"NS16",
 	&"tutorial": &"NS19",

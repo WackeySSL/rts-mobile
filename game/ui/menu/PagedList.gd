@@ -4,8 +4,9 @@ extends PagedView
 ## section 6, plan row NS6). A screen adds its rows with `set_items`, gives the room with
 ## `set_room` (`MenuScreen.bind_pager` does both on every resize and turn) and shows a pager that
 ## calls `go`. Every item is on exactly one page, in order, filled row by row (two columns read
-## left to right); only the open page is visible. Columns come from the measured width, never from
-## the orientation: `max_columns` of at least `min_column_dp` each. The rows are `row_dp` tall and
+## left to right), or down each column with `column_major`; only the open page is visible. Columns
+## come from the measured width, never from the orientation: `max_columns` of at least
+## `min_column_dp` each. The rows are `row_dp` tall and
 ## `gap_dp` apart; a page holds as many rows as the room's height lets through, at least one.
 ## Nothing here runs per frame: the page plan is made on a room, item or turn change and the sort
 ## only moves rectangles. A tablet holds more per page, so the same screen never scrolls.
@@ -18,6 +19,9 @@ extends PagedView
 @export var min_column_dp: float = 264.0
 @export var max_columns: int = 2
 @export var fill: bool = false
+## Fill each page down its first column, then the next (01-03 left, 04-06 right), instead of row by
+## row; a page still holds `columns * rows` and the next page carries on (plan row NS14).
+@export var column_major: bool = false
 
 var _fill_px: float = 0.0  # The shared row height (px) in `fill` mode.
 
@@ -116,6 +120,8 @@ func go(step: int) -> void:
 
 func _get_minimum_size() -> Vector2:
 	var used: int = mini(_rows, ceili(float(_shown_count()) / float(_columns)))
+	if column_major:
+		used = mini(_rows, _shown_count())
 	var gap: float = UiScale.dp(gap_dp)
 	return Vector2(_room.x, maxf(float(used) * _row_px() + float(maxi(used - 1, 0)) * gap, 0.0))
 
@@ -132,9 +138,10 @@ func _notification(what: int) -> void:
 		var slot: int = i - start
 		if slot < 0 or slot >= per_page():
 			continue
-		var at: Vector2 = Vector2(
-			float(slot % _columns) * (width + gap), float(slot / _columns) * (row_px + gap)
-		)
+		var cell: Vector2i = Vector2i(slot % _columns, slot / _columns)
+		if column_major:
+			cell = Vector2i(slot / _rows, slot % _rows)
+		var at: Vector2 = Vector2(float(cell.x) * (width + gap), float(cell.y) * (row_px + gap))
 		fit_child_in_rect(_items[i], Rect2(at, Vector2(width, row_px)))
 
 
@@ -169,3 +176,7 @@ func _row_px() -> float:
 
 func _shown_count() -> int:
 	return clampi(_items.size() - _page * per_page(), 0, per_page())
+
+
+func _reserved_changed() -> void:
+	_replan()

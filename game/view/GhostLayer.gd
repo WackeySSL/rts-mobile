@@ -143,6 +143,8 @@ func _read_sprite(sheet: IsoSheetDef) -> void:
 		_anim = atlas.frame_region(anim_base, 0)
 		_anim_texture = atlas.texture_at(anim_base)
 		_anim_origin = -Vector2(sheet.origin(BuildingAnims.ANIM)) * WorldSort.ART_SCALE
+		if sheet.has_boxes(BuildingAnims.ANIM):  # Trimmed (row 98): the frame's own offset.
+			_anim_origin = atlas.frame_offset(anim_base, 0) * per_px
 		_anim_size = Vector2(_anim.size) * per_px
 		_rise = maxf(_rise, -_anim_origin.y)
 	if sheet.has_part(HEAD):
