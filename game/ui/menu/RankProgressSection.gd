@@ -6,9 +6,9 @@ extends PagedView
 ## wins, time played and fastest win). From the measured room: side by side where the width holds
 ## two of `SECTION_DP` and both fit the height, else stacked where both fit, else one block a page.
 ## Every number is `Progression.career()` and the catalogs; nothing here is counted. Read-only:
-## the controls are `MOUSE_FILTER_PASS`. The look is the theme's (`MenuMapCard`, `MenuMapCardOn`,
-## `MenuMapCardLocked`, `MenuEyebrow`, `MenuTag`). Nothing runs per frame: the plan is made on a
-## room, content or page change.
+## the controls are `MOUSE_FILTER_PASS`. The look is the theme's (`RankCell`, `RankCellOn` and
+## `RankCellLocked`, the map cards with 4 dp margins; `MenuEyebrow`, `MenuTag`). Nothing runs per
+## frame: the plan is made on a room, content or page change.
 
 enum Plan { BESIDE, STACKED, PAGED }
 
@@ -18,7 +18,7 @@ const LOCK_DP: float = 16.0
 ## takes the rest of the line.
 const CELL_DP: float = 80.0
 const GAP_DP: float = 6.0
-const CELL_INNER_DP: float = 4.0  ## A cell's margin and the gap between its lock and its words.
+const CELL_INNER_DP: float = 4.0  ## The gap between a cell's lock and its words (`RankCell`).
 const SECONDS_PER_HOUR: int = 3600
 const SECONDS_PER_MINUTE: int = 60
 ## The narrowest a block may be beside the other: the wins grid's columns and the stat lines.
@@ -139,6 +139,8 @@ func _lessons_text() -> String:
 
 func _add_grid(career: Dictionary) -> void:
 	var wins: Dictionary = career.get("wins_grid", {}) as Dictionary
+	var heads: Array[Control] = []
+	var cells: Array[Control] = []
 	var head: HBoxContainer = _row(grid_block)
 	var corner: Control = Control.new()  # Over the map names: nothing, they need no head.
 	corner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -150,6 +152,7 @@ func _add_grid(career: Dictionary) -> void:
 		word.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		word.custom_minimum_size.x = UiScale.dp(CELL_DP)
 		head.add_child(word)
+		heads.append(word)
 	for map_id: StringName in _maps.map_ids():
 		var line: HBoxContainer = _row(grid_block)
 		line.name = StringName("Map_" + String(map_id))
@@ -163,7 +166,8 @@ func _add_grid(career: Dictionary) -> void:
 		for level: StringName in MapSelect.LEVELS:
 			var cell: PanelContainer = _cell(map_id, level, int(row.get(String(level), 0)))
 			line.add_child(cell)
-			cell.add_theme_stylebox_override(&"panel", _compact(cell))  # In the tree: the theme's.
+			cells.append(cell)
+	_even_widths(heads, cells)
 
 
 func _cell(map_id: StringName, level: StringName, wins: int) -> PanelContainer:
@@ -174,7 +178,7 @@ func _cell(map_id: StringName, level: StringName, wins: int) -> PanelContainer:
 	cell.custom_minimum_size.x = UiScale.dp(CELL_DP)
 	cell.mouse_filter = Control.MOUSE_FILTER_PASS
 	cell.theme_type_variation = (
-		&"MenuMapCardLocked" if lock > 0 else (&"MenuMapCardOn" if wins > 0 else &"MenuMapCard")
+		&"RankCellLocked" if lock > 0 else (&"RankCellOn" if wins > 0 else &"RankCell")
 	)
 	var stack: HBoxContainer = HBoxContainer.new()
 	stack.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -200,13 +204,15 @@ func _cell(map_id: StringName, level: StringName, wins: int) -> PanelContainer:
 	return cell
 
 
-## The card's own plate with `CELL_INNER_DP` margins: three rows of cells fit the sideways floor.
-func _compact(cell: PanelContainer) -> StyleBox:
-	var plate: StyleBox = cell.get_theme_stylebox(&"panel").duplicate() as StyleBox
-	var inner: float = UiScale.dp(CELL_INNER_DP)
-	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		plate.set_content_margin(side, inner)
-	return plate
+## Every cell and level head as wide as the widest of them (at least `CELL_DP`), so the level
+## columns line up whatever a cell holds (a number, or the lock and its rank).
+static func _even_widths(heads: Array[Control], cells: Array[Control]) -> void:
+	var widest: float = UiScale.dp(CELL_DP)
+	for part: Control in heads + cells:
+		part.custom_minimum_size.x = 0.0
+		widest = maxf(widest, part.get_combined_minimum_size().x)
+	for part: Control in heads + cells:
+		part.custom_minimum_size.x = widest
 
 
 func _add_stat(name_key: StringName, value: String) -> void:
@@ -379,4 +385,4 @@ func _notification(what: int) -> void:
 
 
 func _reserved_changed() -> void:
-	_queue_replan()
+	_replan()

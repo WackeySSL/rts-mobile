@@ -1,8 +1,9 @@
 extends GdUnitTestSuite
-## The Rank screen's PROGRESS section (plan P673e, ADR 0054 section 8): the wins grid equals the
-## career numbers, a locked cell shows the lock and its rank, the stat lines equal the career, the
-## two sections sit side by side exactly where the measured width fits (never by orientation), and
-## nothing is clipped or past the safe area at the six sizes in both orientations.
+## The Rank screen's RECORD tab (plan P673e, ADR 0054 section 8; paged from plan row NS16): the
+## wins grid equals the career numbers, a locked cell shows the lock and its rank, the stat lines
+## equal the career; the two blocks stand side by side, stacked or one a page by the measured room
+## (never by orientation), a change of the reserved height plans again, and at the six sizes every
+## page fits the room with nothing clipped or past the column.
 
 const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
 const SAVE_SCRIPT: String = "res://game/meta/save_service.gd"
@@ -78,14 +79,14 @@ func test_the_grid_cells_equal_the_career_and_a_locked_cell_shows_the_lock_and_i
 	section.refresh(_progression, _maps, PackedStringArray())
 	await await_idle_frame()
 	assert_str(_value(section, "Cell_kestrel_flats_easy")).is_equal("3")
-	assert_str(_value(section, "Cell_kestrel_flats_hard")).is_equal("RANK\n3")
-	assert_str(_value(section, "Cell_map_2_easy")).is_equal("RANK\n2")
-	assert_str(_value(section, "Cell_map_2_hard")).is_equal("RANK\n3")
+	assert_str(_value(section, "Cell_kestrel_flats_hard")).is_equal("RANK 3")
+	assert_str(_value(section, "Cell_map_2_easy")).is_equal("RANK 2")
+	assert_str(_value(section, "Cell_map_2_hard")).is_equal("RANK 3")
 	var cell: Control = section.find_child("Cell_map_2_easy", true, false) as Control
 	assert_object(cell.find_child("Lock", true, false)).is_not_null()
-	assert_str(String(cell.theme_type_variation)).is_equal("MenuMapCardLocked")
+	assert_str(String(cell.theme_type_variation)).is_equal("RankCellLocked")
 	var open: Control = section.find_child("Cell_kestrel_flats_easy", true, false) as Control
-	assert_str(String(open.theme_type_variation)).is_equal("MenuMapCardOn")
+	assert_str(String(open.theme_type_variation)).is_equal("RankCellOn")
 	assert_bool(open.find_child("Lock", true, false) == null).is_true()
 
 
@@ -134,79 +135,119 @@ func test_every_control_of_the_section_lets_a_drag_through() -> void:
 		)
 
 
-func test_the_sections_share_a_row_exactly_where_the_width_fits_at_the_six_sizes() -> void:
-	var sides: Dictionary[bool, int] = {true: 0, false: 0}
+## The plan on crafted rooms: wide and tall puts the blocks side by side, narrow and tall stacks
+## them, short pages them one a page (the pager's `go` turns, held at the ends); a larger reserved
+## height alone plans again.
+func test_the_plan_follows_the_room_and_the_reserved_height() -> void:
+	var section: RankProgressSection = await _section(PackedStringArray())
+	var gap: float = UiScale.dp(RankProgressSection.BLOCK_GAP_DP)
+	var wide: float = 2.0 * UiScale.dp(RankProgressSection.SECTION_DP) + gap
+	var narrow: float = UiScale.dp(RankProgressSection.SECTION_DP)
+	var grid: float = section._height_at(section.grid_block, narrow)
+	var stats: float = section._height_at(section.stats_block, narrow)
+	var both: float = grid + gap + stats
+	var pages: Array[Vector2i] = []
+	section.page_changed.connect(
+		func(page: int, count: int) -> void: pages.append(Vector2i(page, count))
+	)
+	section.set_room(Vector2(wide, both + 100.0))
+	assert_int(section.plan()).is_equal(RankProgressSection.Plan.BESIDE)
+	assert_int(section.pages()).is_equal(1)
+	section.set_room(Vector2(narrow, both + 1.0))
+	assert_int(section.plan()).is_equal(RankProgressSection.Plan.STACKED)
+	assert_bool(section.grid_block.visible and section.stats_block.visible).is_true()
+	section.set_room(Vector2(narrow, both - 1.0))
+	assert_int(section.plan()).is_equal(RankProgressSection.Plan.PAGED)
+	assert_int(section.pages()).is_equal(2)
+	assert_bool(section.grid_block.visible).is_true()
+	assert_bool(section.stats_block.visible).is_false()
+	section.go(1)
+	assert_int(section.page()).is_equal(1)
+	assert_bool(section.grid_block.visible).is_false()
+	assert_bool(section.stats_block.visible).is_true()
+	section.go(1)  # Held at the last.
+	assert_int(section.page()).is_equal(1)
+	assert_vector(pages[-1]).is_equal(Vector2i(1, 2))
+	section.go(-5)
+	assert_int(section.page()).is_equal(0)
+	section.set_room(Vector2(narrow, both + 1.0))
+	assert_int(section.plan()).is_equal(RankProgressSection.Plan.STACKED)
+	section.reserved_px = 2.0  # The same room, 2 px less of it: one block a page.
+	assert_int(section.plan()).is_equal(RankProgressSection.Plan.PAGED)
+
+
+## At each of the six sizes, on every page of the RECORD tab: the shown blocks are inside the column
+## and above the foot of the room, no label is cut short, the cells of a level line up, and side by
+## side the grid stands left of the stat lines.
+func test_every_page_fits_the_room_at_the_six_sizes() -> void:
+	var plans: Dictionary[int, int] = {}
 	for size: Vector2i in ScreenSizes.ALL:
 		await _open(_profile_with_window(size))
-		var label: String = str(size)
-		var pair: BoxContainer = _screen.find_child("Pair", true, false) as BoxContainer
-		assert_object(pair).override_failure_message(label).is_not_null()
-		var fits: bool = _fits()
-		assert_bool(pair.vertical).override_failure_message(label).is_equal(not fits)
-		sides[fits] += 1
-		var safe: Rect2 = UiScale.safe_rect_base().grow(TOLERANCE_PX)
-		var column: Rect2 = _screen.column.get_global_rect()
-		var room: float = _screen.column_room_px()
-		assert_float(column.size.x).override_failure_message(label).is_less_equal(
-			maxf(room, _screen.column.custom_minimum_size.x) + TOLERANCE_PX
-		)
-		var top: Control = _screen.column.get_child(0) as Control
-		var want_y: float = _screen.scroll.get_global_rect().position.y + UiScale.dp(12.0)
-		(
-			assert_float(top.get_global_rect().position.y)
-			. override_failure_message("%s: the first heading is not at the top margin" % label)
-			. is_equal_approx(want_y, 2.0)
-		)
-		_assert_cells_align(label)
-		var seen: Array[Control] = []
-		_controls(_screen._progress, seen)
-		for control: Control in seen:
-			var rect: Rect2 = control.get_global_rect()
-			var inside: bool = (
-				rect.position.x >= column.position.x - TOLERANCE_PX
-				and rect.end.x <= column.end.x + TOLERANCE_PX
-				and rect.end.x <= safe.end.x
+		_screen.tabs.select(RankScreen.TAB_RECORD)
+		for _frame: int in range(3):
+			await await_idle_frame()
+		var record: RankProgressSection = _screen.record
+		plans[record.plan()] = plans.get(record.plan(), 0) + 1
+		for page: int in record.pages():
+			var label: String = "%s p%d" % [size, page]
+			await await_idle_frame()
+			var column: Rect2 = _screen.column.get_global_rect().grow(TOLERANCE_PX)
+			var foot: float = (
+				_screen.scroll.get_global_rect().end.y - UiScale.dp(12.0) + TOLERANCE_PX
 			)
-			(
-				assert_bool(inside)
-				. override_failure_message(
-					"%s: %s %s outside the column" % [label, control.name, rect]
+			for block: VBoxContainer in [record.grid_block, record.stats_block]:
+				if not block.is_visible_in_tree():
+					continue
+				var box: Rect2 = block.get_global_rect()
+				assert_bool(column.encloses(box)).override_failure_message(label).is_true()
+				assert_float(box.end.y).override_failure_message(label).is_less_equal(foot)
+				for text: Label in _labels(block):
+					(
+						assert_float(text.size.x)
+						. override_failure_message("%s: %s clipped" % [label, text.text])
+						. is_greater_equal(text.get_combined_minimum_size().x - TOLERANCE_PX)
+					)
+			if record.grid_block.is_visible_in_tree():
+				_assert_cells_align(label)
+			if record.plan() == RankProgressSection.Plan.BESIDE:
+				assert_float(record.grid_block.get_global_rect().end.x).is_less_equal(
+					record.stats_block.get_global_rect().position.x + TOLERANCE_PX
 				)
-				. is_true()
-			)
-			if control is Label:
-				var text: Label = control as Label
-				(
-					assert_float(text.size.x)
-					. override_failure_message("%s: %s clipped" % [label, text.text])
-					. is_greater_equal(text.get_combined_minimum_size().x - TOLERANCE_PX)
-				)
-		if fits:
-			var left: Rect2 = (pair.get_child(0) as Control).get_global_rect()
-			var right: Rect2 = (pair.get_child(1) as Control).get_global_rect()
-			assert_float(left.end.x).override_failure_message(label).is_less_equal(
-				right.position.x + TOLERANCE_PX
-			)
+			_screen.pager_next.pressed.emit()
 		_close()
 		UiScale.clear_override()
-	assert_int(sides[true]).is_greater(0)
-	assert_int(sides[false]).is_greater(0)
+	assert_int(plans.size()).override_failure_message(str(plans)).is_greater(1)
 
 
-func test_the_pair_follows_the_window_as_it_turns_between_the_sizes() -> void:
+## A turn plans the record again: after each new size the plan is the one a fresh screen makes.
+func test_the_plan_follows_the_window_as_it_turns_between_the_sizes() -> void:
+	var want: Dictionary[Vector2i, int] = {}
+	for size: Vector2i in ScreenSizes.ALL:
+		await _open(_profile_with_window(size))
+		_screen.tabs.select(RankScreen.TAB_RECORD)
+		for _frame: int in range(3):
+			await await_idle_frame()
+		want[size] = _screen.record.plan()
+		_close()
+		UiScale.clear_override()
 	await _open(_profile_with_window(ScreenSizes.ALL[0]))
-	var pair: BoxContainer = _screen.find_child("Pair", true, false) as BoxContainer
-	var seen: Dictionary[bool, int] = {true: 0, false: 0}
+	_screen.tabs.select(RankScreen.TAB_RECORD)
 	for size: Vector2i in ScreenSizes.ALL:
 		var profile: UiMetrics = _profile_with_window(size)
 		UiScale.set_override(profile)
 		get_window().size = profile.window_size
 		for _frame: int in range(3):
 			await await_idle_frame()
-		assert_bool(pair.vertical).override_failure_message(str(size)).is_equal(not _fits())
-		seen[_fits()] += 1
-	assert_int(seen[true]).is_greater(0)
-	assert_int(seen[false]).is_greater(0)
+		assert_int(_screen.record.plan()).override_failure_message(str(size)).is_equal(want[size])
+
+
+func _labels(node: Node) -> Array[Label]:
+	var found: Array[Label] = []
+	if node is Label:
+		found.append(node as Label)
+	for child: Node in node.get_children():
+		found.append_array(_labels(child))
+	return found
 
 
 ## Every cell of a level column has one x and one width, locked or not.
@@ -229,14 +270,6 @@ func _assert_cells_align(label: String) -> void:
 				. override_failure_message("%s: %s cells differ in width" % [label, level])
 				. is_equal_approx(widths[0], TOLERANCE_PX)
 			)
-
-
-## True where the safe width holds two sections and the gap (the screen's own rule).
-func _fits() -> bool:
-	return (
-		_screen.column_room_px()
-		>= 2.0 * UiScale.dp(RankScreen.SECTION_DP) + UiScale.dp(RankScreen.GAP_DP)
-	)
 
 
 func _section(lessons: PackedStringArray) -> RankProgressSection:
