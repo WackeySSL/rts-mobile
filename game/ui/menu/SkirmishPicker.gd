@@ -44,6 +44,8 @@ var options: Array[Option] = []
 var current: StringName = &""
 var list: PagedList
 var cards: Dictionary[StringName, Button] = {}
+## Each card's padded face, measured for the column width.
+var faces: Dictionary[StringName, Control] = {}
 
 var _title: Label
 
@@ -64,6 +66,7 @@ func _ready() -> void:
 		cards[option.id] = _card(option)
 		rows.append(cards[option.id])
 	list.set_items(rows)
+	_fit_columns()
 	use_footer()
 	bind_pager(list, _reserved_px())
 	list.page_changed.connect(_on_page_changed)
@@ -82,6 +85,16 @@ func _apply() -> void:
 	super()
 	if list != null:
 		list.reserved_px = _reserved_px()
+		_fit_columns()
+
+
+## A column is at least as wide as the widest card's face, so a word is never cut (Michael): with
+## less room the list takes one column and more pages.
+func _fit_columns() -> void:
+	var widest: float = 0.0
+	for face: Control in faces.values():
+		widest = maxf(widest, face.get_combined_minimum_size().x)
+	list.min_column_dp = maxf(COLUMN_DP, ceilf(widest / UiScale.dp(1.0)))
 
 
 func _on_page_changed(_page: int, pages: int) -> void:
@@ -101,6 +114,7 @@ func _card(option: Option) -> Button:
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(pad)
 	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	faces[option.id] = pad
 	for edge: String in ["left", "right"]:
 		pad.add_theme_constant_override("margin_" + edge, roundi(UiScale.dp(PAD_DP)))
 	var face: HBoxContainer = HBoxContainer.new()
@@ -117,7 +131,6 @@ func _card(option: Option) -> Button:
 		face, option.word, &"MenuOptionNameLocked" if card.disabled else &"MenuOptionName"
 	)
 	word.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	word.clip_text = true
 	if card.disabled:
 		_floor(_art(face, MenuStepper.LOCK_ART), Vector2.ONE * LOCK_DP)
 		_label(face, option.note, &"MenuLockNote").name = &"Note"

@@ -115,6 +115,15 @@ func test_every_picker_fits_with_no_scroll_at_the_floors() -> void:
 					assert_bool(picker.scroll.get_global_rect().grow(TOLERANCE_PX).encloses(rect))
 					. is_true()
 				)
+				if card.is_visible_in_tree():  # Text is never cut: the face fits its card.
+					var face: Control = picker.faces[StringName(
+						String(card.name).trim_prefix("Card_")
+					)]
+					(
+						assert_float(face.get_combined_minimum_size().x)
+						. override_failure_message("%s %s" % [label, card.name])
+						. is_less_equal(rect.size.x + TOLERANCE_PX)
+					)
 			_stack.pop()
 			await _settle()
 		_close()
