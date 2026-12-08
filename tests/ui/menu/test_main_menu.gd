@@ -1,12 +1,10 @@
 extends GdUnitTestSuite
 ## The main menu (plan P524) at the six sizes of ADR 0015 section 6: inside the safe area, touch
 ## targets of 48 dp or more, the start-page banner band lined up with the banner, the slot 0 tall
-## without a banner, the XP bar following `xp_changed`, Continue only with a resume file, the
+## without a banner, Continue only with a resume file, the
 ## buttons through the route table, and the quit question at the root.
 
 const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
-const SAVE_SCRIPT: String = "res://game/meta/save_service.gd"
-const SERVICE_SCRIPT: String = "res://game/meta/progression_service.gd"
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const AdBandAsserts: GDScript = preload("res://tests/ui/support/ad_band_asserts.gd")
@@ -21,8 +19,6 @@ var _stack: MenuStack
 var _main: MainMenu
 var _ads: Node
 var _harness: RefCounted
-var _save: Node
-var _progression: Node
 var _routes: MenuRoutes
 var _resume: Array[bool] = [false]
 var _notice: Array[StringName] = [&""]
@@ -42,10 +38,6 @@ func before_test() -> void:
 	_quit_on_go_back_before = get_tree().quit_on_go_back
 	_dir = "user://test_main_menu_%d" % Time.get_ticks_usec()
 	DirAccess.make_dir_recursive_absolute(_dir)
-	_save = (load(SAVE_SCRIPT) as GDScript).new()
-	_save.call("set_path_override", _dir.path_join("save.cfg"))
-	_progression = (load(SERVICE_SCRIPT) as GDScript).new()
-	_progression.call("bind", _save, null)
 	_routes = MenuRoutes.new()
 	_resume[0] = false
 	_notice[0] = &""
@@ -63,7 +55,7 @@ func after_test() -> void:
 	_close()
 	MenuRoutes.shared.clear()
 	ProjectSettings.set_setting(VERSION_KEY, _version_before)
-	for node: Node in [_ads, _save, _progression]:
+	for node: Node in [_ads]:
 		if is_instance_valid(node):
 			node.free()
 	if _harness != null:
@@ -118,7 +110,7 @@ func test_the_band_lines_up_on_the_start_page_and_the_slot_is_tall_at_the_six_si
 			band.reserved_px(), 1.0
 		)
 		assert_float(_main.slot.size.y).override_failure_message(label).is_greater(0.0)
-		AdBandAsserts.assert_lines_up(self, band, _ads, _main.footer, band.gap_dp(), label)
+		AdBandAsserts.assert_lines_up(self, band, _ads, _main.scroll, band.gap_dp(), label)
 		_close()
 		UiScale.clear_override()
 
@@ -202,7 +194,6 @@ func _open(profile: UiMetrics, consent: bool) -> void:
 	_stack.quit_handler = func() -> void: _quits[0] += 1
 	_main = MainMenu.new()
 	_main.routes = _routes
-	_main.progression = _progression
 	_main.ad_service = _ads
 	_main.resume_check = func() -> bool: return _resume[0]
 	_main.take_notice = func() -> StringName: return _notice[0]
@@ -253,16 +244,37 @@ func _all_of(node: Node, type: Variant) -> Array[Node]:
 	return found
 
 
-func test_the_profile_line_shows_the_rank_and_xp_and_opens_the_rank_screen() -> void:
-	_save.call("set_section", &"progress", {"xp": 100})
-	_routes.register(MenuRoutes.RANK, RankScreen.new)
-	await _open(_profile_with_window(ScreenSizes.PORTRAIT[0]), false)
-	assert_str(_main._profile.text).is_equal("COMMANDER · RANK 2 · 100 / 250 XP")
-	var rect: Rect2 = _main._profile.get_global_rect()
-	assert_float(rect.size.y).is_greater_equal(UiScale.dp(48.0) - TOLERANCE_PX)
-	assert_float(rect.end.y).is_less_equal(_main.slot.get_global_rect().position.y + TOLERANCE_PX)
-	_main._profile.pressed.emit()
-	assert_object(_stack.current()).is_instanceof(RankScreen)
+func test_there_is_no_profile_line_and_no_footer_bar_without_the_web_chip() -> void:
+	for size: Vector2i in [ScreenSizes.LANDSCAPE[0], ScreenSizes.PORTRAIT[0]]:
+		await _open(_profile_with_window(size), false)
+		for text: String in _label_texts():
+			assert_bool(text.begins_with("COMMANDER") or text.ends_with(" XP")).is_false()
+		assert_bool(_main.footer.visible).override_failure_message(str(size)).is_false()
+		for button: Node in _all_of(_main, Button):
+			assert_bool((button as Button).text.begins_with("COMMANDER")).is_false()
+		_close()
+		UiScale.clear_override()
+
+
+func test_two_panes_start_the_items_level_with_the_tagline_and_one_pane_does_not() -> void:
+	for size: Vector2i in ScreenSizes.ALL:
+		await _open(_profile_with_window(size), false)
+		var label: String = str(size)
+		var tagline: Control = _main._head.get_child(1) as Control
+		var rows_top: float = _main.items()[0].get_global_rect().position.y
+		if _main._two:
+			assert_float(rows_top).override_failure_message(label).is_equal_approx(
+				tagline.get_global_rect().position.y, 1.0
+			)
+			assert_float(rows_top).override_failure_message(label).is_greater_equal(
+				_main._title.get_global_rect().end.y - TOLERANCE_PX
+			)
+		else:
+			assert_float(rows_top).override_failure_message(label).is_greater_equal(
+				_main._head.get_global_rect().end.y - TOLERANCE_PX
+			)
+		_close()
+		UiScale.clear_override()
 
 
 func test_the_items_are_continue_play_more_and_continue_shows_only_with_a_resume_file() -> void:

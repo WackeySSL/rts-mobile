@@ -234,7 +234,7 @@ func _assert_band(label: String) -> void:
 	var band: AdBannerBand = _screen.slot.get_child(0) as AdBannerBand
 	assert_object(band).override_failure_message(label).is_not_null()
 	if band != null:
-		AdBandAsserts.assert_lines_up(self, band, _ads, _screen.footer, band.gap_dp(), label)
+		AdBandAsserts.assert_lines_up(self, band, _ads, _screen.scroll, band.gap_dp(), label)
 
 
 func _root(id: StringName) -> Node:
@@ -363,7 +363,6 @@ func _main_menu(banner: bool, banner_dp: int) -> MainMenu:
 	MenuRoutesDefaults.register(routes)
 	var main: MainMenu = MainMenu.new()
 	main.routes = routes
-	main.progression = _progression
 	main.ad_service = _ads
 	main.resume_check = func() -> bool: return true
 	main.take_notice = func() -> StringName: return &""

@@ -264,7 +264,6 @@ func _push(level: MenuLevel) -> void:
 func _open_main() -> void:
 	_main = MainMenu.new()
 	_main.routes = _routes
-	_main.progression = _progression
 	_main.ad_service = _ads
 	_main.resume_check = func() -> bool: return false
 	_main.take_notice = func() -> StringName: return &""

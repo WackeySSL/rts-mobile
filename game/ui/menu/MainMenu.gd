@@ -6,12 +6,13 @@ extends MenuScreen
 ## width holds them (`PANES_DP`, never the orientation): the header (TREADLINE, its tagline in
 ## amber caps, the two sides and the version line) on the left, the items on the right; else one
 ## column with the version line under the items. The first item shown is filled amber. The
-## commander is one thin profile line in the footer bar (`_profile`; a tap opens the Rank screen),
-## never a card. At the foot the real `AdBannerBand` on the start page (its air is the band's data,
-## 16 dp). A route nobody registered yet leaves the item present and disabled, and enables when the
-## route is registered later. It is a menu: no Command, no sim.
+## items start level with the tagline's first line, so the strip beside TREADLINE stays free
+## (`_apply`). There is no profile line: rank lives in MORE, RANK. The footer bar holds only the web
+## preview's FULL SCREEN chip and its hint, and is hidden while neither shows. At the foot the real
+## `AdBannerBand` on the start page (its air is the band's data, 16 dp). A route nobody registered
+## yet leaves the item present and disabled, and enables when the route is registered later. It is
+## a menu: no Command, no sim.
 
-const ProgressionScript: GDScript = preload("res://game/meta/progression_service.gd")
 const AdServiceScript: GDScript = preload("res://game/ads/AdService.gd")
 const EMBLEM_DP: float = 32.0
 const PANES_DP: float = 540.0  ## The room at which the header and the items stand side by side,
@@ -33,8 +34,7 @@ const SIDES: Array[Array] = [
 
 ## The routes the buttons use; tests replace it.
 var routes: MenuRoutes = MenuRoutes.shared
-## Tests inject these two before the screen is pushed; null means the autoloads.
-var progression: ProgressionScript = null
+## Tests inject this before the screen is pushed; null means the autoload.
 var ad_service: AdServiceScript = null
 ## Whether a resume file exists (ADR 0042 section 6); tests replace it.
 var resume_check: Callable = func() -> bool: return ResumeStore.has_file()
@@ -53,10 +53,10 @@ var _more: MenuRowButton
 var _panes: BoxContainer
 var _head: VBoxContainer
 var _rows: VBoxContainer
+var _rows_margin: MarginContainer
+var _title: Label
 var _version: Label
 var _two: bool = false
-var _profile: Button
-var _progression: ProgressionScript
 var _sides: HBoxContainer
 var _names: Array[Label] = []
 
@@ -72,10 +72,12 @@ func _ready() -> void:
 	_head.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
 	_panes.add_child(_head)
 	_build_header()
+	_rows_margin = MarginContainer.new()  # Its top margin is the header's strip (`_apply`).
+	_rows_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panes.add_child(_rows_margin)
 	_rows = VBoxContainer.new()
-	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rows.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
-	_panes.add_child(_rows)
+	_rows_margin.add_child(_rows)
 	_continue = _row(MainMenuText.CONTINUE, MenuRoutes.CONTINUE)  # P515.
 	_play = _row(MainMenuText.PLAY, MenuRoutes.PLAY)
 	_more = _row(MainMenuText.MORE, MenuRoutes.MORE)
@@ -87,26 +89,13 @@ func _ready() -> void:
 		tr(MainMenuText.VERSION) % version if version != "" else tr(MainMenuText.COPYRIGHT),
 		&"PauseMuted"
 	)
-	_profile = Button.new()  # The profile line, in the footer bar (P664).
-	_profile.theme_type_variation = &"MenuProfile"
-	_profile.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_profile.clip_text = true
-	_profile.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var floor_dp: DpMinSize = DpMinSize.new()
-	floor_dp.min_dp = BUTTON_DP
-	_profile.add_child(floor_dp)
-	_profile.pressed.connect(routes.open_from.bind(self, MenuRoutes.RANK))
-	footer.visible = true  # The screen's footer bar (P672a), with the profile line in it.
 	back_link.visible = false  # The root has nothing to go back to.
 	hint_label.visible = false
-	_profile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	footer.get_child(0).add_child(_profile)
 	_build_chip()
 	var band: AdBannerBand = AdBannerBand.new()
 	band.start_page = true
 	band.service = ad_service
 	slot.host(band)
-	_progression = progression if progression != null else (Progression as ProgressionScript)
 	_listen()
 	_refresh()
 	_apply()
@@ -118,12 +107,10 @@ func _notification(what: int) -> void:
 		_refresh()
 	elif what == NOTIFICATION_EXIT_TREE and _continue != null:
 		routes.changed.disconnect(_refresh)
-		_progression.xp_changed.disconnect(_refresh_profile)
 
 
 func _listen() -> void:
 	routes.changed.connect(_refresh)
-	_progression.xp_changed.connect(_refresh_profile)
 
 
 func _refresh() -> void:
@@ -133,8 +120,6 @@ func _refresh() -> void:
 		if item.visible:
 			shown += 1
 			item.show_as(shown, shown == 1, routes.has(item.route))
-	_profile.disabled = not routes.has(MenuRoutes.RANK)
-	_refresh_profile()
 
 
 ## The chip at the footer's right end: FULL SCREEN, or on an iPhone ADD TO HOME SCREEN (its tap
@@ -163,6 +148,7 @@ func _update_chip() -> void:
 	)
 	if not _chip.visible:
 		hint_label.visible = false
+	footer.visible = _chip.visible  # Nothing else lives in the bar.
 
 
 ## A press is a release inside the input handling, so the browser still counts the user gesture.
@@ -172,19 +158,6 @@ func _on_chip() -> void:
 		hint_label.visible = true
 	else:
 		fullscreen_ask.call()
-
-
-## The profile line "COMMANDER · RANK 1 · 0 / 100 XP".
-func _refresh_profile() -> void:
-	var rank: int = _progression.rank()
-	var total: int = _progression.xp()
-	var next_xp: int = _progression.next_rank_xp()
-	var xp: String = (
-		tr(MainMenuText.XP_TOP) % total
-		if next_xp <= _progression.rank_floor_xp()
-		else tr(MainMenuText.XP) % [total, next_xp]
-	)
-	_profile.text = tr(MainMenuText.PROFILE) % [rank, xp]
 
 
 ## An item: a numbered `MenuRowButton` in the items pane.
@@ -205,7 +178,7 @@ func items() -> Array[MenuRowButton]:
 
 
 func _build_header() -> void:
-	_label(tr(MainMenuText.TITLE), &"MenuTitle", _head)
+	_title = _label(tr(MainMenuText.TITLE), &"MenuTitle", _head)
 	_label(tr(MainMenuText.TAGLINE).to_upper(), &"MenuEyebrow", _head).autowrap_mode = (
 		TextServer.AUTOWRAP_WORD_SMART
 	)
@@ -247,6 +220,12 @@ func _apply() -> void:
 	_head.custom_minimum_size.x = UiScale.dp(HEADER_DP) if _two else 0.0
 	if _two:
 		column.custom_minimum_size.x = minf(room, UiScale.dp(PANES_MAX_DP))
+	# Two panes: the items start level with the tagline's first line, so the strip beside the
+	# title stays free; the offset is the real title's height and the header's gap.
+	var strip: float = (
+		_title.get_combined_minimum_size().y + float(_head.get_theme_constant("separation"))
+	)
+	_rows_margin.add_theme_constant_override("margin_top", roundi(strip) if _two else 0)
 	var home: Node = _head if _two else column
 	if _version.get_parent() != home:
 		_version.reparent(home, false)
