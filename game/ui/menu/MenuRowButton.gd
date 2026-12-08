@@ -25,6 +25,7 @@ var _words: VBoxContainer
 var _word_label: Label
 var _hint_label: Label
 var _first: bool = false
+var _index: int = 1  # Kept like `_first`: a row readied after `show_as` keeps its number.
 var _floor: DpMinSize
 
 
@@ -58,7 +59,7 @@ func _ready() -> void:
 		text = word
 	else:
 		_build_words()
-	show_as(1, _first, not disabled)
+	show_as(_index, _first, not disabled)
 	_layout()
 
 
@@ -70,6 +71,7 @@ func _notification(what: int) -> void:
 ## Numbers the row ("01"), colours it for `first` (amber) and shows its arrow only while `enabled`
 ## (a row whose route nobody registered stays, disabled and without its arrow).
 func show_as(index: int, first: bool, enabled: bool) -> void:
+	_index = index
 	_first = first
 	disabled = not enabled
 	if number == null:
