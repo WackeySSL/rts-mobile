@@ -545,6 +545,54 @@ corner_radius_top_right = 0
 corner_radius_bottom_right = 0
 corner_radius_bottom_left = 0
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_chip_on_pressed"]
+content_margin_left = 8.0
+content_margin_top = 0.0
+content_margin_right = 8.0
+content_margin_bottom = 0.0
+bg_color = Color(0.22, 0.26, 0.31, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 10
+border_color = Color(0.12156863, 0.6509804, 0.78431373, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_chip_on_fossil_pressed"]
+content_margin_left = 8.0
+content_margin_top = 0.0
+content_margin_right = 8.0
+content_margin_bottom = 0.0
+bg_color = Color(0.22, 0.26, 0.31, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 10
+border_color = Color(0.87843137, 0.4627451, 0.15686275, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_chip_off_pressed"]
+content_margin_left = 8.0
+content_margin_top = 0.0
+content_margin_right = 8.0
+content_margin_bottom = 0.0
+bg_color = Color(0.05882353, 0.07843137, 0.09411765, 0.6)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 6
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_chip_off"]
 content_margin_left = 8.0
 content_margin_top = 0.0
@@ -1598,9 +1646,9 @@ PauseChip/base_type = &"PauseButton"
 PauseChip/font_sizes/font_size = 12
 PauseChip/styles/disabled = SubResource("StyleBoxFlat_pause_plate_disabled_tight")
 PauseChip/styles/hover = SubResource("StyleBoxFlat_pause_chip_on")
-PauseChip/styles/hover_pressed = SubResource("StyleBoxFlat_pause_chip_on")
+PauseChip/styles/hover_pressed = SubResource("StyleBoxFlat_pause_chip_on_pressed")
 PauseChip/styles/normal = SubResource("StyleBoxFlat_pause_chip_on")
-PauseChip/styles/pressed = SubResource("StyleBoxFlat_pause_chip_on")
+PauseChip/styles/pressed = SubResource("StyleBoxFlat_pause_chip_on_pressed")
 PauseChip/colors/font_color = Color(0.54901961, 0.78431373, 1, 1)
 PauseChip/colors/font_focus_color = Color(0.54901961, 0.78431373, 1, 1)
 PauseChip/colors/font_hover_color = Color(0.54901961, 0.78431373, 1, 1)
@@ -1616,9 +1664,9 @@ PauseChip/colors/icon_disabled_color = Color(0.54901961, 0.78431373, 1, 0.6)
 PauseChipFossil/base_type = &"PauseChip"
 PauseChipFossil/styles/disabled = SubResource("StyleBoxFlat_pause_plate_disabled_tight")
 PauseChipFossil/styles/hover = SubResource("StyleBoxFlat_pause_chip_on_fossil")
-PauseChipFossil/styles/hover_pressed = SubResource("StyleBoxFlat_pause_chip_on_fossil")
+PauseChipFossil/styles/hover_pressed = SubResource("StyleBoxFlat_pause_chip_on_fossil_pressed")
 PauseChipFossil/styles/normal = SubResource("StyleBoxFlat_pause_chip_on_fossil")
-PauseChipFossil/styles/pressed = SubResource("StyleBoxFlat_pause_chip_on_fossil")
+PauseChipFossil/styles/pressed = SubResource("StyleBoxFlat_pause_chip_on_fossil_pressed")
 PauseChipFossil/colors/font_color = Color(1, 0.62745098, 0.41568627, 1)
 PauseChipFossil/colors/font_focus_color = Color(1, 0.62745098, 0.41568627, 1)
 PauseChipFossil/colors/font_hover_color = Color(1, 0.62745098, 0.41568627, 1)
@@ -1646,9 +1694,9 @@ PauseChipOff/colors/font_disabled_color = Color(0.60392157, 0.64705882, 0.694117
 PauseChipOff/colors/icon_disabled_color = Color(0.60392157, 0.64705882, 0.69411765, 0.6)
 PauseChipOff/styles/disabled = SubResource("StyleBoxFlat_pause_chip_off")
 PauseChipOff/styles/hover = SubResource("StyleBoxFlat_pause_chip_off")
-PauseChipOff/styles/hover_pressed = SubResource("StyleBoxFlat_pause_chip_off")
+PauseChipOff/styles/hover_pressed = SubResource("StyleBoxFlat_pause_chip_off_pressed")
 PauseChipOff/styles/normal = SubResource("StyleBoxFlat_pause_chip_off")
-PauseChipOff/styles/pressed = SubResource("StyleBoxFlat_pause_chip_off")
+PauseChipOff/styles/pressed = SubResource("StyleBoxFlat_pause_chip_off_pressed")
 ; The menu look (P519, ADR 0043 section 5; STYLE.md "Menu looks"): the pause menu's plates and
 ; the accent pairs' colours for the menu screens. Text is the accent's light or white on a dark
 ; plate (tests/ui/test_menu_theme.gd pins 4.5:1 for each); every Button look is 48 dp tall.
