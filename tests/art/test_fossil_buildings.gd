@@ -10,6 +10,7 @@ extends GdUnitTestSuite
 ## the key band and the shadows' rules are in test_artgen*.gd; the Build page is in
 ## test_art_gallery_build.gd.
 
+const PictureSupport: GDScript = preload("res://tests/art/building_picture_support.gd")
 const STYLE_PATH: String = "res://assets/art/STYLE.md"
 const MODEL: String = "res://assets/art/models/fossil/%s.tres"
 const EMBLEM: String = "res://assets/art/svg/icons/emblem_fossil.svg"
@@ -152,7 +153,9 @@ func test_a_building_has_one_view_and_a_cast_shadow_and_the_redoubt_has_16_heads
 			for dir: int in 16:
 				var head: String = sheet.path(&"head", dir)
 				assert_bool(FileAccess.file_exists(head)).override_failure_message(head).is_true()
-				assert_str(head).ends_with("_head_d%02d.svg" % dir)
+				# Pre-rendered heads are PNG (P646b), the rest SVG.
+				var ext: String = "png" if sheet.png else "svg"
+				assert_str(head).ends_with("_head_d%02d.%s" % [dir, ext])
 			assert_array(_distinct(sheet, &"head")).override_failure_message("heads").has_size(16)
 
 
@@ -270,9 +273,7 @@ func test_the_redoubts_barrel_is_one_connected_gun_and_every_head_frame_is_one_s
 	assert_float(barrel[2].aabb().end.x).is_equal_approx(reach, 0.0001)
 	var sheet: IsoSheetDef = _index.sheet(&"defence_turret")
 	for dir: int in 16:
-		var shapes: int = _pieces(
-			_raster(FileAccess.get_file_as_string(sheet.path(&"head", dir)), 1.0)
-		)
+		var shapes: int = _pieces(PictureSupport.frame_image(sheet.path(&"head", dir), 1.0))
 		(
 			assert_int(shapes)
 			. override_failure_message("head d%02d is %d shapes" % [dir, shapes])
@@ -511,7 +512,7 @@ func _members_at(model: ArtModel, z: float) -> int:
 func _distinct(sheet: IsoSheetDef, part: StringName) -> Array[String]:
 	var found: Array[String] = []
 	for dir: int in sheet.directions(part):
-		var text: String = FileAccess.get_file_as_string(sheet.path(part, dir))
+		var text: String = FileAccess.get_md5(sheet.path(part, dir))
 		if not found.has(text):
 			found.append(text)
 	return found

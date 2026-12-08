@@ -2,7 +2,9 @@ extends GdUnitTestSuite
 ## The team recolour twin on real bakes (plan row P644b, ADR 0053 sections 4 and 9): crops of the
 ## Ironward 3x3 buildings' frames (P644b and P644c) and the Facet headquarters', refinery's,
 ## factory's, airfield's, space centre's and strike's (P645a, P645b) and the Ironward 2x2
-## buildings' (P646a; `hull` and the `dmg2` patch)
+## buildings' (P646a; `hull` and the `dmg2` patch), and the Ironward 1x1 head buildings' (P646b;
+## `hull` and the head in direction 6: their `dmg2` patches hold under the 300 team pixels this
+## suite asks for, so their numbers are on the full frames in ADR 0053's P646b note)
 ## in the sentinel, against a re-bake of the same frame with the team paint in Signal and in
 ## Kobolt, under the building lights (`BakeRig.BUILDING_LIGHT`). P644a's own fixtures are
 ## synthetic; these hold the formula to what the bake really gives, with section 9's bounds (one
@@ -47,7 +49,11 @@ const CROPS: Array[String] = [
 	"fossil_radar_hull",
 	"fossil_radar_dmg2",
 	"fossil_weld_shed_hull",
-	"fossil_weld_shed_dmg2"
+	"fossil_weld_shed_dmg2",
+	"defence_turret_hull",
+	"defence_turret_head_d06",
+	"fossil_aa_hull",
+	"fossil_aa_head_d06"
 ]
 ## The most the twin may miss on `renew_strike`'s three bevel pixels (24 and 25/255 today).
 const BEVEL_MAX: float = 30.0 / 255.0

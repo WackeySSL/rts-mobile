@@ -44,7 +44,9 @@ func test_the_pause_settings_sliders_follow_a_finger() -> void:
 		for slider: HSlider in [
 			screen.sound_slider, screen.music_slider, screen.voice_slider, screen.commander_slider
 		]:
-			screen.scroll.ensure_control_visible(slider)
+			for index: int in screen.panes.size():  # The tab the slider stands on (NS11).
+				if screen.panes[index].is_ancestor_of(slider):
+					screen.tabs.select(index)
 			await await_idle_frame()
 			await await_idle_frame()
 			var rect: Rect2 = slider.get_global_rect()
