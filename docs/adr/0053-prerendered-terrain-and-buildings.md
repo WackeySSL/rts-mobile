@@ -1320,6 +1320,21 @@ rest of the Facet 3x3 batch.**
   page grows from 3007 to 3016 rows. Its relief kit room goes from 631 to 627, and the mission
   cross room from 586 to 587. Every room is at least the 532 floor.
 
+**Implementation note (row 111, 2026-12-08): Zenith and Dusk Array re-baked with the rod fix.**
+- P646a's bake fix (posed rods and spheres go through `ArtPrim.place`) is applied to the two Facet
+  buildings that carried the fault. The re-bake changes these frames:
+  - `renew_space`'s KRITISK frame: the upper mast now bends over in one piece; before, its rods
+    stood apart from the bent top.
+  - `renew_space`'s dish frames 1 to 11: the feed-horn boom now turns with the dish. Frame 0, at
+    rest, is unchanged.
+  - `renew_strike`'s KRITISK frame: the gantry's legs now bend with its platforms.
+- The intact hulls, the shadows and the cards are unchanged; the proof is on `claude/p645a-shots`,
+  `proof/r111/`.
+- The gates on the re-baked frames:
+  - KRITISK: `renew_space` 40.8 % (unchanged), `renew_strike` 41.2 % (was 40.7 %).
+  - `dmg2` bytes: 65,921 and 53,455.
+  - Recolour: within ADR 0053's bounds, with the numbers in the PR.
+
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
   - The manifest and budgets (§5, §7).
