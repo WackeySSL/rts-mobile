@@ -956,7 +956,7 @@ body = "In a match you play your side from the top of the map, and the computer 
 script = ExtResource("3_ent")
 id = &"factions-sides"
 title = "Choose your side"
-body = "On the Skirmish screen, pick Ironward or Facet. Ironward runs on oil and gas and wears orange. Facet runs on green energy and wears blue. Each side has its own buildings and units, and your build drawer shows only yours. The computer plays the other side."
+body = "On the Skirmish screen, step the SIDE row to Ironward or Facet. Ironward runs on oil and gas and wears orange. Facet runs on green energy and wears blue. Each side has its own buildings and units, and your build drawer shows only yours. The computer plays the other side."
 
 [sub_resource type="Resource" id="s15"]
 script = ExtResource("2_sec")
@@ -1070,7 +1070,7 @@ body = "The match is saved when the game goes to the background. If the game was
 script = ExtResource("3_ent")
 id = &"menus-skirmish"
 title = "Start a skirmish"
-body = "Tap Skirmish under Play. The screen shows two faction cards side by side, Ironward and Facet (each with its emblem and a line about how it plays); tap one to play it, and the chosen card turns amber and reads SELECTED while the other reads ALTERNATIVE. Held sideways the cards and the computer's level stand on the left and the map and START on the right; held upright it is one column in that order. Choose the map from the row of maps (Kestrel Flats; from rank 2, Heron Fords, a valley split by a river that only two fords cross; and from rank 4, Curlew Crags, a rocky highland with a base on each plateau, three narrow passes through the central ridge and oil and gas fields on raised ground reached by ramps) and the computer's level (Easy, Normal or Hard; Easy is chosen for you until you have finished a skirmish, then Normal), then tap the big START button. Above the row of maps a small picture of the chosen map shows its ground from above, with your start marked by a square and the computer's by a cross, each in its side's colour; it changes when you pick another map or another side, and a map above your rank shows dimmed. The chosen map and level turn amber. A map or level that is greyed out shows the rank that opens it, such as Hard at rank 3. While the match loads, the button reads STARTING and a second tap does nothing. The back link at the bottom left returns to Play; it does nothing until the match starts."
+body = "Tap Skirmish under Play. Three rows set the match: SIDE, MAP and LEVEL, each shown as ‹ value ›. Tap an arrow to step to the other value, and after the last one it comes round to the first; tapping the value itself steps on too. SIDE is Ironward or Facet. MAP is Kestrel Flats; from rank 2, Heron Fords, a valley split by a river that only two fords cross; and from rank 4, Curlew Crags, a rocky highland with a base on each plateau, three narrow passes through the central ridge and oil and gas fields on raised ground reached by ramps. LEVEL is Easy, Normal or Hard; Easy is chosen for you until you have finished a skirmish, then Normal. A small picture of the chosen map shows its ground from above, with your start marked by a square and the computer's by a cross, each in its side's colour; it stands left of the rows on a wide screen and above them on a narrow one, and it changes when you pick another map or side. A map or level above your rank can be shown but not started: its value is dim with a lock and the rank that opens it, such as RANK 3 for Hard, the picture is dimmed and START stays off. START BATTLE is the one amber button, at the foot beside the back link: tap it to begin. While the match loads, the button reads STARTING and a second tap does nothing. The back link at the bottom left returns to Play; it does nothing until the match starts. Nothing on this screen scrolls."
 
 [sub_resource type="Resource" id="e146"]
 script = ExtResource("3_ent")
@@ -1106,7 +1106,7 @@ body = "Open Licences in Settings to see what the game is built on, such as its 
 script = ExtResource("3_ent")
 id = &"menus-start-credits"
 title = "Extra starting credits"
-body = "On the Skirmish screen, below Start, you may tap \"+500 CREDITS NEXT MATCH\" to watch an ad (Start waits until it is over). When the ad pays out (not when you close it early) the bonus waits for your next match and the button reads \"+500 CREDITS READY\"; the match you start next begins with those credits, once. It only shows when an ad is ready, nothing plays unless you tap, and it stays even if you removed the other ads."
+body = "On the Skirmish screen, under the SIDE, MAP and LEVEL rows, you may tap \"+500 CREDITS NEXT MATCH\" to watch an ad (START waits until it is over). When the ad pays out (not when you close it early) the bonus waits for your next match and the button reads \"+500 CREDITS READY\"; the match you start next begins with those credits, once. It only shows when an ad is ready, nothing plays unless you tap, and it stays even if you removed the other ads."
 
 
 [sub_resource type="Resource" id="e152"]
