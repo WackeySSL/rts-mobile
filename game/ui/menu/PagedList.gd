@@ -157,3 +157,7 @@ func _replan() -> void:
 
 func _shown_count() -> int:
 	return clampi(_items.size() - _page * per_page(), 0, per_page())
+
+
+func _reserved_changed() -> void:
+	_replan()
