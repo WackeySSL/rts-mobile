@@ -198,7 +198,9 @@ static func point_px(point: Vector3, dir: int) -> Vector2:
 static func all_shots(model: ArtModel) -> Dictionary[StringName, Shot]:
 	var found: Dictionary[StringName, Shot] = {}
 	for part: StringName in model.frame_parts():
-		if part not in ArtModel.DAMAGE_PARTS:
+		if part == ArtModel.HEAD_DMG2:
+			found[part] = _shoot_head_dmg2(model, found[&"head"])
+		elif part not in ArtModel.DAMAGE_PARTS:
 			found[part] = _shoot(model, part)
 		else:
 			# A stage that changes nothing has no patch (`problems` refuses such a model).
@@ -347,6 +349,17 @@ static func _shoot_damage(model: ArtModel, part: StringName, body: Shot) -> Shot
 	shot.layout.size = Vector2i(right - top.x, bottom - top.y)
 	shot.layout.origin = -top
 	shot.layout.anchor = shot.layout.origin - Vector2i(0, TILE_W_PX / 4 * model.footprint)
+	return shot
+
+
+## The charred head (row 114): shot like the head, in a copy of the head's layout, so the canvas and
+## the anchor are equal by construction (the charring moves no point, so the ink stays inside).
+static func _shoot_head_dmg2(model: ArtModel, head: Shot) -> Shot:
+	var shot: Shot = _shoot(model, ArtModel.HEAD_DMG2)
+	shot.layout = Layout.new()
+	shot.layout.size = head.layout.size
+	shot.layout.origin = head.layout.origin
+	shot.layout.anchor = head.layout.anchor
 	return shot
 
 

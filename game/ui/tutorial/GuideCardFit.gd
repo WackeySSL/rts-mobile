@@ -127,7 +127,12 @@ func _button(node_name: String, text: String, variation: StringName) -> Button:
 ## labels' and the box's cached minimums are dropped first, or the height read is the one of the
 ## width before.
 func fit(
-	width: float, max_height: float, dp: float, mirror: bool, settings: GuideSettingsDef
+	width: float,
+	max_height: float,
+	dp: float,
+	mirror: bool,
+	settings: GuideSettingsDef,
+	prefer_wide: bool = false
 ) -> Vector2:
 	var margin: Vector2 = card.get_theme_stylebox(&"panel").get_minimum_size()
 	var inner: float = floorf(width - margin.x)  # Whole px: a label is never over.
@@ -135,7 +140,9 @@ func fit(
 	var least: float = ceilf(MIN_TARGET_DP * dp)  # A button's minimum is whole px.
 	# Wide by the dock's width, and in any landscape dock: a head row would cost 48 dp of the 126 dp
 	# a small phone's dock has (ADR 0048 section 2, deviation noted there).
-	var wide: bool = width >= settings.card_wide_dp * dp or not HudLayout.is_portrait()
+	var wide: bool = (
+		prefer_wide or width >= settings.card_wide_dp * dp or not HudLayout.is_portrait()
+	)
 	var across: float = 0.0
 	var widest: float = least
 	var count: int = 0

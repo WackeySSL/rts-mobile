@@ -24,3 +24,4 @@ emitters = PackedStringArray("damage", "dmg_spark", "dmg_gas", "launch", "burn2"
 emitter_points = PackedVector2Array(-6.4, -117.9, -12.8, -40, 86.4, -21.6, 26.9, -177.5, -6.4, -133.9)
 cuts = PackedInt32Array(0, 343)
 png = true
+boxes = PackedInt32Array(29, 2, 102, 133, 25, 4, 98, 133, 16, 6, 107, 134, 7, 8, 115, 135, 1, 9, 118, 136, 4, 9, 117, 135, 8, 8, 114, 135, 13, 7, 110, 135, 17, 6, 106, 134, 23, 5, 101, 133, 27, 3, 96, 133, 29, 2, 100, 133)

@@ -365,3 +365,7 @@ func _lines_px(count: int, line_px: float) -> float:
 
 func _lines_that_fit(room_px: float, line_px: float) -> int:
 	return maxi(floori(room_px / maxf(line_px, 1.0)), 0)
+
+
+func _reserved_changed() -> void:
+	_replan()

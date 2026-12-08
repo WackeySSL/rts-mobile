@@ -1100,13 +1100,13 @@ body = "Tap How to play under More to see four groups: Controls, Battle, Base an
 script = ExtResource("3_ent")
 id = &"menus-settings"
 title = "Settings"
-body = "Open Settings under More to set Sound, Music, Voices and Commander from 0 to 10, and to switch Commander voice, Vibration and Reduced effects ON or OFF. Commander voice OFF silences the officer who reports on your base. Tap the same unit again and again and it lets you know what it thinks of that. Reduced effects takes hold at the next match. While a sound is switched off on the pause menu, its slider reads OFF; moving it above 0 switches the sound back on. Settings also holds Replay tutorial, How to play and Licences. Tap the back link at the bottom left to return. Your choices are kept on the phone."
+body = "Open Settings under More. Four tabs sit under the title: Sound, Voices, Game and Account; tap one to open it. Sound sets Sound and Music from 0 to 10 and opens Battle music. Voices sets Voices and Commander from 0 to 10 and switches Commander voice ON or OFF; OFF silences the officer who reports on your base. Tap the same unit again and again and it lets you know what it thinks of that. Game switches Vibration and Reduced effects ON or OFF and holds Replay tutorial; Reduced effects takes hold at the next match. Account holds Remove ads, Restore purchases and Privacy options, and is not there when it would be empty or when Settings is opened from the pause menu. While a sound is switched off on the pause menu, its slider reads OFF; moving it above 0 switches the sound back on. How to play and Credits & licences are under More. Tap the back link at the bottom left to return. Your choices are kept on the phone."
 
 [sub_resource type="Resource" id="e155"]
 script = ExtResource("3_ent")
 id = &"menus-battle-music"
 title = "Battle music"
-body = "In Settings, tap Battle music to choose what plays during a match. Each track has PLAY, so you can hear it first (tap STOP to end), and ON or OFF. A match plays the ON tracks in a mixed order, never the same one twice in a row. At least one track stays on. During a match PLAY changes the music at once. Your choice is kept on the phone."
+body = "In Settings, tap Battle music to choose what plays during a match. Each track has PLAY, so you can hear it first (tap STOP to end), and ON or OFF. A match plays the ON tracks in a mixed order, never the same one twice in a row. At least one track stays on. During a match PLAY changes the music at once. Your choice is kept on the phone. When the tracks do not all fit the screen they go onto pages; turn them with the arrows at the foot."
 
 [sub_resource type="Resource" id="e148"]
 script = ExtResource("3_ent")
@@ -1131,7 +1131,7 @@ body = "On the Skirmish screen, below Start, you may tap \"+500 CREDITS NEXT MAT
 script = ExtResource("3_ent")
 id = &"menus-purchases"
 title = "Remove ads and Restore"
-body = "In Settings, tap Remove ads (the price is the store's) to remove every banner, also the one in the pause menu, and the ads between matches. The offers you choose to watch for a reward stay. Restore purchases brings back a purchase you made before, for example on a new phone. Settings keeps room for them while the store is still answering, so nothing moves when they appear a moment after it opens. Neither button shows (and no room is kept) where the store is known to be out of reach when Settings opens, nor in Settings opened from the pause menu."
+body = "In Settings, open the Account tab and tap Remove ads (the price is the store's) to remove every banner, also the one in the pause menu, and the ads between matches. The offers you choose to watch for a reward stay. Restore purchases brings back a purchase you made before, for example on a new phone. The tab keeps room for them while the store is still answering, so nothing moves when they appear a moment after it opens. Where the store is known to be out of reach when Settings opens, the Account tab is not there, and it is never there in Settings opened from the pause menu."
 
 
 [sub_resource type="Resource" id="e22t1"]
@@ -1152,6 +1152,12 @@ id = &"menus-tutorial-end"
 title = "Finish or leave a lesson"
 body = "When you finish the last card, tap Skip lesson on the first card, or tap Leave tutorial in the pause menu (at any time), the Tutorial screen opens again. A lesson you finished is marked DONE. The first time you finish Basics, before you have played a match, a screen offers PLAY YOUR FIRST MATCH (EASY), a Skirmish on the first map against the computer at Easy, and LESSON LIST for the other lessons."
 
+[sub_resource type="Resource" id="e_pt1"]
+script = ExtResource("3_ent")
+id = &"menus-page-turn"
+title = "Turning the page"
+body = "When a list does not fit the screen, it is cut into pages. At the foot of the screen, right of the back link, a pager reads ‹ n / N ›. Tap › for the next page and ‹ for the one before; n / N shows where you are, and a dimmed arrow means the end of the list. Turn the phone and your page keeps its first item in view. A list that fits shows no pager."
+
 [sub_resource type="Resource" id="e153"]
 script = ExtResource("3_ent")
 id = &"menus-scroll-page"
@@ -1169,7 +1175,7 @@ script = ExtResource("2_sec")
 id = &"menus"
 title = "Menus"
 group = &"match-menus"
-entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e_play"), SubResource("e_more"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e153"), SubResource("e_fs1")])
+entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e_play"), SubResource("e_more"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e_pt1"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e153"), SubResource("e_fs1")])
 
 [sub_resource type="Resource" id="e150"]
 script = ExtResource("3_ent")
@@ -1188,7 +1194,7 @@ entries = Array[ExtResource("3_ent")]([SubResource("e150")])
 script = ExtResource("3_ent")
 id = &"missions-screen"
 title = "The Missions screen"
-body = "The Missions button is the first button under Continue. The Missions screen has two tabs at the top, IRONWARD and FACET, each with its side's mark and how many of its missions you have won (for example 2/6); it opens on the side you looked at last (the first time: Ironward). Under them stand the chapter's title and a line about its story, then one big row for each mission with its number and title. The next mission to play says NEXT and PLAY ›; a won one says DONE and shows its stars, for example 2/3; a locked one shows a lock and what opens it, for example \"Win mission 2 first\", and a tap on it does nothing. The first mission of each chapter is open, and each next one opens when you win the one before. A tap on an open row opens that mission's briefing. It works the same in portrait and in landscape and shows no ad"
+body = "Missions is under Play. The Missions screen has two tabs, IRONWARD and FACET, each with its side's mark and how many of its missions you have won (for example 2/6); it opens on the side you looked at last (the first time: Ironward). Under them stand the chapter's title, then one row for each mission with its number and title, in two columns on a wide screen. The next mission to play says NEXT and PLAY ›; a won one says DONE and shows its stars, lit for each one earned; a locked one shows a lock and what opens it, for example \"Win mission 2 first\", and a tap on it does nothing. The first mission of each chapter is open, and each next one opens when you win the one before. Where a chapter holds more missions than the screen, the arrows at the foot turn its pages. A tap on an open row opens that mission's briefing. It works the same in portrait and in landscape and shows no ad"
 
 [sub_resource type="Resource" id="e158"]
 script = ExtResource("3_ent")

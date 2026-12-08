@@ -39,7 +39,9 @@ const MAIN_CASES: Array[StringName] = [&"main", &"main_banner", &"main_banner_54
 const PLAY_CASES: Array[StringName] = [
 	&"skirmish", &"missions", &"briefing", &"tutorial", &"tutorial_next"
 ]
-const SETTINGS_CASES: Array[StringName] = [&"rank", &"settings", &"settings_dev", &"music_picker"]
+const SETTINGS_CASES: Array[StringName] = [
+	&"rank", &"settings", &"settings_dev", &"settings_battle", &"music_picker"
+]
 const TEXT_CASES: Array[StringName] = [
 	&"how_to_play_list", &"how_to_play_section", &"licences_list", &"licence_text"
 ]
@@ -364,8 +366,8 @@ func _make_screen(id: StringName) -> MenuScreen:
 			var rank: RankScreen = RankScreen.new()
 			rank.progression = _progression
 			made = rank
-		&"settings", &"settings_dev":
-			made = _settings(id == &"settings_dev")
+		&"settings", &"settings_dev", &"settings_battle":
+			made = _settings(id == &"settings_dev", id == &"settings_battle")
 		&"music_picker":
 			var picker: MusicPickerScreen = MusicPickerScreen.new()
 			picker.catalog = MusicFixtures.catalog(12)
@@ -439,7 +441,7 @@ func _level(id: StringName) -> MenuLevel:
 	return level
 
 
-func _settings(dev: bool) -> SettingsScreen:
+func _settings(dev: bool, battle: bool = false) -> SettingsScreen:
 	_store = CountingPurchaseService.new()
 	_store.call("answer", PRICE)
 	var settings: SettingsScreen = SettingsScreen.new()
@@ -447,6 +449,7 @@ func _settings(dev: bool) -> SettingsScreen:
 	MenuRoutesDefaults.register(routes)
 	settings.routes = routes
 	settings.dev_enabled = func() -> bool: return dev
+	settings.in_match = func() -> bool: return battle  # Opened from the pause menu: no ACCOUNT.
 	settings.ad_service = _store
 	return settings
 

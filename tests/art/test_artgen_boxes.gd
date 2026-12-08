@@ -141,18 +141,29 @@ func test_a_sheet_without_boxes_answers_the_whole_canvas() -> void:
 	)
 
 
-func test_a_building_without_a_head_has_no_boxes() -> void:
+## A building without a head has no boxes, but for one per frame of a pre-rendered loop or door
+## (row 98, `IsoSheetDef.has_boxes`).
+func test_a_building_without_a_head_boxes_only_its_pre_rendered_loops() -> void:
 	for sheet: IsoSheetDef in _index.sheets:
 		if not sheet.counts.is_empty() and sheet.counts.count(1) == sheet.counts.size():
+			var looped: int = 0
+			for part: String in sheet.parts:
+				if sheet.has_boxes(StringName(part)):
+					looped += sheet.frame_count(StringName(part))
+			assert_bool(sheet.png or looped == 0).is_true()
 			assert_int(sheet.boxes.size()).override_failure_message(String(sheet.art_id)).is_equal(
-				0
+				4 * looped
 			)
 
 
-## The pixels of a frame that are not clear, in canvas px.
+## The pixels of a frame that are not clear, in canvas px: the SVG drawn at 1, or a pre-rendered
+## frame's own PNG (P646b: the Ironward head buildings).
 func _ink(sheet: IsoSheetDef, part: StringName, dir: int, frame: int) -> Rect2i:
+	var path: String = sheet.path(part, dir, frame)
+	if path.ends_with(".png"):
+		return IsoAtlas.read_png(path).get_used_rect()
 	var image: Image = Image.new()
-	image.load_svg_from_string(FileAccess.get_file_as_string(sheet.path(part, dir, frame)), 1.0)
+	image.load_svg_from_string(FileAccess.get_file_as_string(path), 1.0)
 	image.convert(Image.FORMAT_RGBA8)
 	var used: Rect2i = image.get_used_rect()
 	return used

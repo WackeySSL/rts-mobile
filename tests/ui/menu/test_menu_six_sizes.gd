@@ -233,6 +233,7 @@ func _late_answer(profile: UiMetrics, price: String) -> void:
 	_store.answer("")
 	_store.state = Purchases.StoreState.UNKNOWN  # The store has not answered yet.
 	await _open(SETTINGS, profile)
+	await _open_account_tab()
 	var rows: RemoveAdsRows = _store_rows()
 	var answering: Array[Rect2] = _rects_from(rows)
 	var bar: VScrollBar = _screen.scroll.get_v_scroll_bar()
@@ -258,36 +259,38 @@ func _late_answer(profile: UiMetrics, price: String) -> void:
 	_store = null
 
 
-func test_a_store_unavailable_at_open_collapses_the_rows_at_every_size() -> void:
+func test_a_store_unavailable_at_open_collapses_the_rows_and_the_tab_at_every_size() -> void:
 	for size: Vector2i in ScreenSizes.ALL:
 		_store = auto_free(CountingPurchaseService.new())
 		_store.answer("kr 19,00")
 		await _open(SETTINGS, _profile_with_window(size))
+		await _open_account_tab()
 		var rows: RemoveAdsRows = _store_rows()
 		var slot: Control = rows.get_parent() as Control
-		var shown: Array[Rect2] = _rects_from(rows)
-		var reserved_h: float = slot.size.y
+		var label: String = str(size)
+		assert_bool(slot.visible).override_failure_message(label).is_true()
+		assert_float(slot.size.y).override_failure_message(label).is_greater_equal(
+			2.0 * (UiScale.dp(TOUCH_DP) - TOLERANCE_PX)
+		)
 		_close()
 		_store.answer("")
 		await _open(SETTINGS, _profile_with_window(size))
 		rows = _store_rows()
 		slot = rows.get_parent() as Control
-		var label: String = str(size)
 		assert_bool(slot.visible).override_failure_message(label).is_false()
 		assert_bool(rows.visible).override_failure_message(label).is_false()
-		var collapsed: Array[Rect2] = _rects_from(rows)
-		assert_int(collapsed.size()).override_failure_message(label).is_equal(shown.size() - 2)
-		var rise: float = reserved_h + roundf(UiScale.dp(MenuScreen.GAP_DP))
-		for index: int in collapsed.size():
-			var before: Rect2 = shown[index + 2]
-			(
-				assert_float(before.position.y - collapsed[index].position.y)
-				. override_failure_message(label)
-				. is_equal_approx(rise, TOLERANCE_PX)
-			)
+		# Nothing to show on ACCOUNT (no store, no privacy form): its tab is gone, not empty.
+		var tab: Button = (_screen as SettingsScreen).tabs.get_child(3) as Button
+		assert_bool(tab.visible).override_failure_message(label).is_false()
 		_close()
 		UiScale.clear_override()
 		_store = null
+
+
+## Settings opens on SOUND; the store rows stand on ACCOUNT, the last tab.
+func _open_account_tab() -> void:
+	(_screen as SettingsScreen).tabs.select(3)
+	await _settle()
 
 
 func test_turning_the_device_keeps_the_stack_on_every_short_screen() -> void:

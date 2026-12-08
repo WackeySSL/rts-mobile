@@ -45,6 +45,28 @@ static func quiet(model: ArtModel, group: StringName) -> int:
 	return 0
 
 
+## The groups the head's primitives carry.
+static func head_groups(model: ArtModel) -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	for prim: ArtPrim in model.primitives(&"head"):
+		if prim.group != &"" and not found.has(String(prim.group)):
+			found.append(String(prim.group))
+	return found
+
+
+## The moves of the `dmg2` pose that name a head group (a building's), in line order: what makes
+## `HEAD_DMG2` a part. Empty for a model whose moves all name the hull's groups.
+static func head_moves(model: ArtModel) -> Array[ArtMove]:
+	var found: Array[ArtMove] = []
+	var groups: PackedStringArray = head_groups(model)
+	if model.category != &"bld" or groups.is_empty():
+		return found
+	for move: ArtMove in model.pose_moves(ArtModel.DAMAGE_PARTS[1], 0):
+		if groups.has(String(move.group)):
+			found.append(move)
+	return found
+
+
 ## Whether the counts and the ink tests of ADR 0029 section 5 apply: a building with damage poses.
 static func staged(model: ArtModel) -> bool:
 	return model.category == &"bld" and not model.damage_parts().is_empty()
