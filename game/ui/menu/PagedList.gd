@@ -4,8 +4,9 @@ extends PagedView
 ## section 6, plan row NS6). A screen adds its rows with `set_items`, gives the room with
 ## `set_room` (`MenuScreen.bind_pager` does both on every resize and turn) and shows a pager that
 ## calls `go`. Every item is on exactly one page, in order, filled row by row (two columns read
-## left to right), or down each column with `column_major`; only the open page is visible. Columns come from the measured width, never from
-## the orientation: `max_columns` of at least `min_column_dp` each. The rows are `row_dp` tall and
+## left to right), or down each column with `column_major`; only the open page is visible. Columns
+## come from the measured width, never from the orientation: `max_columns` of at least
+## `min_column_dp` each. The rows are `row_dp` tall and
 ## `gap_dp` apart; a page holds as many rows as the room's height lets through, at least one.
 ## Nothing here runs per frame: the page plan is made on a room, item or turn change and the sort
 ## only moves rectangles. A tablet holds more per page, so the same screen never scrolls.
