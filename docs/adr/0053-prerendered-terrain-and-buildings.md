@@ -1374,6 +1374,12 @@ pre-rendered heads.**
   - The real-bake suite holds a hull crop and a direction-6 head crop of each building. Their
     `dmg2` patches hold under the suite's 300 team pixels, so their numbers are the full frames
     above.
+- **The pages.** The PNG heads' tight boxes take rows off the pages they share:
+  - the flat cross page goes from 2978 to 2974 rows, and the Derrick League's mirror page from 3016
+    to 3015;
+  - the mission default cross page goes from 2967 to 2965;
+  - the kit rooms are 695 (relief cross, from 698), 635 (relief Derrick, from 627) and 576
+    (mission cross, from 587), all at least the 532 floor.
 
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**

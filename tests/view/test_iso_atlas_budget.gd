@@ -151,7 +151,8 @@ const BUDGET_PX: int = PageBudget.ROWS  ## 7/8 of the 4096 px page.
 ## P809a: 2961 + 2 (the Heavy Yard's east door); P809b: 2963 + 6 (the Motor Hall's east door).
 ## P805: 2969 + 12 (the Oil Works' dock arm).
 ## P645b: 2981 - 3 (the grounded Dusk Array and Zenith, SVG canvases).
-const TODAY_CROSS: int = 2978
+## P646b: 2978 - 4 (the Ironward head buildings as PNG frames, tight head boxes).
+const TODAY_CROSS: int = 2974
 ## P857: 2722 + 190 (the Spudder: two Derrick players, so its keyed hull frames twice);
 ## P644d: 2702 + 20 (the PNG 3x3s); UF2: 2697 + 5;
 ## P643b: 2697 + 0; P643: 2697 + 0; P658: 2697 + 0;
@@ -163,7 +164,8 @@ const TODAY_CROSS: int = 2978
 ## (P245b: 2172 + 86; P239b: 2127 + 45). P809a: 2939 + 14 (the Heavy Yard's east door).
 ## P805: 2953 + 54 (the Oil Works' dock arm, two Derrick players).
 ## P646a: 3007 + 9 (the Ironward 2x2 buildings as PNG frames).
-const TODAY_MIRROR_DERRICK: int = 3016
+## P646b: 3016 - 1 (the Ironward head buildings as PNG frames, tight head boxes).
+const TODAY_MIRROR_DERRICK: int = 3015
 ## P864: 2919 + 20 (the Spudder's brace frames, two Derrick players);
 ## P799b: 2912 + 7 (the Heavy Yard's door);
 ## P818: 2718 + 7 (the Salt Hall's salt and battery works);

@@ -18,7 +18,7 @@ const TUTORIAL: String = "res://data/scenarios/tutorial_basics.tres"
 ## P858's Hubcar (+35) and P857's Spudder (+94), P798's Motor Hall door (+5), P818's Salt Hall (+6),
 ## P799b's Heavy Yard door (+4), P864's brace frames (+17), P809a's Heavy Yard east door (+1),
 ## P809b's Motor Hall east door (+43: a shelf falls a row).
-const CROSS_FRAMES: int = 2967  ## 2976 before P645b's Zenith and Dusk Array; 2961 before P805.
+const CROSS_FRAMES: int = 2965  ## 2967 before P646b; 2976 before P645b; 2961 before P805.
 const FLARE_GREEN: String = "#39BF5D"
 const BAND_ROWS: int = 640  ## `IsoAtlas.WALL_BAND_ROWS_MAX` (lit only, P742).
 ## The lit-only band with the four corners n, e, w, s (404) and P656h's blend variants.
