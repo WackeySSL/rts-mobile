@@ -130,19 +130,53 @@ func test_a_tap_on_the_credits_or_the_power_opens_the_card_under_the_pill() -> v
 ## The card's rect is `HudCorners.place`'s: the pill's left edge, a gap under the pill, the card's
 ## width (280 dp, or what the safe rect leaves), its content's height, inside the safe rect and
 ## clear of the pill, at every profile of both orientations, with and without a low-power line.
+## Also row 107: with the card open All army stays in reach at every profile and at the four floor
+## profiles (both ways, with and without a cutout): its key and the card do not meet, and a tap on
+## it reaches it (the touch closes the card and still presses the key).
 func test_the_card_stands_where_the_layout_puts_it_at_every_profile() -> void:
 	await _open(ScreenSizes.ALL[0])
+	var column: GroupColumn = (
+		_main.get_node("Hud").find_children("*", "GroupColumn", true, false)[0]
+	)
+	var pressed: Array[int] = [0]
+	column.all_army_pressed.connect(func() -> void: pressed[0] += 1)
+	var profiles: Array[UiMetrics] = []
 	for profile: StringName in _every_profile():
-		await _turn(profile)
+		profiles.append(UiProfiles.by_name(profile))
+	profiles.append_array(UiProfiles.smallest_phone().values())
+	for metrics: UiMetrics in profiles:
+		UiScale.set_override(metrics)
+		get_window().size = metrics.window_size
+		await _settle()
+		var said: String = "%s %s" % [metrics.window_size, metrics.safe_area]
 		for low: bool in [false, true]:
 			var snap: MatchSnapshot = _runner.snapshot
 			snap.power_made[PLAYER] = 60 if low else 120
 			snap.tick += 1
 			await _tap_control("CreditsTap")
-			_check_rect("%s, low %s" % [profile, low])
+			_check_rect("%s, low %s" % [said, low])
 			await _tap(_ground())
 			await _settle()
 			assert_bool(_card().visible).is_false()
+		await _tap_control("CreditsTap")
+		await _check_all_key(column, pressed, said)
+
+
+func _check_all_key(column: GroupColumn, pressed: Array[int], said: String) -> void:
+	assert_bool(_card().visible).override_failure_message(said).is_true()
+	var all: Control = column._all
+	assert_bool(all.is_visible_in_tree()).override_failure_message(said).is_true()
+	var key: Rect2 = all.get_global_rect()
+	(
+		assert_bool(_card().get_global_rect().intersects(key))
+		. override_failure_message("%s: card %s, All %s" % [said, _card().get_global_rect(), key])
+		. is_false()
+	)
+	var before: int = pressed[0]
+	await _tap(key.get_center())
+	await _settle()
+	assert_int(pressed[0]).override_failure_message(said).is_equal(before + 1)
+	assert_bool(_card().visible).override_failure_message(said).is_false()
 
 
 ## What the card says is the snapshot's: the credits, the income per minute of the last minute of
@@ -609,15 +643,15 @@ func _check_rect(why: String) -> void:
 	)
 	assert_float(card.size.x).override_failure_message(said).is_equal_approx(planned.size.x, 0.5)
 	assert_float(card.size.y).override_failure_message(said).is_equal_approx(planned.size.y, 0.5)
-	assert_float(card.position.x).override_failure_message(said).is_equal_approx(
-		pill.position.x, 0.5
-	)
+	# A gap right of the group column's first column, so All army stays in reach (row 107).
+	var left: float = pill.position.x + (HudCorners.GROUP_DP + HudCorners.GAP_DP) * dp
+	assert_float(card.position.x).override_failure_message(said).is_equal_approx(left, 0.5)
 	assert_float(card.position.y).override_failure_message(said).is_equal_approx(
 		pill.end.y + 8.0 * dp, 1.5
 	)  # The pill's height is rounded to whole px.
 	assert_float(card.size.x).override_failure_message(said).is_less_equal(280.0 * dp + 0.5)
 	assert_float(card.size.x).override_failure_message(said).is_equal_approx(
-		minf(280.0 * dp, safe.end.x - pill.position.x), 0.5
+		minf(280.0 * dp, safe.end.x - left), 0.5
 	)
 	assert_bool(safe.grow(0.5).encloses(card)).override_failure_message(said).is_true()
 	assert_bool(card.intersects(pill)).override_failure_message(said).is_false()
