@@ -1403,6 +1403,33 @@ pre-rendered heads.**
     today's band, which triggers row 98's atlas trim (anim and door frames into tight boxes, a team
     copy only where there is team colour).
 
+**Implementation note (row 98, 2026-12-08): the atlas trims the pre-rendered loops and doors frame
+by frame.** This is a page lever only; no px changes, so it has no Michael gate.
+- **What.** On a pre-rendered sheet, a one-view part with several frames (an `anim`, `door` or
+  `door_e`) gets a box per frame, like a head (`IsoSheetDef.has_boxes`). `ArtSheet._png_boxes`
+  writes it as the frame PNG's alpha bounds plus `BOX_CLEAR_PX`. The atlas crops it out of the
+  untrimmed raster, as ADR 0036 §15 does for directional frames.
+- **Unchanged.** The PNGs, canvases and origins are untouched; SVG sheets are unchanged and write no
+  such boxes.
+- **Callers.** Every live frame write already goes through `WorldSort.show_base`, which sets the
+  frame's own offset. Three callers that read the offset another way now use it:
+  - the gallery's `AnimPlay`;
+  - the ghost's anim (`GhostLayer`);
+  - a building's `rise`, which takes the highest frame of the loop.
+- **Proof.** `test_prerender_head_boxes.gd` cuts every trimmed frame out at its box, as the atlas
+  cuts it at bake 1.0, and puts it back at the box's corner. Each result equals its PNG byte for
+  byte, and each box is smaller than its canvas. Eleven sheets get loop boxes: fossil_radar,
+  fossil_space, fossil_strike, fossil_weld_shed, power_plant, refinery, vehicle_factory,
+  renew_factory, renew_hq, renew_space and renew_strike.
+- **Dropped.** The other lever, one copy of a part with no team colour, was measured and dropped
+  (lead, 2026-12-08). Only five anims qualify, and it moved the rooms by −3 to +22 rows.
+- **Pages.** The flat pages fall to 2710 (cross, from 2974), 2671 (Derrick, from 3015) and 2705
+  (Lumen, from 2855). The relief pages fall to 3199, 3117 and 3191.
+- **Kit rooms.** They grow to 813 (relief cross), 895 (relief Derrick) and 821 (relief Lumen). The
+  every-sheet mission class grows from 475 to 733, so P744's 532 floor holds for it again, as for
+  every other class.
+- **Mission page.** The mission page with the captives and the main band is 3274 (from 3503).
+
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
   - The manifest and budgets (§5, §7).
