@@ -1040,7 +1040,7 @@ body = "Press Back on the main menu and the game asks if you want to quit. Stay,
 script = ExtResource("3_ent")
 id = &"menus-main"
 title = "The main menu"
-body = "The main menu is three big numbered buttons, each with its arrow: Continue, when a game can be resumed, then Play and More. The numbers count the buttons shown, and the first is amber. Held sideways they stand in a second pane beside the title; held upright they stand under it. A thin line at the foot shows your rank and XP; tap it to open your commander screen. Nothing on the main menu scrolls."
+body = "The main menu is three big numbered buttons, each with its arrow: Continue, when a game can be resumed, then Play and More. The numbers count the buttons shown, and the first is amber. Held sideways they stand in a second pane beside the title; held upright they stand under it. Your rank is under More. Nothing on the main menu scrolls."
 
 [sub_resource type="Resource" id="e_play"]
 script = ExtResource("3_ent")

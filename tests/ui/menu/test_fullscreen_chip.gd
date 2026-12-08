@@ -5,8 +5,6 @@ extends GdUnitTestSuite
 ## and shows the hint instead of asking.
 
 const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
-const SAVE_SCRIPT: String = "res://game/meta/save_service.gd"
-const SERVICE_SCRIPT: String = "res://game/meta/progression_service.gd"
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const TOLERANCE_PX: float = 0.5
@@ -19,8 +17,6 @@ var _stack: MenuStack
 var _main: MainMenu
 var _ads: Node
 var _harness: RefCounted
-var _save: Node
-var _progression: Node
 var _asks: Array[int] = [0]
 var _mode: Array[int] = [DisplayServer.WINDOW_MODE_WINDOWED]
 var _ios: Array[bool] = [false]
@@ -37,10 +33,6 @@ func after() -> void:
 func before_test() -> void:
 	_dir = "user://test_fullscreen_chip_%d" % Time.get_ticks_usec()
 	DirAccess.make_dir_recursive_absolute(_dir)
-	_save = (load(SAVE_SCRIPT) as GDScript).new()
-	_save.call("set_path_override", _dir.path_join("save.cfg"))
-	_progression = (load(SERVICE_SCRIPT) as GDScript).new()
-	_progression.call("bind", _save, null)
 	_asks[0] = 0
 	_mode[0] = DisplayServer.WINDOW_MODE_WINDOWED
 	_ios[0] = false
@@ -49,7 +41,7 @@ func before_test() -> void:
 func after_test() -> void:
 	UiScale.clear_override()
 	_close()
-	for node: Node in [_ads, _save, _progression]:
+	for node: Node in [_ads]:
 		if is_instance_valid(node):
 			node.free()
 	if _harness != null:
@@ -179,7 +171,6 @@ func _open(profile: UiMetrics) -> void:
 	_stack.slide_ms = 0
 	_main = MainMenu.new()
 	_main.routes = MenuRoutes.new()
-	_main.progression = _progression
 	_main.ad_service = _ads
 	_main.resume_check = func() -> bool: return false
 	_main.take_notice = func() -> StringName: return &""
