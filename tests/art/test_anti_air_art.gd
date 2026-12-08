@@ -49,7 +49,9 @@ func test_a_sheet_has_a_body_a_head_in_16_directions_a_kritisk_patch_and_a_shado
 		for dir: int in 16:
 			assert_bool(FileAccess.file_exists(sheet.path(&"head", dir))).is_true()
 		assert_int(sheet.boxes.size()).is_equal(16 * 4)  # One tight box per head direction.
-		assert_bool(sheet.icon.ends_with("item_%s.svg" % id)).is_true()
+		# A pre-rendered building has a PNG card (ADR 0053 section 5; the Ironward one since P646b).
+		var ext: String = "png" if sheet.png else "svg"
+		assert_bool(sheet.icon.ends_with("item_%s.%s" % [id, ext])).is_true()
 		assert_bool(FileAccess.file_exists(sheet.icon)).is_true()
 
 
@@ -67,6 +69,8 @@ func test_each_gun_has_a_recoil_row_for_its_head() -> void:
 
 func test_the_team_share_of_the_default_view_is_8_to_12_percent_at_zoom_1() -> void:
 	for id: StringName in IDS:
+		if _index.sheet(id).png:
+			continue  # Exact SVG key tones; a PNG's share is the coverage gate (ADR 0053, P644b).
 		var share: float = _share(id, VIEW_DIR[FACTION[id]])
 		assert_float(share).override_failure_message("%s team share %.3f" % [id, share]).is_between(
 			SHARE.x, SHARE.y
@@ -75,6 +79,8 @@ func test_the_team_share_of_the_default_view_is_8_to_12_percent_at_zoom_1() -> v
 
 func test_the_team_share_holds_in_every_head_direction_at_zoom_1() -> void:
 	for id: StringName in IDS:
+		if _index.sheet(id).png:
+			continue  # As above: the PNG heads' recolour is ADR 0053's P646b note.
 		for dir: int in 16:
 			var share: float = _share(id, dir)
 			(
@@ -100,9 +106,7 @@ func test_the_kritisk_picture_keeps_its_team_colour_in_the_band() -> void:
 func test_the_cast_shadow_is_one_connected_mark() -> void:
 	for id: StringName in IDS:
 		var sheet: IsoSheetDef = _index.sheet(id)
-		var shadow: Image = Support.raster(
-			FileAccess.get_file_as_string(sheet.path(&"shadow", -1)), 1.0
-		)
+		var shadow: Image = Support.frame_image(sheet.path(&"shadow", -1), 1.0)
 		shadow.convert(Image.FORMAT_RGBA8)
 		# The shadow is a translucent group: make every touched pixel solid for the count.
 		for y: int in shadow.get_height():
