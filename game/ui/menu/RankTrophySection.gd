@@ -11,6 +11,8 @@ extends VBoxContainer
 
 const ProgressionScript: GDScript = preload("res://game/meta/progression_service.gd")
 const GAP_DP: float = 12.0
+## Between two cells: two rows fit the sideways floor on the plate (12 dp leaves one).
+const CELL_GAP_DP: float = 8.0
 const CELL_DP: float = 264.0  ## The narrowest a cell may be: the badge, a name and its status.
 const MAX_COLUMNS: int = 3
 const TEXT_GAP_DP: float = 8.0
@@ -32,7 +34,7 @@ func _init() -> void:
 	list = PagedList.new()
 	list.name = &"Grid"
 	list.row_dp = TrophyBadge.SIZE_DP
-	list.gap_dp = GAP_DP
+	list.gap_dp = CELL_GAP_DP
 	list.min_column_dp = CELL_DP
 	list.max_columns = MAX_COLUMNS
 	list.mouse_filter = Control.MOUSE_FILTER_PASS
