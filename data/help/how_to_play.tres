@@ -674,7 +674,7 @@ entries = Array[ExtResource("3_ent")]([SubResource("e85"), SubResource("e86"), S
 script = ExtResource("3_ent")
 id = &"pause-menu"
 title = "The pause menu"
-body = "Tap the menu button at the top left of the pill. The match pauses and a card shows the goal, the time and your units lost. The buttons are Resume, Restart, Surrender, How to play, Settings and Exit to menu. The Vibration, Sound and Music switches are under them. The menu also opens when the game goes to the background."
+body = "Tap the menu button at the top left of the pill. The match pauses and a card shows the goal, the time and your units lost. Under Resume are How to play and Settings, then Restart, Surrender and Exit. The Vibration, Sound and Music switches are in the last row. The menu also opens when the game goes to the background."
 
 [sub_resource type="Resource" id="e90"]
 script = ExtResource("3_ent")
@@ -686,7 +686,7 @@ body = "Tap Resume to close the menu and carry on where you stopped."
 script = ExtResource("3_ent")
 id = &"pause-confirm"
 title = "Restart, Surrender and Exit"
-body = "Each of these asks first. Keep playing closes the question and the match stays paused. Restart starts a new match with the same setup. While the match gets ready, Restart reads STARTING and a second tap does nothing. The other buttons and the phone's Back button wait. Exit to menu goes back to the main menu, and the match is lost. Surrender loses the match at once."
+body = "Each of these asks first. Keep playing closes the question and the match stays paused. Restart starts a new match with the same setup. While the match gets ready, Restart reads STARTING and a second tap does nothing. The other buttons and the phone's Back button wait. Exit goes back to the main menu, and the match is lost. In a tutorial lesson or a mission it reads Leave. Surrender loses the match at once."
 
 [sub_resource type="Resource" id="e92"]
 script = ExtResource("3_ent")
@@ -704,13 +704,13 @@ body = "Tap Settings to open the settings over the battle, in the same way. The 
 script = ExtResource("3_ent")
 id = &"pause-sound-music"
 title = "Sound and Music"
-body = "Tap Sound or Music to switch it off or on. When you switch it on again, it goes back to the volume you set in Settings. Switching off here lasts only for this session."
+body = "Tap Sound or Music to switch it off or on. While it is on, its plate is lighter with a thick coloured bar at the bottom; while it is off, the plate is dark and the word is grey. When you switch it on again, it goes back to the volume you set in Settings. Switching off here lasts only for this session."
 
 [sub_resource type="Resource" id="e95"]
 script = ExtResource("3_ent")
 id = &"pause-vibration"
 title = "Vibration"
-body = "Tap Vibration to switch the phone's buzz off or on. The choice is kept for the next match, and while it is off no buzz of the game is felt."
+body = "Tap Vibration to switch the phone's buzz off or on. While it is on, its plate is lighter with a thick coloured bar at the bottom; while it is off, the plate is dark and the word is grey. The choice is kept for the next match, and while it is off no buzz of the game is felt."
 
 [sub_resource type="Resource" id="e96"]
 script = ExtResource("3_ent")
@@ -1186,7 +1186,7 @@ body = "Once you have seen it, a sign floats over the building, and it stays on 
 script = ExtResource("3_ent")
 id = &"missions-restart"
 title = "Leaving a mission"
-body = "The pause menu says MISSION and the mission's title, and lists every objective you know of with its mark and its word (DONE, FAILED, BONUS) and how far you are, as the objective card does. Its last button is LEAVE MISSION: it asks \"Leave the mission? It starts over next time.\" KEEP PLAYING goes back; LEAVE ends the try and opens the Missions screen. A mission you leave halfway pays no XP and is not kept for Continue: the next time it starts from the beginning"
+body = "The pause menu says MISSION and the mission's title, and lists every objective you know of with its mark and its word (DONE, FAILED, BONUS) and how far you are, as the objective card does, one line each. A line too long for the card runs slowly sideways; with Reduced effects on it stands still and is cut short. Its Exit button reads LEAVE: it asks \"Leave the mission? It starts over next time.\" KEEP PLAYING goes back; LEAVE ends the try and opens the Missions screen. A mission you leave halfway pays no XP and is not kept for Continue: the next time it starts from the beginning"
 
 [sub_resource type="Resource" id="e164"]
 script = ExtResource("3_ent")
