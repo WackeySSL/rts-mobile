@@ -16,7 +16,8 @@ extends PagedView
 @export var min_column_dp: float = 264.0
 @export var max_columns: int = 2
 ## Fill each page down its first column, then the next (01-03 left, 04-06 right), instead of row by
-## row; a page still holds `columns * rows` and the next page carries on (plan row NS14).
+## row; a page still holds `columns * rows` and the next page carries on (plan row NS14). A page
+## with fewer items fills only the rows they need (`page_rows`): four in two columns are 2 + 2.
 @export var column_major: bool = false
 
 var _items: Array[Control] = []
@@ -113,9 +114,7 @@ func go(step: int) -> void:
 
 
 func _get_minimum_size() -> Vector2:
-	var used: int = mini(_rows, ceili(float(_shown_count()) / float(_columns)))
-	if column_major:
-		used = mini(_rows, _shown_count())
+	var used: int = page_rows()
 	var gap: float = UiScale.dp(gap_dp)
 	return Vector2(
 		_room.x, maxf(float(used) * UiScale.dp(row_dp) + float(maxi(used - 1, 0)) * gap, 0.0)
@@ -130,13 +129,14 @@ func _notification(what: int) -> void:
 	var row_px: float = UiScale.dp(row_dp)
 	var width: float = (size.x - gap * float(_columns - 1)) / float(_columns)
 	var start: int = _page * per_page()
+	var rows_here: int = maxi(page_rows(), 1)
 	for i: int in _items.size():
 		var slot: int = i - start
 		if slot < 0 or slot >= per_page():
 			continue
 		var cell: Vector2i = Vector2i(slot % _columns, slot / _columns)
 		if column_major:
-			cell = Vector2i(slot / _rows, slot % _rows)
+			cell = Vector2i(slot / rows_here, slot % rows_here)
 		var at: Vector2 = Vector2(float(cell.x) * (width + gap), float(cell.y) * (row_px + gap))
 		fit_child_in_rect(_items[i], Rect2(at, Vector2(width, row_px)))
 
@@ -160,6 +160,11 @@ func _replan() -> void:
 	update_minimum_size()
 	queue_sort()
 	page_changed.emit(_page, pages())
+
+
+## The rows the open page uses: as many as its items need in `columns`, at most `rows`.
+func page_rows() -> int:
+	return mini(_rows, ceili(float(_shown_count()) / float(_columns)))
 
 
 func _shown_count() -> int:
