@@ -48,7 +48,7 @@
 ; CapsTitle, CapsBigTitle, EconomyPill, EconomyPillLow, PillWord, AttackTitle, EconomyChipLoss,
 ; EconomyChipGain, EconomyConsumer, ResultScreen, Scrim, DeployBackdrop, and the pause menu's PauseHud, PauseCard,
 ; PauseBadge, PauseBadgeFossil, PauseCheck, PauseMuted, PauseButton, PausePrimary,
-; PausePrimaryFossil, PauseDanger, PauseStarting, PauseChip, PauseChipFossil, PauseChipOff, the ad banner band's AdCaption, and the menu screens' MenuTitle, SideNameRenew, SideNameFossil, MenuSideCard (Renew, Fossil, On), MenuCardTagRenew, MenuCardTagFossil, MenuStepTitle, MenuStepChoice, MenuOptionName, MenuOptionNameLocked, MenuLockNote, MenuSlider (Fossil), MenuToggleRow, MenuToggle (Fossil, Off), MenuTab, MenuTabOn, MenuMapCard (On, Locked), MenuMapPreview, MenuMapPreviewDim, MenuSectionPlate, MenuRankBadge, MenuRankLabel and MenuXpBar; P519) are set by
+; PausePrimaryFossil, PauseDanger, PauseStarting, PauseChip, PauseChipFossil, PauseChipOff, the ad banner band's AdCaption, and the menu screens' MenuTitle, SideNameRenew, SideNameFossil, MenuSideCard (Renew, Fossil, On), MenuCardTagRenew, MenuCardTagFossil, MenuStepTitle, MenuStepChoice, MenuOptionName, MenuOptionNameLocked, MenuLockNote, MenuSlider (Fossil), MenuToggleRow, MenuToggle (Fossil, Off), MenuTab, MenuTabOn, MenuMapCard (On, Locked), MenuMapPreview, MenuMapPreviewDim, MenuSectionPlate, MenuRankBadge, MenuRankLabel, MenuScrollCue and MenuXpBar; P519) are set by
 ; theme_type_variation on the node, in main.tscn or at build in the script (the power bar's two
 ; pairs switch with the low-power state, the cost of an item tile with its money).
 ; The tabs of the build sidebar get their tints from the icon colours of SidebarTab; the glyphs of
@@ -1671,6 +1671,10 @@ MenuItem/styles/hover = SubResource("StyleBoxFlat_menu_item")
 MenuItem/styles/hover_pressed = SubResource("StyleBoxFlat_menu_item_down")
 MenuItem/styles/normal = SubResource("StyleBoxFlat_menu_item")
 MenuItem/styles/pressed = SubResource("StyleBoxFlat_menu_item_down")
+; The fade at the foot of a menu scroll below the floor in a web tab (MenuScreen.scroll_cue, ADR 0066 section 10).
+MenuScrollCue/base_type = &"Control"
+MenuScrollCue/colors/fade_clear = Color(0.04, 0.05, 0.07, 0)
+MenuScrollCue/colors/fade_full = Color(0.04, 0.05, 0.07, 0.9)
 MenuFooter/base_type = &"PanelContainer"
 MenuFooter/styles/panel = SubResource("StyleBoxFlat_menu_footer")
 MenuFooterLink/base_type = &"CapsButton"
