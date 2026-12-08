@@ -8,23 +8,24 @@ extends ModalFrame
 ## The look: the usual dim over the field and the HUD's own controls hidden under it (ADR 0025's
 ## layout table: "under the drawer and pause"), "PAUSED" top left with the top strip to itself
 ## (sideways the buttons start level with the card's top; Michael, 2026-12-08), a card (the
-## faction's emblem, "SKIRMISH", the map's name, the objective as a checklist line, the match
-## time and the units lost) and a column of 48 dp rows that fits one screen at the floor (ADR
-## 0066, plan row NS20,
-## Michael's NS5 mockup of 2026-12-07): Resume (the accent's fill, 56 dp); How to play and Settings
-## side by side (a `MenuStack` over the battle holds P527's screen and Back returns here; Settings
-## is the `settings` route of `MenuRoutes` when a row registered it, else disabled: TODO P526);
-## [Restart | Surrender | Exit] in one row at 12 sp (Restart: the result screen's route, the same
-## scenario, level and opponents, a new main scene; Surrender: the danger red, resumes, then sends
-## SURRENDER through the controller's sink; all three ask first); then the toggle chips in one row,
-## 12 sp: Vibration (saved by `HudPrefs`), Sound (the Sfx and Ui buses) and Music (the
+## faction's emblem, "SKIRMISH", the map's name, the objective as a checklist line, the match time
+## and the units lost) and a column of 48 dp rows that fits one screen at the floor (ADR 0066, plan
+## row NS20, Michael's NS5 mockup of 2026-12-07): Resume (the accent's fill, 56 dp); How to play and
+## Settings side by side (a `MenuStack` over the battle holds P527's screen and Back returns here;
+## Settings is the `settings` route of `MenuRoutes` when a row registered it, else disabled: TODO
+## P526); [Restart | Surrender | Exit] in one row at 12 sp (Restart: the result screen's route, the
+## same scenario, level and opponents, a new main scene; Surrender: the danger red, resumes, then
+## sends SURRENDER through the controller's sink; all three ask first); then the toggle chips in one
+## row, 12 sp: Vibration (saved by `HudPrefs`), Sound (the Sfx and Ui buses) and Music (the
 ## `AudioService` steps: off is 0, on restores the step saved in `MenuPrefs`, or the `AudioSettings`
 ## default when none is saved or it is 0; a chip mute is for the session and never writes the
-## prefs); each chip reads its bare word, in the accent's colour while on and grey while off (the
-## mockup's: "VIBRATION: OFF" has no room). In a debug or `dev_menu` build the Developer menu
-## stands beside Resume (a mission upright has no room for a row of its own). Upright the card is
-## above the column; sideways it is to the left, `CARD_DP` wide. The pair, the row buttons and the
-## chips have 8 dp side margins (`PausePair`, `PauseRow`, `PauseChip`).
+## prefs); each chip reads its bare word and says on or off by its plate: on is the lighter plate
+## with a 6 dp accent foot bar, off the dark plate with a 2 dp grey bar (Michael, 2026-12-08). A
+## mission's objectives are one line each, a `TickerLabel` that runs when too long (`MissionPause`).
+## In a debug or `dev_menu` build the Developer menu stands beside Resume (a mission upright has no
+## room for a row of its own). Upright the card is above the column; sideways it is to the left,
+## `CARD_DP` wide. The pair, the row buttons and the chips have 8 dp side margins (`PausePair`,
+## `PauseRow`, `PauseChip`).
 ## Phase 5 (P531, ADR 0043 section 6, ADR 0042 section 5): when `MenuFlow` owns the match, Restart
 ## and Exit go through it (`restart()`, `return_to_menu()`; both coroutines) and Surrender calls
 ## `mark_surrendered()` before its Command; a match `DevRoutes` made keeps the dev routes. A
