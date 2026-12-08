@@ -154,13 +154,14 @@ func _shadow(model: DetailModel, sheet: IsoSheetDef) -> int:
 	return made
 
 
-## The parts the model is built in: a building's (`art_model` set) are its sheet's body and damage
-## parts, from its `ArtModel` with the detail on it; any other model's are its pieces' parts.
+## The parts the model is built in: a building's (`art_model` set) are its sheet's body, its head or
+## turret (baked in every direction the sheet has, as a unit's; P646b) and its damage part, from its
+## `ArtModel` with the detail on it; any other model's are its pieces' parts.
 func _parts(model: DetailModel, sheet: IsoSheetDef) -> Array[StringName]:
 	if model.art_model == "":
 		return model.part_names()
 	var found: Array[StringName] = []
-	for part: StringName in [&"hull", &"dmg2"]:
+	for part: StringName in [&"hull", &"head", &"turret", &"dmg2"]:
 		if sheet.has_part(part):
 			found.append(part)
 	return found

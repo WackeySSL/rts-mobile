@@ -207,7 +207,14 @@ func test_the_owned_buildings_ship_only_listed_pngs() -> void:
 			"renew_factory",
 			"renew_airfield",
 			"renew_space",
-			"renew_strike"
+			"renew_strike",
+			"barracks",
+			"power_plant",
+			"fossil_engineering",
+			"fossil_radar",
+			"fossil_weld_shed",
+			"defence_turret",
+			"fossil_aa"
 		]
 	)
 	assert_array(ArtManifest.svg_leftovers(owned)).is_empty()
@@ -220,8 +227,10 @@ func test_the_owned_buildings_ship_only_listed_pngs() -> void:
 		assert_bool(sheet.png).override_failure_message(id).is_true()
 		var want: PackedStringArray = PackedStringArray([sheet.icon])
 		for part: String in sheet.parts:
-			for f: int in sheet.frame_count(StringName(part)):
-				want.append(sheet.path(StringName(part), -1, f))
+			# A head has a frame per direction (P646b); a body part one, at -1.
+			for dir: int in sheet.directions(StringName(part)):
+				for f: int in sheet.frame_count(StringName(part)):
+					want.append(sheet.path(StringName(part), dir, f))
 		for path: String in want:
 			(
 				assert_bool(path.ends_with(".png") and path in listed)

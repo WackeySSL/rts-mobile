@@ -20,15 +20,20 @@ const SPHERE_SEGS: int = 20  ## Around; half as many from pole to pole.
 
 
 ## The building's primitives of sheet part `part` and the detail parts that go with them, into
-## `m`: `hull` the intact body, `dmg2` its KRITISK pose, `shadow` the body with the `anim` element
-## at rest (`ArtModel.shadow_prims`), a part of `ELEMENTS` (`anim`, a door) the element alone in
-## frame `frame`.
+## `m`: `hull` the intact body, `head` or `turret` the part that turns on it (P646b; its own
+## primitives and the detail parts of that part, baked per direction), `dmg2` its KRITISK pose,
+## `shadow` the body with the `anim` element at rest (`ArtModel.shadow_prims`), a part of
+## `ELEMENTS` (`anim`, a door) the element alone in frame `frame`.
 static func build(
 	art: ArtModel, detail: DetailModel, part: StringName, m: BakeMesh, frame: int = 0
 ) -> void:
 	var posed: bool = part == &"dmg2"
 	var prims: Array[ArtPrim] = art.primitives(&"hull")
+	var detail_part: StringName = &"hull"
 	match part:
+		&"head", &"turret":
+			prims = art.primitives(part)
+			detail_part = part
 		&"dmg2":
 			prims = art.damage_prims(2)
 		&"shadow":
@@ -47,7 +52,10 @@ static func build(
 	if part in ELEMENTS:
 		return  # the element is the ArtModel's alone: a detail part does not follow its poses
 	detail.build(
-		&"hull", m, -1.0, func(piece: DetailPart) -> StringName: return pose_material(piece, moves)
+		detail_part,
+		m,
+		-1.0,
+		func(piece: DetailPart) -> StringName: return pose_material(piece, moves)
 	)
 
 
@@ -70,12 +78,16 @@ static func pose_material(piece: DetailPart, moves: Array[ArtMove]) -> StringNam
 ## One `ArtPrim` in `mat`.
 static func emit(m: BakeMesh, prim: ArtPrim, mat: StringName) -> void:
 	match prim.shape:
+		# A rod's ends and a sphere's centre go where the pose's moves put them (`ArtPrim.place`),
+		# as every other shape's points do in `BakeMesh.art_prim`.
 		&"rod":
 			var radius: float = maxf(prim.width, ArtPrim.MIN_ROD_PX) * 0.5 / BakeRig.px_per_unit()
-			BakeShapes.cylinder(m, mat, prim.rod_a, prim.rod_b, radius, ROD_SEGS, 0.0, -1.0)
+			var a: Vector3 = prim.place(prim.rod_a)
+			var b: Vector3 = prim.place(prim.rod_b)
+			BakeShapes.cylinder(m, mat, a, b, radius, ROD_SEGS, 0.0, -1.0)
 		&"sphere":
 			var r: float = prim.size.x * 0.5
-			var c: Vector3 = Vector3(prim.centre.x, prim.centre.y, prim.z0 + r)
+			var c: Vector3 = prim.place(Vector3(prim.centre.x, prim.centre.y, prim.z0 + r))
 			sphere(m, mat, c, r)
 		_:
 			m.art_prim(mat, prim)

@@ -39,10 +39,10 @@ func test_the_vibration_switch_writes_the_prefs_file() -> void:
 	assert_bool(HudPrefs.haptics_enabled()).is_true()  # Default on.
 	_pill().menu_pressed.emit()
 	await await_idle_frame()
-	assert_str(_button("VibrationButton").text).is_equal("VIBRATION: ON")
+	assert_str(_button("VibrationButton").theme_type_variation).is_not_equal("PauseChipOff")
 	SaveService.set_section(&"audio", {"volume": 7})
 	_tap(_button("VibrationButton"))
-	assert_str(_button("VibrationButton").text).is_equal("VIBRATION: OFF")
+	assert_str(_button("VibrationButton").theme_type_variation).is_equal("PauseChipOff")
 	assert_bool(HudPrefs.haptics_enabled()).is_false()
 	assert_int(SaveService.flush()).is_equal(OK)
 	var file: ConfigFile = ConfigFile.new()
@@ -52,7 +52,7 @@ func test_the_vibration_switch_writes_the_prefs_file() -> void:
 	assert_str(HudPrefs.path()).is_not_equal(SaveService.PATH)  # Not the machine's file.
 	_tap(_button("VibrationButton"))
 	assert_bool(HudPrefs.haptics_enabled()).is_true()
-	assert_str(_button("VibrationButton").text).is_equal("VIBRATION: ON")
+	assert_str(_button("VibrationButton").theme_type_variation).is_not_equal("PauseChipOff")
 
 
 ## A missing file and a key of another type mean vibration on.

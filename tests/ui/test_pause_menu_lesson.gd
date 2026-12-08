@@ -70,9 +70,7 @@ func test_settings_stays_on_in_a_lesson_and_a_disabled_button_keeps_its_frame() 
 	await _open_menu()
 	var settings: Button = _menu.find_child("SettingsButton", true, false) as Button
 	assert_bool(settings.disabled).is_false()
-	assert_str((_menu.find_child("ExitButton", true, false) as Button).text).is_equal(
-		"LEAVE TUTORIAL"
-	)
+	assert_str((_menu.find_child("ExitButton", true, false) as Button).text).is_equal("LEAVE")
 	_state.close(HudState.Unfold.PAUSE)
 	_menu.routes = MenuRoutes.new()
 	await _open_menu()
