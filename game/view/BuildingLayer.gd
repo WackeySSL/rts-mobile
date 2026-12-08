@@ -610,7 +610,11 @@ func _dress_anim(entry: Entry, sheet: IsoSheetDef, owner_id: int) -> void:
 	entry.anim_frames = frames
 	entry.anim_ms = maxi(sheet.anim_ms, 1)
 	entry.anim_phase = BuildingAnims.phase_ms(entry.id, frames, entry.anim_ms)
-	entry.rise = maxf(entry.rise, -sprite.get_rect().position.y * sprite.scale.y)
+	# Each frame of a trimmed loop has its own top (row 98), so the highest of them counts.
+	for frame: int in frames:
+		entry.rise = maxf(
+			entry.rise, -world_sort.atlas.frame_offset(base, frame).y * sprite.scale.y
+		)
 	_anim_reach = maxf(_anim_reach, entry.rise)
 	_anims.append(entry)
 
