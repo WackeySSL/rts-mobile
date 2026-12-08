@@ -146,6 +146,8 @@ func test_the_card_shows_the_map_the_goal_the_time_and_the_losses() -> void:
 	var texts: Array[String] = []
 	for label: Node in _menu().find_children("*", "Label", true, false):
 		texts.append((label as Label).text)
+	for line: Node in _menu().find_children("*", "TickerLabel", true, false):
+		texts.append((line as TickerLabel).text)  # The card's title runs where it is long (NS20).
 	assert_array(texts).contains(["SKIRMISH", "KESTREL FLATS", "Time 1:05", "Units lost: 3"])
 	assert_array(texts).contains([PauseMenu.OBJECTIVE])
 
@@ -280,7 +282,7 @@ func test_the_words_on_the_buttons_and_the_dialogs() -> void:
 	assert_str(_button("ResumeButton").text).is_equal("RESUME")
 	assert_str(_button("RestartButton").text).is_equal("RESTART")
 	assert_str(_button("SurrenderButton").text).is_equal("SURRENDER")
-	assert_str(_button("ExitButton").text).is_equal("EXIT TO MENU")
+	assert_str(_button("ExitButton").text).is_equal("EXIT")  # One short word in its row (NS20).
 	assert_bool(_menu().find_child("DevMenuButton", true, false) != null).is_equal(
 		DevRoutes.is_enabled()
 	)
@@ -304,8 +306,8 @@ func test_the_dialog_takes_the_focus_without_a_ring() -> void:
 
 ## The menu's buttons (Resume 56 dp, the rest 48 dp high) and the dialog's (64 dp) lie inside the
 ## safe rect at the six sizes, the phone browsers (web_phone_small, the shortest, among them) and
-## the cutouts, also with the wider "VIBRATION: OFF"; a window too short for the menu scrolls, and
-## every button is reachable.
+## the cutouts, also with the chips off (NS20: the same bare words); a window too short for the
+## menu scrolls, and every button is reachable.
 func test_the_menu_and_the_dialog_fit_every_size_and_the_cutouts() -> void:
 	var landscape: UiMetrics = UiProfiles.by_name(&"android_6in")
 	var portrait: UiMetrics = UiProfiles.by_name(&"android_6in_portrait")
@@ -399,10 +401,11 @@ func _check_menu(label: String) -> void:
 	assert_bool(_menu().visible).override_failure_message(label).is_true()
 	assert_bool(_menu().get_rect().is_equal_approx(get_viewport().get_visible_rect())).is_true()
 	await _assert_buttons_reachable(label)
-	_button("VibrationButton").pressed.emit()  # The wider word, "VIBRATION: OFF", fits too.
+	_button("VibrationButton").pressed.emit()  # The chip's off look fits as well (NS20: same word).
 	await await_idle_frame()
 	await await_idle_frame()
-	assert_str(_button("VibrationButton").text).is_equal("VIBRATION: OFF")
+	assert_str(_button("VibrationButton").text).is_equal("VIBRATION")
+	assert_str(_button("VibrationButton").theme_type_variation).is_equal("PauseChipOff")
 	await _assert_buttons_reachable(label + " (vibration off)")
 	_button("VibrationButton").pressed.emit()
 	var dialog: ConfirmDialog = await _dialog_after("SurrenderButton")
