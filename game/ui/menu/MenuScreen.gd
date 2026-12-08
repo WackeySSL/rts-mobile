@@ -40,7 +40,7 @@ var _frame: MarginContainer
 var _gap: MarginContainer
 var _footer_on: bool = false
 var _back_name: String = ""
-var _paged: PagedList
+var _paged: PagedView
 
 
 func _ready() -> void:
@@ -194,13 +194,17 @@ func show_page(page: int, pages: int) -> void:
 ## The screen's `list` is paged by the pager: the list gets this screen's room now, on every
 ## resize and turn, and the pager's buttons turn it. `reserved_px` is what the screen puts above
 ## or below the list inside the room (its title, a row of tabs).
-func bind_pager(list: PagedList, reserved_px: float = 0.0) -> void:
+func bind_pager(list: PagedView, reserved_px: float = 0.0) -> void:
+	if is_instance_valid(_paged) and _paged != list:  # A re-bind lets go of the old body first.
+		page_turn.disconnect(_paged.go)
+		_paged.page_changed.disconnect(show_page)
 	_paged = list
 	list.reserved_px = reserved_px
 	use_pager()
 	if not page_turn.is_connected(list.go):
 		page_turn.connect(list.go)
-	list.page_changed.connect(show_page)
+	if not list.page_changed.is_connected(show_page):
+		list.page_changed.connect(show_page)
 	if not scroll.resized.is_connected(_feed_room):
 		scroll.resized.connect(_feed_room)
 	_feed_room()

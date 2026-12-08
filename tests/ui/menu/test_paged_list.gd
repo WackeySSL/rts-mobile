@@ -188,6 +188,41 @@ func test_turning_pages_and_relaying_out_allocate_no_object() -> void:
 	assert_float(Performance.get_monitor(Performance.OBJECT_COUNT)).is_less_equal(objects)
 
 
+func test_binding_twice_then_to_a_second_list_turns_only_the_second() -> void:
+	await _open(&"smallest", MANY)
+	var first: PagedList = _list
+	_stage.bind_pager(first, first.reserved_px)  # The same list again: no error, one link.
+	var second: PagedList = PagedList.new()
+	_stage.column.add_child(second)
+	var rows: Array[Control] = []
+	for i: int in MANY:
+		var row: Button = Button.new()
+		row.text = "SECOND %d" % i
+		rows.append(row)
+	second.set_items(rows)
+	_stage.bind_pager(second, first.reserved_px)
+	await _settle()
+	_stage.page_turn.emit(1)
+	assert_int(first.page()).is_equal(0)
+	assert_int(second.page()).is_equal(1)
+	assert_str(_stage.pager_label.text.strip_edges()).is_equal("2 / %d" % second.pages())
+
+
+func test_set_items_keeps_an_item_it_is_given_again() -> void:
+	await _open(&"smallest", 3)
+	var kept: Control = _items()[1]
+	var gone: Control = _items()[0]
+	var fresh: Button = Button.new()
+	var again: Array[Control] = [kept, fresh]
+	_list.set_items(again)
+	await await_idle_frame()
+	assert_bool(is_instance_valid(kept)).is_true()
+	assert_bool(kept.is_inside_tree()).is_true()
+	assert_object(kept.get_parent()).is_same(_list)
+	assert_bool(is_instance_valid(gone)).is_false()
+	assert_int(_list.item_count()).is_equal(2)
+
+
 func test_the_grid_is_a_pure_function_of_the_room() -> void:
 	var sideways: Vector2i = PagedList.grid_for(Vector2(616.0, 287.0), 48.0, 12.0, 264.0, 2)
 	assert_that(sideways).is_equal(Vector2i(2, 4))

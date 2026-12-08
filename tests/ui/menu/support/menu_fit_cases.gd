@@ -137,7 +137,7 @@ const STILL_SCROLLS: Dictionary[StringName, StringName] = {
 	&"pause": &"NS20",
 	&"pause_mission": &"NS20",
 	# The sell question of the command bar is wider than the upright phone (NS20 owns the dialogs).
-	&"confirm": &"NS20",
+	&"confirm": &"NS20b",
 	&"result_skirmish_offer": &"NS21",
 	&"result_mission": &"NS21",
 	&"result_worst": &"NS21",
