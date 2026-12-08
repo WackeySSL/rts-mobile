@@ -182,6 +182,38 @@ func test_more_rows_than_the_room_holds_page_instead_of_scrolling() -> void:
 	assert_int(seen).is_equal(9)  # Every row on exactly one page.
 
 
+func test_a_row_readied_after_it_was_numbered_keeps_its_number() -> void:
+	# A row that enters the tree after `MenuLevel._refresh` numbered it (a list that adds rows late).
+	var row: MenuRowButton = MenuRowButton.make("LATE", &"nowhere")
+	row.show_as(5, false, true)
+	add_child(row)
+	assert_str(row.number.text).is_equal("05")
+	remove_child(row)
+	row.free()
+
+
+func test_the_second_page_numbers_its_rows_on() -> void:
+	var phone: UiMetrics = UiProfiles.smallest_phone()[&"smallest"]
+	UiScale.set_override(phone)
+	get_window().size = phone.window_size
+	var many: MenuLevel = ManyRows.new()
+	many.routes = _routes
+	await _push(many)
+	assert_int(many.list.pages()).is_greater(1)
+	many.page_turn.emit(1)
+	await await_idle_frame()
+	var later: int = 0
+	for index: int in many.items.size():
+		var row: MenuRowButton = many.items[index]
+		if row.is_inside_tree() and row.is_visible_in_tree():
+			assert_str(row.number.text).override_failure_message(row.word).is_equal(
+				"%02d" % (index + 1)
+			)
+			later += 1
+	assert_int(later).is_greater(0)
+	assert_bool(many.items[0].is_visible_in_tree()).is_false()  # Page 2, not page 1.
+
+
 ## Presses each row of `level` in turn: it opens a screen on top, which is popped again. Returns
 ## the routes of the rows.
 func _press_each(level: MenuLevel) -> Array[StringName]:
