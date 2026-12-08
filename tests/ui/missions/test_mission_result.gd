@@ -217,7 +217,7 @@ func _assert_fits(label: String, win: bool) -> void:
 	)
 	var mission: MissionResult = screen.find_child("MissionResult", true, false)
 	for row: Node in mission.find_child("Objectives", true, false).get_children():
-		var line: Label = row.get_child(1) as Label
+		var line: TickerLabel = row.get_child(1) as TickerLabel
 		assert_float(line.size.x).override_failure_message(label).is_greater_equal(
 			panel.size.x * 0.3
 		)

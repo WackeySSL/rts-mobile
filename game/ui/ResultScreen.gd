@@ -184,6 +184,8 @@ func _apply_dp() -> void:
 	super()
 	var gap: int = roundi(UiScale.dp(GAP_DP))
 	_body.vertical = HudLayout.is_portrait()
+	if _gained != null:  # RANK UP and the gain, a gap apart.
+		(_gained.get_parent() as Control).add_theme_constant_override("separation", gap)
 	if _rank_row != null:
 		var home: Container = _rank_row if _body.vertical else _xp_box
 		if _xp_text.get_parent() != home:
