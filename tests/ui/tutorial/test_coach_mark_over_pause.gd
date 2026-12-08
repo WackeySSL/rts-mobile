@@ -81,6 +81,15 @@ func test_the_card_stands_clear_of_every_pause_control_at_the_floor() -> void:
 				. is_false()
 			)
 		var plate: Control = mark.find_child("Card", true, false) as Control
+		# Sized to its content (the prompt, the pager row and the plate's padding), never to the room.
+		var needs: float = plate.get_combined_minimum_size().y
+		(
+			assert_float(card.size.y)
+			. override_failure_message(
+				"%s card is %s high, its content needs %s" % [label, card.size.y, needs]
+			)
+			. is_less_equal(needs + 0.5)
+		)
 		assert_int(plate.mouse_filter).override_failure_message(label).is_equal(
 			Control.MOUSE_FILTER_IGNORE
 		)
