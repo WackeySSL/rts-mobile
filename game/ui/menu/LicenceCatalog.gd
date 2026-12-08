@@ -57,11 +57,11 @@ func build() -> Array[LicenceEntry]:
 	rows.append(
 		LicenceEntry.make(tr("Game art and audio"), _read(ASSET_LICENCE, "the game's assets"), true)
 	)
-	rows.append(
-		LicenceEntry.make(
-			tr("Asset credits (CC BY)"), credit_lines(_read(CREDITS, "credits")), true
-		)
+	var credit_row: LicenceEntry = LicenceEntry.make(
+		tr("Asset credits (CC BY)"), credit_lines(_read(CREDITS, "credits")), true
 	)
+	credit_row.reflow = false  # One field per line (file, author, licence, source).
+	rows.append(credit_row)
 	if has_ai_voices(_read(CREDITS, "credits")):
 		rows.append(LicenceEntry.make(tr(VOICE_TITLE), tr(VOICE_NOTE), true))
 	if has_ai_music(_read(CREDITS, "credits")):

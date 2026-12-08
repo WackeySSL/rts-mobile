@@ -8,8 +8,8 @@ extends MenuScreen
 ## from. A credits entry is a text screen like a licence's (its text may be long).
 ## The text is the one scroll of any menu (Michael's exception 5b): a `TouchScroll` (one finger
 ## drags it) with its vertical bar always shown and `BAR_DP` wide. The title, the link and the
-## footer stay outside it and fit. A text is shown whole and unchanged, in chunks of labels. No
-## banner.
+## footer stay outside it and fit. A text is shown whole, its hard line breaks inside paragraphs
+## joined for the phone (`LicenceReflow`, display only), in chunks of labels. No banner.
 ## Open it with `stack.push(LicencesScreen.new())`; it reads the build's rows itself unless
 ## `catalog` is set first.
 
@@ -177,7 +177,8 @@ func _show_text(entry: LicenceEntry, index: int) -> void:
 	var body: VBoxContainer = VBoxContainer.new()
 	body.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
 	air.add_child(body)
-	for chunk: String in _chunks(entry.text):
+	var shown: String = LicenceReflow.for_display(entry.text) if entry.reflow else entry.text
+	for chunk: String in _chunks(shown):
 		body.add_child(_label(chunk))
 	_fit_text()
 

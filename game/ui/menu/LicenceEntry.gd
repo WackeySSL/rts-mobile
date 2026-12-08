@@ -7,6 +7,9 @@ extends RefCounted
 var title: String = ""
 var text: String = ""
 var credit: bool = false
+## Whether the screen may join the text's hard line breaks (`LicenceReflow`); false for a text made
+## of one record per line, such as the credit lines.
+var reflow: bool = true
 
 
 static func make(entry_title: String, entry_text: String, is_credit: bool = false) -> LicenceEntry:

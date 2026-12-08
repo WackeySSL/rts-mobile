@@ -87,15 +87,18 @@ func test_a_tab_with_room_for_every_row_shows_no_pager() -> void:
 	assert_int(_row_titles().size()).is_equal(2)
 
 
-func test_every_entry_opens_its_text_verbatim_with_the_back_link_naming_its_tab() -> void:
+func test_every_entry_opens_its_reflowed_text_with_the_back_link_naming_its_tab() -> void:
 	await _open(_floors()[&"smallest_cut"], _catalog())
 	for tab: int in LicencesScreen.TAB_WORDS.size():
 		await _select(tab)
 		for entry: LicenceEntry in _screen.entries_of(tab):
 			await _open_entry(entry)
 			assert_object(_screen.open_entry).override_failure_message(entry.title).is_same(entry)
-			# Verbatim, but for a CRLF file's line ends: the labels wrap by line feed.
+			# The text as `LicenceReflow` shows it (the credit lines, a record per line, as stored,
+			# but for a CRLF file's line ends): the labels wrap by line feed.
 			var wanted: String = entry.text.replace("\r\n", "\n")
+			if entry.reflow:
+				wanted = LicenceReflow.for_display(entry.text)
 			assert_str(_shown_text()).override_failure_message(entry.title).is_equal(wanted)
 			assert_str(_screen.back_link.text).is_equal("‹ " + LicencesScreen.TAB_WORDS[tab])
 			assert_bool(_screen.pager.visible).override_failure_message(entry.title).is_false()
