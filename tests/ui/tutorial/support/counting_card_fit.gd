@@ -6,7 +6,12 @@ var count: int = 0
 
 
 func fit(
-	width: float, max_height: float, dp: float, mirror: bool, settings: GuideSettingsDef
+	width: float,
+	max_height: float,
+	dp: float,
+	mirror: bool,
+	settings: GuideSettingsDef,
+	prefer_wide: bool = false
 ) -> Vector2:
 	count += 1
-	return super(width, max_height, dp, mirror, settings)
+	return super(width, max_height, dp, mirror, settings, prefer_wide)
