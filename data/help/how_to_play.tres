@@ -1128,11 +1128,17 @@ id = &"menus-scroll-page"
 title = "Scrolling a page"
 body = "When a menu page is longer than the screen, drag it up or down with one finger. It follows your finger and carries on a little when you let go. A quick tap still presses a button, and a drag that starts on a button scrolls the page without pressing it."
 
+[sub_resource type="Resource" id="e_fs1"]
+script = ExtResource("3_ent")
+id = &"menus-full-screen"
+title = "Full screen in the browser"
+body = "In a phone's browser, the first tap on a menu page makes the game fill the whole screen, so the menus have room. While the page is still too short, FULL SCREEN shows at the right end of the bar at the foot of the main menu; tap it to ask again, for example after you left full screen with the phone's back swipe. If the browser says no, the game stops asking at every tap. On an iPhone, Safari cannot show a game full screen: the button reads ADD TO HOME SCREEN, and a tap on it tells you to tap Share, then Add to Home Screen, which opens the game without Safari's bars. In the app nothing shows."
+
 [sub_resource type="Resource" id="s18"]
 script = ExtResource("2_sec")
 id = &"menus"
 title = "Menus"
-entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e153")])
+entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e153"), SubResource("e_fs1")])
 
 [sub_resource type="Resource" id="e150"]
 script = ExtResource("3_ent")

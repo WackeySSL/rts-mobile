@@ -30,6 +30,9 @@ const COPYRIGHT: StringName = &"MAIN_COPYRIGHT"
 const RESTORING: StringName = &"MAIN_RESTORING"
 const RESTORE_CANCEL: StringName = &"MAIN_RESTORE_CANCEL"
 const RESTORE_FAILED: StringName = &"MAIN_RESTORE_FAILED"
+const FULL_SCREEN: StringName = &"MAIN_FULL_SCREEN"
+const ADD_HOME: StringName = &"MAIN_ADD_HOME"
+const ADD_HOME_HINT: StringName = &"MAIN_ADD_HOME_HINT"
 
 const ENGLISH: Dictionary[StringName, String] = {
 	TITLE: "TREADLINE",
@@ -59,6 +62,9 @@ const ENGLISH: Dictionary[StringName, String] = {
 	RESTORING: "Restoring your match",
 	RESTORE_CANCEL: "CANCEL",
 	RESTORE_FAILED: "That match could not be restored. It has been discarded.",
+	FULL_SCREEN: "FULL SCREEN",
+	ADD_HOME: "ADD TO HOME SCREEN",
+	ADD_HOME_HINT: "Tap Share, then Add to Home Screen.",
 }
 
 static var _registered: bool = false

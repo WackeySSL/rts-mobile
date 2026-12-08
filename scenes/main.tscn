@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://game/view/MapView.gd" id="1_map"]
+[ext_resource type="Script" path="res://game/ui/WebFullscreen.gd" id="999_fullscreen"]
 [ext_resource type="Script" path="res://game/view/LifeFx.gd" id="138_life_fx"]
 [ext_resource type="Script" path="res://game/view/GroundLayer.gd" id="23_ground"]
 [ext_resource type="Script" path="res://game/view/RtsCamera.gd" id="2_cam"]
@@ -70,6 +71,9 @@ camera = NodePath("Camera")
 ui_sounds = NodePath("UiSounds")
 unit_voices = NodePath("UnitVoices")
 commander_voice = NodePath("CommanderVoice")
+
+[node name="WebFullscreen" type="Node" parent="."]
+script = ExtResource("999_fullscreen")
 
 [node name="MatchRunner" type="Node" parent="."]
 script = ExtResource("7_runner")
