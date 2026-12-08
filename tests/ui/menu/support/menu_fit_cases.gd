@@ -121,7 +121,6 @@ const STILL_SCROLLS: Dictionary[StringName, StringName] = {
 	&"skirmish": &"NS13",
 	&"missions": &"NS14",
 	&"briefing": &"NS15",
-	&"rank": &"NS16",
 	&"settings": &"NS11",
 	&"settings_dev": &"NS11",
 	&"music_picker": &"NS12",
