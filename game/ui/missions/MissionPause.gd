@@ -1,7 +1,8 @@
 class_name MissionPause
 extends RefCounted
 ## The pause menu in a mission (ADR 0056 sections 13 and 14, plan row P710b): the card's objective
-## checklist and the words of its Leave. Every objective that is not HIDDEN is one line, its state
+## checklist and the words of its Leave. Every objective that is not HIDDEN is one line (one text
+## line, trimmed with an ellipsis: NS20), its state
 ## as a glyph and a word (DONE, FAILED, BONUS; never colour alone), its words and its progress in
 ## words, the same line the objective card shows (`MissionCardWords.line`). The lines are made the
 ## first time the menu opens on a mission and only written after; the pause menu fills them on
@@ -87,7 +88,11 @@ func _add_line() -> void:
 	glyph.add_child(floor_dp)
 	var text: Label = Label.new()
 	text.theme_type_variation = &"Label"
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# One line, trimmed with an ellipsis (NS20, ADR 0066): five wrapped lines do not fit the floor
+	# in either orientation; the objective card in the battle shows the whole line.
+	text.autowrap_mode = TextServer.AUTOWRAP_OFF
+	text.clip_text = true
+	text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(glyph)
 	line.add_child(text)

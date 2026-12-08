@@ -8,31 +8,35 @@ extends ModalFrame
 ## The look: the usual dim over the field and the HUD's own controls hidden under it (ADR 0025's
 ## layout table: "under the drawer and pause"), "PAUSED" top left, a card (the faction's emblem,
 ## "SKIRMISH", the map's name, the objective as a checklist line, the match time and the units
-## lost) and one column of full-width buttons: Resume
-## (the accent's fill, 56 dp), Restart (the result screen's route: the same scenario, level and
-## opponents, a new main scene; asks first), Surrender (the danger red; resumes, then sends
-## SURRENDER through the controller's sink; asks first), How to play and Settings side by side
-## (one row: the foot must stay free; a `MenuStack` over the battle holds P527's screen and Back
-## returns here; Settings is the `settings` route of `MenuRoutes` when a row registered it, else
-## disabled: TODO P526), Exit to menu (asks first) and, in a debug or `dev_menu` build, the
-## Developer menu beside it. Under them the toggle chips: Vibration (saved by `HudPrefs`), Sound
-## (the Sfx and Ui buses) and Music (the `AudioService` steps: off is 0, on restores the step saved
-## in `MenuPrefs`, or the `AudioSettings` default when none is saved or it is 0; a chip mute is for
-## the session and never writes the prefs). Upright the card is above the column; sideways it is to
-## the left.
+## lost) and a column of 48 dp rows that fits one screen at the floor (ADR 0066, plan row NS20,
+## Michael's NS5 mockup of 2026-12-07): Resume (the accent's fill, 56 dp); How to play and Settings
+## side by side (a `MenuStack` over the battle holds P527's screen and Back returns here; Settings
+## is the `settings` route of `MenuRoutes` when a row registered it, else disabled: TODO P526);
+## [Restart | Surrender | Exit] in one row at 12 sp (Restart: the result screen's route, the same
+## scenario, level and opponents, a new main scene; Surrender: the danger red, resumes, then sends
+## SURRENDER through the controller's sink; all three ask first); then the toggle chips in one row,
+## 12 sp: Vibration (saved by `HudPrefs`), Sound (the Sfx and Ui buses) and Music (the
+## `AudioService` steps: off is 0, on restores the step saved in `MenuPrefs`, or the `AudioSettings`
+## default when none is saved or it is 0; a chip mute is for the session and never writes the
+## prefs); each chip reads its bare word, in the accent's colour while on and grey while off (the
+## mockup's: "VIBRATION: OFF" has no room). In a debug or `dev_menu` build the Developer menu
+## stands beside Resume (a mission upright has no room for a row of its own). Upright the card is
+## above the column; sideways it is to the left, `CARD_DP` wide. The pair, the row buttons and the
+## chips have 8 dp side margins (`PausePair`, `PauseRow`, `PauseChip`).
 ## Phase 5 (P531, ADR 0043 section 6, ADR 0042 section 5): when `MenuFlow` owns the match, Restart
 ## and Exit go through it (`restart()`, `return_to_menu()`; both coroutines) and Surrender calls
 ## `mark_surrendered()` before its Command; a match `DevRoutes` made keeps the dev routes. A
-## tutorial lesson's Exit reads "LEAVE TUTORIAL" and goes the same way: no ad is touched. The menu
+## tutorial lesson's Exit reads "LEAVE" and goes the same way: no ad is touched. The menu
 ## opens by itself when the app pauses or loses focus, and the Android Back button opens and closes
 ## it (it closes a question or the How to play overlay first); it never opens over a result.
 ## The one ad of the battle screen (Michael, 2026-11-05; ADR 0039 section 6, plan P435): P430's
-## `AdBannerBand` at the foot of the open menu, only upright and only where the foot is free (the
-## content does not scroll and leaves the band's room, its 16 dp gap included). It is made when the
-## menu opens and freed when it closes, so no banner exists while the menu is closed; a resize or
-## a turn evaluates it again. The menu is laid out from the top. No rewarded or interstitial ad.
+## `AdBannerBand` at the foot of the open menu, only upright and only where it fits under the
+## content (ADR 0066 section 8: the band's room, its 16 dp gap included, left free). It is made
+## when the menu opens and freed when it closes, so no banner exists while the menu is closed; a
+## resize or a turn evaluates it again. The menu is laid out from the top. No rewarded or
+## interstitial ad.
 ## A mission (P710b, `MissionPause`) reads "MISSION" and its title, lists every objective not
-## hidden as a checklist with its state and progress, and its Exit is "LEAVE MISSION", which asks
+## hidden as a checklist with its state and progress, and its Exit reads "LEAVE", which asks
 ## first and lands on the Missions screen; the banner's room is checked the same way.
 ## The skirmish's objective is one checklist line that stays open: the snapshot cannot tell "no
 ## enemy Headquarters" from "none built yet" and "no production building" from "none yet" without
@@ -50,7 +54,9 @@ const OBJECTIVE: String = "Destroy every enemy production building and the HQ ve
 const GLYPH_ART: String = "res://assets/art/svg/icons/glyph_%s.svg"
 const EMBLEM_ART: String = "res://assets/art/svg/icons/emblem_%s.svg"
 const GLYPH_DP: float = 24.0  ## The glyph in front of a button's word (P118g drew them).
-const CARD_DP: float = 300.0  ## The left column's width sideways; upright it takes the width.
+## The left column's width sideways (NS20: 264, so the right pane holds three buttons a row);
+## upright it takes the width.
+const CARD_DP: float = 264.0
 const BADGE_DP: float = 48.0  ## The round badge of the card, and the emblem in it.
 const EMBLEM_DP: float = 32.0
 const CHECK_DP: float = 24.0  ## The checklist circle.
@@ -58,9 +64,14 @@ const PRIMARY_DP: float = 56.0  ## Resume; every other button is 48 dp (touch-ui
 const SECONDARY_DP: float = 48.0
 const TIGHT_DP: float = 8.0  ## The gap between buttons and between the card's rows.
 const BUTTON_GAP_DP: float = 12.0  ## The glyph's gap to the word.
-const PLAIN: StringName = &"PauseButton"
-const DANGER: StringName = &"PauseDanger"
-const STARTING_LOOK: StringName = &"PauseStarting"  ## Restart while the match is prepared.
+## The 12 sp buttons of the three-button row (NS20): plain, danger, and Restart while the match is
+## prepared.
+const ROW: StringName = &"PauseRow"
+## How to play and Settings: 15 sp, 8 dp side margins, so the pair fits the sideways right pane at
+## a 32 dp cutout (264 dp).
+const PAIR: StringName = &"PausePair"
+const ROW_DANGER: StringName = &"PauseRowDanger"
+const STARTING_LOOK: StringName = &"PauseRowStarting"
 const PRIMARY_LOOK: StringName = &"PausePrimary"  ## At build; `_show_side` swaps in the side's.
 const CHIP_LOOK: StringName = &"PauseChip"
 const CHIP_OFF: StringName = &"PauseChipOff"
@@ -99,9 +110,9 @@ var routes: MenuRoutes = null  ## Null means `MenuRoutes.shared`, read when used
 var _body: BoxContainer  ## The card's column and the button column.
 var _left: VBoxContainer  ## "PAUSED" and the card.
 var _actions: VBoxContainer  ## The buttons, and the toggle chips under them.
-var _toggles: HFlowContainer
+var _toggles: HBoxContainer  ## The three chips in one row.
 var _pair: HBoxContainer  ## How to play and Settings side by side: one row of the column.
-var _leave: HBoxContainer  ## Exit, and the Developer menu beside it in a debug build.
+var _trio: HBoxContainer  ## Restart, Surrender and Exit in one row.
 var _tight: Array[BoxContainer] = []  ## Spaced TIGHT_DP apart.
 var _loose: Array[BoxContainer] = []  ## Spaced GAP_DP apart.
 var _glyphed: Array[Button] = []  ## Every button with a glyph, for the dp step.
@@ -113,6 +124,7 @@ var _kicker: Label
 var _objective: Label
 var _objective_row: HBoxContainer  ## The skirmish's (or a lesson's) one checklist line.
 var _mission: MissionPause  ## A mission's checklist in its place (P710b).
+var _checklist: VBoxContainer
 var _hidden: Dictionary[Control, Color] = {}  ## The HUD controls hidden while PAUSE shows.
 var _time: Label
 var _lost: Label
@@ -141,9 +153,9 @@ func _ready() -> void:
 	_left = VBoxContainer.new()
 	_actions = VBoxContainer.new()
 	_actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_toggles = HFlowContainer.new()
+	_toggles = HBoxContainer.new()
 	_pair = HBoxContainer.new()
-	_leave = HBoxContainer.new()
+	_trio = HBoxContainer.new()
 	super()
 	_unframe()
 	column.add_child(_body)
@@ -151,22 +163,23 @@ func _ready() -> void:
 	_body.add_child(_actions)
 	add_label(_left, "PAUSED", &"CapsBigTitle")
 	_build_card()
-	_resume = _add_action("RESUME", "resume", _resume_pressed, &"ResumeButton", PRIMARY_LOOK)
-	_restart_button = _add_action(
-		"RESTART", "restart", _restart_dialog_open, &"RestartButton", PLAIN
-	)
-	_add_action("SURRENDER", "surrender", _surrender_dialog_open, &"SurrenderButton", DANGER)
-	_actions.add_child(_pair)
-	_add_action("HOW TO PLAY", "", _open_help, &"HelpButton", PLAIN, _pair)
-	_settings = _add_action("SETTINGS", "", _open_settings, &"SettingsButton", PLAIN, _pair)
-	_actions.add_child(_leave)
-	_exit_button = _add_action(
-		"EXIT TO MENU", "exit", _exit_dialog_open, &"ExitButton", PLAIN, _leave
-	)
+	var top: HBoxContainer = HBoxContainer.new()  # Resume, and the Developer menu beside it.
+	_actions.add_child(top)
+	_tight.append(top)
+	_resume = _add_action("RESUME", "resume", _resume_pressed, &"ResumeButton", PRIMARY_LOOK, top)
 	if DevRoutes.is_enabled():
-		_add_action("DEV MENU", "", _open_dev_menu, &"DevMenuButton", PLAIN, _leave)
+		var dev: Button = _add_action("DEV MENU", "", _open_dev_menu, &"DevMenuButton", ROW, top)
+		dev.size_flags_horizontal = Control.SIZE_SHRINK_END
+		(dev.get_child(0) as DpMinSize).min_dp = Vector2(0.0, PRIMARY_DP)  # Resume's height.
+	_actions.add_child(_pair)
+	_add_action("HOW TO PLAY", "", _open_help, &"HelpButton", PAIR, _pair)
+	_settings = _add_action("SETTINGS", "", _open_settings, &"SettingsButton", PAIR, _pair)
+	_actions.add_child(_trio)
+	_restart_button = _add_action("RESTART", "", _restart_dialog_open, &"RestartButton", ROW, _trio)
+	_add_action("SURRENDER", "", _surrender_dialog_open, &"SurrenderButton", ROW_DANGER, _trio)
+	_exit_button = _add_action("EXIT", "", _exit_dialog_open, &"ExitButton", ROW, _trio)
 	_actions.add_child(_toggles)
-	_vibration = _add_action("", "vibration", _toggle_vibration, &"VibrationButton", CHIP_LOOK)
+	_vibration = _add_action("", "", _toggle_vibration, &"VibrationButton", CHIP_LOOK)
 	_sound = _add_action("", "", _toggle_sound, &"SoundButton", CHIP_LOOK)
 	_music = _add_action("", "", _toggle_music, &"MusicButton", CHIP_LOOK)
 	_restart_dialog = _make_dialog("RESTART?", "You lose this match.", "RESTART", _restart)
@@ -242,7 +255,7 @@ func _build_card() -> void:
 	_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_objective_row = item
 	var checklist: VBoxContainer = VBoxContainer.new()
-	_tight.append(checklist)
+	_checklist = checklist  # Its lines 4 dp apart (NS20: five lines fit the floor upright).
 	rows.add_child(checklist)
 	_mission = MissionPause.new(checklist)
 	var foot: HBoxContainer = HBoxContainer.new()
@@ -263,18 +276,17 @@ func _apply_dp() -> void:
 	_body.vertical = HudLayout.is_portrait()
 	var gap: int = roundi(UiScale.dp(TIGHT_DP))
 	_body.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)) * 2)
-	for box: BoxContainer in [_left, _actions, _pair, _leave] + _tight:
+	for box: BoxContainer in [_left, _actions, _pair, _trio, _toggles] + _tight:
 		box.add_theme_constant_override("separation", gap)
-	_toggles.add_theme_constant_override("h_separation", gap)
-	# A wrapped chip row (a 360 dp phone upright) keeps half the gap, so the foot stays free.
-	_toggles.add_theme_constant_override("v_separation", roundi(UiScale.dp(TIGHT_DP / 2.0)))
 	for box: BoxContainer in _loose:
 		box.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
+	if _checklist != null:  # Made after `super()`'s first call.
+		_checklist.add_theme_constant_override("separation", roundi(UiScale.dp(TIGHT_DP / 2.0)))
 	if visible:
 		_place_banner()  # A resize or a turn while open.
-	_left.size_flags_horizontal = (
-		Control.SIZE_EXPAND_FILL if _body.vertical else Control.SIZE_SHRINK_BEGIN
-	)
+	# Sideways the card is at least CARD_DP and shares the room left over with the buttons, so a
+	# long map name is trimmed only where the floor's width leaves it no more (a 32 dp cutout).
+	_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_left.custom_minimum_size.x = 0.0 if _body.vertical else UiScale.dp(CARD_DP)
 	for button: Button in _glyphed:
 		button.add_theme_constant_override("icon_max_width", roundi(UiScale.dp(GLYPH_DP)))
@@ -282,7 +294,9 @@ func _apply_dp() -> void:
 
 
 ## One button of the column (the chip of the toggle row too: `variation` PauseChip) of type
-## variation `variation`, with the P118g glyph `glyph` in front of its word, left aligned.
+## variation `variation`, with the P118g glyph `glyph` in front of its word, left aligned. A button
+## of a shared row (the pair, the three-button row, the chips) fills its share; the 12 sp ones of
+## the three-button row and the chips are centred (NS20).
 func _add_action(
 	text: String,
 	glyph: String,
@@ -293,14 +307,15 @@ func _add_action(
 ) -> Button:
 	var button: Button = Button.new()
 	var chip: bool = variation == CHIP_LOOK
+	var small: bool = chip or variation in [ROW, ROW_DANGER, PAIR]
 	button.theme_type_variation = variation
 	button.name = node_name
 	button.text = text
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER if small else HORIZONTAL_ALIGNMENT_LEFT
 	button.expand_icon = false
 	if glyph != "":
 		button.icon = load(GLYPH_ART % glyph) as Texture2D
-	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if chip else Control.SIZE_EXPAND_FILL
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_fix_size(button, Vector2(0.0, PRIMARY_DP if variation == PRIMARY_LOOK else SECONDARY_DP))
 	button.pressed.connect(action)
 	if parent == null:
@@ -527,6 +542,10 @@ func _fit_foot() -> void:
 	var full: Rect2 = get_viewport().get_visible_rect()
 	var safe: Rect2 = UiScale.safe_rect_base().intersection(full)
 	var inset: Vector2i = SafeAreaMargin.inset_px(full, 0.0)
+	# The top too, so the band's column lies inside the safe rect (a notch at the top).
+	_foot.add_theme_constant_override(
+		"margin_top", ceili(maxf(safe.position.y - full.position.y, 0.0))
+	)
 	_foot.add_theme_constant_override("margin_left", inset.x)
 	_foot.add_theme_constant_override("margin_right", inset.x)
 	_foot.add_theme_constant_override("margin_bottom", ceili(maxf(full.end.y - safe.end.y, 0.0)))
@@ -557,15 +576,15 @@ func _drop_banner() -> void:
 
 
 func _show_chips() -> void:
-	_show_chip(_vibration, "VIBRATION: ON", "VIBRATION: OFF", HudPrefs.haptics_enabled())
-	_show_chip(_sound, "SOUND", "SOUND: OFF", _step(AudioService.BUS_SFX) > 0)
-	_show_chip(_music, "MUSIC", "MUSIC: OFF", _step(AudioService.BUS_MUSIC) > 0)
+	_show_chip(_vibration, "VIBRATION", HudPrefs.haptics_enabled())
+	_show_chip(_sound, "SOUND", _step(AudioService.BUS_SFX) > 0)
+	_show_chip(_music, "MUSIC", _step(AudioService.BUS_MUSIC) > 0)
 
 
-## Sound and Music read their bare word while on (the accent's colour) and "...: OFF" greyed out,
-## so the three chips share one row upright and the foot stays free.
-func _show_chip(chip: Button, on_text: String, off_text: String, on: bool) -> void:
-	chip.text = on_text if on else off_text
+## A chip reads its bare word: the accent's colour while on, greyed out while off (NS20, the NS5
+## mockup), so the three share one row in the sideways right pane at the floor.
+func _show_chip(chip: Button, word: String, on: bool) -> void:
+	chip.text = word
 	chip.theme_type_variation = SIDES[_side][&"chip"] if on else CHIP_OFF
 
 
@@ -644,8 +663,9 @@ func _mission_id() -> StringName:
 	)
 
 
-## A lesson's Exit reads "LEAVE TUTORIAL" (it goes to the menu the same way: no ad is touched); a
-## mission's reads "LEAVE MISSION" and asks whether to leave a try that starts over (P710b).
+## A lesson's Exit reads "LEAVE" (it goes to the menu the same way: no ad is touched; its question
+## names the tutorial); a mission's reads "LEAVE" and asks whether to leave a try that starts over
+## (P710b). The three-button row has room for one short word (NS20).
 func _show_exit() -> void:
 	var lesson: bool = _is_lesson()
 	if _mission_id() != &"":
@@ -657,7 +677,7 @@ func _show_exit() -> void:
 			tr(MissionPause.LEAVE_YES)
 		)
 	else:
-		_exit_button.text = "LEAVE TUTORIAL" if lesson else "EXIT TO MENU"
+		_exit_button.text = "LEAVE" if lesson else "EXIT"
 		_exit_dialog.set_words(
 			"LEAVE TUTORIAL?" if lesson else "EXIT TO MENU?", "You lose this match.", "EXIT"
 		)
@@ -762,7 +782,7 @@ func _restart() -> void:
 func _set_starting(starting: bool) -> void:
 	_starting = starting
 	_restart_button.text = tr(MapSelectText.STARTING) if starting else "RESTART"
-	_restart_button.theme_type_variation = STARTING_LOOK if starting else PLAIN
+	_restart_button.theme_type_variation = STARTING_LOOK if starting else ROW
 	if starting:
 		for button: Button in _glyphed:
 			_enabled_before[button] = button.disabled
