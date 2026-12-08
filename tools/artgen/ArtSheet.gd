@@ -80,6 +80,8 @@ static func of(
 	# An aircraft's frames are on page 2, which is not trimmed (P306): no box is written for them.
 	if not model.flies():
 		sheet.boxes = _boxes(shots)
+		if png:
+			sheet.boxes = _png_boxes(sheet, shots)
 	sheet.stride_milli = model.stride_milli
 	sheet.anim_ms = model.anim_ms
 	sheet.marks = model.marks
@@ -153,6 +155,34 @@ static func _boxes(shots: Dictionary[StringName, ArtGen.Shot]) -> PackedInt32Arr
 			rect.position += shot.layout.origin
 			rect = rect.intersection(canvas)
 			found.append_array([rect.position.x, rect.position.y, rect.size.x, rect.size.y])
+	return found
+
+
+## The boxes of a pre-rendered sheet (P646b; plan rows P646b and P647b): `sheet.boxes` (the SVG's,
+## `_boxes`) with each one-frame directional part's box taken from its published PNG instead, the
+## alpha bounds plus `BOX_CLEAR_PX` inside the canvas, so the atlas never trims a baked head that
+## reaches past its SVG outline. A frame with no PNG yet keeps its SVG box.
+static func _png_boxes(
+	sheet: IsoSheetDef, shots: Dictionary[StringName, ArtGen.Shot]
+) -> PackedInt32Array:
+	var found: PackedInt32Array = sheet.boxes.duplicate()
+	var at: int = 0
+	for part: StringName in shots:
+		var shot: ArtGen.Shot = shots[part]
+		if (shot.dirs.size() <= 1 and part != ArtModel.BRACE) or part == ArtModel.SHADOW:
+			continue
+		var canvas: Rect2i = Rect2i(Vector2i.ZERO, shot.layout.size)
+		for i: int in shot.polys.size():
+			var file: String = sheet.path(part, shot.dirs[i]) if shot.frames == 1 else ""
+			if file != "" and FileAccess.file_exists(file):
+				var image: Image = IsoAtlas.read_png(file)
+				if image != null and image.get_size() == shot.layout.size:
+					var rect: Rect2i = image.get_used_rect().grow(BOX_CLEAR_PX).intersection(canvas)
+					found[at] = rect.position.x
+					found[at + 1] = rect.position.y
+					found[at + 2] = rect.size.x
+					found[at + 3] = rect.size.y
+			at += 4
 	return found
 
 

@@ -68,6 +68,14 @@ func select(index: int, announce: bool = true) -> void:
 		tab_changed.emit(index)
 
 
+## Shows or hides tab `index` (a screen whose tab has nothing to show); the others refit. The open
+## tab is the caller's to move before it hides.
+func set_tab_visible(index: int, shown: bool) -> void:
+	if index >= 0 and index < _buttons.size() and _buttons[index].visible != shown:
+		_buttons[index].visible = shown
+		_fit()
+
+
 ## The icon art of `name` under assets/art/svg/icons, for a caller that has no texture of its own.
 static func icon(art_name: String) -> Texture2D:
 	return load(ICON_ART % art_name) as Texture2D
@@ -141,7 +149,12 @@ func _fit() -> void:
 	var named: Array[float] = []
 	var all_named: float = 0.0
 	var open_named: float = 0.0
+	var shown: int = 0
 	for index: int in _buttons.size():
+		if not _buttons[index].visible:
+			named.append(0.0)
+			continue
+		shown += 1
 		var width: float = maxf(
 			UiScale.dp(TAB_DP),
 			_words[index].get_minimum_size().x + edges + 2.0 * UiScale.dp(WORD_PAD_DP)
@@ -149,7 +162,7 @@ func _fit() -> void:
 		named.append(width)
 		all_named += width
 		open_named += width if index == selected or not _has_icon(index) else bare
-	var gaps: float = (_buttons.size() - 1) * gap
+	var gaps: float = maxi(shown - 1, 0) * gap
 	var room: float = _room()
 	var level: int = 0 if all_named + gaps <= room else (1 if open_named + gaps <= room else 2)
 	for index: int in _buttons.size():
