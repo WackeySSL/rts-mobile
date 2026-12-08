@@ -7,6 +7,9 @@ extends Control
 ## (the stack carries `theme.tres`, `HudTheme` scales it to dp). A touch goes no further.
 ## `use_pager` shows the pager `\u2039 n / N \u203a` in the footer (ADR 0066 section 6); a screen
 ## with a `PagedList` calls `bind_pager`, which feeds the list its room and wires the two together.
+## Below the floor (ADR 0066 section 10: the safe rect under 360 dp on its short side) in a web
+## browser tab, a screen that still scrolls shows `scroll_cue`: a fade and a "more" chevron at the
+## foot of the scroll while there is more below. At and above the floor, and in the app, never.
 ## The frame is the safe rect exactly: the slot's bottom edge is the safe rect's bottom (the real
 ## banner is drawn there), and the gap round the column is inside the scroll.
 
@@ -16,6 +19,11 @@ signal page_turn(step: int)
 
 const GAP_DP: float = 12.0
 const BUTTON_DP: Vector2 = Vector2(0.0, 48.0)
+const FLOOR_DP: float = 360.0  ## The short side of the safe rect at the smallest supported phone.
+const CUE_DP: float = 48.0
+const CUE_ICON_DP: float = 32.0  ## The chevron, low in the fade, clear of the row text above.
+const CUE_VARIATION: StringName = &"MenuScrollCue"
+const CUE_ART: String = "res://assets/art/svg/icons/glyph_chevron.svg"
 
 ## The opaque colour behind the column; the stack gives it (from the scene).
 var backdrop_color: Color
@@ -35,6 +43,8 @@ var pager: HBoxContainer
 var pager_prev: Button
 var pager_next: Button
 var pager_label: Label
+## The fallback's fade and chevron at the foot of the scroll; shown only by `_update_cue`.
+var scroll_cue: Control
 
 var _frame: MarginContainer
 var _gap: MarginContainer
@@ -79,8 +89,76 @@ func _ready() -> void:
 	slot = AdBannerSlot.new()
 	slot.name = &"AdBannerSlot"
 	rows.add_child(slot)  # Last: nothing is below it.
+	_build_cue()
 	get_viewport().size_changed.connect(_apply)
 	_apply()
+
+
+## True below the floor: the safe rect's short side (the height sideways, the width upright, as
+## `UiScale.is_portrait_size` says) is under 360 dp. A cutout never makes it so (it takes the
+## other side).
+func below_floor() -> bool:
+	var safe: Rect2 = UiScale.safe_rect_base()
+	var upright: bool = UiScale.is_portrait_size(Vector2i(get_viewport().get_visible_rect().size))
+	return (safe.size.x if upright else safe.size.y) < UiScale.dp(FLOOR_DP) - 1.0
+
+
+func _build_cue() -> void:
+	scroll_cue = Control.new()
+	scroll_cue.name = &"ScrollCue"
+	scroll_cue.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scroll_cue.visible = false
+	add_child(scroll_cue)
+	var fade: TextureRect = TextureRect.new()
+	var gradient: Gradient = Gradient.new()
+	gradient.colors = PackedColorArray(
+		[
+			scroll_cue.get_theme_color(&"fade_clear", CUE_VARIATION),
+			scroll_cue.get_theme_color(&"fade_full", CUE_VARIATION)
+		]
+	)
+	var ramp: GradientTexture2D = GradientTexture2D.new()
+	ramp.gradient = gradient
+	ramp.fill_from = Vector2(0.0, 0.0)
+	ramp.fill_to = Vector2(0.0, 1.0)
+	fade.texture = ramp
+	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scroll_cue.add_child(fade)
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var more: TextureRect = TextureRect.new()
+	more.texture = load(CUE_ART) as Texture2D
+	more.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	more.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	more.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	more.rotation = PI / 2.0  # Points down.
+	scroll_cue.add_child(more)
+	var icon: float = UiScale.dp(CUE_ICON_DP)
+	more.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	more.custom_minimum_size = Vector2(icon, icon)
+	more.offset_left = -icon / 2.0
+	more.offset_right = icon / 2.0
+	more.offset_top = -icon
+	more.offset_bottom = 0.0
+	more.pivot_offset = Vector2(icon, icon) / 2.0
+	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	bar.changed.connect(_update_cue)
+	bar.value_changed.connect(func(_value: float) -> void: _update_cue())
+	scroll.resized.connect(_update_cue)
+
+
+## Shows the cue while the scroll has more below, below the floor, in a web tab.
+func _update_cue() -> void:
+	if scroll_cue == null:
+		return
+	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	var more: bool = bar.max_value - bar.page - bar.value > 1.0
+	scroll_cue.visible = more and UiScale.current().os_name == "Web" and below_floor()
+	if scroll_cue.visible:
+		var high: float = UiScale.dp(CUE_DP)
+		scroll_cue.size = Vector2(scroll.size.x, high)
+		scroll_cue.position = scroll.global_position - global_position
+		scroll_cue.position.y += scroll.size.y - high
 
 
 ## The widest the column can be: the safe width inside the gaps, less the scroll bar's width.
@@ -284,3 +362,4 @@ func _apply() -> void:
 	var inside: Rect2 = SafeAreaMargin.rect_inside(full, GAP_DP)
 	var bar_px: float = scroll.get_v_scroll_bar().get_combined_minimum_size().x
 	column.custom_minimum_size.x = maxf(minf(inside.size.x, inside.size.y) - bar_px, 0.0)
+	_update_cue()
