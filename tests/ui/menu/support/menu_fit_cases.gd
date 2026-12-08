@@ -122,8 +122,6 @@ const STILL_SCROLLS: Dictionary[StringName, StringName] = {
 	&"briefing": &"NS15",
 	&"rank": &"NS16",
 	&"tutorial": &"NS19",
-	&"how_to_play_list": &"NS17",
-	&"how_to_play_section": &"NS17",
 	&"licences_list": &"NS18",
 	&"licence_text": &"NS18",
 	# The sell question of the command bar is wider than the upright phone (NS20 owns the dialogs).

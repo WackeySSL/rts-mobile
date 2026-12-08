@@ -50,6 +50,7 @@ body = "The round radar goes dark when you have no finished Signal Mast or Relay
 script = ExtResource("2_sec")
 id = &"camera"
 title = "Camera"
+group = &"controls"
 entries = Array[ExtResource("3_ent")]([SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e_radar_offline")])
 
 [sub_resource type="Resource" id="e7"]
@@ -80,6 +81,7 @@ body = "If auto-rotate is off in your phone's settings, the game stays the way t
 script = ExtResource("2_sec")
 id = &"turn-the-phone"
 title = "Turn the phone"
+group = &"controls"
 entries = Array[ExtResource("3_ent")]([SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10")])
 
 [sub_resource type="Resource" id="e11"]
@@ -158,6 +160,7 @@ body = "A medic squad is two figures. The Patchers wear dark gunmetal coveralls 
 script = ExtResource("2_sec")
 id = &"units"
 title = "Units"
+group = &"battle"
 entries = Array[ExtResource("3_ent")]([SubResource("e11"), SubResource("e12"), SubResource("e_units_exit"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e_units_hq_vehicle"), SubResource("e19"), SubResource("e20")])
 
 [sub_resource type="Resource" id="e21"]
@@ -266,6 +269,7 @@ body = "Each Headquarters you own lets you build near it, makes power and keeps 
 script = ExtResource("2_sec")
 id = &"buildings"
 title = "Buildings"
+group = &"base"
 entries = Array[ExtResource("3_ent")]([SubResource("e21"), SubResource("e22"), SubResource("e23"), SubResource("e24"), SubResource("e25"), SubResource("e26"), SubResource("e27"), SubResource("e28"), SubResource("e29"), SubResource("e30"), SubResource("e31"), SubResource("e32"), SubResource("e33"), SubResource("e34"), SubResource("e35"), SubResource("e36"), SubResource("e_buildings_extra_hq")])
 
 [sub_resource type="Resource" id="e37"]
@@ -338,6 +342,7 @@ body = "A destroyed unit or building leaves your selection, and the count on its
 script = ExtResource("2_sec")
 id = &"selection"
 title = "Selection"
+group = &"controls"
 entries = Array[ExtResource("3_ent")]([SubResource("e37"), SubResource("e38"), SubResource("e39"), SubResource("e40"), SubResource("e41"), SubResource("e42"), SubResource("e43"), SubResource("e44"), SubResource("e45"), SubResource("e46"), SubResource("e47")])
 
 [sub_resource type="Resource" id="e48"]
@@ -446,6 +451,7 @@ body = "While the vehicle drives, a dashed outline marks its spot. If something 
 script = ExtResource("2_sec")
 id = &"orders"
 title = "Orders"
+group = &"controls"
 entries = Array[ExtResource("3_ent")]([SubResource("e48"), SubResource("e49"), SubResource("e50"), SubResource("e51"), SubResource("e52"), SubResource("e_attack_move_double_tap"), SubResource("e53"), SubResource("e54"), SubResource("e55"), SubResource("e56"), SubResource("e57"), SubResource("e58"), SubResource("e59"), SubResource("e60"), SubResource("e61"), SubResource("e_orders_deploy"), SubResource("e_orders_deploy_refused")])
 
 [sub_resource type="Resource" id="e62"]
@@ -488,6 +494,7 @@ body = "When something of yours is hit out of view, a red message appears at the
 script = ExtResource("2_sec")
 id = &"combat"
 title = "Combat"
+group = &"battle"
 entries = Array[ExtResource("3_ent")]([SubResource("e62"), SubResource("e63"), SubResource("e64"), SubResource("e65"), SubResource("e66"), SubResource("e67")])
 
 [sub_resource type="Resource" id="e68"]
@@ -512,6 +519,7 @@ body = "On Heron Fords, paved roads cross the grass and sand and run through the
 script = ExtResource("2_sec")
 id = &"terrain"
 title = "Terrain"
+group = &"battle"
 entries = Array[ExtResource("3_ent")]([SubResource("e68"), SubResource("e69"), SubResource("e69r")])
 
 [sub_resource type="Resource" id="e70"]
@@ -542,6 +550,7 @@ body = "A tanker that reaches its refinery pulls in beside the loading bay and t
 script = ExtResource("2_sec")
 id = &"economy"
 title = "Economy"
+group = &"base"
 entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e70b"), SubResource("e71"), SubResource("e156")])
 
 [sub_resource type="Resource" id="e72"]
@@ -590,6 +599,7 @@ body = "A mine that goes off where you can see shows a burst of fire and a dark 
 script = ExtResource("2_sec")
 id = &"fog"
 title = "Fog"
+group = &"battle"
 entries = Array[ExtResource("3_ent")]([SubResource("e72"), SubResource("e73"), SubResource("e74"), SubResource("e75"), SubResource("e76"), SubResource("e77"), SubResource("e78")])
 
 [sub_resource type="Resource" id="e79"]
@@ -632,6 +642,7 @@ body = "The group column is on the left edge, under the pill. If you have more g
 script = ExtResource("2_sec")
 id = &"groups"
 title = "Groups"
+group = &"controls"
 entries = Array[ExtResource("3_ent")]([SubResource("e79"), SubResource("e80"), SubResource("e81"), SubResource("e82"), SubResource("e83"), SubResource("e84")])
 
 [sub_resource type="Resource" id="e85"]
@@ -668,6 +679,7 @@ body = "An officer of your side tells you what happens in your base: when you or
 script = ExtResource("2_sec")
 id = &"the-screen-in-battle"
 title = "The screen in battle"
+group = &"battle"
 entries = Array[ExtResource("3_ent")]([SubResource("e85"), SubResource("e86"), SubResource("e87"), SubResource("e88"), SubResource("e_commander_voice")])
 
 [sub_resource type="Resource" id="e89"]
@@ -692,7 +704,7 @@ body = "Each of these asks first. Keep playing closes the question and the match
 script = ExtResource("3_ent")
 id = &"pause-how-to-play"
 title = "Help during a match"
-body = "Tap How to play to read this help over the battle. The match stays paused. Tap Back to return to the pause menu."
+body = "Tap How to play to read this help over the battle. It opens on four groups: tap a group, then a section, and turn the pages with the arrows at the foot. The match stays paused. Tap Back to go up one level; Back on the groups returns to the pause menu."
 
 [sub_resource type="Resource" id="e93"]
 script = ExtResource("3_ent")
@@ -728,6 +740,7 @@ body = "The pause menu cannot open over the result screen."
 script = ExtResource("2_sec")
 id = &"pause"
 title = "Pause"
+group = &"controls"
 entries = Array[ExtResource("3_ent")]([SubResource("e89"), SubResource("e90"), SubResource("e91"), SubResource("e92"), SubResource("e93"), SubResource("e94"), SubResource("e95"), SubResource("e96"), SubResource("e97")])
 
 [sub_resource type="Resource" id="e98"]
@@ -842,6 +855,7 @@ body = "The ghost keeps its tile and the map keeps its centre. The check mark an
 script = ExtResource("2_sec")
 id = &"build-menu"
 title = "Build menu"
+group = &"base"
 entries = Array[ExtResource("3_ent")]([SubResource("e98"), SubResource("e99"), SubResource("e100"), SubResource("e101"), SubResource("e102"), SubResource("e103"), SubResource("e104"), SubResource("e105"), SubResource("e106"), SubResource("e107"), SubResource("e108"), SubResource("e109"), SubResource("e110"), SubResource("e111"), SubResource("e112"), SubResource("e113"), SubResource("e114"), SubResource("e115")])
 
 [sub_resource type="Resource" id="e116"]
@@ -944,6 +958,7 @@ body = "On Hard the computer builds its side's superweapon and fires it. Ironwar
 script = ExtResource("2_sec")
 id = &"superweapon"
 title = "Superweapon"
+group = &"battle"
 entries = Array[ExtResource("3_ent")]([SubResource("e116"), SubResource("e117"), SubResource("e118"), SubResource("e119"), SubResource("e120"), SubResource("e121"), SubResource("e122"), SubResource("e123"), SubResource("e124"), SubResource("e125"), SubResource("e126"), SubResource("e127"), SubResource("e128"), SubResource("e129"), SubResource("e_blackout_radar"), SubResource("e130")])
 
 [sub_resource type="Resource" id="e131"]
@@ -962,6 +977,7 @@ body = "On the Skirmish screen, step the SIDE row to Ironward or Facet. Ironward
 script = ExtResource("2_sec")
 id = &"factions"
 title = "Factions"
+group = &"match-menus"
 entries = Array[ExtResource("3_ent")]([SubResource("e131"), SubResource("e132")])
 
 [sub_resource type="Resource" id="e133"]
@@ -992,6 +1008,7 @@ body = "On Normal and Hard, an attacking group that has lost too much pulls back
 script = ExtResource("2_sec")
 id = &"the-computer-opponent"
 title = "The computer opponent"
+group = &"match-menus"
 entries = Array[ExtResource("3_ent")]([SubResource("e133"), SubResource("e134"), SubResource("e135"), SubResource("e136")])
 
 [sub_resource type="Resource" id="e137"]
@@ -1022,6 +1039,7 @@ body = "After a match that paid XP you may tap the offer on the result screen to
 script = ExtResource("2_sec")
 id = &"winning"
 title = "Winning"
+group = &"match-menus"
 entries = Array[ExtResource("3_ent")]([SubResource("e137"), SubResource("e138"), SubResource("e139"), SubResource("e140")])
 
 [sub_resource type="Resource" id="e141"]
@@ -1076,7 +1094,7 @@ body = "Tap Skirmish under Play. Three rows set the match: SIDE, MAP and LEVEL, 
 script = ExtResource("3_ent")
 id = &"menus-how-to-play"
 title = "How to play"
-body = "Tap How to play under More to see a list of sections. Tap one to read it. Long sections scroll. Tap All sections, or the phone's Back button, to return to the list."
+body = "Tap How to play under More to see four groups: Controls, Battle, Base and Match & menus. Tap a group to see its sections, then tap a section to read it a page at a time. Turn the pages with the arrows at the foot; the section's name stays at the top. Tap the back link at the foot, or the phone's Back button, to go up one level."
 
 [sub_resource type="Resource" id="e147"]
 script = ExtResource("3_ent")
@@ -1156,6 +1174,7 @@ body = "In a phone's browser, the first tap on a menu page makes the game fill t
 script = ExtResource("2_sec")
 id = &"menus"
 title = "Menus"
+group = &"match-menus"
 entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e_play"), SubResource("e_more"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e_pt1"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e153"), SubResource("e_fs1")])
 
 [sub_resource type="Resource" id="e150"]
@@ -1168,6 +1187,7 @@ body = "Tap the screen while the game starts to stop the intro. If the game is r
 script = ExtResource("2_sec")
 id = &"the-intro"
 title = "The intro"
+group = &"match-menus"
 entries = Array[ExtResource("3_ent")]([SubResource("e150")])
 
 [sub_resource type="Resource" id="e157"]
@@ -1270,6 +1290,7 @@ body = "A mission with only units has nothing to build or pay for, so the screen
 script = ExtResource("2_sec")
 id = &"missions"
 title = "Missions"
+group = &"match-menus"
 entries = Array[ExtResource("3_ent")]([SubResource("e157"), SubResource("e158"), SubResource("e159"), SubResource("e160"), SubResource("e161"), SubResource("e162"), SubResource("e163"), SubResource("e164"), SubResource("e167"), SubResource("e165"), SubResource("e166"), SubResource("e168"), SubResource("e169"), SubResource("e170"), SubResource("e171"), SubResource("e172")])
 
 [resource]

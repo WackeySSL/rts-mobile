@@ -37,7 +37,8 @@ extends ModalFrame
 ## content (ADR 0066 section 8: the band's room, its 16 dp gap included, left free). It is made
 ## when the menu opens and freed when it closes, so no banner exists while the menu is closed; a
 ## resize or a turn evaluates it again. The menu is laid out from the top. No rewarded or
-## interstitial ad.
+## interstitial ad. No banner during a tutorial lesson (Michael, 2026-12-08, row 113): the coach
+## card stands in the menu's free room, which the band would take on the smallest phones.
 ## A mission (P710b, `MissionPause`) reads "MISSION" and its title, lists every objective not
 ## hidden as a checklist with its state and progress, and its Exit reads "LEAVE", which asks
 ## first and lands on the Missions screen; the banner's room is checked the same way.
@@ -498,11 +499,11 @@ func _restore_hud() -> void:
 ## The foot banner (P435). The band is built hidden, so it holds no show; two frames on, when the
 ## layout has settled, it is shown only where the banner fits under the content (no scroll, its
 ## 16 dp gap kept to the last button) and freed where it does not, so a drop never shows a banner.
-## Nothing sideways and nothing under an open confirm dialog. `hide_first` takes a shown band down
-## while a resize settles, so no banner stands unchecked; the band's own size change (a new banner
-## height) checks again without it.
+## Nothing sideways, nothing in a tutorial lesson and nothing under an open confirm dialog.
+## `hide_first` takes a shown band down while a resize settles, so no banner stands unchecked; the
+## band's own size change (a new banner height) checks again without it.
 func _place_banner(hide_first: bool = true) -> void:
-	if not visible or not HudLayout.is_portrait() or _asking():
+	if not visible or not HudLayout.is_portrait() or _asking() or _is_lesson():
 		_drop_banner()
 		return
 	_foot_check += 1
