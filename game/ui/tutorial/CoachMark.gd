@@ -636,7 +636,7 @@ func _layout_card(ring: Rect2) -> void:
 			Vector2(width, _room.size.y)
 		)
 	_fit.skip.visible = _first_card() and not _modal_now and not _skip_near  # The menu has Leave.
-	_fit.fit(stand.size.x, stand.size.y, _dp, mirror, settings)
+	_fit.fit(stand.size.x, stand.size.y, _dp, mirror, settings, _modal_now and not _opaque)
 	var spot: Rect2 = GuideCardClear.place(_card.size, stand, _avoid, _dp, mirror)
 	if not spot.has_area() and _tab.visible:  # No place clear of the buttons: only the tab shows.
 		_card.visible = false
@@ -711,7 +711,7 @@ func _free_dock(modal: Node) -> Rect2:
 	if not free.has_area():
 		return free
 	_fit.skip.visible = false  # Over a modal Skip is hidden.
-	_fit.fit(free.size.x, free.size.y, _dp, mirror, settings)
+	_fit.fit(free.size.x, free.size.y, _dp, mirror, settings, true)
 	var shown: float = _fit.scroll.custom_minimum_size.y
 	var scrolls: bool = shown < _fit.content.get_combined_minimum_size().y - 0.5
 	return Rect2() if scrolls or _fit.card.size.y > free.size.y + 0.5 else free

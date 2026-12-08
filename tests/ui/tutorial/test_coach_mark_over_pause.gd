@@ -90,6 +90,9 @@ func test_the_card_stands_clear_of_every_pause_control_at_the_floor() -> void:
 			)
 			. is_less_equal(needs + 0.5)
 		)
+		# The wide form (the pager beside the prompt, no head row) where the free room allows it.
+		var head: Control = mark.find_child("Head", true, false) as Control
+		assert_bool(head.visible).override_failure_message(label + " head row").is_false()
 		assert_int(plate.mouse_filter).override_failure_message(label).is_equal(
 			Control.MOUSE_FILTER_IGNORE
 		)
