@@ -285,6 +285,32 @@ func _assert_clear_of_buttons(label: String) -> void:
 
 
 ## A main scene at `size` with the fake-mode service injected into the pause menu.
+## Row 120: an app pause, a focus out or Back opens the upright menu from inside `_notification`,
+## where the node is blocked; `add_child` there failed with "Parent node is busy setting up
+## children" (and `remove_child` on Back's close likewise), so the foot is built and dropped a
+## frame later. gdUnit counts such an engine error as an error of this case.
+func test_a_notification_that_opens_the_upright_menu_builds_the_banner_a_frame_later() -> void:
+	await _open(ScreenSizes.PORTRAIT[0])
+	var state: HudState = (_main.get_node("Hud/HudStateFeed") as HudStateFeed).state
+	for what: int in [
+		Node.NOTIFICATION_APPLICATION_PAUSED,
+		Node.NOTIFICATION_APPLICATION_FOCUS_OUT,
+		Node.NOTIFICATION_WM_GO_BACK_REQUEST,
+	]:
+		state.close(HudState.Unfold.PAUSE)
+		await _settle()
+		assert_array(_bands()).override_failure_message(str(what)).is_empty()
+		_menu().propagate_notification(what)
+		assert_bool(_menu().visible).override_failure_message(str(what)).is_true()
+		assert_array(_bands()).override_failure_message(str(what)).is_empty()  # Not yet.
+		await await_idle_frame()
+		assert_array(_bands()).override_failure_message(str(what)).has_size(1)
+	_menu().propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)  # Back closes it.
+	assert_bool(_menu().visible).is_false()
+	await await_idle_frame()
+	assert_array(_bands()).is_empty()
+
+
 func _open(size: Vector2i) -> void:
 	get_window().size = size
 	await await_idle_frame()

@@ -151,6 +151,10 @@ var _surrendered_in: int = -1  ## match_serial of the match a SURRENDER was sent
 var _foot: MarginContainer  ## The foot banner's host, freed with it; null while no band exists.
 var _band: AdBannerBand
 var _foot_check: int = 0  ## Bumped by each placement, so an older awaited check stands down.
+## How deep `_notification` is (one notification can arrive inside another): above 0 the node is
+## blocked, so the foot is built or dropped a frame later (`add_child` and `remove_child` fail
+## there; row 120).
+var _notifying: int = 0
 
 
 func _ready() -> void:
@@ -364,10 +368,12 @@ func _can_open() -> bool:
 ## The app pauses or loses focus (a call, the shade, a hidden tab): the menu opens, so the match
 ## stays paused under it until Resume (ADR 0042 section 5). Android's Back opens and closes it.
 func _notification(what: int) -> void:
+	_notifying += 1
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_on_menu_pressed()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_on_back()
+	_notifying -= 1
 
 
 ## Decided at once, before the overlay's own deferred pop runs: the overlay (the How to play
@@ -503,6 +509,9 @@ func _restore_hud() -> void:
 ## `hide_first` takes a shown band down while a resize settles, so no banner stands unchecked; the
 ## band's own size change (a new banner height) checks again without it.
 func _place_banner(hide_first: bool = true) -> void:
+	if _notifying > 0:  # A blocked node takes no child: the foot is placed a frame later.
+		_place_banner.call_deferred(hide_first)
+		return
 	if not visible or not HudLayout.is_portrait() or _asking() or _is_lesson():
 		_drop_banner()
 		return
@@ -576,6 +585,9 @@ func _on_dialog_visibility() -> void:
 
 
 func _drop_banner() -> void:
+	if _notifying > 0:  # A blocked node lets no child go: the foot goes a frame later.
+		_drop_banner.call_deferred()
+		return
 	_foot_check += 1
 	if _foot != null:
 		remove_child(_foot)
