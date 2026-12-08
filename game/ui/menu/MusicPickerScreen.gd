@@ -6,13 +6,16 @@ extends MenuScreen
 ## plays reads STOP, and tapping it again stops, another PLAY switches. In the menu the menu music
 ## returns when the preview stops or the screen closes; in a match PLAY plays that track now and
 ## STOP moves on to the next ON one. ON/OFF picks the tracks of the match rotation (all ON by
-## default, saved in `MenuPrefs`); the last ON track cannot be switched OFF, a note says why. A long
-## list scrolls (MenuScreen). No Command, no sim.
+## default, saved in `MenuPrefs`); the last ON track cannot be switched OFF, a note says why (it
+## takes the title's place, so the room under it never changes). The rows stand on a `PagedList`
+## (NS12): as many columns and rows as the measured room holds, the rest on more pages, and the
+## footer pager shows only above one page. It never scrolls. No Command, no sim.
 
 const ROW_DP: Vector2 = Vector2(0.0, 48.0)
 const PLAY_DP: Vector2 = Vector2(72.0, 48.0)
 const TOGGLE_DP: Vector2 = Vector2(64.0, 48.0)
 const LABEL_DP: Vector2 = Vector2(64.0, 0.0)
+const COLUMN_DP: float = 280.0  ## The least width of a column of rows.
 const TITLE: String = "BATTLE MUSIC"
 const PLAY: String = "▶ PLAY"
 const STOP: String = "■ STOP"
@@ -29,6 +32,10 @@ var in_match: Callable = func() -> bool: return MenuFlow.current_runner() != nul
 var toggles: Dictionary[StringName, Button] = {}
 var plays: Dictionary[StringName, Button] = {}
 var note: Label
+var list: PagedList
+
+var _title: Label
+var _head: MarginContainer
 
 ## The track the menu preview plays; empty when none does (in a match the deck's track counts).
 var _previewing: StringName = &""
@@ -40,23 +47,33 @@ func _ready() -> void:
 	audio = audio if audio != null else get_tree().root.get_node_or_null("AudioService")
 	if catalog == null and audio != null:
 		catalog = (audio.get("settings") as AudioSettings).match_catalog
-	var label: Label = Label.new()
-	label.text = tr(TITLE)
-	label.theme_type_variation = &"CapsTitle"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(label)
+	_head = MarginContainer.new()  # Title and note share one cell: the note hides the title.
+	column.add_child(_head)
+	_title = Label.new()
+	_title.text = tr(TITLE)
+	_title.theme_type_variation = &"CapsTitle"
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_head.add_child(_title)
 	note = Label.new()
 	note.text = tr(KEEP_ONE)
 	note.theme_type_variation = &"MenuLockNote"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	note.visible = false
-	column.add_child(note)
+	_head.add_child(note)
 	var off: Array[StringName] = MenuPrefs.match_music_off()
+	var rows: Array[Control] = []
 	if catalog != null:
 		for track: MusicTrackDef in catalog.available():
-			_row(track, not off.has(track.id))
+			rows.append(_row(track, not off.has(track.id)))
+	list = PagedList.new()
+	list.min_column_dp = COLUMN_DP
+	column.add_child(list)
+	list.set_items(rows)
 	use_footer()
+	list.page_changed.connect(_on_page_changed)
+	bind_pager(list, _reserved_px())
+	_on_page_changed(list.page(), list.pages())
 	_show_playing()
 
 
@@ -81,6 +98,26 @@ static func summary(from: MusicCatalog) -> String:
 	var tracks: Array[MusicTrackDef] = from.available() if from != null else []
 	var on: int = tracks.filter(func(t: MusicTrackDef) -> bool: return not off.has(t.id)).size()
 	return "%d OF %d ON" % [on if on > 0 else tracks.size(), tracks.size()]
+
+
+## The room under the title, inside the column: what the list may not use.
+func _reserved_px() -> float:
+	return _head.get_combined_minimum_size().y + UiScale.dp(GAP_DP)
+
+
+func _apply() -> void:
+	super()
+	if list != null:
+		list.reserved_px = _reserved_px()
+
+
+func _on_page_changed(_page: int, pages: int) -> void:
+	pager.visible = pages > 1
+
+
+func _show_note(shown: bool) -> void:
+	note.visible = shown
+	_title.text = "" if shown else tr(TITLE)  # An empty label still holds its line.
 
 
 func _music() -> MatchMusic:
@@ -115,9 +152,9 @@ func _on_toggle(_on: bool, id: StringName) -> void:
 	if off.size() == toggles.size():  # The last ON track: refused.
 		toggles[id].set_pressed_no_signal(true)
 		_show_state(toggles[id])
-		note.visible = true
+		_show_note(true)
 		return
-	note.visible = false
+	_show_note(false)
 	_show_state(toggles[id])
 	for id_off: StringName in MenuPrefs.match_music_off():
 		if not toggles.has(id_off):
@@ -127,11 +164,10 @@ func _on_toggle(_on: bool, id: StringName) -> void:
 		_music().set_off(off)
 
 
-func _row(track: MusicTrackDef, on: bool) -> void:
+func _row(track: MusicTrackDef, on: bool) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
 	_floor(row, ROW_DP)
-	column.add_child(row)
 	var label: Label = Label.new()
 	label.text = track.title.to_upper()
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -159,6 +195,7 @@ func _row(track: MusicTrackDef, on: bool) -> void:
 	toggles[track.id] = toggle
 	_show_state(toggle)
 	toggle.toggled.connect(_on_toggle.bind(track.id))
+	return row
 
 
 func _show_playing() -> void:

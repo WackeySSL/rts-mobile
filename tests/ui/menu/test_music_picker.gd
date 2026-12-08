@@ -8,6 +8,7 @@ extends GdUnitTestSuite
 
 const Fixtures: GDScript = preload("res://tests/view/audio/support/music_fixtures.gd")
 const PrefsRig: GDScript = preload("res://tests/support/prefs_rig.gd")
+const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const TOUCH_DP: float = 48.0
 
 var _service: Node
@@ -43,6 +44,7 @@ func after_test() -> void:
 	assert_int(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))).is_equal(
 		_orphans_before
 	)
+	UiScale.clear_override()
 	PrefsRig.end()
 
 
@@ -209,3 +211,87 @@ func test_in_a_match_play_plays_now_and_stop_moves_on() -> void:
 	_stack.back()
 	await await_idle_frame()
 	assert_bool(_music.is_running()).is_true()
+
+
+# ---- The pages (NS12). ----
+
+
+## The picker of `count` tracks on the smallest phone `profile_name` names, settled.
+func _paged(count: int, profile_name: StringName) -> MusicPickerScreen:
+	var profile: UiMetrics = UiProfiles.smallest_phone()[profile_name]
+	UiScale.set_override(profile)
+	get_window().size = profile.window_size
+	await await_idle_frame()
+	_boot(count)
+	_stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var picker: MusicPickerScreen = _picker()
+	for _frame: int in range(4):
+		await await_idle_frame()
+	return picker
+
+
+func _visible_ids(picker: MusicPickerScreen) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id: StringName in picker.toggles:
+		if picker.toggles[id].is_visible_in_tree():
+			out.append(id)
+	return out
+
+
+func test_every_track_is_on_exactly_one_page_in_order_and_the_count_follows_the_room() -> void:
+	for profile_name: StringName in UiProfiles.smallest_phone():
+		var picker: MusicPickerScreen = await _paged(12, profile_name)
+		var seen: Array[StringName] = []
+		var guard: int = 0
+		while guard < 20:
+			guard += 1
+			seen.append_array(_visible_ids(picker))
+			if picker.pager_next.disabled:
+				break
+			picker.pager_next.pressed.emit()
+			await await_idle_frame()
+		var all: Array[StringName] = picker.toggles.keys()
+		assert_array(seen).override_failure_message(str(profile_name)).is_equal(all)
+		assert_int(picker.list.pages()).is_equal(
+			ceili(12.0 / float(picker.list.columns() * picker.list.rows()))
+		)
+		assert_bool(picker.list.pages() > 1).override_failure_message(str(profile_name)).is_true()
+		_stack.free()
+		_service.free()
+		UiScale.clear_override()
+
+
+func test_the_pager_shows_only_above_one_page() -> void:
+	var one: MusicPickerScreen = await _paged(2, &"smallest")
+	assert_int(one.list.pages()).is_equal(1)
+	assert_bool(one.pager.visible).is_false()
+	_stack.free()
+	_service.free()
+	var many: MusicPickerScreen = await _paged(12, &"smallest")
+	assert_bool(many.pager.visible).is_true()
+	assert_str(many.pager_label.text.strip_edges()).is_equal("1 / %d" % many.list.pages())
+	assert_bool(many.pager_prev.disabled).is_true()
+
+
+func test_a_toggle_on_page_two_saves() -> void:
+	var picker: MusicPickerScreen = await _paged(12, &"smallest")
+	picker.pager_next.pressed.emit()
+	await await_idle_frame()
+	var id: StringName = _visible_ids(picker)[0]
+	assert_bool(picker.list.page() > 0).is_true()
+	picker.toggles[id].button_pressed = false  # As a tap does.
+	assert_array(MenuPrefs.match_music_off()).contains_exactly([id])
+	assert_bool(_music.is_on(id)).is_false()
+
+
+func test_a_turn_keeps_the_pages_first_track_in_view() -> void:
+	var picker: MusicPickerScreen = await _paged(12, &"smallest")
+	picker.pager_next.pressed.emit()
+	await await_idle_frame()
+	var first: StringName = _visible_ids(picker)[0]
+	var profile: UiMetrics = UiProfiles.smallest_phone()[&"smallest_portrait"]
+	UiScale.set_override(profile)
+	get_window().size = profile.window_size
+	for _frame: int in range(4):
+		await await_idle_frame()
+	assert_bool(_visible_ids(picker).has(first)).is_true()
