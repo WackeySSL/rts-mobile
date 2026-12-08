@@ -75,14 +75,6 @@ func screen_name() -> String:
 	return tr(TITLE)
 
 
-## "n OF m ON" for the Settings entry: the ON tracks among those in the build.
-static func summary(from: MusicCatalog) -> String:
-	var off: Array[StringName] = MenuPrefs.match_music_off()
-	var tracks: Array[MusicTrackDef] = from.available() if from != null else []
-	var on: int = tracks.filter(func(t: MusicTrackDef) -> bool: return not off.has(t.id)).size()
-	return "%d OF %d ON" % [on if on > 0 else tracks.size(), tracks.size()]
-
-
 func _music() -> MatchMusic:
 	return audio.get("match_music") as MatchMusic if audio != null else null
 

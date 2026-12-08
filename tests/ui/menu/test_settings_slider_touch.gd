@@ -67,13 +67,12 @@ func test_a_tap_on_a_slider_sets_its_step() -> void:
 	assert_float(slider.value).is_less(2.0)
 
 
-func test_a_vertical_drag_on_a_slider_scrolls_the_page_and_keeps_the_value() -> void:
+func test_a_vertical_drag_on_a_slider_keeps_the_value() -> void:
 	await _open(ScreenSizes.LANDSCAPE[0])
 	var slider: HSlider = _screen.sound_slider
 	slider.value = 5.0
 	var rect: Rect2 = slider.get_global_rect()
 	var from: Vector2 = Vector2(rect.position.x + rect.size.x * 0.5, rect.get_center().y)
-	var before_scroll: int = _screen.scroll.scroll_vertical
 	TouchEvents.press(get_window(), 0, from)
 	await await_idle_frame()
 	for i: int in range(1, STEPS + 1):
@@ -81,36 +80,29 @@ func test_a_vertical_drag_on_a_slider_scrolls_the_page_and_keeps_the_value() -> 
 		await await_idle_frame()
 	TouchEvents.release(get_window(), 0, from + Vector2(0.0, -20.0 * STEPS))
 	await await_idle_frame()
-	assert_int(_screen.scroll.scroll_vertical).is_greater(before_scroll)
+	assert_int(_screen.scroll.scroll_vertical).is_equal(0)  # The page no longer scrolls.
 	assert_float(slider.value).is_equal(5.0)
 
 
-## Lens 2 of B27: `TouchScroll` keeps the release of a touch it scrolled, so the slider never sees
-## it. Two page scrolls in a row that start on the same slider at another x must not jump it to the
-## finger (a stale finger and start point from the first), and a sideways drag still moves it.
-func test_two_scrolls_from_one_slider_keep_its_value_and_a_drag_still_moves_it() -> void:
+## Lens 2 of B27: a slider that follows a finger keeps following after earlier touches (no stale
+## finger or start point), now that no page scroll claims a vertical drag: the value goes where the
+## finger is, and a sideways drag still moves it.
+func test_a_slider_follows_the_finger_after_earlier_vertical_drags() -> void:
 	await _open(ScreenSizes.LANDSCAPE[0])
 	var slider: HSlider = _screen.music_slider
-	slider.value = 5.0
 	for at: float in [0.2, 0.8]:
 		await _scroll_to(slider)
 		var rect: Rect2 = slider.get_global_rect()
 		var from: Vector2 = Vector2(rect.position.x + rect.size.x * at, rect.get_center().y)
-		TouchEvents.press(get_window(), 0, from)
-		await await_idle_frame()
-		var to: Vector2 = from
-		for i: int in range(1, STEPS + 3):
-			# Two steps under the slop first: the page has not claimed the drag yet, so the
-			# slider sees them, as a finger's first movement on a phone.
-			var step: Vector2 = Vector2(0.0, -2.0 if i <= 2 else -20.0)
-			to += step
-			TouchEvents.drag(get_window(), 0, to, step)
-			await await_idle_frame()
-		TouchEvents.release(get_window(), 0, to)
-		await await_idle_frame()
-		assert_float(slider.value).override_failure_message(str(at)).is_equal(5.0)
+		await _swipe(from, 0.0)
+		(
+			assert_float(slider.value / slider.max_value)
+			. override_failure_message(str(at))
+			. is_equal_approx(at, 0.12)
+		)
 	await _scroll_to(slider)
 	var rect: Rect2 = slider.get_global_rect()
+	slider.value = 5.0
 	await _swipe(
 		Vector2(rect.position.x + rect.size.x * 0.5, rect.get_center().y), rect.size.x * 0.3
 	)
@@ -123,8 +115,11 @@ func _sliders() -> Array[HSlider]:
 	]
 
 
+## Opens the tab the slider stands on (Settings holds no scroll since NS11).
 func _scroll_to(slider: Control) -> void:
-	_screen.scroll.ensure_control_visible(slider)
+	for index: int in _screen.panes.size():
+		if _screen.panes[index].is_ancestor_of(slider):
+			_screen.tabs.select(index)
 	await await_idle_frame()
 	await await_idle_frame()
 

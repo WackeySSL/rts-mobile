@@ -20,15 +20,20 @@ const SPHERE_SEGS: int = 20  ## Around; half as many from pole to pole.
 
 
 ## The building's primitives of sheet part `part` and the detail parts that go with them, into
-## `m`: `hull` the intact body, `dmg2` its KRITISK pose, `shadow` the body with the `anim` element
-## at rest (`ArtModel.shadow_prims`), a part of `ELEMENTS` (`anim`, a door) the element alone in
-## frame `frame`.
+## `m`: `hull` the intact body, `head` or `turret` the part that turns on it (P646b; its own
+## primitives and the detail parts of that part, baked per direction), `dmg2` its KRITISK pose,
+## `shadow` the body with the `anim` element at rest (`ArtModel.shadow_prims`), a part of
+## `ELEMENTS` (`anim`, a door) the element alone in frame `frame`.
 static func build(
 	art: ArtModel, detail: DetailModel, part: StringName, m: BakeMesh, frame: int = 0
 ) -> void:
 	var posed: bool = part == &"dmg2"
 	var prims: Array[ArtPrim] = art.primitives(&"hull")
+	var detail_part: StringName = &"hull"
 	match part:
+		&"head", &"turret":
+			prims = art.primitives(part)
+			detail_part = part
 		&"dmg2":
 			prims = art.damage_prims(2)
 		&"shadow":
@@ -47,7 +52,10 @@ static func build(
 	if part in ELEMENTS:
 		return  # the element is the ArtModel's alone: a detail part does not follow its poses
 	detail.build(
-		&"hull", m, -1.0, func(piece: DetailPart) -> StringName: return pose_material(piece, moves)
+		detail_part,
+		m,
+		-1.0,
+		func(piece: DetailPart) -> StringName: return pose_material(piece, moves)
 	)
 
 
