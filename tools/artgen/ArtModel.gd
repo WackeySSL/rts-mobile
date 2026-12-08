@@ -48,6 +48,13 @@ const REST_ORDER: Array[StringName] = [&"walk", &"idle"]
 ## The list is a stage-to-part table (index stage - 1). `dmg1` names stage 1, SKADET, which has no
 ## picture of its own (ADR 0034): a model with a `dmg1` pose is refused, no `dmg1` frame is written.
 const DAMAGE_PARTS: Array[StringName] = [&"dmg1", &"dmg2"]
+## A building's head at KRITISK (row 114): all 16 head frames with the `char` moves of the `dmg2`
+## pose on the head's groups. Not a patch (no cut, no scale): the head's canvas and anchor, so the
+## view swaps the head's base. A part of the sheet only when `ArtDamage.head_moves` is not empty.
+const HEAD_DMG2: StringName = &"head_dmg2"
+## A `char` of this percent or more builds the face in the charred material: the SVG and the bake
+## (`BakeBuilding`) char the same faces.
+const CHARRED_FROM: float = 75.0
 ## A hull group no damage move may touch, as the `anim` groups are not: it holds what moves.
 const SEATED_GROUP: StringName = &"mount"
 const MIN_FRAMES: int = 2
@@ -144,6 +151,8 @@ func frame_parts() -> Array[StringName]:
 	var found: Array[StringName] = parts()
 	found.append_array(pose_parts())
 	found.append_array(damage_parts())
+	if not ArtDamage.head_moves(self).is_empty():
+		found.append(HEAD_DMG2)
 	if category != PROJ:
 		found.append(SHADOW)
 	return found
@@ -201,6 +210,11 @@ func pose_moves(part: StringName, frame: int) -> Array[ArtMove]:
 func frame_prims(part: StringName, frame: int) -> Array[ArtPrim]:
 	if part == SHADOW:
 		return shadow_prims()
+	if part == HEAD_DMG2:
+		var charred: Array[ArtPrim] = []
+		for prim: ArtPrim in primitives(&"head"):
+			charred.append(prim.moved(ArtDamage.head_moves(self)))
+		return charred
 	if part not in POSE_PARTS:
 		return primitives(part)
 	var found: Array[ArtPrim] = []
@@ -431,9 +445,12 @@ func problems() -> PackedStringArray:
 			found.append(
 				"%s: damage= is for the hull primitives of a building: %s" % [art_id, line]
 			)
-		elif prim.group != &"" and prim.part in [&"turret", &"head"]:
+		elif prim.group != &"" and prim.part == &"turret":
 			found.append(
-				"%s: group= is for hull and anim primitives, which poses move: %s" % [art_id, line]
+				(
+					"%s: group= is for hull, head and anim primitives, which poses move: %s"
+					% [art_id, line]
+				)
 			)
 	if detail < 0 or detail > ArtPrim.MAX_DETAIL:
 		found.append("%s: detail is 0 to %d, not %d" % [art_id, ArtPrim.MAX_DETAIL, detail])
@@ -443,6 +460,8 @@ func problems() -> PackedStringArray:
 	if mount == Vector3.ZERO and parts().size() > 1:
 		found.append("%s: a turret or head part needs a mount" % art_id)
 	found.append_array(_pose_problems())
+	if not ArtDamage.head_moves(self).is_empty() and damage_changes(2).is_empty():
+		found.append("%s: a head char needs a hull change in dmg2, a patch to swap under" % art_id)
 	if found.is_empty() and not damage_parts().is_empty():
 		found.append_array(ArtGen.damage_problems(self))
 	return found
@@ -631,6 +650,17 @@ func _damage_problems(move: ArtMove, line: String) -> PackedStringArray:
 		if prim.group == move.group:
 			team = team or prim.material == ArtPalette.TEAM
 			glass = glass or (prim.material == &"glass" and prim.damage == 0)
+	# A head group takes `char` only (row 114): any other move would change the head's silhouette.
+	var on_head: bool = ArtDamage.head_groups(self).has(String(move.group))
+	if on_head:
+		for prim: ArtPrim in primitives(&"head"):
+			team = team or (prim.group == move.group and prim.material == ArtPalette.TEAM)
+		if hull_groups.has(move.group):
+			found.append("%s: a group on the hull and the head: %s" % [art_id, line])
+		if move.kind != &"char" or move.char_percent < CHARRED_FROM:
+			found.append(
+				"%s: a head group takes char of %d or more only: %s" % [art_id, CHARRED_FROM, line]
+			)
 	# A charred team face must leave the key band (ADR 0029 section 5), said once for the group.
 	if (
 		move.kind == &"char"
@@ -640,7 +670,7 @@ func _damage_problems(move: ArtMove, line: String) -> PackedStringArray:
 		found.append("%s: a charred team face stays in the key band: %s" % [art_id, line])
 	if move.kind == &"blow" and not glass:
 		found.append("%s: blow needs intact glass in the group: %s" % [art_id, line])
-	if not hull_groups.has(move.group):
+	if not hull_groups.has(move.group) and not on_head:
 		found.append("%s: no such hull group: %s" % [art_id, line])
 	elif move.group == SEATED_GROUP or _groups(ArtPrim.ANIM).has(move.group):
 		found.append(
