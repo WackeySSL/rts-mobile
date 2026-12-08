@@ -23,11 +23,14 @@ const COLUMN_DP: float = 168.0  ## The least tile width.
 const COLUMNS_MAX: int = 3
 const PAD_DP: float = 8.0
 const PICTURE_MIN_DP: float = 56.0
+const PICTURE_SHARE: float = 0.4  ## Stacked tiles: the picture column's share of the tile's width.
+const PICTURE_MAX_DP: float = 200.0  ## ... and its cap.
+const INFO_LINES_MAX: int = 2  ## The info line wraps to two lines at most.
 const DIM_ALPHA: float = 0.35  ## The picture of a locked tile.
 const DIM_NAME_ALPHA: float = 0.6  ## The name of a locked tile.
 const WASH_ALPHA: float = 0.55  ## The team wash behind a side.
-const EMBLEM_AT: Rect2 = Rect2(0.04, 0.06, 0.66, 0.88)  ## Where a side's two pictures stand.
-const ICON_AT: Rect2 = Rect2(0.36, 0.34, 0.64, 0.66)
+const EMBLEM_AT: Rect2 = Rect2(0.02, 0.03, 0.74, 0.94)  ## Where a side's two pictures stand.
+const ICON_AT: Rect2 = Rect2(0.38, 0.38, 0.62, 0.62)
 const WHOLE: Rect2 = Rect2(0.0, 0.0, 1.0, 1.0)
 
 
@@ -164,6 +167,31 @@ func _on_page_changed(_page: int, pages: int) -> void:
 		face.get_child(1).size_flags_vertical = (
 			Control.SIZE_SHRINK_BEGIN if stood else Control.SIZE_SHRINK_CENTER
 		)
+		_shape(face)
+
+
+## Stacked, the picture column is `PICTURE_SHARE` of the face's width (at most `PICTURE_MAX_DP`),
+## the words take the rest; on top, the picture fills the width as before.
+func _shape(face: BoxContainer) -> void:
+	var frame: Control = face.get_child(0) as Control
+	var floor_px: float = UiScale.dp(PICTURE_MIN_DP)
+	var width: float = floor_px
+	var height: float = floor_px
+	if face.vertical:
+		frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	else:
+		width = maxf(floor_px, minf(face.size.x * PICTURE_SHARE, UiScale.dp(PICTURE_MAX_DP)))
+		# A square at most, so the art fills it; the room is the tile's, not the face's, which the
+		# picture's own floor would hold open.
+		var body: Control = face.get_parent() as Control
+		var card: Control = body.get_parent().get_parent() as Control
+		var spare: float = card.size.y - 2.0 * UiScale.dp(PAD_DP + 1.0)
+		spare -= body.get_child(1).get_combined_minimum_size().y + UiScale.dp(GAP_DP)
+		height = maxf(floor_px, minf(spare, width))
+		frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frame.custom_minimum_size = Vector2(width, height)
 
 
 ## The tile: a flat button, the whole touch target, with its face laid over it.
@@ -179,20 +207,23 @@ func _card(option: Option) -> Button:
 	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for edge: String in ["left", "top", "right", "bottom"]:
 		pad.add_theme_constant_override("margin_" + edge, roundi(UiScale.dp(PAD_DP)))
-	var face: BoxContainer = _keep(BoxContainer.new(), pad) as BoxContainer
+	var body: VBoxContainer = _keep(VBoxContainer.new(), pad) as VBoxContainer
+	body.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
+	var face: BoxContainer = _keep(BoxContainer.new(), body) as BoxContainer
+	face.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	face.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
 	faces[option.id] = face
+	face.resized.connect(_shape.bind(face))
+	card.resized.connect(_shape.bind(face))
 	face.add_child(_picture(option, card.disabled))
-	var text: VBoxContainer = _keep(VBoxContainer.new(), face) as VBoxContainer
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.size_flags_stretch_ratio = 2.0
-	var head: HBoxContainer = _keep(HBoxContainer.new(), text) as HBoxContainer
+	var head: HBoxContainer = _keep(HBoxContainer.new(), face) as HBoxContainer
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var check: Label = _label(head, CHECK if option.id == current else "", &"MenuOptionName")
 	check.name = &"Check"
 	_floor(check, Vector2(CHECK_DP, 0.0))
 	var name_label: Label = _label(head, option.word, &"CapsTitle")
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var info: Label = _label(text, option.info, &"MenuLockNote")
+	var info: Label = _label(body, option.info, &"")  # The body face, as the briefing's hook.
 	info.name = &"Info"
 	if card.disabled:
 		var dim: Color = name_label.modulate
@@ -208,9 +239,7 @@ func _picture(option: Option, locked: bool) -> PanelContainer:
 	var frame: PanelContainer = _keep(PanelContainer.new(), null) as PanelContainer
 	frame.name = &"Picture"
 	frame.theme_type_variation = &"MenuMapPreview"
-	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_floor(frame, Vector2.ONE * PICTURE_MIN_DP)
+	frame.custom_minimum_size = Vector2.ONE * UiScale.dp(PICTURE_MIN_DP)  # `_shape` sizes it.
 	var stage: Control = _keep(Control.new(), frame)
 	stage.name = &"Stage"
 	if locked:

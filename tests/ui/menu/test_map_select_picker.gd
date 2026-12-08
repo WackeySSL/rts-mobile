@@ -9,6 +9,8 @@ const FakeFlow: GDScript = preload("res://tests/ui/support/fake_start_flow.gd")
 const PlayLevelStub: GDScript = preload("res://tests/ui/menu/support/play_level_stub.gd")
 const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
 const TOLERANCE_PX: float = 0.5
+const SHARE_MIN: float = 0.35  ## Stacked: the picture's least share of the tile's width.
+const FILL_MIN: float = 0.6  ## ... and the art's least share of the picture's height.
 const HEADINGS: Dictionary[StringName, String] = {&"side": "SIDE", &"map": "MAP", &"level": "LEVEL"}
 
 var _window_size_before: Vector2i
@@ -124,6 +126,8 @@ func test_every_picker_fits_with_no_scroll_at_the_floors() -> void:
 				)
 				assert_bool(room.encloses(rect)).override_failure_message(hint).is_true()
 				_assert_words_fit(picker, card, hint)
+				if upright:
+					_assert_picture_scales(card, key, hint)
 			_stack.pop()
 			await _settle()
 		_close()
@@ -150,6 +154,14 @@ func _assert_words_fit(picker: SkirmishPicker, card: Button, hint: String) -> vo
 			. get_multiline_string_size(text.text, HORIZONTAL_ALIGNMENT_LEFT, text.size.x, size)
 			. y
 		)
+		if text.name == &"Info":
+			(
+				assert_float(lines)
+				. override_failure_message("%s info over two lines: %s" % [hint, text.text])
+				. is_less_equal(
+					float(SkirmishPicker.INFO_LINES_MAX) * font.get_height(size) + TOLERANCE_PX
+				)
+			)
 		(
 			assert_float(lines)
 			. override_failure_message("%s lines of %s" % [hint, text.text])
@@ -160,6 +172,34 @@ func _assert_words_fit(picker: SkirmishPicker, card: Button, hint: String) -> vo
 			. override_failure_message("%s %s outside its tile" % [hint, text.text])
 			. is_true()
 		)
+
+
+## Stacked tiles (one column, the picture at the left): the picture is at least `SHARE_MIN` of the
+## tile's width, and its art (a side's emblem, a map's preview) fills at least `FILL_MIN` of its
+## height; the level's pips are drawn, not a texture, so only the share is checked there.
+func _assert_picture_scales(card: Button, key: StringName, hint: String) -> void:
+	var frame: Control = card.find_child("Picture", true, false) as Control
+	(
+		assert_float(frame.size.x / card.size.x)
+		. override_failure_message("%s picture share" % hint)
+		. is_greater_equal(SHARE_MIN)
+	)
+	if key == &"level":
+		return
+	var stage: Control = frame.find_child("Stage", true, false) as Control
+	var art: TextureRect = null
+	for child: Node in stage.get_children():
+		if child is TextureRect:
+			art = child
+			break
+	assert_object(art).override_failure_message("%s art" % hint).is_not_null()
+	var texture: Vector2 = art.texture.get_size()
+	var drawn: float = minf(art.size.y, art.size.x * texture.y / texture.x)
+	(
+		assert_float(drawn / stage.size.y)
+		. override_failure_message("%s art fill" % hint)
+		. is_greater_equal(FILL_MIN)
+	)
 
 
 func test_a_tile_has_a_picture_a_name_and_an_info_line() -> void:
