@@ -99,7 +99,7 @@ func test_the_page_steps_through_every_building_of_both_factions_with_two_big_bu
 	assert_str(emblem.texture.resource_path).ends_with("icons/emblem_fossil.svg")
 	assert_that(emblem.modulate).is_equal(Color(IRONWARD_ORANGE))
 	assert_str((page.get_node("Icon") as TextureRect).texture.resource_path).ends_with(
-		"item_barracks.svg"
+		"item_barracks.png"  # Pre-rendered since P646a.
 	)
 	# The Lumen Accord's building shows the Lumen Accord's emblem, tinted in the fixed Facet blue.
 	await _show(page, "renew_barracks")

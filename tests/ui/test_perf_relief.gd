@@ -6,6 +6,8 @@ extends GdUnitTestSuite
 ## calls p95, the relief sprites the `WallLayer` made (pieces and props) and `mapgen_ms`, one
 ## generation of the medium landscape at 64 timed while the scene loads. Flat arenas print no such
 ## line and time nothing. No time is asserted (a clock here is noise): only that one was taken.
+## The draw-call figures below ("draw calls 40", "draw calls 11") are fixtures fed to the HUD, not
+## measurements of any arena; the measured ones are in ADR 0055's P687d notes.
 
 const Rig: GDScript = preload("res://tests/ui/support/perf_hud_rig.gd")
 const ArenaRig: GDScript = preload("res://tests/ui/support/arena_rig.gd")

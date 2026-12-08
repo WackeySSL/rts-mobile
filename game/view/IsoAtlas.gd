@@ -52,6 +52,12 @@ extends RefCounted
 ## mission map with relief must fit its included sheets and its band in `PAGE_BUDGET_PX`, or take
 ## a smaller band. A build whose sorted page passes the budget, or whose scale had to drop, says so
 ## (`over_budget`) and still bakes every frame: nothing is clipped.
+## Sorted shadows (P687d, ADR 0055): a build with a band (a relief map) also bakes a copy of each
+## ground rig's shadow on `PAGE_SORTED`, part `SORTED_SHADOW`, at `SORTED_SHADOW_FACTOR` and in
+## `SORTED_SHADOW_DIRECTIONS` directions (every second one of a vehicle's 16, all 8 of a squad's),
+## trimmed to its drawn box like a sorted frame. A lifted rig draws its shadow inside the y-sort, so
+## it takes this copy and keeps the sorted batch; a low rig keeps the unsorted shadow. A flat map
+## bakes none, so its pages do not change. Buildings and flyers have no copy.
 
 const PAGE_MAX_PX: int = 4096
 const PAGE_BUDGET_PX: int = 3584  ## 7/8 of the page: the sorted page's budget (ADR 0027 section 4).
@@ -69,6 +75,12 @@ const PAGE_UNSORTED: int = 1
 const PAGES: int = 2
 ## The parts of `PAGE_UNSORTED`: only parts drawn outside the y-sort.
 const UNSORTED_PARTS: Array[StringName] = [&"shadow"]
+const SHADOW: StringName = &"shadow"
+## The sorted copy of a ground rig's shadow (P687d): its frames lie on `PAGE_SORTED`; its art is the
+## sheet's `SHADOW` part (`art_part`). A view constant, not balance, as `DAMAGE_SCALE` is.
+const SORTED_SHADOW: StringName = &"shadow_sorted"
+const SORTED_SHADOW_FACTOR: float = 0.375
+const SORTED_SHADOW_DIRECTIONS: int = 8
 
 ## The damage patches (`dmg1`, `dmg2`, ADR 0028 section 3, amended 2026-11-03) are rasterised at
 ## `bake_scale * DAMAGE_SCALE` so that their large frames keep the page in its budget; every other
@@ -98,6 +110,7 @@ const WALL_BAND_ROWS_MAX: int = 640
 const WALL_LIT: String = "lit:"
 
 static var _keys_built: int = 0
+static var _shadow_boxes: Dictionary[String, Rect2i] = {}  ## `shadow_box` per frame file.
 
 var _pages: Array[RuntimeAtlas] = []  ## By page; filled in `_init`.
 var _page_textures: Array[ImageTexture] = []  ## By page, set at the bake: one lookup per frame.
@@ -173,13 +186,13 @@ static func build(
 	var started: int = Time.get_ticks_usec()
 	var atlas: IsoAtlas = IsoAtlas.new()
 	var read: Callable = reader if reader.is_valid() else read_text
-	var plan: Plan = _collect(sheets, players, read, include, cross)
 	var band: Dictionary[StringName, Image] = wall_band(walls)
 	var rows: int = band_rows(band)
 	if rows > WALL_BAND_ROWS_MAX:
 		push_error("IsoAtlas: the wall band takes %d rows, over %d" % [rows, WALL_BAND_ROWS_MAX])
 		band = {}
 		rows = 0
+	var plan: Plan = _collect(sheets, players, read, include, cross, not band.is_empty())
 	var scale: float = _fit_pages(plan, bake_scale, band_cells(band))
 	if scale > 0.0 and (not _packing_order(plan, PAGE_SORTED).is_empty() or rows > 0):
 		atlas._bake(plan, scale, keep_image, band, recolour)
@@ -190,8 +203,9 @@ static func build(
 
 
 ## Page `page` (`PAGE_SORTED` unless given) of a bake of `sheets` for `players` at `scale` itself
-## (no scale is lowered), found from the frame files alone: nothing is rasterised. Damage patches
-## count at `part_factor`. (0, 0) for a page past the first that has no frame.
+## (no scale is lowered), found from the frame files alone: nothing is rasterised but the sorted
+## shadows' boxes (`shadow_box`), with a `band` only. Damage patches and sorted shadows count at
+## `part_factor`. (0, 0) for a page past the first that has no frame.
 ## `tests/view/test_iso_atlas_budget.gd` pins the page budget of ADR 0027 section 4 with it.
 static func planned_page(
 	sheets: Array[IsoSheetDef],
@@ -204,7 +218,7 @@ static func planned_page(
 	cross: Dictionary[StringName, PackedInt32Array] = {}
 ) -> Vector2i:
 	var read: Callable = reader if reader.is_valid() else read_text
-	var plan: Plan = _collect(sheets, players, read, include, cross)
+	var plan: Plan = _collect(sheets, players, read, include, cross, not band.is_empty())
 	var order: Array[StringName] = _packing_order(plan, page)
 	if order.is_empty() and page != PAGE_SORTED:
 		return Vector2i.ZERO
@@ -320,9 +334,17 @@ static func fit_scale(
 
 
 ## How much of the bake scale a frame of `part` is rasterised at: DAMAGE_SCALE for a damage patch,
-## else 1.0. Frame-path safe: comparisons only.
+## SORTED_SHADOW_FACTOR for a sorted shadow, else 1.0. Frame-path safe: comparisons only.
 static func part_factor(part: StringName) -> float:
+	if part == SORTED_SHADOW:
+		return SORTED_SHADOW_FACTOR
 	return DAMAGE_SCALE if part in DAMAGE_PARTS else 1.0
+
+
+## The sheet part whose art a baked part shows: `SHADOW` for `SORTED_SHADOW`, else `part` itself.
+## A sprite of a sorted shadow takes its canvas and origin from it (`WorldSort.dress`).
+static func art_part(part: StringName) -> StringName:
+	return SHADOW if part == SORTED_SHADOW else part
 
 
 ## The requested texels per px of the 2x art for `part` (`bake_scale * part_factor`); 0.0 for an
@@ -538,12 +560,14 @@ static func read_text(path: String) -> String:
 ## What to rasterise, found before anything is: a slot per distinct baked frame. A player bakes the
 ## sheets of its own faction and the neutral ones, and a sheet of another faction where `cross`
 ## names the player for its art id (B35: a mission's neutral or claimed vehicle of the other side).
+## `sorted_shadows` adds each ground rig's `SORTED_SHADOW` frames (P687d: a relief map's build).
 static func _collect(
 	sheets: Array[IsoSheetDef],
 	players: Array[IsoPlayerArt],
 	read: Callable,
 	include: Array[StringName] = [],
-	cross: Dictionary[StringName, PackedInt32Array] = {}
+	cross: Dictionary[StringName, PackedInt32Array] = {},
+	sorted_shadows: bool = false
 ) -> Plan:
 	var plan: Plan = Plan.new()
 	for player: int in players.size():
@@ -557,7 +581,70 @@ static func _collect(
 			var crossed: bool = cross.has(sheet.art_id) and player in cross[sheet.art_id]
 			if sheet.faction == art.faction or sheet.faction == NEUTRAL or crossed:
 				_collect_sheet(plan, sheet, art, player, read)
+				if sorted_shadows and has_sorted_shadow(sheet):
+					_collect_sorted_shadow(plan, sheet, art, player, read)
 	return plan
+
+
+## Whether a build with sorted shadows bakes a `SORTED_SHADOW` copy for `sheet`: a ground rig (no
+## footprint, not a flyer) with a `SHADOW` part.
+static func has_sorted_shadow(sheet: IsoSheetDef) -> bool:
+	return sheet.footprint == 0 and not sheet.flies() and sheet.has_part(SHADOW)
+
+
+## The `SORTED_SHADOW` frames of `sheet` (P687d): one group per direction of
+## `SORTED_SHADOW_DIRECTIONS`, each the first frame of the sheet's `SHADOW` in that direction, in
+## a slot of its own (the unsorted shadow keeps its slot on `PAGE_UNSORTED`), trimmed to its
+## drawn box (`shadow_box`).
+static func _collect_sorted_shadow(
+	plan: Plan, sheet: IsoSheetDef, art: IsoPlayerArt, player: int, read: Callable
+) -> void:
+	for dir: int in sorted_shadow_dirs():
+		plan.keys.append(_key(player, sheet.art_id, SORTED_SHADOW, dir))
+		plan.spans.append(1)
+		var path: String = sheet.path(SHADOW, dir) if sheet.has_frame(SHADOW, dir) else ""
+		var art_slot: StringName = &""
+		if path != "":
+			art_slot = _svg_slot(plan, art, path, player, read)
+		if art_slot == &"":
+			plan.slots.append(&"")
+			continue
+		var slot: StringName = StringName("sorted:" + art_slot)
+		plan.texts[slot] = plan.texts[art_slot]
+		plan.sizes[slot] = sheet.frame_size(SHADOW)
+		plan.boxes[slot] = shadow_box(path, plan.texts[slot], sheet.frame_size(SHADOW))
+		plan.origins[slot] = sheet.origin(SHADOW)
+		plan.parts[slot] = SORTED_SHADOW
+		plan.pages[slot] = PAGE_SORTED
+		plan.slots.append(slot)
+
+
+## The `d<NN>` directions of a sorted shadow: every `DIRECTIONS / SORTED_SHADOW_DIRECTIONS`-th.
+static func sorted_shadow_dirs() -> PackedInt32Array:
+	var dirs: PackedInt32Array = PackedInt32Array()
+	for at: int in SORTED_SHADOW_DIRECTIONS:
+		@warning_ignore("integer_division")
+		dirs.append(at * (16 / SORTED_SHADOW_DIRECTIONS))
+	return dirs
+
+
+## The drawn box of the shadow frame at `path` (its SVG `text`, canvas `canvas` px), canvas px: the
+## used rect of a raster at 1.0, grown by 1 px and kept in the canvas, so `trim_rect` crops it as it
+## crops a sorted frame's box. A sheet has no boxes for its shadows (`IsoSheetDef.has_boxes`), so
+## it is measured once per file and kept for the process. The whole canvas when it does not
+## rasterise or is clear.
+static func shadow_box(path: String, text: String, canvas: Vector2i) -> Rect2i:
+	if _shadow_boxes.has(path):
+		return _shadow_boxes[path]
+	var whole: Rect2i = Rect2i(Vector2i.ZERO, canvas)
+	var box: Rect2i = whole
+	var image: Image = Image.new()
+	if image.load_svg_from_string(text, 1.0) == OK and image.get_size() == canvas:
+		var used: Rect2i = image.get_used_rect()
+		if used.has_area():
+			box = used.grow(1).intersection(whole)
+	_shadow_boxes[path] = box
+	return box
 
 
 ## Every frame of every part and direction of `sheet`: a slot per frame of a group, `&""` for a

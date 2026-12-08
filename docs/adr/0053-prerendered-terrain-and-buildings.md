@@ -1241,6 +1241,100 @@ rest of the Facet 3x3 batch.**
     Signal `dmg2` 2.35 / 8 / 0.11 %, Kobolt hull 2.15 / 6 / 0.05 %, Kobolt `dmg2` 2.25 / 4 / 0;
     fringe 0, no clipped sentinel.
 
+**Implementation note (P646a, 2026-12-08): the five Ironward 2x2 buildings.**
+- **Approved.** Michael saw the five proofs on 2026-12-08 ("generelt syntes jeg Ironward,
+  bygningerne er mere detaljeret og pænere"). The shots are on `claude/p645a-shots`, in
+  `proof/p646a/`.
+- `barracks` (the Bunkhouse), `power_plant`, `fossil_engineering` (the Drafting Hall),
+  `fossil_radar` (the Signal Mast) and `fossil_weld_shed` are pre-rendered on their ArtModels'
+  silhouettes and canvases:
+  - each has its `<id>_detail.tres`;
+  - `tools/artgen/owned.tres` lists them, and their sheets are `png`;
+  - their frames and cards are published with the manifest, and their SVG frames, cards and
+    imports are deleted.
+- The `anim` elements are baked alone from `frame_prims`, as P644c and P799b say: the power plant's
+  4 fan frames, the Signal Mast's 16 antenna frames and the Weld Shed's 8 arm-and-arc frames.
+- **Option A, deepened team parts** (lead's call, 2026-12-08). On two buildings the detail data
+  makes some of the ArtModel's own team parts deeper. These are not new panels, and the coverage
+  stays under the SVG share + 2.
+  - Power plant: the three fan rings grow from 0.08 to 0.12 tile tall, and the second stack's
+    ring from 0.14 to 0.18. The thin rings were mostly antialiased edge, and the Signal `dmg2`
+    mean was 3.63 to 3.71, over the bound of 3.5. With the deeper rings it is 3.38, and the
+    coverage rises about 0.5 point, to 16.92 %.
+  - Weld Shed: the three bottle collars grow from 0.07 to 0.16 tile. `dmg2` kept almost no team
+    paint, and KRITISK read 16.9 %, under the floor of 20 %. With the deeper collars it reads
+    22.7 %, and the coverage rises about 1 point, to 13.98 %.
+- **Palette choices**, in each building's detail materials:
+  - a lighter `concrete` on the Bunkhouse, the power plant and the Weld Shed, for the 32 px spread;
+  - lighter `steel` and `iron` on the power plant: the same-scene `value` band read 0.436, under
+    its 0.45 floor;
+  - a greyer bottle `olive` on the Weld Shed, against recolour edge error next to the team paint;
+  - a darker rust roof on the Bunkhouse, for its 32 px spread;
+  - the Drafting Hall's `team` material at roughness 0.8 (the house value is 0.5): at 0.5 the
+    bomb's two rings clipped the sentinel on 22 lit hull pixels, and `post` refused the frame.
+- **The bake places posed rods and spheres.** `BakeBuilding.emit` built a `rod` from its rest
+  ends and a `sphere` at its rest centre, so a pose's moves left them where they stood:
+  - the Weld Shed's arc stood still while its arm swung;
+  - four of its eight frames were copies of others, which `test_repair_building_art` caught.
+
+  They now go through `ArtPrim.place`, as every other shape does in `ArtMesh.faces`, and
+  `test_bake_building` pins it. The same fault sits in two published bakes: the KRITISK frames of
+  `renew_space` (the `mast_up` rods do not bend over with the mast) and `renew_strike` (the
+  `gantry` rods stand while the gantry bends). They are re-baked in their own row, as a look
+  change for Michael.
+- **The gates** (TEAM_SHARE against the SVG key-band share + 2; KRITISK 20-50 %; at most 81,920
+  bytes a frame for a 2x2; the pair at 32 px in d06 and d10 against the Facet counterpart, bound
+  0.85; the 32 px spread on every kit terrain, bound 80):
+
+  | Id | SVG share | Coverage (gate) | KRITISK | Hull / `dmg2` / shadow bytes | Pair | Spread |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `barracks` | 14.50 % | 12.67 % (16.50) | 30.6 % | 50,404 / 26,631 / 1,066 | 0.525 | 87-126 |
+  | `power_plant` | 18.92 % | 16.92 % (20.92) | 36.5 % | 60,271 / 31,254 / 1,209 | 0.623 | 91-125 |
+  | `fossil_engineering` | 12.85 % | 12.64 % (14.85) | 43.9 % | 43,984 / 22,578 / 1,212 | 0.774 | 109 |
+  | `fossil_radar` | 14.36 % | 11.85 % (16.36) | 28.7 % | 51,197 / 28,004 / 1,309 | 0.502 | 113 |
+  | `fossil_weld_shed` | 14.61 % | 13.98 % (16.61) | 22.7 % | 59,382 / 23,359 / 1,154 | 0.812 | 120-133 |
+
+  The pairs are against `renew_barracks`, `renew_power`, `renew_engineering`, `renew_radar` and
+  `renew_drone_dock`. The `anim` frames are 2,751 to 3,142 bytes (power plant), 2,403 to 7,286
+  (Signal Mast) and 2,420 to 2,692 (Weld Shed). At 32 px every default view is at most 3 pieces;
+  the Signal Mast's open lattice reads as 1 piece in the hull and in all 16 frames. Same scene
+  green (`bash scripts/same-scene.sh`: 0 bands missed).
+- **The twin on the real bakes** (full frames; mean / p99 / share over 12; fringe 0 and no clipped
+  sentinel on every frame):
+
+  | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
+  | --- | --- | --- | --- | --- |
+  | `barracks` | 3.04 / 8 / 0 | 2.76 / 6 / 0 | 1.61 | 1.46 |
+  | `power_plant` | 3.23 / 11 / 0.39 % | 3.38 / 11 / 0.17 % | 1.76 | 1.93 |
+  | `fossil_engineering` | 2.81 / 13 / 1.02 % | 2.12 / 6 / 0 | 1.56 / 7 / 0.12 % | 1.41 / 4 / 0 |
+  | `fossil_radar` | 2.80 / 12 / 0.37 % | 3.29 / 15 / 1.88 % | 1.57 / 6 / 0 | 2.13 / 8 / 0 |
+  | `fossil_weld_shed` | 2.47 / 10 / 0.14 % | 3.26 / 12 / 0.52 % | 1.48 | 1.70 |
+
+  The Kobolt cells with one number give the mean only. The Signal Mast's `dmg2` is the thin
+  margin (1.88 % over 12 against 2 %). Even the bare ArtModel body read 2.34 % there, and decks in
+  the mast's second and third stages pushed it to 2.56 %, so the detail keeps one deck. The
+  real-bake suite (`tests/art/test_recolour_real_bakes.gd`) holds a hull and a `dmg2` crop of each
+  building, each the window with the most team pixels that keeps the suite's "the truth moves only
+  the team paint" rule.
+- **The pages.** PNG frames are keyed per player (the P645b note), so the Derrick League's mirror
+  page grows from 3007 to 3016 rows. Its relief kit room goes from 631 to 627, and the mission
+  cross room from 586 to 587. Every room is at least the 532 floor.
+
+**Implementation note (row 111, 2026-12-08): Zenith and Dusk Array re-baked with the rod fix.**
+- P646a's bake fix (posed rods and spheres go through `ArtPrim.place`) is applied to the two Facet
+  buildings that carried the fault. The re-bake changes these frames:
+  - `renew_space`'s KRITISK frame: the upper mast now bends over in one piece; before, its rods
+    stood apart from the bent top.
+  - `renew_space`'s dish frames 1 to 11: the feed-horn boom now turns with the dish. Frame 0, at
+    rest, is unchanged.
+  - `renew_strike`'s KRITISK frame: the gantry's legs now bend with its platforms.
+- The intact hulls, the shadows and the cards are unchanged; the proof is on `claude/p645a-shots`,
+  `proof/r111/`.
+- The gates on the re-baked frames:
+  - KRITISK: `renew_space` 40.8 % (unchanged), `renew_strike` 41.2 % (was 40.7 %).
+  - `dmg2` bytes: 65,921 and 53,455.
+  - Recolour: within ADR 0053's bounds, with the numbers in the PR.
+
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
   - The manifest and budgets (§5, §7).
