@@ -72,9 +72,6 @@ ui_sounds = NodePath("UiSounds")
 unit_voices = NodePath("UnitVoices")
 commander_voice = NodePath("CommanderVoice")
 
-[node name="WebFullscreen" type="Node" parent="."]
-script = ExtResource("999_fullscreen")
-
 [node name="MatchRunner" type="Node" parent="."]
 script = ExtResource("7_runner")
 default_scenario_path = "res://data/scenarios/controls_test.tres"
@@ -540,6 +537,9 @@ runner = NodePath("../../MatchRunner")
 script = ExtResource("80_cover_clock")
 runner = NodePath("../MatchRunner")
 feed = NodePath("../Hud/HudStateFeed")
+
+[node name="WebFullscreen" type="Node" parent="."]
+script = ExtResource("999_fullscreen")
 
 [connection signal="selection_changed" from="PlayerController" to="UnitLayer" method="set_selected"]
 [connection signal="selection_changed" from="PlayerController" to="BuildingLayer" method="set_selected"]
