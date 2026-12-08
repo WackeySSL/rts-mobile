@@ -553,7 +553,7 @@ func _make(snap: MatchSnapshot, row: int) -> Entry:
 ## Stands `entry` at the lift of its footprint centre (`x`, `y`): the node at the sort point and
 ## its children `Relief.sort_px` up from it, so the building sorts as one `pad_px` in front of the
 ## ground it stands on and draws on the plateau. A lifted shadow is the node's first child, in the
-## sorted world, not in the decal layer under the plateau top.
+## sorted world, not in the decal layer under the plateau top, and shows its footprint's blob.
 func _lift_entry(entry: Entry, x: int, y: int) -> void:
 	var lift: int = world_sort.relief.lift_at(x, y)
 	if lift == entry.lift:
@@ -571,6 +571,7 @@ func _lift_entry(entry: Entry, x: int, y: int) -> void:
 			entry.node.add_child(entry.shadow)
 			entry.node.move_child(entry.shadow, 0)
 		entry.shadow.position = shift
+		ShadowBlob.dress(world_sort, entry.shadow, entry.foot, entry.owner_id)  # P687e.
 
 
 ## Gives the entry its `Damage` sibling, hidden, when the sheet has a patch (after the body, before

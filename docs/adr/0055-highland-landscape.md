@@ -967,6 +967,27 @@ The pad of 16 (§9, split from P687). The ring stays as P687 left it, and the sh
   perf call: **P687d: lifted shadows on `PAGE_SORTED`, decided after P692 measures the draw calls
   on the showcase.**
 
+### Implementation notes (P687e, 2026-12-08)
+The lifted buildings' shadows on `PAGE_SORTED`, as one soft blob per footprint (Michael chose it on
+2026-12-08, after s10's proof: "bygninger blød klat").
+- **The blobs.** A build with a band (relief maps) adds three frames to `PAGE_SORTED`, one per
+  footprint (1, 2, 3), at `SORTED_SHADOW_FACTOR` 0.375: `IsoAtlas.BLOB_ART`, part `SORTED_SHADOW`,
+  direction the footprint. Each blob is the mean of the shadows of the match's grounded buildings
+  of that footprint, aligned at their origins, with its peak lifted to theirs (`ShadowBlob.image`).
+  So it has the class's size, place and darkness, but no one building's shape. A blob is made in
+  memory at the bake, shared by every player's slot. A flat map's bake has no band, so no blob.
+- **The view.** A lifted building's shadow (its node's child, `BuildingLayer._lift_entry`) shows
+  its footprint's blob (`ShadowBlob.dress`), so it keeps the sorted batch. A building on low ground
+  keeps its own unsorted shadow, and a build without blobs leaves a lifted building's own shadow.
+  The long cast tails of tall parts (windmills, gun barrels, chimneys) go with the blob: accepted.
+- **Draw calls (the proof's frame on the Highland showcase, six lifted buildings; no timing).** 37
+  before, 25 with the blobs: about 2 calls per lifted building, as for the rigs.
+- **Page fit, after row 98's trim.** The relief pages on the standard kit are cross 3201, Derrick
+  mirror 3126 and Lumen mirror 3201 (3199, 3117 and 3191 without blobs). The kit rooms are 811, 886,
+  811, and 732 for the every-sheet mission class (813, 895, 821 and 733 before). All are over P744's
+  floor of 532 (band 468 plus 64), and every shipped mission is too. The captives' mission page is
+  3281 rows (3274).
+
 ### Implementation notes (P687d, 2026-12-08)
 The lifted rigs' shadows on `PAGE_SORTED`. This replaces the starting point in the P687c notes:
 its figures (2756 frames plus a 768-row band, factor 0.5 with 16 directions) are stale.
@@ -1004,8 +1025,8 @@ its figures (2756 frames plus a 768-row band, factor 0.5 with 16 directions) are
 - **The kit room (P744).** With the copy, the every-sheet mission class has a kit room of 505,
   under P744's floor of 532 (band plus 64). That class is no shipped mission, so only it is held to
   its measured room. Every shipped mission is held to the floor in `test_page_classes`.
-- **Left to P687e:** a lifted building's shadow still breaks the batch. The options are one blob
-  per size class, or ADR 0036 §15's 3840 exception for a sorted copy.
+- **Left to P687e (built, see its notes):** a lifted building's shadow still breaks the batch. The
+  options are one blob per size class, or ADR 0036 §15's 3840 exception for a sorted copy.
 
 ### Implementation notes (P681b, 2026-11-29)
 The sim side of the wider and corner ramps (the amendment of 2026-11-29, R1 and R3); `derive`,

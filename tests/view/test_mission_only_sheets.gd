@@ -31,7 +31,8 @@ const MAIN_BAND_ROWS: int = 468  # Re-pinned for B21 (the ramps' back wall piece
 ## 3384 before P809b's east door, 3375 before P809a's; 3351 before P864; 3419 before P744's joint
 ## layout.
 ## With P687d's sorted shadows (a band bakes them); 3395 before P687d, 3404 before P645b.
-const MISSION_PAGE_ROWS: int = 3274  ## 3503 before row 98; 3504 before P646b.
+## With P687e's blobs; 3274 before P687e, 3503 before row 98, 3504 before P646b.
+const MISSION_PAGE_ROWS: int = 3281
 
 
 func test_only_the_captive_sheets_are_mission_only() -> void:
