@@ -151,8 +151,8 @@ func test_the_cross_faction_page_with_the_select_sheet_and_the_band_fits_the_bud
 	# their own (the tick sheet's own page).
 	assert_int(page - without).is_between(0, one)
 	# With the standard kit's band, planned as the runtime plans it. A band at the cap (640 rows,
-	# one page-wide piece) fitted here until P687d: with the sorted shadows this every-sheet page and the
-	# cap take 3635 rows. How far a kit may grow is now `test_page_classes`' kit room per class.
+	# one page-wide piece) fitted here until P687d; with the sorted shadows this page and the cap
+	# take 3635 rows. How far a kit may grow is now `test_page_classes`' kit room per class.
 	var joint: int = (
 		IsoAtlas
 		. planned_page(
