@@ -28,7 +28,9 @@ func test_the_pre_render_owns_the_ironward_3x3_buildings_and_the_facet_headquart
 			"power_plant",
 			"fossil_engineering",
 			"fossil_radar",
-			"fossil_weld_shed"
+			"fossil_weld_shed",
+			"defence_turret",
+			"fossil_aa"
 		]
 	)
 	assert_bool(ArtGen.owned(&"headquarters")).is_true()
