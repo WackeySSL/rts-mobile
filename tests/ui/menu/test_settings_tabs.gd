@@ -31,15 +31,18 @@ class FakeAds:
 var _menu: Control
 var _screen: SettingsScreen
 var _ads: FakeAds
+var _window_size_before: Vector2i
 
 
 func before_test() -> void:
+	_window_size_before = get_window().size  # The floor tests resize the window: put it back.
 	PrefsRig.begin()
 	_ads = FakeAds.new()
 
 
 func after_test() -> void:
 	UiScale.clear_override()
+	get_window().size = _window_size_before
 	_close()
 	_ads.free()
 	PrefsRig.end()
