@@ -1392,8 +1392,16 @@ pre-rendered heads.**
   - the flat cross page goes from 2978 to 2974 rows, and the Derrick League's mirror page from 3016
     to 3015;
   - the mission default cross page goes from 2967 to 2965;
-  - the kit rooms are 695 (relief cross, from 698), 635 (relief Derrick, from 627) and 576
-    (mission cross, from 587), all at least the 532 floor.
+  - on P687d's sorted shadows, the relief pages are 3425 (cross, from 3422), 3437 (Derrick, from
+    3448) and 3367 (Lumen); the worst look is the crags cross at 3464, under 3544;
+  - the kit rooms are 587 (relief cross, from 590), 575 (relief Derrick, from 564) and 645 (relief
+    Lumen), all at least the 532 floor;
+  - the every-sheet mission class's room goes from 505 to 475, its measured floor since P687d (lead,
+    2026-12-08). The head frames are keyed per player, and their boxes are already tight from alpha,
+    so nothing in this row wins the rows back. The class is no shipped mission: the shipped missions
+    stay held to P744's floor (`test_every_mission_page_with_its_neutral_...`). 475 is 7 rows over
+    today's band, which triggers row 98's atlas trim (anim and door frames into tight boxes, a team
+    copy only where there is team colour).
 
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**

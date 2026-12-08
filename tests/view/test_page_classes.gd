@@ -72,7 +72,9 @@ const ROOM_RELIEF_MIRROR_LUMEN: int = 645  ## 689 before P687d; 845 before P645b
 ## P687d (its sheet row): the every-sheet mission class is no shipped mission, and with the sorted
 ## shadows its room is under P744's floor, so its floor is this measured room and no lower; the
 ## shipped missions are held to P744's floor in `test_every_mission_page_with_its_neutral_...`.
-const ROOM_MISSION_CROSS: int = 505  ## 587 before P687d; 586 before P646a; 570 before P645b.
+## P646b: the Ironward head buildings' PNG frames are keyed per player and their boxes are tight
+## from alpha, so the floor is the new measured room (lead, 2026-12-08); row 98's trim is next.
+const ROOM_MISSION_CROSS: int = 475  ## 505 before P646b; 587 before P687d.
 ## Art drawn ahead of its data row: the sheet exists, the type joins a roster later. Empty again
 ## when that row lands.
 const AWAITING_ROSTER: Dictionary[StringName, String] = {}  ## Empty since P859.
