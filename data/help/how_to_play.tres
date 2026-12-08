@@ -1106,7 +1106,7 @@ body = "Open Settings under More. Four tabs sit under the title: Sound, Voices, 
 script = ExtResource("3_ent")
 id = &"menus-battle-music"
 title = "Battle music"
-body = "In Settings, tap Battle music to choose what plays during a match. Each track has PLAY, so you can hear it first (tap STOP to end), and ON or OFF. A match plays the ON tracks in a mixed order, never the same one twice in a row. At least one track stays on. During a match PLAY changes the music at once. Your choice is kept on the phone."
+body = "In Settings, tap Battle music to choose what plays during a match. Each track has PLAY, so you can hear it first (tap STOP to end), and ON or OFF. A match plays the ON tracks in a mixed order, never the same one twice in a row. At least one track stays on. During a match PLAY changes the music at once. Your choice is kept on the phone. When the tracks do not all fit the screen they go onto pages; turn them with the arrows at the foot."
 
 [sub_resource type="Resource" id="e148"]
 script = ExtResource("3_ent")
@@ -1152,6 +1152,12 @@ id = &"menus-tutorial-end"
 title = "Finish or leave a lesson"
 body = "When you finish the last card, tap Skip lesson on the first card, or tap Leave tutorial in the pause menu (at any time), the Tutorial screen opens again. A lesson you finished is marked DONE. The first time you finish Basics, before you have played a match, a screen offers PLAY YOUR FIRST MATCH (EASY), a Skirmish on the first map against the computer at Easy, and LESSON LIST for the other lessons."
 
+[sub_resource type="Resource" id="e_pt1"]
+script = ExtResource("3_ent")
+id = &"menus-page-turn"
+title = "Turning the page"
+body = "When a list does not fit the screen, it is cut into pages. At the foot of the screen, right of the back link, a pager reads ‹ n / N ›. Tap › for the next page and ‹ for the one before; n / N shows where you are, and a dimmed arrow means the end of the list. Turn the phone and your page keeps its first item in view. A list that fits shows no pager."
+
 [sub_resource type="Resource" id="e153"]
 script = ExtResource("3_ent")
 id = &"menus-scroll-page"
@@ -1169,7 +1175,7 @@ script = ExtResource("2_sec")
 id = &"menus"
 title = "Menus"
 group = &"match-menus"
-entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e_play"), SubResource("e_more"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e153"), SubResource("e_fs1")])
+entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e_play"), SubResource("e_more"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e_pt1"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e153"), SubResource("e_fs1")])
 
 [sub_resource type="Resource" id="e150"]
 script = ExtResource("3_ent")
