@@ -5,9 +5,10 @@ extends GdUnitTestSuite
 ## one view and one cast shadow each and the Rail Battery's 16 heads, the canvas of every frame and
 ## its anchor at the footprint's back corner (Spec 03), the height each type has in Spec 05, the
 ## team share of about a twelfth, the dock and the exits where the data puts them, the white ceramic
-## on graphite look with its mint lights, the Dusk Array as an open frame that is neither a
-## spire nor a dish, and eight silhouettes that read apart at 32 px in greyscale. That the frames
-## are the generator's bytes, the key band and the shadows' rules are in test_artgen*.gd, the
+## on graphite look with its mint lights, the Dusk Array as a grounded launch site with a missile
+## standing ready that is neither a spire nor a dish, and eight silhouettes that read apart at 32
+## px in greyscale. That the frames are the generator's bytes, the key band and the shadows' rules
+## are in test_artgen*.gd, the
 ## Derrick League's twin is test_fossil_buildings.gd, the emblem is in test_renew_emblem.gd and the
 ## Build page is in test_art_gallery_build.gd.
 
@@ -71,7 +72,7 @@ const CANVAS: Dictionary[StringName, Array] = {
 	&"renew_factory": [384, 332, 139, 490, 234, 228, 19],
 	&"renew_radar": [256, 160, 32, 328, 166, 164, 19],
 	&"renew_defence": [128, 104, 39, 220, 112, 100, 19],
-	&"renew_strike": [384, 388, 195, 516, 260, 228, 19],
+	&"renew_strike": [384, 314, 122, 456, 230, 228, 19],
 }
 ## The Rail Battery's head frames, px of the 2x art: canvas width, canvas height, pivot x, pivot y
 ## (the anchor of a head is its pivot, which the sheet's mount puts on the plinth's turntable).
@@ -84,13 +85,6 @@ const HEAD_DIR: int = 10  ## The Lumen Accord's default view (Spec 04): south-we
 const SHARE: Vector2 = Vector2(0.065, 0.125)
 const SHARE_LOW: Dictionary[StringName, float] = {&"renew_radar": 0.06}
 const MAX_OVERLAP: float = 0.85  ## Silhouettes of two types at 32 px: intersection over union.
-## The Dusk Array is an open frame: between the plate and the ring beam its members cover at
-## most `FRAME_MEAN` of the box they stand in on average and `FRAME_MAX` at any height (the core's
-## drums), and above the core the four columns cover under `ABOVE_CORE` of it.
-const FRAME_MEAN: float = 0.35
-const FRAME_MAX: float = 0.42
-const ABOVE_CORE: float = 0.1
-
 var _index: IsoIndex = null
 
 
@@ -375,10 +369,11 @@ func test_every_building_is_white_ceramic_on_graphite_with_a_team_zone_a_mint_li
 
 
 ## No spire (STYLE.md "Palette per faction", CLAUDE.md Legal): nothing is one solid four-sided
-## column that tapers to a point, and the Dusk Array is an open frame, not a crystal, not a
-## dish and not a coil: four columns and a ring beam round a core that stays lower than the ring, no
-## sphere, no wedge, no taper and no big upright disc.
-func test_nothing_is_a_spire_and_the_dusk_array_is_an_open_frame_that_is_no_dish() -> void:
+## column that tapers to a point. The Dusk Array is a grounded launch site (Michael, 2026-12-07):
+## a missile stands ready on a hardened pad, the tallest thing on the plate, its nose a tapered
+## round prism that is a missile's and not a spire (twelve sides, standing on a body of the same
+## width), with no sphere, no upright dish and no wedge but the pad's ramp.
+func test_nothing_is_a_spire_and_the_dusk_array_is_a_missile_on_a_pad_that_is_no_dish() -> void:
 	for id: StringName in IDS:
 		for prim: ArtPrim in (load(MODEL % id) as ArtModel).primitives(&"hull"):
 			var spire: bool = (
@@ -389,48 +384,47 @@ func test_nothing_is_a_spire_and_the_dusk_array_is_an_open_frame_that_is_no_dish
 			)
 			assert_bool(spire).override_failure_message("%s has a spire" % id).is_false()
 	var strike: ArtModel = load(MODEL % &"renew_strike") as ArtModel
-	var columns: int = 0
-	var beams: int = 0
-	var core_top: float = 0.0
-	var ring: float = INF
+	var nose: ArtPrim = null
+	var body: ArtPrim = null
+	var pad_top: float = 0.0
+	var top: float = 0.0
+	var wedges: int = 0
 	for prim: ArtPrim in strike.primitives(&"hull"):
 		(
-			assert_bool(prim.shape in [&"box", &"prism"])
-			. override_failure_message("%s is not a box or a prism" % prim.shape)
+			assert_bool(prim.shape in [&"box", &"prism", &"wedge", &"rod"])
+			. override_failure_message("%s is not a box, prism, wedge or rod" % prim.shape)
 			. is_true()
 		)
-		assert_float(prim.taper).override_failure_message("a tapered prism").is_equal(1.0)
 		assert_bool(_is_upright_disc(prim)).override_failure_message("an upright disc").is_false()
-		var box: AABB = prim.aabb()
-		columns += int(prim.shape == &"prism" and prim.sides == 6 and box.size.z > 0.8)
-		if prim.material == &"graphite" and box.size.x * box.size.y > 0.3 and box.position.z > 2.0:
-			beams += 1
-			ring = minf(ring, box.position.z)
-		elif prim.material != &"graphite" and _near_the_middle(box):
-			core_top = maxf(core_top, box.end.z)
-	# Four beams make the ring, and eight tall hexagonal shafts the four columns, two a column.
-	assert_int(columns).is_greater_equal(8)
-	assert_int(beams).is_equal(4)
-	assert_float(core_top).override_failure_message("the core is the tallest thing").is_less(ring)
-	var levels: Array[float] = []
-	var z: float = 0.3
-	var mean: float = 0.0
-	var worst: float = 0.0
-	while z <= 2.5:
-		var ratio: float = Support.cross_section(strike, z)
-		levels.append(ratio)
-		worst = maxf(worst, ratio)
-		if z > core_top + 0.05:
-			(
-				assert_float(ratio)
-				. override_failure_message("covers %.2f at %.1f" % [ratio, z])
-				. is_less(ABOVE_CORE)
-			)
-		z += 0.1
-	for ratio: float in levels:
-		mean += ratio / levels.size()
-	assert_float(mean).override_failure_message("covers %.2f" % mean).is_less(FRAME_MEAN)
-	assert_float(worst).override_failure_message("covers %.2f at most" % worst).is_less(FRAME_MAX)
+		wedges += int(prim.shape == &"wedge")
+		if prim.damage == 0:
+			top = maxf(top, prim.aabb().end.z)
+		if prim.group == &"nose":
+			nose = prim
+		elif prim.group == &"missile" and prim.shape == &"prism" and prim.size.z > 1.0:
+			body = prim
+		elif prim.group == &"pad" and prim.shape == &"box":
+			pad_top = maxf(pad_top, prim.aabb().end.z)
+	assert_object(nose).override_failure_message("no nose").is_not_null()
+	assert_object(body).override_failure_message("no missile body").is_not_null()
+	assert_int(nose.sides).is_equal(12)
+	assert_float(nose.taper).is_between(0.1, 0.4)  # A point that is a missile's, not a spire's.
+	assert_float(nose.size.x).is_equal_approx(body.size.x, 0.001)  # It stands on the body's width.
+	assert_float(nose.aabb().end.z).override_failure_message("the missile is the tallest").is_equal(
+		top
+	)
+	assert_float(body.z0).override_failure_message("it stands on the pad").is_greater_equal(
+		pad_top - 0.001
+	)
+	assert_int(wedges).is_equal(1)  # The pad's ramp.
+	# The launch emitter is at the missile's tip (StrikeFx's light seed leaves from there).
+	var tip: Vector3 = Vector3.ZERO
+	for emitter: Array in strike.emitter_list():
+		if emitter[0] == &"launch":
+			tip = emitter[1]
+	assert_float(tip.z).is_equal_approx(top, 0.001)
+	assert_float(tip.x).is_equal_approx(body.centre.x, 0.001)
+	assert_float(tip.y).is_equal_approx(body.centre.y, 0.001)
 
 
 ## The rule itself: a thin dish standing on its edge, along x or y and of any thickness, is an
@@ -569,10 +563,3 @@ func _prims(lines: Array[String]) -> Array[ArtPrim]:
 		assert_object(prim).override_failure_message(line).is_not_null()
 		prims.append(prim)
 	return prims
-
-
-## True for a box whose centre is within 0.7 tile of the footprint's centre along both axes: the
-## core, not a column, a bar or a node under a bar.
-func _near_the_middle(box: AABB) -> bool:
-	var at: Vector3 = box.get_center()
-	return absf(at.x) < 0.7 and absf(at.y) < 0.7

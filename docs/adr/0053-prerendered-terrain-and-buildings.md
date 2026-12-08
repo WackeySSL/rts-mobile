@@ -1123,6 +1123,124 @@ the Facet 3x3 batch.**
 - Michael's look check of the Facet building is a gate before the merge (proof sheets: the pair on
   grass and sand, both orientations, zoom 0.75, 1 and 1.5).
 
+**Implementation note (P645b, 2026-12-07): the Facet airfield, space centre and strike site, the
+rest of the Facet 3x3 batch.**
+- **Approved.** Michael approved the airfield on 2026-12-07, its light on the tower and no mast by
+  its pads (see below). The first
+  space centre and strike site (a launch tower and a spark column) he sent back the same day:
+  **grounded, down-to-earth buildings that show what they do** (look only; gameplay and names
+  unchanged). He approved the redrawn pair on 2026-12-07 ("Ja det ser godt ud"). The shots are on
+  `claude/p645a-shots`: `proof/p645b/airfield/` and `proof/p645b/v2/` (62c1e3cc).
+- **`renew_airfield`**: `renew_airfield_detail.tres` puts white ceramic and graphite panels on the
+  `ArtModel`'s four pads, its hexagonal terminal, its control pylon and its two cells. The frames
+  are `hull`, `dmg2` and `shadow`. A slim floodlight mast over the left pad, added first to bring
+  the pair with `fossil_airfield` from 0.854 under the 0.85 bound, is gone again: Michael,
+  2026-12-07, "Fint med lys på tårnet, så skal masten der står ude i landingspladsen bare fjernes"
+  (the light is on the tower, so the mast out on the landing area goes). The tower's beacon keeps
+  the pair at 0.821.
+  **No lamp stands on a landing pad** (Michael, 2026-12-07): the pads keep their ring, their cross
+  and their team band, and the light sits on top of the control tower (the pylon) as a mint beacon
+  on its lid (`ArtModel`), which makes the hull canvas 6 rows taller (384 x 218).
+  `test_airfield_art` pins the rule: no mint part on a pad, and the pylon's topmost part is mint.
+  Its check that no pad is hidden reads the Glide Deck's own team ring round each pad centre (half
+  its 12 points at least: the back pad shows 7, behind the terminal's front, the others 12; a spot
+  with no pad shows 1 to 4); the Derrick pads keep their lamp-mark check. A second test keeps
+  every part of the model and its detail data under 0.3 tile within 0.6 tile of a pad's centre,
+  so no mast or lamp stands on or by a pad. The airfield's mint (the beacon and a small light)
+  bakes as plain lit colour (`kind` GLASS, as Ironward's `lamp`), not as an emissive LAMP, whose
+  emission (`base * 1.6`) clips mint to white.
+- **`renew_space` (Zenith)** is redrawn in the `ArtModel` as a control centre. It has a two-storey
+  ceramic and glass lab wing and a lower office block with a glass lobby. A lattice antenna mast
+  stands beside them, and a large dish sits on a pedestal above the roof. There is no tower, rocket
+  or craft. The footprint and the emitter order are kept. The `launch` emitter is now at the dish
+  face. The 12 `anim` frames turn the dish 0 to 30 degrees and back; an `anim` element may not
+  hide a part, so it is no longer a blinking lamp. `dmg2` blows the glass, chars the bands, drops
+  the pedestal and bends the mast. A slim graphite core runs up the lattice mast (detail data,
+  in the mast's two pose groups): without it the thin rods break into dots at 32 px, and the
+  default view read as 5 pieces against the bound of 3 (`test_space_centres.gd`); with it, 1.
+- **`renew_strike` (Dusk Array)** is redrawn as a launch site on the ground. A ceramic missile
+  (team band, nose cone, four fins) stands ready on a hardened graphite pad, with walls and a ramp.
+  Beside it are a lattice gantry with an arm, a control bunker and two fuel tanks. The `launch`
+  emitter is at the missile's tip, so StrikeFx's light seed leaves from it; the effect is
+  unchanged. The 4 `anim` frames run one light along the pad. `dmg2` drops the nose and the arm
+  and bends the gantry. The hull canvas grows to 384 x 314 for the missile.
+- The style guide's section "Grounded Facet buildings" (`assets/art/STYLE.md`) records the rule for
+  the Facet buildings. Ironward's Skyrig and Deep Bore (`fossil_space`, `fossil_strike`) follow it
+  when they are next built, as their own row.
+- **The gates** (TEAM_SHARE against the SVG key-band share + 2; KRITISK on the composed stage; the
+  frames against 131,072 bytes for a 3x3; the pair at 32 px in d06 and d10, bound 0.85; the 32 px
+  spread on every kit terrain, bound 80):
+
+  | Id | SVG share | Coverage (gate) | KRITISK | Hull / `dmg2` / shadow bytes | Pair | Spread |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `renew_airfield` | 15.76 % | 14.54 % (17.76) | 40.6 % | 85,598 / 47,348 / 2,261 | 0.821 | 140-144 |
+  | `renew_space` | 15.33 % | 13.84 % (17.33) | 40.8 % | 107,305 / 64,851 / 2,759 | 0.518 | 169 |
+  | `renew_strike` | 11.83 % | 10.90 % (13.83) | 40.7 % | 95,042 / 53,001 / 2,237 | 0.519 | 129-130 |
+
+  The `anim` frames are 15,302 to 19,497 bytes (space) and 346 to 367 (strike). The pairs are
+  against `fossil_airfield`, `fossil_space` and `fossil_strike`. Same scene green
+  (`bash scripts/same-scene.sh`: 0 bands missed).
+- **The twin on the real bakes** (full frames, under the building lights; mean / p99 / share over
+  12; fringe 0 except 1 on the Signal strike hull, bound 2; no clipped sentinel):
+
+  | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
+  | --- | --- | --- | --- | --- |
+  | `renew_airfield` | 2.24 / 9 / 0 | 2.09 / 9 / 0 | 2.75 / 10 / 0.04 % | 3.27 / 10 / 0 |
+  | `renew_space` | 2.86 / 11 / 0.15 % | 2.99 / 10 / 0.36 % | 1.73 / 8 / 0 | 1.68 / 7 / 0 |
+  | `renew_strike` | 2.69 / 10 / 0.13 % | 2.10 / 10 / 0 | 2.24 / 12 / 0.74 % | 1.73 / 7 / 0 |
+
+- **The hull crop of `renew_strike`.** The real-bake suite takes the hull crop at (103, 143), not
+  at the densest-team window, which held three highlight pixels on the bunker's left wall: full
+  frame (88, 214), (88, 215) and (88, 217). There the Signal truth differs from the sentinel render
+  by 25, 25 and 24/255. Their key weight reads 0 (a pale grey-blue highlight, not paint the twin
+  can find), so the twin leaves them as they are. That is over the shared 20/255 rule for a pixel
+  with no key (`test_each_truth_differs_from_its_source_only_on_the_team_paint`), and the rule
+  stays as it is for every building. The three pixels are not hidden:
+  - the full-frame contract above counts them and passes;
+  - a 16 x 16 crop of the same bake from (80, 207) (`src_renew_strike_hull_bevel.png`,
+    `truth_signal_renew_strike_hull_bevel.png`) pins them at crop (8, 7), (8, 8) and (8, 10). The
+    twin's error there must stay at most 30/255
+    (`test_the_three_bevel_pixels_of_the_strike_hull_stay_within_their_bound`), so a regression
+    in that bevel still shows.
+- **In the game**: `tools/artgen/owned.tres` lists the three. Their sheets are `png`. The frames
+  and the cards are published with the manifest, and their SVG frames, cards and imports are
+  deleted.
+- **The pages.** PNG frames are keyed per player (`IsoSheetDef.keyed()`), so a building's
+  unkeyed `anim` frames gain a copy in their own faction's mirror class when it moves to PNG.
+  Canvases that are kept therefore still move the Lumen mirror page. The flat Lumen mirror page
+  goes from 2784 to 2855 rows. The relief pages are 3314 (cross), 3381 (Derrick) and 3323 (Lumen),
+  all under the 3544-row bound. The kit rooms are 698 (relief cross), 631 (relief Derrick), 689
+  (relief Lumen, from 845) and 586 (mission cross), all at least the 532 floor (`BAND_STANDARD`
+  468 + P744's 64).
+
+**Implementation note (row 109, 2026-12-08): the Flight Yard's light on its tower.**
+- Michael's airfield rule of 2026-12-07 (see the P645b note) holds for Ironward's Flight Yard
+  (`fossil_airfield`) too: no light and no mast on or by a landing pad; the light is on the tower.
+  - The pad crosses are `iron` (a dark cross, as the Glide Deck's), not `lamp`.
+  - The detail data's 16 small lamps on the pad edges (four a pad) are gone.
+  - The lamp on the steel mast's cab roof is the airfield's light. It grows from 0.1 to 0.18 tile
+    so it reads at zoom 1.
+  - The canvas is unchanged (384 x 206), so no page moves. Three low rust drums (under 0.3 tile) by
+    the front pad's corner stay: they are neither a light nor a mast.
+- `test_airfield_art` holds the rule for both airfields:
+  - the tower's topmost part is the light (`lamp` on the Flight Yard's mast, `mint` on the Glide
+    Deck's pylon);
+  - no model or detail part in a pad's zone rises over 0.3 tile or is of the light's material
+    (zone: within 0.47 tile of the centre on both axes for the square pad, 0.6 tile for the round
+    one). On the old model it fails ten times a pad.
+  - Each pad shows its own team ring (12 points, at least half), now on both airfields: the Flight
+    Yard's lamp-mark check went with the lamps.
+- The gates, on the published frames:
+  - TEAM_SHARE 16.52 % against the SVG key-band share 15.12 % + 2 = 17.12 % (16.42 % before);
+  - KRITISK 38.1 %;
+  - frames: hull 78,667 bytes, `dmg2` 43,517, shadow 1,848;
+  - pair with `renew_airfield` 0.821;
+  - 32 px spread 106 on every kit terrain;
+  - same scene green;
+  - the twin on the real bakes (mean / p99 / share over 12): Signal hull 2.88 / 12 / 0.89 %,
+    Signal `dmg2` 2.35 / 8 / 0.11 %, Kobolt hull 2.15 / 6 / 0.05 %, Kobolt `dmg2` 2.25 / 4 / 0;
+    fringe 0, no clipped sentinel.
+
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
   - The manifest and budgets (§5, §7).

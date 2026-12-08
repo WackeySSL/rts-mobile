@@ -1076,7 +1076,7 @@ adds (the body, the shadow and the card do not move).
   | Wind Park (`renew_power`) | 6 | 90 | both four-bladed rotors with their hubs, turning a quarter in 15 degree steps from a phase of 2.5, the second rotor three frames ahead of the first |
   | Turbine Hall (`power_plant`) | 4 | 90 | a two-armed fan (new: two steel arms and a hub) on each of the three fan housings, a quarter turn in 22.5 degree steps, each fan a frame ahead of the one before |
   | Deep Bore (`fossil_strike`) | 4 | 200 | a kelly rising 0.36 tile above the crown block's drum with a cross of lugs, and a cross of spokes on the drum's face, a quarter turn in 22.5 degree steps (new; the string itself stands inside the near corner posts, where a sprite over the body cannot be drawn right) |
-  | Dusk Array (`renew_strike`) | 4 | 220 | two mint sparks (new, on graphite halos) climbing 0.06 tile a frame from 2.33 tiles up, above the near ring beam's reach, two frames apart in phase, then starting again |
+  | Dusk Array (`renew_strike`) | 4 | 220 | one mint ready light (new) climbing the service gantry's near face, 0.45 tile a frame from 0.9 tile up, then starting again (2026-12-07; the Dusk Array was two sparks above its core before it became a launch site) |
   | Grid Hub (`renew_hq`) | 2 | 600 | a turning beacon on the mast: a mint bar on a dark housing, turned a quarter between frames (replaces the mast's mint box) |
   | Crew Hall (`renew_barracks`) | 2 | 600 | the same on the signal pole beside the door |
 
@@ -1084,15 +1084,15 @@ adds (the body, the shadow and the card do not move).
   no shift or turn hides a box), so the two lamps are beacons that turn; at 600 ms a frame the eye
   reads a blink.
 - **Where an element may stand.** The `Anim` sprite is drawn over the whole body, so nothing may stand
-  in front of it: the Deep Bore's string and the Dusk Array's glass core are hidden behind the
-  near columns, which is why they got a kelly and sparks above the occluders instead of an element
-  inside them. A static primitive that the element passes in front of or behind (the Relay Post's
+  in front of it: the Deep Bore's string is hidden behind the near columns, which is why it got a
+  kelly above the occluders instead of an element inside them (the Dusk Array's ready light climbs a
+  gantry face that nothing stands before). A static primitive that the element passes in front of or behind (the Relay Post's
   pole, the rotors' hubs, the Signal Mast's whip) is an `anim` primitive without a group, so that
   `ArtRender` sorts it with the element.
 - **The canvas.** One canvas for the part's frames, anchored at the footprint's centre; the generator
   keeps the anchor inside the canvas (P134), so the frame reaches down to it: the Signal Mast's is 90
   x 246, the Relay Post's 86 x 194, the Wind Park's 172 x 206, the Turbine Hall's 96 x 54, the Deep
-  Bore's 50 x 288, the Dusk Array's 36 x 212, the Grid Hub's 26 x 266 and the Crew Hall's 26 x 40
+  Bore's 50 x 288, the Dusk Array's 72 x 180, the Grid Hub's 26 x 266 and the Crew Hall's 26 x 40
   (px at 2x). Dropping the anchor from the crop would save most of the empty rows; it is left for
   P153 if the page needs it.
 - **Light.** The cuts of `ArtRender` suit box faces at 16 yaws. A box or a bar
@@ -1123,7 +1123,18 @@ adds (the body, the shadow and the card do not move).
 - **Originality.** The Signal Mast's slatted panel and the Relay Post's array faces turn on a mast
   (the "radar dish" Michael asked for; not a dome), rotors turn, fans turn; a beacon bar turns. No
   rocket rising from silo doors, no beam from orbit: the launch points are where the Deep Bore's
-  lance and the Dusk Array's net will start.
+  lance and the Dusk Array's light seed start; the Dusk Array's missile stays on its pad (2026-12-07),
+  its `launch` emitter is the missile's tip.
+
+### Grounded Facet buildings (Michael, 2026-12-07)
+Michael rejected the first 3D renders of the Zenith (`renew_space`) and the Dusk Array
+(`renew_strike`) as too spaceship-like and set the rule: **grounded, down-to-earth buildings that
+show what they do.** It is a look rule only (ids, names and gameplay are unchanged): the Zenith is
+the satellite's ground station (a lab and office complex with a large dish and an antenna mast), the
+Dusk Array a launch site with its missile standing ready. Real-world forms in the faction's own white
+ceramic, glass, blue-grey and graphite, team colour only where the model puts it (option A). The
+models, the anim frame counts (12 at 200 ms and 4 at 220 ms), the emitter kinds and their order are
+the ones the game code reads; only their geometry changed.
 
 ### Damage stages (P158a)
 **P202 (ADR 0034, Michael 2026-11-09): SKADET has no picture.** The generator writes no `dmg1` frame
@@ -1570,7 +1581,7 @@ which is the wall with the door.
 | `renew_factory` | Motor Hall | 3x3 | A wide tall white hangar with a broad team band round its walls under a long glazed roof with chamfered shoulders and team light rails, three hexagonal vents with mint lamps along its ridge, a tall dark two-leaf sliding gate with titanium slats in the middle of its front wall and a second in the middle of its east wall under the team band with a team light post either side, and mint guide lights on the apron. |
 | `renew_radar` | Relay Post | 2x2 | A low white hexagonal relay house with a glass band and a wide team band beside a slim titanium pole with team rings that carries three upright hexagonal phased-array faces, each a blue-grey panel in a team-coloured frame, turned alternately to the front and to the side. |
 | `renew_defence` | Rail Battery | 1x1 | A squat white hexagonal plinth with a team band carrying a low hexagonal gun head with a team ring and one long thin titanium rail barrel in a white sleeve with three graphite coil collars and a muzzle ring. |
-| `renew_strike` | Dusk Array | 3x3 | An open square frame of four tall white hexagonal columns with two team rings each and graphite caps, joined at their tops by a ring of graphite bars with a team light strip and a mint node under each bar, standing round a hexagonal capacitor core of stacked white drums with a team band, a glass ring and a mint cap. |
+| `renew_strike` | Dusk Array | 3x3 | A grounded launch site on a graphite plate: a hardened graphite launch pad with a titanium blast wall behind it and a white missile standing ready on it, a slim team band round its body and a long pointed nose, four small graphite fins, a lattice service gantry beside it on the right with platforms, a team band and an umbilical arm that reaches the missile and a ready light that climbs it, a low bunker with a blast door at the front left and two white propellant tanks with team rings on the right. |
 
 - **The look** is white ceramic on graphite: every building stands on a graphite plate, its walls
   are ceramic (white where the light falls on them), each roof a white lid over a recessed team
@@ -1594,7 +1605,7 @@ which is the wall with the door.
 | `renew_factory` | 384 x 332 | (192, 139) | 454 x 216 | 94 | 80-150 | 7.3 |
 | `renew_radar` | 256 x 258 | (128, 130) | 260 x 132 | 91 | 50-100 | 8.3 |
 | `renew_defence` | 128 x 104 | (64, 39) | 184 x 94 | 43 | 40-60 | 10.3 |
-| `renew_strike` | 384 x 388 | (192, 195) | 480 x 242 | 109 | 80-150 | 9.4 |
+| `renew_strike` | 384 x 314 | (192, 122) | 456 x 230 | 108 | 80-150 | 6.9 |
 
 - **Team colour** is about 7 to 11 % of a default view (the pin is 6.5 to 12.5 %): light bands the
   height of a window (the Grid Hub's two, the halls' bands, the tanks' rings, the nacelle and tower
@@ -1625,14 +1636,15 @@ which is the wall with the door.
   px at 2x with the pivot at (102, 70), which the sheet's mount puts 0.66 tile above the footprint's
   centre. The team share counts the default head, facing the Lumen Accord's south-west (`d10`).
 - **The Dusk Array is neither a spire nor a dish** (CLAUDE.md, Legal; ADR 0023 section 10:
-  no glowing crystal spire, no ion-cannon dish). It is an open square frame: four tall white
-  hexagonal columns with two team rings each and graphite caps, joined at their tops by a ring of
-  graphite bars with a team light strip and a mint node under each bar, standing round a hexagonal
-  capacitor core of stacked drums that stays lower than the ring. It has no sphere, no wedge, no
-  tapered prism and no upright disc; `tests/art` pins that, and that the frame is open (its members
-  cover 35 % of the box they stand in on average, 42 % at most, and under 10 % above the core).
-  The columns are plain: no stack of discs, which would be a coil tower (the Originality rule bans
-  tesla-coil towers).
+  no glowing crystal spire, no ion-cannon dish). Since 2026-12-07 (Michael: grounded buildings that
+  show what they do) it is a grounded launch site: a hardened graphite pad with a titanium and a
+  graphite blast wall, a white missile standing ready on it (a round body with a team band, a
+  long tapered nose of twelve sides on a body of the same width, four small fins), a lattice
+  service gantry with an umbilical arm, a low bunker with a blast door and two white propellant
+  tanks with team rings. The missile is the tallest thing on the plate and its tip is the sheet's
+  `launch` emitter, where the light seed starts. It has no sphere, no upright disc and the one
+  wedge is the pad's ramp; `tests/art` pins that and the emitter. The columns of the old open frame
+  are gone.
 - **Heights** follow Spec 05: the Grid Hub, the Motor Hall and the Dusk Array are the tall ones
   (80 to 150 px), the Salt Hall stays under 80, the Wind Park, the Crew Hall and the Relay
   Post are 50 to 100 px and the Rail Battery 40 to 60.
@@ -1710,19 +1722,21 @@ is on, paused or not yet fired. Each is placed from primitives in
   so the Zenith is a round stepped tower with a flat lid and no tip light: a white tower with a solar
   collar. Both are judged on the phone ("Open points for Michael"). Michael chose "tower" for the
   Zenith on 2026-11-12, so the GDD now says "a white tower with a solar collar". The GDD's Derrick
-  League line is his and stays as it is until he answers.
+  League line is his and stays as it is until he answers. **Superseded for the Zenith on 2026-12-07
+  (Michael: grounded buildings that show what they do):** the Zenith is now the satellite's ground
+  station, a research and control centre with a large dish (the bullet "The Zenith is a grounded
+  control centre" below and "Grounded Facet buildings"); the tower, the collar and the lift are gone.
 
 | Type id | Name | Footprint | Silhouette (the model's `silhouette` line) |
 | --- | --- | --- | --- |
 | `fossil_space` | Skyrig | 3x3 | A tall open steel gantry like a goalpost, two lattice posts with team brackets and a heavy hoist beam standing at the back of a concrete deck with a team band, a squat olive satellite capsule in a rail cradle between the posts, a flat control bunker under a rust roof with a wide team band and three olive gas bottles with team rings in front. |
-| `renew_space` | Zenith | 3x3 | A tall slim white round tower in three stepped drums cut by team rings on a graphite plinth with a team ring, four low white buttress fins at its foot and a flat graphite and glass crown under a white lid, a wide hexagonal dark solar collar of graphite panels in a titanium frame riding up and down the shaft, a low white hexagonal control house with a team band and a mint light, and two small white tanks with team rings. |
+| `renew_space` | Zenith | 3x3 | A grounded research and control centre on a graphite plate: a three-storey white lab wing with a glass ribbon and a team band at the back, a long two-storey office block in front with its own glass ribbon and team band and a glazed entrance under a canopy, a slim lattice antenna mast with two blinking mint lamps on the right, and above the lab roof on a short pedestal a large white satellite dish that slews slowly on its mount. |
 
 - **The lift is the animation.** The `anim` part is one group, `lift`, that moves straight up and
   down (`shift 0 0 dz`, no turn): the Skyrig's satellite capsule in its cradle climbs the rails of the
-  gantry from the launch pad to just under the hoist beam, the Zenith's solar collar rides up the
-  shaft from the fins at its foot to the middle of the tower. The Skyrig has 16 frames at 150 ms
-  (2.4 s a loop, steps up to 0.30 tile), the Zenith 12 at 200 ms (2.4 s, steps up to 0.36 tile, 14 px
-  at zoom 1, so it runs at 5 frames a second: the row budget came first, more frames would cost more rows). A loop is one rise and one fall on a cosine; the frames of the fall are sampled
+  gantry from the launch pad to just under the hoist beam, the Zenith's large dish does not lift: it
+  slews (below). The Skyrig has 16 frames at 150 ms (2.4 s a loop, steps up to 0.30 tile); the
+  Zenith keeps its 12 frames at 200 ms (2.4 s a loop). A loop is one rise and one fall on a cosine; the frames of the fall are sampled
   half a step after those of the rise, so no two frames are the same picture (a mirrored loop would
   bake every frame twice). Frame 0 is the lift at rest, standing on a member of the body (the pad,
   the fins); no step is above 0.37 tile; at the top the lift stays under the beam (3.32 tiles) or the
@@ -1742,7 +1756,7 @@ is on, paused or not yet fired. Each is placed from primitives in
 | Type id | Hull canvas | Anchor | Shadow canvas | Lift canvas | KRITISK patch (cut row) | Height | Team share, % |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `fossil_space` | 384 x 438 | (192, 246) | 392 x 198 | 88 x 272 | 378 x 368 (392) | 143 | 9.8 |
-| `renew_space` | 384 x 410 | (192, 218) | 410 x 194 | 142 x 230 | 378 x 296 (367) | 142 | 7.9 |
+| `renew_space` | 384 x 366 | (192, 174) | 548 x 230 | 132 x 280 | 378 x 346 (343) | 139 | 8.8 |
 
 - **The Skyrig is an open gantry.** A goalpost of two lattice posts (two legs each, rungs and
   diagonals between them, team brackets on the legs) and a heavy steel hoist beam with a dark housing
@@ -1753,33 +1767,34 @@ is on, paused or not yet fired. Each is placed from primitives in
   bottles with team rings, joined to the pad by a pipe. It is open (its members cover about a seventh
   of the box they stand in between the deck and the beam, 0.15 on average, and `tests/art` pins at
   most 0.25), and a solid spire is not allowed (no spire, "Palette per faction").
-- **The Zenith is a plain round tower.** Three stepped round drums, each cut by a team ring, on a
-  graphite plinth with a team ring, four low white buttress fins, a flat graphite and glass crown
-  under a white lid. It tapers by steps, never to a point, it has no four-sided prism and no lamp or
-  team cap at its tip (the tip is a lid 0.06 tile thick); "Palette per faction" bans the spire that
-  is another game's tower, and `tests/art` pins all four. The collar is a flat hexagon a tile and a
-  third wide, built as solar panels: a blue-grey frame round a dark graphite panel face crossed by
-  four blue-grey mullions, a white hub on the shaft and two mint lights on the hexagon's flats at
-  +x and -x. It is the one wide member, so the tower reads as a tower with a collar and not as a dish.
-  The glass band under the lid stays for now: a pale band under a lid is also what a lighthouse has,
-  and whether the Zenith reads as one is for the phone ("Open points for Michael"). A low white
-  hexagonal control house and two small tanks stand in front, as the Lumen Accord's refinery's do.
+- **The Zenith is a grounded control centre (Michael, 2026-12-07).** The satellite's ground station:
+  a three-storey white lab wing at the back with a glass ribbon and a team band, a long two-storey
+  office block in front with its glass ribbon, a team band and a glazed entrance under a canopy, a
+  plant room with louvres and a lattice antenna mast with two mint-lit platforms on the right
+  (a slim graphite core up the lattice, so the mast holds together at 32 px), and
+  on the lab roof, on a short pedestal, a large white satellite dish (a bowl 1.3 tiles across with a
+  blue-grey face and a feed horn on a boom). White ceramic, glass and blue-grey, real-world
+  architecture; no tower, no rocket and nothing of a spacecraft. The dish is the `anim` part: it
+  slews about the vertical axis through its mount, 30 degrees one way and back in 12 frames at 200 ms
+  (a slow turn out and a slower one home, so no two frames are the same picture), and rests on the
+  pedestal's top (`tests/art` pins both). The mast keeps a mint lamp at its tip (it is a mast, not
+  a lighthouse; the lighthouse worry of the round tower is gone).
 - **Team colour** is about 8 to 10 % of a default view (the pins are 7 to 13 % and 6.5 to 12.5 %,
   in every frame of the lift): the Skyrig's deck band, its bunker band, the posts' brackets and the
-  rings on the bottles and on the pod; the Zenith's four rings (plinth, three on the shaft), the rings
-  of the tanks and the house band. No roof is a team plate (`test_artgen_plates.gd`).
+  rings on the bottles and on the pod; the Zenith's three bands (the lab wing's, the office block's, the plant room's) and its two
+  entrance posts. No roof is a team plate (`test_artgen_plates.gd`).
 - **KRITISK.** The Skyrig loses the top half of its right post (its rails go, the pieces left
   bend), its beam sags to that side, charred, and the left post stands; the deck band, the bunker band
   and the bottles' rings are charred (the key share of the stage is 0.32 of the intact one, band 0.20
-  to 0.50). The Zenith's upper drum and its crown snap off and lie on the base disk behind-left of the
-  tower, resting on it, the glass band blown, with a jagged stump on the lower tower; the plinth ring,
-  the house band and the tanks' rings are charred (0.46). Debris rests on a surface: every piece a
+  to 0.50). The Zenith's lab roof is broken
+  open, the dish and its pedestal gone and the mast's top bent over, the glass ribbons blown, half of the
+  office band and both entrance posts charred (0.41). Debris rests on a surface: every piece a
   stage-2 pose moves touches something that stays or a piece that touches it (`tests/art` pins it).
   The patches reach low, down to the front of each body, which costs 14 to 32 rows over a patch of
   the top alone; the 2 to 4 typed damage points sit on the bunker, a bottle and a post (the Skyrig)
-  and on the house, the shaft and a tank (the Zenith).
-- **The launch point.** Both models name a `launch` emitter above the tower (the Skyrig's beam, the
-  Zenith's crown), which the strike effects use for a building with a strike; the Reveal has no aim, so
+  and on the lab roof, the plant room and the office (the Zenith).
+- **The launch point.** Both models name a `launch` emitter (the Skyrig's beam, the
+  Zenith's dish, the middle of its face at rest), which the strike effects use for a building with a strike; the Reveal has no aim, so
   the effects row of the sweep chooses what to show (P235 and P272 own that). The sweep is no rocket:
   no rocket rises from a gantry or a silo (STYLE "Building life").
 - **Page rows** (P236, ADR 0036 section 15; the pins are in `tests/view/test_iso_atlas_budget.gd`):
@@ -1791,8 +1806,8 @@ is on, paused or not yet fired. Each is placed from primitives in
 - **Readability.** Each default view is identifiable at 32 px in greyscale (a body and a spread of
   tones, `test_artgen_readability.gd`) and reads apart from the other 17 buildings: the largest
   overlap with any of them is 0.64 for the Skyrig (the Zenith) and 0.75 for the Zenith (the Signal
-  Mast: a tall thin tower on a plate), and the pin is 0.8. The Skyrig is a wide frame with a
-  capsule, the Zenith one slim column with a wide collar.
+  Mast: a tall thin tower on a plate), and the pin is 0.8 (the Zenith is now a low block complex with a dish and a
+  mast: 0.53 against the Derrick League's headquarters).
 - **Judge it in the gallery.** The Build page lists them with the other buildings, in the order of the
   model files (the Derrick League's nine, then the Lumen Accord's nine) with a tank in front and
   behind, at zoom 1, 0.75 and 1.5 in the Signal and the Arktisk triad on grass and sand; the lift
@@ -1835,17 +1850,18 @@ follow the anti-air building in each faction's roster (Structures tab; each need
 | Model | Silhouette |
 | --- | --- |
 | `fossil_airfield` | A flat concrete apron with four square landing pads ringed in team orange at its corners, a long low concrete hangar under a rust roof with a wide team band between them, and a slim open steel mast with a team-banded lamp cab at its edge, beside two olive fuel drums with team rings. |
-| `renew_airfield` | A raised graphite and white deck with four round landing discs ringed in team cyan at its corners, a low white hexagonal terminal with a glass ribbon and a team band at its centre, a slim white pylon with a flat-lidded glass cab beside it, and two white battery cabinets with team stripes. |
+| `renew_airfield` | A raised graphite and white deck with four round landing discs ringed in team cyan at its corners, a low white hexagonal terminal with a glass ribbon and a team band at its centre, a slim white pylon with a flat-lidded glass cab beside it and a mint beacon on its lid, and two white battery cabinets with team stripes. |
 
 - **Four pads are the point.** `BuildingDef.pad_offsets` puts the pads on the four corner cells of the footprint,
   so each model has one flat pad at the centre of each corner cell, ringed in team colour (the group `padring`;
   `tests/art/test_airfield_art.gd` pins the four centres against the data). The Flight Yard's pads are concrete
-  squares in an iron frame with a lamp cross; the Glide Deck's are round white discs on a titanium rim with a mint
-  lamp. A pad is flat (0.1 to 0.2 tile), so an aircraft that stands on it hides nothing of the building.
+  squares in an iron frame with a dark iron cross; the Glide Deck's are round white discs on a titanium rim with a
+  dark cross. No pad carries a lamp, and no mast or light stands on or by one (Michael, 2026-12-07: a lamp does not
+  stand on a landing pad; each airfield's light is on its tower). A pad is flat (0.1 to 0.2 tile), so an aircraft that stands on it hides nothing of the building.
 - **What stands between the pads.** The Flight Yard has a long low concrete hangar under a rust roof with a wide team
-  band between two wall segments, an open four-legged steel mast with a team-banded lamp cab, and two olive fuel
+  band between two wall segments, an open four-legged steel mast with a team-banded cab and a lamp on its roof, and two olive fuel
   drums with team rings. The Glide Deck has a low white hexagonal terminal with a glass ribbon and a team band, one
-  slim white pylon with a flat-lidded glass cab (no tip light, no spire) and two white battery cabinets with team
+  slim white pylon with a flat-lidded glass cab and a mint beacon on its lid (no spire) and two white battery cabinets with team
   stripes, all on a graphite plinth deck.
 - **Team colour.** The pad rings, the hangar and cab bands (Flight Yard), the terminal band, pylon ring and cabinet
   stripes (Glide Deck). Team share of the default view at zoom 1: 8.8 % (Flight Yard) and 10.2 % (Glide Deck), in the
@@ -2756,7 +2772,7 @@ in doubt, choose a plainer real-world form.
 | Burst Stack | A tall poured-concrete pedestal on a wide pad with a team band and a ladder stub, carrying a round drum head whose top holds a close bundle of four steel barrels slanted steeply skyward, bound by a rust collar and a team ring. | `iso/fossil/bld/fossil_aa_{hull,shadow}.svg`, `fossil_aa_head_d00..d15.svg`, 128 wide |
 | Sky Needle | A slim white hexagonal column with a team band and a mint lamp, carrying a small hexagonal head from which one very long thin glass needle leans steeply skyward, braced by a ceramic strut and ringed by three graphite collars. | `iso/renew/bld/renew_aa_{hull,shadow}.svg`, `renew_aa_head_d00..d15.svg`, 128 wide |
 | Flight Yard | A flat concrete apron with four square landing pads ringed in team orange at its corners, a long low concrete hangar under a rust roof with a wide team band between them, and a slim open steel mast with a team-banded lamp cab at its edge, beside two olive fuel drums with team rings. | `iso/fossil/bld/fossil_airfield_{hull,dmg2,shadow}.svg`, 384 wide, 3 x 3 |
-| Glide Deck | A raised graphite and white deck with four round landing discs ringed in team cyan at its corners, a low white hexagonal terminal with a glass ribbon and a team band at its centre, a slim white pylon with a flat-lidded glass cab beside it, and two white battery cabinets with team stripes. | `iso/renew/bld/renew_airfield_{hull,dmg2,shadow}.svg`, 384 wide, 3 x 3 |
+| Glide Deck | A raised graphite and white deck with four round landing discs ringed in team cyan at its corners, a low white hexagonal terminal with a glass ribbon and a team band at its centre, a slim white pylon with a flat-lidded glass cab beside it and a mint beacon on its lid, and two white battery cabinets with team stripes. | `iso/renew/bld/renew_airfield_{hull,dmg2,shadow}.svg`, 384 wide, 3 x 3 |
 | Draft Shop | A low concrete drafting hall under a long barrel-vault rust roof with a wide team band between its wall segments, and in front of it an open steel test cradle that holds a fat olive bomb casing with two team rings and a rust fin, beside a squat round concrete pressure tank with a team band. | `iso/fossil/bld/fossil_engineering_{hull,dmg2,shadow}.svg`, 256 wide, 2 x 2 |
 | Lens Works | A low round white workshop drum with a glass ribbon, a wide team band and a stepped lid, and beside it a long white optical bench with a team band carrying one large round glass lens in a team-coloured ring on a slim titanium pedestal. | `iso/renew/bld/renew_engineering_{hull,dmg2,shadow}.svg`, 256 wide, 2 x 2 |
 | Weld Shed | An open steel gantry bay on four riveted posts under a shallow steel roof on a rust rim with a team fascia, a welding arm hanging in front of the fascia that swings an arc-bright torch over a dark service plate, and in front of it a rack of three tall olive gas bottles with team collars beside a slim lamp post. | `iso/fossil/bld/fossil_weld_shed_{hull,anim_f<K>,dmg2,shadow}.svg`, 256 wide, 2 x 2, 8 anim frames |
@@ -2769,8 +2785,8 @@ in doubt, choose a plainer real-world form.
 | Motor Hall | A wide tall white hangar with a broad team band round its walls under a long glazed roof with chamfered shoulders and team light rails, three hexagonal vents with mint lamps along its ridge, a tall dark two-leaf sliding gate with titanium slats in the middle of its front wall and a second in the middle of its east wall under the team band with a team light post either side, and mint guide lights on the apron. | `iso/renew/bld/renew_factory_{hull,shadow}.svg`, 384 wide |
 | Relay Post | A low white hexagonal relay house with a glass band and a wide team band beside a slim titanium pole with team rings that carries three upright hexagonal phased-array faces, each a blue-grey panel in a team-coloured frame, turned alternately to the front and to the side. | `iso/renew/bld/renew_radar_{hull,shadow}.svg`, 256 wide |
 | Rail Battery | A squat white hexagonal plinth with a team band carrying a low hexagonal gun head with a team ring and one long thin titanium rail barrel in a white sleeve with three graphite coil collars and a muzzle ring. | `iso/renew/bld/renew_defence_{hull,shadow}.svg`, `renew_defence_head_d00..d15.svg`, 128 wide |
-| Dusk Array | An open square frame of four tall white hexagonal columns with two team rings each and graphite caps, joined at their tops by a ring of graphite bars with a team light strip and a mint node under each bar, standing round a hexagonal capacitor core of stacked white drums with a team band, a glass ring and a mint cap. | `iso/renew/bld/renew_strike_{hull,shadow}.svg`, 384 wide |
-| Zenith | A tall slim white round tower in three stepped drums cut by team rings on a graphite plinth with a team ring, four low white buttress fins at its foot and a flat graphite and glass crown under a white lid, a wide hexagonal dark solar collar of graphite panels in a titanium frame riding up and down the shaft, a low white hexagonal control house with a team band and a mint light, and two small white tanks with team rings. | `iso/renew/bld/renew_space_{hull,shadow}.svg`, 384 wide, the lift `renew_space_anim_f<K>.svg`, 12 frames, 142x230 |
+| Dusk Array | A grounded launch site on a graphite plate: a hardened graphite launch pad with a titanium blast wall behind it and a white missile standing ready on it, a slim team band round its body and a long pointed nose, four small graphite fins, a lattice service gantry beside it on the right with platforms, a team band and an umbilical arm that reaches the missile and a ready light that climbs it, a low bunker with a blast door at the front left and two white propellant tanks with team rings on the right. | `iso/renew/bld/renew_strike_{hull,shadow}.svg`, 384 wide |
+| Zenith | A grounded research and control centre on a graphite plate: a three-storey white lab wing with a glass ribbon and a team band at the back, a long two-storey office block in front with its own glass ribbon and team band and a glazed entrance under a canopy, a slim lattice antenna mast with two blinking mint lamps on the right, and above the lab roof on a short pedestal a large white satellite dish that slews slowly on its mount. | `iso/renew/bld/renew_space_{hull,shadow}.svg`, 384 wide, the lift `renew_space_anim_f<K>.svg`, 12 frames, 142x230 |
 | Infantry rally flag | A slim metal pole standing up from a round foot plate with a small triangular pennant, over a round ring on the ground. | `flags/rally_infantry_{hull,team}.svg`, 128x128 |
 | Vehicles rally flag | A slim metal pole standing up from a square foot plate with a wide notched swallowtail banner, over a square frame on the ground. | `flags/rally_vehicles_{hull,team}.svg`, 128x128 |
 | Tab, item and glyph icons | Three tab pictograms, eleven build tile icons and thirty-eight glyphs, one silhouette each. | `icons/<kind>_<name>.svg`, 128x128, import scale 1.0, see "Icons and glyphs" |
@@ -4628,3 +4644,5 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-03 | v1.120 (P889, lane s7, v1.119 is P884's; plan `docs/plans/2026-12-01-projectile-look.md`, "Combat effects", final version note): the projectile look set P881 to P889 is complete. The "Combat effects" section is rewritten as one current spec (the shot classes with launch, flight and impact and the data fields that set them; the retired shell pill and rocket sticker are gone from it) and the gallery gets a **Shots** page showing each piece by the match's own planners (`FlashPlan.add_muzzle`, `add_impact` and `ProjectileExhaust.nozzle_back` moved out of the layers for it, no change of look). Approvals recorded in the rows above: P882, P883, P885b and P888 by Michael on 2026-12-02, P886 and P884 on 2026-12-03; P881 (the bodies, judged through P882) and P887 (the bomb) carry no approval line of their own. Look of the whole set (P881–P889) approved by Michael 2026-12-03, which covers P881 and P887 too. |
 | 2026-12-03 | v1.121 (P281, lane s7, v1.120 is P889's; plan `docs/plans/2026-11-09-ground-support.md`, "Life effects", "Repair effects"): the repair buildings and medics get their effects from `REPAIRED`: welding flashes and sparks, the Drone Dock's drone out and back, a warm or mint glow on a healed unit; a new shader mode (7, tinted glow), `glow_tints` and turned JET streaks; numbers in `data/life_settings.tres` (`repair_*`); live rows on the gallery's Life page. Look approved by Michael 2026-12-03. |
 | 2026-12-07 | v1.122 (P609 and P609b, lane s10, v1.121 is P281's; "Treadline UI look", new subsection "HUD corners v3"): the battle HUD's own controls in the file's square look, with Michael's approvals (P609 2026-12-03: round BUILD kept, power green #6D8745; P609b 2026-12-07: the strike foot inside its ring, `GroupKey`, `HudPlate`). |
+| 2026-12-07 | v1.123 (P645b, art-director, Michael's grounded-buildings rule): the Zenith (`renew_space`) is a grounded control centre (lab wing, office block, a large slewing dish on the roof, a lattice mast; the lift is gone, the dish is the `anim`, 12 frames at 200 ms) and the Dusk Array (`renew_strike`) a launch site with a missile standing ready (its `launch` emitter at the tip; the `anim` is one ready light climbing the gantry, 4 frames at 220 ms). STYLE: the Buildings and space-centre rows, the canvas rows, the Dusk Array and Zenith bullets, "Grounded Facet buildings". |
+| 2026-12-08 | v1.124 (row 109, lane s7, v1.123 is P645b's; "The airfields"): the Flight Yard (`fossil_airfield`) follows Michael's airfield rule of 2026-12-07: its pad crosses are dark iron, not lamps, its 16 pad-edge lamps are gone, and its light is the lamp on the steel mast's cab roof, made larger (0.18 tile) so it reads at zoom 1. `test_airfield_art` keeps both airfields' lights on their towers and every pad clear of lights and masts. |
