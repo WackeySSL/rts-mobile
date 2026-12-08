@@ -21,6 +21,7 @@ func _ready() -> void:
 	title.text = tr(MainMenuText.RESTORING)
 	title.theme_type_variation = &"MenuTitle"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(title)
 	_bar = ProgressBar.new()
 	_bar.theme_type_variation = &"MenuXpBar"

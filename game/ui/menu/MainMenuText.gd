@@ -9,6 +9,12 @@ const SIDE_FOSSIL: StringName = &"MAIN_SIDE_FOSSIL"
 const SIDE_RENEW: StringName = &"MAIN_SIDE_RENEW"
 const VS: StringName = &"MAIN_VS"
 const CONTINUE: StringName = &"MAIN_CONTINUE"
+const PLAY: StringName = &"MAIN_PLAY"
+const MORE: StringName = &"MAIN_MORE"
+const CREDITS: StringName = &"MAIN_CREDITS"
+const MISSIONS_HINT: StringName = &"MAIN_MISSIONS_HINT"
+const SKIRMISH_HINT: StringName = &"MAIN_SKIRMISH_HINT"
+const TUTORIAL_HINT: StringName = &"MAIN_TUTORIAL_HINT"
 const MISSIONS: StringName = &"MAIN_MISSIONS"
 const SKIRMISH: StringName = &"MAIN_SKIRMISH"
 const TUTORIAL: StringName = &"MAIN_TUTORIAL"
@@ -17,7 +23,6 @@ const SETTINGS: StringName = &"MAIN_SETTINGS"
 const RANK_ITEM: StringName = &"MAIN_RANK_ITEM"
 const RANK_HINT: StringName = &"MAIN_RANK_HINT"
 const RANK: StringName = &"MAIN_RANK"
-const PROFILE: StringName = &"MAIN_PROFILE"
 const CARD: StringName = &"MAIN_CARD"
 const NEXT: StringName = &"MAIN_NEXT"
 const UNLOCK_MAP: StringName = &"MAIN_UNLOCK_MAP"
@@ -30,6 +35,9 @@ const COPYRIGHT: StringName = &"MAIN_COPYRIGHT"
 const RESTORING: StringName = &"MAIN_RESTORING"
 const RESTORE_CANCEL: StringName = &"MAIN_RESTORE_CANCEL"
 const RESTORE_FAILED: StringName = &"MAIN_RESTORE_FAILED"
+const FULL_SCREEN: StringName = &"MAIN_FULL_SCREEN"
+const ADD_HOME: StringName = &"MAIN_ADD_HOME"
+const ADD_HOME_HINT: StringName = &"MAIN_ADD_HOME_HINT"
 
 const ENGLISH: Dictionary[StringName, String] = {
 	TITLE: "TREADLINE",
@@ -38,6 +46,12 @@ const ENGLISH: Dictionary[StringName, String] = {
 	SIDE_RENEW: "FACET",
 	VS: "vs",
 	CONTINUE: "CONTINUE",
+	PLAY: "PLAY",
+	MORE: "MORE",
+	CREDITS: "CREDITS & LICENCES",
+	MISSIONS_HINT: "%d / %d done",
+	SKIRMISH_HINT: "You against the computer",
+	TUTORIAL_HINT: "%d lessons",
 	MISSIONS: "MISSIONS",
 	SKIRMISH: "SKIRMISH",
 	TUTORIAL: "TUTORIAL",
@@ -46,7 +60,6 @@ const ENGLISH: Dictionary[StringName, String] = {
 	RANK_ITEM: "RANK",
 	RANK_HINT: "RANK · %s",
 	RANK: "RANK %d  %s",
-	PROFILE: "COMMANDER · RANK %d · %s",
 	CARD: "COMMANDER",
 	NEXT: "NEXT UNLOCK",
 	UNLOCK_MAP: "%s at rank %d",
@@ -59,6 +72,9 @@ const ENGLISH: Dictionary[StringName, String] = {
 	RESTORING: "Restoring your match",
 	RESTORE_CANCEL: "CANCEL",
 	RESTORE_FAILED: "That match could not be restored. It has been discarded.",
+	FULL_SCREEN: "FULL SCREEN",
+	ADD_HOME: "ADD TO HOME SCREEN",
+	ADD_HOME_HINT: "Tap Share, then Add to Home Screen.",
 }
 
 static var _registered: bool = false
