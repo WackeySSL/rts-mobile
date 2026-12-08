@@ -19,9 +19,14 @@ var text: String = "":
 	set = set_text
 var label_variation: StringName = &"Label":
 	set = set_label_variation
-## Whether the player asked for less motion; read from `MenuPrefs` at ready. Tests set it.
+## Whether the player asked for less motion: `MenuPrefs.reduced_effects`, read again each time the
+## line comes into view and on `follow_prefs` (the pause menu calls it when its Settings overlay
+## closes), so a switch made mid-match counts at once.
 var reduced: bool = false:
 	set = set_reduced
+## Tests: -1 follows the prefs; 0 or 1 holds `reduced` false or true, whatever the prefs say.
+var forced_reduced: int = -1:
+	set = set_forced_reduced
 
 var _line: TextLine = TextLine.new()
 var _text_px: float = 0.0  ## The whole text's width, px.
@@ -35,12 +40,12 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS  # UI motion: never held by a tree pause.
 	resized.connect(_refit)
-	visibility_changed.connect(_refit)
+	visibility_changed.connect(_on_visibility)
 	set_process(false)
 
 
 func _ready() -> void:
-	reduced = MenuPrefs.reduced_effects()
+	follow_prefs()
 	_reshape()
 
 
@@ -83,6 +88,23 @@ func set_label_variation(value: StringName) -> void:
 func set_reduced(value: bool) -> void:
 	reduced = value
 	_refit()
+
+
+func set_forced_reduced(value: int) -> void:
+	forced_reduced = value
+	follow_prefs()
+
+
+## Reads the player's Reduced effects again (or the test's `forced_reduced`) and refits.
+func follow_prefs() -> void:
+	reduced = MenuPrefs.reduced_effects() if forced_reduced < 0 else forced_reduced == 1
+
+
+func _on_visibility() -> void:
+	if is_visible_in_tree():
+		follow_prefs()  # It refits.
+	else:
+		_refit()
 
 
 ## How far the whole text reaches past this control, px (0 when it fits).

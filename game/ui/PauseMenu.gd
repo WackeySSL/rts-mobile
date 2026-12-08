@@ -723,7 +723,8 @@ func _open_overlay(screen: MenuScreen) -> void:
 func _on_help_changed(_screen: MenuScreen) -> void:
 	if _help != null and _help.depth() < 2:
 		_close_help()
-		_show_chips()  # The Settings screen may have changed the audio steps.
+		_show_chips()  # The Settings screen may have changed the audio steps,
+		_mission.follow_prefs()  # and Reduced effects (a long objective line stops or runs).
 		_place_banner()
 		if visible and _resume != null:
 			_resume.grab_focus()

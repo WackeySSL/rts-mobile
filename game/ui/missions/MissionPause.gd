@@ -66,6 +66,13 @@ func fill(
 		_glyphs[objective].texture = load(GLYPHS % MissionCardWords.glyph(snap, objective))
 
 
+## Reads the player's Reduced effects again on every line (the Settings overlay may have switched
+## it while the menu stood).
+func follow_prefs() -> void:
+	for text: TickerLabel in _texts:
+		text.follow_prefs()
+
+
 ## Line `index`'s text and glyph, for the tests ("" and null for a hidden line).
 func line_text(index: int) -> String:
 	var shown: bool = index < _texts.size() and (_texts[index].get_parent() as Control).visible
