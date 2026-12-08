@@ -134,8 +134,6 @@ const STILL_SCROLLS: Dictionary[StringName, StringName] = {
 	&"how_to_play_section": &"NS17",
 	&"licences_list": &"NS18",
 	&"licence_text": &"NS18",
-	&"pause": &"NS20",
-	&"pause_mission": &"NS20",
 	&"result_skirmish_offer": &"NS21",
 	&"result_mission": &"NS21",
 	&"result_worst": &"NS21",
