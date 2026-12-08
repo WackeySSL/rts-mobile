@@ -157,6 +157,51 @@ func test_a_sideways_screen_with_too_little_room_keeps_one_pane() -> void:
 	)
 
 
+## Text is never cut (Michael): every value's word, and its RANK note where it can be locked, fits
+## its box at the four floor phones, locked (rank 1) and open (top rank). `name_label` clips, so a
+## word that outgrows the box would vanish silently; this keeps it from happening. A word that
+## cannot fit gets the running `TickerLabel` (NS20), not a clip.
+func test_every_value_and_its_rank_note_fit_the_box_at_the_floor_phones() -> void:
+	for profile_name: StringName in UiProfiles.smallest_phone():
+		for rank: int in [1, 99]:
+			_progression.rank_now = rank
+			await _open(UiProfiles.smallest_phone()[profile_name])
+			for key: StringName in [&"side", &"map", &"level"]:
+				for _step: int in _screen._ids(key).size():
+					await await_idle_frame()
+					_assert_fits(_stepper(key), "%s rank %d %s" % [profile_name, rank, key])
+					_stepper(key).next.pressed.emit()
+			_close()
+			UiScale.clear_override()
+
+
+func _assert_fits(row: MenuStepper, label: String) -> void:
+	var box: Rect2 = row.value.get_global_rect().grow(TOLERANCE_PX)
+	var word: String = row.name_label.text
+	var font: Font = row.name_label.get_theme_font("font")
+	var font_size: int = row.name_label.get_theme_font_size("font_size")
+	var word_px: float = font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+	var at: String = "%s: %s" % [label, word]
+	assert_float(word_px).override_failure_message(at).is_less_equal(
+		row.name_label.size.x + TOLERANCE_PX
+	)
+	(
+		assert_bool(box.encloses(row.name_label.get_global_rect()))
+		. override_failure_message(at)
+		. is_true()
+	)
+	if row.is_locked():
+		var note: String = "%s (%s)" % [at, row.note_label.text]
+		(
+			assert_bool(box.encloses(row.note.get_global_rect()))
+			. override_failure_message(note)
+			. is_true()
+		)
+		assert_float(row.note.size.x).override_failure_message(note).is_greater_equal(
+			row.note.get_combined_minimum_size().x - TOLERANCE_PX
+		)
+
+
 func _stepper(key: StringName) -> MenuStepper:
 	return _screen._steppers[key]
 
