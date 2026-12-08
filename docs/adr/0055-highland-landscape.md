@@ -940,8 +940,8 @@ The pad of 16 (§9, split from P687). The ring stays as P687 left it, and the sh
   it overlaps. Rig pairs at least 1000 milli of depth apart still sort exactly. A plateau rig and a
   low rig exactly one cell nearer have equal keys, but they never overlap, because the plateau rig
   is drawn 32 px up.
-- **The shadows (P687d's starting point).** A lifted rig's shadow is still drawn from
-  `PAGE_UNSORTED` inside the sort, so it breaks the sorted batch. A lifted building's shadow, a
+- **The shadows (P687d's starting point; the P687d notes below replace its figures).** A lifted
+  rig's shadow is still drawn from `PAGE_UNSORTED` inside the sort, so it breaks the sorted batch. A lifted building's shadow, a
   child of its node, does too. Shadows have no frame boxes (`IsoSheetDef.has_boxes` excludes them),
   so a sorted copy is trimmed to its alpha box. The 18 ground sheets have 240 shadow frames: 16
   directions on vehicles, 8 on squads. Untrimmed, they take 1490 rows packed alone; trimmed, 985.
@@ -966,6 +966,46 @@ The pad of 16 (§9, split from P687). The ring stays as P687 left it, and the sh
   one generic blob per size class (about +0 rows). This needs the budget exception, which is a
   perf call: **P687d: lifted shadows on `PAGE_SORTED`, decided after P692 measures the draw calls
   on the showcase.**
+
+### Implementation notes (P687d, 2026-12-08)
+The lifted rigs' shadows on `PAGE_SORTED`. This replaces the starting point in the P687c notes:
+its figures (2756 frames plus a 768-row band, factor 0.5 with 16 directions) are stale.
+- **Today's page.** The cross class (Kestrel Flats' cross pair, which the showcase's page
+  matches) has 2978 rows of frames, and 3314 with the standard kit's 468-row lit band in one layout.
+  The mirrors have 3016 and 2855 rows (3385 and 3323 with the band). The effective budget is 3544,
+  which is `PageBudget.ROWS` 3584 minus `OTHER_TRIADS_ROWS` 40.
+- **Draw calls (measured on the perf arena, not a timing).** The showcase lifts no rig shadow at
+  match start (6 calls), so the gain there is 0. The bases arena is about 15 calls. In a forced case
+  (every cell high, 130 lifted rigs) the calls fell from 279 to 16, so each lifted rig whose shadow
+  breaks the batch costs about 2 calls. About 30 lifted rigs would reach the arena's
+  `draw_calls_max` 60.
+- **The choice: part factor 0.375, 8 directions.** The copy (`IsoAtlas.SORTED_SHADOW`) is each
+  ground rig's shadow: vehicles and squads, not buildings or flyers. It uses every second of a
+  vehicle's 16 directions and all 8 of a squad's, at `SORTED_SHADOW_FACTOR` 0.375 of the bake scale.
+  It is trimmed to its drawn box, because shadows have no boxes in their sheets: `shadow_box` takes
+  the used rect of a raster at 1.0, once per file. It is baked only when the build has a band, so a
+  flat map's pages do not change. Relief pages on the standard kit, with the copy:
+
+  | Factor (8 directions) | Cross | Derrick mirror | Lumen mirror | Cross, crags look | Every-sheet mission |
+  |---|---|---|---|---|---|
+  | none | 3314 | 3385 | 3323 | about 3350 | 3425 |
+  | 0.5 | 3499 | 3476 | 3421 | 3534 | 3582 (over) |
+  | 0.4375 | 3444 | 3463 | 3386 | 3483 | 3555 (over) |
+  | 0.375 | 3422 | 3448 | 3367 | 3460 | 3507 |
+
+  At 0.5 the cross on the standard kit fits, but the crags look leaves 10 rows and the every-sheet
+  mission class is over the budget. So 0.375 stays inside the normal budget, with no exception
+  (lead, 2026-12-08). A shadow is a soft blob, and 0.375 is 0.75 texel per screen px at zoom 1.
+  The worst shipped mission page is 3448 rows (c1m1).
+- **The view.** `RigShadow.show` draws a lifted rig's shadow from the copy, in the nearest of the 8
+  directions, so the sorted batch holds. A low rig keeps the unsorted shadow in all 16 directions.
+  The sprite is dressed again (scale and offset of its part) only when its page changes. A build
+  without the copy (no band) keeps the unsorted shadow on a lifted rig, as before.
+- **The kit room (P744).** With the copy, the every-sheet mission class has a kit room of 505,
+  under P744's floor of 532 (band plus 64). That class is no shipped mission, so only it is held to
+  its measured room. Every shipped mission is held to the floor in `test_page_classes`.
+- **Left to P687e:** a lifted building's shadow still breaks the batch. The options are one blob
+  per size class, or ADR 0036 §15's 3840 exception for a sorted copy.
 
 ### Implementation notes (P681b, 2026-11-29)
 The sim side of the wider and corner ramps (the amendment of 2026-11-29, R1 and R3); `derive`,

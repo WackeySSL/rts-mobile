@@ -120,6 +120,10 @@ func _text(button_name: StringName) -> String:
 	return (_menu.find_child(button_name, true, false) as Button).text
 
 
+func _button_look(button_name: StringName) -> String:
+	return (_menu.find_child(button_name, true, false) as Button).theme_type_variation
+
+
 ## Presses `button_name` and answers the question that opens with yes.
 func _confirm(button_name: StringName) -> void:
 	_press(button_name)
@@ -143,12 +147,13 @@ func test_the_sound_and_music_chips_set_the_audio_steps() -> void:
 	_press(&"SoundButton")
 	assert_int(AudioService.get_step(AudioService.BUS_SFX)).is_equal(0)
 	assert_int(AudioService.get_step(AudioService.BUS_UI)).is_equal(0)
-	assert_str(_text(&"SoundButton")).contains("OFF")
+	assert_str(_text(&"SoundButton")).is_equal("SOUND")  # The bare word, greyed out (NS20).
+	assert_str(_button_look(&"SoundButton")).is_equal("PauseChipOff")
 	_press(&"SoundButton")
 	assert_int(AudioService.get_step(AudioService.BUS_SFX)).is_equal(settings.default_sfx_step)
 	_press(&"MusicButton")
 	assert_int(AudioService.get_step(AudioService.BUS_MUSIC)).is_equal(0)
-	assert_str(_text(&"MusicButton")).contains("OFF")
+	assert_str(_button_look(&"MusicButton")).is_equal("PauseChipOff")
 	_press(&"MusicButton")
 	assert_int(AudioService.get_step(AudioService.BUS_MUSIC)).is_equal(settings.default_music_step)
 	assert_str(_text(&"MusicButton")).is_equal("MUSIC")
@@ -311,7 +316,7 @@ func test_leave_tutorial_calls_no_ad_method() -> void:
 	_menu.menu_flow = flow
 	_state = (_main.get_node("Hud/HudStateFeed") as HudStateFeed).state
 	await _open_menu()
-	assert_str(_text(&"ExitButton")).is_equal("LEAVE TUTORIAL")
+	assert_str(_text(&"ExitButton")).is_equal("LEAVE")
 	_confirm(&"ExitButton")
 	await await_idle_frame()
 	assert_int(menus[0]).is_equal(1)
@@ -362,12 +367,12 @@ func test_the_chips_read_the_audio_steps_again_when_the_settings_overlay_closes(
 	var overlay: MenuStack = _menu.find_child("HelpOverlay", true, false) as MenuStack
 	overlay.back()
 	await await_idle_frame()
-	assert_str(_text(&"SoundButton")).is_equal("SOUND: OFF")
+	assert_str(_button_look(&"SoundButton")).is_equal("PauseChipOff")
 
 
-## A lesson in a debug build: LEAVE TUTORIAL next to DEV MENU stays inside the safe rect on a
-## 360 dp phone upright, and the foot stays free (P435).
-func test_leave_tutorial_and_dev_menu_fit_a_360_dp_phone_upright() -> void:
+## A lesson in a debug build: LEAVE in the three-button row and DEV MENU beside Resume (NS20) stay
+## inside the safe rect on a 360 dp phone upright, and the foot stays free (P435).
+func test_leave_and_dev_menu_fit_a_360_dp_phone_upright() -> void:
 	var profile: UiMetrics = UiProfiles.by_name(&"web_phone_portrait")
 	UiScale.set_override(profile)
 	get_window().size = profile.window_size
@@ -378,7 +383,7 @@ func test_leave_tutorial_and_dev_menu_fit_a_360_dp_phone_upright() -> void:
 	_flow.setup = setup
 	await _open_menu()
 	await await_idle_frame()
-	assert_str(_text(&"ExitButton")).is_equal("LEAVE TUTORIAL")
+	assert_str(_text(&"ExitButton")).is_equal("LEAVE")
 	var safe: Rect2 = UiScale.safe_rect_base()
 	for button_name: StringName in [&"ExitButton", &"DevMenuButton"]:
 		var rect: Rect2 = (_menu.find_child(button_name, true, false) as Control).get_global_rect()

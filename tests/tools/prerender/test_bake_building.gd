@@ -135,6 +135,28 @@ func test_a_sphere_is_closed_and_smooth() -> void:
 		assert_float((batch.vertices[i] - radial).length()).is_equal_approx(0.5, 0.001)
 
 
+## A posed rod and a posed sphere go where their group's move puts them, as boxes and prisms do
+## (`ArtPrim.place`; P646a: the weld shed's arc stood still while its arm swung).
+func test_a_posed_rod_and_sphere_follow_their_groups_move() -> void:
+	var move: Array[ArtMove] = [_move("anim 0 g shift 0.5 0 1")]
+	for line: String in [
+		"rod anim steel 0 0 0.2 0.4 0 0.2 4 group=g",
+		"sphere anim steel 0 0 0.1 0.2 0.2 0.2 group=g"
+	]:
+		var rest: BakeMesh = BakeMesh.new(&"rest")
+		var posed: BakeMesh = BakeMesh.new(&"posed")
+		BakeBuilding.emit(rest, ArtPrim.parse(line), &"steel")
+		BakeBuilding.emit(posed, ArtPrim.parse(line).moved(move), &"steel")
+		var from: PackedVector3Array = (rest.batches[&"steel"] as BakeMesh.Batch).vertices
+		var to: PackedVector3Array = (posed.batches[&"steel"] as BakeMesh.Batch).vertices
+		assert_int(to.size()).is_equal(from.size())
+		var shift: Vector3 = BakeMesh.to_godot(Vector3(0.5, 0, 1)) - BakeMesh.to_godot(Vector3.ZERO)
+		for i: int in from.size():
+			assert_vector(to[i] - from[i]).override_failure_message(line).is_equal_approx(
+				shift, Vector3(0.001, 0.001, 0.001)
+			)
+
+
 ## `kritisk_char` (vehicle_factory: the lintel) chars those groups at dmg2 only: the lintel's team
 ## faces move from `team` to CHAR, so the stage keeps less of the intact key coverage.
 func test_the_kritisk_char_groups_are_charred_at_dmg2_only() -> void:

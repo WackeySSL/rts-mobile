@@ -204,8 +204,12 @@ func test_settings_over_the_pause_chips_leaves_save_bus_and_chips_alone() -> voi
 	assert_int(AudioService.get_step(AudioService.BUS_SFX)).is_equal(0)
 	assert_int(AudioService.get_step(AudioService.BUS_MUSIC)).is_equal(0)
 	state.open(HudState.Unfold.PAUSE)
-	assert_str((pause.find_child(&"SoundButton", true, false) as Button).text).contains("OFF")
-	assert_str((pause.find_child(&"MusicButton", true, false) as Button).text).contains("OFF")
+	# Off is the dark plate with the 2 dp bar, the bare word kept (NS20, Michael, 2026-12-08).
+	for chip: StringName in [&"SoundButton", &"MusicButton"]:
+		var button: Button = pause.find_child(chip, true, false) as Button
+		assert_str(button.theme_type_variation).override_failure_message(chip).is_equal(
+			"PauseChipOff"
+		)
 
 
 ## A drag over the muted chips, then Back: the pause chips read on again.

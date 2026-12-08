@@ -70,12 +70,16 @@ static func pose_material(piece: DetailPart, moves: Array[ArtMove]) -> StringNam
 ## One `ArtPrim` in `mat`.
 static func emit(m: BakeMesh, prim: ArtPrim, mat: StringName) -> void:
 	match prim.shape:
+		# A rod's ends and a sphere's centre go where the pose's moves put them (`ArtPrim.place`),
+		# as every other shape's points do in `BakeMesh.art_prim`.
 		&"rod":
 			var radius: float = maxf(prim.width, ArtPrim.MIN_ROD_PX) * 0.5 / BakeRig.px_per_unit()
-			BakeShapes.cylinder(m, mat, prim.rod_a, prim.rod_b, radius, ROD_SEGS, 0.0, -1.0)
+			var a: Vector3 = prim.place(prim.rod_a)
+			var b: Vector3 = prim.place(prim.rod_b)
+			BakeShapes.cylinder(m, mat, a, b, radius, ROD_SEGS, 0.0, -1.0)
 		&"sphere":
 			var r: float = prim.size.x * 0.5
-			var c: Vector3 = Vector3(prim.centre.x, prim.centre.y, prim.z0 + r)
+			var c: Vector3 = prim.place(Vector3(prim.centre.x, prim.centre.y, prim.z0 + r))
 			sphere(m, mat, c, r)
 		_:
 			m.art_prim(mat, prim)
