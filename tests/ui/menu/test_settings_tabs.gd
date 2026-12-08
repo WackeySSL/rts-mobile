@@ -115,8 +115,46 @@ func test_in_battle_there_is_no_account_tab() -> void:
 	assert_object(_screen.remove_rows).is_null()
 
 
-func _open(battle: bool) -> void:
-	var profile: UiMetrics = UiProfiles.smallest_phone()[&"smallest_portrait"]
+## Row 112: each tab shows its own icon over its word (the NS8 form), at the four floor profiles
+## and in battle too; every word shows whole (the fit keeps all words at the floors), each tab is
+## at least 48 dp each way, and the open tab's icon is tinted as pressed.
+func test_each_tab_has_its_icon_over_its_word_at_the_floors() -> void:
+	for key: StringName in UiProfiles.smallest_phone():
+		for battle: bool in [false, true]:
+			await _open(battle, key)
+			var said: String = "%s battle %s" % [key, battle]
+			var buttons: Array[Node] = _screen.tabs.get_children()
+			assert_int(buttons.size()).override_failure_message(said).is_equal(3 if battle else 4)
+			for index: int in buttons.size():
+				var button: Button = buttons[index] as Button
+				if not button.visible:
+					continue  # ACCOUNT hides while it would be empty (NS11).
+				var art: TextureRect = button.find_child("Icon", true, false) as TextureRect
+				var word: Label = button.find_child("Word", true, false) as Label
+				var label: String = "%s %s" % [said, word.text]
+				assert_object(art.texture).override_failure_message(label).is_not_null()
+				assert_str(art.texture.resource_path).override_failure_message(label).ends_with(
+					"/%s.svg" % SettingsScreen.TAB_ICONS[index]
+				)
+				assert_bool(art.is_visible_in_tree()).override_failure_message(label).is_true()
+				assert_bool(word.is_visible_in_tree()).override_failure_message(label).is_true()
+				assert_str(word.text).override_failure_message(label).is_equal(TAB_WORDS[index])
+				var need: float = word.get_combined_minimum_size().x
+				assert_float(word.size.x).override_failure_message(label).is_greater_equal(
+					need - 0.5
+				)
+				var box: Rect2 = button.get_global_rect()
+				(
+					assert_float(minf(box.size.x, box.size.y))
+					. override_failure_message(label)
+					. is_greater_equal(UiScale.dp(48.0) - 0.5)
+				)
+			_close()
+			UiScale.clear_override()
+
+
+func _open(battle: bool, key: StringName = &"smallest_portrait") -> void:
+	var profile: UiMetrics = UiProfiles.smallest_phone()[key]
 	UiScale.set_override(profile)
 	get_window().size = profile.window_size
 	await await_idle_frame()

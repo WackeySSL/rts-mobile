@@ -8,6 +8,7 @@ const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const FakeRank: GDScript = preload("res://tests/ui/support/fake_rank_progression.gd")
 const FakeFlow: GDScript = preload("res://tests/ui/support/fake_start_flow.gd")
 const PlayLevelStub: GDScript = preload("res://tests/ui/menu/support/play_level_stub.gd")
+const UiStateGuard: GDScript = preload("res://tests/support/ui_state_guard.gd")
 const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
 const TOLERANCE_PX: float = 0.5
 
@@ -32,7 +33,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
-	UiScale.clear_override()
+	UiStateGuard.restore(get_window(), _window_size_before)
 	_close()
 	for node: Node in [_progression, _flow]:
 		if is_instance_valid(node):
@@ -73,6 +74,36 @@ func test_a_locked_value_is_shown_but_never_started() -> void:
 	_progression.xp_changed.emit()
 	assert_bool(_stepper(&"level").is_locked()).is_false()
 	assert_bool(_screen._start.disabled).is_false()
+
+
+## A locked level dims the picture as a locked map does (the help text says map or level): the
+## picture is dim exactly while START is off for the rank.
+func test_a_locked_level_dims_the_picture_and_an_open_one_does_not() -> void:
+	await _open(UiProfiles.smallest_phone().values()[0])
+	assert_bool(_screen._preview_dim.visible).is_false()  # Kestrel Flats, Normal: open.
+	_stepper(&"level").next.pressed.emit()  # Hard, rank 3.
+	assert_bool(_stepper(&"level").is_locked()).is_true()
+	assert_bool(_screen._preview_dim.visible).is_true()
+	_stepper(&"level").prev.pressed.emit()  # Normal again.
+	assert_bool(_screen._preview_dim.visible).is_false()
+	_stepper(&"level").next.pressed.emit()
+	_progression.rank_now = 3
+	_progression.xp_changed.emit()
+	assert_bool(_stepper(&"level").is_locked()).is_false()
+	assert_bool(_screen._preview_dim.visible).is_false()
+
+
+## A current value that is not in the list (a map gone from the catalog) steps onto the first value
+## going right and the last going left, never the one before the last.
+func test_a_value_not_in_the_list_steps_onto_an_end() -> void:
+	await _open(UiProfiles.smallest_phone().values()[0])
+	var ids: Array[StringName] = _screen.catalog.map_ids()
+	_screen.map_id = &"no_such_map"
+	_stepper(&"map").next.pressed.emit()
+	assert_str(String(_screen.map_id)).is_equal(String(ids[0]))
+	_screen.map_id = &"no_such_map"
+	_stepper(&"map").prev.pressed.emit()
+	assert_str(String(_screen.map_id)).is_equal(String(ids[ids.size() - 1]))
 
 
 func test_start_is_the_one_filled_button_in_the_footer_right_of_the_back_link() -> void:

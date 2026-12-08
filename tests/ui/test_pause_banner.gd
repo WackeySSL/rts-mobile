@@ -3,7 +3,8 @@ extends GdUnitTestSuite
 ## the OPEN pause menu. At the six sizes of ScreenSizes.ALL it shows upright and not sideways, at
 ## least 16 dp under the last button; none while the content scrolls; made on open, freed on close;
 ## no rewarded or interstitial ad is asked for or shown meanwhile, and nothing ad-related is in the
-## battle scene while the menu is closed.
+## battle scene while the menu is closed. No banner during a tutorial lesson (Michael, 2026-12-08,
+## row 113); a skirmish and a mission keep theirs.
 
 const AdBandAsserts: GDScript = preload("res://tests/ui/support/ad_band_asserts.gd")
 const MatchRig: GDScript = preload("res://tests/ui/support/match_rig.gd")
@@ -11,6 +12,20 @@ const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const POLICY_GAP_DP: float = 16.0
+
+
+## Stands in for MenuFlow: the menu reads the match's setup (lesson or mission) from it.
+class FlowStub:
+	extends Node
+	var runner: MatchRunner = null
+	var setup: MatchSetup = null
+
+	func current_runner() -> MatchRunner:
+		return runner
+
+	func current_setup() -> MatchSetup:
+		return setup
+
 
 var _window_size_before: Vector2i
 var _main: Node
@@ -68,6 +83,38 @@ func test_the_banner_shows_upright_only_and_lines_up_at_the_six_sizes() -> void:
 		assert_array(_bands()).override_failure_message(label).is_empty()
 		assert_bool(_fake().banner_visible).override_failure_message(label).is_false()
 		_main.free()
+		await await_idle_frame()
+
+
+## Upright: no band in a tutorial lesson, where the coach card needs the menu's free room; a
+## skirmish and a mission pause keep their band.
+func test_no_banner_in_a_lesson_and_one_in_a_skirmish_and_a_mission() -> void:
+	for kind: StringName in [&"lesson", &"skirmish", &"mission"]:
+		await _open(ScreenSizes.PORTRAIT[1])
+		var flow: FlowStub = auto_free(FlowStub.new())
+		add_child(flow)
+		flow.runner = _main.get_node("MatchRunner")
+		flow.setup = MatchSetup.new()
+		if kind == &"lesson":
+			flow.setup.lesson_id = &"basics"
+		elif kind == &"mission":
+			flow.setup.mission_id = &"c1m1"
+		_menu().menu_flow = flow
+		_main.get_node("Hud/EconomyPill").menu_pressed.emit()
+		await _settle()
+		var label: String = String(kind)
+		if kind == &"lesson":
+			assert_array(_bands()).override_failure_message(label).is_empty()
+			assert_bool(_fake().banner_visible).override_failure_message(label).is_false()
+			assert_int(_service._banner_requests).override_failure_message(label).is_equal(0)
+		else:
+			assert_array(_bands()).override_failure_message(label).has_size(1)
+			assert_bool(_fake().banner_visible).override_failure_message(label).is_true()
+		_close()
+		await _settle()
+		_main.free()
+		remove_child(flow)
+		flow.free()
 		await await_idle_frame()
 
 

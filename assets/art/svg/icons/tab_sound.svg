@@ -1,0 +1,14 @@
+<!-- Sound tab glyph: white and grey only, tinted at run time (the Settings screen's SOUND tab). -->
+<!-- Shape: a loudspeaker seen from the side, a small boxy magnet on the left, a flared white cone opening to the right, and two grey sound waves curving out beyond it. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- sound waves -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M88,44 Q102,64 88,84" stroke="#4D4D4D" stroke-width="16"/>
+    <path d="M104,28 Q126,64 104,100" stroke="#4D4D4D" stroke-width="16"/>
+    <path d="M88,44 Q102,64 88,84" stroke="#BFBFBF" stroke-width="8"/>
+    <path d="M104,28 Q126,64 104,100" stroke="#BFBFBF" stroke-width="8"/>
+  </g>
+  <!-- speaker body -->
+  <polygon points="8,46 30,46 62,16 74,16 74,112 62,112 30,82 8,82" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="8" y="46" width="22" height="36" fill="#BFBFBF" stroke="#4D4D4D" stroke-width="4" stroke-linejoin="round"/>
+</svg>

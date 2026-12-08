@@ -20,9 +20,13 @@ var _orphans_before: int = 0
 ## The tweens already running before a case (another suite's may still be fading out): a case may
 ## start none that outlives it, whether or not those earlier ones finish during it.
 var _tweens_before: Array[Tween] = []
+## The window size before a case: the floor cases set a profile's size, and a later suite that
+## reads the orientation from the window (the pause menu's banner, upright only) must not see it.
+var _window_size_before: Vector2i
 
 
 func before_test() -> void:
+	_window_size_before = get_window().size
 	PrefsRig.begin()
 	_orphans_before = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	_tweens_before = get_tree().get_processed_tweens()
@@ -45,6 +49,7 @@ func after_test() -> void:
 		_orphans_before
 	)
 	UiScale.clear_override()
+	get_window().size = _window_size_before
 	PrefsRig.end()
 
 

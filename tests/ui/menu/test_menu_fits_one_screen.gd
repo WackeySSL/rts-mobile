@@ -191,6 +191,8 @@ func _at(id: StringName, profile_name: StringName, profile: UiMetrics) -> Array[
 ## How to play's sections and the licence texts: each entry opened from the list, measured, closed.
 func _entries(id: StringName, label: String) -> Array[String]:
 	var out: Array[String] = []
+	if id == &"how_to_play_section":
+		return await _help_tree(id, label)
 	var count: int = _list_buttons().size()
 	assert_int(count).override_failure_message(label + ": no entries").is_greater(0)
 	for index: int in count:
@@ -199,6 +201,47 @@ func _entries(id: StringName, label: String) -> Array[String]:
 		assert_bool(_screen.on_back()).override_failure_message(label).is_true()
 		await Cases.frames(1)
 	return out
+
+
+## How to play: every group, every section of it and every page of the section's text (and of a
+## list that has pages), each measured; Back climbs a level at a time.
+func _help_tree(id: StringName, label: String) -> Array[String]:
+	var out: Array[String] = []
+	var help: HelpDef = (_screen as HowToPlayScreen).help
+	for group: StringName in HelpDef.GROUPS:
+		var group_label: String = "%s %s" % [label, group]
+		assert_bool(await _press_row(HowToPlayScreen.GROUP_TITLES[group])).is_true()
+		out.append_array(await _measure(id, group_label))
+		out.append_array(await Cases.walk_states(_screen, group_label, _visit.bind(id)))
+		for section: HelpSectionDef in help.sections_of(group):
+			assert_bool(await _press_row(section.title.to_upper())).is_true()
+			var name_in: String = "%s %s" % [group_label, section.id]
+			out.append_array(await Cases.walk_states(_screen, name_in, _visit.bind(id)))
+			assert_bool(_screen.on_back()).is_true()
+			await Cases.frames(1)
+		assert_bool(_screen.on_back()).is_true()
+		await Cases.frames(1)
+	return out
+
+
+## Presses the row reading `word`, turning the list's pages back first and then on until it shows.
+func _press_row(word: String) -> bool:
+	var prev: Button = _screen.find_child("PagerPrev", true, false) as Button
+	while prev.is_visible_in_tree() and not prev.disabled:
+		prev.pressed.emit()
+		await Cases.frames(1)
+	var next: Button = _screen.find_child(Cases.PAGER_NEXT, true, false) as Button
+	while true:
+		for button: Button in _list_buttons():
+			if button.text == word:
+				button.pressed.emit()
+				await Cases.frames(SETTLE_FRAMES)
+				return true
+		if not next.is_visible_in_tree() or next.disabled:
+			return false
+		next.pressed.emit()
+		await Cases.frames(1)
+	return false
 
 
 func _visit(label: String, id: StringName) -> Array[String]:
@@ -253,9 +296,9 @@ func _walks_entries(id: StringName) -> bool:
 
 func _list_buttons() -> Array[Button]:
 	var out: Array[Button] = []
-	for child: Node in _screen.column.get_children():
-		if child is Button and not child.is_queued_for_deletion():
-			out.append(child as Button)
+	for node: Node in _screen.column.find_children("*", "Button", true, false):
+		if node.is_visible_in_tree() and not node.is_queued_for_deletion():
+			out.append(node as Button)
 	return out
 
 

@@ -45,6 +45,25 @@ func test_every_entry_has_an_id_a_section_and_text() -> void:
 			assert_object(_help.entry(entry.id)).is_same(entry)
 
 
+## Every section is in exactly one known group, and every group holds at least one section.
+func test_every_section_is_in_exactly_one_known_group() -> void:
+	var held: Dictionary[StringName, int] = {}
+	for section: HelpSectionDef in _help.sections:
+		(
+			assert_bool(HelpDef.GROUPS.has(section.group))
+			. override_failure_message("%s has group '%s'" % [section.id, section.group])
+			. is_true()
+		)
+		held[section.group] = held.get(section.group, 0) + 1
+	var listed: int = 0
+	for group: StringName in HelpDef.GROUPS:
+		assert_int(held.get(group, 0)).override_failure_message(String(group)).is_greater(0)
+		assert_int(_help.sections_of(group).size()).is_equal(held[group])
+		listed += _help.sections_of(group).size()
+	assert_int(listed).is_equal(_help.sections.size())
+	assert_int(HelpDef.GROUPS.size()).is_equal(4)
+
+
 func test_player_text_has_no_developer_reference() -> void:
 	for section: HelpSectionDef in _help.sections:
 		for entry: HelpEntryDef in section.entries:
