@@ -162,7 +162,8 @@ const TODAY_CROSS: int = 2978
 ## P249: 2258 + 21
 ## (P245b: 2172 + 86; P239b: 2127 + 45). P809a: 2939 + 14 (the Heavy Yard's east door).
 ## P805: 2953 + 54 (the Oil Works' dock arm, two Derrick players).
-const TODAY_MIRROR_DERRICK: int = 3007
+## P646a: 3007 + 9 (the Ironward 2x2 buildings as PNG frames).
+const TODAY_MIRROR_DERRICK: int = 3016
 ## P864: 2919 + 20 (the Spudder's brace frames, two Derrick players);
 ## P799b: 2912 + 7 (the Heavy Yard's door);
 ## P818: 2718 + 7 (the Salt Hall's salt and battery works);
