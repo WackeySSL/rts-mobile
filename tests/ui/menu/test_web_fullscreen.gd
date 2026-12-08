@@ -126,13 +126,22 @@ func test_a_player_who_leaves_fullscreen_stays_windowed_until_the_chip() -> void
 
 
 func test_the_floor_test_is_the_menu_screens_at_the_web_and_floor_profiles() -> void:
+	# The window takes each profile's size too: the floor test reads the orientation from it, and
+	# an earlier suite may leave the window upright.
+	var size_before: Vector2i = get_window().size
 	var web: Dictionary[StringName, UiMetrics] = UiProfiles.all()
 	for key: StringName in [&"web_phone", &"web_phone_small"]:
-		UiScale.set_override(web[key])
+		_as_profile(web[key])
 		var below: bool = MenuScreen.is_below_floor(get_viewport())
 		assert_bool(below).override_failure_message(key).is_true()
-	UiScale.set_override(UiProfiles.portrait()[&"web_phone_portrait"])  # 360 dp upright: the floor.
+	_as_profile(UiProfiles.portrait()[&"web_phone_portrait"])  # 360 dp upright: the floor.
 	assert_bool(MenuScreen.is_below_floor(get_viewport())).is_false()
 	for profile: UiMetrics in UiProfiles.smallest_phone().values():
-		UiScale.set_override(profile)
+		_as_profile(profile)
 		assert_bool(MenuScreen.is_below_floor(get_viewport())).is_false()
+	get_window().size = size_before
+
+
+func _as_profile(profile: UiMetrics) -> void:
+	UiScale.set_override(profile)
+	get_window().size = profile.window_size
