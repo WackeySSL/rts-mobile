@@ -4,11 +4,17 @@ extends ModalFrame
 ## confirms from it). Hidden until `open()`; the no button stands on the left.
 ## With `dismiss_outside` a touch outside the panel answers no (the sale of the last producer,
 ## P272); the pause menu's confirms keep the plain rule.
+## The card is at most `MAX_DP` wide and never wider than the safe rect's room, and the question and
+## the detail wrap inside it (plan row NS20b, ADR 0066): "SELLING IT LOSES THE MATCH" is one line
+## sideways and two on a 360 dp phone upright, so no dialog scrolls at the floor.
 
 signal confirmed
 signal cancelled
 ## A tap outside answered no (UiSounds plays the back cue; a button answer has its own meta).
 signal back_requested
+
+## The card's widest, dp (two 136 dp answers and the gap fit well inside it).
+const MAX_DP: float = 440.0
 
 @export var question: String = ""
 @export var detail: String = ""
@@ -26,6 +32,8 @@ func _ready() -> void:
 	super()
 	_question = add_label(column, question, &"CapsTitle")
 	_detail = add_label(column, detail, &"Label")
+	for label: Label in [_question, _detail]:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var row: HBoxContainer = HBoxContainer.new()
 	column.add_child(row)
 	row.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
@@ -35,6 +43,19 @@ func _ready() -> void:
 	_yes = add_button(row, yes_text, _answer.bind(true))
 	_yes.name = &"YesButton"
 	_yes.set_meta(&"ui_cue", &"ui_confirm")
+	_apply_dp()
+
+
+## The column's width: `MAX_DP`, or the safe rect's room less its margins and the plate's padding
+## where that is narrower. A wrapped label has no width of its own, so the column sets it.
+func _apply_dp() -> void:
+	super()
+	if panel == null:
+		return
+	var room: float = UiScale.safe_rect_base().size.x
+	room -= 2.0 * UiScale.dp(SafeAreaMargin.DEFAULT_MARGIN_DP)
+	room -= panel.get_theme_stylebox(&"panel").get_minimum_size().x
+	column.custom_minimum_size.x = minf(UiScale.dp(MAX_DP), floorf(room))
 
 
 ## Sets the question, the detail and the yes button's word after `_ready` too (the pause menu's
