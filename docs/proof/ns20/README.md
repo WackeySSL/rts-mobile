@@ -18,3 +18,9 @@ mockups Michael approved on 2026-12-07).
 The skirmish shots have Music switched off (`--music-off`): an on chip is the lighter plate with a
 6 dp accent foot bar, an off chip the dark plate with a 2 dp grey bar (Michael, 2026-12-08). Since
 2026-12-08 "PAUSED" has the top strip to itself and sideways Resume starts level with the card.
+
+Debug build check (lead, 2026-12-08): `pause_dev-<profile>.png` show the menu with the Developer
+menu at the four floor profiles (`smallest`, `smallest_cut`, `smallest_portrait`,
+`smallest_cut_portrait`, 2x their dp), taken by `tools/capture/pause_dev.gd` (env `SHOT_PROFILE`).
+No button word is cut (each word measured against its button's inner width; DEV MENU, SURRENDER and
+VIBRATION fit exactly, the button takes its word's width). `test_pause_menu_look.gd` pins it.
