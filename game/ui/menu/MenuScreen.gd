@@ -98,8 +98,13 @@ func _ready() -> void:
 ## `UiScale.is_portrait_size` says) is under 360 dp. A cutout never makes it so (it takes the
 ## other side).
 func below_floor() -> bool:
+	return is_below_floor(get_viewport())
+
+
+## The same test for any node's viewport (`WebFullscreen` asks it on the battle screen too).
+static func is_below_floor(viewport: Viewport) -> bool:
 	var safe: Rect2 = UiScale.safe_rect_base()
-	var upright: bool = UiScale.is_portrait_size(Vector2i(get_viewport().get_visible_rect().size))
+	var upright: bool = UiScale.is_portrait_size(Vector2i(viewport.get_visible_rect().size))
 	return (safe.size.x if upright else safe.size.y) < UiScale.dp(FLOOR_DP) - 1.0
 
 
