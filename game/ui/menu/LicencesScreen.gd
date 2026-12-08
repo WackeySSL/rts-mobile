@@ -91,6 +91,7 @@ func _apply() -> void:
 		return
 	column.custom_minimum_size.x = minf(column_room_px(), UiScale.dp(READING_DP))
 	_place_header()
+	_fit_columns()
 	_fit_text()
 
 
@@ -128,15 +129,12 @@ func _show_list(first: int = 0) -> void:
 	_list = PagedList.new()
 	_list.max_columns = 2
 	var rows: Array[Control] = []
-	var widest: float = 0.0
 	var shown: Array[LicenceEntry] = entries_of(tab)
 	for index: int in shown.size():
-		var row: Button = _row(shown[index], index)
-		widest = maxf(widest, row.get_minimum_size().x)
-		rows.append(row)
+		rows.append(_row(shown[index], index))
 	column.add_child(_list)
-	_list.set_items(rows)
-	_list.min_column_dp = maxf(_list.min_column_dp, ceilf(widest / maxf(UiScale.dp(1.0), 0.01)))
+	_list.set_items(rows)  # The rows are in the tree now: they measure with the scaled theme.
+	_fit_columns()
 	_list.page_changed.connect(_on_pages)
 	_place_header()
 	bind_pager(_list)
@@ -145,6 +143,18 @@ func _show_list(first: int = 0) -> void:
 	_on_pages(_list.page(), _list.pages())
 	set_back_name("")
 	column.custom_minimum_size.x = minf(column_room_px(), UiScale.dp(READING_DP))
+
+
+## Two columns only where the widest row fits whole: no column is narrower than its own minimum
+## width (read in dp, in the tree, with the scaled theme), so no title is cut or meets a neighbour.
+func _fit_columns() -> void:
+	if not is_instance_valid(_list) or not _list.is_inside_tree():
+		return
+	var widest: float = 0.0
+	for row: Control in _list.get_children():
+		widest = maxf(widest, row.get_minimum_size().x)
+	var needed: float = ceilf(widest / maxf(UiScale.dp(1.0), 0.01))
+	_list.set_min_column_dp(maxf(PagedList.DEFAULT_MIN_COLUMN_DP, needed))
 
 
 func _show_text(entry: LicenceEntry, index: int) -> void:

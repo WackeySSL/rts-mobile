@@ -8,6 +8,8 @@ const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const Cases: GDScript = preload("res://tests/ui/menu/support/menu_fit_cases.gd")
 const ShortCatalog: GDScript = preload("res://tests/ui/menu/support/short_licence_catalog.gd")
+const LongCatalog: GDScript = preload("res://tests/ui/menu/support/long_licence_catalog.gd")
+const UiStateGuard: GDScript = preload("res://tests/support/ui_state_guard.gd")
 const LONG_ENTRY: String = "Godot copyright"
 const SWIPE_DP: float = 160.0
 const SWIPE_STEPS: int = 8
@@ -24,7 +26,7 @@ func before() -> void:
 
 
 func after() -> void:
-	get_window().size = _window_size_before
+	UiStateGuard.restore(get_window(), _window_size_before)
 
 
 func before_test() -> void:
@@ -34,6 +36,7 @@ func before_test() -> void:
 func after_test() -> void:
 	get_tree().quit_on_go_back = _quit_on_go_back_before
 	_close()
+	UiStateGuard.restore(get_window(), _window_size_before)
 
 
 func test_every_entry_is_on_exactly_one_tab_and_one_page() -> void:
@@ -177,28 +180,41 @@ func test_the_back_link_of_a_list_pops_to_the_screen_below() -> void:
 	assert_int(_stack.depth()).is_equal(1)
 
 
-func test_the_title_of_every_entry_fits_its_row_and_its_text_screen_at_the_floors() -> void:
+func test_every_visible_row_fits_its_cell_and_stays_inside_the_list_at_the_floors() -> void:
+	for profile_name: StringName in _floors():
+		for catalog: LicenceCatalog in [_catalog(), LongCatalog.new()]:
+			await _open(_floors()[profile_name], catalog)
+			for tab: int in LicencesScreen.TAB_WORDS.size():
+				await _select(tab)
+				while true:
+					_assert_rows_fit("%s tab %d" % [profile_name, tab])
+					if not _next().is_visible_in_tree() or _next().disabled:
+						break
+					_next().pressed.emit()
+					await Cases.frames(2)
+			_close()
+
+
+## A row that needs 300 dp never shares a row with another at the floors: the list falls back to
+## one column wherever two would be narrower than the row's own words.
+func test_a_long_title_drops_the_list_to_one_column_where_two_would_cut_it() -> void:
+	for profile_name: StringName in _floors():
+		await _open(_floors()[profile_name], LongCatalog.new())
+		await _select(1)
+		var list: PagedList = _list()
+		var label: String = str(profile_name)
+		var widest: float = 0.0
+		for button: Button in _row_buttons():
+			widest = maxf(widest, _needed_px(button))
+		var two_fit: bool = (list.size.x - UiScale.dp(list.gap_dp)) / 2.0 >= widest
+		assert_bool(two_fit).override_failure_message(label + " title too short").is_false()
+		assert_int(list.columns()).override_failure_message(label + " one column").is_equal(1)
+		_close()
+
+
+func test_the_title_of_every_entry_fits_its_text_screen_at_the_floors() -> void:
 	for profile_name: StringName in _floors():
 		await _open(_floors()[profile_name], _catalog())
-		for tab: int in LicencesScreen.TAB_WORDS.size():
-			await _select(tab)
-			while true:
-				for button: Button in _row_buttons():
-					var wide: float = button.get_minimum_size().x
-					(
-						assert_float(wide)
-						. override_failure_message(
-							(
-								"%s %s needs %.1f of %.1f"
-								% [profile_name, button.text, wide, button.size.x]
-							)
-						)
-						. is_less_equal(button.size.x + 0.5)
-					)
-				if not _next().is_visible_in_tree() or _next().disabled:
-					break
-				_next().pressed.emit()
-				await Cases.frames(2)
 		for entry: LicenceEntry in _catalog().build():
 			await _select(0 if entry.credit else 1)
 			await _open_entry(entry)
@@ -215,6 +231,31 @@ func test_the_title_of_every_entry_fits_its_row_and_its_text_screen_at_the_floor
 			_screen.back_link.pressed.emit()
 			await Cases.frames(2)
 		_close()
+
+
+func test_a_turn_keeps_the_open_entry_the_tab_and_the_place_in_the_text() -> void:
+	await _open(_floors()[&"smallest"], _catalog())
+	await _select(1)
+	await _open_entry(_entry(LONG_ENTRY))
+	var entry: LicenceEntry = _screen.open_entry
+	var scroll: TouchScroll = _screen.text_scroll
+	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	scroll.scroll_vertical = int((bar.max_value - bar.page) / 2.0)
+	await Cases.frames(2)
+	var kept: int = scroll.scroll_vertical
+	assert_int(kept).is_greater(0)
+	var upright: UiMetrics = _floors()[&"smallest_portrait"]
+	UiScale.set_override(upright)
+	get_window().size = upright.window_size
+	await Cases.frames(4)
+	assert_object(_screen.open_entry).is_same(entry)
+	assert_int(_screen.tab).is_equal(1)
+	assert_object(_screen.text_scroll).is_same(scroll)
+	var range_now: int = int(maxf(bar.max_value - bar.page, 0.0))
+	assert_int(scroll.scroll_vertical).is_equal(mini(kept, range_now))
+	assert_float(_screen.scroll.get_v_scroll_bar().max_value).is_less_equal(
+		_screen.scroll.get_v_scroll_bar().page
+	)
 
 
 func test_the_tabs_are_words_only_and_the_open_one_is_pressed() -> void:
@@ -279,6 +320,52 @@ func _row_titles() -> Array[String]:
 	for button: Button in _row_buttons():
 		out.append(button.text)
 	return out
+
+
+func _list() -> PagedList:
+	return _screen.column.find_children("*", "PagedList", false, false)[0] as PagedList
+
+
+## What the row's title needs: its text in the real (scaled) font plus the style's side margins.
+func _needed_px(button: Button) -> float:
+	var font: Font = button.get_theme_font(&"font")
+	var size: int = button.get_theme_font_size(&"font_size")
+	var words: float = font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	return words + button.get_theme_stylebox(&"normal").get_minimum_size().x
+
+
+## Every visible row is as wide as its title needs, inside the list sideways, clear of the others.
+func _assert_rows_fit(label: String) -> void:
+	var list: PagedList = _list()
+	var cell: float = (
+		(list.size.x - UiScale.dp(list.gap_dp) * float(list.columns() - 1)) / float(list.columns())
+	)
+	var rects: Array[Rect2] = []
+	var box: Rect2 = list.get_global_rect().grow(0.5)
+	for button: Button in _row_buttons():
+		var need: float = _needed_px(button)
+		(
+			assert_float(need)
+			. override_failure_message(
+				"%s %s needs %.1f of a %.1f cell" % [label, button.text, need, cell]
+			)
+			. is_less_equal(cell + 0.5)
+		)
+		var rect: Rect2 = button.get_global_rect()
+		(
+			assert_bool(rect.position.x >= box.position.x and rect.end.x <= box.end.x)
+			. override_failure_message(
+				"%s %s leaves the list sideways: %s of %s" % [label, button.text, rect, box]
+			)
+			. is_true()
+		)
+		for other: Rect2 in rects:
+			(
+				assert_bool(rect.grow(-0.5).intersects(other.grow(-0.5)))
+				. override_failure_message("%s %s overlaps a neighbour" % [label, button.text])
+				. is_false()
+			)
+		rects.append(rect)
 
 
 func _next() -> Button:

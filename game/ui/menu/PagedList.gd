@@ -11,9 +11,12 @@ extends PagedView
 ## Nothing here runs per frame: the page plan is made on a room, item or turn change and the sort
 ## only moves rectangles. A tablet holds more per page, so the same screen never scrolls.
 
+const DEFAULT_MIN_COLUMN_DP: float = 264.0
+
 @export var row_dp: float = 48.0
 @export var gap_dp: float = 12.0
-@export var min_column_dp: float = 264.0
+@export var min_column_dp: float = DEFAULT_MIN_COLUMN_DP:
+	set = set_min_column_dp
 @export var max_columns: int = 2
 ## Fill each page down its first column, then the next (01-03 left, 04-06 right), instead of row by
 ## row; a page still holds `columns * rows` and the next page carries on (plan row NS14).
@@ -50,6 +53,16 @@ func set_items(items: Array[Control]) -> void:
 			add_child(item)
 	_first = 0
 	_replan()
+
+
+## A new least column width plans the pages again (a screen that measures its rows once they are in
+## the tree, and again when the theme scale changes).
+func set_min_column_dp(value: float) -> void:
+	if is_equal_approx(value, min_column_dp):
+		return
+	min_column_dp = value
+	if not _items.is_empty():
+		_replan()
 
 
 ## The room the list may use, in px (the screen's measured width and the height under its title).
