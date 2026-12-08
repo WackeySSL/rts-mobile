@@ -4,7 +4,9 @@ extends GdUnitTestSuite
 ## card used to stand over that line and neither could be read. At the four floor profiles of
 ## `UiProfiles.smallest_phone()` the card's rect meets no visible label, panel or button of the menu
 ## and stays in the safe area; where no free rect fits the card, it falls back to the opaque plate
-## (`PauseCard`) in its dock.
+## (`PauseCard`) in its dock. The pause menu shows no banner in a lesson (Michael, 2026-12-08), so
+## the free room is the same with consent and a banner ready (production) and with none: the suite
+## gives the menu its own ad service in both states and never reads the autoload's.
 
 const MatchRig: GDScript = preload("res://tests/ui/support/match_rig.gd")
 const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
@@ -12,6 +14,7 @@ const Lesson: GDScript = preload("res://tests/ui/tutorial/support/lesson_rig.gd"
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const UiStateGuard: GDScript = preload("res://tests/support/ui_state_guard.gd")
 const BASICS: String = "res://data/tutorial/basics.tres"
+const AdServiceHarness: GDScript = preload("res://tests/ads/ad_service_harness.gd")
 const PROFILES: Array[StringName] = [
 	&"smallest", &"smallest_portrait", &"smallest_cut", &"smallest_cut_portrait"
 ]
@@ -33,6 +36,8 @@ class FlowStub:
 var _window_size_before: Vector2i
 var _main: Node
 var _stub: FlowStub
+var _harness: RefCounted
+var _service: Node
 
 
 func before() -> void:
@@ -53,53 +58,66 @@ func after_test() -> void:
 		_stub.free()
 	_stub = null
 	CommandQueue.clear()
+	_drop_service()
 	MenuRig.end()
 	UiScale.clear_override()
 	UiStateGuard.restore(get_window(), _window_size_before)
 
 
 func test_the_card_stands_clear_of_every_pause_control_at_the_floor() -> void:
-	for profile_name: StringName in PROFILES:
-		var mark: CoachMark = await _stage(profile_name)
-		var label: String = String(profile_name)
-		var card: Rect2 = mark.card_rect()
-		assert_bool(card.has_area()).override_failure_message(label).is_true()
-		var safe: Rect2 = SafeAreaMargin.rect_inside(
-			mark.get_viewport().get_visible_rect(), SafeAreaMargin.DEFAULT_MARGIN_DP
-		)
+	for banner: bool in [true, false]:
+		for profile_name: StringName in PROFILES:
+			await _card_stands_clear(profile_name, banner)
+
+
+## One profile, with consent and a banner ready (`banner`) or with no ads: no band in the lesson,
+## and the card in the menu's free room, in the wide form, sized to its content.
+func _card_stands_clear(profile_name: StringName, banner: bool) -> void:
+	var mark: CoachMark = await _stage(profile_name, banner)
+	var label: String = "%s%s" % [profile_name, " banner" if banner else ""]
+	(
+		assert_array(_main.find_children("*", "AdBannerBand", true, false))
+		. override_failure_message(label)
+		. is_empty()
+	)
+	var card: Rect2 = mark.card_rect()
+	assert_bool(card.has_area()).override_failure_message(label).is_true()
+	var safe: Rect2 = SafeAreaMargin.rect_inside(
+		mark.get_viewport().get_visible_rect(), SafeAreaMargin.DEFAULT_MARGIN_DP
+	)
+	(
+		assert_bool(safe.grow(0.5).encloses(card))
+		. override_failure_message("%s card %s outside the safe rect %s" % [label, card, safe])
+		. is_true()
+	)
+	for part: Control in _pause_parts():
 		(
-			assert_bool(safe.grow(0.5).encloses(card))
-			. override_failure_message("%s card %s outside the safe rect %s" % [label, card, safe])
-			. is_true()
-		)
-		for part: Control in _pause_parts():
-			(
-				assert_bool(card.intersects(part.get_global_rect()))
-				. override_failure_message(
-					"%s card %s meets %s %s" % [label, card, part.name, part.get_global_rect()]
-				)
-				. is_false()
-			)
-		var plate: Control = mark.find_child("Card", true, false) as Control
-		# Sized to its content (the prompt, the pager row and the plate's padding), never to the room.
-		var needs: float = plate.get_combined_minimum_size().y
-		(
-			assert_float(card.size.y)
+			assert_bool(card.intersects(part.get_global_rect()))
 			. override_failure_message(
-				"%s card is %s high, its content needs %s" % [label, card.size.y, needs]
+				"%s card %s meets %s %s" % [label, card, part.name, part.get_global_rect()]
 			)
-			. is_less_equal(needs + 0.5)
+			. is_false()
 		)
-		# The wide form (the pager beside the prompt, no head row) where the free room allows it.
-		var head: Control = mark.find_child("Head", true, false) as Control
-		assert_bool(head.visible).override_failure_message(label + " head row").is_false()
-		assert_int(plate.mouse_filter).override_failure_message(label).is_equal(
-			Control.MOUSE_FILTER_IGNORE
+	var plate: Control = mark.find_child("Card", true, false) as Control
+	# Sized to its content (the prompt, the pager row and the plate's padding), never to the room.
+	var needs: float = plate.get_combined_minimum_size().y
+	(
+		assert_float(card.size.y)
+		. override_failure_message(
+			"%s card is %s high, its content needs %s" % [label, card.size.y, needs]
 		)
-		var resume: Control = _main.find_child("ResumeButton", true, false) as Control
-		assert_object(mark.target_control()).override_failure_message(label).is_same(resume)
-		assert_bool(mark.ring_rect().has_area()).override_failure_message(label).is_true()
-		await _free_stage()
+		. is_less_equal(needs + 0.5)
+	)
+	# The wide form (the pager beside the prompt, no head row) where the free room allows it.
+	var head: Control = mark.find_child("Head", true, false) as Control
+	assert_bool(head.visible).override_failure_message(label + " head row").is_false()
+	assert_int(plate.mouse_filter).override_failure_message(label).is_equal(
+		Control.MOUSE_FILTER_IGNORE
+	)
+	var resume: Control = _main.find_child("ResumeButton", true, false) as Control
+	assert_object(mark.target_control()).override_failure_message(label).is_same(resume)
+	assert_bool(mark.ring_rect().has_area()).override_failure_message(label).is_true()
+	await _free_stage()
 
 
 ## No free rect fits: a panel over the whole safe rect leaves none, and the card falls back to its
@@ -155,8 +173,9 @@ func _pause_parts() -> Array[Control]:
 
 
 ## The stage: the main scene at the profile, a lesson's pause menu open and the Basics
-## "resume" beat up. Returns the coach mark.
-func _stage(profile_name: StringName) -> CoachMark:
+## "resume" beat up. The menu gets its own ad service: on the fake backend with consent and a
+## banner ready (`banner`), or with no consent and so no banner. Returns the coach mark.
+func _stage(profile_name: StringName, banner: bool = false) -> CoachMark:
 	var profile: UiMetrics = UiProfiles.smallest_phone()[profile_name]
 	UiScale.set_override(profile)
 	get_window().size = profile.window_size
@@ -170,6 +189,11 @@ func _stage(profile_name: StringName) -> CoachMark:
 	_stub.setup.lesson_id = &"basics"
 	var hud: Node = _main.get_node("Hud")
 	(hud.get_node("PauseMenu") as PauseMenu).menu_flow = _stub
+	_harness = AdServiceHarness.new()
+	_service = _harness.make(banner)
+	_service.set(&"fake_auto_close", false)
+	add_child(_service)
+	(hud.get_node("PauseMenu") as PauseMenu).ad_service = _service
 	var feed: HudStateFeed = hud.get_node("HudStateFeed") as HudStateFeed
 	var director: TutorialDirector = auto_free(TutorialDirector.new())
 	director.runner = runner
@@ -202,4 +226,15 @@ func _free_stage() -> void:
 	_stub.free()
 	_stub = null
 	CommandQueue.clear()
+	_drop_service()
 	await await_idle_frame()
+
+
+func _drop_service() -> void:
+	if _service != null and is_instance_valid(_service):
+		remove_child(_service)
+		_service.free()
+	_service = null
+	if _harness != null:
+		_harness.call(&"dispose")
+	_harness = null
