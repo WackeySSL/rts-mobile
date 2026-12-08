@@ -378,6 +378,7 @@ func _make_screen(id: StringName) -> MenuScreen:
 func _skirmish_picker() -> MenuScreen:
 	var picker: SkirmishPicker = SkirmishPicker.new()
 	picker.heading = "MAP"
+	picker.help = "Select map"
 	picker.current = &"v0"
 	for index: int in 12:
 		var note: String = "RANK %d" % (index - 8) if index > 9 else ""

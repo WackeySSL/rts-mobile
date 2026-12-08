@@ -183,7 +183,7 @@ func _on_page_changed(_page: int, pages: int) -> void:
 	var stood: bool = list.columns() > 1
 	for face: BoxContainer in faces.values():
 		face.vertical = stood
-		face.get_child(1).size_flags_vertical = (
+		(face.get_child(1) as Control).size_flags_vertical = (
 			Control.SIZE_SHRINK_BEGIN if stood else Control.SIZE_SHRINK_CENTER
 		)
 		_shape(face)
@@ -206,7 +206,7 @@ func _shape(face: BoxContainer) -> void:
 		var body: Control = face.get_parent() as Control
 		var card: Control = body.get_parent().get_parent() as Control
 		var spare: float = card.size.y - 2.0 * UiScale.dp(PAD_DP + 1.0)
-		spare -= body.get_child(1).get_combined_minimum_size().y + UiScale.dp(GAP_DP)
+		spare -= (body.get_child(1) as Control).get_combined_minimum_size().y + UiScale.dp(GAP_DP)
 		height = maxf(floor_px, minf(spare, width))
 		frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER

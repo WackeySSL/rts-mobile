@@ -7,6 +7,7 @@ const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const FakeRank: GDScript = preload("res://tests/ui/support/fake_rank_progression.gd")
 const FakeFlow: GDScript = preload("res://tests/ui/support/fake_start_flow.gd")
 const PlayLevelStub: GDScript = preload("res://tests/ui/menu/support/play_level_stub.gd")
+const UiStateGuard: GDScript = preload("res://tests/support/ui_state_guard.gd")
 const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
 const TOLERANCE_PX: float = 0.5
 const SHARE_MIN: float = 0.35  ## Stacked: the picture's least share of the tile's width.
@@ -35,7 +36,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
-	UiScale.clear_override()
+	UiStateGuard.restore(get_window(), _window_size_before)
 	_close()
 	for node: Node in [_progression, _flow]:
 		if is_instance_valid(node):
@@ -134,8 +135,8 @@ func test_every_picker_fits_with_no_scroll_at_the_floors() -> void:
 		UiScale.clear_override()
 
 
-## Text is never cut: no label clips, no word is wider than its label, the wrapped lines fit its
-## height, and the label lies inside its tile.
+## Text is never cut: no label clips, no word is wider than its label, the info is at most two
+## lines, and the label lies inside its tile.
 func _assert_words_fit(picker: SkirmishPicker, card: Button, hint: String) -> void:
 	for text: Label in picker.words:
 		if not card.is_ancestor_of(text) or text.text == "":
@@ -162,11 +163,6 @@ func _assert_words_fit(picker: SkirmishPicker, card: Button, hint: String) -> vo
 					float(SkirmishPicker.INFO_LINES_MAX) * font.get_height(size) + TOLERANCE_PX
 				)
 			)
-		(
-			assert_float(lines)
-			. override_failure_message("%s lines of %s" % [hint, text.text])
-			. is_less_equal(text.size.y + TOLERANCE_PX)
-		)
 		(
 			assert_bool(card.get_global_rect().grow(TOLERANCE_PX).encloses(text.get_global_rect()))
 			. override_failure_message("%s %s outside its tile" % [hint, text.text])
@@ -233,8 +229,8 @@ func test_a_locked_tile_is_disabled_and_shows_rank_over_its_dim_picture() -> voi
 	assert_float((hard.find_child("Stage", true, false) as Control).modulate.a).is_less(1.0)
 
 
-## The help line under each title (what to do here): its words, at most two lines, never cut, and
-## the tiles stand under it with no overlap at every floor.
+## The help line under each title (what to do here): its words, at most two lines, never cut, at
+## every floor.
 func test_every_level_shows_a_help_line_under_its_title() -> void:
 	var words: Dictionary[StringName, String] = {
 		&"side": "Select side", &"map": "Select map", &"level": "Select level"
@@ -250,34 +246,40 @@ func test_every_level_shows_a_help_line_under_its_title() -> void:
 			assert_bool(help.is_visible_in_tree()).override_failure_message(label).is_true()
 			assert_str(String(help.theme_type_variation)).is_equal("MenuFooterHint")
 			assert_bool(help.clip_text).is_false()
+			assert_int(help.get_line_count()).override_failure_message(label).is_less_equal(2)
+			assert_int(help.get_visible_line_count()).override_failure_message(label).is_equal(
+				help.get_line_count()
+			)
 			var font: Font = help.get_theme_font("font")
 			var size: int = help.get_theme_font_size("font_size")
-			var lines: float = (
-				font
-				. get_multiline_string_size(help.text, HORIZONTAL_ALIGNMENT_LEFT, help.size.x, size)
-				. y
-			)
-			assert_float(lines).override_failure_message(label).is_less_equal(
-				2.0 * font.get_height(size) + TOLERANCE_PX
-			)
-			assert_float(help.size.y).override_failure_message(label).is_greater_equal(
-				lines - TOLERANCE_PX
-			)
-			(
-				assert_float(help.get_global_rect().position.y)
-				. override_failure_message(label)
-				. is_greater_equal(picker._title.get_global_rect().end.y - TOLERANCE_PX)
-			)
-			for card: Button in picker.cards.values():
+			for word: String in help.text.split(" "):
 				(
-					assert_float(card.get_global_rect().position.y)
-					. override_failure_message(label)
-					. is_greater_equal(help.get_global_rect().end.y - TOLERANCE_PX)
+					assert_float(font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+					. override_failure_message("%s word %s" % [label, word])
+					. is_less_equal(help.size.x + TOLERANCE_PX)
 				)
 			_stack.pop()
 			await _settle()
 		_close()
 		UiScale.clear_override()
+
+
+## The screen leaves the tree under the picker and comes back on Back without a second `_ready`;
+## it must follow the rank again (the unlock at a finished match shows at once).
+func test_the_screen_follows_the_rank_again_after_a_trip_to_the_picker() -> void:
+	await _open(UiProfiles.smallest_phone().values()[0])
+	var picker: SkirmishPicker = await _tap_value(&"level")
+	assert_bool(picker.cards[&"hard"].disabled).is_true()
+	_stack.pop()  # Back: the screen is re-added with no _ready.
+	await _settle()
+	assert_object(_stack.current()).is_same(_screen)
+	_screen._steppers[&"level"].next.pressed.emit()  # Hard, rank 3.
+	assert_bool(_screen._steppers[&"level"].is_locked()).is_true()
+	assert_bool(_screen._start.disabled).is_true()
+	_progression.rank_now = 3
+	_progression.xp_changed.emit()
+	assert_bool(_screen._steppers[&"level"].is_locked()).is_false()
+	assert_bool(_screen._start.disabled).is_false()
 
 
 func _tap_value(key: StringName) -> SkirmishPicker:

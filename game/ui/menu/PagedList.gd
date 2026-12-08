@@ -158,7 +158,10 @@ func _replan() -> void:
 	_columns = mini(grid.x, maxi(_items.size(), 1)) if fill else grid.x
 	_rows = grid.y
 	if fill:
-		var used: int = mini(_rows, ceili(float(maxi(_items.size(), 1)) / float(_columns)))
+		var count: int = maxi(_items.size(), 1)
+		var used: int = mini(_rows, count)  # Down each column, as _get_minimum_size counts.
+		if not column_major:
+			used = mini(_rows, ceili(float(count) / float(_columns)))
 		var high: float = _room.y - reserved_px - UiScale.dp(gap_dp) * float(used - 1)
 		_fill_px = floorf(high / float(used))
 	_page = page_of(_first)

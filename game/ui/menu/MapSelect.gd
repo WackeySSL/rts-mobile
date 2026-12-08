@@ -137,6 +137,16 @@ func _ready() -> void:
 	_refresh()
 
 
+## A pushed picker detaches this screen and Back re-adds it with no `_ready`: follow the rank again
+## and show what it unlocked meanwhile. Before the first `_ready` there is nothing to connect.
+func _enter_tree() -> void:
+	if _progression == null or _start == null:
+		return
+	if not _progression.xp_changed.is_connected(_refresh):
+		_progression.xp_changed.connect(_refresh)
+	_refresh()
+
+
 func _exit_tree() -> void:
 	if _progression != null and _progression.xp_changed.is_connected(_refresh):
 		_progression.xp_changed.disconnect(_refresh)

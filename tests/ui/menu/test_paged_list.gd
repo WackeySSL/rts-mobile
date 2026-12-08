@@ -358,6 +358,7 @@ func test_fill_mode_shares_the_room_height_and_never_has_more_columns_than_items
 	list.fill = true
 	list.row_dp = 120.0
 	list.max_columns = 3
+	list.min_column_dp = 168.0  # Room for three columns, so only the item count caps it at two.
 	add_child(list)
 	var items: Array[Control] = []
 	for _i: int in 2:
