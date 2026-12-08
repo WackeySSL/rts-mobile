@@ -13,3 +13,8 @@ mockups Michael approved on 2026-12-07).
 | `pause-720x1280.png` | Skirmish, upright, banner at the foot |
 | `pause_mission-1280x720.png` | Mission c1m1 (five objectives), sideways |
 | `pause_mission-720x1280.png` | Mission c1m1, upright, banner at the foot |
+| `pause_mission_ticker-1280x720.png`, `pause_mission_ticker-720x1280.png` | Mission c1m1 2.6 s after opening: the long objective lines mid-run (Michael, 2026-12-08) |
+
+The skirmish shots have Music switched off (`--music-off`): an on chip is the lighter plate with a
+6 dp accent foot bar, an off chip the dark plate with a 2 dp grey bar (Michael, 2026-12-08). Since
+2026-12-08 "PAUSED" has the top strip to itself and sideways Resume starts level with the card.
