@@ -132,7 +132,7 @@ func test_restart_shows_starting_and_ignores_the_other_buttons_and_back() -> voi
 		assert_bool(_button(other).disabled).is_true()
 	# Disabled (no click, no pressed plate), with the look that keeps the word at full contrast.
 	assert_bool(_button(&"RestartButton").disabled).is_true()
-	assert_str(_button(&"RestartButton").theme_type_variation).is_equal("PauseStarting")
+	assert_str(_button(&"RestartButton").theme_type_variation).is_equal("PauseRowStarting")
 	for other: StringName in OTHERS:  # A wait, not a refusal: a tap on them gives no sound.
 		assert_bool(bool(_button(other).get_meta(&"no_click", false))).is_true()
 	var backs: Array[int] = [0]
@@ -149,7 +149,7 @@ func test_restart_shows_starting_and_ignores_the_other_buttons_and_back() -> voi
 	flow.released.emit()
 	await await_idle_frame()
 	assert_str(_button(&"RestartButton").text).is_equal("RESTART")
-	assert_str(_button(&"RestartButton").theme_type_variation).is_equal("PauseButton")
+	assert_str(_button(&"RestartButton").theme_type_variation).is_equal("PauseRow")
 	assert_bool(_button(&"RestartButton").disabled).is_false()
 	assert_bool(_button(&"RestartButton").has_meta(&"no_click")).is_false()
 	for other: StringName in OTHERS:

@@ -2,8 +2,9 @@ extends GdUnitTestSuite
 ## The pause menu in a mission (plan row P710b, ADR 0056 sections 13 and 14) on the real battle
 ## scene with the P701 rig's mission (five objectives, one hidden at the start): the card reads
 ## MISSION and lists every objective not hidden, each with its glyph and its state word; Exit reads
-## LEAVE MISSION, asks "LEAVE THE MISSION?" / "It starts over next time." and lands on the Missions
-## screen through `return_to_menu` (no award: the scoring path is never called); a skirmish keeps
+## LEAVE (NS20: the short word of its row), asks "LEAVE THE MISSION?" / "It starts over next
+## time." and lands on the Missions screen through `return_to_menu` (no award: the scoring path is
+## never called); a skirmish keeps
 ## its own words. The one banner of the battle (Michael, 2026-11-05) stays at least 16 dp from every
 ## button at the six sizes in both orientations with the checklist in the card, and is gone while
 ## the leave question stands.
@@ -99,7 +100,7 @@ func test_leave_asks_and_ends_the_try_on_the_missions_screen() -> void:
 	await _open_main(ScreenSizes.LANDSCAPE[0])
 	await _open_menu()
 	var exit: Button = _menu.find_child("ExitButton", true, false) as Button
-	assert_str(exit.text).is_equal("LEAVE MISSION")
+	assert_str(exit.text).is_equal("LEAVE")
 	exit.pressed.emit()
 	var dialog: ConfirmDialog = _open_dialog()
 	assert_object(dialog).is_not_null()
@@ -120,7 +121,7 @@ func test_a_skirmish_keeps_its_own_exit_words() -> void:
 	assert_str(_menu._kicker.text).is_equal("SKIRMISH")
 	assert_bool(_menu._mission.list.visible).is_false()
 	var exit: Button = _menu.find_child("ExitButton", true, false) as Button
-	assert_str(exit.text).is_equal("EXIT TO MENU")
+	assert_str(exit.text).is_equal("EXIT")
 	exit.pressed.emit()
 	var words: PackedStringArray = _labels(_open_dialog())
 	assert_array(Array(words)).contains(["EXIT TO MENU?", "You lose this match."])
