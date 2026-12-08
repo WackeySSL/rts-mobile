@@ -123,6 +123,9 @@ var _hand_rearmed: bool = false
 var _card_box: Rect2 = Rect2()  ## The card as last laid out, global px (empty: not shown).
 var _through_now: bool = false  ## The card is see-through: the ring meets it.
 var _modal_now: bool = false  ## The target is in a modal: the card's body takes no touch.
+## The card stands over the modal's own text (no free room found): its plate stays opaque.
+var _opaque: bool = false
+var _stood_in: Rect2 = Rect2()  ## The dock `_dock_over_modal` gave the last layout.
 var _dock: Rect2 = Rect2()  ## `GuideDock.place` for the layout in force (empty: no room).
 var _tab_slot: Rect2 = Rect2()  ## `GuideDock.tab_slot`: where the folded tab stands.
 var _dock_key: int = -1  ## What the dock was built from, packed; -1 forces the first.
@@ -285,9 +288,10 @@ func card_rect() -> Rect2:
 	return Rect2(_card.global_position, _card.size)
 
 
-## The dock the card stands in (an empty rect: no room, the card is folded to its tab).
+## The dock the card stands in (an empty rect: no room, the card is folded to its tab). Over a
+## modal it is the room the card was laid in (the menu's free room, row 113).
 func dock_rect() -> Rect2:
-	return _dock
+	return _stood_in if _modal_now else _dock
 
 
 ## The folded tab's rect in screen px (an empty rect: it does not show).
@@ -581,7 +585,7 @@ func _move_ring(ring: Rect2) -> void:
 	if ring != _ring_now:
 		_ring_now = ring
 		_show_ring()
-	var through: bool = _meets(ring)
+	var through: bool = _meets(ring) and not _opaque
 	if through != _through_now:
 		_set_through(through)
 
@@ -615,6 +619,7 @@ func _layout_card(ring: Rect2) -> void:
 		_open = roomy  # A new beat or a stall opens the card; with no room only the tab shows.
 	_tab.visible = roomy or slotted
 	var dock: Rect2 = _dock_over_modal(roomy)
+	_stood_in = dock
 	_tab.place(roomy, dock, _tab_slot, mirror, _dp)
 	_tab.show_open(_open)
 	var shown: bool = not _gap and (_open or not _tab.visible)
@@ -656,15 +661,21 @@ func _layout_card(ring: Rect2) -> void:
 		_tab.place(false, _dock, _tab_slot, mirror, _dp)
 
 
-## The dock the card stands in: `_dock`, cut over a modal so the card ends 8 dp before the first of
+## The dock the card stands in over a modal: the free room `_free_dock` finds (row 113), else
+## `_dock`, cut over a modal so the card ends 8 dp before the first of
 ## the modal's buttons that reach into it, while the cut keeps room for the card (NS20: the pause
 ## menu's RESUME stands under the dock's scope-side corner sideways). The tab always takes touches
 ## and the prompt would run into the button's word, so the card stays off the menu where it can;
 ## where the cut has no room it stands in the whole dock, see-through over the button.
 func _dock_over_modal(roomy: bool) -> Rect2:
 	var modal: Node = _modal_of(_target) if _modal_now else null
+	_opaque = modal != null
 	if modal == null or not roomy:
 		return _dock
+	var free: Rect2 = _free_dock(modal)
+	if free.has_area():
+		_opaque = false  # Nothing of the menu lies under the card: it keeps its look.
+		return free
 	var gap: float = 8.0 * _dp
 	var start: float = _dock.position.x
 	var end: float = _dock.end.x
@@ -682,10 +693,35 @@ func _dock_over_modal(roomy: bool) -> Rect2:
 	return cut if GuideDock.has_room(cut, _dp) else _dock
 
 
+## Row 113 (option B): the room for the card over a modal, found from the measured rects of its
+## visible buttons, labels and text panels (the scrim that fills the view is no part) and the ad
+## band: the largest empty rect of the safe rect, 8 dp from each of them, in which the prompt
+## shows without scrolling. Empty where none fits: the card then stays in its dock on the opaque
+## plate (`_opaque`).
+func _free_dock(modal: Node) -> Rect2:
+	var taken: Array[Rect2] = GuideFreeRect.taken(modal, Rect2(Vector2.ZERO, _view), _visible_rect)
+	var band: Rect2 = _ad_band()
+	if band.has_area():
+		taken.append(band.grow(8.0 * _dp))
+	var cap: Vector2 = Vector2(
+		settings.card_max_width_dp * _dp, _safe_rect.size.y * settings.card_max_height_pct / 100.0
+	)
+	var least: Vector2 = Vector2.ONE * GuideDock.MIN_DP * _dp
+	var free: Rect2 = GuideFreeRect.find(_safe_rect, taken, 8.0 * _dp, cap, least, mirror)
+	if not free.has_area():
+		return free
+	_fit.skip.visible = false  # Over a modal Skip is hidden.
+	_fit.fit(free.size.x, free.size.y, _dp, mirror, settings)
+	var shown: float = _fit.scroll.custom_minimum_size.y
+	var scrolls: bool = shown < _fit.content.get_combined_minimum_size().y - 0.5
+	return Rect2() if scrolls or _fit.card.size.y > free.size.y + 0.5 else free
+
+
 ## The card's look and touch for see-through or not: the variation and the mouse filters only.
+## Over the modal's own text it never is see-through (`_opaque`).
 func _set_through(through: bool) -> void:
-	_through_now = through
-	_card.theme_type_variation = THROUGH_VARIATION if through else CARD_VARIATION
+	_through_now = through and not _opaque
+	_card.theme_type_variation = THROUGH_VARIATION if _through_now else CARD_VARIATION
 	var filter: Control.MouseFilter = (
 		Control.MOUSE_FILTER_IGNORE if through or _modal_now else Control.MOUSE_FILTER_STOP
 	)
