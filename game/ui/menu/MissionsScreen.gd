@@ -7,13 +7,14 @@ extends MenuScreen
 ## row and each tab reads on one line; else the tabs stand under the title, two lines each. It
 ## opens on the side played last (`MissionBook.last_side`) and saves the side a tab picks. Under
 ## them: the chapter's title on one line (the hook is the briefing's, NS15), then one row per
-## mission, `ROW_DP` tall, the whole row the button, on a `PagedList`: two columns where the width
-## holds two of `ROW_MIN_DP`, one otherwise, and the footer pager when a chapter outgrows a page.
-## Each row shows its number, its title, a word (NEXT or DONE, or why it is locked: "Win mission 2
-## first") and, at the right end, the stars and "2/3" for a won row, "PLAY ›" for the NEXT row, or
-## the lock glyph. A tap on a locked row starts nothing. A tap on an open row opens its briefing
-## (`open_mission`, P709), whose START starts the mission. No ad method is called and no banner is
-## hosted. No Command, no sim.
+## mission, `ROW_DP` tall, the whole row the button, on a `PagedList` filled down each column (the
+## mockup: done and next on the left, locked on the right): two columns where the width holds two
+## of `ROW_MIN_DP`, one otherwise, and the footer pager when a chapter outgrows a page. Each row
+## shows its number, its title, a word (NEXT or DONE, or why it is locked: "Win mission 2 first")
+## and, at the right end, the stars for a won row (an empty one differs in fill and outline, not
+## only tint), "PLAY ›" for the NEXT row, or the lock glyph. A tap on a locked row starts nothing.
+## A tap on an open row opens its briefing (`open_mission`, P709), whose START starts the mission.
+## No ad method is called and no banner is hosted. No Command, no sim.
 
 const ProgressionScript: GDScript = preload("res://game/meta/progression_service.gd")
 const LOCK_ART: Texture2D = preload("res://assets/art/svg/icons/glyph_lock.svg")
@@ -38,6 +39,7 @@ const ROW_GAP_DP: float = 8.0
 const ROW_MIN_DP: float = 264.0  ## The narrowest a column of rows may be.
 ## The title and both tabs on one row from this measured width (title about 130, tabs 2 x 200).
 const HEAD_DP: float = 542.0
+const HEAD_GAP_DP: float = 4.0  ## Upright, between the title and the tabs.
 const EMBLEM_DP: float = 24.0
 const GLYPH_DP: float = 18.0
 const NUMBER_DP: float = 28.0
@@ -97,6 +99,7 @@ func _ready() -> void:
 	_list.gap_dp = ROW_GAP_DP
 	_list.min_column_dp = ROW_MIN_DP
 	_list.max_columns = 2
+	_list.column_major = true  # The mockup: done and next down the left, locked on the right.
 	column.add_child(_list)
 	use_footer()
 	var saved: StringName = _progression.missions.last_side()
@@ -123,6 +126,11 @@ func _apply() -> void:
 	column.custom_minimum_size.x = room
 	var wide: bool = room >= UiScale.dp(HEAD_DP)
 	_head.vertical = not wide
+	# Upright the tabs stand close under the title, so a chapter of six fits one page on the cut
+	# upright floor (NS14); sideways the title and the tabs keep the column's gap.
+	_head.add_theme_constant_override(
+		"separation", roundi(UiScale.dp(GAP_DP if wide else HEAD_GAP_DP))
+	)
 	_wide = wide
 	_tab_words()  # One line or two: the head's height follows, so before it is measured.
 	_list.reserved_px = _reserved_px()
@@ -234,7 +242,8 @@ func _chapter(chapter_side: StringName) -> MissionChapterDef:
 
 
 ## One row, `ROW_DP` tall (the list sizes it): a card (`MissionRow`, `MissionRowOn` for NEXT,
-## `MissionRowLocked`: the map cards with 6 dp margins) holding the row's words and glyphs, which
+## `MissionRowLocked`: the map cards with 6 dp margins above and below, the mockup's 12 at the
+## sides) holding the row's words and glyphs, which
 ## take no touch, under a flat button over the whole row, which takes it. The row is in the list
 ## before it is filled, so the stars read their tints from the theme.
 func _row_card(def: MissionDef, book: MissionBook, is_next: bool) -> Control:
@@ -297,7 +306,6 @@ func _row_card(def: MissionDef, book: MissionBook, is_next: bool) -> Control:
 			star.modulate = star.get_theme_color(
 				&"money" if index < stars else &"text_mute", TOKENS
 			)
-		_label(end, tr(COUNT) % [stars, MissionDef.MAX_STARS], &"MenuLockNote", false).name = (&"Stars")
 	elif is_next:
 		_label(end, tr(PLAY_TAG), &"MenuTag", false).name = &"Play"
 	elif not open:
