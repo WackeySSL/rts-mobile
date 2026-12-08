@@ -71,8 +71,6 @@ func test_the_rows_are_48_dp_and_nothing_below_the_slot_moves_at_the_six_sizes()
 		var slot: VBoxContainer = _screen.purchase_slot
 		var rows: RemoveAdsRows = slot.get_child(0) as RemoveAdsRows
 		assert_bool(slot.visible).override_failure_message(label).is_true()
-		# A short window scrolls the column (MenuScreen): bring the slot into view first.
-		_screen.scroll.ensure_control_visible(slot)
 		await AdServiceHarness.frames(2)
 		var floor_px: float = UiScale.dp(48.0) - TOLERANCE_PX
 		var safe: Rect2 = UiScale.safe_rect_base().grow(TOLERANCE_PX)
@@ -130,6 +128,9 @@ func _open(profile: UiMetrics) -> void:
 	_screen.in_match = func() -> bool: return _in_match
 	stack.push(_screen)
 	for _frame: int in range(3):
+		await await_idle_frame()
+	if not _in_match:  # The store rows stand on the ACCOUNT tab (NS11).
+		_screen.tabs.select(3)
 		await await_idle_frame()
 
 
