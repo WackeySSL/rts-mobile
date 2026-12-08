@@ -43,6 +43,7 @@ var _shown: StringName = &""
 
 
 func _ready() -> void:
+	top_left = true  # The title stands at the top left, as Settings and a `MenuLevel` do.
 	super()
 	audio = audio if audio != null else get_tree().root.get_node_or_null("AudioService")
 	if catalog == null and audio != null:
@@ -52,12 +53,12 @@ func _ready() -> void:
 	_title = Label.new()
 	_title.text = tr(TITLE)
 	_title.theme_type_variation = &"CapsTitle"
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_head.add_child(_title)
 	note = Label.new()
 	note.text = tr(KEEP_ONE)
 	note.theme_type_variation = &"MenuLockNote"
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	note.visible = false
 	_head.add_child(note)
