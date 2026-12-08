@@ -294,3 +294,47 @@ func _real_band() -> AdBannerBand:
 	var band: AdBannerBand = AdBannerBand.new()
 	band.service = _service
 	return band
+
+
+func test_fill_mode_shares_the_room_height_and_never_has_more_columns_than_items() -> void:
+	var list: PagedList = auto_free(PagedList.new()) as PagedList
+	list.fill = true
+	list.row_dp = 120.0
+	list.max_columns = 3
+	add_child(list)
+	var items: Array[Control] = []
+	for _i: int in 2:
+		items.append(Control.new())
+	list.set_items(items)
+	var room: Vector2 = Vector2(UiScale.dp(552.0), UiScale.dp(300.0))
+	list.set_room(room)
+	list.size = list.get_combined_minimum_size()
+	await await_idle_frame()
+	assert_int(list.columns()).is_equal(2)  # Two items: two columns, not three.
+	assert_int(list.pages()).is_equal(1)
+	assert_float(items[0].size.y).is_equal_approx(room.y, 1.0)  # One row as tall as the room.
+	assert_float(items[0].size.x + items[1].size.x + UiScale.dp(list.gap_dp)).is_equal_approx(
+		room.x, 1.0
+	)
+	list.reserved_px = UiScale.dp(60.0)  # A title above it takes its height off.
+	list.set_room(room + Vector2.ONE)
+	await await_idle_frame()
+	assert_float(items[0].size.y).is_equal_approx(room.y - UiScale.dp(60.0) + 1.0, 1.0)
+
+
+func test_fill_mode_stacks_the_tiles_in_one_column_and_pages_what_does_not_fit() -> void:
+	var list: PagedList = auto_free(PagedList.new()) as PagedList
+	list.fill = true
+	list.row_dp = 120.0
+	list.min_column_dp = 168.0
+	list.max_columns = 3
+	add_child(list)
+	var items: Array[Control] = []
+	for _i: int in 5:
+		items.append(Control.new())
+	list.set_items(items)
+	list.set_room(Vector2(UiScale.dp(336.0), UiScale.dp(492.0)))
+	assert_int(list.columns()).is_equal(1)
+	assert_int(list.rows()).is_equal(3)  # 3 x 120 and two gaps fit 492; a fourth does not.
+	assert_int(list.pages()).is_equal(2)
+	assert_float(list.get_combined_minimum_size().y).is_less_equal(UiScale.dp(492.0) + 0.5)

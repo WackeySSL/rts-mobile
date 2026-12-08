@@ -9,11 +9,17 @@ extends PagedView
 ## `gap_dp` apart; a page holds as many rows as the room's height lets through, at least one.
 ## Nothing here runs per frame: the page plan is made on a room, item or turn change and the sort
 ## only moves rectangles. A tablet holds more per page, so the same screen never scrolls.
+## `fill` (the Skirmish picker's tiles, NS13b): `row_dp` is the least row height; the rows then
+## share the room's height (a page of one row is as tall as the room), and no more columns stand
+## than there are items, so a few tall tiles fill the room.
 
 @export var row_dp: float = 48.0
 @export var gap_dp: float = 12.0
 @export var min_column_dp: float = 264.0
 @export var max_columns: int = 2
+@export var fill: bool = false
+
+var _fill_px: float = 0.0  # The shared row height (px) in `fill` mode.
 
 var _items: Array[Control] = []
 var _room: Vector2 = Vector2.ZERO
@@ -111,9 +117,7 @@ func go(step: int) -> void:
 func _get_minimum_size() -> Vector2:
 	var used: int = mini(_rows, ceili(float(_shown_count()) / float(_columns)))
 	var gap: float = UiScale.dp(gap_dp)
-	return Vector2(
-		_room.x, maxf(float(used) * UiScale.dp(row_dp) + float(maxi(used - 1, 0)) * gap, 0.0)
-	)
+	return Vector2(_room.x, maxf(float(used) * _row_px() + float(maxi(used - 1, 0)) * gap, 0.0))
 
 
 @warning_ignore("integer_division")
@@ -121,7 +125,7 @@ func _notification(what: int) -> void:
 	if what != NOTIFICATION_SORT_CHILDREN:
 		return
 	var gap: float = UiScale.dp(gap_dp)
-	var row_px: float = UiScale.dp(row_dp)
+	var row_px: float = _row_px()
 	var width: float = (size.x - gap * float(_columns - 1)) / float(_columns)
 	var start: int = _page * per_page()
 	for i: int in _items.size():
@@ -144,8 +148,12 @@ func _replan() -> void:
 		UiScale.dp(min_column_dp),
 		max_columns
 	)
-	_columns = grid.x
+	_columns = mini(grid.x, maxi(_items.size(), 1)) if fill else grid.x
 	_rows = grid.y
+	if fill:
+		var used: int = mini(_rows, ceili(float(maxi(_items.size(), 1)) / float(_columns)))
+		var high: float = _room.y - reserved_px - UiScale.dp(gap_dp) * float(used - 1)
+		_fill_px = floorf(high / float(used))
 	_page = page_of(_first)
 	var start: int = _page * per_page()
 	for i: int in _items.size():
@@ -153,6 +161,10 @@ func _replan() -> void:
 	update_minimum_size()
 	queue_sort()
 	page_changed.emit(_page, pages())
+
+
+func _row_px() -> float:
+	return maxf(UiScale.dp(row_dp), _fill_px) if fill else UiScale.dp(row_dp)
 
 
 func _shown_count() -> int:

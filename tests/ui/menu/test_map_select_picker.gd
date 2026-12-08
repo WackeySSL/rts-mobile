@@ -106,28 +106,91 @@ func test_every_picker_fits_with_no_scroll_at_the_floors() -> void:
 			assert_float(bar.max_value - bar.page).override_failure_message(label).is_less(
 				TOLERANCE_PX
 			)
+			assert_int(picker.list.pages()).override_failure_message(label).is_equal(1)
+			assert_bool(picker.pager.visible).is_false()
+			var room: Rect2 = picker.scroll.get_global_rect().grow(TOLERANCE_PX)
+			var upright: bool = UiScale.is_portrait_size(profile.window_size)
+			assert_int(picker.list.columns()).override_failure_message(label).is_equal(
+				1 if upright else picker.cards.size()
+			)
 			for card: Button in picker.cards.values():
 				var rect: Rect2 = card.get_global_rect()
-				assert_float(rect.size.y).override_failure_message(label).is_greater_equal(
-					UiScale.dp(48.0) - TOLERANCE_PX
+				var hint: String = "%s %s" % [label, card.name]
+				assert_float(rect.size.y).override_failure_message(hint).is_greater_equal(
+					UiScale.dp(SkirmishPicker.TILE_MIN_DP) - TOLERANCE_PX
 				)
-				(
-					assert_bool(picker.scroll.get_global_rect().grow(TOLERANCE_PX).encloses(rect))
-					. is_true()
+				assert_float(rect.size.x).override_failure_message(hint).is_greater_equal(
+					UiScale.dp(48.0)
 				)
-				if card.is_visible_in_tree():  # Text is never cut: the face fits its card.
-					var face: Control = picker.faces[StringName(
-						String(card.name).trim_prefix("Card_")
-					)]
-					(
-						assert_float(face.get_combined_minimum_size().x)
-						. override_failure_message("%s %s" % [label, card.name])
-						. is_less_equal(rect.size.x + TOLERANCE_PX)
-					)
+				assert_bool(room.encloses(rect)).override_failure_message(hint).is_true()
+				_assert_words_fit(picker, card, hint)
 			_stack.pop()
 			await _settle()
 		_close()
 		UiScale.clear_override()
+
+
+## Text is never cut: no label clips, no word is wider than its label, the wrapped lines fit its
+## height, and the label lies inside its tile.
+func _assert_words_fit(picker: SkirmishPicker, card: Button, hint: String) -> void:
+	for text: Label in picker.words:
+		if not card.is_ancestor_of(text) or text.text == "":
+			continue
+		assert_bool(text.clip_text).override_failure_message(hint).is_false()
+		var font: Font = text.get_theme_font("font")
+		var size: int = text.get_theme_font_size("font_size")
+		for word: String in text.text.split(" "):
+			(
+				assert_float(font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+				. override_failure_message("%s word %s" % [hint, word])
+				. is_less_equal(text.size.x + TOLERANCE_PX)
+			)
+		var lines: float = (
+			font
+			. get_multiline_string_size(text.text, HORIZONTAL_ALIGNMENT_LEFT, text.size.x, size)
+			. y
+		)
+		(
+			assert_float(lines)
+			. override_failure_message("%s lines of %s" % [hint, text.text])
+			. is_less_equal(text.size.y + TOLERANCE_PX)
+		)
+		(
+			assert_bool(card.get_global_rect().grow(TOLERANCE_PX).encloses(text.get_global_rect()))
+			. override_failure_message("%s %s outside its tile" % [hint, text.text])
+			. is_true()
+		)
+
+
+func test_a_tile_has_a_picture_a_name_and_an_info_line() -> void:
+	await _open(UiProfiles.smallest_phone().values()[0])
+	var picker: SkirmishPicker = await _tap_value(&"side")
+	for id: StringName in picker.cards:
+		var card: Button = picker.cards[id]
+		assert_object(card.find_child("Picture", true, false)).is_not_null()
+		assert_str((card.find_child("Info", true, false) as Label).text).is_not_empty()
+	_stack.pop()
+	await _settle()
+	picker = await _tap_value(&"level")
+	for index: int in MapSelect.LEVELS.size():
+		var stage: Node = picker.cards[MapSelect.LEVELS[index]].find_child("Stage", true, false)
+		var pips: SkirmishPicker.Pips = null
+		for child: Node in stage.get_children():
+			if child is SkirmishPicker.Pips:
+				pips = child
+		assert_object(pips).is_not_null()
+		assert_int(pips.lit).is_equal(index + 1)
+
+
+func test_a_locked_tile_is_disabled_and_shows_rank_over_its_dim_picture() -> void:
+	await _open(UiProfiles.smallest_phone().values()[0])
+	var picker: SkirmishPicker = await _tap_value(&"level")
+	var hard: Button = picker.cards[&"hard"]
+	assert_bool(hard.disabled).is_true()
+	var note: Label = hard.find_child("Note", true, false) as Label
+	assert_str(note.text).is_equal("RANK 3")
+	assert_bool(note.is_visible_in_tree()).is_true()
+	assert_float((hard.find_child("Stage", true, false) as Control).modulate.a).is_less(1.0)
 
 
 func _tap_value(key: StringName) -> SkirmishPicker:

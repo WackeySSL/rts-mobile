@@ -338,9 +338,12 @@ func _skirmish_picker() -> MenuScreen:
 	picker.current = &"v0"
 	for index: int in 12:
 		var note: String = "RANK %d" % (index - 8) if index > 9 else ""
-		picker.options.append(
-			SkirmishPicker.Option.make(StringName("v%d" % index), "VALUE %d" % index, note)
+		var option: SkirmishPicker.Option = SkirmishPicker.Option.make(
+			StringName("v%d" % index), "VALUE %d" % index, note
 		)
+		option.info = "One line about this value."
+		option.pips = index % 3 + 1
+		picker.options.append(option)
 	return picker
 
 

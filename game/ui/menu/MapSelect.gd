@@ -29,6 +29,9 @@ const EMBLEMS: Dictionary[StringName, Texture2D] = {
 	&"fossil": preload("res://assets/art/svg/icons/emblem_fossil.svg"),
 	&"renew": preload("res://assets/art/svg/icons/emblem_renew.svg"),
 }
+## A side's main tank (`CardArt`) and its team colour (an index into `WorldSort.TRIADS`).
+const TANKS: Dictionary[StringName, String] = {FOSSIL: "heavy_tank", RENEW: "renew_tank"}
+const TRIAD_OF: Dictionary[StringName, int] = {FOSSIL: 0, RENEW: 3}
 const PANES_DP: float = 500.0  ## The room at which the two panes stand side by side,
 const PANES_MAX_DP: float = 760.0  ## taking at most this width.
 const LEFT_SHARE: float = 0.36  ## The left pane's share of the width, between these two.
@@ -249,13 +252,33 @@ func _open_picker(key: StringName) -> void:
 	picker.heading = tr(CAPTIONS[key])
 	picker.current = _current(key)
 	for id: StringName in _ids(key):
-		var word: String = _word(key, id)
-		var note: String = (
-			"" if key == &"side" else _lock_note(KIND_MAP if key == &"map" else KIND_LEVEL, id)
-		)
-		picker.options.append(SkirmishPicker.Option.make(id, word, note, EMBLEMS.get(id)))
+		picker.options.append(_option(key, id))
 	picker.picked.connect(_on_picked.bind(key, stack))
 	stack.push(picker)
+
+
+## The tile of one value: its picture (a side's emblem and tank on its team wash, a map's
+## preview, a level's pips), its info line and the rank note of a locked one.
+func _option(key: StringName, id: StringName) -> SkirmishPicker.Option:
+	var kind: StringName = KIND_MAP if key == &"map" else KIND_LEVEL
+	var option: SkirmishPicker.Option = SkirmishPicker.Option.make(
+		id, _word(key, id), "" if key == &"side" else _lock_note(kind, id)
+	)
+	option.info = MapSelectText.info(id)
+	match key:
+		&"side":
+			option.art = EMBLEMS[id]
+			option.icon = CardArt.of(TANKS[id])
+			option.team = TRIAD_OF[id]
+		&"map":
+			var opponent: StringName = RENEW if side == FOSSIL else FOSSIL
+			var path: String = catalog.scenario_path(id, side, opponent)
+			option.art = (
+				MapPreview.texture_for_spec(path, spec_for(id, _map_seed)) if path != "" else null
+			)
+		_:
+			option.pips = LEVELS.find(id) + 1
+	return option
 
 
 func _on_picked(id: StringName, key: StringName, stack: MenuStack) -> void:

@@ -1,32 +1,81 @@
 class_name SkirmishPicker
 extends MenuScreen
 ## The picker level of a Skirmish stepper (plan row NS13b, ADR 0066): the stepper's title (SIDE, MAP
-## or LEVEL) at the top left over one card per value on a `PagedList` (the footer pager shows only
-## above one page, so it never scrolls), the back link reading "‹ SKIRMISH". A card is at least
-## 48 dp: its word and, for a side, its emblem. The current value is marked by the word "✓" and an
-## outlined card (`MenuItemOn`), never by colour alone. A value above the player's rank is a
-## disabled card, dim, with the lock and "RANK n" like the stepper's value: it cannot be tapped (the
-## arrows still step to it to look at it). A tap on an open card emits `picked` and nothing else;
-## the owner (`MapSelect`) sets the stepper and pops. Map thumbnails are left out: a card is one
-## 48 dp row and the picture already shows the current map. No Command, no sim.
+## or LEVEL) at the top left over one big picture tile per value on a `PagedList` in `fill` mode,
+## the back link reading "‹ SKIRMISH". The tiles share the room under the title: where the measured
+## width holds more than one column they stand in a row, each with its picture on top; with one
+## column they stack, each with its picture at the left (columns come from the width, never from
+## the orientation). More values than fit go onto pages and the footer pager shows only above one
+## page, so nothing scrolls. A tile is its picture (a side's emblem and tank on its team wash, a
+## map's preview, a level's pips), the name in the caption face and one info line; the whole tile
+## is the touch target. The current value is marked by "✓" and an outlined tile (`MenuItemOn`),
+## never by colour alone. A value above the player's rank is a disabled tile with its picture dim
+## and the lock and "RANK n" over it (the arrows still step to it to look at it). A tap on an open
+## tile emits `picked`; the owner (`MapSelect`) sets the stepper and pops. No Command, no sim.
 
 signal picked(id: StringName)
 
 const CHECK: String = "✓"
 const CHECK_DP: float = 20.0
-const ICON_DP: float = 24.0
-const LOCK_DP: float = 14.0
-const COLUMN_DP: float = 264.0
-const PAD_DP: float = 12.0  ## The face's distance from the card's left and right edge.
+const LOCK_DP: float = 24.0
+const TILE_MIN_DP: float = 120.0  ## The least tile height: below it the tiles go onto pages.
+const COLUMN_DP: float = 168.0  ## The least tile width.
+const COLUMNS_MAX: int = 3
+const PAD_DP: float = 8.0
+const PICTURE_MIN_DP: float = 56.0
+const DIM_ALPHA: float = 0.35  ## The picture of a locked tile.
+const DIM_NAME_ALPHA: float = 0.6  ## The name of a locked tile.
+const WASH_ALPHA: float = 0.55  ## The team wash behind a side.
+const EMBLEM_AT: Rect2 = Rect2(0.04, 0.06, 0.66, 0.88)  ## Where a side's two pictures stand.
+const ICON_AT: Rect2 = Rect2(0.36, 0.34, 0.64, 0.66)
+const WHOLE: Rect2 = Rect2(0.0, 0.0, 1.0, 1.0)
 
 
-## One value: its id, word, emblem (or null) and the "RANK n" note of a locked one ("" when open).
+## Three chevrons, `lit` of them filled in the accent and the rest only outlined (a count by
+## shape, not by colour alone): the difficulty mark of a level.
+class Pips:
+	extends Control
+	const TOTAL: int = 3
+	var lit: int = 0
+
+	func _draw() -> void:
+		var on: Color = get_theme_color(&"font_color", &"MenuEyebrow")
+		var off: Color = get_theme_color(&"font_color", &"MenuLockNote")
+		var wide: float = minf(size.x / float(TOTAL) * 0.8, size.y * 0.5)
+		var step: float = wide * 1.25
+		var left: float = (size.x - step * float(TOTAL - 1) - wide) / 2.0
+		var top: float = (size.y - wide) / 2.0
+		for i: int in TOTAL:
+			var x: float = left + step * float(i)
+			var shape: PackedVector2Array = PackedVector2Array(
+				[
+					Vector2(x, top + wide),
+					Vector2(x + wide / 2.0, top),
+					Vector2(x + wide, top + wide),
+					Vector2(x + wide / 2.0, top + wide * 0.62)
+				]
+			)
+			if i < lit:
+				draw_colored_polygon(shape, on)
+			else:
+				shape.append(shape[0])
+				draw_polyline(shape, off, maxf(wide * 0.08, 1.0))
+
+
+## One value: its id, word, the "RANK n" note of a locked one ("" when open), its info line, the
+## large picture `art` (an emblem or a map's preview), a small `icon` over it, the `team` (an
+## index into `WorldSort.TRIADS`, -1 for none) that washes it and tints the emblem, and `pips` (1 to
+## 3) for a level.
 class Option:
 	extends RefCounted
 	var id: StringName
 	var word: String
 	var note: String
 	var art: Texture2D
+	var info: String = ""
+	var icon: Texture2D = null
+	var team: int = -1
+	var pips: int = 0
 
 	static func make(
 		id_in: StringName, word_in: String, note_in: String = "", art_in: Texture2D = null
@@ -44,8 +93,10 @@ var options: Array[Option] = []
 var current: StringName = &""
 var list: PagedList
 var cards: Dictionary[StringName, Button] = {}
-## Each card's padded face, measured for the column width.
-var faces: Dictionary[StringName, Control] = {}
+## Each tile's face (picture and words), shaped by the list's columns, and the labels of the words
+## (the name and the info line) that the fit guard measures.
+var faces: Dictionary[StringName, BoxContainer] = {}
+var words: Array[Label] = []
 
 var _title: Label
 
@@ -59,7 +110,9 @@ func _ready() -> void:
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	column.add_child(_title)
 	list = PagedList.new()
-	list.min_column_dp = COLUMN_DP
+	list.fill = true
+	list.row_dp = TILE_MIN_DP
+	list.max_columns = COLUMNS_MAX
 	column.add_child(list)
 	var rows: Array[Control] = []
 	for option: Option in options:
@@ -88,20 +141,32 @@ func _apply() -> void:
 		_fit_columns()
 
 
-## A column is at least as wide as the widest card's face, so a word is never cut (Michael): with
-## less room the list takes one column and more pages.
+## A column is at least as wide as the longest word of a tile with its padding, so no word is cut
+## (Michael): with less room the list takes fewer columns and more pages.
 func _fit_columns() -> void:
 	var widest: float = 0.0
-	for face: Control in faces.values():
-		widest = maxf(widest, face.get_combined_minimum_size().x)
-	list.min_column_dp = maxf(COLUMN_DP, ceilf(widest / UiScale.dp(1.0)))
+	for label: Label in words:
+		var font: Font = label.get_theme_font("font")
+		var size: int = label.get_theme_font_size("font_size")
+		for word: String in label.text.split(" "):
+			widest = maxf(widest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	var chrome: float = 2.0 * UiScale.dp(PAD_DP + 1.0) + UiScale.dp(CHECK_DP + GAP_DP)
+	list.min_column_dp = maxf(COLUMN_DP, ceilf((widest + chrome) / UiScale.dp(1.0)))
 
 
+## The footer pager shows only above one page; the pictures stand on top of their words where the
+## tiles stand side by side, else at their left.
 func _on_page_changed(_page: int, pages: int) -> void:
 	pager.visible = pages > 1
+	var stood: bool = list.columns() > 1
+	for face: BoxContainer in faces.values():
+		face.vertical = stood
+		face.get_child(1).size_flags_vertical = (
+			Control.SIZE_SHRINK_BEGIN if stood else Control.SIZE_SHRINK_CENTER
+		)
 
 
-## The card: a flat 48 dp button with its face (check, emblem, word, lock row) laid over it.
+## The tile: a flat button, the whole touch target, with its face laid over it.
 func _card(option: Option) -> Button:
 	var card: Button = Button.new()
 	card.name = StringName("Card_" + String(option.id))
@@ -110,51 +175,101 @@ func _card(option: Option) -> Button:
 	if not card.disabled:
 		card.pressed.connect(picked.emit.bind(option.id))
 	_floor(card, BUTTON_DP)
-	var pad: MarginContainer = MarginContainer.new()
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(pad)
+	var pad: MarginContainer = _keep(MarginContainer.new(), card) as MarginContainer
 	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	faces[option.id] = pad
-	for edge: String in ["left", "right"]:
+	for edge: String in ["left", "top", "right", "bottom"]:
 		pad.add_theme_constant_override("margin_" + edge, roundi(UiScale.dp(PAD_DP)))
-	var face: HBoxContainer = HBoxContainer.new()
-	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var face: BoxContainer = _keep(BoxContainer.new(), pad) as BoxContainer
 	face.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
-	pad.add_child(face)
-	var check: Label = _label(face, CHECK if option.id == current else "", &"MenuOptionName")
+	faces[option.id] = face
+	face.add_child(_picture(option, card.disabled))
+	var text: VBoxContainer = _keep(VBoxContainer.new(), face) as VBoxContainer
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.size_flags_stretch_ratio = 2.0
+	var head: HBoxContainer = _keep(HBoxContainer.new(), text) as HBoxContainer
+	var check: Label = _label(head, CHECK if option.id == current else "", &"MenuOptionName")
 	check.name = &"Check"
 	_floor(check, Vector2(CHECK_DP, 0.0))
-	if option.art != null:
-		var icon: TextureRect = _art(face, option.art)
-		_floor(icon, Vector2.ONE * ICON_DP)
-	var word: Label = _label(
-		face, option.word, &"MenuOptionNameLocked" if card.disabled else &"MenuOptionName"
-	)
-	word.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var name_label: Label = _label(head, option.word, &"CapsTitle")
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var info: Label = _label(text, option.info, &"MenuLockNote")
+	info.name = &"Info"
 	if card.disabled:
-		_floor(_art(face, MenuStepper.LOCK_ART), Vector2.ONE * LOCK_DP)
-		_label(face, option.note, &"MenuLockNote").name = &"Note"
+		var dim: Color = name_label.modulate
+		dim.a = DIM_NAME_ALPHA
+		name_label.modulate = dim
+	words.append_array([name_label, info])
 	return card
 
 
+## The picture area: the wash, the art, the icon or the pips on a framed stage, dim for a locked
+## tile with the lock and its "RANK n" over it.
+func _picture(option: Option, locked: bool) -> PanelContainer:
+	var frame: PanelContainer = _keep(PanelContainer.new(), null) as PanelContainer
+	frame.name = &"Picture"
+	frame.theme_type_variation = &"MenuMapPreview"
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_floor(frame, Vector2.ONE * PICTURE_MIN_DP)
+	var stage: Control = _keep(Control.new(), frame)
+	stage.name = &"Stage"
+	if locked:
+		var dim: Color = stage.modulate
+		dim.a = DIM_ALPHA
+		stage.modulate = dim
+	if option.team >= 0:
+		var wash: ColorRect = _keep(ColorRect.new(), stage) as ColorRect
+		wash.color = MapPreview.triad_colour(option.team, 2, WASH_ALPHA)
+		wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if option.art != null:
+		var art: TextureRect = _art(stage, option.art, EMBLEM_AT if option.icon != null else WHOLE)
+		if option.team >= 0:
+			art.modulate = MapPreview.triad_colour(option.team, 0)
+	if option.icon != null:
+		_art(stage, option.icon, ICON_AT)
+	if option.pips > 0:
+		var pips: Pips = _keep(Pips.new(), stage) as Pips
+		pips.lit = option.pips
+		pips.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if locked:
+		var over: CenterContainer = _keep(CenterContainer.new(), frame) as CenterContainer
+		var stack: VBoxContainer = _keep(VBoxContainer.new(), over) as VBoxContainer
+		_floor(_art(stack, MenuStepper.LOCK_ART, WHOLE), Vector2.ONE * LOCK_DP)
+		var note: Label = _label(stack, option.note, &"MenuOptionName")
+		note.name = &"Note"
+		note.autowrap_mode = TextServer.AUTOWRAP_OFF  # "RANK 3" is one short line.
+	return frame
+
+
+## `node` takes no touch (the tile is the target) and joins `parent` when there is one.
+func _keep(node: Control, parent: Node) -> Control:
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if parent != null:
+		parent.add_child(node)
+	return node
+
+
 func _label(parent: Control, text: String, look: StringName) -> Label:
-	var label: Label = Label.new()
+	var label: Label = _keep(Label.new(), parent) as Label
 	label.text = text
 	label.theme_type_variation = look
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	parent.add_child(label)
 	return label
 
 
-func _art(parent: Control, texture: Texture2D) -> TextureRect:
-	var art: TextureRect = TextureRect.new()
+## A picture, in `at` (fractions of its parent) when the parent is a plain stage.
+func _art(parent: Control, texture: Texture2D, at: Rect2) -> TextureRect:
+	var art: TextureRect = _keep(TextureRect.new(), parent) as TextureRect
 	art.texture = texture
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	parent.add_child(art)
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if not parent is Container:
+		art.anchor_left = at.position.x
+		art.anchor_top = at.position.y
+		art.anchor_right = at.end.x
+		art.anchor_bottom = at.end.y
 	return art
 
 
