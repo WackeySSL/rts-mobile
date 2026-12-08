@@ -1,8 +1,10 @@
 extends GdUnitTestSuite
 ## The two space centres (plan row P236, ADR 0036 section 11 and section 15, STYLE.md "The space
 ## centres"): the Derrick League's Skyrig (`fossil_space`) and the Lumen Accord's Zenith
-## (`renew_space`), each a 3 x 3 model with a lift as its `anim` part and a KRITISK picture, and no
-## SKADET picture (ADR 0034). It pins what the art row promises: the model and the sheet's parts,
+## (`renew_space`), each a 3 x 3 model with an `anim` part and a KRITISK picture, and no SKADET
+## picture (ADR 0034). The Skyrig's `anim` is a lift; since 2026-12-07 (Michael: grounded buildings
+## that show what they do) the Zenith is the satellite's ground station and its `anim` is the large
+## dish slewing on its pedestal. It pins what the art row promises: the model and the sheet's parts,
 ## the canvas of every frame and its anchor at the back corner, the height of Spec 05, the team
 ## share, the lift (every frame its own picture, one rise and one fall, steps of at most 0.37 tile,
 ## resting on something, clear of the beam or the crown above), shape sample points in the
@@ -27,15 +29,21 @@ const VIEW_DIR: Dictionary[StringName, int] = {&"fossil": 6, &"renew": 10}
 ## changes on purpose.
 const CANVAS: Dictionary[StringName, Array] = {
 	&"fossil_space": [384, 438, 246, 456, 230, 88, 272, 378, 368, 392, 228, 19],
-	&"renew_space": [384, 410, 218, 456, 230, 142, 230, 378, 296, 367, 228, 19],
+	&"renew_space": [384, 366, 174, 548, 230, 132, 280, 378, 346, 343, 227, 19],
 }
 ## The lift: frames, `anim_ms`, how far up it goes in tiles, the group it moves, the height it rests
 ## at (the top of a primitive under it) and the height of the member above it (the Skyrig's beam,
 ## the Zenith's crown), which it never reaches.
-const LIFT: Dictionary[StringName, Array] = {
-	&"fossil_space": [16, 150, 1.55, &"lift", 0.48, 3.32],
-	&"renew_space": [12, 200, 1.4, &"lift", 0.82, 3.3],
-}
+const LIFT: Dictionary[StringName, Array] = {&"fossil_space": [16, 150, 1.55, &"lift", 0.48, 3.32]}
+## The `anim` of each: frames and `anim_ms` (the Zenith's dish slews, the Skyrig's pod lifts).
+const ANIM: Dictionary[StringName, Array] = {&"fossil_space": [16, 150], &"renew_space": [12, 200]}
+## The Zenith's dish: its group, the pivot of the turn about z (the mount on the lab roof), the most
+## it turns, the least and most a turn changes between two frames, and the pedestal top it rests on.
+const DISH_GROUP: StringName = &"dish"
+const DISH_PIVOT: Vector3 = Vector3(-0.4, -0.35, 2.15)
+const DISH_PEAK: float = 30.0
+const DISH_STEP: float = 8.0
+const DISH_REST: float = 1.92
 const MAX_STEP: float = 0.37  ## Tiles a lift moves between two frames at most (14 px at zoom 1).
 const HEIGHT_BAND: Vector2 = Vector2(80.0, 150.0)  ## Spec 05, a superweapon building.
 const SHARE: Dictionary[StringName, Vector2] = {
@@ -80,15 +88,15 @@ func test_a_sheet_has_a_body_a_lift_a_kritisk_patch_and_a_shadow_and_no_skadet_p
 			["hull", "anim", "dmg2", "shadow"]
 		)
 		assert_array(Array(sheet.counts)).is_equal([1, 1, 1, 1])
-		assert_array(Array(sheet.frames)).is_equal([1, LIFT[id][0], 1, 1])
+		assert_array(Array(sheet.frames)).is_equal([1, ANIM[id][0], 1, 1])
 		assert_array(model.damage_parts()).is_equal([&"dmg2"])
 		assert_bool(sheet.has_part(&"dmg1")).is_false()
 		(
 			assert_bool(FileAccess.file_exists(sheet.path(&"hull", -1).replace("hull", "dmg1")))
 			. is_false()
 		)
-		assert_int(sheet.anim_ms).is_equal(LIFT[id][1])
-		assert_str(String(model.anim_kritisk)).is_equal("hide")  # The lift's tower is down.
+		assert_int(sheet.anim_ms).is_equal(ANIM[id][1])
+		assert_str(String(model.anim_kritisk)).is_equal("hide")  # The lift and the dish are gone.
 		assert_int(sheet.cuts.size()).is_equal(2)
 		assert_int(sheet.cuts[0]).is_equal(0)  # No dmg1 patch: its cut says "nothing".
 		for path: String in [sheet.path(&"hull", -1), sheet.path(&"shadow", -1), sheet.icon]:
@@ -177,7 +185,7 @@ func test_the_team_share_of_the_default_view_is_about_a_tenth_in_every_frame_of_
 ## A lift is a shift of one group: frame 0 at rest, one rise to the top and one fall, every frame
 ## its own picture, no step above `MAX_STEP`, the loop's last frame as near to the first.
 func test_a_lift_rises_once_falls_once_and_every_frame_is_a_picture_of_its_own() -> void:
-	for id: StringName in IDS:
+	for id: StringName in LIFT:
 		var model: ArtModel = _model(id)
 		var frames: int = LIFT[id][0]
 		assert_int(model.pose_frames(&"anim")).is_equal(frames)
@@ -233,7 +241,7 @@ func test_a_lift_rises_once_falls_once_and_every_frame_is_a_picture_of_its_own()
 
 ## The lift stands on something at rest and stays clear of what is above it at the top.
 func test_a_lift_rests_on_something_and_never_touches_what_is_above_it() -> void:
-	for id: StringName in IDS:
+	for id: StringName in LIFT:
 		var model: ArtModel = _model(id)
 		var lowest: float = INF
 		var highest: float = 0.0
@@ -257,6 +265,51 @@ func test_a_lift_rests_on_something_and_never_touches_what_is_above_it() -> void
 			. override_failure_message("%s: the lift reaches %.2f" % [id, highest])
 			. is_less(LIFT[id][5])
 		)
+
+
+## The Zenith's dish slews: frame 0 at rest, a slow turn out to `DISH_PEAK` degrees and a slower
+## one home (no two frames the same picture, no step above `DISH_STEP`), every move a turn of the
+## dish about the vertical axis through its mount, and the dish stands on its pedestal.
+func test_the_zenith_dish_slews_out_and_home_on_its_pedestal() -> void:
+	var model: ArtModel = _model(&"renew_space")
+	var frames: int = ANIM[&"renew_space"][0]
+	assert_int(model.pose_frames(&"anim")).is_equal(frames)
+	assert_bool(model.pose_moves(&"anim", 0).is_empty()).is_true()
+	var angle: Array[float] = []
+	for frame: int in frames:
+		var turned: float = 0.0
+		for move: ArtMove in model.pose_moves(&"anim", frame):
+			assert_str(String(move.kind)).is_equal("turn")
+			assert_str(String(move.group)).is_equal(String(DISH_GROUP))
+			assert_int(move.axis).is_equal(2)
+			assert_vector(move.pivot).is_equal_approx(DISH_PIVOT, Vector3(0.001, 0.001, 0.001))
+			turned += move.degrees
+		angle.append(turned)
+	var peak: int = angle.find(angle.max())
+	assert_float(angle[peak]).is_equal_approx(DISH_PEAK, 0.001)
+	for frame: int in frames:
+		var next: int = (frame + 1) % frames
+		(
+			assert_float(absf(angle[next] - angle[frame]))
+			. override_failure_message("frame %d to %d" % [frame, next])
+			. is_less_equal(DISH_STEP)
+		)
+		assert_float(angle[frame]).is_between(0.0, DISH_PEAK + 0.001)
+		if frame < peak:
+			assert_float(angle[next]).is_greater(angle[frame])
+		elif frame < frames - 1:
+			assert_float(angle[next]).is_less(angle[frame])
+	# The turn out (peak frames) is faster than the way home: the loop is not a mirror.
+	assert_int(peak).is_less(frames - peak)
+	# The dish's lowest primitive at rest is the hub on the pedestal's top, and the pedestal is there.
+	var lowest: float = INF
+	for prim: ArtPrim in model.frame_prims(&"anim", 0):
+		lowest = minf(lowest, prim.aabb().position.z)
+	assert_float(lowest).is_equal_approx(DISH_REST, 0.005)
+	var held: bool = false
+	for prim: ArtPrim in model.primitives(&"hull"):
+		held = held or (prim.group == &"ped" and absf(prim.aabb().end.z - DISH_REST) < 0.011)
+	assert_bool(held).override_failure_message("nothing under the dish").is_true()
 
 
 ## Sample points of the pictures: the pod rises out of the Skyrig's pad into the gantry's frame, the
@@ -300,37 +353,26 @@ func test_sample_points_of_the_pictures_are_where_the_models_put_them() -> void:
 	)
 	var zen: ArtModel = _model(&"renew_space")
 	var zen_hull: Array[ArtRender.Poly] = _polys(zen, &"hull", 0)
-	var zen_low: Array[ArtRender.Poly] = _polys(zen, &"anim", 0)
-	var zen_high: Array[ArtRender.Poly] = _polys(zen, &"anim", 6)
+	var zen_rest: Array[ArtRender.Poly] = _polys(zen, &"anim", 0)
+	var zen_turned: Array[ArtRender.Poly] = _polys(zen, &"anim", 4)
+	var horn: Vector3 = Vector3(0.75, -0.35, 2.15)  # The feed horn at the end of the boom.
 	(
-		assert_bool(_ink(zen_hull, Vector3(-0.2, -0.2, 3.43)))
-		. override_failure_message("crown")
+		assert_bool(_ink(zen_hull, Vector3(-0.4, -0.35, 1.7)))
+		. override_failure_message("pedestal")
 		. is_true()
 	)
 	(
-		assert_bool(_ink(zen_hull, Vector3(-0.2, -0.2, 1.7)))
-		. override_failure_message("shaft")
+		assert_bool(_ink(zen_hull, Vector3(1.15, -0.95, 3.2)))
+		. override_failure_message("mast")
 		. is_true()
 	)
+	assert_bool(_ink(zen_hull, horn)).override_failure_message("no dish in the hull").is_false()
+	assert_bool(_ink(zen_rest, horn)).override_failure_message("horn at rest").is_true()
+	assert_bool(_ink(zen_turned, horn)).override_failure_message("horn turned away").is_false()
 	(
-		assert_bool(_ink(zen_low, Vector3(-0.2, -0.2, 1.0)))
-		. override_failure_message("collar at rest")
+		assert_bool(_ink(zen_turned, Vector3(0.6, 0.2, 2.15)))
+		. override_failure_message("horn turned")
 		. is_true()
-	)
-	(
-		assert_bool(_ink(zen_low, Vector3(-0.2, -0.2, 2.4)))
-		. override_failure_message("rest, high")
-		. is_false()
-	)
-	(
-		assert_bool(_ink(zen_high, Vector3(-0.2, -0.2, 2.4)))
-		. override_failure_message("collar at top")
-		. is_true()
-	)
-	(
-		assert_bool(_ink(zen_high, Vector3(-0.2, -0.2, 1.0)))
-		. override_failure_message("top, low")
-		. is_false()
 	)
 
 
@@ -362,52 +404,48 @@ func test_the_skyrig_is_an_open_gantry_with_a_clear_opening_between_two_posts() 
 	assert_bool(model.silhouette.contains("open")).is_true()
 
 
-## The Zenith is a plain round tower and no spire (CLAUDE.md Legal; STYLE.md "Palette per
-## faction"): drums with steps, not a column that tapers to a point, no four-sided prism, a flat
-## crown, and no lamp or team cap at the tip.
-func test_the_zenith_is_a_round_tower_with_a_flat_crown_and_no_light_or_team_cap_at_its_tip(
-) -> void:
+## The Zenith is a grounded control centre and no spire, no tower and nothing of a spacecraft
+## (CLAUDE.md Legal; STYLE.md "Palette per faction", "Grounded Facet buildings"): low blocks with
+## glass ribbons and team bands, a lattice mast and a dish. No four-sided tapered prism, no round
+## drum taller than a metre; the tallest member is the mast, thin, with a mint lamp; the dish is a
+## large frustum with a face disc and a boom with a horn.
+func test_the_zenith_is_a_grounded_control_centre_with_a_mast_and_a_large_dish() -> void:
 	var model: ArtModel = _model(&"renew_space")
 	var top: float = 0.0
-	var tip: ArtPrim = null
+	var glass: int = 0
+	var bands: int = 0
+	var blocks: int = 0
 	for prim: ArtPrim in model.primitives(&"hull"):
 		(
 			assert_bool(prim.shape == &"prism" and prim.sides == 4)
 			. override_failure_message(prim.line)
 			. is_false()
 		)
-		if prim.shape == &"prism" and prim.size.z > 0.8:
-			assert_float(prim.taper).override_failure_message(prim.line).is_equal(1.0)
-		if prim.damage == 0 and prim.aabb().end.z > top:
-			top = prim.aabb().end.z
-			tip = prim
-	assert_float(top).is_greater(3.5)
-	assert_str(String(tip.material)).is_equal("ceramic")  # A lid, not a lamp or a team cap.
-	assert_float(tip.size.z).is_less_equal(0.1)  # Flat.
-	assert_float(tip.size.x).is_greater_equal(0.5)  # Wider than a point.
-	for prim: ArtPrim in model.primitives(&"hull"):
-		if prim.damage == 0 and prim.aabb().end.z > top - 0.3:
-			(
-				assert_bool(prim.material in [&"team", &"mint", &"lamp"])
-				. override_failure_message(prim.line)
-				. is_false()
-			)
-	# The shaft is three round drums, each narrower than the one below and each cut by a team ring
-	# (the first drum's upper piece is under a quarter tile and not listed).
-	var drums: Array[float] = []
-	for prim: ArtPrim in model.primitives(&"hull"):
-		if prim.shape == &"prism" and prim.sides == 12 and prim.material == &"ceramic":
-			if prim.size.z >= 0.25 and prim.size.x < 0.8 and prim.z0 > 0.45 and prim.damage == 0:
-				drums.append(prim.size.x)
-	var want_drums: Array[float] = [0.74, 0.58, 0.58, 0.46, 0.46]
-	assert_int(drums.size()).is_equal(want_drums.size())
-	for i: int in want_drums.size():
-		assert_float(drums[i]).is_equal_approx(want_drums[i], 0.001)
-	# The collar is the one wide thing on the shaft: a flat hexagon wider than a tile and a quarter.
-	var wide: float = 0.0
+		if prim.shape == &"prism":
+			assert_float(prim.size.z).override_failure_message(prim.line).is_less(1.0)
+		if prim.damage == 0:
+			top = maxf(top, prim.aabb().end.z)
+			glass += int(prim.material == &"glass")
+			bands += int(prim.material == &"team")
+			blocks += int(prim.shape == &"box" and prim.size.x >= 1.3 and prim.size.z >= 0.2)
+	assert_float(top).is_between(3.2, 3.6)  # The mast, no taller than the band of Spec 05.
+	assert_int(glass).is_greater_equal(3)
+	assert_int(bands).is_greater_equal(4)
+	assert_int(blocks).is_greater_equal(4)  # A lab wing and an office block, in storeys.
+	# The dish: a frustum wider than a tile and a quarter on its face, a disc on it and a boom.
+	var bowl: ArtPrim = null
+	var face: float = 0.0
+	var boom: bool = false
 	for prim: ArtPrim in model.primitives(&"anim"):
-		wide = maxf(wide, prim.size.x)
-	assert_float(wide).is_between(1.2, 1.5)
+		if prim.shape == &"prism" and prim.axis == 0 and prim.taper > 1.5:
+			bowl = prim
+		if prim.shape == &"prism" and prim.axis == 0 and prim.material == &"bluegrey":
+			face = prim.size.y
+		boom = boom or prim.shape == &"rod"
+	assert_object(bowl).override_failure_message("no bowl").is_not_null()
+	assert_float(bowl.size.y * bowl.taper).is_between(1.2, 1.6)
+	assert_float(face).is_between(1.1, 1.4)
+	assert_bool(boom).is_true()
 
 
 ## KRITISK: the Skyrig loses the top of its right post and its rails and its beam sags; the Zenith's
@@ -425,9 +463,14 @@ func test_the_kritisk_pictures_break_the_top_of_each_tower() -> void:
 	var zen: ArtModel = _model(&"renew_space")
 	var zen_intact: Array[ArtRender.Poly] = _polys(zen, &"hull", 0)
 	var zen_broken: Array[ArtRender.Poly] = ArtGen.stage_polys(zen, 2)
-	assert_bool(_ink(zen_intact, Vector3(-0.2, -0.2, 3.43))).is_true()
-	assert_bool(_ink(zen_broken, Vector3(-0.2, -0.2, 3.43))).is_false()  # The crown came down.
-	assert_bool(_ink(zen_broken, Vector3(-0.2, -0.2, 1.7))).is_true()  # The lower tower stands.
+	assert_bool(_ink(zen_intact, Vector3(-0.4, -0.35, 1.7))).is_true()
+	# The pedestal is gone (its ray would still hit the roof under it, so look at the stage's
+	# primitives, not at one pixel).
+	for prim: ArtPrim in zen.damage_prims(2):
+		assert_str(String(prim.group)).override_failure_message(prim.line).is_not_equal("ped")
+	assert_bool(_ink(zen_intact, Vector3(1.15, -0.95, 3.2))).is_true()
+	assert_bool(_ink(zen_broken, Vector3(1.15, -0.95, 3.2))).is_false()  # The mast's top bent over.
+	assert_bool(_ink(zen_broken, Vector3(0.45, 0.7, 0.4))).is_true()  # The office block stands.
 
 
 func test_each_default_view_reads_apart_from_every_other_building_at_32_px_in_greyscale() -> void:
@@ -463,7 +506,7 @@ func test_each_default_view_reads_apart_from_every_other_building_at_32_px_in_gr
 			)
 
 
-func test_the_emitters_are_the_damage_points_and_a_launch_point_above_the_tower() -> void:
+func test_the_emitters_are_the_damage_points_and_a_launch_point_at_the_beam_or_the_dish() -> void:
 	for id: StringName in IDS:
 		var model: ArtModel = _model(id)
 		var kinds: Array = model.emitter_list().map(func(e: Array) -> StringName: return e[0])
@@ -474,8 +517,12 @@ func test_the_emitters_are_the_damage_points_and_a_launch_point_above_the_tower(
 		assert_int(typed).is_between(2, 4)
 		for emitter: Array in model.emitter_list():
 			if emitter[0] == &"launch":
-				# Above the top of the hull's body, at the tower's axis.
-				assert_float(emitter[1].z).is_greater(3.4)
+				if id == &"fossil_space":  # Above the top of the hull's body, at the gantry.
+					assert_float(emitter[1].z).is_greater(3.4)
+				else:  # The middle of the dish's face at rest.
+					assert_vector(emitter[1]).is_equal_approx(
+						Vector3(0.07, -0.35, 2.15), Vector3(0.001, 0.001, 0.001)
+					)
 
 
 ## Both models are on the match's page: a bake of the two sheets for one player of each faction has
@@ -500,7 +547,7 @@ func test_a_bake_of_the_two_sheets_holds_every_part_on_its_page_and_no_skadet_pa
 				. override_failure_message("%s %s" % [id, part])
 				. is_true()
 			)
-		for frame: int in LIFT[id][0]:
+		for frame: int in ANIM[id][0]:
 			(
 				assert_bool(atlas.frame_region(atlas.base(id, &"anim", -1, slot), frame).has_area())
 				. is_true()
@@ -540,16 +587,14 @@ func test_kritisk_debris_rests_on_a_surface() -> void:
 		assert_array(problems).override_failure_message("%s: %s" % [id, problems]).is_empty()
 
 
-## The rule finds the Zenith's pose of the first review round (the top lay at about z 1.05 with
+## The rule finds a Zenith whose mast top hangs in the air beside the mast (shifted off it with
 ## nothing under it), so the test above would have stopped it; the final pose passes it.
-func test_the_rest_rule_stops_a_piece_that_floats_beside_the_tower() -> void:
+func test_the_rest_rule_stops_a_piece_that_floats_beside_the_mast() -> void:
 	var floating: ArtModel = _model(&"renew_space").duplicate() as ArtModel
 	var poses: PackedStringArray = PackedStringArray()
 	for line: String in floating.poses:
 		poses.append(
-			line.replace("up turn x 85", "up turn y 85").replace(
-				"shift -0.9 0.6 -1.94", "shift 0.3 0.45 -1.1"
-			)
+			line.replace("mast_up turn y -45 1.15 -0.95 1.9", "mast_up shift 0.6 0.45 -0.2")
 		)
 	assert_bool(poses == floating.poses).is_false()
 	floating.poses = poses

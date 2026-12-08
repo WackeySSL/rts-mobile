@@ -5,8 +5,14 @@ extends Control
 ## scrolls), and the foot `AdBannerSlot`. Subclasses add their rows to `column` in `_ready` after
 ## `super()`; the buttons they add through `add_button` are at least 48 dp. The look is the theme's
 ## (the stack carries `theme.tres`, `HudTheme` scales it to dp). A touch goes no further.
+## `use_pager` shows the pager `\u2039 n / N \u203a` in the footer (ADR 0066 section 6); a screen
+## with a `PagedList` calls `bind_pager`, which feeds the list its room and wires the two together.
 ## The frame is the safe rect exactly: the slot's bottom edge is the safe rect's bottom (the real
 ## banner is drawn there), and the gap round the column is inside the scroll.
+
+## The pager's buttons (named for the fit guard, which presses PagerNext to the last page) turn by
+## one: -1 for ‹, +1 for ›. A screen that pages its own content listens to this.
+signal page_turn(step: int)
 
 const GAP_DP: float = 12.0
 const BUTTON_DP: Vector2 = Vector2(0.0, 48.0)
@@ -24,11 +30,17 @@ var top_left: bool = false
 var footer: PanelContainer
 var back_link: Button
 var hint_label: Label
+## The footer's pager (`use_pager`): the box, its two buttons and the "n / N" word.
+var pager: HBoxContainer
+var pager_prev: Button
+var pager_next: Button
+var pager_label: Label
 
 var _frame: MarginContainer
 var _gap: MarginContainer
 var _footer_on: bool = false
 var _back_name: String = ""
+var _paged: PagedView
 
 
 func _ready() -> void:
@@ -128,6 +140,18 @@ func _build_footer(rows: VBoxContainer) -> void:
 	back_link.add_child(floor_dp)
 	back_link.pressed.connect(_go_back)
 	row.add_child(back_link)
+	pager = HBoxContainer.new()
+	pager.name = &"Pager"
+	pager.visible = false
+	pager.add_theme_constant_override("separation", 0)
+	row.add_child(pager)
+	pager_prev = _pager_button(&"PagerPrev", "\u2039", -1)
+	pager_label = Label.new()
+	pager_label.name = &"PagerLabel"
+	pager_label.theme_type_variation = &"MenuFooterHint"
+	pager_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pager.add_child(pager_label)
+	pager_next = _pager_button(&"PagerNext", "\u203a", 1)
 	hint_label = Label.new()
 	hint_label.name = &"Hint"
 	hint_label.theme_type_variation = &"MenuFooterHint"
@@ -136,6 +160,68 @@ func _build_footer(rows: VBoxContainer) -> void:
 	hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(hint_label)
+
+
+func _pager_button(button_name: StringName, glyph: String, step: int) -> Button:
+	var button: Button = Button.new()
+	button.name = button_name
+	button.theme_type_variation = &"MenuPagerButton"
+	button.text = glyph
+	var floor_dp: DpMinSize = DpMinSize.new()
+	floor_dp.min_dp = Vector2(48.0, 48.0)
+	button.add_child(floor_dp)
+	button.pressed.connect(func() -> void: page_turn.emit(step))
+	pager.add_child(button)
+	return button
+
+
+## Shows the pager in the footer bar, right of the back link (the footer comes on with it). The
+## label and the two ends follow `show_page`; until a screen calls it the pager reads 1 / 1.
+func use_pager() -> void:
+	if not _footer_on:
+		use_footer()
+	pager.visible = true
+	show_page(0, 1)
+
+
+## The pager reads "page + 1 / pages" and ‹ and › are disabled at the first and the last page.
+func show_page(page: int, pages: int) -> void:
+	pager_label.text = " %d / %d " % [page + 1, pages]
+	pager_prev.disabled = page <= 0
+	pager_next.disabled = page >= pages - 1
+
+
+## The screen's `list` is paged by the pager: the list gets this screen's room now, on every
+## resize and turn, and the pager's buttons turn it. `reserved_px` is what the screen puts above
+## or below the list inside the room (its title, a row of tabs).
+func bind_pager(list: PagedView, reserved_px: float = 0.0) -> void:
+	if is_instance_valid(_paged) and _paged != list:  # A re-bind lets go of the old body first.
+		page_turn.disconnect(_paged.go)
+		_paged.page_changed.disconnect(show_page)
+	_paged = list
+	list.reserved_px = reserved_px
+	use_pager()
+	if not page_turn.is_connected(list.go):
+		page_turn.connect(list.go)
+	if not list.page_changed.is_connected(show_page):
+		list.page_changed.connect(show_page)
+	if not scroll.resized.is_connected(_feed_room):
+		scroll.resized.connect(_feed_room)
+	_feed_room()
+
+
+## The room a list may fill: the safe width inside the gaps and the scroll's height inside them.
+func page_room_px() -> Vector2:
+	var gap: float = UiScale.dp(GAP_DP)
+	return Vector2(column_room_px(), maxf(scroll.size.y - 2.0 * gap, 0.0))
+
+
+func _feed_room() -> void:
+	if is_instance_valid(_paged):
+		_paged.set_room(page_room_px())
+		column.custom_minimum_size.x = maxf(
+			column.custom_minimum_size.x, _paged.get_minimum_size().x
+		)
 
 
 ## The link's words: the override, else the screen below's `screen_name()`, else BACK (the first

@@ -1773,6 +1773,11 @@ MenuFooterLink/styles/hover = SubResource("StyleBoxFlat_menu_footer_link")
 MenuFooterLink/styles/hover_pressed = SubResource("StyleBoxFlat_menu_footer_link_down")
 MenuFooterLink/styles/normal = SubResource("StyleBoxFlat_menu_footer_link")
 MenuFooterLink/styles/pressed = SubResource("StyleBoxFlat_menu_footer_link_down")
+; MenuPagerButton: the footer pager's two arrows. Disabled keeps the footer's own background (no block);
+; only the glyph dims.
+MenuPagerButton/base_type = &"MenuFooterLink"
+MenuPagerButton/colors/font_disabled_color = Color(0.60392157, 0.64705882, 0.69411765, 0.35)
+MenuPagerButton/styles/disabled = SubResource("StyleBoxFlat_menu_footer_link")
 MenuFooterHint/base_type = &"Label"
 MenuFooterHint/colors/font_color = Color(0.58, 0.63, 0.67, 1)
 MenuFooterHint/font_sizes/font_size = 14
