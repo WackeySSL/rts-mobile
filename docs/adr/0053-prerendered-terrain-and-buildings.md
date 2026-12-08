@@ -1430,6 +1430,102 @@ by frame.** This is a page lever only; no px changes, so it has no Michael gate.
   every other class.
 - **Mission page.** The mission page with the captives and the main band is 3274 (from 3503).
 
+**Implementation note (P647a, 2026-12-08): the five Facet 2x2 buildings.**
+- **Approved.** Michael approved the proofs on 2026-12-08 ("P647a ja"), the dark graphite pads, the
+  radar's matte team material and the drone dock's lamp housing included; the shots are on
+  `claude/p645a-shots`, in `proof/p647a/`.
+- **After the proof, `renew_power` gained a light titanium strip along its front edge and a titanium
+  pad under each turbine.** The same-scene check had read it at value 0.447, against a 0.45 bound.
+  The before/after is `proof/p647a/renew_power/before_after.png`, sent to Michael with this PR.
+- `renew_barracks`, `renew_power`, `renew_engineering`, `renew_radar` and `renew_drone_dock` are pre-rendered on their `ArtModel`
+  silhouettes, each with a `_detail.tres` in Facet's white ceramic, titanium, graphite and glass
+  at the density of its Ironward counterpart from P646a (88 to 181 parts). `tools/artgen/owned.tres`
+  lists them; their sheets are `png`, the frames (with the barracks' 2, the power plant's 6, the
+  radar's 16 and the drone dock's 8 anim frames) and item cards are published with the manifest,
+  and their SVG frames, cards and imports are deleted. The cards are baked with
+  `prerender.sh --card`.
+  - Barracks: panel joints, hex wall vents, glass mullions with ledges, a framed door with a
+    canopy, roof coping, skylight and vents, rails and cell lines on the solar panels, a rotunda
+    with lantern posts and a signal pole.
+  - Power: bolt rings, service doors, collars, ladders and anemometer on both turbines; louvres,
+    a framed door and three ceramic bushings on the transformer house; louvres and vents on the
+    battery cabinets; conduits, bollards and light paving.
+  - Engineering: facet joints, a roll door and ribbon posts on the 16-sided drum, a lid with
+    coping, units and a lantern; rails, a carriage and a console on the bench; ring bolts and
+    clamps on the lens stand; vents, coolant lines and a bottle bank.
+  - Radar: facet joints, a hatch, glass posts and rails and lid coping on the hex relay house, a
+    mast base with a bolt circle and a laddered lower pole, a generator, a conduit and hex
+    battery pods.
+  - Drone dock: a pylon with a hatch and ribs, rim ties and struts, deck rails, radial joints,
+    docking pins on the seven cradles, arms and rotors on the parked drones, a charging bench with
+    a console, a mast with a dish.
+- **Judgement calls** (all shown in the proofs and approved):
+  - Dark graphite pads (`hole`) pave the yards of the radar and the drone dock: the radar's 32 px
+    spread was 75.6 to 77.8 without them and is 81.7 with them. The power plant's first bake read
+    value 0.447 in the same-scene audit (bound 0.45), so it has a light titanium strip along its
+    front edge and a titanium pad under each turbine (proof 0.629 pair, spread 110.8).
+  - The radar's `team` material is metallic 0.35 and roughness 0.8 (the house value is 0.12 and
+    0.5): its turning arrays clipped the sentinel on 1 to 192 pixels of six frames at 0.12 and 0.5,
+    and on 12 at roughness 0.95 without metal; 0.35 and 0.8 leave none. The other four keep the
+    house material.
+  - The radar's KRITISK read 68 to 81 % because the team band survives in `dmg2` while the hull
+    team is small. Its hull has an overlay in the same team material (`tbx`, two faces of the
+    band, 0.004 proud) that `kritisk_char` chars at `dmg2`: the intact picture is unchanged and the
+    patch loses the two faces (option A of P646a: the model's own team parts, no new panel).
+    KRITISK is 43.9 %.
+  - The drone dock's bench lamp (`ArtModel`) sat on the team band's edge, and its `dmg2` recolour
+    error was 6 % over 12; a graphite housing over it, with the lamp on top, brings it to 0.
+  - Mint is the plain lit colour (`kind` GLASS), not an emissive LAMP, as for the airfield.
+- **The gates** (TEAM_SHARE against the SVG key-band share + 2; KRITISK 20-50 %; at most 81,920
+  bytes a frame for a 2x2; the pair at 32 px in d06 and d10, bound 0.85; the 32 px spread, bound
+  80):
+
+  | Id | SVG share | Coverage (gate) | KRITISK | Hull / `dmg2` / shadow bytes | Pair | Spread |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `renew_barracks` | 11.35 % | 7.06 % (13.35) | 48.3 % | 70,725 / 31,249 / 1,366 | 0.544 | 156.7 |
+  | `renew_power` | 12.00 % | 9.29 % (14.00) | 46.7 % | 54,387 / 29,710 / 2,363 | 0.629 | 110.8 |
+  | `renew_engineering` | 15.19 % | 13.27 % (17.19) | 49.1 % | 44,275 / 22,286 / 1,280 | 0.818 | 110.7 |
+  | `renew_radar` | 15.20 % | 7.61 % (17.20) | 43.9 % | 40,368 / 18,707 / 1,254 | 0.497 | 81.7 |
+  | `renew_drone_dock` | 16.99 % | 15.41 % (18.99) | 22.4 % | 49,785 / 17,607 / 1,177 | 0.782 | 147.4 |
+
+  The pairs are against `barracks`, `power_plant`, `fossil_engineering`, `fossil_radar` and
+  `fossil_weld_shed`. Every default view is 1 piece at 32 px (the drone dock's worst anim frame 3);
+  the anim frames of every loop differ by hash. The thin margins are the engineering centre's KRITISK
+  (49.1 % of 50) and pair (0.818 of 0.85), and the radar's spread (81.7 of 80).
+- **The twin on the real bakes** (full frames; mean / p99 / share over 12; no clipped sentinel
+  and fringe at most 1 on every frame):
+
+  | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
+  | --- | --- | --- | --- | --- |
+  | `renew_barracks` | 2.30 / 7 / 0 | 2.19 / 6 / 0 | 1.93 / 11 / 0.42 % | 2.04 / 8 / 0 |
+  | `renew_power` | 2.62 / 9 / 0.20 % | 3.28 / 12 / 0.83 % | 2.15 / 9 / 0.20 % | 3.03 / 11 / 0.69 % |
+  | `renew_engineering` | 2.50 / 8 / 0.06 % | 2.43 / 7 / 0 | 2.20 / 9 / 0.37 % | 2.13 / 8 / 0 |
+  | `renew_radar` | 2.22 / 10 / 0 | 2.21 / 7 / 0 | 2.18 / 10 / 0.17 % | 1.93 / 7 / 0 |
+  | `renew_drone_dock` | 2.71 / 10 / 0.02 % | 2.56 / 10 / 0 | 2.23 / 9 / 0 | 2.10 / 7 / 0 |
+
+  The real-bake suite holds a hull and a `dmg2` crop of each building but the drone dock's `dmg2`,
+  whose whole patch has 138 team pixels, under the 300 the suite asks for: its numbers are the
+  table's. The power plant's `dmg2` crop is 96 x 96 and the engineering centre's hull crop 128 x 128, the
+  windows that keep the suite's "the truth moves only the team paint" rule.
+- **The pages.** The Facet 2x2 buildings move from SVG to PNG frames, which the trimmed loops and
+  the per-player keying make shorter on the pages that carry the Lumen Accord. Before to after:
+
+  | Pin | Before | After |
+  | --- | --- | --- |
+  | `FLAT_CROSS`, `TODAY_CROSS` | 2710 | 2632 |
+  | `FLAT_MIRROR_LUMEN`, `TODAY_MIRROR_LUMEN` | 2705 | 2514 |
+  | Derrick mirror (flat, relief, today) | 2671, 3117 | unchanged |
+  | `RELIEF_CROSS` | 3199 | 3084 |
+  | `RELIEF_MIRROR_LUMEN` | 3191 | 2994 |
+  | `ROOM_RELIEF_CROSS` | 813 | 928 |
+  | `ROOM_RELIEF_MIRROR_LUMEN` | 821 | 1018 |
+  | `ROOM_MISSION_CROSS` | 733 | 828 |
+  | `CROSS_FRAMES` | 2700 | 2623 |
+  | `MISSION_PAGE_ROWS` | 3274 | 3196 |
+
+  Every room stays at least the 532 floor, the mission cross with 828. Same scene green
+  (`bash scripts/same-scene.sh`: 0 bands missed).
+
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
   - The manifest and budgets (§5, §7).
