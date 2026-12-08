@@ -1,0 +1,13 @@
+<!-- Voices tab glyph: white and grey only, tinted at run time (the Settings screen's VOICES tab). -->
+<!-- Shape: a rounded white speech bubble with a tail at its lower left, four grey sound bars of different heights standing in a row inside it. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- bubble -->
+  <path d="M26,10 H102 A18,18 0 0 1 120,28 V70 A18,18 0 0 1 102,88 H62 L32,118 V88 H26 A18,18 0 0 1 8,70 V28 A18,18 0 0 1 26,10 Z" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="4" stroke-linejoin="round"/>
+  <!-- sound bars -->
+  <g fill="#BFBFBF" stroke="#4D4D4D" stroke-width="3" stroke-linejoin="round">
+    <rect x="25" y="38" width="12" height="22" rx="5"/>
+    <rect x="45" y="24" width="12" height="50" rx="5"/>
+    <rect x="65" y="32" width="12" height="34" rx="5"/>
+    <rect x="85" y="40" width="12" height="18" rx="5"/>
+  </g>
+</svg>
