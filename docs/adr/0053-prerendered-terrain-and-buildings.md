@@ -1334,6 +1334,74 @@ rest of the Facet 3x3 batch.**
   - KRITISK: `renew_space` 40.8 % (unchanged), `renew_strike` 41.2 % (was 40.7 %).
   - `dmg2` bytes: 65,921 and 53,455.
   - Recolour: within ADR 0053's bounds, with the numbers in the PR.
+**Implementation note (P646b, 2026-12-08): the Ironward gun turret and flak tower, the first
+pre-rendered heads.**
+- **Approved.** Michael approved the proofs on 2026-12-08 ("P646b, ironward bygningen er ok"); the
+  shots are on `claude/p645a-shots`, in `proof/p646b/`. The radio aerial at the back corner (the
+  ArtModel's own, group `aerial`) stays. In game the head is drawn at every damage stage and covers
+  most of it.
+- `defence_turret` and `fossil_aa` are pre-rendered on their ArtModels' silhouettes and canvases:
+  - each has its `<id>_detail.tres`, with `hull` and `head` parts;
+  - `tools/artgen/owned.tres` lists them, and their sheets are `png`;
+  - their hull, `dmg2`, shadow and 16 head frames and their cards are published with the manifest,
+    and their SVG frames, cards and imports are deleted.
+- **Three tool changes**, each with its test:
+  - **Heads in the bake.** `bake_model._parts` gave a building only `hull` and `dmg2`, and
+    `BakeBuilding.build` built the hull alone. A building's `head` or `turret` is now baked from its
+    own ArtModel primitives with the detail parts of that part, in every direction its sheet has,
+    as a unit's head is (`test_bake_building`).
+  - **Head boxes from alpha.** `ArtSheet.of` drew every directional box from the SVG polygons. A
+    baked head can reach past that outline: the flak tower's d08 head starts 2 rows above its SVG
+    box, so the atlas would have cut its top. A png sheet's one-frame directional boxes now come
+    from the published PNG's alpha, plus `BOX_CLEAR_PX`. `test_prerender_head_boxes` holds every
+    pre-rendered head box to its frame's alpha, fails on the SVG boxes, and checks that no box is
+    the whole canvas. These are the tight boxes the P646b and P647b rows ask for.
+  - **The head on the card.** `BakeCard` drew the shadow, hull and anim frame 0, so the turret's
+    card showed no gun. It now seats the head's direction-6 frame at the mount, as `ArtIcon.card`
+    does for SVG cards (`test_bake_card`).
+- **Palette.** Both heads take a greyer `olive` (0.518, 0.533, 0.482). With the house olive the
+  head's Signal recolour read a mean of 4.19 and 9.5 % over 12. No team part is deepened.
+- **KRITISK** is measured as the shipped rule does (`DamageSupport.key_share`, the hull and its
+  `dmg2` pose, never the head): turret 28.1 %, flak tower 30.5 %. With the head's ring counted
+  they would read 47.5 % and 64.0 %. Whether a head counts at KRITISK is its own row (114),
+  for every head building.
+- **The gates:**
+
+  | Id | SVG share | Coverage (gate) | KRITISK | Hull / `dmg2` / shadow / largest head bytes | Pair d06 / d10 | 32 px |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `defence_turret` | 15.37 % | 14.35 % (17.37) | 28.1 % | 18,088 / 9,021 / 823 / 7,225 | 0.796 / 0.771 | 1 piece, spread 112 to 116 |
+  | `fossil_aa` | 15.97 % | 15.06 % (17.97) | 30.5 % | 15,197 / 7,200 / 884 / 10,683 | 0.649 / 0.628 | 1 piece, spread 115 to 123 |
+
+  - Coverage is the hull with the head seated at d06.
+  - The byte bound is 49,152 a frame for a 1x1.
+  - The pairs are against `renew_defence` and `renew_aa`, still SVG.
+  - At 32 px every one of the 16 head directions is one piece, and the barrels hold together.
+- **The twin on the real bakes** (full frames; mean / p99 / share over 12; fringe at most 1, no
+  clipped sentinel):
+
+  | Id | Signal hull | Signal `dmg2` | Signal heads (worst) | Kobolt heads (worst) |
+  | --- | --- | --- | --- | --- |
+  | `defence_turret` | 2.75 / 11 / 0 | 2.95 / 8 / 0 | 3.35 / 11 / 0.63 % | 2.15 / 9 / 0.63 % |
+  | `fossil_aa` | 2.36 / 7 / 0 | 2.45 / 6 / 0 | 3.16 / 12 / 0.79 % | 1.75 / 7 / 0.82 % |
+
+  - The Kobolt hull and `dmg2` read at most 1.36 / 4 / 0.
+  - The real-bake suite holds a hull crop and a direction-6 head crop of each building. Their
+    `dmg2` patches hold under the suite's 300 team pixels, so their numbers are the full frames
+    above.
+- **The pages.** The PNG heads' tight boxes take rows off the pages they share:
+  - the flat cross page goes from 2978 to 2974 rows, and the Derrick League's mirror page from 3016
+    to 3015;
+  - the mission default cross page goes from 2967 to 2965;
+  - on P687d's sorted shadows, the relief pages are 3425 (cross, from 3422), 3437 (Derrick, from
+    3448) and 3367 (Lumen); the worst look is the crags cross at 3464, under 3544;
+  - the kit rooms are 587 (relief cross, from 590), 575 (relief Derrick, from 564) and 645 (relief
+    Lumen), all at least the 532 floor;
+  - the every-sheet mission class's room goes from 505 to 475, its measured floor since P687d (lead,
+    2026-12-08). The head frames are keyed per player, and their boxes are already tight from alpha,
+    so nothing in this row wins the rows back. The class is no shipped mission: the shipped missions
+    stay held to P744's floor (`test_every_mission_page_with_its_neutral_...`). 475 is 7 rows over
+    today's band, which triggers row 98's atlas trim (anim and door frames into tight boxes, a team
+    copy only where there is team colour).
 
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
