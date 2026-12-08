@@ -25,3 +25,4 @@ emitter_points = PackedVector2Array(-6.4, -213.1, -6.4, -106.5, -6.4, -137.9, -6
 cuts = PackedInt32Array(0, 268)
 anim_kritisk = true
 png = true
+boxes = PackedInt32Array(59, 107, 12, 13, 59, 72, 12, 13, 59, 37, 12, 13, 59, 2, 12, 12)

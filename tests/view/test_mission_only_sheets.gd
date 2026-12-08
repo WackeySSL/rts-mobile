@@ -18,7 +18,8 @@ const TUTORIAL: String = "res://data/scenarios/tutorial_basics.tres"
 ## P858's Hubcar (+35) and P857's Spudder (+94), P798's Motor Hall door (+5), P818's Salt Hall (+6),
 ## P799b's Heavy Yard door (+4), P864's brace frames (+17), P809a's Heavy Yard east door (+1),
 ## P809b's Motor Hall east door (+43: a shelf falls a row).
-const CROSS_FRAMES: int = 2965  ## 2967 before P646b; 2976 before P645b; 2961 before P805.
+## 2965 before row 98; 2967 before P646b; 2976 before P645b; 2961 before P805.
+const CROSS_FRAMES: int = 2700
 const FLARE_GREEN: String = "#39BF5D"
 const BAND_ROWS: int = 640  ## `IsoAtlas.WALL_BAND_ROWS_MAX` (lit only, P742).
 ## The lit-only band with the four corners n, e, w, s (404) and P656h's blend variants.
@@ -30,7 +31,7 @@ const MAIN_BAND_ROWS: int = 468  # Re-pinned for B21 (the ramps' back wall piece
 ## 3384 before P809b's east door, 3375 before P809a's; 3351 before P864; 3419 before P744's joint
 ## layout.
 ## With P687d's sorted shadows (a band bakes them); 3395 before P687d, 3404 before P645b.
-const MISSION_PAGE_ROWS: int = 3503  ## 3504 before P646b.
+const MISSION_PAGE_ROWS: int = 3274  ## 3503 before row 98; 3504 before P646b.
 
 
 func test_only_the_captive_sheets_are_mission_only() -> void:
@@ -108,9 +109,10 @@ func test_a_mission_page_with_the_captives_and_a_band_at_the_cap_reports_its_bud
 		. planned_page(sheets, players, 1.0, Callable(), 0, CAPTIVES, IsoAtlas.wall_band(tiny))
 		. y
 	)
-	# Stacked under the shelves the cap is over the budget (3607 > 3584 with both HQ vehicles); in
-	# one layout (P744) the page is what the skyline makes of it and `over_budget` says which side.
-	assert_int(frames + BAND_ROWS).is_greater(IsoAtlas.PAGE_BUDGET_PX)
+	# Stacked under the shelves the cap was over the budget (3607 > 3584 with both HQ vehicles) until
+	# row 98's trim (3424); in one layout (P744) the page is what the skyline makes of it and
+	# `over_budget` says which side.
+	assert_int(frames + BAND_ROWS).is_less_equal(IsoAtlas.PAGE_BUDGET_PX)
 	var walls: Dictionary[StringName, Image] = {
 		&"band":
 		Image.create(
