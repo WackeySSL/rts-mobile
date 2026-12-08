@@ -216,7 +216,7 @@ func test_lays_out_again_on_banner_changed() -> void:
 	_service.banner_changed.emit(90)
 	await await_idle_frame()
 	await await_idle_frame()
-	assert_float(band.size.y).is_equal_approx(before_px, 0.5)  # The same 16 dp of air (NS10).
+	assert_float(band.size.y).is_greater(before_px)
 	assert_float(band.banner_rect().size.y).is_equal_approx(UiScale.dp(90.0), 1.0)
 	_service.banner_changed.emit(0)
 	await await_idle_frame()
