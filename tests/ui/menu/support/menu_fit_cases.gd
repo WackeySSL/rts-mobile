@@ -126,8 +126,6 @@ const STILL_SCROLLS: Dictionary[StringName, StringName] = {
 	&"settings_dev": &"NS11",
 	&"music_picker": &"NS12",
 	&"tutorial": &"NS19",
-	&"licences_list": &"NS18",
-	&"licence_text": &"NS18",
 	&"pause": &"NS20",
 	&"pause_mission": &"NS20",
 	# The sell question of the command bar is wider than the upright phone (NS20 owns the dialogs).
@@ -138,8 +136,8 @@ const STILL_SCROLLS: Dictionary[StringName, StringName] = {
 }
 
 ## The one named exception (Michael, 2026-12-07, answer 5b): the licence texts may scroll, with a
-## visible bar. NS18 adds `licence_text` here and takes it off STILL_SCROLLS. It never holds more.
-const ALLOWED_SCROLL: Dictionary[StringName, StringName] = {}
+## visible bar (NS18 added `licence_text`). It never holds more.
+const ALLOWED_SCROLL: Dictionary[StringName, StringName] = {&"licence_text": &"5b"}
 const ALLOWED_KEYS: Array[StringName] = [&"licence_text"]
 
 

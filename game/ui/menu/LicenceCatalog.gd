@@ -55,15 +55,17 @@ static func from_build() -> LicenceCatalog:
 func build() -> Array[LicenceEntry]:
 	var rows: Array[LicenceEntry] = []
 	rows.append(
-		LicenceEntry.make(tr("Game art and audio"), _read(ASSET_LICENCE, "the game's assets"))
+		LicenceEntry.make(tr("Game art and audio"), _read(ASSET_LICENCE, "the game's assets"), true)
 	)
 	rows.append(
-		LicenceEntry.make(tr("Asset credits (CC BY)"), credit_lines(_read(CREDITS, "credits")))
+		LicenceEntry.make(
+			tr("Asset credits (CC BY)"), credit_lines(_read(CREDITS, "credits")), true
+		)
 	)
 	if has_ai_voices(_read(CREDITS, "credits")):
-		rows.append(LicenceEntry.make(tr(VOICE_TITLE), tr(VOICE_NOTE)))
+		rows.append(LicenceEntry.make(tr(VOICE_TITLE), tr(VOICE_NOTE), true))
 	if has_ai_music(_read(CREDITS, "credits")):
-		rows.append(LicenceEntry.make(tr(MUSIC_TITLE), tr(MUSIC_NOTE)))
+		rows.append(LicenceEntry.make(tr(MUSIC_TITLE), tr(MUSIC_NOTE), true))
 	rows.append(LicenceEntry.make(tr("Godot Engine"), Engine.get_license_text()))
 	rows.append(
 		LicenceEntry.make(tr("Godot copyright"), copyright_text(Engine.get_copyright_info()))

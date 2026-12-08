@@ -2,8 +2,8 @@ extends GdUnitTestSuite
 ## Every menu screen at the six sizes of ADR 0015 section 6 and at every profile's portrait twin
 ## (plan P534, P562): the main menu, the map select, Settings and its Battle music picker (with 12
 ## fixture tracks, plan row M4), How to play (the list, a real
-## section and a long one), Licences (the list and a long text) and the Tutorial screen (pushed
-## over the main menu, as MenuRoutes.TUTORIAL does). On each one at each size:
+## section and a long one), Licences (the list; its texts are in `test_licences_level.gd`) and the
+## Tutorial screen (pushed over the main menu, as MenuRoutes.TUTORIAL does). At each size:
 ## - every button and slider is 48 dp or more in both directions;
 ## - the column and the scroll are inside the safe rect, and no control of the column runs past its
 ##   left or right edge (no horizontal overflow);
@@ -34,7 +34,6 @@ const SETTINGS: StringName = &"settings"
 const HOW_LIST: StringName = &"how_to_play_list"
 const HOW_REAL_SECTION: StringName = &"how_to_play_real_section"
 const LICENCES_LIST: StringName = &"licences_list"
-const LICENCES_TEXT: StringName = &"licences_text"
 const TUTORIAL: StringName = &"tutorial"
 ## Plan row M4: the Battle music picker with 12 fixture tracks (the M3 count).
 const MUSIC_PICKER: StringName = &"music_picker"
@@ -46,7 +45,6 @@ const WRAPPING_PROFILE: StringName = &""
 ## Profiles whose row is wider than the asked column but fits the safe width: the column grows.
 ## P607 re-pin: empty, for the same reason (it was web_phone, web_phone_small, notch_design).
 const GROWN_PROFILES: Array[StringName] = []
-const LONG_TEXT_ROW: String = "GODOT COPYRIGHT"
 
 var _window_size_before: Vector2i
 var _quit_on_go_back_before: bool = true
@@ -158,10 +156,6 @@ func test_a_real_how_to_play_section_fits_at_every_size() -> void:
 
 func test_the_licences_list_fits_at_every_size() -> void:
 	await _check_every_size(LICENCES_LIST, false)
-
-
-func test_a_long_licence_text_scrolls_at_every_size() -> void:
-	await _check_every_size(LICENCES_TEXT, true)
 
 
 func test_the_side_names_wrap_only_where_the_row_does_not_fit_and_stay_centred_otherwise() -> void:
@@ -309,10 +303,6 @@ func test_turning_the_device_keeps_the_stack_on_every_short_screen() -> void:
 		TUTORIAL
 	]:
 		await _check_turns(kind, false)
-
-
-func test_turning_the_device_on_a_long_licence_text_keeps_the_scroll() -> void:
-	await _check_turns(LICENCES_TEXT, true)
 
 
 ## Tutorial scrolls where its column is taller than the window; at least one covered size must
@@ -470,12 +460,6 @@ func _assert_same_stack(label: String, screen: MenuScreen, depth: int, kind: Str
 		)
 		assert_bool(_root is MainMenu).override_failure_message(label + " root").is_true()
 		assert_bool(screen is TutorialScreen).override_failure_message(label + " top").is_true()
-	if screen is LicencesScreen:
-		(
-			assert_bool((screen as LicencesScreen).open_entry != null)
-			. override_failure_message(label + " text")
-			. is_equal(kind == LICENCES_TEXT)
-		)
 
 
 ## The layout checks on the open screen. Returns whether its content scrolls.
@@ -676,8 +660,6 @@ func _open(kind: StringName, profile: UiMetrics) -> void:
 		_press_first_button()  # The first group,
 		await _settle()
 		_press_first_button()  # its first section.
-	elif kind == LICENCES_TEXT:
-		_press(LONG_TEXT_ROW)
 	await _settle()
 
 
@@ -739,18 +721,6 @@ func _press_first_button() -> void:
 			(node as Button).pressed.emit()
 			return
 	fail("no button on the screen")
-
-
-func _press(text: String) -> void:
-	for child: Node in _screen.column.get_children():
-		if (
-			child is Button
-			and (child as Button).text == text
-			and not child.is_queued_for_deletion()
-		):
-			(child as Button).pressed.emit()
-			return
-	fail("no button " + text)
 
 
 func _turn(to: UiMetrics) -> void:

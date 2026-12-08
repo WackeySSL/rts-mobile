@@ -1044,6 +1044,40 @@ border_color = Color(0.97647059, 0.8, 0.52156863, 1)
 
 ; The menu footer bar (P672a, Michael's Figma of 2026-11-27): a thin top rule over the ground, the
 ; back link (text, no plate; the touch target is the button's 48 dp floor) and the hint.
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_licence_box"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 8.0
+content_margin_bottom = 12.0
+bg_color = Color(0.03137255, 0.05490196, 0.07058824, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_licence_bar"]
+content_margin_left = 5.0
+content_margin_right = 5.0
+bg_color = Color(1, 1, 1, 0.07)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_licence_grab"]
+content_margin_left = 5.0
+content_margin_right = 5.0
+bg_color = Color(0.96078431, 0.70588235, 0.30588235, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_footer"]
 content_margin_left = 8.0
 content_margin_right = 8.0
@@ -1661,6 +1695,16 @@ MenuItem/styles/pressed = SubResource("StyleBoxFlat_menu_item_down")
 MenuScrollCue/base_type = &"Control"
 MenuScrollCue/colors/fade_clear = Color(0.04, 0.05, 0.07, 0)
 MenuScrollCue/colors/fade_full = Color(0.04, 0.05, 0.07, 0.9)
+; LicenceBox and LicenceBar (plan row NS18, ADR 0066 section 5b): the outlined box of a licence text and its
+; always-shown scroll bar, an amber grabber 10 dp wide that a finger can see and drag.
+LicenceBox/base_type = &"PanelContainer"
+LicenceBox/styles/panel = SubResource("StyleBoxFlat_licence_box")
+LicenceBar/base_type = &"VScrollBar"
+LicenceBar/styles/grabber = SubResource("StyleBoxFlat_licence_grab")
+LicenceBar/styles/grabber_highlight = SubResource("StyleBoxFlat_licence_grab")
+LicenceBar/styles/grabber_pressed = SubResource("StyleBoxFlat_licence_grab")
+LicenceBar/styles/scroll = SubResource("StyleBoxFlat_licence_bar")
+LicenceBar/styles/scroll_focus = SubResource("StyleBoxFlat_licence_bar")
 MenuFooter/base_type = &"PanelContainer"
 MenuFooter/styles/panel = SubResource("StyleBoxFlat_menu_footer")
 MenuFooterLink/base_type = &"CapsButton"

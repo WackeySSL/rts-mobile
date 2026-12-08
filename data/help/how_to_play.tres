@@ -1117,8 +1117,8 @@ body = "When you tap START on Skirmish, or start a lesson, a still card covers t
 [sub_resource type="Resource" id="e149"]
 script = ExtResource("3_ent")
 id = &"menus-licences"
-title = "Licences"
-body = "Open Licences in Settings to see what the game is built on, such as its art, audio, engine and fonts. Tap one to read its full text. Tap All licences, or the phone's Back button, to return to the list."
+title = "Credits and licences"
+body = "Open Credits & Licences in More. The Credits tab lists the game's own art and audio and the credits for other people's work. The Licences tab lists what the game is built on, such as the engine and fonts, a page at a time. Tap one to read its full text, and drag it with one finger to scroll; the bar at its edge shows where you are. Tap the link at the foot, or the phone's Back button, to return to the tab."
 
 [sub_resource type="Resource" id="e151"]
 script = ExtResource("3_ent")

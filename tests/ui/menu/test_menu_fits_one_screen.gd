@@ -191,14 +191,24 @@ func _entries(id: StringName, label: String) -> Array[String]:
 	var out: Array[String] = []
 	if id == &"how_to_play_section":
 		return await _help_tree(id, label)
-	var count: int = _list_buttons().size()
-	assert_int(count).override_failure_message(label + ": no entries").is_greater(0)
-	for index: int in count:
-		_list_buttons()[index].pressed.emit()
-		out.append_array(await _measure(id, "%s #%d" % [label, index]))
-		assert_bool(_screen.on_back()).override_failure_message(label).is_true()
-		await Cases.frames(1)
+	var licences: LicencesScreen = _screen as LicencesScreen
+	for tab: int in LicencesScreen.TAB_WORDS.size():
+		var tab_label: String = "%s tab %d" % [label, tab]
+		(licences.tabs.get_child(tab) as BaseButton).pressed.emit()
+		await Cases.frames(SETTLE_FRAMES)
+		for index: int in licences.entries_of(tab).size():
+			await _open_entry(licences, index)
+			out.append_array(await _measure(id, "%s #%d" % [tab_label, index]))
+			assert_bool(licences.text_scroll != null).override_failure_message(tab_label).is_true()
+			assert_bool(_screen.on_back()).override_failure_message(tab_label).is_true()
+			await Cases.frames(1)
 	return out
+
+
+## Opens entry `index` of the open tab: turns the pager to its page and presses its row.
+func _open_entry(licences: LicencesScreen, index: int) -> void:
+	var title: String = licences.entries_of(licences.tab)[index].title.to_upper()
+	assert_bool(await _press_row(title)).override_failure_message(title).is_true()
 
 
 ## How to play: every group, every section of it and every page of the section's text (and of a
@@ -255,8 +265,8 @@ func _measure(id: StringName, label: String) -> Array[String]:
 	await Cases.frames(BANNER_FRAMES if id.begins_with("main") else SETTLE_FRAMES)
 	var root: Node = _root(id)
 	var allowed: ScrollContainer = null
-	if Cases.ALLOWED_SCROLL.has(id) and _screen != null:
-		allowed = _screen.scroll
+	if Cases.ALLOWED_SCROLL.has(id) and _screen is LicencesScreen:
+		allowed = (_screen as LicencesScreen).text_scroll  # The text's own scroll, not the screen's
 	var found: Array[String] = Cases.find(root, allowed)
 	if _ads != null and id.begins_with("main_banner"):
 		var strip: Control = AdBandAsserts.strip_of(_ads)
