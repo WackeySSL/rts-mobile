@@ -2,8 +2,9 @@ extends GdUnitTestSuite
 ## P430: the ad banner band (ADR 0039 section 5, ADR 0025 section 12, ADR 0015 sections 5 and 6).
 ## At the six sizes of ScreenSizes.ALL and at the short and inset profiles the band, at the foot of
 ## a safe-rect column with a real Button above it, lines up with the fake banner's strip, keeps the
-## gap (16 dp, 48 dp on the start page), collapses to 0 without a banner, pairs show and hide with
-## the tree (a reparent keeps the banner) and lays out again on `banner_changed` and after a turn.
+## gap (16 dp, the start page too since NS10), collapses to 0 without a banner, pairs show
+## and hide with the tree (a reparent keeps the banner) and lays out again on `banner_changed` and
+## after a turn.
 
 const AdBandAsserts: GDScript = preload("res://tests/ui/support/ad_band_asserts.gd")
 const HudThemeSupport: GDScript = preload("res://tests/support/hud_theme.gd")
@@ -68,11 +69,11 @@ func test_policy_floor_16_dp_above_the_banner() -> void:
 		assert_float(air).append_failure_message(str(size)).is_greater_equal(UiScale.dp(16.0))
 
 
-func test_policy_floor_48_dp_on_the_start_page() -> void:
+func test_policy_floor_16_dp_on_the_start_page() -> void:
 	for size: Vector2i in ScreenSizes.ALL:
 		await _turn(_phone(size))
 		var band: AdBannerBand = await _place(true)
-		AdBandAsserts.assert_lines_up(self, band, _service, _above, 48.0, str(size))
+		AdBandAsserts.assert_lines_up(self, band, _service, _above, 16.0, str(size))
 
 
 func test_start_page_can_be_set_after_the_band_is_ready() -> void:
@@ -86,7 +87,7 @@ func test_start_page_can_be_set_after_the_band_is_ready() -> void:
 	AdBandAsserts.assert_lines_up(
 		self, band, _service, _above, float(data.start_banner_gap_dp), "start page"
 	)
-	assert_float(band.size.y).is_greater(before_px)
+	assert_float(band.size.y).is_equal_approx(before_px, 0.5)  # The same 16 dp of air (NS10).
 
 
 func test_the_caption_says_advertisement_in_the_theme_look() -> void:

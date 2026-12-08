@@ -1,29 +1,23 @@
 class_name MainMenu
 extends MenuScreen
-## The main menu (ADR 0043 section 5, ADR 0052 section 3, plans P524 and P664), after the Figma
-## main menu: TREADLINE, its tagline in amber caps and the two sides (`SideNameRenew`,
-## `SideNameFossil`) top left over the picture's dark side (`top_left`), then the numbered items
-## as a grid: two columns where the measured width holds them (`TWO_COLUMNS_DP`, never the
-## orientation), else one. Each item is a number, the word and an arrow: Continue (only while a
-## resume file exists, so the numbers count the items shown), Missions (P708, ADR 0056 question 8;
-## only while a chapter has a mission), Skirmish, Tutorial, Rank
-## (`RankScreen`), How to play and Settings; the first shown is filled amber. The commander is one
-## thin profile line in the footer bar above the banner (`_profile`; a tap opens the Rank
-## screen), never a card. Then the version line and, at the foot, the real `AdBannerBand` on the
-## start page (its 48 dp of air is the band's data). Every item leads through `MenuRoutes`: a
-## route nobody registered yet leaves the item present and disabled, and enables when the route is
-## registered later. It is a menu: no Command, no sim.
+## The main menu (ADR 0043 section 5, ADR 0052 section 3, ADR 0066 section 3, plans P524, P664 and
+## NS10), after the Figma main menu: three numbered items, CONTINUE (only while a resume file
+## exists), PLAY and MORE (each a `MenuLevel`, through `MenuRoutes`). Two panes where the measured
+## width holds them (`PANES_DP`, never the orientation): the header (TREADLINE, its tagline in
+## amber caps, the two sides and the version line) on the left, the items on the right; else one
+## column with the version line under the items. The first item shown is filled amber. The
+## items start level with the tagline's first line, so the strip beside TREADLINE stays free
+## (`_apply`). There is no profile line: rank lives in MORE, RANK. The footer bar holds only the web
+## preview's FULL SCREEN chip and its hint, and is hidden while neither shows. At the foot the real
+## `AdBannerBand` on the start page (its air is the band's data, 16 dp). A route nobody registered
+## yet leaves the item present and disabled, and enables when the route is registered later. It is
+## a menu: no Command, no sim.
 
-const ProgressionScript: GDScript = preload("res://game/meta/progression_service.gd")
 const AdServiceScript: GDScript = preload("res://game/ads/AdService.gd")
-const TOKENS: StringName = &"HudTokens"
-const ARROW: Texture2D = preload("res://assets/art/svg/ui/menu_arrow.svg")
 const EMBLEM_DP: float = 32.0
-const TWO_COLUMNS_DP: float = 560.0  ## The room at which the items stand in two columns,
-const TWO_COLUMNS_MAX_DP: float = 600.0  ## taking at most this width.
-const ITEM_PAD_DP: float = 14.0  ## The number's and the arrow's distance from the item's edge.
-const NUMBER_DP: float = 28.0
-const ARROW_DP: float = 18.0
+const PANES_DP: float = 540.0  ## The room at which the header and the items stand side by side,
+const PANES_MAX_DP: float = 640.0  ## taking at most this width.
+const HEADER_DP: float = 290.0  ## The header pane's width.
 const VERSION_SETTING: String = "application/config/version"
 const SIDES: Array[Array] = [
 	[
@@ -40,8 +34,7 @@ const SIDES: Array[Array] = [
 
 ## The routes the buttons use; tests replace it.
 var routes: MenuRoutes = MenuRoutes.shared
-## Tests inject these two before the screen is pushed; null means the autoloads.
-var progression: ProgressionScript = null
+## Tests inject this before the screen is pushed; null means the autoload.
 var ad_service: AdServiceScript = null
 ## Whether a resume file exists (ADR 0042 section 6); tests replace it.
 var resume_check: Callable = func() -> bool: return ResumeStore.has_file()
@@ -54,15 +47,16 @@ var fullscreen_mode: Callable = func() -> int: return DisplayServer.window_get_m
 var is_ios: Callable = WebFullscreen.is_ios
 
 var _chip: Button
-var _continue: Button
-var _missions: Button
-var _routed: Dictionary[Button, StringName] = {}
-var _numbers: Dictionary[Button, Label] = {}
-var _arrows: Dictionary[Button, TextureRect] = {}
-var _grid: GridContainer
-var _profile: Button
-var _rank_item: Button
-var _progression: ProgressionScript
+var _continue: MenuRowButton
+var _play: MenuRowButton
+var _more: MenuRowButton
+var _panes: BoxContainer
+var _head: VBoxContainer
+var _rows: VBoxContainer
+var _rows_margin: MarginContainer
+var _title: Label
+var _version: Label
+var _two: bool = false
 var _sides: HBoxContainer
 var _names: Array[Label] = []
 
@@ -71,46 +65,37 @@ func _ready() -> void:
 	top_left = true
 	super()
 	MainMenuText.register()
+	_panes = BoxContainer.new()
+	_panes.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
+	column.add_child(_panes)
+	_head = VBoxContainer.new()
+	_head.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
+	_panes.add_child(_head)
 	_build_header()
-	_grid = GridContainer.new()
-	_grid.add_theme_constant_override("h_separation", roundi(UiScale.dp(GAP_DP)))
-	_grid.add_theme_constant_override("v_separation", roundi(UiScale.dp(GAP_DP)))
-	column.add_child(_grid)
-	_continue = _route_button(MainMenuText.CONTINUE, MenuRoutes.CONTINUE)  # P515.
-	_missions = _route_button(MainMenuText.MISSIONS, MenuRoutes.MISSIONS)  # P708.
-	_route_button(MainMenuText.SKIRMISH, MenuRoutes.SKIRMISH)  # P525.
-	_route_button(MainMenuText.TUTORIAL, MenuRoutes.TUTORIAL)  # P544.
-	_rank_item = _route_button(MainMenuText.RANK_ITEM, MenuRoutes.RANK)  # P664 (RankScreen).
-	_route_button(MainMenuText.HOW_TO_PLAY, MenuRoutes.HOW_TO_PLAY)  # P527.
-	_route_button(MainMenuText.SETTINGS, MenuRoutes.SETTINGS)  # P526.
+	_rows_margin = MarginContainer.new()  # Its top margin is the header's strip (`_apply`).
+	_rows_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panes.add_child(_rows_margin)
+	_rows = VBoxContainer.new()
+	_rows.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
+	_rows_margin.add_child(_rows)
+	_continue = _row(MainMenuText.CONTINUE, MenuRoutes.CONTINUE)  # P515.
+	_play = _row(MainMenuText.PLAY, MenuRoutes.PLAY)
+	_more = _row(MainMenuText.MORE, MenuRoutes.MORE)
 	var notice: StringName = take_notice.call()
 	if notice != &"":
-		_label(tr(notice), &"PauseMuted")
-	var version: String = _version()  # No key yet (P523 adds it): only the copyright shows.
-	_label(
+		_label(tr(notice), &"PauseMuted").autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var version: String = _version_text()  # No key yet (P523 adds it): only the copyright shows.
+	_version = _label(
 		tr(MainMenuText.VERSION) % version if version != "" else tr(MainMenuText.COPYRIGHT),
 		&"PauseMuted"
 	)
-	_profile = Button.new()  # The profile line, in the footer bar (P664).
-	_profile.theme_type_variation = &"MenuProfile"
-	_profile.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_profile.clip_text = true
-	_profile.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var floor_dp: DpMinSize = DpMinSize.new()
-	floor_dp.min_dp = BUTTON_DP
-	_profile.add_child(floor_dp)
-	_profile.pressed.connect(_open.bind(MenuRoutes.RANK))
-	footer.visible = true  # The screen's footer bar (P672a), with the profile line in it.
 	back_link.visible = false  # The root has nothing to go back to.
 	hint_label.visible = false
-	_profile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	footer.get_child(0).add_child(_profile)
 	_build_chip()
 	var band: AdBannerBand = AdBannerBand.new()
 	band.start_page = true
 	band.service = ad_service
 	slot.host(band)
-	_progression = progression if progression != null else (Progression as ProgressionScript)
 	_listen()
 	_refresh()
 	_apply()
@@ -122,32 +107,19 @@ func _notification(what: int) -> void:
 		_refresh()
 	elif what == NOTIFICATION_EXIT_TREE and _continue != null:
 		routes.changed.disconnect(_refresh)
-		_progression.xp_changed.disconnect(_refresh_profile)
 
 
 func _listen() -> void:
 	routes.changed.connect(_refresh)
-	_progression.xp_changed.connect(_refresh_profile)
 
 
 func _refresh() -> void:
 	_continue.visible = resume_check.call()
-	_missions.visible = _has_missions()
 	var shown: int = 0
-	for button: Button in _routed:
-		button.disabled = not routes.has(_routed[button])
-		_arrows[button].visible = not button.disabled
-		if button.visible:
+	for item: MenuRowButton in [_continue, _play, _more]:
+		if item.visible:
 			shown += 1
-			_numbers[button].text = "%02d" % shown
-			var first: bool = shown == 1
-			button.theme_type_variation = &"MenuRowOn" if first else &"MenuRow"
-			_numbers[button].theme_type_variation = &"MenuNumberOn" if first else &"MenuNumber"
-			_arrows[button].modulate = _arrows[button].get_theme_color(
-				&"ground_deep" if first else &"text", TOKENS
-			)
-	_profile.disabled = not routes.has(MenuRoutes.RANK)
-	_refresh_profile()
+			item.show_as(shown, shown == 1, routes.has(item.route))
 
 
 ## The chip at the footer's right end: FULL SCREEN, or on an iPhone ADD TO HOME SCREEN (its tap
@@ -176,6 +148,7 @@ func _update_chip() -> void:
 	)
 	if not _chip.visible:
 		hint_label.visible = false
+	footer.visible = _chip.visible  # Nothing else lives in the bar.
 
 
 ## A press is a release inside the input handling, so the browser still counts the user gesture.
@@ -187,81 +160,32 @@ func _on_chip() -> void:
 		fullscreen_ask.call()
 
 
-## Whether any chapter has a mission: the shipped catalog is empty until the content rows (P714).
-func _has_missions() -> bool:
-	var book: MissionBook = _progression.missions
-	return book != null and book.catalog != null and not book.catalog.mission_ids().is_empty()
-
-
-## The profile line "COMMANDER · RANK 1 · 0 / 100 XP", and the title as the Rank item's hint.
-func _refresh_profile() -> void:
-	var rank: int = _progression.rank()
-	var total: int = _progression.xp()
-	var next_xp: int = _progression.next_rank_xp()
-	var xp: String = (
-		tr(MainMenuText.XP_TOP) % total
-		if next_xp <= _progression.rank_floor_xp()
-		else tr(MainMenuText.XP) % [total, next_xp]
-	)
-	_profile.text = tr(MainMenuText.PROFILE) % [rank, xp]
-	_rank_item.text = tr(MainMenuText.RANK_HINT) % _progression.title(rank).to_upper()
-
-
-func _open(route: StringName) -> void:
-	var stack: MenuStack = get_parent() as MenuStack
-	if stack != null and routes.has(route):
-		stack.push(routes.make(route))
-
-
-## An item (P664): a `MenuRow` of at least 48 dp holding its word, with its number on the left (in
-## `text_mute`, set by `_refresh`) and the arrow on the right, both over it and taking no touch.
-func _route_button(text_key: StringName, route: StringName) -> Button:
-	var button: Button = Button.new()
-	button.theme_type_variation = &"MenuRow"
-	button.text = tr(text_key)
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var floor_dp: DpMinSize = DpMinSize.new()
-	floor_dp.min_dp = BUTTON_DP
-	button.add_child(floor_dp)
-	button.pressed.connect(_open.bind(route))
-	var number: Label = Label.new()
-	number.theme_type_variation = &"MenuNumber"
-	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	button.add_child(number)
-	number.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	var arrow: TextureRect = TextureRect.new()
-	arrow.texture = ARROW
-	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	arrow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	arrow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	button.add_child(arrow)
-	_grid.add_child(button)
-	_routed[button] = route
-	_numbers[button] = number
-	_arrows[button] = arrow
-	return button
+## An item: a numbered `MenuRowButton` in the items pane.
+func _row(text_key: StringName, route: StringName) -> MenuRowButton:
+	var item: MenuRowButton = MenuRowButton.make(tr(text_key), route)
+	item.pressed.connect(routes.open_from.bind(self, route))
+	_rows.add_child(item)
+	return item
 
 
 ## The items shown, in order.
-func items() -> Array[Button]:
-	var shown: Array[Button] = []
-	for button: Button in _routed:
-		if button.visible:
-			shown.append(button)
+func items() -> Array[MenuRowButton]:
+	var shown: Array[MenuRowButton] = []
+	for item: MenuRowButton in [_continue, _play, _more]:
+		if item.visible:
+			shown.append(item)
 	return shown
 
 
 func _build_header() -> void:
-	_label(tr(MainMenuText.TITLE), &"MenuTitle")
-	_label(tr(MainMenuText.TAGLINE).to_upper(), &"MenuEyebrow").autowrap_mode = (
+	_title = _label(tr(MainMenuText.TITLE), &"MenuTitle", _head)
+	_label(tr(MainMenuText.TAGLINE).to_upper(), &"MenuEyebrow", _head).autowrap_mode = (
 		TextServer.AUTOWRAP_WORD_SMART
 	)
 	var sides: HBoxContainer = HBoxContainer.new()
 	sides.alignment = BoxContainer.ALIGNMENT_BEGIN
 	sides.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
-	column.add_child(sides)
+	_head.add_child(sides)
 	for index: int in range(SIDES.size()):
 		if index == 1:
 			var vs: Label = Label.new()
@@ -283,28 +207,28 @@ func _build_header() -> void:
 	_fit_names.call_deferred()
 
 
-## The screen's layout hook: the row is fitted again once every handler of the resize has run.
+## The screen's layout hook: the panes side by side where the measured room holds both, else one
+## column; the row of sides is fitted again once every handler of the resize has run.
 func _apply() -> void:
 	super()
 	_update_chip()
-	if _routed.is_empty() or not is_inside_tree():
+	if _panes == null or not is_inside_tree():
 		return
 	var room: float = column_room_px()
-	var two: bool = room >= UiScale.dp(TWO_COLUMNS_DP)
-	_grid.columns = 2 if two else 1
-	if two:
-		column.custom_minimum_size.x = minf(room, UiScale.dp(TWO_COLUMNS_MAX_DP))
-	var pad: float = UiScale.dp(ITEM_PAD_DP)
-	for button: Button in _routed:
-		var number: Label = _numbers[button]
-		number.offset_left = pad
-		number.offset_right = pad + UiScale.dp(NUMBER_DP)
-		var arrow: TextureRect = _arrows[button]
-		arrow.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-		arrow.offset_left = -(pad + UiScale.dp(ARROW_DP))
-		arrow.offset_right = -pad
-		arrow.offset_top = -UiScale.dp(ARROW_DP) * 0.5
-		arrow.offset_bottom = UiScale.dp(ARROW_DP) * 0.5
+	_two = room >= UiScale.dp(PANES_DP)
+	_panes.vertical = not _two
+	_head.custom_minimum_size.x = UiScale.dp(HEADER_DP) if _two else 0.0
+	if _two:
+		column.custom_minimum_size.x = minf(room, UiScale.dp(PANES_MAX_DP))
+	# Two panes: the items start level with the tagline's first line, so the strip beside the
+	# title stays free; the offset is the real title's height and the header's gap.
+	var strip: float = (
+		_title.get_combined_minimum_size().y + float(_head.get_theme_constant("separation"))
+	)
+	_rows_margin.add_theme_constant_override("margin_top", roundi(strip) if _two else 0)
+	var home: Node = _head if _two else column
+	if _version.get_parent() != home:
+		_version.reparent(home, false)
 	_fit_names.call_deferred()
 
 
@@ -325,17 +249,17 @@ func _fit_names() -> void:
 		else:
 			natural += (child as Control).get_combined_minimum_size().x
 	natural += _sides.get_theme_constant("separation") * (_sides.get_child_count() - 1)
-	var wrap: bool = natural > column_room_px()  # The column grows to a row that fits.
+	var wrap: bool = natural > (UiScale.dp(HEADER_DP) if _two else column_room_px())
 	for label: Label in _names:
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL if wrap else Control.SIZE_FILL
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
 
 
-func _label(text: String, variation: StringName) -> Label:
+func _label(text: String, variation: StringName, parent: Node = column) -> Label:
 	var label: Label = Label.new()
 	label.text = text
 	label.theme_type_variation = variation
-	column.add_child(label)
+	parent.add_child(label)
 	return label
 
 
@@ -344,5 +268,5 @@ func screen_name() -> String:
 	return tr("MAIN MENU")
 
 
-func _version() -> String:
+func _version_text() -> String:
 	return str(ProjectSettings.get_setting(VERSION_SETTING, "")).strip_edges()

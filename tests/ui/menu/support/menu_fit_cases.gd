@@ -51,6 +51,8 @@ const CASES: Array[Dictionary] = [
 	{"id": &"main", "kind": MENU, "classes": [&"MainMenu"], "routes": []},
 	{"id": &"main_banner", "kind": MENU, "classes": [&"MainMenu"], "routes": []},
 	{"id": &"main_banner_54", "kind": MENU, "classes": [&"MainMenu"], "routes": []},
+	{"id": &"play", "kind": MENU, "classes": [&"MenuLevel", &"PlayLevel"], "routes": [&"play"]},
+	{"id": &"more", "kind": MENU, "classes": [&"MoreLevel"], "routes": [&"more"]},
 	{"id": &"skirmish", "kind": MENU, "classes": [&"MapSelect"], "routes": [&"skirmish"]},
 	{"id": &"missions", "kind": MENU, "classes": [&"MissionsScreen"], "routes": [&"missions"]},
 	{"id": &"briefing", "kind": MENU, "classes": [&"MissionBriefing"], "routes": []},
@@ -116,12 +118,6 @@ const EXEMPT: Dictionary[String, String] = {
 ## longer does fails its test with "remove <case> from STILL_SCROLLS". Each screen row removes its
 ## own entries, and NS23 pins the list empty.
 const STILL_SCROLLS: Dictionary[StringName, StringName] = {
-	&"main": &"NS10",
-	&"main_banner": &"NS10",
-	&"main_banner_54": &"NS10",
-	# The plan has no row for the restore screen: its title is one unwrapped line that is wider
-	# than the 360 dp upright phone. NS10 owns Continue, so it takes this one too.
-	&"restore": &"NS10",
 	&"skirmish": &"NS13",
 	&"missions": &"NS14",
 	&"briefing": &"NS15",
