@@ -21,6 +21,7 @@ const TAB_WORDS: PackedStringArray = ["CREDITS", "LICENCES"]
 const CHUNK_CHARS: int = 2000
 const BAR_DP: float = 10.0  ## The text's scroll bar: at least the guard's 8 dp.
 const BAR_AIR_DP: float = 8.0  ## Clear space between the text and its bar.
+const GRAB_MIN_DP: float = 40.0  ## The grabber never shrinks below this, however long the text.
 const READING_DP: float = 640.0  ## The widest the lists and the text get.
 
 var catalog: LicenceCatalog
@@ -167,6 +168,7 @@ func _show_text(entry: LicenceEntry, index: int) -> void:
 	var bar: VScrollBar = text_scroll.get_v_scroll_bar()
 	bar.theme_type_variation = BAR_VARIATION
 	bar.custom_minimum_size.x = UiScale.dp(BAR_DP)
+	_floor_grabber(bar)
 	var air: MarginContainer = MarginContainer.new()
 	air.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	air.add_theme_constant_override("margin_right", roundi(UiScale.dp(BAR_AIR_DP)))
@@ -279,3 +281,14 @@ func _label(text: String) -> Label:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return label
+
+
+## A long text (libc++ is 16 000 characters) would shrink the grabber to a dash: its stylebox's
+## minimum height is the floor `ScrollBar` keeps, so a copy gets `GRAB_MIN_DP` of it.
+func _floor_grabber(bar: VScrollBar) -> void:
+	var grab: StyleBox = bar.get_theme_stylebox(&"grabber").duplicate() as StyleBox
+	var half: float = UiScale.dp(GRAB_MIN_DP) * 0.5
+	grab.content_margin_top = half
+	grab.content_margin_bottom = half
+	for look: StringName in [&"grabber", &"grabber_highlight", &"grabber_pressed"]:
+		bar.add_theme_stylebox_override(look, grab)

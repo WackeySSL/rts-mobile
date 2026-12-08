@@ -119,6 +119,10 @@ func test_the_bar_is_shown_and_wide_on_a_long_text_and_on_a_short_one_at_the_flo
 			UiScale.dp(Cases.ALLOWED_BAR_DP) - 0.5
 		)
 		assert_float(bar.max_value).override_failure_message(label).is_greater(bar.page * 2.0)
+		# The grabber keeps a length a finger finds, however long the text.
+		assert_float(bar.get_theme_stylebox(&"grabber").get_minimum_size().y).is_greater_equal(
+			UiScale.dp(LicencesScreen.GRAB_MIN_DP) - 0.5
+		)
 		assert_array(Cases.allowed_problems(scroll, label)).is_empty()
 		_screen.back_link.pressed.emit()
 		await Cases.frames(2)
