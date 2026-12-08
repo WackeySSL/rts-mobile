@@ -1213,6 +1213,34 @@ rest of the Facet 3x3 batch.**
   (relief Lumen, from 845) and 586 (mission cross), all at least the 532 floor (`BAND_STANDARD`
   468 + P744's 64).
 
+**Implementation note (row 109, 2026-12-08): the Flight Yard's light on its tower.**
+- Michael's airfield rule of 2026-12-07 (see the P645b note) holds for Ironward's Flight Yard
+  (`fossil_airfield`) too: no light and no mast on or by a landing pad; the light is on the tower.
+  - The pad crosses are `iron` (a dark cross, as the Glide Deck's), not `lamp`.
+  - The detail data's 16 small lamps on the pad edges (four a pad) are gone.
+  - The lamp on the steel mast's cab roof is the airfield's light. It grows from 0.1 to 0.18 tile
+    so it reads at zoom 1.
+  - The canvas is unchanged (384 x 206), so no page moves. Three low rust drums (under 0.3 tile) by
+    the front pad's corner stay: they are neither a light nor a mast.
+- `test_airfield_art` holds the rule for both airfields:
+  - the tower's topmost part is the light (`lamp` on the Flight Yard's mast, `mint` on the Glide
+    Deck's pylon);
+  - no model or detail part in a pad's zone rises over 0.3 tile or is of the light's material
+    (zone: within 0.47 tile of the centre on both axes for the square pad, 0.6 tile for the round
+    one). On the old model it fails ten times a pad.
+  - Each pad shows its own team ring (12 points, at least half), now on both airfields: the Flight
+    Yard's lamp-mark check went with the lamps.
+- The gates, on the published frames:
+  - TEAM_SHARE 16.52 % against the SVG key-band share 15.12 % + 2 = 17.12 % (16.42 % before);
+  - KRITISK 38.1 %;
+  - frames: hull 78,667 bytes, `dmg2` 43,517, shadow 1,848;
+  - pair with `renew_airfield` 0.821;
+  - 32 px spread 106 on every kit terrain;
+  - same scene green;
+  - the twin on the real bakes (mean / p99 / share over 12): Signal hull 2.88 / 12 / 0.89 %,
+    Signal `dmg2` 2.35 / 8 / 0.11 %, Kobolt hull 2.15 / 6 / 0.05 %, Kobolt `dmg2` 2.25 / 4 / 0;
+    fringe 0, no clipped sentinel.
+
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
   - The manifest and budgets (§5, §7).

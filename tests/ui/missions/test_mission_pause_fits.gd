@@ -2,8 +2,8 @@ extends GdUnitTestSuite
 ## Every shipped mission's pause menu fits one screen at the floor's cutout profiles (plan row
 ## NS20, ADR 0066): the real mission scenario on the battle scene, its real objectives on the card
 ## (the guard's `pause_mission` case plays the P701 rig's shorter ones), measured with the guard's
-## own checks (`menu_fit_cases.gd`'s `find`). Each objective is one trimmed line (the NS5
-## mockup and the floor: five wrapped lines do not fit), in both orientations.
+## own checks (`menu_fit_cases.gd`'s `find`). Each objective is one line (five wrapped lines do not
+## fit the floor), a `TickerLabel` that runs when it is longer than the card (Michael, 2026-12-08).
 
 const Cases: GDScript = preload("res://tests/ui/menu/support/menu_fit_cases.gd")
 const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
@@ -76,6 +76,10 @@ func _measure(def: MissionDef, profile_name: StringName) -> Array[String]:
 	(main.get_node("Hud/HudStateFeed") as HudStateFeed).state.open(HudState.Unfold.PAUSE)
 	await Cases.frames(SETTLE_FRAMES)
 	var out: Array[String] = []
+	for ticker: Node in menu.find_children("*", "TickerLabel", true, false):
+		var line: TickerLabel = ticker as TickerLabel
+		if line.is_visible_in_tree() and line.overflow_px() > 0.0 and not line.is_running():
+			out.append("%s @ %s: a long line does not run" % [def.id, profile_name])
 	for line: String in Cases.find(menu):
 		out.append("%s @ %s: %s" % [def.id, profile_name, line])
 	if not menu.visible:
