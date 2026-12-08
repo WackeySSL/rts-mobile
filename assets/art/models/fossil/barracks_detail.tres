@@ -1,0 +1,1018 @@
+[gd_resource type="Resource" script_class="DetailModel" format=3]
+
+[ext_resource type="Script" path="res://tools/prerender/DetailMaterial.gd" id="1_mat"]
+[ext_resource type="Script" path="res://tools/prerender/DetailPart.gd" id="2_part"]
+[ext_resource type="Script" path="res://tools/prerender/DetailModel.gd" id="3_model"]
+
+[sub_resource type="Resource" id="m_beam"]
+script = ExtResource("1_mat")
+id = &"beam"
+base = Color(0.3608, 0.3922, 0.3569, 1)
+metallic = 0.6
+roughness = 0.6
+dirt = 0.35
+
+[sub_resource type="Resource" id="m_char"]
+script = ExtResource("1_mat")
+id = &"char"
+base = Color(0.1647, 0.1451, 0.1333, 1)
+metallic = 0
+roughness = 0.95
+dirt = 0.35
+
+[sub_resource type="Resource" id="m_cloth"]
+script = ExtResource("1_mat")
+id = &"cloth"
+base = Color(0.3608, 0.3843, 0.3059, 1)
+metallic = 0
+roughness = 0.9
+kind = 5
+dirt = 0.35
+
+[sub_resource type="Resource" id="m_concrete"]
+script = ExtResource("1_mat")
+id = &"concrete"
+base = Color(0.88, 0.86, 0.8, 1)
+metallic = 0
+roughness = 0.9
+dirt = 0.35
+
+[sub_resource type="Resource" id="m_glass"]
+script = ExtResource("1_mat")
+id = &"glass"
+base = Color(0.3333, 0.3882, 0.4196, 1)
+metallic = 0.3
+roughness = 0.15
+kind = 3
+dirt = 0.35
+
+[sub_resource type="Resource" id="m_hole"]
+script = ExtResource("1_mat")
+id = &"hole"
+base = Color(0.1255, 0.149, 0.1686, 1)
+metallic = 0
+roughness = 0.95
+dirt = 0.35
+
+[sub_resource type="Resource" id="m_interior"]
+script = ExtResource("1_mat")
+id = &"interior"
+base = Color(0.102, 0.0902, 0.0824, 1)
+metallic = 0
+roughness = 1
+dirt = 0.35
+
+[sub_resource type="Resource" id="m_iron"]
+script = ExtResource("1_mat")
+id = &"iron"
+base = Color(0.3137, 0.3373, 0.3059, 1)
+metallic = 0.3
+roughness = 0.6
+dirt = 0.35
+
+[sub_resource type="Resource" id="m_lamp"]
+script = ExtResource("1_mat")
+id = &"lamp"
+base = Color(1, 0.9451, 0.8392, 1)
+metallic = 0
+roughness = 0.5
+kind = 3
+dirt = 0.35
+
+[sub_resource type="Resource" id="m_olive"]
+script = ExtResource("1_mat")
+id = &"olive"
+base = Color(0.47, 0.49, 0.43, 1)
+metallic = 0.15
+roughness = 0.6
+dirt = 0.35
+
+[sub_resource type="Resource" id="m_rebar"]
+script = ExtResource("1_mat")
+id = &"rebar"
+base = Color(0.2902, 0.251, 0.2196, 1)
+metallic = 0.5
+roughness = 0.75
+dirt = 0.35
+
+[sub_resource type="Resource" id="m_rust"]
+script = ExtResource("1_mat")
+id = &"rust"
+base = Color(0.43, 0.35, 0.29, 1)
+metallic = 0.2
+roughness = 0.8
+dirt = 0.35
+
+[sub_resource type="Resource" id="m_seam"]
+script = ExtResource("1_mat")
+id = &"seam"
+base = Color(0.5686, 0.549, 0.502, 1)
+metallic = 0
+roughness = 0.95
+dirt = 0.35
+
+[sub_resource type="Resource" id="m_slab"]
+script = ExtResource("1_mat")
+id = &"slab"
+base = Color(0.5608, 0.5412, 0.498, 1)
+metallic = 0
+roughness = 0.9
+dirt = 0.35
+
+[sub_resource type="Resource" id="m_steel"]
+script = ExtResource("1_mat")
+id = &"steel"
+base = Color(0.5843, 0.6196, 0.5569, 1)
+metallic = 0.2
+roughness = 0.55
+dirt = 0.35
+
+[sub_resource type="Resource" id="m_team"]
+script = ExtResource("1_mat")
+id = &"team"
+base = Color(0.8235, 0.2039, 0.8235, 1)
+metallic = 0.12
+roughness = 0.5
+kind = 1
+dirt = 0.35
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"slab"
+group = &"bodyc"
+a = Vector3(0.662, -0.1, 0.09)
+size = Vector3(0.024, 1.6, 0.06)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"slab"
+group = &"bodyc"
+a = Vector3(-0.2, 0.712, 0.09)
+size = Vector3(0.9, 0.024, 0.06)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"slab"
+group = &"bodyc"
+a = Vector3(0.62, 0.712, 0.09)
+size = Vector3(0.06, 0.024, 0.06)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"seam"
+group = &"bodyc"
+a = Vector3(0.653, -0.8, 0.285)
+size = Vector3(0.008, 0.012, 0.31)
+bevel = 0.001
+
+[sub_resource type="Resource" id="p4"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"seam"
+group = &"bodyc"
+a = Vector3(0.653, -0.475, 0.285)
+size = Vector3(0.008, 0.012, 0.31)
+bevel = 0.001
+
+[sub_resource type="Resource" id="p5"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"seam"
+group = &"bodyc"
+a = Vector3(0.653, -0.125, 0.285)
+size = Vector3(0.008, 0.012, 0.31)
+bevel = 0.001
+
+[sub_resource type="Resource" id="p6"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"seam"
+group = &"bodyc"
+a = Vector3(0.653, 0.225, 0.285)
+size = Vector3(0.008, 0.012, 0.31)
+bevel = 0.001
+
+[sub_resource type="Resource" id="p7"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"seam"
+group = &"bodyc"
+a = Vector3(0.653, 0.585, 0.285)
+size = Vector3(0.008, 0.012, 0.31)
+bevel = 0.001
+
+[sub_resource type="Resource" id="p8"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"seam"
+group = &"bodyc"
+a = Vector3(0.653, -0.1, 0.38)
+size = Vector3(0.008, 1.52, 0.012)
+bevel = 0.001
+
+[sub_resource type="Resource" id="p9"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"seam"
+group = &"bodyc"
+a = Vector3(-0.5, 0.703, 0.285)
+size = Vector3(0.012, 0.008, 0.31)
+bevel = 0.001
+
+[sub_resource type="Resource" id="p10"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"seam"
+group = &"bodyc"
+a = Vector3(-0.15, 0.703, 0.285)
+size = Vector3(0.012, 0.008, 0.31)
+bevel = 0.001
+
+[sub_resource type="Resource" id="p11"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"seam"
+group = &"bodyc"
+a = Vector3(0.585, 0.703, 0.285)
+size = Vector3(0.012, 0.008, 0.31)
+bevel = 0.001
+
+[sub_resource type="Resource" id="p12"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"seam"
+group = &"bodyc"
+a = Vector3(-0.1, 0.703, 0.38)
+size = Vector3(1.1, 0.008, 0.012)
+bevel = 0.001
+
+[sub_resource type="Resource" id="p13"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr1"
+a = Vector3(0.668, -0.65, 0.318)
+size = Vector3(0.026, 0.23, 0.024)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p14"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"steel"
+group = &"winr1"
+a = Vector3(0.672, -0.65, 0.166)
+size = Vector3(0.034, 0.25, 0.024)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p15"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr1"
+a = Vector3(0.668, -0.75, 0.242)
+size = Vector3(0.026, 0.024, 0.14)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p16"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr1"
+a = Vector3(0.668, -0.55, 0.242)
+size = Vector3(0.026, 0.024, 0.14)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p17"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr1"
+a = Vector3(0.666, -0.65, 0.242)
+size = Vector3(0.024, 0.012, 0.12)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p18"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr1"
+a = Vector3(0.666, -0.65, 0.246)
+size = Vector3(0.024, 0.18, 0.01)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p19"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr"
+a = Vector3(0.668, -0.3, 0.318)
+size = Vector3(0.026, 0.23, 0.024)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p20"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"steel"
+group = &"winr"
+a = Vector3(0.672, -0.3, 0.166)
+size = Vector3(0.034, 0.25, 0.024)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p21"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr"
+a = Vector3(0.668, -0.4, 0.242)
+size = Vector3(0.026, 0.024, 0.14)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p22"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr"
+a = Vector3(0.668, -0.2, 0.242)
+size = Vector3(0.026, 0.024, 0.14)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p23"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr"
+a = Vector3(0.666, -0.3, 0.242)
+size = Vector3(0.024, 0.012, 0.12)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p24"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr"
+a = Vector3(0.666, -0.3, 0.246)
+size = Vector3(0.024, 0.18, 0.01)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p25"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr"
+a = Vector3(0.668, 0.05, 0.318)
+size = Vector3(0.026, 0.23, 0.024)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p26"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"steel"
+group = &"winr"
+a = Vector3(0.672, 0.05, 0.166)
+size = Vector3(0.034, 0.25, 0.024)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p27"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr"
+a = Vector3(0.668, -0.05, 0.242)
+size = Vector3(0.026, 0.024, 0.14)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p28"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr"
+a = Vector3(0.668, 0.15, 0.242)
+size = Vector3(0.026, 0.024, 0.14)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p29"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr"
+a = Vector3(0.666, 0.05, 0.242)
+size = Vector3(0.024, 0.012, 0.12)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p30"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr"
+a = Vector3(0.666, 0.05, 0.246)
+size = Vector3(0.024, 0.18, 0.01)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p31"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr"
+a = Vector3(0.668, 0.4, 0.318)
+size = Vector3(0.026, 0.23, 0.024)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p32"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"steel"
+group = &"winr"
+a = Vector3(0.672, 0.4, 0.166)
+size = Vector3(0.034, 0.25, 0.024)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p33"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr"
+a = Vector3(0.668, 0.3, 0.242)
+size = Vector3(0.026, 0.024, 0.14)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p34"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr"
+a = Vector3(0.668, 0.5, 0.242)
+size = Vector3(0.026, 0.024, 0.14)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p35"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr"
+a = Vector3(0.666, 0.4, 0.242)
+size = Vector3(0.024, 0.012, 0.12)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p36"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winr"
+a = Vector3(0.666, 0.4, 0.246)
+size = Vector3(0.024, 0.18, 0.01)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p37"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winf"
+a = Vector3(-0.3, 0.718, 0.318)
+size = Vector3(0.21, 0.026, 0.024)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p38"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"steel"
+group = &"winf"
+a = Vector3(-0.3, 0.722, 0.166)
+size = Vector3(0.23, 0.034, 0.024)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p39"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winf"
+a = Vector3(-0.39, 0.718, 0.242)
+size = Vector3(0.024, 0.026, 0.14)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p40"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winf"
+a = Vector3(-0.21, 0.718, 0.242)
+size = Vector3(0.024, 0.026, 0.14)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p41"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winf"
+a = Vector3(-0.3, 0.716, 0.242)
+size = Vector3(0.012, 0.024, 0.12)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p42"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winf"
+a = Vector3(-0.3, 0.716, 0.246)
+size = Vector3(0.16, 0.024, 0.01)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p43"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winf"
+a = Vector3(0, 0.718, 0.318)
+size = Vector3(0.21, 0.026, 0.024)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p44"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"steel"
+group = &"winf"
+a = Vector3(0, 0.722, 0.166)
+size = Vector3(0.23, 0.034, 0.024)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p45"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winf"
+a = Vector3(-0.09, 0.718, 0.242)
+size = Vector3(0.024, 0.026, 0.14)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p46"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winf"
+a = Vector3(0.09, 0.718, 0.242)
+size = Vector3(0.024, 0.026, 0.14)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p47"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winf"
+a = Vector3(0, 0.716, 0.242)
+size = Vector3(0.012, 0.024, 0.12)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p48"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"winf"
+a = Vector3(0, 0.716, 0.246)
+size = Vector3(0.16, 0.024, 0.01)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p49"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"door"
+a = Vector3(0.16, 0.722, 0.26)
+size = Vector3(0.03, 0.03, 0.42)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p50"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"door"
+a = Vector3(0.52, 0.722, 0.26)
+size = Vector3(0.03, 0.03, 0.42)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p51"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"door"
+a = Vector3(0.34, 0.722, 0.467)
+size = Vector3(0.39, 0.03, 0.03)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p52"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"beam"
+group = &"door"
+a = Vector3(0.34, 0.724, 0.14)
+size = Vector3(0.3, 0.008, 0.014)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p53"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"beam"
+group = &"door"
+a = Vector3(0.34, 0.724, 0.24)
+size = Vector3(0.3, 0.008, 0.014)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p54"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"beam"
+group = &"door"
+a = Vector3(0.34, 0.724, 0.34)
+size = Vector3(0.3, 0.008, 0.014)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p55"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"steel"
+group = &"door"
+a = Vector3(0.44, 0.73, 0.25)
+size = Vector3(0.03, 0.03, 0.05)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p56"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"door"
+a = Vector3(0.55, 0.718, 0.3)
+size = Vector3(0.08, 0.02, 0.16)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p57"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"slab"
+a = Vector3(0.34, 0.8, 0.075)
+size = Vector3(0.5, 0.17, 0.03)
+bevel = 0.004
+
+[sub_resource type="Resource" id="p58"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"slab"
+a = Vector3(0.34, 0.9, 0.065)
+size = Vector3(0.5, 0.06, 0.01)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p59"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"bar"
+material = &"iron"
+group = &"roofr"
+a = Vector3(0.03, -0.8, 0.9394)
+b = Vector3(0.64, -0.8, 0.6842)
+size = Vector3(1, 0.028, 0.02)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p60"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"bar"
+material = &"iron"
+group = &"roofr"
+a = Vector3(0.03, -0.5, 0.9394)
+b = Vector3(0.64, -0.5, 0.6842)
+size = Vector3(1, 0.028, 0.02)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p61"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"bar"
+material = &"iron"
+group = &"roofr"
+a = Vector3(0.03, -0.2, 0.9394)
+b = Vector3(0.64, -0.2, 0.6842)
+size = Vector3(1, 0.028, 0.02)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p62"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"bar"
+material = &"iron"
+group = &"roofr"
+a = Vector3(0.03, 0.1, 0.9394)
+b = Vector3(0.64, 0.1, 0.6842)
+size = Vector3(1, 0.028, 0.02)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p63"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"bar"
+material = &"iron"
+group = &"roofr"
+a = Vector3(0.03, 0.4, 0.9394)
+b = Vector3(0.64, 0.4, 0.6842)
+size = Vector3(1, 0.028, 0.02)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p64"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"bar"
+material = &"iron"
+group = &"roofr"
+a = Vector3(0, 0.762, 0.94)
+b = Vector3(0.652, 0.762, 0.6671)
+size = Vector3(1, 0.026, 0.045)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p65"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"bar"
+material = &"iron"
+group = &"roofr"
+a = Vector3(0, -0.962, 0.94)
+b = Vector3(0.652, -0.962, 0.6671)
+size = Vector3(1, 0.026, 0.045)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p66"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"hole"
+group = &"roofr"
+a = Vector3(0.22, 0.758, 0.72)
+size = Vector3(0.14, 0.012, 0.1)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p67"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"roofr"
+a = Vector3(0.22, 0.762, 0.775)
+size = Vector3(0.16, 0.014, 0.016)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p68"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"roofr"
+a = Vector3(0.175, 0.762, 0.72)
+size = Vector3(0.01, 0.012, 0.1)
+bevel = 0.001
+
+[sub_resource type="Resource" id="p69"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"roofr"
+a = Vector3(0.22, 0.762, 0.72)
+size = Vector3(0.01, 0.012, 0.1)
+bevel = 0.001
+
+[sub_resource type="Resource" id="p70"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+group = &"roofr"
+a = Vector3(0.265, 0.762, 0.72)
+size = Vector3(0.01, 0.012, 0.1)
+bevel = 0.001
+
+[sub_resource type="Resource" id="p71"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"cylinder"
+material = &"iron"
+group = &"aerial"
+a = Vector3(-0.25, -0.5, 0.8)
+b = Vector3(-0.25, -0.5, 0.88)
+radius = 0.105
+segs = 8
+bevel = 0.004
+
+[sub_resource type="Resource" id="p72"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"cylinder"
+material = &"seam"
+group = &"aerial"
+a = Vector3(-0.25, -0.5, 0.96)
+b = Vector3(-0.25, -0.5, 0.99)
+radius = 0.082
+segs = 8
+bevel = 0.003
+
+[sub_resource type="Resource" id="p73"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"cylinder"
+material = &"seam"
+group = &"aerial"
+a = Vector3(-0.25, -0.5, 1.14)
+b = Vector3(-0.25, -0.5, 1.17)
+radius = 0.082
+segs = 8
+bevel = 0.003
+
+[sub_resource type="Resource" id="p74"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"cylinder"
+material = &"steel"
+a = Vector3(-0.82, 0.8, 0.06)
+b = Vector3(-0.82, 0.8, 1.1)
+radius = 0.014
+segs = 8
+bevel = 0.003
+
+[sub_resource type="Resource" id="p75"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"cylinder"
+material = &"steel"
+a = Vector3(-0.82, 0.8, 1.1)
+b = Vector3(-0.82, 0.8, 1.13)
+radius = 0.026
+segs = 8
+bevel = 0.004
+
+[sub_resource type="Resource" id="p76"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"cloth"
+a = Vector3(-0.67, 0.8, 0.98)
+size = Vector3(0.3, 0.012, 0.18)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p77"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"concrete"
+a = Vector3(-0.67, 0.806, 0.98)
+size = Vector3(0.3, 0.004, 0.05)
+bevel = 0.001
+
+[sub_resource type="Resource" id="p78"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+a = Vector3(-0.82, 0.8, 0.07)
+size = Vector3(0.1, 0.1, 0.02)
+bevel = 0.004
+
+[sub_resource type="Resource" id="p79"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"rust"
+a = Vector3(0.82, 0.6, 0.14)
+size = Vector3(0.2, 0.2, 0.16)
+bevel = 0.006
+
+[sub_resource type="Resource" id="p80"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"beam"
+a = Vector3(0.82, 0.6, 0.15)
+size = Vector3(0.205, 0.205, 0.016)
+bevel = 0.002
+
+[sub_resource type="Resource" id="p81"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"rust"
+a = Vector3(0.8, 0.62, 0.26)
+size = Vector3(0.14, 0.14, 0.08)
+bevel = 0.006
+
+[sub_resource type="Resource" id="p82"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+a = Vector3(0.86, -0.85, 0.12)
+size = Vector3(0.04, 0.04, 0.12)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p83"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+a = Vector3(0.86, -0.55, 0.12)
+size = Vector3(0.04, 0.04, 0.12)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p84"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"iron"
+a = Vector3(0.86, -0.25, 0.12)
+size = Vector3(0.04, 0.04, 0.12)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p85"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"rust"
+a = Vector3(0.86, -0.55, 0.1)
+size = Vector3(0.03, 0.62, 0.03)
+bevel = 0.003
+
+[sub_resource type="Resource" id="p86"]
+script = ExtResource("2_part")
+part = &"hull"
+shape = &"box"
+material = &"rust"
+a = Vector3(0.86, -0.55, 0.17)
+size = Vector3(0.03, 0.62, 0.03)
+bevel = 0.003
+
+[resource]
+script = ExtResource("3_model")
+art_id = &"barracks"
+faction = &"fossil"
+art_model = "res://assets/art/models/fossil/barracks.tres"
+variation_seed = 646
+materials = Array[ExtResource("1_mat")]([SubResource("m_beam"), SubResource("m_char"), SubResource("m_cloth"), SubResource("m_concrete"), SubResource("m_glass"), SubResource("m_hole"), SubResource("m_interior"), SubResource("m_iron"), SubResource("m_lamp"), SubResource("m_olive"), SubResource("m_rebar"), SubResource("m_rust"), SubResource("m_seam"), SubResource("m_slab"), SubResource("m_steel"), SubResource("m_team")])
+parts = Array[ExtResource("2_part")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11"), SubResource("p12"), SubResource("p13"), SubResource("p14"), SubResource("p15"), SubResource("p16"), SubResource("p17"), SubResource("p18"), SubResource("p19"), SubResource("p20"), SubResource("p21"), SubResource("p22"), SubResource("p23"), SubResource("p24"), SubResource("p25"), SubResource("p26"), SubResource("p27"), SubResource("p28"), SubResource("p29"), SubResource("p30"), SubResource("p31"), SubResource("p32"), SubResource("p33"), SubResource("p34"), SubResource("p35"), SubResource("p36"), SubResource("p37"), SubResource("p38"), SubResource("p39"), SubResource("p40"), SubResource("p41"), SubResource("p42"), SubResource("p43"), SubResource("p44"), SubResource("p45"), SubResource("p46"), SubResource("p47"), SubResource("p48"), SubResource("p49"), SubResource("p50"), SubResource("p51"), SubResource("p52"), SubResource("p53"), SubResource("p54"), SubResource("p55"), SubResource("p56"), SubResource("p57"), SubResource("p58"), SubResource("p59"), SubResource("p60"), SubResource("p61"), SubResource("p62"), SubResource("p63"), SubResource("p64"), SubResource("p65"), SubResource("p66"), SubResource("p67"), SubResource("p68"), SubResource("p69"), SubResource("p70"), SubResource("p71"), SubResource("p72"), SubResource("p73"), SubResource("p74"), SubResource("p75"), SubResource("p76"), SubResource("p77"), SubResource("p78"), SubResource("p79"), SubResource("p80"), SubResource("p81"), SubResource("p82"), SubResource("p83"), SubResource("p84"), SubResource("p85"), SubResource("p86")])

@@ -218,7 +218,7 @@ words = PackedStringArray(
 " · ",
 "This convoy drives itself.",
 "MISSION",
-"LEAVE MISSION",
+"LEAVE",
 "LEAVE THE MISSION?",
 "It starts over next time.",
 "LEAVE",

@@ -350,7 +350,8 @@ static func neutral_triad() -> PackedStringArray:
 ## Makes `sprite` the sprite of `part` of `sheet` on the atlas, white, whose origin is the part's
 ## `IsoSheetDef.origin`: a unit's ground point, a building's footprint centre (for its body and
 ## its shadow), a turret's or head's pivot. Frames come from `show_frame`.
-## A damage patch (`dmg1`, `dmg2`) is sized by `IsoAtlas.part_scale`: `dress` handles it by name.
+## A damage patch (`dmg1`, `dmg2`) and a sorted shadow (`IsoAtlas.SORTED_SHADOW`, whose canvas and
+## origin are its sheet's `shadow`) are sized by `IsoAtlas.part_scale`: `dress` handles both.
 func dress(sprite: Sprite2D, sheet_def: IsoSheetDef, part: StringName) -> void:
 	sprite.texture = atlas.texture(IsoAtlas.page_of(part, sheet_def.flies()))
 	sprite.region_enabled = true
@@ -361,14 +362,15 @@ func dress(sprite: Sprite2D, sheet_def: IsoSheetDef, part: StringName) -> void:
 		# axis from the raster; a damage patch is baked at IsoAtlas.DAMAGE_SCALE of the bake scale.
 		var per_px: Vector2 = texels(sheet_def, part)
 		sprite.scale = Vector2(ART_SCALE / per_px.x, ART_SCALE / per_px.y)
-		sprite.offset = -Vector2(sheet_def.origin(part)) * per_px
+		sprite.offset = -Vector2(sheet_def.origin(IsoAtlas.art_part(part))) * per_px
 
 
 ## The texels per px of the 2x art that `part` of `sheet_def` has on the atlas, per axis: what
 ## `dress` sizes the sprite and its offset by. The ghost's Anim child uses it too, so that all
 ## writers of one sprite agree below scale 1.0.
 func texels(sheet_def: IsoSheetDef, part: StringName) -> Vector2:
-	return IsoAtlas.texels_per_px(sheet_def.frame_size(part), atlas.part_scale(part))
+	var canvas: Vector2i = sheet_def.frame_size(IsoAtlas.art_part(part))
+	return IsoAtlas.texels_per_px(canvas, atlas.part_scale(part))
 
 
 ## Shows frame number `frame` (0 for a part with one frame) of direction `dir` (`d<NN>`, -1 for a
