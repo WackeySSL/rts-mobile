@@ -39,7 +39,7 @@ func after_test() -> void:
 			node.free()
 
 
-func test_each_stepper_wraps_round_both_ways_and_the_value_steps_on() -> void:
+func test_each_stepper_wraps_round_both_ways() -> void:
 	await _open(UiProfiles.smallest_phone().values()[0])
 	var lists: Dictionary[StringName, Array] = {
 		&"side": MapSelect.SIDES, &"map": _screen.catalog.map_ids(), &"level": MapSelect.LEVELS
@@ -54,8 +54,6 @@ func test_each_stepper_wraps_round_both_ways_and_the_value_steps_on() -> void:
 		_stepper(key).prev.pressed.emit()  # Before the first is the last.
 		var before_index: int = posmod(ids.find(start) - 1, ids.size())
 		assert_str(String(_screen._current(key))).is_equal(String(ids[before_index]))
-		_stepper(key).value.pressed.emit()  # The value steps on, like the right arrow.
-		assert_str(String(_screen._current(key))).is_equal(String(start))
 
 
 func test_a_locked_value_is_shown_but_never_started() -> void:

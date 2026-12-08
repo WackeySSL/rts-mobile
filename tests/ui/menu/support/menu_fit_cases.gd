@@ -54,6 +54,7 @@ const CASES: Array[Dictionary] = [
 	{"id": &"play", "kind": MENU, "classes": [&"MenuLevel", &"PlayLevel"], "routes": [&"play"]},
 	{"id": &"more", "kind": MENU, "classes": [&"MoreLevel"], "routes": [&"more"]},
 	{"id": &"skirmish", "kind": MENU, "classes": [&"MapSelect"], "routes": [&"skirmish"]},
+	{"id": &"skirmish_picker", "kind": MENU, "classes": [&"SkirmishPicker"], "routes": []},
 	{"id": &"missions", "kind": MENU, "classes": [&"MissionsScreen"], "routes": [&"missions"]},
 	{"id": &"briefing", "kind": MENU, "classes": [&"MissionBriefing"], "routes": []},
 	{"id": &"rank", "kind": MENU, "classes": [&"RankScreen"], "routes": [&"rank"]},

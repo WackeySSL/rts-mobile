@@ -2,7 +2,7 @@ class_name MapSelect
 extends MenuScreen
 ## The Skirmish screen (ADR 0043 section 5, ADR 0066, plan row NS13; the parked redo folded in):
 ## three steppers, SIDE, MAP and LEVEL, each `word  ‹ value ›`. The arrows (48 x 48 dp) step round
-## the values (they wrap); the value is a target too (a tap steps on; NS13b opens a picker from it).
+## the values (they wrap); the value is a target too: a tap opens a `SkirmishPicker` level (NS13b).
 ## A map or level above the player's rank (ADR 0045, read through `Progression`) can be stepped to
 ## but not started: its value shows dim with a lock and "RANK n", the picture is dimmed and START is
 ## off. The one filled button is START BATTLE, in the footer beside the back link: it builds a
@@ -110,7 +110,7 @@ func _ready() -> void:
 	for key: StringName in CAPTIONS:
 		var row: MenuStepper = MenuStepper.make(tr(CAPTIONS[key]))
 		row.stepped.connect(_step.bind(key))
-		row.value_pressed.connect(_step.bind(1, key))
+		row.value_pressed.connect(_open_picker.bind(key))
 		_rows.add_child(row)
 		_steppers[key] = row
 	offer = StartCreditsOffer.new()
@@ -235,6 +235,45 @@ func _step(delta: int, key: StringName) -> void:
 	if ids.size() < 2:
 		return
 	var to: StringName = ids[posmod(ids.find(_current(key)) + delta, ids.size())]
+	_choose(key, to)
+	_refresh()
+
+
+## Pushes the picker of one stepper: a card per value (a locked one disabled, with its rank), the
+## current one marked. A pick sets the value and pops back here.
+func _open_picker(key: StringName) -> void:
+	var stack: MenuStack = get_parent() as MenuStack
+	if stack == null:
+		return
+	var picker: SkirmishPicker = SkirmishPicker.new()
+	picker.heading = tr(CAPTIONS[key])
+	picker.current = _current(key)
+	for id: StringName in _ids(key):
+		var word: String = _word(key, id)
+		var note: String = (
+			"" if key == &"side" else _lock_note(KIND_MAP if key == &"map" else KIND_LEVEL, id)
+		)
+		picker.options.append(SkirmishPicker.Option.make(id, word, note, EMBLEMS.get(id)))
+	picker.picked.connect(_on_picked.bind(key, stack))
+	stack.push(picker)
+
+
+func _on_picked(id: StringName, key: StringName, stack: MenuStack) -> void:
+	_choose(key, id)
+	_refresh()
+	stack.pop()
+
+
+func _word(key: StringName, id: StringName) -> String:
+	match key:
+		&"side":
+			return tr(SIDE_TEXT[id])
+		&"map":
+			return catalog.title(id).to_upper()
+	return tr(LEVEL_TEXT[id])
+
+
+func _choose(key: StringName, to: StringName) -> void:
 	match key:
 		&"side":
 			side = to
@@ -242,7 +281,6 @@ func _step(delta: int, key: StringName) -> void:
 			map_id = to
 		_:
 			level = to
-	_refresh()
 
 
 func _ids(key: StringName) -> Array[StringName]:
@@ -362,9 +400,9 @@ func _show_preview() -> void:
 func _refresh() -> void:
 	if _start == null:
 		return
-	var side_word: String = tr(SIDE_TEXT[side])
-	var map_word: String = catalog.title(map_id).to_upper()
-	var level_word: String = tr(LEVEL_TEXT[level])
+	var side_word: String = _word(&"side", side)
+	var map_word: String = _word(&"map", map_id)
+	var level_word: String = _word(&"level", level)
 	_steppers[&"side"].show_value(side_word, "", EMBLEMS[side])
 	_steppers[&"map"].show_value(map_word, _lock_note(KIND_MAP, map_id))
 	_steppers[&"level"].show_value(level_word, _lock_note(KIND_LEVEL, level))
