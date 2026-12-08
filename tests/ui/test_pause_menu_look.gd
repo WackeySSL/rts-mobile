@@ -87,7 +87,8 @@ func test_the_buttons_are_rows_in_order_with_their_looks() -> void:
 		assert_int(_button(name).get_theme_font_size(&"font_size")).is_equal(twelve)
 
 
-## The vibration chip is the accent's while on and muted while off (NS20: the same bare word).
+## The vibration chip is the accent's while on and muted while off (NS20: the same bare word), and
+## its plate says it too: lighter with a 6 dp foot bar on, dark with a 2 dp bar off.
 func test_the_vibration_chip_dims_when_off() -> void:
 	get_window().size = ScreenSizes.LANDSCAPE[0]
 	await await_idle_frame()
@@ -95,9 +96,16 @@ func test_the_vibration_chip_dims_when_off() -> void:
 	var on_look: String = _button("VibrationButton").theme_type_variation
 	assert_str(on_look).starts_with("PauseChip")
 	assert_str(on_look).is_not_equal("PauseChipOff")
+	# Not colour alone (Michael, 2026-12-08): on is the lighter plate with a 6 dp accent foot bar,
+	# off the dark plate with a 2 dp bar; the word stays.
+	var on_plate: StyleBoxFlat = _button("VibrationButton").get_theme_stylebox(&"normal")
+	assert_int(on_plate.border_width_bottom).is_equal(roundi(UiScale.dp(6.0)))
 	_button("VibrationButton").pressed.emit()
 	assert_str(_button("VibrationButton").theme_type_variation).is_equal("PauseChipOff")
 	assert_str(_button("VibrationButton").text).is_equal("VIBRATION")  # The bare word (NS20).
+	var off_plate: StyleBoxFlat = _button("VibrationButton").get_theme_stylebox(&"normal")
+	assert_int(off_plate.border_width_bottom).is_equal(roundi(UiScale.dp(2.0)))
+	assert_float(off_plate.bg_color.get_luminance()).is_less(on_plate.bg_color.get_luminance())
 	_button("VibrationButton").pressed.emit()
 	assert_str(_button("VibrationButton").theme_type_variation).is_equal(on_look)
 

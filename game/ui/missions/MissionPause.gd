@@ -2,7 +2,7 @@ class_name MissionPause
 extends RefCounted
 ## The pause menu in a mission (ADR 0056 sections 13 and 14, plan row P710b): the card's objective
 ## checklist and the words of its Leave. Every objective that is not HIDDEN is one line (one text
-## line, trimmed with an ellipsis: NS20), its state
+## line, a `TickerLabel` that runs when it does not fit: NS20), its state
 ## as a glyph and a word (DONE, FAILED, BONUS; never colour alone), its words and its progress in
 ## words, the same line the objective card shows (`MissionCardWords.line`). The lines are made the
 ## first time the menu opens on a mission and only written after; the pause menu fills them on
@@ -22,7 +22,7 @@ const GAP_DP: float = 12.0  ## The glyph's gap to the words (PauseMenu's GAP_DP)
 ## The checklist's column in the pause card.
 var list: VBoxContainer
 var _glyphs: Array[TextureRect] = []
-var _texts: Array[Label] = []
+var _texts: Array[TickerLabel] = []
 
 
 func _init(column: VBoxContainer) -> void:
@@ -86,13 +86,11 @@ func _add_line() -> void:
 	var floor_dp: DpMinSize = DpMinSize.new()
 	floor_dp.min_dp = Vector2(GLYPH_DP, GLYPH_DP)
 	glyph.add_child(floor_dp)
-	var text: Label = Label.new()
-	text.theme_type_variation = &"Label"
-	# One line, trimmed with an ellipsis (NS20, ADR 0066): five wrapped lines do not fit the floor
-	# in either orientation; the objective card in the battle shows the whole line.
-	text.autowrap_mode = TextServer.AUTOWRAP_OFF
-	text.clip_text = true
-	text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# One line that runs when it does not fit (NS20, ADR 0066; Michael, 2026-12-08: the whole
+	# line, its numbers too); five wrapped lines do not fit the floor in either orientation.
+	var text: TickerLabel = TickerLabel.new()
+	text.label_variation = &"Label"
+	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(glyph)
 	line.add_child(text)
