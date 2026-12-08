@@ -48,6 +48,12 @@ var resume_check: Callable = func() -> bool: return ResumeStore.has_file()
 ## The notice key a failed restore left for this menu, taken once; tests replace it.
 var take_notice: Callable = func() -> StringName: return MenuFlow.take_pending_notice()
 
+## The web preview's fullscreen chip (ADR 0066 section 11); tests replace these three.
+var fullscreen_ask: Callable = WebFullscreen.ask_browser
+var fullscreen_mode: Callable = func() -> int: return DisplayServer.window_get_mode()
+var is_ios: Callable = WebFullscreen.is_ios
+
+var _chip: Button
 var _continue: Button
 var _missions: Button
 var _routed: Dictionary[Button, StringName] = {}
@@ -99,6 +105,7 @@ func _ready() -> void:
 	hint_label.visible = false
 	_profile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.get_child(0).add_child(_profile)
+	_build_chip()
 	var band: AdBannerBand = AdBannerBand.new()
 	band.start_page = true
 	band.service = ad_service
@@ -141,6 +148,43 @@ func _refresh() -> void:
 			)
 	_profile.disabled = not routes.has(MenuRoutes.RANK)
 	_refresh_profile()
+
+
+## The chip at the footer's right end: FULL SCREEN, or on an iPhone ADD TO HOME SCREEN (its tap
+## shows the hint in the footer). Shown by `_update_chip` only in a web tab below the floor.
+func _build_chip() -> void:
+	_chip = Button.new()
+	_chip.name = &"FullScreenChip"
+	_chip.theme_type_variation = &"MenuFooterLink"
+	var floor_dp: DpMinSize = DpMinSize.new()
+	floor_dp.min_dp = BUTTON_DP
+	_chip.add_child(floor_dp)
+	_chip.pressed.connect(_on_chip)
+	footer.get_child(0).add_child(_chip)
+	_update_chip()
+
+
+func _update_chip() -> void:
+	if _chip == null or not is_inside_tree():
+		return
+	var ios: bool = is_ios.call()
+	_chip.text = tr(MainMenuText.ADD_HOME if ios else MainMenuText.FULL_SCREEN)
+	_chip.visible = (
+		UiScale.current().os_name == "Web"
+		and below_floor()
+		and not WebFullscreen.is_fullscreen(fullscreen_mode.call() as int)
+	)
+	if not _chip.visible:
+		hint_label.visible = false
+
+
+## A press is a release inside the input handling, so the browser still counts the user gesture.
+func _on_chip() -> void:
+	if is_ios.call():
+		hint_label.text = tr(MainMenuText.ADD_HOME_HINT)
+		hint_label.visible = true
+	else:
+		fullscreen_ask.call()
 
 
 ## Whether any chapter has a mission: the shipped catalog is empty until the content rows (P714).
@@ -242,6 +286,7 @@ func _build_header() -> void:
 ## The screen's layout hook: the row is fitted again once every handler of the resize has run.
 func _apply() -> void:
 	super()
+	_update_chip()
 	if _routed.is_empty() or not is_inside_tree():
 		return
 	var room: float = column_room_px()

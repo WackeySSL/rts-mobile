@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
-## The look of the pause menu (plan P124b, Michael's design of 2026-11-05): one column of buttons in
-## the design's order and looks, the Vibration chip, the objective line, and the foot kept free, as
-## the design draws it. The fit at every size is test_pause_menu's.
+## The look of the pause menu (plan P124b, Michael's design of 2026-11-05; rows since NS20, the
+## NS5 mockup of 2026-12-07): the rows of buttons in the mockup's order and looks, the Vibration
+## chip, the objective line, and the foot kept free, as the design draws it. The fit at every size
+## is test_pause_menu's.
 
 const MatchRig: GDScript = preload("res://tests/ui/support/match_rig.gd")
 const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
@@ -10,20 +11,6 @@ const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const TOLERANCE_PX: float = 0.5
 const FOOT_DP: float = 50.0 + 16.0  ## The foot kept free, as the design draws it.
 const GLYPH_DP: float = 24.0
-## Not as wide as the column: the chips, and the two buttons that share a row.
-const WORD_WIDE: Array[String] = [
-	"VibrationButton",
-	"SoundButton",
-	"MusicButton",
-	"HelpButton",
-	"SettingsButton",
-	"DevMenuButton",
-	"ExitButton"
-]
-## No glyph is drawn for these yet.
-const NO_GLYPH: Array[String] = [
-	"HelpButton", "SettingsButton", "SoundButton", "MusicButton", "DevMenuButton"
-]
 
 var _window_size_before: Vector2i
 var _main: Node
@@ -47,54 +34,61 @@ func after_test() -> void:
 	CommandQueue.clear()
 
 
-## The buttons stand in one column in the design's order, Developer menu (a debug build) after Exit
-## and the Vibration chip last; Resume is the primary look, Surrender the danger look, the rest
-## the secondary look.
-func test_the_buttons_are_one_column_in_order_with_their_looks() -> void:
+## The buttons stand in rows in the NS5 mockup's order (plan row NS20, Michael, 2026-12-07):
+## Resume (the Developer menu beside it in a debug build), [How to play | Settings], [Restart |
+## Surrender | Exit] and the chips [Vibration | Sound | Music]. Every row spans the column; Resume
+## is the primary look with its glyph, the three-button row is 12 sp (`PauseRow`, Surrender
+## `PauseRowDanger`) with no glyph, and How to play and Settings are `PausePair`.
+func test_the_buttons_are_rows_in_order_with_their_looks() -> void:
 	get_window().size = ScreenSizes.LANDSCAPE[0]
 	await await_idle_frame()
 	await _open_menu()
-	var names: Array[String] = []
-	var body: Control = _menu().find_child("Body", true, false) as Control
-	var column: Control = _button("ResumeButton").get_parent() as Control
-	for node: Node in _menu().find_children("*", "Button", true, false):
-		var button: Button = node as Button
-		if button.is_visible_in_tree() and body.is_ancestor_of(button):
-			names.append(str(button.name))
-			var rect: Rect2 = button.get_global_rect()
-			if not WORD_WIDE.has(str(button.name)):  # A chip is as wide as its words.
-				var column_rect: Rect2 = column.get_global_rect()
-				assert_float(rect.position.x).is_equal_approx(column_rect.position.x, 0.5)
-				assert_float(rect.end.x).is_equal_approx(column_rect.end.x, 0.5)
-			if not NO_GLYPH.has(str(button.name)):
-				assert_object(button.icon).override_failure_message(button.name).is_not_null()
-				assert_int(button.get_theme_constant(&"icon_max_width")).is_greater_equal(
-					roundi(UiScale.dp(GLYPH_DP))
-				)
-	var want: Array[String] = [
-		"ResumeButton",
-		"RestartButton",
-		"SurrenderButton",
-		"HelpButton",
-		"SettingsButton",
-		"ExitButton"
+	var top: Array[String] = ["ResumeButton"]
+	if DevRoutes.is_enabled():
+		top.append("DevMenuButton")
+	var rows: Array = [
+		top,
+		["HelpButton", "SettingsButton"],
+		["RestartButton", "SurrenderButton", "ExitButton"],
+		["VibrationButton", "SoundButton", "MusicButton"],
 	]
-	if DevRoutes.is_enabled():
-		want.append("DevMenuButton")
-	want.append_array(["VibrationButton", "SoundButton", "MusicButton"])
-	assert_array(names).is_equal(want)
-	assert_str(_button("SurrenderButton").theme_type_variation).is_equal("PauseDanger")
-	for name: String in ["RestartButton", "ExitButton"]:
-		assert_str(_button(name).theme_type_variation).is_equal("PauseButton")
-	if DevRoutes.is_enabled():
-		assert_str(_button("DevMenuButton").theme_type_variation).is_equal("PauseButton")
-	# How to play and Settings share one row (the foot stays free); the chips follow Vibration.
-	assert_object(_button("HelpButton").get_parent()).is_equal(
-		_button("SettingsButton").get_parent()
+	var column: Control = _button("ResumeButton").get_parent().get_parent() as Control
+	var column_rect: Rect2 = column.get_global_rect()
+	var last_y: float = -1.0
+	for row: Array in rows:
+		var parent: Node = _button(row[0]).get_parent()
+		var first: Rect2 = _button(row[0]).get_global_rect()
+		var final: Rect2 = _button(row[-1]).get_global_rect()
+		assert_float(first.position.x).is_equal_approx(column_rect.position.x, TOLERANCE_PX)
+		assert_float(final.end.x).is_equal_approx(column_rect.end.x, TOLERANCE_PX)
+		assert_float(first.position.y).override_failure_message(row[0]).is_greater(last_y)
+		last_y = first.position.y
+		var names: Array[String] = []
+		for child: Node in parent.get_children():
+			if child is Button:
+				names.append(str(child.name))
+		assert_array(names).is_equal(row)
+	assert_object(_button("ResumeButton").icon).is_not_null()
+	assert_int(_button("ResumeButton").get_theme_constant(&"icon_max_width")).is_greater_equal(
+		roundi(UiScale.dp(GLYPH_DP))
 	)
+	for name: String in ["RestartButton", "SurrenderButton", "ExitButton"]:
+		assert_object(_button(name).icon).override_failure_message(name).is_null()
+	assert_str(_button("SurrenderButton").theme_type_variation).is_equal("PauseRowDanger")
+	for name: String in ["RestartButton", "ExitButton"]:
+		assert_str(_button(name).theme_type_variation).is_equal("PauseRow")
+	for name: String in ["HelpButton", "SettingsButton"]:
+		assert_str(_button(name).theme_type_variation).is_equal("PausePair")
+	if DevRoutes.is_enabled():
+		assert_str(_button("DevMenuButton").theme_type_variation).is_equal("PauseRow")
+	# The row buttons and the chips are 12 sp (the mockup's: three across fit the floor).
+	var twelve: int = roundi(UiScale.dp(12.0))
+	for name: String in ["RestartButton", "SurrenderButton", "ExitButton", "VibrationButton"]:
+		assert_int(_button(name).get_theme_font_size(&"font_size")).is_equal(twelve)
 
 
-## The vibration chip is the accent's while on and muted with the word OFF while off.
+## The vibration chip is the accent's while on and muted while off (NS20: the same bare word), and
+## its plate says it too: lighter with a 6 dp foot bar on, dark with a 2 dp bar off.
 func test_the_vibration_chip_dims_when_off() -> void:
 	get_window().size = ScreenSizes.LANDSCAPE[0]
 	await await_idle_frame()
@@ -102,9 +96,16 @@ func test_the_vibration_chip_dims_when_off() -> void:
 	var on_look: String = _button("VibrationButton").theme_type_variation
 	assert_str(on_look).starts_with("PauseChip")
 	assert_str(on_look).is_not_equal("PauseChipOff")
+	# Not colour alone (Michael, 2026-12-08): on is the lighter plate with a 6 dp accent foot bar,
+	# off the dark plate with a 2 dp bar; the word stays.
+	var on_plate: StyleBoxFlat = _button("VibrationButton").get_theme_stylebox(&"normal")
+	assert_int(on_plate.border_width_bottom).is_equal(roundi(UiScale.dp(6.0)))
 	_button("VibrationButton").pressed.emit()
 	assert_str(_button("VibrationButton").theme_type_variation).is_equal("PauseChipOff")
-	assert_str(_button("VibrationButton").text).contains("OFF")
+	assert_str(_button("VibrationButton").text).is_equal("VIBRATION")  # The bare word (NS20).
+	var off_plate: StyleBoxFlat = _button("VibrationButton").get_theme_stylebox(&"normal")
+	assert_int(off_plate.border_width_bottom).is_equal(roundi(UiScale.dp(2.0)))
+	assert_float(off_plate.bg_color.get_luminance()).is_less(on_plate.bg_color.get_luminance())
 	_button("VibrationButton").pressed.emit()
 	assert_str(_button("VibrationButton").theme_type_variation).is_equal(on_look)
 
@@ -134,6 +135,44 @@ func test_the_foot_stays_free_upright() -> void:
 		)
 		assert_object(_menu().find_child("ObjectiveCircle", true, false)).is_not_null()
 		assert_object(_menu().find_child("*Ad*", true, false)).is_null()
+		_main.free()
+		await await_idle_frame()
+
+
+## No button word is cut at the four floor profiles (both ways, with and without a cutout) in a
+## debug build, the Developer menu included: each visible button's word, in its own font, fits
+## the button's width inside its plate's margins.
+func test_no_button_word_is_cut_at_the_floors_with_the_developer_menu() -> void:
+	assert_bool(DevRoutes.is_enabled()).is_true()
+	for key: StringName in UiProfiles.smallest_phone():
+		var profile: UiMetrics = UiProfiles.smallest_phone()[key]
+		UiScale.set_override(profile)
+		get_window().size = profile.window_size
+		await await_idle_frame()
+		await _open_menu()
+		await await_idle_frame()
+		(
+			assert_bool(_button("DevMenuButton").is_visible_in_tree())
+			. override_failure_message(key)
+			. is_true()
+		)
+		for node: Node in _menu().find_children("*", "Button", true, false):
+			var button: Button = node as Button
+			if not button.is_visible_in_tree() or button.text.is_empty():
+				continue
+			var font: Font = button.get_theme_font(&"font")
+			var size: int = button.get_theme_font_size(&"font_size")
+			var word: float = (
+				font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+			)
+			var room: float = (
+				button.size.x - button.get_theme_stylebox(&"normal").get_minimum_size().x
+			)
+			(
+				assert_float(word)
+				. override_failure_message("%s %s '%s'" % [key, button.name, button.text])
+				. is_less_equal(room + TOLERANCE_PX)
+			)
 		_main.free()
 		await await_idle_frame()
 

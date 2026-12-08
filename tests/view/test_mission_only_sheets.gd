@@ -29,7 +29,8 @@ const MAIN_BAND_ROWS: int = 468  # Re-pinned for B21 (the ramps' back wall piece
 ## Re-pinned for B21 (the ramps' back wall pieces, one layout since P744). Before: 3359.
 ## 3384 before P809b's east door, 3375 before P809a's; 3351 before P864; 3419 before P744's joint
 ## layout.
-const MISSION_PAGE_ROWS: int = 3395  ## 3404 before P645b; 3403 before P645a.
+## With P687d's sorted shadows (a band bakes them); 3395 before P687d, 3404 before P645b.
+const MISSION_PAGE_ROWS: int = 3504
 
 
 func test_only_the_captive_sheets_are_mission_only() -> void:
@@ -99,6 +100,14 @@ func test_a_mission_page_with_the_captives_and_a_band_at_the_cap_reports_its_bud
 	var players: Array[IsoPlayerArt] = _cross_players()
 	var frames: int = IsoAtlas.planned_page(sheets, players, 1.0, Callable(), 0, CAPTIVES).y
 	assert_int(frames).is_greater(CROSS_FRAMES)
+	# A build with a band also bakes the sorted shadows (P687d): the frames it bounds the page by are
+	# planned with a one-texel band, which brings them in and adds at most a shelf of 3 rows.
+	var tiny: Dictionary[StringName, Image] = {&"t": Image.create(1, 1, false, Image.FORMAT_RGBA8)}
+	var with_shadows: int = (
+		IsoAtlas
+		. planned_page(sheets, players, 1.0, Callable(), 0, CAPTIVES, IsoAtlas.wall_band(tiny))
+		. y
+	)
 	# Stacked under the shelves the cap is over the budget (3607 > 3584 with both HQ vehicles); in
 	# one layout (P744) the page is what the skyline makes of it and `over_budget` says which side.
 	assert_int(frames + BAND_ROWS).is_greater(IsoAtlas.PAGE_BUDGET_PX)
@@ -116,7 +125,7 @@ func test_a_mission_page_with_the_captives_and_a_band_at_the_cap_reports_its_bud
 		sheets, players, 1.0, false, Callable(), walls, 0, Callable(), CAPTIVES
 	)
 	assert_bool(atlas.over_budget()).is_equal(atlas.page_px().y > IsoAtlas.PAGE_BUDGET_PX)
-	assert_int(atlas.page_px().y).is_less_equal(frames + BAND_ROWS)
+	assert_int(atlas.page_px().y).is_less_equal(with_shadows + BAND_ROWS)
 	# Reported, not clipped: the bake keeps its scale and the band, and every captive frame is on
 	# the page.
 	assert_float(atlas.bake_scale()).is_equal(1.0)
