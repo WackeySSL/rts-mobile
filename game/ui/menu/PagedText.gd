@@ -341,9 +341,16 @@ func _set_paragraph(probe: Label, text: String) -> void:
 	_para.add_string(text, probe.get_theme_font("font"), probe.get_theme_font_size("font_size"))
 
 
+## The wrapped size of `text` as `probe` labels draw it: the paragraph's width and its lines at the
+## label's own line height (the paragraph's own height is a pixel or two short on every line).
 func _measure(probe: Label, text: String) -> Vector2:
 	_set_paragraph(probe, text)
-	return _para.get_size()
+	var font: Font = probe.get_theme_font("font")
+	var line: float = (
+		font.get_height(probe.get_theme_font_size("font_size"))
+		+ float(probe.get_theme_constant("line_spacing"))
+	)
+	return Vector2(_para.get_size().x, float(_para.get_line_count()) * line)
 
 
 func _line_px() -> float:

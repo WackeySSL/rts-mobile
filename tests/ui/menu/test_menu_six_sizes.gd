@@ -33,7 +33,6 @@ const MAP_SELECT: StringName = &"map_select"
 const SETTINGS: StringName = &"settings"
 const HOW_LIST: StringName = &"how_to_play_list"
 const HOW_REAL_SECTION: StringName = &"how_to_play_real_section"
-const HOW_LONG_SECTION: StringName = &"how_to_play_long_section"
 const LICENCES_LIST: StringName = &"licences_list"
 const LICENCES_TEXT: StringName = &"licences_text"
 const TUTORIAL: StringName = &"tutorial"
@@ -155,10 +154,6 @@ func test_the_how_to_play_list_fits_at_every_size() -> void:
 
 func test_a_real_how_to_play_section_fits_at_every_size() -> void:
 	await _check_every_size(HOW_REAL_SECTION, false)
-
-
-func test_a_long_how_to_play_section_scrolls_at_every_size() -> void:
-	await _check_every_size(HOW_LONG_SECTION, true)
 
 
 func test_the_licences_list_fits_at_every_size() -> void:
@@ -316,10 +311,6 @@ func test_turning_the_device_keeps_the_stack_on_every_short_screen() -> void:
 		await _check_turns(kind, false)
 
 
-func test_turning_the_device_on_a_long_how_to_play_section_keeps_the_scroll() -> void:
-	await _check_turns(HOW_LONG_SECTION, true)
-
-
 func test_turning_the_device_on_a_long_licence_text_keeps_the_scroll() -> void:
 	await _check_turns(LICENCES_TEXT, true)
 
@@ -465,7 +456,7 @@ func _assert_same_stack(label: String, screen: MenuScreen, depth: int, kind: Str
 		. is_true()
 	)
 	if screen is HowToPlayScreen:
-		var open: bool = kind == HOW_REAL_SECTION or kind == HOW_LONG_SECTION
+		var open: bool = kind == HOW_REAL_SECTION
 		(
 			assert_bool((screen as HowToPlayScreen).open_section != null)
 			. override_failure_message(label + " section")
@@ -546,6 +537,9 @@ func _assert_layout(label: String) -> bool:
 ## that is wider (the column grows to a row that fits the safe width, never past it).
 func _asked_column_px() -> float:
 	var asked: float = _screen.column.custom_minimum_size.x
+	for node: Node in _screen.column.get_children():
+		if node is PagedView:  # A paged body's room, which the layout rounds up to a whole pixel.
+			asked = maxf(asked, ceilf((node as Control).get_combined_minimum_size().x))
 	if _screen is MainMenu:
 		for child: Node in _screen.column.get_children():
 			if child is HBoxContainer:
@@ -678,8 +672,10 @@ func _open(kind: StringName, profile: UiMetrics) -> void:
 	_screen = _make_screen(kind)
 	_stack.push(_screen)
 	await _settle()
-	if kind == HOW_REAL_SECTION or kind == HOW_LONG_SECTION:
-		_press_first_button()
+	if kind == HOW_REAL_SECTION:
+		_press_first_button()  # The first group,
+		await _settle()
+		_press_first_button()  # its first section.
 	elif kind == LICENCES_TEXT:
 		_press(LONG_TEXT_ROW)
 	await _settle()
@@ -710,11 +706,8 @@ func _make_screen(kind: StringName) -> MenuScreen:
 			picker.catalog = MusicFixtures.catalog(12)
 			picker.in_match = func() -> bool: return false
 			return picker
-		HOW_LIST, HOW_REAL_SECTION, HOW_LONG_SECTION:
-			var how: HowToPlayScreen = HowToPlayScreen.new()  # No help: the real data.
-			if kind == HOW_LONG_SECTION:
-				how.help = _long_help(60)
-			return how
+		HOW_LIST, HOW_REAL_SECTION:
+			return HowToPlayScreen.new()  # No help: the real data.
 	return _make_other(kind)
 
 
@@ -741,9 +734,9 @@ func _portrait_twin(profile: UiMetrics) -> UiMetrics:
 
 
 func _press_first_button() -> void:
-	for child: Node in _screen.column.get_children():
-		if child is Button and not child.is_queued_for_deletion():
-			(child as Button).pressed.emit()
+	for node: Node in _screen.column.find_children("*", "Button", true, false):
+		if node.is_visible_in_tree() and not node.is_queued_for_deletion():
+			(node as Button).pressed.emit()
 			return
 	fail("no button on the screen")
 
@@ -776,22 +769,6 @@ func _close() -> void:
 		remove_child(_menu)
 		_menu.free()
 		_menu = null
-
-
-## One section with `count` entries of a long body.
-func _long_help(count: int) -> HelpDef:
-	var section: HelpSectionDef = HelpSectionDef.new()
-	section.id = &"long"
-	section.title = "Long"
-	for i: int in count:
-		var entry: HelpEntryDef = HelpEntryDef.new()
-		entry.id = StringName("long-%d" % i)
-		entry.title = "Entry %d" % i
-		entry.body = "A line of help text that has to wrap on a narrow screen. ".repeat(8)
-		section.entries.append(entry)
-	var help: HelpDef = HelpDef.new()
-	help.sections.append(section)
-	return help
 
 
 func _label(kind: StringName, profile_name: StringName) -> String:
