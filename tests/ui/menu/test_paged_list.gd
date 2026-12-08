@@ -234,6 +234,63 @@ func test_the_grid_is_a_pure_function_of_the_room() -> void:
 	assert_that(tiny).is_equal(Vector2i(1, 1))
 
 
+## A reserved height that changes after the first plan plans again (plan row NS16): fewer rows a
+## page, more pages, the word told; the same value again plans nothing.
+func test_a_new_reserved_height_plans_the_pages_again() -> void:
+	var list: PagedList = auto_free(PagedList.new())
+	list.max_columns = 1
+	var items: Array[Control] = []
+	for index: int in 10:
+		items.append(Control.new())
+	list.set_items(items)
+	var row: float = UiScale.dp(list.row_dp) + UiScale.dp(list.gap_dp)
+	list.set_room(Vector2(UiScale.dp(300.0), 5.0 * row))
+	var told: Array[int] = []
+	list.page_changed.connect(func(_page: int, pages: int) -> void: told.append(pages))
+	var rows: int = list.rows()
+	list.reserved_px = 2.0 * row
+	assert_int(list.rows()).is_equal(rows - 2)
+	assert_int(told.size()).is_equal(1)
+	assert_int(told[0]).is_equal(list.pages())
+	list.reserved_px = 2.0 * row  # The same: no new plan.
+	assert_int(told.size()).is_equal(1)
+
+
+## `column_major` fills each page down its first column, then the next (NS14); the default fills
+## row by row. A page holds the same items either way, and the next page carries on.
+func test_column_major_fills_down_each_column() -> void:
+	for major: bool in [false, true]:
+		var list: PagedList = PagedList.new()
+		list.column_major = major
+		add_child(list)
+		var items: Array[Control] = []
+		for index: int in 8:
+			items.append(Control.new())
+		list.set_items(items)
+		var row: float = UiScale.dp(list.row_dp) + UiScale.dp(list.gap_dp)
+		list.set_room(Vector2(UiScale.dp(600.0), 3.0 * row))
+		list.size = list.get_combined_minimum_size()
+		await await_idle_frame()
+		assert_int(list.per_page()).is_equal(6)
+		var left: float = items[0].position.x
+		for index: int in 6:
+			var column: int = index / 3 if major else index % 2
+			var line: int = index % 3 if major else index / 2
+			var label: String = "%s %d" % [major, index]
+			(
+				assert_bool(is_equal_approx(items[index].position.x, left))
+				. override_failure_message(label)
+				. is_equal(column == 0)
+			)
+			assert_float(items[index].position.y).override_failure_message(label).is_equal_approx(
+				line * row, 0.5
+			)
+		list.go(1)
+		assert_bool(items[6].visible and items[7].visible and not items[0].visible).is_true()
+		remove_child(list)
+		list.free()
+
+
 ## The two floor phones (640x360 and 360x640 dp) and a tall tablet, both ways.
 func _keys() -> Array[StringName]:
 	return [&"smallest", &"smallest_portrait", &"tablet", &"tablet_portrait"]

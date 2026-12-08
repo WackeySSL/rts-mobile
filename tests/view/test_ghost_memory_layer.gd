@@ -121,8 +121,10 @@ func test_a_ghost_keeps_the_moving_element_at_frame_0() -> void:
 		)
 		assert_vector(anim.position).is_equal(Vector2.ZERO)
 		assert_vector(anim.scale).is_equal(Vector2.ONE)  # The ghost sprite's scale carries it.
+		# Frame 0 of a pre-rendered loop is trimmed to its box (row 98): its corner moves the offset.
+		var corner: Vector2 = Vector2(sheet.frame_box(&"anim", -1, 0).position)
 		assert_vector(anim.offset).is_equal_approx(
-			-Vector2(sheet.origin(&"anim")) * bake, Vector2.ONE * 0.001
+			(corner - Vector2(sheet.origin(&"anim"))) * bake, Vector2.ONE * 0.001
 		)
 		assert_object(anim.get_parent()).is_same(ghost)
 	var defence: Sprite2D = _ghosts.ghost(DEFENCE_ID)

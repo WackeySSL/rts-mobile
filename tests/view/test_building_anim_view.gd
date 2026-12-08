@@ -80,7 +80,9 @@ func test_an_animated_building_has_one_anim_child_after_its_body_at_the_footprin
 		assert_int(anim.z_index).is_equal(0)
 		assert_bool(anim.centered).is_false()
 		var origin: Vector2 = Vector2(_sheet(id).origin(&"anim"))
-		assert_vector(anim.offset).is_equal_approx(-origin * bake, Vector2.ONE * 0.001)
+		# A pre-rendered loop's frame is trimmed to its box (row 98): its corner moves the offset.
+		var corner: Vector2 = Vector2(_sheet(id).frame_box(&"anim", -1, _want(id, 0.0)).position)
+		assert_vector(anim.offset).is_equal_approx((corner - origin) * bake, Vector2.ONE * 0.001)
 		var scale: Vector2 = Vector2.ONE * (WorldSort.ART_SCALE / bake)
 		assert_vector(anim.scale).is_equal_approx(scale, Vector2.ONE * 0.0001)
 		assert_that(anim.region_rect).is_equal(Rect2(_region(id, _want(id, 0.0))))  # Clock 0.
@@ -301,7 +303,11 @@ func test_the_box_covers_the_moving_element_and_the_bar_lift_is_the_sheets() -> 
 		var row: int = snap.index_of(id)
 		var sheet: IsoSheetDef = _sheet(id)
 		var body_top: float = float(sheet.origin(&"hull").y) * WorldSort.ART_SCALE
-		var anim_top: float = float(sheet.origin(&"anim").y) * WorldSort.ART_SCALE
+		# The highest frame of the loop: a trimmed frame's top is its box's (row 98).
+		var anim_top: float = 0.0
+		for frame: int in sheet.frame_count(&"anim"):
+			var top: int = sheet.origin(&"anim").y - sheet.frame_box(&"anim", -1, frame).position.y
+			anim_top = maxf(anim_top, float(top) * WorldSort.ART_SCALE)
 		var half_h: float = float(IsoProjection.HALF_H * sheet.footprint)
 		var box: Rect2 = _layer.frame_box(row)
 		var node_y: float = _layer.building(id).position.y

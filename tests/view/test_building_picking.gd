@@ -102,8 +102,10 @@ func test_the_pictures_height_comes_from_the_atlas_region_down_to_the_diamonds_c
 		# The top of the highest part: the body, or the moving element over it (P144).
 		var body_rise: float = float(sheet.origin(&"hull").y) * WorldSort.ART_SCALE
 		var anim_rise: float = 0.0
-		if sheet.has_part(&"anim"):
-			anim_rise = float(sheet.origin(&"anim").y) * WorldSort.ART_SCALE
+		# The loop's highest frame: a pre-rendered frame is trimmed to its box (row 98).
+		for frame: int in sheet.frame_count(&"anim") if sheet.has_part(&"anim") else 0:
+			var top: int = sheet.origin(&"anim").y - sheet.frame_box(&"anim", -1, frame).position.y
+			anim_rise = maxf(anim_rise, float(top) * WorldSort.ART_SCALE)
 		assert_float(rise).override_failure_message(note).is_equal_approx(
 			maxf(body_rise, anim_rise), 0.01
 		)
