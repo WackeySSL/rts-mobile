@@ -68,6 +68,7 @@ var _rank_label: Label
 var _rank_up: Label
 var _xp_bar: ProgressBar
 var _xp_text: Label
+var _rank_row: HBoxContainer
 var _xp_view: Dictionary = {}
 var _xp_shown: bool = false
 var _fill: Tween
@@ -117,8 +118,10 @@ func _ready() -> void:
 	_rank_up.name = &"RankUp"
 	_rank_up.visible = false
 	_gained = add_label(gained_row, "", &"CapsTitle")
-	# The rank and the XP numbers share one line (NS21), the numbers at its end.
+	# Upright the rank and the XP numbers share one line (NS21), the numbers at its end; sideways
+	# the pane is narrow and has the height, so the numbers keep their own line under the bar.
 	var rank_row: HBoxContainer = HBoxContainer.new()
+	_rank_row = rank_row
 	_xp_box.add_child(rank_row)
 	_rank_label = add_label(rank_row, "", &"Label")
 	_rank_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -181,6 +184,10 @@ func _apply_dp() -> void:
 	super()
 	var gap: int = roundi(UiScale.dp(GAP_DP))
 	_body.vertical = HudLayout.is_portrait()
+	if _rank_row != null:
+		var home: Container = _rank_row if _body.vertical else _xp_box
+		if _xp_text.get_parent() != home:
+			_xp_text.reparent(home, false)
 	_body.add_theme_constant_override("separation", gap * 2)
 	_grid.add_theme_constant_override("h_separation", gap)
 	_emblem.custom_minimum_size = UiScale.dp_vec(EMBLEM_DP, EMBLEM_DP)
