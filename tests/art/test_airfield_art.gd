@@ -16,21 +16,26 @@ const FACTION: Dictionary[StringName, StringName] = {
 	&"fossil_airfield": &"fossil", &"renew_airfield": &"renew"
 }
 const VIEW_DIR: Dictionary[StringName, int] = {&"fossil": 6, &"renew": 10}
-## The top mark of a pad and the height of its top, which the pad's centre pixel shows.
-const MARK: Dictionary[StringName, StringName] = {&"fossil": &"lamp"}
-const MARK_Z: Dictionary[StringName, float] = {&"fossil": 0.13}
-## The Glide Deck's team pad ring: three radii across it (between the ceramic disc and its rim),
-## its top height, and the share of its 12 points that must show the team key. The back pad's
-## front half sits behind the terminal in the approved view (7 of 12 points show; the other pads
-## show all 12), so half the ring is the bound: a pad behind a building shows none of it.
-const RING_RADII: Array[float] = [0.36, 0.39, 0.42]
-const RING_Z: float = 0.17
-## Nothing rises over this height (tiles) within this distance of a Glide Deck pad's centre: the
-## pad (0.5 across its rim) and a hand's breadth round it.
-const PAD_CLEAR_R: float = 0.6
-const PAD_CLEAR_Z: float = 0.3
-const DETAIL: String = "res://assets/art/models/renew/renew_airfield_detail.tres"
+## Each pad's team ring: three offsets across it (between the pad's inner face and its rim; the
+## radius of the Glide Deck's round pad, the half side of the Flight Yard's square one), its top
+## height, and the share of its 12 points that must show the team key. The Glide Deck's back pad
+## shows 7 of 12 (its front half sits behind the terminal in the approved view), so half the ring
+## is the bound: a pad behind a building shows none of it.
+const RING_OFFSETS: Dictionary[StringName, Array] = {
+	&"fossil": [0.36, 0.385, 0.41], &"renew": [0.36, 0.39, 0.42]
+}
+const RING_Z: Dictionary[StringName, float] = {&"fossil": 0.1, &"renew": 0.17}
 const RING_SEEN: float = 0.5
+## Michael, 2026-12-07: no light and no mast on or by a landing pad; the light is on the tower.
+## The pad's zone: within `PAD_CLEAR` of its centre (a radius round the Glide Deck's round pad, a
+## half side for the Flight Yard's square one, whose hangar walls stand just past its edge).
+## Nothing in it rises over `PAD_CLEAR_Z`, and no part in it is of the light's material.
+const PAD_CLEAR: Dictionary[StringName, float] = {&"fossil": 0.47, &"renew": 0.6}
+const PAD_CLEAR_Z: float = 0.3
+const LIGHT: Dictionary[StringName, StringName] = {&"fossil": &"lamp", &"renew": &"mint"}
+## The tower's group, whose topmost part is the light.
+const TOWER: Dictionary[StringName, StringName] = {&"fossil": &"mast", &"renew": &"pylon"}
+const DETAIL: String = "res://assets/art/models/%s/%s_detail.tres"
 const SHARE: Vector2 = Vector2(0.08, 0.12)
 const MAX_OVERLAP: float = 0.85
 ## The pad cells of the data, 3 x 3 with the centre of the footprint at the origin.
@@ -81,90 +86,72 @@ func test_the_four_pads_sit_on_the_pad_cells_of_the_data() -> void:
 			assert_bool(cell in PAD_CELLS).is_true()
 
 
-## Michael, 2026-12-07: a lamp does not stand on a landing pad; the Glide Deck's light sits on top
-## of its control tower (the pylon). No mint part is on a pad, and the pylon's topmost part is a
-## mint beacon.
-func test_the_glide_decks_light_is_on_its_tower_and_not_on_a_pad() -> void:
-	var model: ArtModel = load(MODEL % ["renew", "renew_airfield"]) as ArtModel
-	var top: ArtPrim = null
-	for prim: ArtPrim in model.primitives(&"hull"):
-		if prim.material == &"mint":
-			for cell: Vector2i in PAD_CELLS:
-				var pad: Vector2 = Vector2(cell) - Vector2(1.0, 1.0)
-				assert_bool(prim.centre.distance_to(pad) > 0.5).is_true()
-		if prim.group == &"pylon" and (top == null or prim.z0 + prim.size.z > top.z0 + top.size.z):
-			top = prim
-	assert_object(top).is_not_null()
-	assert_str(String(top.material)).is_equal("mint")
+## Michael, 2026-12-07: a light does not stand on a landing pad; each airfield's light sits on
+## top of its tower (the Flight Yard's steel mast, the Glide Deck's pylon). The tower's topmost
+## part is of the light's material.
+func test_each_airfields_light_is_on_top_of_its_tower() -> void:
+	for id: StringName in IDS:
+		var faction: StringName = FACTION[id]
+		var model: ArtModel = load(MODEL % [faction, id]) as ArtModel
+		var top: ArtPrim = null
+		for prim: ArtPrim in model.primitives(&"hull"):
+			if prim.group != TOWER[faction]:
+				continue
+			if top == null or prim.z0 + prim.size.z > top.z0 + top.size.z:
+				top = prim
+		assert_object(top).override_failure_message(String(id)).is_not_null()
+		assert_str(String(top.material)).override_failure_message(String(id)).is_equal(
+			String(LIGHT[faction])
+		)
 
 
-## Michael, 2026-12-07: nothing stands on or by a Glide Deck pad (its old light and the mast it
-## sat on are gone; the light is the tower's beacon). No part of the model or of its detail data
-## rises over `PAD_CLEAR_Z` within `PAD_CLEAR_R` of a pad's centre.
-func test_no_part_stands_on_or_by_a_glide_deck_pad() -> void:
-	var model: ArtModel = load(MODEL % ["renew", "renew_airfield"]) as ArtModel
-	var tall: Array[Array] = []  # [x, y, top]
-	for prim: ArtPrim in model.primitives(&"hull"):
-		tall.append([prim.centre.x, prim.centre.y, prim.z0 + prim.size.z])
-	var detail: DetailModel = load(DETAIL) as DetailModel
-	for part: DetailPart in detail.parts:
-		var lift: float = 0.0
-		if part.shape == &"box":
-			lift = part.size.z * 0.5
-		elif part.shape == &"bar":
-			lift = part.size.z
-		var top: float = maxf(part.a.z, part.b.z) + lift
-		tall.append([part.a.x, part.a.y, top])
-		if part.shape in [&"bar", &"cylinder"]:
-			tall.append([part.b.x, part.b.y, top])
-	for cell: Vector2i in PAD_CELLS:
-		var pad: Vector2 = Vector2(cell) - Vector2(1.0, 1.0)
-		for item: Array in tall:
-			if Vector2(item[0], item[1]).distance_to(pad) < PAD_CLEAR_R:
-				(
-					assert_float(item[2])
-					. override_failure_message("%s by pad %s" % [item, cell])
-					. is_less_equal(PAD_CLEAR_Z)
+## No light and no mast stand on or by a pad (Michael, 2026-12-07): no part of the model or of its
+## detail data in a pad's zone (`PAD_CLEAR`) rises over `PAD_CLEAR_Z` or is of the light's material.
+func test_no_light_and_no_mast_stand_on_or_by_a_pad() -> void:
+	for id: StringName in IDS:
+		var faction: StringName = FACTION[id]
+		var parts: Array[Array] = []  # [x, y, top, material]
+		var model: ArtModel = load(MODEL % [faction, id]) as ArtModel
+		for prim: ArtPrim in model.primitives(&"hull"):
+			parts.append([prim.centre.x, prim.centre.y, prim.z0 + prim.size.z, prim.material])
+		var detail: DetailModel = load(DETAIL % [faction, id]) as DetailModel
+		for part: DetailPart in detail.parts:
+			var lift: float = 0.0
+			if part.shape == &"box":
+				lift = part.size.z * 0.5
+			elif part.shape == &"bar":
+				lift = part.size.z
+			# `b` is a second end only for a bar or a cylinder; for a torus or a dome it is an axis.
+			var ends: bool = part.shape in [&"bar", &"cylinder"]
+			var top: float = (maxf(part.a.z, part.b.z) if ends else part.a.z) + lift
+			parts.append([part.a.x, part.a.y, top, part.material])
+			if ends:
+				parts.append([part.b.x, part.b.y, top, part.material])
+		for cell: Vector2i in PAD_CELLS:
+			var pad: Vector2 = Vector2(cell) - Vector2(1.0, 1.0)
+			for item: Array in parts:
+				if not _in_pad_zone(faction, Vector2(item[0], item[1]), pad):
+					continue
+				var where: String = "%s %s by pad %s" % [id, item, cell]
+				assert_float(item[2]).override_failure_message(where).is_less_equal(PAD_CLEAR_Z)
+				assert_str(String(item[3])).override_failure_message(where).is_not_equal(
+					String(LIGHT[faction])
 				)
 
 
 ## Each pad is seen in the default view at zoom 1, so no pad is hidden behind the hangar, the
-## drums or the terminal. The Derrick pad's lamp mark (the top of its centre): a pixel of the
-## mark's colour lies within 2 px of where the pad's centre projects. The Glide Deck's pads carry
-## no lamp (Michael, 2026-12-07: a lamp does not stand on a landing pad), so each shows its own
-## team ring round that centre instead (`_ring_shows`).
+## drums or the terminal: each shows its own team ring round its centre (`_ring_shows`). Neither
+## airfield's pad carries a lamp mark (Michael, 2026-12-07).
 func test_each_of_the_four_pads_shows_in_the_default_view() -> void:
 	for id: StringName in IDS:
 		var faction: StringName = FACTION[id]
-		if faction == &"renew":
-			var deck: Image = Support.default_picture(_index.sheet(id), VIEW_DIR[faction])
-			for cell: Vector2i in PAD_CELLS:
-				(
-					assert_bool(_ring_shows(deck, Vector2(cell) - Vector2(1.0, 1.0)))
-					. override_failure_message("%s pad %s" % [id, cell])
-					. is_true()
-				)
-			continue
-		var sheet: IsoSheetDef = _index.sheet(id)
-		var picture: Image = Support.default_picture(sheet, VIEW_DIR[faction])
-		var mark: StringName = MARK[faction]
-		var tones: Array[Color] = []
-		for level: int in 3:
-			tones.append(Color(ArtPalette.tone(faction, mark, level)))
+		var picture: Image = Support.default_picture(_index.sheet(id), VIEW_DIR[faction])
 		for cell: Vector2i in PAD_CELLS:
-			var at: Vector2 = Vector2(cell) - Vector2(1.0, 1.0)
-			var screen: Vector2 = ArtRender.project(Vector3(at.x, at.y, MARK_Z[faction]))
-			var centre: Vector2i = Support.GROUND_POINT + Vector2i(screen * Support.SCALE)
-			var seen: bool = false
-			for dy: int in range(-2, 3):
-				for dx: int in range(-2, 3):
-					var pixel: Color = picture.get_pixel(centre.x + dx, centre.y + dy)
-					for tone: Color in tones:
-						var gap: float = (
-							absf(pixel.r - tone.r) + absf(pixel.g - tone.g) + absf(pixel.b - tone.b)
-						)
-						seen = seen or (pixel.a > 0.95 and gap < 0.1)
-			assert_bool(seen).override_failure_message("%s pad %s" % [id, cell]).is_true()
+			(
+				assert_bool(_ring_shows(picture, faction, Vector2(cell) - Vector2(1.0, 1.0)))
+				. override_failure_message("%s pad %s" % [id, cell])
+				. is_true()
+			)
 
 
 func test_the_team_share_of_the_default_view_is_8_to_12_percent_at_zoom_1() -> void:
@@ -228,19 +215,42 @@ func test_each_reads_apart_from_every_other_building_at_32_px_in_greyscale() -> 
 			)
 
 
+## True when `at` (a footprint point, its centre at the origin) lies in a pad's zone round `pad`.
+func _in_pad_zone(faction: StringName, at: Vector2, pad: Vector2) -> bool:
+	if faction == &"renew":
+		return at.distance_to(pad) < PAD_CLEAR[faction]
+	return absf(at.x - pad.x) < PAD_CLEAR[faction] and absf(at.y - pad.y) < PAD_CLEAR[faction]
+
+
+## The 12 directions round a pad's ring at `offset`: a circle for the Glide Deck, three points a
+## side of a square for the Flight Yard.
+func _ring_points(faction: StringName, offset: float) -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	if faction == &"renew":
+		for step: int in 12:
+			var angle: float = TAU * step / 12.0
+			points.append(Vector2(cos(angle), sin(angle)) * offset)
+		return points
+	for side: Vector2 in [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)]:
+		for along: float in [-0.6, 0.0, 0.6]:
+			points.append((side + Vector2(-side.y, side.x) * along) * offset)
+	return points
+
+
 ## True when at least `RING_SEEN` of 12 points round the pad's ring at `at` (the footprint's centre
 ## at the origin) show the team key (weight over 0.5, opaque) within 1 px of where one of its
-## `RING_RADII` projects.
-func _ring_shows(picture: Image, at: Vector2) -> bool:
+## `RING_OFFSETS` projects.
+func _ring_shows(picture: Image, faction: StringName, at: Vector2) -> bool:
 	var source: Vector3 = TeamRecolour.albedo(TeamRecolour.SENTINEL_MID)
+	var rings: Array[Array] = []
+	for offset: float in RING_OFFSETS[faction]:
+		rings.append(_ring_points(faction, offset))
 	var seen: int = 0
 	for step: int in 12:
-		var angle: float = TAU * step / 12.0
 		var keyed: bool = false
-		for radius: float in RING_RADII:
-			var point: Vector3 = Vector3(
-				at.x + radius * cos(angle), at.y + radius * sin(angle), RING_Z
-			)
+		for ring: Array in rings:
+			var flat: Vector2 = at + ring[step]
+			var point: Vector3 = Vector3(flat.x, flat.y, RING_Z[faction])
 			var centre: Vector2i = (
 				Support.GROUND_POINT + Vector2i(ArtRender.project(point) * Support.SCALE)
 			)
