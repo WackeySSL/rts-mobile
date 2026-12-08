@@ -149,11 +149,11 @@ func test_each_tab_shows_its_pane_and_the_pager_follows_its_pages() -> void:
 			assert_int(int(view.call(&"page"))).is_equal(1)
 			assert_str(_screen.pager_label.text.strip_edges()).is_equal("2 / %d" % pages)
 	assert_object(_screen.paged_view(RankScreen.TAB_TROPHIES)).is_same(_screen.trophies.list)
-	assert_object(_screen.paged_view(RankScreen.TAB_RECORD)).is_null()  # Paged from NS16b.
+	assert_object(_screen.paged_view(RankScreen.TAB_RECORD)).is_same(_screen.record)
 
 
-## The trophy grid's reserved height is what stands above it: the title and the tabs, each with
-## the column's separation, the plate's top and bottom edges and the earned count.
+## The paged body's reserved height is what stands above it: the title, the tabs and, on
+## TROPHIES, the earned count, each with the column's separation.
 func test_the_reserved_height_is_what_stands_above_the_body() -> void:
 	await _open(_profile_with_window(ScreenSizes.PORTRAIT[0]))
 	var sep: float = float(_screen.column.get_theme_constant(&"separation"))
@@ -163,9 +163,11 @@ func test_the_reserved_height_is_what_stands_above_the_body() -> void:
 		+ 2.0 * sep
 	)
 	var plate: float = (
-		_screen.plates[RankScreen.TAB_TROPHIES].get_theme_stylebox(&"panel").get_minimum_size().y
+		_screen.plates[RankScreen.TAB_RECORD].get_theme_stylebox(&"panel").get_minimum_size().y
 	)
 	assert_float(plate).is_greater(0.0)
+	_screen.tabs.select(RankScreen.TAB_RECORD)
+	assert_float(_screen.record.reserved_px).is_equal_approx(above + plate, 0.01)
 	_screen.tabs.select(RankScreen.TAB_TROPHIES)
 	var heading: float = (
 		_screen.trophies.heading.get_combined_minimum_size().y
@@ -185,7 +187,7 @@ func test_the_paged_bodies_stand_on_a_plate_inside_the_column() -> void:
 			var plate: PanelContainer = _screen.plates[index]
 			var label: String = "%s tab %d" % [size, index]
 			assert_str(String(plate.theme_type_variation)).is_equal("MenuSectionPlate")
-			var view: Control = plate.get_child(0) as Control
+			var view: Control = _screen.paged_view(index)
 			assert_bool(plate.is_ancestor_of(view)).override_failure_message(label).is_true()
 			var column: Rect2 = _screen.column.get_global_rect().grow(TOLERANCE_PX)
 			var box: Rect2 = plate.get_global_rect()
