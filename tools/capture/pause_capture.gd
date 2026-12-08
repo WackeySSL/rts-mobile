@@ -37,6 +37,10 @@ func _ready() -> void:
 		_mission = _mission or arg == "--mission"
 	var size: Vector2i = DisplayServer.window_get_size()
 	UiScale.set_override(UiMetrics.create("Android", DPI_2X, 1.0, 1.0, size, Rect2i()))
+	# The menu registers the routes before any match (MenuRoot); a battle opened directly has
+	# none, and its Settings would show disabled.
+	if not MenuRoutes.shared.has(MenuRoutes.SETTINGS):
+		MenuRoutesDefaults.register(MenuRoutes.shared)
 	_main = (load(DevRoutes.MAIN_SCENE) as PackedScene).instantiate()
 	var runner: MatchRunner = _main.get_node("MatchRunner")
 	runner.scenario = load(MISSION_SCENARIO if _mission else DevRoutes.SKIRMISH_DERRICK)
