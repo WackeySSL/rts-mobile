@@ -15,7 +15,7 @@ const SCENARIO: String = "res://data/scenarios/skirmish_highland_showcase.tres"
 const SETTLE_FRAMES: int = 20
 const TANK: String = "res://data/units/light_tank.tres"
 const CROP: Vector2i = Vector2i(480, 360)  ## Window px round the tank, at the chosen zoom.
-const SHOTS: Array[Array] = [[6, "after"], [6, "before"], [7, "after"], [7, "before"]]
+const SHOTS: Array[Array] = [[6, "after"], [6, "before"], [7, "after"], [7, "before"], [6, "bg"]]
 
 var _out: String = ""
 var _zoom: float = 2.0
@@ -25,12 +25,15 @@ var _row: int = -1
 var _shot: int = 0
 var _wait: int = 0
 var _spawned: bool = false
+var _bare: bool = false
 
 
 func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.trim_prefix("--out=")
+		elif arg == "--bare":
+			_bare = true
 		elif arg.begins_with("--zoom="):
 			_zoom = float(arg.trim_prefix("--zoom="))
 	if _out.is_empty():
@@ -59,6 +62,11 @@ func _process(_delta: float) -> void:
 	camera.centre_on(rig.position + rig.shift)
 	if _wait == 0:
 		_pose(units, rig, SHOTS[_shot][0], SHOTS[_shot][1] == "before")
+		if _bare:  # Shadow only: the hull and turret hidden; "bg" hides the shadow too.
+			for part: int in [UnitLayer.HULL, UnitLayer.TURRET]:
+				if rig.sprites[part] != null:
+					rig.sprites[part].visible = false
+			rig.sprites[UnitLayer.SHADOW].visible = SHOTS[_shot][1] != "bg"
 		_wait = 4
 		return
 	_wait -= 1
@@ -67,7 +75,10 @@ func _process(_delta: float) -> void:
 	var image: Image = get_viewport().get_texture().get_image()
 	var size: Vector2i = image.get_size()
 	var at: Vector2i = (size - CROP) / 2
-	var name: String = "shadow-%s-d%02d-z%d.png" % [SHOTS[_shot][1], SHOTS[_shot][0], roundi(_zoom)]
+	var name: String = (
+		("bare-" if _bare else "")
+		+ "shadow-%s-d%02d-z%d.png" % [SHOTS[_shot][1], SHOTS[_shot][0], roundi(_zoom)]
+	)
 	image.get_region(Rect2i(at, CROP)).save_png(_out.path_join(name))
 	print("sorted_shadow_capture: %s (shadow page %s)" % [name, _page_of(rig)])
 	_shot += 1
