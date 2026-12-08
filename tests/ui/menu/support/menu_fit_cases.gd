@@ -59,6 +59,7 @@ const CASES: Array[Dictionary] = [
 	{"id": &"rank", "kind": MENU, "classes": [&"RankScreen"], "routes": [&"rank"]},
 	{"id": &"settings", "kind": MENU, "classes": [&"SettingsScreen"], "routes": [&"settings"]},
 	{"id": &"settings_dev", "kind": MENU, "classes": [&"SettingsScreen"], "routes": []},
+	{"id": &"settings_battle", "kind": MENU, "classes": [&"SettingsScreen"], "routes": []},
 	{"id": &"music_picker", "kind": MENU, "classes": [&"MusicPickerScreen"], "routes": []},
 	{"id": &"tutorial", "kind": MENU, "classes": [&"TutorialScreen"], "routes": [&"tutorial"]},
 	{
@@ -121,8 +122,6 @@ const STILL_SCROLLS: Dictionary[StringName, StringName] = {
 	&"skirmish": &"NS13",
 	&"briefing": &"NS15",
 	&"rank": &"NS16",
-	&"settings": &"NS11",
-	&"settings_dev": &"NS11",
 	&"music_picker": &"NS12",
 	&"how_to_play_list": &"NS17",
 	&"how_to_play_section": &"NS17",
