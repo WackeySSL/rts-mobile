@@ -304,15 +304,20 @@ func test_the_toast_sits_between_the_pill_and_the_scope_or_under_the_pill() -> v
 	)
 
 
+## Under the pill, 280 dp wide, a gap right of the group column's first column (row 107: All army
+## stays in reach); narrower where the safe width ends first; at the left edge with no column.
 func test_the_economy_card_hangs_under_the_pill_280_wide() -> void:
 	var shown: HudCorners.Shown = _shown(["card"])
 	shown.card_height = 150.0
 	var out: Dictionary[StringName, Rect2] = _place(Rect2(0.0, 0.0, 890.0, 387.0), false, shown)
-	_assert_rect(out[HudCorners.CARD], Rect2(0.0, 56.0, 280.0, 150.0))
-	out = _place(Rect2(0.0, 0.0, 336.0, 676.0), true, shown)  # The safe width at most.
-	_assert_rect(out[HudCorners.CARD], Rect2(0.0, 56.0, 280.0, 150.0))
+	_assert_rect(out[HudCorners.CARD], Rect2(64.0, 56.0, 280.0, 150.0))
+	out = _place(Rect2(0.0, 0.0, 344.0, 676.0), true, shown)  # The safe width at most.
+	_assert_rect(out[HudCorners.CARD], Rect2(64.0, 56.0, 280.0, 150.0))
 	out = _place(Rect2(0.0, 0.0, 300.0, 676.0), true, shown)
-	assert_float(out[HudCorners.CARD].end.x).is_less_equal(300.0)
+	_assert_rect(out[HudCorners.CARD], Rect2(64.0, 56.0, 236.0, 150.0))
+	shown.groups = 0
+	out = _place(Rect2(0.0, 0.0, 890.0, 387.0), false, shown)
+	_assert_rect(out[HudCorners.CARD], Rect2(0.0, 56.0, 280.0, 150.0))
 
 
 ## The economy card at its tallest (six kinds of consumer and the low-power line, `CardHeights`;
