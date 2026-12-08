@@ -3,8 +3,9 @@ extends VBoxContainer
 ## The TROPHIES tab of the Rank screen (ADR 0054 section 8, P673d; a paged grid from plan row NS16,
 ## ADR 0066 section 6): the earned count ("TROPHIES n / N") over a `PagedList` of every trophy of
 ## the catalog, one cell each: its `TrophyBadge`, its name with EARNED or the progress ("7/10") at
-## the right, and its hint as one line under the name (trimmed with an ellipsis where it is longer
-## than the cell). The cells are `TrophyBadge.SIZE_DP` tall; the columns come from the measured
+## the right, and its hint as one line under the name. The name and the hint are `TickerLabel`s:
+## a line longer than the cell runs (NS20's rule), and stands still, ending in "…", under Reduced
+## effects. The cells are `TrophyBadge.SIZE_DP` tall; the columns come from the measured
 ## width (at least `CELL_DP` each), the rows per page from the measured height. A trophy gives no
 ## reward. Cells are read-only (`MOUSE_FILTER_PASS`). The section calls
 ## `Progression.refresh_trophies()` each time it enters the tree, so a screen coming back refreshes.
@@ -110,18 +111,13 @@ func _cell(def: TrophyDef, career: CareerStats) -> HBoxContainer:
 	top.mouse_filter = Control.MOUSE_FILTER_PASS
 	top.add_theme_constant_override("separation", roundi(UiScale.dp(TEXT_GAP_DP)))
 	texts.add_child(top)
-	var title: Label = _label(&"Name", tr(def.name), &"" if lit else &"MenuNumber")
+	var title: TickerLabel = _ticker(&"Name", tr(def.name), &"Label" if lit else &"MenuNumber")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.clip_text = true
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	top.add_child(title)
 	var status: String = tr(RankText.EARNED) if lit else _progress_words(def, career)
 	if status != "":
 		top.add_child(_label(&"Status", status, &"MenuTag" if lit else &"MenuFooterHint"))
-	var hint: Label = _label(&"Hint", tr(def.hint), &"MenuFooterHint")
-	hint.clip_text = true
-	hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	texts.add_child(hint)
+	texts.add_child(_ticker(&"Hint", tr(def.hint), &"MenuFooterHint"))
 	return cell
 
 
@@ -129,6 +125,17 @@ func _cell(def: TrophyDef, career: CareerStats) -> HBoxContainer:
 func _progress_words(def: TrophyDef, career: CareerStats) -> String:
 	var progress: Vector2i = progress_of(def, career)
 	return tr(RankText.PROGRESS) % [progress.x, progress.y] if progress.y > 1 else ""
+
+
+## One line that runs where it is longer than the cell (a `TickerLabel`, NS20's rule: never cut,
+## except under Reduced effects, where it stands still and ends in "…").
+func _ticker(ticker_name: StringName, text: String, look: StringName) -> TickerLabel:
+	var ticker: TickerLabel = TickerLabel.new()
+	ticker.name = ticker_name
+	ticker.text = text
+	ticker.label_variation = look
+	ticker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return ticker
 
 
 func _label(label_name: StringName, text: String, look: StringName) -> Label:
