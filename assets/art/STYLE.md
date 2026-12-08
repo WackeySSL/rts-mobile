@@ -2254,6 +2254,10 @@ keeps the file at 79.5 % cover (the arrow 69 %), under the 82 % bound for an ico
 | `tab_vehicles.svg` | A tank from the side, a long track pod with four grey wheels, a sloped hull, a boxy turret and one long barrel. |
 | `tab_flight.svg` | A jet from above, flying up: a slim rounded fuselage with a grey cockpit, two swept wings with grey undersides and a small tail plane. |
 | `tab_research.svg` | A laboratory flask from the front: a narrow rounded neck with a lip, a wide conical body, grey liquid with two bubbles. |
+| `tab_sound.svg` | The Settings SOUND tab (row 112): a loudspeaker from the side, a small boxy magnet on the left, a flared white cone opening right, and two grey sound waves curving out beyond it. |
+| `tab_voices.svg` | The Settings VOICES tab (row 112): a rounded white speech bubble with a tail at its lower left, four grey sound bars of different heights in a row inside it. |
+| `tab_game.svg` | The Settings GAME tab (row 112): a chunky white gear with eight square-ended teeth, a grey ring round a round hub hole in its middle. |
+| `tab_account.svg` | The Settings ACCOUNT tab (row 112): a person's head and shoulders in white, a small grey shield with a white tick at the lower right over the shoulders. |
 | `item_power_plant.svg` | A slender banded chimney and a fat flared cooling tower with a steam puff rise behind one long olive-roofed hall with dark windows. |
 | `item_refinery.svg` | One fat round tank and two small ones stepping off to the right rise behind a wide corrugated hall, a gold-filled funnel jutting out of its front. |
 | `item_barracks.svg` | A U of three olive pitched-roof huts round a bare gravel yard that opens to the bottom, a sandbag ring in the yard. |
