@@ -84,8 +84,7 @@ const IDLE_MARGIN_PX: float = IsoProjection.HALF_W * 2.0
 ## The numbers of the unit life (recoil, rock); `data/life_settings.tres` when unset.
 @export var life: LifeSettings
 
-## The frame clock in ms that hit times are stamped by (the frame that saw the hp drop). Tests
-## replace it.
+## The frame clock in ms that stamps hit times (the frame that saw the hp drop); tests set it.
 var clock: Callable = Time.get_ticks_msec
 var docks: DockView = DockView.new()  ## The docked tankers (P800); the health bars read it too.
 
@@ -638,12 +637,11 @@ func _new_ring(row: int) -> Ring:
 	return rig.ring
 
 
-## Moves rig `rig` to lift `lift`: its sprites, ring and marker keep their place relative to the
-## ground point, and a lifted rig's shadow and ring are drawn in the sorted world (z 0 of the rig),
-## so they lie on the plateau top and not under it. A low rig keeps them at z 2 and 3.
-func _lift_rig(rig: Rig, lift: int) -> void:
+## Moves rig `rig` to lift `lift` (true when it goes from low to lifted or back); its parts keep
+## their place to the ground point. A lifted rig's shadow and ring sort at z 0, a low one's at 2, 3.
+func _lift_rig(rig: Rig, lift: int) -> bool:
 	if rig.lift == lift:
-		return
+		return false
 	var shift: Vector2 = Vector2(0.0, -float(Relief.sort_px(lift)))
 	var delta: Vector2 = shift - rig.shift
 	var changed: bool = (lift > 0) != (rig.lift > 0)
@@ -660,6 +658,7 @@ func _lift_rig(rig: Rig, lift: int) -> void:
 		if rig.sprites[SHADOW] != null:
 			rig.sprites[SHADOW].z_index = 0 if lift > 0 else WorldSort.Z_SHADOW - WorldSort.Z_SORT
 		_ring_z(rig)
+	return changed
 
 
 ## The z of the ring of `rig`: over the ground (3) when low, in the sorted world when lifted.
@@ -742,7 +741,8 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 		var lift: int = 0
 		if lifting:
 			lift = field.lift_between(prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha)
-			_lift_rig(rigs[row] as Rig, lift)
+			if _lift_rig(rigs[row] as Rig, lift):
+				RigShadow.show(world_sort, rigs[row], _sheets[row], _heading[row], owners[row])
 		var sorted_at: Vector2 = at + Vector2(0.0, Relief.pad_px(lift)) if lift > 0 else at
 		if rigs[row].position != sorted_at:
 			rigs[row].position = sorted_at
@@ -858,7 +858,7 @@ func _show_hull(row: int, owner_id: int) -> void:
 		var followed: int = VehicleDamage.follow(rig.damage, dir, life.damage_loose, rig.visible)
 		_follow_writes += followed
 		_rig_life.writes += followed
-	world_sort.show_frame(_layers[at + SHADOW], sheet, PART_NAMES[SHADOW], dir, owner_id)
+	RigShadow.show(world_sort, rig, sheet, _heading[row], owner_id)
 	if _layers[at + TURRET] != null:  # On its mount, off it by the recoil and the shake that run.
 		_layers[at + TURRET].position = (
 			sheet.mount(dir) * WorldSort.ART_SCALE + rig.turret_kick + rig.idle.shake + rig.shift
