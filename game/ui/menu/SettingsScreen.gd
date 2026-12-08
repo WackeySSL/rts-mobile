@@ -23,7 +23,8 @@ extends MenuScreen
 
 const ROW_DP: Vector2 = Vector2(0.0, 48.0)
 const TOGGLE_DP: Vector2 = Vector2(88.0, 48.0)
-const CHIP_DP: Vector2 = Vector2(64.0, 48.0)
+const CHIP_DP: Vector2 = Vector2(56.0, 48.0)
+const CHIP_GAP_DP: float = 4.0  ## Inside a chip and between two of them: its word needs the room.
 const VALUE_DP: Vector2 = Vector2(32.0, 0.0)
 const LABEL_DP: Vector2 = Vector2(96.0, 0.0)
 const TITLE: String = "SETTINGS"
@@ -124,7 +125,7 @@ func _ready() -> void:
 	commander_toggle = _toggle(COMMANDER_VOICE, _commander_on(), _on_commander_voice)
 	_pane = panes[2]
 	var chips: HBoxContainer = HBoxContainer.new()
-	chips.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
+	chips.add_theme_constant_override("separation", roundi(UiScale.dp(2.0 * CHIP_GAP_DP)))
 	_pane.add_child(chips)
 	vibration_toggle = _toggle(VIBRATION, HudPrefs.haptics_enabled(), _on_vibration, chips)
 	reduced_toggle = _toggle(REDUCED, MenuPrefs.reduced_effects(), _on_reduced, chips)
@@ -417,7 +418,8 @@ func _show_state(button: Button) -> void:
 ## A name and its control; in a chip row (`into`) the row shares the line with its neighbour.
 func _row(text: String, into: Container = null) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
+	var gap: float = GAP_DP if into == null else CHIP_GAP_DP
+	row.add_theme_constant_override("separation", roundi(UiScale.dp(gap)))
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_floor(row, ROW_DP)
 	(into if into != null else _pane).add_child(row)

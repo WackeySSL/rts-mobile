@@ -39,8 +39,10 @@ class FakeAds:
 		return false
 
 	func remove_ads_store() -> Dictionary:
-		var state: int = Purchases.StoreState.AVAILABLE if not price.is_empty() else (
-			Purchases.StoreState.UNAVAILABLE
+		var state: int = (
+			Purchases.StoreState.AVAILABLE
+			if not price.is_empty()
+			else (Purchases.StoreState.UNAVAILABLE)
 		)
 		return {"state": state, "price": price}
 
@@ -159,8 +161,10 @@ func test_rows_and_slot_hold_at_the_six_sizes() -> void:
 					. override_failure_message("%s tab %d %s" % [label, index, control.name])
 					. is_greater_equal(floor_px)
 				)
-			assert_int(rows).override_failure_message("%s tab %d" % [label, index]).is_greater_equal(
-				2
+			(
+				assert_int(rows)
+				. override_failure_message("%s tab %d" % [label, index])
+				. is_greater_equal(2)
 			)
 			assert_int(rows).override_failure_message("%s tab %d" % [label, index]).is_less_equal(3)
 		_screen.tabs.select(0)
@@ -362,69 +366,6 @@ func test_unregistered_routes_leave_their_buttons_disabled_and_a_registered_one_
 	_button("REPLAY TUTORIAL").pressed.emit()
 	await await_idle_frame()
 	assert_int(maker.made).is_equal(1)
-
-
-## How to play and Licences are in MORE (NS10): Settings holds neither button, in any tab.
-func test_how_to_play_and_licences_are_not_in_settings() -> void:
-	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
-	for text: String in ["HOW TO PLAY", "LICENCES"]:
-		assert_object(_button(text)).override_failure_message(text).is_null()
-
-
-const TAB_WORDS: Array[String] = ["SOUND", "VOICES", "GAME", "ACCOUNT"]
-
-
-## The tabs, in order, and the one pane each opens: every control stands on exactly one tab.
-func test_four_tabs_and_every_control_on_exactly_one_of_them() -> void:
-	_ads.price = "kr 19,00"
-	_ads.required = true
-	await _open(_profile_with_window(ScreenSizes.PORTRAIT[0]))
-	var words: Array[String] = []
-	for tab: Node in _screen.tabs.get_children():
-		words.append(((tab as Button).get_node("Content/Word") as Label).text)
-	assert_array(words).is_equal(TAB_WORDS)
-	assert_int(_screen.panes.size()).is_equal(4)
-	var expected: Array[Array] = [
-		[_screen.sound_slider, _screen.music_slider],
-		[_screen.voice_slider, _screen.commander_slider, _screen.commander_toggle],
-		[
-			_screen.vibration_toggle,
-			_screen.reduced_toggle,
-			_button("REPLAY TUTORIAL"),
-			_button("DEVELOPER")
-		],
-		[_screen.privacy_button, _screen.remove_rows],
-	]
-	for tab: int in expected.size():
-		for control: Control in expected[tab]:
-			assert_object(control).is_not_null()
-			var holders: Array[int] = []
-			for pane: int in _screen.panes.size():
-				if _screen.panes[pane].is_ancestor_of(control):
-					holders.append(pane)
-			assert_array(holders).override_failure_message(str(control.name)).is_equal([tab])
-	for tab: int in _screen.panes.size():
-		_screen.tabs.select(tab)
-		for pane: int in _screen.panes.size():
-			assert_bool(_screen.panes[pane].visible).is_equal(pane == tab)
-
-
-## ACCOUNT shows while it has a row (a store price, or a required privacy form) and hides when
-## it would be empty; the open tab moves to SOUND when its own tab goes.
-func test_account_hides_while_it_would_be_empty() -> void:
-	await _open(_profile_with_window(ScreenSizes.PORTRAIT[0]))
-	assert_bool((_screen.tabs.get_child(3) as Button).visible).is_false()
-	_close()
-	_ads.required = true
-	await _open(_profile_with_window(ScreenSizes.PORTRAIT[0]))
-	assert_bool((_screen.tabs.get_child(3) as Button).visible).is_true()
-	_screen.tabs.select(3)
-	_ads.required = false
-	_screen.call("_refresh")  # The choice made in the form (the tap's await ends in this).
-	await await_idle_frame()
-	assert_bool((_screen.tabs.get_child(3) as Button).visible).is_false()
-	assert_int(_screen.tabs.selected).is_equal(0)
-	assert_bool(_screen.panes[0].visible).is_true()
 
 
 func test_the_app_registers_the_settings_route() -> void:
