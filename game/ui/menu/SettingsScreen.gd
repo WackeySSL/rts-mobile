@@ -24,6 +24,7 @@ extends MenuScreen
 const ROW_DP: Vector2 = Vector2(0.0, 48.0)
 const TOGGLE_DP: Vector2 = Vector2(88.0, 48.0)
 const CHIP_DP: Vector2 = Vector2(56.0, 48.0)
+const MAX_DP: float = 720.0  ## The widest the column grows (a tablet); the floor phone is 592.
 const CHIP_GAP_DP: float = 4.0  ## Inside a chip and between two of them: its word needs the room.
 const VALUE_DP: Vector2 = Vector2(32.0, 0.0)
 const LABEL_DP: Vector2 = Vector2(96.0, 0.0)
@@ -77,6 +78,7 @@ var _built: bool = false
 
 
 func _ready() -> void:
+	top_left = true  # The title and the column stand at the top left, as a `MenuLevel` does.
 	super()
 	var tree: SceneTree = get_tree()
 	audio = audio if audio != null else tree.root.get_node_or_null("AudioService")
@@ -150,6 +152,14 @@ func _ready() -> void:
 	_built = true
 	_listen()
 	_refresh()
+
+
+## The column takes the whole room inside the gaps and the safe area (the NS5 mockup), measured, in
+## either orientation; on a tablet it stops at `MAX_DP`, which the smallest phone never reaches.
+func _apply() -> void:
+	super()
+	if column != null:
+		column.custom_minimum_size.x = minf(column_room_px(), UiScale.dp(MAX_DP))
 
 
 func _notification(what: int) -> void:
@@ -366,7 +376,7 @@ func _heading() -> void:
 	var label: Label = Label.new()
 	label.text = tr(TITLE)
 	label.theme_type_variation = &"CapsTitle"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	column.add_child(label)
 
 
