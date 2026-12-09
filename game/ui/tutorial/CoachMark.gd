@@ -41,7 +41,6 @@ const BUTTON_WORD_SHARE: float = 0.4
 const RING_LINE_DP: float = 3.0
 const RING_GROW_DP: float = GuideRing.RING_GROW_DP
 const REDUCED_LINE_DP: float = 1.0  ## Reduced effects: a steady frame, this much thicker.
-const FIND_EVERY: int = GuideLookup.FIND_EVERY
 const CARD_VARIATION: StringName = &"PauseCard"
 const THROUGH_VARIATION: StringName = &"GuideCardThrough"
 const THEME_PATH: String = "res://game/ui/theme.tres"
@@ -342,7 +341,7 @@ static func top_row_dp(portrait: bool) -> float:
 	return row
 
 
-## Tests read the dock through this.
+## Tests read and set the dock through this.
 func dock_state() -> GuideHudDock:
 	return _hud
 

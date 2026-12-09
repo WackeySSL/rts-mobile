@@ -66,11 +66,46 @@ func test_a_cleared_key_forces_the_next_refresh() -> void:
 	assert_int(dock.dock_key).is_not_equal(-1)
 
 
+## A stand-in for `GhostControls`: one button rect that a test may move.
+class Buttons:
+	extends Control
+	var rect: Rect2 = Rect2(10.0, 10.0, 50.0, 50.0)
+
+	func button_rects(out: Array[Rect2]) -> void:
+		out.append(rect)
+
+
 func test_the_placement_read_reports_a_change_of_the_buttons_once() -> void:
 	var dock: GuideHudDock = GuideHudDock.new()
 	assert_bool(dock.read_placement(null)).is_false()  # Nothing shows: nothing changed.
-	var ghost: GhostControls = auto_free(GhostControls.new())
-	dock.ghost = ghost
-	var changed: bool = dock.read_placement(null)
-	assert_bool(changed == (not dock.avoid.is_empty())).is_true()
+	var buttons: Buttons = auto_free(Buttons.new())
+	dock.ghost = buttons
+	assert_bool(dock.read_placement(null)).is_true()
+	assert_int(dock.avoid.size()).is_equal(1)
 	assert_bool(dock.read_placement(null)).is_false()
+	buttons.rect = Rect2(70.0, 10.0, 50.0, 50.0)
+	assert_bool(dock.read_placement(null)).is_true()
+	assert_bool(dock.read_placement(null)).is_false()
+
+
+func test_the_room_flips_when_the_card_cap_leaves_no_room_and_back() -> void:
+	var dock: GuideHudDock = GuideHudDock.new()
+	var director: TutorialDirector = _director()
+	assert_bool(_refresh(dock, director)).is_true()
+	assert_bool(dock.roomy_now).is_true()
+	var tight: GuideSettingsDef = _settings.duplicate() as GuideSettingsDef
+	tight.card_max_height_pct = 1
+	var shared: GuideSettingsDef = _settings
+	dock.dock_key = -1
+	_settings = tight
+	assert_bool(_refresh(dock, director)).is_true()
+	assert_bool(dock.roomy_flipped).is_true()
+	assert_bool(dock.roomy_now).is_false()
+	dock.dock_key = -1
+	_settings = shared
+	assert_bool(_refresh(dock, director)).is_true()
+	assert_bool(dock.roomy_flipped).is_true()
+	assert_bool(dock.roomy_now).is_true()
+	dock.dock_key = -1
+	assert_bool(_refresh(dock, director)).is_true()
+	assert_bool(dock.roomy_flipped).is_false()  # Same room again: no flip.

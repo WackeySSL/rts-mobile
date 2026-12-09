@@ -393,7 +393,7 @@ func _note_missing(beat: TutorialBeatDef) -> void:
 
 
 ## Whether the bot may act: a card whose ring is not on its control yet waits for it, up to
-## `RING_GRACE_TICKS` (the mark looks again every `CoachMark.FIND_EVERY` frames, and the command
+## `RING_GRACE_TICKS` (the mark looks again every `GuideLookup.FIND_EVERY` frames, and the command
 ## bar takes a frame to show what a selection made); a ring that never comes is told in `ringless`.
 func _ring_settled(beat: TutorialBeatDef, waited: int) -> bool:
 	if beat.anchor != TutorialBeatDef.Anchor.CONTROL or _ring_noted:

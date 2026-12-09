@@ -29,9 +29,9 @@ func _no_band() -> Rect2:
 	return Rect2()
 
 
-func _stand(modal: Node, plate: GuideModalDock.Plate) -> Rect2:
+func _stand(modal: Node, plate: GuideModalDock.Plate, roomy: bool = true) -> Rect2:
 	return GuideModalDock.dock_over_modal(
-		plate, modal, true, DOCK, SAFE, VIEW, DP, false, _settings, _fit, _visible_rect, _no_band
+		plate, modal, roomy, DOCK, SAFE, VIEW, DP, false, _settings, _fit, _visible_rect, _no_band
 	)
 
 
@@ -68,3 +68,40 @@ func test_no_modal_gives_the_dock_and_a_clear_plate() -> void:
 	plate.opaque = true
 	assert_that(_stand(null, plate)).is_equal(DOCK)
 	assert_bool(plate.opaque).is_false()
+
+
+func _full_modal() -> Control:
+	var modal: Control = Control.new()
+	_host.add_child(modal)
+	var panel: Panel = Panel.new()
+	panel.position = Vector2(10.0, 10.0)
+	panel.size = Vector2(1260.0, 700.0)  # No free room anywhere.
+	modal.add_child(panel)
+	return modal
+
+
+## NS20: a menu button reaches into the dock from the scope-side: the card ends 8 dp before it.
+func test_a_button_reaching_into_the_dock_cuts_the_card_short_of_it() -> void:
+	var modal: Control = _full_modal()
+	var button: Button = Button.new()
+	button.position = Vector2(1150.0, 150.0)
+	button.size = Vector2(100.0, 48.0)
+	modal.add_child(button)
+	var plate: GuideModalDock.Plate = GuideModalDock.Plate.new()
+	var stood: Rect2 = _stand(modal, plate)
+	assert_float(stood.position.x).is_equal(DOCK.position.x)
+	assert_float(stood.end.x).is_equal(button.position.x - 8.0 * DP)
+	assert_float(stood.size.x).is_less(DOCK.size.x)
+	assert_float(stood.size.y).is_equal(DOCK.size.y)
+	assert_bool(plate.opaque).is_true()
+
+
+func test_with_no_room_the_dock_is_returned_as_it_is() -> void:
+	var modal: Control = _full_modal()
+	var button: Button = Button.new()
+	button.position = Vector2(1150.0, 150.0)
+	button.size = Vector2(100.0, 48.0)
+	modal.add_child(button)
+	var plate: GuideModalDock.Plate = GuideModalDock.Plate.new()
+	assert_that(_stand(modal, plate, false)).is_equal(DOCK)
+	assert_bool(plate.opaque).is_true()  # A modal holds the target: the plate is opaque.
