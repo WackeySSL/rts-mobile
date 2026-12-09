@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
-## The Rank screen's PROGRESS section (plan P673e, ADR 0054 section 8): the wins grid equals the
-## career numbers, a locked cell shows the lock and its rank, the stat lines equal the career, the
-## two sections sit side by side exactly where the measured width fits (never by orientation), and
-## nothing is clipped or past the safe area at the six sizes in both orientations.
+## The Rank screen's RECORD tab (plan P673e, ADR 0054 section 8; a tab from plan row NS16a): the
+## wins grid equals the career numbers, a locked cell shows the lock and its rank, the stat lines
+## equal the career, and on the tab nothing is clipped or past the column at the six sizes in both
+## orientations.
 
 const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
 const SAVE_SCRIPT: String = "res://game/meta/save_service.gd"
@@ -134,32 +134,18 @@ func test_every_control_of_the_section_lets_a_drag_through() -> void:
 		)
 
 
-func test_the_sections_share_a_row_exactly_where_the_width_fits_at_the_six_sizes() -> void:
-	var sides: Dictionary[bool, int] = {true: 0, false: 0}
+func test_the_record_tab_fits_the_column_at_the_six_sizes() -> void:
 	for size: Vector2i in ScreenSizes.ALL:
 		await _open(_profile_with_window(size))
+		_screen.tabs.select(RankScreen.TAB_RECORD)
+		for _frame: int in range(3):
+			await await_idle_frame()
 		var label: String = str(size)
-		var pair: BoxContainer = _screen.find_child("Pair", true, false) as BoxContainer
-		assert_object(pair).override_failure_message(label).is_not_null()
-		var fits: bool = _fits()
-		assert_bool(pair.vertical).override_failure_message(label).is_equal(not fits)
-		sides[fits] += 1
 		var safe: Rect2 = UiScale.safe_rect_base().grow(TOLERANCE_PX)
 		var column: Rect2 = _screen.column.get_global_rect()
-		var room: float = _screen.column_room_px()
-		assert_float(column.size.x).override_failure_message(label).is_less_equal(
-			maxf(room, _screen.column.custom_minimum_size.x) + TOLERANCE_PX
-		)
-		var top: Control = _screen.column.get_child(0) as Control
-		var want_y: float = _screen.scroll.get_global_rect().position.y + UiScale.dp(12.0)
-		(
-			assert_float(top.get_global_rect().position.y)
-			. override_failure_message("%s: the first heading is not at the top margin" % label)
-			. is_equal_approx(want_y, 2.0)
-		)
 		_assert_cells_align(label)
 		var seen: Array[Control] = []
-		_controls(_screen._progress, seen)
+		_controls(_screen.record, seen)
 		for control: Control in seen:
 			var rect: Rect2 = control.get_global_rect()
 			var inside: bool = (
@@ -181,32 +167,8 @@ func test_the_sections_share_a_row_exactly_where_the_width_fits_at_the_six_sizes
 					. override_failure_message("%s: %s clipped" % [label, text.text])
 					. is_greater_equal(text.get_combined_minimum_size().x - TOLERANCE_PX)
 				)
-		if fits:
-			var left: Rect2 = (pair.get_child(0) as Control).get_global_rect()
-			var right: Rect2 = (pair.get_child(1) as Control).get_global_rect()
-			assert_float(left.end.x).override_failure_message(label).is_less_equal(
-				right.position.x + TOLERANCE_PX
-			)
 		_close()
 		UiScale.clear_override()
-	assert_int(sides[true]).is_greater(0)
-	assert_int(sides[false]).is_greater(0)
-
-
-func test_the_pair_follows_the_window_as_it_turns_between_the_sizes() -> void:
-	await _open(_profile_with_window(ScreenSizes.ALL[0]))
-	var pair: BoxContainer = _screen.find_child("Pair", true, false) as BoxContainer
-	var seen: Dictionary[bool, int] = {true: 0, false: 0}
-	for size: Vector2i in ScreenSizes.ALL:
-		var profile: UiMetrics = _profile_with_window(size)
-		UiScale.set_override(profile)
-		get_window().size = profile.window_size
-		for _frame: int in range(3):
-			await await_idle_frame()
-		assert_bool(pair.vertical).override_failure_message(str(size)).is_equal(not _fits())
-		seen[_fits()] += 1
-	assert_int(seen[true]).is_greater(0)
-	assert_int(seen[false]).is_greater(0)
 
 
 ## Every cell of a level column has one x and one width, locked or not.
@@ -229,14 +191,6 @@ func _assert_cells_align(label: String) -> void:
 				. override_failure_message("%s: %s cells differ in width" % [label, level])
 				. is_equal_approx(widths[0], TOLERANCE_PX)
 			)
-
-
-## True where the safe width holds two sections and the gap (the screen's own rule).
-func _fits() -> bool:
-	return (
-		_screen.column_room_px()
-		>= 2.0 * UiScale.dp(RankScreen.SECTION_DP) + UiScale.dp(RankScreen.GAP_DP)
-	)
 
 
 func _section(lessons: PackedStringArray) -> RankProgressSection:

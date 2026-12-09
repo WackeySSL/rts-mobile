@@ -54,6 +54,7 @@ const CASES: Array[Dictionary] = [
 	{"id": &"play", "kind": MENU, "classes": [&"MenuLevel", &"PlayLevel"], "routes": [&"play"]},
 	{"id": &"more", "kind": MENU, "classes": [&"MoreLevel"], "routes": [&"more"]},
 	{"id": &"skirmish", "kind": MENU, "classes": [&"MapSelect"], "routes": [&"skirmish"]},
+	{"id": &"skirmish_picker", "kind": MENU, "classes": [&"SkirmishPicker"], "routes": []},
 	{"id": &"missions", "kind": MENU, "classes": [&"MissionsScreen"], "routes": [&"missions"]},
 	{"id": &"briefing", "kind": MENU, "classes": [&"MissionBriefing"], "routes": []},
 	{"id": &"rank", "kind": MENU, "classes": [&"RankScreen"], "routes": [&"rank"]},
@@ -119,8 +120,6 @@ const EXEMPT: Dictionary[String, String] = {
 ## longer does fails its test with "remove <case> from STILL_SCROLLS". Each screen row removes its
 ## own entries, and NS23 pins the list empty.
 const STILL_SCROLLS: Dictionary[StringName, StringName] = {
-	&"skirmish": &"NS13",
-	&"briefing": &"NS15",
 	&"rank": &"NS16",
 	&"tutorial": &"NS19",
 	# The sell question of the command bar is wider than the upright phone (NS20 owns the dialogs).
@@ -268,11 +267,12 @@ static func allowed_problems(scroll: ScrollContainer, label: String) -> Array[St
 	return out
 
 
-## The states a screen can be walked through without knowing it: each tab of every tab bar, and
-## every page of every pager (the first button named PAGER_NEXT, pressed until it is spent). `visit`
-## is a coroutine taking a label and returning the problems of the state it stands in. A paged
-## walk also fails when a button appears on two pages: each item is on exactly one page. Returns
-## every problem found; a screen with neither tabs nor a pager has nothing to walk and returns [].
+## The states a screen can be walked through without knowing it: each tab of every tab bar, every
+## value of every `MenuStepper`, and every page of every pager (the first button named PAGER_NEXT,
+## pressed until it is spent). `visit` is a coroutine taking a label and returning the problems of
+## the state it stands in. A paged walk also fails when a button appears on two pages: each item is
+## on exactly one page. Returns every problem found; a screen with no tabs, stepper or pager has
+## nothing to walk and returns [].
 static func walk_states(screen: Node, label: String, visit: Callable) -> Array[String]:
 	var out: Array[String] = []
 	for tabs: Node in _tab_bars(screen):
@@ -285,9 +285,21 @@ static func walk_states(screen: Node, label: String, visit: Callable) -> Array[S
 			button.pressed.emit()
 			await frames(2)
 			out.append_array(await visit.call("%s tab %s" % [label, button.name]))
+	for node: Node in screen.find_children("*", "MenuStepper", true, false):
+		out.append_array(await _walk_stepper(node as MenuStepper, label, visit))
 	var next: BaseButton = screen.find_child(PAGER_NEXT, true, false) as BaseButton
 	if next != null:
 		out.append_array(await _walk_pages(screen, next, label, visit))
+	return out
+
+
+## Every value of one stepper, stepped to with its next arrow and round to where it began.
+static func _walk_stepper(stepper: MenuStepper, label: String, visit: Callable) -> Array[String]:
+	var out: Array[String] = []
+	for index: int in stepper.count:
+		stepper.next.pressed.emit()
+		await frames(2)
+		out.append_array(await visit.call("%s %s %d" % [label, stepper.caption.text, index + 1]))
 	return out
 
 
