@@ -83,6 +83,27 @@ func test_the_degenerate_layouts_give_the_oracles_rect() -> void:
 	_same(REGION, [Rect2(0.0, 0.0, 360.0, 300.0), Rect2(0.0, 340.0, 360.0, 300.0)])
 	_same(REGION, [Rect2(10.0, 10.0, 340.0, 400.0)])
 	_same(REGION, [], Vector2(400.0, 700.0), Vector2(0.0, 0.0))  # No cap, no least.
+	var left_of: Array[Rect2] = [Rect2(-120.0, 100.0, 60.0, 200.0), Rect2(40.0, 360.0, 200.0, 40.0)]
+	_same(REGION, left_of)  # A rect wholly left of the region.
+
+
+## A rect starting right of the region joins a lower band and widens its run (the sweep's last gap
+## ends at that rect): the scan of a top goes on, as the old one did.
+func test_a_rect_right_of_the_region_gives_the_oracles_rect() -> void:
+	var small: Rect2 = Rect2(0.0, 0.0, 100.0, 100.0)
+	var taken: Array[Rect2] = [Rect2(30.0, 0.0, 40.0, 100.0), Rect2(150.0, 80.0, 10.0, 10.0)]
+	for mirror: bool in [false, true]:
+		var want: Rect2 = Oracle.find(
+			small, taken, 0.0, Vector2(1000.0, 1000.0), Vector2(50.0, 10.0), mirror
+		)
+		var got: Rect2 = GuideFreeRect.find(
+			small, taken, 0.0, Vector2(1000.0, 1000.0), Vector2(50.0, 10.0), mirror
+		)
+		assert_that(got).is_equal(want)
+	# The coach card sideways: the safe rect of a 640 x 360 view, a button in the right inset.
+	var safe: Rect2 = Rect2(44.0, 12.0, 552.0, 336.0)
+	var inset: Array[Rect2] = [Rect2(160.0, 0.0, 310.0, 360.0), Rect2(608.0, 250.0, 28.0, 28.0)]
+	_same(safe, inset, Vector2(280.0, 216.0), Vector2(120.0, 48.0))
 
 
 ## Two edges half a pixel apart, the lower one freeing the whole width: each distinct edge counts.

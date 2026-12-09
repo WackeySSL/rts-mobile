@@ -11,8 +11,10 @@ extends RefCounted
 ## `mirror`) and at the top of its band, so it stays beside the control it serves. An empty rect
 ## when none is big enough. The scan is over the bands between two distinct band edges, about
 ## O(n^2) bands at worst, each one linear sweep; it runs when the layout changes, never per frame.
-## For one top, a lower bottom only adds blocks, so the run never widens: the scan of that top
-## stops once no lower bottom can be wide enough or win (the same test as the winner's).
+## For one top, a lower bottom only adds blocks, so the run never widens while every block starts
+## at or before the region's right end: the scan of that top then stops once no lower bottom can be
+## wide enough or win (the same test as the winner's). A block starting past the end widens the run
+## when it joins (the sweep's last gap ends at it), so with one the scan goes on as before.
 static func find(
 	region: Rect2, taken: Array[Rect2], gap: float, cap: Vector2, least: Vector2, mirror: bool
 ) -> Rect2:
@@ -26,6 +28,7 @@ static func find(
 		if edges.is_empty() or cut != edges[edges.size() - 1]:
 			edges.append(cut)  # A repeated edge only repeats bands, which never win again.
 	var blocks: Blocks = Blocks.new(taken, gap)
+	var bounded: bool = blocks.lefts.is_empty() or blocks.lefts[-1] <= region.end.x
 	var deepest: float = edges[edges.size() - 1]
 	var best: Rect2 = Rect2()
 	var best_area: float = 0.0
@@ -39,7 +42,9 @@ static func find(
 			var run: Vector2 = blocks.widest_run(region, top, edges[last])
 			var width: float = minf(run.y - run.x, cap.x)
 			if width < least.x - 0.01 or width * tallest <= best_area + 0.01:
-				break  # No lower bottom is wider, so none fits or wins.
+				if bounded:
+					break  # No lower bottom is wider, so none fits or wins.
+				continue
 			var area: float = width * minf(height, cap.y)
 			if area <= best_area + 0.01:
 				continue
