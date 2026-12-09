@@ -396,13 +396,13 @@ static func _dock(world: World, at: int, move_class: int) -> Vector2i:
 ## The pure rule of `_dock` (P697g: the AI ranks a refinery's sites by it, over the costs it
 ## knows): the dock tile `origin + dock` of a footprint at `origin` of `size` (the dock offset
 ## already turned to the building's facing), or, when that tile is closed for `move_class` in
-## `costs` (`ProductionSpawn.open_at`), the first open tile of the ring walked from it
-## (`ProductionSpawn.ring_walk`, counter-clockwise when `back`), or the dock itself when the ring
-## has none. A dock tile off the map is closed, as water is (row 127: its cell index would wrap to
-## the next line). An open dock tile that no tanker can enter (row 133: none of its 4 neighbours
-## outside the footprint is open, `dock_enterable`) is a pocket: the walk starts at the ring tile
-## after it, so the dock comes last. (x, y) is the tile; z the ring tiles looked at (0 for an open
-## dock).
+## `costs` (`ProductionSpawn.open_at`), the first open tile of the ring walked from it (the walk
+## of `ProductionSpawn.ring_walk`, counter-clockwise when `back`), or the dock itself when the
+## ring has none. A dock tile off the map is closed, as water is (row 127: its cell index would wrap
+## to the next line). An open tile no tanker can step onto (row 133: none of its 4 neighbours
+## outside the footprint is open, `dock_enterable`) is a pocket: the walk passes it, the dock tile
+## too, and takes the first pocket only when every open ring tile is one. (x, y) is the tile; z the
+## ring tiles looked at (0 for an open dock).
 static func dock_point(
 	origin: Vector2i,
 	size: Vector2i,
@@ -415,20 +415,35 @@ static func dock_point(
 ) -> Vector3i:
 	var tile: Vector2i = origin + dock
 	var on_map: bool = tile.x >= 0 and tile.y >= 0 and tile.x < cols and tile.y < lines
-	var open: bool = (
-		on_map and ProductionSpawn.open_at(costs, move_class, cols, lines, tile.y * cols + tile.x)
-	)
-	if open and dock_enterable(tile, origin, size, costs, move_class, cols, lines):
+	if (
+		on_map
+		and ProductionSpawn.open_at(costs, move_class, cols, lines, tile.y * cols + tile.x)
+		and dock_enterable(tile, origin, size, costs, move_class, cols, lines)
+	):
 		return Vector3i(tile.x, tile.y, 0)
-	var start: Vector2i = dock
-	if open:
-		start = _ring_after(origin, size, tile, back) - origin
-	var ring: Vector3i = ProductionSpawn.ring_walk(
-		origin, size, start, back, costs, move_class, cols, lines
-	)
-	if ring.x >= 0:
-		return ring
-	return Vector3i(tile.x, tile.y, ring.z)
+	var length: int = ProductionSpawn.ring_length(size)
+	var first: int = 0
+	for at: int in length:
+		if ProductionSpawn.ring_tile(origin, size, at) == tile:
+			first = at
+			break
+	var pocket: Vector2i = Vector2i(-1, -1)
+	var scanned: int = 0
+	for step: int in length:
+		var at: int = (first + length - step) % length if back else (first + step) % length
+		var ring: Vector2i = ProductionSpawn.ring_tile(origin, size, at)
+		if ring.x < 0 or ring.y < 0 or ring.x >= cols or ring.y >= lines:
+			continue
+		scanned += 1
+		if not ProductionSpawn.open_at(costs, move_class, cols, lines, ring.y * cols + ring.x):
+			continue
+		if dock_enterable(ring, origin, size, costs, move_class, cols, lines):
+			return Vector3i(ring.x, ring.y, scanned)
+		if pocket.x < 0:
+			pocket = ring
+	if pocket.x >= 0:
+		return Vector3i(pocket.x, pocket.y, scanned)
+	return Vector3i(tile.x, tile.y, scanned)
 
 
 ## Whether a tanker of `move_class` can step onto the dock `tile` of a footprint at `origin` of
@@ -458,18 +473,6 @@ static func dock_enterable(
 		if ProductionSpawn.open_at(costs, move_class, cols, lines, y * cols + x):
 			return true
 	return false
-
-
-## The ring tile after `tile` on the ring of a footprint at `origin` of `size`, in the walk's
-## direction (counter-clockwise when `back`); `tile` itself when it is not on the ring.
-static func _ring_after(origin: Vector2i, size: Vector2i, tile: Vector2i, back: bool) -> Vector2i:
-	var length: int = ProductionSpawn.ring_length(size)
-	for at: int in length:
-		if ProductionSpawn.ring_tile(origin, size, at) == tile:
-			return ProductionSpawn.ring_tile(
-				origin, size, (at + (length - 1 if back else 1)) % length
-			)
-	return tile
 
 
 ## The raw dock tile of row `at`: its footprint's origin plus the type's dock offset turned to the

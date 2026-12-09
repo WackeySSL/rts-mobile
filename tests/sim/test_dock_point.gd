@@ -83,12 +83,13 @@ func test_a_dock_off_the_map_edge_is_closed_and_walks_the_ring() -> void:
 	assert_array([none.x, none.y, none.z]).is_equal([7, 3, 0])
 
 
-## Row 133: the dock tile of kestrel_flats 56 seed 24 (both seats, mirrored), cut from the map
-## (rows 40-47, columns 0-15; the refinery's footprint at columns 6-8, rows 43-45, left as grass as
-## the AI's costs have it). Its dock (9, 43) is open, but rock closes its north, east and south and
-## the refinery its west: a pocket no tanker can enter, where a full tanker coming from the west
-## waited for the rest of the match. It is skipped now: the walk starts at the ring tile after it,
-## and the point it gives can be entered.
+## Row 133: the refinery of kestrel_flats 56 seed 24 (both seats, mirrored), cut from the map (rows
+## 40-47, columns 0-15; the footprint at columns 6-8, rows 43-45, left as grass as the AI's costs
+## have it). Its dock tile (9, 44) is rock, and the ring walk's first open tile, (9, 43), is a
+## pocket: rock to its north, east and south, the refinery to its west. A full tanker coming from
+## the west had no route to it and waited for the rest of the match. The walk passes the pocket
+## now, in both directions, and so does a dock tile that is itself the pocket; the point it gives
+## can be entered.
 func test_a_dock_in_a_pocket_walks_the_ring_and_an_open_dock_stays() -> void:
 	var rows: Array[String] = [
 		".........###....",
@@ -104,20 +105,64 @@ func test_a_dock_in_a_pocket_walks_the_ring_and_an_open_dock_stays() -> void:
 	var costs: PackedByteArray = world.move_cost
 	var origin: Vector2i = Vector2i(6, 3)
 	var size: Vector2i = Vector2i(3, 3)
-	var dock: Vector2i = Vector2i(3, 0)
 	assert_bool(Harvest.dock_enterable(Vector2i(9, 3), origin, size, costs, 1, 16, 8)).is_false()
-	for back: bool in [false, true]:
-		var point: Vector3i = Harvest.dock_point(origin, size, dock, back, costs, 1, 16, 8)
-		var tile: Vector2i = Vector2i(point.x, point.y)
-		assert_bool(tile == Vector2i(9, 3)).override_failure_message(str(back)).is_false()
-		assert_int(point.z).is_greater(0)
-		assert_bool(ProductionSpawn.open_at(costs, 1, 16, 8, tile.y * 16 + tile.x)).is_true()
-		assert_bool(Harvest.dock_enterable(tile, origin, size, costs, 1, 16, 8)).is_true()
+	for dock: Vector2i in [Vector2i(3, 1), Vector2i(3, 0)]:
+		for back: bool in [false, true]:
+			var point: Vector3i = Harvest.dock_point(origin, size, dock, back, costs, 1, 16, 8)
+			var tile: Vector2i = Vector2i(point.x, point.y)
+			var case: String = "dock %s back %s: %s" % [dock, back, tile]
+			assert_bool(tile == Vector2i(9, 3)).override_failure_message(case).is_false()
+			assert_int(point.z).is_greater(0)
+			assert_bool(ProductionSpawn.open_at(costs, 1, 16, 8, tile.y * 16 + tile.x)).is_true()
+			(
+				assert_bool(Harvest.dock_enterable(tile, origin, size, costs, 1, 16, 8))
+				. override_failure_message(case)
+				. is_true()
+			)
+	# The walk before row 133 took the pocket (the seat's walk goes back, two tiles looked at).
+	var old: Vector3i = ProductionSpawn.ring_walk(
+		origin, size, Vector2i(3, 1), true, costs, 1, 16, 8
+	)
+	assert_array([old.x, old.y, old.z]).is_equal([9, 3, 2])
 	# The control: the same refinery with its east side open keeps its dock, no ring tile looked at.
 	rows[3] = "................"
 	var open: World = Worlds.world(rows)
-	var kept: Vector3i = Harvest.dock_point(origin, size, dock, false, open.move_cost, 1, 16, 8)
+	var kept: Vector3i = Harvest.dock_point(
+		origin, size, Vector2i(3, 0), false, open.move_cost, 1, 16, 8
+	)
 	assert_array([kept.x, kept.y, kept.z]).is_equal([9, 3, 0])
+
+
+## When every open ring tile is a pocket, the walk keeps the first of them in its own direction, the
+## tile the walk before row 133 took.
+func test_a_ring_of_pockets_keeps_the_first_open_tile() -> void:
+	var rows: Array[String] = [
+		"#######",
+		"#.....#",
+		"#.....#",
+		"#.....#",
+		"#.....#",
+		"#.....#",
+		"#######",
+	]
+	var world: World = Worlds.world(rows)
+	var origin: Vector2i = Vector2i(2, 2)
+	var size: Vector2i = Vector2i(3, 3)
+	var rock: int = world.terrain_ids.find(&"rock")
+	# Close every ring tile but the corners (1, 1) and (5, 5): their sides are closed too.
+	for at: int in ProductionSpawn.ring_length(size):
+		var ring: Vector2i = ProductionSpawn.ring_tile(origin, size, at)
+		if ring != Vector2i(1, 1) and ring != Vector2i(5, 5):
+			world.set_terrain(ring.y * 7 + ring.x, rock)
+	for back: bool in [false, true]:
+		var point: Vector3i = Harvest.dock_point(
+			origin, size, Vector2i(1, 3), back, world.move_cost, 1, 7, 7
+		)
+		var old: Vector3i = ProductionSpawn.ring_walk(
+			origin, size, Vector2i(1, 3), back, world.move_cost, 1, 7, 7
+		)
+		assert_array([point.x, point.y]).is_equal([old.x, old.y])
+		assert_int(point.z).is_equal(ProductionSpawn.ring_length(size))
 
 
 ## `dock_enterable` reads the 4 neighbours outside the footprint, on the map: one open side is
