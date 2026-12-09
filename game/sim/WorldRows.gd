@@ -111,6 +111,19 @@ static func _append_columns(
 	world.field_best.append(0x3FFFFFFF)  # No field cost yet; equals FlowField.UNREACHED.
 	world.field_stall.append(0)
 	world.field_near.append(0x3FFFFFFF)  # No record yet; equals FlowField.UNREACHED.
+	world.stagger.append(_next_stagger(world, owner))
+
+
+## The next ordinal of `owner`'s spawns (its `stagger`), counted up in `spawned`, which grows to hold
+## any owner a spawn names (before `prepare` every owner is allowed; the neutral 0 has a slot too).
+## Add_unit and insert_row both take one, so a squad that leaves a carrier gets a fresh ordinal.
+static func _next_stagger(world: World, owner: int) -> int:
+	var slot: int = maxi(owner, 0)
+	if slot >= world.spawned.size():
+		world.spawned.resize(slot + 1)
+	var ordinal: int = world.spawned[slot]
+	world.spawned[slot] = ordinal + 1
+	return ordinal
 
 
 ## Appends the `kind` record (SPAWNED) of row `row` to `events` (ADR 0007 section 10), in place.

@@ -39,7 +39,7 @@
 // Range. The pass is exact in int64 while the positions stay within 10^9 milli-tiles of the origin in both axes (a million
 // tiles; a map is a few hundred), so that d2 = dx*dx + dy*dy of any two units stays below 2^63 (at most 8 * 10^18), and while
 // a reach, an acquire range or a minimum range is below 2^31 (an int32 element, whose square is below 2^62), and while
-// `tick + id` stays below 2^63 (the tick is a match counter, a few million at the most). The vision rule adds no product that
+// `tick + id` (and `tick + stagger`) stays below 2^63 (the tick is a match counter, a few million at the most). The vision rule adds no product that
 // can overflow: a fog whose sides do not make its cells (`cols * rows == cells`, tested by division, as FogUpdate.run and
 // the FOG kernel test it) is no fog at all and every cell is seen, and a player's block is `(owner - 1) * cells` only for an
 // owner in 1..player_count, where the size of `visible` (`player_count * cells`, checked on entry) bounds it. Past the range the
@@ -57,7 +57,7 @@ namespace targeting {
 // The per-row columns of the World that the pass reads or writes (World.ROW_ARRAYS). A row is an index in ascending id
 // order, and every column has one entry per row.
 struct Rows {
-	ArrayView<const int32_t> unit_id, owner, type_index, pos_x, pos_y, stance, exit_left;
+	ArrayView<const int32_t> unit_id, owner, type_index, pos_x, pos_y, stance, stagger, exit_left;
 	ArrayView<int32_t> goal_x, goal_y, order, order_target, target, nav_mode, nav_cell, field, nav_next, best_dist, stall;
 	ArrayView<int32_t> field_best, field_stall, field_near; // the field yield (P697f), reset with the rest
 };
