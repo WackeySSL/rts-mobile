@@ -35,4 +35,30 @@ static func leaks(tree: SceneTree) -> Array[String]:
 		found.append("WorldSort.bake_through is still set (a suite without AtlasCache.end)")
 	if tree.current_scene != null:
 		found.append("current_scene is %s" % [tree.current_scene.name])
+	found.append_array(ad_service_leaks(tree))
+	return found
+
+
+## What a suite left on the live `/root/AdService` autoload: a banner request still open, a banner
+## up or alive, or a consent answer. A banner band asks the autoload, so any of these shows up as
+## an ad band in a later suite's pause menu or main menu. The autoload starts with consent unknown
+## and no request, so anything else is a suite's leftover. Empty without the autoload.
+static func ad_service_leaks(tree: SceneTree) -> Array[String]:
+	var found: Array[String] = []
+	var ads: Node = tree.root.get_node_or_null("AdService")
+	if ads == null:
+		return found
+	var requests: int = int(ads.get("_banner_requests"))
+	if requests != 0:
+		found.append(
+			"AdService has %d banner requests open (a band never left the tree)" % requests
+		)
+	if bool(ads.get("_banner_alive")) or bool(ads.get("_banner_shown")):
+		found.append("AdService has a banner up")
+	if int(ads.call("banner_height_dp")) != 0:
+		found.append(
+			"AdService reports a banner height of %d dp" % int(ads.call("banner_height_dp"))
+		)
+	if int(ads.call("consent_state")) != AdService.ConsentState.UNKNOWN:
+		found.append("AdService has a consent answer (a suite asked the autoload for consent)")
 	return found

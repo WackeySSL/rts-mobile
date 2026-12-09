@@ -310,51 +310,25 @@ func test_turning_the_device_keeps_the_stack_on_every_short_screen() -> void:
 
 ## Tutorial scrolls where its column is taller than the window; at least one covered size must
 ## scroll, or the turn test above would never hold a position.
-func test_the_tutorial_screen_fits_at_every_size_and_keeps_its_scroll_through_a_turn() -> void:
+## The tutorial never scrolls (plan row NS19): at every profile it fits, and on notch_design (the
+## one that scrolled last) the scroll has no range, before and after a turn upright and back; the
+## stack is still main menu -> Tutorial.
+func test_the_tutorial_screen_fits_at_every_size_and_never_scrolls() -> void:
 	await _check_every_size(TUTORIAL, false)
-	# It scrolls only where the window is short: the small landscape phones. A short portrait
-	# window (the phone's safe area cut down) gives a second scrolling size for the other way.
-	# P605 re-pin: Inter wraps the lesson text into fewer lines than Chakra Petch did, so the column
-	# is a little shorter and android_6in (719 dp page) no longer scrolls; notch_design (the same
-	# window with the design's insets) still does (73 px), so the turn starts from that one.
 	var landscape: UiMetrics = UiProfiles.by_name(&"notch_design")
 	var upright: UiMetrics = _profile_with_window(
 		Vector2i(landscape.window_size.y, landscape.window_size.x)
 	)
-	var short: UiMetrics = UiProfiles.with_safe_area(
-		upright, Rect2i(0, 0, upright.window_size.x, 460)
-	)
-	var kept_same: int = await _scroll_through_turn(landscape, short, "landscape -> short")
-	var clamped: int = await _scroll_through_turn(short, landscape, "short -> landscape")
-	# A scroll that fits both is kept as it was; one that no longer fits is cut to the new range.
-	assert_int(kept_same).override_failure_message("landscape -> short").is_greater(0)
-	assert_int(clamped).override_failure_message("short -> landscape").is_greater(0)
-
-
-## Tutorial over the main menu at `from`, scrolled to its foot, turned to `to`: the stack is still
-## main menu -> Tutorial and the scroll is the same, or the new maximum when that shrank.
-## Returns the position it ended at (the test demands it is not 0: a held one).
-func _scroll_through_turn(from: UiMetrics, to: UiMetrics, label: String) -> int:
-	await _open(TUTORIAL, from)
-	var screen: MenuScreen = _screen
-	var scroll: ScrollContainer = _screen.scroll
-	var bar: VScrollBar = scroll.get_v_scroll_bar()
-	scroll.scroll_vertical = maxi(floori(bar.max_value - bar.page), 0)
-	await await_idle_frame()
-	var kept: int = scroll.scroll_vertical
-	assert_int(kept).override_failure_message(label + " scrolled").is_greater(0)
-	await _turn(to)
-	_assert_same_stack(label + " turned", screen, 2, TUTORIAL)
-	var expected: int = mini(kept, maxi(floori(bar.max_value - bar.page), 0))
-	(
-		assert_int(scroll.scroll_vertical)
-		. override_failure_message("%s: kept %d, expected %d" % [label, kept, expected])
-		. is_equal(expected)
-	)
-	var ended: int = scroll.scroll_vertical
-	_close()
-	UiScale.clear_override()
-	return ended
+	for pair: Array in [[landscape, upright, "landscape ->"], [upright, landscape, "upright ->"]]:
+		await _open(TUTORIAL, pair[0])
+		var screen: MenuScreen = _screen
+		var bar: VScrollBar = _screen.scroll.get_v_scroll_bar()
+		assert_float(bar.max_value - bar.page).override_failure_message(pair[2]).is_less_equal(0.5)
+		await _turn(pair[1])
+		_assert_same_stack(pair[2] + " turned", screen, 2, TUTORIAL)
+		assert_float(bar.max_value - bar.page).override_failure_message(pair[2]).is_less_equal(0.5)
+		_close()
+		UiScale.clear_override()
 
 
 ## The kind at every profile: the layout checks; `must_scroll` also demands a scroll range.

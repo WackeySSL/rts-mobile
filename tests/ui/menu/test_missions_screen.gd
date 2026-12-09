@@ -262,8 +262,8 @@ func test_rows_fill_down_each_column_page_by_page() -> void:
 					var label: String = "%d %s p%d slot %d" % [count, key, page, slot]
 					var here: Rect2 = _screen.row(ids[first + slot]).get_global_rect()
 					var top: Rect2 = _screen.row(ids[first]).get_global_rect()
-					var column: int = slot / list.rows()
-					var row: int = slot % list.rows()
+					var column: int = slot / list.page_rows()
+					var row: int = slot % list.page_rows()
 					var step: Vector2 = here.position - top.position
 					assert_bool(column == 0).override_failure_message(label).is_equal(
 						is_zero_approx(step.x)

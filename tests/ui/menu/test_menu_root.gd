@@ -168,6 +168,9 @@ func _open(defaults: bool, pending: StringName, size: Vector2i, slide: bool = fa
 	root.routes = _routes
 	root.register_defaults = defaults
 	root.take_pending = func() -> StringName: return pending
+	# Without this the root binds the `/root/AdService` autoload's consent retry, and the autoload
+	# keeps the answer (consent YES, so a later suite's ad band gets a banner) after the suite.
+	root.retry_consent = func() -> void: pass
 	_menu.add_child(root)
 	add_child(_menu)
 	await await_idle_frame()
