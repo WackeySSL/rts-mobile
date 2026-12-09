@@ -64,12 +64,13 @@ func test_a_look_counts_every_ore_cell_and_a_harvester_with_no_cell_looks_each_r
 	world.ore_amount.fill(0)  # Nothing to take: the harvester keeps looking.
 	var id: int = Worlds.add_harvester(world, 1, 5500, 3500)
 	var looks: Array[int] = []
-	for tick: int in 46:
+	var period: int = world.harvest_retry_ticks
+	var first_look: int = Worlds.turn(world, 0, id, period)
+	for tick: int in first_look + 2 * period + 1:  # Three turns, from the first one.
 		Worlds.step(world)
 		if world.stats[World.Stat.ORE_SCANNED] > 0:
 			looks.append(tick)
 			assert_int(world.stats[World.Stat.ORE_SCANNED]).is_equal(4)  # Every cell, even empty.
-	var period: int = world.harvest_retry_ticks
 	assert_array(looks).is_equal(
 		[
 			Worlds.turn(world, 0, id, period),

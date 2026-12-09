@@ -72,18 +72,20 @@ func test_a_harvester_the_player_moved_resumes_on_its_turn_once_its_order_has_en
 	assert_int(world.nav_mode[row]).is_equal(World.NavMode.DIRECT)
 
 
-func test_harvesters_stopped_together_resume_on_the_turns_of_their_own_ids() -> void:
+func test_harvesters_stopped_together_resume_on_the_turns_of_their_own_staggers() -> void:
 	var world: World = _world()
 	var first: int = Worlds.add_harvester(world, 1, CENTRE_A.x, CENTRE_A.y, MINE, 0, 0, 100)
 	var second: int = Worlds.add_harvester(world, 1, CENTRE_A.x, CENTRE_A.y, UNLOAD, 0, 0, 50)
 	var period: int = world.harvest_resume_ticks
+	# Staggers 2 and 1: the stop is in tick 0, and stagger 0 would resume in that very step.
+	world.stagger[world.index_of(first)] = 2
 	var turns: Dictionary[int, int] = {
-		first: Worlds.turn(world, 0, first, period), second: Worlds.turn(world, 0, second, period)
+		first: Worlds.turn(world, 1, first, period), second: Worlds.turn(world, 1, second, period)
 	}
 	assert_int(turns[first]).is_not_equal(turns[second])
 	Worlds.send(world, [Command.stop(1, PackedInt32Array([first, second]))])
 	var seen: Dictionary[int, int] = {}
-	for tick: int in range(1, period):
+	for tick: int in range(1, 2 * period):  # The stop is tick 0: the turns count from tick 1.
 		Worlds.step(world)
 		for id: int in turns:
 			if not seen.has(id) and Worlds.mode_of(world, id) == SEEK:
