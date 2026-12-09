@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines
 class_name R149Probe
 extends RefCounted
 ## ROW 149 PROBE, LOGGING ONLY, NOT FOR MERGE. Why do neither side of ai-maps' kestrel_flats seed 2
@@ -38,6 +39,9 @@ var _visible: Array[int] = []
 var _closest_d2: int = 0x7FFFFFFF
 var _closest_text: String = "none"
 var _closest_tick: int = -1
+var _foot_placed: Dictionary = {}
+var _foot_done: Dictionary = {}
+var _flipped: Array[bool] = [false, false, false]
 
 
 func _init(log_path: String) -> void:
@@ -61,6 +65,8 @@ func observe(world: World, controllers: Array[AiController]) -> void:
 	_events(world, controllers)
 	_sights(world, controllers)
 	_structures(world, controllers)
+	_footprints(world)
+	_steps(world, controllers)
 	if tick >= FROM:
 		_closest(world)
 	if tick <= BUILD_TO and tick % ECON_EVERY == 0:
@@ -874,3 +880,124 @@ func _ring_steps(world: World, dist: PackedInt32Array, cell: int) -> int:
 			if steps >= 0 and (best < 0 or steps < best):
 				best = steps
 	return best
+
+
+## FOOT / PLACED: the footprint of every building when it is first seen and when it completes.
+func _footprints(world: World) -> void:
+	for row: int in world.unit_count():
+		var type: int = world.type_index[row]
+		if world.owner[row] == 0 or world.type_foot_w[type] <= 0:
+			continue
+		var id: int = world.unit_id[row]
+		var done: bool = world.build_left[row] == 0
+		if not _foot_placed.has(id) and not done:
+			_foot_placed[id] = true
+			_say("PLACED t=%d p=%d %s" % [world.tick, world.owner[row], _foot_text(world, row)])
+		if done and not _foot_done.has(id):
+			_foot_done[id] = true
+			_foot_placed[id] = true
+			_say("FOOT t=%d p=%d %s" % [world.tick, world.owner[row], _foot_text(world, row)])
+
+
+func _foot_text(world: World, row: int) -> String:
+	var type: int = world.type_index[row]
+	var origin: Vector2i = world.footprint_origin(row)
+	var width: int = world.type_foot_w[type]
+	var height: int = world.type_foot_h[type]
+	var tiles: String = ""
+	for dy: int in height:
+		for dx: int in width:
+			tiles += "(%d,%d)" % [origin.x + dx, origin.y + dy]
+	return (
+		"%s id=%d origin=(%d,%d) %dx%d tiles=%s"
+		% [_type_name(world, type), world.unit_id[row], origin.x, origin.y, width, height, tiles]
+	)
+
+
+## STEPS: the ground steps from each HQ to the other, per move class, every 15 ticks from 4950 to
+## 5175 and (to find a flip) every 15 ticks to 6000 and every 75 after; the first -1 prints a map.
+func _steps(world: World, controllers: Array[AiController]) -> void:
+	var tick: int = world.tick
+	var show: bool = tick >= 4950 and tick <= 5175
+	if not show and tick > 6000 and tick % 75 != 0:
+		return
+	if not show and tick < 4500 and tick % 75 != 0:
+		return
+	for index: int in controllers.size():
+		var player: int = index + 1
+		var own: int = _hq_row(world, controllers[index] as OpponentAi, player)
+		var other: int = _hq_row(world, controllers[1 - index] as OpponentAi, 3 - player)
+		if own < 0 or other < 0:
+			continue
+		var own_cell: int = world.cell_of(world.pos_x[own], world.pos_y[own])
+		var other_cell: int = world.cell_of(world.pos_x[other], world.pos_y[other])
+		var text: String = ""
+		var lost: bool = false
+		var first_dist: PackedInt32Array = PackedInt32Array()
+		for move_class: int in [
+			World.MoveClass.FOOT, World.MoveClass.WHEELED, World.MoveClass.TRACKED
+		]:
+			var dist: PackedInt32Array = _walk(world, move_class, own_cell)
+			var steps: int = _ring_steps(world, dist, other_cell)
+			text += " class%d=%d" % [move_class, steps]
+			if steps < 0:
+				lost = true
+			if move_class == World.MoveClass.TRACKED:
+				first_dist = dist
+		if show:
+			_say("STEPS t=%d p=%d%s" % [tick, player, text])
+		if lost and not _flipped[player]:
+			_flipped[player] = true
+			_say("STEPS t=%d p=%d FIRST -1:%s" % [tick, player, text])
+			_cut_map(world, player, own_cell, first_dist)
+
+
+## An ASCII map round player `player`'s pocket (rows 30..55 cols 0..40 for the bottom-left start,
+## rows 0..25 cols 15..55 for the top-right): building footprints with a symbol each (legend
+## below), # blocked terrain, . open and reachable from the HQ for tracked, , open but cut off.
+@warning_ignore("integer_division")
+func _cut_map(world: World, player: int, own_cell: int, dist: PackedInt32Array) -> void:
+	var cols: int = world.map_cols
+	var bottom: bool = own_cell / cols >= world.map_rows / 2
+	var row_lo: int = maxi(world.map_rows - 26, 0) if bottom else 0
+	var row_hi: int = world.map_rows - 1 if bottom else mini(25, world.map_rows - 1)
+	var col_lo: int = 0 if bottom else maxi(cols - 41, 0)
+	var col_hi: int = mini(40, cols - 1) if bottom else cols - 1
+	var cells: int = cols * world.map_rows
+	var marks: Dictionary = {}
+	var legend: Array[String] = []
+	var symbols: String = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+	for row: int in world.unit_count():
+		var type: int = world.type_index[row]
+		if world.owner[row] == 0 or world.type_foot_w[type] <= 0:
+			continue
+		var symbol: String = symbols[legend.size() % symbols.length()]
+		legend.append("%s = %s p%d" % [symbol, _foot_text(world, row), world.owner[row]])
+		var origin: Vector2i = world.footprint_origin(row)
+		for dy: int in world.type_foot_h[type]:
+			for dx: int in world.type_foot_w[type]:
+				marks[(origin.y + dy) * cols + origin.x + dx] = symbol
+	_say(
+		(
+			(
+				"CUTMAP p=%d rows %d..%d cols %d..%d (col index below is x; # blocked, . reachable, "
+				+ ", open but cut off, letters buildings)"
+			)
+			% [player, row_lo, row_hi, col_lo, col_hi]
+		)
+	)
+	for line: int in range(row_lo, row_hi + 1):
+		var text: String = ""
+		for column: int in range(col_lo, col_hi + 1):
+			var cell: int = line * cols + column
+			if marks.has(cell):
+				text += String(marks[cell])
+			elif world.move_cost[World.MoveClass.TRACKED * cells + cell] == 0:
+				text += "#"
+			elif dist[cell] >= 0:
+				text += "."
+			else:
+				text += ","
+		_say("CUTMAP %02d %s" % [line, text])
+	for entry: String in legend:
+		_say("CUTMAP legend " + entry)
