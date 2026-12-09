@@ -74,9 +74,6 @@ face (see "Wedge faces" under "Generated art"), and the eight models that used `
 stand-in for it use `slope=1`. The "Modelling notes" of both factions' units and of the Lumen
 Accord's buildings no longer warn about the bug; their frames and item cards are regenerated.
 
-**v1.15 (Phase 3, P207, Michael 2026-12-09, row 101)** adds the damage-stage ticks to every health bar
-("Health bars" says how); no art file changes.
-
 ## Look
 **Since ADR 0023 (Michael 2026-10-26) everything on the map is drawn in the isometric 2:1 view, flat
 shaded with three tones per face and one light from the north-west; see "Projection", "Light" and
@@ -3427,7 +3424,7 @@ rects, enemy bars are notched (Michael's answer 3, see Open points):
   notch over one continuous strip.
 - Fill length: x_end = 1 + max(1, round((W - 2) x hp / max_hp)) while hp > 0, so a living unit
   always shows 1 dp of fill. Every fill rect is clipped to x < x_end, so a bar fills from the left.
-- Damage-stage ticks (P207, v1.15): on every bar, own and enemy, units and buildings, one tick for each
+- Damage-stage ticks (P207, v1.135): on every bar, own and enemy, units and buildings, one tick for each
   line of `building_stage_percent` in `data/life_settings.tres` (67 and 34 today; units use the same
   lines on their bars, though their pictures change at `vehicle_stage_percent`). A tick is 1 dp wide and
   the interior high (4 dp), inside the edge, on the last fill column of a bar filled
@@ -4672,3 +4669,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-08 | v1.131 (P647a, lane s7, v1.130 is row 112's; Michael, 2026-12-08, "P647a ja"): the five Facet 2x2 buildings (`renew_barracks`, `renew_power`, `renew_engineering`, `renew_radar`, `renew_drone_dock`) are pre-rendered on their ArtModels' silhouettes in white ceramic, titanium, graphite and glass at the density of their Ironward counterparts: panel seams, mullions, ladders, bushings, facet joints, rails, pins and parked drones. Dark graphite paving pads (`hole`) under the yards give the 32 px spread; the Signal Mast's counterpart, the Facet radar, takes a matte team material (metallic 0.35, roughness 0.8) so its turning arrays never clip the key, and the drone dock a graphite housing over its bench lamp (ADR 0053's P647a note). |
 | 2026-12-08 | v1.132 (NS16b, lane s10, v1.131 is P647a's; ADR 0066, plan `docs/plans/2026-12-07-no-scroll-menus.md`): the Rank screen's wins grid uses `RankCell`, `RankCellOn` and `RankCellLocked`, the map card's three plates with 4 dp margins instead of 12, so three map rows fit the sideways floor; a locked cell reads the lock and "RANK n" on one line in `MenuFooterHint`. |
 | 2026-12-09 | v1.133 (P647b, lane s7, v1.131 is P647a's, v1.132 is NS16b's; Michael, 2026-12-08, "Tårne ok", the slim rail barrel included): the Facet rail cannon (`renew_defence`) and flak needle (`renew_aa`) are pre-rendered on their ArtModels' silhouettes, their heads in 16 directions, in white ceramic, titanium, graphite and glass: pilasters, hatch, louvres, a battery cabinet and roof solar tiles on the plinth; a larger faceted head with a glass sensor cap, yoke cheeks, a trunnion pin and a rear battery pack; a hex-jacketed rail barrel with two mint-lit glass cells, or a ringed needle. A head's team ring is two stacked prims, `ring_lo` and `ring_hi`, appended last, and only `ring_hi` chars at KRITISK (row 114, D2', Michael, 2026-12-08); the ring's ribs are team-coloured and a ceramic eave covers its lit top face, so the recolour stays clean (ADR 0053's P647b note). |
+| 2026-12-09 | v1.135 (P207, lane s7; v1.134 is row 114c's; Michael, 2026-12-09, row 101 "1 ja"): "Health bars" gains the damage-stage ticks: one 1 dp tick per line of `building_stage_percent` (67 and 34) on every bar, #12161A inside the fill and #5B6773 on the empty track, as extra rects of the bar's own plan (no extra draw call). No art file changes. |

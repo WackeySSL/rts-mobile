@@ -244,7 +244,7 @@ texture, z 3); a new test bakes the ring for Signal and Kul and reads the outer 
 and the inner band white; the gallery's Iso page shows it. No allocation per frame. Phone: select
 tanks on grass and sand at the three zooms, portrait and landscape.
 
-**P207 (view, bar marks).** `BarMarks.gd` plans the ticks and the pip: the pip is one filled rect
+**P207 (view, bar marks).** *(Row 101, 2026-12-09: shipped as ticks only, at `building_stage_percent`, planned in `HealthBarLayer` itself; no pip and no `BarMarks.gd`. The text below is the original plan.)* `BarMarks.gd` plans the ticks and the pip: the pip is one filled rect
 per bar in the rect pass (`MAX_RECTS_PER_BAR` 6 -> 7), in the owner's team light colour (own: the
 local triad; enemy: its player's; owner 0: none); the ticks are one `draw_multiline` per frame
 after the rects and before the glyphs (at most +1 draw call while any bar shows); tick spacing never
