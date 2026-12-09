@@ -193,6 +193,24 @@ func test_a_key_the_costs_cannot_integrate_completes_at_once_and_does_not_stall_
 	assert_int(cache.advance(short_costs, 100)).is_equal(0)
 
 
+## A field that completes at once and has `again` set is requested again, and the same call goes
+## on to begin it a second time: a round that settled nothing but began a field is not the end of
+## the call. One request for the key and one repeat make `requests` 2, and the slot ends ACTIVE.
+func _a_round_that_only_began_an_instant_field_goes_on_to_its_repeat(impl: int) -> void:
+	var rig: RefCounted = _rig(impl, 1)
+	rig.acquire(5, FOOT, 0, 1)
+	rig.flow.key_goal[0] = CELLS  # Off the map: begin() completes at once with nothing reached.
+	rig.flow.again[0] = 1
+	assert_int(rig.advance(_costs(), 100)).is_equal(0)
+	assert_array([rig.status[0], rig.requests, rig.again[0]]).is_equal(
+		[FlowCache.Status.ACTIVE, 2, 0]
+	)
+
+
+func test_a_round_that_only_began_an_instant_field_goes_on_to_its_repeat() -> void:
+	_under_both(_a_round_that_only_began_an_instant_field_goes_on_to_its_repeat)
+
+
 ## Slots 0 and 1 are unreferenced, 2 and 3 referenced. A new map version drops the first two (the
 ## next new key takes slot 0, not the oldest unreferenced slot 1) and re-integrates the others,
 ## which serve the old costs until the swap and are then shared under the new version. Slot 3 has
