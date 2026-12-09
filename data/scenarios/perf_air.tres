@@ -19,11 +19,14 @@
 ; them, a Flight Yard, a Power Plant and a Burst Stack for each side, all on frozen defs. The plant powers the Flight
 ; Yard and the Burst Stack, which fire only on power. The rifle and rocket squads and the Burst Stack are the air
 ; arena's own copies (data/dev/arena/air/), which carry the layer masks, so ground fire at aircraft is part of the
-; run. Each Burst Stack stands by the middle, where the order targets are, in reach of the bombers and fighters that
-; come over the fight. Each side's 8 aircraft share the one 4-pad Flight Yard (more than its pads: a stress choice).
-; Only the Derrick League's aircraft are frozen. Orders at ticks 0, 330 and 640 send everyone to the middle, deep into
-; the other side and back; the bombing runs to about tick 480 and the dogfights to about tick 550, after which
-; the aircraft are gone or home (the counted bounds of tests/perf/test_air_perf.gd pin the ticks).
+; run. Each Burst Stack stands just south of the order targets, at (28, 33) and (35, 33)
+; (row 131: it stood at (28, 30) and (35, 30), and with the line checks on the per-owner stagger (row 125) it and the
+; ground fire killed every Torchjet by about tick 500, so the air fight ended at about tick 476; three tiles further south
+; the Torchjets fly on to about tick 890), in reach of the bombers and fighters that come over the fight. Each side's 8
+; aircraft share the one 4-pad Flight Yard (more than its pads: a stress choice). Only the Derrick League's aircraft
+; are frozen. Orders at ticks 0, 330 and 640 send everyone to the middle, deep into the other side and back; the
+; bombing runs to about tick 800 and the dogfights and the Burst Stacks' fire to about tick 820-890 (the counted bounds
+; of tests/perf/test_air_perf.gd pin the ticks).
 
 [sub_resource type="Resource" id="Spawn_p1_tank"]
 script = ExtResource("2_spawn")
@@ -81,7 +84,7 @@ script = ExtResource("2_spawn")
 owner = 1
 unit = ExtResource("12_aa")
 count = 1
-origin_tile = Vector2i(28, 30)
+origin_tile = Vector2i(28, 33)
 columns = 1
 
 [sub_resource type="Resource" id="Spawn_p2_tank"]
@@ -140,7 +143,7 @@ script = ExtResource("2_spawn")
 owner = 2
 unit = ExtResource("12_aa")
 count = 1
-origin_tile = Vector2i(35, 30)
+origin_tile = Vector2i(35, 33)
 columns = 1
 
 [sub_resource type="Resource" id="Spawn_p1_plant"]
