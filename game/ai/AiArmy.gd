@@ -467,6 +467,7 @@ func _hold(memory: AiMemory, owner: int, goal: Vector2i, classes: int) -> bool:
 ## without a second squad or a staging point; a wave in the field goes on (retreat, re-target,
 ## disband) after the Headquarters is gone.
 func _wave(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Command]) -> void:
+	_probe(view, memory)  # Row 93 probe only: reads, never writes the memory.
 	if memory.squads_max <= WAVE or not memory.has_staging():
 		return
 	var all_in: bool = _all_in(view)
@@ -990,3 +991,44 @@ func _hitters(view: PlayerView, ids: PackedInt32Array, target: int) -> void:
 			ids[kept] = id
 			kept += 1
 	ids.resize(kept)
+
+
+## Row 93 probe (measurement only, never merged): the first wave's launch conditions before the
+## all-in, read without touching the memory or the tallies the launch uses.
+var probe_max_ready: int = 0
+var probe_threat_thinks: int = 0
+var probe_threat_strong: int = 0
+var probe_no_staging_thinks: int = 0
+var probe_no_base_thinks: int = 0
+var probe_ready_7500: int = -1
+var probe_army_7500: int = -1
+
+
+func _probe(view: PlayerView, memory: AiMemory) -> void:
+	if memory.wave_count > 0 or (all_in_tick > 0 and view.tick >= all_in_tick):
+		return
+	var ready: int = 0
+	var columns: Array[PackedInt32Array] = view.columns()
+	var types: PackedInt32Array = columns[PlayerView.Column.TYPE]
+	var hps: PackedInt32Array = columns[PlayerView.Column.HP]
+	for at: int in memory.member_id.size():
+		if memory.member_squad[at] != HOME:
+			continue
+		var row: int = view.row_of(memory.member_id[at])
+		if row < 0 or _withdrawn(memory, memory.member_id[at]):
+			continue
+		ready += AiIntel.value_at(view, types[row], hps[row])
+	probe_max_ready = maxi(probe_max_ready, ready)
+	if probe_ready_7500 < 0 and view.tick >= 7500:
+		probe_ready_7500 = ready
+		probe_army_7500 = memory.army_value
+	if view.tick < wave_first_tick:
+		return
+	if memory.squads_max <= WAVE or not memory.has_staging():
+		probe_no_staging_thinks += 1
+	elif memory.threat_first_tick != AiMemory.NONE:
+		probe_threat_thinks += 1
+		if ready >= wave_first_strength:
+			probe_threat_strong += 1
+	elif not memory.has_base_estimate():
+		probe_no_base_thinks += 1

@@ -162,6 +162,7 @@ func _play(type: String, size: int, match_seed: int, ticks: int) -> Dictionary:
 		for index: int in controllers.size():
 			var first: Dictionary = firsts[index]
 			if at.tick == Rules.BAR_TICK:
+				first["probe_harvest_7500"] = at.stat_harvested[index + 1]
 				first["dock_walk"] = DockWalk.median_of(at, index + 1)
 				first["dock_walked"] = true
 			if (
@@ -188,6 +189,14 @@ func _play(type: String, size: int, match_seed: int, ticks: int) -> Dictionary:
 		var army: AiArmy = controllers[index].get("army") as AiArmy
 		player["stall_attacks"] = army.stall_attacks() if army != null else 0
 		player["stall_scouts"] = army.stall_scouts() if army != null else 0
+		if army != null:
+			player["probe_max_ready"] = army.probe_max_ready
+			player["probe_threat_thinks"] = army.probe_threat_thinks
+			player["probe_threat_strong"] = army.probe_threat_strong
+			player["probe_no_staging_thinks"] = army.probe_no_staging_thinks
+			player["probe_no_base_thinks"] = army.probe_no_base_thinks
+			player["probe_ready_7500"] = army.probe_ready_7500
+			player["probe_army_7500"] = army.probe_army_7500
 	record.merge(head, true)
 	record["refused"] = false
 	record["problems"] = Array(Rules.problems(record))
