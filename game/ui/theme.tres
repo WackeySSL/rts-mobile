@@ -48,7 +48,7 @@
 ; CapsTitle, CapsBigTitle, EconomyPill, EconomyPillLow, PillWord, AttackTitle, EconomyChipLoss,
 ; EconomyChipGain, EconomyConsumer, ResultScreen, Scrim, DeployBackdrop, and the pause menu's PauseHud, PauseCard,
 ; PauseBadge, PauseBadgeFossil, PauseCheck, PauseMuted, PauseButton, PausePrimary,
-; PausePrimaryFossil, PauseDanger, PauseStarting, PauseChip, PauseChipFossil, PauseChipOff, the ad banner band's AdCaption, and the menu screens' MenuTitle, SideNameRenew, SideNameFossil, MenuSideCard (Renew, Fossil, On), MenuCardTagRenew, MenuCardTagFossil, MenuStepTitle, MenuStepChoice, MenuOptionName, MenuOptionNameLocked, MenuLockNote, MenuSlider (Fossil), MenuToggleRow, MenuToggle (Fossil, Off), MenuTab, MenuTabOn, MenuMapCard (On, Locked), MissionRow (On, Locked), MenuMapPreview, MenuMapPreviewDim, MenuSectionPlate, MenuRankBadge, MenuRankLabel, MenuScrollCue and MenuXpBar; P519) are set by
+; PausePrimaryFossil, PauseDanger, PauseStarting, PauseChip, PauseChipFossil, PauseChipOff, the ad banner band's AdCaption, and the menu screens' MenuTitle, SideNameRenew, SideNameFossil, MenuSideCard (Renew, Fossil, On), MenuCardTagRenew, MenuCardTagFossil, MenuStepTitle, MenuStepChoice, MenuOptionName, MenuOptionNameLocked, MenuLockNote, MenuSlider (Fossil), MenuToggleRow, MenuToggle (Fossil, Off), MenuTab, MenuTabOn, MenuMapCard (On, Locked), MissionRow (On, Locked), RankCell (On, Locked), MenuMapPreview, MenuMapPreviewDim, MenuSectionPlate, MenuRankBadge, MenuRankLabel, MenuScrollCue and MenuXpBar; P519) are set by
 ; theme_type_variation on the node, in main.tscn or at build in the script (the power bar's two
 ; pairs switch with the low-power state, the cost of an item tile with its money).
 ; The tabs of the build sidebar get their tints from the icon colours of SidebarTab; the glyphs of
@@ -929,6 +929,54 @@ content_margin_left = 12.0
 content_margin_top = 6.0
 content_margin_right = 12.0
 content_margin_bottom = 6.0
+bg_color = Color(0.05882353, 0.07843137, 0.09411765, 0.6)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rank_cell"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.05882353, 0.07843137, 0.09411765, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rank_cell_on"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.23921569, 0.20392157, 0.14117647, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95686275, 0.71372549, 0.3254902, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rank_cell_locked"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
 bg_color = Color(0.05882353, 0.07843137, 0.09411765, 0.6)
 border_width_left = 1
 border_width_top = 1
@@ -1869,6 +1917,12 @@ MissionRowOn/base_type = &"MissionRow"
 MissionRowOn/styles/panel = SubResource("StyleBoxFlat_mission_row_on")
 MissionRowLocked/base_type = &"MissionRow"
 MissionRowLocked/styles/panel = SubResource("StyleBoxFlat_mission_row_locked")
+RankCell/base_type = &"MenuMapCard"
+RankCell/styles/panel = SubResource("StyleBoxFlat_rank_cell")
+RankCellOn/base_type = &"RankCell"
+RankCellOn/styles/panel = SubResource("StyleBoxFlat_rank_cell_on")
+RankCellLocked/base_type = &"RankCell"
+RankCellLocked/styles/panel = SubResource("StyleBoxFlat_rank_cell_locked")
 MenuRankBadge/base_type = &"PanelContainer"
 MenuRankBadge/styles/panel = SubResource("StyleBoxFlat_menu_badge")
 MenuRankLabel/base_type = &"CapsTitle"
