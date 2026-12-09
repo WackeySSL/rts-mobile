@@ -147,6 +147,12 @@ extends Resource
 ## own-kind cell is DRY, and rank the aim again at each refinery it places instead of keeping the
 ## first one for the match.
 @export var ore_stage_aware: int = 0
+## Refinery fallback order (plan row 106; 0 by default like the fields above, so the frozen files
+## play as before): 1 = a refinery that reaches the plain dense fallback once the side has a
+## complete refinery tries the tiles in walk order from the known own-kind ore (`AiEconomy`'s
+## `_dense_by_walk`, as a head that left a slot with no walk does); the first refinery keeps the
+## ring order, since little ore is known that early. 0 = ring order always.
+@export var walk_after_refinery: int = 0
 ## The most Commands one think sends: Easy's slow hands.
 @export var commands_per_think_max: int = 8
 ## Income of the player in percent. 100 at every level (ADR 0030 section 8, answer 1 C).
