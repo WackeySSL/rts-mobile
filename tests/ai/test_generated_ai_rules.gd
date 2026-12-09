@@ -1,8 +1,9 @@
 extends GdUnitTestSuite
 ## The pass rules of the AI on generated maps (plan row P697, `support/generated_ai_rules.gd`) on
 ## crafted match records, with no match played: a match where both players reached two refineries,
-## a wave and a kill by the bar (tick 7500) and harvested passes; each rule broken alone (never, or
-## after the bar) is one problem naming the player; a refused map is no problem; whether a match
+## a wave and a kill by the bar (tick 7500; a generated map's first wave by the all-in, t8115, row
+## 93) and harvested passes; each rule broken alone (never, or after the bar) is one problem naming
+## the player; a refused map is no problem; whether a match
 ## ended never matters; the pass tick is the latest first tick, -1 when one never came. And the
 ## refinery count on a real World: complete docked buildings of the player only.
 
@@ -34,6 +35,36 @@ func test_each_rule_broken_alone_is_one_problem() -> void:
 		var record: Dictionary = _record()
 		record["players"][1][case[0]] = case[1]
 		assert_array(Array(Rules.problems(record))).is_equal([case[2]])
+
+
+## Row 93 (Michael, option 1): on a generated map the first wave is judged at the all-in, t8115;
+## the authored control keeps t7500, and the other rules keep t7500 on every map.
+func test_a_generated_maps_first_wave_is_judged_at_the_all_in() -> void:
+	var record: Dictionary = _record()
+	record["type"] = "map_3"
+	record["players"][1]["first_wave_tick"] = 8115
+	assert_array(Array(Rules.problems(record))).is_empty()
+	record["players"][1]["first_wave_tick"] = 8130
+	assert_array(Array(Rules.problems(record))).is_equal(
+		["player 2 (renew) sent no wave by tick 8115"]
+	)
+	record["players"][1]["first_wave_tick"] = 4050
+	record["players"][1]["first_kill_tick"] = 7515
+	assert_array(Array(Rules.problems(record))).is_equal(
+		["player 2 (renew) killed nothing by tick 7500"]
+	)
+	var control: Dictionary = _record()
+	control["type"] = Rules.CONTROL
+	control["players"][1]["first_wave_tick"] = 7515
+	assert_array(Array(Rules.problems(control))).is_equal(
+		["player 2 (renew) sent no wave by tick 7500"]
+	)
+
+
+## The wave bar is Normal's all-in as the runner's watch (once a second) records it.
+func test_the_wave_bar_is_normals_all_in_tick_at_the_watchs_second() -> void:
+	var normal: AiDifficultyDef = load("res://data/ai/difficulty/normal.tres") as AiDifficultyDef
+	assert_int(Rules.WAVE_BAR_GENERATED).is_equal(normal.all_in_tick + Sim.TICK_RATE)
 
 
 func test_the_pass_tick_is_the_latest_first_tick_or_never() -> void:

@@ -11,7 +11,8 @@ extends RefCounted
 ## - Expand: each player had `REFINERIES` complete refineries (a building with a dock) by the bar
 ##   (Normal's `refineries_max` is 2), and harvested above 0.
 ## - No stall: each player sent a wave by the bar, and killed a row of another player by the bar, so
-##   the waves met instead of freezing at a choke or a ramp.
+##   the waves met instead of freezing at a choke or a ramp. On a generated map the wave is judged
+##   at `WAVE_BAR_GENERATED` instead (row 93): the all-in.
 ## - Whether the match ended, and when, is information only (`end`, `match_end_tick`).
 ## Not a GdUnitTestSuite.
 
@@ -20,6 +21,13 @@ const REFINERIES: int = 2
 ## 47206361945) met every rule at a median of 6180-6390 and at the latest 6375-6585, so 6000 failed
 ## the maps the AI is tuned on. 7500 is the authored latest plus a margin.
 const BAR_TICK: int = 7500
+## The first wave's bar on a generated map (row 93, Michael 2026-12-09, option 1): the AI is kept as
+## it is and its first wave is judged at the all-in, Normal's `all_in_tick` 8100 as the runner's
+## watch (one check a second, 15 ticks) records it. The authored control keeps `BAR_TICK`. Evidence:
+## docs/proof/row93-first-wave-evidence.md on claude/row93-wave-evidence.
+const WAVE_BAR_GENERATED: int = 8115
+## The record type of the authored control (`run_generated_ai.gd`'s CONTROL).
+const CONTROL: String = "authored"
 ## The first-tick keys of a player and the words of their problem.
 const FIRSTS: Dictionary = {
 	"first_refineries_tick": "had fewer than 2 refineries",
@@ -37,11 +45,20 @@ static func problems(record: Dictionary) -> PackedStringArray:
 		var who: String = "player %d (%s)" % [int(player["player"]), String(player["faction"])]
 		for key: String in FIRSTS:
 			var at: int = int(player.get(key, -1))
-			if at < 0 or at > BAR_TICK:
-				out.append("%s %s by tick %d" % [who, FIRSTS[key], BAR_TICK])
+			var bar: int = bar_of(record, key)
+			if at < 0 or at > bar:
+				out.append("%s %s by tick %d" % [who, FIRSTS[key], bar])
 		if int(player.get("harvested", 0)) <= 0:
 			out.append(who + " harvested nothing")
 	return out
+
+
+## The bar of first-tick rule `key` in `record`: `WAVE_BAR_GENERATED` for the first wave on a
+## generated map, `BAR_TICK` otherwise.
+static func bar_of(record: Dictionary, key: String) -> int:
+	if key == "first_wave_tick" and String(record.get("type", CONTROL)) != CONTROL:
+		return WAVE_BAR_GENERATED
+	return BAR_TICK
 
 
 ## The tick the whole match met every first-tick rule (the latest of the players' firsts), or -1
