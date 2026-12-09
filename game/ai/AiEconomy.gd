@@ -37,6 +37,8 @@ var passes: int = 0
 ## `placement` calls of the last run (at most `place_tries_per_think`), and PLACE Commands sent.
 var placement_tries: int = 0
 var placed: int = 0
+## Row 138 probe (not for merge): one entry per PLACE of a head that is no refinery.
+var place_log: Array = []
 
 var _player: int = 0
 var _hq_id: StringName = &""
@@ -418,6 +420,7 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 				_place_dense(view, head, memory, out)
 				return
 			memory.spiral_resume = 0
+			_log_place(view, head, tile)
 			_placed_at(memory, col, line, out)
 			return
 	memory.spiral_resume = (start + tries) % slots
@@ -448,6 +451,7 @@ func _place_dense(view: PlayerView, head: int, memory: AiMemory, out: Array[Comm
 			if _cuts_lane(view, head, tile):
 				continue
 			memory.spiral_resume = 0
+			_log_place(view, head, tile)
 			_placed_at(memory, tile.x, tile.y, out)
 			return
 	_dense_resume = (start + tries) % count
@@ -523,6 +527,19 @@ func _cuts_lane(view: PlayerView, head: int, tile: Vector2i) -> bool:
 	var counts: Vector2i = Vector2i(_buildings, _refineries)
 	var limit: int = _dense.size() / 2
 	return _lane.cuts(view, head, tile, _lane_ore, _harvester_type, counts, limit)
+
+
+## Row 138 probe: what the lane rule saw for this PLACE, on a fresh lane (the cache is untouched).
+func _log_place(view: PlayerView, head: int, tile: Vector2i) -> void:
+	if view.is_refinery(head) or _harvester_type < 0:
+		return
+	var fresh: AiDockLane = AiDockLane.new()
+	fresh.cut_max = maxi(_lane.cut_max, 20)
+	var entry: Dictionary = fresh.diagnose(
+		view, head, tile, _known_ore(view), _harvester_type, Vector2i(_buildings, _refineries)
+	)
+	entry["skips"] = _lane.skips
+	place_log.append(entry)
 
 
 ## The explored ore cells of the player's own kind; DRY ones are passed over while the level reads

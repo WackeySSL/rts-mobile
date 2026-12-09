@@ -169,3 +169,49 @@ func _make(view: PlayerView, ore: PackedInt32Array, move_class: int, counts: Vec
 				continue
 			if ground[cell] + back[cell] <= walk + cut_max:
 				_lane[cell] = 1
+
+
+## Row 138 probe (not for merge): tick, type, tile, refineries, known ore, whether the footprint
+## is on the lane, and the walks before and with the footprint closed. Builds this instance's lane.
+func diagnose(
+	view: PlayerView,
+	head: int,
+	tile: Vector2i,
+	ore: PackedInt32Array,
+	harvester: int,
+	counts: Vector2i
+) -> Dictionary:
+	var move_class: int = view.type_move_class[harvester]
+	_make(view, ore, move_class, counts)
+	var cols: int = view.map_cols
+	var lines: int = view.map_rows
+	var on_lane: bool = false
+	var costs: PackedByteArray = _costs.duplicate()
+	var base: int = move_class * cols * lines
+	for dy: int in view.type_foot_h[head]:
+		for dx: int in view.type_foot_w[head]:
+			var x: int = tile.x + dx
+			var y: int = tile.y + dy
+			if x < 0 or y < 0 or x >= cols or y >= lines:
+				continue
+			on_lane = on_lane or (_lane.size() > 0 and _lane[y * cols + x] != 0)
+			if costs.size() > 0:
+				costs[base + y * cols + x] = 0
+	var after: Array = []
+	if not _walks.is_empty():
+		var ground: PackedInt32Array = KnownGround.walk_from_cells(
+			costs, move_class, cols, lines, _ore
+		)
+		for at: int in _walks.size():
+			var origin: Vector2i = Vector2i(_refs[at * 3 + 1], _refs[at * 3 + 2])
+			after.append(dock_walk(view, _refs[at * 3], origin, costs, ground, move_class))
+	return {
+		"tick": view.tick,
+		"type": head,
+		"tile": [tile.x, tile.y],
+		"refineries": counts.y,
+		"ore_known": ore.size(),
+		"on_lane": on_lane,
+		"walks": Array(_walks),
+		"walks_after": after,
+	}

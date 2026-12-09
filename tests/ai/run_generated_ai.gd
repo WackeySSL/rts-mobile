@@ -188,6 +188,14 @@ func _play(type: String, size: int, match_seed: int, ticks: int) -> Dictionary:
 		var army: AiArmy = controllers[index].get("army") as AiArmy
 		player["stall_attacks"] = army.stall_attacks() if army != null else 0
 		player["stall_scouts"] = army.stall_scouts() if army != null else 0
+		var economy: AiEconomy = controllers[index].get("economy") as AiEconomy
+		if economy != null:  # Row 138 probe: the lane rule's view of each PLACE.
+			var log: Array = []
+			for entry: Dictionary in economy.place_log:
+				var named: Dictionary = entry.duplicate()
+				named["type"] = String(world.type_ids[int(entry["type"])])
+				log.append(named)
+			player["place_log"] = log
 	record.merge(head, true)
 	record["refused"] = false
 	record["problems"] = Array(Rules.problems(record))

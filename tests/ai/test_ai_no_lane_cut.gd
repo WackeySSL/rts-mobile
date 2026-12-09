@@ -271,3 +271,17 @@ func _place_head(world: World, economy: AiEconomy, id: String) -> Vector2i:
 				world.add_building(1, type, col, line)
 				return Vector2i(col, line)
 	return Vector2i(-1, -1)
+
+
+## Row 138 probe (probe branch only): the log of a plant in the gap shows it on the lane, the walk
+## before, and the cut dock after (-1); the lane cache stays untouched.
+func test_the_probe_logs_a_gap_plant_on_the_lane() -> void:
+	var economy: AiEconomy = _ready_economy()
+	var view: PlayerView = PlayerView.of(_world, 1)
+	economy._log_place(view, _type(_world, "power_plant"), _gap_plant)
+	assert_int(economy.place_log.size()).is_equal(1)
+	var entry: Dictionary = economy.place_log[0]
+	assert_bool(entry["on_lane"]).is_true()
+	assert_int((entry["walks"] as Array).size()).is_equal(1)
+	assert_int(int(entry["walks_after"][0])).is_equal(-1)
+	assert_int(economy._lane._walks.size()).is_equal(0)
