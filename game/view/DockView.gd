@@ -257,13 +257,22 @@ static func _dock_cell(snap: MatchSnapshot, row: int, facing: int) -> int:
 
 ## Whether bay `bay`'s dock tile is open for `move_class` now, as `World.is_passable` reads it: no
 ## map or no costs count as open, so a hand-built snapshot docks as before; a dock tile off the map
-## is closed, as the sim's `Harvest.dock_point` takes it (row 127).
+## is closed, as the sim's `Harvest.dock_point` takes it (row 127), and so is a pocket no tanker can
+## enter (row 133: none of its 4 neighbours is open; the footprint's own cells are closed in
+## `move_cost`, as `Harvest.dock_enterable` reads them).
+@warning_ignore("integer_division")
 func _dock_open(snap: MatchSnapshot, bay: int, move_class: int) -> bool:
 	var cell: int = _bay_cell[bay]
-	var cells: int = snap.map_cols * snap.map_rows
+	var cols: int = snap.map_cols
+	var cells: int = cols * snap.map_rows
 	if cells == 0 or move_class < 0 or snap.move_cost.size() < (move_class + 1) * cells:
 		return true
-	return cell >= 0 and snap.move_cost[move_class * cells + cell] > 0
+	if cell < 0 or snap.move_cost[move_class * cells + cell] <= 0:
+		return false
+	var tile: Vector2i = Vector2i(cell % cols, cell / cols)
+	return Harvest.dock_enterable(
+		tile, tile, Vector2i.ONE, snap.move_cost, move_class, cols, snap.map_rows
+	)
 
 
 ## The world px of a ground offset `milli` in milli-tiles (fractions kept).

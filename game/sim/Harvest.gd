@@ -399,7 +399,10 @@ static func _dock(world: World, at: int, move_class: int) -> Vector2i:
 ## `costs` (`ProductionSpawn.open_at`), the first open tile of the ring walked from it
 ## (`ProductionSpawn.ring_walk`, counter-clockwise when `back`), or the dock itself when the ring
 ## has none. A dock tile off the map is closed, as water is (row 127: its cell index would wrap to
-## the next line). (x, y) is the tile; z the ring tiles looked at (0 for an open dock).
+## the next line). An open dock tile that no tanker can enter (row 133: none of its 4 neighbours
+## outside the footprint is open, `dock_enterable`) is a pocket: the walk starts at the ring tile
+## after it, so the dock comes last. (x, y) is the tile; z the ring tiles looked at (0 for an open
+## dock).
 static func dock_point(
 	origin: Vector2i,
 	size: Vector2i,
@@ -412,14 +415,61 @@ static func dock_point(
 ) -> Vector3i:
 	var tile: Vector2i = origin + dock
 	var on_map: bool = tile.x >= 0 and tile.y >= 0 and tile.x < cols and tile.y < lines
-	if on_map and ProductionSpawn.open_at(costs, move_class, cols, lines, tile.y * cols + tile.x):
+	var open: bool = (
+		on_map and ProductionSpawn.open_at(costs, move_class, cols, lines, tile.y * cols + tile.x)
+	)
+	if open and dock_enterable(tile, origin, size, costs, move_class, cols, lines):
 		return Vector3i(tile.x, tile.y, 0)
+	var start: Vector2i = dock
+	if open:
+		start = _ring_after(origin, size, tile, back) - origin
 	var ring: Vector3i = ProductionSpawn.ring_walk(
-		origin, size, dock, back, costs, move_class, cols, lines
+		origin, size, start, back, costs, move_class, cols, lines
 	)
 	if ring.x >= 0:
 		return ring
 	return Vector3i(tile.x, tile.y, ring.z)
+
+
+## Whether a tanker of `move_class` can step onto the dock `tile` of a footprint at `origin` of
+## `size` (row 133): one of its 4 neighbours outside the footprint is on the map and open in
+## `costs` (`ProductionSpawn.open_at`). The footprint's own cells do not count, so the rule reads
+## the same over the sim's costs (where they are closed) and the AI's (a site not built yet). A map
+## with no columns is open everywhere.
+static func dock_enterable(
+	tile: Vector2i,
+	origin: Vector2i,
+	size: Vector2i,
+	costs: PackedByteArray,
+	move_class: int,
+	cols: int,
+	lines: int
+) -> bool:
+	if cols == 0:
+		return true
+	for side: int in 4:
+		var step: int = 1 - 2 * (side & 1)
+		var x: int = tile.x + (step if side < 2 else 0)
+		var y: int = tile.y + (0 if side < 2 else step)
+		if x < 0 or y < 0 or x >= cols or y >= lines:
+			continue
+		if x >= origin.x and x < origin.x + size.x and y >= origin.y and y < origin.y + size.y:
+			continue
+		if ProductionSpawn.open_at(costs, move_class, cols, lines, y * cols + x):
+			return true
+	return false
+
+
+## The ring tile after `tile` on the ring of a footprint at `origin` of `size`, in the walk's
+## direction (counter-clockwise when `back`); `tile` itself when it is not on the ring.
+static func _ring_after(origin: Vector2i, size: Vector2i, tile: Vector2i, back: bool) -> Vector2i:
+	var length: int = ProductionSpawn.ring_length(size)
+	for at: int in length:
+		if ProductionSpawn.ring_tile(origin, size, at) == tile:
+			return ProductionSpawn.ring_tile(
+				origin, size, (at + (length - 1 if back else 1)) % length
+			)
+	return tile
 
 
 ## The raw dock tile of row `at`: its footprint's origin plus the type's dock offset turned to the
