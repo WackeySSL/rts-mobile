@@ -217,20 +217,20 @@ func _assert_fits(label: String, win: bool) -> void:
 	)
 	var mission: MissionResult = screen.find_child("MissionResult", true, false)
 	for row: Node in mission.find_child("Objectives", true, false).get_children():
-		var line: Label = row.get_child(1) as Label
+		var line: TickerLabel = row.get_child(1) as TickerLabel
 		assert_float(line.size.x).override_failure_message(label).is_greater_equal(
 			panel.size.x * 0.3
 		)
 	var buttons: Array[String] = ["PlayAgainButton", "BackButton"]
 	if win:
 		buttons.append("NextMissionButton")
-		# Sideways NEXT MISSION shares the row of RETRY and MISSIONS (the height is short);
-		# upright it has a row of its own.
+		# NEXT MISSION shares the row of RETRY and MISSIONS in both orientations (NS21: its own
+		# row upright did not fit the floor).
 		var shared: bool = (
 			_button(screen, "NextMissionButton").get_parent()
 			== _button(screen, "PlayAgainButton").get_parent()
 		)
-		assert_bool(shared).override_failure_message(label).is_equal(not HudLayout.is_portrait())
+		assert_bool(shared).override_failure_message(label).is_true()
 	for part: String in buttons:
 		var button: Button = _button(screen, part)
 		var rect: Rect2 = button.get_global_rect()

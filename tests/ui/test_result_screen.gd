@@ -2,9 +2,9 @@ extends GdUnitTestSuite
 ## The result screen (plan P90, ADR 0019 section 6): when the runner emits `match_ended` it covers
 ## the HUD with Victory, Defeat or Draw as an emblem and a word, the match time and the per-player
 ## stats of the published snapshot. At the six test sizes and on the phone browsers its panel, its
-## emblem and its two buttons lie inside the safe rect, the buttons are at least 48 dp each way (64
-## dp high), and the panel fits without a scroll. "Play again" opens a new main scene of the same
-## scenario and opponents, "Back" the dev menu. The pause menu's Surrender that leads
+## emblem and its two buttons lie inside the safe rect, the buttons are at least 48 dp each way (48
+## dp high since NS21), and the panel fits without a scroll. "Play again" opens a new main scene of
+## the same scenario and opponents, "Back" the dev menu. The pause menu's Surrender that leads
 ## here is test_pause_menu's, the wheel and the fingers already down under the screen are
 ## test_modal_input's, the routes are test_skirmish_routes'.
 
@@ -14,7 +14,7 @@ const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const TouchEvents: GDScript = preload("res://tests/support/touch_events.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const MIN_DP: float = 48.0
-const BUTTON_DP: float = 64.0
+const BUTTON_DP: float = 48.0  ## NS21: the result's rows are 48 dp (ADR 0066).
 const TOLERANCE_PX: float = 0.5
 ## Open ground at 1280x720, left of the panel and clear of the group column.
 const GROUND_POINT: Vector2 = Vector2(80, 300)
@@ -346,7 +346,7 @@ func test_the_screen_has_no_banner_no_interstitial_and_only_the_double_xp_offer(
 
 
 ## The screen's panel, emblem and buttons inside the safe rect, the buttons at least 48 dp each way
-## and 64 dp high, the two apart, and the text at 14 sp or more.
+## and 48 dp high (NS21), the two apart, and the text at 14 sp or more.
 func _check_layout(screen: ResultScreen, label: String) -> void:
 	var safe: Rect2 = UiScale.safe_rect_base()
 	var floor_px: float = UiScale.dp(MIN_DP) - TOLERANCE_PX

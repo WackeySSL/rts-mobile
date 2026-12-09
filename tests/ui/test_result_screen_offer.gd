@@ -139,7 +139,7 @@ func test_a_tap_grants_through_progression_and_the_bar_follows() -> void:
 	assert_bool(_slot().is_visible_in_tree()).is_false()
 	assert_float(_slot().get_combined_minimum_size().y).is_equal(0.0)
 	assert_float(bar.value).is_equal(float(_progression.xp()))
-	var gained: Label = _screen().find_child("XpBox", true, false).get_child(0)
+	var gained: Label = _screen().find_child("XpBox", true, false).get_child(0).get_child(1)
 	assert_str(gained.text).is_equal("+%d XP" % (_award.base_xp * 2))
 
 

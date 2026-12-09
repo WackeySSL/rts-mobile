@@ -262,7 +262,7 @@ func test_without_a_dp_min_size_pressing_play_again_still_disables_both_buttons(
 	var again: Button = _screen().find_child("PlayAgainButton", true, false) as Button
 	var back: Button = _screen().find_child("BackButton", true, false) as Button
 	# Guards the `_pin_again()` call in `_ready`: no `applied` ever fires here.
-	assert_bool(again.custom_minimum_size.x >= UiScale.dp(ModalFrame.BUTTON_DP.x)).is_true()
+	assert_bool(again.custom_minimum_size.x >= UiScale.dp(ResultScreen.ROW_BUTTON_DP.x)).is_true()
 	again.pressed.emit()
 	await await_idle_frame()
 	assert_bool(again.disabled).is_true()
