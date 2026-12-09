@@ -63,3 +63,4 @@ ore_stage_aware = 1
 commands_per_think_max = 8
 income_percent = 100
 walk_after_refinery = 1
+dock_cut_max = 20

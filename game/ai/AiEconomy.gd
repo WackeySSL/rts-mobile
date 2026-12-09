@@ -146,6 +146,8 @@ var _ore_stages: bool = false
 ## stands complete; `_refineries_done` counts the complete ones each run.
 var _walk_after_refinery: bool = false
 var _refineries_done: int = 0
+## No lane cut (row 134, `AiDifficultyDef.dock_cut_max`): the lane and its cache, `AiDockLane`.
+var _lane: AiDockLane = AiDockLane.new()
 var _peak: PackedInt32Array = PackedInt32Array()
 var _threat_value: int = 0
 var _keeps_hold: bool = true
@@ -183,6 +185,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, player_id: int) -> 
 	economy._hold_order_only = level.hold_order_only > 0
 	economy._ore_stages = level.ore_stage_aware > 0
 	economy._walk_after_refinery = level.walk_after_refinery > 0
+	economy._lane.cut_max = maxi(level.dock_cut_max, 0)
 	economy._spiral = PlacementSpiral.cells(def.spiral_slots)
 	var reach: int = 0
 	for value: int in economy._spiral:
@@ -366,6 +369,7 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 		_misses = 0
 		_dense_resume = 0
 		_dense_now = false
+		_lane.skips = 0
 	_orient(view, memory, view.is_refinery(head))
 	if (_misses >= slots or _dense_now) and not _dense.is_empty():
 		_place_dense(view, head, memory, out)
@@ -400,6 +404,8 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 		var line: int = tile.y
 		placement_tries += 1
 		if view.placement(head, col, line, view.lag_ticks) == Placement.Reason.OK:
+			if _cuts_lane(view, head, tile):
+				continue
 			if _no_walk(view, head, tile):
 				# A refinery its tankers could not walk to from any known own-kind ore (P697i): the
 				# head leaves the spiral for the dense set in walk order until it is placed.
@@ -435,6 +441,8 @@ func _place_dense(view: PlayerView, head: int, memory: AiMemory, out: Array[Comm
 		var tile: Vector2i = _frame_tile(view, head, Vector2i(_dense[at * 2], _dense[at * 2 + 1]))
 		placement_tries += 1
 		if view.placement(head, tile.x, tile.y, view.lag_ticks) == Placement.Reason.OK:
+			if _cuts_lane(view, head, tile):
+				continue
 			memory.spiral_resume = 0
 			_placed_at(memory, tile.x, tile.y, out)
 			return
@@ -452,18 +460,7 @@ func _place_dense(view: PlayerView, head: int, memory: AiMemory, out: Array[Comm
 func _dense_by_walk(view: PlayerView, head: int) -> PackedInt32Array:
 	if not view.is_refinery(head) or _harvester_type == _NONE or _harvester_type < 0:
 		return PackedInt32Array()
-	var kind: int = _own_kind(view)
-	var skip_dry: bool = _ore_stages and _any_wet(view, kind)
-	var ore: PackedInt32Array = PackedInt32Array()
-	for index: int in view.ore_cells.size():
-		var cell: int = view.ore_cells[index]
-		if not view.is_explored(cell):
-			continue
-		if kind >= 0 and index < view.ore_kind.size() and view.ore_kind[index] != kind:
-			continue
-		if skip_dry and view.ore_stage(index) == OreStage.DRY:
-			continue
-		ore.append(cell)
+	var ore: PackedInt32Array = _known_ore(view)
 	var key: Vector3i = Vector3i(head, placed, ore.size())
 	if key == _dense_for:
 		return _dense_order
@@ -506,33 +503,37 @@ func _no_walk(view: PlayerView, head: int, tile: Vector2i) -> bool:
 ## own rule, `Harvest.dock_point`, over `_walk_costs`), going round the footprint
 ## (`_ring_walk_to`); -1 off the map or where no walk reaches. Needs `_dense_by_walk` first.
 func _tile_walk(view: PlayerView, head: int, tile: Vector2i) -> int:
-	var cols: int = view.map_cols
-	var lines: int = view.map_rows
-	var size: Vector2i = Vector2i(view.type_foot_w[head], view.type_foot_h[head])
-	if tile.x < 0 or tile.y < 0 or tile.x + size.x > cols or tile.y + size.y > lines:
-		return -1
-	var facing: int = Buildings.facing(
-		cols,
-		lines,
-		tile.x * PlayerView.MILLI_PER_TILE + size.x * PlayerView.TILE_CENTRE,
-		tile.y * PlayerView.MILLI_PER_TILE + size.y * PlayerView.TILE_CENTRE,
-		view.map_symmetry
-	)
-	var back: bool = (
-		view.map_symmetry == MapRelief.SYM_TRANSPOSE
-		and (facing == Buildings.Facing.EAST or facing == Buildings.Facing.NORTH)
-	)
-	var point: Vector3i = Harvest.dock_point(
-		tile,
-		size,
-		Buildings.turned(view.dock_of(head), size.x, facing),
-		back,
-		_walk_costs,
-		view.type_move_class[_harvester_type],
-		cols,
-		lines
-	)
-	return _ring_walk_to(_walk_ground, tile, size, Vector2i(point.x, point.y), cols, lines)
+	var move_class: int = view.type_move_class[_harvester_type]
+	return AiDockLane.dock_walk(view, head, tile, _walk_costs, _walk_ground, move_class)
+
+
+## True when the head, no refinery, on `tile` would cut an own refinery's walk from the known
+## own-kind ore (row 134, `AiDockLane.cuts`); false while the rule is off or nothing can be cut.
+@warning_ignore("integer_division")
+func _cuts_lane(view: PlayerView, head: int, tile: Vector2i) -> bool:
+	if _lane.cut_max <= 0 or view.is_refinery(head) or _refineries == 0 or _harvester_type < 0:
+		return false
+	var counts: Vector2i = Vector2i(_buildings, _refineries)
+	var limit: int = _dense.size() / 2
+	return _lane.cuts(view, head, tile, _known_ore(view), _harvester_type, counts, limit)
+
+
+## The explored ore cells of the player's own kind; DRY ones are passed over while the level reads
+## the stages and some known one is not DRY (row 104).
+func _known_ore(view: PlayerView) -> PackedInt32Array:
+	var kind: int = _own_kind(view)
+	var skip_dry: bool = _ore_stages and _any_wet(view, kind)
+	var ore: PackedInt32Array = PackedInt32Array()
+	for index: int in view.ore_cells.size():
+		var cell: int = view.ore_cells[index]
+		if not view.is_explored(cell):
+			continue
+		if kind >= 0 and index < view.ore_kind.size() and view.ore_kind[index] != kind:
+			continue
+		if skip_dry and view.ore_stage(index) == OreStage.DRY:
+			continue
+		ore.append(cell)
+	return ore
 
 
 ## The walk to `point`, a tile on the ring of the footprint at `origin` of `size`, that goes round
