@@ -35,26 +35,26 @@ const REF_SAMPLES: int = 20
 const BUILDINGS: int = 6
 ## The run's pins, measured on the seed-42 run: the units alive after the last tick and the most
 ## projectiles in flight. `PerfBounds.load_violations` allows P49a's margin either side. 26 and 25
-## until row 131; since row 131 (premise: the Burst Stacks moved to (22, 33) and (41, 33)) the run
-## ends on 30 alive and peaks at 26 projectiles (the old 26 had drifted from the run: 30 alive
-## already at row 125), so the pins are the measured values.
-const ALIVE_END_PIN: int = 30
-const PROJ_PEAK_PIN: int = 26
+## until row 131; since row 131 (premise: the Burst Stacks moved to (28, 33) and (35, 33)) the run
+## ends on 25 alive and peaks at 25 projectiles; the pins are the measured values (the old 26 had
+## drifted from the run: 30 alive already at row 125).
+const ALIVE_END_PIN: int = 25
+const PROJ_PEAK_PIN: int = 25
 ## The aircraft the arena starts with (8 for each side) and what the run left of them (6 until row
 ## 99; FlowCache's even service changes when the ground anti-air reaches its firing positions; 7
-## until row 125; 8 since the line checks moved to the stagger and still 8 since row 131: the four
-## bombers of each side live to the end, the Torchjets are the ones shot down).
+## until row 125; 8 from row 125 to row 131, when the line checks moved to the stagger; 7 since row
+## 131: the Torchjets of both sides and one bomber are shot down).
 const AIRCRAFT: int = 16
-const AIR_END_PIN: int = 8
+const AIR_END_PIN: int = 7
 ## The air activity of the seed-42 run until row 125, from the run itself (24 bombs, 255 shots of
 ## the aircraft gun, 39 of the Burst Stacks, 22 of the rocket squads at aircraft): the lower bounds
 ## of the shots counted are the measured count less P49a's margin, and the last bomb (tick 776)
 ## and the last shot of the aircraft gun (tick 900) stand between the bounds below. Re-measured for
 ## row 99 (FlowCache serves every working field an equal share, so the ground anti-air reaches its
 ## firing positions at other ticks): before it the run had 21 bombs, 197, 36 and 21 shots, the
-## last bomb at
-## tick 482 and the last aircraft-gun shot at 548, and the air fight ended about tick 550; now seven
-## aircraft live and the fight lasts to the run's end. `AA_SHOTS_MIN` is the Burst Stacks' own.
+## last bomb at tick 482 and the last aircraft-gun shot at 548, and the air fight ended about tick
+## 550; now seven aircraft live and the fight lasts to the run's end.
+## `AA_SHOTS_MIN` is the Burst Stacks' own.
 ## Re-measured for row 125 (the line checks of every unit moved to `(tick + stagger) % period`, so
 ## the run moved): 29 bombs, 169 shots of the aircraft gun, 32 of the Burst Stacks, 18 of the rocket
 ## squads at aircraft, eight aircraft left, the last bomb at tick 818 and the last aircraft-gun
@@ -64,22 +64,22 @@ const AIR_END_PIN: int = 8
 ## run's end: the Burst Stacks stood by the middle and, with the ground fire, shot down every
 ## Torchjet by about tick 500 (last Torchjet shot 476, last Burst Stack shot 514, last ground shot
 ## at an aircraft 497; the last kill of the run was at 872 and the last shot at 889, but those were
-## ground units). Re-premised for row 131: the two Burst Stacks moved from (28, 30) and (35, 30) to
-## (22, 33) and (41, 33), 7 tiles from the order targets on their own side (scenario data only), so
-## fewer Torchjets die early and the fight is back to the run's end: 28 bombs, 207 shots of the
-## aircraft gun, 19 of the Burst Stacks, 12 from the ground at aircraft, eight aircraft left, the
-## last bomb at tick 795, the last aircraft-gun shot at 852 and the last Burst Stack shot at 849.
-## The lower bounds are those counts less the margin again (28 - 7, 207 - 52, 19 - 5, 12 - 3), the
-## two ticks stand between bounds of about the same width as before (the gun's top is the run's
-## last tick). The ground shots at aircraft end at 483 in this premise (the squads' fight with the
-## bombers is early); their count is what is judged.
-const BOMBS_MIN: int = 21
-const AIR_SHOTS_MIN: int = 155
-const AA_SHOTS_MIN: int = 14
-const GROUND_TO_AIR_MIN: int = 9
-const LAST_BOMB_MIN: int = 760
-const LAST_BOMB_MAX: int = 830
-const LAST_AIR_GUN_MIN: int = 820
+## ground units). Re-premised for row 131 (scenario data only): the two Burst Stacks moved from
+## (28, 30) and (35, 30) to (28, 33) and (35, 33), three tiles south (a first try at (22, 33)
+## and (41, 33) put them inside a rifle squad's spawn grid, which test_defs_data refuses), so the fight is back at the
+## run's end: 25 bombs, 283 shots
+## of the aircraft gun, 12 of the Burst Stacks, 21 from the ground at aircraft, seven aircraft left,
+## the last bomb at tick 780, the last aircraft-gun shot at 892, the last Burst Stack shot at 819
+## and the last ground shot at an aircraft at 867. The lower bounds are those counts less the margin
+## again (25 - 7, 283 - 71, 12 - 3, 21 - 6), the two ticks stand between bounds of about the same
+## width as before (the gun's top is the run's last tick).
+const BOMBS_MIN: int = 18
+const AIR_SHOTS_MIN: int = 212
+const AA_SHOTS_MIN: int = 9
+const GROUND_TO_AIR_MIN: int = 15
+const LAST_BOMB_MIN: int = 745
+const LAST_BOMB_MAX: int = 815
+const LAST_AIR_GUN_MIN: int = 860
 const LAST_AIR_GUN_MAX: int = 900
 const BOMBS: StringName = &"drillhead_bombs"
 const AIR_GUN: StringName = &"torchjet_gun"
@@ -198,7 +198,7 @@ func test_the_air_arena_stays_inside_its_counted_bounds() -> void:
 ## rocket squads at aircraft, each at least its measured count less the margin; and the last bomb
 ## and the last aircraft-gun shot inside the ticks they were last seen (since row 99 the air
 ## fight lasted to the end of the run until row 125, the last gun shot was at about 476 until row
-## 131, and is at about 852 since).
+## 131, and is at about 892 since).
 func test_the_aircraft_bomb_fight_and_are_shot_at_by_the_ground_and_the_burst_stacks() -> void:
 	var first: Facts = _gd_facts[0]
 	for facts: Facts in _gd_facts + _native_facts:

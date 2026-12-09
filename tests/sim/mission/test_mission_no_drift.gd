@@ -57,9 +57,9 @@ extends GdUnitTestSuite
 ## moved on all seven. Before: perf_arena ba24f6b4a781220c, perf_bases f4c65dfa1ab3e449, perf_air
 ## cd022089d95551e6, kestrel 79dc883f5c3e3022, curlew fbf7acc9c7075c75, heron 224675c45c7ab9a1,
 ## tutorial_basics 1b0c83cf0d519802.
-## Re-pinned for row 131 (the air arena's premise: its two Burst Stacks stand at (22, 33) and
-## (41, 33) in perf_air.tres, scenario data only): only perf_air moved, 7d6a8eed378dd295 ->
-## 6838cc34fee4ee7e.
+## Re-pinned for row 131 (the air arena's premise: its two Burst Stacks stand at (28, 33) and
+## (35, 33) in perf_air.tres, scenario data only): only perf_air moved, 7d6a8eed378dd295 ->
+## 8df2aa3ae411478a.
 const SEED: int = 42
 const TICKS: int = 600
 ## Re-pinned for P692 (exception 28, ADR 0055 section 15): `perf_bases` has relief, so its map and
@@ -70,7 +70,7 @@ const TICKS: int = 600
 const BEFORE: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "015d1e9b2b9aa6a0",
 	"res://data/scenarios/perf_bases.tres": "6d841d4f23cfbaf0",
-	"res://data/scenarios/perf_air.tres": "6838cc34fee4ee7e",
+	"res://data/scenarios/perf_air.tres": "8df2aa3ae411478a",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "7495fadfb98d3164",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "4dec019311366745",
 	"res://data/scenarios/skirmish_heron_fords.tres": "25bb4e3b5f34e6a2",
