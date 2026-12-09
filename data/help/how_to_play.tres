@@ -191,7 +191,7 @@ body = "An enemy building you saw stays on the map as a dimmed picture where you
 script = ExtResource("3_ent")
 id = &"buildings-hp-bar"
 title = "Health bars"
-body = "A bar shows above a building for a few seconds after each hit, and for as long as it is selected. Your bars are plain. An enemy's bar has a notch in its top edge, so you can tell them apart without colour."
+body = "A bar shows above a building for a few seconds after each hit, and for as long as it is selected. Your bars are plain. An enemy's bar has a notch in its top edge, so you can tell them apart without colour. Two thin marks on a health bar, at two thirds and one third of its length, show where a building's picture changes: under the first it smokes, under the second it is badly damaged. A unit's bar has the same two marks."
 
 [sub_resource type="Resource" id="e26"]
 script = ExtResource("3_ent")
@@ -482,7 +482,7 @@ body = "When units finish an attack they keep fighting. They go for the next ene
 script = ExtResource("3_ent")
 id = &"combat-health-bar"
 title = "Health bars"
-body = "A bar shows above a unit that is selected or was just hurt. Your bars are plain. An enemy's bar has a notch in its top edge. You do not see bars on enemies hidden in the fog."
+body = "A bar shows above a unit that is selected or was just hurt. Your bars are plain. An enemy's bar has a notch in its top edge. You do not see bars on enemies hidden in the fog. Two thin marks on a health bar, at two thirds and one third of its length, show where a building's picture changes: under the first it smokes, under the second it is badly damaged. Your units' bars have the same two marks."
 
 [sub_resource type="Resource" id="e67"]
 script = ExtResource("3_ent")

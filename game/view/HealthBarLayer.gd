@@ -50,6 +50,10 @@ extends Node2D
 ## 0023 section 1), and its bottom edge is l x zoom + 1 dp above that point on the screen, l the
 ## lift of the top of the unit's frame (`unit_layer.bar_lift_px`, the sheet's `bar_lift_px`). The
 ## ring does not place it.
+## Every bar wears a thin tick at each damage-stage line (`life.building_stage_percent`, 67 and 34
+## today, P207, STYLE.md "Health bars"): 1 dp wide inside the edge, on the last fill column of a bar
+## filled to that line, dark over the fill and lighter on the empty track. A tick is one more rect
+## of the same pass.
 ## `_process` plans the rects of the frame in reused packed arrays and `_draw` paints that plan
 ## through the same accessors, so a frame creates no object and tests read the plan (`rect_count`,
 ## `rect_at`) and what was painted (`drawn_count`).
@@ -67,7 +71,9 @@ const NOTCH_WIDTH_DP: int = 4  ## An enemy bar's notch, open in the top edge.
 const NOTCH_DEPTH_DP: int = 2
 const EDGE_DP: int = 1  ## The dark edge round the interior.
 const RECENT_MS: int = 3000  ## A hit unit shows its bar for this long (inclusive).
-const MAX_RECTS_PER_BAR: int = 6  ## An enemy bar: three edge rects and three fill rects.
+## An enemy bar's shape: three edge rects and three fill rects. The damage-stage ticks (P207) come
+## on top, one rect for each line of `LifeSettings.building_stage_percent` (`_tick_count()`).
+const MAX_RECTS_PER_BAR: int = 6
 const SHAPE_STRIDE: int = 5  ## A shape lists rects as x, y, w, h and 0 (edge) or 1 (fill) in dp.
 const FRAME_ARM_DP: int = 12  ## The longest arm of a frame's bracket.
 const FRAME_THICK_DP: int = 2
@@ -100,6 +106,12 @@ const MAX_PIPS: int = 8  ## A cap above this shows this many pips, so the row st
 @export var mend_color: Color = Color("30A46C")  ## The wrench's tint (the gallery's table too).
 @export var pip_color: Color = Color("FFFFFF")  ## A shot left: neither health's nor cargo's colour.
 @export var pip_track_color: Color = Color("3A434D")  ## A shot used: the cargo bar's bare track.
+## The damage-stage ticks (P207): dark where a tick crosses the fill, lighter on the empty track.
+@export var tick_fill_color: Color = Color("12161A")
+@export var tick_track_color: Color = Color("5B6773")
+## The numbers of the life (the stage lines of the ticks); `BuildingLayer.DEFAULT_LIFE`, which is
+## `data/life_settings.tres`, when unset, as the building layer's own `life` is.
+@export var life: LifeSettings
 
 ## False holds the low-power glyphs back (a tutorial lesson shows them from its power beat).
 var warn_low: bool = true
@@ -245,6 +257,19 @@ func bar_count() -> int:
 	return _bar_count
 
 
+## The damage-stage lines in percent of max hp that every bar marks with a tick (P207).
+func _stage_lines() -> PackedInt32Array:
+	return (life if life != null else BuildingLayer.DEFAULT_LIFE).building_stage_percent
+
+
+## How many ticks a bar wears: one for each line that stands inside the bar (above 0 and under 100).
+func _tick_count() -> int:
+	var count: int = 0
+	for pct: int in _stage_lines():
+		count += 1 if pct > 0 and pct < 100 else 0
+	return count
+
+
 ## The frames of selected buildings in the last plan, and the plan's index of their first rect.
 func frame_count() -> int:
 	return _frames
@@ -330,7 +355,8 @@ func _plan() -> void:
 	if _bar_first.size() < count + 1:
 		_bars.resize(count)
 		_bar_first.resize(count + 1)
-	var rect_room: int = count * MAX_RECTS_PER_BAR + chosen.size() * FRAME_RECTS
+	var lines: PackedInt32Array = _stage_lines()
+	var rect_room: int = count * (MAX_RECTS_PER_BAR + _tick_count()) + chosen.size() * FRAME_RECTS
 	if _colors.size() < rect_room:
 		_geometry.resize(rect_room * 4)
 		_colors.resize(rect_room)
@@ -418,6 +444,17 @@ func _plan() -> void:
 			geometry[out + 2] = (to - from) * unit
 			geometry[out + 3] = rects[at + 3] * unit
 			colors[_rects] = fill_color if is_fill else edge_color
+			_rects += 1
+		for pct: int in lines:  # P207: 1 dp wide inside the edge, on the last fill column of a line.
+			if pct <= 0 or pct >= 100:
+				continue
+			var col: int = fill_end_dp(pct, 100, width) - 1
+			var tick: int = _rects * 4
+			geometry[tick] = left + col * unit
+			geometry[tick + 1] = top + EDGE_DP * unit
+			geometry[tick + 2] = unit
+			geometry[tick + 3] = (HEIGHT_DP - 2 * EDGE_DP) * unit
+			colors[_rects] = tick_fill_color if col < fill_end else tick_track_color
 			_rects += 1
 	_bar_first[_bar_count] = _rects
 	_plan_frames(snap, chosen, unit, local_player)
