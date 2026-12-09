@@ -144,6 +144,10 @@ func test_a_building_has_one_view_and_a_cast_shadow_and_the_rail_battery_has_16_
 		for patch: String in ["dmg2"]:
 			parts.insert(parts.size() - 1, patch)
 			counts.insert(counts.size() - 1, 1)
+		if sheet.has_part(&"head_dmg2"):
+			# Row 114: the head with its upper team ring charred follows the KRITISK patch.
+			parts.insert(parts.size() - 1, "head_dmg2")
+			counts.insert(counts.size() - 1, 16)
 		assert_array(Array(sheet.parts)).override_failure_message("%s" % id).is_equal(parts)
 		assert_array(Array(sheet.counts)).override_failure_message("%s" % id).is_equal(counts)
 		assert_array(Array(sheet.directions(&"hull"))).is_equal([-1])
@@ -159,7 +163,7 @@ func test_a_building_has_one_view_and_a_cast_shadow_and_the_rail_battery_has_16_
 			for dir: int in 16:
 				var head: String = sheet.path(&"head", dir)
 				assert_bool(FileAccess.file_exists(head)).override_failure_message(head).is_true()
-				assert_str(head).ends_with("_head_d%02d.svg" % dir)
+				assert_str(head).ends_with("_head_d%02d.%s" % [dir, "png" if sheet.png else "svg"])
 			assert_array(_distinct(sheet, &"head")).override_failure_message("heads").has_size(16)
 
 
@@ -278,9 +282,7 @@ func test_the_rail_batterys_barrel_is_one_connected_rail_and_every_head_frame_is
 			assert_float(prim.aabb().end.x).is_less(barrel.aabb().end.x)
 	var sheet: IsoSheetDef = _index.sheet(&"renew_defence")
 	for dir: int in 16:
-		var picture: Image = Support.raster(
-			FileAccess.get_file_as_string(sheet.path(&"head", dir)), 1.0
-		)
+		var picture: Image = Support.frame_image(sheet.path(&"head", dir), 1.0)
 		var shapes: int = Support.pieces(picture)
 		(
 			assert_int(shapes)
@@ -540,7 +542,7 @@ func test_the_style_guide_names_the_eight_buildings_their_files_and_the_rules() 
 func _distinct(sheet: IsoSheetDef, part: StringName) -> Array[String]:
 	var found: Array[String] = []
 	for dir: int in sheet.directions(part):
-		var text: String = FileAccess.get_file_as_string(sheet.path(part, dir))
+		var text: String = FileAccess.get_md5(sheet.path(part, dir))  # A PNG is not text.
 		if not found.has(text):
 			found.append(text)
 	return found

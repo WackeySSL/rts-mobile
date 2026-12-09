@@ -154,7 +154,8 @@ const BUDGET_PX: int = PageBudget.ROWS  ## 7/8 of the 4096 px page.
 ## P646b: 2978 - 4 (the Ironward head buildings as PNG frames, tight head boxes).
 ## Row 98: 2974 - 264 (the pre-rendered loops and doors trimmed frame by frame).
 ## P647a: 2710 - 78 (the Facet 2x2 buildings as PNG frames).
-const TODAY_CROSS: int = 2632
+## P647b: 2632 + 101 (the Facet gun turret and flak tower as PNG frames, their `head_dmg2`).
+const TODAY_CROSS: int = 2733
 ## P857: 2722 + 190 (the Spudder: two Derrick players, so its keyed hull frames twice);
 ## P644d: 2702 + 20 (the PNG 3x3s); UF2: 2697 + 5;
 ## P643b: 2697 + 0; P643: 2697 + 0; P658: 2697 + 0;
@@ -186,7 +187,8 @@ const TODAY_MIRROR_DERRICK: int = 2671
 ## P645b: 2784 + 71 (Zenith, Dusk Array and the airfield as PNG frames).
 ## Row 98: 2855 - 150 (the pre-rendered loops and doors trimmed frame by frame).
 ## P647a: 2705 - 191 (the Facet 2x2 buildings as PNG frames).
-const TODAY_MIRROR_LUMEN: int = 2514
+## P647b: 2514 + 196 (the Facet gun turret and flak tower as PNG frames, keyed per player).
+const TODAY_MIRROR_LUMEN: int = 2710
 ## Page 2 (the shadows and the flyers): until P204 puts a key colour in a unit's shadow a shadow is
 ## one slot for both players. The packer fills shelves tallest first and never goes back to an
 ## earlier shelf, so a shadow added pushes shorter cells on and the trailing shelves grow. An

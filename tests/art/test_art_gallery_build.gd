@@ -388,8 +388,10 @@ func _check_patch(page: Control, patch: Sprite2D, sheet: IsoSheetDef, stage: int
 	)
 
 
-## A defence's `Head` is the intact one at every stage: the same region, at its mount.
+## A defence's `Head` is the intact one at every stage but KRITISK, where a sheet with a
+## `head_dmg2` (row 114) shows that: the same direction, at its mount.
 func _check_heads(page: Control, sheet: IsoSheetDef, stage: int) -> void:
+	var part: StringName = &"head_dmg2" if stage == 2 and sheet.has_part(&"head_dmg2") else &"head"
 	var heads: Array[Node] = page.find_children("Head", "Sprite2D", true, false)
 	assert_int(heads.size()).is_equal(2 * SECTIONS.size())
 	for head: Sprite2D in heads:
@@ -397,7 +399,7 @@ func _check_heads(page: Control, sheet: IsoSheetDef, stage: int) -> void:
 		var triad: int = TRIAD_OF[_triad_name(section)]
 		var message: String = "%s stage %d" % [sheet.art_id, stage]
 		assert_that(head.region_rect).override_failure_message(message).is_equal(
-			Rect2(page.atlas.region(sheet.art_id, &"head", 8, triad))
+			Rect2(page.atlas.region(sheet.art_id, part, 8, triad))
 		)
 		assert_vector(head.position).override_failure_message(message).is_equal_approx(
 			sheet.mount(0) * ART_SCALE * _zoom(section), Vector2.ONE * 0.01
