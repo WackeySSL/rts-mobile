@@ -381,6 +381,7 @@ func _count_engagement() -> void:
 	var rows: int = ids.size()
 	var tick: int = world.tick
 	var line_period: int = maxi(world.line_check_period_ticks, 1)
+	var stagger: PackedInt32Array = world.stagger
 	var max_x: int = world.map_cols * World.MILLI_PER_TILE
 	var max_y: int = world.map_rows * World.MILLI_PER_TILE
 	var checks: int = 0
@@ -415,7 +416,7 @@ func _count_engagement() -> void:
 		if d2 <= reach * reach and d2 >= min_range * min_range:
 			continue
 		var order: int = orders[row]
-		if (order != ATTACK_MOVE and order != ATTACK) or (tick + ids[row]) % line_period != 0:
+		if (order != ATTACK_MOVE and order != ATTACK) or (tick + stagger[row]) % line_period != 0:
 			continue
 		if order == ATTACK:
 			if was == DIRECT and _checked[row] >= 0:

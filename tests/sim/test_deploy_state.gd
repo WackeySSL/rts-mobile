@@ -24,8 +24,8 @@ func _other_lists() -> Array:
 
 ## The layout version, the lists, and that each new array is in exactly one shape list.
 func test_the_layout_version_and_the_new_arrays_are_the_contract() -> void:
-	assert_int(World.STATE_FORMAT).is_equal(12)  # 11 at P852; 12 since P697f.
-	assert_int(World.ROW_ARRAYS.size()).is_equal(36)  # P697f appended its three columns.
+	assert_int(World.STATE_FORMAT).is_equal(13)  # 11 at P852; 12 P697f; 13 row 125.
+	assert_int(World.ROW_ARRAYS.size()).is_equal(37)  # P697f: three columns; row 125: `stagger`.
 	assert_array(World.ROW_ARRAYS.slice(30, 33)).is_equal(
 		[&"exit_left", &"exit_dir", &"deploy_cell"]
 	)
@@ -35,7 +35,7 @@ func test_the_layout_version_and_the_new_arrays_are_the_contract() -> void:
 	var names: PackedStringArray = World.hash_section_names()
 	assert_str(names[34]).is_equal("deploy_cell")
 	assert_array(names.slice(35, 39)).is_equal(
-		["field_best", "field_stall", "field_near", "projectiles"]
+		["field_best", "field_stall", "field_near", "stagger"]
 	)
 	assert_int(names.size()).is_equal(World.ROW_ARRAYS.size() + World.HASH_OTHER_SECTIONS)
 	var lists: Array = _other_lists()

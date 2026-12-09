@@ -22,18 +22,18 @@ const RULES: Dictionary[StringName, int] = {
 
 func test_the_layout_version_and_the_new_column_are_the_contract() -> void:
 	# P701, P852; 12 since P697f.
-	assert_array([World.STATE_FORMAT, World.HASH_OTHER_SECTIONS]).is_equal([12, 10])
+	assert_array([World.STATE_FORMAT, World.HASH_OTHER_SECTIONS]).is_equal([13, 10])
 	# `ammo` (P232), `carry_mode` (P262), `stance` (P286), the exit pair (P791), `deploy_cell`
 	# (P852) and the field yield's `field_best`, `field_stall` and `field_near` (P697f) follow
 	# build_left.
-	assert_int(World.ROW_ARRAYS.size()).is_equal(36)
-	assert_array(World.ROW_ARRAYS.slice(-11, -6)).is_equal(
+	assert_int(World.ROW_ARRAYS.size()).is_equal(37)
+	assert_array(World.ROW_ARRAYS.slice(-12, -7)).is_equal(
 		[&"offline_until", &"build_left", &"ammo", &"carry_mode", &"stance"]
 	)
 	var names: PackedStringArray = World.hash_section_names()
-	var tail: Array[String] = ["deploy_cell", "field_best", "field_stall", "field_near"]
+	var tail: Array[String] = ["deploy_cell", "field_best", "field_stall", "field_near", "stagger"]
 	tail.append_array(["projectiles", "fog", "players", "ore", "ghosts", "passengers", "mines"])
-	assert_array(names.slice(-12, -1)).is_equal(tail)
+	assert_array(names.slice(-13, -1)).is_equal(tail)
 	assert_int(names.size()).is_equal(World.ROW_ARRAYS.size() + World.HASH_OTHER_SECTIONS)
 	# One shape list, and an int32 table of the World.
 	var lists: Array = [World.ROW_ARRAYS, World.TYPE_ARRAYS, World.WEAPON_ARRAYS]

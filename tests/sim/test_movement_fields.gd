@@ -591,6 +591,7 @@ func test_a_field_mode_without_a_slot_steers_direct_and_checks_again(
 ) -> void:
 	var world: World = _in(GridWorld.from_rows(GridWorld.grass(20, 10)), impl)
 	GridWorld.add_block(world, 3, 1, 2500, 1500, 3000, 0)
+	GridWorld.align_turns(world)
 	var numbers: Array[int] = [-1, world.flow.fields.size(), 99]
 	for row: int in 3:
 		world.order[row] = MOVE

@@ -168,6 +168,7 @@ func test_a_line_check_writes_the_cell_and_a_new_order_marks_the_line_unchecked(
 ) -> void:
 	var world: World = _in(GridWorld.from_rows(GridWorld.grass(20, 10)), impl)
 	GridWorld.add_block(world, 5, 1, 2800, 2500, 1000, 0)
+	GridWorld.align_turns(world)
 	var ids: PackedInt32Array = PackedInt32Array([1, 5])
 	var counts: Array[int] = []
 	var first_cell: int = world.cell_of(world.pos_x[0], world.pos_y[0])

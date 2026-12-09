@@ -104,6 +104,7 @@ func test_a_unit_follows_its_own_slot_while_another_slot_is_pending(
 	world.add_unit(1, 0, 3500, 5500)
 	world.add_unit(1, 0, 3500, 3500)
 	world.add_unit(1, 0, 3500, 6500)
+	GridWorld.align_turns(world)
 	var last_cell: int = world.cell_of(world.pos_x[0], world.pos_y[0])
 	var entries: int = 0
 	var pending_ticks: int = 0
@@ -168,6 +169,7 @@ func test_a_starved_unit_checks_its_line_once_per_turn(
 	world.flow.configure(world.map_cols, world.map_rows, World.MoveClass.size(), 1)
 	world.add_unit(1, 0, 3500, 2500)
 	world.add_unit(1, 0, 3500, 8500)
+	GridWorld.align_turns(world)
 	var goals: Array[Vector2i] = [Vector2i(14500, 2500), Vector2i(14500, 8500)]
 	for row: int in 2:
 		world.order[row] = MOVE
@@ -193,6 +195,7 @@ func test_a_hand_set_order_waits_for_its_turn_to_check(
 ) -> void:
 	var world: World = _in(GridWorld.from_rows(GridWorld.grass(20, 12, _wall(8, 11, true))), impl)
 	world.add_unit(1, 0, 3500, 2500)
+	GridWorld.align_turns(world)
 	world.order[0] = MOVE
 	world.goal_x[0] = 14500
 	world.goal_y[0] = 2500

@@ -87,6 +87,10 @@ const ARENA_ENGAGEMENT: Dictionary[StringName, int] = {
 	&"clear": 646,
 	&"blocked": 229
 }
+## Row 125 (the line-check turn on `stagger`, so every unit's line-check phase moved) re-measured
+## the floors that fell below: the waves run 180 re-tests (floor 191 -> 120), the controls runs 1
+## fallback (5 -> 1; two thirds of 1 rounds up to 1) and the changed-rules run 284 chase starts
+## (292 -> 189); the floors are two thirds of those.
 ## The arena under random waves (WITH_PORTED), measured: 365,823 looks, 3,865 candidates, 4,043
 ## locked, 19 fallbacks, 158 dropped, 10,498 scans, 795 found, 17,944 holding, 1,844 chasing, 290
 ## chase starts, 1,088 line tests, 287 re-tests, 303 blocked (f1494a5: 313,842; 5,445; 10,662; 33;
@@ -104,7 +108,7 @@ const WAVES_FLOORS: Dictionary[StringName, int] = {
 	&"chasing": 1220,
 	&"chase_starts": 193,
 	&"line_checks": 725,
-	&"retests": 191,
+	&"retests": 120,
 	&"blocked": 202
 }
 ## The controls_test runs of the four seeds together, measured: 132,228 looks, 488 candidates,
@@ -116,7 +120,7 @@ const CONTROLS_FLOORS: Dictionary[StringName, int] = {
 	&"looks": 88100,
 	&"cands": 325,
 	&"locked": 2220,
-	&"fallbacks": 5,
+	&"fallbacks": 1,
 	&"dropped": 47,
 	&"scans": 5390,
 	&"found": 120,
@@ -141,7 +145,7 @@ const CHANGED_FLOORS: Dictionary[StringName, int] = {
 	&"found": 704,
 	&"holding": 19600,
 	&"chasing": 1060,
-	&"chase_starts": 292,
+	&"chase_starts": 189,
 	&"line_checks": 445,
 	&"retests": 39,
 	&"blocked": 93

@@ -35,6 +35,7 @@ func test_an_attack_unit_takes_the_field_of_its_own_class_round_the_scrub(
 	world.type_weapon[0] = 0
 	world.add_unit(1, 0, 3500, 5500)
 	world.add_unit(2, 0, 14500, 5500)
+	GridWorld.align_turns(world)
 	assert_int(world.map_version).is_greater(0)
 	var order: Command = Command.attack(1, PackedInt32Array([1]), 2)
 	var taken_at: int = -1
@@ -130,6 +131,7 @@ func test_a_field_is_acquired_at_the_tick_and_map_version_of_the_check(
 		world.order[index] = ATTACK if index == 2 else MOVE
 		world.goal_x[index] = goals[index].x
 		world.goal_y[index] = goals[index].y
+	GridWorld.align_turns(world)
 	Movement.reset_nav(world, PackedInt32Array([0, 1, 2]), DIRECT)
 	world.group_cell[0] = world.cell_of(14500, 3500)
 	world.group_cell[1] = world.cell_of(14500, 3500)

@@ -238,8 +238,9 @@ func test_aircraft_cross_rock_and_a_footprint_in_a_straight_line() -> void:
 ##   slide stops it. A reach of 1500 never gets the drone in range (it stops 1,501 away), 2500 does.
 ## - The drone over the first rock column (11400, 6700): the field reaches the tile west of it,
 ##   whose next step is the key, blocked for the rifle, so `Movement.NO_NEXT` (twin `_refresh_next`,
-##   kernel the same), first in tile column `WALL_FIRST - 1`. A reach of 300 and one of 420 (it ends
-##   420.04 from the drone) hold there and never fire; 430 and 1000 take NO_NEXT, and their first
+##   kernel the same), first in tile column `WALL_FIRST - 1`. A reach of 300 and one of 417 (it ends
+##   417.04 from the drone since row 125 moved the line-check turn; 420.04 before) hold there and
+##   never fire; 430 and 1000 take NO_NEXT, and their first
 ##   hit lands on a NO_NEXT tick (they fire from the key-blocked stop, at the rock).
 func test_a_ground_row_locking_a_drone_over_rock_stops_at_the_rock() -> void:
 	var middle: Vector2i = Vector2i(12500, 6500)
@@ -249,7 +250,7 @@ func test_a_ground_row_locking_a_drone_over_rock_stops_at_the_rock() -> void:
 		[1500, middle, false],
 		[2500, middle, true],
 		[300, first, false],
-		[420, first, false],
+		[417, first, false],
 		[430, first, true],
 		[1000, first, true],
 	]
