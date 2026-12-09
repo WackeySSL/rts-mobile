@@ -456,10 +456,10 @@ func _place_dense(view: PlayerView, head: int, memory: AiMemory, out: Array[Comm
 ## `_dense`'s indexes for a refinery `head` (P697i): for each tile offset, the point its tankers
 ## would unload at there (the sim's own rule, `Harvest.dock_point`, over the ground the player
 ## knows, `KnownGround`) and the walk to it from the nearest explored ore cell of the player's
-## kind, going round the footprint (`_ring_walk_to`). Order: offsets whose point a walk reaches
-## first, by walk, then by `_dense`'s own ring order. The offsets are in the base's own frame, so
-## mirrored seats get mirrored orders. Empty (ring order) for a head that is no refinery, with no
-## harvester type, or with no own-kind ore cell explored.
+## kind, going round the footprint (`AiSiteMath.ring_walk_to`). Order: offsets whose point a walk
+## reaches first, by walk, then by `_dense`'s own ring order. The offsets are in the base's own
+## frame, so mirrored seats get mirrored orders. Empty (ring order) for a head that is no
+## refinery, with no harvester type, or with no own-kind ore cell explored.
 @warning_ignore("integer_division")
 func _dense_by_walk(view: PlayerView, head: int) -> PackedInt32Array:
 	if not view.is_refinery(head) or _harvester_type == _NONE or _harvester_type < 0:
@@ -505,7 +505,8 @@ func _no_walk(view: PlayerView, head: int, tile: Vector2i) -> bool:
 
 ## The walk from the known own-kind ore to the dock point of a refinery `head` on `tile` (the sim's
 ## own rule, `Harvest.dock_point`, over `_walk_costs`), going round the footprint
-## (`_ring_walk_to`); -1 off the map or where no walk reaches. Needs `_dense_by_walk` first.
+## (`AiSiteMath.ring_walk_to`); -1 off the map or where no walk reaches. Needs `_dense_by_walk`
+## first.
 func _tile_walk(view: PlayerView, head: int, tile: Vector2i) -> int:
 	var move_class: int = view.type_move_class[_harvester_type]
 	return AiDockLane.dock_walk(view, head, tile, _walk_costs, _walk_ground, move_class)
@@ -541,38 +542,6 @@ func _known_ore(view: PlayerView) -> PackedInt32Array:
 			continue
 		ore.append(cell)
 	return ore
-
-
-## The walk to `point`, a tile on the ring of the footprint at `origin` of `size`, that goes round
-## the footprint: the least, over the ring tiles the walk reaches, of the walk there plus 10 a ring
-## step from there to `point` (the shorter way round). -1 when none is reached or `point` is not
-## on the ring (a dock with no open ring tile keeps its own tile, which `walk` gives then).
-static func _ring_walk_to(
-	walk: PackedInt32Array, origin: Vector2i, size: Vector2i, point: Vector2i, cols: int, lines: int
-) -> int:
-	var length: int = ProductionSpawn.ring_length(size)
-	var at_point: int = -1
-	for at: int in length:
-		if ProductionSpawn.ring_tile(origin, size, at) == point:
-			at_point = at
-			break
-	if at_point < 0:
-		if point.x < 0 or point.y < 0 or point.x >= cols or point.y >= lines:
-			return -1
-		return walk[point.y * cols + point.x]
-	var best: int = -1
-	for at: int in length:
-		var tile: Vector2i = ProductionSpawn.ring_tile(origin, size, at)
-		if tile.x < 0 or tile.y < 0 or tile.x >= cols or tile.y >= lines:
-			continue
-		var there: int = walk[tile.y * cols + tile.x]
-		if there < 0:
-			continue
-		var round: int = absi(at - at_point)
-		var steps: int = there + 10 * mini(round, length - round)
-		if best < 0 or steps < best:
-			best = steps
-	return best
 
 
 ## The PLACE of the head at tile (`col`, `line`), and the search state reset for the next head.
@@ -616,22 +585,10 @@ func _frame_tile(view: PlayerView, head: int, cell: Vector2i) -> Vector2i:
 	var off: Vector2i = Vector2i(cell.x * 2 + wide - across, cell.y * 2 + tall - down)
 	if _reflect:
 		off = Vector2i(off.y, off.x)
-	off = _turned(off, _turns)
+	off = AiSiteMath.turned(off, _turns)
 	return Vector2i(
 		(_anchor.x * 2 + across + off.x - wide) >> 1, (_anchor.y * 2 + down + off.y - tall) >> 1
 	)
-
-
-## `off` turned by `turns` quarter turns clockwise on the screen (y grows downwards).
-static func _turned(off: Vector2i, turns: int) -> Vector2i:
-	match turns % 4:
-		1:
-			return Vector2i(-off.y, off.x)
-		2:
-			return -off
-		3:
-			return Vector2i(off.y, -off.x)
-	return off
 
 
 ## At the first PLACE, once: the quarter turns that put the first slots behind the base (the
@@ -659,7 +616,7 @@ func _orient(view: PlayerView, memory: AiMemory, refinery: bool) -> void:
 		_latch_turns(view, memory, centre)
 	var kind: int = _own_kind(view)
 	var skip_dry: bool = _ore_stages and _any_wet(view, kind)
-	_ore = _nearest_ore(view, memory, centre, kind, _turns, _reflect, skip_dry)
+	_ore = AiSiteMath.nearest_ore(view, memory, centre, kind, _turns, _reflect, skip_dry)
 
 
 ## True when an explored ore cell of `kind` (-1: any) shows more than DRY (`PlayerView.ore_stage`):
@@ -691,54 +648,6 @@ func _latch_turns(view: PlayerView, memory: AiMemory, centre: Vector2i) -> void:
 	_turns = (2 if north else 1) if west else (3 if north else 0)
 	if _reflect:
 		_turns = (4 - _turns) % 4
-
-
-## The explored ore cell of `kind` (-1: any kind) nearest the half-tile `centre`, a tie going to the
-## one that comes first (row, then column) in the base's own frame (`turns`, `reflect`), turned
-## back: two mirrored bases then pick mirrored cells. `skip_dry` passes over the cells the player
-## sees DRY. (-1, -1) when no cell is ranked.
-static func _nearest_ore(
-	view: PlayerView,
-	memory: AiMemory,
-	centre: Vector2i,
-	kind: int,
-	turns: int,
-	reflect: bool,
-	skip_dry: bool = false
-) -> Vector2i:
-	var least: int = 1 << 40
-	var first: Vector2i = Vector2i.ZERO
-	var found: Vector2i = Vector2i(-1, -1)
-	var by_ground: bool = memory.relief_on() and not memory.relief.ground.is_empty()
-	for index: int in view.ore_cells.size():
-		var cell: int = view.ore_cells[index]
-		if not view.is_explored(cell):
-			continue  # Ore the player has not seen is not known to it (GDD pillar 4).
-		if kind >= 0 and index < view.ore_kind.size() and view.ore_kind[index] != kind:
-			continue  # The other faction's kind: its tankers would never take it.
-		if skip_dry and view.ore_stage(index) == OreStage.DRY:
-			continue  # Mined out as the player sees it (plan row 104).
-		var off: Vector2i = Vector2i(
-			cell % view.map_cols * 2 + 1 - centre.x, cell / view.map_cols * 2 + 1 - centre.y
-		)
-		var gap: int = off.x * off.x + off.y * off.y
-		if by_ground:
-			# On relief the ore is ranked by the way a unit walks (ADR 0055 section 11): a field
-			# across a cliff is far, one no ramp leads to is not an option.
-			gap = memory.relief.ground_at(cell)
-			if gap < 0:
-				continue
-		var canon: Vector2i = _turned(off, 4 - turns)
-		if reflect:
-			canon = Vector2i(canon.y, canon.x)
-		if (
-			gap < least
-			or (gap == least and (canon.y < first.y or (canon.y == first.y and canon.x < first.x)))
-		):
-			least = gap
-			first = canon
-			found = Vector2i(cell % view.map_cols, cell / view.map_cols)
-	return found
 
 
 ## The harvest kind the cells `_orient` ranks must be: its harvester type's in a mixed match
