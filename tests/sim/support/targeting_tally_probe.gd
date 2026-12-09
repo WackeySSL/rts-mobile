@@ -224,7 +224,7 @@ func count() -> void:
 			tally[&"dropped"] += int(held != 0)
 			want_target[row] = 0
 			continue
-		if (tick + ids[row]) % period != 0:
+		if (tick + world.stagger[row]) % period != 0:
 			continue
 		var type: int = types[row]
 		var weapon: int = type_weapon[type]

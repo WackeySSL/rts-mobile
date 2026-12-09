@@ -10,6 +10,7 @@ extends GdUnitTestSuite
 ## target is an unarmed harvester 4,000 milli away, so nothing shoots back and nothing moves.
 
 const Worlds: GDScript = preload("res://tests/sim/support/building_worlds.gd")
+const GridWorld: GDScript = preload("res://tests/sim/support/grid_world.gd")
 const SHOT: int = World.Event.SHOT
 const TURRET_AT: Vector2i = Vector2i(10, 5)
 const TARGET_AT: Vector2i = Vector2i(14500, 5500)
@@ -32,6 +33,7 @@ func _world(powered: bool) -> World:
 		world.add_building(1, _type(world, "power_plant"), 2, 8)
 	world.add_building(1, _type(world, "defence_turret"), TURRET_AT.x, TURRET_AT.y)
 	world.add_unit(2, _type(world, "harvester"), TARGET_AT.x, TARGET_AT.y)
+	GridWorld.align_turns(world)
 	return world
 
 
@@ -157,6 +159,10 @@ func test_the_other_players_low_power_does_not_silence_a_powered_turret() -> voi
 	world.add_unit(2, _type(world, "harvester"), 8500, 5500)  # 4,000 from player 1's turret.
 	world.add_unit(1, _type(world, "harvester"), 14500, 5500)  # 4,000 from player 2's turret.
 	var fired: Dictionary[int, int] = {}
+	# The shortage of a player is first known after the ECONOMY pass of tick 0, so the first step
+	# is not counted: a turret whose scan turn falls on tick 0 would fire before its player's
+	# shortage is known, whatever the turn rule is. The case is about the steady state.
+	_step(world)
 	for _tick: int in 60:
 		_step(world)
 		for shooter: int in _shooters(world):

@@ -222,6 +222,9 @@ func _segments_world(shape: Vector2i, terrain: PackedInt32Array, segments: Array
 		else:
 			world.order[row] = ATTACK_MOVE
 			world.target[row] = world.unit_id[row + 1]
+	# Stagger 0 is due on tick 0 under any period; the turns on the ids keep a NEVER_DUE row off
+	# the scan.
+	Rig.align_line_turns(world)
 	return world
 
 

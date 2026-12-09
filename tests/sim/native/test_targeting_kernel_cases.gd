@@ -317,6 +317,7 @@ func _tie_world(order: Array) -> World:
 	for place: int in order:
 		var at: Vector2i = AT + FIVE_THOUSAND[place]
 		world.add_unit(2, RIFLE, at.x, at.y)
+	Rig.align_line_turns(world)
 	world.tick = Rig.due_tick_for(world, 1)
 	return world
 
@@ -329,6 +330,7 @@ func _percent_world(stand: Array) -> World:
 	world.order[0] = ATTACK_MOVE
 	for item: Array in stand:
 		world.add_unit(2, int(item[0]), AT.x + int(item[1]), AT.y + int(item[2]))
+	Rig.align_line_turns(world)
 	world.tick = Rig.due_tick_for(world, 1)
 	return world
 
@@ -341,6 +343,7 @@ func _gun_world(gun: UnitDef, gap: int, held: bool) -> World:
 	world.add_unit(2, 0, AT.x + gap, AT.y)
 	world.order[0] = ATTACK_MOVE
 	world.target[0] = 2 if held else 0
+	Rig.align_line_turns(world)
 	world.tick = Rig.due_tick_for(world, 1)
 	return world
 
@@ -381,6 +384,9 @@ func _table_world(chunk: Array, tick: int) -> World:
 		world.nav_next[row] = 4
 		world.best_dist[row] = 9
 		world.stall[row] = 2
+	# Stagger 0 is due on tick 0 under any period; the turns on the ids keep a NEVER_DUE row off
+	# the scan.
+	Rig.align_line_turns(world)
 	world.tick = tick
 	return world
 
@@ -451,6 +457,9 @@ func _mapless_world() -> World:
 	world.add_unit(2, 0, 4700, 100)
 	world.order[0] = ATTACK_MOVE
 	world.target[0] = 2
+	# A first row of its owner has stagger 0, due on tick 0 under any period; the turns on the ids
+	# keep the rows of a never-due period (NEVER_DUE) off the scan.
+	Rig.align_line_turns(world)
 	world.retarget_period_ticks = NEVER_DUE
 	world.line_check_period_ticks = 1
 	return world

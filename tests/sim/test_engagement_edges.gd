@@ -7,7 +7,8 @@ extends GdUnitTestSuite
 ## value no tick reaches (the unit keeps the target the test gave it by hand). Worlds: the shipped
 ## unit types (TargetingRig.data_world): rifle squad 0 (range 4000, acquire 5000, sight 6000, speed
 ## 67), light tank 2 (range 4500, sight 7000, speed 120) on an open 20 x 12 tile map, as in
-## test_engagement.gd. A unit's turn is the tick where `(tick + id) % 5 == 0`.
+## test_engagement.gd. A unit's turn is the tick where `(tick + stagger) % 5 == 0`, which
+## `Rig.align_line_turns` makes the id's here (row 132).
 ##
 ## Every case runs under both implementations (ADR 0013 section 3, P41n): the GDScript phase and the
 ## C++ kernel, through `_both()` and `_in()`. The kernel-only cases are in
@@ -84,6 +85,7 @@ func test_an_idle_unit_never_chases_a_target_it_holds_out_of_range(
 	world.add_unit(1, RIFLE, 6000, 6000)
 	world.add_unit(2, RIFLE, 10300, 6000)
 	world.target[0] = 2
+	Rig.align_line_turns(world)
 	for _tick: int in 12:
 		Sim.step(world, [])
 		assert_int(world.nav_mode[0]).override_failure_message("tick %d" % world.tick).is_not_equal(
@@ -169,6 +171,7 @@ func test_a_removed_target_is_not_read_as_the_next_higher_id(
 	world.add_unit(1, RIFLE, 6000, 6000)
 	world.add_unit(2, RIFLE, 9000, 6000)
 	world.add_unit(2, RIFLE, 9000, 7000)
+	Rig.align_line_turns(world)
 	Sim.step(world, [_order(Command.attack_move(1, PackedInt32Array([1]), 14000, 6000), world)])
 	while world.tick < 11:
 		Sim.step(world, [])
