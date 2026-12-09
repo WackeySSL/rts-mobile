@@ -344,6 +344,57 @@ func test_a_lifted_building_on_a_band_map_shows_its_footprints_blob_and_a_low_on
 	assert_that(low.region_rect).is_equal(Rect2(own))
 
 
+## P687e NIT1: a lifted building that comes back down to lift 0 (the relief gone flat under it)
+## shows its own shadow again: back in the decal layer at the node's ground point, dressed from its
+## sheet on the unsorted page, not its footprint's blob on the sorted page.
+func test_a_lifted_building_that_comes_down_shows_its_own_shadow_again() -> void:
+	_rebake_with_a_band()
+	_rebuild_buildings()
+	var atlas: IsoAtlas = _sort.atlas
+	_lift_on()
+	var entry: BuildingLayer.Entry = _buildings._entries[3]
+	assert_object(entry.shadow.texture).is_same(atlas.texture(IsoAtlas.PAGE_SORTED))  # The blob.
+	_flatten()
+	assert_int(entry.lift).is_equal(0)
+	assert_object(Rig.shadow(_buildings, 3)).is_same(entry.shadow)  # In the decal layer again.
+	assert_vector(entry.shadow.position).is_equal(entry.node.position)
+	assert_object(entry.shadow.texture).is_same(atlas.texture(IsoAtlas.PAGE_UNSORTED))
+	var own: Rect2i = atlas.region(
+		entry.sheet.art_id, IsoAtlas.SHADOW, -1, _sort.slot_of(entry.owner_id)
+	)
+	assert_that(entry.shadow.region_rect).is_equal(Rect2(own))
+	var texels: Vector2 = _sort.texels(entry.sheet, IsoAtlas.SHADOW)
+	assert_vector(entry.shadow.scale).is_equal(
+		Vector2(WorldSort.ART_SCALE / texels.x, WorldSort.ART_SCALE / texels.y)
+	)
+	assert_bool(entry.shadow.visible).is_true()
+
+
+## NIT1's fog rule: a lifted building the player does not see (its node hidden, as the fog leaves
+## it) whose relief goes flat keeps its shadow hidden in the decal layer, so it gives no place away.
+func test_an_unseen_building_that_comes_down_keeps_its_shadow_hidden() -> void:
+	_rebake_with_a_band()
+	_rebuild_buildings()
+	_lift_on()
+	var entry: BuildingLayer.Entry = _buildings._entries[3]
+	entry.shown = false  # As `_refresh_shown` leaves a building in the fog.
+	entry.node.visible = false
+	entry.shadow.visible = false
+	_flatten()
+	assert_int(entry.lift).is_equal(0)
+	assert_object(Rig.shadow(_buildings, 3)).is_same(entry.shadow)
+	assert_bool(entry.shadow.visible).is_false()
+
+
+## The relief gone flat under every cell, so a lifted object comes back down.
+func _flatten() -> void:
+	var flat: PackedByteArray = PackedByteArray()
+	flat.resize(COLS * ROWS)
+	flat.fill(MapRelief.LOW)
+	_sort.set_relief(ReliefField.make(flat, COLS, ROWS))
+	_frame()
+
+
 ## P687e: a building drawn as a Marker (its owner's art lacks the sheet: no body, no shadow) gets
 ## no blob when it is lifted.
 func test_a_lifted_marker_building_gets_no_blob() -> void:
