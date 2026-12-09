@@ -44,6 +44,7 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"mine_layers": 0,
 	"ore_stage_aware": 0,  # Row 104, so the frozen files keep the aim they latched.
 	"walk_after_refinery": 0,  # Row 106, so the frozen files keep the ring order.
+	"dock_cut_max": 0,  # Row 134, so the frozen files keep their sites.
 }
 const _AIR_FIELDS: Array[String] = [
 	"aa_type", "fighter_type", "bomber_type", "air_weights", "fighter_seen_weight"
