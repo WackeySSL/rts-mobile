@@ -380,6 +380,38 @@ func test_fill_mode_shares_the_room_height_and_never_has_more_columns_than_items
 	assert_float(items[0].size.y).is_equal_approx(room.y - UiScale.dp(60.0) + 1.0, 1.0)
 
 
+## Fill mode and `page_rows` share one row count (NS13b on NS19): three tiles in two columns use
+## two rows in either order, the tiles share the room's height over those two rows, and the
+## minimum height is those rows, so the tiles fill the room without overrunning it.
+func test_fill_mode_rows_are_the_page_rows_in_either_order() -> void:
+	for major: bool in [false, true]:
+		var list: PagedList = auto_free(PagedList.new()) as PagedList
+		list.fill = true
+		list.column_major = major
+		list.row_dp = 60.0
+		list.max_columns = 2
+		list.min_column_dp = 168.0
+		add_child(list)
+		var items: Array[Control] = []
+		for _i: int in 3:
+			items.append(Control.new())
+		list.set_items(items)
+		var room: Vector2 = Vector2(UiScale.dp(400.0), UiScale.dp(300.0))
+		list.set_room(room)
+		list.size = list.get_combined_minimum_size()
+		await await_idle_frame()
+		var label: String = "column_major %s" % major
+		assert_int(list.page_rows()).override_failure_message(label).is_equal(2)
+		var gap: float = UiScale.dp(list.gap_dp)
+		var tile: float = items[0].size.y
+		assert_float(tile * 2.0 + gap).override_failure_message(label).is_equal_approx(room.y, 1.0)
+		(
+			assert_float(list.get_combined_minimum_size().y)
+			. override_failure_message(label)
+			. is_equal_approx(tile * 2.0 + gap, 1.0)
+		)
+
+
 func test_fill_mode_stacks_the_tiles_in_one_column_and_pages_what_does_not_fit() -> void:
 	var list: PagedList = auto_free(PagedList.new()) as PagedList
 	list.fill = true
