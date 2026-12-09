@@ -150,9 +150,9 @@ func test_the_missile_exhaust_adds_no_uber_item_it_paints_into_the_effects_layer
 	var layer: ProjectileLayer = auto_free(ProjectileLayer.new())
 	add_child(layer)
 	assert_int(layer.get_child_count()).is_equal(0)
-	assert_int(PerfBases.CALLS_FORECAST).is_equal(21)
-	assert_int(PerfBases.CALLS_STRIKE).is_equal(22)
-	assert_int(PerfBases.CALLS_WORST).is_equal(28)
+	assert_int(PerfBases.CALLS_FORECAST).is_equal(20)
+	assert_int(PerfBases.CALLS_STRIKE).is_equal(21)
+	assert_int(PerfBases.CALLS_WORST).is_equal(27)
 
 
 func test_the_warm_up_runs_once() -> void:

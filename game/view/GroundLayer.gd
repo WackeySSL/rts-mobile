@@ -131,12 +131,6 @@ func edge_write_count() -> int:
 	return _edge_writes
 
 
-## The kit this match's ground draws from; null while it draws the SVG diamonds. `MapEdge` reads
-## its terrain colours from it (P216).
-func used_kit() -> TerrainKitDef:
-	return _used_kit
-
-
 ## The page the ground, the fields and the props draw from.
 func atlas() -> GroundAtlas:
 	return _art
