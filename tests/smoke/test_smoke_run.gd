@@ -743,7 +743,12 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# pins to [1, 0, 591], [4, 3, 710] and [0, 0, 435] on its own) on top of row 143: Hard seed 1
 	# [3, 2, 505] -> [3, 3, 697], Hard seed 2 [8, 8, 564] -> [11, 11, 544], Normal seed 1 [0, 0,
 	# 515] -> [0, 0, 435]. Every stale drop is expired, inside the limit.
-	var cases: Array = [[1, hard, [3, 3, 697]], [2, hard, [11, 11, 544]], [1, NORMAL, [0, 0, 435]]]
+	# Row 100 (a pushed DIRECT unit checks its line again before it gives up) on top of row 136:
+	# the rule fires once in Hard seed 2 (tick 10634) and twice in Normal seed 1 (ticks 6940 and
+	# 9702), so a unit takes a field instead of going IDLE. Hard seed 2 [11, 11, 544] ->
+	# [11, 11, 545], Normal seed 1 [0, 0, 435] -> [0, 0, 417]; Hard seed 1 is unchanged (no firing).
+	# Every stale drop is expired, inside the limit.
+	var cases: Array = [[1, hard, [3, 3, 697]], [2, hard, [11, 11, 545]], [1, NORMAL, [0, 0, 417]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0
