@@ -34,11 +34,13 @@ const LOOKS_ROOT: String = "res://assets/art/terrain/looks"
 ## cross + 2, Derrick mirror + 14; P809b's Motor Hall east door: cross + 6, Lumen mirror + 4;
 ## P645a's Assembly Hall (the PNG renew_factory, its six door frames): Lumen mirror + 44.
 ## Row 98: the pre-rendered loops and doors trimmed frame by frame; 2974 before it.
-const FLAT_CROSS: int = 2710  ## 2978 before P646b; 2981 before P645b's grounded buildings.
+## P647a: the Facet 2x2 buildings as PNG frames, 2710 before it.
+const FLAT_CROSS: int = 2632  ## 2978 before P646b; 2981 before P645b's grounded buildings.
 ## P644d's PNG 3x3s and P859's Spudder (test_iso_atlas_budget's TODAY_MIRROR_DERRICK).
 const FLAT_MIRROR_DERRICK: int = 2671  ## 3015 before row 98; 3016 before P646b; 3007 before P646a.
 ## 2855 before row 98; 2784 before P645b (+71); 2740 before P645a's renew_factory.
-const FLAT_MIRROR_LUMEN: int = 2705
+## 2705 before P647a's Facet 2x2 buildings.
+const FLAT_MIRROR_LUMEN: int = 2514
 ## The standard kit's lit-only band: P742's 368, 402 with P688c's 34 ramp pieces, 404 with P688d's
 ## four back-corner pieces, 440 with P656h's blend variants (measured; the cap is 640).
 const BAND_STANDARD: int = 468  # Re-pinned for B21 (the ramps' back wall pieces). Before: 440.
@@ -47,9 +49,9 @@ const BAND_CRAGS: int = 464
 ## The relief pages of the cross pair and both mirrors on the standard kit, the sorted shadows
 ## (P687d) with them: 3314, 3385 and 3323 before P687d; at factor 0.5 they were 3499, 3476 and 3421,
 ## and the crags look's cross 3534, too near the budget (the class table in P687d's PR).
-const RELIEF_CROSS: int = 3199  ## 3425 before row 98; 3422 before P646b.
+const RELIEF_CROSS: int = 3084  ## 3199 before P647a; 3425 before row 98; 3422 before P646b.
 const RELIEF_MIRROR_DERRICK: int = 3117  ## 3437 before row 98; 3448 before P646b.
-const RELIEF_MIRROR_LUMEN: int = 3191  ## 3367 before row 98.
+const RELIEF_MIRROR_LUMEN: int = 2994  ## 3191 before P647a; 3367 before row 98.
 ## What the sorted shadows (P687d) add over a relief page's bound of frames + band: their cells
 ## fill the shelves the band leaves, so the most measured is 44 (Lumen mirror, crags look).
 const SORTED_SHADOWS_OVER_BOUND: int = 48
@@ -64,19 +66,22 @@ const MISSION_CROSS: int = 3026
 ## B21's band.
 ## 687 before P645a's renew_factory; 695 before P805.
 ## 587 before row 98; 590 before P646b; 698 before P687d's sorted shadows.
-const ROOM_RELIEF_CROSS: int = 813
+## 813 before P647a's Facet 2x2 buildings.
+const ROOM_RELIEF_CROSS: int = 928
 ## 658 before P805; 671 before P809a; 701 before P864; 692 before B21.
 ## 575 before row 98; 564 before P646b; 627 before P687d.
 const ROOM_RELIEF_MIRROR_DERRICK: int = 895
 ## 863 before P645a's renew_factory; 857 before P645a's renew_hq; 872 before P809b; 910 before
 ## P864; 860 before B21.
-const ROOM_RELIEF_MIRROR_LUMEN: int = 821  ## 645 before row 98; 689 before P687d; 845 before P645b.
+## 821 before P647a; 645 before row 98; 689 before P687d; 845 before P645b.
+const ROOM_RELIEF_MIRROR_LUMEN: int = 1018
 ## 591 before P809b, 626 before P809a, 618 before B21, 625 before P864, 636 before #952.
 ## 577 before P645a's renew_factory; 579 before P805.
 ## P687d to P646b held this class to its measured room, under P744's floor (sorted shadows, then the
 ## Ironward heads' keyed PNG frames: 475); row 98's trim brings it back over the floor, so P744's
 ## floor holds for it again like every other class (lead, 2026-12-08).
-const ROOM_MISSION_CROSS: int = 733  ## 475 before row 98; 505 before P646b; 587 before P687d.
+## 733 before P647a; 475 before row 98; 505 before P646b; 587 before P687d.
+const ROOM_MISSION_CROSS: int = 828
 ## Art drawn ahead of its data row: the sheet exists, the type joins a roster later. Empty again
 ## when that row lands.
 const AWAITING_ROSTER: Dictionary[StringName, String] = {}  ## Empty since P859.

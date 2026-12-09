@@ -213,15 +213,16 @@ func test_the_planned_page_of_a_mirror_match_is_the_page_of_its_bake() -> void:
 
 func test_a_real_frame_is_read_from_its_file_and_recoloured_for_each_player() -> void:
 	var index: IsoIndex = load(IsoIndex.PATH) as IsoIndex
-	# An SVG building: the Ironward buildings are pre-rendered now (P646a: the barracks too), their
-	# PNG path is test_iso_atlas_png's; the Facet barracks stays SVG until P647a.
-	var sheet: IsoSheetDef = index.sheet(&"renew_barracks")
+	# An SVG building: the Ironward buildings are pre-rendered now (P646a: the barracks too), and
+	# the Facet 2x2s (P647a); their PNG path is test_iso_atlas_png's. The Facet gun turret stays SVG
+	# until P647b.
+	var sheet: IsoSheetDef = index.sheet(&"renew_defence")
 	var players: Array[IsoPlayerArt] = [_art(KEY, KEY, &"renew"), _art(KEY, KARMIN, &"renew")]
 	var atlas: IsoAtlas = IsoAtlas.build([sheet], players, 0.5, true)
 	var text: String = FileAccess.get_file_as_string(sheet.path(&"hull", -1))
 	assert_bool(text.contains(KEY[1])).is_true()  # The art paints its team zone in the key triad.
-	var own: Image = _page(atlas, &"renew_barracks", &"hull", 0)
-	var other: Image = _page(atlas, &"renew_barracks", &"hull", 1)
+	var own: Image = _page(atlas, &"renew_defence", &"hull", 0)
+	var other: Image = _page(atlas, &"renew_defence", &"hull", 1)
 	assert_that(own.get_data()).is_equal(_raster(text, 0.5).get_data())
 	assert_that(other.get_data()).is_equal(_raster(players[1].recolour(text), 0.5).get_data())
 	assert_that(other.get_data()).is_not_equal(own.get_data())
