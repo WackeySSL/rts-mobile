@@ -398,7 +398,8 @@ static func _dock(world: World, at: int, move_class: int) -> Vector2i:
 ## already turned to the building's facing), or, when that tile is closed for `move_class` in
 ## `costs` (`ProductionSpawn.open_at`), the first open tile of the ring walked from it
 ## (`ProductionSpawn.ring_walk`, counter-clockwise when `back`), or the dock itself when the ring
-## has none. (x, y) is the tile; z the ring tiles looked at (0 for an open dock).
+## has none. A dock tile off the map is closed, as water is (row 127: its cell index would wrap to
+## the next line). (x, y) is the tile; z the ring tiles looked at (0 for an open dock).
 static func dock_point(
 	origin: Vector2i,
 	size: Vector2i,
@@ -410,7 +411,8 @@ static func dock_point(
 	lines: int
 ) -> Vector3i:
 	var tile: Vector2i = origin + dock
-	if ProductionSpawn.open_at(costs, move_class, cols, lines, tile.y * cols + tile.x):
+	var on_map: bool = tile.x >= 0 and tile.y >= 0 and tile.x < cols and tile.y < lines
+	if on_map and ProductionSpawn.open_at(costs, move_class, cols, lines, tile.y * cols + tile.x):
 		return Vector3i(tile.x, tile.y, 0)
 	var ring: Vector3i = ProductionSpawn.ring_walk(
 		origin, size, dock, back, costs, move_class, cols, lines
