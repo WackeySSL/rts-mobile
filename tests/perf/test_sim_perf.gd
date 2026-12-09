@@ -200,8 +200,9 @@ func test_the_report_holds_the_minimum_of_each_statistic_over_the_three_runs() -
 
 ## The two limits on the clock. The catastrophic cap (ADR 0011 section 4) holds for both lines: no
 ## best mean above 20 ms. The budget (plan P49b, ADR 0012 section 4) holds for the native line
-## only: its best mean and p95 at most the limits of budget.cfg (1.5 x the worst calibrated
-## min-of-3), on the workload they are calibrated on. The GDScript tick is several times slower
+## only: its best mean and p95, each divided by the run's own ref_ms (the runner's speed), at most
+## the ratio limits of budget.cfg (1.5 x the worst calibrated ratio), on the workload they are
+## calibrated on; the ms headroom line prints as before. The GDScript tick is several times slower
 ## than the native one, so the native budget would fail the same code; without the library the case
 ## judges the cap alone and prints the plain note. PerfBudget.status_line prints the headroom, or
 ## that note, from the one statement that both paths run.
@@ -212,6 +213,9 @@ func test_the_best_mean_stays_under_the_cap_and_the_native_tick_under_the_budget
 		assert_bool(PerfReport.over_cap(report, PerfReport.CATASTROPHIC_MEAN_MS)).is_false()
 	var budget: Dictionary = PerfBudget.read()
 	print(PerfBudget.status_line(_native_report, budget))
+	var ratios: String = PerfBudget.ratio_line(_native_report, budget)
+	if not ratios.is_empty():
+		print(ratios)
 	# The report is empty exactly when the library is absent (an independent source, not the suite's
 	# own flag), so a suite that lost its native runs cannot pass the budget on an empty report.
 	assert_bool(_native_report.is_empty()).is_equal(not ClassDB.class_exists(&"SimKernels"))
