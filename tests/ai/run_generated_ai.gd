@@ -89,7 +89,10 @@ func _run(args: PackedStringArray) -> int:
 		# The control's maps have their own size: it plays each seed once.
 		for size: int in [0] if type == CONTROL else sizes:
 			for match_seed: int in range(1, seeds + 1):
-				matches.append(_play(type, size, match_seed, ticks))
+				# ROW 149 PROBE: R149_SEED narrows the run to one seed (its match is unchanged).
+				if _r149_seed() > 0 and match_seed != _r149_seed():
+					continue
+				matches.append(_play(type, size, match_seed, ticks, report_path))
 	var report: Dictionary = {
 		"schema": 1,
 		"commit": OS.get_environment("GITHUB_SHA") if OS.has_environment("GITHUB_SHA") else "local",
@@ -112,7 +115,7 @@ func _run(args: PackedStringArray) -> int:
 ## the control's authored map of the seed, Normal against Normal for `ticks` ticks. A record with
 ## `refused` true when no map was made. Each player gets its first tick of two refineries, of a
 ## wave and of a kill (-1 = never), read every second by the watch; the match its `pass_tick`.
-func _play(type: String, size: int, match_seed: int, ticks: int) -> Dictionary:
+func _play(type: String, size: int, match_seed: int, ticks: int, report_path: String) -> Dictionary:
 	var control: bool = type == CONTROL
 	var template_path: String = Smoke.scenario_path(
 		Smoke.KIND_CROSS, match_seed, Smoke.MAP_ALL if control else Smoke.MAP_KESTREL
@@ -156,7 +159,13 @@ func _play(type: String, size: int, match_seed: int, ticks: int) -> Dictionary:
 				}
 			)
 		)
+	# ROW 149 PROBE (logging only, reads the World): lines "ai-generated: R149 ..." and r149.log.
+	var probe: R149Probe = null
+	if _r149_seed() > 0 and type == "kestrel_flats":
+		probe = R149Probe.new(report_path.get_base_dir().path_join("r149.log"))
 	var watch: Callable = func(at: World) -> void:
+		if probe != null:
+			probe.observe(at, controllers)
 		if at.tick % Sim.TICK_RATE != 0:
 			return
 		for index: int in controllers.size():
@@ -189,6 +198,8 @@ func _play(type: String, size: int, match_seed: int, ticks: int) -> Dictionary:
 		player["stall_attacks"] = army.stall_attacks() if army != null else 0
 		player["stall_scouts"] = army.stall_scouts() if army != null else 0
 	record.merge(head, true)
+	if probe != null:
+		probe.finish(world, record)
 	record["refused"] = false
 	record["problems"] = Array(Rules.problems(record))
 	record["pass_tick"] = Rules.pass_tick(record)
@@ -208,6 +219,11 @@ func _play(type: String, size: int, match_seed: int, ticks: int) -> Dictionary:
 		)
 	)
 	return record
+
+
+func _r149_seed() -> int:
+	var value: String = OS.get_environment("R149_SEED")
+	return int(value) if value.is_valid_int() else 0
 
 
 func _types_ok(value: String) -> bool:
