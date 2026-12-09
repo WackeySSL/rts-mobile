@@ -184,8 +184,12 @@ func test_a_half_turn_map_keeps_the_rule_and_only_the_second_tie_moves() -> void
 
 ## A refinery of each seat on the anti-diagonal tie (player 1's at (16, 45), player 2's on its
 ## transpose (45, 16)), the fixture's ore beside each base and two tankers each: both earn within
-## 5 % in 3000 ticks. Under the half turn's tie rule the measured earnings were 6000 and 8000 at
-## (16, 45) (the fixture's first ore layout): a seat bias that the transpose tie removes.
+## 5 % in 3000 ticks, or within one load of each other. Under the half turn's tie rule the measured
+## earnings were 6000 and 8000 at (16, 45) (the fixture's first ore layout): a seat bias that the
+## transpose tie removes. Row 125 (line-check stagger): (20, 41) earned 5500 and 5500 and now earns
+## 5500 and 6000, one load apart (an earning is a whole number of loads, and the harvest turns stay
+## on the id until the Harvest follow-up row, so a delivery can land a few ticks before or after
+## the sample); 500 is more than 5 % of 5500, hence the one-load allowance.
 func test_a_refinery_on_the_anti_diagonal_earns_alike_for_both_seats() -> void:
 	for origin: Vector2i in [Vector2i(16, 45), Vector2i(20, 41)]:
 		var earned: Vector2i = _harvest_transposed(origin)
@@ -193,7 +197,7 @@ func test_a_refinery_on_the_anti_diagonal_earns_alike_for_both_seats() -> void:
 		(
 			assert_int(absi(earned.x - earned.y))
 			. override_failure_message("%s: %s" % [origin, earned])
-			. is_less_equal(earned.x / 20)
+			. is_less_equal(maxi(earned.x / 20, ONE_LOAD))
 		)
 
 

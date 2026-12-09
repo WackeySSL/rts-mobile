@@ -187,6 +187,36 @@ func test_the_lattices_under_random_waves_match() -> void:
 	_assert_reached(total, WAVES_FLOORS)
 
 
+## Row 125: the engage line check of both implementations is on `(tick + stagger) % period`, the
+## stagger column of the World, not the id. Lattice fights whose rows have a stagger that is
+## another residue of the period than their id (hand-set: three times the ordinal plus two, so that
+## a kernel on the id would test the line on other ticks), under random waves: the kernel ends every
+## tick in the twin's state and in the probe's line-test count, which keys on the same column.
+func test_the_engage_line_check_turn_is_the_stagger_column_in_both_implementations() -> void:
+	var total: Dictionary[StringName, int] = Rig.empty_tally()
+	for salt: int in 6:
+		var rig: RefCounted = Rig.new().setup(_staggered_lattice.bind(500 + salt), Rig.ONLY)
+		assert_array(rig.problems).is_empty()
+		var world: World = rig.worlds[0]
+		var apart: int = 0
+		for row: int in world.unit_count():
+			var period: int = world.line_check_period_ticks
+			apart += int(world.stagger[row] % period != world.unit_id[row] % period)
+		assert_int(apart).is_greater(world.unit_count() / 2)
+		var found: String = rig.run(LATTICE_TICKS, Orders.random_waves.bind(salt, 5))
+		assert_str(found).override_failure_message("lattice %d" % salt).is_empty()
+		Rig.add_to(total, rig.tally())
+	assert_int(total[&"line_checks"]).is_greater(100)
+	assert_int(total[&"chase_starts"]).is_greater(10)
+
+
+func _staggered_lattice(salt: int) -> World:
+	var world: World = Worlds.lattice(salt, 24)
+	for row: int in world.unit_count():
+		world.stagger[row] = world.stagger[row] * 3 + 2
+	return world
+
+
 ## Every unit of side 1 is sent at the lowest enemy it can see (one ATTACK per group of 8), and at
 ## tick 6 those enemies are killed (hit points 0, removed at the end of that tick). The ATTACK rows
 ## find their target gone on the next tick: the order becomes ATTACK_MOVE with the goal where the

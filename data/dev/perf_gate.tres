@@ -72,8 +72,12 @@ ref_burst_ms = 400
 ; of the wall slide order: units get their fields at other ticks, so every checkpoint of this arena moves; no layout, definition
 ; or other rule changes (STATE_FORMAT stays 12). Twin and kernel end on the same hashes.
 ; Before: f0ec6b31e3de5a70 644a7c85cf6488f5 cb03f4910c9fce01 23ea4bb4f23d67d9 51f4093497d10678 42272c901262cb5b
+; Re-pinned for row 125 (neutral line-check stagger, STATE_FORMAT 13) on the arena: the row column `stagger` and the player array
+; `spawned` joined the hash, and the DIRECT and engage line checks of every unit moved to `(tick + stagger) % period`, so every
+; checkpoint moves (the rows moved: tests/sim/test_relief_flat_maps.gd). Twin and kernel end on the same hashes.
+; Before: 2203e96851aea5cd d42804250488cbe7 1a2a495f66ad4ab4 36f1470fcbd0368c df99e2c571947a8a 82497466f85855ba
 golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-golden_hex = PackedStringArray("2203e96851aea5cd", "d42804250488cbe7", "1a2a495f66ad4ab4", "36f1470fcbd0368c", "df99e2c571947a8a", "82497466f85855ba")
+golden_hex = PackedStringArray("695cbff81d859798", "709e2161a37c54d1", "58265bf2d14636d9", "5db7a926d0ac61e6", "4327813c3ab0cd7c", "9dcc75f27aa3f139")
 ; Re-pinned for P697f (STATE_FORMAT 12), the same reason as the arena's above. Twin and kernel end on the same hashes.
 ; Before: fb48cb9a13fca4f8 fc62cbe375f1dab0 adf827a73119f982 63f55e3c760264bf 2650d0609f7488e4 e1a2f9af8cb18926
 ; (Re-pin history) Re-pinned for P852 (plan exceptions 10 and 34: STATE_FORMAT 11, ADR 0063 section 12), the same reason as the arena's above.
@@ -119,8 +123,12 @@ golden_hex = PackedStringArray("2203e96851aea5cd", "d42804250488cbe7", "1a2a495f
 ; of the wall slide order: units get their fields at other ticks, so every checkpoint of this arena moves; no layout, definition
 ; or other rule changes (STATE_FORMAT stays 12). Twin and kernel end on the same hashes.
 ; Before: 759980f56e9a3635 4a8fc0f43abcfad2 4a4dd6015e9cbe69 d8d3344369a3d799 0f1996624b911f50 82bb0bc38798b782
+; Re-pinned for row 125 (neutral line-check stagger, STATE_FORMAT 13) on the base arena: the row column `stagger` and the player array
+; `spawned` joined the hash, and the DIRECT and engage line checks of every unit moved to `(tick + stagger) % period`, so every
+; checkpoint moves (the rows moved: tests/sim/test_relief_flat_maps.gd). Twin and kernel end on the same hashes.
+; Before: 03c176cc7291ea46 4267aa8e0548fe11 398fd80e4540fee4 c895af9295bcc451 0685d55d5f4fc947 ecd7d167ee522312
 bases_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-bases_golden_hex = PackedStringArray("03c176cc7291ea46", "4267aa8e0548fe11", "398fd80e4540fee4", "c895af9295bcc451", "0685d55d5f4fc947", "ecd7d167ee522312")
+bases_golden_hex = PackedStringArray("d526d15564dd3c6e", "2fd864f713a62de1", "11f413688d6ca50e", "58ec562efc02182a", "8f56ea308fad1f30", "776e4884e716f5ca")
 ; The air arena (plan P253, ADR 0013 section 1): perf_air.tres on its frozen defs. Twin and kernel end on the same hashes.
 ; Re-pinned for P697f (STATE_FORMAT 12), the same reason as the arena's above. Twin and kernel end on the same hashes.
 ; Before: 5e5d511dd9da92da 7c795085524d61de d0bddb9c978a690b e8c88943bc1e27bc a44319a7ef6963a2 ca6afb2c52c7c148
@@ -140,5 +148,9 @@ bases_golden_hex = PackedStringArray("03c176cc7291ea46", "4267aa8e0548fe11", "39
 ; of the wall slide order: units get their fields at other ticks, so every checkpoint of this arena moves; no layout, definition
 ; or other rule changes (STATE_FORMAT stays 12). Twin and kernel end on the same hashes.
 ; Before: 23369902bdd153ad a83bdc14614a9171 9ec003be6230d9d3 a88f022b3ca7eace 02351f36c7a60290 3227584802579b03
+; Re-pinned for row 125 (neutral line-check stagger, STATE_FORMAT 13) on the air arena: the row column `stagger` and the player array
+; `spawned` joined the hash, and the DIRECT and engage line checks of every unit moved to `(tick + stagger) % period`, so every
+; checkpoint moves (the rows moved: tests/sim/test_relief_flat_maps.gd). Twin and kernel end on the same hashes.
+; Before: 02f9c546ba8fed59 aebca5472f67ea1e 456f9712b4cd72ce a16cc5014b4a9bfc c1dfa7ab9ad17130 cf99348dc4b240cc
 air_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-air_golden_hex = PackedStringArray("02f9c546ba8fed59", "aebca5472f67ea1e", "456f9712b4cd72ce", "a16cc5014b4a9bfc", "c1dfa7ab9ad17130", "cf99348dc4b240cc")
+air_golden_hex = PackedStringArray("21ea5737fac9bb54", "74077b75d40ab1b6", "4d49eb8065f159cc", "c515fa4db570b1ed", "3b30749b0256d9af", "a653215f141a3264")

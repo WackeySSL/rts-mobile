@@ -51,6 +51,12 @@ extends GdUnitTestSuite
 ## section 3's note), on top of the wall slide order: the three perf arenas and Heron Fords moved,
 ## the other two skirmish maps and Basics did not. Before: perf_arena a848fcdf0261df36, perf_bases
 ## 021ee985fcab7a28, perf_air 127bc2b2bf46ba28, heron 2eed109aa3116f31.
+## Re-pinned for row 125 (neutral line-check stagger; STATE_FORMAT 13, line-check phase): the row
+## column "stagger" and the player array "spawned" joined the hash, and every unit's line checks
+## moved to `(tick + stagger) % period` (the runs moved: test_relief_flat_maps' ROWS), so `BEFORE`
+## moved on all seven. Before: perf_arena ba24f6b4a781220c, perf_bases f4c65dfa1ab3e449, perf_air
+## cd022089d95551e6, kestrel 79dc883f5c3e3022, curlew fbf7acc9c7075c75, heron 224675c45c7ab9a1,
+## tutorial_basics 1b0c83cf0d519802.
 const SEED: int = 42
 const TICKS: int = 600
 ## Re-pinned for P692 (exception 28, ADR 0055 section 15): `perf_bases` has relief, so its map and
@@ -59,13 +65,13 @@ const TICKS: int = 600
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 1 (the map) to "mines",
 ## as 16 hex digits, on the base commit.
 const BEFORE: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "ba24f6b4a781220c",
-	"res://data/scenarios/perf_bases.tres": "f4c65dfa1ab3e449",
-	"res://data/scenarios/perf_air.tres": "cd022089d95551e6",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "79dc883f5c3e3022",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "fbf7acc9c7075c75",
-	"res://data/scenarios/skirmish_heron_fords.tres": "224675c45c7ab9a1",
-	"res://data/scenarios/tutorial_basics.tres": "1b0c83cf0d519802",
+	"res://data/scenarios/perf_arena.tres": "015d1e9b2b9aa6a0",
+	"res://data/scenarios/perf_bases.tres": "6d841d4f23cfbaf0",
+	"res://data/scenarios/perf_air.tres": "7d6a8eed378dd295",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "7495fadfb98d3164",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "4dec019311366745",
+	"res://data/scenarios/skirmish_heron_fords.tres": "25bb4e3b5f34e6a2",
+	"res://data/scenarios/tutorial_basics.tres": "22c3a46a2f50bb99",
 }
 
 
@@ -80,7 +86,7 @@ func test_every_section_but_the_header_and_the_mission_is_what_the_base_commit_g
 ## What the re-pin changes: STATE_FORMAT is in the header, and "mission" is the one new section,
 ## last, after "mines"; without a mission it holds empty blocks and `mission_allowed`, all 1.
 func test_the_header_and_the_mission_section_are_what_moved() -> void:
-	assert_int(World.STATE_FORMAT).is_equal(12)  # 10 at P701; 11 P852; 12 since P697f.
+	assert_int(World.STATE_FORMAT).is_equal(13)  # 10 at P701; 11 P852; 12 P697f; 13 row 125.
 	assert_int(World.HASH_OTHER_SECTIONS).is_equal(10)
 	var names: PackedStringArray = World.hash_section_names()
 	assert_array(names.slice(-2)).is_equal(["mines", "mission"])
