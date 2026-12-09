@@ -83,6 +83,10 @@ extends GdUnitTestSuite
 ## 1afd6287a0c05441, tutorial_basics e705c103a5f13be5; ROWS: perf_arena a7bf710a23c81c49, perf_bases
 ## 1d44fda566c4ce72, perf_air 6502847b7c00ef6c (main's, after row 131), kestrel ae5a91e2d0504f82,
 ## tutorial_basics d8bb5173686dec90.
+## Re-pinned for row 136 (Harvest and Mend turns on `(tick + stagger) % period`, not the id): only
+## `perf_bases` and `tutorial_basics` moved in both tables (the runs with harvesters and mending
+## buildings); the other five did not. Before, REST: perf_bases 5ba7700016aa3f5d, tutorial_basics
+## 2edd1d4de32422cf; ROWS: perf_bases 9637212abd1ba5f0, tutorial_basics b923636e0ad21341.
 const SEED: int = 42
 ## The row sections P791 added: all zeros on these maps.
 const EXIT_COLUMNS: Array[StringName] = [&"exit_left", &"exit_dir"]
@@ -93,12 +97,12 @@ const TICKS: int = 600
 ## section after the header and the map), as 16 hex digits, on the base commit.
 const REST: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "763a9306196a6707",
-	"res://data/scenarios/perf_bases.tres": "5ba7700016aa3f5d",
+	"res://data/scenarios/perf_bases.tres": "859e7f24d3194e7f",
 	"res://data/scenarios/perf_air.tres": "bf11d5ce4d3124ca",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "5f00a9da33966a05",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "d5fb596bbeb94680",
 	"res://data/scenarios/skirmish_heron_fords.tres": "5fdcf0c32bdb2c46",
-	"res://data/scenarios/tutorial_basics.tres": "2edd1d4de32422cf",
+	"res://data/scenarios/tutorial_basics.tres": "b193967d302438b9",
 }
 ## path -> the same digest of the parts of sections 2 to 33 only (the 32 row columns before P852,
 ## the exit pair included), equal on `origin/main` at 018eae4e and on P852's tree: the proof that
@@ -113,12 +117,12 @@ const REST: Dictionary[String, String] = {
 ## of the two stacks and everything the run does after them); the other six did not move.
 const ROWS: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "5d0e080ee948755d",
-	"res://data/scenarios/perf_bases.tres": "9637212abd1ba5f0",
+	"res://data/scenarios/perf_bases.tres": "1563ec684c5ec268",
 	"res://data/scenarios/perf_air.tres": "c8d25b9ccf152ee9",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "977c3bad19a1b897",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "cdfea9804893c9d4",
 	"res://data/scenarios/skirmish_heron_fords.tres": "3b7bce440d6ae6fc",
-	"res://data/scenarios/tutorial_basics.tres": "b923636e0ad21341",
+	"res://data/scenarios/tutorial_basics.tres": "e1260a95d9eb249f",
 }
 
 

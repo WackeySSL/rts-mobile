@@ -49,8 +49,8 @@ func test_a_factory_harvester_looks_on_its_retry_turn_takes_the_nearest_cell_and
 		[SEEK, -1, World.Order.IDLE, EXIT.x, EXIT.y, 0, 0]
 	)
 	# ECONOMY of the spawn tick has run, so the loop sees it from the next tick on, and a harvester
-	# with no cell looks only on the ticks with (tick + id) % harvest_retry_ticks == 0.
-	var look: int = Worlds.turn(spawned + 1, id, world.harvest_retry_ticks)
+	# with no cell looks only on the ticks with (tick + stagger) % harvest_retry_ticks == 0.
+	var look: int = Worlds.turn(world, spawned + 1, id, world.harvest_retry_ticks)
 	for tick: int in range(spawned + 1, look):
 		Worlds.step(world)
 		(

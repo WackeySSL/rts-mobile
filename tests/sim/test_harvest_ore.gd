@@ -72,14 +72,14 @@ func test_a_look_counts_every_ore_cell_and_a_harvester_with_no_cell_looks_each_r
 	var period: int = world.harvest_retry_ticks
 	assert_array(looks).is_equal(
 		[
-			Worlds.turn(0, id, period),
-			Worlds.turn(0, id, period) + period,
-			Worlds.turn(0, id, period) + 2 * period
+			Worlds.turn(world, 0, id, period),
+			Worlds.turn(world, 0, id, period) + period,
+			Worlds.turn(world, 0, id, period) + 2 * period
 		]
 	)
 	assert_int(world.harvest_slot[world.index_of(id)]).is_equal(-1)
 	world.ore_amount[3] = 1  # Ore appears: the next look finds it, and counts the cells once more.
-	var next: int = Worlds.turn(world.tick, id, period)
+	var next: int = Worlds.turn(world, world.tick, id, period)
 	Worlds.step(world, next - world.tick + 1)
 	(
 		assert_array([world.stats[World.Stat.ORE_SCANNED], world.harvest_slot[world.index_of(id)]])
@@ -100,7 +100,7 @@ func test_seek_takes_the_nearest_cell_with_ore_and_on_a_tie_the_one_toward_the_m
 		for cell: int in 3:
 			world.ore_amount[cell] = case[0][cell]
 		var id: int = Worlds.add_harvester(world, 1, 4500, 1500)
-		Worlds.step(world, Worlds.turn(0, id, world.harvest_retry_ticks) + 1)
+		Worlds.step(world, Worlds.turn(world, 0, id, world.harvest_retry_ticks) + 1)
 		(
 			assert_int(world.harvest_slot[world.index_of(id)])
 			. override_failure_message(str(case))
@@ -165,7 +165,7 @@ func test_a_lone_cell_that_was_left_is_tried_again_after_the_retry_wait() -> voi
 	var row: int = world.index_of(id)
 	Worlds.step(world)  # Ended short: no other cell, so it waits.
 	assert_array([world.harvest_slot[row], world.order[row]]).is_equal([-1, World.Order.IDLE])
-	var look: int = Worlds.turn(1, id, world.harvest_retry_ticks)
+	var look: int = Worlds.turn(world, 1, id, world.harvest_retry_ticks)
 	Worlds.step(world, look - 1)
 	assert_int(world.harvest_slot[row]).is_equal(-1)  # Still waiting on the tick before its turn.
 	Worlds.step(world)
@@ -189,7 +189,7 @@ func test_an_order_that_stalls_short_of_an_enclosed_cell_sends_the_harvester_to_
 	assert_array(world.ore_cell).is_equal([45, 107])
 	var id: int = Worlds.add_harvester(world, 1, 7500, 3500)  # 4 000 from the cell inside the rock.
 	var row: int = world.index_of(id)
-	var first: int = Worlds.turn(0, id, world.harvest_retry_ticks)
+	var first: int = Worlds.turn(world, 0, id, world.harvest_retry_ticks)
 	Worlds.step(world, first + 1)
 	assert_array([world.harvest_slot[row], world.order[row]]).is_equal([0, World.Order.MOVE])
 	var mining: int = -1
@@ -249,5 +249,5 @@ func test_a_pick_exactly_at_reach_of_its_cell_gives_no_order() -> void:
 	world.ore_cell_max = 0
 	var id: int = Worlds.add_harvester(world, 1, 3500 + world.harvest_reach_milli, 3500)
 	var row: int = world.index_of(id)
-	Worlds.step(world, Worlds.turn(0, id, world.harvest_retry_ticks) + 1)
+	Worlds.step(world, Worlds.turn(world, 0, id, world.harvest_retry_ticks) + 1)
 	assert_array([world.harvest_slot[row], world.order[row]]).is_equal([0, World.Order.IDLE])

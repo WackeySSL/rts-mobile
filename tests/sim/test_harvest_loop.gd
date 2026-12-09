@@ -46,17 +46,17 @@ func test_a_full_trip_takes_the_ticks_the_rules_give_and_adds_500_credits() -> v
 	var units: int = world.type_harvest[type] / world.credits_per_ore  # 20 units fill the hold
 	# No cell yet: the first look is on the tick of the harvester's turn, and it stands in reach of
 	# the cell, so it gets no order. The next tick it turns to MINE.
-	var look: int = Worlds.turn(0, id, world.harvest_retry_ticks)
+	var look: int = Worlds.turn(world, 0, id, world.harvest_retry_ticks)
 	var mining: int = look + 1
 	# MINE takes a unit on each of its turns; the 20th fills the hold.
-	var first: int = Worlds.turn(mining + 1, id, world.harvest_ticks_per_ore)
+	var first: int = Worlds.turn(world, mining + 1, id, world.harvest_ticks_per_ore)
 	var full: int = first + (units - 1) * world.harvest_ticks_per_ore
 	# The tick after, RETURN gives the order to the dock; the trip is 2 000 at the type's speed, and
 	# INTEGRATE ends the order on the tick its goal is within one step, so ECONOMY sees it that tick.
 	var steps: int = (ORE_AT.y - DOCK_AT.y + world.type_speed[type] - 1) / world.type_speed[type]
 	var docked: int = full + 1 + steps
 	# UNLOAD pays on each of its turns, from the tick after; the 20th payment empties the hold.
-	var unloaded: int = Worlds.turn(docked + 1, id, world.unload_ticks_per_ore)
+	var unloaded: int = Worlds.turn(world, docked + 1, id, world.unload_ticks_per_ore)
 	unloaded += (units - 1) * world.unload_ticks_per_ore
 	var changes: Array[Array] = _changes(world, id, unloaded + 1)
 	assert_array(changes).is_equal(
@@ -78,7 +78,7 @@ func test_the_cargo_and_the_credits_move_on_the_ticks_of_the_loop_not_before() -
 	var taken: int = 0
 	for tick: int in 12:
 		Worlds.step(world)
-		if (tick + id) % period == 0:
+		if (tick + world.stagger[world.index_of(id)]) % period == 0:
 			taken += 1
 		(
 			assert_array([Worlds.cargo_of(world, id), world.ore_amount[0]])
@@ -280,7 +280,7 @@ func test_a_harvester_far_from_its_cell_walks_there_before_it_mines() -> void:
 	var world: World = _trip_world()
 	var id: int = Worlds.add_harvester(world, 1, ORE_AT.x + 4000, ORE_AT.y)  # SEEK, no cell yet.
 	var row: int = world.index_of(id)
-	var look: int = Worlds.turn(0, id, world.harvest_retry_ticks)
+	var look: int = Worlds.turn(world, 0, id, world.harvest_retry_ticks)
 	Worlds.step(world, look + 1)
 	# The look picked the cell and gave the order, the same step.
 	assert_int(world.harvest_slot[row]).is_equal(0)

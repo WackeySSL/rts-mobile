@@ -1,8 +1,9 @@
 extends GdUnitTestSuite
 ## Building repair (plan row P271, ADR 0037 section 4): `MEND` 18 writes an own complete building's
 ## `cargo` (1 on, 0 off). `Mend.run` (ECONOMY, after `Harvest.run`) lets a mending building act on
-## ticks with `(tick + id) % mend_period_ticks == 0`: it gains `mend_hp` (not above the maximum) and
-## the owner pays `ceil(price * gained * mend_cost_percent / (100 * max hp))`; with too few credits
+## ticks with `(tick + stagger) % mend_period_ticks == 0` (row 136; before it `id`): it gains
+## `mend_hp` (not above the maximum) and the owner pays `ceil(price * gained * mend_cost_percent /
+## (100 * max hp))`; with too few credits
 ## nothing happens; at full health the switch goes back to 0; a Headquarters (price 0) mends free; a
 ## blackout does not stop it. The rule ints default to inert, `PlayerView.row_mend` is own-only, and
 ## the state hash of the perf_bases arena does not move. Worlds are `site_rig.gd`'s (ids 1 to 5: the
@@ -110,9 +111,10 @@ func test_refusals_are_dropped_and_counted_and_write_nothing() -> void:
 	assert_int(defeated.dropped_commands).is_equal(1)
 
 
-## Hit points rise by `mend_hp` on exactly the ticks with `(tick + id) % period == 0`, each step
-## paid by the price formula; the two buildings (ids 2 and 3) act on different ticks.
-func test_steps_are_staggered_by_id_and_priced() -> void:
+## Hit points rise by `mend_hp` on exactly the ticks with `(tick + stagger) % period == 0`, each
+## step paid by the price formula; the two buildings (ids 2 and 3, staggers 1 and 2) act on
+## different ticks.
+func test_steps_are_staggered_by_stagger_and_priced() -> void:
 	var made: World = _world()
 	var plant: int = _hurt(made, PLANT, 200)
 	var barracks: int = _hurt(made, BARRACKS, 200)
@@ -136,7 +138,7 @@ func test_steps_are_staggered_by_id_and_priced() -> void:
 		var ticks: Array = acted[id]
 		assert_int(ticks.size()).is_equal(2)
 		for tick: int in ticks:
-			assert_int((tick + id) % PERIOD).is_equal(0)
+			assert_int((tick + made.stagger[made.index_of(id)]) % PERIOD).is_equal(0)
 	assert_array(acted[PLANT]).is_not_equal(acted[BARRACKS])
 
 
@@ -154,7 +156,7 @@ func test_the_price_rounds_up_per_step_on_edge_ints() -> void:
 		made.hp[row] = case[1] - 50
 		var credits: int = made.credits[1]
 		var expected: int = ceili(float(case[0] * case[2] * case[3]) / float(100 * case[1]))
-		# The row acts when (tick + id) % period is 0.
+		# The row acts when (tick + stagger) % period is 0.
 		for _step: int in PERIOD:
 			SiteRig.step(made)
 		assert_int(credits - made.credits[1]).override_failure_message(str(case)).is_equal(expected)
@@ -215,7 +217,7 @@ func test_a_building_that_is_not_complete_does_not_mend() -> void:
 	var made: World = _world()
 	var row: int = _hurt(made, PLANT, 100)
 	var hp: int = made.hp[row]
-	made.tick = PERIOD - PLANT  # An acting tick for id 2.
+	made.tick = PERIOD - made.stagger[row]  # An acting tick for it.
 	Buildings.rebuild_lists(made)  # Power.run does it before Mend.run.
 	made.build_left[row] = Production.CANCELLED
 	Mend.run(made)

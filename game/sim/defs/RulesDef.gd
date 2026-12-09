@@ -59,7 +59,7 @@ extends Resource
 @export var ore_regrow_units: int = 1
 ## One unit of ore is worth this many credits.
 @export var credits_per_ore: int = 25
-## Harvesters: ticks per unit mined and per unit unloaded (staggered by id), the distance (milli-
+## Harvesters: ticks per unit mined and per unit unloaded (staggered), the distance (milli-
 ## tiles) from an ore cell's centre and from a dock within which a harvester has arrived, the wait
 ## before it looks for ore again, the wait before an idle one resumes (0 = never), and how far
 ## from a HARVEST point it takes an ore cell.
@@ -90,7 +90,7 @@ extends Resource
 ## Building sale and repair (ADR 0037 sections 3 and 4). Inert at these defaults: a sale pays
 ## nothing and a mend gains no hit points, so a scenario that sets none of them plays as before. A
 ## sale pays `sell_refund_percent` of the price at full health (less at lower hp), a mending
-## building gains `mend_hp` every `mend_period_ticks` (staggered by id) for `mend_cost_percent` of
+## building gains `mend_hp` every `mend_period_ticks` (staggered) for `mend_cost_percent` of
 ## the price of the hit points gained.
 @export var sell_refund_percent: int = 0
 @export var mend_hp: int = 0
