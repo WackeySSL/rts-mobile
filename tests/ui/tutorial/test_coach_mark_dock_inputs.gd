@@ -93,36 +93,36 @@ func test_the_dock_stands_again_for_each_input_it_reads() -> void:
 	pill.size = Vector2(UiScale.dp(200.0), UiScale.dp(48.0))
 	var build: BuildButton = auto_free(BuildButton.new())
 	var aim: StrikeAim = auto_free(StrikeAim.new())
-	_mark.set(&"_pill", pill)
-	_mark.set(&"_build", build)
+	_mark.dock_state().economy_pill = pill
+	_mark.dock_state().build_button = build
 	_director.strike_aim = aim
 	await await_idle_frame()
 	await await_idle_frame()
-	var key: int = _mark.get(&"_dock_key")
+	var key: int = _mark.dock_state().dock_key
 	pill.size.x = UiScale.dp(300.0)
 	await await_idle_frame()
-	assert_int(_mark.get(&"_dock_key")).is_not_equal(key)
-	key = _mark.get(&"_dock_key")
+	assert_int(_mark.dock_state().dock_key).is_not_equal(key)
+	key = _mark.dock_state().dock_key
 	_director.hud.set_bar(true, 150.0, true)
 	await await_idle_frame()
-	assert_int(_mark.get(&"_dock_key")).is_not_equal(key)
-	key = _mark.get(&"_dock_key")
+	assert_int(_mark.dock_state().dock_key).is_not_equal(key)
+	key = _mark.dock_state().dock_key
 	_director.hud.set_bar(true, 250.0, true)
 	await await_idle_frame()
-	assert_int(_mark.get(&"_dock_key")).is_not_equal(key)
-	key = _mark.get(&"_dock_key")
+	assert_int(_mark.dock_state().dock_key).is_not_equal(key)
+	key = _mark.dock_state().dock_key
 	build.ready_type = 0
 	await await_idle_frame()
-	assert_int(_mark.get(&"_dock_key")).is_not_equal(key)
-	key = _mark.get(&"_dock_key")
+	assert_int(_mark.dock_state().dock_key).is_not_equal(key)
+	key = _mark.dock_state().dock_key
 	aim.active = true
 	await await_idle_frame()
-	assert_int(_mark.get(&"_dock_key")).is_not_equal(key)
-	key = _mark.get(&"_dock_key")
+	assert_int(_mark.dock_state().dock_key).is_not_equal(key)
+	key = _mark.dock_state().dock_key
 	_mark.mirror = true
-	_mark.set(&"_dock_key", -1)
+	_mark.dock_state().dock_key = -1
 	await await_idle_frame()
-	assert_int(_mark.get(&"_dock_key")).is_not_equal(-1)
+	assert_int(_mark.dock_state().dock_key).is_not_equal(-1)
 	_close()
 
 
@@ -150,7 +150,7 @@ func test_with_no_slot_for_the_tab_the_card_shows_overlaid_and_no_tab() -> void:
 	_tight()
 	await await_idle_frame()
 	await await_idle_frame()
-	_mark.set(&"_tab_slot", Rect2())
+	_mark.dock_state().tab_slot = Rect2()
 	_mark.set(&"_dirty", true)
 	await await_idle_frame()
 	await await_idle_frame()
