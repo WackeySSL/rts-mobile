@@ -29,6 +29,8 @@ extends RefCounted
 ## - GROUP_SAVED: control group `value` holds at least `count` units.
 ## - MATCH_WON: the match ended with the local player the winner.
 ## - STRIKE_AIMING: the strike aim is on, with a point set or not.
+## - ZOOM_AT_LEAST: the camera's nearest zoom level is `value` or a closer one (ADR 0050 section 6:
+##   a pinch past the level still counts, so a further level never stalls the beat).
 ## Append only: the values are stored in `data/tutorial/*.tres`.
 enum Kind {
 	NEXT,
@@ -50,6 +52,7 @@ enum Kind {
 	MATCH_WON,
 	UNFOLD_CLOSED,
 	STRIKE_AIMING,
+	ZOOM_AT_LEAST,
 }
 
 ## The kinds a lead-in step may use (ADR 0048 section 5): UI state only, none needs ticks.
@@ -62,6 +65,7 @@ const LEAD_IN_KINDS: Array[Kind] = [
 	Kind.STRIKE_AIMED,
 	Kind.STRIKE_AIMING,
 	Kind.ZOOM_LEVEL,
+	Kind.ZOOM_AT_LEAST,
 ]
 
 ## The kinds that only the sim's ticks can make true: a beat that pauses the match cannot use them.
@@ -100,6 +104,11 @@ static func needs_ticks(kind: Kind) -> bool:
 	return NEEDS_TICKS.has(kind)
 
 
+## Whether `kind` reads the camera's zoom level (a pinch is its gesture, the hint pinches for it).
+static func is_zoom(kind: Kind) -> bool:
+	return kind == Kind.ZOOM_LEVEL or kind == Kind.ZOOM_AT_LEAST
+
+
 ## Whether the beat's condition holds in `ctx`; `start` is the context from when the beat showed.
 static func check(beat: TutorialBeatDef, ctx: TutorialContext, start: TutorialContext) -> bool:
 	return check_kind(beat.kind, beat.type_id, beat.count, beat.area, beat.value, ctx, start)
@@ -119,6 +128,8 @@ static func check_kind(
 	match kind:
 		Kind.ZOOM_LEVEL:
 			return ctx.zoom_level == value
+		Kind.ZOOM_AT_LEAST:
+			return ctx.zoom_level >= value
 		Kind.CAMERA_PANNED:
 			return (
 				is_equal_approx(ctx.camera_zoom, start.camera_zoom)

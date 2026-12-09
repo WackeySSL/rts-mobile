@@ -32,6 +32,7 @@ const MAP_KINDS: Array[TutorialConditions.Kind] = [
 	TutorialConditions.Kind.BUILDING_DONE,  # The placing before it closed the drawer.
 	TutorialConditions.Kind.PLACING,
 	TutorialConditions.Kind.ZOOM_LEVEL,
+	TutorialConditions.Kind.ZOOM_AT_LEAST,
 	TutorialConditions.Kind.CAMERA_PANNED,
 	TutorialConditions.Kind.ENEMY_LOSSES,
 	TutorialConditions.Kind.HARVESTED,

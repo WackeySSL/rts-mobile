@@ -123,7 +123,7 @@ func _gesture_problem(
 	var pinch: bool = (
 		gesture == TutorialBeatDef.Gesture.PINCH_OUT or gesture == TutorialBeatDef.Gesture.PINCH_IN
 	)
-	if pinch and kind != TutorialConditions.Kind.ZOOM_LEVEL:
+	if pinch and not TutorialConditions.is_zoom(kind):
 		found.append("%s: a pinch needs a zoom-level condition" % label)
 	if (
 		gesture == TutorialBeatDef.Gesture.DRAG

@@ -7,9 +7,10 @@ extends RefCounted
 ##
 ## Resolution: a tile off the screen first (below). Else a chain's lead-in step is a TAP on its
 ## control, and otherwise the beat's own gesture, where `AUTO` gives TAP on a control, a pinch for a
-## `ZOOM_LEVEL` beat (out to zoom in, in to zoom out, by the camera's level against the beat's), a
-## DRAG for `CAMERA_PANNED`, else NONE. A control or an on-screen tile is played with the fingertip
-## on its centre; a beat with no anchor at the free field's point.
+## zoom beat (out to zoom in, in to zoom out, by the camera's level against the beat's; a
+## `ZOOM_AT_LEAST` beat only zooms in), a DRAG for `CAMERA_PANNED`, else NONE. A control or an
+## on-screen tile is played with the fingertip on its centre; a beat with no anchor at the free
+## field's point.
 ##
 ## A tile off the screen shows a DRAG from the edge where it lies toward the free field, for `AUTO`
 ## and for any explicit gesture: that pan is what brings the tile into view. An explicit `NONE`
@@ -303,12 +304,12 @@ static func _auto(
 		return TutorialBeatDef.Gesture.TAP
 	if beat.kind == TutorialConditions.Kind.CAMERA_PANNED:
 		return TutorialBeatDef.Gesture.DRAG
-	if beat.kind == TutorialConditions.Kind.ZOOM_LEVEL and camera != null:
+	if TutorialConditions.is_zoom(beat.kind) and camera != null:
 		var level: int = camera.zoom_level_index()  # Levels rise with the zoom.
 		if beat.value > level:
 			return TutorialBeatDef.Gesture.PINCH_OUT
-		if beat.value < level:
-			return TutorialBeatDef.Gesture.PINCH_IN
+		if beat.value < level and beat.kind == TutorialConditions.Kind.ZOOM_LEVEL:
+			return TutorialBeatDef.Gesture.PINCH_IN  # An at-least beat is done past its level.
 	return TutorialBeatDef.Gesture.NONE
 
 
