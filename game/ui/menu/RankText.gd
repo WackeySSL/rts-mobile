@@ -37,7 +37,7 @@ const ENGLISH: Dictionary[StringName, String] = {
 	EARNED: "EARNED",
 	PROGRESS: "%d/%d",
 	WINS_GRID: "WINS BY MAP AND LEVEL",
-	CELL_LOCKED: "RANK\n%d",  # Two lines: the cell is narrow.
+	CELL_LOCKED: "RANK %d",
 	LESSONS: "Lessons done",
 	MATCHES: "Matches played",
 	WINS: "Wins",

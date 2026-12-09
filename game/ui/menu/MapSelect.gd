@@ -2,7 +2,7 @@ class_name MapSelect
 extends MenuScreen
 ## The Skirmish screen (ADR 0043 section 5, ADR 0066, plan row NS13; the parked redo folded in):
 ## three steppers, SIDE, MAP and LEVEL, each `word  ‹ value ›`. The arrows (48 x 48 dp) step round
-## the values (they wrap); the value is a target too (a tap steps on; NS13b opens a picker from it).
+## the values (they wrap); the value is a target too: a tap opens a `SkirmishPicker` level (NS13b).
 ## A map or level above the player's rank (ADR 0045, read through `Progression`) can be stepped to
 ## but not started: its value shows dim with a lock and "RANK n", the picture is dimmed and START is
 ## off. The one filled button is START BATTLE, in the footer beside the back link: it builds a
@@ -29,6 +29,9 @@ const EMBLEMS: Dictionary[StringName, Texture2D] = {
 	&"fossil": preload("res://assets/art/svg/icons/emblem_fossil.svg"),
 	&"renew": preload("res://assets/art/svg/icons/emblem_renew.svg"),
 }
+## A side's main tank (`CardArt`) and its team colour (an index into `WorldSort.TRIADS`).
+const TANKS: Dictionary[StringName, String] = {FOSSIL: "heavy_tank", RENEW: "renew_tank"}
+const TRIAD_OF: Dictionary[StringName, int] = {FOSSIL: 0, RENEW: 3}
 const PANES_DP: float = 500.0  ## The room at which the two panes stand side by side,
 const PANES_MAX_DP: float = 760.0  ## taking at most this width.
 const LEFT_SHARE: float = 0.36  ## The left pane's share of the width, between these two.
@@ -110,7 +113,7 @@ func _ready() -> void:
 	for key: StringName in CAPTIONS:
 		var row: MenuStepper = MenuStepper.make(tr(CAPTIONS[key]))
 		row.stepped.connect(_step.bind(key))
-		row.value_pressed.connect(_step.bind(1, key))
+		row.value_pressed.connect(_open_picker.bind(key))
 		_rows.add_child(row)
 		_steppers[key] = row
 	offer = StartCreditsOffer.new()
@@ -131,6 +134,16 @@ func _ready() -> void:
 	_progression.xp_changed.connect(_refresh)
 	scroll.resized.connect(_fit_later)
 	_right.minimum_size_changed.connect(_fit_later)
+	_refresh()
+
+
+## A pushed picker detaches this screen and Back re-adds it with no `_ready`: follow the rank again
+## and show what it unlocked meanwhile. Before the first `_ready` there is nothing to connect.
+func _enter_tree() -> void:
+	if _progression == null or _start == null:
+		return
+	if not _progression.xp_changed.is_connected(_refresh):
+		_progression.xp_changed.connect(_refresh)
 	_refresh()
 
 
@@ -238,6 +251,66 @@ func _step(delta: int, key: StringName) -> void:
 	if at < 0:  # A value not in the list: step onto the first or the last.
 		at = 0 if delta < 0 else -1
 	var to: StringName = ids[posmod(at + delta, ids.size())]
+	_choose(key, to)
+	_refresh()
+
+
+## Pushes the picker of one stepper: a card per value (a locked one disabled, with its rank), the
+## current one marked. A pick sets the value and pops back here.
+func _open_picker(key: StringName) -> void:
+	var stack: MenuStack = get_parent() as MenuStack
+	if stack == null:
+		return
+	var picker: SkirmishPicker = SkirmishPicker.new()
+	picker.heading = tr(CAPTIONS[key])
+	picker.help = tr(MapSelectText.HELP[key])
+	picker.current = _current(key)
+	for id: StringName in _ids(key):
+		picker.options.append(_option(key, id))
+	picker.picked.connect(_on_picked.bind(key, stack))
+	stack.push(picker)
+
+
+## The tile of one value: its picture (a side's emblem and tank on its team wash, a map's
+## preview, a level's pips), its info line and the rank note of a locked one.
+func _option(key: StringName, id: StringName) -> SkirmishPicker.Option:
+	var kind: StringName = KIND_MAP if key == &"map" else KIND_LEVEL
+	var option: SkirmishPicker.Option = SkirmishPicker.Option.make(
+		id, _word(key, id), "" if key == &"side" else _lock_note(kind, id)
+	)
+	option.info = MapSelectText.info(id)
+	match key:
+		&"side":
+			option.art = EMBLEMS[id]
+			option.icon = CardArt.of(TANKS[id])
+			option.team = TRIAD_OF[id]
+		&"map":
+			var opponent: StringName = RENEW if side == FOSSIL else FOSSIL
+			var path: String = catalog.scenario_path(id, side, opponent)
+			option.art = (
+				MapPreview.texture_for_spec(path, spec_for(id, _map_seed)) if path != "" else null
+			)
+		_:
+			option.pips = LEVELS.find(id) + 1
+	return option
+
+
+func _on_picked(id: StringName, key: StringName, stack: MenuStack) -> void:
+	_choose(key, id)
+	_refresh()
+	stack.pop()
+
+
+func _word(key: StringName, id: StringName) -> String:
+	match key:
+		&"side":
+			return tr(SIDE_TEXT[id])
+		&"map":
+			return catalog.title(id).to_upper()
+	return tr(LEVEL_TEXT[id])
+
+
+func _choose(key: StringName, to: StringName) -> void:
 	match key:
 		&"side":
 			side = to
@@ -245,7 +318,6 @@ func _step(delta: int, key: StringName) -> void:
 			map_id = to
 		_:
 			level = to
-	_refresh()
 
 
 func _ids(key: StringName) -> Array[StringName]:
@@ -365,9 +437,9 @@ func _show_preview() -> void:
 func _refresh() -> void:
 	if _start == null:
 		return
-	var side_word: String = tr(SIDE_TEXT[side])
-	var map_word: String = catalog.title(map_id).to_upper()
-	var level_word: String = tr(LEVEL_TEXT[level])
+	var side_word: String = _word(&"side", side)
+	var map_word: String = _word(&"map", map_id)
+	var level_word: String = _word(&"level", level)
 	_steppers[&"side"].show_value(side_word, "", EMBLEMS[side])
 	_steppers[&"map"].show_value(map_word, _lock_note(KIND_MAP, map_id))
 	_steppers[&"level"].show_value(level_word, _lock_note(KIND_LEVEL, level))

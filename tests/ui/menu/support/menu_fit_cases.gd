@@ -54,6 +54,7 @@ const CASES: Array[Dictionary] = [
 	{"id": &"play", "kind": MENU, "classes": [&"MenuLevel", &"PlayLevel"], "routes": [&"play"]},
 	{"id": &"more", "kind": MENU, "classes": [&"MoreLevel"], "routes": [&"more"]},
 	{"id": &"skirmish", "kind": MENU, "classes": [&"MapSelect"], "routes": [&"skirmish"]},
+	{"id": &"skirmish_picker", "kind": MENU, "classes": [&"SkirmishPicker"], "routes": []},
 	{"id": &"missions", "kind": MENU, "classes": [&"MissionsScreen"], "routes": [&"missions"]},
 	{"id": &"briefing", "kind": MENU, "classes": [&"MissionBriefing"], "routes": []},
 	{"id": &"rank", "kind": MENU, "classes": [&"RankScreen"], "routes": [&"rank"]},
@@ -119,7 +120,6 @@ const EXEMPT: Dictionary[String, String] = {
 ## longer does fails its test with "remove <case> from STILL_SCROLLS". Each screen row removes its
 ## own entries, and NS23 pins the list empty.
 const STILL_SCROLLS: Dictionary[StringName, StringName] = {
-	&"rank": &"NS16",
 	&"tutorial": &"NS19",
 	&"licences_list": &"NS18",
 	&"licence_text": &"NS18",

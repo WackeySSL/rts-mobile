@@ -174,6 +174,12 @@ static func mark_colour(scenario: ScenarioDef, owner: int) -> Color:
 	return Color(triad[1])
 
 
+## The tone (0 light, 1 mid, 2 dark) of the team colour `WorldSort.TRIADS[index]` at `alpha`: what a
+## menu tile paints behind a side (the Skirmish picker, NS13b).
+static func triad_colour(index: int, tone: int, alpha: float = 1.0) -> Color:
+	return Color(str(WorldSort.TRIADS[index][tone]), alpha)
+
+
 ## The start cell of every player the picture marks: owner to its cell, its first spawn. A mission's
 ## spawn in a captive site's groups (holding, guard, captives) or a hidden objective's group is
 ## never a start: it would show an unfound site (ADR 0056 section 14).
