@@ -461,6 +461,12 @@ notes above stand where ADR 0035 does not change them):
   moment (+ `MapEdge` + `WorldGrade` + the health bars' tick pass). Plan row P216 will set `PerfBases.CALLS_FORECAST`,
   `CALLS_STRIKE` and `CALLS_WORST` (16, 17, 22 on `main` today) and the card line's test.
 
+Status note (2026-12-09, P216; ADR 0035 §2's status note of the same date): the z table gains
+`MapEdge` at **z 4**, as the P200b note foresaw: a `Sprite2D` after `FogLayer` in the tree, on the
+ground, under the sorted world (z 10) and every bar, effect and marker; no other z changes. One
+call: the forecast is **21 / 22 / 28** (the figures of the P770 note plus `MapEdge`); there is no
+`WorldGrade` (ADR 0053) and so no 18 / 19 / 25.
+
 Status note (2026-11-28, P656d step 0; ADR 0053 §7's amendment "raised rock walls in the sorted
 world", Michael's option C; the text above stands where that amendment does not change it):
 - **The sorted world (z 10)** gains the raised rock walls: one node per diagonal row of raised

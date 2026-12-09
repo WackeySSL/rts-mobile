@@ -4,23 +4,29 @@ extends GdUnitTestSuite
 ## covered as soon as they exist. The boot scene and the dev routes (menu, art gallery, touch probe,
 ## perf arena) must be among them, so that a moved scene cannot make the scan pass on fewer scenes.
 ## The perf arena caps the frame rate while it is in the tree (plan P50b): the scan also asserts
-## that every scene leaves `Engine.max_fps` as it found it.
+## that every scene leaves `Engine.max_fps` as it found it. Nothing a scene starts outlives the
+## scan: the save has play history, so the main menu offers no first lesson (which would build a
+## match on `MenuFlow` in the background), and the boot scene's threaded loads are taken before it
+## is freed (a load never taken leaves its objects in the ObjectDB at exit).
 
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 const SCENES_DIR: String = "res://scenes"
+const AdConsentSnapshot: GDScript = preload("res://tests/support/ad_consent_snapshot.gd")
+const PrefsRig: GDScript = preload("res://tests/support/prefs_rig.gd")
 
 ## The main scene's menu asks the AdService autoload for consent; put the answer back after.
-var _ads_before: Dictionary = {}
+var _consent: Dictionary[StringName, Variant] = {}
 
 
 func before_test() -> void:
-	for key: String in ["_consent_known", "_can_request_ads", "_initialised"]:
-		_ads_before[key] = AdService.get(key)
+	_consent = AdConsentSnapshot.take()
+	PrefsRig.begin()  # A save of its own, with some play history: no first lesson starts.
+	SaveService.set_section(&"progress", {"xp": 10})
 
 
 func after_test() -> void:
-	for key: String in _ads_before:
-		AdService.set(key, _ads_before[key])
+	PrefsRig.end()
+	AdConsentSnapshot.restore(_consent)
 
 
 func test_every_scene_instantiates_and_survives_a_frame() -> void:
@@ -34,6 +40,7 @@ func test_every_scene_instantiates_and_survives_a_frame() -> void:
 		DevRoutes.PERF_ARENA_SCENE,
 	]
 	assert_array(scenes).contains(required)
+	assert_bool(TutorialStart.first_launch_due()).is_false()  # No lesson outlives the scan.
 	var max_fps: int = Engine.max_fps
 	var quit_on_go_back: bool = get_tree().quit_on_go_back  # The project setting: off.
 	for path: String in scenes:
@@ -44,6 +51,9 @@ func test_every_scene_instantiates_and_survives_a_frame() -> void:
 		add_child(root)
 		await await_idle_frame()
 		assert_bool(root.is_inside_tree()).override_failure_message(path).is_true()
+		if root is IntroPlayer:  # The boot scene: take the loads it started (the menu and more).
+			for loaded: String in (root as IntroPlayer)._paths():
+				ResourceLoader.load_threaded_get(loaded)
 		remove_child(root)
 		root.free()
 		assert_int(Engine.max_fps).override_failure_message(path).is_equal(max_fps)

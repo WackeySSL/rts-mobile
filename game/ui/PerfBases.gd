@@ -34,10 +34,11 @@ const AIR_FIELDS: String = " (air_golden_ticks, air_golden_hex)"
 ## material, premultiplied alpha, so flames add and smoke mixes in one call): +2, so 20, 21 and 27.
 ## ADR 0055 (P692): the base arena's relief (tops, faces, ramps, trees) draws from `PAGE_SORTED`
 ## with no material, in the sorted world's batch: +0, so the three numbers stay 20, 21 and 27.
+## Plan P216 (`MapEdge`, one sprite on the ground, ADR 0035 section 2): +1, so 21, 22 and 28.
 ## Printed beside the measured p95 with no verdict; the gate's ceiling is `draw_calls_max`.
-const CALLS_FORECAST: int = 20
-const CALLS_STRIKE: int = 21
-const CALLS_WORST: int = 27
+const CALLS_FORECAST: int = 21
+const CALLS_STRIKE: int = 22
+const CALLS_WORST: int = 28
 const CALLS_LINE: String = (
 	"draw calls p95 %d | forecast %d, %d while a strike is aimed or in flight, about %d at worst "
 	+ "(one is the silhouettes, while a unit stands behind a wall), plus the HUD (no verdict)"

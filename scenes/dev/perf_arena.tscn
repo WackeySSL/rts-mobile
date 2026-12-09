@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://game/view/ProjectileLayer.gd" id="7_projectiles"]
 [ext_resource type="Script" path="res://game/view/EffectsLayer.gd" id="8_effects"]
 [ext_resource type="Script" path="res://game/view/FogLayer.gd" id="9_fog"]
+[ext_resource type="Script" path="res://game/view/MapEdge.gd" id="97_edge"]
 [ext_resource type="Script" path="res://game/view/RtsCamera.gd" id="10_cam"]
 [ext_resource type="Script" path="res://game/input/TouchInput.gd" id="11_touch"]
 [ext_resource type="Resource" path="res://data/input_settings.tres" id="12_settings"]
@@ -124,6 +125,13 @@ z_index = 4
 z_as_relative = false
 script = ExtResource("9_fog")
 runner = NodePath("../MatchRunner")
+
+[node name="MapEdge" type="Sprite2D" parent="." node_paths=PackedStringArray("runner", "ground")]
+z_index = 4
+z_as_relative = false
+script = ExtResource("97_edge")
+runner = NodePath("../MatchRunner")
+ground = NodePath("../GroundLayer")
 
 [node name="GhostMemoryLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "fog")]
 y_sort_enabled = true
