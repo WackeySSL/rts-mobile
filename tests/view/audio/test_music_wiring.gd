@@ -56,6 +56,9 @@ func test_the_menu_asks_for_the_menu_music_when_it_is_ready() -> void:
 	root.register_defaults = false
 	root.take_pending = func() -> StringName: return &""
 	root.audio = fake
+	# Without this the root binds the `/root/AdService` autoload's consent retry, and the autoload
+	# keeps the answer (consent YES, so a later suite's ad band gets a banner) after the suite.
+	root.retry_consent = func() -> void: pass
 	_menu.add_child(root)
 	assert_array(fake.asked).is_empty()
 	add_child(_menu)
