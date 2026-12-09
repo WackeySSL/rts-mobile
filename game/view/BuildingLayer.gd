@@ -117,6 +117,7 @@ class Entry:
 	var node: Node2D = null
 	var shadow: Sprite2D = null
 	var head: Sprite2D = null
+	var head_part: StringName = HEAD  ## The sheet part the head shows: `head_dmg2` at KRITISK.
 	var sheet: IsoSheetDef = null
 	var foot: int = 1
 	var rise: float = 0.0  ## Footprint centre to the picture's top, world px at zoom 1.
@@ -725,7 +726,7 @@ func _turn_heads(snap: MatchSnapshot, delta: float) -> void:
 		if dir != entry.head_dir:
 			entry.head_dir = dir
 			entry.idle.sweep = 0  # The head shows its aim, not a frame off it.
-			world_sort.show_frame(entry.head, entry.sheet, HEAD, dir, owners[row])
+			world_sort.show_frame(entry.head, entry.sheet, entry.head_part, dir, owners[row])
 
 
 ## Notes the kicks of one tick's SHOT records, once per tick (`ticked`): a defence that the local
@@ -790,7 +791,7 @@ func _sweep_heads(snap: MatchSnapshot) -> void:
 		)
 		if entry.shown and _rig_life.sweep_step(entry.idle, entry.id, now_ms, active):
 			var dir: int = posmod(entry.head_dir + entry.idle.sweep, UnitLayer.DIRECTIONS)
-			world_sort.show_frame(entry.head, entry.sheet, HEAD, dir, snap.owner[row])
+			world_sort.show_frame(entry.head, entry.sheet, entry.head_part, dir, snap.owner[row])
 			_rig_life.writes += 1
 
 
@@ -905,8 +906,10 @@ func _write_stages(snap: MatchSnapshot) -> void:
 		var entry: Entry = _stage_queue[0]
 		var to: int = entry.stage_want
 		var hide_anim: bool = entry.anim != null and BuildingDamage.anim_hidden_at(entry.sheet, to)
+		var head_part: StringName = BuildingDamage.head_part(entry.sheet, to)
+		var swap_head: bool = entry.head != null and head_part != entry.head_part
 		var writes: int = BuildingDamage.cost(
-			entry.stage_shown, to, hide_anim != entry.anim_off and entry.anim != null
+			entry.stage_shown, to, hide_anim != entry.anim_off and entry.anim != null, swap_head
 		)
 		if entry.shown and to != entry.stage_shown:
 			if writes > left:
@@ -919,6 +922,12 @@ func _write_stages(snap: MatchSnapshot) -> void:
 			if entry.anim != null and hide_anim != entry.anim_off:
 				entry.anim_off = hide_anim
 				entry.anim.visible = not hide_anim
+			if swap_head:
+				entry.head_part = head_part
+				var dir: int = posmod(entry.head_dir + entry.idle.sweep, UnitLayer.DIRECTIONS)
+				world_sort.show_frame(
+					entry.head, entry.sheet, head_part, dir, snap.owner[entry.row]
+				)
 			entry.stage_shown = to
 			_rig_life.writes += writes
 		_stage_queue.remove_at(0)

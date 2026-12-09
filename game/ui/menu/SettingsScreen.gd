@@ -1,7 +1,7 @@
 class_name SettingsScreen
 extends MenuScreen
 ## The Settings screen (plan P526, ADR 0043 section 5; tabs from plan row NS11, ADR 0066 section 5).
-## Four tabs on a `MenuTabs` row, each at most three rows so none scrolls:
+## Four tabs on a `MenuTabs` row (icon over word, row 112), each at most three rows so none scrolls:
 ## - SOUND: Sound and Music steps (saved, and put on `AudioService` at once) and Battle music (plan
 ##   row M4: opens the `MusicPickerScreen`; only while an in-match track is in the build);
 ## - VOICES: Voices (the unit voice lines' bus, ADR 0057 section 9), Commander (the commander event
@@ -31,6 +31,8 @@ const CHIP_GAP_DP: float = 4.0  ## Inside a chip and between two of them: its wo
 const VALUE_DP: Vector2 = Vector2(32.0, 0.0)
 const LABEL_DP: Vector2 = Vector2(96.0, 0.0)
 const TITLE: String = "SETTINGS"
+## The tabs' art under assets/art/svg/icons, in the tabs' order (row 112).
+const TAB_ICONS: Array[String] = ["tab_sound", "tab_voices", "tab_game", "tab_account"]
 const SOUND: String = "SOUND"
 const MUSIC: String = "MUSIC"
 const VOICES: String = "VOICES"
@@ -93,7 +95,10 @@ func _ready() -> void:
 	tabs = MenuTabs.new()
 	tabs.name = &"Tabs"
 	column.add_child(tabs)
-	tabs.set_tabs(words)  # No tab art fits yet (art-director): each tab is its word.
+	var icons: Array[Texture2D] = []
+	for art: String in TAB_ICONS.slice(0, words.size()):
+		icons.append(MenuTabs.icon(art))
+	tabs.set_tabs(words, icons)  # Icon over word, the NS8 tab form (row 112).
 	tabs.tab_changed.connect(_show_pane)
 	for _word: String in words:
 		var pane: VBoxContainer = VBoxContainer.new()

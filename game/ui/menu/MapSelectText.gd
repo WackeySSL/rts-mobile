@@ -4,18 +4,11 @@ extends RefCounted
 ## case.
 
 const TITLE: StringName = &"MAPSEL_TITLE"
-const NUMBER: StringName = &"MAPSEL_NUMBER"
-const STEP_SIDE: StringName = &"MAPSEL_STEP_SIDE"
-const STEP_MAP: StringName = &"MAPSEL_STEP_MAP"
-const STEP_LEVEL: StringName = &"MAPSEL_STEP_LEVEL"
+const CAP_SIDE: StringName = &"MAPSEL_CAP_SIDE"
+const CAP_MAP: StringName = &"MAPSEL_CAP_MAP"
+const CAP_LEVEL: StringName = &"MAPSEL_CAP_LEVEL"
 const SUMMARY: StringName = &"MAPSEL_SUMMARY"
 const LOCK_NOTE: StringName = &"MAPSEL_LOCK_NOTE"
-const CRUMB: StringName = &"MAPSEL_CRUMB"
-const HEADLINE: StringName = &"MAPSEL_HEADLINE"
-const TAG_PICKED: StringName = &"MAPSEL_TAG_PICKED"
-const TAG_OTHER: StringName = &"MAPSEL_TAG_OTHER"
-const PITCH_FOSSIL: StringName = &"MAPSEL_PITCH_FOSSIL"
-const PITCH_RENEW: StringName = &"MAPSEL_PITCH_RENEW"
 const START: StringName = &"MAPSEL_START"
 ## Shared with the result screen's Play again: shown while the next match is prepared.
 ## Translator note: keep it about as short as PLAY AGAIN; a longer text is trimmed with "…".
@@ -28,18 +21,11 @@ const HARD: StringName = &"MAPSEL_HARD"
 
 const ENGLISH: Dictionary[StringName, String] = {
 	TITLE: "SKIRMISH",
-	NUMBER: "%02d",
-	STEP_SIDE: "CHOOSE YOUR SIDE",
-	STEP_MAP: "CHOOSE A MAP",
-	STEP_LEVEL: "CHOOSE DIFFICULTY",
+	CAP_SIDE: "SIDE",
+	CAP_MAP: "MAP",
+	CAP_LEVEL: "LEVEL",
 	SUMMARY: "%s · %s · %s",
 	LOCK_NOTE: "RANK %d",
-	CRUMB: "TREADLINE / SKIRMISH",
-	HEADLINE: "CHOOSE YOUR FRONT",
-	TAG_PICKED: "SELECTED",
-	TAG_OTHER: "ALTERNATIVE",
-	PITCH_FOSSIL: "Oil, steel and heavy armour. Slow to move, hard to break.",
-	PITCH_RENEW: "Glass, wind and sun. Fast, precise and fragile.",
 	START: "START BATTLE",
 	STARTING: "STARTING…",
 	SIDE_FOSSIL: "IRONWARD",

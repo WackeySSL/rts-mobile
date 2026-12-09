@@ -982,11 +982,11 @@ The lifted buildings' shadows on `PAGE_SORTED`, as one soft blob per footprint (
   The long cast tails of tall parts (windmills, gun barrels, chimneys) go with the blob: accepted.
 - **Draw calls (the proof's frame on the Highland showcase, six lifted buildings; no timing).** 37
   before, 25 with the blobs: about 2 calls per lifted building, as for the rigs.
-- **Page fit, after row 98's trim.** The relief pages on the standard kit are cross 3201, Derrick
-  mirror 3126 and Lumen mirror 3201 (3199, 3117 and 3191 without blobs). The kit rooms are 811, 886,
-  811, and 732 for the every-sheet mission class (813, 895, 821 and 733 before). All are over P744's
-  floor of 532 (band 468 plus 64), and every shipped mission is too. The captives' mission page is
-  3281 rows (3274).
+- **Page fit, after P647a's re-pin.** The relief pages on the standard kit are cross 3087, Derrick
+  mirror 3126 and Lumen mirror 3007 (3084, 3117 and 2994 without blobs). The kit rooms are 925, 886,
+  1005, and 822 for the every-sheet mission class (928, 895, 1018 and 828 before). All are over
+  P744's floor of 532 (band 468 plus 64), and every shipped mission is too. The captives' mission
+  page is 3202 rows (3196).
 
 ### Implementation notes (P687d, 2026-12-08)
 The lifted rigs' shadows on `PAGE_SORTED`. This replaces the starting point in the P687c notes:

@@ -19,7 +19,8 @@ const TUTORIAL: String = "res://data/scenarios/tutorial_basics.tres"
 ## P799b's Heavy Yard door (+4), P864's brace frames (+17), P809a's Heavy Yard east door (+1),
 ## P809b's Motor Hall east door (+43: a shelf falls a row).
 ## 2965 before row 98; 2967 before P646b; 2976 before P645b; 2961 before P805.
-const CROSS_FRAMES: int = 2700
+## 2700 before P647a's Facet 2x2 buildings.
+const CROSS_FRAMES: int = 2623
 const FLARE_GREEN: String = "#39BF5D"
 const BAND_ROWS: int = 640  ## `IsoAtlas.WALL_BAND_ROWS_MAX` (lit only, P742).
 ## The lit-only band with the four corners n, e, w, s (404) and P656h's blend variants.
@@ -31,8 +32,9 @@ const MAIN_BAND_ROWS: int = 468  # Re-pinned for B21 (the ramps' back wall piece
 ## 3384 before P809b's east door, 3375 before P809a's; 3351 before P864; 3419 before P744's joint
 ## layout.
 ## With P687d's sorted shadows (a band bakes them); 3395 before P687d, 3404 before P645b.
-## With P687e's blobs; 3274 before P687e, 3503 before row 98, 3504 before P646b.
-const MISSION_PAGE_ROWS: int = 3281
+## With P687e's blobs; 3196 before P687e, 3274 before P647a, 3503 before row 98, 3504 before
+## P646b.
+const MISSION_PAGE_ROWS: int = 3202
 
 
 func test_only_the_captive_sheets_are_mission_only() -> void:

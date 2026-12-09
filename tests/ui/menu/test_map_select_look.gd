@@ -1,12 +1,13 @@
 extends GdUnitTestSuite
-## The map select's Figma look (plan P666): the breadcrumb, headline and the two faction cards
-## side by side at the six sizes of ADR 0015 section 6 (two columns wide, one upright), START as
-## a big target with the offer slot directly under it, and the footer.
+## The Skirmish screen's look (plan row NS13, the NS5 mockups): the title, the map's picture and its
+## summary, the three steppers and the offer under them, START and the back link in the footer, in
+## order at the six sizes of ADR 0015 section 6, and the words it shows.
 
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const FakeRank: GDScript = preload("res://tests/ui/support/fake_rank_progression.gd")
 const FakeFlow: GDScript = preload("res://tests/ui/support/fake_start_flow.gd")
+const PlayLevelStub: GDScript = preload("res://tests/ui/menu/support/play_level_stub.gd")
 const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
 const TOLERANCE_PX: float = 0.5
 
@@ -42,160 +43,105 @@ func after_test() -> void:
 			node.free()
 
 
-func test_the_figma_layout_at_the_six_sizes() -> void:
+func test_the_title_picture_steppers_and_offer_stand_in_order_at_the_six_sizes() -> void:
 	for size: Vector2i in ScreenSizes.ALL:
 		await _open(_profile_with_window(size))
 		var label: String = str(size)
-		var fossil: Rect2 = _screen._side_cards[&"fossil"].get_global_rect()
-		var renew: Rect2 = _screen._side_cards[&"renew"].get_global_rect()
-		# The two cards side by side at every size, upright too, the same height and no overlap.
-		assert_float(fossil.position.y).override_failure_message(label).is_equal_approx(
-			renew.position.y, TOLERANCE_PX
-		)
-		assert_float(fossil.end.x).override_failure_message(label).is_less_equal(
-			renew.position.x + TOLERANCE_PX
-		)
-		var start: Rect2 = _screen._start.get_global_rect()
-		var cards: Rect2 = fossil.merge(renew)
-		var map: Rect2 = _screen._map_cards[&"kestrel_flats"].get_global_rect()
-		var last_map: Rect2 = _screen._map_cards[&"map_3"].get_global_rect()
-		var level: Rect2 = _screen._level_cards[&"easy"].get_global_rect()
+		var title: Rect2 = _screen._title.get_global_rect()
+		var picture: Rect2 = _screen._slot.get_global_rect()
 		var summary: Rect2 = _screen._summary.get_global_rect()
-		_assert_steps(label)
+		var side: Rect2 = _screen._steppers[&"side"].get_global_rect()
+		var map: Rect2 = _screen._steppers[&"map"].get_global_rect()
+		var level: Rect2 = _screen._steppers[&"level"].get_global_rect()
 		var offer: Rect2 = (
 			(_screen.find_child("OfferSlot", true, false) as Control).get_global_rect()
 		)
-		if UiScale.is_portrait_size(size):
-			# One column in order: 01 cards, 02 maps, 03 levels, the summary, START.
-			assert_float(cards.end.y).override_failure_message(label).is_less_equal(map.position.y)
-			assert_float(last_map.end.y).override_failure_message(label).is_less_equal(
-				level.position.y
-			)
-			assert_float(level.end.y).override_failure_message(label).is_less_equal(
-				summary.position.y
-			)
-			assert_float(start.size.x).override_failure_message(label).is_greater_equal(
-				cards.size.x - TOLERANCE_PX
-			)
-		else:
-			# Two columns: 01 and 03 left, 02, the summary and START right.
-			assert_float(cards.end.y).override_failure_message(label).is_less_equal(
-				level.position.y
-			)
-			assert_float(cards.end.x).override_failure_message(label).is_less_equal(
-				map.position.x + TOLERANCE_PX
-			)
-			assert_float(level.end.x).override_failure_message(label).is_less_equal(
-				start.position.x + TOLERANCE_PX
-			)
-			assert_float(last_map.end.y).override_failure_message(label).is_less_equal(
-				summary.position.y
-			)
-		assert_float(summary.end.y).override_failure_message(label).is_less_equal(
-			start.position.y + TOLERANCE_PX
+		# The title over the picture over the summary; SIDE over MAP over LEVEL, the same width.
+		assert_float(title.end.y).override_failure_message(label).is_less_equal(
+			picture.position.y + TOLERANCE_PX
 		)
-		# START is a big target, the offer slot (while shown) is directly under it, the footer shows.
-		assert_float(start.size.y).override_failure_message(label).is_greater_equal(
-			UiScale.dp(64.0) - TOLERANCE_PX
+		assert_float(picture.end.y).override_failure_message(label).is_less_equal(
+			summary.position.y + TOLERANCE_PX
 		)
+		assert_float(side.end.y).override_failure_message(label).is_less_equal(
+			map.position.y + TOLERANCE_PX
+		)
+		assert_float(map.end.y).override_failure_message(label).is_less_equal(
+			level.position.y + TOLERANCE_PX
+		)
+		assert_float(side.size.x).override_failure_message(label).is_equal_approx(
+			level.size.x, TOLERANCE_PX
+		)
+		if _screen._two:  # Two panes: the picture and its summary left of the steppers.
+			assert_float(summary.end.x).override_failure_message(label).is_less_equal(
+				side.position.x + TOLERANCE_PX
+			)
+		else:  # One column: the steppers under the summary.
+			assert_float(summary.end.y).override_failure_message(label).is_less_equal(
+				side.position.y + TOLERANCE_PX
+			)
+		# The offer's slot is under the steppers, in the right pane; START is in the footer.
 		assert_object(_screen.find_child("OfferSlot", true, false).get_parent()).is_same(
-			_screen._start.get_parent()
+			_screen._right
 		)
 		assert_float(offer.position.y).override_failure_message(label).is_greater_equal(
-			start.end.y - TOLERANCE_PX
+			level.end.y - TOLERANCE_PX
 		)
 		assert_bool(_screen.footer.visible).override_failure_message(label).is_true()
-		assert_str(_screen.back_link.text).override_failure_message(label).is_not_empty()
+		assert_object(_screen._start.get_parent()).is_same(_screen.back_link.get_parent())
+		_assert_one_line(label)
 		_close()
 		UiScale.clear_override()
 
 
-func test_the_header_and_the_cards_carry_the_copy_and_the_emblems() -> void:
+func test_the_words_the_emblem_and_no_numbered_steps() -> void:
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
 	var words: Array[String] = []
 	_collect_label_text(_screen.column, words)
-	for word: String in [
-		"TREADLINE / SKIRMISH",
-		"CHOOSE YOUR FRONT",
-		"01",
-		"CHOOSE YOUR SIDE",
-		"02",
-		"CHOOSE A MAP",
-		"03",
-		"CHOOSE DIFFICULTY",
-		"IRONWARD",
-		"FACET",
-		"KESTREL FLATS",
-		"EASY",
-		"NORMAL",
-		"HARD",
-	]:
+	for word: String in ["SKIRMISH", "SIDE", "MAP", "LEVEL", "IRONWARD", "KESTREL FLATS", "NORMAL"]:
 		assert_array(words).override_failure_message(word).contains([word])
-	for id: StringName in [&"fossil", &"renew"]:
-		var card: Control = _screen._side_cards[id]
-		var emblem: TextureRect = card.find_children("*", "TextureRect", true, false)[0]
-		assert_object(emblem.texture).is_not_null()
-	# The map has its picture, and the old ">" mark is gone.
+	for word: String in ["01", "02", "03", "CHOOSE YOUR SIDE", "SELECTED", "ALTERNATIVE"]:
+		assert_array(words).override_failure_message(word).not_contains([word])
+	assert_object(_screen._steppers[&"side"]._icon.texture).is_not_null()
 	assert_object(_screen.find_child("MapPreviewSlot", true, false)).is_not_null()
-	for word: String in words:
-		assert_bool(word.begins_with("> ")).override_failure_message(word).is_false()
 	assert_str(_screen._start.text).is_equal("START BATTLE")
+	assert_str(_screen.back_link.text).is_equal("\u2039 PLAY")
 
 
-func test_each_step_shows_its_choice_and_the_summary_follows_it() -> void:
+func test_each_stepper_shows_its_choice_and_the_summary_follows_it() -> void:
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
-	assert_str(_screen._choice_labels[&"side"].text).is_equal("IRONWARD")
-	assert_str(_screen._choice_labels[&"map"].text).is_equal("KESTREL FLATS")
-	assert_str(_screen._choice_labels[&"level"].text).is_equal("NORMAL")
+	var steppers: Dictionary[StringName, MenuStepper] = _screen._steppers
+	assert_str(steppers[&"side"].name_label.text).is_equal("IRONWARD")
+	assert_str(steppers[&"map"].name_label.text).is_equal("KESTREL FLATS")
+	assert_str(steppers[&"level"].name_label.text).is_equal("NORMAL")
 	assert_str(_screen._summary.text).is_equal("IRONWARD · KESTREL FLATS · NORMAL")
-	_screen._sides[&"renew"].pressed.emit()
-	_screen._levels[&"easy"].pressed.emit()
-	assert_str(_screen._choice_labels[&"side"].text).is_equal("FACET")
-	assert_str(_screen._choice_labels[&"level"].text).is_equal("EASY")
+	steppers[&"side"].next.pressed.emit()
+	steppers[&"level"].prev.pressed.emit()
+	assert_str(steppers[&"side"].name_label.text).is_equal("FACET")
+	assert_str(steppers[&"level"].name_label.text).is_equal("EASY")
 	assert_str(_screen._summary.text).is_equal("FACET · KESTREL FLATS · EASY")
-	# One chosen item per step: exactly one amber card among the sides, maps and levels each.
-	for cards: Dictionary in [_screen._side_cards, _screen._map_cards, _screen._level_cards]:
-		var on: int = 0
-		for card: PanelContainer in cards.values():
-			if String(card.theme_type_variation).ends_with("On"):
-				on += 1
-		assert_int(on).is_equal(1)
+	# An open value shows no lock row; only the stepper's own words are lit.
+	for stepper: MenuStepper in steppers.values():
+		assert_bool(stepper.is_locked()).is_false()
 
 
-func _assert_steps(label: String) -> void:
-	# No option wraps: its word and its lock are one line each (two lines at most per option).
-	for id: StringName in _screen._names:
-		var name_label: Label = _screen._names[id]
-		(
-			assert_int(name_label.get_line_count())
-			. override_failure_message("%s %s" % [label, id])
-			. is_equal(1)
+## No word wraps: a value is one line, and a lock note one line under it (two at most).
+func _assert_one_line(label: String) -> void:
+	for stepper: MenuStepper in _screen._steppers.values():
+		var word: Label = stepper.name_label
+		# The value clips rather than wrap, so its minimum says nothing: its string must fit.
+		var font: Font = word.get_theme_font("font")
+		var font_size: int = word.get_theme_font_size("font_size")
+		var word_px: float = (
+			font.get_string_size(word.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
 		)
 		(
-			assert_bool(name_label.size.x + 0.5 >= name_label.get_minimum_size().x)
-			. override_failure_message("%s %s clipped" % [label, id])
-			. is_true()
+			assert_float(word_px)
+			. override_failure_message("%s %s clipped" % [label, word.text])
+			. is_less_equal(word.size.x + 0.5)
 		)
-		var note: Control = _screen._notes[id]
-		if note.visible:
-			(
-				assert_int((note.get_child(1) as Label).get_line_count())
-				. override_failure_message("%s %s lock" % [label, id])
-				. is_equal(1)
-			)
-	for word: Label in _screen._step_words:
-		(
-			assert_int(word.get_line_count())
-			. override_failure_message("%s %s" % [label, word.text])
-			. is_equal(1)
-		)
-	# The header of each step keeps its choice in one line.
-	for key: StringName in _screen._choice_labels:
-		(
-			assert_int(_screen._choice_labels[key].get_line_count())
-			. override_failure_message("%s %s" % [label, key])
-			. is_equal(1)
-		)
+		assert_int(stepper.caption.get_line_count()).override_failure_message(label).is_equal(1)
+	assert_int(_screen._title.get_line_count()).override_failure_message(label).is_equal(1)
 
 
 func _collect_label_text(node: Node, into: Array[String]) -> void:
@@ -218,6 +164,7 @@ func _open(profile: UiMetrics) -> void:
 	_screen.progression = _progression
 	_screen.flow = _flow
 	_screen.catalog = load(MapCatalog.DEFAULT_PATH) as MapCatalog
+	_stack.push(PlayLevelStub.new())
 	_stack.push(_screen)
 	for _frame: int in range(3):
 		await await_idle_frame()

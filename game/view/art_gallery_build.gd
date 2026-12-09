@@ -291,15 +291,17 @@ func _scene_rig(
 		if not sheet.has_part(part):
 			continue
 		var frame: int = hull_dir if part in [&"shadow", &"hull"] else dir
+		# A building's head shows `head_dmg2` at KRITISK (row 114): same canvas, anchor and mount.
+		var drawn: StringName = BuildingDamage.head_part(sheet, _stage) if part == &"head" else part
 		var sprite: Sprite2D = Sprite2D.new()
 		sprite.name = String(part).capitalize()
-		sprite.texture = atlas.texture_for(part)
+		sprite.texture = atlas.texture_for(drawn)
 		sprite.region_enabled = true
 		sprite.centered = false
-		sprite.region_rect = Rect2(atlas.region(sheet.art_id, part, frame, triad))
-		_size_sprite(sprite, sheet, part, zoom)
-		if sheet.has_boxes(part):  # A directional frame is trimmed: its own offset (P306).
-			sprite.offset = atlas.frame_offset(atlas.base(sheet.art_id, part, frame, triad), 0)
+		sprite.region_rect = Rect2(atlas.region(sheet.art_id, drawn, frame, triad))
+		_size_sprite(sprite, sheet, drawn, zoom)
+		if sheet.has_boxes(drawn):  # A directional frame is trimmed: its own offset (P306).
+			sprite.offset = atlas.frame_offset(atlas.base(sheet.art_id, drawn, frame, triad), 0)
 		if part == &"shadow":
 			sprite.z_index = SHADOW_Z
 		if part in [&"turret", &"head"]:

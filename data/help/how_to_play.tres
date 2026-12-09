@@ -50,6 +50,7 @@ body = "The round radar goes dark when you have no finished Signal Mast or Relay
 script = ExtResource("2_sec")
 id = &"camera"
 title = "Camera"
+group = &"controls"
 entries = Array[ExtResource("3_ent")]([SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e_radar_offline")])
 
 [sub_resource type="Resource" id="e7"]
@@ -80,6 +81,7 @@ body = "If auto-rotate is off in your phone's settings, the game stays the way t
 script = ExtResource("2_sec")
 id = &"turn-the-phone"
 title = "Turn the phone"
+group = &"controls"
 entries = Array[ExtResource("3_ent")]([SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10")])
 
 [sub_resource type="Resource" id="e11"]
@@ -158,6 +160,7 @@ body = "A medic squad is two figures. The Patchers wear dark gunmetal coveralls 
 script = ExtResource("2_sec")
 id = &"units"
 title = "Units"
+group = &"battle"
 entries = Array[ExtResource("3_ent")]([SubResource("e11"), SubResource("e12"), SubResource("e_units_exit"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e_units_hq_vehicle"), SubResource("e19"), SubResource("e20")])
 
 [sub_resource type="Resource" id="e21"]
@@ -266,6 +269,7 @@ body = "Each Headquarters you own lets you build near it, makes power and keeps 
 script = ExtResource("2_sec")
 id = &"buildings"
 title = "Buildings"
+group = &"base"
 entries = Array[ExtResource("3_ent")]([SubResource("e21"), SubResource("e22"), SubResource("e23"), SubResource("e24"), SubResource("e25"), SubResource("e26"), SubResource("e27"), SubResource("e28"), SubResource("e29"), SubResource("e30"), SubResource("e31"), SubResource("e32"), SubResource("e33"), SubResource("e34"), SubResource("e35"), SubResource("e36"), SubResource("e_buildings_extra_hq")])
 
 [sub_resource type="Resource" id="e37"]
@@ -338,6 +342,7 @@ body = "A destroyed unit or building leaves your selection, and the count on its
 script = ExtResource("2_sec")
 id = &"selection"
 title = "Selection"
+group = &"controls"
 entries = Array[ExtResource("3_ent")]([SubResource("e37"), SubResource("e38"), SubResource("e39"), SubResource("e40"), SubResource("e41"), SubResource("e42"), SubResource("e43"), SubResource("e44"), SubResource("e45"), SubResource("e46"), SubResource("e47")])
 
 [sub_resource type="Resource" id="e48"]
@@ -446,6 +451,7 @@ body = "While the vehicle drives, a dashed outline marks its spot. If something 
 script = ExtResource("2_sec")
 id = &"orders"
 title = "Orders"
+group = &"controls"
 entries = Array[ExtResource("3_ent")]([SubResource("e48"), SubResource("e49"), SubResource("e50"), SubResource("e51"), SubResource("e52"), SubResource("e_attack_move_double_tap"), SubResource("e53"), SubResource("e54"), SubResource("e55"), SubResource("e56"), SubResource("e57"), SubResource("e58"), SubResource("e59"), SubResource("e60"), SubResource("e61"), SubResource("e_orders_deploy"), SubResource("e_orders_deploy_refused")])
 
 [sub_resource type="Resource" id="e62"]
@@ -488,6 +494,7 @@ body = "When something of yours is hit out of view, a red message appears at the
 script = ExtResource("2_sec")
 id = &"combat"
 title = "Combat"
+group = &"battle"
 entries = Array[ExtResource("3_ent")]([SubResource("e62"), SubResource("e63"), SubResource("e64"), SubResource("e65"), SubResource("e66"), SubResource("e67")])
 
 [sub_resource type="Resource" id="e68"]
@@ -512,6 +519,7 @@ body = "On Heron Fords, paved roads cross the grass and sand and run through the
 script = ExtResource("2_sec")
 id = &"terrain"
 title = "Terrain"
+group = &"battle"
 entries = Array[ExtResource("3_ent")]([SubResource("e68"), SubResource("e69"), SubResource("e69r")])
 
 [sub_resource type="Resource" id="e70"]
@@ -542,6 +550,7 @@ body = "A tanker that reaches its refinery pulls in beside the loading bay and t
 script = ExtResource("2_sec")
 id = &"economy"
 title = "Economy"
+group = &"base"
 entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e70b"), SubResource("e71"), SubResource("e156")])
 
 [sub_resource type="Resource" id="e72"]
@@ -590,6 +599,7 @@ body = "A mine that goes off where you can see shows a burst of fire and a dark 
 script = ExtResource("2_sec")
 id = &"fog"
 title = "Fog"
+group = &"battle"
 entries = Array[ExtResource("3_ent")]([SubResource("e72"), SubResource("e73"), SubResource("e74"), SubResource("e75"), SubResource("e76"), SubResource("e77"), SubResource("e78")])
 
 [sub_resource type="Resource" id="e79"]
@@ -632,6 +642,7 @@ body = "The group column is on the left edge, under the pill. If you have more g
 script = ExtResource("2_sec")
 id = &"groups"
 title = "Groups"
+group = &"controls"
 entries = Array[ExtResource("3_ent")]([SubResource("e79"), SubResource("e80"), SubResource("e81"), SubResource("e82"), SubResource("e83"), SubResource("e84")])
 
 [sub_resource type="Resource" id="e85"]
@@ -668,6 +679,7 @@ body = "An officer of your side tells you what happens in your base: when you or
 script = ExtResource("2_sec")
 id = &"the-screen-in-battle"
 title = "The screen in battle"
+group = &"battle"
 entries = Array[ExtResource("3_ent")]([SubResource("e85"), SubResource("e86"), SubResource("e87"), SubResource("e88"), SubResource("e_commander_voice")])
 
 [sub_resource type="Resource" id="e89"]
@@ -692,7 +704,7 @@ body = "Each of these asks first. Keep playing closes the question and the match
 script = ExtResource("3_ent")
 id = &"pause-how-to-play"
 title = "Help during a match"
-body = "Tap How to play to read this help over the battle. The match stays paused. Tap Back to return to the pause menu."
+body = "Tap How to play to read this help over the battle. It opens on four groups: tap a group, then a section, and turn the pages with the arrows at the foot. The match stays paused. Tap Back to go up one level; Back on the groups returns to the pause menu."
 
 [sub_resource type="Resource" id="e93"]
 script = ExtResource("3_ent")
@@ -728,6 +740,7 @@ body = "The pause menu cannot open over the result screen."
 script = ExtResource("2_sec")
 id = &"pause"
 title = "Pause"
+group = &"controls"
 entries = Array[ExtResource("3_ent")]([SubResource("e89"), SubResource("e90"), SubResource("e91"), SubResource("e92"), SubResource("e93"), SubResource("e94"), SubResource("e95"), SubResource("e96"), SubResource("e97")])
 
 [sub_resource type="Resource" id="e98"]
@@ -842,6 +855,7 @@ body = "The ghost keeps its tile and the map keeps its centre. The check mark an
 script = ExtResource("2_sec")
 id = &"build-menu"
 title = "Build menu"
+group = &"base"
 entries = Array[ExtResource("3_ent")]([SubResource("e98"), SubResource("e99"), SubResource("e100"), SubResource("e101"), SubResource("e102"), SubResource("e103"), SubResource("e104"), SubResource("e105"), SubResource("e106"), SubResource("e107"), SubResource("e108"), SubResource("e109"), SubResource("e110"), SubResource("e111"), SubResource("e112"), SubResource("e113"), SubResource("e114"), SubResource("e115")])
 
 [sub_resource type="Resource" id="e116"]
@@ -944,6 +958,7 @@ body = "On Hard the computer builds its side's superweapon and fires it. Ironwar
 script = ExtResource("2_sec")
 id = &"superweapon"
 title = "Superweapon"
+group = &"battle"
 entries = Array[ExtResource("3_ent")]([SubResource("e116"), SubResource("e117"), SubResource("e118"), SubResource("e119"), SubResource("e120"), SubResource("e121"), SubResource("e122"), SubResource("e123"), SubResource("e124"), SubResource("e125"), SubResource("e126"), SubResource("e127"), SubResource("e128"), SubResource("e129"), SubResource("e_blackout_radar"), SubResource("e130")])
 
 [sub_resource type="Resource" id="e131"]
@@ -956,12 +971,13 @@ body = "In a match you play your side from the top of the map, and the computer 
 script = ExtResource("3_ent")
 id = &"factions-sides"
 title = "Choose your side"
-body = "On the Skirmish screen, pick Ironward or Facet. Ironward runs on oil and gas and wears orange. Facet runs on green energy and wears blue. Each side has its own buildings and units, and your build drawer shows only yours. The computer plays the other side."
+body = "On the Skirmish screen, step the SIDE row to Ironward or Facet. Ironward runs on oil and gas and wears orange. Facet runs on green energy and wears blue. Each side has its own buildings and units, and your build drawer shows only yours. The computer plays the other side."
 
 [sub_resource type="Resource" id="s15"]
 script = ExtResource("2_sec")
 id = &"factions"
 title = "Factions"
+group = &"match-menus"
 entries = Array[ExtResource("3_ent")]([SubResource("e131"), SubResource("e132")])
 
 [sub_resource type="Resource" id="e133"]
@@ -992,6 +1008,7 @@ body = "On Normal and Hard, an attacking group that has lost too much pulls back
 script = ExtResource("2_sec")
 id = &"the-computer-opponent"
 title = "The computer opponent"
+group = &"match-menus"
 entries = Array[ExtResource("3_ent")]([SubResource("e133"), SubResource("e134"), SubResource("e135"), SubResource("e136")])
 
 [sub_resource type="Resource" id="e137"]
@@ -1022,6 +1039,7 @@ body = "After a match that paid XP you may tap the offer on the result screen to
 script = ExtResource("2_sec")
 id = &"winning"
 title = "Winning"
+group = &"match-menus"
 entries = Array[ExtResource("3_ent")]([SubResource("e137"), SubResource("e138"), SubResource("e139"), SubResource("e140")])
 
 [sub_resource type="Resource" id="e141"]
@@ -1058,7 +1076,7 @@ body = "More on the main menu opens a list of four big buttons: Rank, with your 
 script = ExtResource("3_ent")
 id = &"menus-rank"
 title = "Your rank"
-body = "Rank under More opens your commander screen: your rank with its stripes and title, a bar that fills as you earn XP and, under Next unlock, the next map or computer opponent you will open and the rank that opens it. At the top rank it says that everything is open. Progress comes first: a grid shows your skirmish wins for each map and level, where a map or level you have not opened yet shows a lock and the rank that opens it, then the lessons you have done, the matches you have played, your wins, the time you have played and your fastest win. Wins, time and the fastest win count from this update on. Under Trophies, sixteen badges show what you have earned: a lit badge says EARNED, a dim one says how to earn it and, where it counts, how far you are, such as 7/10. Trophies give no reward; they are kept for good. On a wide screen Progress and Trophies stand side by side, Progress on the left; on a narrow one Progress comes first and Trophies below it. Back returns to the screen before."
+body = "Rank under More opens your commander screen with three tabs: Rank, Trophies and Record. Rank shows your rank with its stripes and title, a bar that fills as you earn XP and, under Next unlock, the next map or computer opponent you will open and the rank that opens it. At the top rank it says that everything is open. Trophies shows what you have earned: a lit badge says EARNED, a dim one says how to earn it and, where it counts, how far you are, such as 7/10. Trophies give no reward; they are kept for good. Where the badges hold more than the screen, the arrows at the foot turn their pages. Record shows your skirmish wins for each map and level, where a map or level you have not opened yet shows a lock and the rank that opens it, then the lessons you have done, the matches you have played, your wins, the time you have played and your fastest win. Wins, time and the fastest win count from this update on. The back link returns to More."
 
 [sub_resource type="Resource" id="e144"]
 script = ExtResource("3_ent")
@@ -1070,13 +1088,13 @@ body = "The match is saved when the game goes to the background. If the game was
 script = ExtResource("3_ent")
 id = &"menus-skirmish"
 title = "Start a skirmish"
-body = "Tap Skirmish under Play. The screen shows two faction cards side by side, Ironward and Facet (each with its emblem and a line about how it plays); tap one to play it, and the chosen card turns amber and reads SELECTED while the other reads ALTERNATIVE. Held sideways the cards and the computer's level stand on the left and the map and START on the right; held upright it is one column in that order. Choose the map from the row of maps (Kestrel Flats; from rank 2, Heron Fords, a valley split by a river that only two fords cross; and from rank 4, Curlew Crags, a rocky highland with a base on each plateau, three narrow passes through the central ridge and oil and gas fields on raised ground reached by ramps) and the computer's level (Easy, Normal or Hard; Easy is chosen for you until you have finished a skirmish, then Normal), then tap the big START button. Above the row of maps a small picture of the chosen map shows its ground from above, with your start marked by a square and the computer's by a cross, each in its side's colour; it changes when you pick another map or another side, and a map above your rank shows dimmed. The chosen map and level turn amber. A map or level that is greyed out shows the rank that opens it, such as Hard at rank 3. While the match loads, the button reads STARTING and a second tap does nothing. The back link at the bottom left returns to Play; it does nothing until the match starts."
+body = "Tap Skirmish under Play. Three rows set the match: SIDE, MAP and LEVEL, each shown as ‹ value ›. Tap an arrow to step to the other value, and after the last one it comes round to the first; tapping the value itself steps on too. SIDE is Ironward or Facet. MAP is Kestrel Flats; from rank 2, Heron Fords, a valley split by a river that only two fords cross; and from rank 4, Curlew Crags, a rocky highland with a base on each plateau, three narrow passes through the central ridge and oil and gas fields on raised ground reached by ramps. LEVEL is Easy, Normal or Hard; Easy is chosen for you until you have finished a skirmish, then Normal. A small picture of the chosen map shows its ground from above, with your start marked by a square and the computer's by a cross, each in its side's colour; it stands left of the rows on a wide screen and above them on a narrow one, and it changes when you pick another map or side. A map or level above your rank can be shown but not started: its value is dim with a lock and the rank that opens it, such as RANK 3 for Hard, the picture is dimmed and START stays off. START BATTLE is the one amber button, at the foot beside the back link: tap it to begin. While the match loads, the button reads STARTING and a second tap does nothing. The back link at the bottom left returns to Play; it does nothing until the match starts. Nothing on this screen scrolls."
 
 [sub_resource type="Resource" id="e146"]
 script = ExtResource("3_ent")
 id = &"menus-how-to-play"
 title = "How to play"
-body = "Tap How to play under More to see a list of sections. Tap one to read it. Long sections scroll. Tap All sections, or the phone's Back button, to return to the list."
+body = "Tap How to play under More to see four groups: Controls, Battle, Base and Match & menus. Tap a group to see its sections, then tap a section to read it a page at a time. Turn the pages with the arrows at the foot; the section's name stays at the top. Tap the back link at the foot, or the phone's Back button, to go up one level."
 
 [sub_resource type="Resource" id="e147"]
 script = ExtResource("3_ent")
@@ -1088,7 +1106,7 @@ body = "Open Settings under More. Four tabs sit under the title: Sound, Voices, 
 script = ExtResource("3_ent")
 id = &"menus-battle-music"
 title = "Battle music"
-body = "In Settings, tap Battle music to choose what plays during a match. Each track has PLAY, so you can hear it first (tap STOP to end), and ON or OFF. A match plays the ON tracks in a mixed order, never the same one twice in a row. At least one track stays on. During a match PLAY changes the music at once. Your choice is kept on the phone."
+body = "In Settings, tap Battle music to choose what plays during a match. Each track has PLAY, so you can hear it first (tap STOP to end), and ON or OFF. A match plays the ON tracks in a mixed order, never the same one twice in a row. At least one track stays on. During a match PLAY changes the music at once. Your choice is kept on the phone. When the tracks do not all fit the screen they go onto pages; turn them with the arrows at the foot."
 
 [sub_resource type="Resource" id="e148"]
 script = ExtResource("3_ent")
@@ -1106,7 +1124,7 @@ body = "Open Licences in Settings to see what the game is built on, such as its 
 script = ExtResource("3_ent")
 id = &"menus-start-credits"
 title = "Extra starting credits"
-body = "On the Skirmish screen, below Start, you may tap \"+500 CREDITS NEXT MATCH\" to watch an ad (Start waits until it is over). When the ad pays out (not when you close it early) the bonus waits for your next match and the button reads \"+500 CREDITS READY\"; the match you start next begins with those credits, once. It only shows when an ad is ready, nothing plays unless you tap, and it stays even if you removed the other ads."
+body = "On the Skirmish screen, under the SIDE, MAP and LEVEL rows, you may tap \"+500 CREDITS NEXT MATCH\" to watch an ad (START waits until it is over). When the ad pays out (not when you close it early) the bonus waits for your next match and the button reads \"+500 CREDITS READY\"; the match you start next begins with those credits, once. It only shows when an ad is ready, nothing plays unless you tap, and it stays even if you removed the other ads."
 
 
 [sub_resource type="Resource" id="e152"]
@@ -1134,6 +1152,12 @@ id = &"menus-tutorial-end"
 title = "Finish or leave a lesson"
 body = "When you finish the last card, tap Skip lesson on the first card, or tap Leave tutorial in the pause menu (at any time), the Tutorial screen opens again. A lesson you finished is marked DONE. The first time you finish Basics, before you have played a match, a screen offers PLAY YOUR FIRST MATCH (EASY), a Skirmish on the first map against the computer at Easy, and LESSON LIST for the other lessons."
 
+[sub_resource type="Resource" id="e_pt1"]
+script = ExtResource("3_ent")
+id = &"menus-page-turn"
+title = "Turning the page"
+body = "When a list does not fit the screen, it is cut into pages. At the foot of the screen, right of the back link, a pager reads ‹ n / N ›. Tap › for the next page and ‹ for the one before; n / N shows where you are, and a dimmed arrow means the end of the list. Turn the phone and your page keeps its first item in view. A list that fits shows no pager."
+
 [sub_resource type="Resource" id="e153"]
 script = ExtResource("3_ent")
 id = &"menus-scroll-page"
@@ -1150,7 +1174,8 @@ body = "In a phone's browser, the first tap on a menu page makes the game fill t
 script = ExtResource("2_sec")
 id = &"menus"
 title = "Menus"
-entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e_play"), SubResource("e_more"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e153"), SubResource("e_fs1")])
+group = &"match-menus"
+entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e_play"), SubResource("e_more"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e_pt1"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e153"), SubResource("e_fs1")])
 
 [sub_resource type="Resource" id="e150"]
 script = ExtResource("3_ent")
@@ -1162,19 +1187,20 @@ body = "Tap the screen while the game starts to stop the intro. If the game is r
 script = ExtResource("2_sec")
 id = &"the-intro"
 title = "The intro"
+group = &"match-menus"
 entries = Array[ExtResource("3_ent")]([SubResource("e150")])
 
 [sub_resource type="Resource" id="e157"]
 script = ExtResource("3_ent")
 id = &"missions-screen"
 title = "The Missions screen"
-body = "The Missions button is the first button under Continue. The Missions screen has two tabs at the top, IRONWARD and FACET, each with its side's mark and how many of its missions you have won (for example 2/6); it opens on the side you looked at last (the first time: Ironward). Under them stand the chapter's title and a line about its story, then one big row for each mission with its number and title. The next mission to play says NEXT and PLAY ›; a won one says DONE and shows its stars, for example 2/3; a locked one shows a lock and what opens it, for example \"Win mission 2 first\", and a tap on it does nothing. The first mission of each chapter is open, and each next one opens when you win the one before. A tap on an open row opens that mission's briefing. It works the same in portrait and in landscape and shows no ad"
+body = "Missions is under Play. The Missions screen has two tabs, IRONWARD and FACET, each with its side's mark and how many of its missions you have won (for example 2/6); it opens on the side you looked at last (the first time: Ironward). Under them stand the chapter's title, then one row for each mission with its number and title, in two columns on a wide screen. The next mission to play says NEXT and PLAY ›; a won one says DONE and shows its stars, lit for each one earned; a locked one shows a lock and what opens it, for example \"Win mission 2 first\", and a tap on it does nothing. The first mission of each chapter is open, and each next one opens when you win the one before. Where a chapter holds more missions than the screen, the arrows at the foot turn its pages. A tap on an open row opens that mission's briefing. It works the same in portrait and in landscape and shows no ad"
 
 [sub_resource type="Resource" id="e158"]
 script = ExtResource("3_ent")
 id = &"missions-briefing"
 title = "The briefing"
-body = "The briefing shows the mission's title and its story line, and a map: a pin marked YOU where you start and one marked ENEMY where the enemy starts, a numbered marker on each place an objective sends you to, and a dashed line from YOU to marker 1. The objectives are listed under your commander's name and the briefing, the main ones first, then the conditions, then the bonus ones marked BONUS; an objective with a place on the map has the same number in front of it. Your side and the enemy's stand above them. Once you have won the mission, it also shows your best stars, such as 2/3, and your best time. START MISSION at the bottom starts the mission; the back link at the bottom left returns to the list. It works the same in portrait and in landscape and shows no ad"
+body = "The briefing has two tabs. Map & goals shows a map: a pin marked YOU where you start and one marked ENEMY where the enemy starts, a numbered marker on each place an objective sends you to, and a dashed line from YOU to marker 1. Beside it stand the mission's title, its story line and the objectives, the main ones first, then the conditions, then the bonus ones marked BONUS; an objective with a place on the map has the same number in front of it. Briefing shows your side and the enemy's, your best stars and time once you have won the mission, your commander's name and the briefing, then the chapter's story. Where the briefing is longer than the screen, the arrows at the foot turn its pages. START MISSION at the bottom starts the mission; the back link at the bottom left returns to the list. It works the same in portrait and in landscape and shows no ad"
 
 [sub_resource type="Resource" id="e159"]
 script = ExtResource("3_ent")
@@ -1264,6 +1290,7 @@ body = "A mission with only units has nothing to build or pay for, so the screen
 script = ExtResource("2_sec")
 id = &"missions"
 title = "Missions"
+group = &"match-menus"
 entries = Array[ExtResource("3_ent")]([SubResource("e157"), SubResource("e158"), SubResource("e159"), SubResource("e160"), SubResource("e161"), SubResource("e162"), SubResource("e163"), SubResource("e164"), SubResource("e167"), SubResource("e165"), SubResource("e166"), SubResource("e168"), SubResource("e169"), SubResource("e170"), SubResource("e171"), SubResource("e172")])
 
 [resource]

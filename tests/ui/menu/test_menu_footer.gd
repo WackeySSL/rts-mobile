@@ -96,16 +96,21 @@ func test_the_main_menu_names_itself_and_a_screen_without_a_below_reads_back() -
 func test_a_section_and_a_licence_text_name_their_list_and_go_back_to_it() -> void:
 	await _open(&"how_to_play", _profile_with_window(ScreenSizes.PORTRAIT[0]))
 	var how: HowToPlayScreen = _screen as HowToPlayScreen
-	for child: Node in how.column.get_children():
-		if child is Button:
-			(child as Button).pressed.emit()
-			break
-	await await_idle_frame()
+	for _level: int in 2:  # The first group, then its first section.
+		for node: Node in how.column.find_children("*", "Button", true, false):
+			if node.is_visible_in_tree():
+				(node as Button).pressed.emit()
+				break
+		await await_idle_frame()
+		await await_idle_frame()
 	assert_object(how.open_section).is_not_null()
-	assert_str(how.back_link.text).is_equal("‹ HOW TO PLAY")
+	assert_str(how.back_link.text).is_equal("‹ CONTROLS")
 	how.back_link.pressed.emit()
 	await await_idle_frame()
 	assert_object(how.open_section).is_null()
+	assert_str(how.back_link.text).is_equal("‹ HOW TO PLAY")
+	how.back_link.pressed.emit()
+	await await_idle_frame()
 	assert_int(_stack.depth()).is_equal(2)
 	assert_str(how.back_link.text).is_equal("‹ MAIN MENU")
 	_close()

@@ -106,7 +106,7 @@ func test_the_page_steps_through_every_building_of_both_factions_with_two_big_bu
 	assert_str(emblem.texture.resource_path).ends_with("icons/emblem_renew.svg")
 	assert_that(emblem.modulate).is_equal(Color(FACET_BLUE))
 	assert_str((page.get_node("Icon") as TextureRect).texture.resource_path).ends_with(
-		"item_renew_barracks.svg"
+		"item_renew_barracks.png"  # Pre-rendered since P647a.
 	)
 
 
