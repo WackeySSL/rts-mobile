@@ -1646,15 +1646,15 @@ towers get `head_dmg2`.**
   | `FLAT_CROSS`, `TODAY_CROSS` | 2732, 2733 | 2784 |
   | `FLAT_MIRROR_DERRICK`, `TODAY_MIRROR_DERRICK` | 2671 | 2757 |
   | Lumen mirror (flat, relief, today) | unchanged | unchanged |
-  | `RELIEF_CROSS` | 3226 | 3264 |
-  | `RELIEF_MIRROR_DERRICK` | 3117 | 3209 |
-  | `ROOM_RELIEF_CROSS` | 786 | 748 |
-  | `ROOM_RELIEF_MIRROR_DERRICK` | 895 | 803 |
-  | `ROOM_MISSION_CROSS` | 704 | 642 |
+  | `RELIEF_CROSS` | 3239 | 3271 |
+  | `RELIEF_MIRROR_DERRICK` | 3126 | 3210 |
+  | `ROOM_RELIEF_CROSS` | 773 | 741 |
+  | `ROOM_RELIEF_MIRROR_DERRICK` | 886 | 802 |
+  | `ROOM_MISSION_CROSS` | 698 | 637 |
   | `CROSS_FRAMES` | 2724 | 2748 |
-  | `MISSION_PAGE_ROWS` | 3287 | 3324 |
+  | `MISSION_PAGE_ROWS` | 3293 | 3328 |
 
-  Every room stays at least the 532 floor, the mission cross with 642.
+  Every room stays at least the 532 floor, the mission cross with 637 (before values with P687e).
 
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
