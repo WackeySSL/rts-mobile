@@ -354,11 +354,7 @@ func test_a_lifted_building_that_comes_down_shows_its_own_shadow_again() -> void
 	_lift_on()
 	var entry: BuildingLayer.Entry = _buildings._entries[3]
 	assert_object(entry.shadow.texture).is_same(atlas.texture(IsoAtlas.PAGE_SORTED))  # The blob.
-	var flat: PackedByteArray = PackedByteArray()
-	flat.resize(COLS * ROWS)
-	flat.fill(MapRelief.LOW)
-	_sort.set_relief(ReliefField.make(flat, COLS, ROWS))
-	_frame()
+	_flatten()
 	assert_int(entry.lift).is_equal(0)
 	assert_object(Rig.shadow(_buildings, 3)).is_same(entry.shadow)  # In the decal layer again.
 	assert_vector(entry.shadow.position).is_equal(entry.node.position)
@@ -371,6 +367,32 @@ func test_a_lifted_building_that_comes_down_shows_its_own_shadow_again() -> void
 	assert_vector(entry.shadow.scale).is_equal(
 		Vector2(WorldSort.ART_SCALE / texels.x, WorldSort.ART_SCALE / texels.y)
 	)
+	assert_bool(entry.shadow.visible).is_true()
+
+
+## NIT1's fog rule: a lifted building the player does not see (its node hidden, as the fog leaves
+## it) whose relief goes flat keeps its shadow hidden in the decal layer, so it gives no place away.
+func test_an_unseen_building_that_comes_down_keeps_its_shadow_hidden() -> void:
+	_rebake_with_a_band()
+	_rebuild_buildings()
+	_lift_on()
+	var entry: BuildingLayer.Entry = _buildings._entries[3]
+	entry.shown = false  # As `_refresh_shown` leaves a building in the fog.
+	entry.node.visible = false
+	entry.shadow.visible = false
+	_flatten()
+	assert_int(entry.lift).is_equal(0)
+	assert_object(Rig.shadow(_buildings, 3)).is_same(entry.shadow)
+	assert_bool(entry.shadow.visible).is_false()
+
+
+## The relief gone flat under every cell, so a lifted object comes back down.
+func _flatten() -> void:
+	var flat: PackedByteArray = PackedByteArray()
+	flat.resize(COLS * ROWS)
+	flat.fill(MapRelief.LOW)
+	_sort.set_relief(ReliefField.make(flat, COLS, ROWS))
+	_frame()
 
 
 ## P687e: a building drawn as a Marker (its owner's art lacks the sheet: no body, no shadow) gets
