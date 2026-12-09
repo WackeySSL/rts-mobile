@@ -9,6 +9,19 @@ extends GdUnitTestSuite
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 const SCENES_DIR: String = "res://scenes"
 
+## The main scene's menu asks the AdService autoload for consent; put the answer back after.
+var _ads_before: Dictionary = {}
+
+
+func before_test() -> void:
+	for key: String in ["_consent_known", "_can_request_ads", "_initialised"]:
+		_ads_before[key] = AdService.get(key)
+
+
+func after_test() -> void:
+	for key: String in _ads_before:
+		AdService.set(key, _ads_before[key])
+
 
 func test_every_scene_instantiates_and_survives_a_frame() -> void:
 	var scenes: Array[String] = FileScan.list_files(SCENES_DIR, ".tscn")
