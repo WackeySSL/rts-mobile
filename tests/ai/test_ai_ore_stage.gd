@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 const Rig: GDScript = preload("res://tests/ai/support/opponent_rig.gd")
 const AiRig: GDScript = preload("res://tests/ai/support/ai_rig.gd")
 const SmokeRun: GDScript = preload("res://tests/smoke/smoke_run.gd")
+const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 
 ## Every ore cell this close (in tiles) to the cell the AI aims at is mined out: its field.
 const FIELD_TILES: int = 6
@@ -88,6 +89,29 @@ func test_only_the_live_levels_read_the_stage_and_the_frozen_ones_do_not() -> vo
 			var path: String = frozen_dir + "difficulty/" + level + ".tres"
 			var frozen: AiDifficultyDef = load(path) as AiDifficultyDef
 			assert_int(frozen.ore_stage_aware).override_failure_message(path).is_equal(0)
+
+
+## Michael's yes for the missions too (Beslutninger row 72): every mission opponent that is an
+## `OpponentDef` (the others are scripted `TutorialAi`s, which aim no refinery) plays a level that
+## reads the ore stage, a missing level counting as Normal's file (`MatchRunner.opponent_levels`).
+func test_every_mission_opponent_that_aims_refineries_plays_a_level_that_reads_the_stage() -> void:
+	var checked: int = 0
+	for path: String in FileScan.list_files("res://data/missions/", ".tres"):
+		var mission: MissionDef = load(path) as MissionDef
+		if mission == null:
+			continue  # The scripted opponents' own files.
+		for index: int in mission.opponents.size():
+			if not mission.opponents[index] is OpponentDef:
+				continue
+			var level: AiDifficultyDef = (
+				mission.opponent_levels[index] if index < mission.opponent_levels.size() else null
+			)
+			if level == null:
+				level = Rig.level_of("normal")
+			var note: String = "%s seat %d" % [path, index]
+			assert_int(level.ore_stage_aware).override_failure_message(note).is_equal(1)
+			checked += 1
+	assert_int(checked).is_greater_equal(2)  # c1m6 and c2m6 at least.
 
 
 # --- Helpers ---------------------------------------------------------------------------------
