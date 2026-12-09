@@ -47,10 +47,12 @@ const MEASURED_MEMORY_CHECKS: int = 28
 ## equal under both implementations): the per-tick maxima of line_checks, target_candidates and
 ## fog_cells (the aircraft see 7 tiles) and the rows that SEPARATION's walk passed for being on
 ## another layer (ADR 0036 section 4, the tally probe's `other_layer`). They carry P49a's margin.
+## Re-measured for row 131 (the Burst Stacks moved to (22, 33) and (41, 33)): 33, 2,157, 9,710 and
+## 62 (2,223, 9,936 and 66 until then; line_checks unchanged).
 const MEASURED_AIR_LINE_CHECKS: int = 33
-const MEASURED_AIR_TARGET_CANDIDATES: int = 2223
-const MEASURED_AIR_FOG_CELLS: int = 9936
-const MEASURED_AIR_OTHER_LAYER: int = 66
+const MEASURED_AIR_TARGET_CANDIDATES: int = 2157
+const MEASURED_AIR_FOG_CELLS: int = 9710
+const MEASURED_AIR_OTHER_LAYER: int = 62
 ## The two ticks at which Performance.MEMORY_STATIC is read, and how much it may have grown between
 ## them. The arena run does not grow it: the static memory of the 900 ticks through TickJob falls
 ## by 2.5 KB with the kernels and by 63.6 KB with the GDScript twins between tick 100 and tick 900
