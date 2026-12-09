@@ -288,6 +288,8 @@ func test_no_frame_of_a_loop_shows_a_team_plate_the_backs_of_the_array_faces_inc
 	var worst: Dictionary[StringName, float] = {}
 	for id: StringName in BUILDINGS:
 		var sheet: IsoSheetDef = _index.sheet(id)
+		if sheet.png:
+			continue  # Exact SVG key tones; a PNG's share is the coverage gate (ADR 0053, P647a).
 		for frame: int in sheet.frame_count(&"anim"):
 			var share: float = Support.team_share(
 				Support.default_picture(sheet, 10 if sheet.faction == &"renew" else 6, frame),
@@ -299,7 +301,8 @@ func test_no_frame_of_a_loop_shows_a_team_plate_the_backs_of_the_array_faces_inc
 				. override_failure_message("%s frame %d shows %.3f team" % [id, frame, share])
 				. is_less_equal(SHARE_MAX_ID.get(id, SHARE_MAX[sheet.faction]))
 			)
-	assert_float(worst[&"renew_radar"]).is_greater(0.05)
+	if worst.has(&"renew_radar"):
+		assert_float(worst[&"renew_radar"]).is_greater(0.05)
 
 
 func test_every_array_frame_has_a_thin_panel_flush_behind_it_on_its_own_axis() -> void:
