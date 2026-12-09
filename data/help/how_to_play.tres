@@ -557,7 +557,7 @@ entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e70b"), 
 script = ExtResource("3_ent")
 id = &"fog-sight"
 title = "What you can see"
-body = "Black ground is ground you have never seen. Dimmed ground you saw before, but you do not see enemy units on it. Clear ground is seen by your units now, and the enemies on it show. Drive out to light up new ground."
+body = "Ground you have never seen is hidden under a dark blue-grey veil. Ground you saw before lies under the same veil, thinner, and you do not see enemy units on it. Clear ground is seen by your units now, and the enemies on it show. Drive out to light up new ground."
 
 [sub_resource type="Resource" id="e73"]
 script = ExtResource("3_ent")

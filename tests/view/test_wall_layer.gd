@@ -118,7 +118,8 @@ func test_the_three_fog_states_are_baked_copies_switched_by_region_writes() -> v
 	assert_int(_layer.state_of(18)).is_equal(WallLayer.State.DIM)
 	lit = _layer.pieces_of(18)[0]  # A piece is read, not held: read it again.
 	assert_that(lit["region_rect"]).is_equal(Rect2(_sort.atlas.wall_region(_key_of(lit))))
-	assert_that(lit["colour"]).is_equal(IsoAtlas.state_colour(true, _sort.wall_shade))
+	assert_that(lit["colour"]).is_equal(IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb))
+	assert_bool(lit["colour"] != IsoAtlas.state_colour(true, _sort.wall_shade)).is_true()
 	assert_bool(lit["visible"]).is_true()
 
 

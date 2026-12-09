@@ -728,6 +728,8 @@ placed there). §4's "the sorted world keeps no material" holds as written. The 
     that multiply, else a native blend), never per texel in GDScript;
   - never explored: hidden. The cells behind show their own ground and fog.
   The state changes by a region write, so no batch breaks and no material is added.
+  (Note 2026-12-09, P215: the dim now goes toward `FogLayer.fog_rgb`, as the fog does: the draw colour is
+  `IsoAtlas.state_colour(true, shade, fog_rgb)`, `k + a * fog / 0.5` per channel, not a plain black multiply.)
   `FogLayer` hands `WallLayer` each cell it patches (and the whole grid on a rebuild); a cell that
   is not a wall costs one byte read. The satellite fade (P235) fades the ground; walls switch to
   their new state when the fade starts. A wall's state steps per cell while the ground fog is
