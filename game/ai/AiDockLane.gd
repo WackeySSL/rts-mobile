@@ -117,6 +117,29 @@ static func dock_walk(
 	return AiEconomy._ring_walk_to(ground, tile, size, Vector2i(point.x, point.y), cols, lines)
 
 
+## The way out's target (row 139): the map's centre cell, or the nearest cell to it that the
+## known ground lets `move_class` stand on (the least Chebyshev distance, then row-major order),
+## found once a match. It reads `KnownGround.costs_of`, as P697i does: the terrain, which the player
+## knows everywhere, and only the buildings the player knows; no unit, no ore, no enemy base.
+@warning_ignore("integer_division")
+static func centre_cell(view: PlayerView, move_class: int) -> int:
+	var cols: int = view.map_cols
+	var lines: int = view.map_rows
+	var costs: PackedByteArray = KnownGround.costs_of(view, move_class)
+	var base: int = move_class * cols * lines
+	var mid: Vector2i = Vector2i(cols / 2, lines / 2)
+	for reach: int in maxi(cols, lines):
+		for y: int in range(mid.y - reach, mid.y + reach + 1):
+			for x: int in range(mid.x - reach, mid.x + reach + 1):
+				if maxi(absi(x - mid.x), absi(y - mid.y)) != reach:
+					continue
+				if x < 0 or y < 0 or x >= cols or y >= lines:
+					continue
+				if costs[base + y * cols + x] > 0:
+					return y * cols + x
+	return mid.y * cols + mid.x
+
+
 ## The lane for the own refineries and `ore` (see the file's comment), kept while `counts` and the
 ## number of ore cells hold. The key is counts, not a layout: a building lost and another built
 ## between two thinks leaves it, as P697i's `_dense_for` is kept; the next change of a count makes

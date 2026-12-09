@@ -158,6 +158,12 @@ extends Resource
 ## refinery's dock off the known own-kind ore, or lengthen that walk by more than this many tenths
 ## of a tile (10 a straight tile step, 14 a diagonal one). 0 = off.
 @export var dock_cut_max: int = 0
+## The way out (plan row 139; 0 by default like the fields above): above 0, `AiEconomy` places no
+## building other than a refinery where it would cut an own refinery's dock off the map's centre
+## cell, or lengthen that walk by more than this many tenths of a tile: the ore beyond the base,
+## which the AI may not know yet, lies that way. Terrain and known buildings only (`AiDockLane`).
+## 0 = off.
+@export var way_out_cut_max: int = 0
 ## The most Commands one think sends: Easy's slow hands.
 @export var commands_per_think_max: int = 8
 ## Income of the player in percent. 100 at every level (ADR 0030 section 8, answer 1 C).

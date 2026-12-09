@@ -229,12 +229,12 @@ func _economy(level: AiDifficultyDef) -> AiEconomy:
 
 
 ## A Normal fossil economy of player 1 whose census has run on `world` (the gap world by default),
-## with `cut_max` as given (-1: the level's own).
+## with `cut_max` as given (-1: the level's own) and the way out off.
 func _ready_economy(world: World = null, cut_max: int = -1) -> AiEconomy:
 	var at: World = _world if world == null else world
-	var level: AiDifficultyDef = Rig.level_of("normal")
+	var level: AiDifficultyDef = Rig.level_of("normal").duplicate()
+	level.way_out_cut_max = 0  # Row 139's way out has its own suite; these judge the ore rule alone.
 	if cut_max >= 0:
-		level = level.duplicate()
 		level.dock_cut_max = cut_max
 	var economy: AiEconomy = _economy(level)
 	economy._resolve(PlayerView.of(at, 1))
