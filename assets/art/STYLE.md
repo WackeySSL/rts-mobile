@@ -356,7 +356,12 @@ generator is GDScript in `tools/artgen/` and runs in the pinned Godot headless.
     (the point sits on the broken part, at the height of the break), one `burn2 x y z` with no group
     on a vehicle's hull damage. A building model with no `burn2` line gets one per `broken`
     primitive of stage 2, at the centre of its foot and the height of its lowest tooth
-    (`ArtDamage.burn_defaults`). A burn point lies inside a drawn face of stage 2. The ink tests
+    (`ArtDamage.burn_defaults`). **The four 1x1 head towers** (`defence_turret`, `fossil_aa`, `renew_defence`,
+    `renew_aa`; row 129, Michael 2026-12-09, option (a) of the proof) keep their three `burn2` points low
+    and out, on the hull-wall base at the plinth edge, never on the turning head: tile coordinates
+    `(h, 0, 0.18)`, `(0, h, 0.18)`, `(h, h, 0.18)` with `h` 0.42, 0.34, 0.45 and 0.37, which bake to art px
+    `(64h, 32h - 14)`, `(-64h, 32h - 14)`, `(0, 64h - 14)` from the footprint centre
+    (`tests/art/test_tower_burn_points.gd`). A burn point lies inside a drawn face of stage 2. The ink tests
     below run only for a building with damage poses. The ink test is geometric, no
     raster: a damage point lies inside a drawn face of stage 1 (the intact picture plus any
     `damage=1` primitive when there is no `dmg1`) and of stage 2, and above `dmg1`'s cut row. The
@@ -4695,3 +4700,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-09 | v1.135 (P207, lane s7; v1.134 is row 114c's; Michael, 2026-12-09, row 101 "1 ja"): "Health bars" gains the damage-stage ticks: one 1 dp tick per line of `building_stage_percent` (67 and 34) on every bar, #12161A inside the fill and #5B6773 on the empty track, as extra rects of the bar's own plan (no extra draw call). No art file changes. |
 | 2026-12-09 | v1.136 (P215, lane s7, v1.134 is row 114c's, v1.135 is P207's; Michael, 2026-12-09, row 101 "2 ja"): the fog's colour. Every fog texel is the dark blue-grey #1B2430 (`FogLayer.fog_rgb`, luminance about 33) instead of black, with the same alphas; a dimmed wall is tinted toward it. New "Fog" paragraph, and the black fog text in "Fog and terrain" amended. |
 | 2026-12-09 | v1.137 (P216, touch-ux-dev, v1.136 is P215's; Michael, 2026-12-09, row 101 "3 ja"): "Map edge" (after "Off-map colour"): mist #46525E, the 4-tile skirt (35 % at the edge, 85 % at 2 tiles, the off-map colour by 4) and the 2-tile inner veil at 35 %, drawn by `MapEdge`. No art file changed. |
+| 2026-12-09 | v1.139 (row 129, art-director; v1.138 is the ghost tint, PR #1118, still open; Michael, 2026-12-09, option (a) of the proof on claude/p645a-shots): the KRITISK flame points of the four 1x1 head towers (Redoubt, Burst Stack, Rail Battery, Sky Needle) move down and out onto the hull-wall base at the plinth edge, `(h, 0, 0.18)`, `(0, h, 0.18)`, `(h, h, 0.18)` in tile units; flame size, count, soot and every other building are unchanged, and no PNG frame changed (model data, the four sheets and the manifest hashes only). Burn-points paragraph amended. |

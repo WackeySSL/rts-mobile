@@ -49,7 +49,7 @@ poses = PackedStringArray(
 emitters = PackedStringArray(
 "damage 0.3 0.0 0.5",
 "dmg_spark 0.2 0.2 0.5",
-"burn2 0.34 0.0 0.34 group=k2",
-"burn2 -0.25 -0.1 0.71 group=k2",
-"burn2 0.1 0.2 0.35 group=k2"
+"burn2 0.37 0 0.18 group=k2",
+"burn2 0 0.37 0.18 group=k2",
+"burn2 0.37 0.37 0.18 group=k2"
 )
