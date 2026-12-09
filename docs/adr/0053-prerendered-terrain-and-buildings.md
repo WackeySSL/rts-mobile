@@ -1526,6 +1526,88 @@ by frame.** This is a page lever only; no px changes, so it has no Michael gate.
   Every room stays at least the 532 floor, the mission cross with 828. Same scene green
   (`bash scripts/same-scene.sh`: 0 bands missed).
 
+**Implementation note (P647b, 2026-12-09): the Facet rail cannon and flak needle, the last two
+pre-rendered buildings.**
+- **Approved.** Michael approved the proofs on 2026-12-08 ("Tårne ok"), the slim rail barrel
+  included; the shots are in `proof/p647b/`. Nothing changed after the proofs.
+- `renew_defence` (the Rail Battery) and `renew_aa` (the Sky Needle) are pre-rendered on their
+  ArtModels' silhouettes and canvases, each with a `_detail.tres` in Facet's white ceramic,
+  titanium, graphite and glass. `tools/artgen/owned.tres` lists them; their sheets are `png`; their
+  hull, `dmg2`, shadow, 16 head frames and 16 `head_dmg2` frames and their cards are published with
+  the manifest; their SVG frames, cards and imports are deleted. Every one of the 26 buildings is
+  pre-rendered now.
+  - Rail Battery: titanium pilasters, a service hatch, louvres and a junction box on the plinth, a
+    battery cabinet on the slab's corner, solar tiles and coping on the roof; a larger faceted head
+    with a glass sensor cap, yoke cheeks and a trunnion pin, a rear battery pack, and a hex-jacketed
+    rail barrel with two mint-lit glass capacitor cells, titanium rings and a vented muzzle nose.
+  - Sky Needle: the same plinth family on a slimmer column; a larger head with a yoke and a rear
+    pack, and the leaning needle in a titanium jacket with ringed collars and mint lamps.
+- **The team ring is two stacked prims (row 114, D2').** `ring_lo` and `ring_hi` are the last two
+  lines of each ArtModel's `prims`, so no `broken` or `rod` seed moves, and only
+  `dmg2 0 ring_hi char 100` chars at KRITISK (Michael, 2026-12-08: D2', the thin seam on the intact
+  head accepted). The ring's ribs are team-coloured prims of the same groups.
+  `test_artgen_plates` counts a team prim covered by the other half of a two-piece ring as covered.
+- **ArtModel changes** (every edit in place, so no line index moves):
+  - both heads are larger (the cannon's hexes 0.60 to 0.68, the needle's 0.50 to 0.56, with their
+    ring and upper hex), and the cannon's sleeve is thicker (0.15 to 0.17);
+  - the old ring line is a hidden graphite core, under the two ring prims;
+  - the flak tower's `k2` team shard is a `box` (0.28 x 0.06 x 0.10), not a `broken` piece, and
+    its KRITISK had read 70 % with the old shard.
+- **Judgement calls:**
+  - Non-team details on a team ring (posts, lips) broke the recolour (mean 4 to 5, fringe up to 9).
+    The ribs are team too, and a ceramic eave covers the ring's lit top face, which was the other
+    source of error pixels. The needle's ring has its ribs on the upper half only, no lower lip.
+  - The head crops of the real-bake suite are direction 4, whose ring holds the fewest edge pixels:
+    direction 6 left 0.5 to 0.6 % of the opaque pixels unkeyed but moved, over the suite's 0.5 %.
+  - Mint is the plain lit colour (`kind` GLASS), as for the airfield.
+- **The gates** (TEAM_SHARE against the SVG key-band share + 2; KRITISK 20-50 % with the head
+  counted over 16 directions, the share being `(dmg2 team + head_dmg2 team) / (hull team + head
+  team)`; at most 49,152 bytes a frame for a 1x1; the pair at 32 px in d06 and d10, bound 0.85;
+  the 32 px spread, bound 80):
+
+  | Id | SVG share | Coverage (gate) | KRITISK, worst of 16 (best) | Hull / `dmg2` / shadow / largest head | Pair d06 / d10 | Spread |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `renew_defence` | 16.97 % | 11.55 % (18.97) | 37.8 % (33.4 %) | 15,635 / 10,486 / 1,297 / 13,193 | 0.763 / 0.791 | 123 |
+  | `renew_aa` | 19.63 % | 10.14 % (21.63) | 43.7 % (39.5 %) | 14,139 / 8,531 / 870 / 10,842 | 0.659 / 0.641 | 100 |
+
+  The pairs are against `defence_turret` and `fossil_aa`. At 32 px every head direction of the
+  cannon is 1 piece; the needle's is 1 to 3 (d00, d01 and d15 show it apart from its head). Both
+  heads' PNG alpha boxes are larger than the old SVG boxes in all 16 directions, by at most 11 x 2
+  px and 10 x 1 px, and the published boxes are the PNG alpha plus `BOX_CLEAR_PX`. With the whole
+  ring charred (D2) the cannon would read 9 to 11 % on an earlier geometry.
+- **The twin on the real bakes** (full frames; mean / p99 / share over 12; fringe; no clipped
+  sentinel on any frame):
+
+  | Id | Signal hull | Signal `dmg2` | Signal heads (worst) | Kobolt hull | Kobolt `dmg2` | Kobolt heads (worst) |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `renew_defence` | 2.44 / 8 / 0 | 2.19 / 9 / 0 | 3.27 / 13 / 1.02 %, fringe 1 | 1.99 / 9 / 0 | 3.41 / 11 / 0 | 2.84 / 12 / 0.47 % |
+  | `renew_aa` | 2.45 / 8 / 0 | 3.40 / 11 / 0 | 3.15 / 12 / 0.35 % | 2.13 / 10 / 0 | 2.70 / 12 / 0 | 2.71 / 12 / 0.46 % |
+
+  The heads include the 16 `head_dmg2` frames. The real-bake suite holds the hull and the
+  direction-4 head of each tower: their `dmg2` patches (82 and 118 team pixels) are under the 300
+  the suite asks for, so their numbers are the table's.
+- **The pages.** The Facet towers move from SVG to PNG frames, each with a keyed `head_dmg2`, so
+  the pages that carry the Lumen Accord grow. Before to after:
+
+  | Pin | Before | After |
+  | --- | --- | --- |
+  | `FLAT_CROSS` | 2632 | 2732 |
+  | `TODAY_CROSS` | 2632 | 2733 |
+  | `FLAT_MIRROR_LUMEN`, `TODAY_MIRROR_LUMEN` | 2514 | 2710 |
+  | Derrick mirror (flat, relief, today) | 2671, 3117 | unchanged |
+  | `RELIEF_CROSS` | 3084 | 3226 |
+  | `RELIEF_MIRROR_LUMEN` | 2994 | 3189 |
+  | `ROOM_RELIEF_CROSS` | 928 | 786 |
+  | `ROOM_RELIEF_MIRROR_LUMEN` | 1018 | 823 |
+  | `ROOM_MISSION_CROSS` | 828 | 704 |
+  | `CROSS_FRAMES` | 2623 | 2724 |
+  | `MISSION_PAGE_ROWS` | 3196 | 3287 |
+
+  Every room stays at least the 532 floor, the mission cross with 704. Same scene green
+  (`bash scripts/same-scene.sh`: 0 bands missed).
+- **Still to land:** the 20-50 % KRITISK rule for all 26 buildings, with the other buildings' rule
+  support, comes with row 114c.
+
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
   - The manifest and budgets (§5, §7).

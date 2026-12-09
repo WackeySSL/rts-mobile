@@ -17,10 +17,10 @@ prims = PackedStringArray(
 "prism hull ceramic 0 0 0.42 0.62 0.62 0.2 sides=6 group=top",
 "prism hull graphite 0 0 0.62 0.5 0.5 0.04 sides=6 group=lid",
 "box hull mint 0 0.365 0.16 0.1 0.03 0.06",
-"prism head bluegrey 0 0 0 0.5 0.5 0.1 sides=6",
-"prism head ceramic 0 0 0.1 0.44 0.44 0.1 sides=6",
-"prism head team 0 0 0.2 0.48 0.48 0.08 sides=6",
-"prism head ceramic 0 0 0.28 0.4 0.4 0.08 sides=6",
+"prism head bluegrey 0 0 0 0.56 0.56 0.1 sides=6",
+"prism head ceramic 0 0 0.1 0.5 0.5 0.1 sides=6",
+"prism head graphite 0 0 0.2 0.46 0.46 0.08 sides=6",
+"prism head ceramic 0 0 0.28 0.46 0.46 0.08 sides=6",
 "box head mint -0.1 0 0.36 0.08 0.08 0.04",
 "rod head glass 0 0 0.3 0.8 0 1.3 4",
 "rod head ceramic -0.12 0 0.3 0.3 0 0.72 5",
@@ -34,14 +34,17 @@ prims = PackedStringArray(
 "broken hull ceramic -0.25 -0.1 0.62 0.12 0.4 0.3 teeth=4 low=0.3 damage=2 group=k2",
 "broken hull ceramic 0.0 -0.25 0.62 0.4 0.12 0.24 teeth=3 low=0.2 damage=2 group=k2",
 "broken hull interior 0.34 0.0 0.2 0.04 0.4 0.28 teeth=4 low=0.5 damage=2 group=k2",
-"broken hull team 0.1 0.2 0.3 0.4 0.22 0.12 teeth=3 low=0.4 damage=2 group=k2",
-"rod hull titanium -0.2 -0.15 0.9 -0.1 -0.05 1.05 3 bend=35 damage=2 group=k2"
+"box hull team 0.12 0.22 0.3 0.28 0.06 0.1 damage=2 group=k2",
+"rod hull titanium -0.2 -0.15 0.9 -0.1 -0.05 1.05 3 bend=35 damage=2 group=k2",
+"prism head team 0 0 0.2 0.54 0.54 0.04 sides=6 group=ring_lo",
+"prism head team 0 0 0.24 0.54 0.54 0.04 sides=6 group=ring_hi"
 )
 poses = PackedStringArray(
 "dmg2 0 top char 60",
 "dmg2 0 band hide",
 "dmg2 0 lid hide",
-"dmg2 0 p1 hide"
+"dmg2 0 p1 hide",
+"dmg2 0 ring_hi char 100"
 )
 emitters = PackedStringArray(
 "damage 0.3 0.0 0.5",

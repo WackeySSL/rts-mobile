@@ -6,7 +6,10 @@ extends GdUnitTestSuite
 ## drone dock's `dmg2` patch holds under the 300 team pixels, so its numbers are on the full
 ## frame in ADR 0053's P647a note), and the Ironward 1x1 head buildings' (P646b;
 ## `hull` and the head in direction 6: their `dmg2` patches hold under the 300 team pixels this
-## suite asks for, so their numbers are on the full frames in ADR 0053's P646b note)
+## suite asks for, so their numbers are on the full frames in ADR 0053's P646b note) and the Facet
+## 1x1 head buildings' (P647b; `hull` and the head in direction 4: their `dmg2` patches hold 82
+## and 118 team pixels, under the 300, and direction 6 breaks the 0.5 % stray rule at 0.5 to
+## 0.6 % of its opaque pixels)
 ## in the sentinel, against a re-bake of the same frame with the team paint in Signal and in
 ## Kobolt, under the building lights (`BakeRig.BUILDING_LIGHT`). P644a's own fixtures are
 ## synthetic; these hold the formula to what the bake really gives, with section 9's bounds (one
@@ -64,7 +67,11 @@ const CROPS: Array[String] = [
 	"defence_turret_hull",
 	"defence_turret_head_d06",
 	"fossil_aa_hull",
-	"fossil_aa_head_d06"
+	"fossil_aa_head_d06",
+	"renew_defence_hull",
+	"renew_defence_head_d04",
+	"renew_aa_hull",
+	"renew_aa_head_d04"
 ]
 ## The most the twin may miss on `renew_strike`'s three bevel pixels (24 and 25/255 today).
 const BEVEL_MAX: float = 30.0 / 255.0

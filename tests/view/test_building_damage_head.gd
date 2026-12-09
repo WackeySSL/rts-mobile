@@ -2,7 +2,8 @@ extends "res://tests/view/support/damage_suite.gd"
 ## The head of a defence at KRITISK (row 114b, plan row114-head-dmg2): the head sprite swaps its
 ## base to `head_dmg2` with the picture, in the direction it faces and the sweep frame it shows,
 ## swaps back on a repair, and a sheet without the part keeps `head`. Fixture sheet: the damage
-## rig's Barracks with `head` and `head_dmg2` (no shipped sheet has the part yet).
+## rig's Barracks with `head` and `head_dmg2` (the Facet towers ship the part since P647b; the
+## fixture keeps this suite independent of their art).
 
 const WITH: Dictionary = {"head": true, "head_dmg2": true}
 
