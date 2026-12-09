@@ -554,7 +554,7 @@ func _make(snap: MatchSnapshot, row: int) -> Entry:
 ## Stands `entry` at the lift of its footprint centre (`x`, `y`): the node at the sort point and
 ## its children `Relief.sort_px` up from it, so the building sorts as one `pad_px` in front of the
 ## ground it stands on and draws on the plateau. A lifted shadow is the node's first child, in the
-## sorted world, not in the decal layer under the plateau top.
+## sorted world, not in the decal layer under the plateau top, and shows its footprint's blob.
 func _lift_entry(entry: Entry, x: int, y: int) -> void:
 	var lift: int = world_sort.relief.lift_at(x, y)
 	if lift == entry.lift:
@@ -572,6 +572,24 @@ func _lift_entry(entry: Entry, x: int, y: int) -> void:
 			entry.node.add_child(entry.shadow)
 			entry.node.move_child(entry.shadow, 0)
 		entry.shadow.position = shift
+		if entry.body != null and entry.body.visible:  # A Marker's building has no blob (P687e).
+			_dress_blob(entry)
+
+
+## Shows on the entry's shadow the blob of its footprint (P687e, `ShadowBlob`), sized for it (its
+## position stays); the building's own shadow stays when the bake has no blob (a flat map's).
+func _dress_blob(entry: Entry) -> void:
+	var atlas: IsoAtlas = world_sort.atlas
+	var slot: int = world_sort.slot_of(entry.owner_id)
+	var base: int = atlas.base(IsoAtlas.BLOB_ART, IsoAtlas.SORTED_SHADOW, entry.foot, slot)
+	if base < 0:
+		return
+	var texels: Vector2 = IsoAtlas.texels_per_px(
+		atlas.blob_canvases.get(entry.foot, Vector2i.ZERO), atlas.part_scale(IsoAtlas.SORTED_SHADOW)
+	)
+	var art: float = WorldSort.ART_SCALE
+	entry.shadow.scale = Vector2(art / texels.x, art / texels.y)
+	world_sort.show_base(entry.shadow, base, 0)
 
 
 ## Gives the entry its `Damage` sibling, hidden, when the sheet has a patch (after the body, before
