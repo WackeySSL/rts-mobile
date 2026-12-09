@@ -78,7 +78,7 @@ func cuts(
 
 ## The walk from the ore to the dock point of a refinery `head` on `tile` (the sim's own rule,
 ## `Harvest.dock_point`, over the known `costs`), going round the footprint
-## (`AiEconomy._ring_walk_to`) over `ground`, the walk from the ore over `costs` for `move_class`;
+## (`AiSiteMath.ring_walk_to`) over `ground`, the walk from the ore over `costs` for `move_class`;
 ## -1 off the map or where no walk reaches. P697i's `_tile_walk` is this over its own arrays.
 static func dock_walk(
 	view: PlayerView,
@@ -114,7 +114,7 @@ static func dock_walk(
 		cols,
 		lines
 	)
-	return AiEconomy._ring_walk_to(ground, tile, size, Vector2i(point.x, point.y), cols, lines)
+	return AiSiteMath.ring_walk_to(ground, tile, size, Vector2i(point.x, point.y), cols, lines)
 
 
 ## The lane for the own refineries and `ore` (see the file's comment), kept while `counts` and the
