@@ -17,8 +17,8 @@ const MS_KEYS: Array[String] = ["mean_ms", "p95_ms"]
 const COUNT_KEYS: Array[String] = ["ticks", "units"]
 ## Optional, per time: a section that holds the ratio key judges that time divided by the run's own
 ## `ref_ms` (the reference loop of the same runner) instead of the ms, so a slow CI runner does not
-## read as a regression ([bases] since 2026-12-09). The ms value then stays in the file for the
-## headroom line, which prints as before.
+## read as a regression ([bases] and [sim] since 2026-12-09). The ms value then stays in the file
+## for the headroom line, which prints as before.
 const RATIO_KEYS: Dictionary[String, String] = {
 	"mean_ms": "mean_ref_ratio",
 	"p95_ms": "p95_ref_ratio",

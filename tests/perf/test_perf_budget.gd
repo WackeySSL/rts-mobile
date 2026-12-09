@@ -11,12 +11,15 @@ const PerfReport: GDScript = preload("res://tests/perf/support/perf_report.gd")
 const SECTION: String = "sim"
 
 
-## The file holds the four values of [sim] for the arena of the harness: 900 ticks of 150 units,
-## and two times that are above 0, in order (a mean never above the p95) and far under the
-## catastrophic cap, which stays the backstop.
+## The file holds the values of [sim] for the arena of the harness: 900 ticks of 150 units, two
+## times that are above 0, in order (a mean never above the p95) and far under the catastrophic
+## cap, which stays the backstop, and since row 130 the two ref_ms ratios that judge them, in order.
 func test_the_file_holds_a_budget_for_the_900_tick_150_unit_arena() -> void:
 	var budget: Dictionary = PerfBudget.read()
-	assert_array(budget.keys()).is_equal(["mean_ms", "p95_ms", "ticks", "units"])
+	assert_array(budget.keys()).is_equal(
+		["mean_ms", "p95_ms", "ticks", "units", "mean_ref_ratio", "p95_ref_ratio"]
+	)
+	assert_float(budget["mean_ref_ratio"]).is_less_equal(budget["p95_ref_ratio"])
 	assert_int(budget["ticks"]).is_equal(900)
 	assert_int(budget["units"]).is_equal(PerfBounds.ARENA_UNITS)
 	assert_int(typeof(budget["mean_ms"])).is_equal(TYPE_FLOAT)
@@ -156,7 +159,7 @@ func test_the_bases_section_holds_its_own_budget_for_the_178_row_arena() -> void
 ## [bases] is judged on the runner's speed: each time divided by the run's ref_ms against its ratio
 ## limit, not the ms. A ratio on its limit passes and one over it is named with the times behind it;
 ## ms far above the ms values pass when the ratio holds (a slow runner); a run without ref_ms cannot
-## be judged and says so. [sim], with no ratio keys, is still judged in ms.
+## be judged and says so. A section with no ratio keys is still judged in ms.
 func test_a_section_with_ratio_keys_judges_each_time_over_the_runs_ref_ms() -> void:
 	var budget: Dictionary = _budget(0.606, 0.930)
 	budget.merge({"mean_ref_ratio": 30.0, "p95_ref_ratio": 50.0})
@@ -214,6 +217,20 @@ func test_the_slow_runner_that_failed_the_ms_gate_passes_the_ratio_gate() -> voi
 	ms_only.erase("p95_ref_ratio")
 	assert_array(PerfBudget.violations(slow, ms_only, PerfBudget.BASES_SECTION)).is_equal(
 		["p95_ms 0.965 is above the budget 0.9300"]
+	)
+
+
+## The run that failed the ms gate on #1122's shard (a slow runner: ref_ms 0.032) passes the file's
+## [sim] ratios (row 130), and the ms gate alone, as it was, fails it.
+func test_the_slow_runner_that_failed_the_sim_ms_gate_passes_the_ratio_gate() -> void:
+	var budget: Dictionary = PerfBudget.read()
+	var slow: Dictionary = _report(0.461, 0.808, 900, 150, 0.032)
+	assert_array(PerfBudget.violations(slow, budget)).is_empty()
+	var ms_only: Dictionary = budget.duplicate()
+	ms_only.erase("mean_ref_ratio")
+	ms_only.erase("p95_ref_ratio")
+	assert_array(PerfBudget.violations(slow, ms_only)).is_equal(
+		["mean_ms 0.461 is above the budget 0.4575"]
 	)
 
 
