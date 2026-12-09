@@ -3616,6 +3616,16 @@ against unexplored ground), and it is neutral (saturation under 0.30), so no sid
 is near it. P116 sets it as the clear colour; the gallery's Terrain page draws it behind everything,
 `OFF_MAP_COLOR` in `game/view/art_gallery_ground.gd`, which `tests/art` pins to this text.
 
+**Map edge** (plan P216, ADR 0035 section 2; Michael, 2026-12-09, row 101 "3 ja", the proof sheet's
+section 3): the ground ends in mist, not a cut. Mist **#46525E**. Outside the map a 4-tile skirt
+goes on as the terrain (the colour of the nearest edge cell's terrain) under the mist: the mist
+share is **35 %** at the edge and rises to **85 %** two tiles out, then the skirt melts into the
+off-map colour #16191D by four tiles, so it meets the clear colour with no line. Inside, a veil of
+the mist at **35 %** at the edge fades to nothing over **2** tiles; it lies on the ground, under
+every unit and building, which stay crisp. The curves are smoothsteps and the corner is round. The
+edge follows the map's diamond. `MapEdge`'s `@export` values hold the colour, the shares and the
+widths; they are look values, not balance numbers.
+
 ## Terrain kit (ADR 0053)
 Plan rows P656c and P656d4. The pre-rendered ground that P656d will draw in place of the twelve SVG
 diamonds above (nothing draws it yet, so no map looks different), and the rock wall pieces. Same sun as the sprites ("Light"), the
@@ -4684,3 +4694,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-09 | v1.134 (row 114c, lane s7; Michael, 2026-12-08, D2' and "worst direction"): a turning head counts in the KRITISK rule. The Ironward gun turret and flak tower split their head's team ring into `ring_lo` and `ring_hi` (the upper half the last line of `prims`, `dmg2 0 ring_hi char 100`) and ship `head_dmg2`, 16 frames with the upper ring charred and the barrels as they are; their heads gain a thin seam, the hull, `dmg2` and shadow frames are byte for byte as before. "Key share" under "Generator v5" and the KRITISK share now read `(body at KRITISK + head_dmg2) / (intact hull + head)` in each of 16 directions, 20 to 50 %, on the published PNGs; `SHARE_BANDS[1]` is 0.20 to 0.50 again. The sorted page's cross 2733 to 2784, the Derrick mirror 2671 to 2757, the mission cross room 698 to 637 with P687e (floor 532). HOW_TO_PLAY `buildings-badly-damaged` gains the scorched-ring sentence (Michael ja 2026-12-09). |
 | 2026-12-09 | v1.135 (P207, lane s7; v1.134 is row 114c's; Michael, 2026-12-09, row 101 "1 ja"): "Health bars" gains the damage-stage ticks: one 1 dp tick per line of `building_stage_percent` (67 and 34) on every bar, #12161A inside the fill and #5B6773 on the empty track, as extra rects of the bar's own plan (no extra draw call). No art file changes. |
 | 2026-12-09 | v1.136 (P215, lane s7, v1.134 is row 114c's, v1.135 is P207's; Michael, 2026-12-09, row 101 "2 ja"): the fog's colour. Every fog texel is the dark blue-grey #1B2430 (`FogLayer.fog_rgb`, luminance about 33) instead of black, with the same alphas; a dimmed wall is tinted toward it. New "Fog" paragraph, and the black fog text in "Fog and terrain" amended. |
+| 2026-12-09 | v1.137 (P216, touch-ux-dev, v1.136 is P215's; Michael, 2026-12-09, row 101 "3 ja"): "Map edge" (after "Off-map colour"): mist #46525E, the 4-tile skirt (35 % at the edge, 85 % at 2 tiles, the off-map colour by 4) and the 2-tile inner veil at 35 %, drawn by `MapEdge`. No art file changed. |
