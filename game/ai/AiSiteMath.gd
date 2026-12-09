@@ -1,0 +1,99 @@
+class_name AiSiteMath
+extends RefCounted
+## The economy's building-site geometry (plan row 142: split out of `AiEconomy`, which had reached
+## gdlint's 1000-line cap, as a pure move with no behaviour change): the quarter turns of a base's
+## frame, the explored ore cell nearest a point in that frame, and the walk round a footprint's ring
+## to its dock point. Static functions only; they read the match through the `PlayerView` and
+## `AiMemory` they are given and keep nothing.
+
+
+## `off` turned by `turns` quarter turns clockwise on the screen (y grows downwards).
+static func turned(off: Vector2i, turns: int) -> Vector2i:
+	match turns % 4:
+		1:
+			return Vector2i(-off.y, off.x)
+		2:
+			return -off
+		3:
+			return Vector2i(off.y, -off.x)
+	return off
+
+
+## The explored ore cell of `kind` (-1: any kind) nearest the half-tile `centre`, a tie going to the
+## one that comes first (row, then column) in the base's own frame (`turns`, `reflect`), turned
+## back: two mirrored bases then pick mirrored cells. `skip_dry` passes over the cells the player
+## sees DRY. (-1, -1) when no cell is ranked.
+static func nearest_ore(
+	view: PlayerView,
+	memory: AiMemory,
+	centre: Vector2i,
+	kind: int,
+	turns: int,
+	reflect: bool,
+	skip_dry: bool = false
+) -> Vector2i:
+	var least: int = 1 << 40
+	var first: Vector2i = Vector2i.ZERO
+	var found: Vector2i = Vector2i(-1, -1)
+	var by_ground: bool = memory.relief_on() and not memory.relief.ground.is_empty()
+	for index: int in view.ore_cells.size():
+		var cell: int = view.ore_cells[index]
+		if not view.is_explored(cell):
+			continue  # Ore the player has not seen is not known to it (GDD pillar 4).
+		if kind >= 0 and index < view.ore_kind.size() and view.ore_kind[index] != kind:
+			continue  # The other faction's kind: its tankers would never take it.
+		if skip_dry and view.ore_stage(index) == OreStage.DRY:
+			continue  # Mined out as the player sees it (plan row 104).
+		var off: Vector2i = Vector2i(
+			cell % view.map_cols * 2 + 1 - centre.x, cell / view.map_cols * 2 + 1 - centre.y
+		)
+		var gap: int = off.x * off.x + off.y * off.y
+		if by_ground:
+			# On relief the ore is ranked by the way a unit walks (ADR 0055 section 11): a field
+			# across a cliff is far, one no ramp leads to is not an option.
+			gap = memory.relief.ground_at(cell)
+			if gap < 0:
+				continue
+		var canon: Vector2i = turned(off, 4 - turns)
+		if reflect:
+			canon = Vector2i(canon.y, canon.x)
+		if (
+			gap < least
+			or (gap == least and (canon.y < first.y or (canon.y == first.y and canon.x < first.x)))
+		):
+			least = gap
+			first = canon
+			found = Vector2i(cell % view.map_cols, cell / view.map_cols)
+	return found
+
+
+## The walk to `point`, a tile on the ring of the footprint at `origin` of `size`, that goes round
+## the footprint: the least, over the ring tiles the walk reaches, of the walk there plus 10 a ring
+## step from there to `point` (the shorter way round). -1 when none is reached or `point` is not
+## on the ring (a dock with no open ring tile keeps its own tile, which `walk` gives then).
+static func ring_walk_to(
+	walk: PackedInt32Array, origin: Vector2i, size: Vector2i, point: Vector2i, cols: int, lines: int
+) -> int:
+	var length: int = ProductionSpawn.ring_length(size)
+	var at_point: int = -1
+	for at: int in length:
+		if ProductionSpawn.ring_tile(origin, size, at) == point:
+			at_point = at
+			break
+	if at_point < 0:
+		if point.x < 0 or point.y < 0 or point.x >= cols or point.y >= lines:
+			return -1
+		return walk[point.y * cols + point.x]
+	var best: int = -1
+	for at: int in length:
+		var tile: Vector2i = ProductionSpawn.ring_tile(origin, size, at)
+		if tile.x < 0 or tile.y < 0 or tile.x >= cols or tile.y >= lines:
+			continue
+		var there: int = walk[tile.y * cols + tile.x]
+		if there < 0:
+			continue
+		var round: int = absi(at - at_point)
+		var steps: int = there + 10 * mini(round, length - round)
+		if best < 0 or steps < best:
+			best = steps
+	return best
