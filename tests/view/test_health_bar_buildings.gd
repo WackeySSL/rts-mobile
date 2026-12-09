@@ -247,6 +247,47 @@ func test_without_a_building_layer_no_building_has_a_bar() -> void:
 
 
 ## Lowers the hp of rows `rows` by `amount` and lets the unit layer see the hits.
+func test_every_building_bar_wears_a_tick_at_each_stage_line_whatever_its_width() -> void:
+	# P207: 1 dp wide, interior high, on the last fill column of a bar filled to 67 % and to 34 %
+	# (`LifeSettings.building_stage_percent`), dark over a full bar's fill.
+	_hit([0, 1, 2, 3, 4], 1)
+	_frame()
+	var lines: PackedInt32Array = (
+		(load("res://data/life_settings.tres") as LifeSettings).building_stage_percent
+	)
+	for row: int in 5:
+		var first: int = _bars.bar_first_rect(row)
+		var end: int = _bars.bar_end_rect(row)
+		assert_int(end - first).is_equal(2 + 2 if row < 3 else 3 + 3 + 2)
+		var origin: Vector2 = _box(row).position
+		for at: int in 2:
+			var rect: Rect2 = _bars.rect_at(end - 2 + at)
+			var col: int = HealthBarLayer.fill_end_dp(lines[at], 100, WIDTH_DP[row]) - 1
+			var note: String = "row %d line %d" % [row, lines[at]]
+			(
+				assert_float((rect.position.x - origin.x) / _unit_px())
+				. override_failure_message(note)
+				. is_equal_approx(col, 0.01)
+			)
+			assert_float((rect.position.y - origin.y) / _unit_px()).is_equal_approx(1.0, 0.01)
+			assert_float(rect.size.x / _unit_px()).is_equal_approx(1.0, 0.01)
+			assert_float(rect.size.y / _unit_px()).is_equal_approx(4.0, 0.01)
+			assert_that(_bars.rect_color(end - 2 + at)).is_equal(Color("12161A"))
+	# Row 0 (3x3, 56 dp wide, interior 54): 67 % and 34 % of it, rounded, are columns 36 and 18.
+	(
+		assert_float(
+			(_bars.rect_at(_bars.bar_end_rect(0) - 2).position.x - _box(0).position.x) / _unit_px()
+		)
+		. is_equal_approx(36.0, 0.01)
+	)
+	(
+		assert_float(
+			(_bars.rect_at(_bars.bar_end_rect(0) - 1).position.x - _box(0).position.x) / _unit_px()
+		)
+		. is_equal_approx(18.0, 0.01)
+	)
+
+
 func _hit(rows: Array[int], amount: int) -> void:
 	var snap: MatchSnapshot = _runner.snapshot
 	_units.sync_rows()

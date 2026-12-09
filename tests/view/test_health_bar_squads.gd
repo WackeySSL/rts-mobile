@@ -105,8 +105,9 @@ func test_a_fill_rect_that_starts_exactly_at_x_end_is_not_planned() -> void:
 	_frame()
 	assert_array(_dp_rects(rifle, ENEMY)).is_equal([Rect2i(1, 1, 4, 2), Rect2i(1, 3, 10, 2)])
 	assert_array(_dp_rects(tank, ENEMY)).is_equal([Rect2i(1, 1, 7, 2), Rect2i(1, 3, 13, 2)])
-	# Edge: three rects each, fill: two each. A zero-width rect would make it 3 + 3 + 3 + 3.
-	assert_int(_bars.rect_count()).is_equal(3 + 2 + 3 + 2)
+	# Edge: three rects each, fill: two each, and the two ticks of each bar (P207). A zero-width
+	# fill rect would make it 3 + 3 + 2 + 3 + 3 + 2.
+	assert_int(_bars.rect_count()).is_equal(3 + 2 + 2 + 3 + 2 + 2)
 
 
 ## Selects `rows` and plans one frame.

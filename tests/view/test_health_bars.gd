@@ -26,6 +26,8 @@ const BASE_SIZE: Vector2i = ScreenSizes.LANDSCAPE[0]
 const EDGE: Color = Color("1C2127")
 const OWN: Color = Color("30A46C")
 const ENEMY: Color = Color("F5A524")
+const TICK_FILL: Color = Color("12161A")  ## P207: a damage-stage tick over the fill.
+const TICK_TRACK: Color = Color("5B6773")  ## And over the empty track.
 const TEAM_TINTS: Array[Color] = [Color("9AA5B1"), Color("2F80ED"), Color("E5484D")]
 ## STYLE.md, Class table: the box in dp, vehicle and infantry.
 const WIDTH_DP: Dictionary[StringName, int] = {&"vehicle": 22, &"infantry": 16}
@@ -93,7 +95,7 @@ func test_an_own_tank_bar_is_the_plain_box_and_an_enemy_tank_bar_has_the_notch()
 	assert_array(_dp_rects(30, ENEMY)).is_equal(
 		[Rect2i(1, 1, 7, 2), Rect2i(14, 1, 7, 2), Rect2i(1, 3, 20, 2)]
 	)
-	assert_int(_bars.rect_count()).is_equal(1 + 1 + 3 + 3)  # Filled rects, nothing else.
+	assert_int(_bars.rect_count()).is_equal(1 + 1 + 2 + 3 + 3 + 2)  # Filled rects, the ticks.
 
 
 func test_an_infantry_bar_is_16_dp_wide_and_the_enemy_notch_is_the_same_4_dp() -> void:
@@ -192,12 +194,12 @@ func test_neither_fill_is_a_team_colour_and_the_colours_do_not_depend_on_the_own
 	_frame()
 	for index: int in _bars.rect_count():
 		var color: Color = _bars.rect_color(index)
-		assert_bool([EDGE, OWN, ENEMY].has(color)).is_true()
+		assert_bool([EDGE, OWN, ENEMY, TICK_FILL, TICK_TRACK].has(color)).is_true()
 		assert_bool(TEAM_TINTS.has(color)).is_false()
 	assert_that(_bars.rect_color(0)).is_equal(EDGE)
 	assert_that(_bars.rect_color(1)).is_equal(OWN)
-	assert_that(_bars.rect_color(2)).is_equal(EDGE)
-	assert_that(_bars.rect_color(5)).is_equal(ENEMY)
+	assert_that(_bars.rect_color(4)).is_equal(EDGE)  # The own bar: edge, fill, two ticks.
+	assert_that(_bars.rect_color(7)).is_equal(ENEMY)
 	var scenario: ScenarioDef = _runner.scenario.duplicate()  # Never the shared, cached resource.
 	scenario.local_player = 2
 	_runner.scenario = scenario
@@ -371,18 +373,18 @@ func test_a_bars_edge_rects_come_before_its_fill_rects_in_the_plan() -> void:
 	ids.assign(rows.values())
 	_units.set_selected(_ids(ids))
 	var full: Dictionary[StringName, Array] = {
-		&"own_tank": [EDGE, OWN],
-		&"enemy_tank": [EDGE, EDGE, EDGE, ENEMY, ENEMY, ENEMY],
-		&"own_squad": [EDGE, OWN],
-		&"enemy_squad": [EDGE, EDGE, EDGE, ENEMY, ENEMY, ENEMY],
+		&"own_tank": [EDGE, OWN, TICK_FILL, TICK_FILL],
+		&"enemy_tank": [EDGE, EDGE, EDGE, ENEMY, ENEMY, ENEMY, TICK_FILL, TICK_FILL],
+		&"own_squad": [EDGE, OWN, TICK_FILL, TICK_FILL],
+		&"enemy_squad": [EDGE, EDGE, EDGE, ENEMY, ENEMY, ENEMY, TICK_FILL, TICK_FILL],
 	}
 	# At 1 hp the fill is 1 dp wide: an enemy bar keeps the left shoulder and the strip, and the
 	# right shoulder (which starts past the fill) is not planned. The edge still comes first.
 	var nearly_dead: Dictionary[StringName, Array] = {
-		&"own_tank": [EDGE, OWN],
-		&"enemy_tank": [EDGE, EDGE, EDGE, ENEMY, ENEMY],
-		&"own_squad": [EDGE, OWN],
-		&"enemy_squad": [EDGE, EDGE, EDGE, ENEMY, ENEMY],
+		&"own_tank": [EDGE, OWN, TICK_TRACK, TICK_TRACK],
+		&"enemy_tank": [EDGE, EDGE, EDGE, ENEMY, ENEMY, TICK_TRACK, TICK_TRACK],
+		&"own_squad": [EDGE, OWN, TICK_TRACK, TICK_TRACK],
+		&"enemy_squad": [EDGE, EDGE, EDGE, ENEMY, ENEMY, TICK_TRACK, TICK_TRACK],
 	}
 	_frame()
 	for key: StringName in rows:

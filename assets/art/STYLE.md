@@ -74,6 +74,9 @@ face (see "Wedge faces" under "Generated art"), and the eight models that used `
 stand-in for it use `slope=1`. The "Modelling notes" of both factions' units and of the Lumen
 Accord's buildings no longer warn about the bug; their frames and item cards are regenerated.
 
+**v1.15 (Phase 3, P207, Michael 2026-12-09, row 101)** adds the damage-stage ticks to every health bar
+("Health bars" says how); no art file changes.
+
 ## Look
 **Since ADR 0023 (Michael 2026-10-26) everything on the map is drawn in the isometric 2:1 view, flat
 shaded with three tones per face and one light from the north-west; see "Projection", "Light" and
@@ -3424,6 +3427,14 @@ rects, enemy bars are notched (Michael's answer 3, see Open points):
   notch over one continuous strip.
 - Fill length: x_end = 1 + max(1, round((W - 2) x hp / max_hp)) while hp > 0, so a living unit
   always shows 1 dp of fill. Every fill rect is clipped to x < x_end, so a bar fills from the left.
+- Damage-stage ticks (P207, v1.15): on every bar, own and enemy, units and buildings, one tick for each
+  line of `building_stage_percent` in `data/life_settings.tres` (67 and 34 today; units use the same
+  lines on their bars, though their pictures change at `vehicle_stage_percent`). A tick is 1 dp wide and
+  the interior high (4 dp), inside the edge, on the last fill column of a bar filled
+  to that line, column fill_end(line) - 1, so a bar at exactly the line ends on its tick. Colour: #12161A
+  where the tick is inside the fill (x < x_end) and #5B6773 on the empty track. It is one more rect of the
+  bar's own plan, after the fill rects (no extra draw call), so a bar has its shape's rects plus one for
+  each line. A bar at full hp shows every tick dark and a bar under the last line every tick light.
 - The bar is centred on the unit, its bottom edge 1 dp above the sprite: r x zoom + 1 dp above the
   unit's position on screen, r the class's reach in world px. The light tank hull is 21 high facing
   east and 29 long, so 26 sits between; a rifle squad is 14 high and a rocket squad 12 to 13. The

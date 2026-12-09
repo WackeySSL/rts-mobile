@@ -88,9 +88,9 @@ func test_a_selected_building_has_a_bar_at_any_hp_and_a_frame_and_a_let_go_one_h
 	_frame()
 	assert_array(_bar_rows()).is_equal([0, 3])
 	assert_int(_bars.frame_count()).is_equal(2)
-	# The frames come after the bars' rects: own plain 2 rects, enemy notched 6, then 16 each.
+	# The frames follow the bars: own 2 rects, enemy 6, two ticks each (P207), then 16 per frame.
 	assert_int(_bars.frame_first_rect()).is_equal(_bars.bar_end_rect(1))
-	assert_int(_bars.rect_count()).is_equal(8 + 2 * HealthBarLayer.FRAME_RECTS)
+	assert_int(_bars.rect_count()).is_equal(8 + 2 * 2 + 2 * HealthBarLayer.FRAME_RECTS)
 	_select([3])
 	_frame()
 	assert_array(_bar_rows()).is_equal([3])
@@ -214,7 +214,7 @@ func test_every_building_selected_gets_a_frame_in_a_plan_with_room_for_all() -> 
 	assert_int(_bars.rect_count()).is_equal(bars + 5 * HealthBarLayer.FRAME_RECTS)
 	_select([0])  # And a smaller plan after a larger one does not keep the old frames.
 	_frame()
-	assert_int(_bars.rect_count()).is_equal(2 + HealthBarLayer.FRAME_RECTS)
+	assert_int(_bars.rect_count()).is_equal(2 + 2 + HealthBarLayer.FRAME_RECTS)
 
 
 func test_a_selected_unit_has_a_bar_and_no_frame_and_a_layer_without_buildings_has_none() -> void:
@@ -234,7 +234,7 @@ func test_draw_paints_the_frames_with_the_bars() -> void:
 	_select([3])
 	_frame()
 	await await_idle_frame()
-	assert_int(_bars.drawn_count()).is_equal(6 + HealthBarLayer.FRAME_RECTS)
+	assert_int(_bars.drawn_count()).is_equal(6 + 2 + HealthBarLayer.FRAME_RECTS)
 	_select([])
 	_frame()
 	await await_idle_frame()
