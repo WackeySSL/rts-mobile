@@ -164,6 +164,8 @@ Run run(Call &call, int64_t budget, Turns &turns) {
 				continue;
 			}
 			if (!turns.load(pick)) {
+				// Keep what this round settled, as FlowCache.advance would.
+				result.settled += round_settled;
 				return result;
 			}
 			Slot &slot = turns.slot();

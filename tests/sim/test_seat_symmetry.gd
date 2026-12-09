@@ -82,7 +82,8 @@ func test_a_march_takes_as_long_from_either_corner() -> void:
 ## Row 99 (FlowCache serves every working field an equal share, so the first load lands at
 ## another tick): (11, 3) 10000 and 9675, (3, 11) 9000 and 9500. The ids' cadences ((tick + id) %
 ## period) still put one load (a tanker's capacity, 500) between two seats at the end of a run, so
-## the bound is the larger of 5 % and one load.
+## the bound is the larger of 5 % and one load: one load is the smallest step the income takes. The
+## id-based cadence is the next neutral-key row (the line-check stagger, P195g's link).
 func test_a_refinerys_dock_faces_the_centre_so_the_same_site_earns_the_same_for_both() -> void:
 	for origin: Vector2i in [Vector2i(11, 3), Vector2i(3, 11)]:
 		var earned: Vector2i = _harvest(origin)
