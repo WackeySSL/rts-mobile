@@ -49,6 +49,7 @@ sweep_hold_ticks = 0
 mine_target = 0
 mine_layers = 0
 mine_scout_ahead = 0
+ore_stage_aware = 0
 commands_per_think_max = 8
 income_percent = 100
 mend_below_percent = 50

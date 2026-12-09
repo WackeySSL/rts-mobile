@@ -230,7 +230,9 @@ func test_props_take_the_three_fog_states_and_stay_out_of_the_raised_mask() -> v
 			assert_that(sprite["region_rect"]).is_equal(
 				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
-			assert_that(sprite["colour"]).is_equal(IsoAtlas.state_colour(true, _sort.wall_shade))
+			assert_that(sprite["colour"]).is_equal(
+				IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb)
+			)
 	assert_int(_layer.write_count() - before).is_equal(written)  # One write per sprite.
 
 

@@ -33,11 +33,12 @@ func test_units_on_tile_borders_look_up_the_tile_on_the_centre_side() -> void:
 ## map (the middle at (6000, 4000)) the step from (6900, 6900) to (7000, 7000) ends in tile (6, 6),
 ## the one before both borders, so rock at (7, 7), which the floor would call the destination, does
 ## not stop it; the step from (2900, 2900) to (3000, 3000) ends before the middle, in tile (3, 3),
-## so rock there is the destination and the unit slides by the x move alone, to (3000, 2900).
+## so rock there is the destination; both single-axis moves are open and both borders are 100 away
+## (an exact tie), so the unit stays at (2900, 2900) in both versions (wall slide order).
 func test_a_step_onto_a_border_reads_the_centre_side_tile_in_both_versions() -> void:
 	var cases: Array[Array] = [
 		[[7, 7], Vector2i(6900, 6900), Vector2i(7000, 7000)],
-		[[3, 3], Vector2i(2900, 2900), Vector2i(3000, 2900)],
+		[[3, 3], Vector2i(2900, 2900), Vector2i(2900, 2900)],
 	]
 	for case: Array in cases:
 		var pair: Array[World] = _pair(_step_world.bind(case[0], case[1]))
@@ -46,6 +47,56 @@ func test_a_step_onto_a_border_reads_the_centre_side_tile_in_both_versions() -> 
 		for world: World in pair:
 			var at: Vector2i = Vector2i(world.pos_x[0], world.pos_y[0])
 			assert_that(at).override_failure_message(str(case)).is_equal(case[2])
+
+
+## The wall slide order of a diagonal step into a convex corner (both single-axis moves open):
+## the axis whose tile border the step crosses first is kept, an exact tie stays; twin and kernel
+## give the same state (every column, nav_cell included) and the same point. Cases are [rock
+## ([x, y]), start, step, result, mode]: x first, y first, ties (equal and unequal steps),
+## negative and mixed steps, and a unit on the border it crosses (past the middle of the map,
+## y = 5000 is in line 4 and x = 7000 in column 6 on this 12 x 8 map). The transposed twins are in
+## test_movement_integrate, under both versions.
+func test_the_wall_slide_order_is_the_same_in_both_versions() -> void:
+	var cases: Array[Array] = [
+		[[5, 5], Vector2i(4950, 4900), Vector2i(100, 150), Vector2i(5050, 4900)],
+		[[5, 5], Vector2i(4900, 4950), Vector2i(150, 100), Vector2i(4900, 5050)],
+		[[5, 5], Vector2i(4950, 4950), Vector2i(100, 100), Vector2i(4950, 4950)],
+		[[5, 5], Vector2i(4900, 4950), Vector2i(200, 100), Vector2i(4900, 4950)],
+		[[4, 4], Vector2i(5050, 5100), Vector2i(-100, -150), Vector2i(4950, 5100)],
+		[[4, 4], Vector2i(5100, 5050), Vector2i(-150, -100), Vector2i(5100, 4950)],
+		[[4, 4], Vector2i(5050, 5050), Vector2i(-100, -100), Vector2i(5050, 5050)],
+		[[5, 4], Vector2i(4950, 5100), Vector2i(100, -150), Vector2i(5050, 5100)],
+		[[5, 4], Vector2i(4900, 5050), Vector2i(150, -100), Vector2i(4900, 4950)],
+		[[5, 5], Vector2i(4950, 5000), Vector2i(100, 100), Vector2i(4950, 5100)],
+		[[7, 5], Vector2i(7000, 4950), Vector2i(100, 100), Vector2i(7100, 4950)],
+		[[4, 4], Vector2i(5000, 5100), Vector2i(-100, -100), Vector2i(4900, 5100)],
+	]
+	for case: Array in cases:
+		var pair: Array[World] = _pair(_step_world.bind(case[0], case[1], case[2]))
+		_integrate_all(pair)
+		_assert_same(pair)
+		for world: World in pair:
+			var at: Vector2i = Vector2i(world.pos_x[0], world.pos_y[0])
+			assert_that(at).override_failure_message(str(case)).is_equal(case[3])
+
+
+## A DIRECT unit that ties at the corner stays and has its line check due on the next tick
+## (`nav_cell` CHECK_NOW) in both versions; one that keeps an axis keeps its mark.
+func test_a_tied_corner_resets_the_line_check_of_a_direct_unit_in_both_versions() -> void:
+	for step: Vector2i in [Vector2i(100, 100), Vector2i(100, 150)]:
+		var pair: Array[World] = _pair(_step_world.bind([5, 5], Vector2i(4950, 4950), step))
+		for world: World in pair:
+			world.order[0] = MOVE
+			world.nav_mode[0] = World.NavMode.DIRECT
+			world.nav_cell[0] = 17
+			world.goal_x[0] = 9000
+			world.goal_y[0] = 6000
+		_integrate_all(pair)
+		_assert_same(pair)
+		for world: World in pair:
+			# (100, 100) from (4950, 4950) ties; (100, 150) keeps y (the y border is crossed first).
+			var stays: bool = world.pos_x[0] == 4950 and world.pos_y[0] == 4950
+			assert_int(world.nav_cell[0]).is_equal(Movement.CHECK_NOW if stays else 17)
 
 
 ## A FIELD unit whose step ends on a border past the middle enters the tile before it, so it is
@@ -96,13 +147,14 @@ func _border_world() -> World:
 	return world
 
 
-## A 12 x 8 map with the `rock` tile ([x, y]) and one unit at `start` whose intent is (+100, +100).
-func _step_world(rock: Array, start: Vector2i) -> World:
+## A 12 x 8 map with the `rock` tile ([x, y]) and one unit at `start`
+## whose intent is `step` (default (+100, +100)).
+func _step_world(rock: Array, start: Vector2i, step := Vector2i(100, 100)) -> World:
 	var tiles: Array[Vector2i] = GridWorld.tiles([rock])
 	var world: World = GridWorld.from_rows(GridWorld.grass(12, 8, tiles), [TRACKED])
 	world.add_unit(1, 0, start.x, start.y)
-	world.intent_x[0] = 100
-	world.intent_y[0] = 100
+	world.intent_x[0] = step.x
+	world.intent_y[0] = step.y
 	return world
 
 

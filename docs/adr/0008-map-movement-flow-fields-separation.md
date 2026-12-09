@@ -434,10 +434,23 @@ Measurements (Godot 4.7.2 headless, 2026-10-11, Xeon cloud VM; mock code, not th
     800 milli from every other unit, with the same headings and arrival ticks.
 - **Integrate and slide:**
   - The new position (intent + push) is clamped to the map.
-  - If its tile is blocked for the unit's class, try the x move alone, then the y move alone,
-    else stay.
+  - If its tile is blocked for the unit's class, try the x move alone and the y move alone: take
+    the one that is open, stay if neither is, and if both are open keep the axis whose tile border
+    the step crosses first (see the note of 2026-12-09), else stay.
   - A unit that started on a blocked tile (only possible after `map_version` changes) may move
     anywhere passable.
+
+Note (2026-12-09, wall slide order; amends §4 "Integrate and slide"): the accepted text tried the x
+move alone before the y move alone, a world-fixed order that breaks transpose symmetry when both are
+open (a diagonal step into a convex corner tile): a map and its transpose slid along different
+walls. Now, only when both single-axis moves are open, the unit keeps the axis whose tile border its
+step crosses first: with `dx` and `dy` the distances from its point to the borders it crosses into
+the new column and line, and `mx`, `my` its (clamped) displacement, `dx * |my| < dy * |mx|` keeps x
+(`new_y = y`), `>` keeps y (`new_x = x`), and an exact tie stays for the tick. A DIRECT unit that
+stays at a tie has its line check due on the next tick (`nav_cell` = `Movement.CHECK_NOW`, -2, read
+as unchecked by every other reader; no new column), so the pause is one tick and not up to a
+line-check period; any other stay resets `nav_cell` to -1 as before. Integers only, no division; one-axis and no-axis cases are
+unchanged. GDScript (`Movement.integrate`) and the C++ kernel (`core/integrate.cpp`) do the same.
 
 Note (2026-11-29, P810, ADR 0060 §3; the text above stays as accepted): a unit leaving its
 producer (`exit_left > 0`) steps through the producer's own footprint without the destination

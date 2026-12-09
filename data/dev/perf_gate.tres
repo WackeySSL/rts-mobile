@@ -126,5 +126,7 @@ bases_golden_hex = PackedStringArray("759980f56e9a3635", "4a8fc0f43abcfad2", "4a
 ; Before: 359665b0c150b882 7e4ce641376dac60 845e1ea0371429f7 79d8887ab6fb5878 29a3b90e591b09cd b56fa7d1c3f91459
 ; (Re-pin history) Re-pinned in the same PR (round 1: the air arena's own squads and Burst Stacks, 150 mobile rows, three order waves; round 2: Power Plants and Burst Stacks moved to the middle, so the Stacks fire).
 ; Before: 09307d3fd891ff2a bd53cd84f0cda28c 9d4d424f7168fb56 599077ae85e4ecba 9e78aaa8b812d5ed f4dffe12c08cb96e
+; Re-pinned for the wall slide order (2026-12-09, ADR 0008 section 4 note: a unit at a convex corner keeps the axis crossed first, a tie stays; twin and kernel alike). Ticks 150 and 300 are unchanged, 450 on moved.
+; Before: 23369902bdd153ad a83bdc14614a9171 4996e3be3725ebca e237eeb780378724 2378427ba8a42b33 dfef36d57e0157fe
 air_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-air_golden_hex = PackedStringArray("23369902bdd153ad", "a83bdc14614a9171", "4996e3be3725ebca", "e237eeb780378724", "2378427ba8a42b33", "dfef36d57e0157fe")
+air_golden_hex = PackedStringArray("23369902bdd153ad", "a83bdc14614a9171", "9ec003be6230d9d3", "a88f022b3ca7eace", "02351f36c7a60290", "3227584802579b03")

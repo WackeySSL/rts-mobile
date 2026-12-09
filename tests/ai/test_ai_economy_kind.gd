@@ -141,10 +141,21 @@ func test_with_no_own_cell_explored_the_aim_is_taken_at_the_first_later_place_th
 		_place_again(world, fresh, entry[0], entry[1])
 		assert_object(fresh._ore).override_failure_message(note).is_equal(_tile(far))
 		assert_int(fresh._turns).override_failure_message(note).is_equal(turns)
-		# Once set it is kept: a nearer own cell seen later does not move it.
+		# The live levels rank the aim again at each refinery (row 104, `ore_stage_aware`): a nearer
+		# own cell seen later takes it (one at the nearest gap: a tie goes by the frame rule of
+		# `test_the_tie_rule_picks_mirrored_own_cells_for_both_seats`), the turn still as latched.
 		AiRig.explore_all(world)
 		_place_again(world, fresh, entry[0], entry[1])
-		assert_object(fresh._ore).override_failure_message(note).is_equal(_tile(far))
+		var aim: int = fresh._ore.y * world.map_cols + fresh._ore.x
+		assert_int(world.ore_cell.find(aim)).override_failure_message(note).is_greater_equal(0)
+		(
+			assert_int(world.ore_kind[world.ore_cell.find(aim)])
+			. override_failure_message(note)
+			. is_equal(own)
+		)
+		assert_int(_gap(world, fresh, fresh._ore)).override_failure_message(note).is_equal(
+			_gap(world, fresh, _tile(near))
+		)
 		assert_int(fresh._turns).override_failure_message(note).is_equal(turns)
 
 

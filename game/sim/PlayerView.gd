@@ -155,7 +155,8 @@ var map_rows: int = 0
 ## map data, so the AI knows where the mirror of a tile lies without naming a map.
 var map_symmetry: int = 0
 ## The map's ore cells as `tile_row * map_cols + tile_col`: their places are static terrain, whether
-## the player has seen them is not (the AI keeps to `is_explored` cells); the ore left is not here.
+## the player has seen them is not (the AI keeps to `is_explored` cells); the ore left is read only
+## as the stage a player sees on an explored cell (`ore_stage`).
 var ore_cells: PackedInt32Array = PackedInt32Array()
 ## The `World.HarvestKind` of each `ore_cells` entry and whether the match mixes two kinds (ADR 0061
 ## section 5): static public map data, like the cells. With `ore_mixed` 0 a harvester takes any
@@ -334,6 +335,10 @@ var _input: PlacementInput = null
 var _known: PlacementInput = null
 ## The World's terrain cost table, a copy: the static passability `relief_facts` walks.
 var _terrain_cost: PackedByteArray = PackedByteArray()
+## The ore left in each `ore_cells` entry and the most a cell holds, copies: read only through
+## `ore_stage`, never handed out raw (plan row 104).
+var _ore_amount: PackedInt32Array = PackedInt32Array()
+var _ore_most: int = 0
 ## The player's own slice of `mission_allowed`, one byte per type (`own_allowed`).
 var _allowed: PackedByteArray = PackedByteArray()
 ## The LIVE members of the player's own mission groups, ids ascending, and their MISSION_* bits.
@@ -351,6 +356,8 @@ static func of(world: World, player: int) -> PlayerView:
 	view.ore_cells = world.ore_cell.duplicate()
 	view.ore_kind = world.ore_kind.duplicate()
 	view.ore_mixed = world.ore_mixed
+	view._ore_amount = world.ore_amount.duplicate()
+	view._ore_most = maxi(world.ore_cell_max, 1)  # As the field art reads it.
 	view.map_rows = world.map_rows
 	view.map_symmetry = world.map_symmetry
 	view._input = PlacementInput.copy_of_world(world)
@@ -525,6 +532,17 @@ func is_explored(cell: int) -> bool:
 		return true
 	var at: int = (player - 1) * cells + cell
 	return at < _input.explored.size() and _input.explored[at] != 0
+
+
+## The `OreStage` of `ore_cells` entry `index` as the player sees it now: the field art shows the
+## stage of every explored cell (dimmed under the fog), and nothing of a cell it never explored.
+## -1 for a cell not explored, an index outside the list, or a view built without the amounts.
+func ore_stage(index: int) -> int:
+	if index < 0 or index >= ore_cells.size() or index >= _ore_amount.size():
+		return -1
+	if not is_explored(ore_cells[index]):
+		return -1
+	return OreStage.of(_ore_amount[index], _ore_most)
 
 
 ## `Placement.reason` for this player: the `Placement.Reason` that a building of `type_index` with

@@ -57,5 +57,6 @@ sweep_hold_ticks = 2700
 mine_target = 0
 mine_layers = 0
 mine_scout_ahead = 0
+ore_stage_aware = 1
 commands_per_think_max = 3
 income_percent = 100

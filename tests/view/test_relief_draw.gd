@@ -159,7 +159,9 @@ func test_every_relief_piece_has_the_three_fog_states_and_the_mask_follows() -> 
 			assert_that(sprite["region_rect"]).is_equal(
 				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
-			assert_that(sprite["colour"]).is_equal(IsoAtlas.state_colour(true, _sort.wall_shade))
+			assert_that(sprite["colour"]).is_equal(
+				IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb)
+			)
 	assert_int(_layer.cover_byte(0)).is_equal(0)  # Open ground.
 
 

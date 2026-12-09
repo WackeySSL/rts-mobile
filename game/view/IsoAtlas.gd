@@ -63,6 +63,7 @@ const PAGE_MAX_PX: int = 4096
 const PAGE_BUDGET_PX: int = 3584  ## 7/8 of the page: the sorted page's budget (ADR 0027 section 4).
 const SCALE_STEP: float = 0.875  ## A step of 7/8 keeps scale times a canvas exact in a float.
 const MIN_SCALE: float = 0.25
+const WALL_MEAN: float = 0.5  ## The mean grey of a wall piece: the divisor of the dim tint (P215).
 ## The hand-written neutral sheet of the damage overlays (ADR 0028 section 4), read from this one
 ## path and not through the index; the file may not exist yet (row P160), and then there is none.
 const NEUTRAL_SHEET: String = "res://assets/art/svg/damage/damage_sheet.tres"
@@ -498,13 +499,22 @@ func wall_region(key: StringName) -> Rect2i:
 
 
 ## The draw colour of a piece under the fog's explored alpha `shade` (P742): white lit; dim is
-## `(k, k, k, 1)` with `k = 1 - shade / 255`, the factor of the dim copy the band used to hold
-## (`Image.adjust_bcs`: RGB times k, alpha kept), so the filter's product matches it.
-static func state_colour(dim: bool, shade: int) -> Color:
+## `k + a * fog / WALL_MEAN` per channel (P215, ADR 0053 A6), `a = shade / 255` and `k = 1 - a`:
+## the dark factor of the old dim copy plus the fog's colour added back as a multiply, so a wall
+## goes toward `fog_rgb` as the fog does (a wall's mean grey is `WALL_MEAN`). A black `fog_rgb`
+## gives `(k, k, k, 1)`, the old dim.
+static func state_colour(dim: bool, shade: int, fog_rgb: Color = Color.BLACK) -> Color:
 	if not dim:
 		return Color.WHITE
-	var k: float = 1.0 - clampf(shade / 255.0, 0.0, 1.0)
-	return Color(k, k, k, 1.0)
+	var a: float = clampf(shade / 255.0, 0.0, 1.0)
+	var k: float = 1.0 - a
+	var gain: float = a / WALL_MEAN
+	return Color(
+		minf(k + fog_rgb.r * gain, 1.0),
+		minf(k + fog_rgb.g * gain, 1.0),
+		minf(k + fog_rgb.b * gain, 1.0),
+		1.0
+	)
 
 
 ## Whether the bake passed `PAGE_BUDGET_PX` on the sorted page or had to lower its scale.

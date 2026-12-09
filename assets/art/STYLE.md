@@ -3508,7 +3508,7 @@ the whole tile, and the other rects are drawn over it:
 | `ore` | `0,0,8,8,ore` |
 
 There is no grid (Michael, 2026-10-12): no band, no line and nothing darkened on row 0 or column 0
-of a tile, on any terrain. `MapView` (P36) bakes no grid. Fog is black on a texture of one texel per
+of a tile, on any terrain. `MapView` (P36) bakes no grid. Fog is `fog_rgb` (#1B2430, P215) on a texture of one texel per
 tile, linear filtered, so its edge is soft across one tile (ADR 0010 section 2): alpha 255 where
 unexplored, 140 where explored but not visible, 0 where visible. `FogLayer.explored_alpha` and the
 gallery's `explored_fog_alpha` are 140. The gallery's `TERRAIN_COLORS` and `TERRAIN_TILES`
@@ -3601,6 +3601,12 @@ two terrains are at least 11 grey levels apart (ore, water, scrub, rock, grass a
 deviation: grass 4, sand 6, ore 7, rock 11, water 12, scrub 15) is the second cue, the water's
 ripples and the scrub's and rock's lumps. Ore is the darkest ground on purpose: it is the field's
 earth.
+
+**Fog**: **#1B2430** (`FogLayer.fog_rgb`, luminance about 33, saturation 0.43; Michael, 2026-12-09, row 101
+"2 ja", P215; ADR 0035 section 1) is the colour of every fog texel in all three states, so never seen,
+explored and seen differ by alpha only (255, `explored_alpha` 140, 0). It is lighter than the off-map
+colour below by 8 levels and bluer, so the map's edge still shows against unexplored ground. A dimmed
+wall (ADR 0053 A6) is tinted toward it by `IsoAtlas.state_colour`.
 
 **Off-map colour**: **#16191D** (luminance 25, saturation 0.24) is the clear colour outside the map's
 diamond (ADR 0023 section 4: the camera is clamped into the diamond, so the strip a corner shows is
@@ -4677,3 +4683,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-09 | v1.133 (P647b, lane s7, v1.131 is P647a's, v1.132 is NS16b's; Michael, 2026-12-08, "Tårne ok", the slim rail barrel included): the Facet rail cannon (`renew_defence`) and flak needle (`renew_aa`) are pre-rendered on their ArtModels' silhouettes, their heads in 16 directions, in white ceramic, titanium, graphite and glass: pilasters, hatch, louvres, a battery cabinet and roof solar tiles on the plinth; a larger faceted head with a glass sensor cap, yoke cheeks, a trunnion pin and a rear battery pack; a hex-jacketed rail barrel with two mint-lit glass cells, or a ringed needle. A head's team ring is two stacked prims, `ring_lo` and `ring_hi`, appended last, and only `ring_hi` chars at KRITISK (row 114, D2', Michael, 2026-12-08); the ring's ribs are team-coloured and a ceramic eave covers its lit top face, so the recolour stays clean (ADR 0053's P647b note). |
 | 2026-12-09 | v1.134 (row 114c, lane s7; Michael, 2026-12-08, D2' and "worst direction"): a turning head counts in the KRITISK rule. The Ironward gun turret and flak tower split their head's team ring into `ring_lo` and `ring_hi` (the upper half the last line of `prims`, `dmg2 0 ring_hi char 100`) and ship `head_dmg2`, 16 frames with the upper ring charred and the barrels as they are; their heads gain a thin seam, the hull, `dmg2` and shadow frames are byte for byte as before. "Key share" under "Generator v5" and the KRITISK share now read `(body at KRITISK + head_dmg2) / (intact hull + head)` in each of 16 directions, 20 to 50 %, on the published PNGs; `SHARE_BANDS[1]` is 0.20 to 0.50 again. The sorted page's cross 2733 to 2784, the Derrick mirror 2671 to 2757, the mission cross room 698 to 637 with P687e (floor 532). HOW_TO_PLAY `buildings-badly-damaged` gains the scorched-ring sentence (Michael ja 2026-12-09). |
 | 2026-12-09 | v1.135 (P207, lane s7; v1.134 is row 114c's; Michael, 2026-12-09, row 101 "1 ja"): "Health bars" gains the damage-stage ticks: one 1 dp tick per line of `building_stage_percent` (67 and 34) on every bar, #12161A inside the fill and #5B6773 on the empty track, as extra rects of the bar's own plan (no extra draw call). No art file changes. |
+| 2026-12-09 | v1.136 (P215, lane s7, v1.134 is row 114c's, v1.135 is P207's; Michael, 2026-12-09, row 101 "2 ja"): the fog's colour. Every fog texel is the dark blue-grey #1B2430 (`FogLayer.fog_rgb`, luminance about 33) instead of black, with the same alphas; a dimmed wall is tinted toward it. New "Fog" paragraph, and the black fog text in "Fog and terrain" amended. |
