@@ -536,8 +536,22 @@ func _cuts_lane(view: PlayerView, head: int, tile: Vector2i) -> bool:
 	if _way_out.cut_max <= 0:
 		return false
 	if _centre.is_empty():
-		_centre.append(AiDockLane.centre_cell(view, view.type_move_class[_harvester_type]))
+		var move_class: int = view.type_move_class[_harvester_type]
+		_centre.append(AiDockLane.centre_cell(view, move_class, _home_ring(view)))
 	return _way_out.cuts(view, head, tile, _centre, _harvester_type, counts, limit)
+
+
+## The cells of the ring round the census's anchor (the Headquarters' footprint, or the first own
+## building's when there is none), on the map: where the way out's walk starts (row 139).
+func _home_ring(view: PlayerView) -> PackedInt32Array:
+	var type: int = _hq_type if _hq_type >= 0 else 0
+	var size: Vector2i = Vector2i(maxi(view.type_foot_w[type], 1), maxi(view.type_foot_h[type], 1))
+	var ring: PackedInt32Array = PackedInt32Array()
+	for at: int in ProductionSpawn.ring_length(size):
+		var tile: Vector2i = ProductionSpawn.ring_tile(_anchor, size, at)
+		if tile.x >= 0 and tile.y >= 0 and tile.x < view.map_cols and tile.y < view.map_rows:
+			ring.append(tile.y * view.map_cols + tile.x)
+	return ring
 
 
 ## The explored ore cells of the player's own kind; DRY ones are passed over while the level reads

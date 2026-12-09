@@ -117,27 +117,30 @@ static func dock_walk(
 	return AiEconomy._ring_walk_to(ground, tile, size, Vector2i(point.x, point.y), cols, lines)
 
 
-## The way out's target (row 139): the map's centre cell, or the nearest cell to it that the
-## known ground lets `move_class` stand on (the least Chebyshev distance, then row-major order),
-## found once a match. It reads `KnownGround.costs_of`, as P697i does: the terrain, which the player
-## knows everywhere, and only the buildings the player knows; no unit, no ore, no enemy base.
+## The way out's target (row 139): of the cells a walk from `home` (the Headquarters' ring) reaches
+## over the known ground for `move_class`, the one nearest the map's centre (the least Chebyshev
+## distance, then row-major order), so a centre on a plateau or across water gives the nearest
+## cell the base can reach. Found once a match. It reads `KnownGround.costs_of`, as P697i does: the
+## terrain, which the player knows everywhere, and only the buildings the player knows; no unit,
+## no ore, no enemy base. The centre itself when nothing is reached.
 @warning_ignore("integer_division")
-static func centre_cell(view: PlayerView, move_class: int) -> int:
+static func centre_cell(view: PlayerView, move_class: int, home: PackedInt32Array) -> int:
 	var cols: int = view.map_cols
 	var lines: int = view.map_rows
 	var costs: PackedByteArray = KnownGround.costs_of(view, move_class)
+	var walk: PackedInt32Array = KnownGround.walk_from_cells(costs, move_class, cols, lines, home)
 	var base: int = move_class * cols * lines
 	var mid: Vector2i = Vector2i(cols / 2, lines / 2)
-	for reach: int in maxi(cols, lines):
-		for y: int in range(mid.y - reach, mid.y + reach + 1):
-			for x: int in range(mid.x - reach, mid.x + reach + 1):
-				if maxi(absi(x - mid.x), absi(y - mid.y)) != reach:
-					continue
-				if x < 0 or y < 0 or x >= cols or y >= lines:
-					continue
-				if costs[base + y * cols + x] > 0:
-					return y * cols + x
-	return mid.y * cols + mid.x
+	var best: int = mid.y * cols + mid.x
+	var nearest: int = -1
+	for cell: int in walk.size():
+		if walk[cell] < 0 or costs[base + cell] == 0:
+			continue
+		var reach: int = maxi(absi(cell % cols - mid.x), absi(cell / cols - mid.y))
+		if nearest < 0 or reach < nearest:
+			nearest = reach
+			best = cell
+	return best
 
 
 ## The lane for the own refineries and `ore` (see the file's comment), kept while `counts` and the

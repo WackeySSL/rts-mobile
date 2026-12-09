@@ -31,28 +31,37 @@ func before_test() -> void:
 		return
 
 
-## The centre cell is the map's own middle on open ground, and the nearest cell the ground lets a
-## tanker stand on when the middle is water.
+## The centre cell is the cell nearest the map's middle that the base can reach: the middle itself
+## or a cell next to it on open ground, the nearest cell outside a water ring round the middle (an
+## island the tankers cannot reach), and a water middle moves to a reachable neighbour.
 @warning_ignore("integer_division")
-func test_the_centre_is_the_middle_or_the_nearest_open_cell() -> void:
+func test_the_centre_is_the_nearest_cell_the_base_can_reach() -> void:
 	var world: World = _flats()
-	var view: PlayerView = PlayerView.of(world, 1)
-	var move_class: int = view.type_move_class[_type(world, "harvester")]
 	var cols: int = world.map_cols
-	var mid: int = (world.map_rows / 2) * cols + cols / 2
+	var mid: Vector2i = Vector2i(cols / 2, world.map_rows / 2)
 	var water: int = world.terrain_ids.find(&"water")
-	var middle: int = AiDockLane.centre_cell(view, move_class)
-	if middle == mid:
-		world.set_terrain(mid, water)
-		var moved: int = AiDockLane.centre_cell(PlayerView.of(world, 1), move_class)
-		assert_int(moved).is_not_equal(mid)
-		assert_int(maxi(absi(moved % cols - mid % cols), absi(moved / cols - mid / cols))).is_equal(
-			1
-		)
-	else:
-		# The Kestrel middle is not open ground: the nearest open cell is within a few tiles.
-		var reach: int = maxi(absi(middle % cols - mid % cols), absi(middle / cols - mid / cols))
-		assert_int(reach).is_between(1, 4)
+	var open: int = _centre(world)
+	assert_int(_reach(open, mid, cols)).is_less_equal(4)
+	for dy: int in range(-3, 4):
+		for dx: int in range(-3, 4):
+			var cell: int = (mid.y + dy) * cols + mid.x + dx
+			if maxi(absi(dx), absi(dy)) == 3:
+				world.set_terrain(cell, water)  # The ring that makes the middle an island.
+			elif world.move_cost[cell] == 0:
+				world.set_terrain(cell, 0)  # Open grass inside, so the island is standable.
+	var outside: int = _centre(world)
+	assert_int(_reach(outside, mid, cols)).is_greater_equal(4)
+	var economy: AiEconomy = _ready_economy(0, 20)
+	var view: PlayerView = PlayerView.of(world, 1)
+	var ground: PackedInt32Array = KnownGround.walk_from_cells(
+		KnownGround.costs_of(view, _class(view)),
+		_class(view),
+		cols,
+		world.map_rows,
+		economy._home_ring(view)
+	)
+	assert_int(ground[outside]).is_greater_equal(0)
+	assert_int(ground[mid.y * cols + mid.x]).is_equal(-1)
 
 
 ## A plant in the gap is refused by the way out alone (the ore rule off); the Normal level has it.
@@ -92,6 +101,24 @@ func test_a_plant_far_from_the_refinery_is_placed() -> void:
 	assert_bool(economy._cuts_lane(view, plant, far)).is_false()
 
 
+## The way out's target in `world` for player 1, as a fresh Normal economy finds it.
+func _centre(world: World) -> int:
+	var view: PlayerView = PlayerView.of(world, 1)
+	var economy: AiEconomy = AiEconomy.create(Rig.def_of("fossil"), Rig.level_of("normal"), 1)
+	economy._resolve(view)
+	economy._take_census(view)
+	return AiDockLane.centre_cell(view, _class(view), economy._home_ring(view))
+
+
+func _class(view: PlayerView) -> int:
+	return view.type_move_class[view.type_index_of(&"harvester")]
+
+
+@warning_ignore("integer_division")
+func _reach(cell: int, mid: Vector2i, cols: int) -> int:
+	return maxi(absi(cell % cols - mid.x), absi(cell / cols - mid.y))
+
+
 func _flats() -> World:
 	var world: World = SmokeRun.world_of(1, SmokeRun.FOSSIL_MIRROR)
 	AiRig.explore_all(world)
@@ -118,7 +145,7 @@ func _walk(plant: Vector2i) -> int:
 		for dy: int in 2:
 			for dx: int in 2:
 				costs[move_class * cells + (plant.y + dy) * _world.map_cols + plant.x + dx] = 0
-	var start: PackedInt32Array = PackedInt32Array([AiDockLane.centre_cell(view, move_class)])
+	var start: PackedInt32Array = PackedInt32Array([_centre(_world)])
 	var ground: PackedInt32Array = KnownGround.walk_from_cells(
 		costs, move_class, _world.map_cols, _world.map_rows, start
 	)
