@@ -138,6 +138,10 @@ func test_a_building_has_one_view_and_a_cast_shadow_and_the_redoubt_has_16_heads
 		# The KRITISK patch (P158a; SKADET has no picture since P202, ADR 0034) sits before the shadow.
 		parts.insert(parts.size() - 1, "dmg2")
 		counts.insert(counts.size() - 1, 1)
+		if armed:
+			# The redoubt's head with its upper team ring charred (row 114, D2') follows the patch.
+			parts.insert(parts.size() - 1, "head_dmg2")
+			counts.insert(counts.size() - 1, 16)
 		assert_array(Array(sheet.parts)).override_failure_message("%s" % id).is_equal(parts)
 		assert_array(Array(sheet.counts)).override_failure_message("%s" % id).is_equal(counts)
 		assert_array(Array(sheet.directions(&"hull"))).is_equal([-1])

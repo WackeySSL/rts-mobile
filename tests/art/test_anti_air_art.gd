@@ -40,11 +40,8 @@ func test_a_sheet_has_a_body_a_head_in_16_directions_a_kritisk_patch_and_a_shado
 		assert_str(String(model.art_id)).is_equal(String(id))
 		assert_int(model.footprint).is_equal(1)
 		var sheet: IsoSheetDef = _index.sheet(id)
-		# The Facet tower's upper team ring chars at KRITISK (row 114, D2'): it has a `head_dmg2`.
-		var charred: bool = id == &"renew_aa"
-		var parts: Array[String] = ["hull", "head", "dmg2", "shadow"]
-		if charred:
-			parts = ["hull", "head", "dmg2", "head_dmg2", "shadow"]
+		# A tower's upper team ring chars at KRITISK (row 114, D2'): it has a `head_dmg2`.
+		var parts: Array[String] = ["hull", "head", "dmg2", "head_dmg2", "shadow"]
 		assert_array(Array(sheet.parts)).override_failure_message(String(id)).is_equal(parts)
 		assert_array(sheet.directions(&"head")).is_equal(range(16))
 		assert_bool(sheet.has_part(&"anim")).is_false()
@@ -52,7 +49,7 @@ func test_a_sheet_has_a_body_a_head_in_16_directions_a_kritisk_patch_and_a_shado
 		for dir: int in 16:
 			assert_bool(FileAccess.file_exists(sheet.path(&"head", dir))).is_true()
 		# One tight box per head direction, twice with `head_dmg2`.
-		assert_int(sheet.boxes.size()).is_equal(16 * 4 * (2 if charred else 1))
+		assert_int(sheet.boxes.size()).is_equal(16 * 4 * 2)
 		# A pre-rendered building has a PNG card (ADR 0053 section 5; the Ironward one since P646b).
 		var ext: String = "png" if sheet.png else "svg"
 		assert_bool(sheet.icon.ends_with("item_%s.%s" % [id, ext])).is_true()
@@ -99,12 +96,9 @@ func test_the_team_share_holds_in_every_head_direction_at_zoom_1() -> void:
 func test_the_kritisk_picture_keeps_its_team_colour_in_the_band() -> void:
 	for id: StringName in IDS:
 		var model: ArtModel = load(MODEL % [FACTION[id], id]) as ArtModel
-		assert_array(Array(DamageSupport.share_problems(model))).is_empty()
-		var share: float = DamageSupport.key_share(model, 2)
-		var band: Vector2 = DamageSupport.SHARE_BANDS[1]
-		assert_float(share).override_failure_message("%s: %.2f" % [id, share]).is_between(
-			band.x, band.y
-		)
+		# Row 114c: measured on the published PNGs, a head counted in every direction (D1, D4).
+		var problems: PackedStringArray = DamageSupport.share_problems(model, _index.sheet(id))
+		assert_array(Array(problems)).override_failure_message(String(id)).is_empty()
 
 
 func test_the_cast_shadow_is_one_connected_mark() -> void:

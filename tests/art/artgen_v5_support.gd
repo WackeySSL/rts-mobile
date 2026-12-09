@@ -3,13 +3,15 @@ extends RefCounted
 ## the two damage poses, and the key-share raster test that P158a and P158b run on the real
 ## buildings. Not a test suite (no GdUnitTestSuite base).
 
-## The key-share bands of ADR 0029 section 5: the share of the intact picture's key-band pixels
-## that is still key-band at SKADET and KRITISK (the sheet's 70 % and 35 %, with room). SKADET's
-## band is kept for the stage index only: it shows the intact picture now (ADR 0034). KRITISK's is
-## 0.15 to 0.55 as a transition value, accepted 2026-11-25 (P632: a narrower magenta band reads a
-## few pixels differently); P647 restores 0.20 to 0.50. With the 30 % floor of TEAM_SHARE (ADR 0050
-## amendment A3, A7) that leaves at least 6 % of the intact picture in team colour on a wreck.
-const SHARE_BANDS: Array[Vector2] = [Vector2(0.55, 0.85), Vector2(0.15, 0.55)]
+## The key-share bands of ADR 0029 section 5: the share of the intact picture's team colour that is
+## still team colour at SKADET and KRITISK (the sheet's 70 % and 35 %, with room). SKADET's band is
+## kept for the stage index only: it shows the intact picture now (ADR 0034). KRITISK's is 0.20 to
+## 0.50, restored by row 114c (it was 0.15 to 0.55 from 2026-11-25 until every building was
+## pre-rendered), and it holds for every direction of a turning head, worst case (ADR 0029
+## amendment, Michael 2026-12-08). With the 30 % floor of TEAM_SHARE (ADR 0050 amendment A3, A7)
+## that leaves at least 6 % of the intact picture in team colour on a wreck.
+const SHARE_BANDS: Array[Vector2] = [Vector2(0.55, 0.85), Vector2(0.20, 0.50)]
+const DIRS: int = 16  ## The directions of a head.
 const SCALE: float = 0.5  ## The 2x art at zoom 1.
 const MIN_ALPHA: float = 0.5  ## A pixel more transparent than this is not ink.
 ## The crafted building: a body, a tower that carries the beacon, a stack, four team panels, a
@@ -101,16 +103,90 @@ static func key_share(model: ArtModel, stage: int) -> float:
 	return float(key_pixels(stage_image(model, stage), model.faction)) / maxf(float(intact), 1.0)
 
 
-## What is wrong with the key shares of `model`, one text per stage outside its band; empty when it
-## passes.
-static func share_problems(model: ArtModel) -> PackedStringArray:
+## The KRITISK share of a building whose head turns (row 114, ADR 0029 amendment): the team colour
+## of the KRITISK picture over the intact picture's, the head counted on both sides,
+## `(body at KRITISK + head_dmg2) / (intact hull + head)`. One value per head direction (16), or
+## one value for a building without a head, which is `key_share(model, 2)`. The head's team is
+## summed beside the body, not composited: the head's cover of the body is ignored.
+## - A PNG `sheet` is measured on its published PNGs with `TeamRecolour.coverage`: the hull, its
+##   rows from the cut down, the `dmg2` patch (times the exact ratio of its canvas to its raster)
+##   and the head frames.
+## - A model without a PNG sheet (an SVG sheet, a crafted model) is measured on key-band pixels at
+##   `SCALE`, the head frames rasterised from the model's shots.
+## A sheet with no `head_dmg2` counts the head unchanged at KRITISK.
+static func kritisk_shares(model: ArtModel, sheet: IsoSheetDef = null) -> PackedFloat32Array:
+	if sheet != null and sheet.png:
+		return _png_shares(sheet)
+	return _svg_shares(model)
+
+
+static func _png_shares(sheet: IsoSheetDef) -> PackedFloat32Array:
+	var hull: Image = IsoAtlas.read_png(sheet.path(&"hull", -1))
+	var cut: int = sheet.cuts[1]
+	var intact: float = TeamRecolour.coverage(hull)
+	var body: float = TeamRecolour.coverage(
+		hull.get_region(Rect2i(0, cut, hull.get_width(), hull.get_height() - cut))
+	)
+	var patch: Image = IsoAtlas.read_png(sheet.path(&"dmg2", -1))
+	var canvas: Vector2i = sheet.frame_size(&"dmg2")
+	body += (
+		TeamRecolour.coverage(patch)
+		* float(canvas.x * canvas.y)
+		/ float(patch.get_width() * patch.get_height())
+	)
+	var found: PackedFloat32Array = PackedFloat32Array()
+	if not sheet.has_part(&"head"):
+		found.append(body / intact)
+		return found
+	for dir: int in DIRS:
+		var head: float = TeamRecolour.coverage(IsoAtlas.read_png(sheet.path(&"head", dir)))
+		var charred: float = head
+		if sheet.has_part(&"head_dmg2"):
+			charred = TeamRecolour.coverage(IsoAtlas.read_png(sheet.path(&"head_dmg2", dir)))
+		found.append((body + charred) / (intact + head))
+	return found
+
+
+static func _svg_shares(model: ArtModel) -> PackedFloat32Array:
+	var intact: float = key_pixels(stage_image(model, 0), model.faction)
+	var body: float = key_pixels(stage_image(model, 2), model.faction)
+	var found: PackedFloat32Array = PackedFloat32Array()
+	var shots: Dictionary[StringName, ArtGen.Shot] = ArtGen.all_shots(model)
+	if not shots.has(&"head"):
+		found.append(body / maxf(intact, 1.0))
+		return found
+	var charred: ArtGen.Shot = (
+		shots[ArtModel.HEAD_DMG2] if shots.has(ArtModel.HEAD_DMG2) else shots[&"head"]
+	)
+	for i: int in shots[&"head"].dirs.size():
+		var head: float = _shot_key(model, shots[&"head"], i)
+		found.append((body + _shot_key(model, charred, i)) / maxf(intact + head, 1.0))
+	return found
+
+
+## The key-band pixels of frame `i` of `shot`, rasterised at `SCALE`.
+static func _shot_key(model: ArtModel, shot: ArtGen.Shot, i: int) -> float:
+	var polys: Array[ArtRender.Poly] = []
+	polys.assign(shot.polys[i])
+	var image: Image = Image.new()
+	image.load_svg_from_string(
+		ArtSvg.frame("t", shot.layout.size, shot.layout.origin, polys), SCALE
+	)
+	return key_pixels(image, model.faction)
+
+
+## What is wrong with the KRITISK shares of `model`, one text per direction outside the band (the
+## worst direction of a turning head is what counts); empty when it passes. Pass the building's
+## `sheet` to measure a pre-rendered one on its published PNGs.
+static func share_problems(model: ArtModel, sheet: IsoSheetDef = null) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	# SKADET has no picture of its own (ADR 0034): only stage 2 is read.
-	for stage: int in range(2, 3):
-		var share: float = key_share(model, stage)
-		var band: Vector2 = SHARE_BANDS[stage - 1]
-		if share < band.x or share > band.y:
+	var band: Vector2 = SHARE_BANDS[1]
+	var shares: PackedFloat32Array = kritisk_shares(model, sheet)
+	for at: int in shares.size():
+		if shares[at] < band.x or shares[at] > band.y:
+			var where: String = "" if shares.size() == 1 else " d%02d" % at
 			found.append(
-				"%s stage %d: key share %.2f, not in %s" % [model.art_id, stage, share, band]
+				"%s stage 2%s: key share %.3f, not in %s" % [model.art_id, where, shares[at], band]
 			)
 	return found
