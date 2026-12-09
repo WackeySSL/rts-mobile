@@ -179,6 +179,42 @@ func test_the_plan_follows_the_room_and_the_reserved_height() -> void:
 ## At each of the six sizes, on every page of the RECORD tab: the shown blocks are inside the column
 ## and above the foot of the room, no label is cut short, the cells of a level line up, and side by
 ## side the grid stands left of the stat lines.
+## PAGED is two pages, one block each, so each block alone must fit the room at the floors: a
+## catalog that outgrows it (a fourth map) fails here by name, not only in the fit guard. At the
+## floors no label of any page is cut either (the widest word of a wrapped title fits its width).
+func test_each_block_alone_fits_the_room_at_the_floors() -> void:
+	for profile: UiMetrics in UiProfiles.smallest_phone().values():
+		await _open(profile)
+		_screen.tabs.select(RankScreen.TAB_RECORD)
+		for _frame: int in range(3):
+			await await_idle_frame()
+		var record: RankProgressSection = _screen.record
+		var room: Vector2 = record._room
+		for block: VBoxContainer in [record.grid_block, record.stats_block]:
+			var high: float = record._height_at(block, room.x)
+			(
+				assert_float(high)
+				. override_failure_message(
+					(
+						"%s: the %s block is %.0f px in a room of %.0f; page it by rows"
+						% [profile.window_size, block.name, high, room.y - record.reserved_px]
+					)
+				)
+				. is_less_equal(room.y - record.reserved_px + TOLERANCE_PX)
+			)
+		for page: int in record.pages():  # And at the floor, no line or word of a page is cut.
+			await await_idle_frame()
+			for block: VBoxContainer in [record.grid_block, record.stats_block]:
+				if not block.is_visible_in_tree():
+					continue
+				var box: Rect2 = block.get_global_rect().grow(TOLERANCE_PX)
+				for text: Label in _labels(block):
+					_assert_label_whole(text, box, "%s p%d" % [profile.window_size, page])
+			record.go(1)
+		_close()
+		UiScale.clear_override()
+
+
 func test_every_page_fits_the_room_at_the_six_sizes() -> void:
 	var plans: Dictionary[int, int] = {}
 	for size: Vector2i in ScreenSizes.ALL:
@@ -201,12 +237,14 @@ func test_every_page_fits_the_room_at_the_six_sizes() -> void:
 				var box: Rect2 = block.get_global_rect()
 				assert_bool(column.encloses(box)).override_failure_message(label).is_true()
 				assert_float(box.end.y).override_failure_message(label).is_less_equal(foot)
+				# The planned height is the laid-out one (a short measure picks a plan that overruns).
+				(
+					assert_float(record._height_at(block, box.size.x))
+					. override_failure_message("%s %s measured" % [label, block.name])
+					. is_equal_approx(block.get_combined_minimum_size().y, 1.0)
+				)
 				for text: Label in _labels(block):
-					(
-						assert_float(text.size.x)
-						. override_failure_message("%s: %s clipped" % [label, text.text])
-						. is_greater_equal(text.get_combined_minimum_size().x - TOLERANCE_PX)
-					)
+					_assert_label_whole(text, box.grow(TOLERANCE_PX), label)
 			if record.grid_block.is_visible_in_tree():
 				_assert_cells_align(label)
 			if record.plan() == RankProgressSection.Plan.BESIDE:
@@ -239,6 +277,27 @@ func test_the_plan_follows_the_window_as_it_turns_between_the_sizes() -> void:
 		for _frame: int in range(3):
 			await await_idle_frame()
 		assert_int(_screen.record.plan()).override_failure_message(str(size)).is_equal(want[size])
+
+
+## `text` stands inside `box`, and a wrapped label is wide enough for its widest word, so no
+## word is cut (a wrapped label's minimum width is 1 px, so its size says nothing of it).
+func _assert_label_whole(text: Label, box: Rect2, label: String) -> void:
+	var name: String = "%s: '%s'" % [label, text.text]
+	assert_bool(box.encloses(text.get_global_rect())).override_failure_message(name).is_true()
+	if text.autowrap_mode == TextServer.AUTOWRAP_OFF:
+		return
+	var font: Font = text.get_theme_font(&"font")
+	var size_px: int = text.get_theme_font_size(&"font_size")
+	var inner: float = text.size.x - text.get_theme_stylebox(&"normal").get_minimum_size().x
+	for word: String in text.text.split(" ", false):
+		var wide: float = font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+		(
+			assert_float(wide)
+			. override_failure_message(
+				"%s: '%s' is cut (%.1f > %.1f px)" % [name, word, wide, inner]
+			)
+			. is_less_equal(inner + TOLERANCE_PX)
+		)
 
 
 func _labels(node: Node) -> Array[Label]:

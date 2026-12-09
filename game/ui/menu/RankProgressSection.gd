@@ -18,6 +18,9 @@ const LOCK_DP: float = 16.0
 ## takes the rest of the line.
 const CELL_DP: float = 80.0
 const GAP_DP: float = 6.0
+## Between a map's title and its cells (and the level heads): at the upright floor a title gets
+## what three cells leave, and 6 dp gaps left it 33 dp, under "Curlew" (36 dp): a cut word.
+const GRID_GAP_DP: float = 4.0
 const CELL_INNER_DP: float = 4.0  ## The gap between a cell's lock and its words (`RankCell`).
 const SECONDS_PER_HOUR: int = 3600
 const SECONDS_PER_MINUTE: int = 60
@@ -236,7 +239,8 @@ func _add_stat(name_key: StringName, value: String) -> void:
 func _row(into: VBoxContainer) -> HBoxContainer:
 	var line: HBoxContainer = HBoxContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_PASS
-	line.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
+	var gap: float = GRID_GAP_DP if into == grid_block else GAP_DP
+	line.add_theme_constant_override("separation", roundi(UiScale.dp(gap)))
 	into.add_child(line)
 	return line
 
@@ -343,13 +347,35 @@ static func _label_height(label: Label, width: float) -> float:
 	return _wrapped_height(label, width)
 
 
+## A wrapped label's height at `width` px as the Label lays it out: its lines (a TextParagraph
+## broken as the label breaks) at the font's height, `line_spacing` between them, and its
+## `normal` stylebox's margins. The font's own multiline size leaves the spacing and the box out,
+## which is 3 px short on two lines.
 static func _wrapped_height(label: Label, width: float) -> float:
 	var font: Font = label.get_theme_font(&"font")
 	var size_px: int = label.get_theme_font_size(&"font_size")
-	var box: Vector2 = font.get_multiline_string_size(
-		label.text, HORIZONTAL_ALIGNMENT_LEFT, maxf(width, 1.0), size_px
-	)
-	return box.y
+	var box: StyleBox = label.get_theme_stylebox(&"normal")
+	var margins: Vector2 = box.get_minimum_size() if box != null else Vector2.ZERO
+	var para: TextParagraph = TextParagraph.new()
+	para.break_flags = _break_flags(label.autowrap_mode)
+	para.width = maxf(width - margins.x, 1.0)
+	para.add_string(label.text, font, size_px)
+	var lines: int = maxi(para.get_line_count(), 1)
+	var spacing: float = float(label.get_theme_constant(&"line_spacing"))
+	return float(lines) * (font.get_height(size_px) + spacing) - spacing + margins.y
+
+
+## The TextServer break flags of a Label's `autowrap_mode`, as the Label uses them.
+static func _break_flags(mode: TextServer.AutowrapMode) -> int:
+	var flags: int = TextServer.BREAK_MANDATORY
+	match mode:
+		TextServer.AUTOWRAP_ARBITRARY:
+			flags |= TextServer.BREAK_GRAPHEME_BOUND
+		TextServer.AUTOWRAP_WORD:
+			flags |= TextServer.BREAK_WORD_BOUND
+		TextServer.AUTOWRAP_WORD_SMART:
+			flags |= TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	return flags
 
 
 func _get_minimum_size() -> Vector2:

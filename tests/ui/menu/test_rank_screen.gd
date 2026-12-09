@@ -177,7 +177,8 @@ func test_the_reserved_height_is_what_stands_above_the_body() -> void:
 
 
 ## The TROPHIES and RECORD bodies stand on the dark section plate (the hints read over the menu
-## picture), and their room is the plate's inside: the body fits it, the plate fits the column.
+## picture). The trophies' room is the plate's inside: the body fits it, the plate fits the column
+## (the record's own fit is test_rank_progress's).
 func test_the_paged_bodies_stand_on_a_plate_inside_the_column() -> void:
 	for size: Vector2i in [ScreenSizes.LANDSCAPE[0], ScreenSizes.PORTRAIT[0]]:
 		await _open(_profile_with_window(size))
@@ -189,6 +190,8 @@ func test_the_paged_bodies_stand_on_a_plate_inside_the_column() -> void:
 			assert_str(String(plate.theme_type_variation)).is_equal("MenuSectionPlate")
 			var view: Control = _screen.paged_view(index)
 			assert_bool(plate.is_ancestor_of(view)).override_failure_message(label).is_true()
+			if index == RankScreen.TAB_RECORD:
+				continue  # The record sizes to its plate, so a rect test there always holds.
 			var column: Rect2 = _screen.column.get_global_rect().grow(TOLERANCE_PX)
 			var box: Rect2 = plate.get_global_rect()
 			assert_bool(column.encloses(box)).override_failure_message(label).is_true()
